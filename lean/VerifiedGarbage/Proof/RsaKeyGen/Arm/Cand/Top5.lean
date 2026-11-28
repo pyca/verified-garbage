@@ -1,4 +1,6 @@
 module
+
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 public import VerifiedGarbage.Proof.Bignum.Arm.CallOp
 public import VerifiedGarbage.Proof.Bignum.Arm.DoubleBackend
 
@@ -30,21 +32,26 @@ section
 variable {s : State}
 
 /-- The body's run from its start, in its two parts. -/
-theorem body_parts [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) (h : CIn s) :
+private theorem body_parts [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) (h : CIn s) :
     ∃ tr1 tr2 t w, Exec isa (.block entry) (sx s) tr1 t ∧
       Exec isa (seqs [.block lenCheck, .ite .eq finNone (main v.name v.code M.op D.dbl)]) t tr2 w ∧
-      In (mkP s) t ∧ Bk (mkP s) t t ∧ Bk (mkP s) t w := by
-  obtain ⟨tr1, t, e1, pre, -, -, -, -⟩ := entry_ok h
-  obtain ⟨tr2, w, e2, rf⟩ := (candBody_vp v M D).wp t t ⟨pre, ⟨pre, rfl, rfl, rfl, Frame.refl _ _⟩⟩
-  exact ⟨tr1, tr2, t, w, e1, e2, pre, ⟨pre, rfl, rfl, rfl, Frame.refl _ _⟩, rf.2.1⟩
+      In (mkP s) t ∧ Bk (mkP s) t t ∧ Bk (mkP s) t w ∧ TableInput (mkP s) (s.syms trialSym) t := by
+  obtain ⟨tr1, t, e1, pre, -, rt, -, mt⟩ := entry_ok h
+  have ts : t.syms trialSym = s.syms trialSym := congrFun (VG.Arm.Exec.syms e1) _
+  have tab := table_input h pre rt mt
+  have bk : Bk (mkP s) t t := ⟨pre, rfl, rfl, rfl, Frame.refl _ _⟩
+  obtain ⟨tr2, w, e2, rf⟩ := (candBody_vp v M D
+      (E := fun u => In (mkP s) u ∧ TableInput (mkP s) (s.syms trialSym) u)
+      (fun _ e => e.1) (fun _ e => e.2)).wp t t ⟨⟨⟨pre, tab⟩, bk⟩, ts⟩
+  exact ⟨tr1, tr2, t, w, e1, e2, pre, bk, rf.2.1, tab⟩
 
 /-- Two calls with the same public parameters. -/
 theorem cand_ct [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) :
-    RelCT isa (fun s t => CIn s ∧ CIn t ∧ s.sp = t.sp ∧ mkP s = mkP t) (code v.name v.code M.op D.dbl) (fun _ _ => True) := by
+    RelCT isa (fun s t => CIn s ∧ CIn t ∧ s.sp = t.sp ∧ mkP s = mkP t ∧ s.syms trialSym = t.syms trialSym) (code v.name v.code M.op D.dbl) (fun _ _ => True) := by
   unfold Impl.RsaKeyGen.Arm.Candidate.code
   apply RelCT.frame (fun _ _ h => h.2.2.1)
   intro s t tr1 tr2 u w hp e1 e2
-  obtain ⟨s0, t0, ⟨hs, ht, sp, hP⟩, ps, pt⟩ := hp
+  obtain ⟨s0, t0, ⟨hs, ht, sp, hP, sym⟩, ps, pt⟩ := hp
   have ps' := push_pushed
     (rs := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr]) (by decide)
     (s := s0) (by have := hs.spLo; simp only [List.length_cons, List.length_nil]; omega_using [this])
@@ -62,8 +69,8 @@ theorem cand_ct [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D :
       obtain ⟨trW2, w2, t2, run2, -, -, -, -, -⟩ := body_wide v M D ht
       obtain ⟨rfl, rfl⟩ := Exec.det body1 run1
       obtain ⟨rfl, rfl⟩ := Exec.det body2 run2
-      obtain ⟨a1, b1, x1, y1, ea1, eb1, pre1, bx1, by1⟩ := body_parts v M D hs
-      obtain ⟨a2, b2, x2, y2, ea2, eb2, pre2, bx2, by2⟩ := body_parts v M D ht
+      obtain ⟨a1, b1, x1, y1, ea1, eb1, pre1, bx1, by1, tbl1⟩ := body_parts v M D hs
+      obtain ⟨a2, b2, x2, y2, ea2, eb2, pre2, bx2, by2, tbl2⟩ := body_parts v M D ht
       have cov1 := hs.xCovers pre1
       have cov2 := ht.xCovers pre2
       have run1' := Exec.widen (rd := s0.rd) (wr := (pcPushed s0).wr) (Exec.seq ea1 eb1)
@@ -76,8 +83,13 @@ theorem cand_ct [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D :
       have trE := (VG.Proof.Rsa.Arm.setupChecked_ct [.str .r0 .r12 foOut] (by decide) (by decide)) _ _ _ _ _ _
         (show (sx s0).sp = (sx t0).sp by show s0.sp - _ = t0.sp - _; rw [sp]) ea1 ea2
       rw [← hP] at pre2 bx2 by2
-      have trB := ((candBody_vp v M D (P := mkP s0)).ct _ _ _ _ _ _
-        ⟨_, _, ⟨pre1, bx1⟩, ⟨pre2, bx2⟩⟩ eb1 eb2).1
+      rw [← hP, ← sym] at tbl2
+      have tx1 : x1.syms trialSym = s0.syms trialSym := congrFun (VG.Arm.Exec.syms ea1) _
+      have tx2 : x2.syms trialSym = s0.syms trialSym := (congrFun (VG.Arm.Exec.syms ea2) _).trans sym.symm
+      have trB := ((candBody_vp v M D
+          (E := fun u => In (mkP s0) u ∧ TableInput (mkP s0) (s0.syms trialSym) u)
+          (fun _ e => e.1) (fun _ e => e.2)).ct _ _ _ _ _ _
+        ⟨_, _, ⟨⟨⟨pre1, tbl1⟩, bx1⟩, tx1⟩, ⟨⟨⟨pre2, tbl2⟩, bx2⟩, tx2⟩⟩ eb1 eb2).1
       have trR := ((stackLoads_ct pcCalleeSaved : RelCT isa (fun s t => s.sp = t.sp)
         (.block VG.Impl.Bignum.Arm.PcFn.restore) (fun s t => s.sp = t.sp)) _ _ _ _ _ _
         (by rw [hw1, hw2]; show y1.sp = y2.sp; rw [by1.sp, pre1.sp, by2.sp, pre2.sp]) rest1 rest2).1

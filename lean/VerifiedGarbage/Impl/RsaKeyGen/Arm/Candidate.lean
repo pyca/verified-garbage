@@ -36,8 +36,7 @@ takes, from the candidate `c` in its array 0.
    selected under the mask of the first's borrow, compared with
    `2^(8 out_len − 100)`; the result is 2 if it is not above.
 4. Trial division by the table of small primes (`Impl/RsaKeyGen/Primes.lean`,
-   two 16-bit entries a word), written over the key arrays from 22 (its
-   second half only for `w > 16`): for each prime `s`, `c 2^(−64 w) mod s`
+   two 16-bit entries a word), reading its second half only for `w > 16`: for each prime `s`, `c 2^(−64 w) mod s`
    by Montgomery reduction of `c`'s 16-bit halves from the least significant
    (`acc := (acc + h) 2^(−16) mod s`, kept below `2 s`), with
    `−s⁻¹ mod 2^16` by Newton's iteration; `s` divides `c` iff `acc` is 0 or
@@ -240,6 +239,15 @@ def closeCheck : List (Prog isa) :=
 /-- Word `j` of the table: entries `2 j` and `2 j + 1`, the first the less significant. -/
 def tabWord32 (j : Nat) : Nat := tabEntry (2 * j) + tabEntry (2 * j + 1) * 2 ^ 16
 
+/-- The trial division table as 64-bit little-endian words. -/
+def trialWords : List (BitVec 64) :=
+  (List.range 256).map fun j => BitVec.ofNat 32 (tabWord32 (2 * j + 1)) ++ BitVec.ofNat 32 (tabWord32 (2 * j))
+
+/-- The same table serves the baseline and UMAAL candidate functions. -/
+def trialSym : String := "VG_RSA_KEYGEN_TRIAL_PRIMES"
+
+def trialConsts : List (String × List (BitVec 64)) := [(trialSym, trialWords)]
+
 /-- Store word `j` of the table at `[r12 + 4 j]`. -/
 def tabStore (j : Nat) : List Instr :=
   [.movw .r1 (BitVec.ofNat 16 (tabEntry (2 * j))), .movt .r1 (BitVec.ofNat 16 (tabEntry (2 * j + 1))),
@@ -293,11 +301,20 @@ def trialStep : Prog isa :=
     trialPrime [.mov .r3 (.shifted .r10 .lsl 16), .mov .r3 (.shifted .r3 .lsr 16)] ++
     trialPrime [.mov .r3 (.shifted .r10 .lsr 16)] ++ [.block [.subs .lr .lr (.imm 1)]])
 
-/-- The table's words (256, or 512 for `w > 16`) through `r12`, counted in
-`lr`; the slot `sTr` := whether a prime divides `c`, and Z iff not. -/
+/-- Set `lr` to the number of words and clear the divisibility flag. -/
+def trialInit : List Instr :=
+  bigW ++ [.mov .lr (.shifted .r1 .lsl 8), .dp .add .lr .lr (.imm 256), .mov .r11 (.imm 0)]
+
+/-- The table's words (256 or 512) through `r12`, counted in `lr`. Set
+`sTr` if a prime divides `c`, and Z otherwise. -/
 def trial : List (Prog isa) :=
-  table ++ [.block (bigW ++ [.mov .lr (.shifted .r1 .lsl 8), .dp .add .lr .lr (.imm 256), .mov .r11 (.imm 0)] ++
-    ptr .r12 aTab), .loop trialStep .ne, .block [.str .r11 .r8 sTr, .cmp .r11 (.imm 0)]]
+  [.block trialInit, .block [.adrSym .r12 trialSym], .loop trialStep .ne,
+    .block [.str .r11 .r8 sTr, .cmp .r11 (.imm 0)]]
+
+/-- DSA's stack-materialized table and the same trial loop. -/
+def trialStack : List (Prog isa) :=
+  table ++ [.block (trialInit ++ ptr .r12 aTab), .loop trialStep .ne,
+    .block [.str .r11 .r8 sTr, .cmp .r11 (.imm 0)]]
 
 /-! ## `gcd(c − 1, e)` -/
 

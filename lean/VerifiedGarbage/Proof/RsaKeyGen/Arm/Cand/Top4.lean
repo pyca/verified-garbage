@@ -1,4 +1,8 @@
 module
+
+import VerifiedGarbage.Proof.Framework.Arm.Syms
+import VerifiedGarbage.Proof.Framework.AddrArith
+public import VerifiedGarbage.Proof.RsaKeyGen.Arm.TrialTable
 public import VerifiedGarbage.Proof.Bignum.Arm.CallOp
 public import VerifiedGarbage.Proof.Bignum.Arm.DoubleBackend
 
@@ -79,6 +83,46 @@ theorem CIn.xCovers (h : CIn s) {σ : State} (pre : In (mkP s) σ) : Covers (xRe
       show (mkP s).oM + 8 * (mkP s).lenM ≤ (mkP s).Z
       rw [pre.endM]; exact Nat.le_trans (arr_mono (show mBase + 8 ≤ nArr by decide)) pre.fits
 
+/-- Public table contents and separation at the start of the candidate body. -/
+def TableInput (P : CP) (base : BitVec 32) (u : State) : Prop :=
+  TrialTable.Ready base u.rd u.mem ∧ ∀ r ∈ P.chg, (⟨State.addr base, 2048⟩ : Region).Disjoint r
+
+theorem table_input (h : CIn s) {t : State} (pre : In (mkP s) t) (rd : t.rd = s.rd)
+    (mt : t.mem = (pcPushed s).mem.writeW (off (State.addr (mkP s).sp) 48) (s.gpr .r0)) :
+    TableInput (mkP s) (s.syms trialSym) t := by
+  have ht := TrialTable.ready_consts h.consts
+  have member : (⟨State.addr (s.syms trialSym), 2048⟩ : Region) ∈ constRegs trialConsts s := by
+    rw [show constRegs trialConsts s = Abi.constRegions (symAddr s) trialConsts from rfl,
+      trialConsts, Abi.constRegions_cons, TrialTable.words_length]
+    exact List.mem_cons_self
+  obtain ⟨_, wr, stack⟩ := h.consts.2.2.1 _ member
+  have hf : (⟨State.addr (s.syms trialSym), 2048⟩ : Region).Disjoint (cF s) := stack _ (by exact List.mem_cons_self)
+  have fw : Frame [cF s] s.mem t.mem := by
+    have sp := h.spLo
+    have e := FrameStack.pushed_frameA (rs := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr])
+      (s := s) (by simp only [List.length_cons, List.length_nil]; omega_using [sp])
+    have e' : Frame [cF s] s.mem (pcPushed s).mem := e.sub fun r hr => by
+      rw [List.mem_singleton] at hr; subst r
+      exact ⟨_, List.mem_cons_self, h.frSub⟩
+    rw [mt]
+    refine e'.writeW (List.mem_cons_self) _ ?_
+    show (cF s).Contains (State.addr (mkP s).sp + BitVec.ofNat 64 48) 4
+    rw [h.spP, Offset.add_add]
+    exact Offset.contains_base _ (by decide) (by decide)
+  refine ⟨by rw [rd]; exact ht.frame fw (fun r hr => by rw [List.mem_singleton.mp hr]; exact hf), ?_⟩
+  intro r hr
+  simp only [CP.chg, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl
+  · exact wr (cS s) (by rw [h.wr]; simp)
+  · exact wr (cO s) (by rw [h.wr]; simp)
+  · exact wr (cU s) (by rw [h.wr]; simp)
+  · rw [pre.rC_eq, h.spP, BitVec.add_sub_cancel]
+    apply hf.sub_right
+    simpa only [BitVec.add_zero] using Offset.sub_base (fB s) (d := 0) (n := 104) (k := 160) (by decide)
+  · show (⟨State.addr (s.syms trialSym), 2048⟩ : Region).Disjoint ⟨State.addr (mkP s).sp, 4⟩
+    rw [h.spP]
+    exact hf.sub_right (Offset.sub_base _ (by decide))
+
 /-- The body's run, widened to the caller's regions. -/
 theorem body_wide [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) (h : CIn s) :
     ∃ tr w t, Exec isa (body v.name v.code M.op D.dbl) (pcPushed s) tr (w.withRegions s.rd (pcPushed s).wr) ∧
@@ -87,12 +131,15 @@ theorem body_wide [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D
       t.mem = (pcPushed s).mem.writeW (off (State.addr (mkP s).sp) 48) (s.gpr .r0) ∧
       RF (mkP s) (In (mkP s)) (stR (mkP s)) (outR (mkP s)) (usedR (mkP s)) t w := by
   obtain ⟨tr1, t, e1, pre, st, rt, wt, mt⟩ := entry_ok h
-  obtain ⟨tr2, w, e2, rf⟩ := (candBody_vp v M D).wp t t ⟨pre, ⟨pre, rfl, rfl, rfl, Frame.refl _ _⟩⟩
+  have ts : t.syms trialSym = s.syms trialSym := congrFun (VG.Arm.Exec.syms e1) _
+  obtain ⟨tr2, w, e2, hp, rf⟩ := (candBody_vp v M D
+      (E := fun u => In (mkP s) u ∧ TableInput (mkP s) (s.syms trialSym) u) (fun _ e => e.1) (fun _ e => e.2)).wp t t
+    ⟨⟨⟨pre, table_input h pre rt mt⟩, ⟨pre, rfl, rfl, rfl, Frame.refl _ _⟩⟩, ts⟩
   have run : Exec isa (body v.name v.code M.op D.dbl) (sx s) (tr1 ++ tr2) w := Exec.seq e1 e2
   have cov := h.xCovers pre
   have run' := Exec.widen (rd := s.rd) (wr := (pcPushed s).wr) run (Covers.append (Covers.refl _) cov) cov
   simp only [State.withRegions_withRegions] at run'
-  exact ⟨tr1 ++ tr2, w, t, run', run, pre, st, mt, rf⟩
+  exact ⟨tr1 ++ tr2, w, t, run', run, pre, st, mt, hp.1, rf⟩
 
 theorem slot_disj {σ : State} (pre : In (mkP s) σ) {lo n : Nat} (h1 : 4 ≤ lo) (h2 : lo + n ≤ 56) :
     ∀ r ∈ (mkP s).chg, Region.Disjoint ⟨State.addr (mkP s).sp + BitVec.ofNat 64 lo, n⟩ r := by

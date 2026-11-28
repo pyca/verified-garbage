@@ -18,6 +18,7 @@ public import VerifiedGarbage.Proof.X25519.Arm.Instr
 public import VerifiedGarbage.Proof.Mont.Words
 import VerifiedGarbage.Proof.Ffdh.Arm.Block
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.Arm.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Arm.Call
@@ -57,6 +58,7 @@ write (`changes`).
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 open VG.Spec.RsaKeyGen
 open VG.Proof.RsaKeyGen.KeySearch (limitOf)
 
@@ -73,6 +75,7 @@ structure GenPublic where
   randLen : Nat
   Z : Nat
   eB : List Byte
+  table : BitVec 32
 
 def genOfState (s : State) : GenPublic where
   kp := s.gpr .r0
@@ -85,8 +88,12 @@ def genOfState (s : State) : GenPublic where
   randLen := (stackArg s 0).toNat
   Z := (stackArg s 2).toNat
   eB := genE s
+  table := s.syms trialSym
 
 def GenInput (p : GenPublic) (s : State) : Prop := genPre s ∧ genOfState s = p
+
+/-- The region of the shared small-prime table. -/
+def rTable (p : GenPublic) : Region := ⟨State.addr p.table, 2048⟩
 
 /-- The frame the controller pushes. -/
 abbrev GenPublic.S1 (p : GenPublic) : BitVec 32 := p.sp - BitVec.ofNat 32 40
@@ -127,26 +134,55 @@ namespace GenInput
 
 variable {p : GenPublic} {s : State}
 
+theorem core (h : GenInput p s) : genPreCore (stripConsts trialConsts s) := h.1.1
+
+theorem consts (h : GenInput p s) : ConstsOk trialConsts stackUse s := h.1.2
+
+theorem symbol (h : GenInput p s) : s.syms trialSym = p.table := by rw [← h.2]; rfl
+
+theorem tableRegs (h : GenInput p s) : constRegs trialConsts s = [rTable p] := by
+  rw [show constRegs trialConsts s = Abi.constRegions (symAddr s) trialConsts from rfl,
+    trialConsts, Abi.constRegions_cons, TrialTable.words_length]
+  change [(⟨State.addr (s.syms trialSym), 2048⟩ : Region)] = _
+  rw [h.symbol]
+  rfl
+
+theorem tableSeparate (h : GenInput p s) : ∀ r ∈ changes s, (rTable p).Disjoint r := by
+  have ht := h.consts.2.2.1
+  rw [h.tableRegs] at ht
+  obtain ⟨-, hwr, hst⟩ := ht _ List.mem_cons_self
+  have hw : s.wr = inWrites s := h.core.2.2.2.1
+  intro r hr
+  rcases List.mem_append.mp hr with hr | hr
+  · exact hwr _ (hw ▸ hr)
+  · obtain rfl := List.mem_singleton.mp hr
+    exact hst _ List.mem_cons_self
+
 theorem facts (h : GenInput p s) : PreFacts p := by
-  obtain ⟨⟨room, top, -, -, -, -, -, nK, nU, nR, nS, nT, valid, k9, scr, -, -, -, rl⟩, rfl⟩ := h
+  have hc := h.core
+  obtain ⟨room, top, -, -, -, -, -, nK, nU, nR, nS, nT, valid, k9, scr, -, -, -, rl⟩ := hc
+  rw [← h.2]
+  change (s.gpr .r1).toNat = 9 * genLen s at k9
+  change (s.gpr .r0).toNat + (s.gpr .r1).toNat ≤ 2 ^ 32 at nK
   exact ⟨room, top, by change (s.gpr .r0).toNat + 9 * genLen s ≤ 2 ^ 32; omega_using [nK, k9], nU, nR, nS, nT, valid, scr, rl⟩
 
 theorem sp_eq (h : GenInput p s) : p.sp = s.sp := by rw [← h.2]; rfl
 
-theorem rd (h : GenInput p s) : s.rd = inReads s := h.1.2.2.1
+theorem rd (h : GenInput p s) : s.rd = inReads s ++ constRegs trialConsts s :=
+  h.consts.rd_strip h.core.2.2.1
 
-theorem wr (h : GenInput p s) : s.wr = inWrites s := h.1.2.2.2.1
+theorem wr (h : GenInput p s) : s.wr = inWrites s := h.core.2.2.2.1
 
-theorem writes_pairwise (h : GenInput p s) : (inWrites s).Pairwise Region.Disjoint := h.1.2.2.2.2.1
+theorem writes_pairwise (h : GenInput p s) : (inWrites s).Pairwise Region.Disjoint := h.core.2.2.2.2.1
 
 theorem write_disjoint (h : GenInput p s) {w r : Region} (hw : w ∈ inWrites s) (hr : r ∈ inReads s) :
-    w.Disjoint r := h.1.2.2.2.2.2.1 w hw r hr
+    w.Disjoint r := h.core.2.2.2.2.2.1 w hw r hr
 
 theorem stack_disjoint (h : GenInput p s) {r : Region} (hr : r ∈ inWrites s ++ inReads s) :
-    (inStack s).Disjoint r := h.1.2.2.2.2.2.2.1 r hr
+    (inStack s).Disjoint r := h.core.2.2.2.2.2.2.1 r hr
 
 theorem key_len (h : GenInput p s) : (s.gpr .r1).toNat = 9 * p.L := by
-  rw [← h.2]; exact h.1.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  rw [← h.2]; exact h.core.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
 theorem regions (h : GenInput p s) :
     inKey s = ⟨State.addr p.kp, 9 * p.L⟩ ∧ inUsed s = ⟨State.addr p.up, 8⟩ ∧
@@ -165,7 +201,7 @@ theorem read_disjoint (h : GenInput p s) {r : Region} (hr : r ∈ inReads s) :
     exact (h.stack_disjoint (List.mem_append_right _ hr)).symm
 
 theorem reads_len (h : GenInput p s) {r : Region} (hr : r ∈ inReads s) : r.len ≤ 2 ^ 64 := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, hfr, -⟩ := h.1
+  obtain ⟨-, -, -, -, -, -, -, -, -, hfr, -⟩ := h.core
   simp only [inReads, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl <;> simp only [inRand, inArgs] <;> omega_using []
 
@@ -183,7 +219,7 @@ theorem random_frame (h : GenInput p s) {m m' : Mem} (hf : Frame (changes s) m m
 /-- The stack arguments, through what the controller may write. -/
 theorem arg_frame (h : GenInput p s) {m m' : Mem} (hf : Frame (changes s) m m') {j : Nat} (hj : j < 4) :
     m'.readW (stackArgAddr s j) 32 = m.readW (stackArgAddr s j) 32 := by
-  have hsp := h.1.2.1
+  have hsp : s.sp.toNat + 16 ≤ 2 ^ 32 := h.core.2.1
   obtain hc : (inArgs s).Contains (stackArgAddr s j) 4 := by
     obtain e : stackArgAddr s j = stackArgAddr s 0 + BitVec.ofNat 64 (4 * j) := by
       simp only [stackArgAddr, Nat.mul_zero, BitVec.add_zero]
@@ -238,6 +274,7 @@ structure GenFrame (p : GenPublic) (o : State) (used : Nat) (st : KeyProgress) (
   saved : Saved s.mem p.S1 o
   frame : Frame (changes o) o.mem s.mem
   state : StateOk p st s.mem
+  symbol : s.syms trialSym = p.table
 
 /-- A state of the loop: the frame's, the search going on, and the key's
 buffer for the progress. -/
@@ -263,6 +300,7 @@ arguments, and the state's halves -/
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Spec.RsaKeyGen
 
@@ -321,7 +359,7 @@ theorem S1_toNat (h : GenFrame p o used st s) : p.S1.toNat = p.sp.toNat - 40 :=
 /-- Through code that keeps `r4`–`r10`, the regions and the stack pointer,
 and writes only within `rs`, which the controller may write and which are
 apart from its saved registers and its state. -/
-theorem step (h : GenFrame p o used st s) {ws : List Reg} (k : Rest ws s t)
+theorem step (h : GenFrame p o used st s) {ws : List Reg} (k : Rest ws s t) (syms : t.syms = s.syms)
     (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r10], r ∉ ws := by decide) {rs : List Region}
     (hf : Frame rs s.mem t.mem) (hsub : ∀ r ∈ rs, ∃ q ∈ changes o, Region.Sub r q)
     (happ : ∀ r ∈ rs, Region.Disjoint ⟨State.addr p.S1 + BitVec.ofNat 64 0, 40 - 0⟩ r)
@@ -331,11 +369,11 @@ theorem step (h : GenFrame p o used st s) {ws : List Reg} (k : Rest ws s t)
     (k.gpr .r6 (hws _ (by simp))).trans h.r6, (k.gpr .r7 (hws _ (by simp))).trans h.r7,
     (k.gpr .r8 (hws _ (by simp))).trans h.r8, (k.gpr .r9 (hws _ (by simp))).trans h.r9,
     (k.gpr .r10 (hws _ (by simp))).trans h.r10,
-    Spill.Saved.frame h.saved (lo := 0) (hi := 40) (by decide) hf happ, h.frame.trans (hf.sub hsub), hst⟩
+    Spill.Saved.frame h.saved (lo := 0) (hi := 40) (by decide) hf happ, h.frame.trans (hf.sub hsub), hst, (congrFun syms _).trans h.symbol⟩
 
-theorem keep (h : GenFrame p o used st s) {ws : List Reg} (k : Rest ws s t) (hm : t.mem = s.mem)
+theorem keep (h : GenFrame p o used st s) {ws : List Reg} (k : Rest ws s t) (hm : t.mem = s.mem) (syms : t.syms = s.syms)
     (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r10], r ∉ ws := by decide) : GenFrame p o used st t :=
-  h.step k hws (rs := []) (by rw [hm]; exact Frame.refl _ _) (fun _ h => nomatch h) (fun _ h => nomatch h)
+  h.step k syms hws (rs := []) (by rw [hm]; exact Frame.refl _ _) (fun _ h => nomatch h) (fun _ h => nomatch h)
     (by rw [hm]; exact h.state)
 
 /-- The controller's stack argument `j`, below `extra` more bytes of frame. -/
@@ -409,6 +447,7 @@ buffer cleared but `p` -/
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Proof.Ffdh.Arm (withRest_all)
 open VG.Impl.RsaKeyGen.Arm.Generate
@@ -507,7 +546,7 @@ theorem halves_three (m : Mem) (a : Addr) :
 
 theorem push_frame {p : GenPublic} {o : State} (h : GenInput p o) :
     Frame (changes o) o.mem (pushed pushRegs o).mem := by
-  obtain hroom : 40 ≤ o.sp.toNat := Nat.le_trans (by decide) h.1.1
+  obtain hroom : 40 ≤ o.sp.toNat := Nat.le_trans (by decide) h.core.1
   refine (FrameStack.pushed_frameA (rs := pushRegs) hroom).sub fun r hr => ?_
   obtain rfl := List.mem_singleton.mp hr
   refine ⟨inStack o, List.mem_append_right _ (List.mem_singleton_self _), ?_⟩
@@ -517,8 +556,8 @@ theorem push_frame {p : GenPublic} {o : State} (h : GenInput p o) :
 
 theorem push_saved {p : GenPublic} {o : State} (h : GenInput p o) :
     Saved (pushed pushRegs o).mem p.S1 o := by
-  obtain hroom : 40 ≤ o.sp.toNat := Nat.le_trans (by decide) h.1.1
-  have top := h.1.2.1
+  obtain hroom : 40 ≤ o.sp.toNat := Nat.le_trans (by decide) h.core.1
+  have top : o.sp.toNat + 16 ≤ 2 ^ 32 := h.core.2.1
   let sp := o.sp - BitVec.ofNat 32 40
   obtain bound : sp.toNat + 40 ≤ 2 ^ 32 := by
     rw [show sp = o.sp - BitVec.ofNat 32 40 from rfl, FrameStack.sub_toNat' hroom]; omega_using []
@@ -557,7 +596,10 @@ theorem StateOk.frame {p : GenPublic} {st : KeyProgress} {m m' : Mem} (h : State
 
 theorem stateOk_entry {p : GenPublic} {o : State} (h : GenInput p o) :
     StateOk p (genProgress o) o.mem := by
-  obtain ⟨⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hrem, hcap, hph, -⟩, rfl⟩ := h
+  have hc := h.core
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hrem, hcap, hph, -⟩ := hc
+  rw [← h.2]
+  change (o.mem.readW (genStp o + 32) 64).toNat ≤ 1 at hph
   have ofn (x : BitVec 64) : x = BitVec.ofNat 64 x.toNat := by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
   refine ⟨?_, ?_, hcap, ?_, ?_, rfl, hrem, BitVec.isLt _⟩
   · change o.mem.readW (genStp o + BitVec.ofNat 64 0) 64 = _
@@ -577,7 +619,7 @@ theorem stateOk_entry {p : GenPublic} {o : State} (h : GenInput p o) :
 
 theorem push_state {p : GenPublic} {o : State} (h : GenInput p o) :
     StateOk p (genProgress o) (pushed pushRegs o).mem := by
-  obtain hroom : 40 ≤ o.sp.toNat := Nat.le_trans (by decide) h.1.1
+  obtain hroom : 40 ≤ o.sp.toNat := Nat.le_trans (by decide) h.core.1
   obtain hst : (inState o).Disjoint (FrameStack.belowA o.sp 40) := by
     obtain hd := h.stack_disjoint (r := inState o) (by simp [inWrites])
     refine fun x hx hy => hd x ?_ hx
@@ -615,8 +657,8 @@ theorem enc3 : encodable 0x03000000 = true := by decide
 theorem entry_ok {p : GenPublic} {o : State} (h : GenInput p o) :
     WP isa (.block entry) (pushed pushRegs o) fun s => GenFrame p o 0 (genProgress o) s ∧ s.gpr .r11 = 4 ∧
       s.mem = (pushed pushRegs o).mem := by
-  obtain hroom : 40 ≤ o.sp.toNat := Nat.le_trans (by decide) h.1.1
-  have top := h.1.2.1
+  obtain hroom : 40 ≤ o.sp.toNat := Nat.le_trans (by decide) h.core.1
+  have top : o.sp.toNat + 16 ≤ 2 ^ 32 := h.core.2.1
   have f := h.facts
   have hv := f.valid
   unfold primeLenValid at hv
@@ -660,11 +702,11 @@ theorem entry_ok {p : GenPublic} {o : State} (h : GenInput p o) :
     by_cases hP : P
     · rw [decide_eq_true hP]; rfl
     · rw [decide_eq_false hP]; rfl
-  refine WP.mono (Q := fun (t : State) =>
+  refine VG.Arm.WP.mono_syms (Q := fun (t : State) =>
       t.gpr .r4 = o.gpr .r0 ∧ t.gpr .r5 = BitVec.ofNat 32 p.L ∧ t.gpr .r6 = o.gpr .r2 ∧ t.gpr .r7 = o.gpr .r3 ∧
       t.gpr .r8 = 0 ∧ t.gpr .r9 = p.stp ∧ t.gpr .r10 = BitVec.ofNat 32 (limitOf p.L p.eB) ∧ t.gpr .r11 = 4 ∧
       t.mem = (pushed pushRegs o).mem ∧ Rest [.r0, .r1, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11] (pushed pushRegs o) t)
-    ?_ fun (t : State) ⟨h4, h5, h6, h7, h8, h9, h10, h11, hm, k⟩ => ?_
+    ?_ fun (t : State) ⟨h4, h5, h6, h7, h8, h9, h10, h11, hm, k⟩ syms => ?_
   · unfold entry
     refine WP.block_append (WP.block_append (WP.mono (withRest_all [.r4, .r5, .r6, .r7, .r8, .r9, .r11]
       (c := .block entryHead) (Q := fun t => t.gpr .r4 = o.gpr .r0 ∧ t.gpr .r5 = BitVec.ofNat 32 p.L ∧
@@ -691,7 +733,7 @@ theorem entry_ok {p : GenPublic} {o : State} (h : GenInput p o) :
       (kt.gpr .r8 (by decide)).trans ((kw.gpr .r8 (by decide)).trans u8),
       (kt.gpr .r9 (by decide)).trans ((kw.gpr .r9 (by decide)).trans u9), t10,
       (kt.gpr .r11 (by decide)).trans ((kw.gpr .r11 (by decide)).trans u11), by rw [tm, wm, um], k⟩
-  · refine ⟨⟨h, Nat.zero_le _, ?_, ?_, ?_, ?_, h5, ?_, ?_, h8, h9, h10, ?_, ?_, ?_⟩, h11, hm⟩
+  · refine ⟨⟨h, Nat.zero_le _, ?_, ?_, ?_, ?_, h5, ?_, ?_, h8, h9, h10, ?_, ?_, ?_, (congrFun syms _).trans h.symbol⟩, h11, hm⟩
     · rw [k.rd]; rfl
     · rw [k.wr, pushed_wr, hS]; rfl
     · rw [k.sp, pushed_sp, hS]; rfl
@@ -709,6 +751,7 @@ end VG.Proof.RsaKeyGen.Arm.Generate
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Proof.Ffdh.Arm (withRest_all)
 open VG.Impl.RsaKeyGen.Arm.Generate
@@ -769,10 +812,11 @@ theorem push_apart (h : GenFrame p o used st s) :
 
 /-- Through stores within a part of the key's buffer. -/
 theorem keyStep (h : GenFrame p o used st s) {t : State} {ws : List Reg} (k : Rest ws s t)
+    (syms : t.syms = s.syms)
     (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r10], r ∉ ws := by decide) {d n : Nat} (hd : d + n ≤ 9 * p.L)
     (hf : Frame [kRegion p d n] s.mem t.mem) : GenFrame p o used st t := by
   obtain hsub := h.kSub hd
-  refine h.step k hws hf (fun r hr => ?_) (fun r hr => ?_) (h.state.frame hf fun r hr => ?_)
+  refine h.step k syms hws hf (fun r hr => ?_) (fun r hr => ?_) (h.state.frame hf fun r hr => ?_)
   · obtain rfl := List.mem_singleton.mp hr; exact ⟨inKey o, by simp [changes, inWrites], hsub⟩
   · obtain rfl := List.mem_singleton.mp hr
     exact (h.push_apart _ (by simp [inWrites])).sub_right hsub
@@ -796,18 +840,18 @@ theorem zeros_ok {p : GenPublic} {o s : State} {used : Nat} {st : KeyProgress} (
       Frame [kRegion p d n] s.mem t.mem ∧ Rest [.r0, .r1, .r2, .lr] s t := by
   have hk := h.facts.nK
   unfold zeros
-  refine WP.seq (WP.mono hset fun u ⟨⟨h0, hlr, h2, hm⟩, ku⟩ => ?_)
+  refine WP.seq (VG.Arm.WP.mono_syms hset fun u ⟨⟨h0, hlr, h2, hm⟩, ku⟩ su => ?_)
   obtain write : InRegions u.wr (State.addr (p.kp + BitVec.ofNat 32 d)) n := by
     refine ⟨inKey o, ?_, ?_⟩
     · rw [ku.wr, h.wr, h.input.wr]; simp [inWrites]
     · rw [kAddr h (by omega_using [hn, hdn]), h.key_region]; exact Offset.contains_base _ hdn (by omega_using [hdn, hk])
-  refine WP.mono (VG.Proof.Ffdh.Arm.zeroBuffer_ok false u (src := u.gpr .r1) hn (by omega_using [hdn, hk])
+  refine VG.Arm.WP.mono_syms (VG.Proof.Ffdh.Arm.zeroBuffer_ok false u (src := u.gpr .r1) hn (by omega_using [hdn, hk])
     (by rw [BitVec.toNat_add, BitVec.toNat_ofNat]; have := (p.kp).isLt; omega_using [hdn, hk]) write h2 rfl h0 hlr)
-    fun t ⟨hz, _, _, hf, kt⟩ => ?_
+    fun t ⟨hz, _, _, hf, kt⟩ st => ?_
   rw [kAddr h (by omega_using [hn, hdn])] at hz hf
   rw [hm] at hf
   obtain k : Rest [.r0, .r1, .r2, .lr] s t := (ku.mono (by decide)).trans (kt.mono (by decide))
-  exact ⟨h.keyStep k (by decide) hdn hf, hz, hf, k⟩
+  exact ⟨h.keyStep k (st.trans su) (by decide) hdn hf, hz, hf, k⟩
 
 theorem shl32 (L k : Nat) (h : L * 2 ^ k < 2 ^ 32) :
     BitVec.ofNat 32 L <<< k = BitVec.ofNat 32 (L * 2 ^ k) := by
@@ -879,6 +923,7 @@ leaves (`AfterSearch`).
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Proof.Ffdh.Arm (withRest_all)
 open VG.Proof.RsaKeyGen.Arm (slot writeSlots slotValue slot_writeSlots writeSlots_frame readW_writeSlots_sep writeSlots_append)
@@ -919,7 +964,12 @@ structure CFacts (p : GenPublic) : Prop where
 
 theorem GenInput.cfacts {p : GenPublic} {s : State} (h : GenInput p s) : CFacts p := by
   have hk := h.key_len
-  obtain ⟨⟨-, -, -, -, hpw, hwr, hstk, -⟩, rfl⟩ := h
+  have hc := h.core
+  obtain ⟨-, -, -, -, hpw, hwr, hstk, -⟩ := hc
+  rw [← h.2] at hk ⊢
+  change (inWrites s).Pairwise Region.Disjoint at hpw
+  change ∀ w ∈ inWrites s, ∀ r ∈ inReads s, w.Disjoint r at hwr
+  change ∀ r ∈ inWrites s ++ inReads s, (inStack s).Disjoint r at hstk
   simp only [inWrites, inReads, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false,
     forall_eq_or_imp, forall_eq, List.cons_append, List.nil_append, List.Pairwise.nil,
     and_true] at hpw hwr hstk
@@ -1203,6 +1253,7 @@ precondition there, and its result in terms of the controller's progress.
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 open VG.Proof.RsaKeyGen.Arm (slot writeSlots slotValue slot_writeSlots writeSlots_frame)
 open VG.Spec.RsaKeyGen
 open VG.Proof.RsaKeyGen.KeySearch (limitOf primeOf)
@@ -1219,11 +1270,15 @@ abbrev rT (p : GenPublic) : Region := ⟨p.st, 32⟩
 abbrev rA (p : GenPublic) : Region := ⟨State.addr p.S2, 32⟩
 
 /-- The regions the search reads, and those it writes. -/
-def sReads (p : GenPublic) (used : Nat) (st : KeyProgress) : List Region := [rE p, rP p st, rR p used, rA p]
+def sReadsCore (p : GenPublic) (used : Nat) (st : KeyProgress) : List Region := [rE p, rP p st, rR p used, rA p]
+def sReads (p : GenPublic) (used : Nat) (st : KeyProgress) : List Region := sReadsCore p used st ++ [rTable p]
 def sWrites (p : GenPublic) (st : KeyProgress) : List Region := [rO p st, cU p, cS p, rT p]
 
 /-- The search's entry, as the call makes it. -/
 abbrev callS (p : GenPublic) (used : Nat) (st : KeyProgress) (u : State) : State :=
+  u.callEntry.withRegions (sReadsCore p used st) (sWrites p st)
+
+abbrev callSWithTable (p : GenPublic) (used : Nat) (st : KeyProgress) (u : State) : State :=
   u.callEntry.withRegions (sReads p used st) (sWrites p st)
 
 theorem callS_gpr {p : GenPublic} {used : Nat} {st : KeyProgress} {u : State} {r : Reg} (hr : r ∉ linkRegs) :
@@ -1363,13 +1418,13 @@ theorem args_low (h : GenFrame p o used st s) : (rA p).Disjoint (rLow p) := by
 /-! ### The search's precondition -/
 
 theorem callS_regions (h : GenFrame p o used st s) (hr : SearchReady p o s used st u) :
-    Search.inReads (callS p used st u) = sReads p used st ∧
+    Search.inReads (callS p used st u) = sReadsCore p used st ∧
       Search.inWrites (callS p used st u) = sWrites p st := by
   obtain ⟨r0, r1, r2, r3⟩ := hr.regs
   obtain hargs : stackArgAddr (callS p used st u) 0 = State.addr p.S2 := by
     simp only [stackArgAddr, State.withRegions_sp, State.callEntry_sp, hr.sp, Nat.mul_zero, BitVec.add_zero]
   simp only [Search.inReads, Search.inWrites, Search.inE, Search.inP, Search.inRand, Search.inArgs,
-    Search.inOut, Search.inUsed, Search.inScr, Search.inState, sReads, sWrites,
+    Search.inOut, Search.inUsed, Search.inScr, Search.inState, sReadsCore, sWrites,
     callS_gpr (by decide : Reg.r0 ∉ linkRegs), callS_gpr (by decide : Reg.r1 ∉ linkRegs),
     callS_gpr (by decide : Reg.r2 ∉ linkRegs), callS_gpr (by decide : Reg.r3 ∉ linkRegs),
     r0, r1, r2, r3, h.sa0 hr, h.sa1 hr, h.sa2 hr, h.sa3 hr, h.sa4 hr, h.sa5 hr, h.sa6 hr, h.sa7 hr,
@@ -1397,8 +1452,8 @@ theorem remaining_lt (h : GenFrame p o used st s) : st.remaining < 2 ^ 64 := by
   split at this <;> omega_arith
 
 /-- The search's precondition at its entry. -/
-theorem callS_pre (h : GenFrame p o used st s) (hr : SearchReady p o s used st u) :
-    Search.searchPre (callS p used st u) := by
+theorem callS_preCore (h : GenFrame p o used st s) (hr : SearchReady p o s used st u) :
+    Search.searchPreCore (callS p used st u) := by
   have cf := h.input.cfacts
   have f := h.facts
   obtain ⟨hrd, hwr⟩ := h.callS_regions hr
@@ -1432,7 +1487,7 @@ theorem callS_pre (h : GenFrame p o used st s) (hr : SearchReady p o s used st u
     exact ⟨⟨cf.kU.sub_left h.oK, cf.kS.sub_left h.oK, (cf.kT.sub_left h.oK).sub_right tT⟩,
       ⟨cf.uS, cf.uT.sub_right tT⟩, cf.sT.sub_right tT⟩
   · rw [hwr, hrd]
-    simp only [sWrites, sReads, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    simp only [sWrites, sReadsCore, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
     exact ⟨⟨(cf.kT.sub_left h.oK).sub_right h.eT, h.oP, (cf.kR.sub_left h.oK).sub_right h.rRc,
         (sK.sub_left h.aStack).symm.sub_left h.oK⟩,
       ⟨cf.uT.sub_right h.eT, (cf.kU.sub_left h.pK).symm, cf.uR.sub_right h.rRc, (sU.sub_left h.aStack).symm⟩,
@@ -1441,7 +1496,7 @@ theorem callS_pre (h : GenFrame p o used st s) (hr : SearchReady p o s used st u
         ((sT.sub_left h.aStack).symm.sub_left tT)⟩⟩
   · rw [hwr, hrd, h.low_eq hr]
     intro r hr'
-    simp only [sWrites, sReads, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
+    simp only [sWrites, sReadsCore, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
       or_false] at hr'
     rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact (sK.sub_left low_sub).sub_right h.oK
@@ -1502,6 +1557,7 @@ what it leaves (`AfterSearch`) for the progress' prime from octet `used`.
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Proof.RsaKeyGen.Arm (slot writeSlots slotValue)
 open VG.Impl.RsaKeyGen.Arm.Generate
@@ -1560,7 +1616,7 @@ theorem search_covers (h : GenFrame p o used st s) (hr : SearchReady p o s used 
     Covers (sReads p used st ++ sWrites p st) (u.rd ++ u.wr) ∧ Covers (sWrites p st) u.wr := by
   have hL := h.L_le
   obtain hpl := plen_le (p := p) st
-  obtain hrd : u.rd = [cR p, cA p] := by rw [hr.rd, h.input.rd, inReads, h.eRand, h.eArgs]
+  obtain hrd : u.rd = [cR p, cA p, rTable p] := by rw [hr.rd, h.input.rd, h.input.tableRegs, inReads, h.eRand, h.eArgs]; rfl
   obtain hwr : u.wr = rA p :: ⟨State.addr p.S1, 40⟩ :: [cK p, cU p, cS p, cT p] := by
     rw [hr.wr, h.input.wr, inWrites, h.eK, h.eU, h.eS, h.eT']
   have z (x : Addr) : x = x + BitVec.ofNat 64 0 := (BitVec.add_zero x).symm
@@ -1577,12 +1633,13 @@ theorem search_covers (h : GenFrame p o used st s) (hr : SearchReady p o s used 
     · exact ⟨cT p, by simp, 0, z _, by simp⟩
   refine ⟨Covers.append_left (Covers.of_sub fun r hr' => ?_) w.right, w⟩
   rw [hrd, hwr]
-  simp only [sReads, List.mem_cons, List.not_mem_nil, or_false] at hr'
-  rcases hr' with rfl | rfl | rfl | rfl
+  simp only [sReads, sReadsCore, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr'
+  rcases hr' with rfl | rfl | rfl | rfl | rfl
   · exact ⟨cT p, by simp, 48, by rw [h.eE], by simp⟩
   · exact ⟨cK p, by simp, 4 * p.L, by rw [h.eP], by show _ + plenOf p st ≤ 9 * p.L; omega_using [hpl]⟩
   · exact ⟨cR p, by simp, usedPtr p used, by rw [h.eR], ptr_le⟩
   · exact ⟨rA p, by simp, 0, z _, by simp⟩
+  · exact ⟨rTable p, by simp, 0, z _, by simp⟩
 
 theorem lowA (h : GenFrame p o used st s) {k : Nat} (hk : k ≤ 232) :
     Region.Sub (FrameStack.belowA p.S2 k) (rLow p) := by
@@ -1605,6 +1662,55 @@ theorem callChanges_sub (h : GenFrame p o used st s) :
   · exact ⟨inScr o, hw _ (by simp [inWrites]), by rw [h.eS]; exact fun _ h => h⟩
   · exact ⟨inState o, hw _ (by simp [inWrites]), by rw [h.eT']; exact tT⟩
   · exact ⟨_, hs, by rw [h.eStack]; exact low_sub⟩
+
+theorem callS_pre (h : GenFrame p o used st s) (hr : SearchReady p o s used st u)
+    (hsym : u.syms trialSym = p.table) : Search.searchPre (callSWithTable p used st u) := by
+  let t := callSWithTable p used st u
+  have hi := h.input
+  have old := hi.consts
+  have sym : t.syms trialSym = o.syms trialSym := hsym.trans hi.symbol.symm
+  have tables : constRegs trialConsts t = [rTable p] := by
+    rw [show constRegs trialConsts t = Abi.constRegions (symAddr t) trialConsts from rfl,
+      trialConsts, Abi.constRegions_cons, TrialTable.words_length]
+    change [(⟨State.addr (t.syms trialSym), 2048⟩ : Region)] = _
+    rw [sym, hi.symbol]
+    rfl
+  refine ⟨h.callS_preCore hr, ?_⟩
+  have frame : Frame (changes o) o.mem u.mem := h.frame.trans ((h.frame_args hr).sub fun q hq => by
+    obtain rfl := List.mem_singleton.mp hq
+    exact h.callChanges_sub _ (by simp [callChanges, rA]))
+  have sep q (hq : q ∈ callChanges p st) : (rTable p).Disjoint q := by
+    obtain ⟨r, hm, hsub⟩ := h.callChanges_sub q hq
+    exact (hi.tableSeparate r hm).sub_right hsub
+  change ConstsOk trialConsts Search.stackUse t
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [tables]; rfl
+  · intro c hc j hj
+    obtain rfl := List.mem_singleton.mp hc
+    have hj' : j < 256 := by rwa [TrialTable.words_length] at hj
+    change u.mem.readW (State.addr (t.syms trialSym) + BitVec.ofNat 64 (8 * j)) 64 = trialWords.getD j 0
+    rw [sym]
+    refine (frame.readW (r := rTable p) ?_ hi.tableSeparate (by decide)).trans
+      (old.2.1 (trialSym, trialWords) List.mem_cons_self j hj)
+    rw [hi.symbol]
+    exact Offset.contains_base _ (by omega_using [hj']) (by omega_using [hj'])
+  · rw [tables]
+    rintro r hr'
+    obtain rfl := List.mem_singleton.mp hr'
+    refine ⟨(old.2.2.1 _ (by rw [hi.tableRegs]; exact List.mem_cons_self)).1, ?_, ?_⟩
+    · intro q hq
+      change q ∈ sWrites p st at hq
+      simp only [sWrites, List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> exact sep _ (by simp [callChanges])
+    · change ∀ q ∈ [Search.inStack (callS p used st u)], _
+      rw [h.low_eq hr]
+      rintro q hq
+      obtain rfl := List.mem_singleton.mp hq
+      exact sep _ (by simp [callChanges])
+  · rw [tables]
+    rintro r hr'
+    obtain rfl := List.mem_singleton.mp hr'
+    exact old.2.2.2 _ (by rw [hi.tableRegs]; exact List.mem_cons_self)
 
 theorem callChanges_apart (h : GenFrame p o used st s) :
     ∀ r ∈ callChanges p st, Region.Disjoint ⟨State.addr p.S1 + BitVec.ofNat 64 0, 40 - 0⟩ r := by
@@ -1716,6 +1822,7 @@ theorem upper_kept (h : GenFrame p o used st s) {d n : Nat} (hd : 32 ≤ d) (hdn
 /-- Through code that keeps `r4`–`r10`, the regions and the stack pointer,
 to a new progress. -/
 theorem stepTo (h : GenFrame p o used st s) {t : State} {ws : List Reg} (k : Rest ws s t)
+    (syms : t.syms = s.syms)
     (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r10], r ∉ ws := by decide) {rs : List Region}
     (hf : Frame rs s.mem t.mem) (hsub : ∀ r ∈ rs, ∃ q ∈ changes o, Region.Sub r q)
     (happ : ∀ r ∈ rs, Region.Disjoint ⟨State.addr p.S1 + BitVec.ofNat 64 0, 40 - 0⟩ r) {st' : KeyProgress}
@@ -1725,7 +1832,7 @@ theorem stepTo (h : GenFrame p o used st s) {t : State} {ws : List Reg} (k : Res
     (k.gpr .r6 (hws _ (by simp))).trans h.r6, (k.gpr .r7 (hws _ (by simp))).trans h.r7,
     (k.gpr .r8 (hws _ (by simp))).trans h.r8, (k.gpr .r9 (hws _ (by simp))).trans h.r9,
     (k.gpr .r10 (hws _ (by simp))).trans h.r10,
-    Spill.Saved.frame h.saved (lo := 0) (hi := 40) (by decide) hf happ, h.frame.trans (hf.sub hsub), hst⟩
+    Spill.Saved.frame h.saved (lo := 0) (hi := 40) (by decide) hf happ, h.frame.trans (hf.sub hsub), hst, (congrFun syms _).trans h.symbol⟩
 
 theorem callRegs : ∀ r : Reg, r ∉ [Reg.r0, .r1, .r2, .r3, .r12, .lr] → r ∈ preserved ∧ r ≠ .lr := by
   intro r hr; cases r <;> simp [preserved] at hr ⊢
@@ -1738,11 +1845,20 @@ theorem search_run (name : String) (c : Search.Cand) (h : GenFrame p o used st s
   obtain hsp32 : 32 ≤ s.sp.toNat := by rw [h.sp, h.S1_toNat]; omega_using [room]
   unfold searchRun
   refine WP.alloc (by decide) hsp32 ?_
-  refine WP.seq (WP.mono h.searchArgs_ok fun u ⟨hr, ku⟩ => ?_)
+  refine WP.seq (VG.Arm.WP.mono_syms h.searchArgs_ok fun u ⟨hr, ku⟩ syms => ?_)
   obtain ⟨cov, covW⟩ := h.search_covers hr
   obtain hS2 : 232 ≤ u.sp.toNat := by rw [hr.sp, h.S2_toNat]; omega_using [room]
-  refine FrameStack.WP.callF (Search.search_correct c) (h.callS_pre hr) cov covW
-    (Nat.le_trans (search_stack c) hS2) fun t htr htw htsp hfr hpres hpost ml ul hfl => ?_
+  let k := Search.searchContract
+  let ks : Contract isa := { k with post := fun a b => k.post a b ∧ b.syms = a.syms }
+  have hc : ∀ s, ks.pre s → ∃ tr t, Exec isa (Impl.RsaKeyGen.Arm.Search.code c.call) s tr t ∧
+      abiPreserved s t ∧ ks.post s t := by
+    intro x hx
+    obtain ⟨tr, y, run, hp, post⟩ := Search.search_correct c x hx
+    exact ⟨tr, y, run, hp, post, VG.Arm.Exec.syms run⟩
+  have huSym : u.syms trialSym = p.table := (congrFun syms _).trans h.symbol
+  refine FrameStack.WP.callF hc (h.callS_pre hr huSym) cov covW
+    (Nat.le_trans (search_stack c) hS2) fun t htr htw htsp hfr hpres ⟨hpost, hsym⟩ ml ul hfl => ?_
+  change Search.searchPost (callS p used st u) (t.withRegions (sReads p used st) (sWrites p st)) at hpost
   change Frame [⟨State.addr (allocated 32 s).sp, 32⟩] t.mem ml at hfl
   rw [h.alloc_sp] at hfl
   obtain cf := h.input.cfacts
@@ -1806,7 +1922,7 @@ theorem search_run (name : String) (c : Search.Cand) (h : GenFrame p o used st s
   have hout' : Spec.Rsa.bytesAt ml (State.addr (p.kp + BitVec.ofNat 32 (outOf p st))) p.L =
       Spec.Rsa.bytesAt t.mem (State.addr (p.kp + BitVec.ofNat 32 (outOf p st))) p.L :=
     bytes_kept hfl (apartA (sK.sub_left h.aStack |>.sub_right h.oK)) (by have := h.kp_nowrap; omega_using [this])
-  refine ⟨h.stepTo k (by decide) hframe h.callChanges_sub h.callChanges_apart hst', ?_, ?_, ?_, hout'.trans hout,
+  refine ⟨h.stepTo k (hsym.trans syms) (by decide) hframe h.callChanges_sub h.callChanges_apart hst', ?_, ?_, ?_, hout'.trans hout,
     ⟨req, w3, hreq⟩, hframe⟩
   · exact hreg .r11 (by decide)
   · rw [← hst, BitVec.setWidth_append_eq_right]; rfl
@@ -1828,6 +1944,7 @@ space), and `n`, `d` in its argument registers.
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Proof.Ffdh.Arm (withRest_all)
 open VG.Proof.RsaKeyGen.Arm (slot writeSlots slotValue slot_writeSlots writeSlots_frame writeSlots_append)
@@ -1997,6 +2114,7 @@ states it (`Key.CIn`), and the contract's from that (`pre_of_cin`).
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 open VG.Proof.RsaKeyGen.Arm (slot writeSlots slotValue slot_writeSlots)
 open VG.Spec.RsaKeyGen
 
@@ -2215,6 +2333,7 @@ it leaves (`AfterKey`), from the primes at the slots of `p` and `q`.
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Proof.RsaKeyGen.Arm (slot writeSlots slotValue writeSlots_frame)
 open VG.Impl.RsaKeyGen.Arm.Generate
@@ -2249,7 +2368,7 @@ variable {p : GenPublic} {o s u : State} {used : Nat} {st : KeyProgress}
 theorem key_covers (h : GenFrame p o used st s) (hr : KeyReady p o s u) :
     Covers (kRd p ++ kWr p) (u.rd ++ u.wr) ∧ Covers (kWr p) u.wr := by
   have hL := h.L_le
-  obtain hrd : u.rd = [cR p, cA p] := by rw [hr.rd, h.input.rd, inReads, h.eRand, h.eArgs]
+  obtain hrd : u.rd = [cR p, cA p, rTable p] := by rw [hr.rd, h.input.rd, h.input.tableRegs, inReads, h.eRand, h.eArgs]; rfl
   obtain hwr : u.wr = rA3 p :: ⟨State.addr p.S1, 40⟩ :: [cK p, cU p, cS p, cT p] := by
     rw [hr.wr, h.input.wr, inWrites, h.eK, h.eU, h.eS, h.eT']
   have z (x : Addr) : x = x + BitVec.ofNat 64 0 := (BitVec.add_zero x).symm
@@ -2334,11 +2453,17 @@ theorem key_run (name : String) {kc : Prog isa} (hv : Verified target kc (Proof.
   obtain hsp56 : 56 ≤ s.sp.toNat := by rw [h.sp, h.S1_toNat]; omega_using [room]
   unfold keyRun
   refine WP.alloc (by decide) hsp56 ?_
-  refine WP.seq (WP.mono h.keyArgs_ok fun u ⟨hr, ku⟩ => ?_)
+  refine WP.seq (VG.Arm.WP.mono_syms h.keyArgs_ok fun u ⟨hr, ku⟩ syms => ?_)
   obtain ⟨cov, covW⟩ := h.key_covers hr
   obtain hS3 : 56 ≤ u.sp.toNat := by rw [hr.sp, h.S3_toNat]; omega_using [room]
-  refine FrameStack.WP.callF hv.1 (pre_of_cin (h.callK_cin hr)) cov covW
-    (Nat.le_trans hks hS3) fun t htr htw htsp hfr hpres hpost ml ul hfl => ?_
+  let k := Proof.RsaKeyGen.keyContract abi 56
+  let ks : Contract isa := { k with post := fun a b => k.post a b ∧ b.syms = a.syms }
+  have hc : ∀ s, ks.pre s → ∃ tr t, Exec isa kc s tr t ∧ abiPreserved s t ∧ ks.post s t := by
+    intro x hx
+    obtain ⟨tr, y, run, hp, post⟩ := hv.1 x hx
+    exact ⟨tr, y, run, hp, post, VG.Arm.Exec.syms run⟩
+  refine FrameStack.WP.callF hc (pre_of_cin (h.callK_cin hr)) cov covW
+    (Nat.le_trans hks hS3) fun t htr htw htsp hfr hpres ⟨hpost, hsym⟩ ml ul hfl => ?_
   change Frame [⟨State.addr (allocated 56 s).sp, 56⟩] t.mem ml at hfl
   rw [h.alloc56_sp] at hfl
   sig_post [Proof.RsaKeyGen.keyContract, Proof.RsaKeyGen.keySig, abi, argRegs, reduceClassify, Loc.val] at hpost
@@ -2425,7 +2550,7 @@ theorem key_run (name : String) {kc : Prog isa} (hv : Verified target kc (Proof.
   obtain hstk : StateOk p st ml := h.state.frame hframe fun r hr' => by
     have := h.state_apartK (d := 0) (n := 56) (by decide) r hr'
     simpa only [off, BitVec.add_zero] using this
-  refine ⟨h.stepTo k (by decide) hframe h.keyChanges_sub h.keyChanges_apart hstk, hreg .r11 (by decide), ?_, ?_,
+  refine ⟨h.stepTo k (hsym.trans syms) (by decide) hframe h.keyChanges_sub h.keyChanges_apart hstk, hreg .r11 (by decide), ?_, ?_,
     hframe⟩
   · rw [← hstat, BitVec.setWidth_append_eq_right]; rfl
   · suffices key : match keyOf p s.mem with
@@ -2471,6 +2596,7 @@ generation fewer (`decLeft`). They write within the state's words 0 and 4–5
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Proof.Ffdh.Arm (withRest_all)
 open VG.Impl.RsaKeyGen.Arm.Generate
@@ -2593,6 +2719,7 @@ lowers.
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Proof.Ffdh.Arm (withRest_all)
 open VG.Impl.RsaKeyGen.Arm.Generate
@@ -2736,12 +2863,12 @@ theorem after_head {final : KeySearchResult} (hl : GenLive p o used st s)
     · have := Offset.contains_base (State.addr p.up) (d := 0) (n := 4) (k := 8) (by decide) (by decide)
       simpa only [BitVec.add_zero] using this
   obtain hu32 : t.mem.readW (State.addr p.up) 32 = BitVec.ofNat 32 (rOf p o used st).used := low_half ha.usedw
-  refine WP.mono (withRest_all [.r8, .r12] (c := .block [.ldr .r12 .r6 0, .dp .add .r8 .r8 (.reg .r12),
+  refine VG.Arm.WP.mono_syms (withRest_all [.r8, .r12] (c := .block [.ldr .r12 .r6 0, .dp .add .r8 .r8 (.reg .r12),
       .cmp .r0 (.imm 0)])
     (Q := fun u => isa.eval .eq u = some (decide ((rOf p o used st).status = 0)) ∧
       u.gpr .r12 = BitVec.ofNat 32 (rOf p o used st).used ∧
       u.gpr .r8 = BitVec.ofNat 32 (used + (rOf p o used st).used) ∧ u.mem = t.mem) ?_ (by rfl) (by rfl))
-    fun u ⟨⟨he, h12, h8, hm⟩, k⟩ => ⟨he, (k.gpr .r0 (by decide)).trans h0, h12, ?_⟩
+    fun u ⟨⟨he, h12, h8, hm⟩, k⟩ syms => ⟨he, (k.gpr .r0 (by decide)).trans h0, h12, ?_⟩
   · ffrun [hf.r6, hf.r8, h0, hU, hu32, BitVec.add_zero, add_ofNat32]
     exact congrArg some (Search.sub_eq_beq hs32 (by decide))
   -- the key's buffer
@@ -2803,7 +2930,7 @@ theorem after_head {final : KeySearchResult} (hl : GenLive p o used st s)
     ⟨hf.input, hle, k.rd.trans hf.rd, k.wr.trans hf.wr, k.sp.trans hf.sp, (k.gpr .r4 (by decide)).trans hf.r4,
       (k.gpr .r5 (by decide)).trans hf.r5, (k.gpr .r6 (by decide)).trans hf.r6,
       (k.gpr .r7 (by decide)).trans hf.r7, h8, (k.gpr .r9 (by decide)).trans hf.r9,
-      (k.gpr .r10 (by decide)).trans hf.r10, hm ▸ hf.saved, hm ▸ hf.frame, hm ▸ hf.state⟩
+      (k.gpr .r10 (by decide)).trans hf.r10, hm ▸ hf.saved, hm ▸ hf.frame, hm ▸ hf.state, (congrFun syms _).trans hf.symbol⟩
   exact ⟨hg, (k.gpr .r11 (by decide)).trans (ha.r11.trans hl.r11), hfin,
     hm ▸ hlow, hm ▸ hs4, hm ▸ hs5, hm ▸ hhigh, ⟨req, hm ▸ hreq, hreqs⟩⟩
 
@@ -2821,6 +2948,7 @@ a loop state; one generation fewer (`decLeft`).
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Proof.Ffdh.Arm (withRest_all)
 open VG.Impl.RsaKeyGen.Arm.Generate
@@ -2877,7 +3005,7 @@ theorem finish_done (h : GenFrame p o used st s) {final : KeySearchResult} {stat
     (hreq : ∃ requested, s.mem.readW (off p.st 24) 64 = BitVec.ofNat 64 requested ∧
       Asked p.L final requested) :
     WP isa (.block (finishWith status)) s (GenDone p o final) := by
-  refine WP.mono (h.finishWith_ok hstat) fun t ⟨⟨h11, hm⟩, k⟩ => ?_
+  refine VG.Arm.WP.mono_syms (h.finishWith_ok hstat) fun t ⟨⟨h11, hm⟩, k⟩ syms => ?_
   obtain hf : Frame (stW p) s.mem t.mem := by
     rw [hm]
     exact stW_write (stW_write (stW_write (stW_write (Frame.refl _ _) (.inr (by decide)) _) (.inr (by decide)) _)
@@ -2896,7 +3024,7 @@ theorem finish_done (h : GenFrame p o used st s) {final : KeySearchResult} {stat
   obtain ⟨req, hrw, hr⟩ := hreq
   refine ⟨?_, by rw [h11, hs], by rw [h.stW_key0 hf (by omega_using []), hkey], ⟨req, by rw [stW_req hf, hrw], hr⟩⟩
   rw [hu, hpr]
-  exact h.stepTo k (by decide) hf h.stW_changes h.stW_apart hst
+  exact h.stepTo k syms (by decide) hf h.stW_changes h.stW_apart hst
 
 /-- `fail status`: zeros at the key's buffer, and the end of the key search
 with `final`. -/
@@ -2928,7 +3056,7 @@ theorem cont_of (h : GenFrame p o used st s) (ph : KeyPhase) {st' : KeyProgress}
       GenLive p o used st' t ∧ t.mem.readW (off p.st 24) 64 = s.mem.readW (off p.st 24) 64 ∧
         Rest [.r11, .r12] s t := by
   have hL := h.L_le
-  refine WP.mono (h.nextPrime_ok ph) fun t ⟨⟨h11, hm⟩, k⟩ => ?_
+  refine VG.Arm.WP.mono_syms (h.nextPrime_ok ph) fun t ⟨⟨h11, hm⟩, k⟩ syms => ?_
   obtain hf : Frame (stW p) s.mem t.mem := by
     rw [hm]
     exact stW_write (stW_write (stW_write (stW_write (Frame.refl _ _) (.inl (by decide)) _) (.inl (by decide)) _)
@@ -2947,7 +3075,7 @@ theorem cont_of (h : GenFrame p o used st s) (ph : KeyPhase) {st' : KeyProgress}
     rw [h.state.left, hl]
   obtain hst : StateOk p st' t.mem :=
     h.restate hf h0 h32 h40 (by rw [hrem]) (by rw [hl]; exact h.state.left_lt)
-  refine ⟨⟨h.stepTo k (by decide) hf h.stW_changes h.stW_apart hst, h11, ?_, ?_, ?_⟩, stW_req hf, k⟩
+  refine ⟨⟨h.stepTo k syms (by decide) hf h.stW_changes h.stW_apart hst, h11, ?_, ?_, ?_⟩, stW_req hf, k⟩
   · rw [h.stW_key0 hf (by omega_using []), hlow]
   · rw [show p.slot 5 = State.addr p.kp + BitVec.ofNat 64 (5 * p.L) from rfl, h.stW_key hf (by omega_using [])]
     exact hhigh
@@ -2971,6 +3099,7 @@ too small, starts both primes again. Each step either ends the key search
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Proof.Ffdh.Arm (withRest_all)
 open VG.Impl.RsaKeyGen.Arm.Generate
@@ -3052,10 +3181,10 @@ theorem rOf_status (r : PrimeSearchResult) : r.status = r.outcome.status := rfl
 
 /-- Through a block that keeps the memory and the controller's registers. -/
 theorem Mid.keep {p : GenPublic} {o u v : State} {final : KeySearchResult} {used : Nat} {st : KeyProgress}
-    (h : Mid p o final used st u) {ws : List Reg} (k : Rest ws u v) (hm : v.mem = u.mem)
+    (h : Mid p o final used st u) {ws : List Reg} (k : Rest ws u v) (hm : v.mem = u.mem) (syms : v.syms = u.syms)
     (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11], r ∉ ws := by decide) :
     Mid p o final used st v := by
-  refine ⟨h.frame.keep k hm (fun r hr => hws r (by
+  refine ⟨h.frame.keep k hm syms (fun r hr => hws r (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp)), (k.gpr .r11 (hws _ (by simp))).trans h.r11,
     h.final,
@@ -3082,10 +3211,10 @@ theorem classify_entropy (hm : Mid p o final used st u) {k a : Nat}
   obtain hfinal : final = ⟨.entropy ⟨st.left, st.phase, k⟩ a, used + (rOf p o used st).used,
       tr ++ primeEntry (rOf p o used st)⟩ := by
     rw [hfin, tailOf, hks]; rfl
-  refine WP.mono (withRest_all [.r11] (c := .block [.mov .r11 (.imm 0)]) (Q := fun t => t.gpr .r11 = 0 ∧
-    t.mem = u.mem) (by ffrun []) (by rfl) (by rfl)) fun t ⟨⟨h11, htm⟩, kt⟩ =>
+  refine VG.Arm.WP.mono_syms (withRest_all [.r11] (c := .block [.mov .r11 (.imm 0)]) (Q := fun t => t.gpr .r11 = 0 ∧
+    t.mem = u.mem) (by ffrun []) (by rfl) (by rfl)) fun t ⟨⟨h11, htm⟩, kt⟩ syms =>
     .inr ⟨(by rintro (⟨h, -⟩ | ⟨c, h, -⟩) <;> rw [ho] at h <;> cases h), ?_⟩
-  obtain hg := hframe.keep kt htm
+  obtain hg := hframe.keep kt htm syms
   obtain ⟨req, hw, hr⟩ := hm.req
   subst hfinal
   refine ⟨hg, h11, ?_, ⟨req, by rw [htm]; exact hw, ?_⟩⟩
@@ -3173,6 +3302,7 @@ one and the high half less its borrow, and the next generation.
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Proof.Ffdh.Arm (withRest_all)
 open VG.Impl.RsaKeyGen.Arm.Generate
@@ -3278,7 +3408,7 @@ theorem classify_next (hm : Mid p o final used st u) (ho : (rOf p o used st).out
     (hl : ¬st.left < 2) : WP isa (.block (decLeft ++ nextPrime 0)) u (StepPost p o final used st) := by
   have h := hm.frame
   have hL := h.L_le
-  refine WP.block_append (WP.mono (h.decLeft_ok (by simp only; omega_using [hl])) fun v ⟨hvm, kv⟩ => ?_)
+  refine WP.block_append (VG.Arm.WP.mono_syms (h.decLeft_ok (by simp only; omega_using [hl])) fun v ⟨hvm, kv⟩ syms => ?_)
   obtain hf : Frame (stW p) u.mem v.mem := by
     rw [hvm]
     exact stW_write (stW_write (Frame.refl _ _) (.inr (by decide)) _) (.inr (by decide)) _
@@ -3293,7 +3423,7 @@ theorem classify_next (hm : Mid p o final used st u) (ho : (rOf p o used st).out
   obtain hst : StateOk p ⟨st.left - 1, st.phase, (rOf p o used st).remaining⟩ v.mem :=
     h.restate hf (by rw [hv0]; exact h.state.remaining) (by rw [hv32]; exact h.state.phase) hv40
       h.state.remaining_le (by have := h.state.left_lt; simp only at this ⊢; omega_using [this])
-  obtain g := h.stepTo kv (by decide) hf h.stW_changes h.stW_apart hst
+  obtain g := h.stepTo kv syms (by decide) hf h.stW_changes h.stW_apart hst
   have hs5 := hm.slot5
   obtain hout : outBytes p.L (rOf p o used st) = List.replicate p.L 0 := by simp only [outBytes, ho]
   obtain hs5' : Spec.Rsa.bytesAt u.mem (p.slot 5) p.L = List.replicate p.L 0 := by
@@ -3319,8 +3449,8 @@ theorem classify_next (hm : Mid p o final used st u) (ho : (rOf p o used st).out
 theorem exhausted_ok (hm : Mid p o final used st u) (ho : (rOf p o used st).outcome = .exhausted) :
     WP isa exhaustedGen u (StepPost p o final used st) := by
   unfold exhaustedGen
-  refine WP.seq (WP.mono hm.frame.gen_flag fun v ⟨⟨he, hvm⟩, kv⟩ => ?_)
-  obtain hv := hm.keep kv hvm (by decide)
+  refine WP.seq (VG.Arm.WP.mono_syms hm.frame.gen_flag fun v ⟨⟨he, hvm⟩, kv⟩ symv => ?_)
+  obtain hv := hm.keep kv hvm symv (by decide)
   refine WP.ite _ he (fun z => ?_) (fun z => ?_)
   · refine WP.mono (classify_last hv ho (of_decide_eq_true z)) fun t ht => .inr ⟨?_, ht⟩
     rintro (⟨-, h⟩ | ⟨c, h, -⟩)
@@ -3342,6 +3472,7 @@ small, starts both primes again. And `classify` as a whole.
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Proof.Ffdh.Arm (withRest_all)
 open VG.Impl.RsaKeyGen.Arm.Generate
@@ -3391,8 +3522,8 @@ theorem classify_key (name : String) {kc : Prog isa} (hv : Verified target kc (P
   obtain hfin' : ∀ {r : KeySearchResult}, keySearch p.L p.eB st ((genRand o).drop used) = r →
       final = r.consume used tr := fun h => by rw [hfin, tailOf, h]
   unfold afterKey
-  refine WP.seq (WP.mono (Search.cmp_ok (c := 1) h0 (by omega_using [hstat]) (by decide)) fun w ⟨⟨he1, hmem1⟩, k1⟩ => ?_)
-  obtain hgw := hk.frame.keep k1 hmem1
+  refine WP.seq (VG.Arm.WP.mono_syms (Search.cmp_ok (c := 1) h0 (by omega_using [hstat]) (by decide)) fun w ⟨⟨he1, hmem1⟩, k1⟩ sym1 => ?_)
+  obtain hgw := hk.frame.keep k1 hmem1 sym1
   obtain w0 : w.gpr .r0 = _ := (k1.gpr .r0 (by decide)).trans h0
   cases hkf : keyFromPrimes (16 * p.L) (Spec.Rsa.os2ip p.eB) (Spec.Rsa.os2ip pB)
       (Spec.Rsa.os2ip (Spec.Rsa.i2osp c p.L)) with
@@ -3415,8 +3546,8 @@ theorem classify_key (name : String) {kc : Prog isa} (hv : Verified target kc (P
       obtain hks' := hfin' (ks_accepted_key (L := p.L) (eB := p.eB) (res := .error fl) ho hg hph hkf)
       simp only [keyOp, hkf, keyStatus] at he1 w0
       refine WP.ite false he1 (fun h => by cases h) (fun _ => ?_)
-      refine WP.seq (WP.mono (Search.cmp_ok (c := 2) w0 (by decide) (by decide)) fun w2 ⟨⟨he2, hmem2⟩, k2⟩ => ?_)
-      obtain hgw2 := hgw.keep k2 hmem2
+      refine WP.seq (VG.Arm.WP.mono_syms (Search.cmp_ok (c := 2) w0 (by decide) (by decide)) fun w2 ⟨⟨he2, hmem2⟩, k2⟩ sym2 => ?_)
+      obtain hgw2 := hgw.keep k2 hmem2 sym2
       refine WP.ite false he2 (fun h => by cases h) (fun _ => ?_)
       refine WP.mono (hgw2.fail_done (final := final) (by decide) (by rw [hks']; rfl) (by rw [hks']; rfl)
         (by rw [hks']; rfl) hrem (by rw [hks']; rfl)
@@ -3429,8 +3560,8 @@ theorem classify_key (name : String) {kc : Prog isa} (hv : Verified target kc (P
     obtain hks' := ks_accepted_small (L := p.L) (eB := p.eB) ho hg hph hkf
     simp only [keyOp, hkf, keyStatus] at he1 w0 hout
     refine WP.ite false he1 (fun h => by cases h) (fun _ => ?_)
-    refine WP.seq (WP.mono (Search.cmp_ok (c := 2) w0 (by decide) (by decide)) fun w2 ⟨⟨he2, hmem2⟩, k2⟩ => ?_)
-    obtain hgw2 := hgw.keep k2 hmem2
+    refine WP.seq (VG.Arm.WP.mono_syms (Search.cmp_ok (c := 2) w0 (by decide) (by decide)) fun w2 ⟨⟨he2, hmem2⟩, k2⟩ sym2 => ?_)
+    obtain hgw2 := hgw.keep k2 hmem2 sym2
     refine WP.ite true he2 (fun _ => ?_) (fun h => by cases h)
     refine WP.mono (hgw2.cont_of .p (st' := ⟨st.left, .p, limitOf p.L p.eB⟩) rfl rfl rfl
       (by rw [hmem2, hmem1]; exact low_of_outs hout) (by rw [hmem2, hmem1]; exact high_of_outs hout)
@@ -3453,12 +3584,12 @@ theorem accepted_ok (name : String) {kc : Prog isa}
   obtain aT : State.addr (p.stp + BitVec.ofNat 32 32) = off p.st 32 := VG.Arm.addr_add (by have := h.facts.nT; omega_using [this])
   obtain hp1 := phaseWord_le st.phase
   unfold accepted
-  refine WP.seq (WP.mono (withRest_all [.r12] (c := .block [.ldr .r12 .r9 32, .cmp .r12 (.imm 0)])
+  refine WP.seq (VG.Arm.WP.mono_syms (withRest_all [.r12] (c := .block [.ldr .r12 .r9 32, .cmp .r12 (.imm 0)])
     (Q := fun t => isa.eval .eq t = some (decide (phaseWord st.phase = 0)) ∧ t.mem = u.mem) ?_ (by rfl) (by rfl))
-    fun v ⟨⟨he, hvm⟩, kv⟩ => ?_)
+    fun v ⟨⟨he, hvm⟩, kv⟩ symv => ?_)
   · ffrun [h.r9, aT, h.state_rd hw (u := u) (d := 32) (by decide), low_half h.state.phase]
     exact congrArg some (Search.sub_eq_beq (by omega_using [hp1]) (by decide))
-  obtain hv' := hm.keep kv hvm
+  obtain hv' := hm.keep kv hvm symv
   refine WP.ite _ he (fun z => ?_) (fun z => ?_)
   · have z := of_decide_eq_true z
     obtain hph : st.phase = .p := by cases hq : st.phase <;> simp_all [phaseWord]
@@ -3484,6 +3615,7 @@ with the key search's result.
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Impl.RsaKeyGen.Arm.Generate
 open VG.Spec.RsaKeyGen
@@ -3521,8 +3653,8 @@ theorem classify_ok (name : String) {kc : Prog isa}
     · omega
     · omega
   obtain z := of_decide_eq_false z
-  refine WP.seq (WP.mono (Search.cmp_ok (c := 3) h0 hs32 (by decide)) fun v ⟨⟨he3, hvm⟩, kv⟩ => ?_)
-  obtain hv' := hm.keep kv hvm
+  refine WP.seq (VG.Arm.WP.mono_syms (Search.cmp_ok (c := 3) h0 hs32 (by decide)) fun v ⟨⟨he3, hvm⟩, kv⟩ symv => ?_)
+  obtain hv' := hm.keep kv hvm symv
   refine WP.ite _ he3 (fun z3 => ?_) (fun z3 => ?_)
   · have z3 := of_decide_eq_true z3
     rcases status_cases (rOf p o used st) with ⟨h0', _⟩ | ⟨_, ho⟩ | ⟨h1, _⟩
@@ -3535,8 +3667,8 @@ theorem classify_ok (name : String) {kc : Prog isa}
     · omega
     · omega
     · exact ⟨c, ho⟩
-  refine WP.seq (WP.mono (Search.cmp0_ok ((kv.gpr .r12 (by decide)).trans h12) hu32) fun w ⟨⟨he0, hwm⟩, kw⟩ => ?_)
-  obtain hw' := hv'.keep kw hwm
+  refine WP.seq (VG.Arm.WP.mono_syms (Search.cmp0_ok ((kv.gpr .r12 (by decide)).trans h12) hu32) fun w ⟨⟨he0, hwm⟩, kw⟩ symw => ?_)
+  obtain hw' := hv'.keep kw hwm symw
   refine WP.ite _ he0 (fun z0 => ?_) (fun z0 => ?_)
   · refine WP.mono (classify_none hw' ho (of_decide_eq_true z0)) fun _ h => .inr ⟨?_, h⟩
     rintro (⟨h', -⟩ | ⟨c', h', hne, -⟩)
@@ -3554,19 +3686,19 @@ def IterPost (p : GenPublic) (o : State) (final : KeySearchResult) (used : Nat) 
 theorem keyStatus_lt' (r : KeySearchResult) : r.keyStatus < 4 := by
   unfold KeySearchResult.keyStatus; split <;> decide
 
-theorem GenDone.keep {t' : State} (h : GenDone p o final t) {ws : List Reg} (k : Rest ws t t') (hm : t'.mem = t.mem)
+theorem GenDone.keep {t' : State} (h : GenDone p o final t) {ws : List Reg} (k : Rest ws t t') (hm : t'.mem = t.mem) (syms : t'.syms = t.syms)
     (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11], r ∉ ws := by decide) : GenDone p o final t' := by
   obtain ⟨g, h11, hk, req, hw, hr⟩ := h
-  exact ⟨g.keep k hm (fun r hr' => hws r (by
+  exact ⟨g.keep k hm syms (fun r hr' => hws r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr' ⊢
       rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp)),
     (k.gpr .r11 (hws _ (by simp))).trans h11, hm ▸ hk, req, hm ▸ hw, hr⟩
 
 theorem GenIter.keep {t' : State} (h : GenIter p o final used st t) {ws : List Reg} (k : Rest ws t t')
-    (hm : t'.mem = t.mem)
+    (hm : t'.mem = t.mem) (syms : t'.syms = t.syms)
     (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11], r ∉ ws := by decide) : GenIter p o final used st t' := by
   obtain ⟨⟨g, h11, hk⟩, hfin⟩ := h
-  refine ⟨⟨g.keep k hm (fun r hr' => hws r (by
+  refine ⟨⟨g.keep k hm syms (fun r hr' => hws r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr' ⊢
       rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp)),
     (k.gpr .r11 (hws _ (by simp))).trans h11, ?_, ?_, ?_⟩, hfin⟩
@@ -3584,11 +3716,11 @@ theorem iteration_ok (sname : String) (c : Search.Cand) (name : String) {kc : Pr
   refine WP.seq (WP.mono (hi.1.toGenFrame.search_run sname c hi.1.key.other) fun t ha => ?_)
   refine WP.seq (WP.mono (classify_ok name hv hks hi ha) fun u hu => ?_)
   rcases hu with ⟨-, st', e, hit, hlt, -⟩ | ⟨-, hd⟩
-  · refine WP.mono (Search.cmp_ok (c := 4) (n := 4) hit.1.r11 (by decide) (by decide)) fun v ⟨⟨he, hvm⟩, kv⟩ =>
-      .inr ⟨he, _, st', hlt, hit.keep kv hvm⟩
+  · refine VG.Arm.WP.mono_syms (Search.cmp_ok (c := 4) (n := 4) hit.1.r11 (by decide) (by decide)) fun v ⟨⟨he, hvm⟩, kv⟩ syms =>
+      .inr ⟨he, _, st', hlt, hit.keep kv hvm syms⟩
   · have hlt := keyStatus_lt' final
-    refine WP.mono (Search.cmp_ok (c := 4) hd.2.1 (by omega_using [hlt]) (by decide)) fun v ⟨⟨he, hvm⟩, kv⟩ =>
-      .inl ⟨by rw [he, decide_eq_false (by omega_using [hlt])], hd.keep kv hvm⟩
+    refine VG.Arm.WP.mono_syms (Search.cmp_ok (c := 4) hd.2.1 (by omega_using [hlt]) (by decide)) fun v ⟨⟨he, hvm⟩, kv⟩ syms =>
+      .inl ⟨by rw [he, decide_eq_false (by omega_using [hlt])], hd.keep kv hvm syms⟩
 
 /-- The loop: the key search's result. -/
 theorem gen_loop (sname : String) (c : Search.Cand) (name : String) {kc : Prog isa}
@@ -3612,6 +3744,7 @@ end VG.Proof.RsaKeyGen.Arm.Generate
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Proof.Ffdh.Arm (withRest_all)
 open VG.Impl.RsaKeyGen.Arm.Generate
@@ -3683,7 +3816,7 @@ theorem gen_correct_ok (sname : String) (c : Search.Cand) (name : String) {kc : 
   let p := genOfState s
   obtain hp : GenInput p s := ⟨hpre, rfl⟩
   have f := hp.facts
-  have room : 304 ≤ s.sp.toNat := hpre.1
+  have room : 304 ≤ s.sp.toNat := hpre.1.1
   unfold Impl.RsaKeyGen.Arm.Generate.code body
   rw [show pushBytes = 4 * pushRegs.length from rfl]
   refine WP.frame (rs := pushRegs) (r := .r4) (by decide) (by simp; omega_using [room]) (by decide) ?_
@@ -3713,7 +3846,7 @@ theorem gen_correct_ok (sname : String) (c : Search.Cand) (name : String) {kc : 
     ⟨hl, [], by rw [consume_zero]; rfl⟩
   refine WP.seq (WP.mono (gen_loop sname c name hv hks hit) fun s3 hd => ?_)
   unfold finish
-  refine WP.block_append (WP.mono (results_ok hd) fun s4 ⟨⟨h0, hm4⟩, k4⟩ => ?_)
+  refine WP.block_append (VG.Arm.WP.mono_syms (results_ok hd) fun s4 ⟨⟨h0, hm4⟩, k4⟩ syms => ?_)
   obtain ⟨g3, h11, hkey, req, hreq, hreqs⟩ := hd
   obtain hU : Region.Sub ⟨off (State.addr p.up) 4, 4⟩ (cU p) := Offset.sub_base _ (by decide)
   obtain hf4 : Frame [cU p] s3.mem s4.mem := by
@@ -3726,7 +3859,7 @@ theorem gen_correct_ok (sname : String) (c : Search.Cand) (name : String) {kc : 
     obtain rfl := List.mem_singleton.mp hr; exact cf.uT.symm
   obtain hst4 : StateOk p (genResult s).progress s4.mem := g3.state.frame hf4 tU
   obtain g4 : GenFrame p s (genResult s).used (genResult s).progress s4 :=
-    g3.step k4 (by decide) hf4 (fun r hr => by
+    g3.step k4 syms (by decide) hf4 (fun r hr => by
       obtain rfl := List.mem_singleton.mp hr
       exact ⟨inUsed s, by simp [changes, inWrites], by rw [g3.eU]; exact fun _ h => h⟩)
       (fun r hr => by

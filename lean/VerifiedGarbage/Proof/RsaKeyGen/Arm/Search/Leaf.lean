@@ -26,18 +26,18 @@ open VG.Spec.RsaKeyGen (primeSearch primeEntropy PrimeSearchResult)
 and writes only within `rs`, which the search may write and which are apart
 from its saved registers. -/
 theorem SearchBase.step {p : SearchPublic} {o s t : State} (h : SearchBase p o s) {ws : List Reg}
-    (k : Rest ws s t) (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7], r ∉ ws := by decide) {rs : List Region}
+    (k : Rest ws s t) (syms : t.syms = s.syms) (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7], r ∉ ws := by decide) {rs : List Region}
     (hf : Frame rs s.mem t.mem) (hsub : ∀ r ∈ rs, ∃ q ∈ changes o, Region.Sub r q)
     (happ : ∀ r ∈ rs, Region.Disjoint ⟨State.addr p.S1 + BitVec.ofNat 64 0, 40 - 0⟩ r) : SearchBase p o t :=
   ⟨h.input, k.rd.trans h.rd, k.wr.trans h.wr, k.sp.trans h.sp,
     (k.gpr .r4 (hws _ (by simp))).trans h.r4, (k.gpr .r5 (hws _ (by simp))).trans h.r5,
     (k.gpr .r6 (hws _ (by simp))).trans h.r6, (k.gpr .r7 (hws _ (by simp))).trans h.r7,
-    Spill.Saved.frame h.saved (lo := 0) (hi := 40) (by decide) hf happ, h.frame.trans (hf.sub hsub)⟩
+    Spill.Saved.frame h.saved (lo := 0) (hi := 40) (by decide) hf happ, h.frame.trans (hf.sub hsub), (congrFun syms _).trans h.symbol⟩
 
 theorem SearchBase.keep {p : SearchPublic} {o s t : State} (h : SearchBase p o s) {ws : List Reg}
-    (k : Rest ws s t) (hm : t.mem = s.mem) (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7], r ∉ ws := by decide) :
+    (k : Rest ws s t) (hm : t.mem = s.mem) (syms : t.syms = s.syms) (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7], r ∉ ws := by decide) :
     SearchBase p o t :=
-  h.step k hws (rs := []) (by rw [hm]; exact Frame.refl _ _) (fun _ h => nomatch h) (fun _ h => nomatch h)
+  h.step k syms hws (rs := []) (by rw [hm]; exact Frame.refl _ _) (fun _ h => nomatch h) (fun _ h => nomatch h)
 
 /-- `out` is a region the search may write, apart from its saved registers. -/
 theorem out_changes {p : SearchPublic} {o : State} (h : SearchInput p o) :

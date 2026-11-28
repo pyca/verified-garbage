@@ -336,7 +336,7 @@ theorem body_vp (v : RoundImpl) (M : CallOp) (D : CallDbl) {E : State → Prop} 
   unfold Impl.Dsa.Arm.ProbablePrime.body
   rw [List.append_assoc]
   refine VP.seqs_app (List.cons_ne_nil _ _) (by simp) loadC_vp
-    (VP.seqs_app (fun h => by simp [trial] at h) (List.cons_ne_nil _ _)
+    (VP.seqs_app (fun h => by simp [trialStack] at h) (List.cons_ne_nil _ _)
       (VP.mono (F := S1 P E) (trial_vp (E := E))
         (fun σ s (h : S0 P E σ s) => h.mono (fun j hj => ⟨by mem_sub, rfl⟩) fun d hd => ⟨hd, rfl⟩)
         fun _ _ h => h) ?_)

@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Bignum.Arm.DoubleBackend
 
 public import VerifiedGarbage.Proof.Rsa.Arm.InvLaw
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Cand.Top5
+public import VerifiedGarbage.Proof.RsaKeyGen.Arm.TrialTable
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.MillerRabin.Arm.Backend
 public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Cand.Top3
@@ -24,13 +25,13 @@ For any implementation of the Miller–Rabin round it calls (`RoundImpl`).
 
 namespace VG.Proof.RsaKeyGen.Arm.Cand
 open VG VG.Arm
-open VG.Impl.RsaKeyGen.Arm.Candidate (code)
+open VG.Impl.RsaKeyGen.Arm.Candidate (code trialSym trialWords trialConsts)
 open VG.Proof.MillerRabin.Arm (RoundImpl)
 open VG.Proof.Bignum.Arm (CallOp CallDbl)
 
-theorem cand_contract_correct [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) (s : State) (h : (Proof.RsaKeyGen.candidateContract abi 160).pre s) :
+theorem cand_contract_correct [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) (s : State) (h : (Proof.RsaKeyGen.candidateContract (abi.withConsts trialConsts) 160).pre s) :
     ∃ tr t, Exec isa (code v.name v.code M.op D.dbl) s tr t ∧ abiPreserved s t ∧
-      (Proof.RsaKeyGen.candidateContract abi 160).post s t := by
+      (Proof.RsaKeyGen.candidateContract (abi.withConsts trialConsts) 160).post s t := by
   have hc := cin_of_pre s h
   obtain ⟨tr, t, run, preserved, r0, outs, used⟩ := cand_ok v M D hc
   refine ⟨tr, t, run, preserved, ?_⟩
@@ -69,11 +70,13 @@ theorem mkP_eq {s t : State} (hs : CIn s) (sp : s.sp = t.sp) (p0 : s.gpr .r0 = t
       (by rw [VG.Proof.Rsa.Arm.CrtValues.bytesAt_length]; exact hk) hl]
   · rw [VG.Proof.RsaKeyGen.ite_f hk, VG.Proof.RsaKeyGen.ite_f hk]
 
-theorem cand_contract_ct [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) : ConstantTime isa (Proof.RsaKeyGen.candidateContract abi 160).pre
-    (Proof.RsaKeyGen.candidateContract abi 160).pub (code v.name v.code M.op D.dbl) := by
+theorem cand_contract_ct [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) : ConstantTime isa (Proof.RsaKeyGen.candidateContract (abi.withConsts trialConsts) 160).pre
+    (Proof.RsaKeyGen.candidateContract (abi.withConsts trialConsts) 160).pub (code v.name v.code M.op D.dbl) := by
   intro s t tr1 tr2 u w hs ht hp e1 e2
   have is := cin_of_pre s hs
   have it := cin_of_pre t ht
+  obtain ⟨hp, tables⟩ := pub_consts.mp hp
+  have sym := symAddr_eq_iff.mp (tables (trialSym, trialWords) List.mem_cons_self)
   sig_pub [Proof.RsaKeyGen.candidateContract, Proof.RsaKeyGen.candidateSig, abi, argRegs, reduceClassify, Loc.val,
     State.addr] at hp
   obtain ⟨sp, bytes, p0, p1, p2, p3, a0, a1, a2, a3, a4, a5, a6⟩ := hp
@@ -81,7 +84,7 @@ theorem cand_contract_ct [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : Cal
     simp only [List.length_map, VG.Proof.Rsa.Arm.CrtValues.bytesAt_length]; rw [a0])
   have he := (List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 b1
   exact (cand_ct v M D s t tr1 tr2 u w ⟨is, it, sp,
-    mkP_eq is sp p0 p1 p2 p3 a0 a1 a2 a3 a4 a5 a6 he b2⟩ e1 e2).1
+    mkP_eq is sp p0 p1 p2 p3 a0 a1 a2 a3 a4 a5 a6 he b2, sym⟩ e1 e2).1
 
 /-- 32-octet primes, a one-octet exponent, no `p` and no `rand`: `out` at
 `0x1000`, `used` at `0x1100`, `e` at `0x1200`, the working space at
@@ -94,20 +97,32 @@ def candSatState : State where
   z := false
   c := false
   v := false
-  mem a := if a = 0x8000 then 1 else if a = 0x8005 then 0x13 else if a = 0x800D then 0x14
-    else if a = 0x8015 then 0x40 else if a = 0x8018 then 0x20 else if a = 0x8019 then 0x02 else 0
-  rd := [⟨0x1200, 1⟩, ⟨0x1300, 0⟩, ⟨0x1400, 0⟩, ⟨0x8000, 28⟩]
+  mem := TrialTable.witnessMem (fun a =>
+    if a = 0x8000 then 1 else if a = 0x8005 then 0x13 else if a = 0x800D then 0x14
+    else if a = 0x8015 then 0x40 else if a = 0x8018 then 0x20 else if a = 0x8019 then 0x02 else 0)
+  syms _ := 0x100000
+  rd := [⟨0x1200, 1⟩, ⟨0x1300, 0⟩, ⟨0x1400, 0⟩, ⟨0x8000, 28⟩, ⟨0x100000, 2048⟩]
   wr := [⟨0x1000, 32⟩, ⟨0x1100, 8⟩, ⟨0x4000, 4352⟩]
 
-theorem cand_contract_sat : ∃ s, (Proof.RsaKeyGen.candidateContract abi 160).pre s := by
-  sig_implies_sat [Proof.RsaKeyGen.candidateContract, Proof.RsaKeyGen.candidateSig, abi, argRegs, reduceClassify,
-    Loc.val, State.addr]
-    [candSatState, stackArg, stackArgAddr, Mem.readW, Mem.read, Spec.RsaKeyGen.primeLenValid, Spec.Rsa.scratchWords]
-    using candSatState
+theorem cand_contract_sat : ∃ s, (Proof.RsaKeyGen.candidateContract (abi.withConsts trialConsts) 160).pre s := by
+  refine ⟨candSatState, pre_consts.mpr ⟨?_, ?_⟩⟩
+  · sig_pre [Proof.RsaKeyGen.candidateContract, Proof.RsaKeyGen.candidateSig, abi, argRegs, reduceClassify, Loc.val]
+    sig_and_intros
+    all_goals first
+      | exact Region.disjoint_of_sep (by decide)
+      | (unfold Spec.RsaKeyGen.primeLenValid; decide)
+      | decide
+  · refine TrialTable.witness_consts rfl rfl rfl ?_ ?_
+    · simp only [candSatState, List.mem_cons, List.not_mem_nil, or_false]
+      rintro r (rfl | rfl | rfl) <;> exact Region.disjoint_of_sep (by decide)
+    · change ∀ r ∈ ([⟨State.addr 0x8000 - 160#64, 160⟩] : List Region), _
+      simp only [List.mem_singleton]
+      rintro r rfl
+      exact Region.disjoint_of_sep (by decide)
 
 /-- `vg_rsa_keygen_candidate`, calling the round `v`. -/
 theorem cand_verified [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) :
-    Verified target (code v.name v.code M.op D.dbl) (Proof.RsaKeyGen.candidateContract abi 160) :=
+    Verified target (code v.name v.code M.op D.dbl) (Proof.RsaKeyGen.candidateContract (abi.withConsts trialConsts) 160) :=
   ⟨cand_contract_correct v M D, cand_contract_ct v M D, cand_contract_sat⟩
 
 end VG.Proof.RsaKeyGen.Arm.Cand

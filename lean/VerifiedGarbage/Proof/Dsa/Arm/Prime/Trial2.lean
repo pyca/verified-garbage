@@ -74,7 +74,7 @@ theorem compv_eq {σ : State} (pre : In P σ) :
   · rw [ite_eq_right (show ¬ 35 ≤ P.W by omega_arith), ite_eq_right h]
 
 theorem trial_vp {E : State → Prop} :
-    VP (S1 P E) (seqs trial) (fun σ s => S2 P E σ s ∧ s.z = decide (V2 P σ sTr = 0)) :=
+    VP (S1 P E) (seqs trialStack) (fun σ s => S2 P E σ s ∧ s.z = decide (V2 P σ sTr = 0)) :=
   VP.kv trial_taint (fun _ _ h => h.2.2) fun σ s ⟨e, h, hw⟩ => by
     have pre := h.pre
     have hW := pre.W_eq
@@ -92,7 +92,7 @@ theorem trial_vp {E : State → Prop} :
     have hc := val32_c h1 (by simp) (by simp (config := {decide := true}) only [A0, upd, ↓reduceIte])
     -- The count, `r11 := 0`, and the table's address.
     refine WP.seq ?_
-    simp only [bigW, List.cons_append, List.nil_append]
+    simp only [trialInit, bigW, List.cons_append, List.nil_append]
     refine wp_subsC (op2_imm (by decide)) fun s3 u3 c3 => wp_movC (op2_imm (by decide)) fun s4 u4 c4 =>
       wp_adc (op2_imm (by decide)) fun s5 u5 => wp_mov (op2_lsl (by decide)) fun s6 u6 =>
         wp_dp (op2_imm (by decide)) fun s7 u7 => wp_mov (op2_imm (by decide)) fun s8 u8 => ?_

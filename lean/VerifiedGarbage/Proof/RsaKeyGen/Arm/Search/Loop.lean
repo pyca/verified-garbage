@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Search.Step
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Search.Entry
 import VerifiedGarbage.Proof.Ffdh.Arm.Block
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.Arm.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
 
@@ -33,11 +34,11 @@ theorem cmp_ok {u : State} {r : Reg} {n c : Nat} (hr : u.gpr r = BitVec.ofNat 32
   exact congrArg some (sub_eq_beq hn (by omega_using [hc]))
 
 theorem SearchLive.step {p : SearchPublic} {o s t : State} {used k : Nat} (h : SearchLive p o used k s)
-    {ws : List Reg} (kt : Rest ws s t) (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r11], r ∉ ws := by decide)
+    {ws : List Reg} (kt : Rest ws s t) (syms : t.syms = s.syms) (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r11], r ∉ ws := by decide)
     {rs : List Region} (hf : Frame rs s.mem t.mem) (hsub : ∀ r ∈ rs, ∃ q ∈ changes o, Region.Sub r q)
     (happ : ∀ r ∈ rs, Region.Disjoint ⟨State.addr p.S1 + BitVec.ofNat 64 0, 40 - 0⟩ r) :
     SearchLive p o used k t :=
-  ⟨h.toSearchBase.step kt (fun r hr => hws r (by
+  ⟨h.toSearchBase.step kt syms (fun r hr => hws r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
       rcases hr with rfl | rfl | rfl | rfl <;> simp)) hf hsub happ, h.used_le, h.remaining_le,
     (kt.gpr .r8 (hws _ (by simp))).trans h.r8, (kt.gpr .r9 (hws _ (by simp))).trans h.r9,
@@ -56,21 +57,21 @@ theorem candidateStep_ok (c : Cand) {p : SearchPublic} {o s : State} {final : Pr
   have hu := hl.used_le
   have hlen := rand_length hi
   unfold candidateStep
-  refine WP.seq (WP.mono (withRest_all (c := .block [arg .r0 0 4, .dp .sub .r0 .r0 (.reg .r8), .cmp .r0 (.reg .r5),
+  refine WP.seq (VG.Arm.WP.mono_syms (withRest_all (c := .block [arg .r0 0 4, .dp .sub .r0 .r0 (.reg .r8), .cmp .r0 (.reg .r5),
       .mov .r12 (.imm 0), .adc .r12 .r12 (.imm 0), .cmp .r12 (.imm 0)]) [.r0, .r12]
     (Q := fun t => isa.eval .eq t = some (decide (p.randLen - used < p.len)) ∧ t.mem = s.mem) ?_ (by rfl) (by rfl))
-    fun u ⟨⟨he, hm⟩, ku⟩ => ?_)
+    fun u ⟨⟨he, hm⟩, ku⟩ su => ?_)
   · unfold arg
     have c4 : pushBytes + 0 + 4 * 4 < 4096 := by decide
     ffrun [hl.arg_addr 4, hl.arg_read (j := 4) (by decide), hl.arg_value (j := 4) (by decide), randLen_arg hi,
       hl.r8, hl.r5, BitVec.ofNat_sub_ofNat_of_le _ _ (show used < 2 ^ 32 by omega_using [hv, rl, hu]) hu, c4,
       toNat_small (n := p.len) (by omega_using [hv]), toNat_small (n := p.randLen - used) (by omega_using [hv, rl])]
     exact carry_eval (P := p.randLen - used < p.len) (not_decide_le _ _)
-  have hu' := hl.keep ku hm
+  have hu' := hl.keep ku hm su
   refine WP.ite _ he (fun z => ?_) (fun z => ?_)
   · have z := of_decide_eq_true z
-    refine WP.seq (WP.mono (zeroOut_ok hu'.toSearchBase) fun t ⟨⟨hz, hf⟩, kt⟩ => ?_)
-    have ht := hu'.step kt (by decide) hf (out_changes hi) (out_apart hi)
+    refine WP.seq (VG.Arm.WP.mono_syms (zeroOut_ok hu'.toSearchBase) fun t ⟨⟨hz, hf⟩, kt⟩ st => ?_)
+    have ht := hu'.step kt st (by decide) hf (out_changes hi) (out_apart hi)
     have hop : candidateOp p.len p.eB (searchP o) ((searchRand o).drop used) = none :=
       op_short (by rw [List.length_drop, hlen]; exact z)
     have e : final = if primeEntropy p.len ≤ p.randLen - used then ⟨.exhausted, used, tr ++ Search.entry p.len p.eB (searchP o) ((searchRand o).drop used)⟩
@@ -103,8 +104,8 @@ theorem iteration_ok (c : Cand) {p : SearchPublic} {o s : State} {final : PrimeS
   have rem := hl.input.remaining_le
   have hk32 : k < 2 ^ 32 := by have := hl.remaining_le; omega_using [rem, this]
   unfold iteration
-  refine WP.seq (WP.mono (cmp0_ok hl.r9 hk32) fun u ⟨⟨he, hm⟩, ku⟩ => ?_)
-  have hu := hl.keep ku hm
+  refine WP.seq (VG.Arm.WP.mono_syms (cmp0_ok hl.r9 hk32) fun u ⟨⟨he, hm⟩, ku⟩ su => ?_)
+  have hu := hl.keep ku hm su
   refine WP.seq (WP.mono (Q := StepPost p o final used k tr) (WP.ite _ he (fun z => ?_) (fun z => ?_)) fun t ht => ?_)
   · have z := of_decide_eq_true z
     subst z
@@ -118,15 +119,15 @@ theorem iteration_ok (c : Cand) {p : SearchPublic} {o s : State} {final : PrimeS
   split at ht
   · rename_i hc
     simp only [hc, ↓reduceIte]
-    refine WP.mono (cmp_ok (c := 4) (n := 4) ht.1.r11 (by decide) (by decide)) fun t ⟨⟨et, hmt⟩, kt⟩ =>
-      ⟨et, ht.1.keep kt hmt, ht.2⟩
+    refine VG.Arm.WP.mono_syms (cmp_ok (c := 4) (n := 4) ht.1.r11 (by decide) (by decide)) fun t ⟨⟨et, hmt⟩, kt⟩ st =>
+      ⟨et, ht.1.keep kt hmt st, ht.2⟩
   · rename_i hc
     simp only [hc, ↓reduceIte]
     have st := status_lt final
-    refine WP.mono (cmp_ok (c := 4) ht.r11 (by omega_using [st]) (by decide)) fun t ⟨⟨et, hmt⟩, kt⟩ => ⟨?_, ?_⟩
+    refine VG.Arm.WP.mono_syms (cmp_ok (c := 4) ht.r11 (by omega_using [st]) (by decide)) fun t ⟨⟨et, hmt⟩, kt⟩ syms => ⟨?_, ?_⟩
     · change isa.eval .eq t = some false
       rw [et, decide_eq_false (by omega_using [st])]
-    · exact ⟨ht.toSearchBase.keep kt hmt, (kt.gpr .r8 (by decide)).trans ht.r8,
+    · exact ⟨ht.toSearchBase.keep kt hmt syms, (kt.gpr .r8 (by decide)).trans ht.r8,
         (kt.gpr .r9 (by decide)).trans ht.r9, (kt.gpr .r10 (by decide)).trans ht.r10,
         (kt.gpr .r11 (by decide)).trans ht.r11, by rw [hmt]; exact ht.output, ht.bounds⟩
 

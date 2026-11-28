@@ -103,6 +103,10 @@ mod vg_rc2_pitable;
 pub use vg_rc2_pitable::VG_RC2_PITABLE;
 
 #[rustfmt::skip]
+mod vg_rsa_keygen_trial_primes;
+pub use vg_rsa_keygen_trial_primes::VG_RSA_KEYGEN_TRIAL_PRIMES;
+
+#[rustfmt::skip]
 mod vg_secp256k1_comb;
 pub use vg_secp256k1_comb::VG_SECP256K1_COMB;
 

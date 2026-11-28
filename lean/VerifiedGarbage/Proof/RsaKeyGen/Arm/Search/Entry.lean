@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.Arm.CallF
 import VerifiedGarbage.Proof.Ffdh.Arm.Block
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Arm.RegUpd
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Rc2.PairMem
@@ -33,6 +34,7 @@ and the stack below the stack pointer.
 namespace VG.Proof.RsaKeyGen.Arm.Search
 
 open VG VG.Arm
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialConsts)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Spec.RsaKeyGen (primeSearch primeEntropy PrimeSearchResult)
 
@@ -53,6 +55,7 @@ structure SearchPublic where
   words : Nat
   remaining : Nat
   eB : List Byte
+  table : BitVec 32
 
 def searchOfState (s : State) : SearchPublic where
   op := s.gpr .r0
@@ -70,8 +73,12 @@ def searchOfState (s : State) : SearchPublic where
   words := (stackArg s 6).toNat
   remaining := searchRemaining s
   eB := searchE s
+  table := s.syms trialSym
 
 def SearchInput (p : SearchPublic) (s : State) : Prop := searchPre s ∧ searchOfState s = p
+
+/-- The region of the shared table, at the public symbol address. -/
+def rTable (p : SearchPublic) : Region := ⟨State.addr p.table, 2048⟩
 
 /-- The frame the search pushes. -/
 abbrev SearchPublic.S1 (p : SearchPublic) : BitVec 32 := p.sp - BitVec.ofNat 32 40
@@ -108,27 +115,54 @@ namespace SearchInput
 
 variable {p : SearchPublic} {s : State}
 
+theorem core (h : SearchInput p s) : searchPreCore (stripConsts trialConsts s) := h.1.1
+
+theorem consts (h : SearchInput p s) : ConstsOk trialConsts stackUse s := h.1.2
+
+theorem symbol (h : SearchInput p s) : s.syms trialSym = p.table := by rw [← h.2]; rfl
+
+theorem tableRegs (h : SearchInput p s) : constRegs trialConsts s = [rTable p] := by
+  rw [show constRegs trialConsts s = Abi.constRegions (symAddr s) trialConsts from rfl,
+    trialConsts, Abi.constRegions_cons, TrialTable.words_length]
+  change [(⟨State.addr (s.syms trialSym), 2048⟩ : Region)] = _
+  rw [h.symbol]
+  rfl
+
+theorem tableSeparate (h : SearchInput p s) : ∀ r ∈ changes s, (rTable p).Disjoint r := by
+  have ht := h.consts.2.2.1
+  rw [h.tableRegs] at ht
+  obtain ⟨-, hwr, hst⟩ := ht _ List.mem_cons_self
+  have hw : s.wr = inWrites s := h.core.2.2.2.1
+  intro r hr
+  rcases List.mem_append.mp hr with hr | hr
+  · exact hwr _ (hw ▸ hr)
+  · obtain rfl := List.mem_singleton.mp hr
+    exact hst _ List.mem_cons_self
+
 theorem facts (h : SearchInput p s) : PreFacts p := by
-  obtain ⟨⟨room, top, -, -, -, -, -, nO, nU, nE, nP, nR, nS, nT, valid, e1, e8, plen, scr, rem, -, -, rl⟩, rfl⟩ := h
+  have hc := h.core
+  obtain ⟨room, top, -, -, -, -, -, nO, nU, nE, nP, nR, nS, nT, valid, e1, e8, plen, scr, rem, -, -, rl⟩ := hc
+  rw [← h.2]
   exact ⟨room, top, nO, nU, nE, nP, nR, nS, nT, valid, e1, e8, plen, scr, rem, rl⟩
 
 theorem sp_eq (h : SearchInput p s) : p.sp = s.sp := by rw [← h.2]; rfl
 
-theorem room (h : SearchInput p s) : stackUse ≤ p.sp.toNat := by rw [h.sp_eq]; exact h.1.1
+theorem room (h : SearchInput p s) : stackUse ≤ p.sp.toNat := by rw [h.sp_eq]; exact h.core.1
 
-theorem top (h : SearchInput p s) : p.sp.toNat + 32 ≤ 2 ^ 32 := by rw [h.sp_eq]; exact h.1.2.1
+theorem top (h : SearchInput p s) : p.sp.toNat + 32 ≤ 2 ^ 32 := by rw [h.sp_eq]; exact h.core.2.1
 
-theorem rd (h : SearchInput p s) : s.rd = inReads s := h.1.2.2.1
+theorem rd (h : SearchInput p s) : s.rd = inReads s ++ constRegs trialConsts s :=
+  h.consts.rd_strip h.core.2.2.1
 
-theorem wr (h : SearchInput p s) : s.wr = inWrites s := h.1.2.2.2.1
+theorem wr (h : SearchInput p s) : s.wr = inWrites s := h.core.2.2.2.1
 
-theorem writes_pairwise (h : SearchInput p s) : (inWrites s).Pairwise Region.Disjoint := h.1.2.2.2.2.1
+theorem writes_pairwise (h : SearchInput p s) : (inWrites s).Pairwise Region.Disjoint := h.core.2.2.2.2.1
 
 theorem write_disjoint (h : SearchInput p s) {w r : Region} (hw : w ∈ inWrites s) (hr : r ∈ inReads s) :
-    w.Disjoint r := h.1.2.2.2.2.2.1 w hw r hr
+    w.Disjoint r := h.core.2.2.2.2.2.1 w hw r hr
 
 theorem stack_disjoint (h : SearchInput p s) {r : Region} (hr : r ∈ inWrites s ++ inReads s) :
-    (inStack s).Disjoint r := h.1.2.2.2.2.2.2.1 r hr
+    (inStack s).Disjoint r := h.core.2.2.2.2.2.2.1 r hr
 
 theorem read_disjoint (h : SearchInput p s) {r : Region} (hr : r ∈ inReads s) :
     ∀ w ∈ changes s, r.Disjoint w := by
@@ -139,7 +173,7 @@ theorem read_disjoint (h : SearchInput p s) {r : Region} (hr : r ∈ inReads s) 
     exact (h.stack_disjoint (List.mem_append_right _ hr)).symm
 
 theorem reads_len (h : SearchInput p s) {r : Region} (hr : r ∈ inReads s) : r.len ≤ 2 ^ 64 := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, hfe, hfp, hfr, -, -, -⟩ := h.1
+  obtain ⟨-, -, -, -, -, -, -, -, -, hfe, hfp, hfr, -, -, -⟩ := h.core
   simp only [inReads, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl <;> simp only [inE, inP, inRand, inArgs] <;> omega_using []
 
@@ -167,7 +201,7 @@ theorem p_frame (h : SearchInput p s) {m m' : Mem} (hf : Frame (changes s) m m')
 /-- The stack arguments, through what the search may write. -/
 theorem arg_frame (h : SearchInput p s) {m m' : Mem} (hf : Frame (changes s) m m') {j : Nat} (hj : j < 8) :
     m'.readW (stackArgAddr s j) 32 = m.readW (stackArgAddr s j) 32 := by
-  have hsp := h.1.2.1
+  have hsp : s.sp.toNat + 32 ≤ 2 ^ 32 := h.core.2.1
   have hc : (inArgs s).Contains (stackArgAddr s j) 4 := by
     have e : stackArgAddr s j = stackArgAddr s 0 + BitVec.ofNat 64 (4 * j) := by
       simp only [stackArgAddr, Nat.mul_zero, BitVec.add_zero]
@@ -199,6 +233,7 @@ structure SearchBase (p : SearchPublic) (o : State) (s : State) : Prop where
   r7 : s.gpr .r7 = p.ep
   saved : Saved s.mem p.S1 o
   frame : Frame (changes o) o.mem s.mem
+  symbol : s.syms trialSym = p.table
 
 /-- A state of the loop: `used` octets consumed, `remaining` counted
 candidates left, the search going on. -/
@@ -236,6 +271,7 @@ end
 namespace VG.Proof.RsaKeyGen.Arm.Search
 
 open VG VG.Arm VG.Proof.Mont
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialConsts)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Proof.Ffdh.Arm (withRest_all)
 open VG.Impl.RsaKeyGen.Arm.Search
@@ -246,13 +282,14 @@ namespace SearchInput
 variable {p : SearchPublic} {o : State}
 
 theorem len_valid (h : SearchInput p o) : 32 ≤ p.len ∧ p.len ≤ 512 := by
-  have hv := h.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hv := h.core.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   rw [← h.2]; unfold Spec.RsaKeyGen.primeLenValid at hv; exact ⟨hv.1, hv.2.1⟩
 
 theorem remaining_le (h : SearchInput p o) : p.remaining ≤ 32768 := by
-  have hr := h.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hr := h.core.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   have hv := h.len_valid
   rw [← h.2] at hv ⊢
+  change searchRemaining o ≤ primeLimit (8 * searchLen o) (Spec.Rsa.os2ip (searchE o)) at hr
   unfold primeLimit at hr
   change searchRemaining o ≤ 32768
   split at hr <;> simp only [searchOfState] at hv <;> omega_using [hv, hr]
@@ -271,7 +308,7 @@ theorem sub_add_ofNat (x : BitVec 32) (k d : Nat) :
 /-- The push changes only the search's stack. -/
 theorem push_frame {p : SearchPublic} {o : State} (h : SearchInput p o) :
     Frame (changes o) o.mem (pushed pushRegs o).mem := by
-  have hroom : 40 ≤ o.sp.toNat := Nat.le_trans (by decide) h.1.1
+  have hroom : 40 ≤ o.sp.toNat := Nat.le_trans (by decide) h.core.1
   refine (FrameStack.pushed_frameA (rs := pushRegs) hroom).sub fun r hr => ?_
   obtain rfl := List.mem_singleton.mp hr
   refine ⟨inStack o, List.mem_append_right _ (List.mem_singleton_self _), ?_⟩
@@ -281,8 +318,8 @@ theorem push_frame {p : SearchPublic} {o : State} (h : SearchInput p o) :
 
 theorem push_saved {p : SearchPublic} {o : State} (h : SearchInput p o) :
     Saved (pushed pushRegs o).mem p.S1 o := by
-  have hroom : 40 ≤ o.sp.toNat := Nat.le_trans (by decide) h.1.1
-  have top := h.1.2.1
+  have hroom : 40 ≤ o.sp.toNat := Nat.le_trans (by decide) h.core.1
+  have top : o.sp.toNat + 32 ≤ 2 ^ 32 := h.core.2.1
   let sp := o.sp - BitVec.ofNat 32 40
   have bound : sp.toNat + 40 ≤ 2 ^ 32 := by
     rw [show sp = o.sp - BitVec.ofNat 32 40 from rfl, FrameStack.sub_toNat' hroom]; omega_using []
@@ -310,8 +347,8 @@ theorem low_half {m : Mem} {a : Addr} {n : Nat} (h : m.readW a 64 = BitVec.ofNat
 
 theorem entry_ok {p : SearchPublic} {o : State} (h : SearchInput p o) :
     WP isa (.block entry) (pushed pushRegs o) (SearchLive p o 0 p.remaining) := by
-  have hroom : 40 ≤ o.sp.toNat := Nat.le_trans (by decide) h.1.1
-  have top := h.1.2.1
+  have hroom : 40 ≤ o.sp.toNat := Nat.le_trans (by decide) h.core.1
+  have top : o.sp.toNat + 32 ≤ 2 ^ 32 := h.core.2.1
   have hf := push_frame h
   have hS : p.S1 = o.sp - BitVec.ofNat 32 40 := by rw [SearchPublic.S1, h.sp_eq]
   -- the state pointer, a stack argument
@@ -334,7 +371,7 @@ theorem entry_ok {p : SearchPublic} {o : State} (h : SearchInput p o) :
       rw [FrameStack.addr_sub' hroom]; exact h.stack_sub (by decide) (by decide)
     exact hsub x hy
   have stp : inState o = ⟨State.addr p.stp, 32⟩ := by rw [← h.2]; rfl
-  have nstp : p.stp.toNat + 32 ≤ 2 ^ 32 := by rw [← h.2]; exact h.1.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have nstp : p.stp.toNat + 32 ≤ 2 ^ 32 := by rw [← h.2]; exact h.core.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   have a0 : State.addr (p.stp + BitVec.ofNat 32 0) = State.addr p.stp := by rw [BitVec.add_zero]
   have r0 : InRegions (o.rd ++ ⟨State.addr (o.sp - BitVec.ofNat 32 40), 40⟩ :: o.wr) (State.addr p.stp) 4 := by
     refine ⟨inState o, List.mem_append_right _ (by rw [h.wr]; simp [inWrites]), ?_⟩
@@ -350,17 +387,17 @@ theorem entry_ok {p : SearchPublic} {o : State} (h : SearchInput p o) :
       rw [← h.2]; change o.mem.readW (State.addr (stackArg o 7)) 64 = BitVec.ofNat 64 (searchRemaining o)
       rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
     exact low_half hw
-  refine WP.mono (withRest_all [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12] (Q := fun t =>
+  refine VG.Arm.WP.mono_syms (withRest_all [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12] (Q := fun t =>
       t.gpr .r4 = o.gpr .r0 ∧ t.gpr .r5 = o.gpr .r1 ∧ t.gpr .r6 = o.gpr .r2 ∧ t.gpr .r7 = o.gpr .r3 ∧
       t.gpr .r8 = 0 ∧ t.gpr .r9 = BitVec.ofNat 32 p.remaining ∧ t.gpr .r11 = 4 ∧
-      t.mem = (pushed pushRegs o).mem) ?_ (by rfl) (by rfl)) fun t ⟨⟨h4, h5, h6, h7, h8, h9, h11, hm⟩, k⟩ => ?_
+      t.mem = (pushed pushRegs o).mem) ?_ (by rfl) (by rfl)) fun t ⟨⟨h4, h5, h6, h7, h8, h9, h11, hm⟩, k⟩ syms => ?_
   · unfold entry arg pushBytes
     -- reads through the writes before their branches: as post-rewrites `simp` visits each discarded branch
     ffrun [↓RegUpd.gpr_setReg, ↓reduceIte, pushed_gpr, pushed_sp, pushed_rd, pushed_wr, a68, r68, v68, a0, r0, v0,
       show 4 * pushRegs.length = 40 from rfl]
   · have hlen : (o.gpr .r1) = BitVec.ofNat 32 p.len := by
       rw [← h.2]; change o.gpr .r1 = BitVec.ofNat 32 (o.gpr .r1).toNat; rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
-    refine ⟨⟨h, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, Nat.zero_le _, Nat.le_refl _, h8, h9, h11⟩
+    refine ⟨⟨h, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, (congrFun syms _).trans h.symbol⟩, Nat.zero_le _, Nat.le_refl _, h8, h9, h11⟩
     · rw [k.rd]; rfl
     · rw [k.wr, pushed_wr, hS]; rfl
     · rw [k.sp, pushed_sp, hS]; rfl

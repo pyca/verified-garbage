@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.RsaKeyGen.Arm.TrialTable
+
 import VerifiedGarbage.Proof.Bignum.Arm.PcEntry
 import VerifiedGarbage.Proof.Framework.Arm.CallF
 import VerifiedGarbage.Proof.Framework.Arm.Exec
@@ -18,6 +20,8 @@ import VerifiedGarbage.Proof.Framework.Sig
 public import Aesop.BuiltinRules
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.RsaKeyGen.CandidateContract
+
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialConsts trialWords)
 
 /-! ### `RsaKeyGen.Arm.Cand.Top2`, which this module and modules that import it used -/
 
@@ -80,7 +84,8 @@ abbrev cF (s : State) : Region := ⟨State.addr s.sp - 160#64, 160⟩
 structure CIn (s : State) : Prop where
   spLo : 160 ≤ s.sp.toNat
   spHi : s.sp.toNat + 28 ≤ 2 ^ 32
-  rd : s.rd = [cE s, cP s, cR s, cA s]
+  rd : s.rd = [cE s, cP s, cR s, cA s] ++ constRegs trialConsts s
+  consts : ConstsOk trialConsts 160 s
   wr : s.wr = [cO s, cU s, cS s]
   oU : (cO s).Disjoint (cU s)
   oE : (cO s).Disjoint (cE s)
@@ -116,11 +121,12 @@ structure CIn (s : State) : Prop where
   plv : (stackArg s 2).toNat = 0 ∨ (stackArg s 2).toNat = (s.gpr .r1).toNat
   scr : Spec.Rsa.scratchWords (s.gpr .r1).toNat ≤ (stackArg s 6).toNat
 
-theorem cin_of_pre (s : State) (h : (Proof.RsaKeyGen.candidateContract abi 160).pre s) : CIn s := by
+theorem cin_of_pre (s : State) (h : (Proof.RsaKeyGen.candidateContract (abi.withConsts trialConsts) 160).pre s) : CIn s := by
+  obtain ⟨h, ht⟩ := pre_consts.mp h
   sig_pre [Proof.RsaKeyGen.candidateContract, Proof.RsaKeyGen.candidateSig, abi, argRegs, reduceClassify, Loc.val] at h
   obtain ⟨spLo, spHi, rd, wr, oU, oE, oP, oR, oS, oA, uE, uP, uR, uS, uA, eS, pS, rS, SA, Fo, Fu, Fe, Fp, Fr, FS, FA,
     fo, fu, fe, fp, fr, fS, valid, el1, el2, plv, scr⟩ := h
-  exact ⟨spLo, spHi, rd, wr, oU, oE, oP, oR, oS, oA, uE, uP, uR, uS, uA, eS, pS, rS, SA, Fo, Fu, Fe, Fp, Fr, FS, FA,
+  exact ⟨spLo, spHi, ht.rd_strip rd, ht, wr, oU, oE, oP, oR, oS, oA, uE, uP, uR, uS, uA, eS, pS, rS, SA, Fo, Fu, Fe, Fp, Fr, FS, FA,
     fo, fu, fe, fp, fr, fS, valid, el1, el2, plv, scr⟩
 
 end VG.Proof.RsaKeyGen.Arm.Cand
@@ -249,7 +255,7 @@ theorem in_c (h : CIn s) (sp : t.sp = (mkP s).sp) (rd : t.rd = s.rd) (wr : t.wr 
   have hk := h.valid
   simp only [Spec.RsaKeyGen.primeLenValid] at hk
   have rdm : ∀ r ∈ [cE s, cP s, cR s, cA s], r ∈ t.rd ++ t.wr := fun r hr =>
-    List.mem_append_left _ (by rw [rd, h.rd]; exact hr)
+    List.mem_append_left _ (by rw [rd, h.rd]; exact List.mem_append_left _ hr)
   have fr := h.tFrame mem
   have fwArg : ∀ i < 7, fw t.mem (mkP s) (56 + 4 * i) = stackArg s i := fun i hi => by
     simp only [fw]

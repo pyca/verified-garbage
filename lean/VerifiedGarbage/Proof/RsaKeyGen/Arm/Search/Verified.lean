@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.Syms
+
 public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Search.Implies
 public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Cand.Verified
 public import VerifiedGarbage.Proof.MillerRabin.Arm.Backend
@@ -217,7 +219,7 @@ theorem search_correct_ok (c : Cand) {s : State} (h : searchPre s) :
   let p := searchOfState s
   have hp : SearchInput p s := ⟨h, rfl⟩
   have f := hp.facts
-  have room : 232 ≤ s.sp.toNat := h.1
+  have room : 232 ≤ s.sp.toNat := h.1.1
   have hv := f.valid
   unfold Spec.RsaKeyGen.primeLenValid at hv
   have rl := f.randLen
@@ -324,6 +326,7 @@ both runs take the same branches and reach the same next point.
 namespace VG.Proof.RsaKeyGen.Arm.Search
 
 open VG VG.Arm
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialConsts)
 open VG.Proof.Ffdh.Arm.KeySearch (Two Pins)
 open VG.Spec.RsaKeyGen (primeSearch primeEntropy PrimeSearchResult candidateOp)
 
@@ -438,6 +441,7 @@ then branches on public values.
 namespace VG.Proof.RsaKeyGen.Arm.Search
 
 open VG VG.Arm
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialConsts)
 open VG.Proof.Ffdh.Arm.KeySearch (Two Pins two_taint two_post two_piece)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Proof.Ffdh.Arm (withRest_all)
@@ -469,8 +473,8 @@ def ShortCT' (p : SearchPublic) (used : Nat) (s : State) : Prop :=
 theorem short_load (p : SearchPublic) (used : Nat) (s : State) (h : ShortCT p used s) :
     WP isa (.block [arg .r0 0 4]) s (ShortCT' p used) := by
   obtain ⟨o, hb, h8⟩ := h
-  refine WP.mono (withRest_all [.r0] (Q := fun t => t.gpr .r0 = BitVec.ofNat 32 p.randLen ∧ t.mem = s.mem) ?_
-    (by rfl) (by rfl)) fun t ⟨⟨h0, hm⟩, k⟩ => ⟨⟨o, hb.keep k hm, (k.gpr .r8 (by decide)).trans h8⟩, h0⟩
+  refine VG.Arm.WP.mono_syms (withRest_all [.r0] (Q := fun t => t.gpr .r0 = BitVec.ofNat 32 p.randLen ∧ t.mem = s.mem) ?_
+    (by rfl) (by rfl)) fun t ⟨⟨h0, hm⟩, k⟩ syms => ⟨⟨o, hb.keep k hm syms, (k.gpr .r8 (by decide)).trans h8⟩, h0⟩
   unfold arg
   have c : pushBytes + 0 + 4 * 4 < 4096 := by decide
   ffrun [hb.arg_addr 4, hb.arg_read (j := 4) (by decide), hb.arg_value (j := 4) (by decide), randLen_arg hb.input, c]
@@ -504,6 +508,7 @@ in both runs.
 namespace VG.Proof.RsaKeyGen.Arm.Search
 
 open VG VG.Arm
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialConsts)
 open VG.Proof.Ffdh.Arm.KeySearch (Two Pins two_taint two_post two_piece)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Proof.Ffdh.Arm (withRest_all)
@@ -572,7 +577,7 @@ def AllocCT (p : SearchPublic) (T : List Nat) (q : Pt) (a : State) : Prop :=
 def ArgCT (p : SearchPublic) (T : List Nat) (j : Nat) (q : Pt) (u : State) : Prop :=
   ∃ o s, (searchResult o).trace = T ∧ SearchLive p o q.1 q.2.1 s ∧
     searchResult o = (tailOf p o q.1 q.2.1).consume q.1 q.2.2 ∧ q.2.1 ≠ 0 ∧ q.1 + p.len ≤ p.randLen ∧
-    ArgCtx p o (allocated 32 s) q.1 j u ∧ ArgRegs p u
+    ArgCtx p o (allocated 32 s) q.1 j u ∧ ArgRegs p u ∧ u.syms trialSym = p.table
 
 theorem arg_pins (p : SearchPublic) (T : List Nat) (j : Nat) : Pins (ArgCT p T j) [.lr] := by
   rintro q s₁ s₂ ⟨_, _, _, _, _, _, _, c₁, _⟩ ⟨_, _, _, _, _, _, _, c₂, _⟩ r hr
@@ -583,7 +588,7 @@ theorem argHead_ct (p : SearchPublic) (T : List Nat) :
     RelCT isa (Two (AllocCT p T)) (.block argHead) (Two (ArgCT p T 0)) :=
   two_piece [] (fun _ _ _ _ _ _ h => nomatch h) (by taint_decide) fun q a ⟨s, ⟨⟨o, hT, hl, hf⟩, hk, hr⟩, ha⟩ => by
     subst ha
-    exact WP.mono (argHead_ok hl) fun u ⟨⟨c, r⟩, _⟩ => ⟨o, s, hT, hl, hf, hk, hr, c, r⟩
+    exact VG.Arm.WP.mono_syms (argHead_ok hl) fun u ⟨⟨c, r⟩, _⟩ syms => ⟨o, s, hT, hl, hf, hk, hr, c, r, (congrFun syms _).trans hl.symbol⟩
 
 theorem argWord_ct (p : SearchPublic) (T : List Nat) {j : Nat} (hj : j < 7) {adjust : List Instr}
     {f : Nat → BitVec 32 → BitVec 32}
@@ -593,14 +598,14 @@ theorem argWord_ct (p : SearchPublic) (T : List Nat) {j : Nat} (hj : j < 7) {adj
     {hc : VG.Taint.Hint VG.Arm.Taint.T}
     (htaint : (taint.check (Taint.ofRegs [.lr]) (.block (adjust ++ ([.str .r12 .lr (4 * j)] : List Instr))) hc).isSome = true) :
     RelCT isa (Two (ArgCT p T j)) (.block (argWord j adjust)) (Two (ArgCT p T (j + 1))) := by
-  refine two_post ?_ fun q u ⟨o, s, hT, hl, hf, hk, hr, c, r⟩ =>
-    WP.mono (argWord_ok hj (hadj q.1) (hv o q.1 hl.input) c) fun t ⟨c', k⟩ => ⟨o, s, hT, hl, hf, hk, hr, c', r.keep k⟩
+  refine two_post ?_ fun q u ⟨o, s, hT, hl, hf, hk, hr, c, r, sym⟩ =>
+    VG.Arm.WP.mono_syms (argWord_ok hj (hadj q.1) (hv o q.1 hl.input) c) fun t ⟨c', k⟩ syms => ⟨o, s, hT, hl, hf, hk, hr, c', r.keep k, (congrFun syms _).trans sym⟩
   change RelCT isa _ (.block ([arg .r12 32 j] ++ (adjust ++ [.str .r12 .lr (4 * j)]))) _
-  refine RelCT.block_append (RelCT.seq (ldrSp_ct (Ψ := ArgCT p T j) fun q u ⟨o, s, hT, hl, hf, hk, hr, c, r⟩ => ?_)
+  refine RelCT.block_append (RelCT.seq (ldrSp_ct (Ψ := ArgCT p T j) fun q u ⟨o, s, hT, hl, hf, hk, hr, c, r, sym⟩ => ?_)
     (two_taint _ (arg_pins p T j) htaint))
   have c1 : pushBytes + 32 + 4 * j < 4096 := by unfold pushBytes; omega_using [hj]
-  refine WP.mono (withRest_all [.r12] (Q := fun t => t.mem = u.mem) ?_ (by rfl) (by rfl))
-    fun t ⟨hm, k⟩ => ⟨o, s, hT, hl, hf, hk, hr, c.keep k hm, r.keep k⟩
+  refine VG.Arm.WP.mono_syms (withRest_all [.r12] (Q := fun t => t.mem = u.mem) ?_ (by rfl) (by rfl))
+    fun t ⟨hm, k⟩ syms => ⟨o, s, hT, hl, hf, hk, hr, c.keep k hm, r.keep k, (congrFun syms _).trans sym⟩
   ffrun [c.arg_addr j, c.arg_read (j := j) (by omega_using [hj]), c1]
 
 theorem args_ct (p : SearchPublic) (T : List Nat) :
@@ -627,23 +632,32 @@ theorem args_ct (p : SearchPublic) (T : List Nat) :
 theorem call_ct (c : Cand) (p : SearchPublic) (T : List Nat) :
     RelCT isa (Two (ArgCT p T 7)) c.call (fun _ _ => True) := by
   intro s t traceS traceT u v ⟨q, hs, ht, sp⟩ runS runT
-  have ready {w : State} (hw : ArgCT p T 7 q w) : CallCT p T q w := by
-    obtain ⟨o, s', hT, hl, hf, hk, hr, cx, rg⟩ := hw
-    exact ⟨o, s', hT, hl, hf, hk, hr, cx, rg⟩
   have ct : RelCT isa (fun a b => ArgCT p T 7 q a ∧ ArgCT p T 7 q b ∧ a.sp = s.sp ∧ b.sp = s.sp) c.call
       (fun _ _ => True) := by
     refine VG.Arm.RelCT.call c.verified.1 c.verified.2.1 (callRd p q.1) (callWr p) ?_
     intro a b ⟨ha, hb, spA, spB⟩
-    obtain ⟨oa, sa, _, la, _, _, hra, da, ra⟩ := ha
-    obtain ⟨ob, sb, _, lb, _, _, hrb, db, rb⟩ := hb
+    obtain ⟨oa, sa, _, la, _, _, hra, da, ra, symA⟩ := ha
+    obtain ⟨ob, sb, _, lb, _, _, hrb, db, rb, symB⟩ := hb
     have hla := la.input.facts.valid
     unfold Spec.RsaKeyGen.primeLenValid at hla
     obtain ⟨cova, covWa⟩ := call_covers la rfl ⟨da, ra⟩ (by omega_using [hra, hla])
     obtain ⟨covb, covWb⟩ := call_covers lb rfl ⟨db, rb⟩ (by omega_using [hra, hla])
-    exact ⟨call_pre ⟨da, ra⟩ la.used_le, call_pre ⟨db, rb⟩ lb.used_le,
-      call_pub (ready ⟨oa, sa, by assumption, la, by assumption, by assumption, hra, da, ra⟩)
-        (ready ⟨ob, sb, by assumption, lb, by assumption, by assumption, hrb, db, rb⟩) (spA.trans spB.symm),
+    have tableFrame {o v w : State} (l : SearchLive p o q.1 q.2.1 v)
+        (a : ArgDone p o (allocated 32 v) q.1 w) : Frame (changes o) o.mem w.mem := by
+      have args : Frame [⟨State.addr p.S2, 32⟩] v.mem w.mem := by
+        rw [a.1.mem]
+        exact writeSlots_frame _ _ (N := 8) (by decide) _ fun e he => callArgs_bound p q.1 e (List.mem_of_mem_take he)
+      exact l.frame.trans (args.sub fun r hr => by
+        obtain rfl := List.mem_singleton.mp hr
+        exact ⟨_, by simp [changes], S2_sub l.input⟩)
+    refine ⟨call_pre ⟨da, ra⟩ la.used_le symA (tableFrame la ⟨da, ra⟩),
+      call_pre ⟨db, rb⟩ lb.used_le symB (tableFrame lb ⟨db, rb⟩), pub_consts.mpr ⟨?_, ?_⟩,
       cova, covWa, covb, covWb⟩
+    · exact call_pub ⟨oa, sa, by assumption, la, by assumption, by assumption, hra, da, ra⟩
+        ⟨ob, sb, by assumption, lb, by assumption, by assumption, hrb, db, rb⟩ (spA.trans spB.symm)
+    · intro tbl htbl
+      obtain rfl := List.mem_singleton.mp htbl
+      exact congrArg State.addr (symA.trans symB.symm)
   exact ct _ _ _ _ _ _ ⟨hs, ht, rfl, sp.symm⟩ runS runT
 
 /-- After the candidate: what it left. -/
@@ -681,6 +695,7 @@ and consumption, which the trace gives (`status_eq`, `used_eq`).
 namespace VG.Proof.RsaKeyGen.Arm.Search
 
 open VG VG.Arm
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialConsts)
 open VG.Proof.Ffdh.Arm.KeySearch (Two Pins two_taint two_post two_piece two_ite two_map)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Proof.Ffdh.Arm (withRest_all)
@@ -703,11 +718,11 @@ def HeadCT (p : SearchPublic) (T : List Nat) (q : Pt) (t : State) : Prop :=
   RegsCT p T q t ∧ isa.eval .eq t = some (decide (pubStatus T q.2.2 = 1))
 
 theorem AfterCT.keep {p : SearchPublic} {T : List Nat} {q : Pt} {s t : State} (h : AfterCT p T q s)
-    {ws : List Reg} (k : Rest ws s t) (hm : t.mem = s.mem)
+    {ws : List Reg} (k : Rest ws s t) (hm : t.mem = s.mem) (syms : t.syms = s.syms)
     (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r11], r ∉ ws := by decide) (h0 : t.gpr .r0 = s.gpr .r0) :
     AfterCT p T q t := by
   obtain ⟨o, hT, hl, hf, hk, hr, hp⟩ := h
-  refine ⟨o, hT, hl.keep k hm hws, hf, hk, hr, ?_⟩
+  refine ⟨o, hT, hl.keep k hm syms hws, hf, hk, hr, ?_⟩
   obtain ⟨p0, p1, p2⟩ := hp
   exact ⟨by rw [h0]; exact p0, by rw [hm]; exact p1, by rw [hm]; exact p2⟩
 
@@ -724,8 +739,8 @@ theorem head_ready (p : SearchPublic) (T : List Nat) (q : Pt) (t : State) (h : A
   rw [used_eq hl.input hT hf hk] at hw
   have st : pubStatus T q.2.2 < 4 := by
     rw [← status_eq hT hf hk]; unfold candStatus Spec.RsaKeyGen.candidateStatus; split <;> decide
-  refine WP.mono (head_ok hl hw st h0) fun u ⟨⟨h12, he, hm⟩, k⟩ => ⟨⟨?_, ?_, h12⟩, he⟩
-  · exact AfterCT.keep ⟨o, hT, hl, hf, hk, hr, hp⟩ k hm (h0 := k.gpr .r0 (by decide))
+  refine VG.Arm.WP.mono_syms (head_ok hl hw st h0) fun u ⟨⟨h12, he, hm⟩, k⟩ syms => ⟨⟨?_, ?_, h12⟩, he⟩
+  · exact AfterCT.keep ⟨o, hT, hl, hf, hk, hr, hp⟩ k hm syms (h0 := k.gpr .r0 (by decide))
   · rw [k.gpr .r0 (by decide), h0]
 
 theorem after_pins (p : SearchPublic) (T : List Nat) : Pins (AfterCT p T) [.r0, .r6] := by
@@ -746,8 +761,8 @@ theorem head2_ready (p : SearchPublic) (T : List Nat) (q : Pt) (t : State)
   have st : pubStatus T q.2.2 < 2 ^ 32 := by
     obtain ⟨o, hT, hl, hf, hk, -⟩ := ha
     rw [← status_eq hT hf hk]; unfold candStatus Spec.RsaKeyGen.candidateStatus; split <;> decide
-  refine WP.mono (cmp0_ok h0 st) fun u ⟨⟨he, hm⟩, k⟩ => ⟨⟨?_, ?_, ?_⟩, he⟩
-  · exact AfterCT.keep ha k hm (h0 := k.gpr .r0 (by decide))
+  refine VG.Arm.WP.mono_syms (cmp0_ok h0 st) fun u ⟨⟨he, hm⟩, k⟩ syms => ⟨⟨?_, ?_, ?_⟩, he⟩
+  · exact AfterCT.keep ha k hm syms (h0 := k.gpr .r0 (by decide))
   · rw [k.gpr .r0 (by decide), h0]
   · rw [k.gpr .r12 (by decide), h12]
 
@@ -786,8 +801,8 @@ def GuardCT (p : SearchPublic) (T : List Nat) (q : Pt) (s : State) : Prop :=
 theorem guard_load (p : SearchPublic) (T : List Nat) (q : Pt) (s : State) (h : Live0 p T q s) :
     WP isa (.block [arg .r0 0 4]) s (Live0' p T q) := by
   obtain ⟨⟨o, hT, hl, hf⟩, hk⟩ := h
-  refine WP.mono (withRest_all [.r0] (Q := fun t => t.gpr .r0 = BitVec.ofNat 32 p.randLen ∧ t.mem = s.mem) ?_
-    (by rfl) (by rfl)) fun t ⟨⟨h0, hm⟩, k⟩ => ⟨⟨⟨o, hT, hl.keep k hm, hf⟩, hk⟩, h0⟩
+  refine VG.Arm.WP.mono_syms (withRest_all [.r0] (Q := fun t => t.gpr .r0 = BitVec.ofNat 32 p.randLen ∧ t.mem = s.mem) ?_
+    (by rfl) (by rfl)) fun t ⟨⟨h0, hm⟩, k⟩ syms => ⟨⟨⟨o, hT, hl.keep k hm syms, hf⟩, hk⟩, h0⟩
   unfold arg
   have c : pushBytes + 0 + 4 * 4 < 4096 := by decide
   ffrun [hl.arg_addr 4, hl.arg_read (j := 4) (by decide), hl.arg_value (j := 4) (by decide), randLen_arg hl.input, c]
@@ -803,9 +818,9 @@ theorem guard_ready (p : SearchPublic) (T : List Nat) (q : Pt) (s : State) (h : 
   have rl := f.randLen
   unfold Spec.RsaKeyGen.primeEntropy at rl
   have hu := hl.used_le
-  refine WP.mono (withRest_all [.r0, .r12]
+  refine VG.Arm.WP.mono_syms (withRest_all [.r0, .r12]
     (Q := fun t => isa.eval .eq t = some (decide (p.randLen - q.1 < p.len)) ∧ t.mem = s.mem) ?_ (by rfl) (by rfl))
-    fun t ⟨⟨he, hm⟩, k⟩ => ⟨⟨⟨o, hT, hl.keep k hm, hf⟩, hk⟩, he⟩
+    fun t ⟨⟨he, hm⟩, k⟩ syms => ⟨⟨⟨o, hT, hl.keep k hm syms, hf⟩, hk⟩, he⟩
   unfold arg
   have c4 : pushBytes + 0 + 4 * 4 < 4096 := by decide
   ffrun [hl.arg_addr 4, hl.arg_read (j := 4) (by decide), hl.arg_value (j := 4) (by decide), randLen_arg hi,
@@ -838,8 +853,8 @@ theorem candidateStep_ct (c : Cand) (p : SearchPublic) (T : List Nat) :
   · refine RelCT.seq (two_post (Ψ := fun q t => ShortCT p q.1 t)
       (zeroOut_ct (live_pins45 fun q s h => h.1.1.1)) fun q s h => ?_) (two_map (fun q => q.1) (fun _ _ h => h) (short_ct p))
     obtain ⟨⟨⟨⟨o, _, hl, _⟩, _⟩, _⟩, _⟩ := h
-    exact WP.mono (zeroOut_ok hl.toSearchBase) fun t ⟨⟨_, hf⟩, k⟩ =>
-      ⟨o, hl.toSearchBase.step k (by decide) hf (out_changes hl.input) (out_apart hl.input),
+    exact VG.Arm.WP.mono_syms (zeroOut_ok hl.toSearchBase) fun t ⟨⟨_, hf⟩, k⟩ syms =>
+      ⟨o, hl.toSearchBase.step k syms (by decide) hf (out_changes hl.input) (out_apart hl.input),
         (k.gpr .r8 (by decide)).trans hl.r8⟩
   · refine RelCT.seq ((candidateRun_ct c p T).mono (fun s₁ s₂ ⟨q, h₁, h₂, sp⟩ => ⟨q, ?_, ?_, sp⟩) fun _ _ h => h)
       (classify_ct p T)
@@ -875,6 +890,7 @@ which consumes more of the tape: the loop rule's measure is the tape left.
 namespace VG.Proof.RsaKeyGen.Arm.Search
 
 open VG VG.Arm
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialConsts)
 open VG.Proof.Ffdh.Arm.KeySearch (Two Pins two_taint two_post two_piece two_ite two_map)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Impl.RsaKeyGen.Arm.Search
@@ -891,7 +907,7 @@ theorem zero_ready (p : SearchPublic) (T : List Nat) (q : Pt) (s : State) (h : L
   obtain ⟨o, hT, hl, hf⟩ := h
   have := hl.input.remaining_le
   have := hl.remaining_le
-  exact WP.mono (cmp0_ok hl.r9 (by omega_arith)) fun t ⟨⟨he, hm⟩, k⟩ => ⟨⟨o, hT, hl.keep k hm, hf⟩, he⟩
+  exact VG.Arm.WP.mono_syms (cmp0_ok hl.r9 (by omega_arith)) fun t ⟨⟨he, hm⟩, k⟩ syms => ⟨⟨o, hT, hl.keep k hm syms, hf⟩, he⟩
 
 theorem iteration_ct (c : Cand) (p : SearchPublic) (T : List Nat) :
     RelCT isa (Two (LiveCT p T)) (iteration c.call) (fun _ _ => True) := by
@@ -978,6 +994,7 @@ end
 namespace VG.Proof.RsaKeyGen.Arm.Search
 
 open VG VG.Arm
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialConsts)
 open VG.Proof.Ffdh.Arm.KeySearch (Two Pins two_taint two_post two_piece two_ite two_map)
 open VG.Proof.X25519.Arm (Rest)
 open VG.Proof.Ffdh.Arm (withRest_all)
@@ -997,8 +1014,8 @@ def Start' (p : SearchPublic) (_T : List Nat) (_q : Pt) (t : State) : Prop :=
 theorem start_load (p : SearchPublic) (T : List Nat) (q : Pt) (s : State) (h : StartCT p T q s) :
     WP isa (.block [arg .r12 0 7]) s (Start' p T q) := by
   obtain ⟨-, o, rfl, hi, -⟩ := h
-  have hroom : 40 ≤ o.sp.toNat := Nat.le_trans (by decide) hi.1.1
-  have top := hi.1.2.1
+  have hroom : 40 ≤ o.sp.toNat := Nat.le_trans (by decide) hi.core.1
+  have top : o.sp.toNat + 32 ≤ 2 ^ 32 := hi.core.2.1
   have a68 : State.addr (o.sp - BitVec.ofNat 32 40 + BitVec.ofNat 32 (pushBytes + 0 + 4 * 7)) = stackArgAddr o 7 := by
     rw [show pushBytes + 0 + 4 * 7 = 40 + 4 * 7 from rfl, sub_add_ofNat]; rfl
   have r68 : InRegions (o.rd ++ ⟨State.addr (o.sp - BitVec.ofNat 32 40), 40⟩ :: o.wr) (stackArgAddr o 7) 4 := by
@@ -1083,7 +1100,7 @@ theorem body_ct (c : Cand) (p : SearchPublic) (T : List Nat) :
   exact RelCT.seq (entry_ct p T) (RelCT.seq (loop_ct c p T) (finish_ct p T))
 
 theorem pub_same {s t : State} (h : searchPub s t) : searchOfState s = searchOfState t := by
-  obtain ⟨hsp, r0, r1, r2, r3, ha, he, hw, -⟩ := h
+  obtain ⟨⟨hsp, r0, r1, r2, r3, ha, he, hw, -⟩, sym⟩ := h
   have h0 : s.mem.readW (State.addr (stackArg t 7)) 64 = t.mem.readW (State.addr (stackArg t 7)) 64 := by
     have := congrArg List.head? hw
     rw [ha 7 (by decide)] at this
@@ -1091,22 +1108,22 @@ theorem pub_same {s t : State} (h : searchPub s t) : searchOfState s = searchOfS
   unfold searchOfState
   simp only [searchRemaining, searchLen, hsp, r0, r1, r2, r3, he, ha 0 (by decide), ha 1 (by decide),
     ha 2 (by decide), ha 3 (by decide), ha 4 (by decide), ha 5 (by decide), ha 6 (by decide),
-    ha 7 (by decide), h0]
+    ha 7 (by decide), h0, sym]
 
 theorem code_ct (c : Cand) :
     RelCT isa (fun s t => searchPre s ∧ searchPre t ∧ searchPub s t) (code c.call) (fun _ _ => True) := by
   unfold Impl.RsaKeyGen.Arm.Search.code
-  refine RelCT.frame (fun _ _ h => h.2.2.1) ?_
+  refine RelCT.frame (fun _ _ h => h.2.2.1.1) ?_
   rintro a b ta tb u v ⟨s, t, ⟨hs, ht, hp⟩, ea, eb⟩ e1 e2
-  have rs : 232 ≤ s.sp.toNat := hs.1
-  have rt : 232 ≤ t.sp.toNat := ht.1
+  have rs : 232 ≤ s.sp.toNat := hs.1.1
+  have rt : 232 ≤ t.sp.toNat := ht.1.1
   rw [push_pushed (by decide) (by simp only [List.length_cons, List.length_nil]; omega_arith)] at ea eb
   cases ea
   cases eb
   have hpt := pub_same hp
   exact body_ct c (searchOfState s) (searchResult s).trace _ _ ta tb u v
     ⟨startPt _, ⟨rfl, s, rfl, ⟨hs, rfl⟩, rfl⟩, ⟨by rw [hpt], t, rfl, ⟨ht, hpt.symm⟩,
-      hp.2.2.2.2.2.2.2.2.2.2.2.symm⟩, by simp only [pushed_sp, hp.1]⟩ e1 e2
+      hp.1.2.2.2.2.2.2.2.2.2.2.2.symm⟩, by simp only [pushed_sp, hp.1.1]⟩ e1 e2
 
 theorem search_constantTime (c : Cand) :
     ConstantTime isa searchContract.pre searchContract.pub (code c.call) :=
@@ -1130,6 +1147,7 @@ the candidate calling each shared Miller–Rabin round (`search_verified`), as
 namespace VG.Proof.RsaKeyGen.Arm.Search
 
 open VG VG.Arm
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialConsts)
 open VG.Proof.MillerRabin.Arm (RoundImpl)
 
 /-- The candidate's frame, 56 bytes, above the round's 56. -/
@@ -1142,7 +1160,7 @@ theorem cand_stack (v : RoundImpl) :
     Impl.RsaKeyGen.Arm.Candidate.foOut, Impl.RsaKeyGen.Arm.Candidate.aoEl, Impl.RsaKeyGen.Arm.Candidate.aoP,
     Impl.RsaKeyGen.Arm.Candidate.aoPl, Impl.RsaKeyGen.Arm.Candidate.aoR, Impl.RsaKeyGen.Arm.Candidate.aoRl,
     Impl.RsaKeyGen.Arm.Candidate.aoS, Impl.RsaKeyGen.Arm.Candidate.aoSl, Impl.RsaKeyGen.Arm.Candidate.mBase,
-    Impl.RsaKeyGen.Arm.Candidate.aC, Impl.RsaKeyGen.Arm.Candidate.aTab, Impl.RsaKeyGen.Arm.Candidate.aE,
+    Impl.RsaKeyGen.Arm.Candidate.aC, Impl.RsaKeyGen.Arm.Candidate.aE,
     Impl.RsaKeyGen.Arm.Candidate.aPr, Impl.RsaKeyGen.Arm.Candidate.aD1, Impl.RsaKeyGen.Arm.Candidate.aD2,
     Impl.RsaKeyGen.Arm.Candidate.aAbs, Impl.RsaKeyGen.Arm.Candidate.aBnd, Impl.RsaKeyGen.Arm.Candidate.aTmp,
     Impl.RsaKeyGen.Arm.Candidate.aOne, Impl.RsaKeyGen.Arm.Candidate.aTwo, Impl.RsaKeyGen.Arm.Candidate.aCm1,
@@ -1163,8 +1181,7 @@ theorem cand_stack (v : RoundImpl) :
     Impl.RsaKeyGen.Arm.Candidate.lenCheck, Impl.RsaKeyGen.Arm.Candidate.setupC, Impl.RsaKeyGen.Arm.Candidate.topBits,
     Impl.RsaKeyGen.Arm.Candidate.candBits, Impl.RsaKeyGen.Arm.Candidate.loadC,
     Impl.RsaKeyGen.Arm.Candidate.closeCalc, Impl.RsaKeyGen.Arm.Candidate.closeCheck,
-    Impl.RsaKeyGen.Arm.Candidate.tabStore, Impl.RsaKeyGen.Arm.Candidate.tabWrite, Impl.RsaKeyGen.Arm.Candidate.bigW,
-    Impl.RsaKeyGen.Arm.Candidate.table, Impl.RsaKeyGen.Arm.Candidate.newton, Impl.RsaKeyGen.Arm.Candidate.entryS,
+    Impl.RsaKeyGen.Arm.Candidate.newton, Impl.RsaKeyGen.Arm.Candidate.entryS,
     Impl.RsaKeyGen.Arm.Candidate.redc, Impl.RsaKeyGen.Arm.Candidate.trialWord,
     Impl.RsaKeyGen.Arm.Candidate.trialFlag, Impl.RsaKeyGen.Arm.Candidate.trialPrime,
     Impl.RsaKeyGen.Arm.Candidate.trialStep, Impl.RsaKeyGen.Arm.Candidate.trial,
@@ -1196,7 +1213,7 @@ theorem cand_stack (v : RoundImpl) :
     Impl.Rsa.Arm.Keys.sub3, Impl.Rsa.Arm.Keys.subN, Impl.Rsa.Arm.Keys.selN, Impl.Rsa.Arm.Keys.copyN,
     Impl.Rsa.Arm.Recover.clrTop, Impl.RsaKeyGen.Arm.Key.andNotS, Impl.RsaKeyGen.Arm.Key.isOne,
     Impl.RsaKeyGen.Arm.Key.notS, Impl.RsaKeyGen.Arm.Key.setHi, Impl.RsaKeyGen.Arm.Key.setWd,
-    Impl.RsaKeyGen.Arm.Key.zeroOut, Impl.RsaKeyGen.tabEntry, Impl.Bignum.Arm.TwoPower.step,
+    Impl.RsaKeyGen.Arm.Key.zeroOut, Impl.Bignum.Arm.TwoPower.step,
     Impl.Bignum.Arm.compareWords, Impl.Bignum.Arm.copyWords, Impl.Bignum.Arm.loadBE, Impl.Bignum.Arm.maskBytes,
     Impl.Bignum.Arm.selectRow, Impl.Bignum.Arm.subRow, Impl.Rsa.Arm.Keys.Inv.batch, Impl.Rsa.Arm.Keys.Inv.finish,
     Impl.Rsa.Arm.Keys.Inv.init, Impl.Rsa.Arm.Keys.eqNormalize, Impl.Rsa.Arm.shiftRight,
@@ -1226,7 +1243,7 @@ theorem cand_stack (v : RoundImpl) :
 
 theorem search_verified_of (c : Cand) :
     Verified target (Impl.RsaKeyGen.Arm.Search.code c.call)
-      (Proof.RsaKeyGen.primeSearchContract abi stackUse) :=
+      (Proof.RsaKeyGen.primeSearchContract (abi.withConsts trialConsts) stackUse) :=
   Verified.of_correct (search_correct c) (search_constantTime c) search_implies
 
 /-- `vg_rsa_keygen_candidate` calling the shared round `v`, as the search
@@ -1242,7 +1259,7 @@ abbrev searchCode [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) : Prog isa :=
   Impl.RsaKeyGen.Arm.Search.code (Cand.ofRound v).call
 
 theorem search_verified [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) :
-    Verified target (searchCode v) (Proof.RsaKeyGen.primeSearchContract abi stackUse) :=
+    Verified target (searchCode v) (Proof.RsaKeyGen.primeSearchContract (abi.withConsts trialConsts) stackUse) :=
   search_verified_of (Cand.ofRound v)
 
 end VG.Proof.RsaKeyGen.Arm.Search

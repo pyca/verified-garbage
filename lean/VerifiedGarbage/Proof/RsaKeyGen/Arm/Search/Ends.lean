@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Search.Leaf
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Search.Entry
 import VerifiedGarbage.Proof.Ffdh.Arm.Block
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.Arm.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
 
@@ -35,10 +36,10 @@ theorem exhausted_ok {p : SearchPublic} {o s : State} {used : Nat} (h : SearchBa
     (h8 : s.gpr .r8 = BitVec.ofNat 32 used) (hu : used ≤ p.randLen) (tr : List Nat) :
     WP isa exhausted s (SearchDone p o ⟨.exhausted, used, tr⟩) := by
   unfold exhausted
-  refine WP.seq (WP.mono (terminal_ok s 3 (by decide)) fun u ⟨⟨h9, h10, h11, hm⟩, k⟩ => ?_)
-  have hb := h.keep k hm
-  refine WP.mono (zeroOut_ok hb) fun t ⟨⟨hz, hf⟩, kt⟩ => ?_
-  exact ⟨hb.step kt (by decide) hf (out_changes h.input) (out_apart h.input),
+  refine WP.seq (VG.Arm.WP.mono_syms (terminal_ok s 3 (by decide)) fun u ⟨⟨h9, h10, h11, hm⟩, k⟩ su => ?_)
+  have hb := h.keep k hm su
+  refine VG.Arm.WP.mono_syms (zeroOut_ok hb) fun t ⟨⟨hz, hf⟩, kt⟩ st => ?_
+  exact ⟨hb.step kt st (by decide) hf (out_changes h.input) (out_apart h.input),
     (kt.gpr .r8 (by decide)).trans ((k.gpr .r8 (by decide)).trans h8),
     (kt.gpr .r9 (by decide)).trans h9, (kt.gpr .r10 (by decide)).trans h10,
     (kt.gpr .r11 (by decide)).trans h11, hz, hu, Nat.zero_le _, Nat.zero_le _⟩
@@ -51,9 +52,9 @@ theorem accept_ok {p : SearchPublic} {o s : State} {used n c : Nat} (h : SearchB
     (h8 : s.gpr .r8 = BitVec.ofNat 32 used) (h12 : s.gpr .r12 = BitVec.ofNat 32 n) (hu : used + n ≤ p.randLen)
     (hout : Spec.Rsa.bytesAt s.mem (State.addr p.op) p.len = Spec.Rsa.i2osp c p.len) (tr : List Nat) :
     WP isa (.block accept) s (SearchDone p o ⟨.accepted c, used + n, tr⟩) := by
-  refine WP.mono (withRest_all [.r8, .r9, .r10, .r11] (Q := fun t => t.gpr .r8 = BitVec.ofNat 32 (used + n) ∧
+  refine VG.Arm.WP.mono_syms (withRest_all [.r8, .r9, .r10, .r11] (Q := fun t => t.gpr .r8 = BitVec.ofNat 32 (used + n) ∧
     t.gpr .r9 = 0 ∧ t.gpr .r10 = 0 ∧ t.gpr .r11 = 1 ∧ t.mem = s.mem) ?_ (by rfl) (by rfl))
-    fun t ⟨⟨h8', h9, h10, h11, hm⟩, k⟩ => ⟨h.keep k hm, h8', h9, h10, h11, by rw [hm]; exact hout, hu,
+    fun t ⟨⟨h8', h9, h10, h11, hm⟩, k⟩ st => ⟨h.keep k hm st, h8', h9, h10, h11, by rw [hm]; exact hout, hu,
       Nat.zero_le _, Nat.zero_le _⟩
   unfold accept terminal
   ffrun [h8, h12, add_ofNat32]
@@ -208,11 +209,11 @@ theorem short_ok {p : SearchPublic} {o s : State} {used k : Nat} (h : SearchBase
   have rl := f.randLen
   unfold primeEntropy at rl
   unfold short
-  refine WP.seq (WP.mono (withRest_all (c := .block [arg .r0 0 4, .dp .sub .r0 .r0 (.reg .r8),
+  refine WP.seq (VG.Arm.WP.mono_syms (withRest_all (c := .block [arg .r0 0 4, .dp .sub .r0 .r0 (.reg .r8),
       .mov .r1 (.shifted .r5 .lsl 15), .dp .add .r1 .r1 (.reg .r5), .cmp .r0 (.reg .r1)]) [.r0, .r1]
     (Q := fun t => t.gpr .r0 = BitVec.ofNat 32 (p.randLen - used) ∧ t.gpr .r1 = BitVec.ofNat 32 (32769 * p.len) ∧
       isa.eval .eq t = some (decide (p.randLen - used = 32769 * p.len)) ∧ t.mem = s.mem) ?_ (by rfl) (by rfl))
-    fun u ⟨⟨h0, h1, he, hm⟩, k'⟩ => ?_)
+    fun u ⟨⟨h0, h1, he, hm⟩, k'⟩ su => ?_)
   · unfold arg
     have c : pushBytes + 0 + 4 * 4 < 4096 := by decide
     ffrun [h.arg_addr 4, h.arg_read (j := 4) (by decide), h.arg_value (j := 4) (by decide), randLen_arg hi, h8,
@@ -220,7 +221,7 @@ theorem short_ok {p : SearchPublic} {o s : State} {used k : Nat} (h : SearchBase
       add_ofNat32, show p.len * 2 ^ 15 + p.len = 32769 * p.len by omega_using [], c]
     change some (BitVec.ofNat 32 (p.randLen - used) - BitVec.ofNat 32 (32769 * p.len) == 0) = _
     rw [sub_eq_beq (by omega_using [hl, rl]) (by omega_using [hl])]
-  have hu' := h.keep k' hm
+  have hu' := h.keep k' hm su
   have h8' : u.gpr .r8 = BitVec.ofNat 32 used := (k'.gpr .r8 (by decide)).trans h8
   refine WP.ite _ he (fun hz => ?_) (fun hz => ?_)
   · have hz := of_decide_eq_true hz
@@ -228,8 +229,8 @@ theorem short_ok {p : SearchPublic} {o s : State} {used k : Nat} (h : SearchBase
     exact exhausted_ok hu' h8' hu tr
   · have hz := of_decide_eq_false hz
     rw [ite_eq_right_of_eq_false _ _ (by unfold primeEntropy; exact eq_false (by omega_using [rl, hz]))]
-    refine WP.mono (request_ok hl.2.1 (by omega_using [rl]) h0 h1 ((k'.gpr .r5 (by decide)).trans h.r5))
-      fun t ⟨⟨h10, h11, hmt⟩, kt⟩ => ⟨hu'.keep kt hmt, (kt.gpr .r8 (by decide)).trans h8',
+    refine VG.Arm.WP.mono_syms (request_ok hl.2.1 (by omega_using [rl]) h0 h1 ((k'.gpr .r5 (by decide)).trans h.r5))
+      fun t ⟨⟨h10, h11, hmt⟩, kt⟩ st => ⟨hu'.keep kt hmt st, (kt.gpr .r8 (by decide)).trans h8',
         (kt.gpr .r9 (by decide)).trans ((k'.gpr .r9 (by decide)).trans h9), h10, h11,
         by rw [hmt, hm]; exact hout, hu, hk, by
           show primeRequest p.len (p.randLen - used) ≤ _

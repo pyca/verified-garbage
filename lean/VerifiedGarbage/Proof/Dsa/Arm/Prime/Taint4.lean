@@ -649,6 +649,6 @@ end
 namespace VG.Proof.Dsa.Arm.Prime
 open VG VG.Arm VG.Impl.Rsa.Arm.Keys VG.Impl.RsaKeyGen.Arm.Candidate
 
-theorem trial_taint : Cert (seqs trial) := ⟨_, by taint_decide⟩
+theorem trial_taint : Cert (seqs trialStack) := ⟨_, by taint_decide⟩
 
 end VG.Proof.Dsa.Arm.Prime

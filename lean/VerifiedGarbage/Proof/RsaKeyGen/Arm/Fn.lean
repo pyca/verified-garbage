@@ -49,9 +49,9 @@ theorem bytesAt48_of {m₁ m₂ : Mem} {o : Addr}
   rw [e]
   exact (h _ (contains_of (by omega))).symm
 
-theorem keySearchOut (stack : Nat) :
-    PostOut (Proof.RsaKeyGen.keySearchAskedContract abi stack) (Spec.RsaKeyGen.keySearchSig.retBits 32) :=
-  postOut_of_local_pre (leak := some _) ScrubAbi.plain fun
+theorem keySearchOut (cs : List (String × List (BitVec 64))) (stack : Nat) :
+    PostOut (Proof.RsaKeyGen.keySearchAskedContract (abi.withConsts cs) stack) (Spec.RsaKeyGen.keySearchSig.retBits 32) :=
+  postOut_of_local_pre (leak := some _) (ScrubAbi.consts cs) fun
     | [key, keyLen, used, _, _, _, _, state], m, m₁, m₂, r, _, hp, hb, h => by
       simp only [Spec.RsaKeyGen.keySearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size] at hb
@@ -59,7 +59,9 @@ theorem keySearchOut (stack : Nat) :
       change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _] _ _ _ m₁ r at h
       change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _] _ _ _ m₂ r
       dsimp only [Curry.apply, ArgWord.ofRaw] at hp h ⊢
-      rw [bytesAt_of hb.1 (by rw [← hp.2.1]; exact toNat_sw_le abi ScrubAbi.plain keyLen), wordsAt_of hb.2.1,
+      have hk := toNat_sw_le _ (ScrubAbi.consts cs) keyLen
+      rw [hp.2.1] at hk
+      rw [bytesAt_of hb.1 hk, wordsAt_of hb.2.1,
         wordsAt_of hb.2.2.2.2, bytesAt48_of hb.2.2.2.2]
       exact h
 
@@ -103,28 +105,30 @@ theorem generateInit_public :
       (Spec.RsaKeyGen.keyInitContract abi) :=
   Proof.RsaKeyGen.keyInit_public generateInit_asked
 
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialConsts)
+
 /-- `vg_rsa_generate`, calling the prime search over the round `v`. -/
 theorem generate_asked [Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) :
     VerifiedScrubbed target
       (Impl.RsaKeyGen.Arm.Fn.generate (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v))
         (.call "vg_rsa_keygen_key" Impl.RsaKeyGen.Arm.Key.code))
-      (Proof.RsaKeyGen.keySearchAskedContract abi 304) 32 :=
+      (Proof.RsaKeyGen.keySearchAskedContract (abi.withConsts trialConsts) 304) 32 :=
   verifiedScrubbedAll (api := Proof.RsaKeyGen.keySearchAskedApi)
     { code := Proof.RsaKeyGen.Arm.Generate.genCode v, verified := Proof.RsaKeyGen.Arm.Generate.gen_verified v }
-    (keySearchOut _) (scrubSideF_of (generate_okT ⟨v.stack, v.icallFree⟩ v.mont.mulOk v.mont.dblOk).toOk frameOk_304 _)
+    (keySearchOut trialConsts _) (scrubSideF_of (generate_okT ⟨v.stack, v.icallFree⟩ v.mont.mulOk v.mont.dblOk).toOk frameOk_304 _)
 
 theorem generate [Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) :
     VerifiedScrubbed target
       (Impl.RsaKeyGen.Arm.Fn.generate (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v))
         (.call "vg_rsa_keygen_key" Impl.RsaKeyGen.Arm.Key.code))
-      (Spec.RsaKeyGen.keySearchContract abi 304) 32 :=
+      (Spec.RsaKeyGen.keySearchContract (abi.withConsts trialConsts) 304) 32 :=
   keySearch_imp (generate_asked v) id
 
 theorem generate_public [Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) :
     Spec.RsaKeyGen.keySearchOut.Of abi
       (Impl.RsaKeyGen.Arm.Fn.generate (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v))
         (.call "vg_rsa_keygen_key" Impl.RsaKeyGen.Arm.Key.code))
-      (Spec.RsaKeyGen.keySearchContract abi 304) :=
+      (Spec.RsaKeyGen.keySearchContract (abi.withConsts trialConsts) 304) :=
   keySearch_public (generate_asked v)
 
 end VG.Proof.RsaKeyGen.Arm.Fn

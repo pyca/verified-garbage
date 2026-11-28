@@ -1,4 +1,6 @@
 module
+
+public import VerifiedGarbage.Proof.RsaKeyGen.Arm.TrialTable
 public import VerifiedGarbage.Proof.Bignum.Arm.CallOp
 public import VerifiedGarbage.Proof.Bignum.Arm.DoubleBackend
 
@@ -50,18 +52,20 @@ theorem outR_rej {σ : State} (h : res P σ = some (.rejected, (rB P σ).drop P.
     outR P σ = List.replicate P.L 0 := by unfold outR; rw [h]
 
 /-- After the candidate's octets: the branches. -/
-theorem main_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) {E : State → Prop} (hE : ∀ σ, E σ → In P σ ∧ P.L ≤ P.rl) :
-    VP (fun σ s => E σ ∧ Bk P σ s) (main v.name v.code M.op D.dbl) (RF P E (stR P) (outR P) (usedR P)) := by
+theorem main_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) {E : State → Prop} (hE : ∀ σ, E σ → In P σ ∧ P.L ≤ P.rl)
+    {base : BitVec 32} (tab : ∀ σ, E σ → TrialTable.Ready base σ.rd σ.mem ∧
+      ∀ r ∈ P.chg, (⟨State.addr base, 2048⟩ : Region).Disjoint r) :
+    VP (fun σ s => (E σ ∧ Bk P σ s) ∧ s.syms trialSym = base) (main v.name v.code M.op D.dbl) (RF P E (stR P) (outR P) (usedR P)) := by
   unfold main
   rw [List.append_assoc]
-  refine VP.seqs_app (List.cons_ne_nil _ _) (List.cons_ne_nil _ _) (loadC_vp hE)
-    (VP.seqs_app (List.cons_ne_nil _ _) (List.cons_ne_nil _ _) (closeCheck_vp fun σ e => (hE σ e).1) ?_)
+  refine VP.seqs_app (List.cons_ne_nil _ _) (List.cons_ne_nil _ _) (loadC_vp hE).keepTrialSym
+    (VP.seqs_app (List.cons_ne_nil _ _) (List.cons_ne_nil _ _) (closeCheck_vp fun σ e => (hE σ e).1).keepTrialSym ?_)
   have k1 : ∀ σ, E σ → V1 P σ sCl = b2n P.sch.close := fun σ e => by
     simp only [V1, upd_self]; rw [sched_close (hE σ e).1 (hE σ e).2]
-  refine VP.ite (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [isa_eq, isa_eq, h₁.2, h₂.2, k1 σ₁ h₁.1.1, k1 σ₂ h₂.1.1]) ?_ ?_
+  refine VP.ite (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [isa_eq, isa_eq, h₁.1.2, h₂.1.2, k1 σ₁ h₁.1.1.1, k1 σ₂ h₂.1.1.1]) ?_ ?_
   · refine VP.ofImp (p := P.sch.close = true) (fun σ s h => by
-      have t := h.2; rw [isa_eq, h.1.2, k1 σ h.1.1.1, b2n_eq1] at t; simpa using t) fun hc => ?_
-    refine (finUsed_vp finTail2_taint (by decide) (by decide) (by simp)).mono (fun σ s h => h.1.1)
+      have t := h.2; rw [isa_eq, h.1.1.2, k1 σ h.1.1.1.1, b2n_eq1] at t; simpa using t) fun hc => ?_
+    refine (finUsed_vp finTail2_taint (by decide) (by decide) (by simp)).mono (fun σ s h => h.1.1.1)
       fun σ s ⟨e, b, r0, o, u⟩ => ?_
     obtain ⟨pre, hL⟩ := hE σ e
     have hr := res_close pre hL (by rw [← sched_close pre hL, hc])
@@ -69,12 +73,15 @@ theorem main_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D :
     rw [u, usedR_drop hL hr]
     simp (config := {decide := true}) only [V1, V0, upd, ↓reduceIte]
   refine VP.ofImp (p := P.sch.close = false) (fun σ s h => by
-    have t := h.2; rw [isa_eq, h.1.2, k1 σ h.1.1.1, b2n_eq1] at t; simpa using t) fun hc => ?_
+    have t := h.2; rw [isa_eq, h.1.1.2, k1 σ h.1.1.1.1, b2n_eq1] at t; simpa using t) fun hc => ?_
   have cl : ∀ σ, E σ → clv P σ = false := fun σ e => by rw [← sched_close (hE σ e).1 (hE σ e).2, hc]
   refine (VP.seqs_app (H := RF P (fun σ => E σ ∧ clv P σ = false) (stR P) (outR P) (usedR P))
     (fun h => by simp [trial] at h) (List.cons_ne_nil _ _)
-    (trial_vp (E := fun σ => E σ ∧ clv P σ = false)) ?_).mono
-    (fun σ s ⟨⟨h, _⟩, _⟩ => h.weaken fun e => ⟨e, cl σ e⟩) (G' := RF P E (stR P) (outR P) (usedR P))
+    (trial_vp (E := fun σ => E σ ∧ clv P σ = false) (base := base) fun σ s h => by
+      have ht := tab σ h.1.1
+      rw [h.2.1.rd]
+      exact ht.1.frame h.2.1.frame ht.2) ?_).mono
+    (fun σ s ⟨⟨⟨h, _⟩, hs⟩, _⟩ => ⟨h.weaken fun e => ⟨e, cl σ e⟩, hs⟩) (G' := RF P E (stR P) (outR P) (usedR P))
     fun σ s ⟨e, h⟩ => ⟨e.1, h⟩
   have k2 : ∀ σ, E σ ∧ clv P σ = false → V2 P σ sTr = b2n P.sch.comp := fun σ e => by
     simp only [V2, upd_self]; rw [sched_comp (hE σ e.1).1 (hE σ e.1).2 e.2]
@@ -125,20 +132,23 @@ theorem main_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D :
     simp (config := {decide := true}) only [V2, V1, V0, upd, ↓reduceIte]
 
 /-- The body after the entry. -/
-theorem candBody_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) :
-    VP (fun σ s => In P σ ∧ Bk P σ s) (seqs [.block lenCheck, .ite .eq finNone (main v.name v.code M.op D.dbl)])
-      (RF P (In P) (stR P) (outR P) (usedR P)) := by
+theorem candBody_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl)
+    {E : State → Prop} (hE : ∀ σ, E σ → In P σ)
+    {base : BitVec 32} (tab : ∀ σ, E σ → TrialTable.Ready base σ.rd σ.mem ∧
+      ∀ r ∈ P.chg, (⟨State.addr base, 2048⟩ : Region).Disjoint r) :
+    VP (fun σ s => (E σ ∧ Bk P σ s) ∧ s.syms trialSym = base) (seqs [.block lenCheck, .ite .eq finNone (main v.name v.code M.op D.dbl)])
+      (RF P E (stR P) (outR P) (usedR P)) := by
   simp only [seqs]
-  refine VP.seq lenCheck_vp (VP.ite (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [isa_eq, isa_eq, h₁.2, h₂.2]) ?_ ?_)
+  refine VP.seq lenCheck_vp.keepTrialSym (VP.ite (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [isa_eq, isa_eq, h₁.1.2, h₂.1.2]) ?_ ?_)
   · refine VP.ofImp (p := P.rl < P.L) (fun σ s h => by
-      have t := h.2; rw [isa_eq, h.1.2] at t; simpa using t) fun hl => ?_
-    refine finNone_vp.mono (fun σ s h => h.1.1) fun σ s ⟨e, b, r0, o, u⟩ => ?_
-    have hr := res_none e hl
+      have t := h.2; rw [isa_eq, h.1.1.2] at t; simpa using t) fun hl => ?_
+    refine finNone_vp.mono (fun σ s h => h.1.1.1) fun σ s ⟨e, b, r0, o, u⟩ => ?_
+    have hr := res_none (hE σ e) hl
     exact ⟨e, b, by rw [r0]; unfold stR; rw [hr]; rfl, by rw [o]; unfold outR; rw [hr],
       by rw [u]; unfold usedR; rw [hr]⟩
   · refine VP.ofImp (p := ¬ P.rl < P.L) (fun σ s h => by
-      have t := h.2; rw [isa_eq, h.1.2] at t; simpa using t) fun hl => ?_
-    exact (main_vp v M D (E := In P) fun σ e => ⟨e, by omega_using [hl]⟩).mono (fun σ s h => h.1.1) fun _ _ h => h
+      have t := h.2; rw [isa_eq, h.1.1.2] at t; simpa using t) fun hl => ?_
+    exact (main_vp v M D (E := E) (fun σ e => ⟨hE σ e, by omega_using [hl]⟩) tab).mono (fun σ s h => ⟨h.1.1.1, h.1.2⟩) fun _ _ h => h
 
 end
 
