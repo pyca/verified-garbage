@@ -93,3 +93,6 @@ pub(crate) mod vg_aes_expand_key_scratch;
 #[rustfmt::skip]
 #[path = "internal/vg_aes_mac_chain.rs"]
 pub(crate) mod vg_aes_mac_chain;
+
+#[path = "internal/vg_aes_ctr_encrypt4.rs"]
+pub(crate) mod vg_aes_ctr_encrypt4;
