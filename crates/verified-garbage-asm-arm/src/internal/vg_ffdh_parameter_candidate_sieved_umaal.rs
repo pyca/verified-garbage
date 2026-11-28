@@ -260,6 +260,23 @@ movt r11, #:upper16:({VG_FFDH_TRIAL_PRIMES} - (2f + 2 * (3f - 2f)))
 2:
 add r11, pc
 3:
+mov r11, r11
+mov r11, r11
+mov r11, r11
+mov r11, r11
+mov r11, r11
+add r11, r11, #0
+add r11, r11, #0
+add r11, r11, #0
+add r11, r11, #0
+add r11, r11, #0
+add r11, r11, #0
+add r11, r11, #0
+add r11, r11, #0
+add r11, r11, #0
+add r11, r11, #0
+add r11, r11, #0
+add r11, r11, #0
 mov r10, r11
 ldr r11, [sp, #12]
 subs r11, r11, #129
