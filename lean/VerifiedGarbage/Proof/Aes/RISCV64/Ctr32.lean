@@ -17,7 +17,7 @@ public import VerifiedGarbage.Proof.Aes.RISCV64.Common
 import VerifiedGarbage.Proof.Framework.RISCV64.Align
 public import VerifiedGarbage.Impl.Aes.RISCV64.Ctr32
 public import VerifiedGarbage.Proof.Framework.RISCV64.Spill
-import VerifiedGarbage.Proof.Aes.RISCV64.Ecb
+public import VerifiedGarbage.Proof.Aes.RISCV64.Ecb
 public import VerifiedGarbage.TCB.RISCV64.Target
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.ReadHalves
@@ -745,17 +745,6 @@ end Xor
 abbrev gRegions (b D : Addr) (n : Nat) : List Region :=
   [⟨b, 320⟩, ctrRegion b, ⟨D, 16 * n⟩]
 
-/-- The effects of one four-block encryption, including whether it keeps the link register. -/
-structure GroupCryptCtx (keepsLink : Bool) (s₀ s : State) : Prop where
-  rd : s.rd = s₀.rd
-  wr : s.wr = s₀.wr
-  sp : s.sp = s₀.sp
-  keep : ∀ r, r ∉ sboxWrites → r ≠ kp → (r = .ra → keepsLink = true) → s.gpr r = s₀.gpr r
-  frame : Frame [⟨s₀.gpr sb, 320⟩] s₀.mem s.mem
-
-theorem GroupCryptCtx.of_ctx {s₀ s : State} (h : Ctx s₀ s) : GroupCryptCtx true s₀ s :=
-  ⟨h.rd, h.wr, h.sp, fun r hs hk _ => h.keep r hs hk, h.frame⟩
-
 /-- What the group loop runs with: `s₂` is the state after the setup, `X` the
 scratch buffer (rounded to `b`), `S` the source and `D` the destination (`n`
 blocks), `icb` the first counter block; and `crypt` enciphers four blocks
@@ -1058,30 +1047,6 @@ theorem groupsK_ok {o keepsLink : Bool} {m₀ : Mem} {crypt : Prog isa} {s₂ : 
   · exact .inr ⟨z, n - 4 * (g + 1), by have := hg.hg; omega_arith, g + 1, rfl, d⟩
 
 /-- `encrypt4`, with the round keys in the scratch buffer. -/
-private theorem encrypt4Call_ok {s : State} {X : Addr} {R : Nat} {w : List Byte}
-    {S : Nat → Spec.Aes.State} (hp : EncPre s X R w) (hin : InRel (Q s) S) :
-    WP isa encrypt4Call s fun t => GroupCryptCtx false s t ∧ InRel (Q t) fun c => Spec.Aes.cipher R w (S c) := by
-  have onEntry : EncPre s.callEntry X R w := ⟨hp.scr.congr rfl rfl, hp.masks, hp.rounds, hp.k0, hp.keys⟩
-  have octets : InRel (Q s.callEntry) S := by
-    have eq : Q s.callEntry = Q s := by
-      funext j
-      apply State.callEntry_gpr
-      unfold q
-      split <;> decide
-    rwa [eq]
-  obtain ⟨tr, t, run, ctx, out⟩ := encrypt4_ok onEntry octets
-  have retOk : isa.ret s.callEntry t = some t := by
-    change ret s.callEntry t = some t
-    simp only [ret, ctx.keep .ra (by decide) (by decide), ite_true]
-  refine ⟨_, t, .call (call_callEntry s) run retOk, ⟨ctx.rd, ctx.wr, ctx.sp, ?_, ctx.frame⟩, out⟩
-  intro r hs hk link
-  refine (ctx.keep r hs hk).trans (State.callEntry_gpr s ?_)
-  intro bad
-  simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at bad
-  rcases bad with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact Bool.false_ne_true (link rfl)
-  all_goals exact hs (by decide)
-
 theorem GSetup.toK {s₂ : State} {X b S D : Addr} {n R : Nat} {w : List Byte} {icb : Spec.Gcm.Block}
     (hs : GSetup s₂ X b S D n R w icb) (a0 : s₂.gpr .a0 = b + BitVec.ofNat 64 (1920 - 64 * R)) :
     GSetupK false encrypt4Call s₂ X b S D n R w icb where
@@ -1096,7 +1061,7 @@ theorem GSetup.toK {s₂ : State} {X b S D : Addr} {n R : Nat} {w : List Byte} {
   ssep := hs.ssep
   crypt_ok s₁ scr hb mk ha _ _ _ hf _ hin := by
     have hR : R ≤ 14 := by rcases hs.rounds with h | h | h <;> omega_arith
-    exact encrypt4Call_ok ⟨scr, mk, hs.rounds, by rw [ha, a0, hb],
+    exact encrypt4_callCryptOk ⟨scr, mk, hs.rounds, by rw [ha, a0, hb],
       by rw [ha, a0]; exact keysAt_frame hR hf hs.keys_disj hs.keys⟩ hin
   lo := hs.lo
   hi := hs.hi

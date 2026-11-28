@@ -12,7 +12,8 @@ In each, `load k` for the group's blocks `k` puts the cipher's input into
 the state registers, `crypt4` transforms the four, and `store k` makes the
 data of them. A mode's chaining value, or tweak, is in the slots `stLo` and
 `stLo + 1` across the loop, and what it keeps of the group's blocks in the
-slots `blkLo k` and `blkLo k + 1`.
+slots `blkLo k` and `blkLo k + 1`. The cipher call uses `ra`, so `a2`
+holds the chaining value’s address across the loop.
 -/
 
 @[expose] public section
@@ -59,8 +60,10 @@ def wideGroupA (load store : Bool → Nat → List Instr) (crypt4 : Prog isa) : 
       (wideGroup (load false) (store false) crypt4))
 
 /-- The state between its registers and its slots. -/
-def wideIn : List Instr := [stS stLo (q 0), stS (stLo + 1) (q 4)]
-def wideOut : List Instr := [ldS (q 0) stLo, ldS (q 4) (stLo + 1)]
+def wideIn : List Instr :=
+  [movR .a2 .ra, stS stLo (q 0), stS (stLo + 1) (q 4)]
+def wideOut : List Instr :=
+  [ldS (q 0) stLo, ldS (q 4) (stLo + 1), movR .ra .a2]
 
 def wide (load store : Nat → List Instr) (crypt4 : Prog isa) : Prog isa :=
   chainFrame (wideGroup load store crypt4) wideIn wideOut
@@ -81,7 +84,7 @@ def cbcStore (w : Bool) (k : Nat) : List Instr :=
     [ldS .t2 (cbcPrev k + 1), xorR .t2 .t2 (q (k + 4))] ++ storeLE64W w .t2 t0 t1 .a3 (16 * k + 8) ++
     [ldS .t2 (blkLo k), stS stLo .t2, ldS .t2 (blkLo k + 1), stS (stLo + 1) .t2]
 
-def cbcDecWide : Prog isa := wideA cbcLoad cbcStore decrypt4
+def cbcDecWide : Prog isa := wideA cbcLoad cbcStore decrypt4Call
 def cbcDecWideCall : Prog isa := .call "vg_aes_cbc_dec_wide" cbcDecWide
 
 /-! ## CFB128 decryption -/
@@ -97,7 +100,7 @@ def cfbStore (k : Nat) : List Instr :=
     loadLE64 .t2 t0 t1 .a3 (16 * k + 8) ++ [stS (stLo + 1) .t2, xorR .t2 .t2 (q (k + 4))] ++
     storeLE64 .t2 t0 t1 .a3 (16 * k + 8)
 
-def cfbDecWide : Prog isa := wide cfbLoad cfbStore encrypt4
+def cfbDecWide : Prog isa := wide cfbLoad cfbStore encrypt4Call
 def cfbDecWideCall : Prog isa := .call "vg_aes_cfb_dec_wide" cfbDecWide
 
 /-! ## XTS -/
@@ -118,8 +121,8 @@ def xtsStore (w : Bool) (k : Nat) : List Instr :=
   [ldS .t2 (blkLo k), xorR .t2 .t2 (q k)] ++ storeLE64W w .t2 t0 t1 .a3 (16 * k) ++
     [ldS .t2 (blkLo k + 1), xorR .t2 .t2 (q (k + 4))] ++ storeLE64W w .t2 t0 t1 .a3 (16 * k + 8)
 
-def xtsEncWide : Prog isa := wideA xtsLoad xtsStore encrypt4
-def xtsDecWide : Prog isa := wideA xtsLoad xtsStore decrypt4
+def xtsEncWide : Prog isa := wideA xtsLoad xtsStore encrypt4Call
+def xtsDecWide : Prog isa := wideA xtsLoad xtsStore decrypt4Call
 def xtsEncWideCall : Prog isa := .call "vg_aes_xts_enc_wide" xtsEncWide
 def xtsDecWideCall : Prog isa := .call "vg_aes_xts_dec_wide" xtsDecWide
 

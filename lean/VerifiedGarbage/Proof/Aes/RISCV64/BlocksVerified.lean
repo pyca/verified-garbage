@@ -35,13 +35,13 @@ open VG VG.RISCV64 VG.Impl.Aes.RISCV64 VG.Proof.Aes
 theorem encryptBlocks_correct (s : State) (hs : (Proof.Aes.blocksRISCV64 Spec.Aes.cipher).pre s) :
     ∃ t s', Exec isa encryptBlocks s t s' ∧ abiPreserved s s' ∧
       (Proof.Aes.blocksRISCV64 Spec.Aes.cipher).post s s' := by
-  obtain ⟨t, s', he, h₁, hra, h₂⟩ := correct_blocks encrypt4_cryptOk hs
+  obtain ⟨t, s', he, h₁, hra, h₂⟩ := correct_blocks encrypt4_callCryptOk hs
   exact ⟨t, s', he, ⟨h₁, Exec.sp he, hra⟩, h₂⟩
 
 theorem decryptBlocks_correct (s : State) (hs : (Proof.Aes.blocksRISCV64 Spec.Aes.invCipher).pre s) :
     ∃ t s', Exec isa decryptBlocks s t s' ∧ abiPreserved s s' ∧
       (Proof.Aes.blocksRISCV64 Spec.Aes.invCipher).post s s' := by
-  obtain ⟨t, s', he, h₁, hra, h₂⟩ := correct_blocks decrypt4_cryptOk hs
+  obtain ⟨t, s', he, h₁, hra, h₂⟩ := correct_blocks decrypt4_callCryptOk hs
   exact ⟨t, s', he, ⟨h₁, Exec.sp he, hra⟩, h₂⟩
 
 theorem blocks_agree (f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State) :
