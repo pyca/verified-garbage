@@ -1135,11 +1135,10 @@ theorem dvSatisfiable8 : ∃ s, (Spec.Ffdh.derivePublicContract abi 8).pre s := 
     [dvSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using dvSat
 
 /-- With calls of `v.mm`, which need 8 bytes of stack for the return address. -/
-theorem deriveCode_verified (v : RoundImpl) (e : ExpImpl) : Verified target (deriveCode v e)
-    (Spec.Ffdh.derivePublicContract abi 8) := by
-  have hv := deriveInline_verified v e
-  rw [← deriveCode_inline v e] at hv
-  refine Verified.of_inline_verified (deriveCode_inlineOk v e) hv
+theorem verifyCode {c : Prog isa} (hOk : c.InlineOk = true)
+    (hv : Verified target c.inline (Spec.Ffdh.derivePublicContract abi)) :
+    Verified target c (Spec.Ffdh.derivePublicContract abi 8) := by
+  refine Verified.of_inline_verified hOk hv
     ((Contract.Implies.refl hv.2.2).stack8_abi dvSatisfiable8) (fun _ h => Sig.clear_of_pre h)
     (fun s b hv u hs hp => ?_) (fun _ _ _ _ h => Sig.rsp_of_pub h)
   obtain ⟨-, -, hw, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hyl, -, -, -⟩ :=
@@ -1150,5 +1149,10 @@ theorem deriveCode_verified (v : RoundImpl) (e : ExpImpl) : Verified target (der
   sig_post [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, abi, argRegs, stackArgs_three, List.append_eq] at hp ⊢
   rw [bytesAt_overlay hy]
   exact hp
+
+theorem deriveCode_verified (v : RoundImpl) (e : ExpImpl) : Verified target (deriveCode v e)
+    (Spec.Ffdh.derivePublicContract abi 8) :=
+  verifyCode (deriveCode_inlineOk v e)
+    (by rw [deriveCode_inline]; exact deriveInline_verified v e)
 
 end VG.Proof.Ffdh.X86_64.DerivePublic

@@ -156,14 +156,18 @@ theorem cpSatisfiable8 : ∃ s, (Spec.Ffdh.checkPublicContract abi 8).pre s := b
     [cpSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using cpSat
 
 /-- With calls of `v.mm`, which need 8 bytes of stack for the return address. -/
-theorem publicCode_verified (v : RoundImpl) (e : ExpImpl) : Verified target (publicCode v e)
-    (Spec.Ffdh.checkPublicContract abi 8) := by
-  have hv := publicInline_verified v e
-  rw [← publicCode_inline v e] at hv
-  refine Verified.of_inline_verified (publicCode_inlineOk v e) hv
+theorem verifyCode {c : Prog isa} (hOk : c.InlineOk = true)
+    (hv : Verified target c.inline (Spec.Ffdh.checkPublicContract abi)) :
+    Verified target c (Spec.Ffdh.checkPublicContract abi 8) := by
+  refine Verified.of_inline_verified hOk hv
     ((Contract.Implies.refl hv.2.2).stack8_abi cpSatisfiable8) (fun _ h => Sig.clear_of_pre h)
     (fun s b hv u hs hp => ?_) (fun _ _ _ _ h => Sig.rsp_of_pub h)
   sig_post [Spec.Ffdh.checkPublicContract, Spec.Ffdh.checkPublicSig, abi, argRegs, stackArgs_one, List.append_eq] at hp ⊢
   exact hp
+
+theorem publicCode_verified (v : RoundImpl) (e : ExpImpl) : Verified target (publicCode v e)
+    (Spec.Ffdh.checkPublicContract abi 8) :=
+  verifyCode (publicCode_inlineOk v e)
+    (by rw [publicCode_inline]; exact publicInline_verified v e)
 
 end VG.Proof.Ffdh.X86_64.CheckPublic

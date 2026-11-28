@@ -159,11 +159,10 @@ theorem exSatisfiable8 : ∃ s, (Spec.Ffdh.exchangeContract abi 8).pre s := by
     [exSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using exSat
 
 /-- With calls of `v.mm`, which need 8 bytes of stack for the return address. -/
-theorem exchangeCode_verified (v : RoundImpl) (e : ExpImpl) : Verified target (exchangeCode v e)
-    (Spec.Ffdh.exchangeContract abi 8) := by
-  have hv := exchangeInline_verified v e
-  rw [← exchangeCode_inline v e] at hv
-  refine Verified.of_inline_verified (exchangeCode_inlineOk v e) hv
+theorem verifyCode {c : Prog isa} (hOk : c.InlineOk = true)
+    (hv : Verified target c.inline (Spec.Ffdh.exchangeContract abi)) :
+    Verified target c (Spec.Ffdh.exchangeContract abi 8) := by
+  refine Verified.of_inline_verified hOk hv
     ((Contract.Implies.refl hv.2.2).stack8_abi exSatisfiable8) (fun _ h => Sig.clear_of_pre h)
     (fun s b hv u hs hp => ?_) (fun _ _ _ _ h => Sig.rsp_of_pub h)
   have hw : s.wr = _ := (ex_implies.pre s (Sig.pre_stack0_abi hs)).2.2.1
@@ -173,5 +172,10 @@ theorem exchangeCode_verified (v : RoundImpl) (e : ExpImpl) : Verified target (e
   intro h₁ h₂
   rw [written_overlay hb]
   exact hp h₁ h₂
+
+theorem exchangeCode_verified (v : RoundImpl) (e : ExpImpl) : Verified target (exchangeCode v e)
+    (Spec.Ffdh.exchangeContract abi 8) :=
+  verifyCode (exchangeCode_inlineOk v e)
+    (by rw [exchangeCode_inline]; exact exchangeInline_verified v e)
 
 end VG.Proof.Ffdh.X86_64.Exchange

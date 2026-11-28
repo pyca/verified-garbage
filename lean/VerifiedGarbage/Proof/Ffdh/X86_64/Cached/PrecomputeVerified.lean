@@ -714,11 +714,10 @@ theorem precomputeInline_verified (v : RoundImpl) : Verified target (precomputeI
   exact ⟨s, pc_implies.pre s hs⟩
 
 /-- With calls of `v.mm`, which need 8 bytes of stack for the return address. -/
-theorem precomputeCode_verified (v : RoundImpl) : Verified target (precomputeCode v)
+theorem verifyPrecompute {c : Prog isa} (hOk : c.InlineOk = true)
+    (hv : Verified target c.inline pcContract) : Verified target c
     (Spec.Ffdh.generationPrecomputeContract (abi.withConsts VG.Impl.Ffdh.X86_64.VettedValidation.tableConsts) 8) := by
-  have hv := precomputeInline_verified v
-  rw [← precomputeCode_inline] at hv
-  refine VG.Proof.Bignum.X86_64.Verified.of_inline_verified (precomputeCode_inlineOk v) hv pc_implies
+  refine VG.Proof.Bignum.X86_64.Verified.of_inline_verified hOk hv pc_implies
     (fun _ h => Sig.clear_of_pre_consts h) (fun s b hv u hs hp => ?_)
     (fun s₁ s₂ h₁ h₂ hp => (pc_implies.pub s₁ s₂ h₁ h₂ hp).1.1)
   have hc := Sig.clear_of_pre_consts hs
@@ -732,5 +731,9 @@ theorem precomputeCode_verified (v : RoundImpl) : Verified target (precomputeCod
     (by change _ ∈ (stripConsts VG.Impl.Ffdh.X86_64.VettedValidation.tableConsts s).wr; rw [hwr]; simp)
     (by omega_using [nc]) (by omega_using [hi])]
   exact hw
+
+theorem precomputeCode_verified (v : RoundImpl) : Verified target (precomputeCode v)
+    (Spec.Ffdh.generationPrecomputeContract (abi.withConsts VG.Impl.Ffdh.X86_64.VettedValidation.tableConsts) 8) :=
+  verifyPrecompute (precomputeCode_inlineOk v) (by rw [precomputeCode_inline]; exact precomputeInline_verified v)
 
 end VG.Proof.Ffdh.X86_64.Cached

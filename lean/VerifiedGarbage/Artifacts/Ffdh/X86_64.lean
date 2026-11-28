@@ -11,6 +11,7 @@ public import VerifiedGarbage.Spec.Ffdh.SievedContract
 import VerifiedGarbage.Impl.Ffdh.X86_64.Fn
 import VerifiedGarbage.Impl.Ffdh.X86_64.ScalarPower
 import VerifiedGarbage.Proof.Ffdh.X86_64.ScalarPower
+import VerifiedGarbage.Proof.Ffdh.X86_64.SharedR2
 import VerifiedGarbage.Proof.Ffdh.X86_64.InitScrub
 import VerifiedGarbage.Proof.Ffdh.X86_64.RoundScrub
 import VerifiedGarbage.Proof.Ffdh.X86_64.DomainScrub
@@ -32,13 +33,20 @@ end VG.Artifacts.Ffdh.X86_64
 -- Emit FFDH domain operations for every shared arithmetic backend and exponentiation
 namespace VG.Artifacts.Ffdh.X86_64.MillerRabinFfdhExp
 
+open VG.Impl.Ffdh.X86_64
+
 def artifacts (v : Proof.MillerRabin.X86_64.RoundImpl) (e : Proof.Ffdh.X86_64.ExpImpl) :
     List (Artifact X86_64.target) := [
-  Spec.Ffdh.checkPublicApi.artifact X86_64.target {
+  Spec.Ffdh.checkPublicApi.artifact X86_64.target (
+    if v.suffix.isEmpty && e.suffix.isEmpty then {
+      code := Impl.Ffdh.X86_64.Fn.checkPublicSharedR2
+        (Proof.Variants.FfdhExp.X86_64.base.code SharedR2.mul)
+      verified := Proof.Ffdh.X86_64.SharedR2.publicBase_verified }
+    else {
     suffix := qualifiedName "" [("mr", v.suffix), ("exp", e.suffix)]
     code := Impl.Ffdh.X86_64.Fn.checkPublic (Proof.Ffdh.X86_64.DomainScrub.level v e) v.mm (e.code v.mm)
     verified := Proof.Ffdh.X86_64.DomainScrub.public_scrubbed v e
-    spSafe := Proof.Ffdh.X86_64.DomainScrub.public_spSafe v e },
+    spSafe := Proof.Ffdh.X86_64.DomainScrub.public_spSafe v e }),
   Spec.Ffdh.exchangeApi.artifact X86_64.target (
     if v.suffix.isEmpty && e.suffix.isEmpty then {
       code := Impl.Ffdh.X86_64.Fn.exchangeScalar
@@ -78,11 +86,15 @@ namespace VG.Artifacts.Ffdh.X86_64
 
 public def artifacts : List (Artifact X86_64.target) :=
   (VG.Proof.Variants.MillerRabin.X86_64.arithVariants.flatMap fun (v : Proof.MillerRabin.X86_64.RoundImpl) => [
-    Spec.Ffdh.generationPrecomputeApi.artifact X86_64.target {
+    Spec.Ffdh.generationPrecomputeApi.artifact X86_64.target (
+      if v.suffix.isEmpty then {
+        code := Impl.Ffdh.X86_64.Fn.precomputeSharedR2
+        verified := Proof.Ffdh.X86_64.SharedR2.precompute_verified }
+      else {
       suffix := v.suffix
       code := Impl.Ffdh.X86_64.Fn.generationPrecompute v.level v.mm
       verified := Proof.Ffdh.X86_64.RoundScrub.precompute_scrubbed v
-      spSafe := Proof.Ffdh.X86_64.RoundScrub.precompute_spSafe v },
+      spSafe := Proof.Ffdh.X86_64.RoundScrub.precompute_spSafe v }),
     Spec.Ffdh.cachedKeySearchApi.artifact X86_64.target {
       suffix := v.suffix
       code := Impl.Ffdh.X86_64.Fn.cachedKeySearch v.level ("vg_ffdh_generate_key_cached" ++ v.suffix) v.mm
