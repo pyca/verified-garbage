@@ -751,7 +751,7 @@ theorem wideBody_correct (M : AesCbc.Mode) {load store : Nat → List Instr} {bo
       rw [u₅.other _ h4, u₄.other _ h0]
     have m₅ : s₅.mem = s₃.mem := by rw [u₅.mem, u₄.mem]
     exact { base := by rw [o₅ _ (by decide) (by decide)]; exact hb₃
-            ra := by rw [o₅ _ (by decide) (by decide), d₃.keep .ra (by decide) (by decide) (by decide) (by decide)]
+            addr := by rw [o₅ _ (by decide) (by decide), d₃.keep .ra (by decide) (by decide) (by decide) (by decide)]
             rd := by rw [u₅.rd, u₄.rd, d₃.rd]
             wr := by rw [u₅.wr, u₄.wr, d₃.wr]
             sp := by rw [u₅.sp, u₄.sp, d₃.sp]

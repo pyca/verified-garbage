@@ -16,8 +16,7 @@ It is `vg_aes_ctr32`'s code (`Ctr32.lean`) with another group loop: the
 prologue (`roundSb`, `saveRegs`, `maskInit`) and the key loop, which
 bitslices the round keys once into the scratch buffer, are the same; the
 return address is kept in slot `raSlot` and the state's address in `ra`
-(which neither the key loop nor `encrypt4` writes; a register, so that its
-taint stays public), and the state itself, loaded
+during the key loop, then in `a2` across calls to `encrypt4`. The state is loaded
 little-endian a byte at a time (its alignment, and the data's, the
 contracts do not state), in the registers of block 0 (`q 0` and `q 4`)
 across the loop. Each block is XORed into them and `encrypt4` encrypts
@@ -56,10 +55,13 @@ def chainOut : List Instr := storeLE64 (q 0) t0 t1 .a3 0 ++ storeLE64 (q 4) t0 t
 /-- On to the next block. -/
 def chainNext : List Instr := [.addi .a3 .a3 16, .addi .a4 .a4 (-1)]
 
+/-- The four-block cipher shared by the sequential chaining modes. -/
+def encrypt4Call : Prog isa := .call "vg_aes_encrypt4" encrypt4
+
 /-- One block: XORed into the state, which is encrypted (and, if `out`,
 stored over the block). -/
 def chainBody (out : Bool) : Prog isa :=
-  .seq (.block chainXor) (.seq encrypt4 (.block ((if out then chainOut else []) ++ chainNext)))
+  .seq (.block chainXor) (.seq encrypt4Call (.block ((if out then chainOut else []) ++ chainNext)))
 
 /-- The state stored back (at `ra`), and the return address restored. -/
 def chainStore : List Instr :=
@@ -75,8 +77,12 @@ def chainFrame (body : Prog isa) (pre post : List Instr) : Prog isa :=
           (.seq (.loop body (.nonzero .a4))
             (.block (post ++ chainStore ++ restoreRegs))))))
 
+/-- Save the state address across the calls in the chaining loop. -/
+def callChainFrame (body : Prog isa) (pre post : List Instr) : Prog isa :=
+  chainFrame body ([movR .a2 .ra] ++ pre) (post ++ [movR .ra .a2])
+
 /-- The `n` blocks at `data` chained into the state, as above. -/
-def chain (out : Bool) : Prog isa := chainFrame (chainBody out) [] []
+def chain (out : Bool) : Prog isa := callChainFrame (chainBody out) [] []
 
 /-- A call of the CBC-MAC chain, `vg_cmac_aes_update`'s, an internal function. -/
 def macChainCall : Prog isa := .call "vg_aes_mac_chain" (chain false)
@@ -94,7 +100,7 @@ encryption and AES-OFB per block, and AES-CFB8 per byte. -/
 
 /-- AES-CFB128 encryption, one block: `Cⱼ = Pⱼ ⊕ CIPH_K(Cⱼ₋₁)`, stored over
 `Pⱼ`, and the state. -/
-def cfbBody : Prog isa := .seq encrypt4 (.block (chainXor ++ chainOut ++ chainNext))
+def cfbBody : Prog isa := .seq encrypt4Call (.block (chainXor ++ chainOut ++ chainNext))
 
 /-- The data block at `a3` XORed with the state (through `t2`), in place. -/
 def ofbXor : List Instr :=
@@ -103,10 +109,10 @@ def ofbXor : List Instr :=
 
 /-- AES-OFB, one block: `Oⱼ = CIPH_K(Oⱼ₋₁)`, the state, XORed into the data
 block. -/
-def ofbBody : Prog isa := .seq encrypt4 (.block (ofbXor ++ chainNext))
+def ofbBody : Prog isa := .seq encrypt4Call (.block (ofbXor ++ chainNext))
 
-def cfbChain : Prog isa := chainFrame cfbBody [] []
-def ofbChain : Prog isa := chainFrame ofbBody [] []
+def cfbChain : Prog isa := callChainFrame cfbBody [] []
+def ofbChain : Prog isa := callChainFrame ofbBody [] []
 
 /-- The slots of AES-CFB8's input block, bytes 0–7 and 8–15 (little-endian),
 which `encrypt4` would overwrite in the registers. -/
@@ -132,12 +138,12 @@ def cfb8Dec : List Instr :=
 first byte XORed with the data byte, and the input block shifted. -/
 def cfb8Body (enc : Bool) : Prog isa :=
   .seq (.block [ldS (q 0) iLo, ldS (q 4) iHi])
-    (.seq encrypt4 (.block ((if enc then cfb8Enc else cfb8Dec) ++ cfb8Shift)))
+    (.seq encrypt4Call (.block ((if enc then cfb8Enc else cfb8Dec) ++ cfb8Shift)))
 
 /-- AES-CFB8 over the `a4` bytes at `a3`, the input block kept in its
 slots and stored back to the state. -/
 def cfb8Chain (enc : Bool) : Prog isa :=
-  chainFrame (cfb8Body enc) [stS iLo (q 0), stS iHi (q 4)] [ldS (q 0) iLo, ldS (q 4) iHi]
+  callChainFrame (cfb8Body enc) [stS iLo (q 0), stS iHi (q 4)] [ldS (q 0) iLo, ldS (q 4) iHi]
 
 def cfbChainCall : Prog isa := .call "vg_aes_cfb_chain" cfbChain
 def ofbChainCall : Prog isa := .call "vg_aes_ofb_chain" ofbChain
