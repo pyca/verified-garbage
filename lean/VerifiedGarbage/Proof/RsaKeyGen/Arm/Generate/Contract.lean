@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.EntropyRequest
 public import VerifiedGarbage.Proof.Framework.Arm.CallF
 public import VerifiedGarbage.Spec.RsaKeyGen.KeySearchContract
 public import VerifiedGarbage.TCB.Arm.Target
+public import VerifiedGarbage.Proof.RsaKeyGen.Arm.TrialTable
 
 /-! # RSA key generation's contract in terms of the machine (ARMv7)
 
@@ -19,6 +20,7 @@ search's 232) or the key's (a frame of 56 and the key's 56).
 namespace VG.Proof.RsaKeyGen.Arm.Generate
 
 open VG VG.Arm
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialConsts)
 open VG.Spec.Rsa (bytesAt wordsAt)
 open VG.Spec.RsaKeyGen
 
@@ -47,7 +49,7 @@ abbrev genRand (s : State) : List Byte := bytesAt s.mem (State.addr (s.gpr .r3))
 abbrev genProgress (s : State) : KeyProgress :=
   keyProgressAt s.mem (State.addr (s.gpr .r0)) (genStp s) (genLen s)
 
-def genPre (s : State) : Prop :=
+def genPreCore (s : State) : Prop :=
   stackUse ≤ s.sp.toNat ∧ s.sp.toNat + 16 ≤ 2 ^ 32 ∧ s.rd = inReads s ∧ s.wr = inWrites s ∧
     (inWrites s).Pairwise Region.Disjoint ∧
     (∀ w ∈ inWrites s, ∀ r ∈ inReads s, w.Disjoint r) ∧
@@ -61,6 +63,9 @@ def genPre (s : State) : Prop :=
     s.mem.readW (genStp s + 16) 64 = BitVec.ofNat 64 (primeEntropy (genLen s)) ∧
     (s.mem.readW (genStp s + 32) 64).toNat ≤ 1 ∧
     (stackArg s 0).toNat ≤ primeEntropy (genLen s)
+
+def genPre (s : State) : Prop :=
+  genPreCore (stripConsts trialConsts s) ∧ ConstsOk trialConsts stackUse s
 
 def genResult (s : State) : KeySearchResult := keySearch (genLen s) (genE s) (genProgress s) (genRand s)
 
@@ -77,13 +82,16 @@ def genPost (s t : State) : Prop :=
 
 /-- What timing may depend on: the arguments, the state's words, and the
 result's status, consumption, octets left and trace. -/
-def genPub (s t : State) : Prop :=
+def genPubCore (s t : State) : Prop :=
   s.sp = t.sp ∧
     s.gpr .r0 = t.gpr .r0 ∧ s.gpr .r1 = t.gpr .r1 ∧ s.gpr .r2 = t.gpr .r2 ∧ s.gpr .r3 = t.gpr .r3 ∧
     (∀ j < 4, stackArg s j = stackArg t j) ∧
     wordsAt s.mem (genStp s) 7 = wordsAt t.mem (genStp t) 7 ∧
     (genResult s).keyStatus = (genResult t).keyStatus ∧ (genResult s).used = (genResult t).used ∧
     (genResult s).available = (genResult t).available ∧ (genResult s).trace = (genResult t).trace
+
+def genPub (s t : State) : Prop :=
+  genPubCore s t ∧ s.syms trialSym = t.syms trialSym
 
 def genContract : Contract isa where
   pre := genPre

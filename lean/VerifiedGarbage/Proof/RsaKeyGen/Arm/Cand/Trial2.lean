@@ -1,4 +1,7 @@
 module
+public import VerifiedGarbage.Proof.RsaKeyGen.Arm.TrialTable
+import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 
 public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Cand.Taint4
 public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Cand.Close
@@ -9,9 +12,9 @@ import VerifiedGarbage.Proof.RsaKeyGen.Table
 
 /-! # A candidate on ARMv7: trial division (`trial_vp`)
 
-From `S1`: the table written over the key arrays 22–48, trial division by
-its primes, and the header word `sTr :=` whether one divides `c`, which is
-`obviouslyComposite` (`trialAny_eq`): the stage `S2`, with Z iff not.
+From `S1`: trial division using the read-only table, and the header word
+`sTr` records whether a prime divides `c` (`trialAny_eq`). The result is
+stage `S2`, with Z set if no prime divides it.
 -/
 
 @[expose] public section
@@ -21,6 +24,7 @@ open VG VG.Arm VG.Proof.Mont VG.Impl.Rsa.Arm.Keys VG.Impl.RsaKeyGen.Arm.Candidat
 open VG.Proof.X25519.Arm VG.Impl.RsaKeyGen VG.Proof.RsaKeyGen
 open VG.Proof.Rsa (b2n)
 open VG.Proof.Rsa.Arm.Recover (VP)
+open VG.Proof.RsaKeyGen.Arm
 
 section
 variable {P : CP}
@@ -67,48 +71,52 @@ theorem compv_eq {σ : State} (pre : In P σ) :
   · rw [ite_eq_left (show 35 ≤ P.W by omega_using [hW, h]), ite_eq_left h]
   · rw [ite_eq_right (show ¬ 35 ≤ P.W by omega_using [hW, h]), ite_eq_right h]
 
-theorem trial_vp {E : State → Prop} :
-    VP (S1 P E) (seqs trial) (fun σ s => S2 P E σ s ∧ s.z = decide (V2 P σ sTr = 0)) :=
-  VP.kv trial_taint (fun _ _ h => h.2.2) fun σ s ⟨e, h, hw⟩ => by
+theorem trial_vp {E : State → Prop} {base : BitVec 32}
+    (hread : ∀ σ s, S1 P E σ s → TrialTable.Ready base s.rd s.mem) :
+    VP (fun σ s => S1 P E σ s ∧ s.syms trialSym = base) (seqs trial)
+      (fun σ s => S2 P E σ s ∧ s.z = decide (V2 P σ sTr = 0)) := by
+  obtain ⟨cert, ok⟩ := trial_taint
+  refine VP.of_ct (fun _ _ => RelCT.taint (A := taintSym [trialSym]) (Taint.ofRegs [.r7, .r8, .r9]) ?_ ok) ?_
+  · intro s t ⟨⟨hs, a⟩, ⟨ht, b⟩⟩
+    refine ⟨Taint.agree_ofRegs ?_, ?_⟩
+    · have ws := hs.2.2; have wt := ht.2.2
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+      rintro r (rfl | rfl | rfl)
+      · rw [ws.r7, wt.r7]
+      · rw [ws.r8, wt.r8]
+      · rw [ws.r9, wt.r9]
+    · intro n hn
+      rw [List.mem_singleton.mp hn, a, b]
+  · intro σ s ⟨hs, sym⟩
+    have tab := hread σ s hs
+    obtain ⟨e, h, hw⟩ := hs
     have pre := h.pre
-    have hW := pre.W_eq
     have wge := pre.wge
+    have hW := pre.W_eq
     have hfit := pre.fits
-    refine WP.assoc (WP.seq (WP.mono (table_ok hw wge) fun s1 ⟨hw1, keep1, tab1, sp1, rd1, wr1⟩ => ?_))
-    have h1 : KS P σ (A0 P σ) L1 (V1 P σ) [sCl, sUsed] s1 :=
-      h.core keep1 (fun j hj => by simp only [tabJs, List.mem_range'_1] at hj; simp only [nArr]; omega_using [hj])
-        (by simp) sp1 rd1 wr1
-        (h.arrs_keep keep1 (fun j hj hj' => by
-          simp only [tabJs, List.mem_range'_1] at hj'
-          simp only [L1, List.mem_cons, List.not_mem_nil, or_false] at hj
-          rcases hj with rfl | rfl | rfl | rfl <;> simp [aTwo, aOne, aC, aZero] at hj' <;> omega) (by simp))
-        (h.sl_keep keep1 (by simp) (by simp)) h.live_lt h.ls_ok
-    have hc := val32_c h1 (by simp) (by simp (config := {decide := true}) only [A0, upd, ↓reduceIte])
-    -- The count, `r11 := 0`, and the table's address.
-    refine WP.seq ?_
-    simp only [bigW, List.cons_append, List.nil_append]
-    refine wp_subsC (op2_imm (by decide)) fun s3 u3 c3 => wp_movC (op2_imm (by decide)) fun s4 u4 c4 =>
-      wp_adc (op2_imm (by decide)) fun s5 u5 => wp_mov (op2_lsl (by decide)) fun s6 u6 =>
-        wp_dp (op2_imm (by decide)) fun s7 u7 => wp_mov (op2_imm (by decide)) fun s8 u8 => ?_
-    have k8 : Rest [.r1, .r11, .lr] s1 s8 := (u3.rest (by simp)).trans ((u4.rest (by simp)).trans
-      ((u5.rest (by simp)).trans ((u6.rest (by simp)).trans ((u7.rest (by simp)).trans (u8.rest (by simp))))))
-    have m8 : s8.mem = s1.mem := by rw [u8.mem, u7.mem, u6.mem, u5.mem, u4.mem, u3.mem]
-    have hw8 := hw1.rest k8
-    have lr8 : s8.gpr .lr = BitVec.ofNat 32 (nT P.W) := by
-      rw [u8.other _ (by decide), u7.gpr, dpVal, u6.gpr, u5.gpr, u4.gpr, c4, c3, hw1.r9]
-      have : P.W < 2 ^ 32 := by have := pre.wle; omega_using [this]
-      apply BitVec.eq_of_toNat_eq
-      rw [BitVec.toNat_add, BitVec.toNat_shiftLeft, ofNat_toNat_lt this]
-      simp only [nT]
-      by_cases h35 : 35 ≤ P.W <;> simp [h35] <;> omega
-    refine ptr_ok hw8 (r := .r12) (j := aTab) (by decide) (by decide) fun s9 p9 k9 m9 hw9 => WP.block_nil ?_
-    have to0 : TO P.B P.Z P.W s1.mem s9 0 s9 := ⟨hw9, by rw [m9, m8], Rest.refl _ _,
-      by rw [p9, Nat.mul_zero, Nat.add_zero], by rw [k9.gpr _ (by decide), lr8, Nat.sub_zero],
-      by rw [k9.gpr _ (by decide), u8.gpr]; rfl⟩
-    refine WP.seq (WP.mono (trialLoop_ok to0 wge (by omega_using [hW]) hfit tab1) fun s10 t10 => ?_)
+    have hc := val32_c h (by simp) (by simp (config := {decide := true}) only [A0, upd, ↓reduceIte])
+    have hw32 : P.W < 2 ^ 32 := by have := pre.wle; omega_arith
+    refine WP.seq (VG.Arm.WP.mono_syms (TrialTable.init_ok hw32 hw.r9) ?_)
+    intro u ⟨k, mem, lr, flag⟩ syms
+    let v := u.setReg .r12 (u.syms trialSym)
+    have wr := Upd.setReg u .r12 (u.syms trialSym)
+    have kr := wr.rest (ws := [.r12]) (by simp)
+    have hsym : v.gpr .r12 = base := by rw [wr.gpr, syms, sym]
+    refine WP.seq (VG.Proof.X25519.Arm.WP.cons (exec_adrSym (s := u)) (WP.block_nil ?_))
+    have to0 : TO P.B base P.Z P.W s.mem v 0 v :=
+      ⟨(hw.rest k).rest kr, wr.mem.trans mem, Rest.refl _ _,
+        hsym.trans (BitVec.add_zero base).symm,
+        by rw [kr.gpr _ (by decide), lr, Nat.sub_zero]; rfl,
+        by rw [kr.gpr _ (by decide), flag]; rfl⟩
+    have read j (hj : j < nT P.W) : j < 512 := by simp only [nT] at hj; split at hj <;> omega_arith
+    have tab' j (hj : j < nT P.W) :
+        InRegions (v.rd ++ v.wr) (State.addr (base + BitVec.ofNat 32 (4 * j))) 4 ∧
+        s.mem.readW (State.addr (base + BitVec.ofNat 32 (4 * j))) 32 = BitVec.ofNat 32 (tabWord32 j) :=
+      ⟨by rw [kr.rd, k.rd]; exact tab.read (read j hj), tab.value j (read j hj)⟩
+    refine WP.seq (WP.mono (trialLoop_ok to0 wge (by omega_using [hW]) hfit tab') fun s10 t10 => ?_)
     obtain ⟨hw10, m10, k10, -, -, r1110⟩ := t10
     have h10 : KS P σ (A0 P σ) L1 (V1 P σ) [sCl, sUsed] s10 :=
-      h1.of_rest ((k8.mono (by simp)).trans ((k9.mono (by simp)).trans k10)) m10
+      h.of_rest ((k.mono (by simp)).trans ((kr.mono (by simp)).trans k10)) m10
     rw [hc] at r1110
     refine h10.str hw10 (d := sTr) (by decide) fun s11 h11 hw11 m11 => ?_
     refine wp_cmp (op2_imm (by decide)) fun t f z => WP.block_nil ?_

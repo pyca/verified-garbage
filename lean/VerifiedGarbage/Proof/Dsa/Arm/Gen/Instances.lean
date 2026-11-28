@@ -135,7 +135,7 @@ theorem seqs_le {B : Nat} : ∀ l : List (Prog isa), (∀ c ∈ l, armStack c �
     exact Nat.max_le.mpr ⟨h c (by simp), seqs_le (d :: l) fun x hx => h x (List.mem_cons_of_mem _ hx)⟩
 
 theorem z_loadC : ∀ c ∈ loadC, armStack c = 0 := by decide
-theorem z_trial : ∀ c ∈ VG.Impl.RsaKeyGen.Arm.Candidate.trial, armStack c = 0 := by decide
+theorem z_trial : ∀ c ∈ VG.Impl.RsaKeyGen.Arm.Candidate.trialStack, armStack c = 0 := by decide
 theorem z_exp : ∀ c ∈ VG.Impl.RsaKeyGen.Arm.Candidate.expSetup, armStack c = 0 := by decide
 theorem z_wl : ∀ c ∈ witnessLoad ++ witnessFix, armStack c = 0 := by decide
 

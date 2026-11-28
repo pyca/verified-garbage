@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Search.Ends
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Search.Entry
 import VerifiedGarbage.Proof.Ffdh.Arm.Block
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.Arm.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
 
@@ -130,19 +131,19 @@ theorem advance_ok {p : SearchPublic} {o s : State} {used k n st : Nat} (h : Sea
   have rem := h.input.facts.remaining
   have hrl : k < 2 ^ 32 := by
     have := h.remaining_le; have := h.input.remaining_le; omega_arith
-  refine WP.seq (WP.mono (withRest_all (c := .block [.dp .add .r8 .r8 (.reg .r12), .cmp .r0 (.imm 3)]) [.r8]
+  refine WP.seq (VG.Arm.WP.mono_syms (withRest_all (c := .block [.dp .add .r8 .r8 (.reg .r12), .cmp .r0 (.imm 3)]) [.r8]
     (Q := fun t => t.gpr .r8 = BitVec.ofNat 32 (used + n) ∧ isa.eval .eq t = some (decide (st = 3)) ∧
-      t.mem = s.mem) ?_ (by rfl) (by rfl)) fun u ⟨⟨h8, he, hm⟩, ku⟩ => ?_)
+      t.mem = s.mem) ?_ (by rfl) (by rfl)) fun u ⟨⟨h8, he, hm⟩, ku⟩ su => ?_)
   · ffrun [h.r8, h12, h0, add_ofNat32]
     change some (BitVec.ofNat 32 st - 3 == 0) = _
     rw [show (3 : BitVec 32) = BitVec.ofNat 32 3 from rfl, sub_eq_beq (by omega_using [hst]) (by omega_using [])]
-  have hb := h.toSearchBase.keep ku hm
+  have hb := h.toSearchBase.keep ku hm su
   refine WP.ite _ he (fun h3 => ?_) (fun h3 => ?_)
   · have h3 := of_decide_eq_true h3
     rw [ite_eq_left h3]
-    refine WP.mono (withRest_all (c := .block [.dp .sub .r9 .r9 (.imm 1)]) [.r9]
+    refine VG.Arm.WP.mono_syms (withRest_all (c := .block [.dp .sub .r9 .r9 (.imm 1)]) [.r9]
       (Q := fun t => t.gpr .r9 = BitVec.ofNat 32 (k - 1) ∧ t.mem = u.mem) ?_ (by rfl) (by rfl))
-      fun t ⟨⟨h9, hmt⟩, kt⟩ => ⟨hb.keep kt hmt, by omega_using [hu], by have := h.remaining_le; omega_using [this],
+      fun t ⟨⟨h9, hmt⟩, kt⟩ st => ⟨hb.keep kt hmt st, by omega_using [hu], by have := h.remaining_le; omega_using [this],
         (kt.gpr .r8 (by decide)).trans h8, h9, (kt.gpr .r11 (by decide)).trans ((ku.gpr .r11 (by decide)).trans h.r11)⟩
     ffrun [(ku.gpr .r9 (by decide)).trans h.r9, dec32 (Nat.pos_of_ne_zero hk)]
   · have h3 := of_decide_eq_false h3
@@ -151,9 +152,9 @@ theorem advance_ok {p : SearchPublic} {o s : State} {used k n st : Nat} (h : Sea
       (ku.gpr .r11 (by decide)).trans h.r11⟩
 
 theorem SearchLive.keep {p : SearchPublic} {o s t : State} {used k : Nat} (h : SearchLive p o used k s)
-    {ws : List Reg} (kt : Rest ws s t) (hm : t.mem = s.mem)
+    {ws : List Reg} (kt : Rest ws s t) (hm : t.mem = s.mem) (syms : t.syms = s.syms)
     (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r11], r ∉ ws := by decide) : SearchLive p o used k t :=
-  ⟨h.toSearchBase.keep kt hm (fun r hr => hws r (by
+  ⟨h.toSearchBase.keep kt hm syms (fun r hr => hws r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
       rcases hr with rfl | rfl | rfl | rfl <;> simp)), h.used_le, h.remaining_le,
     (kt.gpr .r8 (hws _ (by simp))).trans h.r8, (kt.gpr .r9 (hws _ (by simp))).trans h.r9,
@@ -196,13 +197,13 @@ theorem rejected_ok {p : SearchPublic} {o u : State} {final : PrimeSearchResult}
   have hlL := h.input.facts.valid
   unfold primeEntropy at rl
   unfold Spec.RsaKeyGen.primeLenValid at hlL
-  refine WP.seq (WP.mono (cmp0_ok (n := st) h0 (by omega_using [hst])) fun u2 ⟨⟨he2, hm2⟩, k2⟩ => ?_)
+  refine WP.seq (VG.Arm.WP.mono_syms (cmp0_ok (n := st) h0 (by omega_using [hst])) fun u2 ⟨⟨he2, hm2⟩, k2⟩ sym2 => ?_)
   refine WP.ite _ he2 (fun c => by have := of_decide_eq_true c; omega) (fun _ => ?_)
-  have hu2 := h.keep k2 hm2
+  have hu2 := h.keep k2 hm2 sym2
   unfold reject
-  refine WP.seq (WP.mono (cmp0_ok (n := m) ((k2.gpr .r12 (by decide)).trans h12) (by omega_using [hum, rl, hlL]))
-    fun u3 ⟨⟨he3, hm3⟩, k3⟩ => ?_)
-  have hu3 := hu2.keep k3 hm3
+  refine WP.seq (VG.Arm.WP.mono_syms (cmp0_ok (n := m) ((k2.gpr .r12 (by decide)).trans h12) (by omega_using [hum, rl, hlL]))
+    fun u3 ⟨⟨he3, hm3⟩, k3⟩ sym3 => ?_)
+  have hu3 := hu2.keep k3 hm3 sym3
   rw [List.length_drop, hlen] at htail
   refine WP.ite _ he3 (fun z => ?_) (fun z => ?_)
   · have z := of_decide_eq_true z
@@ -237,13 +238,13 @@ theorem classify_ok {p : SearchPublic} {o s : State} {final : PrimeSearchResult}
   cases hop : candidateOp p.len p.eB (searchP o) ((searchRand o).drop used) with
   | none =>
     simp only [hop] at h0' hout hw
-    refine WP.seq (WP.mono (head_ok h hw (st := 0) (by decide) (status_ofNat h0')) fun u ⟨⟨h12, he, hm⟩, ku⟩ => ?_)
-    have hu' := h.keep ku hm
+    refine WP.seq (VG.Arm.WP.mono_syms (head_ok h hw (st := 0) (by decide) (status_ofNat h0')) fun u ⟨⟨h12, he, hm⟩, ku⟩ su => ?_)
+    have hu' := h.keep ku hm su
     refine WP.ite _ he (fun c => by cases c) (fun _ => ?_)
-    refine WP.seq (WP.mono (cmp0_ok (n := 0) ((ku.gpr .r0 (by decide)).trans (status_ofNat h0')) (by decide))
-      fun u2 ⟨⟨he2, hm2⟩, k2⟩ => ?_)
+    refine WP.seq (VG.Arm.WP.mono_syms (cmp0_ok (n := 0) ((ku.gpr .r0 (by decide)).trans (status_ofNat h0')) (by decide))
+      fun u2 ⟨⟨he2, hm2⟩, k2⟩ sym2 => ?_)
     refine WP.ite _ he2 (fun _ => ?_) (fun c => by cases c)
-    have hu2 := hu'.keep k2 hm2
+    have hu2 := hu'.keep k2 hm2 sym2
     have e : final = if primeEntropy p.len ≤ p.randLen - used then ⟨.exhausted, used, tr ++ Search.entry p.len p.eB (searchP o) ((searchRand o).drop used)⟩
         else ⟨.entropy k (p.randLen - used), used, tr ++ Search.entry p.len p.eB (searchP o) ((searchRand o).drop used)⟩ := by
       rw [hfin, tailOf, Search.search_short hk hop, List.length_drop, hlen]
@@ -262,8 +263,8 @@ theorem classify_ok {p : SearchPublic} {o s : State} {final : PrimeSearchResult}
     cases x with
     | prime c =>
       simp only at h0' hout
-      refine WP.seq (WP.mono (head_ok h hw (st := 1) (by decide) (status_ofNat h0')) fun u ⟨⟨h12, he, hm⟩, ku⟩ => ?_)
-      have hu' := h.keep ku hm
+      refine WP.seq (VG.Arm.WP.mono_syms (head_ok h hw (st := 1) (by decide) (status_ofNat h0')) fun u ⟨⟨h12, he, hm⟩, ku⟩ su => ?_)
+      have hu' := h.keep ku hm su
       refine WP.ite _ he (fun _ => ?_) (fun c => by cases c)
       have e : final = ⟨.accepted c, used + m, tr ++ Search.entry p.len p.eB (searchP o) ((searchRand o).drop used)⟩ := by
         rw [hfin, tailOf, Search.search_prime hk hop, List.length_drop, hlen, ← hn]; rfl
@@ -272,8 +273,8 @@ theorem classify_ok {p : SearchPublic} {o s : State} {final : PrimeSearchResult}
         have := hc.2.2.1; simp only [candStatus, candOp, hop, Spec.RsaKeyGen.candidateStatus] at this; omega_using [hk, hroom, hu, hlen, rl, hlenL, hm', hLm, hum, hn, h0', h12, this]
       exact WP.mono (accept_ok hu'.toSearchBase hu'.r8 h12 hum (by rw [hm]; exact hout) _) fun t ht => done_post nc ht
     | close =>
-      refine WP.seq (WP.mono (head_ok h hw (st := 2) (by decide) (status_ofNat h0')) fun u ⟨⟨h12, he, hm⟩, ku⟩ => ?_)
-      have hu' := h.keep ku hm
+      refine WP.seq (VG.Arm.WP.mono_syms (head_ok h hw (st := 2) (by decide) (status_ofNat h0')) fun u ⟨⟨h12, he, hm⟩, ku⟩ su => ?_)
+      have hu' := h.keep ku hm su
       refine WP.ite _ he (fun c => by cases c) (fun _ => ?_)
       refine rejected_ok hu' ((ku.gpr .r0 (by decide)).trans (status_ofNat h0')) (.inl rfl) h12 hk hum hrest hm'
         ?_ hfin ?_ ?_ ?_
@@ -282,8 +283,8 @@ theorem classify_ok {p : SearchPublic} {o s : State} {final : PrimeSearchResult}
       · simp only [candUsed, candOp, hop, hn]
       · exact hroom
     | rejected =>
-      refine WP.seq (WP.mono (head_ok h hw (st := 3) (by decide) (status_ofNat h0')) fun u ⟨⟨h12, he, hm⟩, ku⟩ => ?_)
-      have hu' := h.keep ku hm
+      refine WP.seq (VG.Arm.WP.mono_syms (head_ok h hw (st := 3) (by decide) (status_ofNat h0')) fun u ⟨⟨h12, he, hm⟩, ku⟩ su => ?_)
+      have hu' := h.keep ku hm su
       refine WP.ite _ he (fun c => by cases c) (fun _ => ?_)
       refine rejected_ok hu' ((ku.gpr .r0 (by decide)).trans (status_ofNat h0')) (.inr rfl) h12 hk hum hrest hm'
         ?_ hfin ?_ ?_ ?_

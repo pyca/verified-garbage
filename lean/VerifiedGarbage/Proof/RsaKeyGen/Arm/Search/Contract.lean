@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.RsaKeyGen.SearchContract
 public import VerifiedGarbage.Spec.RsaKeyGen.Contract
 public import VerifiedGarbage.TCB.Arm.Target
 public import VerifiedGarbage.Proof.RsaKeyGen.CandidateContract
+public import VerifiedGarbage.Proof.RsaKeyGen.Arm.TrialTable
 
 /-! # The RSA prime search's contract in terms of the machine (ARMv7)
 
@@ -21,6 +22,7 @@ frame of 40 bytes saving the callee-saved registers, the candidate's frame of
 namespace VG.Proof.RsaKeyGen.Arm.Search
 
 open VG VG.Arm
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialConsts)
 open VG.Spec.Rsa (bytesAt wordsAt i2osp)
 open VG.Spec.RsaKeyGen (primeSearch primeEntropy primeLimit primeLenValid PrimeSearchResult)
 
@@ -32,7 +34,7 @@ its name, its code, the stack it uses and its proof. -/
 structure Cand where
   name : String
   code : Prog isa
-  verified : Verified target code (Proof.RsaKeyGen.candidateContract abi 160)
+  verified : Verified target code (Proof.RsaKeyGen.candidateContract (abi.withConsts trialConsts) 160)
   stack : FrameStack.armStack code ≤ 160
 
 /-- The candidate, as the search calls it. -/
@@ -61,7 +63,7 @@ abbrev searchP (s : State) : List Byte := bytesAt s.mem (State.addr (stackArg s 
 abbrev searchRand (s : State) : List Byte := bytesAt s.mem (State.addr (stackArg s 3)) (stackArg s 4).toNat
 abbrev searchRemaining (s : State) : Nat := (s.mem.readW (State.addr (stackArg s 7)) 64).toNat
 
-def searchPre (s : State) : Prop :=
+def searchPreCore (s : State) : Prop :=
   stackUse ≤ s.sp.toNat ∧ s.sp.toNat + 32 ≤ 2 ^ 32 ∧
     s.rd = inReads s ∧ s.wr = inWrites s ∧
     (inWrites s).Pairwise Region.Disjoint ∧
@@ -79,6 +81,9 @@ def searchPre (s : State) : Prop :=
     s.mem.readW (State.addr (stackArg s 7) + 8) 64 = BitVec.ofNat 64 (searchLen s) ∧
     s.mem.readW (State.addr (stackArg s 7) + 16) 64 = BitVec.ofNat 64 (primeEntropy (searchLen s)) ∧
     (stackArg s 4).toNat ≤ primeEntropy (searchLen s)
+
+def searchPre (s : State) : Prop :=
+  searchPreCore (stripConsts trialConsts s) ∧ ConstsOk trialConsts stackUse s
 
 def searchResult (s : State) : PrimeSearchResult :=
   primeSearch (searchLen s) (searchE s) (searchP s) (searchRemaining s) (searchRand s)
@@ -98,7 +103,7 @@ def searchPost (s t : State) : Prop :=
 /-- What timing may depend on: the arguments but the octets of `p` and the
 tape, `e`, the state's public words, and the result's status, consumption,
 request and trace. -/
-def searchPub (s t : State) : Prop :=
+def searchPubCore (s t : State) : Prop :=
   s.sp = t.sp ∧
     s.gpr .r0 = t.gpr .r0 ∧ s.gpr .r1 = t.gpr .r1 ∧ s.gpr .r2 = t.gpr .r2 ∧ s.gpr .r3 = t.gpr .r3 ∧
     (∀ j < 8, stackArg s j = stackArg t j) ∧
@@ -107,6 +112,9 @@ def searchPub (s t : State) : Prop :=
     (searchResult s).status = (searchResult t).status ∧ (searchResult s).used = (searchResult t).used ∧
     (requested (searchLen s) (searchResult s)) = (requested (searchLen t) (searchResult t)) ∧
     (searchResult s).trace = (searchResult t).trace
+
+def searchPub (s t : State) : Prop :=
+  searchPubCore s t ∧ s.syms trialSym = t.syms trialSym
 
 def searchContract : Contract isa where
   pre := searchPre

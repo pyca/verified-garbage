@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Framework.Covers
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Search.Entry
 import VerifiedGarbage.Proof.Ffdh.Arm.Block
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.Arm.RegUpd
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
@@ -32,9 +33,11 @@ namespace VG.Proof.RsaKeyGen.Arm.Search
 open VG VG.Arm VG.Proof.Mont
 open VG.Proof.X25519.Arm (Rest)
 open VG.Impl.RsaKeyGen.Arm.Search
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialWords trialConsts)
 
 /-- The regions the candidate reads and writes. -/
-def callRd (p : SearchPublic) (used : Nat) : List Region := [rE p, rP p, rR p used, rA p]
+def callRdCore (p : SearchPublic) (used : Nat) : List Region := [rE p, rP p, rR p used, rA p]
+def callRd (p : SearchPublic) (used : Nat) : List Region := callRdCore p used ++ [rTable p]
 def callWr (p : SearchPublic) : List Region := [rO p, rU p, rS p]
 
 namespace ArgDone
@@ -82,9 +85,9 @@ theorem toNat_diff {a b : Nat} (hb : b ≤ a) (ha : a < 2 ^ 32) :
     (BitVec.ofNat 32 a - BitVec.ofNat 32 b).toNat = a - b := by
   rw [BitVec.ofNat_sub_ofNat_of_le _ _ (by omega_using [hb, ha]) hb, toNat_small (by omega_using [ha])]
 
-theorem call_pre {p : SearchPublic} {o a u : State} {used : Nat} (h : ArgDone p o a used u)
+theorem call_preCore {p : SearchPublic} {o a u : State} {used : Nat} (h : ArgDone p o a used u)
     (hu : used ≤ p.randLen) :
-    (Proof.RsaKeyGen.candidateContract abi 160).pre (u.callEntry.withRegions (callRd p used) (callWr p)) := by
+    (Proof.RsaKeyGen.candidateContract abi 160).pre (u.callEntry.withRegions (callRdCore p used) (callWr p)) := by
   have hi := h.1.input
   have f := hi.facts
   have cf := hi.callFacts hu
@@ -128,7 +131,7 @@ theorem call_covers {p : SearchPublic} {o s a u : State} {used remaining : Nat}
   have hi := h.input
   have f := hi.facts
   obtain ⟨eO, eU, eE, eP, eR, eS, -⟩ := hi.regions
-  have hrd : u.rd = inReads o := hd.1.rd.trans hi.rd
+  have hrd : u.rd = inReads o ++ [rTable p] := by rw [hd.1.rd, hi.rd, hi.tableRegs]
   have hwr : u.wr = ⟨State.addr p.S2, 32⟩ :: ⟨State.addr p.S1, 40⟩ :: inWrites o := by
     rw [hd.1.wr, ha]; change _ :: s.wr = _; rw [h.wr, hi.wr]
   have w : Covers (callWr p) u.wr := by
@@ -140,13 +143,14 @@ theorem call_covers {p : SearchPublic} {o s a u : State} {used remaining : Nat}
     · rw [← eU]; simp [inWrites]
     · rw [← eS]; simp [inWrites]
   refine ⟨Covers.append_left (Covers.of_sub fun r hr => ?_) w.right, w⟩
-  simp only [callRd, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
+  simp only [callRd, callRdCore, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl
   · exact ⟨rE p, by rw [hrd, ← eE]; simp [inReads], 0, by rw [BitVec.add_zero], by simp⟩
   · exact ⟨rP p, by rw [hrd, ← eP]; simp [inReads], 0, by rw [BitVec.add_zero], by simp⟩
   · refine ⟨⟨State.addr p.rp, p.randLen⟩, by rw [hrd, ← eR]; simp [inReads], used,
       VG.Arm.addr_add (by have := f.nR; omega_using [hroom, this]), by simp only; omega_using [hroom]⟩
   · exact ⟨⟨State.addr p.S2, 32⟩, by rw [hwr]; simp, 0, by rw [BitVec.add_zero], by simp⟩
+  · exact ⟨rTable p, by rw [hrd]; simp, 0, by rw [BitVec.add_zero], by simp⟩
 
 theorem addr_toNat (x : BitVec 32) : (State.addr x).toNat = x.toNat := by
   simp only [State.addr, BitVec.toNat_setWidth]; exact Nat.mod_eq_of_lt (by have := x.isLt; omega_using [])
@@ -221,6 +225,64 @@ theorem saved_apart {p : SearchPublic} {o : State} (h : SearchInput p o) {k : Na
 theorem S2_add (x : BitVec 32) : x - BitVec.ofNat 32 72 + BitVec.ofNat 32 32 = x - BitVec.ofNat 32 40 := by
   rw [show (72 : Nat) = 40 + 32 from rfl, BitVec.ofNat_add, ← BitVec.sub_sub, BitVec.sub_add_cancel]
 
+theorem call_pre {p : SearchPublic} {o a u : State} {used : Nat} (h : ArgDone p o a used u)
+    (hu : used ≤ p.randLen) (hs : u.syms trialSym = p.table)
+    (hf : Frame (changes o) o.mem u.mem) :
+    (Proof.RsaKeyGen.candidateContract (abi.withConsts trialConsts) 160).pre
+      (u.callEntry.withRegions (callRd p used) (callWr p)) := by
+  let t := u.callEntry.withRegions (callRd p used) (callWr p)
+  let hi := h.1.input
+  have old := hi.consts
+  have sym : t.syms trialSym = o.syms trialSym := hs.trans hi.symbol.symm
+  have tables : constRegs trialConsts t = [rTable p] := by
+    rw [show constRegs trialConsts t = Abi.constRegions (symAddr t) trialConsts from rfl,
+      trialConsts, Abi.constRegions_cons, TrialTable.words_length]
+    change [(⟨State.addr (t.syms trialSym), 2048⟩ : Region)] = _
+    rw [sym, hi.symbol]
+    rfl
+  apply pre_consts.mpr
+  refine ⟨call_preCore h hu, ?_⟩
+  change ConstsOk trialConsts 160 t
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [tables]; rfl
+  · intro c hc j hj
+    obtain rfl := List.mem_singleton.mp hc
+    have ln := TrialTable.words_length
+    have hj' : j < 256 := by rwa [ln] at hj
+    change u.mem.readW (State.addr (t.syms trialSym) + BitVec.ofNat 64 (8 * j)) 64 = trialWords.getD j 0
+    rw [sym]
+    refine (hf.readW (r := rTable p) ?_ hi.tableSeparate (by decide)).trans
+      (old.2.1 (trialSym, trialWords) List.mem_cons_self j hj)
+    rw [hi.symbol]
+    exact Offset.contains_base _ (by omega_using [hj']) (by omega_using [hj'])
+  · rw [tables]
+    rintro q hq
+    obtain rfl := List.mem_singleton.mp hq
+    obtain ⟨fit, -, -⟩ := old.2.2.1 _ (by rw [hi.tableRegs]; exact List.mem_cons_self)
+    refine ⟨fit, ?_, ?_⟩
+    · obtain ⟨eO, eU, -, -, -, eS, -⟩ := hi.regions
+      intro r hr
+      change r ∈ callWr p at hr
+      simp only [callWr, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl
+      · exact eO ▸ hi.tableSeparate _ (List.mem_append_left _ (by simp [inWrites]))
+      · exact eU ▸ hi.tableSeparate _ (List.mem_append_left _ (by simp [inWrites]))
+      · exact eS ▸ hi.tableSeparate _ (List.mem_append_left _ (by simp [inWrites]))
+    · change ∀ r ∈ ([⟨State.addr t.sp - 160#64, 160⟩] : List Region), _
+      rintro r hr
+      obtain rfl := List.mem_singleton.mp hr
+      rw [show t.sp = p.S2 from h.1.sp]
+      have hroom : 160 ≤ p.S2.toNat := by
+        have := hi.facts.room
+        rw [← addr_toNat, S2_toNat hi]
+        omega_arith
+      rw [← FrameStack.addr_sub' hroom]
+      exact (hi.tableSeparate _ (List.mem_append_right _ List.mem_cons_self)).sub_right (below_sub hi (by decide))
+  · rw [tables]
+    rintro q hq
+    obtain rfl := List.mem_singleton.mp hq
+    exact old.2.2.2 _ (by rw [hi.tableRegs]; exact List.mem_cons_self)
+
 theorem candidateRun_ok (c : Cand) {p : SearchPublic} {o s : State} {used remaining : Nat}
     (h : SearchLive p o used remaining s) (hroom : used + p.len ≤ p.randLen) :
     WP isa (candidateRun c.call) s fun t =>
@@ -233,32 +295,39 @@ theorem candidateRun_ok (c : Cand) {p : SearchPublic} {o s : State} {used remain
   have hsp : s.sp.toNat = p.sp.toNat - 40 := by rw [h.sp]; exact FrameStack.sub_toNat' (by omega_using [room])
   unfold candidateRun
   refine WP.alloc (by decide) (by omega_using [room, hsp]) ?_
-  refine WP.seq (WP.mono (arguments_ok h) fun u ⟨hd, ku⟩ => ?_)
+  refine WP.seq (VG.Arm.WP.mono_syms (arguments_ok h) fun u ⟨hd, ku⟩ syms => ?_)
   have hu : used ≤ p.randLen := by omega_using [hroom]
   obtain ⟨cov, covW⟩ := call_covers h rfl hd (by omega_using [hroom, hl])
   have hS2 : 160 ≤ u.sp.toNat := by rw [hd.1.sp, ← addr_toNat, S2_toNat hi]; omega_using [room]
-  refine FrameStack.WP.callF c.verified.1 (call_pre hd hu) cov covW (Nat.le_trans c.stack hS2)
-    fun t hrd hwr hspt hfr hpres hpost ml ul hfl => ?_
+  have hargs : Frame [⟨State.addr p.S2, 32⟩] s.mem u.mem := by
+    rw [hd.1.mem]
+    exact writeSlots_frame _ _ (N := 8) (by decide) _ fun e he => callArgs_bound p used e (List.mem_of_mem_take he)
+  have hfu : Frame (changes o) o.mem u.mem := h.frame.trans (hargs.sub fun r hr => by
+    obtain rfl := List.mem_singleton.mp hr; exact ⟨_, by simp [changes], S2_sub hi⟩)
+  let k := Proof.RsaKeyGen.candidateContract (abi.withConsts trialConsts) 160
+  let ks : Contract isa := { k with post := fun a b => k.post a b ∧ b.syms = a.syms }
+  have correcte : ∀ s, ks.pre s → ∃ t s', Exec isa c.code s t s' ∧ abiPreserved s s' ∧ ks.post s s' := by
+    intro x hx
+    obtain ⟨tr, y, run, habi, post⟩ := c.verified.1 x hx
+    exact ⟨tr, y, run, habi, post, VG.Arm.Exec.syms run⟩
+  have huSym : u.syms trialSym = p.table := (congrFun syms _).trans h.symbol
+  refine FrameStack.WP.callF correcte (call_pre hd hu huSym hfu) cov covW (Nat.le_trans c.stack hS2)
+    fun t hrd hwr hspt hfr hpres ⟨hpost, hsy⟩ ml ul hfl => ?_
   rw [hd.1.sp] at hfr
   have eS2 : s.sp - BitVec.ofNat 32 32 = p.S2 := by
     rw [h.sp, SearchPublic.S1, SearchPublic.S2, BitVec.sub_sub, ← BitVec.ofNat_add]
   change Frame [⟨State.addr (s.sp - BitVec.ofNat 32 32), 32⟩] t.mem ml at hfl
   rw [eS2] at hfl
   -- memory
-  have hargs : Frame [⟨State.addr p.S2, 32⟩] s.mem u.mem := by
-    rw [hd.1.mem]
-    exact writeSlots_frame _ _ (N := 8) (by decide) _ fun e he => callArgs_bound p used e (List.mem_of_mem_take he)
   have hcall : Frame ((⟨State.addr p.S2, 32⟩ :: callWr p) ++ [FrameStack.belowA p.S2 (FrameStack.armStack c.code)])
       s.mem t.mem :=
     (hargs.mono fun r hr => by simp at hr; simp [hr]).trans (hfr.mono fun r hr => by simp at hr ⊢; exact Or.inr hr)
   have hcallL : Frame ((⟨State.addr p.S2, 32⟩ :: callWr p) ++ [FrameStack.belowA p.S2 (FrameStack.armStack c.code)])
       s.mem ml :=
     hcall.trans (hfl.mono fun r hr => by simp at hr; simp [hr])
-  have hfu : Frame (changes o) o.mem u.mem := h.frame.trans (hargs.sub fun r hr => by
-    obtain rfl := List.mem_singleton.mp hr; exact ⟨_, by simp [changes], S2_sub hi⟩)
   have hreg (r : Reg) (hr : r ∈ preserved) (hlr : r ≠ .lr) (hk : r ∉ [.r0, .r1, .r2, .r3, .r12, .lr]) :
       t.gpr r = s.gpr r := (hpres r hr hlr).trans (ku.gpr r hk)
-  refine ⟨⟨⟨hi, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, h.used_le, h.remaining_le, ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨⟨⟨hi, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, (congrFun hsy _).trans huSym⟩, h.used_le, h.remaining_le, ?_, ?_, ?_⟩, ?_⟩
   · exact hrd.trans (ku.rd.trans h.rd)
   · change t.wr.tail = _; rw [hwr, ku.wr]; exact h.wr
   · change t.sp + BitVec.ofNat 32 32 = _
