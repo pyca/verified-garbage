@@ -903,7 +903,7 @@ theorem rootQ_ok {qs : List Nat} (hq : R64.Sep8 R qs = true) (hZ : Z2 ∈ qs)
   obtain ⟨hfR, hfT, hC⟩ := R64.drop_R hq hT hc hS h0
   obtain hZf : Z2 ∈ qs.filter (· ≠ R) := by simp [hZ, hZR]
   unfold root
-  refine WP.seq (WP.mono (R64.chain223Call_ok hfR hZf hfT hC) fun s1 h1 => ?_)
+  refine WP.seq (WP.mono (R64.chain223Call_ok hfR (by simp) hZf hfT hC) fun s1 h1 => ?_)
   obtain ⟨f6, _⟩ := R64.temps_get hfT (t := T6) (by decide)
   refine WP.seq (WP.mono (R64.sqnP (z := v Z2) (ea := 2 ^ 223 - 1) (by decide) (by decide) (by sep8)
     (by decide) (by simp) (by look) h1) fun s2 h2 => ?_)

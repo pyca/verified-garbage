@@ -38,6 +38,7 @@ end VG.Proof.X448.RISCV64.R64.Lit
 
 namespace VG
 
+materialize_code Impl.X448.RISCV64.R64.sharedSquareRun
 materialize_code Impl.X448.RISCV64.R64.chain223Shared
 materialize_code Impl.X448.RISCV64.R64.tail
 
