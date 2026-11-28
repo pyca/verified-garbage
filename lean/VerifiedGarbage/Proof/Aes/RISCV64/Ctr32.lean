@@ -753,6 +753,11 @@ structure GroupCryptCtx (keepsLink : Bool) (s₀ s : State) : Prop where
   keep : ∀ r, r ∉ sboxWrites → r ≠ kp → (r = .ra → keepsLink = true) → s.gpr r = s₀.gpr r
   frame : Frame [⟨s₀.gpr sb, 320⟩] s₀.mem s.mem
 
+theorem GroupCryptCtx.keep_call {s t : State} (h : GroupCryptCtx false s t) (r : Reg)
+    (hw : r ∉ .ra :: sboxWrites) (hk : r ≠ kp) : t.gpr r = s.gpr r :=
+  h.keep r (fun bad => hw (List.mem_cons_of_mem _ bad)) hk (fun eq =>
+    False.elim (hw (eq ▸ List.mem_cons_self)))
+
 theorem GroupCryptCtx.of_ctx {s₀ s : State} (h : Ctx s₀ s) : GroupCryptCtx true s₀ s :=
   ⟨h.rd, h.wr, h.sp, fun r hs hk _ => h.keep r hs hk, h.frame⟩
 
@@ -1058,7 +1063,7 @@ theorem groupsK_ok {o keepsLink : Bool} {m₀ : Mem} {crypt : Prog isa} {s₂ : 
   · exact .inr ⟨z, n - 4 * (g + 1), by have := hg.hg; omega_arith, g + 1, rfl, d⟩
 
 /-- `encrypt4`, with the round keys in the scratch buffer. -/
-private theorem encrypt4Call_ok {s : State} {X : Addr} {R : Nat} {w : List Byte}
+theorem encrypt4Call_ok {s : State} {X : Addr} {R : Nat} {w : List Byte}
     {S : Nat → Spec.Aes.State} (hp : EncPre s X R w) (hin : InRel (Q s) S) :
     WP isa encrypt4Call s fun t => GroupCryptCtx false s t ∧ InRel (Q t) fun c => Spec.Aes.cipher R w (S c) := by
   have onEntry : EncPre s.callEntry X R w := ⟨hp.scr.congr rfl rfl, hp.masks, hp.rounds, hp.k0, hp.keys⟩

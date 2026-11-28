@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Aes.RISCV64.Ctr32
+
 public import VerifiedGarbage.Proof.Aes.RISCV64.ChainModes
 public import VerifiedGarbage.Proof.Aes.RISCV64.ChainFrame
 public import VerifiedGarbage.Proof.AesCfb8.Spec
@@ -391,10 +393,10 @@ theorem B8Setup.keys_disj (hs : B8Setup s₂ X b D n R w) :
 
 /-- The input block enciphered in the registers of block 0. -/
 theorem enc8_ok (hs : B8Setup s₂ X b D n R w) {s : State}
-    (keep : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r)
+    (keep : ∀ r, r ∉ chainWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r)
     (hwr : s.wr = s₂.wr) (hf : Frame (fRegions b D n) s₂.mem s.mem) :
-    WP isa encrypt4 s fun s₅ => regBlock (Q s₅) 0 = Spec.Aes.cipher R w (regBlock (Q s) 0) ∧
-      (∀ r, r ∉ sboxWrites → r ≠ kp → s₅.gpr r = s.gpr r) ∧ Frame [⟨b, 320⟩] s.mem s₅.mem ∧
+    WP isa encrypt4Call s fun s₅ => regBlock (Q s₅) 0 = Spec.Aes.cipher R w (regBlock (Q s) 0) ∧
+      (∀ r, r ∉ chainWrites → r ≠ kp → s₅.gpr r = s.gpr r) ∧ Frame [⟨b, 320⟩] s.mem s₅.mem ∧
       s₅.rd = s.rd ∧ s₅.wr = s.wr ∧ s₅.sp = s.sp := by
   obtain hR : R ≤ 14 := by rcases hs.rounds with h | h | h <;> omega_using [h]
   obtain hb : s.gpr sb = b := by rw [keep sb (by decide) (by decide) (by decide) (by decide), hs.base]
@@ -403,8 +405,8 @@ theorem enc8_ok (hs : B8Setup s₂ X b D n R w) {s : State}
   obtain hp : EncPre s X R w :=
     ⟨hs.scr.congr hwr (by rw [hb, hs.base]), by rw [hb]; exact masks_frame hf hs.masks_disj hs.masks,
       hs.rounds, by rw [a0, hb], by rw [a0]; exact keysAt_frame hR hf hs.keys_disj hs.keys⟩
-  refine WP.mono (encrypt4_ok hp (inRel_regBlock (Q s))) fun s₅ ⟨hc₅, hin₅⟩ =>
-    ⟨regBlock_of_inRel hin₅ (by decide), hc₅.keep, by have := hc₅.frame; rw [hb] at this; exact this,
+  refine WP.mono (encrypt4Call_ok hp (inRel_regBlock (Q s))) fun s₅ ⟨hc₅, hin₅⟩ =>
+    ⟨regBlock_of_inRel hin₅ (by decide), hc₅.keep_call, by have := hc₅.frame; rw [hb] at this; exact this,
       hc₅.rd, hc₅.wr, hc₅.sp⟩
 
 /-- After `k` bytes: the input block CFB8's after the first `k` bytes, which
@@ -414,7 +416,7 @@ structure BAt (enc : Bool) (m₀ : Mem) (s₂ : State) (b D : Addr) (n R : Nat) 
   hk : k ≤ n
   a3 : s.gpr .a3 = D + BitVec.ofNat 64 k
   a4 : s.gpr .a4 = BitVec.ofNat 64 (n - k)
-  keep : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r
+  keep : ∀ r, r ∉ chainWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r
   rd : s.rd = s₂.rd
   wr : s.wr = s₂.wr
   sp : s.sp = s₂.sp
@@ -443,7 +445,7 @@ theorem body8_ok (enc : Bool) (hs : B8Setup s₂ X b D n R w) (hiv : iv ≠ []) 
   have dX := hs.dX
   unfold cfb8Body
   refine WP.seq (slots_load hscr hb fun s₁ st₁ o₁ m₁ rd₁ wr₁ sp₁ => ?_)
-  obtain keep₁ : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s₁.gpr r = s₂.gpr r :=
+  obtain keep₁ : ∀ r, r ∉ chainWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s₁.gpr r = s₂.gpr r :=
     fun r h1 h2 h3 h4 => by
       rw [o₁ r (fun e => h1 (e ▸ by decide)) (fun e => h1 (e ▸ by decide))]; exact hi.keep r h1 h2 h3 h4
   refine WP.seq (WP.mono (enc8_ok hs keep₁ (by rw [wr₁, hi.wr]) (by rw [m₁]; exact hi.frame))
@@ -583,10 +585,12 @@ theorem cfb8Chain_correct (enc : Bool) {s₀ : State} (hp : (cfb8KRISCV64 enc).p
       bytesAt s.mem D n = cfb8 enc (Spec.Cbc.aesWith R w) iv (bytesAt s₀.mem D n)
   obtain hlen : (bytesAt s₀.mem D n).length ≤ n := by simp [bytesAt]
   unfold cfb8Chain
-  refine WP.mono (frame_wp (Res := Res) hp' fun s₉ X b hsF => ?_) fun s' ⟨hg, hra, hm⟩ => ⟨hg, hra, ?_⟩
+  refine WP.mono (callFrame_wp (Res := Res) hp' (fun u h => ?_) fun s₉ s₁ X b hsF saved => ?_) fun s' ⟨hg, hra, hm⟩ => ⟨hg, hra, ?_⟩
+  · exact ⟨(congrArg Vector.toList
+      (regBlock_congr (u.other _ (by decide)) (u.other _ (by decide)))).trans h.1, u.mem ▸ h.2⟩
   · have hR : R ≤ 14 := by rcases hsF.rounds with h | h | h <;> omega
     refine slots_store hsF.scr hsF.base fun s₂ sl₂ g₂ m₂ rd₂ wr₂ sp₂ => ?_
-    obtain f₂ : Frame [⟨b + BitVec.ofNat 64 464, 8⟩, ⟨b + BitVec.ofNat 64 504, 8⟩] s₉.mem s₂.mem := by
+    obtain f₂ : Frame [⟨b + BitVec.ofNat 64 464, 8⟩, ⟨b + BitVec.ofNat 64 504, 8⟩] s₁.mem s₂.mem := by
       rw [m₂]; exact frame_slots _ _ _ _
     obtain sd := slots_disj b
     obtain hs : B8Setup s₂ X b D n R w :=
@@ -624,13 +628,14 @@ theorem cfb8Chain_correct (enc : Bool) {s₀ : State} (hp : (cfb8KRISCV64 enc).p
     obtain hb₃ : s₃.gpr sb = b := (c.keep sb (by decide) (by decide) (by decide) (by decide)).trans hs.base
     refine slots_load (hs.scr.congr c.wr (by rw [hb₃, hs.base])) hb₃ fun s₄ st₄ o₄ m₄ rd₄ wr₄ sp₄ => ?_
     exact { base := by rw [o₄ _ (by decide) (by decide)]; exact hb₃
-            ra := by
-              rw [o₄ _ (by decide) (by decide), c.keep .ra (by decide) (by decide) (by decide) (by decide), g₂]
-            rd := by rw [rd₄, c.rd, rd₂]
-            wr := by rw [wr₄, c.wr, wr₂]
-            sp := by rw [sp₄, c.sp, sp₂]
+            addr := by
+              rw [o₄ _ (by decide) (by decide), c.keep .a2 (by decide) (by decide) (by decide) (by decide),
+                g₂, saved.gpr]
+            rd := by rw [rd₄, c.rd, rd₂, saved.rd]
+            wr := by rw [wr₄, c.wr, wr₂, saved.wr]
+            sp := by rw [sp₄, c.sp, sp₂, saved.sp]
             frame := by
-              rw [m₄]
+              rw [m₄, ← saved.mem]
               refine (f₂.mono fun r hr => ?_).trans c.frame
               simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
               rcases hr with rfl | rfl <;> simp
