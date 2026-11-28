@@ -214,17 +214,19 @@ abbrev chainOutF (R : Nat) (w : List Byte) (m₀ : Mem) (D : Addr) (iv : Spec.Ae
 /-- Registers the chaining cipher call may change, in addition to `kp`. -/
 abbrev chainWrites : List Reg := .ra :: sboxWrites
 
-/-- The effects of the called four-block cipher. -/
-structure ChainCryptCtx (s₀ s : State) : Prop where
+/-- Register effects of the inline or called four-block cipher. -/
+abbrev chainWritesFor (call : Bool) : List Reg := if call then chainWrites else sboxWrites
+
+structure ChainCryptCtx (call : Bool) (s₀ s : State) : Prop where
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
-  keep : ∀ r, r ∉ chainWrites → r ≠ kp → s.gpr r = s₀.gpr r
+  keep : ∀ r, r ∉ chainWritesFor call → r ≠ kp → s.gpr r = s₀.gpr r
   frame : Frame [⟨s₀.gpr sb, 320⟩] s₀.mem s.mem
 
 theorem encrypt4Call_ok {s : State} {X : Addr} {R : Nat} {w : List Byte}
     {S : Nat → Spec.Aes.State} (hp : EncPre s X R w) (hin : InRel (Q s) S) :
-    WP isa encrypt4Call s fun t => ChainCryptCtx s t ∧ InRel (Q t) fun c => Spec.Aes.cipher R w (S c) := by
+    WP isa encrypt4Call s fun t => ChainCryptCtx true s t ∧ InRel (Q t) fun c => Spec.Aes.cipher R w (S c) := by
   have onEntry : EncPre s.callEntry X R w := ⟨hp.scr.congr rfl rfl, hp.masks, hp.rounds, hp.k0, hp.keys⟩
   have octets : InRel (Q s.callEntry) S := by
     have eq : Q s.callEntry = Q s := by
@@ -245,13 +247,22 @@ theorem encrypt4Call_ok {s : State} {X : Addr} {R : Nat} {w : List Byte}
   rcases bad with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals exact hs (by decide)
 
+private theorem chainCipher_ok {out : Bool} {s : State} {X : Addr} {R : Nat} {w : List Byte}
+    {S : Nat → Spec.Aes.State} (hp : EncPre s X R w) (hin : InRel (Q s) S) :
+    WP isa (chainCipher out) s fun t => ChainCryptCtx out s t ∧
+      InRel (Q t) (fun b => Spec.Aes.cipher R w (S b)) := by
+  cases out
+  · exact WP.mono (encrypt4_ok hp hin) fun _ ⟨ctx, result⟩ =>
+      ⟨⟨ctx.rd, ctx.wr, ctx.sp, ctx.keep, ctx.frame⟩, result⟩
+  · exact encrypt4Call_ok hp hin
+
 /-- After `k` blocks. -/
 structure CAt (out : Bool) (m₀ : Mem) (s₂ : State) (b D : Addr) (n R : Nat) (w : List Byte)
     (iv : Spec.Aes.State) (k : Nat) (s : State) : Prop where
   hk : k ≤ n
   a3 : s.gpr .a3 = D + BitVec.ofNat 64 (16 * k)
   a4 : s.gpr .a4 = BitVec.ofNat 64 (n - k)
-  keep : ∀ r, r ∉ chainWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r
+  keep : ∀ r, r ∉ chainWritesFor out → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r
   rd : s.rd = s₂.rd
   wr : s.wr = s₂.wr
   sp : s.sp = s₂.sp
@@ -341,23 +352,23 @@ theorem chainBody_ok (hs : ChSetup out s₂ X b D n R w) {k : Nat} (hkn : k < n)
       rw [u₄.gpr, g₃ _ n5 n8 n9, e₃, u₂.other _ (Ne.symm n3), g₁ _ n5 n8 n9, u₂.mem, m₁, a₁, hA,
         add_off8]
   -- The state enciphered.
-  obtain keep₄ : ∀ r, r ∉ chainWrites → r ≠ kp → s₄.gpr r = s.gpr r := fun r h1 _ =>
-    o₄ r (fun e => h1 (e ▸ by decide)) (fun e => h1 (e ▸ by decide)) (fun e => h1 (e ▸ by decide))
-      (fun e => h1 (e ▸ by decide)) (fun e => h1 (e ▸ by decide))
+  obtain keep₄ : ∀ r, r ∉ chainWritesFor out → r ≠ kp → s₄.gpr r = s.gpr r := fun r h1 _ =>
+    o₄ r (fun e => h1 (e ▸ by cases out <;> decide)) (fun e => h1 (e ▸ by cases out <;> decide)) (fun e => h1 (e ▸ by cases out <;> decide))
+      (fun e => h1 (e ▸ by cases out <;> decide)) (fun e => h1 (e ▸ by cases out <;> decide))
   obtain hb₄ : s₄.gpr sb = b := by
-    rw [keep₄ sb (by decide) (by decide), hi.keep sb (by decide) (by decide) (by decide) (by decide), hs.base]
+    rw [keep₄ sb (by cases out <;> decide) (by decide), hi.keep sb (by cases out <;> decide) (by decide) (by decide) (by decide), hs.base]
   obtain a0₄ : s₄.gpr .a0 = b + BitVec.ofNat 64 (1920 - 64 * R) := by
-    rw [keep₄ .a0 (by decide) (by decide), hi.keep .a0 (by decide) (by decide) (by decide) (by decide),
+    rw [keep₄ .a0 (by cases out <;> decide) (by decide), hi.keep .a0 (by cases out <;> decide) (by decide) (by decide) (by decide),
       hs.a0]
   obtain hp : EncPre s₄ X R w :=
     ⟨hs.scr.congr (by rw [u₄.wr, wr₃, u₂.wr, wr₁, hi.wr]) (by rw [hb₄, hs.base]),
       by rw [hb₄, mem₄]; exact masks_frame hi.frame hs.masks_disj hs.masks, hs.rounds,
       by rw [a0₄, hb₄],
       by rw [a0₄, mem₄]; exact keysAt_frame hR hi.frame hs.keys_disj hs.keys⟩
-  refine WP.seq (WP.mono (encrypt4Call_ok hp (inRel_regBlock (Q s₄))) fun s₅ ⟨hc₅, hin₅⟩ => ?_)
+  refine WP.seq (WP.mono (chainCipher_ok (out := out) hp (inRel_regBlock (Q s₄))) fun s₅ ⟨hc₅, hin₅⟩ => ?_)
   obtain st₅ : regBlock (Q s₅) 0 = chainSt R w m₀ D iv (k + 1) := by
     rw [regBlock_of_inRel hin₅ (by decide), st₄]; rfl
-  obtain keep₅ : ∀ r, r ∉ chainWrites → r ≠ kp → s₅.gpr r = s.gpr r := fun r h1 h2 =>
+  obtain keep₅ : ∀ r, r ∉ chainWritesFor out → r ≠ kp → s₅.gpr r = s.gpr r := fun r h1 h2 =>
     (hc₅.keep r h1 h2).trans (keep₄ r h1 h2)
   obtain fr₅ : Frame [⟨b, 320⟩] s.mem s₅.mem := by
     have := hc₅.frame; rw [hb₄, mem₄] at this; exact this
@@ -365,14 +376,14 @@ theorem chainBody_ok (hs : ChSetup out s₂ X b D n R w) {k : Nat} (hkn : k < n)
   obtain wr₅ : s₅.wr = s₂.wr := by rw [hc₅.wr, u₄.wr, wr₃, u₂.wr, wr₁, hi.wr]
   obtain sp₅ : s₅.sp = s₂.sp := by rw [hc₅.sp, u₄.sp, sp₃, u₂.sp, sp₁, hi.sp]
   obtain a3₅ : s₅.gpr .a3 = D + BitVec.ofNat 64 (16 * k) :=
-    (keep₅ .a3 (by decide) (by decide)).trans hi.a3
-  obtain a4₅ : s₅.gpr .a4 = BitVec.ofNat 64 (n - k) := (keep₅ .a4 (by decide) (by decide)).trans hi.a4
+    (keep₅ .a3 (by cases out <;> decide) (by decide)).trans hi.a3
+  obtain a4₅ : s₅.gpr .a4 = BitVec.ofNat 64 (n - k) := (keep₅ .a4 (by cases out <;> decide) (by decide)).trans hi.a4
   obtain frame₅ : Frame (eRegions b D n) s₂.mem s₅.mem :=
     hi.frame.trans (fr₅.mono fun r hr => by simp at hr; simp [hr])
   -- On to the next block, after storing the state over this one if `out`.
   obtain next : ∀ {s₆ : State}, s₆.gpr .a3 = D + BitVec.ofNat 64 (16 * k) →
       s₆.gpr .a4 = BitVec.ofNat 64 (n - k) →
-      (∀ r, r ∉ chainWrites → r ≠ kp → s₆.gpr r = s.gpr r) →
+      (∀ r, r ∉ chainWritesFor out → r ≠ kp → s₆.gpr r = s.gpr r) →
       s₆.rd = s₂.rd → s₆.wr = s₂.wr → s₆.sp = s₂.sp → Frame (eRegions b D n) s₂.mem s₆.mem →
       regBlock (Q s₆) 0 = chainSt R w m₀ D iv (k + 1) →
       EcbInv m₀ s₆.mem D n (if out then k + 1 else 0) (chainOutF R w m₀ D iv) →
@@ -472,6 +483,16 @@ theorem frame_writeW2 (m : Mem) (St : Addr) (v₁ v₂ : BitVec 64) :
   · simpa using Offset.contains_base St (d := 0) (n := 8) (k := 16) (by omega_using []) (by omega_using [])
   · exact Offset.contains_base St (d := 8) (n := 8) (k := 16) (by omega_using []) (by omega_using [])
 
+private def chainAddrReg (out : Bool) : Reg := if out then .a2 else .ra
+
+private theorem chainAddrReg_kept (out : Bool) :
+    chainAddrReg out ∉ chainWritesFor out ∧ chainAddrReg out ≠ kp ∧
+      chainAddrReg out ≠ .a3 ∧ chainAddrReg out ≠ .a4 := by
+  cases out <;> decide
+
+private theorem chainBase_kept (out : Bool) : sb ∉ chainWritesFor out := by
+  cases out <;> decide
+
 theorem correct_chain {out : Bool} {s₀ : State} (hp : (Proof.Aes.chainRISCV64 out).pre s₀) :
     WP isa (Impl.Aes.RISCV64.chain out) s₀ fun s' =>
       (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
@@ -486,11 +507,13 @@ theorem correct_chain {out : Bool} {s₀ : State} (hp : (Proof.Aes.chainRISCV64 
   have dDSt : Region.Disjoint ⟨D, 16 * n⟩ ⟨St, 16⟩ := hp.2.2.2.1
   let Res : State → Prop := fun s => regBlock (Q s) 0 = chainSt R w s₀.mem D iv n ∧
     EcbInv s₀.mem s.mem D n (if out then n else 0) (chainOutF R w s₀.mem D iv)
-  unfold Impl.Aes.RISCV64.chain
-  refine WP.mono (callFrame_wp (Res := Res) hp' (fun u h => ?_) fun s₉ s₂ X b hsF saved => ?_) fun s' ⟨hg, hra, hm⟩ => ⟨hg, hra, ?_⟩
-  · exact ⟨(regBlock_congr (u.other _ (by decide)) (u.other _ (by decide))).trans h.1,
-      u.mem ▸ h.2⟩
-  · have hs : ChSetup out s₂ X b D n R w :=
+  have runLoop : ∀ (s₂ : State) (X b : Addr), FSetup out (16 * ·) s₀ s₂ X b →
+      WP isa (.loop (chainBody out) (.nonzero .a4)) s₂ (fun s =>
+        s.gpr (chainAddrReg out) = s₂.gpr (chainAddrReg out) ∧
+        s.gpr sb = b ∧ s.rd = s₂.rd ∧ s.wr = s₂.wr ∧ s.sp = s₂.sp ∧
+        Frame (fRegions b D (16 * n)) s₂.mem s.mem ∧ Res s) := by
+    intro s₂ X b hsF
+    have hs : ChSetup out s₂ X b D n R w :=
       { scr := hsF.scr, base := hsF.base, masks := hsF.masks, rdD := hsF.rdD, dat := hsF.dat,
         hn := hsF.hn, sep := hsF.sep, rounds := hsF.rounds, keys := hsF.keys, a0 := hsF.a0 }
     obtain dD : ∀ r ∈ [(⟨X, 2048⟩ : Region)], Region.Disjoint ⟨D, 16 * n⟩ r := fun r hr => by
@@ -509,51 +532,62 @@ theorem correct_chain {out : Bool} {s₀ : State} (hp : (Proof.Aes.chainRISCV64 
           have := ecbInv_frame (m₀ := s₀.mem) (m := s₀.mem) (k := 0) (F := chainOutF R w s₀.mem D iv)
             hsF.f₀ dD hsF.hn fun i hi => by simp
           rw [ite_self]; exact this }
-    refine WP.block_nil (WP.mono (chainLoop_ok hs hsF.hn0 ci₀) fun s c => WP.block_nil ?_)
-    exact { base := (c.keep sb (by decide) (by decide) (by decide) (by decide)).trans hsF.base
-            addr := (c.keep .a2 (by decide) (by decide) (by decide) (by decide)).trans saved.gpr
-            rd := c.rd.trans saved.rd
-            wr := c.wr.trans saved.wr
-            sp := c.sp.trans saved.sp
-            frame := (saved.mem ▸ c.frame).mono fun r hr => by
-              simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
-              rcases hr with rfl | rfl
-              exacts [.inl rfl, .inr (.inr (.inr (.inr rfl)))]
-            res := ⟨c.st, c.data⟩ }
-  · rcases hm with ⟨hn0, hmem⟩ | ⟨s, ⟨hst, hdat⟩, hmem⟩
-    · refine ⟨?_, fun _ => ?_⟩
-      · show Spec.Aes.bytesAt s'.mem St 16 = Spec.Cmac.chain _ _ (Spec.Cmac.blocksAt s₀.mem D 16 n)
-        rw [hmem, show n = 0 from hn0]; rfl
-      · show Spec.Cbc.blocksAt s'.mem D n = Spec.Cbc.encrypt _ _ (Spec.Cbc.blocksAt s₀.mem D n)
-        rw [hmem, show n = 0 from hn0]; rfl
-    refine ⟨?_, fun ho => ?_⟩
-    · show Spec.Aes.bytesAt s'.mem St 16 = Spec.Cmac.chain _ (Spec.Aes.bytesAt s₀.mem St 16)
-        (Spec.Cmac.blocksAt s₀.mem D 16 n)
-      rw [hmem, bytesAt_writeW2 _ _ _ _ (regBlock_bytes hst), chainSt_eq _ _ _ _ _ n (Nat.le_refl _),
-        List.take_of_length_le (by simp [Spec.Cmac.blocksAt]), AesCbc.bytesAt_toList]
-    · subst ho
-      obtain n16 : 16 * n < 2 ^ 64 := by
-        refine Nat.lt_of_not_le fun hc => dDSt St ?_ (by simp [Region.Contains])
-        simp only [Region.Contains]
-        have := (St - D).isLt
-        omega_using [hc]
-      obtain hd₁₄ : EcbInv s₀.mem s'.mem D n n (chainOutF R w s₀.mem D iv) := by
-        simp only [↓reduceIte] at hdat
-        rw [hmem]
-        refine ecbInv_frame (frame_writeW2 _ _ _ _) (fun r hr => ?_) n16 hdat
-        simp only [List.mem_singleton] at hr; subst hr; exact dDSt
-      show Spec.Cbc.blocksAt s'.mem D n = Spec.Cbc.encrypt _ (Spec.Aes.bytesAt s₀.mem St 16)
-        (Spec.Cbc.blocksAt s₀.mem D n)
-      obtain hb : ∀ m : Mem, Spec.Cbc.blocksAt m D n = (Spec.Aes.statesAt m D n).map Vector.toList := by
-        intro m
-        simp only [Spec.Cbc.blocksAt, Spec.Aes.statesAt, List.map_map, Function.comp_def,
-          AesCbc.bytesAt_toList]
-      rw [hb, statesAt_of_ecbInv hd₁₄, encrypt_eq, Spec.Cbc.blocksAt, List.length_map, List.length_range,
-        List.map_map]
-      refine List.map_congr_left fun j hj => ?_
-      obtain hj := List.mem_range.mp hj
-      simp only [Function.comp_apply, chainOutF]
-      rw [chainSt_eq _ _ _ _ _ (n := n) (j + 1) (by omega_using [hj]), AesCbc.bytesAt_toList]
-      rfl
+    refine WP.mono (chainLoop_ok hs hsF.hn0 ci₀) fun s c => ?_
+    obtain ⟨hr, hk, hd, hn⟩ := chainAddrReg_kept out
+    refine ⟨c.keep _ hr hk hd hn, (c.keep sb (chainBase_kept out) (by decide) (by decide) (by decide)).trans hsF.base,
+      c.rd, c.wr, c.sp, ?_, c.st, c.data⟩
+    exact c.frame.mono fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+      rcases hr with rfl | rfl
+      exacts [.inl rfl, .inr (.inr (.inr (.inr rfl)))]
+  have frameOk : WP isa (Impl.Aes.RISCV64.chain out) s₀ fun s' =>
+      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+        (n = 0 ∧ s'.mem = s₀.mem ∨ ∃ s, Res s ∧
+          s'.mem = (s.mem.writeW St (s.gpr (q 0))).writeW (St + 8) (s.gpr (q 4))) := by
+    cases out
+    · refine frame_wp hp' fun s X b hsF => WP.block_nil (WP.mono (runLoop s X b hsF) fun t
+        ⟨addr, base, rd, wr, sp, frame, result⟩ => WP.block_nil ⟨base, addr, rd, wr, sp, frame, result⟩)
+    · refine callFrame_wp hp' (fun u h => ?_) fun s₉ s₂ X b hsF saved => ?_
+      · exact ⟨(regBlock_congr (u.other _ (by decide)) (u.other _ (by decide))).trans h.1, u.mem ▸ h.2⟩
+      · refine WP.block_nil (WP.mono (runLoop s₂ X b hsF) fun t
+          ⟨addr, base, rd, wr, sp, frame, result⟩ => WP.block_nil
+            ⟨base, addr.trans saved.gpr, rd.trans saved.rd, wr.trans saved.wr, sp.trans saved.sp,
+              saved.mem ▸ frame, result⟩)
+  refine WP.mono frameOk fun s' ⟨hg, hra, hm⟩ => ⟨hg, hra, ?_⟩
+  rcases hm with ⟨hn0, hmem⟩ | ⟨s, ⟨hst, hdat⟩, hmem⟩
+  · refine ⟨?_, fun _ => ?_⟩
+    · show Spec.Aes.bytesAt s'.mem St 16 = Spec.Cmac.chain _ _ (Spec.Cmac.blocksAt s₀.mem D 16 n)
+      rw [hmem, show n = 0 from hn0]; rfl
+    · show Spec.Cbc.blocksAt s'.mem D n = Spec.Cbc.encrypt _ _ (Spec.Cbc.blocksAt s₀.mem D n)
+      rw [hmem, show n = 0 from hn0]; rfl
+  refine ⟨?_, fun ho => ?_⟩
+  · show Spec.Aes.bytesAt s'.mem St 16 = Spec.Cmac.chain _ (Spec.Aes.bytesAt s₀.mem St 16)
+      (Spec.Cmac.blocksAt s₀.mem D 16 n)
+    rw [hmem, bytesAt_writeW2 _ _ _ _ (regBlock_bytes hst), chainSt_eq _ _ _ _ _ n (Nat.le_refl _),
+      List.take_of_length_le (by simp [Spec.Cmac.blocksAt]), AesCbc.bytesAt_toList]
+  · subst ho
+    obtain n16 : 16 * n < 2 ^ 64 := by
+      refine Nat.lt_of_not_le fun hc => dDSt St ?_ (by simp [Region.Contains])
+      simp only [Region.Contains]
+      have := (St - D).isLt
+      omega_using [hc]
+    obtain hd₁₄ : EcbInv s₀.mem s'.mem D n n (chainOutF R w s₀.mem D iv) := by
+      simp only [↓reduceIte] at hdat
+      rw [hmem]
+      refine ecbInv_frame (frame_writeW2 _ _ _ _) (fun r hr => ?_) n16 hdat
+      simp only [List.mem_singleton] at hr; subst hr; exact dDSt
+    show Spec.Cbc.blocksAt s'.mem D n = Spec.Cbc.encrypt _ (Spec.Aes.bytesAt s₀.mem St 16)
+      (Spec.Cbc.blocksAt s₀.mem D n)
+    obtain hb : ∀ m : Mem, Spec.Cbc.blocksAt m D n = (Spec.Aes.statesAt m D n).map Vector.toList := by
+      intro m
+      simp only [Spec.Cbc.blocksAt, Spec.Aes.statesAt, List.map_map, Function.comp_def,
+        AesCbc.bytesAt_toList]
+    rw [hb, statesAt_of_ecbInv hd₁₄, encrypt_eq, Spec.Cbc.blocksAt, List.length_map, List.length_range,
+      List.map_map]
+    refine List.map_congr_left fun j hj => ?_
+    obtain hj := List.mem_range.mp hj
+    simp only [Function.comp_apply, chainOutF]
+    rw [chainSt_eq _ _ _ _ _ (n := n) (j + 1) (by omega_using [hj]), AesCbc.bytesAt_toList]
+    rfl
 
 end VG.Proof.Aes.RISCV64

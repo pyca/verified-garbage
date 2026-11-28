@@ -16,7 +16,7 @@ It is `vg_aes_ctr32`'s code (`Ctr32.lean`) with another group loop: the
 prologue (`roundSb`, `saveRegs`, `maskInit`) and the key loop, which
 bitslices the round keys once into the scratch buffer, are the same; the
 return address is kept in slot `raSlot` and the state's address in `ra`
-during the key loop, then in `a2` across calls to `encrypt4`. The state is loaded
+during key setup, and in `a2` across calls to `encrypt4`. The CBC-MAC loop keeps the cipher inline. The state is loaded
 little-endian a byte at a time (its alignment, and the data's, the
 contracts do not state), in the registers of block 0 (`q 0` and `q 4`)
 across the loop. Each block is XORed into them and `encrypt4` encrypts
@@ -58,10 +58,13 @@ def chainNext : List Instr := [.addi .a3 .a3 16, .addi .a4 .a4 (-1)]
 /-- The four-block cipher shared by the sequential chaining modes. -/
 def encrypt4Call : Prog isa := .call "vg_aes_encrypt4" encrypt4
 
+/-- CBC-MAC keeps the cipher inline for short messages. -/
+def chainCipher (out : Bool) : Prog isa := if out then encrypt4Call else encrypt4
+
 /-- One block: XORed into the state, which is encrypted (and, if `out`,
 stored over the block). -/
 def chainBody (out : Bool) : Prog isa :=
-  .seq (.block chainXor) (.seq encrypt4Call (.block ((if out then chainOut else []) ++ chainNext)))
+  .seq (.block chainXor) (.seq (chainCipher out) (.block ((if out then chainOut else []) ++ chainNext)))
 
 /-- The state stored back (at `ra`), and the return address restored. -/
 def chainStore : List Instr :=
@@ -82,7 +85,8 @@ def callChainFrame (body : Prog isa) (pre post : List Instr) : Prog isa :=
   chainFrame body ([movR .a2 .ra] ++ pre) (post ++ [movR .ra .a2])
 
 /-- The `n` blocks at `data` chained into the state, as above. -/
-def chain (out : Bool) : Prog isa := callChainFrame (chainBody out) [] []
+def chain (out : Bool) : Prog isa :=
+  if out then callChainFrame (chainBody out) [] [] else chainFrame (chainBody out) [] []
 
 /-- A call of the CBC-MAC chain, `vg_cmac_aes_update`'s, an internal function. -/
 def macChainCall : Prog isa := .call "vg_aes_mac_chain" (chain false)
