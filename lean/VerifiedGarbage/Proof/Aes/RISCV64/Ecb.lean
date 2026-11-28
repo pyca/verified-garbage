@@ -275,6 +275,12 @@ def CryptOk (keepsLink : Bool) (crypt4 : Prog isa) (f : Nat → List Byte → Sp
   ∀ {s₀ : State} {X : Addr} {R : Nat} {w : List Byte} {S : Nat → Spec.Aes.State}, EncPre s₀ X R w →
     InRel (Q s₀) S → WP isa crypt4 s₀ fun s => GroupCryptCtx keepsLink s₀ s ∧ InRel (Q s) (fun b => f R w (S b))
 
+/-- A caller may ignore an inline cipher's preserved link. -/
+theorem CryptOk.forgetLink {code : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
+    (hc : CryptOk true code f) : CryptOk false code f := fun hp hin =>
+  WP.mono (hc hp hin) fun _ ⟨ctx, h⟩ =>
+    ⟨⟨ctx.rd, ctx.wr, ctx.sp, fun r hs hk _ => ctx.keep r hs hk (fun _ => rfl), ctx.frame⟩, h⟩
+
 theorem encrypt4_cryptOk : CryptOk true encrypt4 Spec.Aes.cipher := fun hp hin =>
   WP.mono (encrypt4_ok hp hin) fun _ ⟨ctx, bytes⟩ => ⟨GroupCryptCtx.of_ctx ctx, bytes⟩
 

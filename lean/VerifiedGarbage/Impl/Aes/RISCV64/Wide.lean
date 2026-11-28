@@ -45,19 +45,28 @@ def wideStoreTail (store : Nat → List Instr) : Prog isa :=
       (.block []))
     (.block [.li .a4 0]))
 
-/-- One group of (up to) four blocks. -/
-def wideGroup (load store : Nat → List Instr) (crypt4 : Prog isa) : Prog isa :=
+/-- Load a group of up to four blocks. -/
+def wideGroupLoad (load : Nat → List Instr) : Prog isa :=
   .seq (.block [shrI t0 .a4 2])
-    (.seq (.ite (.nonzero t0) (.block (wideLoadFull load)) (wideLoadTail load))
-      (.seq crypt4
-        (.seq (.block [shrI t0 .a4 2])
-          (.ite (.nonzero t0) (.block (wideStoreFull store)) (wideStoreTail store)))))
+    (.ite (.nonzero t0) (.block (wideLoadFull load)) (wideLoadTail load))
 
-/-- One group, by doublewords if the data's address is a multiple of 8. -/
+/-- Store a group of up to four blocks. -/
+def wideGroupStore (store : Nat → List Instr) : Prog isa :=
+  .seq (.block [shrI t0 .a4 2])
+    (.ite (.nonzero t0) (.block (wideStoreFull store)) (wideStoreTail store))
+
+/-- One group of up to four blocks. -/
+def wideGroup (load store : Nat → List Instr) (crypt4 : Prog isa) : Prog isa :=
+  .seq (wideGroupLoad load) (.seq crypt4 (wideGroupStore store))
+
+/-- Use doublewords if the data's address is a multiple of eight. -/
+def wideByAlignment (body : Bool → Prog isa) : Prog isa :=
+  .seq (.block [.logicImm .and t0 .a3 7]) (.ite (.zero t0) (body true) (body false))
+
+/-- The aligned and unaligned paths share the cipher between their loads and stores. -/
 def wideGroupA (load store : Bool → Nat → List Instr) (crypt4 : Prog isa) : Prog isa :=
-  .seq (.block [.logicImm .and t0 .a3 7])
-    (.ite (.zero t0) (wideGroup (load true) (store true) crypt4)
-      (wideGroup (load false) (store false) crypt4))
+  .seq (wideByAlignment fun w => wideGroupLoad (load w))
+    (.seq crypt4 (wideByAlignment fun w => wideGroupStore (store w)))
 
 /-- The state between its registers and its slots. -/
 def wideIn : List Instr :=
@@ -84,7 +93,7 @@ def cbcStore (w : Bool) (k : Nat) : List Instr :=
     [ldS .t2 (cbcPrev k + 1), xorR .t2 .t2 (q (k + 4))] ++ storeLE64W w .t2 t0 t1 .a3 (16 * k + 8) ++
     [ldS .t2 (blkLo k), stS stLo .t2, ldS .t2 (blkLo k + 1), stS (stLo + 1) .t2]
 
-def cbcDecWide : Prog isa := wideA cbcLoad cbcStore decrypt4Call
+def cbcDecWide : Prog isa := wideA cbcLoad cbcStore decrypt4
 def cbcDecWideCall : Prog isa := .call "vg_aes_cbc_dec_wide" cbcDecWide
 
 /-! ## CFB128 decryption -/
@@ -121,8 +130,8 @@ def xtsStore (w : Bool) (k : Nat) : List Instr :=
   [ldS .t2 (blkLo k), xorR .t2 .t2 (q k)] ++ storeLE64W w .t2 t0 t1 .a3 (16 * k) ++
     [ldS .t2 (blkLo k + 1), xorR .t2 .t2 (q (k + 4))] ++ storeLE64W w .t2 t0 t1 .a3 (16 * k + 8)
 
-def xtsEncWide : Prog isa := wideA xtsLoad xtsStore encrypt4Call
-def xtsDecWide : Prog isa := wideA xtsLoad xtsStore decrypt4Call
+def xtsEncWide : Prog isa := wideA xtsLoad xtsStore encrypt4
+def xtsDecWide : Prog isa := wideA xtsLoad xtsStore decrypt4
 def xtsEncWideCall : Prog isa := .call "vg_aes_xts_enc_wide" xtsEncWide
 def xtsDecWideCall : Prog isa := .call "vg_aes_xts_dec_wide" xtsDecWide
 

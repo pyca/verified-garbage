@@ -488,7 +488,7 @@ theorem xtsEncWide_correct {s₀ : State} (hp : (blockKRISCV64 (AesXts.xtsMode t
       (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (blockKRISCV64 (AesXts.xtsMode true)).post s₀ s' := by
   unfold xtsEncWide
-  exact wideA_correct _ encrypt4_callCryptOk hp (xts_ok _ s₀)
+  exact wideA_correct _ encrypt4_cryptOk.forgetLink hp (xts_ok _ s₀)
     (by rw [AesCbc.bytesAt_toList]; exact xts_out true _ _ _ (aesWith_toList' _ _) _ _ _ _)
     (by rw [AesCbc.bytesAt_toList]; exact xts_chain _ _ _ _ _ _ _)
 
@@ -497,7 +497,7 @@ theorem xtsDecWide_correct {s₀ : State} (hp : (blockKRISCV64 (AesXts.xtsMode f
       (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (blockKRISCV64 (AesXts.xtsMode false)).post s₀ s' := by
   unfold xtsDecWide
-  exact wideA_correct _ decrypt4_callCryptOk hp (xts_ok _ s₀)
+  exact wideA_correct _ decrypt4_cryptOk.forgetLink hp (xts_ok _ s₀)
     (by rw [AesCbc.bytesAt_toList]; exact xts_out false _ _ _ (aesInvWith_toList' _ _) _ _ _ _)
     (by rw [AesCbc.bytesAt_toList]; exact xts_chain _ _ _ _ _ _ _)
 
