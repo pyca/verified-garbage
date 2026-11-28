@@ -49,14 +49,15 @@ theorem storeMix_frame (m : Mem) (p : Addr) (a b c d : Fin 128)
     (by simp) v.2.2.2 (inside d)
 
 /-- GB updates the block vector and only the permuted half of scratch. -/
-theorem gbAt_words (s : State) {p : Addr} (hs : Scratch s p) (a b c d : Fin 128) :
-    WP isa (Impl.Argon2.X86_64.gbAt a.val b.val c.val d.val) s fun t =>
+theorem gbAt_words (s : State) {p : Addr} {offset : Nat} (hs : Scratch s p offset) (a b c d : Fin 128)
+    (lo : ∀ i ∈ [a.val, b.val, c.val, d.val], offset ≤ i) :
+    WP isa (Impl.Argon2.X86_64.gbAt a.val b.val c.val d.val offset) s fun t =>
       working t.mem p = Proof.Argon2.mixWords (working s.mem p) a b c d ∧
       Frame [⟨off p 1024, 1024⟩] s.mem t.mem ∧
       (∀ r, r ≠ .r8 → r ≠ .r9 → r ≠ .r10 → r ≠ .r11 →
         r ≠ .rax → r ≠ .rdx → r ≠ .rsi → t.gpr r = s.gpr r) ∧
       t.rd = s.rd ∧ t.wr = s.wr := by
-  refine (gbAt_ok s hs a.isLt b.isLt c.isLt d.isLt).mono ?_
+  refine (gbAt_ok s hs a.isLt b.isLt c.isLt d.isLt lo).mono ?_
   rintro t ⟨hm, hk, hr, hw⟩
   refine ⟨?_, ?_, hk, hr, hw⟩
   · rw [hm, working_storeMix]

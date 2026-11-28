@@ -10,9 +10,8 @@ Baseline scalar instructions. The inputs and output are 1024-byte blocks;
 `rcx` points to the 4096-byte scratch allocation. `[0,1024)` holds R = X XOR Y,
 `[1024,2048)` holds the permuted copy. Once the inputs have been copied,
 `rdi` holds the output pointer across multiplications (which overwrite `rdx`).
-All other working registers are caller-saved. The four words of each GB
-are loaded into `r8`–`r11` and stored back after it. Every address is a
-public pointer plus a fixed offset, and the code has no branches.
+The fixed-count loops save `r12` in the unused part of scratch. The four words of each GB
+are loaded into `r8`–`r11` and stored back after it. The counters and memory cursors depend only on the public pointers and fixed block dimensions.
 -/
 
 @[expose] public section
@@ -22,6 +21,8 @@ namespace VG.Impl.Argon2.X86_64
 open VG.X86_64
 
 def at_ (base : Reg) (offset : Nat) : MemOp := { base, disp := offset }
+
+def atWord (base : Reg) (plane i offset : Nat) : MemOp := at_ base (plane + 8 * (i - offset))
 
 /-- Add with the doubled low-half product. `a` and `b` are distinct from
 `rax`, `rdx` and `rsi`, which are temporaries. -/
@@ -40,45 +41,60 @@ def halfGB (r1 r2 : Nat) : List Instr :=
 def gb : List Instr := halfGB 32 24 ++ halfGB 16 63
 
 /-- GB on words `a,b,c,d` of the permuted scratch block. -/
-def gbAt (a b c d : Nat) : Prog isa :=
+def gbAt (a b c d : Nat) (offset : Nat := 0) : Prog isa :=
   .seq (.block [
-    .mov .r8 (.mem (at_ .rcx (1024 + 8 * a))),
-    .mov .r9 (.mem (at_ .rcx (1024 + 8 * b))),
-    .mov .r10 (.mem (at_ .rcx (1024 + 8 * c))),
-    .mov .r11 (.mem (at_ .rcx (1024 + 8 * d)))]) <|
+    .mov .r8 (.mem (atWord .rcx 1024 a offset)),
+    .mov .r9 (.mem (atWord .rcx 1024 b offset)),
+    .mov .r10 (.mem (atWord .rcx 1024 c offset)),
+    .mov .r11 (.mem (atWord .rcx 1024 d offset))]) <|
   .seq (.block gb) (.block [
-    .store (at_ .rcx (1024 + 8 * a)) .r8,
-    .store (at_ .rcx (1024 + 8 * b)) .r9,
-    .store (at_ .rcx (1024 + 8 * c)) .r10,
-    .store (at_ .rcx (1024 + 8 * d)) .r11])
+    .store (atWord .rcx 1024 a offset) .r8,
+    .store (atWord .rcx 1024 b offset) .r9,
+    .store (atWord .rcx 1024 c offset) .r10,
+    .store (atWord .rcx 1024 d offset) .r11])
 
 /-- P over a row or column selected by `index`. -/
-def permuteAt (index : Fin 16 → Fin 128) : Prog isa :=
-  let step (a b c d : Fin 16) := gbAt (index a).val (index b).val (index c).val (index d).val
+def permuteAt (index : Fin 16 → Fin 128) (offset : Nat := 0) : Prog isa :=
+  let step (a b c d : Fin 16) := gbAt (index a).val (index b).val (index c).val (index d).val offset
   .seq (step 0 4 8 12) <| .seq (step 1 5 9 13) <|
   .seq (step 2 6 10 14) <| .seq (step 3 7 11 15) <|
   .seq (step 0 5 10 15) <| .seq (step 1 6 11 12) <|
   .seq (step 2 7 8 13) (step 3 4 9 14)
 
 /-- Copy one word of X XOR Y to both scratch blocks. -/
-def initWord (i : Nat) : List Instr := [
-  .mov .rax (.mem (at_ .rdi (8 * i))), .alu .xor .rax (.mem (at_ .rsi (8 * i))),
-  .store (at_ .rcx (8 * i)) .rax, .store (at_ .rcx (1024 + 8 * i)) .rax]
+def initWord (i : Nat) (offset : Nat := 0) : List Instr := [
+  .mov .rax (.mem (atWord .rdi 0 i offset)), .alu .xor .rax (.mem (atWord .rsi 0 i offset)),
+  .store (atWord .rcx 0 i offset) .rax, .store (atWord .rcx 1024 i offset) .rax]
 
 /-- XOR the original R into one permuted word and write the output. -/
-def finishWord (i : Nat) : List Instr := [
-  .mov .rax (.mem (at_ .rcx (1024 + 8 * i))), .alu .xor .rax (.mem (at_ .rcx (8 * i))),
-  .store (at_ .rdi (8 * i)) .rax]
+def finishWord (i : Nat) (offset : Nat := 0) : List Instr := [
+  .mov .rax (.mem (atWord .rcx 1024 i offset)), .alu .xor .rax (.mem (atWord .rcx 0 i offset)),
+  .store (atWord .rdi 0 i offset) .rax]
 
-/-- The complete compression function. The input pointers are `rdi,rsi`,
-the output pointer is `rdx`, and scratch is `rcx`. -/
+/-- A fixed count is public regardless of the data the loop transforms. -/
+def counted (r : Reg) (n : Nat) (body : Prog isa) : Prog isa :=
+  .seq (.block [.mov r (.imm (BitVec.ofNat 32 n))])
+    (.loop (.seq body (.block [.alu .sub r (.imm 1)])) .ne)
+
+/-- Copy eight words per iteration so the pointer updates are amortized. -/
+def initLoop : Prog isa :=
+  .seq (counted .r9 16 (.block ((List.range 8).flatMap (fun i => initWord i) ++
+      [.alu .add .rdi (.imm 64), .alu .add .rsi (.imm 64), .alu .add .rcx (.imm 64)])))
+    (.block [.alu .sub .rcx (.imm 1024)])
+
+def finishLoop : Prog isa :=
+  counted .r9 16 (.block ((List.range 8).flatMap (fun i => finishWord i) ++
+    [.alu .add .rdi (.imm 64), .alu .add .rcx (.imm 64)]))
+
+def permuteLoop (index : Fin 16 → Fin 128) (stride : Nat) : Prog isa :=
+  .seq (counted .r12 8 (.seq (permuteAt index) (.block [.alu .add .rcx (.imm (BitVec.ofNat 32 stride))])))
+    (.block [.alu .sub .rcx (.imm (BitVec.ofNat 32 (8 * stride)))])
+
 def compress : Prog isa :=
-  .seq (.block ((List.range 128).flatMap initWord)) <|
-  .seq (.block [.mov .rdi (.reg .rdx)]) <|
-  .seq ((List.finRange 8).foldr (fun row rest =>
-    .seq (permuteAt (Spec.Argon2.rowIndex row)) rest) (.block [])) <|
-  .seq ((List.finRange 8).foldr (fun col rest =>
-    .seq (permuteAt (Spec.Argon2.colIndex col)) rest) (.block [])) <|
-  .block ((List.range 128).flatMap finishWord)
+  .seq initLoop <|
+  .seq (.block [.mov .rdi (.reg .rdx), .store (at_ .rcx 2048) .r12]) <|
+  .seq (permuteLoop (Spec.Argon2.rowIndex 0) 128) <|
+  .seq (permuteLoop (Spec.Argon2.colIndex 0) 16) <|
+  .seq (.block [.mov .r12 (.mem (at_ .rcx 2048))]) finishLoop
 
 end VG.Impl.Argon2.X86_64
