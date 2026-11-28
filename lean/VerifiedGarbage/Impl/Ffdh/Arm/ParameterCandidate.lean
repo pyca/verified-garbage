@@ -93,20 +93,16 @@ def shapeP : Prog isa := seqs [
   shapeMasks,
   .block shapeFirst, .block shapeLast]
 
-/-- The small-prime table is beyond the 28 arrays the shared round uses. -/
-def tablePointer : List Instr :=
-  [.ldrSp .r0 0, .ldrSp .r7 12, .dp .add .r7 .r7 (.imm 7), .mov .r7 (.shifted .r7 .lsr 3),
-    .dp .add .r7 .r7 (.imm 2), .mov .r7 (.shifted .r7 .lsl 3),
-    .mov .r11 (.imm 34), .mul .r11 .r11 .r7, .dp .add .r11 .r11 (.reg .r0),
-    .dp .add .r11 .r11 (.imm 256)]
+/-- The sieve reads one 32-bit slot per prime. -/
+def trialWords : List (BitVec 64) := (List.range 512).map fun j =>
+  BitVec.ofNat 32 (VG.Impl.RsaKeyGen.tabEntry (2 * j + 1)) ++
+  BitVec.ofNat 32 (VG.Impl.RsaKeyGen.tabEntry (2 * j))
+
+def trialSym : String := "VG_FFDH_TRIAL_PRIMES"
+def trialConsts : List (String × List (BitVec 64)) := [(trialSym, trialWords)]
 
 /-- RSA's requested-width trial bound, shared by p and q. -/
 def trialCount (octets : Nat) : Nat := if octets ≤ 128 then 512 else 1024
-
-def tableWrites (count : Nat) : List Instr := (List.range count).flatMap fun j =>
-  [.movw .r1 (BitVec.ofNat 16 (VG.Impl.RsaKeyGen.tabEntry j)), .str .r1 .r11 (4 * j)]
-
-def tableWrite : List Instr := tablePointer ++ tableWrites 1024
 
 /-- Consume the next least-significant radix-2^16 digit of the big-endian
 buffer ending at r0, with r1 octets left. The final odd octet is zero-padded. -/
@@ -174,7 +170,15 @@ def sieveInitRegisters : List Instr :=
 
 def sieveInitTail : List Instr := sieveInitRegisters ++ save .r1 64
 
-def sieveInit : Prog isa := .seq (.block tablePointer) (.block sieveInitTail)
+/-- Preserve the 64-byte placement of the sieve instructions in ARM and Thumb
+when replacing the immediate table initialization. The two instructions have
+different widths in Thumb and both leave the table pointer and flags intact. -/
+def sieveLocation : List Instr :=
+  [.adrSym .r11 trialSym] ++
+    List.replicate 5 (.mov .r11 (.reg .r11)) ++
+    List.replicate 12 (.dp .add .r11 .r11 (.imm 0))
+
+def sieveInit : Prog isa := .seq (.block sieveLocation) (.block sieveInitTail)
 
 def sieveFlag : Prog isa :=
   .ite .eq (.block ([.mov .r1 (.imm 1)] ++ save .r1 64)) (.block [])
@@ -370,7 +374,7 @@ def screenedTests (op : Nat → Nat → Nat → Prog isa) (name : String) (body 
 
 def tests (op : Nat → Nat → Nat → Prog isa) (name : String) (body : Prog isa) : Prog isa := screenedTests op name body
 
-def screenPair (op : Nat → Nat → Nat → Prog isa) (name : String) (body : Prog isa) : Prog isa := seqs [.block tableWrite, pairSieve,
+def screenPair (op : Nat → Nat → Nat → Prog isa) (name : String) (body : Prog isa) : Prog isa := seqs [pairSieve,
   .ite .eq (tests op name body) finRejected]
 
 def screenP (op : Nat → Nat → Nat → Prog isa) (name : String) (body : Prog isa) : Prog isa := seqs [.block qOdd,

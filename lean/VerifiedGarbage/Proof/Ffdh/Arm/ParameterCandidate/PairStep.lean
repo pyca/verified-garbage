@@ -113,11 +113,10 @@ section
 namespace VG.Proof.Ffdh.Arm.ParameterCandidate
 open VG.Impl.Ffdh.Arm.ParameterCandidate (trialCount)
 open VG VG.Arm VG.Proof.Mont VG.Proof.Bignum.Arm VG.Proof.X25519.Arm
-open VG.Proof.Rsa.Mont (arrAt)
 
 theorem pairEntry_ok {s : State} {dst base : BitVec 32} {n i : Nat}
     (h : SieveContext dst base n s) (bound : i < (trialCount n))
-    (cursor : s.gpr .r10 = base + BitVec.ofNat 32 (arrAt ((n + 7) / 8) 34 + 4 * i)) :
+    (cursor : s.gpr .r10 = base + BitVec.ofNat 32 (4 * i)) :
     WP isa (.block VG.Impl.Ffdh.Arm.ParameterCandidate.pairEntry) s fun t =>
       (t.gpr .r7 = BitVec.ofNat 32 (VG.Impl.RsaKeyGen.tabEntry i) ∧
         t.mem = s.mem) ∧
@@ -125,14 +124,14 @@ theorem pairEntry_ok {s : State} {dst base : BitVec 32} {n i : Nat}
   have limitBound := trialCount_bound n
   have indexBound : i < 1024 := by omega_using [bound, limitBound]
   have read := h.tableReadable i indexBound
-  have word : s.mem.readW (off (State.addr base) (arrAt ((n + 7) / 8) 34 + 4 * i)) 32 =
+  have word : s.mem.readW (off (State.addr base) (4 * i)) 32 =
       BitVec.ofNat 32 (VG.Impl.RsaKeyGen.tabEntry i) := by
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := tableEntry_small indexBound; omega_using [this] :
       VG.Impl.RsaKeyGen.tabEntry i < 2 ^ 32)]
     exact h.table i indexBound
-  have address : State.addr (base + BitVec.ofNat 32 (arrAt ((n + 7) / 8) 34 + 4 * i)) =
-      off (State.addr base) (arrAt ((n + 7) / 8) 34 + 4 * i) :=
+  have address : State.addr (base + BitVec.ofNat 32 (4 * i)) =
+      off (State.addr base) (4 * i) :=
     VG.Arm.addr_add (by have := h.tableFits; omega_using [indexBound, this])
   refine withRest_all [.r7] ?_ (by rfl) (by rfl)
   unfold VG.Impl.Ffdh.Arm.ParameterCandidate.pairEntry
@@ -499,7 +498,7 @@ open VG.Impl.Ffdh.Arm.ParameterCandidate (trialCount)
 
 theorem pairTrials_ok {s : State} {dst base : BitVec 32} {n value i : Nat}
     (ctx : SieveContext dst base n s) (more : i<trialCount n)
-    (cursor : s.gpr .r10=base+BitVec.ofNat 32 (Proof.Rsa.Mont.arrAt ((n+7)/8) 34+4*i))
+    (cursor : s.gpr .r10=base+BitVec.ofNat 32 (4*i))
     (number : Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr dst) n)=value) :
     WP isa VG.Impl.Ffdh.Arm.ParameterCandidate.pairTrials s fun t =>
       t.z=(value%VG.Impl.RsaKeyGen.tabEntry i==0 ||
@@ -585,10 +584,10 @@ theorem pairActiveStep_ok {s0 s : State} {dst base : BitVec 32} {n value i : Nat
   refine WP.block_nil ⟨⟨ctxA.after_memory memT restT,by omega_using [more],?_,?_,?_,?_,?_,
     (inv.rest.trans through).trans (restT.mono (by simp [sieveRegs]))⟩,?_⟩
   · rw [cursorT,restA.gpr .r10 (by simp),restV.gpr .r10 (by simp),inv.cursor]
-    change (base+BitVec.ofNat 32 (Proof.Rsa.Mont.arrAt ((n+7)/8) 34+4*i))+BitVec.ofNat 32 4 = _
+    change (base+BitVec.ofNat 32 (4*i))+BitVec.ofNat 32 4 = _
     rw [BitVec.add_assoc,BitVec.ofNat_add_ofNat]
-    have offset : Proof.Rsa.Mont.arrAt ((n+7)/8) 34+4*i+4 =
-        Proof.Rsa.Mont.arrAt ((n+7)/8) 34+4*(i+1) := by omega_using []
+    have offset : 4*i+4 =
+        4*(i+1) := by omega_using []
     rw [offset]
   · simpa only [show trialCount n-i-1=trialCount n-(i+1) by omega_using []] using countT
   · rw [divides,←pairAny_succ] at badA
@@ -636,11 +635,11 @@ theorem pairStep_ok {s0 s : State} {dst base : BitVec 32} {n value i : Nat}
     refine ⟨⟨invU.context.after_memory mem restT, Nat.le_refl _, ?_, ?_, ?_, ?_, ?_,
       invU.rest.trans (restT.mono (by simp [sieveRegs]))⟩, last⟩
     · rw [cursor, invU.cursor, invU.count, BitVec.shiftLeft_eq_mul_twoPow]
-      change (base + BitVec.ofNat 32 (Proof.Rsa.Mont.arrAt ((n+7)/8) 34+4*i)) +
+      change (base + BitVec.ofNat 32 (4*i)) +
         BitVec.ofNat 32 (trialCount n-i)*BitVec.ofNat 32 4 = _
       rw [BitVec.ofNat_mul_ofNat,BitVec.add_assoc,BitVec.ofNat_add_ofNat]
-      have offset : Proof.Rsa.Mont.arrAt ((n+7)/8) 34+4*i+(trialCount n-i)*4 =
-          Proof.Rsa.Mont.arrAt ((n+7)/8) 34+4*trialCount n := by
+      have offset : 4*i+(trialCount n-i)*4 =
+          4*trialCount n := by
         have := inv.index
         omega_using [more]
       rw [offset]

@@ -29,9 +29,6 @@ theorem shapeFirstTail_taint : CandidateCert [.r4]
 theorem shapeLastTail_taint : CandidateCert [.r4, .r5]
     (.block (VG.Impl.Ffdh.Arm.ParameterCandidate.shapeLast.drop 1)) := ⟨_, by taint_decide⟩
 
-theorem tableWrites_taint : CandidateCert [.r11]
-    (.block (VG.Impl.Ffdh.Arm.ParameterCandidate.tableWrites 1024)) := ⟨_, by taint_decide⟩
-
 theorem clearOutputLoop_taint : CandidateCert [.r0, .lr] VG.Impl.Ffdh.Arm.Domain.GenerateKey.zeros := ⟨_, by taint_decide⟩
 
 theorem finishTail_taint (status : Nat) (bound : status ≤ 2) : CandidateCert [.r2]

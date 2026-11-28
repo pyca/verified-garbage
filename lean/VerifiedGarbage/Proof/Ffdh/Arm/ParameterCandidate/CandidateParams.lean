@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.SavedFrame
+public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.Table
 public import VerifiedGarbage.Proof.Framework.Arm.CallF
 public import VerifiedGarbage.Spec.Ffdh
 public import VerifiedGarbage.Spec.Rsa.Contract
@@ -16,6 +17,7 @@ structure CandidateParams where
   usedPtr : BitVec 32
   tape : BitVec 32
   base : BitVec 32
+  trialBase : BitVec 32
   bits : Nat
   generator : Nat
   capacity : Nat
@@ -63,6 +65,12 @@ def candidateRegions (p : CandidateParams) (sp : BitVec 32) : List Region :=
   [⟨State.addr p.out, p.length⟩, ⟨State.addr p.base, 8 * p.capacity⟩,
     FrameStack.belowA sp 104, ⟨State.addr (sp + 40#32), 28⟩]
 
+structure TrialSeparate (p : CandidateParams) (sp : BitVec 32) : Prop where
+  output : (trialRegion p.trialBase).Disjoint ⟨State.addr p.out, p.length⟩
+  scratch : (trialRegion p.trialBase).Disjoint ⟨State.addr p.base, 8 * p.capacity⟩
+  below : (trialRegion p.trialBase).Disjoint (FrameStack.belowA sp 104)
+  locals : (trialRegion p.trialBase).Disjoint ⟨State.addr sp, 72⟩
+
 structure CandidateContext (p : CandidateParams) (consumed : Nat) (s : State) : Prop where
   saved : SavedFrame (candidateValues p consumed) candidateSlots s
   workspace : VG.Proof.Bignum.Arm.Workspace s p.base (8 * p.capacity)
@@ -80,5 +88,8 @@ structure CandidateContext (p : CandidateParams) (consumed : Nat) (s : State) : 
   belowUsed : (FrameStack.belowA s.sp 104).Disjoint ⟨State.addr p.usedPtr, 8⟩
   belowScratch : (FrameStack.belowA s.sp 104).Disjoint ⟨State.addr p.base, 8 * p.capacity⟩
   belowTape : (FrameStack.belowA s.sp 104).Disjoint ⟨State.addr p.tape, p.bytes.length⟩
+
+  trial : TrialReady p.trialBase s
+  trialSeparate : TrialSeparate p s.sp
 
 end VG.Proof.Ffdh.Arm.ParameterCandidate

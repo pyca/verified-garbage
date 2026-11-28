@@ -54,7 +54,7 @@ theorem CandidateContext.after_frame {s t : State} {p : CandidateParams} {consum
           (r := ⟨State.addr (s.sp + BitVec.ofNat 32 d), 4⟩) (Region.contains_self _ _)
           (h.saved_separate fit) (by decide)]
         exact (h.saved.saved d hd).trans (values_other p consumed next d count)
-  refine ⟨saved, h.workspace.congr rest.wr, ?_, ?_, ?_, ?_, bound, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨saved, h.workspace.congr rest.wr, ?_, ?_, ?_, ?_, bound, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [rest.wr]; exact h.outputWrite
   · rw [rest.wr]; exact h.usedWrite
   · rw [rest.rd, rest.wr]; exact h.tapeRead
@@ -76,6 +76,16 @@ theorem CandidateContext.after_frame {s t : State} {p : CandidateParams} {consum
   · rw [rest.sp]; exact h.belowUsed
   · rw [rest.sp]; exact h.belowScratch
   · rw [rest.sp]; exact h.belowTape
+  · refine h.trial.after_frame changed rest.rd ?_
+    intro r hr
+    simp only [candidateRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl
+    · exact h.trialSeparate.output
+    · exact h.trialSeparate.scratch
+    · exact h.trialSeparate.below
+    · rw [VG.Arm.addr_add (by have := h.saved.space.nowrap; omega_using [this])]
+      exact h.trialSeparate.locals.sub_right (Offset.sub_base _ (by decide : 40 + 28 ≤ 72))
+  · rw [rest.sp]; exact h.trialSeparate
 
 theorem CandidateContext.after_memory {s t : State} {p : CandidateParams} {consumed : Nat} {rs : List Reg}
     (h : CandidateContext p consumed s) (memory : t.mem = s.mem) (rest : Rest rs s t) :

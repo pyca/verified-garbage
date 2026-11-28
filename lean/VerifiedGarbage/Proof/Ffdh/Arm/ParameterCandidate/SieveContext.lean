@@ -55,7 +55,6 @@ end
 @[expose] public section
 namespace VG.Proof.Ffdh.Arm.ParameterCandidate
 open VG VG.Arm VG.Proof.Mont VG.Proof.Bignum.Arm VG.Proof.X25519.Arm
-open VG.Proof.Rsa.Mont (arrAt)
 
 def sieveRegs : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r10, .r11, .r12]
 
@@ -64,12 +63,11 @@ def sieveLocal (sp : BitVec 32) : Region := ⟨State.addr (sp + 64#32), 4⟩
 structure SieveContext (dst base : BitVec 32) (n : Nat) (s : State) : Prop where
   read : ReadContext dst n s
   widthBound : n ≤ 1024
-  savedBase : s.mem.readW (State.addr s.sp) 32 = base
-  tableFits : base.toNat + (arrAt ((n + 7) / 8) 34 + 4096) ≤ 2 ^ 32
-  table : TableData base n s.mem
+  tableFits : base.toNat + 4096 ≤ 2 ^ 32
+  table : TableData base s.mem
   tableReadable : ∀ i < 1024, InRegions (s.rd ++ s.wr)
-    (off (State.addr base) (arrAt ((n + 7) / 8) 34 + 4 * i)) 4
-  tableStack : ∀ i < 1024, (⟨off (State.addr base) (arrAt ((n + 7) / 8) 34 + 4 * i), 4⟩ : Region).Disjoint
+    (off (State.addr base) (4 * i)) 4
+  tableStack : ∀ i < 1024, (⟨off (State.addr base) (4 * i), 4⟩ : Region).Disjoint
     ⟨State.addr s.sp, 72⟩
   outputStack : (⟨State.addr dst, n⟩ : Region).Disjoint ⟨State.addr s.sp, 72⟩
 
@@ -101,23 +99,13 @@ theorem SieveContext.after_frame {s t : State} {dst base : BitVec 32} {n : Nat} 
     subst r
     exact sieveLocal_separate stack (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hd; omega_using [hd]))
   refine ⟨⟨slots, h.read.positive, h.read.countFits, h.read.bufferFits, ?_⟩,
-    h.widthBound, ?_, h.tableFits, ?_, ?_, ?_, ?_⟩
+    h.widthBound, h.tableFits, ?_, ?_, ?_, ?_⟩
   · intro i hi
     rw [rest.rd, rest.wr]
     exact h.read.readable i hi
-  · rw [rest.sp]
-    have equal := changed.readW (a := State.addr (s.sp + BitVec.ofNat 32 0)) (w := 32)
-      (r := ⟨State.addr (s.sp + BitVec.ofNat 32 0), 4⟩)
-      (Region.contains_self _ _) (by
-        intro r hr
-        rw [List.mem_singleton] at hr
-        subst r
-        exact sieveLocal_separate stack (by decide : 0 + 4 ≤ 64)) (by decide)
-    simp only [BitVec.add_zero] at equal
-    exact equal.trans h.savedBase
   · intro i hi
-    have equal := changed.readW (a := off (State.addr base) (arrAt ((n + 7) / 8) 34 + 4 * i)) (w := 32)
-      (r := ⟨off (State.addr base) (arrAt ((n + 7) / 8) 34 + 4 * i), 4⟩)
+    have equal := changed.readW (a := off (State.addr base) (4 * i)) (w := 32)
+      (r := ⟨off (State.addr base) (4 * i), 4⟩)
       (Region.contains_self _ _) (by
         intro r hr
         rw [List.mem_singleton] at hr

@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.CTStep
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.CTLeaf
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.CompareResult
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.Step
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 meta import VerifiedGarbage.Impl.Ffdh.Arm.ParameterSearch
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
 
@@ -34,15 +35,15 @@ def BranchCT (q : SearchPoint) (s : State) : Prop :=
   if continues q then LiveCT (nextPoint q) s ∧ VG.Proof.Ffdh.Arm.KeySearch.lowWord s.mem q.inputs.control 13 = 4#32
   else DoneCT q.inputs s
 
-def BudgetCT (q : SearchPoint) (s : State) : Prop := LiveCT q s ∧
+def BudgetCT (q : SearchPoint) (s : State) : Prop := LiveTrial q s ∧
   isa.eval .eq s = some (decide (q.remaining = 0))
 
-theorem budget_ready (q : SearchPoint) (s : State) (h : LiveCT q s) :
+theorem budget_ready (q : SearchPoint) (s : State) (h : LiveTrial q s) :
     WP isa (.block ([VG.Impl.Ffdh.Arm.ParameterSearch.ldf .r9 0, .ldr .r10 .r4 4] ++
       VG.Impl.Ffdh.Arm.ParameterSearch.budgetGuard)) s (BudgetCT q) := by
-  refine WP.mono h.budget_guard ?_
-  rintro t ⟨⟨live, flag, _⟩, _⟩
-  exact ⟨live, by change some t.z = _; rw [flag]⟩
+  refine WP.mono_syms h.1.budget_guard ?_
+  rintro t ⟨⟨live, flag, _⟩, _⟩ syms
+  exact ⟨⟨live, (congrFun syms _).trans h.2⟩, by change some t.z = _; rw [flag]⟩
 
 theorem branch_pointer {q : SearchPoint} {s : State} (h : BranchCT q s) : s.gpr .r4 = q.inputs.control := by
   by_cases again : continues q
@@ -60,12 +61,12 @@ theorem branch_ready (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
   · intro zero
     have zero' := of_decide_eq_true zero
     have stop : ¬ continues q := by simp [continues, zero']
-    refine WP.mono h.1.exhausted ?_
+    refine WP.mono h.1.1.exhausted ?_
     rintro t ⟨done, _⟩
     exact (by simpa only [BranchCT, stop, ite_false] using (show DoneCT q.inputs t from ⟨_, done⟩))
   · intro nonzero
     have nonzero' := of_decide_eq_false nonzero
-    refine WP.mono (h.1.step backend (Nat.pos_of_ne_zero nonzero')) ?_
+    refine WP.mono (h.1.1.step backend (Nat.pos_of_ne_zero nonzero') h.1.2) ?_
     rintro t ⟨data, _⟩
     cases result : candidateResult q.inputs q.used with
     | none =>
@@ -88,7 +89,7 @@ theorem branch_ct (backend : VG.Proof.Ffdh.Arm.ParameterBackend) :
       (VG.Impl.Ffdh.Arm.ParameterSearch.candidateStep (.call backend.candidateName backend.candidate))) (fun _ _ => True) := by
   refine two_ite (fun _ _ _ hs ht => hs.2.trans ht.2.symm) ?_ ?_
   · exact exhausted_ct.mono (fun _ _ ⟨q, hs, ht, sp⟩ =>
-      ⟨q.inputs, ⟨q.used, q.remaining, hs.1.1⟩, ⟨q.used, q.remaining, ht.1.1⟩, sp⟩) (fun _ _ h => h)
+      ⟨q.inputs, ⟨q.used, q.remaining, hs.1.1.1⟩, ⟨q.used, q.remaining, ht.1.1.1⟩, sp⟩) (fun _ _ h => h)
   · exact (step_ct backend).mono (fun _ _ ⟨q, hs, ht, sp⟩ => ⟨q, hs.1.1, ht.1.1, sp⟩) (fun _ _ h => h)
 
 end VG.Proof.Ffdh.Arm.ParameterSearch
