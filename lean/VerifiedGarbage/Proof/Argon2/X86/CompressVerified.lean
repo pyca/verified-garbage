@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86.Wp
+
 public import VerifiedGarbage.Proof.Argon2.X86.CompressLit
 meta import VerifiedGarbage.Proof.Argon2.X86.CompressLit
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -89,16 +91,147 @@ end
 theorem words_zero {m : Mem} {B : BitVec 32} {f : Nat → BitVec 32} (h : Words m B 0 f 256) :
     blk m B 0 = ofWords f := blk_of_words fun i hi => h i hi
 
+/-- One cursor value per permutation. Moving the cursor changes the encoded
+addresses by the same amount as moving to the next row or column. -/
+private theorem permute_cursor_eq (stride : Nat) (index : Fin 8 → Fin 16 → Fin 128)
+    (move : ∀ i j, 8 * (index i j).val = 8 * (index 0 j).val + stride * i.val) (i : Fin 8) :
+    Impl.Argon2.X86.permuteAt (index i) (stride * i.val) = Impl.Argon2.X86.permuteAt (index 0) := by
+  have off (j : Fin 16) : Impl.Argon2.X86.wOff (index i j).val - stride * i.val =
+      Impl.Argon2.X86.wOff (index 0 j).val := by
+    simp only [Impl.Argon2.X86.wOff]
+    rw [move i j, ← Nat.add_assoc, Nat.add_sub_cancel]
+  simp only [Impl.Argon2.X86.permuteAt, Impl.Argon2.X86.gbAt, off, Nat.sub_zero]
+
+private theorem permutationLoop_ok {s₀ s : State} (hp : Pre s₀)
+    (hs : At (scr s₀) 0 s) (hrd : s.rd = s₀.rd) (hw : Frame [outR s₀, scrR s₀] s₀.mem s.mem)
+    {stride : Nat} (hstride : 0 < stride) (hstride' : stride ≤ 128)
+    (index : Fin 8 → Fin 16 → Fin 128) (injective : ∀ i, Function.Injective (index i))
+    (move : ∀ i j, 8 * (index i j).val = 8 * (index 0 j).val + stride * i.val)
+    (esp : s.gpr .esp = esp₀ s₀) :
+    WP isa (Impl.Argon2.X86.permutationLoop stride (index 0)) s
+      (Step (scr s₀) s ((List.finRange 8).foldl (fun b i => Spec.Argon2.permuteAt (index i) b)
+        (working s.mem (scr s₀)))) := by
+  let B := scr s₀
+  let step := fun b i => Spec.Argon2.permuteAt (index i) b
+  let result := (List.finRange 8).foldl step (working s.mem B)
+  let Inv := fun (i : Nat) (t : State) => At B (stride * i) t ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
+    (∀ r, r ≠ Reg.esi → r ∉ temps → t.gpr r = s.gpr r) ∧ Frame [permR B] s.mem t.mem ∧
+    ((List.finRange 8).drop i).foldl step (working t.mem B) = result
+  have init : Inv 0 s := ⟨by simpa only [Nat.mul_zero] using hs, rfl, rfl, fun _ _ _ => rfl,
+    Frame.refl _ _, by rfl⟩
+  have lim : stride * 8 ≤ 1024 := Nat.mul_le_mul_right 8 hstride'
+  have permSub : ∀ r ∈ [permR B], ∃ q ∈ [outR s₀, scrR s₀], Region.Sub r q := by
+    intro r hr
+    simp only [List.mem_singleton] at hr
+    subst r
+    exact ⟨scrR s₀, by simp, permR_sub hp.scr_fits⟩
+  unfold Impl.Argon2.X86.permutationLoop
+  refine WP.seq (WP.mono (Q := Inv 8) (WP.loop (M := isa) (Q := Inv 8) (fun fuel t => ∃ i < 8, fuel = 8 - i ∧ Inv i t)
+    ?_ 8 s ⟨0, by decide, rfl, init⟩) fun t ht => ?_)
+  · rintro fuel t ⟨i, hi, hfuel, atT, rdT, wrT, regsT, frT, valT⟩
+    let j : Fin 8 := ⟨i, hi⟩
+    have bound : stride * i ≤ 1024 := Nat.le_trans (Nat.mul_le_mul_left _ (Nat.le_of_lt hi)) lim
+    refine WP.seq (WP.mono (Q := Step B t (step (working t.mem B) j)) ?_ fun p pStep => ?_)
+    · rw [← permute_cursor_eq stride index move j]
+      exact permuteAt_ok hp.scr_fits bound (index j) (injective j) atT
+    have espP : p.gpr .esp = esp₀ s₀ := by
+      rw [pStep.keep.gpr _ (by decide), regsT _ (by decide) (by decide), esp]
+    have frP : Frame [permR B] s.mem p.mem := frT.trans pStep.frame
+    have argP : p.mem.readW (addr (esp₀ s₀) 16) 32 = B :=
+      hp.arg_frame (hw.trans (frP.sub permSub)) (by decide) (by decide)
+    refine X86.Wp.wp_addi fun p₁ u₁ => X86.Wp.wp_mov fun p₂ u₂ => X86.Wp.wp_subi fun p₃ u₃ _ _ => ?_
+    have cursor : p₁.gpr .esi = B + BitVec.ofNat 32 (stride * (i + 1)) := by
+      rw [u₁.gpr, pStep.keep.esi, atT.1, Nat.mul_succ, BitVec.ofNat_add, BitVec.add_assoc]
+    have eax : p₃.gpr .eax = B + BitVec.ofNat 32 (stride * (i + 1)) - BitVec.ofNat 32 (8 * stride) := by
+      rw [u₃.gpr, u₂.gpr, cursor]
+    have rdP₃ : p₃.rd = s.rd := by rw [u₃.rd, u₂.rd, u₁.rd, pStep.keep.rd, rdT]
+    have memP₃ : p₃.mem = p.mem := by rw [u₃.mem, u₂.mem, u₁.mem]
+    have espP₃ : p₃.gpr .esp = esp₀ s₀ := by
+      rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), espP]
+    refine wp_movm (ea_of espP₃ 16) (hp.in_arg (rdP₃.trans hrd) (by decide) (by decide)) fun p₄ u₄ =>
+      X86.Wp.wp_cmp fun u flags _ zf => WP.block_nil ?_
+    have ecx : p₄.gpr .ecx = B := by rw [u₄.gpr, memP₃, argP]
+    have eax : p₄.gpr .eax = B + BitVec.ofNat 32 (stride * (i + 1)) - BitVec.ofNat 32 (8 * stride) :=
+      (u₄.other _ (by decide)).trans eax
+    have preserved : ∀ r, r ≠ .esi → r ∉ temps → u.gpr r = s.gpr r := by
+      intro r hesi ht
+      have heax : r ≠ .eax := fun h => ht (h ▸ by decide)
+      have hecx : r ≠ .ecx := fun h => ht (h ▸ by decide)
+      rw [flags.gpr, u₄.other _ hecx, u₃.other _ heax, u₂.other _ heax, u₁.other _ hesi,
+        pStep.keep.gpr _ ht, regsT _ hesi ht]
+    have uMem : u.mem = p.mem := flags.mem.trans (u₄.mem.trans memP₃)
+    have uAt : At B (stride * (i + 1)) u :=
+      ⟨by rw [flags.gpr, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), cursor],
+        by rw [flags.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr, pStep.keep.wr]; exact atT.2⟩
+    have tail : ((List.finRange 8).drop (i + 1)).foldl step (working u.mem B) = result := by
+      have hlt : i < (List.finRange 8).length := by simpa using hi
+      have hj : (List.finRange 8)[i] = j := by apply Fin.ext; simp [j]
+      rw [List.drop_eq_getElem_cons hlt, List.foldl_cons, hj] at valT
+      rw [uMem, pStep.working]
+      exact valT
+    have inv : Inv (i + 1) u := ⟨uAt, flags.rd.trans (u₄.rd.trans rdP₃),
+      by rw [flags.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr, pStep.keep.wr, wrT], preserved, uMem ▸ frP, tail⟩
+    by_cases done : i + 1 = 8
+    · have zv : u.zf = some true := by
+        rw [zf, eax, ecx, done, Nat.mul_comm stride 8,
+          show B + BitVec.ofNat 32 (8 * stride) - BitVec.ofNat 32 (8 * stride) - B = 0 by bv_omega]
+        rfl
+      exact .inl ⟨by change u.zf.map (!·) = _; rw [zv]; rfl, done ▸ inv⟩
+    · have ine : stride * (i + 1) ≠ 8 * stride := by
+        rw [Nat.mul_comm 8 stride]
+        exact fun eq => done (Nat.eq_of_mul_eq_mul_left hstride eq)
+      have bne : BitVec.ofNat 32 (stride * (i + 1)) ≠ BitVec.ofNat 32 (8 * stride) := by
+        intro eq
+        have e := congrArg BitVec.toNat eq
+        have h1 : stride * (i + 1) < 2 ^ 32 := by
+          exact Nat.lt_of_le_of_lt
+            (Nat.le_trans (Nat.mul_le_mul_left stride (show i + 1 ≤ 8 by omega_using [hi])) lim)
+            (by decide)
+        have h2 : 8 * stride < 2 ^ 32 := by rw [Nat.mul_comm]; omega_using [lim]
+        simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2] at e
+        exact ine e
+      have zv : u.zf = some false := by
+        rw [zf, eax, ecx]
+        have h : B + BitVec.ofNat 32 (stride * (i + 1)) - BitVec.ofNat 32 (8 * stride) - B ≠ 0 := by
+          intro eq
+          exact bne (by bv_omega)
+        simpa only [beq_eq_false_iff_ne, Option.some.injEq] using h
+      exact .inr ⟨by change u.zf.map (!·) = _; rw [zv]; rfl, 8 - (i + 1),
+        by omega_using [hi, hfuel], i + 1, by omega_using [hi, done], rfl, inv⟩
+  · obtain ⟨atT, rdT, wrT, regsT, frT, valT⟩ := ht
+    refine X86.Wp.wp_subi fun u cursor _ _ => WP.block_nil ?_
+    have esiU : u.gpr .esi = s.gpr .esi := by
+      rw [cursor.gpr, atT.1, Nat.mul_comm stride 8, hs.1]
+      change B + BitVec.ofNat 32 (8 * stride) - BitVec.ofNat 32 (8 * stride) = B + 0#32
+      bv_omega
+    refine ⟨⟨fun r ht => ?_, cursor.rd.trans rdT, cursor.wr.trans wrT⟩, ?_, cursor.mem ▸ frT⟩
+    · by_cases hr : r = .esi
+      · exact hr ▸ esiU
+      · exact (cursor.other _ hr).trans (regsT r hr ht)
+    · rw [cursor.mem]
+      have hd : (List.finRange 8).drop 8 = [] := by decide
+      rw [hd, List.foldl_nil] at valT
+      exact valT
+
 theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa Impl.Argon2.X86.compress s₀ fun t => abiPreserved s₀ t ∧ compressX86.post s₀ t := by
   have fits := hp.scr_fits
   unfold Impl.Argon2.X86.compress Impl.Argon2.X86.rounds
   refine WP.seq (WP.block_append ((prologue_ok hp).mono fun s₁ h₁ =>
     (init_ok hp h₁ 256 (Nat.le_refl _)).mono fun s₂ h₂ => ?_))
-  have A₂ : At (scr s₀) s₂ := ⟨h₂.esi, hp.acc h₂.wr⟩
-  refine WP.seq (WP.seq ((rounds_ok fits rowIndex Proof.Argon2.rowIndex_injective (List.finRange 8)
-    A₂).mono fun s₃ st₃ => (rounds_ok fits colIndex Proof.Argon2.colIndex_injective
-      (List.finRange 8) (A₂.of_step st₃)).mono fun s₄ st₄ => ?_))
+  have A₂ : At (scr s₀) 0 s₂ := ⟨by simpa using h₂.esi, hp.acc h₂.wr⟩
+  have esp₂ : s₂.gpr .esp = esp₀ s₀ := h₂.regs _ (by decide) (by decide) (by decide) (by decide)
+  have fr : ∀ r ∈ [permR (scr s₀)], ∃ q ∈ [outR s₀, scrR s₀], Region.Sub r q := by
+    intro r hr
+    simp only [List.mem_singleton] at hr
+    subst r
+    exact ⟨scrR s₀, by simp, permR_sub fits⟩
+  refine WP.seq (WP.seq ((permutationLoop_ok hp A₂ h₂.rd h₂.frame (by decide) (by decide) rowIndex
+    Proof.Argon2.rowIndex_injective (fun i j => by simp [rowIndex]; omega_arith) esp₂).mono fun s₃ st₃ =>
+      (permutationLoop_ok hp (A₂.of_step st₃) (st₃.keep.rd.trans h₂.rd) (h₂.frame.trans (st₃.frame.sub fr))
+        (by decide) (by decide) colIndex Proof.Argon2.colIndex_injective
+        (fun i j => by simp [colIndex]; omega_arith) ((st₃.keep.gpr _ (by decide)).trans esp₂)).mono
+          fun s₄ st₄ => ?_))
   have k₄ := st₃.keep.trans st₄.keep
   have pf : Frame [permR (scr s₀)] s₂.mem s₄.mem := st₃.frame.trans st₄.frame
   have f₄ : Frame [outR s₀, scrR s₀] s₀.mem s₄.mem :=
