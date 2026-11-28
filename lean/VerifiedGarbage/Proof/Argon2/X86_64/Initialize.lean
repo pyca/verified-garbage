@@ -19,40 +19,44 @@ namespace VG.Proof.Argon2.X86_64
 
 open VG VG.X86_64 VG.Impl.Argon2.X86_64
 
-theorem initWord_ok (s : State) {p : Addr} (hs : Scratch s p) (i : Fin 128)
-    (hx : InRegions (s.rd ++ s.wr) (off (s.gpr .rdi) (8 * i.val)) 8)
-    (hy : InRegions (s.rd ++ s.wr) (off (s.gpr .rsi) (8 * i.val)) 8) :
-    let v := s.mem.readW (off (s.gpr .rdi) (8 * i.val)) 64 ^^^
-      s.mem.readW (off (s.gpr .rsi) (8 * i.val)) 64
-    WP isa (.block (initWord i.val)) s fun t =>
+theorem initWord_ok (s : State) {p : Addr} {offset : Nat} (hs : Scratch s p offset) (i : Fin 128) (lo : offset ≤ i.val)
+    (hx : InRegions (s.rd ++ s.wr) (off (s.gpr .rdi) (8 * (i.val - offset))) 8)
+    (hy : InRegions (s.rd ++ s.wr) (off (s.gpr .rsi) (8 * (i.val - offset))) 8) :
+    let v := s.mem.readW (off (s.gpr .rdi) (8 * (i.val - offset))) 64 ^^^
+      s.mem.readW (off (s.gpr .rsi) (8 * (i.val - offset))) 64
+    WP isa (.block (initWord i.val offset)) s fun t =>
       t.mem = (s.mem.writeW (off p (8 * i.val)) v).writeW (off p (1024 + 8 * i.val)) v ∧
       (∀ r, r ≠ .rax → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   dsimp only
   have w1 := hs.write (d := 8 * i.val) (n := 8) (by omega_using [])
   have w2 := hs.write (d := 1024 + 8 * i.val) (n := 8) (by omega_using [])
+  have addr0 : off (cursor p offset) (8 * (i.val - offset)) = off p (8 * i.val) := by
+    simpa only [Nat.zero_add] using cursor_word p lo 0
   apply WP.of_runBlock
   simp only [initWord, runBlock_cons, runStep_some, runBlock_nil, reduceExec, readSrc,
-    State.load64, State.store64, execAlu, ea_at,
+    State.load64, State.store64, execAlu, atWord, ea_at,
     RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg,
     RegUpd.gpr_arithFlags, RegUpd.mem_arithFlags, RegUpd.rd_arithFlags, RegUpd.wr_arithFlags,
-    hs.reg, hx, hy, w1, w2, reduceCtorEq, ite_true, ite_false,
+    hs.cursorReg, addr0, cursor_word p lo 1024, Nat.zero_add, hx, hy, w1, w2, reduceCtorEq, ite_true, ite_false,
     Option.map_some, Option.bind_some, Option.some.injEq, exists_eq_left']
   exact ⟨trivial, fun r hr => by simp only [hr, ite_false], trivial, trivial⟩
 
-theorem finishWord_ok (s : State) {p : Addr} (hs : Scratch s p) (i : Fin 128)
-    (hout : InRegions s.wr (off (s.gpr .rdi) (8 * i.val)) 8) :
-    WP isa (.block (finishWord i.val)) s fun t =>
-      t.mem = s.mem.writeW (off (s.gpr .rdi) (8 * i.val))
+theorem finishWord_ok (s : State) {p : Addr} {offset : Nat} (hs : Scratch s p offset) (i : Fin 128) (lo : offset ≤ i.val)
+    (hout : InRegions s.wr (off (s.gpr .rdi) (8 * (i.val - offset))) 8) :
+    WP isa (.block (finishWord i.val offset)) s fun t =>
+      t.mem = s.mem.writeW (off (s.gpr .rdi) (8 * (i.val - offset)))
         (word s.mem p i.val ^^^ s.mem.readW (off p (8 * i.val)) 64) ∧
       (∀ r, r ≠ .rax → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   have r1 := hs.read (d := 8 * i.val) (n := 8) (by omega_using [])
   have r2 := hs.read (d := 1024 + 8 * i.val) (n := 8) (by omega_using [])
+  have addr0 : off (cursor p offset) (8 * (i.val - offset)) = off p (8 * i.val) := by
+    simpa only [Nat.zero_add] using cursor_word p lo 0
   apply WP.of_runBlock
   simp only [finishWord, runBlock_cons, runStep_some, runBlock_nil, reduceExec, readSrc,
-    State.load64, State.store64, execAlu, ea_at,
+    State.load64, State.store64, execAlu, atWord, ea_at,
     RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg,
     RegUpd.gpr_arithFlags, RegUpd.mem_arithFlags, RegUpd.rd_arithFlags, RegUpd.wr_arithFlags,
-    hs.reg, hout, r1, r2, reduceCtorEq, ite_true, ite_false,
+    hs.cursorReg, addr0, cursor_word p lo 1024, Nat.zero_add, hout, r1, r2, reduceCtorEq, ite_true, ite_false,
     Option.map_some, Option.bind_some, Option.some.injEq, exists_eq_left']
   exact ⟨trivial, fun r hr => by simp only [hr, ite_false], trivial, trivial⟩
 
@@ -78,20 +82,23 @@ theorem CopyKeeps.refl (s : State) : CopyKeeps s s := ⟨fun _ _ => rfl, rfl, rf
 theorem CopyKeeps.trans {s t u : State} (h : CopyKeeps s t) (h' : CopyKeeps t u) : CopyKeeps s u :=
   ⟨fun r hr => (h'.1 r hr).trans (h.1 r hr), h'.2.1.trans h.2.1, h'.2.2.trans h.2.2⟩
 
-theorem Scratch.of_copy {s t : State} {p : Addr} (hs : Scratch s p) (h : CopyKeeps s t) :
-    Scratch t p := ⟨(h.1 .rcx (by decide)).trans hs.reg, h.2.2 ▸ hs.wr⟩
+theorem Scratch.of_copy {s t : State} {p : Addr} {offset : Nat} (hs : Scratch s p offset)
+    (h : CopyKeeps s t) : Scratch t p offset := ⟨(h.1 .rcx (by decide)).trans hs.cursorReg, h.2.2 ▸ hs.wr⟩
 
-structure Inputs (s : State) (x y p : Addr) : Prop where
-  xreg : s.gpr .rdi = x
-  yreg : s.gpr .rsi = y
+structure Inputs (s : State) (x y p : Addr) (offset : Nat := 0) : Prop where
+  xCursor : s.gpr .rdi = cursor x offset
+  yCursor : s.gpr .rsi = cursor y offset
   xread : (⟨x, 1024⟩ : Region) ∈ s.rd ++ s.wr
   yread : (⟨y, 1024⟩ : Region) ∈ s.rd ++ s.wr
   xsep : (⟨x, 1024⟩ : Region).Disjoint ⟨p, 4096⟩
   ysep : (⟨y, 1024⟩ : Region).Disjoint ⟨p, 4096⟩
 
-theorem Inputs.of_copy {s t : State} {x y p : Addr} (h : Inputs s x y p) (hk : CopyKeeps s t) :
-    Inputs t x y p := ⟨(hk.1 .rdi (by decide)).trans h.xreg,
-      (hk.1 .rsi (by decide)).trans h.yreg, by simpa only [hk.2.1, hk.2.2] using h.xread,
+theorem Inputs.xreg {s : State} {x y p : Addr} (h : Inputs s x y p) : s.gpr .rdi = x := h.xCursor
+theorem Inputs.yreg {s : State} {x y p : Addr} (h : Inputs s x y p) : s.gpr .rsi = y := h.yCursor
+
+theorem Inputs.of_copy {s t : State} {x y p : Addr} {offset : Nat} (h : Inputs s x y p offset)
+    (hk : CopyKeeps s t) : Inputs t x y p offset := ⟨(hk.1 .rdi (by decide)).trans h.xCursor,
+      (hk.1 .rsi (by decide)).trans h.yCursor, by simpa only [hk.2.1, hk.2.2] using h.xread,
       by simpa only [hk.2.1, hk.2.2] using h.yread, h.xsep, h.ysep⟩
 
 theorem input_read {s : State} {x : Addr} (h : (⟨x, 1024⟩ : Region) ∈ s.rd ++ s.wr)
@@ -144,40 +151,39 @@ theorem xorBlock_get (a b : Block) (i : Fin 128) :
     (xorBlock a b)[i] = a[i] ^^^ b[i] := by
   simp only [xorBlock, Fin.getElem_fin, Vector.getElem_zipWith]
 
-/-- Initialize an arbitrary prefix, framing both input blocks. -/
-theorem init_prefix (n : Nat) (hn : n ≤ 128) (s : State) {x y p : Addr}
-    (hs : Scratch s p) (hin : Inputs s x y p) :
-    WP isa (.block ((List.range n).flatMap Impl.Argon2.X86_64.initWord)) s fun t =>
-      Initialized t.mem p (xorBlock (blockAt s.mem x) (blockAt s.mem y)) n ∧
-      Frame [⟨p, 4096⟩] s.mem t.mem ∧ CopyKeeps s t := by
+/-- Initialize a run of words from the current cursors. -/
+theorem init_range (n : Nat) {offset : Nat} (hn : offset + n ≤ 128) (s : State) {x y p : Addr}
+    (hs : Scratch s p offset) (hin : Inputs s x y p offset) {m : Mem}
+    (hi : Initialized s.mem p (xorBlock (blockAt m x) (blockAt m y)) offset)
+    (frame : Frame [⟨p, 4096⟩] m s.mem) :
+    WP isa (.block ((List.range' offset n).flatMap (fun i => Impl.Argon2.X86_64.initWord i offset))) s fun t =>
+      Initialized t.mem p (xorBlock (blockAt m x) (blockAt m y)) (offset + n) ∧
+      Frame [⟨p, 4096⟩] m t.mem ∧ CopyKeeps s t := by
   induction n with
-  | zero =>
-    exact WP.block_nil ⟨fun i hi => by omega, Frame.refl _ _, CopyKeeps.refl s⟩
+  | zero => exact WP.block_nil ⟨hi, frame, CopyKeeps.refl s⟩
   | succ n ih =>
-    simp only [List.range_succ, List.flatMap_append, List.flatMap_cons,
-      List.flatMap_nil, List.append_nil]
+    simp only [← List.range'_append_1, List.flatMap_append]
     apply WP.block_append
     refine (ih (by omega_using [hn])).mono ?_
     rintro t ⟨ht, hf, hk⟩
-    have hn' : n < 128 := by omega_using [hn]
+    let j : Fin 128 := ⟨offset + n, by omega_using [hn]⟩
+    have lo : offset ≤ j.val := Nat.le_add_right _ _
     have htIn := hin.of_copy hk
-    have lx : InRegions (t.rd ++ t.wr) (off (t.gpr .rdi) (8 * n)) 8 := by
-      rw [htIn.xreg]
-      exact input_read htIn.xread ⟨n, hn'⟩
-    have ly : InRegions (t.rd ++ t.wr) (off (t.gpr .rsi) (8 * n)) 8 := by
-      rw [htIn.yreg]
-      exact input_read htIn.yread ⟨n, hn'⟩
-    refine (initWord_ok t (hs.of_copy hk) ⟨n, hn'⟩ lx ly).mono ?_
+    have xaddr : off (t.gpr .rdi) (8 * (j.val - offset)) = off x (8 * j.val) := by
+      rw [htIn.xCursor]; simpa only [Nat.zero_add] using cursor_word x lo 0
+    have yaddr : off (t.gpr .rsi) (8 * (j.val - offset)) = off y (8 * j.val) := by
+      rw [htIn.yCursor]; simpa only [Nat.zero_add] using cursor_word y lo 0
+    refine (initWord_ok t (hs.of_copy hk) j lo (xaddr ▸ input_read htIn.xread j)
+      (yaddr ▸ input_read htIn.yread j)).mono ?_
     rintro u ⟨hm, hreg, hr, hw⟩
-    have hv : t.mem.readW (off x (8 * n)) 64 ^^^ t.mem.readW (off y (8 * n)) 64 =
-        (xorBlock (blockAt s.mem x) (blockAt s.mem y))[(⟨n, hn'⟩ : Fin 128)] := by
-      rw [xorBlock_get, blockAt_get, blockAt_get,
-        input_unchanged hf hin.xsep ⟨n, hn'⟩, input_unchanged hf hin.ysep ⟨n, hn'⟩]
+    have hv : t.mem.readW (off x (8 * j.val)) 64 ^^^ t.mem.readW (off y (8 * j.val)) 64 =
+        (xorBlock (blockAt m x) (blockAt m y))[j] := by
+      rw [xorBlock_get, blockAt_get, blockAt_get, input_unchanged hf hin.xsep j, input_unchanged hf hin.ysep j]
     refine ⟨?_, ?_, hk.trans ⟨hreg, hr, hw⟩⟩
-    · rw [hm, htIn.xreg, htIn.yreg, hv]
-      exact initialized_step hn' ht
-    · rw [hm, htIn.xreg, htIn.yreg]
-      exact hf.trans (init_store_frame t.mem p ⟨n, hn'⟩ _)
+    · rw [hm, xaddr, yaddr, hv]
+      exact initialized_step j.isLt ht
+    · rw [hm, xaddr, yaddr]
+      exact hf.trans (init_store_frame t.mem p j _)
 
 /-- The initialized copies both contain X XOR Y. -/
 theorem initialized_blocks {m : Mem} {p : Addr} {r : Block} (h : Initialized m p r 128) :
