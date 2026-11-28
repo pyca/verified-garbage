@@ -15,7 +15,7 @@ buffer to `a5` (rounded up to a multiple of 8), `n` to `a4` and the data to
 bitsliced (the last at byte `lastKey`), then each group of four blocks (or
 the last one to three) is loaded from the data into the state registers, a
 byte at a time, encrypted (`encrypt4`) or decrypted (`decrypt4`), and stored
-back in place. The cipher call uses `ra`, so `a2` holds the caller’s
+back in place. The decryption call uses `ra`, so `a2` holds the caller’s
 return address after setup has moved the data pointer to `a3`.
 
 Decryption runs the inverse cipher (FIPS 197 §5.3) on the round keys of the
@@ -81,13 +81,20 @@ def groups (crypt4 : Prog isa) : Prog isa :=
   .seq (.block [.logicImm .and t0 .a3 7])
     (.ite (.zero t0) (.loop (blockGroup true crypt4) (.nonzero .a4)) (.loop (blockGroup false crypt4) (.nonzero .a4)))
 
+/-- The register that keeps the return address during the block loop. -/
+def blocksLink (saveLink : Bool) : Reg := if saveLink then .a2 else .ra
+
+def saveBlocksLink (saveLink : Bool) : List Instr := if saveLink then [movR .a2 .ra] else []
+
+def restoreBlocksLink (saveLink : Bool) : List Instr := if saveLink then [movR .ra .a2] else []
+
 /-- The whole function, around `crypt4`. -/
-def blocks (crypt4 : Prog isa) : Prog isa :=
+def blocks (saveLink : Bool) (crypt4 : Prog isa) : Prog isa :=
   .seq (.block (blocksSetup ++ roundSb ++ saveRegs ++ maskInit ++ keySetup))
     (.seq (.loop fkBody (.nonzero .a1))
-      (.seq (.block (keyDone ++ [movR .a2 .ra]))
+      (.seq (.block (keyDone ++ saveBlocksLink saveLink))
         (.seq (.ite (.zero .a4) (.block []) (groups crypt4))
-          (.block (restoreRegs ++ [movR .ra .a2])))))
+          (.block (restoreRegs ++ restoreBlocksLink saveLink)))))
 
 /-- An odd round of the inverse cipher, from form 0 to form 1, and an even
 one, back, with `kp` at the previous round key. -/
@@ -108,7 +115,7 @@ def decrypt4 : Prog isa :=
 
 def decrypt4Call : Prog isa := .call "vg_aes_decrypt4" decrypt4
 
-def encryptBlocks : Prog isa := blocks encrypt4
-def decryptBlocks : Prog isa := blocks decrypt4Call
+def encryptBlocks : Prog isa := blocks false encrypt4
+def decryptBlocks : Prog isa := blocks true decrypt4Call
 
 end VG.Impl.Aes.RISCV64

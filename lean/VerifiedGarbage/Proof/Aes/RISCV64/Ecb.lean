@@ -275,12 +275,6 @@ def CryptOk (keepsLink : Bool) (crypt4 : Prog isa) (f : Nat → List Byte → Sp
   ∀ {s₀ : State} {X : Addr} {R : Nat} {w : List Byte} {S : Nat → Spec.Aes.State}, EncPre s₀ X R w →
     InRel (Q s₀) S → WP isa crypt4 s₀ fun s => GroupCryptCtx keepsLink s₀ s ∧ InRel (Q s) (fun b => f R w (S b))
 
-/-- A caller may ignore an inline cipher's preserved link. -/
-theorem CryptOk.forgetLink {code : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
-    (hc : CryptOk true code f) : CryptOk false code f := fun hp hin =>
-  WP.mono (hc hp hin) fun _ ⟨ctx, h⟩ =>
-    ⟨⟨ctx.rd, ctx.wr, ctx.sp, fun r hs hk _ => ctx.keep r hs hk (fun _ => rfl), ctx.frame⟩, h⟩
-
 theorem encrypt4_cryptOk : CryptOk true encrypt4 Spec.Aes.cipher := fun hp hin =>
   WP.mono (encrypt4_ok hp hin) fun _ ⟨ctx, bytes⟩ => ⟨GroupCryptCtx.of_ctx ctx, bytes⟩
 
@@ -758,14 +752,14 @@ def ecbOut (f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State) (m₀ :
   f R w (Spec.Aes.stateAt m₀ (D + BitVec.ofNat 64 (16 * j)))
 
 /-- Before group `g`. -/
-structure EInv (f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State) (m₀ : Mem) (s₂ : State)
+structure EInv (saveLink : Bool) (f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State) (m₀ : Mem) (s₂ : State)
     (b D : Addr) (n R : Nat) (w : List Byte) (g : Nat) (s : State) : Prop where
   hg : 4 * g < n
   a3 : s.gpr .a3 = D + BitVec.ofNat 64 (64 * g)
   a4 : s.gpr .a4 = BitVec.ofNat 64 (n - 4 * g)
   base : s.gpr sb = b
   a0 : s.gpr .a0 = b + BitVec.ofNat 64 (1920 - 64 * R)
-  link : s.gpr .a2 = s₂.gpr .ra
+  link : s.gpr (blocksLink saveLink) = s₂.gpr .ra
   rd : s.rd = s₂.rd
   wr : s.wr = s₂.wr
   sp : s.sp = s₂.sp
@@ -773,10 +767,10 @@ structure EInv (f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State) (m�
   data : EcbInv m₀ s.mem D n (4 * g) (ecbOut f m₀ D R w)
 
 /-- After the last group. -/
-structure EDone (f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State) (m₀ : Mem) (s₂ : State)
+structure EDone (saveLink : Bool) (f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State) (m₀ : Mem) (s₂ : State)
     (b D : Addr) (n R : Nat) (w : List Byte) (s : State) : Prop where
   base : s.gpr sb = b
-  link : s.gpr .a2 = s₂.gpr .ra
+  link : s.gpr (blocksLink saveLink) = s₂.gpr .ra
   rd : s.rd = s₂.rd
   wr : s.wr = s₂.wr
   sp : s.sp = s₂.sp
@@ -816,20 +810,28 @@ section Group
 variable {crypt4 : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
   {m₀ : Mem} {s₂ : State} {X b D : Addr} {n R : Nat} {w : List Byte}
 
-theorem EInv.of_t0 {g : Nat} {s s' : State} {v : BitVec 64} (h : EInv f m₀ s₂ b D n R w g s)
-    (u : Upd s s' t0 v) : EInv f m₀ s₂ b D n R w g s' :=
+theorem blocksLink_keep (saveLink : Bool) : blocksLink saveLink = .ra → !saveLink = true := by
+  cases saveLink <;> decide
+
+theorem blocksLink_other (saveLink : Bool) :
+    blocksLink saveLink ∉ sboxWrites ∧ blocksLink saveLink ≠ kp ∧
+      blocksLink saveLink ≠ .a3 ∧ blocksLink saveLink ≠ .a4 ∧ blocksLink saveLink ≠ t0 := by
+  cases saveLink <;> decide
+
+theorem EInv.of_t0 {saveLink : Bool} {g : Nat} {s s' : State} {v : BitVec 64} (h : EInv saveLink f m₀ s₂ b D n R w g s)
+    (u : Upd s s' t0 v) : EInv saveLink f m₀ s₂ b D n R w g s' :=
   ⟨h.hg, by rw [u.other _ (by decide)]; exact h.a3, by rw [u.other _ (by decide)]; exact h.a4,
     by rw [u.other _ (by decide)]; exact h.base, by rw [u.other _ (by decide)]; exact h.a0,
-    by rw [u.other _ (by decide)]; exact h.link, u.rd.trans h.rd, u.wr.trans h.wr, u.sp.trans h.sp,
+    by rw [u.other _ (blocksLink_other saveLink).2.2.2.2]; exact h.link, u.rd.trans h.rd, u.wr.trans h.wr, u.sp.trans h.sp,
     u.mem ▸ h.frame, u.mem ▸ h.data⟩
 
 /-- One group: from before group `g`, to after the last group (`a4 = 0`) or
 before group `g + 1`. -/
-theorem ecbGroup_ok (hcr : CryptOk false crypt4 f) (hs : ESetup s₂ X b D n R w) {wd : Bool}
-    (hal : wd = true → D.toNat % 8 = 0) {g : Nat} {s : State} (hi : EInv f m₀ s₂ b D n R w g s) :
+theorem ecbGroup_ok {saveLink : Bool} (hcr : CryptOk (!saveLink) crypt4 f) (hs : ESetup s₂ X b D n R w) {wd : Bool}
+    (hal : wd = true → D.toNat % 8 = 0) {g : Nat} {s : State} (hi : EInv saveLink f m₀ s₂ b D n R w g s) :
     WP isa (blockGroup wd crypt4) s fun s' =>
-      (isa.eval (.nonzero .a4) s' = some false ∧ EDone f m₀ s₂ b D n R w s') ∨
-      (isa.eval (.nonzero .a4) s' = some true ∧ EInv f m₀ s₂ b D n R w (g + 1) s') := by
+      (isa.eval (.nonzero .a4) s' = some false ∧ EDone saveLink f m₀ s₂ b D n R w s') ∨
+      (isa.eval (.nonzero .a4) s' = some true ∧ EInv saveLink f m₀ s₂ b D n R w (g + 1) s') := by
   obtain hR : R ≤ 14 := by rcases hs.rounds with h | h | h <;> omega_arith
   have hn := hs.hn
   have hg := hi.hg
@@ -850,20 +852,21 @@ theorem ecbGroup_ok (hcr : CryptOk false crypt4 f) (hs : ESetup s₂ X b D n R w
   rw [hb₃] at fr₄
   obtain sp : SPre wd m₀ D n g (ecbOut f m₀ D R w) s₄ :=
     { hg := hg, hn := hn, al := hal, dat := by rw [hc₄.wr, l.wr, hi.wr]; exact hs.dat
-      a3 := by rw [hc₄.keep .a3 (by decide) (by decide) (by decide), l.keep .a3 (by decide), hi.a3]
-      a4 := by rw [hc₄.keep .a4 (by decide) (by decide) (by decide), l.keep .a4 (by decide), hi.a4]
+      a3 := by rw [hc₄.keep .a3 (by decide) (by decide) (by intro e; contradiction), l.keep .a3 (by decide), hi.a3]
+      a4 := by rw [hc₄.keep .a4 (by decide) (by decide) (by intro e; contradiction), l.keep .a4 (by decide), hi.a4]
       data := ecbInv_frame fr₄ (by simpa using hs.d320) hn (by rw [l.mem]; exact hi.data)
       out := fun c hc hcn t ht => by
         rw [byte_of_inRel hin₄ hc ht]
         simp only [ecbOut]
         rw [l.blk c (by omega_arith)] }
   refine WP.mono (storePhase_wp sp) fun s' ⟨f', o', rd', wr', sp', hz⟩ => ?_
-  obtain keep : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → r ≠ .ra → s'.gpr r = s.gpr r :=
+  obtain keep : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → (r = .ra → !saveLink = true) → s'.gpr r = s.gpr r :=
     fun r h1 h2 h3 h4 h5 => (o' r (fun e => h1 (e ▸ by decide)) (fun e => h1 (e ▸ by decide)) h3 h4).trans
-      ((hc₄.keep r h1 h2 (fun eq => False.elim (h5 eq))).trans (l.keep r h1))
-  obtain base' : s'.gpr sb = b := (keep sb (by decide) (by decide) (by decide) (by decide) (by decide)).trans hi.base
-  obtain link' : s'.gpr .a2 = s₂.gpr .ra :=
-    (keep .a2 (by decide) (by decide) (by decide) (by decide) (by decide)).trans hi.link
+      ((hc₄.keep r h1 h2 h5).trans (l.keep r h1))
+  obtain base' : s'.gpr sb = b := (keep sb (by decide) (by decide) (by decide) (by decide) (by intro e; contradiction)).trans hi.base
+  obtain ⟨notWritten, notKp, notData, notCount, _⟩ := blocksLink_other saveLink
+  obtain link' : s'.gpr (blocksLink saveLink) = s₂.gpr .ra :=
+    (keep _ notWritten notKp notData notCount (blocksLink_keep saveLink)).trans hi.link
   obtain rd'' : s'.rd = s₂.rd := by rw [rd', hc₄.rd, l.rd, hi.rd]
   obtain wr'' : s'.wr = s₂.wr := by rw [wr', hc₄.wr, l.wr, hi.wr]
   obtain sp'' : s'.sp = s₂.sp := by rw [sp', hc₄.sp, l.sp, hi.sp]
@@ -876,13 +879,13 @@ theorem ecbGroup_ok (hcr : CryptOk false crypt4 f) (hs : ESetup s₂ X b D n R w
   · exact .inl ⟨by rw [eval_nonzero, z]; rfl, base', link', rd'', wr'', sp'', frame', d⟩
   · refine .inr ⟨by rw [Steps.eval_nonzero_ofNat s' .a4 (by omega_arith) r7']; simp; omega_arith,
       ⟨by omega_arith, r6', r7', base', ?_, link', rd'', wr'', sp'', frame', d⟩⟩
-    rw [keep .a0 (by decide) (by decide) (by decide) (by decide) (by decide), hi.a0]
+    rw [keep .a0 (by decide) (by decide) (by decide) (by decide) (by intro e; contradiction), hi.a0]
 
 /-- The loop over the groups. -/
-theorem ecbGroups_ok (hcr : CryptOk false crypt4 f) (hs : ESetup s₂ X b D n R w) {wd : Bool}
-    (hal : wd = true → D.toNat % 8 = 0) {s : State} (hi : EInv f m₀ s₂ b D n R w 0 s) :
-    WP isa (.loop (blockGroup wd crypt4) (.nonzero .a4)) s (EDone f m₀ s₂ b D n R w) := by
-  refine WP.loop (M := isa) (fun k s => ∃ g, k = n - 4 * g ∧ EInv f m₀ s₂ b D n R w g s)
+theorem ecbGroups_ok {saveLink : Bool} (hcr : CryptOk (!saveLink) crypt4 f) (hs : ESetup s₂ X b D n R w) {wd : Bool}
+    (hal : wd = true → D.toNat % 8 = 0) {s : State} (hi : EInv saveLink f m₀ s₂ b D n R w 0 s) :
+    WP isa (.loop (blockGroup wd crypt4) (.nonzero .a4)) s (EDone saveLink f m₀ s₂ b D n R w) := by
+  refine WP.loop (M := isa) (fun k s => ∃ g, k = n - 4 * g ∧ EInv saveLink f m₀ s₂ b D n R w g s)
     (fun k s ⟨g, hk, hg⟩ => WP.mono (ecbGroup_ok hcr hs hal hg) fun s' h => ?_) n s ⟨0, by omega_arith, hi⟩
   rcases h with ⟨z, d⟩ | ⟨z, d⟩
   · exact .inl ⟨z, d⟩
