@@ -131,6 +131,9 @@ def encrypt4 : Prog isa :=
         (.nonzero t0))
       (.block (lastFx ++ fromBs)))
 
+/-- The caller saves its link once before entering the CTR loop. -/
+def encrypt4Call : Prog isa := .call "vg_aes_ctr_encrypt4" encrypt4
+
 /-! ## Counter mode -/
 
 /-- The counter block into its slots, and the final counter stored back. -/
@@ -184,9 +187,10 @@ def ctrGroups (crypt : Prog isa) (o : Bool) : Prog isa :=
   .seq (.block (alignTest o))
     (.ite (.zero t0) (.loop (group crypt o true) (.nonzero .a4)) (.loop (group crypt o false) (.nonzero .a4)))
 
-/-- Out of place, our return address into its slot and the source into `ra`,
-which the key loop does not write. -/
-def srcSave (o : Bool) : List Instr := if o then [stS srcSlot .ra, movR .ra .a6] else []
+/-- Save our return address and, out of place, keep the source in `ra`
+until the key loop finishes. -/
+def srcSave (o : Bool) : List Instr :=
+  stS srcSlot .ra :: if o then [movR .ra .a6] else []
 def srcLoad (o : Bool) : List Instr := if o then [movR .a2 .ra] else []
 def srcRestore (o : Bool) : List Instr := if o then [ldS .ra srcSlot] else []
 
@@ -194,8 +198,8 @@ def ctr32With (o : Bool) : Prog isa :=
   .seq (.block (roundSb ++ srcSave o ++ saveRegs ++ maskInit ++ ctrSetup ++ keySetup))
     (.seq (.loop fkBody (.nonzero .a1))
       (.seq (.block (keyDone ++ srcLoad o))
-        (.seq (.ite (.zero .a4) (.block []) (ctrGroups encrypt4 o))
-          (.block (restoreRegs ++ srcRestore o)))))
+        (.seq (.ite (.zero .a4) (.block []) (ctrGroups encrypt4Call o))
+          (.block (restoreRegs ++ srcRestore true)))))
 
 def ctr32 : Prog isa := ctr32With false
 def ctr32To : Prog isa := ctr32With true
@@ -233,7 +237,7 @@ def ctr32BsWith (o : Bool) : Prog isa :=
     (.seq (.ite (.nonzero t0)
         (.seq (.block (bsMove o ++ bsConvSetup))
           (.seq (.loop bsConvBody (.nonzero .a1))
-            (.seq (.block (keyDone ++ srcLoad o)) (ctrGroups encrypt4 o))))
+            (.seq (.block (keyDone ++ srcLoad o)) (ctrGroups encrypt4Call o))))
         (.seq (.block (bsSrc o ++ bsKb)) (.ite (.zero .a4) (.block []) (ctrGroups (encrypt4K .ra) o))))
       (.block (restoreRegs ++ srcRestore true)))
 

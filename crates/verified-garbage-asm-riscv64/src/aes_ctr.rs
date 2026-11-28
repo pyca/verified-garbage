@@ -87,3 +87,7 @@ j 21f
 #[rustfmt::skip]
 #[path = "internal/vg_aes_ctr_core.rs"]
 pub(crate) mod vg_aes_ctr_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_ctr_encrypt4.rs"]
+pub(crate) mod vg_aes_ctr_encrypt4;

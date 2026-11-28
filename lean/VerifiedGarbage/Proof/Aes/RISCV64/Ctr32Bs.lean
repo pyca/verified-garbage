@@ -518,9 +518,9 @@ theorem shr3_wp {s : State} {n : Nat} (hn : n < 2 ^ 64) (h4 : s.gpr .a4 = BitVec
   congr 1; exact decide_eq_decide.mpr (by omega_using [])
 
 /-- The groups, by doublewords if the data's addresses are aligned. -/
-theorem bsGroups_ok {o : Bool} {m₀ : Mem} {crypt : Prog isa} {s : State} {X b S D : Addr} {n R : Nat}
-    {w : List Byte} {icb : Spec.Gcm.Block} (hs : GSetupK crypt s X b S D n R w icb) (hd : s.gpr .a3 = D)
-    (hsr : s.gpr (srcReg o) = S) (hin : o = false → S = D) (hi : GInvK o m₀ s b S D n R w icb 0 s) :
+theorem bsGroups_ok {o keepsLink : Bool} {m₀ : Mem} {crypt : Prog isa} {s : State} {X b S D : Addr} {n R : Nat}
+    {w : List Byte} {icb : Spec.Gcm.Block} (hs : GSetupK keepsLink crypt s X b S D n R w icb) (hd : s.gpr .a3 = D)
+    (hsr : s.gpr (srcReg o) = S) (hin : o = false → S = D) (hi : GInvK o keepsLink m₀ s b S D n R w icb 0 s) :
     WP isa (ctrGroups crypt o) s (GDone m₀ s b S D n R w icb) := by
   unfold ctrGroups
   refine WP.seq (alignTest_wp hd hsr hin fun s₇ v u₇ ev => ?_)
@@ -827,9 +827,9 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
           rw [ld₇ rfl, u₆.other _ (by decide), d₆.keep _ (by decide), ld₅ rfl,
             k₄ _ (by decide) (by decide) (by decide) (by decide)]
           exact hp.outOf rfl
-      obtain hi₇ : GInvK o s₀.mem s₇ b S D n R w icb 0 s₇ :=
+      obtain hi₇ : GInvK o false s₀.mem s₇ b S D n R w icb 0 s₇ :=
         ⟨by omega_arith, by rw [a3₇]; simp, by rw [hsr]; simp, by rw [a4₇]; simp [n], hb₇, rfl,
-          rfl, rfl, rfl, rfl, Frame.refl _ _, by
+          (fun _ => rfl), rfl, rfl, rfl, Frame.refl _ _, by
             rw [show numW s₇.mem b = numW s₄.mem b from
               fK.readW (Region.contains_self _ _) (kdj (by omega_using []) (by omega_using [])) (by decide),
               num₄, icb_lo]
@@ -857,7 +857,7 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
       obtain a0₆ : s₆.gpr .a0 = BK := by rw [k₆ _ (by decide) (by decide) (by decide), a0₄]
       obtain a3₆ : s₆.gpr .a3 = D := by rw [k₆ _ (by decide) (by decide) (by decide), a3₄]
       obtain a4₆ : s₆.gpr .a4 = s₀.gpr .a4 := by rw [k₆ _ (by decide) (by decide) (by decide), a4₄]
-      obtain hs : GSetupK (encrypt4K .ra) s₆ X b S D n R w icb :=
+      obtain hs : GSetupK true (encrypt4K .ra) s₆ X b S D n R w icb :=
         { scr := ⟨by rw [wr₆']; exact hscr₄.wr, hb₆⟩
           base := hb₆
           masks := by rw [m₆']; exact mk₄
@@ -867,18 +867,19 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
           hn := n16
           sep := dDS
           ssep := hp.sS
-          crypt_ok := fun s₁ scr hb mk ha hra hrd hwr hf _ hin => encrypt4K_ok (K := ⟨BK, 960⟩)
+          crypt_ok := fun s₁ scr hb mk ha hra hrd hwr hf _ hin => WP.mono (encrypt4K_ok (K := ⟨BK, 960⟩)
             { scr := scr
               masks := mk
               rounds := hR
               kbr := by decide
-              k0 := by rw [ha, hra, ← kb₆, a0₆, ok₅ _ (by decide), a0₄]
+              k0 := by rw [ha, hra rfl, ← kb₆, a0₆, ok₅ _ (by decide), a0₄]
               kin := fun j hj k hk => ⟨_, List.mem_append_left _ (by rw [hrd, rd₆', rd₄']; exact hp.keys),
                 by rw [ha, a0₆]; exact kc j hj k hk⟩
               kal := by rw [ha, a0₆]; exact hp.kal
               kat := by rw [ha, a0₆]; exact kc
               kd := by rw [hb]; exact kd _ (by simp [gRegions])
-              keys := by rw [ha, a0₆]; exact keysAt_frameK hf kd kc (by rw [m₆']; exact kat₄) } hin
+              keys := by rw [ha, a0₆]; exact keysAt_frameK hf kd kc (by rw [m₆']; exact kat₄) } hin)
+              (fun _ ⟨ctx, octets⟩ => ⟨GroupCryptCtx.of_ctx ctx, octets⟩)
           lo := by rw [m₆']; exact lo₄
           hi := by rw [m₆']; exact hi₄ }
       obtain hsr : s₆.gpr (srcReg o) = S := by
@@ -893,11 +894,11 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
       refine WP.ite (decide (n = 0)) (eval_zero_ofNat _ _ (by omega_arith)
         (by rw [a4₆]; simp [n])) (fun h0 => ?_) (fun h0 => ?_)
       · have hn0 : n = 0 := by simpa using h0
-        exact WP.block_nil ⟨hb₆, rfl, rfl, rfl, rfl, Frame.refl _ _, fun i hi => absurd hi (by omega_arith)⟩
+        exact WP.block_nil ⟨hb₆, rfl, rfl, rfl, Frame.refl _ _, fun i hi => absurd hi (by omega_arith)⟩
       · have hn0 : n ≠ 0 := by simpa using h0
         exact bsGroups_ok hs a3₆ hsr hp.inPlace
           ⟨by omega_arith, by rw [a3₆]; simp, by rw [hsr]; simp, by rw [a4₆]; simp [n], hb₆, rfl,
-            rfl, rfl, rfl, rfl, Frame.refl _ _, by rw [m₆', num₄, icb_lo]; simp [icb], by rw [m₆']; exact data₄⟩
+            (fun _ => rfl), rfl, rfl, rfl, Frame.refl _ _, by rw [m₆', num₄, icb_lo]; simp [icb], by rw [m₆']; exact data₄⟩
   -- Nothing after the prologue writes the slots below the masks or our return address's.
   obtain slotD : ∀ {x lx}, 320 ≤ x → x + lx ≤ 8 * 59 ∨ 8 * 62 ≤ x → x + lx ≤ 1024 →
       ∀ r ∈ (⟨b + BitVec.ofNat 64 1024, 960⟩ : Region) :: gRegions b D n,
