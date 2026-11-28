@@ -30,7 +30,7 @@ j 24f
 24:
 .base64 "AOIE5iM4JgEjPDYBIzBGAyM0VgMjOGYDIzx2A0EVEwYG/P0V"
 bnez a1, 20b
-.base64 "EwUGBAaG"
+.base64 "EwUGBA=="
 beqz a4, 25f
 .base64 "k/J2AA=="
 beqz t0, 27f
@@ -122,7 +122,7 @@ bnez a4, 223b
 j 26f
 25:
 26:
-.base64 "A7QHFIO0hxQDuQcVg7mHFQO6BxaDuocWA7sHF4O7hxcDvAcYg7yHGAO9BxmDvYcZsoCCgA=="
+.base64 "A7QHFIO0hxQDuQcVg7mHFQO6BxaDuocWA7sHF4O7hxcDvAcYg7yHGAO9BxmDvYcZgoA="
 .option pop"#,
     )
 }
