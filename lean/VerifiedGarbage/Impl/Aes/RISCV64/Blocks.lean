@@ -15,7 +15,8 @@ buffer to `a5` (rounded up to a multiple of 8), `n` to `a4` and the data to
 bitsliced (the last at byte `lastKey`), then each group of four blocks (or
 the last one to three) is loaded from the data into the state registers, a
 byte at a time, encrypted (`encrypt4`) or decrypted (`decrypt4`), and stored
-back in place.
+back in place. The cipher call uses `ra`, so `a2` holds the caller’s
+return address after setup has moved the data pointer to `a3`.
 
 Decryption runs the inverse cipher (FIPS 197 §5.3) on the round keys of the
 forward cipher, from the last down: `kp` starts at the last round key and
@@ -84,9 +85,9 @@ def groups (crypt4 : Prog isa) : Prog isa :=
 def blocks (crypt4 : Prog isa) : Prog isa :=
   .seq (.block (blocksSetup ++ roundSb ++ saveRegs ++ maskInit ++ keySetup))
     (.seq (.loop fkBody (.nonzero .a1))
-      (.seq (.block keyDone)
+      (.seq (.block (keyDone ++ [movR .a2 .ra]))
         (.seq (.ite (.zero .a4) (.block []) (groups crypt4))
-          (.block restoreRegs))))
+          (.block (restoreRegs ++ [movR .ra .a2])))))
 
 /-- An odd round of the inverse cipher, from form 0 to form 1, and an even
 one, back, with `kp` at the previous round key. -/
@@ -105,7 +106,10 @@ def decrypt4 : Prog isa :=
     (.seq (.loop (.block (invRoundA ++ invRoundB ++ [.sub t0 kp .a0, .addi t0 t0 (-128)])) (.nonzero t0))
       (.block (invRoundA ++ invLastFx ++ fromBs)))
 
-def encryptBlocks : Prog isa := blocks encrypt4
-def decryptBlocks : Prog isa := blocks decrypt4
+def encrypt4Call : Prog isa := .call "vg_aes_encrypt4" encrypt4
+def decrypt4Call : Prog isa := .call "vg_aes_decrypt4" decrypt4
+
+def encryptBlocks : Prog isa := blocks encrypt4Call
+def decryptBlocks : Prog isa := blocks decrypt4Call
 
 end VG.Impl.Aes.RISCV64

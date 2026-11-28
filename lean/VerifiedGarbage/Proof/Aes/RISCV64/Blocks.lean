@@ -93,7 +93,7 @@ and the key loop's. -/
 theorem notKeyWrites : ∀ r ∈ [Reg.ra, .a3, .a4, .a5], r ∉ keyWrites := by decide
 
 theorem correct_blocks {crypt4 : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
-    (hcr : CryptOk crypt4 f) {s₀ : State}
+    (hcr : CryptOk false crypt4 f) {s₀ : State}
     (hp : (Proof.Aes.blocksRISCV64 f).pre s₀) :
     WP isa (blocks crypt4) s₀ fun s' =>
       (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
@@ -192,7 +192,8 @@ theorem correct_blocks {crypt4 : Prog isa} {f : Nat → List Byte → Spec.Aes.S
   refine WP.seq (WP.mono (fkLoop_ok hk hi₃) fun s₄ d₄ => ?_)
   refine WP.seq ?_
   unfold keyDone
-  refine wp_addi (imm := 64) (by decide) fun s₅ u₅ => WP.block_nil ?_
+  refine wp_addi (imm := 64) (by decide) fun s₅ u₅ =>
+    wp_mv fun before savedLink => WP.block_nil ?_
   obtain g₅ : ∀ r ∈ [Reg.ra, .a3, .a4, .a5], s₅.gpr r = s₃.gpr r := fun r hr => by
     rw [u₅.other r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide),
       d₄.keep r (notKeyWrites r hr)]
@@ -235,21 +236,25 @@ theorem correct_blocks {crypt4 : Prog isa} {f : Nat → List Byte → Spec.Aes.S
     ecbInv_frame fK dK n16
       (ecbInv_frame f₀₃ (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact dDS)
         n16 fun i hi => by simp)
+  have baseBefore : before.gpr sb = b := (savedLink.other _ (by decide)).trans hb₅
+  have dataBefore : EcbInv s₀.mem before.mem D n 0 (ecbOut f s₀.mem D R w) := savedLink.mem ▸ data₅
   refine WP.seq (WP.mono (Q := EDone f s₀.mem s₅ b D n R w) ?_ fun s₆ gd => ?_)
   · refine WP.ite (decide (n = 0)) (eval_zero_ofNat _ _ (by omega_arith)
-      (by rw [a4₅]; simp [n])) (fun h0 => ?_) (fun h0 => ?_)
+      (by rw [savedLink.other _ (by decide), a4₅]; simp [n])) (fun h0 => ?_) (fun h0 => ?_)
     · have hn0 : n = 0 := by simpa using h0
-      exact WP.block_nil ⟨hb₅, rfl, rfl, rfl, rfl, Frame.refl _ _, fun i hi => by omega_arith⟩
+      exact WP.block_nil ⟨baseBefore, savedLink.gpr, savedLink.rd, savedLink.wr, savedLink.sp, by rw [savedLink.mem]; exact Frame.refl _ _, fun i hi => by omega_arith⟩
     · have hn0 : n ≠ 0 := by simpa using h0
-      obtain hi₅ : EInv f s₀.mem s₅ b D n R w 0 s₅ :=
-        ⟨by omega_arith, by rw [a3₅]; simp, by rw [a4₅]; simp [n], hb₅, hK0, rfl, rfl, rfl, rfl,
-          Frame.refl _ _, data₅⟩
+      obtain hi₅ : EInv f s₀.mem s₅ b D n R w 0 before :=
+        ⟨by omega_arith, by rw [savedLink.other _ (by decide), a3₅]; simp,
+          by rw [savedLink.other _ (by decide), a4₅]; simp [n], baseBefore,
+          (savedLink.other _ (by decide)).trans hK0, savedLink.gpr, savedLink.rd, savedLink.wr, savedLink.sp,
+          by rw [savedLink.mem]; exact Frame.refl _ _, dataBefore⟩
       -- By doublewords if the data is aligned.
       unfold groups
       refine WP.seq (wp_andi (imm := 7) (by decide) fun s₆ u₆ => WP.block_nil ?_)
       obtain hi₆ := hi₅.of_t0 u₆
       obtain ev : isa.eval (.zero t0) s₆ = some (decide (D.toNat % 8 = 0)) := by
-        rw [Steps.eval_zero, u₆.gpr, a3₅, and7, Steps.ofNat_beq_zero (by omega_using [])]
+        rw [Steps.eval_zero, u₆.gpr, savedLink.other _ (by decide), a3₅, and7, Steps.ofNat_beq_zero (by omega_using [])]
       exact WP.ite (decide (D.toNat % 8 = 0)) ev
         (fun h => ecbGroups_ok hcr hs (fun _ => by simpa using h) hi₆)
         (fun _ => ecbGroups_ok hcr hs (fun h => Bool.noConfusion h) hi₆)
@@ -275,25 +280,25 @@ theorem correct_blocks {crypt4 : Prog isa} {f : Nat → List Byte → Spec.Aes.S
     exact ((sv₂.frame_in savedOffs_range fm₃ dS).frame_in savedOffs_range fK' dK').frame_in
       savedOffs_range gd.frame dE
   obtain hscr₆ : Scr s₆ X 2048 := ⟨by rw [gd.wr, u₅.wr, d₄.wr]; exact hscr₃.wr, by rw [gd.base]⟩
-  rw [restoreRegs_eq]
+  rw [WP.block_append_iff (M := isa), restoreRegs_eq]
   refine WP.mono (Spill.restore_wp (B := b) (by rw [← hb₂]; exact hscr₂.al) gd.base savedOffs_ho
     savedOffs_restorable (fun p hp => ⟨_, List.mem_append_right _ hscr₆.wr, by
       rw [← gd.base]
       exact hscr₆.contains (by have := savedOffs_range p hp; omega_using [this]) (by decide)⟩) sv)
-    fun s₇ rs₇ => ?_
+    fun s₇ rs₇ => wp_mv fun s₈ link => WP.block_nil ?_
   obtain dR : ∀ r ∈ [(⟨b, 0⟩ : Region)], Region.Disjoint ⟨D, 16 * n⟩ r := fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     intro a _ h; simp [Region.Contains] at h
   refine ⟨fun r hr => ?_, ?_, ?_⟩
   · have hr' : r ∈ savedOffs.map Prod.fst := by rw [savedOffs_regs]; exact hr
-    rw [rs₇.gpr_of (.inl hr')]
+    rw [link.other _ (by cases r <;> simp_all [RISCV64.preserved]), rs₇.gpr_of (.inl hr')]
     have : r ∉ [t0, t1, .a0, .a1, .a2, .a3, .a4, sb] := by
       revert hr; revert r; decide
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at this
     rw [o₂ r this.2.2.2.2.2.2.2, o₁ r this.2.2.2.2.2.2.2 this.2.2.2.2.2.2.1 this.2.2.2.2.2.1]
-  · rw [rs₇.other _ not_saved_ra, gd.ra, ra₅]
-  · show Spec.Aes.statesAt s₇.mem D n = _
-    rw [rs₇.mem, statesAt_of_ecbInv gd.data]
+  · rw [link.gpr, rs₇.other _ (by decide), gd.link, ra₅]
+  · show Spec.Aes.statesAt s₈.mem D n = _
+    rw [link.mem, rs₇.mem, statesAt_of_ecbInv gd.data]
     simp only [Spec.Aes.statesAt, List.map_map]
     rfl
 

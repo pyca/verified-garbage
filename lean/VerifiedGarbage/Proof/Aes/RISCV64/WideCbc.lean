@@ -167,7 +167,8 @@ theorem cbcLoad_ok {wd : Bool} (hal : wd = true → (s₀.gpr .a3).toNat % 8 = 0
   refine ⟨⟨fun r h1 h2 => ?_, by rw [u₄.rd, u₃.rd, rd₂, rd₁], by rw [u₄.wr, u₃.wr, wr₂, wr₁],
     by rw [u₄.sp, u₃.sp, sp₂, sp₁], ?_⟩, ?_, ?_, fun c hc => ?_⟩
   · rw [u₄.gpr, u₃.gpr]
-    exact g₂ r (fun e => h1 (e ▸ q_mem k (by omega_using [hk]))) (fun e => h1 (e ▸ q_mem (k + 4) (by omega_using [hk])))
+    exact g₂ r (fun e => h1 (e ▸ List.mem_cons_of_mem _ (q_mem k (by omega_using [hk]))))
+      (fun e => h1 (e ▸ List.mem_cons_of_mem _ (q_mem (k + 4) (by omega_using [hk]))))
       (fun e => h1 (e ▸ by decide)) (fun e => h1 (e ▸ by decide))
   · rw [m₄]
     exact (wSlot_frame _ (by unfold blkLo; omega_using []) (by omega_using [hbl]) _).trans
@@ -353,7 +354,7 @@ theorem cbcDecWide_correct {s₀ : State} (hp : (blockKRISCV64 (AesCbc.cbcMode f
       (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (blockKRISCV64 (AesCbc.cbcMode false)).post s₀ s' := by
   unfold cbcDecWide
-  exact wideA_correct _ decrypt4_cryptOk hp (cbc_ok s₀)
+  exact wideA_correct _ decrypt4_cryptOk.forgetLink hp (cbc_ok s₀)
     (by rw [AesCbc.bytesAt_toList]; exact cbc_out _ _ _ _ _ _)
     (by rw [AesCbc.bytesAt_toList]; exact cbc_chain _ _ _ _ _ _)
 

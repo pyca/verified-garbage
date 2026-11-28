@@ -12,7 +12,8 @@ In each, `load k` for the group's blocks `k` puts the cipher's input into
 the state registers, `crypt4` transforms the four, and `store k` makes the
 data of them. A mode's chaining value, or tweak, is in the slots `stLo` and
 `stLo + 1` across the loop, and what it keeps of the group's blocks in the
-slots `blkLo k` and `blkLo k + 1`.
+slots `blkLo k` and `blkLo k + 1`. The cipher call uses `ra`, so `a2`
+holds the chaining value’s address across the loop.
 -/
 
 @[expose] public section
@@ -44,23 +45,34 @@ def wideStoreTail (store : Nat → List Instr) : Prog isa :=
       (.block []))
     (.block [.li .a4 0]))
 
-/-- One group of (up to) four blocks. -/
-def wideGroup (load store : Nat → List Instr) (crypt4 : Prog isa) : Prog isa :=
+/-- Load a group of up to four blocks. -/
+def wideGroupLoad (load : Nat → List Instr) : Prog isa :=
   .seq (.block [shrI t0 .a4 2])
-    (.seq (.ite (.nonzero t0) (.block (wideLoadFull load)) (wideLoadTail load))
-      (.seq crypt4
-        (.seq (.block [shrI t0 .a4 2])
-          (.ite (.nonzero t0) (.block (wideStoreFull store)) (wideStoreTail store)))))
+    (.ite (.nonzero t0) (.block (wideLoadFull load)) (wideLoadTail load))
 
-/-- One group, by doublewords if the data's address is a multiple of 8. -/
+/-- Store a group of up to four blocks. -/
+def wideGroupStore (store : Nat → List Instr) : Prog isa :=
+  .seq (.block [shrI t0 .a4 2])
+    (.ite (.nonzero t0) (.block (wideStoreFull store)) (wideStoreTail store))
+
+/-- One group of up to four blocks. -/
+def wideGroup (load store : Nat → List Instr) (crypt4 : Prog isa) : Prog isa :=
+  .seq (wideGroupLoad load) (.seq crypt4 (wideGroupStore store))
+
+/-- Use doublewords if the data's address is a multiple of eight. -/
+def wideByAlignment (body : Bool → Prog isa) : Prog isa :=
+  .seq (.block [.logicImm .and t0 .a3 7]) (.ite (.zero t0) (body true) (body false))
+
+/-- The aligned and unaligned paths share the cipher between their loads and stores. -/
 def wideGroupA (load store : Bool → Nat → List Instr) (crypt4 : Prog isa) : Prog isa :=
-  .seq (.block [.logicImm .and t0 .a3 7])
-    (.ite (.zero t0) (wideGroup (load true) (store true) crypt4)
-      (wideGroup (load false) (store false) crypt4))
+  .seq (wideByAlignment fun w => wideGroupLoad (load w))
+    (.seq crypt4 (wideByAlignment fun w => wideGroupStore (store w)))
 
 /-- The state between its registers and its slots. -/
-def wideIn : List Instr := [stS stLo (q 0), stS (stLo + 1) (q 4)]
-def wideOut : List Instr := [ldS (q 0) stLo, ldS (q 4) (stLo + 1)]
+def wideIn : List Instr :=
+  [movR .a2 .ra, stS stLo (q 0), stS (stLo + 1) (q 4)]
+def wideOut : List Instr :=
+  [ldS (q 0) stLo, ldS (q 4) (stLo + 1), movR .ra .a2]
 
 def wide (load store : Nat → List Instr) (crypt4 : Prog isa) : Prog isa :=
   chainFrame (wideGroup load store crypt4) wideIn wideOut
@@ -97,7 +109,7 @@ def cfbStore (k : Nat) : List Instr :=
     loadLE64 .t2 t0 t1 .a3 (16 * k + 8) ++ [stS (stLo + 1) .t2, xorR .t2 .t2 (q (k + 4))] ++
     storeLE64 .t2 t0 t1 .a3 (16 * k + 8)
 
-def cfbDecWide : Prog isa := wide cfbLoad cfbStore encrypt4
+def cfbDecWide : Prog isa := wide cfbLoad cfbStore encrypt4Call
 def cfbDecWideCall : Prog isa := .call "vg_aes_cfb_dec_wide" cfbDecWide
 
 /-! ## XTS -/

@@ -252,9 +252,13 @@ end Data
 abbrev wRegions (b D : Addr) (n : Nat) : List Region :=
   [⟨b, 320⟩, ⟨b + BitVec.ofNat 64 624, 80⟩, ⟨D, 16 * n⟩]
 
+/-- A group can replace the link register in addition to the cipher's
+working registers. It keeps the chaining address in `a2`. -/
+abbrev wideWrites : List Reg := .ra :: sboxWrites
+
 /-- What a part of a group may change from `s` to `s'`, for the call from `s₀`. -/
 structure Foot (s₀ : State) (b : Addr) (s s' : State) : Prop where
-  keep : ∀ r, r ∉ sboxWrites → r ≠ kp → s'.gpr r = s.gpr r
+  keep : ∀ r, r ∉ wideWrites → r ≠ kp → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
@@ -265,7 +269,7 @@ section Foot
 variable {s₀ : State} {b : Addr} {s₁ s₂ s₃ : State}
 
 theorem Foot.upd {d : Reg} {v : BitVec 64} (u : Upd s₁ s₂ d v) (hd : d ∈ sboxWrites) : Foot s₀ b s₁ s₂ :=
-  ⟨fun r h _ => u.other r (fun e => h (e ▸ hd)), u.rd, u.wr, u.sp, by rw [u.mem]; exact Frame.refl _ _⟩
+  ⟨fun r h _ => u.other r (fun e => h (List.mem_cons_of_mem _ (e ▸ hd))), u.rd, u.wr, u.sp, by rw [u.mem]; exact Frame.refl _ _⟩
 
 /-- A slot of 78–87 written. -/
 theorem wSlot_frame (m : Mem) {k : Nat} (h₁ : 78 ≤ k) (h₂ : k < 88) (v : BitVec 64) :
@@ -287,7 +291,7 @@ in `wRegions`. -/
 structure WB (s₀ s₉ : State) (b : Addr) (g : Nat) (s : State) : Prop where
   a3 : s.gpr .a3 = s₀.gpr .a3 + BitVec.ofNat 64 (64 * g)
   a4 : s.gpr .a4 = BitVec.ofNat 64 ((s₀.gpr .a4).toNat - 4 * g)
-  keep : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₉.gpr r
+  keep : ∀ r, r ∉ wideWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₉.gpr r
   rd : s.rd = s₉.rd
   wr : s.wr = s₉.wr
   sp : s.sp = s₉.sp
@@ -362,7 +366,7 @@ theorem FSetup.wKeys : ∀ r ∈ wRegions b (s₀.gpr .a3) (s₀.gpr .a4).toNat,
 
 /-- `crypt4` on the state registers. -/
 theorem wide_crypt {crypt4 : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
-    (hc : CryptOk crypt4 f) {g : Nat} {s : State} (hw : WB s₀ s₉ b g s) :
+    (hc : CryptOk false crypt4 f) {g : Nat} {s : State} (hw : WB s₀ s₉ b g s) :
     WP isa crypt4 s fun s' => WB s₀ s₉ b g s' ∧ Frame [⟨b, 320⟩] s.mem s'.mem ∧
       InRel (Q s') fun c => f (s₀.gpr .a1).toNat
         (Spec.Aes.bytesAt s₀.mem (s₀.gpr .a0) (16 * ((s₀.gpr .a1).toNat + 1))) (regBlock (Q s) c) := by
@@ -375,7 +379,9 @@ theorem wide_crypt {crypt4 : Prog isa} {f : Nat → List Byte → Spec.Aes.State
       by rw [a0, hs.a0, hb], by rw [a0, hs.a0]; exact keysAt_frame hR hw.frame hs.wKeys hs.keys⟩
   refine WP.mono (hc hp (inRel_regBlock (Q s))) fun s' ⟨hc', hin⟩ => ?_
   have fr : Frame [⟨b, 320⟩] s.mem s'.mem := by have := hc'.frame; rw [hb] at this; exact this
-  exact ⟨hw.foot ⟨hc'.keep, hc'.rd, hc'.wr, hc'.sp, fr.mono fun r hr => by simp at hr; simp [hr]⟩, fr, hin⟩
+  exact ⟨hw.foot ⟨fun r keep kpNe => hc'.keep r
+    (fun bad => keep (List.mem_cons_of_mem _ bad)) kpNe (fun eq => False.elim (keep (eq ▸ List.mem_cons_self))),
+    hc'.rd, hc'.wr, hc'.sp, fr.mono fun r hr => by simp at hr; simp [hr]⟩, fr, hin⟩
 
 end Setup
 
@@ -434,7 +440,7 @@ def WI (s₀ s₉ : State) (b : Addr) (L : Addr → Nat → Nat → Mem → (Nat
 /-- After the last group. -/
 structure WD (s₀ s₉ : State) (b : Addr) (F : Nat → Spec.Aes.State) (Fin : Spec.Aes.State) (s : State) :
     Prop where
-  keep : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₉.gpr r
+  keep : ∀ r, r ∉ wideWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₉.gpr r
   rd : s.rd = s₉.rd
   wr : s.wr = s₉.wr
   sp : s.sp = s₉.sp
@@ -541,7 +547,7 @@ theorem wide_end {g : Nat} (hg : 4 * g < (s₀.gpr .a4).toNat) {s₁ s' : State}
       (isa.eval (.nonzero .a4) s' = some true ∧ WI s₀ s₉ b L (g + 1) s') := by
   have hn : (s₀.gpr .a4).toNat < 2 ^ 64 := (s₀.gpr .a4).isLt
   have hQ : Q s' = Q s₁ := funext fun i => ho _ (q_neW i).2.2.2.2.1 (q_neW i).2.2.2.2.2.1
-  have keep : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s'.gpr r = s₉.gpr r :=
+  have keep : ∀ r, r ∉ wideWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s'.gpr r = s₉.gpr r :=
     fun r h1 h2 h3 h4 => (ho r h3 h4).trans (hb.keep r h1 h2 h3 h4)
   by_cases hl4 : (s₀.gpr .a4).toNat ≤ 4 * g + 4
   · have e : min 4 ((s₀.gpr .a4).toNat - 4 * g) = (s₀.gpr .a4).toNat - 4 * g := by omega_using [hl4]
@@ -562,8 +568,7 @@ theorem wide_end {g : Nat} (hg : 4 * g < (s₀.gpr .a4).toNat) {s₁ s' : State}
 /-- The stores of a group, from `srli t0, a4, 2`. -/
 theorem wideStore_wp {g : Nat} (hg : 4 * g < (s₀.gpr .a4).toNat) {s : State} (hb : WB s₀ s₉ b g s)
     (hl : S b g 0 s.mem (Q s)) :
-    WP isa (.seq (.block [shrI t0 .a4 2]) (.ite (.nonzero t0) (.block (wideStoreFull store))
-      (wideStoreTail store))) s fun s' =>
+    WP isa (wideGroupStore store) s fun s' =>
       (isa.eval (.nonzero .a4) s' = some false ∧ WD s₀ s₉ b F Fin s') ∨
         (isa.eval (.nonzero .a4) s' = some true ∧ WI s₀ s₉ b L (g + 1) s') := by
   have hn : (s₀.gpr .a4).toNat < 2 ^ 64 := (s₀.gpr .a4).isLt
@@ -626,24 +631,29 @@ theorem wideStore_wp {g : Nat} (hg : 4 * g < (s₀.gpr .a4).toNat) {s : State} (
         (fun r _ h4 => u'.other r h4) ?_ fun h => absurd h (by omega_using [h4])
       rw [u'.gpr, show (s₀.gpr .a4).toNat - 4 * (g + 1) = 0 by omega_using [h4]]
 
+theorem wideGroupLoad_wp {g : Nat} (hg : 4 * g < (s₀.gpr .a4).toNat) {s : State}
+    (hb : WB s₀ s₉ b g s) (hl : L b g 0 s.mem (Q s)) :
+    WP isa (wideGroupLoad load) s fun s' =>
+      WB s₀ s₉ b g s' ∧ L b g (min 4 ((s₀.gpr .a4).toNat - 4 * g)) s'.mem (Q s') := by
+  unfold wideGroupLoad
+  refine shr2_wp (k := (s₀.gpr .a4).toNat - 4 * g) (by have := (s₀.gpr .a4).isLt; omega_using []) hb.a4
+    fun s₁ u₁ ev₁ => ?_
+  exact wideLoad_wp hw hs hg (hb.foot (Foot.upd u₁ (by decide)))
+    (by rw [u₁.mem, Q_upd u₁ fun i => (q_neW i).1]; exact hl) ev₁
+
 /-- One group: from before group `g`, to after the last group (`a4 = 0`) or
 before group `g + 1`. -/
-theorem wideGroup_wp (hc : CryptOk crypt4 f) {g : Nat} {s : State} (hi : WI s₀ s₉ b L g s) :
+theorem wideGroup_wp (hc : CryptOk false crypt4 f) {g : Nat} {s : State} (hi : WI s₀ s₉ b L g s) :
     WP isa (wideGroup load store crypt4) s fun s' =>
       (isa.eval (.nonzero .a4) s' = some false ∧ WD s₀ s₉ b F Fin s') ∨
         (isa.eval (.nonzero .a4) s' = some true ∧ WI s₀ s₉ b L (g + 1) s') := by
   obtain ⟨hg, hb, hl⟩ := hi
-  unfold wideGroup
-  refine shr2_wp (k := (s₀.gpr .a4).toNat - 4 * g) (by have := (s₀.gpr .a4).isLt; omega_using []) hb.a4
-    fun s₁ u₁ ev₁ => ?_
-  have b₁ := hb.foot (Foot.upd u₁ (by decide))
-  refine WP.seq (WP.mono (wideLoad_wp hw hs hg b₁ (by rw [u₁.mem, Q_upd u₁ fun i => (q_neW i).1]; exact hl)
-    ev₁) fun s₂ ⟨b₂, l₂⟩ => ?_)
-  refine WP.seq (WP.mono (wide_crypt hs hc b₂) fun s₃ ⟨b₃, f₃, i₃⟩ => ?_)
-  exact wideStore_wp hw hs hg b₃ (hw.crypt hs g _ _ _ _ hg l₂ f₃ i₃)
+  exact WP.seq (WP.mono (wideGroupLoad_wp hw hs hg hb hl) fun _ ⟨b₂, l₂⟩ =>
+    WP.seq (WP.mono (wide_crypt hs hc b₂) fun _ ⟨b₃, f₃, i₃⟩ =>
+      wideStore_wp hw hs hg b₃ (hw.crypt hs g _ _ _ _ hg l₂ f₃ i₃)))
 
 /-- The loop over the groups. -/
-theorem wideLoop_wp (hc : CryptOk crypt4 f) {s : State} (hi : WI s₀ s₉ b L 0 s) :
+theorem wideLoop_wp (hc : CryptOk false crypt4 f) {s : State} (hi : WI s₀ s₉ b L 0 s) :
     WP isa (.loop (wideGroup load store crypt4) (.nonzero .a4)) s (WD s₀ s₉ b F Fin) := by
   refine WP.loop (M := isa) (fun k s => ∃ g, k = (s₀.gpr .a4).toNat - 4 * g ∧ WI s₀ s₉ b L g s)
     (fun k s ⟨g, hk, hg⟩ => WP.mono (wideGroup_wp hw hs hc hg) fun s' h => ?_) (s₀.gpr .a4).toNat s
@@ -663,25 +673,38 @@ variable {load store : Bool → Nat → List Instr} {crypt4 : Prog isa}
   (hw : WideOkA s₀ load store f L S F Fin) (hs : FSetup true (16 * ·) s₀ s₉ X b)
 include hw hs
 
-/-- A group of `wideA`: by doublewords if the data is aligned. -/
-theorem wideGroupA_wp (hc : CryptOk crypt4 f) {g : Nat} {s : State} (hi : WI s₀ s₉ b L g s) :
+omit hw hs in
+private theorem wideByAlignment_wp {body : Bool → Prog isa} {g : Nat} {s : State} {P : State → Prop}
+    {I : Mem → (Nat → BitVec 64) → Prop} (hb : WB s₀ s₉ b g s) (hi : I s.mem (Q s))
+    (next : ∀ w, (w = true → (s₀.gpr .a3).toNat % 8 = 0) → ∀ t, WB s₀ s₉ b g t →
+      I t.mem (Q t) → WP isa (body w) t P) : WP isa (wideByAlignment body) s P := by
+  unfold wideByAlignment
+  refine WP.seq (wp_andi (imm := 7) (by decide) fun t u => WP.block_nil ?_)
+  have e : (s₀.gpr .a3 + BitVec.ofNat 64 (64 * g)).toNat % 8 = (s₀.gpr .a3).toNat % 8 := by
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using []
+  have ev : isa.eval (.zero t0) t = some (decide ((s₀.gpr .a3).toNat % 8 = 0)) := by
+    rw [Steps.eval_zero, u.gpr, hb.a3, and7, Steps.ofNat_beq_zero (by omega_using []), e]
+  have b' := hb.foot (Foot.upd u (by decide))
+  have i' : I t.mem (Q t) := by rw [u.mem, Q_upd u fun j => (q_neW j).1]; exact hi
+  exact WP.ite _ ev (fun h => next true (fun _ => by simpa using h) t b' i')
+    (fun _ => next false (fun h => Bool.noConfusion h) t b' i')
+
+/-- A group of `wideA`: the loads and stores select alignment around the cipher. -/
+theorem wideGroupA_wp (hc : CryptOk false crypt4 f) {g : Nat} {s : State} (hi : WI s₀ s₉ b L g s) :
     WP isa (wideGroupA load store crypt4) s fun s' =>
       (isa.eval (.nonzero .a4) s' = some false ∧ WD s₀ s₉ b F Fin s') ∨
         (isa.eval (.nonzero .a4) s' = some true ∧ WI s₀ s₉ b L (g + 1) s') := by
   obtain ⟨hg, hb, hl⟩ := hi
   unfold wideGroupA
-  refine WP.seq (wp_andi (imm := 7) (by decide) fun s₁ u₁ => WP.block_nil ?_)
-  have hi₁ : WI s₀ s₉ b L g s₁ :=
-    ⟨hg, hb.foot (Foot.upd u₁ (by decide)), by rw [u₁.mem, Q_upd u₁ fun i => (q_neW i).1]; exact hl⟩
-  have e : (s₀.gpr .a3 + BitVec.ofNat 64 (64 * g)).toNat % 8 = (s₀.gpr .a3).toNat % 8 := by
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using []
-  have ev : isa.eval (.zero t0) s₁ = some (decide ((s₀.gpr .a3).toNat % 8 = 0)) := by
-    rw [Steps.eval_zero, u₁.gpr, hb.a3, and7, Steps.ofNat_beq_zero (by omega_using []), e]
-  exact WP.ite _ ev (fun h => wideGroup_wp (hw true fun _ => by simpa using h) hs hc hi₁)
-    (fun _ => wideGroup_wp (hw false fun h => Bool.noConfusion h) hs hc hi₁)
+  refine WP.seq (WP.mono (wideByAlignment_wp (I := L b g 0) hb hl
+    (fun w align _ b₁ l₁ => wideGroupLoad_wp (hw w align) hs hg b₁ l₁)) fun s₂ ⟨b₂, l₂⟩ => ?_)
+  refine WP.seq (WP.mono (wide_crypt hs hc b₂) fun s₃ ⟨b₃, f₃, i₃⟩ => ?_)
+  have storeInit := (hw false (fun h => Bool.noConfusion h)).crypt hs g _ _ _ _ hg l₂ f₃ i₃
+  exact wideByAlignment_wp (I := S b g 0) b₃ storeInit
+    (fun w align _ b₄ s₄ => wideStore_wp (hw w align) hs hg b₄ s₄)
 
 /-- The loop over `wideA`'s groups. -/
-theorem wideLoopA_wp (hc : CryptOk crypt4 f) {s : State} (hi : WI s₀ s₉ b L 0 s) :
+theorem wideLoopA_wp (hc : CryptOk false crypt4 f) {s : State} (hi : WI s₀ s₉ b L 0 s) :
     WP isa (.loop (wideGroupA load store crypt4) (.nonzero .a4)) s (WD s₀ s₉ b F Fin) := by
   refine WP.loop (M := isa) (fun k s => ∃ g, k = (s₀.gpr .a4).toNat - 4 * g ∧ WI s₀ s₉ b L g s)
     (fun k s ⟨g, hk, hg⟩ => WP.mono (wideGroupA_wp hw hs hc hg) fun s' h => ?_) (s₀.gpr .a4).toNat s
@@ -693,6 +716,35 @@ theorem wideLoopA_wp (hc : CryptOk crypt4 f) {s : State} (hi : WI s₀ s₉ b L 
 end GroupA
 
 /-! ## The whole function -/
+
+/-- Save the chaining address in a register that the called cipher keeps. -/
+private theorem FSetup.saveChainAddr {s₀ s t : State} {X b : Addr}
+    (h : FSetup true (16 * ·) s₀ s X b) (u : Upd s t .a2 (s.gpr .ra)) :
+    FSetup true (16 * ·) s₀ t X b := by
+  have base : t.gpr sb = b := (u.other _ (by decide)).trans h.base
+  have regs : Q t = Q s := by
+    funext j
+    apply u.other
+    unfold q
+    split <;> decide
+  exact { h with
+    scr := h.scr.congr u.wr (by rw [base, h.base])
+    base := base
+    masks := u.mem ▸ h.masks
+    keys := u.mem ▸ h.keys
+    a0 := (u.other _ (by decide)).trans h.a0
+    rdD := by rw [u.rd, u.wr]; exact h.rdD
+    dat := fun ok => u.wr ▸ h.dat ok
+    a3 := (u.other _ (by decide)).trans h.a3
+    a4 := (u.other _ (by decide)).trans h.a4
+    ra := (u.other _ (by decide)).trans h.ra
+    stw := u.wr ▸ h.stw
+    st := by rw [regs]; exact h.st
+    f₀ := u.mem ▸ h.f₀
+    rd := u.rd.trans h.rd
+    wr := u.wr.trans h.wr }
+
+
 
 /-- `chainFrame` around a loop of groups that `hloop` proves, for a mode with
 `WideOk` (whose `init` the frame's setup needs). -/
@@ -720,51 +772,56 @@ theorem wideBody_correct (M : AesCbc.Mode) {load store : Nat → List Instr} {bo
   let Res : State → Prop := fun s => regBlock (Q s) 0 = Fin ∧ EcbInv s₀.mem s.mem D n n F
   refine WP.mono (frame_wp (Res := Res) hp' fun s₉ X b hsF => ?_) fun s' ⟨hg, hra, hm⟩ => ⟨hg, hra, ?_⟩
   · -- The state into its slots.
-    have hb₉ := hsF.base
     unfold wideIn
-    refine slot_st hsF.scr hb₉ (by decide) fun s₁ u₁ => ?_
-    refine slot_st (hsF.scr.congr u₁.wr (by rw [u₁.gpr])) (by rw [u₁.gpr, hb₉]) (by decide)
+    refine wp_mv fun pinned savedAddr => ?_
+    have setup := hsF.saveChainAddr savedAddr
+    have base := setup.base
+    refine slot_st setup.scr base (by decide) fun s₁ u₁ => ?_
+    refine slot_st (setup.scr.congr u₁.wr (by rw [u₁.gpr])) (by rw [u₁.gpr, base]) (by decide)
       fun s₂ u₂ => WP.block_nil ?_
-    have m₂ : s₂.mem = (s₉.mem.writeW (b + BitVec.ofNat 64 (8 * stLo)) (s₉.gpr (q 0))).writeW
-        (b + BitVec.ofNat 64 (8 * (stLo + 1))) (s₉.gpr (q 4)) := by rw [u₂.mem, u₁.mem, u₁.gpr]
-    have g₂ : s₂.gpr = s₉.gpr := by rw [u₂.gpr, u₁.gpr]
-    have hi : WI s₀ s₉ b L 0 s₂ := by
-      refine ⟨by have := hsF.hn0; omega_using [this], ⟨by rw [g₂, hsF.a3]; simp, by rw [g₂, hsF.a4]; simp,
+    have m₂ : s₂.mem = (pinned.mem.writeW (b + BitVec.ofNat 64 (8 * stLo)) (pinned.gpr (q 0))).writeW
+        (b + BitVec.ofNat 64 (8 * (stLo + 1))) (pinned.gpr (q 4)) := by rw [u₂.mem, u₁.mem, u₁.gpr]
+    have g₂ : s₂.gpr = pinned.gpr := by rw [u₂.gpr, u₁.gpr]
+    have hi : WI s₀ pinned b L 0 s₂ := by
+      refine ⟨by have := setup.hn0; omega_using [this], ⟨by rw [g₂, setup.a3]; simp, by rw [g₂, setup.a4]; simp,
         fun r _ _ _ _ => by rw [g₂], by rw [u₂.rd, u₁.rd], by rw [u₂.wr, u₁.wr], by rw [u₂.sp, u₁.sp], ?_⟩,
-        hw.init hsF _ _ ?_ ?_⟩
+        hw.init setup _ _ ?_ ?_⟩
       · rw [m₂]
         exact (wSlot_frame (s₀ := s₀) _ (by decide) (by decide) _).trans
           (wSlot_frame (s₀ := s₀) _ (by decide) (by decide) _)
       · rw [m₂]
-        refine hsF.f₀.trans ((slot2_frame _ _ (by decide) _ _).sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩)
-        simp only [List.mem_singleton] at hr; subst hr; exact hsF.sub' (by decide)
-      · rw [m₂, slot2_self _ _ (by decide)]; exact (regBlock_wBlk (Q s₉) 0).symm.trans hsF.st
-    refine WP.mono (hloop hsF hi) fun s₃ d₃ => ?_
+        refine setup.f₀.trans ((slot2_frame _ _ (by decide) _ _).sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩)
+        simp only [List.mem_singleton] at hr; subst hr; exact setup.sub' (by decide)
+      · rw [m₂, slot2_self _ _ (by decide)]; exact (regBlock_wBlk (Q pinned) 0).symm.trans setup.st
+    refine WP.mono (hloop setup hi) fun s₃ d₃ => ?_
     -- The state from its slots.
-    have hb₃ : s₃.gpr sb = b := (d₃.keep sb (by decide) (by decide) (by decide) (by decide)).trans hb₉
-    have hscr₃ : Scr s₃ X 2048 := hsF.scr.congr d₃.wr (by rw [hb₃, hb₉])
+    have hb₃ : s₃.gpr sb = b := (d₃.keep sb (by decide) (by decide) (by decide) (by decide)).trans base
+    have hscr₃ : Scr s₃ X 2048 := setup.scr.congr d₃.wr (by rw [hb₃, base])
     unfold wideOut
     refine slot_ld hscr₃ hb₃ (by decide) fun s₄ u₄ => ?_
     refine slot_ld (hscr₃.congr u₄.wr (by rw [u₄.other _ (by decide)])) (by rw [u₄.other _ (by decide), hb₃])
-      (by decide) fun s₅ u₅ => WP.block_nil ?_
+      (by decide) fun s₅ u₅ =>
+      wp_mv fun s₆ addr => WP.block_nil ?_
     have o₅ : ∀ r, r ≠ q 0 → r ≠ q 4 → s₅.gpr r = s₃.gpr r := fun r h0 h4 => by
       rw [u₅.other _ h4, u₄.other _ h0]
     have m₅ : s₅.mem = s₃.mem := by rw [u₅.mem, u₄.mem]
-    exact { base := by rw [o₅ _ (by decide) (by decide)]; exact hb₃
-            ra := by rw [o₅ _ (by decide) (by decide), d₃.keep .ra (by decide) (by decide) (by decide) (by decide)]
-            rd := by rw [u₅.rd, u₄.rd, d₃.rd]
-            wr := by rw [u₅.wr, u₄.wr, d₃.wr]
-            sp := by rw [u₅.sp, u₄.sp, d₃.sp]
+    exact { base := by rw [addr.other _ (by decide), o₅ _ (by decide) (by decide)]; exact hb₃
+            ra := by rw [addr.gpr, o₅ _ (by decide) (by decide),
+              d₃.keep .a2 (by decide) (by decide) (by decide) (by decide), savedAddr.gpr]
+            rd := by rw [addr.rd, u₅.rd, u₄.rd, d₃.rd, savedAddr.rd]
+            wr := by rw [addr.wr, u₅.wr, u₄.wr, d₃.wr, savedAddr.wr]
+            sp := by rw [addr.sp, u₅.sp, u₄.sp, d₃.sp, savedAddr.sp]
             frame := by
-              rw [m₅]
+              rw [addr.mem, m₅, ← savedAddr.mem]
               refine d₃.frame.mono fun r hr => ?_
               simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
               rcases hr with rfl | rfl | rfl <;> simp
             res := ⟨by
                 rw [regBlock_wBlk, ← d₃.fin]
-                show wBlk (s₅.gpr (q 0)) (s₅.gpr (q 4)) = _
-                rw [u₅.other _ (by decide), u₄.gpr, u₅.gpr, u₄.mem]; rfl,
-              by rw [m₅]; exact d₃.data⟩ }
+                show wBlk (s₆.gpr (q 0)) (s₆.gpr (q 4)) = _
+                rw [addr.other _ (by decide), addr.other _ (by decide),
+                  u₅.other _ (by decide), u₄.gpr, u₅.gpr, u₄.mem]; rfl,
+              by rw [addr.mem, m₅]; exact d₃.data⟩ }
   · show Spec.Cbc.blocksAt s'.mem D n = M.out _ _ (Spec.Aes.bytesAt s₀.mem St 16) (Spec.Cbc.blocksAt s₀.mem D n) ∧
       Spec.Aes.bytesAt s'.mem St 16 = M.chain _ _ (Spec.Aes.bytesAt s₀.mem St 16) (Spec.Cbc.blocksAt s₀.mem D n)
     rcases hm with ⟨hn0, hmem⟩ | ⟨s, ⟨hst, hdat⟩, hmem⟩
@@ -788,7 +845,7 @@ theorem wideBody_correct (M : AesCbc.Mode) {load store : Nat → List Instr} {bo
 theorem wide_correct (M : AesCbc.Mode) {load store : Nat → List Instr} {crypt4 : Prog isa}
     {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
     {L S : Addr → Nat → Nat → Mem → (Nat → BitVec 64) → Prop} {F : Nat → Spec.Aes.State}
-    {Fin : Spec.Aes.State} (hc : CryptOk crypt4 f) {s₀ : State} (hp : (blockKRISCV64 M).pre s₀)
+    {Fin : Spec.Aes.State} (hc : CryptOk false crypt4 f) {s₀ : State} (hp : (blockKRISCV64 M).pre s₀)
     (hw : WideOk s₀ load store f L S F Fin)
     (hout : M.out (s₀.gpr .a1).toNat (Spec.Aes.bytesAt s₀.mem (s₀.gpr .a0) (16 * ((s₀.gpr .a1).toNat + 1)))
       (Spec.Aes.bytesAt s₀.mem (s₀.gpr .a2) 16) (Spec.Cbc.blocksAt s₀.mem (s₀.gpr .a3) (s₀.gpr .a4).toNat) =
@@ -806,7 +863,7 @@ theorem wide_correct (M : AesCbc.Mode) {load store : Nat → List Instr} {crypt4
 theorem wideA_correct (M : AesCbc.Mode) {load store : Bool → Nat → List Instr} {crypt4 : Prog isa}
     {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
     {L S : Addr → Nat → Nat → Mem → (Nat → BitVec 64) → Prop} {F : Nat → Spec.Aes.State}
-    {Fin : Spec.Aes.State} (hc : CryptOk crypt4 f) {s₀ : State} (hp : (blockKRISCV64 M).pre s₀)
+    {Fin : Spec.Aes.State} (hc : CryptOk false crypt4 f) {s₀ : State} (hp : (blockKRISCV64 M).pre s₀)
     (hw : WideOkA s₀ load store f L S F Fin)
     (hout : M.out (s₀.gpr .a1).toNat (Spec.Aes.bytesAt s₀.mem (s₀.gpr .a0) (16 * ((s₀.gpr .a1).toNat + 1)))
       (Spec.Aes.bytesAt s₀.mem (s₀.gpr .a2) 16) (Spec.Cbc.blocksAt s₀.mem (s₀.gpr .a3) (s₀.gpr .a4).toNat) =

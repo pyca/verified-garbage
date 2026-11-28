@@ -137,7 +137,8 @@ theorem cfbLoad_fin {g k : Nat} (hk : k < 4) {s : State}
     (o : ∀ r, r ≠ q k → r ≠ q (k + 4) → r ≠ t0 → r ≠ t1 → s'.gpr r = s.gpr r) (m : s'.mem = s.mem)
     (rd : s'.rd = s.rd) (wr : s'.wr = s.wr) (sp : s'.sp = s.sp) :
     Foot s₀ b s s' ∧ cfbL s₀.mem (s₀.gpr .a3) iv R w (s₀.gpr .a4).toNat b g (k + 1) s'.mem (Q s') := by
-  refine ⟨⟨fun r h1 _ => o r (fun e => h1 (e ▸ q_mem k (by omega_using [hk]))) (fun e => h1 (e ▸ q_mem (k + 4) (by omega_using [hk])))
+  refine ⟨⟨fun r h1 _ => o r (fun e => h1 (e ▸ List.mem_cons_of_mem _ (q_mem k (by omega_using [hk]))))
+      (fun e => h1 (e ▸ List.mem_cons_of_mem _ (q_mem (k + 4) (by omega_using [hk]))))
       (fun e => h1 (e ▸ by decide)) (fun e => h1 (e ▸ by decide)), rd, wr, sp,
     by rw [m]; exact Frame.refl _ _⟩, by rw [m]; exact hd, by rw [m]; exact hst, fun c hc => ?_⟩
   by_cases hck : c = k
@@ -343,7 +344,7 @@ theorem cfbDecWide_correct {s₀ : State} (hp : (blockKRISCV64 (AesCfb.cfbMode f
       (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (blockKRISCV64 (AesCfb.cfbMode false)).post s₀ s' := by
   unfold cfbDecWide
-  exact wide_correct _ encrypt4_cryptOk hp (cfb_ok s₀)
+  exact wide_correct _ encrypt4_callCryptOk hp (cfb_ok s₀)
     (by rw [AesCbc.bytesAt_toList]; exact cfb_out _ _ _ _ _ _)
     (by rw [AesCbc.bytesAt_toList]; exact cfb_chain _ _ _ _ _ _)
 
