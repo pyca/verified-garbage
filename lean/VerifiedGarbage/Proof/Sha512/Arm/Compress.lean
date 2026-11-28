@@ -450,19 +450,19 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s :
     exact raw_block fitB s₀.mem j hj
   obtain h0 : ∀ k (hk : k < 8), rd64 s₁.mem (scp s₀) (8 * k) = H[k] := fun k hk => by
     rw [h₁.vars k hk, stateAt_get fitS _ hk]
-  refine WP.seq (WP.mono (rounds_ok c₁ hB hM h0 80 (Nat.le_refl _)) fun s₂ h₂ => ?_)
+  refine WP.seq (WP.mono (rounds_ok c₁ hB hM h0) fun s₂ h₂ => ?_)
   obtain c₂ := c₁.of_rinv h₂
   rw [WP.block_append_iff]
   refine WP.mono (update_ok c₂ 8 (Nat.le_refl _)) fun s₃ h₃ => advance_ok fun s₄ r4₄ r5₄ z₄ g₄ m₄ rd₄ wr₄ => ?_
   -- Registers
-  obtain g₃ : ∀ r, r ∉ temps → r ≠ .r4 → r ≠ .r5 → s₄.gpr r = s.gpr r := fun r hr h4 h5 => by
+  obtain g₃ : ∀ r, r ∉ .r6 :: temps → r ≠ .r4 → r ≠ .r5 → s₄.gpr r = s.gpr r := fun r hr h4 h5 => by
     obtain e₃ : ∀ r ∈ [Z0, Z1, X0, X1], r ∈ temps := by decide
     obtain e₁ : ∀ r ∈ [X0, X1], r ∈ temps := by decide
-    rw [g₄ r h4 h5, h₃.gpr r fun h => hr (e₃ r h), h₂.gpr r hr, h₁.gpr r fun h => hr (e₁ r h)]
-  obtain gT : ∀ r, r ∉ temps → s₃.gpr r = s.gpr r := fun r hr => by
+    rw [g₄ r h4 h5, h₃.gpr r fun h => hr (List.mem_cons_of_mem _ (e₃ r h)), h₂.gpr r hr, h₁.gpr r fun h => hr (List.mem_cons_of_mem _ (e₁ r h))]
+  obtain gT : ∀ r, r ∉ .r6 :: temps → s₃.gpr r = s.gpr r := fun r hr => by
     obtain e₃ : ∀ r ∈ [Z0, Z1, X0, X1], r ∈ temps := by decide
     obtain e₁ : ∀ r ∈ [X0, X1], r ∈ temps := by decide
-    rw [h₃.gpr r fun h => hr (e₃ r h), h₂.gpr r hr, h₁.gpr r fun h => hr (e₁ r h)]
+    rw [h₃.gpr r fun h => hr (List.mem_cons_of_mem _ (e₃ r h)), h₂.gpr r hr, h₁.gpr r fun h => hr (List.mem_cons_of_mem _ (e₁ r h))]
   obtain hrd : s₄.rd = s₀.rd := by rw [rd₄, h₃.rd, h₂.rd, h₁.rd, hL.rd]
   obtain hwr : s₄.wr = s₀.wr := by rw [wr₄, h₃.wr, h₂.wr, h₁.wr, hL.wr]
   -- Memory
