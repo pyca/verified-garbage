@@ -794,7 +794,7 @@ theorem pAttempt_vp {g : Geo} (HO : HashOk g.G) (okp : PrimeOk (8 * G.pLen) g.pC
     (hS : fSeed ∈ c.LS) (hSv : c.V fSeed = G.seeds + BitVec.ofNat 32 k)
     (hO : fOffset ∈ c.LS) (hOv : c.V fOffset = BitVec.ofNat 32 off) (hoff : off + (cnt G + 1) < 2 ^ 24)
     (hU : fUsed ∈ c.LS) (hUv : c.V fUsed = BitVec.ofNat 32 u) (h88 : fUsedOut ∉ c.LS) (h92 : fUsedOut + 4 ∉ c.LS) :
-    VP (St G (pCfg c HO G k off 0 [(sQ, qBytes G k)]) X) g.pAttempt
+    VP (WithTrial G (St G (pCfg c HO G k off 0 [(sQ, qBytes G k)]) X)) g.pAttempt
       (St G (pAttCfg c G (Spec.Dsa.decodeBE (xBytes HO G k off)) (Spec.Dsa.decodeBE (qBytes G k))
         (pRest HO.md G k) u) X) := by
   have hq56 : G.qLen < 56 := by omega_arith
@@ -828,10 +828,10 @@ theorem pAttempt_vp {g : Geo} (HO : HashOk g.G) (okp : PrimeOk (8 * G.pLen) g.pC
   have hPBE : sPBE = 576 := rfl
   unfold Geo.pAttempt
   rw [hp, hq]
-  refine VP.seq (pX_vp HO hlq hp hq hk4 hsb hk hS hSv hO hOv hoff (rest := [(sQ, qBytes G k)]) fun y hy => by
+  refine seqTrial (pX_vp HO hlq hp hq hk4 hsb hk hS hSv hO hOv hoff (rest := [(sQ, qBytes G k)]) fun y hy => by
     rw [List.mem_singleton] at hy; subst hy
     simp only [Apart, ql, pStart]; omega_arith) ?_
-  refine VP.seq (pArith_vp certs hlq (by simp) xl (by simp) ql qpos (rest := pRest HO.md G k) fun y hy => by
+  refine seqTrial (pArith_vp certs hlq (by simp) xl (by simp) ql qpos (rest := pRest HO.md G k) fun y hy => by
     simp only [pRest, List.mem_cons, List.not_mem_nil, or_false] at hy
     rcases hy with rfl | rfl
     · exact ⟨by simp, by simp only [Apart, pl]; omega_arith⟩
@@ -842,17 +842,17 @@ theorem pAttempt_vp {g : Geo} (HO : HashOk g.G) (okp : PrimeOk (8 * G.pLen) g.pC
   have plt := pVal_lt (q := Spec.Dsa.decodeBE (qBytes G k)) (show 1 ≤ 8 * G.pLen by omega_arith) xlt
   have plt' : pVal (Spec.Dsa.decodeBE (xBytes HO G k off)) (Spec.Dsa.decodeBE (qBytes G k)) < 256 ^ G.pLen := by
     rwa [show (256 : Nat) = 2 ^ 8 from rfl, ← Nat.pow_mul]
-  refine VP.seq (topBit_vp rfl (by simp) plt') ?_
+  refine seqTrial (topBit_vp rfl (by simp) plt') ?_
   generalize hpv : pVal (Spec.Dsa.decodeBE (xBytes HO G k off)) (Spec.Dsa.decodeBE (qBytes G k)) = pv at plt plt'
-  refine VP.ite (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [h₁.2, h₂.2]) ?_ ?_
+  refine iteTrial (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [h₁.2, h₂.2]) ?_ ?_
   · by_cases hcnd : pv < 2 ^ (8 * G.pLen - 1)
-    · refine VP.block_nil fun σ s ⟨⟨h, _⟩, _⟩ => ?_
+    · refine VP.block_nil fun σ s ⟨⟨⟨h, _⟩, _⟩, _⟩ => ?_
       unfold pAttCfg
       rw [hpv, ite_eq_left (by exact hcnd)]
       exact h
-    · exact VP.of_false fun σ s ⟨⟨_, e⟩, z⟩ => by rw [e] at z; simp [hcnd] at z
+    · exact VP.of_false fun σ s ⟨⟨⟨_, e⟩, z⟩, _⟩ => by rw [e] at z; simp [hcnd] at z
   · by_cases hcnd : pv < 2 ^ (8 * G.pLen - 1)
-    · exact VP.of_false fun σ s ⟨⟨_, e⟩, z⟩ => by rw [e] at z; simp [hcnd] at z
+    · exact VP.of_false fun σ s ⟨⟨⟨_, e⟩, z⟩, _⟩ => by rw [e] at z; simp [hcnd] at z
     have pb : Spec.Dsa.decodeBE (Spec.Rsa.i2osp pv G.pLen) = pv := by
       rw [VG.Proof.Dsa.decodeBE_os2ip, VG.Proof.Rsa.os2ip_i2osp, Nat.mod_eq_of_lt plt']
     have podd : pv % 2 = 1 := hpv ▸ VG.Proof.Dsa.Generation.pReduction_odd _ _
@@ -875,7 +875,7 @@ theorem pAttempt_vp {g : Geo} (HO : HashOk g.G) (okp : PrimeOk (8 * G.pLen) g.pC
       · simp only [ql]; omega_arith
     have pin : (sPBE, Spec.Rsa.i2osp pv G.pLen) ∈ c0.cl := by rw [cl0]; simp
     let c1 : Cfg := { c0 with cl := (sA, Spec.Rsa.i2osp pv G.pLen) :: c0.cl }
-    refine VP.seq (G := St G c1 X) (copyS_vp (c := fun _ => c0) (fun σ s h => h.1.1.1) rfl (dst := sA) (src := sPBE)
+    refine seqTrial (Q := St G c1 X) (copyS_vp (c := fun _ => c0) (fun σ s h => h.1.1.1) rfl (dst := sA) (src := sPBE)
       (n := G.pLen) (by omega_arith) (by omega_arith) (by simp only [sK, sA, wa]; omega_arith) (by simp only [sK, sA, wa]; omega_arith)
       (.inr (by omega_arith)) fun σ s t h R f e => ⟨?_, h.1.1.2⟩) ?_
     · have b := h.1.1.1.sb _ pin
@@ -1295,11 +1295,11 @@ theorem pBody_vp {g : Geo} (HO : HashOk g.G) (okp : PrimeOk (8 * G.pLen) g.pCode
     (hSv : c.V fSeed = G.seeds + BitVec.ofNat 32 k)
     (hcand : ∀ j, Spec.Dsa.pCandidate (8 * G.pLen) (8 * G.qLen) (Spec.Dsa.decodeBE (qBytes G k)) (seedAt G k)
       (1 + j * ((8 * G.pLen - 1) / (8 * G.qLen) + 1)) = pCand HO G k j) (r : Nat) :
-    VP (pInv c HO G k u0 N X (r + 1)) (VG.Impl.Rsa.Arm.Keys.seqs [g.pAttempt, .block (cmpF fP 4),
+    VP (WithTrial G (pInv c HO G k u0 N X (r + 1))) (VG.Impl.Rsa.Arm.Keys.seqs [g.pAttempt, .block (cmpF fP 4),
         .ite .eq (VG.Impl.Rsa.Arm.Keys.seqs [g.pAdvance, .ite .eq (.block (stImm fP 2)) (.block [])]) (.block []),
         .block (cmpF fP 4)])
       (pPost c HO G k u0 N X r) := by
-  refine VG.Proof.Dsa.Arm.Gen.VP.intro fun ⟨hr, hj, hc, hR, hu⟩ => ?_
+  refine introTrial fun ⟨hr, hj, hc, hR, hu⟩ => ?_
   generalize hjj : N - (r + 1) = j at hj hc hR hu
   obtain hl : G.pLen ≤ 384 := by omega_arith
   obtain hcnt : cnt G + 1 ≤ 12 := by
@@ -1406,19 +1406,19 @@ theorem pPart_vp {g : Geo} (HO : HashOk g.G) (okp : PrimeOk (8 * G.pLen) g.pCode
     {d : Cfg} (dU : fUsed ∈ d.LS) (dUv : d.V fUsed = BitVec.ofNat 32 u0)
     (dLS : ∀ o ∈ c.LS, o ∈ d.LS ∧ d.V o = c.V o)
     (dpad : (G.qLen, padTail HO.md G.qLen) ∈ d.cl) (dq : (sQ, qBytes G k) ∈ d.cl) :
-    VP (St G d X) g.pPart (St G (pFin c HO G k (pSpec HO G k u0 0)) X) := by
+    VP (WithTrial G (St G d X)) g.pPart (St G (pFin c HO G k (pSpec HO G k u0 0)) X) := by
   unfold Geo.pPart
   obtain hN := pCount_gt HO G k u0 (32 * G.pLen - 1) 0
   generalize hNN : pCount HO G k u0 (32 * G.pLen - 1) 0 = N at hN
   obtain hl : G.pLen ≤ 384 := by omega_arith
   obtain hpL : 0 < G.pLen := by omega_arith
-  refine VP.seq (G := St G (d.setV fCounter (BitVec.ofNat 32 0)) X)
+  refine seqTrial (Q := St G (d.setV fCounter (BitVec.ofNat 32 0)) X)
     (stImm_vp (c := fun _ => d) (fun σ s h => h.1) (by decide) (varOk_of (by decide))
       fun σ s t h h' _ => ⟨h', h.2⟩) ?_
-  refine VP.seq (G := St G ((d.setV fCounter (BitVec.ofNat 32 0)).setV fOffset (BitVec.ofNat 32 1)) X)
+  refine seqTrial (Q := St G ((d.setV fCounter (BitVec.ofNat 32 0)).setV fOffset (BitVec.ofNat 32 1)) X)
     (stImm_vp (c := fun _ => d.setV fCounter (BitVec.ofNat 32 0)) (fun σ s h => h.1) (by decide)
       (varOk_of (by decide)) fun σ s t h h' _ => ⟨h', h.2⟩) ?_
-  refine VP.seq (G := pInv c HO G k u0 N X N)
+  refine seqTrial (Q := pInv c HO G k u0 N X N)
     (stImm_vp (c := fun _ => (d.setV fCounter (BitVec.ofNat 32 0)).setV fOffset (BitVec.ofNat 32 1))
       (fun σ s h => h.1) (by decide) (varOk_of (by decide)) fun σ s t h h' _ => ⟨⟨Nat.le_refl _, by simp; omega_arith,
         by simp only [Nat.sub_self, Nat.sub_zero]; exact hNN, by rw [Nat.sub_self], by simp only [Nat.sub_self]; exact hu0⟩, ?_, h.2⟩) ?_
@@ -1439,7 +1439,7 @@ theorem pPart_vp {g : Geo} (HO : HashOk g.G) (okp : PrimeOk (8 * G.pLen) g.pCode
     obtain ⟨m1, m2, m3, m4, -⟩ := hn.ne ho
     simp [upd, m2, m3, m4]; exact (dLS o ho).2
   rw [show N = N - 1 + 1 by omega_arith]
-  exact VP.loop (I := pInv c HO G k u0 (N - 1 + 1) X)
+  exact loopTrial (I := pInv c HO G k u0 (N - 1 + 1) X)
     (pBody_vp HO okp certs hlq hp hq hk4 hsb hH hwl hsize hn hk hS hSv hcand) _
 
 end

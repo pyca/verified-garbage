@@ -96,14 +96,12 @@ def aoSl : Nat := 80
 /-! ## The arrays
 
 0–14 are `inverse`'s; 15–20 hold Montgomery multiplication's header, and
-21–48 are its arrays 0–27 (`c` the first; the table of small primes is
-written from 22); then `e`, `p`, the differences and the bound of the check
-against `p`, the constants 1 and 2, `c − 1`, the witness and its fixed form,
-and the halvings'. -/
+21–48 are its arrays 0–27, with `c` in the first array. The remaining
+arrays hold `e`, `p`, the differences and the bound of the check against `p`,
+the constants 1 and 2, `c − 1`, the witness and its fixed form, and the halvings'. -/
 
 def mBase : Nat := 21
 def aC : Nat := 21
-def aTab : Nat := 22
 def aE : Nat := 49
 def aPr : Nat := 50
 def aD1 : Nat := 51
@@ -248,21 +246,8 @@ def trialSym : String := "VG_RSA_KEYGEN_TRIAL_PRIMES"
 
 def trialConsts : List (String × List (BitVec 64)) := [(trialSym, trialWords)]
 
-/-- Store word `j` of the table at `[r12 + 4 j]`. -/
-def tabStore (j : Nat) : List Instr :=
-  [.movw .r1 (BitVec.ofNat 16 (tabEntry (2 * j))), .movt .r1 (BitVec.ofNat 16 (tabEntry (2 * j + 1))),
-    .str .r1 .r12 (4 * j)]
-
-/-- The words `a` to `a + n − 1` of the table. -/
-def tabWrite (a n : Nat) : List Instr := (List.range n).flatMap fun j => tabStore (a + j)
-
 /-- `r1 := 1` if `w > 16` (`W ≥ 35`), else 0. -/
 def bigW : List Instr := [.subs .r1 .r9 (.imm 35), .mov .r1 (.imm 0), .adc .r1 .r1 (.imm 0)]
-
-/-- The table: its first 256 words, and the other 256 for `w > 16`. -/
-def table : List (Prog isa) :=
-  [.block (ptr .r12 aTab ++ tabWrite 0 256 ++ bigW ++ [.cmp .r1 (.imm 0)]),
-    .ite .eq (.block []) (.block (ptr .r12 aTab ++ tabWrite 256 256))]
 
 /-- `r4 := r4 (2 − s r4)` for `s` in `r3`. -/
 def newton : List Instr := TrialDivision16.newton
@@ -309,11 +294,6 @@ def trialInit : List Instr :=
 `sTr` if a prime divides `c`, and Z otherwise. -/
 def trial : List (Prog isa) :=
   [.block trialInit, .block [.adrSym .r12 trialSym], .loop trialStep .ne,
-    .block [.str .r11 .r8 sTr, .cmp .r11 (.imm 0)]]
-
-/-- DSA's stack-materialized table and the same trial loop. -/
-def trialStack : List (Prog isa) :=
-  table ++ [.block (trialInit ++ ptr .r12 aTab), .loop trialStep .ne,
     .block [.str .r11 .r8 sTr, .cmp .r11 (.imm 0)]]
 
 /-! ## `gcd(c − 1, e)` -/
