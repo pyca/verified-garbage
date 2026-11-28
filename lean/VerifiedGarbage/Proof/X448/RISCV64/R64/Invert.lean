@@ -461,7 +461,7 @@ private theorem noSpillAtCons {q : Nat} {qs : List Nat}
 
 /-- The fixed temporary slots in front of `qs` exclude the spill slot. -/
 macro "noSpill" : tactic =>
-  `(tactic| repeat (first | assumption | refine noSpillAtCons (by decide) ?_))
+  `(tactic| repeat (first | with_reducible assumption | refine noSpillAtCons (by decide) ?_))
 
 theorem chain223_ok {qs : List Nat} {v : Nat → Fe} (hR : Sep8 R qs = true) (noR : R ∉ qs) (hZ : Z2 ∈ qs)
     (hT : TempsOk qs = true) {s : State} (h : CurE b s0 a qs v s) :
