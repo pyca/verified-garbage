@@ -1,0 +1,32 @@
+---
+layout: default
+---
+<section class="hero">
+  <div class="hero-text">
+    <h1>{{ site.title }}</h1>
+    <div class="targets">x86, x86-64, ARMv7, ARM64, PPC64le, RISC-V</div>
+    <p>{{ site.description }}</p>
+    <div class="aims">
+      <div>Its aims are, in order:</div>
+      <ol>
+        <li><span>(1)</span>Security</li>
+        <li><span>(2)</span>Correctness</li>
+        <li><span>(3)</span>Performance</li>
+      </ol>
+    </div>
+  </div>
+  <figure>
+    <img src="{{ '/assets/logo.svg' | relative_url }}" alt="Verified Garbage logo" width="1067" height="1124">
+  </figure>
+</section>
+
+<section id="posts" class="posts">
+  <h2>Posts</h2>
+  <ol>
+    {%- for post in site.posts %}
+    <li><a href="{{ post.url | relative_url }}"><time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y-%m-%d" }}</time><span>{{ post.title | escape }}</span></a></li>
+    {%- else %}
+    <li class="empty">No posts yet.</li>
+    {%- endfor %}
+  </ol>
+</section>

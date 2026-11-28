@@ -1,0 +1,20 @@
+title: Verified Garbage
+description: >-
+  Verified Garbage is an experimental cryptography library, implemented
+  entirely by LLMs. All of the cryptography primitives are formally verified
+  using Lean.
+url: https://verified-garbage.dev
+baseurl: ""
+repository_url: https://github.com/pyca/verified-garbage
+
+permalink: /posts/:title/
+timezone: UTC
+markdown: kramdown
+highlighter: rouge
+
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: post
