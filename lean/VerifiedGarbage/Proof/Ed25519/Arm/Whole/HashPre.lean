@@ -20,10 +20,7 @@ section
 namespace VG.Proof.Ed25519.Arm.Whole
 open VG VG.Arm VG.Impl.Sha512.Arm.Stream
 
-private theorem rounds_noFrames (n : Nat) : (Impl.Sha512.Arm.rounds n).noFrames = true := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp only [Impl.Sha512.Arm.rounds, Code.noFrames, ih, Bool.and_self]
+private theorem rounds_noFrames : Impl.Sha512.Arm.rounds.noFrames = true := by decide +kernel
 
 theorem update_noFrames : update.noFrames = true := by
   simp only [update, Impl.MdStream.Arm.update, Impl.MdStream.Arm.updateBody, Impl.MdStream.Arm.fill,

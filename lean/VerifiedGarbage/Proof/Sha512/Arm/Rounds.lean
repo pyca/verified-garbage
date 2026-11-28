@@ -684,21 +684,21 @@ def T1 (e f g h k w : BitVec 64) : BitVec 64 :=
 section
 variable {rest : List Instr} {s : State} {Q : State → Prop}
 
-theorem wp_roundW {a b c d e f g h w : Nat} {k : BitVec 64} {B V : BitVec 32}
+theorem wp_roundWith {a b c d e f g h w : Nat} {k : BitVec 64} {B V : BitVec 32} {konst : Prog isa}
     (ha : a + 8 ≤ 64) (hb : b + 8 ≤ 64) (hc : c + 8 ≤ 64) (hd : d + 8 ≤ 64) (he : e + 8 ≤ 64)
     (hf : f + 8 ≤ 64) (hg : g + 8 ≤ 64) (hh : h + 8 ≤ 64) (hw : w + 8 ≤ 192)
     (hRB : Reg64 s.wr B 192) (hRV : Reg64 s.wr V 64) (h0 : s.gpr .r3 = B) (h3 : s.gpr .r3 = V)
-    (K : ∀ s', Wrote [X0, X1, Y0, Y1, Z0, Z1, E0, E1] s s'
+    (getK : ∀ u, u.gpr .r6 = s.gpr .r6 →
+      WP isa konst u fun v => Only [Z0, Z1] u v ∧ Pair v Z0 Z1 k) :
+    WP isa (roundWith a b c d e f g h w konst) s fun s' => Wrote [X0, X1, Y0, Y1, Z0, Z1, E0, E1] s s'
       (write64 (write64 s.mem V h
         (T1 (rd64 s.mem V e) (rd64 s.mem V f) (rd64 s.mem V g) (rd64 s.mem V h) k (rd64 s.mem B w) +
           (Spec.Sha512.bsig0 (rd64 s.mem V a) +
             Spec.Sha512.maj (rd64 s.mem V a) (rd64 s.mem V b) (rd64 s.mem V c))))
         V d (rd64 s.mem V d +
-          T1 (rd64 s.mem V e) (rd64 s.mem V f) (rd64 s.mem V g) (rd64 s.mem V h) k (rd64 s.mem B w))) →
-      WP isa (.block rest) s' Q) :
-    WP isa (.block (roundW a b c d e f g h k w ++ rest)) s Q := by
-  unfold roundW
-  simp only [List.append_assoc]
+          T1 (rd64 s.mem V e) (rd64 s.mem V f) (rd64 s.mem V g) (rd64 s.mem V h) k (rd64 s.mem B w))) := by
+  unfold roundWith roundHead
+  apply WP.seq
   -- T₁
   refine wp_ld (by decide) (by decide) (by omega_using [hh]) h3 (hRV h hh).1 (hRV h hh).2 fun s₁ o₁ p₁ => ?_
   refine wp_ld (by decide) (by decide) (by omega_using [he]) (by rw [o₁.gpr _ (by decide), h3])
@@ -715,7 +715,9 @@ theorem wp_roundW {a b c d e f g h w : Nat} {k : BitVec 64} {B V : BitVec 32}
   rw [O₄.mem] at v₅ v₅'
   refine wp_add64 (by decide) (by decide) (p₄.of_only o₅ (by decide) (by decide)) ⟨v₅, v₅'⟩
     fun s₆ o₆ p₆ => ?_
-  refine wp_const64 (x := k) (by decide) fun s₇ o₇ p₇ => ?_
+  have same := ((O₄.trans o₅).trans o₆).gpr .r6 (by decide)
+  refine WP.block_nil (WP.seq (WP.mono (getK s₆ same) fun s₇ ⟨o₇, p₇⟩ => ?_))
+  unfold roundTail
   refine wp_add64 (by decide) (by decide) (p₆.of_only o₇ (by decide) (by decide)) p₇
     fun s₈ o₈ p₈ => ?_
   obtain O₈ := (((O₄.trans o₅).trans o₆).trans o₇).trans o₈
@@ -757,7 +759,7 @@ theorem wp_roundW {a b c d e f g h w : Nat} {k : BitVec 64} {B V : BitVec 32}
   refine wp_st (by omega_using [hd]) (by rw [u₁₈.gpr, O₁₇.gpr _ (by decide), h3])
     ⟨by rw [u₁₈.gpr]; exact p₁₂'.1, by rw [u₁₈.gpr]; exact p₁₂'.2⟩
     (by rw [u₁₈.wr, O₁₇.wr]; exact (hRV d hd).1) (by rw [u₁₈.wr, O₁₇.wr]; exact (hRV d hd).2)
-    fun s₁₉ u₁₉ => K s₁₉ ⟨fun r hr => ?_, ?_, by rw [u₁₉.rd, u₁₈.rd, O₁₇.rd],
+    fun s₁₉ u₁₉ => WP.block_nil ⟨fun r hr => ?_, ?_, by rw [u₁₉.rd, u₁₈.rd, O₁₇.rd],
       by rw [u₁₉.wr, u₁₈.wr, O₁₇.wr], by rw [u₁₉.sp, u₁₈.sp, O₁₇.sp]⟩
   · rw [u₁₉.gpr, u₁₈.gpr]
     exact (O₁₇.mono (by decide)).gpr r hr
@@ -776,7 +778,7 @@ namespace VG.Proof.Sha512.Arm
 
 open VG VG.Arm VG.Impl.Sha512.Arm
 open VG.Spec.Sha512 (HashValue Word Block W)
-open VG.Proof.MdStream.Arm (contains_offset readW_writeW_save)
+open VG.Proof.MdStream.Arm (Fupd wp_cmp wp_add wp_mov eval_eq eval_ne contains_offset readW_writeW_save)
 
 /-! ## 64-bit words in memory -/
 
@@ -899,7 +901,7 @@ structure RInv (st scr : BitVec 32) (H : HashValue) (M : Block) (s₀ : State) (
   vars : ∀ k (hk : k < 8), rd64 s.mem scr (vOff t k) = (Spec.Sha512.rounds H M t)[k]
   win : ∀ j < t, t ≤ j + 16 → rd64 s.mem scr (wOff j) = W M j
   hash : ∀ k < 8, rd64 s.mem st (8 * k) = rd64 s₀.mem st (8 * k)
-  gpr : ∀ r, r ∉ temps → s.gpr r = s₀.gpr r
+  gpr : ∀ r, r ∉ .r6 :: temps → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
@@ -911,10 +913,15 @@ theorem roundKW_get (v : HashValue) (a b : Word) {k : Nat} (hk : k < 8) (h0 : k 
     rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
 /-- The memory after round `t`'s message word and round. -/
-theorem round_ok {st scr : BitVec 32} {H : HashValue} {M : Block} {s₀ s : State} {t : Nat}
+theorem round_ok {st scr : BitVec 32} {H : HashValue} {M : Block} {s₀ s : State} {t phase : Nat} {konst : Prog isa}
     (c : Ctx st scr s) (hI : RInv st scr H M s₀ t s) (ht : t < 80) (s₁ : State)
-    (w₁ : Wrote temps s s₁ (write64 s.mem scr (wOff t) (W M t))) :
-    WP isa (.block (round t)) s₁ (RInv st scr H M s₀ (t + 1)) := by
+    (w₁ : Wrote temps s s₁ (write64 s.mem scr (wOff t) (W M t)))
+    (workOff : ∀ k, vOff phase k = vOff t k) (msgOff : wOff phase = wOff t)
+    (getK : ∀ u, u.gpr .r6 = s.gpr .r6 →
+      WP isa konst u fun v => Only [Z0, Z1] u v ∧ Pair v Z0 Z1 (Spec.Sha512.K t)) :
+    WP isa (roundWith (vOff phase 0) (vOff phase 1) (vOff phase 2) (vOff phase 3)
+        (vOff phase 4) (vOff phase 5) (vOff phase 6) (vOff phase 7) (wOff phase) konst) s₁
+      fun s₂ => RInv st scr H M s₀ (t + 1) s₂ ∧ s₂.gpr .r6 = s.gpr .r6 := by
   obtain c₁ := c.of_wrote w₁ (by decide) (by decide)
   have fitV := c.fitV
   have fitS := c.fitS
@@ -926,11 +933,11 @@ theorem round_ok {st scr : BitVec 32} {H : HashValue} {M : Block} {s₀ s : Stat
       (.inr (vw_sep t k t)), hI.vars k hk]
   obtain hw : rd64 s₁.mem scr (wOff t) = W M t := by
     rw [w₁.mem, rd64_write64_self _ _ (by have := wOff_lt' t; omega_using [fitV, this])]
-  rw [← List.append_nil (round t)]
-  unfold round
-  refine wp_roundW (vOff_lt t 0) (vOff_lt t 1) (vOff_lt t 2) (vOff_lt t 3) (vOff_lt t 4) (vOff_lt t 5)
+  simp only [workOff, msgOff]
+  refine WP.mono (wp_roundWith (vOff_lt t 0) (vOff_lt t 1) (vOff_lt t 2) (vOff_lt t 3) (vOff_lt t 4) (vOff_lt t 5)
     (vOff_lt t 6) (vOff_lt t 7) (wOff_lt t) (fun o ho => c₁.wV o (by omega_using [ho]))
-    (fun o ho => c₁.wV o (by omega_using [ho])) c₁.r3 c₁.r3 fun s₂ w₂ => WP.block_nil ?_
+    (fun o ho => c₁.wV o (by omega_using [ho])) c₁.r3 c₁.r3 (fun u hu => getK u (hu.trans (w₁.gpr _ (by decide))))) fun s₂ w₂ => ?_
+  refine ⟨?_, (w₂.gpr _ (by decide)).trans (w₁.gpr _ (by decide))⟩
   rw [hvar 0 (by omega_using []), hvar 1 (by omega_using []), hvar 2 (by omega_using []), hvar 3 (by omega_using []), hvar 4 (by omega_using []),
     hvar 5 (by omega_using []), hvar 6 (by omega_using []), hvar 7 (by omega_using []), hw] at w₂
   obtain hnext : Spec.Sha512.rounds H M (t + 1) = roundKW v (Spec.Sha512.K t) (W M t) := by
@@ -975,7 +982,8 @@ theorem round_ok {st scr : BitVec 32} {H : HashValue} {M : Block} {s₀ s : Stat
       rd64_write64_disj _ _ c.disj.symm fitV fitS (vOff_lt' t 7) (by omega_using [hk] : 8 * k + 8 ≤ 64), w₁.mem,
       rd64_write64_disj _ _ c.disj.symm fitV fitS (wOff_lt' t) (by omega_using [hk] : 8 * k + 8 ≤ 64)]
     exact hI.hash k hk
-  · rw [w₂.gpr r hr, w₁.gpr r hr, hI.gpr r hr]
+  · have hf : r ∉ temps := fun hm => hr (List.mem_cons_of_mem _ hm)
+    rw [w₂.gpr r hf, w₁.gpr r hf, hI.gpr r hr]
   · rw [w₂.rd, w₁.rd, hI.rd]
   · rw [w₂.wr, w₁.wr, hI.wr]
   · rw [w₂.sp, w₁.sp, hI.sp]
@@ -1002,44 +1010,159 @@ structure BlkCtx (scr bk : BitVec 32) (s₀ : State) : Prop where
   disj : Region.Disjoint ⟨State.addr bk, 128⟩ (workR scr)
   rd : ∀ o, o + 4 ≤ 128 → InRegions (s₀.rd ++ s₀.wr) (A bk o) 4
 
-theorem step_ok {st scr bk : BitVec 32} {H : HashValue} {M : Block} {s₀ s : State} {t : Nat}
-    (c₀ : Ctx st scr s₀) (hB : BlkCtx scr bk s₀) (hM : Raw bk M s₀.mem)
-    (hI : RInv st scr H M s₀ t s) (ht : t < 80) :
-    WP isa (.block (schedule t ++ round t)) s (RInv st scr H M s₀ (t + 1)) := by
+private theorem count_eq {i j : Nat} (hi : i < 2 ^ 32) (hj : j < 2 ^ 32) :
+    (BitVec.ofNat 32 i - BitVec.ofNat 32 j == 0) = decide (i = j) := by
+  apply Bool.eq_iff_iff.mpr
+  rw [beq_iff_eq, decide_eq_true_eq]
+  constructor
+  · intro h
+    have e : BitVec.ofNat 32 i = BitVec.ofNat 32 j := by bv_omega
+    simpa only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt hj] using congrArg BitVec.toNat e
+  · rintro rfl
+    exact BitVec.sub_self _
+
+private theorem flagsOnly {s t : State} (h : Fupd s t) : Only [] s t :=
+  ⟨fun r _ => congrFun h.gpr r, h.mem, h.rd, h.wr, h.sp⟩
+
+private theorem selectK_ok {t g lo n : Nat} (bound : g < 3) (hl : lo ≤ g) (hh : g ≤ lo + n)
+    {s : State} (reg : s.gpr .r6 = BitVec.ofNat 32 g) :
+    WP isa (selectK t lo n) s fun u => Only [Z0, Z1] s u ∧ Pair u Z0 Z1 (Spec.Sha512.K (32 + 16 * g + t)) := by
+  induction n generalizing s lo with
+  | zero =>
+    have eq : lo = g := by omega_using [hl, hh]
+    subst lo
+    simp only [selectK]
+    exact wp_const64 (by decide) fun u o p => WP.block_nil ⟨o, p⟩
+  | succ n ih =>
+    unfold selectK
+    have enc : encodable (BitVec.ofNat 32 lo) = true :=
+      (by decide : ∀ j < 3, encodable (BitVec.ofNat 32 j) = true) lo (by omega_using [bound, hl])
+    refine WP.seq (wp_cmp (y := BitVec.ofNat 32 lo) (by simp only [Op2.eval, enc, ite_true])
+      fun u o z => WP.block_nil ?_)
+    have test : eval .eq u = some (decide (g = lo)) := by
+      rw [eval_eq, z, reg, count_eq (by omega_using [bound]) (by omega_using [bound, hl])]
+    refine WP.ite _ test (fun yes => ?_) (fun no => ?_)
+    · have eq : g = lo := by simpa using yes
+      subst lo
+      exact wp_const64 (by decide) fun v k p => WP.block_nil ⟨(flagsOnly o).trans k, p⟩
+    · have ne : g ≠ lo := by simpa using no
+      exact WP.mono (ih (by omega_using [hl, ne]) (by omega_using [hh]) (by rw [o.gpr, reg]))
+        fun v ⟨kept, p⟩ => ⟨(flagsOnly o).trans kept, p⟩
+
+private theorem RInv.moveCounter {st scr : BitVec 32} {H : HashValue} {M : Block}
+    {s₀ s u : State} {t : Nat} (h : RInv st scr H M s₀ t s) (w : Wrote [.r6] s u s.mem) :
+    RInv st scr H M s₀ t u :=
+  ⟨w.mem ▸ h.vars, w.mem ▸ h.win, w.mem ▸ h.hash,
+    fun r hr => (w.gpr r (fun hg => hr (List.mem_cons.mpr (.inl (List.mem_singleton.mp hg))))).trans (h.gpr r hr),
+    w.rd.trans h.rd, w.wr.trans h.wr, w.sp.trans h.sp, w.mem ▸ h.frame⟩
+
+private theorem schedulePhase (i g : Nat) : schedule (32 + i) = schedule (32 + 16 * g + i) := by
+  simp only [schedule, show ¬32 + i < 16 by omega, show ¬32 + 16 * g + i < 16 by omega, ↓reduceIte]
+  congr 1 <;> (simp only [wOff]; omega)
+
+private theorem schedule_ok {st scr bk : BitVec 32} {H : HashValue} {M : Block} {s₀ s : State} {t : Nat}
+    (c₀ : Ctx st scr s₀) (hB : BlkCtx scr bk s₀) (hM : Raw bk M s₀.mem) (hI : RInv st scr H M s₀ t s) :
+    WP isa (.block (schedule t)) s fun u => Wrote temps s u (write64 s.mem scr (wOff t) (W M t)) := by
   obtain c := c₀.of_rinv hI
   by_cases h16 : t < 16
-  · unfold schedule; simp only [h16, ↓reduceIte]
+  · simp only [schedule, h16, ↓reduceIte]
     refine wp_loadW (N := 224) (by omega_using []) (wOff_lt' t) (by omega_using [h16]) c.wV c.r3
       (by rw [hI.gpr _ (by decide), hB.r4]) (by rw [hI.rd, hI.wr]; exact hB.rd _ (by omega_using [h16]))
-      (by rw [hI.rd, hI.wr]; exact hB.rd _ (by omega_using [h16])) fun s₁ w₁ => round_ok c hI ht s₁ ?_
+      (by rw [hI.rd, hI.wr]; exact hB.rd _ (by omega_using [h16])) fun u wr => WP.block_nil ?_
     rw [rd64_frame hI.frame (fun r hr => by simp at hr; subst hr; exact hB.disj) hB.fitB (by omega_using [h16]),
-      hM t h16] at w₁
-    exact (w₁.mono' (by decide))
-  · unfold schedule; simp only [h16, ↓reduceIte]
+      hM t h16] at wr
+    exact wr.mono' (by decide)
+  · simp only [schedule, h16, ↓reduceIte]
     obtain e : ∀ i, 1 ≤ i → i ≤ 16 → rd64 s.mem scr (wOff (t + 16 - i)) = W M (t - i) :=
       fun i hi hi' => by
         rw [show wOff (t + 16 - i) = wOff (t - i) by simp only [wOff]; omega_using [h16, hi']]
         exact hI.win _ (by omega_using [h16, hi]) (by omega_using [hi'])
     refine wp_expandW (N := 224) (by omega_using []) (wOff_lt' _) (wOff_lt' _) (wOff_lt' _) (wOff_lt' _) c.wV
-      c.r3 fun s₁ w₁ => round_ok c hI ht s₁ ?_
+      c.r3 fun u wr => WP.block_nil ?_
     obtain e16 : rd64 s.mem scr (wOff t) = W M (t - 16) := by
       rw [← e 16 (by omega_using []) (by omega_using []), show t + 16 - 16 = t by omega_using []]
     rw [show t + 14 = t + 16 - 2 by omega_using [], show t + 9 = t + 16 - 7 by omega_using [],
       show t + 1 = t + 16 - 15 by omega_using [], e 2 (by omega_using []) (by omega_using []), e 7 (by omega_using []) (by omega_using []),
-      e 15 (by omega_using []) (by omega_using []), e16, ← W_ge M (by omega_using [h16])] at w₁
-    exact (w₁.mono' (by decide))
+      e 15 (by omega_using []) (by omega_using []), e16, ← W_ge M (by omega_using [h16])] at wr
+    exact wr.mono' (by decide)
+
+private theorem literalRounds_ok {st scr bk : BitVec 32} {H : HashValue} {M : Block} {s₀ : State}
+    (c₀ : Ctx st scr s₀) (hB : BlkCtx scr bk s₀) (hM : Raw bk M s₀.mem)
+    (h0 : ∀ k (hk : k < 8), rd64 s₀.mem scr (8 * k) = H[k]) :
+    ∀ n ≤ 32, WP isa (literalRounds n) s₀ (RInv st scr H M s₀ n) := by
+  intro n hn
+  induction n with
+  | zero =>
+    refine WP.block_nil ⟨fun k hk => ?_, fun j hj => absurd hj (by omega_using []),
+      fun _ _ => rfl, fun _ _ => rfl, rfl, rfl, rfl, Frame.refl _ _⟩
+    rw [show vOff 0 k = 8 * k by simp only [vOff]; omega_using [hk], h0 k hk]
+    rfl
+  | succ n ih =>
+    refine WP.seq (WP.mono (ih (by omega_using [hn])) fun s hI => ?_)
+    refine WP.seq (WP.mono (schedule_ok c₀ hB hM hI) fun u w => ?_)
+    refine WP.mono (round_ok (c₀.of_rinv hI) hI (by omega_using [hn]) u w (fun _ => rfl) rfl ?_)
+      fun _ h => h.1
+    intro t _
+    exact wp_const64 (by decide) fun v keep word => WP.block_nil ⟨keep, word⟩
+
+private theorem step_ok {st scr bk : BitVec 32} {H : HashValue} {M : Block} {s₀ s : State} {g i : Nat}
+    (c₀ : Ctx st scr s₀) (hB : BlkCtx scr bk s₀) (hM : Raw bk M s₀.mem)
+    (hg : g < 3) (hi : i < 16) (hI : RInv st scr H M s₀ (32 + 16 * g + i) s)
+    (count : s.gpr .r6 = BitVec.ofNat 32 g) :
+    WP isa (sharedRound i) s fun u => RInv st scr H M s₀ (32 + 16 * g + i + 1) u ∧
+      u.gpr .r6 = BitVec.ofNat 32 g := by
+  unfold sharedRound
+  rw [schedulePhase i g]
+  refine WP.seq (WP.mono (schedule_ok c₀ hB hM hI) fun v wr => ?_)
+  refine WP.mono (round_ok (c₀.of_rinv hI) hI (by omega_using [hg, hi]) v wr
+    (fun k => by simp only [vOff]; omega)
+    (by simp only [wOff]; omega)
+    (fun w reg => selectK_ok hg (Nat.zero_le _) (by omega_using [hg]) (reg.trans count))) fun _ ⟨next, reg⟩ =>
+    ⟨next, reg.trans count⟩
+
+private theorem groupRounds_ok {st scr bk : BitVec 32} {H : HashValue} {M : Block} {s₀ s : State} {g i n : Nat}
+    (c₀ : Ctx st scr s₀) (hB : BlkCtx scr bk s₀) (hM : Raw bk M s₀.mem)
+    (hg : g < 3) (hi : i + n = 16) (hI : RInv st scr H M s₀ (32 + 16 * g + i) s)
+    (count : s.gpr .r6 = BitVec.ofNat 32 g) :
+    WP isa (groupRounds i n) s fun u => RInv st scr H M s₀ (32 + 16 * (g + 1)) u ∧
+      u.gpr .r6 = BitVec.ofNat 32 (g + 1) ∧ eval .ne u = some (decide (g + 1 ≠ 3)) := by
+  induction n generalizing s i with
+  | zero =>
+    unfold groupRounds
+    refine wp_add rfl fun v a => wp_cmp rfl fun u c z => WP.block_nil ?_
+    have next : v.gpr .r6 = BitVec.ofNat 32 (g + 1) := by
+      rw [a.gpr, count, BitVec.ofNat_add]; rfl
+    have keep : Wrote [.r6] s u s.mem :=
+      ⟨fun r h => by rw [c.gpr, a.other _ (by simpa using h)],
+        c.mem.trans a.mem, c.rd.trans a.rd, c.wr.trans a.wr, c.sp.trans a.sp⟩
+    refine ⟨?_, by rw [c.gpr, next], ?_⟩
+    · simpa only [show 32 + 16 * g + i = 32 + 16 * (g + 1) by omega_using [hi]] using hI.moveCounter keep
+    · rw [eval_ne, z, next, show (3 : BitVec 32) = BitVec.ofNat 32 3 from rfl,
+        count_eq (by omega_using [hg]) (by decide)]
+      by_cases h : g + 1 = 3 <;> simp [h]
+  | succ n ih =>
+    exact WP.seq (WP.mono (step_ok c₀ hB hM hg (by omega_using [hi]) hI count) fun u ⟨next, reg⟩ =>
+      ih (by omega_using [hi]) (by simpa only [Nat.add_assoc] using next) reg)
 
 theorem rounds_ok {st scr bk : BitVec 32} {H : HashValue} {M : Block} {s₀ : State}
     (c₀ : Ctx st scr s₀) (hB : BlkCtx scr bk s₀) (hM : Raw bk M s₀.mem)
     (h0 : ∀ k (hk : k < 8), rd64 s₀.mem scr (8 * k) = H[k]) :
-    ∀ t ≤ 80, WP isa (rounds t) s₀ (RInv st scr H M s₀ t) := by
-  intro t ht
-  induction t with
-  | zero =>
-    refine WP.block_nil ⟨fun k hk => ?_, fun j hj => absurd hj (by omega_using []),
-      fun _ _ => rfl, fun _ _ => rfl, rfl, rfl, rfl, Frame.refl _ _⟩
-    rw [show vOff 0 k = 8 * k by simp only [vOff]; omega_using [hk], h0 k hk]; rfl
-  | succ t ih =>
-    exact WP.seq (WP.mono (ih (by omega_using [ht])) fun s hI => step_ok c₀ hB hM hI (by omega_using [ht]))
+    WP isa rounds s₀ (RInv st scr H M s₀ 80) := by
+  unfold rounds
+  refine WP.seq (WP.mono (literalRounds_ok c₀ hB hM h0 32 (by decide)) fun s₃₂ base => ?_)
+  refine WP.seq (wp_mov rfl fun s a => WP.block_nil ?_)
+  have init := base.moveCounter ⟨fun r h => a.other r (by simpa using h), a.mem, a.rd, a.wr, a.sp⟩
+  refine WP.loop (M := isa) (fun m u => ∃ g < 3, m = 3 - g ∧
+    RInv st scr H M s₀ (32 + 16 * g) u ∧ u.gpr .r6 = BitVec.ofNat 32 g)
+    ?_ 3 s ⟨0, by decide, rfl, init, a.gpr⟩
+  rintro m u ⟨g, hg, hm, inv, counter⟩
+  refine WP.mono (groupRounds_ok (H := H) (i := 0) (n := 16) c₀ hB hM hg (by decide)
+    (by simpa only [Nat.add_zero] using inv) counter) fun v ⟨next, reg, test⟩ => ?_
+  change isa.eval .ne v = _ at test
+  by_cases done : g + 1 = 3
+  · exact .inl ⟨by rw [test, done]; rfl, by simpa only [done] using next⟩
+  · exact .inr ⟨by rw [test, decide_eq_true done], 3 - (g + 1),
+      by omega_using [hm, hg], g + 1, by omega_using [hg, done], rfl, next, reg⟩
+
 
 end VG.Proof.Sha512.Arm
