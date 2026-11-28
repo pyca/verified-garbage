@@ -717,35 +717,6 @@ end GroupA
 
 /-! ## The whole function -/
 
-/-- Save the chaining address in a register that the called cipher keeps. -/
-private theorem FSetup.saveChainAddr {s₀ s t : State} {X b : Addr}
-    (h : FSetup true (16 * ·) s₀ s X b) (u : Upd s t .a2 (s.gpr .ra)) :
-    FSetup true (16 * ·) s₀ t X b := by
-  have base : t.gpr sb = b := (u.other _ (by decide)).trans h.base
-  have regs : Q t = Q s := by
-    funext j
-    apply u.other
-    unfold q
-    split <;> decide
-  exact { h with
-    scr := h.scr.congr u.wr (by rw [base, h.base])
-    base := base
-    masks := u.mem ▸ h.masks
-    keys := u.mem ▸ h.keys
-    a0 := (u.other _ (by decide)).trans h.a0
-    rdD := by rw [u.rd, u.wr]; exact h.rdD
-    dat := fun ok => u.wr ▸ h.dat ok
-    a3 := (u.other _ (by decide)).trans h.a3
-    a4 := (u.other _ (by decide)).trans h.a4
-    ra := (u.other _ (by decide)).trans h.ra
-    stw := u.wr ▸ h.stw
-    st := by rw [regs]; exact h.st
-    f₀ := u.mem ▸ h.f₀
-    rd := u.rd.trans h.rd
-    wr := u.wr.trans h.wr }
-
-
-
 /-- `chainFrame` around a loop of groups that `hloop` proves, for a mode with
 `WideOk` (whose `init` the frame's setup needs). -/
 theorem wideBody_correct (M : AesCbc.Mode) {load store : Nat → List Instr} {body : Prog isa}
@@ -806,7 +777,7 @@ theorem wideBody_correct (M : AesCbc.Mode) {load store : Nat → List Instr} {bo
       rw [u₅.other _ h4, u₄.other _ h0]
     have m₅ : s₅.mem = s₃.mem := by rw [u₅.mem, u₄.mem]
     exact { base := by rw [addr.other _ (by decide), o₅ _ (by decide) (by decide)]; exact hb₃
-            ra := by rw [addr.gpr, o₅ _ (by decide) (by decide),
+            addr := by rw [addr.gpr, o₅ _ (by decide) (by decide),
               d₃.keep .a2 (by decide) (by decide) (by decide) (by decide), savedAddr.gpr]
             rd := by rw [addr.rd, u₅.rd, u₄.rd, d₃.rd, savedAddr.rd]
             wr := by rw [addr.wr, u₅.wr, u₄.wr, d₃.wr, savedAddr.wr]

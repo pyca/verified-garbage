@@ -151,7 +151,7 @@ structure MAt (m₀ : Mem) (s₂ : State) (b D : Addr) (n : Nat) (st F : Nat →
   hk : k ≤ n
   a3 : s.gpr .a3 = D + BitVec.ofNat 64 (16 * k)
   a4 : s.gpr .a4 = BitVec.ofNat 64 (n - k)
-  keep : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r
+  keep : ∀ r, r ∉ chainWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r
   rd : s.rd = s₂.rd
   wr : s.wr = s₂.wr
   sp : s.sp = s₂.sp
@@ -166,10 +166,10 @@ variable {m₀ : Mem} {s₂ : State} {X b D : Addr} {n R : Nat} {w : List Byte}
 
 /-- The state enciphered in the registers of block 0. -/
 theorem enc_ok (hs : ChSetup true s₂ X b D n R w) {s : State}
-    (keep : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r)
+    (keep : ∀ r, r ∉ chainWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r)
     (hwr : s.wr = s₂.wr) (hf : Frame (eRegions b D n) s₂.mem s.mem) :
-    WP isa encrypt4 s fun s₅ => regBlock (Q s₅) 0 = Spec.Aes.cipher R w (regBlock (Q s) 0) ∧
-      (∀ r, r ∉ sboxWrites → r ≠ kp → s₅.gpr r = s.gpr r) ∧ Frame [⟨b, 320⟩] s.mem s₅.mem ∧
+    WP isa encrypt4Call s fun s₅ => regBlock (Q s₅) 0 = Spec.Aes.cipher R w (regBlock (Q s) 0) ∧
+      (∀ r, r ∉ chainWrites → r ≠ kp → s₅.gpr r = s.gpr r) ∧ Frame [⟨b, 320⟩] s.mem s₅.mem ∧
       s₅.rd = s.rd ∧ s₅.wr = s.wr ∧ s₅.sp = s.sp := by
   obtain hR : R ≤ 14 := by rcases hs.rounds with h | h | h <;> omega_using [h]
   obtain hb : s.gpr sb = b := by rw [keep sb (by decide) (by decide) (by decide) (by decide), hs.base]
@@ -178,14 +178,14 @@ theorem enc_ok (hs : ChSetup true s₂ X b D n R w) {s : State}
   obtain hp : EncPre s X R w :=
     ⟨hs.scr.congr hwr (by rw [hb, hs.base]), by rw [hb]; exact masks_frame hf hs.masks_disj hs.masks,
       hs.rounds, by rw [a0, hb], by rw [a0]; exact keysAt_frame hR hf hs.keys_disj hs.keys⟩
-  refine WP.mono (encrypt4_ok hp (inRel_regBlock (Q s))) fun s₅ ⟨hc₅, hin₅⟩ =>
-    ⟨regBlock_of_inRel hin₅ (by decide), hc₅.keep, by have := hc₅.frame; rw [hb] at this; exact this,
+  refine WP.mono (encrypt4_callCryptOk hp (inRel_regBlock (Q s))) fun s₅ ⟨hc₅, hin₅⟩ =>
+    ⟨regBlock_of_inRel hin₅ (by decide), hc₅.keep_call, by have := hc₅.frame; rw [hb] at this; exact this,
       hc₅.rd, hc₅.wr, hc₅.sp⟩
 
 /-- On to the next block. -/
 theorem next_ok {k : Nat} (hkn : k < n) (hn : 16 * n < 2 ^ 64) {s₆ : State} (a3₆ : s₆.gpr .a3 = D + BitVec.ofNat 64 (16 * k))
     (a4₆ : s₆.gpr .a4 = BitVec.ofNat 64 (n - k))
-    (keep₆ : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s₆.gpr r = s₂.gpr r)
+    (keep₆ : ∀ r, r ∉ chainWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s₆.gpr r = s₂.gpr r)
     (rd₆ : s₆.rd = s₂.rd) (wr₆ : s₆.wr = s₂.wr) (sp₆ : s₆.sp = s₂.sp)
     (fr₆ : Frame (eRegions b D n) s₂.mem s₆.mem) (st₆ : regBlock (Q s₆) 0 = st (k + 1))
     (data₆ : EcbInv m₀ s₆.mem D n (k + 1) F) :
@@ -300,7 +300,7 @@ theorem cfbBody_ok (hs : ChSetup true s₂ X b D n R w) {k : Nat} (hkn : k < n) 
   rw [WP.block_append_iff (M := isa), WP.block_append_iff (M := isa)]
   refine xorIn_ok hs a3₅ hkn hD fun s₄ st₄ o₄ mem₄ rd₄ wr₄ sp₄ => ?_
   rw [st₅, hi.st, orig] at st₄
-  obtain keep₄ : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s₄.gpr r = s₂.gpr r := fun r h1 h2 h3 h4 => by
+  obtain keep₄ : ∀ r, r ∉ chainWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s₄.gpr r = s₂.gpr r := fun r h1 h2 h3 h4 => by
     rw [o₄ r (fun e => h1 (e ▸ by decide)) (fun e => h1 (e ▸ by decide)) (fun e => h1 (e ▸ by decide))
       (fun e => h1 (e ▸ by decide)) (fun e => h1 (e ▸ by decide)), keep₅ r h1 h2, hi.keep r h1 h2 h3 h4]
   obtain a3₄ : s₄.gpr .a3 = D + BitVec.ofNat 64 (16 * k) := by
@@ -456,7 +456,7 @@ theorem modeK_correct (M : AesCbc.Mode) {body : Prog isa}
       (List.range n).map fun j => (F R w m₀ D iv j).toList)
     (hch : ∀ R w m₀ D iv n, M.chain R w iv.toList (Spec.Cbc.blocksAt m₀ D n) = (st R w m₀ D iv n).toList)
     {s₀ : State} (hp : (blockKRISCV64 M).pre s₀) :
-    WP isa (chainFrame body [] []) s₀ fun s' =>
+    WP isa (callChainFrame body [] []) s₀ fun s' =>
       (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (blockKRISCV64 M).post s₀ s' := by
   let n := (s₀.gpr .a4).toNat
@@ -469,13 +469,15 @@ theorem modeK_correct (M : AesCbc.Mode) {body : Prog isa}
   have dDSt : Region.Disjoint ⟨D, 16 * n⟩ ⟨St, 16⟩ := hp.2.2.2.1
   let Res : State → Prop := fun s => regBlock (Q s) 0 = st R w s₀.mem D iv n ∧
     EcbInv s₀.mem s.mem D n n (F R w s₀.mem D iv)
-  refine WP.mono (frame_wp (Res := Res) hp' fun s₉ X b hsF => ?_) fun s' ⟨hg, hra, hm⟩ => ⟨hg, hra, ?_⟩
-  · have hs : ChSetup true s₉ X b D n R w :=
+  refine WP.mono (callFrame_wp (Res := Res) hp' (fun u h => ?_) fun s₉ s₁ X b hsF saved => ?_) fun s' ⟨hg, hra, hm⟩ => ⟨hg, hra, ?_⟩
+  · exact ⟨(regBlock_congr (u.other _ (by decide)) (u.other _ (by decide))).trans h.1,
+      u.mem ▸ h.2⟩
+  · have hs : ChSetup true s₁ X b D n R w :=
       { scr := hsF.scr, base := hsF.base, masks := hsF.masks, rdD := hsF.rdD, dat := hsF.dat,
         hn := hsF.hn, sep := hsF.sep, rounds := hsF.rounds, keys := hsF.keys, a0 := hsF.a0 }
     obtain dD : ∀ r ∈ [(⟨X, 2048⟩ : Region)], Region.Disjoint ⟨D, 16 * n⟩ r := fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact hsF.sep
-    obtain mi₀ : MAt s₀.mem s₉ b D n (st R w s₀.mem D iv) (F R w s₀.mem D iv) 0 s₉ :=
+    obtain mi₀ : MAt s₀.mem s₁ b D n (st R w s₀.mem D iv) (F R w s₀.mem D iv) 0 s₁ :=
       { hk := Nat.zero_le _
         a3 := by rw [hsF.a3]; simp [D]
         a4 := by rw [hsF.a4]; simp [n]
@@ -489,11 +491,11 @@ theorem modeK_correct (M : AesCbc.Mode) {body : Prog isa}
     refine WP.block_nil (WP.mono (mloop_ok hsF.hn0 (fun k hk s h => hb hs k hk s h) mi₀)
       fun s c => WP.block_nil ?_)
     exact { base := (c.keep sb (by decide) (by decide) (by decide) (by decide)).trans hsF.base
-            ra := c.keep .ra (by decide) (by decide) (by decide) (by decide)
-            rd := c.rd
-            wr := c.wr
-            sp := c.sp
-            frame := c.frame.mono fun r hr => by
+            addr := (c.keep .a2 (by decide) (by decide) (by decide) (by decide)).trans saved.gpr
+            rd := c.rd.trans saved.rd
+            wr := c.wr.trans saved.wr
+            sp := c.sp.trans saved.sp
+            frame := (saved.mem ▸ c.frame).mono fun r hr => by
               simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
               rcases hr with rfl | rfl
               exacts [.inl rfl, .inr (.inr (.inr (.inr rfl)))]

@@ -266,6 +266,11 @@ structure GroupCryptCtx (keepsLink : Bool) (s₀ s : State) : Prop where
   keep : ∀ r, r ∉ sboxWrites → r ≠ kp → (r = .ra → keepsLink = true) → s.gpr r = s₀.gpr r
   frame : Frame [⟨s₀.gpr sb, 320⟩] s₀.mem s.mem
 
+theorem GroupCryptCtx.keep_call {s t : State} (h : GroupCryptCtx false s t) (r : Reg)
+    (hw : r ∉ .ra :: sboxWrites) (hk : r ≠ kp) : t.gpr r = s.gpr r :=
+  h.keep r (fun bad => hw (List.mem_cons_of_mem _ bad)) hk (fun eq =>
+    False.elim (hw (eq ▸ List.mem_cons_self)))
+
 theorem GroupCryptCtx.of_ctx {s₀ s : State} (h : Ctx s₀ s) : GroupCryptCtx true s₀ s :=
   ⟨h.rd, h.wr, h.sp, fun r hs hk _ => h.keep r hs hk, h.frame⟩
 
