@@ -5,7 +5,6 @@ public import VerifiedGarbage.Proof.X448.Invert
 public import VerifiedGarbage.Proof.X448.RISCV64.Invert
 import VerifiedGarbage.Proof.X25519.RISCV64.Instr
 import VerifiedGarbage.Proof.Framework.RISCV64.Call
-import VerifiedGarbage.Proof.Framework.RISCV64.Inline
 import VerifiedGarbage.Proof.Framework.Offset
 
 /-!
