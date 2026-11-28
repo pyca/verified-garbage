@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.RISCV64.Call
+
 public import VerifiedGarbage.Proof.Aes.RISCV64.Common
 public import VerifiedGarbage.Impl.Aes.RISCV64.Blocks
 public import VerifiedGarbage.Proof.Aes.InvSboxSpec
@@ -256,14 +258,62 @@ theorem inRel_regBlock (Q : Nat → BitVec 64) : InRel Q (regBlock Q) := by
   rw [getD_eq _ hi]
   simp [regBlock, hj]
 
+/-- The effects of one four-block encryption, including whether it keeps the link register. -/
+structure GroupCryptCtx (keepsLink : Bool) (s₀ s : State) : Prop where
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+  sp : s.sp = s₀.sp
+  keep : ∀ r, r ∉ sboxWrites → r ≠ kp → (r = .ra → keepsLink = true) → s.gpr r = s₀.gpr r
+  frame : Frame [⟨s₀.gpr sb, 320⟩] s₀.mem s.mem
+
+theorem GroupCryptCtx.of_ctx {s₀ s : State} (h : Ctx s₀ s) : GroupCryptCtx true s₀ s :=
+  ⟨h.rd, h.wr, h.sp, fun r hs hk _ => h.keep r hs hk, h.frame⟩
+
 /-- What a transformation of four blocks does: `f R w` to each, with the
 round keys as `EncPre` has them. -/
-def CryptOk (crypt4 : Prog isa) (f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State) : Prop :=
+def CryptOk (keepsLink : Bool) (crypt4 : Prog isa) (f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State) : Prop :=
   ∀ {s₀ : State} {X : Addr} {R : Nat} {w : List Byte} {S : Nat → Spec.Aes.State}, EncPre s₀ X R w →
-    InRel (Q s₀) S → WP isa crypt4 s₀ fun s => Ctx s₀ s ∧ InRel (Q s) (fun b => f R w (S b))
+    InRel (Q s₀) S → WP isa crypt4 s₀ fun s => GroupCryptCtx keepsLink s₀ s ∧ InRel (Q s) (fun b => f R w (S b))
 
-theorem encrypt4_cryptOk : CryptOk encrypt4 Spec.Aes.cipher := fun hp hin => encrypt4_ok hp hin
-theorem decrypt4_cryptOk : CryptOk decrypt4 Spec.Aes.invCipher := fun hp hin => decrypt4_ok hp hin
+/-- A caller may ignore an inline cipher's preserved link. -/
+theorem CryptOk.forgetLink {code : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
+    (hc : CryptOk true code f) : CryptOk false code f := fun hp hin =>
+  WP.mono (hc hp hin) fun _ ⟨ctx, h⟩ =>
+    ⟨⟨ctx.rd, ctx.wr, ctx.sp, fun r hs hk _ => ctx.keep r hs hk (fun _ => rfl), ctx.frame⟩, h⟩
+
+theorem encrypt4_cryptOk : CryptOk true encrypt4 Spec.Aes.cipher := fun hp hin =>
+  WP.mono (encrypt4_ok hp hin) fun _ ⟨ctx, bytes⟩ => ⟨GroupCryptCtx.of_ctx ctx, bytes⟩
+
+theorem decrypt4_cryptOk : CryptOk true decrypt4 Spec.Aes.invCipher := fun hp hin =>
+  WP.mono (decrypt4_ok hp hin) fun _ ⟨ctx, bytes⟩ => ⟨GroupCryptCtx.of_ctx ctx, bytes⟩
+
+/-- Calling a four-block cipher preserves the callee's link until it returns.
+The call itself may replace the caller's link and its temporary registers. -/
+theorem callCrypt_ok {name : String} {code : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
+    (correct : CryptOk true code f) : CryptOk false (.call name code) f := by
+  intro s X R w S hp hin
+  have onEntry : EncPre s.callEntry X R w := ⟨hp.scr.congr rfl rfl, hp.masks, hp.rounds, hp.k0, hp.keys⟩
+  have octets : InRel (Q s.callEntry) S := by
+    have eq : Q s.callEntry = Q s := by
+      funext j
+      apply State.callEntry_gpr
+      unfold q
+      split <;> decide
+    rwa [eq]
+  obtain ⟨tr, t, run, ctx, out⟩ := correct onEntry octets
+  have retOk : isa.ret s.callEntry t = some t := by
+    change ret s.callEntry t = some t
+    simp only [ret, ctx.keep .ra (by decide) (by decide) (fun _ => rfl), ite_true]
+  refine ⟨_, t, .call (call_callEntry s) run retOk, ⟨ctx.rd, ctx.wr, ctx.sp, ?_, ctx.frame⟩, out⟩
+  intro r hs hk link
+  refine (ctx.keep r hs hk (fun _ => rfl)).trans (State.callEntry_gpr s ?_)
+  intro bad
+  simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at bad
+  rcases bad with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact Bool.false_ne_true (link rfl)
+  all_goals exact hs (by decide)
+
+theorem decrypt4_callCryptOk : CryptOk false decrypt4Call Spec.Aes.invCipher := callCrypt_ok decrypt4_cryptOk
 
 /-! ## Loading -/
 
@@ -715,7 +765,7 @@ structure EInv (f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State) (m�
   a4 : s.gpr .a4 = BitVec.ofNat 64 (n - 4 * g)
   base : s.gpr sb = b
   a0 : s.gpr .a0 = b + BitVec.ofNat 64 (1920 - 64 * R)
-  ra : s.gpr .ra = s₂.gpr .ra
+  link : s.gpr .a2 = s₂.gpr .ra
   rd : s.rd = s₂.rd
   wr : s.wr = s₂.wr
   sp : s.sp = s₂.sp
@@ -726,7 +776,7 @@ structure EInv (f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State) (m�
 structure EDone (f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State) (m₀ : Mem) (s₂ : State)
     (b D : Addr) (n R : Nat) (w : List Byte) (s : State) : Prop where
   base : s.gpr sb = b
-  ra : s.gpr .ra = s₂.gpr .ra
+  link : s.gpr .a2 = s₂.gpr .ra
   rd : s.rd = s₂.rd
   wr : s.wr = s₂.wr
   sp : s.sp = s₂.sp
@@ -770,12 +820,12 @@ theorem EInv.of_t0 {g : Nat} {s s' : State} {v : BitVec 64} (h : EInv f m₀ s�
     (u : Upd s s' t0 v) : EInv f m₀ s₂ b D n R w g s' :=
   ⟨h.hg, by rw [u.other _ (by decide)]; exact h.a3, by rw [u.other _ (by decide)]; exact h.a4,
     by rw [u.other _ (by decide)]; exact h.base, by rw [u.other _ (by decide)]; exact h.a0,
-    by rw [u.other _ (by decide)]; exact h.ra, u.rd.trans h.rd, u.wr.trans h.wr, u.sp.trans h.sp,
+    by rw [u.other _ (by decide)]; exact h.link, u.rd.trans h.rd, u.wr.trans h.wr, u.sp.trans h.sp,
     u.mem ▸ h.frame, u.mem ▸ h.data⟩
 
 /-- One group: from before group `g`, to after the last group (`a4 = 0`) or
 before group `g + 1`. -/
-theorem ecbGroup_ok (hcr : CryptOk crypt4 f) (hs : ESetup s₂ X b D n R w) {wd : Bool}
+theorem ecbGroup_ok (hcr : CryptOk false crypt4 f) (hs : ESetup s₂ X b D n R w) {wd : Bool}
     (hal : wd = true → D.toNat % 8 = 0) {g : Nat} {s : State} (hi : EInv f m₀ s₂ b D n R w g s) :
     WP isa (blockGroup wd crypt4) s fun s' =>
       (isa.eval (.nonzero .a4) s' = some false ∧ EDone f m₀ s₂ b D n R w s') ∨
@@ -800,20 +850,20 @@ theorem ecbGroup_ok (hcr : CryptOk crypt4 f) (hs : ESetup s₂ X b D n R w) {wd 
   rw [hb₃] at fr₄
   obtain sp : SPre wd m₀ D n g (ecbOut f m₀ D R w) s₄ :=
     { hg := hg, hn := hn, al := hal, dat := by rw [hc₄.wr, l.wr, hi.wr]; exact hs.dat
-      a3 := by rw [hc₄.keep .a3 (by decide) (by decide), l.keep .a3 (by decide), hi.a3]
-      a4 := by rw [hc₄.keep .a4 (by decide) (by decide), l.keep .a4 (by decide), hi.a4]
+      a3 := by rw [hc₄.keep .a3 (by decide) (by decide) (by decide), l.keep .a3 (by decide), hi.a3]
+      a4 := by rw [hc₄.keep .a4 (by decide) (by decide) (by decide), l.keep .a4 (by decide), hi.a4]
       data := ecbInv_frame fr₄ (by simpa using hs.d320) hn (by rw [l.mem]; exact hi.data)
       out := fun c hc hcn t ht => by
         rw [byte_of_inRel hin₄ hc ht]
         simp only [ecbOut]
         rw [l.blk c (by omega_arith)] }
   refine WP.mono (storePhase_wp sp) fun s' ⟨f', o', rd', wr', sp', hz⟩ => ?_
-  obtain keep : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s'.gpr r = s.gpr r :=
-    fun r h1 h2 h3 h4 => (o' r (fun e => h1 (e ▸ by decide)) (fun e => h1 (e ▸ by decide)) h3 h4).trans
-      ((hc₄.keep r h1 h2).trans (l.keep r h1))
-  obtain base' : s'.gpr sb = b := (keep sb (by decide) (by decide) (by decide) (by decide)).trans hi.base
-  obtain ra' : s'.gpr .ra = s₂.gpr .ra :=
-    (keep .ra (by decide) (by decide) (by decide) (by decide)).trans hi.ra
+  obtain keep : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → r ≠ .ra → s'.gpr r = s.gpr r :=
+    fun r h1 h2 h3 h4 h5 => (o' r (fun e => h1 (e ▸ by decide)) (fun e => h1 (e ▸ by decide)) h3 h4).trans
+      ((hc₄.keep r h1 h2 (fun eq => False.elim (h5 eq))).trans (l.keep r h1))
+  obtain base' : s'.gpr sb = b := (keep sb (by decide) (by decide) (by decide) (by decide) (by decide)).trans hi.base
+  obtain link' : s'.gpr .a2 = s₂.gpr .ra :=
+    (keep .a2 (by decide) (by decide) (by decide) (by decide) (by decide)).trans hi.link
   obtain rd'' : s'.rd = s₂.rd := by rw [rd', hc₄.rd, l.rd, hi.rd]
   obtain wr'' : s'.wr = s₂.wr := by rw [wr', hc₄.wr, l.wr, hi.wr]
   obtain sp'' : s'.sp = s₂.sp := by rw [sp', hc₄.sp, l.sp, hi.sp]
@@ -823,13 +873,13 @@ theorem ecbGroup_ok (hcr : CryptOk crypt4 f) (hs : ESetup s₂ X b D n R w) {wd 
       exact (fr₄.mono fun r hr => by simp at hr; simp [hr]).trans
         (f'.mono fun r hr => by simp at hr; simp [hr]))
   rcases hz with ⟨z, d⟩ | ⟨h4, d, r6', r7'⟩
-  · exact .inl ⟨by rw [eval_nonzero, z]; rfl, base', ra', rd'', wr'', sp'', frame', d⟩
+  · exact .inl ⟨by rw [eval_nonzero, z]; rfl, base', link', rd'', wr'', sp'', frame', d⟩
   · refine .inr ⟨by rw [Steps.eval_nonzero_ofNat s' .a4 (by omega_arith) r7']; simp; omega_arith,
-      ⟨by omega_arith, r6', r7', base', ?_, ra', rd'', wr'', sp'', frame', d⟩⟩
-    rw [keep .a0 (by decide) (by decide) (by decide) (by decide), hi.a0]
+      ⟨by omega_arith, r6', r7', base', ?_, link', rd'', wr'', sp'', frame', d⟩⟩
+    rw [keep .a0 (by decide) (by decide) (by decide) (by decide) (by decide), hi.a0]
 
 /-- The loop over the groups. -/
-theorem ecbGroups_ok (hcr : CryptOk crypt4 f) (hs : ESetup s₂ X b D n R w) {wd : Bool}
+theorem ecbGroups_ok (hcr : CryptOk false crypt4 f) (hs : ESetup s₂ X b D n R w) {wd : Bool}
     (hal : wd = true → D.toNat % 8 = 0) {s : State} (hi : EInv f m₀ s₂ b D n R w 0 s) :
     WP isa (.loop (blockGroup wd crypt4) (.nonzero .a4)) s (EDone f m₀ s₂ b D n R w) := by
   refine WP.loop (M := isa) (fun k s => ∃ g, k = n - 4 * g ∧ EInv f m₀ s₂ b D n R w g s)

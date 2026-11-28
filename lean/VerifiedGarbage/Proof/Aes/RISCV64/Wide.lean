@@ -362,7 +362,7 @@ theorem FSetup.wKeys : ∀ r ∈ wRegions b (s₀.gpr .a3) (s₀.gpr .a4).toNat,
 
 /-- `crypt4` on the state registers. -/
 theorem wide_crypt {crypt4 : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
-    (hc : CryptOk crypt4 f) {g : Nat} {s : State} (hw : WB s₀ s₉ b g s) :
+    (hc : CryptOk true crypt4 f) {g : Nat} {s : State} (hw : WB s₀ s₉ b g s) :
     WP isa crypt4 s fun s' => WB s₀ s₉ b g s' ∧ Frame [⟨b, 320⟩] s.mem s'.mem ∧
       InRel (Q s') fun c => f (s₀.gpr .a1).toNat
         (Spec.Aes.bytesAt s₀.mem (s₀.gpr .a0) (16 * ((s₀.gpr .a1).toNat + 1))) (regBlock (Q s) c) := by
@@ -375,7 +375,8 @@ theorem wide_crypt {crypt4 : Prog isa} {f : Nat → List Byte → Spec.Aes.State
       by rw [a0, hs.a0, hb], by rw [a0, hs.a0]; exact keysAt_frame hR hw.frame hs.wKeys hs.keys⟩
   refine WP.mono (hc hp (inRel_regBlock (Q s))) fun s' ⟨hc', hin⟩ => ?_
   have fr : Frame [⟨b, 320⟩] s.mem s'.mem := by have := hc'.frame; rw [hb] at this; exact this
-  exact ⟨hw.foot ⟨hc'.keep, hc'.rd, hc'.wr, hc'.sp, fr.mono fun r hr => by simp at hr; simp [hr]⟩, fr, hin⟩
+  exact ⟨hw.foot ⟨fun r h1 h2 => hc'.keep r h1 h2 (fun _ => rfl), hc'.rd, hc'.wr, hc'.sp,
+    fr.mono fun r hr => by simp at hr; simp [hr]⟩, fr, hin⟩
 
 end Setup
 
@@ -626,24 +627,29 @@ theorem wideStore_wp {g : Nat} (hg : 4 * g < (s₀.gpr .a4).toNat) {s : State} (
         (fun r _ h4 => u'.other r h4) ?_ fun h => absurd h (by omega_using [h4])
       rw [u'.gpr, show (s₀.gpr .a4).toNat - 4 * (g + 1) = 0 by omega_using [h4]]
 
+theorem wideGroupLoad_wp {g : Nat} (hg : 4 * g < (s₀.gpr .a4).toNat) {s : State}
+    (hb : WB s₀ s₉ b g s) (hl : L b g 0 s.mem (Q s)) :
+    WP isa (wideGroupLoad load) s fun s' =>
+      WB s₀ s₉ b g s' ∧ L b g (min 4 ((s₀.gpr .a4).toNat - 4 * g)) s'.mem (Q s') := by
+  unfold wideGroupLoad
+  refine shr2_wp (k := (s₀.gpr .a4).toNat - 4 * g) (by have := (s₀.gpr .a4).isLt; omega_using []) hb.a4
+    fun s₁ u₁ ev₁ => ?_
+  exact wideLoad_wp hw hs hg (hb.foot (Foot.upd u₁ (by decide)))
+    (by rw [u₁.mem, Q_upd u₁ fun i => (q_neW i).1]; exact hl) ev₁
+
 /-- One group: from before group `g`, to after the last group (`a4 = 0`) or
 before group `g + 1`. -/
-theorem wideGroup_wp (hc : CryptOk crypt4 f) {g : Nat} {s : State} (hi : WI s₀ s₉ b L g s) :
+theorem wideGroup_wp (hc : CryptOk true crypt4 f) {g : Nat} {s : State} (hi : WI s₀ s₉ b L g s) :
     WP isa (wideGroup load store crypt4) s fun s' =>
       (isa.eval (.nonzero .a4) s' = some false ∧ WD s₀ s₉ b F Fin s') ∨
         (isa.eval (.nonzero .a4) s' = some true ∧ WI s₀ s₉ b L (g + 1) s') := by
   obtain ⟨hg, hb, hl⟩ := hi
-  unfold wideGroup
-  refine shr2_wp (k := (s₀.gpr .a4).toNat - 4 * g) (by have := (s₀.gpr .a4).isLt; omega_using []) hb.a4
-    fun s₁ u₁ ev₁ => ?_
-  have b₁ := hb.foot (Foot.upd u₁ (by decide))
-  refine WP.seq (WP.mono (wideLoad_wp hw hs hg b₁ (by rw [u₁.mem, Q_upd u₁ fun i => (q_neW i).1]; exact hl)
-    ev₁) fun s₂ ⟨b₂, l₂⟩ => ?_)
-  refine WP.seq (WP.mono (wide_crypt hs hc b₂) fun s₃ ⟨b₃, f₃, i₃⟩ => ?_)
-  exact wideStore_wp hw hs hg b₃ (hw.crypt hs g _ _ _ _ hg l₂ f₃ i₃)
+  exact WP.seq (WP.mono (wideGroupLoad_wp hw hs hg hb hl) fun _ ⟨b₂, l₂⟩ =>
+    WP.seq (WP.mono (wide_crypt hs hc b₂) fun _ ⟨b₃, f₃, i₃⟩ =>
+      wideStore_wp hw hs hg b₃ (hw.crypt hs g _ _ _ _ hg l₂ f₃ i₃)))
 
 /-- The loop over the groups. -/
-theorem wideLoop_wp (hc : CryptOk crypt4 f) {s : State} (hi : WI s₀ s₉ b L 0 s) :
+theorem wideLoop_wp (hc : CryptOk true crypt4 f) {s : State} (hi : WI s₀ s₉ b L 0 s) :
     WP isa (.loop (wideGroup load store crypt4) (.nonzero .a4)) s (WD s₀ s₉ b F Fin) := by
   refine WP.loop (M := isa) (fun k s => ∃ g, k = (s₀.gpr .a4).toNat - 4 * g ∧ WI s₀ s₉ b L g s)
     (fun k s ⟨g, hk, hg⟩ => WP.mono (wideGroup_wp hw hs hc hg) fun s' h => ?_) (s₀.gpr .a4).toNat s
@@ -663,25 +669,38 @@ variable {load store : Bool → Nat → List Instr} {crypt4 : Prog isa}
   (hw : WideOkA s₀ load store f L S F Fin) (hs : FSetup true (16 * ·) s₀ s₉ X b)
 include hw hs
 
-/-- A group of `wideA`: by doublewords if the data is aligned. -/
-theorem wideGroupA_wp (hc : CryptOk crypt4 f) {g : Nat} {s : State} (hi : WI s₀ s₉ b L g s) :
+omit hw hs in
+private theorem wideByAlignment_wp {body : Bool → Prog isa} {g : Nat} {s : State} {P : State → Prop}
+    {I : Mem → (Nat → BitVec 64) → Prop} (hb : WB s₀ s₉ b g s) (hi : I s.mem (Q s))
+    (next : ∀ w, (w = true → (s₀.gpr .a3).toNat % 8 = 0) → ∀ t, WB s₀ s₉ b g t →
+      I t.mem (Q t) → WP isa (body w) t P) : WP isa (wideByAlignment body) s P := by
+  unfold wideByAlignment
+  refine WP.seq (wp_andi (imm := 7) (by decide) fun t u => WP.block_nil ?_)
+  have e : (s₀.gpr .a3 + BitVec.ofNat 64 (64 * g)).toNat % 8 = (s₀.gpr .a3).toNat % 8 := by
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using []
+  have ev : isa.eval (.zero t0) t = some (decide ((s₀.gpr .a3).toNat % 8 = 0)) := by
+    rw [Steps.eval_zero, u.gpr, hb.a3, and7, Steps.ofNat_beq_zero (by omega_using []), e]
+  have b' := hb.foot (Foot.upd u (by decide))
+  have i' : I t.mem (Q t) := by rw [u.mem, Q_upd u fun j => (q_neW j).1]; exact hi
+  exact WP.ite _ ev (fun h => next true (fun _ => by simpa using h) t b' i')
+    (fun _ => next false (fun h => Bool.noConfusion h) t b' i')
+
+/-- A group of `wideA`: the loads and stores select alignment around the cipher. -/
+theorem wideGroupA_wp (hc : CryptOk true crypt4 f) {g : Nat} {s : State} (hi : WI s₀ s₉ b L g s) :
     WP isa (wideGroupA load store crypt4) s fun s' =>
       (isa.eval (.nonzero .a4) s' = some false ∧ WD s₀ s₉ b F Fin s') ∨
         (isa.eval (.nonzero .a4) s' = some true ∧ WI s₀ s₉ b L (g + 1) s') := by
   obtain ⟨hg, hb, hl⟩ := hi
   unfold wideGroupA
-  refine WP.seq (wp_andi (imm := 7) (by decide) fun s₁ u₁ => WP.block_nil ?_)
-  have hi₁ : WI s₀ s₉ b L g s₁ :=
-    ⟨hg, hb.foot (Foot.upd u₁ (by decide)), by rw [u₁.mem, Q_upd u₁ fun i => (q_neW i).1]; exact hl⟩
-  have e : (s₀.gpr .a3 + BitVec.ofNat 64 (64 * g)).toNat % 8 = (s₀.gpr .a3).toNat % 8 := by
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using []
-  have ev : isa.eval (.zero t0) s₁ = some (decide ((s₀.gpr .a3).toNat % 8 = 0)) := by
-    rw [Steps.eval_zero, u₁.gpr, hb.a3, and7, Steps.ofNat_beq_zero (by omega_using []), e]
-  exact WP.ite _ ev (fun h => wideGroup_wp (hw true fun _ => by simpa using h) hs hc hi₁)
-    (fun _ => wideGroup_wp (hw false fun h => Bool.noConfusion h) hs hc hi₁)
+  refine WP.seq (WP.mono (wideByAlignment_wp (I := L b g 0) hb hl
+    (fun w align _ b₁ l₁ => wideGroupLoad_wp (hw w align) hs hg b₁ l₁)) fun s₂ ⟨b₂, l₂⟩ => ?_)
+  refine WP.seq (WP.mono (wide_crypt hs hc b₂) fun s₃ ⟨b₃, f₃, i₃⟩ => ?_)
+  have storeInit := (hw false (fun h => Bool.noConfusion h)).crypt hs g _ _ _ _ hg l₂ f₃ i₃
+  exact wideByAlignment_wp (I := S b g 0) b₃ storeInit
+    (fun w align _ b₄ s₄ => wideStore_wp (hw w align) hs hg b₄ s₄)
 
 /-- The loop over `wideA`'s groups. -/
-theorem wideLoopA_wp (hc : CryptOk crypt4 f) {s : State} (hi : WI s₀ s₉ b L 0 s) :
+theorem wideLoopA_wp (hc : CryptOk true crypt4 f) {s : State} (hi : WI s₀ s₉ b L 0 s) :
     WP isa (.loop (wideGroupA load store crypt4) (.nonzero .a4)) s (WD s₀ s₉ b F Fin) := by
   refine WP.loop (M := isa) (fun k s => ∃ g, k = (s₀.gpr .a4).toNat - 4 * g ∧ WI s₀ s₉ b L g s)
     (fun k s ⟨g, hk, hg⟩ => WP.mono (wideGroupA_wp hw hs hc hg) fun s' h => ?_) (s₀.gpr .a4).toNat s
@@ -788,7 +807,7 @@ theorem wideBody_correct (M : AesCbc.Mode) {load store : Nat → List Instr} {bo
 theorem wide_correct (M : AesCbc.Mode) {load store : Nat → List Instr} {crypt4 : Prog isa}
     {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
     {L S : Addr → Nat → Nat → Mem → (Nat → BitVec 64) → Prop} {F : Nat → Spec.Aes.State}
-    {Fin : Spec.Aes.State} (hc : CryptOk crypt4 f) {s₀ : State} (hp : (blockKRISCV64 M).pre s₀)
+    {Fin : Spec.Aes.State} (hc : CryptOk true crypt4 f) {s₀ : State} (hp : (blockKRISCV64 M).pre s₀)
     (hw : WideOk s₀ load store f L S F Fin)
     (hout : M.out (s₀.gpr .a1).toNat (Spec.Aes.bytesAt s₀.mem (s₀.gpr .a0) (16 * ((s₀.gpr .a1).toNat + 1)))
       (Spec.Aes.bytesAt s₀.mem (s₀.gpr .a2) 16) (Spec.Cbc.blocksAt s₀.mem (s₀.gpr .a3) (s₀.gpr .a4).toNat) =
@@ -806,7 +825,7 @@ theorem wide_correct (M : AesCbc.Mode) {load store : Nat → List Instr} {crypt4
 theorem wideA_correct (M : AesCbc.Mode) {load store : Bool → Nat → List Instr} {crypt4 : Prog isa}
     {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
     {L S : Addr → Nat → Nat → Mem → (Nat → BitVec 64) → Prop} {F : Nat → Spec.Aes.State}
-    {Fin : Spec.Aes.State} (hc : CryptOk crypt4 f) {s₀ : State} (hp : (blockKRISCV64 M).pre s₀)
+    {Fin : Spec.Aes.State} (hc : CryptOk true crypt4 f) {s₀ : State} (hp : (blockKRISCV64 M).pre s₀)
     (hw : WideOkA s₀ load store f L S F Fin)
     (hout : M.out (s₀.gpr .a1).toNat (Spec.Aes.bytesAt s₀.mem (s₀.gpr .a0) (16 * ((s₀.gpr .a1).toNat + 1)))
       (Spec.Aes.bytesAt s₀.mem (s₀.gpr .a2) 16) (Spec.Cbc.blocksAt s₀.mem (s₀.gpr .a3) (s₀.gpr .a4).toNat) =

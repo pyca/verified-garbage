@@ -300,6 +300,7 @@ vg_aes_encrypt_blocks:
 	addi a1, a1, -1
 	bnez a1, 20b
 	addi a0, a2, 64
+	addi a2, ra, 0
 	beqz a4, 25f
 	andi t0, a3, 7
 	beqz t0, 27f
@@ -3649,5 +3650,6 @@ vg_aes_encrypt_blocks:
 	ld s9, 392(a5)
 	ld s10, 400(a5)
 	ld s11, 408(a5)
+	addi ra, a2, 0
 	ret
 	.option pop
