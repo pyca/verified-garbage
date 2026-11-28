@@ -109,3 +109,6 @@ pub use vg_secp256k1_comb::VG_SECP256K1_COMB;
 #[rustfmt::skip]
 mod vg_secp256k1_frame_consts;
 pub use vg_secp256k1_frame_consts::VG_SECP256K1_FRAME_CONSTS;
+
+mod vg_ffdh_trial_primes;
+pub use vg_ffdh_trial_primes::VG_FFDH_TRIAL_PRIMES;
