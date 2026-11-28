@@ -96,3 +96,6 @@ pub(crate) mod vg_aes_mac_chain;
 
 #[path = "internal/vg_aes_ctr_encrypt4.rs"]
 pub(crate) mod vg_aes_ctr_encrypt4;
+
+#[path = "internal/vg_aes_decrypt4.rs"]
+pub(crate) mod vg_aes_decrypt4;
