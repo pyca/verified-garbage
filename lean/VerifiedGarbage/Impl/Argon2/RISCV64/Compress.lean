@@ -10,7 +10,7 @@ public import VerifiedGarbage.TCB.RISCV64.Isa
 function: the PPC64LE implementation (`Impl/Argon2/PPC64LE/Compress.lean`),
 for RV64I with the M extension, which has no rotation. Its caller passes
 8-byte aligned pointers. `scratch` holds R at offset 0, its permuted copy at
-offset 1024, and the caller's `s0`–`s5` at offset 2048, addressed from
+offset 1024, and the caller's `s0`–`s6` at offset 2048, addressed from
 `t0 = scratch + 2040` (offsets are below 2048). Each row or column is loaded
 into sixteen registers (`t0`–`t4`, `a0`, `a1`, `a4`–`a7`, `s0`–`s4`),
 permuted there, and stored back. P's four column GBs touch disjoint words,
@@ -26,8 +26,8 @@ side.
   by `64 - r`, combined by `or`. A temporary of its own keeps the order of
   each temporary's uses that of the GBs in turn, which the proof needs.
 
-Every address is a public pointer plus a fixed offset; there are no
-branches, calls or stack accesses.
+The permutation loops advance a public scratch cursor. Their counters and
+the addresses of all loads and stores are public.
 -/
 
 @[expose] public section
@@ -76,21 +76,21 @@ def permute : Prog isa := .block (round4 columns ++ round4 diagonals)
 
 /-- Load word `j` of the row or column selected by `index` from the permuted
 scratch block. -/
-def loadWord (index : Fin 16 → Fin 128) (j : Fin 16) : Instr :=
-  .load .d (lane j) .a3 (1024 + 8 * (index j).val)
+def loadWord (index : Fin 16 → Fin 128) (j : Fin 16) (offset : Nat := 0) : Instr :=
+  .load .d (lane j) .a3 (1024 + 8 * (index j).val - offset)
 
 /-- Store word `j` of the row or column back. -/
-def storeWord (index : Fin 16 → Fin 128) (j : Fin 16) : Instr :=
-  .store .d (lane j) .a3 (1024 + 8 * (index j).val)
+def storeWord (index : Fin 16 → Fin 128) (j : Fin 16) (offset : Nat := 0) : Instr :=
+  .store .d (lane j) .a3 (1024 + 8 * (index j).val - offset)
 
 /-- P over a row or column selected by `index`. -/
-def permuteAt (index : Fin 16 → Fin 128) : Prog isa :=
-  .seq (.block ((List.finRange 16).map (loadWord index))) <|
-  .seq permute (.block ((List.finRange 16).map (storeWord index)))
+def permuteAt (index : Fin 16 → Fin 128) (offset : Nat := 0) : Prog isa :=
+  .seq (.block ((List.finRange 16).map (fun j => loadWord index j offset))) <|
+  .seq permute (.block ((List.finRange 16).map (fun j => storeWord index j offset)))
 
 /-- The callee-saved registers we use, and where they are saved, from
 `t0 = scratch + 2040`. -/
-def saved : List (Reg × Nat) := [(.s0, 8), (.s1, 16), (.s2, 24), (.s3, 32), (.s4, 40), (.s5, 48)]
+def saved : List (Reg × Nat) := [(.s0, 8), (.s1, 16), (.s2, 24), (.s3, 32), (.s4, 40), (.s5, 48), (.s6, 56)]
 
 def save : List Instr := .addi .t0 .a3 2040 :: saved.map fun (r, d) => .store .d r .t0 d
 
@@ -106,13 +106,19 @@ def finishWord (i : Nat) : List Instr := [
   .load .d .t0 .a3 (1024 + 8 * i), .load .d .t1 .a3 (8 * i), .logic .xor .t0 .t0 .t1,
   .store .d .t0 .a2 (8 * i)]
 
+/-- Apply P to eight rows or columns. The scratch cursor advances by `stride`
+after each one and returns to the original base after the loop. -/
+def permutationLoop (stride : Nat) (index : Fin 16 → Fin 128) : Prog isa :=
+  .seq (.block [.li .s6 8])
+    (.seq (.loop (.seq (permuteAt index)
+        (.block [.addi .a3 .a3 stride, .addi .s6 .s6 (-1)])) (.nonzero .s6))
+      (.block [.addi .a3 .a3 (-((8 * stride : Nat) : Int))]))
+
 /-- The complete compression function. -/
 def compress : Prog isa :=
   .seq (.block (save ++ (List.range 128).flatMap initWord)) <|
-  .seq ((List.finRange 8).foldr (fun row rest =>
-    .seq (permuteAt (Spec.Argon2.rowIndex row)) rest) (.block [])) <|
-  .seq ((List.finRange 8).foldr (fun col rest =>
-    .seq (permuteAt (Spec.Argon2.colIndex col)) rest) (.block [])) <|
+  .seq (permutationLoop 128 (Spec.Argon2.rowIndex 0)) <|
+  .seq (permutationLoop 16 (Spec.Argon2.colIndex 0)) <|
   .block ((List.range 128).flatMap finishWord ++ restore)
 
 end VG.Impl.Argon2.RISCV64
