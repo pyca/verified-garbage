@@ -724,30 +724,30 @@ cbnz x10, 2160b
     )
 }
 
-/// The CPU features `vg_aes_gcm_seal_contiguous_with_powers_aes_sha3` requires (`Artifact.features`).
-pub const VG_AES_GCM_SEAL_CONTIGUOUS_WITH_POWERS_AES_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AES | verified_garbage_cpu::feature::SHA3);
+/// The CPU features `vg_aes_gcm_seal_contiguous_prepared_aes_sha3` requires (`Artifact.features`).
+pub const VG_AES_GCM_SEAL_CONTIGUOUS_PREPARED_AES_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AES | verified_garbage_cpu::feature::SHA3);
 
-/// `vg_aes_gcm_seal_contiguous` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_seal_contiguous`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealContiguousWithPowersContract`.
+/// `vg_aes_gcm_seal_contiguous` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealContiguousPreparedContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `ctx` must be valid for reads of 256 bytes.
+/// * `ctx` must be valid for reads of 392 bytes.
 /// * `nonce` must be valid for reads of `nonce_len` bytes.
 /// * `aad` must be valid for reads of `aad_len` bytes.
 /// * `src` must be valid for reads of `len` bytes, and `dst` for reads and writes of `len` bytes. The two pointers must be identical or their regions disjoint.
 /// * `tag` must be valid for reads and writes of 16 bytes.
-/// * `pw` must be valid for reads of 128 bytes.
 /// * `rounds` must be 10, 12 or 14.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst`, `tag` and `pw` may overlap the 2640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
+/// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src` when distinct from `dst` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst` and `tag` may overlap the 2672 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` and `sha3` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_contiguous_with_powers_aes_sha3(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16], pw: *const [u64; 16]) {
+pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_contiguous_prepared_aes_sha3(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd100306a,0xd2800229,0xeb0900ab,0x9a8a212a
+        r".inst 0xd10083ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011,0xf9000a11
+.inst 0xd100306a,0xd2800229,0xeb0900ab,0x9a8a212a
 cbz x10, 20f
 .inst 0xd11083ff,0x910003f0,0xf94213f1,0xf9000211,0xf94217f1,0xf9000611,0x910083f1,0xf9000a11
 .inst 0xf9400be9,0xf9004534,0xf9004935,0xf9004d36,0xf9005137,0xf9005538,0xf9005939,0xf9005d3a
@@ -1968,7 +1968,7 @@ cbnz x10, 2279b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9105c3ff
 282:
 21:
-.inst 0xd65f03c0
+.inst 0x910083ff,0xd65f03c0
 .p2align 6",
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_aes_gcm_seal_batches_aes_sha3 = sym super::aes::vg_aes_gcm_seal_batches_aes_sha3::vg_aes_gcm_seal_batches_aes_sha3,
@@ -1979,1278 +1979,30 @@ cbnz x10, 2279b
     )
 }
 
-/// The CPU features `vg_aes_gcm_seal_with_powers_aes_sha3` requires (`Artifact.features`).
-pub const VG_AES_GCM_SEAL_WITH_POWERS_AES_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AES | verified_garbage_cpu::feature::SHA3);
+/// The CPU features `vg_aes_gcm_open_prepared_aes_sha3` requires (`Artifact.features`).
+pub const VG_AES_GCM_OPEN_PREPARED_AES_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AES | verified_garbage_cpu::feature::SHA3);
 
-/// `vg_aes_gcm_seal` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_seal`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealWithPowersContract`.
+/// `vg_aes_gcm_open` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openPreparedContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `ctx` must be valid for reads of 256 bytes.
-/// * `nonce` must be valid for reads of `nonce_len` bytes.
-/// * `aad` must be valid for reads of `aad_len` bytes.
-/// * `data` must be valid for reads and writes of `len` bytes.
-/// * `tag` must be valid for reads and writes of 16 bytes.
-/// * `pw` must be valid for reads of 128 bytes.
-/// * `rounds` must be 10, 12 or 14.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `data` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data`, `tag` and `pw` may overlap the 1056 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `aes` and `sha3` target features.
-#[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_with_powers_aes_sha3(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16], pw: *const [u64; 16]) {
-    core::arch::naked_asm!(
-        r".inst 0xd11083ff,0x910003f0,0xf94213f1,0xf9000211,0xf94217f1,0xf9000611,0x910083f1,0xf9000a11
-.inst 0xf9400be9,0xf9004534,0xf9004935,0xf9004d36,0xf9005137,0xf9005538,0xf9005939,0xf9005d3a
-.inst 0xf900613b,0xf900653c,0xf900693e,0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036
-.inst 0xf9006e64,0xf9007265,0xf9007666,0xf9007a67,0x91000057,0x91000078,0x9100007a,0xd280001b
-.inst 0xf94003ea,0xf9007e6a,0x9100015c,0xd280000a,0xd344fca9
-cbz x9, 20f
-.inst 0xd10040a9
-cbz x9, 22f
-.inst 0xd280002a
-b 23f
-22:
-23:
-b 21f
-20:
-21:
-.inst 0xd1003309
-cbz x9, 24f
-.inst 0xd280002a
-b 25f
-24:
-25:
-cbz x10, 26f
-.inst 0xd1003309
-cbz x9, 28f
-.inst 0xd2800009,0xf9000289,0xf9000689,0xd344ff03,0x910002e2,0x9103c2a0,0x91000281,0x91080264
-.inst 0xd37cec69,0x8b0902f7,0xd28001ea,0x8a0a0319
-bl {vg_ghash_aes}
-.inst 0x910002ec,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 210f
-.inst 0xd342fdae
-cbz x14, 212f
-.inst 0xd343fdae
-cbz x14, 214f
-216:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 216b
-b 215f
-214:
-215:
-.inst 0xd342fdae
-cbz x14, 217f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 218f
-217:
-218:
-cbz x13, 219f
-221:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 221b
-b 220f
-219:
-220:
-b 213f
-212:
-222:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 222b
-213:
-b 211f
-210:
-211:
-cbz x25, 223f
-.inst 0xd2800023
-b 224f
-223:
-.inst 0xd2800003
-224:
-.inst 0x9103c2a0,0x91000281,0x91080264,0x91018262
-bl {vg_ghash_aes}
-.inst 0xd37df369,0xdac00d29,0xf9003269,0xd37df349,0xdac00d29,0xf9003669,0xd2800023,0x9103c2a0
-.inst 0x91000281,0x91080264,0x91018262
-bl {vg_ghash_aes}
-b 29f
-28:
-.inst 0xb94002e9,0xb94006ea,0xb9400aeb,0x52a0200c,0xb9000289,0xb900068a,0xb9000a8b,0xb9000e8c
-29:
-.inst 0xb9400289,0xb940068a,0xb9400a8b,0xb9400e8c,0x5ac0098c,0x1100058c,0x5ac0098c,0xb9003289
-.inst 0xb900368a,0xb9003a8b,0xb9003e8c,0xd2800009,0xf9000a89,0xf9000e89,0xf9406e77,0xf9407278
-.inst 0xd2800019,0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69,0x8b0902f7
-.inst 0xcb090318
-bl {vg_ghash_aes}
-.inst 0x9100828b,0x910002ec,0x9100030d
-cbz x13, 225f
-.inst 0xd342fdae
-cbz x14, 227f
-.inst 0xd343fdae
-cbz x14, 229f
-231:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 231b
-b 230f
-229:
-230:
-.inst 0xd342fdae
-cbz x14, 232f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 233f
-232:
-233:
-cbz x13, 234f
-236:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 236b
-b 235f
-234:
-235:
-b 228f
-227:
-237:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 237b
-228:
-b 226f
-225:
-226:
-.inst 0xf9407269,0xd28001ea,0x8a0a0139,0xf9407a7a,0xd280001b,0xf940767c
-cbz x26, 238f
-cbz x27, 240f
-.inst 0xd2800019
-b 241f
-240:
-241:
-b 239f
-238:
-.inst 0xd2800019
-239:
-.inst 0x9100828c,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 242f
-.inst 0xd342fdae
-cbz x14, 244f
-.inst 0xd343fdae
-cbz x14, 246f
-248:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 248b
-b 247f
-246:
-247:
-.inst 0xd342fdae
-cbz x14, 249f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 250f
-249:
-250:
-cbz x13, 251f
-253:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 253b
-b 252f
-251:
-252:
-b 245f
-244:
-254:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 254b
-245:
-b 243f
-242:
-243:
-cbz x25, 255f
-.inst 0xd2800023
-b 256f
-255:
-.inst 0xd2800003
-256:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91018262
-bl {vg_ghash_aes}
-.inst 0xd28001e9,0x8a090379,0x91000397,0x91000358
-cbz x25, 257f
-.inst 0xd2800209,0xcb190129,0xd344ff0a
-cbnz x10, 259f
-.inst 0xcb18012b,0xd37ffd6b
-cbz x11, 261f
-.inst 0x9100012a
-b 262f
-261:
-.inst 0x9100030a
-262:
-b 260f
-259:
-.inst 0x9100012a
-260:
-b 258f
-257:
-.inst 0xd280000a
-258:
-.inst 0x8b19028b,0x9101016b,0x910002ec,0x9100014d
-cbz x13, 263f
-265:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 265b
-b 264f
-263:
-264:
-.inst 0x8b0a02f7,0xcb0a0318,0xd344ff04,0x910002e3,0x910002a0,0x910002c1,0x9100c282,0x91080265
-.inst 0xd37cec89,0x8b0902f7,0xcb090318
-bl {vg_aes_ctr32_aes}
-cbz x24, 266f
-.inst 0xd2800024,0xd2800009,0xf9002289,0xf9002689
-b 267f
-266:
-.inst 0xd2800004
-267:
-.inst 0x910002a0,0x910002c1,0x9100c282,0x91080265,0x91010283
-bl {vg_aes_ctr32_aes}
-.inst 0x9101028b,0x910002ec,0x9100030d
-cbz x13, 268f
-.inst 0xd342fdae
-cbz x14, 270f
-.inst 0xd343fdae
-cbz x14, 272f
-274:
-.inst 0xf940018e,0xf940016f,0xca0f01ce,0xf900018e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 274b
-b 273f
-272:
-273:
-.inst 0xd342fdae
-cbz x14, 275f
-.inst 0xb940018e,0xb940016f,0x4a0f01ce,0xb900018e,0x9100118c,0x9100116b,0xd10011ad
-b 276f
-275:
-276:
-cbz x13, 277f
-279:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 279b
-b 278f
-277:
-278:
-b 271f
-270:
-280:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 280b
-271:
-b 269f
-268:
-269:
-.inst 0x91000397,0x91000358
-cbz x26, 281f
-.inst 0xd2800209,0xcb190129,0xd344ff0a
-cbnz x10, 283f
-.inst 0xcb18012b,0xd37ffd6b
-cbz x11, 285f
-.inst 0x9100012a
-b 286f
-285:
-.inst 0x9100030a
-286:
-b 284f
-283:
-.inst 0x9100012a
-284:
-.inst 0x8b19028b,0x9100816b,0x910002ec,0x9100014d
-cbz x13, 287f
-289:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 289b
-b 288f
-287:
-288:
-.inst 0x8b0a02f7,0xcb0a0318,0x8b0a0329,0xd1004129
-cbz x9, 290f
-.inst 0xd2800003
-b 291f
-290:
-.inst 0xd2800023
-291:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91008282
-bl {vg_ghash_aes}
-.inst 0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69,0x8b0902f7,0xcb090318
-bl {vg_ghash_aes}
-.inst 0x9100828b,0x910002ec,0x9100030d
-cbz x13, 292f
-.inst 0xd342fdae
-cbz x14, 294f
-.inst 0xd343fdae
-cbz x14, 296f
-298:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 298b
-b 297f
-296:
-297:
-.inst 0xd342fdae
-cbz x14, 299f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 2100f
-299:
-2100:
-cbz x13, 2101f
-2103:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2103b
-b 2102f
-2101:
-2102:
-b 295f
-294:
-2104:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2104b
-295:
-b 293f
-292:
-293:
-b 282f
-281:
-282:
-.inst 0xf940727a,0xf9407a7b,0xf9407e7c
-cbz x27, 2105f
-.inst 0xd28001e9,0x8a090379
-b 2106f
-2105:
-.inst 0xd28001e9,0x8a090359
-2106:
-.inst 0x9100828c,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 2107f
-.inst 0xd342fdae
-cbz x14, 2109f
-.inst 0xd343fdae
-cbz x14, 2111f
-2113:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2113b
-b 2112f
-2111:
-2112:
-.inst 0xd342fdae
-cbz x14, 2114f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 2115f
-2114:
-2115:
-cbz x13, 2116f
-2118:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2118b
-b 2117f
-2116:
-2117:
-b 2110f
-2109:
-2119:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2119b
-2110:
-b 2108f
-2107:
-2108:
-cbz x25, 2120f
-.inst 0xd2800023
-b 2121f
-2120:
-.inst 0xd2800003
-2121:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91018262
-bl {vg_ghash_aes}
-.inst 0xd37df349,0xdac00d29,0xf9003269,0xd37df369,0xdac00d29,0xf9003669,0xd2800023,0x9103c2a0
-.inst 0x91004281,0x91080264,0x91018262
-bl {vg_ghash_aes}
-.inst 0xf9400a89,0xf9000269,0xf9400e89,0xf9000669,0x910002a0,0x910002c1,0x91000282,0x91000263
-.inst 0xd2800024,0x91080265
-bl {vg_aes_ctr32_aes}
-.inst 0xf9400269,0xf9000389,0xf9400669,0xf9000789,0xf9404674,0xf9404a75,0xf9404e76,0xf9405277
-.inst 0xf9405678,0xf9405a79,0xf9405e7a,0xf940627b,0xf940667c,0xf9406a7e,0xf9404273
-b 27f
-26:
-.inst 0x91007ce9,0xd347fd29
-cbz x9, 2122f
-.inst 0x910400e9,0xd34afd29
-cbz x9, 2124f
-.inst 0xb94002e9,0xb94006ea,0xb9400aeb,0x52a0200c,0xb9000289,0xb900068a,0xb9000a8b,0xb9000e8c
-.inst 0x910000b9,0x9100009b,0x910000d7,0x910000fa,0xb9400289,0xb940068a,0xb9400a8b,0xb9400e8c
-.inst 0x5ac0098c,0x1100058c,0x5ac0098c,0xb9003289,0xb900368a,0xb9003a8b,0xb9003e8c,0xd2800009
-.inst 0xf9000a89,0xf9000e89,0x9103c2a0,0x3dc00006,0x4e2008c6,0xd2f84005,0x4e080ca1,0xd2800066
-.inst 0xd2e8c007,0x4e081cd1,0x4e181cf1,0x4e081cf9,0x4e181cd9,0x6f00e403,0x6f00e404,0x6f00e405
-.inst 0x0ef9e0c7,0x6e271ca5,0x4ef9e0c7,0x6e271c63,0x0ef1e0c7,0x6e271c84,0x4ef1e0c7,0x6e271c84
-.inst 0x0ee1e067,0x6e034063,0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7
-.inst 0x6e271cb8,0x6e184310,0x3d804a70,0x3d804e78,0x6f00e400,0x9100032d,0x9100036c
-cbz x13, 2126f
-.inst 0xd2800009,0xf9003269,0xf9003669,0x9101826b
-cbz x13, 2128f
-.inst 0xd342fdae
-cbz x14, 2130f
-.inst 0xd343fdae
-cbz x14, 2132f
-2134:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2134b
-b 2133f
-2132:
-2133:
-.inst 0xd342fdae
-cbz x14, 2135f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 2136f
-2135:
-2136:
-cbz x13, 2137f
-2139:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2139b
-b 2138f
-2137:
-2138:
-b 2131f
-2130:
-2140:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2140b
-2131:
-b 2129f
-2128:
-2129:
-.inst 0x3dc01a66,0x4e2008c6,0x6e201cc6,0x6f00e403,0x6f00e404,0x6f00e405,0x0ef8e0c7,0x6e271ca5
-.inst 0x4ef8e0c7,0x6e271c63,0x0ef0e0c7,0x6e271c84,0x4ef0e0c7,0x6e271c84,0x0ee1e067,0x6e034063
-.inst 0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271ca0
-b 2127f
-2126:
-2127:
-.inst 0x4e200800,0x3d800680,0xd347ff49
-cbz x9, 2141f
-.inst 0xf94007e5,0x3dc004b0,0x6e104218,0x3dc000b1,0x6e114239,0x3dc00cb2,0x6e12425a,0x3dc008b3
-.inst 0x6e13427b,0x3dc014b4,0x6e14429c,0x3dc010b5,0x6e1542bd,0x3dc01cb6,0x6e1642de,0x3dc018b7
-.inst 0x6e1742ff,0x3d808278,0x3d808679,0x3d808a7a,0x3d808e7b,0x3d80927c,0x3d80967d,0x3d809a7e
-.inst 0x3d809e7f,0x6e361fc2,0x6e351fa3,0x6e034044,0x3d80a264,0x6e341f82,0x6e331f63,0x6e034044
-.inst 0x3d80a664,0x6e321f42,0x6e311f23,0x6e034044,0x3d80aa64,0x6e301f02,0x6e371fe3,0x6e034044
-.inst 0x3d80ae64,0x910002ef
-bl {vg_aes_gcm_seal_batches_aes_sha3}
-b 2142f
-2141:
-2142:
-.inst 0xd347ff49,0xd379e129,0x8b0902f7,0x910002fb,0xcb090358,0xd2800019,0xd344ff04,0x910002e3
-.inst 0x910002a0,0x910002c1,0x9100c282,0x91080265,0xd37cec89,0x8b0902f7,0xcb090318
-bl {vg_aes_ctr32_aes}
-cbz x24, 2143f
-.inst 0xd2800024,0x6f00e400,0x3d801280
-b 2144f
-2143:
-.inst 0xd2800004
-2144:
-.inst 0x910002a0,0x910002c1,0x9100c282,0x91080265,0x91010283
-bl {vg_aes_ctr32_aes}
-cbz x24, 2145f
-.inst 0xd344ff49
-cbz x9, 2147f
-.inst 0xd2800209,0xcb180129,0x4e010d21",
-        concat!("adrp x10, ", vg_sym_page!("{VG_GCM_TAIL_IDX}")),
-        concat!("add x10, x10, ", vg_sym_pageoff!("{VG_GCM_TAIL_IDX}")),
-        r".inst 0x3dc00140,0x6e218400,0x3dc01282,0x4e000042,0xcb0902ea,0x3dc00143,0x6e221c63,0x3d800143
-b 2148f
-2147:
-.inst 0x9101028b,0x910002ec,0x9100030d
-cbz x13, 2149f
-.inst 0xd342fdae
-cbz x14, 2151f
-.inst 0xd343fdae
-cbz x14, 2153f
-2155:
-.inst 0xf940018e,0xf940016f,0xca0f01ce,0xf900018e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2155b
-b 2154f
-2153:
-2154:
-.inst 0xd342fdae
-cbz x14, 2156f
-.inst 0xb940018e,0xb940016f,0x4a0f01ce,0xb900018e,0x9100118c,0x9100116b,0xd10011ad
-b 2157f
-2156:
-2157:
-cbz x13, 2158f
-2160:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2160b
-b 2159f
-2158:
-2159:
-b 2152f
-2151:
-2161:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2161b
-2152:
-b 2150f
-2149:
-2150:
-2148:
-b 2146f
-2145:
-2146:
-.inst 0x91000377,0xd347ff49,0xd379e129,0xcb090358,0xd344ff03,0x910002e2,0x9103c2a0,0x91004281
-.inst 0x91080264,0xd37cec69,0x8b0902f7,0xcb090318,0xd341fc69
-cbz x9, 2162f
-.inst 0xf94007e5
-bl {vg_ghash_with_powers_aes}
-b 2163f
-2162:
-bl {vg_ghash_aes}
-2163:
-.inst 0x3dc04a70,0x3dc04e78,0xd2f84005,0x4e080ca1,0x3dc00680,0x4e200800,0x9100030d,0x910002ec
-cbz x13, 2164f
-.inst 0xd344ff49
-cbz x9, 2166f
-.inst 0xd2800209,0xcb0d0129,0x4e010d26",
-        concat!("adrp x11, ", vg_sym_page!("{VG_GCM_TAIL_IDX}")),
-        concat!("add x11, x11, ", vg_sym_pageoff!("{VG_GCM_TAIL_IDX}")),
-        r".inst 0x3dc00567,0x4e2684e7,0xcb09018b,0x3dc00166,0x4e0700c6,0x6e201cc6,0x6f00e403,0x6f00e404
-.inst 0x6f00e405,0x0ef8e0c7,0x6e271ca5,0x4ef8e0c7,0x6e271c63,0x0ef0e0c7,0x6e271c84,0x4ef0e0c7
-.inst 0x6e271c84,0x0ee1e067,0x6e034063,0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5
-.inst 0x6e0740e7,0x6e271ca0
-b 2167f
-2166:
-cbz x13, 2168f
-.inst 0xd2800009,0xf9003269,0xf9003669,0x9101826b
-cbz x13, 2170f
-.inst 0xd342fdae
-cbz x14, 2172f
-.inst 0xd343fdae
-cbz x14, 2174f
-2176:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2176b
-b 2175f
-2174:
-2175:
-.inst 0xd342fdae
-cbz x14, 2177f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 2178f
-2177:
-2178:
-cbz x13, 2179f
-2181:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2181b
-b 2180f
-2179:
-2180:
-b 2173f
-2172:
-2182:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2182b
-2173:
-b 2171f
-2170:
-2171:
-.inst 0x3dc01a66,0x4e2008c6,0x6e201cc6,0x6f00e403,0x6f00e404,0x6f00e405,0x0ef8e0c7,0x6e271ca5
-.inst 0x4ef8e0c7,0x6e271c63,0x0ef0e0c7,0x6e271c84,0x4ef0e0c7,0x6e271c84,0x0ee1e067,0x6e034063
-.inst 0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271ca0
-b 2169f
-2168:
-2169:
-2167:
-b 2165f
-2164:
-2165:
-.inst 0xf940726a,0xd37df149,0xdac00d29,0xf9003269,0xd37df349,0xdac00d29,0xf9003669,0x3dc01a66
-.inst 0x4e2008c6,0x6e201cc6,0x6f00e403,0x6f00e404,0x6f00e405,0x0ef8e0c7,0x6e271ca5,0x4ef8e0c7
-.inst 0x6e271c63,0x0ef0e0c7,0x6e271c84,0x4ef0e0c7,0x6e271c84,0x0ee1e067,0x6e034063,0x6e231c84
-.inst 0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271ca0,0x4e200800,0x3d800680
-.inst 0xf9400a89,0xf9000269,0xf9400e89,0xf9000669,0x910002a0,0x910002c1,0x91000282,0x91000263
-.inst 0xd2800024,0x91080265
-bl {vg_aes_ctr32_aes}
-.inst 0xf9400269,0xf9000389,0xf9400669,0xf9000789,0xf9404674,0xf9404a75,0xf9404e76,0xf9405277
-.inst 0xf9405678,0xf9405a79,0xf9405e7a,0xf940627b,0xf940667c,0xf9406a7e,0xf9404273
-b 2125f
-2124:
-.inst 0xb94002e9,0xb94006ea,0xb9400aeb,0x52a0200c,0xb9000289,0xb900068a,0xb9000a8b,0xb9000e8c
-.inst 0x910000b9,0x9100009b,0x910000d7,0x910000fa,0xb9400289,0xb940068a,0xb9400a8b,0xb9400e8c
-.inst 0x5ac0098c,0x1100058c,0x5ac0098c,0xb9003289,0xb900368a,0xb9003a8b,0xb9003e8c,0xd2800009
-.inst 0xf9000a89,0xf9000e89,0x9103c2a0,0x3dc00006,0x4e2008c6,0xd2f84005,0x4e080ca1,0xd2800066
-.inst 0xd2e8c007,0x4e081cd1,0x4e181cf1,0x4e081cf9,0x4e181cd9,0x6f00e403,0x6f00e404,0x6f00e405
-.inst 0x0ef9e0c7,0x6e271ca5,0x4ef9e0c7,0x6e271c63,0x0ef1e0c7,0x6e271c84,0x4ef1e0c7,0x6e271c84
-.inst 0x0ee1e067,0x6e034063,0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7
-.inst 0x6e271cb8,0x6e184310,0x3d804a70,0x3d804e78,0x6f00e400,0x9100032d,0x9100036c
-cbz x13, 2183f
-.inst 0xd2800009,0xf9003269,0xf9003669,0x9101826b
-cbz x13, 2185f
-.inst 0xd342fdae
-cbz x14, 2187f
-.inst 0xd343fdae
-cbz x14, 2189f
-2191:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2191b
-b 2190f
-2189:
-2190:
-.inst 0xd342fdae
-cbz x14, 2192f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 2193f
-2192:
-2193:
-cbz x13, 2194f
-2196:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2196b
-b 2195f
-2194:
-2195:
-b 2188f
-2187:
-2197:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2197b
-2188:
-b 2186f
-2185:
-2186:
-.inst 0x3dc01a66,0x4e2008c6,0x6e201cc6,0x6f00e403,0x6f00e404,0x6f00e405,0x0ef8e0c7,0x6e271ca5
-.inst 0x4ef8e0c7,0x6e271c63,0x0ef0e0c7,0x6e271c84,0x4ef0e0c7,0x6e271c84,0x0ee1e067,0x6e034063
-.inst 0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271ca0
-b 2184f
-2183:
-2184:
-.inst 0x4e200800,0x3d800680,0x910002fb,0x91000358,0xd2800019,0xd344ff04,0x910002e3,0x910002a0
-.inst 0x910002c1,0x9100c282,0x91080265,0xd37cec89,0x8b0902f7,0xcb090318
-bl {vg_aes_ctr32_aes}
-cbz x24, 2198f
-.inst 0xd2800024,0x6f00e400,0x3d801280
-b 2199f
-2198:
-.inst 0xd2800004
-2199:
-.inst 0x910002a0,0x910002c1,0x9100c282,0x91080265,0x91010283
-bl {vg_aes_ctr32_aes}
-cbz x24, 2200f
-.inst 0xd344ff49
-cbz x9, 2202f
-.inst 0xd2800209,0xcb180129,0x4e010d21",
-        concat!("adrp x10, ", vg_sym_page!("{VG_GCM_TAIL_IDX}")),
-        concat!("add x10, x10, ", vg_sym_pageoff!("{VG_GCM_TAIL_IDX}")),
-        r".inst 0x3dc00140,0x6e218400,0x3dc01282,0x4e000042,0xcb0902ea,0x3dc00143,0x6e221c63,0x3d800143
-b 2203f
-2202:
-.inst 0x9101028b,0x910002ec,0x9100030d
-cbz x13, 2204f
-.inst 0xd342fdae
-cbz x14, 2206f
-.inst 0xd343fdae
-cbz x14, 2208f
-2210:
-.inst 0xf940018e,0xf940016f,0xca0f01ce,0xf900018e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2210b
-b 2209f
-2208:
-2209:
-.inst 0xd342fdae
-cbz x14, 2211f
-.inst 0xb940018e,0xb940016f,0x4a0f01ce,0xb900018e,0x9100118c,0x9100116b,0xd10011ad
-b 2212f
-2211:
-2212:
-cbz x13, 2213f
-2215:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2215b
-b 2214f
-2213:
-2214:
-b 2207f
-2206:
-2216:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2216b
-2207:
-b 2205f
-2204:
-2205:
-2203:
-b 2201f
-2200:
-2201:
-.inst 0x91000377,0x91000358,0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69
-.inst 0x8b0902f7,0xcb090318,0xd341fc69
-cbz x9, 2217f
-.inst 0xf94007e5
-bl {vg_ghash_with_powers_aes}
-b 2218f
-2217:
-bl {vg_ghash_aes}
-2218:
-.inst 0x3dc04a70,0x3dc04e78,0xd2f84005,0x4e080ca1,0x3dc00680,0x4e200800,0x9100030d,0x910002ec
-cbz x13, 2219f
-.inst 0xd344ff49
-cbz x9, 2221f
-.inst 0xd2800209,0xcb0d0129,0x4e010d26",
-        concat!("adrp x11, ", vg_sym_page!("{VG_GCM_TAIL_IDX}")),
-        concat!("add x11, x11, ", vg_sym_pageoff!("{VG_GCM_TAIL_IDX}")),
-        r".inst 0x3dc00567,0x4e2684e7,0xcb09018b,0x3dc00166,0x4e0700c6,0x6e201cc6,0x6f00e403,0x6f00e404
-.inst 0x6f00e405,0x0ef8e0c7,0x6e271ca5,0x4ef8e0c7,0x6e271c63,0x0ef0e0c7,0x6e271c84,0x4ef0e0c7
-.inst 0x6e271c84,0x0ee1e067,0x6e034063,0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5
-.inst 0x6e0740e7,0x6e271ca0
-b 2222f
-2221:
-cbz x13, 2223f
-.inst 0xd2800009,0xf9003269,0xf9003669,0x9101826b
-cbz x13, 2225f
-.inst 0xd342fdae
-cbz x14, 2227f
-.inst 0xd343fdae
-cbz x14, 2229f
-2231:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2231b
-b 2230f
-2229:
-2230:
-.inst 0xd342fdae
-cbz x14, 2232f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 2233f
-2232:
-2233:
-cbz x13, 2234f
-2236:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2236b
-b 2235f
-2234:
-2235:
-b 2228f
-2227:
-2237:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2237b
-2228:
-b 2226f
-2225:
-2226:
-.inst 0x3dc01a66,0x4e2008c6,0x6e201cc6,0x6f00e403,0x6f00e404,0x6f00e405,0x0ef8e0c7,0x6e271ca5
-.inst 0x4ef8e0c7,0x6e271c63,0x0ef0e0c7,0x6e271c84,0x4ef0e0c7,0x6e271c84,0x0ee1e067,0x6e034063
-.inst 0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271ca0
-b 2224f
-2223:
-2224:
-2222:
-b 2220f
-2219:
-2220:
-.inst 0xf940726a,0xd37df149,0xdac00d29,0xf9003269,0xd37df349,0xdac00d29,0xf9003669,0x3dc01a66
-.inst 0x4e2008c6,0x6e201cc6,0x6f00e403,0x6f00e404,0x6f00e405,0x0ef8e0c7,0x6e271ca5,0x4ef8e0c7
-.inst 0x6e271c63,0x0ef0e0c7,0x6e271c84,0x4ef0e0c7,0x6e271c84,0x0ee1e067,0x6e034063,0x6e231c84
-.inst 0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271ca0,0x4e200800,0x3d800680
-.inst 0xf9400a89,0xf9000269,0xf9400e89,0xf9000669,0x910002a0,0x910002c1,0x91000282,0x91000263
-.inst 0xd2800024,0x91080265
-bl {vg_aes_ctr32_aes}
-.inst 0xf9400269,0xf9000389,0xf9400669,0xf9000789,0xf9404674,0xf9404a75,0xf9404e76,0xf9405277
-.inst 0xf9405678,0xf9405a79,0xf9405e7a,0xf940627b,0xf940667c,0xf9406a7e,0xf9404273
-2125:
-b 2123f
-2122:
-.inst 0x91003ce9,0xd345fd29
-cbz x9, 2238f
-.inst 0xb94002e9,0xb94006ea,0xb9400aeb,0x52a0200c,0xb9000289,0xb900068a,0xb9000a8b,0xb9000e8c
-.inst 0xb9400289,0xb940068a,0xb9400a8b,0xb9400e8c,0x5ac0098c,0x1100058c,0x5ac0098c,0xb9003289
-.inst 0xb900368a,0xb9003a8b,0xb9003e8c,0xd2800009,0xf9000a89,0xf9000e89,0x910000fa,0x910000db
-.inst 0x910000b8,0x91003cf9,0xd344ff39,0xd37cef39,0xf94007e5,0x3dc004b0,0x6e104218,0x3dc000b1
-.inst 0x6e114239,0x3dc00cb2,0x6e12425a,0x3dc008b3,0x6e13427b,0x3dc014b4,0x6e14429c,0x3dc010b5
-.inst 0x6e1542bd,0x3dc01cb6,0x6e1642de,0x3dc018b7,0x6e1742ff,0x3d808278,0x3d808679,0x3d808a7a
-.inst 0x3d808e7b,0x3d80927c,0x3d80967d,0x3d809a7e,0x3d809e7f,0x6e361fc2,0x6e351fa3,0x6e034044
-.inst 0x3d80a264,0x6e341f82,0x6e331f63,0x6e034044,0x3d80a664,0x6e321f42,0x6e311f23,0x6e034044
-.inst 0x3d80aa64,0x6e301f02,0x6e371fe3,0x6e034044,0x3d80ae64,0x6f00e400,0x3d80e260,0x3d80e660
-.inst 0x3d80ea60,0x3d80ee60,0x3d80f260,0x3d80f660,0x3d80fa60,0x3d80fe60,0x910d8269,0xcb190129
-.inst 0x3d800120,0x910dc26b,0xcb19016b,0x9100036c,0x9100034d,0xd344fdae
-cbz x14, 2240f
-.inst 0x8b0d0189,0xd1004129,0x8b0d016a,0xd100414a
-2242:
-.inst 0x3dc00180,0x3d800160,0x9100418c,0x9100416b,0xd10005ce
-cbnz x14, 2242b
-.inst 0x3dc00120,0x3d800140
-b 2241f
-2240:
-cbz x13, 2243f
-.inst 0xd342fdae
-cbz x14, 2245f
-.inst 0xd343fdae
-cbz x14, 2247f
-2249:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2249b
-b 2248f
-2247:
-2248:
-.inst 0xd342fdae
-cbz x14, 2250f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 2251f
-2250:
-2251:
-cbz x13, 2252f
-2254:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2254b
-b 2253f
-2252:
-2253:
-b 2246f
-2245:
-2255:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2255b
-2246:
-b 2244f
-2243:
-2244:
-2241:
-.inst 0xb9403e8a,0x5ac0094a,0xd344ff29,0x0b09014a,0x51001d4a,0x910c0269,0xd1002acd,0xd10032ce
-cbz x13, 2256f
-cbz x14, 2258f
-.inst 0x1100014c,0x5ac0098c,0x3dc00e80,0x4e1c1d80,0x1100054c,0x5ac0098c,0x3dc00e81,0x4e1c1d81
-.inst 0x1100094c,0x5ac0098c,0x3dc00e82,0x4e1c1d82,0x11000d4c,0x5ac0098c,0x3dc00e83,0x4e1c1d83
-.inst 0x1100114c,0x5ac0098c,0x3dc00e84,0x4e1c1d84,0x1100154c,0x5ac0098c,0x3dc00e85,0x4e1c1d85
-.inst 0x1100194c,0x5ac0098c,0x3dc00e86,0x4e1c1d86,0x11001d4c,0x5ac0098c,0x3dc00e87,0x4e1c1d87
-.inst 0x3dc002be,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3
-.inst 0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7
-.inst 0x4e2868e7,0x3dc006be,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842
-.inst 0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6
-.inst 0x4e284bc7,0x4e2868e7,0x3dc00abe,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2
-.inst 0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6
-.inst 0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc00ebe,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821
-.inst 0x4e284bc2,0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5
-.inst 0x4e284bc6,0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc012be,0x4e284bc0,0x4e286800,0x4e284bc1
-.inst 0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5
-.inst 0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc016be,0x4e284bc0,0x4e286800
-.inst 0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884
-.inst 0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc01abe,0x4e284bc0
-.inst 0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4
-.inst 0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc01ebe
-.inst 0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3,0x4e286863
-.inst 0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7,0x4e2868e7
-.inst 0x3dc022be,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3
-.inst 0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7
-.inst 0x4e2868e7,0x3dc026be,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842
-.inst 0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6
-.inst 0x4e284bc7,0x4e2868e7,0x3dc02abe,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2
-.inst 0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6
-.inst 0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc02ebe,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821
-.inst 0x4e284bc2,0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5
-.inst 0x4e284bc6,0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc032be,0x4e284bc0,0x4e286800,0x4e284bc1
-.inst 0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5
-.inst 0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc036be,0x4e284bc0,0x4e284bc1
-.inst 0x4e284bc2,0x4e284bc3,0x4e284bc4,0x4e284bc5,0x4e284bc6,0x4e284bc7,0x3dc03abe,0x3dc0013f
-.inst 0xce1f7800,0x3dc0053f,0xce1f7821,0x3dc0093f,0xce1f7842,0x3dc00d3f,0xce1f7863,0x3dc0113f
-.inst 0xce1f7884,0x3dc0153f,0xce1f78a5,0x3dc0193f,0xce1f78c6,0x3dc01d3f,0xce1f78e7,0x1100214a
-.inst 0x3d800120,0x3d800521,0x3d800922,0x3d800d23,0x3d801124,0x3d801525,0x3d801926,0x3d801d27
-b 2259f
-2258:
-.inst 0x1100014c,0x5ac0098c,0x3dc00e80,0x4e1c1d80,0x1100054c,0x5ac0098c,0x3dc00e81,0x4e1c1d81
-.inst 0x1100094c,0x5ac0098c,0x3dc00e82,0x4e1c1d82,0x11000d4c,0x5ac0098c,0x3dc00e83,0x4e1c1d83
-.inst 0x1100114c,0x5ac0098c,0x3dc00e84,0x4e1c1d84,0x1100154c,0x5ac0098c,0x3dc00e85,0x4e1c1d85
-.inst 0x1100194c,0x5ac0098c,0x3dc00e86,0x4e1c1d86,0x11001d4c,0x5ac0098c,0x3dc00e87,0x4e1c1d87
-.inst 0x3dc002be,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3
-.inst 0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7
-.inst 0x4e2868e7,0x3dc006be,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842
-.inst 0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6
-.inst 0x4e284bc7,0x4e2868e7,0x3dc00abe,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2
-.inst 0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6
-.inst 0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc00ebe,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821
-.inst 0x4e284bc2,0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5
-.inst 0x4e284bc6,0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc012be,0x4e284bc0,0x4e286800,0x4e284bc1
-.inst 0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5
-.inst 0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc016be,0x4e284bc0,0x4e286800
-.inst 0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884
-.inst 0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc01abe,0x4e284bc0
-.inst 0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4
-.inst 0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc01ebe
-.inst 0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3,0x4e286863
-.inst 0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7,0x4e2868e7
-.inst 0x3dc022be,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3
-.inst 0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7
-.inst 0x4e2868e7,0x3dc026be,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842
-.inst 0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6
-.inst 0x4e284bc7,0x4e2868e7,0x3dc02abe,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2
-.inst 0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6
-.inst 0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc02ebe,0x4e284bc0,0x4e284bc1,0x4e284bc2,0x4e284bc3
-.inst 0x4e284bc4,0x4e284bc5,0x4e284bc6,0x4e284bc7,0x3dc032be,0x3dc0013f,0xce1f7800,0x3dc0053f
-.inst 0xce1f7821,0x3dc0093f,0xce1f7842,0x3dc00d3f,0xce1f7863,0x3dc0113f,0xce1f7884,0x3dc0153f
-.inst 0xce1f78a5,0x3dc0193f,0xce1f78c6,0x3dc01d3f,0xce1f78e7,0x1100214a,0x3d800120,0x3d800521
-.inst 0x3d800922,0x3d800d23,0x3d801124,0x3d801525,0x3d801926,0x3d801d27
-2259:
-b 2257f
-2256:
-.inst 0x1100014c,0x5ac0098c,0x3dc00e80,0x4e1c1d80,0x1100054c,0x5ac0098c,0x3dc00e81,0x4e1c1d81
-.inst 0x1100094c,0x5ac0098c,0x3dc00e82,0x4e1c1d82,0x11000d4c,0x5ac0098c,0x3dc00e83,0x4e1c1d83
-.inst 0x1100114c,0x5ac0098c,0x3dc00e84,0x4e1c1d84,0x1100154c,0x5ac0098c,0x3dc00e85,0x4e1c1d85
-.inst 0x1100194c,0x5ac0098c,0x3dc00e86,0x4e1c1d86,0x11001d4c,0x5ac0098c,0x3dc00e87,0x4e1c1d87
-.inst 0x3dc002be,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3
-.inst 0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7
-.inst 0x4e2868e7,0x3dc006be,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842
-.inst 0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6
-.inst 0x4e284bc7,0x4e2868e7,0x3dc00abe,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2
-.inst 0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6
-.inst 0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc00ebe,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821
-.inst 0x4e284bc2,0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5
-.inst 0x4e284bc6,0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc012be,0x4e284bc0,0x4e286800,0x4e284bc1
-.inst 0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5
-.inst 0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc016be,0x4e284bc0,0x4e286800
-.inst 0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4,0x4e286884
-.inst 0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc01abe,0x4e284bc0
-.inst 0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3,0x4e286863,0x4e284bc4
-.inst 0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7,0x4e2868e7,0x3dc01ebe
-.inst 0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3,0x4e286863
-.inst 0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7,0x4e2868e7
-.inst 0x3dc022be,0x4e284bc0,0x4e286800,0x4e284bc1,0x4e286821,0x4e284bc2,0x4e286842,0x4e284bc3
-.inst 0x4e286863,0x4e284bc4,0x4e286884,0x4e284bc5,0x4e2868a5,0x4e284bc6,0x4e2868c6,0x4e284bc7
-.inst 0x4e2868e7,0x3dc026be,0x4e284bc0,0x4e284bc1,0x4e284bc2,0x4e284bc3,0x4e284bc4,0x4e284bc5
-.inst 0x4e284bc6,0x4e284bc7,0x3dc02abe,0x3dc0013f,0xce1f7800,0x3dc0053f,0xce1f7821,0x3dc0093f
-.inst 0xce1f7842,0x3dc00d3f,0xce1f7863,0x3dc0113f,0xce1f7884,0x3dc0153f,0xce1f78a5,0x3dc0193f
-.inst 0xce1f78c6,0x3dc01d3f,0xce1f78e7,0x1100214a,0x3d800120,0x3d800521,0x3d800922,0x3d800d23
-.inst 0x3d801124,0x3d801525,0x3d801926,0x3d801d27
-2257:
-.inst 0x910dc26c,0xcb19018c,0x9100036b,0x9100034d,0xd344fdae
-cbz x14, 2260f
-.inst 0x8b0d0189,0xd1004129,0x8b0d016a,0xd100414a
-2262:
-.inst 0x3dc00180,0x3d800160,0x9100418c,0x9100416b,0xd10005ce
-cbnz x14, 2262b
-.inst 0x3dc00120,0x3d800140
-b 2261f
-2260:
-cbz x13, 2263f
-.inst 0xd342fdae
-cbz x14, 2265f
-.inst 0xd343fdae
-cbz x14, 2267f
-2269:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2269b
-b 2268f
-2267:
-2268:
-.inst 0xd342fdae
-cbz x14, 2270f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 2271f
-2270:
-2271:
-cbz x13, 2272f
-2274:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2274b
-b 2273f
-2272:
-2273:
-b 2266f
-2265:
-2275:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2275b
-2266:
-b 2264f
-2263:
-2264:
-2261:
-.inst 0x910dc26c,0xcb19018c,0x910fc26b,0xcb19016b,0xd344ff2e
-cbz x14, 2276f
-2278:
-.inst 0x3dc00180,0x3d800160,0x9100418c,0x9100416b,0xd10005ce
-cbnz x14, 2278b
-b 2277f
-2276:
-2277:
-.inst 0x910fc269,0xcb190129,0x8b1a0129,0x6f00e400,0x3d800120,0x9100008c,0x910f826b,0xcb19016b
-.inst 0x9100030d
-cbz x13, 2279f
-.inst 0xd342fdae
-cbz x14, 2281f
-.inst 0xd343fdae
-cbz x14, 2283f
-2285:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2285b
-b 2284f
-2283:
-2284:
-.inst 0xd342fdae
-cbz x14, 2286f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 2287f
-2286:
-2287:
-cbz x13, 2288f
-2290:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2290b
-b 2289f
-2288:
-2289:
-b 2282f
-2281:
-2291:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2291b
-2282:
-b 2280f
-2279:
-2280:
-.inst 0xd37df309,0xdac00d29,0xf901fa69,0xd37df349,0xdac00d29,0xf901fe69,0xd2f8400c,0x4e080d91
-.inst 0x6f00e410,0x910e0269,0x3dc00535,0x4e200ab5,0x3dc00936,0x4e200ad6,0x3dc09a77,0x3dc09678
-.inst 0x3dc0a279,0x4ed62aba,0x4ed66abb,0x6e3b1f5a,0x0ef7e2bc,0x4ef7e2b5,0x0ef8e2dd,0x4ef8e2d6
-.inst 0x0ef9e35b,0x4ef9e35a,0x6e3d1f92,0x6e361eb3,0x6e3a1f74,0x3dc00d35,0x4e200ab5,0x3dc01136
-.inst 0x4e200ad6,0x3dc09277,0x3dc08e78,0x3dc0a679,0x4ed62aba,0x4ed66abb,0x6e3b1f5a,0x0ef7e2bc
-.inst 0x4ef7e2b5,0x0ef8e2dd,0x4ef8e2d6,0x0ef9e35b,0x4ef9e35a,0xce1c7652,0xce155a73,0xce1b6a94
-.inst 0x3dc01535,0x4e200ab5,0x3dc01936,0x4e200ad6,0x3dc08a77,0x3dc08678,0x3dc0aa79,0x4ed62aba
-.inst 0x4ed66abb,0x6e3b1f5a,0x0ef7e2bc,0x4ef7e2b5,0x0ef8e2dd,0x4ef8e2d6,0x0ef9e35b,0x4ef9e35a
-.inst 0xce1c7652,0xce155a73,0xce1b6a94,0x3dc01d35,0x4e200ab5,0x3dc00136,0x4e200ad6,0x6e301ed6
-.inst 0x3dc08277,0x3dc09e78,0x3dc0ae79,0x4ed62aba,0x4ed66abb,0x6e3b1f5a,0x0ef7e2bc,0x4ef7e2b5
-.inst 0x0ef8e2dd,0x4ef8e2d6,0x0ef9e35b,0x4ef9e35a,0xce1c7652,0xce155a73,0xce1b6a94,0x0ef1e27a
-.inst 0x6e13427b,0xce134b7b,0xce1b6a94,0x0ef1e29a,0x6e124252,0x6e1a435a,0xce146a50,0x4e200a10
-.inst 0x910d8269,0xcb190129,0x3dc00120,0x6e201e10,0x3d800270,0xf9400269,0xf9000389,0xf9400669
-.inst 0xf9000789,0xf9404674,0xf9404a75,0xf9404e76,0xf9405277,0xf9405678,0xf9405a79,0xf9405e7a
-.inst 0xf940627b,0xf940667c,0xf9406a7e,0xf9404273
-b 2239f
-2238:
-.inst 0xb94002e9,0xb94006ea,0xb9400aeb,0x52a0200c,0xb9000289,0xb900068a,0xb9000a8b,0xb9000e8c
-.inst 0x910000b9,0x9100009b,0x910000d7,0x910000fa,0xb9400289,0xb940068a,0xb9400a8b,0xb9400e8c
-.inst 0x5ac0098c,0x1100058c,0x5ac0098c,0xb9003289,0xb900368a,0xb9003a8b,0xb9003e8c,0xd2800009
-.inst 0xf9000a89,0xf9000e89,0x9103c2a0,0x3dc00006,0x4e2008c6,0xd2f84005,0x4e080ca1,0xd2800066
-.inst 0xd2e8c007,0x4e081cd1,0x4e181cf1,0x4e081cf9,0x4e181cd9,0x6f00e403,0x6f00e404,0x6f00e405
-.inst 0x0ef9e0c7,0x6e271ca5,0x4ef9e0c7,0x6e271c63,0x0ef1e0c7,0x6e271c84,0x4ef1e0c7,0x6e271c84
-.inst 0x0ee1e067,0x6e034063,0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7
-.inst 0x6e271cb8,0x6e184310,0x3d804a70,0x3d804e78,0x6f00e400,0x9100032d,0x9100036c
-cbz x13, 2292f
-.inst 0xd2800009,0xf9003269,0xf9003669,0x9101826b
-cbz x13, 2294f
-.inst 0xd342fdae
-cbz x14, 2296f
-.inst 0xd343fdae
-cbz x14, 2298f
-2300:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2300b
-b 2299f
-2298:
-2299:
-.inst 0xd342fdae
-cbz x14, 2301f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 2302f
-2301:
-2302:
-cbz x13, 2303f
-2305:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2305b
-b 2304f
-2303:
-2304:
-b 2297f
-2296:
-2306:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2306b
-2297:
-b 2295f
-2294:
-2295:
-.inst 0x3dc01a66,0x4e2008c6,0x6e201cc6,0x6f00e403,0x6f00e404,0x6f00e405,0x0ef8e0c7,0x6e271ca5
-.inst 0x4ef8e0c7,0x6e271c63,0x0ef0e0c7,0x6e271c84,0x4ef0e0c7,0x6e271c84,0x0ee1e067,0x6e034063
-.inst 0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271ca0
-b 2293f
-2292:
-2293:
-.inst 0x4e200800,0x3d800680,0x910002fb,0x91000358,0xd2800019,0xd344ff04,0x910002e3,0x910002a0
-.inst 0x910002c1,0x9100c282,0x91080265,0xd37cec89,0x8b0902f7,0xcb090318
-bl {vg_aes_ctr32_aes}
-cbz x24, 2307f
-.inst 0xd2800024,0x6f00e400,0x3d801280
-b 2308f
-2307:
-.inst 0xd2800004
-2308:
-.inst 0x910002a0,0x910002c1,0x9100c282,0x91080265,0x91010283
-bl {vg_aes_ctr32_aes}
-cbz x24, 2309f
-.inst 0xd344ff49
-cbz x9, 2311f
-.inst 0xd2800209,0xcb180129,0x4e010d21",
-        concat!("adrp x10, ", vg_sym_page!("{VG_GCM_TAIL_IDX}")),
-        concat!("add x10, x10, ", vg_sym_pageoff!("{VG_GCM_TAIL_IDX}")),
-        r".inst 0x3dc00140,0x6e218400,0x3dc01282,0x4e000042,0xcb0902ea,0x3dc00143,0x6e221c63,0x3d800143
-b 2312f
-2311:
-.inst 0x9101028b,0x910002ec,0x9100030d
-cbz x13, 2313f
-.inst 0xd342fdae
-cbz x14, 2315f
-.inst 0xd343fdae
-cbz x14, 2317f
-2319:
-.inst 0xf940018e,0xf940016f,0xca0f01ce,0xf900018e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2319b
-b 2318f
-2317:
-2318:
-.inst 0xd342fdae
-cbz x14, 2320f
-.inst 0xb940018e,0xb940016f,0x4a0f01ce,0xb900018e,0x9100118c,0x9100116b,0xd10011ad
-b 2321f
-2320:
-2321:
-cbz x13, 2322f
-2324:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2324b
-b 2323f
-2322:
-2323:
-b 2316f
-2315:
-2325:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2325b
-2316:
-b 2314f
-2313:
-2314:
-2312:
-b 2310f
-2309:
-2310:
-.inst 0x91000377,0x91000358,0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69
-.inst 0x8b0902f7,0xcb090318,0xd341fc69
-cbz x9, 2326f
-.inst 0xf94007e5
-bl {vg_ghash_with_powers_aes}
-b 2327f
-2326:
-bl {vg_ghash_aes}
-2327:
-.inst 0x3dc04a70,0x3dc04e78,0xd2f84005,0x4e080ca1,0x3dc00680,0x4e200800,0x9100030d,0x910002ec
-cbz x13, 2328f
-.inst 0xd344ff49
-cbz x9, 2330f
-.inst 0xd2800209,0xcb0d0129,0x4e010d26",
-        concat!("adrp x11, ", vg_sym_page!("{VG_GCM_TAIL_IDX}")),
-        concat!("add x11, x11, ", vg_sym_pageoff!("{VG_GCM_TAIL_IDX}")),
-        r".inst 0x3dc00567,0x4e2684e7,0xcb09018b,0x3dc00166,0x4e0700c6,0x6e201cc6,0x6f00e403,0x6f00e404
-.inst 0x6f00e405,0x0ef8e0c7,0x6e271ca5,0x4ef8e0c7,0x6e271c63,0x0ef0e0c7,0x6e271c84,0x4ef0e0c7
-.inst 0x6e271c84,0x0ee1e067,0x6e034063,0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5
-.inst 0x6e0740e7,0x6e271ca0
-b 2331f
-2330:
-cbz x13, 2332f
-.inst 0xd2800009,0xf9003269,0xf9003669,0x9101826b
-cbz x13, 2334f
-.inst 0xd342fdae
-cbz x14, 2336f
-.inst 0xd343fdae
-cbz x14, 2338f
-2340:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2340b
-b 2339f
-2338:
-2339:
-.inst 0xd342fdae
-cbz x14, 2341f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 2342f
-2341:
-2342:
-cbz x13, 2343f
-2345:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2345b
-b 2344f
-2343:
-2344:
-b 2337f
-2336:
-2346:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2346b
-2337:
-b 2335f
-2334:
-2335:
-.inst 0x3dc01a66,0x4e2008c6,0x6e201cc6,0x6f00e403,0x6f00e404,0x6f00e405,0x0ef8e0c7,0x6e271ca5
-.inst 0x4ef8e0c7,0x6e271c63,0x0ef0e0c7,0x6e271c84,0x4ef0e0c7,0x6e271c84,0x0ee1e067,0x6e034063
-.inst 0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271ca0
-b 2333f
-2332:
-2333:
-2331:
-b 2329f
-2328:
-2329:
-.inst 0xf940726a,0xd37df149,0xdac00d29,0xf9003269,0xd37df349,0xdac00d29,0xf9003669,0x3dc01a66
-.inst 0x4e2008c6,0x6e201cc6,0x6f00e403,0x6f00e404,0x6f00e405,0x0ef8e0c7,0x6e271ca5,0x4ef8e0c7
-.inst 0x6e271c63,0x0ef0e0c7,0x6e271c84,0x4ef0e0c7,0x6e271c84,0x0ee1e067,0x6e034063,0x6e231c84
-.inst 0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271ca0,0x4e200800,0x3d800680
-.inst 0xf9400a89,0xf9000269,0xf9400e89,0xf9000669,0x910002a0,0x910002c1,0x91000282,0x91000263
-.inst 0xd2800024,0x91080265
-bl {vg_aes_ctr32_aes}
-.inst 0xf9400269,0xf9000389,0xf9400669,0xf9000789,0xf9404674,0xf9404a75,0xf9404e76,0xf9405277
-.inst 0xf9405678,0xf9405a79,0xf9405e7a,0xf940627b,0xf940667c,0xf9406a7e,0xf9404273
-2239:
-2123:
-27:
-.inst 0x911083ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007
-.inst 0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f
-.inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
-.inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
-.inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xd11083ff,0x6f00e41f,0x910003e9,0xd280020a
-2347:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 2347b
-.inst 0x3d80013f,0x3d80053f,0x911083ff,0xd65f03c0
-.p2align 6",
-        vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
-        vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
-        vg_aes_gcm_seal_batches_aes_sha3 = sym super::aes::vg_aes_gcm_seal_batches_aes_sha3::vg_aes_gcm_seal_batches_aes_sha3,
-        vg_ghash_with_powers_aes = sym super::gcm::vg_ghash_with_powers_aes::vg_ghash_with_powers_aes,
-        VG_GCM_TAIL_IDX = sym super::consts::VG_GCM_TAIL_IDX,
-    )
-}
-
-/// The CPU features `vg_aes_gcm_open_with_powers_aes_sha3` requires (`Artifact.features`).
-pub const VG_AES_GCM_OPEN_WITH_POWERS_AES_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AES | verified_garbage_cpu::feature::SHA3);
-
-/// `vg_aes_gcm_open` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_open`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openWithPowersContract`.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `ctx` must be valid for reads of 256 bytes.
+/// * `ctx` must be valid for reads of 392 bytes.
 /// * `nonce` must be valid for reads of `nonce_len` bytes.
 /// * `aad` must be valid for reads of `aad_len` bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads of `tag_len` bytes.
-/// * `pw` must be valid for reads of 128 bytes.
 /// * `rounds` must be 10, 12 or 14.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data`, `tag` and `pw` may overlap the 1056 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
+/// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 1088 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` and `sha3` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_open_with_powers_aes_sha3(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize, pw: *const [u64; 16]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_aes_gcm_open_prepared_aes_sha3(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd11083ff,0x910003f0,0xf94213f1,0xf9000211,0xf94217f1,0xf9000611,0xf9421bf1,0xf9000a11
+        r".inst 0xd10083ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011,0xf9000a11
+.inst 0xd11083ff,0x910003f0,0xf94213f1,0xf9000211,0xf94217f1,0xf9000611,0xf9421bf1,0xf9000a11
 .inst 0x910083f1,0xf9000e11,0xf9400fe9,0xf9004534,0xf9004935,0xf9004d36,0xf9005137,0xf9005538
 .inst 0xf9005939,0xf9005d3a,0xf900613b,0xf900653c,0xf900693e,0xf9004133,0x91000133,0x91004274
 .inst 0x91000015,0x91000036,0xf9006e64,0xf9007265,0xf9007666,0xf9007a67,0x91000057,0x91000078
@@ -4895,7 +3647,7 @@ b 2378f
 2449:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 2449b
-.inst 0x3d80013f,0x3d80053f,0x911083ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x911083ff,0x910083ff,0xd65f03c0
 .p2align 6",
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
@@ -4904,37 +3656,38 @@ cbnz x10, 2449b
     )
 }
 
-/// The CPU features `vg_aes_gcm_open_to_with_powers_aes_sha3` requires (`Artifact.features`).
-pub const VG_AES_GCM_OPEN_TO_WITH_POWERS_AES_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AES | verified_garbage_cpu::feature::SHA3);
+/// The CPU features `vg_aes_gcm_open_to_prepared_aes_sha3` requires (`Artifact.features`).
+pub const VG_AES_GCM_OPEN_TO_PREPARED_AES_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AES | verified_garbage_cpu::feature::SHA3);
 
-/// `vg_aes_gcm_open_to` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_open_to`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openToWithPowersContract`.
+/// `vg_aes_gcm_open_to` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openToPreparedContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `ctx` must be valid for reads of 256 bytes.
+/// * `ctx` must be valid for reads of 392 bytes.
 /// * `nonce` must be valid for reads of `nonce_len` bytes.
 /// * `aad` must be valid for reads of `aad_len` bytes.
 /// * `src` must be valid for reads of `len` bytes.
 /// * `dst` must be valid for reads and writes of `dst_len` bytes.
 /// * `tag` must be valid for reads of `tag_len` bytes.
-/// * `pw` must be valid for reads of 128 bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `dst_len` must equal `len`.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, `dst`, `tag` and `pw` may overlap the 1072 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
+/// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 1120 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` and `sha3` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_open_to_with_powers_aes_sha3(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize, pw: *const [u64; 16]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_aes_gcm_open_to_prepared_aes_sha3(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd110c3ff,0x910003f0,0xf9421bf1,0xf9000211,0xf9421ff1,0xf9000611,0xf94223f1,0xf9000a11
-.inst 0xf94227f1,0xf9000e11,0xf9422bf1,0xf9001211,0x9100c3f1,0xf9001611,0xf94017e9,0xf9004534
-.inst 0xf9004935,0xf9004d36,0xf9005137,0xf9005538,0xf9005939,0xf9005d3a,0xf900613b,0xf900653c
-.inst 0xf900693e,0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036,0xf9006e64,0xf9007265
-.inst 0xf9007666,0xf9007a67,0x91000057,0x91000078,0x9100007a,0xd280001b,0xf94003ea,0xf900a26a
-.inst 0xf9400fea,0xf9007e6a,0x9100015c,0xf9400bec,0xd280000a,0xd344fca9
+        r".inst 0xd100c3ff,0x910003f0,0xf9401bf1,0xf9000211,0xf9401ff1,0xf9000611,0xf94023f1,0xf9000a11
+.inst 0xf94027f1,0xf9000e11,0x91040011,0xf9001211,0xd110c3ff,0x910003f0,0xf9421bf1,0xf9000211
+.inst 0xf9421ff1,0xf9000611,0xf94223f1,0xf9000a11,0xf94227f1,0xf9000e11,0xf9422bf1,0xf9001211
+.inst 0x9100c3f1,0xf9001611,0xf94017e9,0xf9004534,0xf9004935,0xf9004d36,0xf9005137,0xf9005538
+.inst 0xf9005939,0xf9005d3a,0xf900613b,0xf900653c,0xf900693e,0xf9004133,0x91000133,0x91004274
+.inst 0x91000015,0x91000036,0xf9006e64,0xf9007265,0xf9007666,0xf9007a67,0x91000057,0x91000078
+.inst 0x9100007a,0xd280001b,0xf94003ea,0xf900a26a,0xf9400fea,0xf9007e6a,0x9100015c,0xf9400bec
+.inst 0xd280000a,0xd344fca9
 cbz x9, 20f
 .inst 0xd10040a9
 cbz x9, 22f
@@ -6689,7 +5442,7 @@ b 2498f
 2500:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 2500b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9110c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9110c3ff,0x9100c3ff,0xd65f03c0
 .p2align 6",
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
@@ -7999,30 +6752,30 @@ cbnz x10, 294b
     )
 }
 
-/// The CPU features `vg_aes_gcm_seal_contiguous_with_powers_aes` requires (`Artifact.features`).
-pub const VG_AES_GCM_SEAL_CONTIGUOUS_WITH_POWERS_AES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AES);
+/// The CPU features `vg_aes_gcm_seal_contiguous_prepared_aes` requires (`Artifact.features`).
+pub const VG_AES_GCM_SEAL_CONTIGUOUS_PREPARED_AES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AES);
 
-/// `vg_aes_gcm_seal_contiguous` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_seal_contiguous`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealContiguousWithPowersContract`.
+/// `vg_aes_gcm_seal_contiguous` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealContiguousPreparedContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `ctx` must be valid for reads of 256 bytes.
+/// * `ctx` must be valid for reads of 392 bytes.
 /// * `nonce` must be valid for reads of `nonce_len` bytes.
 /// * `aad` must be valid for reads of `aad_len` bytes.
 /// * `src` must be valid for reads of `len` bytes, and `dst` for reads and writes of `len` bytes. The two pointers must be identical or their regions disjoint.
 /// * `tag` must be valid for reads and writes of 16 bytes.
-/// * `pw` must be valid for reads of 128 bytes.
 /// * `rounds` must be 10, 12 or 14.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst`, `tag` and `pw` may overlap the 2640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
+/// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src` when distinct from `dst` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst` and `tag` may overlap the 2672 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_contiguous_with_powers_aes(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16], pw: *const [u64; 16]) {
+pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_contiguous_prepared_aes(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd100306a,0xd2800229,0xeb0900ab,0x9a8a212a
+        r".inst 0xd10083ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011,0xf9000a11
+.inst 0xd100306a,0xd2800229,0xeb0900ab,0x9a8a212a
 cbz x10, 20f
 .inst 0xd10c83ff,0x910003f0,0xf94193f1,0xf9000211,0xf94197f1,0xf9000611,0x910083f1,0xf9000a11
 .inst 0xf9400be9,0xf9004534,0xf9004935,0xf9004d36,0xf9005137,0xf9005538,0xf9005939,0xf9005d3a
@@ -9245,7 +7998,7 @@ cbnz x10, 2279b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9105c3ff
 282:
 21:
-.inst 0xd65f03c0
+.inst 0x910083ff,0xd65f03c0
 .p2align 6",
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_aes_gcm_seal_batches_aes = sym super::aes::vg_aes_gcm_seal_batches_aes::vg_aes_gcm_seal_batches_aes,
@@ -9256,625 +8009,30 @@ cbnz x10, 2279b
     )
 }
 
-/// The CPU features `vg_aes_gcm_seal_with_powers_aes` requires (`Artifact.features`).
-pub const VG_AES_GCM_SEAL_WITH_POWERS_AES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AES);
+/// The CPU features `vg_aes_gcm_open_prepared_aes` requires (`Artifact.features`).
+pub const VG_AES_GCM_OPEN_PREPARED_AES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AES);
 
-/// `vg_aes_gcm_seal` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_seal`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealWithPowersContract`.
+/// `vg_aes_gcm_open` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openPreparedContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `ctx` must be valid for reads of 256 bytes.
-/// * `nonce` must be valid for reads of `nonce_len` bytes.
-/// * `aad` must be valid for reads of `aad_len` bytes.
-/// * `data` must be valid for reads and writes of `len` bytes.
-/// * `tag` must be valid for reads and writes of 16 bytes.
-/// * `pw` must be valid for reads of 128 bytes.
-/// * `rounds` must be 10, 12 or 14.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `data` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data`, `tag` and `pw` may overlap the 800 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `aes` target feature.
-#[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_with_powers_aes(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16], pw: *const [u64; 16]) {
-    core::arch::naked_asm!(
-        r".inst 0xd10c83ff,0x910003f0,0xf94193f1,0xf9000211,0xf94197f1,0xf9000611,0x910083f1,0xf9000a11
-.inst 0xf9400be9,0xf9004534,0xf9004935,0xf9004d36,0xf9005137,0xf9005538,0xf9005939,0xf9005d3a
-.inst 0xf900613b,0xf900653c,0xf900693e,0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036
-.inst 0xf9006e64,0xf9007265,0xf9007666,0xf9007a67,0x91000057,0x91000078,0x9100007a,0xd280001b
-.inst 0xf94003ea,0xf9007e6a,0x9100015c,0xd280000a,0xd344fca9
-cbz x9, 20f
-.inst 0xd10040a9
-cbz x9, 22f
-.inst 0xd280002a
-b 23f
-22:
-23:
-b 21f
-20:
-21:
-.inst 0xd1003309
-cbz x9, 24f
-.inst 0xd280002a
-b 25f
-24:
-25:
-cbz x10, 26f
-.inst 0xd1003309
-cbz x9, 28f
-.inst 0xd2800009,0xf9000289,0xf9000689,0xd344ff03,0x910002e2,0x9103c2a0,0x91000281,0x91080264
-.inst 0xd37cec69,0x8b0902f7,0xd28001ea,0x8a0a0319
-bl {vg_ghash_aes}
-.inst 0x910002ec,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 210f
-.inst 0xd342fdae
-cbz x14, 212f
-.inst 0xd343fdae
-cbz x14, 214f
-216:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 216b
-b 215f
-214:
-215:
-.inst 0xd342fdae
-cbz x14, 217f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 218f
-217:
-218:
-cbz x13, 219f
-221:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 221b
-b 220f
-219:
-220:
-b 213f
-212:
-222:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 222b
-213:
-b 211f
-210:
-211:
-cbz x25, 223f
-.inst 0xd2800023
-b 224f
-223:
-.inst 0xd2800003
-224:
-.inst 0x9103c2a0,0x91000281,0x91080264,0x91018262
-bl {vg_ghash_aes}
-.inst 0xd37df369,0xdac00d29,0xf9003269,0xd37df349,0xdac00d29,0xf9003669,0xd2800023,0x9103c2a0
-.inst 0x91000281,0x91080264,0x91018262
-bl {vg_ghash_aes}
-b 29f
-28:
-.inst 0xb94002e9,0xb94006ea,0xb9400aeb,0x52a0200c,0xb9000289,0xb900068a,0xb9000a8b,0xb9000e8c
-29:
-.inst 0xb9400289,0xb940068a,0xb9400a8b,0xb9400e8c,0x5ac0098c,0x1100058c,0x5ac0098c,0xb9003289
-.inst 0xb900368a,0xb9003a8b,0xb9003e8c,0xd2800009,0xf9000a89,0xf9000e89,0xf9406e77,0xf9407278
-.inst 0xd2800019,0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69,0x8b0902f7
-.inst 0xcb090318
-bl {vg_ghash_aes}
-.inst 0x9100828b,0x910002ec,0x9100030d
-cbz x13, 225f
-.inst 0xd342fdae
-cbz x14, 227f
-.inst 0xd343fdae
-cbz x14, 229f
-231:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 231b
-b 230f
-229:
-230:
-.inst 0xd342fdae
-cbz x14, 232f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 233f
-232:
-233:
-cbz x13, 234f
-236:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 236b
-b 235f
-234:
-235:
-b 228f
-227:
-237:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 237b
-228:
-b 226f
-225:
-226:
-.inst 0xf9407269,0xd28001ea,0x8a0a0139,0xf9407a7a,0xd280001b,0xf940767c
-cbz x26, 238f
-cbz x27, 240f
-.inst 0xd2800019
-b 241f
-240:
-241:
-b 239f
-238:
-.inst 0xd2800019
-239:
-.inst 0x9100828c,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 242f
-.inst 0xd342fdae
-cbz x14, 244f
-.inst 0xd343fdae
-cbz x14, 246f
-248:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 248b
-b 247f
-246:
-247:
-.inst 0xd342fdae
-cbz x14, 249f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 250f
-249:
-250:
-cbz x13, 251f
-253:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 253b
-b 252f
-251:
-252:
-b 245f
-244:
-254:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 254b
-245:
-b 243f
-242:
-243:
-cbz x25, 255f
-.inst 0xd2800023
-b 256f
-255:
-.inst 0xd2800003
-256:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91018262
-bl {vg_ghash_aes}
-.inst 0xd28001e9,0x8a090379,0x91000397,0x91000358
-cbz x25, 257f
-.inst 0xd2800209,0xcb190129,0xd344ff0a
-cbnz x10, 259f
-.inst 0xcb18012b,0xd37ffd6b
-cbz x11, 261f
-.inst 0x9100012a
-b 262f
-261:
-.inst 0x9100030a
-262:
-b 260f
-259:
-.inst 0x9100012a
-260:
-b 258f
-257:
-.inst 0xd280000a
-258:
-.inst 0x8b19028b,0x9101016b,0x910002ec,0x9100014d
-cbz x13, 263f
-265:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 265b
-b 264f
-263:
-264:
-.inst 0x8b0a02f7,0xcb0a0318,0xd344ff04,0x910002e3,0x910002a0,0x910002c1,0x9100c282,0x91080265
-.inst 0xd37cec89,0x8b0902f7,0xcb090318
-bl {vg_aes_ctr32_aes}
-cbz x24, 266f
-.inst 0xd2800024,0xd2800009,0xf9002289,0xf9002689
-b 267f
-266:
-.inst 0xd2800004
-267:
-.inst 0x910002a0,0x910002c1,0x9100c282,0x91080265,0x91010283
-bl {vg_aes_ctr32_aes}
-.inst 0x9101028b,0x910002ec,0x9100030d
-cbz x13, 268f
-.inst 0xd342fdae
-cbz x14, 270f
-.inst 0xd343fdae
-cbz x14, 272f
-274:
-.inst 0xf940018e,0xf940016f,0xca0f01ce,0xf900018e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 274b
-b 273f
-272:
-273:
-.inst 0xd342fdae
-cbz x14, 275f
-.inst 0xb940018e,0xb940016f,0x4a0f01ce,0xb900018e,0x9100118c,0x9100116b,0xd10011ad
-b 276f
-275:
-276:
-cbz x13, 277f
-279:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 279b
-b 278f
-277:
-278:
-b 271f
-270:
-280:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 280b
-271:
-b 269f
-268:
-269:
-.inst 0x91000397,0x91000358
-cbz x26, 281f
-.inst 0xd2800209,0xcb190129,0xd344ff0a
-cbnz x10, 283f
-.inst 0xcb18012b,0xd37ffd6b
-cbz x11, 285f
-.inst 0x9100012a
-b 286f
-285:
-.inst 0x9100030a
-286:
-b 284f
-283:
-.inst 0x9100012a
-284:
-.inst 0x8b19028b,0x9100816b,0x910002ec,0x9100014d
-cbz x13, 287f
-289:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 289b
-b 288f
-287:
-288:
-.inst 0x8b0a02f7,0xcb0a0318,0x8b0a0329,0xd1004129
-cbz x9, 290f
-.inst 0xd2800003
-b 291f
-290:
-.inst 0xd2800023
-291:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91008282
-bl {vg_ghash_aes}
-.inst 0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69,0x8b0902f7,0xcb090318
-bl {vg_ghash_aes}
-.inst 0x9100828b,0x910002ec,0x9100030d
-cbz x13, 292f
-.inst 0xd342fdae
-cbz x14, 294f
-.inst 0xd343fdae
-cbz x14, 296f
-298:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 298b
-b 297f
-296:
-297:
-.inst 0xd342fdae
-cbz x14, 299f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 2100f
-299:
-2100:
-cbz x13, 2101f
-2103:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2103b
-b 2102f
-2101:
-2102:
-b 295f
-294:
-2104:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2104b
-295:
-b 293f
-292:
-293:
-b 282f
-281:
-282:
-.inst 0xf940727a,0xf9407a7b,0xf9407e7c
-cbz x27, 2105f
-.inst 0xd28001e9,0x8a090379
-b 2106f
-2105:
-.inst 0xd28001e9,0x8a090359
-2106:
-.inst 0x9100828c,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 2107f
-.inst 0xd342fdae
-cbz x14, 2109f
-.inst 0xd343fdae
-cbz x14, 2111f
-2113:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2113b
-b 2112f
-2111:
-2112:
-.inst 0xd342fdae
-cbz x14, 2114f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 2115f
-2114:
-2115:
-cbz x13, 2116f
-2118:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2118b
-b 2117f
-2116:
-2117:
-b 2110f
-2109:
-2119:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2119b
-2110:
-b 2108f
-2107:
-2108:
-cbz x25, 2120f
-.inst 0xd2800023
-b 2121f
-2120:
-.inst 0xd2800003
-2121:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91018262
-bl {vg_ghash_aes}
-.inst 0xd37df349,0xdac00d29,0xf9003269,0xd37df369,0xdac00d29,0xf9003669,0xd2800023,0x9103c2a0
-.inst 0x91004281,0x91080264,0x91018262
-bl {vg_ghash_aes}
-.inst 0xf9400a89,0xf9000269,0xf9400e89,0xf9000669,0x910002a0,0x910002c1,0x91000282,0x91000263
-.inst 0xd2800024,0x91080265
-bl {vg_aes_ctr32_aes}
-.inst 0xf9400269,0xf9000389,0xf9400669,0xf9000789,0xf9404674,0xf9404a75,0xf9404e76,0xf9405277
-.inst 0xf9405678,0xf9405a79,0xf9405e7a,0xf940627b,0xf940667c,0xf9406a7e,0xf9404273
-b 27f
-26:
-.inst 0xb94002e9,0xb94006ea,0xb9400aeb,0x52a0200c,0xb9000289,0xb900068a,0xb9000a8b,0xb9000e8c
-.inst 0x910000b9,0x9100009b,0x910000d7,0x910000fa,0xb9400289,0xb940068a,0xb9400a8b,0xb9400e8c
-.inst 0x5ac0098c,0x1100058c,0x5ac0098c,0xb9003289,0xb900368a,0xb9003a8b,0xb9003e8c,0xd2800009
-.inst 0xf9000a89,0xf9000e89,0x9103c2a0,0x3dc00006,0x4e2008c6,0xd2f84005,0x4e080ca1,0xd2800066
-.inst 0xd2e8c007,0x4e081cd1,0x4e181cf1,0x4e081cf9,0x4e181cd9,0x6f00e403,0x6f00e404,0x6f00e405
-.inst 0x0ef9e0c7,0x6e271ca5,0x4ef9e0c7,0x6e271c63,0x0ef1e0c7,0x6e271c84,0x4ef1e0c7,0x6e271c84
-.inst 0x0ee1e067,0x6e034063,0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7
-.inst 0x6e271cb8,0x6e184310,0x3d804a70,0x3d804e78,0x6f00e400,0x9100032d,0x9100036c
-cbz x13, 2122f
-.inst 0xd2800009,0xf9003269,0xf9003669,0x9101826b
-cbz x13, 2124f
-.inst 0xd342fdae
-cbz x14, 2126f
-.inst 0xd343fdae
-cbz x14, 2128f
-2130:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2130b
-b 2129f
-2128:
-2129:
-.inst 0xd342fdae
-cbz x14, 2131f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 2132f
-2131:
-2132:
-cbz x13, 2133f
-2135:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2135b
-b 2134f
-2133:
-2134:
-b 2127f
-2126:
-2136:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2136b
-2127:
-b 2125f
-2124:
-2125:
-.inst 0x3dc01a66,0x4e2008c6,0x6e201cc6,0x6f00e403,0x6f00e404,0x6f00e405,0x0ef8e0c7,0x6e271ca5
-.inst 0x4ef8e0c7,0x6e271c63,0x0ef0e0c7,0x6e271c84,0x4ef0e0c7,0x6e271c84,0x0ee1e067,0x6e034063
-.inst 0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271ca0
-b 2123f
-2122:
-2123:
-.inst 0x4e200800,0x3d800680,0x910002fb,0x91000358,0xd2800019,0xd344ff04,0x910002e3,0x910002a0
-.inst 0x910002c1,0x9100c282,0x91080265,0xd37cec89,0x8b0902f7,0xcb090318
-bl {vg_aes_ctr32_aes}
-cbz x24, 2137f
-.inst 0xd2800024,0x6f00e400,0x3d801280
-b 2138f
-2137:
-.inst 0xd2800004
-2138:
-.inst 0x910002a0,0x910002c1,0x9100c282,0x91080265,0x91010283
-bl {vg_aes_ctr32_aes}
-cbz x24, 2139f
-.inst 0xd344ff49
-cbz x9, 2141f
-.inst 0xd2800209,0xcb180129,0x4e010d21",
-        concat!("adrp x10, ", vg_sym_page!("{VG_GCM_TAIL_IDX}")),
-        concat!("add x10, x10, ", vg_sym_pageoff!("{VG_GCM_TAIL_IDX}")),
-        r".inst 0x3dc00140,0x6e218400,0x3dc01282,0x4e000042,0xcb0902ea,0x3dc00143,0x6e221c63,0x3d800143
-b 2142f
-2141:
-.inst 0x9101028b,0x910002ec,0x9100030d
-cbz x13, 2143f
-.inst 0xd342fdae
-cbz x14, 2145f
-.inst 0xd343fdae
-cbz x14, 2147f
-2149:
-.inst 0xf940018e,0xf940016f,0xca0f01ce,0xf900018e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2149b
-b 2148f
-2147:
-2148:
-.inst 0xd342fdae
-cbz x14, 2150f
-.inst 0xb940018e,0xb940016f,0x4a0f01ce,0xb900018e,0x9100118c,0x9100116b,0xd10011ad
-b 2151f
-2150:
-2151:
-cbz x13, 2152f
-2154:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2154b
-b 2153f
-2152:
-2153:
-b 2146f
-2145:
-2155:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2155b
-2146:
-b 2144f
-2143:
-2144:
-2142:
-b 2140f
-2139:
-2140:
-.inst 0x91000377,0x91000358,0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69
-.inst 0x8b0902f7,0xcb090318,0xd341fc69
-cbz x9, 2156f
-.inst 0xf94007e5
-bl {vg_ghash_with_powers_aes}
-b 2157f
-2156:
-bl {vg_ghash_aes}
-2157:
-.inst 0x3dc04a70,0x3dc04e78,0xd2f84005,0x4e080ca1,0x3dc00680,0x4e200800,0x9100030d,0x910002ec
-cbz x13, 2158f
-.inst 0xd344ff49
-cbz x9, 2160f
-.inst 0xd2800209,0xcb0d0129,0x4e010d26",
-        concat!("adrp x11, ", vg_sym_page!("{VG_GCM_TAIL_IDX}")),
-        concat!("add x11, x11, ", vg_sym_pageoff!("{VG_GCM_TAIL_IDX}")),
-        r".inst 0x3dc00567,0x4e2684e7,0xcb09018b,0x3dc00166,0x4e0700c6,0x6e201cc6,0x6f00e403,0x6f00e404
-.inst 0x6f00e405,0x0ef8e0c7,0x6e271ca5,0x4ef8e0c7,0x6e271c63,0x0ef0e0c7,0x6e271c84,0x4ef0e0c7
-.inst 0x6e271c84,0x0ee1e067,0x6e034063,0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5
-.inst 0x6e0740e7,0x6e271ca0
-b 2161f
-2160:
-cbz x13, 2162f
-.inst 0xd2800009,0xf9003269,0xf9003669,0x9101826b
-cbz x13, 2164f
-.inst 0xd342fdae
-cbz x14, 2166f
-.inst 0xd343fdae
-cbz x14, 2168f
-2170:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2170b
-b 2169f
-2168:
-2169:
-.inst 0xd342fdae
-cbz x14, 2171f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 2172f
-2171:
-2172:
-cbz x13, 2173f
-2175:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2175b
-b 2174f
-2173:
-2174:
-b 2167f
-2166:
-2176:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2176b
-2167:
-b 2165f
-2164:
-2165:
-.inst 0x3dc01a66,0x4e2008c6,0x6e201cc6,0x6f00e403,0x6f00e404,0x6f00e405,0x0ef8e0c7,0x6e271ca5
-.inst 0x4ef8e0c7,0x6e271c63,0x0ef0e0c7,0x6e271c84,0x4ef0e0c7,0x6e271c84,0x0ee1e067,0x6e034063
-.inst 0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271ca0
-b 2163f
-2162:
-2163:
-2161:
-b 2159f
-2158:
-2159:
-.inst 0xf940726a,0xd37df149,0xdac00d29,0xf9003269,0xd37df349,0xdac00d29,0xf9003669,0x3dc01a66
-.inst 0x4e2008c6,0x6e201cc6,0x6f00e403,0x6f00e404,0x6f00e405,0x0ef8e0c7,0x6e271ca5,0x4ef8e0c7
-.inst 0x6e271c63,0x0ef0e0c7,0x6e271c84,0x4ef0e0c7,0x6e271c84,0x0ee1e067,0x6e034063,0x6e231c84
-.inst 0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271ca0,0x4e200800,0x3d800680
-.inst 0xf9400a89,0xf9000269,0xf9400e89,0xf9000669,0x910002a0,0x910002c1,0x91000282,0x91000263
-.inst 0xd2800024,0x91080265
-bl {vg_aes_ctr32_aes}
-.inst 0xf9400269,0xf9000389,0xf9400669,0xf9000789,0xf9404674,0xf9404a75,0xf9404e76,0xf9405277
-.inst 0xf9405678,0xf9405a79,0xf9405e7a,0xf940627b,0xf940667c,0xf9406a7e,0xf9404273
-27:
-.inst 0x910c83ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007
-.inst 0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f
-.inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
-.inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
-.inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xd10c83ff,0x6f00e41f,0x910003e9,0xd280018a
-2177:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 2177b
-.inst 0x3d80013f,0x3d80053f,0x910c83ff,0xd65f03c0
-.p2align 6",
-        vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
-        vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
-        vg_ghash_with_powers_aes = sym super::gcm::vg_ghash_with_powers_aes::vg_ghash_with_powers_aes,
-        VG_GCM_TAIL_IDX = sym super::consts::VG_GCM_TAIL_IDX,
-    )
-}
-
-/// The CPU features `vg_aes_gcm_open_with_powers_aes` requires (`Artifact.features`).
-pub const VG_AES_GCM_OPEN_WITH_POWERS_AES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AES);
-
-/// `vg_aes_gcm_open` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_open`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openWithPowersContract`.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `ctx` must be valid for reads of 256 bytes.
+/// * `ctx` must be valid for reads of 392 bytes.
 /// * `nonce` must be valid for reads of `nonce_len` bytes.
 /// * `aad` must be valid for reads of `aad_len` bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads of `tag_len` bytes.
-/// * `pw` must be valid for reads of 128 bytes.
 /// * `rounds` must be 10, 12 or 14.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data`, `tag` and `pw` may overlap the 800 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
+/// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 832 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_open_with_powers_aes(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize, pw: *const [u64; 16]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_aes_gcm_open_prepared_aes(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10c83ff,0x910003f0,0xf94193f1,0xf9000211,0xf94197f1,0xf9000611,0xf9419bf1,0xf9000a11
+        r".inst 0xd10083ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011,0xf9000a11
+.inst 0xd10c83ff,0x910003f0,0xf94193f1,0xf9000211,0xf94197f1,0xf9000611,0xf9419bf1,0xf9000a11
 .inst 0x910083f1,0xf9000e11,0xf9400fe9,0xf9004534,0xf9004935,0xf9004d36,0xf9005137,0xf9005538
 .inst 0xf9005939,0xf9005d3a,0xf900613b,0xf900653c,0xf900693e,0xf9004133,0x91000133,0x91004274
 .inst 0x91000015,0x91000036,0xf9006e64,0xf9007265,0xf9007666,0xf9007a67,0x91000057,0x91000078
@@ -10512,7 +8670,7 @@ b 2131f
 2202:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 2202b
-.inst 0x3d80013f,0x3d80053f,0x910c83ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x910c83ff,0x910083ff,0xd65f03c0
 .p2align 6",
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
@@ -10521,37 +8679,38 @@ cbnz x10, 2202b
     )
 }
 
-/// The CPU features `vg_aes_gcm_open_to_with_powers_aes` requires (`Artifact.features`).
-pub const VG_AES_GCM_OPEN_TO_WITH_POWERS_AES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AES);
+/// The CPU features `vg_aes_gcm_open_to_prepared_aes` requires (`Artifact.features`).
+pub const VG_AES_GCM_OPEN_TO_PREPARED_AES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AES);
 
-/// `vg_aes_gcm_open_to` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_open_to`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openToWithPowersContract`.
+/// `vg_aes_gcm_open_to` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openToPreparedContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `ctx` must be valid for reads of 256 bytes.
+/// * `ctx` must be valid for reads of 392 bytes.
 /// * `nonce` must be valid for reads of `nonce_len` bytes.
 /// * `aad` must be valid for reads of `aad_len` bytes.
 /// * `src` must be valid for reads of `len` bytes.
 /// * `dst` must be valid for reads and writes of `dst_len` bytes.
 /// * `tag` must be valid for reads of `tag_len` bytes.
-/// * `pw` must be valid for reads of 128 bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `dst_len` must equal `len`.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, `dst`, `tag` and `pw` may overlap the 816 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
+/// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 864 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_open_to_with_powers_aes(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize, pw: *const [u64; 16]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_aes_gcm_open_to_prepared_aes(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10cc3ff,0x910003f0,0xf9419bf1,0xf9000211,0xf9419ff1,0xf9000611,0xf941a3f1,0xf9000a11
-.inst 0xf941a7f1,0xf9000e11,0xf941abf1,0xf9001211,0x9100c3f1,0xf9001611,0xf94017e9,0xf9004534
-.inst 0xf9004935,0xf9004d36,0xf9005137,0xf9005538,0xf9005939,0xf9005d3a,0xf900613b,0xf900653c
-.inst 0xf900693e,0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036,0xf9006e64,0xf9007265
-.inst 0xf9007666,0xf9007a67,0x91000057,0x91000078,0x9100007a,0xd280001b,0xf94003ea,0xf900a26a
-.inst 0xf9400fea,0xf9007e6a,0x9100015c,0xf9400bec,0xd280000a,0xd344fca9
+        r".inst 0xd100c3ff,0x910003f0,0xf9401bf1,0xf9000211,0xf9401ff1,0xf9000611,0xf94023f1,0xf9000a11
+.inst 0xf94027f1,0xf9000e11,0x91040011,0xf9001211,0xd10cc3ff,0x910003f0,0xf9419bf1,0xf9000211
+.inst 0xf9419ff1,0xf9000611,0xf941a3f1,0xf9000a11,0xf941a7f1,0xf9000e11,0xf941abf1,0xf9001211
+.inst 0x9100c3f1,0xf9001611,0xf94017e9,0xf9004534,0xf9004935,0xf9004d36,0xf9005137,0xf9005538
+.inst 0xf9005939,0xf9005d3a,0xf900613b,0xf900653c,0xf900693e,0xf9004133,0x91000133,0x91004274
+.inst 0x91000015,0x91000036,0xf9006e64,0xf9007265,0xf9007666,0xf9007a67,0x91000057,0x91000078
+.inst 0x9100007a,0xd280001b,0xf94003ea,0xf900a26a,0xf9400fea,0xf9007e6a,0x9100015c,0xf9400bec
+.inst 0xd280000a,0xd344fca9
 cbz x9, 20f
 .inst 0xd10040a9
 cbz x9, 22f
@@ -11270,7 +9429,7 @@ b 2234f
 2236:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 2236b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910cc3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910cc3ff,0x9100c3ff,0xd65f03c0
 .p2align 6",
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
@@ -11905,26 +10064,26 @@ cbnz x10, 294b
     )
 }
 
-/// `vg_aes_gcm_seal_contiguous` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_seal_contiguous`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealContiguousWithPowersContract`.
+/// `vg_aes_gcm_seal_contiguous` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealContiguousPreparedContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `ctx` must be valid for reads of 256 bytes.
+/// * `ctx` must be valid for reads of 392 bytes.
 /// * `nonce` must be valid for reads of `nonce_len` bytes.
 /// * `aad` must be valid for reads of `aad_len` bytes.
 /// * `src` must be valid for reads of `len` bytes, and `dst` for reads and writes of `len` bytes. The two pointers must be identical or their regions disjoint.
 /// * `tag` must be valid for reads and writes of 16 bytes.
-/// * `pw` must be valid for reads of 128 bytes.
 /// * `rounds` must be 10, 12 or 14.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst`, `tag` and `pw` may overlap the 2640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
+/// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src` when distinct from `dst` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst` and `tag` may overlap the 2672 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_contiguous_with_powers_neon(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16], pw: *const [u64; 16]) {
+pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_contiguous_prepared_neon(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd12883ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0x910083f1,0xf9000a11
+        r".inst 0xd10083ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011,0xf9000a11
+.inst 0xd12883ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0x910083f1,0xf9000a11
 .inst 0xf9400be9,0xf9004534,0xf9004935,0xf9004d36,0xf9005137,0xf9005538,0xf9005939,0xf9005d3a
 .inst 0xf900613b,0xf900653c,0xf900693e,0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036
 .inst 0xf9006e64,0xf9007265,0xf9007666,0xf9007a67,0x91000057,0x91000078,0x9100007a,0xd280001b
@@ -12151,7 +10310,7 @@ bl {vg_aes_ctr32_to_neon}
 270:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 270b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x912883ff,0x910083ff,0xd65f03c0
 .p2align 6",
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_aes_ctr32_to_neon = sym super::aes::vg_aes_ctr32_to_neon::vg_aes_ctr32_to_neon,
@@ -12159,411 +10318,26 @@ cbnz x10, 270b
     )
 }
 
-/// `vg_aes_gcm_seal` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_seal`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealWithPowersContract`.
+/// `vg_aes_gcm_open` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openPreparedContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `ctx` must be valid for reads of 256 bytes.
-/// * `nonce` must be valid for reads of `nonce_len` bytes.
-/// * `aad` must be valid for reads of `aad_len` bytes.
-/// * `data` must be valid for reads and writes of `len` bytes.
-/// * `tag` must be valid for reads and writes of 16 bytes.
-/// * `pw` must be valid for reads of 128 bytes.
-/// * `rounds` must be 10, 12 or 14.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `data` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data`, `tag` and `pw` may overlap the 2576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
-#[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_with_powers_neon(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16], pw: *const [u64; 16]) {
-    core::arch::naked_asm!(
-        r".inst 0xd12843ff,0x910003f0,0xf9450bf1,0xf9000211,0x910043f1,0xf9000611,0xf94007e9,0xf9004534
-.inst 0xf9004935,0xf9004d36,0xf9005137,0xf9005538,0xf9005939,0xf9005d3a,0xf900613b,0xf900653c
-.inst 0xf900693e,0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036,0xf9006e64,0xf9007265
-.inst 0xf9007666,0xf9007a67,0x91000057,0x91000078,0x9100007a,0xd280001b,0xf94003ea,0xf9007e6a
-.inst 0x9100015c,0xd1003309
-cbz x9, 20f
-.inst 0xd2800009,0xf9000289,0xf9000689,0xd344ff03,0x910002e2,0x9103c2a0,0x91000281,0x91080264
-.inst 0xd37cec69,0x8b0902f7,0xd28001ea,0x8a0a0319
-bl {vg_ghash_neon}
-.inst 0x910002ec,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 22f
-.inst 0xd342fdae
-cbz x14, 24f
-.inst 0xd343fdae
-cbz x14, 26f
-28:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 28b
-b 27f
-26:
-27:
-.inst 0xd342fdae
-cbz x14, 29f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 210f
-29:
-210:
-cbz x13, 211f
-213:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 213b
-b 212f
-211:
-212:
-b 25f
-24:
-214:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 214b
-25:
-b 23f
-22:
-23:
-cbz x25, 215f
-.inst 0xd2800023
-b 216f
-215:
-.inst 0xd2800003
-216:
-.inst 0x9103c2a0,0x91000281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xd37df369,0xdac00d29,0xf9003269,0xd37df349,0xdac00d29,0xf9003669,0xd2800023,0x9103c2a0
-.inst 0x91000281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-b 21f
-20:
-.inst 0xb94002e9,0xb94006ea,0xb9400aeb,0x52a0200c,0xb9000289,0xb900068a,0xb9000a8b,0xb9000e8c
-21:
-.inst 0xb9400289,0xb940068a,0xb9400a8b,0xb9400e8c,0x5ac0098c,0x1100058c,0x5ac0098c,0xb9003289
-.inst 0xb900368a,0xb9003a8b,0xb9003e8c,0xd2800009,0xf9000a89,0xf9000e89,0xf9406e77,0xf9407278
-.inst 0xd2800019,0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69,0x8b0902f7
-.inst 0xcb090318
-bl {vg_ghash_neon}
-.inst 0x9100828b,0x910002ec,0x9100030d
-cbz x13, 217f
-.inst 0xd342fdae
-cbz x14, 219f
-.inst 0xd343fdae
-cbz x14, 221f
-223:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 223b
-b 222f
-221:
-222:
-.inst 0xd342fdae
-cbz x14, 224f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 225f
-224:
-225:
-cbz x13, 226f
-228:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 228b
-b 227f
-226:
-227:
-b 220f
-219:
-229:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 229b
-220:
-b 218f
-217:
-218:
-.inst 0xf9407269,0xd28001ea,0x8a0a0139,0xf9407a7a,0xd280001b,0xf940767c
-cbz x26, 230f
-cbz x27, 232f
-.inst 0xd2800019
-b 233f
-232:
-233:
-b 231f
-230:
-.inst 0xd2800019
-231:
-.inst 0x9100828c,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 234f
-.inst 0xd342fdae
-cbz x14, 236f
-.inst 0xd343fdae
-cbz x14, 238f
-240:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 240b
-b 239f
-238:
-239:
-.inst 0xd342fdae
-cbz x14, 241f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 242f
-241:
-242:
-cbz x13, 243f
-245:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 245b
-b 244f
-243:
-244:
-b 237f
-236:
-246:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 246b
-237:
-b 235f
-234:
-235:
-cbz x25, 247f
-.inst 0xd2800023
-b 248f
-247:
-.inst 0xd2800003
-248:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xd28001e9,0x8a090379,0x91000397,0x91000358
-cbz x25, 249f
-.inst 0xd2800209,0xcb190129,0xd344ff0a
-cbnz x10, 251f
-.inst 0xcb18012b,0xd37ffd6b
-cbz x11, 253f
-.inst 0x9100012a
-b 254f
-253:
-.inst 0x9100030a
-254:
-b 252f
-251:
-.inst 0x9100012a
-252:
-b 250f
-249:
-.inst 0xd280000a
-250:
-.inst 0x8b19028b,0x9101016b,0x910002ec,0x9100014d
-cbz x13, 255f
-257:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 257b
-b 256f
-255:
-256:
-.inst 0x8b0a02f7,0xcb0a0318,0xd344ff04,0x910002e3,0x910002a0,0x910002c1,0x9100c282,0x91080265
-.inst 0xd37cec89,0x8b0902f7,0xcb090318
-bl {vg_aes_ctr32_neon}
-cbz x24, 258f
-.inst 0xd2800024,0xd2800009,0xf9002289,0xf9002689
-b 259f
-258:
-.inst 0xd2800004
-259:
-.inst 0x910002a0,0x910002c1,0x9100c282,0x91080265,0x91010283
-bl {vg_aes_ctr32_neon}
-.inst 0x9101028b,0x910002ec,0x9100030d
-cbz x13, 260f
-.inst 0xd342fdae
-cbz x14, 262f
-.inst 0xd343fdae
-cbz x14, 264f
-266:
-.inst 0xf940018e,0xf940016f,0xca0f01ce,0xf900018e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 266b
-b 265f
-264:
-265:
-.inst 0xd342fdae
-cbz x14, 267f
-.inst 0xb940018e,0xb940016f,0x4a0f01ce,0xb900018e,0x9100118c,0x9100116b,0xd10011ad
-b 268f
-267:
-268:
-cbz x13, 269f
-271:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 271b
-b 270f
-269:
-270:
-b 263f
-262:
-272:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 272b
-263:
-b 261f
-260:
-261:
-.inst 0x91000397,0x91000358
-cbz x26, 273f
-.inst 0xd2800209,0xcb190129,0xd344ff0a
-cbnz x10, 275f
-.inst 0xcb18012b,0xd37ffd6b
-cbz x11, 277f
-.inst 0x9100012a
-b 278f
-277:
-.inst 0x9100030a
-278:
-b 276f
-275:
-.inst 0x9100012a
-276:
-.inst 0x8b19028b,0x9100816b,0x910002ec,0x9100014d
-cbz x13, 279f
-281:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 281b
-b 280f
-279:
-280:
-.inst 0x8b0a02f7,0xcb0a0318,0x8b0a0329,0xd1004129
-cbz x9, 282f
-.inst 0xd2800003
-b 283f
-282:
-.inst 0xd2800023
-283:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91008282
-bl {vg_ghash_neon}
-.inst 0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69,0x8b0902f7,0xcb090318
-bl {vg_ghash_neon}
-.inst 0x9100828b,0x910002ec,0x9100030d
-cbz x13, 284f
-.inst 0xd342fdae
-cbz x14, 286f
-.inst 0xd343fdae
-cbz x14, 288f
-290:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 290b
-b 289f
-288:
-289:
-.inst 0xd342fdae
-cbz x14, 291f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 292f
-291:
-292:
-cbz x13, 293f
-295:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 295b
-b 294f
-293:
-294:
-b 287f
-286:
-296:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 296b
-287:
-b 285f
-284:
-285:
-b 274f
-273:
-274:
-.inst 0xf940727a,0xf9407a7b,0xf9407e7c
-cbz x27, 297f
-.inst 0xd28001e9,0x8a090379
-b 298f
-297:
-.inst 0xd28001e9,0x8a090359
-298:
-.inst 0x9100828c,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 299f
-.inst 0xd342fdae
-cbz x14, 2101f
-.inst 0xd343fdae
-cbz x14, 2103f
-2105:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2105b
-b 2104f
-2103:
-2104:
-.inst 0xd342fdae
-cbz x14, 2106f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 2107f
-2106:
-2107:
-cbz x13, 2108f
-2110:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2110b
-b 2109f
-2108:
-2109:
-b 2102f
-2101:
-2111:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2111b
-2102:
-b 2100f
-299:
-2100:
-cbz x25, 2112f
-.inst 0xd2800023
-b 2113f
-2112:
-.inst 0xd2800003
-2113:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xd37df349,0xdac00d29,0xf9003269,0xd37df369,0xdac00d29,0xf9003669,0xd2800023,0x9103c2a0
-.inst 0x91004281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xf9400a89,0xf9000269,0xf9400e89,0xf9000669,0x910002a0,0x910002c1,0x91000282,0x91000263
-.inst 0xd2800024,0x91080265
-bl {vg_aes_ctr32_neon}
-.inst 0xf9400269,0xf9000389,0xf9400669,0xf9000789,0xf9404674,0xf9404a75,0xf9404e76,0xf9405277
-.inst 0xf9405678,0xf9405a79,0xf9405e7a,0xf940627b,0xf940667c,0xf9406a7e,0xf9404273,0x912843ff
-.inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
-.inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
-.inst 0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406
-.inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
-.inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
-.inst 0x6f00e41f,0xea01003f,0xd2800000,0xd12843ff,0x6f00e41f,0x910003e9,0xd280050a
-2114:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 2114b
-.inst 0x3d80013f,0x912843ff,0xd65f03c0
-.p2align 6",
-        vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
-    )
-}
-
-/// `vg_aes_gcm_open` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_open`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openWithPowersContract`.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `ctx` must be valid for reads of 256 bytes.
+/// * `ctx` must be valid for reads of 392 bytes.
 /// * `nonce` must be valid for reads of `nonce_len` bytes.
 /// * `aad` must be valid for reads of `aad_len` bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads of `tag_len` bytes.
-/// * `pw` must be valid for reads of 128 bytes.
 /// * `rounds` must be 10, 12 or 14.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data`, `tag` and `pw` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
+/// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 2624 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_open_with_powers_neon(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize, pw: *const [u64; 16]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_aes_gcm_open_prepared_neon(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd12883ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0x910083f1,0xf9000a11
+        r".inst 0xd10083ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011,0xf9000a11
+.inst 0xd12883ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0x910083f1,0xf9000a11
 .inst 0xf9400be9,0xf9004534,0xf9004935,0xf9004d36,0xf9005137,0xf9005538,0xf9005939,0xf9005d3a
 .inst 0xf900613b,0xf900653c,0xf900693e,0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036
 .inst 0xf9006e64,0xf9007265,0xf9007666,0xf9007a67,0x91000057,0x91000078,0x9100007a,0xd280001b
@@ -12947,40 +10721,41 @@ b 21f
 2122:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 2122b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x912883ff,0x910083ff,0xd65f03c0
 .p2align 6",
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
     )
 }
 
-/// `vg_aes_gcm_open_to` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_open_to`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openToWithPowersContract`.
+/// `vg_aes_gcm_open_to` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openToPreparedContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `ctx` must be valid for reads of 256 bytes.
+/// * `ctx` must be valid for reads of 392 bytes.
 /// * `nonce` must be valid for reads of `nonce_len` bytes.
 /// * `aad` must be valid for reads of `aad_len` bytes.
 /// * `src` must be valid for reads of `len` bytes.
 /// * `dst` must be valid for reads and writes of `dst_len` bytes.
 /// * `tag` must be valid for reads of `tag_len` bytes.
-/// * `pw` must be valid for reads of 128 bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `dst_len` must equal `len`.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, `dst`, `tag` and `pw` may overlap the 2608 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
+/// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 2656 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_open_to_with_powers_neon(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize, pw: *const [u64; 16]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_aes_gcm_open_to_prepared_neon(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd128c3ff,0x910003f0,0xf9451bf1,0xf9000211,0xf9451ff1,0xf9000611,0xf94523f1,0xf9000a11
-.inst 0xf94527f1,0xf9000e11,0x9100c3f1,0xf9001211,0xf94013e9,0xf9004534,0xf9004935,0xf9004d36
-.inst 0xf9005137,0xf9005538,0xf9005939,0xf9005d3a,0xf900613b,0xf900653c,0xf900693e,0xf9004133
-.inst 0x91000133,0x91004274,0x91000015,0x91000036,0xf9006e64,0xf9007265,0xf9007666,0xf9007a67
-.inst 0x91000057,0x91000078,0x9100007a,0xd280001b,0xf94003ea,0xf900a26a,0xf9400fea,0xf9007e6a
-.inst 0x9100015c,0xf9400bec,0xd100138a,0xd28001a9,0xeb09014a,0xd2800009,0xd280002a,0x9a8a2129
+        r".inst 0xd100c3ff,0x910003f0,0xf9401bf1,0xf9000211,0xf9401ff1,0xf9000611,0xf94023f1,0xf9000a11
+.inst 0xf94027f1,0xf9000e11,0x91040011,0xf9001211,0xd128c3ff,0x910003f0,0xf9451bf1,0xf9000211
+.inst 0xf9451ff1,0xf9000611,0xf94523f1,0xf9000a11,0xf94527f1,0xf9000e11,0x9100c3f1,0xf9001211
+.inst 0xf94013e9,0xf9004534,0xf9004935,0xf9004d36,0xf9005137,0xf9005538,0xf9005939,0xf9005d3a
+.inst 0xf900613b,0xf900653c,0xf900693e,0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036
+.inst 0xf9006e64,0xf9007265,0xf9007666,0xf9007a67,0x91000057,0x91000078,0x9100007a,0xd280001b
+.inst 0xf94003ea,0xf900a26a,0xf9400fea,0xf9007e6a,0x9100015c,0xf9400bec,0xd100138a,0xd28001a9
+.inst 0xeb09014a,0xd2800009,0xd280002a,0x9a8a2129
 cbz x9, 20f
 .inst 0xd344ff8d
 cbz x13, 22f
@@ -13408,7 +11183,7 @@ b 2139f
 2141:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 2141b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9128c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9128c3ff,0x9100c3ff,0xd65f03c0
 .p2align 6",
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
@@ -14041,26 +11816,26 @@ cbnz x10, 294b
     )
 }
 
-/// `vg_aes_gcm_seal_contiguous` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_seal_contiguous`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealContiguousWithPowersContract`.
+/// `vg_aes_gcm_seal_contiguous` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealContiguousPreparedContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `ctx` must be valid for reads of 256 bytes.
+/// * `ctx` must be valid for reads of 392 bytes.
 /// * `nonce` must be valid for reads of `nonce_len` bytes.
 /// * `aad` must be valid for reads of `aad_len` bytes.
 /// * `src` must be valid for reads of `len` bytes, and `dst` for reads and writes of `len` bytes. The two pointers must be identical or their regions disjoint.
 /// * `tag` must be valid for reads and writes of 16 bytes.
-/// * `pw` must be valid for reads of 128 bytes.
 /// * `rounds` must be 10, 12 or 14.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst`, `tag` and `pw` may overlap the 2640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
+/// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src` when distinct from `dst` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst` and `tag` may overlap the 2672 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_contiguous_with_powers(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16], pw: *const [u64; 16]) {
+pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_contiguous_prepared(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd12883ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0x910083f1,0xf9000a11
+        r".inst 0xd10083ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011,0xf9000a11
+.inst 0xd12883ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0x910083f1,0xf9000a11
 .inst 0xf9400be9,0xf9004534,0xf9004935,0xf9004d36,0xf9005137,0xf9005538,0xf9005939,0xf9005d3a
 .inst 0xf900613b,0xf900653c,0xf900693e,0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036
 .inst 0xf9006e64,0xf9007265,0xf9007666,0xf9007a67,0x91000057,0x91000078,0x9100007a,0xd280001b
@@ -14287,7 +12062,7 @@ bl {vg_aes_ctr32_to}
 270:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 270b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x912883ff,0x910083ff,0xd65f03c0
 .p2align 6",
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_aes_ctr32_to = sym super::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
@@ -14295,411 +12070,26 @@ cbnz x10, 270b
     )
 }
 
-/// `vg_aes_gcm_seal` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_seal`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealWithPowersContract`.
+/// `vg_aes_gcm_open` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openPreparedContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `ctx` must be valid for reads of 256 bytes.
-/// * `nonce` must be valid for reads of `nonce_len` bytes.
-/// * `aad` must be valid for reads of `aad_len` bytes.
-/// * `data` must be valid for reads and writes of `len` bytes.
-/// * `tag` must be valid for reads and writes of 16 bytes.
-/// * `pw` must be valid for reads of 128 bytes.
-/// * `rounds` must be 10, 12 or 14.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `data` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data`, `tag` and `pw` may overlap the 2576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
-#[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_with_powers(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16], pw: *const [u64; 16]) {
-    core::arch::naked_asm!(
-        r".inst 0xd12843ff,0x910003f0,0xf9450bf1,0xf9000211,0x910043f1,0xf9000611,0xf94007e9,0xf9004534
-.inst 0xf9004935,0xf9004d36,0xf9005137,0xf9005538,0xf9005939,0xf9005d3a,0xf900613b,0xf900653c
-.inst 0xf900693e,0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036,0xf9006e64,0xf9007265
-.inst 0xf9007666,0xf9007a67,0x91000057,0x91000078,0x9100007a,0xd280001b,0xf94003ea,0xf9007e6a
-.inst 0x9100015c,0xd1003309
-cbz x9, 20f
-.inst 0xd2800009,0xf9000289,0xf9000689,0xd344ff03,0x910002e2,0x9103c2a0,0x91000281,0x91080264
-.inst 0xd37cec69,0x8b0902f7,0xd28001ea,0x8a0a0319
-bl {vg_ghash_neon}
-.inst 0x910002ec,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 22f
-.inst 0xd342fdae
-cbz x14, 24f
-.inst 0xd343fdae
-cbz x14, 26f
-28:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 28b
-b 27f
-26:
-27:
-.inst 0xd342fdae
-cbz x14, 29f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 210f
-29:
-210:
-cbz x13, 211f
-213:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 213b
-b 212f
-211:
-212:
-b 25f
-24:
-214:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 214b
-25:
-b 23f
-22:
-23:
-cbz x25, 215f
-.inst 0xd2800023
-b 216f
-215:
-.inst 0xd2800003
-216:
-.inst 0x9103c2a0,0x91000281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xd37df369,0xdac00d29,0xf9003269,0xd37df349,0xdac00d29,0xf9003669,0xd2800023,0x9103c2a0
-.inst 0x91000281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-b 21f
-20:
-.inst 0xb94002e9,0xb94006ea,0xb9400aeb,0x52a0200c,0xb9000289,0xb900068a,0xb9000a8b,0xb9000e8c
-21:
-.inst 0xb9400289,0xb940068a,0xb9400a8b,0xb9400e8c,0x5ac0098c,0x1100058c,0x5ac0098c,0xb9003289
-.inst 0xb900368a,0xb9003a8b,0xb9003e8c,0xd2800009,0xf9000a89,0xf9000e89,0xf9406e77,0xf9407278
-.inst 0xd2800019,0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69,0x8b0902f7
-.inst 0xcb090318
-bl {vg_ghash_neon}
-.inst 0x9100828b,0x910002ec,0x9100030d
-cbz x13, 217f
-.inst 0xd342fdae
-cbz x14, 219f
-.inst 0xd343fdae
-cbz x14, 221f
-223:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 223b
-b 222f
-221:
-222:
-.inst 0xd342fdae
-cbz x14, 224f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 225f
-224:
-225:
-cbz x13, 226f
-228:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 228b
-b 227f
-226:
-227:
-b 220f
-219:
-229:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 229b
-220:
-b 218f
-217:
-218:
-.inst 0xf9407269,0xd28001ea,0x8a0a0139,0xf9407a7a,0xd280001b,0xf940767c
-cbz x26, 230f
-cbz x27, 232f
-.inst 0xd2800019
-b 233f
-232:
-233:
-b 231f
-230:
-.inst 0xd2800019
-231:
-.inst 0x9100828c,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 234f
-.inst 0xd342fdae
-cbz x14, 236f
-.inst 0xd343fdae
-cbz x14, 238f
-240:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 240b
-b 239f
-238:
-239:
-.inst 0xd342fdae
-cbz x14, 241f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 242f
-241:
-242:
-cbz x13, 243f
-245:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 245b
-b 244f
-243:
-244:
-b 237f
-236:
-246:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 246b
-237:
-b 235f
-234:
-235:
-cbz x25, 247f
-.inst 0xd2800023
-b 248f
-247:
-.inst 0xd2800003
-248:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xd28001e9,0x8a090379,0x91000397,0x91000358
-cbz x25, 249f
-.inst 0xd2800209,0xcb190129,0xd344ff0a
-cbnz x10, 251f
-.inst 0xcb18012b,0xd37ffd6b
-cbz x11, 253f
-.inst 0x9100012a
-b 254f
-253:
-.inst 0x9100030a
-254:
-b 252f
-251:
-.inst 0x9100012a
-252:
-b 250f
-249:
-.inst 0xd280000a
-250:
-.inst 0x8b19028b,0x9101016b,0x910002ec,0x9100014d
-cbz x13, 255f
-257:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 257b
-b 256f
-255:
-256:
-.inst 0x8b0a02f7,0xcb0a0318,0xd344ff04,0x910002e3,0x910002a0,0x910002c1,0x9100c282,0x91080265
-.inst 0xd37cec89,0x8b0902f7,0xcb090318
-bl {vg_aes_ctr32}
-cbz x24, 258f
-.inst 0xd2800024,0xd2800009,0xf9002289,0xf9002689
-b 259f
-258:
-.inst 0xd2800004
-259:
-.inst 0x910002a0,0x910002c1,0x9100c282,0x91080265,0x91010283
-bl {vg_aes_ctr32}
-.inst 0x9101028b,0x910002ec,0x9100030d
-cbz x13, 260f
-.inst 0xd342fdae
-cbz x14, 262f
-.inst 0xd343fdae
-cbz x14, 264f
-266:
-.inst 0xf940018e,0xf940016f,0xca0f01ce,0xf900018e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 266b
-b 265f
-264:
-265:
-.inst 0xd342fdae
-cbz x14, 267f
-.inst 0xb940018e,0xb940016f,0x4a0f01ce,0xb900018e,0x9100118c,0x9100116b,0xd10011ad
-b 268f
-267:
-268:
-cbz x13, 269f
-271:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 271b
-b 270f
-269:
-270:
-b 263f
-262:
-272:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 272b
-263:
-b 261f
-260:
-261:
-.inst 0x91000397,0x91000358
-cbz x26, 273f
-.inst 0xd2800209,0xcb190129,0xd344ff0a
-cbnz x10, 275f
-.inst 0xcb18012b,0xd37ffd6b
-cbz x11, 277f
-.inst 0x9100012a
-b 278f
-277:
-.inst 0x9100030a
-278:
-b 276f
-275:
-.inst 0x9100012a
-276:
-.inst 0x8b19028b,0x9100816b,0x910002ec,0x9100014d
-cbz x13, 279f
-281:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 281b
-b 280f
-279:
-280:
-.inst 0x8b0a02f7,0xcb0a0318,0x8b0a0329,0xd1004129
-cbz x9, 282f
-.inst 0xd2800003
-b 283f
-282:
-.inst 0xd2800023
-283:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91008282
-bl {vg_ghash_neon}
-.inst 0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69,0x8b0902f7,0xcb090318
-bl {vg_ghash_neon}
-.inst 0x9100828b,0x910002ec,0x9100030d
-cbz x13, 284f
-.inst 0xd342fdae
-cbz x14, 286f
-.inst 0xd343fdae
-cbz x14, 288f
-290:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 290b
-b 289f
-288:
-289:
-.inst 0xd342fdae
-cbz x14, 291f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 292f
-291:
-292:
-cbz x13, 293f
-295:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 295b
-b 294f
-293:
-294:
-b 287f
-286:
-296:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 296b
-287:
-b 285f
-284:
-285:
-b 274f
-273:
-274:
-.inst 0xf940727a,0xf9407a7b,0xf9407e7c
-cbz x27, 297f
-.inst 0xd28001e9,0x8a090379
-b 298f
-297:
-.inst 0xd28001e9,0x8a090359
-298:
-.inst 0x9100828c,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 299f
-.inst 0xd342fdae
-cbz x14, 2101f
-.inst 0xd343fdae
-cbz x14, 2103f
-2105:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 2105b
-b 2104f
-2103:
-2104:
-.inst 0xd342fdae
-cbz x14, 2106f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-b 2107f
-2106:
-2107:
-cbz x13, 2108f
-2110:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2110b
-b 2109f
-2108:
-2109:
-b 2102f
-2101:
-2111:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2111b
-2102:
-b 2100f
-299:
-2100:
-cbz x25, 2112f
-.inst 0xd2800023
-b 2113f
-2112:
-.inst 0xd2800003
-2113:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xd37df349,0xdac00d29,0xf9003269,0xd37df369,0xdac00d29,0xf9003669,0xd2800023,0x9103c2a0
-.inst 0x91004281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xf9400a89,0xf9000269,0xf9400e89,0xf9000669,0x910002a0,0x910002c1,0x91000282,0x91000263
-.inst 0xd2800024,0x91080265
-bl {vg_aes_ctr32}
-.inst 0xf9400269,0xf9000389,0xf9400669,0xf9000789,0xf9404674,0xf9404a75,0xf9404e76,0xf9405277
-.inst 0xf9405678,0xf9405a79,0xf9405e7a,0xf940627b,0xf940667c,0xf9406a7e,0xf9404273,0x912843ff
-.inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
-.inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
-.inst 0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406
-.inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
-.inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
-.inst 0x6f00e41f,0xea01003f,0xd2800000,0xd12843ff,0x6f00e41f,0x910003e9,0xd280050a
-2114:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 2114b
-.inst 0x3d80013f,0x912843ff,0xd65f03c0
-.p2align 6",
-        vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
-    )
-}
-
-/// `vg_aes_gcm_open` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_open`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openWithPowersContract`.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `ctx` must be valid for reads of 256 bytes.
+/// * `ctx` must be valid for reads of 392 bytes.
 /// * `nonce` must be valid for reads of `nonce_len` bytes.
 /// * `aad` must be valid for reads of `aad_len` bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads of `tag_len` bytes.
-/// * `pw` must be valid for reads of 128 bytes.
 /// * `rounds` must be 10, 12 or 14.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data`, `tag` and `pw` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
+/// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 2624 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_open_with_powers(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize, pw: *const [u64; 16]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_aes_gcm_open_prepared(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd12883ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0x910083f1,0xf9000a11
+        r".inst 0xd10083ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011,0xf9000a11
+.inst 0xd12883ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0x910083f1,0xf9000a11
 .inst 0xf9400be9,0xf9004534,0xf9004935,0xf9004d36,0xf9005137,0xf9005538,0xf9005939,0xf9005d3a
 .inst 0xf900613b,0xf900653c,0xf900693e,0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036
 .inst 0xf9006e64,0xf9007265,0xf9007666,0xf9007a67,0x91000057,0x91000078,0x9100007a,0xd280001b
@@ -15083,40 +12473,41 @@ b 21f
 2122:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 2122b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x912883ff,0x910083ff,0xd65f03c0
 .p2align 6",
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
     )
 }
 
-/// `vg_aes_gcm_open_to` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_open_to`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openToWithPowersContract`.
+/// `vg_aes_gcm_open_to` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openToPreparedContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `ctx` must be valid for reads of 256 bytes.
+/// * `ctx` must be valid for reads of 392 bytes.
 /// * `nonce` must be valid for reads of `nonce_len` bytes.
 /// * `aad` must be valid for reads of `aad_len` bytes.
 /// * `src` must be valid for reads of `len` bytes.
 /// * `dst` must be valid for reads and writes of `dst_len` bytes.
 /// * `tag` must be valid for reads of `tag_len` bytes.
-/// * `pw` must be valid for reads of 128 bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `dst_len` must equal `len`.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, `dst`, `tag` and `pw` may overlap the 2608 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
+/// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 2656 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_open_to_with_powers(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize, pw: *const [u64; 16]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_aes_gcm_open_to_prepared(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd128c3ff,0x910003f0,0xf9451bf1,0xf9000211,0xf9451ff1,0xf9000611,0xf94523f1,0xf9000a11
-.inst 0xf94527f1,0xf9000e11,0x9100c3f1,0xf9001211,0xf94013e9,0xf9004534,0xf9004935,0xf9004d36
-.inst 0xf9005137,0xf9005538,0xf9005939,0xf9005d3a,0xf900613b,0xf900653c,0xf900693e,0xf9004133
-.inst 0x91000133,0x91004274,0x91000015,0x91000036,0xf9006e64,0xf9007265,0xf9007666,0xf9007a67
-.inst 0x91000057,0x91000078,0x9100007a,0xd280001b,0xf94003ea,0xf900a26a,0xf9400fea,0xf9007e6a
-.inst 0x9100015c,0xf9400bec,0xd100138a,0xd28001a9,0xeb09014a,0xd2800009,0xd280002a,0x9a8a2129
+        r".inst 0xd100c3ff,0x910003f0,0xf9401bf1,0xf9000211,0xf9401ff1,0xf9000611,0xf94023f1,0xf9000a11
+.inst 0xf94027f1,0xf9000e11,0x91040011,0xf9001211,0xd128c3ff,0x910003f0,0xf9451bf1,0xf9000211
+.inst 0xf9451ff1,0xf9000611,0xf94523f1,0xf9000a11,0xf94527f1,0xf9000e11,0x9100c3f1,0xf9001211
+.inst 0xf94013e9,0xf9004534,0xf9004935,0xf9004d36,0xf9005137,0xf9005538,0xf9005939,0xf9005d3a
+.inst 0xf900613b,0xf900653c,0xf900693e,0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036
+.inst 0xf9006e64,0xf9007265,0xf9007666,0xf9007a67,0x91000057,0x91000078,0x9100007a,0xd280001b
+.inst 0xf94003ea,0xf900a26a,0xf9400fea,0xf9007e6a,0x9100015c,0xf9400bec,0xd100138a,0xd28001a9
+.inst 0xeb09014a,0xd2800009,0xd280002a,0x9a8a2129
 cbz x9, 20f
 .inst 0xd344ff8d
 cbz x13, 22f
@@ -15544,7 +12935,7 @@ b 2139f
 2141:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 2141b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9128c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9128c3ff,0x9100c3ff,0xd65f03c0
 .p2align 6",
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
@@ -15552,25 +12943,38 @@ cbnz x10, 2141b
     )
 }
 
-/// Writes to `*pw` the 8 prepared powers of the hash subkey `H` of the key context `*ctx` of `vg_aes_gcm_init` (its bytes 240 to 255, `VG.Spec.Gcm.ctxH`): at byte `32*k`, for `k` from 0 to 3, `preparedPower(H^(2*k+2))` then `preparedPower(H^(2*k+1))`, as two little-endian 128-bit words (`VG.Spec.Gcm.Powers8Repr`, `VG.Spec.Gcm.preparedPower`), as the `*_with_powers` functions require for that key context. It reads only `*ctx` and writes only `*pw`. The key context and the powers are secret: only the pointers may affect timing.
-///
-/// Contract: `VG.Spec.Gcm.storePowersContract`.
+/// Makes the 392-byte `*ctx`, whose first 256 bytes are a key context of `vg_aes_gcm_init`, the prepared key context of the same key, in place: keeps its first 256 bytes, at byte `256 + 32*k`, for `k` from 0 to `n/2 - 1`, stores `preparedPower(H^(2*k+2))` and then `preparedPower(H^(2*k+1))`, as two little-endian 128-bit words, `H` being the hash subkey in its bytes 240–255, and stores `n` in the 64-bit word at byte 384, `n` being 8, as the implementation's other functions read; it writes nothing else. Use only the `*_prepared` APIs, or APIs that read the first 256 bytes, with this format. Contract: `VG.Spec.Gcm.prepareContract`: the first 256 bytes are kept, the context satisfies `PreparedRepr`, and the bytes between its powers and their count are unchanged. Constant time: only the pointer may affect timing, not the hash subkey.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `ctx` must be valid for reads of 256 bytes.
-/// * `pw` must be valid for reads and writes of 128 bytes.
-/// * `pw` must not overlap `ctx` (distinct Rust objects never do).
-/// * Neither `ctx` nor `pw` may wrap around the end of the address space (no Rust object does).
+/// * `ctx` must be valid for reads and writes of 392 bytes.
+/// * `ctx` must not wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_store_powers(ctx: *const [u64; 32], pw: *mut [u64; 16]) {
+pub(crate) unsafe extern "C" fn vg_aes_gcm_prepare(ctx: *mut [u64; 49]) {
     core::arch::naked_asm!(
-        r".inst 0x3dc03c01,0x4e200821,0x6f410423,0x4f415422,0x6e034064,0x6e241c42,0x4f410425,0xd2f84005
-.inst 0x6f00e406,0x4e081ca6,0x4e261ca5,0x6e251c53,0x6e13427b,0x6e3b1e7b,0x4f585670,0x4f505671
-.inst 0x4f485672,0x6f780674,0x6f700675,0x6f680676,0x6f600677,0x4f585778,0x4f505779,0x4f48577a
-.inst 0x6f78077c,0x6f70077d,0x6f68077e,0x6f60077f,0x4eb31e60,0x6e004003,0x3d800423,0x4ea01c01
+        r".inst 0xd2800109,0xf900c009,0x91040001,0x3dc03c01,0x4e200821,0x6f410423,0x4f415422,0x6e034064
+.inst 0x6e241c42,0x4f410425,0xd2f84005,0x6f00e406,0x4e081ca6,0x4e261ca5,0x6e251c53,0x6e13427b
+.inst 0x6e3b1e7b,0x4f585670,0x4f505671,0x4f485672,0x6f780674,0x6f700675,0x6f680676,0x6f600677
+.inst 0x4f585778,0x4f505779,0x4f48577a,0x6f78077c,0x6f70077d,0x6f68077e,0x6f60077f,0x4eb31e60
+.inst 0x6e004003,0x3d800423,0x4ea01c01,0x0e33e024,0x4e33e025,0x0e34e026,0x4e34e027,0x6f780422
+.inst 0x0e32e043,0x6e231c84,0x0e33e043,0x6e231cc6,0x4e32e043,0x6e231ca5,0x4e33e043,0x6e231ce7
+.inst 0x6f700422,0x0e31e043,0x6e231c84,0x0e32e043,0x6e231cc6,0x4e31e043,0x6e231ca5,0x4e32e043
+.inst 0x6e231ce7,0x6f680422,0x0e30e043,0x6e231c84,0x0e31e043,0x6e231cc6,0x4e30e043,0x6e231ca5
+.inst 0x4e31e043,0x6e231ce7,0x6f600422,0x0e30e043,0x6e231cc6,0x4e30e043,0x6e231ce7,0x4f485422
+.inst 0x0e34e043,0x6e231c84,0x0e35e043,0x6e231cc6,0x4e34e043,0x6e231ca5,0x4e35e043,0x6e231ce7
+.inst 0x4f505422,0x0e35e043,0x6e231c84,0x0e36e043,0x6e231cc6,0x4e35e043,0x6e231ca5,0x4e36e043
+.inst 0x6e231ce7,0x4f585422,0x0e36e043,0x6e231c84,0x0e37e043,0x6e231cc6,0x4e36e043,0x6e231ca5
+.inst 0x4e37e043,0x6e231ce7,0x6e0678c6,0x6e261c84,0x6e0778e7,0x6e271ca5,0x6e014022,0x6e221c21
+.inst 0x0e3be026,0x0e3ce027,0x6f780422,0x0e3ae043,0x6e231cc6,0x0e3be043,0x6e231ce7,0x6f700422
+.inst 0x0e39e043,0x6e231cc6,0x0e3ae043,0x6e231ce7,0x6f680422,0x0e38e043,0x6e231cc6,0x0e39e043
+.inst 0x6e231ce7,0x6f600422,0x0e38e043,0x6e231ce7,0x4f485422,0x0e3ce043,0x6e231cc6,0x0e3de043
+.inst 0x6e231ce7,0x4f505422,0x0e3de043,0x6e231cc6,0x0e3ee043,0x6e231ce7,0x4f585422,0x0e3ee043
+.inst 0x6e231cc6,0x0e3fe043,0x6e231ce7,0x6e0778e7,0x6e271cc6,0x6e241cc6,0x6e251cc6,0x6f00e402
+.inst 0x6e064043,0x6e231ca5,0x6e0240c3,0x6e231c84,0x4f7f54a1,0x4f7e54a3,0x6e231c21,0x4f7954a3
+.inst 0x6e231c21,0x6e014043,0x6e231ca5,0x6e024023,0x6e231c84,0x6e251c84,0x6f7f04a3,0x6e231c84
+.inst 0x6f7e04a3,0x6e231c84,0x6f7904a3,0x6e231c84,0x6e044080,0x6e004003,0x3d800023,0x4ea01c01
 .inst 0x0e33e024,0x4e33e025,0x0e34e026,0x4e34e027,0x6f780422,0x0e32e043,0x6e231c84,0x0e33e043
 .inst 0x6e231cc6,0x4e32e043,0x6e231ca5,0x4e33e043,0x6e231ce7,0x6f700422,0x0e31e043,0x6e231c84
 .inst 0x0e32e043,0x6e231cc6,0x4e31e043,0x6e231ca5,0x4e32e043,0x6e231ce7,0x6f680422,0x0e30e043
@@ -15587,7 +12991,7 @@ pub(crate) unsafe extern "C" fn vg_aes_gcm_store_powers(ctx: *const [u64; 32], p
 .inst 0x6e0778e7,0x6e271cc6,0x6e241cc6,0x6e251cc6,0x6f00e402,0x6e064043,0x6e231ca5,0x6e0240c3
 .inst 0x6e231c84,0x4f7f54a1,0x4f7e54a3,0x6e231c21,0x4f7954a3,0x6e231c21,0x6e014043,0x6e231ca5
 .inst 0x6e024023,0x6e231c84,0x6e251c84,0x6f7f04a3,0x6e231c84,0x6f7e04a3,0x6e231c84,0x6f7904a3
-.inst 0x6e231c84,0x6e044080,0x6e004003,0x3d800023,0x4ea01c01,0x0e33e024,0x4e33e025,0x0e34e026
+.inst 0x6e231c84,0x6e044080,0x6e004003,0x3d800c23,0x4ea01c01,0x0e33e024,0x4e33e025,0x0e34e026
 .inst 0x4e34e027,0x6f780422,0x0e32e043,0x6e231c84,0x0e33e043,0x6e231cc6,0x4e32e043,0x6e231ca5
 .inst 0x4e33e043,0x6e231ce7,0x6f700422,0x0e31e043,0x6e231c84,0x0e32e043,0x6e231cc6,0x4e31e043
 .inst 0x6e231ca5,0x4e32e043,0x6e231ce7,0x6f680422,0x0e30e043,0x6e231c84,0x0e31e043,0x6e231cc6
@@ -15604,7 +13008,7 @@ pub(crate) unsafe extern "C" fn vg_aes_gcm_store_powers(ctx: *const [u64; 32], p
 .inst 0x6e251cc6,0x6f00e402,0x6e064043,0x6e231ca5,0x6e0240c3,0x6e231c84,0x4f7f54a1,0x4f7e54a3
 .inst 0x6e231c21,0x4f7954a3,0x6e231c21,0x6e014043,0x6e231ca5,0x6e024023,0x6e231c84,0x6e251c84
 .inst 0x6f7f04a3,0x6e231c84,0x6f7e04a3,0x6e231c84,0x6f7904a3,0x6e231c84,0x6e044080,0x6e004003
-.inst 0x3d800c23,0x4ea01c01,0x0e33e024,0x4e33e025,0x0e34e026,0x4e34e027,0x6f780422,0x0e32e043
+.inst 0x3d800823,0x4ea01c01,0x0e33e024,0x4e33e025,0x0e34e026,0x4e34e027,0x6f780422,0x0e32e043
 .inst 0x6e231c84,0x0e33e043,0x6e231cc6,0x4e32e043,0x6e231ca5,0x4e33e043,0x6e231ce7,0x6f700422
 .inst 0x0e31e043,0x6e231c84,0x0e32e043,0x6e231cc6,0x4e31e043,0x6e231ca5,0x4e32e043,0x6e231ce7
 .inst 0x6f680422,0x0e30e043,0x6e231c84,0x0e31e043,0x6e231cc6,0x4e30e043,0x6e231ca5,0x4e31e043
@@ -15620,7 +13024,7 @@ pub(crate) unsafe extern "C" fn vg_aes_gcm_store_powers(ctx: *const [u64; 32], p
 .inst 0x0e3fe043,0x6e231ce7,0x6e0778e7,0x6e271cc6,0x6e241cc6,0x6e251cc6,0x6f00e402,0x6e064043
 .inst 0x6e231ca5,0x6e0240c3,0x6e231c84,0x4f7f54a1,0x4f7e54a3,0x6e231c21,0x4f7954a3,0x6e231c21
 .inst 0x6e014043,0x6e231ca5,0x6e024023,0x6e231c84,0x6e251c84,0x6f7f04a3,0x6e231c84,0x6f7e04a3
-.inst 0x6e231c84,0x6f7904a3,0x6e231c84,0x6e044080,0x6e004003,0x3d800823,0x4ea01c01,0x0e33e024
+.inst 0x6e231c84,0x6f7904a3,0x6e231c84,0x6e044080,0x6e004003,0x3d801423,0x4ea01c01,0x0e33e024
 .inst 0x4e33e025,0x0e34e026,0x4e34e027,0x6f780422,0x0e32e043,0x6e231c84,0x0e33e043,0x6e231cc6
 .inst 0x4e32e043,0x6e231ca5,0x4e33e043,0x6e231ce7,0x6f700422,0x0e31e043,0x6e231c84,0x0e32e043
 .inst 0x6e231cc6,0x4e31e043,0x6e231ca5,0x4e32e043,0x6e231ce7,0x6f680422,0x0e30e043,0x6e231c84
@@ -15637,7 +13041,7 @@ pub(crate) unsafe extern "C" fn vg_aes_gcm_store_powers(ctx: *const [u64; 32], p
 .inst 0x6e271cc6,0x6e241cc6,0x6e251cc6,0x6f00e402,0x6e064043,0x6e231ca5,0x6e0240c3,0x6e231c84
 .inst 0x4f7f54a1,0x4f7e54a3,0x6e231c21,0x4f7954a3,0x6e231c21,0x6e014043,0x6e231ca5,0x6e024023
 .inst 0x6e231c84,0x6e251c84,0x6f7f04a3,0x6e231c84,0x6f7e04a3,0x6e231c84,0x6f7904a3,0x6e231c84
-.inst 0x6e044080,0x6e004003,0x3d801423,0x4ea01c01,0x0e33e024,0x4e33e025,0x0e34e026,0x4e34e027
+.inst 0x6e044080,0x6e004003,0x3d801023,0x4ea01c01,0x0e33e024,0x4e33e025,0x0e34e026,0x4e34e027
 .inst 0x6f780422,0x0e32e043,0x6e231c84,0x0e33e043,0x6e231cc6,0x4e32e043,0x6e231ca5,0x4e33e043
 .inst 0x6e231ce7,0x6f700422,0x0e31e043,0x6e231c84,0x0e32e043,0x6e231cc6,0x4e31e043,0x6e231ca5
 .inst 0x4e32e043,0x6e231ce7,0x6f680422,0x0e30e043,0x6e231c84,0x0e31e043,0x6e231cc6,0x4e30e043
@@ -15653,7 +13057,7 @@ pub(crate) unsafe extern "C" fn vg_aes_gcm_store_powers(ctx: *const [u64; 32], p
 .inst 0x0e3ee043,0x6e231cc6,0x0e3fe043,0x6e231ce7,0x6e0778e7,0x6e271cc6,0x6e241cc6,0x6e251cc6
 .inst 0x6f00e402,0x6e064043,0x6e231ca5,0x6e0240c3,0x6e231c84,0x4f7f54a1,0x4f7e54a3,0x6e231c21
 .inst 0x4f7954a3,0x6e231c21,0x6e014043,0x6e231ca5,0x6e024023,0x6e231c84,0x6e251c84,0x6f7f04a3
-.inst 0x6e231c84,0x6f7e04a3,0x6e231c84,0x6f7904a3,0x6e231c84,0x6e044080,0x6e004003,0x3d801023
+.inst 0x6e231c84,0x6f7e04a3,0x6e231c84,0x6f7904a3,0x6e231c84,0x6e044080,0x6e004003,0x3d801c23
 .inst 0x4ea01c01,0x0e33e024,0x4e33e025,0x0e34e026,0x4e34e027,0x6f780422,0x0e32e043,0x6e231c84
 .inst 0x0e33e043,0x6e231cc6,0x4e32e043,0x6e231ca5,0x4e33e043,0x6e231ce7,0x6f700422,0x0e31e043
 .inst 0x6e231c84,0x0e32e043,0x6e231cc6,0x4e31e043,0x6e231ca5,0x4e32e043,0x6e231ce7,0x6f680422
@@ -15670,67 +13074,46 @@ pub(crate) unsafe extern "C" fn vg_aes_gcm_store_powers(ctx: *const [u64; 32], p
 .inst 0x6e231ce7,0x6e0778e7,0x6e271cc6,0x6e241cc6,0x6e251cc6,0x6f00e402,0x6e064043,0x6e231ca5
 .inst 0x6e0240c3,0x6e231c84,0x4f7f54a1,0x4f7e54a3,0x6e231c21,0x4f7954a3,0x6e231c21,0x6e014043
 .inst 0x6e231ca5,0x6e024023,0x6e231c84,0x6e251c84,0x6f7f04a3,0x6e231c84,0x6f7e04a3,0x6e231c84
-.inst 0x6f7904a3,0x6e231c84,0x6e044080,0x6e004003,0x3d801c23,0x4ea01c01,0x0e33e024,0x4e33e025
-.inst 0x0e34e026,0x4e34e027,0x6f780422,0x0e32e043,0x6e231c84,0x0e33e043,0x6e231cc6,0x4e32e043
-.inst 0x6e231ca5,0x4e33e043,0x6e231ce7,0x6f700422,0x0e31e043,0x6e231c84,0x0e32e043,0x6e231cc6
-.inst 0x4e31e043,0x6e231ca5,0x4e32e043,0x6e231ce7,0x6f680422,0x0e30e043,0x6e231c84,0x0e31e043
-.inst 0x6e231cc6,0x4e30e043,0x6e231ca5,0x4e31e043,0x6e231ce7,0x6f600422,0x0e30e043,0x6e231cc6
-.inst 0x4e30e043,0x6e231ce7,0x4f485422,0x0e34e043,0x6e231c84,0x0e35e043,0x6e231cc6,0x4e34e043
-.inst 0x6e231ca5,0x4e35e043,0x6e231ce7,0x4f505422,0x0e35e043,0x6e231c84,0x0e36e043,0x6e231cc6
-.inst 0x4e35e043,0x6e231ca5,0x4e36e043,0x6e231ce7,0x4f585422,0x0e36e043,0x6e231c84,0x0e37e043
-.inst 0x6e231cc6,0x4e36e043,0x6e231ca5,0x4e37e043,0x6e231ce7,0x6e0678c6,0x6e261c84,0x6e0778e7
-.inst 0x6e271ca5,0x6e014022,0x6e221c21,0x0e3be026,0x0e3ce027,0x6f780422,0x0e3ae043,0x6e231cc6
-.inst 0x0e3be043,0x6e231ce7,0x6f700422,0x0e39e043,0x6e231cc6,0x0e3ae043,0x6e231ce7,0x6f680422
-.inst 0x0e38e043,0x6e231cc6,0x0e39e043,0x6e231ce7,0x6f600422,0x0e38e043,0x6e231ce7,0x4f485422
-.inst 0x0e3ce043,0x6e231cc6,0x0e3de043,0x6e231ce7,0x4f505422,0x0e3de043,0x6e231cc6,0x0e3ee043
-.inst 0x6e231ce7,0x4f585422,0x0e3ee043,0x6e231cc6,0x0e3fe043,0x6e231ce7,0x6e0778e7,0x6e271cc6
-.inst 0x6e241cc6,0x6e251cc6,0x6f00e402,0x6e064043,0x6e231ca5,0x6e0240c3,0x6e231c84,0x4f7f54a1
-.inst 0x4f7e54a3,0x6e231c21,0x4f7954a3,0x6e231c21,0x6e014043,0x6e231ca5,0x6e024023,0x6e231c84
-.inst 0x6e251c84,0x6f7f04a3,0x6e231c84,0x6f7e04a3,0x6e231c84,0x6f7904a3,0x6e231c84,0x6e044080
-.inst 0x6e004003,0x3d801823,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
-.inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
-.inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xd65f03c0
+.inst 0x6f7904a3,0x6e231c84,0x6e044080,0x6e004003,0x3d801823,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xd65f03c0
 .p2align 6",
     )
 }
 
-/// The CPU features `vg_aes_gcm_store_powers_aes` requires (`Artifact.features`).
-pub const VG_AES_GCM_STORE_POWERS_AES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AES);
+/// The CPU features `vg_aes_gcm_prepare_aes` requires (`Artifact.features`).
+pub const VG_AES_GCM_PREPARE_AES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AES);
 
-/// Writes to `*pw` the 8 prepared powers of the hash subkey `H` of the key context `*ctx` of `vg_aes_gcm_init` (its bytes 240 to 255, `VG.Spec.Gcm.ctxH`): at byte `32*k`, for `k` from 0 to 3, `preparedPower(H^(2*k+2))` then `preparedPower(H^(2*k+1))`, as two little-endian 128-bit words (`VG.Spec.Gcm.Powers8Repr`, `VG.Spec.Gcm.preparedPower`), as the `*_with_powers` functions require for that key context. It reads only `*ctx` and writes only `*pw`. The key context and the powers are secret: only the pointers may affect timing.
-///
-/// Contract: `VG.Spec.Gcm.storePowersContract`.
+/// Makes the 392-byte `*ctx`, whose first 256 bytes are a key context of `vg_aes_gcm_init`, the prepared key context of the same key, in place: keeps its first 256 bytes, at byte `256 + 32*k`, for `k` from 0 to `n/2 - 1`, stores `preparedPower(H^(2*k+2))` and then `preparedPower(H^(2*k+1))`, as two little-endian 128-bit words, `H` being the hash subkey in its bytes 240–255, and stores `n` in the 64-bit word at byte 384, `n` being 8, as the implementation's other functions read; it writes nothing else. Use only the `*_prepared` APIs, or APIs that read the first 256 bytes, with this format. Contract: `VG.Spec.Gcm.prepareContract`: the first 256 bytes are kept, the context satisfies `PreparedRepr`, and the bytes between its powers and their count are unchanged. Constant time: only the pointer may affect timing, not the hash subkey.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `ctx` must be valid for reads of 256 bytes.
-/// * `pw` must be valid for reads and writes of 128 bytes.
-/// * `pw` must not overlap `ctx` (distinct Rust objects never do).
-/// * Neither `ctx` nor `pw` may wrap around the end of the address space (no Rust object does).
+/// * `ctx` must be valid for reads and writes of 392 bytes.
+/// * `ctx` must not wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_store_powers_aes(ctx: *const [u64; 32], pw: *mut [u64; 16]) {
+pub(crate) unsafe extern "C" fn vg_aes_gcm_prepare_aes(ctx: *mut [u64; 49]) {
     core::arch::naked_asm!(
-        r".inst 0x3dc03c06,0x4e2008c6,0xd2f84005,0x4e080ca1,0x6f4104c7,0x4f4154c3,0x6e0740e4,0x6e241c63
-.inst 0x0ee1e0e5,0x6e251c78,0x6e184310,0x0ef8e305,0x4ef8e303,0x0ee1e067,0x6e034063,0x6e271c64
-.inst 0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271cb9,0x6e194331,0x0ef8e325,0x4ef8e323
-.inst 0x0ef0e324,0x4ef0e327,0x6e271c84,0x0ee1e067,0x6e034063,0x6e231c84,0x6e271c84,0x0ee1e087
-.inst 0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271cba,0x6e1a4352,0x0ef9e325,0x4ef9e323,0x0ee1e067
-.inst 0x6e034063,0x6e271c64,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271cbb,0x6e1b4373
-.inst 0x0ef9e345,0x4ef9e343,0x0ef1e344,0x4ef1e347,0x6e271c84,0x0ee1e067,0x6e034063,0x6e231c84
-.inst 0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271cbc,0x6e1c4394,0x0efae345
-.inst 0x4efae343,0x0ee1e067,0x6e034063,0x6e271c64,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7
-.inst 0x6e271cbd,0x6e1d43b5,0x0efae365,0x4efae363,0x0ef2e364,0x4ef2e367,0x6e271c84,0x0ee1e067
-.inst 0x6e034063,0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271cbe
-.inst 0x6e1e43d6,0x0efbe365,0x4efbe363,0x0ee1e067,0x6e034063,0x6e271c64,0x0ee1e087,0x6e0540a5
-.inst 0x6e241ca5,0x6e0740e7,0x6e271cbf,0x6e1f43f7,0x3d800430,0x3d800031,0x3d800c32,0x3d800833
-.inst 0x3d801434,0x3d801035,0x3d801c36,0x3d801837,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406
-.inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
-.inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
-.inst 0x6f00e41f,0xd65f03c0
+        r".inst 0xd2800109,0xf900c009,0x91040001,0x3dc03c06,0x4e2008c6,0xd2f84005,0x4e080ca1,0x6f4104c7
+.inst 0x4f4154c3,0x6e0740e4,0x6e241c63,0x0ee1e0e5,0x6e251c78,0x6e184310,0x0ef8e305,0x4ef8e303
+.inst 0x0ee1e067,0x6e034063,0x6e271c64,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271cb9
+.inst 0x6e194331,0x0ef8e325,0x4ef8e323,0x0ef0e324,0x4ef0e327,0x6e271c84,0x0ee1e067,0x6e034063
+.inst 0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271cba,0x6e1a4352
+.inst 0x0ef9e325,0x4ef9e323,0x0ee1e067,0x6e034063,0x6e271c64,0x0ee1e087,0x6e0540a5,0x6e241ca5
+.inst 0x6e0740e7,0x6e271cbb,0x6e1b4373,0x0ef9e345,0x4ef9e343,0x0ef1e344,0x4ef1e347,0x6e271c84
+.inst 0x0ee1e067,0x6e034063,0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7
+.inst 0x6e271cbc,0x6e1c4394,0x0efae345,0x4efae343,0x0ee1e067,0x6e034063,0x6e271c64,0x0ee1e087
+.inst 0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271cbd,0x6e1d43b5,0x0efae365,0x4efae363,0x0ef2e364
+.inst 0x4ef2e367,0x6e271c84,0x0ee1e067,0x6e034063,0x6e231c84,0x6e271c84,0x0ee1e087,0x6e0540a5
+.inst 0x6e241ca5,0x6e0740e7,0x6e271cbe,0x6e1e43d6,0x0efbe365,0x4efbe363,0x0ee1e067,0x6e034063
+.inst 0x6e271c64,0x0ee1e087,0x6e0540a5,0x6e241ca5,0x6e0740e7,0x6e271cbf,0x6e1f43f7,0x3d800430
+.inst 0x3d800031,0x3d800c32,0x3d800833,0x3d801434,0x3d801035,0x3d801c36,0x3d801837,0x6f00e403
+.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
+.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
+.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xd65f03c0
 .p2align 6",
     )
 }
