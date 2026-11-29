@@ -131,13 +131,19 @@ def mulStepsL : List Reg → Nat → List Instr
   | [], _ => []
   | t :: ts, d => mulStepL t .rbp .rcx (.mem (sc d)) ++ mulStepsL ts (d + 8)
 
-/-- `mulRow` by `mulStepL`. -/
-def mulRowL (ts : List Reg) (d : Nat) : List Instr := .mov32 .rbp (.imm 0) :: mulStepsL ts d
+/-- `mulStepL` without a carry word to add: the first of a row. -/
+def mulStepL0 (t c ai : Reg) (src : Src) : List Instr :=
+  [.mov .rax src, .mul ai, .alu .add t (.reg .rax), .alu .adc .rdx (.imm 0), .mov c (.reg .rdx)]
+
+/-- `mulRow` by `mulStepL`, the first word's by `mulStepL0`. -/
+def mulRowL : List Reg → Nat → List Instr
+  | [], _ => [.mov32 .rbp (.imm 0)]
+  | t :: ts, d => mulStepL0 t .rbp .rcx (.mem (sc d)) ++ mulStepsL ts (d + 8)
 
 /-- `mulRowL` if `late`, else `mulRow`. -/
 def mulRowB (late : Bool) (ts : List Reg) (d : Nat) : List Instr := if late then mulRowL ts d else mulRow ts d
 
-/-- Whether `mul`'s rows add the carry last: for a general modulus. A sparse
+/-- Whether `mul`'s rows add the carry last (and the first word none): for a general modulus. A sparse
 or friendly modulus (`p` of P-384, P-256, P-521, …) keeps `mulRow`, whose
 order measured faster there. -/
 def lateRow (M : Mod) : Bool := decide (M.red = .general) && !M.sparse
@@ -283,7 +289,7 @@ def redRound (M : Mod) (i : Nat) : List Instr :=
   let t := win M.n i
   if M.sparse then redSparse (wins M.n i) else
   match M.red with
-  | .general => ([.mov .rax (.reg (t 0)), .movImm64 .rcx M.minv, .mul .rcx, .mov .rcx (.reg .rax)] : List Instr) ++
+  | .general => ([.movImm64 .rcx M.minv, .imul .rcx (t 0)] : List Instr) ++
       mulRowB (lateRow M) ((List.range M.n).map t) M.mo ++ carryUp (t M.n) (t (M.n + 1))
   | .friendly ws => redFriendly false (t 0) ws (wins M.n i).tail ++ ([.mov32 (t 0) (.imm 0)] : List Instr)
 
@@ -327,7 +333,7 @@ def roundX (M : Mod) (a b i : Nat) : List Instr :=
   ([.mov .rdx (.mem (sc (a + 8 * i)))] : List Instr) ++ rowX M.n (wins M.n i) b ++
   if M.sparse then redSparseX (wins M.n i) else
   match M.red with
-  | .general => ([.mov .rax (.reg (t 0)), .movImm64 .rcx M.minv, .mul .rcx, .mov .rdx (.reg .rax)] : List Instr) ++
+  | .general => ([.movImm64 .rdx M.minv, .imul .rdx (t 0)] : List Instr) ++
       rowX M.n (wins M.n i) M.mo
   | .friendly ws => redFriendly true (t 0) ws (wins M.n i).tail ++ ([.mov32 (t 0) (.imm 0)] : List Instr)
 
@@ -741,8 +747,7 @@ def shiftDown (M : Mod) : List Instr :=
 `u = t₀ m' mod 2⁶⁴`, after which `t₀ = 0`, and `T /= 2⁶⁴`. -/
 def roundW (M : Mod) (a b i : Nat) : List Instr :=
   ([.mov .rcx (.mem (sc (a + 8 * i)))] : List Instr) ++ memRow M.n M.tmp b ++ carryUp .r9 .r10 ++
-  ([.mov .r8 (.mem (sc M.tmp)), .mov .rax (.reg .r8), .movImm64 .rcx M.minv, .mul .rcx,
-    .mov .rcx (.reg .rax)] : List Instr) ++
+  ([.mov .r8 (.mem (sc M.tmp)), .movImm64 .rcx M.minv, .imul .rcx .r8] : List Instr) ++
     memRow M.n M.tmp M.mo ++ carryUp .r9 .r10 ++ shiftDown M
 
 /-- `k` words of zeros at `t`, through `r8`. -/
@@ -1099,7 +1104,7 @@ def fTerms (M : Mod) (a b c : Nat) : List (Nat × Option Nat) :=
 /-- The end of column `c < n` of `mulF`: `u_c = t₀ m' mod 2⁶⁴` into `rcx` and
 `[tmp + 8c]`, and `u_c [mo]` added, which clears the low word. -/
 def fRed (M : Mod) (c : Nat) : List Instr :=
-  [.mov .rax (.reg (pAcc (c + M.n) 0)), .movImm64 .rcx M.minv, .mul .rcx, .mov .rcx (.reg .rax),
+  [.movImm64 .rcx M.minv, .imul .rcx (pAcc (c + M.n) 0),
     .store (sc (M.tmp + 8 * c)) .rcx, .mov .rax (.mem (sc M.mo)), .mul .rcx,
     .alu .add (pAcc (c + M.n) 0) (.reg .rax), .alu .adc (pAcc (c + M.n) 1) (.reg .rdx),
     .alu .adc (pAcc (c + M.n) 2) (.imm 0)]

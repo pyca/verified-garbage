@@ -65,10 +65,8 @@ vg_p521_mul_mod_n:
 	add r9, rax
 	adc r10, rdx
 	adc r11, 0
-	mov rax, r9
 	movabs rcx, 2103001588584519111
-	mul rcx
-	mov rcx, rax
+	imul rcx, r9
 	mov QWORD PTR [rdi+4024], rcx
 	mov rax, QWORD PTR [rdi+3952]
 	mul rcx
@@ -93,10 +91,8 @@ vg_p521_mul_mod_n:
 	add r10, rax
 	adc r11, rdx
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, 2103001588584519111
-	mul rcx
-	mov rcx, rax
+	imul rcx, r10
 	mov QWORD PTR [rdi+4032], rcx
 	mov rax, QWORD PTR [rdi+3952]
 	mul rcx
@@ -133,10 +129,8 @@ vg_p521_mul_mod_n:
 	add r11, rax
 	adc r9, rdx
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, 2103001588584519111
-	mul rcx
-	mov rcx, rax
+	imul rcx, r11
 	mov QWORD PTR [rdi+4040], rcx
 	mov rax, QWORD PTR [rdi+3952]
 	mul rcx
@@ -185,10 +179,8 @@ vg_p521_mul_mod_n:
 	add r9, rax
 	adc r10, rdx
 	adc r11, 0
-	mov rax, r9
 	movabs rcx, 2103001588584519111
-	mul rcx
-	mov rcx, rax
+	imul rcx, r9
 	mov QWORD PTR [rdi+4048], rcx
 	mov rax, QWORD PTR [rdi+3952]
 	mul rcx
@@ -249,10 +241,8 @@ vg_p521_mul_mod_n:
 	add r10, rax
 	adc r11, rdx
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, 2103001588584519111
-	mul rcx
-	mov rcx, rax
+	imul rcx, r10
 	mov QWORD PTR [rdi+4056], rcx
 	mov rax, QWORD PTR [rdi+3952]
 	mul rcx
@@ -325,10 +315,8 @@ vg_p521_mul_mod_n:
 	add r11, rax
 	adc r9, rdx
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, 2103001588584519111
-	mul rcx
-	mov rcx, rax
+	imul rcx, r11
 	mov QWORD PTR [rdi+4064], rcx
 	mov rax, QWORD PTR [rdi+3952]
 	mul rcx
@@ -413,10 +401,8 @@ vg_p521_mul_mod_n:
 	add r9, rax
 	adc r10, rdx
 	adc r11, 0
-	mov rax, r9
 	movabs rcx, 2103001588584519111
-	mul rcx
-	mov rcx, rax
+	imul rcx, r9
 	mov QWORD PTR [rdi+4072], rcx
 	mov rax, QWORD PTR [rdi+3952]
 	mul rcx
@@ -513,10 +499,8 @@ vg_p521_mul_mod_n:
 	add r10, rax
 	adc r11, rdx
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, 2103001588584519111
-	mul rcx
-	mov rcx, rax
+	imul rcx, r10
 	mov QWORD PTR [rdi+4080], rcx
 	mov rax, QWORD PTR [rdi+3952]
 	mul rcx
@@ -625,10 +609,8 @@ vg_p521_mul_mod_n:
 	add r11, rax
 	adc r9, rdx
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, 2103001588584519111
-	mul rcx
-	mov rcx, rax
+	imul rcx, r11
 	mov QWORD PTR [rdi+4088], rcx
 	mov rax, QWORD PTR [rdi+3952]
 	mul rcx
