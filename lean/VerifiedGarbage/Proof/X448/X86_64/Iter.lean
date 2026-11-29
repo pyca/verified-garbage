@@ -25,7 +25,7 @@ open VG VG.X86_64 VG.Impl.X448.X86_64 VG.Proof.X448
 def stepPre : List Instr :=
   [.alu .sub .rbx (.imm 1), .movzx8 .rax { base := .rdi, index := some .rbx, disp := BITS },
     .mov .rdx (.mem (sc SWAP)), .alu .xor .rdx (.reg .rax), .store (sc SWAP) .rax,
-    .mov32 .rcx (.imm 0), .alu .sub .rcx (.reg .rdx)]
+    .alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg .rdx)]
 
 theorem ea_bits {s : State} {base : Addr} (hr : s.gpr .rdi = base) {t : Nat}
     (hb : s.gpr .rbx = BitVec.ofNat 64 t) :
@@ -62,13 +62,13 @@ theorem stepPre_ok {s : State} {base : Addr} (hs : Scr s base) {t : Nat} (ht : t
     ite_false, reduceCtorEq, hs.rdi]) (by simp only [RegUpd.gpr_arithFlags, RegUpd.gpr_setReg,
     ite_true])]
   have hswap' : s.mem.readW (off base SWAP) 64 = BitVec.ofNat 64 sw0 := hswap
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, readSrc32, execAlu,
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, RegUpd.execAlu32_xor_self, execAlu,
     State.load64, State.store64, ea_sc, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags,
     RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.mem_setReg, RegUpd.rd_arithFlags,
     RegUpd.wr_arithFlags, RegUpd.mem_arithFlags, hs.rdi, hin, hbit, hr, hw, hswap', ite_true,
     ite_false, reduceCtorEq, Option.map_some, Option.bind_some, Option.some.injEq,
     exists_eq_left', State.setReg32]
-  have e0 : BitVec.setWidth 64 (0 : BitVec 32) = 0 := rfl
+  have e0 : BitVec.setWidth 64 0#32 = (0 : BitVec 64) := rfl
   have ek : BitVec.setWidth 64 (BitVec.ofNat 8 kt) = BitVec.ofNat 64 kt := by
     rcases (by omega_arith : kt = 0 ∨ kt = 1) with rfl | rfl <;> rfl
   refine ⟨trivial, by rw [e0]; exact mask_xor sw0 hsw kt hk, fun r hr => ?_, trivial, trivial,

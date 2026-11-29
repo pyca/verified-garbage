@@ -253,7 +253,7 @@ theorem signCached_ct (hb : BaseOk v) (hct : BaseCT v) :
   rw [e0]
   unfold signCachedFor
   have hmov := ghost_step (P := SP2) (A := fun x a => a = x) (B := SMov)
-    (c := .block [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)), .mov32 .rax (.imm 0)])
+    (c := .block [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)), .alu32 .xor .rax (.reg .rax)])
     (block_rsp_tr (fun i hi => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
         rcases hi with rfl | rfl | rfl

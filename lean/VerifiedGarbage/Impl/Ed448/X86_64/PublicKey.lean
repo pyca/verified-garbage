@@ -45,7 +45,7 @@ def scrPtr (d : Reg) (o : Nat) : List Instr :=
   [.mov d (.mem (stk fScratch)), .alu .add d (.imm (BitVec.ofNat 32 o))]
 
 /-- `rdi = scratch`, `rax = 0`. -/
-def pkZeroHead : List Instr := [.mov .rdi (.mem (stk fScratch)), .mov32 .rax (.imm 0)]
+def pkZeroHead : List Instr := [.mov .rdi (.mem (stk fScratch)), .alu32 .xor .rax (.reg .rax)]
 
 /-- The 25 words of the Keccak state at `rdi`, zeroed. -/
 def pkZeroStores : List Instr :=
@@ -57,7 +57,7 @@ def pkZeroState : Prog isa := .seq (.block pkZeroHead) (.block pkZeroStores)
 
 /-- `absorb(state = scratch, rate = 136, pos = 0, data = seed, len = 57, scratch + 256)`. -/
 def pkAbsorbArgs : List Instr :=
-  [.mov .rdi (.mem (stk fScratch)), .mov32 .rsi (.imm 136), .mov32 .rdx (.imm 0),
+  [.mov .rdi (.mem (stk fScratch)), .mov32 .rsi (.imm 136), .alu32 .xor .rdx (.reg .rdx),
     .mov .rcx (.mem (stk fSeed)), .mov32 .r8 (.imm 57)] ++ scrPtr .r9 keccakScratch
 
 /-- `pad(state = scratch, rate = 136, pos = 57, suffix = 0x1f, scratch + 256)`. -/
@@ -67,7 +67,7 @@ def pkPadArgs : List Instr :=
 
 /-- `squeeze(state = scratch, rate = 136, pos = 0, out = scratch + 1024, len = 114, scratch + 256)`. -/
 def pkSqueezeArgs : List Instr :=
-  [.mov .rdi (.mem (stk fScratch)), .mov32 .rsi (.imm 136), .mov32 .rdx (.imm 0)] ++
+  [.mov .rdi (.mem (stk fScratch)), .mov32 .rsi (.imm 136), .alu32 .xor .rdx (.reg .rdx)] ++
     scrPtr .rcx hashAt ++ [.mov32 .r8 (.imm 114)] ++ scrPtr .r9 keccakScratch
 
 /-- `scalar_base(out, scalar = rsp, scratch)`. -/
@@ -90,7 +90,7 @@ def pkLoads : List Instr :=
 6) set, and the eighth word, whose low byte is the 57th, 0 in `rdi`. -/
 def pkMods : List Instr :=
   [.alu .and .r8 (.imm (BitVec.ofInt 32 (-4))), .movImm64 .rdi (BitVec.ofNat 64 (2 ^ 63)),
-    .alu .or .rsi (.reg .rdi), .mov32 .rdi (.imm 0)]
+    .alu .or .rsi (.reg .rdi), .alu32 .xor .rdi (.reg .rdi)]
 
 /-- The eight registers into the frame. -/
 def pkStores : List Instr := (List.range 8).map fun k => .store (stk (8 * k)) (pkRegs.getD k .r8)
@@ -101,7 +101,7 @@ def pkPrune : Prog isa :=
   .seq (.block [.mov .rdx (.mem (stk fScratch))]) (.block (pkLoads ++ (pkMods ++ pkStores)))
 
 /-- The scalar in the frame, cleared. -/
-def pkWipe : List Instr := (pkRegs.map fun r => .mov32 r (.imm 0)) ++ pkStores
+def pkWipe : List Instr := (pkRegs.map fun r => .alu32 .xor r (.reg r)) ++ pkStores
 
 /-- The moves of a call's arguments, and the call. -/
 def callWith (args : List Instr) (name : String) (code : Prog isa) : Prog isa :=

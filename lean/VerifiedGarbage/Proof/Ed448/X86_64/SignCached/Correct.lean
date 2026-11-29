@@ -280,7 +280,7 @@ theorem wipe_ok (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) :
     WP isa (.block wipe) t fun t' => Ctx L g mx m₀ t' ∧ Frame [⟨L.S, 128⟩] t.mem t'.mem := by
   rw [wipe, ← List.singleton_append, WP.block_append_iff]
   refine WP.mono (WP.keep [.rax] (Q := fun s1 => s1.mem = t.mem ∧ s1.mxcsr = t.mxcsr)
-    (by xrun [RegUpd.mxcsr_setReg]) (by decide)) fun t1 ⟨⟨hm1, hx1⟩, k1⟩ => ?_
+    (by xrun [RegUpd.mxcsr_setReg, RegUpd.mxcsr_setFlags]) (by decide)) fun t1 ⟨⟨hm1, hx1⟩, k1⟩ => ?_
   have hc1 : Ctx L g mx m₀ t1 := hc.regs k1.2.1 k1.2.2 hm1 hx1 fun r hr => k1.gpr (by
     simp only [List.mem_singleton]; exact Verify.ne_cs hr (by decide))
   exact WP.mono (wipes_ok hL 16 (by omega) t1 hc1) fun t2 ⟨hc2, _, hf⟩ => ⟨hc2, hm1 ▸ hf⟩
@@ -638,7 +638,7 @@ theorem stackArgAddr0 (s : State) : stackArgAddr s 0 = s.gpr .rsp + BitVec.ofNat
 
 /-- `len` to `r10`, `scratch` to `r11`, 0 to `rax`. -/
 theorem signMov_ok {s : State} (h : SPre s) :
-    WP isa (.block [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)), .mov32 .rax (.imm 0)]) s fun s2 =>
+    WP isa (.block [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)), .alu32 .xor .rax (.reg .rax)]) s fun s2 =>
       (s2.gpr .r10 = stackArg s 0 ∧ s2.gpr .r11 = stackArg s 1 ∧ s2.mem = s.mem ∧ s2.mxcsr = s.mxcsr) ∧
         Keep [.r10, .r11, .rax] s s2 := by
   obtain hin : ∀ d, d + 8 ≤ 16 → InRegions (s.rd ++ s.wr) (s.gpr .rsp + BitVec.ofNat 64 (8 + d)) 8 := by
@@ -650,7 +650,7 @@ theorem signMov_ok {s : State} (h : SPre s) :
   obtain h8 := hin 0 (by omega_arith)
   obtain h16 := hin 8 (by omega_arith)
   simp only [Nat.reduceAdd] at h8 h16
-  xrun [ea_stk, h8, h16, RegUpd.mxcsr_setReg]
+  xrun [ea_stk, h8, h16, RegUpd.mxcsr_setReg, RegUpd.mxcsr_setFlags]
   exact ⟨rfl, rfl⟩
 
 theorem cs_r11 : ∀ r ∈ calleeSaved, r ≠ .r11 := by decide

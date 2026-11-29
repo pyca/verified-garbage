@@ -38,7 +38,7 @@ def recodeStep (src dst : Nat) : List Instr :=
   loadBits src ++ digitStep ++ writeDigit dst ++ [.alu .cmp .rbx (.imm 456)]
 
 def zeroStep (dst : Nat) : List Instr :=
-  [.mov32 .rax (.imm 0), .mov32 .rdx (.imm 0)] ++ digitStep ++ writeDigit dst
+  [.alu32 .xor .rax (.reg .rax), .alu32 .xor .rdx (.reg .rdx)] ++ digitStep ++ writeDigit dst
 
 def recodeTail (dst : Nat) : Nat → Prog isa
   | 0 => .block []
@@ -47,7 +47,7 @@ def recodeTail (dst : Nat) : Nat → Prog isa
 /-- Input padding suffices for the first 456 positions; the five carry positions
 have zero input bits and do not read beyond that padding. -/
 def recode (src dst : Nat) : Prog isa :=
-  .seq (.block [.mov32 .rbx (.imm 0), .mov32 .rcx (.imm 16)]) <|
+  .seq (.block [.alu32 .xor .rbx (.reg .rbx), .mov32 .rcx (.imm 16)]) <|
   .seq (.loop (.block (recodeStep src dst)) .ne) <|
   recodeTail dst 5
 

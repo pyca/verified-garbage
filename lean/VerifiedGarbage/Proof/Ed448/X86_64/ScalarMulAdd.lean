@@ -197,7 +197,7 @@ theorem accInit_ok {s : State} {base : Addr} (hs : Scr s base) :
       t.gpr .rbx = BitVec.ofNat 64 112 ∧ Keeps (.rsi :: .rbx :: W) s t := by
   apply WP.of_runBlock
   simp only [accInit, zeroHigh, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
-    runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, readSrc32, execAlu, State.setReg32,
+    runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, readSrc32, RegUpd.execAlu32_xor_self, execAlu, State.setReg32,
     Option.map_some, Option.bind_some, Option.some.injEq, exists_eq_left']
   refine ⟨?_, ?_, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, ite_true, ite_false, reduceCtorEq,

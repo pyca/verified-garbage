@@ -57,21 +57,21 @@ def wins (i n : Nat) : List Reg := (List.range n).map (win i)
 cleared first, the last carry through OF added to it), then `win i 0` (word
 `i` of the product) stored. -/
 def rowX (a b i : Nat) : List Instr :=
-  [.mov .rdx (.mem (sc (b + 8 * i))), .mov32 (win i 7) (.imm 0), clear] ++
+  [.mov .rdx (.mem (sc (b + 8 * i))), .alu32 .xor (win i 7) (.reg (win i 7)), clear] ++
     madds (wins i 8) ((List.range 7).map fun j => .mem (sc (a + 8 * j))) ++
     [.adox (win i 7) (.reg .rbp), .store (sc (h i)) (win i 0)]
 
 /-- `[o] = [a] · [b]`: the window cleared, seven rows, the high half stored,
 and `reduce`. -/
 def mulX (o a b : Nat) : List Instr :=
-  ((wins 0 7).map fun r => .mov32 r (.imm 0)) ++ (List.range 7).flatMap (rowX a b) ++
+  ((wins 0 7).map fun r => .alu32 .xor r (.reg r)) ++ (List.range 7).flatMap (rowX a b) ++
     stores (h 7) (wins 7 7) ++ reduce o
 
 /-- Row `i` of the cross products of `[a]²`: the words `2i + 1, …, i + 7`
 (word `k` in `win 0 k`, the top one cleared first) plus `a_i · (a_{i+1}, …,
 a_6)`, then the two lowest stored. -/
 def sqRow (a i : Nat) : List Instr :=
-  [.mov .rdx (.mem (sc (a + 8 * i))), .mov32 (win (2 * i + 1) (6 - i)) (.imm 0), clear] ++
+  [.mov .rdx (.mem (sc (a + 8 * i))), .alu32 .xor (win (2 * i + 1) (6 - i)) (.reg (win (2 * i + 1) (6 - i))), clear] ++
     madds (wins (2 * i + 1) (7 - i))
       ((List.range (6 - i)).map fun j => .mem (sc (a + 8 * (i + 1) + 8 * j))) ++
     [.adox (win (2 * i + 1) (6 - i)) (.reg .rbp), .store (sc (h (2 * i + 1))) (win (2 * i + 1) 0),
@@ -88,7 +88,7 @@ def dblRow (a i : Nat) : List Instr :=
 /-- `[o] = [a]²`: the window and the cross products' words 0 and 13 cleared,
 six rows of cross products, the doubling and the squares, and `reduce`. -/
 def sqrX (o a : Nat) : List Instr :=
-  ((wins 1 6).map fun r => .mov32 r (.imm 0)) ++
+  ((wins 1 6).map fun r => .alu32 .xor r (.reg r)) ++
     [.store (sc (h 0)) (win 1 0), .store (sc (h 13)) (win 1 0)] ++
     (List.range 6).flatMap (sqRow a) ++ [clear] ++ (List.range 7).flatMap (dblRow a) ++ reduce o
 

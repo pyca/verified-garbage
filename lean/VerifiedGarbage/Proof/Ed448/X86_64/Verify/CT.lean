@@ -257,7 +257,7 @@ theorem verify_ct (hv : EqOk v) (hct : EqCT v) :
     rw [f₁.2.2.2.2.2, f₂.2.2.2.2.2, (vPub_of hxy.2.2).rdx]) ?_ ?_)
   · -- `ctx_len < 256`.
     have hmov := ghost_step (P := VP2) (A := fun x a => ACmp x a ∧ (x.gpr .rdx).toNat < 256) (B := VMov)
-      (c := .block [.mov .r11 (.mem (stk 8)), .mov32 .rax (.imm 0)])
+      (c := .block [.mov .r11 (.mem (stk 8)), .alu32 .xor .rax (.reg .rax)])
       (block_rsp_tr (fun i hi => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
           rcases hi with rfl | rfl
@@ -266,7 +266,7 @@ theorem verify_ct (hv : EqOk v) (hct : EqCT v) :
         fun a b ⟨x, y, hxy, f₁, f₂⟩ => by rw [f₁.1.1, f₂.1.1]; exact (vPub_of hxy.2.2).rsp)
       fun x y a b hxy f₁ f₂ => by
         have mv : ∀ {x a : State}, (Spec.Ed448.verifyContract X86_64.abi 272).pre x → ACmp x a →
-            (x.gpr .rdx).toNat < 256 → WP isa (.block [.mov .r11 (.mem (stk 8)), .mov32 .rax (.imm 0)]) a
+            (x.gpr .rdx).toNat < 256 → WP isa (.block [.mov .r11 (.mem (stk 8)), .alu32 .xor .rax (.reg .rax)]) a
               (VMov x) := fun hx f h8 =>
           WP.mono (verifyMov_ok (vPre_of hx) f.1 f.2.1 f.2.2.1) fun x2 ⟨h, k⟩ =>
             ⟨h8, ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.trans f.2.2.2.2.1⟩,

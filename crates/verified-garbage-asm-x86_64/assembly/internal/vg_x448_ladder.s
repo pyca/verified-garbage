@@ -12,7 +12,7 @@ vg_x448_ladder:
 	mov rdx, QWORD PTR [rdi+48]
 	xor rdx, rax
 	mov QWORD PTR [rdi+48], rax
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	mov rax, QWORD PTR [rdi+128]
 	mov rdx, QWORD PTR [rdi+256]
@@ -319,16 +319,16 @@ vg_x448_ladder:
 	mov r12, QWORD PTR [rdi+416]
 	mov r13, QWORD PTR [rdi+424]
 	mov r14, QWORD PTR [rdi+432]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, r8
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r8
 	mul r9
 	add rcx, rax
@@ -338,7 +338,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r8
 	mul r10
 	add rbp, rax
@@ -353,7 +353,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r8
 	mul r11
 	add r15, rax
@@ -371,7 +371,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r8
 	mul r12
 	add rcx, rax
@@ -394,7 +394,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r8
 	mul r13
 	add rbp, rax
@@ -420,7 +420,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r8
 	mul r14
 	add r15, rax
@@ -451,7 +451,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r9
 	mul r14
 	add rcx, rax
@@ -477,7 +477,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r10
 	mul r14
 	add rbp, rax
@@ -500,7 +500,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r11
 	mul r14
 	add r15, rax
@@ -518,7 +518,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r12
 	mul r14
 	add rcx, rax
@@ -533,7 +533,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r13
 	mul r14
 	add rbp, rax
@@ -543,17 +543,17 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r14
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]
@@ -624,16 +624,16 @@ vg_x448_ladder:
 	mov r12, QWORD PTR [rdi+480]
 	mov r13, QWORD PTR [rdi+488]
 	mov r14, QWORD PTR [rdi+496]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, r8
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r8
 	mul r9
 	add rcx, rax
@@ -643,7 +643,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r8
 	mul r10
 	add rbp, rax
@@ -658,7 +658,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r8
 	mul r11
 	add r15, rax
@@ -676,7 +676,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r8
 	mul r12
 	add rcx, rax
@@ -699,7 +699,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r8
 	mul r13
 	add rbp, rax
@@ -725,7 +725,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r8
 	mul r14
 	add r15, rax
@@ -756,7 +756,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r9
 	mul r14
 	add rcx, rax
@@ -782,7 +782,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r10
 	mul r14
 	add rbp, rax
@@ -805,7 +805,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r11
 	mul r14
 	add r15, rax
@@ -823,7 +823,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r12
 	mul r14
 	add rcx, rax
@@ -838,7 +838,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r13
 	mul r14
 	add rbp, rax
@@ -848,17 +848,17 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r14
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]
@@ -929,16 +929,16 @@ vg_x448_ladder:
 	mov r12, QWORD PTR [rdi+416]
 	mov r13, QWORD PTR [rdi+424]
 	mov r14, QWORD PTR [rdi+432]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+576]
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+576]
 	mul r9
 	add rcx, rax
@@ -950,7 +950,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+576]
 	mul r10
 	add rbp, rax
@@ -967,7 +967,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+576]
 	mul r11
 	add r15, rax
@@ -989,7 +989,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+576]
 	mul r12
 	add rcx, rax
@@ -1016,7 +1016,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+576]
 	mul r13
 	add rbp, rax
@@ -1048,7 +1048,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+576]
 	mul r14
 	add r15, rax
@@ -1085,7 +1085,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+584]
 	mul r14
 	add rcx, rax
@@ -1117,7 +1117,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+592]
 	mul r14
 	add rbp, rax
@@ -1144,7 +1144,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+600]
 	mul r14
 	add r15, rax
@@ -1166,7 +1166,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+608]
 	mul r14
 	add rcx, rax
@@ -1183,7 +1183,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+616]
 	mul r14
 	add rbp, rax
@@ -1195,17 +1195,17 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+624]
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]
@@ -1276,16 +1276,16 @@ vg_x448_ladder:
 	mov r12, QWORD PTR [rdi+480]
 	mov r13, QWORD PTR [rdi+488]
 	mov r14, QWORD PTR [rdi+496]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+512]
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+512]
 	mul r9
 	add rcx, rax
@@ -1297,7 +1297,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+512]
 	mul r10
 	add rbp, rax
@@ -1314,7 +1314,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+512]
 	mul r11
 	add r15, rax
@@ -1336,7 +1336,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+512]
 	mul r12
 	add rcx, rax
@@ -1363,7 +1363,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+512]
 	mul r13
 	add rbp, rax
@@ -1395,7 +1395,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+512]
 	mul r14
 	add r15, rax
@@ -1432,7 +1432,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+520]
 	mul r14
 	add rcx, rax
@@ -1464,7 +1464,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+528]
 	mul r14
 	add rbp, rax
@@ -1491,7 +1491,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+536]
 	mul r14
 	add r15, rax
@@ -1513,7 +1513,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+544]
 	mul r14
 	add rcx, rax
@@ -1530,7 +1530,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+552]
 	mul r14
 	add rbp, rax
@@ -1542,17 +1542,17 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+560]
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]
@@ -1746,14 +1746,14 @@ vg_x448_ladder:
 	mov QWORD PTR [rdi+296], r13
 	mov QWORD PTR [rdi+304], r14
 	mov ecx, 39081
-	mov ebp, 0
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
-	mov r14d, 0
+	xor ebp, ebp
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
+	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+768]
 	mul rcx
 	add rax, rbp
@@ -1838,16 +1838,16 @@ vg_x448_ladder:
 	mov r12, QWORD PTR [rdi+352]
 	mov r13, QWORD PTR [rdi+360]
 	mov r14, QWORD PTR [rdi+368]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, r8
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r8
 	mul r9
 	add rcx, rax
@@ -1857,7 +1857,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r8
 	mul r10
 	add rbp, rax
@@ -1872,7 +1872,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r8
 	mul r11
 	add r15, rax
@@ -1890,7 +1890,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r8
 	mul r12
 	add rcx, rax
@@ -1913,7 +1913,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r8
 	mul r13
 	add rbp, rax
@@ -1939,7 +1939,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r8
 	mul r14
 	add r15, rax
@@ -1970,7 +1970,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r9
 	mul r14
 	add rcx, rax
@@ -1996,7 +1996,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r10
 	mul r14
 	add rbp, rax
@@ -2019,7 +2019,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r11
 	mul r14
 	add r15, rax
@@ -2037,7 +2037,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r12
 	mul r14
 	add rcx, rax
@@ -2052,7 +2052,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r13
 	mul r14
 	add rbp, rax
@@ -2062,17 +2062,17 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r14
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]
@@ -2143,16 +2143,16 @@ vg_x448_ladder:
 	mov r12, QWORD PTR [rdi+288]
 	mov r13, QWORD PTR [rdi+296]
 	mov r14, QWORD PTR [rdi+304]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, r8
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r8
 	mul r9
 	add rcx, rax
@@ -2162,7 +2162,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r8
 	mul r10
 	add rbp, rax
@@ -2177,7 +2177,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r8
 	mul r11
 	add r15, rax
@@ -2195,7 +2195,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r8
 	mul r12
 	add rcx, rax
@@ -2218,7 +2218,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r8
 	mul r13
 	add rbp, rax
@@ -2244,7 +2244,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r8
 	mul r14
 	add r15, rax
@@ -2275,7 +2275,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r9
 	mul r14
 	add rcx, rax
@@ -2301,7 +2301,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r10
 	mul r14
 	add rbp, rax
@@ -2324,7 +2324,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r11
 	mul r14
 	add r15, rax
@@ -2342,7 +2342,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r12
 	mul r14
 	add rcx, rax
@@ -2357,7 +2357,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r13
 	mul r14
 	add rbp, rax
@@ -2367,17 +2367,17 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r14
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]
@@ -2491,16 +2491,16 @@ vg_x448_ladder:
 	mov r12, QWORD PTR [rdi+352]
 	mov r13, QWORD PTR [rdi+360]
 	mov r14, QWORD PTR [rdi+368]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+64]
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+64]
 	mul r9
 	add rcx, rax
@@ -2512,7 +2512,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+64]
 	mul r10
 	add rbp, rax
@@ -2529,7 +2529,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+64]
 	mul r11
 	add r15, rax
@@ -2551,7 +2551,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+64]
 	mul r12
 	add rcx, rax
@@ -2578,7 +2578,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+64]
 	mul r13
 	add rbp, rax
@@ -2610,7 +2610,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+64]
 	mul r14
 	add r15, rax
@@ -2647,7 +2647,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+72]
 	mul r14
 	add rcx, rax
@@ -2679,7 +2679,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+80]
 	mul r14
 	add rbp, rax
@@ -2706,7 +2706,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+88]
 	mul r14
 	add r15, rax
@@ -2728,7 +2728,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+96]
 	mul r14
 	add rcx, rax
@@ -2745,7 +2745,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+104]
 	mul r14
 	add rbp, rax
@@ -2757,17 +2757,17 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+112]
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]
@@ -2838,16 +2838,16 @@ vg_x448_ladder:
 	mov r12, QWORD PTR [rdi+736]
 	mov r13, QWORD PTR [rdi+744]
 	mov r14, QWORD PTR [rdi+752]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+640]
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+640]
 	mul r9
 	add rcx, rax
@@ -2859,7 +2859,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+640]
 	mul r10
 	add rbp, rax
@@ -2876,7 +2876,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+640]
 	mul r11
 	add r15, rax
@@ -2898,7 +2898,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+640]
 	mul r12
 	add rcx, rax
@@ -2925,7 +2925,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+640]
 	mul r13
 	add rbp, rax
@@ -2957,7 +2957,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+640]
 	mul r14
 	add r15, rax
@@ -2994,7 +2994,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+648]
 	mul r14
 	add rcx, rax
@@ -3026,7 +3026,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+656]
 	mul r14
 	add rbp, rax
@@ -3053,7 +3053,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+664]
 	mul r14
 	add r15, rax
@@ -3075,7 +3075,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+672]
 	mul r14
 	add rcx, rax
@@ -3092,7 +3092,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+680]
 	mul r14
 	add rbp, rax
@@ -3104,17 +3104,17 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+688]
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]
@@ -3185,16 +3185,16 @@ vg_x448_ladder:
 	mov r12, QWORD PTR [rdi+224]
 	mov r13, QWORD PTR [rdi+232]
 	mov r14, QWORD PTR [rdi+240]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+768]
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+768]
 	mul r9
 	add rcx, rax
@@ -3206,7 +3206,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+768]
 	mul r10
 	add rbp, rax
@@ -3223,7 +3223,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+768]
 	mul r11
 	add r15, rax
@@ -3245,7 +3245,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+768]
 	mul r12
 	add rcx, rax
@@ -3272,7 +3272,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+768]
 	mul r13
 	add rbp, rax
@@ -3304,7 +3304,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+768]
 	mul r14
 	add r15, rax
@@ -3341,7 +3341,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+776]
 	mul r14
 	add rcx, rax
@@ -3373,7 +3373,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+784]
 	mul r14
 	add rbp, rax
@@ -3400,7 +3400,7 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+792]
 	mul r14
 	add r15, rax
@@ -3422,7 +3422,7 @@ vg_x448_ladder:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+800]
 	mul r14
 	add rcx, rax
@@ -3439,7 +3439,7 @@ vg_x448_ladder:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+808]
 	mul r14
 	add rbp, rax
@@ -3451,17 +3451,17 @@ vg_x448_ladder:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+816]
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]

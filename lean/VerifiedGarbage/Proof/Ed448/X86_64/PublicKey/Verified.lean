@@ -166,9 +166,9 @@ theorem mods_ok {t : State} (hc : Ctx L g mx m₀ t) :
       t'.gpr .rcx = t.gpr .rcx ∧ t'.gpr .rsi = (t.gpr .rsi ||| BitVec.ofNat 64 (2 ^ 63)) ∧
       t'.gpr .rdi = 0 := by
   apply WP.of_runBlock
-  simp only [pkMods, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, readSrc32, State.setReg32,
+  simp only [pkMods, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, RegUpd.execAlu32_xor_self, State.setReg32,
     RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.gpr_arithFlags,
-    RegUpd.mem_arithFlags, Option.map_some, Option.bind_some,
+    RegUpd.mem_arithFlags, Option.bind_some,
     reduceCtorEq, ite_false, ite_true, Option.some.injEq, exists_eq_left']
   exact ⟨hc.regs rfl rfl rfl rfl (by cs_tac), trivial,
     congrArg (_ &&& ·) (by decide : BitVec.signExtend 64 (BitVec.ofInt 32 (-4)) = BitVec.ofNat 64 (2 ^ 64 - 4)),
@@ -296,11 +296,11 @@ theorem base_ok (hb : Proof.Ed448.BaseLadderOk) (hL : L.Ok) {t : State} (hc : Ct
 /-! ## Clearing the scalar -/
 
 theorem zero_regs_ok {t : State} (hc : Ctx L g mx m₀ t) :
-    WP isa (.block (pkRegs.map fun r => Instr.mov32 r (.imm 0))) t fun t' =>
+    WP isa (.block (pkRegs.map fun r => Instr.alu32 .xor r (.reg r))) t fun t' =>
       Ctx L g mx m₀ t' ∧ t'.mem = t.mem := by
   apply WP.of_runBlock
-  simp only [pkRegs, List.map_cons, List.map_nil, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32,
-    State.setReg32, Option.map_some, Option.some.injEq, exists_eq_left']
+  simp only [pkRegs, List.map_cons, List.map_nil, runBlock_cons, runStep_some, runBlock_nil, exec, RegUpd.execAlu32_xor_self,
+    State.setReg32, Option.some.injEq, exists_eq_left']
   exact ⟨hc.regs rfl rfl rfl rfl (by cs_tac), rfl⟩
 
 theorem wipe_ok {t : State} (hc : Ctx L g mx m₀ t) :

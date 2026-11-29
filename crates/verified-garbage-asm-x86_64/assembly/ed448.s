@@ -17,7 +17,7 @@ vg_ed448_public_key_adx:
 	push rax
 	push rax
 	mov rdi, QWORD PTR [rsp+64]
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rax
 	mov QWORD PTR [rdi+16], rax
@@ -45,7 +45,7 @@ vg_ed448_public_key_adx:
 	mov QWORD PTR [rdi+192], rax
 	mov rdi, QWORD PTR [rsp+64]
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, QWORD PTR [rsp+72]
 	mov r8d, 57
 	mov r9, QWORD PTR [rsp+64]
@@ -60,7 +60,7 @@ vg_ed448_public_key_adx:
 	call {vg_keccak_pad_scratch}
 	mov rdi, QWORD PTR [rsp+64]
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, QWORD PTR [rsp+64]
 	add rcx, 1024
 	mov r8d, 114
@@ -78,7 +78,7 @@ vg_ed448_public_key_adx:
 	and r8, -4
 	movabs rdi, -9223372036854775808
 	or rsi, rdi
-	mov edi, 0
+	xor edi, edi
 	mov QWORD PTR [rsp], r8
 	mov QWORD PTR [rsp+8], r9
 	mov QWORD PTR [rsp+16], r10
@@ -91,14 +91,14 @@ vg_ed448_public_key_adx:
 	mov rsi, rsp
 	mov rdx, QWORD PTR [rsp+64]
 	call {vg_ed448_scalar_base_adx}
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov eax, 0
-	mov ecx, 0
-	mov esi, 0
-	mov edi, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor eax, eax
+	xor ecx, ecx
+	xor esi, esi
+	xor edi, edi
 	mov QWORD PTR [rsp], r8
 	mov QWORD PTR [rsp+8], r9
 	mov QWORD PTR [rsp+16], r10
@@ -170,7 +170,7 @@ vg_ed448_public_key:
 	push rax
 	push rax
 	mov rdi, QWORD PTR [rsp+64]
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rax
 	mov QWORD PTR [rdi+16], rax
@@ -198,7 +198,7 @@ vg_ed448_public_key:
 	mov QWORD PTR [rdi+192], rax
 	mov rdi, QWORD PTR [rsp+64]
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, QWORD PTR [rsp+72]
 	mov r8d, 57
 	mov r9, QWORD PTR [rsp+64]
@@ -213,7 +213,7 @@ vg_ed448_public_key:
 	call {vg_keccak_pad_scratch}
 	mov rdi, QWORD PTR [rsp+64]
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, QWORD PTR [rsp+64]
 	add rcx, 1024
 	mov r8d, 114
@@ -231,7 +231,7 @@ vg_ed448_public_key:
 	and r8, -4
 	movabs rdi, -9223372036854775808
 	or rsi, rdi
-	mov edi, 0
+	xor edi, edi
 	mov QWORD PTR [rsp], r8
 	mov QWORD PTR [rsp+8], r9
 	mov QWORD PTR [rsp+16], r10
@@ -244,14 +244,14 @@ vg_ed448_public_key:
 	mov rsi, rsp
 	mov rdx, QWORD PTR [rsp+64]
 	call {vg_ed448_scalar_base}
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov eax, 0
-	mov ecx, 0
-	mov esi, 0
-	mov edi, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor eax, eax
+	xor ecx, ecx
+	xor esi, esi
+	xor edi, edi
 	mov QWORD PTR [rsp], r8
 	mov QWORD PTR [rsp+8], r9
 	mov QWORD PTR [rsp+16], r10
@@ -313,7 +313,7 @@ vg_ed448_public_key:
 vg_ed448_sign_cached_adx:
 	mov r10, QWORD PTR [rsp+8]
 	mov r11, QWORD PTR [rsp+16]
-	mov eax, 0
+	xor eax, eax
 	push rax
 	push rax
 	push rax
@@ -383,7 +383,7 @@ vg_ed448_sign_cached_adx:
 	add rax, rax
 	mov QWORD PTR [rsp+8], rax
 	mov rdi, QWORD PTR [rsp+248]
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rax
 	mov QWORD PTR [rdi+16], rax
@@ -443,7 +443,7 @@ vg_ed448_sign_cached_adx:
 	and r8, -4
 	movabs rdi, -9223372036854775808
 	or rsi, rdi
-	mov edi, 0
+	xor edi, edi
 	mov QWORD PTR [rsp+320], r8
 	mov QWORD PTR [rsp+328], r9
 	mov QWORD PTR [rsp+336], r10
@@ -453,7 +453,7 @@ vg_ed448_sign_cached_adx:
 	mov QWORD PTR [rsp+368], rsi
 	mov QWORD PTR [rsp+376], rdi
 	mov rdi, QWORD PTR [rsp+248]
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rax
 	mov QWORD PTR [rdi+16], rax
@@ -541,7 +541,7 @@ vg_ed448_sign_cached_adx:
 	mov rdx, QWORD PTR [rsp+248]
 	call {vg_ed448_scalar_base_adx}
 	mov rdi, QWORD PTR [rsp+248]
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rax
 	mov QWORD PTR [rdi+16], rax
@@ -640,7 +640,7 @@ vg_ed448_sign_cached_adx:
 	add rcx, 320
 	mov r8, QWORD PTR [rsp+248]
 	call {vg_ed448_scalar_mul_add}
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rsp+320], rax
 	mov QWORD PTR [rsp+328], rax
 	mov QWORD PTR [rsp+336], rax
@@ -778,7 +778,7 @@ vg_ed448_sign_cached_adx:
 vg_ed448_sign_cached:
 	mov r10, QWORD PTR [rsp+8]
 	mov r11, QWORD PTR [rsp+16]
-	mov eax, 0
+	xor eax, eax
 	push rax
 	push rax
 	push rax
@@ -848,7 +848,7 @@ vg_ed448_sign_cached:
 	add rax, rax
 	mov QWORD PTR [rsp+8], rax
 	mov rdi, QWORD PTR [rsp+248]
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rax
 	mov QWORD PTR [rdi+16], rax
@@ -908,7 +908,7 @@ vg_ed448_sign_cached:
 	and r8, -4
 	movabs rdi, -9223372036854775808
 	or rsi, rdi
-	mov edi, 0
+	xor edi, edi
 	mov QWORD PTR [rsp+320], r8
 	mov QWORD PTR [rsp+328], r9
 	mov QWORD PTR [rsp+336], r10
@@ -918,7 +918,7 @@ vg_ed448_sign_cached:
 	mov QWORD PTR [rsp+368], rsi
 	mov QWORD PTR [rsp+376], rdi
 	mov rdi, QWORD PTR [rsp+248]
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rax
 	mov QWORD PTR [rdi+16], rax
@@ -1006,7 +1006,7 @@ vg_ed448_sign_cached:
 	mov rdx, QWORD PTR [rsp+248]
 	call {vg_ed448_scalar_base}
 	mov rdi, QWORD PTR [rsp+248]
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rax
 	mov QWORD PTR [rdi+16], rax
@@ -1105,7 +1105,7 @@ vg_ed448_sign_cached:
 	add rcx, 320
 	mov r8, QWORD PTR [rsp+248]
 	call {vg_ed448_scalar_mul_add}
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rsp+320], rax
 	mov QWORD PTR [rsp+328], rax
 	mov QWORD PTR [rsp+336], rax
@@ -1243,11 +1243,11 @@ vg_ed448_sign_cached:
 vg_ed448_verify_adx:
 	cmp rdx, 256
 	jb 20f
-	mov eax, 0
+	xor eax, eax
 	jmp 21f
 20:
 	mov r11, QWORD PTR [rsp+8]
-	mov eax, 0
+	xor eax, eax
 	push r11
 	push r9
 	push r8
@@ -1293,7 +1293,7 @@ vg_ed448_verify_adx:
 	add rax, rax
 	mov QWORD PTR [rsp+8], rax
 	mov rdi, QWORD PTR [rsp+248]
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rax
 	mov QWORD PTR [rdi+16], rax
@@ -1474,11 +1474,11 @@ vg_ed448_verify_adx:
 vg_ed448_verify:
 	cmp rdx, 256
 	jb 20f
-	mov eax, 0
+	xor eax, eax
 	jmp 21f
 20:
 	mov r11, QWORD PTR [rsp+8]
-	mov eax, 0
+	xor eax, eax
 	push r11
 	push r9
 	push r8
@@ -1524,7 +1524,7 @@ vg_ed448_verify:
 	add rax, rax
 	mov QWORD PTR [rsp+8], rax
 	mov rdi, QWORD PTR [rsp+248]
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rax
 	mov QWORD PTR [rdi+16], rax
