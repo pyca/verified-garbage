@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.PPC64LE.Scrub.Out
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Weierstrass.Law
+public import VerifiedGarbage.Impl.Ecdh.BrainpoolP224r1.PPC64LE
 public import VerifiedGarbage.Impl.Ecdh.BrainpoolP256r1.PPC64LE
 public import VerifiedGarbage.Impl.Ecdh.BrainpoolP320r1.PPC64LE
 public import VerifiedGarbage.Impl.Ecdh.BrainpoolP384r1.PPC64LE
@@ -15,6 +16,7 @@ public import VerifiedGarbage.Impl.Ecdh.P256.PPC64LE
 public import VerifiedGarbage.Impl.Ecdh.P384.PPC64LE
 public import VerifiedGarbage.Impl.Ecdh.P521.PPC64LE
 public import VerifiedGarbage.Impl.Ecdh.Secp256k1.PPC64LE
+public import VerifiedGarbage.Proof.Ecdh.PPC64LE.BrainpoolP224r1.Verified
 public import VerifiedGarbage.Proof.Ecdh.PPC64LE.BrainpoolP256r1.Verified
 public import VerifiedGarbage.Proof.Ecdh.PPC64LE.BrainpoolP320r1.Verified
 public import VerifiedGarbage.Proof.Ecdh.PPC64LE.BrainpoolP384r1.Verified
@@ -25,6 +27,7 @@ public import VerifiedGarbage.Proof.Ecdh.PPC64LE.P384.Verified
 public import VerifiedGarbage.Proof.Ecdh.PPC64LE.P521.Verified
 public import VerifiedGarbage.Proof.Ecdh.PPC64LE.Secp256k1.Verified
 public import VerifiedGarbage.Proof.Ecdh.PPC64LE.Verified
+public import VerifiedGarbage.Spec.Ecdh.BrainpoolP224r1
 public import VerifiedGarbage.Spec.Ecdh.BrainpoolP256r1
 public import VerifiedGarbage.Spec.Ecdh.BrainpoolP320r1
 public import VerifiedGarbage.Spec.Ecdh.BrainpoolP384r1
@@ -36,6 +39,7 @@ public import VerifiedGarbage.Spec.Ecdh.P256
 public import VerifiedGarbage.Spec.Ecdh.P384
 public import VerifiedGarbage.Spec.Ecdh.P521
 public import VerifiedGarbage.Spec.Ecdh.Secp256k1
+import VerifiedGarbage.Proof.Ecdh.PPC64LE.BrainpoolP224r1.Lit
 import VerifiedGarbage.Proof.Ecdh.PPC64LE.BrainpoolP256r1.Lit
 import VerifiedGarbage.Proof.Ecdh.PPC64LE.BrainpoolP320r1.Lit
 import VerifiedGarbage.Proof.Ecdh.PPC64LE.BrainpoolP384r1.Lit
@@ -150,6 +154,20 @@ theorem secp256k1Exchange_scrubbed (hL : Law Spec.Secp256k1.curve) :
       verified := Proof.Ecdh.PPC64LE.Secp256k1.ecdh_verified hL }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.secp256k1))
+    (by dsimp only; lit_decide)
+
+/-- `Spec.Ecdh.BrainpoolP224r1.exchangeApi`'s function as emitted
+(`Impl.Ecdh.PPC64LE.Fn.brainpoolp224r1Exchange`) meets its contract in
+constant time and returns without secret residue. -/
+theorem brainpoolp224r1Exchange_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) :
+    VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.brainpoolp224r1Exchange
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP224r1.inst
+        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp224r1))) 32 :=
+  verifiedScrubbedAll (api := Spec.Ecdh.BrainpoolP224r1.exchangeApi) {
+      code := Impl.Ecdh.PPC64LE.exchangeBrainpoolP224r1
+      verified := Proof.Ecdh.PPC64LE.BrainpoolP224r1.ecdh_verified hL }
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+    (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp224r1))
     (by dsimp only; lit_decide)
 
 /-- `Spec.Ecdh.BrainpoolP256r1.exchangeApi`'s function as emitted
