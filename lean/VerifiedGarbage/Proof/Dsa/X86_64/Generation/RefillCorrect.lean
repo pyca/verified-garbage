@@ -188,14 +188,12 @@ def BodyPost (u t : State) : Prop :=
     BitVec.ofNat 64 (VG.Proof.Dsa.Generation.requested pBytes (total h))] ∧
   Frame (bodyRegions h) u.mem t.mem ∧ t.gpr .rsp = u.gpr .rsp ∧ t.rd = u.rd ∧ t.wr = u.wr
 
-variable {checkName : String}
-
-theorem body_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {sq : Prog isa} {mul : Nat → Nat → Nat → Prog isa}
+theorem body_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog isa}
     {prime : Prog isa} {qBytes : Nat} (hq : qBytes = Spec.Dsa.generationQLen pBytes) {N : FnNames}
-    (hA : AttemptOk h N (Impl.Dsa.X86_64.Generation.Refill.refillAttempt (checkName := checkName) G1 G256 sq mul prime
+    (hA : AttemptOk h N (Impl.Dsa.X86_64.Generation.Refill.refillAttempt G1 G256 check power prime
       pBytes qBytes))
     {u : State} (a : RefillAllocated h u) (hy : FnSyms N (refillContext h) u) :
-    WP isa (Impl.Dsa.X86_64.Generation.Refill.body (checkName := checkName) G1 G256 sq mul prime pBytes qBytes) u
+    WP isa (Impl.Dsa.X86_64.Generation.Refill.body G1 G256 check power prime pBytes qBytes) u
       (BodyPost h u) := by
   simp only [Impl.Dsa.X86_64.Generation.Refill.body, Impl.Dsa.X86_64.Generation.Refill.controller,
     Impl.Dsa.X86_64.Generation.Refill.finish, VG.Impl.Bignum.X86_64.seqs]
@@ -356,15 +354,15 @@ theorem RefillRes.lost {t t' : State} (r : RefillRes h t) (hr : t'.gpr .rax = t.
   · rw [Proof.Rsa.wordsAt_frame fm (by decide) (sep h.stackState fun x hx => hx)]
     exact d
 
-theorem inner_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {sq : Prog isa} {mul : Nat → Nat → Nat → Prog isa}
+theorem inner_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog isa}
     {prime : Prog isa} {qBytes : Nat} (hq : qBytes = Spec.Dsa.generationQLen pBytes) {N : FnNames}
-    (hA : AttemptOk h N (Impl.Dsa.X86_64.Generation.Refill.refillAttempt (checkName := checkName) G1 G256 sq mul prime
+    (hA : AttemptOk h N (Impl.Dsa.X86_64.Generation.Refill.refillAttempt G1 G256 check power prime
       pBytes qBytes))
     {u : State} (hg : u.gpr = (allocState 48 s₀).gpr) (hr : u.rd = s₀.rd) (hw : u.wr = (allocState 48 s₀).wr)
     (hf : Frame [⟨(allocState 48 s₀).gpr .rsp, 48⟩] s₀.mem u.mem)
     (saved : Saved u.mem ((allocState 48 s₀).gpr .rsp) s₀.gpr spillSlots) (hy : FnSyms N (refillContext h) u) :
     WP isa (.frame (.alloc 32) (.frame (.alloc Impl.Dsa.X86_64.Generation.Refill.frameBytes)
-        (Impl.Dsa.X86_64.Generation.Refill.body (checkName := checkName) G1 G256 sq mul prime pBytes qBytes)
+        (Impl.Dsa.X86_64.Generation.Refill.body G1 G256 check power prime pBytes qBytes)
         (.free Impl.Dsa.X86_64.Generation.Refill.frameBytes)) (.free 32)) u fun t =>
       RefillRes h t ∧ Saved t.mem ((allocState 48 s₀).gpr .rsp) s₀.gpr spillSlots ∧
       t.gpr .rsp = u.gpr .rsp ∧ t.rd = u.rd ∧ t.wr = u.wr := by
@@ -429,11 +427,11 @@ theorem inner_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {sq : Prog isa} {mul :
     (saved₀.frame fm₁ (slot (by decide))).frame fm₂ (slot (by decide)),
     freeState_rsp (freeState_rsp sp), rd, freeState_wr (freeState_wr wr)⟩
 
-theorem run_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {sq : Prog isa} {mul : Nat → Nat → Nat → Prog isa}
+theorem run_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog isa}
     {prime : Prog isa} {qBytes : Nat} (hq : qBytes = Spec.Dsa.generationQLen pBytes) {N : FnNames}
-    (hA : AttemptOk h N (Impl.Dsa.X86_64.Generation.Refill.refillAttempt (checkName := checkName) G1 G256 sq mul prime
+    (hA : AttemptOk h N (Impl.Dsa.X86_64.Generation.Refill.refillAttempt G1 G256 check power prime
       pBytes qBytes)) (hN : FnRegs N s₀) :
-    WP isa (Impl.Dsa.X86_64.Generation.Refill.code (checkName := checkName) G1 G256 sq mul prime pBytes qBytes) s₀
+    WP isa (Impl.Dsa.X86_64.Generation.Refill.code G1 G256 check power prime pBytes qBytes) s₀
       fun t => RefillRes h t ∧ (∀ r ∈ calleeSaved, t.gpr r = s₀.gpr r) ∧ t.rd = s₀.rd ∧ t.wr = s₀.wr := by
   unfold Impl.Dsa.X86_64.Generation.Refill.code
   apply alloc_frame_ok (by decide) (by have hl : 568 ≤ (s₀.gpr .rsp).toNat := h.stackLower; omega_using [hl])
@@ -476,38 +474,36 @@ end
 
 /-! ## Correctness -/
 
-variable {checkName : String}
-
 /-- One seed's attempt is correct (`RefillAttempt.lean`'s `refillAttempt_ok`). -/
-def AttemptCorrect (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : PrimeTest) : Prop :=
+def AttemptCorrect (H : GenerationHashes) (A : SearchArith) (T : PrimeTest) : Prop :=
   ∀ {p : GenerationContext} {W : Nat → BitVec 64} {s : State}, GenerationMemory p W s →
     FnSyms (fnNames H.sha1 H.sha256 T p.geo.qLen) p s →
     Region.Sub ⟨p.hs.ptr, p.hs.bytes.length⟩ ⟨p.rand.ptr, p.rand.bytes.length⟩ →
     ∀ (seed : GenerationTape p.geo), seed.bytes.length = p.geo.qLen → GenerationTapeMemory seed s →
     W 1 = seed.ptr → ∀ {used : Nat}, W 16 = BitVec.ofNat 64 used → used ≤ p.rand.bytes.length →
-    WP isa (Impl.Dsa.X86_64.Generation.Refill.refillAttempt (checkName := checkName) H.sha1 H.sha256 Sq.mm M.mm
+    WP isa (Impl.Dsa.X86_64.Generation.Refill.refillAttempt H.sha1 H.sha256 A.check A.power
         T.run p.geo.pLen p.geo.qLen) s
       (RefillFinished p W (VG.Proof.Dsa.Generation.refillAttempt p.geo.pLen p.geo.qLen seed.bytes
         (p.rand.bytes.drop used)) s)
 
-theorem refill_correct (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : PrimeTest)
-    (attempt_ok : AttemptCorrect (checkName := checkName) H M Sq T)
+theorem refill_correct (H : GenerationHashes) (A : SearchArith) (T : PrimeTest)
+    (attempt_ok : AttemptCorrect H A T)
     (pBytes qBytes : Nat) (hq : qBytes = Spec.Dsa.generationQLen pBytes)
-    (sp : (Impl.Dsa.X86_64.Generation.Refill.code (checkName := checkName) H.sha1 H.sha256 Sq.mm M.mm T.run
+    (sp : (Impl.Dsa.X86_64.Generation.Refill.code H.sha1 H.sha256 A.check A.power T.run
       pBytes qBytes).all (fun i => !isa.writesSp i) = true)
-    (depth : (Impl.Dsa.X86_64.Generation.Refill.code (checkName := checkName) H.sha1 H.sha256 Sq.mm M.mm T.run
+    (depth : (Impl.Dsa.X86_64.Generation.Refill.code H.sha1 H.sha256 A.check A.power T.run
       pBytes qBytes).x86_64Depth ≤ refillStack)
-    (ctl : ctlOk (Impl.Dsa.X86_64.Generation.Refill.code (checkName := checkName) H.sha1 H.sha256 Sq.mm M.mm T.run
+    (ctl : ctlOk (Impl.Dsa.X86_64.Generation.Refill.code H.sha1 H.sha256 A.check A.power T.run
       pBytes qBytes) = true)
     (s : State) (pre : (contractF (fnNames H.sha1 H.sha256 T qBytes) pBytes abi refillStack).pre s) :
-    ∃ tr t, Exec isa (Impl.Dsa.X86_64.Generation.Refill.code (checkName := checkName) H.sha1 H.sha256 Sq.mm M.mm
+    ∃ tr t, Exec isa (Impl.Dsa.X86_64.Generation.Refill.code H.sha1 H.sha256 A.check A.power
         T.run pBytes qBytes) s tr t ∧
       abiPreserved s t ∧ (contractF (fnNames H.sha1 H.sha256 T qBytes) pBytes abi refillStack).post s t := by
   subst hq
   have h := refillABI_of pre.1
   have hA : AttemptOk h (fnNames H.sha1 H.sha256 T (Spec.Dsa.generationQLen pBytes))
-      (Impl.Dsa.X86_64.Generation.Refill.refillAttempt (checkName := checkName) H.sha1 H.sha256
-      Sq.mm M.mm T.run pBytes (Spec.Dsa.generationQLen pBytes)) :=
+      (Impl.Dsa.X86_64.Generation.Refill.refillAttempt H.sha1 H.sha256
+      A.check A.power T.run pBytes (Spec.Dsa.generationQLen pBytes)) :=
     fun hs W t seed hin hm hy hlen hseed h1 used h16 hu => attempt_ok hm hy hin seed hlen hseed h1 h16 hu
   obtain ⟨tr, t, he, result, callee, _, _⟩ := run_ok h rfl hA pre.2
   refine ⟨tr, t, he, ⟨callee, ?_, VG.X86_64.Exec.ctl ctl he⟩, ?_⟩

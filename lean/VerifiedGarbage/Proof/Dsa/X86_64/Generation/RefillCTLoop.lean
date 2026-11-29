@@ -59,8 +59,6 @@ open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 open VG.Proof.RsaOaep.X86_64 VG.Impl.RsaOaep.X86_64 VG.Impl.Dsa.Generation.Layout
 open VG.Impl.Mgf1.X86_64 (sp)
 
-variable {checkName : String}
-
 theorem GenerationTape.window_congr {g : GenerationGeometry} (t : GenerationTape g) {d d' n n' : Nat}
     (hd : d = d') (hn : n = n') (h : d + n ≤ t.bytes.length) (h' : d' + n' ≤ t.bytes.length) :
     t.window d n h = t.window d' n' h' := by
@@ -109,7 +107,7 @@ theorem ctFinished_of {p : GenerationContext} {W Wt : Nat → BitVec 64} {used :
   subst hhs
   exact ⟨Wt, used, h.withHs_self, hu, h16, fun k hk => slots k (refillSlots_search hk), outcome, hf, hr, hw⟩
 
-theorem ctGeneratorFinish_ok (M : Mont) (Sq : MontS)
+theorem ctGeneratorFinish_ok (A : SearchArith)
     {p : GenerationContext} {W : Nat → BitVec 64} {s : State}
     (h : GenerationMemory p W s) (value qval : Nat)
     (domain : VG.Proof.Dsa.Generation.PDomain p.geo.pLen value) (qfit : qval < 256 ^ p.geo.qLen)
@@ -128,11 +126,11 @@ theorem ctGeneratorFinish_ok (M : Mont) (Sq : MontS)
         (p.rand.bytes.drop used).drop (p.geo.pLen * VG.Proof.Dsa.Generation.generatorCount value qval
           (VG.Proof.Dsa.Generation.windowCandidates p.geo.pLen Spec.Dsa.generatorAttempts (p.rand.bytes.drop used))))) :
     WP isa (VG.Impl.Bignum.X86_64.seqs [Impl.Dsa.X86_64.Generation.Refill.window p.geo.pLen,
-      Impl.Dsa.X86_64.Generation.generatorSearch Sq.mm M.mm p.geo.pLen,
+      Impl.Dsa.X86_64.Generation.generatorSearch A.power p.geo.pLen,
       .block Impl.Dsa.X86_64.Generation.Refill.windowConsumed,
       Impl.Dsa.X86_64.Generation.Refill.windowShort p.geo.pLen,
       Impl.Dsa.X86_64.Generation.onSuccess
-        (Impl.Dsa.X86_64.Generation.finishDomain (checkName := checkName) Sq.mm M.mm p.geo.pLen p.geo.qLen)]) s
+        (Impl.Dsa.X86_64.Generation.finishDomain A.check p.geo.pLen p.geo.qLen)]) s
       (CtFinished p W res (p.rand.window used (min (p.rand.bytes.length - used) (128 * p.geo.pLen)) (by omega_using [hu])) s) := by
   obtain pn : p.geo.pLen ≤ 384 := by rcases p.geo.width with hh | hh | hh <;> omega_using [hh]
   obtain p0 : 0 < p.geo.pLen := by rcases p.geo.width with hh | hh | hh <;> omega_using [hh]
@@ -172,7 +170,7 @@ theorem ctGeneratorFinish_ok (M : Mont) (Sq : MontS)
       List.take_eq_take_iff.mpr (by rw [rlen]; unfold Spec.Dsa.generatorAttempts; omega_using [])
     unfold VG.Proof.Dsa.Generation.windowCandidates
     rw [ht]
-  refine WP.seq (WP.mono (seedGenerator_ok M Sq mu value qval domain
+  refine WP.seq (WP.mono (seedGenerator_ok A mu value qval domain
       ((p.geo.frame_bytes fu hp_b).trans bp) ((p.geo.frame_bytes fu he_b).trans be)
       ((p.geo.frame_bytes fu hq_b).trans bq))
     fun v ⟨Wv, mv, slots, h20, bpv, bqv, result, fv, rv, wv⟩ => ?_)
@@ -248,7 +246,7 @@ theorem ctGeneratorFinish_ok (M : Mont) (Sq : MontS)
         rw [hm, p.geo.frame_bytes fx hq_b, p.geo.frame_bytes fw hq_b]; exact bqv
       obtain gbytes : Spec.Rsa.bytesAt y.mem (off p.geo.B g) p.geo.pLen = Spec.Dsa.encodeBE p.geo.pLen gv := by
         rw [hm, p.geo.frame_bytes fx hg_b, p.geo.frame_bytes fw hg_b]; exact bgv
-      refine WP.mono (finishDomain_ok (checkName := checkName) M Sq my ⟨value, qval, gv⟩ pfit qfit
+      refine WP.mono (finishDomain_ok A my ⟨value, qval, gv⟩ pfit qfit
         (Nat.lt_trans upper pfit) pbytes qbytes gbytes) fun t ⟨mt, bytes, ft, rt, wt⟩ => ?_
       refine ⟨_, _, mt, hbound, by simpa [upd] using w16, fun k hk => ?_, ?_,
         (show Frame p.changed s.mem y.mem by rw [hm]; exact fsx).trans ft,
@@ -263,7 +261,7 @@ theorem ctGeneratorFinish_ok (M : Mont) (Sq : MontS)
 
 /-! ## The seed -/
 
-theorem ctPrimeFinish_ok (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : PrimeTest)
+theorem ctPrimeFinish_ok (H : GenerationHashes) (A : SearchArith) (T : PrimeTest)
     {p : GenerationContext} {W : Nat → BitVec 64} {s : State}
     (h : GenerationMemory p W s)
     (seed : GenerationTape p.geo) (hlen : seed.bytes.length = p.geo.qLen)
@@ -277,11 +275,11 @@ theorem ctPrimeFinish_ok (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : Pri
     WP isa (.seq (Impl.Dsa.X86_64.Generation.primeSearch H.sha1 H.sha256 T.run p.geo.pLen p.geo.qLen)
       (Impl.Dsa.X86_64.Generation.onSuccess (VG.Impl.Bignum.X86_64.seqs [
         Impl.Dsa.X86_64.Generation.Refill.window p.geo.pLen,
-        Impl.Dsa.X86_64.Generation.generatorSearch Sq.mm M.mm p.geo.pLen,
+        Impl.Dsa.X86_64.Generation.generatorSearch A.power p.geo.pLen,
         .block Impl.Dsa.X86_64.Generation.Refill.windowConsumed,
         Impl.Dsa.X86_64.Generation.Refill.windowShort p.geo.pLen,
         Impl.Dsa.X86_64.Generation.onSuccess
-          (Impl.Dsa.X86_64.Generation.finishDomain (checkName := checkName) Sq.mm M.mm p.geo.pLen p.geo.qLen)]))) s
+          (Impl.Dsa.X86_64.Generation.finishDomain A.check p.geo.pLen p.geo.qLen)]))) s
       (CtFinished p W (VG.Proof.Dsa.Generation.refillAttempt p.geo.pLen p.geo.qLen seed.bytes rest)
         (refillHs p seed.bytes rest) s) := by
   obtain qfit : Spec.Dsa.qCandidate (8 * p.geo.qLen) seed.bytes < 256 ^ p.geo.qLen := by
@@ -307,7 +305,7 @@ theorem ctPrimeFinish_ok (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : Pri
           ((value - 1) / Spec.Dsa.qCandidate (8 * p.geo.qLen) seed.bytes) := hm ▸ be
       obtain qv : Spec.Rsa.bytesAt v.mem (off p.geo.B q) p.geo.qLen = Spec.Dsa.encodeBE p.geo.qLen
           (Spec.Dsa.qCandidate (8 * p.geo.qLen) seed.bytes) := hm ▸ bqu
-      obtain call := ctGeneratorFinish_ok (checkName := checkName) M Sq mv value
+      obtain call := ctGeneratorFinish_ok A mv value
         (Spec.Dsa.qCandidate (8 * p.geo.qLen) seed.bytes) domain qfit bv ev qv u16 huu
         (res := VG.Proof.Dsa.Generation.refillAttempt p.geo.pLen p.geo.qLen seed.bytes rest)
         (fun hg => by simp only [VG.Proof.Dsa.Generation.refillAttempt, hprime, hr, hg])
@@ -329,14 +327,14 @@ theorem ctPrimeFinish_ok (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : Pri
 /-- One seed of the refillable-tape search, at `W 1`, with its witnesses
 and its generator's candidates read from `rand` after its first `used`
 octets. -/
-theorem ctAttempt_ok (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : PrimeTest)
+theorem ctAttempt_ok (H : GenerationHashes) (A : SearchArith) (T : PrimeTest)
     {p : GenerationContext} {W : Nat → BitVec 64} {s : State}
     (h : GenerationMemory p W s)
     (seed : GenerationTape p.geo) (hlen : seed.bytes.length = p.geo.qLen)
     (hseed : GenerationTapeMemory seed s) (h1 : W 1 = seed.ptr)
     {used : Nat} (h16 : W 16 = BitVec.ofNat 64 used) (hu : used ≤ p.rand.bytes.length)
     (hy : FnSyms (fnNames H.sha1 H.sha256 T p.geo.qLen) p s) :
-    WP isa (Impl.Dsa.X86_64.Generation.Refill.refillAttempt (checkName := checkName) H.sha1 H.sha256 Sq.mm M.mm
+    WP isa (Impl.Dsa.X86_64.Generation.Refill.refillAttempt H.sha1 H.sha256 A.check A.power
         T.run p.geo.pLen p.geo.qLen) s
       (CtFinished p W (VG.Proof.Dsa.Generation.refillAttempt p.geo.pLen p.geo.qLen seed.bytes
         (p.rand.bytes.drop used)) (refillHs p seed.bytes (p.rand.bytes.drop used)) s) := by
@@ -390,7 +388,7 @@ theorem ctAttempt_ok (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : PrimeTe
         obtain seedv := seedu.frame (p := p) (by rw [hm]; exact Frame.refl _ _) kv.2.1 kv.2.2
         obtain qv : Spec.Rsa.bytesAt v.mem (off p.geo.B q) p.geo.qLen =
             Spec.Dsa.encodeBE p.geo.qLen (Spec.Dsa.qCandidate (8 * p.geo.qLen) seed.bytes) := hm ▸ bqu
-        obtain call := ctPrimeFinish_ok (checkName := checkName) H M Sq T mv seed hlen seedv u1 qv u16 huu
+        obtain call := ctPrimeFinish_ok H A T mv seed hlen seedv u1 qv u16 huu
           (by rw [qr, suffix]) (hy.congr (vy.trans uy))
         exact WP.mono call fun t ht => ht.prepend slots (by rw [hm]; exact fu) (kv.2.1.trans ru) (kv.2.2.trans wu)
       · intro _ _ _ _ hn
@@ -732,8 +730,6 @@ open VG.Proof.RsaOaep.X86_64 VG.Impl.RsaOaep.X86_64 VG.Impl.Dsa.Generation.Layou
 open VG.Proof.MillerRabin.X86_64 VG.Impl.Dsa.X86_64.Generation
 open VG.Impl.Mgf1.X86_64 (sp)
 
-variable {checkName : String}
-
 theorem domainFinishBefore_frame {pLen qLen : Nat} {d : DomainFinishPublic} {s t : State}
     (h : DomainFinishBefore pLen qLen d s) {W : Nat → BitVec 64} (hm : GenerationMemory d.context W t)
     (hf : Frame [⟨d.context.geo.F, frameBytes⟩] s.mem t.mem) : DomainFinishBefore pLen qLen d t := by
@@ -887,20 +883,20 @@ theorem shortAfter_congr {pLen qLen : Nat} {g : SeedGeneratorPublic} {s t : Stat
   obtain ⟨⟨Wt, ht⟩, bp, bq, bg, hp, hq⟩ := next ha
   exact ⟨⟨Wt, ht.congr hm hk⟩, hm ▸ bp, hm ▸ bq, hm ▸ bg, hp, hq⟩
 
-theorem refillTail_ct (M : Mont) (Sq : MontS) (N : FnNames) (n pLen qLen : Nat) (sizes : GenerationSizes pLen qLen) :
+theorem refillTail_ct (A : SearchArith) (N : FnNames) (n pLen qLen : Nat) (sizes : GenerationSizes pLen qLen) :
     RelCT isa (Two (SeedGeneratorBefore N n pLen qLen))
       (VG.Impl.Bignum.X86_64.seqs [Impl.Dsa.X86_64.Generation.Refill.window pLen,
-        generatorSearch Sq.mm M.mm pLen, .block Impl.Dsa.X86_64.Generation.Refill.windowConsumed,
+        generatorSearch A.power pLen, .block Impl.Dsa.X86_64.Generation.Refill.windowConsumed,
         Impl.Dsa.X86_64.Generation.Refill.windowShort pLen,
-        onSuccess (finishDomain (checkName := checkName) Sq.mm M.mm pLen qLen)]) (fun _ _ => True) := by
+        onSuccess (finishDomain A.check pLen qLen)]) (fun _ _ => True) := by
   have width : pLen = 128 ∨ pLen = 256 ∨ pLen = 384 := by
     rcases sizes with h | h | h <;> simp [h.1]
   unfold VG.Impl.Bignum.X86_64.seqs VG.Impl.Bignum.X86_64.seqs VG.Impl.Bignum.X86_64.seqs
     VG.Impl.Bignum.X86_64.seqs VG.Impl.Bignum.X86_64.seqs
   refine RelCT.seq (window_ct N n pLen qLen width) (two_map SeedGeneratorPublic.windowed (fun _ _ h => h) ?_)
   refine RelCT.seq (two_post (Ψ := fun g s => SeedGeneratorAfter pLen qLen g s ∧ g.seed.context.geo.pLen = pLen)
-    (seedGenerator_ct M Sq N n pLen qLen width)
-    (fun g s h => WP.mono (seedGenerator_after M Sq h) fun _ ht => ⟨ht, seedGeneratorBefore_pLen h⟩)) ?_
+    (seedGenerator_ct A N n pLen qLen width)
+    (fun g s h => WP.mono (seedGenerator_after A h) fun _ ht => ⟨ht, seedGeneratorBefore_pLen h⟩)) ?_
   refine RelCT.seq (two_piece (Ψ := fun g s => SeedGeneratorAfter pLen qLen g s ∧ g.seed.context.geo.pLen = pLen)
     [.rsp] (fun g s t hs ht => seedGeneratorAfter_pins pLen qLen g s t hs.1 ht.1) (by taint_decide)
     fun g s h => WP.mono (consumed_ready h.1) fun _ ht => ⟨ht, h.2⟩) ?_
@@ -908,30 +904,30 @@ theorem refillTail_ct (M : Mont) (Sq : MontS) (N : FnNames) (n pLen qLen : Nat) 
   apply onSuccess_ct (Φ := ShortAfter pLen qLen) (fun g : SeedGeneratorPublic => g.seed.context)
     SeedGeneratorPublic.shortStatus (fun _ _ h => h.1) (fun _ _ _ h hm hk _ => shortAfter_congr h hm hk)
   exact two_map SeedGeneratorPublic.finish (fun _ _ h => h.1.2 h.2)
-    (finishDomain_ct (checkName := checkName) M Sq pLen qLen sizes)
+    (finishDomain_ct A pLen qLen sizes)
 
 /-! ## The seed -/
 
-theorem refillPrimeFinish_ct (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : PrimeTest)
+theorem refillPrimeFinish_ct (H : GenerationHashes) (A : SearchArith) (T : PrimeTest)
     (n : Nat) (hn : n = 2 ∨ n = 3 ∨ n = 6) (pLen qLen : Nat) (sizes : GenerationSizes pLen qLen) :
     RelCT isa (Two (SeedPrimeBefore (fnNames H.sha1 H.sha256 T qLen) n pLen qLen))
       (.seq (primeSearch H.sha1 H.sha256 T.run pLen qLen)
         (onSuccess (VG.Impl.Bignum.X86_64.seqs [Impl.Dsa.X86_64.Generation.Refill.window pLen,
-          generatorSearch Sq.mm M.mm pLen, .block Impl.Dsa.X86_64.Generation.Refill.windowConsumed,
+          generatorSearch A.power pLen, .block Impl.Dsa.X86_64.Generation.Refill.windowConsumed,
           Impl.Dsa.X86_64.Generation.Refill.windowShort pLen,
-          onSuccess (finishDomain (checkName := checkName) Sq.mm M.mm pLen qLen)])))
+          onSuccess (finishDomain A.check pLen qLen)])))
       (fun _ _ => True) := by
   refine RelCT.seq (two_post (seedPrime_ct H T n hn pLen qLen sizes)
     (fun _ _ h => seedPrime_after H T h)) ?_
   apply onSuccess_ct (Φ := SeedPrimeAfter (fnNames H.sha1 H.sha256 T qLen) n pLen qLen) SeedPublic.context
     SeedPublic.primeStatus (fun _ _ h => h.1) (fun _ _ _ h hm hk hy => seedPrimeAfter_congr h hm hk hy)
-  exact (refillTail_ct (checkName := checkName) M Sq _ n pLen qLen sizes).mono
+  exact (refillTail_ct A _ n pLen qLen sizes).mono
     (fun _ _ h => seedPrimeAfter_related h) (fun _ _ h => h)
 
-theorem refillAttempt_ct (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : PrimeTest)
+theorem refillAttempt_ct (H : GenerationHashes) (A : SearchArith) (T : PrimeTest)
     (n : Nat) (hn : n = 2 ∨ n = 3 ∨ n = 6) (pLen qLen : Nat) (sizes : GenerationSizes pLen qLen) :
     RelCT isa (Two (SeedAttemptBefore (fnNames H.sha1 H.sha256 T qLen) n pLen qLen))
-      (Impl.Dsa.X86_64.Generation.Refill.refillAttempt (checkName := checkName) H.sha1 H.sha256 Sq.mm M.mm T.run
+      (Impl.Dsa.X86_64.Generation.Refill.refillAttempt H.sha1 H.sha256 A.check A.power T.run
         pLen qLen) (fun _ _ => True) := by
   have width : qLen = 20 ∨ qLen = 32 := by
     rcases sizes with h | h | h <;> simp [h.2]
@@ -942,7 +938,7 @@ theorem refillAttempt_ct (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : Pri
   apply onSuccess_ct (Φ := SeedSubgroupAfter (fnNames H.sha1 H.sha256 T qLen) n pLen qLen) SeedPublic.context
     SeedPublic.subgroupStatus (fun _ _ h => h.1) (fun _ _ _ h hm hk hy => seedSubgroupAfter_congr h hm hk hy)
   exact two_map SeedPublic.afterSubgroup (fun _ _ h => h.1.2 h.2)
-    (refillPrimeFinish_ct (checkName := checkName) H M Sq T n hn pLen qLen sizes)
+    (refillPrimeFinish_ct H A T n hn pLen qLen sizes)
 
 end VG.Proof.Dsa.X86_64.Generation
 
@@ -966,8 +962,6 @@ open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 open VG.Proof.RsaOaep.X86_64 VG.Impl.RsaOaep.X86_64
 open VG.Proof.MillerRabin.X86_64
 open VG.Impl.Mgf1.X86_64 (sp)
-
-variable {checkName : String}
 
 /-- Where the controller's words and the pointers it holds are, apart from
 the search's other memory. -/

@@ -256,9 +256,7 @@ open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 open VG.Proof.RsaOaep.X86_64 VG.Impl.RsaOaep.X86_64 VG.Impl.Dsa.Generation.Layout
 
 
-variable {checkName : String}
-
-theorem validate_ok (M : Mont) (Sq : MontS) {s : State} {F S : Addr}
+theorem validate_ok (A : SearchArith) {s : State} {F S : Addr}
     {V : Nat → Byte} {W : Nat → BitVec 64} (p : ParametersInput)
     (L : Lay s F S) (R : Rep s.mem F S V W)
     (hbase : p.base = off (W 5) domainCheck)
@@ -267,25 +265,25 @@ theorem validate_ok (M : Mont) (Sq : MontS) {s : State} {F S : Addr}
     (src : Src s p.base Impl.Dsa.Layout.usedBytes (off (W 5) packed) p.params)
     (hF : (⟨F, frameBytes⟩ : Region).Disjoint ⟨p.base, Impl.Dsa.Layout.usedBytes⟩)
     (hS : (⟨S, oRsa⟩ : Region).Disjoint ⟨p.base, Impl.Dsa.Layout.usedBytes⟩)
-    (hstack : (below F 8).Disjoint ⟨p.base, Impl.Dsa.Layout.usedBytes⟩)
-    (hparams : (below F 8).Disjoint ⟨off (W 5) packed, p.params.length⟩) :
-    WP isa (Impl.Dsa.X86_64.Generation.validate (checkName := checkName) Sq.mm M.mm p.pLen p.qLen) s fun t =>
+    (hstack : (below F 192).Disjoint ⟨p.base, Impl.Dsa.Layout.usedBytes⟩)
+    (hparams : (below F 192).Disjoint ⟨off (W 5) packed, p.params.length⟩) :
+    WP isa (Impl.Dsa.X86_64.Generation.validate A.check p.pLen p.qLen) s fun t =>
       Lay t F S ∧ Rep t.mem F S V
         (upd W 19 (BitVec.ofNat 64 (if Spec.Dsa.checkParametersBytes p.pLen p.qLen p.params then 1 else 3))) ∧
-      Frame [⟨p.base, Impl.Dsa.Layout.usedBytes⟩, below F 8, ⟨F, frameBytes⟩] s.mem t.mem ∧ Keep coreRegs s t := by
+      Frame [⟨p.base, Impl.Dsa.Layout.usedBytes⟩, below F 192, ⟨F, frameBytes⟩] s.mem t.mem ∧ Keep coreRegs s t := by
   unfold Impl.Dsa.X86_64.Generation.validate
-  refine WP.seq (WP.mono (validateCore_ok (checkName := checkName) M Sq p L R hbase hp hq hs src hF hS hstack hparams)
+  refine WP.seq (WP.mono (validateCore_ok A p L R hbase hp hq hs src hF hS hstack hparams)
     fun u ⟨hr, Lu, Ru, fu, ku⟩ => ?_)
   refine WP.seq (WP.mono (validateTest_ok hr) fun v ⟨hz, hm, kv⟩ => ?_)
   have Rv : Rep v.mem F S V W := hm ▸ Ru
   have Lv := lay_of_rep Lu Ru Rv rfl (kv.gpr (by decide)) kv.2.2
-  have fv : Frame [⟨p.base, Impl.Dsa.Layout.usedBytes⟩, below F 8, ⟨F, frameBytes⟩] s.mem v.mem := by
+  have fv : Frame [⟨p.base, Impl.Dsa.Layout.usedBytes⟩, below F 192, ⟨F, frameBytes⟩] s.mem v.mem := by
     rw [hm]
     exact fu.mono (by intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> simp)
   have finish (status : Nat) (hstatus : status < 2 ^ 32) :
       WP isa (.block (Impl.Dsa.X86_64.Generation.stackStatus status)) v fun t =>
         Lay t F S ∧ Rep t.mem F S V (upd W 19 (BitVec.ofNat 64 status)) ∧
-        Frame [⟨p.base, Impl.Dsa.Layout.usedBytes⟩, below F 8, ⟨F, frameBytes⟩] s.mem t.mem ∧ Keep coreRegs s t := by
+        Frame [⟨p.base, Impl.Dsa.Layout.usedBytes⟩, below F 192, ⟨F, frameBytes⟩] s.mem t.mem ∧ Keep coreRegs s t := by
     refine WP.mono (stackStatus_ok Lv Rv status hstatus) fun t ⟨Lt, Rt, ft, kt⟩ => ?_
     refine ⟨Lt, Rt, fv.trans ?_, ((ku.trans kv).trans kt).mono (by decide)⟩
     intro a ha
@@ -314,8 +312,6 @@ open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 open VG.Proof.RsaOaep.X86_64 VG.Impl.RsaOaep.X86_64 VG.Impl.Dsa.Generation.Layout
 
 
-variable {checkName : String}
-
 theorem GenerationGeometry.validLengths (p : GenerationGeometry) : Spec.Dsa.lengthsValid p.pLen p.qLen := by
   rcases p.lengths with h | h | h <;> simp [Spec.Dsa.lengthsValid, h.1, h.2]
 
@@ -323,11 +319,11 @@ def GenerationGeometry.parametersInput (p : GenerationGeometry) (params : List B
     (hlen : params.length = 2 * p.pLen + p.qLen) : ParametersInput :=
   ⟨off p.B domainCheck, p.pLen, p.qLen, params, p.validLengths, hlen⟩
 
-theorem seedValidate_ok (M : Mont) (Sq : MontS)
+theorem seedValidate_ok (A : SearchArith)
     {p : GenerationContext} {W : Nat → BitVec 64} {s : State}
     (h : GenerationMemory p W s) (params : List Byte) (hlen : params.length = 2 * p.geo.pLen + p.geo.qLen)
     (bytes : Spec.Rsa.bytesAt s.mem (off p.geo.B packed) (2 * p.geo.pLen + p.geo.qLen) = params) :
-    WP isa (Impl.Dsa.X86_64.Generation.validate (checkName := checkName) Sq.mm M.mm p.geo.pLen p.geo.qLen) s fun t =>
+    WP isa (Impl.Dsa.X86_64.Generation.validate A.check p.geo.pLen p.geo.qLen) s fun t =>
       GenerationMemory p (upd W 19 (BitVec.ofNat 64
         (if Spec.Dsa.checkParametersBytes p.geo.pLen p.geo.qLen params then 1 else 3))) t ∧
       Spec.Rsa.bytesAt t.mem (off p.geo.B packed) (2 * p.geo.pLen + p.geo.qLen) = params ∧
@@ -348,21 +344,21 @@ theorem seedValidate_ok (M : Mont) (Sq : MontS)
     · simpa only [hlen] using bytes
     · simpa only [hlen, GenerationGeometry.part] using sep
   obtain ⟨V, R⟩ := h.rep
-  have call := validate_ok (checkName := checkName) M Sq (p.geo.parametersInput params hlen) h.layout R
+  have call := validate_ok A (p.geo.parametersInput params hlen) h.layout R
     (by change off p.geo.B domainCheck = off (W 5) domainCheck; rw [h5])
     (by change p.geo.pLen < 2 ^ 32; omega_using [pn]) (by change p.geo.qLen < 2 ^ 32; omega_using [qn])
     (h.scratch.sub (n := Impl.Dsa.Layout.usedBytes) arena (by decide))
   rw [h5] at call
   refine WP.mono (call source (p.geo.frame_part arena) (p.geo.parts_disjoint hh arena (Or.inl (by decide)))
     ((p.geo.stack_part arena).sub_left (below_sub (by decide) (by decide)))
-    (by change (below p.geo.F 8).Disjoint ⟨off p.geo.B packed, params.length⟩
+    (by change (below p.geo.F 192).Disjoint ⟨off p.geo.B packed, params.length⟩
         rw [hlen]
         exact (p.geo.stack_part packedBound).sub_left (below_sub (by decide) (by decide))))
     fun t ⟨Lt, Rt, ft, kt⟩ => ?_
   have ff : Frame p.changed s.mem t.mem := by
     apply GenerationContext.frame_parts ft
     intro r hr
-    change r ∈ [⟨off p.geo.B domainCheck, Impl.Dsa.Layout.usedBytes⟩, below p.geo.F 8, ⟨p.geo.F, frameBytes⟩] at hr
+    change r ∈ [⟨off p.geo.B domainCheck, Impl.Dsa.Layout.usedBytes⟩, below p.geo.F 192, ⟨p.geo.F, frameBytes⟩] at hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact ⟨⟨p.geo.B, usedBytes p.geo.pLen⟩, by simp [GenerationContext.changed], p.geo.part_sub arena⟩
@@ -374,7 +370,7 @@ theorem seedValidate_ok (M : Mont) (Sq : MontS)
     simp [upd, hn]
   · rw [VG.Proof.Dsa.Generation.frame_bytesAt ft (by
       intro r hr
-      change r ∈ [⟨off p.geo.B domainCheck, Impl.Dsa.Layout.usedBytes⟩, below p.geo.F 8, ⟨p.geo.F, frameBytes⟩] at hr
+      change r ∈ [⟨off p.geo.B domainCheck, Impl.Dsa.Layout.usedBytes⟩, below p.geo.F 192, ⟨p.geo.F, frameBytes⟩] at hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
       · exact sep
@@ -515,7 +511,7 @@ namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 open VG.Proof.RsaOaep.X86_64 VG.Impl.RsaOaep.X86_64 VG.Impl.Dsa.Generation.Layout
 
-theorem generator_body_ok (M : Mont) (Sq : MontS)
+theorem generator_body_ok (A : SearchArith)
     {p : GeneratorSearchPlan} {expected : Option Nat} {final : Nat} {initial : State}
     {used : Nat} {s t : State} {V : Nat → Byte} {W : Nat → BitVec 64}
     (hi : GeneratorInvariant p expected final initial used s) (room : used + p.core.len ≤ p.tape.length)
@@ -524,7 +520,7 @@ theorem generator_body_ok (M : Mont) (Sq : MontS)
     (Rt : Rep t.mem p.core.F p.core.S V
       (upd (upd W 21 (off (W 11) used)) 20 (BitVec.ofNat 64 (used + p.core.len))))
     (ft : Frame [⟨p.core.F, frameBytes⟩] s.mem t.mem) (kt : Keep [.rax, .rcx] s t) :
-    WP isa (Impl.Dsa.X86_64.Generation.generatorStep Sq.mm M.mm p.core.len) t fun u =>
+    WP isa (Impl.Dsa.X86_64.Generation.generatorStep A.power p.core.len) t fun u =>
       ∃ V' W', Lay u p.core.F p.core.S ∧ Rep u.mem p.core.F p.core.S V' W' ∧
         (if W' 19 = 3 then GeneratorInvariant p expected final initial (used + p.core.len) u
           else GeneratorFinished p expected final initial u) := by
@@ -541,7 +537,7 @@ theorem generator_body_ok (M : Mont) (Sq : MontS)
   have hc := ht.chunk room (by
     change Wt 21 = off p.tapePtr used
     simp [Wt, upd, words 11 (by decide), h.tapeBase])
-  refine WP.mono (generatorStep_ok M Sq (p := p.chunk used room) hc) fun u ⟨hu, hg, fu, ku⟩ => ?_
+  refine WP.mono (generatorStep_ok A (p := p.chunk used room) hc) fun u ⟨hu, hg, fu, ku⟩ => ?_
   let Wu := upd Wt 19 (if (p.chunk used room).accepts then 1 else 3)
   have mem : GeneratorSearchMemory p Wu u := ht.frame hu.layout hu.rep (by
     intro k hk
@@ -583,17 +579,17 @@ open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 open VG.Proof.RsaOaep.X86_64 VG.Impl.RsaOaep.X86_64 VG.Impl.Dsa.Generation.Layout
 open VG.Impl.Dsa.X86_64.Generation (generatorTape)
 
-theorem nativeGenerator_ok (M : Mont) (Sq : MontS)
+theorem nativeGenerator_ok (A : SearchArith)
     {p : GeneratorSearchPlan} {W : Nat → BitVec 64} {s : State}
     (h : GeneratorSearchMemory p W s) :
-    WP isa (Impl.Dsa.X86_64.Generation.generatorSearch Sq.mm M.mm p.core.len) s
+    WP isa (Impl.Dsa.X86_64.Generation.generatorSearch A.power p.core.len) s
       (GeneratorFinished p (p.remaining 0) (p.core.len * p.count 0) s) := by
   let I := GeneratorInvariant p (p.remaining 0) (p.core.len * p.count 0) s
   let Q := GeneratorFinished p (p.remaining 0) (p.core.len * p.count 0) s
   have hw : 0 < p.core.len ∧ p.core.len < 2 ^ 31 := by
     rcases p.core.width with hh | hh | hh <;> omega
   have driver : TapeDriver generatorTape p.core.F p.core.S p.core.len p.tape.length
-      (Impl.Dsa.X86_64.Generation.generatorStep Sq.mm M.mm p.core.len) I Q :=
+      (Impl.Dsa.X86_64.Generation.generatorStep A.power p.core.len) I Q :=
     { baseBound := by decide
       totalBound := by decide
       usedBound := by decide
@@ -614,7 +610,7 @@ theorem nativeGenerator_ok (M : Mont) (Sq : MontS)
         exact generator_done hi hex R Lu Ru fu ku
       step := by
         intro used u v Vt Wt hi hav _ R _ Lv Rv fv kv
-        exact generator_body_ok M Sq hi (by omega) R Lv Rv fv kv }
+        exact generator_body_ok A hi (by omega) R Lv Rv fv kv }
   obtain ⟨V, R⟩ := h.rep
   apply driver.run_ok h.layout R
   intro t Lt Rt ft kt
@@ -643,14 +639,14 @@ namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 open VG.Proof.RsaOaep.X86_64 VG.Impl.RsaOaep.X86_64 VG.Impl.Dsa.Generation.Layout
 
-theorem seedGenerator_ok (M : Mont) (Sq : MontS)
+theorem seedGenerator_ok (A : SearchArith)
     {p : GenerationContext} {W : Nat → BitVec 64} {s : State}
     (h : GenerationMemory p W s) (value qval : Nat)
     (domain : VG.Proof.Dsa.Generation.PDomain p.geo.pLen value)
     (bp : Spec.Rsa.bytesAt s.mem (off p.geo.B VG.Impl.Dsa.Generation.Layout.p) p.geo.pLen = Spec.Dsa.encodeBE p.geo.pLen value)
     (be : Spec.Rsa.bytesAt s.mem (off p.geo.B exponent) p.geo.pLen = Spec.Dsa.encodeBE p.geo.pLen ((value - 1) / qval))
     (bq : Spec.Rsa.bytesAt s.mem (off p.geo.B q) p.geo.qLen = Spec.Dsa.encodeBE p.geo.qLen qval) :
-    WP isa (Impl.Dsa.X86_64.Generation.generatorSearch Sq.mm M.mm p.geo.pLen) s fun t =>
+    WP isa (Impl.Dsa.X86_64.Generation.generatorSearch A.power p.geo.pLen) s fun t =>
       let result := Spec.Dsa.generator value qval
         ((Spec.Dsa.generationChunks p.geo.pLen p.hs.bytes).map Spec.Dsa.decodeBE)
       ∃ W', GenerationMemory p W' t ∧ (∀ k ∈ generatorSlots, W' k = W k) ∧
@@ -687,7 +683,7 @@ theorem seedGenerator_ok (M : Mont) (Sq : MontS)
       (Spec.Dsa.decodeBE (Spec.Dsa.encodeBE p.geo.pLen value)) qval
       ((Spec.Dsa.generationChunks p.geo.pLen (p.hs.bytes.drop 0)).map Spec.Dsa.decodeBE) = _
     rw [decode, List.drop_zero]
-  refine WP.mono (nativeGenerator_ok M Sq state) fun t ⟨Wt, mt, h20, result, ft, rd, wr⟩ => ?_
+  refine WP.mono (nativeGenerator_ok A state) fun t ⟨Wt, mt, h20, result, ft, rd, wr⟩ => ?_
   have fg : Frame p.geo.gWork s.mem t.mem := ft
   have ff := p.generator_frame fg
   have slots : ∀ k ∈ generatorSlots, Wt k = W k := mt.slots

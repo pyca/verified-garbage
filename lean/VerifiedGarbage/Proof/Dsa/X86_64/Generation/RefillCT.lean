@@ -670,8 +670,6 @@ open VG.Proof.RsaOaep.X86_64 VG.Impl.RsaOaep.X86_64
 open VG.Proof.MillerRabin.X86_64
 open VG.Impl.Mgf1.X86_64 (sp)
 
-variable {checkName : String}
-
 /-! ## The iteration's public states -/
 
 def Begun (N : FnNames) (n pLen qLen : Nat) (P : LoopPublic) (t : State) : Prop :=
@@ -798,14 +796,14 @@ theorem seedStart_ready {N : FnNames} {n pLen qLen : Nat} {P : LoopPublic} {t : 
     ⟨(cwd 0 (by decide)).trans c0, (cwd 1 (by decide)).trans c1, (cwd 2 (by decide)).trans c2, ku.2.2 ▸ cw⟩,
     (cwd 3 (by decide)).trans c3, ne⟩
 
-theorem attempt_ready (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : PrimeTest)
+theorem attempt_ready (H : GenerationHashes) (A : SearchArith) (T : PrimeTest)
     {n pLen qLen : Nat} {P : LoopPublic} {t : State} (h : Seeded (fnNames H.sha1 H.sha256 T qLen) n pLen qLen P t) :
-    WP isa (Impl.Dsa.X86_64.Generation.Refill.refillAttempt (checkName := checkName) H.sha1 H.sha256 Sq.mm M.mm
+    WP isa (Impl.Dsa.X86_64.Generation.Refill.refillAttempt H.sha1 H.sha256 A.check A.power
       T.run pLen qLen) t (Attempted (fnNames H.sha1 H.sha256 T qLen) n pLen qLen P) := by
   obtain ⟨⟨room, ⟨⟨W, hm, h1, h16, h10⟩, seed, hf, hw, hq, hy⟩, hp⟩, ⟨c0, c1, c2, cw⟩, c3, ne⟩ := h
   have hy' : FnSyms (fnNames H.sha1 H.sha256 T (P.seedPub room).context.geo.qLen) (P.seedPub room).context t := by
     rw [hq]; exact hy
-  have call := ctAttempt_ok (checkName := checkName) H M Sq T hm (P.seedPub room).seed (P.seedPub room).length
+  have call := ctAttempt_ok H A T hm (P.seedPub room).seed (P.seedPub room).length
     seed h1 h16 room hy'
   change P.ctx.geo.pLen = pLen at hp
   change P.ctx.geo.qLen = qLen at hq
@@ -999,10 +997,10 @@ theorem loop_ct_of {N : FnNames} {n pLen qLen : Nat} {attempt : Prog isa}
   exact RelCT.loop (fun m => Two fun P s => RefillLoopBefore N n pLen qLen P s ∧ P.left = m) step P.left
     s t a b s' t' ⟨P, ⟨hs, rfl⟩, ⟨ht, rfl⟩⟩ es et
 
-theorem controller_ct (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : PrimeTest)
+theorem controller_ct (H : GenerationHashes) (A : SearchArith) (T : PrimeTest)
     (pLen qLen : Nat) (sizes : GenerationSizes pLen qLen) :
     RelCT isa (Two (RefillLoopBefore (fnNames H.sha1 H.sha256 T qLen) 6 pLen qLen))
-      (Impl.Dsa.X86_64.Generation.Refill.controller (checkName := checkName) H.sha1 H.sha256 Sq.mm M.mm T.run pLen qLen)
+      (Impl.Dsa.X86_64.Generation.Refill.controller H.sha1 H.sha256 A.check A.power T.run pLen qLen)
       (Two (DoneAt 6 pLen qLen)) := by
   have width : qLen = 20 ∨ qLen = 32 := by
     rcases sizes with h | h | h <;> simp [h.2]
@@ -1014,8 +1012,8 @@ theorem controller_ct (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : PrimeT
     rcases width with rfl | rfl <;> exact ⟨_, by taint_decide⟩
   unfold Impl.Dsa.X86_64.Generation.Refill.controller
   exact loop_ct_of fun m => iteration_ct_of m
-    (refillAttempt_ct (checkName := checkName) H M Sq T 6 (Or.inr (Or.inr rfl)) pLen qLen sizes)
-    (fun P t h => attempt_ready (checkName := checkName) H M Sq T h) troom tseed
+    (refillAttempt_ct H A T 6 (Or.inr (Or.inr rfl)) pLen qLen sizes)
+    (fun P t h => attempt_ready H A T h) troom tseed
 
 end VG.Proof.Dsa.X86_64.Generation
 
@@ -1277,8 +1275,6 @@ namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 open VG.Proof.MillerRabin.X86_64 VG.Impl.Dsa.X86_64.Generation
 
-variable {checkName : String}
-
 theorem generation_alloc {s : State} {bytes : Nat}
     (hb : 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0) (hl : bytes ≤ (s.gpr .rsp).toNat) :
     isa.push (.alloc bytes) s = some (allocState bytes s) := by
@@ -1318,8 +1314,6 @@ open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 open VG.Proof.RsaOaep.X86_64 VG.Impl.RsaOaep.X86_64
 open VG.Proof.MillerRabin.X86_64
 open Refill (RefillABI inOut inUsed inRand inScr inState inArgs low refillBase refillGeometry refillContext randTape)
-
-variable {checkName : String}
 
 /-! ## Public data -/
 
@@ -1413,10 +1407,10 @@ theorem loopPublic_eq {pBytes : Nat} {s t : State} (hs : RefillABI pBytes s) (ht
 
 /-! ## The body -/
 
-theorem body_ct (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : PrimeTest) (pBytes qBytes : Nat)
+theorem body_ct (H : GenerationHashes) (A : SearchArith) (T : PrimeTest) (pBytes qBytes : Nat)
     (hp : pBytes = 128 ∨ pBytes = 256 ∨ pBytes = 384) (hq : qBytes = Spec.Dsa.generationQLen pBytes) :
     RelCT isa (Two (RefillInit (fnNames H.sha1 H.sha256 T qBytes) pBytes))
-      (Impl.Dsa.X86_64.Generation.Refill.body (checkName := checkName) H.sha1 H.sha256 Sq.mm M.mm T.run pBytes qBytes)
+      (Impl.Dsa.X86_64.Generation.Refill.body H.sha1 H.sha256 A.check A.power T.run pBytes qBytes)
       (fun _ _ => True) := by
   have sizes : GenerationSizes pBytes qBytes := by
     subst hq; rcases hp with rfl | rfl | rfl
@@ -1426,7 +1420,7 @@ theorem body_ct (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : PrimeTest) (
   unfold Impl.Dsa.X86_64.Generation.Refill.body
   simp only [VG.Impl.Bignum.X86_64.seqs]
   exact RelCT.seq (entry_ct _ pBytes qBytes hp hq)
-    (RelCT.seq (controller_ct (checkName := checkName) H M Sq T pBytes qBytes sizes) (finish_ct pBytes qBytes hp))
+    (RelCT.seq (controller_ct H A T pBytes qBytes sizes) (finish_ct pBytes qBytes hp))
 
 /-- The body's starting state, after the frames' allocation and the saved registers. -/
 theorem refill_init {N : FnNames} {pBytes : Nat} {s₀ u : State} (h : RefillABI pBytes s₀)
@@ -1465,7 +1459,7 @@ theorem refill_post_of_exec {c : Prog isa} {s t : State} {trace : List Leak} {Q 
   exact hq
 
 /-- The two inner frames and the body. -/
-theorem refillInner_ct (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : PrimeTest) (pBytes qBytes : Nat)
+theorem refillInner_ct (H : GenerationHashes) (A : SearchArith) (T : PrimeTest) (pBytes qBytes : Nat)
     (hp : pBytes = 128 ∨ pBytes = 256 ∨ pBytes = 384) (hq : qBytes = Spec.Dsa.generationQLen pBytes)
     {s t a b u v : State} (hs : RefillABI pBytes s) (ht : RefillABI pBytes t) (agree : RefillAgree s t)
     (hfn : s.gpr .rax = t.gpr .rax ∧ s.gpr .r10 = t.gpr .r10 ∧ s.gpr .r11 = t.gpr .r11)
@@ -1476,10 +1470,10 @@ theorem refillInner_ct (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : Prime
     (gb : b.gpr = (allocState 48 t).gpr) (rb : b.rd = t.rd) (wb : b.wr = (allocState 48 t).wr)
     (fb : Frame [⟨(allocState 48 t).gpr .rsp, 48⟩] t.mem b.mem) {tsa tsb : List Leak}
     (ea : Exec isa (.frame (.alloc 32) (.frame (.alloc Impl.Dsa.X86_64.Generation.Refill.frameBytes)
-        (Impl.Dsa.X86_64.Generation.Refill.body (checkName := checkName) H.sha1 H.sha256 Sq.mm M.mm T.run pBytes qBytes)
+        (Impl.Dsa.X86_64.Generation.Refill.body H.sha1 H.sha256 A.check A.power T.run pBytes qBytes)
         (.free Impl.Dsa.X86_64.Generation.Refill.frameBytes)) (.free 32)) a tsa u)
     (eb : Exec isa (.frame (.alloc 32) (.frame (.alloc Impl.Dsa.X86_64.Generation.Refill.frameBytes)
-        (Impl.Dsa.X86_64.Generation.Refill.body (checkName := checkName) H.sha1 H.sha256 Sq.mm M.mm T.run pBytes qBytes)
+        (Impl.Dsa.X86_64.Generation.Refill.body H.sha1 H.sha256 A.check A.power T.run pBytes qBytes)
         (.free Impl.Dsa.X86_64.Generation.Refill.frameBytes)) (.free 32)) b tsb v) :
     tsa = tsb ∧ u.gpr .rsp = v.gpr .rsp := by
   have la : 568 ≤ (s.gpr .rsp).toNat := hs.stackLower
@@ -1509,7 +1503,7 @@ theorem refillInner_ct (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : Prime
           have ia := refill_init hs ga ra wa fa hya
           have ib := refill_init ht gb rb wb fb hyb
           rw [← loopPublic_eq hs ht agree hfn] at ib
-          have traces := (body_ct (checkName := checkName) H M Sq T pBytes qBytes hp hq _ _ _ _ _ _
+          have traces := (body_ct H A T pBytes qBytes hp hq _ _ _ _ _ _
             ⟨loopPublic hs, ia, ib⟩ ba bb).1
           refine ⟨by simpa only [isa, addrs, List.map_nil, List.nil_append, List.append_nil] using traces, ?_⟩
           rw [generation_free_rsp qa, generation_free_rsp qb, ga, gb]
@@ -1518,11 +1512,11 @@ theorem refillInner_ct (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : Prime
 
 /-! ## The function -/
 
-theorem refill_ct (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : PrimeTest) (pBytes qBytes : Nat)
+theorem refill_ct (H : GenerationHashes) (A : SearchArith) (T : PrimeTest) (pBytes qBytes : Nat)
     (hp : pBytes = 128 ∨ pBytes = 256 ∨ pBytes = 384) (hq : qBytes = Spec.Dsa.generationQLen pBytes) :
     ConstantTime isa (Refill.contractF (fnNames H.sha1 H.sha256 T qBytes) pBytes abi Refill.refillStack).pre
       (Refill.contractF (fnNames H.sha1 H.sha256 T qBytes) pBytes abi Refill.refillStack).pub
-      (Impl.Dsa.X86_64.Generation.Refill.code (checkName := checkName) H.sha1 H.sha256 Sq.mm M.mm T.run
+      (Impl.Dsa.X86_64.Generation.Refill.code H.sha1 H.sha256 A.check A.power T.run
         pBytes qBytes) := by
   intro s t tsa tsb u v hs ht hpub ea eb
   have hsa := Refill.refillABI_of hs.1
@@ -1550,7 +1544,7 @@ theorem refill_ct (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : PrimeTest)
         refill_post_of_exec (entrySave_ok (s := allocState 48 s) (List.mem_cons_self ..)) sa
       obtain ⟨gb, rdb, wrb, _, fb⟩ :=
         refill_post_of_exec (entrySave_ok (s := allocState 48 t) (List.mem_cons_self ..)) sb
-      have inner := refillInner_ct (checkName := checkName) H M Sq T pBytes qBytes hp hq hsa hta agree hfn
+      have inner := refillInner_ct H A T pBytes qBytes hp hq hsa hta agree hfn
         ((Refill.fnSyms_entry hsa hs.2).congr ((Exec.syms sa).trans rfl)) ((Refill.fnSyms_entry hta ht.2).congr ((Exec.syms sb).trans rfl))
         ga rda wra fa gb rdb wrb fb ia ib
       have restoreTrace := (entryRestore_ct _ _ _ _ _ _ inner.2 ra rb).1
