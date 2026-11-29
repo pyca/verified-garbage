@@ -51,7 +51,7 @@ vg_blowfish_mode_decrypt:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 21:
 	movdqa xmm6, xmm4
@@ -151,7 +151,7 @@ vg_blowfish_mode_decrypt:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 22:
 	movdqa xmm6, xmm4
@@ -251,7 +251,7 @@ vg_blowfish_mode_decrypt:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 23:
 	movdqa xmm6, xmm4
@@ -351,7 +351,7 @@ vg_blowfish_mode_decrypt:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 24:
 	movdqa xmm6, xmm4

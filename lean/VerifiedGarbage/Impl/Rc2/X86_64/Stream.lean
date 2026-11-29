@@ -31,7 +31,7 @@ def initArgs : List Instr :=
    .mov .r8 (.mem (memOp .rsp 8))]
 
 def initBody : Prog isa :=
-  .seq (.block initArgs) (.seq keyCall (.block [.mov32 .rax (.imm 0)]))
+  .seq (.block initArgs) (.seq keyCall (.block [.alu32 .xor .rax (.reg .rax)]))
 
 /-- 1 unless `key_len` is in 1..=128 (CF clear: `key_len - 1 ≥ 128`). -/
 def checkKey : List Instr :=
@@ -49,7 +49,7 @@ then ZF is set iff it is 0. -/
 def checks : Prog isa :=
   .seq (.seq (.block checkKey) (.ite .ae (.block [])
     (.seq (.block checkBits) (.ite .ae (.block [])
-      (.seq (.block checkIv) (.ite .ne (.block []) (.block [.mov32 .rax (.imm 0)])))))))
+      (.seq (.block checkIv) (.ite .ne (.block []) (.block [.alu32 .xor .rax (.reg .rax)])))))))
     (.block [.alu .test .rax (.reg .rax)])
 
 def init : Prog isa := .seq checks (.ite .ne (.block []) initBody)

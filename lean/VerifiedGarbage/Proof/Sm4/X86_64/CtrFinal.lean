@@ -572,7 +572,7 @@ theorem tail_args_wp {s₀ : State} (hp : KPre s₀) {s : State} (h : KWhole s�
     WP isa (.block ctrFinalTailArgs) (s.setReg .rax (kV s₀)) (KTArgs s₀) := by
   refine WP.of_mx (by decide) ?_
   obtain ⟨s₂, r₂, z₂, k₂, m₂, rd₂, wr₂⟩ := AesCtr.X86_64.zero_ok (s.setReg .rax (kV s₀))
-  show WP isa (.block ([.mov32 .r10 (.imm 0)] ++ (Spill.saveCode .rax zeroSlots ++ ctrFinalTailMoves))) _ _
+  show WP isa (.block ([.alu32 .xor .r10 (.reg .r10)] ++ (Spill.saveCode .rax zeroSlots ++ ctrFinalTailMoves))) _ _
   refine WP.block_append_iff.mpr (WP.of_runBlock ⟨s₂, r₂, ?_⟩)
   obtain k₂' : ∀ r, r ≠ .r10 → r ≠ .rax → s₂.gpr r = s.gpr r := fun r h₁ h₂ => by
     rw [k₂ r h₁, gpr_setReg_of_ne _ _ h₂]

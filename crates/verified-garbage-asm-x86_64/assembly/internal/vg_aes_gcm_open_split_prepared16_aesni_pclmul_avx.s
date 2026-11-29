@@ -30,7 +30,7 @@ vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx:
 	mov QWORD PTR [r15+224], rax
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [r15+192], rax
-	mov ecx, 0
+	xor ecx, ecx
 	cmp rbx, 4
 	jb 20f
 	cmp rbx, 17
@@ -46,11 +46,11 @@ vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx:
 	je 24f
 	cmp rbp, 12
 	je 26f
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r14], rax
 	mov QWORD PTR [r14+8], rax
 	mov QWORD PTR [r15+216], rbp
-	mov ebx, 0
+	xor ebx, ebx
 	mov rdx, r12
 	mov rcx, rbp
 	shr rcx, 4
@@ -73,13 +73,13 @@ vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx:
 	mov rcx, rbp
 	test rcx, rcx
 	je 210f
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+96], rax
 	mov QWORD PTR [r15+104], rax
 	mov rdi, r15
 	add rdi, 96
 	mov rsi, r12
-	mov r10d, 0
+	xor r10d, r10d
 212:
 	movzx eax, BYTE PTR [rsi+r10*1]
 	mov BYTE PTR [rdi+r10*1], al
@@ -99,7 +99,7 @@ vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx:
 	jmp 211f
 210:
 211:
-	mov ebx, 0
+	xor ebx, ebx
 	mov rbp, QWORD PTR [r15+216]
 	mov rax, rbx
 	add rax, rax
@@ -145,12 +145,12 @@ vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx:
 	mov DWORD PTR [r14+52], ecx
 	mov DWORD PTR [r14+56], edx
 	mov DWORD PTR [r14+60], esi
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r14+16], rax
 	mov QWORD PTR [r14+24], rax
 	mov r12, QWORD PTR [r15+232]
 	mov rbp, QWORD PTR [r15+184]
-	mov ebx, 0
+	xor ebx, ebx
 	mov rdx, r12
 	mov rcx, rbp
 	shr rcx, 4
@@ -173,13 +173,13 @@ vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx:
 	mov rcx, rbp
 	test rcx, rcx
 	je 215f
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+96], rax
 	mov QWORD PTR [r15+104], rax
 	mov rdi, r15
 	add rdi, 96
 	mov rsi, r12
-	mov r10d, 0
+	xor r10d, r10d
 217:
 	movzx eax, BYTE PTR [rsi+r10*1]
 	mov BYTE PTR [rdi+r10*1], al
@@ -236,7 +236,7 @@ vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx:
 	mov QWORD PTR [r15+224], rbx
 	mov r12, QWORD PTR [r15+200]
 	mov rbp, QWORD PTR [r15+208]
-	mov ebx, 0
+	xor ebx, ebx
 	mov rdx, r12
 	mov rcx, rbp
 	shr rcx, 4
@@ -259,13 +259,13 @@ vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx:
 	mov rcx, rbp
 	test rcx, rcx
 	je 222f
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+96], rax
 	mov QWORD PTR [r15+104], rax
 	mov rdi, r15
 	add rdi, 96
 	mov rsi, r12
-	mov r10d, 0
+	xor r10d, r10d
 224:
 	movzx eax, BYTE PTR [rsi+r10*1]
 	mov BYTE PTR [rdi+r10*1], al
@@ -324,7 +324,7 @@ vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx:
 	call {vg_aes_ctr32_aesni}
 	mov rbx, QWORD PTR [r15+224]
 	mov rsi, QWORD PTR [rsp+24]
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+256], rax
 	mov QWORD PTR [r15+264], rax
 	mov rdi, r15
@@ -332,7 +332,7 @@ vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx:
 	mov rcx, rbx
 	cmp rcx, 16
 	je 225f
-	mov r10d, 0
+	xor r10d, r10d
 227:
 	movzx eax, BYTE PTR [rsi+r10*1]
 	mov BYTE PTR [rdi+r10*1], al
@@ -346,7 +346,7 @@ vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx:
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], r10
 226:
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+240], rax
 	mov QWORD PTR [r15+248], rax
 	mov rdi, r15
@@ -356,7 +356,7 @@ vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx:
 	mov rcx, rbx
 	cmp rcx, 16
 	je 228f
-	mov r10d, 0
+	xor r10d, r10d
 230:
 	movzx eax, BYTE PTR [rsi+r10*1]
 	mov BYTE PTR [rdi+r10*1], al
@@ -389,7 +389,7 @@ vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx:
 	mov rbx, QWORD PTR [r15+200]
 	test rbp, rbp
 	je 233f
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r14+64], rax
 	mov QWORD PTR [r14+72], rax
 	mov rdi, r13
@@ -406,7 +406,7 @@ vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx:
 	mov rsi, r14
 	add rsi, 64
 	mov rcx, rbp
-	mov r10d, 0
+	xor r10d, r10d
 235:
 	movzx eax, BYTE PTR [rbx+r10*1]
 	movzx r11d, BYTE PTR [rsi+r10*1]
@@ -424,7 +424,7 @@ vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx:
 	mov rax, QWORD PTR [r15+216]
 	jmp 25f
 24:
-	mov eax, 0
+	xor eax, eax
 25:
 	mov rbx, QWORD PTR [r15+128]
 	mov rbp, QWORD PTR [r15+136]

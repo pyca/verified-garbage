@@ -21,7 +21,7 @@ jmp 21f
 21:
 .base64 "TInmSInpSIPhD0iFyQ=="
 je 23f
-.base64 "TIn/SIHHgAAAAGYP7//zD38/QboAAAAA"
+.base64 "TIn/SIHHgAAAAGYP7//zD38/RTHS"
 25:
 .base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
 jne 25b

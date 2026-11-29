@@ -513,7 +513,7 @@ theorem passTail_ok (s : State) :
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   refine ⟨_, by
     simp only [reduceCtorEq, ↓reduceIte, Nat.reducePow, BitVec.reduceSignExtend, passTail, runBlock_cons, runStep_some, runBlock_nil, exec,
-      execAlu, readSrc, readSrc32, Option.bind_some, Option.map_some, gpr_setReg, gpr_arithFlags,
+      execAlu, readSrc, readSrc32, execAlu32_xor_self, Option.bind_some, Option.map_some, gpr_setReg, gpr_arithFlags,
       State.setReg32]
     rfl, ?_⟩
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl, rfl, rfl⟩

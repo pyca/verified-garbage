@@ -203,7 +203,7 @@ def tail (md : Mode) : Prog isa :=
 /-- A pass over the `r12` whole blocks at `r11`, the offset in `xmm12`:
 groups of eight (`k` in `r13`, with `C[8]` for each), then the tail. -/
 def pass (md : Mode) : Prog isa :=
-  .seq (.block [.mov .r13 (.imm 0), .alu .cmp .r12 (.imm 8)])
+  .seq (.block [.alu32 .xor .r13 (.reg .r13), .alu .cmp .r12 (.imm 8)])
     (.seq (.ite .b (.block [])
         (.loop (.seq c8 (.seq (group md 8)
           (.block [addi .r13 1, .alu .sub .r12 (.imm 8), .alu .cmp .r12 (.imm 8)]))) .ae))

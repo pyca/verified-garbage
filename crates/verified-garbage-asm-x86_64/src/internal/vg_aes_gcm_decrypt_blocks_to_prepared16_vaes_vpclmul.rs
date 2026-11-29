@@ -49,7 +49,7 @@ jmp 21f
 21:
 .base64 "TItcJBhNi0MoTInASYPgD0wpwEgBwEgBwEgBwEgBwEiJwUkDQyBJiUMgSQNLMEmJSzBNiUMoTItcJBhJi0soSIXJ"
 je 211f
-.base64 "SYtzIEmLezBBugAAAAA="
+.base64 "SYtzIEmLezBFMdI="
 213:
 .base64 "80IPbwQW80IPfwQXSYPCEEiD6QE="
 jne 213b

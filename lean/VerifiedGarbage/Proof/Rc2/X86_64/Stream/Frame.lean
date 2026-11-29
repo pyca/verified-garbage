@@ -234,13 +234,13 @@ theorem checkIv_ok (s : State) :
     simp only [gpr_arithFlags, gpr_setReg_of_ne _ _ hr'.1]
 
 theorem zero_ok (s : State) :
-    ∃ s', runBlock isa [.mov32 .rax (.imm 0)] s = some s' ∧ s'.gpr .rax = BitVec.ofNat 64 0 ∧ Keep [.rax, .r10] s s' := by
+    ∃ s', runBlock isa [.alu32 .xor .rax (.reg .rax)] s = some s' ∧ s'.gpr .rax = BitVec.ofNat 64 0 ∧ Keep [.rax, .r10] s s' := by
   refine ⟨_, by
-    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, State.setReg32, Option.map_some]
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu32_xor_self, State.setReg32]
     rfl, ?_⟩
   refine ⟨by rw [gpr_setReg_self]; rfl, ⟨fun r' hr' => ?_, rfl, rfl, rfl⟩⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr'
-  simp only [gpr_setReg_of_ne _ _ hr'.1]
+  simp only [gpr_setReg_of_ne _ _ hr'.1, gpr_arithFlags]
 
 theorem keep_trans {s s' s'' : State} (h : Keep [.rax, .r10] s s') (h' : Keep [.rax, .r10] s' s'') :
     Keep [.rax, .r10] s s'' :=
@@ -418,7 +418,7 @@ def InitPost (σ s' : State) : Prop :=
     | .error e => ((s'.gpr .rax).setWidth 32).toNat = e.code
 
 theorem keyCall_ok (σ : State) (hs : initContract.pre σ) (hv : Valid σ) (t : State) (ht : KeyPre σ t) :
-    WP isa (.seq keyCall (.block [.mov32 .rax (.imm 0)])) t (InitPost σ) := by
+    WP isa (.seq keyCall (.block [.alu32 .xor .rax (.reg .rax)])) t (InitPost σ) := by
   obtain ⟨hpre, hc, hw⟩ := key_pre σ hs hv t ht
   simp only [keyRd, keyWr] at hpre hc hw
   obtain ⟨_, _, hrd, hwr, keyCtx, keyBuf, _, _, ctxBuf, _, _, retKey, _, retCtx, retBuf, _, stKey, _, stCtx, stBuf, _,
@@ -546,7 +546,7 @@ theorem init_constantTime : ConstantTime isa initContract.pre initContract.pub i
     rintro s₁ s₂ ⟨-, σ₁, σ₂, hp, ⟨k₁, z₁, -⟩, ⟨k₂, z₂, -⟩⟩
     exact ⟨σ₁, σ₂, hp, k₁, k₂, z₁, z₂⟩
   change RelCT isa InitRelI (.seq checks (.ite .ne (.block []) (.seq (.block initArgs)
-    (.seq keyCall (.block [.mov32 .rax (.imm 0)]))))) (fun _ _ => True)
+    (.seq keyCall (.block [.alu32 .xor .rax (.reg .rax)]))))) (fun _ _ => True)
   refine chk.seq (RelCT.exists_ fun σ₁ => RelCT.exists_ fun σ₂ => ?_)
   by_cases hI : InitRelI σ₁ σ₂
   swap

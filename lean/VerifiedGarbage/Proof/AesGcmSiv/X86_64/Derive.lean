@@ -94,13 +94,13 @@ theorem shr1 (n : Nat) (hn : n < 2 ^ 64) : BitVec.ofNat 64 n >>> 1 = BitVec.ofNa
 `rounds / 2 − 1`. -/
 theorem derInit_ok {K W SP : Addr} {σ : State} (E : Env K W SP σ) {R : Nat} (hR : R = 10 ∨ R = 14)
     {N A D : Addr} {al n : Nat} (S : Slots W R N A D al n σ.mem) :
-    WP isa (.block (([.mov32 .rbx (imm 0)] : List Instr) ++ ptr .rdi .r15 revO ++
+    WP isa (.block (([.alu32 .xor .rbx (.reg .rbx)] : List Instr) ++ ptr .rdi .r15 revO ++
       ([.mov .rbp (.mem (at_ .r15 roundsO)), .shift .shr .rbp 1, .alu .sub .rbp (imm 1)] : List Instr))) σ
       (BInv K W SP σ N (R / 2 - 1) 0) := by
   have h15 := E.r15
   have rR := S.rounds
   have rr := E.perm.wR (show 200 + 8 ≤ 3816 by decide)
-  obtain ⟨t, run, hm, bx, bp, hdi, hg, hrd, hwr⟩ : ∃ t : State, runBlock isa ([.mov32 .rbx (imm 0)] ++ ptr .rdi .r15 revO ++
+  obtain ⟨t, run, hm, bx, bp, hdi, hg, hrd, hwr⟩ : ∃ t : State, runBlock isa ([.alu32 .xor .rbx (.reg .rbx)] ++ ptr .rdi .r15 revO ++
       [.mov .rbp (.mem (at_ .r15 roundsO)), .shift .shr .rbp 1, .alu .sub .rbp (imm 1)]) σ = some t ∧
       t.mem = σ.mem ∧ t.gpr .rbx = BitVec.ofNat 64 0 ∧ t.gpr .rbp = BitVec.ofNat 64 (R / 2 - 1) ∧
       t.gpr .rdi = W + BitVec.ofNat 64 488 ∧ (∀ r ∈ [Reg.r13, .r15, .rsp], t.gpr r = σ.gpr r) ∧

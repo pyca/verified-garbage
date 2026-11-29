@@ -28,7 +28,7 @@ vg_cmac_aes_absorb_aesni:
 	add rax, 1
 	jmp 21f
 20:
-	mov eax, 0
+	xor eax, eax
 21:
 	mov ecx, 16
 	sub rcx, rax
@@ -41,7 +41,7 @@ vg_cmac_aes_absorb_aesni:
 	mov rdx, rbx
 	add rdx, 288
 	add rdx, rax
-	mov r10d, 0
+	xor r10d, r10d
 	test rcx, rcx
 	je 24f
 26:
@@ -54,7 +54,7 @@ vg_cmac_aes_absorb_aesni:
 24:
 25:
 	add r13, rcx
-	mov r8d, 0
+	xor r8d, r8d
 	sub r14, rcx
 	je 27f
 	mov r8d, 1
@@ -69,7 +69,7 @@ vg_cmac_aes_absorb_aesni:
 	add rcx, 288
 	mov r9, r15
 	call {vg_cmac_aes_update_aesni}
-	mov r12d, 0
+	xor r12d, r12d
 	test r14, r14
 	je 29f
 	mov r12, r14
@@ -94,7 +94,7 @@ vg_cmac_aes_absorb_aesni:
 	mov rdx, rbx
 	add rdx, 288
 	mov rcx, r14
-	mov r10d, 0
+	xor r10d, r10d
 	test rcx, rcx
 	je 211f
 213:
@@ -174,7 +174,7 @@ vg_cmac_aes_absorb:
 	add rax, 1
 	jmp 21f
 20:
-	mov eax, 0
+	xor eax, eax
 21:
 	mov ecx, 16
 	sub rcx, rax
@@ -187,7 +187,7 @@ vg_cmac_aes_absorb:
 	mov rdx, rbx
 	add rdx, 288
 	add rdx, rax
-	mov r10d, 0
+	xor r10d, r10d
 	test rcx, rcx
 	je 24f
 26:
@@ -200,7 +200,7 @@ vg_cmac_aes_absorb:
 24:
 25:
 	add r13, rcx
-	mov r8d, 0
+	xor r8d, r8d
 	sub r14, rcx
 	je 27f
 	mov r8d, 1
@@ -215,7 +215,7 @@ vg_cmac_aes_absorb:
 	add rcx, 288
 	mov r9, r15
 	call {vg_cmac_aes_update}
-	mov r12d, 0
+	xor r12d, r12d
 	test r14, r14
 	je 29f
 	mov r12, r14
@@ -240,7 +240,7 @@ vg_cmac_aes_absorb:
 	mov rdx, rbx
 	add rdx, 288
 	mov rcx, r14
-	mov r10d, 0
+	xor r10d, r10d
 	test rcx, rcx
 	je 211f
 213:
@@ -428,7 +428,7 @@ vg_cmac_aes_init_vaes:
 	add rdx, 240
 	mov rcx, rbp
 	call {vg_cmac_aes_subkeys_vaes}
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+272], rax
 	mov QWORD PTR [rbx+280], rax
 	mov rbx, QWORD PTR [rbp+2176]
@@ -555,7 +555,7 @@ vg_cmac_aes_init_aesni:
 	add rdx, 240
 	mov rcx, rbp
 	call {vg_cmac_aes_subkeys_aesni}
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+272], rax
 	mov QWORD PTR [rbx+280], rax
 	mov rbx, QWORD PTR [rbp+2176]
@@ -689,7 +689,7 @@ vg_cmac_aes_init:
 	add rdx, 240
 	mov rcx, rbp
 	call {vg_cmac_aes_subkeys}
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+272], rax
 	mov QWORD PTR [rbx+280], rax
 	mov rbx, QWORD PTR [rbp+2176]

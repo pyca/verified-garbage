@@ -678,7 +678,7 @@ vg_cmac_triple_des_block:
 	mov eax, 128
 	sub rax, rbx
 	add r14, rax
-	mov eax, 0
+	xor eax, eax
 	sub rax, rbx
 	mov rbx, rax
 	mov rax, r12

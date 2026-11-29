@@ -78,7 +78,7 @@ pub(crate) unsafe extern "sysv64" fn vg_camellia_ctr_final(schedule: *const [u8;
 call {vg_camellia_ctr_core}
 .base64 "TYX2"
 je 20f
-.base64 "TIn4QboAAAAATIlQMEyJUDhIid9Iie5MieJIicFIg8EwQbgBAAAA"
+.base64 "TIn4RTHSTIlQMEyJUDhIid9Iie5MieJIicFIg8EwQbgBAAAA"
 call {vg_camellia_ctr_core}
 .base64 "TIn4SIPAMA=="
 22:

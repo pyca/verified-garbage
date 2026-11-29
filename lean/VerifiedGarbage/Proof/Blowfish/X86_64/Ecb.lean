@@ -720,12 +720,12 @@ theorem lookup_run {sch : Reg} {S : Addr} {s : State} (E : LookEnv sch S s) {j :
   obtain ⟨t₂, r₂, k₂, x₂, g₂, e₂⟩ := loadConst_run t₁ (dst := kReg) (by decide) evenStart
   let pops : List XOp := (List.range 4).map fun b => .bin .pxor (accReg b) (accReg b)
   let t₃ := pops.foldl (fun t op => op.exec t) t₂
-  let t₄ := (t₃.setReg32 .r8 0).setReg32 .r9 16
+  let t₄ := ((arithFlags t₃ (0#32) false false).setReg32 .r8 0#32).setReg32 .r9 16
   obtain run₄ : runBlock isa (index (3 - j) ++ loadConst kReg evenStart ++
       (List.range 4).map (fun b => bin .pxor (accReg b) (accReg b)) ++
-      [.mov32 .r8 (.imm 0), .mov32 .r9 (.imm 16)]) s = some t₄ := by
+      [.alu32 .xor .r8 (.reg .r8), .mov32 .r9 (.imm 16)]) s = some t₄ := by
     refine cat_run (cat_run (cat_run (by rw [index_eq]; exact runXops iops s) r₂) (runXops pops t₂)) ?_
-    rw [runBlock_cons, exec_mov32_imm, runStep_some, runBlock_cons, exec_mov32_imm, runStep_some, runBlock_nil]
+    rw [runBlock_cons, exec, execAlu32_xor_self, runStep_some, runBlock_cons, exec_mov32_imm, runStep_some, runBlock_nil]
   -- what the init leaves
   obtain g₁ : t₁.gpr = s.gpr := by simp only [t₁, iops, List.foldl, XOp.exec, gpr_setXmm]
   obtain x₁ : ∀ d, d ≠ idxReg → t₁.xmm d = s.xmm d := fun d h => by
@@ -740,17 +740,17 @@ theorem lookup_run {sch : Reg} {S : Addr} {s : State} (E : LookEnv sch S s) {j :
     obtain h9 : d ≠ .xmm9 := fun e => hd (by rw [e]; decide)
     obtain h10 : d ≠ .xmm10 := fun e => hd (by rw [e]; decide)
     obtain h11 : d ≠ .xmm11 := fun e => hd (by rw [e]; decide)
-    simp only [t₄, t₃, pops_eq, List.foldl, XOp.exec, State.setReg32, xmm_setReg, xmm_setXmm_of_ne _ _ h8,
+    simp only [t₄, t₃, pops_eq, List.foldl, XOp.exec, State.setReg32, xmm_setReg, xmm_arithFlags, xmm_setXmm_of_ne _ _ h8,
       xmm_setXmm_of_ne _ _ h9, xmm_setXmm_of_ne _ _ h10, xmm_setXmm_of_ne _ _ h11]
     rw [x₂ _ h2 h3, x₁ _ h1]
   obtain a₄ : ∀ b < 4, t₄.xmm (accReg b) = 0 := fun b hb => by
     rcases (by omega_using [hb] : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3) with rfl | rfl | rfl | rfl <;>
-      simp (disch := decide) only [t₄, t₃, pops_eq, List.foldl, XOp.exec, State.setReg32, xmm_setReg,
+      simp (disch := decide) only [t₄, t₃, pops_eq, List.foldl, XOp.exec, State.setReg32, xmm_setReg, xmm_arithFlags,
         xmm_setXmm_of_ne, xmm_setXmm_self, accReg, List.getD_cons_zero, List.getD_cons_succ, reduceXBinOpEval,
         BitVec.xor_self] <;> rfl
   obtain xs₄ : ∀ d, d ≠ .xmm8 → d ≠ .xmm9 → d ≠ .xmm10 → d ≠ .xmm11 → t₄.xmm d = t₂.xmm d :=
     fun d h8 h9 h10 h11 => by
-      simp only [t₄, t₃, pops_eq, List.foldl, XOp.exec, State.setReg32, xmm_setReg, xmm_setXmm_of_ne _ _ h8,
+      simp only [t₄, t₃, pops_eq, List.foldl, XOp.exec, State.setReg32, xmm_setReg, xmm_arithFlags, xmm_setXmm_of_ne _ _ h8,
         xmm_setXmm_of_ne _ _ h9, xmm_setXmm_of_ne _ _ h10, xmm_setXmm_of_ne _ _ h11]
   obtain i₄ : t₄.xmm idxReg = bcast x := by
     rw [xs₄ _ (by decide) (by decide) (by decide) (by decide), x₂ _ (by decide) (by decide), hidx]
@@ -759,15 +759,15 @@ theorem lookup_run {sch : Reg} {S : Addr} {s : State} (E : LookEnv sch S s) {j :
     refine ext_word fun w hw => ?_
     rw [evenStart, rowK, word_ofWords _ hw, word_ofWords _ hw, Nat.mul_zero, Nat.zero_add]
   obtain g₄ : ∀ g, g ≠ .r8 → g ≠ .r9 → g ≠ .r11 → t₄.gpr g = s.gpr g := fun g h8 h9 h11 => by
-    simp only [t₄, State.setReg32, gpr_setReg_of_ne _ _ h9, gpr_setReg_of_ne _ _ h8, t₃, pops_eq, List.foldl,
+    simp only [t₄, State.setReg32, gpr_setReg_of_ne _ _ h9, gpr_setReg_of_ne _ _ h8, gpr_arithFlags, t₃, pops_eq, List.foldl,
       XOp.exec, gpr_setXmm]
     rw [g₂ _ h11, g₁]
   obtain r8₄ : t₄.gpr .r8 = BitVec.ofNat 64 (16 * 0) := by
     simp only [t₄, State.setReg32, gpr_setReg_of_ne _ _ (show Reg.r8 ≠ Reg.r9 by decide), gpr_setReg_self]; rfl
   obtain r9₄ : t₄.gpr .r9 = BitVec.ofNat 64 (16 - 0) := by
     simp only [t₄, State.setReg32, gpr_setReg_self]; rfl
-  obtain e₄ : t₄ = { s with gpr := t₄.gpr, xmm := t₄.xmm } := by
-    simp only [t₄, t₃, pops_eq, List.foldl, XOp.exec, State.setReg32, State.setReg, State.setXmm]
+  obtain e₄ : t₄ = { s with gpr := t₄.gpr, xmm := t₄.xmm, cf := t₄.cf, zf := t₄.zf, sf := t₄.sf, of := t₄.of } := by
+    simp only [t₄, t₃, pops_eq, List.foldl, XOp.exec, State.setReg32, State.setReg, arithFlags, State.setFlags, State.setXmm]
     rw [e₂]; simp only [t₁, iops, List.foldl, XOp.exec, State.setXmm]
   obtain hrd₄ : t₄.rd = s.rd := by rw [e₄]
   obtain hwr₄ : t₄.wr = s.wr := by rw [e₄]

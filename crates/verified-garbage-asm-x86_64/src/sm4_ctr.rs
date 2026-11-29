@@ -68,7 +68,7 @@ pub(crate) unsafe extern "sysv64" fn vg_sm4_ctr_final(schedule: *const [u8; 128]
 call {vg_sm4_ctr_core}
 .base64 "TYX2"
 je 20f
-.base64 "TIn4QboAAAAATIlQMEyJUDhIid9MieZIicJIg8IwuQEAAAA="
+.base64 "TIn4RTHSTIlQMEyJUDhIid9MieZIicJIg8IwuQEAAAA="
 call {vg_sm4_ctr_core}
 .base64 "TIn4SIPAMA=="
 22:

@@ -42,7 +42,7 @@ apply. On 512-bit registers the short path is faster for less text, and
 `any` is false; on 128- and 256-bit ones, which have no short path, the
 path is faster at every length, and `any` is true. -/
 def cond (any : Bool := false) : Prog isa :=
-  .seq (.block [.mov32 .rax (imm 0), .alu .cmp .rbp (imm 12)])
+  .seq (.block [.alu32 .xor .rax (.reg .rax), .alu .cmp .rbp (imm 12)])
   (.seq (.ite .ne (.block [])
       (.seq (.block [.mov .rcx (.mem (at_ .r15 alenO)), .alu .cmp .rcx (imm 17)])
         (.ite .ae (.block []) (condLen any))))
@@ -50,7 +50,7 @@ def cond (any : Bool := false) : Prog isa :=
 
 /-- The additional data, `rcx` bytes (1 to 16), padded with zeros in `T`. -/
 def aadPad : Prog isa :=
-  .seq (.block (([.mov32 .rax (imm 0), .store (at_ .r15 tO) .rax, .store (at_ .r15 (tO + 8)) .rax] : List Instr) ++
+  .seq (.block (([.alu32 .xor .rax (.reg .rax), .store (at_ .r15 tO) .rax, .store (at_ .r15 (tO + 8)) .rax] : List Instr) ++
       ptr .rdi .r15 tO ++ ([.mov .rsi (.mem (at_ .r15 aadO))] : List Instr)))
     copyLoop
 

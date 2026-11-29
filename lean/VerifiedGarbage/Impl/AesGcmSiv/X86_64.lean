@@ -149,7 +149,7 @@ def deriveBlock : List Instr :=
 /-- The `rbp` blocks `little_endian_uint32(i) ‖ nonce` from `W + revO`, for
 `i` from 0. -/
 def deriveBlocks : Prog isa :=
-  .seq (.block (([.mov32 .rbx (imm 0)] : List Instr) ++ ptr .rdi .r15 revO ++
+  .seq (.block (([.alu32 .xor .rbx (.reg .rbx)] : List Instr) ++ ptr .rdi .r15 revO ++
       ([.mov .rbp (.mem (at_ .r15 roundsO)), .shift .shr .rbp 1, .alu .sub .rbp (imm 1)] : List Instr)))
     (.loop (.block (deriveBlock ++ ([.alu .add .rdi (imm 16), .alu .add .rbx (imm 1), .alu .cmp .rbx (.reg .rbp)] :
       List Instr))) .ne)
@@ -188,7 +188,7 @@ little-endian number), in GHASH's order at `W + hO`, and its accumulator
 zeroed. -/
 def hkey : List Instr :=
   ([.mov .rax (.mem (at_ .r15 akO)), .mov .rdx (.mem (at_ .r15 (akO + 8))), .mov .rcx (.reg .rax),
-    .alu .and .rcx (imm 1), .mov32 .r8 (imm 0), .alu .sub .r8 (.reg .rcx), .shift .shr .rax 1,
+    .alu .and .rcx (imm 1), .alu32 .xor .r8 (.reg .r8), .alu .sub .r8 (.reg .rcx), .shift .shr .rax 1,
     .mov .rcx (.reg .rdx), .alu .and .rcx (imm 1), .shift .ror .rcx 1, .alu .or .rax (.reg .rcx), .shift .shr .rdx 1,
     .movImm64 .rcx 0xE100000000000000, .alu .and .rcx (.reg .r8), .alu .xor .rdx (.reg .rcx), .bswap .rdx,
     .bswap .rax] : List Instr) ++ store2 (at_ .r15 hO) .rdx .rax ++ zero16 yO
@@ -387,8 +387,8 @@ def cmp : List Instr :=
 /-- Every byte of the data ANDed with `0 − ok` (`maskTail`): its whole
 blocks, then the rest. -/
 def mask : Prog isa :=
-  .seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .mov32 .r11 (imm 0),
-      .alu .sub .r11 (.mem (at_ .r15 okO)), .mov32 .r10 (imm 0), .mov .rcx (.reg .rbp),
+  .seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .alu32 .xor .r11 (.reg .r11),
+      .alu .sub .r11 (.mem (at_ .r15 okO)), .alu32 .xor .r10 (.reg .r10), .mov .rcx (.reg .rbp),
       .shift .shr .rcx 4, .alu .test .rcx (.reg .rcx)])
     maskTail
 

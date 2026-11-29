@@ -127,7 +127,7 @@ theorem flushS_ok {H : Block} {x : List Byte} {s : State} (h : FlIn Ctx St W SP 
   · have h0 : x.length % 16 ≠ 0 := by simpa using hf
     have h13 := he₁.r13; have h14 := he₁.r14; have h15 := he₁.r15
     obtain ⟨s₂, run₂, hm₂, hdi, hsi, hcx, hg₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa
-        ([.mov32 .rax (imm 0), .store (at_ .r14 64) .rax, .store (at_ .r14 72) .rax] ++
+        ([.alu32 .xor .rax (.reg .rax), .store (at_ .r14 64) .rax, .store (at_ .r14 72) .rax] ++
           ptr .rdi .r14 64 ++ ptr .rsi .r14 32 ++ [.mov .rcx (.reg .rbx)]) s₁ = some s₂ ∧
         s₂.mem = (s.mem.writeW (St + BitVec.ofNat 64 64) (0 : BitVec 64)).writeW
           (St + BitVec.ofNat 64 64 + BitVec.ofNat 64 8) (0 : BitVec 64) ∧
@@ -138,11 +138,11 @@ theorem flushS_ok {H : Block} {x : List Byte} {s : State} (h : FlIn Ctx St W SP 
       have w₁ := in_off he₁.perm.st (show 64 + 8 ≤ 80 by decide) (by decide)
       have w₂ := in_off he₁.perm.st (show 72 + 8 ≤ 80 by decide) (by decide)
       refine ⟨_, by xrun [h14, w₁, w₂], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · simp only [mem_setReg, add_ofNat_assoc, hm₁]; rfl
-      · simp [gpr_setReg, h14]
-      · simp [gpr_setReg, h14]
-      · simp [gpr_setReg, hg₁, hbx]
-      · intro r a b c d; simp [gpr_setReg, a, b, c, d, hg₁]
+      · simp only [mem_setReg, mem_arithFlags, add_ofNat_assoc, hm₁]; rfl
+      · simp [gpr_setReg, gpr_arithFlags, h14]
+      · simp [gpr_setReg, gpr_arithFlags, h14]
+      · simp [gpr_setReg, gpr_arithFlags, hg₁, hbx]
+      · intro r a b c d; simp [gpr_setReg, gpr_arithFlags, a, b, c, d, hg₁]
       · simp [rd_setReg, rd_arithFlags, hrd₁]
       · simp [wr_setReg, wr_arithFlags, hwr₁]
     refine WP.seq (WP.of_runBlock ⟨s₂, run₂, ?_⟩)

@@ -434,11 +434,11 @@ theorem invWord_ok (z : Spec.Idea.Schedule) {n : Nat} (hn : n < 52) (t : State) 
       rw [RegUpd.gpr_setReg_of_ne _ _ (by intro h; subst h; exact hq (by decide))]; rfl
   | neg =>
     obtain ⟨t₁, h₁, v₁, e₁⟩ := loadKey_run z .r11 hk t hz
-    obtain ⟨t₂, h₂, v₂, e₂⟩ : ∃ t₂, runBlock isa [.mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .r11),
+    obtain ⟨t₂, h₂, v₂, e₂⟩ : ∃ t₂, runBlock isa [.alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .r11),
         .alu .and .rdx (.imm 0xffff)] t₁ = some t₂ ∧
         t₂.gpr .rdx = (0 - t₁.gpr .r11) &&& 65535 ∧ Keep [.rdx] t₁ t₂ := by
-      simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, readSrc32, isa,
-        Option.map_some, Option.bind_some, signExtend_mask, State.setReg32, RegUpd.gpr_setReg,
+      simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, RegUpd.execAlu32_xor_self, isa,
+        Option.bind_some, signExtend_mask, State.setReg32, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags,
         reduceCtorEq, ↓reduceIte, Option.some.injEq, exists_eq_left']
       refine ⟨by rfl, keep_reg_of (fun q hq => ?_) rfl rfl rfl⟩
       simp only [List.mem_singleton] at hq

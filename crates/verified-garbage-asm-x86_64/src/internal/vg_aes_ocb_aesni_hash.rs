@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ocb_aesni_hash() {
     core::arch::naked_asm!(
-        r#".base64 "TYuf8AAAAE2Lp/gAAABJwewEZkUP7+RmRQ/v0knHxQAAAABJg/wI"
+        r#".base64 "TYuf8AAAAE2Lp/gAAABJwewEZkUP7+RmRQ/v0kUx7UmD/Ag="
 jb 20f
 22:
 .base64 "SYuHQAEAAEmLl0gBAABJiYdQAQAASYmXWAEAAE2J6UmDwQFJ98EBAAAA"
@@ -159,7 +159,7 @@ jmp 211f
 211:
 .base64 "TInbTYun+AAAAEmD5A8="
 je 252f
-.base64 "SDHASYmHgAAAAEmJh4gAAABMif5IgcaAAAAASMfBAAAAAA=="
+.base64 "SDHASYmHgAAAAEmJh4gAAABMif5IgcaAAAAAMck="
 254:
 .base64 "D7YEC4gEDkiDwQFMOeE="
 jne 254b

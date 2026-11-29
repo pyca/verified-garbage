@@ -115,7 +115,7 @@ def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .r15 d))
 
 /-- The 16 bytes at `W + d` zeroed. -/
 def zero16 (d : Nat) : List Instr :=
-  [.mov32 .rax (imm 0), .store (at_ .r15 d) .rax, .store (at_ .r15 (d + 8)) .rax]
+  [.alu32 .xor .rax (.reg .rax), .store (at_ .r15 d) .rax, .store (at_ .r15 (d + 8)) .rax]
 
 variable (u : Impl.CmacAes.X86_64.Update) (c : Ctr32)
 
@@ -214,7 +214,7 @@ def mac (y : Nat) : Prog isa :=
 /-- `Yᵣ ⊕ CIPH_K(Ctr₀)` at `W + y`, by `vg_aes_ctr32` on it with a copy of
 `Ctr₀` (which it increments). -/
 def tag (y : Nat) : Prog isa :=
-  .seq (.block ([.mov .rsi (.mem (at_ .r15 roundsO)), .mov32 .rax (imm 0)] ++ ctrAt ++ [.mov .rdi (.reg .r13)] ++
+  .seq (.block ([.mov .rsi (.mem (at_ .r15 roundsO)), .alu32 .xor .rax (.reg .rax)] ++ ctrAt ++ [.mov .rdi (.reg .r13)] ++
       ptr .rdx .r15 c1O ++ ptr .rcx .r15 y ++ [.mov32 .r8 (imm 1)] ++ ptr .r9 .r15 scrO))
     (callCtr c)
 
@@ -257,8 +257,8 @@ def ctr : Prog isa :=
 /-- Every byte of the data ANDed with `0 − ok` (`maskTail`): its whole
 blocks, then the rest. -/
 def mask : Prog isa :=
-  .seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .mov32 .r11 (imm 0),
-      .alu .sub .r11 (.mem (at_ .r15 okO)), .mov32 .r10 (imm 0), .mov .rcx (.reg .rbp),
+  .seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .alu32 .xor .r11 (.reg .r11),
+      .alu .sub .r11 (.mem (at_ .r15 okO)), .alu32 .xor .r10 (.reg .r10), .mov .rcx (.reg .rbp),
       .shift .shr .rcx 4, .alu .test .rcx (.reg .rcx)])
     maskTail
 

@@ -109,12 +109,12 @@ theorem stealPre_wp {s : State} (hr12 : s.gpr .r12 = D s₀) (hrax : s.gpr .rax 
     WP isa (.block stealPre) s Q := by
   rw [stealPre, WP.block_append_iff]
   obtain ⟨s₁, run₁, rdx₁, g₁, mem₁, rd₁, wr₁⟩ := lastAddr_ok s
-  refine WP.of_runBlock ⟨s₁, run₁, WP.of_runBlock ⟨s₁.setReg .rcx (BitVec.setWidth 64 (0 : BitVec 32)), by
-    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, Option.map_some, State.setReg32], ?_⟩⟩
-  refine h _ ?_ (by simp [gpr_setReg]) (fun r h₁ h₂ => ?_) (by rw [mem_setReg, mem₁]) (by rw [rd_setReg, rd₁])
-    (by rw [wr_setReg, wr₁])
-  · rw [gpr_setReg_of_ne _ _ (by decide), rdx₁, hr12, hrax, last_eq _ hp.m_pos (by have := hp.m_lt; omega_using [this])]
-  · rw [gpr_setReg_of_ne _ _ h₂, g₁ r h₁]
+  refine WP.of_runBlock ⟨s₁, run₁, WP.of_runBlock ⟨(arithFlags s₁ (0#32) false false).setReg .rcx (BitVec.setWidth 64 0#32), by
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu32_xor_self, State.setReg32], ?_⟩⟩
+  refine h _ ?_ (by simp [gpr_setReg]) (fun r h₁ h₂ => ?_) (by rw [mem_setReg, mem_arithFlags, mem₁])
+    (by rw [rd_setReg, rd_arithFlags, rd₁]) (by rw [wr_setReg, wr_arithFlags, wr₁])
+  · rw [gpr_setReg_of_ne _ _ (by decide), gpr_arithFlags, rdx₁, hr12, hrax, last_eq _ hp.m_pos (by have := hp.m_lt; omega_using [this])]
+  · rw [gpr_setReg_of_ne _ _ h₂, gpr_arithFlags, g₁ r h₁]
 
 /-- After `split`, following the call on the whole blocks. -/
 structure SplitPost (enc : Bool) (s₀ : State) (N : Nat) (s : State) : Prop where

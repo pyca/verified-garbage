@@ -91,7 +91,7 @@ theorem DB.agree {K W SP : Addr} (L : Lay K W SP) {R : Nat} {N A D : Addr} {al n
   · rw [I₁.rbp, I₂.rbp]
   · rw [I₁.rdi, I₂.rdi]
 
-theorem dbInit_check : ∃ hc, (taint.check (sivT []) (.block (([.mov32 .rbx (imm 0)] : List Instr) ++
+theorem dbInit_check : ∃ hc, (taint.check (sivT []) (.block (([.alu32 .xor .rbx (.reg .rbx)] : List Instr) ++
     ptr .rdi .r15 revO ++ ([.mov .rbp (.mem (at_ .r15 roundsO)), .shift .shr .rbp 1, .alu .sub .rbp (imm 1)] :
       List Instr))) hc).isSome = true :=
   ⟨_, by taint_decide⟩

@@ -150,7 +150,7 @@ vg_camellia_expand_key:
 23:
 	jmp 21f
 20:
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r9+3032], rax
 	mov QWORD PTR [r9+3040], rax
 21:

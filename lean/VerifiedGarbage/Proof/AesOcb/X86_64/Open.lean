@@ -124,7 +124,7 @@ theorem cmp_ok {K W SP : Addr} {s : State} {wn : Nat} (E : EnvN K W SP wn s) {tl
   have r₀ := E.perm.wR6 hwn hwlt (show 224 + 8 ≤ 640 by decide)
   simp only [tlO] at htl
   obtain ⟨s₁, run₁, rdx₁, rcx₁, r12₁, m₁, g₁, rd₁, wr₁⟩ : ∃ s₁, runBlock isa
-      [.alu .xor .rdx (.reg .rdx), .mov .rcx (.imm 0), ld .r12 .r15 tlO] s = some s₁ ∧
+      [.alu .xor .rdx (.reg .rdx), .alu32 .xor .rcx (.reg .rcx), ld .r12 .r15 tlO] s = some s₁ ∧
       s₁.gpr .rdx = 0#64 ∧ s₁.gpr .rcx = BitVec.ofNat 64 0 ∧ s₁.gpr .r12 = BitVec.ofNat 64 tl ∧ s₁.mem = s.mem ∧
       (∀ r, r ≠ .rdx → r ≠ .rcx → r ≠ .r12 → s₁.gpr r = s.gpr r) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
     refine ⟨_, by orun [E.r15, r₀, htl], ?_, ?_, ?_, ?_, fun r h₁ h₂ h₃ => ?_, ?_, ?_⟩
@@ -412,7 +412,7 @@ theorem mask_ok {K W SP : Addr} {s : State} {wn : Nat} (E : EnvN K W SP wn s) {D
   obtain ⟨s₁, run₁, m₁, h3₁, h12₁, hdx₁, h1₁, h8₁, zf₁, x6₁, g₁, rd₁, wr₁⟩ : ∃ s₁, runBlock isa
       [ld .rbx .r15 dataO, ld .r12 .r15 lenO, .alu .xor .rdx (.reg .rdx),
         .alu .sub .rdx (.mem (at_ .r15 tagO)), .xop (.movq .xmm6 .rdx), .xop (.bin .punpcklqdq .xmm6 .xmm6),
-        .mov .rcx (.imm 0), mvr .r8 .r12, .shift .shr .r8 4, .alu .test .r8 (.reg .r8)] s = some s₁ ∧
+        .alu32 .xor .rcx (.reg .rcx), mvr .r8 .r12, .shift .shr .r8 4, .alu .test .r8 (.reg .r8)] s = some s₁ ∧
       s₁.mem = s.mem ∧ s₁.gpr .rbx = D ∧ s₁.gpr .r12 = BitVec.ofNat 64 n ∧
       s₁.gpr .rdx = 0 - (if c then 1#64 else 0#64) ∧ s₁.gpr .rcx = BitVec.ofNat 64 0 ∧
       s₁.gpr .r8 = BitVec.ofNat 64 (n / 16) ∧ s₁.zf = some (decide (n / 16 = 0)) ∧ s₁.xmm .xmm6 = maskX c ∧
@@ -600,9 +600,9 @@ theorem open_wp' (v : BlocksImpl) {s : State} {K W SP N A D : Addr} {R nl al n t
       s₈.gpr .rax = (if c then 1#64 else 0#64) ∧ s₈.mem = s₇.mem ∧ (∀ r, r ≠ .rax → s₈.gpr r = s₇.gpr r) ∧
       s₈.rd = s₇.rd ∧ s₈.wr = s₇.wr := by
     refine ⟨_, by orun [E₇.r15, r₀, ok₇], ?_, ?_, fun r h => ?_, ?_, ?_⟩
-    · simp only [gpr_setReg, ite_true]
+    · simp only [gpr_setReg, gpr_arithFlags, ite_true]
     · rfl
-    · simp only [gpr_setReg, h, ite_false]
+    · simp only [gpr_setReg, gpr_arithFlags, h, ite_false]
     all_goals rfl
   obtain E₈ : Env K W SP s₈ := E₇.keep (fun r hr => g₈ r (by simp at hr; rcases hr with rfl | rfl | rfl <;> decide))
     rd₈ wr₈

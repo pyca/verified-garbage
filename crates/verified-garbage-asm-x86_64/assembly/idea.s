@@ -406,14 +406,14 @@ vg_idea_invert_key:
 	mov r10, rdx
 	mov r11, QWORD PTR [rdi+96]
 	shr r11, 16
-	mov edx, 0
+	xor edx, edx
 	sub rdx, r11
 	and rdx, 65535
 	shl rdx, 16
 	or r10, rdx
 	mov r11, QWORD PTR [rdi+96]
 	shr r11, 32
-	mov edx, 0
+	xor edx, edx
 	sub rdx, r11
 	and rdx, 65535
 	shl rdx, 32
@@ -524,14 +524,14 @@ vg_idea_invert_key:
 	shl rdx, 32
 	or r10, rdx
 	mov r11, QWORD PTR [rdi+88]
-	mov edx, 0
+	xor edx, edx
 	sub rdx, r11
 	and rdx, 65535
 	shl rdx, 48
 	or r10, rdx
 	mov QWORD PTR [rsi+8], r10
 	mov r11, QWORD PTR [rdi+86]
-	mov edx, 0
+	xor edx, edx
 	sub rdx, r11
 	and rdx, 65535
 	mov r10, rdx
@@ -640,13 +640,13 @@ vg_idea_invert_key:
 	mov rdx, r9
 	mov r10, rdx
 	mov r11, QWORD PTR [rdi+76]
-	mov edx, 0
+	xor edx, edx
 	sub rdx, r11
 	and rdx, 65535
 	shl rdx, 16
 	or r10, rdx
 	mov r11, QWORD PTR [rdi+74]
-	mov edx, 0
+	xor edx, edx
 	sub rdx, r11
 	and rdx, 65535
 	shl rdx, 32
@@ -756,14 +756,14 @@ vg_idea_invert_key:
 	shl rdx, 32
 	or r10, rdx
 	mov r11, QWORD PTR [rdi+64]
-	mov edx, 0
+	xor edx, edx
 	sub rdx, r11
 	and rdx, 65535
 	shl rdx, 48
 	or r10, rdx
 	mov QWORD PTR [rsi+32], r10
 	mov r11, QWORD PTR [rdi+62]
-	mov edx, 0
+	xor edx, edx
 	sub rdx, r11
 	and rdx, 65535
 	mov r10, rdx
@@ -872,13 +872,13 @@ vg_idea_invert_key:
 	mov rdx, r9
 	mov r10, rdx
 	mov r11, QWORD PTR [rdi+52]
-	mov edx, 0
+	xor edx, edx
 	sub rdx, r11
 	and rdx, 65535
 	shl rdx, 16
 	or r10, rdx
 	mov r11, QWORD PTR [rdi+50]
-	mov edx, 0
+	xor edx, edx
 	sub rdx, r11
 	and rdx, 65535
 	shl rdx, 32
@@ -988,14 +988,14 @@ vg_idea_invert_key:
 	shl rdx, 32
 	or r10, rdx
 	mov r11, QWORD PTR [rdi+40]
-	mov edx, 0
+	xor edx, edx
 	sub rdx, r11
 	and rdx, 65535
 	shl rdx, 48
 	or r10, rdx
 	mov QWORD PTR [rsi+56], r10
 	mov r11, QWORD PTR [rdi+38]
-	mov edx, 0
+	xor edx, edx
 	sub rdx, r11
 	and rdx, 65535
 	mov r10, rdx
@@ -1104,13 +1104,13 @@ vg_idea_invert_key:
 	mov rdx, r9
 	mov r10, rdx
 	mov r11, QWORD PTR [rdi+28]
-	mov edx, 0
+	xor edx, edx
 	sub rdx, r11
 	and rdx, 65535
 	shl rdx, 16
 	or r10, rdx
 	mov r11, QWORD PTR [rdi+26]
-	mov edx, 0
+	xor edx, edx
 	sub rdx, r11
 	and rdx, 65535
 	shl rdx, 32
@@ -1220,14 +1220,14 @@ vg_idea_invert_key:
 	shl rdx, 32
 	or r10, rdx
 	mov r11, QWORD PTR [rdi+16]
-	mov edx, 0
+	xor edx, edx
 	sub rdx, r11
 	and rdx, 65535
 	shl rdx, 48
 	or r10, rdx
 	mov QWORD PTR [rsi+80], r10
 	mov r11, QWORD PTR [rdi+14]
-	mov edx, 0
+	xor edx, edx
 	sub rdx, r11
 	and rdx, 65535
 	mov r10, rdx
@@ -1336,13 +1336,13 @@ vg_idea_invert_key:
 	mov rdx, r9
 	mov r10, rdx
 	mov r11, QWORD PTR [rdi+2]
-	mov edx, 0
+	xor edx, edx
 	sub rdx, r11
 	and rdx, 65535
 	shl rdx, 16
 	or r10, rdx
 	mov r11, QWORD PTR [rdi+4]
-	mov edx, 0
+	xor edx, edx
 	sub rdx, r11
 	and rdx, 65535
 	shl rdx, 32

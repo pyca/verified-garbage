@@ -54,7 +54,7 @@ open VG.Impl.CmacTripleDes.X86_64 (at_)
 /-- The chaining value zeroed, and the arguments of
 `init(key = rdi, key_len = rsi, out = rdx, scratch = rcx)`. -/
 def initPre : List Instr :=
-  [.mov32 .rax (.imm 0), .store (at_ .rdi 400) .rax, .mov .rax (.reg .rdi), .mov .rdi (.reg .rsi),
+  [.alu32 .xor .rax (.reg .rax), .store (at_ .rdi 400) .rax, .mov .rax (.reg .rdi), .mov .rdi (.reg .rsi),
    .mov .rsi (.reg .rdx), .mov .rdx (.reg .rax)]
 
 /-- `stream_init` with the block function inlined, which the proofs run. -/
@@ -75,7 +75,7 @@ def copyBody : List Instr :=
 
 /-- The `rcx` bytes at `r13` (none if `rcx` is 0) copied to `rdx`. -/
 def copy : Prog isa :=
-  .seq (.block [.mov32 .r10 (.imm 0), .alu .test .rcx (.reg .rcx)])
+  .seq (.block [.alu32 .xor .r10 (.reg .r10), .alu .test .rcx (.reg .rcx)])
     (.ite .e (.block []) (.loop (.block copyBody) .ne))
 
 /-! ## `vg_cmac_triple_des_absorb` -/
@@ -93,7 +93,7 @@ def save : List Instr :=
 
 /-- The number of bytes held back for `count` (`rsi`, ZF set if it is 0), in `rax`. -/
 def held : Prog isa :=
-  .ite .e (.block [.mov32 .rax (.imm 0)])
+  .ite .e (.block [.alu32 .xor .rax (.reg .rax)])
     (.block [.mov .rax (.reg .rsi), .alu .sub .rax (.imm 1), .alu .and .rax (.imm 7),
       .alu .add .rax (.imm 1)])
 
@@ -117,7 +117,7 @@ def chain1 : Prog isa :=
 1 to 8 bytes (none if no data is left), and the arguments of `update` for
 them. -/
 def chain2 : Prog isa :=
-  .seq (.block [.mov32 .r12 (.imm 0), .alu .test .r14 (.reg .r14)])
+  .seq (.block [.alu32 .xor .r12 (.reg .r12), .alu .test .r14 (.reg .r14)])
     (.seq (.ite .e (.block [])
         (.block [.mov .r12 (.reg .r14), .alu .sub .r12 (.imm 1), .mov .rax (.reg .r12),
           .alu .and .rax (.imm 7), .alu .sub .r12 (.reg .rax)]))

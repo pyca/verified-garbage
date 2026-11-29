@@ -79,7 +79,7 @@ def setup : List Instr :=
 
 /-- The second tweak zeroed. -/
 def zeroZ : List Instr :=
-  [.mov32 .rax (.imm 0), .store (at_ .r15 zO) .rax, .store (at_ .r15 (zO + 8)) .rax]
+  [.alu32 .xor .rax (.reg .rax), .store (at_ .r15 zO) .rax, .store (at_ .r15 (zO + 8)) .rax]
 
 /-- The arguments of the whole-block encryption of the tweak with
 `tweak_schedule` (in `rsi`) from the zero tweak. -/
@@ -112,7 +112,7 @@ def lastAddr : List Instr := [.mov .rdx (.reg .r12), .alu .add .rdx (.reg .rax),
 
 /-- The swap's registers: the last whole block in `rdx`, the bytes after it
 in `r8` (from `split`) and the index in `rcx`. -/
-def stealPre : List Instr := lastAddr ++ [.mov32 .rcx (.imm 0)]
+def stealPre : List Instr := lastAddr ++ [.alu32 .xor .rcx (.reg .rcx)]
 
 def lo : MemOp := { base := .rdx, index := some .rcx }
 def hi : MemOp := { base := .rdx, index := some .rcx, disp := 16 }

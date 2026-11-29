@@ -95,7 +95,7 @@ def deriveKeep : List Instr :=
 /-- The message keys, 8 bytes per block, from `W + akO`. -/
 def derive : Prog isa :=
   .seq (.block (aesArgs [.mov .rdi (.reg .r13)] ++
-      ([.mov .rdx (.mem (at_ .r15 nonceO)), .mov32 .rbx (imm 0)] : List Instr)))
+      ([.mov .rdx (.mem (at_ .r15 nonceO)), .alu32 .xor .rbx (.reg .rbx)] : List Instr)))
     (.loop (.seq (.block derivePair) (.seq (aes [.xmm0, .xmm1]) (.block deriveKeep))) .ne)
 
 /-- The encryption key's schedule at `W + skO`: its length is
@@ -115,7 +115,7 @@ number), in `xmm7` as GHASH's registers hold it; then the reduction
 constant in `xmm1`, `H'` in `xmm3` and `Y = 0` in `xmm2`. -/
 def hkey : List Instr :=
   ([.mov .rax (.mem (at_ .r15 akO)), .mov .rdx (.mem (at_ .r15 (akO + 8))), .mov .rcx (.reg .rax),
-    .alu .and .rcx (imm 1), .mov32 .r8 (imm 0), .alu .sub .r8 (.reg .rcx), .shift .shr .rax 1,
+    .alu .and .rcx (imm 1), .alu32 .xor .r8 (.reg .r8), .alu .sub .r8 (.reg .rcx), .shift .shr .rax 1,
     .mov .rcx (.reg .rdx), .alu .and .rcx (imm 1), .shift .ror .rcx 1, .alu .or .rax (.reg .rcx), .shift .shr .rdx 1,
     .movImm64 .rcx 0xE100000000000000, .alu .and .rcx (.reg .r8), .alu .xor .rdx (.reg .rcx),
     .xop (.movq .xmm7 .rax), .xop (.movq .xmm11 .rdx), .xop (.bin .punpcklqdq .xmm7 .xmm11)] : List Instr) ++
