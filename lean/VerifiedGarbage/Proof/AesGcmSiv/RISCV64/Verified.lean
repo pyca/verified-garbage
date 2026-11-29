@@ -114,7 +114,7 @@ Untrusted: everything here is checked by Lean. As on PPC64LE
 (`Proof/AesCcm/RISCV64/Rel.lean`): the code between calls is related by the
 taint analysis, from the registers the environment pins to the same public
 values in both runs and those the correctness proofs pin (`rel_env`); each
-call by its callee's proof (`rel_ctr`, `rel_enc`, `rel_gh`, `rel_key`). What the next
+call by its callee's proof (`rel_enc`, `rel_gh`, `rel_key`). What the next
 piece needs of each run holds after every run of the previous one: by its
 correctness proof, or, for the registers code without calls does not write,
 by its instructions alone (`Runs.kept`).
@@ -127,7 +127,7 @@ namespace VG.Proof.AesGcmSiv.RISCV64
 open VG VG.RISCV64
 open VG.Proof.Gather.RISCV64 (Eq2 TT rel_taint)
 open VG.Proof.AesCcm.RISCV64 (Runs Runs.of_wp Runs.keep)
-open VG.Proof.AesGcm.RISCV64 (CtrCall GhCall KeyCall)
+open VG.Proof.AesGcm.RISCV64 (GhCall KeyCall)
 
 /-- The registers the environment pins. -/
 abbrev envRegs : List Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8]
@@ -182,11 +182,6 @@ theorem kept_saved {c : Cx} {s s' : State} (E : Env c s) (hrd : s'.rd = s.rd) (h
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide)⟩
 
 /-! ## The calls -/
-
-theorem rel_ctr {σ₁ σ₂ : State} {K C D S : Addr} {R n : Nat} (h₁ : CtrCall σ₁ K C D S R n)
-    (h₂ : CtrCall σ₂ K C D S R n) (hsp : σ₁.sp = σ₂.sp) :
-    RelCT isa (Eq2 σ₁ σ₂) Impl.AesGcm.RISCV64.ctrCall TT :=
-  Proof.AesGcm.RISCV64.ctr_rel fun a b hab => by obtain ⟨rfl, rfl⟩ := hab; exact ⟨K, C, D, S, R, n, h₁, h₂, hsp⟩
 
 theorem rel_gh [VG.Proof.Gcm.RISCV64.GhashLaw] {σ₁ σ₂ : State} {H Y D S : Addr} {n : Nat} (h₁ : GhCall σ₁ H Y D S n) (h₂ : GhCall σ₂ H Y D S n)
     (hsp : σ₁.sp = σ₂.sp) : RelCT isa (Eq2 σ₁ σ₂) Impl.AesGcm.RISCV64.ghCall TT :=
@@ -548,7 +543,6 @@ open VG VG.Impl.AesGcmSiv.RISCV64 VG.RISCV64
 open VG.RISCV64.Steps (wp_li)
 open VG.Proof.Gather.RISCV64 (Eq2 TT)
 open VG.Proof.AesCcm.RISCV64 (Runs Runs.of_wp Runs.mono Runs.and rel_seqR rel_of_eq2 rel_post)
-open VG.Proof.AesGcm.RISCV64 (CtrCall)
 
 /-- `derive`. -/
 theorem derive_rel {c : Cx} (L : Lay c) {σ₁ σ₂ : State} (E₁ : Env c σ₁) (E₂ : Env c σ₂) (hsp : σ₁.sp = σ₂.sp) :
@@ -609,8 +603,7 @@ Untrusted: everything here is checked by Lean. `tag o` and `crypt`, run from
 two states in the same environment, leak the same: the code between calls
 by the taint analysis (`rel_env`), from the pointer `s9`, the count `s10`
 and a chunk's number of blocks `s11`, which are public in both runs, and
-each call of `vg_aes_ctr32` and `vg_aes_encrypt_blocks` by its proof
-(`rel_ctr`, `rel_enc`). The loop of chunks relates two runs after the same
+each call of `vg_aes_encrypt_blocks` by its proof (`rel_enc`). The loop of chunks relates two runs after the same
 number of blocks, which the correctness proofs describe (`BlocksPost`).
 -/
 
@@ -627,13 +620,13 @@ open VG.Spec.Aes (bytesAt)
 theorem tag_rel {c : Cx} (L : Lay c) {σ₁ σ₂ : State} (E₁ : Env c σ₁) (E₂ : Env c σ₂) (hsp : σ₁.sp = σ₂.sp)
     {o : Nat} (ho : o = 0 ∨ o = 240) : RelCT isa (Eq2 σ₁ σ₂) (tag o) TT := by
   have t : ∃ h, (taint.check (Taint.ofRegs (envRegs ++ []))
-      (.block (copy16 cbO ccO ++ zero16 o ++ ctrArgs ++ ([.addi .a3 .s0 o, .li .a4 1] : List Instr))) h).isSome
+      (.block (tagArgs o)) h).isSome
         = true := by
     rcases ho with rfl | rfl <;> exact ⟨_, by taint_decide⟩
   unfold tag
   exact rel_seqR (rel_env [] E₁ E₂ hsp (by simp) t) (Runs.of_wp (tagArgs_wp L E₁ ho))
-    (Runs.of_wp (tagArgs_wp L E₂ ho)) fun τ₁ τ₂ ⟨pk₁, _, C₁, _⟩ ⟨pk₂, _, C₂, _⟩ =>
-      rel_ctr C₁ C₂ (by rw [pk₁.sp, pk₂.sp, hsp])
+    (Runs.of_wp (tagArgs_wp L E₂ ho)) fun τ₁ τ₂ ⟨pk₁, _, B₁, _⟩ ⟨pk₂, _, B₂, _⟩ =>
+      rel_enc B₁ B₂ (by rw [pk₁.sp, pk₂.sp, hsp])
 
 /-- One chunk, from two runs after the same number `j` of blocks. -/
 theorem cryptChunk_rel {c : Cx} (L : Lay c) {σ₁ σ₂ : State} (E₁ : Env c σ₁) (E₂ : Env c σ₂)
@@ -1584,7 +1577,7 @@ theorem keyR_eq (W : Addr) : keyR W = wRs W [(16, 112), (240, 1280), (1792, 2048
 theorem polyR_eq (c : Cx) :
     polyR c = wRs c.W [(96, 16), (240, 16), (80, 16), (496, 1024), (1536, 256)] ++ [below c.SP 2048] := rfl
 
-theorem tagR_eq (W : Addr) (o : Nat) : tagR W o = wRs W [(112, 16), (o, 16), (1792, 2048)] := rfl
+theorem tagR_eq (W : Addr) (o : Nat) : tagR W o = wRs W [(o, 16), (1792, 2048)] := rfl
 
 /-- Parts of `W` the pieces write are within `mutR`. -/
 theorem wRs_mut {c : Cx} {rs : List (Nat × Nat)} (h : ∀ q ∈ rs, q.1 + q.2 ≤ 128 ∨ (240 ≤ q.1 ∧ q.1 + q.2 ≤ 3840)) :

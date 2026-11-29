@@ -606,18 +606,14 @@ vg_aes_gcm_siv_seal:
 	sd a1, 104(s0)
 	ld a0, 96(s0)
 	ld a1, 104(s0)
-	sd a0, 112(s0)
-	sd a1, 120(s0)
-	addi t0, zero, 0
-	sd t0, 0(s0)
-	sd t0, 8(s0)
+	sd a0, 0(s0)
+	sd a1, 8(s0)
 	addi a0, s0, 256
 	addi a1, s3, 0
-	addi a2, s0, 112
-	addi a5, s0, 1792
-	addi a3, s0, 0
-	addi a4, zero, 1
-	call {vg_aes_ctr32}
+	addi a2, s0, 0
+	addi a3, zero, 1
+	addi a4, s0, 1792
+	call {vg_aes_encrypt_blocks}
 	addi s9, s6, 0
 	addi s10, s7, 0
 	ld a0, 0(s0)
@@ -679,18 +675,14 @@ vg_aes_gcm_siv_seal:
 	beqz s10, 236f
 	ld a0, 96(s0)
 	ld a1, 104(s0)
-	sd a0, 112(s0)
-	sd a1, 120(s0)
-	addi t0, zero, 0
-	sd t0, 240(s0)
-	sd t0, 248(s0)
+	sd a0, 240(s0)
+	sd a1, 248(s0)
 	addi a0, s0, 256
 	addi a1, s3, 0
-	addi a2, s0, 112
-	addi a5, s0, 1792
-	addi a3, s0, 240
-	addi a4, zero, 1
-	call {vg_aes_ctr32}
+	addi a2, s0, 240
+	addi a3, zero, 1
+	addi a4, s0, 1792
+	call {vg_aes_encrypt_blocks}
 	addi a0, s0, 240
 	addi a1, s9, 0
 	addi a2, s10, 0
@@ -1758,18 +1750,14 @@ vg_aes_gcm_siv_open:
 	beqz s10, 29f
 	ld a0, 96(s0)
 	ld a1, 104(s0)
-	sd a0, 112(s0)
-	sd a1, 120(s0)
-	addi t0, zero, 0
-	sd t0, 240(s0)
-	sd t0, 248(s0)
+	sd a0, 240(s0)
+	sd a1, 248(s0)
 	addi a0, s0, 256
 	addi a1, s3, 0
-	addi a2, s0, 112
-	addi a5, s0, 1792
-	addi a3, s0, 240
-	addi a4, zero, 1
-	call {vg_aes_ctr32}
+	addi a2, s0, 240
+	addi a3, zero, 1
+	addi a4, s0, 1792
+	call {vg_aes_encrypt_blocks}
 	addi a0, s0, 240
 	addi a1, s9, 0
 	addi a2, s10, 0
@@ -2246,18 +2234,14 @@ vg_aes_gcm_siv_open:
 	sd a1, 104(s0)
 	ld a0, 96(s0)
 	ld a1, 104(s0)
-	sd a0, 112(s0)
-	sd a1, 120(s0)
-	addi t0, zero, 0
-	sd t0, 240(s0)
-	sd t0, 248(s0)
+	sd a0, 240(s0)
+	sd a1, 248(s0)
 	addi a0, s0, 256
 	addi a1, s3, 0
-	addi a2, s0, 112
-	addi a5, s0, 1792
-	addi a3, s0, 240
-	addi a4, zero, 1
-	call {vg_aes_ctr32}
+	addi a2, s0, 240
+	addi a3, zero, 1
+	addi a4, s0, 1792
+	call {vg_aes_encrypt_blocks}
 	ld a0, 0(s0)
 	ld a1, 240(s0)
 	xor a0, a0, a1

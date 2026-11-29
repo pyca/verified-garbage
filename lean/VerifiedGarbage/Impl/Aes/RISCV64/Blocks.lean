@@ -91,7 +91,7 @@ def groups (unified : Bool) (crypt4 : Prog isa) : Prog isa :=
 /-- The whole function, around `crypt4`. -/
 def blocks (unified : Bool) (crypt4 : Prog isa) : Prog isa :=
   .seq (.block (blocksSetup ++ roundSb ++ saveRegs ++ maskInit ++ keySetup))
-    (.seq (.loop fkBody (.nonzero .a1))
+    (.seq (.loop (fkBodyWith unified) (.nonzero .a1))
       (.seq (.block keyDone)
         (.seq (.ite (.zero .a4) (.block []) (groups unified crypt4))
           (.block restoreRegs))))

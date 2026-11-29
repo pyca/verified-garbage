@@ -20,6 +20,7 @@ public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Spec.Aes
 public import VerifiedGarbage.Proof.AesGcmSiv.RISCV64.Wp
 import VerifiedGarbage.Proof.GcmSiv.Spec
+import VerifiedGarbage.Proof.Ocb.Spec
 import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 public import VerifiedGarbage.Proof.Cmac.Block
 public import VerifiedGarbage.Proof.AesGcm.RISCV64.Callee
@@ -32,11 +33,9 @@ section
 /-!
 # AES-GCM-SIV on RISC-V: a block encrypted (`tag`)
 
-Untrusted: everything here is checked by Lean. As on PPC64LE
-(`Proof/AesGcmSiv/PPC64LE/Tag.lean`): `tag o` copies the block at `W + 96` to
-`W + 112` and zeroes the 16 bytes at `W + o`, on which `vg_aes_ctr32` leaves
-the encryption of the block with the encryption key (`tag_wp`): the tag, or a
-keystream block.
+Untrusted: everything here is checked by Lean. `tag o` copies the block
+at `W + 96` to `W + o` and encrypts it in place with the encryption key.
+The result is either the tag or a keystream block.
 -/
 
 @[expose] public section
@@ -44,25 +43,26 @@ keystream block.
 namespace VG.Proof.AesGcmSiv.RISCV64
 
 open VG VG.Impl.AesGcmSiv.RISCV64 VG.RISCV64
-open VG.RISCV64.Steps (Upd Mupd wp_addi wp_li wp_ld wp_sd wp_mv)
-open VG.Proof.AesGcm.RISCV64 (CtrCall CtrPost ctr_call)
+open VG.RISCV64.Steps (wp_addi wp_li wp_ld wp_sd wp_mv)
+open VG.Proof.AesOcb.RISCV64 (BCall)
 open VG.Spec.Aes (bytesAt)
 
-/-- The memory after the copy of the counter block. -/
-def copyMem (m : Mem) (W : Addr) : Mem :=
-  (m.writeW (W + BitVec.ofNat 64 112) (m.readW (W + BitVec.ofNat 64 96) 64)).writeW
-    (W + BitVec.ofNat 64 112 + BitVec.ofNat 64 8) (m.readW (W + BitVec.ofNat 64 96 + BitVec.ofNat 64 8) 64)
+/-- The memory after copying the AES input block to `W + o`. -/
+def copyMem (m : Mem) (W : Addr) (o : Nat) : Mem :=
+  (m.writeW (W + BitVec.ofNat 64 o) (m.readW (W + BitVec.ofNat 64 96) 64)).writeW
+    (W + BitVec.ofNat 64 o + BitVec.ofNat 64 8) (m.readW (W + BitVec.ofNat 64 96 + BitVec.ofNat 64 8) 64)
 
-theorem copyMem_frame (m : Mem) (W : Addr) : Frame [⟨W + BitVec.ofNat 64 112, 16⟩] m (copyMem m W) :=
+theorem copyMem_frame (m : Mem) (W : Addr) (o : Nat) :
+    Frame [⟨W + BitVec.ofNat 64 o, 16⟩] m (copyMem m W o) :=
   Proof.Cmac.frame_store2 _ _ _
 
-theorem copyMem_bytes (m : Mem) (W : Addr) :
-    bytesAt (copyMem m W) (W + BitVec.ofNat 64 112) 16 = bytesAt m (W + BitVec.ofNat 64 96) 16 := by
+theorem copyMem_bytes (m : Mem) (W : Addr) (o : Nat) :
+    bytesAt (copyMem m W o) (W + BitVec.ofNat 64 o) 16 = bytesAt m (W + BitVec.ofNat 64 96) 16 := by
   rw [copyMem, Proof.Cmac.bytesAt_store2, Proof.Cmac.le8_readW, Proof.Cmac.le8_readW, Proof.Cmac.bytesAt_split]
 
 /-- What `tag o` writes. -/
 abbrev tagR (W : Addr) (o : Nat) : List Region :=
-  [⟨W + BitVec.ofNat 64 112, 16⟩, ⟨W + BitVec.ofNat 64 o, 16⟩, ⟨W + BitVec.ofNat 64 1792, 2048⟩]
+  [⟨W + BitVec.ofNat 64 o, 16⟩, ⟨W + BitVec.ofNat 64 1792, 2048⟩]
 
 /-- What `tag o` leaves, from `t`. -/
 structure TagPost (c : Cx) (o : Nat) (t t' : State) : Prop where
@@ -76,14 +76,13 @@ structure TagPost (c : Cx) (o : Nat) (t t' : State) : Prop where
 
 /-- The block of `tag o`: the arguments of its call. -/
 theorem tagArgs_wp {c : Cx} (L : Lay c) {t : State} (E : Env c t) {o : Nat} (ho : o = 0 ∨ o = 240) :
-    WP isa (.block (copy16 cbO ccO ++ zero16 o ++ ctrArgs ++ ([.addi .a3 .s0 o, .li .a4 1] : List Instr))) t
-      fun t₁₃ => PK t t₁₃ ∧ t₁₃.mem = Proof.Cmac.zero2 (copyMem t.mem c.W) (c.W + BitVec.ofNat 64 o) ∧
-        CtrCall t₁₃ (c.W + BitVec.ofNat 64 256) (c.W + BitVec.ofNat 64 112) (c.W + BitVec.ofNat 64 o)
-          (c.W + BitVec.ofNat 64 1792) c.R 1 ∧ ∀ r ∈ [Reg.s9, .s10, .s11], t₁₃.gpr r = t.gpr r := by
+    WP isa (.block (tagArgs o)) t
+      fun t₉ => PK t t₉ ∧ t₉.mem = copyMem t.mem c.W o ∧
+        BCall t₉ (c.W + BitVec.ofNat 64 256) (c.W + BitVec.ofNat 64 o)
+          (c.W + BitVec.ofNat 64 1792) c.R 1 ∧ ∀ r ∈ [Reg.s9, .s10, .s11], t₉.gpr r = t.gpr r := by
   have hw := L.ww
-  obtain o₁ : o + 16 ≤ 256 := by omega_using [ho]
   obtain o₈ : o % 8 = 0 := by rcases ho with rfl | rfl <;> decide
-  unfold copy16 zero16 ctrArgs
+  unfold tagArgs copy16
   simp only [List.cons_append, List.nil_append]
   refine wp_ld (a := c.W + BitVec.ofNat 64 96) (by decide) (by rw [E.s0] <;> rfl)
     (L.wal8 (by decide) (by decide)) (E.perm.wR (by decide)) fun t₁ u₁ => ?_
@@ -91,106 +90,76 @@ theorem tagArgs_wp {c : Cx} (L : Lay c) {t : State} (E : Env c t) {o : Nat} (ho 
     (by rw [u₁.other _ (by decide), E.s0, Offset.add_add] <;> rfl)
     (by rw [Offset.add_add]; exact L.wal8 (by decide) (by decide))
     (by rw [u₁.rd, u₁.wr, Offset.add_add]; exact E.perm.wR (by decide)) fun t₂ u₂ => ?_
-  obtain g₂ : ∀ r, r ≠ .a0 → r ≠ .a1 → t₂.gpr r = t.gpr r := fun r h3 h4 => by rw [u₂.other _ h4, u₁.other _ h3]
-  obtain wr₂ : t₂.wr = t.wr := by rw [u₂.wr, u₁.wr]
-  refine wp_sd (a := c.W + BitVec.ofNat 64 112) (by decide)
-    (by rw [g₂ _ (by decide) (by decide), E.s0] <;> rfl) (L.wal8 (by decide) (by decide))
-    (by rw [wr₂]; exact E.perm.wW (by decide)) fun t₃ u₃ => ?_
-  refine wp_sd (a := c.W + BitVec.ofNat 64 112 + BitVec.ofNat 64 8) (by decide)
-    (by rw [u₃.gpr, g₂ _ (by decide) (by decide), E.s0, Offset.add_add] <;> rfl)
-    (by rw [Offset.add_add]; exact L.wal8 (by decide) (by decide))
-    (by rw [u₃.wr, wr₂, Offset.add_add]; exact E.perm.wW (by decide)) fun t₄ u₄ => ?_
-  refine wp_li (by decide) fun t₅ u₅ => ?_
-  obtain w14 : t₅.gpr .s0 = c.W := by rw [u₅.other _ (by decide), u₄.gpr, u₃.gpr, g₂ _ (by decide) (by decide), E.s0]
-  obtain wr₅ : t₅.wr = t.wr := by rw [u₅.wr, u₄.wr, u₃.wr, wr₂]
-  refine wp_sd (a := c.W + BitVec.ofNat 64 o) (by omega_using [ho]) (by rw [w14]) (L.wal8 (by omega_using [ho]) o₈)
-    (by rw [wr₅]; exact E.perm.wW (by omega_using [ho])) fun t₆ u₆ => ?_
-  refine wp_sd (a := c.W + BitVec.ofNat 64 o + BitVec.ofNat 64 8) (by omega_using [ho]) (by rw [u₆.gpr, w14, Offset.add_add])
-    (by rw [Offset.add_add]; exact L.wal8 (by omega_using [ho]) (by omega_using [ho]))
-    (by rw [u₆.wr, wr₅, Offset.add_add]; exact E.perm.wW (by omega_using [ho])) fun t₇ u₇ => ?_
-  refine wp_addi (by decide) fun t₈ u₈ => wp_mv fun t₉ u₉ => wp_addi (by decide) fun t₁₀ u₁₀ =>
-    wp_addi (by decide) fun t₁₁ u₁₁ => wp_addi (by omega_using [ho]) fun t₁₂ u₁₂ => wp_li (by decide) fun t₁₃ u₁₃ =>
-    WP.block_nil ?_
-  obtain pk : PK t t₁₃ := (PK.ofUpd u₁).trans ((PK.ofUpd u₂).trans ((PK.ofMupd u₃).trans ((PK.ofMupd u₄).trans
-    ((PK.ofUpd u₅).trans ((PK.ofMupd u₆).trans ((PK.ofMupd u₇).trans ((PK.ofUpd u₈).trans ((PK.ofUpd u₉).trans
-    ((PK.ofUpd u₁₀).trans ((PK.ofUpd u₁₁).trans ((PK.ofUpd u₁₂).trans (PK.ofUpd u₁₃))))))))))))
-  obtain E₁₃ := E.of_pk pk
-  obtain pk₈ : PK t t₈ := (PK.ofUpd u₁).trans ((PK.ofUpd u₂).trans ((PK.ofMupd u₃).trans ((PK.ofMupd u₄).trans
-    ((PK.ofUpd u₅).trans ((PK.ofMupd u₆).trans ((PK.ofMupd u₇).trans (PK.ofUpd u₈)))))))
-  obtain w14' : t₇.gpr .s0 = c.W := by rw [u₇.gpr, u₆.gpr, w14]
-  obtain hm : t₁₃.mem = Proof.Cmac.zero2 (copyMem t.mem c.W) (c.W + BitVec.ofNat 64 o) := by
-    rw [u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem, u₆.gpr, u₆.mem, u₅.gpr, u₅.mem, u₄.mem,
-      u₃.gpr, u₃.mem, u₂.gpr, u₂.other .a0 (by decide), u₁.gpr, u₂.mem, u₁.mem]
+  obtain pk₂ := (PK.ofUpd u₁).trans (PK.ofUpd u₂)
+  obtain E₂ := E.of_pk pk₂
+  refine wp_sd (a := c.W + BitVec.ofNat 64 o) (by omega_using [ho]) (by rw [E₂.s0])
+    (L.wal8 (by omega_using [ho]) o₈) (E₂.perm.wW (by omega_using [ho])) fun t₃ u₃ => ?_
+  obtain E₃ := E₂.of_pk (PK.ofMupd u₃)
+  refine wp_sd (a := c.W + BitVec.ofNat 64 o + BitVec.ofNat 64 8) (by omega_using [ho])
+    (by rw [E₃.s0, Offset.add_add])
+    (by rw [Offset.add_add]; exact L.wal8 (by omega_using [ho]) (by omega_using [o₈]))
+    (by rw [Offset.add_add]; exact E₃.perm.wW (by omega_using [ho])) fun t₄ u₄ => ?_
+  refine wp_addi (imm := skO) (by decide) fun t₅ u₅ => wp_mv fun t₆ u₆ =>
+    wp_addi (imm := o) (by omega_using [ho]) fun t₇ u₇ => wp_li (by decide) fun t₈ u₈ =>
+    wp_addi (imm := scrO) (by decide) fun t₉ u₉ => WP.block_nil ?_
+  obtain pk₄ := pk₂.trans ((PK.ofMupd u₃).trans (PK.ofMupd u₄))
+  obtain pk₅ := pk₄.trans (PK.ofUpd u₅)
+  obtain pk₆ := pk₅.trans (PK.ofUpd u₆)
+  obtain pk₈ := pk₆.trans ((PK.ofUpd u₇).trans (PK.ofUpd u₈))
+  obtain pk := pk₈.trans (PK.ofUpd u₉)
+  obtain E₉ := E.of_pk pk
+  refine ⟨pk, ?_, ?_, fun r hr => ?_⟩
+  · rw [u₉.mem, u₈.mem, u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.gpr, u₃.mem, u₂.gpr,
+      u₂.other .a0 (by decide), u₁.gpr, u₂.mem, u₁.mem]
     rfl
-  obtain dO : (⟨c.W + BitVec.ofNat 64 o, 16⟩ : Region).Disjoint ⟨c.W + BitVec.ofNat 64 112, 16⟩ :=
-    L.w_w (by omega_using [ho]) (by omega_using [ho]) (by decide)
-  refine ⟨pk, hm, ?_, fun r hr => ?_⟩
-  swap
+  · exact
+      { a0 := by rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide),
+                     u₆.other _ (by decide), u₅.gpr, (E.of_pk pk₄).s0]; rfl
+        a1 := by rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide),
+                     u₆.gpr, (E.of_pk pk₅).s3]
+        a2 := by rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.gpr, (E.of_pk pk₆).s0]
+        a3 := by rw [u₉.other _ (by decide), u₈.gpr]
+        a4 := by rw [u₉.gpr, (E.of_pk pk₈).s0]; rfl
+        rounds := by rcases L.rounds with h | h <;> simp [h]
+        wrap := by rw [L.wrapW (by omega_using [ho])]; omega_using [hw, ho]
+        kd := L.w_w (.inr (by omega_using [ho])) (by decide) (by omega_using [ho])
+        ks := L.w_w (.inl (by decide)) (by decide) (by decide)
+        ds := L.w_w (.inl (by omega_using [ho])) (by omega_using [ho]) (by decide)
+        reads := Covers.cons (E₉.perm.wCR (by decide))
+          (Covers.cons (E₉.perm.wCR (by omega_using [ho])) (Covers.cons (E₉.perm.wCR (by decide)) Covers.nil))
+        writes := Covers.cons (E₉.perm.wC (by omega_using [ho])) (Covers.cons (E₉.perm.wC (by decide)) Covers.nil) }
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl <;>
-    rw [u₁₃.other _ (by decide), u₁₂.other _ (by decide), u₁₁.other _ (by decide), u₁₀.other _ (by decide),
-      u₉.other _ (by decide), u₈.other _ (by decide), u₇.gpr, u₆.gpr, u₅.other _ (by decide), u₄.gpr, u₃.gpr,
-      g₂ _ (by decide) (by decide)]
-  exact cargs L E₁₃ (E₁₃.perm.wCR (by decide)) (L.w_w (.inr (by decide)) (by decide) (by decide))
-      (L.w_w (.inl (by decide)) (by decide) (by decide)) (L.w_w (.inr (by omega_using [ho])) (by decide) (by omega_using [ho])) dO.symm
-      (L.w_w (.inl (by omega_using [ho])) (by omega_using [ho]) (by decide)) (E₁₃.perm.wC (by omega_using [ho]))
-      (by rw [L.wrapW (by omega_using [ho])]; omega_using [ho, hw]) (by decide)
-      (by rw [u₁₃.other _ (by decide), u₁₂.other _ (by decide), u₁₁.other _ (by decide), u₁₀.other _ (by decide),
-        u₉.other _ (by decide), u₈.gpr, w14'] <;> rfl)
-      (by rw [u₁₃.other _ (by decide), u₁₂.other _ (by decide), u₁₁.other _ (by decide), u₁₀.other _ (by decide),
-        u₉.gpr, (E.of_pk pk₈).s3])
-      (by rw [u₁₃.other _ (by decide), u₁₂.other _ (by decide), u₁₁.other _ (by decide), u₁₀.gpr,
-        u₉.other _ (by decide), u₈.other _ (by decide), w14'] <;> rfl)
-      (by rw [u₁₃.other _ (by decide), u₁₂.gpr, u₁₁.other _ (by decide), u₁₀.other _ (by decide),
-        u₉.other _ (by decide), u₈.other _ (by decide), w14'])
-      u₁₃.gpr
-      (by rw [u₁₃.other _ (by decide), u₁₂.other _ (by decide), u₁₁.gpr, u₁₀.other _ (by decide),
-        u₉.other _ (by decide), u₈.other _ (by decide), w14'] <;> rfl)
+      rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide),
+        u₅.other _ (by decide), u₄.gpr, u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide)]
 
 theorem tag_wp {c : Cx} (L : Lay c) {t : State} (E : Env c t) {o : Nat} (ho : o = 0 ∨ o = 240) :
     WP isa (tag o) t (TagPost c o t) := by
-  have hw := L.ww
-  obtain o₁ : o + 16 ≤ 256 := by omega_using [ho]
   unfold tag
-  refine WP.seq (WP.mono (tagArgs_wp L E ho) fun t₁₃ ⟨pk, hm, cc, reg₁⟩ => ?_)
-  obtain dO : (⟨c.W + BitVec.ofNat 64 o, 16⟩ : Region).Disjoint ⟨c.W + BitVec.ofNat 64 112, 16⟩ :=
-    L.w_w (by omega_using [ho]) (by omega_using [ho]) (by decide)
-  obtain fZ := Proof.Cmac.frame_store2 (m := copyMem t.mem c.W) (c.W + BitVec.ofNat 64 o) 0 0
-  obtain f₁ : Frame [⟨c.W + BitVec.ofNat 64 112, 16⟩, ⟨c.W + BitVec.ofNat 64 o, 16⟩] t.mem t₁₃.mem := by
-    rw [hm, Proof.Cmac.zero2]
-    exact ((copyMem_frame _ _).mono fun q hq => by simp only [List.mem_singleton] at hq; subst hq; simp).trans
-      (fZ.mono fun q hq => by simp only [List.mem_singleton] at hq; subst hq; simp)
-  obtain hb₁ : bytesAt t₁₃.mem (c.W + BitVec.ofNat 64 112) 16 = bytesAt t.mem (c.W + BitVec.ofNat 64 96) 16 := by
-    rw [hm, Proof.Cmac.zero2, Proof.Cmac.bytesAt_frame16 fZ (fun q hq => by
-        simp only [List.mem_singleton] at hq; subst hq; exact dO.symm), copyMem_bytes]
-  obtain hz₁ : Spec.Gcm.blockAt t₁₃.mem (c.W + BitVec.ofNat 64 o) = 0 := by
-    rw [hm, Spec.Gcm.blockAt, Proof.Cmac.zero2_bytes]; decide
-  obtain ek₁ : Spec.GcmSiv.ctxCiph t₁₃.mem (c.W + BitVec.ofNat 64 256) c.R =
-      Spec.GcmSiv.ctxCiph t.mem (c.W + BitVec.ofNat 64 256) c.R := by
-    unfold Spec.GcmSiv.ctxCiph
-    rw [Proof.Cmac.bytesAt_frame f₁ (fun q hq => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl
-      · exact (L.w_w (.inr (by decide)) (by decide) (by decide)).sub_left (Region.sub_prefix L.rb)
-      · exact (L.w_w (.inr (by omega_using [ho])) (by decide) (by omega_using [ho])).sub_left (Region.sub_prefix L.rb))
-      (by have := L.rb; omega_using [this])]
-  refine WP.mono (ctr_call cc) fun t₁₄ P => ?_
-  obtain reg : ∀ r, r ∈ [Reg.s9, .s10, .s11] → t₁₄.gpr r = t.gpr r := fun r hr => by
+  refine WP.seq (WP.mono (tagArgs_wp L E ho) fun t₉ ⟨pk, hm, B, regs⟩ => ?_)
+  obtain f₁ : Frame [⟨c.W + BitVec.ofNat 64 o, 16⟩] t.mem t₉.mem := by
+    rw [hm]; exact copyMem_frame _ _ _
+  obtain hb : bytesAt t₉.mem (c.W + BitVec.ofNat 64 o) 16 = bytesAt t.mem (c.W + BitVec.ofNat 64 96) 16 := by
+    rw [hm, copyMem_bytes]
+  obtain hk : bytesAt t₉.mem (c.W + BitVec.ofNat 64 256) (16 * (c.R + 1)) =
+      bytesAt t.mem (c.W + BitVec.ofNat 64 256) (16 * (c.R + 1)) :=
+    Proof.Cmac.bytesAt_frame f₁ (fun q hq => by
+      simp only [List.mem_singleton] at hq
+      subst hq
+      exact (L.w_w (.inr (by omega_using [ho])) (by decide) (by omega_using [ho])).sub_left (Region.sub_prefix L.rb))
+      (by have := L.rb; omega_arith)
+  refine WP.mono (Proof.AesOcb.RISCV64.blk_call Proof.Aes.RISCV64.encryptBlocks_correct
+    Proof.AesOcb.RISCV64.encryptBlocks_noFrames B) fun t₁₀ P => ?_
+  obtain reg : ∀ r, r ∈ [Reg.s9, .s10, .s11] → t₁₀.gpr r = t.gpr r := fun r hr => by
     rw [P.saved r (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;>
-      decide), reg₁ r hr]
+      decide), regs r hr]
   refine ⟨pk.trans (PK.ofSaved P.rd P.wr P.sp P.saved), reg _ (by simp), reg _ (by simp), reg _ (by simp),
-    (f₁.mono fun q hq => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl <;> simp).trans (P.frame.mono fun q hq => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, Nat.mul_one] at hq
-      rcases hq with rfl | rfl | rfl <;> simp), ?_⟩
-  have hout := P.out
-  simp only [Spec.Gcm.blocksAt, List.range_one, List.map_cons, List.map_nil, Nat.mul_zero, BitVec.add_zero,
-    hz₁, Proof.Cmac.ctr32_one, List.cons.injEq, and_true] at hout
-  rw [Proof.Cmac.bytesAt_blockAt, hout, Spec.Gcm.blockAt,
-    Proof.Cmac.aesWith_bytes _ _ (Proof.Cmac.bytesAt_length _ _ _), ← GcmSiv.aesWith_eq,
-    show Spec.GcmSiv.aesWith c.R (bytesAt t₁₃.mem (c.W + BitVec.ofNat 64 256) (16 * (c.R + 1))) =
-      Spec.GcmSiv.ctxCiph t₁₃.mem (c.W + BitVec.ofNat 64 256) c.R from rfl, ek₁, hb₁]
+    (f₁.mono fun q hq => by simp only [List.mem_singleton] at hq; subst hq; simp).trans P.frame, ?_⟩
+  have hout := congrArg Spec.Ocb.toBytes P.enc0
+  unfold Spec.Ocb.blockAtMem Spec.Ocb.aesWith at hout
+  rw [Proof.Ocb.toBytes_ofBytes (Proof.Cmac.bytesAt_length _ _ _),
+    Proof.Ocb.toBytes_ofBytes (by simp), Proof.Ocb.toBytes_ofBytes (Proof.Cmac.bytesAt_length _ _ _), hk, hb] at hout
+  exact hout
 
 end VG.Proof.AesGcmSiv.RISCV64
 
@@ -217,7 +186,7 @@ namespace VG.Proof.AesGcmSiv.RISCV64
 
 open VG VG.Impl.AesGcmSiv.RISCV64 VG.RISCV64
 open VG.RISCV64.Steps (Upd Mupd wp_addi wp_li wp_ld wp_sd wp_sll wp_srl wp_lwu wp_sw wp_sub wp_subi wp_or wp_mv)
-open VG.Proof.AesGcm.RISCV64 (CtrCall CtrPost ctr_call LoopPre LoopOut xorLoop_ok xorBytes covers_off covers_prefix)
+open VG.Proof.AesGcm.RISCV64 (LoopPre LoopOut xorLoop_ok xorBytes covers_off covers_prefix)
 open VG.Spec.Aes (bytesAt)
 open VG.WriteBytes (writeBytes)
 
@@ -248,7 +217,7 @@ theorem frame_outside {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {P : 
         (Region.contains_self _ _) hc
     · exact hd _ (Offset.contains_base P (show p + 1 ≤ len by omega_arith) (by omega_arith)) hc
 
-/-- What counter mode writes: the counter block and its copy, the block at
+/-- A frame for counter mode, covering the counter block, the block at
 `W + 240`, the counter blocks at `W + 496`, the working space of the calls
 and the data. -/
 abbrev cryR (W D : Addr) (n : Nat) : List Region :=
@@ -689,7 +658,7 @@ theorem cryptTail_wp {c : Cx} (L : Lay c) {t : State} (E : Env c t)
   obtain E₂ := E.of_pk T.pk
   obtain dT : ∀ q ∈ tagR c.W 240, (⟨c.D, c.n⟩ : Region).Disjoint q := fun q hq => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl <;> exact L.d_w' (by decide)
+    rcases hq with rfl | rfl <;> exact L.d_w' (by decide)
   obtain hx₂ : bytesAt t₂.mem c.D c.n = GcmSiv.ctrPart ciph icb x (16 * b) := by
     rw [Proof.Cmac.bytesAt_frame T.frame dT (by omega_arith), hx]
   obtain hks : bytesAt t₂.mem (c.W + BitVec.ofNat 64 240) 16 = GcmSiv.ksBlock ciph icb b := by
@@ -734,10 +703,7 @@ theorem cryptTail_wp {c : Cx} (L : Lay c) {t : State} (E : Env c t)
     rwa [hxl, ← hn] at this
   · refine (T.frame.sub fun q hq => ?_).trans (fw.sub fun q hq => ?_)
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl
-      · exact ⟨⟨c.W + BitVec.ofNat 64 96, 32⟩, by simp, Offset.sub _ (by decide) (by decide)⟩
-      · exact ⟨_, by simp, fun _ h => h⟩
-      · exact ⟨_, by simp, fun _ h => h⟩
+      rcases hq with rfl | rfl <;> exact ⟨_, by simp, fun _ h => h⟩
     · simp only [List.mem_singleton] at hq; subst hq
       exact ⟨⟨c.D, c.n⟩, by simp, Offset.sub_base _ (by omega_arith)⟩
 

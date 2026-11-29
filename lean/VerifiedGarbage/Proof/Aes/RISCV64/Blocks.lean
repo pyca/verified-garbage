@@ -189,7 +189,7 @@ theorem correct_blocks {unified : Bool} {crypt4 : Prog isa} {f : Nat → List By
       frame := Frame.refl _ _
       done := fun i h1 h2 => absurd h2 (by omega_arith) }
   -- The key loop.
-  refine WP.seq (WP.mono (fkLoop_ok hk hi₃) fun s₄ d₄ => ?_)
+  refine WP.seq (WP.mono (fkLoopWith_ok (wide := unified) hk hi₃) fun s₄ d₄ => ?_)
   refine WP.seq ?_
   unfold keyDone
   refine wp_addi (imm := 64) (by decide) fun s₅ u₅ => WP.block_nil ?_

@@ -167,6 +167,8 @@ vg_aes_encrypt_blocks:
 	or s4, s4, t0
 	j 22f
 21:
+	andi t0, a0, 7
+	beqz t0, 23f
 	lbu s0, 0(a0)
 	lbu t0, 1(a0)
 	slli t0, t0, 8
@@ -211,6 +213,11 @@ vg_aes_encrypt_blocks:
 	lbu t0, 15(a0)
 	slli t0, t0, 56
 	or s4, s4, t0
+	j 24f
+23:
+	ld s0, 0(a0)
+	ld s4, 8(a0)
+24:
 22:
 	ld t1, 440(a5)
 	srli t0, s0, 8
@@ -279,14 +286,14 @@ vg_aes_encrypt_blocks:
 	slli t0, t0, 1
 	xor s6, s6, t0
 	addi t0, a1, -1
-	bnez t0, 23f
-	j 24f
-23:
+	bnez t0, 25f
+	j 26f
+25:
 	xori s0, s0, -1
 	xori s1, s1, -1
 	xori s5, s5, -1
 	xori s6, s6, -1
-24:
+26:
 	sd s0, 0(a2)
 	sd s1, 8(a2)
 	sd s2, 16(a2)
@@ -300,30 +307,30 @@ vg_aes_encrypt_blocks:
 	addi a1, a1, -1
 	bnez a1, 20b
 	addi a0, a2, 64
-	beqz a4, 25f
-27:
+	beqz a4, 27f
+29:
 	srli t0, a4, 2
 	andi t1, a3, 7
-	bnez t1, 28f
-	bnez t0, 210f
+	bnez t1, 210f
+	bnez t0, 212f
 	ld s0, 0(a3)
 	ld s4, 8(a3)
 	addi t0, a4, -1
-	bnez t0, 212f
-	j 213f
-212:
+	bnez t0, 214f
+	j 215f
+214:
 	ld s1, 16(a3)
 	ld s5, 24(a3)
 	addi t0, a4, -3
-	beqz t0, 214f
-	j 215f
-214:
+	beqz t0, 216f
+	j 217f
+216:
 	ld s2, 32(a3)
 	ld s6, 40(a3)
+217:
 215:
-213:
-	j 211f
-210:
+	j 213f
+212:
 	ld s0, 0(a3)
 	ld s4, 8(a3)
 	ld s1, 16(a3)
@@ -332,10 +339,10 @@ vg_aes_encrypt_blocks:
 	ld s6, 40(a3)
 	ld s3, 48(a3)
 	ld s7, 56(a3)
-211:
-	j 29f
-28:
-	bnez t0, 216f
+213:
+	j 211f
+210:
+	bnez t0, 218f
 	lbu s0, 0(a3)
 	lbu t0, 1(a3)
 	slli t0, t0, 8
@@ -381,9 +388,9 @@ vg_aes_encrypt_blocks:
 	slli t1, t1, 32
 	or s4, s4, t1
 	addi t0, a4, -1
-	bnez t0, 218f
-	j 219f
-218:
+	bnez t0, 220f
+	j 221f
+220:
 	lbu s1, 16(a3)
 	lbu t0, 17(a3)
 	slli t0, t0, 8
@@ -429,9 +436,9 @@ vg_aes_encrypt_blocks:
 	slli t1, t1, 32
 	or s5, s5, t1
 	addi t0, a4, -3
-	beqz t0, 220f
-	j 221f
-220:
+	beqz t0, 222f
+	j 223f
+222:
 	lbu s2, 32(a3)
 	lbu t0, 33(a3)
 	slli t0, t0, 8
@@ -476,10 +483,10 @@ vg_aes_encrypt_blocks:
 	or t1, t1, t0
 	slli t1, t1, 32
 	or s6, s6, t1
+223:
 221:
-219:
-	j 217f
-216:
+	j 219f
+218:
 	lbu s0, 0(a3)
 	lbu t0, 1(a3)
 	slli t0, t0, 8
@@ -656,8 +663,8 @@ vg_aes_encrypt_blocks:
 	or t1, t1, t0
 	slli t1, t1, 32
 	or s7, s7, t1
-217:
-29:
+219:
+211:
 	ld t1, 440(a5)
 	srli t0, s0, 8
 	xor t0, t0, s4
@@ -1119,7 +1126,7 @@ vg_aes_encrypt_blocks:
 	xor s6, s6, t0
 	ld t0, 56(a1)
 	xor s7, s7, t0
-222:
+224:
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -1677,7 +1684,7 @@ vg_aes_encrypt_blocks:
 	xor s7, s7, t0
 	sub t0, a1, a5
 	addi t0, t0, -1856
-	bnez t0, 222b
+	bnez t0, 224b
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -2016,27 +2023,27 @@ vg_aes_encrypt_blocks:
 	xor s3, s3, t0
 	srli t0, a4, 2
 	andi t1, a3, 7
-	bnez t1, 223f
-	bnez t0, 225f
+	bnez t1, 225f
+	bnez t0, 227f
 	sd s0, 0(a3)
 	sd s4, 8(a3)
 	addi t0, a4, -1
-	bnez t0, 227f
-	j 228f
-227:
+	bnez t0, 229f
+	j 230f
+229:
 	sd s1, 16(a3)
 	sd s5, 24(a3)
 	addi t0, a4, -3
-	beqz t0, 229f
-	j 230f
-229:
+	beqz t0, 231f
+	j 232f
+231:
 	sd s2, 32(a3)
 	sd s6, 40(a3)
+232:
 230:
-228:
 	addi a4, zero, 0
-	j 226f
-225:
+	j 228f
+227:
 	sd s0, 0(a3)
 	sd s4, 8(a3)
 	sd s1, 16(a3)
@@ -2047,10 +2054,10 @@ vg_aes_encrypt_blocks:
 	sd s7, 56(a3)
 	addi a3, a3, 64
 	addi a4, a4, -4
-226:
-	j 224f
-223:
-	bnez t0, 231f
+228:
+	j 226f
+225:
+	bnez t0, 233f
 	sb s0, 0(a3)
 	srli t0, s0, 8
 	sb t0, 1(a3)
@@ -2082,9 +2089,9 @@ vg_aes_encrypt_blocks:
 	srli t0, t1, 24
 	sb t0, 15(a3)
 	addi t0, a4, -1
-	bnez t0, 233f
-	j 234f
-233:
+	bnez t0, 235f
+	j 236f
+235:
 	sb s1, 16(a3)
 	srli t0, s1, 8
 	sb t0, 17(a3)
@@ -2116,9 +2123,9 @@ vg_aes_encrypt_blocks:
 	srli t0, t1, 24
 	sb t0, 31(a3)
 	addi t0, a4, -3
-	beqz t0, 235f
-	j 236f
-235:
+	beqz t0, 237f
+	j 238f
+237:
 	sb s2, 32(a3)
 	srli t0, s2, 8
 	sb t0, 33(a3)
@@ -2149,11 +2156,11 @@ vg_aes_encrypt_blocks:
 	sb t0, 46(a3)
 	srli t0, t1, 24
 	sb t0, 47(a3)
+238:
 236:
-234:
 	addi a4, zero, 0
-	j 232f
-231:
+	j 234f
+233:
 	sb s0, 0(a3)
 	srli t0, s0, 8
 	sb t0, 1(a3)
@@ -2276,12 +2283,12 @@ vg_aes_encrypt_blocks:
 	sb t0, 63(a3)
 	addi a3, a3, 64
 	addi a4, a4, -4
-232:
-224:
-	bnez a4, 27b
-	j 26f
-25:
-26:
+234:
+226:
+	bnez a4, 29b
+	j 28f
+27:
+28:
 	ld s0, 320(a5)
 	ld s1, 328(a5)
 	ld s2, 336(a5)

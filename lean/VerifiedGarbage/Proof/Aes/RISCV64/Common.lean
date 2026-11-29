@@ -1145,6 +1145,61 @@ theorem fkLoad_ok {o : Bool} {s : State} {K : Addr} (ha : s.gpr .a0 = K)
   · have hn : r ≠ q 0 ∧ r ≠ q 4 ∧ r ≠ t0 := by revert hr; cases r <;> decide
     rw [o₂ r hn.2.1 hn.2.2, o₁ r hn.1 hn.2.2]
 
+/-- `x &&& 7`, the address modulo 8. -/
+theorem and7 (x : BitVec 64) : x &&& BitVec.ofInt 64 7 = BitVec.ofNat 64 (x.toNat % 8) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_and, show (BitVec.ofInt 64 7).toNat = 2 ^ 3 - 1 from rfl,
+    Nat.and_two_pow_sub_one_eq_mod, BitVec.toNat_ofNat]
+  omega_using []
+
+private theorem fkLoadWith_ok {wide o : Bool} {s : State} {K : Addr} (ha : s.gpr .a0 = K)
+    (hin : ∀ k < 16, InRegions (s.rd ++ s.wr) (K + BitVec.ofNat 64 k) 1)
+    (lo : InRegions (s.rd ++ s.wr) K 8) (hi : InRegions (s.rd ++ s.wr) (K + 8) 8) :
+    WP isa (fkLoadWith wide o) s fun s' =>
+      (∀ i < 16, ∀ j < 8, (Q s' (4 * (i / 8))).getLsbD (8 * (i % 8) + j) =
+        (s.mem (K + BitVec.ofNat 64 (keySrc o i))).getLsbD j) ∧
+      (∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
+  cases wide
+  · exact fkLoad_ok ha hin
+  cases o
+  · change WP isa (.seq (.block [.logicImm .and t0 .a0 7]) _) s _
+    refine WP.seq (Steps.wp_andi (by decide) fun u h => WP.block_nil ?_)
+    have au : u.gpr .a0 = K := (h.other _ (by decide)).trans ha
+    have ev : isa.eval (.zero t0) u = some (decide (K.toNat % 8 = 0)) := by
+      exact Steps.eval_zero_ofNat u t0 (by omega_arith) (by rw [h.gpr, ha, and7])
+    refine WP.ite (decide (K.toNat % 8 = 0)) ev (fun hh => ?_) (fun _ => ?_)
+    · have al : K.toNat % 8 = 0 := by simpa using hh
+      have al' : (K + 8).toNat % 8 = 0 := by
+        rw [BitVec.toNat_add]
+        change (K.toNat + 8) % 2 ^ 64 % 8 = 0
+        omega_arith
+      refine Steps.wp_ld (by decide) (by simpa using au) al (by rw [h.rd, h.wr]; exact lo)
+        fun v hv => Steps.wp_ld (by decide) (by rw [hv.other _ (by decide), au]; rfl) al'
+          (by rw [hv.rd, hv.wr, h.rd, h.wr]; exact hi) fun t ht => WP.block_nil ?_
+      refine ⟨fun i hi' j hj => ?_, fun r hr => ?_, ?_, ?_, ?_, ?_⟩
+      · by_cases h8 : i < 8
+        · rw [show i / 8 = 0 by omega_arith, show i % 8 = i by omega_arith]
+          change (t.gpr (q 0)).getLsbD (8 * i + j) = _
+          rw [ht.other _ (by decide), hv.gpr, h.mem, readW_bit _ _ h8 hj]
+          rfl
+        · rw [show i / 8 = 1 by omega_arith]
+          change (t.gpr (q 4)).getLsbD (8 * (i % 8) + j) = _
+          rw [ht.gpr, hv.mem, h.mem, readW_bit _ _ (Nat.mod_lt _ (by decide)) hj, show (8 : BitVec 64) = BitVec.ofNat 64 8 from rfl, Offset.add_add]
+          rw [show 8 + i % 8 = i by omega_arith]
+          rfl
+      · have hn : r ≠ q 0 ∧ r ≠ q 4 ∧ r ≠ t0 := by revert hr; cases r <;> decide
+        rw [ht.other _ hn.2.1, hv.other _ hn.1, h.other _ hn.2.2]
+      · rw [ht.mem, hv.mem, h.mem]
+      · rw [ht.rd, hv.rd, h.rd]
+      · rw [ht.wr, hv.wr, h.wr]
+      · rw [ht.sp, hv.sp, h.sp]
+    · exact WP.mono (fkLoad_ok (o := false) au (by rw [h.rd, h.wr]; exact hin))
+        fun t ⟨bits, keep, mem, rd, wr, sp⟩ =>
+          ⟨fun i hi j hj => by rw [bits i hi j hj, h.mem],
+            fun r hr => (keep r hr).trans (h.other r fun e => hr (e ▸ by decide)),
+            mem.trans h.mem, rd.trans h.rd, wr.trans h.wr, sp.trans h.sp⟩
+  · exact fkLoad_ok ha hin
+
 /-- Before bitslicing round key `j`. -/
 structure FInv (s₀ : State) (b sc : Addr) (R : Nat) (w : List Byte) (j : Nat) (s : State) : Prop where
   hj : j ≤ R
@@ -1188,16 +1243,16 @@ theorem odd_bit (j : Nat) (hj : j ≤ 14) :
   have : ∀ j < 15, (BitVec.ofNat 64 (j + 1) &&& BitVec.ofInt 64 1 != 0) = decide (j % 2 = 0) := by decide
   exact this j (by omega_arith)
 
-theorem fkBody_ok {s₀ : State} {X b sc : Addr} {R : Nat} {w : List Byte}
+theorem fkBodyWith_ok {wide : Bool} {s₀ : State} {X b sc : Addr} {R : Nat} {w : List Byte}
     (hk : KSetup s₀ X b sc R w) {j : Nat} {s : State} (hi : FInv s₀ b sc R w j s) :
-    WP isa fkBody s fun s' =>
+    WP isa (fkBodyWith wide) s fun s' =>
       (j = 0 ∧ isa.eval (.nonzero .a1) s' = some false ∧ FDone s₀ b R w s') ∨
       (0 < j ∧ isa.eval (.nonzero .a1) s' = some true ∧ FInv s₀ b sc R w (j - 1) s') := by
   have hR := hk.rounds
   have hjR := hi.hj
   obtain hsb : s.gpr sb = b := by rw [hi.keep sb (by decide), hk.base]
   obtain hscr : Scr s X 2048 := hk.scr.congr hi.wr (by rw [hsb, hk.base])
-  simp only [fkBody]
+  simp only [fkBodyWith]
   -- Load the round key.
   refine WP.seq (Steps.wp_andi (by decide) fun s₀' u₀ => WP.block_nil ?_)
   refine WP.seq (WP.mono (Q := fun (s₁ : State) =>
@@ -1213,12 +1268,18 @@ theorem fkBody_ok {s₀ : State} {X b sc : Addr} {R : Nat} {w : List Byte}
         rw [u₀.rd, u₀.wr, hi.rd, hi.wr, Offset.add_add]
         exact ⟨_, hr, Offset.contains_base sc (by omega_arith) (by omega_arith)⟩
     have ha : s₀'.gpr .a0 = sc + BitVec.ofNat 64 (16 * j) := by rw [u₀.other _ (by decide), hi.a0]
-    have fin : ∀ o : Bool, o = decide (j % 2 = 1) → WP isa (.block (fkLoad o)) s₀' fun s₁ =>
+    have scheduleRead : ∀ k ≤ 8, InRegions (s₀'.rd ++ s₀'.wr)
+        (sc + BitVec.ofNat 64 (16 * j) + BitVec.ofNat 64 k) 8 := fun k hk' => by
+      obtain ⟨l, hl, hr⟩ := hk.sch
+      rw [u₀.rd, u₀.wr, hi.rd, hi.wr, Offset.add_add]
+      exact ⟨_, hr, Offset.contains_base sc (by omega_arith) (by omega_arith)⟩
+    have fin : ∀ o : Bool, o = decide (j % 2 = 1) → WP isa (fkLoadWith wide o) s₀' fun s₁ =>
         (∀ i < 16, ∀ t < 8, (Q s₁ (4 * (i / 8))).getLsbD (8 * (i % 8) + t) =
           ((roundKey w j).getD (keySrc (decide (j % 2 = 1)) i) 0).getLsbD t) ∧
         (∀ r, r ∉ sboxWrites → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr ∧
         s₁.sp = s.sp := fun o ho => by
-      refine WP.mono (fkLoad_ok ha hin) fun s₁ ⟨h, oth, m, rd, wr, sp⟩ => ⟨fun i hi' t ht => ?_,
+      refine WP.mono (fkLoadWith_ok ha hin (by simpa using scheduleRead 0 (by decide))
+        (scheduleRead 8 (by decide))) fun s₁ ⟨h, oth, m, rd, wr, sp⟩ => ⟨fun i hi' t ht => ?_,
         fun r hr => (oth r hr).trans (u₀.other r fun e => hr (e ▸ by decide)), m.trans u₀.mem, rd.trans u₀.rd,
         wr.trans u₀.wr, sp.trans u₀.sp⟩
       rw [h i hi' t ht, u₀.mem, Offset.add_add, sched_frame hk hi.frame hjR (keySrc_lt o _ hi'), ho]
@@ -1347,14 +1408,19 @@ theorem fkBody_ok {s₀ : State} {X b sc : Addr} {R : Nat} {w : List Byte}
       · subst hij; exact hnew
       · exact hold i (by omega_arith) hiR
 
-theorem fkLoop_ok {s₀ : State} {X b sc : Addr} {R : Nat} {w : List Byte}
+theorem fkLoopWith_ok {wide : Bool} {s₀ : State} {X b sc : Addr} {R : Nat} {w : List Byte}
     (hk : KSetup s₀ X b sc R w) {s : State} (hi : FInv s₀ b sc R w R s) :
-    WP isa (.loop fkBody (.nonzero .a1)) s (FDone s₀ b R w) := by
+    WP isa (.loop (fkBodyWith wide) (.nonzero .a1)) s (FDone s₀ b R w) := by
   refine WP.loop (M := isa) (FInv s₀ b sc R w) (fun n s hs => ?_) R s hi
-  refine WP.mono (fkBody_ok hk hs) fun s' h => ?_
+  refine WP.mono (fkBodyWith_ok hk hs) fun s' h => ?_
   rcases h with ⟨_, hcf, hd⟩ | ⟨hn, hcf, hi'⟩
   · exact .inl ⟨hcf, hd⟩
   · exact .inr ⟨hcf, n - 1, by omega_arith, hi'⟩
+
+theorem fkLoop_ok {s₀ : State} {X b sc : Addr} {R : Nat} {w : List Byte}
+    (hk : KSetup s₀ X b sc R w) {s : State} (hi : FInv s₀ b sc R w R s) :
+    WP isa (.loop fkBody (.nonzero .a1)) s (FDone s₀ b R w) :=
+  fkLoopWith_ok hk hi
 
 end VG.Proof.Aes.RISCV64
 
@@ -1414,13 +1480,6 @@ theorem storeLE64W_ok {s : State} {w : Bool} {v tmp hi n : Reg} {off : Nat} (htv
     exact wp_sd (by omega_using [ho]) rfl (hal rfl) h8 fun s' u =>
       WP.block_nil ⟨by rw [u.mem, ← Offset.add_add, Words64.writeW64_split], fun r _ _ => by rw [u.gpr],
         u.rd, u.wr, u.sp⟩
-
-/-- `x &&& 7`, the address modulo 8. -/
-theorem and7 (x : BitVec 64) : x &&& BitVec.ofInt 64 7 = BitVec.ofNat 64 (x.toNat % 8) := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_and, show (BitVec.ofInt 64 7).toNat = 2 ^ 3 - 1 from rfl,
-    Nat.and_two_pow_sub_one_eq_mod, BitVec.toNat_ofNat]
-  omega_using []
 
 /-- An access at an offset of a region. -/
 theorem in_off {rs : List Region} {b : Addr} {len : Nat} (hr : (⟨b, len⟩ : Region) ∈ rs)
