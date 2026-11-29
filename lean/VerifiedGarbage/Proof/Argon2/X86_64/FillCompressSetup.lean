@@ -55,7 +55,7 @@ theorem code_ok (s : State)
   refine WP.ite (decide (s.gpr .r9 = 0)) (by simp only [eval, flag]) ?_ ?_
   · intro h
     have zero := of_decide_eq_true h
-    refine (prefix_ok false 128 (by decide) a hs' hw' hd').mono ?_
+    refine (block_ok false a hs' hw' hd').mono ?_
     rintro t ⟨written, frame, keeps, mx⟩
     refine ⟨?_, ?_, ?_, mx.trans ka.mxcsr⟩
     · rw [dest] at written
@@ -65,7 +65,7 @@ theorem code_ok (s : State)
     · exact (show CopyKeeps s a from ⟨fun r _ => ka.regs r (by simp), ka.rd, ka.wr⟩).trans keeps
   · intro h
     have nonzero := of_decide_eq_false h
-    refine (prefix_ok true 128 (by decide) a hs' hw' hd').mono ?_
+    refine (block_ok true a hs' hw' hd').mono ?_
     rintro t ⟨written, frame, keeps, mx⟩
     refine ⟨?_, ?_, ?_, mx.trans ka.mxcsr⟩
     · rw [dest] at written
