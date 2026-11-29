@@ -353,9 +353,6 @@ theorem bfly_lanesV {K : Nat → Nat} {s₀ u t : State} {a b : VReg} {x y : Nat
   exact ⟨fun r hr => by rw [hta]; exact (bfly_lanes hr (ha r hr) (hb r hr) (hz r hr) (hzp r hr) (hc.v4 r hr)).1,
     fun r hr => by rw [htb]; exact (bfly_lanes hr (ha r hr) (hb r hr) (hz r hr) (hzp r hr) (hc.v4 r hr)).2⟩
 
-theorem lanes_eq {x : BitVec 128} {f f' : Nat → Zq} (h : Lanes x f) (e : ∀ r < 4, f r = f' r) : Lanes x f' :=
-  fun r hr => by rw [h r hr, e r hr]
-
 /-- The vectors `core` keeps. -/
 def coreV : List VReg := [.v2, .v3, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15]
 
