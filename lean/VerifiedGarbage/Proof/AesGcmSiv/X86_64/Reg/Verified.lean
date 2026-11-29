@@ -10,6 +10,9 @@ public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
 public import VerifiedGarbage.Proof.AesGcmSiv.X86_64.Reg.LoopsCT
 public import VerifiedGarbage.Proof.AesGcmSiv.X86_64.Stitch.Loops
 import VerifiedGarbage.Proof.AesGcmSiv.X86_64.Reg.Fn
+public import VerifiedGarbage.Impl.AesGcmSiv.X86_64RegShared
+import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 import VerifiedGarbage.Proof.Framework.EntryBranch
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
@@ -17,6 +20,7 @@ import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 meta import VerifiedGarbage.Impl.AesGcmSiv.X86_64Reg
+meta import VerifiedGarbage.Impl.AesGcmSiv.X86_64RegShared
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 
@@ -45,15 +49,15 @@ theorem seal_mx : Impl.AesGcmSiv.X86_64Reg.seal.allInstrs (fun i => !loadsMxcsr 
 
 theorem open_mx : Impl.AesGcmSiv.X86_64Reg.open.allInstrs (fun i => !loadsMxcsr i) = true := by lit_decide
 
-theorem seal_spSafe : Impl.AesGcmSiv.X86_64Reg.seal.all (fun i => !X86_64.isa.writesSp i) = true :=
+theorem seal_spSafe : Impl.AesGcmSiv.X86_64RegShared.seal.all (fun i => !X86_64.isa.writesSp i) = true :=
   Code.all_of_spTest (by lit_decide)
 
-theorem open_spSafe : Impl.AesGcmSiv.X86_64Reg.open.all (fun i => !X86_64.isa.writesSp i) = true :=
+theorem open_spSafe : Impl.AesGcmSiv.X86_64RegShared.open.all (fun i => !X86_64.isa.writesSp i) = true :=
   Code.all_of_spTest (by lit_decide)
 
-theorem seal_xdepth : Impl.AesGcmSiv.X86_64Reg.seal.x86_64Depth ≤ 8 := by lit_decide
+theorem seal_xdepth : Impl.AesGcmSiv.X86_64RegShared.seal.x86_64Depth ≤ 8 := by lit_decide
 
-theorem open_xdepth : Impl.AesGcmSiv.X86_64Reg.open.x86_64Depth ≤ 8 := by lit_decide
+theorem open_xdepth : Impl.AesGcmSiv.X86_64RegShared.open.x86_64Depth ≤ 8 := by lit_decide
 
 theorem seal_correct (F : MulFacts) (s : State) (hs : sealX86_64.pre s) :
     ∃ t s', Exec isa Impl.AesGcmSiv.X86_64Reg.seal s t s' ∧ abiPreserved s s' ∧ sealX86_64.post s s' := by
@@ -170,6 +174,18 @@ theorem open_verified (F : MulFacts) :
     Verified X86_64.target Impl.AesGcmSiv.X86_64Reg.open (Proof.AesGcmSiv.openScratchContract X86_64.abi 93 8) :=
   Verified.of_correct (open_correct F) (open_ct F) open_impl
 
+theorem seal_inlineAll : Impl.AesGcmSiv.X86_64RegShared.seal.inlineAll = Impl.AesGcmSiv.X86_64Reg.seal.inlineAll := by
+  kernel_rfl
+
+/-- `seal` calling its shared parts. -/
+theorem sealShared_verified (F : MulFacts) :
+    Verified X86_64.target Impl.AesGcmSiv.X86_64RegShared.seal
+      (Sig.scratchContract X86_64.abi Spec.GcmSiv.sealSig "work" .u64 93 (Spec.GcmSiv.sealPre X86_64.abi.ptrBits)
+      (Proof.AesGcmSiv.sealRoundsPost X86_64.abi.ptrBits) true 8) :=
+  X86_64.Verified.recutArgsScratch (nm := "work") (n := 93) (old := Impl.AesGcmSiv.X86_64Reg.seal) (d := 0)
+    (by lit_decide) (by lit_decide) seal_inlineAll (seal_verified F) (by decide) (by decide)
+    (Proof.AesGcmSiv.sealPostOut_local _)
+
 /-- A state satisfying `vg_aes_gcm_siv_seal`'s precondition, without the
 working space. -/
 def sealFrameSat : State :=
@@ -180,13 +196,25 @@ theorem sealFrameSat_pre : ∃ s, (Proof.AesGcmSiv.sealRoundsContract X86_64.abi
     X86_64.abi, X86_64.argRegs] [sealFrameSat, sealSat] using sealFrameSat
 
 theorem seal_framed (F : MulFacts) :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 776 2 Impl.AesGcmSiv.X86_64Reg.seal)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 776 2 Impl.AesGcmSiv.X86_64RegShared.seal)
       (Proof.AesGcmSiv.sealRoundsContract X86_64.abi 784) :=
   X86_64.Verified.stackArgScratch (hpostOut := Proof.AesGcmSiv.sealPostOut_local _) (sig := Spec.GcmSiv.sealSig) (nm := "work") (e := .u64)
     (n := 93) (pre := Spec.GcmSiv.sealPre X86_64.abi.ptrBits)
     (post := Proof.AesGcmSiv.sealRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 776) (seal_verified F) (by decide) (by decide) (by decide)
+    (bytes := 776) (sealShared_verified F) (by decide) (by decide) (by decide)
     seal_spSafe seal_xdepth (Proof.AesGcmSiv.sealPre_local _) (Proof.AesGcmSiv.sealPost_local _) sealFrameSat_pre
+
+theorem open_inlineAll : Impl.AesGcmSiv.X86_64RegShared.open.inlineAll = Impl.AesGcmSiv.X86_64Reg.open.inlineAll := by
+  kernel_rfl
+
+/-- `open` calling its shared parts. -/
+theorem openShared_verified (F : MulFacts) :
+    Verified X86_64.target Impl.AesGcmSiv.X86_64RegShared.open
+      (Sig.scratchContract X86_64.abi Spec.GcmSiv.openSig "work" .u64 93 (Spec.GcmSiv.openPre X86_64.abi.ptrBits)
+      (Proof.AesGcmSiv.openRoundsPost X86_64.abi.ptrBits) true 8 (some (Spec.GcmSiv.openLeak X86_64.abi.ptrBits))) :=
+  X86_64.Verified.recutArgsScratch (nm := "work") (n := 93) (old := Impl.AesGcmSiv.X86_64Reg.open) (d := 0) (leak := some (Spec.GcmSiv.openLeak X86_64.abi.ptrBits))
+    (by lit_decide) (by lit_decide) open_inlineAll (Proof.AesGcmSiv.Verified.of_openScratch (open_verified F)) (by decide) (by decide)
+    (Proof.AesGcmSiv.openPostOut_local _)
 
 /-- A state satisfying `vg_aes_gcm_siv_open`'s precondition, without the
 working space. -/
@@ -198,13 +226,13 @@ theorem openFrameSat_pre : ∃ s, (Proof.AesGcmSiv.openRoundsContract X86_64.abi
     Spec.GcmSiv.openLeak, X86_64.abi, X86_64.argRegs] [openFrameSat, sealSat] using openFrameSat
 
 theorem open_framed (F : MulFacts) :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 776 2 Impl.AesGcmSiv.X86_64Reg.open)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 776 2 Impl.AesGcmSiv.X86_64RegShared.open)
       (Proof.AesGcmSiv.openRoundsContract X86_64.abi 784) :=
   X86_64.Verified.stackArgScratch (hpostOut := Proof.AesGcmSiv.openPostOut_local _) (sig := Spec.GcmSiv.openSig) (nm := "work") (e := .u64)
     (n := 93) (pre := Spec.GcmSiv.openPre X86_64.abi.ptrBits)
     (post := Proof.AesGcmSiv.openRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
     (leak := some (Spec.GcmSiv.openLeak X86_64.abi.ptrBits)) (bytes := 776)
-    (Proof.AesGcmSiv.Verified.of_openScratch (open_verified F))
+    (openShared_verified F)
     (by decide) (by decide) (by decide) open_spSafe open_xdepth (Proof.AesGcmSiv.openPre_local _)
     (Proof.AesGcmSiv.openPost_local _) openFrameSat_pre (hleak := Proof.AesGcmSiv.openLeak_local _)
 
@@ -230,21 +258,21 @@ theorem openL_mx (hcode : LoopsCode lp) : (openL lp).allInstrs (fun i => !loadsM
   simp only [openL, openHead, decL, decFront, Code.allInstrs, hcode.decMx, Bool.true_and, Bool.and_true]
   lit_decide
 
-theorem sealL_spSafe (hcode : LoopsCode lp) : (sealL lp).all (fun i => !X86_64.isa.writesSp i) = true := by
-  simp only [sealL, polyvalL, cryptL, hashFront, ctrFront, Code.all, hcode.hashSp, hcode.ctrSp, Bool.true_and,
+theorem sealL_spSafe (hcode : LoopsCode lp) : (Impl.AesGcmSiv.X86_64RegShared.sealL lp).all (fun i => !X86_64.isa.writesSp i) = true := by
+  simp only [Impl.AesGcmSiv.X86_64RegShared.sealL, Impl.AesGcmSiv.X86_64RegShared.polyvalL, Impl.AesGcmSiv.X86_64RegShared.cryptL, hashFront, Impl.AesGcmSiv.X86_64RegShared.ctrFront, Code.all, hcode.hashSp, hcode.ctrSp, Bool.true_and,
     Bool.and_true]
   decide +kernel
 
-theorem openL_spSafe (hcode : LoopsCode lp) : (openL lp).all (fun i => !X86_64.isa.writesSp i) = true := by
-  simp only [openL, openHead, decL, decFront, Code.all, hcode.decSp, Bool.true_and, Bool.and_true]
+theorem openL_spSafe (hcode : LoopsCode lp) : (Impl.AesGcmSiv.X86_64RegShared.openL lp).all (fun i => !X86_64.isa.writesSp i) = true := by
+  simp only [Impl.AesGcmSiv.X86_64RegShared.openL, Impl.AesGcmSiv.X86_64RegShared.openHead, Impl.AesGcmSiv.X86_64RegShared.decL, Impl.AesGcmSiv.X86_64RegShared.decFront, Code.all, hcode.decSp, Bool.true_and, Bool.and_true]
   decide +kernel
 
-theorem sealL_xdepth (hcode : LoopsCode lp) : (sealL lp).x86_64Depth ≤ 8 := by
-  simp only [sealL, polyvalL, cryptL, hashFront, ctrFront, Code.x86_64Depth, hcode.hashDepth, hcode.ctrDepth]
+theorem sealL_xdepth (hcode : LoopsCode lp) : (Impl.AesGcmSiv.X86_64RegShared.sealL lp).x86_64Depth ≤ 8 := by
+  simp only [Impl.AesGcmSiv.X86_64RegShared.sealL, Impl.AesGcmSiv.X86_64RegShared.polyvalL, Impl.AesGcmSiv.X86_64RegShared.cryptL, hashFront, Impl.AesGcmSiv.X86_64RegShared.ctrFront, Code.x86_64Depth, hcode.hashDepth, hcode.ctrDepth]
   lit_decide
 
-theorem openL_xdepth (hcode : LoopsCode lp) : (openL lp).x86_64Depth ≤ 8 := by
-  simp only [openL, openHead, decL, decFront, Code.x86_64Depth, hcode.decDepth]
+theorem openL_xdepth (hcode : LoopsCode lp) : (Impl.AesGcmSiv.X86_64RegShared.openL lp).x86_64Depth ≤ 8 := by
+  simp only [Impl.AesGcmSiv.X86_64RegShared.openL, Impl.AesGcmSiv.X86_64RegShared.openHead, Impl.AesGcmSiv.X86_64RegShared.decL, Impl.AesGcmSiv.X86_64RegShared.decFront, Code.x86_64Depth, hcode.decDepth]
   lit_decide
 
 theorem sealL_ct (F : MulFacts) (hlp : LoopsOk lp) (hct : LoopsCT lp) :
@@ -269,24 +297,80 @@ theorem openL_verified (F : MulFacts) (hlp : LoopsOk lp) (hcode : LoopsCode lp) 
       exact ⟨t, s', he, abiPreserved_of_exec (openL_mx hcode) he hg, hp⟩)
     (openL_ct F hlp hct) open_impl
 
+theorem sealL_inlineAll : (Impl.AesGcmSiv.X86_64RegShared.sealL lp).inlineAll = (Impl.AesGcmSiv.X86_64Reg.sealL lp).inlineAll := by
+  kernel_rfl
+
+theorem sealL_calls (hcode : LoopsCode lp) : (Impl.AesGcmSiv.X86_64Reg.sealL lp).InlineOkN 1 = true := by
+  have hd := hcode.decCalls
+  have hh := hcode.hashCalls
+  have hc := hcode.ctrCalls
+  simp only [Code.InlineOkN] at hd hh hc ⊢
+  simp only [Impl.AesGcmSiv.X86_64Reg.sealL, polyvalL, cryptL, hashFront, Impl.AesGcmSiv.X86_64Reg.ctrFront, Code.OkN, hd, hh, hc, Bool.true_and, Bool.and_true]
+  decide +kernel
+
+theorem sealLShared_calls (hcode : LoopsCode lp) : (Impl.AesGcmSiv.X86_64RegShared.sealL lp).InlineOkN 1 = true := by
+  have hd := hcode.decCalls
+  have hh := hcode.hashCalls
+  have hc := hcode.ctrCalls
+  simp only [Code.InlineOkN] at hd hh hc ⊢
+  simp only [Impl.AesGcmSiv.X86_64RegShared.sealL, Impl.AesGcmSiv.X86_64RegShared.polyvalL, Impl.AesGcmSiv.X86_64RegShared.cryptL, hashFront, Impl.AesGcmSiv.X86_64RegShared.ctrFront, Code.OkN, hd, hh, hc, Bool.true_and, Bool.and_true]
+  decide +kernel
+
+/-- `sealL lp` calling its shared parts. -/
+theorem sealLShared_verified (F : MulFacts) (hlp : LoopsOk lp) (hcode : LoopsCode lp) (hct : LoopsCT lp) :
+    Verified X86_64.target (Impl.AesGcmSiv.X86_64RegShared.sealL lp)
+      (Sig.scratchContract X86_64.abi Spec.GcmSiv.sealSig "work" .u64 93 (Spec.GcmSiv.sealPre X86_64.abi.ptrBits)
+      (Proof.AesGcmSiv.sealRoundsPost X86_64.abi.ptrBits) true 8) :=
+  X86_64.Verified.recutArgsScratch (nm := "work") (n := 93) (old := (Impl.AesGcmSiv.X86_64Reg.sealL lp)) (d := 0)
+    (sealL_calls hcode) (sealLShared_calls hcode) sealL_inlineAll (sealL_verified F hlp hcode hct) (by decide) (by decide)
+    (Proof.AesGcmSiv.sealPostOut_local _)
+
+theorem openL_inlineAll : (Impl.AesGcmSiv.X86_64RegShared.openL lp).inlineAll = (Impl.AesGcmSiv.X86_64Reg.openL lp).inlineAll := by
+  kernel_rfl
+
+theorem openL_calls (hcode : LoopsCode lp) : (Impl.AesGcmSiv.X86_64Reg.openL lp).InlineOkN 1 = true := by
+  have hd := hcode.decCalls
+  have hh := hcode.hashCalls
+  have hc := hcode.ctrCalls
+  simp only [Code.InlineOkN] at hd hh hc ⊢
+  simp only [Impl.AesGcmSiv.X86_64Reg.openL, Impl.AesGcmSiv.X86_64Reg.openHead, Impl.AesGcmSiv.X86_64Reg.decL, Impl.AesGcmSiv.X86_64Reg.decFront, Code.OkN, hd, hh, hc, Bool.true_and, Bool.and_true]
+  decide +kernel
+
+theorem openLShared_calls (hcode : LoopsCode lp) : (Impl.AesGcmSiv.X86_64RegShared.openL lp).InlineOkN 1 = true := by
+  have hd := hcode.decCalls
+  have hh := hcode.hashCalls
+  have hc := hcode.ctrCalls
+  simp only [Code.InlineOkN] at hd hh hc ⊢
+  simp only [Impl.AesGcmSiv.X86_64RegShared.openL, Impl.AesGcmSiv.X86_64RegShared.openHead, Impl.AesGcmSiv.X86_64RegShared.decL, Impl.AesGcmSiv.X86_64RegShared.decFront, Code.OkN, hd, hh, hc, Bool.true_and, Bool.and_true]
+  decide +kernel
+
+/-- `openL lp` calling its shared parts. -/
+theorem openLShared_verified (F : MulFacts) (hlp : LoopsOk lp) (hcode : LoopsCode lp) (hct : LoopsCT lp) :
+    Verified X86_64.target (Impl.AesGcmSiv.X86_64RegShared.openL lp)
+      (Sig.scratchContract X86_64.abi Spec.GcmSiv.openSig "work" .u64 93 (Spec.GcmSiv.openPre X86_64.abi.ptrBits)
+      (Proof.AesGcmSiv.openRoundsPost X86_64.abi.ptrBits) true 8 (some (Spec.GcmSiv.openLeak X86_64.abi.ptrBits))) :=
+  X86_64.Verified.recutArgsScratch (nm := "work") (n := 93) (old := (Impl.AesGcmSiv.X86_64Reg.openL lp)) (d := 0) (leak := some (Spec.GcmSiv.openLeak X86_64.abi.ptrBits))
+    (openL_calls hcode) (openLShared_calls hcode) openL_inlineAll (Proof.AesGcmSiv.Verified.of_openScratch (openL_verified F hlp hcode hct)) (by decide) (by decide)
+    (Proof.AesGcmSiv.openPostOut_local _)
+
 theorem sealL_framed (F : MulFacts) (hlp : LoopsOk lp) (hcode : LoopsCode lp) (hct : LoopsCT lp) :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 776 2 (sealL lp))
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 776 2 (Impl.AesGcmSiv.X86_64RegShared.sealL lp))
       (Proof.AesGcmSiv.sealRoundsContract X86_64.abi 784) :=
   X86_64.Verified.stackArgScratch (hpostOut := Proof.AesGcmSiv.sealPostOut_local _) (sig := Spec.GcmSiv.sealSig) (nm := "work") (e := .u64)
     (n := 93) (pre := Spec.GcmSiv.sealPre X86_64.abi.ptrBits)
     (post := Proof.AesGcmSiv.sealRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 776) (sealL_verified F hlp hcode hct) (by decide) (by decide) (by decide)
+    (bytes := 776) (sealLShared_verified F hlp hcode hct) (by decide) (by decide) (by decide)
     (sealL_spSafe hcode) (sealL_xdepth hcode) (Proof.AesGcmSiv.sealPre_local _) (Proof.AesGcmSiv.sealPost_local _)
     sealFrameSat_pre
 
 theorem openL_framed (F : MulFacts) (hlp : LoopsOk lp) (hcode : LoopsCode lp) (hct : LoopsCT lp) :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 776 2 (openL lp))
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 776 2 (Impl.AesGcmSiv.X86_64RegShared.openL lp))
       (Proof.AesGcmSiv.openRoundsContract X86_64.abi 784) :=
   X86_64.Verified.stackArgScratch (hpostOut := Proof.AesGcmSiv.openPostOut_local _) (sig := Spec.GcmSiv.openSig) (nm := "work") (e := .u64)
     (n := 93) (pre := Spec.GcmSiv.openPre X86_64.abi.ptrBits)
     (post := Proof.AesGcmSiv.openRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
     (leak := some (Spec.GcmSiv.openLeak X86_64.abi.ptrBits)) (bytes := 776)
-    (Proof.AesGcmSiv.Verified.of_openScratch (openL_verified F hlp hcode hct))
+    (openLShared_verified F hlp hcode hct)
     (by decide) (by decide) (by decide) (openL_spSafe hcode) (openL_xdepth hcode) (Proof.AesGcmSiv.openPre_local _)
     (Proof.AesGcmSiv.openPost_local _) openFrameSat_pre (hleak := Proof.AesGcmSiv.openLeak_local _)
 
