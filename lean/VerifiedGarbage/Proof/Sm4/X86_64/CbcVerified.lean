@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Sm4.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Sm4.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Sm4.X86_64.ModeCore
 import VerifiedGarbage.Proof.Modes.X86_64.CbcDecChained
 import VerifiedGarbage.Proof.Modes.X86_64.CbcEncChained
@@ -218,11 +221,12 @@ theorem cbcDecryptChained_verified :
 
 /-- CBC decryption with its working space on the stack. -/
 theorem cbcDecryptChained_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 cbcDecryptChained)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Shared.cbcDecryptChained)
       (Spec.Sm4.cbcDecryptChainedContract X86_64.abi 3216) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Sm4.cbcChainedSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Sm4.cbcChainedSig) (nm := "scratch") (e := .u64)
     (n := 400) (post := Proof.Sm4.cbcDecChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3208) cbcDecryptChained_verified (by decide) (by decide) (by decide)
+    (bytes := 3208) (old := cbcDecryptChained) (d := 0)
+    (by lit_decide) (by lit_decide) Shared.cbcDecryptChained_inlineAll cbcDecryptChained_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Sm4.cbcDecChainedPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by lit_decide) (by rw [Curry.apply_const]; trivial))
@@ -287,11 +291,12 @@ theorem cbcEncryptChained_verified :
 
 /-- CBC encryption with its working space on the stack. -/
 theorem cbcEncryptChained_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 cbcEncryptChained)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Shared.cbcEncryptChained)
       (Spec.Sm4.cbcEncryptChainedContract X86_64.abi 3216) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Sm4.cbcChainedSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Sm4.cbcChainedSig) (nm := "scratch") (e := .u64)
     (n := 400) (post := Proof.Sm4.cbcEncChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3208) cbcEncryptChained_verified (by decide) (by decide) (by decide)
+    (bytes := 3208) (old := cbcEncryptChained) (d := 0)
+    (by lit_decide) (by lit_decide) Shared.cbcEncryptChained_inlineAll cbcEncryptChained_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Sm4.cbcEncChainedPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by lit_decide) (by rw [Curry.apply_const]; trivial))

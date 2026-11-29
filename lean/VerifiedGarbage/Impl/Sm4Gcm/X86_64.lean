@@ -1,6 +1,6 @@
 module
 public import VerifiedGarbage.Impl.AesGcm.X86_64
-public import VerifiedGarbage.Impl.Sm4.X86_64.Ctr32
+public import VerifiedGarbage.Impl.Sm4.X86_64.Shared
 public import VerifiedGarbage.Impl.Sm4.X86_64.ExpandKey
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 
@@ -50,7 +50,7 @@ open VG.Impl.AesGcm.X86_64 (Fn Callees at_ imm ptr save restore splitWhole xorLo
 as it is; the SM4-GCM functions, its only callers, clear their whole stack
 on return, that frame with it, once for all their calls. -/
 def ctrFn : Fn :=
-  ⟨"vg_sm4_ctr32", Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.ctr32⟩
+  ⟨"vg_sm4_ctr32", Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.ctr32⟩
 
 /-- `vg_sm4_expand_key`'s code (`Artifacts/Sm4/X86_64.lean`), in a frame of
 its own that it leaves as it is, as `ctrFn`: called as an internal function
