@@ -5,7 +5,7 @@ import VerifiedGarbage.Proof.Ed448.X86_64.Verify.HashCT
 import VerifiedGarbage.Proof.Ed448.X86_64.Verify.CT
 public import VerifiedGarbage.Impl.Ed448.X86_64.Verify
 import VerifiedGarbage.Proof.Ed448.X86_64.Verify.Verified
-import VerifiedGarbage.Proof.X448.X86_64.Pow223
+import VerifiedGarbage.Proof.X448.X86_64.SqnMul
 import VerifiedGarbage.Proof.X448.X86_64.Main
 import VerifiedGarbage.Proof.X448.X86_64.Freeze
 import VerifiedGarbage.Proof.X448.X86_64.Bits

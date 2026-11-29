@@ -40,7 +40,7 @@ plus a constant or a counter, so only the pointers can affect timing.
 namespace VG.Impl.Ed448.X86_64
 
 open VG.X86_64
-open VG.Impl.X448.X86_64 (at_ sc W w loads stores slot Field add sub cswap freeze invert invertCall BITS bitAt)
+open VG.Impl.X448.X86_64 (at_ sc W w loads stores slot Field add sub cswap freeze invertCall BITS bitAt)
 
 /-! ## Constants -/
 
@@ -141,15 +141,15 @@ def encode (F : Field) : List Instr :=
     ([.store8 (at_ .rax 56) .rsi] ++ Impl.X448.X86_64.restore)))))))
 
 /-- `vg_ed448_scalar_base` with the field multiplications `F`, the point operations `P` and
-the inversion `inv` (`invert F`, or `invertCall F`, which calls `vg_gf448_r64_pow223`). -/
-def scalarBaseWith (F : Field) (P : Point64.Ops) (inv : Prog isa := invert F) : Prog isa :=
+the inversion `inv` (`invertCall`). -/
+def scalarBaseWith (F : Field) (P : Point64.Ops) (inv : Prog isa) : Prog isa :=
   .seq (.block entry) <| .seq bits <| .seq (.block stashOut) <| .seq (combLoop P) <|
     .seq (.block restashOut) <| .seq inv (.block (encode F))
 
 /-- The point operations call `vg_ed448_r64_point_double` and `vg_ed448_r64_point_add_affine`,
-and the inversion `vg_gf448_r64_pow223`, keeping the output's address at `OUT`. -/
+and the inversion `vg_gf448_r64_sqn_mul`, keeping the output's address at `OUT`. -/
 def scalarBaseFor (v : FieldVariant) : Prog isa :=
-  scalarBaseWith v.field v.calls (Impl.X448.X86_64.invertCallWith v.field v.powName [OUT])
+  scalarBaseWith v.field v.calls (invertCall v.field v.powName [OUT])
 
 def scalarBase : Prog isa := scalarBaseFor .scalar
 def scalarBaseAdx : Prog isa := scalarBaseFor .adx

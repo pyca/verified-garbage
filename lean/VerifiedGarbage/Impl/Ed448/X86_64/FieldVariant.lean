@@ -43,7 +43,7 @@ def addFn : FieldVariant → Prog isa
   | .scalar => Point64.addFn
   | .adx => Point64.addAdxFn
 
-def powName (v : FieldVariant) : String := "vg_gf448_r64_pow223" ++ v.suffix
+def powName (v : FieldVariant) : String := "vg_gf448_r64_sqn_mul" ++ v.suffix
 
 def calls (v : FieldVariant) : Point64.Ops :=
   ⟨.call ("vg_ed448_r64_point_double" ++ v.suffix) v.doubleFn,
