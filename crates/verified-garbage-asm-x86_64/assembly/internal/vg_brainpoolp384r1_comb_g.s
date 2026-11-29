@@ -53,7 +53,7 @@ vg_brainpoolp384r1_comb_g:
 	mov QWORD PTR [rdi+864], rax
 	movabs rax, 8306574491275203287
 	mov QWORD PTR [rdi+872], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2608], rax
 	mov ebx, 55
 20:
@@ -62,7 +62,7 @@ vg_brainpoolp384r1_comb_g:
 	mov ecx, 7
 	mul rcx
 	mov rcx, rax
-	mov eax, 0
+	xor eax, eax
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+2230]
 	add rax, rdx
@@ -87,7 +87,7 @@ vg_brainpoolp384r1_comb_g:
 	sub rax, 64
 	mov rdx, rax
 	shr rdx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rdx
 	xor rax, r8
 	sub rax, r8
@@ -1363,7 +1363,7 @@ vg_brainpoolp384r1_comb_g:
 	mov ecx, 7
 	mul rcx
 	mov rcx, rax
-	mov eax, 0
+	xor eax, eax
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+2230]
 	add rax, rdx
@@ -1388,7 +1388,7 @@ vg_brainpoolp384r1_comb_g:
 	sub rax, 64
 	mov rdx, rax
 	shr rdx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rdx
 	xor rax, r8
 	sub rax, r8

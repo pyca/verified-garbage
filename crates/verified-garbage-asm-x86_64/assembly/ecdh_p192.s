@@ -10,7 +10,7 @@ vg_ecdh_p192:
 	mov rcx, rsi
 	add rdx, 1
 	call {vg_p192_setup}
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rdi+rbx*1+1056]
 	mov rdx, rax
@@ -68,7 +68,7 @@ vg_ecdh_p192:
 	mov rax, QWORD PTR [rdi+1464]
 	mov QWORD PTR [rdi+568], rax
 	call {vg_p192_mul}
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+128], rax
 	movabs rax, 2251799813685248
 	mov QWORD PTR [rdi+1024], rax
@@ -76,7 +76,7 @@ vg_ecdh_p192:
 	mov QWORD PTR [rdi+1032], rax
 	movabs rax, 2251799813685248
 	mov QWORD PTR [rdi+1040], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1048], rax
 	call {vg_inv4_mod_p}
 	call {vg_p192_affine_x}
@@ -94,7 +94,7 @@ vg_ecdh_p192:
 	or rdx, QWORD PTR [rdi+1096]
 	or rdx, QWORD PTR [rdi+1104]
 	or rdx, QWORD PTR [rdi+1112]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -105,7 +105,7 @@ vg_ecdh_p192:
 	or rdx, QWORD PTR [rdi+584]
 	or rdx, QWORD PTR [rdi+592]
 	or rdx, QWORD PTR [rdi+600]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+1472]

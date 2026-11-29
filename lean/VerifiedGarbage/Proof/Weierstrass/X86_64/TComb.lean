@@ -1012,13 +1012,8 @@ theorem zstores_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
       simp
 
 theorem zeroRax_ok (s : State) :
-    WP isa (.block [.mov32 .rax (.imm 0)]) s fun s' => s'.gpr .rax = 0 ∧ Keeps [.rax] s s' := by
-  apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, Option.map_some,
-    State.setReg32, RegUpd.gpr_setReg, ite_true, Option.some.injEq, exists_eq_left']
-  refine ⟨rfl, fun r hr => ?_, rfl, rfl, rfl⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  simp only [RegUpd.gpr_setReg, hr, ite_false]
+    WP isa (.block [.alu32 .xor .rax (.reg .rax)]) s fun s' => s'.gpr .rax = 0 ∧ Keeps [.rax] s s' :=
+  xorzero_ok s .rax
 
 /-- `[k]G` into `A`, for `k < 2^kbytes` whose bits are the table at `K.bits`;
 only `powClob` and `tcombW` change. -/
@@ -1051,7 +1046,7 @@ theorem tcomb_init_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T
   obtain hJ31 : K.J < 2 ^ 31 := by omega_using [hJ]
   refine WP.of_syms ?_
   obtain e : K.init = setConst K.M.n K.A.x K.start.1 ++ (setConst K.M.n K.A.y K.start.2 ++
-      (setConst K.M.n K.A.z K.one ++ ([.mov32 .rax (.imm 0)] ++ ((List.range K.zw).map
+      (setConst K.M.n K.A.z K.one ++ ([.alu32 .xor .rax (.reg .rax)] ++ ((List.range K.zw).map
         (fun i => .store (sc (K.bits + K.kbytes + 8 * i)) .rax) ++
           [.mov32 .rbx (.imm (BitVec.ofNat 32 K.J))])))) := by
     unfold TCombCfg.init

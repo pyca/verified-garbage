@@ -154,7 +154,7 @@ vg_ecdsa_p521_sign_r:
 	or rdx, QWORD PTR [rdi+2416]
 	or rdx, QWORD PTR [rdi+2424]
 	or rdx, QWORD PTR [rdi+2432]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -190,7 +190,7 @@ vg_ecdsa_p521_sign_r:
 	or rdx, QWORD PTR [rdi+2344]
 	or rdx, QWORD PTR [rdi+2352]
 	or rdx, QWORD PTR [rdi+2360]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -206,7 +206,7 @@ vg_ecdsa_p521_sign_r:
 	or rdx, QWORD PTR [rdi+2704]
 	or rdx, QWORD PTR [rdi+2712]
 	or rdx, QWORD PTR [rdi+2720]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+3232]

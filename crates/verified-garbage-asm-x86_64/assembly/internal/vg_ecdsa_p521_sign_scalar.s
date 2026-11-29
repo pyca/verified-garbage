@@ -23,7 +23,7 @@ vg_ecdsa_p521_sign_scalar:
 	mov QWORD PTR [rdi+2272], rax
 	movabs rax, 4460392799855295403
 	mov QWORD PTR [rdi+2280], rax
-	mov rax, 299
+	mov eax, 299
 	mov QWORD PTR [rdi+2288], rax
 	call {vg_inv9_mod_n}
 	mov r12, rsi
@@ -185,7 +185,7 @@ vg_ecdsa_p521_sign_scalar:
 	or rdx, QWORD PTR [rdi+3208]
 	or rdx, QWORD PTR [rdi+3216]
 	or rdx, QWORD PTR [rdi+3224]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+3232]

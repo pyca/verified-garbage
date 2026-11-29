@@ -1215,7 +1215,7 @@ vg_ec_secp256k1_decompress_public_key:
 	mov QWORD PTR [rdi+464], rax
 	movabs rax, 4611686018427387903
 	mov QWORD PTR [rdi+472], rax
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rdi+rbx*1+448]
 	mov rdx, rax
@@ -1782,7 +1782,7 @@ vg_ec_secp256k1_decompress_public_key:
 	mov QWORD PTR [rdi+1040], r8
 	mov QWORD PTR [rdi+1048], r9
 	movzx eax, BYTE PTR [rdi+rbx*1+2032]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	mov rax, QWORD PTR [rdi+992]
 	mov rdx, QWORD PTR [rdi+1024]
@@ -2101,7 +2101,7 @@ vg_ec_secp256k1_decompress_public_key:
 	mov rdx, QWORD PTR [rdi+1216]
 	xor rdx, QWORD PTR [rdi+1088]
 	and rdx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	mov rax, QWORD PTR [rdi+1216]
 	mov rdx, QWORD PTR [rdi+1248]
@@ -2686,7 +2686,7 @@ vg_ec_secp256k1_decompress_public_key:
 	mov rdx, QWORD PTR [rdi+1216]
 	xor rdx, QWORD PTR [rdi+1088]
 	and rdx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	mov rdx, rcx
 	xor rdx, -1

@@ -133,7 +133,7 @@ def pchunk (t n : Nat) (first last : Bool) : List Instr :=
 
 /-- `d = 0 - (src >> 63)`, the mask of `src`'s sign, through `rax`. -/
 def maskOf (d src : Reg) : List Instr :=
-  [.mov d (.reg src), .shift .shr d 63, .mov32 .rax (.imm 0), .alu .sub .rax (.reg d), .mov d (.reg .rax)]
+  [.mov d (.reg src), .shift .shr d 63, .alu32 .xor .rax (.reg .rax), .alu .sub .rax (.reg d), .mov d (.reg .rax)]
 
 /-- `[dst] = [src] & m` (`k` words), through `r8`. -/
 def maskCopy (m : Reg) (dst src : Nat) : Nat → List Instr
@@ -152,13 +152,13 @@ whose low word is the column's. -/
 
 /-- `a = |w|` and `[sl]` the mask of `w`'s sign, through `rax` and `rdx`. -/
 def absMask (w a : Reg) (sl : Nat) : List Instr :=
-  [.mov .rax (.reg w), .shift .shr .rax 63, .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax),
+  [.mov .rax (.reg w), .shift .shr .rax 63, .alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .rax),
     .store (sc sl) .rdx, .mov a (.reg w), .alu .xor a (.reg .rdx), .alu .sub a (.reg .rdx)]
 
 /-- The accumulator's start: `r8 = (|w| & [U]) + (|w'| & [U + 8])`, `r13 = 0`. -/
 def linInit (U : Nat) : List Instr :=
   [.mov .r8 (.reg .rcx), .alu .and .r8 (.mem (sc U)), .mov .rax (.reg .rbp), .alu .and .rax (.mem (sc (U + 8))),
-    .alu .add .r8 (.reg .rax), .mov32 .r13 (.imm 0)]
+    .alu .add .r8 (.reg .rax), .alu32 .xor .r13 (.reg .r13)]
 
 /-- `r8, r13 += m · ([x] ⊕ [sl])`. -/
 def linTerm (m : Reg) (x sl : Nat) : List Instr :=
@@ -170,7 +170,7 @@ def linTermTop (m : Reg) (sl : Nat) : List Instr :=
   [.mov .rax (.mem (sc sl)), .mul m, .alu .add .r8 (.reg .rax), .alu .adc .r13 (.reg .rdx)]
 
 /-- `[T] = r8`, and the accumulator shifted down a word. -/
-def linOut (T : Nat) : List Instr := [.store (sc T) .r8, .mov .r8 (.reg .r13), .mov32 .r13 (.imm 0)]
+def linOut (T : Nat) : List Instr := [.store (sc T) .r8, .mov .r8 (.reg .r13), .alu32 .xor .r13 (.reg .r13)]
 
 /-- Column `i`. -/
 def linCol (T x y U i : Nat) : List Instr :=
@@ -226,7 +226,7 @@ def carry2 (d : Nat) : List Instr :=
     .mov .r8 (.mem (sc (d + 8))), .alu .adc .r8 (.imm 0), .store (sc (d + 8)) .r8]
 
 /-- `[U + 8 n] = 0`, through `r8`. -/
-def zeroTop (U n : Nat) : List Instr := [.mov32 .r8 (.imm 0), .store (sc (U + 8 * n)) .r8]
+def zeroTop (U n : Nat) : List Instr := [.alu32 .xor .r8 (.reg .r8), .store (sc (U + 8 * n)) .r8]
 
 /-- `[t + 8] += p` (`n + 1` words) if it is negative: `p` masked by its sign
 copied to `[U]` (whose top word is zero). -/

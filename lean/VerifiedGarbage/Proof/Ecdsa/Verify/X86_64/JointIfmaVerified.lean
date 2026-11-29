@@ -199,7 +199,7 @@ structure VChecks (c : Joint.Cfg) : Prop where
   mov : RegCT [] (.block [.mov .rbx (.reg .r11), .vop .vzeroupper])
   tab : RegCT [.rdi, .r10] (.seq (vtab c) (.block zeroAcc))
   pack : RegCT [.rdi, .rbx] (packR c)
-  ctr0 : RegCT [] (.block [.mov32 .rbx (.imm 0)])
+  ctr0 : RegCT [] (.block [.alu32 .xor .rbx (.reg .rbx)])
 
 /-- Code the taint analysis proves constant time, from registers that agree. -/
 theorem regCT_rel {rs : List Reg} {c : Prog isa} (hc : RegCT rs c) {P : State → State → Prop}
@@ -447,7 +447,7 @@ theorem vwindow_relCT (hC : Law Cv) (hO : PrimeOrder Cv) (ha : AM3 Cv) (hk : VCh
   have rest (acc : Option (Fin pN × Fin pN × Fin pN)) (A : Point Cv) : RelCT isa (fun s t =>
       VFin c base T size u v Q row E₀ acc A s ∧ VFin c base T size u v Q row E₀ acc A t)
       (.seq (.block (Jacobian.zeroTest c.K.M.n c.K.R.z))
-        (.ite .e (Joint.window c double).inline (.block [.mov32 .rbx (.imm 0)])))
+        (.ite .e (Joint.window c double).inline (.block [.alu32 .xor .rbx (.reg .rbx)])))
       (fun s t => s.gpr .rdi = base ∧ t.gpr .rdi = base) := by
     refine RelCT.seq (rel_stage (rs := [.rdi]) hzero (fun s t hs ht r hr => by
       rw [List.mem_singleton] at hr; subst hr
@@ -462,7 +462,7 @@ theorem vwindow_relCT (hC : Law Cv) (hO : PrimeOrder Cv) (ha : AM3 Cv) (hk : VCh
     · -- `Z` is not zero: `R` is the sum
       exact (rel_stage hk.ctr0 (I := VZ c base T size u v Q row E₀ acc) (F := fun f => f.gpr .rdi = base)
         (fun _ _ _ _ _ hr => absurd hr List.not_mem_nil)
-        (fun e he => WP.mono (jointCounter_ok e (n := 0) (by decide)) fun f ⟨_, kf⟩ =>
+        (fun e he => WP.mono (Mont.X86_64.xorzero_ok e .rbx) fun f ⟨_, kf⟩ =>
           (kf.1 .rdi (by decide)).trans he.1.scr.rdi)).mono (fun s t h => h.1) (fun s t h => h)
   rw [vwindow]
   simp only [Code.inline]

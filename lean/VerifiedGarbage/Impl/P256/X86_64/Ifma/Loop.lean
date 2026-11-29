@@ -52,7 +52,7 @@ def kwords : List (BitVec 64) := poolLit.flatMap fun k => [k.w0, k.w1, k.w2, k.w
 /-- The words `ws` to `o` of the working space. -/
 def fill : List (BitVec 64) → Nat → List Instr
   | [], _ => []
-  | w :: ws, o => .movImm64 .rax w :: .store (sc o) .rax :: fill ws (o + 8)
+  | w :: ws, o => Mont.X86_64.wordLoad w.toNat :: .store (sc o) .rax :: fill ws (o + 8)
 
 /-- `r9` at the mask of an entry's sign among the constants. -/
 def signPtr (neg : Bool) : List Instr :=
@@ -139,7 +139,7 @@ def storeOut : List Instr := (List.range 5).map fun i => .evStore (cfg.smem i) (
 /-- The registers the loop starts with: `r10` at the constants, as are those the blocks read through
 (`rcx`, `rdx`, `r9`) until a digit sets them; the accumulator not set (`r11`); the counter. -/
 def vregs (n : Nat) : List Instr :=
-  [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KB)), .mov32 .r11 (.imm 0),
+  [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KB)), .alu32 .xor .r11 (.reg .r11),
     .mov32 .rbx (.imm (BitVec.ofNat 32 n)), .mov .rcx (.reg .r10), .mov .rdx (.reg .r10), .mov .r9 (.reg .r10)]
 
 /-- The loop over the digits, after the blocks' constants are written to the working space: the
@@ -182,6 +182,6 @@ def vwindow (c : Joint.Cfg) (double : Prog isa) (win : Prog isa := Joint.window 
   .seq (.block (Jacobian.infinity c.K c.K.R)) <|
   .seq (vmain c add) <|
   .seq (.block (Jacobian.zeroTest c.K.M.n c.K.R.z)) <|
-  .ite .e win (.block [.mov32 .rbx (.imm 0)])
+  .ite .e win (.block [.alu32 .xor .rbx (.reg .rbx)])
 
 end VG.Impl.P256.X86_64.Ifma

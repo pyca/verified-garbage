@@ -10,7 +10,7 @@ vg_ecdh_brainpoolp256r1:
 	mov rcx, rsi
 	add rdx, 1
 	call {vg_brainpoolp256r1_setup}
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rdi+rbx*1+1056]
 	mov rdx, rax
@@ -73,7 +73,7 @@ vg_ecdh_brainpoolp256r1:
 	movq xmm3, r13
 	movq xmm4, r14
 	movq xmm5, r15
-	mov ebx, 0
+	xor ebx, ebx
 21:
 	movzx eax, BYTE PTR [rdi+rbx*1+1056]
 	mov rdx, rax
@@ -236,7 +236,7 @@ vg_ecdh_brainpoolp256r1:
 	mov QWORD PTR [rdi+792], rax
 	call {vg_brainpoolp256r1_add_complete}
 	movzx eax, BYTE PTR [rdi+rbx*1+1504]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	mov rax, QWORD PTR [rdi+512]
 	mov rdx, QWORD PTR [rdi+608]
@@ -334,7 +334,7 @@ vg_ecdh_brainpoolp256r1:
 	or rdx, QWORD PTR [rdi+1096]
 	or rdx, QWORD PTR [rdi+1104]
 	or rdx, QWORD PTR [rdi+1112]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -345,7 +345,7 @@ vg_ecdh_brainpoolp256r1:
 	or rdx, QWORD PTR [rdi+584]
 	or rdx, QWORD PTR [rdi+592]
 	or rdx, QWORD PTR [rdi+600]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+1472]

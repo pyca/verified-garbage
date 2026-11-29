@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Fixed
+import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Stages
 import VerifiedGarbage.Proof.Weierstrass.X86_64.SpillUnch
 import VerifiedGarbage.Proof.Framework.Offset
@@ -489,24 +490,18 @@ theorem invNFnX_ok (hc : BaseCfgOk c) (h6 : c.n < 6) (h9 : c.n ≤ 9) (hf : c.fa
 /-- `[d] = k`, through `rax`. -/
 theorem immStore_ok {base : Addr} {s : State} (hs : Scr s base size) (k : BitVec 64) {d : Nat}
     (hd : d + 8 ≤ size) :
-    WP isa (.block [.movImm64 .rax k, .store (sc d) .rax]) s fun t =>
+    WP isa (.block [wordLoad k.toNat, .store (sc d) .rax]) s fun t =>
       t.mem = s.mem.writeW (off base d) k ∧ KeepRegs [.rax] s t := by
   rw [← List.singleton_append, WP.block_append_iff]
-  obtain h : WP isa (.block [.movImm64 .rax k]) s fun v => v.gpr .rax = k ∧ Keeps [.rax] s v := by
-    apply WP.of_runBlock
-    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, RegUpd.gpr_setReg_self, Option.some.injEq,
-      exists_eq_left']
-    refine ⟨trivial, fun r hr => ?_, rfl, rfl, rfl⟩
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    simp only [RegUpd.gpr_setReg_of_ne _ _ hr]
-  refine WP.mono h fun s₁ ⟨g₁, k₁⟩ => ?_
+  refine WP.mono (wordLoad_ok s k.toNat) fun s₁ ⟨g₁, k₁⟩ => ?_
+  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq] at g₁
   refine WP.mono (storeReg_ok (hs.of_keeps k₁ (by decide)) .rax hd) fun t ⟨mt, _, _, kt⟩ =>
     ⟨by rw [mt, g₁, k₁.2.1], (Keeps.regs k₁).trans (kt.mono (by decide))⟩
 
 /-- Words `0 … j - 1` of `seed` at `d`. -/
 theorem constRows_ok {base : Addr} {s : State} (hs : Scr s base size) (seed : Nat) {d : Nat} :
     ∀ j, d + 8 * j ≤ size → WP isa (.block ((List.range j).flatMap fun i =>
-      [.movImm64 .rax (BitVec.ofNat 64 (seed >>> (64 * i))), .store (sc (d + 8 * i)) .rax])) s fun t =>
+      [wordLoad (BitVec.ofNat 64 (seed >>> (64 * i))).toNat, .store (sc (d + 8 * i)) .rax])) s fun t =>
         wordsVal t.mem base d j = seed % 2 ^ (64 * j) ∧ KeepRegs [.rax] s t ∧ Outside base d (8 * j) s.mem t.mem
   | 0, _ => WP.block_nil ⟨by simp only [wordsVal, Nat.mul_zero, Nat.pow_zero, Nat.mod_one],
       ⟨fun _ _ => rfl, rfl, rfl⟩, Outside.refl _ _ _ _⟩

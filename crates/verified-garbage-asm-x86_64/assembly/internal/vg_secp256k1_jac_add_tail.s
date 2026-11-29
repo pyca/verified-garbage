@@ -3120,7 +3120,7 @@ vg_secp256k1_jac_add_tail:
 	mov r9, QWORD PTR [rdi+904]
 	mov r10, QWORD PTR [rdi+912]
 	mov r11, QWORD PTR [rdi+920]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, r8
 	adc r9, r9
 	adc r10, r10
@@ -3147,7 +3147,7 @@ vg_secp256k1_jac_add_tail:
 	mov r9, QWORD PTR [rdi+808]
 	mov r10, QWORD PTR [rdi+816]
 	mov r11, QWORD PTR [rdi+824]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, r8
 	adc r9, r9
 	adc r10, r10
@@ -3460,7 +3460,7 @@ vg_secp256k1_jac_add_tail:
 	mov r9, QWORD PTR [rdi+680]
 	mov r10, QWORD PTR [rdi+688]
 	mov r11, QWORD PTR [rdi+696]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, r8
 	adc r9, r9
 	adc r10, r10
@@ -4092,7 +4092,7 @@ vg_secp256k1_jac_add_tail:
 	mov r9, QWORD PTR [rdi+872]
 	mov r10, QWORD PTR [rdi+880]
 	mov r11, QWORD PTR [rdi+888]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, r8
 	adc r9, r9
 	adc r10, r10
@@ -4119,7 +4119,7 @@ vg_secp256k1_jac_add_tail:
 	mov r9, QWORD PTR [rdi+872]
 	mov r10, QWORD PTR [rdi+880]
 	mov r11, QWORD PTR [rdi+888]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, r8
 	adc r9, r9
 	adc r10, r10
@@ -4146,7 +4146,7 @@ vg_secp256k1_jac_add_tail:
 	mov r9, QWORD PTR [rdi+872]
 	mov r10, QWORD PTR [rdi+880]
 	mov r11, QWORD PTR [rdi+888]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, r8
 	adc r9, r9
 	adc r10, r10

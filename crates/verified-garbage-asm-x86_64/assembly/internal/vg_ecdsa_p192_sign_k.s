@@ -25,7 +25,7 @@ vg_ecdsa_p192_sign_k:
 	mov rax, QWORD PTR [rdi+376]
 	mov QWORD PTR [rdi+568], rax
 	call {vg_p192_mul}
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+128], rax
 	movabs rax, 2251799813685248
 	mov QWORD PTR [rdi+1024], rax
@@ -33,7 +33,7 @@ vg_ecdsa_p192_sign_k:
 	mov QWORD PTR [rdi+1032], rax
 	movabs rax, 2251799813685248
 	mov QWORD PTR [rdi+1040], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1048], rax
 	call {vg_inv4_mod_p}
 	call {vg_p192_affine_x}
@@ -337,7 +337,7 @@ vg_ecdsa_p192_sign_k:
 	or rdx, QWORD PTR [rdi+1096]
 	or rdx, QWORD PTR [rdi+1104]
 	or rdx, QWORD PTR [rdi+1112]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -358,7 +358,7 @@ vg_ecdsa_p192_sign_k:
 	or rdx, QWORD PTR [rdi+1064]
 	or rdx, QWORD PTR [rdi+1072]
 	or rdx, QWORD PTR [rdi+1080]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -369,7 +369,7 @@ vg_ecdsa_p192_sign_k:
 	or rdx, QWORD PTR [rdi+1224]
 	or rdx, QWORD PTR [rdi+1232]
 	or rdx, QWORD PTR [rdi+1240]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+1472]
@@ -383,7 +383,7 @@ vg_ecdsa_p192_sign_k:
 	mov QWORD PTR [rdi+1032], rax
 	movabs rax, 7140275178374121500
 	mov QWORD PTR [rdi+1040], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1048], rax
 	call {vg_inv4_mod_n}
 	xor r8d, r8d
@@ -1971,7 +1971,7 @@ vg_ecdsa_p192_sign_k:
 	or rdx, QWORD PTR [rdi+1448]
 	or rdx, QWORD PTR [rdi+1456]
 	or rdx, QWORD PTR [rdi+1464]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+1472]

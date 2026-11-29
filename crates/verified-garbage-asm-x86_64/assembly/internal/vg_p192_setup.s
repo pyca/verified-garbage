@@ -22,7 +22,7 @@ vg_p192_setup:
 	mov rax, QWORD PTR [rcx]
 	bswap rax
 	mov QWORD PTR [rdi+1072], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1080], rax
 	mov rax, QWORD PTR [rsi+16]
 	bswap rax
@@ -33,7 +33,7 @@ vg_p192_setup:
 	mov rax, QWORD PTR [rsi]
 	bswap rax
 	mov QWORD PTR [rdi+1104], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1112], rax
 	mov rax, QWORD PTR [rdx+16]
 	bswap rax
@@ -44,7 +44,7 @@ vg_p192_setup:
 	mov rax, QWORD PTR [rdx]
 	bswap rax
 	mov QWORD PTR [rdi+1136], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1144], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+64], rax

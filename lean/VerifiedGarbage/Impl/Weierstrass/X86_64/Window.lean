@@ -100,7 +100,7 @@ zero), through `rax` and `rcx`. -/
 def ySel0 : List Instr :=
   [.mov .rcx (.reg .r8), .alu .cmp .rcx (.imm 1), .alu .sbb .rcx (.reg .rcx)] ++
   (List.range K.M.n).flatMap fun i =>
-    [.movImm64 .rax (wordOf K.one i), .alu .and .rax (.reg .rcx), .alu .or .rax (.mem (sc (K.E.y + 8 * i))),
+    [Mont.X86_64.wordLoad (wordOf K.one i).toNat, .alu .and .rax (.reg .rcx), .alu .or .rax (.mem (sc (K.E.y + 8 * i))),
       .store (sc (K.E.y + 8 * i)) .rax]
 
 /-- The entry for the magnitude in `r8` into `E`: `(0 : 1 : 0)` for `0`. -/

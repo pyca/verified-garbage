@@ -353,9 +353,9 @@ def invNS : InvCfg := .ofModS c.MN' (c.sl ACC) (c.sl KM) (bitsAt c.n 3) c.C.n (c
 /-- The stores of a shared inversion's constants: `-m⁻¹ mod 2⁶⁴` of `M` in
 `TMP`'s slot and the `n` words of `seed` in `PT`'s, through `rax`. -/
 def invConsts (M : Mod) (seed : Nat) : List Instr :=
-  [.movImm64 .rax M.minv, .store (sc (c.sl TMP)) .rax] ++
+  [wordLoad M.minv.toNat, .store (sc (c.sl TMP)) .rax] ++
   (List.range c.n).flatMap fun i =>
-    [.movImm64 .rax (BitVec.ofNat 64 (seed >>> (64 * i))), .store (sc (c.sl PT + 8 * i)) .rax]
+    [wordLoad (BitVec.ofNat 64 (seed >>> (64 * i))).toNat, .store (sc (c.sl PT + 8 * i)) .rax]
 
 /-- The window method's digits, for scalars below `2^nbits` (ECDH's `d`
 reduced by `maskK`, or verification's `v < n`): `⌈(nbits + 2) / 4⌉`, enough
@@ -516,7 +516,7 @@ def bitsN : Prog isa := .call (c.partName "bits_n") (bits (c.sl EXPN) (bitsAt c.
 /-- The mask `rdx` of `[a] ≠ 0` (all ones if it is not zero). -/
 def nonzero (a : Nat) : List Instr :=
   ([.mov .rdx (.mem (sc a))] : List Instr) ++ ((List.range (c.n - 1)).map fun j => .alu .or .rdx (.mem (sc (a + 8 * (j + 1))))) ++
-  ([.mov32 .rcx (.imm 0), .alu .sub .rcx (.reg .rdx), .alu .sbb .rdx (.reg .rdx)] : List Instr)
+  ([.alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg .rdx), .alu .sbb .rdx (.reg .rdx)] : List Instr)
 
 /-- The mask `rax` of `[a] < n` (all ones if it is), through `rdx`. -/
 def ltN (a : Nat) : List Instr :=

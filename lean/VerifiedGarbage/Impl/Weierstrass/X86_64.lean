@@ -99,7 +99,7 @@ def tbl (d : Nat) : MemOp := { base := .rdi, index := some .rbx, disp := d }
 
 /-- The mask `rcx = -[rdi + rbx + d]` of the bit of iteration `rbx`. -/
 def bitMask (d : Nat) : List Instr :=
-  [.movzx8 .rax (tbl d), .mov32 .rcx (.imm 0), .alu .sub .rcx (.reg .rax)]
+  [.movzx8 .rax (tbl d), .alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg .rax)]
 
 /-- One iteration of the ladder, for the bit `t = rbx - 1`: `D = R + R`,
 `T = D + G`, then `R = T` if bit `t` is set, else `D`. -/
@@ -131,7 +131,7 @@ def bitAt (d j : Nat) : MemOp := { base := .rdi, index := some .rbx, scale := 8,
 /-- The table at `dst` of the bits of the `nbytes`-byte little-endian number at
 `src`: byte `8i + j` is bit `j` of byte `i` (so byte `t` is bit `t`). -/
 def bits (src dst nbytes : Nat) : Prog isa :=
-  .seq (.block [.mov32 .rbx (.imm 0)]) (.loop (.block (
+  .seq (.block [.alu32 .xor .rbx (.reg .rbx)]) (.loop (.block (
     [.movzx8 .rax (tbl src)] ++
     ((List.range 8).flatMap fun j =>
       [.mov .rdx (.reg .rax)] ++ (if j = 0 then [] else [.shift .shr .rdx j]) ++
@@ -150,7 +150,7 @@ def loadBytes (len n : Nat) (o : Nat) (src : Reg) : List Instr :=
       [.mov .rax (.mem { base := src, disp := ((len - 8 * (j + 1) : Nat) : Int) }), .bswap .rax,
         .store (sc (o + 8 * j)) .rax]
     else if len ≤ 8 * j then
-      [.mov .rax (.imm 0), .store (sc (o + 8 * j)) .rax]
+      [.alu32 .xor .rax (.reg .rax), .store (sc (o + 8 * j)) .rax]
     else
       [.mov .rax (.mem { base := src, disp := ((0 : Nat) : Int) }), .bswap .rax,
         .shift .shr .rax (8 * (8 * (j + 1) - len)), .store (sc (o + 8 * j)) .rax]

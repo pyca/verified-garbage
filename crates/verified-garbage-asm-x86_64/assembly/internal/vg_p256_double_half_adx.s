@@ -9,7 +9,7 @@ vg_p256_double_half_adx:
 	mov r9, QWORD PTR [rdi+552]
 	mov r10, QWORD PTR [rdi+560]
 	mov r11, QWORD PTR [rdi+568]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, r8
 	adc r9, r9
 	adc r10, r10
@@ -551,7 +551,7 @@ vg_p256_double_half_adx:
 	mov r9, r13
 	mov r10, r14
 	mov r11, r15
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, r8
 	adc r9, r9
 	adc r10, r10
@@ -841,13 +841,13 @@ vg_p256_double_half_adx:
 	mov r11, r15
 	mov rax, r8
 	and rax, 1
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	mov rdx, rcx
 	shr rdx, 32
 	movabs rbp, -4294967295
 	and rbp, rcx
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, rcx
 	adc r9, rdx
 	adc r10, 0
@@ -877,7 +877,7 @@ vg_p256_double_half_adx:
 	mov r9, QWORD PTR [rdi+872]
 	mov r10, QWORD PTR [rdi+880]
 	mov r11, QWORD PTR [rdi+888]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, r8
 	adc r9, r9
 	adc r10, r10

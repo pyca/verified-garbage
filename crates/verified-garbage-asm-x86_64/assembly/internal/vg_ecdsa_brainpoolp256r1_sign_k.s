@@ -6,7 +6,7 @@
 
 vg_ecdsa_brainpoolp256r1_sign_k:
 	call {vg_brainpoolp256r1_setup}
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rdi+rbx*1+1056]
 	mov rdx, rax
@@ -96,7 +96,7 @@ vg_ecdsa_brainpoolp256r1_sign_k:
 	or rdx, QWORD PTR [rdi+1096]
 	or rdx, QWORD PTR [rdi+1104]
 	or rdx, QWORD PTR [rdi+1112]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -117,7 +117,7 @@ vg_ecdsa_brainpoolp256r1_sign_k:
 	or rdx, QWORD PTR [rdi+1064]
 	or rdx, QWORD PTR [rdi+1072]
 	or rdx, QWORD PTR [rdi+1080]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -128,7 +128,7 @@ vg_ecdsa_brainpoolp256r1_sign_k:
 	or rdx, QWORD PTR [rdi+1224]
 	or rdx, QWORD PTR [rdi+1232]
 	or rdx, QWORD PTR [rdi+1240]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+1472]
@@ -208,7 +208,7 @@ vg_ecdsa_brainpoolp256r1_sign_k:
 	or rdx, QWORD PTR [rdi+1448]
 	or rdx, QWORD PTR [rdi+1456]
 	or rdx, QWORD PTR [rdi+1464]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+1472]

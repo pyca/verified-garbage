@@ -32,6 +32,12 @@ theorem movRcx_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   simp only [RegUpd.gpr_setReg, hr, ite_false]
 
+/-- What `xor r32, r32` does: the register zero, with the flags of a zero result. -/
+theorem _root_.VG.X86_64.execAlu32_xor_self (s : State) (t : Reg) :
+    execAlu32 .xor t (.reg t) s = some ((arithFlags s (0 : BitVec 32) false false).setReg t 0) := by
+  simp only [execAlu32, readSrc32, Option.bind_some, BitVec.xor_self, State.setReg32]
+  rfl
+
 /-- `xor r32, r32`. -/
 theorem xorzero_ok (s : State) (t : Reg) :
     WP isa (.block [.alu32 .xor t (.reg t)]) s fun s' => s'.gpr t = 0 ∧ Keeps [t] s s' := by

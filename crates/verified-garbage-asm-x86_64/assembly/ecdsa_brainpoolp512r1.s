@@ -240,7 +240,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov rdx, rdi
 	add rdx, 1
 	call {vg_brainpoolp512r1_setup}
-	mov ebx, 0
+	xor ebx, ebx
 25:
 	movzx eax, BYTE PTR [rdi+rbx*1+2048]
 	mov rdx, rax
@@ -331,7 +331,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	or rdx, QWORD PTR [rdi+2088]
 	or rdx, QWORD PTR [rdi+2096]
 	or rdx, QWORD PTR [rdi+2104]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -364,7 +364,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	or rdx, QWORD PTR [rdi+2024]
 	or rdx, QWORD PTR [rdi+2032]
 	or rdx, QWORD PTR [rdi+2040]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -400,7 +400,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, 320
 	mov r14, 2304
 	call {vg_brainpoolp512r1_mul_n}
-	mov ebx, 0
+	xor ebx, ebx
 26:
 	movzx eax, BYTE PTR [rdi+rbx*1+2240]
 	mov rdx, rax
@@ -558,7 +558,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r8, QWORD PTR [rdi+4672]
 	adc r8, 0
 	mov QWORD PTR [rdi+4672], r8
-	mov ebx, 0
+	xor ebx, ebx
 27:
 	movzx eax, BYTE PTR [rdi+rbx*1+4608]
 	mov rdx, rax
@@ -3087,7 +3087,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov ecx, 4
 	mul rcx
 	mov rcx, rax
-	mov eax, 0
+	xor eax, eax
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+4739]
 	add rax, rdx
@@ -3103,7 +3103,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	sub rax, 8
 	mov rdx, rax
 	shr rdx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rdx
 	xor rax, r8
 	sub rax, r8
@@ -3875,7 +3875,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	or rdx, QWORD PTR [rdi+1128]
 	or rdx, QWORD PTR [rdi+1136]
 	or rdx, QWORD PTR [rdi+1144]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+2880]

@@ -2058,7 +2058,7 @@ vg_p256_joint_adx:
 	mov QWORD PTR [rdi+3600], rax
 	mov rax, QWORD PTR [rdi+600]
 	mov QWORD PTR [rdi+3608], rax
-	mov ebx, 0
+	xor ebx, ebx
 21:
 	mov rax, rbx
 	mov ecx, 96

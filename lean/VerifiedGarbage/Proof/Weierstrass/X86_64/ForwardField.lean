@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Mont.X86_64.Blocks
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.ForwardField
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Fprog
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.ForwardStores
@@ -40,14 +41,14 @@ theorem double4_sum_ok (s : State) :
   have h := chain_add (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11)
     (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11)
   apply WP.of_runBlock
-  simp only [regsVal_four,val4,Double4.sum,runBlock_cons,runStep_some,runBlock_nil,exec,execAlu,
-    readSrc,readSrc32,State.setReg32,Option.map_some,Option.bind_some,
+  simp only [regsVal_four,val4,Double4.sum,runBlock_cons,runStep_some,runBlock_nil,exec,execAlu,execAlu32_xor_self,
+    readSrc,Option.map_some,Option.bind_some,
     RegUpd.gpr_setReg,RegUpd.gpr_arithFlags,RegUpd.cf_setReg,RegUpd.cf_arithFlags,
     ite_true,ite_false,reduceCtorEq,Option.some.injEq,exists_eq_left']
   refine ⟨?_,fun r hr => ?_,rfl,rfl,rfl⟩
   · simpa only [regsVal_four,val4,BitVec.ofNat_eq_ofNat,
       show (0#32).signExtend 64=0#64 from rfl,
-      show (0#32).setWidth 64=0#64 from rfl,BitVec.zero_add,toNat_ofBool,Nat.two_mul] using h
+      BitVec.zero_add,toNat_ofBool,Nat.two_mul] using h
   · simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at hr
     simp only [RegUpd.gpr_setReg,RegUpd.gpr_arithFlags,
       hr.1,hr.2.1,hr.2.2.1,hr.2.2.2.1,hr.2.2.2.2,ite_false]
