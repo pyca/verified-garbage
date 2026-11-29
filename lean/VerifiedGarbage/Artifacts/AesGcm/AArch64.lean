@@ -12,6 +12,8 @@ import VerifiedGarbage.Impl.Gcm.AArch64.Fn
 import VerifiedGarbage.Impl.AesGcm.AArch64.Prepare
 import VerifiedGarbage.Proof.AesGcm.AArch64.Prepare
 import VerifiedGarbage.Proof.AesGcm.AArch64.PreparedPw
+import VerifiedGarbage.Impl.AesGcm.AArch64.GatherCopy
+import VerifiedGarbage.Proof.AesGcm.AArch64.GatherCopy.Scrubbed
 import VerifiedGarbage.Proof.AesGcm.AArch64.GhashImpls
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Variants.AesGcm.AArch64
@@ -94,12 +96,13 @@ def contiguousArtifact (g : GcmVariant) : Artifact AArch64.target :=
     code := Impl.AesGcm.AArch64.Prepare.sealContiguousPrepared g.calls GhashWithImpl.aes.fn
     verified := Proof.AesGcm.AArch64.PreparedPw.sealContiguousPrepared_scrubbed g }
 
-/-- The gather implementation consumes the original input slices on each backend. -/
+/-- `vg_aes_gcm_seal_gather_prepared` of the variant `g`, calling its
+`vg_aes_gcm_seal_contiguous_prepared`. -/
 def gatherArtifact (g : GcmVariant) : Artifact AArch64.target :=
-  Spec.Gcm.sealGatherApi.artifact AArch64.target {
+  (Spec.Gcm.sealGatherPreparedApi .narrow).artifact AArch64.target {
     suffix := g.impl.suffix
-    code := Impl.AesGcm.AArch64.DirectGather.sealGather g.calls
-    verified := Proof.AesGcm.AArch64.DirectGather.sealGather_scrubbed g.impl }
+    code := Impl.AesGcm.AArch64.GatherCopy.sealGatherPrepared g.calls GhashWithImpl.aes.fn
+    verified := Proof.AesGcm.AArch64.GatherCopy.sealGatherPrepared_scrubbed g }
 
 /-- `vg_aes_gcm_open_prepared` and `vg_aes_gcm_open_to_prepared` of the
 variant `g`, calling `w` on the path for TLS records. -/

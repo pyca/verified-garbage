@@ -56,20 +56,25 @@ use crate::arch::dispatch::gcm::vg_aes_gcm_prepare_auto;
     all(target_arch = "powerpc64", target_endian = "little")
 ))]
 use crate::arch::dispatch::gcm::vg_aes_gcm_seal_contiguous_auto as seal_contiguous_kernel;
-#[cfg(not(any(target_arch = "x86_64", target_arch = "riscv64")))]
+#[cfg(not(any(
+    target_arch = "x86_64",
+    target_arch = "aarch64",
+    target_arch = "riscv64"
+)))]
 use crate::arch::dispatch::gcm::vg_aes_gcm_seal_gather_auto;
 #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 use crate::arch::dispatch::gcm::{
     vg_aes_gcm_open_prepared_auto, vg_aes_gcm_open_to_prepared_auto,
     vg_aes_gcm_seal_contiguous_prepared_auto as seal_contiguous_kernel,
-};
-#[cfg(target_arch = "x86_64")]
-use crate::arch::dispatch::gcm::{
-    vg_aes_gcm_seal_gather_prepared_auto, vg_aes_gcm_stream_decrypt_prepared_auto,
-    vg_aes_gcm_stream_encrypt_prepared_auto, vg_aes_gcm_wipe_prepared_auto,
+    vg_aes_gcm_seal_gather_prepared_auto,
 };
 #[cfg(not(any(target_arch = "x86_64", target_arch = "riscv64")))]
 use crate::arch::dispatch::gcm::{vg_aes_gcm_stream_decrypt_auto, vg_aes_gcm_stream_encrypt_auto};
+#[cfg(target_arch = "x86_64")]
+use crate::arch::dispatch::gcm::{
+    vg_aes_gcm_stream_decrypt_prepared_auto, vg_aes_gcm_stream_encrypt_prepared_auto,
+    vg_aes_gcm_wipe_prepared_auto,
+};
 #[cfg(not(target_arch = "riscv64"))]
 use crate::arch::dispatch::gcm::{vg_aes_gcm_stream_finish_auto, vg_aes_gcm_stream_verify_auto};
 // On RISC-V, a key computes the bitsliced form of its key context when it is
@@ -767,7 +772,7 @@ impl AesGcm {
         // above. `out` is writable for `len` bytes, `tag` is a disjoint local,
         // and the key context and other borrowed inputs remain readable.
         unsafe {
-            #[cfg(target_arch = "x86_64")]
+            #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
             vg_aes_gcm_seal_gather_prepared_auto(
                 dit,
                 self.ctx.as_ptr(),
@@ -798,7 +803,11 @@ impl AesGcm {
                 &mut tag,
                 &self.bk.0,
             );
-            #[cfg(not(any(target_arch = "x86_64", target_arch = "riscv64")))]
+            #[cfg(not(any(
+                target_arch = "x86_64",
+                target_arch = "aarch64",
+                target_arch = "riscv64"
+            )))]
             vg_aes_gcm_seal_gather_auto(
                 dit,
                 self.key(),
