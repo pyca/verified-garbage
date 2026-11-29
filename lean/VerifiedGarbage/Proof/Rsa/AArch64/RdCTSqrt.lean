@@ -299,11 +299,6 @@ theorem ct_dc {p : DPar} {s : State} (h : PC2 p s) (hp : DS p) : WP isa (.block 
       (by rw [tm, cnt_writeW (by omega_using [hd8]) (by omega_using [hn, hdZ])]), by rw [k.gpr .x8 (by decide), a8], _,
       by rw [t9, h9, sign_clear]⟩
 
-theorem cor_dc {p : DPar} {s : State} (h : P4 p s) (hp : DS p) : WP isa correct s (P4 p) := by
-  rw [correct_eq]
-  simp only [seqs]
-  exact WP.seq (WP.mono (cb_dc h hp) fun t ht => WP.seq (WP.mono (cl_dc ht hp) fun u hu => ct_dc hu hp))
-
 theorem b4_dc {p : DPar} {s : State} (h : P4 p s) (hp : DS p) : WP isa (.block ([ldh .x9 sCnt] ++ dB4)) s (P5 p) := by
   obtain ⟨h, -, -⟩ := h
   obtain ⟨hn, hd8, hdZ, -, -, -⟩ := hp.bnd h

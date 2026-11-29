@@ -74,9 +74,6 @@ theorem digVal_lowSum (m : Mem) (B : Addr) (d S : Nat) : digVal m B d S = lowSum
   rw [Nat.sub_self] at this
   simpa [digVal] using this
 
-theorem wdq_off_add8 (B : Addr) (d : Nat) : off B d + BitVec.ofNat 64 8 = off B (d + 8) := by
-  simp only [off, BitVec.add_assoc, BitVec.ofNat_add]
-
 /-- `storeQ`: the digit in `s1` stored at word `j` of the digits, `t2` the next word. -/
 theorem storeQ_ok {u : State} {B : Addr} {Z dD j : Nat} (hs : Scr u B Z) (h2 : u.gpr .t2 = off B (dD + 8 * j))
     (hD8 : dD % 8 = 0) (hZ : dD + 8 * j + 8 ≤ Z) :

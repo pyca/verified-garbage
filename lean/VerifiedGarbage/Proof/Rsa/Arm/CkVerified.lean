@@ -842,15 +842,6 @@ namespace VG.Proof.Rsa.Arm.CheckKey
 open VG VG.Arm VG.Proof.Rsa.Arm.KeyCheck VG.Impl.Rsa.Arm.KeyCheck
 open VG.Proof.X25519.Arm (Rest)
 
-theorem ck_body_ct : RelCT isa
-    (LiftB (PubF 14) fun a σ v s => s = σ ∧ FnBase 14 12 insK a σ ∧ BodyIn (geo 12 a) v s ∧ v = vK a) keyBody
-    (LiftB (PubF 14) fun a σ _ t => FnBase 14 12 insK a σ ∧ ∃ A live c, Stg (geo 12 a) σ A live c t) :=
-  (keyBody_ct (Pub := PubF 14) (gf := geo 12) (fun _ _ p => p.geo_eq (by decide))
-    (fun a σ => FnBase 14 12 insK a σ)).mono
-    (fun _ _ h => LiftB.mono (fun _ _ _ _ ⟨e, x, b, _⟩ => ⟨e, x, b⟩) h)
-    fun _ _ h => LiftB.mono (fun _ _ _ _ ⟨x, _, _, _, _, _, _, _, _, _, _, _, A, live, ht⟩ =>
-      ⟨x, A, live, _, ht⟩) h
-
 /-- After `shape`: where the checks started, and Z if the key is balanced. -/
 def ShapeOut (a σ : State) (v : Vals) (t : State) : Prop :=
   FnBase 14 12 insK a σ ∧ BodyIn (geo 12 a) v σ ∧ v = vK a ∧ Rest [.r0, .r1, .r2, .r3] σ t ∧ t.mem = σ.mem ∧

@@ -962,10 +962,6 @@ theorem lay_narrow {u : State} {F S : Addr} (L : Lay u F S) (rd : List Region) :
     Lay (u.withRegions rd [⟨F, frameBytes⟩, ⟨S, oRsa⟩]) F S :=
   ⟨L.rsp, List.mem_cons_self .., L.F8, L.Fw, Scr.of_mem (by simp) L.Sw, L.slot, L.dFS, L.dRS⟩
 
-theorem lay_widen {v : State} {F S : Addr} {rd wr : List Region} (L : Lay (v.withRegions rd wr) F S)
-    (hfr : (⟨F, frameBytes⟩ : Region) ∈ v.wr) (hsc : Scr v S oRsa) : Lay v F S :=
-  ⟨L.rsp, hfr, L.F8, L.Fw, hsc, L.slot, L.dFS, L.dRS⟩
-
 theorem scr_cov {u : State} {S : Addr} (h : Scr u S oRsa) : Covers [⟨S, oRsa⟩] u.wr := by
   obtain ⟨⟨B₀, o₀, L₀, hm, hb, hL, _⟩, _⟩ := h
   refine Covers.of_sub fun r hr => ?_

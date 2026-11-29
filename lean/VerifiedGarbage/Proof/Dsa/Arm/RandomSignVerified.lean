@@ -247,12 +247,6 @@ theorem randomSign_verified (name : String) :
     fun s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ => randomSign_constantTime (checkedSigner umaal) name s₁ s₂ t₁ t₂ u₁ u₂ ⟨h₁, rfl⟩ ⟨h₂, rfl⟩,
     randomSign_satisfiable⟩
 
-/-- The randomized signer, calling the registered `vg_dsa_sign`. -/
-theorem randomSigning_verified :
-    Verified Arm.target (code ("vg_dsa_sign" ++ Impl.Mont.Arm.Dynamic.suffix umaal) (Entry.operation umaal true))
-      (randomSignCheckedContract Arm.abi 144) :=
-  randomSign_verified _
-
 theorem randomPrevalidated_pre {s : State} (h : (Spec.Dsa.randomSignPrevalidatedContract Arm.abi 144).pre s) :
     (randomSignCheckedContract Arm.abi 144).pre s ∧ RValid (prevalidatedSigner umaal) s := by
   sig_pre [Spec.Dsa.randomSignPrevalidatedContract, Spec.Dsa.randomSignSig, Arm.abi, Arm.argRegs,

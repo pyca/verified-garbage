@@ -80,9 +80,6 @@ theorem rd_subFlags (s : State) (x y : BitVec 32) : (subFlags s x y).rd = s.rd :
 theorem wr_subFlags (s : State) (x y : BitVec 32) : (subFlags s x y).wr = s.wr := rfl
 theorem c_subFlags (s : State) (x y : BitVec 32) : (subFlags s x y).c = decide (y.toNat ≤ x.toNat) := rfl
 theorem z_subFlags (s : State) (x y : BitVec 32) : (subFlags s x y).z = (x - y == 0) := rfl
-theorem sp_subFlags (s : State) (x y : BitVec 32) : (subFlags s x y).sp = s.sp := rfl
-theorem sp_addFlags (s : State) (x y : BitVec 32) : (addFlags s x y).sp = s.sp := rfl
-
 /-- The carry out of `x + y`. -/
 abbrev carryOut (x y : BitVec 32) : Bool := decide (2 ^ 32 ≤ x.toNat + y.toNat)
 

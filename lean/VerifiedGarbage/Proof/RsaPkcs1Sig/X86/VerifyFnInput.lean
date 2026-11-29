@@ -74,14 +74,6 @@ theorem FnInput.innerBelow {g : Geometry} {bs : Fin 5 → List Byte} {s : State}
   rw [← allocated_esp, show (allocated VG.Impl.RsaPkcs1Sig.X86.Verify.frameBytes (pushed savedRegisters s)).gpr .esp = g.stack from h.context.sp]
   rfl
 
-/-- The saved registers' words are `savedRegion`. -/
-theorem FnInput.savedBelow {g : Geometry} {bs : Fin 5 → List Byte} {s : State} (h : FnInput g bs s) :
-    below (s.gpr .esp) (4 * savedRegisters.length) = g.savedRegion := by
-  show (⟨(s.gpr .esp - BitVec.ofNat 32 (4 * savedRegisters.length)).setWidth 64, 4 * savedRegisters.length⟩ :
-    Region) = ⟨byteAddr g.stack + BitVec.ofNat 64 VG.Impl.RsaPkcs1Sig.X86.Verify.frameBytes, 16⟩
-  rw [← pushed_esp, h.savedSp]
-  exact congrArg (fun a => Region.mk a 16) (h.context.valid.offsetAddr (by decide))
-
 theorem savedRegion_separate {g : Geometry} (h : g.Valid) :
     ∀ r ∈ bodyWrites g, g.savedRegion.Disjoint r := by
   intro r hr

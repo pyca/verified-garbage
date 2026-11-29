@@ -122,8 +122,4 @@ theorem deriveChecked_implies : deriveCheckedArm.Implies (Spec.Dsa.deriveKeyDoma
           Arm.State.addr, Arm.stackArgAddr, BitVec.add_zero]
       sat := deriveCheckedSat_ok }
 
-theorem deriveChecked_verified :
-    Verified Arm.target (Generate.deriveChecked umaal) (Spec.Dsa.deriveKeyDomainCheckedContract Arm.abi 0) :=
-  Verified.of_correct (fun _ hs => deriveChecked_correct hs) deriveChecked_constantTime deriveChecked_implies
-
 end VG.Proof.Dsa.Arm

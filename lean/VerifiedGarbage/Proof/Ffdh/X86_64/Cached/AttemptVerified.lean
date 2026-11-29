@@ -1988,25 +1988,4 @@ theorem attemptInline_verified (v : RoundImpl) :
   Verified.of_correct (cg_correct v.mont (R2Impl.words v.mont) (attemptInline_mx v))
     (cg_constantTime v.mont (R2Impl.words v.mont)) cg_implies
 
-/-- With calls of `v.mm`, which need 8 bytes of stack for the return address. -/
-theorem attemptCode_verified (v : RoundImpl) : Verified target (attemptCode v)
-    (Proof.Ffdh.cachedGenerateKeyContract abi 8) := by
-  have hv := attemptInline_verified v
-  rw [← attemptCode_inline] at hv
-  refine Verified.of_inline_verified (attemptCode_inlineOk v) hv
-    ((Contract.Implies.refl hv.2.2).stack8_abi attempt_sat8) (fun _ h => Sig.clear_of_pre h)
-    (fun s b hv u hs hp => ?_) (fun _ _ _ _ h => Sig.rsp_of_pub h)
-  obtain ⟨-, -, hw, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
-    hxl, hyl, -, -, -, -, -⟩ := cg_implies.pre s (Sig.pre_stack0_abi hs)
-  have hx := Clear.wr_bytes (Sig.clear_of_pre hs) (p := s.gpr .rdi) (n := (s.gpr .rsi).toNat)
-    (by rw [hw]; simp) (Nat.le_of_lt (s.gpr .rsi).isLt)
-  have hy := Clear.wr_bytes (Sig.clear_of_pre hs) (p := s.gpr .rdx) (n := (s.gpr .rcx).toNat)
-    (by rw [hw]; simp) (Nat.le_of_lt (s.gpr .rcx).isLt)
-  rw [hxl] at hx
-  rw [hyl] at hy
-  sig_post [Proof.Ffdh.cachedGenerateKeyContract, Proof.Ffdh.cachedGenerateKeySig, Spec.Ffdh.generateKeySig, abi,
-    argRegs, stackArgs_seven, List.append_eq] at hp ⊢
-  rw [bytesAt_overlay hx, bytesAt_overlay hy]
-  exact hp
-
 end VG.Proof.Ffdh.X86_64.Cached

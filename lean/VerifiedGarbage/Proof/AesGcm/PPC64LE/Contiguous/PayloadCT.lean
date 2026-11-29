@@ -52,11 +52,4 @@ theorem payload_rel [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum
   have h : r ∈ prefixKeep ∧ r ∈ sealRegs := by clear hr; revert mem d x n; revert r; decide
   rw [p.saved r h.1,q.saved r h.1,agree r h.2]
 
-/-- AAD branches and accesses depend on its length, address and the public
-stream/context addresses. The trace permits arbitrary AAD bytes in each run. -/
-theorem aad_rel {s t : State} (sp : s.sp=t.sp)
-    (agree : ∀ r ∈ ([.r21,.r22,.r29,.r30,.r31] : List Reg), s.gpr r=t.gpr r) : RelCT isa (Eq2 s t) aadC TT := by
-  refine RelCT.taint (A := vectorTaint) (Taint.ofRegs [.r21,.r22,.r29,.r30,.r31])
-    (fun _ _ ⟨rfl,rfl⟩ => ⟨sp,fun r hr => agree r (Taint.mem_ofRegs.mp hr)⟩) (by taint_decide)
-
 end VG.Proof.AesGcm.PPC64LE.Contiguous

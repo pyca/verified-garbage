@@ -210,9 +210,6 @@ open VG.Impl.StackScratch.X86_64 VG.Impl.ForwardCall.X86_64
 def fnState (u f p : String) (t : State) : State :=
   ((t.setReg .rax (t.syms u)).setReg .r10 (t.syms f)).setReg .r11 (t.syms p)
 
-theorem fnAddrs_run (u f p : String) (t : State) :
-    execBlock isa (Impl.Dsa.X86_64.ParameterSearch.fnAddrs u f p) t = some (fnState u f p t, []) := rfl
-
 theorem fnState_gpr (u f p : String) (t : State) {r : Reg} (h₁ : r ≠ .rax) (h₂ : r ≠ .r10)
     (h₃ : r ≠ .r11) : (fnState u f p t).gpr r = t.gpr r := by
   rw [fnState, RegUpd.gpr_setReg_of_ne _ _ h₃, RegUpd.gpr_setReg_of_ne _ _ h₂, RegUpd.gpr_setReg_of_ne _ _ h₁]

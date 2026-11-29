@@ -189,10 +189,6 @@ theorem Unreached.withRegions {D : Nat} {s s' : State} (h : Unreached X D s) (hr
     (hs : s'.sp = s.sp) : Unreached X D s' :=
   ⟨by rw [hr, hw]; exact h.regions, by rw [hs]; exact h.room, by rw [hs]; exact h.stack⟩
 
-theorem Unreached.mono {D D' : Nat} {s : State} (h : Unreached X D s) (hd : D' ≤ D) : Unreached X D' s :=
-  ⟨h.regions, Nat.le_trans hd h.room, fun x hx => h.stack x
-    (below_sub hd (Nat.lt_of_le_of_lt h.room s.sp.isLt) x hx)⟩
-
 /-- Opening a frame, with other bytes in `X`; the frame's bytes are not in
 `X`, and those its body may use are below them. -/
 theorem push_unreached {D : Nat} {s s₁ : State} {i : Instr} (hA : Unreached X D s) (hd : 16 * i.frameUnits ≤ D)

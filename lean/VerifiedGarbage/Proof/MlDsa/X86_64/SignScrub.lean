@@ -195,9 +195,6 @@ theorem fillSlots_ins {k : Nat} : ∀ (o : Nat) (ns : List String),
     simp only [Impl.MlDsa.X86_64.Sign.fillSlots, Code.allInstrs] at ih ⊢
     rw [ih]; rfl
 
-theorem fillSlots_inames : ∀ (o : Nat) (ns : List String),
-    UpperLock.inames (Code.block (Impl.MlDsa.X86_64.Sign.fillSlots o ns) : Prog isa) = [] := fun _ _ => rfl
-
 theorem shared_ins {k : Nat} {ns : List String} {b : String} {c : Prog isa} (hc : c.allInstrs (Ins k) = true) :
     (Impl.MlDsa.X86_64.Sign.signVia ns b c).allInstrs (Ins k) = true := by
   have hf := fillSlots_ins (k := k) 0 ns

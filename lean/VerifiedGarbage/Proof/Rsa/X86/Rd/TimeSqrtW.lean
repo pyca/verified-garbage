@@ -356,14 +356,6 @@ end
 
 /-! ## Frames between the leaves -/
 
-/-- Two postconditions of one run. -/
-theorem wp_both {c : Prog isa} {s : State} {P Q : State → Prop} (hp : WP isa c s P) (hq : WP isa c s Q) :
-    WP isa c s fun t => P t ∧ Q t := by
-  obtain ⟨tr, t, e, p⟩ := hp
-  obtain ⟨_, _, e', q⟩ := hq
-  obtain ⟨_, rfl⟩ := Exec.det e e'
-  exact ⟨tr, t, e, p, q⟩
-
 /-- A frame of the square root: the arrays `live`, `liveW`, the header words `ls`, their values `F`. -/
 def QW (a : Nat) (live liveW ls : List Nat) (F : (Nat → Nat) → (Nat → Nat) → Prop) (g : Geo) (s : State) :
     Prop :=

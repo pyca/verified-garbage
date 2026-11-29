@@ -165,9 +165,6 @@ theorem add_one32 (P : BitVec 32) (j : Nat) : P + BitVec.ofNat 32 j + 1 = P + Bi
 theorem byteW (b : Byte) : b.setWidth 32 = BitVec.ofNat 32 b.toNat :=
   BitVec.eq_of_toNat_eq (by rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat])
 
-theorem dbl (x : BitVec 32) : x + x = BitVec.ofNat 32 (2 * x.toNat) :=
-  BitVec.eq_of_toNat_eq (by rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [])
-
 theorem os2ip_snoc (l : List Byte) (b : Byte) :
     Spec.Rsa.os2ip (l ++ [b]) = 256 * Spec.Rsa.os2ip l + b.toNat := by
   simp only [Spec.Rsa.os2ip, List.foldl_append, List.foldl_cons, List.foldl_nil]

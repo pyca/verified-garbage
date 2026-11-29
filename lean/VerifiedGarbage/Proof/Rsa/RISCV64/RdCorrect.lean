@@ -409,13 +409,6 @@ macro "rdc" : tactic => `(tactic| first | decide | ((try simp only [nArr, nWide,
 
 /-! ## Zero arrays and the wide view -/
 
-/-- A word of zero words is zero. -/
-theorem word_zero_of {m : Mem} {B : Addr} {d K i : Nat} (h : wordsVal m B d K = 0) (hi : i < K) :
-    word m B (d + 8 * i) = 0 := by
-  have := wordsVal_zero_part (a := i) (c := 1) h (by omega_arith)
-  simp only [wordsVal, Nat.mul_zero, Nat.add_zero] at this
-  exact BitVec.eq_of_toNat_eq (by rw [this]; rfl)
-
 /-- The narrow arrays `2 j` and `2 j + 1` zero: the wide array `j`'s upper half is. -/
 theorem hiW_zero {m : Mem} {B : Addr} {w j : Nat} (h0 : wordsVal m B (arr w (2 * j)) (w + 2) = 0)
     (h1 : wordsVal m B (arr w (2 * j + 1)) (w + 2) = 0) : hiW m B w j = 0 := by

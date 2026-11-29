@@ -1004,9 +1004,6 @@ theorem setHigh_ok {p : GenPublic} {original s : State} {used : Nat} {st : KeyPr
     h.r12, hl0, hl 8 (by decide), read_below_store _ _ _ (d := 8) (e := 96) (by decide) (by decide),
     read_below_store0 _ _ _ (e := 96) (by decide) (by decide), h0, h1, hs 96 (by decide), hs 104 (by decide)]
 
-theorem twelve_thirteen : ∀ e ∈ [(12, (0 : BitVec 64)), (13, (0 : BitVec 64))], e.1 < 20 := by
-  simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro _ (rfl | rfl) <;> decide
-
 theorem store_region {p : GenPublic} {original s t : State} {used : Nat} {st : KeyProgress}
     (h : GenFrame p original used st s) {a b : BitVec 64}
     (hm : t.mem = writeFrame s.mem p.F [(12, a), (13, b)]) {rs : List Reg} (k : Keep rs s t)

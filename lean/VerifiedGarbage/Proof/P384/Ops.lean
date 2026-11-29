@@ -37,8 +37,6 @@ open VG.Proof.Weierstrass.AArch64.Mont (p384)
 open VG.Proof.Ed25519.AArch64 (Keeps Keeps.trans Keeps.mono)
 open Spec.Weierstrass
 
-theorem M_n : M.n = 6 := rfl
-
 /-- The registers the operations change. -/
 def clobX : List Reg := clob 6 ++ [.x21, .x22, .x23, .x24, .x25]
 

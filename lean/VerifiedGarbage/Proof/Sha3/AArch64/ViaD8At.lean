@@ -663,14 +663,6 @@ theorem depth_viaDAt (L : List (String × VReg)) (c : Prog isa) :
 theorem depth_viaD8At (n : String) (c : Prog isa) : (Code.viaD8At n c).aarch64Depth = c.aarch64Depth :=
   depth_viaDAt _ c
 
-theorem noCalls_viaDAt (L : List (String × VReg)) (c : Prog isa) :
-    (Code.viaDAt L c).noCalls = c.noCalls := by
-  induction c with
-  | call m b ih =>
-    simp only [Code.viaDAt]
-    split <;> rfl
-  | _ => simp only [Code.viaDAt, Code.noCalls, *]
-
 theorem inames_viaDAt {L : List (String × VReg)} {c : Prog isa} (hc : Code.icallFree c = true) :
     ∀ m ∈ AArch64.Scrub.inames (Code.viaDAt L c), m ∈ L.map (·.1) := by
   induction c with

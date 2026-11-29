@@ -1858,16 +1858,6 @@ theorem init_scrubbed (g : GcmVariant) :
     (Scrub.initOk _ (initWn_pos g.impl.callsOk)) (init_side g.impl.callsOk)
 
 
-/-- `vg_aes_gcm_seal_with_powers` calling `w`, as emitted, cleanup included. -/
-theorem sealWithPowers_scrubbed (g : GcmVariant) (w : GhashWithImpl) :
-    VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Fn.sealWithPowers g.calls w.fn)
-      (Proof.Gcm.sealWithPowersContract AArch64.abi (g.calls.pwWn + 32)) 0 := by
-  have hv : Verified AArch64.target (withStackArgScratch (g.impl.calls.pwWn + 32) 2 (Impl.AesGcm.AArch64.Fn.sealPwCode g.impl.calls w.fn))
-      (Proof.AesGcm.sealWithPowersRoundsContract AArch64.abi (g.impl.calls.pwWn + 32)) := by
-    rw [pwWn_eq]; exact sealPwCode_framedW g.impl Proof.Gcm.AArch64.Pmull.mulV_keyV Proof.Gcm.AArch64.Stitch.gh8Ok w
-  exact verifiedScrubbedAll (api := Proof.Gcm.sealWithPowersApi) { code := _, verified := Proof.AesGcm.sealWithPowers_keyed hv } own
-    (Scrub.sealWithPowersOk _) (sealWithPowers_side g.impl.callsOk w)
-
 /-- `vg_aes_gcm_open_with_powers` calling `w`, as emitted, cleanup included. -/
 theorem openWithPowers_scrubbed (g : GcmVariant) (w : GhashWithImpl) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Fn.openWithPowers g.calls w.fn)
@@ -1887,16 +1877,6 @@ theorem openToWithPowers_scrubbed (g : GcmVariant) (w : GhashWithImpl) :
     rw [pwWn_eq]; exact openToPwCode_framedW g.impl Proof.Gcm.AArch64.Pmull.mulV_keyV Proof.Gcm.AArch64.Stitch.gh8Ok w
   exact verifiedScrubbedAll (api := Proof.Gcm.openToWithPowersApi) { code := _, verified := Proof.AesGcm.openToWithPowers_keyed hv } own
     (Scrub.openToWithPowersOk _) (openToWithPowers_side g.impl.callsOk w)
-
-/-- `vg_aes_gcm_seal_with_powers` of implementations without code that reads the powers, as emitted, cleanup included. -/
-theorem sealWithPowersBase_scrubbed (g : GcmVariant) :
-    VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Fn.sealWithPowersBase g.calls)
-      (Proof.Gcm.sealWithPowersContract AArch64.abi 2576) 0 := by
-  have hv : Verified AArch64.target (withStackArgScratch 2576 1 (Impl.AesGcm.AArch64.Fn.sealCode g.impl.calls))
-      (Proof.Gcm.sealWithPowersContract AArch64.abi 2576) := by
-    exact sealBasePw_verified g.impl Proof.Gcm.AArch64.Pmull.mulV_keyV
-  exact verifiedScrubbedAll (api := Proof.Gcm.sealWithPowersApi) { code := _, verified := hv } own
-    (Scrub.sealWithPowersOk _) (sealWithPowersBase_side g.impl.callsOk)
 
 /-- `vg_aes_gcm_open_with_powers` of implementations without code that reads the powers, as emitted, cleanup included. -/
 theorem openWithPowersBase_scrubbed (g : GcmVariant) :
@@ -2097,16 +2077,6 @@ theorem generalGather_verified (v : GcmImpl) : Verified target (framed v.calls) 
     exact raw.2.1 a b τ υ a' b' (pre pa) (pre pb) pub
   · obtain ⟨s,hs⟩ := gatherSat_pre
     exact ⟨s,gatherPre_of_spec hs,trivial⟩
-
-/-- Each selected gather implementation, including its record guards and
-cleanup, satisfies the existing public keyed gather contract. -/
-theorem sealGather_scrubbed (v : GcmImpl) :
-    VerifiedScrubbed target (sealGather v.calls) (Spec.Gcm.sealGatherContract abi 2592) 0 := by
-  apply registerGather v.callsOk _ (generalGather_verified v)
-  intro scratch
-  have zero : v.ctr.scratch = 0 := v.ctr.scratch_eq.symm.trans scratch
-  exact mediumVerified_of v.callsOk (Mid.body_ok v zero Proof.Gcm.AArch64.Pmull.hash16_at)
-    (Mid.body_rel Proof.Gcm.AArch64.Pmull.hash16_at v zero)
 
 end VG.Proof.AesGcm.AArch64.DirectGather
 

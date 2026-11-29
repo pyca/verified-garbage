@@ -58,8 +58,6 @@ open VG.Spec.Weierstrass (Curve Fe Point)
 /-- The flag's offset. -/
 abbrev FL : Nat := 1824
 
-theorem sl_FLAG : brainpoolp320r1.sl FLAG = FL := rfl
-
 theorem sl_eq (i : Nat) : brainpoolp320r1.sl i = 64 + 40 * i := by simp only [Cfg.sl, slot, brainpoolp320r1]
 
 /-- What the proofs shared by every curve (`TailAll.lean`) need of this one. -/
@@ -84,24 +82,10 @@ theorem andFlag_ok {s : State} {base : Addr} (hw : WsReg s base) :
 
 /-! ## Slots and masks -/
 
-/-- A slot apart from what changed. -/
-theorem sv_unch {base : Addr} {W : List (Nat × Nat)} {m m' : Mem} (U : Unch base W m m') (i : Nat)
-    (h : ∀ w ∈ W, brainpoolp320r1.sl i + 40 ≤ w.1 ∨ w.1 + w.2 ≤ brainpoolp320r1.sl i) (hi : i < 100 := by decide) :
-    wordsVal m' base (brainpoolp320r1.sl i) 5 = wordsVal m base (brainpoolp320r1.sl i) 5 :=
-  U.wordsVal h (by rw [sl_eq]; omega_using [hi])
-
-theorem maskOf_and (a b : Bool) : maskOf a &&& maskOf b = maskOf (a && b) := by
-  cases a <;> cases b <;> decide
-
 /-- `toM` is injective on numbers below `m`. -/
 theorem toM_inj {m R : Nat} [NeZero m] (hR : UnitMod m R) {x y : Nat} (hx : x < m) (hy : y < m)
     (h : toM m R x = toM m R y) : x = y :=
   Kit.toM_inj hR hx hy h
-
-/-- A Montgomery multiplication by `R² mod p` gives `x R mod p`. -/
-theorem mont_eq {r x : Nat} (hr : r < W.p) (h : r * 2 ^ 320 % W.p = x * (2 ^ 320 * 2 ^ 320 % W.p) % W.p) :
-    r = x * 2 ^ 320 % W.p :=
-  toM_inj unit hr (Nat.mod_lt _ (by decide)) ((toM_r2 unit h).trans (toM_mont unit).symm)
 
 /-- brainpoolP320r1's check of `Proof/Weierstrass/CheckPointContract.lean`. -/
 abbrev CC : Impl.Weierstrass.CheckPoint.Curve := Impl.Weierstrass.CheckPoint.brainpoolp320r1
@@ -152,14 +136,6 @@ theorem consts_ok : ∀ (L : List (Nat × Nat)) {s : State} {base : Addr}, WsReg
   fun L _ _ hw hlt hnd =>
     TKit.consts_ok brainpoolp320r1 (by decide) L hw (fun e he => Nat.le_trans (Nat.le_of_lt (hlt e he)) (by decide)) hnd
 
-/-- The constants, as `consts_ok` takes them. -/
-theorem constCode_eq : constCode brainpoolp320r1 = (consts brainpoolp320r1).flatMap fun e => setConst 5 (brainpoolp320r1.sl e.1) e.2 := rfl
-
-/-- The constants' slots. -/
-theorem consts_slots : ∀ e ∈ consts brainpoolp320r1, e.1 < 41 := by decide
-
-theorem consts_nodup : ((consts brainpoolp320r1).map Prod.fst).Nodup := by decide
-
 /-- The constants are below `2²⁵⁶`. -/
 theorem consts_lt : ∀ e ∈ consts brainpoolp320r1, e.2 < 2 ^ 320 := by decide
 
@@ -192,12 +168,6 @@ abbrev mulKW : List (Nat × Nat) := [(624, 120), (744, 560), (144, 40), (1664, 4
 abbrev checkKW : List (Nat × Nat) :=
   [(144, 40), (1544, 40), (1704, 40), (1744, 40), (3776, 320), (1424, 40), (1464, 40), (1584, 40), (1784, 40),
     (FL, 8), (8192, 2 ^ 64)]
-
-theorem not_mask (b : Bool) : maskOf b ^^^ BitVec.ofInt 64 (-1) = maskOf (!b) := by cases b <;> decide
-
-/-- A slot below the flag's. -/
-theorem sl_lt {i : Nat} (hi : i < 44) : brainpoolp320r1.sl i % 8 = 0 ∧ brainpoolp320r1.sl i + 8 * 5 ≤ 4096 ∧ brainpoolp320r1.sl i + 8 * 5 ≤ FL := by
-  simp only [Cfg.sl, slot, show brainpoolp320r1.n = 5 from rfl, FL]; omega_using [hi]
 
 /-- The masks of `x < n` and `x ≠ 0` into the flag, for `x` at slot `i`. -/
 theorem rangeOf_ok {i : Nat} (hi : i < 41) {s : State} {base : Addr} (hw : WsReg s base) :
@@ -263,24 +233,10 @@ theorem bytesAt_unch {base q : Addr} {W : List (Nat × Nat)} {n : Nat} {m m' : M
     bytesAt m' q n = bytesAt m q n :=
   Kit.bytesAt_unch U hW hsep
 
-/-- The value of a constant's slot. -/
-theorem const_at {base : Addr} {s : State} (hc : ∀ e ∈ consts brainpoolp320r1, sv base s e.1 = e.2) (k : Nat)
-    (hk : k < (consts brainpoolp320r1).length := by decide) : sv base s (consts brainpoolp320r1)[k].1 = (consts brainpoolp320r1)[k].2 :=
-  hc _ (List.getElem_mem hk)
-
 /-- The bytes just written. -/
 theorem bytesAt_writeBytes (m : Mem) (q : Addr) (xs : List Byte) (h : xs.length ≤ 2 ^ 64) :
     bytesAt (writeBytes m q xs) q xs.length = xs :=
   Kit.bytesAt_writeBytes m q xs h
-
-theorem and_one (b : Bool) : maskOf b &&& BitVec.ofInt 64 1 = if b then 1 else 0 := by cases b <;> decide
-
-/-- Bytes of a region apart from the working space, from an offset. -/
-theorem sep_at' {p base : Addr} {n : Nat} (hd : (⟨p, n⟩ : Region).Disjoint ⟨base, 8192⟩) (hn : p.toNat + n ≤ 2 ^ 64)
-    {off k : Nat} (hk : off + k ≤ n) :
-    ∀ i < k, ¬ (⟨base, 8192⟩ : Region).Contains (p + BitVec.ofNat 64 off + BitVec.ofNat 64 i) 1 := fun i hi => by
-  rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
-  exact out_of_disj hd hn (by omega_using [hk, hi])
 
 /-- The multiplication's code pushes no frames. -/
 theorem mulNF : mulBrainpoolP320r1.noFrames = true :=

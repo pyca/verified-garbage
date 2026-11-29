@@ -323,12 +323,6 @@ open VG VG.AArch64 VG.Impl.X25519.AArch64 VG.Spec.X25519 VG.Proof.X25519
 
 /-! ## Regions of the working space, and outside it -/
 
-theorem saveR_disj (b : Addr) {e n : Nat} (h : 48 ≤ e) (he : e + n ≤ 2 ^ 64) :
-    (saveR b).Disjoint ⟨b + BitVec.ofNat 64 e, n⟩ := Offset.base_disjoint b h he
-
-theorem sub_scR (b : Addr) {d n : Nat} (h : d + n ≤ 4096) :
-    Region.Sub ⟨b + BitVec.ofNat 64 d, n⟩ (scR b) := Offset.sub_base b h
-
 /-- A byte of an argument outside the working space is unchanged. -/
 theorem byte_out {b p : Addr} {rs : List Region} {m m' : Mem} (hf : Frame rs m m')
     (hs : ∀ r ∈ rs, Region.Sub r (scR b)) (hd : (⟨p, 32⟩ : Region).Disjoint (scR b)) {i : Nat}
@@ -340,14 +334,6 @@ theorem bytesAt_out {b p : Addr} {rs : List Region} {m m' : Mem} (hf : Frame rs 
     bytesAt m' p 32 = bytesAt m p 32 := by
   simp only [bytesAt]
   exact List.map_congr_left fun i hi => byte_out hf hs hd (List.mem_range.mp hi)
-
-/-- A saved register's word is unchanged by writes elsewhere. -/
-theorem save_frame {b : Addr} {rs : List Region} {m m' : Mem} (hf : Frame rs m m')
-    (hd : ∀ r ∈ rs, (saveR b).Disjoint r) {k : Nat} (hk : k < 6) :
-    wd m' b (SAVE + 8 * k) = wd m b (SAVE + 8 * k) := by
-  simp only [wd]
-  rw [hf.readW (r := saveR b) (Offset.contains_base b (by simp only [SAVE]; omega_using [hk])
-    (by simp only [SAVE]; omega_using [hk])) hd (by decide)]
 
 /-! ## The arguments, decoded -/
 

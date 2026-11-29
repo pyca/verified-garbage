@@ -278,8 +278,6 @@ open VG.Proof.Blowfish (quarter sq fAcc fAcc_three)
 
 theorem rw_ne : ∀ g < 4, ∀ g' < 4, g ≠ g' → rw g ≠ rw g' := by decide
 
-theorem rw_ne5 : ∀ g < 4, rw g ≠ .xmm5 := by decide
-
 theorem rw_ne6 : ∀ g < 4, rw g ≠ .xmm6 := by decide
 
 /-- The four registers of an S-box's entries, each shuffled by `T`. -/

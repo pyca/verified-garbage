@@ -277,37 +277,6 @@ theorem fineR_kept (L : Lay K W SP) (hDW : (⟨D, n⟩ : Region).Disjoint ⟨W, 
   · exact L.w_w h₁ h₃ (by decide)
   · exact (hDW.sub_right (Lay.wSub h₃)).symm
 
-/-- What is apart from `W` and the data is apart from all `seal` and `open`
-write. -/
-theorem fineR_apart {r : Region} (hW : r.Disjoint ⟨W, 744⟩) (hD : r.Disjoint ⟨D, n⟩) :
-    ∀ q ∈ fineR θ W D n, r.Disjoint q := by
-  intro q hq
-  simp only [fineR, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | hq | rfl
-  · exact hW.sub_right (Lay.wSub (by decide))
-  · exact hW.sub_right (Region.sub_prefix (by decide))
-  · exact hW.sub_right (Lay.wSub (by decide))
-  · exact hW.sub_right (Lay.wSub (by decide))
-  · unfold lRn at hq
-    split at hq
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl <;> exact hW.sub_right (Lay.wSub (by decide))
-    · simp only [List.mem_singleton] at hq; subst hq; exact hW.sub_right (Lay.wSub (by decide))
-  · exact hD
-
-/-- A buffer, through pieces that write only what `mutR` lists. -/
-theorem buf_mut {s : State} {P : Addr} {len : Nat} (hP : Buf K W SP s P len)
-    (hPD : (⟨P, len⟩ : Region).Disjoint ⟨D, n⟩) (hf : Frame (mutR W SP D n) m m') :
-    bytesAt m' P len = bytesAt m P len :=
-  Proof.AesGcm.X86_64.bytesAt_frame hf (fun r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl
-    · exact hP.w.sub_right (Region.sub_prefix (by decide))
-    · exact hP.w.sub_right (Lay.wSub (by decide))
-    · exact hP.w.sub_right (Lay.wSub (by decide))
-    · exact hP.stk.symm
-    · exact hPD) (Nat.le_of_lt hP.lt)
-
 /-- A buffer, through a piece that writes only in `W`. -/
 theorem buf_w {s : State} {P : Addr} {len d k : Nat} (hP : Buf K W SP s P len) (h : d + k ≤ 744)
     (hf : Frame [⟨W + BitVec.ofNat 64 d, k⟩] m m') : bytesAt m' P len = bytesAt m P len :=

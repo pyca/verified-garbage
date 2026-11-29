@@ -45,7 +45,7 @@ vg_brainpoolp384r1_mul_n:
 	mov r13, rax
 	mov rbp, rdx
 	mov r14, rbp
-	mov r15d, 0
+	xor r15d, r15d
 	movabs rcx, 6701036469587655571
 	imul rcx, r8
 	mov rax, QWORD PTR [rdi+112]

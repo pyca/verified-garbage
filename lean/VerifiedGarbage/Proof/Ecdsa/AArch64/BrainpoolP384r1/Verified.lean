@@ -91,22 +91,4 @@ theorem setup_of {s : State} (h : signAArch64.pre s) : SetupPre brainpoolp384r1 
 theorem output_of {s : State} (h : signAArch64.pre s) : SignOutput brainpoolp384r1 s :=
   ⟨h.2.1, h.2.2.1, h.2.2.2.2.2.2.2.2.2.1⟩
 
-theorem sign_a64 (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : InvSounds)
-    (s : State) (hs : signAArch64.pre s) :
-    ∃ t s', Exec isa signBrainpoolP384r1 s t s' ∧ abiPreserved s s' ∧ signAArch64.post s s' := by
-  have ha : abiK signBrainpoolP384r1 = true := by lit_decide
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_ok (brainpoolp384r1_ok hI) hL (setup_of hs) (output_of hs)
-  exact ⟨t, s', he, abiPreserved_ofK he ha hsv, hpost⟩
-
-theorem sign_ct : ConstantTime isa signAArch64.pre signAArch64.pub signBrainpoolP384r1 :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x1, .x2, .x3, .x4])
-    (fun _ _ _ _ ⟨h0, h1, h2, h3, h4, hsp⟩ => ⟨hsp, fun r hr => by
-      simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl
-      · exact h0
-      · exact h1
-      · exact h2
-      · exact h3
-      · exact h4⟩) (by taint_decide)
-
 end VG.Proof.Ecdsa.AArch64.BrainpoolP384r1

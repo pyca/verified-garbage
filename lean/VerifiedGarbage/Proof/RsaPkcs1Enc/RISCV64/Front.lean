@@ -238,8 +238,6 @@ theorem leakP_local {vs : List (BitVec 64)} {m₁ m₂ : Mem} (hl : vs.length = 
 /-- The contracts, with any postcondition `Q`. -/
 abbrev C (Q : sig.Post abi.ptrBits) (n : Nat) : Contract isa := sig.contract abi preP Q true n (some leakP)
 
-theorem pre_post {Q Q' : sig.Post abi.ptrBits} {n : Nat} {s : State} (h : (C Q n).pre s) : (C Q' n).pre s := h
-
 theorem args_length (s : State) : (stkArgs 17 s).length = (sig.words abi.ptrBits).length := by
   rw [stkArgs_length, hk]
 

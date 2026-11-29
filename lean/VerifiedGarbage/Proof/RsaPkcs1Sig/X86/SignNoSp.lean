@@ -28,8 +28,4 @@ theorem allocation_noSp (v : CrtImpl) :
   · exact body_noSp v i hi
   · rfl
 
-theorem inner_noSp (v : CrtImpl) :
-    NoSp (.seq (.frame (.alloc frameBytes) (body (privName v) (privCode v)) (.free frameBytes)) (.block restore)) :=
-  .seq' (allocation_noSp v) (.of_all (by decide +kernel))
-
 end VG.Proof.RsaPkcs1Sig.X86.Sgn

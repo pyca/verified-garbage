@@ -144,7 +144,7 @@ vg_ecdsa_p521_verify:
 	mov BYTE PTR [r9+65], r10b
 	jmp 21f
 20:
-	mov r10d, 0
+	xor r10d, r10d
 	mov BYTE PTR [r9], r10b
 	mov BYTE PTR [r9+1], r10b
 	mov BYTE PTR [r9+2], r10b
@@ -7916,7 +7916,7 @@ vg_ecdsa_p521_verify_adx:
 	mov BYTE PTR [r9+65], r10b
 	jmp 21f
 20:
-	mov r10d, 0
+	xor r10d, r10d
 	mov BYTE PTR [r9], r10b
 	mov BYTE PTR [r9+1], r10b
 	mov BYTE PTR [r9+2], r10b

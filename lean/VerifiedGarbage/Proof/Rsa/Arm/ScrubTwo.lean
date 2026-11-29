@@ -40,8 +40,6 @@ theorem pop_unknowns_congr {j : Instr} {a₁ b₁ c₁ a₂ b₂ c₂ : State} (
   cases j <;> simp only [isa, pop, reduceCtorEq] at h₁ h₂ <;> split at h₁ <;> split at h₂ <;>
     simp only [Option.some.injEq, reduceCtorEq] at h₁ h₂ <;> subst h₁ h₂ <;> simp only [hu]
 
-theorem allocated_unknowns (n : Nat) (s : State) : (allocated n s).unknowns = s.unknowns := rfl
-
 /-- A run of `wipeBelow2 a b` from `w`: it leaves the registers but `r12`,
 `r2` and `r3`, the regions and the stack pointer as they were, changes the
 memory only in the `a + b` bytes below the stack pointer, and each of its

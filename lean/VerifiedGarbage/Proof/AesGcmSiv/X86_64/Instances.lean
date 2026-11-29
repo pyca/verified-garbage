@@ -832,50 +832,6 @@ def framedOpen (v : GcmImpl) : Prog isa :=
   if sivReg v then Impl.StackScratch.X86_64.withStackArgScratch 776 2 (regOpen (loopsOf v))
   else Impl.StackScratch.X86_64.withStackArgScratch 3848 2 (openCode v)
 
-theorem framedSeal_verified (v : GcmImpl) :
-    Verified X86_64.target (framedSeal v) (Proof.AesGcmSiv.sealRoundsContract X86_64.abi (sivStack v)) := by
-  unfold framedSeal sivStack
-  cases sivReg v with
-  | true =>
-    simp only [↓reduceIte]
-    cases hl : loopsOf v with
-    | some lp =>
-      exact Proof.AesGcmSivReg.X86_64.sealL_framed mulFacts (loopsOf_ok v hl).1 (loopsOf_ok v hl).2
-        (loopsOf_ct v hl)
-    | none => exact Proof.AesGcmSivReg.X86_64.seal_framed mulFacts
-  | false => simp only [Bool.false_eq_true, ↓reduceIte]; exact sealCode_framed v
-
-theorem framedOpen_verified (v : GcmImpl) :
-    Verified X86_64.target (framedOpen v) (Proof.AesGcmSiv.openRoundsContract X86_64.abi (sivStack v)) := by
-  unfold framedOpen sivStack
-  cases sivReg v with
-  | true =>
-    simp only [↓reduceIte]
-    cases hl : loopsOf v with
-    | some lp =>
-      exact Proof.AesGcmSivReg.X86_64.openL_framed mulFacts (loopsOf_ok v hl).1 (loopsOf_ok v hl).2
-        (loopsOf_ct v hl)
-    | none => exact Proof.AesGcmSivReg.X86_64.open_framed mulFacts
-  | false => simp only [Bool.false_eq_true, ↓reduceIte]; exact openCode_framed v
-
-theorem framedSeal_spSafe (v : GcmImpl) : (framedSeal v).all (fun i => !X86_64.isa.writesSp i) = true := by
-  unfold framedSeal
-  split
-  · cases hl : loopsOf v with
-    | some lp =>
-      exact X86_64.withStackArgScratch_spSafe (Proof.AesGcmSivReg.X86_64.sealL_spSafe (loopsOf_ok v hl).2)
-    | none => exact X86_64.withStackArgScratch_spSafe Proof.AesGcmSivReg.X86_64.seal_spSafe
-  · exact X86_64.withStackArgScratch_spSafe (sealCode_spSafe v)
-
-theorem framedOpen_spSafe (v : GcmImpl) : (framedOpen v).all (fun i => !X86_64.isa.writesSp i) = true := by
-  unfold framedOpen
-  split
-  · cases hl : loopsOf v with
-    | some lp =>
-      exact X86_64.withStackArgScratch_spSafe (Proof.AesGcmSivReg.X86_64.openL_spSafe (loopsOf_ok v hl).2)
-    | none => exact X86_64.withStackArgScratch_spSafe Proof.AesGcmSivReg.X86_64.open_spSafe
-  · exact X86_64.withStackArgScratch_spSafe (openCode_spSafe v)
-
 /-- The code of `v`'s `seal` with the AVX2 copies (its `_avx2` instance):
 when `v`'s code does not take them already (`sivWide`), by the lengths,
 with the code without them below 128 bytes, where the copies are not used. -/

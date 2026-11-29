@@ -55,8 +55,6 @@ open VG.Spec.Weierstrass (Curve Fe Point)
 /-- The flag's offset. -/
 abbrev FL : Nat := 1472
 
-theorem sl_FLAG : p192.sl FLAG = FL := rfl
-
 theorem sl_eq (i : Nat) : p192.sl i = 64 + 32 * i := by simp only [Cfg.sl, slot, p192]
 
 /-- What the proofs shared by every curve (`TailAll.lean`) need of this one. -/
@@ -81,24 +79,10 @@ theorem andFlag_ok {s : State} {base : Addr} (hw : WsReg s base) :
 
 /-! ## Slots and masks -/
 
-/-- A slot apart from what changed. -/
-theorem sv_unch {base : Addr} {W : List (Nat × Nat)} {m m' : Mem} (U : Unch base W m m') (i : Nat)
-    (h : ∀ w ∈ W, p192.sl i + 32 ≤ w.1 ∨ w.1 + w.2 ≤ p192.sl i) (hi : i < 100 := by decide) :
-    wordsVal m' base (p192.sl i) 4 = wordsVal m base (p192.sl i) 4 :=
-  U.wordsVal h (by rw [sl_eq]; omega_using [hi])
-
-theorem maskOf_and (a b : Bool) : maskOf a &&& maskOf b = maskOf (a && b) := by
-  cases a <;> cases b <;> decide
-
 /-- `toM` is injective on numbers below `m`. -/
 theorem toM_inj {m R : Nat} [NeZero m] (hR : UnitMod m R) {x y : Nat} (hx : x < m) (hy : y < m)
     (h : toM m R x = toM m R y) : x = y :=
   Kit.toM_inj hR hx hy h
-
-/-- A Montgomery multiplication by `R² mod p` gives `x R mod p`. -/
-theorem mont_eq {r x : Nat} (hr : r < W.p) (h : r * 2 ^ 256 % W.p = x * (2 ^ 256 * 2 ^ 256 % W.p) % W.p) :
-    r = x * 2 ^ 256 % W.p :=
-  toM_inj unit hr (Nat.mod_lt _ (by decide)) ((toM_r2 unit h).trans (toM_mont unit).symm)
 
 /-- P-192's check of `Proof/Weierstrass/CheckPointContract.lean`. -/
 abbrev CC : Impl.Weierstrass.CheckPoint.Curve := Impl.Weierstrass.CheckPoint.p192
@@ -145,14 +129,6 @@ theorem consts_ok : ∀ (L : List (Nat × Nat)) {s : State} {base : Addr}, WsReg
   fun L _ _ hw hlt hnd =>
     TKit.consts_ok p192 (by decide) L hw (fun e he => Nat.le_trans (Nat.le_of_lt (hlt e he)) (by decide)) hnd
 
-/-- The constants, as `consts_ok` takes them. -/
-theorem constCode_eq : constCode p192 = (consts p192).flatMap fun e => setConst 4 (p192.sl e.1) e.2 := rfl
-
-/-- The constants' slots. -/
-theorem consts_slots : ∀ e ∈ consts p192, e.1 < 44 := by decide
-
-theorem consts_nodup : ((consts p192).map Prod.fst).Nodup := by decide
-
 /-- The constants are below `2²⁵⁶`. -/
 theorem consts_lt : ∀ e ∈ consts p192, e.2 < 2 ^ 256 := by decide
 
@@ -185,12 +161,6 @@ abbrev mulKW : List (Nat × Nat) := [(512, 96), (608, 448), (128, 32), (1344, 32
 abbrev checkKW : List (Nat × Nat) :=
   [(128, 32), (1248, 32), (1376, 32), (1408, 32), (3840, 256), (1152, 32), (1184, 32), (1280, 32), (1440, 32),
     (FL, 8), (8192, 2 ^ 64)]
-
-theorem not_mask (b : Bool) : maskOf b ^^^ BitVec.ofInt 64 (-1) = maskOf (!b) := by cases b <;> decide
-
-/-- A slot below the flag's. -/
-theorem sl_lt {i : Nat} (hi : i < 44) : p192.sl i % 8 = 0 ∧ p192.sl i + 8 * 4 ≤ 2048 ∧ p192.sl i + 8 * 4 ≤ FL := by
-  simp only [Cfg.sl, slot, show p192.n = 4 from rfl, FL]; omega_using [hi]
 
 /-- The masks of `x < n` and `x ≠ 0` into the flag, for `x` at slot `i`. -/
 theorem rangeOf_ok {i : Nat} (hi : i < 44) {s : State} {base : Addr} (hw : WsReg s base) :
@@ -256,24 +226,10 @@ theorem bytesAt_unch {base q : Addr} {W : List (Nat × Nat)} {n : Nat} {m m' : M
     bytesAt m' q n = bytesAt m q n :=
   Kit.bytesAt_unch U hW hsep
 
-/-- The value of a constant's slot. -/
-theorem const_at {base : Addr} {s : State} (hc : ∀ e ∈ consts p192, sv base s e.1 = e.2) (k : Nat)
-    (hk : k < (consts p192).length := by decide) : sv base s (consts p192)[k].1 = (consts p192)[k].2 :=
-  hc _ (List.getElem_mem hk)
-
 /-- The bytes just written. -/
 theorem bytesAt_writeBytes (m : Mem) (q : Addr) (xs : List Byte) (h : xs.length ≤ 2 ^ 64) :
     bytesAt (writeBytes m q xs) q xs.length = xs :=
   Kit.bytesAt_writeBytes m q xs h
-
-theorem and_one (b : Bool) : maskOf b &&& BitVec.ofInt 64 1 = if b then 1 else 0 := by cases b <;> decide
-
-/-- Bytes of a region apart from the working space, from an offset. -/
-theorem sep_at' {p base : Addr} {n : Nat} (hd : (⟨p, n⟩ : Region).Disjoint ⟨base, 8192⟩) (hn : p.toNat + n ≤ 2 ^ 64)
-    {off k : Nat} (hk : off + k ≤ n) :
-    ∀ i < k, ¬ (⟨base, 8192⟩ : Region).Contains (p + BitVec.ofNat 64 off + BitVec.ofNat 64 i) 1 := fun i hi => by
-  rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
-  exact out_of_disj hd hn (by omega_using [hk, hi])
 
 /-- The multiplication's code pushes no frames. -/
 theorem mulNF : mulP192.noFrames = true :=

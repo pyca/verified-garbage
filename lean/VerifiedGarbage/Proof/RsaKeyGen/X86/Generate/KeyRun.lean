@@ -475,18 +475,6 @@ theorem word_pushed (h : GenInput p o) {d : Nat} (hd : d + 8 ≤ 56) :
   obtain rfl := List.mem_singleton.mp hq
   exact hd'
 
-theorem half_pushed (h : GenInput p o) {d : Nat} (hd : d + 4 ≤ 56) :
-    (pushed pushRegs o).mem.readW ((arg o 7).setWidth 64 + BitVec.ofNat 64 d) 32 =
-      o.mem.readW ((arg o 7).setWidth 64 + BitVec.ofNat 64 d) 32 := by
-  have A := h.abi
-  obtain hf := pushed_frame (rs := pushRegs) (s := o) (by decide)
-    (by simp only [List.length_cons, List.length_nil]; have := A.stackLow; simp only [stack] at this; omega_using [this])
-  obtain hd' : (sR o).Disjoint (below (o.gpr .esp) 16) :=
-    A.lowS.symm.sub_right (by rw [h.low_eq]; exact below_sub (by decide) A.stackLow)
-  refine hf.readW (r := sR o) (Offset.contains_base _ (by omega_using [hd]) (by omega_using [hd])) (fun q hq => ?_) (by decide)
-  obtain rfl := List.mem_singleton.mp hq
-  exact hd'
-
 end GenInput
 
 /-- The state's words for the progress on entry. -/

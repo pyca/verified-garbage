@@ -32,16 +32,6 @@ section
 variable {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
   {AW : Nat → Nat} {liveW : List Nat} {V : Nat → Nat} {ls : List Nat} {d x y : Nat}
 
-/-- A header word already in memory, added to the stage's words. -/
-theorem KS.addSlot (h : KS g s0 A live AW liveW V ls s) (hd : SlotOk d)
-    (e : slot s.mem g.B d = x) : KS g s0 A live AW liveW (upd V d x) (d :: ls) s :=
-  { h with
-    sl := fun d' hd' => by
-      by_cases eq : d' = d
-      · subst eq; rw [upd_self]; exact e
-      · rw [upd_ne _ _ eq]; exact h.sl d' ((List.mem_cons.mp hd').resolve_left eq)
-    ls_ok := fun d' hd' => (List.mem_cons.mp hd').elim (fun e => e ▸ hd) (h.ls_ok d') }
-
 /-- A header word rewritten: the old one dropped. -/
 theorem KS.reslot (h : KS g s0 A live AW liveW (upd (upd V d x) d y) (d :: d :: ls) s) :
     KS g s0 A live AW liveW (upd V d y) (d :: ls) s :=

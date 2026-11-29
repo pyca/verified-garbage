@@ -155,32 +155,4 @@ theorem args_ct {base : BitVec 32} {size tmp a b mod acc n i : Nat} :
   · exact h.1.2.trans h.2.2.symm
 
 
-theorem round_ct {base : BitVec 32} {size tmp a b mod acc n i : Nat} (hi : i < n) :
-    RelCT isa (fun s t => RoundReady base size tmp a b mod acc n i s ∧
-      RoundReady base size tmp a b mod acc n i t)
-      VG.Impl.Bignum.Arm.Fios.round (fun _ _ => True) := by
-  let P := RoundReady base size tmp a b mod acc n i
-  let Q := fun s : State => s.gpr .r0 = base + BitVec.ofNat 32 acc ∧
-    s.gpr .r12 = base + BitVec.ofNat 32 b ∧ s.gpr .r4 = base + BitVec.ofNat 32 mod ∧
-    s.gpr .lr = BitVec.ofNat 32 n
-  have ct : RelCT isa (fun s t => P s ∧ P t) (.block VG.Impl.Bignum.Arm.Fios.args)
-      (fun _ _ => True) := args_ct.mono
-    (fun _ _ h => ⟨h.1.stage,h.2.stage⟩) (fun _ _ h => h)
-  have wp (s : State) (h : P s) : WP isa (.block VG.Impl.Bignum.Arm.Fios.args) s Q := by
-    obtain ⟨inv,hdr,_⟩ := h.secret
-    refine WP.mono (args_ok s h.ctx hdr hi h.ptr) ?_
-    rintro t ⟨_,p0,p12,p4,_,count,_⟩
-    exact ⟨p0,p12,p4,count⟩
-  have scan : RelCT isa (fun s t => Q s ∧ Q t) VG.Impl.Bignum.Arm.Fios.code
-      (fun s t => s.gpr .r0 = t.gpr .r0) := code_relCT.mono
-    (fun _ _ h => ⟨h.1.1.trans h.2.1.symm,h.1.2.1.trans h.2.2.1.symm,
-      h.1.2.2.1.trans h.2.2.2.1.symm,h.1.2.2.2.trans h.2.2.2.2.symm⟩)
-    (fun _ _ h => h)
-  have finish : RelCT isa (fun s t => s.gpr .r0 = t.gpr .r0)
-      (.block roundFinish) (fun _ _ => True) := by
-    apply RelCT.taint (A := taint) (Taint.ofRegs [.r0]) _ (by taint_decide)
-    intro s t h
-    exact Taint.agree_ofRegs (by simpa using h)
-  exact (pair_posts ct wp).seq (scan.seq finish)
-
 end VG.Proof.Bignum.Arm.Fios

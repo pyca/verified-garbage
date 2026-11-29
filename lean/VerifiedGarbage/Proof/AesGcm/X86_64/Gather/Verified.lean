@@ -732,16 +732,4 @@ theorem gatherFrameSatP_pre : ∃ s, (Proof.AesGcm.sealGatherPrecomputedRoundsCo
     | exact Region.disjoint_of_sep (by decide)
     | exact powersRepr_of_zero fun _ hi => by simp only [ctx_low hi, ite_false]
 
-theorem sealGatherP_framed (Sh : ShortFn CtxMode.powers) (I : InitFn) (A : AadFn)
-    (T : ToFn CtxMode.powers) (F : FinFn) :
-    Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackArgScratch 240 5 (sealGather Sh.quick Sh.fast Sh.test Sh.code I.fn A.fn T.fn F.fn))
-      (Proof.AesGcm.sealGatherPrecomputedRoundsContract X86_64.abi 5128) :=
-  X86_64.Verified.stackArgScratchL (hpostOut := fun vs m m₁ m₂ r hl _ hb _ => (Proof.AesGcm.sealGatherPrecomputedPostOut_local _) vs m m₁ m₂ r hl hb) (sig := Proof.Gcm.sealGatherPrecomputedSig) (nm := "scratch") (e := .u64)
-    (n := 23) (pre := Proof.Gcm.sealGatherPrecomputedPre X86_64.abi.ptrBits)
-    (post := Proof.AesGcm.sealGatherRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 4888) (bytes := 240)
-    (sealGatherP_core Sh I A T F) (by decide) (by decide) (by decide) (sealGather_spAll Sh I A T F)
-    (sealGather_xdepth Sh I A T F) (Proof.AesGcm.sealGatherPrecomputedPre_local _)
-    (Proof.AesGcm.sealGatherPrecomputedPost_local _) gatherFrameSatP_pre
-
 end VG.Proof.AesGcm.X86_64.Gather

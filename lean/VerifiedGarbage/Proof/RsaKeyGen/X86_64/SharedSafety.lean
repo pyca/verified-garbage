@@ -204,14 +204,6 @@ private theorem c_ite (c : Cond) (a b : Code Instr Cond) :
 private theorem c_loop (a : Code Instr Cond) (c : Cond) : ctlC (@Code.loop Instr Cond a c) = ctlC a := rfl
 private theorem c_empty : ctlC (@Code.block Instr Cond []) = true := rfl
 
-private theorem template_instrs (p : Instr → Bool) (mul : Nat → Nat → Nat → Prog isa) (body : Prog isa)
-    (hp : (codeWith (fun _ _ _ => .block []) (.block [])).allInstrs p = true)
-    (hm : ∀ o a b, (mul o a b).allInstrs p = true) (hb : body.allInstrs p = true) :
-    (codeWith mul body).allInstrs p = true := by
-  unfold codeWith kMainWith millerRabinWith mrRoundWith montSetup at hp ⊢
-  simp only [i_seqs, i_ite, i_loop, List.all_append, List.all_cons, hm, hb, i_empty] at hp ⊢
-  exact hp
-
 private theorem template_ctlC (mul : Nat → Nat → Nat → Prog isa) (body : Prog isa)
     (hp : ctlC (codeWith (fun _ _ _ => .block []) (.block [])) = true)
     (hm : ∀ o a b, ctlC (mul o a b) = true) (hb : ctlC body = true) :

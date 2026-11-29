@@ -1034,27 +1034,6 @@ theorem Stg.divWA_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat
 /-- Arrays the word path's helpers write: none of them is tracked. -/
 abbrev Free (live : List Nat) : Prop := ∀ j ∈ live, j ∉ [aVQ, aVR, aVD, aVT, aW]
 
-/-- `mulQ y x ++ eqA aVQ b`: the mask and'ed with `[y] [x] mod 2^(64 w) = [b]`. -/
-theorem Stg.mulEq_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
-    (h : Stg g s0 A live c s) {y x b : Nat} (hy : y ∈ live) (hx : x ∈ live) (hb : b ∈ live) (hz : aZ ∈ live)
-    (hA0 : A aZ = 0) (hf : Free live) :
-    WP isa (seqs (mulQ y x ++ eqA aVQ b)) s
-      (Stg g s0 A live (c && decide (A y * A x % 2 ^ (64 * g.w) = A b))) := by
-  obtain yQ : y ≠ aVQ := fun e => hf y hy (by simp [e])
-  obtain xQ : x ≠ aVQ := fun e => hf x hx (by simp [e])
-  obtain bQ : b ≠ aVQ := fun e => hf b hb (by simp [e])
-  unfold mulQ
-  rw [List.cons_append, kc_seqs_cons (by simp [eqA])]
-  refine WP.mono (h.copy_ok (o := aVQ) (a := aZ) (by decide) hz (by decide)) fun t1 h1 => ?_
-  rw [List.cons_append, List.nil_append, kc_seqs_cons (by simp [eqA])]
-  refine WP.mono (h1.mulLow_ok (o := aVQ) (y := y) (x := x) (by simp) (by simp [hy]) (by simp [hx]) (Ne.symm yQ)
-    (Ne.symm xQ) (by decide) (by rw [upd_self, hA0])) fun t2 h2 => ?_
-  refine WP.mono (h2.eqA_ok (a := aVQ) (b := b) (by simp) (by simp [hb])) fun t h3 => ?_
-  simp only [upd_self, upd_ne _ _ bQ, upd_ne _ _ yQ, upd_ne _ _ xQ] at h3
-  refine (h3.sub (live' := live) (fun j hj => by simp [hj])).congr' fun j hj => ?_
-  obtain jQ : j ≠ aVQ := fun e => hf j hj (by simp [e])
-  rw [upd_ne _ _ jQ, upd_ne _ _ jQ]
-
 /-- `mulQH y x ++ eqA aVQ b`: the mask and'ed with `[y] [x] mod 2^(64 w) = [b]`, for `[y]` and `[x]`
 below `2^(64 (w / 2))`. -/
 theorem Stg.mulEqH_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool}

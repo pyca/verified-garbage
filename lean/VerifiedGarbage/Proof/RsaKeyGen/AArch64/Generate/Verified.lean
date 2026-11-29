@@ -132,11 +132,6 @@ theorem AtPoint.prime (h : AtPoint q original st) : (rOf q.inputs original q.use
   obtain ⟨rest, hr⟩ := h.entry
   rw [hr, (primeEntry_facts _ rest).2.2.2.1]
 
-theorem AtPoint.entryLen (h : AtPoint q original st) :
-    (primeEntry (rOf q.inputs original q.used st)).length = traceEntry q.trace := by
-  obtain ⟨rest, hr⟩ := h.entry
-  rw [hr, (primeEntry_facts _ rest).2.2.2.2]
-
 /-- After `q`'s search accepted a prime, the key's status. -/
 theorem AtPoint.keyStatus (h : AtPoint q original st)
     (hle : q.used + (rOf q.inputs original q.used st).used ≤ q.inputs.randLen)

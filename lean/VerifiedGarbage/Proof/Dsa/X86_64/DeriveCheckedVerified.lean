@@ -1532,11 +1532,6 @@ theorem deriveCheckedSatisfiable8 : ∃ s, (Spec.Dsa.deriveKeyDomainCheckedContr
   obtain ⟨s, h, rfl⟩ := ho
   exact ⟨_, deriveChecked_of_pre h deriveCheckedSat_valid⟩
 
-theorem derive_checked_verified (M : Mont) (Sq : MontS)
-    (hmx : (Generate.deriveChecked Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
-    Verified target (Generate.deriveChecked Sq.mm M.mm) (Spec.Dsa.deriveKeyDomainCheckedContract abi) :=
-  ⟨deriveCheckedCorrect M Sq hmx, deriveCheckedConstantTime M Sq, deriveCheckedSatisfiable⟩
-
 theorem deriveChecked_implies8 :
     (Spec.Dsa.deriveKeyDomainCheckedContract abi).Implies (Spec.Dsa.deriveKeyDomainCheckedContract abi 8) where
   pre := by

@@ -354,14 +354,6 @@ theorem pick_steps {s : State} {P : Addr} {wx : Nat} {minv : BitVec 64} {N Xc b0
     Arrays.of_outside (List.mem_singleton_self _) o₂ (Nat.le_refl _) (by omega_arith)
   exact ⟨hct, by rw [hT', c₁.ent _ hv], c₁.trans (CmbKeep.of_arrays a₂ (by simp) hn k₂)⟩
 
-/-- `[aT] := T_(b0 + 7)`, directly. -/
-theorem pick_ok {s : State} {P : Addr} {wx : Nat} {minv : BitVec 64} {N Xc b0 : Nat}
-    (hc : CExpCtx s P wx minv N Xc) (hw : 2 ≤ wx) (hw' : wx < 2 ^ 30) (hoff : b0 = 0 ∨ b0 = 8)
-    (ht : word s.mem P (8 * Crt.sTab) = off P (slot wx 8)) :
-    WP isa (pick b0 7) s fun t => CExpCtx t P wx minv N Xc ∧
-      wv t.mem P (slot wx Crt.aT) wx = wv s.mem P (slot wx (8 + (b0 + 7))) wx ∧ CmbKeep s P wx t :=
-  WP.seq (WP.mono (pick_steps hc hw hw' hoff ht fun _ h => h) fun _ h => h.2)
-
 /-- After `i` buckets below the seventh: `Y` their product with it, and
 `X` the product of those products. -/
 structure CmbInv (s : State) (P : Addr) (wx : Nat) (minv : BitVec 64) (N Xc g : Nat) (b : Nat → Nat) (i : Nat)

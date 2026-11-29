@@ -325,10 +325,6 @@ theorem entry_piece {P : Prims} (hP : PrimsOk P) (hF : VFacts p) {n : String} {f
 theorem eaddr0 (s₀ : State) (i l : Nat) : Buf.addr s₀ ⟨i, 0, l⟩ = (arg s₀ i).setWidth 64 := by
   simp only [Buf.addr, Buf.ptr, BitVec.add_zero]
 
-theorem yve_alen (p : Params) (kl : Nat) :
-    (YVE p kl).alen 0 = kl ∧ (YVE p kl).alen 1 = 64 ∧ (YVE p kl).alen 2 = p.sigLen ∧
-      (YVE p kl).alen 3 = scratchWords p * 8 := ⟨rfl, rfl, rfl, rfl⟩
-
 /-- The layout, from a 4-argument contract's precondition (`pre_of`). -/
 theorem tpre_of {p : Params} {kl : Nat} {s₀ : State} (h1 : 136 ≤ (s₀.gpr .esp).toNat)
     (h2 : (s₀.gpr .esp).toNat + 4 + 16 ≤ 2 ^ 32)

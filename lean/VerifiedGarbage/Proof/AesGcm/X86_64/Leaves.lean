@@ -1591,29 +1591,6 @@ theorem splitFrom_eq (v : GcmVariant) : splitFrom v =
     match (v.stitch.bind (·.toPart)).map (·.name) with
     | some .vaesAvx512 => 752 | some .vaes => 1024 | some .aesniAvx => 384 | none => 2 ^ 31 - 17 := rfl
 
-/-- `Spec.Gcm.sealGatherPreparedApi`'s function on the key context, as
-emitted over `v` (`Impl.AesGcm.X86_64.Fn.sealGatherW`), meets its contract in
-constant time and returns without secret residue. -/
-theorem sealGatherW_scrubbed (v : GcmVariant) :
-    VerifiedScrubbed target
-      (Impl.AesGcm.X86_64.Fn.sealGatherW v.lvG (copyBelow v) (splitFrom v) (sealFn v.impl).fn (splitFn v).fn
-        (initFn v.impl).fn (aadFn v.impl).fn (toFn v).fn (finFn v.impl).fn)
-      (Spec.Gcm.sealGatherPreparedApi.contract X86_64.abi 5128) 0 := by
-  have hSe := calleeSide_mono v.lv_le_lvG (show 2624 ≤ gatherN "Se" by decide) (sealFn_side v)
-  have hSp := calleeSide_mono (Nat.le_refl _) (show 2672 ≤ gatherN "Sp" by decide) (splitFn_side v)
-  have hI := calleeSide_mono v.lv_le_lvG (show 2576 ≤ gatherN "I" by decide) (initFn_side v)
-  have hA := calleeSide_mono v.lv_le_lvG (show 2576 ≤ gatherN "A" by decide) (aadFn_side v)
-  have hTo := calleeSide_mono (Nat.le_refl _) (show 4856 ≤ gatherN "To" by decide) (toFn_side v)
-  have hFi := calleeSide_mono v.lv_le_lvG (show 2584 ≤ gatherN "Fi" by decide) (finFn_side v)
-  have ha := gather_stub ((v.stitch.bind (·.toPart)).map (·.name))
-  rw [← copyBelow_eq, ← splitFrom_eq] at ha
-  exact verifiedScrubbedAllFill (api := Spec.Gcm.sealGatherPreparedApi) (ks := 0) (n := gatherN) (rb := 0)
-    (stack := 5128)
-    (a := Impl.AesGcm.X86_64.Fn.sealGatherCode (copyBelow v) (splitFrom v) (fnStub "Se") (fnStub "Sp")
-      (fnStub "I") (fnStub "A") (fnStub "To") (fnStub "Fi"))
-    (sealGatherWPlain v) v.lvG (sealGatherPreparedOut _) (gather_fill _ _ _ _ _ _ _ _ hSe hSp hI hA hTo hFi)
-    (Nat.zero_le _) (Nat.le_refl _) (ha := ha)
-
 /-! ## On prepared powers: what `seal_gather` calls -/
 
 /-- `seal`'s code on 48 prepared powers or on the key context, over stubs. -/
@@ -2068,40 +2045,6 @@ theorem sealGatherR_scrubbed (v : GcmVariant) :
     (gatherP_fill 48 _ _ _ _ _ _ _ _ _ _ _ _ hSeF hSpF hToF hSe hSp hI hA hTo hFi)
     v.one_le_lvGA (Nat.le_refl _) (ha := ha)
 
-/-- `Spec.Gcm.sealGatherPreparedApi`'s function over `v` on 16 prepared powers
-or the key context, as `sealGatherR_scrubbed`. -/
-theorem sealGatherR16_scrubbed (v : GcmVariant) (r : R16 v) :
-    VerifiedScrubbed target
-      (Impl.AesGcm.X86_64.Fn.sealGatherP v.lvGA 16 (tlsLong v) (copyBelow v) (splitFrom v) (sealFnF16 v r).fn
-        (splitFnF16 v r).fn (toFnF16 v).fn (sealFn v.impl).fn (splitFn v).fn (toFn v).fn (initFn v.impl).fn
-        (aadFn v.impl).fn (finFn v.impl).fn true)
-      (Spec.Gcm.sealGatherPreparedApi.contract X86_64.abi 5128) 0 := by
-  have hl := Nat.le_trans v.lv_le_lvG v.lvG_le_lvGA
-  have hSeF := calleeSide_mono hl (show 2624 ≤ gatherN "SeF" by decide) (sealCodeF_sides v).2
-  have hSpF := calleeSide_mono (Nat.le_refl _) (show 2672 ≤ gatherN "SpF" by decide) (splitFnF16_side v r)
-  have hToF := calleeSide_mono (Nat.le_refl _) (show 4856 ≤ gatherN "ToF" by decide) (toFnF16_side v)
-  have hSe := calleeSide_mono hl (show 2624 ≤ gatherN "Se" by decide) (sealFn_side v)
-  have hSp := calleeSide_mono v.lvG_le_lvGA (show 2672 ≤ gatherN "Sp" by decide) (splitFn_side v)
-  have hI := calleeSide_mono hl (show 2576 ≤ gatherN "I" by decide) (initFn_side v)
-  have hA := calleeSide_mono hl (show 2576 ≤ gatherN "A" by decide) (aadFn_side v)
-  have hTo := calleeSide_mono v.lvG_le_lvGA (show 4856 ≤ gatherN "To" by decide) (toFn_side v)
-  have hFi := calleeSide_mono hl (show 2584 ≤ gatherN "Fi" by decide) (finFn_side v)
-  have fI := streamInitS_fill _ (callees_sideG v)
-  have fA := streamAadS_fill _ (callees_sideG v)
-  have fFi := streamFinishS_fill _ (callees_sideG v)
-  have ha := gatherP16_stub ((v.stitch.bind (·.toPart)).map (·.name))
-  rw [← tlsLong_eq, ← copyBelow_eq', ← splitFrom_eq'] at ha
-  exact verifiedScrubbedAllFill (api := Spec.Gcm.sealGatherPreparedApi) (ks := 1) (n := gatherN) (rb := 0)
-    (stack := 5128)
-    (a := Impl.Gcm.X86_64.Flag.onFlag 16
-      (Impl.AesGcm.X86_64.Fn.sealGatherCodeP (tlsLong v) (copyBelow v) (splitFrom v) (fnStub "SeF") (fnStub "SpF")
-        initStub aadStub (fnStub "ToF") finStub true)
-      (Impl.AesGcm.X86_64.Fn.sealGatherCode (copyBelow v) (splitFrom v) (fnStub "Se") (fnStub "Sp") (fnStub "I")
-        (fnStub "A") (fnStub "To") (fnStub "Fi")))
-    (sealGatherR16Plain v r) v.lvGA (sealGatherPreparedOut _)
-    (gatherP16_fill 16 _ _ _ _ _ _ _ _ _ _ _ _ hSeF hSpF hToF hSe hSp hI hA hTo hFi fI fA fFi)
-    v.one_le_lvGA (Nat.le_refl _) (ha := ha)
-
 /-! ## What the registrations bind
 
 Of each function as emitted over `v` (`Impl.AesGcm.X86_64.Fn`), on the key
@@ -2140,13 +2083,6 @@ theorem streamDecryptW_spSafeFn (v : GcmVariant) :
     (Impl.AesGcm.X86_64.Fn.streamDecryptW v.lv v.impl.callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (streamDecrypt_spSafe v.impl))
 
-/-- `sealGatherPreparedApi`'s function over `v`: its code writes the stack pointer only in its
-frames and calls (the registration's `spSafe`). -/
-theorem sealGatherW_spSafeFn (v : GcmVariant) :
-    (Impl.AesGcm.X86_64.Fn.sealGatherW v.lvG (copyBelow v) (splitFrom v) (sealFn v.impl).fn (splitFn v).fn
-            (initFn v.impl).fn (aadFn v.impl).fn (toFn v).fn (finFn v.impl).fn).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe ((sealGatherWPlain v).spSafe)
-
 /-- `sealPreparedApi`'s function over `v`: its code writes the stack pointer only in its frames and
 calls (the registration's `spSafe`). -/
 theorem sealR_spSafeFn (v : GcmVariant) :
@@ -2180,14 +2116,6 @@ theorem streamDecryptR_spSafeFn (v : GcmVariant) :
         (X86_64.withStackArgScratch_spSafe (streamDecryptM_spSafe v.impl (blkR v)))
         (X86_64.withStackArgScratch_spSafe (streamDecrypt_spSafe v.impl)))
 
-/-- `sealGatherPreparedApi`'s function over `v`: its code writes the stack pointer only in its
-frames and calls (the registration's `spSafe`). -/
-theorem sealGatherR_spSafeFn (v : GcmVariant) :
-    (Impl.AesGcm.X86_64.Fn.sealGatherP v.lvGA 48 (tlsLong v) (copyBelow v) (splitFrom v) (sealFnF v).fn
-            (splitFnF v).fn (toFnF v).fn (sealFn v.impl).fn (splitFn v).fn (toFn v).fn (initFn v.impl).fn
-            (aadFn v.impl).fn (finFn v.impl).fn false).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe ((sealGatherRPlain v).spSafe)
-
 /-- `sealPreparedApi`'s function over `v`, on 16 prepared powers: its code writes the stack pointer
 only in its frames and calls (the registration's `spSafe`). -/
 theorem sealR16_spSafeFn (v : GcmVariant) (r : R16 v) :
@@ -2220,14 +2148,6 @@ theorem streamDecryptR16_spSafeFn (v : GcmVariant) :
   scrubKs_spSafe (VG.X86_64.onFlag_spSafe
         (X86_64.withStackArgScratch_spSafe (streamDecryptM_spSafe v.impl (blkR16 v)))
         (X86_64.withStackArgScratch_spSafe (streamDecrypt_spSafe v.impl)))
-
-/-- `sealGatherPreparedApi`'s function over `v`, on 16 prepared powers: its code writes the stack
-pointer only in its frames and calls (the registration's `spSafe`). -/
-theorem sealGatherR16_spSafeFn (v : GcmVariant) (r : R16 v) :
-    (Impl.AesGcm.X86_64.Fn.sealGatherP v.lvGA 16 (tlsLong v) (copyBelow v) (splitFrom v) (sealFnF16 v r).fn
-            (splitFnF16 v r).fn (toFnF16 v).fn (sealFn v.impl).fn (splitFn v).fn (toFn v).fn (initFn v.impl).fn
-            (aadFn v.impl).fn (finFn v.impl).fn true).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe ((sealGatherR16Plain v r).spSafe)
 
 end VG.Proof.AesGcm.X86_64
 

@@ -29,7 +29,7 @@ vg_brainpoolp256r1_mul_n:
 	mov r11, rax
 	mov rbp, rdx
 	mov r12, rbp
-	mov r13d, 0
+	xor r13d, r13d
 	movabs rcx, -288302128752750871
 	imul rcx, r8
 	mov rax, QWORD PTR [rdi+96]

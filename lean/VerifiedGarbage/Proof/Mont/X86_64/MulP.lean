@@ -409,17 +409,18 @@ theorem round0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
     · exact absurd h (by decide)
     · exact (hfl.2 _ h).2.2.2.2 rfl)
   rw [WP.block_append_iff]
-  refine WP.mono (show WP isa (.block [.mov (win M.n 0 M.n) (.reg .rbp), .mov32 (win M.n 0 (M.n + 1)) (.imm 0)]) s₂
+  refine WP.mono (show WP isa (.block [.mov (win M.n 0 M.n) (.reg .rbp),
+      .alu32 .xor (win M.n 0 (M.n + 1)) (.reg (win M.n 0 (M.n + 1)))]) s₂
       (fun s₃ => s₃.gpr (win M.n 0 M.n) = s₂.gpr .rbp ∧ s₃.gpr (win M.n 0 (M.n + 1)) = 0 ∧
         Keeps [win M.n 0 M.n, win M.n 0 (M.n + 1)] s₂ s₃) by
     apply WP.of_runBlock
-    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, readSrc32, Option.map_some,
-      State.setReg32, Option.some.injEq, exists_eq_left']
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu32_xor_self, readSrc, Option.map_some,
+      Option.some.injEq, exists_eq_left']
     refine ⟨?_, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
-    · simp only [RegUpd.gpr_setReg, hlow.2.2, ite_false, ite_true]
-    · simp only [RegUpd.gpr_setReg, ite_true]; rfl
+    · simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hlow.2.2, ite_false, ite_true]
+    · simp only [RegUpd.gpr_setReg, ite_true]
     · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-      simp only [RegUpd.gpr_setReg, hr.1, hr.2, ite_false]) fun s₃ ⟨t₃, t₃', k₃⟩ => ?_
+      simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2, ite_false]) fun s₃ ⟨t₃, t₃', k₃⟩ => ?_
   have hs₃ := hs₂.of_keeps k₃ (by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
     exact ⟨fun h => fn.2.2.2.2 h.symm, fun h => fn1.2.2.2.2 h.symm⟩)

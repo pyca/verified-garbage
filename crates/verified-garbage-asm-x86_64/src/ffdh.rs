@@ -1165,7 +1165,7 @@ je 218f
 220:
 .base64 "D7YGSIP4AUgZ7UiJykiD+gJIGdJIg/L/SCHVSIPlAUgB7kgp6UiF7Q=="
 jne 220b
-.base64 "SIm3oAAAAEiJj6gAAAAPtgZIi7/oAAAATItnMEyLV0BLi0Ti+EjB6D9Ig/ABTInhSIPhA0gJyA=="
+.base64 "SIm3uAAAAEiJj8AAAAAPtgZIi7/oAAAATItnMEyLV0BLi0Ti+EjB6D9Ig/ABTInhSIPhA0gJyA=="
 je 221f
 .base64 "S4tE4vi6AQAAALlAAAAASIP4AQ=="
 je 223f
@@ -1227,7 +1227,7 @@ jne 233b
 234:
 .base64 "SosE9kqJBPNJg8YBTTnm"
 jne 234b
-call {vg_ffdh_exp_ifma}
+call {vg_ffdh_exp_ifma_order}
 .base64 "ugYAAAC5BgAAAEG4BwAAAA=="
 call {vg_rsa_mont_mul_adx}
 .base64 "TItnMEiLd0hIi19gRTH2"
@@ -1257,7 +1257,7 @@ jmp 21f
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
         vg_bignum_recip = sym super::dsa::vg_bignum_recip::vg_bignum_recip,
         vg_bignum_r2_steps = sym super::dsa::vg_bignum_r2_steps::vg_bignum_r2_steps,
-        vg_ffdh_exp_ifma = sym super::ffdh::vg_ffdh_exp_ifma::vg_ffdh_exp_ifma,
+        vg_ffdh_exp_ifma_order = sym super::ffdh::vg_ffdh_exp_ifma_order::vg_ffdh_exp_ifma_order,
     )
 }
 
@@ -1379,7 +1379,7 @@ jne 221b
 222:
 .base64 "SosE9kqJBPNJg8YBTTnm"
 jne 222b
-call {vg_ffdh_exp_ifma}
+call {vg_ffdh_exp_ifma_x}
 .base64 "ugYAAAC5BgAAAEG4BwAAAA=="
 call {vg_rsa_mont_mul_adx}
 .base64 "TItnMEiLd0hIi19gRTH2"
@@ -1419,7 +1419,7 @@ jmp 21f
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
         vg_bignum_recip = sym super::dsa::vg_bignum_recip::vg_bignum_recip,
         vg_bignum_r2_steps = sym super::dsa::vg_bignum_r2_steps::vg_bignum_r2_steps,
-        vg_ffdh_exp_ifma = sym super::ffdh::vg_ffdh_exp_ifma::vg_ffdh_exp_ifma,
+        vg_ffdh_exp_ifma_x = sym super::ffdh::vg_ffdh_exp_ifma_x::vg_ffdh_exp_ifma_x,
     )
 }
 
@@ -1592,7 +1592,7 @@ jne 237b
 238:
 .base64 "SosE9kqJBPNJg8YBTTnm"
 jne 238b
-call {vg_ffdh_exp_ifma}
+call {vg_ffdh_exp_ifma_x}
 .base64 "ugYAAAC5BgAAAEG4BwAAAA=="
 call {vg_rsa_mont_mul_adx}
 .base64 "TItnMEiLd0hIi19gRTH2"
@@ -1644,7 +1644,7 @@ jmp 21f
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
         vg_bignum_recip = sym super::dsa::vg_bignum_recip::vg_bignum_recip,
         vg_bignum_r2_steps = sym super::dsa::vg_bignum_r2_steps::vg_bignum_r2_steps,
-        vg_ffdh_exp_ifma = sym super::ffdh::vg_ffdh_exp_ifma::vg_ffdh_exp_ifma,
+        vg_ffdh_exp_ifma_x = sym super::ffdh::vg_ffdh_exp_ifma_x::vg_ffdh_exp_ifma_x,
     )
 }
 
@@ -1821,7 +1821,7 @@ jne 238b
 239:
 .base64 "SosE9kqJBPNJg8YBTTnm"
 jne 239b
-call {vg_ffdh_exp_ifma}
+call {vg_ffdh_exp_ifma_x}
 .base64 "ugYAAAC5BgAAAEG4BwAAAA=="
 call {vg_rsa_mont_mul_adx}
 .base64 "TItnMEiLd0hIi19gRTH2"
@@ -1865,7 +1865,7 @@ jmp 22f
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
         vg_bignum_recip = sym super::dsa::vg_bignum_recip::vg_bignum_recip,
         vg_bignum_r2_steps = sym super::dsa::vg_bignum_r2_steps::vg_bignum_r2_steps,
-        vg_ffdh_exp_ifma = sym super::ffdh::vg_ffdh_exp_ifma::vg_ffdh_exp_ifma,
+        vg_ffdh_exp_ifma_x = sym super::ffdh::vg_ffdh_exp_ifma_x::vg_ffdh_exp_ifma_x,
     )
 }
 
@@ -2213,7 +2213,7 @@ je 2109f
 2111:
 .base64 "D7YGSIP4AUgZ7UiJykiD+gJIGdJIg/L/SCHVSIPlAUgB7kgp6UiF7Q=="
 jne 2111b
-.base64 "SIm3oAAAAEiJj6gAAAAPtgZMi0dITItnMDHARTH2"
+.base64 "SIm3uAAAAEiJj8AAAAAPtgZMi0dITItnMDHARTH2"
 2112:
 .base64 "S4kE8EmDxgFNOeY="
 jne 2112b
@@ -2227,7 +2227,7 @@ jmp 2115f
 2115:
 .base64 "SIXS"
 jne 2113b
-.base64 "SIsDSIPoAUiJA0iJ+kiLQnhIi1IwSIPCAkgB0kgB0kgB0kgB0EiJh+gAAABMi6eoAAAASYPEB0nB7ANJg/wC"
+.base64 "SIsDSIPoAUiJA0iJ+kiLQnhIi1IwSIPCAkgB0kgB0kgB0kgB0EiJh+gAAABMi6fAAAAASYPEB0nB7ANJg/wC"
 jb 2116f
 jmp 2117f
 2116:
@@ -2237,7 +2237,7 @@ jmp 2117f
 2118:
 .base64 "S4kE8EmDxgFNOeY="
 jne 2118b
-.base64 "S4kE4EuJROAISIuHgAAAAEiLsKAAAABIi4ioAAAASItfQDHASInKSYn2"
+.base64 "S4kE4EuJROAISIuHgAAAAEiLsLgAAABIi4jAAAAASItfQDHASInKSYn2"
 2119:
 .base64 "SIPqAUjByDhBD7YuSAHoSYPGAUiJ1UiD5Qc="
 je 2120f
@@ -2379,7 +2379,7 @@ jne 2153b
 2154:
 .base64 "SosE9kqJBPNJg8YBTTnm"
 jne 2154b
-call {vg_ffdh_exp_ifma}
+call {vg_ffdh_exp_ifma_order}
 .base64 "ugYAAAC5BgAAAEG4BwAAAA=="
 call {vg_rsa_mont_mul_adx}
 .base64 "TItnMEiLd0hIi19gRTH2"
@@ -2422,7 +2422,7 @@ jmp 281f
         vg_bignum_doubles_r2 = sym super::dsa::vg_bignum_doubles_r2::vg_bignum_doubles_r2,
         vg_bignum_recip = sym super::dsa::vg_bignum_recip::vg_bignum_recip,
         vg_bignum_r2_steps = sym super::dsa::vg_bignum_r2_steps::vg_bignum_r2_steps,
-        vg_ffdh_exp_ifma = sym super::ffdh::vg_ffdh_exp_ifma::vg_ffdh_exp_ifma,
+        vg_ffdh_exp_ifma_order = sym super::ffdh::vg_ffdh_exp_ifma_order::vg_ffdh_exp_ifma_order,
         VG_FFDH_VETTED_GROUPS_X64 = sym super::consts::VG_FFDH_VETTED_GROUPS_X64,
     )
 }
@@ -2513,7 +2513,7 @@ je 218f
 220:
 .base64 "D7YGSIP4AUgZ7UiJykiD+gJIGdJIg/L/SCHVSIPlAUgB7kgp6UiF7Q=="
 jne 220b
-.base64 "SIm3oAAAAEiJj6gAAAAPtgZIi7/oAAAATItnMEyLV0BLi0Ti+EjB6D9Ig/ABTInhSIPhA0gJyA=="
+.base64 "SIm3uAAAAEiJj8AAAAAPtgZIi7/oAAAATItnMEyLV0BLi0Ti+EjB6D9Ig/ABTInhSIPhA0gJyA=="
 je 221f
 .base64 "S4tE4vi6AQAAALlAAAAASIP4AQ=="
 je 223f
@@ -2575,7 +2575,7 @@ jne 233b
 234:
 .base64 "SosE9kqJBPNJg8YBTTnm"
 jne 234b
-.base64 "SIuHgAAAAEiLkKAAAABIiZeIAAAASIuQqAAAAEiJl5AAAAAx0kiJl5gAAABIi0d4SItXMEiDwgJIAdJIAdJIAdJIAdBIiYfIAAAASImH0AAAAEyLZzBIi3dwSIuf0AAAAEUx9g=="
+.base64 "SIuHgAAAAEiLkLgAAABIiZeIAAAASIuQwAAAAEiJl5AAAAAx0kiJl5gAAABIi0d4SItXMEiDwgJIAdJIAdJIAdJIAdBIiYfIAAAASImH0AAAAEyLZzBIi3dwSIuf0AAAAEUx9g=="
 235:
 .base64 "SosE9kqJBPNJg8YBTTnm"
 jne 235b
@@ -3721,7 +3721,7 @@ je 2109f
 2111:
 .base64 "D7YGSIP4AUgZ7UiJykiD+gJIGdJIg/L/SCHVSIPlAUgB7kgp6UiF7Q=="
 jne 2111b
-.base64 "SIm3oAAAAEiJj6gAAAAPtgZMi0dITItnMDHARTH2"
+.base64 "SIm3uAAAAEiJj8AAAAAPtgZMi0dITItnMDHARTH2"
 2112:
 .base64 "S4kE8EmDxgFNOeY="
 jne 2112b
@@ -3735,7 +3735,7 @@ jmp 2115f
 2115:
 .base64 "SIXS"
 jne 2113b
-.base64 "SIsDSIPoAUiJA0iJ+kiLQnhIi1IwSIPCAkgB0kgB0kgB0kgB0EiJh+gAAABMi6eoAAAASYPEB0nB7ANJg/wC"
+.base64 "SIsDSIPoAUiJA0iJ+kiLQnhIi1IwSIPCAkgB0kgB0kgB0kgB0EiJh+gAAABMi6fAAAAASYPEB0nB7ANJg/wC"
 jb 2116f
 jmp 2117f
 2116:
@@ -3745,7 +3745,7 @@ jmp 2117f
 2118:
 .base64 "S4kE8EmDxgFNOeY="
 jne 2118b
-.base64 "S4kE4EuJROAISIuHgAAAAEiLsKAAAABIi4ioAAAASItfQDHASInKSYn2"
+.base64 "S4kE4EuJROAISIuHgAAAAEiLsLgAAABIi4jAAAAASItfQDHASInKSYn2"
 2119:
 .base64 "SIPqAUjByDhBD7YuSAHoSYPGAUiJ1UiD5Qc="
 je 2120f
@@ -3887,7 +3887,7 @@ jne 2153b
 2154:
 .base64 "SosE9kqJBPNJg8YBTTnm"
 jne 2154b
-.base64 "SIuHgAAAAEiLkKAAAABIiZeIAAAASIuQqAAAAEiJl5AAAAAx0kiJl5gAAABIi0d4SItXMEiDwgJIAdJIAdJIAdJIAdBIiYfIAAAASImH0AAAAEyLZzBIi3dwSIuf0AAAAEUx9g=="
+.base64 "SIuHgAAAAEiLkLgAAABIiZeIAAAASIuQwAAAAEiJl5AAAAAx0kiJl5gAAABIi0d4SItXMEiDwgJIAdJIAdJIAdJIAdBIiYfIAAAASImH0AAAAEyLZzBIi3dwSIuf0AAAAEUx9g=="
 2155:
 .base64 "SosE9kqJBPNJg8YBTTnm"
 jne 2155b
@@ -4057,7 +4057,7 @@ je 218f
 220:
 .base64 "D7YGSIP4AUgZ7UiJykiD+gJIGdJIg/L/SCHVSIPlAUgB7kgp6UiF7Q=="
 jne 220b
-.base64 "SIm3oAAAAEiJj6gAAAAPtgZIi7/oAAAA"
+.base64 "SIm3uAAAAEiJj8AAAAAPtgZIi7/oAAAA"
 call {vg_ffdh_r2_shared}
 .base64 "TItHaEyLZzAxwEUx9g=="
 221:
@@ -4085,7 +4085,7 @@ jne 225b
 226:
 .base64 "SosE9kqJBPNJg8YBTTnm"
 jne 226b
-.base64 "SIuHgAAAAEiLkKAAAABIiZeIAAAASIuQqAAAAEiJl5AAAAAx0kiJl5gAAABIi0d4SItXMEiDwgJIAdJIAdJIAdJIAdBIiYfIAAAASImH0AAAAEyLZzBIi3dwSIuf0AAAAEUx9g=="
+.base64 "SIuHgAAAAEiLkLgAAABIiZeIAAAASIuQwAAAAEiJl5AAAAAx0kiJl5gAAABIi0d4SItXMEiDwgJIAdJIAdJIAdJIAdBIiYfIAAAASImH0AAAAEyLZzBIi3dwSIuf0AAAAEUx9g=="
 227:
 .base64 "SosE9kqJBPNJg8YBTTnm"
 jne 227b
@@ -4926,7 +4926,7 @@ je 2109f
 2111:
 .base64 "D7YGSIP4AUgZ7UiJykiD+gJIGdJIg/L/SCHVSIPlAUgB7kgp6UiF7Q=="
 jne 2111b
-.base64 "SIm3oAAAAEiJj6gAAAAPtgZMi0dITItnMDHARTH2"
+.base64 "SIm3uAAAAEiJj8AAAAAPtgZMi0dITItnMDHARTH2"
 2112:
 .base64 "S4kE8EmDxgFNOeY="
 jne 2112b
@@ -4940,7 +4940,7 @@ jmp 2115f
 2115:
 .base64 "SIXS"
 jne 2113b
-.base64 "SIsDSIPoAUiJA0iJ+kiLQnhIi1IwSIPCAkgB0kgB0kgB0kgB0EiJh+gAAABMi6eoAAAASYPEB0nB7ANJg/wC"
+.base64 "SIsDSIPoAUiJA0iJ+kiLQnhIi1IwSIPCAkgB0kgB0kgB0kgB0EiJh+gAAABMi6fAAAAASYPEB0nB7ANJg/wC"
 jb 2116f
 jmp 2117f
 2116:
@@ -4950,7 +4950,7 @@ jmp 2117f
 2118:
 .base64 "S4kE8EmDxgFNOeY="
 jne 2118b
-.base64 "S4kE4EuJROAISIuHgAAAAEiLsKAAAABIi4ioAAAASItfQDHASInKSYn2"
+.base64 "S4kE4EuJROAISIuHgAAAAEiLsLgAAABIi4jAAAAASItfQDHASInKSYn2"
 2119:
 .base64 "SIPqAUjByDhBD7YuSAHoSYPGAUiJ1UiD5Qc="
 je 2120f
@@ -5092,7 +5092,7 @@ jne 2153b
 2154:
 .base64 "SosE9kqJBPNJg8YBTTnm"
 jne 2154b
-.base64 "SIuHgAAAAEiLkKAAAABIiZeIAAAASIuQqAAAAEiJl5AAAAAx0kiJl5gAAABIi0d4SItXMEiDwgJIAdJIAdJIAdJIAdBIiYfIAAAASImH0AAAAEyLZzBIi3dwSIuf0AAAAEUx9g=="
+.base64 "SIuHgAAAAEiLkLgAAABIiZeIAAAASIuQwAAAAEiJl5AAAAAx0kiJl5gAAABIi0d4SItXMEiDwgJIAdJIAdJIAdJIAdBIiYfIAAAASImH0AAAAEyLZzBIi3dwSIuf0AAAAEUx9g=="
 2155:
 .base64 "SosE9kqJBPNJg8YBTTnm"
 jne 2155b
@@ -6514,8 +6514,12 @@ pub(crate) mod vg_ffdh_comb_select;
 pub(crate) mod vg_ffdh_early_check;
 
 #[rustfmt::skip]
-#[path = "internal/vg_ffdh_exp_ifma.rs"]
-pub(crate) mod vg_ffdh_exp_ifma;
+#[path = "internal/vg_ffdh_exp_ifma_order.rs"]
+pub(crate) mod vg_ffdh_exp_ifma_order;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ffdh_exp_ifma_x.rs"]
+pub(crate) mod vg_ffdh_exp_ifma_x;
 
 #[rustfmt::skip]
 #[path = "internal/vg_ffdh_generate_key_cached.rs"]

@@ -92,7 +92,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov BYTE PTR [r9+39], r10b
 	jmp 21f
 20:
-	mov r10d, 0
+	xor r10d, r10d
 	mov BYTE PTR [r9], r10b
 	mov BYTE PTR [r9+1], r10b
 	mov BYTE PTR [r9+2], r10b

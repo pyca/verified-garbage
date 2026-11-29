@@ -62,7 +62,7 @@ vg_p256_jac_add_tail:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+904]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+896]
@@ -108,7 +108,7 @@ vg_p256_jac_add_tail:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+912]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+896]
@@ -154,7 +154,7 @@ vg_p256_jac_add_tail:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+920]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+896]
@@ -200,7 +200,7 @@ vg_p256_jac_add_tail:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -269,7 +269,7 @@ vg_p256_jac_add_tail:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+808]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+896]
@@ -315,7 +315,7 @@ vg_p256_jac_add_tail:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+816]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+896]
@@ -361,7 +361,7 @@ vg_p256_jac_add_tail:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+824]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+896]
@@ -407,7 +407,7 @@ vg_p256_jac_add_tail:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -476,7 +476,7 @@ vg_p256_jac_add_tail:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+872]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+800]
@@ -522,7 +522,7 @@ vg_p256_jac_add_tail:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+880]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+800]
@@ -568,7 +568,7 @@ vg_p256_jac_add_tail:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+888]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+800]
@@ -614,7 +614,7 @@ vg_p256_jac_add_tail:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -683,7 +683,7 @@ vg_p256_jac_add_tail:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+968]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+960]
@@ -729,7 +729,7 @@ vg_p256_jac_add_tail:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+976]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+960]
@@ -775,7 +775,7 @@ vg_p256_jac_add_tail:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+984]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+960]
@@ -821,7 +821,7 @@ vg_p256_jac_add_tail:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -1006,7 +1006,7 @@ vg_p256_jac_add_tail:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+968]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+640]
@@ -1052,7 +1052,7 @@ vg_p256_jac_add_tail:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+976]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+640]
@@ -1098,7 +1098,7 @@ vg_p256_jac_add_tail:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+984]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+640]
@@ -1144,7 +1144,7 @@ vg_p256_jac_add_tail:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -1213,7 +1213,7 @@ vg_p256_jac_add_tail:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+936]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
@@ -1259,7 +1259,7 @@ vg_p256_jac_add_tail:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+944]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
@@ -1305,7 +1305,7 @@ vg_p256_jac_add_tail:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+952]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
@@ -1351,7 +1351,7 @@ vg_p256_jac_add_tail:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -1449,7 +1449,7 @@ vg_p256_jac_add_tail:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+680]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+896]
@@ -1495,7 +1495,7 @@ vg_p256_jac_add_tail:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+688]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+896]
@@ -1541,7 +1541,7 @@ vg_p256_jac_add_tail:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+696]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+896]
@@ -1587,7 +1587,7 @@ vg_p256_jac_add_tail:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -1684,7 +1684,7 @@ vg_p256_jac_add_tail:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+584]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+576]
@@ -1730,7 +1730,7 @@ vg_p256_jac_add_tail:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+592]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+576]
@@ -1776,7 +1776,7 @@ vg_p256_jac_add_tail:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+600]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+576]
@@ -1822,7 +1822,7 @@ vg_p256_jac_add_tail:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -1891,7 +1891,7 @@ vg_p256_jac_add_tail:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+552]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+544]
@@ -1937,7 +1937,7 @@ vg_p256_jac_add_tail:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+560]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+544]
@@ -1983,7 +1983,7 @@ vg_p256_jac_add_tail:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+568]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+544]
@@ -2029,7 +2029,7 @@ vg_p256_jac_add_tail:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -2125,7 +2125,7 @@ vg_p256_jac_add_tail:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+520]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
@@ -2171,7 +2171,7 @@ vg_p256_jac_add_tail:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+528]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
@@ -2217,7 +2217,7 @@ vg_p256_jac_add_tail:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+536]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
@@ -2263,7 +2263,7 @@ vg_p256_jac_add_tail:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -2388,7 +2388,7 @@ vg_p256_jac_add_tail:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+904]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+608]
@@ -2434,7 +2434,7 @@ vg_p256_jac_add_tail:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+912]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+608]
@@ -2480,7 +2480,7 @@ vg_p256_jac_add_tail:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+920]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+608]
@@ -2526,7 +2526,7 @@ vg_p256_jac_add_tail:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -2676,7 +2676,7 @@ vg_p256_jac_add_tail:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+552]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+576]
@@ -2722,7 +2722,7 @@ vg_p256_jac_add_tail:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+560]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+576]
@@ -2768,7 +2768,7 @@ vg_p256_jac_add_tail:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+568]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+576]
@@ -2814,7 +2814,7 @@ vg_p256_jac_add_tail:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -2910,7 +2910,7 @@ vg_p256_jac_add_tail:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+904]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+896]
@@ -2956,7 +2956,7 @@ vg_p256_jac_add_tail:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+912]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+896]
@@ -3002,7 +3002,7 @@ vg_p256_jac_add_tail:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+920]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+896]
@@ -3048,7 +3048,7 @@ vg_p256_jac_add_tail:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -3204,7 +3204,7 @@ vg_p256_jac_add_tail:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+904]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+640]
@@ -3250,7 +3250,7 @@ vg_p256_jac_add_tail:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+912]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+640]
@@ -3296,7 +3296,7 @@ vg_p256_jac_add_tail:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+920]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+640]
@@ -3342,7 +3342,7 @@ vg_p256_jac_add_tail:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -3411,7 +3411,7 @@ vg_p256_jac_add_tail:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+840]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
@@ -3457,7 +3457,7 @@ vg_p256_jac_add_tail:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+848]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
@@ -3503,7 +3503,7 @@ vg_p256_jac_add_tail:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+856]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
@@ -3549,7 +3549,7 @@ vg_p256_jac_add_tail:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13

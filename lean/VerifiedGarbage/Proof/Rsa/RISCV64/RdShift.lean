@@ -163,12 +163,6 @@ theorem bv_le_ofNat {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
     (BitVec.ofNat 64 a ≤ BitVec.ofNat 64 b) ↔ a ≤ b := by
   rw [BitVec.le_def, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb]
 
-/-- The high part of a number of words, by the low part's words. -/
-theorem wordsVal_div {m : Mem} {B : Addr} {d P n : Nat} :
-    wordsVal m B d (P + n) / 2 ^ (64 * P) = wordsVal m B (d + 8 * P) n := by
-  rw [wordsVal_append, Nat.add_mul_div_left _ _ (Nat.two_pow_pos _),
-    Nat.div_eq_of_lt (wordsVal_lt _ _ _ _), Nat.zero_add]
-
 /-- `shrStage X R b j`, the count `r` in `R`: `[X] := ⌊[X] / 2^(64 · 2^j)⌋` (its
 `w` words) if bit `b + j` of `r` is set, a bit that is zero where `2^j ≥ w`. -/
 theorem shrStage_ok {s : State} {B : Addr} {Z w N X : Nat} {R : Reg} {r b j : Nat} (h : Ws s B Z w N)

@@ -287,10 +287,6 @@ theorem dbl_toNat (x p : BitVec 64) : (dbl x p).toNat = 2 * x.toNat % 2 ^ 64 + p
   rw [← BitVec.add_eq_or_of_and_eq_zero _ _ hd, BitVec.toNat_add, h1, h2]
   omega_using []
 
-/-- The top bit of a word. -/
-theorem shr63_toNat' (x : BitVec 64) : (x >>> 63).toNat = x.toNat / 2 ^ 63 := by
-  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
-
 /-! ## Multiply-subtract and masked add, a word -/
 
 /-- `msBody`'s word: `x - (q d + c)`, and the carry `⌊q d / 2^64⌋` plus the two borrows. -/

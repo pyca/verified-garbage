@@ -190,12 +190,6 @@ structure KE (m0 : Mem) (W : BitVec 32) (K : Addr) (s : State) (st : XZ) (ws : L
 section
 variable {m0 : Mem} {W : BitVec 32} {K : Addr} {s : State} {st : XZ} {ws : List Spec.Cast5.Word}
 
-theorem KE.fit256 (h : KE m0 W K s st ws) : W.toNat + 256 ≤ 2 ^ 32 := by have := h.fitW; omega
-
-theorem KE.w256 (h : KE m0 W K s st ws) : InRegions s.wr (W.setWidth 64) 256 := by
-  have := CallLay.inRegions_sub h.wW (off := 0) (l := 256) (by decide) (by decide)
-  rwa [BitVec.add_zero] at this
-
 /-- A place of the working space, readable. -/
 theorem KE.rd (h : KE m0 W K s st ws) {d n : Nat} (hd : d + n ≤ 848) (hn : 0 < n := by decide) :
     InRegions (s.rd ++ s.wr) (addr W d) n := by
@@ -235,8 +229,6 @@ theorem KE.step (h : KE m0 W K s st ws) {u : State} {st' : XZ} {ws' : List Spec.
 theorem lk_lo (W : BitVec 32) : Region.Disjoint (loR W) (lkR W) := Offset.base_disjoint _ (by decide) (by decide)
 
 theorem ex_lk (W : BitVec 32) : Region.Disjoint (exR W) (lkR W) := Offset.disjoint _ (by decide) (by decide) (by decide)
-
-theorem en_lo (W : BitVec 32) : Region.Disjoint (enR W) (loR W) := Offset.disjoint_base _ (by decide) (by decide)
 
 theorem lk_sub (W : BitVec 32) : Region.Sub (lkR W) (wS W) := Offset.sub_base _ (by decide)
 

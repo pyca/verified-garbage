@@ -160,8 +160,6 @@ theorem ep_of {w : HVar} {f : Fns} {ns : List String} {s : State} (hp : (expandR
 /-- The registers the prologue sets that the code keeps from then on. -/
 abbrev kregs : List Reg := [.r4, .r5, .r6, .r11]
 
-theorem kregs_pres : ∀ r ∈ kregs, r ∈ preserved ∧ r ≠ .lr := by decide
-
 theorem eSaved_slots : Spill.Slots 0 36 eSaved := by decide
 
 /-- What the code writes from the prologue on: the stack (the 32 bytes the
@@ -327,16 +325,10 @@ theorem stk24 {t : State} (ht : t.sp = fb s) : Proof.Pbkdf2.Whole.Arm.stk t = �
   show (⟨State.addr t.sp - 24, 24⟩ : Region) = _
   rw [ht, hp.st.stk24]
 
-theorem stk24_wk {t : State} (ht : t.sp = fb s) : Wk s (Proof.Pbkdf2.Whole.Arm.stk t) := by
-  rw [stk24 hp ht]; exact .inl (Offset.sub_base _ (by decide))
-
 theorem stk16 {t : State} (ht : t.sp = fb s) :
     Pbkdf2.Stream.Arm.below t = ⟨B s + BitVec.ofNat 64 16, 16⟩ := by
   show (⟨State.addr t.sp - 16, 16⟩ : Region) = _
   rw [ht, hp.st.stk16]
-
-theorem stk16_wk {t : State} (ht : t.sp = fb s) : Wk s (Pbkdf2.Stream.Arm.below t) := by
-  rw [stk16 hp ht]; exact .inl (Offset.sub_base _ (by decide))
 
 end
 

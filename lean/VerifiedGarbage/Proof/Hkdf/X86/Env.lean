@@ -182,10 +182,6 @@ theorem sub {d n e k : Nat} (h₁ : e ≤ d) (h₂ : d + n ≤ e + k) :
     Region.Sub ⟨L.B + BitVec.ofNat 64 d, n⟩ ⟨L.B + BitVec.ofNat 64 e, k⟩ := Offset.sub _ h₁ h₂
 
 omit h in
-theorem subK {d n : Nat} (h₂ : d + n ≤ S.N) : Region.Sub ⟨L.B + BitVec.ofNat 64 d, n⟩ L.STK :=
-  Offset.sub_base _ h₂
-
-omit h in
 /-- The calls' bytes, the frame, and the stack used. -/
 theorem calls_stk : Region.Sub L.CALLS L.STK := Region.sub_prefix (by have := S.N_eq; omega_arith)
 
@@ -495,11 +491,6 @@ theorem tabld_ok (hL : L.Ok) {u : State} (hc : Ctx K L g m₀ y u) {d r : Reg} (
       (Upd K L g m₀ y u d (m₀.readW (addr L.tb o) 32)) :=
   wp_ldm hr (hL.inTab hc.rd ho) fun _ v => WP.block_nil (by
     rw [hc.tabWord hL ho] at v; exact Upd.of_wp hL hc hd v)
-
-/-- `d ← d + r`. -/
-theorem addR_ok (hL : L.Ok) {u : State} (hc : Ctx K L g m₀ y u) {d : Reg} (hd : d ≠ .esp) (r : Reg) :
-    WP isa (.block [.alu .add d (.reg r)]) u (Upd K L g m₀ y u d (u.gpr d + u.gpr r)) :=
-  wp_add fun _ v₁ _ => WP.block_nil (Upd.of_wp hL hc hd v₁)
 
 /-- `d ← d - r`, and ZF. -/
 theorem subR_ok (hL : L.Ok) {u : State} (hc : Ctx K L g m₀ y u) {d : Reg} (hd : d ≠ .esp) (r : Reg) :

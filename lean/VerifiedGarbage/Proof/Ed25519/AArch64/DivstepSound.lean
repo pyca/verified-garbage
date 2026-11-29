@@ -635,11 +635,6 @@ def lo (s : State) : Nat := val4 (s.gpr .x2) (s.gpr .x3) (s.gpr .x8) (s.gpr .x9)
 
 theorem lo_lt (s : State) : lo s < 2 ^ 256 := val4_lt _ _ _ _
 
-theorem row_lt (s : State) : row s < 2 ^ 256 * 2 ^ 64 := by
-  have := val4_lt (s.gpr .x2) (s.gpr .x3) (s.gpr .x8) (s.gpr .x9)
-  have := (s.gpr .x10).isLt
-  unfold row; omega_arith
-
 theorem opd_lt (s : State) : opd s < 2 ^ 256 := val4_lt _ _ _ _
 
 theorem opd_keeps {rs : List Reg} {s t : State} (k : Keeps rs s t) (h : .x11 ∉ rs ∧ .x12 ∉ rs ∧ .x13 ∉ rs ∧ .x14 ∉ rs) :

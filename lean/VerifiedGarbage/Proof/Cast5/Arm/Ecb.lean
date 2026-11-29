@@ -428,8 +428,6 @@ structure ScanPre (sym : String) (o : Nat) (s : State) : Prop where
   dTS : Region.Disjoint ⟨State.addr (s.syms sym), 4096⟩ ⟨sbase s o, 40⟩
 
 theorem syms_mem (s : State) (m : Mem) : (putMem s m).syms = s.syms := rfl
-theorem syms_sub (s : State) (x y : BitVec 32) : (putSub s x y).syms = s.syms := rfl
-
 /-- The indices of a scan from `s`. -/
 def ixs (s : State) (k : Nat) : Nat := (s.gpr (idxReg k)).toNat
 

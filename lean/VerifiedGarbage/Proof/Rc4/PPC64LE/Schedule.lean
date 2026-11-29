@@ -75,9 +75,6 @@ theorem vbyte_and (a b : BitVec 128) (i : Nat) : vbyte (a &&& b) i = vbyte a i &
 theorem vbyte_or (a b : BitVec 128) (i : Nat) : vbyte (a ||| b) i = vbyte a i ||| vbyte b i := by
   apply BitVec.eq_of_getLsbD_eq; intro r hr; simp [vbyte, hr]
 
-theorem vbyte_xor (a b : BitVec 128) (i : Nat) : vbyte (a ^^^ b) i = vbyte a i ^^^ vbyte b i := by
-  apply BitVec.eq_of_getLsbD_eq; intro r hr; simp [vbyte, hr]
-
 theorem vbyte_not0 (a : BitVec 128) : vbyte (~~~a) 0 = ~~~vbyte a 0 := by
   apply BitVec.eq_of_getLsbD_eq; intro r hr
   simp [vbyte, hr, show 8 * (15 - 0) + r < 128 by omega_using [hr]]
