@@ -459,17 +459,12 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov QWORD PTR [rdi+1872], rax
 	mov rax, QWORD PTR [rdi+872]
 	mov QWORD PTR [rdi+1880], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+736], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+744], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+752], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+760], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+768], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+776], rax
 	movabs rax, 8698984072815842221
 	mov QWORD PTR [rdi+784], rax
@@ -483,31 +478,21 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov QWORD PTR [rdi+816], rax
 	movabs rax, 8306574491275203287
 	mov QWORD PTR [rdi+824], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+832], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+840], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+848], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+856], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+864], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+872], rax
 	movabs rax, -8608480567731124088
 	mov QWORD PTR [rdi+3472], rax
-	movabs rax, -8608480567731124088
 	mov QWORD PTR [rdi+3480], rax
-	movabs rax, -8608480567731124088
 	mov QWORD PTR [rdi+3488], rax
-	movabs rax, -8608480567731124088
 	mov QWORD PTR [rdi+3496], rax
-	movabs rax, -8608480567731124088
 	mov QWORD PTR [rdi+3504], rax
-	movabs rax, -8608480567731124088
 	mov QWORD PTR [rdi+3512], rax
-	mov rax, 8
+	mov eax, 8
 	mov QWORD PTR [rdi+3520], rax
 	mov r8, QWORD PTR [rdi+3472]
 	add r8, QWORD PTR [rdi+1744]
@@ -1011,17 +996,12 @@ vg_ecdsa_brainpoolp384r1_verify:
 210:
 	test rbx, rbx
 	jne 28b
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+736], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+744], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+752], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+760], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+768], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+776], rax
 	movabs rax, 8698984072815842221
 	mov QWORD PTR [rdi+784], rax
@@ -1035,17 +1015,12 @@ vg_ecdsa_brainpoolp384r1_verify:
 	mov QWORD PTR [rdi+816], rax
 	movabs rax, 8306574491275203287
 	mov QWORD PTR [rdi+824], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+832], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+840], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+848], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+856], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+864], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+872], rax
 	mov ebx, 97
 221:

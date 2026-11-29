@@ -83,7 +83,7 @@ vg_ec_p256_decompress_public_key:
 	mov rsi, rcx
 	mov rdx, rcx
 	call {vg_p256_setup}
-	mov rax, 3
+	mov eax, 3
 	mov QWORD PTR [rdi+1312], rax
 	movabs rax, -17179869185
 	mov QWORD PTR [rdi+1320], rax
@@ -1003,9 +1003,9 @@ vg_ec_p256_decompress_public_key:
 	mov QWORD PTR [rdi+1416], r9
 	mov QWORD PTR [rdi+1424], r10
 	mov QWORD PTR [rdi+1432], r11
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+448], rax
-	mov rax, 1073741824
+	mov eax, 1073741824
 	mov QWORD PTR [rdi+456], rax
 	movabs rax, 4611686018427387904
 	mov QWORD PTR [rdi+464], rax
@@ -2383,7 +2383,7 @@ vg_ec_p256_decompress_public_key_adx:
 	mov rsi, rcx
 	mov rdx, rcx
 	call {vg_p256_setup}
-	mov rax, 3
+	mov eax, 3
 	mov QWORD PTR [rdi+1312], rax
 	movabs rax, -17179869185
 	mov QWORD PTR [rdi+1320], rax
@@ -2953,9 +2953,9 @@ vg_ec_p256_decompress_public_key_adx:
 	mov QWORD PTR [rdi+1416], r9
 	mov QWORD PTR [rdi+1424], r10
 	mov QWORD PTR [rdi+1432], r11
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+448], rax
-	mov rax, 1073741824
+	mov eax, 1073741824
 	mov QWORD PTR [rdi+456], rax
 	movabs rax, 4611686018427387904
 	mov QWORD PTR [rdi+464], rax

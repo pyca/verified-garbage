@@ -65,21 +65,16 @@ vg_brainpoolp256r1_setup:
 	mov QWORD PTR [rdi+112], rax
 	movabs rax, -6198263861319128644
 	mov QWORD PTR [rdi+120], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+160], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+168], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+176], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+184], rax
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+192], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+200], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+208], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+216], rax
 	movabs rax, -2311270323689771895
 	mov QWORD PTR [rdi+224], rax
@@ -153,13 +148,10 @@ vg_brainpoolp256r1_setup:
 	mov QWORD PTR [rdi+496], rax
 	movabs rax, -6198263861319128644
 	mov QWORD PTR [rdi+504], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+512], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+520], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+528], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+536], rax
 	movabs rax, -2311270323689771895
 	mov QWORD PTR [rdi+544], rax
@@ -169,13 +161,10 @@ vg_brainpoolp256r1_setup:
 	mov QWORD PTR [rdi+560], rax
 	movabs rax, 6198263861319128643
 	mov QWORD PTR [rdi+568], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+576], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+584], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+592], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+600], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+1472], rax

@@ -383,13 +383,10 @@ vg_ecdsa_brainpoolp256r1_verify:
 	mov QWORD PTR [rdi+1264], rax
 	mov rax, QWORD PTR [rdi+600]
 	mov QWORD PTR [rdi+1272], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+512], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+520], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+528], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+536], rax
 	movabs rax, -2311270323689771895
 	mov QWORD PTR [rdi+544], rax
@@ -399,23 +396,17 @@ vg_ecdsa_brainpoolp256r1_verify:
 	mov QWORD PTR [rdi+560], rax
 	movabs rax, 6198263861319128643
 	mov QWORD PTR [rdi+568], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+576], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+584], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+592], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+600], rax
 	movabs rax, -8608480567731124088
 	mov QWORD PTR [rdi+2336], rax
-	movabs rax, -8608480567731124088
 	mov QWORD PTR [rdi+2344], rax
-	movabs rax, -8608480567731124088
 	mov QWORD PTR [rdi+2352], rax
-	movabs rax, -8608480567731124088
 	mov QWORD PTR [rdi+2360], rax
-	mov rax, 8
+	mov eax, 8
 	mov QWORD PTR [rdi+2368], rax
 	mov r8, QWORD PTR [rdi+2336]
 	add r8, QWORD PTR [rdi+1184]
@@ -777,13 +768,10 @@ vg_ecdsa_brainpoolp256r1_verify:
 210:
 	test rbx, rbx
 	jne 28b
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+512], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+520], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+528], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+536], rax
 	movabs rax, -2311270323689771895
 	mov QWORD PTR [rdi+544], rax
@@ -793,13 +781,10 @@ vg_ecdsa_brainpoolp256r1_verify:
 	mov QWORD PTR [rdi+560], rax
 	movabs rax, 6198263861319128643
 	mov QWORD PTR [rdi+568], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+576], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+584], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+592], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+600], rax
 	mov ebx, 65
 221:

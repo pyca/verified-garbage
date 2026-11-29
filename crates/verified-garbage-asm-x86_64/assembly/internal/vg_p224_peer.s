@@ -11,7 +11,7 @@ vg_p224_peer:
 	mov QWORD PTR [rdi+1320], rax
 	movabs rax, -8589934592
 	mov QWORD PTR [rdi+1328], rax
-	movabs rax, 4294967295
+	mov eax, -1
 	mov QWORD PTR [rdi+1336], rax
 	movabs rax, -1771939995251090995
 	mov QWORD PTR [rdi+1344], rax
@@ -19,7 +19,7 @@ vg_p224_peer:
 	mov QWORD PTR [rdi+1352], rax
 	movabs rax, 4453702246874644817
 	mov QWORD PTR [rdi+1360], rax
-	mov rax, 2143301523
+	mov eax, 2143301523
 	mov QWORD PTR [rdi+1368], rax
 	mov rdx, r9
 	add rdx, 29

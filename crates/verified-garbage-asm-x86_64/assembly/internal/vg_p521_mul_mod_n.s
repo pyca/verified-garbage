@@ -50,11 +50,9 @@ vg_p521_mul_mod_n:
 	mov QWORD PTR [rdi+3984], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+3992], rax
-	mov rax, -1
 	mov QWORD PTR [rdi+4000], rax
-	mov rax, -1
 	mov QWORD PTR [rdi+4008], rax
-	mov rax, 511
+	mov eax, 511
 	mov QWORD PTR [rdi+4016], rax
 	xor r9d, r9d
 	xor r10d, r10d

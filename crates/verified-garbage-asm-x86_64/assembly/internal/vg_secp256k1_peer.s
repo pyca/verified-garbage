@@ -7,19 +7,16 @@
 vg_secp256k1_peer:
 	movabs rax, 8392367050913
 	mov QWORD PTR [rdi+1312], rax
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+1320], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1328], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+1336], rax
 	movabs rax, 30064777911
 	mov QWORD PTR [rdi+1344], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1352], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+1360], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+1368], rax
 	mov rdx, r9
 	add rdx, 33

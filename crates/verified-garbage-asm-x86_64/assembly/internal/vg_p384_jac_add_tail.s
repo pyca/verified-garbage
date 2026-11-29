@@ -3042,41 +3042,29 @@ vg_p384_jac_add_tail:
 	or rdx, QWORD PTR [rdi+1448]
 	test rdx, rdx
 	je 22f
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+880], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+888], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+896], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+904], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+912], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+920], rax
 	movabs rax, -4294967295
 	mov QWORD PTR [rdi+928], rax
-	movabs rax, 4294967295
+	mov eax, -1
 	mov QWORD PTR [rdi+936], rax
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+944], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+952], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+960], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+968], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+976], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+984], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+992], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+1000], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+1008], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+1016], rax
 	jmp 23f
 22:

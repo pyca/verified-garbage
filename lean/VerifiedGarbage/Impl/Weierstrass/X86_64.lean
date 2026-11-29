@@ -186,7 +186,6 @@ def storeBytes (len n : Nat) (dst : Reg) (d a : Nat) : List Instr :=
 
 /-- `[rdi + o] = x`, `n` words. -/
 def setConst (n : Nat) (o x : Nat) : List Instr :=
-  (List.range n).flatMap fun j =>
-    [.movImm64 .rax (BitVec.ofNat 64 (x >>> (64 * j))), .store (sc (o + 8 * j)) .rax]
+  (List.range n).flatMap fun j => constLoad x j ++ ([.store (sc (o + 8 * j)) .rax] : List Instr)
 
 end VG.Impl.Weierstrass.X86_64

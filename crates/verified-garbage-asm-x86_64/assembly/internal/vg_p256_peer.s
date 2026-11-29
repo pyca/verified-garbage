@@ -5,7 +5,7 @@
 // gives.
 
 vg_p256_peer:
-	mov rax, 3
+	mov eax, 3
 	mov QWORD PTR [rdi+1312], rax
 	movabs rax, -17179869185
 	mov QWORD PTR [rdi+1320], rax

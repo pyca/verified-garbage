@@ -5,23 +5,17 @@
 // gives.
 
 vg_p521_peer:
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2872], rax
 	movabs rax, 70368744177664
 	mov QWORD PTR [rdi+2880], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2888], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+2896], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+2904], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+2912], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+2920], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+2928], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+2936], rax
 	movabs rax, -9217631144418712697
 	mov QWORD PTR [rdi+2944], rax
@@ -39,7 +33,7 @@ vg_p521_peer:
 	mov QWORD PTR [rdi+2992], rax
 	movabs rax, 1137525115498218144
 	mov QWORD PTR [rdi+3000], rax
-	mov rax, 77
+	mov eax, 77
 	mov QWORD PTR [rdi+3008], rax
 	mov rdx, r9
 	add rdx, 67

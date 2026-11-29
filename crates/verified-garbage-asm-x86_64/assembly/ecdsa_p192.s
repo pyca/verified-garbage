@@ -2135,29 +2135,22 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+1264], rax
 	mov rax, QWORD PTR [rdi+600]
 	mov QWORD PTR [rdi+1272], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+512], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+520], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+528], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+536], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+544], rax
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+552], rax
-	mov rax, 1
 	mov QWORD PTR [rdi+560], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+568], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+576], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+584], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+592], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+600], rax
 	mov rax, QWORD PTR [rdi+1184]
 	mov QWORD PTR [rdi+1056], rax

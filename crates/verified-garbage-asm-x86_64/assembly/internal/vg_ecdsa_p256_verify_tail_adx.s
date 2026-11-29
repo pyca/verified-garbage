@@ -117,7 +117,7 @@ vg_ecdsa_p256_verify_tail_adx:
 	mov QWORD PTR [rdi+584], r13
 	mov QWORD PTR [rdi+592], r14
 	mov QWORD PTR [rdi+600], r15
-	mov rax, 3
+	mov eax, 3
 	mov QWORD PTR [rdi+1152], rax
 	movabs rax, -17179869185
 	mov QWORD PTR [rdi+1160], rax
@@ -137,9 +137,8 @@ vg_ecdsa_p256_verify_tail_adx:
 	mov QWORD PTR [rdi+96], rax
 	movabs rax, 4834901530490986875
 	mov QWORD PTR [rdi+104], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+112], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+120], rax
 	mov rdx, QWORD PTR [rdi+1056]
 	xor ebp, ebp
