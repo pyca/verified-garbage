@@ -5,7 +5,7 @@
 // gives.
 
 vg_ecdsa_p521_sign_r:
-	mov r9d, 0
+	xor r9d, r9d
 	mov r8, QWORD PTR [rdi+2584]
 	add r8, QWORD PTR [rdi+280]
 	mov QWORD PTR [rdi+4024], r8

@@ -793,7 +793,7 @@ vg_p384_check_point_adx:
 	sbb r11, 0
 	mov r12, rdx
 	sbb r12, 0
-	mov r8d, 0
+	xor r8d, r8d
 	add r13, QWORD PTR [rdi+1840]
 	adc r14, QWORD PTR [rdi+1848]
 	adc r15, QWORD PTR [rdi+1856]
@@ -1036,7 +1036,7 @@ vg_p384_check_point_adx:
 	sbb r11, 0
 	mov r12, rdx
 	sbb r12, 0
-	mov r8d, 0
+	xor r8d, r8d
 	add r13, QWORD PTR [rdi+2032]
 	adc r14, QWORD PTR [rdi+2040]
 	adc r15, QWORD PTR [rdi+2048]
@@ -1613,7 +1613,7 @@ vg_p384_check_point_adx:
 	mov r11, QWORD PTR [rdi+2104]
 	mov r12, QWORD PTR [rdi+2112]
 	mov r13, QWORD PTR [rdi+2120]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+2032]
 	adc r9, QWORD PTR [rdi+2040]
 	adc r10, QWORD PTR [rdi+2048]
@@ -1652,7 +1652,7 @@ vg_p384_check_point_adx:
 	mov r11, QWORD PTR [rdi+1912]
 	mov r12, QWORD PTR [rdi+1920]
 	mov r13, QWORD PTR [rdi+1928]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+1984]
 	adc r9, QWORD PTR [rdi+1992]
 	adc r10, QWORD PTR [rdi+2000]

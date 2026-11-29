@@ -47,12 +47,12 @@ vg_ecdsa_p256_verify_scalars_adx:
 	mov rax, QWORD PTR [rdi+1472]
 	and rax, rdx
 	mov QWORD PTR [rdi+1472], rax
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rdx, QWORD PTR [rdi+1024]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+384]

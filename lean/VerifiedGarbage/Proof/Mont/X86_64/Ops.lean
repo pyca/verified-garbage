@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Mont.X86_64.MulP
+import VerifiedGarbage.Proof.Mont.X86_64.Blocks
 import VerifiedGarbage.Proof.Mont.X86_64.Sub256
 import VerifiedGarbage.Proof.Mont.X86_64.SqrPX
 import VerifiedGarbage.Proof.Mont.X86_64.WideOps
@@ -78,7 +79,7 @@ theorem mulW_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M
   rw [mulW, List.append_assoc, List.append_assoc, WP.block_append_iff]
   refine WP.mono (zeroWords_ok hs htmp) fun s₁ ⟨z₁, k₁, O₁⟩ => ?_
   have hs₁ := hs.of_keepRegs k₁ (by decide)
-  rw [WP.block_append_iff, show ([.mov32 .r9 (.imm 0), .mov32 .r10 (.imm 0)] : List Instr) =
+  rw [WP.block_append_iff, show ([.alu32 .xor .r9 (.reg .r9), .alu32 .xor .r10 (.reg .r10)] : List Instr) =
     zeros [.r9, .r10] from rfl]
   refine WP.mono (zeros_ok s₁ [.r9, .r10]) fun s₂ ⟨z₂, k₂⟩ => ?_
   have hs₂ := hs₁.of_keeps k₂ (by decide)
@@ -130,7 +131,7 @@ theorem addW_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M
   have hmo := hM.mo
   have hcl := wide_clob hn
   rw [addW, List.append_assoc, List.append_assoc, WP.block_append_iff]
-  refine WP.mono (mov32zero_ok s .r9) fun s₁ ⟨z₁, _, k₁⟩ => ?_
+  refine WP.mono (xorzero_ok s .r9) fun s₁ ⟨z₁, k₁⟩ => ?_
   have hs₁ := hs.of_keeps k₁ (by decide)
   rw [WP.block_append_iff]
   refine WP.mono (chainWAdd_ok M.n hs₁ (op := .add) (c := false) (.inl ⟨rfl, rfl⟩) (.inl hn)

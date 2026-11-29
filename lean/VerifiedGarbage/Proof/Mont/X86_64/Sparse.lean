@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Mont.X86_64.Blocks
 import VerifiedGarbage.Proof.Mont.X86_64.Friendly
 public import VerifiedGarbage.Proof.Mont.X86_64.Row
 import VerifiedGarbage.Proof.Mont.X86_64.Round
@@ -332,7 +333,7 @@ theorem redS_ok {s : State} {n i m : Nat} (hn : n = 6)
   have hU₂ : (s₂.gpr .rcx).toNat = U := by rw [hu₂, hU]
   refine WP.mono (subSparse_ok s₂ hf (by omega_using [e₂, hC, hU₂])
     (by omega_using [e₂, hT, hUlt, hL₂, hC, hU₂])) fun s₃ ⟨e₃, k₃⟩ => ?_
-  refine WP.mono (mov32zero_ok s₃ t0) fun s₄ ⟨z₄, _, k₄⟩ => ⟨⟨U, hUlt, ?_⟩, ?_⟩
+  refine WP.mono (xorzero_ok s₃ t0) fun s₄ ⟨z₄, k₄⟩ => ⟨⟨U, hUlt, ?_⟩, ?_⟩
   · have hL₄ : regsVal s₄ [t1, t2, t3, t4, t5, t6, t7] = regsVal s₃ [t1, t2, t3, t4, t5, t6, t7] :=
       regsVal_congr fun q hq => k₄.1 q (by
         simp only [List.mem_singleton]; exact (hR q hq).2.2.2.2)

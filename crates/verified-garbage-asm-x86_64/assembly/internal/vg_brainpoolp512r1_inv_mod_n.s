@@ -49,7 +49,7 @@ vg_brainpoolp512r1_inv_mod_n:
 	mov QWORD PTR [rdi+4632], rax
 	mov r8d, 0
 	mov QWORD PTR [rdi+4640], r8
-	mov r8d, 0
+	xor r8d, r8d
 	mov QWORD PTR [rdi+4648], r8
 	mov QWORD PTR [rdi+4656], r8
 	mov QWORD PTR [rdi+4664], r8
@@ -59,7 +59,7 @@ vg_brainpoolp512r1_inv_mod_n:
 	mov QWORD PTR [rdi+4696], r8
 	mov QWORD PTR [rdi+4704], r8
 	mov QWORD PTR [rdi+4712], r8
-	mov r8d, 0
+	xor r8d, r8d
 	mov QWORD PTR [rdi+4720], r8
 	mov QWORD PTR [rdi+4728], r8
 	mov QWORD PTR [rdi+4736], r8
@@ -370,7 +370,7 @@ vg_brainpoolp512r1_inv_mod_n:
 	sub rax, r8
 	mov r8, rax
 	mov QWORD PTR [rdi+5008], r8
-	mov ebp, 0
+	xor ebp, ebp
 	mov r8, QWORD PTR [rdi+4936]
 	mov rax, QWORD PTR [rdi+128]
 	mul rcx
@@ -479,7 +479,7 @@ vg_brainpoolp512r1_inv_mod_n:
 	sub rax, r8
 	mov r8, rax
 	mov QWORD PTR [rdi+5008], r8
-	mov ebp, 0
+	xor ebp, ebp
 	mov r8, QWORD PTR [rdi+4936]
 	mov rax, QWORD PTR [rdi+128]
 	mul rcx

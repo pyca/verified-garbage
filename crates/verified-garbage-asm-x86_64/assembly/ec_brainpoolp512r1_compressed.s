@@ -188,7 +188,7 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	mov r13, QWORD PTR [rdi+2792]
 	mov r14, QWORD PTR [rdi+2800]
 	mov r15, QWORD PTR [rdi+2808]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+2688]
 	adc r9, QWORD PTR [rdi+2696]
 	adc r10, QWORD PTR [rdi+2704]
@@ -239,7 +239,7 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	mov r13, QWORD PTR [rdi+2536]
 	mov r14, QWORD PTR [rdi+2544]
 	mov r15, QWORD PTR [rdi+2552]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+2624]
 	adc r9, QWORD PTR [rdi+2632]
 	adc r10, QWORD PTR [rdi+2640]
@@ -357,9 +357,9 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	mov r12, 1920
 	mov r13, 1920
 	mov r14, 1920
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+r13*1]
 	mov rax, QWORD PTR [rdi+r12*1]
 	mul rcx
@@ -893,7 +893,7 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+192], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+r13*1+56]
 	mov rax, QWORD PTR [rdi+r12*1+16]
 	mul rcx
@@ -967,7 +967,7 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+200], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+r13*1+56]
 	mov rax, QWORD PTR [rdi+r12*1+24]
 	mul rcx
@@ -1029,7 +1029,7 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+208], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+r13*1+56]
 	mov rax, QWORD PTR [rdi+r12*1+32]
 	mul rcx
@@ -1079,7 +1079,7 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+216], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+r13*1+56]
 	mov rax, QWORD PTR [rdi+r12*1+40]
 	mul rcx
@@ -1117,7 +1117,7 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+224], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+r13*1+56]
 	mov rax, QWORD PTR [rdi+r12*1+48]
 	mul rcx
@@ -1143,7 +1143,7 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+232], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+r13*1+56]
 	mov rax, QWORD PTR [rdi+r12*1+56]
 	mul rcx
@@ -1157,9 +1157,9 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+240], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov QWORD PTR [rdi+248], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov r8, QWORD PTR [rdi+192]
 	sub r8, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+r14*1], r8
@@ -1239,9 +1239,9 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	mov r12, 1920
 	mov r13, 2752
 	mov r14, 1984
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+r13*1]
 	mov rax, QWORD PTR [rdi+r12*1]
 	mul rcx
@@ -1775,7 +1775,7 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+192], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+r13*1+56]
 	mov rax, QWORD PTR [rdi+r12*1+16]
 	mul rcx
@@ -1849,7 +1849,7 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+200], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+r13*1+56]
 	mov rax, QWORD PTR [rdi+r12*1+24]
 	mul rcx
@@ -1911,7 +1911,7 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+208], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+r13*1+56]
 	mov rax, QWORD PTR [rdi+r12*1+32]
 	mul rcx
@@ -1961,7 +1961,7 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+216], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+r13*1+56]
 	mov rax, QWORD PTR [rdi+r12*1+40]
 	mul rcx
@@ -1999,7 +1999,7 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+224], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+r13*1+56]
 	mov rax, QWORD PTR [rdi+r12*1+48]
 	mul rcx
@@ -2025,7 +2025,7 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+232], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+r13*1+56]
 	mov rax, QWORD PTR [rdi+r12*1+56]
 	mul rcx
@@ -2039,9 +2039,9 @@ vg_ec_brainpoolp512r1_decompress_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+240], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov QWORD PTR [rdi+248], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov r8, QWORD PTR [rdi+192]
 	sub r8, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+r14*1], r8

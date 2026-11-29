@@ -17,7 +17,7 @@ open VG.X86_64
 /-- Whether `ptrBody` starts here, for `n` words. -/
 def ptrHead (n : Nat) (i : Instr) (l : List Instr) : Bool :=
   match i, l with
-  | .mov32 .r9 (.imm _), _ :: _ :: .mov .rcx (.mem { index := some .r13, .. }) :: _ => n == 8
+  | .alu32 .xor .r9 (.reg .r9), _ :: _ :: .mov .rcx (.mem { index := some .r13, .. }) :: _ => n == 8
   | .mov .rcx (.mem { index := some .r14, .. }), _ => n == 4
   | .xop (.movq .xmm6 .rbx), _ => n == 5 || n == 6
   | _, _ => false

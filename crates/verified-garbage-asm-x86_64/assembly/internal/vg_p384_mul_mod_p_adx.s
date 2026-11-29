@@ -511,7 +511,7 @@ vg_p384_mul_mod_p_adx:
 	sbb r11, 0
 	mov r12, rdx
 	sbb r12, 0
-	mov r8d, 0
+	xor r8d, r8d
 	add r13, QWORD PTR [rsi]
 	adc r14, QWORD PTR [rsi+8]
 	adc r15, QWORD PTR [rsi+16]

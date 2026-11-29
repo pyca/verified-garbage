@@ -125,11 +125,11 @@ def sqrTerms (c : Nat) : List (MemOp × Src × Bool) :=
 and cleared. -/
 def colR (ts : Nat → List (MemOp × Src × Bool)) (c : Nat) : List Instr :=
   (ts c).flatMap (fun t => termR2 c t.1 t.2.1 t.2.2) ++
-    [.store (sc (fnTmp + 8 * (c % 9))) (pAcc c 0), .mov32 (pAcc c 0) (.imm 0)]
+    [.store (sc (fnTmp + 8 * (c % 9))) (pAcc c 0), .alu32 .xor (pAcc c 0) (.reg (pAcc c 0))]
 
 /-- The accumulator cleared, then the eighteen columns. -/
 def colsR (ts : Nat → List (MemOp × Src × Bool)) : List Instr :=
-  [.mov32 .r9 (.imm 0), .mov32 .r10 (.imm 0), .mov32 .r11 (.imm 0)] ++ (List.range 18).flatMap (colR ts)
+  [.alu32 .xor .r9 (.reg .r9), .alu32 .xor .r10 (.reg .r10), .alu32 .xor .r11 (.reg .r11)] ++ (List.range 18).flatMap (colR ts)
 
 /-- The result `S`, in the temporary area, plus one into `xWin 9`: what
 `xCanon` takes. -/

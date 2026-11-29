@@ -1726,7 +1726,7 @@ vg_p384_mul_base_adx:
 	sbb r11, 0
 	mov r12, rdx
 	sbb r12, 0
-	mov r8d, 0
+	xor r8d, r8d
 	add r13, QWORD PTR [rdi+1168]
 	adc r14, QWORD PTR [rdi+1176]
 	adc r15, QWORD PTR [rdi+1184]
@@ -3040,7 +3040,7 @@ vg_p384_mul_base_adx:
 	sbb r11, 0
 	mov r12, rdx
 	sbb r12, 0
-	mov r8d, 0
+	xor r8d, r8d
 	add r13, QWORD PTR [rdi+1312]
 	adc r14, QWORD PTR [rdi+1320]
 	adc r15, QWORD PTR [rdi+1328]
@@ -3927,7 +3927,7 @@ vg_p384_mul_base_adx:
 	sbb r11, 0
 	mov r12, rdx
 	sbb r12, 0
-	mov r8d, 0
+	xor r8d, r8d
 	add r13, QWORD PTR [rdi+880]
 	adc r14, QWORD PTR [rdi+888]
 	adc r15, QWORD PTR [rdi+896]
@@ -4064,7 +4064,7 @@ vg_p384_mul_base_adx:
 	mov r11, QWORD PTR [rdi+1336]
 	mov r12, QWORD PTR [rdi+1344]
 	mov r13, QWORD PTR [rdi+1352]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+1312]
 	adc r9, QWORD PTR [rdi+1320]
 	adc r10, QWORD PTR [rdi+1328]
@@ -5873,7 +5873,7 @@ vg_p384_mul_base_adx:
 	sbb r11, 0
 	mov r12, rdx
 	sbb r12, 0
-	mov r8d, 0
+	xor r8d, r8d
 	add r13, QWORD PTR [rdi+1168]
 	adc r14, QWORD PTR [rdi+1176]
 	adc r15, QWORD PTR [rdi+1184]
@@ -6983,7 +6983,7 @@ vg_p384_mul_base_adx:
 	sbb r11, 0
 	mov r12, rdx
 	sbb r12, 0
-	mov r8d, 0
+	xor r8d, r8d
 	add r13, QWORD PTR [rdi+1312]
 	adc r14, QWORD PTR [rdi+1320]
 	adc r15, QWORD PTR [rdi+1328]
@@ -7764,7 +7764,7 @@ vg_p384_mul_base_adx:
 	sbb r11, 0
 	mov r12, rdx
 	sbb r12, 0
-	mov r8d, 0
+	xor r8d, r8d
 	add r13, QWORD PTR [rdi+880]
 	adc r14, QWORD PTR [rdi+888]
 	adc r15, QWORD PTR [rdi+896]
@@ -7833,7 +7833,7 @@ vg_p384_mul_base_adx:
 	mov r11, QWORD PTR [rdi+1336]
 	mov r12, QWORD PTR [rdi+1344]
 	mov r13, QWORD PTR [rdi+1352]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+1312]
 	adc r9, QWORD PTR [rdi+1320]
 	adc r10, QWORD PTR [rdi+1328]
@@ -9579,7 +9579,7 @@ vg_p384_mul_base_adx:
 	sbb r11, 0
 	mov r12, rdx
 	sbb r12, 0
-	mov r8d, 0
+	xor r8d, r8d
 	add r13, QWORD PTR [rdi+1168]
 	adc r14, QWORD PTR [rdi+1176]
 	adc r15, QWORD PTR [rdi+1184]

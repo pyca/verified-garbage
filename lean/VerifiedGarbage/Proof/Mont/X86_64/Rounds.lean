@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Mont.X86_64.Words
+import VerifiedGarbage.Proof.Mont.X86_64.Blocks
 import VerifiedGarbage.Proof.Mont.X86_64.Round
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
@@ -364,14 +365,7 @@ theorem zeros_ok (s : State) : ∀ ts : List Reg,
   | [] => WP.block_nil ⟨fun _ h => absurd h (List.not_mem_nil), fun _ _ => rfl, rfl, rfl, rfl⟩
   | t :: ts => by
     rw [zeros, List.map_cons, ← List.singleton_append, WP.block_append_iff]
-    refine WP.mono (show WP isa (.block [.mov32 t (.imm 0)]) s
-        (fun s₁ => s₁.gpr t = 0 ∧ Keeps [t] s s₁) by
-      apply WP.of_runBlock
-      simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, Option.map_some,
-        State.setReg32, RegUpd.gpr_setReg, ite_true, Option.some.injEq, exists_eq_left']
-      refine ⟨rfl, fun r hr => ?_, rfl, rfl, rfl⟩
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      simp only [RegUpd.gpr_setReg, hr, ite_false]) fun s₁ ⟨z₁, k₁⟩ => ?_
+    refine WP.mono (xorzero_ok s t) fun s₁ ⟨z₁, k₁⟩ => ?_
     refine WP.mono (zeros_ok s₁ ts) fun s₂ ⟨z₂, k₂⟩ => ⟨fun q hq => ?_, (k₁.mono (by sub_regs)).trans
       (k₂.mono (by sub_regs))⟩
     by_cases hqt : q ∈ ts

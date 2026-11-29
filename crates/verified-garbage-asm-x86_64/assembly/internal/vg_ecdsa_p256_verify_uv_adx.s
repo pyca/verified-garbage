@@ -5,12 +5,12 @@
 // gives.
 
 vg_ecdsa_p256_verify_uv_adx:
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rdx, QWORD PTR [rdi+1088]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+384]
@@ -168,12 +168,12 @@ vg_ecdsa_p256_verify_uv_adx:
 	mov QWORD PTR [rdi+1352], r13
 	mov QWORD PTR [rdi+1360], r8
 	mov QWORD PTR [rdi+1368], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rdx, QWORD PTR [rdi+1056]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+384]
@@ -331,12 +331,12 @@ vg_ecdsa_p256_verify_uv_adx:
 	mov QWORD PTR [rdi+1320], r13
 	mov QWORD PTR [rdi+1328], r8
 	mov QWORD PTR [rdi+1336], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rdx, QWORD PTR [rdi+1344]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+992]
@@ -494,12 +494,12 @@ vg_ecdsa_p256_verify_uv_adx:
 	mov QWORD PTR [rdi+1384], r13
 	mov QWORD PTR [rdi+1392], r8
 	mov QWORD PTR [rdi+1400], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rdx, QWORD PTR [rdi+1312]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+992]
@@ -657,12 +657,12 @@ vg_ecdsa_p256_verify_uv_adx:
 	mov QWORD PTR [rdi+1416], r13
 	mov QWORD PTR [rdi+1424], r8
 	mov QWORD PTR [rdi+1432], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rdx, QWORD PTR [rdi+1376]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+192]
@@ -820,12 +820,12 @@ vg_ecdsa_p256_verify_uv_adx:
 	mov QWORD PTR [rdi+1160], r13
 	mov QWORD PTR [rdi+1168], r8
 	mov QWORD PTR [rdi+1176], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rdx, QWORD PTR [rdi+1408]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+192]

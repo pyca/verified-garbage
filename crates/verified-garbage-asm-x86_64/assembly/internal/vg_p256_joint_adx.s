@@ -492,7 +492,7 @@ vg_p256_joint_adx:
 	mov r9, QWORD PTR [rdi+520]
 	mov r10, QWORD PTR [rdi+528]
 	mov r11, QWORD PTR [rdi+536]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+512]
 	adc r9, QWORD PTR [rdi+520]
 	adc r10, QWORD PTR [rdi+528]
@@ -519,7 +519,7 @@ vg_p256_joint_adx:
 	mov r9, QWORD PTR [rdi+520]
 	mov r10, QWORD PTR [rdi+528]
 	mov r11, QWORD PTR [rdi+536]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+512]
 	adc r9, QWORD PTR [rdi+520]
 	adc r10, QWORD PTR [rdi+528]
@@ -566,7 +566,7 @@ vg_p256_joint_adx:
 	mov r9, QWORD PTR [rdi+872]
 	mov r10, QWORD PTR [rdi+880]
 	mov r11, QWORD PTR [rdi+888]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+864]
 	adc r9, QWORD PTR [rdi+872]
 	adc r10, QWORD PTR [rdi+880]
@@ -593,7 +593,7 @@ vg_p256_joint_adx:
 	mov r9, QWORD PTR [rdi+904]
 	mov r10, QWORD PTR [rdi+912]
 	mov r11, QWORD PTR [rdi+920]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+864]
 	adc r9, QWORD PTR [rdi+872]
 	adc r10, QWORD PTR [rdi+880]
@@ -914,7 +914,7 @@ vg_p256_joint_adx:
 	mov r9, QWORD PTR [rdi+552]
 	mov r10, QWORD PTR [rdi+560]
 	mov r11, QWORD PTR [rdi+568]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+544]
 	adc r9, QWORD PTR [rdi+552]
 	adc r10, QWORD PTR [rdi+560]
@@ -941,7 +941,7 @@ vg_p256_joint_adx:
 	mov r9, QWORD PTR [rdi+552]
 	mov r10, QWORD PTR [rdi+560]
 	mov r11, QWORD PTR [rdi+568]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+544]
 	adc r9, QWORD PTR [rdi+552]
 	adc r10, QWORD PTR [rdi+560]
@@ -968,7 +968,7 @@ vg_p256_joint_adx:
 	mov r9, QWORD PTR [rdi+552]
 	mov r10, QWORD PTR [rdi+560]
 	mov r11, QWORD PTR [rdi+568]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+544]
 	adc r9, QWORD PTR [rdi+552]
 	adc r10, QWORD PTR [rdi+560]
@@ -1015,7 +1015,7 @@ vg_p256_joint_adx:
 	mov r9, QWORD PTR [rdi+1448]
 	mov r10, QWORD PTR [rdi+1456]
 	mov r11, QWORD PTR [rdi+1464]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+1440]
 	adc r9, QWORD PTR [rdi+1448]
 	adc r10, QWORD PTR [rdi+1456]

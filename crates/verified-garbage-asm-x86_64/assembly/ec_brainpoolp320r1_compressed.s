@@ -171,7 +171,7 @@ vg_ec_brainpoolp320r1_decompress_public_key:
 	mov r10, QWORD PTR [rdi+1760]
 	mov r11, QWORD PTR [rdi+1768]
 	mov r12, QWORD PTR [rdi+1776]
-	mov r13d, 0
+	xor r13d, r13d
 	add r8, QWORD PTR [rdi+1704]
 	adc r9, QWORD PTR [rdi+1712]
 	adc r10, QWORD PTR [rdi+1720]
@@ -204,7 +204,7 @@ vg_ec_brainpoolp320r1_decompress_public_key:
 	mov r10, QWORD PTR [rdi+1600]
 	mov r11, QWORD PTR [rdi+1608]
 	mov r12, QWORD PTR [rdi+1616]
-	mov r13d, 0
+	xor r13d, r13d
 	add r8, QWORD PTR [rdi+1664]
 	adc r9, QWORD PTR [rdi+1672]
 	adc r10, QWORD PTR [rdi+1680]

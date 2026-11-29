@@ -753,7 +753,7 @@ vg_p256_check_point_adx:
 	mov r9, QWORD PTR [rdi+1416]
 	mov r10, QWORD PTR [rdi+1424]
 	mov r11, QWORD PTR [rdi+1432]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+1376]
 	adc r9, QWORD PTR [rdi+1384]
 	adc r10, QWORD PTR [rdi+1392]
@@ -780,7 +780,7 @@ vg_p256_check_point_adx:
 	mov r9, QWORD PTR [rdi+1288]
 	mov r10, QWORD PTR [rdi+1296]
 	mov r11, QWORD PTR [rdi+1304]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+1344]
 	adc r9, QWORD PTR [rdi+1352]
 	adc r10, QWORD PTR [rdi+1360]

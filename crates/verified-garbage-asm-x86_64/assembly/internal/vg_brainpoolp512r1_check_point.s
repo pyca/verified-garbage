@@ -85,7 +85,7 @@ vg_brainpoolp512r1_check_point:
 	mov r13, QWORD PTR [rdi+2792]
 	mov r14, QWORD PTR [rdi+2800]
 	mov r15, QWORD PTR [rdi+2808]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+2688]
 	adc r9, QWORD PTR [rdi+2696]
 	adc r10, QWORD PTR [rdi+2704]
@@ -136,7 +136,7 @@ vg_brainpoolp512r1_check_point:
 	mov r13, QWORD PTR [rdi+2536]
 	mov r14, QWORD PTR [rdi+2544]
 	mov r15, QWORD PTR [rdi+2552]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+2624]
 	adc r9, QWORD PTR [rdi+2632]
 	adc r10, QWORD PTR [rdi+2640]

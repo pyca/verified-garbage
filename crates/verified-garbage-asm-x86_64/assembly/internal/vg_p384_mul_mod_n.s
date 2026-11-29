@@ -44,14 +44,14 @@ vg_p384_mul_mod_n:
 	mov QWORD PTR [rdi+4032], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+4040], rax
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
-	mov r14d, 0
-	mov r15d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
+	xor r14d, r14d
+	xor r15d, r15d
 	mov rcx, QWORD PTR [rbx]
 	mov rax, QWORD PTR [rsi]
 	mul rcx

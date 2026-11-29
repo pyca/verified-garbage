@@ -5,9 +5,9 @@
 // gives.
 
 vg_brainpoolp512r1_mul_n:
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+r13*1]
 	mov rax, QWORD PTR [rdi+r12*1]
 	mul rcx
@@ -541,7 +541,7 @@ vg_brainpoolp512r1_mul_n:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+192], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+r13*1+56]
 	mov rax, QWORD PTR [rdi+r12*1+16]
 	mul rcx
@@ -615,7 +615,7 @@ vg_brainpoolp512r1_mul_n:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+200], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+r13*1+56]
 	mov rax, QWORD PTR [rdi+r12*1+24]
 	mul rcx
@@ -677,7 +677,7 @@ vg_brainpoolp512r1_mul_n:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+208], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+r13*1+56]
 	mov rax, QWORD PTR [rdi+r12*1+32]
 	mul rcx
@@ -727,7 +727,7 @@ vg_brainpoolp512r1_mul_n:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+216], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+r13*1+56]
 	mov rax, QWORD PTR [rdi+r12*1+40]
 	mul rcx
@@ -765,7 +765,7 @@ vg_brainpoolp512r1_mul_n:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+224], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+r13*1+56]
 	mov rax, QWORD PTR [rdi+r12*1+48]
 	mul rcx
@@ -791,7 +791,7 @@ vg_brainpoolp512r1_mul_n:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+232], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+r13*1+56]
 	mov rax, QWORD PTR [rdi+r12*1+56]
 	mul rcx
@@ -805,9 +805,9 @@ vg_brainpoolp512r1_mul_n:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+240], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov QWORD PTR [rdi+248], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov r8, QWORD PTR [rdi+192]
 	sub r8, QWORD PTR [rdi+128]
 	mov QWORD PTR [rdi+r14*1], r8
