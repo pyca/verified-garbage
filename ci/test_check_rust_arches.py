@@ -80,11 +80,11 @@ class Arches(unittest.TestCase):
                     "CLAUDE.md",
                     ".agents/skills/benchmarking/SKILL.md",
                     ".claude/skills",
+                    "website/_posts/2026-11-28-announcing-verified-garbage.md",
                     "ci/lean_speed_allowed.py",
                     "ci/test_check_lean_shards.py",
                     ".github/actions/lean-assemble/action.yml",
                     ".github/workflows/lean-cache.yml",
-                    "website/_posts/2026-11-28-announcing-verified-garbage.md",
                 ]
             ),
             [],
@@ -127,17 +127,6 @@ class Output(unittest.TestCase):
         out = run("pull_request", "lean/A.lean\n")
         self.assertEqual((out["arches"], out["all"]), ([], False))
         self.assertEqual((out["rust"], out["thumb"], out["cpu"], out["lint"]), ([], [], [], []))
-
-    def test_the_website_alone_runs_nothing(self):
-        post = "website/_posts/2026-11-28-announcing-verified-garbage.md\n"
-        out = run("merge_group", post)
-        self.assertEqual(out, run("pull_request", post))
-        self.assertEqual((out["arches"], out["all"], out["provider"]), ([], False, False))
-        self.assertEqual((out["rust"], out["thumb"], out["cpu"], out["lint"]), ([], [], [], []))
-        # With anything else, the merge queue runs everything.
-        for path in ("lean/A.lean", "README.md", "website.md"):
-            with self.subTest(path=path):
-                self.assertEqual(run("merge_group", f"{post}{path}\n"), run("merge_group"))
 
     def test_the_benchmarks_lint_every_target(self):
         out = run("pull_request", "bench/benches/primitives/md5.rs\n")

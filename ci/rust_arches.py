@@ -12,16 +12,14 @@ vectors, Cargo's files, the Rust jobs' workflow, matrices and scripts):
 every path but those of one architecture and those in `NOT_RUST`. Each
 architecture's jobs cover every line it builds (ci/merge_rust_coverage.py),
 so a pull request's coverage is checked for those it tests. The merge queue
-runs every job, or none for a change to the website alone
-(ci/website_only.py), and a push to main builds without tests, for main's caches:
+runs every job, and a push to main builds without tests, for main's caches:
 every job of `rust` and `thumb`, and of `cpu`, whose jobs all build the same
 tests into one cache per platform, the first entry of each (see `cache_of`).
 
   rust_arches.py pull_request < PATHS
       the jobs of the architectures the changed paths (one per line) reach
-  rust_arches.py merge_group < PATHS
-      every job, or none if the changed paths are all the website's
-      (no paths, where they are not known, are every job)
+  rust_arches.py merge_group
+      every job
   rust_arches.py push
       one job per cache, with `tests` false
 
@@ -48,7 +46,6 @@ import tomllib
 
 import asm_layout
 import bench_arches
-import website_only
 
 MATRIX = Path(__file__).resolve().parent / "rust_matrix.toml"
 JOBS = ("rust", "thumb", "cpu")
@@ -67,15 +64,15 @@ ARCHES = {
 # Paths that no Rust test reads or runs: the Lean sources (whose output is
 # the crates of generated code), the benchmarks (a crate of their own, which only `rust-lint`
 # builds, for every target: see `output`), documentation (agents' skills
-# too), the website, the workflows and actions of the Lean build and the benchmarks, and
-# the workflow that comments on conflicting pull requests.
+# too), the website, the workflows and actions of the Lean build and the
+# benchmarks, and the workflow that comments on conflicting pull requests.
 NOT_RUST_PREFIXES = (
     "lean/",
     "bench/",
     "docs/",
     ".agents/",
     ".claude/",
-    website_only.WEBSITE,
+    "website/",
     ".github/actions/lean-",
 )
 NOT_RUST_FILES = {
@@ -111,7 +108,6 @@ RUST_CI = {
     "ci/rust_test_timing.sh",
     "ci/rustdoc_timing.sh",
     "ci/rustdoc_timing.cmd",
-    "ci/website_only.py",
 }
 
 
@@ -195,8 +191,7 @@ def main(argv):
         paths = [line.strip() for line in sys.stdin if line.strip()]
         out = output(matrix, arches(paths), bench=any(p.startswith("bench/") for p in paths))
     elif argv == ["merge_group"]:
-        paths = [line.strip() for line in sys.stdin if line.strip()]
-        out = output(matrix, [] if website_only.website_only(paths) else everything)
+        out = output(matrix, everything)
     elif argv == ["push"]:
         out = output(matrix, everything, tests=False)
     else:

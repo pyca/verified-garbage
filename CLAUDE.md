@@ -117,8 +117,7 @@ own changes are rebuilt either way, on top of the restored build.
   architectures its changes reach (`ci/rust_arches.py`: an architecture's
   crate of generated code, `crates/verified-garbage-asm-<target>/`, or shared
   code for all), and checks their coverage;
-  the merge queue always runs every job, but for a change to `website/`
-  alone, which runs no Lean or Rust job anywhere (`ci/website_only.py`).
+  the merge queue always runs every job.
 * **Known-answer tests need clear provenance.** Never type test vectors into
   a test. Use Wycheproof (`tests/wycheproof/`), or vendor the published
   files byte for byte into a directory under `vectors/`, with a new
