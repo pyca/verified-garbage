@@ -79,7 +79,7 @@ inductive Arg
 /-- `d ← a`. -/
 def Arg.instrs (d : Reg) : Arg → List Instr
   | .ptr p => [.mov d (.reg p.1), .alu .add d (.imm (BitVec.ofNat 32 p.2))]
-  | .imm v => [.mov32 d (.imm (BitVec.ofNat 32 v))]
+  | .imm v => [Impl.MlKem.X86_64.loadImm d (BitVec.ofNat 32 v)]
 
 /-- The moves of the arguments `as` into their registers. -/
 def glue : List (Reg × Arg) → List Instr
@@ -92,7 +92,7 @@ def callAt (name : String) (c : Prog isa) (as : List (Reg × Arg)) : Prog isa :=
 
 /-- The byte `v` to `p`. -/
 def setB (p : Ptr) (v : Nat) : List Instr :=
-  [.mov32 .rax (.imm (BitVec.ofNat 32 v)), .store8 (at_ p.1 p.2) .rax]
+  [Impl.MlKem.X86_64.loadImm .rax (BitVec.ofNat 32 v), .store8 (at_ p.1 p.2) .rax]
 
 /-- Copy `n` bytes from `src` to `dst`, one at a time. -/
 def copy (dst src : Ptr) (n : Nat) : Prog isa :=
@@ -103,7 +103,7 @@ def copy (dst src : Ptr) (n : Nat) : Prog isa :=
 /-! ## The sponge -/
 
 /-- Zero the Keccak state. -/
-def kzero : List Instr := .mov32 .rax (.imm 0) :: Impl.MlKem.X86_64.zeroSt .rbx 0
+def kzero : List Instr := .alu32 .xor .rax (.reg .rax) :: Impl.MlKem.X86_64.zeroSt .rbx 0
 
 /-- Absorb the `len` bytes at `src`, at position `pos` of the block of `rate` bytes. -/
 def kabs (src : Ptr) (len rate pos : Nat) : Prog isa :=
@@ -210,7 +210,7 @@ unchanged if 1, and zero if 0, so that it is reduced either way, without a
 branch. The pointer and the count, `edx ← -eax` in each doubleword of `xmm0`, then each 16 bytes
 `∧ xmm0`. -/
 def mask (a : Ptr) (N : Nat := 256) : Prog isa :=
-  .seq (.block (glue [(.rdi, .ptr a), (.rcx, .imm (N / 4))] ++ ([.mov32 .rdx (.imm 0), .alu32 .sub .rdx (.reg .rax),
+  .seq (.block (glue [(.rdi, .ptr a), (.rcx, .imm (N / 4))] ++ ([.alu32 .xor .rdx (.reg .rdx), .alu32 .sub .rdx (.reg .rax),
       .xop (.movq .xmm0 .rdx), .xop (.pshufd .xmm0 .xmm0 0)] : List Instr)))
     (.loop (.block [.movdquLoad .xmm1 (at_ .rdi 0), .xop (.bin .pand .xmm1 .xmm0), .movdquStore (at_ .rdi 0) .xmm1,
       .alu .add .rdi (.imm 16), .alu .sub .rcx (.imm 1)]) .ne)

@@ -11,7 +11,7 @@ vg_mlkem_sample_ntt:
 	mov rbx, rdx
 	mov rbp, rsi
 	mov rcx, rdi
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -39,7 +39,7 @@ vg_mlkem_sample_ntt:
 	mov QWORD PTR [rbx+192], rax
 	mov rdi, rbx
 	mov esi, 168
-	mov edx, 0
+	xor edx, edx
 	mov r8d, 34
 	mov r9, rbx
 	add r9, 200
@@ -53,7 +53,7 @@ vg_mlkem_sample_ntt:
 	call {vg_keccak_pad_scratch}
 	mov rdi, rbx
 	mov esi, 168
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 840
 	mov r8d, 504
@@ -99,7 +99,7 @@ vg_mlkem_sample_ntt:
 	jmp 26f
 25:
 	mov rcx, QWORD PTR [rbx+1696]
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -127,7 +127,7 @@ vg_mlkem_sample_ntt:
 	mov QWORD PTR [rbx+192], rax
 	mov rdi, rbx
 	mov esi, 168
-	mov edx, 0
+	xor edx, edx
 	mov r8d, 34
 	mov r9, rbx
 	add r9, 200
@@ -141,7 +141,7 @@ vg_mlkem_sample_ntt:
 	call {vg_keccak_pad_scratch}
 	mov rdi, rbx
 	mov esi, 168
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 840
 	mov r8d, 840

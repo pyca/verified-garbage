@@ -162,9 +162,13 @@ omit L in
 theorem setQ_ok (p : Ptr) (v : Nat) (hr : p.1 ≠ .rax) (hv : v < 2 ^ 31) (s : State)
     (hw : InRegions s.wr (pa s p) 8) :
     WP isa (.block (setQ p v)) s fun s' => s'.mem = s.mem.writeW (pa s p) (BitVec.ofNat 64 v) ∧ Keep [.rax] s s' := by
-  refine WP.keep [.rax] ?_ (by rfl)
   unfold setQ
-  xrun [hw, hr, sw_ofNat (show v < 2 ^ 32 by omega_using [hv])]
+  rw [← sw_ofNat (show v < 2 ^ 32 by omega_using [hv])]
+  rcases VG.Proof.MlKem.X86_64.loadImm_cases .rax (BitVec.ofNat 32 v) with h | ⟨z, h⟩ <;> rw [h] <;>
+    refine WP.keep [.rax] ?_ (by rfl)
+  · xrun [hw, hr]
+  · rw [z]
+    xrun [hw, hr, BitVec.xor_self]
 
 theorem setQ_okB {p : Ptr} {v : Nat} (hr : p.1 ≠ .rax) (hv : v < 2 ^ 31) (hc : inB wbs p 8 = true) :
     WP isa (.block (setQ p v)) s fun s' => PPostB D s s' [(p, 8)] ∧ (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧

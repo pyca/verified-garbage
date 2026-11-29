@@ -248,6 +248,10 @@ theorem two_rbx {p : Params} {x y : State} (h : Two p x y) : ∀ r ∈ [Reg.rbx]
 
 /-! ## Pieces with the sponge, a byte or a copy -/
 
+theorem setB_noLd (q : Ptr) (v : Nat) : noLd (.block (setB q v)) = true := by
+  unfold setB
+  rcases loadImm_cases .rax (BitVec.ofNat 32 v) with h | ⟨_, h⟩ <;> rw [h] <;> rfl
+
 section
 variable {p : Params} {s : State} (L : Lay kgR (kgW p) s)
 include L
@@ -255,7 +259,7 @@ include L
 theorem setB_okM {q : Ptr} {v : Nat} (hr : q.1 ≠ .rax) (hv : v < 256) (hc : inB (kgW p) q 1 = true) :
     WP isa (.block (setB q v)) s fun s' => (PPost s s' [(q, 1)] ∧ bytesAt s'.mem (pa s q) 1 = [BitVec.ofNat 8 v]) ∧
       MX s' = MX s :=
-  WP.mx (noLd_spec (by rfl)) (setB_okL L hr hv hc)
+  WP.mx (noLd_spec (setB_noLd q v)) (setB_okL L hr hv hc)
 
 theorem copy_okM {dst src : Ptr} {n : Nat} (hsr : src.1 ≠ .rdi) (hc : copyChk (kgB p) (kgW p) dst src n = true) :
     WP isa (copy dst src n) s fun s' => (PPost s s' [(dst, n)] ∧
@@ -276,7 +280,9 @@ theorem noLd_call {n : String} {b : Prog isa} (hb : noLd b = true) : noLd (.call
 
 theorem absAll_noLd (rate : Nat) : ∀ (ps : List (Ptr × Nat)) (pos : Nat), noLd (VG.Impl.MlKem.X86_64.absAll rate ps pos) = true
   | [], _ => rfl
-  | _ :: ps, _ => noLd_seq (noLd_seq (by rfl) (noLd_call absorb_noLd)) (absAll_noLd rate ps _)
+  | _ :: ps, pos => noLd_seq (noLd_seq (by
+      rcases loadImm_cases .rdx (BitVec.ofNat 32 pos) with h | ⟨_, h⟩ <;> rw [h] <;> rfl)
+      (noLd_call absorb_noLd)) (absAll_noLd rate ps _)
 
 theorem hash_noLd (ps : List (Ptr × Nat)) (rate suffix : Nat) (out : Ptr) (len : Nat) :
     noLd (hashAt ps rate suffix out len) = true :=

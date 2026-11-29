@@ -83,7 +83,7 @@ theorem rate_small {rate : Nat} (h : rate ∈ rates) : rate < 2 ^ 31 := by
 theorem kabsGlue_ok (src : Ptr) (len rate pos : Nat) (ho : src.2 < 2 ^ 31) (hl : len < 2 ^ 31) (hr : rate < 2 ^ 31)
     (hp : pos < 2 ^ 31) (hs : NA src) (s : State) :
     WP isa (.block (lea .rdi (sc 0) ++ ([.mov32 .rsi (.imm (BitVec.ofNat 32 rate)),
-      .mov32 .rdx (.imm (BitVec.ofNat 32 pos))] : List Instr) ++ lea .rcx src ++
+      loadImm .rdx (BitVec.ofNat 32 pos)] : List Instr) ++ lea .rcx src ++
       ([.mov32 .r8 (.imm (BitVec.ofNat 32 len))] : List Instr) ++ lea .r9 (sc 200))) s fun s1 =>
       ((s1.gpr .rdi = pa s (sc 0) ∧ s1.gpr .rsi = BitVec.ofNat 64 rate ∧ s1.gpr .rdx = BitVec.ofNat 64 pos ∧
         s1.gpr .rcx = pa s src ∧ s1.gpr .r8 = BitVec.ofNat 64 len ∧ s1.gpr .r9 = pa s (sc 200)) ∧ s1.mem = s.mem) ∧
@@ -91,11 +91,16 @@ theorem kabsGlue_ok (src : Ptr) (len rate pos : Nat) (ho : src.2 < 2 ^ 31) (hl :
   have o1 : src.1 ≠ .rsi := fun e => hs (by rw [e]; decide)
   have o2 : src.1 ≠ .rdi := fun e => hs (by rw [e]; decide)
   have o3 : src.1 ≠ .rdx := fun e => hs (by rw [e]; decide)
-  refine WP.keep _ ?_ (by rfl)
   unfold lea
-  xrun [sx_ofNat ho, sx_ofNat (show (0 : Nat) < 2 ^ 31 by decide), sx_ofNat (show (200 : Nat) < 2 ^ 31 by decide),
-    o1, o2, o3, sw_ofNat (show rate < 2 ^ 32 by omega_arith), sw_ofNat (show pos < 2 ^ 32 by omega_arith),
-    sw_ofNat (show len < 2 ^ 32 by omega_arith), List.cons_append, List.nil_append, pa_sc0]
+  rw [← sw_ofNat (show pos < 2 ^ 32 by omega_arith)]
+  rcases loadImm_cases .rdx (BitVec.ofNat 32 pos) with h | ⟨z, h⟩ <;> rw [h] <;> refine WP.keep _ ?_ (by rfl)
+  · xrun [sx_ofNat ho, sx_ofNat (show (0 : Nat) < 2 ^ 31 by decide), sx_ofNat (show (200 : Nat) < 2 ^ 31 by decide),
+      o1, o2, o3, sw_ofNat (show rate < 2 ^ 32 by omega_arith),
+      sw_ofNat (show len < 2 ^ 32 by omega_arith), List.cons_append, List.nil_append, pa_sc0]
+  · rw [z]
+    xrun [sx_ofNat ho, sx_ofNat (show (0 : Nat) < 2 ^ 31 by decide), sx_ofNat (show (200 : Nat) < 2 ^ 31 by decide),
+      o1, o2, o3, sw_ofNat (show rate < 2 ^ 32 by omega_arith), BitVec.xor_self,
+      sw_ofNat (show len < 2 ^ 32 by omega_arith), List.cons_append, List.nil_append, pa_sc0]
 
 theorem kabsArgs {src : Ptr} {len rate pos : Nat} {s s1 : State} (h : KAbsH src len rate pos s)
     (hv : s1.gpr .rdi = pa s (sc 0) ∧ s1.gpr .rsi = BitVec.ofNat 64 rate ∧ s1.gpr .rdx = BitVec.ofNat 64 pos ∧
@@ -134,7 +139,7 @@ theorem kabs_tr {src : Ptr} {len rate pos : Nat} (hs : NA src) :
         y1.gpr .rcx = pa y src ∧ y1.gpr .r8 = BitVec.ofNat 64 len ∧ y1.gpr .r9 = pa y (sc 200)) ∧ y1.mem = y.mem) ∧
         Keep argRegs y y1))
     (block_nomem_tr (nomem_append (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (fun i hi s => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> rfl)) (lea_nomem _ _))
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> first | rfl | exact loadImm_nomem _ _ s)) (lea_nomem _ _))
       (mov32i_nomem _ _)) (lea_nomem _ _)))
     (fun x y ⟨hx, hy, _⟩ => ⟨kabsGlue_ok src len rate pos hx.hoff hx.hlen (rate_small hx.hrate)
       (by have := rate_small hx.hrate; have := hx.hpos; omega_arith) hs x,
@@ -253,7 +258,7 @@ structure KSqzH (dst : Ptr) (len rate : Nat) (s : State) : Prop where
 
 theorem ksqzGlue_ok (dst : Ptr) (len rate : Nat) (ho : dst.2 < 2 ^ 31) (hl : len < 2 ^ 31) (hr : rate < 2 ^ 31)
     (hs : NA dst) (s : State) :
-    WP isa (.block (lea .rdi (sc 0) ++ ([.mov32 .rsi (.imm (BitVec.ofNat 32 rate)), .mov32 .rdx (.imm 0)] : List Instr) ++
+    WP isa (.block (lea .rdi (sc 0) ++ ([.mov32 .rsi (.imm (BitVec.ofNat 32 rate)), .alu32 .xor .rdx (.reg .rdx)] : List Instr) ++
       lea .rcx dst ++ ([.mov32 .r8 (.imm (BitVec.ofNat 32 len))] : List Instr) ++ lea .r9 (sc 200))) s fun s1 =>
       ((s1.gpr .rdi = pa s (sc 0) ∧ s1.gpr .rsi = BitVec.ofNat 64 rate ∧ s1.gpr .rdx = BitVec.ofNat 64 0 ∧
         s1.gpr .rcx = pa s dst ∧ s1.gpr .r8 = BitVec.ofNat 64 len ∧ s1.gpr .r9 = pa s (sc 200)) ∧ s1.mem = s.mem) ∧

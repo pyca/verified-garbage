@@ -303,4 +303,17 @@ theorem wp_counted {body : Prog isa} {v : BitVec 32} {N : Nat} (hv : v.toNat = N
   have := v.isLt
   exact wp_countdown (by omega_using [hv]) hN Inv (fun i hi s hI _ => hbody i hi s hI) (fun _ h => h) (h0 s hm hk) hc
 
+/-! ## `loadImm` -/
+
+open VG.Impl.MlKem.X86_64 (loadImm) in
+theorem loadImm_cases (r : Reg) (v : BitVec 32) :
+    (loadImm r v = .mov32 r (.imm v)) ∨ (v = 0#32 ∧ loadImm r v = .alu32 .xor r (.reg r)) := by
+  by_cases h : v = 0
+  · exact .inr ⟨h, ite_eq_left h⟩
+  · exact .inl (ite_eq_right h)
+
+open VG.Impl.MlKem.X86_64 (loadImm) in
+theorem loadImm_nomem (r : Reg) (v : BitVec 32) (s : State) : isa.addrs (loadImm r v) s = [] := by
+  rcases loadImm_cases r v with h | ⟨_, h⟩ <;> rw [h] <;> rfl
+
 end VG.Proof.MlKem.X86_64

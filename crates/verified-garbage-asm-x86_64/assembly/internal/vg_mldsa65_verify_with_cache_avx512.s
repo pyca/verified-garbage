@@ -159,21 +159,21 @@ vg_mldsa65_verify_with_cache_avx512:
 	add rsi, 1
 	sub rcx, 1
 	jne 28b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+2592], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+2593], al
 	mov eax, 1
 	mov BYTE PTR [rbx+2626], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+2627], al
 	mov eax, 2
 	mov BYTE PTR [rbx+2660], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+2661], al
 	mov eax, 3
 	mov BYTE PTR [rbx+2694], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+2695], al
 	mov rdi, rbx
 	add rdi, 2560
@@ -186,7 +186,7 @@ vg_mldsa65_verify_with_cache_avx512:
 	mov rdi, rbx
 	add rdi, 28672
 	mov ecx, 256
-	mov edx, 0
+	xor edx, edx
 	sub edx, eax
 	movq xmm0, rdx
 	pshufd xmm0, xmm0, 0
@@ -199,9 +199,9 @@ vg_mldsa65_verify_with_cache_avx512:
 	jne 29b
 	mov eax, 4
 	mov BYTE PTR [rbx+2592], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+2593], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+2626], al
 	mov eax, 1
 	mov BYTE PTR [rbx+2627], al
@@ -224,7 +224,7 @@ vg_mldsa65_verify_with_cache_avx512:
 	mov rdi, rbx
 	add rdi, 32768
 	mov ecx, 256
-	mov edx, 0
+	xor edx, edx
 	sub edx, eax
 	movq xmm0, rdx
 	pshufd xmm0, xmm0, 0
@@ -243,7 +243,7 @@ vg_mldsa65_verify_with_cache_avx512:
 	mov BYTE PTR [rbx+2626], al
 	mov eax, 1
 	mov BYTE PTR [rbx+2627], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+2660], al
 	mov eax, 2
 	mov BYTE PTR [rbx+2661], al
@@ -262,7 +262,7 @@ vg_mldsa65_verify_with_cache_avx512:
 	mov rdi, rbx
 	add rdi, 36864
 	mov ecx, 256
-	mov edx, 0
+	xor edx, edx
 	sub edx, eax
 	movq xmm0, rdx
 	pshufd xmm0, xmm0, 0
@@ -285,7 +285,7 @@ vg_mldsa65_verify_with_cache_avx512:
 	mov BYTE PTR [rbx+2660], al
 	mov eax, 2
 	mov BYTE PTR [rbx+2661], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+2694], al
 	mov eax, 3
 	mov BYTE PTR [rbx+2695], al
@@ -300,7 +300,7 @@ vg_mldsa65_verify_with_cache_avx512:
 	mov rdi, rbx
 	add rdi, 40960
 	mov ecx, 256
-	mov edx, 0
+	xor edx, edx
 	sub edx, eax
 	movq xmm0, rdx
 	pshufd xmm0, xmm0, 0
@@ -338,7 +338,7 @@ vg_mldsa65_verify_with_cache_avx512:
 	mov rdi, rbx
 	add rdi, 45056
 	mov ecx, 256
-	mov edx, 0
+	xor edx, edx
 	sub edx, eax
 	movq xmm0, rdx
 	pshufd xmm0, xmm0, 0
@@ -349,7 +349,7 @@ vg_mldsa65_verify_with_cache_avx512:
 	add rdi, 16
 	sub rcx, 1
 	jne 213b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+2592], al
 	mov eax, 4
 	mov BYTE PTR [rbx+2593], al
@@ -376,7 +376,7 @@ vg_mldsa65_verify_with_cache_avx512:
 	mov rdi, rbx
 	add rdi, 49152
 	mov ecx, 256
-	mov edx, 0
+	xor edx, edx
 	sub edx, eax
 	movq xmm0, rdx
 	pshufd xmm0, xmm0, 0
@@ -391,7 +391,7 @@ vg_mldsa65_verify_with_cache_avx512:
 	mov BYTE PTR [rbx+2592], al
 	mov eax, 4
 	mov BYTE PTR [rbx+2593], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+2626], al
 	mov eax, 5
 	mov BYTE PTR [rbx+2627], al
@@ -414,7 +414,7 @@ vg_mldsa65_verify_with_cache_avx512:
 	mov rdi, rbx
 	add rdi, 53248
 	mov ecx, 256
-	mov edx, 0
+	xor edx, edx
 	sub edx, eax
 	movq xmm0, rdx
 	pshufd xmm0, xmm0, 0
@@ -452,7 +452,7 @@ vg_mldsa65_verify_with_cache_avx512:
 	mov rdi, rbx
 	add rdi, 55296
 	mov ecx, 256
-	mov edx, 0
+	xor edx, edx
 	sub edx, eax
 	movq xmm0, rdx
 	pshufd xmm0, xmm0, 0
@@ -476,7 +476,7 @@ vg_mldsa65_verify_with_cache_avx512:
 	mov rdi, rbx
 	add rdi, 23552
 	mov ecx, 64
-	mov edx, 0
+	xor edx, edx
 	sub edx, eax
 	movq xmm0, rdx
 	pshufd xmm0, xmm0, 0
@@ -1087,7 +1087,7 @@ vg_mldsa65_verify_with_cache_avx512:
 	add rdx, 1664
 	mov ecx, 128
 	call {vg_mldsa_simple_bit_pack}
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -1116,7 +1116,7 @@ vg_mldsa65_verify_with_cache_avx512:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, r12
 	add rcx, 0
 	mov r8d, 64
@@ -1144,7 +1144,7 @@ vg_mldsa65_verify_with_cache_avx512:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 2048
 	mov r8d, 48

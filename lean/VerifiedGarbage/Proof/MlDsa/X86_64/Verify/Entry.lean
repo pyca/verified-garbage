@@ -88,10 +88,18 @@ theorem sw_ofNat {n : Nat} (h : n < 2 ^ 32) : BitVec.setWidth 64 (BitVec.ofNat 3
 
 theorem arg_ok (d : Reg) (a : Arg) (ha : a.Ok) (s : State) :
     WP isa (.block (a.instrs d)) s fun s' => (s'.gpr d = a.val s ∧ s'.mem = s.mem) ∧ Keep [d] s s' := by
-  refine WP.keep _ ?_ (by cases a <;> cases d <;> rfl)
   cases a with
-  | ptr p => simp only [Arg.instrs, Arg.val]; xrun [sx_ofNat ha.1]
-  | imm v => simp only [Arg.instrs, Arg.val]; xrun [sw_ofNat (show v < 2 ^ 32 by have : v < 2 ^ 31 := ha; omega_using [this])]
+  | ptr p =>
+    refine WP.keep _ ?_ (by cases d <;> rfl)
+    simp only [Arg.instrs, Arg.val]; xrun [sx_ofNat ha.1]
+  | imm v =>
+    simp only [Arg.instrs, Arg.val]
+    rw [← sw_ofNat (show v < 2 ^ 32 by have : v < 2 ^ 31 := ha; omega_using [this])]
+    rcases VG.Proof.MlKem.X86_64.loadImm_cases d (BitVec.ofNat 32 v) with h | ⟨z, h⟩ <;> rw [h] <;>
+      refine WP.keep _ ?_ (by cases d <;> rfl)
+    · xrun
+    · rw [z]
+      xrun [BitVec.xor_self]
 
 /-- The moves of the arguments `as`, to distinct registers. -/
 theorem glue_ok : ∀ (as : List (Reg × Arg)), (∀ a ∈ as, a.2.Ok ∧ a.1 ∈ argRegs) → (as.map (·.1)).Nodup →
@@ -490,8 +498,9 @@ theorem glue_nomem : ∀ (as : List (Reg × Arg)), ∀ i ∈ glue as, ∀ s, isa
   | (d, a) :: as, i, h, s => by
     simp only [glue] at h
     rcases List.mem_append.mp h with h | h
-    · cases a <;> simp only [Arg.instrs, List.mem_cons, List.not_mem_nil, or_false] at h <;>
-        rcases h with rfl | rfl <;> rfl
+    · cases a <;> simp only [Arg.instrs, List.mem_cons, List.not_mem_nil, or_false] at h
+      · rcases h with rfl | rfl <;> rfl
+      · subst h; exact VG.Proof.MlKem.X86_64.loadImm_nomem _ _ s
     · exact glue_nomem as i h s
 
 /-! ## Calls -/

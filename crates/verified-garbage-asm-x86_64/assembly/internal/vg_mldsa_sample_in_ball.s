@@ -13,7 +13,7 @@ vg_mldsa_sample_in_ball:
 	mov r12d, edx
 	mov rcx, rdi
 	mov r8, rsi
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -41,7 +41,7 @@ vg_mldsa_sample_in_ball:
 	mov QWORD PTR [rbx+192], rax
 	mov rdi, rbx
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov r9, rbx
 	add r9, 200
 	call {vg_keccak_absorb_scratch}
@@ -54,7 +54,7 @@ vg_mldsa_sample_in_ball:
 	call {vg_keccak_pad_scratch}
 	mov rdi, rbx
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 840
 	mov r8d, 272

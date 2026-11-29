@@ -92,7 +92,7 @@ vg_mlkem1024_decaps_body:
 	add rdx, 1248
 	mov ecx, 32
 	call {vg_mlkem_compress_encode}
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -121,7 +121,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 72
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 1248
 	mov r8d, 32
@@ -149,14 +149,14 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 72
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 1024
 	mov r8d, 64
 	mov r9, rbx
 	add r9, 200
 	call {vg_keccak_squeeze_scratch}
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -185,7 +185,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbp
 	add rcx, 3136
 	mov r8d, 32
@@ -213,7 +213,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 1280
 	mov r8d, 32
@@ -244,9 +244,9 @@ vg_mlkem1024_decaps_body:
 	add rsi, 8
 	sub rcx, 1
 	jne 21b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+32], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+33], al
 	mov rdi, rbx
 	add rdi, 34
@@ -262,7 +262,7 @@ vg_mlkem1024_decaps_body:
 	jne 22b
 	mov eax, 1
 	mov BYTE PTR [rbx+66], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+67], al
 	mov rdi, rbx
 	add rdi, 68
@@ -278,7 +278,7 @@ vg_mlkem1024_decaps_body:
 	jne 23b
 	mov eax, 2
 	mov BYTE PTR [rbx+100], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+101], al
 	mov rdi, rbx
 	add rdi, 102
@@ -294,7 +294,7 @@ vg_mlkem1024_decaps_body:
 	jne 24b
 	mov eax, 3
 	mov BYTE PTR [rbx+134], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+135], al
 	mov rdi, rbx
 	add rdi, 0
@@ -316,7 +316,7 @@ vg_mlkem1024_decaps_body:
 	add rsi, 8
 	sub rcx, 1
 	jne 25b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+32], al
 	mov eax, 1
 	mov BYTE PTR [rbx+33], al
@@ -388,7 +388,7 @@ vg_mlkem1024_decaps_body:
 	add rsi, 8
 	sub rcx, 1
 	jne 29b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+32], al
 	mov eax, 2
 	mov BYTE PTR [rbx+33], al
@@ -460,7 +460,7 @@ vg_mlkem1024_decaps_body:
 	add rsi, 8
 	sub rcx, 1
 	jne 213b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+32], al
 	mov eax, 3
 	mov BYTE PTR [rbx+33], al
@@ -524,9 +524,9 @@ vg_mlkem1024_decaps_body:
 	jne 217f
 	jmp 218f
 217:
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+896], al
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -555,7 +555,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 1056
 	mov r8d, 32
@@ -583,7 +583,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 43008
 	mov r8d, 128
@@ -592,7 +592,7 @@ vg_mlkem1024_decaps_body:
 	call {vg_keccak_squeeze_scratch}
 	mov eax, 1
 	mov BYTE PTR [rbx+896], al
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -621,7 +621,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 1056
 	mov r8d, 32
@@ -649,7 +649,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 43136
 	mov r8d, 128
@@ -658,7 +658,7 @@ vg_mlkem1024_decaps_body:
 	call {vg_keccak_squeeze_scratch}
 	mov eax, 2
 	mov BYTE PTR [rbx+896], al
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -687,7 +687,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 1056
 	mov r8d, 32
@@ -715,7 +715,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 43264
 	mov r8d, 128
@@ -724,7 +724,7 @@ vg_mlkem1024_decaps_body:
 	call {vg_keccak_squeeze_scratch}
 	mov eax, 3
 	mov BYTE PTR [rbx+896], al
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -753,7 +753,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 1056
 	mov r8d, 32
@@ -781,7 +781,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 43392
 	mov r8d, 128
@@ -790,7 +790,7 @@ vg_mlkem1024_decaps_body:
 	call {vg_keccak_squeeze_scratch}
 	mov eax, 4
 	mov BYTE PTR [rbx+896], al
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -819,7 +819,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 1056
 	mov r8d, 32
@@ -847,7 +847,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 43520
 	mov r8d, 128
@@ -856,7 +856,7 @@ vg_mlkem1024_decaps_body:
 	call {vg_keccak_squeeze_scratch}
 	mov eax, 5
 	mov BYTE PTR [rbx+896], al
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -885,7 +885,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 1056
 	mov r8d, 32
@@ -913,7 +913,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 43648
 	mov r8d, 128
@@ -922,7 +922,7 @@ vg_mlkem1024_decaps_body:
 	call {vg_keccak_squeeze_scratch}
 	mov eax, 6
 	mov BYTE PTR [rbx+896], al
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -951,7 +951,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 1056
 	mov r8d, 32
@@ -979,7 +979,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 43776
 	mov r8d, 128
@@ -988,7 +988,7 @@ vg_mlkem1024_decaps_body:
 	call {vg_keccak_squeeze_scratch}
 	mov eax, 7
 	mov BYTE PTR [rbx+896], al
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -1017,7 +1017,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 1056
 	mov r8d, 32
@@ -1045,7 +1045,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 43904
 	mov r8d, 128
@@ -1054,7 +1054,7 @@ vg_mlkem1024_decaps_body:
 	call {vg_keccak_squeeze_scratch}
 	mov eax, 8
 	mov BYTE PTR [rbx+896], al
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -1083,7 +1083,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 1056
 	mov r8d, 32
@@ -1111,7 +1111,7 @@ vg_mlkem1024_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 44032
 	mov r8d, 128

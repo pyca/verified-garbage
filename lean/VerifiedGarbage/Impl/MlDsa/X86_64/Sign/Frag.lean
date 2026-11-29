@@ -104,13 +104,13 @@ abbrev sc (off : Nat) : Ptr := (.rbx, off)
 def lea (d : Reg) (p : Ptr) : List Instr := [.mov d (.reg p.1), .alu .add d (.imm (BitVec.ofNat 32 p.2))]
 
 /-- `d ← v` (32 bits, zero-extended). -/
-def movi (d : Reg) (v : Nat) : List Instr := [.mov32 d (.imm (BitVec.ofNat 32 v))]
+def movi (d : Reg) (v : Nat) : List Instr := [Impl.MlKem.X86_64.loadImm d (BitVec.ofNat 32 v)]
 
 /-- The byte `v` to `p`. -/
-def setB (p : Ptr) (v : Nat) : List Instr := [.mov32 .rax (.imm (BitVec.ofNat 32 v)), .store8 (at_ p.1 p.2) .rax]
+def setB (p : Ptr) (v : Nat) : List Instr := [Impl.MlKem.X86_64.loadImm .rax (BitVec.ofNat 32 v), .store8 (at_ p.1 p.2) .rax]
 
 /-- The 8 bytes `v` to `p`. -/
-def setQ (p : Ptr) (v : Nat) : List Instr := [.mov32 .rax (.imm (BitVec.ofNat 32 v)), .store (at_ p.1 p.2) .rax]
+def setQ (p : Ptr) (v : Nat) : List Instr := [Impl.MlKem.X86_64.loadImm .rax (BitVec.ofNat 32 v), .store (at_ p.1 p.2) .rax]
 
 /-- Copy `n` bytes, a multiple of 8, from `src` to `dst`, 8 at a time. -/
 def copy (dst src : Ptr) (n : Nat) : Prog isa :=
@@ -158,7 +158,7 @@ def callV (viaSlots : Bool) (i : Nat) (name : String) (c : Prog isa) (as : List 
 def zeroSt (b : Reg) (off : Nat) : List Instr := (List.range 25).flatMap fun k => [.store (at_ b (off + 8 * k)) .rax]
 
 /-- Zero the Keccak state. -/
-def kzero : List Instr := .mov32 .rax (.imm 0) :: zeroSt .rbx 0
+def kzero : List Instr := .alu32 .xor .rax (.reg .rax) :: zeroSt .rbx 0
 
 /-- Absorb the `len` bytes at `src`, at position `pos` of the block of `rate` bytes. -/
 def kabs (src : Ptr) (len rate pos : Nat) : Prog isa :=

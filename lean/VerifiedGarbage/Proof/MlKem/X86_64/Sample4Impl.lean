@@ -222,7 +222,18 @@ theorem PLI.store {σ s₀ : State} {V : Nat → BitVec 64} {j : Nat} (hj : j < 
 /-- The lanes `pload` stores, from `s₀`: `PV` of `σ` at `scratch + oPS` and `r9`. -/
 abbrev PVs (σ s₀ : State) : Nat → BitVec 64 := PV s₀.mem (at' σ oPS) (s₀.gpr .r9)
 
-open VG.Proof.Sha3.X86_64 (wp_movm wp_store wp_movi64 wp_mov32i wp_nil) in
+open VG.Proof.Sha3.X86_64 (Upd WP.cons) in
+/-- `xor r32, r32`. -/
+theorem wp_zero32 {is : List Instr} {s : State} {Q : State → Prop} {d : Reg}
+    (k : ∀ s', Upd s s' d 0 → WP isa (.block is) s' Q) : WP isa (.block (.alu32 .xor d (.reg d) :: is)) s Q := by
+  refine WP.cons rfl (k _ ?_)
+  have h := Upd.flags s d ((s.gpr d).setWidth 32 ^^^ (s.gpr d).setWidth 32) false false
+    (((s.gpr d).setWidth 32 ^^^ (s.gpr d).setWidth 32).setWidth 64)
+  have e : ((s.gpr d).setWidth 32 ^^^ (s.gpr d).setWidth 32).setWidth 64 = (0 : BitVec 64) := by
+    rw [BitVec.xor_self]; rfl
+  exact ⟨h.gpr.trans e, h.other, h.mem, h.rd, h.wr⟩
+
+open VG.Proof.Sha3.X86_64 (wp_movm wp_store wp_movi64 wp_nil) in
 theorem plane_ok {σ : State} (hp : PreW w16 σ) {s₀ : State} (he : EnvW w16 σ s₀) {j : Nat} (hj : j < 25) {s : State}
     (h : PLI σ s₀ (PVs σ s₀) j s) : WP isa (.block (plane j)) s (PLI σ s₀ (PVs σ s₀) (j + 1)) := by
   have hrd : s.rd = σ.rd := h.rd.trans he.rd
@@ -259,9 +270,9 @@ theorem plane_ok {σ : State} (hp : PreW w16 σ) {s₀ : State} (he : EnvW w16 �
           (w₂.trans u₁.wr) fun r hr => by rw [g₂, u₁.other r hr]
         rw [PVs, PV, ifn (by decide), ifn (by decide), ifp rfl]
       · rw [ifn e16]
-        refine wp_mov32i fun s₁ u₁ => wp_store (a := at' σ (32 * j + 24)) (by rw [ea_at, u₁.other _ (by decide), hbx])
+        refine wp_zero32 fun s₁ u₁ => wp_store (a := at' σ (32 * j + 24)) (by rw [ea_at, u₁.other _ (by decide), hbx])
           (by rw [u₁.wr]; exact hst) fun s₂ g₂ m₂ r₂ w₂ => wp_nil ?_
-        refine h.store hj (v := 0) ?_ (by rw [m₂, u₁.mem, u₁.gpr]; rfl) (r₂.trans u₁.rd)
+        refine h.store hj (v := 0) ?_ (by rw [m₂, u₁.mem, u₁.gpr]) (r₂.trans u₁.rd)
           (w₂.trans u₁.wr) fun r hr => by rw [g₂, u₁.other r hr]
         rw [PVs, PV, ifn h4, ifn e4, ifn e16]
 

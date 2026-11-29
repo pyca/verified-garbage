@@ -20,7 +20,7 @@ vg_mldsa44_keygen_avx512:
 	mov BYTE PTR [rbx+896], al
 	mov eax, 4
 	mov BYTE PTR [rbx+897], al
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -49,7 +49,7 @@ vg_mldsa44_keygen_avx512:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbp
 	add rcx, 0
 	mov r8d, 32
@@ -77,7 +77,7 @@ vg_mldsa44_keygen_avx512:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 1024
 	mov r8d, 128
@@ -108,7 +108,7 @@ vg_mldsa44_keygen_avx512:
 	add rsi, 8
 	sub rcx, 1
 	jne 21b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1281], al
 	mov rdi, rbx
 	add rdi, 1408
@@ -158,21 +158,21 @@ vg_mldsa44_keygen_avx512:
 	add rsi, 8
 	sub rcx, 1
 	jne 25b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1440], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1441], al
 	mov eax, 1
 	mov BYTE PTR [rbx+1474], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1475], al
 	mov eax, 2
 	mov BYTE PTR [rbx+1508], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1509], al
 	mov eax, 3
 	mov BYTE PTR [rbx+1542], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1543], al
 	mov rdi, rbx
 	add rdi, 1408
@@ -196,7 +196,7 @@ vg_mldsa44_keygen_avx512:
 	add rdi, 16
 	sub rcx, 1
 	jne 26b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 1
 	mov BYTE PTR [rbx+1441], al
@@ -234,7 +234,7 @@ vg_mldsa44_keygen_avx512:
 	add rdi, 16
 	sub rcx, 1
 	jne 27b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 2
 	mov BYTE PTR [rbx+1441], al
@@ -272,7 +272,7 @@ vg_mldsa44_keygen_avx512:
 	add rdi, 16
 	sub rcx, 1
 	jne 28b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 3
 	mov BYTE PTR [rbx+1441], al
@@ -310,7 +310,7 @@ vg_mldsa44_keygen_avx512:
 	add rdi, 16
 	sub rcx, 1
 	jne 29b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
 	add rdi, 1216
@@ -774,7 +774,7 @@ vg_mldsa44_keygen_avx512:
 	add rcx, 2144
 	mov r8d, 416
 	call {vg_mldsa_bit_pack}
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -803,7 +803,7 @@ vg_mldsa44_keygen_avx512:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, r12
 	add rcx, 0
 	mov r8d, 1312
@@ -821,7 +821,7 @@ vg_mldsa44_keygen_avx512:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, r13
 	add rcx, 64
 	mov r8d, 64
@@ -902,7 +902,7 @@ vg_mldsa44_keygen_avx2:
 	mov BYTE PTR [rbx+896], al
 	mov eax, 4
 	mov BYTE PTR [rbx+897], al
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -931,7 +931,7 @@ vg_mldsa44_keygen_avx2:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbp
 	add rcx, 0
 	mov r8d, 32
@@ -959,7 +959,7 @@ vg_mldsa44_keygen_avx2:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 1024
 	mov r8d, 128
@@ -990,7 +990,7 @@ vg_mldsa44_keygen_avx2:
 	add rsi, 8
 	sub rcx, 1
 	jne 21b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1281], al
 	mov rdi, rbx
 	add rdi, 1408
@@ -1040,21 +1040,21 @@ vg_mldsa44_keygen_avx2:
 	add rsi, 8
 	sub rcx, 1
 	jne 25b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1440], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1441], al
 	mov eax, 1
 	mov BYTE PTR [rbx+1474], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1475], al
 	mov eax, 2
 	mov BYTE PTR [rbx+1508], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1509], al
 	mov eax, 3
 	mov BYTE PTR [rbx+1542], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1543], al
 	mov rdi, rbx
 	add rdi, 1408
@@ -1078,7 +1078,7 @@ vg_mldsa44_keygen_avx2:
 	add rdi, 16
 	sub rcx, 1
 	jne 26b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 1
 	mov BYTE PTR [rbx+1441], al
@@ -1116,7 +1116,7 @@ vg_mldsa44_keygen_avx2:
 	add rdi, 16
 	sub rcx, 1
 	jne 27b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 2
 	mov BYTE PTR [rbx+1441], al
@@ -1154,7 +1154,7 @@ vg_mldsa44_keygen_avx2:
 	add rdi, 16
 	sub rcx, 1
 	jne 28b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 3
 	mov BYTE PTR [rbx+1441], al
@@ -1192,7 +1192,7 @@ vg_mldsa44_keygen_avx2:
 	add rdi, 16
 	sub rcx, 1
 	jne 29b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
 	add rdi, 1216
@@ -1656,7 +1656,7 @@ vg_mldsa44_keygen_avx2:
 	add rcx, 2144
 	mov r8d, 416
 	call {vg_mldsa_bit_pack}
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -1685,7 +1685,7 @@ vg_mldsa44_keygen_avx2:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, r12
 	add rcx, 0
 	mov r8d, 1312
@@ -1703,7 +1703,7 @@ vg_mldsa44_keygen_avx2:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, r13
 	add rcx, 64
 	mov r8d, 64
@@ -1768,7 +1768,7 @@ vg_mldsa44_keygen:
 	mov BYTE PTR [rbx+896], al
 	mov eax, 4
 	mov BYTE PTR [rbx+897], al
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -1797,7 +1797,7 @@ vg_mldsa44_keygen:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbp
 	add rcx, 0
 	mov r8d, 32
@@ -1825,7 +1825,7 @@ vg_mldsa44_keygen:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 1024
 	mov r8d, 128
@@ -1856,7 +1856,7 @@ vg_mldsa44_keygen:
 	add rsi, 8
 	sub rcx, 1
 	jne 21b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1281], al
 	mov rdi, rbx
 	add rdi, 1408
@@ -1906,21 +1906,21 @@ vg_mldsa44_keygen:
 	add rsi, 8
 	sub rcx, 1
 	jne 25b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1440], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1441], al
 	mov eax, 1
 	mov BYTE PTR [rbx+1474], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1475], al
 	mov eax, 2
 	mov BYTE PTR [rbx+1508], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1509], al
 	mov eax, 3
 	mov BYTE PTR [rbx+1542], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1543], al
 	mov rdi, rbx
 	add rdi, 1408
@@ -1944,7 +1944,7 @@ vg_mldsa44_keygen:
 	add rdi, 16
 	sub rcx, 1
 	jne 26b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 1
 	mov BYTE PTR [rbx+1441], al
@@ -1982,7 +1982,7 @@ vg_mldsa44_keygen:
 	add rdi, 16
 	sub rcx, 1
 	jne 27b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 2
 	mov BYTE PTR [rbx+1441], al
@@ -2020,7 +2020,7 @@ vg_mldsa44_keygen:
 	add rdi, 16
 	sub rcx, 1
 	jne 28b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 3
 	mov BYTE PTR [rbx+1441], al
@@ -2058,7 +2058,7 @@ vg_mldsa44_keygen:
 	add rdi, 16
 	sub rcx, 1
 	jne 29b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
 	add rdi, 1216
@@ -2522,7 +2522,7 @@ vg_mldsa44_keygen:
 	add rcx, 2144
 	mov r8d, 416
 	call {vg_mldsa_bit_pack}
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -2551,7 +2551,7 @@ vg_mldsa44_keygen:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, r12
 	add rcx, 0
 	mov r8d, 1312
@@ -2569,7 +2569,7 @@ vg_mldsa44_keygen:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, r13
 	add rcx, 64
 	mov r8d, 64
@@ -2629,7 +2629,7 @@ vg_mldsa44_pk_tr:
 	mov r12, rdi
 	mov r13, rsi
 	mov r15d, 1
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -2658,7 +2658,7 @@ vg_mldsa44_pk_tr:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, r12
 	add rcx, 0
 	mov r8d, 1312
@@ -2676,7 +2676,7 @@ vg_mldsa44_pk_tr:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, r13
 	add rcx, 0
 	mov r8d, 64
