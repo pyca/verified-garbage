@@ -38,8 +38,8 @@ namespace VG.Proof.Rsa.X86_64
 materialize_code crtIfma3072 := Impl.Rsa.X86_64.CrtIfma.wideCall "vg_rsa_crt_ifma_3072" Impl.Rsa.X86_64.CrtIfma.lay3072
 materialize_code crtIfma4096 := Impl.Rsa.X86_64.CrtIfma.wideCall "vg_rsa_crt_ifma_4096" Impl.Rsa.X86_64.CrtIfma.lay4096
 
-materialize_code crtIfmaP := Impl.Rsa.X86_64.CrtIfma.codeP Impl.Rsa.X86_64.CrtIfma.lay2048 CallMont.adx.mm Impl.Rsa.X86_64.CrtIfma.wideCall Impl.Rsa.X86_64.CrtIfma.twoCall
+materialize_code crtIfmaP := Impl.Rsa.X86_64.CrtIfma.codeP Impl.Rsa.X86_64.CrtIfma.lay2048 CallMont.adx.mm Impl.Rsa.X86_64.CrtIfma.wideCall Impl.Rsa.X86_64.CrtIfma.twoCall Impl.Rsa.X86_64.CrtIfma.restCall
 
-materialize_code crtIfma512P := Impl.Rsa.X86_64.CrtIfma.codeP Impl.Rsa.X86_64.CrtIfma.lay2048z CallMont.adx.mm Impl.Rsa.X86_64.CrtIfma.wideCall Impl.Rsa.X86_64.CrtIfma.twoCall
+materialize_code crtIfma512P := Impl.Rsa.X86_64.CrtIfma.codeP Impl.Rsa.X86_64.CrtIfma.lay2048z CallMont.adx.mm Impl.Rsa.X86_64.CrtIfma.wideCall Impl.Rsa.X86_64.CrtIfma.twoCall Impl.Rsa.X86_64.CrtIfma.restCall
 
 end VG.Proof.Rsa.X86_64
