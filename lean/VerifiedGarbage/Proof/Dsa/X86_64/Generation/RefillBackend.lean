@@ -149,11 +149,6 @@ theorem roundCode_depth (v : RoundImpl) : generationDepth (Kernel.called v).run 
   change v.code.x86_64Depth ≤ 120 at hd
   omega_using [hd]
 
-theorem inlineMul_depth (v : RoundImpl) (o a b : Nat) : generationDepth (v.inlineMont.mm o a b) := by
-  unfold generationDepth
-  rw [v.inlineDepth]
-  exact Nat.zero_le _
-
 end VG.Proof.Dsa.X86_64.Generation
 
 end
@@ -686,9 +681,8 @@ open VG VG.X86_64 VG.Impl.Dsa.X86_64 VG.Impl.Dsa.X86_64.Generation VG.Impl.Bignu
 open VG.Impl.Rsa.X86_64
 
 theorem generatorPower_depth (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
-    (hs : generationDepth sq) (hm : ∀ o a b, generationDepth (mul o a b)) :
-    generationDepth (generatorPower sq mul) := by
-  unfold generationDepth at hs hm ⊢
+    (hs : sq.x86_64Depth = 0) (hm : ∀ o a b, (mul o a b).x86_64Depth = 0) :
+    (generatorPower sq mul).x86_64Depth ≤ 0 := by
   unfold generatorPower Core.publicPow PublicPower.power PublicPower.powerCore
     PublicPower.encodedPower PublicPower.expLoop PublicPower.byte PublicPower.window
     PublicPower.squares PublicPower.squaresInit PublicPower.squaresNext
@@ -697,17 +691,18 @@ theorem generatorPower_depth (sq : Prog isa) (mul : Nat → Nat → Nat → Prog
     VG.Impl.Bignum.X86_64.Public.R2Squares.init VG.Impl.Bignum.X86_64.Public.R2Squares.next
   -- one pass: a `rw` for each node of the code read the whole goal again
   simp only [generation_depth_seqs, Code.x86_64Depth, List.foldr_append, List.foldr_cons, List.foldr_nil,
-    Nat.max_le]
+    hs, hm, Nat.max_le]
   and_intros
-  all_goals first | exact hs | apply hm | exact (show 0 ≤ 128 by decide)
+  all_goals exact Nat.le_refl 0
 
 theorem generatorPowerFresh_depth (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
-    (hs : generationDepth sq) (hm : ∀ o a b, generationDepth (mul o a b)) (len : Nat) :
+    (hs : sq.x86_64Depth = 0) (hm : ∀ o a b, (mul o a b).x86_64Depth = 0) (len : Nat) :
     generationDepth (generatorPowerFresh sq mul len) :=
-  (show generationDepth (generatorModulus len) by exact (show 0 ≤ 128 by decide)).seq (generatorPower_depth sq mul hs hm)
+  (show generationDepth (generatorModulus len) by exact (show 0 ≤ 128 by decide)).seq
+    (Nat.le_trans (Nat.add_le_add_right (generatorPower_depth sq mul hs hm) 8) (by decide))
 
 theorem generatorStep_depth (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
-    (hs : generationDepth sq) (hm : ∀ o a b, generationDepth (mul o a b)) (len : Nat) :
+    (hs : sq.x86_64Depth = 0) (hm : ∀ o a b, (mul o a b).x86_64Depth = 0) (len : Nat) :
     generationDepth (generatorStep sq mul len) := by
   have test : generationDepth (.block [.alu .test .rax (.reg .rax)]) := by exact (show 0 ≤ 128 by decide)
   have retry : generationDepth (.block (stackStatus 3)) := by exact (show 0 ≤ 128 by decide)
@@ -918,7 +913,7 @@ theorem generatorPower_safe (sq : Prog isa) (mul : Nat → Nat → Nat → Prog 
 theorem generatorPowerFresh_safe (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
     (hs : generationSafe sq) (hm : ∀ o a b, generationSafe (mul o a b)) (len : Nat) :
     generationSafe (generatorPowerFresh sq mul len) :=
-  (show generationSafe (generatorModulus len) from rfl).seq (generatorPower_safe sq mul hs hm)
+  (show generationSafe (generatorModulus len) from rfl).seq ((generatorPower_safe sq mul hs hm).call _)
 
 theorem generatorStep_safe (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
     (hs : generationSafe sq) (hm : ∀ o a b, generationSafe (mul o a b)) (len : Nat) :
@@ -1209,7 +1204,7 @@ theorem primeSearch_depth {H1 H256 : Stream} (h1 : HashDepth H1) (h256 : HashDep
     (pSearch_depth (pAttempt_depth h1 h256 prime hp pLen qLen) _ _)
 
 theorem generatorSearch_depth (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
-    (hs : generationDepth sq) (hm : ∀ o a b, generationDepth (mul o a b)) (len : Nat) :
+    (hs : sq.x86_64Depth = 0) (hm : ∀ o a b, (mul o a b).x86_64Depth = 0) (len : Nat) :
     callerDepth (generatorSearch sq mul len) :=
   tapeLoop_depth (callerDepth.of (generatorStep_depth sq mul hs hm len)) _ _
 
@@ -1306,7 +1301,7 @@ theorem finish_depth (pLen : Nat) : generationDepth (finish pLen) := by
 
 theorem refillAttempt_depth {H1 H256 : Stream} (h1 : HashDepth H1) (h256 : HashDepth H256)
     (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (prime : Prog isa)
-    (hs : generationDepth sq) (hm : ∀ o a b, generationDepth (mul o a b)) (hp : callerDepth prime)
+    (hs : sq.x86_64Depth = 0) (hm : ∀ o a b, (mul o a b).x86_64Depth = 0) (hp : callerDepth prime)
     (hc : generationDepth (.call checkName (VG.Impl.Dsa.X86_64.Generate.checkParameters sq mul)))
     (pLen qLen : Nat) :
     callerDepth (refillAttempt (checkName := checkName) H1 H256 sq mul prime pLen qLen) := by
@@ -1322,7 +1317,7 @@ theorem refillAttempt_depth {H1 H256 : Stream} (h1 : HashDepth H1) (h256 : HashD
 
 theorem controller_depth {H1 H256 : Stream} (h1 : HashDepth H1) (h256 : HashDepth H256)
     (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (prime : Prog isa)
-    (hs : generationDepth sq) (hm : ∀ o a b, generationDepth (mul o a b)) (hp : callerDepth prime)
+    (hs : sq.x86_64Depth = 0) (hm : ∀ o a b, (mul o a b).x86_64Depth = 0) (hp : callerDepth prime)
     (hc : generationDepth (.call checkName (VG.Impl.Dsa.X86_64.Generate.checkParameters sq mul)))
     (pLen qLen : Nat) :
     callerDepth (controller (checkName := checkName) H1 H256 sq mul prime pLen qLen) := by
@@ -1333,7 +1328,7 @@ theorem controller_depth {H1 H256 : Stream} (h1 : HashDepth H1) (h256 : HashDept
 
 theorem code_depth {H1 H256 : Stream} (h1 : HashDepth H1) (h256 : HashDepth H256)
     (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (prime : Prog isa)
-    (hs : generationDepth sq) (hm : ∀ o a b, generationDepth (mul o a b)) (hp : callerDepth prime)
+    (hs : sq.x86_64Depth = 0) (hm : ∀ o a b, (mul o a b).x86_64Depth = 0) (hp : callerDepth prime)
     (hc : generationDepth (.call checkName (VG.Impl.Dsa.X86_64.Generate.checkParameters sq mul)))
     (pLen qLen : Nat) :
     (Refill.code (checkName := checkName) H1 H256 sq mul prime pLen qLen).x86_64Depth ≤ 568 := by
@@ -1412,7 +1407,7 @@ theorem backend_safe (v1 v256 : MdHash) (v : RoundImpl) (pBytes : Nat) :
 theorem backend_depth (v1 v256 : MdHash) (v : RoundImpl) (pBytes : Nat) :
     (backendCode (checkName := checkName) v1.H.stream v256.H.stream v pBytes).x86_64Depth ≤ 568 :=
   code_depth (checkName := checkName) (hashCode_depth v1) (hashCode_depth v256) _ _ _
-    (inlineMul_depth arith _ _ _) (inlineMul_depth arith) (by
+    (arith.inlineDepth _ _ _) arith.inlineDepth (by
       have := (ProbablePrime.primeTest v).depth
       have : ProbablePrime.stack = 184 := rfl
       show (viaSlot primeSlot _ (ProbablePrime.primeTest v).code).x86_64Depth ≤ 192

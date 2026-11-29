@@ -30,7 +30,7 @@ open VG.Proof.RsaOaep.X86_64 VG.Impl.RsaOaep.X86_64 VG.Impl.Dsa.Generation.Layou
 
 def GenerationGeometry.gWork (p : GenerationGeometry) : List Region :=
   [p.part arithmetic arithmeticBytes, ⟨p.B, Impl.Dsa.Layout.activeBytes⟩,
-    p.part g p.pLen, ⟨p.F, frameBytes⟩]
+    p.part g p.pLen, below p.F 192, ⟨p.F, frameBytes⟩]
 
 theorem GenerationGeometry.parentRoom (p : GenerationGeometry) :
     Impl.Dsa.Layout.activeBytes ≤ usedBytes p.pLen := by
@@ -46,12 +46,13 @@ theorem GenerationGeometry.gWork_separate (p : GenerationGeometry) {d n : Nat}
   have hg := p.small_bound (d := g) (n := p.pLen) (by decide) (by unfold arithmeticBytes; omega_using [pn])
   intro r hr
   simp only [gWork, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl
   · exact p.parts_disjoint hb ha (Or.inl (by unfold g arithmetic at *; omega_using [hn]))
   · simpa [GenerationGeometry.part, off] using
       p.parts_disjoint hb (e := 0) (k := Impl.Dsa.Layout.activeBytes) (by simpa using p.parentRoom)
         (Or.inr (by unfold q Impl.Dsa.Layout.activeBytes at *; omega_using [hd]))
   · exact p.parts_disjoint hb hg (Or.inl hn)
+  · exact (p.stack_part hb).symm
   · exact (p.frame_part hb).symm
 
 theorem GenerationTape.gWork {p : GenerationGeometry} (t : GenerationTape p) :
@@ -59,11 +60,12 @@ theorem GenerationTape.gWork {p : GenerationGeometry} (t : GenerationTape p) :
   have pn : p.pLen ≤ 384 := by rcases p.width with h | h | h <;> omega_using [h]
   intro r hr
   simp only [GenerationGeometry.gWork, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl
   · exact t.part (p.small_bound (by decide) (by rfl))
   · simpa [GenerationGeometry.part, off] using
       t.part (d := 0) (n := Impl.Dsa.Layout.activeBytes) (by simpa using p.parentRoom)
   · exact t.part (p.small_bound (by decide) (by unfold arithmeticBytes; omega_using [pn]))
+  · exact t.stack
   · exact t.frame
 
 end VG.Proof.Dsa.X86_64.Generation
@@ -122,6 +124,7 @@ def GenerationGeometry.generatorPlan (p : GenerationGeometry) (pb eb : List Byte
     frameOutside := p.frame_outside
     frameSeparate := ?_
     hashSeparate := ?_
+    stackSeparate := ?_
     pSeparate := ps
     hSeparate := ps
     eSeparate := es
@@ -130,17 +133,24 @@ def GenerationGeometry.generatorPlan (p : GenerationGeometry) (pb eb : List Byte
     gArithmeticOutside := ?_ }
   · intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact p.frame_part ha
     · simpa [GenerationGeometry.part, off] using p.frame_part parent
     · exact p.frame_part hg
+    · exact p.frame_below
   · intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact p.parts_disjoint hh ha (Or.inl (by decide))
     · simpa [GenerationGeometry.part, GenerationGeometry.hash, off] using
         p.parts_disjoint hh parent (Or.inr (by decide))
     · exact p.parts_disjoint hh hg (Or.inl (by decide))
+    · exact (p.stack_part hh).symm
+  · intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · simpa [GenerationGeometry.part, off] using p.stack_part parent
+    · exact p.stack_part hg
   · intro i hi
     exact out_scr gp (Offset.contains_base _ (by omega_using [hi]) (by omega_using [pn, hi]))
   · intro i hi

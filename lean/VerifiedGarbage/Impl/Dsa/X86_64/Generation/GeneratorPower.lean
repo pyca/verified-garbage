@@ -25,8 +25,9 @@ def generatorPower (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Pr
   Core.publicPow sq mul pWorkspace ⟨.input .g, .pLen⟩ ⟨.input .x, .pLen⟩
     ⟨.local VG.Impl.Dsa.Generation.Layout.g, .pLen⟩
 
-/-- A valid h candidate does not depend on a previous parent workspace. -/
+/-- A valid h candidate does not depend on a previous parent workspace. The
+exponentiation, whose code is the same for every width, is a function. -/
 def generatorPowerFresh (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (len : Nat) : Prog isa :=
-  .seq (generatorModulus len) (generatorPower sq mul)
+  .seq (generatorModulus len) (.call "vg_dsa_generator_power" (generatorPower sq mul))
 
 end VG.Impl.Dsa.X86_64.Generation
