@@ -428,6 +428,11 @@ def tabSelect : List (Prog isa) :=
   [.block [.mov .rax (.mem (hdr sTab)), .store (hdr sEnt) .rax, .alu32 .xor .rax (.reg .rax), .store (hdr sJ) .rax],
     .loop (seqs gatherPass) .ne]
 
+/-- `tabSelect`, its passes included by `sh`. -/
+def tabSelectS (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
+  [.block [.mov .rax (.mem (hdr sTab)), .store (hdr sEnt) .rax, .alu32 .xor .rax (.reg .rax), .store (hdr sJ) .rax],
+    sh "vg_bignum_tab_select" (.loop (seqs gatherPass) .ne)]
+
 /-! ### The selection with AVX2
 
 `gatherPass`'s passes with AVX2: each pass's masks broadcast to whole `ymm`

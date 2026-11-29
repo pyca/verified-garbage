@@ -5,8 +5,9 @@ public import VerifiedGarbage.Impl.Rsa.X86_64.Crt
 /-!
 # DSA multiword arithmetic on x86-64
 
-Internal routines on the shared Montgomery workspace. `mul` is the chosen
-Montgomery implementation; callers must be generic over it so the ADX
+Internal routines on the shared Montgomery workspace. `sh` is how code
+without multiplications that others use too is included (`R2Words`): in place,
+or by a call. `mul` is the chosen Montgomery implementation; callers must be generic over it so the ADX
 implementation propagates to DSA too. The workspace has eight arrays and
 the sixteen-entry exponentiation table used by RSA's private operation.
 
@@ -30,20 +31,21 @@ def zero (a : Nat) : Prog isa := Crt.zeroArr a
 /-- Load a nonempty big-endian component, zeroing the padding and unused
 high limbs. All DSA components have positive public widths; empty digests
 are handled separately by reduce. The source is in the parent header. -/
-def load (a ptr len : Nat) : Prog isa := seqs (Crt.loadArr a ptr len)
+def load (a ptr len : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  sh s!"vg_dsa_load_{a}_{ptr}_{len}" (seqs (Crt.loadArr a ptr len))
 
 /-- Store an array as big-endian bytes. The output length is positive and
 fits in the array; the pointer and length are in the parent header. -/
-def store (a ptr len : Nat) : Prog isa := seqs [
+def store (a ptr len : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := sh s!"vg_dsa_store_{a}_{ptr}_{len}" (seqs [
   .block [.mov .rax (.mem (hdr Crt.sLink)), .mov .rsi (.mem (Crt.ws .rax ptr)),
     .mov .rcx (.mem (Crt.ws .rax len)), .mov .rbx (.mem (hdr (sArr a))),
     .mov .r15 (.imm (-1))],
-  storeBE]
+  storeBE])
 
 /-- Set an array to a small ordinary value, clearing the high limbs. -/
-def small (a : Nat) (v : BitVec 32) : Prog isa :=
-  .seq (.block [.mov .r12 (.mem (hdr sW)), .mov32 .rdx (.imm v), .alu32 .xor .rcx (.reg .rcx)])
-    (setWord a .rcx)
+def small (a : Nat) (v : BitVec 32) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  sh s!"vg_dsa_small_{a}_{v.toNat}" (.seq (.block [.mov .r12 (.mem (hdr sW)), .mov32 .rdx (.imm v),
+    .alu32 .xor .rcx (.reg .rcx)]) (setWord a .rcx))
 
 /-- The number of doublings needed for R²: 128 times the limb width. -/
 def r2Count : List Instr :=
@@ -54,8 +56,8 @@ def r2Count : List Instr :=
     .alu .add .rcx (.reg .rcx)]
 
 /-- R² by doublings, including moduli with zero high limbs. -/
-def doublingR2 : Prog isa := seqs [
-  small aR2 1, .block r2Count, doubles aN aAcc aTmp aR2 sCnt]
+def doublingR2 (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  sh "vg_dsa_doubling_r2" (seqs [small aR2 1, .block r2Count, doubles aN aAcc aTmp aR2 sCnt])
 
 /-- Public width and modulus address for RSA's setup. -/
 def setupBases : List Instr :=
@@ -67,13 +69,13 @@ def setupTest : List Instr :=
 
 /-- Initialize one and R². RSA's word-step/squaring setup handles nonzero
 high limbs; padded moduli retain the general doubling fallback. -/
-def constants (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  .seq (small aOne 1) (.seq (.block setupBases) (.seq (.block setupTest)
-    (.ite .e doublingR2 (R2Words.choice mul))))
+def constants (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (small aOne 1 sh) (.seq (.block setupBases) (.seq (.block setupTest)
+    (.ite .e (doublingR2 sh) (R2Words.choice mul sh))))
 
 /-- Exponentiate an encoded base with accumulator R, squaring by `sq`, then decode. -/
-def encodedPower (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (exp expLen : Nat) : Prog isa :=
-  .seq (seqs (Crt.expLoopS sq mul Crt.tabSelect exp expLen)) (mul aY aY aOne)
+def encodedPower (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (exp expLen : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (seqs (Crt.expLoopS sq mul (Crt.tabSelectS sh) exp expLen)) (mul aY aY aOne)
 
 /-- Convert the loaded base and accumulator to Montgomery representation. -/
 def encodePower (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
@@ -82,14 +84,14 @@ def encodePower (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
 
 /-- Encode the loaded base, run the fixed-window exponentiation and decode
 its result. R² and the number one have already been initialized. -/
-def powerCore (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (exp expLen : Nat) : Prog isa :=
-  .seq (encodePower mul) (encodedPower sq mul exp expLen)
+def powerCore (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (exp expLen : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (encodePower mul) (encodedPower sq mul exp expLen sh)
 
 /-- Exponentiation of an ordinary base. The base fits the limb width but
 need not be below m. aY receives the ordinary, reduced result. Exponent
 and base lengths are positive. -/
-def power (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (base baseLen exp expLen : Nat) : Prog isa :=
-  .seq (constants mul) (.seq (load aX base baseLen) (powerCore sq mul exp expLen))
+def power (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (base baseLen exp expLen : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (constants mul sh) (.seq (load aX base baseLen sh) (powerCore sq mul exp expLen sh))
 
 /-- Four Montgomery steps: encode both operands, multiply, and decode. -/
 def productCore (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
@@ -98,9 +100,9 @@ def productCore (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
 
 /-- An ordinary modular product. Both input values fit the limb width;
 neither must be below the modulus. -/
-def product (mul : Nat → Nat → Nat → Prog isa) (a aLen b bLen : Nat) : Prog isa := seqs [
-  constants mul,
-  load aX a aLen, load aXm b bLen,
+def product (mul : Nat → Nat → Nat → Prog isa) (a aLen b bLen : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
+  constants mul sh,
+  load aX a aLen sh, load aXm b bLen sh,
   productCore mul]
 
 /-- The arithmetic part of a byte step; array 1 contains the byte and
@@ -127,11 +129,11 @@ def reduceByte (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
   .block reduceCount]
 
 /-- Prepare 256R for byte reduction and clear the accumulator and byte array. -/
-def reduceSetup (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
-  constants mul,
+def reduceSetup (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
+  constants mul sh,
   mul aR2 aR2 aOne,
   .block [.mov32 .rcx (.imm 8)],
-  doubles aN aAcc aTmp aR2 sCnt,
+  sh "vg_bignum_doubles_r2" (doubles aN aAcc aTmp aR2 sCnt),
   zero aY, zero aX]
 
 /-- Load the source pointer and public length into the child workspace. -/
@@ -144,8 +146,8 @@ def reduceInit (ptr len : Nat) : List Instr :=
 empty input. Unlike RSA CRT reduction this does not assume m divides
 another modulus, which is essential for reducing a DSA p-residue modulo q.
 The ordinary result is in aY; the input pointer and length are parent slots. -/
-def reduce (mul : Nat → Nat → Nat → Prog isa) (ptr len : Nat) : Prog isa :=
-  .seq (reduceSetup mul) (seqs [
+def reduce (mul : Nat → Nat → Nat → Prog isa) (ptr len : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (reduceSetup mul sh) (seqs [
     .block (reduceInit ptr len),
     .ite .e (.block []) (.loop (reduceByte mul) .ne)])
 

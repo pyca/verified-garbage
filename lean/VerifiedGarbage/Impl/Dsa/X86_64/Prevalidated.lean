@@ -21,23 +21,23 @@ def validateEntry : List Instr :=
     .store (initial .signature) .r8,
     .store (initial .digest) .rax, .store (initial .digestLen) .rax] : List Instr) ++ keyPointers
 
-def validate (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
+def validate (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
   .block validateEntry,
-  Checks.domainShape,
+  Checks.domainShape sh,
   .ite .e (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ exit)) (seqs [
-    workspaces, Checks.publicKey sq mul, .block result])]
+    workspaces, Checks.publicKey sq mul sh, .block result])]
 
 /-- Rebuild q−2 in this call's workspace; validation is a precondition on the
 immutable key bytes, never a flag recovered from scratch. -/
-def compute (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
-  Checks.modulusMinus qWorkspace 2 (Core.scalar qMinusTwo),
-  Checks.range qWorkspace Core.signatureR, Checks.range qWorkspace Core.signatureS,
-  Core.verify sq mul, Checks.equal (Core.scalar u) Core.signatureR]
+def compute (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
+  Checks.modulusMinus qWorkspace 2 (Core.scalar qMinusTwo) sh,
+  Checks.range qWorkspace Core.signatureR (sh := sh), Checks.range qWorkspace Core.signatureS (sh := sh),
+  Core.verify sq mul sh, Checks.equal (Core.scalar u) Core.signatureR]
 
-def verify (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
+def verify (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
   .block verifyEntry,
-  Checks.domainShape,
+  Checks.domainShape sh,
   .ite .e (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ exit)) (seqs [
-    workspaces, compute sq mul, .block result])]
+    workspaces, compute sq mul sh, .block result])]
 
 end VG.Impl.Dsa.X86_64.Prevalidated

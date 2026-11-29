@@ -33,25 +33,25 @@ def validateEntry : List Instr :=
     .store (initial .p) .rdi, .store (initial .pLen) .rdx, .store (initial .qLen) .rcx] : List Instr) ++
   keyPointers ++ ([.mov .rax (.mem (initial .x)), .store (initial .nonce) .rax] : List Instr)
 
-def validate (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
+def validate (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
   .block validateEntry,
-  Checks.domainShape,
+  Checks.domainShape sh,
   .ite .e (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ exit)) (seqs [
-    workspaces, Checks.signingKey sq mul, Checks.privateKey sq mul, .block result])]
+    workspaces, Checks.signingKey sq mul sh, Checks.privateKey sq mul sh, .block result])]
 
 /-- Rebuild q−2 in this call's workspace and check the nonce's range;
 validation is a precondition on the immutable key bytes, never a flag
 recovered from scratch. -/
-def compute (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
-  Checks.modulusMinus qWorkspace 2 (Core.scalar qMinusTwo),
-  Checks.range qWorkspace Core.nonce,
-  Core.sign sq mul, Checks.zero (Core.scalar r) true, Checks.zero (Core.scalar s) true]
+def compute (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
+  Checks.modulusMinus qWorkspace 2 (Core.scalar qMinusTwo) sh,
+  Checks.range qWorkspace Core.nonce (sh := sh),
+  Core.sign sq mul sh, Checks.zero (Core.scalar r) true, Checks.zero (Core.scalar s) true]
 
-def sign (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
+def sign (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
   .block signEntry,
-  Checks.domainShape,
+  Checks.domainShape sh,
   .ite .e signFailure (seqs [
-    workspaces, compute sq mul,
+    workspaces, compute sq mul sh,
     writeScalar r false, writeScalar s true, .block result])]
 
 end VG.Impl.Dsa.X86_64.PrevalidatedSign

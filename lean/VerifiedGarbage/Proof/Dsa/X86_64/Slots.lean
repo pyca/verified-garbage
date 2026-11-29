@@ -198,26 +198,26 @@ theorem OuterOk.of_eval {k stack : Nat} {nm ns : String} {c : Prog isa} (h : out
 slots by, and of the complete entry points that call three of them, for the
 implementation with the name suffix `sfx`, for the kernel: one evaluation. -/
 noncomputable def entriesOk (k : Nat) (sfx nm ns : String) (bm bs : Prog isa) : Bool :=
-  entryOk k 24 0 40 "vg_dsa_validate_public_key_shared" Prevalidated.validate nm ns bm bs &&
-  entryOk k 56 4 72 "vg_dsa_verify_prevalidated_shared" Prevalidated.verify nm ns bm bs &&
-  entryOk k 24 0 40 "vg_dsa_validate_private_key_shared" PrevalidatedSign.validate nm ns bm bs &&
-  entryOk k 40 3 56 "vg_dsa_derive_key_shared" Generate.deriveKey nm ns bm bs &&
-  entryOkM k 56 5 72 "vg_dsa_sign_prevalidated_shared" PrevalidatedSign.sign nm ns bm bs &&
-  entryOkM k 56 0 72 "vg_dsa_check_parameters_shared" Generate.checkParameters nm ns bm bs &&
-  entryOkM k 56 3 72 "vg_dsa_derive_key_checked_shared" Generate.deriveChecked nm ns bm bs &&
+  entryOk k 24 0 40 "vg_dsa_validate_public_key_shared" (Prevalidated.validate (sh := .call)) nm ns bm bs &&
+  entryOk k 56 4 72 "vg_dsa_verify_prevalidated_shared" (Prevalidated.verify (sh := .call)) nm ns bm bs &&
+  entryOk k 24 0 40 "vg_dsa_validate_private_key_shared" (PrevalidatedSign.validate (sh := .call)) nm ns bm bs &&
+  entryOk k 40 3 56 "vg_dsa_derive_key_shared" (Generate.deriveKey (sh := .call)) nm ns bm bs &&
+  entryOkM k 56 5 72 "vg_dsa_sign_prevalidated_shared" (PrevalidatedSign.sign (sh := .call)) nm ns bm bs &&
+  entryOkM k 56 0 72 "vg_dsa_check_parameters_shared" (Generate.checkParameters (sh := .call)) nm ns bm bs &&
+  entryOkM k 56 3 72 "vg_dsa_derive_key_checked_shared" (Generate.deriveChecked (sh := .call)) nm ns bm bs &&
   outerOk k 328 nm ns (RandomSign.code ("vg_dsa_sign_prevalidated" ++ sfx) (Fn.signerS nm ns bm bs)) &&
   outerOk k 328 nm ns (GenerateKey.code ("vg_dsa_check_parameters" ++ sfx) ("vg_dsa_derive_key_checked" ++ sfx)
     (Fn.checkS nm ns bm bs) (Fn.deriveCheckedS nm ns bm bs))
 
 /-- What `entriesOk` shows. -/
 structure EntriesOk (k : Nat) (sfx nm ns : String) (bm bs : Prog isa) : Prop where
-  validate : EntryOk k 24 0 40 "vg_dsa_validate_public_key_shared" Prevalidated.validate nm ns bm bs
-  verify : EntryOk k 56 4 72 "vg_dsa_verify_prevalidated_shared" Prevalidated.verify nm ns bm bs
-  validatePrivate : EntryOk k 24 0 40 "vg_dsa_validate_private_key_shared" PrevalidatedSign.validate nm ns bm bs
-  derive : EntryOk k 40 3 56 "vg_dsa_derive_key_shared" Generate.deriveKey nm ns bm bs
-  sign : EntryOkM k 56 5 72 "vg_dsa_sign_prevalidated_shared" PrevalidatedSign.sign nm ns bm bs
-  parameters : EntryOkM k 56 0 72 "vg_dsa_check_parameters_shared" Generate.checkParameters nm ns bm bs
-  deriveChecked : EntryOkM k 56 3 72 "vg_dsa_derive_key_checked_shared" Generate.deriveChecked nm ns bm bs
+  validate : EntryOk k 24 0 40 "vg_dsa_validate_public_key_shared" (Prevalidated.validate (sh := .call)) nm ns bm bs
+  verify : EntryOk k 56 4 72 "vg_dsa_verify_prevalidated_shared" (Prevalidated.verify (sh := .call)) nm ns bm bs
+  validatePrivate : EntryOk k 24 0 40 "vg_dsa_validate_private_key_shared" (PrevalidatedSign.validate (sh := .call)) nm ns bm bs
+  derive : EntryOk k 40 3 56 "vg_dsa_derive_key_shared" (Generate.deriveKey (sh := .call)) nm ns bm bs
+  sign : EntryOkM k 56 5 72 "vg_dsa_sign_prevalidated_shared" (PrevalidatedSign.sign (sh := .call)) nm ns bm bs
+  parameters : EntryOkM k 56 0 72 "vg_dsa_check_parameters_shared" (Generate.checkParameters (sh := .call)) nm ns bm bs
+  deriveChecked : EntryOkM k 56 3 72 "vg_dsa_derive_key_checked_shared" (Generate.deriveChecked (sh := .call)) nm ns bm bs
   randomSign : OuterOk k 328 nm ns (RandomSign.code ("vg_dsa_sign_prevalidated" ++ sfx) (Fn.signerS nm ns bm bs))
   generateKey : OuterOk k 328 nm ns (GenerateKey.code ("vg_dsa_check_parameters" ++ sfx)
     ("vg_dsa_derive_key_checked" ++ sfx) (Fn.checkS nm ns bm bs) (Fn.deriveCheckedS nm ns bm bs))
@@ -244,8 +244,8 @@ theorem prevalidatedSignSat72 : ∃ s, (signContractWith Spec.Dsa.validatePrivat
 the squaring `ns` (`Fn.signerS`) meets its contract with their addresses
 public, in 72 bytes of stack. -/
 theorem signer_verified (M : Mont) (Sq : MontS) {k : Nat} {nm ns : String} {bm bs : Prog isa}
-    (e : EntryOkM k 56 5 72 "vg_dsa_sign_prevalidated_shared" PrevalidatedSign.sign nm ns bm bs)
-    (hin : (Fn.slotBody 5 PrevalidatedSign.sign nm ns bm bs).inlineAll = PrevalidatedSign.sign Sq.mm M.mm)
+    (e : EntryOkM k 56 5 72 "vg_dsa_sign_prevalidated_shared" (PrevalidatedSign.sign (sh := .call)) nm ns bm bs)
+    (hin : (Fn.slotBody 5 (PrevalidatedSign.sign (sh := .call)) nm ns bm bs).inlineAll = PrevalidatedSign.sign Sq.mm M.mm)
     (hmx : (PrevalidatedSign.sign Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
     Verified target (Fn.signerS nm ns bm bs)
       (signContractWith Spec.Dsa.validatePrivateKeyBytes (abi.withFns [nm, ns]) 72) := by
@@ -298,8 +298,8 @@ theorem parametersSat72 : ∃ s, (Proof.Dsa.checkParametersContract abi 72).pre 
 
 /-- The checks of the parameters over `nm` and `ns` (`Fn.checkS`), as `signer_verified`. -/
 theorem parameters_verified (M : Mont) (Sq : MontS) {k : Nat} {nm ns : String} {bm bs : Prog isa}
-    (e : EntryOkM k 56 0 72 "vg_dsa_check_parameters_shared" Generate.checkParameters nm ns bm bs)
-    (hin : (Fn.slotBody 0 Generate.checkParameters nm ns bm bs).inlineAll = Generate.checkParameters Sq.mm M.mm)
+    (e : EntryOkM k 56 0 72 "vg_dsa_check_parameters_shared" (Generate.checkParameters (sh := .call)) nm ns bm bs)
+    (hin : (Fn.slotBody 0 (Generate.checkParameters (sh := .call)) nm ns bm bs).inlineAll = Generate.checkParameters Sq.mm M.mm)
     (hmx : (Generate.checkParameters Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
     Verified target (Fn.checkS nm ns bm bs) (Proof.Dsa.checkParametersContract (abi.withFns [nm, ns]) 72) := by
   have hb := parameters_slot_verified (fns := [nm, ns]) M Sq e.inl
@@ -340,8 +340,8 @@ theorem deriveCheckedSat72 : ∃ s, (Spec.Dsa.deriveKeyDomainCheckedContract abi
 /-- The derivation from checked parameters over `nm` and `ns`
 (`Fn.deriveCheckedS`), as `signer_verified`. -/
 theorem deriveChecked_verified (M : Mont) (Sq : MontS) {k : Nat} {nm ns : String} {bm bs : Prog isa}
-    (e : EntryOkM k 56 3 72 "vg_dsa_derive_key_checked_shared" Generate.deriveChecked nm ns bm bs)
-    (hin : (Fn.slotBody 3 Generate.deriveChecked nm ns bm bs).inlineAll = Generate.deriveChecked Sq.mm M.mm)
+    (e : EntryOkM k 56 3 72 "vg_dsa_derive_key_checked_shared" (Generate.deriveChecked (sh := .call)) nm ns bm bs)
+    (hin : (Fn.slotBody 3 (Generate.deriveChecked (sh := .call)) nm ns bm bs).inlineAll = Generate.deriveChecked Sq.mm M.mm)
     (hmx : (Generate.deriveChecked Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
     Verified target (Fn.deriveCheckedS nm ns bm bs)
       (Spec.Dsa.deriveKeyDomainCheckedContract (abi.withFns [nm, ns]) 72) := by
@@ -395,13 +395,13 @@ structure SlotBackend where
   M : Mont
   Sq : MontS
   checks : entriesOk backend.level.level backend.suffix backend.nm backend.ns backend.bm backend.bs = true
-  validateIn : (Fn.slotBody 0 Prevalidated.validate backend.nm backend.ns backend.bm backend.bs).inlineAll =
+  validateIn : (Fn.slotBody 0 (Prevalidated.validate (sh := .call)) backend.nm backend.ns backend.bm backend.bs).inlineAll =
     Prevalidated.validate Sq.mm M.mm
-  verifyIn : (Fn.slotBody 4 Prevalidated.verify backend.nm backend.ns backend.bm backend.bs).inlineAll =
+  verifyIn : (Fn.slotBody 4 (Prevalidated.verify (sh := .call)) backend.nm backend.ns backend.bm backend.bs).inlineAll =
     Prevalidated.verify Sq.mm M.mm
-  validatePrivateIn : (Fn.slotBody 0 PrevalidatedSign.validate backend.nm backend.ns backend.bm backend.bs).inlineAll =
+  validatePrivateIn : (Fn.slotBody 0 (PrevalidatedSign.validate (sh := .call)) backend.nm backend.ns backend.bm backend.bs).inlineAll =
     PrevalidatedSign.validate Sq.mm M.mm
-  deriveIn : (Fn.slotBody 3 Generate.deriveKey backend.nm backend.ns backend.bm backend.bs).inlineAll =
+  deriveIn : (Fn.slotBody 3 (Generate.deriveKey (sh := .call)) backend.nm backend.ns backend.bm backend.bs).inlineAll =
     Generate.deriveKey Sq.mm M.mm
   validateMx : (Prevalidated.validate Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true
   verifyMx : (Prevalidated.verify Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true
@@ -437,7 +437,7 @@ theorem verify_scrubbed (A : SlotBackend) :
   have e := A.ok.verify
   have hb := prevalidated_slot_verified (fns := [A.nm, A.ns]) A.M A.Sq e.inl
     (by simp only [List.length_cons, List.length_nil]; decide) A.verifyIn A.verifyMx
-  have hw : Verified target (Fn.slotted 56 4 "vg_dsa_verify_prevalidated_shared" Prevalidated.verify A.nm A.ns A.bm A.bs)
+  have hw : Verified target (Fn.slotted 56 4 "vg_dsa_verify_prevalidated_shared" (Prevalidated.verify (sh := .call)) A.nm A.ns A.bm A.bs)
       (Spec.Dsa.verifyPrevalidatedContract (abi.withFns [A.nm, A.ns]) 72) :=
     Verified.forwardS (sig := Spec.Dsa.verifySig) (bytes := 56) hb (by decide)
       (by simp only [List.length_cons, List.length_nil]; decide) (by decide) e.sp e.depth
@@ -485,7 +485,7 @@ theorem validatePublic_scrubbed (A : SlotBackend) :
   have e := A.ok.validate
   have hb := validating_slot_verified (fns := [A.nm, A.ns]) A.M A.Sq e.inl
     (by simp only [List.length_cons, List.length_nil]; decide) A.validateIn A.validateMx
-  have hw : Verified target (Fn.slotted 24 0 "vg_dsa_validate_public_key_shared" Prevalidated.validate A.nm A.ns A.bm A.bs)
+  have hw : Verified target (Fn.slotted 24 0 "vg_dsa_validate_public_key_shared" (Prevalidated.validate (sh := .call)) A.nm A.ns A.bm A.bs)
       (Spec.Dsa.validatePublicKeyContract (abi.withFns [A.nm, A.ns]) 40) :=
     Verified.forwardS (sig := Spec.Dsa.validatePublicKeySig) (bytes := 24) hb (by decide)
       (by simp only [List.length_cons, List.length_nil]; decide) (by decide) e.sp e.depth
@@ -525,7 +525,7 @@ theorem validatePrivate_scrubbed (A : SlotBackend) :
   have e := A.ok.validatePrivate
   have hb := validating_private_slot_verified (fns := [A.nm, A.ns]) A.M A.Sq e.inl
     (by simp only [List.length_cons, List.length_nil]; decide) A.validatePrivateIn A.validatePrivateMx
-  have hw : Verified target (Fn.slotted 24 0 "vg_dsa_validate_private_key_shared" PrevalidatedSign.validate A.nm A.ns A.bm A.bs)
+  have hw : Verified target (Fn.slotted 24 0 "vg_dsa_validate_private_key_shared" (PrevalidatedSign.validate (sh := .call)) A.nm A.ns A.bm A.bs)
       (Spec.Dsa.validatePrivateKeyContract (abi.withFns [A.nm, A.ns]) 40) :=
     Verified.forwardS (sig := Spec.Dsa.validatePrivateKeySig) (bytes := 24) hb (by decide)
       (by simp only [List.length_cons, List.length_nil]; decide) (by decide) e.sp e.depth
@@ -565,7 +565,7 @@ theorem deriveKey_scrubbed (A : SlotBackend) :
   have e := A.ok.derive
   have hb := derive_slot_verified (fns := [A.nm, A.ns]) A.M A.Sq e.inl
     (by simp only [List.length_cons, List.length_nil]; decide) A.deriveIn A.deriveMx
-  have hw : Verified target (Fn.slotted 40 3 "vg_dsa_derive_key_shared" Generate.deriveKey A.nm A.ns A.bm A.bs)
+  have hw : Verified target (Fn.slotted 40 3 "vg_dsa_derive_key_shared" (Generate.deriveKey (sh := .call)) A.nm A.ns A.bm A.bs)
       (Spec.Dsa.deriveKeyContract (abi.withFns [A.nm, A.ns]) 56) :=
     Verified.forwardS (sig := Spec.Dsa.deriveKeySig) (bytes := 40) hb (by decide)
       (by simp only [List.length_cons, List.length_nil]; decide) (by decide) e.sp e.depth
