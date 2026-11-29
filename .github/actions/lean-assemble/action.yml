@@ -3,11 +3,8 @@ description: >
   After `lean-setup` and `lean-mathlib`, with the shards' outputs (if any)
   downloaded to `$RUNNER_TEMP/lean-build`: adds them to `lean/.lake/build`,
   checks every proof (and the axiom audit), and that the generated Rust is up
-  to date. In the merge queue it collects what it built
-  (`$RUNNER_TEMP/lean-build-final-<id>.tar.zst` and
-  `lean-times-final-<id>.json`), which the job then uploads, for the push to
-  main to reuse (not here: a composite action's steps have no timeouts);
-  on main it saves the build and its manifest. Several jobs may run
+  to date. In the merge queue it uploads what it built, for the push to main
+  to reuse; on main it saves the build and its manifest. Several jobs may run
   it in one run (see `lean-shard` in ci.yml): everything it does is
   idempotent, and its artifacts are named after `id`.
 
@@ -64,6 +61,16 @@ runs:
         cd .lake/build
         find . -type f -newer "$RUNNER_TEMP/before-assembly" -printf '%P\n' \
           | tar --zstd -cf "$RUNNER_TEMP/lean-build-final-$ID.tar.zst" -T -
+    - if: ${{ github.event_name == 'merge_group' }}
+      uses: ./.github/actions/upload-artifact
+      with:
+        name: lean-build-final-${{ inputs.id }}
+        path: |
+          ${{ runner.temp }}/lean-build-final-${{ inputs.id }}.tar.zst
+          ${{ runner.temp }}/lean-times-final-${{ inputs.id }}.json
+        compression-level: 0
+        retention-days: 1
+        if-no-files-found: error
     # Only main saves. A pull request restores its own branch's caches
     # before main's, so an entry it saved would win over main's newer one
     # after it merges main, and it would re-prove everything main changed

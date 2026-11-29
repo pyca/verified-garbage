@@ -4,10 +4,10 @@ description: >
   sometimes times out (`Failed to FinalizeArtifact: … ETIMEDOUT`), which
   failed a merge queue run whose every test had passed; a later attempt
   replaces whatever the failed one left (`overwrite`). A composite action's
-  steps take no `timeout-minutes`, so every step that uses this has one of
-  its own, for all the attempts: 10 minutes, unless its job has less, is
-  enough for each attempt to stall (at most 2 minutes, below) and for the
-  waits between them; an upload that works takes seconds. Every job uploads
+  steps take no `timeout-minutes`, so a workflow's step that uses this has
+  one, for all the attempts: 10 minutes, unless its job has less, is enough
+  for each attempt to stall (at most 2 minutes, below) and for the waits
+  between them; an upload that works takes seconds. Every job uploads
   through this, but `all-green`'s metrics, which it uploads without a
   checkout and whose failure it ignores.
 

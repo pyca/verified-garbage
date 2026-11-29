@@ -148,18 +148,6 @@ jobs:
           cache-key: ${{ steps.prepare.outputs.cache-primary-key }}
           manifest-cache: ${{ steps.keys.outputs.manifest-cache }}
           manifest-cache-prefix: ${{ steps.keys.outputs.manifest-cache-prefix }}
-      # What `lean-assemble` built, for the push to main to reuse.
-      - if: ${{ steps.here.outputs.build == 'true' && github.event_name == 'merge_group' }}
-        uses: ./.github/actions/upload-artifact
-        timeout-minutes: 10
-        with:
-          name: lean-build-final-lean
-          path: |
-            ${{ runner.temp }}/lean-build-final-lean.tar.zst
-            ${{ runner.temp }}/lean-times-final-lean.json
-          compression-level: 0
-          retention-days: 1
-          if-no-files-found: error
 
   # Each shard uploads its outputs, then lists the run's artifacts; one that
   # finds every shard's assembles them (`lean-assemble`), on the runner it
@@ -308,18 +296,6 @@ jobs:
           cache-key: ${{ steps.prepare.outputs.cache-primary-key }}
           manifest-cache: ${{ needs.lean.outputs.manifest-cache }}
           manifest-cache-prefix: ${{ needs.lean.outputs.manifest-cache-prefix }}
-      # What `lean-assemble` built, for the push to main to reuse.
-      - if: ${{ steps.all-uploaded.outputs.all == 'true' && github.event_name == 'merge_group' }}
-        uses: ./.github/actions/upload-artifact
-        timeout-minutes: 10
-        with:
-          name: lean-build-final-${{ matrix.shard }}
-          path: |
-            ${{ runner.temp }}/lean-build-final-${{ matrix.shard }}.tar.zst
-            ${{ runner.temp }}/lean-times-final-${{ matrix.shard }}.json
-          compression-level: 0
-          retention-days: 1
-          if-no-files-found: error
       # Last: only once every check of the whole build has passed.
       - name: Record that this shard assembled the build
         if: ${{ steps.all-uploaded.outputs.all == 'true' }}
@@ -1440,18 +1416,6 @@ jobs:
           cache-key: ${{ steps.prepare.outputs.cache-primary-key }}
           manifest-cache: ${{ needs.lean.outputs.manifest-cache }}
           manifest-cache-prefix: ${{ needs.lean.outputs.manifest-cache-prefix }}
-      # What `lean-assemble` built, for the push to main to reuse.
-      - if: ${{ steps.check.outputs.assemble == 'true' && github.event_name == 'merge_group' }}
-        uses: ./.github/actions/upload-artifact
-        timeout-minutes: 10
-        with:
-          name: lean-build-final-all-green
-          path: |
-            ${{ runner.temp }}/lean-build-final-all-green.tar.zst
-            ${{ runner.temp }}/lean-times-final-all-green.json
-          compression-level: 0
-          retention-days: 1
-          if-no-files-found: error
       # Last, whatever the run's outcome, and never failing or holding it up
       # (each bounded, and a failure or timeout of either is ignored): what
       # the run did and how long it took, kept for later analysis
