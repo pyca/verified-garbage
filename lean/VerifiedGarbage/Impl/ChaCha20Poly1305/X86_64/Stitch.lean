@@ -374,22 +374,33 @@ def restT (vl : Bool) : Prog isa :=
     (.seq (.block [.alu .cmp .rdx (.imm 128)]) (.ite .b (tailS false false) (tailS true false)))
     (.seq (.block (padIns .rax 19 ++ ([.alu .cmp .rdx (.imm 448)] : List Instr))) (.ite .b (tailK vl) (.block leave))))
 
-/-- The whole chunks of at least 512 bytes of data, and the rest if at most
-256 bytes. -/
-def bulk (vl : Bool) : Prog isa :=
-  .seq (.block enter)
-  (.seq (firstChunk vl)
-  (.seq (.ite .b (.block []) (.loop (chunk vl false) .ae))
-    (restT vl)))
+/-- The whole chunks after the first, and the rest. -/
+def rest (vl : Bool) : Prog isa :=
+  .seq (.ite .b (.block []) (.loop (chunk vl false) .ae)) (restT vl)
 
-/-- As `bulk`, after the first 448 bytes are encrypted from the prologue's
+/-- The name of `rest` as a function. -/
+def restName (vl : Bool) : String :=
+  "vg_chacha20_poly1305_seal_rest" ++ (if vl then "_avx512vl" else "_avx2")
+
+/-- The whole chunks of at least 512 bytes of data, and the rest if at most
+256 bytes, with `r` for all but the first chunk. -/
+def bulkWith (r : Prog isa) (vl : Bool) : Prog isa :=
+  .seq (.block enter) (.seq (firstChunk vl) r)
+
+/-- As `bulkWith`, after the first 448 bytes are encrypted from the prologue's
 keystream (`rsi` at them): the first chunk absorbs them, and the rest is as
-`bulk`'s. -/
-def bulkP (vl : Bool) : Prog isa :=
-  .seq (.block enter)
-  (.seq (chunk vl true)
-  (.seq (.ite .b (.block []) (.loop (chunk vl false) .ae))
-    (restT vl)))
+`bulkWith`'s. -/
+def bulkPWith (r : Prog isa) (vl : Bool) : Prog isa :=
+  .seq (.block enter) (.seq (chunk vl true) r)
+
+/-- `bulkWith` and `bulkPWith`, with `rest` inline: what they run, which the
+proofs are about. -/
+abbrev bulk (vl : Bool) : Prog isa := bulkWith (rest vl) vl
+abbrev bulkP (vl : Bool) : Prog isa := bulkPWith (rest vl) vl
+
+/-- `bulkWith` and `bulkPWith`, calling `rest`, a function they share. -/
+def bulkC (vl : Bool) : Prog isa := bulkWith (.call (restName vl) (rest vl)) vl
+def bulkPC (vl : Bool) : Prog isa := bulkPWith (.call (restName vl) (rest vl)) vl
 
 /-- The data and the ciphertext to absorb when there are no whole chunks:
 all of it. -/
@@ -399,7 +410,7 @@ def whole : List Instr := [.mov .rbx (.reg .r14), .mov .rbp (.reg .r13)]
 the whole chunks, and the rest if at most 256 bytes, by `bulk`. -/
 def bigS (vl : Bool) : Prog isa :=
   .seq (.block (cryptArgs ++ ([.alu .cmp .rdx (.imm 512)] : List Instr)))
-    (.ite .b (.block whole) (bulk vl))
+    (.ite .b (.block whole) (bulkC vl))
 
 /-- After `enter`, with no whole chunk after the first 448 bytes: the rest
 (1 to 512 bytes) encrypted while they are absorbed, by `tailS` (up to 128
@@ -417,7 +428,7 @@ prologue computed: those by `cryptPre`, then the whole chunks after them by
 def preS (x : ChaCha20.X86_64.Callee) : Prog isa :=
   .seq (cryptPre x.fold x.pass x.wide false)
   (.seq (.block [.mov .rsi (.reg .r14), .alu .cmp .rdx (.imm 513)])
-    (.ite .b (.seq (.block enter) (tailP x.vl)) (bulkP x.vl)))
+    (.ite .b (.seq (.block enter) (tailP x.vl)) (bulkPC x.vl)))
 
 /-! ### `open`'s prologue
 

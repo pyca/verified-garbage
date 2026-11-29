@@ -1778,7 +1778,7 @@ theorem bulk_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) (hge : 512
     {key msg : List Byte} (hrep : Repr s.mem (psA c) key msg) :
     WP isa (bulk vl) s fun s' => ∃ T, BulkL c dp L s key msg T s' ∨ BulkT c dp L s key msg T s' := by
   have hLe := hl.L_lt
-  unfold bulk
+  unfold bulk bulkWith
   refine WP.seq (WP.mono (enter_ok hwr hrcx)
     fun s₁ ⟨rdi₁, g₁, rd₁, wr₁, F₁, C₁, sl₁, v12, v13, v14, r8₁, r9₁, r10₁, r11₁, rbx₁, rbp₁⟩ => ?_)
   obtain gk : ∀ r : Reg, r = .rcx ∨ r = .rsi ∨ r = .rsp → s₁.gpr r = s.gpr r := by
