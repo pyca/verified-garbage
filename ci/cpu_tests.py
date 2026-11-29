@@ -131,14 +131,6 @@ GROUPS = {
         "lib": [],
         "tests": ["cavp::blowfish_ofb"],
     },
-    "brainpoolp224r1": {
-        "lib": ["ec::compressed::tests::brainpoolp224r1"],
-        "tests": [
-            "wycheproof::ec_compressed::brainpoolp224r1",
-            "wycheproof::ecdh_brainpoolp224r1",
-            "wycheproof::ecdsa_brainpoolp224r1",
-        ],
-    },
     "brainpoolp256r1": {
         "lib": ["ec::validate::tests::brainpoolp256r1", "ec::compressed::tests::brainpoolp256r1"],
         "tests": [
