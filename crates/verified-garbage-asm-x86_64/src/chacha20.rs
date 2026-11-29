@@ -552,6 +552,14 @@ pub(crate) mod vg_chacha20_poly1305_seal_core;
 pub(crate) mod vg_chacha20_poly1305_seal_ifma_core;
 
 #[rustfmt::skip]
+#[path = "internal/vg_chacha20_poly1305_seal_rest_avx2.rs"]
+pub(crate) mod vg_chacha20_poly1305_seal_rest_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_chacha20_poly1305_seal_rest_avx512vl.rs"]
+pub(crate) mod vg_chacha20_poly1305_seal_rest_avx512vl;
+
+#[rustfmt::skip]
 #[path = "internal/vg_chacha20_poly1305_seal_split_avx512.rs"]
 pub(crate) mod vg_chacha20_poly1305_seal_split_avx512;
 
@@ -582,6 +590,10 @@ pub(crate) mod vg_chacha20_xor_avx512;
 #[rustfmt::skip]
 #[path = "internal/vg_chacha20_xor_avx512vl.rs"]
 pub(crate) mod vg_chacha20_xor_avx512vl;
+
+#[rustfmt::skip]
+#[path = "internal/vg_chacha20_xor_split_avx512.rs"]
+pub(crate) mod vg_chacha20_xor_split_avx512;
 
 #[rustfmt::skip]
 #[path = "internal/vg_chacha20_xor_ssse3.rs"]

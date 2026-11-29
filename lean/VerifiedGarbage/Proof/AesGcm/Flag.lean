@@ -196,7 +196,7 @@ theorem flaggedPowers_congr {t : Nat} {m₁ m₂ : Mem} {p : Addr}
     rw [show (p + 1024 : Addr) = p + BitVec.ofNat 64 1024 from rfl, e]
   refine ⟨?_, fun h8 => AesGcm.preparedPowers8Repr_congr (fun i hi => h i (by omega_using [hi])) (hr.2.1 (ec ▸ h8)),
     fun h16 => AesGcm.preparedPowers16Repr_congr (fun i hi => h i (by omega_using [hi])) (hr.2.2.1 (ec ▸ h16)),
-    fun h48 => AesGcm.preparedPowersRepr_congr (fun i hi => h i (by omega_using [hi])) (hr.2.2.2 (ec ▸ h48))⟩
+    fun h48 => AesGcm.preparedPowersRepr_congr (fun i hi => h i (by omega_using [hi])) (hr.2.2.2.1 (ec ▸ h48)), Proof.Gcm.wide_unfixed⟩
   rw [show (p + 1024 : Addr) = p + BitVec.ofNat 64 1024 from rfl, e]
   exact hr.1
 
@@ -217,7 +217,7 @@ theorem flaggedPowers_of_zeroMem {t : Nat} (ht : t ≤ 48) {m : Mem} {p : Addr}
   ⟨by rw [hc]; exact ht,
     fun _ => AesGcm.preparedPowers8Repr_of (AesGcm.preparedPowers16Repr_of (AesGcm.preparedPowersRepr_of_zeroMem h)),
     fun _ => AesGcm.preparedPowers16Repr_of (AesGcm.preparedPowersRepr_of_zeroMem h),
-    fun _ => AesGcm.preparedPowersRepr_of_zeroMem h⟩
+    fun _ => AesGcm.preparedPowersRepr_of_zeroMem h, Proof.Gcm.wide_unfixed⟩
 
 theorem openToFlaggedPre_local (t pb : Nat) : ∀ vs m₁ m₂, vs.length = (openToPreparedSig.words pb).length →
     (∀ b ∈ Sig.bufs openToPreparedSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →

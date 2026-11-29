@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Sm4.X86_64.Ctr
+public import VerifiedGarbage.Impl.Sm4.X86_64.Shared
 public import VerifiedGarbage.Impl.AesCtr.X86_64.Final
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 
@@ -45,7 +45,7 @@ open VG.Impl.Modes.X86_64 (xorByte)
 internal function of its own, `vg_sm4_ctr_core`, rather than as
 `vg_sm4_ctr`, which also clears what it leaves
 (`Proof.Sm4.X86_64.Scrub.ctr_scrubbed`). -/
-def ctrFramed : Prog isa := Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 ctr
+def ctrFramed : Prog isa := Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Shared.ctr
 
 /-- The arguments to their registers, `r13` and `r14` the data after the
 whole blocks and its length, `r15` `save`, and `rcx` the number of whole

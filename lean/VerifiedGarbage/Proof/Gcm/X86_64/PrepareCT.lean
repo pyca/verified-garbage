@@ -388,7 +388,7 @@ theorem absent_correct (s₀ : State) (hp : flaggedX86_64.pre s₀) :
         Mem.readW_writeW_self64]
       rfl
     refine ⟨⟨fun h => absurd (hc ▸ h) (by decide), fun h => absurd (hc ▸ h) (by decide),
-      fun h => absurd (hc ▸ h) (by decide)⟩, .inl hc, by rw [hc]; decide, ?_⟩
+      fun h => absurd (hc ▸ h) (by decide), wide_unfixed⟩, .inl hc, by rw [hc]; decide, ?_⟩
     simp only [wipePreparedLen_wide, hc]
     exact bytesAt_frame fr (fun r hr => by
       obtain rfl := List.mem_singleton.mp hr
@@ -459,7 +459,7 @@ theorem flagged_correct {n : Nat} (hn : n = 16 ∨ n = 48) {c : Prog isa}
       rw [show 256 + 32 * k + 16 * 1 = 272 + 32 * k by omega_using [], show 2 * k + 2 - 1 = 2 * k + 1 by omega_using []] at p1
       exact ⟨p0, p1⟩
     refine ⟨flagged_gpr hp hm₁ hg₁ (by decide) fr g, keep.trans keep₁,
-      ⟨fun h => pairs 4 ?_, fun h => pairs 8 ?_, fun h => pairs 24 ?_⟩, by rw [hc]; exact .inr (.inr hn), by rw [hc]; omega_using [hn], ?_⟩
+      ⟨fun h => pairs 4 ?_, fun h => pairs 8 ?_, fun h => pairs 24 ?_, wide_unfixed⟩, by rw [hc]; exact .inr (.inr hn), by rw [hc]; omega_using [hn], ?_⟩
     · omega_using [hn]
     · rw [hc] at h; omega_using [hn]
     · rw [hc] at h; omega_using [h]

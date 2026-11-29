@@ -96,6 +96,7 @@ def verifyHash (len : Nat) (wide : Bool) (core : Prog isa) (stack : Nat := 96) :
   scrubAll .sse 32 stack (_root_.VG.Impl.Ecdsa.X86_64.VerifyHash.verifyHash len wide core)
 
 /-- `Fn.verifyHash` for a `core` with EVEX instructions, clearing `zmm16`–`zmm31` too, as emitted: its code, then its cleanup. -/
-def verifyHashEvex (len : Nat) (wide : Bool) (core : Prog isa) : Prog isa := scrubAll .evex 32 96 (_root_.VG.Impl.Ecdsa.X86_64.VerifyHash.verifyHash len wide core)
+def verifyHashEvex (len : Nat) (wide : Bool) (core : Prog isa) (stack : Nat := 96) : Prog isa :=
+  scrubAll .evex 32 stack (_root_.VG.Impl.Ecdsa.X86_64.VerifyHash.verifyHash len wide core)
 
 end VG.Impl.Ecdsa.X86_64.VerifyHash.Fn

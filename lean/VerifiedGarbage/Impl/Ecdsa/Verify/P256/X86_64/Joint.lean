@@ -14,8 +14,13 @@ def jointVerifyP256 : Prog isa :=
   Cfg.jointVerify p256v publicJoint (jointDouble publicJoint.K)
     (.call "vg_p256_jac_add_tail" (PointOps.tailBody publicJoint.K publicJoint.dbl))
 
-def jointVerifyP256Adx : Prog isa :=
-  Cfg.jointVerify p256vx publicJointAdx (jointDouble publicJointAdx.K)
-    (.call "vg_p256_jac_add_tail_adx" (PointOps.tailBody publicJointAdx.K publicJointAdx.dbl))
+/-- The loop over the scalars' digits (`Joint.window`) with BMI2 and ADX, its additions sharing their
+ending: a call of the function that the AVX512_IFMA variant shares. -/
+def windowP256Adx : Prog isa :=
+  .call "vg_p256_joint_adx" (Joint.window publicJointAdx (jointDouble publicJointAdx.K)
+    (.call "vg_p256_jac_add_tail_adx" (PointOps.tailBody publicJointAdx.K publicJointAdx.dbl)))
+
+def jointVerifyP256Adx : Prog isa := Cfg.jointVerifyWith p256vx 
+  (.seq (Joint.prep publicJointAdx (p256vx.sl U) (p256vx.sl V)) windowP256Adx)
 
 end VG.Impl.Ecdsa.Verify.X86_64

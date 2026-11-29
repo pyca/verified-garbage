@@ -131,47 +131,47 @@ abbrev expandKeyCode : Prog isa := Impl.Sm4.X86_64.Fn.keyCall
 
 /-- `vg_sm4_ecb_encrypt`'s code. -/
 abbrev ecbEncryptCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratchWiped 3128 .rcx 390 (Impl.Sm4.X86_64.ecbShared .encrypt)
+  Impl.StackScratch.X86_64.withStackScratchWiped 3128 .rcx 390 (Impl.Sm4.X86_64.Shared.ecb .encrypt)
 
 /-- `vg_sm4_ecb_decrypt`'s code. -/
 abbrev ecbDecryptCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratchWiped 3128 .rcx 390 (Impl.Sm4.X86_64.ecbShared .decrypt)
+  Impl.StackScratch.X86_64.withStackScratchWiped 3128 .rcx 390 (Impl.Sm4.X86_64.Shared.ecb .decrypt)
 
 /-- `vg_sm4_cbc_encrypt_chained`'s code. -/
 abbrev cbcEncryptCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.cbcEncryptChained
+  Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.cbcEncryptChained
 
 /-- `vg_sm4_cbc_decrypt_chained`'s code. -/
 abbrev cbcDecryptCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.cbcDecryptChained
+  Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.cbcDecryptChained
 
 /-- `vg_sm4_cfb128_encrypt`'s code. -/
 abbrev cfbEncryptCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.cfbEncrypt
+  Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.cfbEncrypt
 
 /-- `vg_sm4_cfb128_encrypt_final`'s code. -/
 abbrev cfbEncryptFinalCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.cfbEncryptFinal
+  Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.cfbEncryptFinal
 
 /-- `vg_sm4_cfb128_decrypt`'s code. -/
 abbrev cfbDecryptCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.cfbDecrypt
+  Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.cfbDecrypt
 
 /-- `vg_sm4_cfb128_decrypt_final`'s code. -/
 abbrev cfbDecryptFinalCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.cfbDecryptFinal
+  Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.cfbDecryptFinal
 
 /-- `vg_sm4_ofb`'s code. -/
 abbrev ofbCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.ofb
+  Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.ofb
 
 /-- `vg_sm4_ofb_final`'s code. -/
 abbrev ofbFinalCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.ofbFinal
+  Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.ofbFinal
 
 /-- `vg_sm4_ctr`'s code. -/
 abbrev ctrCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.ctr
+  Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.ctr
 
 /-! ## The functions as emitted -/
 
@@ -188,7 +188,7 @@ theorem expandKey_scrubbed :
 theorem expandKey_spSafe : Impl.Sm4.X86_64.Fn.expandKey.all (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe keyCall_spSafe
 
-theorem ecbEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3128 .rcx 390 (Impl.Sm4.X86_64.ecbShared .encrypt)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem ecbEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3128 .rcx 390 (Impl.Sm4.X86_64.Shared.ecb .encrypt)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- The residue analyses of the functions' code, in one kernel evaluation
@@ -221,7 +221,7 @@ theorem ecbEncrypt_scrubbed :
 theorem ecbEncrypt_spSafe : Impl.Sm4.X86_64.Fn.ecbEncrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe ecbEncrypt_codeSp
 
-theorem ecbDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3128 .rcx 390 (Impl.Sm4.X86_64.ecbShared .decrypt)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem ecbDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3128 .rcx 390 (Impl.Sm4.X86_64.Shared.ecb .decrypt)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.ecbDecryptApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.ecbDecrypt`) meets its contract in
@@ -238,7 +238,7 @@ theorem ecbDecrypt_scrubbed :
 theorem ecbDecrypt_spSafe : Impl.Sm4.X86_64.Fn.ecbDecrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe ecbDecrypt_codeSp
 
-theorem cbcEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.cbcEncryptChained).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem cbcEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.cbcEncryptChained).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.cbcEncryptChainedApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.cbcEncrypt`) meets its contract in
@@ -255,7 +255,7 @@ theorem cbcEncrypt_scrubbed :
 theorem cbcEncrypt_spSafe : Impl.Sm4.X86_64.Fn.cbcEncrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe cbcEncrypt_codeSp
 
-theorem cbcDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.cbcDecryptChained).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem cbcDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.cbcDecryptChained).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.cbcDecryptChainedApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.cbcDecrypt`) meets its contract in
@@ -272,7 +272,7 @@ theorem cbcDecrypt_scrubbed :
 theorem cbcDecrypt_spSafe : Impl.Sm4.X86_64.Fn.cbcDecrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe cbcDecrypt_codeSp
 
-theorem cfbEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.cfbEncrypt).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem cfbEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.cfbEncrypt).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.cfbEncryptApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.cfbEncrypt`) meets its contract in
@@ -289,7 +289,7 @@ theorem cfbEncrypt_scrubbed :
 theorem cfbEncrypt_spSafe : Impl.Sm4.X86_64.Fn.cfbEncrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe cfbEncrypt_codeSp
 
-theorem cfbEncryptFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.cfbEncryptFinal).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem cfbEncryptFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.cfbEncryptFinal).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.cfbEncryptFinalApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.cfbEncryptFinal`) meets its contract in
@@ -306,7 +306,7 @@ theorem cfbEncryptFinal_scrubbed :
 theorem cfbEncryptFinal_spSafe : Impl.Sm4.X86_64.Fn.cfbEncryptFinal.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe cfbEncryptFinal_codeSp
 
-theorem cfbDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.cfbDecrypt).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem cfbDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.cfbDecrypt).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.cfbDecryptApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.cfbDecrypt`) meets its contract in
@@ -323,7 +323,7 @@ theorem cfbDecrypt_scrubbed :
 theorem cfbDecrypt_spSafe : Impl.Sm4.X86_64.Fn.cfbDecrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe cfbDecrypt_codeSp
 
-theorem cfbDecryptFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.cfbDecryptFinal).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem cfbDecryptFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.cfbDecryptFinal).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.cfbDecryptFinalApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.cfbDecryptFinal`) meets its contract in
@@ -340,7 +340,7 @@ theorem cfbDecryptFinal_scrubbed :
 theorem cfbDecryptFinal_spSafe : Impl.Sm4.X86_64.Fn.cfbDecryptFinal.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe cfbDecryptFinal_codeSp
 
-theorem ofb_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.ofb).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem ofb_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.ofb).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.ofbApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.ofb`) meets its contract in
@@ -357,7 +357,7 @@ theorem ofb_scrubbed :
 theorem ofb_spSafe : Impl.Sm4.X86_64.Fn.ofb.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe ofb_codeSp
 
-theorem ofbFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.ofbFinal).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem ofbFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.ofbFinal).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.ofbFinalApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.ofbFinal`) meets its contract in
@@ -374,7 +374,7 @@ theorem ofbFinal_scrubbed :
 theorem ofbFinal_spSafe : Impl.Sm4.X86_64.Fn.ofbFinal.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe ofbFinal_codeSp
 
-theorem ctr_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.ctr).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem ctr_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.ctr).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.ctrApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.ctr`) meets its contract in

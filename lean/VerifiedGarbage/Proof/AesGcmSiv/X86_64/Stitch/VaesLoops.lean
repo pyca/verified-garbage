@@ -343,7 +343,7 @@ theorem vaesLoops_ok : LoopsOk vaesLoops where
   ctrT := ⟨_, by taint_decide⟩
 
 theorem vaesLoops_code : LoopsCode vaesLoops := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by lit_decide, by lit_decide, by lit_decide⟩ <;>
   simp only [vaesLoops, Impl.AesGcmSiv.X86_64Stitch.dec, setup, setupG, setupC, first, batch, body, gA, gB, gq, ghLoad, ldR,
     lastG, storeCtr, storeY, ctrsR, Impl.AesGcmSiv.X86_64Stitch.hash, loadY, hbody, Impl.AesGcmSiv.X86_64Stitch.ctr, setupK, cbody,
     Impl.Gcm.X86_64.Pclmul.const, Code.allInstrs, Code.all, Code.x86_64Depth] <;>

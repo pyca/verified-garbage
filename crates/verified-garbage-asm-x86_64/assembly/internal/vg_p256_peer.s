@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_ecdsa_p256_verify_peer_adx.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_p256_peer.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_ecdsa_p256_verify_peer_adx:
+vg_p256_peer:
 	mov rax, 3
 	mov QWORD PTR [rdi+1312], rax
 	movabs rax, -17179869185

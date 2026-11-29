@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Blowfish.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Blowfish.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Blowfish.X86_64.FbVerified
 import VerifiedGarbage.Proof.Modes.X86_64.CbcDecChained
 import VerifiedGarbage.Proof.Modes.X86_64.CbcEncChained
@@ -107,11 +110,12 @@ theorem cbcDecryptChained_verified :
 
 /-- CBC decryption with its working space on the stack. -/
 theorem cbcDecryptChained_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 cbcDecryptChained)
-      (Spec.Blowfish.cbcDecryptChainedContract X86_64.abi 96) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Blowfish.cbcChainedSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 Shared.cbcDecryptChained)
+      (Spec.Blowfish.cbcDecryptChainedContract X86_64.abi 104) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Blowfish.cbcChainedSig) (nm := "scratch") (e := .u64)
     (n := 11) (post := Proof.Blowfish.cbcDecChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 96) cbcDecryptChained_verified (by decide) (by decide) (by decide)
+    (bytes := 96) (old := cbcDecryptChained)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cbcDecryptChained_inlineAll cbcDecryptChained_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Blowfish.cbcDecChainedPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
@@ -165,11 +169,12 @@ theorem cbcEncryptChained_verified :
 
 /-- CBC encryption with its working space on the stack. -/
 theorem cbcEncryptChained_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 cbcEncryptChained)
-      (Spec.Blowfish.cbcEncryptChainedContract X86_64.abi 96) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Blowfish.cbcChainedSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 Shared.cbcEncryptChained)
+      (Spec.Blowfish.cbcEncryptChainedContract X86_64.abi 104) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Blowfish.cbcChainedSig) (nm := "scratch") (e := .u64)
     (n := 11) (post := Proof.Blowfish.cbcEncChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 96) cbcEncryptChained_verified (by decide) (by decide) (by decide)
+    (bytes := 96) (old := cbcEncryptChained)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cbcEncryptChained_inlineAll cbcEncryptChained_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Blowfish.cbcEncChainedPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))

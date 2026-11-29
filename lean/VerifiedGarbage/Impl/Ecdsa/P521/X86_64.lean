@@ -37,15 +37,15 @@ def Cfg.middleP521 (c : Cfg) : Prog isa :=
       opProg c.MN' (.mul (c.sl KM) (c.sl K) (c.sl R2N)),
       .block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR))])]
 
-/-- `Cfg.sign` for P-521, but its setup, its steps modulo `n` (`middleP521`)
+/-- `Cfg.sign` for P-521, but its steps modulo `n` (`middleP521`)
 and its last steps (`k^(n-2)` and `s`), which do not depend on BMI2 and ADX,
-are calls of `vg_ecdsa_p521_sign_setup`, `_r` and `_scalar`, so that both
+are calls of `vg_ecdsa_p521_sign_r` and `_scalar`, so that both
 configurations share them. Inlined, it is `Cfg.sign`. -/
 def Cfg.signP521With (c : Cfg) : Prog isa :=
-  .seq (.call "vg_ecdsa_p521_sign_setup" (.block c.setup)) <|
+  .seq (c.setupC (some E)) <|
   .seq c.kBits <|
-  .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|
-  .seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) <|
+  .seq c.bitsP <|
+  .seq c.bitsN <|
   .seq c.gMulKC <|
   .seq c.pPow <|
   .seq c.middleP521 <|

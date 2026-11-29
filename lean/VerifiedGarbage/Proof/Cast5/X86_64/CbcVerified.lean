@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Cast5.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Cast5.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Cast5.Rounds
 public import VerifiedGarbage.Proof.Cast5.X86_64.FbVerified
 import VerifiedGarbage.Proof.Modes.X86_64.CbcDecChained
@@ -227,7 +230,7 @@ def cbcFrameSat : State where
 
 theorem cbcFrame_sat (post : Spec.Cast5.cbcChainedSig.Post X86_64.abi.ptrBits) :
     ∃ s, (Spec.Cast5.cbcChainedSig.contract (X86_64.abi.withConsts ecbConsts) (Proof.Cast5.cbcChainedPre X86_64.abi.ptrBits) post
-      true (0 + 240)).pre s := by
+      true (8 + 240)).pre s := by
   refine ⟨cbcFrameSat, ?_⟩
   generalize e : cbcFrameSat = s
   sig_pre [Spec.Cast5.cbcChainedSig, Proof.Cast5.cbcChainedPre, X86_64.abi, X86_64.argRegs, ecbConsts_eq, Abi.withConsts,
@@ -243,22 +246,24 @@ theorem cbcFrame_sat (post : Spec.Cast5.cbcChainedSig.Post X86_64.abi.ptrBits) :
 
 /-- `cbcEncryptChained` with its working space on the stack. -/
 theorem cbcEncryptChained_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 cbcEncryptChained)
-      (Proof.Cast5.cbcEncryptChainedRoundsContract (X86_64.abi.withConsts ecbConsts) 240) :=
-  X86_64.Verified.stackScratchWipedC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.cbcChainedSig)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Shared.cbcEncryptChained)
+      (Proof.Cast5.cbcEncryptChainedRoundsContract (X86_64.abi.withConsts ecbConsts) 248) :=
+  X86_64.Verified.stackScratchWipedRecutC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.cbcChainedSig)
     (nm := "scratch") (e := .u64) (n := 29) (pre := Proof.Cast5.cbcChainedPre X86_64.abi.ptrBits)
     (post := Proof.Cast5.cbcEncChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 0) (bytes := 240)
-    cbcEncryptChained_verified (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
+    (old := cbcEncryptChained)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cbcEncryptChained_inlineAll cbcEncryptChained_verified (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (by decide) (Proof.Cast5.cbcEncChainedPostOut_local _) (cbcFrame_sat _)
 
 /-- `cbcDecryptChained` with its working space on the stack. -/
 theorem cbcDecryptChained_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 cbcDecryptChained)
-      (Proof.Cast5.cbcDecryptChainedRoundsContract (X86_64.abi.withConsts ecbConsts) 240) :=
-  X86_64.Verified.stackScratchWipedC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.cbcChainedSig)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Shared.cbcDecryptChained)
+      (Proof.Cast5.cbcDecryptChainedRoundsContract (X86_64.abi.withConsts ecbConsts) 248) :=
+  X86_64.Verified.stackScratchWipedRecutC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.cbcChainedSig)
     (nm := "scratch") (e := .u64) (n := 29) (pre := Proof.Cast5.cbcChainedPre X86_64.abi.ptrBits)
     (post := Proof.Cast5.cbcDecChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 0) (bytes := 240)
-    cbcDecryptChained_verified (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
+    (old := cbcDecryptChained)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cbcDecryptChained_inlineAll cbcDecryptChained_verified (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (by decide) (Proof.Cast5.cbcDecChainedPostOut_local _) (cbcFrame_sat _)
 
 end VG.Proof.Cast5.X86_64

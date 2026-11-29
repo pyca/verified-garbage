@@ -320,6 +320,7 @@ theorem jointVerifyWith_inline (c : Cfg) (pts : Prog isa) (hw : SharedOk c) :
   · obtain ⟨h1, h2, h3⟩ := hw h
     simp only [Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyWith, Impl.Ecdsa.Verify.X86_64.Cfg.shareV, h, ite_true,
       Code.inline, h1, h2, h3]
+    rfl
   · simp only [Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyWith, Impl.Ecdsa.Verify.X86_64.Cfg.shareV, h,
       Bool.false_eq_true, ite_false]
     rfl

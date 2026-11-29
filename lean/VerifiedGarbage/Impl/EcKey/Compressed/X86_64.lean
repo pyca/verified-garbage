@@ -42,8 +42,8 @@ def compressFinish (c : Cfg) : List Instr :=
 encoding. The existing point checker supplies all field arithmetic. -/
 def compress (c : Cfg) : Prog isa :=
   .seq (.block args) <|
-  .seq (.block (c.setupWith none)) <|
-  .seq (.block (Ecdh.X86_64.Cfg.peer c)) <|
+  .seq (c.setupC none) <|
+  .seq (Ecdh.X86_64.Cfg.peerC c) <|
   .seq (Ecdh.X86_64.Cfg.check c) (.block (compressFinish c))
 
 end VG.Impl.EcKey.Compressed.X86_64

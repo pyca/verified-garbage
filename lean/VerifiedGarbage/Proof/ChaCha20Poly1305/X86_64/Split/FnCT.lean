@@ -192,7 +192,7 @@ structure InlS (s₀ s : State) : Prop where
   wr : s.wr = s₀.wr
 
 theorem inline_inl {s₀ : State} (hT : SPre s₀) {s : State} (h : ArgsS s₀ s) :
-    WP isa Impl.ChaCha20.X86_64.Avx512.xorSplit s (InlS s₀) :=
+    WP isa Impl.ChaCha20.X86_64.Avx512.callSplit s (InlS s₀) :=
   h.sa.inline hT (mOf_le_len 960 1024 (L s₀)) h.rsp h.rd h.wr fun _ _ wr abi _ _ =>
     ⟨by rw [abi.1 _ calleeSaved_rsp, h.rsp], by rw [abi.1 _ (by decide), h.r15],
       by rw [abi.1 _ (by decide), h.r14], by rw [abi.1 _ (by decide), h.r13],
@@ -216,16 +216,16 @@ include hT hT' hq
 
 /-- The inline code, in two runs from the same arguments. -/
 theorem inline_rel :
-    RelCT isa (fun s₁ s₂ => ArgsS s₀ s₁ ∧ ArgsS s₀' s₂) Impl.ChaCha20.X86_64.Avx512.xorSplit
+    RelCT isa (fun s₁ s₂ => ArgsS s₀ s₁ ∧ ArgsS s₀' s₂) Impl.ChaCha20.X86_64.Avx512.callSplit
       fun s₁ s₂ => InlS s₀ s₁ ∧ InlS s₀' s₂ := by
   obtain ⟨eL, eSL, emm, esp⟩ := hq.eqs
   obtain ⟨⟨-, -, -, -, p5, -, p7, -, p9, -⟩, -, -⟩ := hq
   have hm := mOf_le_len 960 1024 (L s₀)
   have hm' := mOf_le_len 960 1024 (L s₀')
-  have ct := regionModel.relCT_inline (c := Impl.ChaCha20.X86_64.Avx512.xorSplit)
+  have ct := regionModel.relCT_inline (c := Impl.ChaCha20.X86_64.Avx512.callSplit)
     (Pre := Proof.ChaCha20.xorSplitX86_64.pre) (Pub := Proof.ChaCha20.xorSplitX86_64.pub)
-    (fun s hs => let ⟨t, s', e, _, p⟩ := Proof.ChaCha20.X86_64.Avx512Split.xorSplit_correct s hs; ⟨t, s', e, p⟩)
-    Proof.ChaCha20.X86_64.Avx512Split.xorSplit_ct
+    (fun s hs => let ⟨t, s', e, _, p⟩ := Proof.ChaCha20.X86_64.Avx512Split.callSplit_correct s hs; ⟨t, s', e, p⟩)
+    Proof.ChaCha20.X86_64.Avx512Split.callSplit_ct
     (P := fun s₁ s₂ => ArgsS s₀ s₁ ∧ ArgsS s₀' s₂) fun s₁ s₂ ⟨a₁, a₂⟩ =>
     ⟨[srcM s₀ (mm s₀)], wrM s₀ (mm s₀), [srcM s₀' (mm s₀')], wrM s₀' (mm s₀'),
       a₁.sa.pre hT hm a₁.rsp, a₂.sa.pre hT' hm' a₂.rsp, by
@@ -951,7 +951,7 @@ theorem sealSplitBody_spSafe (v : Proof.ChaCha20.X86_64.XorImpl) (b : Impl.Poly1
   simp only [sealSplitBody, prologue, bigCallee, Impl.ChaCha20.X86_64.Callee.inPlace, Code.all, hx, Bool.and_true]
   rcases hb with rfl | rfl <;> lit_decide
 
-theorem xorSplit_xdepth : Impl.ChaCha20.X86_64.Avx512.xorSplit.x86_64Depth ≤ 24 := by
+theorem xorSplit_xdepth : Impl.ChaCha20.X86_64.Avx512.callSplit.x86_64Depth ≤ 24 := by
   rw [x86_64Depth_noSp xorSplit_nosp]; have := xorSplit_depth; omega_using [this]
 
 theorem sealSplitBody_xdepth (v : Proof.ChaCha20.X86_64.XorImpl) (b : Impl.Poly1305.X86_64.Blocks) :

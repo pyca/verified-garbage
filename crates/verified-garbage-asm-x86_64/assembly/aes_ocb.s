@@ -430,90 +430,7 @@ vg_aes_ocb_seal_aesni:
 	xor rax, rax
 	mov QWORD PTR [r15+32], rax
 	mov QWORD PTR [r15+40], rax
-	mov rsi, QWORD PTR [r15+232]
-	mov r10, rsi
-	add r10, r10
-	add r10, r10
-	add r10, r10
-	add r10, r10
-	add r10, rdi
-	xor rax, rax
-	mov QWORD PTR [r15+112], rax
-	mov QWORD PTR [r15+120], rax
-	mov rbx, QWORD PTR [r15+288]
-	mov r12, QWORD PTR [r15+296]
-	mov rsi, r15
-	add rsi, 128
-	sub rsi, r12
-	mov rcx, 0
-20:
-	movzx eax, BYTE PTR [rbx+rcx*1]
-	mov BYTE PTR [rsi+rcx*1], al
-	add rcx, 1
-	cmp rcx, r12
-	jne 20b
-	mov rax, 1
-	mov BYTE PTR [rsi-1], al
-	mov rax, QWORD PTR [r15+224]
-	and rax, 15
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	movzx ecx, BYTE PTR [r15+112]
-	or rcx, rax
-	mov BYTE PTR [r15+112], cl
-	movzx eax, BYTE PTR [r15+127]
-	mov rcx, rax
-	and rcx, 63
-	mov QWORD PTR [r15+256], rcx
-	and rax, 192
-	mov BYTE PTR [r15+127], al
-	mov rsi, r10
-	sub rsi, rdi
-	shr rsi, 4
-	movdqu xmm0, XMMWORD PTR [r15+112]
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	cmp rsi, 10
-	je 21f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	cmp rsi, 12
-	je 23f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	jmp 24f
-23:
-24:
-	jmp 22f
-21:
-22:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	movdqu XMMWORD PTR [r15+112], xmm0
+	call {vg_aes_ocb_aesni_ktop}
 	mov rax, QWORD PTR [r15+80]
 	bswap rax
 	mov rdx, QWORD PTR [r15+88]
@@ -607,1141 +524,7 @@ vg_aes_ocb_seal_aesni:
 	add r10, r10
 	add r10, r10
 	add r10, rdi
-	mov r11, QWORD PTR [r15+240]
-	mov r12, QWORD PTR [r15+248]
-	shr r12, 4
-	pxor xmm12, xmm12
-	pxor xmm10, xmm10
-	mov r13, 0
-	cmp r12, 8
-	jb 25f
-27:
-	mov rax, QWORD PTR [r15+320]
-	mov rdx, QWORD PTR [r15+328]
-	mov QWORD PTR [r15+336], rax
-	mov QWORD PTR [r15+344], rdx
-	mov r9, r13
-	add r9, 1
-	test r9, 1
-	jne 28f
-210:
-	mov rax, QWORD PTR [r15+336]
-	bswap rax
-	mov rdx, QWORD PTR [r15+344]
-	bswap rdx
-	mov rcx, rax
-	shr rcx, 63
-	xor r8, r8
-	sub r8, rcx
-	and r8, 135
-	mov rcx, rdx
-	shr rcx, 63
-	add rax, rax
-	or rax, rcx
-	add rdx, rdx
-	xor rdx, r8
-	bswap rax
-	mov QWORD PTR [r15+336], rax
-	bswap rdx
-	mov QWORD PTR [r15+344], rdx
-	shr r9, 1
-	test r9, 1
-	je 210b
-	jmp 29f
-28:
-29:
-	mov rax, QWORD PTR [r15+336]
-	mov rdx, QWORD PTR [r15+344]
-	xor rax, QWORD PTR [r15+144]
-	xor rdx, QWORD PTR [r15+152]
-	movq xmm11, rax
-	movq xmm13, rdx
-	punpcklqdq xmm11, xmm13
-	movdqu XMMWORD PTR [r15+496], xmm11
-	movdqu xmm0, XMMWORD PTR [r11]
-	movdqu xmm11, XMMWORD PTR [r15+384]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+512], xmm11
-	pxor xmm0, xmm11
-	movdqu xmm1, XMMWORD PTR [r11+16]
-	movdqu xmm11, XMMWORD PTR [r15+400]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+528], xmm11
-	pxor xmm1, xmm11
-	movdqu xmm2, XMMWORD PTR [r11+32]
-	movdqu xmm11, XMMWORD PTR [r15+416]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+544], xmm11
-	pxor xmm2, xmm11
-	movdqu xmm3, XMMWORD PTR [r11+48]
-	movdqu xmm11, XMMWORD PTR [r15+432]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+560], xmm11
-	pxor xmm3, xmm11
-	movdqu xmm4, XMMWORD PTR [r11+64]
-	movdqu xmm11, XMMWORD PTR [r15+448]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+576], xmm11
-	pxor xmm4, xmm11
-	movdqu xmm5, XMMWORD PTR [r11+80]
-	movdqu xmm11, XMMWORD PTR [r15+464]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+592], xmm11
-	pxor xmm5, xmm11
-	movdqu xmm6, XMMWORD PTR [r11+96]
-	movdqu xmm11, XMMWORD PTR [r15+480]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+608], xmm11
-	pxor xmm6, xmm11
-	movdqu xmm7, XMMWORD PTR [r11+112]
-	movdqu xmm11, XMMWORD PTR [r15+496]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+624], xmm11
-	pxor xmm7, xmm11
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	pxor xmm1, xmm8
-	pxor xmm2, xmm8
-	pxor xmm3, xmm8
-	pxor xmm4, xmm8
-	pxor xmm5, xmm8
-	pxor xmm6, xmm8
-	pxor xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	cmp rsi, 10
-	je 211f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	cmp rsi, 12
-	je 213f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	jmp 214f
-213:
-214:
-	jmp 212f
-211:
-212:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	aesenclast xmm1, xmm8
-	aesenclast xmm2, xmm8
-	aesenclast xmm3, xmm8
-	aesenclast xmm4, xmm8
-	aesenclast xmm5, xmm8
-	aesenclast xmm6, xmm8
-	aesenclast xmm7, xmm8
-	pxor xmm10, xmm0
-	pxor xmm10, xmm1
-	pxor xmm10, xmm2
-	pxor xmm10, xmm3
-	pxor xmm10, xmm4
-	pxor xmm10, xmm5
-	pxor xmm10, xmm6
-	pxor xmm10, xmm7
-	movdqu xmm12, XMMWORD PTR [r15+624]
-	add r11, 128
-	add r13, 1
-	sub r12, 8
-	cmp r12, 8
-	jae 27b
-	jmp 26f
-25:
-26:
-	test r12, r12
-	je 215f
-	cmp r12, 1
-	je 217f
-	cmp r12, 2
-	je 219f
-	cmp r12, 3
-	je 221f
-	cmp r12, 4
-	je 223f
-	cmp r12, 5
-	je 225f
-	cmp r12, 6
-	je 227f
-	movdqu xmm0, XMMWORD PTR [r11]
-	movdqu xmm11, XMMWORD PTR [r15+384]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+512], xmm11
-	pxor xmm0, xmm11
-	movdqu xmm1, XMMWORD PTR [r11+16]
-	movdqu xmm11, XMMWORD PTR [r15+400]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+528], xmm11
-	pxor xmm1, xmm11
-	movdqu xmm2, XMMWORD PTR [r11+32]
-	movdqu xmm11, XMMWORD PTR [r15+416]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+544], xmm11
-	pxor xmm2, xmm11
-	movdqu xmm3, XMMWORD PTR [r11+48]
-	movdqu xmm11, XMMWORD PTR [r15+432]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+560], xmm11
-	pxor xmm3, xmm11
-	movdqu xmm4, XMMWORD PTR [r11+64]
-	movdqu xmm11, XMMWORD PTR [r15+448]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+576], xmm11
-	pxor xmm4, xmm11
-	movdqu xmm5, XMMWORD PTR [r11+80]
-	movdqu xmm11, XMMWORD PTR [r15+464]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+592], xmm11
-	pxor xmm5, xmm11
-	movdqu xmm6, XMMWORD PTR [r11+96]
-	movdqu xmm11, XMMWORD PTR [r15+480]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+608], xmm11
-	pxor xmm6, xmm11
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	pxor xmm1, xmm8
-	pxor xmm2, xmm8
-	pxor xmm3, xmm8
-	pxor xmm4, xmm8
-	pxor xmm5, xmm8
-	pxor xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	cmp rsi, 10
-	je 229f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	cmp rsi, 12
-	je 231f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	jmp 232f
-231:
-232:
-	jmp 230f
-229:
-230:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	aesenclast xmm1, xmm8
-	aesenclast xmm2, xmm8
-	aesenclast xmm3, xmm8
-	aesenclast xmm4, xmm8
-	aesenclast xmm5, xmm8
-	aesenclast xmm6, xmm8
-	pxor xmm10, xmm0
-	pxor xmm10, xmm1
-	pxor xmm10, xmm2
-	pxor xmm10, xmm3
-	pxor xmm10, xmm4
-	pxor xmm10, xmm5
-	pxor xmm10, xmm6
-	movdqu xmm12, XMMWORD PTR [r15+608]
-	add r11, 112
-	jmp 228f
-227:
-	movdqu xmm0, XMMWORD PTR [r11]
-	movdqu xmm11, XMMWORD PTR [r15+384]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+512], xmm11
-	pxor xmm0, xmm11
-	movdqu xmm1, XMMWORD PTR [r11+16]
-	movdqu xmm11, XMMWORD PTR [r15+400]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+528], xmm11
-	pxor xmm1, xmm11
-	movdqu xmm2, XMMWORD PTR [r11+32]
-	movdqu xmm11, XMMWORD PTR [r15+416]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+544], xmm11
-	pxor xmm2, xmm11
-	movdqu xmm3, XMMWORD PTR [r11+48]
-	movdqu xmm11, XMMWORD PTR [r15+432]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+560], xmm11
-	pxor xmm3, xmm11
-	movdqu xmm4, XMMWORD PTR [r11+64]
-	movdqu xmm11, XMMWORD PTR [r15+448]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+576], xmm11
-	pxor xmm4, xmm11
-	movdqu xmm5, XMMWORD PTR [r11+80]
-	movdqu xmm11, XMMWORD PTR [r15+464]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+592], xmm11
-	pxor xmm5, xmm11
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	pxor xmm1, xmm8
-	pxor xmm2, xmm8
-	pxor xmm3, xmm8
-	pxor xmm4, xmm8
-	pxor xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	cmp rsi, 10
-	je 233f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	cmp rsi, 12
-	je 235f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	jmp 236f
-235:
-236:
-	jmp 234f
-233:
-234:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	aesenclast xmm1, xmm8
-	aesenclast xmm2, xmm8
-	aesenclast xmm3, xmm8
-	aesenclast xmm4, xmm8
-	aesenclast xmm5, xmm8
-	pxor xmm10, xmm0
-	pxor xmm10, xmm1
-	pxor xmm10, xmm2
-	pxor xmm10, xmm3
-	pxor xmm10, xmm4
-	pxor xmm10, xmm5
-	movdqu xmm12, XMMWORD PTR [r15+592]
-	add r11, 96
-228:
-	jmp 226f
-225:
-	movdqu xmm0, XMMWORD PTR [r11]
-	movdqu xmm11, XMMWORD PTR [r15+384]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+512], xmm11
-	pxor xmm0, xmm11
-	movdqu xmm1, XMMWORD PTR [r11+16]
-	movdqu xmm11, XMMWORD PTR [r15+400]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+528], xmm11
-	pxor xmm1, xmm11
-	movdqu xmm2, XMMWORD PTR [r11+32]
-	movdqu xmm11, XMMWORD PTR [r15+416]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+544], xmm11
-	pxor xmm2, xmm11
-	movdqu xmm3, XMMWORD PTR [r11+48]
-	movdqu xmm11, XMMWORD PTR [r15+432]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+560], xmm11
-	pxor xmm3, xmm11
-	movdqu xmm4, XMMWORD PTR [r11+64]
-	movdqu xmm11, XMMWORD PTR [r15+448]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+576], xmm11
-	pxor xmm4, xmm11
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	pxor xmm1, xmm8
-	pxor xmm2, xmm8
-	pxor xmm3, xmm8
-	pxor xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	cmp rsi, 10
-	je 237f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	cmp rsi, 12
-	je 239f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	jmp 240f
-239:
-240:
-	jmp 238f
-237:
-238:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	aesenclast xmm1, xmm8
-	aesenclast xmm2, xmm8
-	aesenclast xmm3, xmm8
-	aesenclast xmm4, xmm8
-	pxor xmm10, xmm0
-	pxor xmm10, xmm1
-	pxor xmm10, xmm2
-	pxor xmm10, xmm3
-	pxor xmm10, xmm4
-	movdqu xmm12, XMMWORD PTR [r15+576]
-	add r11, 80
-226:
-	jmp 224f
-223:
-	movdqu xmm0, XMMWORD PTR [r11]
-	movdqu xmm11, XMMWORD PTR [r15+384]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+512], xmm11
-	pxor xmm0, xmm11
-	movdqu xmm1, XMMWORD PTR [r11+16]
-	movdqu xmm11, XMMWORD PTR [r15+400]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+528], xmm11
-	pxor xmm1, xmm11
-	movdqu xmm2, XMMWORD PTR [r11+32]
-	movdqu xmm11, XMMWORD PTR [r15+416]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+544], xmm11
-	pxor xmm2, xmm11
-	movdqu xmm3, XMMWORD PTR [r11+48]
-	movdqu xmm11, XMMWORD PTR [r15+432]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+560], xmm11
-	pxor xmm3, xmm11
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	pxor xmm1, xmm8
-	pxor xmm2, xmm8
-	pxor xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	cmp rsi, 10
-	je 241f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	cmp rsi, 12
-	je 243f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	jmp 244f
-243:
-244:
-	jmp 242f
-241:
-242:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	aesenclast xmm1, xmm8
-	aesenclast xmm2, xmm8
-	aesenclast xmm3, xmm8
-	pxor xmm10, xmm0
-	pxor xmm10, xmm1
-	pxor xmm10, xmm2
-	pxor xmm10, xmm3
-	movdqu xmm12, XMMWORD PTR [r15+560]
-	add r11, 64
-224:
-	jmp 222f
-221:
-	movdqu xmm0, XMMWORD PTR [r11]
-	movdqu xmm11, XMMWORD PTR [r15+384]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+512], xmm11
-	pxor xmm0, xmm11
-	movdqu xmm1, XMMWORD PTR [r11+16]
-	movdqu xmm11, XMMWORD PTR [r15+400]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+528], xmm11
-	pxor xmm1, xmm11
-	movdqu xmm2, XMMWORD PTR [r11+32]
-	movdqu xmm11, XMMWORD PTR [r15+416]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+544], xmm11
-	pxor xmm2, xmm11
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	pxor xmm1, xmm8
-	pxor xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	cmp rsi, 10
-	je 245f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	cmp rsi, 12
-	je 247f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	jmp 248f
-247:
-248:
-	jmp 246f
-245:
-246:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	aesenclast xmm1, xmm8
-	aesenclast xmm2, xmm8
-	pxor xmm10, xmm0
-	pxor xmm10, xmm1
-	pxor xmm10, xmm2
-	movdqu xmm12, XMMWORD PTR [r15+544]
-	add r11, 48
-222:
-	jmp 220f
-219:
-	movdqu xmm0, XMMWORD PTR [r11]
-	movdqu xmm11, XMMWORD PTR [r15+384]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+512], xmm11
-	pxor xmm0, xmm11
-	movdqu xmm1, XMMWORD PTR [r11+16]
-	movdqu xmm11, XMMWORD PTR [r15+400]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+528], xmm11
-	pxor xmm1, xmm11
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	pxor xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	cmp rsi, 10
-	je 249f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	cmp rsi, 12
-	je 251f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	jmp 252f
-251:
-252:
-	jmp 250f
-249:
-250:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	aesenclast xmm1, xmm8
-	pxor xmm10, xmm0
-	pxor xmm10, xmm1
-	movdqu xmm12, XMMWORD PTR [r15+528]
-	add r11, 32
-220:
-	jmp 218f
-217:
-	movdqu xmm0, XMMWORD PTR [r11]
-	movdqu xmm11, XMMWORD PTR [r15+384]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+512], xmm11
-	pxor xmm0, xmm11
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	cmp rsi, 10
-	je 253f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	cmp rsi, 12
-	je 255f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	jmp 256f
-255:
-256:
-	jmp 254f
-253:
-254:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	pxor xmm10, xmm0
-	movdqu xmm12, XMMWORD PTR [r15+512]
-	add r11, 16
-218:
-	jmp 216f
-215:
-216:
-	mov rbx, r11
-	mov r12, QWORD PTR [r15+248]
-	and r12, 15
-	je 257f
-	xor rax, rax
-	mov QWORD PTR [r15+128], rax
-	mov QWORD PTR [r15+136], rax
-	mov rsi, r15
-	add rsi, 128
-	mov rcx, 0
-259:
-	movzx eax, BYTE PTR [rbx+rcx*1]
-	mov BYTE PTR [rsi+rcx*1], al
-	add rcx, 1
-	cmp rcx, r12
-	jne 259b
-	mov rax, 128
-	mov BYTE PTR [rsi+rcx*1], al
-	movdqu xmm11, XMMWORD PTR [rdi+240]
-	pxor xmm12, xmm11
-	movdqu xmm0, XMMWORD PTR [r15+128]
-	pxor xmm0, xmm12
-	mov rsi, r10
-	sub rsi, rdi
-	shr rsi, 4
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	cmp rsi, 10
-	je 260f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	cmp rsi, 12
-	je 262f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	jmp 263f
-262:
-263:
-	jmp 261f
-260:
-261:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	pxor xmm10, xmm0
-	jmp 258f
-257:
-258:
-	movdqu XMMWORD PTR [r15+48], xmm10
+	call {vg_aes_ocb_aesni_hash}
 	mov rax, QWORD PTR [r15+112]
 	bswap rax
 	mov rdx, QWORD PTR [r15+120]
@@ -1958,8 +741,8 @@ vg_aes_ocb_seal_aesni:
 	shr r12, 4
 	mov r13, 0
 	cmp r12, 8
-	jb 264f
-266:
+	jb 20f
+22:
 	mov rax, QWORD PTR [r15+320]
 	mov rdx, QWORD PTR [r15+328]
 	mov QWORD PTR [r15+336], rax
@@ -1967,8 +750,8 @@ vg_aes_ocb_seal_aesni:
 	mov r9, r13
 	add r9, 1
 	test r9, 1
-	jne 267f
-269:
+	jne 23f
+25:
 	mov rax, QWORD PTR [r15+336]
 	bswap rax
 	mov rdx, QWORD PTR [r15+344]
@@ -1990,10 +773,10 @@ vg_aes_ocb_seal_aesni:
 	mov QWORD PTR [r15+344], rdx
 	shr r9, 1
 	test r9, 1
-	je 269b
-	jmp 268f
-267:
-268:
+	je 25b
+	jmp 24f
+23:
+24:
 	mov rax, QWORD PTR [r15+336]
 	mov rdx, QWORD PTR [r15+344]
 	xor rax, QWORD PTR [r15+144]
@@ -2141,7 +924,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm6, xmm8
 	aesenc xmm7, xmm8
 	cmp rsi, 10
-	je 270f
+	je 26f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -2161,7 +944,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm6, xmm8
 	aesenc xmm7, xmm8
 	cmp rsi, 12
-	je 272f
+	je 28f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -2180,12 +963,12 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm5, xmm8
 	aesenc xmm6, xmm8
 	aesenc xmm7, xmm8
-	jmp 273f
-272:
-273:
-	jmp 271f
-270:
-271:
+	jmp 29f
+28:
+29:
+	jmp 27f
+26:
+27:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -2224,24 +1007,24 @@ vg_aes_ocb_seal_aesni:
 	add r13, 1
 	sub r12, 8
 	cmp r12, 8
-	jae 266b
-	jmp 265f
-264:
-265:
+	jae 22b
+	jmp 21f
+20:
+21:
 	test r12, r12
-	je 274f
+	je 210f
 	cmp r12, 1
-	je 276f
+	je 212f
 	cmp r12, 2
-	je 278f
+	je 214f
 	cmp r12, 3
-	je 280f
+	je 216f
 	cmp r12, 4
-	je 282f
+	je 218f
 	cmp r12, 5
-	je 284f
+	je 220f
 	cmp r12, 6
-	je 286f
+	je 222f
 	movdqu xmm0, XMMWORD PTR [r11]
 	pxor xmm10, xmm0
 	movdqu xmm11, XMMWORD PTR [r15+384]
@@ -2365,7 +1148,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm5, xmm8
 	aesenc xmm6, xmm8
 	cmp rsi, 10
-	je 288f
+	je 224f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -2383,7 +1166,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm5, xmm8
 	aesenc xmm6, xmm8
 	cmp rsi, 12
-	je 290f
+	je 226f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -2400,12 +1183,12 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm4, xmm8
 	aesenc xmm5, xmm8
 	aesenc xmm6, xmm8
-	jmp 291f
-290:
-291:
-	jmp 289f
-288:
-289:
+	jmp 227f
+226:
+227:
+	jmp 225f
+224:
+225:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -2437,8 +1220,8 @@ vg_aes_ocb_seal_aesni:
 	movdqu XMMWORD PTR [r11+96], xmm6
 	movdqu xmm12, XMMWORD PTR [r15+608]
 	add r11, 112
-	jmp 287f
-286:
+	jmp 223f
+222:
 	movdqu xmm0, XMMWORD PTR [r11]
 	pxor xmm10, xmm0
 	movdqu xmm11, XMMWORD PTR [r15+384]
@@ -2546,7 +1329,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm4, xmm8
 	aesenc xmm5, xmm8
 	cmp rsi, 10
-	je 292f
+	je 228f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -2562,7 +1345,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm4, xmm8
 	aesenc xmm5, xmm8
 	cmp rsi, 12
-	je 294f
+	je 230f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -2577,12 +1360,12 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm3, xmm8
 	aesenc xmm4, xmm8
 	aesenc xmm5, xmm8
-	jmp 295f
-294:
-295:
-	jmp 293f
-292:
-293:
+	jmp 231f
+230:
+231:
+	jmp 229f
+228:
+229:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -2610,9 +1393,9 @@ vg_aes_ocb_seal_aesni:
 	movdqu XMMWORD PTR [r11+80], xmm5
 	movdqu xmm12, XMMWORD PTR [r15+592]
 	add r11, 96
-287:
-	jmp 285f
-284:
+223:
+	jmp 221f
+220:
 	movdqu xmm0, XMMWORD PTR [r11]
 	pxor xmm10, xmm0
 	movdqu xmm11, XMMWORD PTR [r15+384]
@@ -2704,7 +1487,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm3, xmm8
 	aesenc xmm4, xmm8
 	cmp rsi, 10
-	je 296f
+	je 232f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -2718,7 +1501,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm3, xmm8
 	aesenc xmm4, xmm8
 	cmp rsi, 12
-	je 298f
+	je 234f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -2731,12 +1514,12 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm2, xmm8
 	aesenc xmm3, xmm8
 	aesenc xmm4, xmm8
-	jmp 299f
-298:
-299:
-	jmp 297f
-296:
-297:
+	jmp 235f
+234:
+235:
+	jmp 233f
+232:
+233:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -2760,9 +1543,9 @@ vg_aes_ocb_seal_aesni:
 	movdqu XMMWORD PTR [r11+64], xmm4
 	movdqu xmm12, XMMWORD PTR [r15+576]
 	add r11, 80
-285:
-	jmp 283f
-282:
+221:
+	jmp 219f
+218:
 	movdqu xmm0, XMMWORD PTR [r11]
 	pxor xmm10, xmm0
 	movdqu xmm11, XMMWORD PTR [r15+384]
@@ -2838,7 +1621,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm2, xmm8
 	aesenc xmm3, xmm8
 	cmp rsi, 10
-	je 2100f
+	je 236f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -2850,7 +1633,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm2, xmm8
 	aesenc xmm3, xmm8
 	cmp rsi, 12
-	je 2102f
+	je 238f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -2861,12 +1644,12 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm1, xmm8
 	aesenc xmm2, xmm8
 	aesenc xmm3, xmm8
-	jmp 2103f
-2102:
-2103:
-	jmp 2101f
-2100:
-2101:
+	jmp 239f
+238:
+239:
+	jmp 237f
+236:
+237:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -2886,9 +1669,9 @@ vg_aes_ocb_seal_aesni:
 	movdqu XMMWORD PTR [r11+48], xmm3
 	movdqu xmm12, XMMWORD PTR [r15+560]
 	add r11, 64
-283:
-	jmp 281f
-280:
+219:
+	jmp 217f
+216:
 	movdqu xmm0, XMMWORD PTR [r11]
 	pxor xmm10, xmm0
 	movdqu xmm11, XMMWORD PTR [r15+384]
@@ -2948,7 +1731,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm1, xmm8
 	aesenc xmm2, xmm8
 	cmp rsi, 10
-	je 2104f
+	je 240f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -2958,7 +1741,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm1, xmm8
 	aesenc xmm2, xmm8
 	cmp rsi, 12
-	je 2106f
+	je 242f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -2967,12 +1750,12 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
 	aesenc xmm2, xmm8
-	jmp 2107f
-2106:
-2107:
-	jmp 2105f
-2104:
-2105:
+	jmp 243f
+242:
+243:
+	jmp 241f
+240:
+241:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -2988,9 +1771,9 @@ vg_aes_ocb_seal_aesni:
 	movdqu XMMWORD PTR [r11+32], xmm2
 	movdqu xmm12, XMMWORD PTR [r15+544]
 	add r11, 48
-281:
-	jmp 279f
-278:
+217:
+	jmp 215f
+214:
 	movdqu xmm0, XMMWORD PTR [r11]
 	pxor xmm10, xmm0
 	movdqu xmm11, XMMWORD PTR [r15+384]
@@ -3034,7 +1817,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
 	cmp rsi, 10
-	je 2108f
+	je 244f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -3042,19 +1825,19 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
 	cmp rsi, 12
-	je 2110f
+	je 246f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
-	jmp 2111f
-2110:
-2111:
-	jmp 2109f
-2108:
-2109:
+	jmp 247f
+246:
+247:
+	jmp 245f
+244:
+245:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -3066,9 +1849,9 @@ vg_aes_ocb_seal_aesni:
 	movdqu XMMWORD PTR [r11+16], xmm1
 	movdqu xmm12, XMMWORD PTR [r15+528]
 	add r11, 32
-279:
-	jmp 277f
-276:
+215:
+	jmp 213f
+212:
 	movdqu xmm0, XMMWORD PTR [r11]
 	pxor xmm10, xmm0
 	movdqu xmm11, XMMWORD PTR [r15+384]
@@ -3096,23 +1879,23 @@ vg_aes_ocb_seal_aesni:
 	movdqu xmm8, XMMWORD PTR [rdi+144]
 	aesenc xmm0, xmm8
 	cmp rsi, 10
-	je 2112f
+	je 248f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+176]
 	aesenc xmm0, xmm8
 	cmp rsi, 12
-	je 2114f
+	je 250f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
-	jmp 2115f
-2114:
-2115:
-	jmp 2113f
-2112:
-2113:
+	jmp 251f
+250:
+251:
+	jmp 249f
+248:
+249:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	movdqu xmm11, XMMWORD PTR [r15+512]
@@ -3120,14 +1903,14 @@ vg_aes_ocb_seal_aesni:
 	movdqu XMMWORD PTR [r11], xmm0
 	movdqu xmm12, XMMWORD PTR [r15+512]
 	add r11, 16
-277:
-	jmp 275f
-274:
-275:
+213:
+	jmp 211f
+210:
+211:
 	mov rbx, r11
 	mov r12, rbp
 	and r12, 15
-	je 2116f
+	je 252f
 	movdqu xmm11, XMMWORD PTR [rdi+240]
 	pxor xmm12, xmm11
 	movdqa xmm0, xmm12
@@ -3152,23 +1935,23 @@ vg_aes_ocb_seal_aesni:
 	movdqu xmm8, XMMWORD PTR [rdi+144]
 	aesenc xmm0, xmm8
 	cmp rsi, 10
-	je 2118f
+	je 254f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+176]
 	aesenc xmm0, xmm8
 	cmp rsi, 12
-	je 2120f
+	je 256f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
-	jmp 2121f
-2120:
-2121:
-	jmp 2119f
-2118:
-2119:
+	jmp 257f
+256:
+257:
+	jmp 255f
+254:
+255:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	movdqu XMMWORD PTR [r15+112], xmm0
@@ -3178,28 +1961,28 @@ vg_aes_ocb_seal_aesni:
 	mov rsi, r15
 	add rsi, 128
 	mov rcx, 0
-2122:
+258:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	mov BYTE PTR [rsi+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 2122b
+	jne 258b
 	mov rax, 128
 	mov BYTE PTR [rsi+rcx*1], al
 	movdqu xmm11, XMMWORD PTR [r15+128]
 	pxor xmm10, xmm11
 	mov rcx, 0
-2123:
+259:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	movzx edx, BYTE PTR [r15+rcx*1+112]
 	xor rax, rdx
 	mov BYTE PTR [rbx+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 2123b
-	jmp 2117f
-2116:
-2117:
+	jne 259b
+	jmp 253f
+252:
+253:
 	movdqa xmm0, xmm10
 	pxor xmm0, xmm12
 	movdqu xmm11, XMMWORD PTR [r15+64]
@@ -3228,23 +2011,23 @@ vg_aes_ocb_seal_aesni:
 	movdqu xmm8, XMMWORD PTR [rdi+144]
 	aesenc xmm0, xmm8
 	cmp rsi, 10
-	je 2124f
+	je 260f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+176]
 	aesenc xmm0, xmm8
 	cmp rsi, 12
-	je 2126f
+	je 262f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
-	jmp 2127f
-2126:
-2127:
-	jmp 2125f
-2124:
-2125:
+	jmp 263f
+262:
+263:
+	jmp 261f
+260:
+261:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	movdqu xmm11, XMMWORD PTR [r15+48]
@@ -3254,12 +2037,12 @@ vg_aes_ocb_seal_aesni:
 	mov rsi, QWORD PTR [r15+304]
 	mov r12, QWORD PTR [r15+224]
 	mov rcx, 0
-2128:
+264:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	mov BYTE PTR [rsi+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 2128b
+	jne 264b
 	mov rbx, QWORD PTR [r15+160]
 	mov rbp, QWORD PTR [r15+168]
 	mov r12, QWORD PTR [r15+176]
@@ -3419,90 +2202,7 @@ vg_aes_ocb_open_aesni:
 	xor rax, rax
 	mov QWORD PTR [r15+32], rax
 	mov QWORD PTR [r15+40], rax
-	mov rsi, QWORD PTR [r15+232]
-	mov r10, rsi
-	add r10, r10
-	add r10, r10
-	add r10, r10
-	add r10, r10
-	add r10, rdi
-	xor rax, rax
-	mov QWORD PTR [r15+112], rax
-	mov QWORD PTR [r15+120], rax
-	mov rbx, QWORD PTR [r15+288]
-	mov r12, QWORD PTR [r15+296]
-	mov rsi, r15
-	add rsi, 128
-	sub rsi, r12
-	mov rcx, 0
-20:
-	movzx eax, BYTE PTR [rbx+rcx*1]
-	mov BYTE PTR [rsi+rcx*1], al
-	add rcx, 1
-	cmp rcx, r12
-	jne 20b
-	mov rax, 1
-	mov BYTE PTR [rsi-1], al
-	mov rax, QWORD PTR [r15+224]
-	and rax, 15
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	add rax, rax
-	movzx ecx, BYTE PTR [r15+112]
-	or rcx, rax
-	mov BYTE PTR [r15+112], cl
-	movzx eax, BYTE PTR [r15+127]
-	mov rcx, rax
-	and rcx, 63
-	mov QWORD PTR [r15+256], rcx
-	and rax, 192
-	mov BYTE PTR [r15+127], al
-	mov rsi, r10
-	sub rsi, rdi
-	shr rsi, 4
-	movdqu xmm0, XMMWORD PTR [r15+112]
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	cmp rsi, 10
-	je 21f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	cmp rsi, 12
-	je 23f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	jmp 24f
-23:
-24:
-	jmp 22f
-21:
-22:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	movdqu XMMWORD PTR [r15+112], xmm0
+	call {vg_aes_ocb_aesni_ktop}
 	mov rax, QWORD PTR [r15+80]
 	bswap rax
 	mov rdx, QWORD PTR [r15+88]
@@ -3596,1141 +2296,7 @@ vg_aes_ocb_open_aesni:
 	add r10, r10
 	add r10, r10
 	add r10, rdi
-	mov r11, QWORD PTR [r15+240]
-	mov r12, QWORD PTR [r15+248]
-	shr r12, 4
-	pxor xmm12, xmm12
-	pxor xmm10, xmm10
-	mov r13, 0
-	cmp r12, 8
-	jb 25f
-27:
-	mov rax, QWORD PTR [r15+320]
-	mov rdx, QWORD PTR [r15+328]
-	mov QWORD PTR [r15+336], rax
-	mov QWORD PTR [r15+344], rdx
-	mov r9, r13
-	add r9, 1
-	test r9, 1
-	jne 28f
-210:
-	mov rax, QWORD PTR [r15+336]
-	bswap rax
-	mov rdx, QWORD PTR [r15+344]
-	bswap rdx
-	mov rcx, rax
-	shr rcx, 63
-	xor r8, r8
-	sub r8, rcx
-	and r8, 135
-	mov rcx, rdx
-	shr rcx, 63
-	add rax, rax
-	or rax, rcx
-	add rdx, rdx
-	xor rdx, r8
-	bswap rax
-	mov QWORD PTR [r15+336], rax
-	bswap rdx
-	mov QWORD PTR [r15+344], rdx
-	shr r9, 1
-	test r9, 1
-	je 210b
-	jmp 29f
-28:
-29:
-	mov rax, QWORD PTR [r15+336]
-	mov rdx, QWORD PTR [r15+344]
-	xor rax, QWORD PTR [r15+144]
-	xor rdx, QWORD PTR [r15+152]
-	movq xmm11, rax
-	movq xmm13, rdx
-	punpcklqdq xmm11, xmm13
-	movdqu XMMWORD PTR [r15+496], xmm11
-	movdqu xmm0, XMMWORD PTR [r11]
-	movdqu xmm11, XMMWORD PTR [r15+384]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+512], xmm11
-	pxor xmm0, xmm11
-	movdqu xmm1, XMMWORD PTR [r11+16]
-	movdqu xmm11, XMMWORD PTR [r15+400]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+528], xmm11
-	pxor xmm1, xmm11
-	movdqu xmm2, XMMWORD PTR [r11+32]
-	movdqu xmm11, XMMWORD PTR [r15+416]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+544], xmm11
-	pxor xmm2, xmm11
-	movdqu xmm3, XMMWORD PTR [r11+48]
-	movdqu xmm11, XMMWORD PTR [r15+432]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+560], xmm11
-	pxor xmm3, xmm11
-	movdqu xmm4, XMMWORD PTR [r11+64]
-	movdqu xmm11, XMMWORD PTR [r15+448]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+576], xmm11
-	pxor xmm4, xmm11
-	movdqu xmm5, XMMWORD PTR [r11+80]
-	movdqu xmm11, XMMWORD PTR [r15+464]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+592], xmm11
-	pxor xmm5, xmm11
-	movdqu xmm6, XMMWORD PTR [r11+96]
-	movdqu xmm11, XMMWORD PTR [r15+480]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+608], xmm11
-	pxor xmm6, xmm11
-	movdqu xmm7, XMMWORD PTR [r11+112]
-	movdqu xmm11, XMMWORD PTR [r15+496]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+624], xmm11
-	pxor xmm7, xmm11
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	pxor xmm1, xmm8
-	pxor xmm2, xmm8
-	pxor xmm3, xmm8
-	pxor xmm4, xmm8
-	pxor xmm5, xmm8
-	pxor xmm6, xmm8
-	pxor xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	cmp rsi, 10
-	je 211f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	cmp rsi, 12
-	je 213f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	aesenc xmm7, xmm8
-	jmp 214f
-213:
-214:
-	jmp 212f
-211:
-212:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	aesenclast xmm1, xmm8
-	aesenclast xmm2, xmm8
-	aesenclast xmm3, xmm8
-	aesenclast xmm4, xmm8
-	aesenclast xmm5, xmm8
-	aesenclast xmm6, xmm8
-	aesenclast xmm7, xmm8
-	pxor xmm10, xmm0
-	pxor xmm10, xmm1
-	pxor xmm10, xmm2
-	pxor xmm10, xmm3
-	pxor xmm10, xmm4
-	pxor xmm10, xmm5
-	pxor xmm10, xmm6
-	pxor xmm10, xmm7
-	movdqu xmm12, XMMWORD PTR [r15+624]
-	add r11, 128
-	add r13, 1
-	sub r12, 8
-	cmp r12, 8
-	jae 27b
-	jmp 26f
-25:
-26:
-	test r12, r12
-	je 215f
-	cmp r12, 1
-	je 217f
-	cmp r12, 2
-	je 219f
-	cmp r12, 3
-	je 221f
-	cmp r12, 4
-	je 223f
-	cmp r12, 5
-	je 225f
-	cmp r12, 6
-	je 227f
-	movdqu xmm0, XMMWORD PTR [r11]
-	movdqu xmm11, XMMWORD PTR [r15+384]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+512], xmm11
-	pxor xmm0, xmm11
-	movdqu xmm1, XMMWORD PTR [r11+16]
-	movdqu xmm11, XMMWORD PTR [r15+400]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+528], xmm11
-	pxor xmm1, xmm11
-	movdqu xmm2, XMMWORD PTR [r11+32]
-	movdqu xmm11, XMMWORD PTR [r15+416]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+544], xmm11
-	pxor xmm2, xmm11
-	movdqu xmm3, XMMWORD PTR [r11+48]
-	movdqu xmm11, XMMWORD PTR [r15+432]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+560], xmm11
-	pxor xmm3, xmm11
-	movdqu xmm4, XMMWORD PTR [r11+64]
-	movdqu xmm11, XMMWORD PTR [r15+448]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+576], xmm11
-	pxor xmm4, xmm11
-	movdqu xmm5, XMMWORD PTR [r11+80]
-	movdqu xmm11, XMMWORD PTR [r15+464]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+592], xmm11
-	pxor xmm5, xmm11
-	movdqu xmm6, XMMWORD PTR [r11+96]
-	movdqu xmm11, XMMWORD PTR [r15+480]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+608], xmm11
-	pxor xmm6, xmm11
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	pxor xmm1, xmm8
-	pxor xmm2, xmm8
-	pxor xmm3, xmm8
-	pxor xmm4, xmm8
-	pxor xmm5, xmm8
-	pxor xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	cmp rsi, 10
-	je 229f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	cmp rsi, 12
-	je 231f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	aesenc xmm6, xmm8
-	jmp 232f
-231:
-232:
-	jmp 230f
-229:
-230:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	aesenclast xmm1, xmm8
-	aesenclast xmm2, xmm8
-	aesenclast xmm3, xmm8
-	aesenclast xmm4, xmm8
-	aesenclast xmm5, xmm8
-	aesenclast xmm6, xmm8
-	pxor xmm10, xmm0
-	pxor xmm10, xmm1
-	pxor xmm10, xmm2
-	pxor xmm10, xmm3
-	pxor xmm10, xmm4
-	pxor xmm10, xmm5
-	pxor xmm10, xmm6
-	movdqu xmm12, XMMWORD PTR [r15+608]
-	add r11, 112
-	jmp 228f
-227:
-	movdqu xmm0, XMMWORD PTR [r11]
-	movdqu xmm11, XMMWORD PTR [r15+384]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+512], xmm11
-	pxor xmm0, xmm11
-	movdqu xmm1, XMMWORD PTR [r11+16]
-	movdqu xmm11, XMMWORD PTR [r15+400]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+528], xmm11
-	pxor xmm1, xmm11
-	movdqu xmm2, XMMWORD PTR [r11+32]
-	movdqu xmm11, XMMWORD PTR [r15+416]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+544], xmm11
-	pxor xmm2, xmm11
-	movdqu xmm3, XMMWORD PTR [r11+48]
-	movdqu xmm11, XMMWORD PTR [r15+432]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+560], xmm11
-	pxor xmm3, xmm11
-	movdqu xmm4, XMMWORD PTR [r11+64]
-	movdqu xmm11, XMMWORD PTR [r15+448]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+576], xmm11
-	pxor xmm4, xmm11
-	movdqu xmm5, XMMWORD PTR [r11+80]
-	movdqu xmm11, XMMWORD PTR [r15+464]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+592], xmm11
-	pxor xmm5, xmm11
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	pxor xmm1, xmm8
-	pxor xmm2, xmm8
-	pxor xmm3, xmm8
-	pxor xmm4, xmm8
-	pxor xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	cmp rsi, 10
-	je 233f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	cmp rsi, 12
-	je 235f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	aesenc xmm5, xmm8
-	jmp 236f
-235:
-236:
-	jmp 234f
-233:
-234:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	aesenclast xmm1, xmm8
-	aesenclast xmm2, xmm8
-	aesenclast xmm3, xmm8
-	aesenclast xmm4, xmm8
-	aesenclast xmm5, xmm8
-	pxor xmm10, xmm0
-	pxor xmm10, xmm1
-	pxor xmm10, xmm2
-	pxor xmm10, xmm3
-	pxor xmm10, xmm4
-	pxor xmm10, xmm5
-	movdqu xmm12, XMMWORD PTR [r15+592]
-	add r11, 96
-228:
-	jmp 226f
-225:
-	movdqu xmm0, XMMWORD PTR [r11]
-	movdqu xmm11, XMMWORD PTR [r15+384]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+512], xmm11
-	pxor xmm0, xmm11
-	movdqu xmm1, XMMWORD PTR [r11+16]
-	movdqu xmm11, XMMWORD PTR [r15+400]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+528], xmm11
-	pxor xmm1, xmm11
-	movdqu xmm2, XMMWORD PTR [r11+32]
-	movdqu xmm11, XMMWORD PTR [r15+416]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+544], xmm11
-	pxor xmm2, xmm11
-	movdqu xmm3, XMMWORD PTR [r11+48]
-	movdqu xmm11, XMMWORD PTR [r15+432]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+560], xmm11
-	pxor xmm3, xmm11
-	movdqu xmm4, XMMWORD PTR [r11+64]
-	movdqu xmm11, XMMWORD PTR [r15+448]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+576], xmm11
-	pxor xmm4, xmm11
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	pxor xmm1, xmm8
-	pxor xmm2, xmm8
-	pxor xmm3, xmm8
-	pxor xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	cmp rsi, 10
-	je 237f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	cmp rsi, 12
-	je 239f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	aesenc xmm4, xmm8
-	jmp 240f
-239:
-240:
-	jmp 238f
-237:
-238:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	aesenclast xmm1, xmm8
-	aesenclast xmm2, xmm8
-	aesenclast xmm3, xmm8
-	aesenclast xmm4, xmm8
-	pxor xmm10, xmm0
-	pxor xmm10, xmm1
-	pxor xmm10, xmm2
-	pxor xmm10, xmm3
-	pxor xmm10, xmm4
-	movdqu xmm12, XMMWORD PTR [r15+576]
-	add r11, 80
-226:
-	jmp 224f
-223:
-	movdqu xmm0, XMMWORD PTR [r11]
-	movdqu xmm11, XMMWORD PTR [r15+384]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+512], xmm11
-	pxor xmm0, xmm11
-	movdqu xmm1, XMMWORD PTR [r11+16]
-	movdqu xmm11, XMMWORD PTR [r15+400]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+528], xmm11
-	pxor xmm1, xmm11
-	movdqu xmm2, XMMWORD PTR [r11+32]
-	movdqu xmm11, XMMWORD PTR [r15+416]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+544], xmm11
-	pxor xmm2, xmm11
-	movdqu xmm3, XMMWORD PTR [r11+48]
-	movdqu xmm11, XMMWORD PTR [r15+432]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+560], xmm11
-	pxor xmm3, xmm11
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	pxor xmm1, xmm8
-	pxor xmm2, xmm8
-	pxor xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	cmp rsi, 10
-	je 241f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	cmp rsi, 12
-	je 243f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	aesenc xmm3, xmm8
-	jmp 244f
-243:
-244:
-	jmp 242f
-241:
-242:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	aesenclast xmm1, xmm8
-	aesenclast xmm2, xmm8
-	aesenclast xmm3, xmm8
-	pxor xmm10, xmm0
-	pxor xmm10, xmm1
-	pxor xmm10, xmm2
-	pxor xmm10, xmm3
-	movdqu xmm12, XMMWORD PTR [r15+560]
-	add r11, 64
-224:
-	jmp 222f
-221:
-	movdqu xmm0, XMMWORD PTR [r11]
-	movdqu xmm11, XMMWORD PTR [r15+384]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+512], xmm11
-	pxor xmm0, xmm11
-	movdqu xmm1, XMMWORD PTR [r11+16]
-	movdqu xmm11, XMMWORD PTR [r15+400]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+528], xmm11
-	pxor xmm1, xmm11
-	movdqu xmm2, XMMWORD PTR [r11+32]
-	movdqu xmm11, XMMWORD PTR [r15+416]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+544], xmm11
-	pxor xmm2, xmm11
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	pxor xmm1, xmm8
-	pxor xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	cmp rsi, 10
-	je 245f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	cmp rsi, 12
-	je 247f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	aesenc xmm2, xmm8
-	jmp 248f
-247:
-248:
-	jmp 246f
-245:
-246:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	aesenclast xmm1, xmm8
-	aesenclast xmm2, xmm8
-	pxor xmm10, xmm0
-	pxor xmm10, xmm1
-	pxor xmm10, xmm2
-	movdqu xmm12, XMMWORD PTR [r15+544]
-	add r11, 48
-222:
-	jmp 220f
-219:
-	movdqu xmm0, XMMWORD PTR [r11]
-	movdqu xmm11, XMMWORD PTR [r15+384]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+512], xmm11
-	pxor xmm0, xmm11
-	movdqu xmm1, XMMWORD PTR [r11+16]
-	movdqu xmm11, XMMWORD PTR [r15+400]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+528], xmm11
-	pxor xmm1, xmm11
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	pxor xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	cmp rsi, 10
-	je 249f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	cmp rsi, 12
-	je 251f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	aesenc xmm1, xmm8
-	jmp 252f
-251:
-252:
-	jmp 250f
-249:
-250:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	aesenclast xmm1, xmm8
-	pxor xmm10, xmm0
-	pxor xmm10, xmm1
-	movdqu xmm12, XMMWORD PTR [r15+528]
-	add r11, 32
-220:
-	jmp 218f
-217:
-	movdqu xmm0, XMMWORD PTR [r11]
-	movdqu xmm11, XMMWORD PTR [r15+384]
-	pxor xmm11, xmm12
-	movdqu XMMWORD PTR [r15+512], xmm11
-	pxor xmm0, xmm11
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	cmp rsi, 10
-	je 253f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	cmp rsi, 12
-	je 255f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	jmp 256f
-255:
-256:
-	jmp 254f
-253:
-254:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	pxor xmm10, xmm0
-	movdqu xmm12, XMMWORD PTR [r15+512]
-	add r11, 16
-218:
-	jmp 216f
-215:
-216:
-	mov rbx, r11
-	mov r12, QWORD PTR [r15+248]
-	and r12, 15
-	je 257f
-	xor rax, rax
-	mov QWORD PTR [r15+128], rax
-	mov QWORD PTR [r15+136], rax
-	mov rsi, r15
-	add rsi, 128
-	mov rcx, 0
-259:
-	movzx eax, BYTE PTR [rbx+rcx*1]
-	mov BYTE PTR [rsi+rcx*1], al
-	add rcx, 1
-	cmp rcx, r12
-	jne 259b
-	mov rax, 128
-	mov BYTE PTR [rsi+rcx*1], al
-	movdqu xmm11, XMMWORD PTR [rdi+240]
-	pxor xmm12, xmm11
-	movdqu xmm0, XMMWORD PTR [r15+128]
-	pxor xmm0, xmm12
-	mov rsi, r10
-	sub rsi, rdi
-	shr rsi, 4
-	movdqu xmm8, XMMWORD PTR [rdi]
-	pxor xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+16]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+32]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+48]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+64]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+80]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+96]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+112]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+128]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+144]
-	aesenc xmm0, xmm8
-	cmp rsi, 10
-	je 260f
-	movdqu xmm8, XMMWORD PTR [rdi+160]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+176]
-	aesenc xmm0, xmm8
-	cmp rsi, 12
-	je 262f
-	movdqu xmm8, XMMWORD PTR [rdi+192]
-	aesenc xmm0, xmm8
-	movdqu xmm8, XMMWORD PTR [rdi+208]
-	aesenc xmm0, xmm8
-	jmp 263f
-262:
-263:
-	jmp 261f
-260:
-261:
-	movdqu xmm8, XMMWORD PTR [r10]
-	aesenclast xmm0, xmm8
-	pxor xmm10, xmm0
-	jmp 258f
-257:
-258:
-	movdqu XMMWORD PTR [r15+48], xmm10
+	call {vg_aes_ocb_aesni_hash}
 	mov rax, QWORD PTR [r15+112]
 	bswap rax
 	mov rdx, QWORD PTR [r15+120]
@@ -4971,7 +2537,7 @@ vg_aes_ocb_open_aesni:
 	aesimc xmm8, xmm8
 	movdqu XMMWORD PTR [r8+144], xmm8
 	cmp rsi, 10
-	je 264f
+	je 20f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesimc xmm8, xmm8
 	movdqu XMMWORD PTR [r8+160], xmm8
@@ -4979,27 +2545,27 @@ vg_aes_ocb_open_aesni:
 	aesimc xmm8, xmm8
 	movdqu XMMWORD PTR [r8+176], xmm8
 	cmp rsi, 12
-	je 266f
+	je 22f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesimc xmm8, xmm8
 	movdqu XMMWORD PTR [r8+192], xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesimc xmm8, xmm8
 	movdqu XMMWORD PTR [r8+208], xmm8
-	jmp 267f
-266:
-267:
-	jmp 265f
-264:
-265:
+	jmp 23f
+22:
+23:
+	jmp 21f
+20:
+21:
 	mov r11, QWORD PTR [r15+208]
 	mov r12, QWORD PTR [r15+216]
 	mov rbp, r12
 	shr r12, 4
 	mov r13, 0
 	cmp r12, 8
-	jb 268f
-270:
+	jb 24f
+26:
 	mov rax, QWORD PTR [r15+320]
 	mov rdx, QWORD PTR [r15+328]
 	mov QWORD PTR [r15+336], rax
@@ -5007,8 +2573,8 @@ vg_aes_ocb_open_aesni:
 	mov r9, r13
 	add r9, 1
 	test r9, 1
-	jne 271f
-273:
+	jne 27f
+29:
 	mov rax, QWORD PTR [r15+336]
 	bswap rax
 	mov rdx, QWORD PTR [r15+344]
@@ -5030,10 +2596,10 @@ vg_aes_ocb_open_aesni:
 	mov QWORD PTR [r15+344], rdx
 	shr r9, 1
 	test r9, 1
-	je 273b
-	jmp 272f
-271:
-272:
+	je 29b
+	jmp 28f
+27:
+28:
 	mov rax, QWORD PTR [r15+336]
 	mov rdx, QWORD PTR [r15+344]
 	xor rax, QWORD PTR [r15+144]
@@ -5094,9 +2660,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm6, xmm8
 	pxor xmm7, xmm8
 	cmp rsi, 10
-	je 274f
+	je 210f
 	cmp rsi, 12
-	je 276f
+	je 212f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -5115,9 +2681,9 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm5, xmm8
 	aesdec xmm6, xmm8
 	aesdec xmm7, xmm8
-	jmp 277f
-276:
-277:
+	jmp 213f
+212:
+213:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -5136,9 +2702,9 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm5, xmm8
 	aesdec xmm6, xmm8
 	aesdec xmm7, xmm8
-	jmp 275f
-274:
-275:
+	jmp 211f
+210:
+211:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -5266,24 +2832,24 @@ vg_aes_ocb_open_aesni:
 	add r13, 1
 	sub r12, 8
 	cmp r12, 8
-	jae 270b
-	jmp 269f
-268:
-269:
+	jae 26b
+	jmp 25f
+24:
+25:
 	test r12, r12
-	je 278f
+	je 214f
 	cmp r12, 1
-	je 280f
+	je 216f
 	cmp r12, 2
-	je 282f
+	je 218f
 	cmp r12, 3
-	je 284f
+	je 220f
 	cmp r12, 4
-	je 286f
+	je 222f
 	cmp r12, 5
-	je 288f
+	je 224f
 	cmp r12, 6
-	je 290f
+	je 226f
 	movdqu xmm0, XMMWORD PTR [r11]
 	movdqu xmm11, XMMWORD PTR [r15+384]
 	pxor xmm11, xmm12
@@ -5330,9 +2896,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm5, xmm8
 	pxor xmm6, xmm8
 	cmp rsi, 10
-	je 292f
+	je 228f
 	cmp rsi, 12
-	je 294f
+	je 230f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -5349,9 +2915,9 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm4, xmm8
 	aesdec xmm5, xmm8
 	aesdec xmm6, xmm8
-	jmp 295f
-294:
-295:
+	jmp 231f
+230:
+231:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -5368,9 +2934,9 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm4, xmm8
 	aesdec xmm5, xmm8
 	aesdec xmm6, xmm8
-	jmp 293f
-292:
-293:
+	jmp 229f
+228:
+229:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -5481,8 +3047,8 @@ vg_aes_ocb_open_aesni:
 	pxor xmm10, xmm6
 	movdqu xmm12, XMMWORD PTR [r15+608]
 	add r11, 112
-	jmp 291f
-290:
+	jmp 227f
+226:
 	movdqu xmm0, XMMWORD PTR [r11]
 	movdqu xmm11, XMMWORD PTR [r15+384]
 	pxor xmm11, xmm12
@@ -5523,9 +3089,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm4, xmm8
 	pxor xmm5, xmm8
 	cmp rsi, 10
-	je 296f
+	je 232f
 	cmp rsi, 12
-	je 298f
+	je 234f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -5540,9 +3106,9 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm3, xmm8
 	aesdec xmm4, xmm8
 	aesdec xmm5, xmm8
-	jmp 299f
-298:
-299:
+	jmp 235f
+234:
+235:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -5557,9 +3123,9 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm3, xmm8
 	aesdec xmm4, xmm8
 	aesdec xmm5, xmm8
-	jmp 297f
-296:
-297:
+	jmp 233f
+232:
+233:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -5656,9 +3222,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm10, xmm5
 	movdqu xmm12, XMMWORD PTR [r15+592]
 	add r11, 96
-291:
-	jmp 289f
-288:
+227:
+	jmp 225f
+224:
 	movdqu xmm0, XMMWORD PTR [r11]
 	movdqu xmm11, XMMWORD PTR [r15+384]
 	pxor xmm11, xmm12
@@ -5693,9 +3259,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm3, xmm8
 	pxor xmm4, xmm8
 	cmp rsi, 10
-	je 2100f
+	je 236f
 	cmp rsi, 12
-	je 2102f
+	je 238f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -5708,9 +3274,9 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm2, xmm8
 	aesdec xmm3, xmm8
 	aesdec xmm4, xmm8
-	jmp 2103f
-2102:
-2103:
+	jmp 239f
+238:
+239:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -5723,9 +3289,9 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm2, xmm8
 	aesdec xmm3, xmm8
 	aesdec xmm4, xmm8
-	jmp 2101f
-2100:
-2101:
+	jmp 237f
+236:
+237:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -5808,9 +3374,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm10, xmm4
 	movdqu xmm12, XMMWORD PTR [r15+576]
 	add r11, 80
-289:
-	jmp 287f
-286:
+225:
+	jmp 223f
+222:
 	movdqu xmm0, XMMWORD PTR [r11]
 	movdqu xmm11, XMMWORD PTR [r15+384]
 	pxor xmm11, xmm12
@@ -5839,9 +3405,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm2, xmm8
 	pxor xmm3, xmm8
 	cmp rsi, 10
-	je 2104f
+	je 240f
 	cmp rsi, 12
-	je 2106f
+	je 242f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -5852,9 +3418,9 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm1, xmm8
 	aesdec xmm2, xmm8
 	aesdec xmm3, xmm8
-	jmp 2107f
-2106:
-2107:
+	jmp 243f
+242:
+243:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -5865,9 +3431,9 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm1, xmm8
 	aesdec xmm2, xmm8
 	aesdec xmm3, xmm8
-	jmp 2105f
-2104:
-2105:
+	jmp 241f
+240:
+241:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -5936,9 +3502,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm10, xmm3
 	movdqu xmm12, XMMWORD PTR [r15+560]
 	add r11, 64
-287:
-	jmp 285f
-284:
+223:
+	jmp 221f
+220:
 	movdqu xmm0, XMMWORD PTR [r11]
 	movdqu xmm11, XMMWORD PTR [r15+384]
 	pxor xmm11, xmm12
@@ -5961,9 +3527,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm1, xmm8
 	pxor xmm2, xmm8
 	cmp rsi, 10
-	je 2108f
+	je 244f
 	cmp rsi, 12
-	je 2110f
+	je 246f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -5972,9 +3538,9 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
 	aesdec xmm2, xmm8
-	jmp 2111f
-2110:
-2111:
+	jmp 247f
+246:
+247:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -5983,9 +3549,9 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
 	aesdec xmm2, xmm8
-	jmp 2109f
-2108:
-2109:
+	jmp 245f
+244:
+245:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -6040,9 +3606,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm10, xmm2
 	movdqu xmm12, XMMWORD PTR [r15+544]
 	add r11, 48
-285:
-	jmp 283f
-282:
+221:
+	jmp 219f
+218:
 	movdqu xmm0, XMMWORD PTR [r11]
 	movdqu xmm11, XMMWORD PTR [r15+384]
 	pxor xmm11, xmm12
@@ -6059,27 +3625,27 @@ vg_aes_ocb_open_aesni:
 	pxor xmm0, xmm8
 	pxor xmm1, xmm8
 	cmp rsi, 10
-	je 2112f
+	je 248f
 	cmp rsi, 12
-	je 2114f
+	je 250f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
 	movdqu xmm8, XMMWORD PTR [r8+192]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
-	jmp 2115f
-2114:
-2115:
+	jmp 251f
+250:
+251:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
 	movdqu xmm8, XMMWORD PTR [r8+160]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
-	jmp 2113f
-2112:
-2113:
+	jmp 249f
+248:
+249:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -6120,9 +3686,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm10, xmm1
 	movdqu xmm12, XMMWORD PTR [r15+528]
 	add r11, 32
-283:
-	jmp 281f
-280:
+219:
+	jmp 217f
+216:
 	movdqu xmm0, XMMWORD PTR [r11]
 	movdqu xmm11, XMMWORD PTR [r15+384]
 	pxor xmm11, xmm12
@@ -6133,23 +3699,23 @@ vg_aes_ocb_open_aesni:
 	movdqu xmm8, XMMWORD PTR [r10]
 	pxor xmm0, xmm8
 	cmp rsi, 10
-	je 2116f
+	je 252f
 	cmp rsi, 12
-	je 2118f
+	je 254f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [r8+192]
 	aesdec xmm0, xmm8
-	jmp 2119f
-2118:
-2119:
+	jmp 255f
+254:
+255:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [r8+160]
 	aesdec xmm0, xmm8
-	jmp 2117f
-2116:
-2117:
+	jmp 253f
+252:
+253:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [r8+128]
@@ -6176,14 +3742,14 @@ vg_aes_ocb_open_aesni:
 	pxor xmm10, xmm0
 	movdqu xmm12, XMMWORD PTR [r15+512]
 	add r11, 16
-281:
-	jmp 279f
-278:
-279:
+217:
+	jmp 215f
+214:
+215:
 	mov rbx, r11
 	mov r12, rbp
 	and r12, 15
-	je 2120f
+	je 256f
 	movdqu xmm11, XMMWORD PTR [rdi+240]
 	pxor xmm12, xmm11
 	movdqa xmm0, xmm12
@@ -6208,54 +3774,54 @@ vg_aes_ocb_open_aesni:
 	movdqu xmm8, XMMWORD PTR [rdi+144]
 	aesenc xmm0, xmm8
 	cmp rsi, 10
-	je 2122f
+	je 258f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+176]
 	aesenc xmm0, xmm8
 	cmp rsi, 12
-	je 2124f
+	je 260f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
-	jmp 2125f
-2124:
-2125:
-	jmp 2123f
-2122:
-2123:
+	jmp 261f
+260:
+261:
+	jmp 259f
+258:
+259:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	movdqu XMMWORD PTR [r15+112], xmm0
 	mov rcx, 0
-2126:
+262:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	movzx edx, BYTE PTR [r15+rcx*1+112]
 	xor rax, rdx
 	mov BYTE PTR [rbx+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 2126b
+	jne 262b
 	xor rax, rax
 	mov QWORD PTR [r15+128], rax
 	mov QWORD PTR [r15+136], rax
 	mov rsi, r15
 	add rsi, 128
 	mov rcx, 0
-2127:
+263:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	mov BYTE PTR [rsi+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 2127b
+	jne 263b
 	mov rax, 128
 	mov BYTE PTR [rsi+rcx*1], al
 	movdqu xmm11, XMMWORD PTR [r15+128]
 	pxor xmm10, xmm11
-	jmp 2121f
-2120:
-2121:
+	jmp 257f
+256:
+257:
 	movdqa xmm0, xmm10
 	pxor xmm0, xmm12
 	movdqu xmm11, XMMWORD PTR [r15+64]
@@ -6284,23 +3850,23 @@ vg_aes_ocb_open_aesni:
 	movdqu xmm8, XMMWORD PTR [rdi+144]
 	aesenc xmm0, xmm8
 	cmp rsi, 10
-	je 2128f
+	je 264f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+176]
 	aesenc xmm0, xmm8
 	cmp rsi, 12
-	je 2130f
+	je 266f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
-	jmp 2131f
-2130:
-2131:
-	jmp 2129f
-2128:
-2129:
+	jmp 267f
+266:
+267:
+	jmp 265f
+264:
+265:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	movdqu xmm11, XMMWORD PTR [r15+48]
@@ -6310,23 +3876,23 @@ vg_aes_ocb_open_aesni:
 	mov rsi, r15
 	mov r12, QWORD PTR [r15+224]
 	mov rcx, 0
-2132:
+268:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	mov BYTE PTR [rsi+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 2132b
+	jne 268b
 	xor rdx, rdx
 	mov rcx, 0
 	mov r12, QWORD PTR [r15+224]
-2133:
+269:
 	movzx eax, BYTE PTR [r15+rcx*1]
 	movzx r8d, BYTE PTR [r15+rcx*1+128]
 	xor rax, r8
 	or rdx, rax
 	add rcx, 1
 	cmp rcx, r12
-	jne 2133b
+	jne 269b
 	sub rdx, 1
 	shr rdx, 63
 	mov QWORD PTR [r15], rdx
@@ -6340,29 +3906,29 @@ vg_aes_ocb_open_aesni:
 	mov r8, r12
 	shr r8, 4
 	test r8, r8
-	je 2134f
-2136:
+	je 270f
+272:
 	movdqu xmm7, XMMWORD PTR [rbx+rcx*1]
 	pand xmm7, xmm6
 	movdqu XMMWORD PTR [rbx+rcx*1], xmm7
 	add rcx, 16
 	sub r8, 1
-	jne 2136b
-	jmp 2135f
-2134:
-2135:
+	jne 272b
+	jmp 271f
+270:
+271:
 	cmp rcx, r12
-	je 2137f
-2139:
+	je 273f
+275:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	and rax, rdx
 	mov BYTE PTR [rbx+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 2139b
-	jmp 2138f
-2137:
-2138:
+	jne 275b
+	jmp 274f
+273:
+274:
 	mov rax, QWORD PTR [r15]
 	mov rbx, QWORD PTR [r15+160]
 	mov rbp, QWORD PTR [r15+168]

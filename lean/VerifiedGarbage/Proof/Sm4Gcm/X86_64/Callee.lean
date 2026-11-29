@@ -60,7 +60,7 @@ abbrev ctrK : Contract isa := Proof.Sm4.ctr32Contract X86_64.abi 3216
 abbrev keyK : Contract isa := Spec.Sm4.expandKeyContract X86_64.abi 3144
 
 theorem ctr_spSafe : SpSafe ctrFn.code := by
-  have hcore : (Impl.Sm4.X86_64.ctr32).all (fun i => !isa.writesSp i) = true :=
+  have hcore : (Impl.Sm4.X86_64.Shared.ctr32).all (fun i => !isa.writesSp i) = true :=
     Code.all_of_spTest (by lit_decide)
   apply SpSafe.of_all
   exact withStackScratch_spSafe (r := .r8) (by decide) hcore
@@ -72,7 +72,7 @@ theorem key_spSafe : SpSafe keyFn.code := by
   exact withStackScratch_spSafe (r := .rdx) (by decide) hcore
 
 theorem ctr_depth :
-    (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.ctr32).x86_64Depth ≤ 3216 := by
+    (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.ctr32).x86_64Depth ≤ 3216 := by
   lit_decide
 
 theorem key_depth :
