@@ -10,8 +10,9 @@ public import VerifiedGarbage.Proof.Bignum.X86_64.Template
 
 The variant `VG.Variants.MillerRabin.X86_64.Base.variant`
 (`Variants/MillerRabin/X86_64/Base.lean`), with the proofs its interface asks
-for. Its callers inline the compact `vg_rsa_mont_mul` loop: by calls, DSA's
-signing and verification were 2–5% slower on AMD Zen 3.
+for. The round and its callers call the compact `vg_rsa_mont_mul` loop. DSA's
+signing and verification, which inline it, were 2–5% slower by calls on AMD
+Zen 3.
 -/
 
 @[expose] public section
@@ -26,9 +27,9 @@ def arith : RoundArith where
   inlineDepth := by intro o a b; rfl
   inlineSafe := by intro o a b; rfl
   inlineNoMx := by intro o a b; rfl
-  mm := Mont.fnBase.mm
-  mmOk := inline_call_inlineOk (by decide +kernel)
-  mmInline := inline_call_inline (by decide +kernel)
+  mm := Impl.Bignum.X86_64.MontFn.call "vg_rsa_mont_mul" Impl.Bignum.X86_64.MontFn.mulBase
+  mmOk := call_inlineOk (by decide +kernel)
+  mmInline _ _ _ := rfl
   mmNoMx := by intro o a b; rfl
   mxSafe := by decide +kernel
   arithDepth := by intro o a b; rfl

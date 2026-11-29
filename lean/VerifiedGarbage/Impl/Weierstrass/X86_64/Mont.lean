@@ -179,44 +179,6 @@ def fnMod6 (adx : Bool) : Mod where
   adx := adx
   sparse := true
 
-/-- The memory operand with `f` applied to its memory operand, if any. -/
-def _root_.VG.X86_64.Src.mapMem (f : MemOp → MemOp) : Src → Src
-  | .mem m => .mem (f m)
-  | s => s
-
-/-- The instruction with `f` applied to its memory operand (those of the
-integer instructions). -/
-def _root_.VG.X86_64.Instr.mapMem (f : MemOp → MemOp) : Instr → Instr
-  | .mov d s => .mov d (s.mapMem f)
-  | .mov32 d s => .mov32 d (s.mapMem f)
-  | .store m r => .store (f m) r
-  | .store32 m r => .store32 (f m) r
-  | .store8 m r => .store8 (f m) r
-  | .alu op d s => .alu op d (s.mapMem f)
-  | .alu32 op d s => .alu32 op d (s.mapMem f)
-  | .movzx8 d m => .movzx8 d (f m)
-  | .mulx hi lo s => .mulx hi lo (s.mapMem f)
-  | .adcx d s => .adcx d (s.mapMem f)
-  | .adox d s => .adox d (s.mapMem f)
-  | .cmov c d s => .cmov c d (s.mapMem f)
-  | i => i
-
-/-- The markers: where the inline code the function runs has `[a]`, `[b]`
-and `[o]`. -/
-def mA : Nat := 1048576
-def mB : Nat := 2097152
-def mO : Nat := 4194304
-
-/-- An operand `[rdi + d]` with `d` within 4096 bytes past a marker `V`
-of `ps`, through that marker's register instead: `[r + d - V]`. -/
-def relocTo (ps : List (Nat × Reg)) (m : MemOp) : MemOp :=
-  match m.index, ps.find? (fun p => decide ((p.1 : Int) ≤ m.disp ∧ m.disp < p.1 + 4096)) with
-  | none, some p => if m.base = .rdi then { m with base := p.2, disp := m.disp - p.1 } else m
-  | _, _ => m
-
-/-- Code with its operands at the markers `ps` relocated. -/
-def reloc (ps : List (Nat × Reg)) (is : List Instr) : List Instr := is.map (Instr.mapMem (relocTo ps))
-
 /-- The low words and the top word of the product's accumulator. -/
 def low6 : List Reg := (List.range 6).map (win 6 6)
 def top6 : Reg := win 6 6 6

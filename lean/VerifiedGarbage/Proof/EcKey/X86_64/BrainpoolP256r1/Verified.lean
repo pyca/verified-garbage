@@ -1,6 +1,10 @@
 module
 
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
+import VerifiedGarbage.Proof.Framework.X86_64.Outline
+import VerifiedGarbage.Proof.Framework.KernelRfl
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -160,21 +164,26 @@ def publicKeyBrainpoolP256r1Erased : Prog isa := Code.erase publicKeyBrainpoolP2
 
 materialize_shared publicKeyBrainpoolP256r1Erased
 
-theorem pk_inlineOk : publicKeyBrainpoolP256r1.InlineOk = true := by
-  rw [← Code.InlineOk_erase]
-  show publicKeyBrainpoolP256r1Erased.InlineOk = true
-  lit_decide
+/-- `InlineOkN`, calls nested two deep (`vg_brainpoolp256r1_add_complete` calls `vg_brainpoolp256r1_mul_p`). -/
+theorem pk_inlineOk : publicKeyBrainpoolP256r1.InlineOkN 2 = true := by lit_decide
+
+/-- Inlined at every depth, the code the proofs run, but for its products in
+functions (`Runs.outlineBut`). -/
+theorem pk_inlineAll : (Cfg.publicKey brainpoolp256r1).inlineAll = (Cfg.publicKey brainpoolp256r1).inline := by kernel_rfl
 
 theorem pk_x86 (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64.pre s) :
-    ∃ t s', Exec isa publicKeyBrainpoolP256r1.inline s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
+    ∃ t s', Exec isa publicKeyBrainpoolP256r1.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_ok (brainpoolp256r1_ok hI) hL brainpoolp256r1_tbls (pre_of hs) brainpoolp256r1_mulBase
-  have hsp := Code.clobbers_rsp_of_inlineOk pk_inlineOk
-  have F := (Exec.regions he (Code.noCalls_inline pk_inlineOk)).2.2
+  change Exec isa (Cfg.publicKey brainpoolp256r1).inline s t s' at he
+  rw [← pk_inlineAll] at he
+  obtain ⟨t, he⟩ := Runs.outlineBut _ brainpoolp256r1Fns _ _ _ _ he
+  have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk
+  have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, hro, hrs, -, -⟩ := hs
-  refine ⟨t, s', he, abiPreserved_of_exec (by
-    rw [Code.allInstrs_inline, ← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [loadsMxcsr_erase]]
-    show publicKeyBrainpoolP256r1Erased.allInstrs _ = true
-    lit_decide) he
+  refine ⟨t, s', he, abiPreserved_of_exec (Code.allInstrs_inlineAll (by
+      rw [← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [loadsMxcsr_erase]]
+      show publicKeyBrainpoolP256r1Erased.allInstrs _ = true
+      lit_decide)) he
     ⟨fun r hr => ?_, ?_⟩, post_of hpost⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -205,26 +214,26 @@ theorem pk_ct : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeyBrainpoolP25
   · exact h3
   · exact h0
 
-/-- The contract with 8 bytes of stack, for the calls' return address. -/
-theorem implies8 : pkX86_64.Implies (Spec.EcKey.BrainpoolP256r1.inst.publicKeyContract X86_64.abi 8) :=
-  implies.stack8_abi (by
+/-- The contract with 16 bytes of stack, for the calls' return addresses. -/
+theorem implies16 : pkX86_64.Implies (Spec.EcKey.BrainpoolP256r1.inst.publicKeyContract X86_64.abi 16) :=
+  implies.stack16_abi (by
     sig_implies_sat [Spec.EcKey.BrainpoolP256r1.inst, Spec.EcKey.Instance.publicKeyContract,
       Spec.EcKey.Instance.publicKeySig, Spec.BrainpoolP256r1.curve, Spec.EcKey.scratchWords, X86_64.abi,
       X86_64.argRegs, satState] [satState] using satState)
 
-/-- The output is apart from the calls' return address. -/
+/-- The output is apart from the calls' return addresses. -/
 theorem pk_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.EcKey.BrainpoolP256r1.inst.publicKeyContract X86_64.abi 8).pre s)
-    (hp : pkX86_64.post s b) : pkX86_64.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
-  obtain ⟨-, hwr, -⟩ := implies8.pre s hs
-  have hb := Clear.wr_bytes (Sig.clear_of_pre hs) (p := s.gpr .rdi) (n := 65)
+    (hs : (Spec.EcKey.BrainpoolP256r1.inst.publicKeyContract X86_64.abi 16).pre s)
+    (hp : pkX86_64.post s b) : pkX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+  obtain ⟨-, hwr, -⟩ := implies16.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 1) hs) (p := s.gpr .rdi) (n := 65)
     (by rw [hwr]; simp) (by decide)
   simpa only [pkX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
 theorem pk_verified (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target publicKeyBrainpoolP256r1 (Spec.EcKey.BrainpoolP256r1.inst.publicKeyContract X86_64.abi 8) :=
-  Verified.of_inline_ct pk_inlineOk (pk_x86 hL hI) pk_ct implies8
-    (fun _ h => Sig.clear_of_pre h) pk_patch
+    Verified X86_64.target publicKeyBrainpoolP256r1 (Spec.EcKey.BrainpoolP256r1.inst.publicKeyContract X86_64.abi 16) :=
+  Verified.of_inlineAll_ct pk_inlineOk (by decide) (pk_x86 hL hI) pk_ct implies16
+    (fun _ h => Sig.clearN_of_pre (d := 1) h) pk_patch
 
 /-! ## Without secret residue -/
 
@@ -237,10 +246,10 @@ theorem publicKey_codeSp : (publicKeyBrainpoolP256r1).all (fun i => !VG.X86_64.i
 constant time and returns without secret residue. -/
 theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyBrainpoolP256r1
-      (Spec.EcKey.BrainpoolP256r1.publicKeyApi.contract X86_64.abi 8) 32 :=
+      (Spec.EcKey.BrainpoolP256r1.publicKeyApi.contract X86_64.abi 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP256r1.publicKeyApi)
     { code := publicKeyBrainpoolP256r1
-      stack := 8
+      stack := 16
       verified := pk_verified hL hI
       spSafe := publicKey_codeSp } .sse (EcKey.X86_64.Scrub.publicKeyOut _ _)
 
