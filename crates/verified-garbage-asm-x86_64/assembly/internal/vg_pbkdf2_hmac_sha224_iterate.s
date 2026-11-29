@@ -35,7 +35,7 @@ vg_pbkdf2_hmac_sha224_iterate:
 	mov DWORD PTR [rbp+24], eax
 	mov eax, 128
 	mov DWORD PTR [rbp+28], eax
-	mov eax, 0
+	xor eax, eax
 	mov DWORD PTR [rbp+32], eax
 	mov DWORD PTR [rbp+36], eax
 	mov DWORD PTR [rbp+40], eax
@@ -102,7 +102,7 @@ vg_pbkdf2_hmac_sha224_iterate:
 	mov DWORD PTR [rbp+28], eax
 	mov eax, 128
 	mov DWORD PTR [rbp+28], eax
-	mov eax, 0
+	xor eax, eax
 	mov eax, DWORD PTR [r12+96]
 	mov DWORD PTR [rbx], eax
 	mov eax, DWORD PTR [r12+100]
@@ -152,7 +152,7 @@ vg_pbkdf2_hmac_sha224_iterate:
 	mov DWORD PTR [rbp+28], eax
 	mov eax, 128
 	mov DWORD PTR [rbp+28], eax
-	mov eax, 0
+	xor eax, eax
 	mov eax, DWORD PTR [rbp]
 	xor eax, DWORD PTR [r13]
 	mov DWORD PTR [r13], eax

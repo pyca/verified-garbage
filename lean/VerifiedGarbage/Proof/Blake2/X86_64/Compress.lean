@@ -1391,7 +1391,7 @@ theorem pro_eq : save ++ setup = [
     .store (at_ .r9 296) .rbx, .store (at_ .r9 304) .rbp, .store (at_ .r9 312) .r12,
     .store (at_ .r9 320) .r13, .store (at_ .r9 328) .r14, .store (at_ .r9 336) .r15,
     .mov32 .r8 (.reg .r8), .store (at_ .r9 blOff) .rsi, .store (at_ .r9 nOff) .rdx,
-    .store (at_ .r9 tloOff) .rcx, .mov32 .rax (.imm 0), .store (at_ .r9 thiOff) .rax,
+    .store (at_ .r9 tloOff) .rcx, .alu32 .xor .rax (.reg .rax), .store (at_ .r9 thiOff) .rax,
     .alu .test .r8 (.reg .r8)] := rfl
 
 /-- The memory after the prologue. -/
@@ -1412,10 +1412,11 @@ theorem pro_ok {s₀ : State} (hp : Pre w s₀) :
   obtain o4 := o 320 (by decide); have o5 := o 328 (by decide); have o6 := o 336 (by decide)
   obtain o7 := o blOff (by decide); have o8 := o nOff (by decide); have o9 := o tloOff (by decide)
   obtain o10 := o thiOff (by decide)
-  obtain e0 : BitVec.setWidth 64 (0 : BitVec 32) = 0 := by decide
+  obtain e0 : BitVec.setWidth 64 0#32 = (0 : BitVec 64) := by decide
   rw [pro_eq]
   apply WP.of_runBlock
-  simp only [reduceCtorEq, ↓reduceIte, and_self, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu,
+  simp only [reduceCtorEq, ↓reduceIte, and_self, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, execAlu32,
+    BitVec.xor_self,
     readSrc, readSrc32, State.store64, proMem, e0, ea_at, isa, State.setReg32, RegUpd.gpr_setReg,
     RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.gpr_arithFlags,
     RegUpd.mem_arithFlags, RegUpd.rd_arithFlags, RegUpd.wr_arithFlags, RegUpd.zf_arithFlags,

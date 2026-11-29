@@ -12,7 +12,7 @@ variable [Compressor]
 
 open VG.X86_64
 
-def setup : List Instr := [.mov .rbx (.imm 0)]
+def setup : List Instr := [.alu32 .xor .rbx (.reg .rbx)]
 
 def code : Prog isa := .seq (.block setup) FillLanes.loop
 

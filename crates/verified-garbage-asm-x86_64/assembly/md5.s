@@ -96,14 +96,14 @@ vg_md5_update:
 	sub rax, 1
 	jne 28b
 27:
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 64
 	je 29f
 	jmp 210f
 29:
 	mov rsi, rbx
 	add rsi, 16
-	mov r13d, 0
+	xor r13d, r13d
 	mov r14d, 1
 210:
 	jmp 22f
@@ -146,14 +146,14 @@ vg_md5_update:
 	sub rax, 1
 	jne 218b
 217:
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 64
 	je 219f
 	jmp 220f
 219:
 	mov rsi, rbx
 	add rsi, 16
-	mov r13d, 0
+	xor r13d, r13d
 	mov r14d, 1
 220:
 	jmp 212f
@@ -237,7 +237,7 @@ vg_md5_finalize:
 	mov r13, rsi
 	and r13, 63
 	mov r9d, 128
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 56
 	jae 20f
 	jmp 21f
@@ -260,7 +260,7 @@ vg_md5_finalize:
 25:
 	mov eax, 56
 26:
-	mov r9d, 0
+	xor r9d, r9d
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
@@ -332,8 +332,8 @@ vg_md5_finalize:
 	call {vg_md5_compress}
 	mov rbx, rdi
 	mov r15, rcx
-	mov r13d, 0
-	mov r9d, 0
+	xor r13d, r13d
+	xor r9d, r9d
 	sub r14, 1
 	je 22b
 	mov eax, DWORD PTR [rbx]

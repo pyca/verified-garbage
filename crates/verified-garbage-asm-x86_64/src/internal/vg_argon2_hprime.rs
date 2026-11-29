@@ -15,9 +15,9 @@ pub(crate) unsafe extern "sysv64" fn vg_argon2_hprime() {
 jb 20f
 .base64 "vkAAAAA="
 20:
-.base64 "SInfSInaSIHCQAMAALkAAAAA"
+.base64 "SInfSInaSIHCQAMAADHJ"
 call {vg_blake2b_init_core}
-.base64 "vgAAAABIidpIgcJAAwAAuQQAAABIid9JidhJgcDAAAAA"
+.base64 "MfZIidpIgcJAAwAAuQQAAABIid9JidhJgcDAAAAA"
 call {vg_blake2b_update_scratch}
 .base64 "vgQAAABMieJMielIid9JidhJgcDAAAAA"
 call {vg_blake2b_update_scratch}
@@ -32,9 +32,9 @@ jne 22b
 .base64 "SYPvIEmD/0E="
 jb 23f
 24:
-.base64 "vkAAAABIid9IidpIgcJAAwAAuQAAAAA="
+.base64 "vkAAAABIid9IidpIgcJAAwAAMck="
 call {vg_blake2b_init_core}
-.base64 "vgAAAABIidpIgcIAAwAAuUAAAABIid9JidhJgcDAAAAA"
+.base64 "MfZIidpIgcIAAwAAuUAAAABIid9JidhJgcDAAAAA"
 call {vg_blake2b_update_scratch}
 .base64 "vkAAAABIid9IidpIgcIAAwAASInZSIHBwAAAAA=="
 call {vg_blake2b_finalize_scratch}
@@ -45,9 +45,9 @@ jne 25b
 .base64 "SYPvIEmD/0E="
 jae 24b
 23:
-.base64 "TIn+SInfSInaSIHCQAMAALkAAAAA"
+.base64 "TIn+SInfSInaSIHCQAMAADHJ"
 call {vg_blake2b_init_core}
-.base64 "vgAAAABIidpIgcIAAwAAuUAAAABIid9JidhJgcDAAAAA"
+.base64 "MfZIidpIgcIAAwAAuUAAAABIid9JidhJgcDAAAAA"
 call {vg_blake2b_update_scratch}
 .base64 "vkAAAABIid9IidpIgcIAAwAASInZSIHBwAAAAA=="
 call {vg_blake2b_finalize_scratch}

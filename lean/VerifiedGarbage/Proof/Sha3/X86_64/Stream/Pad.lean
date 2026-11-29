@@ -304,8 +304,8 @@ theorem prologue_ok {s₀ : State} (hp : SPre s₀) :
 /-! ## One iteration -/
 
 theorem permute_ok {s₀ : State} (hp : SPre s₀) {i k : Nat} {s : State} (hI : Inv s₀ i k (rate s₀) s) :
-    WP isa (.seq (.block [.mov32 .r12 (.imm 0)]) permuteAt) s (Inv s₀ i (k + 1) 0) := by
-  refine WP.seq (wp_mov32i fun s₁ u₁ => wp_nil ?_)
+    WP isa (.seq (.block [.alu32 .xor .r12 (.reg .r12)]) permuteAt) s (Inv s₀ i (k + 1) 0) := by
+  refine WP.seq (wp_zero32 fun s₁ u₁ => wp_nil ?_)
   obtain hsp : s₁.gpr .rsp = s₀.gpr .rsp := by rw [u₁.other _ (by decide), hI.rsp]
   obtain e200 : Region.Sub ⟨stp s₀, 200⟩ (SR s₀) := fun _ h => h
   obtain e512 : Region.Sub ⟨scrp s₀, 512⟩ (CR s₀) := sub_prefix' (by omega_arith)
@@ -976,7 +976,7 @@ structure After (s₀ : State) (s : State) (c n : Nat) (s' : State) : Prop where
 /-- The permutation if the block is complete. -/
 theorem after_ok {s₀ : State} (hp : Pre s₀) {c n : Nat} (hn : 0 < n)
     (hfit : (pos s₀ + c) % rt s₀ + n ≤ rt s₀) {s s₁ : State} (hI : Inv s₀ c s) (h : After s₀ s c n s₁) :
-    WP isa (.ite .e (.seq (.block [.mov32 .r12 (.imm 0)]) permuteAt) (.block [])) s₁
+    WP isa (.ite .e (.seq (.block [.alu32 .xor .r12 (.reg .r12)]) permuteAt) (.block [])) s₁
       (Inv s₀ (c + n)) := by
   have ⟨hr₀, hr₁⟩ := hp.rt_pos
   have hC := h.common
@@ -1000,7 +1000,7 @@ theorem after_ok {s₀ : State} (hp : Pre s₀) {c n : Nat} (hn : 0 < n)
     · rw [Nat.add_assoc, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega_arith)]
   refine WP.ite (decide ((pos s₀ + c) % rt s₀ + n = rt s₀)) h.z (fun hb => ?_) (fun hb => ?_)
   · simp only [decide_eq_true_eq] at hb
-    refine WP.seq (wp_mov32i fun s₂ u₂ => wp_nil ?_)
+    refine WP.seq (wp_zero32 fun s₂ u₂ => wp_nil ?_)
     obtain hC₂ := hC.of_gpr (fun r hr => u₂.other r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide)) u₂.mem u₂.rd u₂.wr

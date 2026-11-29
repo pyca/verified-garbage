@@ -75,7 +75,7 @@ vg_sha512_compress_avx2:
 	mov QWORD PTR [rcx+1312], rsi
 	mov QWORD PTR [rcx+1320], rdx
 	lea rsi, {VG_SHA512_K}
-	mov rdx, 0
+	xor edx, edx
 22:
 	vpalignr ymm8, ymm1, ymm0, 8
 	add r12, QWORD PTR [rsi+rdx*1]
@@ -751,7 +751,7 @@ vg_sha512_compress_avx2:
 	mov QWORD PTR [rcx+1312], rsi
 	mov QWORD PTR [rcx+1320], rdx
 	lea rsi, {VG_SHA512_K}
-	mov rdx, 0
+	xor edx, edx
 25:
 	mov r14, 512
 	cmp rdx, r14
@@ -1382,7 +1382,7 @@ vg_sha512_compress_avx2:
 	mov QWORD PTR [rcx+1312], rsi
 	mov QWORD PTR [rcx+1320], rdx
 	lea rsi, {VG_SHA512_K}
-	mov rdx, 0
+	xor edx, edx
 26:
 	add r12, QWORD PTR [rsi+rdx*1]
 	add r12, QWORD PTR [rcx+rdx*1+256]

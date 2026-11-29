@@ -23,9 +23,9 @@ vg_blake2b_finalize_scratch:
 	je 20f
 	jmp 21f
 20:
-	mov r13d, 0
+	xor r13d, r13d
 21:
-	mov r9d, 0
+	xor r9d, r9d
 	mov eax, 128
 	sub rax, r13
 	je 22f

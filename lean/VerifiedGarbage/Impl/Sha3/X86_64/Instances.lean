@@ -73,7 +73,7 @@ def finPadArgs (rate : Nat) : List Instr :=
 /-- `squeeze`'s arguments: `state` is still in `rdi`, `rate` into `rsi`,
 position 0, `out` (from `rbp`), `len` bytes, and `scratch` (from `r12`). -/
 def finSqzArgs (rate len : Nat) : List Instr :=
-  [.mov32 .rsi (.imm (BitVec.ofNat 32 rate)), .mov32 .rdx (.imm 0), .mov .rcx (.reg .rbp),
+  [.mov32 .rsi (.imm (BitVec.ofNat 32 rate)), .alu32 .xor .rdx (.reg .rdx), .mov .rcx (.reg .rbp),
     .mov32 .r8 (.imm (BitVec.ofNat 32 len)), .mov .r9 (.reg .r12)]
 
 /-- Restore `rbp` and `r12`. -/

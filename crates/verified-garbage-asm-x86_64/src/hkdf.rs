@@ -73,7 +73,7 @@ pub(crate) unsafe extern "sysv64" fn vg_hkdf_extract(salt: *const u8, salt_len: 
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hkdf_expand(key: *const [u8; 384], info: *const u8, info_len: usize, out: *mut u8, out_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJGj3//9IiRwkSIlsJAhMiWQkEEyJbCQYTIl0JCBMiXwkKEiJdCQwSIlUJDhIiftIic1NicRNic1BvgEAAABBvwAAAABNheQ="
+        r#".base64 "SI2kJGj3//9IiRwkSIlsJAhMiWQkEEyJbCQYTIl0JCBMiXwkKEiJdCQwSIlUJDhIiftIic1NicRNic1BvgEAAABFMf9NheQ="
 jne 20f
 jmp 21f
 20:
@@ -84,7 +84,7 @@ jmp 24f
 23:
 .base64 "TIng"
 24:
-.base64 "QbgAAAAA"
+.base64 "RTHA"
 25:
 .base64 "Qg+2lAQAAQAAQohUBQBJg8ABSTnA"
 jne 25b

@@ -25,7 +25,7 @@ open VG.Impl.Blake2.X86_64.Stream (initState)
 open VG.Impl.Blake2.X86_64 (at_ ws imm)
 open VG.Proof.Blake2 (initX86_64 bufOff repr_keyBlock stateAt_congr)
 open VG.Proof.Blake2.X86_64.Stream (Ok N_eq B_eq)
-open VG.Proof.MdStream.X86_64 (Upd WP.cons wp_mov wp_mov32i wp_store wp_store32 wp_store8 wp_movzx8
+open VG.Proof.MdStream.X86_64 (Upd WP.cons wp_mov wp_mov32i wp_zero32 wp_store wp_store32 wp_store8 wp_movzx8
   wp_addi wp_subi wp_test ofInt_natCast sx1 ofNat_succ ofNat_pred ofNat_beq_zero toNat_ofNat_lt)
 open VG.WriteBytes (writeBytes writeBytes_nil writeBytes_snoc writeBytes_frame writeBytes_append
   write_eq_writeBytes)
@@ -395,7 +395,7 @@ theorem keyBlock_ok (hw : w = 64 ∨ w = 32) {s₀ σ : State}
   have hσdi : σ.gpr .rdi = st s₀ := hσ.gpr _ (by decide) (by decide)
   unfold Impl.Blake2.X86_64.Stream.keyBlock
   rw [List.map_eq_flatMap]
-  refine WP.seq (wp_mov32i fun σ₁ u₁ _ _ => WP.mono (zero_ok hw (σ := σ₁) (by rw [u₁.gpr]; rfl) ?_)
+  refine WP.seq (wp_zero32 fun σ₁ u₁ => WP.mono (zero_ok hw (σ := σ₁) (by rw [u₁.gpr]; rfl) ?_)
     fun s₂ h₂ => ?_)
   · rw [u₁.wr, hσ.wr, hwr, u₁.other _ (by decide), hσdi]; exact fun _ _ h => h
   have hZ : s₂.mem = writeBytes σ.mem (buf s₀ w) (List.replicate (blockBytes w) 0) := by
@@ -406,7 +406,7 @@ theorem keyBlock_ok (hw : w = 64 ∨ w = 32) {s₀ σ : State}
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨stR s₀ w, List.mem_singleton_self _, Region.sub_prefix (by omega_arith)⟩).trans
       (writeBytes_frame _ _ _ (by simpa using hbuf _ (Nat.le_refl _)))
-  refine WP.seq (wp_mov32i fun s₃ u₃ _ _ => WP.block_nil ?_)
+  refine WP.seq (wp_zero32 fun s₃ u₃ => WP.block_nil ?_)
   refine WP.mono (keyLoop_ok hw hrd hwr hd hk hkb hfZ ⟨Nat.zero_le _, by rw [u₃.gpr]; rfl, ?_, ?_,
     by rw [u₃.rd, h₂.rd, u₁.rd, hσ.rd], by rw [u₃.wr, h₂.wr, u₁.wr, hσ.wr], ?_⟩) fun s h => ?_
   · rw [u₃.other _ (by decide), h₂.gpr, u₁.other _ (by decide), hσ.gpr _ (by decide) (by decide),

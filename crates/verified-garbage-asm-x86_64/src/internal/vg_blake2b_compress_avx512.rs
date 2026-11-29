@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blake2b_compress_avx512() {
     core::arch::naked_asm!(
-        r#".base64 "RYnASLgIybzzZ+YJasRh+W7YSLg7p8qEha5nu8Rh+W7oxEEhbN1IuCv4lP5y8248xGH5btBIuPE2HV869U+lxGH5bujEQSls1cRDJTjaAUi40YLmrX9SDlHEYflu4Ei4H2w+K4xoBZvEYflu6MRBGWzlSLhrvUH7q9mDH8Rh+W7QSLh5IX4TGc3gW8Rh+W7oxEEpbNXEQx044gG4AAAAAE2FwA=="
+        r#".base64 "RYnASLgIybzzZ+YJasRh+W7YSLg7p8qEha5nu8Rh+W7oxEEhbN1IuCv4lP5y8248xGH5btBIuPE2HV869U+lxGH5bujEQSls1cRDJTjaAUi40YLmrX9SDlHEYflu4Ei4H2w+K4xoBZvEYflu6MRBGWzlSLhrvUH7q9mDH8Rh+W7QSLh5IX4TGc3gW8Rh+W7oxEEpbNXEQx044gExwE2FwA=="
 je 20f
 .base64 "ScfA/////w=="
 20:

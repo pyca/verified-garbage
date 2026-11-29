@@ -18,7 +18,7 @@ jmp 21f
 20:
 .base64 "TIn/SIHHsAEAAA=="
 call {vg_md5_init_core}
-.base64 "TIn/SIHHsAEAAL4AAAAASInaSInpTYn4"
+.base64 "TIn/SIHHsAEAADH2SInaSInpTYn4"
 call {vg_md5_update_scratch}
 .base64 "TIn/SIHHsAEAAEiJ7kyJ+kiBwiACAABMifk="
 call {vg_md5_finalize_scratch}

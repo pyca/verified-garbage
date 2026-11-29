@@ -683,14 +683,14 @@ theorem clearHeader_ok (s : State)
     WP isa (.block clearHeader) s (ClearHeader s) := by
   apply WP.of_runBlock
   simp only [clearHeader, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
-    readSrc32, State.load64, State.setReg32, HPrime.ea_at, memoryOffset, blocksOffset,
+    readSrc32, execAlu32, BitVec.xor_self, Option.bind_some, State.load64, State.setReg32, HPrime.ea_at, memoryOffset, blocksOffset,
     RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg,
     show BitVec.ofNat 64 232 = (232 : Addr) from rfl,
     show BitVec.ofNat 64 240 = (240 : Addr) from rfl,
     memoryRead, blocksRead, reduceCtorEq, ite_true, ite_false,
     Option.map_some, Option.some.injEq, exists_eq_left']
   refine ⟨rfl, rfl, rfl, fun r h1 h2 h3 => ?_, rfl, rfl, rfl⟩
-  simp only [RegUpd.gpr_setReg, h1, h2, h3, ite_false]
+  simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, h1, h2, h3, ite_false]
 
 structure ClearSetup (s t : State) : Prop where
   destination : t.gpr .r14 = wordAt s memoryOffset
@@ -779,14 +779,15 @@ theorem lanesHeader_ok (s : State)
     WP isa (.block lanesHeader) s (LanesHeader s) := by
   apply WP.of_runBlock
   simp only [lanesHeader, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
-    readSrc32, State.load64, State.setReg32, HPrime.ea_at, memoryOffset, VG.Impl.Argon2.X86_64.Initial.lanesOffset,
+    readSrc32, execAlu32, BitVec.xor_self, Option.bind_some, State.load64, State.setReg32, HPrime.ea_at, memoryOffset, VG.Impl.Argon2.X86_64.Initial.lanesOffset,
+    RegUpd.gpr_arithFlags, RegUpd.mem_arithFlags, RegUpd.rd_arithFlags, RegUpd.wr_arithFlags,
     RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg,
     show BitVec.ofNat 64 232 = (232 : Addr) from rfl,
     show BitVec.ofNat 64 184 = (184 : Addr) from rfl,
     memoryRead, lanesRead, reduceCtorEq, ite_true, ite_false,
     Option.map_some, Option.some.injEq, exists_eq_left']
   refine ⟨rfl, rfl, rfl, fun r h1 h2 h3 => ?_, rfl, rfl, rfl⟩
-  simp only [RegUpd.gpr_setReg, h1, h2, h3, ite_false]
+  simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, h1, h2, h3, ite_false]
 
 structure Setup (s t : State) (memory : Addr) (lanes q : Nat) : Prop where
   destination : t.gpr .r14 = memory
@@ -1632,13 +1633,15 @@ structure Reset (s t : State) : Prop where
 theorem reset_ok (s : State) (write : InRegions s.wr (off (s.gpr .rbp) 0) 8) :
     WP isa (.block Impl.Argon2.X86_64.FillSetup.reset) s (Reset s) := by
   apply WP.of_runBlock
-  simp only [Impl.Argon2.X86_64.FillSetup.reset, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
+  simp only [Impl.Argon2.X86_64.FillSetup.reset, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32,
+    execAlu32, BitVec.xor_self, State.setReg32, Option.bind_some, RegUpd.gpr_arithFlags, RegUpd.mem_arithFlags,
+    RegUpd.rd_arithFlags, RegUpd.wr_arithFlags,
     State.store64, ea_at, RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg,
-    write, reduceCtorEq, ite_true, ite_false, Option.map_some, Option.some.injEq, exists_eq_left']
+    write, reduceCtorEq, ite_true, ite_false, Option.some.injEq, exists_eq_left']
   refine ⟨rfl, rfl, rfl, ?_, rfl, rfl, rfl⟩
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-  simp only [RegUpd.gpr_setReg, hr.1, hr.2.1, hr.2.2, ite_false]
+  simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2.1, hr.2.2, ite_false]
 
 theorem Reset.pass {s t : State} (h : Reset s t) : t.mem.readW (off (t.gpr .rbp) 0) 64 = 0 := by
   rw [h.mem, h.regs .rbp (by decide)]

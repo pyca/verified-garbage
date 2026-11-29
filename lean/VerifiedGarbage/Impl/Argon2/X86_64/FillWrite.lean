@@ -42,7 +42,7 @@ def chunk (xorOld : Bool) (k : Nat) : List Instr :=
 /-- `chunk` at each of a block's 64 places, with the offset of each four in
 `rax`. -/
 def over (chunk : Nat → List Instr) : Prog isa :=
-  .seq (.block [.mov32 .rax (.imm 0)]) <|
+  .seq (.block [.alu32 .xor .rax (.reg .rax)]) <|
   .loop (.block ((List.range 4).flatMap chunk ++
     [.alu .add .rax (.imm 64), .alu .cmp .rax (.imm 1024)])) .ne
 

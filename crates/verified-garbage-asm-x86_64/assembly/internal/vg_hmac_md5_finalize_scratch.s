@@ -40,7 +40,7 @@ vg_hmac_md5_finalize_scratch:
 	add rbp, 16
 	mov eax, 128
 	mov DWORD PTR [rbp+16], eax
-	mov eax, 0
+	xor eax, eax
 	mov DWORD PTR [rbp+20], eax
 	mov DWORD PTR [rbp+24], eax
 	mov DWORD PTR [rbp+28], eax

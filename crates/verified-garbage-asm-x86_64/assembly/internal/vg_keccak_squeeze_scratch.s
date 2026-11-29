@@ -24,7 +24,7 @@ vg_keccak_squeeze_scratch:
 	je 22f
 	jmp 23f
 22:
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdi, rbx
 	mov rsi, r15
 	call {vg_keccak_f1600}

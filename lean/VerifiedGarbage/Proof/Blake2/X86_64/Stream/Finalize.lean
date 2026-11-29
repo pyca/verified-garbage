@@ -30,7 +30,7 @@ open VG.Proof.Blake2 (finalizeX86_64 bufOff final_eq stateAt_congr bytesAt_congr
   bytesAt_state bufLen_le compressBlocks_succ compressBlocks_zero)
 open VG.Proof.Blake2.X86_64.Stream (Ok N_eq B_eq CalleeOk CallOk Setup compressWith_ok)
 open VG.Proof.Blake2.X86_64.Stream.Init (ea_at writeBytes_at)
-open VG.Proof.MdStream.X86_64 (Upd WP.cons wp_mov wp_movm wp_mov32i wp_store wp_store8 wp_addi wp_subi
+open VG.Proof.MdStream.X86_64 (Upd WP.cons wp_mov wp_movm wp_mov32i wp_zero32 wp_store wp_store8 wp_addi wp_subi
   wp_sub wp_andi wp_test ofInt_natCast sx1 sx_ofNat zx_ofNat and_mask sub_ofNat ofNat_succ ofNat_pred
   ofNat_beq_zero toNat_ofNat_lt)
 open VG.WriteBytes (writeBytes writeBytes_nil writeBytes_snoc writeBytes_frame writeBytes_append
@@ -152,7 +152,7 @@ theorem bufLen_ok (hP : blockBytes w = 64 ∨ blockBytes w = 128) {s : State} :
     rw [z₅, ← congrFun g₅ .r14, g .r14 (by decide), BitVec.and_self, hr14, ofNat_beq_zero hn]
   refine WP.ite (decide (n = 0)) hz (fun hb => ?_) (fun hb => ?_)
   · simp only [decide_eq_true_eq] at hb
-    refine wp_mov32i fun s₆ u₆ _ _ => WP.block_nil ⟨?_, fun r h => by rw [u₆.other r h, g r h],
+    refine wp_zero32 fun s₆ u₆ => WP.block_nil ⟨?_, fun r h => by rw [u₆.other r h, g r h],
       by rw [u₆.mem, hm], by rw [u₆.rd, hrd], by rw [u₆.wr, hwr]⟩
     rw [u₆.gpr, hb]; rfl
   · simp only [decide_eq_false_iff_not] at hb
@@ -225,7 +225,7 @@ theorem pad_ok {s : State} {st : Addr} {r : Nat} (hr : r ≤ blockBytes w)
       s'.mem = writeBytes s.mem (st + BitVec.ofNat 64 (bufOff w + r))
         (List.replicate (blockBytes w - r) 0) := by
   unfold Impl.Blake2.X86_64.Stream.pad
-  refine WP.seq (wp_mov32i fun s₁ u₁ _ _ => wp_mov32i fun s₂ u₂ _ _ => wp_sub fun s₃ u₃ z₃ =>
+  refine WP.seq (wp_zero32 fun s₁ u₁ => wp_mov32i fun s₂ u₂ _ _ => wp_sub fun s₃ u₃ z₃ =>
     WP.block_nil ?_)
   obtain g : ∀ x, x ≠ .r9 → x ≠ .rax → s₃.gpr x = s.gpr x := fun x h1 h2 => by
     rw [u₃.other x h2, u₂.other x h2, u₁.other x h1]

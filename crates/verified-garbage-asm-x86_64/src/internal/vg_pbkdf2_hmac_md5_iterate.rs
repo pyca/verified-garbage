@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_md5_iterate() {
     core::arch::naked_asm!(
-        r#".base64 "SYkYSYloCE2JYBBNiWgYTYlwIE2JeChNicdJifxJic1BidZMicNIg8MwTInFSIPFQIsGiUUAi0YEiUUEi0YIiUUIi0YMiUUMuIAAAACJRRC4AAAAAIlFFIlFGIlFHIlFIIlFJIlFKIlFLIlFMIlFNEG8UAAAAEyJ4EgBwEgBwEgBwEiJQ0hJifxNhfY="
+        r#".base64 "SYkYSYloCE2JYBBNiWgYTYlwIE2JeChNicdJifxJic1BidZMicNIg8MwTInFSIPFQIsGiUUAi0YEiUUEi0YIiUUIi0YMiUUMuIAAAACJRRAxwIlFFIlFGIlFHIlFIIlFJIlFKIlFLIlFMIlFNEG8UAAAAEyJ4EgBwEgBwEgBwEiJQ0hJifxNhfY="
 je 20f
 21:
 .base64 "QYsEJIkDQYtEJASJQwRBi0QkCIlDCEGLRCQMiUMMSInuSInfugEAAABMifk="

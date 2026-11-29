@@ -27,7 +27,7 @@ vg_hmac_sha384_init_any_scratch_avx2:
 	call {vg_sha384_init_core}
 	mov rdi, r15
 	add rdi, 2208
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15

@@ -45,7 +45,7 @@ vg_pbkdf2_hmac_sha384_iterate_shani:
 	mov DWORD PTR [rbp+44], eax
 	mov eax, 128
 	mov DWORD PTR [rbp+48], eax
-	mov eax, 0
+	xor eax, eax
 	mov DWORD PTR [rbp+52], eax
 	mov DWORD PTR [rbp+56], eax
 	mov DWORD PTR [rbp+60], eax
@@ -141,7 +141,7 @@ vg_pbkdf2_hmac_sha384_iterate_shani:
 	mov QWORD PTR [rbp+56], rax
 	mov eax, 128
 	mov DWORD PTR [rbp+48], eax
-	mov eax, 0
+	xor eax, eax
 	mov DWORD PTR [rbp+52], eax
 	mov DWORD PTR [rbp+56], eax
 	mov DWORD PTR [rbp+60], eax
@@ -210,7 +210,7 @@ vg_pbkdf2_hmac_sha384_iterate_shani:
 	mov QWORD PTR [rbp+56], rax
 	mov eax, 128
 	mov DWORD PTR [rbp+48], eax
-	mov eax, 0
+	xor eax, eax
 	mov DWORD PTR [rbp+52], eax
 	mov DWORD PTR [rbp+56], eax
 	mov DWORD PTR [rbp+60], eax

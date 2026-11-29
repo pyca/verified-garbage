@@ -21,7 +21,7 @@ pub(crate) unsafe extern "sysv64" fn vg_blake2s_init(state: *mut [u8; 96], outle
     core::arch::naked_asm!(
         r#".base64 "uIWuZ7uJRwS4cvNuPIlHCLg69U+liUcMuH9SDlGJRxC4jGgFm4lHFLir2YMfiUcYuBnN4FuJRxy4Z+YIa0mJyEHByBhEMcAx8IkHSIXJ"
 je 20f
-.base64 "uAAAAABIiUcgSIlHKEiJRzBIiUc4SIlHQEiJR0hIiUdQSIlHWEG4AAAAAA=="
+.base64 "McBIiUcgSIlHKEiJRzBIiUc4SIlHQEiJR0hIiUdQSIlHWEUxwA=="
 21:
 .base64 "Qg+2BAJCiEQHIEmDwAFIg+kB"
 jne 21b
@@ -55,7 +55,7 @@ pub(crate) unsafe extern "sysv64" fn vg_blake2s_update_avx(state: *mut [u8; 96],
 je 20f
 jmp 21f
 20:
-.base64 "Qb0AAAAA"
+.base64 "RTHt"
 21:
 .base64 "TYXk"
 je 22f
@@ -69,30 +69,47 @@ jmp 25f
 25:
 .base64 "SSnESQHGSIXA"
 je 26f
+.base64 "SIP4CA=="
+jb 27f
+28:
+.base64 "TItNAE6JTCsgSIPFCEmDxQhIg+gISIP4CA=="
+jae 28b
 27:
+.base64 "SIXA"
+je 29f
+210:
 .base64 "RA+2TQBGiEwrIEiDxQFJg8UBSIPoAQ=="
-jne 27b
+jne 210b
+29:
 26:
 .base64 "TYXk"
-je 28f
-.base64 "SInfSIneSIPGILoBAAAATInxQbgAAAAATYn5"
+je 211f
+.base64 "SInfSIneSIPGILoBAAAATInxRTHATYn5"
 call {vg_blake2s_compress_avx}
-.base64 "SIn7TYnPQb0AAAAA"
-28:
+.base64 "SIn7TYnPRTHt"
+211:
 23:
 .base64 "TYXk"
-je 29f
+je 212f
 .base64 "TIngSIPoAUjB6AZIhcA="
-je 210f
-.base64 "SInfSInuSInCTInxSIPBQEG4AAAAAE2J+Q=="
+je 213f
+.base64 "SInfSInuSInCTInxSIPBQEUxwE2J+Q=="
 call {vg_blake2s_compress_avx}
 .base64 "SIn7TYnPTIngSIPoAUiD4D9Ig8ABSSnETAHlTQHmSYnE"
-210:
-.base64 "TIngSQHGQbwAAAAA"
-211:
+213:
+.base64 "TIngSQHGRTHkSIP4CA=="
+jb 214f
+215:
+.base64 "TItNAE6JTCsgSIPFCEmDxQhIg+gISIP4CA=="
+jae 215b
+214:
+.base64 "SIXA"
+je 216f
+217:
 .base64 "RA+2TQBGiEwrIEiDxQFJg8UBSIPoAQ=="
-jne 211b
-29:
+jne 217b
+216:
+212:
 22:
 .base64 "SYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASI2kJEgCAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkuP3//8X+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiNpCRIAgAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
@@ -125,9 +142,9 @@ pub(crate) unsafe extern "sysv64" fn vg_blake2s_finalize_avx(state: *mut [u8; 96
 je 20f
 jmp 21f
 20:
-.base64 "Qb0AAAAA"
+.base64 "RTHt"
 21:
-.base64 "QbkAAAAAuEAAAABMKeg="
+.base64 "RTHJuEAAAABMKeg="
 je 22f
 23:
 .base64 "RohMKyBJg8UBSIPoAQ=="
@@ -161,7 +178,7 @@ pub(crate) unsafe extern "sysv64" fn vg_blake2s_update(state: *mut [u8; 96], cou
 je 20f
 jmp 21f
 20:
-.base64 "Qb0AAAAA"
+.base64 "RTHt"
 21:
 .base64 "TYXk"
 je 22f
@@ -175,30 +192,47 @@ jmp 25f
 25:
 .base64 "SSnESQHGSIXA"
 je 26f
+.base64 "SIP4CA=="
+jb 27f
+28:
+.base64 "TItNAE6JTCsgSIPFCEmDxQhIg+gISIP4CA=="
+jae 28b
 27:
+.base64 "SIXA"
+je 29f
+210:
 .base64 "RA+2TQBGiEwrIEiDxQFJg8UBSIPoAQ=="
-jne 27b
+jne 210b
+29:
 26:
 .base64 "TYXk"
-je 28f
-.base64 "SInfSIneSIPGILoBAAAATInxQbgAAAAATYn5"
+je 211f
+.base64 "SInfSIneSIPGILoBAAAATInxRTHATYn5"
 call {vg_blake2s_compress}
-.base64 "SIn7TYnPQb0AAAAA"
-28:
+.base64 "SIn7TYnPRTHt"
+211:
 23:
 .base64 "TYXk"
-je 29f
+je 212f
 .base64 "TIngSIPoAUjB6AZIhcA="
-je 210f
-.base64 "SInfSInuSInCTInxSIPBQEG4AAAAAE2J+Q=="
+je 213f
+.base64 "SInfSInuSInCTInxSIPBQEUxwE2J+Q=="
 call {vg_blake2s_compress}
 .base64 "SIn7TYnPTIngSIPoAUiD4D9Ig8ABSSnETAHlTQHmSYnE"
-210:
-.base64 "TIngSQHGQbwAAAAA"
-211:
+213:
+.base64 "TIngSQHGRTHkSIP4CA=="
+jb 214f
+215:
+.base64 "TItNAE6JTCsgSIPFCEmDxQhIg+gISIP4CA=="
+jae 215b
+214:
+.base64 "SIXA"
+je 216f
+217:
 .base64 "RA+2TQBGiEwrIEiDxQFJg8UBSIPoAQ=="
-jne 211b
-29:
+jne 217b
+216:
+212:
 22:
 .base64 "SYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASI2kJEgCAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjaQkuP3///MPf4QkOAIAAPMPf4QkKAIAAPMPf4QkGAIAAPMPf4QkCAIAAPMPf4Qk+AEAAPMPf4Qk6AEAAPMPf4Qk2AEAAPMPf4QkyAEAAPMPf4QkuAEAAPMPf4QkqAEAAPMPf4QkmAEAAPMPf4QkiAEAAPMPf4QkeAEAAPMPf4QkaAEAAPMPf4QkWAEAAPMPf4QkSAEAAPMPf4QkOAEAAPMPf4QkKAEAAPMPf4QkGAEAAPMPf4QkCAEAAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEiNpCRIAgAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
@@ -227,9 +261,9 @@ pub(crate) unsafe extern "sysv64" fn vg_blake2s_finalize(state: *mut [u8; 96], c
 je 20f
 jmp 21f
 20:
-.base64 "Qb0AAAAA"
+.base64 "RTHt"
 21:
-.base64 "QbkAAAAAuEAAAABMKeg="
+.base64 "RTHJuEAAAABMKeg="
 je 22f
 23:
 .base64 "RohMKyBJg8UBSIPoAQ=="

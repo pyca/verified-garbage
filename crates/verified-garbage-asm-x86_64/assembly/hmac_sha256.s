@@ -32,7 +32,7 @@ vg_hmac_sha256_init_shani:
 	movdqu XMMWORD PTR [rbx+48], xmm0
 	movdqu XMMWORD PTR [rbx+64], xmm0
 	movdqu XMMWORD PTR [rbx+80], xmm0
-	mov r14d, 0
+	xor r14d, r14d
 	mov rcx, r13
 	shr rcx, 4
 	test rcx, rcx
@@ -163,7 +163,7 @@ vg_hmac_sha256_init_shani:
 	call {vg_sha256_init_core}
 	mov rdi, r15
 	add rdi, 496
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15
@@ -369,7 +369,7 @@ vg_hmac_sha256_init_avx2:
 	movdqu XMMWORD PTR [rbx+48], xmm0
 	movdqu XMMWORD PTR [rbx+64], xmm0
 	movdqu XMMWORD PTR [rbx+80], xmm0
-	mov r14d, 0
+	xor r14d, r14d
 	mov rcx, r13
 	shr rcx, 4
 	test rcx, rcx
@@ -514,7 +514,7 @@ vg_hmac_sha256_init_avx2:
 	call {vg_sha256_init_core}
 	mov rdi, r15
 	add rdi, 1056
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15
@@ -744,7 +744,7 @@ vg_hmac_sha256_init:
 	movdqu XMMWORD PTR [rbx+48], xmm0
 	movdqu XMMWORD PTR [rbx+64], xmm0
 	movdqu XMMWORD PTR [rbx+80], xmm0
-	mov r14d, 0
+	xor r14d, r14d
 	mov rcx, r13
 	shr rcx, 4
 	test rcx, rcx
@@ -882,7 +882,7 @@ vg_hmac_sha256_init:
 	call {vg_sha256_init_core}
 	mov rdi, r15
 	add rdi, 608
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15
@@ -1129,7 +1129,7 @@ vg_hmac_sha256_finalize_shani:
 	add rbp, 32
 	mov eax, 128
 	mov DWORD PTR [rbp+32], eax
-	mov eax, 0
+	xor eax, eax
 	mov DWORD PTR [rbp+36], eax
 	mov DWORD PTR [rbp+40], eax
 	mov DWORD PTR [rbp+44], eax
@@ -1271,7 +1271,7 @@ vg_hmac_sha256_finalize_avx2:
 	add rbp, 32
 	mov eax, 128
 	mov DWORD PTR [rbp+32], eax
-	mov eax, 0
+	xor eax, eax
 	mov DWORD PTR [rbp+36], eax
 	mov DWORD PTR [rbp+40], eax
 	mov DWORD PTR [rbp+44], eax
@@ -1429,7 +1429,7 @@ vg_hmac_sha256_finalize:
 	add rbp, 32
 	mov eax, 128
 	mov DWORD PTR [rbp+32], eax
-	mov eax, 0
+	xor eax, eax
 	mov DWORD PTR [rbp+36], eax
 	mov DWORD PTR [rbp+40], eax
 	mov DWORD PTR [rbp+44], eax

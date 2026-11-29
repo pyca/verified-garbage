@@ -56,14 +56,14 @@ vg_sha512_update_scratch_avx2:
 	sub rax, 1
 	jne 28b
 27:
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 128
 	je 29f
 	jmp 210f
 29:
 	mov rsi, rbx
 	add rsi, 64
-	mov r13d, 0
+	xor r13d, r13d
 	mov r14d, 1
 210:
 	jmp 22f
@@ -106,14 +106,14 @@ vg_sha512_update_scratch_avx2:
 	sub rax, 1
 	jne 218b
 217:
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 128
 	je 219f
 	jmp 220f
 219:
 	mov rsi, rbx
 	add rsi, 64
-	mov r13d, 0
+	xor r13d, r13d
 	mov r14d, 1
 220:
 	jmp 212f
