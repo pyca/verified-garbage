@@ -84,9 +84,10 @@ theorem codeC_xd (hK : ∀ i ∈ idxs, SpSafe (checkEncoding f (ofIdx i) g))
     (hdK : ∀ i ∈ idxs, (checkEncoding f (ofIdx i) g).x86_64Depth ≤ chkStack) (v : PublicImpl) :
     (Impl.RsaPss.X86_64.verifyC f g v.name v.code).x86_64Depth ≤ verifyStack := by
   have := (chk_calls hK hdK).2
-  simp only [Impl.RsaPss.X86_64.verifyC, verifyCBody, seqs, Code.x86_64Depth, x86_64Depth_zero v.nosp v.depth,
+  simp only [Impl.RsaPss.X86_64.verifyC, verifyCBody, seqs, Code.x86_64Depth,
     verifyFail, X86_64.Instr.frameBytes, Nat.zero_max, Nat.max_zero]
-  exact Nat.le_trans (Nat.add_le_add_right (Nat.max_le.mpr ⟨(by decide : 0 + 8 ≤ chkStack + 8), this⟩) frameBytes)
+  exact Nat.le_trans (Nat.add_le_add_right (Nat.max_le.mpr
+    ⟨Nat.le_trans (Nat.add_le_add_right v.x86_64Depth_le 8) (by decide : 8 + 8 ≤ chkStack + 8), this⟩) frameBytes)
     (by decide)
 
 theorem codeC_correct (hsel : ∀ s, (verifyK tsH tsG).pre s → ∃ i T Hs Gs, KSel f g s i T Hs Gs)
@@ -419,15 +420,18 @@ theorem cpub {a s₁ s₂ t₁ t₂ : State} (S₁ : CSib (tsH := tsH) (tsG := t
 theorem pcall_ct (impl : PublicImpl) :
     RelCT isa (Two (CAt (tsH := tsH) (tsG := tsG) (JP H))) (.call impl.name impl.code)
       (Two (CAt (tsH := tsH) (tsG := tsG) (JQ H))) := by
-  refine two_post (RelCT.callEx (k := pdChkContract) impl.ok impl.ct fun t₁ t₂ ⟨a, ⟨s₁, S₁, h₁⟩, ⟨s₂, S₂, h₂⟩⟩ => ?_)
+  refine two_post (RelCT.callEx (k := ⟨pdContract.clear.pre, pdChkContract.post, pdContract.pub, none⟩)
+    impl.ok impl.ct fun t₁ t₂ ⟨a, ⟨s₁, S₁, h₁⟩, ⟨s₂, S₂, h₂⟩⟩ => ?_)
     fun a t ⟨s, S, h⟩ => ?_
   · have hpub := cpub S₁ h₁ S₂ h₂
     obtain ⟨c₁, w₁⟩ := call_covers (CSib.pre S₁) h₁.2.1 h₁.1.wr
     obtain ⟨c₂, w₂⟩ := call_covers (CSib.pre S₂) h₂.2.1 h₂.1.wr
     obtain ⟨v₁, -, -, a₁, di₁, si₁, dx₁, cx₁, r8₁, r9₁⟩ := h₁
     obtain ⟨v₂, -, -, a₂, di₂, si₂, dx₂, cx₂, r8₂, r9₂⟩ := h₂
-    exact ⟨_, _, _, _, call_pre (CSib.pre S₁) v₁.L.rsp a₁ di₁ si₁ dx₁ cx₁ r8₁ r9₁,
-      call_pre (CSib.pre S₂) v₂.L.rsp a₂ di₂ si₂ dx₂ cx₂ r8₂ r9₂, hpub, c₁, w₁, c₂, w₂,
+    exact ⟨_, _, _, _, ⟨call_pre (CSib.pre S₁) v₁.L.rsp a₁ di₁ si₁ dx₁ cx₁ r8₁ r9₁,
+        by rw [State.withRegions_gpr, State.callEntry_rsp]; exact call_clear (CSib.pre S₁) v₁.L.rsp⟩,
+      ⟨call_pre (CSib.pre S₂) v₂.L.rsp a₂ di₂ si₂ dx₂ cx₂ r8₂ r9₂,
+        by rw [State.withRegions_gpr, State.callEntry_rsp]; exact call_clear (CSib.pre S₂) v₂.L.rsp⟩, hpub, c₁, w₁, c₂, w₂,
       by rw [v₁.L.rsp, v₂.L.rsp, S₁.fb, S₂.fb]⟩
   · obtain ⟨v, hrd, hM, ha, di, si, dx, cx, r8, r9⟩ := h
     obtain ⟨V, W, R, hw, hx⟩ := v.W

@@ -39,8 +39,8 @@ def privStub : Prog isa := Impl.Rsa.X86_64.PrivChecked.codeP "crt" (.block []) "
 def privSigma (c : CrtImpl) (f : String) : Option (String × Prog isa) :=
   if f = "crt" then some (c.nameP, c.codeP) else if f = "pub" then some (c.pubOp.name, c.pubOp.code) else none
 
-/-- The stack the CRT operation (called, 8 bytes) and the public operation (called) need. -/
-def privStack : String → Nat := fun s => if s = "crt" then 16 else 8
+/-- The stack the CRT operation and the public operation (called, 8 bytes each) need. -/
+def privStack : String → Nat := fun _ => 16
 
 theorem privCodeP_eq (c : CrtImpl) : Proof.RsaPkcs1Enc.X86_64.privCodeP c = fillCallsG (privSigma c) privStub := by
   unfold Proof.RsaPkcs1Enc.X86_64.privCodeP privStub; kernel_rfl
@@ -68,7 +68,7 @@ theorem priv_side (c : CrtImpl) {k : Nat} (hk : (level c).level ≤ k) :
   split at h
   · rename_i hf; subst hf
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h)
-    rw [show privStack "pub" = 0 + 8 from rfl]
+    rw [show privStack "pub" = 8 + 8 from rfl]
     exact FillG.calleeSide_call _
       (calleeSide_mono (Nat.le_trans (level_join_right _ _) hk) (Nat.le_refl _) c.pubOp.side)
   cases h
@@ -88,7 +88,7 @@ theorem priv_up (c : CrtImpl) (hl : level c = .sse) :
   split at h
   · rename_i hf; subst hf
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h)
-    rw [show privStack "pub" = 0 + 8 from rfl]; exact upCallee_call _ (c.pubOp.up h2)
+    rw [show privStack "pub" = 8 + 8 from rfl]; exact upCallee_call _ (c.pubOp.up h2)
   cases h
 
 /-- The checked private operation over `c`, by the name `priv`. -/
@@ -126,14 +126,14 @@ def pubSigma (c : PublicImpl) (f : String) : Option (String × Prog isa) :=
   if f = "pub" then some (c.name, c.code) else none
 
 /-- The stack the public operation (called) needs. -/
-def pubStack : String → Nat := fun _ => 8
+def pubStack : String → Nat := fun _ => 16
 
 theorem pubSigma_up (c : PublicImpl) (hl : c.level = .sse) :
     ∀ f g d, pubSigma c f = some (g, d) → upCallee (.call g d) (pubStack f) = true := by
   intro f g d h
   unfold pubSigma at h
   split at h
-  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h); exact upCallee_call (m := 0) _ (c.up hl)
+  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h); exact upCallee_call (m := 8) _ (c.up hl)
   cases h
 
 theorem pubSigma_side (c : PublicImpl) (_hl : c.level ≠ .sse) :
@@ -141,7 +141,7 @@ theorem pubSigma_side (c : PublicImpl) (_hl : c.level ≠ .sse) :
   intro f g d h
   unfold pubSigma at h
   split at h
-  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h); exact FillG.calleeSide_call (m := 0) _ c.side
+  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h); exact FillG.calleeSide_call (m := 8) _ c.side
   cases h
 
 end VG.Proof.Rsa.X86_64.PubScrub
