@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+public import VerifiedGarbage.Proof.Ed448.X86_64.FieldVariant
 public import VerifiedGarbage.Proof.Ed448.X86_64.FieldVariant
 import VerifiedGarbage.Proof.Ed448.X86_64.VerifyDecode
 import VerifiedGarbage.Proof.Ed448.X86_64.Wnaf.Joint
@@ -1253,14 +1255,18 @@ theorem verifyEquation_correct (hR : RecoverOk) (_hE : VerifyEqOk) {rt : Prog is
           Bool.and_eq_true, decide_eq_true_iff, bytesAt_drop57, hS, cA0, cR0, hc0]
         exact ⟨fun h => ⟨h.1.1.1, h.2⟩, fun h => ⟨⟨⟨h.1, rfl⟩, rfl⟩, h.2⟩⟩
 
-theorem verifyEquationFor_inline (v : Impl.Ed448.X86_64.FieldVariant) :
-    (verifyEquationFor v).inline = verifyEquationWith v.field v.bodies
-      (rootCallFor v).inline := by cases v <;> rfl
+theorem verifyEquationWith_inlineAll (F : Impl.X448.X86_64.Field) (P : Impl.Ed448.X86_64.Point64.Ops) (root : Prog isa) :
+    (verifyEquationWith F P root).inlineAll =
+      verifyEquationWith F ⟨P.dbl.inlineAll, P.add.inlineAll⟩ root.inlineAll := rfl
+
+theorem verifyEquationFor_inlineAll (v : Impl.Ed448.X86_64.FieldVariant) :
+    (verifyEquationFor v).inlineAll = verifyEquationWith v.field v.bodies
+      (rootCallFor v).inline := verifyEquationWith_inlineAll v.field v.calls _
 
 theorem verifyEquationFor_correct_inline (v : Impl.Ed448.X86_64.FieldVariant)
     (hR : RecoverOk) (hE : VerifyEqOk) {s : State} (hp : verifyEquationLocal.pre s) :
-    WP isa (verifyEquationFor v).inline s fun t => gprPreserved s t ∧ verifyEquationLocal.post s t := by
-  rw [verifyEquationFor_inline]
+    WP isa (verifyEquationFor v).inlineAll s fun t => gprPreserved s t ∧ verifyEquationLocal.post s t := by
+  rw [verifyEquationFor_inlineAll]
   exact verifyEquation_correct (FieldVariant.field_ok v) (FieldVariant.bodies_ok v) hR hE
     (rootCallFor_ok v) hp
 

@@ -53,6 +53,6 @@ call {vg_gf448_r64_mul_adx}
 .p2align 6"#,
         vg_x448_ladder_adx = sym crate::x448::vg_x448_ladder_adx::vg_x448_ladder_adx,
         vg_gf448_r64_sqn_mul_adx = sym crate::ed448::vg_gf448_r64_sqn_mul_adx::vg_gf448_r64_sqn_mul_adx,
-        vg_gf448_r64_mul_adx = sym crate::x448::vg_gf448_r64_mul_adx::vg_gf448_r64_mul_adx,
+        vg_gf448_r64_mul_adx = sym crate::ed448::vg_gf448_r64_mul_adx::vg_gf448_r64_mul_adx,
     )
 }

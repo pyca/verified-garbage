@@ -9,7 +9,7 @@ import VerifiedGarbage.Proof.Ed448.X86_64.VerifyLit
 /-!
 # Ed448 verification on x86-64: `Verified`
 
-`verify` is verified against `verifyContract X86_64.abi 272`: correctness
+`verify` is verified against `verifyContract X86_64.abi 280`: correctness
 including the ABI (`verify_wp`), constant time (`verify_ct`), and a state
 satisfying the precondition, for any proof of `vg_ed448_verify_equation`
 (`EqOk`, `EqCT`): the registration file passes its own, so that only it
@@ -37,13 +37,13 @@ def verifySat : State where
   rd := [⟨0x1000, 57⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, 114⟩, ⟨0x80008, 8⟩]
   wr := [⟨0x10000, 8192⟩]
 
-theorem verify_sat : ∃ s, (Spec.Ed448.verifyContract X86_64.abi 272).pre s := by
+theorem verify_sat : ∃ s, (Spec.Ed448.verifyContract X86_64.abi 280).pre s := by
   sig_implies_sat [Spec.Ed448.verifyContract, Spec.Ed448.verifySig, Spec.Ed448.scratchWords, X86_64.abi,
     X86_64.argRegs, List.range, List.range.loop] [verifySat, stackArg, stackArgAddr, Mem.readW, Mem.read]
     using verifySat
 
 theorem verify_verified (hv : EqOk v) (hct : EqCT v) :
-    Verified X86_64.target (verifyFor v) (Spec.Ed448.verifyContract X86_64.abi 272) :=
+    Verified X86_64.target (verifyFor v) (Spec.Ed448.verifyContract X86_64.abi 280) :=
   ⟨fun _ h => let ⟨t, s', he, ha, hq⟩ := verify_wp hv h; ⟨t, s', he, ha, hq⟩, verify_ct hv hct, verify_sat⟩
 
 end VG.Proof.Ed448.X86_64.Verify
