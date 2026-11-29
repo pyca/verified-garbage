@@ -261,7 +261,7 @@ theorem stackArgAddr0 (s : State) : stackArgAddr s 0 = s.gpr .rsp + BitVec.ofNat
 /-- `scratch` to `r11`, 0 to `rax`. -/
 theorem verifyMov_ok {s s1 : State} (h : VPre s) (hg : s1.gpr = s.gpr) (hm : s1.mem = s.mem)
     (hrd : s1.rd = s.rd) :
-    WP isa (.block [.mov .r11 (.mem (stk 8)), .mov32 .rax (.imm 0)]) s1 fun s2 =>
+    WP isa (.block [.mov .r11 (.mem (stk 8)), .alu32 .xor .rax (.reg .rax)]) s1 fun s2 =>
       (s2.gpr .r11 = stackArg s 0 ∧ s2.gpr .rax = 0 ∧ s2.mem = s.mem ∧ s2.mxcsr = s1.mxcsr) ∧
         Keep [.r11, .rax] s1 s2 := by
   have h8 : InRegions (s1.rd ++ s1.wr) (s1.gpr .rsp + BitVec.ofNat 64 8) 8 := by
@@ -269,7 +269,7 @@ theorem verifyMov_ok {s s1 : State} (h : VPre s) (hg : s1.gpr = s.gpr) (hm : s1.
     rw [hg, ← stackArgAddr0]
     exact Region.contains_self _ _
   refine WP.keep _ ?_ (by decide)
-  xrun [ea_stk, h8, RegUpd.mxcsr_setReg]
+  xrun [ea_stk, h8, RegUpd.mxcsr_setReg, RegUpd.mxcsr_setFlags]
   rw [hm, hg]
   exact ⟨rfl, rfl⟩
 
@@ -331,8 +331,8 @@ theorem verify_wp (hv : EqOk v) {s : State} (hpre : (Spec.Ed448.verifyContract X
   · rw [decide_eq_false h8] at hc1
     refine wp_ite_f hc1 ?_
     xrun
-    refine ⟨⟨fun r hr => ?_, by rw [RegUpd.mem_setReg, hm1], by rw [RegUpd.mxcsr_setReg, hx1]⟩, ?_⟩
-    · rw [RegUpd.gpr_setReg_of_ne _ _ (fun e => by subst e; revert hr; decide), hg1]
+    refine ⟨⟨fun r hr => ?_, by rw [RegUpd.mem_setReg, RegUpd.mem_setFlags, hm1], by rw [RegUpd.mxcsr_setReg, RegUpd.mxcsr_setFlags, hx1]⟩, ?_⟩
+    · rw [RegUpd.gpr_setReg_of_ne _ _ (fun e => by subst e; revert hr; decide), RegUpd.gpr_setFlags, hg1]
     · sig_post [Spec.Ed448.verifyContract, Spec.Ed448.verifySig, Spec.Ed448.scratchWords, X86_64.abi,
         X86_64.argRegs, List.range, List.range.loop]
       simp only [ed_bytesAt, Spec.Ed448.verify, bytesAt_length,

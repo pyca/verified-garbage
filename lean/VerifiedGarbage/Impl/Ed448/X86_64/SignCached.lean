@@ -69,7 +69,7 @@ def loads : List Instr :=
 6) set, and the eighth word, whose low byte is the 57th, 0 in `rdi`. -/
 def mods : List Instr :=
   [.alu .and .r8 (.imm (BitVec.ofInt 32 (-4))), .movImm64 .rdi (BitVec.ofNat 64 (2 ^ 63)),
-    .alu .or .rsi (.reg .rdi), .mov32 .rdi (.imm 0)]
+    .alu .or .rsi (.reg .rdi), .alu32 .xor .rdi (.reg .rdi)]
 
 /-- The registers that hold the words of `s` on their way to the frame. -/
 def sRegs : List Reg := [.r8, .r9, .r10, .r11, .rax, .rcx, .rsi, .rdi]
@@ -104,7 +104,7 @@ def chalHash : Prog isa :=
 
 /-- `s` and `r` cleared. -/
 def wipe : List Instr :=
-  .mov32 .rax (.imm 0) :: (List.range 16).map fun k => .store (stk (fS + 8 * k)) .rax
+  .alu32 .xor .rax (.reg .rax) :: (List.range 16).map fun k => .store (stk (fS + 8 * k)) .rax
 
 /-- The frame's body. -/
 def bodyFor (v : FieldVariant) : Prog isa :=
@@ -118,7 +118,7 @@ def bodyFor (v : FieldVariant) : Prog isa :=
 
 /-- `vg_ed448_sign_cached`. -/
 def signCachedFor (v : FieldVariant) : Prog isa :=
-  .seq (.block [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)), .mov32 .rax (.imm 0)])
+  .seq (.block [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)), .alu32 .xor .rax (.reg .rax)])
     (.frame (.push regs) (bodyFor v) (.pop .r11 56))
 
 end VG.Impl.Ed448.X86_64.SignCached

@@ -108,7 +108,7 @@ def aKs : Arg := .slotOff fScr 256
 /-- The Keccak state at `scratch`, zeroed (the address, then the stores, in
 blocks of their own: the stores' address is a pointer read from the frame). -/
 def zeroSt : Prog isa :=
-  .seq (.block [.mov .rdi (.mem (stk fScr)), .mov32 .rax (.imm 0)])
+  .seq (.block [.mov .rdi (.mem (stk fScr)), .alu32 .xor .rax (.reg .rax)])
     (.block ((List.range 25).map fun k => .store { base := .rdi, disp := ((8 * k : Nat) : Int) } .rax))
 
 /-- Absorb `len` bytes at `src`, at the position `pos` of the block. -/
@@ -140,9 +140,9 @@ def bodyFor (v : FieldVariant) : Prog isa :=
 /-- `vg_ed448_verify`. -/
 def verifyFor (v : FieldVariant) : Prog isa :=
   .seq (.block [.alu .cmp .rdx (.imm 256)])
-    (.ite .b (.seq (.block [.mov .r11 (.mem (stk 8)), .mov32 .rax (.imm 0)])
+    (.ite .b (.seq (.block [.mov .r11 (.mem (stk 8)), .alu32 .xor .rax (.reg .rax)])
         (.frame (.push regs) (bodyFor v) (.pop .r11 32)))
-      (.block [.mov32 .rax (.imm 0)]))
+      (.block [.alu32 .xor .rax (.reg .rax)]))
 
 end VG.Impl.Ed448.X86_64.Verify
 

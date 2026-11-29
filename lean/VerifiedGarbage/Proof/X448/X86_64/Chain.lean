@@ -342,6 +342,16 @@ theorem carryOut_ok (s : State) {c : Bool} (hc : s.cf = some c) :
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rw [RegUpd.gpr_setReg_of_ne _ _ hr, RegUpd.gpr_arithFlags, RegUpd.gpr_setReg_of_ne _ _ hr]
 
+/-- `xor r32, r32`. -/
+theorem xor32_ok (s : State) (r : Reg) :
+    WP isa (.block [.alu32 .xor r (.reg r)]) s fun s' => s'.gpr r = 0 ∧ Keeps [r] s s' := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu32, readSrc32, Option.bind_some,
+    State.setReg32, RegUpd.gpr_setReg_self, BitVec.xor_self, Option.some.injEq, exists_eq_left']
+  refine ⟨rfl, fun r' hr => ?_, rfl, rfl, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rw [RegUpd.gpr_setReg_of_ne _ _ hr, RegUpd.gpr_arithFlags]
+
 theorem rotr32 (x : BitVec 64) (h : x.toNat < 2 ^ 32) :
     (x.rotateRight 32).toNat = x.toNat * 2 ^ 32 := by
   rw [BitVec.toNat_rotateRight]

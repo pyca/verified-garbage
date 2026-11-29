@@ -274,7 +274,7 @@ theorem row_bound {R0 d A B Q : Nat} (hR : R0 < Q) (hd : d < B) (hA : A < Q) :
   omega_arith
 
 theorem rowX_eq (a b i : Nat) : rowX a b i = loads (b + 8 * i) ([.rdx] : List Reg) ++
-    (([.mov32 (win i 7) (.imm 0), clear] : List Instr) ++
+    (([.alu32 .xor (win i 7) (.reg (win i 7)), clear] : List Instr) ++
     (madds (win i 0 :: wins (i + 1) 7)
       ((([a, a + 8, a + 16, a + 24, a + 32, a + 40, a + 48] : List Nat).map sc).map .mem) ++
     (([.adox (win i 7) (.reg .rbp)] : List Instr) ++ stores (h i) [win i 0]))) := by
@@ -298,9 +298,9 @@ theorem rowX_ok {t : State} {base : Addr} (hs : Scr t base) {a b i : Nat} (ha : 
   have hs1 := hs.of_keeps k1 (by decide)
   have d1 : s1.gpr .rdx = word t.mem base (b + 8 * i) := by
     have := g1 0 (by decide) .r8; simpa using this
-  rw [WP.block_append_iff, show ([.mov32 (win i 7) (.imm 0), clear] : List Instr) =
-    [.mov32 (win i 7) (.imm 0)] ++ [clear] from rfl, WP.block_append_iff]
-  refine WP.mono (mov32_ok s1 (win i 7) 0) fun s2 ⟨z2, k2⟩ => ?_
+  rw [WP.block_append_iff, show ([.alu32 .xor (win i 7) (.reg (win i 7)), clear] : List Instr) =
+    [.alu32 .xor (win i 7) (.reg (win i 7))] ++ [clear] from rfl, WP.block_append_iff]
+  refine WP.mono (xor32_ok s1 (win i 7)) fun s2 ⟨z2, k2⟩ => ?_
   refine WP.mono (clear_ok s2) fun s3 ⟨p3, c3, o3, k3⟩ => ?_
   have hrdi7 : Reg.rdi ∉ [win i 7] := by simpa using Ne.symm r7.2.2.2.2.2
   have hs3 := (hs1.of_keeps k2 hrdi7).of_keeps k3 (by decide)
@@ -346,7 +346,7 @@ theorem rowX_ok {t : State} {base : Addr} (hs : Scr t base) {a b i : Nat} (ha : 
       have := hr r (wins7_sub i hr')
       rw [k3.1 r (by simp [this.2.2.2.2.1]), k2.1 r (by simp; exact fun e => h7 (e ▸ hr')),
         k1.1 r (by simp [this.2.2.2.1])]
-    have z3 : s3.gpr (win i 7) = 0 := by rw [k3.1 _ (by simp [r7.2.2.2.2.1]), z2]; rfl
+    have z3 : s3.gpr (win i 7) = 0 := by rw [k3.1 _ (by simp [r7.2.2.2.2.1]), z2]
     have d3 : s3.gpr .rdx = s1.gpr .rdx := by
       rw [k3.1 _ (by decide), k2.1 _ (by simp [r7.2.2.2.1.symm])]
     have A3 : wv (([a, a + 8, a + 16, a + 24, a + 32, a + 40, a + 48] : List Nat).map
@@ -377,18 +377,18 @@ theorem rowX_ok {t : State} {base : Addr} (hs : Scr t base) {a b i : Nat} (ha : 
 /-! ## The product -/
 
 theorem zeros_ok : ∀ (rs : List Reg) (s : State),
-    WP isa (.block (rs.map fun r => .mov32 r (.imm 0))) s fun s' =>
+    WP isa (.block (rs.map fun r => .alu32 .xor r (.reg r))) s fun s' =>
       (∀ r ∈ rs, s'.gpr r = 0) ∧ Keeps rs s s'
   | [], s => WP.block_nil ⟨by simp, Keeps.refl _ _⟩
   | r :: rs, s => by
     rw [List.map_cons, show ∀ (x : Instr) l, x :: l = [x] ++ l from fun _ _ => rfl,
       WP.block_append_iff]
-    refine WP.mono (mov32_ok s r 0) fun s1 ⟨z1, k1⟩ =>
+    refine WP.mono (xor32_ok s r) fun s1 ⟨z1, k1⟩ =>
       WP.mono (zeros_ok rs s1) fun s' ⟨z', k'⟩ => ⟨fun r' hr' => ?_, ?_⟩
     · by_cases h : r' ∈ rs
       · exact z' r' h
       · have : r' = r := by simpa [h] using hr'
-        subst this; rw [k'.1 _ h, z1]; rfl
+        subst this; rw [k'.1 _ h, z1]
     · exact (k1.mono fun _ h => by simp_all).trans (k'.mono fun _ h => List.mem_cons_of_mem _ h)
 
 theorem rv_zero (s : State) : ∀ rs : List Reg, (∀ r ∈ rs, s.gpr r = 0) → rv s rs = 0

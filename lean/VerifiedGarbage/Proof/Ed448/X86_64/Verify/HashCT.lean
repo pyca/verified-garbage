@@ -41,13 +41,13 @@ variable {I : Lay → Mem → Mem → Prop}
 
 theorem zhead_ok {L : Lay} {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {t : State}
     (hc : Ctx L g mx m₀ t) :
-    WP isa (.block [.mov .rdi (.mem (stk fScr)), .mov32 .rax (.imm 0)]) t fun t2 =>
+    WP isa (.block [.mov .rdi (.mem (stk fScr)), .alu32 .xor .rax (.reg .rax)]) t fun t2 =>
       Ctx L g mx m₀ t2 ∧ t2.gpr .rdi = L.ST := by
-  show WP isa (.block (aSt.mov .rdi ++ [.mov32 .rax (.imm 0)])) t _
+  show WP isa (.block (aSt.mov .rdi ++ [.alu32 .xor .rax (.reg .rax)])) t _
   rw [WP.block_append_iff]
   refine WP.mono (Arg.mov_ok .rdi aSt (by decide) (by decide) t hc.frOk) fun t1 ⟨⟨h1, hm1, hx1⟩, k1⟩ => ?_
   refine WP.mono (WP.keep [.rax] (Q := fun s1 => s1.mem = t1.mem ∧ s1.mxcsr = t1.mxcsr)
-    (by xrun [RegUpd.mxcsr_setReg]) (by decide)) fun t2 ⟨⟨hm2, hx2⟩, k2⟩ => ?_
+    (by xrun [RegUpd.mxcsr_setReg, RegUpd.mxcsr_setFlags]) (by decide)) fun t2 ⟨⟨hm2, hx2⟩, k2⟩ => ?_
   have hc1 : Ctx L g mx m₀ t1 := hc.regs k1.2.1 k1.2.2 hm1 hx1 fun r hr => k1.gpr (by
     simp only [List.mem_singleton]; exact ne_cs hr (by decide))
   exact ⟨hc1.regs k2.2.1 k2.2.2 hm2 hx2 fun r hr => k2.gpr (by
@@ -55,7 +55,7 @@ theorem zhead_ok {L : Lay} {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem}
 
 theorem zeroSt_tr {Φ : Lay → Mem → State → Prop} : RelCT isa (Two I Φ) zeroSt fun _ _ => True := by
   have h1 := two_wp (I := I) (Φ := Φ) (Ψ := fun L _ t => t.gpr .rdi = L.ST)
-    (c := .block [.mov .rdi (.mem (stk fScr)), .mov32 .rax (.imm 0)])
+    (c := .block [.mov .rdi (.mem (stk fScr)), .alu32 .xor .rax (.reg .rax)])
     (block_rsp_tr (fun i hi => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
         rcases hi with rfl | rfl

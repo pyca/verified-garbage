@@ -76,7 +76,7 @@ theorem win_succ (i : Nat) : win (i + 1) 0 = win i 1 := rfl
 /-! ## The cross products -/
 
 theorem sqRow_eq (a i : Nat) (hi : i ≤ 5) : sqRow a i = loads (a + 8 * i) ([.rdx] : List Reg) ++
-    (([.mov32 (win (2 * i + 1) (6 - i)) (.imm 0), clear] : List Instr) ++
+    (([.alu32 .xor (win (2 * i + 1) (6 - i)) (.reg (win (2 * i + 1) (6 - i))), clear] : List Instr) ++
     (madds (win (2 * i + 1) 0 :: wins (2 * i + 1 + 1) (6 - i))
       (((List.range (6 - i)).map fun j => sc (a + 8 * (i + 1) + 8 * j)).map .mem) ++
     (([.adox (win (2 * i + 1) (6 - i)) (.reg .rbp)] : List Instr) ++
@@ -111,9 +111,9 @@ theorem sqRow_ok {t : State} {base : Addr} (hs : Scr t base) {a i : Nat} (ha : S
   obtain hs1 := hs.of_keeps k1 (by decide)
   obtain d1 : s1.gpr .rdx = word t.mem base (a + 8 * i) := by
     have := g1 0 (by decide) .r8; simpa using this
-  rw [WP.block_append_iff, show ([.mov32 (win (2 * i + 1) (6 - i)) (.imm 0), clear] : List Instr) =
-    [.mov32 (win (2 * i + 1) (6 - i)) (.imm 0)] ++ [clear] from rfl, WP.block_append_iff]
-  refine WP.mono (mov32_ok s1 _ 0) fun s2 ⟨z2, k2⟩ => ?_
+  rw [WP.block_append_iff, show ([.alu32 .xor (win (2 * i + 1) (6 - i)) (.reg (win (2 * i + 1) (6 - i))), clear] : List Instr) =
+    [.alu32 .xor (win (2 * i + 1) (6 - i)) (.reg (win (2 * i + 1) (6 - i)))] ++ [clear] from rfl, WP.block_append_iff]
+  refine WP.mono (xor32_ok s1 _) fun s2 ⟨z2, k2⟩ => ?_
   refine WP.mono (clear_ok s2) fun s3 ⟨p3, c3, o3, k3⟩ => ?_
   obtain hrdi7 : Reg.rdi ∉ [win (2 * i + 1) (6 - i)] := by simpa using Ne.symm r7.2.2.2.2.2
   obtain hs3 := (hs1.of_keeps k2 hrdi7).of_keeps k3 (by decide)
@@ -169,7 +169,7 @@ theorem sqRow_ok {t : State} {base : Addr} (hs : Scr t base) {a i : Nat} (ha : S
         rw [k3.1 r (by simp [this.2.2.2.2.1]), k2.1 r (by simp; exact fun e => top_nm (e ▸ hr')),
           k1.1 r (by simp [this.2.2.2.1])]
     obtain z3 : s3.gpr (win (2 * i + 1) (6 - i)) = 0 := by
-      rw [k3.1 _ (by simp [r7.2.2.2.2.1]), z2]; rfl
+      rw [k3.1 _ (by simp [r7.2.2.2.2.1]), z2]
     obtain d3 : s3.gpr .rdx = s1.gpr .rdx := by
       rw [k3.1 _ (by decide), k2.1 _ (by simp [r7.2.2.2.1.symm])]
     obtain A3 : wv ((List.range (6 - i)).map fun j => word s3.mem base (a + 8 * (i + 1) + 8 * j)) =
@@ -513,7 +513,7 @@ theorem diagR_out {m m' : Mem} {base : Addr} {o n' : Nat} (hO : Outside base o n
     rw [diagR, diagR, hO.word (Or.inl (by omega_arith)) (by omega_arith),
       diagR_out hO ho n (d + 8) (by omega_arith)]
 
-theorem sqrX_eq (o a : Nat) : sqrX o a = ((wins 1 6).map fun r => .mov32 r (.imm 0)) ++
+theorem sqrX_eq (o a : Nat) : sqrX o a = ((wins 1 6).map fun r => .alu32 .xor r (.reg r)) ++
     (([.store (sc (h 0)) (win 1 0)] : List Instr) ++ (([.store (sc (h 13)) (win 1 0)] : List Instr) ++
     ((List.range 6).flatMap (sqRow a) ++ (([clear] : List Instr) ++
     ((List.range 7).flatMap (dblRow a) ++ reduce o))))) := by

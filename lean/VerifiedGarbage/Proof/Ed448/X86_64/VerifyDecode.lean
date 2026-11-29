@@ -178,7 +178,7 @@ theorem or7 (f : Nat → BitVec 64) :
       h 5 (by decide)⟩, h 6 (by decide)⟩
 
 theorem negMask (x : BitVec 64) {sb : Nat} (hsb : sb < 2) :
-    BitVec.setWidth 64 (0 : BitVec 32) - (x &&& BitVec.signExtend 64 (1 : BitVec 32) ^^^ BitVec.ofNat 64 sb) =
+    BitVec.setWidth 64 0#32 - (x &&& BitVec.signExtend 64 (1 : BitVec 32) ^^^ BitVec.ofNat 64 sb) =
       VG.Proof.X448.X86_64.mask (decide (x.toNat % 2 ≠ sb)) := by
   have ha : x &&& BitVec.signExtend 64 (1 : BitVec 32) = BitVec.ofNat 64 (x.toNat % 2) := by
     apply BitVec.eq_of_toNat_eq
@@ -194,7 +194,7 @@ theorem negMask (x : BitVec 64) {sb : Nat} (hsb : sb < 2) :
 theorem signA_ok {s : State} {base : Addr} (hs : Scr s base) {sb : Nat} (hsb : word s.mem base SIGN = BitVec.ofNat 64 sb)
     (hsb2 : sb < 2) :
     WP isa (.block (([.mov .rcx (.reg .r8), .alu .and .rcx (.imm 1), .mov .rax (.mem (sc SIGN)),
-      .alu .xor .rcx (.reg .rax), .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rcx), .store (sc NEG) .rdx,
+      .alu .xor .rcx (.reg .rax), .alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .rcx), .store (sc NEG) .rdx,
       .mov .rdx (.reg .r8)] : List Instr) ++ (List.range 6).map (fun i => Instr.alu .or .rdx (.reg (w (i + 1)))))) s fun t =>
       t.mem = s.mem.writeW (off base NEG)
         (VG.Proof.X448.X86_64.mask (decide ((s.gpr .r8).toNat % 2 ≠ sb))) ∧
@@ -264,7 +264,7 @@ theorem decodeSign_ok {s : State} {base : Addr} (hs : Scr s base) (xo : Index) (
   simp only [VG.Impl.X448.X86_64.ACC] at hx
   have hx12 : xo ≠ 12 := by rcases hxo with rfl | rfl <;> decide
   rw [show decodeSign fld xo.val = VG.Impl.X448.X86_64.freeze (slot xo.val) ++ (([.mov .rcx (.reg .r8), .alu .and .rcx (.imm 1),
-      .mov .rax (.mem (sc SIGN)), .alu .xor .rcx (.reg .rax), .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rcx),
+      .mov .rax (.mem (sc SIGN)), .alu .xor .rcx (.reg .rax), .alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .rcx),
       .store (sc NEG) .rdx, .mov .rdx (.reg .r8)] ++
       (List.range 6).map (fun i => Instr.alu .or .rdx (.reg (w (i + 1))))) ++ (isZero ++
       (([.alu .and .rdx (.reg .rax)] : List Instr) ++ (orBad ++ (fieldCode fld [.sub 12 xo.val xo.val, .sub 12 12 xo.val] ++

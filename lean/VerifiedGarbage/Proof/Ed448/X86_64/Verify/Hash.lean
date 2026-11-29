@@ -228,11 +228,11 @@ theorem zeroSt_ok (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) :
     WP isa zeroSt t fun t' => Ctx L g mx m₀ t' ∧ Frame [⟨L.ST, 200⟩] t.mem t'.mem ∧
       stateAt t'.mem L.ST = Spec.Sha3.zero := by
   refine WP.seq ?_
-  show WP isa (.block (aSt.mov .rdi ++ [.mov32 .rax (.imm 0)])) t _
+  show WP isa (.block (aSt.mov .rdi ++ [.alu32 .xor .rax (.reg .rax)])) t _
   rw [WP.block_append_iff]
   refine WP.mono (Arg.mov_ok .rdi aSt (by decide) (by decide) t hc.frOk) fun t1 ⟨⟨h1, hm1, hx1⟩, k1⟩ => ?_
   refine WP.mono (WP.keep [.rax] (Q := fun s1 => s1.mem = t1.mem ∧ s1.gpr .rax = 0 ∧ s1.mxcsr = t1.mxcsr)
-    (by xrun [RegUpd.mxcsr_setReg]) (by decide)) fun t2 ⟨⟨hm2, hax, hx2⟩, k2⟩ => ?_
+    (by xrun [RegUpd.mxcsr_setReg, RegUpd.mxcsr_setFlags]) (by decide)) fun t2 ⟨⟨hm2, hax, hx2⟩, k2⟩ => ?_
   have hdi : t2.gpr .rdi = L.scr := (k2.gpr (by decide)).trans (h1.trans hc.aSt)
   have hw2 : t2.wr = L.FR :: L.wr := k2.2.2.trans (k1.2.2.trans hc.wr)
   refine WP.mono (zstores_ok 25 (Nat.le_refl _) t2 hdi hax fun j hj => ?_)

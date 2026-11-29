@@ -17,16 +17,16 @@ vg_ed448_r64_point_add_affine:
 	mov r12, QWORD PTR [rdi+224]
 	mov r13, QWORD PTR [rdi+232]
 	mov r14, QWORD PTR [rdi+240]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, r8
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r8
 	mul r9
 	add rcx, rax
@@ -36,7 +36,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r8
 	mul r10
 	add rbp, rax
@@ -51,7 +51,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r8
 	mul r11
 	add r15, rax
@@ -69,7 +69,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r8
 	mul r12
 	add rcx, rax
@@ -92,7 +92,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r8
 	mul r13
 	add rbp, rax
@@ -118,7 +118,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r8
 	mul r14
 	add r15, rax
@@ -149,7 +149,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r9
 	mul r14
 	add rcx, rax
@@ -175,7 +175,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r10
 	mul r14
 	add rbp, rax
@@ -198,7 +198,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r11
 	mul r14
 	add r15, rax
@@ -216,7 +216,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, r12
 	mul r14
 	add rcx, rax
@@ -231,7 +231,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, r13
 	mul r14
 	add rbp, rax
@@ -241,17 +241,17 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r14
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]
@@ -322,16 +322,16 @@ vg_ed448_r64_point_add_affine:
 	mov r12, QWORD PTR [rdi+608]
 	mov r13, QWORD PTR [rdi+616]
 	mov r14, QWORD PTR [rdi+624]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+64]
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+64]
 	mul r9
 	add rcx, rax
@@ -343,7 +343,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+64]
 	mul r10
 	add rbp, rax
@@ -360,7 +360,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+64]
 	mul r11
 	add r15, rax
@@ -382,7 +382,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+64]
 	mul r12
 	add rcx, rax
@@ -409,7 +409,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+64]
 	mul r13
 	add rbp, rax
@@ -441,7 +441,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+64]
 	mul r14
 	add r15, rax
@@ -478,7 +478,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+72]
 	mul r14
 	add rcx, rax
@@ -510,7 +510,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+80]
 	mul r14
 	add rbp, rax
@@ -537,7 +537,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+88]
 	mul r14
 	add r15, rax
@@ -559,7 +559,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+96]
 	mul r14
 	add rcx, rax
@@ -576,7 +576,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+104]
 	mul r14
 	add rbp, rax
@@ -588,17 +588,17 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+112]
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]
@@ -669,16 +669,16 @@ vg_ed448_r64_point_add_affine:
 	mov r12, QWORD PTR [rdi+672]
 	mov r13, QWORD PTR [rdi+680]
 	mov r14, QWORD PTR [rdi+688]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+128]
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+128]
 	mul r9
 	add rcx, rax
@@ -690,7 +690,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+128]
 	mul r10
 	add rbp, rax
@@ -707,7 +707,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+128]
 	mul r11
 	add r15, rax
@@ -729,7 +729,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+128]
 	mul r12
 	add rcx, rax
@@ -756,7 +756,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+128]
 	mul r13
 	add rbp, rax
@@ -788,7 +788,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+128]
 	mul r14
 	add r15, rax
@@ -825,7 +825,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+136]
 	mul r14
 	add rcx, rax
@@ -857,7 +857,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+144]
 	mul r14
 	add rbp, rax
@@ -884,7 +884,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+152]
 	mul r14
 	add r15, rax
@@ -906,7 +906,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+160]
 	mul r14
 	add rcx, rax
@@ -923,7 +923,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+168]
 	mul r14
 	add rbp, rax
@@ -935,17 +935,17 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+176]
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]
@@ -1096,14 +1096,14 @@ vg_ed448_r64_point_add_affine:
 	mov QWORD PTR [rdi+1128], r13
 	mov QWORD PTR [rdi+1136], r14
 	mov ecx, 39081
-	mov ebp, 0
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
-	mov r14d, 0
+	xor ebp, ebp
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
+	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+1088]
 	mul rcx
 	add rax, rbp
@@ -1188,16 +1188,16 @@ vg_ed448_r64_point_add_affine:
 	mov r12, QWORD PTR [rdi+1056]
 	mov r13, QWORD PTR [rdi+1064]
 	mov r14, QWORD PTR [rdi+1072]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1088]
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1088]
 	mul r9
 	add rcx, rax
@@ -1209,7 +1209,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1088]
 	mul r10
 	add rbp, rax
@@ -1226,7 +1226,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1088]
 	mul r11
 	add r15, rax
@@ -1248,7 +1248,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1088]
 	mul r12
 	add rcx, rax
@@ -1275,7 +1275,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1088]
 	mul r13
 	add rbp, rax
@@ -1307,7 +1307,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1088]
 	mul r14
 	add r15, rax
@@ -1344,7 +1344,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1096]
 	mul r14
 	add rcx, rax
@@ -1376,7 +1376,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1104]
 	mul r14
 	add rbp, rax
@@ -1403,7 +1403,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1112]
 	mul r14
 	add r15, rax
@@ -1425,7 +1425,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1120]
 	mul r14
 	add rcx, rax
@@ -1442,7 +1442,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1128]
 	mul r14
 	add rbp, rax
@@ -1454,17 +1454,17 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1136]
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]
@@ -1707,16 +1707,16 @@ vg_ed448_r64_point_add_affine:
 	mov r12, QWORD PTR [rdi+1376]
 	mov r13, QWORD PTR [rdi+1384]
 	mov r14, QWORD PTR [rdi+1392]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1280]
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1280]
 	mul r9
 	add rcx, rax
@@ -1728,7 +1728,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1280]
 	mul r10
 	add rbp, rax
@@ -1745,7 +1745,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1280]
 	mul r11
 	add r15, rax
@@ -1767,7 +1767,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1280]
 	mul r12
 	add rcx, rax
@@ -1794,7 +1794,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1280]
 	mul r13
 	add rbp, rax
@@ -1826,7 +1826,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1280]
 	mul r14
 	add r15, rax
@@ -1863,7 +1863,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1288]
 	mul r14
 	add rcx, rax
@@ -1895,7 +1895,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1296]
 	mul r14
 	add rbp, rax
@@ -1922,7 +1922,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1304]
 	mul r14
 	add r15, rax
@@ -1944,7 +1944,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1312]
 	mul r14
 	add rcx, rax
@@ -1961,7 +1961,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1320]
 	mul r14
 	add rbp, rax
@@ -1973,17 +1973,17 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1328]
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]
@@ -2054,16 +2054,16 @@ vg_ed448_r64_point_add_affine:
 	mov r12, QWORD PTR [rdi+1184]
 	mov r13, QWORD PTR [rdi+1192]
 	mov r14, QWORD PTR [rdi+1200]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+192]
 	mul r9
 	add rcx, rax
@@ -2075,7 +2075,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+192]
 	mul r10
 	add rbp, rax
@@ -2092,7 +2092,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
 	mul r11
 	add r15, rax
@@ -2114,7 +2114,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+192]
 	mul r12
 	add rcx, rax
@@ -2141,7 +2141,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+192]
 	mul r13
 	add rbp, rax
@@ -2173,7 +2173,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
 	mul r14
 	add r15, rax
@@ -2210,7 +2210,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+200]
 	mul r14
 	add rcx, rax
@@ -2242,7 +2242,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+208]
 	mul r14
 	add rbp, rax
@@ -2269,7 +2269,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+216]
 	mul r14
 	add r15, rax
@@ -2291,7 +2291,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+224]
 	mul r14
 	add rcx, rax
@@ -2308,7 +2308,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+232]
 	mul r14
 	add rbp, rax
@@ -2320,17 +2320,17 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+240]
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]
@@ -2487,16 +2487,16 @@ vg_ed448_r64_point_add_affine:
 	mov r12, QWORD PTR [rdi+1312]
 	mov r13, QWORD PTR [rdi+1320]
 	mov r14, QWORD PTR [rdi+1328]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1344]
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1344]
 	mul r9
 	add rcx, rax
@@ -2508,7 +2508,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1344]
 	mul r10
 	add rbp, rax
@@ -2525,7 +2525,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1344]
 	mul r11
 	add r15, rax
@@ -2547,7 +2547,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1344]
 	mul r12
 	add rcx, rax
@@ -2574,7 +2574,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1344]
 	mul r13
 	add rbp, rax
@@ -2606,7 +2606,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1344]
 	mul r14
 	add r15, rax
@@ -2643,7 +2643,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1352]
 	mul r14
 	add rcx, rax
@@ -2675,7 +2675,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1360]
 	mul r14
 	add rbp, rax
@@ -2702,7 +2702,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1368]
 	mul r14
 	add r15, rax
@@ -2724,7 +2724,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1376]
 	mul r14
 	add rcx, rax
@@ -2741,7 +2741,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1384]
 	mul r14
 	add rbp, rax
@@ -2753,17 +2753,17 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1392]
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]
@@ -2834,16 +2834,16 @@ vg_ed448_r64_point_add_affine:
 	mov r12, QWORD PTR [rdi+1248]
 	mov r13, QWORD PTR [rdi+1256]
 	mov r14, QWORD PTR [rdi+1264]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+192]
 	mul r9
 	add rcx, rax
@@ -2855,7 +2855,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+192]
 	mul r10
 	add rbp, rax
@@ -2872,7 +2872,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
 	mul r11
 	add r15, rax
@@ -2894,7 +2894,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+192]
 	mul r12
 	add rcx, rax
@@ -2921,7 +2921,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+192]
 	mul r13
 	add rbp, rax
@@ -2953,7 +2953,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
 	mul r14
 	add r15, rax
@@ -2990,7 +2990,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+200]
 	mul r14
 	add rcx, rax
@@ -3022,7 +3022,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+208]
 	mul r14
 	add rbp, rax
@@ -3049,7 +3049,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+216]
 	mul r14
 	add r15, rax
@@ -3071,7 +3071,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+224]
 	mul r14
 	add rcx, rax
@@ -3088,7 +3088,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+232]
 	mul r14
 	add rbp, rax
@@ -3100,17 +3100,17 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+240]
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]
@@ -3224,16 +3224,16 @@ vg_ed448_r64_point_add_affine:
 	mov r12, QWORD PTR [rdi+1312]
 	mov r13, QWORD PTR [rdi+1320]
 	mov r14, QWORD PTR [rdi+1328]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1344]
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1344]
 	mul r9
 	add rcx, rax
@@ -3245,7 +3245,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1344]
 	mul r10
 	add rbp, rax
@@ -3262,7 +3262,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1344]
 	mul r11
 	add r15, rax
@@ -3284,7 +3284,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1344]
 	mul r12
 	add rcx, rax
@@ -3311,7 +3311,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1344]
 	mul r13
 	add rbp, rax
@@ -3343,7 +3343,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1344]
 	mul r14
 	add r15, rax
@@ -3380,7 +3380,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1352]
 	mul r14
 	add rcx, rax
@@ -3412,7 +3412,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1360]
 	mul r14
 	add rbp, rax
@@ -3439,7 +3439,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1368]
 	mul r14
 	add r15, rax
@@ -3461,7 +3461,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1376]
 	mul r14
 	add rcx, rax
@@ -3478,7 +3478,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1384]
 	mul r14
 	add rbp, rax
@@ -3490,17 +3490,17 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1392]
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]
@@ -3571,16 +3571,16 @@ vg_ed448_r64_point_add_affine:
 	mov r12, QWORD PTR [rdi+1248]
 	mov r13, QWORD PTR [rdi+1256]
 	mov r14, QWORD PTR [rdi+1264]
-	mov r15d, 0
-	mov ecx, 0
-	mov ebp, 0
+	xor r15d, r15d
+	xor ecx, ecx
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1152]
 	mul r8
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1536], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1152]
 	mul r9
 	add rcx, rax
@@ -3592,7 +3592,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1152]
 	mul r10
 	add rbp, rax
@@ -3609,7 +3609,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1552], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1152]
 	mul r11
 	add r15, rax
@@ -3631,7 +3631,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1560], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1152]
 	mul r12
 	add rcx, rax
@@ -3658,7 +3658,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1152]
 	mul r13
 	add rbp, rax
@@ -3690,7 +3690,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1576], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1152]
 	mul r14
 	add r15, rax
@@ -3727,7 +3727,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1584], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1160]
 	mul r14
 	add rcx, rax
@@ -3759,7 +3759,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1168]
 	mul r14
 	add rbp, rax
@@ -3786,7 +3786,7 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1600], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1176]
 	mul r14
 	add r15, rax
@@ -3808,7 +3808,7 @@ vg_ed448_r64_point_add_affine:
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1608], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+1184]
 	mul r14
 	add rcx, rax
@@ -3825,7 +3825,7 @@ vg_ed448_r64_point_add_affine:
 	adc rbp, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
-	mov ecx, 0
+	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+1192]
 	mul r14
 	add rbp, rax
@@ -3837,17 +3837,17 @@ vg_ed448_r64_point_add_affine:
 	adc r15, rdx
 	adc rcx, 0
 	mov QWORD PTR [rdi+1624], rbp
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1200]
 	mul r14
 	add r15, rax
 	adc rcx, rdx
 	adc rbp, 0
 	mov QWORD PTR [rdi+1632], r15
-	mov r15d, 0
+	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
-	mov ecx, 0
-	mov r15d, 0
+	xor ecx, ecx
+	xor r15d, r15d
 	mov r8, QWORD PTR [rdi+1536]
 	mov r9, QWORD PTR [rdi+1544]
 	mov r10, QWORD PTR [rdi+1552]

@@ -81,7 +81,7 @@ def isZero : List Instr :=
 /-- `rdx = ⋁ (r8–r14 ⊕ [o + 8i])`: 0 exactly when `r8–r14` are the seven
 words at `o`. -/
 def diffWords (o : Nat) : List Instr :=
-  [.mov32 .rdx (.imm 0)] ++ (List.range 7).flatMap fun i =>
+  [.alu32 .xor .rdx (.reg .rdx)] ++ (List.range 7).flatMap fun i =>
     [.mov .rax (.mem (sc (o + 8 * i))), .alu .xor .rax (.reg (w i)), .alu .or .rdx (.reg .rax)]
 
 /-- `BAD |= 0` exactly when slots `a` and `b` hold the same field element. -/
@@ -122,7 +122,7 @@ sign bit is 0; `NEG` the mask of `x`'s low bit differing from the sign bit;
 then `x` swapped with `-x` (from slot 12) by that mask. -/
 def decodeSign (F : Field) (xo : Nat) : List Instr :=
   freeze (slot xo) ++ ([.mov .rcx (.reg .r8), .alu .and .rcx (.imm 1), .mov .rax (.mem (sc SIGN)),
-    .alu .xor .rcx (.reg .rax), .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rcx), .store (sc NEG) .rdx,
+    .alu .xor .rcx (.reg .rax), .alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .rcx), .store (sc NEG) .rdx,
     .mov .rdx (.reg .r8)] ++ ((List.range 6).map (fun i => .alu .or .rdx (.reg (w (i + 1)))) ++
   (isZero ++ ([.alu .and .rdx (.reg .rax)] ++ (orBad ++
   (fieldCode F [.sub 12 xo xo, .sub 12 12 xo] ++ ([.mov .rcx (.mem (sc NEG))] ++
@@ -138,7 +138,7 @@ def decode (F : Field) (xo yo : Nat) (rt : Prog isa) : Prog isa :=
 
 /-- `rcx = -[rdi + o + rbx]`: the mask of bit `rbx` of the bits at `o`. -/
 def maskAt (o : Nat) : List Instr :=
-  [.movzx8 .rdx { base := .rdi, index := some .rbx, disp := (o : Int) }, .mov32 .rcx (.imm 0),
+  [.movzx8 .rdx { base := .rdi, index := some .rbx, disp := (o : Int) }, .alu32 .xor .rcx (.reg .rcx),
     .alu .sub .rcx (.reg .rdx)]
 
 /-- `T` swapped into `R` by the mask `rcx`. -/
@@ -174,11 +174,11 @@ def bitsBodyAt (o : Nat) : List Instr :=
         .store8 { base := .rdi, index := some .rbx, scale := 8, disp := ((o + j : Nat) : Int) } .rdx]) ++
     [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm 57)]
 
-def bitsAt (o : Nat) : Prog isa := .seq (.block [.mov32 .rbx (.imm 0)]) (.loop (.block (bitsBodyAt o)) .ne)
+def bitsAt (o : Nat) : Prog isa := .seq (.block [.alu32 .xor .rbx (.reg .rbx)]) (.loop (.block (bitsBodyAt o)) .ne)
 
 /-- Five high zero bits for full-width signed scalar recoding. -/
 def bitPadding (o : Nat) : List Instr :=
-  [.mov32 .rdx (.imm 0)] ++
+  [.alu32 .xor .rdx (.reg .rdx)] ++
     ([o - 1, o + 456, o + 457, o + 458, o + 459].map fun d => .store8 (sc d) .rdx)
 
 def bitsAtPadded (o : Nat) : Prog isa := .seq (bitsAt o) (.block (bitPadding o))
@@ -197,7 +197,7 @@ def vbits : Prog isa :=
 /-- The pointers to `A` and the signature saved, `BAD = 0`, and the check of
 `S` (at `rsi`). -/
 def vstart : List Instr :=
-  [.store (sc PPK) .r8, .store (sc PSIG) .r9, .mov32 .rax (.imm 0), .store (sc BAD) .rax] ++ sCheck
+  [.store (sc PPK) .r8, .store (sc PSIG) .r9, .alu32 .xor .rax (.reg .rax), .store (sc BAD) .rax] ++ sCheck
 
 /-- One decoding: slots 6–7 kept at `RX` and `RY`, the constants, and the point at `PCUR`
 decoded into slots 6–7; then `PCUR` at `A`, and `CNT` moved down (ZF set at 0). -/
