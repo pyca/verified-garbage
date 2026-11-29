@@ -827,12 +827,6 @@ theorem table_sub {o : Nat} (ho : o + 128 ≤ 8192) : Region.Sub ⟨b + BitVec.o
 /-- What `[S] P` writes, with a table entry. -/
 abbrev sideW (b : Addr) (o : Nat) : List Region := ⟨b + BitVec.ofNat 64 o, 128⟩ :: mulW b
 
-theorem sideW_sub {o : Nat} (ho : o + 128 ≤ 8192) : ∀ r ∈ sideW b o, Region.Sub r ⟨b, 8192⟩ := by
-  intro r hr
-  rcases List.mem_cons.mp hr with rfl | hr
-  · exact table_sub ho
-  · exact mulW_sub r hr
-
 /-- The registers `[S] P` writes. -/
 abbrev sideR : List Reg := .r19 :: .r7 :: batchR
 

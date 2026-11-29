@@ -341,10 +341,6 @@ def signFn : SignFn where
   noSp := NoSp.of_all (by decide +kernel)
   depth := by decide +kernel
 
-theorem randomSigning_verified :
-    Verified target (RandomSign.code signFn.name signFn.code) (randomSignCheckedContract abi 232) :=
-  randomSign_verified signFn fun _ => rfl
-
 /-- The supplied-nonce signer for a validated private key, as registered. -/
 def prevalidatedSignFn : SignFn where
   name := "vg_dsa_sign_prevalidated"

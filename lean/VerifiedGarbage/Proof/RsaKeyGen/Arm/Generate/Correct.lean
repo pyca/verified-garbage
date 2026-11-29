@@ -376,17 +376,6 @@ theorem keep (h : GenFrame p o used st s) {ws : List Reg} (k : Rest ws s t) (hm 
   h.step k syms hws (rs := []) (by rw [hm]; exact Frame.refl _ _) (fun _ h => nomatch h) (fun _ h => nomatch h)
     (by rw [hm]; exact h.state)
 
-/-- The controller's stack argument `j`, below `extra` more bytes of frame. -/
-theorem arg_addr (h : GenFrame p o used st s) {u : State} {extra : Nat} (hu : u.sp = p.S1 - BitVec.ofNat 32 extra)
-    (j : Nat) : State.addr (u.sp + BitVec.ofNat 32 (40 + extra + 4 * j)) = stackArgAddr o j := by
-  rw [hu, SearchPublicSub (p := p), h.input.sp_eq]
-  rfl
-where
-  SearchPublicSub {p : GenPublic} : p.S1 - BitVec.ofNat 32 extra + BitVec.ofNat 32 (40 + extra + 4 * j) =
-      p.sp + BitVec.ofNat 32 (4 * j) := by
-    rw [GenPublic.S1, BitVec.sub_sub, ← BitVec.ofNat_add, show 40 + extra + 4 * j = (40 + extra) + 4 * j by omega_using [],
-      sub_add_ofNat]
-
 theorem arg_read (h : GenFrame p o used st s) {u : State} (hrd : u.rd = o.rd) {j : Nat} (hj : j < 4) :
     InRegions (u.rd ++ u.wr) (stackArgAddr o j) 4 := by
   have top := h.facts.top
@@ -429,13 +418,6 @@ theorem state_rd (h : GenFrame p o used st s) {u : State} (hw : u.wr = ⟨State.
 /-- The low half of the state's word `j`, below `2^32`. -/
 theorem half {m : Mem} {j n : Nat} (hm : m.readW (off p.st (8 * j)) 64 = BitVec.ofNat 64 n) :
     m.readW (off p.st (8 * j)) 32 = BitVec.ofNat 32 n := low_half hm
-
-theorem high_zero {m : Mem} {j n : Nat} (hm : m.readW (off p.st (8 * j)) 64 = BitVec.ofNat 64 n)
-    (hn : n < 2 ^ 32) : m.readW (off p.st (8 * j + 4)) 32 = 0 := by
-  obtain e := high_half hm (by omega_using [hn])
-  rw [show off p.st (8 * j) + BitVec.ofNat 64 4 = off p.st (8 * j + 4) by
-    rw [off, off, BitVec.add_assoc, ← BitVec.ofNat_add]] at e
-  rw [e, Nat.div_eq_of_lt hn]; rfl
 
 end GenFrame
 
@@ -759,13 +741,6 @@ open VG.Spec.RsaKeyGen
 
 /-- A part of the key's buffer. -/
 abbrev kRegion (p : GenPublic) (d n : Nat) : Region := ⟨State.addr p.kp + BitVec.ofNat 64 d, n⟩
-
-theorem bytes_zero {m : Mem} {op : Addr} {len : Nat} (h : ∀ i < len, m (op + BitVec.ofNat 64 i) = 0) :
-    Spec.Rsa.bytesAt m op len = List.replicate len 0 := by
-  refine List.eq_replicate_iff.mpr ⟨by simp only [Spec.Rsa.bytesAt, List.length_map, List.length_range], ?_⟩
-  intro b hb
-  obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hb
-  exact h i (List.mem_range.mp hi)
 
 theorem bytes_kept {m m' : Mem} {rs : List Region} {a : Addr} {n : Nat} (hf : Frame rs m m')
     (hd : ∀ r ∈ rs, (⟨a, n⟩ : Region).Disjoint r) (hn : n ≤ 2 ^ 64) :
@@ -1367,8 +1342,6 @@ theorem ptr_le : usedPtr p used + (p.randLen - used) ≤ p.randLen := by
 theorem eR (h : GenFrame p o used st s) :
     rR p used = ⟨State.addr p.rp + BitVec.ofNat 64 (usedPtr p used), p.randLen - used⟩ := by
   rw [rR, VG.Arm.addr_add h.ptr_lt]
-
-theorem st_toNat (p : GenPublic) : p.st.toNat = p.stp.toNat := addr_toNat _
 
 theorem oK (h : GenFrame p o used st s) : Region.Sub (rO p st) (cK p) := by
   have := plen_le (p := p) st; have := h.L_le

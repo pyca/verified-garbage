@@ -69,58 +69,6 @@ theorem callee_frame {g : Geometry} {m m' : Mem}
   · exact ⟨g.innerRegion, by simp [bodyWrites], Region.sub_prefix (by decide)⟩
   · exact ⟨_, by simp [bodyWrites], fun _ hx => hx⟩)
 
-theorem afterEnc_ok (v : CrtImpl) {g : Geometry} {bs : Fin 8 → List Byte} {s : State}
-    (h : Context g bs s) (enc : Encoded g bs s) :
-    WP isa (afterEnc (privName v) (privCode v)) s fun t => Context g bs t ∧
-      Spec.Rsa.writtenOutcome t.mem (byteAddr g.output) g.length (t.gpr .eax) (result g bs) ∧
-      Frame (bodyWrites g) s.mem t.mem ∧ Keeps clobbers s t := by
-  unfold afterEnc
-  refine WP.seq (wp_cmpS rfl fun c C Z => WP.block_nil ?_)
-  have hc := h.after (by rw [C.mem]; exact Frame.refl _ _) (C.keeps []) (by rw [C.gpr])
-  have encC : Encoded g bs c := by simpa only [Encoded, C.gpr, C.mem] using enc
-  cases encoded : encodeId g.hash (bs 2) g.length with
-  | none =>
-    have zero : c.gpr .eax = 0 := by simpa only [Encoded, encoded] using encC
-    refine WP.ite true (by simp [eval, Z, show s.gpr .eax = 0 by rw [← congrFun C.gpr .eax]; exact zero]) (fun _ => ?_) (by simp)
-    refine WP.mono (zeroOut_ok hc) ?_
-    rintro t ⟨ht, B, A, F, K⟩
-    refine ⟨ht, ?_, ?_, (C.keeps clobbers).trans (K.mono (by decide))⟩
-    · rw [result_eq (h.sources 0).length, encoded]
-      exact ⟨A, B⟩
-    · rw [C.mem] at F
-      exact F.sub (by intro r hr; obtain rfl := List.mem_singleton.mp hr
-                      exact ⟨_, by simp [bodyWrites], fun _ hx => hx⟩)
-  | some em =>
-    obtain ⟨one, bytes⟩ : c.gpr .eax = 1 ∧ Spec.Rsa.bytesAt c.mem (byteAddr g.temporary) g.length = em := by
-      simpa only [Encoded, encoded] using encC
-    refine WP.ite false (by simp [eval, Z, show s.gpr .eax = 1 by rw [← congrFun C.gpr .eax]; exact one]) (by simp) (fun _ => ?_)
-    refine WP.seq (WP.mono (callArgs_ok hc) ?_)
-    rintro a ⟨ha, args, F, K⟩
-    have retained : Spec.Rsa.bytesAt a.mem (byteAddr g.temporary) g.length = em := by
-      exact (VG.Proof.Rsa.rsa_bytes_frame F (by have := h.valid.maxLength; omega_using [this])
-        (by intro r hr; obtain rfl := List.mem_singleton.mp hr; exact hc.temporaryArgs)).trans bytes
-    refine WP.seq (WP.mono (private_call v ha args retained) ?_)
-    rintro b ⟨hb, Fb, Kb, out⟩
-    refine WP.mono (wipe_ok hb) ?_
-    rintro t ⟨ht, _, ax, Ft, Kt⟩
-    have output : Spec.Rsa.bytesAt t.mem (byteAddr g.output) g.length =
-        Spec.Rsa.bytesAt b.mem (byteAddr g.output) g.length :=
-      VG.Proof.Rsa.rsa_bytes_frame Ft (by have := h.valid.maxLength; omega_using [this])
-        (by intro r hr; obtain rfl := List.mem_singleton.mp hr
-            exact (h.valid.stackOutput.sub_left h.valid.innerSub).symm)
-    refine ⟨ht, ?_, ?_, (C.keeps clobbers).trans ((K.mono (by decide)).trans
-      ((Kb.mono (by decide)).trans (Kt.mono (by decide))))⟩
-    · rw [result_eq (h.sources 0).length, encoded]
-      unfold PrivateOut at out
-      rw [ax]
-      cases r : Spec.Rsa.privateChecked (bs 0) (bs 1) em (bs 3) (bs 4) (bs 5) (bs 6) (bs 7) <;>
-        simp only [r, Spec.Rsa.writtenOutcome] at out ⊢ <;> exact ⟨out.1, output.trans out.2⟩
-    · have Fc := outgoing_frame hc F
-      rw [C.mem] at Fc
-      exact Fc.trans ((callee_frame Fb).trans (Ft.sub (by
-        intro r hr; obtain rfl := List.mem_singleton.mp hr
-        exact ⟨_, by simp [bodyWrites], fun _ hx => hx⟩)))
-
 end VG.Proof.RsaPkcs1Sig.X86.Sgn
 
 end

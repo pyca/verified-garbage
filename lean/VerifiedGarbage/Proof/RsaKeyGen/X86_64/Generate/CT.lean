@@ -356,11 +356,6 @@ theorem AtPoint.prime (h : AtPoint q original st) : (rOf q.inputs original q.use
   obtain ⟨rest, hr⟩ := h.entry
   rw [hr, (primeEntry_facts _ rest).2.2.2.1]
 
-theorem AtPoint.entryLen (h : AtPoint q original st) :
-    (primeEntry (rOf q.inputs original q.used st)).length = traceEntry q.trace := by
-  obtain ⟨rest, hr⟩ := h.entry
-  rw [hr, (primeEntry_facts _ rest).2.2.2.2]
-
 /-- After `q`'s search accepted a prime, the key's status. -/
 theorem AtPoint.keyStatus (h : AtPoint q original st)
     (hle : q.used + (rOf q.inputs original q.used st).used ≤ q.inputs.randLen)
@@ -1114,13 +1109,6 @@ private theorem code_all (q : Instr → Bool) (a b : Prog isa)
     (code a b).all q = true := by
   unfold Impl.RsaKeyGen.X86_64.Generate.code iteration searchRun classify accepted keyRun at hp ⊢
   simp only [VG.Impl.Bignum.X86_64.seqs, Code.all, List.all_nil, ha, hb, Bool.and_true] at hp ⊢
-  exact hp
-
-private theorem code_instrs (q : Instr → Bool) (a b : Prog isa)
-    (hp : (code (.block []) (.block [])).allInstrs q = true) (ha : a.allInstrs q = true)
-    (hb : b.allInstrs q = true) : (code a b).allInstrs q = true := by
-  unfold Impl.RsaKeyGen.X86_64.Generate.code iteration searchRun classify accepted keyRun at hp ⊢
-  simp only [VG.Impl.Bignum.X86_64.seqs, Code.allInstrs, ha, hb, Bool.and_true] at hp ⊢
   exact hp
 
 private theorem code_ctlC (a b : Prog isa) (hp : ctlC (code (.block []) (.block [])) = true)

@@ -272,9 +272,6 @@ theorem wipeLoop_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [
       (.loop (.block [.store .b .t1 .t2 0, .addi .t2 .t2 1, .addi .t3 .t3 (-1)]) (.nonzero .t3))) h).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem a0Zero_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [])
-    (.block ([] : List Instr)) h).isSome = true := ⟨_, by taint_decide⟩
-
 /-- `mv s5, s7` after `tagLenOk`: the entry's registers again. -/
 theorem mov25_so2 {W T Dst : Addr} {t₀ s₂ s₃ s₄ : State} (h2 : SO2 true W T Dst t₀ s₂)
     (g : ∀ r, r ≠ .t0 → r ≠ .s5 → s₃.gpr r = s₂.gpr r) (k : Keeps s₂ s₃) (u : Steps.Upd s₃ s₄ .s5 (s₃.gpr .s7)) :

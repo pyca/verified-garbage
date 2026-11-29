@@ -51,9 +51,6 @@ open VG.Impl.RsaKeyGen.Arm.KeyInit
 
 theorem rev_exec (s : State) (d m : Reg) : exec (.rev d m) s = some (s.setReg d (rev (s.gpr m))) := rfl
 
-theorem carry_ofNat (c : Bool) : (0#32 + 0#32 + (if c = true then 1#32 else 0#32)) = BitVec.ofNat 32 c.toNat := by
-  cases c <;> rfl
-
 theorem carry_dec (P : Prop) [Decidable P] :
     (0 + 0 + if decide P = true then (1 : BitVec 32) else 0) = BitVec.ofNat 32 (decide P).toNat := by
   by_cases h : P
@@ -610,9 +607,6 @@ def initPost (s t : State) : Prop :=
         (values ++ [first, 0, Spec.RsaKeyGen.keyGenerations]).map (BitVec.ofNat 64) ∧
       Spec.Rsa.bytesAt t.mem (State.addr (s.gpr .r0) + 48) 8 = Spec.Rsa.i2osp (Spec.Rsa.os2ip eB) 8 ∧
       Proof.RsaKeyGen.FirstAsked (values.getD 1 0) first
-
-theorem initStatus_lt (bits E : Nat) : initStatus bits E < 2 ^ 32 := by
-  rw [initStatus_val]; split <;> (try split) <;> omega_using []
 
 theorem result_post {s t : State} {E : Nat} {a b : BitVec 32}
     (hE : E = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr (s.gpr .r2)) (s.gpr .r3).toNat))

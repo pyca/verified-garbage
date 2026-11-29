@@ -83,19 +83,4 @@ private theorem select_ct : ConstantTime isa (limbContract Proof.Dsa.Limb.select
   cases h
   rfl
 
-theorem mulLo_verified : Verified target Impl.Dsa.X86_64.mulLo (Proof.Dsa.Limb.mulLoContract abi) :=
-  Verified.of_correct lo_correct lo_ct (by
-    sig_implies [Proof.Dsa.Limb.mulLoContract, Proof.Dsa.Limb.mulSig, limbContract, abi, argRegs]
-      [sat] using sat)
-
-theorem mulHi_verified : Verified target Impl.Dsa.X86_64.mulHi (Proof.Dsa.Limb.mulHiContract abi) :=
-  Verified.of_correct hi_correct hi_ct (by
-    sig_implies [Proof.Dsa.Limb.mulHiContract, Proof.Dsa.Limb.mulSig, limbContract, abi, argRegs]
-      [sat] using sat)
-
-theorem select_verified : Verified target Impl.Dsa.X86_64.select (Proof.Dsa.Limb.selectContract abi) :=
-  Verified.of_correct select_correct select_ct (by
-    sig_implies [Proof.Dsa.Limb.selectContract, Proof.Dsa.Limb.selectSig, limbContract, abi, argRegs]
-      [sat] using sat)
-
 end VG.Proof.Dsa.X86_64

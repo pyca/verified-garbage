@@ -102,13 +102,6 @@ theorem entry_run {thr : Nat} (hT : thr < 2 ^ 31) (s : State)
 
 /-! ## The code -/
 
-theorem openToSplit_mx (f : Impl.AesGcm.X86_64.Fn) (h : f.code.allInstrs (fun i => !loadsMxcsr i) = true) :
-    (Impl.AesGcm.X86_64.OpenToSplit.openToSplit f).allInstrs (fun i => !loadsMxcsr i) = true := by
-  simp only [Impl.AesGcm.X86_64.OpenToSplit.openToSplit, Impl.AesGcm.X86_64.OpenToSplit.callArgs,
-    Impl.AesGcm.X86_64.OpenTo.after, Impl.AesGcm.X86_64.OpenTo.wipe, Code.allInstrs, h, Bool.true_and,
-    Bool.and_true]
-  decide +kernel
-
 theorem openToSplit_spAll (f : Impl.AesGcm.X86_64.Fn) (h : f.code.all (fun i => !X86_64.isa.writesSp i) = true) :
     (Impl.AesGcm.X86_64.OpenToSplit.openToSplit f).all (fun i => !X86_64.isa.writesSp i) = true := by
   simp only [Impl.AesGcm.X86_64.OpenToSplit.openToSplit, Impl.AesGcm.X86_64.OpenToSplit.callArgs,

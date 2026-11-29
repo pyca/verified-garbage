@@ -2153,29 +2153,6 @@ theorem sealFor_xdepth (v : Proof.ChaCha20.X86_64.XorImpl) : (sealFor v.callee v
     rwa [Proof.ChaCha20.X86_64.XorImpl.small_callee] at this
   | _ => rw [hb] at h₁; exact h₁
 
-theorem sealFor_framed (v : Proof.ChaCha20.X86_64.XorImpl) :
-    Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackArgScratchWipedX 1728 1 42 (sealFor v.callee v.poly))
-      (Spec.ChaCha20Poly1305.sealContract X86_64.abi 1752) := by
-  obtain h₁ := seal_framed v
-  cases hb : v.poly with
-  | avx2 => have h₂ := sealS_framed v hb; rw [hb] at h₂; exact h₂
-  | avx512 =>
-    obtain ho := seal_ok v
-    obtain hc := seal_ct v
-    obtain hs := seal_spSafe v
-    obtain hd := seal_xdepth v
-    rw [hb] at ho hc hs hd
-    obtain hv := sealSmall_verified v.small v.small_poly ho hc
-    obtain hs' := sealSmall_spSafe v.small v.small_poly hs
-    obtain hd' := sealSmall_xdepth v.small v.small_poly hd
-    rw [Proof.ChaCha20.X86_64.XorImpl.small_callee] at hv hs' hd'
-    exact X86_64.Verified.stackArgScratchWipedX (sig := Spec.ChaCha20Poly1305.sealSig) (nm := "work") (e := .u64)
-      (n := 212) (post := Spec.ChaCha20Poly1305.sealPost X86_64.abi.ptrBits) (wa := true) (stack := 24)
-      (bytes := 1728) (k := 42) hv (by decide) (by decide) (by decide) hs' hd' (by decide) (pre_local _ _) (sealPost_local _) (sealPost_out _)
-      sealFrameSat_pre
-  | _ => rw [hb] at h₁; exact h₁
-
 end VG.Proof.ChaCha20Poly1305.X86_64.Stitch
 
 /-!

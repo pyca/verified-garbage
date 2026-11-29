@@ -125,15 +125,6 @@ def scanPlane (m : Mem) (p : Addr) (j b x k : Nat) : BitVec 64 :=
 /-- The mask of row `k` for `x`. -/
 def rowSel (x k : Nat) : BitVec 64 := if x / 8 = k then BitVec.allOnes 64 else 0
 
-/-- Row 0, masked: the accumulator after it. -/
-theorem scanPlane_one (m : Mem) (p : Addr) (j b x : Nat) :
-    planeWord64 m p j b 0 &&& rowSel x 0 = scanPlane m p j b x 1 := by
-  unfold scanPlane rowSel
-  by_cases h : x / 8 = 0
-  · rw [ite_eq_left h, ite_eq_left (by omega_arith), BitVec.and_allOnes, h]
-  · rw [ite_eq_right h, ite_eq_right (by omega_arith)]
-    exact BitVec.and_zero
-
 /-- Row `k`, masked, ORed into the accumulator. -/
 theorem scanPlane_succ (m : Mem) (p : Addr) (j b x k : Nat) :
     scanPlane m p j b x k ||| (planeWord64 m p j b k &&& rowSel x k) = scanPlane m p j b x (k + 1) := by

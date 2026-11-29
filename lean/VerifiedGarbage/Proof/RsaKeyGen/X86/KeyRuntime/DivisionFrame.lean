@@ -32,17 +32,6 @@ theorem exponent_division_frame {m m' : Mem} {B : Addr} {n : Nat}
     (O : Outs B (arrayDivisionRanges n aU aV) m m') : Outs B (exponentRanges n) m m' :=
   stage_division (by decide) (by decide) O
 
-theorem arrayDivision_preserves_slot {m m' : Mem} {B : Addr} {n q r d : Nat}
-    (bound : d + 4 ≤ 128) (O : Outs B (arrayDivisionRanges n q r) m m') :
-    slot m' B d = slot m B d := by
-  have value : val32 m' B d 1 = val32 m B d 1 := by
-    apply O.val32 _ (by omega_using [bound])
-    intro region mem
-    simp only [arrayDivisionRanges, List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl | rfl | rfl | rfl
-    all_goals simp only [arr, hdr] <;> omega_using [bound]
-  simpa only [val32, Nat.mul_zero, Nat.add_zero] using value
-
 /-- A persistent array keeps its value through a division, called. -/
 theorem Ws.div_num {s : VG.X86.State} {B : Addr} {Z n N q r j : Nat} {m m' : Mem} (W : Ws s B Z n N) (hj : j < N)
     (persistent : 4 ≤ j) (jq : j ≠ q) (jr : j ≠ r) (fit : arr n j + S n ≤ 2 ^ 64)

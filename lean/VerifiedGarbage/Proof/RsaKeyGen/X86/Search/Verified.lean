@@ -2006,12 +2006,4 @@ abbrev searchCode (v : RoundImpl) : Prog isa := code (Cand.ofRound v).call
 theorem search_verified (v : RoundImpl) : Verified target (searchCode v) contract :=
   search_verified_of (Cand.ofRound v)
 
-/-- No instruction of the search, its candidate's included, writes `esp`. -/
-theorem search_all (v : RoundImpl) : (searchCode v).all (fun i => !isa.writesSp i) = true := by
-  have h := Proof.RsaKeyGen.X86.Candidate.code_sp compact_noSp v.noSp montName v.name
-  refine Code.all_of_allInstrs ?_
-  simp only [searchCode, Cand.ofRound, Cand.call, code, body, iteration, candidateStep, candidateRun,
-    Impl.RsaKeyGen.X86.Search.classify, reject, short, exhausted, zeroOut, Code.allInstrs, h]
-  rfl
-
 end VG.Proof.RsaKeyGen.X86.Search

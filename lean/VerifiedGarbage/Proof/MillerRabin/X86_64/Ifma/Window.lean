@@ -68,11 +68,6 @@ theorem MrOk.lay (hl : MrOk l) : size l < 2 ^ 31 ∧ oY l = l.NB + 32 ∧ oS l =
 
 theorem mask_or' (a b : Bool) : mask a ||| mask b = mask (a || b) := by cases a <;> cases b <;> decide
 
-theorem mask_and' (a b : Bool) : mask a &&& mask b = mask (a && b) := by cases a <;> cases b <;> decide
-
-theorem mask_xor1 (c : Bool) : mask c ^^^ BitVec.signExtend 64 (BitVec.ofInt 32 (-1)) = mask (!c) := by
-  cases c <;> decide
-
 /-! ## Numbers equal limb by limb -/
 
 theorem lval_inj {L L' : Nat → Nat} : ∀ n, (∀ j < n, L j < 2 ^ 52) → (∀ j < n, L' j < 2 ^ 52) →

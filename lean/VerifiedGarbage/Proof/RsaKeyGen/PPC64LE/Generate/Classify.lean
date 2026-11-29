@@ -1331,23 +1331,6 @@ theorem alloc_frame {p : GenPublic} {original s : State} {used : Nat} {st : KeyP
   rw [h.sp, ← h.input.sp_eq, GenPublic.F, BitVec.sub_sub, BitVec.sub_sub, e]
   exact Offset.contains_below p.sp (a := 192 + k) (b := stackUse) (by omega) (by omega) (by omega)
 
-/-- A read of the frame or the state sees past a store to the call's stack
-arguments. -/
-theorem read_past_args (m : Mem) (sp : Addr) (v : BitVec 64) {d e : Nat} (hd : d + 8 ≤ 32)
-    (he : e + 8 ≤ 2 ^ 63) :
-    (m.writeW (sp - BitVec.ofNat 64 320 + BitVec.ofNat 64 96 + BitVec.ofNat 64 d) v).readW
-        (sp - BitVec.ofNat 64 320 + BitVec.ofNat 64 (208 + e)) 64 =
-      m.readW (sp - BitVec.ofNat 64 320 + BitVec.ofNat 64 (208 + e)) 64 := by
-  rw [BitVec.add_assoc, ← BitVec.ofNat_add]
-  exact Mem.readW_writeW_sep (Offset.sep _ (d := 208 + e) (n := 8) (e := 96 + d) (k := 8) (Or.inr (by omega_using [hd]))
-    (by omega_using [he]) (by omega_using [hd])) (by decide)
-
-theorem F_call (p : GenPublic) (e : Nat) :
-    p.F + BitVec.ofNat 64 e = callSp p + BitVec.ofNat 64 (208 + e) := by
-  rw [GenPublic.F, callSp, BitVec.ofNat_add, ← BitVec.add_assoc,
-    show p.sp - BitVec.ofNat 64 320 + BitVec.ofNat 64 208 = p.sp - BitVec.ofNat 64 112 from
-      (Offset.sub_ofNat_eq p.sp (by decide : 112 ≤ 320)).symm]
-
 /-! ## The search's arguments -/
 
 /-- The call's frame, its stack arguments stored. -/

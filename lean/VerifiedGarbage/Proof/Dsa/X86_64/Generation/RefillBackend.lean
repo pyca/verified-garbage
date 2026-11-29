@@ -793,13 +793,6 @@ theorem hashLabelI_depth {H : Stream} (h : HashDepth H) (o : Nat) :
   exact ⟨by decide, Nat.add_le_add_right h.init 8, by decide,
     Nat.add_le_add_right h.update 8, by decide, Nat.add_le_add_right h.finish 8⟩
 
-theorem hashLabel_depth {H : Stream} (h : HashDepth H) (o : Nat) :
-    generationDepth (Impl.RsaOaep.X86_64.hashLabel H o) := by
-  simp only [generationDepth, Impl.RsaOaep.X86_64.hashLabel, Impl.Mgf1.X86_64.seqs,
-    Code.x86_64Depth, Nat.max_le]
-  exact ⟨by decide, Nat.add_le_add_right h.init 8, by decide,
-    Nat.add_le_add_right h.update 8, by decide, Nat.add_le_add_right h.finish 8⟩
-
 private theorem seedAddUnrolled_depth (n : Nat) : generationDepth (seedAddUnrolled n) := by
   induction n with
   | zero => exact generationDepth.block _
@@ -999,12 +992,6 @@ structure HashSafety (H : Stream) : Prop where
   init : generationSafe H.initC
   update : generationSafe H.updC
   finish : generationSafe H.finC
-
-theorem hashLabel_safe {H : Stream} (h : HashSafety H) (o : Nat) :
-    generationSafe (Impl.RsaOaep.X86_64.hashLabel H o) := by
-  unfold Impl.RsaOaep.X86_64.hashLabel Impl.Mgf1.X86_64.seqs
-  repeat' apply generationSafe.seq
-  all_goals first | exact h.init.call _ | exact h.update.call _ | exact h.finish.call _ | rfl
 
 /-- The call by a frame word's address, of a function that restores MXCSR
 and writes `rsp` only in its frames. -/

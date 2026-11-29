@@ -36,13 +36,6 @@ theorem entry_rel {s t : State} (a : EntryArgs s w tag) (b : EntryArgs t w tag')
   obtain rfl := List.mem_singleton.mp hr
   exact u.trans v.symm
 
-theorem payloadArgs_rel {s t : State} (sp : s.sp = t.sp) (work : s.gpr .s0 = t.gpr .s0) :
-    RelCT isa (Eq2 s t) (.block payloadArgs) TT := by
-  refine rel_taint [.s0] sp ?_ (by taint_decide)
-  intro r hr
-  obtain rfl := List.mem_singleton.mp hr
-  exact work
-
 /-- All saved bytes, register spills and temporaries are public after the scrub. -/
 theorem residue : ∃ hc, (rtaint.check (RTaint.init 4656 [])
     (VG.Impl.Scrub.RISCV64.scrubSelBody scrubFrames preparedFrame) hc).any (RTaint.done 64) = true :=

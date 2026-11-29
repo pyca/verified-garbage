@@ -520,9 +520,6 @@ theorem sqrSel_ok (sub : Bool) {o a c e d : Nat} (ho : o + 40 ≤ 4096) (ho4 : o
 
 /-! ## `a + a24 (a - c)` -/
 
-theorem a24Steps_eq (a c : Nat) : (List.range 5).flatMap (a24Step a c) =
-    (List.range 5).flatMap fun k => a24Step a c k := rfl
-
 /-- The limbs of `[a]` in `rb` and those of `[a] - [c]`, shifted left by 11, in `ra`. -/
 theorem a24Steps_ok {a c : Nat} (ha : a + 40 ≤ 4096) (ha4 : a % 4 = 0) (hc' : c + 40 ≤ 4096)
     (hc4 : c % 4 = 0) {s : State} (hc : Ctx b s) (hs : SubC s) (ta : Tight s.mem b a)

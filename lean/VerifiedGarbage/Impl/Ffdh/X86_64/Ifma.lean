@@ -89,10 +89,14 @@ def code (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) : List (Prog isa
       (.seq (.block (fits PubIfma.pay4096 sl)) (.ite .e (seqs (exp PubIfma.pay4096 sp sl))
         (seqs (Crt.expLoop mul tabSelect sp sl)))))))]
 
+/-- The modulus's bits, in a function's name. -/
+def bits : String :=
+  if l.W = 32 then "2048" else if l.W = 48 then "3072" else "4096"
+
 /-- Conversion kernels shared by every exponentiation using this layout. -/
 def conversionCall (code : Prog isa) : Prog isa :=
-  if code = arrLoop l 0 then .call s!"vg_ffdh_ifma_to52_{l.W * 64}" code
-  else if code = (result l 0).headD (.block []) then .call s!"vg_ffdh_ifma_to64_{l.W * 64}" code
+  if code = arrLoop l 0 then .call ("vg_ffdh_ifma_to52_" ++ bits l) code
+  else if code = (result l 0).headD (.block []) then .call ("vg_ffdh_ifma_to64_" ++ bits l) code
   else code
 
 /-- `exp`, with calls of the conversion kernels and the multiplication, which
@@ -102,12 +106,12 @@ def expC (sp sl : Nat) : List (Prog isa) :=
     [.block (bases l), vecC l] ++ (result l 0).map (conversionCall l) ++
     [.block (tail l)]
 
-/-- `code` as emitted: each layout's conversions and multiplications are
-calls (`expC`), which inline to `code`. -/
+/-- `code` as emitted: each layout's conversions and multiplications, and the
+fallback's table selection, are calls, which inline to `code`. -/
 def codeC (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) : List (Prog isa) :=
   [.seq (.block (fits PubIfma.pay2048 sl)) (.ite .e (seqs (expC PubIfma.pay2048 sp sl))
     (.seq (.block (fits PubIfma.pay3072 sl)) (.ite .e (seqs (expC PubIfma.pay3072 sp sl))
       (.seq (.block (fits PubIfma.pay4096 sl)) (.ite .e (seqs (expC PubIfma.pay4096 sp sl))
-        (seqs (Crt.expLoop mul tabSelect sp sl)))))))]
+        (seqs (Crt.expLoop mul (Crt.tabSelectS .call) sp sl)))))))]
 
 end VG.Impl.Ffdh.X86_64.Ifma

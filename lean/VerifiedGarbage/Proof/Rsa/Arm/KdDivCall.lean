@@ -36,9 +36,6 @@ namespace VG.Proof.Rsa.Arm.KeyDiv
 open VG VG.Arm VG.Impl.Rsa.Arm.KeyDiv VG.Proof.Rsa.Arm.Keys VG.Proof.Mont
 open VG.Proof.X25519.Arm (Rest Upd Mupd)
 
-theorem divW_eq_tail {a r m t nm u : Nat} {top qo : Option Nat} :
-    divW a r m t nm u top qo = .seq (prep a r m nm top) (VG.Impl.Rsa.Arm.KeyDiv.tail r m t nm u qo) := rfl
-
 /-- The steps, from the invariant at `j ≥ 1`: the loop (`loop_ok`), then the last step (`stepD_ok`). -/
 theorem tail_ok {s0 x : State} {B : BitVec 32} {Z w N r m t nm u z M X j : Nat} {qo : Option Nat}
     (I : DivSt s0 x B Z w N r m t nm u z M X j qo) (hj1 : 1 ≤ j) (hr : r < N) (hm : m < N) (ht : t < N)

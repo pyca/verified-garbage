@@ -364,7 +364,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov r13, rax
 	mov rbp, rdx
 	mov r14, rbp
-	mov r15d, 0
+	xor r15d, r15d
 	movabs rcx, -7318726059172640731
 	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
@@ -913,7 +913,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov r13, rax
 	mov rbp, rdx
 	mov r14, rbp
-	mov r15d, 0
+	xor r15d, r15d
 	movabs rcx, -7318726059172640731
 	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]

@@ -266,16 +266,8 @@ theorem sp16 (h : GenInput p s) : p.sp.toNat % 16 = 0 := by rw [h.sp_eq]; exact 
 theorem used_al (h : GenInput p s) : (s.gpr .a2).toNat % 8 = 0 :=
   h.base.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-theorem scratch_al (h : GenInput p s) : (s.gpr .a5).toNat % 8 = 0 :=
-  h.base.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-
 theorem state_al (h : GenInput p s) : (s.gpr .a7).toNat % 8 = 0 :=
   h.base.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
-
-theorem tab_al (h : GenInput p s) : (tabR s).base.toNat % 8 = 0 := by
-  have := h.consts.aligned tab_mem
-  show (s.syms _).toNat % 8 = 0
-  omega_using [this]
 
 theorem F_toNat (h : GenInput p s) : p.F.toNat = p.sp.toNat - 112 := by
   have : 656 ≤ p.sp.toNat := h.room
@@ -612,8 +604,6 @@ theorem entryValues_bound (s : State) : ∀ e ∈ entryValues s, e.1 < 14 := by
   simp only [entryValues, saveValues, loadValues, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false]
   rintro _ (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> dsimp only <;> decide
-
-theorem add_ofNat_zero (x : Addr) : x + BitVec.ofNat 64 0 = x := BitVec.add_zero x
 
 theorem alloc_wr {p : GenPublic} {s : State} (h : GenInput p s) :
     (allocd 112 s).wr = p.frame :: s.wr := by
@@ -1323,9 +1313,6 @@ theorem GenFrame.frame_ldA {p : GenPublic} {original s : State} {used : Nat} {st
   refine ⟨r, List.mem_append_right _ ?_, hc⟩
   rw [hw]
   exact List.mem_cons_of_mem _ hr
-
-theorem callSp_F (p : GenPublic) : callSp p + BitVec.ofNat 64 48 = p.F := by
-  rw [callSp, GenPublic.F, Offset.sub_ofNat_eq p.sp (show 112 ≤ 160 by decide)]
 
 /-! ## The search's arguments -/
 

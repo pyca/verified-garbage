@@ -72,12 +72,6 @@ theorem comb_words_length : p192CombWords.length=10752 := by
 
 @[irreducible] def combSatMem : Mem := constMem 0x100000 p192CombWords
 
-theorem combSat_held : ∀ i<p192CombWords.length,
-    combSatMem.readW (0x100000+BitVec.ofNat 64 (8*i)) 64=p192CombWords.getD i 0 :=
-  by
-    unfold combSatMem
-    exact constMem_held _ _ (by rw [comb_words_length]; decide)
-
 def combSatState : State where
   gpr r := match r with
     | .r0 => 0x10000 | .r1 => 0x12000 | .r2 => 0x14000 | .r3 => 0x16000 | _ => 0

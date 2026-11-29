@@ -84,31 +84,4 @@ theorem nonce_wp [VG.Proof.Gcm.PPC64LE.GhashLaw] {H : Block} {Np : Addr} {n : Na
     exact short_wp L hi
   · exact WP.seq (WP.mono (j0hash_ok L hi (by simpa using hf)) fun _ hm => initState_ok L hm)
 
-
-omit L in
-theorem nonce_ct [VG.Proof.Gcm.PPC64LE.GhashLaw] {c st w sp np : Addr} {n : Nat} (lay : Lay c st w) :
-    CT (J0I c st w sp np n) nonceC := by
-  let pre := fun t => J0I c st w sp np n t ∧ t.gpr .r6 = BitVec.ofNat 64 n - BitVec.ofNat 64 12
-  refine CT.seq (J := pre) ?_ (fun t ⟨v,h,k,r,z,hi⟩ => WP.mono (check_wp hi) fun _ ⟨a,b,_⟩ =>
-    ⟨⟨v,h,k,r,z,a⟩,b⟩) ?_
-  · exact CT.taint [] (fun _ _ ⟨_,_,_,_,_,a⟩ ⟨_,_,_,_,_,b⟩ =>
-      ⟨a.env.sp.trans b.env.sp.symm,by simp⟩) (by taint_decide)
-  refine CT.ite (decide (n = 12)) (fun _ ⟨⟨_,_,_,_,_,a⟩,e⟩ => eval_subk e a.data.lt (by decide))
-    (fun _ => ?_) (fun hn => ?_)
-  · refine CT.taint [.r24,.r30] (fun _ _ ⟨⟨_,_,_,st1,_,p⟩,_⟩ ⟨⟨_,_,_,st2,_,q⟩,_⟩ =>
-      ⟨p.env.sp.trans q.env.sp.symm,?_⟩) (by taint_decide)
-    intro r hr
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl | rfl
-    · rw [p.r24,q.r24]
-    · rw [p.env.r30,q.env.r30,st1,st2]
-  · refine CT.seq (J := J0M c st w sp) ((j0hash_ct lay).mono fun _ h => h.1)
-      (fun t ⟨⟨v,h,k,r,z,hi⟩,_⟩ => WP.mono (j0hash_ok (lay.v k r z) hi (by simpa using hn))
-        fun _ mid => ⟨v,h,_,_,k,r,z,mid⟩) ?_
-    refine CT.taint [.r30] (fun _ _ ⟨_,_,_,_,_,st1,_,p⟩ ⟨_,_,_,_,_,st2,_,q⟩ =>
-      ⟨p.env.sp.trans q.env.sp.symm,?_⟩) (by taint_decide)
-    intro r hr
-    obtain rfl := List.mem_singleton.mp hr
-    rw [p.env.r30,q.env.r30,st1,st2]
-
 end VG.Proof.AesGcm.PPC64LE.Contiguous

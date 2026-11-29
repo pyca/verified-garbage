@@ -65,11 +65,6 @@ open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 `vg_rsa_private_checked` uses. -/
 def sigStack : Nat := 4456
 
-theorem stackArgs_fifteen (s : State) :
-    List.map (stackArg s) (List.range 15) = [stackArg s 0, stackArg s 1, stackArg s 2, stackArg s 3,
-      stackArg s 4, stackArg s 5, stackArg s 6, stackArg s 7, stackArg s 8, stackArg s 9, stackArg s 10,
-      stackArg s 11, stackArg s 12, stackArg s 13, stackArg s 14] := rfl
-
 /-- `vg_rsa_pkcs1_sign(out = rdi, out_len = rsi, n = rdx, n_len = rcx,
 e = r8, e_len = r9, hash = [rsp + 8] (32 bits), digest = [rsp + 16],
 digest_len = [rsp + 24], p = [rsp + 32], p_len = [rsp + 40], q = [rsp + 48],

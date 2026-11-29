@@ -282,12 +282,6 @@ theorem tailTF_ok {s₀ : State} (hp : APre false s₀) {s : State} (h : TailIn 
     next pt hpt => exact absurd (decrypt_eq_some hpt).1 hc
     next hn => exact ⟨by rw [rax₄, k₃.rax, rax₂], by rw [m₄, z₃]⟩
 
-theorem tailT_ok {s₀ : State} (hp : APre false s₀) {s : State} (h : TailIn s₀ (tp s₀) s) :
-    WP isa (.seq (.block (compare ++ ([.alu32 .cmp .rax (.imm 0)] : List Instr)))
-      (.seq (.ite .e zeroData (.block [])) (.block restore))) s fun s' =>
-      abiPreserved s₀ s' ∧ openSPost s₀ s' :=
-  WP.mono (tailTF_ok hp h) fun _ h => h.1
-
 /-- `openTail`, which writes only the data (zeroing it if the tag is wrong). -/
 theorem tailF_ok {s₀ : State} (hp : APre false s₀) {t : Addr} {s : State} (h : TailIn s₀ t s) :
     WP isa openTail s fun s' => (abiPreserved s₀ s' ∧ openSPost s₀ s') ∧ Frame [dR s₀] s.mem s'.mem :=

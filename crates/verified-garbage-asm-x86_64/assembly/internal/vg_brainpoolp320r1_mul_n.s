@@ -39,7 +39,7 @@ vg_brainpoolp320r1_mul_n:
 	mov r12, rax
 	mov rbp, rdx
 	mov r13, rbp
-	mov r14d, 0
+	xor r14d, r14d
 	movabs rcx, 7873107118627373583
 	imul rcx, r8
 	mov rax, QWORD PTR [rdi+104]

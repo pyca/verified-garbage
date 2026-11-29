@@ -1521,11 +1521,6 @@ namespace VG.Proof.Dsa.AArch64
 open VG VG.AArch64 VG.Proof.Bignum VG.Proof.Bignum.AArch64 VG.Proof.MlKem.AArch64
 open VG.Impl.Dsa.AArch64
 
-theorem keygen_sp (v : Backend) :
-    (GenerateKey.code (keygenCheckName v) (keygenDeriveName v) (Generate.checkParameters v.mul)
-      (Generate.deriveChecked v.mul)).all (fun i => !isa.writesSp i) = true :=
-  Code.all_of_forall (fun _ => rfl) _
-
 structure KeygenCodePost (s : State) (result : Spec.Dsa.GenerateKeyResult) (t : State) : Prop where
   rd : t.rd = s.rd
   wr : t.wr = s.wr

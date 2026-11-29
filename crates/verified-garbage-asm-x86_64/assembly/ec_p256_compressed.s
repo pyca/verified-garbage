@@ -172,7 +172,7 @@ vg_ec_p256_decompress_public_key:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1128]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
@@ -218,7 +218,7 @@ vg_ec_p256_decompress_public_key:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1136]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
@@ -264,7 +264,7 @@ vg_ec_p256_decompress_public_key:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1144]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
@@ -310,7 +310,7 @@ vg_ec_p256_decompress_public_key:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -379,7 +379,7 @@ vg_ec_p256_decompress_public_key:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1160]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1152]
@@ -425,7 +425,7 @@ vg_ec_p256_decompress_public_key:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1168]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1152]
@@ -471,7 +471,7 @@ vg_ec_p256_decompress_public_key:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1176]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1152]
@@ -517,7 +517,7 @@ vg_ec_p256_decompress_public_key:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -586,7 +586,7 @@ vg_ec_p256_decompress_public_key:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1384]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1152]
@@ -632,7 +632,7 @@ vg_ec_p256_decompress_public_key:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1392]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1152]
@@ -678,7 +678,7 @@ vg_ec_p256_decompress_public_key:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1400]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1152]
@@ -724,7 +724,7 @@ vg_ec_p256_decompress_public_key:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -793,7 +793,7 @@ vg_ec_p256_decompress_public_key:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+264]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1152]
@@ -839,7 +839,7 @@ vg_ec_p256_decompress_public_key:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+272]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1152]
@@ -885,7 +885,7 @@ vg_ec_p256_decompress_public_key:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+280]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1152]
@@ -931,7 +931,7 @@ vg_ec_p256_decompress_public_key:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -1110,7 +1110,7 @@ vg_ec_p256_decompress_public_key:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1000]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+992]
@@ -1156,7 +1156,7 @@ vg_ec_p256_decompress_public_key:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1008]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+992]
@@ -1202,7 +1202,7 @@ vg_ec_p256_decompress_public_key:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1016]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+992]
@@ -1248,7 +1248,7 @@ vg_ec_p256_decompress_public_key:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -1317,7 +1317,7 @@ vg_ec_p256_decompress_public_key:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1000]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1408]
@@ -1363,7 +1363,7 @@ vg_ec_p256_decompress_public_key:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1008]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1408]
@@ -1409,7 +1409,7 @@ vg_ec_p256_decompress_public_key:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1016]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1408]
@@ -1455,7 +1455,7 @@ vg_ec_p256_decompress_public_key:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -1553,7 +1553,7 @@ vg_ec_p256_decompress_public_key:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1000]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
@@ -1599,7 +1599,7 @@ vg_ec_p256_decompress_public_key:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1008]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
@@ -1645,7 +1645,7 @@ vg_ec_p256_decompress_public_key:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1016]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
@@ -1691,7 +1691,7 @@ vg_ec_p256_decompress_public_key:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -1818,7 +1818,7 @@ vg_ec_p256_decompress_public_key:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1224]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
@@ -1864,7 +1864,7 @@ vg_ec_p256_decompress_public_key:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1232]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
@@ -1910,7 +1910,7 @@ vg_ec_p256_decompress_public_key:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1240]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
@@ -1956,7 +1956,7 @@ vg_ec_p256_decompress_public_key:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -2025,7 +2025,7 @@ vg_ec_p256_decompress_public_key:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1192]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1184]
@@ -2071,7 +2071,7 @@ vg_ec_p256_decompress_public_key:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1200]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1184]
@@ -2117,7 +2117,7 @@ vg_ec_p256_decompress_public_key:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1208]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1184]
@@ -2163,7 +2163,7 @@ vg_ec_p256_decompress_public_key:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13

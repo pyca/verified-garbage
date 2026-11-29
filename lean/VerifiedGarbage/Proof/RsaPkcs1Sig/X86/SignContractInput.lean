@@ -117,7 +117,4 @@ theorem sign_abi_entry (s : State) (A : SignABI s) :
     · exact retOut
     · exact retWs
 
-theorem sign_contract_pre (s : State) (h : (Spec.RsaPkcs1Sig.signContract abi sigStack).pre s) :
-    FnInput (signGeometry s) (signBytes s) s :=
-  (sign_abi_entry s (signABI_of h)).ready
 end VG.Proof.RsaPkcs1Sig.X86.Sgn

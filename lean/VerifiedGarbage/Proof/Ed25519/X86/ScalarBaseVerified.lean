@@ -596,9 +596,6 @@ theorem CombKeep.ctx {calls : Bool} {x : BitVec 32} {s t : State} (h : CombKeep 
 theorem CombKeep.trans {x : BitVec 32} {s t u : State} (h : CombKeep x s t) (k : CombKeep x t u) :
     CombKeep x s u := ⟨k.edi.trans h.edi, k.esp.trans h.esp, k.rd.trans h.rd, k.wr.trans h.wr, h.frame.trans k.frame⟩
 
-theorem CombKeep.toMulKeep {x : BitVec 32} {s t : State} (h : CombKeep x s t) : MulKeep x s t :=
-  ⟨h.edi, h.esp, h.rd, h.wr, h.frame.mono (by intro r hr; rw [List.mem_singleton.mp hr]; exact List.mem_cons_self ..)⟩
-
 theorem CombKeep.of_field {calls : Bool} {x : BitVec 32} {s t : State} (hc : Ctx x s calls)
     (h : FieldKeep x s t) : CombKeep x s t :=
   ⟨h.keep.edi, h.keep.esp, h.keep.rd, h.keep.wr, h.frame.sub fun r hr => by

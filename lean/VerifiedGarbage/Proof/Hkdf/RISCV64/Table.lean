@@ -60,14 +60,6 @@ abbrev HeldW (r : Reg) (w : HVar) (s : State) : Prop :=
 abbrev IdxW (r : Reg) (w : HVar) (s : State) : Prop :=
   s.mem.readW (s.gpr r + BitVec.ofNat 64 24) 64 = BitVec.ofNat 64 (Spec.HashTable.index w.G)
 
-theorem index_lt (w : HVar) : Spec.HashTable.index w.G < 2 ^ 64 := by
-  have h := w.t.idx
-  have : Spec.HashTable.index w.G < Spec.Mgf1.hashes.length := by
-    rcases Nat.lt_or_ge (Spec.HashTable.index w.G) Spec.Mgf1.hashes.length with h' | h'
-    · exact h'
-    · rw [List.getElem?_eq_none h'] at h; cases h
-  exact Nat.lt_of_lt_of_le this (by decide)
-
 /-- The hash function a table of `w` names, and its streaming states. -/
 theorem streams_of {vs : List HVar} (hS : Streams vs) {w : HVar} (hv : w ∈ vs) {m : Mem} {p : Addr}
     (h : m.readW (p + BitVec.ofNat 64 24) 64 = BitVec.ofNat 64 (Spec.HashTable.index w.G))

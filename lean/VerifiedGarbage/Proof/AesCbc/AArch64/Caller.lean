@@ -943,13 +943,4 @@ theorem verified (v : BlocksImpl) :
   · exact Encrypt.verified
   · exact encrypt_verified v
 
-theorem written_ok (v : BlocksImpl) (s : State) (tr : List Leak) (t : State)
-    (hp : (Proof.AesCbc.encryptRoundsContract AArch64.abi).pre s) (he : Exec isa (encrypt v) s tr t) :
-    Sig.writtenWithin (AArch64.abi.withConsts []) Spec.Cbc.aesSig (written v) s t := by
-  by_cases h : v.enc.name="vg_aes_encrypt_blocks_aes"
-  · rw [encrypt,ite_eq_left h] at he
-    rw [written,ite_eq_left h]
-    exact Encrypt.written s tr t hp he
-  · rw [written,ite_eq_right h]
-    trivial
 end VG.Proof.AesCbc.AArch64.Caller

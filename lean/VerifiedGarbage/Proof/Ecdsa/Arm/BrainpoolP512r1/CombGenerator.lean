@@ -84,12 +84,6 @@ theorem comb_words_length : brainpoolp512r1CombWords.length=75776 := by
 table). -/
 @[irreducible] def combSatMem : Mem := constMem 0x100000 brainpoolp512r1CombWords
 
-theorem combSat_held : ∀ i<brainpoolp512r1CombWords.length,
-    combSatMem.readW (0x100000+BitVec.ofNat 64 (8*i)) 64=brainpoolp512r1CombWords.getD i 0 :=
-  by
-    unfold combSatMem
-    exact constMem_held _ _ (by rw [comb_words_length]; decide)
-
 def combSatState : State where
   gpr r := match r with
     | .r0 => 0x10000 | .r1 => 0x12000 | .r2 => 0x14000 | .r3 => 0x16000 | _ => 0

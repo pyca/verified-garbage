@@ -325,11 +325,6 @@ namespace VG.Proof.Rc2.Arm.Stream
 open VG VG.Arm VG.Impl.Rc2.Arm VG.Impl.Rc2.Arm.Stream
 open VG.Proof.MdStream.Arm (eval_eq)
 
-theorem wp_nil_inv {s : State} {Q : State → Prop} (h : WP isa (.block []) s Q) : Q s := by
-  obtain ⟨_, _, he, hq⟩ := h
-  cases he with
-  | block h => simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at h; rw [h.1]; exact hq
-
 theorem sa0' (s : State) : stackArgAddr s 0 = State.addr s.sp := by
   unfold stackArgAddr; rw [show s.sp + BitVec.ofNat 32 (4 * 0) = s.sp from BitVec.add_zero _]
 
@@ -341,9 +336,6 @@ theorem agree12 {rs : List Reg} {s₁ s₂ : State} (h : ∀ r ∈ rs, s₁.gpr 
     (ha : ∀ i < 3, stackArg s₁ i = stackArg s₂ i) : VG.Arm.Taint.Agree (argTaint rs 12) s₁ s₂ :=
   agree_argTaint h hsp ⟨fit, by rw [← sa0']; exact hw₁⟩ ⟨hsp ▸ fit, by rw [← sa0']; exact hw₂⟩
     (argMem_of (j := 3) hsp fit ha)
-
-theorem stackArg_keep {s t : State} (ht : Keep s t) (i : Nat) : stackArg t i = stackArg s i := by
-  unfold stackArg stackArgAddr; rw [ht.mem, ht.sp]
 
 end VG.Proof.Rc2.Arm.Stream
 

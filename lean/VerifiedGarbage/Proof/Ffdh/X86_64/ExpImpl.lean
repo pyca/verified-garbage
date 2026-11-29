@@ -170,10 +170,10 @@ private theorem base_instrs (p : Instr → Bool) (mul : Nat → Nat → Nat → 
   exact hp
 
 private theorem base_inlineOk (mul : Nat → Nat → Nat → Prog isa) {sp sl : Nat}
-    (hp : (Crt.expLoop (fun _ _ _ => .block []) Crt.tabSelect sp sl).all Code.InlineOk = true)
+    (hp : (Crt.expLoop (fun _ _ _ => .block []) (Crt.tabSelectS .call) sp sl).all Code.InlineOk = true)
     (hm : ∀ o a b, (mul o a b).InlineOk = true) :
-    (Crt.expLoop mul Crt.tabSelect sp sl).all Code.InlineOk = true := by
-  unfold Crt.expLoop Crt.expLoopS Crt.expWin Crt.tabBuild Crt.tabBuildN at hp ⊢
+    (Crt.expLoop mul (Crt.tabSelectS .call) sp sl).all Code.InlineOk = true := by
+  unfold Crt.expLoop Crt.expLoopS Crt.tabSelectS Crt.expWin Crt.tabBuild Crt.tabBuildN at hp ⊢
   repeat' first
     | rw [inlineOk_seqs] at *
     | rw [k_seq] at *
@@ -192,15 +192,15 @@ theorem base_ctE (M : Mont) : ExpCTL (CrtExpL.w4 M) sEp sEl :=
   two_map id (fun _ _ h => h.1) (crtExpLoop_ct M CrtSel.sse CrtSel.sse_ct (by taint_decide))
 
 theorem base_inline (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) (hs : ExpSlots sp sl) :
-    @List.map (Code Instr Cond) (Prog isa) (@Code.inline Instr Cond) (Crt.expLoop mul Crt.tabSelect sp sl) =
+    @List.map (Code Instr Cond) (Prog isa) (@Code.inline Instr Cond) (Crt.expLoop mul (Crt.tabSelectS .call) sp sl) =
       Crt.expLoop (fun o a b => (mul o a b).inline) Crt.tabSelect sp sl := by
   rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-  · simp only [Crt.expLoop, Crt.expLoopS, Crt.expWin, Crt.tabBuild, Crt.tabBuildN, List.map_append,
+  · simp only [Crt.expLoop, Crt.expLoopS, Crt.tabSelectS, Crt.tabSelect, Crt.expWin, Crt.tabBuild, Crt.tabBuildN, List.map_append,
       List.map_cons, List.map_nil, Code.inline, inline_seqs]
     simp (disch := decide) only [inline_of_noCalls, map_inline_of_noCalls]
 
 theorem base_inlineOk' (mul : Nat → Nat → Nat → Prog isa) (hm : ∀ o a b, (mul o a b).InlineOk = true)
-    (sp sl : Nat) (hs : ExpSlots sp sl) : (Crt.expLoop mul Crt.tabSelect sp sl).all Code.InlineOk = true := by
+    (sp sl : Nat) (hs : ExpSlots sp sl) : (Crt.expLoop mul (Crt.tabSelectS .call) sp sl).all Code.InlineOk = true := by
   rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact base_inlineOk mul (by decide +kernel) hm
 
 theorem base_spSafe (mul : Nat → Nat → Nat → Prog isa)
@@ -218,20 +218,21 @@ abbrev stubMM : Nat → Nat → Nat → Prog isa := fun _ _ _ => .call "mm" (.bl
 
 private theorem base_fill (mul : Nat → Nat → Nat → Prog isa) (k : Nat)
     (hm : ∀ o a b, X86_64.Scrub.calleeSide (mul o a b) k 8 = true) (sp sl : Nat) :
-    List.Forall₂ (X86_64.Scrub.FillG k (fun _ => 8)) (Crt.expLoop stubMM Crt.tabSelect sp sl)
-      (Crt.expLoop mul Crt.tabSelect sp sl) := by
+    List.Forall₂ (X86_64.Scrub.FillG k (fun _ => 8)) (Crt.expLoop stubMM (Crt.tabSelectS .call) sp sl)
+      (Crt.expLoop mul (Crt.tabSelectS .call) sp sl) := by
   unfold Crt.expLoop Crt.expLoopS Crt.expWin Crt.tabBuild Crt.tabBuildN
   fill_gen
 
 theorem base_side (mul : Nat → Nat → Nat → Prog isa) (k : Nat) (_ : Impl.Scrub.X86_64.VecLevel.sse.level ≤ k)
     (hm : ∀ o a b, X86_64.Scrub.calleeSide (mul o a b) k 8 = true) (sp sl : Nat) (hs : ExpSlots sp sl) :
-    ∀ c ∈ Crt.expLoop mul Crt.tabSelect sp sl, X86_64.Scrub.calleeSide c k 8 = true := by
+    ∀ c ∈ Crt.expLoop mul (Crt.tabSelectS .call) sp sl, X86_64.Scrub.calleeSide c k 8 = true := by
   refine X86_64.Scrub.calleeSide_of_forall₂ (base_fill mul k hm sp sl) (Nat.zero_le k) ?_
   rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> lit_decide
 
 /-- `Crt.expLoop`, by windows of 4 bits. -/
 def ExpImpl.base : ExpImpl where
-  code mul := Crt.expLoop mul Crt.tabSelect
+  code mul := Crt.expLoop mul (Crt.tabSelectS .call)
+  codeI mul := Crt.expLoop mul Crt.tabSelect
   E := CrtExpL.w4
   code_eq _ := rfl
   inline := base_inline

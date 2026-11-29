@@ -76,10 +76,6 @@ theorem skLen_le {p : Params} (prepared : Bool) : p.skLen ≤ secretKeyLen p pre
 theorem pkLen_le {p : Params} (prepared : Bool) : p.pkLen ≤ publicKeyLen p prepared := by
   cases prepared <;> simp [publicKeyLen, preparedPublicKeyBytes]
 
-theorem pkLen_ge {p : Params} (hp : p ∈ params) : 128 ≤ p.pkLen ∧ p.pkLen < 2 ^ 16 := by
-  simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl <;> decide
-
 section
 variable (s : State)
 

@@ -77,14 +77,6 @@ theorem start_ok {t : State} {i₀ : Nat} (hv : t.gpr .rbp = BitVec.ofNat 64 i�
     xrun [hv]; rfl) rfl)
     fun u ⟨⟨a, b, c⟩, k⟩ => ⟨b, k.2.1, k.2.2, c, a, fun r hr => k.gpr (by simp [hr])⟩
 
-/-- A word above the lanes' regions, through a frame of them. -/
-theorem Out2.word_hi (hl : AmmOk l) {B : Addr} {o n : Nat} {m m' : Mem} (h : Out2 l B o n m m') {c : Nat}
-    (hoD : o + n ≤ l.D) (hc : l.nl * l.D ≤ c) (hz : c + 8 ≤ 2 ^ 64) : word m' B c = word m B c := by
-  refine (Mem.readW_congr fun i hi => (h _ fun p hp => ?_).symm).symm
-  rw [ofs_off B (by omega_using [hz, hi])]
-  have := lane_end hl hp
-  exact .inr (by omega_using [hoD, hc, this])
-
 /-- The vector code, from what the region holds (as `vecR_ok`), from the
 digit `i₀` at `oSt`, before which the exponents' digits are zero. -/
 theorem vec_ok (hl : AmmOk l) (hz0 : l.z = false) {s : State} {F : Addr} {M K1 Xc Y Fin x e : Nat → Nat}

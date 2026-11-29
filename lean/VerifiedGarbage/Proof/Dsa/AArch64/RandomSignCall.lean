@@ -128,14 +128,8 @@ theorem signWith_of_pre {valid : Nat → Nat → List Byte → Bool} {s : State}
 theorem signWith_post {valid : Nat → Nat → List Byte → Bool} {s t : State} {stack : Nat}
     (h : (Spec.Dsa.signContract abi stack).post s t) : (signContractWith valid abi stack).post s t := h
 
-theorem signWith_post' {valid : Nat → Nat → List Byte → Bool} {s t : State} {stack : Nat}
-    (h : (signContractWith valid abi stack).post s t) : (Spec.Dsa.signContract abi stack).post s t := h
-
 theorem signWith_pub {valid : Nat → Nat → List Byte → Bool} {s t : State} {stack : Nat}
     (h : (signContractWith valid abi stack).pub s t) : (Spec.Dsa.signContract abi stack).pub s t := h
-
-theorem signWith_pub' {valid : Nat → Nat → List Byte → Bool} {s t : State} {stack : Nat}
-    (h : (Spec.Dsa.signContract abi stack).pub s t) : (signContractWith valid abi stack).pub s t := h
 
 theorem random_signer_call (S : Signer) {s : State} {rd wr : List Region}
     (hp : (signContractWith S.valid abi S.stack).pre (s.callEntry.withRegions rd wr))

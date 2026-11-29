@@ -94,9 +94,4 @@ namespace VG.Proof.RsaKeyGen.PPC64LE.Key
 open VG.Proof.Rsa.PPC64LE (InvLaw)
 open VG VG.PPC64LE
 
-/-- `vg_rsa_keygen_key`. -/
-theorem key_verified [InvLaw] :
-    Verified target VG.Impl.RsaKeyGen.PPC64LE.Key.code (Proof.RsaKeyGen.keyContract abi) :=
-  Verified.of_correct key_correct key_ct key_implies
-
 end VG.Proof.RsaKeyGen.PPC64LE.Key

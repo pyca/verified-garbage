@@ -84,10 +84,6 @@ theorem WP.keep {is : List Instr} {s : State} {Q : State → Prop} (rs : List Re
   exact ⟨t, s', he, hq, fun r' hr => execBlock_gpr (fun i hi =>
     clobbers_eq_false_of_contains (List.all_eq_true.mp hc i hi) hr) he', r, w, p⟩
 
-theorem WP.reassoc {a b c : Prog isa} {s : State} {Q : State → Prop}
-    (h : WP isa (.seq (.seq a b) c) s Q) : WP isa (.seq a (.seq b c)) s Q :=
-  WP.seq (WP.mono (WP.seq_iff.mp (WP.seq_iff.mp h)) fun _ h => WP.seq h)
-
 /-! ## Symbolic execution -/
 
 theorem gpr_subFlags (s : State) (x y : BitVec 32) : (subFlags s x y).gpr = s.gpr := rfl
@@ -123,9 +119,6 @@ theorem encodable_of_lt {v : BitVec 32} (h : v.toNat < 256) : encodable v = true
   List.any_eq_true.2 ⟨0, by simp, by
     have h0 : v.rotateLeft (2 * 0) = v := by ext i; simp
     simpa only [h0, decide_eq_true_eq] using h⟩
-
-theorem encodable_lt {n : Nat} (h : n < 256) : encodable (BitVec.ofNat 32 n) = true :=
-  encodable_of_lt (by rw [BitVec.toNat_ofNat]; omega_using [h])
 
 /-- The code's immediates that need a rotation. -/
 theorem encodable_768 : encodable (BitVec.ofNat 32 768) = true := by decide

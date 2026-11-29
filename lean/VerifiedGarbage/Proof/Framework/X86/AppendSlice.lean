@@ -54,9 +54,6 @@ theorem wordVals_succ2 (n : Nat) (s : State) :
 
 theorem wordVals_length (n : Nat) (s : State) : (wordVals n s).length = n := by simp [wordVals]
 
-theorem wordVals_withRegions (n : Nat) (s : State) (r w : List Region) :
-    wordVals n (s.withRegions r w) = wordVals n s := rfl
-
 theorem argBytes_append2 (ws : List Nat) : argBytes (ws ++ [32, 32]) = argBytes ws + 8 := by
   simp [argBytes, List.map_append, List.sum_append]; omega_using []
 
@@ -140,96 +137,6 @@ theorem verified_withSlice {sig : Sig} {nm ln : String} {e : Elem}
     (X := fun s => argVal s 32 (sig.words 32).length) (Y := fun s => argVal s 32 ((sig.words 32).length + 1))
     ha ha' (fun s => wordVals_length _ s) (fun _ _ _ => rfl)
     hwf
-    (fun s => by
-      have := abi_area_append hw (by rw [List.length_map]; exact hne) s
-      rw [← words_withSlice_map sig nm e ln] at this
-      exact this)
-    (fun _ _ _ => rfl)
-    (c := c) (writeArgs := writeArgs) (stack := stack) (pre := pre) (post := post) (leak := leak)
-    (pre' := pre') (post' := post') (leak' := leak') h hpre hpost hleak hsat
-
-/-- `Verified.withSlice` on x86, for contracts with the tables `t :: ts`, which
-the shorter signature names: every argument a 32-bit word. -/
-theorem verified_withSlice_tables {sig : Sig} {nm ln : String} {e : Elem} {t : String × List FnTable} {ts : List (String × List FnTable)}
-    (hts : ∀ u ∈ t :: ts, ∃ k, Sig.wordIndex sig.params u.1 = some k ∧ k < (sig.words 32).length)
-    (hw : ∀ w ∈ (sig.words 32).map (·.bits 32), w = 32) (hne : 0 < (sig.words 32).length)
-    {c : Prog isa} {writeArgs : Bool} {stack : Nat}
-    {pre : Curry (sig.words 32) (Mem → Prop)} {post : sig.Post 32}
-    {leak : Option (Curry (sig.words 32) (Mem → List Nat))}
-    {pre' : Curry ((sig.withSlice nm e ln).words 32) (Mem → Prop)}
-    {post' : (sig.withSlice nm e ln).Post 32}
-    {leak' : Option (Curry ((sig.withSlice nm e ln).words 32) (Mem → List Nat))}
-    (h : Verified target c (sig.contract (abi.withTables sig (t :: ts)) pre post writeArgs stack leak))
-    (hpre : ∀ s, Curry.apply _ pre' (sliceVals (sig.words 32).length s) s.mem →
-      Curry.apply _ pre (wordVals (sig.words 32).length s) s.mem)
-    (hpost : ∀ s m' (v : BitVec 64), Curry.apply _ pre' (sliceVals (sig.words 32).length s) s.mem →
-      Curry.apply _ post (wordVals (sig.words 32).length s) s.mem m' (v.setWidth _) →
-      Curry.apply _ post' (sliceVals (sig.words 32).length s) s.mem m' (v.setWidth _))
-    (hleak : ∀ s₁ s₂, Curry.apply _ pre' (sliceVals (sig.words 32).length s₁) s₁.mem →
-      Curry.apply _ pre' (sliceVals (sig.words 32).length s₂) s₂.mem →
-      (∀ i, (sig.params.flatMap (·.2.pubs)).getD i false = true →
-        ((wordVals (sig.words 32).length s₁).getD i 0).setWidth (((sig.words 32).map (·.bits 32)).getD i 64) =
-          ((wordVals (sig.words 32).length s₂).getD i 0).setWidth (((sig.words 32).map (·.bits 32)).getD i 64)) →
-      leakAgree leak' (sliceVals (sig.words 32).length s₁) s₁.mem (sliceVals (sig.words 32).length s₂) s₂.mem →
-      leakAgree leak (wordVals (sig.words 32).length s₁) s₁.mem (wordVals (sig.words 32).length s₂) s₂.mem)
-    (hsat : ∃ s, ((sig.withSlice nm e ln).contract (abi.withTables (sig.withSlice nm e ln) (t :: ts)) pre' post' writeArgs stack leak').pre s) :
-    Verified target c ((sig.withSlice nm e ln).contract (abi.withTables (sig.withSlice nm e ln) (t :: ts)) pre' post' writeArgs stack leak') := by
-  have hw' : ∀ w ∈ ((sig.withSlice nm e ln).words 32).map (·.bits 32), w = 32 := by
-    rw [Sig.words_withSlice]; simp only [List.map_append, List.mem_append]
-    rintro w (hw₁ | hw₁)
-    · exact hw w hw₁
-    · simp [ArgWord.bits] at hw₁; exact hw₁
-  have hn : (((sig.withSlice nm e ln).words 32).map (·.bits 32)).length = (sig.words 32).length + 2 := by
-    rw [Sig.words_withSlice]; simp
-  have ha : abi.args ((sig.words 32).map (·.bits 32)) = some (wordVals (sig.words 32).length) := by
-    rw [abi_args_all32 _ hw, List.length_map]
-  have ha' : abi.args (((sig.withSlice nm e ln).words 32).map (·.bits 32)) =
-      some (sliceVals (sig.words 32).length) := by
-    rw [abi_args_all32 _ hw', hn]; congr 1; funext s; exact wordVals_succ2 _ s
-  have hret : ∀ (s : State) (r w : List Region), abi.ret (s.withRegions r w) = abi.ret s := fun _ _ _ => rfl
-  have hres : ∀ n (s : State) (r w : List Region), abi.reserved n (s.withRegions r w) = abi.reserved n s :=
-    fun _ _ _ _ => rfl
-  -- The tables' addresses, the same arguments of either signature.
-  have harg : ∀ (s : State) (x : String) (k : Nat), Sig.wordIndex sig.params x = some k →
-      k < (sig.words 32).length →
-      (Sig.wordIndex (sig.withSlice nm e ln).params x).map (fun k => (sliceVals (sig.words 32).length s).getD k 0) =
-        (Sig.wordIndex sig.params x).map (fun k => (wordVals (sig.words 32).length s).getD k 0) := by
-    intro s x k hk hlt
-    rw [show (sig.withSlice nm e ln).params = sig.params ++ [(nm, .slice false e ln)] from rfl,
-      Sig.wordIndex_append _ _ _ _ hk, hk]
-    simp only [Option.map_some, sliceVals]
-    rw [getD_append_lt _ _ _ (by rw [wordVals_length]; exact hlt)]
-  exact Verified.withSlice (T := target) regionModel (fun _ _ _ _ h => h) (abi.withTables sig (t :: ts))
-    (abi.withTables (sig.withSlice nm e ln) (t :: ts)) rfl (fun _ => rfl) (fun _ => rfl)
-    (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) hret
-    (fun s₁ s₂ r₁ w₁ r₂ w₂ hp => by
-      simp only [Abi.withTables, show abi.ptrBits = 32 from rfl] at hp ⊢
-      rw [ha'] at hp
-      rw [ha]
-      obtain ⟨h₁, h₂, h₃⟩ := hp
-      refine ⟨h₁, h₂, fun t' ht' p₁ p₂ e₁ e₂ T hT => ?_⟩
-      obtain ⟨k, hk, hlt⟩ := hts t' ht'
-      have e₁' : Option.map (fun k => (wordVals (sig.words 32).length s₁).getD k 0)
-          (Sig.wordIndex sig.params t'.1) = some p₁ := e₁
-      have e₂' : Option.map (fun k => (wordVals (sig.words 32).length s₂).getD k 0)
-          (Sig.wordIndex sig.params t'.1) = some p₂ := e₂
-      rw [← harg s₁ t'.1 k hk hlt] at e₁'
-      rw [← harg s₂ t'.1 k hk hlt] at e₂'
-      exact h₃ t' ht' p₁ p₂ e₁' e₂' T hT)
-    hres rfl
-    (sig := sig) (nm := nm) (e := e) (ln := ln) (vals := wordVals (sig.words 32).length)
-    (X := fun s => argVal s 32 (sig.words 32).length) (Y := fun s => argVal s 32 ((sig.words 32).length + 1))
-    ha ha' (fun s => wordVals_length _ s) (fun _ _ _ => rfl)
-    (fun n s r w hwf => by
-      simp only [Abi.withTables, show abi.ptrBits = 32 from rfl] at hwf ⊢
-      rw [ha'] at hwf
-      rw [ha]
-      obtain ⟨h₁, h₂, h₃⟩ := hwf
-      refine ⟨abi_wf_append (by rw [← words_withSlice_map sig nm e ln]; exact h₁) r w, fun t' ht' => ?_, h₃⟩
-      obtain ⟨p, hp, T, hT, hh⟩ := h₂ t' ht'
-      obtain ⟨k, hk, hlt⟩ := hts t' ht'
-      rw [harg s t'.1 k hk hlt] at hp
-      exact ⟨p, hp, T, hT, hh⟩)
     (fun s => by
       have := abi_area_append hw (by rw [List.length_map]; exact hne) s
       rw [← words_withSlice_map sig nm e ln] at this

@@ -1513,40 +1513,6 @@ theorem split_hvK (v : Proof.ChaCha20.X86_64.XorImpl) (b : Impl.Poly1305.X86_64.
     obtain ⟨t, s', he, ha, hp, hk⟩ := sealSplitBody_correctK v b hvb hb h
     exact ⟨t, s', he, ha, hp, hk⟩
 
-/-- What the AVX-512 instances leave in the keystream area of `work`:
-as `KsLeftZ` says, from `work` on entry. -/
-theorem split_wpK (v : Proof.ChaCha20.X86_64.XorImpl) (b : Impl.Poly1305.X86_64.Blocks) (hvb : v.poly = b)
-    (hb : b = .avx512 ∨ b = .ifma) {s : State} (hs : FPre s) :
-    WP isa (.seq (head false .z64) (framed (sealSplitBody v.callee b))) s fun z =>
-      KsLeftZ v (eW s) (eLn s) s.mem z.mem := by
-  refine WP.seq (WP.mono (head_ok false .z64 hs) fun h hh => ?_)
-  refine WP.mono (framed_ok (k := splitKK v) (split_hvK v b hvb hb) (SpSafe.of_all (sealSplitBody_spSafe v b hb))
-    (sealSplitBody_xdepth v b) (fun u => [arg2R u, spR u]) hs hh (fun u hu => hu.spre hs) (fun u hu => hu.more_cov hs))
-    fun z ⟨u, s₂, hu, ⟨_, post⟩, hm, _⟩ => ?_
-  obtain ec : cx (u.withRegions (rdB u ++ [arg2R u, spR u]) (wrB u)) = eW s :=
-    (stackArg_wr _ _ _ 1).trans hu.arg1
-  obtain eL : L (u.withRegions (rdB u ++ [arg2R u, spR u]) (wrB u)) = eLn s := by
-    show (u.gpr .r9).toNat = _; rw [hu.r9]
-  simp only [ec, eL, State.withRegions_mem] at post
-  obtain F : Frame [⟨eW s, 32⟩, edR s, ⟨fB s + BitVec.ofNat 64 24, 40⟩] s.mem u.mem :=
-    ((hs.headM_frame32 _ (FPre.cnt_le false)).mono (by simp)).trans (hu.mem.mono (by simp))
-  have ow := hs.o_w
-  refine post.frame (rs := [⟨fB s + BitVec.ofNat 64 24, 40⟩]) hm (fun k hk r hr hc => ?_) F fun k hk r hr hc => ?_
-  · -- The frame's lost bytes are on the stack, apart from `work`.
-    obtain hxw : (ewR s).Contains (off (eW s) (672 + k)) 1 := by
-      rw [off_eq]; exact Offset.contains_base _ (by omega_using [hk]) (by omega_using [hk])
-    rw [List.mem_singleton.mp hr] at hc
-    exact hs.b_w _ (stk_sub s (d := 24) (n := 40) (by decide) _ hc) hxw
-  obtain hxw : (ewR s).Contains (off (eW s) (672 + k)) 1 := by
-    rw [off_eq]; exact Offset.contains_base _ (by omega_using [hk]) (by omega_using [hk])
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl
-  · have hks : (⟨eW s + BitVec.ofNat 64 672, 1024⟩ : Region).Contains (off (eW s) (672 + k)) 1 := by
-      rw [off_eq]; exact Offset.contains _ (by omega_using []) (by omega_using [hk]) (by omega_using [ow])
-    exact Offset.base_disjoint (eW s) (e := 672) (n := 1024) (k := 32) (by decide) (by omega_using [ow]) _ hc hks
-  · exact hs.d_w _ hc hxw
-  · exact hs.b_w _ (stk_sub s (d := 24) (n := 40) (by decide) _ hc) hxw
-
 /-- The other instances: the copy of all of `src`, then `seal`. -/
 theorem whole_wp {x : Impl.ChaCha20.X86_64.Callee} {b : Impl.Poly1305.X86_64.Blocks}
     (hv : ∀ s, sealX86_64.pre s → ∃ t s', Exec isa (Stitch.sealFor x b) s t s' ∧ abiPreserved s s' ∧

@@ -45,7 +45,7 @@ abbrev stubMM : Nat → Nat → Nat → Prog isa := fun _ _ _ => .call "mm" (.bl
 abbrev stubEx : Nat → Nat → List (Prog isa) := fun _ _ => [.call "exp" (.block [])]
 
 /-- The stub's `R² mod p`. -/
-abbrev stubR2 : Prog isa := Impl.Ffdh.X86_64.Fn.r2 stubMM
+abbrev stubR2 : Prog isa := Impl.Ffdh.X86_64.Fn.r2 stubMM .call
 
 /-- The level of the cleanup over `v` and `e`. -/
 def level (v : RoundImpl) (e : ExpImpl) : VecLevel := v.level.join e.level

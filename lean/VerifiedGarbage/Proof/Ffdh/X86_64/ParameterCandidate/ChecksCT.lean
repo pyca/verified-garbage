@@ -29,11 +29,4 @@ structure CheckPub where
 
 def CheckHeader (q : CheckPub) (s : State) : Prop := KW q.B q.wr ∧ HP q.B q.wr (gvs q.B q.w) s
 
-theorem generatorCheck_ct : RelCT isa (Two fun q s => CheckHeader q s ∧ s.gpr .rdx = q.generator)
-    generatorCheck fun _ _ => True :=
-  kt_ct CheckPub.B CheckPub.wr gS (fun q => gvs q.B q.w) [.rdx] (by decide)
-    (fun q => gvs_fst q.B q.w) (fun _ _ h => h.1)
-    (fun q _ _ h₁ h₂ r hr => by simp only [List.mem_singleton] at hr; subst hr; exact h₁.2.trans h₂.2.symm)
-    (by taint_decide)
-
 end VG.Proof.Ffdh.X86_64.ParameterCandidate

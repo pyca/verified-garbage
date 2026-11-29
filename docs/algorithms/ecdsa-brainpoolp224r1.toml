@@ -1,0 +1,5 @@
+name = "ECDSA brainpoolP224r1"
+family = "Signatures"
+specs = ["Weierstrass", "BrainpoolP224r1", "EcKey", "Ecdsa", "Ecdsa/Rfc6979", "Ecdsa/Verify"]
+modules = ["src/ec/ecdsa/brainpoolp224r1.rs"]
+asm = ["ec_brainpoolp224r1", "ecdsa_brainpoolp224r1"]

@@ -565,8 +565,6 @@ theorem unitR : UnitMod pN (2 ^ 260) := unitMod_pow_two (by decide) 260
 /-- What a number stands for. -/
 abbrev D (v : Int) : Fin pN := dec pN v
 
-theorem ofI_lit (n : Nat) : ofI pN (no_index (OfNat.ofNat n : Int)) = (OfNat.ofNat n : Fin pN) := ofI_natCast n
-
 theorem ofI_pI : ofI pN pI = 0 := by rw [← pN_eq]; exact ofI_self
 
 /-- A small number times. -/

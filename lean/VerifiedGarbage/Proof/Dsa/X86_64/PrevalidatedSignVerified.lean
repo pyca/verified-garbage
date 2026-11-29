@@ -1207,11 +1207,6 @@ theorem signingSatisfiable : ∃ s, (Spec.Dsa.signContract abi).pre s := by
   sig_implies_sat [Spec.Dsa.signContract, Spec.Dsa.signSig, abi, argRegs, stackArgs_five]
     [signingSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using signingSatState
 
-theorem signing_verified (M : Mont) (Sq : MontS)
-    (hmx : (SignVerify.sign Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
-    Verified target (SignVerify.sign Sq.mm M.mm) (Spec.Dsa.signContract abi) :=
-  ⟨signingCorrect M Sq hmx, signingConstantTime M Sq, signingSatisfiable⟩
-
 end VG.Proof.Dsa.X86_64
 
 end
@@ -1230,22 +1225,6 @@ inlined bodies. Output buffers remain disjoint from that stack slot.
 namespace VG.Proof.Dsa.X86_64
 open VG VG.X86_64 VG.Impl.Dsa.X86_64
 open VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X86_64
-
-theorem signing_implies8 : (Spec.Dsa.signContract abi).Implies (Spec.Dsa.signContract abi 8) where
-  pre := by
-    intro s h
-    sig_pre [Spec.Dsa.signContract, Spec.Dsa.signSig, abi, argRegs, stackArgs_five, List.range, List.range.loop] at h
-    sig_pre [Spec.Dsa.signContract, Spec.Dsa.signSig, abi, argRegs, stackArgs_five, List.range, List.range.loop] at h
-    sig_split h
-    sig_pre [Spec.Dsa.signContract, Spec.Dsa.signSig, abi, argRegs, stackArgs_five, List.range, List.range.loop]
-    sig_pre [Spec.Dsa.signContract, Spec.Dsa.signSig, abi, argRegs, stackArgs_five, List.range, List.range.loop]
-    sig_and_intros
-    sig_close
-  post := by sig_implies_post [Spec.Dsa.signContract, Spec.Dsa.signSig, abi, argRegs, stackArgs_five, List.range, List.range.loop]
-  pub := by intro s t _ _ h; exact h
-  sat := by
-    sig_implies_sat [Spec.Dsa.signContract, Spec.Dsa.signSig, abi, argRegs, stackArgs_five, List.range, List.range.loop]
-      [signingSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using signingSatState
 
 theorem signing_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (hs : (Spec.Dsa.signContract abi).pre s) (hc : Clear (hole (s.gpr .rsp)) s)

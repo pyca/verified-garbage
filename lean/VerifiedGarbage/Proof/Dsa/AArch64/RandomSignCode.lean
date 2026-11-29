@@ -1257,21 +1257,6 @@ namespace VG.Proof.Dsa.AArch64
 open VG VG.AArch64 VG.Proof.Bignum VG.Proof.Bignum.AArch64 VG.Proof.MlKem.AArch64
 open VG.Impl.Dsa.AArch64
 
-theorem random_sign_sp (S : Signer) :
-    (RandomSign.code S.name S.code).all (fun i => !isa.writesSp i) = true :=
-  Code.all_of_forall (fun _ => rfl) _
-
-theorem random_sign_depth (S : Signer) :
-    16 * (RandomSign.code S.name S.code).aarch64Depth ≤ S.stack + 256 := by
-  simp only [RandomSign.code, RandomSign.body, RandomSign.attempt, Code.aarch64Depth,
-    show Random.prepare.aarch64Depth = 0 from rfl,
-    show Random.sample.aarch64Depth = 0 from rfl,
-    show RandomSign.callFinish.aarch64Depth = 0 from rfl,
-    show RandomSign.finish.aarch64Depth = 0 from rfl,
-    Nat.zero_max, Nat.max_zero]
-  change 16 * (S.code.aarch64Depth + 16) ≤ _
-  simpa only [Nat.mul_add, show 16 * 16 = 256 from rfl] using Nat.add_le_add_right S.depth 256
-
 theorem random_sign_body (S : Signer) {s : State} (h : RandomSignABI S.stack s) (hval : RandomValid S s) :
     WP isa (RandomSign.body S.name S.code)
       (allocated Random.frameBytes s)

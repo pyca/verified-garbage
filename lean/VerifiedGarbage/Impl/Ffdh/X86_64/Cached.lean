@@ -216,30 +216,31 @@ def select : Prog isa := seqs [.block [.alu32 .xor .rax (.reg .rax), .store (hdr
 
 variable (mul : Nat → Nat → Nat → Prog isa) (r2 : Prog isa)
 
-/-- One row: the square, the digit's entry and the product. -/
-def step : Prog isa := seqs [mul aY aY aY, zeroArr aXm, digit, select, mul aY aY aXm,
+/-- One row: the square, the digit's entry and the product; the entry's
+selection is included by `sh` (`R2Words`). -/
+def step (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [mul aY aY aY, zeroArr aXm, digit, sh "vg_ffdh_comb_select" select, mul aY aY aXm,
   .block [.mov .rax (.mem (hdr iI)), .alu .sub .rax (.imm 1), .store (hdr iI) .rax]]
 
 /-- `aY := g^x mod p`, by the context's comb over its rows. -/
-def comb : List (Prog isa) := [
+def comb (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) := [
   mul aY aR2 aOne,
   .block ([.mov .rdx (.mem (stk 6)), .store (hdr iCtx) .rdx, .mov .rdx (.mem (at_ .rdx 16)),
     .store (hdr iRows) .rdx, .store (hdr iI) .rdx] ++ fromOuter sX iXp ++ fromOuter sXl iXl),
-  .loop (step mul) .ne,
+  .loop (step mul sh) .ne,
   mul aY aY aOne]
 
 /-- `vg_ffdh_generate_key`'s tail with the comb. -/
-def tail : List (Prog isa) := [r2] ++ comb mul ++ publicOutput ++ [maskX, .block status]
+def tail (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) := [r2] ++ comb mul sh ++ publicOutput ++ [maskX, .block status]
 
-def core : List (Prog isa) := [.block head] ++ pSetup ++ loadArr aXm sX sXl ++
+def core (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) := [.block head] ++ pSetup ++ loadArr aXm sX sXl ++
   CheckPrivate.scalarRange ++ [.block [.alu .test .rax (.reg .rax)],
-    .ite .e (seqs [.block [leave], maskX, ret 2]) (seqs (tail mul r2))]
+    .ite .e (seqs [.block [leave], maskX, ret 2]) (seqs (tail mul r2 sh))]
 
-def main : Prog isa := seqs ([Keys.zeroOut sY sK] ++ scalar ++ core mul r2)
+def main (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs ([Keys.zeroOut sY sK] ++ scalar ++ core mul r2 sh)
 
-def body : Prog isa := .seq (.block (GenerateKey.entry ++ domHead)) (.ite .ne (ret 0) (main mul r2))
+def body (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := .seq (.block (GenerateKey.entry ++ domHead)) (.ite .ne (ret 0) (main mul r2 sh))
 
-def code : Prog isa := .seq (body mul r2) (.block exit)
+def code (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := .seq (body mul r2 sh) (.block exit)
 
 end Generate
 

@@ -293,7 +293,4 @@ theorem validatePrivate_spec {m : Mem} {L : Lay} {key : Addr} (hv : Spec.Dsa.len
       hs (VG.Proof.Dsa.parametersValid_shape P)
     simp only [hp, decide_false, Bool.false_and, PrivOk, KeyOk, hs, false_and]
 
-/-- A key that passes private-key validation passes public-key validation's checks. -/
-theorem PrivOk.keyOk {m : Mem} {L : Lay} {key : Addr} (h : PrivOk m L key) : KeyOk m L key := h.1
-
 end VG.Proof.Dsa.PPC64LE

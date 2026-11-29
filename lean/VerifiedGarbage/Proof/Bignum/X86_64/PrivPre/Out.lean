@@ -228,19 +228,6 @@ theorem fixStart_ok {s : State} {B : Addr} {Z o w wx : Nat} {mx : BitVec 64} (hc
   obtain hc₁ := hc.of_frm (rs := []) (by rw [hm₁]; exact fun _ _ => rfl) (by simp) k₁.2.2 (k₁.gpr (by decide))
   refine WP.mono (fsB_ok hc₁ h2 h1 hb hw) fun t ⟨hm, hcf, k⟩ => ⟨by rw [hm, hm₁], hcf, (k₁.trans k).mono (by decide)⟩
 
-/-- `fixStep`: `[sD] := A + 64 w_X`, and `A + 64 w_X < 128 w` in the carry. -/
-theorem fixStep_ok {s : State} {B : Addr} {Z o w wx : Nat} {mx : BitVec 64} (hc : SubCtx s B Z o w wx mx)
-    {A : Nat} (hA : word s.mem (off B o) (8 * sD) = BitVec.ofNat 64 A) (hb : A + 64 * wx < 2 ^ 64)
-    (hw : w < 2 ^ 20) :
-    WP isa fixStep s fun t =>
-      t.mem = s.mem.writeW (off (off B o) (8 * sD)) (BitVec.ofNat 64 (A + 64 * wx)) ∧
-      t.cf = some (decide (A + 64 * wx < 128 * w)) ∧ Keep [.rcx, .r12] s t := by
-  unfold fixStep
-  refine WP.seq (WP.mono (link_ok hc) fun s₁ ⟨h1, hm₁, k₁⟩ => ?_)
-  obtain hc₁ := hc.of_frm (rs := []) (by rw [hm₁]; exact fun _ _ => rfl) (by simp) k₁.2.2 (k₁.gpr (by decide))
-  refine WP.mono (stB_ok hc₁ h1 (by rw [hm₁]; exact hA) hb hw) fun t ⟨hm, hcf, k⟩ =>
-    ⟨by rw [hm, hm₁], hcf, (k₁.trans k).mono (by decide)⟩
-
 /-- `fixSub`: `rcx := A - 128 w`, zero exactly when `A = 128 w`. -/
 theorem fixSub_ok {s : State} {B : Addr} {Z o w wx : Nat} {mx : BitVec 64} (hc : SubCtx s B Z o w wx mx)
     {A : Nat} (hA : word s.mem (off B o) (8 * sD) = BitVec.ofNat 64 A) (hb : A < 2 ^ 64) (hAw : 128 * w ≤ A)

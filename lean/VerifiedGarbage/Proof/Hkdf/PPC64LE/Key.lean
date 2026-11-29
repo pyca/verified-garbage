@@ -511,11 +511,6 @@ theorem in_head {p : Addr} {k n : Nat} (rs : List Region) (h : n ≤ k) : InRegi
   ⟨⟨p, k⟩, List.mem_cons_self, by
     simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]; exact h⟩
 
-/-- An access at an offset of the first region. -/
-theorem in_head_off {p : Addr} {d k n : Nat} (rs : List Region) (h : d + n ≤ k) (hd : d < 2 ^ 64 := by decide) :
-    InRegions (⟨p, k⟩ :: rs) (p + BitVec.ofNat 64 d) n :=
-  ⟨⟨p, k⟩, List.mem_cons_self, Offset.contains_base _ h hd⟩
-
 /-- HMAC's key, its block size. -/
 theorem blockKey_length (w : HVar) (k : List Byte) : (Spec.Hmac.blockKey w.ok.SH.H k).length = w.H.B := by
   have hB := w.ok.hB

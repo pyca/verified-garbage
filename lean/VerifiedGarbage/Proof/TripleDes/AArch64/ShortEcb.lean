@@ -170,8 +170,6 @@ theorem crypt_wp (d : Direction) {s₀ : State} (hp : BlockPre s₀) {s : State}
   · exact WP.mono (enc_ok hp h) fun s' ⟨a, b, c, e⟩ => ⟨a, b, fun _ hb => by rw [c, hb]; rfl, e⟩
   · exact WP.mono (dec_ok hp h) fun s' ⟨a, b, c, e⟩ => ⟨a, b, fun _ hb => by rw [c, hb]; rfl, e⟩
 
-theorem load_v : load.all (fun i => vdstOf i == none) = true := by decide
-
 /-- One block, after the setup the blocks share. -/
 theorem body_ok (d : Direction) {s₀ : State} (hp : Pre s₀) {k : Nat} (hk : k < N s₀) {s : State}
     (h : Inv d s₀ k s) :

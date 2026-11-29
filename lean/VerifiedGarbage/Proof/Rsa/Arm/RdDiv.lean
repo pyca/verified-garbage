@@ -115,12 +115,6 @@ theorem KSW.core2 {js ds : List Nat} (h : KSW P σ A live AW liveW V ls s)
   · intro d hd
     rw [k.slot (h.ls_ok d hd).1 (hls d hd), h.sl d hd]
 
-/-- The arrays read with `W` that a step does not write. -/
-theorem KSW.arrsW_W {js ds : List Nat} (h : KSW P σ A live AW liveW V ls s) (k : Keep P.B P.W js ds s.mem t.mem)
-    (hl : ∀ j ∈ liveW, ∀ i ∈ js, i ≠ j) (hds : ∀ d ∈ ds, d + 4 ≤ 16) : Arrs t.mem P.B P.W AW liveW :=
-  h.arrsW.keepOf k hl (fun d hd => by have := hds d hd; simp only [hdr]; omega_using [this])
-    fun j hj => fit_W h.sizes (h.liveW_lt j hj)
-
 /-- `restoreW`: `w` back in the header word 16, and the narrow context. -/
 theorem KSW.restore (h : KSW P σ A live AW liveW V ls s) :
     WP isa (.block VG.Impl.Rsa.Arm.RecoverDet.restoreW) s fun t =>
@@ -198,24 +192,6 @@ theorem KS.eqS_W {d a b t : Nat} (h : KS P σ A live AW liveW V ls s) (hv : Ws s
   · rcases List.mem_cons.mp hx with rfl | hx'
     · exact hd
     · exact h.ls_ok x hx'
-
-/-- `clrW j` with `W` words: the word above `[j]` cleared. -/
-theorem KS.clrW_W {j : Nat} (h : KS P σ A live AW liveW V ls s) (hv : Ws s P.B P.Z P.W 22)
-    (hj : j ∈ liveW) (hl : ∀ i ∈ live, i / 2 ≠ j) {rest : List Instr} {Q : State → Prop}
-    (k : ∀ t, KS P σ A live AW liveW V ls t → Ws t P.B P.Z P.W 22 →
-      w32 t.mem (State.addr P.B) (arr P.W j + 4 * P.W) = 0 → WP isa (.block rest) t Q) :
-    WP isa (.block (VG.Impl.Rsa.Arm.Recover.clrW j ++ rest)) s Q := by
-  have sz := h.sizes
-  obtain hj22 := h.liveW_lt j hj
-  refine clrW_ok hv hj22 (by decide) fun t ht kt e z r => k t ?_ ht z
-  refine h.core kt (by simpa using fitZ_W sz hj22) (by simp) (h.r8_of r) r.sp r.rd r.wr
-    (h.arrs_W kt (fun i hi o ho => by simp only [List.mem_singleton] at ho; subst ho; exact hl i hi) (by simp))
-    h.live_lt (fun i hi => ?_) h.liveW_lt (h.sl_keep kt (by simp)) h.ls_ok
-  by_cases ei : i = j
-  · subst ei; rw [e, h.arrsW i hi]
-  · rw [kt.num (by simp only [List.mem_singleton]; rintro _ rfl e; exact ei e.symm) (by simp)
-      (fit_W sz (h.liveW_lt i hi))]
-    exact h.arrsW i hi
 
 end
 
