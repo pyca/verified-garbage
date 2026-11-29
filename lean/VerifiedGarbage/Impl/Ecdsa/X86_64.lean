@@ -182,11 +182,11 @@ structure Cfg where
   and `k^(n-2)` (`invFn`), which every function calls (`pPow`, `nPow`);
   else they run them inline. -/
   inverse : Option Impl.Weierstrass.Inverse.Curve := none
-  /-- With `inverse`, for four words: whether the inversions are calls of the
-  functions that every such curve shares, `vg_inv4_mod_p` and `vg_inv4_mod_n`
-  (`InvCfg.seed`), which read their modulus's constants where the call stores
-  them (`invConsts`), rather than of the curve's own. -/
-  inv4 : Bool := false
+  /-- With `inverse`, for four, six or nine words: whether the inversions are calls of
+  the functions that every such curve of as many words shares, `vg_inv4_mod_p` and
+  `vg_inv4_mod_n` (`invSharedName`; `InvCfg.seed`), which read their modulus's constants
+  where the call stores them (`invConsts`), rather than of the curve's own. -/
+  invShared : Bool := false
   /-- The curve whose function `vg_<curve>_check_point`
   (`Proof/Weierstrass/CheckPointContract.lean`) checks the public point and selects
   the point ECDH and verification multiply (`Ecdh.X86_64.Cfg.check`); else
@@ -354,7 +354,7 @@ def powN : PowCfg := ⟨c.MN', c.sl ACC, c.sl PT, c.sl KM, c.sl ONEN, bitsAt c.n
 def invP : InvCfg := .ofMod c.MPI (c.sl ACC) (c.sl RZ) (bitsAt c.n 3) c.C.p
 def invN : InvCfg := .ofMod c.MN' (c.sl ACC) (c.sl KM) (bitsAt c.n 3) c.C.n
 
-/-- The inversions that four-word curves share (`inv4`): their constants, the
+/-- The inversions that curves of as many words share (`invShared`): their constants, the
 seed and `-m⁻¹ mod 2⁶⁴`, in `PT`'s and `TMP`'s slots, which they do not
 otherwise use. -/
 def invPS : InvCfg := .ofModS c.MP' (c.sl ACC) (c.sl RZ) (bitsAt c.n 3) c.C.p (c.sl PT) (c.sl TMP)
@@ -448,20 +448,25 @@ words, whose inversion multiplies without BMI2 and ADX (`MPI`), so that both
 configurations call the one function. -/
 def pSuffix : String := if c.n = 9 then "" else c.fnSuffix
 
+/-- The name of the inversion modulo `p` or `n` that curves of as many words share
+(`invShared`). -/
+def invSharedName (m : String) : String :=
+  (if c.n = 4 then "vg_inv4_mod_" else if c.n = 6 then "vg_inv6_mod_" else "vg_inv9_mod_") ++ m
+
 /-- `Z^(p-2)` and `k^(n-2)` into `ACC`: calls of `vg_<curve>_inv_mod_p` and
 `_n` (`invFn`), else inline (`pPowI`, `nPowI`). -/
 def pPow : Prog isa :=
   match c.inverse with
   | some C =>
-    if c.inv4 then
-      .seq (.block (c.invConsts c.MP' (c.invPS.seedOf c.C.p))) (.call "vg_inv4_mod_p" (c.invFn (InvCfg.inv c.invPS)))
+    if c.invShared then
+      .seq (.block (c.invConsts c.MP' (c.invPS.seedOf c.C.p))) (.call (c.invSharedName "p") (invFnX (InvCfg.inv c.invPS)))
     else .call (s!"vg_{C.curve}_inv_mod_p" ++ c.pSuffix) (c.invFn c.pPowI)
   | none => c.pPowI
 def nPow : Prog isa :=
   match c.inverse with
   | some C =>
-    if c.inv4 then
-      .seq (.block (c.invConsts c.MN' (c.invNS.seedOf c.C.n))) (.call "vg_inv4_mod_n" (c.invFn (InvCfg.inv c.invNS)))
+    if c.invShared then
+      .seq (.block (c.invConsts c.MN' (c.invNS.seedOf c.C.n))) (.call (c.invSharedName "n") (invFnX (InvCfg.inv c.invNS)))
     else .call (s!"vg_{C.curve}_inv_mod_n" ++ c.nSuffix) (c.invFn c.nPowI)
   | none => c.nPowI
 

@@ -49,8 +49,8 @@ call {vg_p521_peer}
 call {vg_p521_check_point}
 .base64 "SIuX+AgAAEgrl4gAAABIi5cACQAASBuXkAAAAEiLlwgJAABIG5eYAAAASIuXEAkAAEgbl6AAAABIi5cYCQAASBuXqAAAAEiLlyAJAABIG5ewAAAASIuXKAkAAEgbl7gAAABIi5cwCQAASBuXwAAAAEiLlzgJAABIG5fIAAAASBnASInFSIuX+AgAAEgLlwAJAABIC5cICQAASAuXEAkAAEgLlxgJAABIC5cgCQAASAuXKAkAAEgLlzAJAABIC5c4CQAAuQAAAABIKdFIGdJIIepIi4egDAAASCHQSImHoAwAAEiLl7AIAABIK5eIAAAASIuXuAgAAEgbl5AAAABIi5fACAAASBuXmAAAAEiLl8gIAABIG5egAAAASIuX0AgAAEgbl6gAAABIi5fYCAAASBuXsAAAAEiLl+AIAABIG5e4AAAASIuX6AgAAEgbl8AAAABIi5fwCAAASBuXyAAAAEgZwEiJxUiLl7AIAABIC5e4CAAASAuXwAgAAEgLl8gIAABIC5fQCAAASAuX2AgAAEgLl+AIAABIC5foCAAASAuX8AgAALkAAAAASCnRSBnSSCHqSIuHoAwAAEgh0EiJh6AMAABJifS+qAoAALqwCAAAuRADAAA="
 call {vg_p521_mul_mod_n}
-.base64 "TInm"
-call {vg_p521_inv_mod_n}
+.base64 "TInmSLjHlal5zVwvHUiJh7gPAABIuEWYXpGa0hY6SImHsAgAAEi4J+A8KTV1TrpIiYe4CAAASLjN/QIgKhKA6UiJh8AIAABIuNE9ODv6dlTsSImHyAgAAEi4gRRKGuYC3CxIiYfQCAAASLgoKl4H6AnkPkiJh9gIAABIuE5ywR5x6/ZxSImH4AgAAEi4q7sVip5/5j1IiYfoCAAASMfAKwEAAEiJh/AIAAA="
+call {vg_inv9_mod_n}
 .base64 "SYn0voALAAC6QAkAALkQAwAA"
 call {vg_p521_mul_mod_n}
 .base64 "TInmSYn0vjgLAAC6+AgAALkQAwAA"
@@ -418,7 +418,7 @@ call {vg_p521_mul_mod_p}
         vg_p521_peer = sym super::ec_p521_compressed::vg_p521_peer::vg_p521_peer,
         vg_p521_check_point = sym super::ec_p521_compressed::vg_p521_check_point::vg_p521_check_point,
         vg_p521_mul_mod_n = sym super::ecdsa_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
-        vg_p521_inv_mod_n = sym super::ecdsa_p521::vg_p521_inv_mod_n::vg_p521_inv_mod_n,
+        vg_inv9_mod_n = sym super::ecdsa_p521::vg_inv9_mod_n::vg_inv9_mod_n,
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
         VG_P521_COMB = sym super::consts::VG_P521_COMB,
     )
@@ -474,8 +474,8 @@ call {vg_p521_peer}
 call {vg_p521_check_point_adx}
 .base64 "SIuX+AgAAEgrl4gAAABIi5cACQAASBuXkAAAAEiLlwgJAABIG5eYAAAASIuXEAkAAEgbl6AAAABIi5cYCQAASBuXqAAAAEiLlyAJAABIG5ewAAAASIuXKAkAAEgbl7gAAABIi5cwCQAASBuXwAAAAEiLlzgJAABIG5fIAAAASBnASInFSIuX+AgAAEgLlwAJAABIC5cICQAASAuXEAkAAEgLlxgJAABIC5cgCQAASAuXKAkAAEgLlzAJAABIC5c4CQAAuQAAAABIKdFIGdJIIepIi4egDAAASCHQSImHoAwAAEiLl7AIAABIK5eIAAAASIuXuAgAAEgbl5AAAABIi5fACAAASBuXmAAAAEiLl8gIAABIG5egAAAASIuX0AgAAEgbl6gAAABIi5fYCAAASBuXsAAAAEiLl+AIAABIG5e4AAAASIuX6AgAAEgbl8AAAABIi5fwCAAASBuXyAAAAEgZwEiJxUiLl7AIAABIC5e4CAAASAuXwAgAAEgLl8gIAABIC5fQCAAASAuX2AgAAEgLl+AIAABIC5foCAAASAuX8AgAALkAAAAASCnRSBnSSCHqSIuHoAwAAEgh0EiJh6AMAABJifS+qAoAALqwCAAAuRADAAA="
 call {vg_p521_mul_mod_n}
-.base64 "TInm"
-call {vg_p521_inv_mod_n}
+.base64 "TInmSLjHlal5zVwvHUiJh7gPAABIuEWYXpGa0hY6SImHsAgAAEi4J+A8KTV1TrpIiYe4CAAASLjN/QIgKhKA6UiJh8AIAABIuNE9ODv6dlTsSImHyAgAAEi4gRRKGuYC3CxIiYfQCAAASLgoKl4H6AnkPkiJh9gIAABIuE5ywR5x6/ZxSImH4AgAAEi4q7sVip5/5j1IiYfoCAAASMfAKwEAAEiJh/AIAAA="
+call {vg_inv9_mod_n}
 .base64 "SYn0voALAAC6QAkAALkQAwAA"
 call {vg_p521_mul_mod_n}
 .base64 "TInmSYn0vjgLAAC6+AgAALkQAwAA"
@@ -843,7 +843,7 @@ call {vg_p521_mul_mod_p_adx}
         vg_p521_peer = sym super::ec_p521_compressed::vg_p521_peer::vg_p521_peer,
         vg_p521_check_point_adx = sym super::ec_p521_compressed::vg_p521_check_point_adx::vg_p521_check_point_adx,
         vg_p521_mul_mod_n = sym super::ecdsa_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
-        vg_p521_inv_mod_n = sym super::ecdsa_p521::vg_p521_inv_mod_n::vg_p521_inv_mod_n,
+        vg_inv9_mod_n = sym super::ecdsa_p521::vg_inv9_mod_n::vg_inv9_mod_n,
         vg_p521_mul_mod_p_adx = sym super::ec_p521::vg_p521_mul_mod_p_adx::vg_p521_mul_mod_p_adx,
         VG_P521_COMB = sym super::consts::VG_P521_COMB,
     )
@@ -982,8 +982,8 @@ pub(crate) mod vg_ecdsa_p521_sign_r;
 pub(crate) mod vg_ecdsa_p521_sign_scalar;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_inv_mod_n.rs"]
-pub(crate) mod vg_p521_inv_mod_n;
+#[path = "internal/vg_inv9_mod_n.rs"]
+pub(crate) mod vg_inv9_mod_n;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_mod_n.rs"]

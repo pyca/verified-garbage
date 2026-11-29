@@ -25,7 +25,8 @@ call {vg_p384_setup}
 call {vg_p384_bits_p}
 call {vg_p384_bits_n}
 call {vg_p384_mul_base}
-call {vg_p384_inv_mod_p}
+.base64 "SLgBAAAAAQAAAEiJh9APAABIx8AAAAAASImH4AUAAEi4AAgAAADw//9IiYfoBQAASLj/BwAAABAAAEiJh/AFAABIuAAAAAAA8P//SImH+AUAAEi4/wcAAAAQAABIiYcABgAASMfAAAgAAEiJhwgGAAA="
+call {vg_inv6_mod_p}
 .base64 "SYn0vqAGAAC64AIAALmwBQAA"
 call {vg_p384_mul_mod_p}
 .base64 "TInmSYn0vtAGAAC6oAYAALkAAQAA"
@@ -40,7 +41,7 @@ call {vg_p384_mul_mod_p}
         vg_p384_bits_p = sym super::ec_p384::vg_p384_bits_p::vg_p384_bits_p,
         vg_p384_bits_n = sym super::ec_p384::vg_p384_bits_n::vg_p384_bits_n,
         vg_p384_mul_base = sym super::ec_p384::vg_p384_mul_base::vg_p384_mul_base,
-        vg_p384_inv_mod_p = sym super::ec_p384::vg_p384_inv_mod_p::vg_p384_inv_mod_p,
+        vg_inv6_mod_p = sym super::ec_p384::vg_inv6_mod_p::vg_inv6_mod_p,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
     )
 }
@@ -71,7 +72,8 @@ call {vg_p384_setup}
 call {vg_p384_bits_p}
 call {vg_p384_bits_n}
 call {vg_p384_mul_base_adx}
-call {vg_p384_inv_mod_p_adx}
+.base64 "SLgBAAAAAQAAAEiJh9APAABIx8AAAAAASImH4AUAAEi4AAgAAADw//9IiYfoBQAASLj/BwAAABAAAEiJh/AFAABIuAAAAAAA8P//SImH+AUAAEi4/wcAAAAQAABIiYcABgAASMfAAAgAAEiJhwgGAAA="
+call {vg_inv6_mod_p}
 .base64 "SYn0vqAGAAC64AIAALmwBQAA"
 call {vg_p384_mul_mod_p_adx}
 .base64 "TInmSYn0vtAGAAC6oAYAALkAAQAA"
@@ -86,10 +88,14 @@ call {vg_p384_mul_mod_p_adx}
         vg_p384_bits_p = sym super::ec_p384::vg_p384_bits_p::vg_p384_bits_p,
         vg_p384_bits_n = sym super::ec_p384::vg_p384_bits_n::vg_p384_bits_n,
         vg_p384_mul_base_adx = sym super::ec_p384::vg_p384_mul_base_adx::vg_p384_mul_base_adx,
-        vg_p384_inv_mod_p_adx = sym super::ec_p384::vg_p384_inv_mod_p_adx::vg_p384_inv_mod_p_adx,
+        vg_inv6_mod_p = sym super::ec_p384::vg_inv6_mod_p::vg_inv6_mod_p,
         vg_p384_mul_mod_p_adx = sym super::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_inv6_mod_p.rs"]
+pub(crate) mod vg_inv6_mod_p;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_bits_n.rs"]
@@ -98,14 +104,6 @@ pub(crate) mod vg_p384_bits_n;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_bits_p.rs"]
 pub(crate) mod vg_p384_bits_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_inv_mod_p.rs"]
-pub(crate) mod vg_p384_inv_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_inv_mod_p_adx.rs"]
-pub(crate) mod vg_p384_inv_mod_p_adx;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_mul_base.rs"]

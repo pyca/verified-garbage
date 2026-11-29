@@ -24,6 +24,7 @@ def p521 : Cfg where
   nbits := 521
   mulBase := some Impl.Weierstrass.MulBase.p521
   inverse := some Impl.Weierstrass.Inverse.p521
+  invShared := true
   checkPoint := some Impl.Weierstrass.CheckPoint.p521
 
 /-- `Cfg.middle` for nine words (`affineOn` is false), but its steps modulo `n`
