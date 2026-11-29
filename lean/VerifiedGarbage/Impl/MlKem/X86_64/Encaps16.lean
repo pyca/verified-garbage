@@ -33,12 +33,12 @@ def oHS : Nat := K.oW + Sample4.oHS
 def oHB : Nat := K.oW + Sample4.oHB
 
 /-- The sponge's state zeroed. -/
-def hzero : List Instr := .mov32 .rax (.imm 0) :: zeroSt .rbx (oHS K)
+def hzero : List Instr := .alu32 .xor .rax (.reg .rax) :: zeroSt .rbx (oHS K)
 
 /-- The rest of the last 408 bytes of `pad(ek)`, after the `len` bytes of
 `ek`: zeros, and the suffix (SHA3's `0x06`, or `d`) and the last bit of the padding. -/
 def padTail (len : Nat) (d : Nat := 6) : List Instr :=
-  .mov32 .rax (.imm 0) :: (List.range ((408 - len) / 8)).flatMap (fun j => [.store (at_ .rbx (oHB K + len + 8 * j)) .rax]) ++
+  .alu32 .xor .rax (.reg .rax) :: (List.range ((408 - len) / 8)).flatMap (fun j => [.store (at_ .rbx (oHB K + len + 8 * j)) .rax]) ++
     setB (sc (oHB K + len)) d ++ setB (sc (oHB K + 407)) 0x80
 
 /-- Bytes `408 i` to `408 i + 407` of `pad(ek)` to `HB`. -/

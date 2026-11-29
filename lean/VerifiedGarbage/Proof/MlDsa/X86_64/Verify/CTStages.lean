@@ -92,7 +92,7 @@ theorem copy_tr {dst src : Ptr} {n : Nat} (hok : ∀ a ∈ copyArgs dst src n, a
       hy.1.1 _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))]; rfl
 
 theorem maskPre_wp {a : Ptr} (hok : (Arg.ptr a).Ok) {N : Nat} (hN : N < 2 ^ 31) (s : State) :
-    WP isa (.block (glue [(.rdi, .ptr a), (.rcx, .imm (N / 4))] ++ ([.mov32 .rdx (.imm 0), .alu32 .sub .rdx (.reg .rax),
+    WP isa (.block (glue [(.rdi, .ptr a), (.rcx, .imm (N / 4))] ++ ([.alu32 .xor .rdx (.reg .rdx), .alu32 .sub .rdx (.reg .rax),
       .xop (.movq .xmm0 .rdx), .xop (.pshufd .xmm0 .xmm0 0)] : List Instr))) s
       fun s' => s'.gpr .rdi = (Arg.ptr a).val s ∧ s'.gpr .rcx = BitVec.ofNat 64 (N / 4) := by
   have hok' : ∀ x ∈ ([(.rdi, .ptr a), (.rcx, .imm (N / 4))] : List (Reg × Arg)), x.2.Ok ∧ x.1 ∈ argRegs := by

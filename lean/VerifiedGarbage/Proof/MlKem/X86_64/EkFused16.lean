@@ -495,7 +495,7 @@ theorem zeros_ok (b : Reg) (off n : Nat) (s : State) (h0 : s.gpr .rax = 0) (hn :
       omega_using [hi]
 
 theorem mov0_ok (s : State) :
-    WP isa (.block [.mov32 .rax (.imm 0)]) s fun s' => s'.gpr .rax = 0 ∧ s'.mem = s.mem ∧ Keep [.rax] s s' := by
+    WP isa (.block [.alu32 .xor .rax (.reg .rax)]) s fun s' => s'.gpr .rax = 0 ∧ s'.mem = s.mem ∧ Keep [.rax] s s' := by
   refine WP.mono (WP.keep [.rax] (Q := fun s' => s'.gpr .rax = 0 ∧ s'.mem = s.mem) ?_ (by rfl))
     fun s' ⟨⟨h0, hm⟩, k⟩ => ⟨h0, hm, k⟩
   xrun []

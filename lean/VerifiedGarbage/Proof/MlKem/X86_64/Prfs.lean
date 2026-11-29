@@ -834,7 +834,10 @@ theorem prf1_ok {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs, b.1
 
 theorem setNB_taint (N : Nat) :
     (taint.check (X86_64.Taint.ofRegs [.rbx]) (.block (setB (sc oNB) N)) (.block [])).isSome = true := by
-  kernel_rfl
+  unfold setB
+  rcases loadImm_cases .rax (BitVec.ofNat 32 N) with h | ⟨_, h⟩ <;> rw [h]
+  · kernel_rfl
+  · kernel_rfl
 
 theorem prf1_tr (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N : Nat} (hN : N < 256) {out : Ptr}
     (hc : prf1Chk (rbs ++ wbs) wbs out = true) : RelCT isa (LRel rbs wbs) (prf1 N out) (LRel rbs wbs) := by
@@ -845,9 +848,17 @@ theorem prf1_tr (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N : Nat} (hN : N < 
     fun x Lx => WP.mono (setB_okL Lx (by decide) hN hNB) fun _ h => ⟨_, h.1⟩)
     (LRel.step hcs (hash_tr hcs hh (by decide)) fun x Lx => WP.mono (hash_ok hcs hh (by decide) Lx) fun _ h => ⟨_, h.1⟩)
 
-theorem prf1_ctl (N : Nat) (out : Ptr) : ctlOk (prf1 N out) = true := by kernel_rfl
+theorem prf1_ctl (N : Nat) (out : Ptr) : ctlOk (prf1 N out) = true := by
+  unfold prf1 setB
+  rcases loadImm_cases .rax (BitVec.ofNat 32 N) with h | ⟨_, h⟩ <;> rw [h]
+  · kernel_rfl
+  · kernel_rfl
 
-theorem prf1_sp (N : Nat) (out : Ptr) : (prf1 N out).all (fun i => !isa.writesSp i) = true := by kernel_rfl
+theorem prf1_sp (N : Nat) (out : Ptr) : (prf1 N out).all (fun i => !isa.writesSp i) = true := by
+  unfold prf1 setB
+  rcases loadImm_cases .rax (BitVec.ofNat 32 N) with h | ⟨_, h⟩ <;> rw [h]
+  · kernel_rfl
+  · kernel_rfl
 
 /-- Its calls use 16 bytes of stack. -/
 theorem prf1_xd (N : Nat) (out : Ptr) : (prf1 N out).x86_64Depth ≤ 16 :=

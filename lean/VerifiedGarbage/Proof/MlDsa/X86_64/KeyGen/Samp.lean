@@ -165,7 +165,7 @@ theorem expA_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : 
   have hP₂' : PPostB s₁ s₂ [(aP e, 1024), (sc VG.Impl.MlKem.X86_64.oSS, 2048)] := hP₂.b
   obtain L₂ := S₁.lay.post hP₂'  (kgB_bases p)
   obtain hr01 := outcome_01 hout
-  refine WP.mono (mask_ok L₂ (a := aP e) (sc_ok _ (by simp only [oP]; omega_using [he, hkl])) (show Reg.rbx ≠ .r15 by decide) (by layd) hr01)
+  refine WP.mono (mask_ok L₂ (a := aP e) (sc_ok _ (by simp only [oP]; omega_using [he, hkl])) (show Reg.rbx ≠ .r15 by decide) (show Reg.rbx ≠ .r8 by decide) (by layd) hr01)
     fun s₃ ⟨hP₃, hx₃, h15, hco⟩ => ?_
   have hP₃' : PPostB s₂ s₃ [(aP e, 1024)] := hP₃
   obtain hP₁₃ := PPostB.app hP₂' hP₃' (sc1_bases _ _)
@@ -293,7 +293,7 @@ theorem expS_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : 
   obtain hkl := hF.kl; have hl := hF.l; have hk := hF.k
   obtain L := h.k1.kc.lay hF hp
   unfold expS
-  refine WP.seq (WP.mono (WP.mx (noLd_spec (by rfl)) (setB_okL L (p := sc (oSB + 64)) (v := r) (by decide) (by omega_using [hr, hl, hk])
+  refine WP.seq (WP.mono (WP.mx (noLd_spec (setB_noLd _ _)) (setB_okL L (p := sc (oSB + 64)) (v := r) (by decide) (by omega_using [hr, hl, hk])
     (by layd))) fun s₁ ⟨⟨hP₁, hb₁⟩, hx₁⟩ => ?_)
   obtain h₁ : KSamp p σ (p.k * p.ℓ) r s₁ := by
     refine h.keep hF hp hP₁.b hx₁ ?_ (fun e' he' => ?_) (fun r' hr' => ?_) (hP₁.cs .r15 (by decide))
@@ -309,7 +309,7 @@ theorem expS_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : 
   have hP₂' : PPostB s₁ s₂ [(sP p r, 1024), (sc VG.Impl.MlKem.X86_64.oSS, 2048)] := hP₂.b
   obtain L₂ := S₁.lay.post hP₂' (kgB_bases p)
   obtain hr01 := outcome_01 hout
-  refine WP.mono (mask_ok L₂ (a := sP p r) (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) (show Reg.rbx ≠ .r15 by decide)
+  refine WP.mono (mask_ok L₂ (a := sP p r) (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) (show Reg.rbx ≠ .r15 by decide) (show Reg.rbx ≠ .r8 by decide)
     (by layd) hr01) fun s₃ ⟨hP₃, hx₃, h15, hco⟩ => ?_
   have hP₃' : PPostB s₂ s₃ [(sP p r, 1024)] := hP₃
   obtain hP₁₃ := PPostB.app hP₂' hP₃' (sc1_bases _ _)
@@ -384,7 +384,7 @@ theorem expS_tr {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {r : N
   let F := fun (x x' : State) => (∃ W, PostB x x' W) ∧ ∀ ρ' : List Byte, bytesAt x.mem (pa x (sc oSB)) 64 = ρ' →
     bytesAt x.mem (pa x (sc (oSB + 65))) 1 = [0] → bytesAt x'.mem (pa x' (sc oSB)) 66 = seedS ρ' r
   obtain hF1 : ∀ x, Site p x → WP isa (.block (setB (sc (oSB + 64)) r)) x (F x) := fun x S =>
-    WP.mono (WP.mx (noLd_spec (by rfl)) (setB_okL S.lay (p := sc (oSB + 64)) (v := r) (by decide) (by omega_using [hr, hl, hk])
+    WP.mono (WP.mx (noLd_spec (setB_noLd _ _)) (setB_okL S.lay (p := sc (oSB + 64)) (v := r) (by decide) (by omega_using [hr, hl, hk])
       (by layd))) fun x' ⟨⟨hP₁, hb⟩, _⟩ => ⟨⟨_, hP₁.b⟩, fun _ h64 h65 => sbSeed S.lay (by omega_using [hr, hl, hk]) hP₁ hb h64 h65⟩
   refine RelCT.seq (RelCT.postDep (taintRel [.rbx] (fun x y h => two_rbx h.1) (setS_taint _ (by omega_using [hr, hl, hk])))
     (F := F) (fun x y h => ⟨hF1 x h.1.sx, hF1 y h.1.sy⟩)

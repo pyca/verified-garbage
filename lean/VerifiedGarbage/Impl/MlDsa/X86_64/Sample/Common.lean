@@ -42,11 +42,11 @@ def pro (scr a : Reg) (prm len : Src) : List Instr :=
     .mov .rbp (.reg a), .mov32 .r12 prm, .mov .rcx (.reg .rdi), .mov .r8 len]
 
 /-- The 25 lanes of the state at `rbx`, zeroed (as `vg_mlkem_sample_ntt` does). -/
-def zeroSt : List Instr := ([.mov32 .rax (.imm 0)] : List Instr) ++ Impl.MlKem.X86_64.zeroSt .rbx 0
+def zeroSt : List Instr := ([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ Impl.MlKem.X86_64.zeroSt .rbx 0
 
 /-- The arguments of `absorb` but the message (`rcx`, `r8`). -/
 def absArgs (rate : BitVec 32) : List Instr :=
-  [.mov .rdi (.reg .rbx), .mov32 .rsi (.imm rate), .mov32 .rdx (.imm 0), .mov .r9 (.reg .rbx),
+  [.mov .rdi (.reg .rbx), .mov32 .rsi (.imm rate), .alu32 .xor .rdx (.reg .rdx), .mov .r9 (.reg .rbx),
     .alu .add .r9 (.imm 200)]
 
 /-- The arguments of `pad`, from the position `absorb` returned. -/
@@ -56,7 +56,7 @@ def padArgs (rate : BitVec 32) : List Instr :=
 
 /-- The arguments of `squeeze`. -/
 def sqzArgs (rate outlen : BitVec 32) : List Instr :=
-  [.mov .rdi (.reg .rbx), .mov32 .rsi (.imm rate), .mov32 .rdx (.imm 0), .mov .rcx (.reg .rbx),
+  [.mov .rdi (.reg .rbx), .mov32 .rsi (.imm rate), .alu32 .xor .rdx (.reg .rdx), .mov .rcx (.reg .rbx),
     .alu .add .rcx (.imm 840), .mov32 .r8 (.imm outlen), .mov .r9 (.reg .rbx), .alu .add .r9 (.imm 200)]
 
 /-- `outlen` bytes of SHAKE with the rate `rate` of the message at `rcx`, of

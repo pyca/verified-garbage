@@ -551,7 +551,7 @@ theorem lea_nomem (d : Reg) (p : Ptr) : ∀ i ∈ lea d p, ∀ s, isa.addrs i s 
 theorem movi_nomem (d : Reg) (v : Nat) : ∀ i ∈ movi d v, ∀ s, isa.addrs i s = [] := by
   intro i hi s
   simp only [movi, List.mem_singleton] at hi
-  subst hi; rfl
+  subst hi; exact VG.Proof.MlKem.X86_64.loadImm_nomem _ _ s
 
 /-! ## The stack of a call -/
 
@@ -843,9 +843,9 @@ def _root_.VG.Impl.MlDsa.X86_64.Sign.Arg.ok : Arg → Bool
 theorem Arg.mov_ok (d : Reg) (a : Arg) (ha : a.ok = true) (hd : d ∈ argRegs6) (s : State) :
     WP isa (.block (a.mov d)) s fun s1 => (s1.gpr d = a.val s ∧ s1.mem = s.mem) ∧ Keep [d] s s1 := by
   have hd' : d ∉ bases := fun h => by revert h hd; cases d <;> decide
-  refine WP.keep [d] ?_ (by cases a <;> cases d <;> rfl)
   cases a with
   | ptr p =>
+    refine WP.keep [d] ?_ (by cases d <;> rfl)
     simp only [Arg.ok, Bool.and_eq_true, decide_eq_true_eq] at ha
     have hne : p.1 ≠ d := fun e => hd' (e ▸ ha.1)
     simp only [Arg.mov, lea, Arg.val]
@@ -853,7 +853,12 @@ theorem Arg.mov_ok (d : Reg) (a : Arg) (ha : a.ok = true) (hd : d ∈ argRegs6) 
   | imm v =>
     simp only [Arg.ok, decide_eq_true_eq] at ha
     simp only [Arg.mov, movi, Arg.val]
-    xrun [sw_ofNat ha]
+    rw [← sw_ofNat ha]
+    rcases VG.Proof.MlKem.X86_64.loadImm_cases d (BitVec.ofNat 32 v) with h | ⟨z, h⟩ <;> rw [h] <;>
+      refine WP.keep [d] ?_ (by cases d <;> rfl)
+    · xrun
+    · rw [z]
+      xrun [BitVec.xor_self]
 
 theorem setArgsGen_ok : ∀ (ds : List Reg) (as : List Arg), ds.Nodup → (∀ d ∈ ds, d ∈ argRegs6) →
     as.all Arg.ok = true → ∀ s : State,

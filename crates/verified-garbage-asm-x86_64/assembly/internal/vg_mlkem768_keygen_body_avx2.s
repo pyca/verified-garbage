@@ -18,7 +18,7 @@ vg_mlkem768_keygen_body_avx2:
 	mov r15d, 1
 	mov eax, 3
 	mov BYTE PTR [rbx+896], al
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -47,7 +47,7 @@ vg_mlkem768_keygen_body_avx2:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 72
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbp
 	add rcx, 0
 	mov r8d, 32
@@ -75,7 +75,7 @@ vg_mlkem768_keygen_body_avx2:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 72
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 1024
 	mov r8d, 64
@@ -958,9 +958,9 @@ vg_mlkem768_keygen_body_avx2:
 	add rsi, 8
 	sub rcx, 1
 	jne 24b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+32], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+33], al
 	mov rdi, rbx
 	add rdi, 34
@@ -976,7 +976,7 @@ vg_mlkem768_keygen_body_avx2:
 	jne 25b
 	mov eax, 1
 	mov BYTE PTR [rbx+66], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+67], al
 	mov rdi, rbx
 	add rdi, 68
@@ -992,7 +992,7 @@ vg_mlkem768_keygen_body_avx2:
 	jne 26b
 	mov eax, 2
 	mov BYTE PTR [rbx+100], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+101], al
 	mov rdi, rbx
 	add rdi, 102
@@ -1006,7 +1006,7 @@ vg_mlkem768_keygen_body_avx2:
 	add rsi, 8
 	sub rcx, 1
 	jne 27b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+134], al
 	mov eax, 1
 	mov BYTE PTR [rbx+135], al
@@ -1019,7 +1019,7 @@ vg_mlkem768_keygen_body_avx2:
 	mov r9d, 7936
 	call {vg_mlkem16_sample_prf_avx2}
 	and r15d, eax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+19008], rax
 	mov QWORD PTR [rbx+19016], rax
 	mov QWORD PTR [rbx+19024], rax
@@ -1106,7 +1106,7 @@ vg_mlkem768_keygen_body_avx2:
 	add rsi, 8
 	sub rcx, 1
 	jne 211b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+32], al
 	mov eax, 1
 	mov BYTE PTR [rbx+33], al
@@ -1154,7 +1154,7 @@ vg_mlkem768_keygen_body_avx2:
 	add rsi, 8
 	sub rcx, 1
 	jne 214b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+134], al
 	mov eax, 2
 	mov BYTE PTR [rbx+135], al
@@ -2900,7 +2900,7 @@ vg_mlkem768_keygen_body_avx2:
 	lea r11, {VG_MLKEM_SAMPLE_TBL}
 	mov rsi, rbx
 	add rsi, 2368
-	mov edi, 0
+	xor edi, edi
 	mov rbp, r13
 	add rbp, 0
 	mov r10d, 21
@@ -2979,7 +2979,7 @@ vg_mlkem768_keygen_body_avx2:
 	mov QWORD PTR [rbx+4424], rdi
 	mov rsi, rbx
 	add rsi, 2872
-	mov edi, 0
+	xor edi, edi
 	mov rbp, r13
 	add rbp, 512
 	mov r10d, 21
@@ -3058,7 +3058,7 @@ vg_mlkem768_keygen_body_avx2:
 	mov QWORD PTR [rbx+4432], rdi
 	mov rsi, rbx
 	add rsi, 3376
-	mov edi, 0
+	xor edi, edi
 	mov rbp, r13
 	add rbp, 1024
 	mov r10d, 21
@@ -4142,7 +4142,7 @@ vg_mlkem768_keygen_body_avx2:
 	add rsi, 8
 	sub rcx, 1
 	jne 286b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+32], al
 	mov eax, 2
 	mov BYTE PTR [rbx+33], al
@@ -4190,7 +4190,7 @@ vg_mlkem768_keygen_body_avx2:
 	add rsi, 8
 	sub rcx, 1
 	jne 289b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+134], al
 	mov eax, 3
 	mov BYTE PTR [rbx+135], al
@@ -4256,7 +4256,7 @@ vg_mlkem768_keygen_body_avx2:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, r12
 	add rcx, 680
 	mov r8d, 504
@@ -4274,7 +4274,7 @@ vg_mlkem768_keygen_body_avx2:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 136
-	mov edx, 0
+	xor edx, edx
 	mov rcx, r13
 	add rcx, 2336
 	mov r8d, 32

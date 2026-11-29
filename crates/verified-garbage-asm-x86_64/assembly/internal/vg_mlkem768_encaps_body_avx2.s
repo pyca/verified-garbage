@@ -29,7 +29,7 @@ vg_mlkem768_encaps_body_avx2:
 	add rsi, 8
 	sub rcx, 1
 	jne 20b
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+19008], rax
 	mov QWORD PTR [rbx+19016], rax
 	mov QWORD PTR [rbx+19024], rax
@@ -79,9 +79,9 @@ vg_mlkem768_encaps_body_avx2:
 	add rsi, 8
 	sub rcx, 1
 	jne 22b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+32], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+33], al
 	mov rdi, rbx
 	add rdi, 34
@@ -97,7 +97,7 @@ vg_mlkem768_encaps_body_avx2:
 	jne 23b
 	mov eax, 1
 	mov BYTE PTR [rbx+66], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+67], al
 	mov rdi, rbx
 	add rdi, 68
@@ -113,7 +113,7 @@ vg_mlkem768_encaps_body_avx2:
 	jne 24b
 	mov eax, 2
 	mov BYTE PTR [rbx+100], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+101], al
 	mov rdi, rbx
 	add rdi, 102
@@ -127,7 +127,7 @@ vg_mlkem768_encaps_body_avx2:
 	add rsi, 8
 	sub rcx, 1
 	jne 25b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+134], al
 	mov eax, 1
 	mov BYTE PTR [rbx+135], al
@@ -163,7 +163,7 @@ vg_mlkem768_encaps_body_avx2:
 	add rsi, 8
 	sub rcx, 1
 	jne 27b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+32], al
 	mov eax, 1
 	mov BYTE PTR [rbx+33], al
@@ -211,7 +211,7 @@ vg_mlkem768_encaps_body_avx2:
 	add rsi, 8
 	sub rcx, 1
 	jne 210b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+134], al
 	mov eax, 2
 	mov BYTE PTR [rbx+135], al
@@ -235,7 +235,7 @@ vg_mlkem768_encaps_body_avx2:
 	add rsi, 8
 	sub rcx, 1
 	jne 211b
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+19576], rax
 	mov QWORD PTR [rbx+19584], rax
 	mov QWORD PTR [rbx+19592], rax
@@ -257,7 +257,7 @@ vg_mlkem768_encaps_body_avx2:
 	add rsi, 8
 	sub rcx, 1
 	jne 212b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+32], al
 	mov eax, 2
 	mov BYTE PTR [rbx+33], al
@@ -305,7 +305,7 @@ vg_mlkem768_encaps_body_avx2:
 	add rsi, 8
 	sub rcx, 1
 	jne 215b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rbx+134], al
 	mov eax, 3
 	mov BYTE PTR [rbx+135], al
@@ -341,7 +341,7 @@ vg_mlkem768_encaps_body_avx2:
 	add rsi, 8
 	sub rcx, 1
 	jne 217b
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -370,7 +370,7 @@ vg_mlkem768_encaps_body_avx2:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 72
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 1248
 	mov r8d, 32
@@ -398,7 +398,7 @@ vg_mlkem768_encaps_body_avx2:
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 72
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 1024
 	mov r8d, 64
