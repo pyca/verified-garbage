@@ -37,21 +37,19 @@ vg_rsa_pkcs1_encrypt_random:
 	cmp edx, 0
 	je 25f
 	test ecx, ecx
-	jmp 26f
 25:
-26:
 	jne 22b
 21:
 	cmp edx, 0
-	je 27f
+	je 26f
 	mov esi, DWORD PTR [esp+1108]
 	mov ecx, DWORD PTR [esp+1124]
 	mov eax, 0
-29:
+28:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 29b
+	jne 28b
 	mov ecx, DWORD PTR [esp+1124]
 	mov eax, DWORD PTR [esp+1140]
 	sub ecx, eax
@@ -61,15 +59,15 @@ vg_rsa_pkcs1_encrypt_random:
 	add esi, 64
 	mov eax, 0
 	test ecx, ecx
-	jne 210f
-	jmp 211f
-210:
-212:
+	jne 29f
+	jmp 210f
+29:
+211:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 212b
-211:
+	jne 211b
+210:
 	mov eax, DWORD PTR [esp+1148]
 	mov ebx, DWORD PTR [esp+1124]
 	mov ecx, DWORD PTR [esp+1140]
@@ -77,31 +75,31 @@ vg_rsa_pkcs1_encrypt_random:
 	add ebx, 125
 	mov esi, DWORD PTR [esp+1116]
 	cmp eax, ebx
-	jae 213f
+	jae 212f
 	add eax, edx
 	cmp ebx, eax
-	jb 215f
-	jmp 216f
-215:
+	jb 214f
+	jmp 215f
+214:
 	mov eax, ebx
-216:
+215:
 	mov ebx, 0
 	mov DWORD PTR [esi], ebx
 	mov DWORD PTR [esi+4], ebx
 	mov DWORD PTR [esi+8], eax
 	mov DWORD PTR [esi+12], ebx
 	mov eax, 0
-	jmp 214f
-213:
+	jmp 213f
+212:
 	mov DWORD PTR [esi], eax
 	mov eax, 0
 	mov DWORD PTR [esi+4], eax
 	mov DWORD PTR [esi+8], eax
 	mov DWORD PTR [esi+12], eax
 	mov eax, 3
-214:
-	jmp 28f
-27:
+213:
+	jmp 27f
+26:
 	mov eax, DWORD PTR [esp+1116]
 	mov ebx, DWORD PTR [esp+1148]
 	sub ebx, ecx
@@ -152,13 +150,13 @@ vg_rsa_pkcs1_encrypt_random:
 	sub ecx, eax
 	sub ecx, 3
 	mov eax, 0
-217:
+216:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 217b
+	jne 216b
 	mov eax, ebx
-28:
+27:
 	lea esp, [esp+1088]
 	mov edi, DWORD PTR [esp]
 	mov esi, DWORD PTR [esp+4]

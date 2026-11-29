@@ -742,7 +742,7 @@ vg_aes_ocb_seal_aesni:
 	xor r13d, r13d
 	cmp r12, 8
 	jb 20f
-22:
+21:
 	mov rax, QWORD PTR [r15+320]
 	mov rdx, QWORD PTR [r15+328]
 	mov QWORD PTR [r15+336], rax
@@ -750,8 +750,8 @@ vg_aes_ocb_seal_aesni:
 	mov r9, r13
 	add r9, 1
 	test r9, 1
-	jne 23f
-25:
+	jne 22f
+23:
 	mov rax, QWORD PTR [r15+336]
 	bswap rax
 	mov rdx, QWORD PTR [r15+344]
@@ -773,10 +773,8 @@ vg_aes_ocb_seal_aesni:
 	mov QWORD PTR [r15+344], rdx
 	shr r9, 1
 	test r9, 1
-	je 25b
-	jmp 24f
-23:
-24:
+	je 23b
+22:
 	mov rax, QWORD PTR [r15+336]
 	mov rdx, QWORD PTR [r15+344]
 	xor rax, QWORD PTR [r15+144]
@@ -924,7 +922,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm6, xmm8
 	aesenc xmm7, xmm8
 	cmp rsi, 10
-	je 26f
+	je 24f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -944,7 +942,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm6, xmm8
 	aesenc xmm7, xmm8
 	cmp rsi, 12
-	je 28f
+	je 25f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -963,12 +961,8 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm5, xmm8
 	aesenc xmm6, xmm8
 	aesenc xmm7, xmm8
-	jmp 29f
-28:
-29:
-	jmp 27f
-26:
-27:
+25:
+24:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -1007,24 +1001,22 @@ vg_aes_ocb_seal_aesni:
 	add r13, 1
 	sub r12, 8
 	cmp r12, 8
-	jae 22b
-	jmp 21f
+	jae 21b
 20:
-21:
 	test r12, r12
-	je 210f
+	je 26f
 	cmp r12, 1
-	je 212f
+	je 27f
 	cmp r12, 2
-	je 214f
+	je 29f
 	cmp r12, 3
-	je 216f
+	je 211f
 	cmp r12, 4
-	je 218f
+	je 213f
 	cmp r12, 5
-	je 220f
+	je 215f
 	cmp r12, 6
-	je 222f
+	je 217f
 	movdqu xmm0, XMMWORD PTR [r11]
 	pxor xmm10, xmm0
 	movdqu xmm11, XMMWORD PTR [r15+384]
@@ -1148,7 +1140,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm5, xmm8
 	aesenc xmm6, xmm8
 	cmp rsi, 10
-	je 224f
+	je 219f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -1166,7 +1158,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm5, xmm8
 	aesenc xmm6, xmm8
 	cmp rsi, 12
-	je 226f
+	je 220f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -1183,12 +1175,8 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm4, xmm8
 	aesenc xmm5, xmm8
 	aesenc xmm6, xmm8
-	jmp 227f
-226:
-227:
-	jmp 225f
-224:
-225:
+220:
+219:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -1220,8 +1208,8 @@ vg_aes_ocb_seal_aesni:
 	movdqu XMMWORD PTR [r11+96], xmm6
 	movdqu xmm12, XMMWORD PTR [r15+608]
 	add r11, 112
-	jmp 223f
-222:
+	jmp 218f
+217:
 	movdqu xmm0, XMMWORD PTR [r11]
 	pxor xmm10, xmm0
 	movdqu xmm11, XMMWORD PTR [r15+384]
@@ -1329,7 +1317,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm4, xmm8
 	aesenc xmm5, xmm8
 	cmp rsi, 10
-	je 228f
+	je 221f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -1345,7 +1333,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm4, xmm8
 	aesenc xmm5, xmm8
 	cmp rsi, 12
-	je 230f
+	je 222f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -1360,12 +1348,8 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm3, xmm8
 	aesenc xmm4, xmm8
 	aesenc xmm5, xmm8
-	jmp 231f
-230:
-231:
-	jmp 229f
-228:
-229:
+222:
+221:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -1393,9 +1377,9 @@ vg_aes_ocb_seal_aesni:
 	movdqu XMMWORD PTR [r11+80], xmm5
 	movdqu xmm12, XMMWORD PTR [r15+592]
 	add r11, 96
-223:
-	jmp 221f
-220:
+218:
+	jmp 216f
+215:
 	movdqu xmm0, XMMWORD PTR [r11]
 	pxor xmm10, xmm0
 	movdqu xmm11, XMMWORD PTR [r15+384]
@@ -1487,7 +1471,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm3, xmm8
 	aesenc xmm4, xmm8
 	cmp rsi, 10
-	je 232f
+	je 223f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -1501,7 +1485,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm3, xmm8
 	aesenc xmm4, xmm8
 	cmp rsi, 12
-	je 234f
+	je 224f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -1514,12 +1498,8 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm2, xmm8
 	aesenc xmm3, xmm8
 	aesenc xmm4, xmm8
-	jmp 235f
-234:
-235:
-	jmp 233f
-232:
-233:
+224:
+223:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -1543,9 +1523,9 @@ vg_aes_ocb_seal_aesni:
 	movdqu XMMWORD PTR [r11+64], xmm4
 	movdqu xmm12, XMMWORD PTR [r15+576]
 	add r11, 80
-221:
-	jmp 219f
-218:
+216:
+	jmp 214f
+213:
 	movdqu xmm0, XMMWORD PTR [r11]
 	pxor xmm10, xmm0
 	movdqu xmm11, XMMWORD PTR [r15+384]
@@ -1621,7 +1601,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm2, xmm8
 	aesenc xmm3, xmm8
 	cmp rsi, 10
-	je 236f
+	je 225f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -1633,7 +1613,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm2, xmm8
 	aesenc xmm3, xmm8
 	cmp rsi, 12
-	je 238f
+	je 226f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -1644,12 +1624,8 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm1, xmm8
 	aesenc xmm2, xmm8
 	aesenc xmm3, xmm8
-	jmp 239f
-238:
-239:
-	jmp 237f
-236:
-237:
+226:
+225:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -1669,9 +1645,9 @@ vg_aes_ocb_seal_aesni:
 	movdqu XMMWORD PTR [r11+48], xmm3
 	movdqu xmm12, XMMWORD PTR [r15+560]
 	add r11, 64
-219:
-	jmp 217f
-216:
+214:
+	jmp 212f
+211:
 	movdqu xmm0, XMMWORD PTR [r11]
 	pxor xmm10, xmm0
 	movdqu xmm11, XMMWORD PTR [r15+384]
@@ -1731,7 +1707,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm1, xmm8
 	aesenc xmm2, xmm8
 	cmp rsi, 10
-	je 240f
+	je 227f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -1741,7 +1717,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm1, xmm8
 	aesenc xmm2, xmm8
 	cmp rsi, 12
-	je 242f
+	je 228f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -1750,12 +1726,8 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
 	aesenc xmm2, xmm8
-	jmp 243f
-242:
-243:
-	jmp 241f
-240:
-241:
+228:
+227:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -1771,9 +1743,9 @@ vg_aes_ocb_seal_aesni:
 	movdqu XMMWORD PTR [r11+32], xmm2
 	movdqu xmm12, XMMWORD PTR [r15+544]
 	add r11, 48
-217:
-	jmp 215f
-214:
+212:
+	jmp 210f
+29:
 	movdqu xmm0, XMMWORD PTR [r11]
 	pxor xmm10, xmm0
 	movdqu xmm11, XMMWORD PTR [r15+384]
@@ -1817,7 +1789,7 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
 	cmp rsi, 10
-	je 244f
+	je 229f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -1825,19 +1797,15 @@ vg_aes_ocb_seal_aesni:
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
 	cmp rsi, 12
-	je 246f
+	je 230f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
-	jmp 247f
-246:
-247:
-	jmp 245f
-244:
-245:
+230:
+229:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -1849,9 +1817,9 @@ vg_aes_ocb_seal_aesni:
 	movdqu XMMWORD PTR [r11+16], xmm1
 	movdqu xmm12, XMMWORD PTR [r15+528]
 	add r11, 32
-215:
-	jmp 213f
-212:
+210:
+	jmp 28f
+27:
 	movdqu xmm0, XMMWORD PTR [r11]
 	pxor xmm10, xmm0
 	movdqu xmm11, XMMWORD PTR [r15+384]
@@ -1879,23 +1847,19 @@ vg_aes_ocb_seal_aesni:
 	movdqu xmm8, XMMWORD PTR [rdi+144]
 	aesenc xmm0, xmm8
 	cmp rsi, 10
-	je 248f
+	je 231f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+176]
 	aesenc xmm0, xmm8
 	cmp rsi, 12
-	je 250f
+	je 232f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
-	jmp 251f
-250:
-251:
-	jmp 249f
-248:
-249:
+232:
+231:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	movdqu xmm11, XMMWORD PTR [r15+512]
@@ -1903,14 +1867,12 @@ vg_aes_ocb_seal_aesni:
 	movdqu XMMWORD PTR [r11], xmm0
 	movdqu xmm12, XMMWORD PTR [r15+512]
 	add r11, 16
-213:
-	jmp 211f
-210:
-211:
+28:
+26:
 	mov rbx, r11
 	mov r12, rbp
 	and r12, 15
-	je 252f
+	je 233f
 	movdqu xmm11, XMMWORD PTR [rdi+240]
 	pxor xmm12, xmm11
 	movdqa xmm0, xmm12
@@ -1935,23 +1897,19 @@ vg_aes_ocb_seal_aesni:
 	movdqu xmm8, XMMWORD PTR [rdi+144]
 	aesenc xmm0, xmm8
 	cmp rsi, 10
-	je 254f
+	je 234f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+176]
 	aesenc xmm0, xmm8
 	cmp rsi, 12
-	je 256f
+	je 235f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
-	jmp 257f
-256:
-257:
-	jmp 255f
-254:
-255:
+235:
+234:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	movdqu XMMWORD PTR [r15+112], xmm0
@@ -1961,28 +1919,26 @@ vg_aes_ocb_seal_aesni:
 	mov rsi, r15
 	add rsi, 128
 	xor ecx, ecx
-258:
+236:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	mov BYTE PTR [rsi+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 258b
+	jne 236b
 	mov rax, 128
 	mov BYTE PTR [rsi+rcx*1], al
 	movdqu xmm11, XMMWORD PTR [r15+128]
 	pxor xmm10, xmm11
 	xor ecx, ecx
-259:
+237:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	movzx edx, BYTE PTR [r15+rcx*1+112]
 	xor rax, rdx
 	mov BYTE PTR [rbx+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 259b
-	jmp 253f
-252:
-253:
+	jne 237b
+233:
 	movdqa xmm0, xmm10
 	pxor xmm0, xmm12
 	movdqu xmm11, XMMWORD PTR [r15+64]
@@ -2011,23 +1967,19 @@ vg_aes_ocb_seal_aesni:
 	movdqu xmm8, XMMWORD PTR [rdi+144]
 	aesenc xmm0, xmm8
 	cmp rsi, 10
-	je 260f
+	je 238f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+176]
 	aesenc xmm0, xmm8
 	cmp rsi, 12
-	je 262f
+	je 239f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
-	jmp 263f
-262:
-263:
-	jmp 261f
-260:
-261:
+239:
+238:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	movdqu xmm11, XMMWORD PTR [r15+48]
@@ -2037,12 +1989,12 @@ vg_aes_ocb_seal_aesni:
 	mov rsi, QWORD PTR [r15+304]
 	mov r12, QWORD PTR [r15+224]
 	xor ecx, ecx
-264:
+240:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	mov BYTE PTR [rsi+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 264b
+	jne 240b
 	mov rbx, QWORD PTR [r15+160]
 	mov rbp, QWORD PTR [r15+168]
 	mov r12, QWORD PTR [r15+176]
@@ -2545,27 +2497,23 @@ vg_aes_ocb_open_aesni:
 	aesimc xmm8, xmm8
 	movdqu XMMWORD PTR [r8+176], xmm8
 	cmp rsi, 12
-	je 22f
+	je 21f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesimc xmm8, xmm8
 	movdqu XMMWORD PTR [r8+192], xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesimc xmm8, xmm8
 	movdqu XMMWORD PTR [r8+208], xmm8
-	jmp 23f
-22:
-23:
-	jmp 21f
-20:
 21:
+20:
 	mov r11, QWORD PTR [r15+208]
 	mov r12, QWORD PTR [r15+216]
 	mov rbp, r12
 	shr r12, 4
 	xor r13d, r13d
 	cmp r12, 8
-	jb 24f
-26:
+	jb 22f
+23:
 	mov rax, QWORD PTR [r15+320]
 	mov rdx, QWORD PTR [r15+328]
 	mov QWORD PTR [r15+336], rax
@@ -2573,8 +2521,8 @@ vg_aes_ocb_open_aesni:
 	mov r9, r13
 	add r9, 1
 	test r9, 1
-	jne 27f
-29:
+	jne 24f
+25:
 	mov rax, QWORD PTR [r15+336]
 	bswap rax
 	mov rdx, QWORD PTR [r15+344]
@@ -2596,10 +2544,8 @@ vg_aes_ocb_open_aesni:
 	mov QWORD PTR [r15+344], rdx
 	shr r9, 1
 	test r9, 1
-	je 29b
-	jmp 28f
-27:
-28:
+	je 25b
+24:
 	mov rax, QWORD PTR [r15+336]
 	mov rdx, QWORD PTR [r15+344]
 	xor rax, QWORD PTR [r15+144]
@@ -2660,9 +2606,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm6, xmm8
 	pxor xmm7, xmm8
 	cmp rsi, 10
-	je 210f
+	je 26f
 	cmp rsi, 12
-	je 212f
+	je 27f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -2681,9 +2627,7 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm5, xmm8
 	aesdec xmm6, xmm8
 	aesdec xmm7, xmm8
-	jmp 213f
-212:
-213:
+27:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -2702,9 +2646,7 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm5, xmm8
 	aesdec xmm6, xmm8
 	aesdec xmm7, xmm8
-	jmp 211f
-210:
-211:
+26:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -2832,24 +2774,22 @@ vg_aes_ocb_open_aesni:
 	add r13, 1
 	sub r12, 8
 	cmp r12, 8
-	jae 26b
-	jmp 25f
-24:
-25:
+	jae 23b
+22:
 	test r12, r12
-	je 214f
+	je 28f
 	cmp r12, 1
-	je 216f
+	je 29f
 	cmp r12, 2
-	je 218f
+	je 211f
 	cmp r12, 3
-	je 220f
+	je 213f
 	cmp r12, 4
-	je 222f
+	je 215f
 	cmp r12, 5
-	je 224f
+	je 217f
 	cmp r12, 6
-	je 226f
+	je 219f
 	movdqu xmm0, XMMWORD PTR [r11]
 	movdqu xmm11, XMMWORD PTR [r15+384]
 	pxor xmm11, xmm12
@@ -2896,9 +2836,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm5, xmm8
 	pxor xmm6, xmm8
 	cmp rsi, 10
-	je 228f
+	je 221f
 	cmp rsi, 12
-	je 230f
+	je 222f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -2915,9 +2855,7 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm4, xmm8
 	aesdec xmm5, xmm8
 	aesdec xmm6, xmm8
-	jmp 231f
-230:
-231:
+222:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -2934,9 +2872,7 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm4, xmm8
 	aesdec xmm5, xmm8
 	aesdec xmm6, xmm8
-	jmp 229f
-228:
-229:
+221:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -3047,8 +2983,8 @@ vg_aes_ocb_open_aesni:
 	pxor xmm10, xmm6
 	movdqu xmm12, XMMWORD PTR [r15+608]
 	add r11, 112
-	jmp 227f
-226:
+	jmp 220f
+219:
 	movdqu xmm0, XMMWORD PTR [r11]
 	movdqu xmm11, XMMWORD PTR [r15+384]
 	pxor xmm11, xmm12
@@ -3089,9 +3025,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm4, xmm8
 	pxor xmm5, xmm8
 	cmp rsi, 10
-	je 232f
+	je 223f
 	cmp rsi, 12
-	je 234f
+	je 224f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -3106,9 +3042,7 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm3, xmm8
 	aesdec xmm4, xmm8
 	aesdec xmm5, xmm8
-	jmp 235f
-234:
-235:
+224:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -3123,9 +3057,7 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm3, xmm8
 	aesdec xmm4, xmm8
 	aesdec xmm5, xmm8
-	jmp 233f
-232:
-233:
+223:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -3222,9 +3154,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm10, xmm5
 	movdqu xmm12, XMMWORD PTR [r15+592]
 	add r11, 96
-227:
-	jmp 225f
-224:
+220:
+	jmp 218f
+217:
 	movdqu xmm0, XMMWORD PTR [r11]
 	movdqu xmm11, XMMWORD PTR [r15+384]
 	pxor xmm11, xmm12
@@ -3259,9 +3191,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm3, xmm8
 	pxor xmm4, xmm8
 	cmp rsi, 10
-	je 236f
+	je 225f
 	cmp rsi, 12
-	je 238f
+	je 226f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -3274,9 +3206,7 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm2, xmm8
 	aesdec xmm3, xmm8
 	aesdec xmm4, xmm8
-	jmp 239f
-238:
-239:
+226:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -3289,9 +3219,7 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm2, xmm8
 	aesdec xmm3, xmm8
 	aesdec xmm4, xmm8
-	jmp 237f
-236:
-237:
+225:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -3374,9 +3302,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm10, xmm4
 	movdqu xmm12, XMMWORD PTR [r15+576]
 	add r11, 80
-225:
-	jmp 223f
-222:
+218:
+	jmp 216f
+215:
 	movdqu xmm0, XMMWORD PTR [r11]
 	movdqu xmm11, XMMWORD PTR [r15+384]
 	pxor xmm11, xmm12
@@ -3405,9 +3333,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm2, xmm8
 	pxor xmm3, xmm8
 	cmp rsi, 10
-	je 240f
+	je 227f
 	cmp rsi, 12
-	je 242f
+	je 228f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -3418,9 +3346,7 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm1, xmm8
 	aesdec xmm2, xmm8
 	aesdec xmm3, xmm8
-	jmp 243f
-242:
-243:
+228:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -3431,9 +3357,7 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm1, xmm8
 	aesdec xmm2, xmm8
 	aesdec xmm3, xmm8
-	jmp 241f
-240:
-241:
+227:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -3502,9 +3426,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm10, xmm3
 	movdqu xmm12, XMMWORD PTR [r15+560]
 	add r11, 64
-223:
-	jmp 221f
-220:
+216:
+	jmp 214f
+213:
 	movdqu xmm0, XMMWORD PTR [r11]
 	movdqu xmm11, XMMWORD PTR [r15+384]
 	pxor xmm11, xmm12
@@ -3527,9 +3451,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm1, xmm8
 	pxor xmm2, xmm8
 	cmp rsi, 10
-	je 244f
+	je 229f
 	cmp rsi, 12
-	je 246f
+	je 230f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -3538,9 +3462,7 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
 	aesdec xmm2, xmm8
-	jmp 247f
-246:
-247:
+230:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -3549,9 +3471,7 @@ vg_aes_ocb_open_aesni:
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
 	aesdec xmm2, xmm8
-	jmp 245f
-244:
-245:
+229:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -3606,9 +3526,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm10, xmm2
 	movdqu xmm12, XMMWORD PTR [r15+544]
 	add r11, 48
-221:
-	jmp 219f
-218:
+214:
+	jmp 212f
+211:
 	movdqu xmm0, XMMWORD PTR [r11]
 	movdqu xmm11, XMMWORD PTR [r15+384]
 	pxor xmm11, xmm12
@@ -3625,27 +3545,23 @@ vg_aes_ocb_open_aesni:
 	pxor xmm0, xmm8
 	pxor xmm1, xmm8
 	cmp rsi, 10
-	je 248f
+	je 231f
 	cmp rsi, 12
-	je 250f
+	je 232f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
 	movdqu xmm8, XMMWORD PTR [r8+192]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
-	jmp 251f
-250:
-251:
+232:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
 	movdqu xmm8, XMMWORD PTR [r8+160]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
-	jmp 249f
-248:
-249:
+231:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -3686,9 +3602,9 @@ vg_aes_ocb_open_aesni:
 	pxor xmm10, xmm1
 	movdqu xmm12, XMMWORD PTR [r15+528]
 	add r11, 32
-219:
-	jmp 217f
-216:
+212:
+	jmp 210f
+29:
 	movdqu xmm0, XMMWORD PTR [r11]
 	movdqu xmm11, XMMWORD PTR [r15+384]
 	pxor xmm11, xmm12
@@ -3699,23 +3615,19 @@ vg_aes_ocb_open_aesni:
 	movdqu xmm8, XMMWORD PTR [r10]
 	pxor xmm0, xmm8
 	cmp rsi, 10
-	je 252f
+	je 233f
 	cmp rsi, 12
-	je 254f
+	je 234f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [r8+192]
 	aesdec xmm0, xmm8
-	jmp 255f
-254:
-255:
+234:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [r8+160]
 	aesdec xmm0, xmm8
-	jmp 253f
-252:
-253:
+233:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [r8+128]
@@ -3742,14 +3654,12 @@ vg_aes_ocb_open_aesni:
 	pxor xmm10, xmm0
 	movdqu xmm12, XMMWORD PTR [r15+512]
 	add r11, 16
-217:
-	jmp 215f
-214:
-215:
+210:
+28:
 	mov rbx, r11
 	mov r12, rbp
 	and r12, 15
-	je 256f
+	je 235f
 	movdqu xmm11, XMMWORD PTR [rdi+240]
 	pxor xmm12, xmm11
 	movdqa xmm0, xmm12
@@ -3774,54 +3684,48 @@ vg_aes_ocb_open_aesni:
 	movdqu xmm8, XMMWORD PTR [rdi+144]
 	aesenc xmm0, xmm8
 	cmp rsi, 10
-	je 258f
+	je 236f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+176]
 	aesenc xmm0, xmm8
 	cmp rsi, 12
-	je 260f
+	je 237f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
-	jmp 261f
-260:
-261:
-	jmp 259f
-258:
-259:
+237:
+236:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	movdqu XMMWORD PTR [r15+112], xmm0
 	xor ecx, ecx
-262:
+238:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	movzx edx, BYTE PTR [r15+rcx*1+112]
 	xor rax, rdx
 	mov BYTE PTR [rbx+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 262b
+	jne 238b
 	xor rax, rax
 	mov QWORD PTR [r15+128], rax
 	mov QWORD PTR [r15+136], rax
 	mov rsi, r15
 	add rsi, 128
 	xor ecx, ecx
-263:
+239:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	mov BYTE PTR [rsi+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 263b
+	jne 239b
 	mov rax, 128
 	mov BYTE PTR [rsi+rcx*1], al
 	movdqu xmm11, XMMWORD PTR [r15+128]
 	pxor xmm10, xmm11
-	jmp 257f
-256:
-257:
+235:
 	movdqa xmm0, xmm10
 	pxor xmm0, xmm12
 	movdqu xmm11, XMMWORD PTR [r15+64]
@@ -3850,23 +3754,19 @@ vg_aes_ocb_open_aesni:
 	movdqu xmm8, XMMWORD PTR [rdi+144]
 	aesenc xmm0, xmm8
 	cmp rsi, 10
-	je 264f
+	je 240f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+176]
 	aesenc xmm0, xmm8
 	cmp rsi, 12
-	je 266f
+	je 241f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
-	jmp 267f
-266:
-267:
-	jmp 265f
-264:
-265:
+241:
+240:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	movdqu xmm11, XMMWORD PTR [r15+48]
@@ -3876,23 +3776,23 @@ vg_aes_ocb_open_aesni:
 	mov rsi, r15
 	mov r12, QWORD PTR [r15+224]
 	xor ecx, ecx
-268:
+242:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	mov BYTE PTR [rsi+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 268b
+	jne 242b
 	xor rdx, rdx
 	xor ecx, ecx
 	mov r12, QWORD PTR [r15+224]
-269:
+243:
 	movzx eax, BYTE PTR [r15+rcx*1]
 	movzx r8d, BYTE PTR [r15+rcx*1+128]
 	xor rax, r8
 	or rdx, rax
 	add rcx, 1
 	cmp rcx, r12
-	jne 269b
+	jne 243b
 	sub rdx, 1
 	shr rdx, 63
 	mov QWORD PTR [r15], rdx
@@ -3906,29 +3806,25 @@ vg_aes_ocb_open_aesni:
 	mov r8, r12
 	shr r8, 4
 	test r8, r8
-	je 270f
-272:
+	je 244f
+245:
 	movdqu xmm7, XMMWORD PTR [rbx+rcx*1]
 	pand xmm7, xmm6
 	movdqu XMMWORD PTR [rbx+rcx*1], xmm7
 	add rcx, 16
 	sub r8, 1
-	jne 272b
-	jmp 271f
-270:
-271:
+	jne 245b
+244:
 	cmp rcx, r12
-	je 273f
-275:
+	je 246f
+247:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	and rax, rdx
 	mov BYTE PTR [rbx+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 275b
-	jmp 274f
-273:
-274:
+	jne 247b
+246:
 	mov rax, QWORD PTR [r15]
 	mov rbx, QWORD PTR [r15+160]
 	mov rbp, QWORD PTR [r15+168]
@@ -4116,7 +4012,7 @@ vg_aes_ocb_seal:
 	movabs rsi, 157587932685088877
 	test r9, r9
 	je 20f
-22:
+21:
 	add r11, r11
 	mov rax, r11
 	mul rsi
@@ -4147,10 +4043,8 @@ vg_aes_ocb_seal:
 	add r10, 2560
 	shr r9, 1
 	test r9, r9
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	xor rax, rax
 	mov QWORD PTR [r15+112], rax
 	mov QWORD PTR [r15+120], rax
@@ -4160,12 +4054,12 @@ vg_aes_ocb_seal:
 	add rsi, 128
 	sub rsi, r12
 	xor ecx, ecx
-23:
+22:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	mov BYTE PTR [rsi+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 23b
+	jne 22b
 	mov rax, 1
 	mov BYTE PTR [rsi-1], al
 	mov rax, QWORD PTR [r15+224]
@@ -4404,19 +4298,17 @@ vg_aes_ocb_seal:
 	mov QWORD PTR [r15+248], rax
 	mov rbp, 1
 	test rax, rax
-	je 24f
-26:
+	je 23f
+24:
 	mov r12, QWORD PTR [r15+248]
 	cmp r12, 8
-	jb 27f
+	jb 25f
 	mov r12, 8
-	jmp 28f
-27:
-28:
+25:
 	xor r13d, r13d
 	mov rsi, r15
 	add rsi, 384
-29:
+26:
 	mov rax, rbp
 	xor ecx, ecx
 	sub rcx, rbp
@@ -4444,7 +4336,7 @@ vg_aes_ocb_seal:
 	add rbp, 1
 	add r13, 1
 	cmp r13, r12
-	jne 29b
+	jne 26b
 	mov rdx, r15
 	add rdx, 384
 	mov rcx, r12
@@ -4456,7 +4348,7 @@ vg_aes_ocb_seal:
 	xor r13d, r13d
 	mov rsi, r15
 	add rsi, 384
-210:
+27:
 	mov rax, QWORD PTR [r15+48]
 	mov rdx, QWORD PTR [r15+56]
 	xor rax, QWORD PTR [rsi]
@@ -4466,17 +4358,15 @@ vg_aes_ocb_seal:
 	add rsi, 16
 	add r13, 1
 	cmp r13, r12
-	jne 210b
+	jne 27b
 	mov rax, QWORD PTR [r15+248]
 	sub rax, r12
 	mov QWORD PTR [r15+248], rax
-	jne 26b
-	jmp 25f
-24:
-25:
+	jne 24b
+23:
 	mov r12, QWORD PTR [r15+112]
 	test r12, r12
-	je 211f
+	je 28f
 	mov rax, QWORD PTR [r15+144]
 	mov rdx, QWORD PTR [r15+152]
 	xor rax, QWORD PTR [r14+240]
@@ -4489,12 +4379,12 @@ vg_aes_ocb_seal:
 	mov rsi, r15
 	add rsi, 384
 	xor ecx, ecx
-213:
+29:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	mov BYTE PTR [rsi+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 213b
+	jne 29b
 	mov rax, 128
 	mov BYTE PTR [rsi+rcx*1], al
 	mov rax, QWORD PTR [r15+384]
@@ -4517,13 +4407,11 @@ vg_aes_ocb_seal:
 	xor rdx, QWORD PTR [r15+392]
 	mov QWORD PTR [r15+48], rax
 	mov QWORD PTR [r15+56], rdx
-	jmp 212f
-211:
-212:
+28:
 	mov r13, QWORD PTR [r15+216]
 	shr r13, 4
 	test r13, r13
-	je 214f
+	je 210f
 	mov rbx, QWORD PTR [r15+208]
 	mov r12, r13
 	mov rbp, 1
@@ -4532,8 +4420,8 @@ vg_aes_ocb_seal:
 	movdqu xmm4, XMMWORD PTR [r15+2560]
 	movdqu xmm5, XMMWORD PTR [r15+2576]
 	cmp r12, 4
-	jb 216f
-218:
+	jb 211f
+212:
 	pxor xmm0, xmm4
 	movdqu xmm3, XMMWORD PTR [rbx]
 	pxor xmm1, xmm3
@@ -4575,13 +4463,11 @@ vg_aes_ocb_seal:
 	add rbp, 1
 	sub r12, 4
 	cmp r12, 4
-	jae 218b
-	jmp 217f
-216:
-217:
+	jae 212b
+211:
 	test r12, r12
-	je 219f
-221:
+	je 213f
+214:
 	mov rax, rbp
 	xor ecx, ecx
 	sub rcx, rbp
@@ -4601,10 +4487,8 @@ vg_aes_ocb_seal:
 	add rbx, 16
 	add rbp, 1
 	sub r12, 1
-	jne 221b
-	jmp 220f
-219:
-220:
+	jne 214b
+213:
 	movdqu XMMWORD PTR [r15+16], xmm0
 	movdqu XMMWORD PTR [r15+32], xmm1
 	mov rdx, QWORD PTR [r15+208]
@@ -4626,8 +4510,8 @@ vg_aes_ocb_seal:
 	movdqu xmm4, XMMWORD PTR [r15+2560]
 	movdqu xmm5, XMMWORD PTR [r15+2576]
 	cmp r12, 4
-	jb 222f
-224:
+	jb 215f
+216:
 	pxor xmm0, xmm4
 	movdqu xmm3, XMMWORD PTR [rbx]
 	pxor xmm3, xmm0
@@ -4665,13 +4549,11 @@ vg_aes_ocb_seal:
 	add rbp, 1
 	sub r12, 4
 	cmp r12, 4
-	jae 224b
-	jmp 223f
-222:
-223:
+	jae 216b
+215:
 	test r12, r12
-	je 225f
-227:
+	je 217f
+218:
 	mov rax, rbp
 	xor ecx, ecx
 	sub rcx, rbp
@@ -4690,15 +4572,11 @@ vg_aes_ocb_seal:
 	add rbx, 16
 	add rbp, 1
 	sub r12, 1
-	jne 227b
-	jmp 226f
-225:
-226:
+	jne 218b
+217:
 	movdqu XMMWORD PTR [r15+16], xmm0
 	movdqu XMMWORD PTR [r15+32], xmm1
-	jmp 215f
-214:
-215:
+210:
 	mov rbx, QWORD PTR [r15+208]
 	mov rax, QWORD PTR [r15+216]
 	mov r12, rax
@@ -4706,7 +4584,7 @@ vg_aes_ocb_seal:
 	sub rax, r12
 	add rbx, rax
 	test r12, r12
-	je 228f
+	je 219f
 	mov rax, QWORD PTR [r15+16]
 	mov rdx, QWORD PTR [r15+24]
 	xor rax, QWORD PTR [r14+240]
@@ -4731,12 +4609,12 @@ vg_aes_ocb_seal:
 	mov rsi, r15
 	add rsi, 128
 	xor ecx, ecx
-230:
+220:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	mov BYTE PTR [rsi+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 230b
+	jne 220b
 	mov rax, 128
 	mov BYTE PTR [rsi+rcx*1], al
 	mov rax, QWORD PTR [r15+32]
@@ -4746,17 +4624,15 @@ vg_aes_ocb_seal:
 	mov QWORD PTR [r15+32], rax
 	mov QWORD PTR [r15+40], rdx
 	xor ecx, ecx
-231:
+221:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	movzx edx, BYTE PTR [r15+rcx*1+112]
 	xor rax, rdx
 	mov BYTE PTR [rbx+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 231b
-	jmp 229f
-228:
-229:
+	jne 221b
+219:
 	mov rax, QWORD PTR [r15+32]
 	mov rdx, QWORD PTR [r15+40]
 	mov QWORD PTR [r15+112], rax
@@ -4795,12 +4671,12 @@ vg_aes_ocb_seal:
 	mov rsi, QWORD PTR [r15+304]
 	mov r12, QWORD PTR [r15+224]
 	xor ecx, ecx
-232:
+222:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	mov BYTE PTR [rsi+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 232b
+	jne 222b
 	mov rbx, QWORD PTR [r15+160]
 	mov rbp, QWORD PTR [r15+168]
 	mov r12, QWORD PTR [r15+176]
@@ -5158,7 +5034,7 @@ vg_aes_ocb_open:
 	movabs rsi, 157587932685088877
 	test r9, r9
 	je 20f
-22:
+21:
 	add r11, r11
 	mov rax, r11
 	mul rsi
@@ -5189,10 +5065,8 @@ vg_aes_ocb_open:
 	add r10, 2560
 	shr r9, 1
 	test r9, r9
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	xor rax, rax
 	mov QWORD PTR [r15+112], rax
 	mov QWORD PTR [r15+120], rax
@@ -5202,12 +5076,12 @@ vg_aes_ocb_open:
 	add rsi, 128
 	sub rsi, r12
 	xor ecx, ecx
-23:
+22:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	mov BYTE PTR [rsi+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 23b
+	jne 22b
 	mov rax, 1
 	mov BYTE PTR [rsi-1], al
 	mov rax, QWORD PTR [r15+224]
@@ -5446,19 +5320,17 @@ vg_aes_ocb_open:
 	mov QWORD PTR [r15+248], rax
 	mov rbp, 1
 	test rax, rax
-	je 24f
-26:
+	je 23f
+24:
 	mov r12, QWORD PTR [r15+248]
 	cmp r12, 8
-	jb 27f
+	jb 25f
 	mov r12, 8
-	jmp 28f
-27:
-28:
+25:
 	xor r13d, r13d
 	mov rsi, r15
 	add rsi, 384
-29:
+26:
 	mov rax, rbp
 	xor ecx, ecx
 	sub rcx, rbp
@@ -5486,7 +5358,7 @@ vg_aes_ocb_open:
 	add rbp, 1
 	add r13, 1
 	cmp r13, r12
-	jne 29b
+	jne 26b
 	mov rdx, r15
 	add rdx, 384
 	mov rcx, r12
@@ -5498,7 +5370,7 @@ vg_aes_ocb_open:
 	xor r13d, r13d
 	mov rsi, r15
 	add rsi, 384
-210:
+27:
 	mov rax, QWORD PTR [r15+48]
 	mov rdx, QWORD PTR [r15+56]
 	xor rax, QWORD PTR [rsi]
@@ -5508,17 +5380,15 @@ vg_aes_ocb_open:
 	add rsi, 16
 	add r13, 1
 	cmp r13, r12
-	jne 210b
+	jne 27b
 	mov rax, QWORD PTR [r15+248]
 	sub rax, r12
 	mov QWORD PTR [r15+248], rax
-	jne 26b
-	jmp 25f
-24:
-25:
+	jne 24b
+23:
 	mov r12, QWORD PTR [r15+112]
 	test r12, r12
-	je 211f
+	je 28f
 	mov rax, QWORD PTR [r15+144]
 	mov rdx, QWORD PTR [r15+152]
 	xor rax, QWORD PTR [r14+240]
@@ -5531,12 +5401,12 @@ vg_aes_ocb_open:
 	mov rsi, r15
 	add rsi, 384
 	xor ecx, ecx
-213:
+29:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	mov BYTE PTR [rsi+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 213b
+	jne 29b
 	mov rax, 128
 	mov BYTE PTR [rsi+rcx*1], al
 	mov rax, QWORD PTR [r15+384]
@@ -5559,13 +5429,11 @@ vg_aes_ocb_open:
 	xor rdx, QWORD PTR [r15+392]
 	mov QWORD PTR [r15+48], rax
 	mov QWORD PTR [r15+56], rdx
-	jmp 212f
-211:
-212:
+28:
 	mov r13, QWORD PTR [r15+216]
 	shr r13, 4
 	test r13, r13
-	je 214f
+	je 210f
 	mov rbx, QWORD PTR [r15+208]
 	mov r12, r13
 	mov rbp, 1
@@ -5574,8 +5442,8 @@ vg_aes_ocb_open:
 	movdqu xmm4, XMMWORD PTR [r15+2560]
 	movdqu xmm5, XMMWORD PTR [r15+2576]
 	cmp r12, 4
-	jb 216f
-218:
+	jb 211f
+212:
 	pxor xmm0, xmm4
 	movdqu xmm3, XMMWORD PTR [rbx]
 	pxor xmm3, xmm0
@@ -5613,13 +5481,11 @@ vg_aes_ocb_open:
 	add rbp, 1
 	sub r12, 4
 	cmp r12, 4
-	jae 218b
-	jmp 217f
-216:
-217:
+	jae 212b
+211:
 	test r12, r12
-	je 219f
-221:
+	je 213f
+214:
 	mov rax, rbp
 	xor ecx, ecx
 	sub rcx, rbp
@@ -5638,10 +5504,8 @@ vg_aes_ocb_open:
 	add rbx, 16
 	add rbp, 1
 	sub r12, 1
-	jne 221b
-	jmp 220f
-219:
-220:
+	jne 214b
+213:
 	movdqu XMMWORD PTR [r15+16], xmm0
 	movdqu XMMWORD PTR [r15+32], xmm1
 	mov rdx, QWORD PTR [r15+208]
@@ -5663,8 +5527,8 @@ vg_aes_ocb_open:
 	movdqu xmm4, XMMWORD PTR [r15+2560]
 	movdqu xmm5, XMMWORD PTR [r15+2576]
 	cmp r12, 4
-	jb 222f
-224:
+	jb 215f
+216:
 	pxor xmm0, xmm4
 	movdqu xmm3, XMMWORD PTR [rbx]
 	pxor xmm3, xmm0
@@ -5706,13 +5570,11 @@ vg_aes_ocb_open:
 	add rbp, 1
 	sub r12, 4
 	cmp r12, 4
-	jae 224b
-	jmp 223f
-222:
-223:
+	jae 216b
+215:
 	test r12, r12
-	je 225f
-227:
+	je 217f
+218:
 	mov rax, rbp
 	xor ecx, ecx
 	sub rcx, rbp
@@ -5732,15 +5594,11 @@ vg_aes_ocb_open:
 	add rbx, 16
 	add rbp, 1
 	sub r12, 1
-	jne 227b
-	jmp 226f
-225:
-226:
+	jne 218b
+217:
 	movdqu XMMWORD PTR [r15+16], xmm0
 	movdqu XMMWORD PTR [r15+32], xmm1
-	jmp 215f
-214:
-215:
+210:
 	mov rbx, QWORD PTR [r15+208]
 	mov rax, QWORD PTR [r15+216]
 	mov r12, rax
@@ -5748,7 +5606,7 @@ vg_aes_ocb_open:
 	sub rax, r12
 	add rbx, rax
 	test r12, r12
-	je 228f
+	je 219f
 	mov rax, QWORD PTR [r15+16]
 	mov rdx, QWORD PTR [r15+24]
 	xor rax, QWORD PTR [r14+240]
@@ -5768,26 +5626,26 @@ vg_aes_ocb_open:
 	add r8, 512
 	call {vg_aes_encrypt_blocks}
 	xor ecx, ecx
-230:
+220:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	movzx edx, BYTE PTR [r15+rcx*1+112]
 	xor rax, rdx
 	mov BYTE PTR [rbx+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 230b
+	jne 220b
 	xor rax, rax
 	mov QWORD PTR [r15+128], rax
 	mov QWORD PTR [r15+136], rax
 	mov rsi, r15
 	add rsi, 128
 	xor ecx, ecx
-231:
+221:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	mov BYTE PTR [rsi+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 231b
+	jne 221b
 	mov rax, 128
 	mov BYTE PTR [rsi+rcx*1], al
 	mov rax, QWORD PTR [r15+32]
@@ -5796,9 +5654,7 @@ vg_aes_ocb_open:
 	xor rdx, QWORD PTR [r15+136]
 	mov QWORD PTR [r15+32], rax
 	mov QWORD PTR [r15+40], rdx
-	jmp 229f
-228:
-229:
+219:
 	mov rax, QWORD PTR [r15+32]
 	mov rdx, QWORD PTR [r15+40]
 	mov QWORD PTR [r15+112], rax
@@ -5837,23 +5693,23 @@ vg_aes_ocb_open:
 	mov rsi, r15
 	mov r12, QWORD PTR [r15+224]
 	xor ecx, ecx
-232:
+222:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	mov BYTE PTR [rsi+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 232b
+	jne 222b
 	xor rdx, rdx
 	xor ecx, ecx
 	mov r12, QWORD PTR [r15+224]
-233:
+223:
 	movzx eax, BYTE PTR [r15+rcx*1]
 	movzx r8d, BYTE PTR [r15+rcx*1+128]
 	xor rax, r8
 	or rdx, rax
 	add rcx, 1
 	cmp rcx, r12
-	jne 233b
+	jne 223b
 	sub rdx, 1
 	shr rdx, 63
 	mov QWORD PTR [r15], rdx
@@ -5867,29 +5723,25 @@ vg_aes_ocb_open:
 	mov r8, r12
 	shr r8, 4
 	test r8, r8
-	je 234f
-236:
+	je 224f
+225:
 	movdqu xmm7, XMMWORD PTR [rbx+rcx*1]
 	pand xmm7, xmm6
 	movdqu XMMWORD PTR [rbx+rcx*1], xmm7
 	add rcx, 16
 	sub r8, 1
-	jne 236b
-	jmp 235f
-234:
-235:
+	jne 225b
+224:
 	cmp rcx, r12
-	je 237f
-239:
+	je 226f
+227:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	and rax, rdx
 	mov BYTE PTR [rbx+rcx*1], al
 	add rcx, 1
 	cmp rcx, r12
-	jne 239b
-	jmp 238f
-237:
-238:
+	jne 227b
+226:
 	mov rax, QWORD PTR [r15]
 	mov rbx, QWORD PTR [r15+160]
 	mov rbp, QWORD PTR [r15+168]

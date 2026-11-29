@@ -41,8 +41,8 @@ vg_aes_ctr32:
 	vperm %v10, %v10, %v10, %v19
 	rldicl %r12, %r7, 61, 3
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 22f
-24:
+	beq %cr0, 21f
+22:
 	vor %v0, %v10, %v10
 	vadduwm %v10, %v10, %v11
 	vor %v1, %v10, %v10
@@ -72,7 +72,7 @@ vg_aes_ctr32:
 	vxor %v7, %v7, %v8
 	addi %r9, %r9, 16
 	addi %r10, %r4, -1
-25:
+23:
 	lxvd2x 40, %r9, %r0
 	vperm %v8, %v8, %v8, %v19
 	vcipher %v0, %v0, %v8
@@ -86,7 +86,7 @@ vg_aes_ctr32:
 	addi %r9, %r9, 16
 	addi %r10, %r10, -1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 25b
+	bne %cr0, 23b
 	lxvd2x 40, %r9, %r0
 	vperm %v8, %v8, %v8, %v19
 	vcipherlast %v0, %v0, %v8
@@ -140,14 +140,12 @@ vg_aes_ctr32:
 	addi %r7, %r7, -8
 	rldicl %r12, %r7, 61, 3
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 24b
-	b 23f
-22:
-23:
+	bne %cr0, 22b
+21:
 	li %r12, 4
 	and %r12, %r7, %r12
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 26f
+	beq %cr0, 24f
 	vor %v0, %v10, %v10
 	vadduwm %v10, %v10, %v11
 	vor %v1, %v10, %v10
@@ -165,7 +163,7 @@ vg_aes_ctr32:
 	vxor %v3, %v3, %v8
 	addi %r9, %r9, 16
 	addi %r10, %r4, -1
-28:
+25:
 	lxvd2x 40, %r9, %r0
 	vperm %v8, %v8, %v8, %v19
 	vcipher %v0, %v0, %v8
@@ -175,7 +173,7 @@ vg_aes_ctr32:
 	addi %r9, %r9, 16
 	addi %r10, %r10, -1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 28b
+	bne %cr0, 25b
 	lxvd2x 40, %r9, %r0
 	vperm %v8, %v8, %v8, %v19
 	vcipherlast %v0, %v0, %v8
@@ -203,13 +201,11 @@ vg_aes_ctr32:
 	stxvd2x 35, %r6, %r0
 	addi %r6, %r6, 16
 	addi %r7, %r7, -4
-	b 27f
-26:
-27:
+24:
 	li %r12, 2
 	and %r12, %r7, %r12
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 29f
+	beq %cr0, 26f
 	vor %v0, %v10, %v10
 	vadduwm %v10, %v10, %v11
 	vor %v1, %v10, %v10
@@ -221,7 +217,7 @@ vg_aes_ctr32:
 	vxor %v1, %v1, %v8
 	addi %r9, %r9, 16
 	addi %r10, %r4, -1
-211:
+27:
 	lxvd2x 40, %r9, %r0
 	vperm %v8, %v8, %v8, %v19
 	vcipher %v0, %v0, %v8
@@ -229,7 +225,7 @@ vg_aes_ctr32:
 	addi %r9, %r9, 16
 	addi %r10, %r10, -1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 211b
+	bne %cr0, 27b
 	lxvd2x 40, %r9, %r0
 	vperm %v8, %v8, %v8, %v19
 	vcipherlast %v0, %v0, %v8
@@ -245,13 +241,11 @@ vg_aes_ctr32:
 	stxvd2x 33, %r6, %r0
 	addi %r6, %r6, 16
 	addi %r7, %r7, -2
-	b 210f
-29:
-210:
+26:
 	li %r12, 1
 	and %r12, %r7, %r12
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 212f
+	beq %cr0, 28f
 	vor %v0, %v10, %v10
 	vadduwm %v10, %v10, %v11
 	or %r9, %r3, %r3
@@ -260,14 +254,14 @@ vg_aes_ctr32:
 	vxor %v0, %v0, %v8
 	addi %r9, %r9, 16
 	addi %r10, %r4, -1
-214:
+29:
 	lxvd2x 40, %r9, %r0
 	vperm %v8, %v8, %v8, %v19
 	vcipher %v0, %v0, %v8
 	addi %r9, %r9, 16
 	addi %r10, %r10, -1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 214b
+	bne %cr0, 29b
 	lxvd2x 40, %r9, %r0
 	vperm %v8, %v8, %v8, %v19
 	vcipherlast %v0, %v0, %v8
@@ -277,12 +271,8 @@ vg_aes_ctr32:
 	stxvd2x 32, %r6, %r0
 	addi %r6, %r6, 16
 	addi %r7, %r7, -1
-	b 213f
-212:
-213:
+28:
 	vperm %v10, %v10, %v10, %v19
 	stxvd2x 42, %r5, %r0
-	b 21f
 20:
-21:
 	blr

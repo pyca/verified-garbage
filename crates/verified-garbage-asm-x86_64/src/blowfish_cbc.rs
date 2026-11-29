@@ -22,26 +22,20 @@ pub(crate) unsafe extern "sysv64" fn vg_blowfish_cbc_encrypt_chained(schedule: *
         r#".base64 "SI1kJKBJieBJg8AITYnBSYlZGEmJaSBNiWEoTYlpME2JcThNiXlAZkwPbv5Ihck="
 je 20f
 .base64 "SIsCSDMGSIkC"
-jmp 21f
 20:
-21:
 .base64 "SYnUSYnNTYXt"
-je 22f
-24:
+je 21f
+22:
 .base64 "SYsEJEmJAQ=="
 call {vg_blowfish_mode_encrypt}
 .base64 "SYsBSYkEJEmD7QE="
-je 25f
+je 23f
 .base64 "SYtEJAhJMwFJiUQkCA=="
-jmp 26f
-25:
-26:
-.base64 "SYPECE2F7Q=="
-jne 24b
-.base64 "ZkwPfvhJiylIiSg="
-jmp 23f
-22:
 23:
+.base64 "SYPECE2F7Q=="
+jne 22b
+.base64 "ZkwPfvhJiylIiSg="
+21:
 .base64 "SYtZGEmLaSBNi2EoTYtpME2LcThNi3lAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSEyJXCRYSI1kJGBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EiNZCSg8w9/BCRIjWQkYEiNZCQIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_blowfish_mode_encrypt = sym super::blowfish::vg_blowfish_mode_encrypt::vg_blowfish_mode_encrypt,
@@ -67,38 +61,34 @@ pub(crate) unsafe extern "sysv64" fn vg_blowfish_cbc_decrypt_chained(schedule: *
         r#".base64 "SI1kJKBJieBJg8AITYnBSYlZGEmJaSBNiWEoTYlpME2JcThNiXlASIsGSYlBSEiFyQ=="
 je 20f
 .base64 "SInISIPoAUjB4ANIAdBIixhIiR4="
-jmp 21f
 20:
-21:
 .base64 "SYnUSYnNTYXt"
-je 22f
-24:
+je 21f
+22:
 .base64 "SMfBAQAAAEmD/QE="
-jb 25f
-jmp 26f
-25:
+jb 23f
+jmp 24f
+23:
 .base64 "TInp"
-26:
+24:
 .base64 "TInISIPAAEyJ40mJyg=="
-27:
+25:
 .base64 "SIsrSIkoSIPACEiDwwhIg+kB"
-jne 27b
+jne 25b
 call {vg_blowfish_mode_decrypt}
 .base64 "SMfBAQAAAEmD/QE="
-jb 28f
-jmp 29f
-28:
+jb 26f
+jmp 27f
+26:
 .base64 "TInp"
-29:
+27:
 .base64 "TInISIPAAEyJ40mJyg=="
-210:
+28:
 .base64 "SIsoSTNpSEiJKEiLK0mJaUhIiyhIiStIg8AISIPDCEiD6QE="
-jne 210b
+jne 28b
 .base64 "SYncTSnV"
-jne 24b
-jmp 23f
-22:
-23:
+jne 22b
+21:
 .base64 "SYtZGEmLaSBNi2EoTYtpME2LcThNi3lAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSEyJXCRYSI1kJGBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EiNZCSg8w9/BCRIjWQkYEiNZCQIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_blowfish_mode_decrypt = sym super::blowfish::vg_blowfish_mode_decrypt::vg_blowfish_mode_decrypt,

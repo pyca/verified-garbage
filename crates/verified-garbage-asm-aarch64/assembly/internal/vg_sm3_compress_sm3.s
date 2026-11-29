@@ -12,7 +12,7 @@ vg_sm3_compress_sm3:
 	ext v5.16b, v5.16b, v5.16b, #8
 	rev64 v6.4s, v6.4s
 	ext v6.16b, v6.16b, v6.16b, #8
-22:
+21:
 	ldr q0, [x1, #0]
 	ldr q1, [x1, #16]
 	ldr q2, [x1, #32]
@@ -434,15 +434,13 @@ vg_sm3_compress_sm3:
 	eor v6.16b, v6.16b, v22.16b
 	add x1, x1, #64
 	sub x2, x2, #1
-	cbnz x2, 22b
+	cbnz x2, 21b
 	rev64 v5.4s, v5.4s
 	ext v5.16b, v5.16b, v5.16b, #8
 	rev64 v6.4s, v6.4s
 	ext v6.16b, v6.16b, v6.16b, #8
 	str q5, [x0, #0]
 	str q6, [x0, #16]
-	b 21f
 20:
-21:
 	ret
 	.p2align 6

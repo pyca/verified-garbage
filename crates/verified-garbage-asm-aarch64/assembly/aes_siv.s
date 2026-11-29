@@ -313,21 +313,19 @@ vg_aes_siv_encrypt_aes:
 	add x5, x19, #272
 	bl {vg_cmac_aes_finalize_aes}
 	cbz x25, 20f
-22:
+21:
 	ldr x22, [x24, #0]
 	ldr x23, [x24, #8]
 	movz x9, #0, lsl #0
 	str x9, [x19, #128]
 	str x9, [x19, #136]
 	movz x28, #0, lsl #0
-	cbz x23, 23f
+	cbz x23, 22f
 	sub x28, x23, #1
 	movz x9, #15, lsl #0
 	and x9, x28, x9
 	sub x28, x28, x9
-	b 24f
-23:
-24:
+22:
 	lsr x4, x28, #4
 	add x0, x20, #0
 	add x1, x21, #0
@@ -370,37 +368,31 @@ vg_aes_siv_encrypt_aes:
 	str x9, [x19, #264]
 	add x24, x24, #16
 	sub x25, x25, #1
-	cbnz x25, 22b
-	b 21f
+	cbnz x25, 21b
 20:
-21:
 	add x22, x26, #0
 	add x23, x27, #0
 	lsr x9, x23, #4
-	cbz x9, 25f
+	cbz x9, 23f
 	sub x9, x23, #1
 	lsr x9, x9, #4
 	movz x28, #0, lsl #0
-	cbz x9, 27f
+	cbz x9, 25f
 	sub x9, x9, #1
 	lsl x28, x9, #4
-	b 28f
-27:
-28:
+25:
 	add x6, x19, #32
 	add x7, x22, x28
 	sub x8, x23, x28
-	cbz x8, 29f
-211:
+	cbz x8, 26f
+27:
 	ldrb w9, [x7, #0]
 	strb w9, [x6, #0]
 	add x7, x7, #1
 	add x6, x6, #1
 	sub x8, x8, #1
-	cbnz x8, 211b
-	b 210f
-29:
-210:
+	cbnz x8, 27b
+26:
 	sub x6, x23, x28
 	add x6, x19, x6
 	ldr x9, [x6, #16]
@@ -424,11 +416,9 @@ vg_aes_siv_encrypt_aes:
 	sub x9, x23, #1
 	lsr x9, x9, #4
 	movz x25, #0, lsl #0
-	cbz x9, 212f
+	cbz x9, 28f
 	movz x25, #1, lsl #0
-	b 213f
-212:
-213:
+28:
 	add x4, x25, #0
 	add x0, x20, #0
 	add x1, x21, #0
@@ -446,25 +436,23 @@ vg_aes_siv_encrypt_aes:
 	add x2, x19, #0
 	add x5, x19, #272
 	bl {vg_cmac_aes_finalize_aes}
-	b 26f
-25:
+	b 24f
+23:
 	movz x9, #0, lsl #0
 	str x9, [x19, #32]
 	str x9, [x19, #40]
 	add x6, x19, #32
 	add x7, x22, #0
 	add x8, x23, #0
-	cbz x8, 214f
-216:
+	cbz x8, 29f
+210:
 	ldrb w9, [x7, #0]
 	strb w9, [x6, #0]
 	add x7, x7, #1
 	add x6, x6, #1
 	sub x8, x8, #1
-	cbnz x8, 216b
-	b 215f
-214:
-215:
+	cbnz x8, 210b
+29:
 	add x6, x19, x23
 	add x6, x6, #32
 	movz x9, #128, lsl #0
@@ -509,7 +497,7 @@ vg_aes_siv_encrypt_aes:
 	movz x4, #16, lsl #0
 	add x5, x19, #272
 	bl {vg_cmac_aes_finalize_aes}
-26:
+24:
 	ldr x9, [x19, #0]
 	str x9, [x19, #64]
 	ldr x9, [x19, #8]
@@ -547,8 +535,8 @@ vg_aes_siv_encrypt_aes:
 	lsl x9, x9, #4
 	add x22, x22, x9
 	sub x23, x23, x9
-	cbz x23, 217f
-219:
+	cbz x23, 211f
+212:
 	movz x9, #0, lsl #0
 	str x9, [x19, #80]
 	str x9, [x19, #88]
@@ -567,12 +555,10 @@ vg_aes_siv_encrypt_aes:
 	add x8, x23, #0
 	add x6, x22, #0
 	add x7, x19, #80
-	cbz x9, 220f
+	cbz x9, 213f
 	movz x8, #16, lsl #0
-	b 221f
-220:
-221:
-222:
+213:
+214:
 	ldrb w9, [x6, #0]
 	ldrb w10, [x7, #0]
 	eor x9, x9, x10
@@ -580,7 +566,7 @@ vg_aes_siv_encrypt_aes:
 	add x6, x6, #1
 	add x7, x7, #1
 	sub x8, x8, #1
-	cbnz x8, 222b
+	cbnz x8, 214b
 	ldr x9, [x19, #72]
 	rev x9, x9
 	ldr x10, [x19, #64]
@@ -596,16 +582,14 @@ vg_aes_siv_encrypt_aes:
 	add x22, x22, #16
 	lsr x9, x23, #4
 	movz x10, #16, lsl #0
-	cbz x9, 223f
+	cbz x9, 215f
 	sub x23, x23, x10
-	b 224f
-223:
+	b 216f
+215:
 	movz x23, #0, lsl #0
-224:
-	cbnz x23, 219b
-	b 218f
-217:
-218:
+216:
+	cbnz x23, 212b
+211:
 	add x22, x26, #0
 	add x23, x27, #0
 	ldr x9, [x19, #248]
@@ -670,14 +654,14 @@ vg_aes_siv_encrypt_aes:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0
-225:
+217:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 225b
+	cbnz x10, 217b
 	str q31, [x9, #0]
 	add sp, sp, #400
 	ret
@@ -718,21 +702,19 @@ vg_aes_siv_decrypt_aes:
 	add x5, x19, #272
 	bl {vg_cmac_aes_finalize_aes}
 	cbz x25, 20f
-22:
+21:
 	ldr x22, [x24, #0]
 	ldr x23, [x24, #8]
 	movz x9, #0, lsl #0
 	str x9, [x19, #128]
 	str x9, [x19, #136]
 	movz x28, #0, lsl #0
-	cbz x23, 23f
+	cbz x23, 22f
 	sub x28, x23, #1
 	movz x9, #15, lsl #0
 	and x9, x28, x9
 	sub x28, x28, x9
-	b 24f
-23:
-24:
+22:
 	lsr x4, x28, #4
 	add x0, x20, #0
 	add x1, x21, #0
@@ -775,10 +757,8 @@ vg_aes_siv_decrypt_aes:
 	str x9, [x19, #264]
 	add x24, x24, #16
 	sub x25, x25, #1
-	cbnz x25, 22b
-	b 21f
+	cbnz x25, 21b
 20:
-21:
 	add x22, x26, #0
 	add x23, x27, #0
 	ldr x9, [x19, #248]
@@ -823,8 +803,8 @@ vg_aes_siv_decrypt_aes:
 	lsl x9, x9, #4
 	add x22, x22, x9
 	sub x23, x23, x9
-	cbz x23, 25f
-27:
+	cbz x23, 23f
+24:
 	movz x9, #0, lsl #0
 	str x9, [x19, #80]
 	str x9, [x19, #88]
@@ -843,12 +823,10 @@ vg_aes_siv_decrypt_aes:
 	add x8, x23, #0
 	add x6, x22, #0
 	add x7, x19, #80
-	cbz x9, 28f
+	cbz x9, 25f
 	movz x8, #16, lsl #0
-	b 29f
-28:
-29:
-210:
+25:
+26:
 	ldrb w9, [x6, #0]
 	ldrb w10, [x7, #0]
 	eor x9, x9, x10
@@ -856,7 +834,7 @@ vg_aes_siv_decrypt_aes:
 	add x6, x6, #1
 	add x7, x7, #1
 	sub x8, x8, #1
-	cbnz x8, 210b
+	cbnz x8, 26b
 	ldr x9, [x19, #72]
 	rev x9, x9
 	ldr x10, [x19, #64]
@@ -872,43 +850,37 @@ vg_aes_siv_decrypt_aes:
 	add x22, x22, #16
 	lsr x9, x23, #4
 	movz x10, #16, lsl #0
-	cbz x9, 211f
+	cbz x9, 27f
 	sub x23, x23, x10
-	b 212f
-211:
+	b 28f
+27:
 	movz x23, #0, lsl #0
-212:
-	cbnz x23, 27b
-	b 26f
-25:
-26:
+28:
+	cbnz x23, 24b
+23:
 	add x22, x26, #0
 	add x23, x27, #0
 	lsr x9, x23, #4
-	cbz x9, 213f
+	cbz x9, 29f
 	sub x9, x23, #1
 	lsr x9, x9, #4
 	movz x28, #0, lsl #0
-	cbz x9, 215f
+	cbz x9, 211f
 	sub x9, x9, #1
 	lsl x28, x9, #4
-	b 216f
-215:
-216:
+211:
 	add x6, x19, #32
 	add x7, x22, x28
 	sub x8, x23, x28
-	cbz x8, 217f
-219:
+	cbz x8, 212f
+213:
 	ldrb w9, [x7, #0]
 	strb w9, [x6, #0]
 	add x7, x7, #1
 	add x6, x6, #1
 	sub x8, x8, #1
-	cbnz x8, 219b
-	b 218f
-217:
-218:
+	cbnz x8, 213b
+212:
 	sub x6, x23, x28
 	add x6, x19, x6
 	ldr x9, [x6, #16]
@@ -932,11 +904,9 @@ vg_aes_siv_decrypt_aes:
 	sub x9, x23, #1
 	lsr x9, x9, #4
 	movz x25, #0, lsl #0
-	cbz x9, 220f
+	cbz x9, 214f
 	movz x25, #1, lsl #0
-	b 221f
-220:
-221:
+214:
 	add x4, x25, #0
 	add x0, x20, #0
 	add x1, x21, #0
@@ -954,25 +924,23 @@ vg_aes_siv_decrypt_aes:
 	add x2, x19, #112
 	add x5, x19, #272
 	bl {vg_cmac_aes_finalize_aes}
-	b 214f
-213:
+	b 210f
+29:
 	movz x9, #0, lsl #0
 	str x9, [x19, #32]
 	str x9, [x19, #40]
 	add x6, x19, #32
 	add x7, x22, #0
 	add x8, x23, #0
-	cbz x8, 222f
-224:
+	cbz x8, 215f
+216:
 	ldrb w9, [x7, #0]
 	strb w9, [x6, #0]
 	add x7, x7, #1
 	add x6, x6, #1
 	sub x8, x8, #1
-	cbnz x8, 224b
-	b 223f
-222:
-223:
+	cbnz x8, 216b
+215:
 	add x6, x19, x23
 	add x6, x6, #32
 	movz x9, #128, lsl #0
@@ -1017,7 +985,7 @@ vg_aes_siv_decrypt_aes:
 	movz x4, #16, lsl #0
 	add x5, x19, #272
 	bl {vg_cmac_aes_finalize_aes}
-214:
+210:
 	ldr x9, [x19, #0]
 	ldr x10, [x19, #112]
 	eor x9, x9, x10
@@ -1032,30 +1000,26 @@ vg_aes_siv_decrypt_aes:
 	sub x11, x11, x0
 	add x6, x26, #0
 	lsr x8, x27, #3
-	cbz x8, 225f
-227:
+	cbz x8, 217f
+218:
 	ldr x9, [x6, #0]
 	and x9, x9, x11
 	str x9, [x6, #0]
 	add x6, x6, #8
 	sub x8, x8, #1
-	cbnz x8, 227b
-	b 226f
-225:
-226:
+	cbnz x8, 218b
+217:
 	lsl x8, x27, #61
 	lsr x8, x8, #61
-	cbz x8, 228f
-230:
+	cbz x8, 219f
+220:
 	ldrb w9, [x6, #0]
 	and x9, x9, x11
 	strb w9, [x6, #0]
 	add x6, x6, #1
 	sub x8, x8, #1
-	cbnz x8, 230b
-	b 229f
-228:
-229:
+	cbnz x8, 220b
+219:
 	ldr x20, [x19, #168]
 	ldr x21, [x19, #176]
 	ldr x22, [x19, #184]
@@ -1113,14 +1077,14 @@ vg_aes_siv_decrypt_aes:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0
-231:
+221:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 231b
+	cbnz x10, 221b
 	str q31, [x9, #0]
 	add sp, sp, #400
 	ret
@@ -1161,21 +1125,19 @@ vg_aes_siv_encrypt_neon:
 	add x5, x19, #272
 	bl {vg_cmac_aes_finalize_neon}
 	cbz x25, 20f
-22:
+21:
 	ldr x22, [x24, #0]
 	ldr x23, [x24, #8]
 	movz x9, #0, lsl #0
 	str x9, [x19, #128]
 	str x9, [x19, #136]
 	movz x28, #0, lsl #0
-	cbz x23, 23f
+	cbz x23, 22f
 	sub x28, x23, #1
 	movz x9, #15, lsl #0
 	and x9, x28, x9
 	sub x28, x28, x9
-	b 24f
-23:
-24:
+22:
 	lsr x4, x28, #4
 	add x0, x20, #0
 	add x1, x21, #0
@@ -1218,37 +1180,31 @@ vg_aes_siv_encrypt_neon:
 	str x9, [x19, #264]
 	add x24, x24, #16
 	sub x25, x25, #1
-	cbnz x25, 22b
-	b 21f
+	cbnz x25, 21b
 20:
-21:
 	add x22, x26, #0
 	add x23, x27, #0
 	lsr x9, x23, #4
-	cbz x9, 25f
+	cbz x9, 23f
 	sub x9, x23, #1
 	lsr x9, x9, #4
 	movz x28, #0, lsl #0
-	cbz x9, 27f
+	cbz x9, 25f
 	sub x9, x9, #1
 	lsl x28, x9, #4
-	b 28f
-27:
-28:
+25:
 	add x6, x19, #32
 	add x7, x22, x28
 	sub x8, x23, x28
-	cbz x8, 29f
-211:
+	cbz x8, 26f
+27:
 	ldrb w9, [x7, #0]
 	strb w9, [x6, #0]
 	add x7, x7, #1
 	add x6, x6, #1
 	sub x8, x8, #1
-	cbnz x8, 211b
-	b 210f
-29:
-210:
+	cbnz x8, 27b
+26:
 	sub x6, x23, x28
 	add x6, x19, x6
 	ldr x9, [x6, #16]
@@ -1272,11 +1228,9 @@ vg_aes_siv_encrypt_neon:
 	sub x9, x23, #1
 	lsr x9, x9, #4
 	movz x25, #0, lsl #0
-	cbz x9, 212f
+	cbz x9, 28f
 	movz x25, #1, lsl #0
-	b 213f
-212:
-213:
+28:
 	add x4, x25, #0
 	add x0, x20, #0
 	add x1, x21, #0
@@ -1294,25 +1248,23 @@ vg_aes_siv_encrypt_neon:
 	add x2, x19, #0
 	add x5, x19, #272
 	bl {vg_cmac_aes_finalize_neon}
-	b 26f
-25:
+	b 24f
+23:
 	movz x9, #0, lsl #0
 	str x9, [x19, #32]
 	str x9, [x19, #40]
 	add x6, x19, #32
 	add x7, x22, #0
 	add x8, x23, #0
-	cbz x8, 214f
-216:
+	cbz x8, 29f
+210:
 	ldrb w9, [x7, #0]
 	strb w9, [x6, #0]
 	add x7, x7, #1
 	add x6, x6, #1
 	sub x8, x8, #1
-	cbnz x8, 216b
-	b 215f
-214:
-215:
+	cbnz x8, 210b
+29:
 	add x6, x19, x23
 	add x6, x6, #32
 	movz x9, #128, lsl #0
@@ -1357,7 +1309,7 @@ vg_aes_siv_encrypt_neon:
 	movz x4, #16, lsl #0
 	add x5, x19, #272
 	bl {vg_cmac_aes_finalize_neon}
-26:
+24:
 	ldr x9, [x19, #0]
 	str x9, [x19, #64]
 	ldr x9, [x19, #8]
@@ -1395,8 +1347,8 @@ vg_aes_siv_encrypt_neon:
 	lsl x9, x9, #4
 	add x22, x22, x9
 	sub x23, x23, x9
-	cbz x23, 217f
-219:
+	cbz x23, 211f
+212:
 	movz x9, #0, lsl #0
 	str x9, [x19, #80]
 	str x9, [x19, #88]
@@ -1415,12 +1367,10 @@ vg_aes_siv_encrypt_neon:
 	add x8, x23, #0
 	add x6, x22, #0
 	add x7, x19, #80
-	cbz x9, 220f
+	cbz x9, 213f
 	movz x8, #16, lsl #0
-	b 221f
-220:
-221:
-222:
+213:
+214:
 	ldrb w9, [x6, #0]
 	ldrb w10, [x7, #0]
 	eor x9, x9, x10
@@ -1428,7 +1378,7 @@ vg_aes_siv_encrypt_neon:
 	add x6, x6, #1
 	add x7, x7, #1
 	sub x8, x8, #1
-	cbnz x8, 222b
+	cbnz x8, 214b
 	ldr x9, [x19, #72]
 	rev x9, x9
 	ldr x10, [x19, #64]
@@ -1444,16 +1394,14 @@ vg_aes_siv_encrypt_neon:
 	add x22, x22, #16
 	lsr x9, x23, #4
 	movz x10, #16, lsl #0
-	cbz x9, 223f
+	cbz x9, 215f
 	sub x23, x23, x10
-	b 224f
-223:
+	b 216f
+215:
 	movz x23, #0, lsl #0
-224:
-	cbnz x23, 219b
-	b 218f
-217:
-218:
+216:
+	cbnz x23, 212b
+211:
 	add x22, x26, #0
 	add x23, x27, #0
 	ldr x9, [x19, #248]
@@ -1517,14 +1465,14 @@ vg_aes_siv_encrypt_neon:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #38, lsl #0
-225:
+217:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 225b
+	cbnz x10, 217b
 	str q31, [x9, #0]
 	add sp, sp, #2448
 	ret
@@ -1565,21 +1513,19 @@ vg_aes_siv_decrypt_neon:
 	add x5, x19, #272
 	bl {vg_cmac_aes_finalize_neon}
 	cbz x25, 20f
-22:
+21:
 	ldr x22, [x24, #0]
 	ldr x23, [x24, #8]
 	movz x9, #0, lsl #0
 	str x9, [x19, #128]
 	str x9, [x19, #136]
 	movz x28, #0, lsl #0
-	cbz x23, 23f
+	cbz x23, 22f
 	sub x28, x23, #1
 	movz x9, #15, lsl #0
 	and x9, x28, x9
 	sub x28, x28, x9
-	b 24f
-23:
-24:
+22:
 	lsr x4, x28, #4
 	add x0, x20, #0
 	add x1, x21, #0
@@ -1622,10 +1568,8 @@ vg_aes_siv_decrypt_neon:
 	str x9, [x19, #264]
 	add x24, x24, #16
 	sub x25, x25, #1
-	cbnz x25, 22b
-	b 21f
+	cbnz x25, 21b
 20:
-21:
 	add x22, x26, #0
 	add x23, x27, #0
 	ldr x9, [x19, #248]
@@ -1670,8 +1614,8 @@ vg_aes_siv_decrypt_neon:
 	lsl x9, x9, #4
 	add x22, x22, x9
 	sub x23, x23, x9
-	cbz x23, 25f
-27:
+	cbz x23, 23f
+24:
 	movz x9, #0, lsl #0
 	str x9, [x19, #80]
 	str x9, [x19, #88]
@@ -1690,12 +1634,10 @@ vg_aes_siv_decrypt_neon:
 	add x8, x23, #0
 	add x6, x22, #0
 	add x7, x19, #80
-	cbz x9, 28f
+	cbz x9, 25f
 	movz x8, #16, lsl #0
-	b 29f
-28:
-29:
-210:
+25:
+26:
 	ldrb w9, [x6, #0]
 	ldrb w10, [x7, #0]
 	eor x9, x9, x10
@@ -1703,7 +1645,7 @@ vg_aes_siv_decrypt_neon:
 	add x6, x6, #1
 	add x7, x7, #1
 	sub x8, x8, #1
-	cbnz x8, 210b
+	cbnz x8, 26b
 	ldr x9, [x19, #72]
 	rev x9, x9
 	ldr x10, [x19, #64]
@@ -1719,43 +1661,37 @@ vg_aes_siv_decrypt_neon:
 	add x22, x22, #16
 	lsr x9, x23, #4
 	movz x10, #16, lsl #0
-	cbz x9, 211f
+	cbz x9, 27f
 	sub x23, x23, x10
-	b 212f
-211:
+	b 28f
+27:
 	movz x23, #0, lsl #0
-212:
-	cbnz x23, 27b
-	b 26f
-25:
-26:
+28:
+	cbnz x23, 24b
+23:
 	add x22, x26, #0
 	add x23, x27, #0
 	lsr x9, x23, #4
-	cbz x9, 213f
+	cbz x9, 29f
 	sub x9, x23, #1
 	lsr x9, x9, #4
 	movz x28, #0, lsl #0
-	cbz x9, 215f
+	cbz x9, 211f
 	sub x9, x9, #1
 	lsl x28, x9, #4
-	b 216f
-215:
-216:
+211:
 	add x6, x19, #32
 	add x7, x22, x28
 	sub x8, x23, x28
-	cbz x8, 217f
-219:
+	cbz x8, 212f
+213:
 	ldrb w9, [x7, #0]
 	strb w9, [x6, #0]
 	add x7, x7, #1
 	add x6, x6, #1
 	sub x8, x8, #1
-	cbnz x8, 219b
-	b 218f
-217:
-218:
+	cbnz x8, 213b
+212:
 	sub x6, x23, x28
 	add x6, x19, x6
 	ldr x9, [x6, #16]
@@ -1779,11 +1715,9 @@ vg_aes_siv_decrypt_neon:
 	sub x9, x23, #1
 	lsr x9, x9, #4
 	movz x25, #0, lsl #0
-	cbz x9, 220f
+	cbz x9, 214f
 	movz x25, #1, lsl #0
-	b 221f
-220:
-221:
+214:
 	add x4, x25, #0
 	add x0, x20, #0
 	add x1, x21, #0
@@ -1801,25 +1735,23 @@ vg_aes_siv_decrypt_neon:
 	add x2, x19, #112
 	add x5, x19, #272
 	bl {vg_cmac_aes_finalize_neon}
-	b 214f
-213:
+	b 210f
+29:
 	movz x9, #0, lsl #0
 	str x9, [x19, #32]
 	str x9, [x19, #40]
 	add x6, x19, #32
 	add x7, x22, #0
 	add x8, x23, #0
-	cbz x8, 222f
-224:
+	cbz x8, 215f
+216:
 	ldrb w9, [x7, #0]
 	strb w9, [x6, #0]
 	add x7, x7, #1
 	add x6, x6, #1
 	sub x8, x8, #1
-	cbnz x8, 224b
-	b 223f
-222:
-223:
+	cbnz x8, 216b
+215:
 	add x6, x19, x23
 	add x6, x6, #32
 	movz x9, #128, lsl #0
@@ -1864,7 +1796,7 @@ vg_aes_siv_decrypt_neon:
 	movz x4, #16, lsl #0
 	add x5, x19, #272
 	bl {vg_cmac_aes_finalize_neon}
-214:
+210:
 	ldr x9, [x19, #0]
 	ldr x10, [x19, #112]
 	eor x9, x9, x10
@@ -1879,30 +1811,26 @@ vg_aes_siv_decrypt_neon:
 	sub x11, x11, x0
 	add x6, x26, #0
 	lsr x8, x27, #3
-	cbz x8, 225f
-227:
+	cbz x8, 217f
+218:
 	ldr x9, [x6, #0]
 	and x9, x9, x11
 	str x9, [x6, #0]
 	add x6, x6, #8
 	sub x8, x8, #1
-	cbnz x8, 227b
-	b 226f
-225:
-226:
+	cbnz x8, 218b
+217:
 	lsl x8, x27, #61
 	lsr x8, x8, #61
-	cbz x8, 228f
-230:
+	cbz x8, 219f
+220:
 	ldrb w9, [x6, #0]
 	and x9, x9, x11
 	strb w9, [x6, #0]
 	add x6, x6, #1
 	sub x8, x8, #1
-	cbnz x8, 230b
-	b 229f
-228:
-229:
+	cbnz x8, 220b
+219:
 	ldr x20, [x19, #168]
 	ldr x21, [x19, #176]
 	ldr x22, [x19, #184]
@@ -1959,14 +1887,14 @@ vg_aes_siv_decrypt_neon:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #38, lsl #0
-231:
+221:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 231b
+	cbnz x10, 221b
 	str q31, [x9, #0]
 	add sp, sp, #2448
 	ret
@@ -2007,21 +1935,19 @@ vg_aes_siv_encrypt:
 	add x5, x19, #272
 	bl {vg_cmac_aes_finalize}
 	cbz x25, 20f
-22:
+21:
 	ldr x22, [x24, #0]
 	ldr x23, [x24, #8]
 	movz x9, #0, lsl #0
 	str x9, [x19, #128]
 	str x9, [x19, #136]
 	movz x28, #0, lsl #0
-	cbz x23, 23f
+	cbz x23, 22f
 	sub x28, x23, #1
 	movz x9, #15, lsl #0
 	and x9, x28, x9
 	sub x28, x28, x9
-	b 24f
-23:
-24:
+22:
 	lsr x4, x28, #4
 	add x0, x20, #0
 	add x1, x21, #0
@@ -2064,37 +1990,31 @@ vg_aes_siv_encrypt:
 	str x9, [x19, #264]
 	add x24, x24, #16
 	sub x25, x25, #1
-	cbnz x25, 22b
-	b 21f
+	cbnz x25, 21b
 20:
-21:
 	add x22, x26, #0
 	add x23, x27, #0
 	lsr x9, x23, #4
-	cbz x9, 25f
+	cbz x9, 23f
 	sub x9, x23, #1
 	lsr x9, x9, #4
 	movz x28, #0, lsl #0
-	cbz x9, 27f
+	cbz x9, 25f
 	sub x9, x9, #1
 	lsl x28, x9, #4
-	b 28f
-27:
-28:
+25:
 	add x6, x19, #32
 	add x7, x22, x28
 	sub x8, x23, x28
-	cbz x8, 29f
-211:
+	cbz x8, 26f
+27:
 	ldrb w9, [x7, #0]
 	strb w9, [x6, #0]
 	add x7, x7, #1
 	add x6, x6, #1
 	sub x8, x8, #1
-	cbnz x8, 211b
-	b 210f
-29:
-210:
+	cbnz x8, 27b
+26:
 	sub x6, x23, x28
 	add x6, x19, x6
 	ldr x9, [x6, #16]
@@ -2118,11 +2038,9 @@ vg_aes_siv_encrypt:
 	sub x9, x23, #1
 	lsr x9, x9, #4
 	movz x25, #0, lsl #0
-	cbz x9, 212f
+	cbz x9, 28f
 	movz x25, #1, lsl #0
-	b 213f
-212:
-213:
+28:
 	add x4, x25, #0
 	add x0, x20, #0
 	add x1, x21, #0
@@ -2140,25 +2058,23 @@ vg_aes_siv_encrypt:
 	add x2, x19, #0
 	add x5, x19, #272
 	bl {vg_cmac_aes_finalize}
-	b 26f
-25:
+	b 24f
+23:
 	movz x9, #0, lsl #0
 	str x9, [x19, #32]
 	str x9, [x19, #40]
 	add x6, x19, #32
 	add x7, x22, #0
 	add x8, x23, #0
-	cbz x8, 214f
-216:
+	cbz x8, 29f
+210:
 	ldrb w9, [x7, #0]
 	strb w9, [x6, #0]
 	add x7, x7, #1
 	add x6, x6, #1
 	sub x8, x8, #1
-	cbnz x8, 216b
-	b 215f
-214:
-215:
+	cbnz x8, 210b
+29:
 	add x6, x19, x23
 	add x6, x6, #32
 	movz x9, #128, lsl #0
@@ -2203,7 +2119,7 @@ vg_aes_siv_encrypt:
 	movz x4, #16, lsl #0
 	add x5, x19, #272
 	bl {vg_cmac_aes_finalize}
-26:
+24:
 	ldr x9, [x19, #0]
 	str x9, [x19, #64]
 	ldr x9, [x19, #8]
@@ -2241,8 +2157,8 @@ vg_aes_siv_encrypt:
 	lsl x9, x9, #4
 	add x22, x22, x9
 	sub x23, x23, x9
-	cbz x23, 217f
-219:
+	cbz x23, 211f
+212:
 	movz x9, #0, lsl #0
 	str x9, [x19, #80]
 	str x9, [x19, #88]
@@ -2261,12 +2177,10 @@ vg_aes_siv_encrypt:
 	add x8, x23, #0
 	add x6, x22, #0
 	add x7, x19, #80
-	cbz x9, 220f
+	cbz x9, 213f
 	movz x8, #16, lsl #0
-	b 221f
-220:
-221:
-222:
+213:
+214:
 	ldrb w9, [x6, #0]
 	ldrb w10, [x7, #0]
 	eor x9, x9, x10
@@ -2274,7 +2188,7 @@ vg_aes_siv_encrypt:
 	add x6, x6, #1
 	add x7, x7, #1
 	sub x8, x8, #1
-	cbnz x8, 222b
+	cbnz x8, 214b
 	ldr x9, [x19, #72]
 	rev x9, x9
 	ldr x10, [x19, #64]
@@ -2290,16 +2204,14 @@ vg_aes_siv_encrypt:
 	add x22, x22, #16
 	lsr x9, x23, #4
 	movz x10, #16, lsl #0
-	cbz x9, 223f
+	cbz x9, 215f
 	sub x23, x23, x10
-	b 224f
-223:
+	b 216f
+215:
 	movz x23, #0, lsl #0
-224:
-	cbnz x23, 219b
-	b 218f
-217:
-218:
+216:
+	cbnz x23, 212b
+211:
 	add x22, x26, #0
 	add x23, x27, #0
 	ldr x9, [x19, #248]
@@ -2362,14 +2274,14 @@ vg_aes_siv_encrypt:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #38, lsl #0
-225:
+217:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 225b
+	cbnz x10, 217b
 	str q31, [x9, #0]
 	add sp, sp, #2448
 	ret
@@ -2410,21 +2322,19 @@ vg_aes_siv_decrypt:
 	add x5, x19, #272
 	bl {vg_cmac_aes_finalize}
 	cbz x25, 20f
-22:
+21:
 	ldr x22, [x24, #0]
 	ldr x23, [x24, #8]
 	movz x9, #0, lsl #0
 	str x9, [x19, #128]
 	str x9, [x19, #136]
 	movz x28, #0, lsl #0
-	cbz x23, 23f
+	cbz x23, 22f
 	sub x28, x23, #1
 	movz x9, #15, lsl #0
 	and x9, x28, x9
 	sub x28, x28, x9
-	b 24f
-23:
-24:
+22:
 	lsr x4, x28, #4
 	add x0, x20, #0
 	add x1, x21, #0
@@ -2467,10 +2377,8 @@ vg_aes_siv_decrypt:
 	str x9, [x19, #264]
 	add x24, x24, #16
 	sub x25, x25, #1
-	cbnz x25, 22b
-	b 21f
+	cbnz x25, 21b
 20:
-21:
 	add x22, x26, #0
 	add x23, x27, #0
 	ldr x9, [x19, #248]
@@ -2515,8 +2423,8 @@ vg_aes_siv_decrypt:
 	lsl x9, x9, #4
 	add x22, x22, x9
 	sub x23, x23, x9
-	cbz x23, 25f
-27:
+	cbz x23, 23f
+24:
 	movz x9, #0, lsl #0
 	str x9, [x19, #80]
 	str x9, [x19, #88]
@@ -2535,12 +2443,10 @@ vg_aes_siv_decrypt:
 	add x8, x23, #0
 	add x6, x22, #0
 	add x7, x19, #80
-	cbz x9, 28f
+	cbz x9, 25f
 	movz x8, #16, lsl #0
-	b 29f
-28:
-29:
-210:
+25:
+26:
 	ldrb w9, [x6, #0]
 	ldrb w10, [x7, #0]
 	eor x9, x9, x10
@@ -2548,7 +2454,7 @@ vg_aes_siv_decrypt:
 	add x6, x6, #1
 	add x7, x7, #1
 	sub x8, x8, #1
-	cbnz x8, 210b
+	cbnz x8, 26b
 	ldr x9, [x19, #72]
 	rev x9, x9
 	ldr x10, [x19, #64]
@@ -2564,43 +2470,37 @@ vg_aes_siv_decrypt:
 	add x22, x22, #16
 	lsr x9, x23, #4
 	movz x10, #16, lsl #0
-	cbz x9, 211f
+	cbz x9, 27f
 	sub x23, x23, x10
-	b 212f
-211:
+	b 28f
+27:
 	movz x23, #0, lsl #0
-212:
-	cbnz x23, 27b
-	b 26f
-25:
-26:
+28:
+	cbnz x23, 24b
+23:
 	add x22, x26, #0
 	add x23, x27, #0
 	lsr x9, x23, #4
-	cbz x9, 213f
+	cbz x9, 29f
 	sub x9, x23, #1
 	lsr x9, x9, #4
 	movz x28, #0, lsl #0
-	cbz x9, 215f
+	cbz x9, 211f
 	sub x9, x9, #1
 	lsl x28, x9, #4
-	b 216f
-215:
-216:
+211:
 	add x6, x19, #32
 	add x7, x22, x28
 	sub x8, x23, x28
-	cbz x8, 217f
-219:
+	cbz x8, 212f
+213:
 	ldrb w9, [x7, #0]
 	strb w9, [x6, #0]
 	add x7, x7, #1
 	add x6, x6, #1
 	sub x8, x8, #1
-	cbnz x8, 219b
-	b 218f
-217:
-218:
+	cbnz x8, 213b
+212:
 	sub x6, x23, x28
 	add x6, x19, x6
 	ldr x9, [x6, #16]
@@ -2624,11 +2524,9 @@ vg_aes_siv_decrypt:
 	sub x9, x23, #1
 	lsr x9, x9, #4
 	movz x25, #0, lsl #0
-	cbz x9, 220f
+	cbz x9, 214f
 	movz x25, #1, lsl #0
-	b 221f
-220:
-221:
+214:
 	add x4, x25, #0
 	add x0, x20, #0
 	add x1, x21, #0
@@ -2646,25 +2544,23 @@ vg_aes_siv_decrypt:
 	add x2, x19, #112
 	add x5, x19, #272
 	bl {vg_cmac_aes_finalize}
-	b 214f
-213:
+	b 210f
+29:
 	movz x9, #0, lsl #0
 	str x9, [x19, #32]
 	str x9, [x19, #40]
 	add x6, x19, #32
 	add x7, x22, #0
 	add x8, x23, #0
-	cbz x8, 222f
-224:
+	cbz x8, 215f
+216:
 	ldrb w9, [x7, #0]
 	strb w9, [x6, #0]
 	add x7, x7, #1
 	add x6, x6, #1
 	sub x8, x8, #1
-	cbnz x8, 224b
-	b 223f
-222:
-223:
+	cbnz x8, 216b
+215:
 	add x6, x19, x23
 	add x6, x6, #32
 	movz x9, #128, lsl #0
@@ -2709,7 +2605,7 @@ vg_aes_siv_decrypt:
 	movz x4, #16, lsl #0
 	add x5, x19, #272
 	bl {vg_cmac_aes_finalize}
-214:
+210:
 	ldr x9, [x19, #0]
 	ldr x10, [x19, #112]
 	eor x9, x9, x10
@@ -2724,30 +2620,26 @@ vg_aes_siv_decrypt:
 	sub x11, x11, x0
 	add x6, x26, #0
 	lsr x8, x27, #3
-	cbz x8, 225f
-227:
+	cbz x8, 217f
+218:
 	ldr x9, [x6, #0]
 	and x9, x9, x11
 	str x9, [x6, #0]
 	add x6, x6, #8
 	sub x8, x8, #1
-	cbnz x8, 227b
-	b 226f
-225:
-226:
+	cbnz x8, 218b
+217:
 	lsl x8, x27, #61
 	lsr x8, x8, #61
-	cbz x8, 228f
-230:
+	cbz x8, 219f
+220:
 	ldrb w9, [x6, #0]
 	and x9, x9, x11
 	strb w9, [x6, #0]
 	add x6, x6, #1
 	sub x8, x8, #1
-	cbnz x8, 230b
-	b 229f
-228:
-229:
+	cbnz x8, 220b
+219:
 	ldr x20, [x19, #168]
 	ldr x21, [x19, #176]
 	ldr x22, [x19, #184]
@@ -2803,14 +2695,14 @@ vg_aes_siv_decrypt:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #38, lsl #0
-231:
+221:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 231b
+	cbnz x10, 221b
 	str q31, [x9, #0]
 	add sp, sp, #2448
 	ret

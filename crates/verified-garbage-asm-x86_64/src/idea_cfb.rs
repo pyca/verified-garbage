@@ -23,13 +23,11 @@ pub(crate) unsafe extern "sysv64" fn vg_idea_cfb64_encrypt(schedule: *const [u8;
 call {vg_idea_mode_prepare}
 .base64 "ZkwPfvhIiyhJiSlNhe0="
 je 20f
-22:
+21:
 call {vg_idea_mode_crypt}
 .base64 "SYsEJEkzAUmJBCRJiwQkSYkBSYPECEmD7QE="
-jne 22b
-jmp 21f
+jne 21b
 20:
-21:
 .base64 "ZkwPfvhJiylIiShJi1lwSYtpeE2LoYAAAABNi6mIAAAATYuxkAAAAE2LuZgAAABmD+/AQbsAAAAA8w9/RCQI8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAASI2kJLgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EiNpCRI////8w9/RCQISI2kJLgAAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_idea_mode_prepare = sym super::idea::vg_idea_mode_prepare::vg_idea_mode_prepare,
@@ -57,13 +55,11 @@ pub(crate) unsafe extern "sysv64" fn vg_idea_cfb64_decrypt(schedule: *const [u8;
 call {vg_idea_mode_prepare}
 .base64 "ZkwPfvhIiyhJiSlNhe0="
 je 20f
-22:
+21:
 call {vg_idea_mode_crypt}
 .base64 "SYsEJEkzAUmJBCRJiwFJMwQkSYkBSYPECEmD7QE="
-jne 22b
-jmp 21f
+jne 21b
 20:
-21:
 .base64 "ZkwPfvhJiylIiShJi1lwSYtpeE2LoYAAAABNi6mIAAAATYuxkAAAAE2LuZgAAABmD+/AQbsAAAAA8w9/RCQI8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAASI2kJLgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EiNpCRI////8w9/RCQISI2kJLgAAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_idea_mode_prepare = sym super::idea::vg_idea_mode_prepare::vg_idea_mode_prepare,
@@ -91,22 +87,20 @@ pub(crate) unsafe extern "sysv64" fn vg_idea_cfb64_encrypt_final(schedule: *cons
 call {vg_idea_mode_prepare}
 .base64 "ZkwPfvhIiyhJiSlNhe0="
 je 20f
-22:
+21:
 call {vg_idea_mode_crypt}
 .base64 "SYP9CA=="
-jb 23f
+jb 22f
 .base64 "SYsEJEkzAUmJBCRJiwQkSYkBSYPECEmD7Qg="
-jmp 24f
-23:
+jmp 23f
+22:
 .base64 "TInISIPAAA=="
-25:
-.base64 "RA+2EEEPtgwkTDHRQYgMJEiDwAFJg8QBSYPtAQ=="
-jne 25b
 24:
-jne 22b
-jmp 21f
+.base64 "RA+2EEEPtgwkTDHRQYgMJEiDwAFJg8QBSYPtAQ=="
+jne 24b
+23:
+jne 21b
 20:
-21:
 .base64 "ZkwPfvhJiylIiShJi1lwSYtpeE2LoYAAAABNi6mIAAAATYuxkAAAAE2LuZgAAABmD+/AQbsAAAAA8w9/RCQI8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAASI2kJLgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EiNpCRI////8w9/RCQISI2kJLgAAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_idea_mode_prepare = sym super::idea::vg_idea_mode_prepare::vg_idea_mode_prepare,
@@ -134,22 +128,20 @@ pub(crate) unsafe extern "sysv64" fn vg_idea_cfb64_decrypt_final(schedule: *cons
 call {vg_idea_mode_prepare}
 .base64 "ZkwPfvhIiyhJiSlNhe0="
 je 20f
-22:
+21:
 call {vg_idea_mode_crypt}
 .base64 "SYP9CA=="
-jb 23f
+jb 22f
 .base64 "SYsEJEkzAUmJBCRJiwFJMwQkSYkBSYPECEmD7Qg="
-jmp 24f
-23:
+jmp 23f
+22:
 .base64 "TInISIPAAA=="
-25:
-.base64 "RA+2EEEPtgwkTDHRQYgMJEiDwAFJg8QBSYPtAQ=="
-jne 25b
 24:
-jne 22b
-jmp 21f
+.base64 "RA+2EEEPtgwkTDHRQYgMJEiDwAFJg8QBSYPtAQ=="
+jne 24b
+23:
+jne 21b
 20:
-21:
 .base64 "ZkwPfvhJiylIiShJi1lwSYtpeE2LoYAAAABNi6mIAAAATYuxkAAAAE2LuZgAAABmD+/AQbsAAAAA8w9/RCQI8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAASI2kJLgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EiNpCRI////8w9/RCQISI2kJLgAAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_idea_mode_prepare = sym super::idea::vg_idea_mode_prepare::vg_idea_mode_prepare,

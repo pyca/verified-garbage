@@ -49,7 +49,7 @@ vg_aes_ctr32:
 	add rax, 416
 	mov rdi, rsi
 	shr rdi, 1
-22:
+21:
 	movdqu xmm0, XMMWORD PTR [r10]
 	movdqu xmm1, XMMWORD PTR [r10+16]
 	movdqa xmm4, xmm0
@@ -198,7 +198,7 @@ vg_aes_ctr32:
 	add r10, 32
 	add rax, 128
 	sub rdi, 1
-	jne 22b
+	jne 21b
 	movdqu xmm0, XMMWORD PTR [r10]
 	movdqa xmm4, xmm0
 	punpcklqdq xmm0, xmm0
@@ -338,7 +338,7 @@ vg_aes_ctr32:
 	mov rax, r9
 	add rax, 480
 	mov rdi, rsi
-23:
+22:
 	mov r10, QWORD PTR [rax]
 	xor r10, -1
 	mov QWORD PTR [rax], r10
@@ -353,8 +353,8 @@ vg_aes_ctr32:
 	mov QWORD PTR [rax+48], r10
 	add rax, 64
 	sub rdi, 1
-	jne 23b
-24:
+	jne 22b
+23:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	mov eax, DWORD PTR [rdx+12]
 	bswap eax
@@ -618,7 +618,7 @@ vg_aes_ctr32:
 	pxor xmm6, xmm9
 	pxor xmm7, xmm8
 	add rax, 64
-25:
+24:
 	pxor xmm2, xmm5
 	movdqa xmm8, xmm2
 	pxor xmm8, xmm1
@@ -1265,7 +1265,7 @@ vg_aes_ctr32:
 	pxor xmm7, xmm8
 	add rax, 64
 	sub r10, 1
-	jne 25b
+	jne 24b
 	pxor xmm2, xmm5
 	movdqa xmm8, xmm2
 	pxor xmm8, xmm1
@@ -2043,7 +2043,7 @@ vg_aes_ctr32:
 	mov r10, rdi
 	mov rax, r9
 	add rax, 288
-26:
+25:
 	movdqu xmm0, XMMWORD PTR [rax]
 	movdqu xmm1, XMMWORD PTR [rcx]
 	pxor xmm0, xmm1
@@ -2052,16 +2052,14 @@ vg_aes_ctr32:
 	add rcx, 16
 	add r11, 16
 	sub r10, 1
-	jne 26b
+	jne 25b
 	mov eax, DWORD PTR [rdx+12]
 	bswap eax
 	add eax, edi
 	bswap eax
 	mov DWORD PTR [rdx+12], eax
 	sub r8, rdi
-	jne 24b
-	jmp 21f
+	jne 23b
 20:
-21:
 	ret
 	.p2align 6

@@ -653,7 +653,7 @@ ldrb r5, [r12, #257]
 mov r0, #0
 movw r10, #65535
 movt r10, #65535
-22:
+21:
 add r4, r4, #1
 and r4, r4, #255
 add r9, r12, r4
@@ -1417,7 +1417,7 @@ eor r11, r11, r7
 strb r11, [r9, #0]
 add r0, r0, #1
 cmp r0, r2
-bne 22b
+bne 21b
 strb r4, [r12, #256]
 strb r5, [r12, #257]
 ldr r4, [r3, #0]
@@ -1428,9 +1428,7 @@ ldr r8, [r3, #16]
 ldr r9, [r3, #20]
 ldr r10, [r3, #24]
 ldr r11, [r3, #28]
-b 21f
 20:
-21:
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]

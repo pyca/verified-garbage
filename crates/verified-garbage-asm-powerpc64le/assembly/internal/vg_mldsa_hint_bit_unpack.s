@@ -55,8 +55,8 @@ vg_mldsa_hint_bit_unpack:
 	subf %r0, %r8, %r11
 	rldicl %r0, %r0, 1, 63
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 210f
-212:
+	beq %cr0, 29f
+210:
 	add %r9, %r3, %r11
 	lbz %r0, 0(%r9)
 	addi %r9, %r9, -1
@@ -64,7 +64,7 @@ vg_mldsa_hint_bit_unpack:
 	subf %r0, %r0, %r9
 	rldicl %r0, %r0, 1, 63
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 213f
+	beq %cr0, 211f
 	add %r9, %r3, %r11
 	lbz %r9, 0(%r9)
 	rldicr %r9, %r9, 2, 61
@@ -72,20 +72,16 @@ vg_mldsa_hint_bit_unpack:
 	li %r0, 1
 	stw %r0, 0(%r9)
 	addi %r11, %r11, 1
-	b 214f
-213:
+	b 212f
+211:
 	li %r11, 256
-214:
+212:
 	subf %r0, %r8, %r11
 	rldicl %r0, %r0, 1, 63
 	cmpldi %cr0, %r0, 0
-	bne %cr0, 212b
-	b 211f
-210:
-211:
-	b 29f
-28:
+	bne %cr0, 210b
 29:
+28:
 27:
 25:
 23:
@@ -97,24 +93,22 @@ vg_mldsa_hint_bit_unpack:
 	subf %r0, %r5, %r11
 	rldicl %r0, %r0, 1, 63
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 215f
-217:
+	beq %cr0, 213f
+214:
 	add %r9, %r3, %r11
 	lbz %r9, 0(%r9)
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 218f
+	beq %cr0, 215f
 	li %r11, 256
-	b 219f
-218:
+	b 216f
+215:
 	addi %r11, %r11, 1
-219:
+216:
 	subf %r0, %r5, %r11
 	rldicl %r0, %r0, 1, 63
 	cmpldi %cr0, %r0, 0
-	bne %cr0, 217b
-	b 216f
-215:
-216:
+	bne %cr0, 214b
+213:
 	subf %r0, %r11, %r5
 	rldicl %r0, %r0, 1, 63
 	li %r3, 1

@@ -2345,14 +2345,12 @@ vg_p256_joint_adx:
 	cmp rbx, 256
 	je 23f
 	call {vg_p256_double_half_adx}
-	jmp 24f
 23:
-24:
 	movzx r8d, BYTE PTR [rdi+rbx*1+2400]
 	test r8, r8
-	je 25f
+	je 24f
 	cmp r8, 128
-	jb 27f
+	jb 25f
 	mov eax, 256
 	sub rax, r8
 	mov r8, rax
@@ -2410,8 +2408,8 @@ vg_p256_joint_adx:
 	mov QWORD PTR [rdi+744], r9
 	mov QWORD PTR [rdi+752], r10
 	mov QWORD PTR [rdi+760], r11
-	jmp 28f
-27:
+	jmp 26f
+25:
 	mov rax, r8
 	sub rax, 1
 	shr rax, 1
@@ -2446,19 +2444,19 @@ vg_p256_joint_adx:
 	movdqu XMMWORD PTR [rdi+5088], xmm2
 	movdqu xmm3, XMMWORD PTR [rdx+48]
 	movdqu XMMWORD PTR [rdi+5104], xmm3
-28:
+26:
 	mov rdx, QWORD PTR [rdi+576]
 	or rdx, QWORD PTR [rdi+584]
 	or rdx, QWORD PTR [rdi+592]
 	or rdx, QWORD PTR [rdi+600]
 	test rdx, rdx
-	je 29f
+	je 27f
 	mov rdx, QWORD PTR [rdi+768]
 	or rdx, QWORD PTR [rdi+776]
 	or rdx, QWORD PTR [rdi+784]
 	or rdx, QWORD PTR [rdi+792]
 	test rdx, rdx
-	je 211f
+	je 29f
 	mov rdx, QWORD PTR [rdi+576]
 	xor ebp, ebp
 	mulx r9, r8, QWORD PTR [rdi+768]
@@ -3344,8 +3342,8 @@ vg_p256_joint_adx:
 	mov QWORD PTR [rdi+976], r10
 	mov QWORD PTR [rdi+984], r11
 	call {vg_p256_jac_add_tail_adx}
-	jmp 212f
-211:
+	jmp 210f
+29:
 	mov rax, QWORD PTR [rdi+512]
 	mov QWORD PTR [rdi+608], rax
 	mov rax, QWORD PTR [rdi+520]
@@ -3370,9 +3368,9 @@ vg_p256_joint_adx:
 	mov QWORD PTR [rdi+688], rax
 	mov rax, QWORD PTR [rdi+600]
 	mov QWORD PTR [rdi+696], rax
-212:
-	jmp 210f
-29:
+210:
+	jmp 28f
+27:
 	mov rax, QWORD PTR [rdi+704]
 	mov QWORD PTR [rdi+608], rax
 	mov rax, QWORD PTR [rdi+712]
@@ -3397,7 +3395,7 @@ vg_p256_joint_adx:
 	mov QWORD PTR [rdi+688], rax
 	mov rax, QWORD PTR [rdi+792]
 	mov QWORD PTR [rdi+696], rax
-210:
+28:
 	mov rax, QWORD PTR [rdi+608]
 	mov QWORD PTR [rdi+512], rax
 	mov rax, QWORD PTR [rdi+616]
@@ -3422,14 +3420,12 @@ vg_p256_joint_adx:
 	mov QWORD PTR [rdi+592], rax
 	mov rax, QWORD PTR [rdi+696]
 	mov QWORD PTR [rdi+600], rax
-	jmp 26f
-25:
-26:
+24:
 	movzx r8d, WORD PTR [rdi+rbx*2+5344]
 	test r8, r8
-	je 213f
+	je 211f
 	cmp r8, 256
-	jb 215f
+	jb 212f
 	mov eax, 65536
 	sub rax, r8
 	mov r8, rax
@@ -3474,8 +3470,8 @@ vg_p256_joint_adx:
 	mov QWORD PTR [rdi+744], r9
 	mov QWORD PTR [rdi+752], r10
 	mov QWORD PTR [rdi+760], r11
-	jmp 216f
-215:
+	jmp 213f
+212:
 	mov rax, r8
 	sub rax, 1
 	shl rax, 6
@@ -3497,13 +3493,13 @@ vg_p256_joint_adx:
 	mov QWORD PTR [rdi+784], rax
 	mov eax, -2
 	mov QWORD PTR [rdi+792], rax
-216:
+213:
 	mov rdx, QWORD PTR [rdi+576]
 	or rdx, QWORD PTR [rdi+584]
 	or rdx, QWORD PTR [rdi+592]
 	or rdx, QWORD PTR [rdi+600]
 	test rdx, rdx
-	je 217f
+	je 214f
 	mov rax, QWORD PTR [rdi+512]
 	mov QWORD PTR [rdi+864], rax
 	mov rax, QWORD PTR [rdi+520]
@@ -4047,8 +4043,8 @@ vg_p256_joint_adx:
 	mov QWORD PTR [rdi+976], r10
 	mov QWORD PTR [rdi+984], r11
 	call {vg_p256_jac_add_tail_adx}
-	jmp 218f
-217:
+	jmp 215f
+214:
 	mov rax, QWORD PTR [rdi+704]
 	mov QWORD PTR [rdi+608], rax
 	mov rax, QWORD PTR [rdi+712]
@@ -4073,7 +4069,7 @@ vg_p256_joint_adx:
 	mov QWORD PTR [rdi+688], rax
 	mov rax, QWORD PTR [rdi+792]
 	mov QWORD PTR [rdi+696], rax
-218:
+215:
 	mov rax, QWORD PTR [rdi+608]
 	mov QWORD PTR [rdi+512], rax
 	mov rax, QWORD PTR [rdi+616]
@@ -4098,9 +4094,7 @@ vg_p256_joint_adx:
 	mov QWORD PTR [rdi+592], rax
 	mov rax, QWORD PTR [rdi+696]
 	mov QWORD PTR [rdi+600], rax
-	jmp 214f
-213:
-214:
+211:
 	test rbx, rbx
 	jne 22b
 	ret

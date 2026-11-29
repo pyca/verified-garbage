@@ -1655,7 +1655,7 @@ vg_ec_p224_decompress_public_key:
 	sub esi, 1
 	test esi, esi
 	je 25f
-27:
+26:
 	mov eax, 896
 	mov ecx, 896
 	mov edx, 896
@@ -1670,10 +1670,8 @@ vg_ec_p224_decompress_public_key:
 	pop eax
 	sub esi, 1
 	test esi, esi
-	jne 27b
-	jmp 26f
+	jne 26b
 25:
-26:
 	mov eax, 224
 	mov ecx, 896
 	mov edx, 1248

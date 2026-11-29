@@ -26,7 +26,7 @@ vg_poly1305_blocks:
 	mov rbp, QWORD PTR [rdi+16]
 	test rcx, rcx
 	je 20f
-22:
+21:
 	add r11, QWORD PTR [rsi]
 	adc rbx, QWORD PTR [rsi+8]
 	adc rbp, 1
@@ -65,10 +65,8 @@ vg_poly1305_blocks:
 	adc rbp, 0
 	add rsi, 16
 	sub rcx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rax, r11
 	add rax, 5
 	mov rdx, rbx

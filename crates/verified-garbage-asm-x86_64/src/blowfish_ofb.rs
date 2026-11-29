@@ -21,13 +21,11 @@ pub(crate) unsafe extern "sysv64" fn vg_blowfish_ofb(schedule: *const [u8; 4168]
     core::arch::naked_asm!(
         r#".base64 "SI1kJKBJieBJg8AITYnBSYlZGEmJaSBNiWEoTYlpME2JcThNiXlAZkwPbv5JidRJic1mTA9++EiLKEmJKU2F7Q=="
 je 20f
-22:
+21:
 call {vg_blowfish_mode_encrypt}
 .base64 "SYsEJEkzAUmJBCRJg8QISYPtAQ=="
-jne 22b
-jmp 21f
+jne 21b
 20:
-21:
 .base64 "ZkwPfvhJiylIiShJi1kYSYtpIE2LYShNi2kwTYtxOE2LeUBmD+/AQbsAAAAA8w9/RCQI8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRITIlcJFhIjWQkYGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iNZCT4SI1kJKDzD38EJEiNZCRgSI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_blowfish_mode_encrypt = sym super::blowfish::vg_blowfish_mode_encrypt::vg_blowfish_mode_encrypt,
@@ -52,22 +50,20 @@ pub(crate) unsafe extern "sysv64" fn vg_blowfish_ofb_final(schedule: *const [u8;
     core::arch::naked_asm!(
         r#".base64 "SI1kJKBJieBJg8AITYnBSYlZGEmJaSBNiWEoTYlpME2JcThNiXlAZkwPbv5JidRJic1mTA9++EiLKEmJKU2F7Q=="
 je 20f
-22:
+21:
 call {vg_blowfish_mode_encrypt}
 .base64 "SYP9CA=="
-jb 23f
+jb 22f
 .base64 "SYsEJEkzAUmJBCRJg8QISYPtCA=="
-jmp 24f
-23:
+jmp 23f
+22:
 .base64 "TInISIPAAA=="
-25:
-.base64 "RA+2EEEPtgwkTDHRQYgMJEiDwAFJg8QBSYPtAQ=="
-jne 25b
 24:
-jne 22b
-jmp 21f
+.base64 "RA+2EEEPtgwkTDHRQYgMJEiDwAFJg8QBSYPtAQ=="
+jne 24b
+23:
+jne 21b
 20:
-21:
 .base64 "ZkwPfvhJiylIiShJi1kYSYtpIE2LYShNi2kwTYtxOE2LeUBmD+/AQbsAAAAA8w9/RCQI8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRITIlcJFhIjWQkYGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iNZCT4SI1kJKDzD38EJEiNZCRgSI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_blowfish_mode_encrypt = sym super::blowfish::vg_blowfish_mode_encrypt::vg_blowfish_mode_encrypt,

@@ -118,9 +118,9 @@ vg_aes_mac_chain:
 	add a0, a0, t0
 	addi a2, a5, 1920
 	addi a1, a1, 1
-22:
+21:
 	andi t0, a1, 1
-	bnez t0, 23f
+	bnez t0, 22f
 	lbu s0, 0(a0)
 	lbu t0, 13(a0)
 	slli t0, t0, 8
@@ -165,53 +165,53 @@ vg_aes_mac_chain:
 	lbu t0, 3(a0)
 	slli t0, t0, 56
 	or s4, s4, t0
-	j 24f
+	j 23f
+22:
+	lbu s0, 0(a0)
+	lbu t0, 1(a0)
+	slli t0, t0, 8
+	or s0, s0, t0
+	lbu t0, 2(a0)
+	slli t0, t0, 16
+	or s0, s0, t0
+	lbu t0, 3(a0)
+	slli t0, t0, 24
+	or s0, s0, t0
+	lbu t0, 4(a0)
+	slli t0, t0, 32
+	or s0, s0, t0
+	lbu t0, 5(a0)
+	slli t0, t0, 40
+	or s0, s0, t0
+	lbu t0, 6(a0)
+	slli t0, t0, 48
+	or s0, s0, t0
+	lbu t0, 7(a0)
+	slli t0, t0, 56
+	or s0, s0, t0
+	lbu s4, 8(a0)
+	lbu t0, 9(a0)
+	slli t0, t0, 8
+	or s4, s4, t0
+	lbu t0, 10(a0)
+	slli t0, t0, 16
+	or s4, s4, t0
+	lbu t0, 11(a0)
+	slli t0, t0, 24
+	or s4, s4, t0
+	lbu t0, 12(a0)
+	slli t0, t0, 32
+	or s4, s4, t0
+	lbu t0, 13(a0)
+	slli t0, t0, 40
+	or s4, s4, t0
+	lbu t0, 14(a0)
+	slli t0, t0, 48
+	or s4, s4, t0
+	lbu t0, 15(a0)
+	slli t0, t0, 56
+	or s4, s4, t0
 23:
-	lbu s0, 0(a0)
-	lbu t0, 1(a0)
-	slli t0, t0, 8
-	or s0, s0, t0
-	lbu t0, 2(a0)
-	slli t0, t0, 16
-	or s0, s0, t0
-	lbu t0, 3(a0)
-	slli t0, t0, 24
-	or s0, s0, t0
-	lbu t0, 4(a0)
-	slli t0, t0, 32
-	or s0, s0, t0
-	lbu t0, 5(a0)
-	slli t0, t0, 40
-	or s0, s0, t0
-	lbu t0, 6(a0)
-	slli t0, t0, 48
-	or s0, s0, t0
-	lbu t0, 7(a0)
-	slli t0, t0, 56
-	or s0, s0, t0
-	lbu s4, 8(a0)
-	lbu t0, 9(a0)
-	slli t0, t0, 8
-	or s4, s4, t0
-	lbu t0, 10(a0)
-	slli t0, t0, 16
-	or s4, s4, t0
-	lbu t0, 11(a0)
-	slli t0, t0, 24
-	or s4, s4, t0
-	lbu t0, 12(a0)
-	slli t0, t0, 32
-	or s4, s4, t0
-	lbu t0, 13(a0)
-	slli t0, t0, 40
-	or s4, s4, t0
-	lbu t0, 14(a0)
-	slli t0, t0, 48
-	or s4, s4, t0
-	lbu t0, 15(a0)
-	slli t0, t0, 56
-	or s4, s4, t0
-24:
 	ld t1, 440(a5)
 	srli t0, s0, 8
 	xor t0, t0, s4
@@ -279,14 +279,14 @@ vg_aes_mac_chain:
 	slli t0, t0, 1
 	xor s6, s6, t0
 	addi t0, a1, -1
-	bnez t0, 25f
-	j 26f
-25:
+	bnez t0, 24f
+	j 25f
+24:
 	xori s0, s0, -1
 	xori s1, s1, -1
 	xori s5, s5, -1
 	xori s6, s6, -1
-26:
+25:
 	sd s0, 0(a2)
 	sd s1, 8(a2)
 	sd s2, 16(a2)
@@ -298,7 +298,7 @@ vg_aes_mac_chain:
 	addi a0, a0, -16
 	addi a2, a2, -64
 	addi a1, a1, -1
-	bnez a1, 22b
+	bnez a1, 21b
 	addi a0, a2, 64
 	lbu s0, 0(ra)
 	lbu t0, 1(ra)
@@ -344,7 +344,7 @@ vg_aes_mac_chain:
 	or t1, t1, t0
 	slli t1, t1, 32
 	or s4, s4, t1
-27:
+26:
 	lbu t2, 0(a3)
 	lbu t0, 1(a3)
 	slli t0, t0, 8
@@ -852,7 +852,7 @@ vg_aes_mac_chain:
 	xor s6, s6, t0
 	ld t0, 56(a1)
 	xor s7, s7, t0
-28:
+27:
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -1410,7 +1410,7 @@ vg_aes_mac_chain:
 	xor s7, s7, t0
 	sub t0, a1, a5
 	addi t0, t0, -1856
-	bnez t0, 28b
+	bnez t0, 27b
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -1749,7 +1749,7 @@ vg_aes_mac_chain:
 	xor s3, s3, t0
 	addi a3, a3, 16
 	addi a4, a4, -1
-	bnez a4, 27b
+	bnez a4, 26b
 	sb s0, 0(ra)
 	srli t0, s0, 8
 	sb t0, 1(ra)
@@ -1793,8 +1793,6 @@ vg_aes_mac_chain:
 	ld s9, 392(a5)
 	ld s10, 400(a5)
 	ld s11, 408(a5)
-	j 21f
 20:
-21:
 	ret
 	.option pop

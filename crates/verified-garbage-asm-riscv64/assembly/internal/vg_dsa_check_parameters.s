@@ -790,7 +790,7 @@ vg_dsa_check_parameters:
 	addi t5, t0, -1
 	andi t5, t5, 3
 	beqz t5, 259f
-261:
+260:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
 	mul s4, t2, a7
@@ -815,14 +815,12 @@ vg_dsa_check_parameters:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 261b
-	j 260f
+	bnez t5, 260b
 259:
-260:
 	addi t5, t0, -1
 	srli t5, t5, 2
-	beqz t5, 262f
-264:
+	beqz t5, 261f
+262:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
 	mul s4, t2, a7
@@ -907,10 +905,8 @@ vg_dsa_check_parameters:
 	addi t4, t4, 32
 	addi a0, a0, 32
 	addi t5, t5, -1
-	bnez t5, 264b
-	j 263f
-262:
-263:
+	bnez t5, 262b
+261:
 	ld s2, 8(t3)
 	add s0, s0, s2
 	sltu s4, s0, s2
@@ -934,7 +930,7 @@ vg_dsa_check_parameters:
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-265:
+263:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -947,7 +943,7 @@ vg_dsa_check_parameters:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 265b
+	bnez t5, 263b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
@@ -956,7 +952,7 @@ vg_dsa_check_parameters:
 	addi t4, a6, 0
 	addi a0, a2, 0
 	addi t5, t0, 0
-266:
+264:
 	ld s2, 0(t4)
 	ld s3, 0(t3)
 	xor s3, s3, s2
@@ -967,7 +963,7 @@ vg_dsa_check_parameters:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 266b
+	bnez t5, 264b
 	addi s7, s7, -1
 	bnez s7, 256b
 243:
@@ -976,20 +972,20 @@ vg_dsa_check_parameters:
 	addi t3, a2, 0
 	addi t5, t0, 0
 	addi s0, zero, 0
-267:
+265:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 267b
+	bnez t5, 265b
 	addi s0, zero, 1
 	sd s0, 0(a2)
 	slli a1, t0, 7
-268:
+266:
 	addi t3, a5, 0
 	addi t4, a2, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-269:
+267:
 	ld s2, 0(t4)
 	slli s3, s2, 1
 	add s3, s3, s4
@@ -998,14 +994,14 @@ vg_dsa_check_parameters:
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 269b
+	bnez t5, 267b
 	sd s4, 0(t3)
 	addi t3, a5, 0
 	addi t4, a6, 0
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-270:
+268:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -1018,7 +1014,7 @@ vg_dsa_check_parameters:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 270b
+	bnez t5, 268b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
@@ -1027,7 +1023,7 @@ vg_dsa_check_parameters:
 	addi t4, a6, 0
 	addi a0, a2, 0
 	addi t5, t0, 0
-271:
+269:
 	ld s2, 0(t4)
 	ld s3, 0(t3)
 	xor s3, s3, s2
@@ -1038,9 +1034,9 @@ vg_dsa_check_parameters:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 271b
+	bnez t5, 269b
 	addi a1, a1, -1
-	bnez a1, 268b
+	bnez a1, 266b
 241:
 	addi t3, a7, 0
 	add t3, t3, s5
@@ -1070,13 +1066,13 @@ vg_dsa_check_parameters:
 	addi t4, a7, 0
 	add t4, t4, s5
 	addi t5, t0, 2
-272:
+270:
 	ld s0, 0(t4)
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 272b
+	bnez t5, 270b
 	ld s8, 16(s6)
 	slli s8, s8, 48
 	srli s8, s8, 48
@@ -1096,22 +1092,22 @@ vg_dsa_check_parameters:
 	addi t3, a7, 0
 	addi t5, t0, 0
 	addi s0, zero, 0
-273:
+271:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 273b
+	bnez t5, 271b
 	add t4, a7, s8
 	addi t4, t4, -1
 	addi a0, s7, 0
 	addi t5, s8, 0
-274:
+272:
 	lbu s0, 0(a0)
 	sb s0, 0(t4)
 	addi a0, a0, 1
 	addi t4, t4, -1
 	addi t5, t5, -1
-	bnez t5, 274b
+	bnez t5, 272b
 	sub a7, a7, s5
 	sub a7, a7, s5
 	sub a7, a7, s5
@@ -1126,11 +1122,11 @@ vg_dsa_check_parameters:
 	add t3, t3, s5
 	addi t5, t0, 0
 	addi s0, zero, 0
-275:
+273:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 275b
+	bnez t5, 273b
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -1149,11 +1145,11 @@ vg_dsa_check_parameters:
 	add t3, t3, s5
 	addi t5, t0, 0
 	addi s0, zero, 0
-276:
+274:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 276b
+	bnez t5, 274b
 	addi a5, a7, 0
 	add a5, a5, s5
 	add a5, a5, s5
@@ -1168,7 +1164,7 @@ vg_dsa_check_parameters:
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-277:
+275:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -1181,7 +1177,7 @@ vg_dsa_check_parameters:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 277b
+	bnez t5, 275b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
@@ -1200,7 +1196,7 @@ vg_dsa_check_parameters:
 	add t4, t4, s5
 	addi t5, t0, 0
 	addi t2, zero, 0
-278:
+276:
 	ld s0, 0(t3)
 	ld s1, 0(t4)
 	xor s0, s0, s1
@@ -1208,7 +1204,7 @@ vg_dsa_check_parameters:
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 278b
+	bnez t5, 276b
 	addi s0, zero, 0
 	sltu s1, s0, t2
 	addi a2, s1, -1
@@ -1229,7 +1225,7 @@ vg_dsa_check_parameters:
 	add t4, t4, s5
 	addi t5, t0, 0
 	addi t2, zero, 0
-279:
+277:
 	ld s0, 0(t3)
 	ld s1, 0(t4)
 	xor s0, s0, s1
@@ -1237,7 +1233,7 @@ vg_dsa_check_parameters:
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 279b
+	bnez t5, 277b
 	addi s0, zero, 0
 	sltu s1, s0, t2
 	addi a2, s1, -1
@@ -1246,9 +1242,9 @@ vg_dsa_check_parameters:
 	addi a0, a1, 0
 	andi a0, a0, 1
 	xori a0, a0, 1
-	beqz a0, 280f
-	j 281f
-280:
+	beqz a0, 278f
+	j 279f
+278:
 	addi t3, a7, 0
 	add t3, t3, s5
 	addi t4, a7, 0
@@ -1277,13 +1273,13 @@ vg_dsa_check_parameters:
 	add t4, t4, s5
 	add t4, t4, s5
 	addi t5, t0, 2
-282:
+280:
 	ld s0, 0(t4)
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 282b
+	bnez t5, 280b
 	ld t3, 16(s6)
 	slli t3, t3, 48
 	srli t3, t3, 48
@@ -1305,11 +1301,11 @@ vg_dsa_check_parameters:
 	add t3, t3, s5
 	addi t5, t0, 0
 	addi s0, zero, 0
-283:
+281:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 283b
+	bnez t5, 281b
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -1335,7 +1331,7 @@ vg_dsa_check_parameters:
 	add t4, t4, s5
 	addi t5, t0, 0
 	addi t2, zero, 0
-284:
+282:
 	ld s0, 0(t3)
 	ld s1, 0(t4)
 	xor s0, s0, s1
@@ -1343,19 +1339,19 @@ vg_dsa_check_parameters:
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 284b
+	bnez t5, 282b
 	addi s0, zero, 0
 	sltu s1, s0, t2
 	addi a0, s1, -1
 	andi a0, a0, 1
 	xori a0, a0, 1
-281:
-	beqz a0, 285f
+279:
+	beqz a0, 283f
 	addi a0, zero, 0
-	j 286f
-285:
+	j 284f
+283:
 	addi a0, zero, 1
-286:
+284:
 237:
 225:
 223:

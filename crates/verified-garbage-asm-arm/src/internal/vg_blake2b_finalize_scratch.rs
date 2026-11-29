@@ -40,15 +40,13 @@ mov r12, #0
 mov r11, #128
 subs r11, r11, r8
 beq 22f
-24:
+23:
 add r1, r4, r8
 strb r12, [r1, #64]
 add r8, r8, #1
 subs r11, r11, #1
-bne 24b
-b 23f
+bne 23b
 22:
-23:
 mov r0, r4
 add r1, r4, #64
 mov r2, #1

@@ -67,19 +67,19 @@ vg_argon2_hprime:
 	beq 22f
 	mov r10, #32
 	add r9, r4, #768
-24:
+23:
 	ldrb r12, [r9, #0]
 	strb r12, [r7, #0]
 	add r9, r9, #1
 	add r7, r7, #1
 	subs r10, r10, #1
-	bne 24b
+	bne 23b
 	sub r8, r8, #32
 	sub r0, r8, #1
 	lsr r0, r0, #6
 	cmp r0, #0
-	beq 25f
-27:
+	beq 24f
+25:
 	mov r1, #64
 	mov r0, r4
 	mov r2, r4
@@ -104,21 +104,19 @@ vg_argon2_hprime:
 	ldr r0, [sp], #8
 	mov r10, #32
 	add r9, r4, #768
-28:
+26:
 	ldrb r12, [r9, #0]
 	strb r12, [r7, #0]
 	add r9, r9, #1
 	add r7, r7, #1
 	subs r10, r10, #1
-	bne 28b
+	bne 26b
 	sub r8, r8, #32
 	sub r0, r8, #1
 	lsr r0, r0, #6
 	cmp r0, #0
-	bne 27b
-	b 26f
-25:
-26:
+	bne 25b
+24:
 	mov r1, r8
 	mov r0, r4
 	mov r2, r4
@@ -141,18 +139,16 @@ vg_argon2_hprime:
 	push {r1, r12}
 	bl {vg_blake2b_finalize_scratch}
 	ldr r0, [sp], #8
-	b 23f
 22:
-23:
 	mov r10, r8
 	add r9, r4, #768
-29:
+27:
 	ldrb r12, [r9, #0]
 	strb r12, [r7, #0]
 	add r9, r9, #1
 	add r7, r7, #1
 	subs r10, r10, #1
-	bne 29b
+	bne 27b
 	ldr r5, [r4, #844]
 	ldr r6, [r4, #848]
 	ldr r7, [r4, #852]

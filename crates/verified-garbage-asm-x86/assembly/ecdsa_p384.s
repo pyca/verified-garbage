@@ -147,7 +147,7 @@ vg_ecdsa_p384_verify:
 	sub edx, eax
 	test eax, eax
 	je 22f
-24:
+23:
 	movzx eax, BYTE PTR [ecx]
 	mov BYTE PTR [edx], al
 	add ecx, 1
@@ -155,10 +155,8 @@ vg_ecdsa_p384_verify:
 	mov eax, edx
 	sub eax, esp
 	cmp eax, 76
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 21:
 	mov eax, DWORD PTR [esp+24]
 	mov DWORD PTR [esp+8], eax
@@ -678,7 +676,7 @@ vg_ecdsa_p384_verify:
 	mov eax, -1
 	mov DWORD PTR [edi+2176], eax
 	mov esi, 48
-25:
+24:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -720,9 +718,9 @@ vg_ecdsa_p384_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
-	jne 25b
+	jne 24b
 	mov esi, 48
-26:
+25:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -764,9 +762,9 @@ vg_ecdsa_p384_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4491], dl
 	test esi, esi
-	jne 26b
+	jne 25b
 	mov esi, 48
-27:
+26:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -808,7 +806,7 @@ vg_ecdsa_p384_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4879], dl
 	test esi, esi
-	jne 27b
+	jne 26b
 	mov ebx, DWORD PTR [esp+12]
 	add ebx, 48
 	mov eax, DWORD PTR [ebx+44]
@@ -1483,7 +1481,7 @@ vg_ecdsa_p384_verify:
 	mov eax, DWORD PTR [edi+1500]
 	mov DWORD PTR [edi+684], eax
 	mov esi, 1
-28:
+27:
 	sub esi, 1
 	mov eax, 1456
 	mov ecx, 1456
@@ -1498,7 +1496,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	test esi, esi
-	jne 28b
+	jne 27b
 	mov eax, DWORD PTR [edi+1456]
 	mov DWORD PTR [edi+880], eax
 	mov eax, DWORD PTR [edi+1460]
@@ -1799,6 +1797,35 @@ vg_ecdsa_p384_verify:
 	mov DWORD PTR [edi+1496], eax
 	mov eax, DWORD PTR [edi+732]
 	mov DWORD PTR [edi+1500], eax
+	mov esi, 4
+28:
+	sub esi, 1
+	mov eax, 1456
+	mov ecx, 1456
+	mov edx, 1456
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_mul_mod_n}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	test esi, esi
+	jne 28b
+	mov eax, 1408
+	mov ecx, 1456
+	mov edx, 1456
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_mul_mod_n}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
 	mov esi, 4
 29:
 	sub esi, 1
@@ -3162,7 +3189,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 256:
 	sub esi, 1
 	mov eax, 1456
@@ -3179,7 +3206,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 256b
-	mov eax, 1408
+	mov eax, 688
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3191,7 +3218,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 257:
 	sub esi, 1
 	mov eax, 1456
@@ -3208,7 +3235,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 257b
-	mov eax, 688
+	mov eax, 1312
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3220,7 +3247,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 258:
 	sub esi, 1
 	mov eax, 1456
@@ -3237,7 +3264,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 258b
-	mov eax, 1312
+	mov eax, 688
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3266,7 +3293,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 259b
-	mov eax, 688
+	mov eax, 1264
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3278,7 +3305,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 260:
 	sub esi, 1
 	mov eax, 1456
@@ -3295,7 +3322,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 260b
-	mov eax, 1264
+	mov eax, 1312
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3307,7 +3334,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 9
 261:
 	sub esi, 1
 	mov eax, 1456
@@ -3324,7 +3351,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 261b
-	mov eax, 1312
+	mov eax, 1216
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3336,7 +3363,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 9
+	mov esi, 4
 262:
 	sub esi, 1
 	mov eax, 1456
@@ -3353,7 +3380,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 262b
-	mov eax, 1216
+	mov eax, 1360
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3365,7 +3392,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 263:
 	sub esi, 1
 	mov eax, 1456
@@ -3382,7 +3409,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 263b
-	mov eax, 1360
+	mov eax, 640
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3394,7 +3421,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 264:
 	sub esi, 1
 	mov eax, 1456
@@ -3411,7 +3438,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 264b
-	mov eax, 640
+	mov eax, 1312
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3440,7 +3467,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 265b
-	mov eax, 1312
+	mov eax, 1264
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3452,7 +3479,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 266:
 	sub esi, 1
 	mov eax, 1456
@@ -3469,7 +3496,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 266b
-	mov eax, 1264
+	mov eax, 1360
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3481,7 +3508,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 267:
 	sub esi, 1
 	mov eax, 1456
@@ -3527,7 +3554,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 268b
-	mov eax, 1360
+	mov eax, 1408
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3539,7 +3566,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 269:
 	sub esi, 1
 	mov eax, 1456
@@ -3556,7 +3583,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 269b
-	mov eax, 1408
+	mov eax, 1312
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3568,7 +3595,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 10
 270:
 	sub esi, 1
 	mov eax, 1456
@@ -3585,7 +3612,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 270b
-	mov eax, 1312
+	mov eax, 1360
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3597,7 +3624,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 10
+	mov esi, 7
 271:
 	sub esi, 1
 	mov eax, 1456
@@ -3614,7 +3641,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 271b
-	mov eax, 1360
+	mov eax, 688
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3626,7 +3653,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 7
+	mov esi, 5
 272:
 	sub esi, 1
 	mov eax, 1456
@@ -3643,7 +3670,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 272b
-	mov eax, 688
+	mov eax, 1360
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3655,7 +3682,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 273:
 	sub esi, 1
 	mov eax, 1456
@@ -3672,7 +3699,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 273b
-	mov eax, 1360
+	mov eax, 1264
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3684,7 +3711,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 6
 274:
 	sub esi, 1
 	mov eax, 1456
@@ -3713,7 +3740,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 6
+	mov esi, 7
 275:
 	sub esi, 1
 	mov eax, 1456
@@ -3730,7 +3757,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 275b
-	mov eax, 1264
+	mov eax, 1312
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3759,7 +3786,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 276b
-	mov eax, 1312
+	mov eax, 1168
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3771,7 +3798,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 7
+	mov esi, 5
 277:
 	sub esi, 1
 	mov eax, 1456
@@ -3788,7 +3815,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 277b
-	mov eax, 1168
+	mov eax, 1216
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3817,7 +3844,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 278b
-	mov eax, 1216
+	mov eax, 1408
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3846,7 +3873,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 279b
-	mov eax, 1408
+	mov eax, 1312
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3858,7 +3885,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 280:
 	sub esi, 1
 	mov eax, 1456
@@ -3904,7 +3931,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 281b
-	mov eax, 1312
+	mov eax, 688
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3933,7 +3960,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 282b
-	mov eax, 688
+	mov eax, 1312
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3945,7 +3972,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 6
 283:
 	sub esi, 1
 	mov eax, 1456
@@ -3962,7 +3989,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 283b
-	mov eax, 1312
+	mov eax, 640
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -3974,7 +4001,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 6
+	mov esi, 4
 284:
 	sub esi, 1
 	mov eax, 1456
@@ -3991,7 +4018,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 284b
-	mov eax, 640
+	mov eax, 1264
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -4003,7 +4030,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 285:
 	sub esi, 1
 	mov eax, 1456
@@ -4020,7 +4047,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 285b
-	mov eax, 1264
+	mov eax, 1360
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -4049,7 +4076,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 286b
-	mov eax, 1360
+	mov eax, 1312
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -4061,7 +4088,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 287:
 	sub esi, 1
 	mov eax, 1456
@@ -4078,7 +4105,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 287b
-	mov eax, 1312
+	mov eax, 688
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -4136,7 +4163,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 289b
-	mov eax, 688
+	mov eax, 640
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -4148,7 +4175,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 290:
 	sub esi, 1
 	mov eax, 1456
@@ -4165,7 +4192,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 290b
-	mov eax, 640
+	mov eax, 1264
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -4206,7 +4233,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 292:
 	sub esi, 1
 	mov eax, 1456
@@ -4223,7 +4250,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 292b
-	mov eax, 1264
+	mov eax, 1216
 	mov ecx, 1456
 	mov edx, 1456
 	push eax
@@ -4252,35 +4279,6 @@ vg_ecdsa_p384_verify:
 	pop eax
 	test esi, esi
 	jne 293b
-	mov eax, 1216
-	mov ecx, 1456
-	mov edx, 1456
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_n}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov esi, 4
-294:
-	sub esi, 1
-	mov eax, 1456
-	mov ecx, 1456
-	mov edx, 1456
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_n}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	test esi, esi
-	jne 294b
 	mov eax, 640
 	mov ecx, 1456
 	mov edx, 1456
@@ -4366,7 +4364,7 @@ vg_ecdsa_p384_verify:
 	pop eax
 	pop eax
 	mov esi, 48
-295:
+294:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -4408,7 +4406,7 @@ vg_ecdsa_p384_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
-	jne 295b
+	jne 294b
 	call {vg_p384_comb}
 	mov eax, DWORD PTR [edi+736]
 	mov DWORD PTR [edi+2032], eax
@@ -4555,7 +4553,7 @@ vg_ecdsa_p384_verify:
 	mov eax, 0
 	mov DWORD PTR [edi+876], eax
 	mov esi, 48
-296:
+295:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -4597,7 +4595,7 @@ vg_ecdsa_p384_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
-	jne 296b
+	jne 295b
 	call {vg_p384_window}
 	mov eax, 736
 	mov ecx, 2032

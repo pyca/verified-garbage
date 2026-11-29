@@ -55,14 +55,14 @@ vg_aes_xts_encrypt_unit:
 	beq 20f
 	add r2, r9, r0
 	sub r2, r2, #16
-22:
+21:
 	ldrb r3, [r2, #0]
 	ldrb r12, [r2, #16]
 	strb r12, [r2, #0]
 	strb r3, [r2, #16]
 	add r2, r2, #1
 	subs r1, r1, #1
-	bne 22b
+	bne 21b
 	add r3, r9, r0
 	sub r3, r3, #16
 	mov r0, r4
@@ -73,9 +73,7 @@ vg_aes_xts_encrypt_unit:
 	push {r12, lr}
 	bl {vg_aes_xts_encrypt}
 	ldr r12, [sp], #8
-	b 21f
 20:
-21:
 	ldr r4, [r8, #2208]
 	ldr r5, [r8, #2212]
 	ldr r6, [r8, #2216]

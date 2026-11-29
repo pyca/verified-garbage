@@ -88,7 +88,7 @@ vg_idea_cfb64_encrypt:
 	mov DWORD PTR [edi+160], eax
 	test eax, eax
 	je 20f
-22:
+21:
 	mov esi, DWORD PTR [edi+156]
 	mov ebp, DWORD PTR [edi+160]
 	mov eax, DWORD PTR [edi+164]
@@ -923,10 +923,8 @@ vg_idea_cfb64_encrypt:
 	sub ebp, 1
 	mov DWORD PTR [edi+156], esi
 	mov DWORD PTR [edi+160], ebp
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [edi+164]
 	mov DWORD PTR [esi], eax
@@ -1059,7 +1057,7 @@ vg_idea_cfb64_decrypt:
 	mov DWORD PTR [edi+160], eax
 	test eax, eax
 	je 20f
-22:
+21:
 	mov esi, DWORD PTR [edi+156]
 	mov ebp, DWORD PTR [edi+160]
 	mov eax, DWORD PTR [edi+164]
@@ -1894,10 +1892,8 @@ vg_idea_cfb64_decrypt:
 	sub ebp, 1
 	mov DWORD PTR [edi+156], esi
 	mov DWORD PTR [edi+160], ebp
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [edi+164]
 	mov DWORD PTR [esi], eax
@@ -2030,7 +2026,7 @@ vg_idea_cfb64_encrypt_final:
 	mov DWORD PTR [edi+160], eax
 	test eax, eax
 	je 20f
-22:
+21:
 	mov esi, DWORD PTR [edi+156]
 	mov ebp, DWORD PTR [edi+160]
 	mov eax, DWORD PTR [edi+164]
@@ -2852,7 +2848,7 @@ vg_idea_cfb64_encrypt_final:
 	mov esi, DWORD PTR [edi+156]
 	mov ebp, DWORD PTR [edi+160]
 	cmp ebp, 8
-	jb 23f
+	jb 22f
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+132]
 	mov DWORD PTR [esi], eax
@@ -2867,15 +2863,15 @@ vg_idea_cfb64_encrypt_final:
 	sub ebp, 8
 	mov DWORD PTR [edi+156], esi
 	mov DWORD PTR [edi+160], ebp
-	jmp 24f
-23:
+	jmp 23f
+22:
 	mov eax, DWORD PTR [edi+132]
 	mov DWORD PTR [edi+164], eax
 	mov eax, DWORD PTR [edi+136]
 	mov DWORD PTR [edi+168], eax
 	mov ebx, edi
 	add ebx, 132
-25:
+24:
 	movzx eax, BYTE PTR [ebx]
 	movzx ecx, BYTE PTR [esi]
 	xor ecx, eax
@@ -2883,14 +2879,12 @@ vg_idea_cfb64_encrypt_final:
 	add ebx, 1
 	add esi, 1
 	sub ebp, 1
-	jne 25b
+	jne 24b
 	mov DWORD PTR [edi+156], esi
 	mov DWORD PTR [edi+160], ebp
-24:
-	jne 22b
-	jmp 21f
+23:
+	jne 21b
 20:
-21:
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [edi+164]
 	mov DWORD PTR [esi], eax
@@ -3023,7 +3017,7 @@ vg_idea_cfb64_decrypt_final:
 	mov DWORD PTR [edi+160], eax
 	test eax, eax
 	je 20f
-22:
+21:
 	mov esi, DWORD PTR [edi+156]
 	mov ebp, DWORD PTR [edi+160]
 	mov eax, DWORD PTR [edi+164]
@@ -3845,7 +3839,7 @@ vg_idea_cfb64_decrypt_final:
 	mov esi, DWORD PTR [edi+156]
 	mov ebp, DWORD PTR [edi+160]
 	cmp ebp, 8
-	jb 23f
+	jb 22f
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+164], eax
 	mov eax, DWORD PTR [esi+4]
@@ -3860,15 +3854,15 @@ vg_idea_cfb64_decrypt_final:
 	sub ebp, 8
 	mov DWORD PTR [edi+156], esi
 	mov DWORD PTR [edi+160], ebp
-	jmp 24f
-23:
+	jmp 23f
+22:
 	mov eax, DWORD PTR [edi+132]
 	mov DWORD PTR [edi+164], eax
 	mov eax, DWORD PTR [edi+136]
 	mov DWORD PTR [edi+168], eax
 	mov ebx, edi
 	add ebx, 132
-25:
+24:
 	movzx eax, BYTE PTR [ebx]
 	movzx ecx, BYTE PTR [esi]
 	xor ecx, eax
@@ -3876,14 +3870,12 @@ vg_idea_cfb64_decrypt_final:
 	add ebx, 1
 	add esi, 1
 	sub ebp, 1
-	jne 25b
+	jne 24b
 	mov DWORD PTR [edi+156], esi
 	mov DWORD PTR [edi+160], ebp
-24:
-	jne 22b
-	jmp 21f
+23:
+	jne 21b
 20:
-21:
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [edi+164]
 	mov DWORD PTR [esi], eax

@@ -325,15 +325,13 @@ vg_blake2b_init_core:
 	sb t1, 190(a0)
 	sb t1, 191(a0)
 	addi t2, a0, 64
-22:
+21:
 	lbu t1, 0(a2)
 	sb t1, 0(t2)
 	addi a2, a2, 1
 	addi t2, t2, 1
 	addi a3, a3, -1
-	bnez a3, 22b
-	j 21f
+	bnez a3, 21b
 20:
-21:
 	ret
 	.option pop

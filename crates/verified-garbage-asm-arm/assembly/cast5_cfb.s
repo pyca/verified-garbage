@@ -35,7 +35,7 @@ vg_cast5_cfb64_encrypt:
 	str r9, [r8, #44]
 	cmp r7, #0
 	beq 20f
-22:
+21:
 	mov r0, r4
 	mov r1, r11
 	add r2, r8, #40
@@ -58,10 +58,8 @@ vg_cast5_cfb64_encrypt:
 	str r9, [r8, #44]
 	add r6, r6, #8
 	subs r7, r7, #1
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	ldr r9, [r8, #40]
 	str r9, [r5, #0]
 	ldr r9, [r8, #44]
@@ -80,7 +78,7 @@ vg_cast5_cfb64_encrypt:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #10
-23:
+22:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -91,7 +89,7 @@ vg_cast5_cfb64_encrypt:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 23b
+	bne 22b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -136,7 +134,7 @@ vg_cast5_cfb64_decrypt:
 	str r9, [r8, #44]
 	cmp r7, #0
 	beq 20f
-22:
+21:
 	ldr r9, [r6, #0]
 	str r9, [r8, #48]
 	ldr r9, [r6, #4]
@@ -163,10 +161,8 @@ vg_cast5_cfb64_decrypt:
 	str r9, [r8, #44]
 	add r6, r6, #8
 	subs r7, r7, #1
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	ldr r9, [r8, #40]
 	str r9, [r5, #0]
 	ldr r9, [r8, #44]
@@ -185,7 +181,7 @@ vg_cast5_cfb64_decrypt:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #10
-23:
+22:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -196,7 +192,7 @@ vg_cast5_cfb64_decrypt:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 23b
+	bne 22b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -241,7 +237,7 @@ vg_cast5_cfb64_encrypt_final:
 	str r9, [r8, #44]
 	cmp r7, #0
 	beq 20f
-22:
+21:
 	mov r0, r4
 	mov r1, r11
 	add r2, r8, #40
@@ -252,7 +248,7 @@ vg_cast5_cfb64_encrypt_final:
 	ldr r12, [sp], #8
 	lsr r9, r7, #3
 	cmp r9, #0
-	beq 23f
+	beq 22f
 	ldr r9, [r6, #0]
 	ldr r10, [r8, #40]
 	eor r9, r9, r10
@@ -267,10 +263,10 @@ vg_cast5_cfb64_encrypt_final:
 	str r9, [r8, #44]
 	add r6, r6, #8
 	subs r7, r7, #8
-	b 24f
-23:
+	b 23f
+22:
 	add r0, r8, #40
-25:
+24:
 	ldrb r9, [r6, #0]
 	ldrb r10, [r0, #0]
 	eor r9, r9, r10
@@ -278,12 +274,10 @@ vg_cast5_cfb64_encrypt_final:
 	add r0, r0, #1
 	add r6, r6, #1
 	subs r7, r7, #1
-	bne 25b
-24:
-	bne 22b
-	b 21f
+	bne 24b
+23:
+	bne 21b
 20:
-21:
 	ldr r9, [r8, #40]
 	str r9, [r5, #0]
 	ldr r9, [r8, #44]
@@ -302,7 +296,7 @@ vg_cast5_cfb64_encrypt_final:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #10
-26:
+25:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -313,7 +307,7 @@ vg_cast5_cfb64_encrypt_final:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 26b
+	bne 25b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -358,7 +352,7 @@ vg_cast5_cfb64_decrypt_final:
 	str r9, [r8, #44]
 	cmp r7, #0
 	beq 20f
-22:
+21:
 	mov r0, r4
 	mov r1, r11
 	add r2, r8, #40
@@ -369,7 +363,7 @@ vg_cast5_cfb64_decrypt_final:
 	ldr r12, [sp], #8
 	lsr r9, r7, #3
 	cmp r9, #0
-	beq 23f
+	beq 22f
 	ldr r9, [r6, #0]
 	str r9, [r8, #48]
 	ldr r9, [r6, #4]
@@ -388,10 +382,10 @@ vg_cast5_cfb64_decrypt_final:
 	str r9, [r8, #44]
 	add r6, r6, #8
 	subs r7, r7, #8
-	b 24f
-23:
+	b 23f
+22:
 	add r0, r8, #40
-25:
+24:
 	ldrb r9, [r6, #0]
 	ldrb r10, [r0, #0]
 	eor r9, r9, r10
@@ -399,12 +393,10 @@ vg_cast5_cfb64_decrypt_final:
 	add r0, r0, #1
 	add r6, r6, #1
 	subs r7, r7, #1
-	bne 25b
-24:
-	bne 22b
-	b 21f
+	bne 24b
+23:
+	bne 21b
 20:
-21:
 	ldr r9, [r8, #40]
 	str r9, [r5, #0]
 	ldr r9, [r8, #44]
@@ -423,7 +415,7 @@ vg_cast5_cfb64_decrypt_final:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #10
-26:
+25:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -434,7 +426,7 @@ vg_cast5_cfb64_decrypt_final:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 26b
+	bne 25b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]

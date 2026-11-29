@@ -24,9 +24,7 @@ vg_sm4_cbc_encrypt_chained:
 	mov rax, QWORD PTR [rdx+8]
 	xor rax, QWORD PTR [rsi+8]
 	mov QWORD PTR [rdx+8], rax
-	jmp 21f
 20:
-21:
 	mov rdx, rdx
 	mov r8, rcx
 	movabs r14, 71777214294589695
@@ -37,8 +35,8 @@ vg_sm4_cbc_encrypt_chained:
 	mov QWORD PTR [r9+400], r14
 	call {vg_sm4_table_encrypt}
 	test r8, r8
-	je 22f
-24:
+	je 21f
+22:
 	mov rax, QWORD PTR [rdx]
 	mov QWORD PTR [r9+768], rax
 	mov rax, QWORD PTR [rdx+8]
@@ -51,27 +49,23 @@ vg_sm4_cbc_encrypt_chained:
 	mov rax, QWORD PTR [r9+776]
 	mov QWORD PTR [rdx+8], rax
 	sub r8, 1
-	je 25f
+	je 23f
 	mov rax, QWORD PTR [rdx+16]
 	xor rax, QWORD PTR [r9+768]
 	mov QWORD PTR [rdx+16], rax
 	mov rax, QWORD PTR [rdx+24]
 	xor rax, QWORD PTR [r9+776]
 	mov QWORD PTR [rdx+24], rax
-	jmp 26f
-25:
-26:
+23:
 	add rdx, 16
 	test r8, r8
-	jne 24b
+	jne 22b
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+768]
 	mov QWORD PTR [rax], rbp
 	mov rbp, QWORD PTR [r9+776]
 	mov QWORD PTR [rax+8], rbp
-	jmp 23f
-22:
-23:
+21:
 	mov rbx, QWORD PTR [r9+3136]
 	mov rbp, QWORD PTR [r9+3144]
 	mov r12, QWORD PTR [r9+3152]
@@ -339,9 +333,7 @@ vg_sm4_cbc_decrypt_chained:
 	mov QWORD PTR [rsi], rbx
 	mov rbx, QWORD PTR [rax+8]
 	mov QWORD PTR [rsi+8], rbx
-	jmp 21f
 20:
-21:
 	mov rdx, rdx
 	mov r8, rcx
 	movabs r14, 71777214294589695
@@ -352,20 +344,20 @@ vg_sm4_cbc_decrypt_chained:
 	mov QWORD PTR [r9+400], r14
 	call {vg_sm4_table_decrypt}
 	test r8, r8
-	je 22f
-24:
+	je 21f
+22:
 	mov rcx, 16
 	cmp r8, 16
-	jb 25f
-	jmp 26f
-25:
+	jb 23f
+	jmp 24f
+23:
 	mov rcx, r8
-26:
+24:
 	mov rax, r9
 	add rax, 768
 	mov rbx, rdx
 	mov r10, rcx
-27:
+25:
 	mov rbp, QWORD PTR [rbx]
 	mov QWORD PTR [rax], rbp
 	mov rbp, QWORD PTR [rbx+8]
@@ -373,22 +365,22 @@ vg_sm4_cbc_decrypt_chained:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 27b
+	jne 25b
 	mov rdi, r9
 	mov rsi, 390
 	call {vg_sm4_crypt_prepared}
 	mov rcx, 16
 	cmp r8, 16
-	jb 28f
-	jmp 29f
-28:
+	jb 26f
+	jmp 27f
+26:
 	mov rcx, r8
-29:
+27:
 	mov rax, r9
 	add rax, 768
 	mov rbx, rdx
 	mov r10, rcx
-210:
+28:
 	mov rbp, QWORD PTR [rax]
 	xor rbp, QWORD PTR [r9+3184]
 	mov QWORD PTR [rax], rbp
@@ -406,13 +398,11 @@ vg_sm4_cbc_decrypt_chained:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 210b
+	jne 28b
 	mov rdx, rbx
 	sub r8, r10
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rbx, QWORD PTR [r9+3136]
 	mov rbp, QWORD PTR [r9+3144]
 	mov r12, QWORD PTR [r9+3152]

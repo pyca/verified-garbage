@@ -21,7 +21,7 @@ vg_aes_cfb128_encrypt:
 	or %r19, %r8, %r8
 	cmpldi %cr0, %r18, 0
 	beq %cr0, 20f
-22:
+21:
 	or %r3, %r14, %r14
 	or %r4, %r15, %r15
 	or %r5, %r16, %r16
@@ -43,10 +43,8 @@ vg_aes_cfb128_encrypt:
 	addi %r17, %r17, 16
 	addi %r18, %r18, -1
 	cmpldi %cr0, %r18, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r0, 2112(%r19)
 	ld %r14, 2064(%r19)
 	ld %r15, 2072(%r19)
@@ -96,8 +94,8 @@ vg_aes_cfb128_decrypt:
 	beq %cr0, 20f
 	rldicl %r9, %r18, 61, 3
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 22f
-24:
+	beq %cr0, 21f
+22:
 	ld %r9, 0(%r16)
 	std %r9, 0(%r19)
 	ld %r9, 8(%r16)
@@ -208,13 +206,11 @@ vg_aes_cfb128_decrypt:
 	addi %r18, %r18, -8
 	rldicl %r9, %r18, 61, 3
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 24b
-	b 23f
-22:
-23:
+	bne %cr0, 22b
+21:
 	cmpldi %cr0, %r18, 0
-	beq %cr0, 25f
-27:
+	beq %cr0, 23f
+24:
 	or %r3, %r14, %r14
 	or %r4, %r15, %r15
 	or %r5, %r16, %r16
@@ -240,13 +236,9 @@ vg_aes_cfb128_decrypt:
 	addi %r17, %r17, 16
 	addi %r18, %r18, -1
 	cmpldi %cr0, %r18, 0
-	bne %cr0, 27b
-	b 26f
-25:
-26:
-	b 21f
+	bne %cr0, 24b
+23:
 20:
-21:
 	ld %r0, 2112(%r19)
 	ld %r14, 2064(%r19)
 	ld %r15, 2072(%r19)
@@ -309,7 +301,7 @@ vg_aes_cfb128_encrypt_final:
 	or %r7, %r19, %r19
 	bl {vg_aes_encrypt_blocks}
 	or %r8, %r16, %r16
-22:
+21:
 	lbz %r9, 0(%r31)
 	lbz %r10, 0(%r8)
 	xor %r9, %r9, %r10
@@ -318,10 +310,8 @@ vg_aes_cfb128_encrypt_final:
 	addi %r31, %r31, 1
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r0, 0(%r20)
 	ld %r14, 8(%r20)
 	ld %r15, 16(%r20)
@@ -397,7 +387,7 @@ vg_aes_cfb128_decrypt_final:
 	or %r7, %r19, %r19
 	bl {vg_aes_encrypt_blocks}
 	or %r8, %r16, %r16
-22:
+21:
 	lbz %r9, 0(%r31)
 	lbz %r10, 0(%r8)
 	xor %r9, %r9, %r10
@@ -406,10 +396,8 @@ vg_aes_cfb128_decrypt_final:
 	addi %r31, %r31, 1
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r0, 0(%r20)
 	ld %r14, 8(%r20)
 	ld %r15, 16(%r20)

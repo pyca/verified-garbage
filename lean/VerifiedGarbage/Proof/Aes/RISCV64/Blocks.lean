@@ -92,10 +92,10 @@ theorem statesAt_of_ecbInv {m₀ m : Mem} {D : Addr} {n : Nat} {F : Nat → Spec
 and the key loop's. -/
 theorem notKeyWrites : ∀ r ∈ [Reg.ra, .a3, .a4, .a5], r ∉ keyWrites := by decide
 
-theorem correct_blocks {crypt4 : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
+theorem correct_blocks {unified : Bool} {crypt4 : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
     (hcr : CryptOk crypt4 f) {s₀ : State}
     (hp : (Proof.Aes.blocksRISCV64 f).pre s₀) :
-    WP isa (blocks crypt4) s₀ fun s' =>
+    WP isa (blocks unified crypt4) s₀ fun s' =>
       (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (Proof.Aes.blocksRISCV64 f).post s₀ s' := by
   obtain ⟨hrd, hwr, dSD, dSS, dDS, hwrap, hR⟩ := hp
@@ -189,7 +189,7 @@ theorem correct_blocks {crypt4 : Prog isa} {f : Nat → List Byte → Spec.Aes.S
       frame := Frame.refl _ _
       done := fun i h1 h2 => absurd h2 (by omega_arith) }
   -- The key loop.
-  refine WP.seq (WP.mono (fkLoop_ok hk hi₃) fun s₄ d₄ => ?_)
+  refine WP.seq (WP.mono (fkLoopWith_ok (wide := unified) hk hi₃) fun s₄ d₄ => ?_)
   refine WP.seq ?_
   unfold keyDone
   refine wp_addi (imm := 64) (by decide) fun s₅ u₅ => WP.block_nil ?_
@@ -245,14 +245,16 @@ theorem correct_blocks {crypt4 : Prog isa} {f : Nat → List Byte → Spec.Aes.S
         ⟨by omega_arith, by rw [a3₅]; simp, by rw [a4₅]; simp [n], hb₅, hK0, rfl, rfl, rfl, rfl,
           Frame.refl _ _, data₅⟩
       -- By doublewords if the data is aligned.
-      unfold groups
-      refine WP.seq (wp_andi (imm := 7) (by decide) fun s₆ u₆ => WP.block_nil ?_)
-      obtain hi₆ := hi₅.of_t0 u₆
-      obtain ev : isa.eval (.zero t0) s₆ = some (decide (D.toNat % 8 = 0)) := by
-        rw [Steps.eval_zero, u₆.gpr, a3₅, and7, Steps.ofNat_beq_zero (by omega_using [])]
-      exact WP.ite (decide (D.toNat % 8 = 0)) ev
-        (fun h => ecbGroups_ok hcr hs (fun _ => by simpa using h) hi₆)
-        (fun _ => ecbGroups_ok hcr hs (fun h => Bool.noConfusion h) hi₆)
+      cases unified
+      · simp only [groups, Bool.false_eq_true, ↓reduceIte]
+        refine WP.seq (wp_andi (imm := 7) (by decide) fun s₆ u₆ => WP.block_nil ?_)
+        obtain hi₆ := hi₅.of_t0 u₆
+        obtain ev : isa.eval (.zero t0) s₆ = some (decide (D.toNat % 8 = 0)) := by
+          rw [Steps.eval_zero, u₆.gpr, a3₅, and7, Steps.ofNat_beq_zero (by omega_using [])]
+        exact WP.ite (decide (D.toNat % 8 = 0)) ev
+          (fun h => ecbGroups_ok hcr hs (fun e => by cases e; simpa using h) hi₆)
+          (fun _ => ecbGroups_ok hcr hs (by simp) hi₆)
+      · exact ecbGroups_ok hcr hs (by simp) hi₅
   -- The epilogue.
   obtain sv : Spill.Saved b s₂.gpr savedOffs s₆.mem := by
     obtain dS : ∀ r ∈ [(⟨b + BitVec.ofNat 64 416, 48⟩ : Region), ⟨b + BitVec.ofNat 64 512, 96⟩],

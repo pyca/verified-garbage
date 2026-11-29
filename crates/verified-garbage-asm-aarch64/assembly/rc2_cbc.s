@@ -15,7 +15,7 @@ vg_rc2_cbc_encrypt_chained:
 	add x1, x2, #0
 	add x2, x4, #0
 	cbz x24, 20f
-22:
+21:
 	ldr x8, [x1, #0]
 	ldr x9, [x23, #0]
 	eor x8, x8, x9
@@ -25,10 +25,8 @@ vg_rc2_cbc_encrypt_chained:
 	str x8, [x23, #0]
 	add x1, x1, #8
 	sub x24, x24, #1
-	cbnz x24, 22b
-	b 21f
+	cbnz x24, 21b
 20:
-21:
 	ldr x23, [x2, #264]
 	ldr x24, [x2, #272]
 	ldr x30, [x2, #280]
@@ -109,7 +107,7 @@ vg_rc2_cbc_decrypt_chained:
 	movz x9, #65535, lsl #0
 	dup v6.4s, w9
 	ldr x11, [x23, #0]
-22:
+21:
 	ldr q0, [x1, #0]
 	ldr q1, [x1, #16]
 	ldr q2, [x1, #32]
@@ -1580,15 +1578,13 @@ vg_rc2_cbc_decrypt_chained:
 	str q3, [x1, #48]
 	add x1, x1, #64
 	sub x10, x10, #1
-	cbnz x10, 22b
+	cbnz x10, 21b
 	str x11, [x23, #0]
-	b 21f
 20:
-21:
 	lsl x24, x24, #61
 	lsr x24, x24, #61
-	cbz x24, 23f
-25:
+	cbz x24, 22f
+23:
 	ldr x8, [x1, #0]
 	str x8, [x2, #256]
 	bl {vg_rc2_decrypt_block}
@@ -1600,10 +1596,8 @@ vg_rc2_cbc_decrypt_chained:
 	str x8, [x23, #0]
 	add x1, x1, #8
 	sub x24, x24, #1
-	cbnz x24, 25b
-	b 24f
-23:
-24:
+	cbnz x24, 23b
+22:
 	ldr x23, [x2, #264]
 	ldr x24, [x2, #272]
 	ldr x30, [x2, #280]

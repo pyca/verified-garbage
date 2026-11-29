@@ -34,7 +34,7 @@ vg_camellia_ofb:
 	ldr x6, [x19, #8]
 	str x6, [x5, #776]
 	cbz x24, 20f
-22:
+21:
 	add x20, x30, #0
 	add x0, x26, #0
 	add x1, x5, #0
@@ -52,10 +52,8 @@ vg_camellia_ofb:
 	str x6, [x23, #8]
 	add x23, x23, #16
 	sub x24, x24, #1
-	cbnz x24, 22b
-	b 21f
+	cbnz x24, 21b
 20:
-21:
 	ldr x6, [x5, #768]
 	str x6, [x19, #0]
 	ldr x6, [x5, #776]
@@ -347,7 +345,7 @@ vg_camellia_ofb_final:
 	ldr x6, [x19, #8]
 	str x6, [x5, #776]
 	cbz x24, 20f
-22:
+21:
 	add x20, x30, #0
 	add x0, x26, #0
 	add x1, x5, #0
@@ -356,7 +354,7 @@ vg_camellia_ofb_final:
 	add x5, x22, #0
 	add x30, x20, #0
 	lsr x8, x24, #4
-	cbz x8, 23f
+	cbz x8, 22f
 	ldr x6, [x23, #0]
 	ldr x7, [x5, #768]
 	eor x6, x6, x7
@@ -367,10 +365,10 @@ vg_camellia_ofb_final:
 	str x6, [x23, #8]
 	add x23, x23, #16
 	sub x24, x24, #16
-	b 24f
-23:
+	b 23f
+22:
 	add x9, x5, #768
-25:
+24:
 	ldrb w6, [x9, #0]
 	ldrb w7, [x23, #0]
 	eor x7, x7, x6
@@ -378,12 +376,10 @@ vg_camellia_ofb_final:
 	add x9, x9, #1
 	add x23, x23, #1
 	sub x24, x24, #1
-	cbnz x24, 25b
-24:
-	cbnz x24, 22b
-	b 21f
+	cbnz x24, 24b
+23:
+	cbnz x24, 21b
 20:
-21:
 	ldr x6, [x5, #768]
 	str x6, [x19, #0]
 	ldr x6, [x5, #776]

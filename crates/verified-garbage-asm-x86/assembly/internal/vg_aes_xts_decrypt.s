@@ -27,8 +27,8 @@ vg_aes_xts_decrypt:
 	pxor xmm7, xmm5
 	movdqu xmm0, XMMWORD PTR [ebx]
 	cmp edi, 8
-	jb 22f
-24:
+	jb 21f
+22:
 	movdqa xmm4, xmm0
 	movdqu xmm1, XMMWORD PTR [esi]
 	pxor xmm1, xmm4
@@ -109,13 +109,11 @@ vg_aes_xts_decrypt:
 	add esi, 128
 	sub edi, 8
 	cmp edi, 8
-	jae 24b
-	jmp 23f
-22:
-23:
+	jae 22b
+21:
 	test edi, edi
-	je 25f
-27:
+	je 23f
+24:
 	movdqu xmm1, XMMWORD PTR [esi]
 	pxor xmm1, xmm0
 	movdqu XMMWORD PTR [esi], xmm1
@@ -127,10 +125,8 @@ vg_aes_xts_decrypt:
 	pxor xmm0, xmm2
 	add esi, 16
 	sub edi, 1
-	jne 27b
-	jmp 26f
-25:
-26:
+	jne 24b
+23:
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, DWORD PTR [esp+16]
@@ -160,8 +156,8 @@ vg_aes_xts_decrypt:
 	pxor xmm7, xmm5
 	movdqu xmm0, XMMWORD PTR [ebx]
 	cmp edi, 8
-	jb 28f
-210:
+	jb 25f
+26:
 	movdqa xmm4, xmm0
 	movdqu xmm1, XMMWORD PTR [esi]
 	pxor xmm1, xmm4
@@ -242,13 +238,11 @@ vg_aes_xts_decrypt:
 	add esi, 128
 	sub edi, 8
 	cmp edi, 8
-	jae 210b
-	jmp 29f
-28:
-29:
+	jae 26b
+25:
 	test edi, edi
-	je 211f
-213:
+	je 27f
+28:
 	movdqu xmm1, XMMWORD PTR [esi]
 	pxor xmm1, xmm0
 	movdqu XMMWORD PTR [esi], xmm1
@@ -260,14 +254,10 @@ vg_aes_xts_decrypt:
 	pxor xmm0, xmm2
 	add esi, 16
 	sub edi, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 28b
+27:
 	movdqu XMMWORD PTR [ebx], xmm0
-	jmp 21f
 20:
-21:
 	mov eax, DWORD PTR [esp+24]
 	mov ebx, DWORD PTR [eax+2064]
 	mov esi, DWORD PTR [eax+2068]

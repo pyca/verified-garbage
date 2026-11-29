@@ -196,16 +196,14 @@ add r2, r12, #40
 sub r2, r2, r3
 cmp r3, #0
 beq 22f
-24:
+23:
 ldrb r12, [r1, #0]
 strb r12, [r2, #0]
 add r1, r1, #1
 add r2, r2, #1
 subs r3, r3, #1
-bne 24b
-b 23f
+bne 23b
 22:
-23:
 21:
 ldr r1, [sp, #4]
 ldr r2, [r1, #76]
@@ -318,7 +316,7 @@ add r10, pc
 3:
 mov r9, r12
 mov r11, #17
-25:
+24:
 sub r11, r11, #1
 ldr r4, [r10, #0]
 ldr r5, [r10, #4]
@@ -343,12 +341,12 @@ str r5, [r9, #100]
 add r10, r10, #40
 add r9, r9, #40
 cmp r11, #0
-bne 25b
+bne 24b
 mov r4, #0
 sub r4, r4, #1
 str r4, [r12, #1824]
 mov r11, #40
-26:
+25:
 sub r11, r11, #1
 add r4, r12, r11
 ldrb r4, [r4, #1304]
@@ -378,9 +376,9 @@ lsr r7, r4, #7
 and r7, r7, #1
 strb r7, [r5, #7]
 cmp r11, #0
-bne 26b
+bne 25b
 mov r11, #40
-27:
+26:
 sub r11, r11, #1
 add r4, r12, r11
 ldrb r4, [r4, #544]
@@ -410,9 +408,9 @@ lsr r7, r4, #7
 and r7, r7, #1
 strb r7, [r5, #327]
 cmp r11, #0
-bne 27b
+bne 26b
 mov r11, #40
-28:
+27:
 sub r11, r11, #1
 add r4, r12, r11
 ldrb r4, [r4, #584]
@@ -442,7 +440,7 @@ lsr r7, r4, #7
 and r7, r7, #1
 strb r7, [r5, #647]
 cmp r11, #0
-bne 28b
+bne 27b
 add r6, r2, #40
 ldr r4, [r6, #36]
 rev r4, r4
@@ -1486,7 +1484,7 @@ str r4, [r12, #1256]
 ldr r4, [r12, #540]
 str r4, [r12, #1260]
 mov r11, #320
-29:
+28:
 sub r11, r11, #1
 mov r10, lr
 mov r0, r12
@@ -1568,7 +1566,7 @@ and r5, r5, r10
 eor r4, r4, r5
 str r4, [r12, #1260]
 cmp r11, #0
-bne 29b
+bne 28b
 mov r10, lr
 mov r0, r12
 movw r1, #1664
@@ -1632,7 +1630,7 @@ str r4, [r12, #1336]
 ldr r4, [r12, #1460]
 str r4, [r12, #1340]
 mov r11, #40
-210:
+29:
 sub r11, r11, #1
 add r4, r12, r11
 ldrb r4, [r4, #1304]
@@ -1662,7 +1660,7 @@ lsr r7, r4, #7
 and r7, r7, #1
 strb r7, [r5, #7]
 cmp r11, #0
-bne 210b
+bne 29b
 ldr r4, [r12, #384]
 str r4, [r12, #3272]
 ldr r4, [r12, #388]
@@ -1854,14 +1852,14 @@ movw r4, #47327
 movt r4, #11425
 str r4, [r12, #740]
 mov r11, #46
-211:
+210:
 sub r11, r11, #1
 mov r4, #7
 mul r4, r4, r11
 add r4, r12, r4
 add r4, r4, #4096
 cmp r11, #45
-beq 212f
+beq 211f
 mov r9, #0
 add r9, r9, r9
 ldrb r5, [r4, #6]
@@ -1884,8 +1882,8 @@ add r9, r9, r5
 add r9, r9, r9
 ldrb r5, [r4, #0]
 add r9, r9, r5
-b 213f
-212:
+b 212f
+211:
 mov r9, #0
 add r9, r9, r9
 ldrb r5, [r4, #4]
@@ -1902,7 +1900,7 @@ add r9, r9, r5
 add r9, r9, r9
 ldrb r5, [r4, #0]
 add r9, r9, r5
-213:
+212:
 sub r9, r9, #64
 lsr r4, r9, #31
 mov r5, #0
@@ -1978,7 +1976,7 @@ movw r4, #0
 movt r4, #0
 str r4, [r12, #3348]
 mov r7, #1
-214:
+213:
 eor r10, r9, r7
 sub r10, r10, #1
 lsr r10, r10, #31
@@ -2107,7 +2105,7 @@ str r4, [r12, #3348]
 add r8, r8, #80
 add r7, r7, #1
 cmp r7, #65
-bne 214b
+bne 213b
 movw r4, #53721
 movt r4, #3660
 str r4, [r12, #3352]
@@ -2271,18 +2269,18 @@ movw r3, #3312
 bl {vg_brainpoolp320r1_sub_mod_p}
 mov lr, r10
 cmp r11, #45
-beq 215f
+beq 214f
 mov r4, #7
 mul r4, r4, r11
 add r4, r12, r4
 add r4, r4, #4096
 ldrb r4, [r4, #6]
 sub r10, r4, #1
-b 216f
-215:
+b 215f
+214:
 movw r10, #65535
 movt r10, #65535
-216:
+215:
 ldr r4, [r12, #3312]
 ldr r5, [r12, #864]
 eor r5, r5, r4
@@ -2468,7 +2466,7 @@ str r4, [r12, #736]
 ldr r4, [r12, #3148]
 str r4, [r12, #740]
 cmp r11, #0
-bne 211b
+bne 210b
 ldr r4, [r12, #624]
 str r4, [r12, #1704]
 ldr r4, [r12, #628]
@@ -3044,7 +3042,7 @@ str r4, [r12, #1256]
 ldr r4, [r12, #300]
 str r4, [r12, #1260]
 mov r11, #320
-217:
+216:
 sub r11, r11, #1
 mov r10, lr
 mov r0, r12
@@ -3126,7 +3124,7 @@ and r5, r5, r10
 eor r4, r4, r5
 str r4, [r12, #1260]
 cmp r11, #0
-bne 217b
+bne 216b
 mov r10, lr
 mov r0, r12
 movw r1, #1424
@@ -3230,7 +3228,7 @@ sub sp, sp, #96
 add r12, sp, #0
 mov r2, #0
 mov r3, #3
-218:
+217:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -3241,7 +3239,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 218b
+bne 217b
 add sp, sp, #96
 mov r1, #0
 mov r2, #0
@@ -3460,16 +3458,14 @@ add r2, r12, #40
 sub r2, r2, r3
 cmp r3, #0
 beq 22f
-24:
+23:
 ldrb r12, [r1, #0]
 strb r12, [r2, #0]
 add r1, r1, #1
 add r2, r2, #1
 subs r3, r3, #1
-bne 24b
-b 23f
+bne 23b
 22:
-23:
 21:
 ldr r1, [sp, #4]
 ldr r2, [r1, #76]
@@ -3582,7 +3578,7 @@ add r10, pc
 3:
 mov r9, r12
 mov r11, #17
-25:
+24:
 sub r11, r11, #1
 ldr r4, [r10, #0]
 ldr r5, [r10, #4]
@@ -3607,12 +3603,12 @@ str r5, [r9, #100]
 add r10, r10, #40
 add r9, r9, #40
 cmp r11, #0
-bne 25b
+bne 24b
 mov r4, #0
 sub r4, r4, #1
 str r4, [r12, #1824]
 mov r11, #40
-26:
+25:
 sub r11, r11, #1
 add r4, r12, r11
 ldrb r4, [r4, #1304]
@@ -3642,9 +3638,9 @@ lsr r7, r4, #7
 and r7, r7, #1
 strb r7, [r5, #7]
 cmp r11, #0
-bne 26b
+bne 25b
 mov r11, #40
-27:
+26:
 sub r11, r11, #1
 add r4, r12, r11
 ldrb r4, [r4, #544]
@@ -3674,9 +3670,9 @@ lsr r7, r4, #7
 and r7, r7, #1
 strb r7, [r5, #327]
 cmp r11, #0
-bne 27b
+bne 26b
 mov r11, #40
-28:
+27:
 sub r11, r11, #1
 add r4, r12, r11
 ldrb r4, [r4, #584]
@@ -3706,7 +3702,7 @@ lsr r7, r4, #7
 and r7, r7, #1
 strb r7, [r5, #647]
 cmp r11, #0
-bne 28b
+bne 27b
 add r6, r2, #40
 ldr r4, [r6, #36]
 rev r4, r4
@@ -4750,7 +4746,7 @@ str r4, [r12, #1256]
 ldr r4, [r12, #540]
 str r4, [r12, #1260]
 mov r11, #320
-29:
+28:
 sub r11, r11, #1
 mov r10, lr
 mov r0, r12
@@ -4832,7 +4828,7 @@ and r5, r5, r10
 eor r4, r4, r5
 str r4, [r12, #1260]
 cmp r11, #0
-bne 29b
+bne 28b
 mov r10, lr
 mov r0, r12
 movw r1, #1664
@@ -4896,7 +4892,7 @@ str r4, [r12, #1336]
 ldr r4, [r12, #1460]
 str r4, [r12, #1340]
 mov r11, #40
-210:
+29:
 sub r11, r11, #1
 add r4, r12, r11
 ldrb r4, [r4, #1304]
@@ -4926,7 +4922,7 @@ lsr r7, r4, #7
 and r7, r7, #1
 strb r7, [r5, #7]
 cmp r11, #0
-bne 210b
+bne 29b
 ldr r4, [r12, #384]
 str r4, [r12, #3272]
 ldr r4, [r12, #388]
@@ -5118,14 +5114,14 @@ movw r4, #47327
 movt r4, #11425
 str r4, [r12, #740]
 mov r11, #46
-211:
+210:
 sub r11, r11, #1
 mov r4, #7
 mul r4, r4, r11
 add r4, r12, r4
 add r4, r4, #4096
 cmp r11, #45
-beq 212f
+beq 211f
 mov r9, #0
 add r9, r9, r9
 ldrb r5, [r4, #6]
@@ -5148,8 +5144,8 @@ add r9, r9, r5
 add r9, r9, r9
 ldrb r5, [r4, #0]
 add r9, r9, r5
-b 213f
-212:
+b 212f
+211:
 mov r9, #0
 add r9, r9, r9
 ldrb r5, [r4, #4]
@@ -5166,7 +5162,7 @@ add r9, r9, r5
 add r9, r9, r9
 ldrb r5, [r4, #0]
 add r9, r9, r5
-213:
+212:
 sub r9, r9, #64
 lsr r4, r9, #31
 mov r5, #0
@@ -5242,7 +5238,7 @@ movw r4, #0
 movt r4, #0
 str r4, [r12, #3348]
 mov r7, #1
-214:
+213:
 eor r10, r9, r7
 sub r10, r10, #1
 lsr r10, r10, #31
@@ -5371,7 +5367,7 @@ str r4, [r12, #3348]
 add r8, r8, #80
 add r7, r7, #1
 cmp r7, #65
-bne 214b
+bne 213b
 movw r4, #53721
 movt r4, #3660
 str r4, [r12, #3352]
@@ -5535,18 +5531,18 @@ movw r3, #3312
 bl {vg_brainpoolp320r1_sub_mod_p_umaal}
 mov lr, r10
 cmp r11, #45
-beq 215f
+beq 214f
 mov r4, #7
 mul r4, r4, r11
 add r4, r12, r4
 add r4, r4, #4096
 ldrb r4, [r4, #6]
 sub r10, r4, #1
-b 216f
-215:
+b 215f
+214:
 movw r10, #65535
 movt r10, #65535
-216:
+215:
 ldr r4, [r12, #3312]
 ldr r5, [r12, #864]
 eor r5, r5, r4
@@ -5732,7 +5728,7 @@ str r4, [r12, #736]
 ldr r4, [r12, #3148]
 str r4, [r12, #740]
 cmp r11, #0
-bne 211b
+bne 210b
 ldr r4, [r12, #624]
 str r4, [r12, #1704]
 ldr r4, [r12, #628]
@@ -6308,7 +6304,7 @@ str r4, [r12, #1256]
 ldr r4, [r12, #300]
 str r4, [r12, #1260]
 mov r11, #320
-217:
+216:
 sub r11, r11, #1
 mov r10, lr
 mov r0, r12
@@ -6390,7 +6386,7 @@ and r5, r5, r10
 eor r4, r4, r5
 str r4, [r12, #1260]
 cmp r11, #0
-bne 217b
+bne 216b
 mov r10, lr
 mov r0, r12
 movw r1, #1424
@@ -6494,7 +6490,7 @@ sub sp, sp, #96
 add r12, sp, #0
 mov r2, #0
 mov r3, #3
-218:
+217:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -6505,7 +6501,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 218b
+bne 217b
 add sp, sp, #96
 mov r1, #0
 mov r2, #0

@@ -117,17 +117,17 @@ mov r4, #0
 ldr r12, [sp, #8]
 cmp r12, #0
 beq 23f
-25:
+24:
 mov r8, #0
 movw r9, #80
-26:
+25:
 add r2, r11, r8
 ldrb r12, [r2, #580]
 add r2, r11, r8
 strb r12, [r2, #660]
 add r8, r8, #1
 subs r9, r9, #1
-bne 26b
+bne 25b
 movw r12, #660
 add r0, r11, r12
 movw r12, #788
@@ -153,14 +153,14 @@ bl {vg_hmac_md5_finalize_scratch}
 ldr r12, [sp], #8
 mov r8, #0
 movw r9, #16
-27:
+26:
 add r2, r11, r8
 ldrb r12, [r2, #740]
 add r2, r11, r8
 strb r12, [r2, #756]
 add r8, r8, #1
 subs r9, r9, #1
-bne 27b
+bne 26b
 movw r12, #420
 add r0, r11, r12
 movw r12, #740
@@ -179,22 +179,20 @@ subs r12, r9, #16
 mov r12, #0
 adc r12, r12, #0
 cmp r12, #0
-beq 28f
+beq 27f
 movw r9, #16
-b 29f
-28:
-29:
+27:
 ldr r10, [sp, #4]
 add r10, r10, r4
 mov r8, #0
-210:
+28:
 add r2, r11, r8
 ldrb r12, [r2, #756]
 add r2, r10, r8
 strb r12, [r2, #0]
 add r8, r8, #1
 subs r9, r9, #1
-bne 210b
+bne 28b
 add r4, r4, r8
 ldr r12, [r11, #788]
 rev r12, r12
@@ -203,10 +201,8 @@ rev r12, r12
 str r12, [r11, #788]
 ldr r12, [sp, #8]
 cmp r4, r12
-bne 25b
-b 24f
+bne 24b
 23:
-24:
 ldr r4, [r11, #384]
 ldr r5, [r11, #388]
 ldr r6, [r11, #392]
@@ -221,7 +217,7 @@ sub sp, sp, #1088
 add r12, sp, #0
 mov r2, #0
 mov r3, #34
-211:
+29:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -232,7 +228,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 211b
+bne 29b
 add sp, sp, #1088
 mov r0, #0
 mov r1, #0

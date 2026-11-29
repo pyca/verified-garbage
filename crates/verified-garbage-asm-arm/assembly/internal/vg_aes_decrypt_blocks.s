@@ -141,20 +141,20 @@ vg_aes_decrypt_blocks:
 	lsr r11, lr, #4
 	cmp r11, #0
 	beq 27f
-29:
+28:
 	str r10, [r8, #180]
 	str r11, [r8, #184]
 	str r12, [r8, #188]
 	mov r9, r12
 	lsr lr, r11, #1
 	cmp lr, #0
-	bne 210f
+	bne 29f
 	ldr r0, [r10, #0]
 	ldr r2, [r10, #4]
 	ldr r4, [r10, #8]
 	ldr r6, [r10, #12]
-	b 211f
-210:
+	b 210f
+29:
 	ldr r0, [r10, #0]
 	ldr r2, [r10, #4]
 	ldr r4, [r10, #8]
@@ -163,13 +163,13 @@ vg_aes_decrypt_blocks:
 	ldr r3, [r10, #20]
 	ldr r5, [r10, #24]
 	ldr r7, [r10, #28]
-211:
+210:
 	sub r10, r9, r8
 	and r10, r10, #64
 	cmp r10, #0
-	bne 212f
-	b 213f
-212:
+	bne 211f
+	b 212f
+211:
 	movw r11, #65280
 	movt r11, #65280
 	eor r10, r0, r4
@@ -188,7 +188,7 @@ vg_aes_decrypt_blocks:
 	and r10, r10, r11
 	eor r3, r3, r10
 	eor r7, r7, r10
-213:
+212:
 	movw r11, #3855
 	movt r11, #3855
 	eor r10, r4, r0, lsr #4
@@ -261,15 +261,15 @@ vg_aes_decrypt_blocks:
 	eor r6, r6, r10
 	ldr r10, [r9, #28]
 	eor r7, r7, r10
-214:
+213:
 	ldr r9, [r8, #124]
 	ldr r10, [r8, #188]
 	sub r10, r9, r10
 	and r10, r10, #64
 	cmp r10, #0
-	beq 215f
-	b 216f
-215:
+	beq 214f
+	b 215f
+214:
 	eor lr, r7, r6
 	eor r12, r5, r4
 	eor r1, r12, r1
@@ -771,7 +771,7 @@ vg_aes_decrypt_blocks:
 	eor r7, r7, r11, ror #12
 	eor r6, r6, r7, ror #16
 	eor r7, r7, r12
-216:
+215:
 	eor lr, r7, r6
 	eor r12, r5, r4
 	eor r1, r12, r1
@@ -1184,7 +1184,7 @@ vg_aes_decrypt_blocks:
 	ldr r9, [r8, #124]
 	ldr r10, [r8, #188]
 	cmp r9, r10
-	beq 217f
+	beq 216f
 	ldr r10, [r9, #0]
 	eor r1, r1, r10
 	ldr r10, [r9, #4]
@@ -1250,8 +1250,8 @@ vg_aes_decrypt_blocks:
 	eor r7, r7, r7, ror #8
 	eor r6, r6, r7, ror #16
 	eor r7, r7, r12
-	b 218f
-217:
+	b 217f
+216:
 	ldr r10, [r9, #0]
 	eor r0, r1, r10
 	ldr r10, [r9, #4]
@@ -1322,21 +1322,21 @@ vg_aes_decrypt_blocks:
 	and r10, r10, r11
 	eor r7, r7, r10
 	eor r6, r6, r10, ror #31
-218:
-	bne 214b
+217:
+	bne 213b
 	ldr r10, [r8, #180]
 	ldr r11, [r8, #184]
 	ldr r12, [r8, #188]
 	lsr r9, r11, #1
 	cmp r9, #0
-	bne 219f
+	bne 218f
 	str r0, [r10, #0]
 	str r2, [r10, #4]
 	str r4, [r10, #8]
 	str r6, [r10, #12]
 	mov r11, #0
-	b 220f
-219:
+	b 219f
+218:
 	str r0, [r10, #0]
 	str r2, [r10, #4]
 	str r4, [r10, #8]
@@ -1347,12 +1347,10 @@ vg_aes_decrypt_blocks:
 	str r7, [r10, #28]
 	add r10, r10, #32
 	sub r11, r11, #2
-220:
+219:
 	cmp r11, #0
-	bne 29b
-	b 28f
+	bne 28b
 27:
-28:
 	ldr r12, [sp, #0]
 	ldr r4, [r12, #128]
 	ldr r5, [r12, #132]

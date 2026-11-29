@@ -21,7 +21,7 @@ vg_aes_cfb8_encrypt:
 	or %r19, %r8, %r8
 	cmpldi %cr0, %r18, 0
 	beq %cr0, 20f
-22:
+21:
 	ld %r9, 0(%r16)
 	std %r9, 2048(%r19)
 	ld %r9, 8(%r16)
@@ -49,10 +49,8 @@ vg_aes_cfb8_encrypt:
 	addi %r17, %r17, 1
 	addi %r18, %r18, -1
 	cmpldi %cr0, %r18, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r0, 2112(%r19)
 	ld %r14, 2064(%r19)
 	ld %r15, 2072(%r19)
@@ -100,7 +98,7 @@ vg_aes_cfb8_decrypt:
 	or %r19, %r8, %r8
 	cmpldi %cr0, %r18, 0
 	beq %cr0, 20f
-22:
+21:
 	ld %r9, 0(%r16)
 	std %r9, 2048(%r19)
 	ld %r9, 8(%r16)
@@ -128,10 +126,8 @@ vg_aes_cfb8_decrypt:
 	addi %r17, %r17, 1
 	addi %r18, %r18, -1
 	cmpldi %cr0, %r18, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r0, 2112(%r19)
 	ld %r14, 2064(%r19)
 	ld %r15, 2072(%r19)

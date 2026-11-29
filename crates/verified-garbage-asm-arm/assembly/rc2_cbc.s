@@ -23,7 +23,7 @@ vg_rc2_cbc_encrypt_chained:
 	mov r2, r12
 	cmp r5, #0
 	beq 20f
-22:
+21:
 	ldr r12, [r1, #0]
 	ldr r3, [r1, #4]
 	ldr r6, [r4, #0]
@@ -40,10 +40,8 @@ vg_rc2_cbc_encrypt_chained:
 	add r1, r1, #8
 	sub r5, r5, #1
 	cmp r5, #0
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	ldr r4, [r2, #264]
 	ldr r5, [r2, #268]
 	ldr r6, [r2, #272]
@@ -54,7 +52,7 @@ vg_rc2_cbc_encrypt_chained:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #16
-23:
+22:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -65,7 +63,7 @@ vg_rc2_cbc_encrypt_chained:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 23b
+	bne 22b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -98,7 +96,7 @@ vg_rc2_cbc_decrypt_chained:
 	mov r2, r12
 	cmp r5, #0
 	beq 20f
-22:
+21:
 	ldr r12, [r1, #0]
 	ldr r3, [r1, #4]
 	str r12, [r2, #256]
@@ -119,10 +117,8 @@ vg_rc2_cbc_decrypt_chained:
 	add r1, r1, #8
 	sub r5, r5, #1
 	cmp r5, #0
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	ldr r4, [r2, #264]
 	ldr r5, [r2, #268]
 	ldr r6, [r2, #272]
@@ -133,7 +129,7 @@ vg_rc2_cbc_decrypt_chained:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #16
-23:
+22:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -144,7 +140,7 @@ vg_rc2_cbc_decrypt_chained:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 23b
+	bne 22b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]

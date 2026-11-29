@@ -20,7 +20,7 @@ vg_aes_ofb_aesni_core:
 	mov ebp, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+12]
 	movdqu xmm0, XMMWORD PTR [edx]
-22:
+21:
 	movdqu xmm6, XMMWORD PTR [eax]
 	pxor xmm0, xmm6
 	movdqu xmm6, XMMWORD PTR [eax+16]
@@ -42,40 +42,38 @@ vg_aes_ofb_aesni_core:
 	movdqu xmm6, XMMWORD PTR [eax+144]
 	aesenc xmm0, xmm6
 	cmp ecx, 10
-	je 23f
+	je 22f
 	movdqu xmm6, XMMWORD PTR [eax+160]
 	aesenc xmm0, xmm6
 	movdqu xmm6, XMMWORD PTR [eax+176]
 	aesenc xmm0, xmm6
 	cmp ecx, 12
-	je 25f
+	je 24f
 	movdqu xmm6, XMMWORD PTR [eax+192]
 	aesenc xmm0, xmm6
 	movdqu xmm6, XMMWORD PTR [eax+208]
 	aesenc xmm0, xmm6
 	movdqu xmm6, XMMWORD PTR [eax+224]
 	aesenclast xmm0, xmm6
-	jmp 26f
-25:
+	jmp 25f
+24:
 	movdqu xmm6, XMMWORD PTR [eax+192]
 	aesenclast xmm0, xmm6
-26:
-	jmp 24f
-23:
+25:
+	jmp 23f
+22:
 	movdqu xmm6, XMMWORD PTR [eax+160]
 	aesenclast xmm0, xmm6
-24:
+23:
 	movdqu xmm1, XMMWORD PTR [esi]
 	pxor xmm1, xmm0
 	movdqu XMMWORD PTR [esi], xmm1
 	add esi, 16
 	sub ebp, 1
-	jne 22b
+	jne 21b
 	mov edx, DWORD PTR [esp+12]
 	movdqu XMMWORD PTR [edx], xmm0
-	jmp 21f
 20:
-21:
 	mov eax, DWORD PTR [esp+24]
 	mov ebx, DWORD PTR [eax+2064]
 	mov esi, DWORD PTR [eax+2068]

@@ -115,7 +115,7 @@ vg_ecdsa_p256_verify:
 	sub edx, eax
 	test eax, eax
 	je 22f
-24:
+23:
 	movzx eax, BYTE PTR [ecx]
 	mov BYTE PTR [edx], al
 	add ecx, 1
@@ -123,10 +123,8 @@ vg_ecdsa_p256_verify:
 	mov eax, edx
 	sub eax, esp
 	cmp eax, 60
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 21:
 	mov eax, DWORD PTR [esp+24]
 	mov DWORD PTR [esp+8], eax
@@ -482,7 +480,7 @@ vg_ecdsa_p256_verify:
 	mov eax, -1
 	mov DWORD PTR [edi+1472], eax
 	mov esi, 32
-25:
+24:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -524,9 +522,9 @@ vg_ecdsa_p256_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
-	jne 25b
+	jne 24b
 	mov esi, 32
-26:
+25:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -568,9 +566,9 @@ vg_ecdsa_p256_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4363], dl
 	test esi, esi
-	jne 26b
+	jne 25b
 	mov esi, 32
-27:
+26:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -612,7 +610,7 @@ vg_ecdsa_p256_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4623], dl
 	test esi, esi
-	jne 27b
+	jne 26b
 	mov ebx, DWORD PTR [esp+12]
 	add ebx, 32
 	mov eax, DWORD PTR [ebx+28]
@@ -1144,7 +1142,7 @@ vg_ecdsa_p256_verify:
 	pop eax
 	pop eax
 	mov esi, 32
-28:
+27:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -1186,7 +1184,7 @@ vg_ecdsa_p256_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
-	jne 28b
+	jne 27b
 	call {vg_p256_comb}
 	mov eax, DWORD PTR [edi+512]
 	mov DWORD PTR [edi+1376], eax
@@ -1319,20 +1317,18 @@ vg_ecdsa_p256_verify:
 	mov eax, 0
 	mov DWORD PTR [edi+3552], eax
 	mov esi, 0
-29:
+28:
 	mov eax, DWORD PTR [edi+3520]
 	mov ecx, eax
 	and ecx, 1
 	test ecx, ecx
-	je 210f
+	je 29f
 	mov ecx, eax
 	and ecx, 31
 	cmp ecx, 16
-	jb 212f
+	jb 210f
 	sub ecx, 32
-	jmp 213f
-212:
-213:
+210:
 	mov eax, ecx
 	shr eax, 31
 	mov edx, 0
@@ -1364,9 +1360,7 @@ vg_ecdsa_p256_verify:
 	mov eax, DWORD PTR [edi+3552]
 	sbb eax, edx
 	mov DWORD PTR [edi+3552], eax
-	jmp 211f
-210:
-211:
+29:
 	mov ebx, edi
 	add ebx, esi
 	mov BYTE PTR [ebx+3580], cl
@@ -1431,7 +1425,7 @@ vg_ecdsa_p256_verify:
 	mov DWORD PTR [edi+3552], eax
 	add esi, 1
 	cmp esi, 257
-	jb 29b
+	jb 28b
 	mov eax, 224
 	mov ecx, 224
 	mov edx, 800
@@ -1769,7 +1763,7 @@ vg_ecdsa_p256_verify:
 	mov eax, DWORD PTR [edi+252]
 	mov DWORD PTR [edi+604], eax
 	mov esi, 1
-214:
+211:
 	mov edx, DWORD PTR [edi+576]
 	or edx, DWORD PTR [edi+580]
 	or edx, DWORD PTR [edi+584]
@@ -1779,7 +1773,7 @@ vg_ecdsa_p256_verify:
 	or edx, DWORD PTR [edi+600]
 	or edx, DWORD PTR [edi+604]
 	test edx, edx
-	je 215f
+	je 212f
 	mov edx, DWORD PTR [edi+3472]
 	or edx, DWORD PTR [edi+3476]
 	or edx, DWORD PTR [edi+3480]
@@ -1789,7 +1783,7 @@ vg_ecdsa_p256_verify:
 	or edx, DWORD PTR [edi+3496]
 	or edx, DWORD PTR [edi+3500]
 	test edx, edx
-	je 217f
+	je 214f
 	mov eax, 576
 	mov ecx, 576
 	mov edx, 800
@@ -1919,7 +1913,7 @@ vg_ecdsa_p256_verify:
 	or edx, DWORD PTR [edi+920]
 	or edx, DWORD PTR [edi+924]
 	test edx, edx
-	je 219f
+	je 216f
 	mov eax, 896
 	mov ecx, 896
 	mov edx, 800
@@ -2076,8 +2070,8 @@ vg_ecdsa_p256_verify:
 	pop eax
 	pop eax
 	pop eax
-	jmp 220f
-219:
+	jmp 217f
+216:
 	mov edx, DWORD PTR [edi+960]
 	or edx, DWORD PTR [edi+964]
 	or edx, DWORD PTR [edi+968]
@@ -2087,7 +2081,7 @@ vg_ecdsa_p256_verify:
 	or edx, DWORD PTR [edi+984]
 	or edx, DWORD PTR [edi+988]
 	test edx, edx
-	je 221f
+	je 218f
 	mov eax, 0
 	mov DWORD PTR [edi+608], eax
 	mov eax, 0
@@ -2136,8 +2130,8 @@ vg_ecdsa_p256_verify:
 	mov DWORD PTR [edi+696], eax
 	mov eax, 0
 	mov DWORD PTR [edi+700], eax
-	jmp 222f
-221:
+	jmp 219f
+218:
 	mov eax, 576
 	mov ecx, 576
 	mov edx, 800
@@ -2378,10 +2372,10 @@ vg_ecdsa_p256_verify:
 	pop eax
 	pop eax
 	pop eax
-222:
-220:
-	jmp 218f
+219:
 217:
+	jmp 215f
+214:
 	mov eax, DWORD PTR [edi+512]
 	mov DWORD PTR [edi+608], eax
 	mov eax, DWORD PTR [edi+516]
@@ -2430,9 +2424,9 @@ vg_ecdsa_p256_verify:
 	mov DWORD PTR [edi+696], eax
 	mov eax, DWORD PTR [edi+604]
 	mov DWORD PTR [edi+700], eax
-218:
-	jmp 216f
 215:
+	jmp 213f
+212:
 	mov eax, DWORD PTR [edi+3408]
 	mov DWORD PTR [edi+608], eax
 	mov eax, DWORD PTR [edi+3412]
@@ -2481,7 +2475,7 @@ vg_ecdsa_p256_verify:
 	mov DWORD PTR [edi+696], eax
 	mov eax, DWORD PTR [edi+3500]
 	mov DWORD PTR [edi+700], eax
-216:
+213:
 	mov eax, DWORD PTR [edi+608]
 	mov DWORD PTR [edi+512], eax
 	mov eax, DWORD PTR [edi+612]
@@ -2550,7 +2544,7 @@ vg_ecdsa_p256_verify:
 	movdqu XMMWORD PTR [edx+80], xmm5
 	add esi, 1
 	cmp esi, 8
-	jb 214b
+	jb 211b
 	mov eax, 0
 	mov DWORD PTR [edi+512], eax
 	mov eax, 0
@@ -2604,9 +2598,9 @@ vg_ecdsa_p256_verify:
 	add ecx, esi
 	movzx ebx, BYTE PTR [ecx+3580]
 	test ebx, ebx
-	je 223f
+	je 220f
 	cmp ebx, 128
-	jb 225f
+	jb 221f
 	mov eax, 256
 	sub eax, ebx
 	mov ebx, eax
@@ -2642,8 +2636,8 @@ vg_ecdsa_p256_verify:
 	pop eax
 	pop eax
 	pop eax
-	jmp 226f
-225:
+	jmp 222f
+221:
 	mov eax, ebx
 	sub eax, 1
 	shr eax, 1
@@ -2664,7 +2658,7 @@ vg_ecdsa_p256_verify:
 	movdqu XMMWORD PTR [edi+768], xmm4
 	movdqu xmm5, XMMWORD PTR [edx+80]
 	movdqu XMMWORD PTR [edi+784], xmm5
-226:
+222:
 	mov edx, DWORD PTR [edi+576]
 	or edx, DWORD PTR [edi+580]
 	or edx, DWORD PTR [edi+584]
@@ -2674,7 +2668,7 @@ vg_ecdsa_p256_verify:
 	or edx, DWORD PTR [edi+600]
 	or edx, DWORD PTR [edi+604]
 	test edx, edx
-	je 227f
+	je 223f
 	mov edx, DWORD PTR [edi+768]
 	or edx, DWORD PTR [edi+772]
 	or edx, DWORD PTR [edi+776]
@@ -2684,7 +2678,7 @@ vg_ecdsa_p256_verify:
 	or edx, DWORD PTR [edi+792]
 	or edx, DWORD PTR [edi+796]
 	test edx, edx
-	je 229f
+	je 225f
 	mov eax, 576
 	mov ecx, 576
 	mov edx, 800
@@ -2814,7 +2808,7 @@ vg_ecdsa_p256_verify:
 	or edx, DWORD PTR [edi+920]
 	or edx, DWORD PTR [edi+924]
 	test edx, edx
-	je 231f
+	je 227f
 	mov eax, 896
 	mov ecx, 896
 	mov edx, 800
@@ -2971,8 +2965,8 @@ vg_ecdsa_p256_verify:
 	pop eax
 	pop eax
 	pop eax
-	jmp 232f
-231:
+	jmp 228f
+227:
 	mov edx, DWORD PTR [edi+960]
 	or edx, DWORD PTR [edi+964]
 	or edx, DWORD PTR [edi+968]
@@ -2982,7 +2976,7 @@ vg_ecdsa_p256_verify:
 	or edx, DWORD PTR [edi+984]
 	or edx, DWORD PTR [edi+988]
 	test edx, edx
-	je 233f
+	je 229f
 	mov eax, 0
 	mov DWORD PTR [edi+608], eax
 	mov eax, 0
@@ -3031,8 +3025,8 @@ vg_ecdsa_p256_verify:
 	mov DWORD PTR [edi+696], eax
 	mov eax, 0
 	mov DWORD PTR [edi+700], eax
-	jmp 234f
-233:
+	jmp 230f
+229:
 	mov eax, 576
 	mov ecx, 576
 	mov edx, 800
@@ -3273,10 +3267,10 @@ vg_ecdsa_p256_verify:
 	pop eax
 	pop eax
 	pop eax
-234:
-232:
-	jmp 230f
-229:
+230:
+228:
+	jmp 226f
+225:
 	mov eax, DWORD PTR [edi+512]
 	mov DWORD PTR [edi+608], eax
 	mov eax, DWORD PTR [edi+516]
@@ -3325,9 +3319,9 @@ vg_ecdsa_p256_verify:
 	mov DWORD PTR [edi+696], eax
 	mov eax, DWORD PTR [edi+604]
 	mov DWORD PTR [edi+700], eax
-230:
-	jmp 228f
-227:
+226:
+	jmp 224f
+223:
 	mov eax, DWORD PTR [edi+704]
 	mov DWORD PTR [edi+608], eax
 	mov eax, DWORD PTR [edi+708]
@@ -3376,7 +3370,7 @@ vg_ecdsa_p256_verify:
 	mov DWORD PTR [edi+696], eax
 	mov eax, DWORD PTR [edi+796]
 	mov DWORD PTR [edi+700], eax
-228:
+224:
 	mov eax, DWORD PTR [edi+608]
 	mov DWORD PTR [edi+512], eax
 	mov eax, DWORD PTR [edi+612]
@@ -3425,10 +3419,8 @@ vg_ecdsa_p256_verify:
 	mov DWORD PTR [edi+600], eax
 	mov eax, DWORD PTR [edi+700]
 	mov DWORD PTR [edi+604], eax
-	jmp 224f
-223:
-224:
-235:
+220:
+231:
 	sub esi, 1
 	mov eax, 576
 	mov ecx, 576
@@ -3722,9 +3714,9 @@ vg_ecdsa_p256_verify:
 	add ecx, esi
 	movzx ebx, BYTE PTR [ecx+3580]
 	test ebx, ebx
-	je 236f
+	je 232f
 	cmp ebx, 128
-	jb 238f
+	jb 233f
 	mov eax, 256
 	sub eax, ebx
 	mov ebx, eax
@@ -3760,8 +3752,8 @@ vg_ecdsa_p256_verify:
 	pop eax
 	pop eax
 	pop eax
-	jmp 239f
-238:
+	jmp 234f
+233:
 	mov eax, ebx
 	sub eax, 1
 	shr eax, 1
@@ -3782,7 +3774,7 @@ vg_ecdsa_p256_verify:
 	movdqu XMMWORD PTR [edi+768], xmm4
 	movdqu xmm5, XMMWORD PTR [edx+80]
 	movdqu XMMWORD PTR [edi+784], xmm5
-239:
+234:
 	mov edx, DWORD PTR [edi+576]
 	or edx, DWORD PTR [edi+580]
 	or edx, DWORD PTR [edi+584]
@@ -3792,7 +3784,7 @@ vg_ecdsa_p256_verify:
 	or edx, DWORD PTR [edi+600]
 	or edx, DWORD PTR [edi+604]
 	test edx, edx
-	je 240f
+	je 235f
 	mov edx, DWORD PTR [edi+768]
 	or edx, DWORD PTR [edi+772]
 	or edx, DWORD PTR [edi+776]
@@ -3802,7 +3794,7 @@ vg_ecdsa_p256_verify:
 	or edx, DWORD PTR [edi+792]
 	or edx, DWORD PTR [edi+796]
 	test edx, edx
-	je 242f
+	je 237f
 	mov eax, 576
 	mov ecx, 576
 	mov edx, 800
@@ -3932,7 +3924,7 @@ vg_ecdsa_p256_verify:
 	or edx, DWORD PTR [edi+920]
 	or edx, DWORD PTR [edi+924]
 	test edx, edx
-	je 244f
+	je 239f
 	mov eax, 896
 	mov ecx, 896
 	mov edx, 800
@@ -4089,8 +4081,8 @@ vg_ecdsa_p256_verify:
 	pop eax
 	pop eax
 	pop eax
-	jmp 245f
-244:
+	jmp 240f
+239:
 	mov edx, DWORD PTR [edi+960]
 	or edx, DWORD PTR [edi+964]
 	or edx, DWORD PTR [edi+968]
@@ -4100,7 +4092,7 @@ vg_ecdsa_p256_verify:
 	or edx, DWORD PTR [edi+984]
 	or edx, DWORD PTR [edi+988]
 	test edx, edx
-	je 246f
+	je 241f
 	mov eax, 0
 	mov DWORD PTR [edi+608], eax
 	mov eax, 0
@@ -4149,8 +4141,8 @@ vg_ecdsa_p256_verify:
 	mov DWORD PTR [edi+696], eax
 	mov eax, 0
 	mov DWORD PTR [edi+700], eax
-	jmp 247f
-246:
+	jmp 242f
+241:
 	mov eax, 576
 	mov ecx, 576
 	mov edx, 800
@@ -4391,10 +4383,10 @@ vg_ecdsa_p256_verify:
 	pop eax
 	pop eax
 	pop eax
-247:
-245:
-	jmp 243f
 242:
+240:
+	jmp 238f
+237:
 	mov eax, DWORD PTR [edi+512]
 	mov DWORD PTR [edi+608], eax
 	mov eax, DWORD PTR [edi+516]
@@ -4443,9 +4435,9 @@ vg_ecdsa_p256_verify:
 	mov DWORD PTR [edi+696], eax
 	mov eax, DWORD PTR [edi+604]
 	mov DWORD PTR [edi+700], eax
-243:
-	jmp 241f
-240:
+238:
+	jmp 236f
+235:
 	mov eax, DWORD PTR [edi+704]
 	mov DWORD PTR [edi+608], eax
 	mov eax, DWORD PTR [edi+708]
@@ -4494,7 +4486,7 @@ vg_ecdsa_p256_verify:
 	mov DWORD PTR [edi+696], eax
 	mov eax, DWORD PTR [edi+796]
 	mov DWORD PTR [edi+700], eax
-241:
+236:
 	mov eax, DWORD PTR [edi+608]
 	mov DWORD PTR [edi+512], eax
 	mov eax, DWORD PTR [edi+612]
@@ -4543,11 +4535,9 @@ vg_ecdsa_p256_verify:
 	mov DWORD PTR [edi+600], eax
 	mov eax, DWORD PTR [edi+700]
 	mov DWORD PTR [edi+604], eax
-	jmp 237f
-236:
-237:
+232:
 	test esi, esi
-	jne 235b
+	jne 231b
 	mov eax, DWORD PTR [edi+576]
 	or eax, DWORD PTR [edi+580]
 	or eax, DWORD PTR [edi+584]

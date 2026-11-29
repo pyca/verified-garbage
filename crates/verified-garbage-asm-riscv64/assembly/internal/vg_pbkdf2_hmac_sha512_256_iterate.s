@@ -281,7 +281,7 @@ vg_pbkdf2_hmac_sha512_256_iterate:
 	addi t1, zero, 0
 	sb t1, 127(s3)
 	beqz s6, 20f
-22:
+21:
 	lbu t1, 0(s4)
 	sb t1, 0(s1)
 	lbu t1, 1(s4)
@@ -981,10 +981,8 @@ vg_pbkdf2_hmac_sha512_256_iterate:
 	xor t1, t1, t2
 	sb t1, 31(s5)
 	addi s6, s6, -1
-	bnez s6, 22b
-	j 21f
+	bnez s6, 21b
 20:
-21:
 	ld ra, 144(s2)
 	ld s1, 152(s2)
 	ld s3, 168(s2)

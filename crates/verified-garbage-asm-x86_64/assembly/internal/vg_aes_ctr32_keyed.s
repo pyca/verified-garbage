@@ -8,7 +8,7 @@ vg_aes_ctr32_keyed:
 	mov r11, rcx
 	test r8, r8
 	je 20f
-22:
+21:
 	mov rax, QWORD PTR [rdx]
 	mov r10, QWORD PTR [rdx+8]
 	movq xmm0, rax
@@ -83,7 +83,7 @@ vg_aes_ctr32_keyed:
 	pxor xmm6, xmm9
 	pxor xmm7, xmm8
 	add rax, 64
-23:
+22:
 	pxor xmm2, xmm5
 	movdqa xmm8, xmm2
 	pxor xmm8, xmm1
@@ -730,7 +730,7 @@ vg_aes_ctr32_keyed:
 	pxor xmm7, xmm8
 	add rax, 64
 	sub r10, 1
-	jne 23b
+	jne 22b
 	pxor xmm2, xmm5
 	movdqa xmm8, xmm2
 	pxor xmm8, xmm1
@@ -1376,9 +1376,7 @@ vg_aes_ctr32_keyed:
 	bswap eax
 	mov DWORD PTR [rdx+12], eax
 	sub r8, rdi
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	ret
 	.p2align 6

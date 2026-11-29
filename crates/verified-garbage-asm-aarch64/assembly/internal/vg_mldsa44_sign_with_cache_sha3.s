@@ -961,16 +961,14 @@ vg_mldsa44_sign_with_cache_sha3:
 	bl {vg_mldsa_fused_pair_z}
 	and w24, w24, w0
 	cbnz w24, 221f
-	b 222f
 221:
-222:
 220:
-	cbnz w24, 223f
+	cbnz w24, 222f
 	ldr x9, [x28, #904]
 	add x9, x9, #4
 	str x9, [x28, #904]
-	b 224f
-223:
+	b 223f
+222:
 	movz x0, #5120, lsl #0
 	add x0, x28, x0
 	movz x1, #30720, lsl #0
@@ -991,9 +989,9 @@ vg_mldsa44_sign_with_cache_sha3:
 	movk x6, #0, lsl #48
 	bl {vg_mldsa_fused_pair_r0}
 	and w24, w24, w0
-	cbnz w24, 225f
-	b 226f
-225:
+	cbnz w24, 224f
+	b 225f
+224:
 	movz x0, #5120, lsl #0
 	add x0, x28, x0
 	movz x1, #32768, lsl #0
@@ -1014,17 +1012,15 @@ vg_mldsa44_sign_with_cache_sha3:
 	movk x6, #0, lsl #48
 	bl {vg_mldsa_fused_pair_r0}
 	and w24, w24, w0
-	cbnz w24, 227f
-	b 228f
-227:
-228:
+	cbnz w24, 226f
 226:
-	cbnz w24, 229f
+225:
+	cbnz w24, 227f
 	ldr x9, [x28, #904]
 	add x9, x9, #4
 	str x9, [x28, #904]
-	b 230f
-229:
+	b 228f
+227:
 	movz x0, #5120, lsl #0
 	add x0, x28, x0
 	movz x1, #34816, lsl #0
@@ -1077,25 +1073,25 @@ vg_mldsa44_sign_with_cache_sha3:
 	sub x9, x9, #81
 	lsr x9, x9, #63
 	and w24, w24, w9
-	cbnz w24, 231f
+	cbnz w24, 229f
 	ldr x9, [x28, #904]
 	add x9, x9, #4
 	str x9, [x28, #904]
-	b 232f
-231:
+	b 230f
+229:
 	movz x9, #1, lsl #0
 	str x9, [x28, #896]
-232:
 230:
-224:
+228:
+223:
 218:
 	ldr x9, [x28, #896]
 	sub x9, x9, #1
 	str x9, [x28, #896]
 	cbnz x9, 216b
-	cbnz w24, 233f
-	b 234f
-233:
+	cbnz w24, 231f
+	b 232f
+231:
 	movz x0, #14336, lsl #0
 	add x0, x28, x0
 	bl {vg_mldsa_canonicalize_signed}
@@ -1111,13 +1107,13 @@ vg_mldsa44_sign_with_cache_sha3:
 	add x0, x23, #0
 	add x1, x28, #1040
 	movz x2, #32, lsl #0
-235:
+233:
 	ldrb w9, [x1, #0]
 	strb w9, [x0, #0]
 	add x0, x0, #1
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 235b
+	cbnz x2, 233b
 	movz x0, #14336, lsl #0
 	add x0, x28, x0
 	movz x1, #65535, lsl #0
@@ -1177,7 +1173,7 @@ vg_mldsa44_sign_with_cache_sha3:
 	add x3, x23, #2336
 	movz x4, #84, lsl #0
 	bl {vg_mldsa_hint_bit_pack}
-234:
+232:
 21:
 	add x0, x24, #0
 	ldr x23, [x28, #840]

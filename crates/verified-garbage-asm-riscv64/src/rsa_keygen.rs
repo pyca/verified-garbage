@@ -22,12 +22,10 @@ pub(crate) unsafe extern "C" fn vg_rsa_generate_init(state: *mut [u64; 7], bits:
 .option arch, +m, +c
 .base64 "AU6BTg=="
 beqz a3, 20f
-22:
-.base64 "A0MGACIOGp6TUg4Cs+5eAAIeE14OAgUG/RY="
-bnez a3, 22b
-j 21f
-20:
 21:
+.base64 "A0MGACIOGp6TUg4Cs+5eAAIeE14OAgUG/RY="
+bnez a3, 21b
+20:
 .base64 "hUIzv14Ak3IeADN/XwCNQrMyXgCTwhIAM39fAIVCtgKFArO/VQCTAgAgs7JVAJPCEgCz/18AiUOzg/NBs4PjAzMD/wOdgY4Fk0I+AIVGs7LSABOXNQCTl1UAPpeTl0UAE5g1AMKXs4dXAj6XMwdnAhjhs4dlAhzlk5f1AK6Xs4dnAhzpk5dVALOHZwIc7YFHHPGTFyMAHPWzB24CE9iHAyMIBQMT2AcDowgFAxPYhwIjCQUDE9gHAqMJBQMT2IcBIwoFAxPYBwGjCgUDE9iHACMLBQMT2AcAowsFAx6FgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
     )

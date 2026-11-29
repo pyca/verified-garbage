@@ -2485,7 +2485,7 @@ vg_ec_p224_decompress_public_key:
 	str x1, [x0, #920]
 	sub x19, x19, #1
 	cbz x19, 233f
-235:
+234:
 	movz x7, #0, lsl #0
 	ldr x4, [x0, #896]
 	ldr x5, [x0, #904]
@@ -2694,10 +2694,8 @@ vg_ec_p224_decompress_public_key:
 	str x8, [x0, #912]
 	str x9, [x0, #920]
 	sub x19, x19, #1
-	cbnz x19, 235b
-	b 234f
+	cbnz x19, 234b
 233:
-234:
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #896]
 	ldr x9, [x0, #904]

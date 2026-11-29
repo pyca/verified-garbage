@@ -28,13 +28,11 @@ vg_sm4_cbc_encrypt_chained_sm4:
 	ldr x7, [x1, #8]
 	eor x6, x6, x7
 	str x6, [x2, #8]
-	b 21f
 20:
-21:
 	add x23, x2, #0
 	add x24, x3, #0
-	cbz x24, 22f
-24:
+	cbz x24, 21f
+22:
 	ldr x6, [x23, #0]
 	str x6, [x5, #0]
 	ldr x6, [x23, #8]
@@ -65,7 +63,7 @@ vg_sm4_cbc_encrypt_chained_sm4:
 	ldr x6, [x5, #8]
 	str x6, [x23, #8]
 	sub x24, x24, #1
-	cbz x24, 25f
+	cbz x24, 23f
 	ldr x6, [x23, #16]
 	ldr x7, [x5, #0]
 	eor x6, x6, x7
@@ -74,18 +72,14 @@ vg_sm4_cbc_encrypt_chained_sm4:
 	ldr x7, [x5, #8]
 	eor x6, x6, x7
 	str x6, [x23, #24]
-	b 26f
-25:
-26:
+23:
 	add x23, x23, #16
-	cbnz x24, 24b
+	cbnz x24, 22b
 	ldr x6, [x5, #0]
 	str x6, [x19, #0]
 	ldr x6, [x5, #8]
 	str x6, [x19, #8]
-	b 23f
-22:
-23:
+21:
 	ldr x19, [x5, #16]
 	ldr x20, [x5, #24]
 	ldr x21, [x5, #32]
@@ -144,9 +138,7 @@ vg_sm4_cbc_encrypt_chained:
 	ldr x7, [x1, #8]
 	eor x6, x6, x7
 	str x6, [x2, #8]
-	b 21f
 20:
-21:
 	add x23, x2, #0
 	add x24, x3, #0
 	movz x21, #37078, lsl #0
@@ -312,7 +304,7 @@ vg_sm4_cbc_encrypt_chained:
 	add x14, x0, #0
 	add x15, x5, #256
 	movz x17, #8, lsl #0
-22:
+21:
 	ldr x21, [x14, #0]
 	str x21, [x15, #0]
 	ldr x21, [x14, #8]
@@ -320,9 +312,9 @@ vg_sm4_cbc_encrypt_chained:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 22b
-	cbz x24, 23f
-25:
+	cbnz x17, 21b
+	cbz x24, 22f
+23:
 	ldr x6, [x23, #0]
 	str x6, [x5, #768]
 	ldr x6, [x23, #8]
@@ -1074,7 +1066,7 @@ vg_sm4_cbc_encrypt_chained:
 	ldr x6, [x5, #776]
 	str x6, [x23, #8]
 	sub x24, x24, #1
-	cbz x24, 26f
+	cbz x24, 24f
 	ldr x6, [x23, #16]
 	ldr x7, [x5, #768]
 	eor x6, x6, x7
@@ -1083,18 +1075,14 @@ vg_sm4_cbc_encrypt_chained:
 	ldr x7, [x5, #776]
 	eor x6, x6, x7
 	str x6, [x23, #24]
-	b 27f
-26:
-27:
+24:
 	add x23, x23, #16
-	cbnz x24, 25b
+	cbnz x24, 23b
 	ldr x6, [x5, #768]
 	str x6, [x19, #0]
 	ldr x6, [x5, #776]
 	str x6, [x19, #8]
-	b 24f
-23:
-24:
+22:
 	ldr x19, [x5, #3168]
 	ldr x20, [x5, #3176]
 	ldr x21, [x5, #3184]
@@ -1375,25 +1363,23 @@ vg_sm4_cbc_decrypt_chained_sm4:
 	str x6, [x1, #0]
 	ldr x6, [x7, #8]
 	str x6, [x1, #8]
-	b 21f
 20:
-21:
 	add x23, x2, #0
 	add x24, x3, #0
-	cbz x24, 22f
-24:
+	cbz x24, 21f
+22:
 	lsr x13, x24, #3
-	cbnz x13, 25f
+	cbnz x13, 23f
 	add x16, x24, #0
-	b 26f
-25:
+	b 24f
+23:
 	movz x16, #8, lsl #0
-26:
+24:
 	add x14, x5, #0
 	add x14, x14, #0
 	add x15, x23, #0
 	add x17, x16, #0
-27:
+25:
 	ldr x8, [x15, #0]
 	str x8, [x14, #0]
 	ldr x8, [x15, #8]
@@ -1401,7 +1387,7 @@ vg_sm4_cbc_decrypt_chained_sm4:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 27b
+	cbnz x17, 25b
 	ldr q16, [x0, #112]
 	rev64 v16.4s, v16.4s
 	ext v16.16b, v16.16b, v16.16b, #8
@@ -1531,17 +1517,17 @@ vg_sm4_cbc_decrypt_chained_sm4:
 	str q6, [x5, #96]
 	str q7, [x5, #112]
 	lsr x13, x24, #3
-	cbnz x13, 28f
+	cbnz x13, 26f
 	add x16, x24, #0
-	b 29f
-28:
+	b 27f
+26:
 	movz x16, #8, lsl #0
-29:
+27:
 	add x14, x5, #0
 	add x14, x14, #0
 	add x15, x23, #0
 	add x17, x16, #0
-210:
+28:
 	ldr x8, [x14, #0]
 	ldr x9, [x5, #208]
 	eor x8, x8, x9
@@ -1561,13 +1547,11 @@ vg_sm4_cbc_decrypt_chained_sm4:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 210b
+	cbnz x17, 28b
 	add x23, x15, #0
 	sub x24, x24, x16
-	cbnz x24, 24b
-	b 23f
-22:
-23:
+	cbnz x24, 22b
+21:
 	ldr x19, [x5, #128]
 	ldr x20, [x5, #136]
 	ldr x21, [x5, #144]
@@ -1646,9 +1630,7 @@ vg_sm4_cbc_decrypt_chained:
 	str x6, [x1, #0]
 	ldr x6, [x7, #8]
 	str x6, [x1, #8]
-	b 23f
 22:
-23:
 	add x23, x2, #0
 	add x24, x3, #0
 	dup v28.2d, x30
@@ -1663,20 +1645,20 @@ vg_sm4_cbc_decrypt_chained:
 	umov x30, v28.d[0]
 	umov x23, v29.d[0]
 	umov x24, v30.d[0]
-	cbz x24, 24f
-26:
+	cbz x24, 23f
+24:
 	lsr x13, x24, #4
-	cbnz x13, 27f
+	cbnz x13, 25f
 	add x16, x24, #0
-	b 28f
-27:
+	b 26f
+25:
 	movz x16, #16, lsl #0
-28:
+26:
 	add x14, x5, #0
 	add x14, x14, #768
 	add x15, x23, #0
 	add x17, x16, #0
-29:
+27:
 	ldr x8, [x15, #0]
 	str x8, [x14, #0]
 	ldr x8, [x15, #8]
@@ -1684,7 +1666,7 @@ vg_sm4_cbc_decrypt_chained:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 29b
+	cbnz x17, 27b
 	dup v28.2d, x30
 	dup v27.2d, x5
 	dup v29.2d, x23
@@ -1697,17 +1679,17 @@ vg_sm4_cbc_decrypt_chained:
 	umov x23, v29.d[0]
 	umov x24, v30.d[0]
 	lsr x13, x24, #4
-	cbnz x13, 210f
+	cbnz x13, 28f
 	add x16, x24, #0
-	b 211f
-210:
+	b 29f
+28:
 	movz x16, #16, lsl #0
-211:
+29:
 	add x14, x5, #0
 	add x14, x14, #768
 	add x15, x23, #0
 	add x17, x16, #0
-212:
+210:
 	ldr x8, [x14, #0]
 	ldr x9, [x5, #3248]
 	eor x8, x8, x9
@@ -1727,13 +1709,11 @@ vg_sm4_cbc_decrypt_chained:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 212b
+	cbnz x17, 210b
 	add x23, x15, #0
 	sub x24, x24, x16
-	cbnz x24, 26b
-	b 25f
-24:
-25:
+	cbnz x24, 24b
+23:
 	ldr x19, [x5, #3168]
 	ldr x20, [x5, #3176]
 	ldr x21, [x5, #3184]
@@ -1761,7 +1741,7 @@ vg_sm4_cbc_decrypt_chained:
 	str x6, [x5, #3248]
 	ldr x6, [x1, #8]
 	str x6, [x5, #3256]
-	cbz x3, 213f
+	cbz x3, 211f
 	sub x7, x3, #1
 	lsl x7, x7, #4
 	add x7, x7, x2
@@ -1769,9 +1749,7 @@ vg_sm4_cbc_decrypt_chained:
 	str x6, [x1, #0]
 	ldr x6, [x7, #8]
 	str x6, [x1, #8]
-	b 214f
-213:
-214:
+211:
 	add x23, x2, #0
 	add x24, x3, #0
 	movz x21, #37078, lsl #0
@@ -1937,7 +1915,7 @@ vg_sm4_cbc_decrypt_chained:
 	add x14, x0, #0
 	add x15, x5, #256
 	movz x17, #8, lsl #0
-215:
+212:
 	ldr x21, [x14, #0]
 	str x21, [x15, #0]
 	ldr x21, [x14, #8]
@@ -1945,21 +1923,21 @@ vg_sm4_cbc_decrypt_chained:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 215b
-	cbz x24, 216f
-218:
+	cbnz x17, 212b
+	cbz x24, 213f
+214:
 	lsr x13, x24, #0
-	cbnz x13, 219f
+	cbnz x13, 215f
 	add x16, x24, #0
-	b 220f
-219:
+	b 216f
+215:
 	movz x16, #1, lsl #0
-220:
+216:
 	add x14, x5, #0
 	add x14, x14, #768
 	add x15, x23, #0
 	add x17, x16, #0
-221:
+217:
 	ldr x8, [x15, #0]
 	str x8, [x14, #0]
 	ldr x8, [x15, #8]
@@ -1967,7 +1945,7 @@ vg_sm4_cbc_decrypt_chained:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 221b
+	cbnz x17, 217b
 	ldr q16, [x5, #0]
 	ldr q17, [x5, #16]
 	ldr q18, [x5, #32]
@@ -2711,17 +2689,17 @@ vg_sm4_cbc_decrypt_chained:
 	rev w6, w6
 	str w6, [x5, #780]
 	lsr x13, x24, #0
-	cbnz x13, 222f
+	cbnz x13, 218f
 	add x16, x24, #0
-	b 223f
-222:
+	b 219f
+218:
 	movz x16, #1, lsl #0
-223:
+219:
 	add x14, x5, #0
 	add x14, x14, #768
 	add x15, x23, #0
 	add x17, x16, #0
-224:
+220:
 	ldr x8, [x14, #0]
 	ldr x9, [x5, #3248]
 	eor x8, x8, x9
@@ -2741,13 +2719,11 @@ vg_sm4_cbc_decrypt_chained:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 224b
+	cbnz x17, 220b
 	add x23, x15, #0
 	sub x24, x24, x16
-	cbnz x24, 218b
-	b 217f
-216:
-217:
+	cbnz x24, 214b
+213:
 	ldr x19, [x5, #3168]
 	ldr x20, [x5, #3176]
 	ldr x21, [x5, #3184]

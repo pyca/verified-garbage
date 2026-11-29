@@ -26,7 +26,7 @@ vg_sm4_ofb_sm4:
 	ldr x6, [x19, #8]
 	str x6, [x5, #8]
 	cbz x24, 20f
-22:
+21:
 	ldr q16, [x0, #0]
 	ldr q17, [x0, #16]
 	ldr q18, [x0, #32]
@@ -58,10 +58,8 @@ vg_sm4_ofb_sm4:
 	str x6, [x23, #8]
 	add x23, x23, #16
 	sub x24, x24, #1
-	cbnz x24, 22b
-	b 21f
+	cbnz x24, 21b
 20:
-21:
 	ldr x6, [x5, #0]
 	str x6, [x19, #0]
 	ldr x6, [x5, #8]
@@ -294,7 +292,7 @@ vg_sm4_ofb:
 	ldr x6, [x19, #8]
 	str x6, [x5, #776]
 	cbz x24, 21f
-23:
+22:
 	ldr q16, [x5, #0]
 	ldr q17, [x5, #16]
 	ldr q18, [x5, #32]
@@ -1047,10 +1045,8 @@ vg_sm4_ofb:
 	str x6, [x23, #8]
 	add x23, x23, #16
 	sub x24, x24, #1
-	cbnz x24, 23b
-	b 22f
+	cbnz x24, 22b
 21:
-22:
 	ldr x6, [x5, #768]
 	str x6, [x19, #0]
 	ldr x6, [x5, #776]
@@ -1331,7 +1327,7 @@ vg_sm4_ofb_final_sm4:
 	ldr x6, [x19, #8]
 	str x6, [x5, #8]
 	cbz x24, 20f
-22:
+21:
 	ldr q16, [x0, #0]
 	ldr q17, [x0, #16]
 	ldr q18, [x0, #32]
@@ -1354,7 +1350,7 @@ vg_sm4_ofb_final_sm4:
 	ext v0.16b, v0.16b, v0.16b, #8
 	str q0, [x5, #0]
 	lsr x8, x24, #4
-	cbz x8, 23f
+	cbz x8, 22f
 	ldr x6, [x23, #0]
 	ldr x7, [x5, #0]
 	eor x6, x6, x7
@@ -1365,10 +1361,10 @@ vg_sm4_ofb_final_sm4:
 	str x6, [x23, #8]
 	add x23, x23, #16
 	sub x24, x24, #16
-	b 24f
-23:
+	b 23f
+22:
 	add x9, x5, #0
-25:
+24:
 	ldrb w6, [x9, #0]
 	ldrb w7, [x23, #0]
 	eor x7, x7, x6
@@ -1376,12 +1372,10 @@ vg_sm4_ofb_final_sm4:
 	add x9, x9, #1
 	add x23, x23, #1
 	sub x24, x24, #1
-	cbnz x24, 25b
-24:
-	cbnz x24, 22b
-	b 21f
+	cbnz x24, 24b
+23:
+	cbnz x24, 21b
 20:
-21:
 	ldr x6, [x5, #0]
 	str x6, [x19, #0]
 	ldr x6, [x5, #8]
@@ -1614,7 +1608,7 @@ vg_sm4_ofb_final:
 	ldr x6, [x19, #8]
 	str x6, [x5, #776]
 	cbz x24, 21f
-23:
+22:
 	ldr q16, [x5, #0]
 	ldr q17, [x5, #16]
 	ldr q18, [x5, #32]
@@ -2358,7 +2352,7 @@ vg_sm4_ofb_final:
 	rev w6, w6
 	str w6, [x5, #780]
 	lsr x8, x24, #4
-	cbz x8, 24f
+	cbz x8, 23f
 	ldr x6, [x23, #0]
 	ldr x7, [x5, #768]
 	eor x6, x6, x7
@@ -2369,10 +2363,10 @@ vg_sm4_ofb_final:
 	str x6, [x23, #8]
 	add x23, x23, #16
 	sub x24, x24, #16
-	b 25f
-24:
+	b 24f
+23:
 	add x9, x5, #768
-26:
+25:
 	ldrb w6, [x9, #0]
 	ldrb w7, [x23, #0]
 	eor x7, x7, x6
@@ -2380,12 +2374,10 @@ vg_sm4_ofb_final:
 	add x9, x9, #1
 	add x23, x23, #1
 	sub x24, x24, #1
-	cbnz x24, 26b
-25:
-	cbnz x24, 23b
-	b 22f
+	cbnz x24, 25b
+24:
+	cbnz x24, 22b
 21:
-22:
 	ldr x6, [x5, #768]
 	str x6, [x19, #0]
 	ldr x6, [x5, #776]

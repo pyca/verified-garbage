@@ -228,7 +228,7 @@ vg_sha384_finalize_shani:
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
-29:
+28:
 	mov r10d, 120
 	cmp r13, r10
 	cmovb r10, r13
@@ -236,27 +236,23 @@ vg_sha384_finalize_shani:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 29b
-	jmp 28f
+	jae 28b
 27:
-28:
 	test rax, rax
-	je 210f
-212:
+	je 29f
+210:
 	mov r10d, 127
 	cmp r13, r10
 	cmovb r10, r13
 	mov BYTE PTR [rbx+r10*1+64], r9b
 	add r13, 1
 	sub rax, 1
-	jne 212b
-	jmp 211f
-210:
-211:
+	jne 210b
+29:
 	test r14, r14
-	je 213f
-	jmp 214f
-213:
+	je 211f
+	jmp 212f
+211:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -267,13 +263,13 @@ vg_sha384_finalize_shani:
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [rbx+184], rax
-214:
+212:
 	jmp 24f
 23:
 	movq xmm0, r9
 	cmp r13, 112
-	jae 215f
-217:
+	jae 213f
+214:
 	mov r10d, 112
 	cmp r13, r10
 	cmovb r10, r13
@@ -281,14 +277,12 @@ vg_sha384_finalize_shani:
 	pxor xmm0, xmm0
 	add r13, 16
 	cmp r13, 112
-	jb 217b
+	jb 214b
+213:
+	test r14, r14
+	je 215f
 	jmp 216f
 215:
-216:
-	test r14, r14
-	je 218f
-	jmp 219f
-218:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -301,7 +295,7 @@ vg_sha384_finalize_shani:
 	movq xmm8, rax
 	punpcklqdq xmm7, xmm8
 	por xmm0, xmm7
-219:
+216:
 	movdqu XMMWORD PTR [rbx+176], xmm0
 24:
 	mov rsi, rbx
@@ -421,9 +415,7 @@ vg_sha384_digest_shani:
 	mov rax, r14
 	shl rax, 7
 	add r13, rax
-	jmp 21f
 20:
-21:
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [rbx+64], xmm0
 	movdqu XMMWORD PTR [rbx+80], xmm0
@@ -438,8 +430,8 @@ vg_sha384_digest_shani:
 	mov r11d, 0
 	mov r9, r10
 	shr r9, 4
-	je 22f
-24:
+	je 21f
+22:
 	movdqu xmm1, XMMWORD PTR [r13]
 	mov ecx, 112
 	cmp r11, rcx
@@ -448,17 +440,15 @@ vg_sha384_digest_shani:
 	add r13, 16
 	add r11, 16
 	sub r9, 1
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rax, r10
 	and rax, 15
-	je 25f
+	je 23f
 	cmp r12, 8
-	jb 27f
+	jb 25f
 	cmp rax, 8
-	jb 29f
+	jb 27f
 	mov r8, QWORD PTR [r13]
 	mov r9, QWORD PTR [r13+rax*1-8]
 	mov ecx, 15
@@ -479,8 +469,8 @@ vg_sha384_digest_shani:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-	jmp 210f
-29:
+	jmp 28f
+27:
 	mov r8, QWORD PTR [r13+rax*1-8]
 	mov ecx, 8
 	sub rcx, rax
@@ -496,12 +486,12 @@ vg_sha384_digest_shani:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-210:
-	jmp 28f
-27:
+28:
+	jmp 26f
+25:
 	test rax, rax
-	je 211f
-213:
+	je 29f
+210:
 	movzx r8d, BYTE PTR [r13]
 	mov ecx, 127
 	cmp r11, rcx
@@ -510,29 +500,27 @@ vg_sha384_digest_shani:
 	add r13, 1
 	add r11, 1
 	sub rax, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 210b
+29:
 	mov r8d, 128
 	mov ecx, 127
 	cmp r11, rcx
 	cmovb rcx, r11
 	mov BYTE PTR [rbx+rcx*1+64], r8b
-28:
-	jmp 26f
-25:
+26:
+	jmp 24f
+23:
 	mov r8d, 128
 	movq xmm1, r8
 	mov ecx, 112
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-26:
+24:
 	cmp r10, 112
-	jae 214f
-	jmp 215f
-214:
+	jae 211f
+	jmp 212f
+211:
 	mov rsi, rbx
 	add rsi, 64
 	mov rdi, rbx
@@ -550,7 +538,7 @@ vg_sha384_digest_shani:
 	movdqu XMMWORD PTR [rbx+144], xmm0
 	movdqu XMMWORD PTR [rbx+160], xmm0
 	movdqu XMMWORD PTR [rbx+176], xmm0
-215:
+212:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -687,7 +675,7 @@ vg_sha384_finalize_avx2:
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
-29:
+28:
 	mov r10d, 120
 	cmp r13, r10
 	cmovb r10, r13
@@ -695,27 +683,23 @@ vg_sha384_finalize_avx2:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 29b
-	jmp 28f
+	jae 28b
 27:
-28:
 	test rax, rax
-	je 210f
-212:
+	je 29f
+210:
 	mov r10d, 127
 	cmp r13, r10
 	cmovb r10, r13
 	mov BYTE PTR [rbx+r10*1+64], r9b
 	add r13, 1
 	sub rax, 1
-	jne 212b
-	jmp 211f
-210:
-211:
+	jne 210b
+29:
 	test r14, r14
-	je 213f
-	jmp 214f
-213:
+	je 211f
+	jmp 212f
+211:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -726,13 +710,13 @@ vg_sha384_finalize_avx2:
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [rbx+184], rax
-214:
+212:
 	jmp 24f
 23:
 	movq xmm0, r9
 	cmp r13, 112
-	jae 215f
-217:
+	jae 213f
+214:
 	mov r10d, 112
 	cmp r13, r10
 	cmovb r10, r13
@@ -740,14 +724,12 @@ vg_sha384_finalize_avx2:
 	pxor xmm0, xmm0
 	add r13, 16
 	cmp r13, 112
-	jb 217b
+	jb 214b
+213:
+	test r14, r14
+	je 215f
 	jmp 216f
 215:
-216:
-	test r14, r14
-	je 218f
-	jmp 219f
-218:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -760,7 +742,7 @@ vg_sha384_finalize_avx2:
 	movq xmm8, rax
 	punpcklqdq xmm7, xmm8
 	por xmm0, xmm7
-219:
+216:
 	movdqu XMMWORD PTR [rbx+176], xmm0
 24:
 	mov rsi, rbx
@@ -889,9 +871,7 @@ vg_sha384_digest_avx2:
 	mov rax, r14
 	shl rax, 7
 	add r13, rax
-	jmp 21f
 20:
-21:
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [rbx+64], xmm0
 	movdqu XMMWORD PTR [rbx+80], xmm0
@@ -906,8 +886,8 @@ vg_sha384_digest_avx2:
 	mov r11d, 0
 	mov r9, r10
 	shr r9, 4
-	je 22f
-24:
+	je 21f
+22:
 	movdqu xmm1, XMMWORD PTR [r13]
 	mov ecx, 112
 	cmp r11, rcx
@@ -916,17 +896,15 @@ vg_sha384_digest_avx2:
 	add r13, 16
 	add r11, 16
 	sub r9, 1
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rax, r10
 	and rax, 15
-	je 25f
+	je 23f
 	cmp r12, 8
-	jb 27f
+	jb 25f
 	cmp rax, 8
-	jb 29f
+	jb 27f
 	mov r8, QWORD PTR [r13]
 	mov r9, QWORD PTR [r13+rax*1-8]
 	mov ecx, 15
@@ -947,8 +925,8 @@ vg_sha384_digest_avx2:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-	jmp 210f
-29:
+	jmp 28f
+27:
 	mov r8, QWORD PTR [r13+rax*1-8]
 	mov ecx, 8
 	sub rcx, rax
@@ -964,12 +942,12 @@ vg_sha384_digest_avx2:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-210:
-	jmp 28f
-27:
+28:
+	jmp 26f
+25:
 	test rax, rax
-	je 211f
-213:
+	je 29f
+210:
 	movzx r8d, BYTE PTR [r13]
 	mov ecx, 127
 	cmp r11, rcx
@@ -978,29 +956,27 @@ vg_sha384_digest_avx2:
 	add r13, 1
 	add r11, 1
 	sub rax, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 210b
+29:
 	mov r8d, 128
 	mov ecx, 127
 	cmp r11, rcx
 	cmovb rcx, r11
 	mov BYTE PTR [rbx+rcx*1+64], r8b
-28:
-	jmp 26f
-25:
+26:
+	jmp 24f
+23:
 	mov r8d, 128
 	movq xmm1, r8
 	mov ecx, 112
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-26:
+24:
 	cmp r10, 112
-	jae 214f
-	jmp 215f
-214:
+	jae 211f
+	jmp 212f
+211:
 	mov rsi, rbx
 	add rsi, 64
 	mov rdi, rbx
@@ -1018,7 +994,7 @@ vg_sha384_digest_avx2:
 	movdqu XMMWORD PTR [rbx+144], xmm0
 	movdqu XMMWORD PTR [rbx+160], xmm0
 	movdqu XMMWORD PTR [rbx+176], xmm0
-215:
+212:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -1164,7 +1140,7 @@ vg_sha384_finalize:
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
-29:
+28:
 	mov r10d, 120
 	cmp r13, r10
 	cmovb r10, r13
@@ -1172,27 +1148,23 @@ vg_sha384_finalize:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 29b
-	jmp 28f
+	jae 28b
 27:
-28:
 	test rax, rax
-	je 210f
-212:
+	je 29f
+210:
 	mov r10d, 127
 	cmp r13, r10
 	cmovb r10, r13
 	mov BYTE PTR [rbx+r10*1+64], r9b
 	add r13, 1
 	sub rax, 1
-	jne 212b
-	jmp 211f
-210:
-211:
+	jne 210b
+29:
 	test r14, r14
-	je 213f
-	jmp 214f
-213:
+	je 211f
+	jmp 212f
+211:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -1203,13 +1175,13 @@ vg_sha384_finalize:
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [rbx+184], rax
-214:
+212:
 	jmp 24f
 23:
 	movq xmm0, r9
 	cmp r13, 112
-	jae 215f
-217:
+	jae 213f
+214:
 	mov r10d, 112
 	cmp r13, r10
 	cmovb r10, r13
@@ -1217,14 +1189,12 @@ vg_sha384_finalize:
 	pxor xmm0, xmm0
 	add r13, 16
 	cmp r13, 112
-	jb 217b
+	jb 214b
+213:
+	test r14, r14
+	je 215f
 	jmp 216f
 215:
-216:
-	test r14, r14
-	je 218f
-	jmp 219f
-218:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -1237,7 +1207,7 @@ vg_sha384_finalize:
 	movq xmm8, rax
 	punpcklqdq xmm7, xmm8
 	por xmm0, xmm7
-219:
+216:
 	movdqu XMMWORD PTR [rbx+176], xmm0
 24:
 	mov rsi, rbx
@@ -1366,9 +1336,7 @@ vg_sha384_digest:
 	mov rax, r14
 	shl rax, 7
 	add r13, rax
-	jmp 21f
 20:
-21:
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [rbx+64], xmm0
 	movdqu XMMWORD PTR [rbx+80], xmm0
@@ -1383,8 +1351,8 @@ vg_sha384_digest:
 	mov r11d, 0
 	mov r9, r10
 	shr r9, 4
-	je 22f
-24:
+	je 21f
+22:
 	movdqu xmm1, XMMWORD PTR [r13]
 	mov ecx, 112
 	cmp r11, rcx
@@ -1393,17 +1361,15 @@ vg_sha384_digest:
 	add r13, 16
 	add r11, 16
 	sub r9, 1
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rax, r10
 	and rax, 15
-	je 25f
+	je 23f
 	cmp r12, 8
-	jb 27f
+	jb 25f
 	cmp rax, 8
-	jb 29f
+	jb 27f
 	mov r8, QWORD PTR [r13]
 	mov r9, QWORD PTR [r13+rax*1-8]
 	mov ecx, 15
@@ -1424,8 +1390,8 @@ vg_sha384_digest:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-	jmp 210f
-29:
+	jmp 28f
+27:
 	mov r8, QWORD PTR [r13+rax*1-8]
 	mov ecx, 8
 	sub rcx, rax
@@ -1441,12 +1407,12 @@ vg_sha384_digest:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-210:
-	jmp 28f
-27:
+28:
+	jmp 26f
+25:
 	test rax, rax
-	je 211f
-213:
+	je 29f
+210:
 	movzx r8d, BYTE PTR [r13]
 	mov ecx, 127
 	cmp r11, rcx
@@ -1455,29 +1421,27 @@ vg_sha384_digest:
 	add r13, 1
 	add r11, 1
 	sub rax, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 210b
+29:
 	mov r8d, 128
 	mov ecx, 127
 	cmp r11, rcx
 	cmovb rcx, r11
 	mov BYTE PTR [rbx+rcx*1+64], r8b
-28:
-	jmp 26f
-25:
+26:
+	jmp 24f
+23:
 	mov r8d, 128
 	movq xmm1, r8
 	mov ecx, 112
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-26:
+24:
 	cmp r10, 112
-	jae 214f
-	jmp 215f
-214:
+	jae 211f
+	jmp 212f
+211:
 	mov rsi, rbx
 	add rsi, 64
 	mov rdi, rbx
@@ -1495,7 +1459,7 @@ vg_sha384_digest:
 	movdqu XMMWORD PTR [rbx+144], xmm0
 	movdqu XMMWORD PTR [rbx+160], xmm0
 	movdqu XMMWORD PTR [rbx+176], xmm0
-215:
+212:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -1627,7 +1591,7 @@ vg_sha512_update_shani:
 	sub r12, rax
 	cmp rax, 8
 	jb 25f
-27:
+26:
 	mov r9, QWORD PTR [rbp]
 	mov r10d, 120
 	cmp r13, r10
@@ -1637,13 +1601,11 @@ vg_sha512_update_shani:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 27b
-	jmp 26f
+	jae 26b
 25:
-26:
 	test rax, rax
-	je 28f
-210:
+	je 27f
+28:
 	movzx r9d, BYTE PTR [rbp]
 	mov r10d, 127
 	cmp r13, r10
@@ -1652,36 +1614,34 @@ vg_sha512_update_shani:
 	add rbp, 1
 	add r13, 1
 	sub rax, 1
-	jne 210b
-	jmp 29f
-28:
-29:
+	jne 28b
+27:
 	mov r14d, 0
 	cmp r13, 128
-	je 211f
-	jmp 212f
-211:
+	je 29f
+	jmp 210f
+29:
 	mov rsi, rbx
 	add rsi, 64
 	mov r13d, 0
 	mov r14d, 1
-212:
+210:
 	jmp 22f
 21:
 	cmp r12, 128
-	jae 213f
+	jae 211f
 	mov eax, 128
 	sub rax, r13
 	cmp r12, rax
-	jb 215f
-	jmp 216f
-215:
+	jb 213f
+	jmp 214f
+213:
 	mov rax, r12
-216:
+214:
 	sub r12, rax
 	cmp rax, 8
-	jb 217f
-219:
+	jb 215f
+216:
 	mov r9, QWORD PTR [rbp]
 	mov r10d, 120
 	cmp r13, r10
@@ -1691,13 +1651,11 @@ vg_sha512_update_shani:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 219b
-	jmp 218f
-217:
-218:
+	jae 216b
+215:
 	test rax, rax
-	je 220f
-222:
+	je 217f
+218:
 	movzx r9d, BYTE PTR [rbp]
 	mov r10d, 127
 	cmp r13, r10
@@ -1706,22 +1664,20 @@ vg_sha512_update_shani:
 	add rbp, 1
 	add r13, 1
 	sub rax, 1
-	jne 222b
-	jmp 221f
-220:
-221:
+	jne 218b
+217:
 	mov r14d, 0
 	cmp r13, 128
-	je 223f
-	jmp 224f
-223:
+	je 219f
+	jmp 220f
+219:
 	mov rsi, rbx
 	add rsi, 64
 	mov r13d, 0
 	mov r14d, 1
-224:
-	jmp 214f
-213:
+220:
+	jmp 212f
+211:
 	mov rsi, rbp
 	mov rax, r12
 	and rax, 127
@@ -1730,19 +1686,19 @@ vg_sha512_update_shani:
 	add rbp, r14
 	mov r12, rax
 	shr r14, 7
-214:
+212:
 22:
 	test r14, r14
-	jne 225f
-	jmp 226f
-225:
+	jne 221f
+	jmp 222f
+221:
 	mov rdi, rbx
 	mov rdx, r14
 	mov rcx, r15
 	call {vg_sha512_compress_shani}
 	mov rbx, rdi
 	mov r15, rcx
-226:
+222:
 	test r14, r14
 	jne 20b
 	mov rbx, QWORD PTR [r15]
@@ -1828,7 +1784,7 @@ vg_sha512_finalize_shani:
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
-29:
+28:
 	mov r10d, 120
 	cmp r13, r10
 	cmovb r10, r13
@@ -1836,27 +1792,23 @@ vg_sha512_finalize_shani:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 29b
-	jmp 28f
+	jae 28b
 27:
-28:
 	test rax, rax
-	je 210f
-212:
+	je 29f
+210:
 	mov r10d, 127
 	cmp r13, r10
 	cmovb r10, r13
 	mov BYTE PTR [rbx+r10*1+64], r9b
 	add r13, 1
 	sub rax, 1
-	jne 212b
-	jmp 211f
-210:
-211:
+	jne 210b
+29:
 	test r14, r14
-	je 213f
-	jmp 214f
-213:
+	je 211f
+	jmp 212f
+211:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -1867,13 +1819,13 @@ vg_sha512_finalize_shani:
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [rbx+184], rax
-214:
+212:
 	jmp 24f
 23:
 	movq xmm0, r9
 	cmp r13, 112
-	jae 215f
-217:
+	jae 213f
+214:
 	mov r10d, 112
 	cmp r13, r10
 	cmovb r10, r13
@@ -1881,14 +1833,12 @@ vg_sha512_finalize_shani:
 	pxor xmm0, xmm0
 	add r13, 16
 	cmp r13, 112
-	jb 217b
+	jb 214b
+213:
+	test r14, r14
+	je 215f
 	jmp 216f
 215:
-216:
-	test r14, r14
-	je 218f
-	jmp 219f
-218:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -1901,7 +1851,7 @@ vg_sha512_finalize_shani:
 	movq xmm8, rax
 	punpcklqdq xmm7, xmm8
 	por xmm0, xmm7
-219:
+216:
 	movdqu XMMWORD PTR [rbx+176], xmm0
 24:
 	mov rsi, rbx
@@ -2027,9 +1977,7 @@ vg_sha512_digest_shani:
 	mov rax, r14
 	shl rax, 7
 	add r13, rax
-	jmp 21f
 20:
-21:
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [rbx+64], xmm0
 	movdqu XMMWORD PTR [rbx+80], xmm0
@@ -2044,8 +1992,8 @@ vg_sha512_digest_shani:
 	mov r11d, 0
 	mov r9, r10
 	shr r9, 4
-	je 22f
-24:
+	je 21f
+22:
 	movdqu xmm1, XMMWORD PTR [r13]
 	mov ecx, 112
 	cmp r11, rcx
@@ -2054,17 +2002,15 @@ vg_sha512_digest_shani:
 	add r13, 16
 	add r11, 16
 	sub r9, 1
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rax, r10
 	and rax, 15
-	je 25f
+	je 23f
 	cmp r12, 8
-	jb 27f
+	jb 25f
 	cmp rax, 8
-	jb 29f
+	jb 27f
 	mov r8, QWORD PTR [r13]
 	mov r9, QWORD PTR [r13+rax*1-8]
 	mov ecx, 15
@@ -2085,8 +2031,8 @@ vg_sha512_digest_shani:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-	jmp 210f
-29:
+	jmp 28f
+27:
 	mov r8, QWORD PTR [r13+rax*1-8]
 	mov ecx, 8
 	sub rcx, rax
@@ -2102,12 +2048,12 @@ vg_sha512_digest_shani:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-210:
-	jmp 28f
-27:
+28:
+	jmp 26f
+25:
 	test rax, rax
-	je 211f
-213:
+	je 29f
+210:
 	movzx r8d, BYTE PTR [r13]
 	mov ecx, 127
 	cmp r11, rcx
@@ -2116,29 +2062,27 @@ vg_sha512_digest_shani:
 	add r13, 1
 	add r11, 1
 	sub rax, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 210b
+29:
 	mov r8d, 128
 	mov ecx, 127
 	cmp r11, rcx
 	cmovb rcx, r11
 	mov BYTE PTR [rbx+rcx*1+64], r8b
-28:
-	jmp 26f
-25:
+26:
+	jmp 24f
+23:
 	mov r8d, 128
 	movq xmm1, r8
 	mov ecx, 112
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-26:
+24:
 	cmp r10, 112
-	jae 214f
-	jmp 215f
-214:
+	jae 211f
+	jmp 212f
+211:
 	mov rsi, rbx
 	add rsi, 64
 	mov rdi, rbx
@@ -2156,7 +2100,7 @@ vg_sha512_digest_shani:
 	movdqu XMMWORD PTR [rbx+144], xmm0
 	movdqu XMMWORD PTR [rbx+160], xmm0
 	movdqu XMMWORD PTR [rbx+176], xmm0
-215:
+212:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -2285,7 +2229,7 @@ vg_sha512_update_avx2:
 	sub r12, rax
 	cmp rax, 8
 	jb 25f
-27:
+26:
 	mov r9, QWORD PTR [rbp]
 	mov r10d, 120
 	cmp r13, r10
@@ -2295,13 +2239,11 @@ vg_sha512_update_avx2:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 27b
-	jmp 26f
+	jae 26b
 25:
-26:
 	test rax, rax
-	je 28f
-210:
+	je 27f
+28:
 	movzx r9d, BYTE PTR [rbp]
 	mov r10d, 127
 	cmp r13, r10
@@ -2310,36 +2252,34 @@ vg_sha512_update_avx2:
 	add rbp, 1
 	add r13, 1
 	sub rax, 1
-	jne 210b
-	jmp 29f
-28:
-29:
+	jne 28b
+27:
 	mov r14d, 0
 	cmp r13, 128
-	je 211f
-	jmp 212f
-211:
+	je 29f
+	jmp 210f
+29:
 	mov rsi, rbx
 	add rsi, 64
 	mov r13d, 0
 	mov r14d, 1
-212:
+210:
 	jmp 22f
 21:
 	cmp r12, 128
-	jae 213f
+	jae 211f
 	mov eax, 128
 	sub rax, r13
 	cmp r12, rax
-	jb 215f
-	jmp 216f
-215:
+	jb 213f
+	jmp 214f
+213:
 	mov rax, r12
-216:
+214:
 	sub r12, rax
 	cmp rax, 8
-	jb 217f
-219:
+	jb 215f
+216:
 	mov r9, QWORD PTR [rbp]
 	mov r10d, 120
 	cmp r13, r10
@@ -2349,13 +2289,11 @@ vg_sha512_update_avx2:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 219b
-	jmp 218f
-217:
-218:
+	jae 216b
+215:
 	test rax, rax
-	je 220f
-222:
+	je 217f
+218:
 	movzx r9d, BYTE PTR [rbp]
 	mov r10d, 127
 	cmp r13, r10
@@ -2364,22 +2302,20 @@ vg_sha512_update_avx2:
 	add rbp, 1
 	add r13, 1
 	sub rax, 1
-	jne 222b
-	jmp 221f
-220:
-221:
+	jne 218b
+217:
 	mov r14d, 0
 	cmp r13, 128
-	je 223f
-	jmp 224f
-223:
+	je 219f
+	jmp 220f
+219:
 	mov rsi, rbx
 	add rsi, 64
 	mov r13d, 0
 	mov r14d, 1
-224:
-	jmp 214f
-213:
+220:
+	jmp 212f
+211:
 	mov rsi, rbp
 	mov rax, r12
 	and rax, 127
@@ -2388,19 +2324,19 @@ vg_sha512_update_avx2:
 	add rbp, r14
 	mov r12, rax
 	shr r14, 7
-214:
+212:
 22:
 	test r14, r14
-	jne 225f
-	jmp 226f
-225:
+	jne 221f
+	jmp 222f
+221:
 	mov rdi, rbx
 	mov rdx, r14
 	mov rcx, r15
 	call {vg_sha512_compress_avx2}
 	mov rbx, rdi
 	mov r15, rcx
-226:
+222:
 	test r14, r14
 	jne 20b
 	mov rbx, QWORD PTR [r15+1328]
@@ -2495,7 +2431,7 @@ vg_sha512_finalize_avx2:
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
-29:
+28:
 	mov r10d, 120
 	cmp r13, r10
 	cmovb r10, r13
@@ -2503,27 +2439,23 @@ vg_sha512_finalize_avx2:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 29b
-	jmp 28f
+	jae 28b
 27:
-28:
 	test rax, rax
-	je 210f
-212:
+	je 29f
+210:
 	mov r10d, 127
 	cmp r13, r10
 	cmovb r10, r13
 	mov BYTE PTR [rbx+r10*1+64], r9b
 	add r13, 1
 	sub rax, 1
-	jne 212b
-	jmp 211f
-210:
-211:
+	jne 210b
+29:
 	test r14, r14
-	je 213f
-	jmp 214f
-213:
+	je 211f
+	jmp 212f
+211:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -2534,13 +2466,13 @@ vg_sha512_finalize_avx2:
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [rbx+184], rax
-214:
+212:
 	jmp 24f
 23:
 	movq xmm0, r9
 	cmp r13, 112
-	jae 215f
-217:
+	jae 213f
+214:
 	mov r10d, 112
 	cmp r13, r10
 	cmovb r10, r13
@@ -2548,14 +2480,12 @@ vg_sha512_finalize_avx2:
 	pxor xmm0, xmm0
 	add r13, 16
 	cmp r13, 112
-	jb 217b
+	jb 214b
+213:
+	test r14, r14
+	je 215f
 	jmp 216f
 215:
-216:
-	test r14, r14
-	je 218f
-	jmp 219f
-218:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -2568,7 +2498,7 @@ vg_sha512_finalize_avx2:
 	movq xmm8, rax
 	punpcklqdq xmm7, xmm8
 	por xmm0, xmm7
-219:
+216:
 	movdqu XMMWORD PTR [rbx+176], xmm0
 24:
 	mov rsi, rbx
@@ -2703,9 +2633,7 @@ vg_sha512_digest_avx2:
 	mov rax, r14
 	shl rax, 7
 	add r13, rax
-	jmp 21f
 20:
-21:
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [rbx+64], xmm0
 	movdqu XMMWORD PTR [rbx+80], xmm0
@@ -2720,8 +2648,8 @@ vg_sha512_digest_avx2:
 	mov r11d, 0
 	mov r9, r10
 	shr r9, 4
-	je 22f
-24:
+	je 21f
+22:
 	movdqu xmm1, XMMWORD PTR [r13]
 	mov ecx, 112
 	cmp r11, rcx
@@ -2730,17 +2658,15 @@ vg_sha512_digest_avx2:
 	add r13, 16
 	add r11, 16
 	sub r9, 1
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rax, r10
 	and rax, 15
-	je 25f
+	je 23f
 	cmp r12, 8
-	jb 27f
+	jb 25f
 	cmp rax, 8
-	jb 29f
+	jb 27f
 	mov r8, QWORD PTR [r13]
 	mov r9, QWORD PTR [r13+rax*1-8]
 	mov ecx, 15
@@ -2761,8 +2687,8 @@ vg_sha512_digest_avx2:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-	jmp 210f
-29:
+	jmp 28f
+27:
 	mov r8, QWORD PTR [r13+rax*1-8]
 	mov ecx, 8
 	sub rcx, rax
@@ -2778,12 +2704,12 @@ vg_sha512_digest_avx2:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-210:
-	jmp 28f
-27:
+28:
+	jmp 26f
+25:
 	test rax, rax
-	je 211f
-213:
+	je 29f
+210:
 	movzx r8d, BYTE PTR [r13]
 	mov ecx, 127
 	cmp r11, rcx
@@ -2792,29 +2718,27 @@ vg_sha512_digest_avx2:
 	add r13, 1
 	add r11, 1
 	sub rax, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 210b
+29:
 	mov r8d, 128
 	mov ecx, 127
 	cmp r11, rcx
 	cmovb rcx, r11
 	mov BYTE PTR [rbx+rcx*1+64], r8b
-28:
-	jmp 26f
-25:
+26:
+	jmp 24f
+23:
 	mov r8d, 128
 	movq xmm1, r8
 	mov ecx, 112
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-26:
+24:
 	cmp r10, 112
-	jae 214f
-	jmp 215f
-214:
+	jae 211f
+	jmp 212f
+211:
 	mov rsi, rbx
 	add rsi, 64
 	mov rdi, rbx
@@ -2832,7 +2756,7 @@ vg_sha512_digest_avx2:
 	movdqu XMMWORD PTR [rbx+144], xmm0
 	movdqu XMMWORD PTR [rbx+160], xmm0
 	movdqu XMMWORD PTR [rbx+176], xmm0
-215:
+212:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -2970,7 +2894,7 @@ vg_sha512_update:
 	sub r12, rax
 	cmp rax, 8
 	jb 25f
-27:
+26:
 	mov r9, QWORD PTR [rbp]
 	mov r10d, 120
 	cmp r13, r10
@@ -2980,13 +2904,11 @@ vg_sha512_update:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 27b
-	jmp 26f
+	jae 26b
 25:
-26:
 	test rax, rax
-	je 28f
-210:
+	je 27f
+28:
 	movzx r9d, BYTE PTR [rbp]
 	mov r10d, 127
 	cmp r13, r10
@@ -2995,36 +2917,34 @@ vg_sha512_update:
 	add rbp, 1
 	add r13, 1
 	sub rax, 1
-	jne 210b
-	jmp 29f
-28:
-29:
+	jne 28b
+27:
 	mov r14d, 0
 	cmp r13, 128
-	je 211f
-	jmp 212f
-211:
+	je 29f
+	jmp 210f
+29:
 	mov rsi, rbx
 	add rsi, 64
 	mov r13d, 0
 	mov r14d, 1
-212:
+210:
 	jmp 22f
 21:
 	cmp r12, 128
-	jae 213f
+	jae 211f
 	mov eax, 128
 	sub rax, r13
 	cmp r12, rax
-	jb 215f
-	jmp 216f
-215:
+	jb 213f
+	jmp 214f
+213:
 	mov rax, r12
-216:
+214:
 	sub r12, rax
 	cmp rax, 8
-	jb 217f
-219:
+	jb 215f
+216:
 	mov r9, QWORD PTR [rbp]
 	mov r10d, 120
 	cmp r13, r10
@@ -3034,13 +2954,11 @@ vg_sha512_update:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 219b
-	jmp 218f
-217:
-218:
+	jae 216b
+215:
 	test rax, rax
-	je 220f
-222:
+	je 217f
+218:
 	movzx r9d, BYTE PTR [rbp]
 	mov r10d, 127
 	cmp r13, r10
@@ -3049,22 +2967,20 @@ vg_sha512_update:
 	add rbp, 1
 	add r13, 1
 	sub rax, 1
-	jne 222b
-	jmp 221f
-220:
-221:
+	jne 218b
+217:
 	mov r14d, 0
 	cmp r13, 128
-	je 223f
-	jmp 224f
-223:
+	je 219f
+	jmp 220f
+219:
 	mov rsi, rbx
 	add rsi, 64
 	mov r13d, 0
 	mov r14d, 1
-224:
-	jmp 214f
-213:
+220:
+	jmp 212f
+211:
 	mov rsi, rbp
 	mov rax, r12
 	and rax, 127
@@ -3073,19 +2989,19 @@ vg_sha512_update:
 	add rbp, r14
 	mov r12, rax
 	shr r14, 7
-214:
+212:
 22:
 	test r14, r14
-	jne 225f
-	jmp 226f
-225:
+	jne 221f
+	jmp 222f
+221:
 	mov rdi, rbx
 	mov rdx, r14
 	mov rcx, r15
 	call {vg_sha512_compress}
 	mov rbx, rdi
 	mov r15, rcx
-226:
+222:
 	test r14, r14
 	jne 20b
 	mov rbx, QWORD PTR [r15+192]
@@ -3180,7 +3096,7 @@ vg_sha512_finalize:
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
-29:
+28:
 	mov r10d, 120
 	cmp r13, r10
 	cmovb r10, r13
@@ -3188,27 +3104,23 @@ vg_sha512_finalize:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 29b
-	jmp 28f
+	jae 28b
 27:
-28:
 	test rax, rax
-	je 210f
-212:
+	je 29f
+210:
 	mov r10d, 127
 	cmp r13, r10
 	cmovb r10, r13
 	mov BYTE PTR [rbx+r10*1+64], r9b
 	add r13, 1
 	sub rax, 1
-	jne 212b
-	jmp 211f
-210:
-211:
+	jne 210b
+29:
 	test r14, r14
-	je 213f
-	jmp 214f
-213:
+	je 211f
+	jmp 212f
+211:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -3219,13 +3131,13 @@ vg_sha512_finalize:
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [rbx+184], rax
-214:
+212:
 	jmp 24f
 23:
 	movq xmm0, r9
 	cmp r13, 112
-	jae 215f
-217:
+	jae 213f
+214:
 	mov r10d, 112
 	cmp r13, r10
 	cmovb r10, r13
@@ -3233,14 +3145,12 @@ vg_sha512_finalize:
 	pxor xmm0, xmm0
 	add r13, 16
 	cmp r13, 112
-	jb 217b
+	jb 214b
+213:
+	test r14, r14
+	je 215f
 	jmp 216f
 215:
-216:
-	test r14, r14
-	je 218f
-	jmp 219f
-218:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -3253,7 +3163,7 @@ vg_sha512_finalize:
 	movq xmm8, rax
 	punpcklqdq xmm7, xmm8
 	por xmm0, xmm7
-219:
+216:
 	movdqu XMMWORD PTR [rbx+176], xmm0
 24:
 	mov rsi, rbx
@@ -3388,9 +3298,7 @@ vg_sha512_digest:
 	mov rax, r14
 	shl rax, 7
 	add r13, rax
-	jmp 21f
 20:
-21:
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [rbx+64], xmm0
 	movdqu XMMWORD PTR [rbx+80], xmm0
@@ -3405,8 +3313,8 @@ vg_sha512_digest:
 	mov r11d, 0
 	mov r9, r10
 	shr r9, 4
-	je 22f
-24:
+	je 21f
+22:
 	movdqu xmm1, XMMWORD PTR [r13]
 	mov ecx, 112
 	cmp r11, rcx
@@ -3415,17 +3323,15 @@ vg_sha512_digest:
 	add r13, 16
 	add r11, 16
 	sub r9, 1
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rax, r10
 	and rax, 15
-	je 25f
+	je 23f
 	cmp r12, 8
-	jb 27f
+	jb 25f
 	cmp rax, 8
-	jb 29f
+	jb 27f
 	mov r8, QWORD PTR [r13]
 	mov r9, QWORD PTR [r13+rax*1-8]
 	mov ecx, 15
@@ -3446,8 +3352,8 @@ vg_sha512_digest:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-	jmp 210f
-29:
+	jmp 28f
+27:
 	mov r8, QWORD PTR [r13+rax*1-8]
 	mov ecx, 8
 	sub rcx, rax
@@ -3463,12 +3369,12 @@ vg_sha512_digest:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-210:
-	jmp 28f
-27:
+28:
+	jmp 26f
+25:
 	test rax, rax
-	je 211f
-213:
+	je 29f
+210:
 	movzx r8d, BYTE PTR [r13]
 	mov ecx, 127
 	cmp r11, rcx
@@ -3477,29 +3383,27 @@ vg_sha512_digest:
 	add r13, 1
 	add r11, 1
 	sub rax, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 210b
+29:
 	mov r8d, 128
 	mov ecx, 127
 	cmp r11, rcx
 	cmovb rcx, r11
 	mov BYTE PTR [rbx+rcx*1+64], r8b
-28:
-	jmp 26f
-25:
+26:
+	jmp 24f
+23:
 	mov r8d, 128
 	movq xmm1, r8
 	mov ecx, 112
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-26:
+24:
 	cmp r10, 112
-	jae 214f
-	jmp 215f
-214:
+	jae 211f
+	jmp 212f
+211:
 	mov rsi, rbx
 	add rsi, 64
 	mov rdi, rbx
@@ -3517,7 +3421,7 @@ vg_sha512_digest:
 	movdqu XMMWORD PTR [rbx+144], xmm0
 	movdqu XMMWORD PTR [rbx+160], xmm0
 	movdqu XMMWORD PTR [rbx+176], xmm0
-215:
+212:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -3669,7 +3573,7 @@ vg_sha512_224_finalize_shani:
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
-29:
+28:
 	mov r10d, 120
 	cmp r13, r10
 	cmovb r10, r13
@@ -3677,27 +3581,23 @@ vg_sha512_224_finalize_shani:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 29b
-	jmp 28f
+	jae 28b
 27:
-28:
 	test rax, rax
-	je 210f
-212:
+	je 29f
+210:
 	mov r10d, 127
 	cmp r13, r10
 	cmovb r10, r13
 	mov BYTE PTR [rbx+r10*1+64], r9b
 	add r13, 1
 	sub rax, 1
-	jne 212b
-	jmp 211f
-210:
-211:
+	jne 210b
+29:
 	test r14, r14
-	je 213f
-	jmp 214f
-213:
+	je 211f
+	jmp 212f
+211:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -3708,13 +3608,13 @@ vg_sha512_224_finalize_shani:
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [rbx+184], rax
-214:
+212:
 	jmp 24f
 23:
 	movq xmm0, r9
 	cmp r13, 112
-	jae 215f
-217:
+	jae 213f
+214:
 	mov r10d, 112
 	cmp r13, r10
 	cmovb r10, r13
@@ -3722,14 +3622,12 @@ vg_sha512_224_finalize_shani:
 	pxor xmm0, xmm0
 	add r13, 16
 	cmp r13, 112
-	jb 217b
+	jb 214b
+213:
+	test r14, r14
+	je 215f
 	jmp 216f
 215:
-216:
-	test r14, r14
-	je 218f
-	jmp 219f
-218:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -3742,7 +3640,7 @@ vg_sha512_224_finalize_shani:
 	movq xmm8, rax
 	punpcklqdq xmm7, xmm8
 	por xmm0, xmm7
-219:
+216:
 	movdqu XMMWORD PTR [rbx+176], xmm0
 24:
 	mov rsi, rbx
@@ -3856,9 +3754,7 @@ vg_sha512_224_digest_shani:
 	mov rax, r14
 	shl rax, 7
 	add r13, rax
-	jmp 21f
 20:
-21:
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [rbx+64], xmm0
 	movdqu XMMWORD PTR [rbx+80], xmm0
@@ -3873,8 +3769,8 @@ vg_sha512_224_digest_shani:
 	mov r11d, 0
 	mov r9, r10
 	shr r9, 4
-	je 22f
-24:
+	je 21f
+22:
 	movdqu xmm1, XMMWORD PTR [r13]
 	mov ecx, 112
 	cmp r11, rcx
@@ -3883,17 +3779,15 @@ vg_sha512_224_digest_shani:
 	add r13, 16
 	add r11, 16
 	sub r9, 1
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rax, r10
 	and rax, 15
-	je 25f
+	je 23f
 	cmp r12, 8
-	jb 27f
+	jb 25f
 	cmp rax, 8
-	jb 29f
+	jb 27f
 	mov r8, QWORD PTR [r13]
 	mov r9, QWORD PTR [r13+rax*1-8]
 	mov ecx, 15
@@ -3914,8 +3808,8 @@ vg_sha512_224_digest_shani:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-	jmp 210f
-29:
+	jmp 28f
+27:
 	mov r8, QWORD PTR [r13+rax*1-8]
 	mov ecx, 8
 	sub rcx, rax
@@ -3931,12 +3825,12 @@ vg_sha512_224_digest_shani:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-210:
-	jmp 28f
-27:
+28:
+	jmp 26f
+25:
 	test rax, rax
-	je 211f
-213:
+	je 29f
+210:
 	movzx r8d, BYTE PTR [r13]
 	mov ecx, 127
 	cmp r11, rcx
@@ -3945,29 +3839,27 @@ vg_sha512_224_digest_shani:
 	add r13, 1
 	add r11, 1
 	sub rax, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 210b
+29:
 	mov r8d, 128
 	mov ecx, 127
 	cmp r11, rcx
 	cmovb rcx, r11
 	mov BYTE PTR [rbx+rcx*1+64], r8b
-28:
-	jmp 26f
-25:
+26:
+	jmp 24f
+23:
 	mov r8d, 128
 	movq xmm1, r8
 	mov ecx, 112
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-26:
+24:
 	cmp r10, 112
-	jae 214f
-	jmp 215f
-214:
+	jae 211f
+	jmp 212f
+211:
 	mov rsi, rbx
 	add rsi, 64
 	mov rdi, rbx
@@ -3985,7 +3877,7 @@ vg_sha512_224_digest_shani:
 	movdqu XMMWORD PTR [rbx+144], xmm0
 	movdqu XMMWORD PTR [rbx+160], xmm0
 	movdqu XMMWORD PTR [rbx+176], xmm0
-215:
+212:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -4116,7 +4008,7 @@ vg_sha512_224_finalize_avx2:
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
-29:
+28:
 	mov r10d, 120
 	cmp r13, r10
 	cmovb r10, r13
@@ -4124,27 +4016,23 @@ vg_sha512_224_finalize_avx2:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 29b
-	jmp 28f
+	jae 28b
 27:
-28:
 	test rax, rax
-	je 210f
-212:
+	je 29f
+210:
 	mov r10d, 127
 	cmp r13, r10
 	cmovb r10, r13
 	mov BYTE PTR [rbx+r10*1+64], r9b
 	add r13, 1
 	sub rax, 1
-	jne 212b
-	jmp 211f
-210:
-211:
+	jne 210b
+29:
 	test r14, r14
-	je 213f
-	jmp 214f
-213:
+	je 211f
+	jmp 212f
+211:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -4155,13 +4043,13 @@ vg_sha512_224_finalize_avx2:
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [rbx+184], rax
-214:
+212:
 	jmp 24f
 23:
 	movq xmm0, r9
 	cmp r13, 112
-	jae 215f
-217:
+	jae 213f
+214:
 	mov r10d, 112
 	cmp r13, r10
 	cmovb r10, r13
@@ -4169,14 +4057,12 @@ vg_sha512_224_finalize_avx2:
 	pxor xmm0, xmm0
 	add r13, 16
 	cmp r13, 112
-	jb 217b
+	jb 214b
+213:
+	test r14, r14
+	je 215f
 	jmp 216f
 215:
-216:
-	test r14, r14
-	je 218f
-	jmp 219f
-218:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -4189,7 +4075,7 @@ vg_sha512_224_finalize_avx2:
 	movq xmm8, rax
 	punpcklqdq xmm7, xmm8
 	por xmm0, xmm7
-219:
+216:
 	movdqu XMMWORD PTR [rbx+176], xmm0
 24:
 	mov rsi, rbx
@@ -4312,9 +4198,7 @@ vg_sha512_224_digest_avx2:
 	mov rax, r14
 	shl rax, 7
 	add r13, rax
-	jmp 21f
 20:
-21:
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [rbx+64], xmm0
 	movdqu XMMWORD PTR [rbx+80], xmm0
@@ -4329,8 +4213,8 @@ vg_sha512_224_digest_avx2:
 	mov r11d, 0
 	mov r9, r10
 	shr r9, 4
-	je 22f
-24:
+	je 21f
+22:
 	movdqu xmm1, XMMWORD PTR [r13]
 	mov ecx, 112
 	cmp r11, rcx
@@ -4339,17 +4223,15 @@ vg_sha512_224_digest_avx2:
 	add r13, 16
 	add r11, 16
 	sub r9, 1
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rax, r10
 	and rax, 15
-	je 25f
+	je 23f
 	cmp r12, 8
-	jb 27f
+	jb 25f
 	cmp rax, 8
-	jb 29f
+	jb 27f
 	mov r8, QWORD PTR [r13]
 	mov r9, QWORD PTR [r13+rax*1-8]
 	mov ecx, 15
@@ -4370,8 +4252,8 @@ vg_sha512_224_digest_avx2:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-	jmp 210f
-29:
+	jmp 28f
+27:
 	mov r8, QWORD PTR [r13+rax*1-8]
 	mov ecx, 8
 	sub rcx, rax
@@ -4387,12 +4269,12 @@ vg_sha512_224_digest_avx2:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-210:
-	jmp 28f
-27:
+28:
+	jmp 26f
+25:
 	test rax, rax
-	je 211f
-213:
+	je 29f
+210:
 	movzx r8d, BYTE PTR [r13]
 	mov ecx, 127
 	cmp r11, rcx
@@ -4401,29 +4283,27 @@ vg_sha512_224_digest_avx2:
 	add r13, 1
 	add r11, 1
 	sub rax, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 210b
+29:
 	mov r8d, 128
 	mov ecx, 127
 	cmp r11, rcx
 	cmovb rcx, r11
 	mov BYTE PTR [rbx+rcx*1+64], r8b
-28:
-	jmp 26f
-25:
+26:
+	jmp 24f
+23:
 	mov r8d, 128
 	movq xmm1, r8
 	mov ecx, 112
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-26:
+24:
 	cmp r10, 112
-	jae 214f
-	jmp 215f
-214:
+	jae 211f
+	jmp 212f
+211:
 	mov rsi, rbx
 	add rsi, 64
 	mov rdi, rbx
@@ -4441,7 +4321,7 @@ vg_sha512_224_digest_avx2:
 	movdqu XMMWORD PTR [rbx+144], xmm0
 	movdqu XMMWORD PTR [rbx+160], xmm0
 	movdqu XMMWORD PTR [rbx+176], xmm0
-215:
+212:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -4581,7 +4461,7 @@ vg_sha512_224_finalize:
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
-29:
+28:
 	mov r10d, 120
 	cmp r13, r10
 	cmovb r10, r13
@@ -4589,27 +4469,23 @@ vg_sha512_224_finalize:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 29b
-	jmp 28f
+	jae 28b
 27:
-28:
 	test rax, rax
-	je 210f
-212:
+	je 29f
+210:
 	mov r10d, 127
 	cmp r13, r10
 	cmovb r10, r13
 	mov BYTE PTR [rbx+r10*1+64], r9b
 	add r13, 1
 	sub rax, 1
-	jne 212b
-	jmp 211f
-210:
-211:
+	jne 210b
+29:
 	test r14, r14
-	je 213f
-	jmp 214f
-213:
+	je 211f
+	jmp 212f
+211:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -4620,13 +4496,13 @@ vg_sha512_224_finalize:
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [rbx+184], rax
-214:
+212:
 	jmp 24f
 23:
 	movq xmm0, r9
 	cmp r13, 112
-	jae 215f
-217:
+	jae 213f
+214:
 	mov r10d, 112
 	cmp r13, r10
 	cmovb r10, r13
@@ -4634,14 +4510,12 @@ vg_sha512_224_finalize:
 	pxor xmm0, xmm0
 	add r13, 16
 	cmp r13, 112
-	jb 217b
+	jb 214b
+213:
+	test r14, r14
+	je 215f
 	jmp 216f
 215:
-216:
-	test r14, r14
-	je 218f
-	jmp 219f
-218:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -4654,7 +4528,7 @@ vg_sha512_224_finalize:
 	movq xmm8, rax
 	punpcklqdq xmm7, xmm8
 	por xmm0, xmm7
-219:
+216:
 	movdqu XMMWORD PTR [rbx+176], xmm0
 24:
 	mov rsi, rbx
@@ -4777,9 +4651,7 @@ vg_sha512_224_digest:
 	mov rax, r14
 	shl rax, 7
 	add r13, rax
-	jmp 21f
 20:
-21:
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [rbx+64], xmm0
 	movdqu XMMWORD PTR [rbx+80], xmm0
@@ -4794,8 +4666,8 @@ vg_sha512_224_digest:
 	mov r11d, 0
 	mov r9, r10
 	shr r9, 4
-	je 22f
-24:
+	je 21f
+22:
 	movdqu xmm1, XMMWORD PTR [r13]
 	mov ecx, 112
 	cmp r11, rcx
@@ -4804,17 +4676,15 @@ vg_sha512_224_digest:
 	add r13, 16
 	add r11, 16
 	sub r9, 1
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rax, r10
 	and rax, 15
-	je 25f
+	je 23f
 	cmp r12, 8
-	jb 27f
+	jb 25f
 	cmp rax, 8
-	jb 29f
+	jb 27f
 	mov r8, QWORD PTR [r13]
 	mov r9, QWORD PTR [r13+rax*1-8]
 	mov ecx, 15
@@ -4835,8 +4705,8 @@ vg_sha512_224_digest:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-	jmp 210f
-29:
+	jmp 28f
+27:
 	mov r8, QWORD PTR [r13+rax*1-8]
 	mov ecx, 8
 	sub rcx, rax
@@ -4852,12 +4722,12 @@ vg_sha512_224_digest:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-210:
-	jmp 28f
-27:
+28:
+	jmp 26f
+25:
 	test rax, rax
-	je 211f
-213:
+	je 29f
+210:
 	movzx r8d, BYTE PTR [r13]
 	mov ecx, 127
 	cmp r11, rcx
@@ -4866,29 +4736,27 @@ vg_sha512_224_digest:
 	add r13, 1
 	add r11, 1
 	sub rax, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 210b
+29:
 	mov r8d, 128
 	mov ecx, 127
 	cmp r11, rcx
 	cmovb rcx, r11
 	mov BYTE PTR [rbx+rcx*1+64], r8b
-28:
-	jmp 26f
-25:
+26:
+	jmp 24f
+23:
 	mov r8d, 128
 	movq xmm1, r8
 	mov ecx, 112
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-26:
+24:
 	cmp r10, 112
-	jae 214f
-	jmp 215f
-214:
+	jae 211f
+	jmp 212f
+211:
 	mov rsi, rbx
 	add rsi, 64
 	mov rdi, rbx
@@ -4906,7 +4774,7 @@ vg_sha512_224_digest:
 	movdqu XMMWORD PTR [rbx+144], xmm0
 	movdqu XMMWORD PTR [rbx+160], xmm0
 	movdqu XMMWORD PTR [rbx+176], xmm0
-215:
+212:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -5046,7 +4914,7 @@ vg_sha512_256_finalize_shani:
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
-29:
+28:
 	mov r10d, 120
 	cmp r13, r10
 	cmovb r10, r13
@@ -5054,27 +4922,23 @@ vg_sha512_256_finalize_shani:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 29b
-	jmp 28f
+	jae 28b
 27:
-28:
 	test rax, rax
-	je 210f
-212:
+	je 29f
+210:
 	mov r10d, 127
 	cmp r13, r10
 	cmovb r10, r13
 	mov BYTE PTR [rbx+r10*1+64], r9b
 	add r13, 1
 	sub rax, 1
-	jne 212b
-	jmp 211f
-210:
-211:
+	jne 210b
+29:
 	test r14, r14
-	je 213f
-	jmp 214f
-213:
+	je 211f
+	jmp 212f
+211:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -5085,13 +4949,13 @@ vg_sha512_256_finalize_shani:
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [rbx+184], rax
-214:
+212:
 	jmp 24f
 23:
 	movq xmm0, r9
 	cmp r13, 112
-	jae 215f
-217:
+	jae 213f
+214:
 	mov r10d, 112
 	cmp r13, r10
 	cmovb r10, r13
@@ -5099,14 +4963,12 @@ vg_sha512_256_finalize_shani:
 	pxor xmm0, xmm0
 	add r13, 16
 	cmp r13, 112
-	jb 217b
+	jb 214b
+213:
+	test r14, r14
+	je 215f
 	jmp 216f
 215:
-216:
-	test r14, r14
-	je 218f
-	jmp 219f
-218:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -5119,7 +4981,7 @@ vg_sha512_256_finalize_shani:
 	movq xmm8, rax
 	punpcklqdq xmm7, xmm8
 	por xmm0, xmm7
-219:
+216:
 	movdqu XMMWORD PTR [rbx+176], xmm0
 24:
 	mov rsi, rbx
@@ -5233,9 +5095,7 @@ vg_sha512_256_digest_shani:
 	mov rax, r14
 	shl rax, 7
 	add r13, rax
-	jmp 21f
 20:
-21:
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [rbx+64], xmm0
 	movdqu XMMWORD PTR [rbx+80], xmm0
@@ -5250,8 +5110,8 @@ vg_sha512_256_digest_shani:
 	mov r11d, 0
 	mov r9, r10
 	shr r9, 4
-	je 22f
-24:
+	je 21f
+22:
 	movdqu xmm1, XMMWORD PTR [r13]
 	mov ecx, 112
 	cmp r11, rcx
@@ -5260,17 +5120,15 @@ vg_sha512_256_digest_shani:
 	add r13, 16
 	add r11, 16
 	sub r9, 1
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rax, r10
 	and rax, 15
-	je 25f
+	je 23f
 	cmp r12, 8
-	jb 27f
+	jb 25f
 	cmp rax, 8
-	jb 29f
+	jb 27f
 	mov r8, QWORD PTR [r13]
 	mov r9, QWORD PTR [r13+rax*1-8]
 	mov ecx, 15
@@ -5291,8 +5149,8 @@ vg_sha512_256_digest_shani:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-	jmp 210f
-29:
+	jmp 28f
+27:
 	mov r8, QWORD PTR [r13+rax*1-8]
 	mov ecx, 8
 	sub rcx, rax
@@ -5308,12 +5166,12 @@ vg_sha512_256_digest_shani:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-210:
-	jmp 28f
-27:
+28:
+	jmp 26f
+25:
 	test rax, rax
-	je 211f
-213:
+	je 29f
+210:
 	movzx r8d, BYTE PTR [r13]
 	mov ecx, 127
 	cmp r11, rcx
@@ -5322,29 +5180,27 @@ vg_sha512_256_digest_shani:
 	add r13, 1
 	add r11, 1
 	sub rax, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 210b
+29:
 	mov r8d, 128
 	mov ecx, 127
 	cmp r11, rcx
 	cmovb rcx, r11
 	mov BYTE PTR [rbx+rcx*1+64], r8b
-28:
-	jmp 26f
-25:
+26:
+	jmp 24f
+23:
 	mov r8d, 128
 	movq xmm1, r8
 	mov ecx, 112
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-26:
+24:
 	cmp r10, 112
-	jae 214f
-	jmp 215f
-214:
+	jae 211f
+	jmp 212f
+211:
 	mov rsi, rbx
 	add rsi, 64
 	mov rdi, rbx
@@ -5362,7 +5218,7 @@ vg_sha512_256_digest_shani:
 	movdqu XMMWORD PTR [rbx+144], xmm0
 	movdqu XMMWORD PTR [rbx+160], xmm0
 	movdqu XMMWORD PTR [rbx+176], xmm0
-215:
+212:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -5493,7 +5349,7 @@ vg_sha512_256_finalize_avx2:
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
-29:
+28:
 	mov r10d, 120
 	cmp r13, r10
 	cmovb r10, r13
@@ -5501,27 +5357,23 @@ vg_sha512_256_finalize_avx2:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 29b
-	jmp 28f
+	jae 28b
 27:
-28:
 	test rax, rax
-	je 210f
-212:
+	je 29f
+210:
 	mov r10d, 127
 	cmp r13, r10
 	cmovb r10, r13
 	mov BYTE PTR [rbx+r10*1+64], r9b
 	add r13, 1
 	sub rax, 1
-	jne 212b
-	jmp 211f
-210:
-211:
+	jne 210b
+29:
 	test r14, r14
-	je 213f
-	jmp 214f
-213:
+	je 211f
+	jmp 212f
+211:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -5532,13 +5384,13 @@ vg_sha512_256_finalize_avx2:
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [rbx+184], rax
-214:
+212:
 	jmp 24f
 23:
 	movq xmm0, r9
 	cmp r13, 112
-	jae 215f
-217:
+	jae 213f
+214:
 	mov r10d, 112
 	cmp r13, r10
 	cmovb r10, r13
@@ -5546,14 +5398,12 @@ vg_sha512_256_finalize_avx2:
 	pxor xmm0, xmm0
 	add r13, 16
 	cmp r13, 112
-	jb 217b
+	jb 214b
+213:
+	test r14, r14
+	je 215f
 	jmp 216f
 215:
-216:
-	test r14, r14
-	je 218f
-	jmp 219f
-218:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -5566,7 +5416,7 @@ vg_sha512_256_finalize_avx2:
 	movq xmm8, rax
 	punpcklqdq xmm7, xmm8
 	por xmm0, xmm7
-219:
+216:
 	movdqu XMMWORD PTR [rbx+176], xmm0
 24:
 	mov rsi, rbx
@@ -5689,9 +5539,7 @@ vg_sha512_256_digest_avx2:
 	mov rax, r14
 	shl rax, 7
 	add r13, rax
-	jmp 21f
 20:
-21:
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [rbx+64], xmm0
 	movdqu XMMWORD PTR [rbx+80], xmm0
@@ -5706,8 +5554,8 @@ vg_sha512_256_digest_avx2:
 	mov r11d, 0
 	mov r9, r10
 	shr r9, 4
-	je 22f
-24:
+	je 21f
+22:
 	movdqu xmm1, XMMWORD PTR [r13]
 	mov ecx, 112
 	cmp r11, rcx
@@ -5716,17 +5564,15 @@ vg_sha512_256_digest_avx2:
 	add r13, 16
 	add r11, 16
 	sub r9, 1
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rax, r10
 	and rax, 15
-	je 25f
+	je 23f
 	cmp r12, 8
-	jb 27f
+	jb 25f
 	cmp rax, 8
-	jb 29f
+	jb 27f
 	mov r8, QWORD PTR [r13]
 	mov r9, QWORD PTR [r13+rax*1-8]
 	mov ecx, 15
@@ -5747,8 +5593,8 @@ vg_sha512_256_digest_avx2:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-	jmp 210f
-29:
+	jmp 28f
+27:
 	mov r8, QWORD PTR [r13+rax*1-8]
 	mov ecx, 8
 	sub rcx, rax
@@ -5764,12 +5610,12 @@ vg_sha512_256_digest_avx2:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-210:
-	jmp 28f
-27:
+28:
+	jmp 26f
+25:
 	test rax, rax
-	je 211f
-213:
+	je 29f
+210:
 	movzx r8d, BYTE PTR [r13]
 	mov ecx, 127
 	cmp r11, rcx
@@ -5778,29 +5624,27 @@ vg_sha512_256_digest_avx2:
 	add r13, 1
 	add r11, 1
 	sub rax, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 210b
+29:
 	mov r8d, 128
 	mov ecx, 127
 	cmp r11, rcx
 	cmovb rcx, r11
 	mov BYTE PTR [rbx+rcx*1+64], r8b
-28:
-	jmp 26f
-25:
+26:
+	jmp 24f
+23:
 	mov r8d, 128
 	movq xmm1, r8
 	mov ecx, 112
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-26:
+24:
 	cmp r10, 112
-	jae 214f
-	jmp 215f
-214:
+	jae 211f
+	jmp 212f
+211:
 	mov rsi, rbx
 	add rsi, 64
 	mov rdi, rbx
@@ -5818,7 +5662,7 @@ vg_sha512_256_digest_avx2:
 	movdqu XMMWORD PTR [rbx+144], xmm0
 	movdqu XMMWORD PTR [rbx+160], xmm0
 	movdqu XMMWORD PTR [rbx+176], xmm0
-215:
+212:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -5958,7 +5802,7 @@ vg_sha512_256_finalize:
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
-29:
+28:
 	mov r10d, 120
 	cmp r13, r10
 	cmovb r10, r13
@@ -5966,27 +5810,23 @@ vg_sha512_256_finalize:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 29b
-	jmp 28f
+	jae 28b
 27:
-28:
 	test rax, rax
-	je 210f
-212:
+	je 29f
+210:
 	mov r10d, 127
 	cmp r13, r10
 	cmovb r10, r13
 	mov BYTE PTR [rbx+r10*1+64], r9b
 	add r13, 1
 	sub rax, 1
-	jne 212b
-	jmp 211f
-210:
-211:
+	jne 210b
+29:
 	test r14, r14
-	je 213f
-	jmp 214f
-213:
+	je 211f
+	jmp 212f
+211:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -5997,13 +5837,13 @@ vg_sha512_256_finalize:
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [rbx+184], rax
-214:
+212:
 	jmp 24f
 23:
 	movq xmm0, r9
 	cmp r13, 112
-	jae 215f
-217:
+	jae 213f
+214:
 	mov r10d, 112
 	cmp r13, r10
 	cmovb r10, r13
@@ -6011,14 +5851,12 @@ vg_sha512_256_finalize:
 	pxor xmm0, xmm0
 	add r13, 16
 	cmp r13, 112
-	jb 217b
+	jb 214b
+213:
+	test r14, r14
+	je 215f
 	jmp 216f
 215:
-216:
-	test r14, r14
-	je 218f
-	jmp 219f
-218:
 	mov rax, r12
 	shr rax, 61
 	bswap rax
@@ -6031,7 +5869,7 @@ vg_sha512_256_finalize:
 	movq xmm8, rax
 	punpcklqdq xmm7, xmm8
 	por xmm0, xmm7
-219:
+216:
 	movdqu XMMWORD PTR [rbx+176], xmm0
 24:
 	mov rsi, rbx
@@ -6154,9 +5992,7 @@ vg_sha512_256_digest:
 	mov rax, r14
 	shl rax, 7
 	add r13, rax
-	jmp 21f
 20:
-21:
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [rbx+64], xmm0
 	movdqu XMMWORD PTR [rbx+80], xmm0
@@ -6171,8 +6007,8 @@ vg_sha512_256_digest:
 	mov r11d, 0
 	mov r9, r10
 	shr r9, 4
-	je 22f
-24:
+	je 21f
+22:
 	movdqu xmm1, XMMWORD PTR [r13]
 	mov ecx, 112
 	cmp r11, rcx
@@ -6181,17 +6017,15 @@ vg_sha512_256_digest:
 	add r13, 16
 	add r11, 16
 	sub r9, 1
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rax, r10
 	and rax, 15
-	je 25f
+	je 23f
 	cmp r12, 8
-	jb 27f
+	jb 25f
 	cmp rax, 8
-	jb 29f
+	jb 27f
 	mov r8, QWORD PTR [r13]
 	mov r9, QWORD PTR [r13+rax*1-8]
 	mov ecx, 15
@@ -6212,8 +6046,8 @@ vg_sha512_256_digest:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-	jmp 210f
-29:
+	jmp 28f
+27:
 	mov r8, QWORD PTR [r13+rax*1-8]
 	mov ecx, 8
 	sub rcx, rax
@@ -6229,12 +6063,12 @@ vg_sha512_256_digest:
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-210:
-	jmp 28f
-27:
+28:
+	jmp 26f
+25:
 	test rax, rax
-	je 211f
-213:
+	je 29f
+210:
 	movzx r8d, BYTE PTR [r13]
 	mov ecx, 127
 	cmp r11, rcx
@@ -6243,29 +6077,27 @@ vg_sha512_256_digest:
 	add r13, 1
 	add r11, 1
 	sub rax, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 210b
+29:
 	mov r8d, 128
 	mov ecx, 127
 	cmp r11, rcx
 	cmovb rcx, r11
 	mov BYTE PTR [rbx+rcx*1+64], r8b
-28:
-	jmp 26f
-25:
+26:
+	jmp 24f
+23:
 	mov r8d, 128
 	movq xmm1, r8
 	mov ecx, 112
 	cmp r11, rcx
 	cmovb rcx, r11
 	movdqu XMMWORD PTR [rbx+rcx*1+64], xmm1
-26:
+24:
 	cmp r10, 112
-	jae 214f
-	jmp 215f
-214:
+	jae 211f
+	jmp 212f
+211:
 	mov rsi, rbx
 	add rsi, 64
 	mov rdi, rbx
@@ -6283,7 +6115,7 @@ vg_sha512_256_digest:
 	movdqu XMMWORD PTR [rbx+144], xmm0
 	movdqu XMMWORD PTR [rbx+160], xmm0
 	movdqu XMMWORD PTR [rbx+176], xmm0
-215:
+212:
 	mov rax, r12
 	shr rax, 61
 	bswap rax

@@ -433,7 +433,7 @@ vg_poly1305_blocks:
 	add esi, 32
 	mov ecx, DWORD PTR [esp+32]
 	sub ecx, 1
-22:
+21:
 	movdqu xmm6, XMMWORD PTR [esp+76]
 	pmuludq xmm0, xmm6
 	movdqu xmm5, XMMWORD PTR [esp+220]
@@ -590,7 +590,7 @@ vg_poly1305_blocks:
 	movdqu XMMWORD PTR [esp+492], xmm4
 	add esi, 32
 	sub ecx, 1
-	jne 22b
+	jne 21b
 	movdqu xmm6, XMMWORD PTR [esp+236]
 	pmuludq xmm0, xmm6
 	movdqu xmm5, XMMWORD PTR [esp+380]
@@ -803,9 +803,7 @@ vg_poly1305_blocks:
 	movdqu XMMWORD PTR [esp+480], xmm0
 	movdqu XMMWORD PTR [esp+496], xmm0
 	lea esp, [esp+512]
-	jmp 21f
 20:
-21:
 	mov eax, DWORD PTR [esp+12]
 	add eax, eax
 	add eax, eax
@@ -814,8 +812,8 @@ vg_poly1305_blocks:
 	mov ecx, DWORD PTR [esp+8]
 	add eax, ecx
 	cmp eax, esi
-	je 23f
-25:
+	je 22f
+23:
 	mov eax, DWORD PTR [edi]
 	add eax, DWORD PTR [esi]
 	mov DWORD PTR [edi], eax
@@ -974,10 +972,8 @@ vg_poly1305_blocks:
 	mov ecx, DWORD PTR [esp+8]
 	add eax, ecx
 	cmp eax, esi
-	jne 25b
-	jmp 24f
-23:
-24:
+	jne 23b
+22:
 	mov eax, DWORD PTR [edi]
 	add eax, 5
 	mov DWORD PTR [edi+100], eax

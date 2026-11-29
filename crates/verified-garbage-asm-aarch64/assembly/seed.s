@@ -1005,19 +1005,19 @@ vg_seed_ecb_encrypt:
 	ldr x6, [x0, #120]
 	str x6, [x5, #1352]
 	cbz x24, 22f
-24:
+23:
 	lsr x13, x24, #0
-	cbnz x13, 25f
+	cbnz x13, 24f
 	add x16, x24, #0
-	b 26f
-25:
+	b 25f
+24:
 	movz x16, #1, lsl #0
-26:
+25:
 	add x14, x5, #0
 	add x14, x14, #976
 	add x15, x23, #0
 	add x17, x16, #0
-27:
+26:
 	ldr x8, [x15, #0]
 	str x8, [x14, #0]
 	ldr x8, [x15, #8]
@@ -1025,22 +1025,22 @@ vg_seed_ecb_encrypt:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 27b
+	cbnz x17, 26b
 	add x19, x30, #0
 	bl {vg_seed_serial_encrypt}
 	add x30, x19, #0
 	lsr x13, x24, #0
-	cbnz x13, 28f
+	cbnz x13, 27f
 	add x16, x24, #0
-	b 29f
-28:
+	b 28f
+27:
 	movz x16, #1, lsl #0
-29:
+28:
 	add x15, x5, #0
 	add x15, x15, #976
 	add x14, x23, #0
 	add x17, x16, #0
-210:
+29:
 	ldr x8, [x15, #0]
 	str x8, [x14, #0]
 	ldr x8, [x15, #8]
@@ -1048,13 +1048,11 @@ vg_seed_ecb_encrypt:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 210b
+	cbnz x17, 29b
 	add x23, x14, #0
 	sub x24, x24, x16
-	cbnz x24, 24b
-	b 23f
+	cbnz x24, 23b
 22:
-23:
 	ldr x19, [x5, #1360]
 	ldr x20, [x5, #1368]
 	ldr x21, [x5, #1376]
@@ -1242,19 +1240,19 @@ vg_seed_ecb_decrypt:
 	ldr x6, [x0, #120]
 	str x6, [x5, #1352]
 	cbz x24, 22f
-24:
+23:
 	lsr x13, x24, #0
-	cbnz x13, 25f
+	cbnz x13, 24f
 	add x16, x24, #0
-	b 26f
-25:
+	b 25f
+24:
 	movz x16, #1, lsl #0
-26:
+25:
 	add x14, x5, #0
 	add x14, x14, #976
 	add x15, x23, #0
 	add x17, x16, #0
-27:
+26:
 	ldr x8, [x15, #0]
 	str x8, [x14, #0]
 	ldr x8, [x15, #8]
@@ -1262,7 +1260,7 @@ vg_seed_ecb_decrypt:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 27b
+	cbnz x17, 26b
 	movz x6, #34217, lsl #0
 	movk x6, #54230, lsl #16
 	movk x6, #7508, lsl #32
@@ -3014,17 +3012,17 @@ vg_seed_ecb_decrypt:
 	rev w1, w1
 	str w1, [x5, #988]
 	lsr x13, x24, #0
-	cbnz x13, 28f
+	cbnz x13, 27f
 	add x16, x24, #0
-	b 29f
-28:
+	b 28f
+27:
 	movz x16, #1, lsl #0
-29:
+28:
 	add x15, x5, #0
 	add x15, x15, #976
 	add x14, x23, #0
 	add x17, x16, #0
-210:
+29:
 	ldr x8, [x15, #0]
 	str x8, [x14, #0]
 	ldr x8, [x15, #8]
@@ -3032,13 +3030,11 @@ vg_seed_ecb_decrypt:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 210b
+	cbnz x17, 29b
 	add x23, x14, #0
 	sub x24, x24, x16
-	cbnz x24, 24b
-	b 23f
+	cbnz x24, 23b
 22:
-23:
 	ldr x19, [x5, #1360]
 	ldr x20, [x5, #1368]
 	ldr x21, [x5, #1376]

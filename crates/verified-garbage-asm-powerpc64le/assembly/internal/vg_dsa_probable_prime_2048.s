@@ -1162,7 +1162,5 @@ vg_dsa_probable_prime_2048:
 	cmpldi %cr0, %r3, 0
 	beq %cr0, 233f
 	std %r5, 0(%r7)
-	b 234f
 233:
-234:
 	blr

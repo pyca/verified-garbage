@@ -102,7 +102,7 @@ vg_keccak_absorb_blocks:
 	eor x12, x12, x17, ror #49
 	umov x17, v0.d[0]
 	sub x17, x17, #104
-	cbz x17, 23f
+	cbz x17, 22f
 	ldr x17, [x16, #104]
 	eor x13, x13, x17, ror #31
 	ldr x17, [x16, #112]
@@ -113,30 +113,22 @@ vg_keccak_absorb_blocks:
 	eor x19, x19, x17
 	umov x17, v0.d[0]
 	sub x17, x17, #136
-	cbz x17, 25f
+	cbz x17, 23f
 	ldr x17, [x16, #136]
 	eor x20, x20, x17, ror #41
 	umov x17, v0.d[0]
 	sub x17, x17, #144
-	cbz x17, 27f
+	cbz x17, 24f
 	ldr x17, [x16, #144]
 	eor x21, x21, x17, ror #56
 	ldr x17, [x16, #152]
 	eor x22, x22, x17, ror #23
 	ldr x17, [x16, #160]
 	eor x23, x23, x17, ror #31
-	b 28f
-27:
-28:
-	b 26f
-25:
-26:
-	b 24f
-23:
 24:
-	b 22f
-21:
+23:
 22:
+21:
 	umov x16, v1.d[0]
 	umov x17, v0.d[0]
 	add x16, x16, x17

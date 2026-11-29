@@ -7,7 +7,7 @@
 vg_md5_compress:
 	cmpldi %cr0, %r5, 0
 	beq %cr0, 20f
-22:
+21:
 	lwz %r6, 0(%r3)
 	lwz %r7, 4(%r3)
 	lwz %r8, 8(%r3)
@@ -733,8 +733,6 @@ vg_md5_compress:
 	addi %r4, %r4, 64
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	blr

@@ -40,17 +40,15 @@ vg_chacha20_xor_split_avx512:
 	sub r8, 128
 	cmp r8, r10
 	jb 24f
-26:
+25:
 	vmovdqu32 zmm0, ZMMWORD PTR [rsi+r10*1]
 	vmovdqu32 zmm1, ZMMWORD PTR [rsi+r10*1+64]
 	vmovdqu32 ZMMWORD PTR [rdi+r10*1], zmm0
 	vmovdqu32 ZMMWORD PTR [rdi+r10*1+64], zmm1
 	add r10, 128
 	cmp r8, r10
-	jae 26b
-	jmp 25f
+	jae 25b
 24:
-25:
 	vmovdqu32 zmm0, ZMMWORD PTR [rsi+rcx*1-128]
 	vmovdqu32 zmm1, ZMMWORD PTR [rsi+rcx*1-64]
 	vmovdqu32 ZMMWORD PTR [rdi+rcx*1-128], zmm0
@@ -58,62 +56,60 @@ vg_chacha20_xor_split_avx512:
 	jmp 23f
 22:
 	cmp rcx, 64
-	jb 27f
+	jb 26f
 	vmovdqu32 zmm0, ZMMWORD PTR [rsi]
 	vmovdqu32 zmm1, ZMMWORD PTR [rsi+rcx*1-64]
 	vmovdqu32 ZMMWORD PTR [rdi], zmm0
 	vmovdqu32 ZMMWORD PTR [rdi+rcx*1-64], zmm1
-	jmp 28f
-27:
+	jmp 27f
+26:
 	cmp rcx, 32
-	jb 29f
+	jb 28f
 	vmovdqu ymm0, YMMWORD PTR [rsi]
 	vmovdqu ymm1, YMMWORD PTR [rsi+rcx*1-32]
 	vmovdqu YMMWORD PTR [rdi], ymm0
 	vmovdqu YMMWORD PTR [rdi+rcx*1-32], ymm1
-	jmp 210f
-29:
+	jmp 29f
+28:
 	cmp rcx, 16
-	jb 211f
+	jb 210f
 	vmovdqu xmm0, XMMWORD PTR [rsi]
 	vmovdqu xmm1, XMMWORD PTR [rsi+rcx*1-16]
 	vmovdqu XMMWORD PTR [rdi], xmm0
 	vmovdqu XMMWORD PTR [rdi+rcx*1-16], xmm1
-	jmp 212f
-211:
+	jmp 211f
+210:
 	cmp rcx, 8
-	jb 213f
+	jb 212f
 	mov rax, QWORD PTR [rsi]
 	mov r8, QWORD PTR [rsi+rcx*1-8]
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+rcx*1-8], r8
-	jmp 214f
-213:
+	jmp 213f
+212:
 	cmp rcx, 4
-	jb 215f
+	jb 214f
 	mov eax, DWORD PTR [rsi]
 	mov r8d, DWORD PTR [rsi+rcx*1-4]
 	mov DWORD PTR [rdi], eax
 	mov DWORD PTR [rdi+rcx*1-4], r8d
-	jmp 216f
-215:
+	jmp 215f
+214:
 	mov r10d, 0
 	cmp r10, rcx
-	je 217f
-219:
+	je 216f
+217:
 	movzx eax, BYTE PTR [rsi+r10*1]
 	mov BYTE PTR [rdi+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 219b
-	jmp 218f
-217:
-218:
+	jne 217b
 216:
-214:
-212:
-210:
-28:
+215:
+213:
+211:
+29:
+27:
 23:
 	vzeroupper
 	mov rax, QWORD PTR [r9]
@@ -175,8 +171,8 @@ vg_chacha20_xor_split_avx512:
 	movabs rax, 64424509454
 	mov QWORD PTR [rcx+184], rax
 	cmp rdx, 1024
-	jb 220f
-222:
+	jb 218f
+219:
 	vpbroadcastd zmm12, DWORD PTR [rdi+48]
 	vpbroadcastd zmm13, DWORD PTR [rdi+52]
 	vpbroadcastd zmm14, DWORD PTR [rdi+56]
@@ -196,7 +192,7 @@ vg_chacha20_xor_split_avx512:
 	vpbroadcastd zmm10, DWORD PTR [rdi+40]
 	vpbroadcastd zmm11, DWORD PTR [rdi+44]
 	mov eax, 10
-223:
+220:
 	vpaddd zmm0, zmm0, zmm4
 	vpxord zmm12, zmm12, zmm0
 	vprold zmm12, zmm12, 16
@@ -294,7 +290,7 @@ vg_chacha20_xor_split_avx512:
 	vpxord zmm4, zmm4, zmm9
 	vprold zmm4, zmm4, 7
 	sub eax, 1
-	jne 223b
+	jne 220b
 	vmovdqu32 ZMMWORD PTR [rcx], zmm14
 	vmovdqu32 ZMMWORD PTR [rcx+64], zmm15
 	vpaddd zmm0, zmm0, DWORD PTR [rdi]{1to16}
@@ -360,49 +356,49 @@ vg_chacha20_xor_split_avx512:
 	vshufi32x4 zmm13, zmm0, zmm8, 136
 	vshufi32x4 zmm3, zmm0, zmm8, 221
 	cmp r10, 64
-	jb 224f
+	jb 221f
 	vmovdqu32 zmm0, ZMMWORD PTR [r8]
 	vpxord zmm0, zmm0, zmm4
 	vmovdqu32 ZMMWORD PTR [rsi], zmm0
-	jmp 225f
-224:
+	jmp 222f
+221:
 	vmovdqu32 zmm0, ZMMWORD PTR [rsi]
 	vpxord zmm0, zmm0, zmm4
 	vmovdqu32 ZMMWORD PTR [rsi], zmm0
-225:
+222:
 	cmp r10, 320
-	jb 226f
+	jb 223f
 	vmovdqu32 zmm0, ZMMWORD PTR [r8+256]
 	vpxord zmm0, zmm0, zmm12
 	vmovdqu32 ZMMWORD PTR [rsi+256], zmm0
-	jmp 227f
-226:
+	jmp 224f
+223:
 	vmovdqu32 zmm0, ZMMWORD PTR [rsi+256]
 	vpxord zmm0, zmm0, zmm12
 	vmovdqu32 ZMMWORD PTR [rsi+256], zmm0
-227:
+224:
 	cmp r10, 576
-	jb 228f
+	jb 225f
 	vmovdqu32 zmm0, ZMMWORD PTR [r8+512]
 	vpxord zmm0, zmm0, zmm13
 	vmovdqu32 ZMMWORD PTR [rsi+512], zmm0
-	jmp 229f
-228:
+	jmp 226f
+225:
 	vmovdqu32 zmm0, ZMMWORD PTR [rsi+512]
 	vpxord zmm0, zmm0, zmm13
 	vmovdqu32 ZMMWORD PTR [rsi+512], zmm0
-229:
+226:
 	cmp r10, 832
-	jb 230f
+	jb 227f
 	vmovdqu32 zmm0, ZMMWORD PTR [r8+768]
 	vpxord zmm0, zmm0, zmm3
 	vmovdqu32 ZMMWORD PTR [rsi+768], zmm0
-	jmp 231f
-230:
+	jmp 228f
+227:
 	vmovdqu32 zmm0, ZMMWORD PTR [rsi+768]
 	vpxord zmm0, zmm0, zmm3
 	vmovdqu32 ZMMWORD PTR [rsi+768], zmm0
-231:
+228:
 	vshufi32x4 zmm13, zmm14, zmm1, 68
 	vshufi32x4 zmm14, zmm14, zmm1, 238
 	vshufi32x4 zmm3, zmm5, zmm2, 68
@@ -412,49 +408,49 @@ vg_chacha20_xor_split_avx512:
 	vshufi32x4 zmm13, zmm14, zmm5, 136
 	vshufi32x4 zmm3, zmm14, zmm5, 221
 	cmp r10, 128
-	jb 232f
+	jb 229f
 	vmovdqu32 zmm14, ZMMWORD PTR [r8+64]
 	vpxord zmm14, zmm14, zmm1
 	vmovdqu32 ZMMWORD PTR [rsi+64], zmm14
-	jmp 233f
-232:
+	jmp 230f
+229:
 	vmovdqu32 zmm14, ZMMWORD PTR [rsi+64]
 	vpxord zmm14, zmm14, zmm1
 	vmovdqu32 ZMMWORD PTR [rsi+64], zmm14
-233:
+230:
 	cmp r10, 384
-	jb 234f
+	jb 231f
 	vmovdqu32 zmm14, ZMMWORD PTR [r8+320]
 	vpxord zmm14, zmm14, zmm2
 	vmovdqu32 ZMMWORD PTR [rsi+320], zmm14
-	jmp 235f
-234:
+	jmp 232f
+231:
 	vmovdqu32 zmm14, ZMMWORD PTR [rsi+320]
 	vpxord zmm14, zmm14, zmm2
 	vmovdqu32 ZMMWORD PTR [rsi+320], zmm14
-235:
+232:
 	cmp r10, 640
-	jb 236f
+	jb 233f
 	vmovdqu32 zmm14, ZMMWORD PTR [r8+576]
 	vpxord zmm14, zmm14, zmm13
 	vmovdqu32 ZMMWORD PTR [rsi+576], zmm14
-	jmp 237f
-236:
+	jmp 234f
+233:
 	vmovdqu32 zmm14, ZMMWORD PTR [rsi+576]
 	vpxord zmm14, zmm14, zmm13
 	vmovdqu32 ZMMWORD PTR [rsi+576], zmm14
-237:
+234:
 	cmp r10, 896
-	jb 238f
+	jb 235f
 	vmovdqu32 zmm14, ZMMWORD PTR [r8+832]
 	vpxord zmm14, zmm14, zmm3
 	vmovdqu32 ZMMWORD PTR [rsi+832], zmm14
-	jmp 239f
-238:
+	jmp 236f
+235:
 	vmovdqu32 zmm14, ZMMWORD PTR [rsi+832]
 	vpxord zmm14, zmm14, zmm3
 	vmovdqu32 ZMMWORD PTR [rsi+832], zmm14
-239:
+236:
 	vmovdqu32 zmm0, ZMMWORD PTR [rcx]
 	vshufi32x4 zmm13, zmm0, zmm6, 68
 	vshufi32x4 zmm0, zmm0, zmm6, 238
@@ -465,49 +461,49 @@ vg_chacha20_xor_split_avx512:
 	vshufi32x4 zmm13, zmm0, zmm10, 136
 	vshufi32x4 zmm3, zmm0, zmm10, 221
 	cmp r10, 192
-	jb 240f
+	jb 237f
 	vmovdqu32 zmm0, ZMMWORD PTR [r8+128]
 	vpxord zmm0, zmm0, zmm6
 	vmovdqu32 ZMMWORD PTR [rsi+128], zmm0
-	jmp 241f
-240:
+	jmp 238f
+237:
 	vmovdqu32 zmm0, ZMMWORD PTR [rsi+128]
 	vpxord zmm0, zmm0, zmm6
 	vmovdqu32 ZMMWORD PTR [rsi+128], zmm0
-241:
+238:
 	cmp r10, 448
-	jb 242f
+	jb 239f
 	vmovdqu32 zmm0, ZMMWORD PTR [r8+384]
 	vpxord zmm0, zmm0, zmm9
 	vmovdqu32 ZMMWORD PTR [rsi+384], zmm0
-	jmp 243f
-242:
+	jmp 240f
+239:
 	vmovdqu32 zmm0, ZMMWORD PTR [rsi+384]
 	vpxord zmm0, zmm0, zmm9
 	vmovdqu32 ZMMWORD PTR [rsi+384], zmm0
-243:
+240:
 	cmp r10, 704
-	jb 244f
+	jb 241f
 	vmovdqu32 zmm0, ZMMWORD PTR [r8+640]
 	vpxord zmm0, zmm0, zmm13
 	vmovdqu32 ZMMWORD PTR [rsi+640], zmm0
-	jmp 245f
-244:
+	jmp 242f
+241:
 	vmovdqu32 zmm0, ZMMWORD PTR [rsi+640]
 	vpxord zmm0, zmm0, zmm13
 	vmovdqu32 ZMMWORD PTR [rsi+640], zmm0
-245:
+242:
 	cmp r10, 960
-	jb 246f
+	jb 243f
 	vmovdqu32 zmm0, ZMMWORD PTR [r8+896]
 	vpxord zmm0, zmm0, zmm3
 	vmovdqu32 ZMMWORD PTR [rsi+896], zmm0
-	jmp 247f
-246:
+	jmp 244f
+243:
 	vmovdqu32 zmm0, ZMMWORD PTR [rsi+896]
 	vpxord zmm0, zmm0, zmm3
 	vmovdqu32 ZMMWORD PTR [rsi+896], zmm0
-247:
+244:
 	vmovdqu32 zmm0, ZMMWORD PTR [rcx+64]
 	vshufi32x4 zmm13, zmm0, zmm7, 68
 	vshufi32x4 zmm0, zmm0, zmm7, 238
@@ -518,49 +514,49 @@ vg_chacha20_xor_split_avx512:
 	vshufi32x4 zmm13, zmm0, zmm11, 136
 	vshufi32x4 zmm3, zmm0, zmm11, 221
 	cmp r10, 256
-	jb 248f
+	jb 245f
 	vmovdqu32 zmm0, ZMMWORD PTR [r8+192]
 	vpxord zmm0, zmm0, zmm7
 	vmovdqu32 ZMMWORD PTR [rsi+192], zmm0
-	jmp 249f
-248:
+	jmp 246f
+245:
 	vmovdqu32 zmm0, ZMMWORD PTR [rsi+192]
 	vpxord zmm0, zmm0, zmm7
 	vmovdqu32 ZMMWORD PTR [rsi+192], zmm0
-249:
+246:
 	cmp r10, 512
-	jb 250f
+	jb 247f
 	vmovdqu32 zmm0, ZMMWORD PTR [r8+448]
 	vpxord zmm0, zmm0, zmm15
 	vmovdqu32 ZMMWORD PTR [rsi+448], zmm0
-	jmp 251f
-250:
+	jmp 248f
+247:
 	vmovdqu32 zmm0, ZMMWORD PTR [rsi+448]
 	vpxord zmm0, zmm0, zmm15
 	vmovdqu32 ZMMWORD PTR [rsi+448], zmm0
-251:
+248:
 	cmp r10, 768
-	jb 252f
+	jb 249f
 	vmovdqu32 zmm0, ZMMWORD PTR [r8+704]
 	vpxord zmm0, zmm0, zmm13
 	vmovdqu32 ZMMWORD PTR [rsi+704], zmm0
-	jmp 253f
-252:
+	jmp 250f
+249:
 	vmovdqu32 zmm0, ZMMWORD PTR [rsi+704]
 	vpxord zmm0, zmm0, zmm13
 	vmovdqu32 ZMMWORD PTR [rsi+704], zmm0
-253:
+250:
 	cmp r10, 1024
-	jb 254f
+	jb 251f
 	vmovdqu32 zmm0, ZMMWORD PTR [r8+960]
 	vpxord zmm0, zmm0, zmm3
 	vmovdqu32 ZMMWORD PTR [rsi+960], zmm0
-	jmp 255f
-254:
+	jmp 252f
+251:
 	vmovdqu32 zmm0, ZMMWORD PTR [rsi+960]
 	vpxord zmm0, zmm0, zmm3
 	vmovdqu32 ZMMWORD PTR [rsi+960], zmm0
-255:
+252:
 	add r8, 1024
 	mov eax, 0
 	sub r10, 1024
@@ -571,12 +567,10 @@ vg_chacha20_xor_split_avx512:
 	add rsi, 1024
 	sub rdx, 1024
 	cmp rdx, 1024
-	jae 222b
-	jmp 221f
-220:
-221:
+	jae 219b
+218:
 	cmp rdx, 513
-	jb 256f
+	jb 253f
 	mov r9, rcx
 	vpbroadcastd zmm12, DWORD PTR [rdi+48]
 	vpbroadcastd zmm13, DWORD PTR [rdi+52]
@@ -597,7 +591,7 @@ vg_chacha20_xor_split_avx512:
 	vpbroadcastd zmm10, DWORD PTR [rdi+40]
 	vpbroadcastd zmm11, DWORD PTR [rdi+44]
 	mov eax, 10
-258:
+255:
 	vpaddd zmm0, zmm0, zmm4
 	vpxord zmm12, zmm12, zmm0
 	vprold zmm12, zmm12, 16
@@ -695,7 +689,7 @@ vg_chacha20_xor_split_avx512:
 	vpxord zmm4, zmm4, zmm9
 	vprold zmm4, zmm4, 7
 	sub eax, 1
-	jne 258b
+	jne 255b
 	vmovdqu32 ZMMWORD PTR [r9], zmm14
 	vmovdqu32 ZMMWORD PTR [r9+64], zmm15
 	vpaddd zmm0, zmm0, DWORD PTR [rdi]{1to16}
@@ -761,27 +755,27 @@ vg_chacha20_xor_split_avx512:
 	vshufi32x4 zmm13, zmm0, zmm8, 136
 	vshufi32x4 zmm3, zmm0, zmm8, 221
 	cmp r10, 64
-	jb 259f
+	jb 256f
 	vmovdqu32 zmm0, ZMMWORD PTR [r8]
 	vpxord zmm0, zmm0, zmm4
 	vmovdqu32 ZMMWORD PTR [rsi], zmm0
-	jmp 260f
-259:
+	jmp 257f
+256:
 	vmovdqu32 zmm0, ZMMWORD PTR [rsi]
 	vpxord zmm0, zmm0, zmm4
 	vmovdqu32 ZMMWORD PTR [rsi], zmm0
-260:
+257:
 	cmp r10, 320
-	jb 261f
+	jb 258f
 	vmovdqu32 zmm0, ZMMWORD PTR [r8+256]
 	vpxord zmm0, zmm0, zmm12
 	vmovdqu32 ZMMWORD PTR [rsi+256], zmm0
-	jmp 262f
-261:
+	jmp 259f
+258:
 	vmovdqu32 zmm0, ZMMWORD PTR [rsi+256]
 	vpxord zmm0, zmm0, zmm12
 	vmovdqu32 ZMMWORD PTR [rsi+256], zmm0
-262:
+259:
 	vshufi32x4 zmm0, zmm14, zmm1, 68
 	vshufi32x4 zmm14, zmm14, zmm1, 238
 	vshufi32x4 zmm8, zmm5, zmm2, 68
@@ -791,27 +785,27 @@ vg_chacha20_xor_split_avx512:
 	vshufi32x4 zmm0, zmm14, zmm5, 136
 	vshufi32x4 zmm8, zmm14, zmm5, 221
 	cmp r10, 128
-	jb 263f
+	jb 260f
 	vmovdqu32 zmm14, ZMMWORD PTR [r8+64]
 	vpxord zmm14, zmm14, zmm1
 	vmovdqu32 ZMMWORD PTR [rsi+64], zmm14
-	jmp 264f
-263:
+	jmp 261f
+260:
 	vmovdqu32 zmm14, ZMMWORD PTR [rsi+64]
 	vpxord zmm14, zmm14, zmm1
 	vmovdqu32 ZMMWORD PTR [rsi+64], zmm14
-264:
+261:
 	cmp r10, 384
-	jb 265f
+	jb 262f
 	vmovdqu32 zmm14, ZMMWORD PTR [r8+320]
 	vpxord zmm14, zmm14, zmm2
 	vmovdqu32 ZMMWORD PTR [rsi+320], zmm14
-	jmp 266f
-265:
+	jmp 263f
+262:
 	vmovdqu32 zmm14, ZMMWORD PTR [rsi+320]
 	vpxord zmm14, zmm14, zmm2
 	vmovdqu32 ZMMWORD PTR [rsi+320], zmm14
-266:
+263:
 	vmovdqu32 zmm4, ZMMWORD PTR [r9]
 	vshufi32x4 zmm12, zmm4, zmm6, 68
 	vshufi32x4 zmm4, zmm4, zmm6, 238
@@ -822,27 +816,27 @@ vg_chacha20_xor_split_avx512:
 	vshufi32x4 zmm12, zmm4, zmm10, 136
 	vshufi32x4 zmm14, zmm4, zmm10, 221
 	cmp r10, 192
-	jb 267f
+	jb 264f
 	vmovdqu32 zmm4, ZMMWORD PTR [r8+128]
 	vpxord zmm4, zmm4, zmm6
 	vmovdqu32 ZMMWORD PTR [rsi+128], zmm4
-	jmp 268f
-267:
+	jmp 265f
+264:
 	vmovdqu32 zmm4, ZMMWORD PTR [rsi+128]
 	vpxord zmm4, zmm4, zmm6
 	vmovdqu32 ZMMWORD PTR [rsi+128], zmm4
-268:
+265:
 	cmp r10, 448
-	jb 269f
+	jb 266f
 	vmovdqu32 zmm4, ZMMWORD PTR [r8+384]
 	vpxord zmm4, zmm4, zmm9
 	vmovdqu32 ZMMWORD PTR [rsi+384], zmm4
-	jmp 270f
-269:
+	jmp 267f
+266:
 	vmovdqu32 zmm4, ZMMWORD PTR [rsi+384]
 	vpxord zmm4, zmm4, zmm9
 	vmovdqu32 ZMMWORD PTR [rsi+384], zmm4
-270:
+267:
 	vmovdqu32 zmm4, ZMMWORD PTR [r9+64]
 	vshufi32x4 zmm5, zmm4, zmm7, 68
 	vshufi32x4 zmm4, zmm4, zmm7, 238
@@ -853,27 +847,27 @@ vg_chacha20_xor_split_avx512:
 	vshufi32x4 zmm5, zmm4, zmm11, 136
 	vshufi32x4 zmm1, zmm4, zmm11, 221
 	cmp r10, 256
-	jb 271f
+	jb 268f
 	vmovdqu32 zmm4, ZMMWORD PTR [r8+192]
 	vpxord zmm4, zmm4, zmm7
 	vmovdqu32 ZMMWORD PTR [rsi+192], zmm4
-	jmp 272f
-271:
+	jmp 269f
+268:
 	vmovdqu32 zmm4, ZMMWORD PTR [rsi+192]
 	vpxord zmm4, zmm4, zmm7
 	vmovdqu32 ZMMWORD PTR [rsi+192], zmm4
-272:
+269:
 	cmp r10, 512
-	jb 273f
+	jb 270f
 	vmovdqu32 zmm4, ZMMWORD PTR [r8+448]
 	vpxord zmm4, zmm4, zmm15
 	vmovdqu32 ZMMWORD PTR [rsi+448], zmm4
-	jmp 274f
-273:
+	jmp 271f
+270:
 	vmovdqu32 zmm4, ZMMWORD PTR [rsi+448]
 	vpxord zmm4, zmm4, zmm15
 	vmovdqu32 ZMMWORD PTR [rsi+448], zmm4
-274:
+271:
 	add rsi, 512
 	sub rdx, 512
 	add r8, 512
@@ -881,141 +875,141 @@ vg_chacha20_xor_split_avx512:
 	sub r10, 512
 	cmovb r10, rax
 	cmp rdx, 512
-	jb 275f
+	jb 272f
 	cmp r10, 512
-	jb 277f
+	jb 274f
 	vmovdqu32 zmm2, ZMMWORD PTR [r8+448]
 	vpxord zmm2, zmm2, zmm1
 	vmovdqu32 ZMMWORD PTR [rsi+448], zmm2
-	jmp 278f
-277:
+	jmp 275f
+274:
 	vmovdqu32 zmm2, ZMMWORD PTR [rsi+448]
 	vpxord zmm2, zmm2, zmm1
 	vmovdqu32 ZMMWORD PTR [rsi+448], zmm2
-278:
-	jmp 276f
 275:
+	jmp 273f
+272:
 	vmovdqu32 ZMMWORD PTR [r9], zmm1
-276:
+273:
 	cmp rdx, 448
-	jb 279f
+	jb 276f
 	cmp r10, 448
-	jb 281f
+	jb 278f
 	vmovdqu32 zmm2, ZMMWORD PTR [r8+384]
 	vpxord zmm2, zmm2, zmm14
 	vmovdqu32 ZMMWORD PTR [rsi+384], zmm2
-	jmp 282f
-281:
+	jmp 279f
+278:
 	vmovdqu32 zmm2, ZMMWORD PTR [rsi+384]
 	vpxord zmm2, zmm2, zmm14
 	vmovdqu32 ZMMWORD PTR [rsi+384], zmm2
-282:
-	jmp 280f
 279:
+	jmp 277f
+276:
 	vmovdqu32 ZMMWORD PTR [r9], zmm14
-280:
+277:
 	cmp rdx, 384
-	jb 283f
+	jb 280f
 	cmp r10, 384
-	jb 285f
+	jb 282f
 	vmovdqu32 zmm2, ZMMWORD PTR [r8+320]
 	vpxord zmm2, zmm2, zmm8
 	vmovdqu32 ZMMWORD PTR [rsi+320], zmm2
-	jmp 286f
-285:
+	jmp 283f
+282:
 	vmovdqu32 zmm2, ZMMWORD PTR [rsi+320]
 	vpxord zmm2, zmm2, zmm8
 	vmovdqu32 ZMMWORD PTR [rsi+320], zmm2
-286:
-	jmp 284f
 283:
+	jmp 281f
+280:
 	vmovdqu32 ZMMWORD PTR [r9], zmm8
-284:
+281:
 	cmp rdx, 320
-	jb 287f
+	jb 284f
 	cmp r10, 320
-	jb 289f
+	jb 286f
 	vmovdqu32 zmm2, ZMMWORD PTR [r8+256]
 	vpxord zmm2, zmm2, zmm3
 	vmovdqu32 ZMMWORD PTR [rsi+256], zmm2
-	jmp 290f
-289:
+	jmp 287f
+286:
 	vmovdqu32 zmm2, ZMMWORD PTR [rsi+256]
 	vpxord zmm2, zmm2, zmm3
 	vmovdqu32 ZMMWORD PTR [rsi+256], zmm2
-290:
-	jmp 288f
 287:
+	jmp 285f
+284:
 	vmovdqu32 ZMMWORD PTR [r9], zmm3
-288:
+285:
 	cmp rdx, 256
-	jb 291f
+	jb 288f
 	cmp r10, 256
-	jb 293f
+	jb 290f
 	vmovdqu32 zmm2, ZMMWORD PTR [r8+192]
 	vpxord zmm2, zmm2, zmm5
 	vmovdqu32 ZMMWORD PTR [rsi+192], zmm2
-	jmp 294f
-293:
+	jmp 291f
+290:
 	vmovdqu32 zmm2, ZMMWORD PTR [rsi+192]
 	vpxord zmm2, zmm2, zmm5
 	vmovdqu32 ZMMWORD PTR [rsi+192], zmm2
-294:
-	jmp 292f
 291:
+	jmp 289f
+288:
 	vmovdqu32 ZMMWORD PTR [r9], zmm5
-292:
+289:
 	cmp rdx, 192
-	jb 295f
+	jb 292f
 	cmp r10, 192
-	jb 297f
+	jb 294f
 	vmovdqu32 zmm2, ZMMWORD PTR [r8+128]
 	vpxord zmm2, zmm2, zmm12
 	vmovdqu32 ZMMWORD PTR [rsi+128], zmm2
-	jmp 298f
-297:
+	jmp 295f
+294:
 	vmovdqu32 zmm2, ZMMWORD PTR [rsi+128]
 	vpxord zmm2, zmm2, zmm12
 	vmovdqu32 ZMMWORD PTR [rsi+128], zmm2
-298:
-	jmp 296f
 295:
+	jmp 293f
+292:
 	vmovdqu32 ZMMWORD PTR [r9], zmm12
-296:
+293:
 	cmp rdx, 128
-	jb 299f
+	jb 296f
 	cmp r10, 128
-	jb 2101f
+	jb 298f
 	vmovdqu32 zmm2, ZMMWORD PTR [r8+64]
 	vpxord zmm2, zmm2, zmm0
 	vmovdqu32 ZMMWORD PTR [rsi+64], zmm2
-	jmp 2102f
-2101:
+	jmp 299f
+298:
 	vmovdqu32 zmm2, ZMMWORD PTR [rsi+64]
 	vpxord zmm2, zmm2, zmm0
 	vmovdqu32 ZMMWORD PTR [rsi+64], zmm2
-2102:
-	jmp 2100f
 299:
+	jmp 297f
+296:
 	vmovdqu32 ZMMWORD PTR [r9], zmm0
-2100:
+297:
 	cmp rdx, 64
-	jb 2103f
+	jb 2100f
 	cmp r10, 64
-	jb 2105f
+	jb 2102f
 	vmovdqu32 zmm2, ZMMWORD PTR [r8]
 	vpxord zmm2, zmm2, zmm13
 	vmovdqu32 ZMMWORD PTR [rsi], zmm2
-	jmp 2106f
-2105:
+	jmp 2103f
+2102:
 	vmovdqu32 zmm2, ZMMWORD PTR [rsi]
 	vpxord zmm2, zmm2, zmm13
 	vmovdqu32 ZMMWORD PTR [rsi], zmm2
-2106:
-	jmp 2104f
 2103:
+	jmp 2101f
+2100:
 	vmovdqu32 ZMMWORD PTR [r9], zmm13
-2104:
+2101:
 	mov rax, rdx
 	shr rax, 6
 	shl rax, 6
@@ -1024,36 +1018,32 @@ vg_chacha20_xor_split_avx512:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 3
-	je 2107f
-2109:
+	je 2104f
+2105:
 	mov r8, QWORD PTR [rsi+rcx*1]
 	xor r8, QWORD PTR [r9+rcx*1]
 	mov QWORD PTR [rsi+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 2109b
-	jmp 2108f
-2107:
-2108:
+	jne 2105b
+2104:
 	cmp rcx, rdx
-	je 2110f
-2112:
+	je 2106f
+2107:
 	movzx eax, BYTE PTR [rsi+rcx*1]
 	movzx r8d, BYTE PTR [r9+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [rsi+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 2112b
-	jmp 2111f
-2110:
-2111:
+	jne 2107b
+2106:
 	vzeroupper
 	mov rsi, r9
-	jmp 257f
-256:
+	jmp 254f
+253:
 	mov r8, rsi
 	call {vg_chacha20_xor_avx512}
-257:
+254:
 	ret
 	.p2align 6

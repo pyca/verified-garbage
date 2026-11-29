@@ -126,31 +126,29 @@ ldrb r8, [r0, #0]
 sub r11, r2, r8
 lsr r11, r11, #31
 cmp r11, #0
-beq 24f
-b 25f
-24:
+beq 23f
+b 24f
+23:
 add r10, r5, r8, lsl #2
 ldr r11, [r10, #0]
 add r12, r5, r2, lsl #2
 str r11, [r12, #0]
 and r11, r1, #1
 cmp r11, #0
-beq 26f
+beq 25f
 movw r11, #57344
 movt r11, #127
-b 27f
-26:
+b 26f
+25:
 mov r11, #1
-27:
+26:
 str r11, [r10, #0]
 lsr r1, r1, #1
 orr r1, r1, r4, lsl #31
 lsr r4, r4, #1
 add r2, r2, #1
-25:
-b 23f
+24:
 22:
-23:
 add r0, r0, #1
 subs r3, r3, #1
 bne 21b

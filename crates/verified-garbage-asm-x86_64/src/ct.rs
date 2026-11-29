@@ -23,12 +23,10 @@ jmp 21f
 20:
 .base64 "ScfAAAAAAEk58A=="
 je 22f
-24:
-.base64 "Rg+2DAdGD7YUAk0x0UwJyEmDwAFJOfA="
-jne 24b
-jmp 23f
-22:
 23:
+.base64 "Rg+2DAdGD7YUAk0x0UwJyEmDwAFJOfA="
+jne 23b
+22:
 .base64 "SIPoAUjB6D8="
 21:
 .base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//icAxyTHSMfYx/0UxwEUxyUUx0kUx28M="

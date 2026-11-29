@@ -11,7 +11,7 @@ vg_md5_compress:
 	mov r8d, DWORD PTR [rdi+4]
 	mov r9d, DWORD PTR [rdi+8]
 	mov r10d, DWORD PTR [rdi+12]
-22:
+21:
 	add eax, DWORD PTR [rsi]
 	add eax, -680876936
 	mov r11d, r9d
@@ -614,9 +614,7 @@ vg_md5_compress:
 	mov DWORD PTR [rdi+12], r10d
 	add rsi, 64
 	sub rdx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	ret
 	.p2align 6

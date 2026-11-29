@@ -31,14 +31,12 @@ vg_sha256_compress_avx2:
 	vinserti128 ymm9, ymm9, xmm9, 1
 	test rdx, rdx
 	je 20f
-22:
+21:
 	mov r15, rsi
 	cmp rdx, 1
-	je 23f
+	je 22f
 	add r15, 64
-	jmp 24f
-23:
-24:
+22:
 	vmovdqu xmm0, XMMWORD PTR [rsi]
 	vmovdqu xmm11, XMMWORD PTR [r15]
 	vinserti128 ymm0, ymm0, xmm11, 1
@@ -2046,7 +2044,7 @@ vg_sha256_compress_avx2:
 	mov DWORD PTR [rdi+24], r11d
 	mov DWORD PTR [rdi+28], r12d
 	cmp rdx, 1
-	je 25f
+	je 23f
 	mov r13d, ebx
 	xor r13d, ebp
 	add r12d, 1116352408
@@ -3667,15 +3665,13 @@ vg_sha256_compress_avx2:
 	mov DWORD PTR [rdi+28], r12d
 	add rsi, 128
 	sub rdx, 2
-	jmp 26f
-25:
+	jmp 24f
+23:
 	add rsi, 64
 	sub rdx, 1
-26:
-	jne 22b
-	jmp 21f
+24:
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [rcx+512]
 	mov rbp, QWORD PTR [rcx+520]
 	mov r12, QWORD PTR [rcx+528]

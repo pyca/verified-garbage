@@ -50,17 +50,13 @@ vg_aes_gcm_siv_reg_tag_check:
 	movdqu xmm8, XMMWORD PTR [rdi+176]
 	aesenc xmm0, xmm8
 	cmp rsi, 12
-	je 22f
+	je 21f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
-	jmp 23f
-22:
-23:
-	jmp 21f
-20:
 21:
+20:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	movdqu XMMWORD PTR [r15+128], xmm0

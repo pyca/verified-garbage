@@ -439,10 +439,10 @@ theorem blockAtMem_write (m : Mem) (B : Addr) {xs : List Byte} (hx : xs.length =
     blockAtMem (writeBytes m B xs) B = ofBytes xs := by
   rw [blockAtMem, bytesAt_writeBytes_self' m B hx (by decide)]
 
-/-- `xorOfs`: the block at `B` XORed with the offset. -/
-theorem xorOfs_ok {W : Addr} : BodyOk W xorOfs (fun b o => b ^^^ o) (fun c _ _ => c) := by
+/-- The byte path for XORing the offset into the block at `B`. -/
+theorem xorOfsBytes_ok {W : Addr} : BodyOk W xorOfsBytes (fun b o => b ^^^ o) (fun c _ _ => c) := by
   intro t B h4 h0 hBr hBw hw hBW
-  unfold xorOfs
+  unfold xorOfsBytes
   refine WP.seq (wp_addi (imm := ofsO) (by decide) fun t₁ u₁ => wp_mv fun t₂ u₂ =>
     wp_li (imm := 16) (by decide) fun t₃ u₃ => WP.block_nil ?_)
   obtain m₃ : t₃.mem = t.mem := by rw [u₃.mem, u₂.mem, u₁.mem]
@@ -469,6 +469,48 @@ theorem xorOfs_ok {W : Addr} : BodyOk W xorOfs (fun b o => b ^^^ o) (fun c _ _ =
   · rw [lo.keeps.2.2, u₃.sp, u₂.sp, u₁.sp]
   · rw [lo.keeps.1, rd₃]
   · rw [lo.keeps.2.1, wr₃]
+
+/-- The data alignment determines whether the offset XOR uses doublewords. -/
+theorem xorOfs_ok {W : Addr} (hW : W.toNat % 8 = 0) :
+    BodyOk W xorOfs (fun b o => b ^^^ o) (fun c _ _ => c) := by
+  intro t B h4 h0 hBr hBw hw hBW
+  unfold xorOfs
+  refine WP.seq (wp_andi (by decide) fun u U => WP.block_nil ?_)
+  have ev : isa.eval (.zero .t0) u = some (decide (B.toNat % 8 = 0)) := by
+    rw [Steps.eval_zero, U.gpr, h4, Proof.Aes.RISCV64.and7, Steps.ofNat_beq_zero (by omega_using [])]
+  have hu4 : u.gpr .s4 = B := (U.other _ (by decide)).trans h4
+  have hu0 : u.gpr .s0 = W := (U.other _ (by decide)).trans h0
+  have hr : Covers [⟨B, 16⟩] (u.rd ++ u.wr) := by rw [U.rd, U.wr]; exact hBr
+  have hb : Covers [⟨B, 16⟩] u.wr := U.wr ▸ hBw
+  have hw' : Covers [⟨W, 2560⟩] u.wr := U.wr ▸ hw
+  refine WP.ite _ ev ?_ ?_
+  · intro ha
+    have al : B.toNat % 8 = 0 := by simpa using ha
+    obtain wp := xorB_ok (s := u) (pd := 0) (qd := ofsO) (cd := 0) al hW al
+      (by decide) (by decide) (by decide) hu4 hu0 hu4 (by decide) (by decide) (by decide)
+      (in_off hr (by decide) (by decide)) (in_off hr (by decide) (by decide))
+      (in_left (in_off hw' (by decide) (by decide))) (in_left (in_off hw' (by decide) (by decide)))
+      (in_off hb (by decide) (by decide)) (in_off hb (by decide) (by decide))
+      (Offset.sep B (.inr (by decide)) (by decide) (by decide))
+      (hBW.symm.sep (Offset.contains_base _ (by decide) (by decide)) (Offset.contains_base B (by decide) (by decide)))
+    refine WP.mono wp fun v F => ?_
+    refine ⟨by simpa [U.mem] using F.val, ?_, ?_, fun r h => ?_, F.sp.trans U.sp, F.rd.trans U.rd, F.wr.trans U.wr⟩
+    · rw [← U.mem]
+      apply blockAtMem_frame F.frame
+      intro r hr
+      simp only [List.mem_singleton] at hr
+      subst hr
+      simpa using (hBW.sub_right (Lay.wSub (show ckO + 16 ≤ 2560 by decide))).symm
+    · rw [← U.mem]
+      exact F.frame.mono (by simp)
+    · have hb : r ∉ ([.t1, .t2] : List Reg) := fun hm =>
+        h (List.mem_cons_of_mem _ (List.mem_append_left _ hm))
+      exact (F.gpr r hb).trans (U.other r (fun e => h (by simp [e, bodyRegs])))
+  · intro _
+    refine WP.mono (xorOfsBytes_ok u B hu4 hu0 hr hb hw' hBW) fun v F => ?_
+    refine ⟨by simpa [U.mem] using F.blk, by simpa [U.mem] using F.ck, by simpa [U.mem] using F.frame,
+      fun r h => (F.gpr r h).trans (U.other r (fun e => h (by simp [e, bodyRegs]))),
+      F.sp.trans U.sp, F.rd.trans U.rd, F.wr.trans U.wr⟩
 
 /-- `addCk`: the checksum XORed with the block at `B`. -/
 theorem addCk_ok {W : Addr} (hW : W.toNat % 8 = 0) :
@@ -547,12 +589,12 @@ theorem BodyOk.seq {W : Addr} {p q : Prog isa} {fB₁ fB₂ : Block → Block �
 /-- `seal`'s first pass: the checksum of the block, then the block XORed with the offset. -/
 theorem sealPre_ok {W : Addr} (hW : W.toNat % 8 = 0) :
     BodyOk W (.seq addCk xorOfs) (fun b o => b ^^^ o) (fun c b _ => c ^^^ b) :=
-  (addCk_ok hW).seq xorOfs_ok
+  (addCk_ok hW).seq (xorOfs_ok hW)
 
 /-- `open`'s third pass: the block XORed with the offset, then its checksum. -/
 theorem openPost_ok {W : Addr} (hW : W.toNat % 8 = 0) :
     BodyOk W (.seq xorOfs addCk) (fun b o => b ^^^ o) (fun c b o => c ^^^ (b ^^^ o)) :=
-  xorOfs_ok.seq (addCk_ok hW)
+  (xorOfs_ok hW).seq (addCk_ok hW)
 
 /-- The registers the offset and a body write. -/
 abbrev stepRegs : List Reg := [.t0, .t1, .t2, .t3, .t4, .a0, .a1, .a2, .a3, .a5]
@@ -1435,7 +1477,7 @@ theorem bodySeal_ok {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s0)
   refine WP.assoc (WP.seq (WP.mono (wholeIte_ok (O0 := O0) (l := ctxLstar s.mem (V .s2))
     (ckF1 := ckOf fun i => blockAtMem s.mem (D + BitVec.ofNat 64 (16 * i)))
     (ckF2 := fun _ => ckOf (fun i => blockAtMem s.mem (D + BitVec.ofNat 64 (16 * i))) (n / 16))
-    Proof.Aes.RISCV64.encryptBlocks_correct encryptBlocks_noFrames hcall_enc (sealPre_ok L.wal) xorOfs_ok L E hR hs3
+    Proof.Aes.RISCV64.encryptBlocks_correct encryptBlocks_noFrames hcall_enc (sealPre_ok L.wal) (xorOfs_ok L.wal) L E hR hs3
     h11 hS hD hofs ho0 hck hl0
     (fun _ => rfl) rfl (fun _ => rfl)) fun t Pw => ?_))
   have fW : Frame (mutR (V .s0) D (16 * (n / 16))) s.mem t.mem := wholeR_mut Pw.frame
@@ -1512,7 +1554,7 @@ theorem bodyOpen_ok {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s0)
     (ckF2 := ckOf fun i => decG (bytesAt s.mem (V .s2) (16 * (R + 1)))
       (blockAtMem s.mem (D + BitVec.ofNat 64 (16 * i)) ^^^ offAt O0 (ctxLstar s.mem (V .s2)) (i + 1)) ^^^
         offAt O0 (ctxLstar s.mem (V .s2)) (i + 1))
-    Proof.Aes.RISCV64.decryptBlocks_correct decryptBlocks_noFrames hcall_dec xorOfs_ok (openPost_ok L.wal) L E hR hs3
+    Proof.Aes.RISCV64.decryptBlocks_correct decryptBlocks_noFrames hcall_dec (xorOfs_ok L.wal) (openPost_ok L.wal) L E hR hs3
     h11 hS hD hofs ho0 hck hl0
     (fun _ => rfl) rfl (fun _ => rfl)) fun t Pw => ?_))
   have fW : Frame (mutR (V .s0) D (16 * (n / 16))) s.mem t.mem := wholeR_mut Pw.frame

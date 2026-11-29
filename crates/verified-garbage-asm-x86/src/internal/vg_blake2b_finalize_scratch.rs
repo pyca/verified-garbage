@@ -20,12 +20,10 @@ jmp 21f
 21:
 .base64 "idoBwrmAAAAAKcG4AAAAAA=="
 je 22f
-24:
-.base64 "iEJAg8IBg+kB"
-jne 24b
-jmp 23f
-22:
 23:
+.base64 "iEJAg8IBg+kB"
+jne 23b
+22:
 .base64 "id6DxkC/AQAAALgBAAAAi0wkCItUJAxVUFJRV1ZT"
 call {vg_blake2b_compress}
 .base64 "WFhYWFhYWItEJBCLC4kIi0sEiUgEi0sIiUgIi0sMiUgMi0sQiUgQi0sUiUgUi0sYiUgYi0sciUgci0sgiUggi0skiUgki0soiUgoi0ssiUgsi0swiUgwi0s0iUg0i0s4iUg4i0s8iUg8ieiLmAACAACLsAQCAACLuAgCAACLqAwCAADD"

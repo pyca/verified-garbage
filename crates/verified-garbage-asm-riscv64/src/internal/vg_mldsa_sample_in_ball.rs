@@ -28,14 +28,12 @@ bnez a3, 20b
 .base64 "kwMG8JPT8wM="
 beqz t2, 22f
 .base64 "g0cFADMD9kATU/MD"
-beqz t1, 24f
-j 25f
-24:
-.base64 "k5gnAOqYA+MIACOgZQCTE/gDk9PzA7OD4wKFAyOgeAATWBgAkQUFBg=="
-25:
-j 23f
-22:
+beqz t1, 23f
+j 24f
 23:
+.base64 "k5gnAOqYA+MIACOgZQCTE/gDk9PzA7OD4wKFAyOgeAATWBgAkQUFBg=="
+24:
+22:
 .base64 "BQX9Fg=="
 bnez a3, 21b
 .base64 "E1WGAIOwjX+Duw19A7yNfYO8DX4DvY1+g70Nf4KA"

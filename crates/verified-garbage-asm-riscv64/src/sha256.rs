@@ -51,17 +51,15 @@ j 22f
 22:
 .base64 "AUOzg1NB"
 beqz t2, 23f
-25:
-.base64 "M45UASMAbgKFCv0T"
-bnez t2, 25b
-j 24f
-23:
 24:
-beqz s6, 26f
-j 27f
-26:
+.base64 "M45UASMAbgKFCv0T"
+bnez t2, 24b
+23:
+beqz s6, 25f
+j 26f
+25:
 .base64 "ExM6ABNegwMjjMQFE14DA6OMxAUTXoMCI43EBRNeAwKjjcQFE16DASOOxAUTXgMBo47EBRNegwAjj8QFE14DAKOPxAU="
-27:
+26:
 .base64 "k4UEAiaFBUbKhg=="
 call {vg_sha256_compress}
 .base64 "gUp9Gw=="
@@ -142,70 +140,66 @@ pub(crate) unsafe extern "C" fn vg_sha256_update(state: *mut [u8; 96], count: u6
 .option arch, +m, +c
 .base64 "dXGKgiO4EgQjvJIEI7AiByO0MgcjuEIHI7xSByOwYgmqhBaJsok2ipP69QM="
 beqz s4, 20f
-22:
+21:
 .base64 "gUI="
-beqz s5, 23f
+beqz s5, 22f
 .base64 "kwMABLODU0ETU2oA"
-beqz t1, 25f
-j 26f
-25:
-.base64 "MwNaARNTYwA="
-beqz t1, 27f
-j 28f
-27:
-.base64 "0oM="
-28:
-26:
-.base64 "Mwp6QA=="
-29:
-.base64 "A8MJADOOVAEjAG4ChQmFCv0T"
-bnez t2, 29b
-.base64 "E4MK/A=="
-beqz t1, 210f
-j 211f
-210:
-.base64 "k4UEAoFKhUI="
-211:
-j 24f
-23:
-.base64 "E1NqAA=="
-beqz t1, 212f
-.base64 "zoWTiQkEEwoK/IVC"
-j 213f
-212:
-.base64 "kwMABLODU0ETU2oA"
-beqz t1, 214f
-j 215f
-214:
-.base64 "MwNaARNTYwA="
-beqz t1, 216f
-j 217f
-216:
-.base64 "0oM="
-217:
-215:
-.base64 "Mwp6QA=="
-218:
-.base64 "A8MJADOOVAEjAG4ChQmFCv0T"
-bnez t2, 218b
-.base64 "E4MK/A=="
-beqz t1, 219f
-j 220f
-219:
-.base64 "k4UEAoFKhUI="
-220:
-213:
+beqz t1, 24f
+j 25f
 24:
-beqz t0, 221f
+.base64 "MwNaARNTYwA="
+beqz t1, 26f
+j 27f
+26:
+.base64 "0oM="
+27:
+25:
+.base64 "Mwp6QA=="
+28:
+.base64 "A8MJADOOVAEjAG4ChQmFCv0T"
+bnez t2, 28b
+.base64 "E4MK/A=="
+beqz t1, 29f
+j 210f
+29:
+.base64 "k4UEAoFKhUI="
+210:
+j 23f
+22:
+.base64 "E1NqAA=="
+beqz t1, 211f
+.base64 "zoWTiQkEEwoK/IVC"
+j 212f
+211:
+.base64 "kwMABLODU0ETU2oA"
+beqz t1, 213f
+j 214f
+213:
+.base64 "MwNaARNTYwA="
+beqz t1, 215f
+j 216f
+215:
+.base64 "0oM="
+216:
+214:
+.base64 "Mwp6QA=="
+217:
+.base64 "A8MJADOOVAEjAG4ChQmFCv0T"
+bnez t2, 217b
+.base64 "E4MK/A=="
+beqz t1, 218f
+j 219f
+218:
+.base64 "k4UEAoFKhUI="
+219:
+212:
+23:
+beqz t0, 220f
 .base64 "JoUFRsqG"
 call {vg_sha256_compress}
-j 222f
-221:
-222:
-bnez s4, 22b
-j 21f
+220:
+bnez s4, 21b
 20:
-21:
 .base64 "gzAJBYM0iQWDOYkGAzoJB4M6iQcDOwkIAzkJBklhgUJ1cQqDIzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwIjMFMEIzRTBCM4UwQjPFMEIzBTBiM0UwYjOFMGIzxTBiMwUwgjNFMISWEBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -240,17 +234,15 @@ j 22f
 22:
 .base64 "AUOzg1NB"
 beqz t2, 23f
-25:
-.base64 "M45UASMAbgKFCv0T"
-bnez t2, 25b
-j 24f
-23:
 24:
-beqz s6, 26f
-j 27f
-26:
+.base64 "M45UASMAbgKFCv0T"
+bnez t2, 24b
+23:
+beqz s6, 25f
+j 26f
+25:
 .base64 "ExM6ABNegwMjjMQFE14DA6OMxAUTXoMCI43EBRNeAwKjjcQFE16DASOOxAUTXgMBo47EBRNegwAjj8QFE14DAKOPxAU="
-27:
+26:
 .base64 "k4UEAiaFBUbKhg=="
 call {vg_sha256_compress}
 .base64 "gUp9Gw=="

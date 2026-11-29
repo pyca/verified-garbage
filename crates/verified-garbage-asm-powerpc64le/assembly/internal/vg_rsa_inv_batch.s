@@ -2317,7 +2317,7 @@ vg_rsa_inv_batch:
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
 	beq %cr0, 27f
-29:
+28:
 	ld %r26, 8(%r5)
 	ld %r27, 8(%r6)
 	mulld %r3, %r14, %r26
@@ -2372,10 +2372,8 @@ vg_rsa_inv_batch:
 	addi %r7, %r7, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 29b
-	b 28f
+	bne %cr0, 28b
 27:
-28:
 	ld %r26, 8(%r5)
 	ld %r27, 8(%r6)
 	mulld %r3, %r14, %r26
@@ -2465,7 +2463,7 @@ vg_rsa_inv_batch:
 	rldicl %r8, %r8, 63, 1
 	addi %r8, %r8, 1
 	li %r9, 0
-210:
+29:
 	ld %r0, 0(%r7)
 	mulld %r3, %r11, %r0
 	mulhdu %r0, %r11, %r0
@@ -2480,7 +2478,7 @@ vg_rsa_inv_batch:
 	addi %r7, %r7, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 210b
+	bne %cr0, 29b
 	li %r6, 6
 	mulld %r6, %r6, %r30
 	add %r6, %r6, %r31
@@ -2512,7 +2510,7 @@ vg_rsa_inv_batch:
 	addi %r8, %r8, 1
 	rldicl %r8, %r8, 63, 1
 	addi %r8, %r8, 1
-211:
+210:
 	ld %r0, 0(%r6)
 	ld %r3, 0(%r7)
 	xor %r3, %r3, %r0
@@ -2524,7 +2522,7 @@ vg_rsa_inv_batch:
 	addi %r7, %r7, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 211b
+	bne %cr0, 210b
 	li %r5, 11
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
@@ -2543,7 +2541,7 @@ vg_rsa_inv_batch:
 	rldicl %r8, %r8, 63, 1
 	addi %r8, %r8, 1
 	subfc %r0, %r8, %r8
-212:
+211:
 	ld %r0, 0(%r6)
 	ld %r3, 0(%r7)
 	subfe %r0, %r3, %r0
@@ -2553,7 +2551,7 @@ vg_rsa_inv_batch:
 	addi %r7, %r7, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 212b
+	bne %cr0, 211b
 	li %r9, 0
 	adde %r9, %r9, %r9
 	addi %r9, %r9, -1
@@ -2574,7 +2572,7 @@ vg_rsa_inv_batch:
 	addi %r8, %r8, 1
 	rldicl %r8, %r8, 63, 1
 	addi %r8, %r8, 1
-213:
+212:
 	ld %r0, 0(%r6)
 	ld %r3, 0(%r7)
 	xor %r3, %r3, %r0
@@ -2586,7 +2584,7 @@ vg_rsa_inv_batch:
 	addi %r7, %r7, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 213b
+	bne %cr0, 212b
 	li %r5, 13
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
@@ -2605,7 +2603,7 @@ vg_rsa_inv_batch:
 	rldicl %r8, %r8, 63, 1
 	addi %r8, %r8, 1
 	subfc %r0, %r8, %r8
-214:
+213:
 	ld %r0, 0(%r6)
 	ld %r3, 0(%r7)
 	subfe %r0, %r3, %r0
@@ -2615,7 +2613,7 @@ vg_rsa_inv_batch:
 	addi %r7, %r7, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 214b
+	bne %cr0, 213b
 	li %r6, 4
 	mulld %r6, %r6, %r30
 	add %r6, %r6, %r31
@@ -2647,7 +2645,7 @@ vg_rsa_inv_batch:
 	addi %r8, %r8, 1
 	rldicl %r8, %r8, 63, 1
 	addi %r8, %r8, 1
-215:
+214:
 	ld %r0, 0(%r6)
 	ld %r3, 0(%r7)
 	xor %r3, %r3, %r0
@@ -2659,7 +2657,7 @@ vg_rsa_inv_batch:
 	addi %r7, %r7, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 215b
+	bne %cr0, 214b
 	li %r5, 11
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
@@ -2678,7 +2676,7 @@ vg_rsa_inv_batch:
 	rldicl %r8, %r8, 63, 1
 	addi %r8, %r8, 1
 	subfc %r0, %r8, %r8
-216:
+215:
 	ld %r0, 0(%r6)
 	ld %r3, 0(%r7)
 	subfe %r0, %r3, %r0
@@ -2688,7 +2686,7 @@ vg_rsa_inv_batch:
 	addi %r7, %r7, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 216b
+	bne %cr0, 215b
 	li %r9, 0
 	adde %r9, %r9, %r9
 	addi %r9, %r9, -1
@@ -2709,7 +2707,7 @@ vg_rsa_inv_batch:
 	addi %r8, %r8, 1
 	rldicl %r8, %r8, 63, 1
 	addi %r8, %r8, 1
-217:
+216:
 	ld %r0, 0(%r6)
 	ld %r3, 0(%r7)
 	xor %r3, %r3, %r0
@@ -2721,7 +2719,7 @@ vg_rsa_inv_batch:
 	addi %r7, %r7, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 217b
+	bne %cr0, 216b
 	rldicr %r8, %r10, 49, 14
 	rldicl %r8, %r8, 15, 49
 	addi %r8, %r8, 1
@@ -2731,7 +2729,7 @@ vg_rsa_inv_batch:
 	addi %r3, %r3, 10
 	rldicr %r3, %r3, 15, 48
 	add %r10, %r10, %r3
-218:
+217:
 	li %r11, 1
 	li %r5, 13
 	mulld %r5, %r5, %r30
@@ -2751,7 +2749,7 @@ vg_rsa_inv_batch:
 	rldicl %r8, %r8, 63, 1
 	addi %r8, %r8, 1
 	li %r9, 0
-219:
+218:
 	ld %r0, 0(%r7)
 	mulld %r3, %r11, %r0
 	mulhdu %r0, %r11, %r0
@@ -2766,7 +2764,7 @@ vg_rsa_inv_batch:
 	addi %r7, %r7, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 219b
+	bne %cr0, 218b
 	li %r5, 11
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
@@ -2785,7 +2783,7 @@ vg_rsa_inv_batch:
 	rldicl %r8, %r8, 63, 1
 	addi %r8, %r8, 1
 	subfc %r0, %r8, %r8
-220:
+219:
 	ld %r0, 0(%r6)
 	ld %r3, 0(%r7)
 	subfe %r0, %r3, %r0
@@ -2795,7 +2793,7 @@ vg_rsa_inv_batch:
 	addi %r7, %r7, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 220b
+	bne %cr0, 219b
 	li %r9, 0
 	adde %r9, %r9, %r9
 	addi %r9, %r9, -1
@@ -2816,7 +2814,7 @@ vg_rsa_inv_batch:
 	addi %r8, %r8, 1
 	rldicl %r8, %r8, 63, 1
 	addi %r8, %r8, 1
-221:
+220:
 	ld %r0, 0(%r6)
 	ld %r3, 0(%r7)
 	xor %r3, %r3, %r0
@@ -2828,23 +2826,23 @@ vg_rsa_inv_batch:
 	addi %r7, %r7, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 221b
+	bne %cr0, 220b
 	addi %r10, %r10, -32768
 	rldicl %r3, %r10, 49, 15
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 218b
+	bne %cr0, 217b
 	li %r5, 1
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
 	addi %r5, %r5, 160
 	addi %r8, %r29, 2
 	li %r0, 0
-222:
+221:
 	stw %r0, 0(%r5)
 	addi %r5, %r5, 4
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 222b
+	bne %cr0, 221b
 	li %r5, 11
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
@@ -2863,7 +2861,7 @@ vg_rsa_inv_batch:
 	rldicl %r8, %r8, 63, 1
 	addi %r8, %r8, 1
 	subfc %r0, %r8, %r8
-223:
+222:
 	ld %r0, 0(%r6)
 	ld %r3, 0(%r7)
 	subfe %r0, %r3, %r0
@@ -2873,7 +2871,7 @@ vg_rsa_inv_batch:
 	addi %r7, %r7, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 223b
+	bne %cr0, 222b
 	li %r6, 4
 	mulld %r6, %r6, %r30
 	add %r6, %r6, %r31
@@ -2905,7 +2903,7 @@ vg_rsa_inv_batch:
 	addi %r8, %r8, 1
 	rldicl %r8, %r8, 63, 1
 	addi %r8, %r8, 1
-224:
+223:
 	ld %r0, 0(%r6)
 	ld %r3, 0(%r7)
 	xor %r3, %r3, %r0
@@ -2917,19 +2915,19 @@ vg_rsa_inv_batch:
 	addi %r7, %r7, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 224b
+	bne %cr0, 223b
 	li %r5, 3
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
 	addi %r5, %r5, 160
 	addi %r8, %r29, 2
 	li %r0, 0
-225:
+224:
 	stw %r0, 0(%r5)
 	addi %r5, %r5, 4
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 225b
+	bne %cr0, 224b
 	li %r5, 3
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
@@ -2943,12 +2941,12 @@ vg_rsa_inv_batch:
 	addi %r8, %r8, 1
 	rldicl %r8, %r8, 63, 1
 	addi %r8, %r8, 1
-226:
+225:
 	ld %r0, 0(%r6)
 	std %r0, 0(%r5)
 	addi %r5, %r5, 8
 	addi %r6, %r6, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 226b
+	bne %cr0, 225b
 	blr

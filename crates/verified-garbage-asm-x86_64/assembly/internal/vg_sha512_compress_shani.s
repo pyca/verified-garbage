@@ -20,7 +20,7 @@ vg_sha512_compress_shani:
 	vpermq ymm2, ymm2, 177
 	test rdx, rdx
 	je 20f
-22:
+21:
 	vmovdqa ymm9, ymm1
 	vmovdqa ymm10, ymm2
 	vmovdqu ymm3, YMMWORD PTR [rsi]
@@ -215,10 +215,8 @@ vg_sha512_compress_shani:
 	vpaddq ymm2, ymm2, ymm10
 	add rsi, 128
 	sub rdx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	vpermq ymm1, ymm1, 177
 	vpermq ymm2, ymm2, 177
 	vperm2i128 ymm7, ymm1, ymm2, 49

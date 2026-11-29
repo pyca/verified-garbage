@@ -26,7 +26,7 @@ vg_blake2b_compress:
 	std %r7, 96(%r8)
 	cmpldi %cr0, %r5, 0
 	beq %cr0, 20f
-22:
+21:
 	ld %r6, 0(%r3)
 	ld %r7, 8(%r3)
 	ld %r9, 16(%r3)
@@ -1661,10 +1661,8 @@ vg_blake2b_compress:
 	std %r9, 88(%r8)
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r14, 0(%r8)
 	ld %r15, 8(%r8)
 	ld %r16, 16(%r8)

@@ -56,17 +56,15 @@ vg_hmac_sha256_init_core:
 	mov r8, r4
 	cmp r7, #0
 	beq 22f
-24:
+23:
 	ldrb r12, [r6, #0]
 	eor r12, r12, #54
 	strb r12, [r8, #32]
 	add r6, r6, #1
 	add r8, r8, #1
 	subs r7, r7, #1
-	bne 24b
-	b 23f
+	bne 23b
 22:
-23:
 	movw r1, #27242
 	movt r1, #27242
 	ldr r12, [r4, #32]
@@ -166,7 +164,7 @@ vg_hmac_sha256_init_core:
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 25f
+	beq 24f
 	movw r12, #1156
 	add r4, r11, r12
 	mov r0, r4
@@ -192,11 +190,11 @@ vg_hmac_sha256_init_core:
 	movw r12, #1316
 	add r2, r11, r12
 	movw r3, #32
-	b 26f
-25:
+	b 25f
+24:
 	mov r2, r8
 	mov r3, r9
-26:
+25:
 	mov r0, r5
 	mov r1, r6
 	mov r12, r11

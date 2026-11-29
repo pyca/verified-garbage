@@ -89,9 +89,7 @@ vg_mldsa_rej_bounded_poly:
 	sw a7, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, 1
-	j 24f
 23:
-24:
 	srli a6, a5, 4
 	addi t2, a6, -9
 	srli t2, t2, 63
@@ -103,13 +101,11 @@ vg_mldsa_rej_bounded_poly:
 	srli t1, a7, 63
 	mul t1, t1, a4
 	add a7, a7, t1
-	beqz t2, 25f
+	beqz t2, 24f
 	sw a7, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, 1
-	j 26f
-25:
-26:
+24:
 	addi a0, a0, 1
 	addi a3, a3, -1
 	bnez a3, 22b
@@ -121,7 +117,7 @@ vg_mldsa_rej_bounded_poly:
 	addi a3, zero, 272
 	lui a4, 2046
 	addi a4, a4, 1
-27:
+25:
 	lbu a5, 0(a0)
 	slli a6, a5, 60
 	srli a6, a6, 60
@@ -146,13 +142,11 @@ vg_mldsa_rej_bounded_poly:
 	srli t1, a7, 63
 	mul t1, t1, a4
 	add a7, a7, t1
-	beqz t2, 28f
+	beqz t2, 26f
 	sw a7, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, 1
-	j 29f
-28:
-29:
+26:
 	srli a6, a5, 4
 	addi t2, a6, -15
 	srli t2, t2, 63
@@ -175,21 +169,19 @@ vg_mldsa_rej_bounded_poly:
 	srli t1, a7, 63
 	mul t1, t1, a4
 	add a7, a7, t1
-	beqz t2, 210f
+	beqz t2, 27f
 	sw a7, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, 1
-	j 211f
-210:
-211:
+27:
 	addi a0, a0, 1
 	addi a3, a3, -1
-	bnez a3, 27b
+	bnez a3, 25b
 21:
 	srli t0, a2, 8
-	beqz t0, 212f
-	j 213f
-212:
+	beqz t0, 28f
+	j 29f
+28:
 	addi t0, zero, 0
 	sd t0, 0(s11)
 	sd t0, 8(s11)
@@ -236,14 +228,14 @@ vg_mldsa_rej_bounded_poly:
 	lui a6, 0
 	addi a6, a6, 2
 	subw a6, s7, a6
-	beqz a6, 214f
+	beqz a6, 210f
 	addi a0, s11, 840
 	addi a1, s10, 0
 	addi a2, zero, 0
 	addi a3, zero, 544
 	lui a4, 2046
 	addi a4, a4, 1
-216:
+212:
 	lbu a5, 0(a0)
 	slli a6, a5, 60
 	srli a6, a6, 60
@@ -253,6 +245,90 @@ vg_mldsa_rej_bounded_poly:
 	srli t1, t1, 63
 	and t2, t2, t1
 	addi a7, zero, 4
+	sub a7, a7, a6
+	srli t1, a7, 63
+	mul t1, t1, a4
+	add a7, a7, t1
+	beqz t2, 213f
+	sw a7, 0(a1)
+	addi a1, a1, 4
+	addi a2, a2, 1
+213:
+	srli a6, a5, 4
+	addi t2, a6, -9
+	srli t2, t2, 63
+	addi t1, a2, -256
+	srli t1, t1, 63
+	and t2, t2, t1
+	addi a7, zero, 4
+	sub a7, a7, a6
+	srli t1, a7, 63
+	mul t1, t1, a4
+	add a7, a7, t1
+	beqz t2, 214f
+	sw a7, 0(a1)
+	addi a1, a1, 4
+	addi a2, a2, 1
+214:
+	addi a0, a0, 1
+	addi a3, a3, -1
+	bnez a3, 212b
+	j 211f
+210:
+	addi a0, s11, 840
+	addi a1, s10, 0
+	addi a2, zero, 0
+	addi a3, zero, 544
+	lui a4, 2046
+	addi a4, a4, 1
+215:
+	lbu a5, 0(a0)
+	slli a6, a5, 60
+	srli a6, a6, 60
+	addi t2, a6, -15
+	srli t2, t2, 63
+	addi t1, a2, -256
+	srli t1, t1, 63
+	and t2, t2, t1
+	addi a6, a6, -10
+	srli t1, a6, 63
+	slli a7, t1, 3
+	add a6, a6, a7
+	slli a7, t1, 1
+	add a6, a6, a7
+	addi a6, a6, -5
+	srli t1, a6, 63
+	slli a7, t1, 2
+	add a6, a6, a7
+	add a6, a6, t1
+	addi a7, zero, 2
+	sub a7, a7, a6
+	srli t1, a7, 63
+	mul t1, t1, a4
+	add a7, a7, t1
+	beqz t2, 216f
+	sw a7, 0(a1)
+	addi a1, a1, 4
+	addi a2, a2, 1
+216:
+	srli a6, a5, 4
+	addi t2, a6, -15
+	srli t2, t2, 63
+	addi t1, a2, -256
+	srli t1, t1, 63
+	and t2, t2, t1
+	addi a6, a6, -10
+	srli t1, a6, 63
+	slli a7, t1, 3
+	add a6, a6, a7
+	slli a7, t1, 1
+	add a6, a6, a7
+	addi a6, a6, -5
+	srli t1, a6, 63
+	slli a7, t1, 2
+	add a6, a6, a7
+	add a6, a6, t1
+	addi a7, zero, 2
 	sub a7, a7, a6
 	srli t1, a7, 63
 	mul t1, t1, a4
@@ -261,104 +337,12 @@ vg_mldsa_rej_bounded_poly:
 	sw a7, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, 1
-	j 218f
 217:
-218:
-	srli a6, a5, 4
-	addi t2, a6, -9
-	srli t2, t2, 63
-	addi t1, a2, -256
-	srli t1, t1, 63
-	and t2, t2, t1
-	addi a7, zero, 4
-	sub a7, a7, a6
-	srli t1, a7, 63
-	mul t1, t1, a4
-	add a7, a7, t1
-	beqz t2, 219f
-	sw a7, 0(a1)
-	addi a1, a1, 4
-	addi a2, a2, 1
-	j 220f
-219:
-220:
 	addi a0, a0, 1
 	addi a3, a3, -1
-	bnez a3, 216b
-	j 215f
-214:
-	addi a0, s11, 840
-	addi a1, s10, 0
-	addi a2, zero, 0
-	addi a3, zero, 544
-	lui a4, 2046
-	addi a4, a4, 1
-221:
-	lbu a5, 0(a0)
-	slli a6, a5, 60
-	srli a6, a6, 60
-	addi t2, a6, -15
-	srli t2, t2, 63
-	addi t1, a2, -256
-	srli t1, t1, 63
-	and t2, t2, t1
-	addi a6, a6, -10
-	srli t1, a6, 63
-	slli a7, t1, 3
-	add a6, a6, a7
-	slli a7, t1, 1
-	add a6, a6, a7
-	addi a6, a6, -5
-	srli t1, a6, 63
-	slli a7, t1, 2
-	add a6, a6, a7
-	add a6, a6, t1
-	addi a7, zero, 2
-	sub a7, a7, a6
-	srli t1, a7, 63
-	mul t1, t1, a4
-	add a7, a7, t1
-	beqz t2, 222f
-	sw a7, 0(a1)
-	addi a1, a1, 4
-	addi a2, a2, 1
-	j 223f
-222:
-223:
-	srli a6, a5, 4
-	addi t2, a6, -15
-	srli t2, t2, 63
-	addi t1, a2, -256
-	srli t1, t1, 63
-	and t2, t2, t1
-	addi a6, a6, -10
-	srli t1, a6, 63
-	slli a7, t1, 3
-	add a6, a6, a7
-	slli a7, t1, 1
-	add a6, a6, a7
-	addi a6, a6, -5
-	srli t1, a6, 63
-	slli a7, t1, 2
-	add a6, a6, a7
-	add a6, a6, t1
-	addi a7, zero, 2
-	sub a7, a7, a6
-	srli t1, a7, 63
-	mul t1, t1, a4
-	add a7, a7, t1
-	beqz t2, 224f
-	sw a7, 0(a1)
-	addi a1, a1, 4
-	addi a2, a2, 1
-	j 225f
-224:
-225:
-	addi a0, a0, 1
-	addi a3, a3, -1
-	bnez a3, 221b
-215:
-213:
+	bnez a3, 215b
+211:
+29:
 	srli a0, a2, 8
 	ld ra, 2040(s11)
 	ld s7, 2000(s11)

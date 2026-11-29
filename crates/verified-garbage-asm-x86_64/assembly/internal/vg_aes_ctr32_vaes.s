@@ -156,7 +156,7 @@ vg_aes_ctr32_vaes:
 	vaesenc ymm6, ymm6, ymm8
 	vaesenc ymm7, ymm7, ymm8
 	cmp rsi, 12
-	je 25f
+	je 24f
 	vbroadcasti128 ymm8, XMMWORD PTR [rdi+192]
 	vaesenc ymm0, ymm0, ymm8
 	vaesenc ymm1, ymm1, ymm8
@@ -175,12 +175,8 @@ vg_aes_ctr32_vaes:
 	vaesenc ymm5, ymm5, ymm8
 	vaesenc ymm6, ymm6, ymm8
 	vaesenc ymm7, ymm7, ymm8
-	jmp 26f
-25:
-26:
-	jmp 24f
-23:
 24:
+23:
 	vbroadcasti128 ymm8, XMMWORD PTR [r10]
 	vaesenclast ymm0, ymm0, ymm8
 	vaesenclast ymm1, ymm1, ymm8
@@ -220,8 +216,8 @@ vg_aes_ctr32_vaes:
 	jae 22b
 	vzeroupper
 	cmp r8, 8
-	jb 27f
-29:
+	jb 25f
+26:
 	movdqa xmm0, xmm9
 	pshufb xmm0, xmm10
 	paddd xmm9, xmm11
@@ -337,7 +333,7 @@ vg_aes_ctr32_vaes:
 	aesenc xmm6, xmm8
 	aesenc xmm7, xmm8
 	cmp rsi, 10
-	je 210f
+	je 27f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -357,7 +353,7 @@ vg_aes_ctr32_vaes:
 	aesenc xmm6, xmm8
 	aesenc xmm7, xmm8
 	cmp rsi, 12
-	je 212f
+	je 28f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -376,12 +372,8 @@ vg_aes_ctr32_vaes:
 	aesenc xmm5, xmm8
 	aesenc xmm6, xmm8
 	aesenc xmm7, xmm8
-	jmp 213f
-212:
-213:
-	jmp 211f
-210:
-211:
+28:
+27:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -418,13 +410,11 @@ vg_aes_ctr32_vaes:
 	add rcx, 128
 	sub r8, 8
 	cmp r8, 8
-	jae 29b
-	jmp 28f
-27:
-28:
+	jae 26b
+25:
 	test r8, r8
-	je 214f
-216:
+	je 29f
+210:
 	movdqa xmm0, xmm9
 	pshufb xmm0, xmm10
 	paddd xmm9, xmm11
@@ -449,23 +439,19 @@ vg_aes_ctr32_vaes:
 	movdqu xmm8, XMMWORD PTR [rdi+144]
 	aesenc xmm0, xmm8
 	cmp rsi, 10
-	je 217f
+	je 211f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+176]
 	aesenc xmm0, xmm8
 	cmp rsi, 12
-	je 219f
+	je 212f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
-	jmp 220f
-219:
-220:
-	jmp 218f
-217:
-218:
+212:
+211:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rcx]
@@ -473,10 +459,8 @@ vg_aes_ctr32_vaes:
 	movdqu XMMWORD PTR [rcx], xmm0
 	add rcx, 16
 	sub r8, 1
-	jne 216b
-	jmp 215f
-214:
-215:
+	jne 210b
+29:
 	pshufb xmm9, xmm10
 	movdqu XMMWORD PTR [rdx], xmm9
 	jmp 21f
@@ -497,8 +481,8 @@ vg_aes_ctr32_vaes:
 	add r10, r10
 	add r10, rdi
 	cmp r8, 8
-	jb 221f
-223:
+	jb 213f
+214:
 	movdqa xmm0, xmm9
 	pshufb xmm0, xmm10
 	paddd xmm9, xmm11
@@ -614,7 +598,7 @@ vg_aes_ctr32_vaes:
 	aesenc xmm6, xmm8
 	aesenc xmm7, xmm8
 	cmp rsi, 10
-	je 224f
+	je 215f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -634,7 +618,7 @@ vg_aes_ctr32_vaes:
 	aesenc xmm6, xmm8
 	aesenc xmm7, xmm8
 	cmp rsi, 12
-	je 226f
+	je 216f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -653,12 +637,8 @@ vg_aes_ctr32_vaes:
 	aesenc xmm5, xmm8
 	aesenc xmm6, xmm8
 	aesenc xmm7, xmm8
-	jmp 227f
-226:
-227:
-	jmp 225f
-224:
-225:
+216:
+215:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -695,13 +675,11 @@ vg_aes_ctr32_vaes:
 	add rcx, 128
 	sub r8, 8
 	cmp r8, 8
-	jae 223b
-	jmp 222f
-221:
-222:
+	jae 214b
+213:
 	test r8, r8
-	je 228f
-230:
+	je 217f
+218:
 	movdqa xmm0, xmm9
 	pshufb xmm0, xmm10
 	paddd xmm9, xmm11
@@ -726,23 +704,19 @@ vg_aes_ctr32_vaes:
 	movdqu xmm8, XMMWORD PTR [rdi+144]
 	aesenc xmm0, xmm8
 	cmp rsi, 10
-	je 231f
+	je 219f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+176]
 	aesenc xmm0, xmm8
 	cmp rsi, 12
-	je 233f
+	je 220f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
-	jmp 234f
-233:
-234:
-	jmp 232f
-231:
-232:
+220:
+219:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rcx]
@@ -750,10 +724,8 @@ vg_aes_ctr32_vaes:
 	movdqu XMMWORD PTR [rcx], xmm0
 	add rcx, 16
 	sub r8, 1
-	jne 230b
-	jmp 229f
-228:
-229:
+	jne 218b
+217:
 	pshufb xmm9, xmm10
 	movdqu XMMWORD PTR [rdx], xmm9
 21:

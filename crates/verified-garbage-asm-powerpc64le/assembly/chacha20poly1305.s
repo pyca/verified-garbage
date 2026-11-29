@@ -96,21 +96,19 @@ vg_chacha20_poly1305_seal:
 	std %r11, 416(%r24)
 	std %r11, 424(%r24)
 	addi %r6, %r24, 416
-22:
+21:
 	lbz %r11, 0(%r4)
 	stb %r11, 0(%r6)
 	addi %r4, %r4, 1
 	addi %r6, %r6, 1
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 22b
+	bne %cr0, 21b
 	addi %r4, %r24, 416
 	li %r5, 1
 	addi %r3, %r24, 0
 	bl {vg_poly1305_blocks}
-	b 21f
 20:
-21:
 	addi %r4, %r27, 0
 	rldicl %r5, %r28, 60, 4
 	addi %r3, %r24, 0
@@ -118,28 +116,26 @@ vg_chacha20_poly1305_seal:
 	li %r12, 15
 	and %r12, %r28, %r12
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 23f
+	beq %cr0, 22f
 	subf %r4, %r12, %r28
 	add %r4, %r27, %r4
 	li %r11, 0
 	std %r11, 416(%r24)
 	std %r11, 424(%r24)
 	addi %r6, %r24, 416
-25:
+23:
 	lbz %r11, 0(%r4)
 	stb %r11, 0(%r6)
 	addi %r4, %r4, 1
 	addi %r6, %r6, 1
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 25b
+	bne %cr0, 23b
 	addi %r4, %r24, 416
 	li %r5, 1
 	addi %r3, %r24, 0
 	bl {vg_poly1305_blocks}
-	b 24f
-23:
-24:
+22:
 	std %r26, 432(%r24)
 	std %r28, 440(%r24)
 	addi %r4, %r24, 432
@@ -388,21 +384,19 @@ vg_chacha20_poly1305_open:
 	std %r11, 416(%r24)
 	std %r11, 424(%r24)
 	addi %r6, %r24, 416
-22:
+21:
 	lbz %r11, 0(%r4)
 	stb %r11, 0(%r6)
 	addi %r4, %r4, 1
 	addi %r6, %r6, 1
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 22b
+	bne %cr0, 21b
 	addi %r4, %r24, 416
 	li %r5, 1
 	addi %r3, %r24, 0
 	bl {vg_poly1305_blocks}
-	b 21f
 20:
-21:
 	addi %r4, %r27, 0
 	rldicl %r5, %r28, 60, 4
 	addi %r3, %r24, 0
@@ -410,28 +404,26 @@ vg_chacha20_poly1305_open:
 	li %r12, 15
 	and %r12, %r28, %r12
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 23f
+	beq %cr0, 22f
 	subf %r4, %r12, %r28
 	add %r4, %r27, %r4
 	li %r11, 0
 	std %r11, 416(%r24)
 	std %r11, 424(%r24)
 	addi %r6, %r24, 416
-25:
+23:
 	lbz %r11, 0(%r4)
 	stb %r11, 0(%r6)
 	addi %r4, %r4, 1
 	addi %r6, %r6, 1
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 25b
+	bne %cr0, 23b
 	addi %r4, %r24, 416
 	li %r5, 1
 	addi %r3, %r24, 0
 	bl {vg_poly1305_blocks}
-	b 24f
-23:
-24:
+22:
 	std %r26, 432(%r24)
 	std %r28, 440(%r24)
 	addi %r4, %r24, 432
@@ -479,23 +471,21 @@ vg_chacha20_poly1305_open:
 	li %r4, 1
 	subf %r3, %r3, %r4
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 26f
-	b 27f
-26:
+	beq %cr0, 24f
+	b 25f
+24:
 	addi %r4, %r31, 0
 	addi %r5, %r28, 0
 	cmpldi %cr0, %r5, 0
-	beq %cr0, 28f
-210:
+	beq %cr0, 26f
+27:
 	stb %r3, 0(%r4)
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 210b
-	b 29f
-28:
-29:
-27:
+	bne %cr0, 27b
+26:
+25:
 	addi %r12, %r24, 0
 	ld %r0, 520(%r12)
 	mtlr %r0
@@ -727,21 +717,19 @@ vg_chacha20_poly1305_open_to:
 	std %r11, 416(%r24)
 	std %r11, 424(%r24)
 	addi %r6, %r24, 416
-22:
+21:
 	lbz %r11, 0(%r4)
 	stb %r11, 0(%r6)
 	addi %r4, %r4, 1
 	addi %r6, %r6, 1
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 22b
+	bne %cr0, 21b
 	addi %r4, %r24, 416
 	li %r5, 1
 	addi %r3, %r24, 0
 	bl {vg_poly1305_blocks}
-	b 21f
 20:
-21:
 	addi %r4, %r27, 0
 	rldicl %r5, %r28, 60, 4
 	addi %r3, %r24, 0
@@ -749,28 +737,26 @@ vg_chacha20_poly1305_open_to:
 	li %r12, 15
 	and %r12, %r28, %r12
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 23f
+	beq %cr0, 22f
 	subf %r4, %r12, %r28
 	add %r4, %r27, %r4
 	li %r11, 0
 	std %r11, 416(%r24)
 	std %r11, 424(%r24)
 	addi %r6, %r24, 416
-25:
+23:
 	lbz %r11, 0(%r4)
 	stb %r11, 0(%r6)
 	addi %r4, %r4, 1
 	addi %r6, %r6, 1
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 25b
+	bne %cr0, 23b
 	addi %r4, %r24, 416
 	li %r5, 1
 	addi %r3, %r24, 0
 	bl {vg_poly1305_blocks}
-	b 24f
-23:
-24:
+22:
 	std %r26, 432(%r24)
 	std %r28, 440(%r24)
 	addi %r4, %r24, 432
@@ -818,23 +804,21 @@ vg_chacha20_poly1305_open_to:
 	li %r4, 1
 	subf %r3, %r3, %r4
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 26f
-	b 27f
-26:
+	beq %cr0, 24f
+	b 25f
+24:
 	addi %r4, %r31, 0
 	addi %r5, %r28, 0
 	cmpldi %cr0, %r5, 0
-	beq %cr0, 28f
-210:
+	beq %cr0, 26f
+27:
 	stb %r3, 0(%r4)
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 210b
-	b 29f
-28:
-29:
-27:
+	bne %cr0, 27b
+26:
+25:
 	addi %r12, %r24, 0
 	ld %r0, 520(%r12)
 	mtlr %r0
@@ -1024,45 +1008,39 @@ vg_chacha20_poly1305_seal_gather:
 	ld %r11, 176(%r12)
 	cmpldi %cr0, %r8, 0
 	beq %cr0, 20f
-22:
+21:
 	ld %r3, 0(%r7)
 	ld %r4, 8(%r7)
 	addi %r7, %r7, 16
 	rldicl %r5, %r4, 61, 3
 	cmpldi %cr0, %r5, 0
-	beq %cr0, 23f
-25:
+	beq %cr0, 22f
+23:
 	ld %r0, 0(%r3)
 	std %r0, 0(%r9)
 	addi %r3, %r3, 8
 	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 25b
-	b 24f
-23:
-24:
+	bne %cr0, 23b
+22:
 	li %r6, 7
 	and %r4, %r4, %r6
 	cmpldi %cr0, %r4, 0
-	beq %cr0, 26f
-28:
+	beq %cr0, 24f
+25:
 	lbz %r0, 0(%r3)
 	stb %r0, 0(%r9)
 	addi %r3, %r3, 1
 	addi %r9, %r9, 1
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 28b
-	b 27f
-26:
-27:
+	bne %cr0, 25b
+24:
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r3, 32(%r12)
 	ld %r4, 40(%r12)
 	ld %r5, 48(%r12)

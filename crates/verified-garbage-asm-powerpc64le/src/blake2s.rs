@@ -22,12 +22,10 @@ pub(crate) unsafe extern "C" fn vg_blake2s_init(state: *mut [u8; 96], outlen: us
         r#".base64 "Z7sgPYWuKWEEACORbjwgPXLzKWEIACORT6UgPTr1KWEMACORDlEgPX9SKWEQACORBZsgPYxoKWEUACORgx8gPavZKWEYACOR4FsgPRnNKWEcACORCGsgPWfmKWHkRcp4eFIpfXgiKX0AACORAAAmKA=="
 beq %cr0, 20f
 .base64 "AAAgOSAAI/koACP5MAAj+TgAI/lAACP5SAAj+VAAI/lYACP5IACDOQ=="
-22:
-.base64 "AAAliQAALJkBAKU4AQCMOf//xjgAACYo"
-bne %cr0, 22b
-b 21f
-20:
 21:
+.base64 "AAAliQAALJkBAKU4AQCMOf//xjgAACYo"
+bne %cr0, 21b
+20:
 .base64 "AACgOAAAwDgAACA5AABAOQAAgDkgAIBO""#,
     )
 }
@@ -57,57 +55,45 @@ b 21f
 .base64 "AAA9KA=="
 beq %cr0, 22f
 .base64 "AAA+KA=="
-beq %cr0, 24f
+beq %cr0, 23f
 .base64 "QABgOVBYfn2C0al7AAApKA=="
+beq %cr0, 24f
+b 25f
+24:
+.base64 "FPI9fYLRKXkAACko"
 beq %cr0, 26f
 b 27f
 26:
-.base64 "FPI9fYLRKXkAACko"
-beq %cr0, 28f
-b 29f
-28:
 .base64 "AAB9OQ=="
-29:
 27:
+25:
 .base64 "UOirfxRa/38AACso"
-beq %cr0, 210f
-212:
+beq %cr0, 28f
+29:
 .base64 "AAA8iRTymn0gACyZAQCcOwEA3jv//2s5AAArKA=="
-bne %cr0, 212b
-b 211f
-210:
-211:
+bne %cr0, 29b
+28:
 .base64 "AAA9KA=="
-beq %cr0, 213f
+beq %cr0, 210f
 .base64 "AAB6OCAAmjgBAKA4AADfOAAA4DgAABs5"
 bl {vg_blake2s_compress}
 .base64 "AADAOw=="
-b 214f
-213:
-214:
-b 25f
-24:
-25:
+210:
+23:
 .base64 "AAA9KA=="
-beq %cr0, 215f
+beq %cr0, 211f
 .base64 "//89OYLRKnkAACoo"
-beq %cr0, 217f
+beq %cr0, 212f
 .base64 "AAB6OAAAnDgAAKo4QADfOAAA4DgAABs5"
 bl {vg_blake2s_compress}
 .base64 "//89OT8AQDk4UCl9AQApOVDoSX0UUpx/FFL/fwAAqTs="
-b 218f
-217:
-218:
+212:
 .base64 "AAB9ORTq/38AAKA7"
-219:
+213:
 .base64 "AAA8iRTymn0gACyZAQCcOwEA3jv//2s5AAArKA=="
-bne %cr0, 219b
-b 216f
-215:
-216:
-b 23f
+bne %cr0, 213b
+211:
 22:
-23:
 .base64 "aABb63gAm+uAALvriADb65AA++twAHvrIAAB6DAAITimAwh8wAAhOAAAADgR/yH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz48AAhOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,
         vg_blake2s_compress = sym super::blake2s::vg_blake2s_compress::vg_blake2s_compress,
     )
@@ -138,12 +124,10 @@ b 21f
 21:
 .base64 "AAAgOUAAYDlQWH59AAArKA=="
 beq %cr0, 22f
-24:
-.base64 "FPKafSAALJkBAN47//9rOQAAKyg="
-bne %cr0, 24b
-b 23f
-22:
 23:
+.base64 "FPKafSAALJkBAN47//9rOQAAKyg="
+bne %cr0, 23b
+22:
 .base64 "AAB6OCAAmjgBAKA4AADfOAEA4DgAABs5"
 bl {vg_blake2s_compress}
 .base64 "AAA66QAAPPkIADrpCAA8+RAAOukQADz5GAA66RgAPPloAFvreACb64AAu+uIANvrkAD763AAe+sgAAHoMAAhOKYDCHzAACE4AAAAOBH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjwACE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAgE4=""#,

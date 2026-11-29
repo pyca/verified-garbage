@@ -34,7 +34,7 @@ vg_camellia_cbc_encrypt_chained:
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
 	beq %cr0, 20f
-22:
+21:
 	lwz %r8, 0(%r31)
 	lwz %r9, 3344(%r5)
 	xor %r8, %r8, %r9
@@ -71,10 +71,8 @@ vg_camellia_cbc_encrypt_chained:
 	addi %r31, %r31, 16
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	or %r31, %r29, %r29
 	lwz %r8, 3344(%r5)
 	stw %r8, 0(%r31)
@@ -1625,7 +1623,7 @@ vg_camellia_cbc_decrypt_chained:
 	rldicl %r8, %r30, 61, 3
 	cmpldi %cr0, %r8, 0
 	beq %cr0, 210f
-212:
+211:
 	lwz %r8, 0(%r31)
 	stw %r8, 3088(%r5)
 	lwz %r8, 4(%r31)
@@ -1958,13 +1956,11 @@ vg_camellia_cbc_decrypt_chained:
 	addi %r30, %r30, -8
 	rldicl %r8, %r30, 61, 3
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 212b
-	b 211f
+	bne %cr0, 211b
 210:
-211:
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 213f
-215:
+	beq %cr0, 212f
+213:
 	lwz %r8, 0(%r31)
 	stw %r8, 3088(%r5)
 	lwz %r8, 4(%r31)
@@ -2016,10 +2012,8 @@ vg_camellia_cbc_decrypt_chained:
 	addi %r31, %r31, 16
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 215b
-	b 214f
-213:
-214:
+	bne %cr0, 213b
+212:
 	or %r31, %r29, %r29
 	lwz %r8, 3344(%r5)
 	stw %r8, 0(%r31)
@@ -2057,7 +2051,7 @@ vg_camellia_cbc_decrypt_chained:
 	or %r31, %r6, %r6
 	addi %r9, %r28, -18
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 216f
+	beq %cr0, 214f
 	ld %r4, 256(%r3)
 	std %r4, 0(%r5)
 	ld %r4, 264(%r3)
@@ -2126,8 +2120,8 @@ vg_camellia_cbc_decrypt_chained:
 	std %r4, 256(%r5)
 	ld %r4, 8(%r3)
 	std %r4, 264(%r5)
-	b 217f
-216:
+	b 215f
+214:
 	ld %r4, 192(%r3)
 	std %r4, 0(%r5)
 	ld %r4, 200(%r3)
@@ -2180,10 +2174,10 @@ vg_camellia_cbc_decrypt_chained:
 	std %r4, 192(%r5)
 	ld %r4, 8(%r3)
 	std %r4, 200(%r5)
-217:
+215:
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 218f
-220:
+	beq %cr0, 216f
+217:
 	lwz %r8, 0(%r31)
 	stw %r8, 3088(%r5)
 	lwz %r8, 4(%r31)
@@ -2231,10 +2225,8 @@ vg_camellia_cbc_decrypt_chained:
 	addi %r31, %r31, 16
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 220b
-	b 219f
-218:
-219:
+	bne %cr0, 217b
+216:
 	or %r31, %r29, %r29
 	lwz %r8, 3344(%r5)
 	stw %r8, 0(%r31)

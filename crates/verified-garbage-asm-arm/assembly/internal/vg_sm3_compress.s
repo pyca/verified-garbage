@@ -16,7 +16,7 @@ vg_sm3_compress:
 	str lr, [r3, #96]
 	cmp r2, #0
 	beq 20f
-22:
+21:
 	ldr r4, [r0, #0]
 	ldr r5, [r0, #4]
 	ldr r6, [r0, #8]
@@ -2403,10 +2403,8 @@ vg_sm3_compress:
 	str r11, [r0, #28]
 	add r1, r1, #64
 	subs r2, r2, #1
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	ldr r4, [r3, #64]
 	ldr r5, [r3, #68]
 	ldr r6, [r3, #72]

@@ -29,9 +29,9 @@ vg_cmac_aes_update_aes:
 	ldr q0, [x2, #0]
 	eor v31.16b, v16.16b, v30.16b
 	eor v0.16b, v0.16b, v30.16b
-	cbz x6, 22f
-	cbz x7, 24f
-26:
+	cbz x6, 21f
+	cbz x7, 23f
+25:
 	ldr q1, [x3, #0]
 	eor v1.16b, v1.16b, v31.16b
 	aese v0.16b, v1.16b
@@ -63,10 +63,10 @@ vg_cmac_aes_update_aes:
 	aese v0.16b, v29.16b
 	add x3, x3, #16
 	sub x4, x4, #1
-	cbnz x4, 26b
-	b 25f
-24:
-27:
+	cbnz x4, 25b
+	b 24f
+23:
+26:
 	ldr q1, [x3, #0]
 	eor v1.16b, v1.16b, v31.16b
 	aese v0.16b, v1.16b
@@ -94,11 +94,11 @@ vg_cmac_aes_update_aes:
 	aese v0.16b, v29.16b
 	add x3, x3, #16
 	sub x4, x4, #1
-	cbnz x4, 27b
-25:
-	b 23f
-22:
-28:
+	cbnz x4, 26b
+24:
+	b 22f
+21:
+27:
 	ldr q1, [x3, #0]
 	eor v1.16b, v1.16b, v31.16b
 	aese v0.16b, v1.16b
@@ -122,12 +122,10 @@ vg_cmac_aes_update_aes:
 	aese v0.16b, v29.16b
 	add x3, x3, #16
 	sub x4, x4, #1
-	cbnz x4, 28b
-23:
+	cbnz x4, 27b
+22:
 	eor v0.16b, v0.16b, v30.16b
 	str q0, [x2, #0]
-	b 21f
 20:
-21:
 	ret
 	.p2align 6

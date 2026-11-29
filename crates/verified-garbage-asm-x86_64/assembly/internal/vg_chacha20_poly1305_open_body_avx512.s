@@ -62,9 +62,7 @@ vg_chacha20_poly1305_open_body_avx512:
 	cmp rdx, 961
 	jb 22f
 	mov edx, 0
-	jmp 23f
 22:
-23:
 	jmp 21f
 20:
 	mov rdx, r13
@@ -72,11 +70,11 @@ vg_chacha20_poly1305_open_body_avx512:
 	add rdx, 64
 	vpxord zmm0, zmm0, zmm0
 	mov ecx, 0
-24:
+23:
 	vmovdqu32 ZMMWORD PTR [r15+rcx*1+672], zmm0
 	add rcx, 64
 	cmp rcx, rdx
-	jb 24b
+	jb 23b
 	vzeroupper
 	mov rdi, r15
 	add rdi, 608
@@ -100,17 +98,15 @@ vg_chacha20_poly1305_open_body_avx512:
 	mov rsi, rbx
 	mov rdx, rbp
 	shr rdx, 4
-	je 25f
+	je 24f
 	call {vg_poly1305_blocks_avx512}
 	mov r15, rdi
 	sub r15, 448
-	jmp 26f
-25:
-26:
+24:
 	mov rdx, rbp
 	and rdx, 15
-	jne 27f
-	je 29f
+	jne 25f
+	je 27f
 	mov rax, 0
 	mov rax, 0
 	mov rax, 0
@@ -121,10 +117,8 @@ vg_chacha20_poly1305_open_body_avx512:
 	mov rax, 0
 	add rax, 1
 	add rax, 1
-	jmp 210f
-29:
-210:
-28:
+27:
+26:
 	mov QWORD PTR [r15+592], rbp
 	mov QWORD PTR [r15+600], r13
 	mov rdi, r15
@@ -132,16 +126,14 @@ vg_chacha20_poly1305_open_body_avx512:
 	mov rsi, r12
 	mov rdx, r13
 	shr rdx, 4
-	je 219f
+	je 214f
 	call {vg_poly1305_blocks_avx512}
 	mov r15, rdi
 	sub r15, 448
-	jmp 220f
-219:
-220:
+214:
 	mov rdx, r13
 	and rdx, 15
-	jne 221f
+	jne 215f
 	mov rdi, r15
 	add rdi, 448
 	mov rsi, r15
@@ -150,46 +142,42 @@ vg_chacha20_poly1305_open_body_avx512:
 	call {vg_poly1305_blocks_avx512}
 	mov r15, rdi
 	sub r15, 448
-222:
+216:
 	cmp r13, 961
-	jb 229f
+	jb 222f
 	mov edx, 0
 	cmp r13, 961
-	jb 231f
+	jb 224f
 	mov rdx, r13
 	and rdx, 1023
 	add rdx, 63
 	and rdx, -64
 	cmp rdx, 961
-	jb 233f
+	jb 226f
 	mov edx, 0
-	jmp 234f
-233:
-234:
-	jmp 232f
-231:
+226:
+	jmp 225f
+224:
 	mov rdx, r13
-232:
+225:
 	test rdx, rdx
-	je 235f
+	je 227f
 	mov rsi, r15
 	add rsi, 736
 	mov r10, r12
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 6
-	je 237f
-239:
+	je 228f
+229:
 	vmovdqu32 zmm0, ZMMWORD PTR [r10+rcx*1]
 	vmovdqu32 zmm1, ZMMWORD PTR [rsi+rcx*1]
 	vpxord zmm0, zmm0, zmm1
 	vmovdqu32 ZMMWORD PTR [r14+rcx*1], zmm0
 	add rcx, 64
 	sub rax, 1
-	jne 239b
-	jmp 238f
-237:
-238:
+	jne 229b
+228:
 	mov rdi, r14
 	add rdi, rcx
 	add r10, rcx
@@ -198,50 +186,42 @@ vg_chacha20_poly1305_open_body_avx512:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 3
-	je 240f
-242:
+	je 230f
+231:
 	mov r8, QWORD PTR [r10+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [rdi+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 242b
-	jmp 241f
-240:
-241:
+	jne 231b
+230:
 	cmp rcx, rdx
-	je 243f
-245:
+	je 232f
+233:
 	movzx eax, BYTE PTR [r10+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [rdi+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 245b
-	jmp 244f
-243:
-244:
-	jmp 236f
-235:
-236:
+	jne 233b
+232:
+227:
 	mov edx, 0
 	cmp r13, 961
-	jb 246f
+	jb 234f
 	mov rdx, r13
 	and rdx, 1023
 	add rdx, 63
 	and rdx, -64
 	cmp rdx, 961
-	jb 248f
+	jb 236f
 	mov edx, 0
-	jmp 249f
-248:
-249:
-	jmp 247f
-246:
+236:
+	jmp 235f
+234:
 	mov rdx, r13
-247:
+235:
 	mov rax, rdx
 	shr rax, 6
 	add rax, 1
@@ -260,8 +240,8 @@ vg_chacha20_poly1305_open_body_avx512:
 	mov r8, r11
 	add r8, rsi
 	call {vg_chacha20_xor_avx512}
-	jmp 230f
-229:
+	jmp 223f
+222:
 	mov rsi, r15
 	add rsi, 736
 	mov rdx, r13
@@ -269,18 +249,16 @@ vg_chacha20_poly1305_open_body_avx512:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 6
-	je 250f
-252:
+	je 237f
+238:
 	vmovdqu32 zmm0, ZMMWORD PTR [r10+rcx*1]
 	vmovdqu32 zmm1, ZMMWORD PTR [rsi+rcx*1]
 	vpxord zmm0, zmm0, zmm1
 	vmovdqu32 ZMMWORD PTR [r14+rcx*1], zmm0
 	add rcx, 64
 	sub rax, 1
-	jne 252b
-	jmp 251f
-250:
-251:
+	jne 238b
+237:
 	mov rdi, r14
 	add rdi, rcx
 	add r10, rcx
@@ -289,60 +267,54 @@ vg_chacha20_poly1305_open_body_avx512:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 3
-	je 253f
-255:
+	je 239f
+240:
 	mov r8, QWORD PTR [r10+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [rdi+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 255b
-	jmp 254f
-253:
-254:
+	jne 240b
+239:
 	cmp rcx, rdx
-	je 256f
-258:
+	je 241f
+242:
 	movzx eax, BYTE PTR [r10+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [rdi+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 258b
-	jmp 257f
-256:
-257:
+	jne 242b
+241:
 	mov rsi, r15
 	add rsi, 128
-230:
+223:
 	mov r15, rsi
 	sub r15, 128
 	mov edx, 0
 	cmp r13, 961
-	jb 259f
+	jb 243f
 	mov rdx, r13
 	and rdx, 1023
 	add rdx, 63
 	and rdx, -64
 	cmp rdx, 961
-	jb 261f
+	jb 245f
 	mov edx, 0
-	jmp 262f
-261:
-262:
-	jmp 260f
-259:
+245:
+	jmp 244f
+243:
 	mov rdx, r13
-260:
+244:
 	add rdx, 64
 	vpxord zmm0, zmm0, zmm0
 	mov ecx, 0
-263:
+246:
 	vmovdqu32 ZMMWORD PTR [r15+rcx*1+672], zmm0
 	add rcx, 64
 	cmp rcx, rdx
-	jb 263b
+	jb 246b
 	vzeroupper
 	mov rdi, r15
 	add rdi, 448
@@ -360,22 +332,20 @@ vg_chacha20_poly1305_open_body_avx512:
 	mov eax, 0
 	adc eax, 0
 	cmp eax, 0
-	je 264f
-	jmp 265f
-264:
+	je 247f
+	jmp 248f
+247:
 	mov rdx, r14
 	mov rcx, r13
 	cmp rcx, 0
-	je 266f
-268:
+	je 249f
+250:
 	mov BYTE PTR [rdx], al
 	add rdx, 1
 	sub rcx, 1
-	jne 268b
-	jmp 267f
-266:
-267:
-265:
+	jne 250b
+249:
+248:
 	mov r15, rdi
 	sub r15, 448
 	mov rbx, QWORD PTR [r15]
@@ -385,8 +355,8 @@ vg_chacha20_poly1305_open_body_avx512:
 	mov r12, QWORD PTR [r15+40]
 	mov r15, QWORD PTR [r15+32]
 	ret
-27:
-	jne 211f
+25:
+	jne 28f
 	mov rax, 0
 	mov rax, 0
 	mov rax, 0
@@ -394,39 +364,35 @@ vg_chacha20_poly1305_open_body_avx512:
 	mov rax, 0
 	mov eax, 0
 	add rax, 1
-	jmp 212f
-211:
-212:
+28:
 	mov rsi, rbp
 	sub rsi, rdx
 	add rsi, rbx
 	xor r9d, r9d
 	cmp rdx, 8
-	jb 213f
+	jb 29f
 	mov rax, QWORD PTR [rsi]
 	add rsi, 8
 	sub rdx, 8
-	je 215f
-217:
+	je 211f
+212:
 	shl r9, 8
 	movzx ecx, BYTE PTR [rsi+rdx*1-1]
 	or r9, rcx
 	sub rdx, 1
-	jne 217b
-	jmp 216f
-215:
-216:
-	jmp 214f
+	jne 212b
+211:
+	jmp 210f
+29:
 213:
-218:
 	shl r9, 8
 	movzx ecx, BYTE PTR [rsi+rdx*1-1]
 	or r9, rcx
 	sub rdx, 1
-	jne 218b
+	jne 213b
 	mov rax, r9
 	xor r9d, r9d
-214:
+210:
 	mov rdi, r15
 	add rdi, 448
 	mov rsi, r15
@@ -437,38 +403,36 @@ vg_chacha20_poly1305_open_body_avx512:
 	call {vg_poly1305_blocks_avx512}
 	mov r15, rdi
 	sub r15, 448
-	jmp 28b
-221:
+	jmp 26b
+215:
 	mov rsi, r13
 	sub rsi, rdx
 	add rsi, r12
 	xor r9d, r9d
 	cmp rdx, 8
-	jb 223f
+	jb 217f
 	mov rax, QWORD PTR [rsi]
 	add rsi, 8
 	sub rdx, 8
-	je 225f
-227:
+	je 219f
+220:
 	shl r9, 8
 	movzx ecx, BYTE PTR [rsi+rdx*1-1]
 	or r9, rcx
 	sub rdx, 1
-	jne 227b
-	jmp 226f
-225:
-226:
-	jmp 224f
-223:
-228:
+	jne 220b
+219:
+	jmp 218f
+217:
+221:
 	shl r9, 8
 	movzx ecx, BYTE PTR [rsi+rdx*1-1]
 	or r9, rcx
 	sub rdx, 1
-	jne 228b
+	jne 221b
 	mov rax, r9
 	xor r9d, r9d
-224:
+218:
 	mov rdi, r15
 	add rdi, 448
 	mov rsi, r15
@@ -479,5 +443,5 @@ vg_chacha20_poly1305_open_body_avx512:
 	call {vg_poly1305_blocks_avx512}
 	mov r15, rdi
 	sub r15, 448
-	jmp 222b
+	jmp 216b
 	.p2align 6

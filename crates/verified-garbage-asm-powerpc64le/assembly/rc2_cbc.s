@@ -22,7 +22,7 @@ vg_rc2_cbc_encrypt_chained:
 	addi %r30, %r7, 0
 	cmpldi %cr0, %r29, 0
 	beq %cr0, 20f
-22:
+21:
 	ld %r10, 0(%r28)
 	ld %r11, 0(%r27)
 	xor %r10, %r10, %r11
@@ -36,10 +36,8 @@ vg_rc2_cbc_encrypt_chained:
 	addi %r28, %r28, 8
 	addi %r29, %r29, -1
 	cmpldi %cr0, %r29, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r26, 256(%r30)
 	ld %r27, 264(%r30)
 	ld %r28, 272(%r30)
@@ -170,7 +168,7 @@ vg_rc2_cbc_decrypt_chained:
 	addi %r30, %r7, 0
 	cmpldi %cr0, %r29, 0
 	beq %cr0, 20f
-22:
+21:
 	ld %r31, 0(%r28)
 	addi %r3, %r26, 0
 	addi %r4, %r28, 0
@@ -184,10 +182,8 @@ vg_rc2_cbc_decrypt_chained:
 	addi %r28, %r28, 8
 	addi %r29, %r29, -1
 	cmpldi %cr0, %r29, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r26, 256(%r30)
 	ld %r27, 264(%r30)
 	ld %r28, 272(%r30)

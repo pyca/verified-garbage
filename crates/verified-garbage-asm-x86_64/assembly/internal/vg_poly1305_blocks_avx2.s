@@ -662,9 +662,7 @@ vg_poly1305_blocks_avx2:
 	test rdx, rdx
 	je 25f
 	call {vg_poly1305_blocks}
-	jmp 26f
 25:
-26:
 	jmp 23f
 22:
 	mov rdx, r9

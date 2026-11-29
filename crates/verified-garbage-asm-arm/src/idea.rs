@@ -1279,7 +1279,7 @@ str r10, [r3, #24]
 str r11, [r3, #28]
 cmp r2, #0
 beq 20f
-22:
+21:
 movw r12, #65535
 ldrb r4, [r1, #0]
 ldrb r8, [r1, #1]
@@ -1910,10 +1910,8 @@ lsr r8, r7, #8
 strb r8, [r1, #6]
 add r1, r1, #8
 subs r2, r2, #1
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 ldr r4, [r3, #0]
 ldr r5, [r3, #4]
 ldr r6, [r3, #8]

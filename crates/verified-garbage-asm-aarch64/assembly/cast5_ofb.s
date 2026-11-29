@@ -24,7 +24,7 @@ vg_cast5_ofb:
 	ldr x6, [x25, #0]
 	str x6, [x5, #0]
 	cbz x24, 20f
-22:
+21:
 	add x16, x5, #0
 	add x2, x5, #0
 	ldr w5, [x2, #0]
@@ -35,9 +35,88 @@ vg_cast5_ofb:
 	lsr x7, x1, #2
 	add x7, x7, #1
 	sub x8, x1, #16
-23:
+22:
 	ldr w9, [x12, #0]
 	add w4, w9, w6
+	ldr w13, [x12, #64]
+	movz w14, #1, lsl #0
+	tst w13, w14
+	ror w15, w4, #31
+	csel w4, w15, w4, ne
+	lsr w13, w13, #1
+	movz w14, #1, lsl #0
+	tst w13, w14
+	ror w15, w4, #30
+	csel w4, w15, w4, ne
+	lsr w13, w13, #1
+	movz w14, #1, lsl #0
+	tst w13, w14
+	ror w15, w4, #28
+	csel w4, w15, w4, ne
+	lsr w13, w13, #1
+	movz w14, #1, lsl #0
+	tst w13, w14
+	ror w15, w4, #24
+	csel w4, w15, w4, ne
+	lsr w13, w13, #1
+	movz w14, #1, lsl #0
+	tst w13, w14
+	ror w15, w4, #16
+	csel w4, w15, w4, ne
+	lsl w14, w4, #24
+	lsr w14, w14, #24
+	mov v0.s[0], w14
+	lsl w14, w4, #16
+	lsr w14, w14, #24
+	mov v0.s[1], w14
+	lsl w14, w4, #8
+	lsr w14, w14, #24
+	mov v0.s[2], w14
+	lsr w14, w4, #24
+	mov v0.s[3], w14
+	adrp x10, {VG_CAST5_S1234}
+	add x10, x10, {VG_CAST5_S1234}
+	movz x11, #64, lsl #0
+	movi v1.2d, #0
+	movi v2.2d, #0
+	cmeq v3.4s, v3.4s, v3.4s
+	ushr v3.4s, v3.4s, #31
+	and v4.16b, v0.16b, v3.16b
+	movi v16.2d, #0
+	sub v16.4s, v16.4s, v4.4s
+	ushr v4.4s, v0.4s, #1
+	and v4.16b, v4.16b, v3.16b
+	movi v17.2d, #0
+	sub v17.4s, v17.4s, v4.4s
+	ushr v18.4s, v0.4s, #2
+23:
+	ldr q4, [x10, #0]
+	ldr q5, [x10, #16]
+	bit v4.16b, v5.16b, v16.16b
+	ldr q19, [x10, #32]
+	ldr q5, [x10, #48]
+	bit v19.16b, v5.16b, v16.16b
+	bit v4.16b, v19.16b, v17.16b
+	cmeq v5.4s, v18.4s, v2.4s
+	and v4.16b, v4.16b, v5.16b
+	orr v1.16b, v1.16b, v4.16b
+	add v2.4s, v2.4s, v3.4s
+	add x10, x10, #64
+	sub x11, x11, #1
+	cbnz x11, 23b
+	umov w9, v1.s[3]
+	umov w14, v1.s[2]
+	umov w15, v1.s[1]
+	umov w10, v1.s[0]
+	eor w4, w9, w14
+	sub w4, w4, w15
+	add w4, w4, w10
+	eor w4, w4, w5
+	orr w5, w6, w6
+	orr w6, w4, w4
+	add x12, x12, #4
+	ldr w9, [x12, #0]
+	eor w4, w9, w6
 	ldr w13, [x12, #64]
 	movz w14, #1, lsl #0
 	tst w13, w14
@@ -108,15 +187,15 @@ vg_cast5_ofb:
 	umov w14, v1.s[2]
 	umov w15, v1.s[1]
 	umov w10, v1.s[0]
-	eor w4, w9, w14
-	sub w4, w4, w15
-	add w4, w4, w10
+	sub w4, w9, w14
+	add w4, w4, w15
+	eor w4, w4, w10
 	eor w4, w4, w5
 	orr w5, w6, w6
 	orr w6, w4, w4
 	add x12, x12, #4
 	ldr w9, [x12, #0]
-	eor w4, w9, w6
+	sub w4, w9, w6
 	ldr w13, [x12, #64]
 	movz w14, #1, lsl #0
 	tst w13, w14
@@ -187,85 +266,6 @@ vg_cast5_ofb:
 	umov w14, v1.s[2]
 	umov w15, v1.s[1]
 	umov w10, v1.s[0]
-	sub w4, w9, w14
-	add w4, w4, w15
-	eor w4, w4, w10
-	eor w4, w4, w5
-	orr w5, w6, w6
-	orr w6, w4, w4
-	add x12, x12, #4
-	ldr w9, [x12, #0]
-	sub w4, w9, w6
-	ldr w13, [x12, #64]
-	movz w14, #1, lsl #0
-	tst w13, w14
-	ror w15, w4, #31
-	csel w4, w15, w4, ne
-	lsr w13, w13, #1
-	movz w14, #1, lsl #0
-	tst w13, w14
-	ror w15, w4, #30
-	csel w4, w15, w4, ne
-	lsr w13, w13, #1
-	movz w14, #1, lsl #0
-	tst w13, w14
-	ror w15, w4, #28
-	csel w4, w15, w4, ne
-	lsr w13, w13, #1
-	movz w14, #1, lsl #0
-	tst w13, w14
-	ror w15, w4, #24
-	csel w4, w15, w4, ne
-	lsr w13, w13, #1
-	movz w14, #1, lsl #0
-	tst w13, w14
-	ror w15, w4, #16
-	csel w4, w15, w4, ne
-	lsl w14, w4, #24
-	lsr w14, w14, #24
-	mov v0.s[0], w14
-	lsl w14, w4, #16
-	lsr w14, w14, #24
-	mov v0.s[1], w14
-	lsl w14, w4, #8
-	lsr w14, w14, #24
-	mov v0.s[2], w14
-	lsr w14, w4, #24
-	mov v0.s[3], w14
-	adrp x10, {VG_CAST5_S1234}
-	add x10, x10, {VG_CAST5_S1234}
-	movz x11, #64, lsl #0
-	movi v1.2d, #0
-	movi v2.2d, #0
-	cmeq v3.4s, v3.4s, v3.4s
-	ushr v3.4s, v3.4s, #31
-	and v4.16b, v0.16b, v3.16b
-	movi v16.2d, #0
-	sub v16.4s, v16.4s, v4.4s
-	ushr v4.4s, v0.4s, #1
-	and v4.16b, v4.16b, v3.16b
-	movi v17.2d, #0
-	sub v17.4s, v17.4s, v4.4s
-	ushr v18.4s, v0.4s, #2
-26:
-	ldr q4, [x10, #0]
-	ldr q5, [x10, #16]
-	bit v4.16b, v5.16b, v16.16b
-	ldr q19, [x10, #32]
-	ldr q5, [x10, #48]
-	bit v19.16b, v5.16b, v16.16b
-	bit v4.16b, v19.16b, v17.16b
-	cmeq v5.4s, v18.4s, v2.4s
-	and v4.16b, v4.16b, v5.16b
-	orr v1.16b, v1.16b, v4.16b
-	add v2.4s, v2.4s, v3.4s
-	add x10, x10, #64
-	sub x11, x11, #1
-	cbnz x11, 26b
-	umov w9, v1.s[3]
-	umov w14, v1.s[2]
-	umov w15, v1.s[1]
-	umov w10, v1.s[0]
 	add w4, w9, w14
 	eor w4, w4, w15
 	sub w4, w4, w10
@@ -274,10 +274,10 @@ vg_cast5_ofb:
 	orr w6, w4, w4
 	add x12, x12, #4
 	sub x7, x7, #1
-	cbnz x7, 23b
-	cbz x8, 27f
-	b 28f
-27:
+	cbnz x7, 22b
+	cbz x8, 26f
+	b 27f
+26:
 	ldr w9, [x12, #0]
 	add w4, w9, w6
 	ldr w13, [x12, #64]
@@ -331,7 +331,7 @@ vg_cast5_ofb:
 	movi v17.2d, #0
 	sub v17.4s, v17.4s, v4.4s
 	ushr v18.4s, v0.4s, #2
-29:
+28:
 	ldr q4, [x10, #0]
 	ldr q5, [x10, #16]
 	bit v4.16b, v5.16b, v16.16b
@@ -345,7 +345,7 @@ vg_cast5_ofb:
 	add v2.4s, v2.4s, v3.4s
 	add x10, x10, #64
 	sub x11, x11, #1
-	cbnz x11, 29b
+	cbnz x11, 28b
 	umov w9, v1.s[3]
 	umov w14, v1.s[2]
 	umov w15, v1.s[1]
@@ -357,7 +357,7 @@ vg_cast5_ofb:
 	orr w5, w6, w6
 	orr w6, w4, w4
 	add x12, x12, #4
-28:
+27:
 	rev w6, w6
 	str w6, [x2, #0]
 	rev w5, w5
@@ -371,10 +371,8 @@ vg_cast5_ofb:
 	str x6, [x23, #0]
 	add x23, x23, #8
 	sub x24, x24, #1
-	cbnz x24, 22b
-	b 21f
+	cbnz x24, 21b
 20:
-21:
 	ldr x6, [x5, #0]
 	str x6, [x25, #0]
 	ldr x19, [x5, #8]
@@ -449,7 +447,7 @@ vg_cast5_ofb_final:
 	ldr x6, [x25, #0]
 	str x6, [x5, #0]
 	cbz x24, 20f
-22:
+21:
 	add x16, x5, #0
 	add x2, x5, #0
 	ldr w5, [x2, #0]
@@ -460,9 +458,88 @@ vg_cast5_ofb_final:
 	lsr x7, x1, #2
 	add x7, x7, #1
 	sub x8, x1, #16
-23:
+22:
 	ldr w9, [x12, #0]
 	add w4, w9, w6
+	ldr w13, [x12, #64]
+	movz w14, #1, lsl #0
+	tst w13, w14
+	ror w15, w4, #31
+	csel w4, w15, w4, ne
+	lsr w13, w13, #1
+	movz w14, #1, lsl #0
+	tst w13, w14
+	ror w15, w4, #30
+	csel w4, w15, w4, ne
+	lsr w13, w13, #1
+	movz w14, #1, lsl #0
+	tst w13, w14
+	ror w15, w4, #28
+	csel w4, w15, w4, ne
+	lsr w13, w13, #1
+	movz w14, #1, lsl #0
+	tst w13, w14
+	ror w15, w4, #24
+	csel w4, w15, w4, ne
+	lsr w13, w13, #1
+	movz w14, #1, lsl #0
+	tst w13, w14
+	ror w15, w4, #16
+	csel w4, w15, w4, ne
+	lsl w14, w4, #24
+	lsr w14, w14, #24
+	mov v0.s[0], w14
+	lsl w14, w4, #16
+	lsr w14, w14, #24
+	mov v0.s[1], w14
+	lsl w14, w4, #8
+	lsr w14, w14, #24
+	mov v0.s[2], w14
+	lsr w14, w4, #24
+	mov v0.s[3], w14
+	adrp x10, {VG_CAST5_S1234}
+	add x10, x10, {VG_CAST5_S1234}
+	movz x11, #64, lsl #0
+	movi v1.2d, #0
+	movi v2.2d, #0
+	cmeq v3.4s, v3.4s, v3.4s
+	ushr v3.4s, v3.4s, #31
+	and v4.16b, v0.16b, v3.16b
+	movi v16.2d, #0
+	sub v16.4s, v16.4s, v4.4s
+	ushr v4.4s, v0.4s, #1
+	and v4.16b, v4.16b, v3.16b
+	movi v17.2d, #0
+	sub v17.4s, v17.4s, v4.4s
+	ushr v18.4s, v0.4s, #2
+23:
+	ldr q4, [x10, #0]
+	ldr q5, [x10, #16]
+	bit v4.16b, v5.16b, v16.16b
+	ldr q19, [x10, #32]
+	ldr q5, [x10, #48]
+	bit v19.16b, v5.16b, v16.16b
+	bit v4.16b, v19.16b, v17.16b
+	cmeq v5.4s, v18.4s, v2.4s
+	and v4.16b, v4.16b, v5.16b
+	orr v1.16b, v1.16b, v4.16b
+	add v2.4s, v2.4s, v3.4s
+	add x10, x10, #64
+	sub x11, x11, #1
+	cbnz x11, 23b
+	umov w9, v1.s[3]
+	umov w14, v1.s[2]
+	umov w15, v1.s[1]
+	umov w10, v1.s[0]
+	eor w4, w9, w14
+	sub w4, w4, w15
+	add w4, w4, w10
+	eor w4, w4, w5
+	orr w5, w6, w6
+	orr w6, w4, w4
+	add x12, x12, #4
+	ldr w9, [x12, #0]
+	eor w4, w9, w6
 	ldr w13, [x12, #64]
 	movz w14, #1, lsl #0
 	tst w13, w14
@@ -533,15 +610,15 @@ vg_cast5_ofb_final:
 	umov w14, v1.s[2]
 	umov w15, v1.s[1]
 	umov w10, v1.s[0]
-	eor w4, w9, w14
-	sub w4, w4, w15
-	add w4, w4, w10
+	sub w4, w9, w14
+	add w4, w4, w15
+	eor w4, w4, w10
 	eor w4, w4, w5
 	orr w5, w6, w6
 	orr w6, w4, w4
 	add x12, x12, #4
 	ldr w9, [x12, #0]
-	eor w4, w9, w6
+	sub w4, w9, w6
 	ldr w13, [x12, #64]
 	movz w14, #1, lsl #0
 	tst w13, w14
@@ -612,85 +689,6 @@ vg_cast5_ofb_final:
 	umov w14, v1.s[2]
 	umov w15, v1.s[1]
 	umov w10, v1.s[0]
-	sub w4, w9, w14
-	add w4, w4, w15
-	eor w4, w4, w10
-	eor w4, w4, w5
-	orr w5, w6, w6
-	orr w6, w4, w4
-	add x12, x12, #4
-	ldr w9, [x12, #0]
-	sub w4, w9, w6
-	ldr w13, [x12, #64]
-	movz w14, #1, lsl #0
-	tst w13, w14
-	ror w15, w4, #31
-	csel w4, w15, w4, ne
-	lsr w13, w13, #1
-	movz w14, #1, lsl #0
-	tst w13, w14
-	ror w15, w4, #30
-	csel w4, w15, w4, ne
-	lsr w13, w13, #1
-	movz w14, #1, lsl #0
-	tst w13, w14
-	ror w15, w4, #28
-	csel w4, w15, w4, ne
-	lsr w13, w13, #1
-	movz w14, #1, lsl #0
-	tst w13, w14
-	ror w15, w4, #24
-	csel w4, w15, w4, ne
-	lsr w13, w13, #1
-	movz w14, #1, lsl #0
-	tst w13, w14
-	ror w15, w4, #16
-	csel w4, w15, w4, ne
-	lsl w14, w4, #24
-	lsr w14, w14, #24
-	mov v0.s[0], w14
-	lsl w14, w4, #16
-	lsr w14, w14, #24
-	mov v0.s[1], w14
-	lsl w14, w4, #8
-	lsr w14, w14, #24
-	mov v0.s[2], w14
-	lsr w14, w4, #24
-	mov v0.s[3], w14
-	adrp x10, {VG_CAST5_S1234}
-	add x10, x10, {VG_CAST5_S1234}
-	movz x11, #64, lsl #0
-	movi v1.2d, #0
-	movi v2.2d, #0
-	cmeq v3.4s, v3.4s, v3.4s
-	ushr v3.4s, v3.4s, #31
-	and v4.16b, v0.16b, v3.16b
-	movi v16.2d, #0
-	sub v16.4s, v16.4s, v4.4s
-	ushr v4.4s, v0.4s, #1
-	and v4.16b, v4.16b, v3.16b
-	movi v17.2d, #0
-	sub v17.4s, v17.4s, v4.4s
-	ushr v18.4s, v0.4s, #2
-26:
-	ldr q4, [x10, #0]
-	ldr q5, [x10, #16]
-	bit v4.16b, v5.16b, v16.16b
-	ldr q19, [x10, #32]
-	ldr q5, [x10, #48]
-	bit v19.16b, v5.16b, v16.16b
-	bit v4.16b, v19.16b, v17.16b
-	cmeq v5.4s, v18.4s, v2.4s
-	and v4.16b, v4.16b, v5.16b
-	orr v1.16b, v1.16b, v4.16b
-	add v2.4s, v2.4s, v3.4s
-	add x10, x10, #64
-	sub x11, x11, #1
-	cbnz x11, 26b
-	umov w9, v1.s[3]
-	umov w14, v1.s[2]
-	umov w15, v1.s[1]
-	umov w10, v1.s[0]
 	add w4, w9, w14
 	eor w4, w4, w15
 	sub w4, w4, w10
@@ -699,10 +697,10 @@ vg_cast5_ofb_final:
 	orr w6, w4, w4
 	add x12, x12, #4
 	sub x7, x7, #1
-	cbnz x7, 23b
-	cbz x8, 27f
-	b 28f
-27:
+	cbnz x7, 22b
+	cbz x8, 26f
+	b 27f
+26:
 	ldr w9, [x12, #0]
 	add w4, w9, w6
 	ldr w13, [x12, #64]
@@ -756,7 +754,7 @@ vg_cast5_ofb_final:
 	movi v17.2d, #0
 	sub v17.4s, v17.4s, v4.4s
 	ushr v18.4s, v0.4s, #2
-29:
+28:
 	ldr q4, [x10, #0]
 	ldr q5, [x10, #16]
 	bit v4.16b, v5.16b, v16.16b
@@ -770,7 +768,7 @@ vg_cast5_ofb_final:
 	add v2.4s, v2.4s, v3.4s
 	add x10, x10, #64
 	sub x11, x11, #1
-	cbnz x11, 29b
+	cbnz x11, 28b
 	umov w9, v1.s[3]
 	umov w14, v1.s[2]
 	umov w15, v1.s[1]
@@ -782,7 +780,7 @@ vg_cast5_ofb_final:
 	orr w5, w6, w6
 	orr w6, w4, w4
 	add x12, x12, #4
-28:
+27:
 	rev w6, w6
 	str w6, [x2, #0]
 	rev w5, w5
@@ -791,17 +789,17 @@ vg_cast5_ofb_final:
 	sub x3, x3, #1
 	add x5, x16, #0
 	lsr x8, x24, #3
-	cbz x8, 210f
+	cbz x8, 29f
 	ldr x6, [x23, #0]
 	ldr x7, [x5, #0]
 	eor x6, x6, x7
 	str x6, [x23, #0]
 	add x23, x23, #8
 	sub x24, x24, #8
-	b 211f
-210:
+	b 210f
+29:
 	add x9, x5, #0
-212:
+211:
 	ldrb w6, [x9, #0]
 	ldrb w7, [x23, #0]
 	eor x7, x7, x6
@@ -809,12 +807,10 @@ vg_cast5_ofb_final:
 	add x9, x9, #1
 	add x23, x23, #1
 	sub x24, x24, #1
-	cbnz x24, 212b
-211:
-	cbnz x24, 22b
-	b 21f
+	cbnz x24, 211b
+210:
+	cbnz x24, 21b
 20:
-21:
 	ldr x6, [x5, #0]
 	str x6, [x25, #0]
 	ldr x19, [x5, #8]

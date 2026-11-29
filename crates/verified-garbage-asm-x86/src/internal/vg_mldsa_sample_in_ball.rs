@@ -34,16 +34,14 @@ jmp 24f
 .base64 "D7YGOcc="
 jb 25f
 .base64 "AcABwAHoifoB0gHSAeqLGIkai1wkGPfDAQAAAA=="
-je 27f
+je 26f
 .base64 "ugDgfwA="
-jmp 28f
-27:
-.base64 "ugEAAAA="
-28:
-.base64 "iRCLVCQcidDR64PiAdHKAdPR6IlcJBiJRCQcg8cB"
-jmp 26f
-25:
+jmp 27f
 26:
+.base64 "ugEAAAA="
+27:
+.base64 "iRCLVCQcidDR64PiAdHKAdPR6IlcJBiJRCQcg8cB"
+25:
 24:
 .base64 "g8YBg+kB"
 jne 22b

@@ -481,7 +481,7 @@ vg_ghash_pclmul:
 20:
 	test eax, eax
 	je 26f
-28:
+27:
 	movdqu xmm7, XMMWORD PTR [edx]
 	pshufb xmm7, xmm0
 	pxor xmm2, xmm7
@@ -510,10 +510,8 @@ vg_ghash_pclmul:
 	pxor xmm2, xmm4
 	add edx, 16
 	sub eax, 1
-	jne 28b
-	jmp 27f
+	jne 27b
 26:
-27:
 21:
 	pshufb xmm2, xmm0
 	movdqu XMMWORD PTR [ecx], xmm2

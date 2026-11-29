@@ -10247,15 +10247,13 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	xor r8d, r8d
 	test r10, r10
 	je 217f
-219:
+218:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1+1], al
 	add r8, 1
 	cmp r8, r10
-	jne 219b
-	jmp 218f
+	jne 218b
 217:
-218:
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 65
 	mov rdx, QWORD PTR [rsp+184]
@@ -10275,7 +10273,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-220:
+219:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -10330,20 +10328,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 221f
-	jmp 222f
-221:
+	jb 220f
+	jmp 221f
+220:
 	mov r10, rax
-222:
+221:
 	xor r8d, r8d
-223:
+222:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 223b
+	jne 222b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -10351,7 +10349,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 220b
+	jb 219b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 1
 	mov edx, 64
@@ -10371,7 +10369,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-224:
+223:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -10426,20 +10424,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 225f
-	jmp 226f
-225:
+	jb 224f
+	jmp 225f
+224:
 	mov r10, rax
-226:
+225:
 	xor r8d, r8d
-227:
+226:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 227b
+	jne 226b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -10447,7 +10445,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 224b
+	jb 223b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 0
 	mov rdx, QWORD PTR [rsp+184]
@@ -10474,11 +10472,11 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-228:
+227:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 228b
+	jne 227b
 213:
 	jmp 211f
 210:
@@ -10486,39 +10484,39 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-229:
+228:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 229b
+	jne 228b
 211:
 	jmp 29f
 28:
 	mov rax, QWORD PTR [rsp+184]
 	cmp rax, 98
-	jb 230f
+	jb 229f
 	sub rax, 98
 	cmp rax, QWORD PTR [rsp+240]
-	jb 232f
+	jb 231f
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor eax, eax
 	xor r8d, r8d
-234:
+233:
 	mov QWORD PTR [rcx+r8*1], rax
 	add r8, 8
 	cmp r8, 1024
-	jne 234b
+	jne 233b
 	mov rsi, QWORD PTR [rsp+248]
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-235:
+234:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+1], al
 	add r8, 1
 	cmp r8, 48
-	jne 235b
+	jne 234b
 	mov r11, QWORD PTR [rsp+384]
 	mov QWORD PTR [rsp+280], r11
 	mov rdi, QWORD PTR [rsp+112]
@@ -10551,12 +10549,12 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-236:
+235:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+49], al
 	add r8, 1
 	cmp r8, 48
-	jne 236b
+	jne 235b
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 0
 	mov rax, QWORD PTR [rsp+184]
@@ -10570,16 +10568,14 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	mov r10, QWORD PTR [rsp+240]
 	xor r8d, r8d
 	test r10, r10
-	je 237f
-239:
+	je 236f
+237:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1+1], al
 	add r8, 1
 	cmp r8, r10
-	jne 239b
-	jmp 238f
-237:
-238:
+	jne 237b
+236:
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 49
 	mov rdx, QWORD PTR [rsp+184]
@@ -10599,7 +10595,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-240:
+238:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -10654,20 +10650,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 241f
-	jmp 242f
-241:
+	jb 239f
+	jmp 240f
+239:
 	mov r10, rax
-242:
+240:
 	xor r8d, r8d
-243:
+241:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 243b
+	jne 241b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -10675,7 +10671,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 240b
+	jb 238b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 1
 	mov edx, 48
@@ -10695,7 +10691,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-244:
+242:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -10750,20 +10746,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 245f
-	jmp 246f
-245:
+	jb 243f
+	jmp 244f
+243:
 	mov r10, rax
-246:
+244:
 	xor r8d, r8d
-247:
+245:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 247b
+	jne 245b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -10771,7 +10767,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 244b
+	jb 242b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 0
 	mov rdx, QWORD PTR [rsp+184]
@@ -10792,58 +10788,58 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	mov rdx, QWORD PTR [rsp+368]
 	mov rcx, QWORD PTR [rsp+376]
 	call {vg_rsa_public_precomputed_checked_ifma}
-	jmp 233f
-232:
-	mov rdi, QWORD PTR [rsp+168]
-	mov r10, QWORD PTR [rsp+184]
-	xor eax, eax
-	xor r8d, r8d
-248:
-	mov BYTE PTR [rdi+r8*1], al
-	add r8, 1
-	cmp r8, r10
-	jne 248b
-233:
-	jmp 231f
-230:
-	mov rdi, QWORD PTR [rsp+168]
-	mov r10, QWORD PTR [rsp+184]
-	xor eax, eax
-	xor r8d, r8d
-249:
-	mov BYTE PTR [rdi+r8*1], al
-	add r8, 1
-	cmp r8, r10
-	jne 249b
+	jmp 232f
 231:
+	mov rdi, QWORD PTR [rsp+168]
+	mov r10, QWORD PTR [rsp+184]
+	xor eax, eax
+	xor r8d, r8d
+246:
+	mov BYTE PTR [rdi+r8*1], al
+	add r8, 1
+	cmp r8, r10
+	jne 246b
+232:
+	jmp 230f
+229:
+	mov rdi, QWORD PTR [rsp+168]
+	mov r10, QWORD PTR [rsp+184]
+	xor eax, eax
+	xor r8d, r8d
+247:
+	mov BYTE PTR [rdi+r8*1], al
+	add r8, 1
+	cmp r8, r10
+	jne 247b
+230:
 29:
 	jmp 27f
 26:
 	mov rax, QWORD PTR [rsp+184]
 	cmp rax, 66
-	jb 250f
+	jb 248f
 	sub rax, 66
 	cmp rax, QWORD PTR [rsp+240]
-	jb 252f
+	jb 250f
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor eax, eax
 	xor r8d, r8d
-254:
+252:
 	mov QWORD PTR [rcx+r8*1], rax
 	add r8, 8
 	cmp r8, 1024
-	jne 254b
+	jne 252b
 	mov rsi, QWORD PTR [rsp+248]
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-255:
+253:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+1], al
 	add r8, 1
 	cmp r8, 32
-	jne 255b
+	jne 253b
 	mov r11, QWORD PTR [rsp+384]
 	mov QWORD PTR [rsp+280], r11
 	mov rdi, QWORD PTR [rsp+112]
@@ -10876,12 +10872,12 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-256:
+254:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+33], al
 	add r8, 1
 	cmp r8, 32
-	jne 256b
+	jne 254b
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 0
 	mov rax, QWORD PTR [rsp+184]
@@ -10895,16 +10891,14 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	mov r10, QWORD PTR [rsp+240]
 	xor r8d, r8d
 	test r10, r10
-	je 257f
-259:
+	je 255f
+256:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1+1], al
 	add r8, 1
 	cmp r8, r10
-	jne 259b
-	jmp 258f
-257:
-258:
+	jne 256b
+255:
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 33
 	mov rdx, QWORD PTR [rsp+184]
@@ -10924,7 +10918,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-260:
+257:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -10979,20 +10973,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 261f
-	jmp 262f
-261:
+	jb 258f
+	jmp 259f
+258:
 	mov r10, rax
-262:
+259:
 	xor r8d, r8d
-263:
+260:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 263b
+	jne 260b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -11000,7 +10994,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 260b
+	jb 257b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 1
 	mov edx, 32
@@ -11020,7 +11014,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-264:
+261:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -11075,20 +11069,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 265f
-	jmp 266f
-265:
+	jb 262f
+	jmp 263f
+262:
 	mov r10, rax
-266:
+263:
 	xor r8d, r8d
-267:
+264:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 267b
+	jne 264b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -11096,7 +11090,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 264b
+	jb 261b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 0
 	mov rdx, QWORD PTR [rsp+184]
@@ -11117,58 +11111,58 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	mov rdx, QWORD PTR [rsp+368]
 	mov rcx, QWORD PTR [rsp+376]
 	call {vg_rsa_public_precomputed_checked_ifma}
-	jmp 253f
-252:
-	mov rdi, QWORD PTR [rsp+168]
-	mov r10, QWORD PTR [rsp+184]
-	xor eax, eax
-	xor r8d, r8d
-268:
-	mov BYTE PTR [rdi+r8*1], al
-	add r8, 1
-	cmp r8, r10
-	jne 268b
-253:
 	jmp 251f
 250:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-269:
+265:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 269b
+	jne 265b
 251:
+	jmp 249f
+248:
+	mov rdi, QWORD PTR [rsp+168]
+	mov r10, QWORD PTR [rsp+184]
+	xor eax, eax
+	xor r8d, r8d
+266:
+	mov BYTE PTR [rdi+r8*1], al
+	add r8, 1
+	cmp r8, r10
+	jne 266b
+249:
 27:
 	jmp 25f
 24:
 	mov rax, QWORD PTR [rsp+184]
 	cmp rax, 58
-	jb 270f
+	jb 267f
 	sub rax, 58
 	cmp rax, QWORD PTR [rsp+240]
-	jb 272f
+	jb 269f
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor eax, eax
 	xor r8d, r8d
-274:
+271:
 	mov QWORD PTR [rcx+r8*1], rax
 	add r8, 8
 	cmp r8, 1024
-	jne 274b
+	jne 271b
 	mov rsi, QWORD PTR [rsp+248]
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-275:
+272:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+1], al
 	add r8, 1
 	cmp r8, 28
-	jne 275b
+	jne 272b
 	mov r11, QWORD PTR [rsp+384]
 	mov QWORD PTR [rsp+280], r11
 	mov rdi, QWORD PTR [rsp+112]
@@ -11201,12 +11195,12 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-276:
+273:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+29], al
 	add r8, 1
 	cmp r8, 28
-	jne 276b
+	jne 273b
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 0
 	mov rax, QWORD PTR [rsp+184]
@@ -11220,16 +11214,14 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	mov r10, QWORD PTR [rsp+240]
 	xor r8d, r8d
 	test r10, r10
-	je 277f
-279:
+	je 274f
+275:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1+1], al
 	add r8, 1
 	cmp r8, r10
-	jne 279b
-	jmp 278f
-277:
-278:
+	jne 275b
+274:
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 29
 	mov rdx, QWORD PTR [rsp+184]
@@ -11237,6 +11229,102 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 1
 	mov r9d, 28
+	mov QWORD PTR [rsp+136], rax
+	mov QWORD PTR [rsp+144], rdx
+	mov QWORD PTR [rsp+120], rcx
+	mov QWORD PTR [rsp+128], r9
+	mov rax, QWORD PTR [rsp+392]
+	mov QWORD PTR [rsp+280], rax
+	mov rax, QWORD PTR [rsp+280]
+	mov rax, QWORD PTR [rax+48]
+	mov QWORD PTR [rsp+288], rax
+	xor eax, eax
+	mov QWORD PTR [rsp+152], rax
+	mov QWORD PTR [rsp+160], rax
+276:
+	mov rdi, QWORD PTR [rsp+112]
+	add rdi, 3072
+	mov r11, QWORD PTR [rsp+280]
+	mov r11, QWORD PTR [r11]
+	call r11
+	mov rdi, QWORD PTR [rsp+112]
+	add rdi, 3072
+	xor esi, esi
+	mov rdx, QWORD PTR [rsp+120]
+	mov rcx, QWORD PTR [rsp+128]
+	mov r8, QWORD PTR [rsp+112]
+	add r8, 4096
+	mov r11, QWORD PTR [rsp+280]
+	mov r11, QWORD PTR [r11+8]
+	call r11
+	mov rdx, QWORD PTR [rsp+112]
+	add rdx, 3456
+	mov rax, QWORD PTR [rsp+152]
+	mov BYTE PTR [rdx+3], al
+	shr rax, 8
+	mov BYTE PTR [rdx+2], al
+	shr rax, 8
+	mov BYTE PTR [rdx+1], al
+	shr rax, 8
+	mov BYTE PTR [rdx], al
+	mov rdi, QWORD PTR [rsp+112]
+	add rdi, 3072
+	mov rsi, QWORD PTR [rsp+128]
+	mov ecx, 4
+	mov r8, QWORD PTR [rsp+112]
+	add r8, 4096
+	mov r11, QWORD PTR [rsp+280]
+	mov r11, QWORD PTR [r11+8]
+	call r11
+	mov rdi, QWORD PTR [rsp+112]
+	add rdi, 3072
+	mov rsi, QWORD PTR [rsp+128]
+	add rsi, 4
+	mov rdx, QWORD PTR [rsp+112]
+	add rdx, 3328
+	mov rcx, QWORD PTR [rsp+112]
+	add rcx, 4096
+	mov r11, QWORD PTR [rsp+280]
+	mov r11, QWORD PTR [r11+16]
+	call r11
+	mov rcx, QWORD PTR [rsp+112]
+	add rcx, 3328
+	mov rdx, QWORD PTR [rsp+160]
+	mov rdi, QWORD PTR [rsp+136]
+	add rdi, rdx
+	mov rax, QWORD PTR [rsp+144]
+	sub rax, rdx
+	mov r10, QWORD PTR [rsp+288]
+	cmp rax, r10
+	jb 277f
+	jmp 278f
+277:
+	mov r10, rax
+278:
+	xor r8d, r8d
+279:
+	movzx eax, BYTE PTR [rcx+r8*1]
+	movzx edx, BYTE PTR [rdi+r8*1]
+	xor rdx, rax
+	mov BYTE PTR [rdi+r8*1], dl
+	add r8, 1
+	cmp r8, r10
+	jne 279b
+	mov rax, QWORD PTR [rsp+152]
+	add rax, 1
+	mov QWORD PTR [rsp+152], rax
+	mov rax, QWORD PTR [rsp+160]
+	add rax, QWORD PTR [rsp+288]
+	mov QWORD PTR [rsp+160], rax
+	cmp rax, QWORD PTR [rsp+144]
+	jb 276b
+	mov rax, QWORD PTR [rsp+112]
+	add rax, 1
+	mov edx, 28
+	mov rcx, QWORD PTR [rsp+112]
+	add rcx, 29
+	mov r9, QWORD PTR [rsp+184]
+	sub r9, 29
 	mov QWORD PTR [rsp+136], rax
 	mov QWORD PTR [rsp+144], rdx
 	mov QWORD PTR [rsp+120], rcx
@@ -11327,102 +11415,6 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	cmp rax, QWORD PTR [rsp+144]
 	jb 280b
 	mov rax, QWORD PTR [rsp+112]
-	add rax, 1
-	mov edx, 28
-	mov rcx, QWORD PTR [rsp+112]
-	add rcx, 29
-	mov r9, QWORD PTR [rsp+184]
-	sub r9, 29
-	mov QWORD PTR [rsp+136], rax
-	mov QWORD PTR [rsp+144], rdx
-	mov QWORD PTR [rsp+120], rcx
-	mov QWORD PTR [rsp+128], r9
-	mov rax, QWORD PTR [rsp+392]
-	mov QWORD PTR [rsp+280], rax
-	mov rax, QWORD PTR [rsp+280]
-	mov rax, QWORD PTR [rax+48]
-	mov QWORD PTR [rsp+288], rax
-	xor eax, eax
-	mov QWORD PTR [rsp+152], rax
-	mov QWORD PTR [rsp+160], rax
-284:
-	mov rdi, QWORD PTR [rsp+112]
-	add rdi, 3072
-	mov r11, QWORD PTR [rsp+280]
-	mov r11, QWORD PTR [r11]
-	call r11
-	mov rdi, QWORD PTR [rsp+112]
-	add rdi, 3072
-	xor esi, esi
-	mov rdx, QWORD PTR [rsp+120]
-	mov rcx, QWORD PTR [rsp+128]
-	mov r8, QWORD PTR [rsp+112]
-	add r8, 4096
-	mov r11, QWORD PTR [rsp+280]
-	mov r11, QWORD PTR [r11+8]
-	call r11
-	mov rdx, QWORD PTR [rsp+112]
-	add rdx, 3456
-	mov rax, QWORD PTR [rsp+152]
-	mov BYTE PTR [rdx+3], al
-	shr rax, 8
-	mov BYTE PTR [rdx+2], al
-	shr rax, 8
-	mov BYTE PTR [rdx+1], al
-	shr rax, 8
-	mov BYTE PTR [rdx], al
-	mov rdi, QWORD PTR [rsp+112]
-	add rdi, 3072
-	mov rsi, QWORD PTR [rsp+128]
-	mov ecx, 4
-	mov r8, QWORD PTR [rsp+112]
-	add r8, 4096
-	mov r11, QWORD PTR [rsp+280]
-	mov r11, QWORD PTR [r11+8]
-	call r11
-	mov rdi, QWORD PTR [rsp+112]
-	add rdi, 3072
-	mov rsi, QWORD PTR [rsp+128]
-	add rsi, 4
-	mov rdx, QWORD PTR [rsp+112]
-	add rdx, 3328
-	mov rcx, QWORD PTR [rsp+112]
-	add rcx, 4096
-	mov r11, QWORD PTR [rsp+280]
-	mov r11, QWORD PTR [r11+16]
-	call r11
-	mov rcx, QWORD PTR [rsp+112]
-	add rcx, 3328
-	mov rdx, QWORD PTR [rsp+160]
-	mov rdi, QWORD PTR [rsp+136]
-	add rdi, rdx
-	mov rax, QWORD PTR [rsp+144]
-	sub rax, rdx
-	mov r10, QWORD PTR [rsp+288]
-	cmp rax, r10
-	jb 285f
-	jmp 286f
-285:
-	mov r10, rax
-286:
-	xor r8d, r8d
-287:
-	movzx eax, BYTE PTR [rcx+r8*1]
-	movzx edx, BYTE PTR [rdi+r8*1]
-	xor rdx, rax
-	mov BYTE PTR [rdi+r8*1], dl
-	add r8, 1
-	cmp r8, r10
-	jne 287b
-	mov rax, QWORD PTR [rsp+152]
-	add rax, 1
-	mov QWORD PTR [rsp+152], rax
-	mov rax, QWORD PTR [rsp+160]
-	add rax, QWORD PTR [rsp+288]
-	mov QWORD PTR [rsp+160], rax
-	cmp rax, QWORD PTR [rsp+144]
-	jb 284b
-	mov rax, QWORD PTR [rsp+112]
 	add rax, 0
 	mov rdx, QWORD PTR [rsp+184]
 	mov rcx, QWORD PTR [rsp+112]
@@ -11442,58 +11434,58 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	mov rdx, QWORD PTR [rsp+368]
 	mov rcx, QWORD PTR [rsp+376]
 	call {vg_rsa_public_precomputed_checked_ifma}
-	jmp 273f
-272:
+	jmp 270f
+269:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-288:
+284:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 288b
-273:
-	jmp 271f
+	jne 284b
 270:
+	jmp 268f
+267:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-289:
+285:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 289b
-271:
+	jne 285b
+268:
 25:
 	jmp 23f
 22:
 	mov rax, QWORD PTR [rsp+184]
 	cmp rax, 42
-	jb 290f
+	jb 286f
 	sub rax, 42
 	cmp rax, QWORD PTR [rsp+240]
-	jb 292f
+	jb 288f
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor eax, eax
 	xor r8d, r8d
-294:
+290:
 	mov QWORD PTR [rcx+r8*1], rax
 	add r8, 8
 	cmp r8, 1024
-	jne 294b
+	jne 290b
 	mov rsi, QWORD PTR [rsp+248]
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-295:
+291:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+1], al
 	add r8, 1
 	cmp r8, 20
-	jne 295b
+	jne 291b
 	mov r11, QWORD PTR [rsp+384]
 	mov QWORD PTR [rsp+280], r11
 	mov rdi, QWORD PTR [rsp+112]
@@ -11526,12 +11518,12 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-296:
+292:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+21], al
 	add r8, 1
 	cmp r8, 20
-	jne 296b
+	jne 292b
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 0
 	mov rax, QWORD PTR [rsp+184]
@@ -11545,16 +11537,14 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	mov r10, QWORD PTR [rsp+240]
 	xor r8d, r8d
 	test r10, r10
-	je 297f
-299:
+	je 293f
+294:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1+1], al
 	add r8, 1
 	cmp r8, r10
-	jne 299b
-	jmp 298f
-297:
-298:
+	jne 294b
+293:
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 21
 	mov rdx, QWORD PTR [rsp+184]
@@ -11574,7 +11564,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-2100:
+295:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -11629,20 +11619,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 2101f
-	jmp 2102f
-2101:
+	jb 296f
+	jmp 297f
+296:
 	mov r10, rax
-2102:
+297:
 	xor r8d, r8d
-2103:
+298:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 2103b
+	jne 298b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -11650,7 +11640,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 2100b
+	jb 295b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 1
 	mov edx, 20
@@ -11670,7 +11660,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-2104:
+299:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -11725,20 +11715,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 2105f
-	jmp 2106f
-2105:
+	jb 2100f
+	jmp 2101f
+2100:
 	mov r10, rax
-2106:
+2101:
 	xor r8d, r8d
-2107:
+2102:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 2107b
+	jne 2102b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -11746,7 +11736,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 2104b
+	jb 299b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 0
 	mov rdx, QWORD PTR [rsp+184]
@@ -11767,58 +11757,58 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	mov rdx, QWORD PTR [rsp+368]
 	mov rcx, QWORD PTR [rsp+376]
 	call {vg_rsa_public_precomputed_checked_ifma}
-	jmp 293f
-292:
+	jmp 289f
+288:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-2108:
+2103:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 2108b
-293:
-	jmp 291f
-290:
+	jne 2103b
+289:
+	jmp 287f
+286:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-2109:
+2104:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 2109b
-291:
+	jne 2104b
+287:
 23:
 	jmp 21f
 20:
 	mov rax, QWORD PTR [rsp+184]
 	cmp rax, 34
-	jb 2110f
+	jb 2105f
 	sub rax, 34
 	cmp rax, QWORD PTR [rsp+240]
-	jb 2112f
+	jb 2107f
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor eax, eax
 	xor r8d, r8d
-2114:
+2109:
 	mov QWORD PTR [rcx+r8*1], rax
 	add r8, 8
 	cmp r8, 1024
-	jne 2114b
+	jne 2109b
 	mov rsi, QWORD PTR [rsp+248]
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-2115:
+2110:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+1], al
 	add r8, 1
 	cmp r8, 16
-	jne 2115b
+	jne 2110b
 	mov r11, QWORD PTR [rsp+384]
 	mov QWORD PTR [rsp+280], r11
 	mov rdi, QWORD PTR [rsp+112]
@@ -11851,12 +11841,12 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-2116:
+2111:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+17], al
 	add r8, 1
 	cmp r8, 16
-	jne 2116b
+	jne 2111b
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 0
 	mov rax, QWORD PTR [rsp+184]
@@ -11870,16 +11860,14 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	mov r10, QWORD PTR [rsp+240]
 	xor r8d, r8d
 	test r10, r10
-	je 2117f
-2119:
+	je 2112f
+2113:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1+1], al
 	add r8, 1
 	cmp r8, r10
-	jne 2119b
-	jmp 2118f
-2117:
-2118:
+	jne 2113b
+2112:
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 17
 	mov rdx, QWORD PTR [rsp+184]
@@ -11899,7 +11887,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-2120:
+2114:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -11954,20 +11942,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 2121f
-	jmp 2122f
-2121:
+	jb 2115f
+	jmp 2116f
+2115:
 	mov r10, rax
-2122:
+2116:
 	xor r8d, r8d
-2123:
+2117:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 2123b
+	jne 2117b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -11975,7 +11963,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 2120b
+	jb 2114b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 1
 	mov edx, 16
@@ -11995,7 +11983,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-2124:
+2118:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -12050,20 +12038,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 2125f
-	jmp 2126f
-2125:
+	jb 2119f
+	jmp 2120f
+2119:
 	mov r10, rax
-2126:
+2120:
 	xor r8d, r8d
-2127:
+2121:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 2127b
+	jne 2121b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -12071,7 +12059,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 2124b
+	jb 2118b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 0
 	mov rdx, QWORD PTR [rsp+184]
@@ -12092,30 +12080,30 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	mov rdx, QWORD PTR [rsp+368]
 	mov rcx, QWORD PTR [rsp+376]
 	call {vg_rsa_public_precomputed_checked_ifma}
-	jmp 2113f
-2112:
+	jmp 2108f
+2107:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-2128:
+2122:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 2128b
-2113:
-	jmp 2111f
-2110:
+	jne 2122b
+2108:
+	jmp 2106f
+2105:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-2129:
+2123:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 2129b
-2111:
+	jne 2123b
+2106:
 21:
 	lea rsp, [rsp+296]
 	vpxor xmm0, xmm0, xmm0
@@ -12289,15 +12277,13 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	xor r8d, r8d
 	test r10, r10
 	je 217f
-219:
+218:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1+1], al
 	add r8, 1
 	cmp r8, r10
-	jne 219b
-	jmp 218f
+	jne 218b
 217:
-218:
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 65
 	mov rdx, QWORD PTR [rsp+184]
@@ -12317,7 +12303,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-220:
+219:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -12372,20 +12358,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 221f
-	jmp 222f
-221:
+	jb 220f
+	jmp 221f
+220:
 	mov r10, rax
-222:
+221:
 	xor r8d, r8d
-223:
+222:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 223b
+	jne 222b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -12393,7 +12379,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 220b
+	jb 219b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 1
 	mov edx, 64
@@ -12413,7 +12399,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-224:
+223:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -12468,20 +12454,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 225f
-	jmp 226f
-225:
+	jb 224f
+	jmp 225f
+224:
 	mov r10, rax
-226:
+225:
 	xor r8d, r8d
-227:
+226:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 227b
+	jne 226b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -12489,7 +12475,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 224b
+	jb 223b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 0
 	mov rdx, QWORD PTR [rsp+184]
@@ -12516,11 +12502,11 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-228:
+227:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 228b
+	jne 227b
 213:
 	jmp 211f
 210:
@@ -12528,39 +12514,39 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-229:
+228:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 229b
+	jne 228b
 211:
 	jmp 29f
 28:
 	mov rax, QWORD PTR [rsp+184]
 	cmp rax, 98
-	jb 230f
+	jb 229f
 	sub rax, 98
 	cmp rax, QWORD PTR [rsp+240]
-	jb 232f
+	jb 231f
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor eax, eax
 	xor r8d, r8d
-234:
+233:
 	mov QWORD PTR [rcx+r8*1], rax
 	add r8, 8
 	cmp r8, 1024
-	jne 234b
+	jne 233b
 	mov rsi, QWORD PTR [rsp+248]
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-235:
+234:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+1], al
 	add r8, 1
 	cmp r8, 48
-	jne 235b
+	jne 234b
 	mov r11, QWORD PTR [rsp+384]
 	mov QWORD PTR [rsp+280], r11
 	mov rdi, QWORD PTR [rsp+112]
@@ -12593,12 +12579,12 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-236:
+235:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+49], al
 	add r8, 1
 	cmp r8, 48
-	jne 236b
+	jne 235b
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 0
 	mov rax, QWORD PTR [rsp+184]
@@ -12612,16 +12598,14 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	mov r10, QWORD PTR [rsp+240]
 	xor r8d, r8d
 	test r10, r10
-	je 237f
-239:
+	je 236f
+237:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1+1], al
 	add r8, 1
 	cmp r8, r10
-	jne 239b
-	jmp 238f
-237:
-238:
+	jne 237b
+236:
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 49
 	mov rdx, QWORD PTR [rsp+184]
@@ -12641,7 +12625,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-240:
+238:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -12696,20 +12680,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 241f
-	jmp 242f
-241:
+	jb 239f
+	jmp 240f
+239:
 	mov r10, rax
-242:
+240:
 	xor r8d, r8d
-243:
+241:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 243b
+	jne 241b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -12717,7 +12701,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 240b
+	jb 238b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 1
 	mov edx, 48
@@ -12737,7 +12721,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-244:
+242:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -12792,20 +12776,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 245f
-	jmp 246f
-245:
+	jb 243f
+	jmp 244f
+243:
 	mov r10, rax
-246:
+244:
 	xor r8d, r8d
-247:
+245:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 247b
+	jne 245b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -12813,7 +12797,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 244b
+	jb 242b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 0
 	mov rdx, QWORD PTR [rsp+184]
@@ -12834,58 +12818,58 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	mov rdx, QWORD PTR [rsp+368]
 	mov rcx, QWORD PTR [rsp+376]
 	call {vg_rsa_public_precomputed_checked_adx}
-	jmp 233f
-232:
-	mov rdi, QWORD PTR [rsp+168]
-	mov r10, QWORD PTR [rsp+184]
-	xor eax, eax
-	xor r8d, r8d
-248:
-	mov BYTE PTR [rdi+r8*1], al
-	add r8, 1
-	cmp r8, r10
-	jne 248b
-233:
-	jmp 231f
-230:
-	mov rdi, QWORD PTR [rsp+168]
-	mov r10, QWORD PTR [rsp+184]
-	xor eax, eax
-	xor r8d, r8d
-249:
-	mov BYTE PTR [rdi+r8*1], al
-	add r8, 1
-	cmp r8, r10
-	jne 249b
+	jmp 232f
 231:
+	mov rdi, QWORD PTR [rsp+168]
+	mov r10, QWORD PTR [rsp+184]
+	xor eax, eax
+	xor r8d, r8d
+246:
+	mov BYTE PTR [rdi+r8*1], al
+	add r8, 1
+	cmp r8, r10
+	jne 246b
+232:
+	jmp 230f
+229:
+	mov rdi, QWORD PTR [rsp+168]
+	mov r10, QWORD PTR [rsp+184]
+	xor eax, eax
+	xor r8d, r8d
+247:
+	mov BYTE PTR [rdi+r8*1], al
+	add r8, 1
+	cmp r8, r10
+	jne 247b
+230:
 29:
 	jmp 27f
 26:
 	mov rax, QWORD PTR [rsp+184]
 	cmp rax, 66
-	jb 250f
+	jb 248f
 	sub rax, 66
 	cmp rax, QWORD PTR [rsp+240]
-	jb 252f
+	jb 250f
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor eax, eax
 	xor r8d, r8d
-254:
+252:
 	mov QWORD PTR [rcx+r8*1], rax
 	add r8, 8
 	cmp r8, 1024
-	jne 254b
+	jne 252b
 	mov rsi, QWORD PTR [rsp+248]
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-255:
+253:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+1], al
 	add r8, 1
 	cmp r8, 32
-	jne 255b
+	jne 253b
 	mov r11, QWORD PTR [rsp+384]
 	mov QWORD PTR [rsp+280], r11
 	mov rdi, QWORD PTR [rsp+112]
@@ -12918,12 +12902,12 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-256:
+254:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+33], al
 	add r8, 1
 	cmp r8, 32
-	jne 256b
+	jne 254b
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 0
 	mov rax, QWORD PTR [rsp+184]
@@ -12937,16 +12921,14 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	mov r10, QWORD PTR [rsp+240]
 	xor r8d, r8d
 	test r10, r10
-	je 257f
-259:
+	je 255f
+256:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1+1], al
 	add r8, 1
 	cmp r8, r10
-	jne 259b
-	jmp 258f
-257:
-258:
+	jne 256b
+255:
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 33
 	mov rdx, QWORD PTR [rsp+184]
@@ -12966,7 +12948,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-260:
+257:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -13021,20 +13003,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 261f
-	jmp 262f
-261:
+	jb 258f
+	jmp 259f
+258:
 	mov r10, rax
-262:
+259:
 	xor r8d, r8d
-263:
+260:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 263b
+	jne 260b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -13042,7 +13024,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 260b
+	jb 257b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 1
 	mov edx, 32
@@ -13062,7 +13044,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-264:
+261:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -13117,20 +13099,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 265f
-	jmp 266f
-265:
+	jb 262f
+	jmp 263f
+262:
 	mov r10, rax
-266:
+263:
 	xor r8d, r8d
-267:
+264:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 267b
+	jne 264b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -13138,7 +13120,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 264b
+	jb 261b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 0
 	mov rdx, QWORD PTR [rsp+184]
@@ -13159,58 +13141,58 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	mov rdx, QWORD PTR [rsp+368]
 	mov rcx, QWORD PTR [rsp+376]
 	call {vg_rsa_public_precomputed_checked_adx}
-	jmp 253f
-252:
-	mov rdi, QWORD PTR [rsp+168]
-	mov r10, QWORD PTR [rsp+184]
-	xor eax, eax
-	xor r8d, r8d
-268:
-	mov BYTE PTR [rdi+r8*1], al
-	add r8, 1
-	cmp r8, r10
-	jne 268b
-253:
 	jmp 251f
 250:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-269:
+265:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 269b
+	jne 265b
 251:
+	jmp 249f
+248:
+	mov rdi, QWORD PTR [rsp+168]
+	mov r10, QWORD PTR [rsp+184]
+	xor eax, eax
+	xor r8d, r8d
+266:
+	mov BYTE PTR [rdi+r8*1], al
+	add r8, 1
+	cmp r8, r10
+	jne 266b
+249:
 27:
 	jmp 25f
 24:
 	mov rax, QWORD PTR [rsp+184]
 	cmp rax, 58
-	jb 270f
+	jb 267f
 	sub rax, 58
 	cmp rax, QWORD PTR [rsp+240]
-	jb 272f
+	jb 269f
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor eax, eax
 	xor r8d, r8d
-274:
+271:
 	mov QWORD PTR [rcx+r8*1], rax
 	add r8, 8
 	cmp r8, 1024
-	jne 274b
+	jne 271b
 	mov rsi, QWORD PTR [rsp+248]
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-275:
+272:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+1], al
 	add r8, 1
 	cmp r8, 28
-	jne 275b
+	jne 272b
 	mov r11, QWORD PTR [rsp+384]
 	mov QWORD PTR [rsp+280], r11
 	mov rdi, QWORD PTR [rsp+112]
@@ -13243,12 +13225,12 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-276:
+273:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+29], al
 	add r8, 1
 	cmp r8, 28
-	jne 276b
+	jne 273b
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 0
 	mov rax, QWORD PTR [rsp+184]
@@ -13262,16 +13244,14 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	mov r10, QWORD PTR [rsp+240]
 	xor r8d, r8d
 	test r10, r10
-	je 277f
-279:
+	je 274f
+275:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1+1], al
 	add r8, 1
 	cmp r8, r10
-	jne 279b
-	jmp 278f
-277:
-278:
+	jne 275b
+274:
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 29
 	mov rdx, QWORD PTR [rsp+184]
@@ -13279,6 +13259,102 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 1
 	mov r9d, 28
+	mov QWORD PTR [rsp+136], rax
+	mov QWORD PTR [rsp+144], rdx
+	mov QWORD PTR [rsp+120], rcx
+	mov QWORD PTR [rsp+128], r9
+	mov rax, QWORD PTR [rsp+392]
+	mov QWORD PTR [rsp+280], rax
+	mov rax, QWORD PTR [rsp+280]
+	mov rax, QWORD PTR [rax+48]
+	mov QWORD PTR [rsp+288], rax
+	xor eax, eax
+	mov QWORD PTR [rsp+152], rax
+	mov QWORD PTR [rsp+160], rax
+276:
+	mov rdi, QWORD PTR [rsp+112]
+	add rdi, 3072
+	mov r11, QWORD PTR [rsp+280]
+	mov r11, QWORD PTR [r11]
+	call r11
+	mov rdi, QWORD PTR [rsp+112]
+	add rdi, 3072
+	xor esi, esi
+	mov rdx, QWORD PTR [rsp+120]
+	mov rcx, QWORD PTR [rsp+128]
+	mov r8, QWORD PTR [rsp+112]
+	add r8, 4096
+	mov r11, QWORD PTR [rsp+280]
+	mov r11, QWORD PTR [r11+8]
+	call r11
+	mov rdx, QWORD PTR [rsp+112]
+	add rdx, 3456
+	mov rax, QWORD PTR [rsp+152]
+	mov BYTE PTR [rdx+3], al
+	shr rax, 8
+	mov BYTE PTR [rdx+2], al
+	shr rax, 8
+	mov BYTE PTR [rdx+1], al
+	shr rax, 8
+	mov BYTE PTR [rdx], al
+	mov rdi, QWORD PTR [rsp+112]
+	add rdi, 3072
+	mov rsi, QWORD PTR [rsp+128]
+	mov ecx, 4
+	mov r8, QWORD PTR [rsp+112]
+	add r8, 4096
+	mov r11, QWORD PTR [rsp+280]
+	mov r11, QWORD PTR [r11+8]
+	call r11
+	mov rdi, QWORD PTR [rsp+112]
+	add rdi, 3072
+	mov rsi, QWORD PTR [rsp+128]
+	add rsi, 4
+	mov rdx, QWORD PTR [rsp+112]
+	add rdx, 3328
+	mov rcx, QWORD PTR [rsp+112]
+	add rcx, 4096
+	mov r11, QWORD PTR [rsp+280]
+	mov r11, QWORD PTR [r11+16]
+	call r11
+	mov rcx, QWORD PTR [rsp+112]
+	add rcx, 3328
+	mov rdx, QWORD PTR [rsp+160]
+	mov rdi, QWORD PTR [rsp+136]
+	add rdi, rdx
+	mov rax, QWORD PTR [rsp+144]
+	sub rax, rdx
+	mov r10, QWORD PTR [rsp+288]
+	cmp rax, r10
+	jb 277f
+	jmp 278f
+277:
+	mov r10, rax
+278:
+	xor r8d, r8d
+279:
+	movzx eax, BYTE PTR [rcx+r8*1]
+	movzx edx, BYTE PTR [rdi+r8*1]
+	xor rdx, rax
+	mov BYTE PTR [rdi+r8*1], dl
+	add r8, 1
+	cmp r8, r10
+	jne 279b
+	mov rax, QWORD PTR [rsp+152]
+	add rax, 1
+	mov QWORD PTR [rsp+152], rax
+	mov rax, QWORD PTR [rsp+160]
+	add rax, QWORD PTR [rsp+288]
+	mov QWORD PTR [rsp+160], rax
+	cmp rax, QWORD PTR [rsp+144]
+	jb 276b
+	mov rax, QWORD PTR [rsp+112]
+	add rax, 1
+	mov edx, 28
+	mov rcx, QWORD PTR [rsp+112]
+	add rcx, 29
+	mov r9, QWORD PTR [rsp+184]
+	sub r9, 29
 	mov QWORD PTR [rsp+136], rax
 	mov QWORD PTR [rsp+144], rdx
 	mov QWORD PTR [rsp+120], rcx
@@ -13369,102 +13445,6 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	cmp rax, QWORD PTR [rsp+144]
 	jb 280b
 	mov rax, QWORD PTR [rsp+112]
-	add rax, 1
-	mov edx, 28
-	mov rcx, QWORD PTR [rsp+112]
-	add rcx, 29
-	mov r9, QWORD PTR [rsp+184]
-	sub r9, 29
-	mov QWORD PTR [rsp+136], rax
-	mov QWORD PTR [rsp+144], rdx
-	mov QWORD PTR [rsp+120], rcx
-	mov QWORD PTR [rsp+128], r9
-	mov rax, QWORD PTR [rsp+392]
-	mov QWORD PTR [rsp+280], rax
-	mov rax, QWORD PTR [rsp+280]
-	mov rax, QWORD PTR [rax+48]
-	mov QWORD PTR [rsp+288], rax
-	xor eax, eax
-	mov QWORD PTR [rsp+152], rax
-	mov QWORD PTR [rsp+160], rax
-284:
-	mov rdi, QWORD PTR [rsp+112]
-	add rdi, 3072
-	mov r11, QWORD PTR [rsp+280]
-	mov r11, QWORD PTR [r11]
-	call r11
-	mov rdi, QWORD PTR [rsp+112]
-	add rdi, 3072
-	xor esi, esi
-	mov rdx, QWORD PTR [rsp+120]
-	mov rcx, QWORD PTR [rsp+128]
-	mov r8, QWORD PTR [rsp+112]
-	add r8, 4096
-	mov r11, QWORD PTR [rsp+280]
-	mov r11, QWORD PTR [r11+8]
-	call r11
-	mov rdx, QWORD PTR [rsp+112]
-	add rdx, 3456
-	mov rax, QWORD PTR [rsp+152]
-	mov BYTE PTR [rdx+3], al
-	shr rax, 8
-	mov BYTE PTR [rdx+2], al
-	shr rax, 8
-	mov BYTE PTR [rdx+1], al
-	shr rax, 8
-	mov BYTE PTR [rdx], al
-	mov rdi, QWORD PTR [rsp+112]
-	add rdi, 3072
-	mov rsi, QWORD PTR [rsp+128]
-	mov ecx, 4
-	mov r8, QWORD PTR [rsp+112]
-	add r8, 4096
-	mov r11, QWORD PTR [rsp+280]
-	mov r11, QWORD PTR [r11+8]
-	call r11
-	mov rdi, QWORD PTR [rsp+112]
-	add rdi, 3072
-	mov rsi, QWORD PTR [rsp+128]
-	add rsi, 4
-	mov rdx, QWORD PTR [rsp+112]
-	add rdx, 3328
-	mov rcx, QWORD PTR [rsp+112]
-	add rcx, 4096
-	mov r11, QWORD PTR [rsp+280]
-	mov r11, QWORD PTR [r11+16]
-	call r11
-	mov rcx, QWORD PTR [rsp+112]
-	add rcx, 3328
-	mov rdx, QWORD PTR [rsp+160]
-	mov rdi, QWORD PTR [rsp+136]
-	add rdi, rdx
-	mov rax, QWORD PTR [rsp+144]
-	sub rax, rdx
-	mov r10, QWORD PTR [rsp+288]
-	cmp rax, r10
-	jb 285f
-	jmp 286f
-285:
-	mov r10, rax
-286:
-	xor r8d, r8d
-287:
-	movzx eax, BYTE PTR [rcx+r8*1]
-	movzx edx, BYTE PTR [rdi+r8*1]
-	xor rdx, rax
-	mov BYTE PTR [rdi+r8*1], dl
-	add r8, 1
-	cmp r8, r10
-	jne 287b
-	mov rax, QWORD PTR [rsp+152]
-	add rax, 1
-	mov QWORD PTR [rsp+152], rax
-	mov rax, QWORD PTR [rsp+160]
-	add rax, QWORD PTR [rsp+288]
-	mov QWORD PTR [rsp+160], rax
-	cmp rax, QWORD PTR [rsp+144]
-	jb 284b
-	mov rax, QWORD PTR [rsp+112]
 	add rax, 0
 	mov rdx, QWORD PTR [rsp+184]
 	mov rcx, QWORD PTR [rsp+112]
@@ -13484,58 +13464,58 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	mov rdx, QWORD PTR [rsp+368]
 	mov rcx, QWORD PTR [rsp+376]
 	call {vg_rsa_public_precomputed_checked_adx}
-	jmp 273f
-272:
+	jmp 270f
+269:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-288:
+284:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 288b
-273:
-	jmp 271f
+	jne 284b
 270:
+	jmp 268f
+267:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-289:
+285:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 289b
-271:
+	jne 285b
+268:
 25:
 	jmp 23f
 22:
 	mov rax, QWORD PTR [rsp+184]
 	cmp rax, 42
-	jb 290f
+	jb 286f
 	sub rax, 42
 	cmp rax, QWORD PTR [rsp+240]
-	jb 292f
+	jb 288f
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor eax, eax
 	xor r8d, r8d
-294:
+290:
 	mov QWORD PTR [rcx+r8*1], rax
 	add r8, 8
 	cmp r8, 1024
-	jne 294b
+	jne 290b
 	mov rsi, QWORD PTR [rsp+248]
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-295:
+291:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+1], al
 	add r8, 1
 	cmp r8, 20
-	jne 295b
+	jne 291b
 	mov r11, QWORD PTR [rsp+384]
 	mov QWORD PTR [rsp+280], r11
 	mov rdi, QWORD PTR [rsp+112]
@@ -13568,12 +13548,12 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-296:
+292:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+21], al
 	add r8, 1
 	cmp r8, 20
-	jne 296b
+	jne 292b
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 0
 	mov rax, QWORD PTR [rsp+184]
@@ -13587,16 +13567,14 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	mov r10, QWORD PTR [rsp+240]
 	xor r8d, r8d
 	test r10, r10
-	je 297f
-299:
+	je 293f
+294:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1+1], al
 	add r8, 1
 	cmp r8, r10
-	jne 299b
-	jmp 298f
-297:
-298:
+	jne 294b
+293:
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 21
 	mov rdx, QWORD PTR [rsp+184]
@@ -13616,7 +13594,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-2100:
+295:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -13671,20 +13649,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 2101f
-	jmp 2102f
-2101:
+	jb 296f
+	jmp 297f
+296:
 	mov r10, rax
-2102:
+297:
 	xor r8d, r8d
-2103:
+298:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 2103b
+	jne 298b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -13692,7 +13670,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 2100b
+	jb 295b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 1
 	mov edx, 20
@@ -13712,7 +13690,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-2104:
+299:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -13767,20 +13745,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 2105f
-	jmp 2106f
-2105:
+	jb 2100f
+	jmp 2101f
+2100:
 	mov r10, rax
-2106:
+2101:
 	xor r8d, r8d
-2107:
+2102:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 2107b
+	jne 2102b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -13788,7 +13766,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 2104b
+	jb 299b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 0
 	mov rdx, QWORD PTR [rsp+184]
@@ -13809,58 +13787,58 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	mov rdx, QWORD PTR [rsp+368]
 	mov rcx, QWORD PTR [rsp+376]
 	call {vg_rsa_public_precomputed_checked_adx}
-	jmp 293f
-292:
+	jmp 289f
+288:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-2108:
+2103:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 2108b
-293:
-	jmp 291f
-290:
+	jne 2103b
+289:
+	jmp 287f
+286:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-2109:
+2104:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 2109b
-291:
+	jne 2104b
+287:
 23:
 	jmp 21f
 20:
 	mov rax, QWORD PTR [rsp+184]
 	cmp rax, 34
-	jb 2110f
+	jb 2105f
 	sub rax, 34
 	cmp rax, QWORD PTR [rsp+240]
-	jb 2112f
+	jb 2107f
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor eax, eax
 	xor r8d, r8d
-2114:
+2109:
 	mov QWORD PTR [rcx+r8*1], rax
 	add r8, 8
 	cmp r8, 1024
-	jne 2114b
+	jne 2109b
 	mov rsi, QWORD PTR [rsp+248]
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-2115:
+2110:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+1], al
 	add r8, 1
 	cmp r8, 16
-	jne 2115b
+	jne 2110b
 	mov r11, QWORD PTR [rsp+384]
 	mov QWORD PTR [rsp+280], r11
 	mov rdi, QWORD PTR [rsp+112]
@@ -13893,12 +13871,12 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-2116:
+2111:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+17], al
 	add r8, 1
 	cmp r8, 16
-	jne 2116b
+	jne 2111b
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 0
 	mov rax, QWORD PTR [rsp+184]
@@ -13912,16 +13890,14 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	mov r10, QWORD PTR [rsp+240]
 	xor r8d, r8d
 	test r10, r10
-	je 2117f
-2119:
+	je 2112f
+2113:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1+1], al
 	add r8, 1
 	cmp r8, r10
-	jne 2119b
-	jmp 2118f
-2117:
-2118:
+	jne 2113b
+2112:
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 17
 	mov rdx, QWORD PTR [rsp+184]
@@ -13941,7 +13917,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-2120:
+2114:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -13996,20 +13972,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 2121f
-	jmp 2122f
-2121:
+	jb 2115f
+	jmp 2116f
+2115:
 	mov r10, rax
-2122:
+2116:
 	xor r8d, r8d
-2123:
+2117:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 2123b
+	jne 2117b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -14017,7 +13993,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 2120b
+	jb 2114b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 1
 	mov edx, 16
@@ -14037,7 +14013,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-2124:
+2118:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -14092,20 +14068,20 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 2125f
-	jmp 2126f
-2125:
+	jb 2119f
+	jmp 2120f
+2119:
 	mov r10, rax
-2126:
+2120:
 	xor r8d, r8d
-2127:
+2121:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 2127b
+	jne 2121b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -14113,7 +14089,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 2124b
+	jb 2118b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 0
 	mov rdx, QWORD PTR [rsp+184]
@@ -14134,30 +14110,30 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	mov rdx, QWORD PTR [rsp+368]
 	mov rcx, QWORD PTR [rsp+376]
 	call {vg_rsa_public_precomputed_checked_adx}
-	jmp 2113f
-2112:
+	jmp 2108f
+2107:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-2128:
+2122:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 2128b
-2113:
-	jmp 2111f
-2110:
+	jne 2122b
+2108:
+	jmp 2106f
+2105:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-2129:
+2123:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 2129b
-2111:
+	jne 2123b
+2106:
 21:
 	lea rsp, [rsp+296]
 	pxor xmm0, xmm0
@@ -14324,15 +14300,13 @@ vg_rsa_oaep_encrypt_precomputed:
 	xor r8d, r8d
 	test r10, r10
 	je 217f
-219:
+218:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1+1], al
 	add r8, 1
 	cmp r8, r10
-	jne 219b
-	jmp 218f
+	jne 218b
 217:
-218:
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 65
 	mov rdx, QWORD PTR [rsp+184]
@@ -14352,7 +14326,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-220:
+219:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -14407,20 +14381,20 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 221f
-	jmp 222f
-221:
+	jb 220f
+	jmp 221f
+220:
 	mov r10, rax
-222:
+221:
 	xor r8d, r8d
-223:
+222:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 223b
+	jne 222b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -14428,7 +14402,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 220b
+	jb 219b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 1
 	mov edx, 64
@@ -14448,7 +14422,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-224:
+223:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -14503,20 +14477,20 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 225f
-	jmp 226f
-225:
+	jb 224f
+	jmp 225f
+224:
 	mov r10, rax
-226:
+225:
 	xor r8d, r8d
-227:
+226:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 227b
+	jne 226b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -14524,7 +14498,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 224b
+	jb 223b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 0
 	mov rdx, QWORD PTR [rsp+184]
@@ -14551,11 +14525,11 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-228:
+227:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 228b
+	jne 227b
 213:
 	jmp 211f
 210:
@@ -14563,39 +14537,39 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-229:
+228:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 229b
+	jne 228b
 211:
 	jmp 29f
 28:
 	mov rax, QWORD PTR [rsp+184]
 	cmp rax, 98
-	jb 230f
+	jb 229f
 	sub rax, 98
 	cmp rax, QWORD PTR [rsp+240]
-	jb 232f
+	jb 231f
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor eax, eax
 	xor r8d, r8d
-234:
+233:
 	mov QWORD PTR [rcx+r8*1], rax
 	add r8, 8
 	cmp r8, 1024
-	jne 234b
+	jne 233b
 	mov rsi, QWORD PTR [rsp+248]
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-235:
+234:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+1], al
 	add r8, 1
 	cmp r8, 48
-	jne 235b
+	jne 234b
 	mov r11, QWORD PTR [rsp+384]
 	mov QWORD PTR [rsp+280], r11
 	mov rdi, QWORD PTR [rsp+112]
@@ -14628,12 +14602,12 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-236:
+235:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+49], al
 	add r8, 1
 	cmp r8, 48
-	jne 236b
+	jne 235b
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 0
 	mov rax, QWORD PTR [rsp+184]
@@ -14647,16 +14621,14 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov r10, QWORD PTR [rsp+240]
 	xor r8d, r8d
 	test r10, r10
-	je 237f
-239:
+	je 236f
+237:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1+1], al
 	add r8, 1
 	cmp r8, r10
-	jne 239b
-	jmp 238f
-237:
-238:
+	jne 237b
+236:
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 49
 	mov rdx, QWORD PTR [rsp+184]
@@ -14676,7 +14648,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-240:
+238:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -14731,20 +14703,20 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 241f
-	jmp 242f
-241:
+	jb 239f
+	jmp 240f
+239:
 	mov r10, rax
-242:
+240:
 	xor r8d, r8d
-243:
+241:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 243b
+	jne 241b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -14752,7 +14724,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 240b
+	jb 238b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 1
 	mov edx, 48
@@ -14772,7 +14744,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-244:
+242:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -14827,20 +14799,20 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 245f
-	jmp 246f
-245:
+	jb 243f
+	jmp 244f
+243:
 	mov r10, rax
-246:
+244:
 	xor r8d, r8d
-247:
+245:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 247b
+	jne 245b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -14848,7 +14820,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 244b
+	jb 242b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 0
 	mov rdx, QWORD PTR [rsp+184]
@@ -14869,58 +14841,58 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov rdx, QWORD PTR [rsp+368]
 	mov rcx, QWORD PTR [rsp+376]
 	call {vg_rsa_public_precomputed_checked}
-	jmp 233f
-232:
-	mov rdi, QWORD PTR [rsp+168]
-	mov r10, QWORD PTR [rsp+184]
-	xor eax, eax
-	xor r8d, r8d
-248:
-	mov BYTE PTR [rdi+r8*1], al
-	add r8, 1
-	cmp r8, r10
-	jne 248b
-233:
-	jmp 231f
-230:
-	mov rdi, QWORD PTR [rsp+168]
-	mov r10, QWORD PTR [rsp+184]
-	xor eax, eax
-	xor r8d, r8d
-249:
-	mov BYTE PTR [rdi+r8*1], al
-	add r8, 1
-	cmp r8, r10
-	jne 249b
+	jmp 232f
 231:
+	mov rdi, QWORD PTR [rsp+168]
+	mov r10, QWORD PTR [rsp+184]
+	xor eax, eax
+	xor r8d, r8d
+246:
+	mov BYTE PTR [rdi+r8*1], al
+	add r8, 1
+	cmp r8, r10
+	jne 246b
+232:
+	jmp 230f
+229:
+	mov rdi, QWORD PTR [rsp+168]
+	mov r10, QWORD PTR [rsp+184]
+	xor eax, eax
+	xor r8d, r8d
+247:
+	mov BYTE PTR [rdi+r8*1], al
+	add r8, 1
+	cmp r8, r10
+	jne 247b
+230:
 29:
 	jmp 27f
 26:
 	mov rax, QWORD PTR [rsp+184]
 	cmp rax, 66
-	jb 250f
+	jb 248f
 	sub rax, 66
 	cmp rax, QWORD PTR [rsp+240]
-	jb 252f
+	jb 250f
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor eax, eax
 	xor r8d, r8d
-254:
+252:
 	mov QWORD PTR [rcx+r8*1], rax
 	add r8, 8
 	cmp r8, 1024
-	jne 254b
+	jne 252b
 	mov rsi, QWORD PTR [rsp+248]
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-255:
+253:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+1], al
 	add r8, 1
 	cmp r8, 32
-	jne 255b
+	jne 253b
 	mov r11, QWORD PTR [rsp+384]
 	mov QWORD PTR [rsp+280], r11
 	mov rdi, QWORD PTR [rsp+112]
@@ -14953,12 +14925,12 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-256:
+254:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+33], al
 	add r8, 1
 	cmp r8, 32
-	jne 256b
+	jne 254b
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 0
 	mov rax, QWORD PTR [rsp+184]
@@ -14972,16 +14944,14 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov r10, QWORD PTR [rsp+240]
 	xor r8d, r8d
 	test r10, r10
-	je 257f
-259:
+	je 255f
+256:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1+1], al
 	add r8, 1
 	cmp r8, r10
-	jne 259b
-	jmp 258f
-257:
-258:
+	jne 256b
+255:
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 33
 	mov rdx, QWORD PTR [rsp+184]
@@ -15001,7 +14971,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-260:
+257:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -15056,20 +15026,20 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 261f
-	jmp 262f
-261:
+	jb 258f
+	jmp 259f
+258:
 	mov r10, rax
-262:
+259:
 	xor r8d, r8d
-263:
+260:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 263b
+	jne 260b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -15077,7 +15047,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 260b
+	jb 257b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 1
 	mov edx, 32
@@ -15097,7 +15067,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-264:
+261:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -15152,20 +15122,20 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 265f
-	jmp 266f
-265:
+	jb 262f
+	jmp 263f
+262:
 	mov r10, rax
-266:
+263:
 	xor r8d, r8d
-267:
+264:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 267b
+	jne 264b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -15173,7 +15143,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 264b
+	jb 261b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 0
 	mov rdx, QWORD PTR [rsp+184]
@@ -15194,58 +15164,58 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov rdx, QWORD PTR [rsp+368]
 	mov rcx, QWORD PTR [rsp+376]
 	call {vg_rsa_public_precomputed_checked}
-	jmp 253f
-252:
-	mov rdi, QWORD PTR [rsp+168]
-	mov r10, QWORD PTR [rsp+184]
-	xor eax, eax
-	xor r8d, r8d
-268:
-	mov BYTE PTR [rdi+r8*1], al
-	add r8, 1
-	cmp r8, r10
-	jne 268b
-253:
 	jmp 251f
 250:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-269:
+265:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 269b
+	jne 265b
 251:
+	jmp 249f
+248:
+	mov rdi, QWORD PTR [rsp+168]
+	mov r10, QWORD PTR [rsp+184]
+	xor eax, eax
+	xor r8d, r8d
+266:
+	mov BYTE PTR [rdi+r8*1], al
+	add r8, 1
+	cmp r8, r10
+	jne 266b
+249:
 27:
 	jmp 25f
 24:
 	mov rax, QWORD PTR [rsp+184]
 	cmp rax, 58
-	jb 270f
+	jb 267f
 	sub rax, 58
 	cmp rax, QWORD PTR [rsp+240]
-	jb 272f
+	jb 269f
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor eax, eax
 	xor r8d, r8d
-274:
+271:
 	mov QWORD PTR [rcx+r8*1], rax
 	add r8, 8
 	cmp r8, 1024
-	jne 274b
+	jne 271b
 	mov rsi, QWORD PTR [rsp+248]
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-275:
+272:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+1], al
 	add r8, 1
 	cmp r8, 28
-	jne 275b
+	jne 272b
 	mov r11, QWORD PTR [rsp+384]
 	mov QWORD PTR [rsp+280], r11
 	mov rdi, QWORD PTR [rsp+112]
@@ -15278,12 +15248,12 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-276:
+273:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+29], al
 	add r8, 1
 	cmp r8, 28
-	jne 276b
+	jne 273b
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 0
 	mov rax, QWORD PTR [rsp+184]
@@ -15297,16 +15267,14 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov r10, QWORD PTR [rsp+240]
 	xor r8d, r8d
 	test r10, r10
-	je 277f
-279:
+	je 274f
+275:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1+1], al
 	add r8, 1
 	cmp r8, r10
-	jne 279b
-	jmp 278f
-277:
-278:
+	jne 275b
+274:
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 29
 	mov rdx, QWORD PTR [rsp+184]
@@ -15314,6 +15282,102 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 1
 	mov r9d, 28
+	mov QWORD PTR [rsp+136], rax
+	mov QWORD PTR [rsp+144], rdx
+	mov QWORD PTR [rsp+120], rcx
+	mov QWORD PTR [rsp+128], r9
+	mov rax, QWORD PTR [rsp+392]
+	mov QWORD PTR [rsp+280], rax
+	mov rax, QWORD PTR [rsp+280]
+	mov rax, QWORD PTR [rax+48]
+	mov QWORD PTR [rsp+288], rax
+	xor eax, eax
+	mov QWORD PTR [rsp+152], rax
+	mov QWORD PTR [rsp+160], rax
+276:
+	mov rdi, QWORD PTR [rsp+112]
+	add rdi, 3072
+	mov r11, QWORD PTR [rsp+280]
+	mov r11, QWORD PTR [r11]
+	call r11
+	mov rdi, QWORD PTR [rsp+112]
+	add rdi, 3072
+	xor esi, esi
+	mov rdx, QWORD PTR [rsp+120]
+	mov rcx, QWORD PTR [rsp+128]
+	mov r8, QWORD PTR [rsp+112]
+	add r8, 4096
+	mov r11, QWORD PTR [rsp+280]
+	mov r11, QWORD PTR [r11+8]
+	call r11
+	mov rdx, QWORD PTR [rsp+112]
+	add rdx, 3456
+	mov rax, QWORD PTR [rsp+152]
+	mov BYTE PTR [rdx+3], al
+	shr rax, 8
+	mov BYTE PTR [rdx+2], al
+	shr rax, 8
+	mov BYTE PTR [rdx+1], al
+	shr rax, 8
+	mov BYTE PTR [rdx], al
+	mov rdi, QWORD PTR [rsp+112]
+	add rdi, 3072
+	mov rsi, QWORD PTR [rsp+128]
+	mov ecx, 4
+	mov r8, QWORD PTR [rsp+112]
+	add r8, 4096
+	mov r11, QWORD PTR [rsp+280]
+	mov r11, QWORD PTR [r11+8]
+	call r11
+	mov rdi, QWORD PTR [rsp+112]
+	add rdi, 3072
+	mov rsi, QWORD PTR [rsp+128]
+	add rsi, 4
+	mov rdx, QWORD PTR [rsp+112]
+	add rdx, 3328
+	mov rcx, QWORD PTR [rsp+112]
+	add rcx, 4096
+	mov r11, QWORD PTR [rsp+280]
+	mov r11, QWORD PTR [r11+16]
+	call r11
+	mov rcx, QWORD PTR [rsp+112]
+	add rcx, 3328
+	mov rdx, QWORD PTR [rsp+160]
+	mov rdi, QWORD PTR [rsp+136]
+	add rdi, rdx
+	mov rax, QWORD PTR [rsp+144]
+	sub rax, rdx
+	mov r10, QWORD PTR [rsp+288]
+	cmp rax, r10
+	jb 277f
+	jmp 278f
+277:
+	mov r10, rax
+278:
+	xor r8d, r8d
+279:
+	movzx eax, BYTE PTR [rcx+r8*1]
+	movzx edx, BYTE PTR [rdi+r8*1]
+	xor rdx, rax
+	mov BYTE PTR [rdi+r8*1], dl
+	add r8, 1
+	cmp r8, r10
+	jne 279b
+	mov rax, QWORD PTR [rsp+152]
+	add rax, 1
+	mov QWORD PTR [rsp+152], rax
+	mov rax, QWORD PTR [rsp+160]
+	add rax, QWORD PTR [rsp+288]
+	mov QWORD PTR [rsp+160], rax
+	cmp rax, QWORD PTR [rsp+144]
+	jb 276b
+	mov rax, QWORD PTR [rsp+112]
+	add rax, 1
+	mov edx, 28
+	mov rcx, QWORD PTR [rsp+112]
+	add rcx, 29
+	mov r9, QWORD PTR [rsp+184]
+	sub r9, 29
 	mov QWORD PTR [rsp+136], rax
 	mov QWORD PTR [rsp+144], rdx
 	mov QWORD PTR [rsp+120], rcx
@@ -15404,102 +15468,6 @@ vg_rsa_oaep_encrypt_precomputed:
 	cmp rax, QWORD PTR [rsp+144]
 	jb 280b
 	mov rax, QWORD PTR [rsp+112]
-	add rax, 1
-	mov edx, 28
-	mov rcx, QWORD PTR [rsp+112]
-	add rcx, 29
-	mov r9, QWORD PTR [rsp+184]
-	sub r9, 29
-	mov QWORD PTR [rsp+136], rax
-	mov QWORD PTR [rsp+144], rdx
-	mov QWORD PTR [rsp+120], rcx
-	mov QWORD PTR [rsp+128], r9
-	mov rax, QWORD PTR [rsp+392]
-	mov QWORD PTR [rsp+280], rax
-	mov rax, QWORD PTR [rsp+280]
-	mov rax, QWORD PTR [rax+48]
-	mov QWORD PTR [rsp+288], rax
-	xor eax, eax
-	mov QWORD PTR [rsp+152], rax
-	mov QWORD PTR [rsp+160], rax
-284:
-	mov rdi, QWORD PTR [rsp+112]
-	add rdi, 3072
-	mov r11, QWORD PTR [rsp+280]
-	mov r11, QWORD PTR [r11]
-	call r11
-	mov rdi, QWORD PTR [rsp+112]
-	add rdi, 3072
-	xor esi, esi
-	mov rdx, QWORD PTR [rsp+120]
-	mov rcx, QWORD PTR [rsp+128]
-	mov r8, QWORD PTR [rsp+112]
-	add r8, 4096
-	mov r11, QWORD PTR [rsp+280]
-	mov r11, QWORD PTR [r11+8]
-	call r11
-	mov rdx, QWORD PTR [rsp+112]
-	add rdx, 3456
-	mov rax, QWORD PTR [rsp+152]
-	mov BYTE PTR [rdx+3], al
-	shr rax, 8
-	mov BYTE PTR [rdx+2], al
-	shr rax, 8
-	mov BYTE PTR [rdx+1], al
-	shr rax, 8
-	mov BYTE PTR [rdx], al
-	mov rdi, QWORD PTR [rsp+112]
-	add rdi, 3072
-	mov rsi, QWORD PTR [rsp+128]
-	mov ecx, 4
-	mov r8, QWORD PTR [rsp+112]
-	add r8, 4096
-	mov r11, QWORD PTR [rsp+280]
-	mov r11, QWORD PTR [r11+8]
-	call r11
-	mov rdi, QWORD PTR [rsp+112]
-	add rdi, 3072
-	mov rsi, QWORD PTR [rsp+128]
-	add rsi, 4
-	mov rdx, QWORD PTR [rsp+112]
-	add rdx, 3328
-	mov rcx, QWORD PTR [rsp+112]
-	add rcx, 4096
-	mov r11, QWORD PTR [rsp+280]
-	mov r11, QWORD PTR [r11+16]
-	call r11
-	mov rcx, QWORD PTR [rsp+112]
-	add rcx, 3328
-	mov rdx, QWORD PTR [rsp+160]
-	mov rdi, QWORD PTR [rsp+136]
-	add rdi, rdx
-	mov rax, QWORD PTR [rsp+144]
-	sub rax, rdx
-	mov r10, QWORD PTR [rsp+288]
-	cmp rax, r10
-	jb 285f
-	jmp 286f
-285:
-	mov r10, rax
-286:
-	xor r8d, r8d
-287:
-	movzx eax, BYTE PTR [rcx+r8*1]
-	movzx edx, BYTE PTR [rdi+r8*1]
-	xor rdx, rax
-	mov BYTE PTR [rdi+r8*1], dl
-	add r8, 1
-	cmp r8, r10
-	jne 287b
-	mov rax, QWORD PTR [rsp+152]
-	add rax, 1
-	mov QWORD PTR [rsp+152], rax
-	mov rax, QWORD PTR [rsp+160]
-	add rax, QWORD PTR [rsp+288]
-	mov QWORD PTR [rsp+160], rax
-	cmp rax, QWORD PTR [rsp+144]
-	jb 284b
-	mov rax, QWORD PTR [rsp+112]
 	add rax, 0
 	mov rdx, QWORD PTR [rsp+184]
 	mov rcx, QWORD PTR [rsp+112]
@@ -15519,58 +15487,58 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov rdx, QWORD PTR [rsp+368]
 	mov rcx, QWORD PTR [rsp+376]
 	call {vg_rsa_public_precomputed_checked}
-	jmp 273f
-272:
+	jmp 270f
+269:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-288:
+284:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 288b
-273:
-	jmp 271f
+	jne 284b
 270:
+	jmp 268f
+267:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-289:
+285:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 289b
-271:
+	jne 285b
+268:
 25:
 	jmp 23f
 22:
 	mov rax, QWORD PTR [rsp+184]
 	cmp rax, 42
-	jb 290f
+	jb 286f
 	sub rax, 42
 	cmp rax, QWORD PTR [rsp+240]
-	jb 292f
+	jb 288f
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor eax, eax
 	xor r8d, r8d
-294:
+290:
 	mov QWORD PTR [rcx+r8*1], rax
 	add r8, 8
 	cmp r8, 1024
-	jne 294b
+	jne 290b
 	mov rsi, QWORD PTR [rsp+248]
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-295:
+291:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+1], al
 	add r8, 1
 	cmp r8, 20
-	jne 295b
+	jne 291b
 	mov r11, QWORD PTR [rsp+384]
 	mov QWORD PTR [rsp+280], r11
 	mov rdi, QWORD PTR [rsp+112]
@@ -15603,12 +15571,12 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-296:
+292:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+21], al
 	add r8, 1
 	cmp r8, 20
-	jne 296b
+	jne 292b
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 0
 	mov rax, QWORD PTR [rsp+184]
@@ -15622,16 +15590,14 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov r10, QWORD PTR [rsp+240]
 	xor r8d, r8d
 	test r10, r10
-	je 297f
-299:
+	je 293f
+294:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1+1], al
 	add r8, 1
 	cmp r8, r10
-	jne 299b
-	jmp 298f
-297:
-298:
+	jne 294b
+293:
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 21
 	mov rdx, QWORD PTR [rsp+184]
@@ -15651,7 +15617,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-2100:
+295:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -15706,20 +15672,20 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 2101f
-	jmp 2102f
-2101:
+	jb 296f
+	jmp 297f
+296:
 	mov r10, rax
-2102:
+297:
 	xor r8d, r8d
-2103:
+298:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 2103b
+	jne 298b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -15727,7 +15693,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 2100b
+	jb 295b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 1
 	mov edx, 20
@@ -15747,7 +15713,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-2104:
+299:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -15802,20 +15768,20 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 2105f
-	jmp 2106f
-2105:
+	jb 2100f
+	jmp 2101f
+2100:
 	mov r10, rax
-2106:
+2101:
 	xor r8d, r8d
-2107:
+2102:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 2107b
+	jne 2102b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -15823,7 +15789,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 2104b
+	jb 299b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 0
 	mov rdx, QWORD PTR [rsp+184]
@@ -15844,58 +15810,58 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov rdx, QWORD PTR [rsp+368]
 	mov rcx, QWORD PTR [rsp+376]
 	call {vg_rsa_public_precomputed_checked}
-	jmp 293f
-292:
+	jmp 289f
+288:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-2108:
+2103:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 2108b
-293:
-	jmp 291f
-290:
+	jne 2103b
+289:
+	jmp 287f
+286:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-2109:
+2104:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 2109b
-291:
+	jne 2104b
+287:
 23:
 	jmp 21f
 20:
 	mov rax, QWORD PTR [rsp+184]
 	cmp rax, 34
-	jb 2110f
+	jb 2105f
 	sub rax, 34
 	cmp rax, QWORD PTR [rsp+240]
-	jb 2112f
+	jb 2107f
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor eax, eax
 	xor r8d, r8d
-2114:
+2109:
 	mov QWORD PTR [rcx+r8*1], rax
 	add r8, 8
 	cmp r8, 1024
-	jne 2114b
+	jne 2109b
 	mov rsi, QWORD PTR [rsp+248]
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-2115:
+2110:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+1], al
 	add r8, 1
 	cmp r8, 16
-	jne 2115b
+	jne 2110b
 	mov r11, QWORD PTR [rsp+384]
 	mov QWORD PTR [rsp+280], r11
 	mov rdi, QWORD PTR [rsp+112]
@@ -15928,12 +15894,12 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov rcx, QWORD PTR [rsp+112]
 	add rcx, 0
 	xor r8d, r8d
-2116:
+2111:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+17], al
 	add r8, 1
 	cmp r8, 16
-	jne 2116b
+	jne 2111b
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 0
 	mov rax, QWORD PTR [rsp+184]
@@ -15947,16 +15913,14 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov r10, QWORD PTR [rsp+240]
 	xor r8d, r8d
 	test r10, r10
-	je 2117f
-2119:
+	je 2112f
+2113:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1+1], al
 	add r8, 1
 	cmp r8, r10
-	jne 2119b
-	jmp 2118f
-2117:
-2118:
+	jne 2113b
+2112:
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 17
 	mov rdx, QWORD PTR [rsp+184]
@@ -15976,7 +15940,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-2120:
+2114:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -16031,20 +15995,20 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 2121f
-	jmp 2122f
-2121:
+	jb 2115f
+	jmp 2116f
+2115:
 	mov r10, rax
-2122:
+2116:
 	xor r8d, r8d
-2123:
+2117:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 2123b
+	jne 2117b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -16052,7 +16016,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 2120b
+	jb 2114b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 1
 	mov edx, 16
@@ -16072,7 +16036,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	xor eax, eax
 	mov QWORD PTR [rsp+152], rax
 	mov QWORD PTR [rsp+160], rax
-2124:
+2118:
 	mov rdi, QWORD PTR [rsp+112]
 	add rdi, 3072
 	mov r11, QWORD PTR [rsp+280]
@@ -16127,20 +16091,20 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub rax, rdx
 	mov r10, QWORD PTR [rsp+288]
 	cmp rax, r10
-	jb 2125f
-	jmp 2126f
-2125:
+	jb 2119f
+	jmp 2120f
+2119:
 	mov r10, rax
-2126:
+2120:
 	xor r8d, r8d
-2127:
+2121:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
 	xor rdx, rax
 	mov BYTE PTR [rdi+r8*1], dl
 	add r8, 1
 	cmp r8, r10
-	jne 2127b
+	jne 2121b
 	mov rax, QWORD PTR [rsp+152]
 	add rax, 1
 	mov QWORD PTR [rsp+152], rax
@@ -16148,7 +16112,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add rax, QWORD PTR [rsp+288]
 	mov QWORD PTR [rsp+160], rax
 	cmp rax, QWORD PTR [rsp+144]
-	jb 2124b
+	jb 2118b
 	mov rax, QWORD PTR [rsp+112]
 	add rax, 0
 	mov rdx, QWORD PTR [rsp+184]
@@ -16169,30 +16133,30 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov rdx, QWORD PTR [rsp+368]
 	mov rcx, QWORD PTR [rsp+376]
 	call {vg_rsa_public_precomputed_checked}
-	jmp 2113f
-2112:
+	jmp 2108f
+2107:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-2128:
+2122:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 2128b
-2113:
-	jmp 2111f
-2110:
+	jne 2122b
+2108:
+	jmp 2106f
+2105:
 	mov rdi, QWORD PTR [rsp+168]
 	mov r10, QWORD PTR [rsp+184]
 	xor eax, eax
 	xor r8d, r8d
-2129:
+2123:
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, r10
-	jne 2129b
-2111:
+	jne 2123b
+2106:
 21:
 	lea rsp, [rsp+296]
 	pxor xmm0, xmm0

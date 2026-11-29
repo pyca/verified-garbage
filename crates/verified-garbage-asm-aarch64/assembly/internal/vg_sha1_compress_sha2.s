@@ -22,7 +22,7 @@ vg_sha1_compress_sha2:
 	ldr w4, [x0, #16]
 	dup v1.4s, w4
 	dup s1, v1.s[0]
-22:
+21:
 	mov v16.16b, v0.16b
 	mov v17.16b, v1.16b
 	ldr q4, [x1, #0]
@@ -152,9 +152,7 @@ vg_sha1_compress_sha2:
 	str w4, [x0, #16]
 	add x1, x1, #64
 	sub x2, x2, #1
-	cbnz x2, 22b
-	b 21f
+	cbnz x2, 21b
 20:
-21:
 	ret
 	.p2align 6

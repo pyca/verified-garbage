@@ -15,49 +15,39 @@ pub(crate) unsafe extern "C" fn vg_keccak_absorb_scratch() {
 .inst 0x910000b4,0x91000035,0x91000056,0x91000077,0x91000098
 cbnz x22, 20f
 .inst 0xcb150309,0xd37ffd29
-cbnz x9, 22f
+cbnz x9, 21f
 .inst 0x91000260,0x910002a1,0x910002e2,0x91000303,0x91000284
 bl {vg_keccak_absorb_blocks}
 .inst 0xcb000309,0x8b0902f7,0x91000018
-b 23f
-22:
-23:
-b 21f
-20:
 21:
-cbz x24, 24f
-26:
+20:
+cbz x24, 22f
+23:
 .inst 0xd28000ea,0x8a0a02ca,0xd100230b,0xd37ffd6b,0xaa0b014a
-cbz x10, 27f
+cbz x10, 24f
 .inst 0x394002e9,0x8b16026a,0x3940014b,0xca0b0129,0x39000149,0x910006f7,0x910006d6,0xd1000718
 .inst 0xcb1502c9
-b 28f
-27:
+b 25f
+24:
 .inst 0xf94002e9,0x8b16026a,0xf940014b,0xca0b0129,0xf9000149,0x910022f7,0x910022d6,0xd1002318
 .inst 0xcb1502c9
-28:
-cbz x9, 29f
-b 210f
-29:
+25:
+cbz x9, 26f
+b 27f
+26:
 .inst 0xd2800016,0x91000260,0x91000281
 bl {vg_keccak_f1600}
-210:
-cbnz x22, 211f
+27:
+cbnz x22, 28f
 .inst 0xcb150309,0xd37ffd29
-cbnz x9, 213f
+cbnz x9, 29f
 .inst 0x91000260,0x910002a1,0x910002e2,0x91000303,0x91000284
 bl {vg_keccak_absorb_blocks}
 .inst 0xcb000309,0x8b0902f7,0x91000018
-b 214f
-213:
-214:
-b 212f
-211:
-212:
-cbnz x24, 26b
-b 25f
-24:
-25:
+29:
+28:
+cbnz x24, 23b
+22:
 .inst 0x910002c0,0xf9410293,0xf9410a95,0xf9410e96,0xf9411297,0xf9411698,0xf9410694,0xf84107fe
 .inst 0xd65f03c0
 .p2align 6",

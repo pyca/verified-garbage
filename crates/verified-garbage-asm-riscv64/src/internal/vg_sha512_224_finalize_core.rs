@@ -23,17 +23,15 @@ j 22f
 22:
 .base64 "AUOzg1NB"
 beqz t2, 23f
-25:
-.base64 "M45UASMAbgSFCv0T"
-bnez t2, 25b
-j 24f
-23:
 24:
-beqz s6, 26f
-j 27f
-26:
+.base64 "M45UASMAbgSFCv0T"
+bnez t2, 24b
+23:
+beqz s6, 25f
+j 26f
+25:
 .base64 "E1PaAxNegwMjiMQLE14DA6OIxAsTXoMCI4nECxNeAwKjicQLE16DASOKxAsTXgMBo4rECxNegwAji8QLE14DAKOLxAsTEzoAE16DAyOMxAsTXgMDo4zECxNegwIjjcQLE14DAqONxAsTXoMBI47ECxNeAwGjjsQLE16DACOPxAsTXgMAo4/ECw=="
-27:
+26:
 .base64 "k4UEBCaFBUbKhg=="
 call {vg_sha512_compress}
 .base64 "gUp9Gw=="

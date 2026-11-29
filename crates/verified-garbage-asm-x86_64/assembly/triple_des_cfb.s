@@ -119,7 +119,7 @@ vg_triple_des_cfb64_encrypt:
 	mov QWORD PTR [r9+512], rbp
 	test r13, r13
 	je 20f
-22:
+21:
 	mov rdi, r9
 	add rdi, 520
 	mov rsi, r9
@@ -134,10 +134,8 @@ vg_triple_des_cfb64_encrypt:
 	mov QWORD PTR [r9+512], rax
 	add r12, 8
 	sub r13, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+512]
 	mov QWORD PTR [rax], rbp
@@ -359,7 +357,7 @@ vg_triple_des_cfb64_encrypt_final:
 	mov QWORD PTR [r9+512], rbp
 	test r13, r13
 	je 20f
-22:
+21:
 	mov rdi, r9
 	add rdi, 520
 	mov rsi, r9
@@ -368,7 +366,7 @@ vg_triple_des_cfb64_encrypt_final:
 	call {vg_triple_des_encrypt_block}
 	mov r9, rdx
 	cmp r13, 8
-	jb 23f
+	jb 22f
 	mov rax, QWORD PTR [r12]
 	xor rax, QWORD PTR [r9+512]
 	mov QWORD PTR [r12], rax
@@ -376,11 +374,11 @@ vg_triple_des_cfb64_encrypt_final:
 	mov QWORD PTR [r9+512], rax
 	add r12, 8
 	sub r13, 8
-	jmp 24f
-23:
+	jmp 23f
+22:
 	mov rax, r9
 	add rax, 512
-25:
+24:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r12]
 	xor rcx, r10
@@ -388,12 +386,10 @@ vg_triple_des_cfb64_encrypt_final:
 	add rax, 1
 	add r12, 1
 	sub r13, 1
-	jne 25b
-24:
-	jne 22b
-	jmp 21f
+	jne 24b
+23:
+	jne 21b
 20:
-21:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+512]
 	mov QWORD PTR [rax], rbp
@@ -615,7 +611,7 @@ vg_triple_des_cfb64_decrypt_final:
 	mov QWORD PTR [r9+512], rbp
 	test r13, r13
 	je 20f
-22:
+21:
 	mov rdi, r9
 	add rdi, 520
 	mov rsi, r9
@@ -624,7 +620,7 @@ vg_triple_des_cfb64_decrypt_final:
 	call {vg_triple_des_encrypt_block}
 	mov r9, rdx
 	cmp r13, 8
-	jb 23f
+	jb 22f
 	mov rax, QWORD PTR [r12]
 	xor rax, QWORD PTR [r9+512]
 	mov QWORD PTR [r12], rax
@@ -633,11 +629,11 @@ vg_triple_des_cfb64_decrypt_final:
 	mov QWORD PTR [r9+512], rax
 	add r12, 8
 	sub r13, 8
-	jmp 24f
-23:
+	jmp 23f
+22:
 	mov rax, r9
 	add rax, 512
-25:
+24:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r12]
 	xor rcx, r10
@@ -645,12 +641,10 @@ vg_triple_des_cfb64_decrypt_final:
 	add rax, 1
 	add r12, 1
 	sub r13, 1
-	jne 25b
-24:
-	jne 22b
-	jmp 21f
+	jne 24b
+23:
+	jne 21b
 20:
-21:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+512]
 	mov QWORD PTR [rax], rbp
@@ -778,44 +772,42 @@ vg_triple_des_cfb64_decrypt_avx512:
 	add rax, rdx
 	mov rbx, QWORD PTR [rax]
 	mov QWORD PTR [rsi], rbx
-	jmp 21f
 20:
-21:
 	mov r15, rdi
 	mov r13, r9
 	mov r12, rdx
 	mov r14, rcx
 	test r14, r14
-	je 22f
-24:
+	je 21f
+22:
 	mov rcx, 256
 	cmp r14, 256
-	jb 25f
-	jmp 26f
-25:
+	jb 23f
+	jmp 24f
+23:
 	mov rcx, r14
-26:
+24:
 	mov rax, r9
 	add rax, 8
 	mov rbx, r12
 	mov r10, rcx
-27:
+25:
 	mov rbp, QWORD PTR [rbx]
 	mov QWORD PTR [rax], rbp
 	add rax, 8
 	add rbx, 8
 	sub rcx, 1
-	jne 27b
+	jne 25b
 	mov rax, r12
 	mov rbx, r9
 	mov rcx, r10
-28:
+26:
 	mov rbp, QWORD PTR [rbx]
 	mov QWORD PTR [rax], rbp
 	add rax, 8
 	add rbx, 8
 	sub rcx, 1
-	jne 28b
+	jne 26b
 	mov rdi, r15
 	mov rsi, r12
 	mov rdx, r10
@@ -823,23 +815,23 @@ vg_triple_des_cfb64_decrypt_avx512:
 	mov r9, r13
 	mov rcx, 256
 	cmp r14, 256
-	jb 29f
-	jmp 210f
-29:
+	jb 27f
+	jmp 28f
+27:
 	mov rcx, r14
-210:
+28:
 	mov rbx, r12
 	mov r10, rcx
 	mov rax, r9
 	add rax, 8
-211:
+29:
 	mov rbp, QWORD PTR [rbx]
 	xor rbp, QWORD PTR [rax]
 	mov QWORD PTR [rbx], rbp
 	add rax, 8
 	add rbx, 8
 	sub rcx, 1
-	jne 211b
+	jne 29b
 	mov rax, r10
 	shl rax, 3
 	add rax, r9
@@ -847,10 +839,8 @@ vg_triple_des_cfb64_decrypt_avx512:
 	mov QWORD PTR [r9], rbp
 	mov r12, rbx
 	sub r14, r10
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rbx, QWORD PTR [r9+2056]
 	mov rbp, QWORD PTR [r9+2064]
 	mov r12, QWORD PTR [r9+2072]
@@ -1012,44 +1002,42 @@ vg_triple_des_cfb64_decrypt_avx2:
 	add rax, rdx
 	mov rbx, QWORD PTR [rax]
 	mov QWORD PTR [rsi], rbx
-	jmp 21f
 20:
-21:
 	mov r15, rdi
 	mov r13, r9
 	mov r12, rdx
 	mov r14, rcx
 	test r14, r14
-	je 22f
-24:
+	je 21f
+22:
 	mov rcx, 256
 	cmp r14, 256
-	jb 25f
-	jmp 26f
-25:
+	jb 23f
+	jmp 24f
+23:
 	mov rcx, r14
-26:
+24:
 	mov rax, r9
 	add rax, 8
 	mov rbx, r12
 	mov r10, rcx
-27:
+25:
 	mov rbp, QWORD PTR [rbx]
 	mov QWORD PTR [rax], rbp
 	add rax, 8
 	add rbx, 8
 	sub rcx, 1
-	jne 27b
+	jne 25b
 	mov rax, r12
 	mov rbx, r9
 	mov rcx, r10
-28:
+26:
 	mov rbp, QWORD PTR [rbx]
 	mov QWORD PTR [rax], rbp
 	add rax, 8
 	add rbx, 8
 	sub rcx, 1
-	jne 28b
+	jne 26b
 	mov rdi, r15
 	mov rsi, r12
 	mov rdx, r10
@@ -1057,23 +1045,23 @@ vg_triple_des_cfb64_decrypt_avx2:
 	mov r9, r13
 	mov rcx, 256
 	cmp r14, 256
-	jb 29f
-	jmp 210f
-29:
+	jb 27f
+	jmp 28f
+27:
 	mov rcx, r14
-210:
+28:
 	mov rbx, r12
 	mov r10, rcx
 	mov rax, r9
 	add rax, 8
-211:
+29:
 	mov rbp, QWORD PTR [rbx]
 	xor rbp, QWORD PTR [rax]
 	mov QWORD PTR [rbx], rbp
 	add rax, 8
 	add rbx, 8
 	sub rcx, 1
-	jne 211b
+	jne 29b
 	mov rax, r10
 	shl rax, 3
 	add rax, r9
@@ -1081,10 +1069,8 @@ vg_triple_des_cfb64_decrypt_avx2:
 	mov QWORD PTR [r9], rbp
 	mov r12, rbx
 	sub r14, r10
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rbx, QWORD PTR [r9+2056]
 	mov rbp, QWORD PTR [r9+2064]
 	mov r12, QWORD PTR [r9+2072]
@@ -1246,44 +1232,42 @@ vg_triple_des_cfb64_decrypt:
 	add rax, rdx
 	mov rbx, QWORD PTR [rax]
 	mov QWORD PTR [rsi], rbx
-	jmp 21f
 20:
-21:
 	mov r15, rdi
 	mov r13, r9
 	mov r12, rdx
 	mov r14, rcx
 	test r14, r14
-	je 22f
-24:
+	je 21f
+22:
 	mov rcx, 256
 	cmp r14, 256
-	jb 25f
-	jmp 26f
-25:
+	jb 23f
+	jmp 24f
+23:
 	mov rcx, r14
-26:
+24:
 	mov rax, r9
 	add rax, 8
 	mov rbx, r12
 	mov r10, rcx
-27:
+25:
 	mov rbp, QWORD PTR [rbx]
 	mov QWORD PTR [rax], rbp
 	add rax, 8
 	add rbx, 8
 	sub rcx, 1
-	jne 27b
+	jne 25b
 	mov rax, r12
 	mov rbx, r9
 	mov rcx, r10
-28:
+26:
 	mov rbp, QWORD PTR [rbx]
 	mov QWORD PTR [rax], rbp
 	add rax, 8
 	add rbx, 8
 	sub rcx, 1
-	jne 28b
+	jne 26b
 	mov rdi, r15
 	mov rsi, r12
 	mov rdx, r10
@@ -1291,23 +1275,23 @@ vg_triple_des_cfb64_decrypt:
 	mov r9, r13
 	mov rcx, 256
 	cmp r14, 256
-	jb 29f
-	jmp 210f
-29:
+	jb 27f
+	jmp 28f
+27:
 	mov rcx, r14
-210:
+28:
 	mov rbx, r12
 	mov r10, rcx
 	mov rax, r9
 	add rax, 8
-211:
+29:
 	mov rbp, QWORD PTR [rbx]
 	xor rbp, QWORD PTR [rax]
 	mov QWORD PTR [rbx], rbp
 	add rax, 8
 	add rbx, 8
 	sub rcx, 1
-	jne 211b
+	jne 29b
 	mov rax, r10
 	shl rax, 3
 	add rax, r9
@@ -1315,10 +1299,8 @@ vg_triple_des_cfb64_decrypt:
 	mov QWORD PTR [r9], rbp
 	mov r12, rbx
 	sub r14, r10
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rbx, QWORD PTR [r9+2056]
 	mov rbp, QWORD PTR [r9+2064]
 	mov r12, QWORD PTR [r9+2072]

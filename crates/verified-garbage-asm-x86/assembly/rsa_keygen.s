@@ -15,7 +15,7 @@ vg_rsa_generate_init:
 	mov edx, DWORD PTR [esp+16]
 	cmp edx, 0
 	je 20f
-22:
+21:
 	movzx eax, BYTE PTR [ecx]
 	mov DWORD PTR [ebx+44], eax
 	mov eax, DWORD PTR [ebx+32]
@@ -35,10 +35,8 @@ vg_rsa_generate_init:
 	mov DWORD PTR [ebx+32], eax
 	add ecx, 1
 	sub edx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov eax, DWORD PTR [ebx+36]
 	cmp eax, 1
 	sbb ecx, ecx

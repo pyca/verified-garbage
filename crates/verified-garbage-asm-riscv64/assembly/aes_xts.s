@@ -105,14 +105,14 @@ vg_aes_xts_encrypt_unit:
 	beqz t2, 20f
 	add t3, s4, t1
 	addi t3, t3, -16
-22:
+21:
 	lbu t4, 0(t3)
 	lbu t5, 16(t3)
 	sb t5, 0(t3)
 	sb t4, 16(t3)
 	addi t3, t3, 1
 	addi t2, t2, -1
-	bnez t2, 22b
+	bnez t2, 21b
 	add a3, s4, t1
 	addi a3, a3, -16
 	addi a0, s1, 0
@@ -121,9 +121,7 @@ vg_aes_xts_encrypt_unit:
 	addi a4, zero, 1
 	addi a5, s6, 96
 	call {vg_aes_xts_encrypt}
-	j 21f
 20:
-21:
 	addi t0, s6, 39
 	andi t0, t0, -8
 	ld ra, 0(t0)

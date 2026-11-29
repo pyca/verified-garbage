@@ -18,7 +18,7 @@ vg_blake2s_compress:
 	sub x4, x27, x4
 	str x4, [x5, #48]
 	cbz x2, 20f
-22:
+21:
 	ldr w3, [x0, #0]
 	ldr w4, [x0, #4]
 	ldr w6, [x0, #8]
@@ -1389,10 +1389,8 @@ vg_blake2s_compress:
 	add x6, x6, x4
 	str x6, [x5, #40]
 	sub x2, x2, #1
-	cbnz x2, 22b
-	b 21f
+	cbnz x2, 21b
 20:
-21:
 	ldr x25, [x5, #0]
 	ldr x26, [x5, #8]
 	ldr x27, [x5, #16]

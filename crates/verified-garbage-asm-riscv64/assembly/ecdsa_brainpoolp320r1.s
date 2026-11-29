@@ -240,16 +240,14 @@ vg_ecdsa_brainpoolp320r1_verify:
 	addi t2, a5, 40
 	sub t2, t2, a2
 	beqz a2, 22f
-24:
+23:
 	lbu t1, 0(a1)
 	sb t1, 0(t2)
 	addi a1, a1, 1
 	addi t2, t2, 1
 	addi a2, a2, -1
-	bnez a2, 24b
-	j 23f
+	bnez a2, 23b
 22:
-23:
 21:
 	addi a1, a5, 0
 	addi a2, a3, 0
@@ -4878,7 +4876,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	ld t0, 216(s0)
 	sd t0, 736(s0)
 	addi s1, zero, 160
-25:
+24:
 	addi s1, s1, -1
 	srli t1, s1, 5
 	slli t1, t1, 3
@@ -6408,7 +6406,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	addi a2, zero, 704
 	addi a3, zero, 984
 	call {vg_brainpoolp320r1_add_mod_p}
-	bnez s1, 25b
+	bnez s1, 24b
 	call {vg_brainpoolp320r1_inv_mod_p}
 	addi a0, s0, 0
 	addi a1, zero, 744

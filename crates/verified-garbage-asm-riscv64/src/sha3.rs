@@ -23,31 +23,29 @@ pub(crate) unsafe extern "C" fn vg_sha3_224_update(state: *mut [u64; 25], pos: u
 .option arch, +m, +c
 .base64 "Noeyhi6GkwUACXlxioIjsBIAI7QiASO4MgEjvEIBI7BSAyO0YgMqia6JMoq2ijqL"
 beqz s6, 20f
-22:
+21:
 .base64 "swNJATPjQwETc3MAoU4zPtsBM2PDAZP+egA="
-beqz t1, 23f
+beqz t1, 22f
 .base64 "A8MKALMDSQEDzgMAM0PDASOAYwCFCgUKfRs="
-j 24f
-23:
-beqz t4, 25f
+j 23f
+22:
+beqz t4, 24f
 .base64 "A8MKAAPOGgAiDjNjwwEDzioAQg4zY8MBA846AGIOM2PDAYPOSgADzloAIg6z7s4BA85qAEIOs+7OAQPOegBiDrPuzgGCHjNj0wEDvgMAM0PDASOwYwChCiEKYRs="
-j 26f
-25:
-.base64 "A7MKAAO+AwAzQ8MBI7BjAKEKIQphGw=="
-26:
+j 25f
 24:
+.base64 "A7MKAAO+AwAzQ8MBI7BjAKEKIQphGw=="
+25:
+23:
 .base64 "MwM6QQ=="
-beqz t1, 27f
-j 28f
-27:
+beqz t1, 26f
+j 27f
+26:
 .base64 "AUoBcUqFioU="
 call {vg_keccak_f1600}
 .base64 "EwEBIA=="
-28:
-bnez s6, 22b
-j 21f
+27:
+bnez s6, 21b
 20:
-21:
 .base64 "UoWKgoOwAgADuYIAg7kCAQO6ggGDugICA7uCAkVhgUITAQG3CoMjMFMMIzRTDCM4UwwjPFMMIzBTDiM0Uw4jOFMOIzxTDiMwUxAjNFMQIzhTECM8UxAjMFMSIzRTEiM4UxIjPFMSIzBTFCM0UxQjOFMUIzxTFCMwUxYjNFMWIzhTFiM8UxYjMFMYIzRTGCM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGiMwUxwjNFMcIzhTHCM8UxwjMFMeIzRTHiM4Ux4jPFMeIzBTICM0UyAjOFMgIzxTICMwUyIjNFMiIzhTIiM8UyIjMFMkIzRTJCMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -104,31 +102,29 @@ pub(crate) unsafe extern "C" fn vg_sha3_256_update(state: *mut [u64; 25], pos: u
 .option arch, +m, +c
 .base64 "Noeyhi6GkwWACHlxioIjsBIAI7QiASO4MgEjvEIBI7BSAyO0YgMqia6JMoq2ijqL"
 beqz s6, 20f
-22:
+21:
 .base64 "swNJATPjQwETc3MAoU4zPtsBM2PDAZP+egA="
-beqz t1, 23f
+beqz t1, 22f
 .base64 "A8MKALMDSQEDzgMAM0PDASOAYwCFCgUKfRs="
-j 24f
-23:
-beqz t4, 25f
+j 23f
+22:
+beqz t4, 24f
 .base64 "A8MKAAPOGgAiDjNjwwEDzioAQg4zY8MBA846AGIOM2PDAYPOSgADzloAIg6z7s4BA85qAEIOs+7OAQPOegBiDrPuzgGCHjNj0wEDvgMAM0PDASOwYwChCiEKYRs="
-j 26f
-25:
-.base64 "A7MKAAO+AwAzQ8MBI7BjAKEKIQphGw=="
-26:
+j 25f
 24:
+.base64 "A7MKAAO+AwAzQ8MBI7BjAKEKIQphGw=="
+25:
+23:
 .base64 "MwM6QQ=="
-beqz t1, 27f
-j 28f
-27:
+beqz t1, 26f
+j 27f
+26:
 .base64 "AUoBcUqFioU="
 call {vg_keccak_f1600}
 .base64 "EwEBIA=="
-28:
-bnez s6, 22b
-j 21f
+27:
+bnez s6, 21b
 20:
-21:
 .base64 "UoWKgoOwAgADuYIAg7kCAQO6ggGDugICA7uCAkVhgUITAQG3CoMjMFMMIzRTDCM4UwwjPFMMIzBTDiM0Uw4jOFMOIzxTDiMwUxAjNFMQIzhTECM8UxAjMFMSIzRTEiM4UxIjPFMSIzBTFCM0UxQjOFMUIzxTFCMwUxYjNFMWIzhTFiM8UxYjMFMYIzRTGCM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGiMwUxwjNFMcIzhTHCM8UxwjMFMeIzRTHiM4Ux4jPFMeIzBTICM0UyAjOFMgIzxTICMwUyIjNFMiIzhTIiM8UyIjMFMkIzRTJCMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -185,31 +181,29 @@ pub(crate) unsafe extern "C" fn vg_sha3_384_update(state: *mut [u64; 25], pos: u
 .option arch, +m, +c
 .base64 "Noeyhi6GkwWABnlxioIjsBIAI7QiASO4MgEjvEIBI7BSAyO0YgMqia6JMoq2ijqL"
 beqz s6, 20f
-22:
+21:
 .base64 "swNJATPjQwETc3MAoU4zPtsBM2PDAZP+egA="
-beqz t1, 23f
+beqz t1, 22f
 .base64 "A8MKALMDSQEDzgMAM0PDASOAYwCFCgUKfRs="
-j 24f
-23:
-beqz t4, 25f
+j 23f
+22:
+beqz t4, 24f
 .base64 "A8MKAAPOGgAiDjNjwwEDzioAQg4zY8MBA846AGIOM2PDAYPOSgADzloAIg6z7s4BA85qAEIOs+7OAQPOegBiDrPuzgGCHjNj0wEDvgMAM0PDASOwYwChCiEKYRs="
-j 26f
-25:
-.base64 "A7MKAAO+AwAzQ8MBI7BjAKEKIQphGw=="
-26:
+j 25f
 24:
+.base64 "A7MKAAO+AwAzQ8MBI7BjAKEKIQphGw=="
+25:
+23:
 .base64 "MwM6QQ=="
-beqz t1, 27f
-j 28f
-27:
+beqz t1, 26f
+j 27f
+26:
 .base64 "AUoBcUqFioU="
 call {vg_keccak_f1600}
 .base64 "EwEBIA=="
-28:
-bnez s6, 22b
-j 21f
+27:
+bnez s6, 21b
 20:
-21:
 .base64 "UoWKgoOwAgADuYIAg7kCAQO6ggGDugICA7uCAkVhgUITAQG3CoMjMFMMIzRTDCM4UwwjPFMMIzBTDiM0Uw4jOFMOIzxTDiMwUxAjNFMQIzhTECM8UxAjMFMSIzRTEiM4UxIjPFMSIzBTFCM0UxQjOFMUIzxTFCMwUxYjNFMWIzhTFiM8UxYjMFMYIzRTGCM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGiMwUxwjNFMcIzhTHCM8UxwjMFMeIzRTHiM4Ux4jPFMeIzBTICM0UyAjOFMgIzxTICMwUyIjNFMiIzhTIiM8UyIjMFMkIzRTJCMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -266,31 +260,29 @@ pub(crate) unsafe extern "C" fn vg_sha3_512_update(state: *mut [u64; 25], pos: u
 .option arch, +m, +c
 .base64 "Noeyhi6GkwWABHlxioIjsBIAI7QiASO4MgEjvEIBI7BSAyO0YgMqia6JMoq2ijqL"
 beqz s6, 20f
-22:
+21:
 .base64 "swNJATPjQwETc3MAoU4zPtsBM2PDAZP+egA="
-beqz t1, 23f
+beqz t1, 22f
 .base64 "A8MKALMDSQEDzgMAM0PDASOAYwCFCgUKfRs="
-j 24f
-23:
-beqz t4, 25f
+j 23f
+22:
+beqz t4, 24f
 .base64 "A8MKAAPOGgAiDjNjwwEDzioAQg4zY8MBA846AGIOM2PDAYPOSgADzloAIg6z7s4BA85qAEIOs+7OAQPOegBiDrPuzgGCHjNj0wEDvgMAM0PDASOwYwChCiEKYRs="
-j 26f
-25:
-.base64 "A7MKAAO+AwAzQ8MBI7BjAKEKIQphGw=="
-26:
+j 25f
 24:
+.base64 "A7MKAAO+AwAzQ8MBI7BjAKEKIQphGw=="
+25:
+23:
 .base64 "MwM6QQ=="
-beqz t1, 27f
-j 28f
-27:
+beqz t1, 26f
+j 27f
+26:
 .base64 "AUoBcUqFioU="
 call {vg_keccak_f1600}
 .base64 "EwEBIA=="
-28:
-bnez s6, 22b
-j 21f
+27:
+bnez s6, 21b
 20:
-21:
 .base64 "UoWKgoOwAgADuYIAg7kCAQO6ggGDugICA7uCAkVhgUITAQG3CoMjMFMMIzRTDCM4UwwjPFMMIzBTDiM0Uw4jOFMOIzxTDiMwUxAjNFMQIzhTECM8UxAjMFMSIzRTEiM4UxIjPFMSIzBTFCM0UxQjOFMUIzxTFCMwUxYjNFMWIzhTFiM8UxYjMFMYIzRTGCM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGiMwUxwjNFMcIzhTHCM8UxwjMFMeIzRTHiM4Ux4jPFMeIzBTICM0UyAjOFMgIzxTICMwUyIjNFMiIzhTIiM8UyIjMFMkIzRTJCMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -347,31 +339,29 @@ pub(crate) unsafe extern "C" fn vg_shake128_update(state: *mut [u64; 25], pos: u
 .option arch, +m, +c
 .base64 "Noeyhi6GkwWACnlxioIjsBIAI7QiASO4MgEjvEIBI7BSAyO0YgMqia6JMoq2ijqL"
 beqz s6, 20f
-22:
+21:
 .base64 "swNJATPjQwETc3MAoU4zPtsBM2PDAZP+egA="
-beqz t1, 23f
+beqz t1, 22f
 .base64 "A8MKALMDSQEDzgMAM0PDASOAYwCFCgUKfRs="
-j 24f
-23:
-beqz t4, 25f
+j 23f
+22:
+beqz t4, 24f
 .base64 "A8MKAAPOGgAiDjNjwwEDzioAQg4zY8MBA846AGIOM2PDAYPOSgADzloAIg6z7s4BA85qAEIOs+7OAQPOegBiDrPuzgGCHjNj0wEDvgMAM0PDASOwYwChCiEKYRs="
-j 26f
-25:
-.base64 "A7MKAAO+AwAzQ8MBI7BjAKEKIQphGw=="
-26:
+j 25f
 24:
+.base64 "A7MKAAO+AwAzQ8MBI7BjAKEKIQphGw=="
+25:
+23:
 .base64 "MwM6QQ=="
-beqz t1, 27f
-j 28f
-27:
+beqz t1, 26f
+j 27f
+26:
 .base64 "AUoBcUqFioU="
 call {vg_keccak_f1600}
 .base64 "EwEBIA=="
-28:
-bnez s6, 22b
-j 21f
+27:
+bnez s6, 21b
 20:
-21:
 .base64 "UoWKgoOwAgADuYIAg7kCAQO6ggGDugICA7uCAkVhgUITAQG3CoMjMFMMIzRTDCM4UwwjPFMMIzBTDiM0Uw4jOFMOIzxTDiMwUxAjNFMQIzhTECM8UxAjMFMSIzRTEiM4UxIjPFMSIzBTFCM0UxQjOFMUIzxTFCMwUxYjNFMWIzhTFiM8UxYjMFMYIzRTGCM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGiMwUxwjNFMcIzhTHCM8UxwjMFMeIzRTHiM4Ux4jPFMeIzBTICM0UyAjOFMgIzxTICMwUyIjNFMiIzhTIiM8UyIjMFMkIzRTJCMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -422,31 +412,29 @@ pub(crate) unsafe extern "C" fn vg_shake128_squeeze(state: *mut [u64; 25], pos: 
 .option arch, +m, +c
 .base64 "Noeyhi6GkwWACnlxioIjsBIAI7QiASO4MgEjvEIBI7BSAyO0YgMqia6JMoq2ijqL"
 beqz s6, 20f
-22:
+21:
 .base64 "MwM6QQ=="
-beqz t1, 23f
-j 24f
-23:
+beqz t1, 22f
+j 23f
+22:
 .base64 "AUoBcUqFioU="
 call {vg_keccak_f1600}
 .base64 "EwEBIA=="
-24:
+23:
 .base64 "swNJATPjQwETc3MAoU4zPtsBM2PDAZP+egA="
-beqz t1, 25f
+beqz t1, 24f
 .base64 "swNJAQPDAwAjgGoAhQoFCn0b"
-j 26f
-25:
-beqz t4, 27f
+j 25f
+24:
+beqz t4, 26f
 .base64 "A7MDACOAagATXoMAo4DKARNeAwEjgcoBE16DAaOBygETXgMCI4LKAZNejgCjgtoBk14OASOD2gGTXo4Bo4PaAaEKIQphGw=="
-j 28f
-27:
-.base64 "A7MDACOwagChCiEKYRs="
-28:
+j 27f
 26:
-bnez s6, 22b
-j 21f
+.base64 "A7MDACOwagChCiEKYRs="
+27:
+25:
+bnez s6, 21b
 20:
-21:
 .base64 "UoWKgoOwAgADuYIAg7kCAQO6ggGDugICA7uCAkVhgUITAQG3CoMjMFMMIzRTDCM4UwwjPFMMIzBTDiM0Uw4jOFMOIzxTDiMwUxAjNFMQIzhTECM8UxAjMFMSIzRTEiM4UxIjPFMSIzBTFCM0UxQjOFMUIzxTFCMwUxYjNFMWIzhTFiM8UxYjMFMYIzRTGCM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGiMwUxwjNFMcIzhTHCM8UxwjMFMeIzRTHiM4Ux4jPFMeIzBTICM0UyAjOFMgIzxTICMwUyIjNFMiIzhTIiM8UyIjMFMkIzRTJCMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -497,31 +485,29 @@ pub(crate) unsafe extern "C" fn vg_shake256_squeeze(state: *mut [u64; 25], pos: 
 .option arch, +m, +c
 .base64 "Noeyhi6GkwWACHlxioIjsBIAI7QiASO4MgEjvEIBI7BSAyO0YgMqia6JMoq2ijqL"
 beqz s6, 20f
-22:
+21:
 .base64 "MwM6QQ=="
-beqz t1, 23f
-j 24f
-23:
+beqz t1, 22f
+j 23f
+22:
 .base64 "AUoBcUqFioU="
 call {vg_keccak_f1600}
 .base64 "EwEBIA=="
-24:
+23:
 .base64 "swNJATPjQwETc3MAoU4zPtsBM2PDAZP+egA="
-beqz t1, 25f
+beqz t1, 24f
 .base64 "swNJAQPDAwAjgGoAhQoFCn0b"
-j 26f
-25:
-beqz t4, 27f
+j 25f
+24:
+beqz t4, 26f
 .base64 "A7MDACOAagATXoMAo4DKARNeAwEjgcoBE16DAaOBygETXgMCI4LKAZNejgCjgtoBk14OASOD2gGTXo4Bo4PaAaEKIQphGw=="
-j 28f
-27:
-.base64 "A7MDACOwagChCiEKYRs="
-28:
+j 27f
 26:
-bnez s6, 22b
-j 21f
+.base64 "A7MDACOwagChCiEKYRs="
+27:
+25:
+bnez s6, 21b
 20:
-21:
 .base64 "UoWKgoOwAgADuYIAg7kCAQO6ggGDugICA7uCAkVhgUITAQG3CoMjMFMMIzRTDCM4UwwjPFMMIzBTDiM0Uw4jOFMOIzxTDiMwUxAjNFMQIzhTECM8UxAjMFMSIzRTEiM4UxIjPFMSIzBTFCM0UxQjOFMUIzxTFCMwUxYjNFMWIzhTFiM8UxYjMFMYIzRTGCM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGiMwUxwjNFMcIzhTHCM8UxwjMFMeIzRTHiM4Ux4jPFMeIzBTICM0UyAjOFMgIzxTICMwUyIjNFMiIzhTIiM8UyIjMFMkIzRTJCMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,

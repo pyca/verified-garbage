@@ -32,7 +32,7 @@ vg_sm4_cfb128_encrypt:
 	mov QWORD PTR [r9+776], rbp
 	test r8, r8
 	je 20f
-22:
+21:
 	mov rdi, r9
 	mov rsi, 390
 	call {vg_sm4_crypt_prepared}
@@ -48,10 +48,8 @@ vg_sm4_cfb128_encrypt:
 	mov QWORD PTR [r9+776], rax
 	add rdx, 16
 	sub r8, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+768]
 	mov QWORD PTR [rax], rbp
@@ -324,9 +322,7 @@ vg_sm4_cfb128_decrypt:
 	mov QWORD PTR [rsi], rbx
 	mov rbx, QWORD PTR [rax+8]
 	mov QWORD PTR [rsi+8], rbx
-	jmp 21f
 20:
-21:
 	mov rdx, rdx
 	mov r8, rcx
 	movabs r14, 71777214294589695
@@ -337,15 +333,15 @@ vg_sm4_cfb128_decrypt:
 	mov QWORD PTR [r9+400], r14
 	call {vg_sm4_table_encrypt}
 	test r8, r8
-	je 22f
-24:
+	je 21f
+22:
 	mov rcx, 16
 	cmp r8, 16
-	jb 25f
-	jmp 26f
-25:
+	jb 23f
+	jmp 24f
+23:
 	mov rcx, r8
-26:
+24:
 	mov rbp, QWORD PTR [r9+3184]
 	mov QWORD PTR [r9+768], rbp
 	mov rbp, QWORD PTR [r9+3192]
@@ -354,8 +350,8 @@ vg_sm4_cfb128_decrypt:
 	add rax, 784
 	mov rbx, rdx
 	sub rcx, 1
-	je 27f
-29:
+	je 25f
+26:
 	mov rbp, QWORD PTR [rbx]
 	mov QWORD PTR [rax], rbp
 	mov rbp, QWORD PTR [rbx+8]
@@ -363,10 +359,8 @@ vg_sm4_cfb128_decrypt:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 29b
-	jmp 28f
-27:
-28:
+	jne 26b
+25:
 	mov rbp, QWORD PTR [rbx]
 	mov QWORD PTR [r9+3184], rbp
 	mov rbp, QWORD PTR [rbx+8]
@@ -376,16 +370,16 @@ vg_sm4_cfb128_decrypt:
 	call {vg_sm4_crypt_prepared}
 	mov rcx, 16
 	cmp r8, 16
-	jb 210f
-	jmp 211f
-210:
+	jb 27f
+	jmp 28f
+27:
 	mov rcx, r8
-211:
+28:
 	mov rax, r9
 	add rax, 768
 	mov rbx, rdx
 	mov r10, rcx
-212:
+29:
 	mov rbp, QWORD PTR [rax]
 	xor rbp, QWORD PTR [rbx]
 	mov QWORD PTR [rbx], rbp
@@ -395,13 +389,11 @@ vg_sm4_cfb128_decrypt:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 212b
+	jne 29b
 	mov rdx, rbx
 	sub r8, r10
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rbx, QWORD PTR [r9+3136]
 	mov rbp, QWORD PTR [r9+3144]
 	mov r12, QWORD PTR [r9+3152]
@@ -672,12 +664,12 @@ vg_sm4_cfb128_encrypt_final:
 	mov QWORD PTR [r9+776], rbp
 	test r8, r8
 	je 20f
-22:
+21:
 	mov rdi, r9
 	mov rsi, 390
 	call {vg_sm4_crypt_prepared}
 	cmp r8, 16
-	jb 23f
+	jb 22f
 	mov rax, QWORD PTR [rdx]
 	xor rax, QWORD PTR [r9+768]
 	mov QWORD PTR [rdx], rax
@@ -690,11 +682,11 @@ vg_sm4_cfb128_encrypt_final:
 	mov QWORD PTR [r9+776], rax
 	add rdx, 16
 	sub r8, 16
-	jmp 24f
-23:
+	jmp 23f
+22:
 	mov rax, r9
 	add rax, 768
-25:
+24:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [rdx]
 	xor rcx, r10
@@ -702,12 +694,10 @@ vg_sm4_cfb128_encrypt_final:
 	add rax, 1
 	add rdx, 1
 	sub r8, 1
-	jne 25b
-24:
-	jne 22b
-	jmp 21f
+	jne 24b
+23:
+	jne 21b
 20:
-21:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+768]
 	mov QWORD PTR [rax], rbp
@@ -983,12 +973,12 @@ vg_sm4_cfb128_decrypt_final:
 	mov QWORD PTR [r9+776], rbp
 	test r8, r8
 	je 20f
-22:
+21:
 	mov rdi, r9
 	mov rsi, 390
 	call {vg_sm4_crypt_prepared}
 	cmp r8, 16
-	jb 23f
+	jb 22f
 	mov rax, QWORD PTR [rdx]
 	xor rax, QWORD PTR [r9+768]
 	mov QWORD PTR [rdx], rax
@@ -1003,11 +993,11 @@ vg_sm4_cfb128_decrypt_final:
 	mov QWORD PTR [r9+776], rax
 	add rdx, 16
 	sub r8, 16
-	jmp 24f
-23:
+	jmp 23f
+22:
 	mov rax, r9
 	add rax, 768
-25:
+24:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [rdx]
 	xor rcx, r10
@@ -1015,12 +1005,10 @@ vg_sm4_cfb128_decrypt_final:
 	add rax, 1
 	add rdx, 1
 	sub r8, 1
-	jne 25b
-24:
-	jne 22b
-	jmp 21f
+	jne 24b
+23:
+	jne 21b
 20:
-21:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+768]
 	mov QWORD PTR [rax], rbp

@@ -57,7 +57,7 @@ vg_aes_ecb_encrypt_vaes:
 	add r10, rdi
 	cmp rcx, 16
 	jb 20f
-22:
+21:
 	vmovdqu ymm0, YMMWORD PTR [rdx]
 	vmovdqu ymm1, YMMWORD PTR [rdx+32]
 	vmovdqu ymm2, YMMWORD PTR [rdx+64]
@@ -157,7 +157,7 @@ vg_aes_ecb_encrypt_vaes:
 	vaesenc ymm6, ymm6, ymm8
 	vaesenc ymm7, ymm7, ymm8
 	cmp rsi, 10
-	je 23f
+	je 22f
 	vbroadcasti128 ymm8, XMMWORD PTR [rdi+160]
 	vaesenc ymm0, ymm0, ymm8
 	vaesenc ymm1, ymm1, ymm8
@@ -177,7 +177,7 @@ vg_aes_ecb_encrypt_vaes:
 	vaesenc ymm6, ymm6, ymm8
 	vaesenc ymm7, ymm7, ymm8
 	cmp rsi, 12
-	je 25f
+	je 23f
 	vbroadcasti128 ymm8, XMMWORD PTR [rdi+192]
 	vaesenc ymm0, ymm0, ymm8
 	vaesenc ymm1, ymm1, ymm8
@@ -196,12 +196,8 @@ vg_aes_ecb_encrypt_vaes:
 	vaesenc ymm5, ymm5, ymm8
 	vaesenc ymm6, ymm6, ymm8
 	vaesenc ymm7, ymm7, ymm8
-	jmp 26f
-25:
-26:
-	jmp 24f
 23:
-24:
+22:
 	vbroadcasti128 ymm8, XMMWORD PTR [r10]
 	vaesenclast ymm0, ymm0, ymm8
 	vaesenclast ymm1, ymm1, ymm8
@@ -222,14 +218,12 @@ vg_aes_ecb_encrypt_vaes:
 	add rdx, 256
 	sub rcx, 16
 	cmp rcx, 16
-	jae 22b
-	jmp 21f
+	jae 21b
 20:
-21:
 	vzeroupper
 	cmp rcx, 8
-	jb 27f
-29:
+	jb 24f
+25:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+16]
 	movdqu xmm2, XMMWORD PTR [rdx+32]
@@ -329,7 +323,7 @@ vg_aes_ecb_encrypt_vaes:
 	aesenc xmm6, xmm8
 	aesenc xmm7, xmm8
 	cmp rsi, 10
-	je 210f
+	je 26f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -349,7 +343,7 @@ vg_aes_ecb_encrypt_vaes:
 	aesenc xmm6, xmm8
 	aesenc xmm7, xmm8
 	cmp rsi, 12
-	je 212f
+	je 27f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -368,12 +362,8 @@ vg_aes_ecb_encrypt_vaes:
 	aesenc xmm5, xmm8
 	aesenc xmm6, xmm8
 	aesenc xmm7, xmm8
-	jmp 213f
-212:
-213:
-	jmp 211f
-210:
-211:
+27:
+26:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -394,13 +384,11 @@ vg_aes_ecb_encrypt_vaes:
 	add rdx, 128
 	sub rcx, 8
 	cmp rcx, 8
-	jae 29b
-	jmp 28f
-27:
-28:
+	jae 25b
+24:
 	test rcx, rcx
-	je 214f
-216:
+	je 28f
+29:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm8, XMMWORD PTR [rdi]
 	pxor xmm0, xmm8
@@ -423,32 +411,26 @@ vg_aes_ecb_encrypt_vaes:
 	movdqu xmm8, XMMWORD PTR [rdi+144]
 	aesenc xmm0, xmm8
 	cmp rsi, 10
-	je 217f
+	je 210f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+176]
 	aesenc xmm0, xmm8
 	cmp rsi, 12
-	je 219f
+	je 211f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
-	jmp 220f
-219:
-220:
-	jmp 218f
-217:
-218:
+211:
+210:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	movdqu XMMWORD PTR [rdx], xmm0
 	add rdx, 16
 	sub rcx, 1
-	jne 216b
-	jmp 215f
-214:
-215:
+	jne 29b
+28:
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -530,7 +512,7 @@ vg_aes_ecb_encrypt_aesni:
 	add r10, rdi
 	cmp rcx, 8
 	jb 20f
-22:
+21:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+16]
 	movdqu xmm2, XMMWORD PTR [rdx+32]
@@ -630,7 +612,7 @@ vg_aes_ecb_encrypt_aesni:
 	aesenc xmm6, xmm8
 	aesenc xmm7, xmm8
 	cmp rsi, 10
-	je 23f
+	je 22f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -650,7 +632,7 @@ vg_aes_ecb_encrypt_aesni:
 	aesenc xmm6, xmm8
 	aesenc xmm7, xmm8
 	cmp rsi, 12
-	je 25f
+	je 23f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
@@ -669,12 +651,8 @@ vg_aes_ecb_encrypt_aesni:
 	aesenc xmm5, xmm8
 	aesenc xmm6, xmm8
 	aesenc xmm7, xmm8
-	jmp 26f
-25:
-26:
-	jmp 24f
 23:
-24:
+22:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -695,13 +673,11 @@ vg_aes_ecb_encrypt_aesni:
 	add rdx, 128
 	sub rcx, 8
 	cmp rcx, 8
-	jae 22b
-	jmp 21f
+	jae 21b
 20:
-21:
 	test rcx, rcx
-	je 27f
-29:
+	je 24f
+25:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm8, XMMWORD PTR [rdi]
 	pxor xmm0, xmm8
@@ -724,32 +700,26 @@ vg_aes_ecb_encrypt_aesni:
 	movdqu xmm8, XMMWORD PTR [rdi+144]
 	aesenc xmm0, xmm8
 	cmp rsi, 10
-	je 210f
+	je 26f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+176]
 	aesenc xmm0, xmm8
 	cmp rsi, 12
-	je 212f
+	je 27f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
-	jmp 213f
-212:
-213:
-	jmp 211f
-210:
-211:
+27:
+26:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	movdqu XMMWORD PTR [rdx], xmm0
 	add rdx, 16
 	sub rcx, 1
-	jne 29b
-	jmp 28f
-27:
-28:
+	jne 25b
+24:
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

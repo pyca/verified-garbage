@@ -14,76 +14,70 @@ pub(crate) unsafe extern "sysv64" fn vg_triple_des_ecb_encrypt_scratch() {
         r#".base64 "SIH6gAAAAA=="
 jb 20f
 .base64 "SImZ+AMAAEyJofADAABMianoAwAA"
-22:
+21:
 call {vg_triple_des_transpose_128}
 .base64 "SMfD/////2ZMD277ZkUPbP9Jx8MDAAAA"
-23:
+22:
 .base64 "SYP7Aw=="
-je 24f
+je 23f
 .base64 "SYP7Ag=="
-je 26f
+je 25f
 .base64 "SYn4SYHAAAEAAEnHwQgAAAA="
-jmp 27f
-26:
-.base64 "SYn4SYHA+AAAAEnHwfj///8="
-27:
-jmp 25f
-24:
-.base64 "SYn4SYPAAEnHwQgAAAA="
+jmp 26f
 25:
+.base64 "SYn4SYHA+AAAAEnHwfj///8="
+26:
+jmp 24f
+23:
+.base64 "SYn4SYPAAEnHwQgAAAA="
+24:
 .base64 "ScfCEAAAAEmJ9EmDxBBJifU="
 call {vg_triple_des_rounds_128}
-jne 23b
+jne 22b
 call {vg_triple_des_transpose_128}
 .base64 "SIHGAAQAAEiB6oAAAABIgfqAAAAA"
-jae 22b
+jae 21b
 .base64 "SIuZ+AMAAEyLofADAABMi6noAwAA"
-jmp 21f
 20:
-21:
 .base64 "SImZQAIAAEiJqUgCAABMiaFQAgAATImpWAIAAEyJsWACAABMibloAgAASIm5cAIAAEiJsXgCAABIiZGAAgAASIP6AA=="
-je 28f
-210:
+je 27f
+28:
 .base64 "SIuBgAIAAEiD+EA="
-jb 211f
+jb 29f
 .base64 "SMfAQAAAAA=="
-jmp 212f
-211:
-212:
+29:
 .base64 "SImBiAIAAEyLgXACAABMi4l4AgAATIuRgAIAAEyLmYgCAABMic5Iic9Ig8dATIna"
-213:
+210:
 .base64 "SIsGSIkHSIPGCEiDxwhIg+oB"
-jne 213b
+jne 210b
 .base64 "TImBcAIAAEyJiXgCAABMiZGAAgAATImZiAIAAA=="
 call {vg_triple_des_transpose_64}
 .base64 "SMfAAwAAAEiJgagCAAA="
-214:
+211:
 .base64 "SIuBqAIAAEiD+AM="
-je 215f
+je 212f
 .base64 "SIP4Ag=="
-je 217f
+je 214f
 .base64 "SIuRcAIAAEiBwgABAABIiZGQAgAASMfCCAAAAEiJkZgCAAA="
-jmp 218f
-217:
+jmp 215f
+214:
 .base64 "SIuRcAIAAEiBwvgAAABIiZGQAgAASMfC+P///0iJkZgCAAA="
-218:
-jmp 216f
 215:
+jmp 213f
+212:
 .base64 "SIuRcAIAAEiDwgBIiZGQAgAASMfCCAAAAEiJkZgCAAA="
-216:
+213:
 .base64 "SMfACAAAAEiJgaACAAA="
 call {vg_triple_des_rounds_64}
-jne 214b
+jne 211b
 call {vg_triple_des_transpose_64}
 .base64 "TIuBcAIAAEyLiXgCAABMi5GAAgAATIuZiAIAAEyJzkiJz0iDx0BMido="
-219:
+216:
 .base64 "SIsHSIkGSIPGCEiDxwhIg+oB"
-jne 219b
+jne 216b
 .base64 "TImBcAIAAEiJsXgCAABMidBMKdhIiYGAAgAA"
-jne 210b
-jmp 29f
-28:
-29:
+jne 28b
+27:
 .base64 "SIuZQAIAAEiLqUgCAABMi6FQAgAATIupWAIAAEyLsWACAABMi7loAgAAww=="
 .p2align 6"#,
         vg_triple_des_transpose_128 = sym crate::triple_des::vg_triple_des_transpose_128::vg_triple_des_transpose_128,

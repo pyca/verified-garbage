@@ -28,7 +28,7 @@ vg_sm4_ofb:
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
 	beq %cr0, 20f
-22:
+21:
 	lwz %r8, 3248(%r5)
 	stw %r8, 768(%r5)
 	lwz %r8, 3252(%r5)
@@ -65,10 +65,8 @@ vg_sm4_ofb:
 	addi %r31, %r31, 16
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	or %r31, %r29, %r29
 	lwz %r8, 3248(%r5)
 	stw %r8, 0(%r31)
@@ -216,7 +214,7 @@ vg_sm4_ofb_final:
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
 	beq %cr0, 20f
-22:
+21:
 	lwz %r8, 3248(%r5)
 	stw %r8, 768(%r5)
 	lwz %r8, 3252(%r5)
@@ -228,7 +226,7 @@ vg_sm4_ofb_final:
 	bl {vg_sm4_serial_encrypt}
 	rldicl %r8, %r30, 60, 4
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 23f
+	beq %cr0, 22f
 	lwz %r8, 768(%r5)
 	stw %r8, 3248(%r5)
 	lwz %r8, 772(%r5)
@@ -255,8 +253,8 @@ vg_sm4_ofb_final:
 	stw %r8, 12(%r31)
 	addi %r31, %r31, 16
 	addi %r30, %r30, -16
-	b 24f
-23:
+	b 23f
+22:
 	lwz %r8, 768(%r5)
 	stw %r8, 3248(%r5)
 	lwz %r8, 772(%r5)
@@ -266,7 +264,7 @@ vg_sm4_ofb_final:
 	lwz %r8, 780(%r5)
 	stw %r8, 3260(%r5)
 	addi %r8, %r5, 768
-25:
+24:
 	lbz %r9, 0(%r31)
 	lbz %r10, 0(%r8)
 	xor %r9, %r9, %r10
@@ -275,13 +273,11 @@ vg_sm4_ofb_final:
 	addi %r31, %r31, 1
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 25b
-24:
+	bne %cr0, 24b
+23:
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	or %r31, %r29, %r29
 	lwz %r8, 3248(%r5)
 	stw %r8, 0(%r31)

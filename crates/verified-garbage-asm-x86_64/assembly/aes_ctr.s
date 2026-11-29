@@ -19,7 +19,7 @@ vg_aes_ctr_vaes:
 	mov r15, r9
 	test r14, r14
 	je 20f
-22:
+21:
 	mov eax, DWORD PTR [r12+12]
 	bswap eax
 	movabs rcx, 4294967296
@@ -40,9 +40,9 @@ vg_aes_ctr_vaes:
 	add r13, rax
 	mov eax, DWORD PTR [r12+12]
 	test eax, eax
-	je 23f
-	jmp 24f
-23:
+	je 22f
+	jmp 23f
+22:
 	mov rax, QWORD PTR [r12+8]
 	bswap rax
 	mov rcx, QWORD PTR [r12]
@@ -54,12 +54,10 @@ vg_aes_ctr_vaes:
 	bswap rcx
 	mov QWORD PTR [r12+8], rax
 	mov QWORD PTR [r12], rcx
-24:
+23:
 	test r14, r14
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r15+2064]
 	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
@@ -136,7 +134,7 @@ vg_aes_ctr_final_vaes:
 	call {vg_aes_ctr_vaes_core}
 	mov rax, QWORD PTR [rsp+8]
 	add rax, 48
-22:
+21:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r13]
 	xor rcx, r10
@@ -144,10 +142,8 @@ vg_aes_ctr_final_vaes:
 	add rax, 1
 	add r13, 1
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rax, QWORD PTR [rsp+8]
 	mov rbx, QWORD PTR [rax]
 	mov rbp, QWORD PTR [rax+8]
@@ -208,7 +204,7 @@ vg_aes_ctr_aesni:
 	mov r15, r9
 	test r14, r14
 	je 20f
-22:
+21:
 	mov eax, DWORD PTR [r12+12]
 	bswap eax
 	movabs rcx, 4294967296
@@ -229,9 +225,9 @@ vg_aes_ctr_aesni:
 	add r13, rax
 	mov eax, DWORD PTR [r12+12]
 	test eax, eax
-	je 23f
-	jmp 24f
-23:
+	je 22f
+	jmp 23f
+22:
 	mov rax, QWORD PTR [r12+8]
 	bswap rax
 	mov rcx, QWORD PTR [r12]
@@ -243,12 +239,10 @@ vg_aes_ctr_aesni:
 	bswap rcx
 	mov QWORD PTR [r12+8], rax
 	mov QWORD PTR [r12], rcx
-24:
+23:
 	test r14, r14
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r15+2064]
 	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
@@ -325,7 +319,7 @@ vg_aes_ctr_final_aesni:
 	call {vg_aes_ctr_aesni_core}
 	mov rax, QWORD PTR [rsp+8]
 	add rax, 48
-22:
+21:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r13]
 	xor rcx, r10
@@ -333,10 +327,8 @@ vg_aes_ctr_final_aesni:
 	add rax, 1
 	add r13, 1
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rax, QWORD PTR [rsp+8]
 	mov rbx, QWORD PTR [rax]
 	mov rbp, QWORD PTR [rax+8]
@@ -399,7 +391,7 @@ vg_aes_ctr:
 	mov r15, r9
 	test r14, r14
 	je 20f
-22:
+21:
 	mov eax, DWORD PTR [r12+12]
 	bswap eax
 	movabs rcx, 4294967296
@@ -420,9 +412,9 @@ vg_aes_ctr:
 	add r13, rax
 	mov eax, DWORD PTR [r12+12]
 	test eax, eax
-	je 23f
-	jmp 24f
-23:
+	je 22f
+	jmp 23f
+22:
 	mov rax, QWORD PTR [r12+8]
 	bswap rax
 	mov rcx, QWORD PTR [r12]
@@ -434,12 +426,10 @@ vg_aes_ctr:
 	bswap rcx
 	mov QWORD PTR [r12+8], rax
 	mov QWORD PTR [r12], rcx
-24:
+23:
 	test r14, r14
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r15+2064]
 	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
@@ -516,7 +506,7 @@ vg_aes_ctr_final:
 	call {vg_aes_ctr_core}
 	mov rax, QWORD PTR [rsp+8]
 	add rax, 48
-22:
+21:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r13]
 	xor rcx, r10
@@ -524,10 +514,8 @@ vg_aes_ctr_final:
 	add rax, 1
 	add r13, 1
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rax, QWORD PTR [rsp+8]
 	mov rbx, QWORD PTR [rax]
 	mov rbp, QWORD PTR [rax+8]

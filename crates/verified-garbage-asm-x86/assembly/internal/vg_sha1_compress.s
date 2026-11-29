@@ -17,7 +17,7 @@ vg_sha1_compress:
 	mov DWORD PTR [ebp+84], ecx
 	test ecx, ecx
 	je 20f
-22:
+21:
 	mov edi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [edi]
 	mov ebx, DWORD PTR [edi+4]
@@ -1369,10 +1369,8 @@ vg_sha1_compress:
 	mov eax, DWORD PTR [ebp+84]
 	sub eax, 1
 	mov DWORD PTR [ebp+84], eax
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov ebx, DWORD PTR [ebp+64]
 	mov esi, DWORD PTR [ebp+68]
 	mov edi, DWORD PTR [ebp+72]

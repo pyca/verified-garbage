@@ -260,18 +260,18 @@ vg_sm4_ecb_encrypt:
 	call {vg_sm4_table_encrypt}
 	test r8, r8
 	je 20f
-22:
+21:
 	mov rcx, 16
 	cmp r8, 16
-	jb 23f
-	jmp 24f
-23:
+	jb 22f
+	jmp 23f
+22:
 	mov rcx, r8
-24:
+23:
 	mov rax, rdx
 	mov rbx, r9
 	add rbx, 768
-25:
+24:
 	mov rbp, QWORD PTR [rax]
 	mov QWORD PTR [rbx], rbp
 	mov rbp, QWORD PTR [rax+8]
@@ -279,7 +279,7 @@ vg_sm4_ecb_encrypt:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 25b
+	jne 24b
 	mov rbx, QWORD PTR [r9+3072]
 	mov rbp, QWORD PTR [r9+3080]
 	mov r12, QWORD PTR [r9+3088]
@@ -293,15 +293,15 @@ vg_sm4_ecb_encrypt:
 	add rdi, 3072
 	mov rcx, 16
 	cmp r8, 16
-	jb 26f
-	jmp 27f
-26:
+	jb 25f
+	jmp 26f
+25:
 	mov rcx, r8
-27:
+26:
 	mov rax, r9
 	add rax, 768
 	mov rbx, rdx
-28:
+27:
 	mov rbp, QWORD PTR [rax]
 	mov QWORD PTR [rbx], rbp
 	mov rbp, QWORD PTR [rax+8]
@@ -309,19 +309,17 @@ vg_sm4_ecb_encrypt:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 28b
+	jne 27b
 	cmp r8, 16
-	jb 29f
+	jb 28f
 	add rdx, 256
 	sub r8, 16
-	jmp 210f
-29:
+	jmp 29f
+28:
 	sub r8, r8
-210:
-	jne 22b
-	jmp 21f
+29:
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r9+3072]
 	mov rbp, QWORD PTR [r9+3080]
 	mov r12, QWORD PTR [r9+3088]
@@ -582,18 +580,18 @@ vg_sm4_ecb_decrypt:
 	call {vg_sm4_table_decrypt}
 	test r8, r8
 	je 20f
-22:
+21:
 	mov rcx, 16
 	cmp r8, 16
-	jb 23f
-	jmp 24f
-23:
+	jb 22f
+	jmp 23f
+22:
 	mov rcx, r8
-24:
+23:
 	mov rax, rdx
 	mov rbx, r9
 	add rbx, 768
-25:
+24:
 	mov rbp, QWORD PTR [rax]
 	mov QWORD PTR [rbx], rbp
 	mov rbp, QWORD PTR [rax+8]
@@ -601,7 +599,7 @@ vg_sm4_ecb_decrypt:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 25b
+	jne 24b
 	mov rbx, QWORD PTR [r9+3072]
 	mov rbp, QWORD PTR [r9+3080]
 	mov r12, QWORD PTR [r9+3088]
@@ -615,15 +613,15 @@ vg_sm4_ecb_decrypt:
 	add rdi, 3072
 	mov rcx, 16
 	cmp r8, 16
-	jb 26f
-	jmp 27f
-26:
+	jb 25f
+	jmp 26f
+25:
 	mov rcx, r8
-27:
+26:
 	mov rax, r9
 	add rax, 768
 	mov rbx, rdx
-28:
+27:
 	mov rbp, QWORD PTR [rax]
 	mov QWORD PTR [rbx], rbp
 	mov rbp, QWORD PTR [rax+8]
@@ -631,19 +629,17 @@ vg_sm4_ecb_decrypt:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 28b
+	jne 27b
 	cmp r8, 16
-	jb 29f
+	jb 28f
 	add rdx, 256
 	sub r8, 16
-	jmp 210f
-29:
+	jmp 29f
+28:
 	sub r8, r8
-210:
-	jne 22b
-	jmp 21f
+29:
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r9+3072]
 	mov rbp, QWORD PTR [r9+3080]
 	mov r12, QWORD PTR [r9+3088]

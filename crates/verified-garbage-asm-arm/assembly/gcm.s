@@ -124,35 +124,35 @@ vg_aes_gcm_seal:
 	cmp r5, #0
 	beq 22f
 	cmp r6, #0
-	beq 24f
+	beq 23f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 26f
-	b 27f
-26:
+	beq 24f
+	b 25f
+24:
 	mov r3, r5
-27:
+25:
 	add r2, r10, #32
 	add r2, r2, r6
 	mov r1, r4
 	add r4, r4, r3
 	sub r5, r5, r3
 	add r6, r6, r3
-28:
+26:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 28b
+	bne 26b
 	cmp r6, #16
-	beq 29f
-	b 210f
-29:
+	beq 27f
+	b 28f
+27:
 	add r0, r9, #240
 	add r1, r10, #0
 	add r2, r10, #32
@@ -161,10 +161,8 @@ vg_aes_gcm_seal:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-210:
-	b 25f
-24:
-25:
+28:
+23:
 	mov r2, r4
 	lsr r3, r5, #4
 	and r12, r5, #15
@@ -172,37 +170,31 @@ vg_aes_gcm_seal:
 	add r4, r4, r0
 	mov r5, r12
 	cmp r3, #0
-	beq 211f
+	beq 29f
 	add r0, r9, #240
 	add r1, r10, #0
 	add r12, r11, #512
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 212f
-211:
-212:
+29:
 	cmp r5, #0
-	beq 213f
+	beq 210f
 	mov r1, r4
 	add r2, r10, #32
 	mov r3, r5
-215:
+211:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 215b
-	b 214f
-213:
-214:
-	b 23f
+	bne 211b
+210:
 22:
-23:
 	and r6, r7, #15
 	cmp r6, #0
-	beq 216f
+	beq 212f
 	mov r12, #0
 	str r12, [r11, #96]
 	str r12, [r11, #100]
@@ -211,13 +203,13 @@ vg_aes_gcm_seal:
 	add r1, r10, #32
 	add r2, r11, #96
 	mov r3, r6
-218:
+213:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 218b
+	bne 213b
 	add r0, r9, #240
 	add r1, r10, #0
 	add r2, r11, #96
@@ -226,9 +218,7 @@ vg_aes_gcm_seal:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 217f
-216:
-217:
+212:
 	mov r4, #0
 	mov r5, #0
 	mov r6, r7
@@ -286,37 +276,37 @@ vg_aes_gcm_seal:
 	ldr r5, [sp, #4]
 	mov r6, #0
 	cmp r5, #0
-	beq 219f
+	beq 214f
 	cmp r6, #0
-	beq 221f
+	beq 215f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 223f
-	b 224f
-223:
+	beq 216f
+	b 217f
+216:
 	mov r3, r5
-224:
+217:
 	add r2, r10, #32
 	add r2, r2, r6
 	mov r1, r4
 	add r4, r4, r3
 	sub r5, r5, r3
 	add r6, r6, r3
-225:
+218:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 225b
+	bne 218b
 	cmp r6, #16
-	beq 226f
-	b 227f
-226:
+	beq 219f
+	b 220f
+219:
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r10, #32
@@ -325,10 +315,8 @@ vg_aes_gcm_seal:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-227:
-	b 222f
-221:
-222:
+220:
+215:
 	mov r2, r4
 	lsr r3, r5, #4
 	and r12, r5, #15
@@ -336,38 +324,32 @@ vg_aes_gcm_seal:
 	add r4, r4, r0
 	mov r5, r12
 	cmp r3, #0
-	beq 228f
+	beq 221f
 	add r0, r9, #240
 	add r1, r10, #16
 	add r12, r11, #512
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 229f
-228:
-229:
+221:
 	cmp r5, #0
-	beq 230f
+	beq 222f
 	mov r1, r4
 	add r2, r10, #32
 	mov r3, r5
-232:
+223:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 232b
-	b 231f
-230:
-231:
-	b 220f
-219:
-220:
+	bne 223b
+222:
+214:
 	ldr r6, [sp, #4]
 	and r6, r6, #15
 	cmp r6, #0
-	beq 233f
+	beq 224f
 	mov r12, #0
 	str r12, [r11, #96]
 	str r12, [r11, #100]
@@ -376,13 +358,13 @@ vg_aes_gcm_seal:
 	add r1, r10, #32
 	add r2, r11, #96
 	mov r3, r6
-235:
+225:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 235b
+	bne 225b
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r11, #96
@@ -391,33 +373,31 @@ vg_aes_gcm_seal:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 234f
-233:
-234:
+224:
 	ldr r4, [sp, #8]
 	ldr r5, [sp, #12]
 	mov r6, #0
 	cmp r5, #0
-	beq 236f
+	beq 226f
 	cmp r6, #0
-	beq 238f
+	beq 227f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 240f
-	b 241f
-240:
+	beq 228f
+	b 229f
+228:
 	mov r3, r5
-241:
+229:
 	add r1, r10, #64
 	add r1, r1, r6
 	mov r2, r4
 	add r4, r4, r3
 	sub r5, r5, r3
-242:
+230:
 	ldrb r12, [r2, #0]
 	ldrb r0, [r1, #0]
 	eor r12, r12, r0
@@ -425,10 +405,8 @@ vg_aes_gcm_seal:
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 242b
-	b 239f
-238:
-239:
+	bne 230b
+227:
 	mov r3, r4
 	lsr r12, r5, #4
 	and r0, r5, #15
@@ -436,7 +414,7 @@ vg_aes_gcm_seal:
 	add r4, r4, r1
 	mov r5, r0
 	cmp r12, #0
-	beq 243f
+	beq 231f
 	mov r0, r9
 	mov r1, r8
 	add r2, r10, #48
@@ -445,11 +423,9 @@ vg_aes_gcm_seal:
 	push {r12, lr}
 	bl {vg_aes_ctr32_to}
 	ldr r12, [sp], #8
-	b 244f
-243:
-244:
+231:
 	cmp r5, #0
-	beq 245f
+	beq 232f
 	mov r12, #0
 	str r12, [r10, #64]
 	str r12, [r10, #68]
@@ -467,7 +443,7 @@ vg_aes_gcm_seal:
 	add r1, r10, #64
 	mov r2, r4
 	mov r3, r5
-247:
+233:
 	ldrb r12, [r2, #0]
 	ldrb r0, [r1, #0]
 	eor r12, r12, r0
@@ -475,48 +451,44 @@ vg_aes_gcm_seal:
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 247b
-	b 246f
-245:
-246:
-	b 237f
-236:
-237:
+	bne 233b
+232:
+226:
 	ldr r4, [sp, #8]
 	ldr r5, [sp, #12]
 	mov r6, #0
 	cmp r5, #0
-	beq 248f
+	beq 234f
 	cmp r6, #0
-	beq 250f
+	beq 235f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 252f
-	b 253f
-252:
+	beq 236f
+	b 237f
+236:
 	mov r3, r5
-253:
+237:
 	add r2, r10, #32
 	add r2, r2, r6
 	mov r1, r4
 	add r4, r4, r3
 	sub r5, r5, r3
 	add r6, r6, r3
-254:
+238:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 254b
+	bne 238b
 	cmp r6, #16
-	beq 255f
-	b 256f
-255:
+	beq 239f
+	b 240f
+239:
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r10, #32
@@ -525,10 +497,8 @@ vg_aes_gcm_seal:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-256:
-	b 251f
-250:
-251:
+240:
+235:
 	mov r2, r4
 	lsr r3, r5, #4
 	and r12, r5, #15
@@ -536,38 +506,32 @@ vg_aes_gcm_seal:
 	add r4, r4, r0
 	mov r5, r12
 	cmp r3, #0
-	beq 257f
+	beq 241f
 	add r0, r9, #240
 	add r1, r10, #16
 	add r12, r11, #512
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 258f
-257:
-258:
+241:
 	cmp r5, #0
-	beq 259f
+	beq 242f
 	mov r1, r4
 	add r2, r10, #32
 	mov r3, r5
-261:
+243:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 261b
-	b 260f
-259:
-260:
-	b 249f
-248:
-249:
+	bne 243b
+242:
+234:
 	ldr r6, [sp, #12]
 	and r6, r6, #15
 	cmp r6, #0
-	beq 262f
+	beq 244f
 	mov r12, #0
 	str r12, [r11, #96]
 	str r12, [r11, #100]
@@ -576,13 +540,13 @@ vg_aes_gcm_seal:
 	add r1, r10, #32
 	add r2, r11, #96
 	mov r3, r6
-264:
+245:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 264b
+	bne 245b
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r11, #96
@@ -591,9 +555,7 @@ vg_aes_gcm_seal:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 263f
-262:
-263:
+244:
 	ldr r4, [sp, #4]
 	mov r5, #0
 	ldr r6, [sp, #12]
@@ -660,7 +622,7 @@ vg_aes_gcm_seal:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
-265:
+246:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -671,7 +633,7 @@ vg_aes_gcm_seal:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 265b
+	bne 246b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -732,35 +694,35 @@ vg_aes_gcm_seal_contiguous:
 	cmp r5, #0
 	beq 22f
 	cmp r6, #0
-	beq 24f
+	beq 23f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 26f
-	b 27f
-26:
+	beq 24f
+	b 25f
+24:
 	mov r3, r5
-27:
+25:
 	add r2, r10, #32
 	add r2, r2, r6
 	mov r1, r4
 	add r4, r4, r3
 	sub r5, r5, r3
 	add r6, r6, r3
-28:
+26:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 28b
+	bne 26b
 	cmp r6, #16
-	beq 29f
-	b 210f
-29:
+	beq 27f
+	b 28f
+27:
 	add r0, r9, #240
 	add r1, r10, #0
 	add r2, r10, #32
@@ -769,10 +731,8 @@ vg_aes_gcm_seal_contiguous:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-210:
-	b 25f
-24:
-25:
+28:
+23:
 	mov r2, r4
 	lsr r3, r5, #4
 	and r12, r5, #15
@@ -780,37 +740,31 @@ vg_aes_gcm_seal_contiguous:
 	add r4, r4, r0
 	mov r5, r12
 	cmp r3, #0
-	beq 211f
+	beq 29f
 	add r0, r9, #240
 	add r1, r10, #0
 	add r12, r11, #512
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 212f
-211:
-212:
+29:
 	cmp r5, #0
-	beq 213f
+	beq 210f
 	mov r1, r4
 	add r2, r10, #32
 	mov r3, r5
-215:
+211:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 215b
-	b 214f
-213:
-214:
-	b 23f
+	bne 211b
+210:
 22:
-23:
 	and r6, r7, #15
 	cmp r6, #0
-	beq 216f
+	beq 212f
 	mov r12, #0
 	str r12, [r11, #96]
 	str r12, [r11, #100]
@@ -819,13 +773,13 @@ vg_aes_gcm_seal_contiguous:
 	add r1, r10, #32
 	add r2, r11, #96
 	mov r3, r6
-218:
+213:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 218b
+	bne 213b
 	add r0, r9, #240
 	add r1, r10, #0
 	add r2, r11, #96
@@ -834,9 +788,7 @@ vg_aes_gcm_seal_contiguous:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 217f
-216:
-217:
+212:
 	mov r4, #0
 	mov r5, #0
 	mov r6, r7
@@ -894,37 +846,37 @@ vg_aes_gcm_seal_contiguous:
 	ldr r5, [sp, #4]
 	mov r6, #0
 	cmp r5, #0
-	beq 219f
+	beq 214f
 	cmp r6, #0
-	beq 221f
+	beq 215f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 223f
-	b 224f
-223:
+	beq 216f
+	b 217f
+216:
 	mov r3, r5
-224:
+217:
 	add r2, r10, #32
 	add r2, r2, r6
 	mov r1, r4
 	add r4, r4, r3
 	sub r5, r5, r3
 	add r6, r6, r3
-225:
+218:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 225b
+	bne 218b
 	cmp r6, #16
-	beq 226f
-	b 227f
-226:
+	beq 219f
+	b 220f
+219:
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r10, #32
@@ -933,10 +885,8 @@ vg_aes_gcm_seal_contiguous:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-227:
-	b 222f
-221:
-222:
+220:
+215:
 	mov r2, r4
 	lsr r3, r5, #4
 	and r12, r5, #15
@@ -944,38 +894,32 @@ vg_aes_gcm_seal_contiguous:
 	add r4, r4, r0
 	mov r5, r12
 	cmp r3, #0
-	beq 228f
+	beq 221f
 	add r0, r9, #240
 	add r1, r10, #16
 	add r12, r11, #512
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 229f
-228:
-229:
+221:
 	cmp r5, #0
-	beq 230f
+	beq 222f
 	mov r1, r4
 	add r2, r10, #32
 	mov r3, r5
-232:
+223:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 232b
-	b 231f
-230:
-231:
-	b 220f
-219:
-220:
+	bne 223b
+222:
+214:
 	ldr r6, [sp, #4]
 	and r6, r6, #15
 	cmp r6, #0
-	beq 233f
+	beq 224f
 	mov r12, #0
 	str r12, [r11, #96]
 	str r12, [r11, #100]
@@ -984,13 +928,13 @@ vg_aes_gcm_seal_contiguous:
 	add r1, r10, #32
 	add r2, r11, #96
 	mov r3, r6
-235:
+225:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 235b
+	bne 225b
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r11, #96
@@ -999,14 +943,12 @@ vg_aes_gcm_seal_contiguous:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 234f
-233:
-234:
+224:
 	ldr r4, [sp, #20]
 	ldr r5, [sp, #12]
 	ldr r6, [sp, #8]
 	cmp r5, #0
-	beq 236f
+	beq 226f
 	mov r3, r4
 	lsr r12, r5, #4
 	and r0, r5, #15
@@ -1014,7 +956,7 @@ vg_aes_gcm_seal_contiguous:
 	add r4, r4, r1
 	mov r5, r0
 	cmp r12, #0
-	beq 238f
+	beq 227f
 	mov r2, r6
 	mov r0, r12
 	add r1, r11, #512
@@ -1025,11 +967,9 @@ vg_aes_gcm_seal_contiguous:
 	bl {vg_aes_ctr32_to}
 	ldr r12, [sp], #12
 	add r6, r6, r12, lsl #4
-	b 239f
-238:
-239:
+227:
 	cmp r5, #0
-	beq 240f
+	beq 228f
 	mov r12, #0
 	str r12, [r10, #64]
 	str r12, [r10, #68]
@@ -1047,7 +987,7 @@ vg_aes_gcm_seal_contiguous:
 	add r1, r10, #64
 	mov r2, r6
 	mov r3, r5
-242:
+229:
 	ldrb r12, [r4, #0]
 	ldrb r0, [r1, #0]
 	eor r12, r12, r0
@@ -1056,48 +996,44 @@ vg_aes_gcm_seal_contiguous:
 	add r2, r2, #1
 	add r4, r4, #1
 	subs r3, r3, #1
-	bne 242b
-	b 241f
-240:
-241:
-	b 237f
-236:
-237:
+	bne 229b
+228:
+226:
 	ldr r4, [sp, #8]
 	ldr r5, [sp, #12]
 	mov r6, #0
 	cmp r5, #0
-	beq 243f
+	beq 230f
 	cmp r6, #0
-	beq 245f
+	beq 231f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 247f
-	b 248f
-247:
+	beq 232f
+	b 233f
+232:
 	mov r3, r5
-248:
+233:
 	add r2, r10, #32
 	add r2, r2, r6
 	mov r1, r4
 	add r4, r4, r3
 	sub r5, r5, r3
 	add r6, r6, r3
-249:
+234:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 249b
+	bne 234b
 	cmp r6, #16
-	beq 250f
-	b 251f
-250:
+	beq 235f
+	b 236f
+235:
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r10, #32
@@ -1106,10 +1042,8 @@ vg_aes_gcm_seal_contiguous:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-251:
-	b 246f
-245:
-246:
+236:
+231:
 	mov r2, r4
 	lsr r3, r5, #4
 	and r12, r5, #15
@@ -1117,38 +1051,32 @@ vg_aes_gcm_seal_contiguous:
 	add r4, r4, r0
 	mov r5, r12
 	cmp r3, #0
-	beq 252f
+	beq 237f
 	add r0, r9, #240
 	add r1, r10, #16
 	add r12, r11, #512
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 253f
-252:
-253:
+237:
 	cmp r5, #0
-	beq 254f
+	beq 238f
 	mov r1, r4
 	add r2, r10, #32
 	mov r3, r5
-256:
+239:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 256b
-	b 255f
-254:
-255:
-	b 244f
-243:
-244:
+	bne 239b
+238:
+230:
 	ldr r6, [sp, #12]
 	and r6, r6, #15
 	cmp r6, #0
-	beq 257f
+	beq 240f
 	mov r12, #0
 	str r12, [r11, #96]
 	str r12, [r11, #100]
@@ -1157,13 +1085,13 @@ vg_aes_gcm_seal_contiguous:
 	add r1, r10, #32
 	add r2, r11, #96
 	mov r3, r6
-259:
+241:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 259b
+	bne 241b
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r11, #96
@@ -1172,9 +1100,7 @@ vg_aes_gcm_seal_contiguous:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 258f
-257:
-258:
+240:
 	ldr r4, [sp, #4]
 	mov r5, #0
 	ldr r6, [sp, #12]
@@ -1241,7 +1167,7 @@ vg_aes_gcm_seal_contiguous:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
-260:
+242:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -1252,7 +1178,7 @@ vg_aes_gcm_seal_contiguous:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 260b
+	bne 242b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -1320,35 +1246,35 @@ vg_aes_gcm_open:
 	cmp r5, #0
 	beq 24f
 	cmp r6, #0
-	beq 26f
+	beq 25f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 28f
-	b 29f
-28:
+	beq 26f
+	b 27f
+26:
 	mov r3, r5
-29:
+27:
 	add r2, r10, #32
 	add r2, r2, r6
 	mov r1, r4
 	add r4, r4, r3
 	sub r5, r5, r3
 	add r6, r6, r3
-210:
+28:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 210b
+	bne 28b
 	cmp r6, #16
-	beq 211f
-	b 212f
-211:
+	beq 29f
+	b 210f
+29:
 	add r0, r9, #240
 	add r1, r10, #0
 	add r2, r10, #32
@@ -1357,10 +1283,8 @@ vg_aes_gcm_open:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-212:
-	b 27f
-26:
-27:
+210:
+25:
 	mov r2, r4
 	lsr r3, r5, #4
 	and r12, r5, #15
@@ -1368,37 +1292,31 @@ vg_aes_gcm_open:
 	add r4, r4, r0
 	mov r5, r12
 	cmp r3, #0
-	beq 213f
+	beq 211f
 	add r0, r9, #240
 	add r1, r10, #0
 	add r12, r11, #512
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 214f
-213:
-214:
+211:
 	cmp r5, #0
-	beq 215f
+	beq 212f
 	mov r1, r4
 	add r2, r10, #32
 	mov r3, r5
-217:
+213:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 217b
-	b 216f
-215:
-216:
-	b 25f
+	bne 213b
+212:
 24:
-25:
 	and r6, r7, #15
 	cmp r6, #0
-	beq 218f
+	beq 214f
 	mov r12, #0
 	str r12, [r11, #96]
 	str r12, [r11, #100]
@@ -1407,13 +1325,13 @@ vg_aes_gcm_open:
 	add r1, r10, #32
 	add r2, r11, #96
 	mov r3, r6
-220:
+215:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 220b
+	bne 215b
 	add r0, r9, #240
 	add r1, r10, #0
 	add r2, r11, #96
@@ -1422,9 +1340,7 @@ vg_aes_gcm_open:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 219f
-218:
-219:
+214:
 	mov r4, #0
 	mov r5, #0
 	mov r6, r7
@@ -1482,26 +1398,88 @@ vg_aes_gcm_open:
 	ldr r5, [sp, #4]
 	mov r6, #0
 	cmp r5, #0
-	beq 221f
+	beq 216f
 	cmp r6, #0
-	beq 223f
+	beq 217f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 225f
-	b 226f
-225:
+	beq 218f
+	b 219f
+218:
 	mov r3, r5
-226:
+219:
 	add r2, r10, #32
 	add r2, r2, r6
 	mov r1, r4
 	add r4, r4, r3
 	sub r5, r5, r3
 	add r6, r6, r3
+220:
+	ldrb r12, [r1, #0]
+	strb r12, [r2, #0]
+	add r1, r1, #1
+	add r2, r2, #1
+	subs r3, r3, #1
+	bne 220b
+	cmp r6, #16
+	beq 221f
+	b 222f
+221:
+	add r0, r9, #240
+	add r1, r10, #16
+	add r2, r10, #32
+	mov r3, #1
+	add r12, r11, #512
+	push {r12, lr}
+	bl {vg_ghash}
+	ldr r12, [sp], #8
+222:
+217:
+	mov r2, r4
+	lsr r3, r5, #4
+	and r12, r5, #15
+	sub r0, r5, r12
+	add r4, r4, r0
+	mov r5, r12
+	cmp r3, #0
+	beq 223f
+	add r0, r9, #240
+	add r1, r10, #16
+	add r12, r11, #512
+	push {r12, lr}
+	bl {vg_ghash}
+	ldr r12, [sp], #8
+223:
+	cmp r5, #0
+	beq 224f
+	mov r1, r4
+	add r2, r10, #32
+	mov r3, r5
+225:
+	ldrb r12, [r1, #0]
+	strb r12, [r2, #0]
+	add r1, r1, #1
+	add r2, r2, #1
+	subs r3, r3, #1
+	bne 225b
+224:
+216:
+	ldr r6, [sp, #4]
+	and r6, r6, #15
+	cmp r6, #0
+	beq 226f
+	mov r12, #0
+	str r12, [r11, #96]
+	str r12, [r11, #100]
+	str r12, [r11, #104]
+	str r12, [r11, #108]
+	add r1, r10, #32
+	add r2, r11, #96
+	mov r3, r6
 227:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
@@ -1509,10 +1487,50 @@ vg_aes_gcm_open:
 	add r2, r2, #1
 	subs r3, r3, #1
 	bne 227b
-	cmp r6, #16
+	add r0, r9, #240
+	add r1, r10, #16
+	add r2, r11, #96
+	mov r3, #1
+	add r12, r11, #512
+	push {r12, lr}
+	bl {vg_ghash}
+	ldr r12, [sp], #8
+226:
+	ldr r4, [sp, #8]
+	ldr r5, [sp, #12]
+	mov r6, #0
+	cmp r5, #0
 	beq 228f
-	b 229f
-228:
+	cmp r6, #0
+	beq 229f
+	mov r3, #16
+	sub r3, r3, r6
+	cmp r5, r3
+	mov r12, #0
+	adc r12, r12, #0
+	cmp r12, #0
+	beq 230f
+	b 231f
+230:
+	mov r3, r5
+231:
+	add r2, r10, #32
+	add r2, r2, r6
+	mov r1, r4
+	add r4, r4, r3
+	sub r5, r5, r3
+	add r6, r6, r3
+232:
+	ldrb r12, [r1, #0]
+	strb r12, [r2, #0]
+	add r1, r1, #1
+	add r2, r2, #1
+	subs r3, r3, #1
+	bne 232b
+	cmp r6, #16
+	beq 233f
+	b 234f
+233:
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r10, #32
@@ -1521,10 +1539,8 @@ vg_aes_gcm_open:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
+234:
 229:
-	b 224f
-223:
-224:
 	mov r2, r4
 	lsr r3, r5, #4
 	and r12, r5, #15
@@ -1532,46 +1548,19 @@ vg_aes_gcm_open:
 	add r4, r4, r0
 	mov r5, r12
 	cmp r3, #0
-	beq 230f
+	beq 235f
 	add r0, r9, #240
 	add r1, r10, #16
 	add r12, r11, #512
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 231f
-230:
-231:
+235:
 	cmp r5, #0
-	beq 232f
+	beq 236f
 	mov r1, r4
 	add r2, r10, #32
 	mov r3, r5
-234:
-	ldrb r12, [r1, #0]
-	strb r12, [r2, #0]
-	add r1, r1, #1
-	add r2, r2, #1
-	subs r3, r3, #1
-	bne 234b
-	b 233f
-232:
-233:
-	b 222f
-221:
-222:
-	ldr r6, [sp, #4]
-	and r6, r6, #15
-	cmp r6, #0
-	beq 235f
-	mov r12, #0
-	str r12, [r11, #96]
-	str r12, [r11, #100]
-	str r12, [r11, #104]
-	str r12, [r11, #108]
-	add r1, r10, #32
-	add r2, r11, #96
-	mov r3, r6
 237:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
@@ -1579,103 +1568,12 @@ vg_aes_gcm_open:
 	add r2, r2, #1
 	subs r3, r3, #1
 	bne 237b
-	add r0, r9, #240
-	add r1, r10, #16
-	add r2, r11, #96
-	mov r3, #1
-	add r12, r11, #512
-	push {r12, lr}
-	bl {vg_ghash}
-	ldr r12, [sp], #8
-	b 236f
-235:
 236:
-	ldr r4, [sp, #8]
-	ldr r5, [sp, #12]
-	mov r6, #0
-	cmp r5, #0
-	beq 238f
-	cmp r6, #0
-	beq 240f
-	mov r3, #16
-	sub r3, r3, r6
-	cmp r5, r3
-	mov r12, #0
-	adc r12, r12, #0
-	cmp r12, #0
-	beq 242f
-	b 243f
-242:
-	mov r3, r5
-243:
-	add r2, r10, #32
-	add r2, r2, r6
-	mov r1, r4
-	add r4, r4, r3
-	sub r5, r5, r3
-	add r6, r6, r3
-244:
-	ldrb r12, [r1, #0]
-	strb r12, [r2, #0]
-	add r1, r1, #1
-	add r2, r2, #1
-	subs r3, r3, #1
-	bne 244b
-	cmp r6, #16
-	beq 245f
-	b 246f
-245:
-	add r0, r9, #240
-	add r1, r10, #16
-	add r2, r10, #32
-	mov r3, #1
-	add r12, r11, #512
-	push {r12, lr}
-	bl {vg_ghash}
-	ldr r12, [sp], #8
-246:
-	b 241f
-240:
-241:
-	mov r2, r4
-	lsr r3, r5, #4
-	and r12, r5, #15
-	sub r0, r5, r12
-	add r4, r4, r0
-	mov r5, r12
-	cmp r3, #0
-	beq 247f
-	add r0, r9, #240
-	add r1, r10, #16
-	add r12, r11, #512
-	push {r12, lr}
-	bl {vg_ghash}
-	ldr r12, [sp], #8
-	b 248f
-247:
-248:
-	cmp r5, #0
-	beq 249f
-	mov r1, r4
-	add r2, r10, #32
-	mov r3, r5
-251:
-	ldrb r12, [r1, #0]
-	strb r12, [r2, #0]
-	add r1, r1, #1
-	add r2, r2, #1
-	subs r3, r3, #1
-	bne 251b
-	b 250f
-249:
-250:
-	b 239f
-238:
-239:
+228:
 	ldr r6, [sp, #12]
 	and r6, r6, #15
 	cmp r6, #0
-	beq 252f
+	beq 238f
 	mov r12, #0
 	str r12, [r11, #96]
 	str r12, [r11, #100]
@@ -1684,13 +1582,13 @@ vg_aes_gcm_open:
 	add r1, r10, #32
 	add r2, r11, #96
 	mov r3, r6
-254:
+239:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 254b
+	bne 239b
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r11, #96
@@ -1699,9 +1597,7 @@ vg_aes_gcm_open:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 253f
-252:
-253:
+238:
 	ldr r4, [sp, #4]
 	mov r5, #0
 	ldr r6, [sp, #12]
@@ -1754,13 +1650,13 @@ vg_aes_gcm_open:
 	str r0, [r11, #268]
 	add r2, r11, #256
 	mov r3, r6
-255:
+240:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 255b
+	bne 240b
 	mov r0, #0
 	str r0, [r11, #240]
 	str r0, [r11, #244]
@@ -1769,13 +1665,13 @@ vg_aes_gcm_open:
 	add r1, r11, #112
 	add r2, r11, #240
 	mov r3, r6
-256:
+241:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 256b
+	bne 241b
 	ldr r0, [r11, #240]
 	ldr r2, [r11, #256]
 	eor r0, r0, r2
@@ -1799,31 +1695,31 @@ vg_aes_gcm_open:
 	sub r0, r1, r0
 	mov r7, r0
 	cmp r0, #0
-	beq 257f
+	beq 242f
 	ldr r4, [sp, #8]
 	ldr r5, [sp, #12]
 	mov r6, #0
 	cmp r5, #0
-	beq 259f
+	beq 243f
 	cmp r6, #0
-	beq 261f
+	beq 244f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 263f
-	b 264f
-263:
+	beq 245f
+	b 246f
+245:
 	mov r3, r5
-264:
+246:
 	add r1, r10, #64
 	add r1, r1, r6
 	mov r2, r4
 	add r4, r4, r3
 	sub r5, r5, r3
-265:
+247:
 	ldrb r12, [r2, #0]
 	ldrb r0, [r1, #0]
 	eor r12, r12, r0
@@ -1831,10 +1727,8 @@ vg_aes_gcm_open:
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 265b
-	b 262f
-261:
-262:
+	bne 247b
+244:
 	mov r3, r4
 	lsr r12, r5, #4
 	and r0, r5, #15
@@ -1842,7 +1736,7 @@ vg_aes_gcm_open:
 	add r4, r4, r1
 	mov r5, r0
 	cmp r12, #0
-	beq 266f
+	beq 248f
 	mov r0, r9
 	mov r1, r8
 	add r2, r10, #48
@@ -1851,11 +1745,9 @@ vg_aes_gcm_open:
 	push {r12, lr}
 	bl {vg_aes_ctr32_to}
 	ldr r12, [sp], #8
-	b 267f
-266:
-267:
+248:
 	cmp r5, #0
-	beq 268f
+	beq 249f
 	mov r12, #0
 	str r12, [r10, #64]
 	str r12, [r10, #68]
@@ -1873,7 +1765,7 @@ vg_aes_gcm_open:
 	add r1, r10, #64
 	mov r2, r4
 	mov r3, r5
-270:
+250:
 	ldrb r12, [r2, #0]
 	ldrb r0, [r1, #0]
 	eor r12, r12, r0
@@ -1881,16 +1773,10 @@ vg_aes_gcm_open:
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 270b
-	b 269f
-268:
-269:
-	b 260f
-259:
-260:
-	b 258f
-257:
-258:
+	bne 250b
+249:
+243:
+242:
 	mov r0, r7
 	b 21f
 20:
@@ -1910,7 +1796,7 @@ vg_aes_gcm_open:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
-271:
+251:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -1921,7 +1807,7 @@ vg_aes_gcm_open:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 271b
+	bne 251b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -1968,35 +1854,35 @@ vg_aes_gcm_stream_init:
 	cmp r5, #0
 	beq 22f
 	cmp r6, #0
-	beq 24f
+	beq 23f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 26f
-	b 27f
-26:
+	beq 24f
+	b 25f
+24:
 	mov r3, r5
-27:
+25:
 	add r2, r10, #32
 	add r2, r2, r6
 	mov r1, r4
 	add r4, r4, r3
 	sub r5, r5, r3
 	add r6, r6, r3
-28:
+26:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 28b
+	bne 26b
 	cmp r6, #16
-	beq 29f
-	b 210f
-29:
+	beq 27f
+	b 28f
+27:
 	add r0, r9, #240
 	add r1, r10, #0
 	add r2, r10, #32
@@ -2005,10 +1891,8 @@ vg_aes_gcm_stream_init:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-210:
-	b 25f
-24:
-25:
+28:
+23:
 	mov r2, r4
 	lsr r3, r5, #4
 	and r12, r5, #15
@@ -2016,37 +1900,31 @@ vg_aes_gcm_stream_init:
 	add r4, r4, r0
 	mov r5, r12
 	cmp r3, #0
-	beq 211f
+	beq 29f
 	add r0, r9, #240
 	add r1, r10, #0
 	add r12, r11, #512
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 212f
-211:
-212:
+29:
 	cmp r5, #0
-	beq 213f
+	beq 210f
 	mov r1, r4
 	add r2, r10, #32
 	mov r3, r5
-215:
+211:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 215b
-	b 214f
-213:
-214:
-	b 23f
+	bne 211b
+210:
 22:
-23:
 	and r6, r7, #15
 	cmp r6, #0
-	beq 216f
+	beq 212f
 	mov r12, #0
 	str r12, [r11, #96]
 	str r12, [r11, #100]
@@ -2055,13 +1933,13 @@ vg_aes_gcm_stream_init:
 	add r1, r10, #32
 	add r2, r11, #96
 	mov r3, r6
-218:
+213:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 218b
+	bne 213b
 	add r0, r9, #240
 	add r1, r10, #0
 	add r2, r11, #96
@@ -2070,9 +1948,7 @@ vg_aes_gcm_stream_init:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 217f
-216:
-217:
+212:
 	mov r4, #0
 	mov r5, #0
 	mov r6, r7
@@ -2140,7 +2016,7 @@ vg_aes_gcm_stream_init:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
-219:
+214:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -2151,7 +2027,7 @@ vg_aes_gcm_stream_init:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 219b
+	bne 214b
 	add sp, sp, #2592
 	mov r0, #0
 	mov r1, #0
@@ -2191,35 +2067,35 @@ vg_aes_gcm_stream_aad:
 	cmp r5, #0
 	beq 20f
 	cmp r6, #0
-	beq 22f
+	beq 21f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 24f
-	b 25f
-24:
+	beq 22f
+	b 23f
+22:
 	mov r3, r5
-25:
+23:
 	add r2, r10, #32
 	add r2, r2, r6
 	mov r1, r4
 	add r4, r4, r3
 	sub r5, r5, r3
 	add r6, r6, r3
-26:
+24:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 26b
+	bne 24b
 	cmp r6, #16
-	beq 27f
-	b 28f
-27:
+	beq 25f
+	b 26f
+25:
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r10, #32
@@ -2228,10 +2104,8 @@ vg_aes_gcm_stream_aad:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-28:
-	b 23f
-22:
-23:
+26:
+21:
 	mov r2, r4
 	lsr r3, r5, #4
 	and r12, r5, #15
@@ -2239,34 +2113,28 @@ vg_aes_gcm_stream_aad:
 	add r4, r4, r0
 	mov r5, r12
 	cmp r3, #0
-	beq 29f
+	beq 27f
 	add r0, r9, #240
 	add r1, r10, #16
 	add r12, r11, #512
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 210f
-29:
-210:
+27:
 	cmp r5, #0
-	beq 211f
+	beq 28f
 	mov r1, r4
 	add r2, r10, #32
 	mov r3, r5
-213:
+29:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 213b
-	b 212f
-211:
-212:
-	b 21f
+	bne 29b
+28:
 20:
-21:
 	ldr r4, [r11, #128]
 	ldr r5, [r11, #132]
 	ldr r6, [r11, #136]
@@ -2281,7 +2149,7 @@ vg_aes_gcm_stream_aad:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
-214:
+210:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -2292,7 +2160,7 @@ vg_aes_gcm_stream_aad:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 214b
+	bne 210b
 	add sp, sp, #2592
 	mov r0, #0
 	mov r1, #0
@@ -2342,24 +2210,24 @@ vg_aes_gcm_stream_encrypt:
 	cmp r5, #0
 	beq 20f
 	cmp r6, #0
-	beq 22f
+	beq 21f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 24f
-	b 25f
-24:
+	beq 22f
+	b 23f
+22:
 	mov r3, r5
-25:
+23:
 	add r1, r10, #64
 	add r1, r1, r6
 	mov r2, r4
 	add r4, r4, r3
 	sub r5, r5, r3
-26:
+24:
 	ldrb r12, [r2, #0]
 	ldrb r0, [r1, #0]
 	eor r12, r12, r0
@@ -2367,10 +2235,8 @@ vg_aes_gcm_stream_encrypt:
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 26b
-	b 23f
-22:
-23:
+	bne 24b
+21:
 	mov r3, r4
 	lsr r12, r5, #4
 	and r0, r5, #15
@@ -2378,7 +2244,7 @@ vg_aes_gcm_stream_encrypt:
 	add r4, r4, r1
 	mov r5, r0
 	cmp r12, #0
-	beq 27f
+	beq 25f
 	mov r0, r9
 	mov r1, r8
 	add r2, r10, #48
@@ -2387,11 +2253,9 @@ vg_aes_gcm_stream_encrypt:
 	push {r12, lr}
 	bl {vg_aes_ctr32_to}
 	ldr r12, [sp], #8
-	b 28f
-27:
-28:
+25:
 	cmp r5, #0
-	beq 29f
+	beq 26f
 	mov r12, #0
 	str r12, [r10, #64]
 	str r12, [r10, #68]
@@ -2409,7 +2273,7 @@ vg_aes_gcm_stream_encrypt:
 	add r1, r10, #64
 	mov r2, r4
 	mov r3, r5
-211:
+27:
 	ldrb r12, [r2, #0]
 	ldrb r0, [r1, #0]
 	eor r12, r12, r0
@@ -2417,27 +2281,23 @@ vg_aes_gcm_stream_encrypt:
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 211b
-	b 210f
-29:
-210:
-	b 21f
+	bne 27b
+26:
 20:
-21:
 	ldr r5, [sp, #20]
 	cmp r5, #0
-	beq 212f
+	beq 28f
 	ldr r0, [sp, #8]
 	ldr r1, [sp, #12]
 	orr r0, r0, r1
 	cmp r0, #0
-	beq 214f
-	b 215f
-214:
+	beq 29f
+	b 210f
+29:
 	ldr r6, [sp, #0]
 	and r6, r6, #15
 	cmp r6, #0
-	beq 216f
+	beq 211f
 	mov r12, #0
 	str r12, [r11, #96]
 	str r12, [r11, #100]
@@ -2446,13 +2306,13 @@ vg_aes_gcm_stream_encrypt:
 	add r1, r10, #32
 	add r2, r11, #96
 	mov r3, r6
-218:
+212:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 218b
+	bne 212b
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r11, #96
@@ -2461,46 +2321,44 @@ vg_aes_gcm_stream_encrypt:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 217f
-216:
-217:
-215:
+211:
+210:
 	ldr r4, [sp, #16]
 	ldr r5, [sp, #20]
 	ldr r6, [sp, #8]
 	and r6, r6, #15
 	cmp r5, #0
-	beq 219f
+	beq 213f
 	cmp r6, #0
-	beq 221f
+	beq 214f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 223f
-	b 224f
-223:
+	beq 215f
+	b 216f
+215:
 	mov r3, r5
-224:
+216:
 	add r2, r10, #32
 	add r2, r2, r6
 	mov r1, r4
 	add r4, r4, r3
 	sub r5, r5, r3
 	add r6, r6, r3
-225:
+217:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 225b
+	bne 217b
 	cmp r6, #16
-	beq 226f
-	b 227f
-226:
+	beq 218f
+	b 219f
+218:
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r10, #32
@@ -2509,10 +2367,8 @@ vg_aes_gcm_stream_encrypt:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-227:
-	b 222f
-221:
-222:
+219:
+214:
 	mov r2, r4
 	lsr r3, r5, #4
 	and r12, r5, #15
@@ -2520,37 +2376,29 @@ vg_aes_gcm_stream_encrypt:
 	add r4, r4, r0
 	mov r5, r12
 	cmp r3, #0
-	beq 228f
+	beq 220f
 	add r0, r9, #240
 	add r1, r10, #16
 	add r12, r11, #512
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 229f
-228:
-229:
+220:
 	cmp r5, #0
-	beq 230f
+	beq 221f
 	mov r1, r4
 	add r2, r10, #32
 	mov r3, r5
-232:
+222:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 232b
-	b 231f
-230:
-231:
-	b 220f
-219:
-220:
-	b 213f
-212:
+	bne 222b
+221:
 213:
+28:
 	ldr r4, [r11, #128]
 	ldr r5, [r11, #132]
 	ldr r6, [r11, #136]
@@ -2565,7 +2413,7 @@ vg_aes_gcm_stream_encrypt:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
-233:
+223:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -2576,7 +2424,7 @@ vg_aes_gcm_stream_encrypt:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 233b
+	bne 223b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -2630,13 +2478,13 @@ vg_aes_gcm_stream_decrypt:
 	ldr r1, [sp, #12]
 	orr r0, r0, r1
 	cmp r0, #0
-	beq 22f
-	b 23f
-22:
+	beq 21f
+	b 22f
+21:
 	ldr r6, [sp, #0]
 	and r6, r6, #15
 	cmp r6, #0
-	beq 24f
+	beq 23f
 	mov r12, #0
 	str r12, [r11, #96]
 	str r12, [r11, #100]
@@ -2645,13 +2493,13 @@ vg_aes_gcm_stream_decrypt:
 	add r1, r10, #32
 	add r2, r11, #96
 	mov r3, r6
-26:
+24:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 26b
+	bne 24b
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r11, #96
@@ -2660,46 +2508,44 @@ vg_aes_gcm_stream_decrypt:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 25f
-24:
-25:
 23:
+22:
 	ldr r4, [sp, #16]
 	ldr r5, [sp, #20]
 	ldr r6, [sp, #8]
 	and r6, r6, #15
 	cmp r5, #0
-	beq 27f
+	beq 25f
 	cmp r6, #0
-	beq 29f
+	beq 26f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 211f
-	b 212f
-211:
+	beq 27f
+	b 28f
+27:
 	mov r3, r5
-212:
+28:
 	add r2, r10, #32
 	add r2, r2, r6
 	mov r1, r4
 	add r4, r4, r3
 	sub r5, r5, r3
 	add r6, r6, r3
-213:
+29:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 213b
+	bne 29b
 	cmp r6, #16
-	beq 214f
-	b 215f
-214:
+	beq 210f
+	b 211f
+210:
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r10, #32
@@ -2708,10 +2554,8 @@ vg_aes_gcm_stream_decrypt:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-215:
-	b 210f
-29:
-210:
+211:
+26:
 	mov r2, r4
 	lsr r3, r5, #4
 	and r12, r5, #15
@@ -2719,62 +2563,54 @@ vg_aes_gcm_stream_decrypt:
 	add r4, r4, r0
 	mov r5, r12
 	cmp r3, #0
-	beq 216f
+	beq 212f
 	add r0, r9, #240
 	add r1, r10, #16
 	add r12, r11, #512
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 217f
-216:
-217:
+212:
 	cmp r5, #0
-	beq 218f
+	beq 213f
 	mov r1, r4
 	add r2, r10, #32
 	mov r3, r5
-220:
+214:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 220b
-	b 219f
-218:
-219:
-	b 28f
-27:
-28:
-	b 21f
+	bne 214b
+213:
+25:
 20:
-21:
 	ldr r4, [sp, #16]
 	ldr r5, [sp, #20]
 	ldr r6, [sp, #8]
 	and r6, r6, #15
 	cmp r5, #0
-	beq 221f
+	beq 215f
 	cmp r6, #0
-	beq 223f
+	beq 216f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 225f
-	b 226f
-225:
+	beq 217f
+	b 218f
+217:
 	mov r3, r5
-226:
+218:
 	add r1, r10, #64
 	add r1, r1, r6
 	mov r2, r4
 	add r4, r4, r3
 	sub r5, r5, r3
-227:
+219:
 	ldrb r12, [r2, #0]
 	ldrb r0, [r1, #0]
 	eor r12, r12, r0
@@ -2782,10 +2618,8 @@ vg_aes_gcm_stream_decrypt:
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 227b
-	b 224f
-223:
-224:
+	bne 219b
+216:
 	mov r3, r4
 	lsr r12, r5, #4
 	and r0, r5, #15
@@ -2793,7 +2627,7 @@ vg_aes_gcm_stream_decrypt:
 	add r4, r4, r1
 	mov r5, r0
 	cmp r12, #0
-	beq 228f
+	beq 220f
 	mov r0, r9
 	mov r1, r8
 	add r2, r10, #48
@@ -2802,11 +2636,9 @@ vg_aes_gcm_stream_decrypt:
 	push {r12, lr}
 	bl {vg_aes_ctr32_to}
 	ldr r12, [sp], #8
-	b 229f
-228:
-229:
+220:
 	cmp r5, #0
-	beq 230f
+	beq 221f
 	mov r12, #0
 	str r12, [r10, #64]
 	str r12, [r10, #68]
@@ -2824,7 +2656,7 @@ vg_aes_gcm_stream_decrypt:
 	add r1, r10, #64
 	mov r2, r4
 	mov r3, r5
-232:
+222:
 	ldrb r12, [r2, #0]
 	ldrb r0, [r1, #0]
 	eor r12, r12, r0
@@ -2832,13 +2664,9 @@ vg_aes_gcm_stream_decrypt:
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 232b
-	b 231f
-230:
-231:
-	b 222f
+	bne 222b
 221:
-222:
+215:
 	ldr r4, [r11, #128]
 	ldr r5, [r11, #132]
 	ldr r6, [r11, #136]
@@ -2853,7 +2681,7 @@ vg_aes_gcm_stream_decrypt:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
-233:
+223:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -2864,7 +2692,7 @@ vg_aes_gcm_stream_decrypt:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 233b
+	bne 223b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -2930,13 +2758,13 @@ vg_aes_gcm_stream_finish:
 	add r1, r10, #32
 	add r2, r11, #96
 	mov r3, r6
-24:
+23:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 24b
+	bne 23b
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r11, #96
@@ -2945,9 +2773,7 @@ vg_aes_gcm_stream_finish:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 23f
 22:
-23:
 	ldr r4, [sp, #0]
 	ldr r5, [sp, #4]
 	ldr r6, [sp, #8]
@@ -3014,7 +2840,7 @@ vg_aes_gcm_stream_finish:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
-25:
+24:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -3025,7 +2851,7 @@ vg_aes_gcm_stream_finish:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 25b
+	bne 24b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -3115,13 +2941,13 @@ vg_aes_gcm_stream_verify:
 	add r1, r10, #32
 	add r2, r11, #96
 	mov r3, r6
-27:
+26:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 27b
+	bne 26b
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r11, #96
@@ -3130,9 +2956,7 @@ vg_aes_gcm_stream_verify:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 26f
 25:
-26:
 	ldr r4, [sp, #0]
 	ldr r5, [sp, #4]
 	ldr r6, [sp, #8]
@@ -3185,13 +3009,13 @@ vg_aes_gcm_stream_verify:
 	add r1, r11, #0
 	add r2, r11, #240
 	mov r3, r6
-28:
+27:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 28b
+	bne 27b
 	ldr r0, [r11, #240]
 	ldr r2, [r11, #256]
 	eor r0, r0, r2
@@ -3231,7 +3055,7 @@ vg_aes_gcm_stream_verify:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #81
-29:
+28:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -3242,7 +3066,7 @@ vg_aes_gcm_stream_verify:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 29b
+	bne 28b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -3304,35 +3128,35 @@ vg_aes_gcm_seal_gather:
 	cmp r5, #0
 	beq 22f
 	cmp r6, #0
-	beq 24f
+	beq 23f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 26f
-	b 27f
-26:
+	beq 24f
+	b 25f
+24:
 	mov r3, r5
-27:
+25:
 	add r2, r10, #32
 	add r2, r2, r6
 	mov r1, r4
 	add r4, r4, r3
 	sub r5, r5, r3
 	add r6, r6, r3
-28:
+26:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 28b
+	bne 26b
 	cmp r6, #16
-	beq 29f
-	b 210f
-29:
+	beq 27f
+	b 28f
+27:
 	add r0, r9, #240
 	add r1, r10, #0
 	add r2, r10, #32
@@ -3341,10 +3165,8 @@ vg_aes_gcm_seal_gather:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-210:
-	b 25f
-24:
-25:
+28:
+23:
 	mov r2, r4
 	lsr r3, r5, #4
 	and r12, r5, #15
@@ -3352,37 +3174,31 @@ vg_aes_gcm_seal_gather:
 	add r4, r4, r0
 	mov r5, r12
 	cmp r3, #0
-	beq 211f
+	beq 29f
 	add r0, r9, #240
 	add r1, r10, #0
 	add r12, r11, #512
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 212f
-211:
-212:
+29:
 	cmp r5, #0
-	beq 213f
+	beq 210f
 	mov r1, r4
 	add r2, r10, #32
 	mov r3, r5
-215:
+211:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 215b
-	b 214f
-213:
-214:
-	b 23f
+	bne 211b
+210:
 22:
-23:
 	and r6, r7, #15
 	cmp r6, #0
-	beq 216f
+	beq 212f
 	mov r12, #0
 	str r12, [r11, #96]
 	str r12, [r11, #100]
@@ -3391,13 +3207,13 @@ vg_aes_gcm_seal_gather:
 	add r1, r10, #32
 	add r2, r11, #96
 	mov r3, r6
-218:
+213:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 218b
+	bne 213b
 	add r0, r9, #240
 	add r1, r10, #0
 	add r2, r11, #96
@@ -3406,9 +3222,7 @@ vg_aes_gcm_seal_gather:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 217f
-216:
-217:
+212:
 	mov r4, #0
 	mov r5, #0
 	mov r6, r7
@@ -3466,37 +3280,37 @@ vg_aes_gcm_seal_gather:
 	ldr r5, [sp, #4]
 	mov r6, #0
 	cmp r5, #0
-	beq 219f
+	beq 214f
 	cmp r6, #0
-	beq 221f
+	beq 215f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 223f
-	b 224f
-223:
+	beq 216f
+	b 217f
+216:
 	mov r3, r5
-224:
+217:
 	add r2, r10, #32
 	add r2, r2, r6
 	mov r1, r4
 	add r4, r4, r3
 	sub r5, r5, r3
 	add r6, r6, r3
-225:
+218:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 225b
+	bne 218b
 	cmp r6, #16
-	beq 226f
-	b 227f
-226:
+	beq 219f
+	b 220f
+219:
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r10, #32
@@ -3505,10 +3319,8 @@ vg_aes_gcm_seal_gather:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-227:
-	b 222f
-221:
-222:
+220:
+215:
 	mov r2, r4
 	lsr r3, r5, #4
 	and r12, r5, #15
@@ -3516,38 +3328,32 @@ vg_aes_gcm_seal_gather:
 	add r4, r4, r0
 	mov r5, r12
 	cmp r3, #0
-	beq 228f
+	beq 221f
 	add r0, r9, #240
 	add r1, r10, #16
 	add r12, r11, #512
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 229f
-228:
-229:
+221:
 	cmp r5, #0
-	beq 230f
+	beq 222f
 	mov r1, r4
 	add r2, r10, #32
 	mov r3, r5
-232:
+223:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 232b
-	b 231f
-230:
-231:
-	b 220f
-219:
-220:
+	bne 223b
+222:
+214:
 	ldr r6, [sp, #4]
 	and r6, r6, #15
 	cmp r6, #0
-	beq 233f
+	beq 224f
 	mov r12, #0
 	str r12, [r11, #96]
 	str r12, [r11, #100]
@@ -3556,13 +3362,13 @@ vg_aes_gcm_seal_gather:
 	add r1, r10, #32
 	add r2, r11, #96
 	mov r3, r6
-235:
+225:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 235b
+	bne 225b
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r11, #96
@@ -3571,9 +3377,7 @@ vg_aes_gcm_seal_gather:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 234f
-233:
-234:
+224:
 	ldr r7, [sp, #20]
 	ldr r0, [sp, #24]
 	str r0, [r11, #256]
@@ -3581,8 +3385,8 @@ vg_aes_gcm_seal_gather:
 	str r0, [r11, #260]
 	ldr r0, [r11, #256]
 	cmp r0, #0
-	beq 236f
-238:
+	beq 226f
+227:
 	ldr r4, [r7, #0]
 	ldr r5, [r7, #4]
 	add r7, r7, #8
@@ -3593,26 +3397,26 @@ vg_aes_gcm_seal_gather:
 	add r0, r0, r5
 	str r0, [r11, #260]
 	cmp r5, #0
-	beq 239f
+	beq 228f
 	cmp r6, #0
-	beq 241f
+	beq 229f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 243f
-	b 244f
-243:
+	beq 230f
+	b 231f
+230:
 	mov r3, r5
-244:
+231:
 	cmp r3, #0
-	beq 245f
+	beq 232f
 	add r1, r10, #64
 	add r1, r1, r6
 	sub r5, r5, r3
-247:
+233:
 	ldrb r12, [r4, #0]
 	ldrb r0, [r1, #0]
 	eor r12, r12, r0
@@ -3621,16 +3425,12 @@ vg_aes_gcm_seal_gather:
 	add r2, r2, #1
 	add r4, r4, #1
 	subs r3, r3, #1
-	bne 247b
-	b 246f
-245:
-246:
-	b 242f
-241:
-242:
+	bne 233b
+232:
+229:
 	mov r6, r2
 	cmp r5, #0
-	beq 248f
+	beq 234f
 	mov r3, r4
 	lsr r12, r5, #4
 	and r0, r5, #15
@@ -3638,7 +3438,7 @@ vg_aes_gcm_seal_gather:
 	add r4, r4, r1
 	mov r5, r0
 	cmp r12, #0
-	beq 250f
+	beq 235f
 	mov r2, r6
 	mov r0, r12
 	add r1, r11, #512
@@ -3649,11 +3449,9 @@ vg_aes_gcm_seal_gather:
 	bl {vg_aes_ctr32_to}
 	ldr r12, [sp], #12
 	add r6, r6, r12, lsl #4
-	b 251f
-250:
-251:
+235:
 	cmp r5, #0
-	beq 252f
+	beq 236f
 	mov r12, #0
 	str r12, [r10, #64]
 	str r12, [r10, #68]
@@ -3671,7 +3469,7 @@ vg_aes_gcm_seal_gather:
 	add r1, r10, #64
 	mov r2, r6
 	mov r3, r5
-254:
+237:
 	ldrb r12, [r4, #0]
 	ldrb r0, [r1, #0]
 	eor r12, r12, r0
@@ -3680,58 +3478,50 @@ vg_aes_gcm_seal_gather:
 	add r2, r2, #1
 	add r4, r4, #1
 	subs r3, r3, #1
-	bne 254b
-	b 253f
-252:
-253:
-	b 249f
-248:
-249:
-	b 240f
-239:
-240:
+	bne 237b
+236:
+234:
+228:
 	ldr r0, [r11, #256]
 	subs r0, r0, #1
 	str r0, [r11, #256]
-	bne 238b
-	b 237f
-236:
-237:
+	bne 227b
+226:
 	ldr r4, [sp, #8]
 	ldr r5, [sp, #12]
 	mov r6, #0
 	cmp r5, #0
-	beq 255f
+	beq 238f
 	cmp r6, #0
-	beq 257f
+	beq 239f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 259f
-	b 260f
-259:
+	beq 240f
+	b 241f
+240:
 	mov r3, r5
-260:
+241:
 	add r2, r10, #32
 	add r2, r2, r6
 	mov r1, r4
 	add r4, r4, r3
 	sub r5, r5, r3
 	add r6, r6, r3
-261:
+242:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 261b
+	bne 242b
 	cmp r6, #16
-	beq 262f
-	b 263f
-262:
+	beq 243f
+	b 244f
+243:
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r10, #32
@@ -3740,10 +3530,8 @@ vg_aes_gcm_seal_gather:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-263:
-	b 258f
-257:
-258:
+244:
+239:
 	mov r2, r4
 	lsr r3, r5, #4
 	and r12, r5, #15
@@ -3751,38 +3539,32 @@ vg_aes_gcm_seal_gather:
 	add r4, r4, r0
 	mov r5, r12
 	cmp r3, #0
-	beq 264f
+	beq 245f
 	add r0, r9, #240
 	add r1, r10, #16
 	add r12, r11, #512
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 265f
-264:
-265:
+245:
 	cmp r5, #0
-	beq 266f
+	beq 246f
 	mov r1, r4
 	add r2, r10, #32
 	mov r3, r5
-268:
+247:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 268b
-	b 267f
-266:
-267:
-	b 256f
-255:
-256:
+	bne 247b
+246:
+238:
 	ldr r6, [sp, #12]
 	and r6, r6, #15
 	cmp r6, #0
-	beq 269f
+	beq 248f
 	mov r12, #0
 	str r12, [r11, #96]
 	str r12, [r11, #100]
@@ -3791,13 +3573,13 @@ vg_aes_gcm_seal_gather:
 	add r1, r10, #32
 	add r2, r11, #96
 	mov r3, r6
-271:
+249:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 271b
+	bne 249b
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r11, #96
@@ -3806,9 +3588,7 @@ vg_aes_gcm_seal_gather:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 270f
-269:
-270:
+248:
 	ldr r4, [sp, #4]
 	mov r5, #0
 	ldr r6, [sp, #12]
@@ -3875,7 +3655,7 @@ vg_aes_gcm_seal_gather:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #82
-272:
+250:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -3886,7 +3666,7 @@ vg_aes_gcm_seal_gather:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 272b
+	bne 250b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -3958,35 +3738,35 @@ vg_aes_gcm_open_to:
 	cmp r5, #0
 	beq 24f
 	cmp r6, #0
-	beq 26f
+	beq 25f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 28f
-	b 29f
-28:
+	beq 26f
+	b 27f
+26:
 	mov r3, r5
-29:
+27:
 	add r2, r10, #32
 	add r2, r2, r6
 	mov r1, r4
 	add r4, r4, r3
 	sub r5, r5, r3
 	add r6, r6, r3
-210:
+28:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 210b
+	bne 28b
 	cmp r6, #16
-	beq 211f
-	b 212f
-211:
+	beq 29f
+	b 210f
+29:
 	add r0, r9, #240
 	add r1, r10, #0
 	add r2, r10, #32
@@ -3995,10 +3775,8 @@ vg_aes_gcm_open_to:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-212:
-	b 27f
-26:
-27:
+210:
+25:
 	mov r2, r4
 	lsr r3, r5, #4
 	and r12, r5, #15
@@ -4006,37 +3784,31 @@ vg_aes_gcm_open_to:
 	add r4, r4, r0
 	mov r5, r12
 	cmp r3, #0
-	beq 213f
+	beq 211f
 	add r0, r9, #240
 	add r1, r10, #0
 	add r12, r11, #512
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 214f
-213:
-214:
+211:
 	cmp r5, #0
-	beq 215f
+	beq 212f
 	mov r1, r4
 	add r2, r10, #32
 	mov r3, r5
-217:
+213:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 217b
-	b 216f
-215:
-216:
-	b 25f
+	bne 213b
+212:
 24:
-25:
 	and r6, r7, #15
 	cmp r6, #0
-	beq 218f
+	beq 214f
 	mov r12, #0
 	str r12, [r11, #96]
 	str r12, [r11, #100]
@@ -4045,13 +3817,13 @@ vg_aes_gcm_open_to:
 	add r1, r10, #32
 	add r2, r11, #96
 	mov r3, r6
-220:
+215:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 220b
+	bne 215b
 	add r0, r9, #240
 	add r1, r10, #0
 	add r2, r11, #96
@@ -4060,9 +3832,7 @@ vg_aes_gcm_open_to:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 219f
-218:
-219:
+214:
 	mov r4, #0
 	mov r5, #0
 	mov r6, r7
@@ -4120,26 +3890,88 @@ vg_aes_gcm_open_to:
 	ldr r5, [sp, #4]
 	mov r6, #0
 	cmp r5, #0
-	beq 221f
+	beq 216f
 	cmp r6, #0
-	beq 223f
+	beq 217f
 	mov r3, #16
 	sub r3, r3, r6
 	cmp r5, r3
 	mov r12, #0
 	adc r12, r12, #0
 	cmp r12, #0
-	beq 225f
-	b 226f
-225:
+	beq 218f
+	b 219f
+218:
 	mov r3, r5
-226:
+219:
 	add r2, r10, #32
 	add r2, r2, r6
 	mov r1, r4
 	add r4, r4, r3
 	sub r5, r5, r3
 	add r6, r6, r3
+220:
+	ldrb r12, [r1, #0]
+	strb r12, [r2, #0]
+	add r1, r1, #1
+	add r2, r2, #1
+	subs r3, r3, #1
+	bne 220b
+	cmp r6, #16
+	beq 221f
+	b 222f
+221:
+	add r0, r9, #240
+	add r1, r10, #16
+	add r2, r10, #32
+	mov r3, #1
+	add r12, r11, #512
+	push {r12, lr}
+	bl {vg_ghash}
+	ldr r12, [sp], #8
+222:
+217:
+	mov r2, r4
+	lsr r3, r5, #4
+	and r12, r5, #15
+	sub r0, r5, r12
+	add r4, r4, r0
+	mov r5, r12
+	cmp r3, #0
+	beq 223f
+	add r0, r9, #240
+	add r1, r10, #16
+	add r12, r11, #512
+	push {r12, lr}
+	bl {vg_ghash}
+	ldr r12, [sp], #8
+223:
+	cmp r5, #0
+	beq 224f
+	mov r1, r4
+	add r2, r10, #32
+	mov r3, r5
+225:
+	ldrb r12, [r1, #0]
+	strb r12, [r2, #0]
+	add r1, r1, #1
+	add r2, r2, #1
+	subs r3, r3, #1
+	bne 225b
+224:
+216:
+	ldr r6, [sp, #4]
+	and r6, r6, #15
+	cmp r6, #0
+	beq 226f
+	mov r12, #0
+	str r12, [r11, #96]
+	str r12, [r11, #100]
+	str r12, [r11, #104]
+	str r12, [r11, #108]
+	add r1, r10, #32
+	add r2, r11, #96
+	mov r3, r6
 227:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
@@ -4147,10 +3979,50 @@ vg_aes_gcm_open_to:
 	add r2, r2, #1
 	subs r3, r3, #1
 	bne 227b
-	cmp r6, #16
+	add r0, r9, #240
+	add r1, r10, #16
+	add r2, r11, #96
+	mov r3, #1
+	add r12, r11, #512
+	push {r12, lr}
+	bl {vg_ghash}
+	ldr r12, [sp], #8
+226:
+	ldr r4, [sp, #8]
+	ldr r5, [sp, #12]
+	mov r6, #0
+	cmp r5, #0
 	beq 228f
-	b 229f
-228:
+	cmp r6, #0
+	beq 229f
+	mov r3, #16
+	sub r3, r3, r6
+	cmp r5, r3
+	mov r12, #0
+	adc r12, r12, #0
+	cmp r12, #0
+	beq 230f
+	b 231f
+230:
+	mov r3, r5
+231:
+	add r2, r10, #32
+	add r2, r2, r6
+	mov r1, r4
+	add r4, r4, r3
+	sub r5, r5, r3
+	add r6, r6, r3
+232:
+	ldrb r12, [r1, #0]
+	strb r12, [r2, #0]
+	add r1, r1, #1
+	add r2, r2, #1
+	subs r3, r3, #1
+	bne 232b
+	cmp r6, #16
+	beq 233f
+	b 234f
+233:
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r10, #32
@@ -4159,10 +4031,8 @@ vg_aes_gcm_open_to:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
+234:
 229:
-	b 224f
-223:
-224:
 	mov r2, r4
 	lsr r3, r5, #4
 	and r12, r5, #15
@@ -4170,46 +4040,19 @@ vg_aes_gcm_open_to:
 	add r4, r4, r0
 	mov r5, r12
 	cmp r3, #0
-	beq 230f
+	beq 235f
 	add r0, r9, #240
 	add r1, r10, #16
 	add r12, r11, #512
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 231f
-230:
-231:
+235:
 	cmp r5, #0
-	beq 232f
+	beq 236f
 	mov r1, r4
 	add r2, r10, #32
 	mov r3, r5
-234:
-	ldrb r12, [r1, #0]
-	strb r12, [r2, #0]
-	add r1, r1, #1
-	add r2, r2, #1
-	subs r3, r3, #1
-	bne 234b
-	b 233f
-232:
-233:
-	b 222f
-221:
-222:
-	ldr r6, [sp, #4]
-	and r6, r6, #15
-	cmp r6, #0
-	beq 235f
-	mov r12, #0
-	str r12, [r11, #96]
-	str r12, [r11, #100]
-	str r12, [r11, #104]
-	str r12, [r11, #108]
-	add r1, r10, #32
-	add r2, r11, #96
-	mov r3, r6
 237:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
@@ -4217,103 +4060,12 @@ vg_aes_gcm_open_to:
 	add r2, r2, #1
 	subs r3, r3, #1
 	bne 237b
-	add r0, r9, #240
-	add r1, r10, #16
-	add r2, r11, #96
-	mov r3, #1
-	add r12, r11, #512
-	push {r12, lr}
-	bl {vg_ghash}
-	ldr r12, [sp], #8
-	b 236f
-235:
 236:
-	ldr r4, [sp, #8]
-	ldr r5, [sp, #12]
-	mov r6, #0
-	cmp r5, #0
-	beq 238f
-	cmp r6, #0
-	beq 240f
-	mov r3, #16
-	sub r3, r3, r6
-	cmp r5, r3
-	mov r12, #0
-	adc r12, r12, #0
-	cmp r12, #0
-	beq 242f
-	b 243f
-242:
-	mov r3, r5
-243:
-	add r2, r10, #32
-	add r2, r2, r6
-	mov r1, r4
-	add r4, r4, r3
-	sub r5, r5, r3
-	add r6, r6, r3
-244:
-	ldrb r12, [r1, #0]
-	strb r12, [r2, #0]
-	add r1, r1, #1
-	add r2, r2, #1
-	subs r3, r3, #1
-	bne 244b
-	cmp r6, #16
-	beq 245f
-	b 246f
-245:
-	add r0, r9, #240
-	add r1, r10, #16
-	add r2, r10, #32
-	mov r3, #1
-	add r12, r11, #512
-	push {r12, lr}
-	bl {vg_ghash}
-	ldr r12, [sp], #8
-246:
-	b 241f
-240:
-241:
-	mov r2, r4
-	lsr r3, r5, #4
-	and r12, r5, #15
-	sub r0, r5, r12
-	add r4, r4, r0
-	mov r5, r12
-	cmp r3, #0
-	beq 247f
-	add r0, r9, #240
-	add r1, r10, #16
-	add r12, r11, #512
-	push {r12, lr}
-	bl {vg_ghash}
-	ldr r12, [sp], #8
-	b 248f
-247:
-248:
-	cmp r5, #0
-	beq 249f
-	mov r1, r4
-	add r2, r10, #32
-	mov r3, r5
-251:
-	ldrb r12, [r1, #0]
-	strb r12, [r2, #0]
-	add r1, r1, #1
-	add r2, r2, #1
-	subs r3, r3, #1
-	bne 251b
-	b 250f
-249:
-250:
-	b 239f
-238:
-239:
+228:
 	ldr r6, [sp, #12]
 	and r6, r6, #15
 	cmp r6, #0
-	beq 252f
+	beq 238f
 	mov r12, #0
 	str r12, [r11, #96]
 	str r12, [r11, #100]
@@ -4322,13 +4074,13 @@ vg_aes_gcm_open_to:
 	add r1, r10, #32
 	add r2, r11, #96
 	mov r3, r6
-254:
+239:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 254b
+	bne 239b
 	add r0, r9, #240
 	add r1, r10, #16
 	add r2, r11, #96
@@ -4337,9 +4089,7 @@ vg_aes_gcm_open_to:
 	push {r12, lr}
 	bl {vg_ghash}
 	ldr r12, [sp], #8
-	b 253f
-252:
-253:
+238:
 	ldr r4, [sp, #4]
 	mov r5, #0
 	ldr r6, [sp, #12]
@@ -4392,13 +4142,13 @@ vg_aes_gcm_open_to:
 	str r0, [r11, #268]
 	add r2, r11, #256
 	mov r3, r6
-255:
+240:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 255b
+	bne 240b
 	mov r0, #0
 	str r0, [r11, #240]
 	str r0, [r11, #244]
@@ -4407,13 +4157,13 @@ vg_aes_gcm_open_to:
 	add r1, r11, #112
 	add r2, r11, #240
 	mov r3, r6
-256:
+241:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 256b
+	bne 241b
 	ldr r0, [r11, #240]
 	ldr r2, [r11, #256]
 	eor r0, r0, r2
@@ -4437,12 +4187,12 @@ vg_aes_gcm_open_to:
 	sub r0, r1, r0
 	mov r7, r0
 	cmp r0, #0
-	beq 257f
+	beq 242f
 	ldr r4, [sp, #8]
 	ldr r5, [sp, #12]
 	ldr r6, [sp, #16]
 	cmp r5, #0
-	beq 259f
+	beq 243f
 	mov r3, r4
 	lsr r12, r5, #4
 	and r0, r5, #15
@@ -4450,7 +4200,7 @@ vg_aes_gcm_open_to:
 	add r4, r4, r1
 	mov r5, r0
 	cmp r12, #0
-	beq 261f
+	beq 244f
 	mov r2, r6
 	mov r0, r12
 	add r1, r11, #512
@@ -4461,11 +4211,9 @@ vg_aes_gcm_open_to:
 	bl {vg_aes_ctr32_to}
 	ldr r12, [sp], #12
 	add r6, r6, r12, lsl #4
-	b 262f
-261:
-262:
+244:
 	cmp r5, #0
-	beq 263f
+	beq 245f
 	mov r12, #0
 	str r12, [r10, #64]
 	str r12, [r10, #68]
@@ -4483,7 +4231,7 @@ vg_aes_gcm_open_to:
 	add r1, r10, #64
 	mov r2, r6
 	mov r3, r5
-265:
+246:
 	ldrb r12, [r4, #0]
 	ldrb r0, [r1, #0]
 	eor r12, r12, r0
@@ -4492,16 +4240,10 @@ vg_aes_gcm_open_to:
 	add r2, r2, #1
 	add r4, r4, #1
 	subs r3, r3, #1
-	bne 265b
-	b 264f
-263:
-264:
-	b 260f
-259:
-260:
-	b 258f
-257:
-258:
+	bne 246b
+245:
+243:
+242:
 	mov r0, r7
 	b 21f
 20:
@@ -4517,29 +4259,27 @@ vg_aes_gcm_open_to:
 	ldr lr, [r11, #160]
 	ldr r11, [r11, #156]
 	cmp r0, #0
-	beq 266f
-	b 267f
-266:
+	beq 247f
+	b 248f
+247:
 	ldr r1, [sp, #16]
 	ldr r2, [sp, #12]
 	mov r3, #0
 	cmp r2, #0
-	beq 268f
-270:
+	beq 249f
+250:
 	strb r3, [r1, #0]
 	add r1, r1, #1
 	subs r2, r2, #1
-	bne 270b
-	b 269f
-268:
-269:
-267:
+	bne 250b
+249:
+248:
 	add sp, sp, #2608
 	sub sp, sp, #2624
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #82
-271:
+251:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -4550,7 +4290,7 @@ vg_aes_gcm_open_to:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 271b
+	bne 251b
 	add sp, sp, #2624
 	mov r1, #0
 	mov r2, #0

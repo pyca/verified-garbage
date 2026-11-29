@@ -24,9 +24,7 @@ vg_argon2_hprime:
 	cmpldi %cr0, %r10, 0
 	bne %cr0, 20f
 	li %r4, 64
-	b 21f
 20:
-21:
 	addi %r3, %r31, 0
 	addi %r5, %r31, 832
 	li %r6, 0
@@ -51,23 +49,23 @@ vg_argon2_hprime:
 	addi %r10, %r30, -65
 	rldicl %r10, %r10, 1, 63
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 22f
+	bne %cr0, 21f
 	li %r9, 32
 	addi %r5, %r31, 768
-24:
+22:
 	lbz %r6, 0(%r5)
 	stb %r6, 0(%r29)
 	addi %r5, %r5, 1
 	addi %r29, %r29, 1
 	addi %r9, %r9, -1
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 24b
+	bne %cr0, 22b
 	addi %r30, %r30, -32
 	addi %r10, %r30, -65
 	rldicl %r10, %r10, 1, 63
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 25f
-27:
+	bne %cr0, 23f
+24:
 	li %r4, 64
 	addi %r3, %r31, 0
 	addi %r5, %r31, 832
@@ -86,22 +84,20 @@ vg_argon2_hprime:
 	bl {vg_blake2b_finalize_scratch}
 	li %r9, 32
 	addi %r5, %r31, 768
-28:
+25:
 	lbz %r6, 0(%r5)
 	stb %r6, 0(%r29)
 	addi %r5, %r5, 1
 	addi %r29, %r29, 1
 	addi %r9, %r9, -1
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 28b
+	bne %cr0, 25b
 	addi %r30, %r30, -32
 	addi %r10, %r30, -65
 	rldicl %r10, %r10, 1, 63
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 27b
-	b 26f
-25:
-26:
+	beq %cr0, 24b
+23:
 	addi %r4, %r30, 0
 	addi %r3, %r31, 0
 	addi %r5, %r31, 832
@@ -118,19 +114,17 @@ vg_argon2_hprime:
 	addi %r5, %r31, 768
 	addi %r6, %r31, 192
 	bl {vg_blake2b_finalize_scratch}
-	b 23f
-22:
-23:
+21:
 	addi %r9, %r30, 0
 	addi %r5, %r31, 768
-29:
+26:
 	lbz %r6, 0(%r5)
 	stb %r6, 0(%r29)
 	addi %r5, %r5, 1
 	addi %r29, %r29, 1
 	addi %r9, %r9, -1
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 29b
+	bne %cr0, 26b
 	ld %r0, 880(%r31)
 	mtlr %r0
 	ld %r27, 840(%r31)

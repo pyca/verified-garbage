@@ -39,17 +39,15 @@ vg_rsa_pkcs1_encrypt_precomputed:
 	mov ecx, DWORD PTR [esp+1120]
 	cmp ecx, 0
 	je 21f
-23:
+22:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 23b
-	jmp 22f
+	jne 22b
 21:
-22:
 	mov eax, DWORD PTR [esp+1092]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+1104]
@@ -78,22 +76,22 @@ vg_rsa_pkcs1_encrypt_precomputed:
 	and edi, ebx
 	mov esi, DWORD PTR [esp+1092]
 	mov ecx, DWORD PTR [esp+1104]
-24:
+23:
 	movzx edx, BYTE PTR [esi]
 	and edx, ebx
 	mov BYTE PTR [esi], dl
 	add esi, 1
 	sub ecx, 1
-	jne 24b
+	jne 23b
 	mov esi, esp
 	add esi, 48
 	mov ecx, DWORD PTR [esp+1104]
 	mov eax, 0
-25:
+24:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 25b
+	jne 24b
 	mov eax, edi
 	lea esp, [esp+1072]
 	mov edi, DWORD PTR [esp]

@@ -1480,7 +1480,7 @@ vg_cast5_ecb_encrypt:
 	sd s10, 144(a4)
 	lla t4, {VG_CAST5_S1234}
 	beqz a3, 20f
-22:
+21:
 	lbu a6, 0(a2)
 	slli a6, a6, 24
 	lbu t0, 1(a2)
@@ -1504,10 +1504,10 @@ vg_cast5_ecb_encrypt:
 	addi s8, a0, 0
 	addi s9, a1, 0
 	addi s10, zero, 1
-23:
-	beqz s10, 24f
+22:
+	beqz s10, 23f
 	addi t0, s10, -1
-	beqz t0, 26f
+	beqz t0, 25f
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1519,8 +1519,8 @@ vg_cast5_ecb_encrypt:
 	slli t0, t0, 24
 	or t5, t5, t0
 	xor t5, t5, a7
-	j 27f
-26:
+	j 26f
+25:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1532,9 +1532,9 @@ vg_cast5_ecb_encrypt:
 	slli t0, t0, 24
 	or t5, t5, t0
 	add t5, t5, a7
-27:
-	j 25f
-24:
+26:
+	j 24f
+23:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1546,7 +1546,7 @@ vg_cast5_ecb_encrypt:
 	slli t0, t0, 24
 	or t5, t5, t0
 	sub t5, t5, a7
-25:
+24:
 	lbu t6, 64(s8)
 	addi t1, zero, 32
 	sub t1, t1, t6
@@ -1594,7 +1594,7 @@ vg_cast5_ecb_encrypt:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-28:
+27:
 	addi t3, t3, -256
 	addi s0, s0, 1
 	addi s1, s1, 1
@@ -1666,7 +1666,7 @@ vg_cast5_ecb_encrypt:
 	xor s5, s5, s4
 	and s5, s5, s6
 	xor s4, s4, s5
-	bne t3, t4, 28b
+	bne t3, t4, 27b
 	srli s5, s4, 32
 	slli s4, s4, 32
 	srli s4, s4, 32
@@ -1705,7 +1705,7 @@ vg_cast5_ecb_encrypt:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-29:
+28:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
@@ -1777,41 +1777,41 @@ vg_cast5_ecb_encrypt:
 	xor s0, s0, s6
 	and s0, s0, s1
 	xor s6, s6, s0
-	bne t3, t4, 29b
+	bne t3, t4, 28b
 	srli s7, s6, 32
 	slli s6, s6, 32
 	srli s6, s6, 32
-	beqz s10, 210f
+	beqz s10, 29f
 	addi t0, s10, -1
-	beqz t0, 212f
+	beqz t0, 211f
 	sub t5, s7, s6
 	add t5, t5, s5
 	xor t5, t5, s4
-	j 213f
-212:
+	j 212f
+211:
 	xor t5, s7, s6
 	sub t5, t5, s5
 	add t5, t5, s4
-213:
-	j 211f
-210:
+212:
+	j 210f
+29:
 	add t5, s7, s6
 	xor t5, t5, s5
 	sub t5, t5, s4
-211:
+210:
 	xor t5, t5, a6
 	addi a6, a7, 0
 	addi a7, t5, 0
 	addi s8, s8, 4
 	addi t0, s10, -2
-	beqz t0, 214f
+	beqz t0, 213f
 	addi s10, s10, 1
-	j 215f
-214:
+	j 214f
+213:
 	addi s10, zero, 0
-215:
+214:
 	addi s9, s9, -1
-	bnez s9, 23b
+	bnez s9, 22b
 	srli t0, a7, 24
 	sb t0, 0(a2)
 	srli t0, a7, 16
@@ -1830,10 +1830,8 @@ vg_cast5_ecb_encrypt:
 	sb t0, 7(a2)
 	addi a2, a2, 8
 	addi a3, a3, -1
-	bnez a3, 22b
-	j 21f
+	bnez a3, 21b
 20:
-21:
 	ld s0, 64(a4)
 	ld s1, 72(a4)
 	ld s2, 80(a4)
@@ -1882,7 +1880,7 @@ vg_cast5_ecb_decrypt:
 	sd s10, 144(a4)
 	lla t4, {VG_CAST5_S1234}
 	beqz a3, 20f
-22:
+21:
 	lbu a6, 0(a2)
 	slli a6, a6, 24
 	lbu t0, 1(a2)
@@ -1909,10 +1907,10 @@ vg_cast5_ecb_decrypt:
 	addi s9, a1, 0
 	srli t0, a1, 2
 	addi s10, t0, -3
-23:
-	beqz s10, 24f
+22:
+	beqz s10, 23f
 	addi t0, s10, -1
-	beqz t0, 26f
+	beqz t0, 25f
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1924,8 +1922,8 @@ vg_cast5_ecb_decrypt:
 	slli t0, t0, 24
 	or t5, t5, t0
 	xor t5, t5, a7
-	j 27f
-26:
+	j 26f
+25:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1937,9 +1935,9 @@ vg_cast5_ecb_decrypt:
 	slli t0, t0, 24
 	or t5, t5, t0
 	add t5, t5, a7
-27:
-	j 25f
-24:
+26:
+	j 24f
+23:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1951,7 +1949,7 @@ vg_cast5_ecb_decrypt:
 	slli t0, t0, 24
 	or t5, t5, t0
 	sub t5, t5, a7
-25:
+24:
 	lbu t6, 64(s8)
 	addi t1, zero, 32
 	sub t1, t1, t6
@@ -1999,7 +1997,7 @@ vg_cast5_ecb_decrypt:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-28:
+27:
 	addi t3, t3, -256
 	addi s0, s0, 1
 	addi s1, s1, 1
@@ -2071,7 +2069,7 @@ vg_cast5_ecb_decrypt:
 	xor s5, s5, s4
 	and s5, s5, s6
 	xor s4, s4, s5
-	bne t3, t4, 28b
+	bne t3, t4, 27b
 	srli s5, s4, 32
 	slli s4, s4, 32
 	srli s4, s4, 32
@@ -2110,7 +2108,7 @@ vg_cast5_ecb_decrypt:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-29:
+28:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
@@ -2182,40 +2180,40 @@ vg_cast5_ecb_decrypt:
 	xor s0, s0, s6
 	and s0, s0, s1
 	xor s6, s6, s0
-	bne t3, t4, 29b
+	bne t3, t4, 28b
 	srli s7, s6, 32
 	slli s6, s6, 32
 	srli s6, s6, 32
-	beqz s10, 210f
+	beqz s10, 29f
 	addi t0, s10, -1
-	beqz t0, 212f
+	beqz t0, 211f
 	sub t5, s7, s6
 	add t5, t5, s5
 	xor t5, t5, s4
-	j 213f
-212:
+	j 212f
+211:
 	xor t5, s7, s6
 	sub t5, t5, s5
 	add t5, t5, s4
-213:
-	j 211f
-210:
+212:
+	j 210f
+29:
 	add t5, s7, s6
 	xor t5, t5, s5
 	sub t5, t5, s4
-211:
+210:
 	xor t5, t5, a6
 	addi a6, a7, 0
 	addi a7, t5, 0
 	addi s8, s8, -4
-	beqz s10, 214f
+	beqz s10, 213f
 	addi s10, s10, -1
-	j 215f
-214:
+	j 214f
+213:
 	addi s10, zero, 2
-215:
+214:
 	addi s9, s9, -1
-	bnez s9, 23b
+	bnez s9, 22b
 	srli t0, a7, 24
 	sb t0, 0(a2)
 	srli t0, a7, 16
@@ -2234,10 +2232,8 @@ vg_cast5_ecb_decrypt:
 	sb t0, 7(a2)
 	addi a2, a2, 8
 	addi a3, a3, -1
-	bnez a3, 22b
-	j 21f
+	bnez a3, 21b
 20:
-21:
 	ld s0, 64(a4)
 	ld s1, 72(a4)
 	ld s2, 80(a4)

@@ -270,8 +270,14 @@ def nextOffset : Prog isa := .seq lNtz (.block (xorW lO ofsO))
 def addCk : Prog isa :=
   .seq (.block [mov .a0 .s4, .addi .a1 .s0 (t2O : Int), .li .a2 16]) (.seq copyLoop (.block (xorW t2O ckO)))
 
-/-- `(s4) ⊕= W + ofsO`, a byte at a time. -/
-def xorOfs : Prog isa := .seq (.block [.addi .a0 .s0 (ofsO : Int), mov .a1 .s4, .li .a2 16]) xorLoop
+/-- `(s4) ⊕= W + ofsO` using byte accesses. -/
+def xorOfsBytes : Prog isa :=
+  .seq (.block [.addi .a0 .s0 (ofsO : Int), mov .a1 .s4, .li .a2 16]) xorLoop
+
+/-- `(s4) ⊕= W + ofsO`, using doublewords when the data is aligned. -/
+def xorOfs : Prog isa :=
+  .seq (.block [.logicImm .and .t0 .s4 7])
+    (.ite (.zero .t0) (.block (xorB .s4 .s0 .s4 0 ofsO 0)) xorOfsBytes)
 
 /-- On to the next block (`s5` is zero when none are left). -/
 def nextBlock : List Instr := [.addi .s4 .s4 16, .addi .s6 .s6 1, .addi .s5 .s5 (-1)]

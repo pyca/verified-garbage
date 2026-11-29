@@ -22,7 +22,7 @@ vg_aes_ctr_entry:
 	mov r10, r12
 	cmp r8, #0
 	beq 20f
-22:
+21:
 	ldr r0, [r6, #12]
 	rev r0, r0
 	mvn r0, r0
@@ -49,9 +49,9 @@ vg_aes_ctr_entry:
 	add r7, r7, r9, lsl #4
 	ldr r0, [r6, #12]
 	cmp r0, #0
-	beq 23f
-	b 24f
-23:
+	beq 22f
+	b 23f
+22:
 	ldr r0, [r6, #8]
 	rev r0, r0
 	ldr r1, [r6, #4]
@@ -69,12 +69,10 @@ vg_aes_ctr_entry:
 	str r1, [r6, #4]
 	rev r2, r2
 	str r2, [r6, #0]
-24:
+23:
 	cmp r8, #0
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	ldr r4, [r10, #2064]
 	ldr r5, [r10, #2068]
 	ldr r6, [r10, #2072]

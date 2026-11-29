@@ -23,14 +23,12 @@ pub(crate) unsafe extern "C" fn vg_rc2_cbc_encrypt_chained(schedule: *const [u8;
 .option arch, +m, +c
 .base64 "AXEKhyMwlxAjNCcRIzg3ESM8RxEjNGcTIzgXEiMwVxOqhC6Jsok2irqK"
 beqz s4, 20f
-22:
+21:
 .base64 "g8IJAIPIGQCiCLPiEgGDyCkAwgiz4hIBg8g5AOIIs+ISAQPDSQCDyFkAoggzYxMBg8hpAMIIM2MTAYPIeQDiCDNjEwECE7PiYgCDQwkAg0gZAKIIs+MTAYNIKQDCCLPjEwGDSDkA4giz4xMBA0NJAINIWQCiCDNjEwGDSGkAwggzYxMBg0h5AOIIM2MTAQITs+NjALPCcgAjgFkAk9iCAKOAGQGT2AIBI4EZAZPYggGjgRkBE9MCAiOCaQCTWIMAo4IZAZNYAwEjgxkBk1iDAaODGQEmhc6FVoY="
 call {vg_rc2_encrypt_block}
 .base64 "g8IJAIPIGQCiCLPiEgGDyCkAwgiz4hIBg8g5AOIIs+ISAQPDSQCDyFkAoggzYxMBg8hpAMIIM2MTAYPIeQDiCDNjEwECE7PiYgAjAFkAk9iCAKMAGQGT2AIBIwEZAZPYggGjARkBE9MCAiMCaQCTWIMAowIZAZNYAwEjAxkBk1iDAaMDGQGhCX0a"
-bnez s4, 22b
-j 21f
+bnez s4, 21b
 20:
-21:
 .base64 "g7QKEAO5ihCDuQoRA7qKEQO7ihKDsAoTg7oKEgqPgU8jMP8BIzT/ASM4/wEjPP8BIzD/AyM0/wMjOP8DIzz/AyMw/wUjNP8FIzj/BSM8/wUjMP8HIzT/ByM4/wcjPP8HIzD/CSM0/wkjOP8JIzz/CSMw/wsjNP8LIzj/CyM8/wsjMP8NIzT/DSM4/w0jPP8NIzD/DyM0/w8jOP8PIzz/DyMw/xEjNP8RIzj/ESM8/xEjMP8TIzT/EyM4/xMjPP8TIzD/FSM0/xUjOP8VIzz/FSMw/xcjNP8XIzj/FyM8/xcjMP8ZIzT/GSM4/xkjPP8ZIzD/GyM0/xsjOP8bIzz/GyMw/x0jNP8dIzj/HSM8/x0jMP8fIzT/HyM4/x8jPP8fEwEBIIFCgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
 .option pop"#,
         vg_rc2_encrypt_block = sym super::rc2::vg_rc2_encrypt_block::vg_rc2_encrypt_block,
@@ -57,14 +55,12 @@ pub(crate) unsafe extern "C" fn vg_rc2_cbc_decrypt_chained(schedule: *const [u8;
 .option arch, +m, +c
 .base64 "AXEKhyMwlxAjNCcRIzg3ESM8RxEjNGcTIzgXEiMwVxOqhC6Jsok2irqK"
 beqz s4, 20f
-22:
+21:
 .base64 "A8sJAIPIGQCiCDNrGwGDyCkAwggzaxsBg8g5AOIIM2sbAQPDSQCDyFkAoggzYxMBg8hpAMIIM2MTAYPIeQDiCDNjEwECEzNrawAmhc6FVoY="
 call {vg_rc2_decrypt_block}
 .base64 "g8IJAIPIGQCiCLPiEgGDyCkAwgiz4hIBg8g5AOIIs+ISAQPDSQCDyFkAoggzYxMBg8hpAMIIM2MTAYPIeQDiCDNjEwECE7PiYgCDQwkAg0gZAKIIs+MTAYNIKQDCCLPjEwGDSDkA4giz4xMBA0NJAINIWQCiCDNjEwGDSGkAwggzYxMBg0h5AOIIM2MTAQITs+NjALPCcgAjgFkAk9iCAKOAGQGT2AIBI4EZAZPYggGjgRkBE9MCAiOCaQCTWIMAo4IZAZNYAwEjgxkBk1iDAaODGQEjAGkBk1iLAKMAGQGTWAsBIwEZAZNYiwGjARkBE1MLAiMCaQCTWIMAowIZAZNYAwEjAxkBk1iDAaMDGQGhCX0a"
-bnez s4, 22b
-j 21f
+bnez s4, 21b
 20:
-21:
 .base64 "g7QKEAO5ihCDuQoRA7qKEQO7ihKDsAoTg7oKEgqPgU8jMP8BIzT/ASM4/wEjPP8BIzD/AyM0/wMjOP8DIzz/AyMw/wUjNP8FIzj/BSM8/wUjMP8HIzT/ByM4/wcjPP8HIzD/CSM0/wkjOP8JIzz/CSMw/wsjNP8LIzj/CyM8/wsjMP8NIzT/DSM4/w0jPP8NIzD/DyM0/w8jOP8PIzz/DyMw/xEjNP8RIzj/ESM8/xEjMP8TIzT/EyM4/xMjPP8TIzD/FSM0/xUjOP8VIzz/FSMw/xcjNP8XIzj/FyM8/xcjMP8ZIzT/GSM4/xkjPP8ZIzD/GyM0/xsjOP8bIzz/GyMw/x0jNP8dIzj/HSM8/x0jMP8fIzT/HyM4/x8jPP8fEwEBIIFCgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
 .option pop"#,
         vg_rc2_decrypt_block = sym super::rc2::vg_rc2_decrypt_block::vg_rc2_decrypt_block,

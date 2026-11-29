@@ -19,7 +19,7 @@ vg_cmac_aes_finalize:
 	addi t6, a2, 0
 	addi t1, a4, 0
 	beqz t1, 22f
-24:
+23:
 	lbu t3, 0(t5)
 	lbu t4, 0(t6)
 	xor t3, t3, t4
@@ -27,10 +27,8 @@ vg_cmac_aes_finalize:
 	addi t5, t5, 1
 	addi t6, t6, 1
 	addi t1, t1, -1
-	bnez t1, 24b
-	j 23f
+	bnez t1, 23b
 22:
-23:
 	lbu t3, 0(t6)
 	xori t3, t3, 128
 	sb t3, 0(t6)

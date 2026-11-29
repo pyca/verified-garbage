@@ -127,7 +127,7 @@ vg_aes_cbc_encrypt_unwiped_ssse3:
 	mov ecx, DWORD PTR [esp+8]
 	mov ebx, edi
 	add ebx, 224
-22:
+21:
 	movdqu xmm0, XMMWORD PTR [esi]
 	movdqa xmm1, xmm0
 	psrld xmm1, 4
@@ -142,7 +142,7 @@ vg_aes_cbc_encrypt_unwiped_ssse3:
 	add esi, 16
 	add ebx, 16
 	sub ecx, 1
-	jne 22b
+	jne 21b
 	mov eax, 1667457891
 	movd xmm1, eax
 	pshufd xmm1, xmm1, 0
@@ -153,7 +153,7 @@ vg_aes_cbc_encrypt_unwiped_ssse3:
 	mov ebp, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+12]
 	movdqu xmm0, XMMWORD PTR [edx]
-23:
+22:
 	movdqu xmm1, XMMWORD PTR [esi]
 	pxor xmm0, xmm1
 	movdqa xmm1, xmm0
@@ -171,7 +171,7 @@ vg_aes_cbc_encrypt_unwiped_ssse3:
 	add ebx, 240
 	mov ecx, DWORD PTR [esp+8]
 	sub ecx, 1
-24:
+23:
 	movdqa xmm1, xmm0
 	psrld xmm1, 4
 	pand xmm1, xmm7
@@ -217,7 +217,7 @@ vg_aes_cbc_encrypt_unwiped_ssse3:
 	pxor xmm0, xmm3
 	add ebx, 16
 	sub ecx, 1
-	jne 24b
+	jne 23b
 	movdqa xmm1, xmm0
 	psrld xmm1, 4
 	pand xmm1, xmm7
@@ -249,12 +249,10 @@ vg_aes_cbc_encrypt_unwiped_ssse3:
 	movdqu XMMWORD PTR [esi], xmm0
 	add esi, 16
 	sub ebp, 1
-	jne 23b
+	jne 22b
 	mov edx, DWORD PTR [esp+12]
 	movdqu XMMWORD PTR [edx], xmm0
-	jmp 21f
 20:
-21:
 	mov eax, DWORD PTR [esp+24]
 	mov ebx, DWORD PTR [eax+2064]
 	mov esi, DWORD PTR [eax+2068]

@@ -13,7 +13,7 @@ vg_ct_eq:
 20:
 	movz x8, #0, lsl #0
 	cbz x1, 22f
-24:
+23:
 	add x5, x0, x8
 	ldrb w6, [x5, #0]
 	add x5, x2, x8
@@ -22,10 +22,8 @@ vg_ct_eq:
 	orr x4, x4, x6
 	add x8, x8, #1
 	sub x9, x8, x1
-	cbnz x9, 24b
-	b 23f
+	cbnz x9, 23b
 22:
-23:
 	sub x4, x4, #1
 	lsr x0, x4, #63
 21:

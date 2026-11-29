@@ -317,6 +317,13 @@ def sample8 : Prog isa := .block ([
     (.ite .e (.seq (.block []) (.block [.mov .rax (.imm 1)])) (.block [.mov .rax (.imm 2)]) : Prog isa)) ==
   ["je 20f", "// mov rax, 2", ".byte 0x48,0xc7,0xc0,0x02,0x00,0x00,0x00", "jmp 21f", "20:", "// mov rax, 1", ".byte 0x48,0xc7,0xc0,0x01,0x00,0x00,0x00", "21:", "// ret", ".byte 0xc3"]
 
+-- An `ite` whose `then` branch is an empty block branches to its end, with no
+-- jump after its `else`; in a loop, the numbers stay distinct.
+#guard text (printer.function
+    (.loop (.seq (.ite .e (.block []) (.block [.mov .rax (.imm 1)])) (.block [.mov .rax (.imm 2)])) .ae : Prog isa)) ==
+  ["20:", "je 21f", "// mov rax, 1", ".byte 0x48,0xc7,0xc0,0x01,0x00,0x00,0x00", "21:",
+    "// mov rax, 2", ".byte 0x48,0xc7,0xc0,0x02,0x00,0x00,0x00", "jae 20b", "// ret", ".byte 0xc3"]
+
 /-- The 64-bit shifts and `movabs`, including an immediate ≥ 2⁶³. -/
 def sample64 : Prog isa := .block [
   .shift .ror .rax 28,
@@ -364,7 +371,7 @@ def sampleA64 : Prog AArch64.isa :=
 
 #guard text (AArch64.printer.function sampleA64) == [
   "cbz x2, 20f",
-  "22:",
+  "21:",
   "// add w4, w5, w6", ".inst 0x0b0600a4",
   "// add x0, x1, x30", ".inst 0x8b1e0020",
   "// add x1, x1, #64", ".inst 0x91010021",
@@ -392,10 +399,8 @@ def sampleA64 : Prog AArch64.isa :=
   "// ldr x10, [sp, #32760]", ".inst 0xf97fffea",
   "// str x11, [sp, #0]", ".inst 0xf90003eb",
   "// str x30, [sp, #32760]", ".inst 0xf93ffffe",
-  "cbnz x2, 22b",
-  "b 21f",
+  "cbnz x2, 21b",
   "20:",
-  "21:",
   "// ret", ".inst 0xd65f03c0"
 ]
 
@@ -430,7 +435,7 @@ def sampleX86 : Prog X86.isa :=
   "// mov eax, DWORD PTR [esp+16]", ".byte 0x8b,0x44,0x24,0x10",
   "// test ebp, ebp", ".byte 0x85,0xed",
   "je 20f",
-  "22:",
+  "21:",
   "// mov ebx, eax", ".byte 0x89,0xc3",
   "// mov ecx, -2", ".byte 0xb9,0xfe,0xff,0xff,0xff",
   "// mov edx, DWORD PTR [esi]", ".byte 0x8b,0x16",
@@ -446,10 +451,8 @@ def sampleX86 : Prog X86.isa :=
   "// ror ebx, 6", ".byte 0xc1,0xcb,0x06",
   "// shr eax, 10", ".byte 0xc1,0xe8,0x0a",
   "// bswap eax", ".byte 0x0f,0xc8",
-  "jne 22b",
-  "jmp 21f",
+  "jne 21b",
   "20:",
-  "21:",
   "// ret", ".byte 0xc3"
 ]
 
@@ -467,13 +470,9 @@ def sampleX86Bytes : Prog X86.isa :=
   "// mov BYTE PTR [ebx+5], dl", ".byte 0x88,0x53,0x05",
   "// mov BYTE PTR [ebx+5], bl", ".byte 0x88,0x5b,0x05",
   "jb 20f",
-  "jmp 21f",
   "20:",
+  "jae 21f",
   "21:",
-  "jae 22f",
-  "jmp 23f",
-  "22:",
-  "23:",
   "// ret", ".byte 0xc3"
 ]
 
@@ -495,7 +494,7 @@ def sampleArm : Prog Arm.isa :=
 #guard text (Arm.printer.function sampleArm) == [
   "cmp r2, #0",
   "beq 20f",
-  "22:",
+  "21:",
   "mov r12, #255",
   "mov lr, r4",
   "ror r12, r8, #6",
@@ -517,10 +516,8 @@ def sampleArm : Prog Arm.isa :=
   "strb lr, [r7, #3]",
   "ldr r4, [sp, #8]",
   "subs r2, r2, #1",
-  "bne 22b",
-  "b 21f",
+  "bne 21b",
   "20:",
-  "21:",
   "bx lr"
 ]
 
@@ -553,12 +550,10 @@ def samplePPC : Prog PPC64LE.isa :=
 #guard textLong (PPC64LE.printer.function samplePPC) == [
   "// cmpldi %cr0, %r5, 0", ".long 0x28250000",
   "beq %cr0, 20f",
-  "b 21f",
   "20:",
-  "21:",
   "// cmplwi %cr0, %r6, 0", ".long 0x28060000",
-  "beq %cr0, 22f",
-  "24:",
+  "beq %cr0, 21f",
+  "22:",
   "// add %r3, %r4, %r5", ".long 0x7c642a14",
   "// subf %r6, %r8, %r7", ".long 0x7cc83850",
   "// mulld %r3, %r4, %r5", ".long 0x7c6429d2",
@@ -600,10 +595,8 @@ def samplePPC : Prog PPC64LE.isa :=
   "// mflr %r0", ".long 0x7c0802a6",
   "// mtlr %r0", ".long 0x7c0803a6",
   "// cmplwi %cr0, %r5, 0", ".long 0x28050000",
-  "bne %cr0, 24b",
-  "b 23f",
-  "22:",
-  "23:",
+  "bne %cr0, 22b",
+  "21:",
   "// blr", ".long 0x4e800020"
 ]
 
@@ -638,23 +631,15 @@ def sampleRV : Prog RISCV64.isa :=
 
 #guard textInsn (RISCV64.printer.function sampleRV) == [
   "beqz a5, 20f",
-  "j 21f",
   "20:",
+  "beq a0, a1, 21f",
   "21:",
-  "beq a0, a1, 22f",
-  "j 23f",
+  "bne a2, a3, 22f",
   "22:",
+  "bgeu a4, a5, 23f",
   "23:",
-  "bne a2, a3, 24f",
-  "j 25f",
-  "24:",
+  "bltu t0, t1, 24f",
   "25:",
-  "bgeu a4, a5, 26f",
-  "j 27f",
-  "26:",
-  "27:",
-  "bltu t0, t1, 28f",
-  "210:",
   "// add a0, a1, a2", ".insn 4, 0x00c58533",
   "// sub a3, a4, a5", ".insn 4, 0x40f706b3",
   "// addw a6, a7, t0", ".insn 4, 0x0058883b",
@@ -697,12 +682,25 @@ def sampleRV : Prog RISCV64.isa :=
   "// sd t2, 8(a2)", ".insn 4, 0x00763423",
   "// addi a0, sp, 2047", ".insn 4, 0x7ff10513",
   "lla s1, <sym VG_TABLE>",
-  "bnez t6, 210b",
-  "j 29f",
-  "28:",
-  "29:",
+  "bnez t6, 25b",
+  "24:",
   "// ret", ".insn 2, 0x8082"
 ]
+
+/-- Nothing, as two blocks: not the empty block. -/
+def jumped {M : ISA} : Prog M := .seq (.block []) (.block [])
+
+-- The jump over an `ite`'s `then` branch, on the other targets.
+#guard text (AArch64.printer.function (.ite (.zero .x .x2) jumped (.block []) : Prog AArch64.isa)) ==
+  ["cbz x2, 20f", "b 21f", "20:", "21:", "// ret", ".inst 0xd65f03c0"]
+#guard text (X86.printer.function (.ite .e jumped (.block []) : Prog X86.isa)) ==
+  ["je 20f", "jmp 21f", "20:", "21:", "// ret", ".byte 0xc3"]
+#guard text (Arm.printer.function (.ite .eq jumped (.block []) : Prog Arm.isa)) ==
+  ["beq 20f", "b 21f", "20:", "21:", "bx lr"]
+#guard textLong (PPC64LE.printer.function (.ite (.zero .d .r5) jumped (.block []) : Prog PPC64LE.isa)) ==
+  ["// cmpldi %cr0, %r5, 0", ".long 0x28250000", "beq %cr0, 20f", "b 21f", "20:", "21:", "// blr", ".long 0x4e800020"]
+#guard textInsn (RISCV64.printer.function (.ite (.zero .a5) jumped (.block []) : Prog RISCV64.isa)) ==
+  ["beqz a5, 20f", "j 21f", "20:", "21:", "// ret", ".insn 2, 0x8082"]
 
 -- Each base instruction is its machine code (`Encode.lean`), after its
 -- text as a comment: the words in the expected lines above and below are
@@ -831,12 +829,10 @@ j 21f
 20:
 .base64 \"gUc=\"
 beqz a1, 22f
-24:
-.base64 \"swL1AAPDAgCzAvYAg8MCADNDcwAzZ2cAhQeziLdA\"
-bnez a7, 24b
-j 23f
-22:
 23:
+.base64 \"swL1AAPDAgCzAvYAg8MCADNDcwAzZ2cAhQeziLdA\"
+bnez a7, 23b
+22:
 .base64 \"fRcTVfcD\"
 21:
 .base64 \"gUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA==\"

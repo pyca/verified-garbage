@@ -1603,7 +1603,7 @@ vg_idea_ecb:
 	mov DWORD PTR [esi+112], eax
 	cmp eax, 0
 	je 20f
-22:
+21:
 	mov eax, DWORD PTR [esi+108]
 	mov ebx, DWORD PTR [eax]
 	bswap ebx
@@ -2417,10 +2417,8 @@ vg_idea_ecb:
 	mov DWORD PTR [esi+108], eax
 	sub edx, 1
 	mov DWORD PTR [esi+112], edx
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov ebx, DWORD PTR [esi+116]
 	mov edi, DWORD PTR [esi+124]
 	mov ebp, DWORD PTR [esi+128]

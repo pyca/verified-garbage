@@ -27,17 +27,15 @@ mov r12, #0
 add r1, r0, r4
 mov r5, #16
 sub r5, r5, r4
-22:
+21:
 strb r12, [r1, #56]
 add r1, r1, #1
 subs r5, r5, #1
-bne 22b
+bne 21b
 mov r12, #1
 add r1, r0, r4
 strb r12, [r1, #56]
-b 21f
 20:
-21:
 str r4, [r0, #124]
 movw r2, #65535
 movt r2, #4095
@@ -143,7 +141,7 @@ add r1, r1, r2, lsr #19
 str r1, [r0, #16]
 ldr r1, [r0, #124]
 cmp r1, #0
-beq 23f
+beq 22f
 add r1, r0, #56
 ldr r2, [r1, #0]
 lsl r12, r2, #19
@@ -552,9 +550,7 @@ ldrb r2, [r0, #121]
 mul r2, r1, r2
 add r11, r11, r2
 str r12, [r0, #16]
-b 24f
-23:
-24:
+22:
 ldr r1, [r0, #16]
 movw r2, #8191
 add r4, r4, r3, lsr #13

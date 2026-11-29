@@ -21,7 +21,7 @@ vg_keccak_absorb:
 	addi s5, a3, 0
 	addi s6, a4, 0
 	beqz s6, 20f
-22:
+21:
 	add t2, s2, s4
 	or t1, t2, s4
 	andi t1, t1, 7
@@ -29,7 +29,7 @@ vg_keccak_absorb:
 	sltu t3, s6, t4
 	or t1, t1, t3
 	andi t4, s5, 7
-	beqz t1, 23f
+	beqz t1, 22f
 	lbu t1, 0(s5)
 	add t2, s2, s4
 	lbu t3, 0(t2)
@@ -38,9 +38,9 @@ vg_keccak_absorb:
 	addi s5, s5, 1
 	addi s4, s4, 1
 	addi s6, s6, -1
-	j 24f
-23:
-	beqz t4, 25f
+	j 23f
+22:
+	beqz t4, 24f
 	lbu t1, 0(s5)
 	lbu t3, 1(s5)
 	slli t3, t3, 8
@@ -69,8 +69,8 @@ vg_keccak_absorb:
 	addi s5, s5, 8
 	addi s4, s4, 8
 	addi s6, s6, -8
-	j 26f
-25:
+	j 25f
+24:
 	ld t1, 0(s5)
 	ld t3, 0(t2)
 	xor t1, t1, t3
@@ -78,23 +78,21 @@ vg_keccak_absorb:
 	addi s5, s5, 8
 	addi s4, s4, 8
 	addi s6, s6, -8
-26:
-24:
+25:
+23:
 	sub t1, s4, s3
-	beqz t1, 27f
-	j 28f
-27:
+	beqz t1, 26f
+	j 27f
+26:
 	addi s4, zero, 0
 	addi sp, sp, -512
 	addi a0, s2, 0
 	addi a1, sp, 0
 	call {vg_keccak_f1600}
 	addi sp, sp, 512
-28:
-	bnez s6, 22b
-	j 21f
+27:
+	bnez s6, 21b
 20:
-21:
 	addi a0, s4, 0
 	addi t0, sp, 0
 	ld ra, 0(t0)

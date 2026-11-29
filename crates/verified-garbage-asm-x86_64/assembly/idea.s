@@ -1433,7 +1433,7 @@ vg_idea_ecb:
 	mov QWORD PTR [rcx], rbx
 	mov QWORD PTR [rcx+8], rbp
 	mov rbp, rdx
-22:
+21:
 	movzx r8d, BYTE PTR [rsi]
 	shl r8, 8
 	movzx eax, BYTE PTR [rsi+1]
@@ -2293,12 +2293,10 @@ vg_idea_ecb:
 	mov BYTE PTR [rsi+6], al
 	add rsi, 8
 	sub rbp, 1
-	jne 22b
+	jne 21b
 	mov rbx, QWORD PTR [rcx]
 	mov rbp, QWORD PTR [rcx+8]
-	jmp 21f
 20:
-21:
 	lea rsp, [rsp+24]
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1

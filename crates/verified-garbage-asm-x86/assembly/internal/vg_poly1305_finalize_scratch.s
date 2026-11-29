@@ -42,12 +42,12 @@ vg_poly1305_finalize_scratch:
 	mov eax, 0
 	mov ecx, edx
 	add ecx, edi
-22:
+21:
 	mov BYTE PTR [ecx+56], al
 	add ecx, 1
 	add edx, 1
 	cmp edx, 16
-	jne 22b
+	jne 21b
 	mov eax, 1
 	mov ecx, DWORD PTR [esp+8]
 	and ecx, 15
@@ -202,9 +202,7 @@ vg_poly1305_finalize_scratch:
 	mov DWORD PTR [edi+12], eax
 	adc ebx, 0
 	mov DWORD PTR [edi+16], ebx
-	jmp 21f
 20:
-21:
 	mov eax, DWORD PTR [edi]
 	add eax, 5
 	mov DWORD PTR [edi+100], eax

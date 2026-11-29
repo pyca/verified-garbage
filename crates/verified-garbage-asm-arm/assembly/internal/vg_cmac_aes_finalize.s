@@ -21,16 +21,14 @@ vg_cmac_aes_finalize:
 	add lr, r5, #2048
 	cmp r4, #0
 	beq 22f
-24:
+23:
 	ldrb r12, [r3, #0]
 	strb r12, [lr, #0]
 	add r3, r3, #1
 	add lr, lr, #1
 	subs r4, r4, #1
-	bne 24b
-	b 23f
+	bne 23b
 22:
-23:
 	mov r12, #128
 	strb r12, [lr, #0]
 	ldr r12, [r5, #2048]

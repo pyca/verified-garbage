@@ -117,9 +117,7 @@ vg_mlkem_sample_ntt:
 	str r10, [r1, #0]
 	add r1, r1, #4
 	add r2, r2, #1
-	b 22f
 21:
-22:
 	sub r12, r11, #3328
 	sub r12, r12, #1
 	lsr r12, r12, #31
@@ -127,13 +125,11 @@ vg_mlkem_sample_ntt:
 	lsr r7, r7, #31
 	and r12, r12, r7
 	cmp r12, #0
-	beq 23f
+	beq 22f
 	str r11, [r1, #0]
 	add r1, r1, #4
 	add r2, r2, #1
-	b 24f
-23:
-24:
+22:
 	add r0, r0, #3
 	subs r3, r3, #1
 	bne 20b

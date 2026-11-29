@@ -17,16 +17,16 @@ vg_chacha20_xor:
 	mov r1, r3
 	cmp r6, #0
 	beq 20f
-22:
+21:
 	mov r0, r4
 	bl {vg_chacha20_block}
 	lsr r2, r6, #6
 	cmp r2, #0
-	bne 23f
+	bne 22f
 	mov r2, r6
 	sub r6, r6, r2
 	mov r3, r1
-25:
+24:
 	ldrb r0, [r5, #0]
 	ldrb r12, [r3, #0]
 	eor r0, r0, r12
@@ -35,9 +35,9 @@ vg_chacha20_xor:
 	add r7, r7, #1
 	add r3, r3, #1
 	subs r2, r2, #1
-	bne 25b
-	b 24f
-23:
+	bne 24b
+	b 23f
+22:
 	sub r6, r6, #64
 	ldr r0, [r5, #0]
 	ldr r12, [r1, #0]
@@ -105,15 +105,13 @@ vg_chacha20_xor:
 	str r0, [r7, #60]
 	add r5, r5, #64
 	add r7, r7, #64
-24:
+23:
 	ldr r0, [r4, #48]
 	add r0, r0, #1
 	str r0, [r4, #48]
 	cmp r6, #0
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	mov r0, r4
 	ldr r4, [r1, #256]
 	ldr r5, [r1, #260]

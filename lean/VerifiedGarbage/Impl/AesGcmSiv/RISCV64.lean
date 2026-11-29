@@ -10,7 +10,7 @@ public import VerifiedGarbage.Impl.Words.RISCV64.Word64
 `vg_aes_gcm_siv_seal` and `vg_aes_gcm_siv_open` (`Spec/GcmSiv/Contract.lean`),
 with the working space `work` as a last argument, which a frame on the
 stack allocates (`Impl.StackScratch.RISCV64.withStackScratchArgs`), composed
-of calls of the verified `vg_aes_ctr32`, `vg_aes_encrypt_blocks`,
+of calls of the verified `vg_aes_encrypt_blocks`,
 `vg_aes_expand_key_scratch` and `vg_ghash`, as on x86-64
 (`Impl/AesGcmSiv/X86_64.lean`) for the keys and counter mode, and on
 PPC64LE (`Impl/AesGcmSiv/PPC64LE.lean`) for the rest:
@@ -29,10 +29,9 @@ PPC64LE (`Impl/AesGcmSiv/PPC64LE.lean`) for the rest:
   them (`chunk`). The last bytes of a string, padded with zeros, and the
   lengths block are put in the block at `W + 240` and absorbed the same way
   (`absorb`, `lens`); the result is read back reversed (`tagIn`).
-* The tag is `vg_aes_ctr32` of the tag input on a zero block (`tag`).
+* The tag is the tag input encrypted in place by `vg_aes_encrypt_blocks` (`tag`).
 * Counter mode (§4) increments the first 4 bytes of the counter block, as a
-  little-endian number, which `vg_aes_ctr32` (which increments the last 4,
-  big-endian) does not: up to 64 whole blocks at a time, their counter
+  little-endian number. Up to 64 whole blocks at a time, their counter
   blocks are written to `W + 496`, the counter block incremented after each
   (`ctrBuild`), encrypted in place by one call of `vg_aes_encrypt_blocks`
   and XORed into the data (`cryptChunk`); the last bytes are XORed with a
@@ -54,15 +53,15 @@ offset below 2048, as loads, stores and `addi` encode them):
 * `[0, 16)`: the tag (the one `seal` computes, or the received one);
   `[16, 32)`: the authentication key; `[32, 64)`: the encryption key;
   `[64, 80)`: GHASH's key; `[80, 96)`: its accumulator; `[96, 112)`: the
-  counter block (or the tag input); `[112, 128)`: a copy of it for a call;
+  counter block (or the tag input);
   `[128, 224)`: our caller's `s0`–`s11`, and `[224, 232)` our return
   address (AES-GCM's `save`); `[240, 256)`: a block (and the tag `open`
   computes);
 * `[256, 496)`: the encryption key's schedule; `[496, 1520)`: the reversed
   blocks (or the blocks of the message keys, or the counter blocks);
   `[1520, 1532)`: the nonce; `[1536, 1792)`: `vg_ghash`'s working space;
-  `[1792, 3840)`: `vg_aes_ctr32`'s and `vg_aes_encrypt_blocks`'s, and
-  `vg_aes_expand_key_scratch`'s at its start.
+  `[1792, 3840)`: the working space for `vg_aes_encrypt_blocks`, with
+  its start used by `vg_aes_expand_key_scratch`.
 
 ## Registers
 
@@ -87,7 +86,7 @@ timing.
 namespace VG.Impl.AesGcmSiv.RISCV64
 
 open VG.RISCV64
-open VG.Impl.AesGcm.RISCV64 (mov ctrCall ghCall keyCall copyLoop xorLoop save restore)
+open VG.Impl.AesGcm.RISCV64 (mov ghCall keyCall copyLoop xorLoop save restore)
 open VG.Impl.Words.RISCV64 (loadBE64 storeBE copyBytes)
 
 def tagO : Nat := 0
@@ -96,7 +95,6 @@ def ekO : Nat := 32
 def hO : Nat := 64
 def yO : Nat := 80
 def cbO : Nat := 96
-def ccO : Nat := 112
 def bO : Nat := 240
 def skO : Nat := 256
 def revO : Nat := 496
@@ -110,11 +108,6 @@ def zero16 (d : Nat) : List Instr := [.li .t0 0, .store .d .t0 .s0 d, .store .d 
 /-- The 16 bytes at `W + s` copied to `W + d`. -/
 def copy16 (s d : Nat) : List Instr :=
   [.load .d .a0 .s0 s, .load .d .a1 .s0 (s + 8), .store .d .a0 .s0 d, .store .d .a1 .s0 (d + 8)]
-
-/-- The arguments of `vg_aes_ctr32` but the data and the number of blocks:
-the encryption key's schedule, the counter block's copy at `W + 112` and the
-working space. -/
-def ctrArgs : List Instr := [.addi .a0 .s0 skO, mov .a1 .s3, .addi .a2 .s0 ccO, .addi .a5 .s0 scrO]
 
 /-- `vg_aes_encrypt_blocks`. -/
 def encCall : Prog isa := .call "vg_aes_encrypt_blocks" Impl.Aes.RISCV64.encryptBlocks
@@ -249,10 +242,14 @@ def polyval : Prog isa :=
   (.seq absorb
   (.seq lens (.block tagIn)))))
 
+/-- Copy the input to `W + o` and set up an in-place AES call on one block. -/
+def tagArgs (o : Nat) : List Instr :=
+  copy16 cbO o ++ [.addi .a0 .s0 skO, mov .a1 .s3, .addi .a2 .s0 o, .li .a3 1, .addi .a4 .s0 scrO]
+
 /-- The encryption of the block at `W + 96` with the encryption key, at
 `W + o`. -/
 def tag (o : Nat) : Prog isa :=
-  .seq (.block (copy16 cbO ccO ++ zero16 o ++ ctrArgs ++ ([.addi .a3 .s0 o, .li .a4 1] : List Instr))) ctrCall
+  .seq (.block (tagArgs o)) encCall
 
 /-! ## Counter mode -/
 

@@ -118,9 +118,9 @@ vg_aes_cfb_dec_wide:
 	add a0, a0, t0
 	addi a2, a5, 1920
 	addi a1, a1, 1
-22:
+21:
 	andi t0, a1, 1
-	bnez t0, 23f
+	bnez t0, 22f
 	lbu s0, 0(a0)
 	lbu t0, 13(a0)
 	slli t0, t0, 8
@@ -165,53 +165,53 @@ vg_aes_cfb_dec_wide:
 	lbu t0, 3(a0)
 	slli t0, t0, 56
 	or s4, s4, t0
-	j 24f
+	j 23f
+22:
+	lbu s0, 0(a0)
+	lbu t0, 1(a0)
+	slli t0, t0, 8
+	or s0, s0, t0
+	lbu t0, 2(a0)
+	slli t0, t0, 16
+	or s0, s0, t0
+	lbu t0, 3(a0)
+	slli t0, t0, 24
+	or s0, s0, t0
+	lbu t0, 4(a0)
+	slli t0, t0, 32
+	or s0, s0, t0
+	lbu t0, 5(a0)
+	slli t0, t0, 40
+	or s0, s0, t0
+	lbu t0, 6(a0)
+	slli t0, t0, 48
+	or s0, s0, t0
+	lbu t0, 7(a0)
+	slli t0, t0, 56
+	or s0, s0, t0
+	lbu s4, 8(a0)
+	lbu t0, 9(a0)
+	slli t0, t0, 8
+	or s4, s4, t0
+	lbu t0, 10(a0)
+	slli t0, t0, 16
+	or s4, s4, t0
+	lbu t0, 11(a0)
+	slli t0, t0, 24
+	or s4, s4, t0
+	lbu t0, 12(a0)
+	slli t0, t0, 32
+	or s4, s4, t0
+	lbu t0, 13(a0)
+	slli t0, t0, 40
+	or s4, s4, t0
+	lbu t0, 14(a0)
+	slli t0, t0, 48
+	or s4, s4, t0
+	lbu t0, 15(a0)
+	slli t0, t0, 56
+	or s4, s4, t0
 23:
-	lbu s0, 0(a0)
-	lbu t0, 1(a0)
-	slli t0, t0, 8
-	or s0, s0, t0
-	lbu t0, 2(a0)
-	slli t0, t0, 16
-	or s0, s0, t0
-	lbu t0, 3(a0)
-	slli t0, t0, 24
-	or s0, s0, t0
-	lbu t0, 4(a0)
-	slli t0, t0, 32
-	or s0, s0, t0
-	lbu t0, 5(a0)
-	slli t0, t0, 40
-	or s0, s0, t0
-	lbu t0, 6(a0)
-	slli t0, t0, 48
-	or s0, s0, t0
-	lbu t0, 7(a0)
-	slli t0, t0, 56
-	or s0, s0, t0
-	lbu s4, 8(a0)
-	lbu t0, 9(a0)
-	slli t0, t0, 8
-	or s4, s4, t0
-	lbu t0, 10(a0)
-	slli t0, t0, 16
-	or s4, s4, t0
-	lbu t0, 11(a0)
-	slli t0, t0, 24
-	or s4, s4, t0
-	lbu t0, 12(a0)
-	slli t0, t0, 32
-	or s4, s4, t0
-	lbu t0, 13(a0)
-	slli t0, t0, 40
-	or s4, s4, t0
-	lbu t0, 14(a0)
-	slli t0, t0, 48
-	or s4, s4, t0
-	lbu t0, 15(a0)
-	slli t0, t0, 56
-	or s4, s4, t0
-24:
 	ld t1, 440(a5)
 	srli t0, s0, 8
 	xor t0, t0, s4
@@ -279,14 +279,14 @@ vg_aes_cfb_dec_wide:
 	slli t0, t0, 1
 	xor s6, s6, t0
 	addi t0, a1, -1
-	bnez t0, 25f
-	j 26f
-25:
+	bnez t0, 24f
+	j 25f
+24:
 	xori s0, s0, -1
 	xori s1, s1, -1
 	xori s5, s5, -1
 	xori s6, s6, -1
-26:
+25:
 	sd s0, 0(a2)
 	sd s1, 8(a2)
 	sd s2, 16(a2)
@@ -298,7 +298,7 @@ vg_aes_cfb_dec_wide:
 	addi a0, a0, -16
 	addi a2, a2, -64
 	addi a1, a1, -1
-	bnez a1, 22b
+	bnez a1, 21b
 	addi a0, a2, 64
 	lbu s0, 0(ra)
 	lbu t0, 1(ra)
@@ -346,15 +346,15 @@ vg_aes_cfb_dec_wide:
 	or s4, s4, t1
 	sd s0, 624(a5)
 	sd s4, 632(a5)
-27:
+26:
 	srli t0, a4, 2
-	bnez t0, 28f
+	bnez t0, 27f
 	ld s0, 624(a5)
 	ld s4, 632(a5)
 	addi t0, a4, -1
-	bnez t0, 210f
-	j 211f
-210:
+	bnez t0, 29f
+	j 210f
+29:
 	lbu s1, 0(a3)
 	lbu t0, 1(a3)
 	slli t0, t0, 8
@@ -400,9 +400,9 @@ vg_aes_cfb_dec_wide:
 	slli t1, t1, 32
 	or s5, s5, t1
 	addi t0, a4, -3
-	beqz t0, 212f
-	j 213f
-212:
+	beqz t0, 211f
+	j 212f
+211:
 	lbu s2, 16(a3)
 	lbu t0, 17(a3)
 	slli t0, t0, 8
@@ -447,10 +447,10 @@ vg_aes_cfb_dec_wide:
 	or t1, t1, t0
 	slli t1, t1, 32
 	or s6, s6, t1
-213:
-211:
-	j 29f
-28:
+212:
+210:
+	j 28f
+27:
 	ld s0, 624(a5)
 	ld s4, 632(a5)
 	lbu s1, 0(a3)
@@ -585,7 +585,7 @@ vg_aes_cfb_dec_wide:
 	or t1, t1, t0
 	slli t1, t1, 32
 	or s7, s7, t1
-29:
+28:
 	ld t1, 440(a5)
 	srli t0, s0, 8
 	xor t0, t0, s4
@@ -1047,7 +1047,7 @@ vg_aes_cfb_dec_wide:
 	xor s6, s6, t0
 	ld t0, 56(a1)
 	xor s7, s7, t0
-214:
+213:
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -1605,7 +1605,7 @@ vg_aes_cfb_dec_wide:
 	xor s7, s7, t0
 	sub t0, a1, a5
 	addi t0, t0, -1856
-	bnez t0, 214b
+	bnez t0, 213b
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -1943,7 +1943,7 @@ vg_aes_cfb_dec_wide:
 	slli t0, t0, 8
 	xor s3, s3, t0
 	srli t0, a4, 2
-	bnez t0, 215f
+	bnez t0, 214f
 	lbu t2, 0(a3)
 	lbu t0, 1(a3)
 	slli t0, t0, 8
@@ -2023,9 +2023,9 @@ vg_aes_cfb_dec_wide:
 	srli t0, t1, 24
 	sb t0, 15(a3)
 	addi t0, a4, -1
-	bnez t0, 217f
-	j 218f
-217:
+	bnez t0, 216f
+	j 217f
+216:
 	lbu t2, 16(a3)
 	lbu t0, 17(a3)
 	slli t0, t0, 8
@@ -2105,9 +2105,9 @@ vg_aes_cfb_dec_wide:
 	srli t0, t1, 24
 	sb t0, 31(a3)
 	addi t0, a4, -3
-	beqz t0, 219f
-	j 220f
-219:
+	beqz t0, 218f
+	j 219f
+218:
 	lbu t2, 32(a3)
 	lbu t0, 33(a3)
 	slli t0, t0, 8
@@ -2186,11 +2186,11 @@ vg_aes_cfb_dec_wide:
 	sb t0, 46(a3)
 	srli t0, t1, 24
 	sb t0, 47(a3)
-220:
-218:
+219:
+217:
 	addi a4, zero, 0
-	j 216f
-215:
+	j 215f
+214:
 	lbu t2, 0(a3)
 	lbu t0, 1(a3)
 	slli t0, t0, 8
@@ -2505,8 +2505,8 @@ vg_aes_cfb_dec_wide:
 	sb t0, 63(a3)
 	addi a3, a3, 64
 	addi a4, a4, -4
-216:
-	bnez a4, 27b
+215:
+	bnez a4, 26b
 	ld s0, 624(a5)
 	ld s4, 632(a5)
 	sb s0, 0(ra)
@@ -2552,8 +2552,6 @@ vg_aes_cfb_dec_wide:
 	ld s9, 392(a5)
 	ld s10, 400(a5)
 	ld s11, 408(a5)
-	j 21f
 20:
-21:
 	ret
 	.option pop

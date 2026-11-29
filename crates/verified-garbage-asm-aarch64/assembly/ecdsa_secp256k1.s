@@ -90,16 +90,14 @@ vg_ecdsa_secp256k1_verify:
 	add x13, x5, #32
 	sub x13, x13, x2
 	cbz x2, 22f
-24:
+23:
 	ldrb w9, [x1, #0]
 	strb w9, [x13, #0]
 	add x1, x1, #1
 	add x13, x13, #1
 	sub x2, x2, #1
-	cbnz x2, 24b
-	b 23f
+	cbnz x2, 23b
 22:
-23:
 	b 21f
 20:
 	ldrb w9, [x1, #0]
@@ -508,7 +506,7 @@ vg_ecdsa_secp256k1_verify:
 	str x1, [x0, #1472]
 	movz x19, #32, lsl #0
 	movz x5, #1, lsl #0
-25:
+24:
 	sub x19, x19, #1
 	add x16, x0, x19
 	ldrb w1, [x16, #1056]
@@ -537,7 +535,7 @@ vg_ecdsa_secp256k1_verify:
 	lsr x2, x1, #7
 	and x2, x2, x5
 	strb w2, [x17, #1511]
-	cbnz x19, 25b
+	cbnz x19, 24b
 	ldr x5, [x8, #24]
 	rev x5, x5
 	str x5, [x0, #1024]
@@ -2170,7 +2168,7 @@ vg_ecdsa_secp256k1_verify:
 	str x9, [x0, #1208]
 	movz x19, #32, lsl #0
 	movz x5, #1, lsl #0
-26:
+25:
 	sub x19, x19, #1
 	add x16, x0, x19
 	ldrb w1, [x16, #1152]
@@ -2199,10 +2197,10 @@ vg_ecdsa_secp256k1_verify:
 	lsr x2, x1, #7
 	and x2, x2, x5
 	strb w2, [x17, #2951]
-	cbnz x19, 26b
+	cbnz x19, 25b
 	movz x19, #32, lsl #0
 	movz x5, #1, lsl #0
-27:
+26:
 	sub x19, x19, #1
 	add x16, x0, x19
 	ldrb w1, [x16, #1184]
@@ -2231,7 +2229,7 @@ vg_ecdsa_secp256k1_verify:
 	lsr x2, x1, #7
 	and x2, x2, x5
 	strb w2, [x17, #3207]
-	cbnz x19, 27b
+	cbnz x19, 26b
 	movz x1, #20517, lsl #0
 	movk x1, #0, lsl #16
 	movk x1, #21, lsl #32
@@ -2253,15 +2251,15 @@ vg_ecdsa_secp256k1_verify:
 	movk x1, #0, lsl #48
 	str x1, [x0, #472]
 	movz x19, #15, lsl #0
-28:
+27:
 	sub x19, x19, #1
 	movz x5, #3, lsl #0
 	and x2, x19, x5
 	eor x2, x2, x5
-	cbz x2, 29f
+	cbz x2, 28f
 	movz x2, #14, lsl #0
 	sub x2, x2, x19
-	cbz x2, 211f
+	cbz x2, 210f
 	sub x2, x2, #1
 	movz x17, #96, lsl #0
 	mul x2, x2, x17
@@ -2292,8 +2290,8 @@ vg_ecdsa_secp256k1_verify:
 	str x4, [x0, #592]
 	ldr x4, [x16, #88]
 	str x4, [x0, #600]
-	b 212f
-211:
+	b 211f
+210:
 	movz x1, #0, lsl #0
 	movk x1, #0, lsl #16
 	movk x1, #0, lsl #32
@@ -2354,7 +2352,7 @@ vg_ecdsa_secp256k1_verify:
 	movk x1, #0, lsl #32
 	movk x1, #0, lsl #48
 	str x1, [x0, #600]
-212:
+211:
 	ldr x1, [x0, #320]
 	str x1, [x0, #1376]
 	ldr x1, [x0, #328]
@@ -2379,11 +2377,11 @@ vg_ecdsa_secp256k1_verify:
 	str x1, [x0, #1264]
 	ldr x1, [x0, #248]
 	str x1, [x0, #1272]
-	b 210f
-29:
+	b 29f
+28:
 	movz x2, #11, lsl #0
 	sub x2, x2, x19
-	cbz x2, 213f
+	cbz x2, 212f
 	sub x2, x2, #1
 	movz x17, #96, lsl #0
 	mul x2, x2, x17
@@ -2414,8 +2412,8 @@ vg_ecdsa_secp256k1_verify:
 	str x4, [x0, #592]
 	ldr x4, [x16, #88]
 	str x4, [x0, #600]
-	b 214f
-213:
+	b 213f
+212:
 	movz x1, #0, lsl #0
 	movk x1, #0, lsl #16
 	movk x1, #0, lsl #32
@@ -2476,7 +2474,7 @@ vg_ecdsa_secp256k1_verify:
 	movk x1, #0, lsl #32
 	movk x1, #0, lsl #48
 	str x1, [x0, #600]
-214:
+213:
 	ldr x1, [x0, #1280]
 	str x1, [x0, #1376]
 	ldr x1, [x0, #1288]
@@ -2501,7 +2499,7 @@ vg_ecdsa_secp256k1_verify:
 	str x1, [x0, #1264]
 	ldr x1, [x0, #248]
 	str x1, [x0, #1272]
-210:
+29:
 	bl {vg_secp256k1_verify_add}
 	movz x2, #15, lsl #0
 	sub x2, x2, x19
@@ -2535,7 +2533,7 @@ vg_ecdsa_secp256k1_verify:
 	str x4, [x16, #80]
 	ldr x4, [x0, #600]
 	str x4, [x16, #88]
-	cbnz x19, 28b
+	cbnz x19, 27b
 	movz x1, #0, lsl #0
 	movk x1, #0, lsl #16
 	movk x1, #0, lsl #32
@@ -2597,7 +2595,7 @@ vg_ecdsa_secp256k1_verify:
 	movk x1, #0, lsl #48
 	str x1, [x0, #600]
 	movz x19, #128, lsl #0
-215:
+214:
 	sub x19, x19, #1
 	ldr x1, [x0, #512]
 	str x1, [x0, #1376]
@@ -2668,7 +2666,7 @@ vg_ecdsa_secp256k1_verify:
 	add x2, x2, x4
 	lsl x2, x2, #2
 	add x2, x2, x6
-	cbz x2, 216f
+	cbz x2, 215f
 	sub x2, x2, #1
 	movz x17, #96, lsl #0
 	mul x2, x2, x17
@@ -2700,10 +2698,8 @@ vg_ecdsa_secp256k1_verify:
 	ldr x4, [x16, #88]
 	str x4, [x0, #1272]
 	bl {vg_secp256k1_verify_add}
-	b 217f
-216:
-217:
-	cbnz x19, 215b
+215:
+	cbnz x19, 214b
 	movz x1, #37025, lsl #0
 	movk x1, #14, lsl #16
 	movk x1, #1954, lsl #32

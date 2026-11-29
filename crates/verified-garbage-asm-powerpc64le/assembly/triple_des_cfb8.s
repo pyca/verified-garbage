@@ -24,7 +24,7 @@ vg_triple_des_cfb8_encrypt:
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
 	beq %cr0, 20f
-22:
+21:
 	lwz %r8, 552(%r5)
 	stw %r8, 512(%r5)
 	lwz %r8, 556(%r5)
@@ -54,10 +54,8 @@ vg_triple_des_cfb8_encrypt:
 	addi %r31, %r31, 1
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	or %r31, %r29, %r29
 	lwz %r8, 552(%r5)
 	stw %r8, 0(%r31)
@@ -149,7 +147,7 @@ vg_triple_des_cfb8_decrypt:
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
 	beq %cr0, 20f
-22:
+21:
 	lwz %r8, 552(%r5)
 	stw %r8, 512(%r5)
 	lwz %r8, 556(%r5)
@@ -179,10 +177,8 @@ vg_triple_des_cfb8_decrypt:
 	addi %r31, %r31, 1
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	or %r31, %r29, %r29
 	lwz %r8, 552(%r5)
 	stw %r8, 0(%r31)

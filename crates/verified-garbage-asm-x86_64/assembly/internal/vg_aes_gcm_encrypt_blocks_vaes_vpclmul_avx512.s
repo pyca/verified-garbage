@@ -324,7 +324,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
 	cmp rsi, 10
-	je 22f
+	je 21f
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+160]
 	vaesenc zmm3, zmm3, zmm13
 	vaesenc zmm4, zmm4, zmm13
@@ -336,7 +336,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
 	cmp rsi, 12
-	je 24f
+	je 22f
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+192]
 	vaesenc zmm3, zmm3, zmm13
 	vaesenc zmm4, zmm4, zmm13
@@ -347,12 +347,8 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm4, zmm4, zmm13
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
-	jmp 25f
-24:
-25:
-	jmp 23f
 22:
-23:
+21:
 	vbroadcasti32x4 zmm13, XMMWORD PTR [r10]
 	vaesenclast zmm3, zmm3, zmm13
 	vaesenclast zmm4, zmm4, zmm13
@@ -371,7 +367,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vpxord zmm6, zmm6, zmm13
 	vmovdqu32 ZMMWORD PTR [rdx+192], zmm6
 	cmp r9, 256
-	jb 26f
+	jb 23f
 	vbroadcasti32x4 zmm12, XMMWORD PTR [r11]
 	vmovdqu32 zmm7, ZMMWORD PTR [r11]
 	vpclmulqdq zmm8, zmm7, zmm12, 0
@@ -538,7 +534,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
 	cmp rsi, 10
-	je 28f
+	je 24f
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+160]
 	vaesenc zmm3, zmm3, zmm13
 	vaesenc zmm4, zmm4, zmm13
@@ -550,7 +546,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
 	cmp rsi, 12
-	je 210f
+	je 25f
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+192]
 	vaesenc zmm3, zmm3, zmm13
 	vaesenc zmm4, zmm4, zmm13
@@ -561,12 +557,8 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm4, zmm4, zmm13
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
-	jmp 211f
-210:
-211:
-	jmp 29f
-28:
-29:
+25:
+24:
 	vbroadcasti32x4 zmm13, XMMWORD PTR [r10]
 	vaesenclast zmm3, zmm3, zmm13
 	vaesenclast zmm4, zmm4, zmm13
@@ -643,7 +635,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
 	cmp rsi, 10
-	je 212f
+	je 26f
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+160]
 	vaesenc zmm3, zmm3, zmm13
 	vaesenc zmm4, zmm4, zmm13
@@ -655,7 +647,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
 	cmp rsi, 12
-	je 214f
+	je 27f
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+192]
 	vaesenc zmm3, zmm3, zmm13
 	vaesenc zmm4, zmm4, zmm13
@@ -666,12 +658,8 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm4, zmm4, zmm13
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
-	jmp 215f
-214:
-215:
-	jmp 213f
-212:
-213:
+27:
+26:
 	vbroadcasti32x4 zmm13, XMMWORD PTR [r10]
 	vaesenclast zmm3, zmm3, zmm13
 	vaesenclast zmm4, zmm4, zmm13
@@ -689,7 +677,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vmovdqu32 zmm13, ZMMWORD PTR [rdx+704]
 	vpxord zmm6, zmm6, zmm13
 	vmovdqu32 ZMMWORD PTR [rdx+704], zmm6
-216:
+28:
 	vpshufb zmm3, zmm14, zmm0
 	vpaddd zmm14, zmm14, zmm15
 	vpshufb zmm4, zmm14, zmm0
@@ -786,7 +774,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
 	cmp rsi, 10
-	je 217f
+	je 29f
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+160]
 	vaesenc zmm3, zmm3, zmm13
 	vaesenc zmm4, zmm4, zmm13
@@ -798,7 +786,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
 	cmp rsi, 12
-	je 219f
+	je 210f
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+192]
 	vaesenc zmm3, zmm3, zmm13
 	vaesenc zmm4, zmm4, zmm13
@@ -809,12 +797,8 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm4, zmm4, zmm13
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
-	jmp 220f
-219:
-220:
-	jmp 218f
-217:
-218:
+210:
+29:
 	vbroadcasti32x4 zmm13, XMMWORD PTR [r10]
 	vaesenclast zmm3, zmm3, zmm13
 	vaesenclast zmm4, zmm4, zmm13
@@ -927,7 +911,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
 	cmp rsi, 10
-	je 221f
+	je 211f
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+160]
 	vaesenc zmm3, zmm3, zmm13
 	vaesenc zmm4, zmm4, zmm13
@@ -939,7 +923,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
 	cmp rsi, 12
-	je 223f
+	je 212f
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+192]
 	vaesenc zmm3, zmm3, zmm13
 	vaesenc zmm4, zmm4, zmm13
@@ -950,12 +934,8 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm4, zmm4, zmm13
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
-	jmp 224f
-223:
-224:
-	jmp 222f
-221:
-222:
+212:
+211:
 	vbroadcasti32x4 zmm13, XMMWORD PTR [r10]
 	vaesenclast zmm3, zmm3, zmm13
 	vaesenclast zmm4, zmm4, zmm13
@@ -1079,7 +1059,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
 	cmp rsi, 10
-	je 225f
+	je 213f
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+160]
 	vaesenc zmm3, zmm3, zmm13
 	vaesenc zmm4, zmm4, zmm13
@@ -1091,7 +1071,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
 	cmp rsi, 12
-	je 227f
+	je 214f
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+192]
 	vaesenc zmm3, zmm3, zmm13
 	vaesenc zmm4, zmm4, zmm13
@@ -1102,12 +1082,8 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm4, zmm4, zmm13
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
-	jmp 228f
-227:
-228:
-	jmp 226f
-225:
-226:
+214:
+213:
 	vbroadcasti32x4 zmm13, XMMWORD PTR [r10]
 	vaesenclast zmm3, zmm3, zmm13
 	vaesenclast zmm4, zmm4, zmm13
@@ -1128,7 +1104,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	add rdx, 768
 	sub r9, 48
 	cmp r9, 96
-	jae 216b
+	jae 28b
 	vmovdqu32 zmm1, ZMMWORD PTR [r11+832]
 	vmovdqu32 zmm12, ZMMWORD PTR [r11+64]
 	vmovdqu32 zmm7, ZMMWORD PTR [rdx+64]
@@ -1232,12 +1208,10 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vpxor xmm2, xmm10, xmm11
 	add rdx, 256
 	sub r9, 16
-	jmp 27f
-26:
-27:
+23:
 	cmp r9, 32
-	jb 229f
-231:
+	jb 215f
+216:
 	vpshufb zmm3, zmm14, zmm0
 	vpaddd zmm14, zmm14, zmm15
 	vpshufb zmm4, zmm14, zmm0
@@ -1346,7 +1320,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
 	cmp rsi, 10
-	je 232f
+	je 217f
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+160]
 	vaesenc zmm3, zmm3, zmm13
 	vaesenc zmm4, zmm4, zmm13
@@ -1358,7 +1332,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
 	cmp rsi, 12
-	je 234f
+	je 218f
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+192]
 	vaesenc zmm3, zmm3, zmm13
 	vaesenc zmm4, zmm4, zmm13
@@ -1369,12 +1343,8 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vaesenc zmm4, zmm4, zmm13
 	vaesenc zmm5, zmm5, zmm13
 	vaesenc zmm6, zmm6, zmm13
-	jmp 235f
-234:
-235:
-	jmp 233f
-232:
-233:
+218:
+217:
 	vbroadcasti32x4 zmm13, XMMWORD PTR [r10]
 	vaesenclast zmm3, zmm3, zmm13
 	vaesenclast zmm4, zmm4, zmm13
@@ -1395,10 +1365,8 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	add rdx, 256
 	sub r9, 16
 	cmp r9, 32
-	jae 231b
-	jmp 230f
-229:
-230:
+	jae 216b
+215:
 	vpshufb xmm13, xmm14, xmm0
 	vmovdqu XMMWORD PTR [rax], xmm13
 	vmovdqu32 zmm12, ZMMWORD PTR [r11+64]
@@ -1453,9 +1421,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	vpshufb xmm2, xmm2, xmm0
 	vmovdqu XMMWORD PTR [rcx], xmm2
 	vzeroupper
-	jmp 21f
 20:
-21:
 	mov r11, QWORD PTR [rsp+8]
 	mov r8, QWORD PTR [r11+40]
 	mov rax, r8
@@ -1471,7 +1437,7 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	mov r11, QWORD PTR [rsp+8]
 	mov r8, QWORD PTR [r11+40]
 	test r8, r8
-	je 236f
+	je 219f
 	mov r11, QWORD PTR [rsp+8]
 	mov rdi, QWORD PTR [r11]
 	mov rsi, QWORD PTR [r11+8]
@@ -1490,8 +1456,6 @@ vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512:
 	mov r8, r11
 	add r8, 64
 	call {vg_ghash_vpclmul}
-	jmp 237f
-236:
-237:
+219:
 	ret
 	.p2align 6

@@ -90,16 +90,14 @@ vg_ecdsa_brainpoolp256r1_verify:
 	add x13, x5, #32
 	sub x13, x13, x2
 	cbz x2, 22f
-24:
+23:
 	ldrb w9, [x1, #0]
 	strb w9, [x13, #0]
 	add x1, x1, #1
 	add x13, x13, #1
 	sub x2, x2, #1
-	cbnz x2, 24b
-	b 23f
+	cbnz x2, 23b
 22:
-23:
 	b 21f
 20:
 	ldrb w9, [x1, #0]
@@ -508,7 +506,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #1472]
 	movz x19, #32, lsl #0
 	movz x5, #1, lsl #0
-25:
+24:
 	sub x19, x19, #1
 	add x16, x0, x19
 	ldrb w1, [x16, #1056]
@@ -537,7 +535,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	lsr x2, x1, #7
 	and x2, x2, x5
 	strb w2, [x17, #1511]
-	cbnz x19, 25b
+	cbnz x19, 24b
 	ldr x5, [x8, #24]
 	rev x5, x5
 	str x5, [x0, #1024]
@@ -2128,7 +2126,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x9, [x0, #1208]
 	movz x19, #32, lsl #0
 	movz x5, #1, lsl #0
-26:
+25:
 	sub x19, x19, #1
 	add x16, x0, x19
 	ldrb w1, [x16, #1152]
@@ -2157,10 +2155,10 @@ vg_ecdsa_brainpoolp256r1_verify:
 	lsr x2, x1, #7
 	and x2, x2, x5
 	strb w2, [x17, #2951]
-	cbnz x19, 26b
+	cbnz x19, 25b
 	movz x19, #32, lsl #0
 	movz x5, #1, lsl #0
-27:
+26:
 	sub x19, x19, #1
 	add x16, x0, x19
 	ldrb w1, [x16, #1184]
@@ -2189,7 +2187,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	lsr x2, x1, #7
 	and x2, x2, x5
 	strb w2, [x17, #3207]
-	cbnz x19, 27b
+	cbnz x19, 26b
 	movz x1, #55885, lsl #0
 	movk x1, #16962, lsl #16
 	movk x1, #59480, lsl #32
@@ -2211,39 +2209,39 @@ vg_ecdsa_brainpoolp256r1_verify:
 	movk x1, #17054, lsl #48
 	str x1, [x0, #472]
 	movz x19, #1, lsl #0
-28:
+27:
 	sub x2, x19, #15
-	cbz x2, 29f
+	cbz x2, 28f
 	sub x2, x19, #14
-	cbz x2, 211f
+	cbz x2, 210f
 	sub x2, x19, #13
-	cbz x2, 213f
+	cbz x2, 212f
 	sub x2, x19, #12
-	cbz x2, 215f
+	cbz x2, 214f
 	sub x2, x19, #11
-	cbz x2, 217f
+	cbz x2, 216f
 	sub x2, x19, #10
-	cbz x2, 219f
+	cbz x2, 218f
 	sub x2, x19, #9
-	cbz x2, 221f
+	cbz x2, 220f
 	sub x2, x19, #8
-	cbz x2, 223f
+	cbz x2, 222f
 	sub x2, x19, #7
-	cbz x2, 225f
+	cbz x2, 224f
 	sub x2, x19, #6
-	cbz x2, 227f
+	cbz x2, 226f
 	sub x2, x19, #5
-	cbz x2, 229f
+	cbz x2, 228f
 	sub x2, x19, #4
-	cbz x2, 231f
+	cbz x2, 230f
 	sub x2, x19, #3
-	cbz x2, 233f
+	cbz x2, 232f
 	sub x2, x19, #2
-	cbz x2, 235f
+	cbz x2, 234f
 	sub x2, x19, #1
-	cbz x2, 237f
-	b 238f
-237:
+	cbz x2, 236f
+	b 237f
+236:
 	movz x1, #0, lsl #0
 	movk x1, #0, lsl #16
 	movk x1, #0, lsl #32
@@ -2328,9 +2326,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #1264]
 	ldr x1, [x0, #248]
 	str x1, [x0, #1272]
-238:
-	b 236f
-235:
+237:
+	b 235f
+234:
 	ldr x1, [x0, #5280]
 	str x1, [x0, #512]
 	ldr x1, [x0, #5288]
@@ -2379,9 +2377,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #1264]
 	ldr x1, [x0, #248]
 	str x1, [x0, #1272]
-236:
-	b 234f
-233:
+235:
+	b 233f
+232:
 	ldr x1, [x0, #5376]
 	str x1, [x0, #512]
 	ldr x1, [x0, #5384]
@@ -2430,9 +2428,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #1264]
 	ldr x1, [x0, #248]
 	str x1, [x0, #1272]
-234:
-	b 232f
-231:
+233:
+	b 231f
+230:
 	movz x1, #0, lsl #0
 	movk x1, #0, lsl #16
 	movk x1, #0, lsl #32
@@ -2517,9 +2515,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #1264]
 	ldr x1, [x0, #248]
 	str x1, [x0, #1272]
-232:
-	b 230f
-229:
+231:
+	b 229f
+228:
 	ldr x1, [x0, #5568]
 	str x1, [x0, #512]
 	ldr x1, [x0, #5576]
@@ -2568,9 +2566,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #1264]
 	ldr x1, [x0, #248]
 	str x1, [x0, #1272]
-230:
-	b 228f
-227:
+229:
+	b 227f
+226:
 	ldr x1, [x0, #5664]
 	str x1, [x0, #512]
 	ldr x1, [x0, #5672]
@@ -2619,9 +2617,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #1264]
 	ldr x1, [x0, #248]
 	str x1, [x0, #1272]
-228:
-	b 226f
-225:
+227:
+	b 225f
+224:
 	ldr x1, [x0, #5760]
 	str x1, [x0, #512]
 	ldr x1, [x0, #5768]
@@ -2670,9 +2668,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #1264]
 	ldr x1, [x0, #248]
 	str x1, [x0, #1272]
-226:
-	b 224f
-223:
+225:
+	b 223f
+222:
 	ldr x1, [x0, #5568]
 	str x1, [x0, #512]
 	ldr x1, [x0, #5576]
@@ -2721,9 +2719,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #1264]
 	ldr x1, [x0, #248]
 	str x1, [x0, #1272]
-224:
-	b 222f
-221:
+223:
+	b 221f
+220:
 	ldr x1, [x0, #5952]
 	str x1, [x0, #512]
 	ldr x1, [x0, #5960]
@@ -2772,9 +2770,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #1264]
 	ldr x1, [x0, #248]
 	str x1, [x0, #1272]
-222:
-	b 220f
-219:
+221:
+	b 219f
+218:
 	ldr x1, [x0, #6048]
 	str x1, [x0, #512]
 	ldr x1, [x0, #6056]
@@ -2823,9 +2821,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #1264]
 	ldr x1, [x0, #248]
 	str x1, [x0, #1272]
-220:
-	b 218f
-217:
+219:
+	b 217f
+216:
 	ldr x1, [x0, #6144]
 	str x1, [x0, #512]
 	ldr x1, [x0, #6152]
@@ -2874,9 +2872,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #1264]
 	ldr x1, [x0, #248]
 	str x1, [x0, #1272]
-218:
-	b 216f
-215:
+217:
+	b 215f
+214:
 	ldr x1, [x0, #5952]
 	str x1, [x0, #512]
 	ldr x1, [x0, #5960]
@@ -2925,9 +2923,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #1264]
 	ldr x1, [x0, #248]
 	str x1, [x0, #1272]
-216:
-	b 214f
-213:
+215:
+	b 213f
+212:
 	ldr x1, [x0, #6336]
 	str x1, [x0, #512]
 	ldr x1, [x0, #6344]
@@ -2976,9 +2974,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #1264]
 	ldr x1, [x0, #248]
 	str x1, [x0, #1272]
-214:
-	b 212f
-211:
+213:
+	b 211f
+210:
 	ldr x1, [x0, #6432]
 	str x1, [x0, #512]
 	ldr x1, [x0, #6440]
@@ -3027,9 +3025,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #1264]
 	ldr x1, [x0, #248]
 	str x1, [x0, #1272]
-212:
-	b 210f
-29:
+211:
+	b 29f
+28:
 	ldr x1, [x0, #6528]
 	str x1, [x0, #512]
 	ldr x1, [x0, #6536]
@@ -3078,40 +3076,40 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #1264]
 	ldr x1, [x0, #248]
 	str x1, [x0, #1272]
-210:
+29:
 	bl {vg_brainpoolp256r1_verify_add}
 	sub x2, x19, #15
-	cbz x2, 239f
+	cbz x2, 238f
 	sub x2, x19, #14
-	cbz x2, 241f
+	cbz x2, 240f
 	sub x2, x19, #13
-	cbz x2, 243f
+	cbz x2, 242f
 	sub x2, x19, #12
-	cbz x2, 245f
+	cbz x2, 244f
 	sub x2, x19, #11
-	cbz x2, 247f
+	cbz x2, 246f
 	sub x2, x19, #10
-	cbz x2, 249f
+	cbz x2, 248f
 	sub x2, x19, #9
-	cbz x2, 251f
+	cbz x2, 250f
 	sub x2, x19, #8
-	cbz x2, 253f
+	cbz x2, 252f
 	sub x2, x19, #7
-	cbz x2, 255f
+	cbz x2, 254f
 	sub x2, x19, #6
-	cbz x2, 257f
+	cbz x2, 256f
 	sub x2, x19, #5
-	cbz x2, 259f
+	cbz x2, 258f
 	sub x2, x19, #4
-	cbz x2, 261f
+	cbz x2, 260f
 	sub x2, x19, #3
-	cbz x2, 263f
+	cbz x2, 262f
 	sub x2, x19, #2
-	cbz x2, 265f
+	cbz x2, 264f
 	sub x2, x19, #1
-	cbz x2, 267f
-	b 268f
-267:
+	cbz x2, 266f
+	b 267f
+266:
 	ldr x1, [x0, #512]
 	str x1, [x0, #5280]
 	ldr x1, [x0, #520]
@@ -3136,9 +3134,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #5360]
 	ldr x1, [x0, #600]
 	str x1, [x0, #5368]
-268:
-	b 266f
-265:
+267:
+	b 265f
+264:
 	ldr x1, [x0, #512]
 	str x1, [x0, #5376]
 	ldr x1, [x0, #520]
@@ -3163,9 +3161,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #5456]
 	ldr x1, [x0, #600]
 	str x1, [x0, #5464]
-266:
-	b 264f
-263:
+265:
+	b 263f
+262:
 	ldr x1, [x0, #512]
 	str x1, [x0, #5472]
 	ldr x1, [x0, #520]
@@ -3190,9 +3188,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #5552]
 	ldr x1, [x0, #600]
 	str x1, [x0, #5560]
-264:
-	b 262f
-261:
+263:
+	b 261f
+260:
 	ldr x1, [x0, #512]
 	str x1, [x0, #5568]
 	ldr x1, [x0, #520]
@@ -3217,9 +3215,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #5648]
 	ldr x1, [x0, #600]
 	str x1, [x0, #5656]
-262:
-	b 260f
-259:
+261:
+	b 259f
+258:
 	ldr x1, [x0, #512]
 	str x1, [x0, #5664]
 	ldr x1, [x0, #520]
@@ -3244,9 +3242,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #5744]
 	ldr x1, [x0, #600]
 	str x1, [x0, #5752]
-260:
-	b 258f
-257:
+259:
+	b 257f
+256:
 	ldr x1, [x0, #512]
 	str x1, [x0, #5760]
 	ldr x1, [x0, #520]
@@ -3271,9 +3269,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #5840]
 	ldr x1, [x0, #600]
 	str x1, [x0, #5848]
-258:
-	b 256f
-255:
+257:
+	b 255f
+254:
 	ldr x1, [x0, #512]
 	str x1, [x0, #5856]
 	ldr x1, [x0, #520]
@@ -3298,9 +3296,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #5936]
 	ldr x1, [x0, #600]
 	str x1, [x0, #5944]
-256:
-	b 254f
-253:
+255:
+	b 253f
+252:
 	ldr x1, [x0, #512]
 	str x1, [x0, #5952]
 	ldr x1, [x0, #520]
@@ -3325,9 +3323,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #6032]
 	ldr x1, [x0, #600]
 	str x1, [x0, #6040]
-254:
-	b 252f
-251:
+253:
+	b 251f
+250:
 	ldr x1, [x0, #512]
 	str x1, [x0, #6048]
 	ldr x1, [x0, #520]
@@ -3352,9 +3350,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #6128]
 	ldr x1, [x0, #600]
 	str x1, [x0, #6136]
-252:
-	b 250f
-249:
+251:
+	b 249f
+248:
 	ldr x1, [x0, #512]
 	str x1, [x0, #6144]
 	ldr x1, [x0, #520]
@@ -3379,9 +3377,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #6224]
 	ldr x1, [x0, #600]
 	str x1, [x0, #6232]
-250:
-	b 248f
-247:
+249:
+	b 247f
+246:
 	ldr x1, [x0, #512]
 	str x1, [x0, #6240]
 	ldr x1, [x0, #520]
@@ -3406,9 +3404,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #6320]
 	ldr x1, [x0, #600]
 	str x1, [x0, #6328]
-248:
-	b 246f
-245:
+247:
+	b 245f
+244:
 	ldr x1, [x0, #512]
 	str x1, [x0, #6336]
 	ldr x1, [x0, #520]
@@ -3433,9 +3431,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #6416]
 	ldr x1, [x0, #600]
 	str x1, [x0, #6424]
-246:
-	b 244f
-243:
+245:
+	b 243f
+242:
 	ldr x1, [x0, #512]
 	str x1, [x0, #6432]
 	ldr x1, [x0, #520]
@@ -3460,9 +3458,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #6512]
 	ldr x1, [x0, #600]
 	str x1, [x0, #6520]
-244:
-	b 242f
-241:
+243:
+	b 241f
+240:
 	ldr x1, [x0, #512]
 	str x1, [x0, #6528]
 	ldr x1, [x0, #520]
@@ -3487,9 +3485,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #6608]
 	ldr x1, [x0, #600]
 	str x1, [x0, #6616]
-242:
-	b 240f
-239:
+241:
+	b 239f
+238:
 	ldr x1, [x0, #512]
 	str x1, [x0, #6624]
 	ldr x1, [x0, #520]
@@ -3514,10 +3512,10 @@ vg_ecdsa_brainpoolp256r1_verify:
 	str x1, [x0, #6704]
 	ldr x1, [x0, #600]
 	str x1, [x0, #6712]
-240:
+239:
 	add x19, x19, #1
 	sub x6, x19, #16
-	cbnz x6, 28b
+	cbnz x6, 27b
 	movz x1, #0, lsl #0
 	movk x1, #0, lsl #16
 	movk x1, #0, lsl #32
@@ -3579,7 +3577,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	movk x1, #0, lsl #48
 	str x1, [x0, #600]
 	movz x19, #128, lsl #0
-269:
+268:
 	sub x19, x19, #1
 	ldr x1, [x0, #512]
 	str x1, [x0, #1376]
@@ -3650,7 +3648,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	add x2, x2, x4
 	lsl x2, x2, #2
 	add x2, x2, x6
-	cbz x2, 270f
+	cbz x2, 269f
 	sub x2, x2, #1
 	movz x17, #96, lsl #0
 	mul x2, x2, x17
@@ -3682,10 +3680,8 @@ vg_ecdsa_brainpoolp256r1_verify:
 	ldr x4, [x16, #88]
 	str x4, [x0, #1272]
 	bl {vg_brainpoolp256r1_verify_add}
-	b 271f
-270:
-271:
-	cbnz x19, 269b
+269:
+	cbnz x19, 268b
 	movz x1, #23404, lsl #0
 	movk x1, #42566, lsl #16
 	movk x1, #57211, lsl #32

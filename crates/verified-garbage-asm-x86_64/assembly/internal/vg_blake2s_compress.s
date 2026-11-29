@@ -20,13 +20,11 @@ vg_blake2s_compress:
 	test r8, r8
 	je 20f
 	mov rax, -1
-	jmp 21f
 20:
-21:
 	mov QWORD PTR [r9+288], rax
 	test rdx, rdx
-	je 22f
-24:
+	je 21f
+22:
 	mov rsi, QWORD PTR [r9+256]
 	mov eax, DWORD PTR [rsi]
 	mov DWORD PTR [r9], eax
@@ -1560,10 +1558,8 @@ vg_blake2s_compress:
 	mov rdx, QWORD PTR [r9+264]
 	sub rdx, 1
 	mov QWORD PTR [r9+264], rdx
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rbx, QWORD PTR [r9+296]
 	mov rbp, QWORD PTR [r9+304]
 	mov r12, QWORD PTR [r9+312]

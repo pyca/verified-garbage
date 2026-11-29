@@ -20,7 +20,7 @@ vg_sha512_compress:
 	std %r19, 160(%r6)
 	cmpldi %cr0, %r5, 0
 	beq %cr0, 20f
-22:
+21:
 	ld %r17, 0(%r3)
 	mtvsrd 36, %r17
 	ld %r17, 8(%r3)
@@ -350,7 +350,7 @@ vg_sha512_compress:
 	vaddudm %v14, %v14, %v12
 	vaddudm %v4, %v15, %v14
 	li %r14, 4
-23:
+22:
 	vshasigmad %v12, %v19, 0, 10
 	vsldoi %v13, %v0, %v1, 8
 	vshasigmad %v13, %v13, 0, 0
@@ -649,7 +649,7 @@ vg_sha512_compress:
 	vaddudm %v4, %v15, %v14
 	addi %r14, %r14, -1
 	cmpldi %cr0, %r14, 0
-	bne %cr0, 23b
+	bne %cr0, 22b
 	mfvsrd %r7, 36
 	mfvsrd %r8, 37
 	mfvsrd %r9, 38
@@ -685,10 +685,8 @@ vg_sha512_compress:
 	addi %r4, %r4, 128
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r14, 128(%r6)
 	ld %r15, 136(%r6)
 	ld %r16, 144(%r6)

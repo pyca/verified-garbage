@@ -435,24 +435,20 @@ vg_cmac_aes_absorb:
 	addi t5, t5, 288
 	addi t6, s3, 0
 	beqz t2, 26f
-28:
+27:
 	lbu t3, 0(t6)
 	sb t3, 0(t5)
 	addi t6, t6, 1
 	addi t5, t5, 1
 	addi t2, t2, -1
-	bnez t2, 28b
-	j 27f
+	bnez t2, 27b
 26:
-27:
 	add s3, s3, a7
 	sub s4, s4, a7
 	addi a4, zero, 0
-	beqz s4, 29f
+	beqz s4, 28f
 	addi a4, zero, 1
-	j 210f
-29:
-210:
+28:
 	addi a0, s1, 0
 	addi a1, s2, 0
 	addi a2, s1, 272
@@ -460,13 +456,11 @@ vg_cmac_aes_absorb:
 	addi a5, s6, 0
 	call {vg_cmac_aes_update}
 	addi s5, zero, 0
-	beqz s4, 211f
+	beqz s4, 29f
 	addi s5, s4, -1
 	andi t1, s5, 15
 	sub s5, s5, t1
-	j 212f
-211:
-212:
+29:
 	srli a4, s5, 4
 	addi a0, s1, 0
 	addi a1, s2, 0
@@ -479,17 +473,15 @@ vg_cmac_aes_absorb:
 	addi t5, s1, 288
 	addi t6, s3, 0
 	addi t2, s4, 0
-	beqz t2, 213f
-215:
+	beqz t2, 210f
+211:
 	lbu t3, 0(t6)
 	sb t3, 0(t5)
 	addi t6, t6, 1
 	addi t5, t5, 1
 	addi t2, t2, -1
-	bnez t2, 215b
-	j 214f
-213:
-214:
+	bnez t2, 211b
+210:
 	addi t0, s6, 2047
 	addi t0, t0, 136
 	andi t0, t0, -8
@@ -869,9 +861,7 @@ vg_cmac_aes_finish:
 	addi a4, a4, -1
 	andi a4, a4, 15
 	addi a4, a4, 1
-	j 21f
 20:
-21:
 	call {vg_cmac_aes_finalize}
 	addi t0, s1, 2047
 	addi t0, t0, 136

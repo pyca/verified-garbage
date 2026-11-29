@@ -89,13 +89,23 @@ def keySrc (o : Bool) (m : Nat) : Nat := if o then m % 4 + 4 * ((m / 4 + 4 - m %
 def fkLoad (o : Bool) : List Instr :=
   loadBytes (q 0) (keySrc o) 8 ++ loadBytes (q 4) (fun k => keySrc o (8 + k)) 8
 
+/-- Load an unpermuted key by doublewords when its address is aligned. -/
+def fkLoadWith (wide o : Bool) : Prog isa :=
+  if wide && !o then
+    .seq (.block [.logicImm .and t0 .a0 7])
+      (.ite (.zero t0) (.block [.load .d (q 0) .a0 0, .load .d (q 4) .a0 8])
+        (.block (fkLoad false)))
+  else .block (fkLoad o)
+
 /-- One round key, round `a1 - 1`'s, and on to the one before. -/
-def fkBody : Prog isa :=
+def fkBodyWith (wide : Bool) : Prog isa :=
   .seq (.block [.logicImm .and t0 .a1 1])
-    (.seq (.ite (.nonzero t0) (.block (fkLoad false)) (.block (fkLoad true)))
+    (.seq (.ite (.nonzero t0) (fkLoadWith wide false) (fkLoadWith wide true))
       (.seq (.block (slice1 ++ [.addi t0 .a1 (-1)]))
         (.seq (.ite (.nonzero t0) (.block add63) (.block []))
           (.block (keyStore ++ keyStep)))))
+
+abbrev fkBody : Prog isa := fkBodyWith false
 
 /-- `a0`: the first bitsliced round key. -/
 def keyDone : List Instr := [.addi .a0 .a2 64]

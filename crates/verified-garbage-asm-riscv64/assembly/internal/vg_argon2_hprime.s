@@ -24,9 +24,7 @@ vg_argon2_hprime:
 	srli a7, a7, 63
 	bnez a7, 20f
 	addi a1, zero, 64
-	j 21f
 20:
-21:
 	addi a0, s4, 0
 	addi a2, s4, 832
 	addi a3, zero, 0
@@ -50,21 +48,21 @@ vg_argon2_hprime:
 	call {vg_blake2b_finalize_scratch}
 	addi a7, s3, -65
 	srli a7, a7, 63
-	bnez a7, 22f
+	bnez a7, 21f
 	addi a6, zero, 32
 	addi a2, s4, 768
-24:
+22:
 	lbu a3, 0(a2)
 	sb a3, 0(s2)
 	addi a2, a2, 1
 	addi s2, s2, 1
 	addi a6, a6, -1
-	bnez a6, 24b
+	bnez a6, 22b
 	addi s3, s3, -32
 	addi a7, s3, -65
 	srli a7, a7, 63
-	bnez a7, 25f
-27:
+	bnez a7, 23f
+24:
 	addi a1, zero, 64
 	addi a0, s4, 0
 	addi a2, s4, 832
@@ -83,20 +81,18 @@ vg_argon2_hprime:
 	call {vg_blake2b_finalize_scratch}
 	addi a6, zero, 32
 	addi a2, s4, 768
-28:
+25:
 	lbu a3, 0(a2)
 	sb a3, 0(s2)
 	addi a2, a2, 1
 	addi s2, s2, 1
 	addi a6, a6, -1
-	bnez a6, 28b
+	bnez a6, 25b
 	addi s3, s3, -32
 	addi a7, s3, -65
 	srli a7, a7, 63
-	beqz a7, 27b
-	j 26f
-25:
-26:
+	beqz a7, 24b
+23:
 	addi a1, s3, 0
 	addi a0, s4, 0
 	addi a2, s4, 832
@@ -113,18 +109,16 @@ vg_argon2_hprime:
 	addi a2, s4, 768
 	addi a3, s4, 192
 	call {vg_blake2b_finalize_scratch}
-	j 23f
-22:
-23:
+21:
 	addi a6, s3, 0
 	addi a2, s4, 768
-29:
+26:
 	lbu a3, 0(a2)
 	sb a3, 0(s2)
 	addi a2, a2, 1
 	addi s2, s2, 1
 	addi a6, a6, -1
-	bnez a6, 29b
+	bnez a6, 26b
 	ld ra, 880(s4)
 	ld s0, 840(s4)
 	ld s1, 848(s4)

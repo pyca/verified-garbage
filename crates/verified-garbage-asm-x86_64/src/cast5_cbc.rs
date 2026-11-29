@@ -23,28 +23,22 @@ pub(crate) unsafe extern "sysv64" fn vg_cast5_cbc_encrypt_chained(schedule: *con
         r#".base64 "SI2kJBD///9JieFJg8EITYnJSYmZqAAAAEmJqbAAAABNiaG4AAAATYmpwAAAAE2JscgAAABNibnQAAAAZkwPbvpNhcA="
 je 20f
 .base64 "SIsBSDMCSIkB"
-jmp 21f
 20:
-21:
 .base64 "SYnMTYnF"
 call {vg_cast5_mode_prepare}
 .base64 "TYXt"
-je 22f
-24:
+je 21f
+22:
 .base64 "SYsEJEmJQRA="
 call {vg_cast5_mode_encrypt}
 .base64 "SYtBEEmJBCRJg+0B"
-je 25f
+je 23f
 .base64 "SYtEJAhJM0EQSYlEJAg="
-jmp 26f
-25:
-26:
-.base64 "SYPECE2F7Q=="
-jne 24b
-.base64 "ZkwPfvhJi2kQSIko"
-jmp 23f
-22:
 23:
+.base64 "SYPECE2F7Q=="
+jne 22b
+.base64 "ZkwPfvhJi2kQSIko"
+21:
 .base64 "SYuZqAAAAEmLqbAAAABNi6G4AAAATYupwAAAAE2LscgAAABNi7nQAAAAZg/vwEG7AAAAAEiNpCTwAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSI1kJPhMiRwkSI2kJBD////zD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiNpCTwAAAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_cast5_mode_prepare = sym super::cast5::vg_cast5_mode_prepare::vg_cast5_mode_prepare,
@@ -72,40 +66,36 @@ pub(crate) unsafe extern "sysv64" fn vg_cast5_cbc_decrypt_chained(schedule: *con
         r#".base64 "SI2kJBD///9JieFJg8EITYnJSYmZqAAAAEmJqbAAAABNiaG4AAAATYmpwAAAAE2JscgAAABNibnQAAAASIsCSYmB2AAAAE2FwA=="
 je 20f
 .base64 "TInASIPoAUjB4ANIAchIixhIiRo="
-jmp 21f
 20:
-21:
 .base64 "SYnMTYnF"
 call {vg_cast5_mode_prepare}
 .base64 "TYXt"
-je 22f
-24:
+je 21f
+22:
 .base64 "SMfBAQAAAEmD/QE="
-jb 25f
-jmp 26f
-25:
+jb 23f
+jmp 24f
+23:
 .base64 "TInp"
-26:
+24:
 .base64 "TInISIPAEEyJ40mJyg=="
-27:
+25:
 .base64 "SIsrSIkoSIPACEiDwwhIg+kB"
-jne 27b
+jne 25b
 call {vg_cast5_mode_decrypt}
 .base64 "SMfBAQAAAEmD/QE="
-jb 28f
-jmp 29f
-28:
+jb 26f
+jmp 27f
+26:
 .base64 "TInp"
-29:
+27:
 .base64 "TInISIPAEEyJ40mJyg=="
-210:
+28:
 .base64 "SIsoSTOp2AAAAEiJKEiLK0mJqdgAAABIiyhIiStIg8AISIPDCEiD6QE="
-jne 210b
+jne 28b
 .base64 "SYncTSnV"
-jne 24b
-jmp 23f
-22:
-23:
+jne 22b
+21:
 .base64 "SYuZqAAAAEmLqbAAAABNi6G4AAAATYupwAAAAE2LscgAAABNi7nQAAAAZg/vwEG7AAAAAEiNpCTwAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSI1kJPhMiRwkSI2kJBD////zD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiNpCTwAAAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_cast5_mode_prepare = sym super::cast5::vg_cast5_mode_prepare::vg_cast5_mode_prepare,

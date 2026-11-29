@@ -105,41 +105,37 @@ vg_poly1305_update:
 	subf %r14, %r12, %r14
 	rldicl %r15, %r6, 60, 4
 	cmpldi %cr0, %r15, 0
-	beq %cr0, 22f
-	b 23f
-22:
+	beq %cr0, 21f
+	b 22f
+21:
 	subf %r16, %r14, %r6
 	rldicl %r16, %r16, 1, 63
 	cmpldi %cr0, %r16, 0
-	beq %cr0, 24f
+	beq %cr0, 23f
 	addi %r14, %r6, 0
-	b 25f
-24:
-25:
 23:
+22:
 	subf %r6, %r14, %r6
 	add %r15, %r3, %r12
 	add %r12, %r12, %r14
 	addi %r4, %r5, 0
 	cmpldi %cr0, %r14, 0
-	beq %cr0, 26f
-28:
+	beq %cr0, 24f
+25:
 	lbz %r16, 0(%r4)
 	stb %r16, 56(%r15)
 	addi %r4, %r4, 1
 	addi %r15, %r15, 1
 	addi %r14, %r14, -1
 	cmpldi %cr0, %r14, 0
-	bne %cr0, 28b
-	b 27f
-26:
-27:
+	bne %cr0, 25b
+24:
 	addi %r5, %r4, 0
 	addi %r16, %r12, -16
 	cmpldi %cr0, %r16, 0
-	beq %cr0, 29f
-	b 210f
-29:
+	beq %cr0, 26f
+	b 27f
+26:
 	addi %r4, %r3, 56
 	ld %r18, 0(%r4)
 	ld %r19, 8(%r4)
@@ -250,15 +246,13 @@ vg_poly1305_update:
 	rldicl %r18, %r7, 38, 26
 	and %r7, %r7, %r20
 	add %r8, %r8, %r18
-210:
-	b 21f
+27:
 20:
-21:
 	addi %r4, %r5, 0
 	rldicl %r5, %r6, 60, 4
 	cmpldi %cr0, %r5, 0
-	beq %cr0, 211f
-213:
+	beq %cr0, 28f
+29:
 	ld %r18, 0(%r4)
 	ld %r19, 8(%r4)
 	and %r12, %r18, %r20
@@ -372,25 +366,21 @@ vg_poly1305_update:
 	addi %r6, %r6, -16
 	rldicl %r5, %r6, 60, 4
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 213b
-	b 212f
-211:
-212:
+	bne %cr0, 29b
+28:
 	cmpldi %cr0, %r6, 0
-	beq %cr0, 214f
+	beq %cr0, 210f
 	addi %r14, %r6, 0
 	addi %r15, %r3, 0
-216:
+211:
 	lbz %r16, 0(%r4)
 	stb %r16, 56(%r15)
 	addi %r4, %r4, 1
 	addi %r15, %r15, 1
 	addi %r14, %r14, -1
 	cmpldi %cr0, %r14, 0
-	bne %cr0, 216b
-	b 215f
-214:
-215:
+	bne %cr0, 211b
+210:
 	rldicl %r18, %r8, 38, 26
 	and %r8, %r8, %r20
 	add %r9, %r9, %r18
@@ -567,12 +557,12 @@ vg_poly1305_finalize:
 	add %r12, %r3, %r5
 	li %r14, 16
 	subf %r14, %r5, %r14
-22:
+21:
 	stb %r15, 56(%r12)
 	addi %r12, %r12, 1
 	addi %r14, %r14, -1
 	cmpldi %cr0, %r14, 0
-	bne %cr0, 22b
+	bne %cr0, 21b
 	li %r15, 1
 	add %r12, %r3, %r5
 	stb %r15, 56(%r12)
@@ -684,9 +674,7 @@ vg_poly1305_finalize:
 	rldicl %r18, %r7, 38, 26
 	and %r7, %r7, %r20
 	add %r8, %r8, %r18
-	b 21f
 20:
-21:
 	rldicl %r18, %r8, 38, 26
 	and %r8, %r8, %r20
 	add %r9, %r9, %r18

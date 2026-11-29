@@ -122,7 +122,7 @@ vg_ghash_vpclmul:
 	movdqa xmm6, xmm10
 	pxor xmm6, xmm8
 	cmp rcx, 32
-	jb 22f
+	jb 21f
 	pxor xmm8, xmm8
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
@@ -251,7 +251,7 @@ vg_ghash_vpclmul:
 	vinserti128 ymm1, ymm1, xmm1, 1
 	vmovdqa xmm2, xmm2
 	cmp rcx, 16
-	jb 24f
+	jb 22f
 	vinserti128 ymm7, ymm15, xmm15, 1
 	vpxor ymm8, ymm8, ymm8
 	vpxor ymm9, ymm9, ymm9
@@ -341,7 +341,7 @@ vg_ghash_vpclmul:
 	vpshufd ymm8, ymm8, 78
 	vpxor ymm8, ymm8, ymm11
 	vpxor ymm6, ymm10, ymm8
-26:
+23:
 	vpxor ymm8, ymm8, ymm8
 	vpxor ymm9, ymm9, ymm9
 	vpxor ymm10, ymm10, ymm10
@@ -442,17 +442,15 @@ vg_ghash_vpclmul:
 	add rdx, 256
 	sub rcx, 16
 	cmp rcx, 16
-	jae 26b
+	jae 23b
 	vextracti128 xmm3, ymm12, 1
 	vmovdqa xmm4, xmm12
 	vextracti128 xmm5, ymm13, 1
 	vmovdqa xmm6, xmm13
-	jmp 25f
-24:
-25:
+22:
 	cmp rcx, 8
-	jb 27f
-29:
+	jb 24f
+25:
 	vpxor ymm8, ymm8, ymm8
 	vpxor ymm9, ymm9, ymm9
 	vpxor ymm10, ymm10, ymm10
@@ -513,20 +511,14 @@ vg_ghash_vpclmul:
 	add rdx, 128
 	sub rcx, 8
 	cmp rcx, 8
-	jae 29b
-	jmp 28f
-27:
-28:
-	jmp 23f
-22:
-23:
-	jmp 21f
-20:
+	jae 25b
+24:
 21:
+20:
 	vzeroupper
 	cmp rcx, 4
-	jb 210f
-212:
+	jb 26f
+27:
 	pxor xmm8, xmm8
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
@@ -605,13 +597,11 @@ vg_ghash_vpclmul:
 	add rdx, 64
 	sub rcx, 4
 	cmp rcx, 4
-	jae 212b
-	jmp 211f
-210:
-211:
+	jae 27b
+26:
 	test rcx, rcx
-	je 213f
-215:
+	je 28f
+29:
 	pxor xmm8, xmm8
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
@@ -647,10 +637,8 @@ vg_ghash_vpclmul:
 	pxor xmm2, xmm8
 	add rdx, 16
 	sub rcx, 1
-	jne 215b
-	jmp 214f
-213:
-214:
+	jne 29b
+28:
 	pshufb xmm2, xmm0
 	movdqu XMMWORD PTR [rsi], xmm2
 	ret

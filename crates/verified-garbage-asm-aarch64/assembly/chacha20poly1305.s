@@ -96,20 +96,18 @@ vg_chacha20_poly1305_seal_sve2:
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-28:
+27:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 28b
+	cbnz x10, 27b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 27f
 26:
-27:
 	str x25, [x21, #0]
 	str x23, [x21, #8]
 	movz w9, #1, lsl #0
@@ -123,27 +121,25 @@ vg_chacha20_poly1305_seal_sve2:
 	bl {vg_poly1305_blocks}
 	lsl x10, x23, #60
 	lsr x10, x10, #60
-	cbz x10, 29f
+	cbz x10, 28f
 	sub x9, x23, x10
 	add x1, x22, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-211:
+29:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 211b
+	cbnz x10, 29b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 210f
-29:
-210:
+28:
 	add x0, x21, #448
 	add x1, x21, #0
 	movz x2, #1, lsl #0
@@ -272,27 +268,25 @@ vg_chacha20_poly1305_seal_sve2:
 	bl {vg_poly1305_blocks}
 	lsl x10, x25, #60
 	lsr x10, x10, #60
-	cbz x10, 237f
+	cbz x10, 226f
 	sub x9, x25, x10
 	add x1, x24, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-239:
+227:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 239b
+	cbnz x10, 227b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 238f
-237:
-238:
+226:
 	str x25, [x21, #0]
 	str x23, [x21, #8]
 	add x14, x23, #0
@@ -301,8 +295,8 @@ vg_chacha20_poly1305_seal_sve2:
 	add x15, x9, #0
 	add x10, x21, #128
 	lsr x11, x23, #4
-	cbz x11, 240f
-242:
+	cbz x11, 228f
+229:
 	ldr q0, [x9, #0]
 	ldr q1, [x10, #0]
 	eor v0.16b, v0.16b, v1.16b
@@ -311,14 +305,12 @@ vg_chacha20_poly1305_seal_sve2:
 	add x10, x10, #16
 	add x15, x15, #16
 	sub x11, x11, #1
-	cbnz x11, 242b
-	b 241f
-240:
-241:
+	cbnz x11, 229b
+228:
 	lsl x11, x23, #60
 	lsr x11, x11, #60
-	cbz x11, 243f
-245:
+	cbz x11, 230f
+231:
 	ldrb w12, [x9, #0]
 	ldrb w13, [x10, #0]
 	eor w12, w12, w13
@@ -327,10 +319,8 @@ vg_chacha20_poly1305_seal_sve2:
 	add x10, x10, #1
 	add x15, x15, #1
 	sub x11, x11, #1
-	cbnz x11, 245b
-	b 244f
-243:
-244:
+	cbnz x11, 231b
+230:
 	add x23, x14, #0
 	add x0, x21, #448
 	add x1, x22, #0
@@ -347,27 +337,25 @@ vg_chacha20_poly1305_seal_sve2:
 	bl {vg_poly1305_blocks}
 	lsl x10, x23, #60
 	lsr x10, x10, #60
-	cbz x10, 246f
+	cbz x10, 232f
 	sub x9, x23, x10
 	add x1, x22, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-248:
+233:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 248b
+	cbnz x10, 233b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 247f
-246:
-247:
+232:
 	add x0, x21, #448
 	add x1, x21, #0
 	movz x2, #1, lsl #0
@@ -377,7 +365,7 @@ vg_chacha20_poly1305_seal_sve2:
 20:
 	add x9, x5, #191
 	lsr x9, x9, #9
-	cbz x9, 249f
+	cbz x9, 234f
 	str x22, [x7, #584]
 	str x23, [x7, #592]
 	str x24, [x7, #600]
@@ -438,27 +426,25 @@ vg_chacha20_poly1305_seal_sve2:
 	bl {vg_poly1305_blocks}
 	lsl x10, x25, #60
 	lsr x10, x10, #60
-	cbz x10, 251f
+	cbz x10, 236f
 	sub x9, x25, x10
 	add x1, x24, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-253:
+237:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 253b
+	cbnz x10, 237b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 252f
-251:
-252:
+236:
 	str x25, [x21, #0]
 	str x23, [x21, #8]
 	eor v0.16b, v0.16b, v0.16b
@@ -506,8 +492,8 @@ vg_chacha20_poly1305_seal_sve2:
 	add x15, x9, #0
 	add x10, x21, #768
 	lsr x11, x23, #4
-	cbz x11, 254f
-256:
+	cbz x11, 238f
+239:
 	ldr q0, [x9, #0]
 	ldr q1, [x10, #0]
 	eor v0.16b, v0.16b, v1.16b
@@ -516,14 +502,12 @@ vg_chacha20_poly1305_seal_sve2:
 	add x10, x10, #16
 	add x15, x15, #16
 	sub x11, x11, #1
-	cbnz x11, 256b
-	b 255f
-254:
-255:
+	cbnz x11, 239b
+238:
 	lsl x11, x23, #60
 	lsr x11, x11, #60
-	cbz x11, 257f
-259:
+	cbz x11, 240f
+241:
 	ldrb w12, [x9, #0]
 	ldrb w13, [x10, #0]
 	eor w12, w12, w13
@@ -532,10 +516,8 @@ vg_chacha20_poly1305_seal_sve2:
 	add x10, x10, #1
 	add x15, x15, #1
 	sub x11, x11, #1
-	cbnz x11, 259b
-	b 258f
-257:
-258:
+	cbnz x11, 241b
+240:
 	eor v0.16b, v0.16b, v0.16b
 	str q0, [x21, #768]
 	str q0, [x21, #784]
@@ -575,33 +557,31 @@ vg_chacha20_poly1305_seal_sve2:
 	bl {vg_poly1305_blocks}
 	lsl x10, x23, #60
 	lsr x10, x10, #60
-	cbz x10, 260f
+	cbz x10, 242f
 	sub x9, x23, x10
 	add x1, x22, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-262:
+243:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 262b
+	cbnz x10, 243b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 261f
-260:
-261:
+242:
 	add x0, x21, #448
 	add x1, x21, #0
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 250f
-249:
+	b 235f
+234:
 	str x22, [x7, #584]
 	str x23, [x7, #592]
 	str x24, [x7, #600]
@@ -687,7 +667,7 @@ vg_chacha20_poly1305_seal_sve2:
 	bl {vg_poly1305_init}
 	sub x9, x23, #1
 	lsr x9, x9, #8
-	cbz x9, 263f
+	cbz x9, 244f
 	ldr w9, [x21, #0]
 	str w9, [x21, #64]
 	ldr w9, [x21, #4]
@@ -726,8 +706,8 @@ vg_chacha20_poly1305_seal_sve2:
 	add x15, x9, #0
 	add x10, x21, #128
 	lsr x11, x23, #4
-	cbz x11, 265f
-267:
+	cbz x11, 246f
+247:
 	ldr q0, [x9, #0]
 	ldr q1, [x10, #0]
 	eor v0.16b, v0.16b, v1.16b
@@ -736,14 +716,12 @@ vg_chacha20_poly1305_seal_sve2:
 	add x10, x10, #16
 	add x15, x15, #16
 	sub x11, x11, #1
-	cbnz x11, 267b
-	b 266f
-265:
-266:
+	cbnz x11, 247b
+246:
 	lsl x11, x23, #60
 	lsr x11, x11, #60
-	cbz x11, 268f
-270:
+	cbz x11, 248f
+249:
 	ldrb w12, [x9, #0]
 	ldrb w13, [x10, #0]
 	eor w12, w12, w13
@@ -752,10 +730,8 @@ vg_chacha20_poly1305_seal_sve2:
 	add x10, x10, #1
 	add x15, x15, #1
 	sub x11, x11, #1
-	cbnz x11, 270b
-	b 269f
-268:
-269:
+	cbnz x11, 249b
+248:
 	add x23, x14, #0
 	add x0, x21, #64
 	add x1, x22, #256
@@ -769,27 +745,25 @@ vg_chacha20_poly1305_seal_sve2:
 	bl {vg_poly1305_blocks}
 	lsl x10, x25, #60
 	lsr x10, x10, #60
-	cbz x10, 271f
+	cbz x10, 250f
 	sub x9, x25, x10
 	add x1, x24, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-273:
+251:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 273b
+	cbnz x10, 251b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 272f
-271:
-272:
+250:
 	str x25, [x21, #0]
 	str x23, [x21, #8]
 	add x0, x21, #448
@@ -798,41 +772,39 @@ vg_chacha20_poly1305_seal_sve2:
 	bl {vg_poly1305_blocks}
 	lsl x10, x23, #60
 	lsr x10, x10, #60
-	cbz x10, 274f
+	cbz x10, 252f
 	sub x9, x23, x10
 	add x1, x22, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-276:
+253:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 276b
+	cbnz x10, 253b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 275f
-274:
-275:
+252:
 	add x0, x21, #448
 	add x1, x21, #0
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 264f
-263:
+	b 245f
+244:
 	str x25, [x21, #0]
 	str x23, [x21, #8]
 	add x9, x22, #0
 	add x15, x9, #0
 	add x10, x21, #128
 	lsr x11, x23, #4
-	cbz x11, 277f
-279:
+	cbz x11, 254f
+255:
 	ldr q0, [x9, #0]
 	ldr q1, [x10, #0]
 	eor v0.16b, v0.16b, v1.16b
@@ -841,14 +813,12 @@ vg_chacha20_poly1305_seal_sve2:
 	add x10, x10, #16
 	add x15, x15, #16
 	sub x11, x11, #1
-	cbnz x11, 279b
-	b 278f
-277:
-278:
+	cbnz x11, 255b
+254:
 	lsl x11, x23, #60
 	lsr x11, x11, #60
-	cbz x11, 280f
-282:
+	cbz x11, 256f
+257:
 	ldrb w12, [x9, #0]
 	ldrb w13, [x10, #0]
 	eor w12, w12, w13
@@ -857,10 +827,8 @@ vg_chacha20_poly1305_seal_sve2:
 	add x10, x10, #1
 	add x15, x15, #1
 	sub x11, x11, #1
-	cbnz x11, 282b
-	b 281f
-280:
-281:
+	cbnz x11, 257b
+256:
 	add x0, x21, #448
 	movz x16, #65535, lsl #0
 	movk x16, #4095, lsl #16
@@ -881,8 +849,8 @@ vg_chacha20_poly1305_seal_sve2:
 	ldr x6, [x0, #16]
 	add x1, x24, #0
 	lsr x2, x25, #4
-	cbz x2, 283f
-285:
+	cbz x2, 258f
+259:
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
 	movz x15, #1, lsl #0
@@ -921,24 +889,22 @@ vg_chacha20_poly1305_seal_sve2:
 	adc x6, x6, x14
 	add x1, x1, #16
 	sub x2, x2, #1
-	cbnz x2, 285b
-	b 284f
-283:
-284:
+	cbnz x2, 259b
+258:
 	lsl x10, x25, #60
 	lsr x10, x10, #60
-	cbz x10, 286f
+	cbz x10, 260f
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-288:
+261:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 288b
+	cbnz x10, 261b
 	add x1, x21, #16
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
@@ -976,13 +942,11 @@ vg_chacha20_poly1305_seal_sve2:
 	adds x4, x4, x13
 	adcs x5, x5, x14
 	adc x6, x6, x14
-	b 287f
-286:
-287:
+260:
 	add x1, x22, #0
 	lsr x2, x23, #4
-	cbz x2, 289f
-291:
+	cbz x2, 262f
+263:
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
 	movz x15, #1, lsl #0
@@ -1021,24 +985,22 @@ vg_chacha20_poly1305_seal_sve2:
 	adc x6, x6, x14
 	add x1, x1, #16
 	sub x2, x2, #1
-	cbnz x2, 291b
-	b 290f
-289:
-290:
+	cbnz x2, 263b
+262:
 	lsl x10, x23, #60
 	lsr x10, x10, #60
-	cbz x10, 292f
+	cbz x10, 264f
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-294:
+265:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 294b
+	cbnz x10, 265b
 	add x1, x21, #16
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
@@ -1076,9 +1038,7 @@ vg_chacha20_poly1305_seal_sve2:
 	adds x4, x4, x13
 	adcs x5, x5, x14
 	adc x6, x6, x14
-	b 293f
-292:
-293:
+264:
 	add x1, x21, #0
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
@@ -1138,8 +1098,8 @@ vg_chacha20_poly1305_seal_sve2:
 	str x4, [x0, #0]
 	str x5, [x0, #8]
 	str x6, [x0, #16]
-264:
-250:
+245:
+235:
 21:
 	ldr x2, [x21, #624]
 	add x0, x21, #448
@@ -1255,14 +1215,14 @@ vg_chacha20_poly1305_seal_sve2:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #20, lsl #0
-295:
+266:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 295b
+	cbnz x10, 266b
 	add sp, sp, #1280
 	ret
 24:
@@ -1396,27 +1356,25 @@ vg_chacha20_poly1305_seal_sve2:
 	bl {vg_poly1305_blocks}
 	lsl x10, x25, #60
 	lsr x10, x10, #60
-	cbz x10, 212f
+	cbz x10, 210f
 	sub x9, x25, x10
 	add x1, x24, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-214:
+211:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 214b
+	cbnz x10, 211b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 213f
-212:
-213:
+210:
 	str x25, [x21, #0]
 	str x23, [x21, #8]
 	add x14, x23, #0
@@ -1425,8 +1383,8 @@ vg_chacha20_poly1305_seal_sve2:
 	add x15, x9, #0
 	add x10, x21, #832
 	lsr x11, x23, #4
-	cbz x11, 215f
-217:
+	cbz x11, 212f
+213:
 	ldr q0, [x9, #0]
 	ldr q1, [x10, #0]
 	eor v0.16b, v0.16b, v1.16b
@@ -1435,14 +1393,12 @@ vg_chacha20_poly1305_seal_sve2:
 	add x10, x10, #16
 	add x15, x15, #16
 	sub x11, x11, #1
-	cbnz x11, 217b
-	b 216f
-215:
-216:
+	cbnz x11, 213b
+212:
 	lsl x11, x23, #60
 	lsr x11, x11, #60
-	cbz x11, 218f
-220:
+	cbz x11, 214f
+215:
 	ldrb w12, [x9, #0]
 	ldrb w13, [x10, #0]
 	eor w12, w12, w13
@@ -1451,10 +1407,8 @@ vg_chacha20_poly1305_seal_sve2:
 	add x10, x10, #1
 	add x15, x15, #1
 	sub x11, x11, #1
-	cbnz x11, 220b
-	b 219f
-218:
-219:
+	cbnz x11, 215b
+214:
 	add x23, x14, #0
 	movz w9, #8, lsl #0
 	str w9, [x21, #112]
@@ -1534,7 +1488,7 @@ vg_chacha20_poly1305_seal_sve2:
 	movk x4, #3597, lsl #48
 	mov v30.d[1], x4
 	movz x4, #10, lsl #0
-221:
+216:
 	add v0.4s, v0.4s, v4.4s
 	add v1.4s, v1.4s, v5.4s
 	add v2.4s, v2.4s, v6.4s
@@ -1599,7 +1553,7 @@ vg_chacha20_poly1305_seal_sve2:
 	xar z6.s, z6.s, z19.s, #25
 	xar z7.s, z7.s, z16.s, #25
 	xar z4.s, z4.s, z17.s, #25
-	cbz x6, 222f
+	cbz x6, 217f
 	ldr x25, [x20, #0]
 	ldr x27, [x20, #8]
 	movz x28, #1, lsl #0
@@ -1639,10 +1593,8 @@ vg_chacha20_poly1305_seal_sve2:
 	adc x23, x23, x25
 	add x20, x20, #16
 	sub x6, x6, #1
-	b 223f
-222:
-223:
-	cbz x6, 224f
+217:
+	cbz x6, 218f
 	ldr x25, [x20, #0]
 	ldr x27, [x20, #8]
 	movz x28, #1, lsl #0
@@ -1682,10 +1634,8 @@ vg_chacha20_poly1305_seal_sve2:
 	adc x23, x23, x25
 	add x20, x20, #16
 	sub x6, x6, #1
-	b 225f
-224:
-225:
-	cbz x6, 226f
+218:
+	cbz x6, 219f
 	ldr x25, [x20, #0]
 	ldr x27, [x20, #8]
 	movz x28, #1, lsl #0
@@ -1725,11 +1675,9 @@ vg_chacha20_poly1305_seal_sve2:
 	adc x23, x23, x25
 	add x20, x20, #16
 	sub x6, x6, #1
-	b 227f
-226:
-227:
+219:
 	sub x4, x4, #1
-	cbnz x4, 221b
+	cbnz x4, 216b
 	eor v28.16b, v28.16b, v28.16b
 	str q28, [x3, #0]
 	str q28, [x3, #16]
@@ -1922,8 +1870,8 @@ vg_chacha20_poly1305_seal_sve2:
 	add x15, x9, #0
 	add x10, x21, #128
 	lsr x11, x23, #4
-	cbz x11, 228f
-230:
+	cbz x11, 220f
+221:
 	ldr q0, [x9, #0]
 	ldr q1, [x10, #0]
 	eor v0.16b, v0.16b, v1.16b
@@ -1932,14 +1880,12 @@ vg_chacha20_poly1305_seal_sve2:
 	add x10, x10, #16
 	add x15, x15, #16
 	sub x11, x11, #1
-	cbnz x11, 230b
-	b 229f
-228:
-229:
+	cbnz x11, 221b
+220:
 	lsl x11, x23, #60
 	lsr x11, x11, #60
-	cbz x11, 231f
-233:
+	cbz x11, 222f
+223:
 	ldrb w12, [x9, #0]
 	ldrb w13, [x10, #0]
 	eor w12, w12, w13
@@ -1948,37 +1894,33 @@ vg_chacha20_poly1305_seal_sve2:
 	add x10, x10, #1
 	add x15, x15, #1
 	sub x11, x11, #1
-	cbnz x11, 233b
-	b 232f
-231:
-232:
+	cbnz x11, 223b
+222:
 	add x0, x21, #448
 	add x1, x22, #0
 	lsr x2, x23, #4
 	bl {vg_poly1305_blocks}
 	lsl x10, x23, #60
 	lsr x10, x10, #60
-	cbz x10, 234f
+	cbz x10, 224f
 	sub x9, x23, x10
 	add x1, x22, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-236:
+225:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 236b
+	cbnz x10, 225b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 235f
-234:
-235:
+224:
 	add x0, x21, #448
 	add x1, x21, #0
 	movz x2, #1, lsl #0
@@ -2283,67 +2225,55 @@ vg_chacha20_poly1305_seal_gather_sve2:
 	add x6, x4, #0
 	add x7, x5, #0
 	cbz x7, 20f
-22:
+21:
 	ldr x12, [x6, #0]
 	ldr x13, [x6, #8]
 	add x6, x6, #16
 	lsr x14, x13, #4
-	cbz x14, 23f
-25:
+	cbz x14, 22f
+23:
 	ldr q0, [x12, #0]
 	str q0, [x11, #0]
 	add x12, x12, #16
 	add x11, x11, #16
 	sub x14, x14, #1
-	cbnz x14, 25b
-	b 24f
-23:
-24:
+	cbnz x14, 23b
+22:
 	movz x15, #15, lsl #0
 	and x13, x13, x15
-	cbz x13, 26f
+	cbz x13, 24f
 	lsr x14, x13, #3
-	cbz x14, 28f
-210:
+	cbz x14, 25f
+26:
 	ldr x14, [x12, #0]
 	str x14, [x11, #0]
 	add x12, x12, #8
 	add x11, x11, #8
 	sub x13, x13, #8
 	lsr x14, x13, #3
-	cbnz x14, 210b
-	b 29f
-28:
-29:
+	cbnz x14, 26b
+25:
 	lsr x14, x13, #2
-	cbz x14, 211f
+	cbz x14, 27f
 	ldr w14, [x12, #0]
 	str w14, [x11, #0]
 	add x12, x12, #4
 	add x11, x11, #4
 	sub x13, x13, #4
-	b 212f
-211:
-212:
-	cbz x13, 213f
-215:
+27:
+	cbz x13, 28f
+29:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 215b
-	b 214f
-213:
-214:
-	b 27f
-26:
-27:
+	cbnz x13, 29b
+28:
+24:
 	sub x7, x7, #1
-	cbnz x7, 22b
-	b 21f
+	cbnz x7, 21b
 20:
-21:
 	add x4, x8, #0
 	add x5, x9, #0
 	add x6, x10, #0
@@ -2400,14 +2330,14 @@ vg_chacha20_poly1305_seal_gather_sve2:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #20, lsl #0
-216:
+210:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 216b
+	cbnz x10, 210b
 	str q31, [x9, #0]
 	add sp, sp, #1296
 	ret
@@ -2505,20 +2435,18 @@ vg_chacha20_poly1305_seal_neon:
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-28:
+27:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 28b
+	cbnz x10, 27b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 27f
 26:
-27:
 	str x25, [x21, #0]
 	str x23, [x21, #8]
 	movz w9, #1, lsl #0
@@ -2532,27 +2460,25 @@ vg_chacha20_poly1305_seal_neon:
 	bl {vg_poly1305_blocks}
 	lsl x10, x23, #60
 	lsr x10, x10, #60
-	cbz x10, 29f
+	cbz x10, 28f
 	sub x9, x23, x10
 	add x1, x22, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-211:
+29:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 211b
+	cbnz x10, 29b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 210f
-29:
-210:
+28:
 	add x0, x21, #448
 	add x1, x21, #0
 	movz x2, #1, lsl #0
@@ -2681,27 +2607,25 @@ vg_chacha20_poly1305_seal_neon:
 	bl {vg_poly1305_blocks}
 	lsl x10, x25, #60
 	lsr x10, x10, #60
-	cbz x10, 237f
+	cbz x10, 226f
 	sub x9, x25, x10
 	add x1, x24, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-239:
+227:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 239b
+	cbnz x10, 227b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 238f
-237:
-238:
+226:
 	str x25, [x21, #0]
 	str x23, [x21, #8]
 	add x14, x23, #0
@@ -2710,8 +2634,8 @@ vg_chacha20_poly1305_seal_neon:
 	add x15, x9, #0
 	add x10, x21, #128
 	lsr x11, x23, #4
-	cbz x11, 240f
-242:
+	cbz x11, 228f
+229:
 	ldr q0, [x9, #0]
 	ldr q1, [x10, #0]
 	eor v0.16b, v0.16b, v1.16b
@@ -2720,14 +2644,12 @@ vg_chacha20_poly1305_seal_neon:
 	add x10, x10, #16
 	add x15, x15, #16
 	sub x11, x11, #1
-	cbnz x11, 242b
-	b 241f
-240:
-241:
+	cbnz x11, 229b
+228:
 	lsl x11, x23, #60
 	lsr x11, x11, #60
-	cbz x11, 243f
-245:
+	cbz x11, 230f
+231:
 	ldrb w12, [x9, #0]
 	ldrb w13, [x10, #0]
 	eor w12, w12, w13
@@ -2736,10 +2658,8 @@ vg_chacha20_poly1305_seal_neon:
 	add x10, x10, #1
 	add x15, x15, #1
 	sub x11, x11, #1
-	cbnz x11, 245b
-	b 244f
-243:
-244:
+	cbnz x11, 231b
+230:
 	add x23, x14, #0
 	add x0, x21, #448
 	add x1, x22, #0
@@ -2756,27 +2676,25 @@ vg_chacha20_poly1305_seal_neon:
 	bl {vg_poly1305_blocks}
 	lsl x10, x23, #60
 	lsr x10, x10, #60
-	cbz x10, 246f
+	cbz x10, 232f
 	sub x9, x23, x10
 	add x1, x22, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-248:
+233:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 248b
+	cbnz x10, 233b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 247f
-246:
-247:
+232:
 	add x0, x21, #448
 	add x1, x21, #0
 	movz x2, #1, lsl #0
@@ -2786,7 +2704,7 @@ vg_chacha20_poly1305_seal_neon:
 20:
 	add x9, x5, #63
 	lsr x9, x9, #9
-	cbz x9, 249f
+	cbz x9, 234f
 	str x22, [x7, #584]
 	str x23, [x7, #592]
 	str x24, [x7, #600]
@@ -2847,27 +2765,25 @@ vg_chacha20_poly1305_seal_neon:
 	bl {vg_poly1305_blocks}
 	lsl x10, x25, #60
 	lsr x10, x10, #60
-	cbz x10, 251f
+	cbz x10, 236f
 	sub x9, x25, x10
 	add x1, x24, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-253:
+237:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 253b
+	cbnz x10, 237b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 252f
-251:
-252:
+236:
 	str x25, [x21, #0]
 	str x23, [x21, #8]
 	eor v0.16b, v0.16b, v0.16b
@@ -2915,8 +2831,8 @@ vg_chacha20_poly1305_seal_neon:
 	add x15, x9, #0
 	add x10, x21, #768
 	lsr x11, x23, #4
-	cbz x11, 254f
-256:
+	cbz x11, 238f
+239:
 	ldr q0, [x9, #0]
 	ldr q1, [x10, #0]
 	eor v0.16b, v0.16b, v1.16b
@@ -2925,14 +2841,12 @@ vg_chacha20_poly1305_seal_neon:
 	add x10, x10, #16
 	add x15, x15, #16
 	sub x11, x11, #1
-	cbnz x11, 256b
-	b 255f
-254:
-255:
+	cbnz x11, 239b
+238:
 	lsl x11, x23, #60
 	lsr x11, x11, #60
-	cbz x11, 257f
-259:
+	cbz x11, 240f
+241:
 	ldrb w12, [x9, #0]
 	ldrb w13, [x10, #0]
 	eor w12, w12, w13
@@ -2941,10 +2855,8 @@ vg_chacha20_poly1305_seal_neon:
 	add x10, x10, #1
 	add x15, x15, #1
 	sub x11, x11, #1
-	cbnz x11, 259b
-	b 258f
-257:
-258:
+	cbnz x11, 241b
+240:
 	eor v0.16b, v0.16b, v0.16b
 	str q0, [x21, #768]
 	str q0, [x21, #784]
@@ -2984,33 +2896,31 @@ vg_chacha20_poly1305_seal_neon:
 	bl {vg_poly1305_blocks}
 	lsl x10, x23, #60
 	lsr x10, x10, #60
-	cbz x10, 260f
+	cbz x10, 242f
 	sub x9, x23, x10
 	add x1, x22, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-262:
+243:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 262b
+	cbnz x10, 243b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 261f
-260:
-261:
+242:
 	add x0, x21, #448
 	add x1, x21, #0
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 250f
-249:
+	b 235f
+234:
 	str x22, [x7, #584]
 	str x23, [x7, #592]
 	str x24, [x7, #600]
@@ -3096,7 +3006,7 @@ vg_chacha20_poly1305_seal_neon:
 	bl {vg_poly1305_init}
 	sub x9, x23, #1
 	lsr x9, x9, #8
-	cbz x9, 263f
+	cbz x9, 244f
 	ldr w9, [x21, #0]
 	str w9, [x21, #64]
 	ldr w9, [x21, #4]
@@ -3135,8 +3045,8 @@ vg_chacha20_poly1305_seal_neon:
 	add x15, x9, #0
 	add x10, x21, #128
 	lsr x11, x23, #4
-	cbz x11, 265f
-267:
+	cbz x11, 246f
+247:
 	ldr q0, [x9, #0]
 	ldr q1, [x10, #0]
 	eor v0.16b, v0.16b, v1.16b
@@ -3145,14 +3055,12 @@ vg_chacha20_poly1305_seal_neon:
 	add x10, x10, #16
 	add x15, x15, #16
 	sub x11, x11, #1
-	cbnz x11, 267b
-	b 266f
-265:
-266:
+	cbnz x11, 247b
+246:
 	lsl x11, x23, #60
 	lsr x11, x11, #60
-	cbz x11, 268f
-270:
+	cbz x11, 248f
+249:
 	ldrb w12, [x9, #0]
 	ldrb w13, [x10, #0]
 	eor w12, w12, w13
@@ -3161,10 +3069,8 @@ vg_chacha20_poly1305_seal_neon:
 	add x10, x10, #1
 	add x15, x15, #1
 	sub x11, x11, #1
-	cbnz x11, 270b
-	b 269f
-268:
-269:
+	cbnz x11, 249b
+248:
 	add x23, x14, #0
 	add x0, x21, #64
 	add x1, x22, #256
@@ -3178,27 +3084,25 @@ vg_chacha20_poly1305_seal_neon:
 	bl {vg_poly1305_blocks}
 	lsl x10, x25, #60
 	lsr x10, x10, #60
-	cbz x10, 271f
+	cbz x10, 250f
 	sub x9, x25, x10
 	add x1, x24, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-273:
+251:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 273b
+	cbnz x10, 251b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 272f
-271:
-272:
+250:
 	str x25, [x21, #0]
 	str x23, [x21, #8]
 	add x0, x21, #448
@@ -3207,41 +3111,39 @@ vg_chacha20_poly1305_seal_neon:
 	bl {vg_poly1305_blocks}
 	lsl x10, x23, #60
 	lsr x10, x10, #60
-	cbz x10, 274f
+	cbz x10, 252f
 	sub x9, x23, x10
 	add x1, x22, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-276:
+253:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 276b
+	cbnz x10, 253b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 275f
-274:
-275:
+252:
 	add x0, x21, #448
 	add x1, x21, #0
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 264f
-263:
+	b 245f
+244:
 	str x25, [x21, #0]
 	str x23, [x21, #8]
 	add x9, x22, #0
 	add x15, x9, #0
 	add x10, x21, #128
 	lsr x11, x23, #4
-	cbz x11, 277f
-279:
+	cbz x11, 254f
+255:
 	ldr q0, [x9, #0]
 	ldr q1, [x10, #0]
 	eor v0.16b, v0.16b, v1.16b
@@ -3250,14 +3152,12 @@ vg_chacha20_poly1305_seal_neon:
 	add x10, x10, #16
 	add x15, x15, #16
 	sub x11, x11, #1
-	cbnz x11, 279b
-	b 278f
-277:
-278:
+	cbnz x11, 255b
+254:
 	lsl x11, x23, #60
 	lsr x11, x11, #60
-	cbz x11, 280f
-282:
+	cbz x11, 256f
+257:
 	ldrb w12, [x9, #0]
 	ldrb w13, [x10, #0]
 	eor w12, w12, w13
@@ -3266,10 +3166,8 @@ vg_chacha20_poly1305_seal_neon:
 	add x10, x10, #1
 	add x15, x15, #1
 	sub x11, x11, #1
-	cbnz x11, 282b
-	b 281f
-280:
-281:
+	cbnz x11, 257b
+256:
 	add x0, x21, #448
 	movz x16, #65535, lsl #0
 	movk x16, #4095, lsl #16
@@ -3290,8 +3188,8 @@ vg_chacha20_poly1305_seal_neon:
 	ldr x6, [x0, #16]
 	add x1, x24, #0
 	lsr x2, x25, #4
-	cbz x2, 283f
-285:
+	cbz x2, 258f
+259:
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
 	movz x15, #1, lsl #0
@@ -3330,24 +3228,22 @@ vg_chacha20_poly1305_seal_neon:
 	adc x6, x6, x14
 	add x1, x1, #16
 	sub x2, x2, #1
-	cbnz x2, 285b
-	b 284f
-283:
-284:
+	cbnz x2, 259b
+258:
 	lsl x10, x25, #60
 	lsr x10, x10, #60
-	cbz x10, 286f
+	cbz x10, 260f
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-288:
+261:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 288b
+	cbnz x10, 261b
 	add x1, x21, #16
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
@@ -3385,13 +3281,11 @@ vg_chacha20_poly1305_seal_neon:
 	adds x4, x4, x13
 	adcs x5, x5, x14
 	adc x6, x6, x14
-	b 287f
-286:
-287:
+260:
 	add x1, x22, #0
 	lsr x2, x23, #4
-	cbz x2, 289f
-291:
+	cbz x2, 262f
+263:
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
 	movz x15, #1, lsl #0
@@ -3430,24 +3324,22 @@ vg_chacha20_poly1305_seal_neon:
 	adc x6, x6, x14
 	add x1, x1, #16
 	sub x2, x2, #1
-	cbnz x2, 291b
-	b 290f
-289:
-290:
+	cbnz x2, 263b
+262:
 	lsl x10, x23, #60
 	lsr x10, x10, #60
-	cbz x10, 292f
+	cbz x10, 264f
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-294:
+265:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 294b
+	cbnz x10, 265b
 	add x1, x21, #16
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
@@ -3485,9 +3377,7 @@ vg_chacha20_poly1305_seal_neon:
 	adds x4, x4, x13
 	adcs x5, x5, x14
 	adc x6, x6, x14
-	b 293f
-292:
-293:
+264:
 	add x1, x21, #0
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
@@ -3547,8 +3437,8 @@ vg_chacha20_poly1305_seal_neon:
 	str x4, [x0, #0]
 	str x5, [x0, #8]
 	str x6, [x0, #16]
-264:
-250:
+245:
+235:
 21:
 	ldr x2, [x21, #624]
 	add x0, x21, #448
@@ -3664,14 +3554,14 @@ vg_chacha20_poly1305_seal_neon:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #20, lsl #0
-295:
+266:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 295b
+	cbnz x10, 266b
 	add sp, sp, #1280
 	ret
 24:
@@ -3805,27 +3695,25 @@ vg_chacha20_poly1305_seal_neon:
 	bl {vg_poly1305_blocks}
 	lsl x10, x25, #60
 	lsr x10, x10, #60
-	cbz x10, 212f
+	cbz x10, 210f
 	sub x9, x25, x10
 	add x1, x24, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-214:
+211:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 214b
+	cbnz x10, 211b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 213f
-212:
-213:
+210:
 	str x25, [x21, #0]
 	str x23, [x21, #8]
 	add x14, x23, #0
@@ -3834,8 +3722,8 @@ vg_chacha20_poly1305_seal_neon:
 	add x15, x9, #0
 	add x10, x21, #832
 	lsr x11, x23, #4
-	cbz x11, 215f
-217:
+	cbz x11, 212f
+213:
 	ldr q0, [x9, #0]
 	ldr q1, [x10, #0]
 	eor v0.16b, v0.16b, v1.16b
@@ -3844,14 +3732,12 @@ vg_chacha20_poly1305_seal_neon:
 	add x10, x10, #16
 	add x15, x15, #16
 	sub x11, x11, #1
-	cbnz x11, 217b
-	b 216f
-215:
-216:
+	cbnz x11, 213b
+212:
 	lsl x11, x23, #60
 	lsr x11, x11, #60
-	cbz x11, 218f
-220:
+	cbz x11, 214f
+215:
 	ldrb w12, [x9, #0]
 	ldrb w13, [x10, #0]
 	eor w12, w12, w13
@@ -3860,10 +3746,8 @@ vg_chacha20_poly1305_seal_neon:
 	add x10, x10, #1
 	add x15, x15, #1
 	sub x11, x11, #1
-	cbnz x11, 220b
-	b 219f
-218:
-219:
+	cbnz x11, 215b
+214:
 	add x23, x14, #0
 	movz w9, #8, lsl #0
 	str w9, [x21, #112]
@@ -3943,7 +3827,7 @@ vg_chacha20_poly1305_seal_neon:
 	movk x4, #3597, lsl #48
 	mov v30.d[1], x4
 	movz x4, #10, lsl #0
-221:
+216:
 	add v0.4s, v0.4s, v4.4s
 	add v1.4s, v1.4s, v5.4s
 	add v2.4s, v2.4s, v6.4s
@@ -4056,7 +3940,7 @@ vg_chacha20_poly1305_seal_neon:
 	eor v31.16b, v4.16b, v17.16b
 	ushr v4.4s, v31.4s, #25
 	sli v4.4s, v31.4s, #7
-	cbz x6, 222f
+	cbz x6, 217f
 	ldr x25, [x20, #0]
 	ldr x27, [x20, #8]
 	movz x28, #1, lsl #0
@@ -4096,10 +3980,8 @@ vg_chacha20_poly1305_seal_neon:
 	adc x23, x23, x25
 	add x20, x20, #16
 	sub x6, x6, #1
-	b 223f
-222:
-223:
-	cbz x6, 224f
+217:
+	cbz x6, 218f
 	ldr x25, [x20, #0]
 	ldr x27, [x20, #8]
 	movz x28, #1, lsl #0
@@ -4139,10 +4021,8 @@ vg_chacha20_poly1305_seal_neon:
 	adc x23, x23, x25
 	add x20, x20, #16
 	sub x6, x6, #1
-	b 225f
-224:
-225:
-	cbz x6, 226f
+218:
+	cbz x6, 219f
 	ldr x25, [x20, #0]
 	ldr x27, [x20, #8]
 	movz x28, #1, lsl #0
@@ -4182,11 +4062,9 @@ vg_chacha20_poly1305_seal_neon:
 	adc x23, x23, x25
 	add x20, x20, #16
 	sub x6, x6, #1
-	b 227f
-226:
-227:
+219:
 	sub x4, x4, #1
-	cbnz x4, 221b
+	cbnz x4, 216b
 	eor v28.16b, v28.16b, v28.16b
 	str q28, [x3, #0]
 	str q28, [x3, #16]
@@ -4379,8 +4257,8 @@ vg_chacha20_poly1305_seal_neon:
 	add x15, x9, #0
 	add x10, x21, #128
 	lsr x11, x23, #4
-	cbz x11, 228f
-230:
+	cbz x11, 220f
+221:
 	ldr q0, [x9, #0]
 	ldr q1, [x10, #0]
 	eor v0.16b, v0.16b, v1.16b
@@ -4389,14 +4267,12 @@ vg_chacha20_poly1305_seal_neon:
 	add x10, x10, #16
 	add x15, x15, #16
 	sub x11, x11, #1
-	cbnz x11, 230b
-	b 229f
-228:
-229:
+	cbnz x11, 221b
+220:
 	lsl x11, x23, #60
 	lsr x11, x11, #60
-	cbz x11, 231f
-233:
+	cbz x11, 222f
+223:
 	ldrb w12, [x9, #0]
 	ldrb w13, [x10, #0]
 	eor w12, w12, w13
@@ -4405,37 +4281,33 @@ vg_chacha20_poly1305_seal_neon:
 	add x10, x10, #1
 	add x15, x15, #1
 	sub x11, x11, #1
-	cbnz x11, 233b
-	b 232f
-231:
-232:
+	cbnz x11, 223b
+222:
 	add x0, x21, #448
 	add x1, x22, #0
 	lsr x2, x23, #4
 	bl {vg_poly1305_blocks}
 	lsl x10, x23, #60
 	lsr x10, x10, #60
-	cbz x10, 234f
+	cbz x10, 224f
 	sub x9, x23, x10
 	add x1, x22, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-236:
+225:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 236b
+	cbnz x10, 225b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 235f
-234:
-235:
+224:
 	add x0, x21, #448
 	add x1, x21, #0
 	movz x2, #1, lsl #0
@@ -4740,67 +4612,55 @@ vg_chacha20_poly1305_seal_gather_neon:
 	add x6, x4, #0
 	add x7, x5, #0
 	cbz x7, 20f
-22:
+21:
 	ldr x12, [x6, #0]
 	ldr x13, [x6, #8]
 	add x6, x6, #16
 	lsr x14, x13, #4
-	cbz x14, 23f
-25:
+	cbz x14, 22f
+23:
 	ldr q0, [x12, #0]
 	str q0, [x11, #0]
 	add x12, x12, #16
 	add x11, x11, #16
 	sub x14, x14, #1
-	cbnz x14, 25b
-	b 24f
-23:
-24:
+	cbnz x14, 23b
+22:
 	movz x15, #15, lsl #0
 	and x13, x13, x15
-	cbz x13, 26f
+	cbz x13, 24f
 	lsr x14, x13, #3
-	cbz x14, 28f
-210:
+	cbz x14, 25f
+26:
 	ldr x14, [x12, #0]
 	str x14, [x11, #0]
 	add x12, x12, #8
 	add x11, x11, #8
 	sub x13, x13, #8
 	lsr x14, x13, #3
-	cbnz x14, 210b
-	b 29f
-28:
-29:
+	cbnz x14, 26b
+25:
 	lsr x14, x13, #2
-	cbz x14, 211f
+	cbz x14, 27f
 	ldr w14, [x12, #0]
 	str w14, [x11, #0]
 	add x12, x12, #4
 	add x11, x11, #4
 	sub x13, x13, #4
-	b 212f
-211:
-212:
-	cbz x13, 213f
-215:
+27:
+	cbz x13, 28f
+29:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 215b
-	b 214f
-213:
-214:
-	b 27f
-26:
-27:
+	cbnz x13, 29b
+28:
+24:
 	sub x7, x7, #1
-	cbnz x7, 22b
-	b 21f
+	cbnz x7, 21b
 20:
-21:
 	add x4, x8, #0
 	add x5, x9, #0
 	add x6, x10, #0
@@ -4857,14 +4717,14 @@ vg_chacha20_poly1305_seal_gather_neon:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #20, lsl #0
-216:
+210:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 216b
+	cbnz x10, 210b
 	str q31, [x9, #0]
 	add sp, sp, #1296
 	ret
@@ -4946,20 +4806,18 @@ vg_chacha20_poly1305_seal:
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-24:
+23:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 24b
+	cbnz x10, 23b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 23f
 22:
-23:
 	str x25, [x21, #0]
 	str x23, [x21, #8]
 	movz w9, #1, lsl #0
@@ -4976,27 +4834,25 @@ vg_chacha20_poly1305_seal:
 	bl {vg_poly1305_blocks}
 	lsl x10, x23, #60
 	lsr x10, x10, #60
-	cbz x10, 25f
+	cbz x10, 24f
 	sub x9, x23, x10
 	add x1, x22, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-27:
+25:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 27b
+	cbnz x10, 25b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 26f
-25:
-26:
+24:
 	add x0, x21, #448
 	add x1, x21, #0
 	movz x2, #1, lsl #0
@@ -5005,7 +4861,7 @@ vg_chacha20_poly1305_seal:
 20:
 	add x9, x5, #63
 	lsr x9, x9, #9
-	cbz x9, 28f
+	cbz x9, 26f
 	str x22, [x7, #584]
 	str x23, [x7, #592]
 	str x24, [x7, #600]
@@ -5066,27 +4922,25 @@ vg_chacha20_poly1305_seal:
 	bl {vg_poly1305_blocks}
 	lsl x10, x25, #60
 	lsr x10, x10, #60
-	cbz x10, 210f
+	cbz x10, 28f
 	sub x9, x25, x10
 	add x1, x24, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-212:
+29:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 212b
+	cbnz x10, 29b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 211f
-210:
-211:
+28:
 	str x25, [x21, #0]
 	str x23, [x21, #8]
 	eor v0.16b, v0.16b, v0.16b
@@ -5134,8 +4988,8 @@ vg_chacha20_poly1305_seal:
 	add x15, x9, #0
 	add x10, x21, #768
 	lsr x11, x23, #4
-	cbz x11, 213f
-215:
+	cbz x11, 210f
+211:
 	ldr q0, [x9, #0]
 	ldr q1, [x10, #0]
 	eor v0.16b, v0.16b, v1.16b
@@ -5144,14 +4998,12 @@ vg_chacha20_poly1305_seal:
 	add x10, x10, #16
 	add x15, x15, #16
 	sub x11, x11, #1
-	cbnz x11, 215b
-	b 214f
-213:
-214:
+	cbnz x11, 211b
+210:
 	lsl x11, x23, #60
 	lsr x11, x11, #60
-	cbz x11, 216f
-218:
+	cbz x11, 212f
+213:
 	ldrb w12, [x9, #0]
 	ldrb w13, [x10, #0]
 	eor w12, w12, w13
@@ -5160,10 +5012,8 @@ vg_chacha20_poly1305_seal:
 	add x10, x10, #1
 	add x15, x15, #1
 	sub x11, x11, #1
-	cbnz x11, 218b
-	b 217f
-216:
-217:
+	cbnz x11, 213b
+212:
 	eor v0.16b, v0.16b, v0.16b
 	str q0, [x21, #768]
 	str q0, [x21, #784]
@@ -5203,33 +5053,31 @@ vg_chacha20_poly1305_seal:
 	bl {vg_poly1305_blocks}
 	lsl x10, x23, #60
 	lsr x10, x10, #60
-	cbz x10, 219f
+	cbz x10, 214f
 	sub x9, x23, x10
 	add x1, x22, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-221:
+215:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 221b
+	cbnz x10, 215b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 220f
-219:
-220:
+214:
 	add x0, x21, #448
 	add x1, x21, #0
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 29f
-28:
+	b 27f
+26:
 	str x22, [x7, #584]
 	str x23, [x7, #592]
 	str x24, [x7, #600]
@@ -5315,7 +5163,7 @@ vg_chacha20_poly1305_seal:
 	bl {vg_poly1305_init}
 	sub x9, x23, #1
 	lsr x9, x9, #8
-	cbz x9, 222f
+	cbz x9, 216f
 	ldr w9, [x21, #0]
 	str w9, [x21, #64]
 	ldr w9, [x21, #4]
@@ -5354,8 +5202,8 @@ vg_chacha20_poly1305_seal:
 	add x15, x9, #0
 	add x10, x21, #128
 	lsr x11, x23, #4
-	cbz x11, 224f
-226:
+	cbz x11, 218f
+219:
 	ldr q0, [x9, #0]
 	ldr q1, [x10, #0]
 	eor v0.16b, v0.16b, v1.16b
@@ -5364,14 +5212,12 @@ vg_chacha20_poly1305_seal:
 	add x10, x10, #16
 	add x15, x15, #16
 	sub x11, x11, #1
-	cbnz x11, 226b
-	b 225f
-224:
-225:
+	cbnz x11, 219b
+218:
 	lsl x11, x23, #60
 	lsr x11, x11, #60
-	cbz x11, 227f
-229:
+	cbz x11, 220f
+221:
 	ldrb w12, [x9, #0]
 	ldrb w13, [x10, #0]
 	eor w12, w12, w13
@@ -5380,10 +5226,8 @@ vg_chacha20_poly1305_seal:
 	add x10, x10, #1
 	add x15, x15, #1
 	sub x11, x11, #1
-	cbnz x11, 229b
-	b 228f
-227:
-228:
+	cbnz x11, 221b
+220:
 	add x23, x14, #0
 	add x0, x21, #64
 	add x1, x22, #256
@@ -5397,27 +5241,25 @@ vg_chacha20_poly1305_seal:
 	bl {vg_poly1305_blocks}
 	lsl x10, x25, #60
 	lsr x10, x10, #60
-	cbz x10, 230f
+	cbz x10, 222f
 	sub x9, x25, x10
 	add x1, x24, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-232:
+223:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 232b
+	cbnz x10, 223b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 231f
-230:
-231:
+222:
 	str x25, [x21, #0]
 	str x23, [x21, #8]
 	add x0, x21, #448
@@ -5426,41 +5268,39 @@ vg_chacha20_poly1305_seal:
 	bl {vg_poly1305_blocks}
 	lsl x10, x23, #60
 	lsr x10, x10, #60
-	cbz x10, 233f
+	cbz x10, 224f
 	sub x9, x23, x10
 	add x1, x22, x9
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-235:
+225:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 235b
+	cbnz x10, 225b
 	add x0, x21, #448
 	add x1, x21, #16
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 234f
-233:
-234:
+224:
 	add x0, x21, #448
 	add x1, x21, #0
 	movz x2, #1, lsl #0
 	bl {vg_poly1305_blocks}
-	b 223f
-222:
+	b 217f
+216:
 	str x25, [x21, #0]
 	str x23, [x21, #8]
 	add x9, x22, #0
 	add x15, x9, #0
 	add x10, x21, #128
 	lsr x11, x23, #4
-	cbz x11, 236f
-238:
+	cbz x11, 226f
+227:
 	ldr q0, [x9, #0]
 	ldr q1, [x10, #0]
 	eor v0.16b, v0.16b, v1.16b
@@ -5469,14 +5309,12 @@ vg_chacha20_poly1305_seal:
 	add x10, x10, #16
 	add x15, x15, #16
 	sub x11, x11, #1
-	cbnz x11, 238b
-	b 237f
-236:
-237:
+	cbnz x11, 227b
+226:
 	lsl x11, x23, #60
 	lsr x11, x11, #60
-	cbz x11, 239f
-241:
+	cbz x11, 228f
+229:
 	ldrb w12, [x9, #0]
 	ldrb w13, [x10, #0]
 	eor w12, w12, w13
@@ -5485,10 +5323,8 @@ vg_chacha20_poly1305_seal:
 	add x10, x10, #1
 	add x15, x15, #1
 	sub x11, x11, #1
-	cbnz x11, 241b
-	b 240f
-239:
-240:
+	cbnz x11, 229b
+228:
 	add x0, x21, #448
 	movz x16, #65535, lsl #0
 	movk x16, #4095, lsl #16
@@ -5509,8 +5345,8 @@ vg_chacha20_poly1305_seal:
 	ldr x6, [x0, #16]
 	add x1, x24, #0
 	lsr x2, x25, #4
-	cbz x2, 242f
-244:
+	cbz x2, 230f
+231:
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
 	movz x15, #1, lsl #0
@@ -5549,24 +5385,22 @@ vg_chacha20_poly1305_seal:
 	adc x6, x6, x14
 	add x1, x1, #16
 	sub x2, x2, #1
-	cbnz x2, 244b
-	b 243f
-242:
-243:
+	cbnz x2, 231b
+230:
 	lsl x10, x25, #60
 	lsr x10, x10, #60
-	cbz x10, 245f
+	cbz x10, 232f
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-247:
+233:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 247b
+	cbnz x10, 233b
 	add x1, x21, #16
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
@@ -5604,13 +5438,11 @@ vg_chacha20_poly1305_seal:
 	adds x4, x4, x13
 	adcs x5, x5, x14
 	adc x6, x6, x14
-	b 246f
-245:
-246:
+232:
 	add x1, x22, #0
 	lsr x2, x23, #4
-	cbz x2, 248f
-250:
+	cbz x2, 234f
+235:
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
 	movz x15, #1, lsl #0
@@ -5649,24 +5481,22 @@ vg_chacha20_poly1305_seal:
 	adc x6, x6, x14
 	add x1, x1, #16
 	sub x2, x2, #1
-	cbnz x2, 250b
-	b 249f
-248:
-249:
+	cbnz x2, 235b
+234:
 	lsl x10, x23, #60
 	lsr x10, x10, #60
-	cbz x10, 251f
+	cbz x10, 236f
 	movz x11, #0, lsl #0
 	str x11, [x21, #16]
 	str x11, [x21, #24]
 	add x9, x21, #16
-253:
+237:
 	ldrb w11, [x1, #0]
 	strb w11, [x9, #0]
 	add x1, x1, #1
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 253b
+	cbnz x10, 237b
 	add x1, x21, #16
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
@@ -5704,9 +5534,7 @@ vg_chacha20_poly1305_seal:
 	adds x4, x4, x13
 	adcs x5, x5, x14
 	adc x6, x6, x14
-	b 252f
-251:
-252:
+236:
 	add x1, x21, #0
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
@@ -5766,8 +5594,8 @@ vg_chacha20_poly1305_seal:
 	str x4, [x0, #0]
 	str x5, [x0, #8]
 	str x6, [x0, #16]
-223:
-29:
+217:
+27:
 21:
 	ldr x2, [x21, #624]
 	add x0, x21, #448
@@ -5878,14 +5706,14 @@ vg_chacha20_poly1305_seal:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #20, lsl #0
-254:
+238:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 254b
+	cbnz x10, 238b
 	add sp, sp, #1280
 	ret
 	.p2align 6
@@ -6154,67 +5982,55 @@ vg_chacha20_poly1305_seal_gather:
 	add x6, x4, #0
 	add x7, x5, #0
 	cbz x7, 20f
-22:
+21:
 	ldr x12, [x6, #0]
 	ldr x13, [x6, #8]
 	add x6, x6, #16
 	lsr x14, x13, #4
-	cbz x14, 23f
-25:
+	cbz x14, 22f
+23:
 	ldr q0, [x12, #0]
 	str q0, [x11, #0]
 	add x12, x12, #16
 	add x11, x11, #16
 	sub x14, x14, #1
-	cbnz x14, 25b
-	b 24f
-23:
-24:
+	cbnz x14, 23b
+22:
 	movz x15, #15, lsl #0
 	and x13, x13, x15
-	cbz x13, 26f
+	cbz x13, 24f
 	lsr x14, x13, #3
-	cbz x14, 28f
-210:
+	cbz x14, 25f
+26:
 	ldr x14, [x12, #0]
 	str x14, [x11, #0]
 	add x12, x12, #8
 	add x11, x11, #8
 	sub x13, x13, #8
 	lsr x14, x13, #3
-	cbnz x14, 210b
-	b 29f
-28:
-29:
+	cbnz x14, 26b
+25:
 	lsr x14, x13, #2
-	cbz x14, 211f
+	cbz x14, 27f
 	ldr w14, [x12, #0]
 	str w14, [x11, #0]
 	add x12, x12, #4
 	add x11, x11, #4
 	sub x13, x13, #4
-	b 212f
-211:
-212:
-	cbz x13, 213f
-215:
+27:
+	cbz x13, 28f
+29:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 215b
-	b 214f
-213:
-214:
-	b 27f
-26:
-27:
+	cbnz x13, 29b
+28:
+24:
 	sub x7, x7, #1
-	cbnz x7, 22b
-	b 21f
+	cbnz x7, 21b
 20:
-21:
 	add x4, x8, #0
 	add x5, x9, #0
 	add x6, x10, #0
@@ -6266,14 +6082,14 @@ vg_chacha20_poly1305_seal_gather:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #20, lsl #0
-216:
+210:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 216b
+	cbnz x10, 210b
 	str q31, [x9, #0]
 	add sp, sp, #1296
 	ret

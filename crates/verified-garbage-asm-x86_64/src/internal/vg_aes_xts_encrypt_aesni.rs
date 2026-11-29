@@ -14,19 +14,17 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_aesni() {
         r#".base64 "SYmZEAgAAEmJqRgIAABNiaEgCAAATYmpKAgAAE2JsTAIAABNibk4CAAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
 je 20f
 .base64 "TYnqTYnzSYsEJEmLTCQI"
-22:
+21:
 .base64 "SYtVAEgxwkmJVQBJi1UISDHKSYlVCEiJykgB0kgZ0kiB4ocAAABIAcBIEclIMdBJg8UQSYPuAQ=="
-jne 22b
+jne 21b
 .base64 "TYnVTYneSInfSInuTInqTInxTYn4"
 call {vg_aes_encrypt_blocks_aesni}
 .base64 "SYsEJEmLTCQI"
-23:
+22:
 .base64 "SYtVAEgxwkmJVQBJi1UISDHKSYlVCEiJykgB0kgZ0kiB4ocAAABIAcBIEclIMdBJg8UQSYPuAQ=="
-jne 23b
+jne 22b
 .base64 "SYkEJEmJTCQI"
-jmp 21f
 20:
-21:
 .base64 "SYufEAgAAEmLrxgIAABNi6cgCAAATYuvKAgAAE2LtzAIAABNi784CAAAww=="
 .p2align 6"#,
         vg_aes_encrypt_blocks_aesni = sym crate::aes::vg_aes_encrypt_blocks_aesni::vg_aes_encrypt_blocks_aesni,

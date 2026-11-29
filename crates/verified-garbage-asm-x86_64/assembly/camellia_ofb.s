@@ -44,7 +44,7 @@ vg_camellia_ofb:
 	mov QWORD PTR [r9+3024], rbp
 	test r8, r8
 	je 22f
-24:
+23:
 	mov r12, rdx
 	mov r13, r8
 	mov r14, rdi
@@ -62,10 +62,8 @@ vg_camellia_ofb:
 	mov QWORD PTR [rdx+8], rax
 	add rdx, 16
 	sub r8, 1
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+3016]
 	mov QWORD PTR [rax], rbp
@@ -358,7 +356,7 @@ vg_camellia_ofb_final:
 	mov QWORD PTR [r9+3024], rbp
 	test r8, r8
 	je 22f
-24:
+23:
 	mov r12, rdx
 	mov r13, r8
 	mov r14, rdi
@@ -369,7 +367,7 @@ vg_camellia_ofb_final:
 	mov r8, r13
 	mov rdi, r14
 	cmp r8, 16
-	jb 25f
+	jb 24f
 	mov rax, QWORD PTR [rdx]
 	xor rax, QWORD PTR [r9+3016]
 	mov QWORD PTR [rdx], rax
@@ -378,11 +376,11 @@ vg_camellia_ofb_final:
 	mov QWORD PTR [rdx+8], rax
 	add rdx, 16
 	sub r8, 16
-	jmp 26f
-25:
+	jmp 25f
+24:
 	mov rax, r9
 	add rax, 3016
-27:
+26:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [rdx]
 	xor rcx, r10
@@ -390,12 +388,10 @@ vg_camellia_ofb_final:
 	add rax, 1
 	add rdx, 1
 	sub r8, 1
-	jne 27b
-26:
-	jne 24b
-	jmp 23f
+	jne 26b
+25:
+	jne 23b
 22:
-23:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+3016]
 	mov QWORD PTR [rax], rbp

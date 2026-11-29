@@ -24,14 +24,12 @@ pub(crate) unsafe extern "C" fn vg_aes_cfb8_encrypt(schedule: *const [u8; 240], 
     core::arch::naked_asm!(
         r#".base64 "pgIIfEAICPgQCMj5GAjo+SAICPooCCj6MAhI+jgIaPp4G258eCOPfHgrsHx4M9F8eDvyfHhDE30AADIo"
 beq %cr0, 20f
-22:
+21:
 .base64 "AAAw6QAIM/kIADDpCAgz+Xhzw314e+R9AAizOAEAwDh4m2d+"
 bl {vg_aes_encrypt_blocks}
 .base64 "AAAxiQAIU4l4Uil9AAAxmQAAUOkIAHDpAsJKecbBbHl4Y0p9AsJrecbBLHl4Y2t9AABQ+QgAcPkBADE6//9SOgAAMig="
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "QAgT6BAI0+kYCPPpIAgT6igIM+owCFPqOAhz6qYDCHwAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxJxzEiAAgE4=""#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
     )
@@ -58,14 +56,12 @@ pub(crate) unsafe extern "C" fn vg_aes_cfb8_decrypt(schedule: *const [u8; 240], 
     core::arch::naked_asm!(
         r#".base64 "pgIIfEAICPgQCMj5GAjo+SAICPooCCj6MAhI+jgIaPp4G258eCOPfHgrsHx4M9F8eDvyfHhDE30AADIo"
 beq %cr0, 20f
-22:
+21:
 .base64 "AAAw6QAIM/kIADDpCAgz+Xhzw314e+R9AAizOAEAwDh4m2d+"
 bl {vg_aes_encrypt_blocks}
 .base64 "AAAxiQAIU4l4Skp9AABRmQAAUOkIAHDpAsJKecbBbHl4Y0p9AsJrecbBLHl4Y2t9AABQ+QgAcPkBADE6//9SOgAAMig="
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "QAgT6BAI0+kYCPPpIAgT6igIM+owCFPqOAhz6qYDCHwAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxJxzEiAAgE4=""#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
     )

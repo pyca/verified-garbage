@@ -24,12 +24,10 @@ b 21f
 20:
 .base64 "AAAAOQAAJCg="
 beq %cr0, 22f
-24:
-.base64 "FEJDfQAAaokUQkV9AACKiXhia314W+d8AQAIOVBAJH0AACko"
-bne %cr0, 24b
-b 23f
-22:
 23:
+.base64 "FEJDfQAAaokUQkV9AACKiXhia314W+d8AQAIOVBAJH0AACko"
+bne %cr0, 23b
+22:
 .base64 "///nOOAP43g="
 21:
 .base64 "xgdjeCIAY3gAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,

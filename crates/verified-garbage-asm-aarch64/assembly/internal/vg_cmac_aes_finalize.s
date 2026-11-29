@@ -14,16 +14,14 @@ vg_cmac_aes_finalize:
 	add x7, x3, #0
 	add x8, x4, #0
 	cbz x4, 22f
-24:
+23:
 	ldrb w9, [x7, #0]
 	strb w9, [x6, #0]
 	add x7, x7, #1
 	add x6, x6, #1
 	sub x8, x8, #1
-	cbnz x8, 24b
-	b 23f
+	cbnz x8, 23b
 22:
-23:
 	movz x9, #128, lsl #0
 	strb w9, [x6, #0]
 	ldr x9, [x5, #0]

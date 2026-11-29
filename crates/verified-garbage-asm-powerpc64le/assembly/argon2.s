@@ -580,7 +580,7 @@ vg_argon2:
 	subf %r4, %r4, %r3
 	cmpldi %cr0, %r4, 0
 	beq %cr0, 27f
-29:
+28:
 	lwz %r3, 144(%r30)
 	li %r4, 1
 	xor %r4, %r3, %r4
@@ -601,14 +601,14 @@ vg_argon2:
 	rldicl %r6, %r7, 1, 63
 	and %r8, %r8, %r6
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 210f
+	bne %cr0, 29f
 	ld %r3, 232(%r30)
 	rldicl %r3, %r3, 57, 7
 	addi %r3, %r3, 1
 	ld %r4, 240(%r30)
 	subf %r4, %r4, %r3
 	cmpldi %cr0, %r4, 0
-	beq %cr0, 212f
+	beq %cr0, 211f
 	std %r3, 240(%r30)
 	li %r3, 0
 	std %r3, 5120(%r31)
@@ -892,9 +892,7 @@ vg_argon2:
 	addi %r5, %r31, 6144
 	addi %r6, %r31, 0
 	bl {vg_argon2_compress}
-	b 213f
-212:
-213:
+211:
 	ld %r3, 232(%r30)
 	li %r4, 127
 	and %r3, %r3, %r4
@@ -904,19 +902,19 @@ vg_argon2:
 	std %r4, 280(%r30)
 	lwz %r4, 6148(%r3)
 	std %r4, 288(%r30)
-	b 211f
-210:
+	b 210f
+29:
 	ld %r3, 224(%r30)
 	ld %r5, 264(%r30)
 	mulld %r3, %r3, %r5
 	ld %r5, 232(%r30)
 	add %r4, %r3, %r5
 	cmpldi %cr0, %r4, 0
-	beq %cr0, 214f
-	b 215f
-214:
+	beq %cr0, 212f
+	b 213f
+212:
 	ld %r4, 248(%r30)
-215:
+213:
 	addi %r4, %r4, -1
 	ld %r3, 216(%r30)
 	ld %r5, 248(%r30)
@@ -929,7 +927,7 @@ vg_argon2:
 	std %r4, 280(%r30)
 	lwz %r4, 4(%r3)
 	std %r4, 288(%r30)
-211:
+210:
 	ld %r4, 288(%r30)
 	lwz %r5, 200(%r30)
 	li %r6, 0
@@ -1292,44 +1290,40 @@ vg_argon2:
 	ld %r4, 224(%r30)
 	or %r3, %r3, %r4
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 216f
-	b 217f
-216:
+	beq %cr0, 214f
+	b 215f
+214:
 	ld %r3, 216(%r30)
 	std %r3, 296(%r30)
-217:
+215:
 	li %r3, 0
 	std %r3, 304(%r30)
 	ld %r4, 208(%r30)
 	cmpldi %cr0, %r4, 0
-	beq %cr0, 218f
+	beq %cr0, 216f
 	ld %r4, 224(%r30)
 	addi %r4, %r4, -3
 	cmpldi %cr0, %r4, 0
-	beq %cr0, 220f
+	beq %cr0, 217f
 	ld %r3, 224(%r30)
 	addi %r3, %r3, 1
 	ld %r5, 264(%r30)
 	mulld %r3, %r3, %r5
 	std %r3, 304(%r30)
-	b 221f
-220:
-221:
-	b 219f
-218:
-219:
+217:
+216:
 	ld %r4, 208(%r30)
 	cmpldi %cr0, %r4, 0
-	beq %cr0, 222f
+	beq %cr0, 218f
 	ld %r3, 248(%r30)
 	ld %r5, 264(%r30)
 	subf %r3, %r5, %r3
-	b 223f
-222:
+	b 219f
+218:
 	ld %r3, 224(%r30)
 	ld %r5, 264(%r30)
 	mulld %r3, %r3, %r5
-223:
+219:
 	ld %r5, 232(%r30)
 	add %r4, %r3, %r5
 	addi %r4, %r4, -1
@@ -1394,11 +1388,11 @@ vg_argon2:
 	ld %r5, 232(%r30)
 	add %r4, %r3, %r5
 	cmpldi %cr0, %r4, 0
-	beq %cr0, 224f
-	b 225f
-224:
+	beq %cr0, 220f
+	b 221f
+220:
 	ld %r4, 248(%r30)
-225:
+221:
 	addi %r4, %r4, -1
 	ld %r3, 216(%r30)
 	ld %r5, 248(%r30)
@@ -1415,7 +1409,7 @@ vg_argon2:
 	ld %r6, 312(%r30)
 	ld %r3, 208(%r30)
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 226f
+	beq %cr0, 222f
 	ld %r3, 0(%r4)
 	ld %r5, 0(%r6)
 	xor %r3, %r3, %r5
@@ -1928,8 +1922,8 @@ vg_argon2:
 	ld %r5, 1016(%r6)
 	xor %r3, %r3, %r5
 	std %r3, 1016(%r6)
-	b 227f
-226:
+	b 223f
+222:
 	ld %r3, 0(%r4)
 	std %r3, 0(%r6)
 	ld %r3, 8(%r4)
@@ -2186,17 +2180,15 @@ vg_argon2:
 	std %r3, 1008(%r6)
 	ld %r3, 1016(%r4)
 	std %r3, 1016(%r6)
-227:
+223:
 	ld %r3, 232(%r30)
 	addi %r3, %r3, 1
 	std %r3, 232(%r30)
 	ld %r4, 264(%r30)
 	subf %r4, %r4, %r3
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 29b
-	b 28f
+	bne %cr0, 28b
 27:
-28:
 	ld %r3, 216(%r30)
 	addi %r3, %r3, 1
 	std %r3, 216(%r30)
@@ -2349,7 +2341,7 @@ vg_argon2:
 	std %r3, 1016(%r6)
 	li %r3, 0
 	std %r3, 216(%r30)
-228:
+224:
 	ld %r3, 216(%r30)
 	ld %r4, 248(%r30)
 	addi %r4, %r4, -1
@@ -2879,7 +2871,7 @@ vg_argon2:
 	lwz %r4, 200(%r30)
 	subf %r4, %r4, %r3
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 228b
+	bne %cr0, 224b
 	ld %r3, 472(%r30)
 	li %r4, 1024
 	ld %r5, 496(%r30)

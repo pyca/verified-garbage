@@ -19,7 +19,7 @@ vg_aes_ctr_neon_core:
 	add x23, x4, #0
 	add x24, x5, #0
 	cbz x23, 20f
-22:
+21:
 	ldr w9, [x21, #12]
 	rev w9, w9
 	movz x10, #1, lsl #32
@@ -39,9 +39,9 @@ vg_aes_ctr_neon_core:
 	lsl x9, x9, #4
 	add x22, x22, x9
 	ldr w9, [x21, #12]
-	cbz w9, 23f
-	b 24f
-23:
+	cbz w9, 22f
+	b 23f
+22:
 	ldr x9, [x21, #8]
 	rev x9, x9
 	ldr x10, [x21, #0]
@@ -54,11 +54,9 @@ vg_aes_ctr_neon_core:
 	rev x10, x10
 	str x9, [x21, #8]
 	str x10, [x21, #0]
-24:
-	cbnz x23, 22b
-	b 21f
+23:
+	cbnz x23, 21b
 20:
-21:
 	ldr x19, [x24, #2064]
 	ldr x20, [x24, #2072]
 	ldr x21, [x24, #2080]

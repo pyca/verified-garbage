@@ -45,14 +45,12 @@ vg_blake2b_init_core:
 	mov QWORD PTR [rdi+176], rax
 	mov QWORD PTR [rdi+184], rax
 	mov r8d, 0
-22:
+21:
 	movzx eax, BYTE PTR [rdx+r8*1]
 	mov BYTE PTR [rdi+r8*1+64], al
 	add r8, 1
 	sub rcx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	ret
 	.p2align 6

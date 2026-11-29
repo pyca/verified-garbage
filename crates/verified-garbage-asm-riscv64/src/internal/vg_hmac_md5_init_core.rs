@@ -22,47 +22,37 @@ call {vg_md5_update_core}
 .base64 "YoXuhRMGDAU="
 call {vg_md5_finalize_core}
 .base64 "Ew0MBcFN"
-j 21f
 20:
-21:
 .base64 "XoU="
 call {vg_md5_init_core}
 .base64 "ZoU="
 call {vg_md5_init_core}
 .base64 "Ew9gA4FP6oNujg=="
-beqz t3, 22f
-24:
-.base64 "A8MDADND4wGzjvwBI4huAIUDhQ99Hg=="
-bnez t3, 24b
-j 23f
+beqz t3, 21f
 22:
-23:
+.base64 "A8MDADND4wGzjvwBI4huAIUDhQ99Hg=="
+bnez t3, 22b
+21:
 .base64 "Ew4ABDMO/kE="
-beqz t3, 25f
-27:
+beqz t3, 23f
+24:
 .base64 "s478ASOI7gGFD30e"
-bnez t3, 27b
-j 26f
-25:
-26:
+bnez t3, 24b
+23:
 .base64 "XoWBRROGDAGTBgAE"
 call {vg_md5_update_core}
 .base64 "Ew/ABYFP6oNujg=="
-beqz t3, 28f
-210:
+beqz t3, 25f
+26:
 .base64 "A8MDADND4wGzjvsBI4huAIUDhQ99Hg=="
-bnez t3, 210b
-j 29f
-28:
-29:
+bnez t3, 26b
+25:
 .base64 "Ew4ABDMO/kE="
-beqz t3, 211f
-213:
+beqz t3, 27f
+28:
 .base64 "s477ASOI7gGFD30e"
-bnez t3, 213b
-j 212f
-211:
-212:
+bnez t3, 28b
+27:
 .base64 "ZoWBRROGCwGTBgAE"
 call {vg_md5_update_core}
 .base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bASDMAwGgzuMBoM8jAcDPQwIgz2MCAM8DAdJYYKA"

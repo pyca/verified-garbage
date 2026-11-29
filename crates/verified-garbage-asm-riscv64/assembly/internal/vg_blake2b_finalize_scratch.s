@@ -31,15 +31,13 @@ vg_blake2b_finalize_scratch:
 	addi t3, zero, 128
 	sub t3, t3, a7
 	beqz t3, 22f
-24:
+23:
 	add t2, s7, a7
 	sb t1, 64(t2)
 	addi a7, a7, 1
 	addi t3, t3, -1
-	bnez t3, 24b
-	j 23f
+	bnez t3, 23b
 22:
-23:
 	addi a0, s7, 0
 	addi a1, s7, 64
 	addi a2, zero, 1

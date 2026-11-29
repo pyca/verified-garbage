@@ -49,7 +49,7 @@ vg_cast5_ofb:
 	andi t0, s2, 3
 	beqz t0, 22f
 	beqz s3, 24f
-26:
+25:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -93,10 +93,10 @@ vg_cast5_ofb:
 	addi s8, a0, 0
 	addi s9, a1, 0
 	addi s10, zero, 1
-27:
-	beqz s10, 28f
+26:
+	beqz s10, 27f
 	addi t0, s10, -1
-	beqz t0, 210f
+	beqz t0, 29f
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -108,8 +108,8 @@ vg_cast5_ofb:
 	slli t0, t0, 24
 	or t5, t5, t0
 	xor t5, t5, a7
-	j 211f
-210:
+	j 210f
+29:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -121,9 +121,9 @@ vg_cast5_ofb:
 	slli t0, t0, 24
 	or t5, t5, t0
 	add t5, t5, a7
-211:
-	j 29f
-28:
+210:
+	j 28f
+27:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -135,7 +135,7 @@ vg_cast5_ofb:
 	slli t0, t0, 24
 	or t5, t5, t0
 	sub t5, t5, a7
-29:
+28:
 	lbu t6, 64(s8)
 	addi t1, zero, 32
 	sub t1, t1, t6
@@ -183,7 +183,7 @@ vg_cast5_ofb:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-212:
+211:
 	addi t3, t3, -256
 	addi s0, s0, 1
 	addi s1, s1, 1
@@ -255,7 +255,7 @@ vg_cast5_ofb:
 	xor s5, s5, s4
 	and s5, s5, s6
 	xor s4, s4, s5
-	bne t3, t4, 212b
+	bne t3, t4, 211b
 	srli s5, s4, 32
 	slli s4, s4, 32
 	srli s4, s4, 32
@@ -294,7 +294,7 @@ vg_cast5_ofb:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-213:
+212:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
@@ -366,41 +366,41 @@ vg_cast5_ofb:
 	xor s0, s0, s6
 	and s0, s0, s1
 	xor s6, s6, s0
-	bne t3, t4, 213b
+	bne t3, t4, 212b
 	srli s7, s6, 32
 	slli s6, s6, 32
 	srli s6, s6, 32
-	beqz s10, 214f
+	beqz s10, 213f
 	addi t0, s10, -1
-	beqz t0, 216f
+	beqz t0, 215f
 	sub t5, s7, s6
 	add t5, t5, s5
 	xor t5, t5, s4
-	j 217f
-216:
+	j 216f
+215:
 	xor t5, s7, s6
 	sub t5, t5, s5
 	add t5, t5, s4
-217:
-	j 215f
-214:
+216:
+	j 214f
+213:
 	add t5, s7, s6
 	xor t5, t5, s5
 	sub t5, t5, s4
-215:
+214:
 	xor t5, t5, a6
 	addi a6, a7, 0
 	addi a7, t5, 0
 	addi s8, s8, 4
 	addi t0, s10, -2
-	beqz t0, 218f
+	beqz t0, 217f
 	addi s10, s10, 1
-	j 219f
-218:
+	j 218f
+217:
 	addi s10, zero, 0
-219:
+218:
 	addi s9, s9, -1
-	bnez s9, 27b
+	bnez s9, 26b
 	srli t0, a7, 24
 	sb t0, 0(a2)
 	srli t0, a7, 16
@@ -474,14 +474,12 @@ vg_cast5_ofb:
 	sb t2, 7(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 26b
-	j 25f
+	bnez s3, 25b
 24:
-25:
 	j 23f
 22:
-	beqz s3, 220f
-222:
+	beqz s3, 219f
+220:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -525,10 +523,10 @@ vg_cast5_ofb:
 	addi s8, a0, 0
 	addi s9, a1, 0
 	addi s10, zero, 1
-223:
-	beqz s10, 224f
+221:
+	beqz s10, 222f
 	addi t0, s10, -1
-	beqz t0, 226f
+	beqz t0, 224f
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -540,20 +538,6 @@ vg_cast5_ofb:
 	slli t0, t0, 24
 	or t5, t5, t0
 	xor t5, t5, a7
-	j 227f
-226:
-	lbu t5, 0(s8)
-	lbu t0, 1(s8)
-	slli t0, t0, 8
-	or t5, t5, t0
-	lbu t0, 2(s8)
-	slli t0, t0, 16
-	or t5, t5, t0
-	lbu t0, 3(s8)
-	slli t0, t0, 24
-	or t5, t5, t0
-	add t5, t5, a7
-227:
 	j 225f
 224:
 	lbu t5, 0(s8)
@@ -566,8 +550,22 @@ vg_cast5_ofb:
 	lbu t0, 3(s8)
 	slli t0, t0, 24
 	or t5, t5, t0
-	sub t5, t5, a7
+	add t5, t5, a7
 225:
+	j 223f
+222:
+	lbu t5, 0(s8)
+	lbu t0, 1(s8)
+	slli t0, t0, 8
+	or t5, t5, t0
+	lbu t0, 2(s8)
+	slli t0, t0, 16
+	or t5, t5, t0
+	lbu t0, 3(s8)
+	slli t0, t0, 24
+	or t5, t5, t0
+	sub t5, t5, a7
+223:
 	lbu t6, 64(s8)
 	addi t1, zero, 32
 	sub t1, t1, t6
@@ -615,7 +613,7 @@ vg_cast5_ofb:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-228:
+226:
 	addi t3, t3, -256
 	addi s0, s0, 1
 	addi s1, s1, 1
@@ -687,7 +685,7 @@ vg_cast5_ofb:
 	xor s5, s5, s4
 	and s5, s5, s6
 	xor s4, s4, s5
-	bne t3, t4, 228b
+	bne t3, t4, 226b
 	srli s5, s4, 32
 	slli s4, s4, 32
 	srli s4, s4, 32
@@ -726,7 +724,7 @@ vg_cast5_ofb:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-229:
+227:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
@@ -798,41 +796,41 @@ vg_cast5_ofb:
 	xor s0, s0, s6
 	and s0, s0, s1
 	xor s6, s6, s0
-	bne t3, t4, 229b
+	bne t3, t4, 227b
 	srli s7, s6, 32
 	slli s6, s6, 32
 	srli s6, s6, 32
-	beqz s10, 230f
+	beqz s10, 228f
 	addi t0, s10, -1
-	beqz t0, 232f
+	beqz t0, 230f
 	sub t5, s7, s6
 	add t5, t5, s5
 	xor t5, t5, s4
-	j 233f
-232:
+	j 231f
+230:
 	xor t5, s7, s6
 	sub t5, t5, s5
 	add t5, t5, s4
-233:
-	j 231f
-230:
+231:
+	j 229f
+228:
 	add t5, s7, s6
 	xor t5, t5, s5
 	sub t5, t5, s4
-231:
+229:
 	xor t5, t5, a6
 	addi a6, a7, 0
 	addi a7, t5, 0
 	addi s8, s8, 4
 	addi t0, s10, -2
-	beqz t0, 234f
+	beqz t0, 232f
 	addi s10, s10, 1
-	j 235f
-234:
+	j 233f
+232:
 	addi s10, zero, 0
-235:
+233:
 	addi s9, s9, -1
-	bnez s9, 223b
+	bnez s9, 221b
 	srli t0, a7, 24
 	sb t0, 0(a2)
 	srli t0, a7, 16
@@ -876,10 +874,8 @@ vg_cast5_ofb:
 	sw t0, 4(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 222b
-	j 221f
-220:
-221:
+	bnez s3, 220b
+219:
 23:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
@@ -906,11 +902,11 @@ vg_cast5_ofb:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 16
-236:
+234:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 236b
+	bnez t2, 234b
 	addi sp, sp, 128
 	j 21f
 20:
@@ -948,9 +944,9 @@ vg_cast5_ofb:
 	sw t0, 36(s4)
 	addi s2, a2, 0
 	andi t0, s2, 3
-	beqz t0, 237f
-	beqz s3, 239f
-241:
+	beqz t0, 235f
+	beqz s3, 237f
+238:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -994,10 +990,10 @@ vg_cast5_ofb:
 	addi s8, a0, 0
 	addi s9, a1, 0
 	addi s10, zero, 1
-242:
-	beqz s10, 243f
+239:
+	beqz s10, 240f
 	addi t0, s10, -1
-	beqz t0, 245f
+	beqz t0, 242f
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1009,8 +1005,8 @@ vg_cast5_ofb:
 	slli t0, t0, 24
 	or t5, t5, t0
 	xor t5, t5, a7
-	j 246f
-245:
+	j 243f
+242:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1022,9 +1018,9 @@ vg_cast5_ofb:
 	slli t0, t0, 24
 	or t5, t5, t0
 	add t5, t5, a7
-246:
-	j 244f
 243:
+	j 241f
+240:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1036,7 +1032,7 @@ vg_cast5_ofb:
 	slli t0, t0, 24
 	or t5, t5, t0
 	sub t5, t5, a7
-244:
+241:
 	lbu t6, 64(s8)
 	addi t1, zero, 32
 	sub t1, t1, t6
@@ -1084,7 +1080,7 @@ vg_cast5_ofb:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-247:
+244:
 	addi t3, t3, -256
 	addi s0, s0, 1
 	addi s1, s1, 1
@@ -1156,7 +1152,7 @@ vg_cast5_ofb:
 	xor s5, s5, s4
 	and s5, s5, s6
 	xor s4, s4, s5
-	bne t3, t4, 247b
+	bne t3, t4, 244b
 	srli s5, s4, 32
 	slli s4, s4, 32
 	srli s4, s4, 32
@@ -1195,7 +1191,7 @@ vg_cast5_ofb:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-248:
+245:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
@@ -1267,41 +1263,41 @@ vg_cast5_ofb:
 	xor s0, s0, s6
 	and s0, s0, s1
 	xor s6, s6, s0
-	bne t3, t4, 248b
+	bne t3, t4, 245b
 	srli s7, s6, 32
 	slli s6, s6, 32
 	srli s6, s6, 32
-	beqz s10, 249f
+	beqz s10, 246f
 	addi t0, s10, -1
-	beqz t0, 251f
+	beqz t0, 248f
 	sub t5, s7, s6
 	add t5, t5, s5
 	xor t5, t5, s4
-	j 252f
-251:
+	j 249f
+248:
 	xor t5, s7, s6
 	sub t5, t5, s5
 	add t5, t5, s4
-252:
-	j 250f
 249:
+	j 247f
+246:
 	add t5, s7, s6
 	xor t5, t5, s5
 	sub t5, t5, s4
-250:
+247:
 	xor t5, t5, a6
 	addi a6, a7, 0
 	addi a7, t5, 0
 	addi s8, s8, 4
 	addi t0, s10, -2
-	beqz t0, 253f
+	beqz t0, 250f
 	addi s10, s10, 1
-	j 254f
-253:
+	j 251f
+250:
 	addi s10, zero, 0
-254:
+251:
 	addi s9, s9, -1
-	bnez s9, 242b
+	bnez s9, 239b
 	srli t0, a7, 24
 	sb t0, 0(a2)
 	srli t0, a7, 16
@@ -1375,14 +1371,12 @@ vg_cast5_ofb:
 	sb t2, 7(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 241b
-	j 240f
-239:
-240:
-	j 238f
+	bnez s3, 238b
 237:
-	beqz s3, 255f
-257:
+	j 236f
+235:
+	beqz s3, 252f
+253:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -1426,10 +1420,10 @@ vg_cast5_ofb:
 	addi s8, a0, 0
 	addi s9, a1, 0
 	addi s10, zero, 1
-258:
-	beqz s10, 259f
+254:
+	beqz s10, 255f
 	addi t0, s10, -1
-	beqz t0, 261f
+	beqz t0, 257f
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1441,8 +1435,8 @@ vg_cast5_ofb:
 	slli t0, t0, 24
 	or t5, t5, t0
 	xor t5, t5, a7
-	j 262f
-261:
+	j 258f
+257:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1454,9 +1448,9 @@ vg_cast5_ofb:
 	slli t0, t0, 24
 	or t5, t5, t0
 	add t5, t5, a7
-262:
-	j 260f
-259:
+258:
+	j 256f
+255:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1468,7 +1462,7 @@ vg_cast5_ofb:
 	slli t0, t0, 24
 	or t5, t5, t0
 	sub t5, t5, a7
-260:
+256:
 	lbu t6, 64(s8)
 	addi t1, zero, 32
 	sub t1, t1, t6
@@ -1516,7 +1510,7 @@ vg_cast5_ofb:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-263:
+259:
 	addi t3, t3, -256
 	addi s0, s0, 1
 	addi s1, s1, 1
@@ -1588,7 +1582,7 @@ vg_cast5_ofb:
 	xor s5, s5, s4
 	and s5, s5, s6
 	xor s4, s4, s5
-	bne t3, t4, 263b
+	bne t3, t4, 259b
 	srli s5, s4, 32
 	slli s4, s4, 32
 	srli s4, s4, 32
@@ -1627,7 +1621,7 @@ vg_cast5_ofb:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-264:
+260:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
@@ -1699,41 +1693,41 @@ vg_cast5_ofb:
 	xor s0, s0, s6
 	and s0, s0, s1
 	xor s6, s6, s0
-	bne t3, t4, 264b
+	bne t3, t4, 260b
 	srli s7, s6, 32
 	slli s6, s6, 32
 	srli s6, s6, 32
-	beqz s10, 265f
+	beqz s10, 261f
 	addi t0, s10, -1
-	beqz t0, 267f
+	beqz t0, 263f
 	sub t5, s7, s6
 	add t5, t5, s5
 	xor t5, t5, s4
-	j 268f
-267:
+	j 264f
+263:
 	xor t5, s7, s6
 	sub t5, t5, s5
 	add t5, t5, s4
-268:
-	j 266f
-265:
+264:
+	j 262f
+261:
 	add t5, s7, s6
 	xor t5, t5, s5
 	sub t5, t5, s4
-266:
+262:
 	xor t5, t5, a6
 	addi a6, a7, 0
 	addi a7, t5, 0
 	addi s8, s8, 4
 	addi t0, s10, -2
-	beqz t0, 269f
+	beqz t0, 265f
 	addi s10, s10, 1
-	j 270f
-269:
+	j 266f
+265:
 	addi s10, zero, 0
-270:
+266:
 	addi s9, s9, -1
-	bnez s9, 258b
+	bnez s9, 254b
 	srli t0, a7, 24
 	sb t0, 0(a2)
 	srli t0, a7, 16
@@ -1777,11 +1771,9 @@ vg_cast5_ofb:
 	sw t0, 4(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 257b
-	j 256f
-255:
-256:
-238:
+	bnez s3, 253b
+252:
+236:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
 	sb t0, 0(s2)
@@ -1807,11 +1799,11 @@ vg_cast5_ofb:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 16
-271:
+267:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 271b
+	bnez t2, 267b
 	addi sp, sp, 128
 21:
 	addi t0, zero, 0
@@ -1897,7 +1889,7 @@ vg_cast5_ofb_final:
 	andi t0, s2, 3
 	beqz t0, 22f
 	beqz s3, 24f
-26:
+25:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -1941,10 +1933,10 @@ vg_cast5_ofb_final:
 	addi s8, a0, 0
 	addi s9, a1, 0
 	addi s10, zero, 1
-27:
-	beqz s10, 28f
+26:
+	beqz s10, 27f
 	addi t0, s10, -1
-	beqz t0, 210f
+	beqz t0, 29f
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1956,8 +1948,8 @@ vg_cast5_ofb_final:
 	slli t0, t0, 24
 	or t5, t5, t0
 	xor t5, t5, a7
-	j 211f
-210:
+	j 210f
+29:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1969,9 +1961,9 @@ vg_cast5_ofb_final:
 	slli t0, t0, 24
 	or t5, t5, t0
 	add t5, t5, a7
-211:
-	j 29f
-28:
+210:
+	j 28f
+27:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1983,7 +1975,7 @@ vg_cast5_ofb_final:
 	slli t0, t0, 24
 	or t5, t5, t0
 	sub t5, t5, a7
-29:
+28:
 	lbu t6, 64(s8)
 	addi t1, zero, 32
 	sub t1, t1, t6
@@ -2031,7 +2023,7 @@ vg_cast5_ofb_final:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-212:
+211:
 	addi t3, t3, -256
 	addi s0, s0, 1
 	addi s1, s1, 1
@@ -2103,7 +2095,7 @@ vg_cast5_ofb_final:
 	xor s5, s5, s4
 	and s5, s5, s6
 	xor s4, s4, s5
-	bne t3, t4, 212b
+	bne t3, t4, 211b
 	srli s5, s4, 32
 	slli s4, s4, 32
 	srli s4, s4, 32
@@ -2142,7 +2134,7 @@ vg_cast5_ofb_final:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-213:
+212:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
@@ -2214,41 +2206,41 @@ vg_cast5_ofb_final:
 	xor s0, s0, s6
 	and s0, s0, s1
 	xor s6, s6, s0
-	bne t3, t4, 213b
+	bne t3, t4, 212b
 	srli s7, s6, 32
 	slli s6, s6, 32
 	srli s6, s6, 32
-	beqz s10, 214f
+	beqz s10, 213f
 	addi t0, s10, -1
-	beqz t0, 216f
+	beqz t0, 215f
 	sub t5, s7, s6
 	add t5, t5, s5
 	xor t5, t5, s4
-	j 217f
-216:
+	j 216f
+215:
 	xor t5, s7, s6
 	sub t5, t5, s5
 	add t5, t5, s4
-217:
-	j 215f
-214:
+216:
+	j 214f
+213:
 	add t5, s7, s6
 	xor t5, t5, s5
 	sub t5, t5, s4
-215:
+214:
 	xor t5, t5, a6
 	addi a6, a7, 0
 	addi a7, t5, 0
 	addi s8, s8, 4
 	addi t0, s10, -2
-	beqz t0, 218f
+	beqz t0, 217f
 	addi s10, s10, 1
-	j 219f
-218:
+	j 218f
+217:
 	addi s10, zero, 0
-219:
+218:
 	addi s9, s9, -1
-	bnez s9, 27b
+	bnez s9, 26b
 	srli t0, a7, 24
 	sb t0, 0(a2)
 	srli t0, a7, 16
@@ -2279,7 +2271,7 @@ vg_cast5_ofb_final:
 	ld s11, 112(s4)
 	ld ra, 120(s4)
 	addi t0, zero, 8
-	bltu s3, t0, 220f
+	bltu s3, t0, 219f
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
@@ -2324,14 +2316,14 @@ vg_cast5_ofb_final:
 	sb t2, 7(s2)
 	addi s2, s2, 8
 	addi s3, s3, -8
-	j 221f
-220:
+	j 220f
+219:
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
 	sw t0, 36(s4)
 	addi t2, s4, 48
-222:
+221:
 	lbu t0, 0(s2)
 	lbu t1, 0(t2)
 	xor t0, t0, t1
@@ -2339,16 +2331,14 @@ vg_cast5_ofb_final:
 	addi s2, s2, 1
 	addi t2, t2, 1
 	addi s3, s3, -1
-	bnez s3, 222b
-221:
-	bnez s3, 26b
-	j 25f
+	bnez s3, 221b
+220:
+	bnez s3, 25b
 24:
-25:
 	j 23f
 22:
-	beqz s3, 223f
-225:
+	beqz s3, 222f
+223:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -2392,10 +2382,10 @@ vg_cast5_ofb_final:
 	addi s8, a0, 0
 	addi s9, a1, 0
 	addi s10, zero, 1
-226:
-	beqz s10, 227f
+224:
+	beqz s10, 225f
 	addi t0, s10, -1
-	beqz t0, 229f
+	beqz t0, 227f
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -2407,20 +2397,6 @@ vg_cast5_ofb_final:
 	slli t0, t0, 24
 	or t5, t5, t0
 	xor t5, t5, a7
-	j 230f
-229:
-	lbu t5, 0(s8)
-	lbu t0, 1(s8)
-	slli t0, t0, 8
-	or t5, t5, t0
-	lbu t0, 2(s8)
-	slli t0, t0, 16
-	or t5, t5, t0
-	lbu t0, 3(s8)
-	slli t0, t0, 24
-	or t5, t5, t0
-	add t5, t5, a7
-230:
 	j 228f
 227:
 	lbu t5, 0(s8)
@@ -2433,8 +2409,22 @@ vg_cast5_ofb_final:
 	lbu t0, 3(s8)
 	slli t0, t0, 24
 	or t5, t5, t0
-	sub t5, t5, a7
+	add t5, t5, a7
 228:
+	j 226f
+225:
+	lbu t5, 0(s8)
+	lbu t0, 1(s8)
+	slli t0, t0, 8
+	or t5, t5, t0
+	lbu t0, 2(s8)
+	slli t0, t0, 16
+	or t5, t5, t0
+	lbu t0, 3(s8)
+	slli t0, t0, 24
+	or t5, t5, t0
+	sub t5, t5, a7
+226:
 	lbu t6, 64(s8)
 	addi t1, zero, 32
 	sub t1, t1, t6
@@ -2482,7 +2472,7 @@ vg_cast5_ofb_final:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-231:
+229:
 	addi t3, t3, -256
 	addi s0, s0, 1
 	addi s1, s1, 1
@@ -2554,7 +2544,7 @@ vg_cast5_ofb_final:
 	xor s5, s5, s4
 	and s5, s5, s6
 	xor s4, s4, s5
-	bne t3, t4, 231b
+	bne t3, t4, 229b
 	srli s5, s4, 32
 	slli s4, s4, 32
 	srli s4, s4, 32
@@ -2593,7 +2583,7 @@ vg_cast5_ofb_final:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-232:
+230:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
@@ -2665,41 +2655,41 @@ vg_cast5_ofb_final:
 	xor s0, s0, s6
 	and s0, s0, s1
 	xor s6, s6, s0
-	bne t3, t4, 232b
+	bne t3, t4, 230b
 	srli s7, s6, 32
 	slli s6, s6, 32
 	srli s6, s6, 32
-	beqz s10, 233f
+	beqz s10, 231f
 	addi t0, s10, -1
-	beqz t0, 235f
+	beqz t0, 233f
 	sub t5, s7, s6
 	add t5, t5, s5
 	xor t5, t5, s4
-	j 236f
-235:
+	j 234f
+233:
 	xor t5, s7, s6
 	sub t5, t5, s5
 	add t5, t5, s4
-236:
-	j 234f
-233:
+234:
+	j 232f
+231:
 	add t5, s7, s6
 	xor t5, t5, s5
 	sub t5, t5, s4
-234:
+232:
 	xor t5, t5, a6
 	addi a6, a7, 0
 	addi a7, t5, 0
 	addi s8, s8, 4
 	addi t0, s10, -2
-	beqz t0, 237f
+	beqz t0, 235f
 	addi s10, s10, 1
-	j 238f
-237:
+	j 236f
+235:
 	addi s10, zero, 0
-238:
+236:
 	addi s9, s9, -1
-	bnez s9, 226b
+	bnez s9, 224b
 	srli t0, a7, 24
 	sb t0, 0(a2)
 	srli t0, a7, 16
@@ -2730,7 +2720,7 @@ vg_cast5_ofb_final:
 	ld s11, 112(s4)
 	ld ra, 120(s4)
 	addi t0, zero, 8
-	bltu s3, t0, 239f
+	bltu s3, t0, 237f
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
@@ -2745,14 +2735,14 @@ vg_cast5_ofb_final:
 	sw t0, 4(s2)
 	addi s2, s2, 8
 	addi s3, s3, -8
-	j 240f
-239:
+	j 238f
+237:
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
 	sw t0, 36(s4)
 	addi t2, s4, 48
-241:
+239:
 	lbu t0, 0(s2)
 	lbu t1, 0(t2)
 	xor t0, t0, t1
@@ -2760,12 +2750,10 @@ vg_cast5_ofb_final:
 	addi s2, s2, 1
 	addi t2, t2, 1
 	addi s3, s3, -1
-	bnez s3, 241b
-240:
-	bnez s3, 225b
-	j 224f
-223:
-224:
+	bnez s3, 239b
+238:
+	bnez s3, 223b
+222:
 23:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
@@ -2792,11 +2780,11 @@ vg_cast5_ofb_final:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 16
-242:
+240:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 242b
+	bnez t2, 240b
 	addi sp, sp, 128
 	j 21f
 20:
@@ -2834,9 +2822,9 @@ vg_cast5_ofb_final:
 	sw t0, 36(s4)
 	addi s2, a2, 0
 	andi t0, s2, 3
-	beqz t0, 243f
-	beqz s3, 245f
-247:
+	beqz t0, 241f
+	beqz s3, 243f
+244:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -2880,10 +2868,10 @@ vg_cast5_ofb_final:
 	addi s8, a0, 0
 	addi s9, a1, 0
 	addi s10, zero, 1
-248:
-	beqz s10, 249f
+245:
+	beqz s10, 246f
 	addi t0, s10, -1
-	beqz t0, 251f
+	beqz t0, 248f
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -2895,8 +2883,8 @@ vg_cast5_ofb_final:
 	slli t0, t0, 24
 	or t5, t5, t0
 	xor t5, t5, a7
-	j 252f
-251:
+	j 249f
+248:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -2908,9 +2896,9 @@ vg_cast5_ofb_final:
 	slli t0, t0, 24
 	or t5, t5, t0
 	add t5, t5, a7
-252:
-	j 250f
 249:
+	j 247f
+246:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -2922,7 +2910,7 @@ vg_cast5_ofb_final:
 	slli t0, t0, 24
 	or t5, t5, t0
 	sub t5, t5, a7
-250:
+247:
 	lbu t6, 64(s8)
 	addi t1, zero, 32
 	sub t1, t1, t6
@@ -2970,7 +2958,7 @@ vg_cast5_ofb_final:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-253:
+250:
 	addi t3, t3, -256
 	addi s0, s0, 1
 	addi s1, s1, 1
@@ -3042,7 +3030,7 @@ vg_cast5_ofb_final:
 	xor s5, s5, s4
 	and s5, s5, s6
 	xor s4, s4, s5
-	bne t3, t4, 253b
+	bne t3, t4, 250b
 	srli s5, s4, 32
 	slli s4, s4, 32
 	srli s4, s4, 32
@@ -3081,7 +3069,7 @@ vg_cast5_ofb_final:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-254:
+251:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
@@ -3153,41 +3141,41 @@ vg_cast5_ofb_final:
 	xor s0, s0, s6
 	and s0, s0, s1
 	xor s6, s6, s0
-	bne t3, t4, 254b
+	bne t3, t4, 251b
 	srli s7, s6, 32
 	slli s6, s6, 32
 	srli s6, s6, 32
-	beqz s10, 255f
+	beqz s10, 252f
 	addi t0, s10, -1
-	beqz t0, 257f
+	beqz t0, 254f
 	sub t5, s7, s6
 	add t5, t5, s5
 	xor t5, t5, s4
-	j 258f
-257:
+	j 255f
+254:
 	xor t5, s7, s6
 	sub t5, t5, s5
 	add t5, t5, s4
-258:
-	j 256f
 255:
+	j 253f
+252:
 	add t5, s7, s6
 	xor t5, t5, s5
 	sub t5, t5, s4
-256:
+253:
 	xor t5, t5, a6
 	addi a6, a7, 0
 	addi a7, t5, 0
 	addi s8, s8, 4
 	addi t0, s10, -2
-	beqz t0, 259f
+	beqz t0, 256f
 	addi s10, s10, 1
-	j 260f
-259:
+	j 257f
+256:
 	addi s10, zero, 0
-260:
+257:
 	addi s9, s9, -1
-	bnez s9, 248b
+	bnez s9, 245b
 	srli t0, a7, 24
 	sb t0, 0(a2)
 	srli t0, a7, 16
@@ -3218,7 +3206,7 @@ vg_cast5_ofb_final:
 	ld s11, 112(s4)
 	ld ra, 120(s4)
 	addi t0, zero, 8
-	bltu s3, t0, 261f
+	bltu s3, t0, 258f
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
@@ -3263,14 +3251,14 @@ vg_cast5_ofb_final:
 	sb t2, 7(s2)
 	addi s2, s2, 8
 	addi s3, s3, -8
-	j 262f
-261:
+	j 259f
+258:
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
 	sw t0, 36(s4)
 	addi t2, s4, 48
-263:
+260:
 	lbu t0, 0(s2)
 	lbu t1, 0(t2)
 	xor t0, t0, t1
@@ -3278,16 +3266,14 @@ vg_cast5_ofb_final:
 	addi s2, s2, 1
 	addi t2, t2, 1
 	addi s3, s3, -1
-	bnez s3, 263b
-262:
-	bnez s3, 247b
-	j 246f
-245:
-246:
-	j 244f
+	bnez s3, 260b
+259:
+	bnez s3, 244b
 243:
-	beqz s3, 264f
-266:
+	j 242f
+241:
+	beqz s3, 261f
+262:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -3331,10 +3317,10 @@ vg_cast5_ofb_final:
 	addi s8, a0, 0
 	addi s9, a1, 0
 	addi s10, zero, 1
-267:
-	beqz s10, 268f
+263:
+	beqz s10, 264f
 	addi t0, s10, -1
-	beqz t0, 270f
+	beqz t0, 266f
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -3346,8 +3332,8 @@ vg_cast5_ofb_final:
 	slli t0, t0, 24
 	or t5, t5, t0
 	xor t5, t5, a7
-	j 271f
-270:
+	j 267f
+266:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -3359,9 +3345,9 @@ vg_cast5_ofb_final:
 	slli t0, t0, 24
 	or t5, t5, t0
 	add t5, t5, a7
-271:
-	j 269f
-268:
+267:
+	j 265f
+264:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -3373,7 +3359,7 @@ vg_cast5_ofb_final:
 	slli t0, t0, 24
 	or t5, t5, t0
 	sub t5, t5, a7
-269:
+265:
 	lbu t6, 64(s8)
 	addi t1, zero, 32
 	sub t1, t1, t6
@@ -3421,7 +3407,7 @@ vg_cast5_ofb_final:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-272:
+268:
 	addi t3, t3, -256
 	addi s0, s0, 1
 	addi s1, s1, 1
@@ -3493,7 +3479,7 @@ vg_cast5_ofb_final:
 	xor s5, s5, s4
 	and s5, s5, s6
 	xor s4, s4, s5
-	bne t3, t4, 272b
+	bne t3, t4, 268b
 	srli s5, s4, 32
 	slli s4, s4, 32
 	srli s4, s4, 32
@@ -3532,7 +3518,7 @@ vg_cast5_ofb_final:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-273:
+269:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
@@ -3604,41 +3590,41 @@ vg_cast5_ofb_final:
 	xor s0, s0, s6
 	and s0, s0, s1
 	xor s6, s6, s0
-	bne t3, t4, 273b
+	bne t3, t4, 269b
 	srli s7, s6, 32
 	slli s6, s6, 32
 	srli s6, s6, 32
-	beqz s10, 274f
+	beqz s10, 270f
 	addi t0, s10, -1
-	beqz t0, 276f
+	beqz t0, 272f
 	sub t5, s7, s6
 	add t5, t5, s5
 	xor t5, t5, s4
-	j 277f
-276:
+	j 273f
+272:
 	xor t5, s7, s6
 	sub t5, t5, s5
 	add t5, t5, s4
-277:
-	j 275f
-274:
+273:
+	j 271f
+270:
 	add t5, s7, s6
 	xor t5, t5, s5
 	sub t5, t5, s4
-275:
+271:
 	xor t5, t5, a6
 	addi a6, a7, 0
 	addi a7, t5, 0
 	addi s8, s8, 4
 	addi t0, s10, -2
-	beqz t0, 278f
+	beqz t0, 274f
 	addi s10, s10, 1
-	j 279f
-278:
+	j 275f
+274:
 	addi s10, zero, 0
-279:
+275:
 	addi s9, s9, -1
-	bnez s9, 267b
+	bnez s9, 263b
 	srli t0, a7, 24
 	sb t0, 0(a2)
 	srli t0, a7, 16
@@ -3669,7 +3655,7 @@ vg_cast5_ofb_final:
 	ld s11, 112(s4)
 	ld ra, 120(s4)
 	addi t0, zero, 8
-	bltu s3, t0, 280f
+	bltu s3, t0, 276f
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
@@ -3684,14 +3670,14 @@ vg_cast5_ofb_final:
 	sw t0, 4(s2)
 	addi s2, s2, 8
 	addi s3, s3, -8
-	j 281f
-280:
+	j 277f
+276:
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
 	sw t0, 36(s4)
 	addi t2, s4, 48
-282:
+278:
 	lbu t0, 0(s2)
 	lbu t1, 0(t2)
 	xor t0, t0, t1
@@ -3699,13 +3685,11 @@ vg_cast5_ofb_final:
 	addi s2, s2, 1
 	addi t2, t2, 1
 	addi s3, s3, -1
-	bnez s3, 282b
-281:
-	bnez s3, 266b
-	j 265f
-264:
-265:
-244:
+	bnez s3, 278b
+277:
+	bnez s3, 262b
+261:
+242:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
 	sb t0, 0(s2)
@@ -3731,11 +3715,11 @@ vg_cast5_ofb_final:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 16
-283:
+279:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 283b
+	bnez t2, 279b
 	addi sp, sp, 128
 21:
 	addi t0, zero, 0

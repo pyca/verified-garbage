@@ -43,7 +43,7 @@ vg_idea_cbc_encrypt_chained:
 	andi t0, s2, 3
 	beqz t0, 20f
 	beqz s3, 22f
-24:
+23:
 	lbu t0, 0(s2)
 	lbu t2, 1(s2)
 	slli t2, t2, 8
@@ -1017,14 +1017,12 @@ vg_idea_cbc_encrypt_chained:
 	sb t2, 7(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 24b
-	j 23f
+	bnez s3, 23b
 22:
-23:
 	j 21f
 20:
-	beqz s3, 25f
-27:
+	beqz s3, 24f
+25:
 	lwu t0, 0(s2)
 	lwu t1, 32(s4)
 	xor t0, t0, t1
@@ -1968,10 +1966,8 @@ vg_idea_cbc_encrypt_chained:
 	sw t0, 4(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 27b
-	j 26f
-25:
-26:
+	bnez s3, 25b
+24:
 21:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
@@ -1998,11 +1994,11 @@ vg_idea_cbc_encrypt_chained:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 8
-28:
+26:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 28b
+	bnez t2, 26b
 	addi sp, sp, 64
 	addi t0, zero, 0
 	addi sp, sp, -64
@@ -2073,7 +2069,7 @@ vg_idea_cbc_decrypt_chained:
 	andi t0, s2, 3
 	beqz t0, 20f
 	beqz s3, 22f
-24:
+23:
 	lbu t0, 0(s2)
 	lbu t2, 1(s2)
 	slli t2, t2, 8
@@ -3069,14 +3065,12 @@ vg_idea_cbc_decrypt_chained:
 	sb t2, 7(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 24b
-	j 23f
+	bnez s3, 23b
 22:
-23:
 	j 21f
 20:
-	beqz s3, 25f
-27:
+	beqz s3, 24f
+25:
 	lwu t0, 0(s2)
 	sw t0, 48(s4)
 	lwu t0, 4(s2)
@@ -4024,10 +4018,8 @@ vg_idea_cbc_decrypt_chained:
 	sw t0, 4(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 27b
-	j 26f
-25:
-26:
+	bnez s3, 25b
+24:
 21:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
@@ -4054,11 +4046,11 @@ vg_idea_cbc_decrypt_chained:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 8
-28:
+26:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 28b
+	bnez t2, 26b
 	addi sp, sp, 64
 	addi t0, zero, 0
 	addi sp, sp, -64

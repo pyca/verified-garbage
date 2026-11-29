@@ -1786,9 +1786,7 @@ vg_camellia_crypt16_sse2:
 	movdqu XMMWORD PTR [edi+688], xmm2
 	add esi, 32
 	test ecx, ecx
-	jmp 23f
 22:
-23:
 	jne 20b
 	movdqu xmm6, XMMWORD PTR [esi+32]
 	movdqu xmm5, XMMWORD PTR [ebx+128]

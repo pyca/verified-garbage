@@ -44,7 +44,7 @@ vg_camellia_cfb128_encrypt:
 	mov QWORD PTR [r9+3024], rbp
 	test r8, r8
 	je 22f
-24:
+23:
 	mov r12, rdx
 	mov r13, r8
 	mov r14, rdi
@@ -66,10 +66,8 @@ vg_camellia_cfb128_encrypt:
 	mov QWORD PTR [r9+3024], rax
 	add rdx, 16
 	sub r8, 1
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+3016]
 	mov QWORD PTR [rax], rbp
@@ -347,9 +345,7 @@ vg_camellia_cfb128_decrypt:
 	mov QWORD PTR [rdx], rbx
 	mov rbx, QWORD PTR [rax+8]
 	mov QWORD PTR [rdx+8], rbx
-	jmp 21f
 20:
-21:
 	mov rdx, rcx
 	mov r8, r8
 	movabs r14, 71777214294589695
@@ -363,24 +359,24 @@ vg_camellia_cfb128_decrypt:
 	movabs r14, 1099494850560
 	mov QWORD PTR [r9+416], r14
 	cmp rsi, 18
-	je 22f
+	je 21f
 	call {vg_camellia_table_encrypt_24}
 	mov rdi, 24
-	jmp 23f
-22:
+	jmp 22f
+21:
 	call {vg_camellia_table_encrypt_18}
 	mov rdi, 18
-23:
+22:
 	test r8, r8
-	je 24f
-26:
+	je 23f
+24:
 	mov rcx, 8
 	cmp r8, 8
-	jb 27f
-	jmp 28f
-27:
+	jb 25f
+	jmp 26f
+25:
 	mov rcx, r8
-28:
+26:
 	mov rbp, QWORD PTR [r9+3256]
 	mov QWORD PTR [r9+3016], rbp
 	mov rbp, QWORD PTR [r9+3264]
@@ -389,8 +385,8 @@ vg_camellia_cfb128_decrypt:
 	add rax, 3032
 	mov rbx, rdx
 	sub rcx, 1
-	je 29f
-211:
+	je 27f
+28:
 	mov rbp, QWORD PTR [rbx]
 	mov QWORD PTR [rax], rbp
 	mov rbp, QWORD PTR [rbx+8]
@@ -398,10 +394,8 @@ vg_camellia_cfb128_decrypt:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 211b
-	jmp 210f
-29:
-210:
+	jne 28b
+27:
 	mov rbp, QWORD PTR [rbx]
 	mov QWORD PTR [r9+3256], rbp
 	mov rbp, QWORD PTR [rbx+8]
@@ -417,16 +411,16 @@ vg_camellia_cfb128_decrypt:
 	mov rdi, r14
 	mov rcx, 8
 	cmp r8, 8
-	jb 212f
-	jmp 213f
-212:
+	jb 29f
+	jmp 210f
+29:
 	mov rcx, r8
-213:
+210:
 	mov rax, r9
 	add rax, 3016
 	mov rbx, rdx
 	mov r10, rcx
-214:
+211:
 	mov rbp, QWORD PTR [rax]
 	xor rbp, QWORD PTR [rbx]
 	mov QWORD PTR [rbx], rbp
@@ -436,13 +430,11 @@ vg_camellia_cfb128_decrypt:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 214b
+	jne 211b
 	mov rdx, rbx
 	sub r8, r10
-	jne 26b
-	jmp 25f
-24:
-25:
+	jne 24b
+23:
 	mov rbx, QWORD PTR [r9+3208]
 	mov rbp, QWORD PTR [r9+3216]
 	mov r12, QWORD PTR [r9+3224]
@@ -730,7 +722,7 @@ vg_camellia_cfb128_encrypt_final:
 	mov QWORD PTR [r9+3024], rbp
 	test r8, r8
 	je 22f
-24:
+23:
 	mov r12, rdx
 	mov r13, r8
 	mov r14, rdi
@@ -741,7 +733,7 @@ vg_camellia_cfb128_encrypt_final:
 	mov r8, r13
 	mov rdi, r14
 	cmp r8, 16
-	jb 25f
+	jb 24f
 	mov rax, QWORD PTR [rdx]
 	xor rax, QWORD PTR [r9+3016]
 	mov QWORD PTR [rdx], rax
@@ -754,11 +746,11 @@ vg_camellia_cfb128_encrypt_final:
 	mov QWORD PTR [r9+3024], rax
 	add rdx, 16
 	sub r8, 16
-	jmp 26f
-25:
+	jmp 25f
+24:
 	mov rax, r9
 	add rax, 3016
-27:
+26:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [rdx]
 	xor rcx, r10
@@ -766,12 +758,10 @@ vg_camellia_cfb128_encrypt_final:
 	add rax, 1
 	add rdx, 1
 	sub r8, 1
-	jne 27b
-26:
-	jne 24b
-	jmp 23f
+	jne 26b
+25:
+	jne 23b
 22:
-23:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+3016]
 	mov QWORD PTR [rax], rbp
@@ -1064,7 +1054,7 @@ vg_camellia_cfb128_decrypt_final:
 	mov QWORD PTR [r9+3024], rbp
 	test r8, r8
 	je 22f
-24:
+23:
 	mov r12, rdx
 	mov r13, r8
 	mov r14, rdi
@@ -1075,7 +1065,7 @@ vg_camellia_cfb128_decrypt_final:
 	mov r8, r13
 	mov rdi, r14
 	cmp r8, 16
-	jb 25f
+	jb 24f
 	mov rax, QWORD PTR [rdx]
 	xor rax, QWORD PTR [r9+3016]
 	mov QWORD PTR [rdx], rax
@@ -1090,11 +1080,11 @@ vg_camellia_cfb128_decrypt_final:
 	mov QWORD PTR [r9+3024], rax
 	add rdx, 16
 	sub r8, 16
-	jmp 26f
-25:
+	jmp 25f
+24:
 	mov rax, r9
 	add rax, 3016
-27:
+26:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [rdx]
 	xor rcx, r10
@@ -1102,12 +1092,10 @@ vg_camellia_cfb128_decrypt_final:
 	add rax, 1
 	add rdx, 1
 	sub r8, 1
-	jne 27b
-26:
-	jne 24b
-	jmp 23f
+	jne 26b
+25:
+	jne 23b
 22:
-23:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+3016]
 	mov QWORD PTR [rax], rbp

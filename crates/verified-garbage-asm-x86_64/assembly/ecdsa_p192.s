@@ -138,16 +138,14 @@ vg_ecdsa_p192_verify:
 	sub r11, rdx
 	test rdx, rdx
 	je 22f
-24:
+23:
 	movzx r10d, BYTE PTR [rsi]
 	mov BYTE PTR [r11], r10b
 	add rsi, 1
 	add r11, 1
 	sub rdx, 1
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 21:
 	mov rsi, r9
 	mov rdx, rcx
@@ -161,7 +159,7 @@ vg_ecdsa_p192_verify:
 	add rdx, 1
 	call {vg_p192_setup}
 	xor ebx, ebx
-25:
+24:
 	movzx eax, BYTE PTR [rdi+rbx*1+1056]
 	mov rdx, rax
 	and rdx, 1
@@ -196,7 +194,7 @@ vg_ecdsa_p192_verify:
 	mov BYTE PTR [rdi+rbx*8+1511], dl
 	add rbx, 1
 	cmp rbx, 32
-	jne 25b
+	jne 24b
 	call {vg_p192_bits_p}
 	call {vg_p192_bits_n}
 	mov rax, QWORD PTR [r10+16]

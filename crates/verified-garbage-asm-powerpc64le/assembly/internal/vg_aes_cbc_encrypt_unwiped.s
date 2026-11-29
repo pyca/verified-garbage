@@ -21,7 +21,7 @@ vg_aes_cbc_encrypt_unwiped:
 	or %r19, %r8, %r8
 	cmpldi %cr0, %r18, 0
 	beq %cr0, 20f
-22:
+21:
 	ld %r9, 0(%r17)
 	ld %r10, 0(%r16)
 	xor %r9, %r9, %r10
@@ -43,10 +43,8 @@ vg_aes_cbc_encrypt_unwiped:
 	addi %r17, %r17, 16
 	addi %r18, %r18, -1
 	cmpldi %cr0, %r18, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r0, 2112(%r19)
 	ld %r14, 2064(%r19)
 	ld %r15, 2072(%r19)

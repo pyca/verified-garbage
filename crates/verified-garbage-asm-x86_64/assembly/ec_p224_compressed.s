@@ -2470,7 +2470,7 @@ vg_ec_p224_decompress_public_key:
 	sub rbx, 1
 	test rbx, rbx
 	je 25f
-27:
+26:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
@@ -2732,10 +2732,8 @@ vg_ec_p224_decompress_public_key:
 	mov QWORD PTR [rdi+920], r9
 	sub rbx, 1
 	test rbx, rbx
-	jne 27b
-	jmp 26f
+	jne 26b
 25:
-26:
 	mov r8, QWORD PTR [rdi+896]
 	mov r9, QWORD PTR [rdi+904]
 	mov r10, QWORD PTR [rdi+912]

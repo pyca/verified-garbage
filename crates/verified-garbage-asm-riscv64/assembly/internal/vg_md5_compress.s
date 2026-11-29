@@ -8,7 +8,7 @@ vg_md5_compress:
 	.option push
 	.option arch, +m, +c
 	beqz a2, 20f
-22:
+21:
 	lbu t0, 0(a0)
 	lbu t4, 1(a0)
 	slli t4, t4, 8
@@ -1131,9 +1131,7 @@ vg_md5_compress:
 	sb t4, 15(a0)
 	addi a1, a1, 64
 	addi a2, a2, -1
-	bnez a2, 22b
-	j 21f
+	bnez a2, 21b
 20:
-21:
 	ret
 	.option pop

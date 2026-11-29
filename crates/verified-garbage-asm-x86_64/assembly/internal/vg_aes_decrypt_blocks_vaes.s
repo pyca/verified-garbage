@@ -41,19 +41,15 @@ vg_aes_decrypt_blocks_vaes:
 	aesimc xmm8, xmm8
 	movdqu XMMWORD PTR [r8+176], xmm8
 	cmp rsi, 12
-	je 22f
+	je 21f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesimc xmm8, xmm8
 	movdqu XMMWORD PTR [r8+192], xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesimc xmm8, xmm8
 	movdqu XMMWORD PTR [r8+208], xmm8
-	jmp 23f
-22:
-23:
-	jmp 21f
-20:
 21:
+20:
 	mov r10, rsi
 	add r10, r10
 	add r10, r10
@@ -61,8 +57,8 @@ vg_aes_decrypt_blocks_vaes:
 	add r10, r10
 	add r10, rdi
 	cmp rcx, 16
-	jb 24f
-26:
+	jb 22f
+23:
 	vmovdqu ymm0, YMMWORD PTR [rdx]
 	vmovdqu ymm1, YMMWORD PTR [rdx+32]
 	vmovdqu ymm2, YMMWORD PTR [rdx+64]
@@ -81,9 +77,9 @@ vg_aes_decrypt_blocks_vaes:
 	vpxor ymm6, ymm6, ymm8
 	vpxor ymm7, ymm7, ymm8
 	cmp rsi, 10
-	je 27f
+	je 24f
 	cmp rsi, 12
-	je 29f
+	je 25f
 	vbroadcasti128 ymm8, XMMWORD PTR [r8+208]
 	vaesdec ymm0, ymm0, ymm8
 	vaesdec ymm1, ymm1, ymm8
@@ -102,9 +98,7 @@ vg_aes_decrypt_blocks_vaes:
 	vaesdec ymm5, ymm5, ymm8
 	vaesdec ymm6, ymm6, ymm8
 	vaesdec ymm7, ymm7, ymm8
-	jmp 210f
-29:
-210:
+25:
 	vbroadcasti128 ymm8, XMMWORD PTR [r8+176]
 	vaesdec ymm0, ymm0, ymm8
 	vaesdec ymm1, ymm1, ymm8
@@ -123,9 +117,7 @@ vg_aes_decrypt_blocks_vaes:
 	vaesdec ymm5, ymm5, ymm8
 	vaesdec ymm6, ymm6, ymm8
 	vaesdec ymm7, ymm7, ymm8
-	jmp 28f
-27:
-28:
+24:
 	vbroadcasti128 ymm8, XMMWORD PTR [r8+144]
 	vaesdec ymm0, ymm0, ymm8
 	vaesdec ymm1, ymm1, ymm8
@@ -227,14 +219,12 @@ vg_aes_decrypt_blocks_vaes:
 	add rdx, 256
 	sub rcx, 16
 	cmp rcx, 16
-	jae 26b
-	jmp 25f
-24:
-25:
+	jae 23b
+22:
 	vzeroupper
 	cmp rcx, 8
-	jb 211f
-213:
+	jb 26f
+27:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+16]
 	movdqu xmm2, XMMWORD PTR [rdx+32]
@@ -253,9 +243,9 @@ vg_aes_decrypt_blocks_vaes:
 	pxor xmm6, xmm8
 	pxor xmm7, xmm8
 	cmp rsi, 10
-	je 214f
+	je 28f
 	cmp rsi, 12
-	je 216f
+	je 29f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -274,9 +264,7 @@ vg_aes_decrypt_blocks_vaes:
 	aesdec xmm5, xmm8
 	aesdec xmm6, xmm8
 	aesdec xmm7, xmm8
-	jmp 217f
-216:
-217:
+29:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -295,9 +283,7 @@ vg_aes_decrypt_blocks_vaes:
 	aesdec xmm5, xmm8
 	aesdec xmm6, xmm8
 	aesdec xmm7, xmm8
-	jmp 215f
-214:
-215:
+28:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -399,34 +385,28 @@ vg_aes_decrypt_blocks_vaes:
 	add rdx, 128
 	sub rcx, 8
 	cmp rcx, 8
-	jae 213b
-	jmp 212f
-211:
-212:
+	jae 27b
+26:
 	test rcx, rcx
-	je 218f
-220:
+	je 210f
+211:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm8, XMMWORD PTR [r10]
 	pxor xmm0, xmm8
 	cmp rsi, 10
-	je 221f
+	je 212f
 	cmp rsi, 12
-	je 223f
+	je 213f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [r8+192]
 	aesdec xmm0, xmm8
-	jmp 224f
-223:
-224:
+213:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [r8+160]
 	aesdec xmm0, xmm8
-	jmp 222f
-221:
-222:
+212:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [r8+128]
@@ -450,9 +430,7 @@ vg_aes_decrypt_blocks_vaes:
 	movdqu XMMWORD PTR [rdx], xmm0
 	add rdx, 16
 	sub rcx, 1
-	jne 220b
-	jmp 219f
-218:
-219:
+	jne 211b
+210:
 	ret
 	.p2align 6

@@ -50,7 +50,7 @@ vg_sm4_ctr32:
 	umov x23, v29.d[0]
 	umov x24, v30.d[0]
 	cbz x24, 22f
-24:
+23:
 	ldr x6, [x5, #3248]
 	ldr x7, [x5, #3256]
 	movz x9, #1, lsl #0
@@ -196,17 +196,17 @@ vg_sm4_ctr32:
 	umov x23, v29.d[0]
 	umov x24, v30.d[0]
 	lsr x13, x24, #4
-	cbnz x13, 25f
+	cbnz x13, 24f
 	add x16, x24, #0
-	b 26f
-25:
+	b 25f
+24:
 	movz x16, #16, lsl #0
-26:
+25:
 	add x14, x5, #0
 	add x14, x14, #768
 	add x15, x23, #0
 	add x17, x16, #0
-27:
+26:
 	ldr x8, [x14, #0]
 	ldr x9, [x15, #0]
 	eor x8, x8, x9
@@ -218,13 +218,11 @@ vg_sm4_ctr32:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 27b
+	cbnz x17, 26b
 	add x23, x15, #0
 	sub x24, x24, x16
-	cbnz x24, 24b
-	b 23f
+	cbnz x24, 23b
 22:
-23:
 	ldr x19, [x5, #3168]
 	ldr x20, [x5, #3176]
 	ldr x21, [x5, #3184]
@@ -427,7 +425,7 @@ vg_sm4_ctr32:
 	add x14, x0, #0
 	add x15, x5, #256
 	movz x17, #8, lsl #0
-28:
+27:
 	ldr x21, [x14, #0]
 	str x21, [x15, #0]
 	ldr x21, [x14, #8]
@@ -435,9 +433,9 @@ vg_sm4_ctr32:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 28b
-	cbz x24, 29f
-211:
+	cbnz x17, 27b
+	cbz x24, 28f
+29:
 	ldr x6, [x5, #3248]
 	ldr x7, [x5, #3256]
 	movz x9, #1, lsl #0
@@ -1194,17 +1192,17 @@ vg_sm4_ctr32:
 	rev w6, w6
 	str w6, [x5, #780]
 	lsr x13, x24, #0
-	cbnz x13, 212f
+	cbnz x13, 210f
 	add x16, x24, #0
-	b 213f
-212:
+	b 211f
+210:
 	movz x16, #1, lsl #0
-213:
+211:
 	add x14, x5, #0
 	add x14, x14, #768
 	add x15, x23, #0
 	add x17, x16, #0
-214:
+212:
 	ldr x8, [x14, #0]
 	ldr x9, [x15, #0]
 	eor x8, x8, x9
@@ -1216,13 +1214,11 @@ vg_sm4_ctr32:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 214b
+	cbnz x17, 212b
 	add x23, x15, #0
 	sub x24, x24, x16
-	cbnz x24, 211b
-	b 210f
-29:
-210:
+	cbnz x24, 29b
+28:
 	ldr x19, [x5, #3168]
 	ldr x20, [x5, #3176]
 	ldr x21, [x5, #3184]

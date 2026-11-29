@@ -395,9 +395,7 @@ vg_mldsa_rej_ntt_poly4:
 	lsl x15, x14, #2
 	add x3, x3, x15
 	sub x4, x4, x14
-	b 24f
 23:
-24:
 	cbnz x5, 22b
 	sub x0, x4, #1
 	lsr x0, x0, #63
@@ -407,11 +405,11 @@ vg_mldsa_rej_ntt_poly4:
 	movz x9, #0, lsl #0
 	add x3, x26, #0
 	movz x4, #256, lsl #0
-25:
+24:
 	str w9, [x3, #0]
 	add x3, x3, #4
 	sub x4, x4, #1
-	cbnz x4, 25b
+	cbnz x4, 24b
 	add x2, x25, #840
 	add x3, x26, #0
 	movz x4, #256, lsl #0
@@ -419,7 +417,7 @@ vg_mldsa_rej_ntt_poly4:
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
 	movz x10, #127, lsl #0
-26:
+25:
 	ldrb w6, [x2, #0]
 	ldrb w7, [x2, #1]
 	ldrb w8, [x2, #2]
@@ -430,17 +428,15 @@ vg_mldsa_rej_ntt_poly4:
 	lsl x7, x7, #8
 	add x11, x6, x7
 	add x11, x11, x8
-	cbz x4, 27f
+	cbz x4, 26f
 	sub x13, x11, x9
 	lsr x14, x13, #63
 	str w11, [x3, #0]
 	lsl x15, x14, #2
 	add x3, x3, x15
 	sub x4, x4, x14
-	b 28f
-27:
-28:
-	cbnz x5, 26b
+26:
+	cbnz x5, 25b
 	sub x0, x4, #1
 	lsr x0, x0, #63
 	and x27, x27, x0
@@ -449,11 +445,11 @@ vg_mldsa_rej_ntt_poly4:
 	movz x9, #0, lsl #0
 	add x3, x26, #0
 	movz x4, #256, lsl #0
-29:
+27:
 	str w9, [x3, #0]
 	add x3, x3, #4
 	sub x4, x4, #1
-	cbnz x4, 29b
+	cbnz x4, 27b
 	add x2, x25, #840
 	add x3, x26, #0
 	movz x4, #256, lsl #0
@@ -461,7 +457,7 @@ vg_mldsa_rej_ntt_poly4:
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
 	movz x10, #127, lsl #0
-210:
+28:
 	ldrb w6, [x2, #0]
 	ldrb w7, [x2, #1]
 	ldrb w8, [x2, #2]
@@ -472,17 +468,15 @@ vg_mldsa_rej_ntt_poly4:
 	lsl x7, x7, #8
 	add x11, x6, x7
 	add x11, x11, x8
-	cbz x4, 211f
+	cbz x4, 29f
 	sub x13, x11, x9
 	lsr x14, x13, #63
 	str w11, [x3, #0]
 	lsl x15, x14, #2
 	add x3, x3, x15
 	sub x4, x4, x14
-	b 212f
-211:
-212:
-	cbnz x5, 210b
+29:
+	cbnz x5, 28b
 	sub x0, x4, #1
 	lsr x0, x0, #63
 	and x27, x27, x0
@@ -491,11 +485,11 @@ vg_mldsa_rej_ntt_poly4:
 	movz x9, #0, lsl #0
 	add x3, x26, #0
 	movz x4, #256, lsl #0
-213:
+210:
 	str w9, [x3, #0]
 	add x3, x3, #4
 	sub x4, x4, #1
-	cbnz x4, 213b
+	cbnz x4, 210b
 	add x2, x25, #840
 	add x3, x26, #0
 	movz x4, #256, lsl #0
@@ -503,7 +497,7 @@ vg_mldsa_rej_ntt_poly4:
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
 	movz x10, #127, lsl #0
-214:
+211:
 	ldrb w6, [x2, #0]
 	ldrb w7, [x2, #1]
 	ldrb w8, [x2, #2]
@@ -514,17 +508,15 @@ vg_mldsa_rej_ntt_poly4:
 	lsl x7, x7, #8
 	add x11, x6, x7
 	add x11, x11, x8
-	cbz x4, 215f
+	cbz x4, 212f
 	sub x13, x11, x9
 	lsr x14, x13, #63
 	str w11, [x3, #0]
 	lsl x15, x14, #2
 	add x3, x3, x15
 	sub x4, x4, x14
-	b 216f
-215:
-216:
-	cbnz x5, 214b
+212:
+	cbnz x5, 211b
 	sub x0, x4, #1
 	lsr x0, x0, #63
 	and x27, x27, x0

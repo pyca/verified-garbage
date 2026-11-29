@@ -21,7 +21,7 @@ vg_aes_ctr:
 	or %r19, %r8, %r8
 	cmpldi %cr0, %r18, 0
 	beq %cr0, 20f
-22:
+21:
 	li %r10, 12
 	lwbrx %r9, %r16, %r10
 	li %r10, 1
@@ -49,9 +49,9 @@ vg_aes_ctr:
 	li %r10, 12
 	lwbrx %r9, %r16, %r10
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 23f
-	b 24f
-23:
+	beq %cr0, 22f
+	b 23f
+22:
 	li %r10, 8
 	ldbrx %r9, %r16, %r10
 	li %r11, 1
@@ -65,12 +65,10 @@ vg_aes_ctr:
 	ldbrx %r11, %r16, %r10
 	add %r11, %r11, %r9
 	stdbrx %r11, %r16, %r10
-24:
+23:
 	cmpldi %cr0, %r18, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r0, 2112(%r19)
 	ld %r14, 2064(%r19)
 	ld %r15, 2072(%r19)
@@ -141,7 +139,7 @@ vg_aes_ctr_final:
 	or %r8, %r19, %r19
 	bl {vg_aes_ctr_core}
 	addi %r8, %r20, 64
-22:
+21:
 	lbz %r9, 0(%r31)
 	lbz %r10, 0(%r8)
 	xor %r9, %r9, %r10
@@ -150,10 +148,8 @@ vg_aes_ctr_final:
 	addi %r31, %r31, 1
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r0, 0(%r20)
 	ld %r14, 8(%r20)
 	ld %r15, 16(%r20)

@@ -470,7 +470,7 @@ vg_rsa_lazy_mont_mul_adx:
 	add rdx, QWORD PTR [rdi+80]
 	add rdx, 16
 	xor ecx, ecx
-215:
+214:
 	mov r8, QWORD PTR [rsi]
 	mov r9, QWORD PTR [rsi+8]
 	mov r10, QWORD PTR [rsi+16]
@@ -500,10 +500,8 @@ vg_rsa_lazy_mont_mul_adx:
 	mov QWORD PTR [rsi+56], r15
 	add rsi, 64
 	cmp rsi, rdx
-	jne 215b
-	jmp 214f
+	jne 214b
 213:
-214:
 	mov rax, QWORD PTR [rdi+224]
 	add rax, 8
 	mov QWORD PTR [rdi+224], rax
@@ -526,7 +524,7 @@ vg_rsa_lazy_mont_mul_adx:
 	mov rbx, QWORD PTR [rdi+48]
 	xor eax, eax
 	mov QWORD PTR [rdi+224], rax
-216:
+215:
 	mov rax, QWORD PTR [rdi+224]
 	shl rax, 3
 	mov rbp, QWORD PTR [rdi+136]
@@ -654,17 +652,17 @@ vg_rsa_lazy_mont_mul_adx:
 	add rax, 8
 	mov QWORD PTR [rdi+224], rax
 	cmp rax, QWORD PTR [rdi+48]
-	jne 216b
+	jne 215b
 	mov rax, QWORD PTR [rdi+48]
 	cmp rax, 8
-	je 217f
+	je 216f
 	mov rax, QWORD PTR [rdi+48]
 	cmp rax, 16
-	je 219f
+	je 217f
 	xor eax, eax
 	mov QWORD PTR [rdi+224], rax
 	mov QWORD PTR [rdi+248], rax
-221:
+219:
 	xor eax, eax
 	mov QWORD PTR [rdi+240], rax
 	mov rax, QWORD PTR [rdi+224]
@@ -693,8 +691,8 @@ vg_rsa_lazy_mont_mul_adx:
 	mov rax, QWORD PTR [rdi+232]
 	add rax, 8
 	cmp rax, QWORD PTR [rdi+48]
-	je 222f
-224:
+	je 220f
+221:
 	mov rdx, QWORD PTR [rcx]
 	mov rbx, r8
 	xor eax, eax
@@ -964,10 +962,8 @@ vg_rsa_lazy_mont_mul_adx:
 	mov QWORD PTR [rdi+232], rax
 	add rax, 8
 	cmp rax, QWORD PTR [rdi+48]
-	jne 224b
-	jmp 223f
-222:
-223:
+	jne 221b
+220:
 	mov rax, QWORD PTR [rdi+248]
 	add rax, QWORD PTR [rdi+240]
 	mov QWORD PTR [rdi+240], rax
@@ -1250,15 +1246,15 @@ vg_rsa_lazy_mont_mul_adx:
 	mov rax, QWORD PTR [rdi+224]
 	add rax, 16
 	cmp rax, QWORD PTR [rdi+48]
-	je 225f
+	je 222f
 	mov rax, QWORD PTR [rdi+240]
 	mov QWORD PTR [rdi+248], rax
-	jmp 226f
-225:
+	jmp 223f
+222:
 	mov rax, QWORD PTR [rdi+224]
 	add rax, 8
 	cmp rax, QWORD PTR [rdi+48]
-	je 227f
+	je 224f
 	mov rbp, QWORD PTR [rdi+240]
 	add rsi, 64
 	mov rdx, QWORD PTR [rdi+48]
@@ -1266,7 +1262,7 @@ vg_rsa_lazy_mont_mul_adx:
 	add rdx, QWORD PTR [rdi+80]
 	add rdx, 16
 	xor ecx, ecx
-229:
+225:
 	mov r8, QWORD PTR [rsi]
 	mov r9, QWORD PTR [rsi+8]
 	mov r10, QWORD PTR [rsi+16]
@@ -1296,22 +1292,20 @@ vg_rsa_lazy_mont_mul_adx:
 	mov QWORD PTR [rsi+56], r15
 	add rsi, 64
 	cmp rsi, rdx
-	jne 229b
-	jmp 228f
-227:
-228:
-226:
+	jne 225b
+224:
+223:
 	mov rax, QWORD PTR [rdi+224]
 	add rax, 8
 	mov QWORD PTR [rdi+224], rax
 	add rax, 8
 	cmp rax, QWORD PTR [rdi+48]
-	jne 221b
-	jmp 220f
-219:
+	jne 219b
+	jmp 218f
+217:
 	xor eax, eax
 	mov QWORD PTR [rdi+224], rax
-230:
+226:
 	xor eax, eax
 	mov QWORD PTR [rdi+240], rax
 	mov rax, QWORD PTR [rdi+224]
@@ -1337,7 +1331,7 @@ vg_rsa_lazy_mont_mul_adx:
 	mov r13, QWORD PTR [rsi+40]
 	mov r14, QWORD PTR [rsi+48]
 	mov r15, QWORD PTR [rsi+56]
-231:
+227:
 	mov rdx, QWORD PTR [rcx]
 	mov rbx, r8
 	xor eax, eax
@@ -1606,7 +1600,7 @@ vg_rsa_lazy_mont_mul_adx:
 	add rax, 8
 	mov QWORD PTR [rdi+232], rax
 	cmp rax, QWORD PTR [rdi+48]
-	jne 231b
+	jne 227b
 	mov QWORD PTR [rsi], r8
 	mov QWORD PTR [rsi+8], r9
 	mov QWORD PTR [rsi+16], r10
@@ -1618,7 +1612,7 @@ vg_rsa_lazy_mont_mul_adx:
 	mov rax, QWORD PTR [rdi+224]
 	add rax, 8
 	cmp rax, QWORD PTR [rdi+48]
-	je 232f
+	je 228f
 	mov rbp, QWORD PTR [rdi+240]
 	add rsi, 64
 	mov rdx, QWORD PTR [rdi+48]
@@ -1626,7 +1620,7 @@ vg_rsa_lazy_mont_mul_adx:
 	add rdx, QWORD PTR [rdi+80]
 	add rdx, 16
 	xor ecx, ecx
-234:
+229:
 	mov r8, QWORD PTR [rsi]
 	mov r9, QWORD PTR [rsi+8]
 	mov r10, QWORD PTR [rsi+16]
@@ -1656,20 +1650,16 @@ vg_rsa_lazy_mont_mul_adx:
 	mov QWORD PTR [rsi+56], r15
 	add rsi, 64
 	cmp rsi, rdx
-	jne 234b
-	jmp 233f
-232:
-233:
+	jne 229b
+228:
 	mov rax, QWORD PTR [rdi+224]
 	add rax, 8
 	mov QWORD PTR [rdi+224], rax
 	add rax, 8
 	cmp rax, QWORD PTR [rdi+48]
-	jne 230b
-220:
-	jmp 218f
-217:
+	jne 226b
 218:
+216:
 	mov r8, QWORD PTR [rdi+80]
 	mov r9, QWORD PTR [rdi+48]
 	shl r9, 4
@@ -1687,7 +1677,7 @@ vg_rsa_lazy_mont_mul_adx:
 	xor r15d, r15d
 	xor ebp, ebp
 	xor r14d, r14d
-235:
+230:
 	mov rdx, QWORD PTR [r9+rbp*8]
 	mov r11, QWORD PTR [r8+r14*8]
 	mov r12, QWORD PTR [r8+r14*8+8]
@@ -1777,13 +1767,13 @@ vg_rsa_lazy_mont_mul_adx:
 	add rbp, 8
 	add r14, 16
 	cmp rbp, r10
-	jne 235b
+	jne 230b
 29:
 	mov rcx, QWORD PTR [rdi+80]
 	add rcx, 16
 	xor eax, eax
 	mov QWORD PTR [rcx-16], rax
-236:
+231:
 	mov rsi, rcx
 	mov rbp, QWORD PTR [rdi+64]
 	mov r8, QWORD PTR [rsi]
@@ -2052,10 +2042,10 @@ vg_rsa_lazy_mont_mul_adx:
 	add rax, rax
 	add rax, QWORD PTR [rdi+64]
 	cmp rbp, rax
-	jne 237f
-	jmp 238f
-237:
-239:
+	jne 232f
+	jmp 233f
+232:
+234:
 	mov rdx, QWORD PTR [rcx-8]
 	add rdx, -1
 	adcx r8, QWORD PTR [rsi]
@@ -2317,8 +2307,8 @@ vg_rsa_lazy_mont_mul_adx:
 	add rax, rax
 	add rax, QWORD PTR [rdi+64]
 	cmp rbp, rax
-	jne 239b
-238:
+	jne 234b
+233:
 	mov rdx, QWORD PTR [rcx-8]
 	add rdx, -1
 	mov eax, 0
@@ -2353,7 +2343,7 @@ vg_rsa_lazy_mont_mul_adx:
 	mov QWORD PTR [rcx+48], rax
 	add rcx, 64
 	cmp rcx, QWORD PTR [rdi+88]
-	jne 236b
+	jne 231b
 	mov r8, rcx
 	mov rbp, QWORD PTR [rdi+48]
 	mov r10, QWORD PTR [rcx-16]
@@ -2368,7 +2358,7 @@ vg_rsa_lazy_mont_mul_adx:
 	sub r13, QWORD PTR [r8+r12*8]
 	xor ebp, ebp
 	xor r14d, r14d
-240:
+235:
 	mov rcx, r13
 	and rcx, QWORD PTR [r10+r14*8]
 	mov rdx, r13
@@ -2415,7 +2405,7 @@ vg_rsa_lazy_mont_mul_adx:
 	sbb rbp, rbp
 	add r14, 8
 	cmp r14, r12
-	jne 240b
+	jne 235b
 21:
 	movq rbx, xmm8
 	movq rbp, xmm9

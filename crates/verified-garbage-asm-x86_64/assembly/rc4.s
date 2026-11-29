@@ -629,7 +629,7 @@ vg_rc4_apply:
 	movzx r8d, BYTE PTR [rdi+257]
 	test rdx, rdx
 	je 20f
-22:
+21:
 	add rcx, 1
 	and rcx, 255
 	movzx r10d, BYTE PTR [rdi+rcx*1]
@@ -1457,12 +1457,10 @@ vg_rc4_apply:
 	mov BYTE PTR [rsi], r10b
 	add rsi, 1
 	sub rdx, 1
-	jne 22b
+	jne 21b
 	mov BYTE PTR [rdi+256], cl
 	mov BYTE PTR [rdi+257], r8b
-	jmp 21f
 20:
-21:
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
