@@ -185,12 +185,19 @@ def loopArgs : List Instr :=
    .alu .sub .rsi (.reg .rdx), .mov .r10 (.reg .rdx), .mov .rdx (.reg .rbx), .mov .rbx (.reg .rax),
    .mov .rdi (.reg .r11), .mov .rcx (.reg .r9)]
 
-def xorSplit : Prog isa :=
+/-- `xorSplit`, with `x` for `vg_chacha20_xor_avx512`. -/
+def xorSplitWith (x : Prog isa) : Prog isa :=
   .seq entryC
   (.seq (.block copyArgs)
   (.seq (ChaCha20Poly1305.X86_64.SealGather.copyBytes .z64)
   (.seq (.block (loopArgs ++ Avx512Tail.consts ++ consts ++ ([.alu .cmp .rdx (.imm 1024)] : List Instr)))
   (.seq (.ite .b (.block []) (.loop bodySel .ae))
-  (.seq (.block [.alu .cmp .rdx (.imm 513)]) (.ite .b (.seq (.block [.mov .r8 (.reg .rsi)]) (.call "vg_chacha20_xor_avx512" xor)) last16Sel))))))
+  (.seq (.block [.alu .cmp .rdx (.imm 513)]) (.ite .b (.seq (.block [.mov .r8 (.reg .rsi)]) x) last16Sel))))))
+
+/-- The code of `vg_chacha20_xor_split_avx512`. -/
+def xorSplit : Prog isa := xorSplitWith (.call "vg_chacha20_xor_avx512" xor)
+
+/-- A call of it. -/
+def callSplit : Prog isa := .call "vg_chacha20_xor_split_avx512" xorSplit
 
 end VG.Impl.ChaCha20.X86_64.Avx512

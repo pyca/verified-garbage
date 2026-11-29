@@ -584,5 +584,9 @@ pub(crate) mod vg_chacha20_xor_avx512;
 pub(crate) mod vg_chacha20_xor_avx512vl;
 
 #[rustfmt::skip]
+#[path = "internal/vg_chacha20_xor_split_avx512.rs"]
+pub(crate) mod vg_chacha20_xor_split_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_chacha20_xor_ssse3.rs"]
 pub(crate) mod vg_chacha20_xor_ssse3;
