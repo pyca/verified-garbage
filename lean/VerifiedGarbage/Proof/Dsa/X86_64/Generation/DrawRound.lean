@@ -139,7 +139,7 @@ open VG.Proof.MillerRabin.X86_64 VG.Proof.Dsa.Generation
 def sampleRoundRanges (w : Nat) : List (Nat × Nat) :=
   testRanges w ++ witnessRoundRanges w ++ [(8 * kI, 8), (8 * kUni, 8), (8 * kStat, 8)]
 
-theorem sampleRound_ok (M : Mont) (K : Kernel) {B p : Addr} {Z w N i uni ch : Nat} {mi : BitVec 64}
+theorem sampleRound_ok (U : Muls) (K : Kernel) {B p : Addr} {Z w N i uni ch : Nat} {mi : BitVec 64}
     {bs : List Byte} {s : State}
     (h : SampleState B p Z w N mi bs s) (hd : MrDims B Z w) (hZ : slot w 28 ≤ Z)
     (hr : Caller.Room s B Z) (hout : Region.Disjoint ⟨B, Z⟩ ⟨p, bs.length⟩)
@@ -150,7 +150,7 @@ theorem sampleRound_ok (M : Mont) (K : Kernel) {B p : Addr} {Z w N i uni ch : Na
     (hUni : word s.mem B (8 * kUni) = BitVec.ofNat 64 uni)
     (hC : word s.mem B (8 * kChecks) = BitVec.ofNat 64 ch)
     (hi : i < 2 ^ 62) (huni : uni < 2 ^ 62) (hch : ch < 2 ^ 62) :
-    WP isa (Impl.Dsa.X86_64.Generation.sampleRound M.mm K.run) s fun t =>
+    WP isa (Impl.Dsa.X86_64.Generation.sampleRound U.mm K.run) s fun t =>
       let wt := Spec.RsaKeyGen.witness (N - 1) (Spec.Rsa.os2ip bs)
       let f := Proof.MillerRabin.Round.round N wt.1
       ModulusReady t B Z w mi N ∧
@@ -172,7 +172,7 @@ theorem sampleRound_ok (M : Mont) (K : Kernel) {B p : Addr} {Z w N i uni ch : Na
     · simpa using hout
   have hsp : u.gpr .rsp = s.gpr .rsp := ku.gpr (by decide)
   have hru : Caller.Room u B Z := ⟨by rw [hsp]; exact hr.size, by rw [hsp]; exact hr.disjoint⟩
-  refine WP.seq (WP.mono (round_ok M K hu hd hZ hru hodd hN hxu) fun v ⟨hv, hflag, hfv, kv⟩ => ?_)
+  refine WP.seq (WP.mono (round_ok U K hu hd hZ hru hodd hN hxu) fun v ⟨hv, hflag, hfv, kv⟩ => ?_)
   have hvhdr : ∀ k, k = kI ∨ k = kUni ∨ k = kChecks ∨ k = kU →
       word v.mem B (8 * k) = word u.mem B (8 * k) := by
     intro k hk
@@ -264,12 +264,12 @@ open VG.Proof.Dsa.Generation
 
 def drawRoundRanges (w : Nat) : List (Nat × Nat) := [(8 * kUsed, 8)] ++ sampleRoundRanges w
 
-theorem drawRound_ok (M : Mont) (K : Kernel) {P : PrimeParams} {mi : BitVec 64} {used i uni : Nat} {s : State}
+theorem drawRound_ok (U : Muls) (K : Kernel) {P : PrimeParams} {mi : BitVec 64} {used i uni : Nat} {s : State}
     (h : PrimeState P mi used s) (hroom : used + P.drawBytes ≤ P.rand.length)
     (hI : word s.mem P.B (8 * kI) = BitVec.ofNat 64 i)
     (hUni : word s.mem P.B (8 * kUni) = BitVec.ofNat 64 uni)
     (hi : i < 2 ^ 62) (huni : uni < 2 ^ 62) :
-    WP isa (Impl.Dsa.X86_64.Generation.drawRound M.mm K.run) s fun t =>
+    WP isa (Impl.Dsa.X86_64.Generation.drawRound U.mm K.run) s fun t =>
       let wt := Spec.RsaKeyGen.witness (P.N - 1) (Spec.Rsa.os2ip ((P.rand.drop used).take P.drawBytes))
       let f := Proof.MillerRabin.Round.round P.N wt.1
       PrimeState P mi (used + P.drawBytes) t ∧
@@ -285,7 +285,7 @@ theorem drawRound_ok (M : Mont) (K : Kernel) {P : PrimeParams} {mi : BitVec 64} 
   have hUniu : word u.mem P.B (8 * kUni) = BitVec.ofNat 64 uni :=
     (prime_frame_word h.ready.good.scr.nowrap hfu (by decide : kUni < 32) (by rng_disj)).trans hUni
   have hlen := P.slice_length hroom
-  have hsamp := sampleRound_ok M K hsample P.dims P.room hu.callRoom
+  have hsamp := sampleRound_ok U K hsample P.dims P.room hu.callRoom
     (by rw [hlen]; exact P.bufferSeparate) P.odd P.n3 (by rw [hlen]; exact P.len2)
     (by rw [hlen]; have := P.lenDraw; have := P.drawMax; omega_arith) (by rw [hlen]; exact P.lenWords)
     (by rw [hlen]; exact P.predBits) hIu hUniu hu.checks hi huni P.checksMax

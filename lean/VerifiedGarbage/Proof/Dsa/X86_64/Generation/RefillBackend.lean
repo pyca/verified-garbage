@@ -199,9 +199,9 @@ theorem keeps_of_frame {bits : Nat} (hb : Supported bits) {s : State} (A : Prime
     exact A.stackWs _ (hs _ hx) hc
   · exact A.wsUsed _ hc hx
 
-theorem correct (M : Mont) (K : Kernel) (S : VG.Proof.Dsa.X86_64.Generation.Preparation M)
-    (ctl : ctlOk (code M.mm K.run S.code) = true) (s : State) (pre : contract.pre s) :
-    ∃ trace t, Exec isa (code M.mm K.run S.code) s trace t ∧ abiPreserved s t ∧ contract.post s t := by
+theorem correct (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) (S : VG.Proof.Dsa.X86_64.Generation.Preparation)
+    (ctl : ctlOk (code U.mm K.run S.code) = true) (s : State) (pre : contract.pre s) :
+    ∃ trace t, Exec isa (code U.mm K.run S.code) s trace t ∧ abiPreserved s t ∧ contract.post s t := by
   obtain ⟨hb, A⟩ := primeABI_of pre
   have hwl : witness + len (s.gpr .r9).toNat ≤ domainCheck := by
     rcases hb with h | h | h | h | h <;> rw [h] <;> decide
@@ -210,7 +210,7 @@ theorem correct (M : Mont) (K : Kernel) (S : VG.Proof.Dsa.X86_64.Generation.Prep
   simp only [off, BitVec.add_zero] at hs
   obtain ⟨trace, f, he, hsp, hpost⟩ := alloc_frame_ok (bytes := 56) (by decide) hl
     (Q := fun f => f.gpr .rsp = s.gpr .rsp ∧ BodyPost (s.gpr .r9).toNat s f)
-    (WP.mono (body_ok M K S hb A) fun t ⟨h1, h2, _, hp⟩ => ⟨h1, h2, fun m u fm => ⟨freeState_rsp h1, by
+    (WP.mono (body_ok U K S hb A) fun t ⟨h1, h2, _, hp⟩ => ⟨h1, h2, fun m u fm => ⟨freeState_rsp h1, by
       obtain ⟨hr, hu, hm, hg⟩ := hp
       refine ⟨hr, fun b rest h => ?_, hm.trans (fm.sub fun r hr => ?_), fun r hr' => ?_⟩
       · refine (fm.readW (r := ⟨s.gpr .r8, 8⟩) (Region.contains_self _ _) (fun r hr => ?_) (by decide)).trans
@@ -519,18 +519,18 @@ private def prepareStub : Prog isa :=
   Impl.Dsa.X86_64.Generation.primeSetup (fun _ _ _ => .call "mm" (.block []))
 
 private theorem prepare_stub :
-    VG.X86_64.Scrub.stubCalleeG prepareStub 0 (fun _ => 0) 8 = true := by lit_decide
+    VG.X86_64.Scrub.stubCalleeG prepareStub 0 (fun _ => 8) 8 = true := by lit_decide
 
 private theorem prepare_side (v : RoundImpl) :
-    VG.X86_64.Scrub.calleeSide (Impl.Dsa.X86_64.Generation.primeSetup v.inlineMont.mm)
+    VG.X86_64.Scrub.calleeSide (Impl.Dsa.X86_64.Generation.primeSetup v.mm)
       v.level.level 8 = true := by
-  apply VG.X86_64.Scrub.calleeSide_of_fillG (n := fun _ => 0) ?_ (Nat.zero_le _) prepare_stub
-  have hm := v.inlineSide
+  apply VG.X86_64.Scrub.calleeSide_of_fillG (n := fun _ => 8) ?_ (Nat.zero_le _) prepare_stub
+  have hm := v.mmSide
   unfold prepareStub
   fill_gen
 
 private theorem prepare_depth (v : RoundImpl) :
-    (Impl.Dsa.X86_64.Generation.primeSetup v.inlineMont.mm).x86_64Depth ≤ 8 := by
+    (Impl.Dsa.X86_64.Generation.primeSetup v.mm).x86_64Depth ≤ 8 := by
   have h := prepare_side v
   simp only [VG.X86_64.Scrub.calleeSide_eq, Bool.and_eq_true, decide_eq_true_eq] at h
   exact h.1.1
@@ -568,43 +568,42 @@ private theorem code_depth_prepare (mul : Nat → Nat → Nat → Prog isa) (rou
 
 /-- The test's code with the round implementation `v`. -/
 abbrev testCode (v : RoundImpl) : Prog isa :=
-  Impl.Dsa.X86_64.ProbablePrime.code v.inlineMont.mm (Kernel.called v).run
-    (Generation.Preparation.forRound v).code
+  Impl.Dsa.X86_64.ProbablePrime.code v.mm (Kernel.called v).run (Generation.Preparation.forRound v).code
+
+theorem mm_safe (v : RoundImpl) (o a b : Nat) : Generation.generationSafe (v.mm o a b) :=
+  Generation.generationSafe_of_allInstrs (by
+    rw [← VG.Proof.Bignum.X86_64.allInstrs_inline, v.mmInline]
+    exact v.arithSafe o a b)
 
 theorem testCode_safe (v : RoundImpl) :
     VG.Proof.Dsa.X86_64.Generation.generationSafe (testCode v) := by
-  have hm := fun o a b => Generation.generationSafe_of_allInstrs (v.inlineSafe o a b)
-  have hp := Generation.primeSetup_safe v.inlineMont.mm hm
-  have hs : Generation.generationSafe (Generation.Preparation.forRound v).code := by
-    unfold Generation.Preparation.forRound
-    split
-    · exact hp
-    · exact hp.call _
+  have hp := Generation.primeSetup_safe v.mm (mm_safe v)
+  have hs : Generation.generationSafe (Generation.Preparation.forRound v).code := hp.call _
   unfold Generation.generationSafe at hs hp ⊢
   rw [code_ok_prepare _ _ _ _ (hs.trans hp.symm)]
-  exact code_safe _ _ hm (Generation.roundCode_safe v)
+  exact code_safe _ _ (mm_safe v) (Generation.roundCode_safe v)
 
 theorem testCode_noMx (v : RoundImpl) :
     (testCode v).allInstrs (fun i => !touchesMxcsr i) = true := by
   have he : (Generation.Preparation.forRound v).code.allInstrs (fun i => !touchesMxcsr i) =
-      (Impl.Dsa.X86_64.Generation.primeSetup v.inlineMont.mm).allInstrs (fun i => !touchesMxcsr i) := by
-    unfold Generation.Preparation.forRound
-    split <;> rfl
+      (Impl.Dsa.X86_64.Generation.primeSetup v.mm).allInstrs (fun i => !touchesMxcsr i) := rfl
   rw [code_instrs_prepare _ _ _ _ _ he]
-  exact code_noMx _ _ v.inlineNoMx (Generation.roundCode_noMx v)
+  exact code_noMx _ _ v.mmNoMx (Generation.roundCode_noMx v)
+
+theorem mm_depth (v : RoundImpl) (o a b : Nat) : Generation.generationDepth (v.mm o a b) := by
+  have h := v.mmSide o a b
+  simp only [VG.X86_64.Scrub.calleeSide_eq, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact Nat.le_trans h.1.1 (by decide)
 
 theorem testCode_depth (v : RoundImpl) : (testCode v).x86_64Depth ≤ 184 := by
-  apply code_depth_prepare _ _ _ (Generation.inlineMul_depth v) (Generation.roundCode_depth v)
-  unfold Generation.generationDepth Generation.Preparation.forRound
-  split
-  · change (Impl.Dsa.X86_64.Generation.primeSetup v.inlineMont.mm).x86_64Depth ≤ 128
-    have h := prepare_depth v; omega
-  · change (Impl.Dsa.X86_64.Generation.primeSetup v.inlineMont.mm).x86_64Depth + 8 ≤ 128
-    have h := prepare_depth v; omega
+  apply code_depth_prepare _ _ _ (mm_depth v) (Generation.roundCode_depth v)
+  change (Impl.Dsa.X86_64.Generation.primeSetup v.mm).x86_64Depth + 8 ≤ 128
+  have h := prepare_depth v
+  omega
 
 theorem verified (v : RoundImpl) : Verified target (testCode v) contract :=
-  ⟨correct v.inlineMont (Kernel.called v) (Generation.Preparation.forRound v) (testCode_safe v).mx,
-    code_ct _ _ (Generation.TimedPreparation.forRound v), satisfiable⟩
+  ⟨correct (.of v) (Kernel.called v) (Generation.Preparation.forRound v) (testCode_safe v).mx,
+    code_ct (.of v) (Kernel.called v) (Generation.TimedPreparation.forRound v), satisfiable⟩
 
 /-- The test with the round implementation `v`, as parameter generation
 calls it. -/

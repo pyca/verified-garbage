@@ -153,6 +153,7 @@ def arith : RoundArith where
   mm := Impl.Bignum.X86_64.MontFn.call "vg_rsa_mont_mul_adx" Impl.Bignum.X86_64.MontFn.mulAdx
   mmOk := call_inlineOk (by decide +kernel)
   mmInline _ _ _ := rfl
+  mmNoMx := by intro o a b; rfl
   mxSafe := by decide +kernel
   arithDepth := by intro o a b; rfl
   arithSafe := by intro o a b; rfl

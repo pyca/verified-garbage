@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Spec.Ffdh
 public import VerifiedGarbage.Impl.Ffdh.X86_64.ParameterCandidate.WitnessRange
-import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.WitnessMont
+public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.WitnessMont
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Kernel
 public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.Prepared
 import VerifiedGarbage.Proof.Ffdh.MillerRabin
@@ -56,19 +56,19 @@ def witnessRoundRanges (w : Nat) : List (Nat × Nat) :=
   [(slot w aAcc, 8 * (w + 2)), (slot w aTmp, 8 * (w + 2)), (slot w aXm, 8 * (w + 2))] ++ Caller.callRanges w
 
 /-- A masked draw uses the same callable windowed round as RSA, with FFDH's mathematical test. -/
-theorem witnessRound_ok (M : Mont) (K : Kernel) {s : State} {B : Addr} {Z w N a : Nat} {mi : BitVec 64}
+theorem witnessRound_ok (U : Muls) (K : Kernel) {s : State} {B : Addr} {Z w N a : Nat} {mi : BitVec 64}
     (h : ModulusReady s B Z w mi N) (hd : MrDims B Z w) (hZ : slot w 28 ≤ Z) (hr : Caller.Room s B Z)
     (ho : N % 2 = 1) (hN : 3 ≤ N) (ha : wv s.mem B (slot w aXm) w = a) :
-    WP isa (witnessRound M.mm K.run) s fun t => ModulusReady t B Z w mi N ∧
+    WP isa (witnessRound U.mm K.run) s fun t => ModulusReady t B Z w mi N ∧
       word t.mem B (8 * kFlag) = mask (Spec.Ffdh.mrRound N a) ∧
       WorkFrame B (witnessRoundRanges w) [below (s.gpr .rsp) 128] s.mem t.mem ∧ Keep mmRegs s t := by
   unfold witnessRound
-  refine WP.seq (WP.mono (witnessMont_ok M h hd ho (by omega_using [hN]) ha) fun u ⟨hu, hxm, hf, k⟩ => ?_)
+  refine WP.seq (WP.mono (callMont_ok U h hd hr ho (by omega_using [hN]) ha) fun u ⟨hu, hxm, hf, k⟩ => ?_)
   have hsp : u.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
   have hru : Caller.Room u B Z := ⟨by rw [hsp]; exact hr.size, by rw [hsp]; exact hr.disjoint⟩
   refine WP.mono (sharedRound_ok K hu hd hZ hru ho hN hxm) fun t ⟨ht, hflag, hf', k'⟩ => ?_
   rw [hsp] at hf'
-  refine ⟨ht, ?_, (hf.work.mono (fun r hr => List.mem_append_left _ hr)).trans
+  refine ⟨ht, ?_, (hf.mono (fun r hr => List.mem_append_left _ hr)).trans
     (hf'.mono (fun r hr => List.mem_append_right _ hr)), (k.trans k').mono (by decide)⟩
   simpa only [Proof.MillerRabin.Round.round, VG.Proof.Ffdh.rsa_round_eq a hN ho] using hflag
 

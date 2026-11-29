@@ -25,12 +25,12 @@ def finishPublic (p : CandidateP) : OuterPublic :=
   ⟨p.B, candidateWr p, p.op, p.k, p.up, p.bits,
     Proof.Ffdh.candidateStatus (Spec.Ffdh.sievedParameterCandidate p.bits p.gen p.rand), p.rp⟩
 
-private theorem body_finish (M : Mont) (R : Preparation M) (K : Kernel) (p : CandidateP) (s : State) (h : CR p s) :
-    WP isa (body M.mm R.code K.run) s (FinishHeader (finishPublic p)) := by
+private theorem body_finish (U : Muls) (R : Preparation) (K : Kernel) (p : CandidateP) (s : State) (h : CR p s) :
+    WP isa (body U.mm R.code K.run) s (FinishHeader (finishPublic p)) := by
   have hk := pc_kw h.1
   have hw := pc_wr h.1
   cases h.2
-  refine WP.mono (body_ok M R K (pcCtx_of h.1)) fun t ⟨used, ht, hd, hr, _, _, k⟩ => ?_
+  refine WP.mono (body_ok U R K (pcCtx_of h.1)) fun t ⟨used, ht, hd, hr, _, _, k⟩ => ?_
   refine ⟨hk.kw, hd, k.2.2.trans hw, ?_⟩
   intro e he
   rcases List.mem_append.mp he with he | he
@@ -40,16 +40,16 @@ private theorem body_finish (M : Mont) (R : Preparation M) (K : Kernel) (p : Can
   · simp only [List.mem_singleton] at he; subst e
     exact hr.1
 
-theorem code_ct (M : Mont) (R : Preparation M) (K : Kernel) :
-    RelCT isa (Two CR) (VG.Impl.Ffdh.X86_64.ParameterCandidate.code M.mm R.code K.run) fun _ _ => True := by
+theorem code_ct (U : Muls) (R : Preparation) (K : Kernel) :
+    RelCT isa (Two CR) (VG.Impl.Ffdh.X86_64.ParameterCandidate.code U.mm R.code K.run) fun _ _ => True := by
   unfold VG.Impl.Ffdh.X86_64.ParameterCandidate.code
-  exact RelCT.seq (two_post (body_ct M R K) (body_finish M R K))
+  exact RelCT.seq (two_post (body_ct U R K) (body_finish U R K))
     (two_map finishPublic (fun _ _ h => h) finish_ct)
 
-theorem pc_constantTime (M : Mont) (R : Preparation M) (K : Kernel) :
+theorem pc_constantTime (U : Muls) (R : Preparation) (K : Kernel) :
     ConstantTime isa pcContract.pre pcContract.pub
-      (VG.Impl.Ffdh.X86_64.ParameterCandidate.code M.mm R.code K.run) := by
-  refine RelCT.constantTime ((code_ct M R K).mono
+      (VG.Impl.Ffdh.X86_64.ParameterCandidate.code U.mm R.code K.run) := by
+  refine RelCT.constantTime ((code_ct U R K).mono
     (fun s₁ s₂ ⟨h₁, h₂, hp⟩ => ⟨candidateOfState s₁, ⟨h₁, rfl⟩, h₂, ?_⟩) fun _ _ h => h)
   obtain ⟨hsp, hbytes, r0, r1, r2, r3, r4, r5, a1, a2⟩ := hp
   have hrand := ((List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 hbytes)

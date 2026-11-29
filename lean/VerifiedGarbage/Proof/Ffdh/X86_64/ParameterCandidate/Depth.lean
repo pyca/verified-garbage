@@ -24,17 +24,20 @@ private def codeWith (name : String) (mul : Nat → Nat → Nat → Prog isa) (r
   VG.Impl.Ffdh.X86_64.ParameterCandidate.code mul (VG.Impl.Ffdh.X86_64.ParameterCandidate.prepareCall name mul) round
 
 private theorem template_depth (name : String) (mul : Nat → Nat → Nat → Prog isa) (round : Prog isa)
-    (hm : ∀ o a b, (mul o a b).x86_64Depth = 0) (hr : round.x86_64Depth ≤ 128) :
+    (hm : ∀ o a b, (mul o a b).x86_64Depth ≤ 8) (hr : round.x86_64Depth ≤ 128) :
     (codeWith name mul round).x86_64Depth ≤ 128 := by
   unfold codeWith VG.Impl.Ffdh.X86_64.ParameterCandidate.code VG.Impl.Ffdh.X86_64.ParameterCandidate.body VG.Impl.Ffdh.X86_64.ParameterCandidate.testCandidate VG.Impl.Ffdh.X86_64.ParameterCandidate.candidateFilter VG.Impl.Ffdh.X86_64.ParameterCandidate.sieveQ VG.Impl.Ffdh.X86_64.ParameterCandidate.sieveP VG.Impl.Ffdh.X86_64.ParameterCandidate.testFirst VG.Impl.Ffdh.X86_64.ParameterCandidate.testQ VG.Impl.Ffdh.X86_64.ParameterCandidate.testP VG.Impl.Ffdh.X86_64.ParameterCandidate.phaseTest VG.Impl.Ffdh.X86_64.ParameterCandidate.modulusPolicy VG.Impl.Ffdh.X86_64.ParameterCandidate.rounds VG.Impl.Ffdh.X86_64.ParameterCandidate.roundBody VG.Impl.Ffdh.X86_64.ParameterCandidate.roundRun VG.Impl.Ffdh.X86_64.ParameterCandidate.witnessRound VG.Impl.Ffdh.X86_64.ParameterCandidate.prepareCall VG.Impl.Ffdh.X86_64.ParameterCandidate.prepareModulus VG.Impl.Ffdh.X86_64.ParameterCandidate.prepareR2 VG.Impl.Ffdh.X86_64.ParameterCandidate.prepareConstants R2Words.choice R2Words.fast R2Words.old VG.Impl.Bignum.X86_64.Public.R2Squares.run
     VG.Impl.Bignum.X86_64.Public.R2Squares.init VG.Impl.Bignum.X86_64.Public.R2Squares.next
   simp only [depth_seqs, Code.x86_64Depth, List.foldr_cons, List.foldr_nil]
-  simp only [hm, Nat.max_zero, Nat.zero_max, Nat.max_le]
+  simp only [Nat.max_zero, Nat.zero_max, Nat.max_le, ← Nat.le_sub_iff_add_le (show 8 ≤ 128 by decide)]
   and_intros
-  all_goals first | exact hr | decide +kernel
+  all_goals first | exact hr | exact Nat.le_trans (hm _ _ _) (by decide) | decide +kernel
 
 theorem candidateCode_depth (v : RoundImpl) : (candidateCode v).x86_64Depth ≤ 128 := by
-  apply template_depth _ _ _ v.arithDepth
+  apply template_depth _ _ _ (fun o a b => by
+    have h := v.mmSide o a b
+    simp only [X86_64.Scrub.calleeSide_eq, Bool.and_eq_true, decide_eq_true_eq] at h
+    exact h.1.1)
   change max 0 (max (v.code.x86_64Depth + 8) 0) ≤ 128
   simp only [Nat.zero_max, Nat.max_zero]
   have hd : v.code.x86_64Depth ≤ 120 := v.depth

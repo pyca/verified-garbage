@@ -46,7 +46,7 @@ theorem runStatus_bound (p : WitnessParams) (i checks : Nat) (sample : Option Na
     · split <;> omega_using []
     · omega_using []
 
-theorem roundRun_ok (M : Mont) (K : Kernel)
+theorem roundRun_ok (U : Muls) (K : Kernel)
     {p : WitnessParams} {rp : Addr} {used i checks : Nat} {sample : Option Nat} {bs : List Byte} {s : State}
     (h : DrawState p rp used bs s) (hroom : RoundRoom p rp bs s)
     (hi : word s.mem p.O (8 * oIndex) = BitVec.ofNat 64 i)
@@ -55,7 +55,7 @@ theorem roundRun_ok (M : Mont) (K : Kernel)
     (hsample : match sample with
       | none => word s.mem p.O (8 * oStatus) = 0
       | some a => word s.mem p.O (8 * oStatus) = 1 ∧ wv s.mem p.I (slot p.w aXm) p.w = a) :
-    WP isa (roundRun M.mm K.run) s fun t => DrawState p rp used bs t ∧
+    WP isa (roundRun U.mm K.run) s fun t => DrawState p rp used bs t ∧
       word t.mem p.O (8 * oStatus) = BitVec.ofNat 64 (runStatus p i checks sample) ∧
       word t.mem p.O (8 * oIndex) = BitVec.ofNat 64 (runIndex p i sample) ∧
       RoundSaved p s.mem t.mem ∧ RoundFrame p (s.gpr .rsp) s.mem t.mem ∧ Keep mmRegs s t := by
@@ -79,7 +79,7 @@ theorem roundRun_ok (M : Mont) (K : Kernel)
     have hu := h.same_mem hm k ((k.gpr (by decide)).trans h.ready.good.rdi)
     have hsp : u.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
     refine WP.ite false (by simp only [eval, hz, show ¬(1 : Nat) = 0 by decide, decide_false]) (by simp) (fun _ => ?_)
-    refine WP.seq (WP.mono (witnessRound_state_ok M K (a := a) hu (hroom.congr hsp)
+    refine WP.seq (WP.mono (witnessRound_state_ok U K (a := a) hu (hroom.congr hsp)
       (by rw [hm]; exact hsample.2)) fun v ⟨hv, hflag, hh, hf, kv⟩ => ?_)
     have hiv : word v.mem p.O (8 * oIndex) = BitVec.ofNat 64 i := by
       rw [hh _ (by decide), hm]; exact hi
@@ -116,13 +116,13 @@ def RoundStep (p : WitnessParams) (rp : Addr) (used : Nat) (bs : List Byte) (i c
     t.zf = some (decide (runStatus p i checks sample = 4)) ∧
     RoundSaved p s.mem t.mem ∧ RoundFrame p (s.gpr .rsp) s.mem t.mem ∧ Keep mmRegs s t
 
-theorem roundBody_ok (M : Mont) (K : Kernel)
+theorem roundBody_ok (U : Muls) (K : Kernel)
     {p : WitnessParams} {rp : Addr} {used i checks : Nat} {bs : List Byte} {s : State}
     (h : DrawState p rp used bs s) (hroom : RoundRoom p rp bs s)
     (hi : word s.mem p.O (8 * oIndex) = BitVec.ofNat 64 i)
     (hc : word s.mem p.O (8 * oChecks) = BitVec.ofNat 64 checks)
     (hi32 : i < 2 ^ 31) (hc32 : checks < 2 ^ 31) :
-    WP isa (roundBody M.mm K.run) s (RoundStep p rp used bs i checks s) := by
+    WP isa (roundBody U.mm K.run) s (RoundStep p rp used bs i checks s) := by
   unfold roundBody
   simp only [VG.Impl.Bignum.X86_64.seqs]
   refine WP.seq (WP.mono (drawWitness_ok h) fun u ⟨n, hn, hu, hres, _, hs, hf, k⟩ => ?_)
@@ -146,7 +146,7 @@ theorem roundBody_ok (M : Mont) (K : Kernel)
   have hcu : word u.mem p.O (8 * oChecks) = BitVec.ofNat 64 checks :=
     (hs _ (by decide) (by decide) (by decide) (by decide) (by decide)).trans hc
   have hsp : u.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
-  refine WP.seq (WP.mono (roundRun_ok M K hu (hroom.after_draw k (by decide) n) hiu hcu hi32 hc32 hsample)
+  refine WP.seq (WP.mono (roundRun_ok U K hu (hroom.after_draw k (by decide) n) hiu hcu hi32 hc32 hsample)
     fun v ⟨hv, hstatus, hindex, hs', hf', kv⟩ => ?_)
   have houter : Scr v p.O 256 := by
     simpa [off] using hv.scr.sub (o := 0) (n := 256) p.space_bounds.1 (by decide)
@@ -261,18 +261,18 @@ def RoundsPost (p : WitnessParams) (rp : Addr) (used : Nat) (bs : List Byte) (n 
 
 /-- The counter advances only on accepted passing witnesses, and the first
 composite witness or exhausted tape terminates the policy immediately. -/
-theorem roundsLoop_ok (M : Mont) (K : Kernel)
+theorem roundsLoop_ok (U : Muls) (K : Kernel)
     {p : WitnessParams} {rp : Addr} {used i checks n : Nat} {bs : List Byte} {s : State}
     (h : DrawState p rp used bs s) (hroom : RoundRoom p rp bs s)
     (hi : word s.mem p.O (8 * oIndex) = BitVec.ofNat 64 i)
     (hc : word s.mem p.O (8 * oChecks) = BitVec.ofNat 64 checks)
     (hpos : 0 < n) (hcount : i + n = checks) (hc32 : checks < 2 ^ 31) :
-    WP isa (.loop (roundBody M.mm K.run) .e) s (RoundsPost p rp used bs n s) := by
+    WP isa (.loop (roundBody U.mm K.run) .e) s (RoundsPost p rp used bs n s) := by
   induction n generalizing i rp used bs s with
   | zero => omega
   | succ n ih =>
     obtain ⟨trace, u, he, consumed, hcons, hu, hstatus, hindex, hrest, hz, hs, hf, k⟩ :=
-      roundBody_ok M K h hroom hi hc (by omega_using [hcount, hc32]) hc32
+      roundBody_ok U K h hroom hi hc (by omega_using [hcount, hc32]) hc32
     have hcu : word u.mem p.O (8 * oChecks) = BitVec.ofNat 64 checks :=
       (hs _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans hc
     cases hdraw : Spec.Ffdh.drawWitness p.N bs with
@@ -352,12 +352,12 @@ theorem roundInit_ok {p : WitnessParams} {rp : Addr} {used : Nat} {bs : List Byt
     h.ready.good.scr.ld (d := 8 * sLink) p.space_bounds.2.1, houter.st (d := 8 * oIndex) (by decide)]
   rfl
 
-theorem rounds_ok (M : Mont) (K : Kernel)
+theorem rounds_ok (U : Muls) (K : Kernel)
     {p : WitnessParams} {rp : Addr} {used checks : Nat} {bs : List Byte} {s : State}
     (h : DrawState p rp used bs s) (hroom : RoundRoom p rp bs s)
     (hc : word s.mem p.O (8 * oChecks) = BitVec.ofNat 64 checks)
     (hpos : 0 < checks) (hc32 : checks < 2 ^ 31) :
-    WP isa (rounds M.mm K.run) s (RoundsPost p rp used bs checks s) := by
+    WP isa (rounds U.mm K.run) s (RoundsPost p rp used bs checks s) := by
   unfold rounds
   refine WP.seq (WP.mono (roundInit_ok h) fun u ⟨hm, k⟩ => ?_)
   have hf : Frm p.O [(8 * oIndex, 8)] s.mem u.mem := by
@@ -378,7 +378,7 @@ theorem rounds_ok (M : Mont) (K : Kernel)
     exact hdrStore_hdr _ _ _ (by decide) hj (Ne.symm h18)
   have hfr : RoundFrame p (s.gpr .rsp) s.mem u.mem :=
     (DrawFrame.of_scr (InScr.of_frm hf (fun r hr => Nat.le_trans (hhi r hr) p.space_bounds.1))).round
-  refine WP.mono (roundsLoop_ok M K hu (hroom.congr hsp) hi hcu hpos (by omega_using []) hc32)
+  refine WP.mono (roundsLoop_ok U K hu (hroom.congr hsp) hi hcu hpos (by omega_using []) hc32)
     fun t ⟨consumed, hcons, ht, hr, hs', hf', kt⟩ => ?_
   rw [hsp] at hf'
   exact ⟨consumed, hcons, ht, hr, hs.trans hs', hfr.trans hf', (k.trans kt).mono (by decide)⟩
