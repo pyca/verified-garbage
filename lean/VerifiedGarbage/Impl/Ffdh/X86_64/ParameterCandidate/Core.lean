@@ -244,13 +244,13 @@ def sumByte : List Instr :=
 /-- ZF iff RAX is 1 and the last octet before R10, masked by `mask`, is 3. -/
 def lowByte (mask : Nat) : List Instr :=
   [.movzx8 .rdx { base := .r10, disp := -1 }, .alu .and .rdx (.imm (BitVec.ofNat 32 mask)),
-    .mov32 .rcx (.imm 0), .alu .cmp .rdx (.imm 3), .cmov .ne .rax (.reg .rcx), .alu .cmp .rax (.imm 1)]
+    .alu32 .xor .rcx (.reg .rcx), .alu .cmp .rdx (.imm 3), .cmov .ne .rax (.reg .rcx), .alu .cmp .rax (.imm 1)]
 
 /-- The generator's screen on p's octets in the output buffer, before any
 workspace is set up: their sum is p modulo 255 (256 ≡ 1), and the last
 octet gives p modulo 8. ZF means acceptance; it is `generatorCheck`'s. -/
 def byteScreen (vals : List Nat) (k : Nat) : Prog isa := .seq
-  (.block [.mov .r10 (.mem (hdr oOut)), .mov .rcx (.mem (hdr oLen)), .mov32 .rsi (.imm 0)])
+  (.block [.mov .r10 (.mem (hdr oOut)), .mov .rcx (.mem (hdr oLen)), .alu32 .xor .rsi (.reg .rsi)])
   (.seq (.loop (.block sumByte) .ne) (.block (reduce255 ++ memberFlag vals ++ lowByte (2 ^ k - 1))))
 
 /-- The requested generator's screen (`byteScreen`). -/
