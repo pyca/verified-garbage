@@ -31,7 +31,7 @@ jne 23b
 call {vg_sha512_compress2_avx512}
 .base64 "SYufYAUAAEmLr2gFAABNi6dwBQAATYuveAUAAE2Lt4AFAABNi7+IBQAAww=="
 .p2align 6"#,
-        vg_sha384_init_core = sym crate::ecdsa_brainpoolp256r1::vg_sha384_init_core::vg_sha384_init_core,
+        vg_sha384_init_core = sym crate::ecdsa_brainpoolp224r1::vg_sha384_init_core::vg_sha384_init_core,
         vg_sha512_compress2_avx512 = sym crate::sha512::vg_sha512_compress2_avx512::vg_sha512_compress2_avx512,
     )
 }

@@ -105,6 +105,15 @@ pub mod ct;
 pub mod dsa;
 
 #[rustfmt::skip]
+pub mod ec_brainpoolp224r1;
+
+#[rustfmt::skip]
+pub mod ec_brainpoolp224r1_compressed;
+
+#[rustfmt::skip]
+pub mod ec_brainpoolp224r1_validate;
+
+#[rustfmt::skip]
 pub mod ec_brainpoolp256r1;
 
 #[rustfmt::skip]
@@ -195,6 +204,9 @@ pub mod ec_secp256k1_compressed;
 pub mod ec_secp256k1_validate;
 
 #[rustfmt::skip]
+pub mod ecdh_brainpoolp224r1;
+
+#[rustfmt::skip]
 pub mod ecdh_brainpoolp256r1;
 
 #[rustfmt::skip]
@@ -223,6 +235,9 @@ pub mod ecdh_p521;
 
 #[rustfmt::skip]
 pub mod ecdh_secp256k1;
+
+#[rustfmt::skip]
+pub mod ecdsa_brainpoolp224r1;
 
 #[rustfmt::skip]
 pub mod ecdsa_brainpoolp256r1;
