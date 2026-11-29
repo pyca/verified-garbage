@@ -62,8 +62,16 @@ def noLens : Prog isa := .block [.mov32 .r10 (.imm 2048), .mov32 .r11 (.imm 0)]
 def putByte (b : Byte) : List Instr :=
   [.mov32 .rax (.imm (b.setWidth 32)), .store8 { base := .rdi } .rax, .alu .add .rdi (.imm 1)]
 
-/-- The bytes `bs` from `[rdi]` on. -/
-def putBytes (bs : List Byte) : List Instr := bs.flatMap putByte
+/-- Eight bytes to `[rdi]` as a little-endian word, and `rdi` past them. -/
+def putWord (b₀ b₁ b₂ b₃ b₄ b₅ b₆ b₇ : Byte) : List Instr :=
+  [.movImm64 .rax (b₇ ++ b₆ ++ b₅ ++ b₄ ++ b₃ ++ b₂ ++ b₁ ++ b₀), .store { base := .rdi } .rax,
+    .alu .add .rdi (.imm 8)]
+
+/-- The bytes `bs` from `[rdi]` on, in words and then a byte at a time. -/
+def putBytes : List Byte → List Instr
+  | b₀ :: b₁ :: b₂ :: b₃ :: b₄ :: b₅ :: b₆ :: b₇ :: bs => putWord b₀ b₁ b₂ b₃ b₄ b₅ b₆ b₇ ++ putBytes bs
+  | b :: bs => putByte b ++ putBytes bs
+  | [] => []
 
 /-- The hash's `DigestInfo` prefix from `[rdi]` on. -/
 def prefixBytes (h : Hash) : Prog isa := .block (putBytes h.prefix)

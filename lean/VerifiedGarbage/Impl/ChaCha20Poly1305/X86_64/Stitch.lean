@@ -140,6 +140,14 @@ def sround3V (j : Nat) : Prog isa :=
 
 end
 
+/-- `b`, or (`k`) a call of it as the function named `n`: code that the bodies
+of `seal` and `open` share. What the bodies run, which the proofs are about,
+is their code without the calls (`k` false, the default everywhere). -/
+abbrev lf (k : Bool) (n : String) (b : Prog isa) : Prog isa :=
+  match k with
+  | true => .call ("vg_chacha20_poly1305_" ++ n) b
+  | false => b
+
 /-- `r` then `a`, `rdi` times (at least once): the counter is `rdi`, which
 no round reads. -/
 def cntLoop (r : Prog isa) (a : List Instr) : Prog isa :=
@@ -148,17 +156,17 @@ def cntLoop (r : Prog isa) (a : List Instr) : Prog isa :=
 /-- `rdi` rounds `r4`, which absorb the four blocks at `rsi`, then eight
 rounds `r3`, which absorb three, `rsi` advanced past the blocks each
 absorbs. -/
-def absorbLoops (r4 r3 : Prog isa) : Prog isa :=
-  .seq (cntLoop r4 [.alu .add .rsi (.imm 64)])
-  (.seq (.block [.mov32 .rdi (.imm 8)]) (cntLoop r3 [.alu .add .rsi (.imm 48)]))
+def absorbLoops (r4 r3 : Prog isa) (k : Bool := false) (nm : String := "") : Prog isa :=
+  .seq (lf k ("rounds4_" ++ nm) (cntLoop r4 [.alu .add .rsi (.imm 64)]))
+  (.seq (.block [.mov32 .rdi (.imm 8)]) (lf k ("rounds3_" ++ nm) (cntLoop r3 [.alu .add .rsi (.imm 48)])))
 
 /-- Ten double rounds absorbing the `total pre` blocks at `rsi`: two of four
 blocks and eight of three; or (`pre`) one of four, eight of three and one,
 `r0`, of none. Then `rsi` is back at the blocks and `rdi` at the state
 (`buf - 64`). -/
-def rounds (r4 r3 r0 : Prog isa) (pre : Bool) : Prog isa :=
+def rounds (r4 r3 r0 : Prog isa) (pre : Bool) (k : Bool := false) (nm : String := "") : Prog isa :=
   .seq (.block [.mov32 .rdi (.imm (if pre then 1 else 2))])
-  (.seq (absorbLoops r4 r3)
+  (.seq (absorbLoops r4 r3 k nm)
   (.seq (if pre then r0 else .block [])
     (.block [.alu .sub .rsi (.imm (BitVec.ofNat 32 (16 * total pre))),
       .mov .rdi (.reg .rcx), .alu .sub .rdi (.imm 64)])))
@@ -173,9 +181,9 @@ def inV (c : Prog isa) : Prog isa :=
     .vmovdquLoad .l256 .xmm15 (at_ .rcx ChaCha20.X86_64.Avx2.rot16Off)]))
 
 /-- A chunk's ten double rounds, with `vprold` if `vl`. -/
-def sroundsFor (vl : Bool) (pre : Bool) : Prog isa :=
-  if vl then inV (rounds (sround4V 0) (sround3V 0) ChaCha20.X86_64.Avx2.doubleRoundV pre)
-  else rounds (sround4 0) (sround3 0) ChaCha20.X86_64.Avx2.doubleRound pre
+def sroundsFor (vl : Bool) (pre : Bool) (k : Bool := false) : Prog isa :=
+  if vl then inV (rounds (sround4V 0) (sround3V 0) ChaCha20.X86_64.Avx2.doubleRoundV pre k "avx512vl")
+  else rounds (sround4 0) (sround3 0) ChaCha20.X86_64.Avx2.doubleRound pre k "avx2"
 
 /-- The counter advanced by 8 and 512 bytes fewer left; `CF` is clear if at
 least 512 bytes remain. -/
@@ -185,22 +193,22 @@ def next : List Instr :=
    .alu .cmp .rdx (.imm 512)]
 
 /-- The first chunk, the kernel's (`rsi` stays at it), but for `next`. -/
-def firstMain (vl : Bool) : Prog isa :=
-  .seq (.block ChaCha20.X86_64.Avx2.setup)
-    (.seq (ChaCha20.X86_64.Avx2.roundsFor vl) (.block ChaCha20.X86_64.Avx2.finish))
+def firstMain (vl : Bool) (k : Bool := false) : Prog isa :=
+  .seq (lf k "setup" (.block ChaCha20.X86_64.Avx2.setup))
+    (.seq (ChaCha20.X86_64.Avx2.roundsFor vl) (lf k "finish" (.block ChaCha20.X86_64.Avx2.finish)))
 
-def firstChunk (vl : Bool) : Prog isa := .seq (firstMain vl) (.block next)
+def firstChunk (vl : Bool) (k : Bool := false) : Prog isa := .seq (firstMain vl k) (.block next)
 
 /-- A later chunk but for `next`: the 512 bytes at `rsi` (the chunk before)
 absorbed during the rounds, then the next 512 encrypted; or (`pre`) the 448
 bytes at `rsi` before the first chunk, then the first chunk. -/
-def chunkMain (vl pre : Bool) : Prog isa :=
-  .seq (.block ChaCha20.X86_64.Avx2.setup)
-    (.seq (sroundsFor vl pre)
-      (.block (([.alu .add .rsi (.imm (BitVec.ofNat 32 (16 * total pre)))] : List Instr) ++
-        ChaCha20.X86_64.Avx2.finish)))
+def chunkMain (vl pre : Bool) (k : Bool := false) : Prog isa :=
+  .seq (lf k "setup" (.block ChaCha20.X86_64.Avx2.setup))
+    (.seq (sroundsFor vl pre k)
+      (.seq (.block [.alu .add .rsi (.imm (BitVec.ofNat 32 (16 * total pre)))])
+        (lf k "finish" (.block ChaCha20.X86_64.Avx2.finish))))
 
-def chunk (vl pre : Bool) : Prog isa := .seq (chunkMain vl pre) (.block next)
+def chunk (vl pre : Bool) (k : Bool := false) : Prog isa := .seq (chunkMain vl pre k) (.block next)
 
 /-- `r12`–`r14` and the length stashed, the kernel's constants stored, and
 the key and the accumulator loaded from the Poly1305 state (`ctx + 448`,
@@ -251,9 +259,12 @@ def tround (two : Bool) (b : Nat) : List Instr :=
     h .xmm8 12 ++ (if b = 4 then piece 0 else []) ++ h .xmm9 7 ++ piece (b - 3) ++
       r 0x39 0x4e 0x93 ++ h .xmm8 12 ++ piece (b - 2) ++ h .xmm9 7 ++ piece (b - 1) ++ r 0x93 0x4e 0x39
 
+/-- One set or two, in the functions' names. -/
+def setName (two : Bool) : String := if two then "two" else "one"
+
 /-- The ten of them, absorbing `total pre` blocks. -/
-def trounds (two pre : Bool) : Prog isa :=
-  rounds (.block (tround two 4)) (.block (tround two 3)) (.block (tround two 0)) pre
+def trounds (two pre : Bool) (k : Bool := false) : Prog isa :=
+  rounds (.block (tround two 4)) (.block (tround two 3)) (.block (tround two 0)) pre k (setName two)
 
 /-- `Avx2Tail`'s lane increments and the masks stored in `buf` (as
 `vg_chacha20_xor_avx2` does), and its setup, with `buf` in `r9` meanwhile. -/
@@ -286,18 +297,22 @@ def tailB (two pre : Bool) : List Instr :=
 /-- The keystream of the bytes left computed into `buf` while the last chunk
 (or, `pre`, the 448 bytes before the first) is absorbed, and the registers
 restored. -/
-def tailAB (two pre : Bool) : Prog isa :=
-  .seq (.block (tailA two)) (.seq (trounds two pre) (.block (tailB two pre)))
+def tailAB (two pre : Bool) (k : Bool := false) : Prog isa :=
+  .seq (lf k ("setup_" ++ setName two) (.block (tailA two))) (.seq (trounds two pre k) (.block (tailB two pre)))
+
+/-- The `rdx` bytes (a public length; the `test` gives `xorBufX` flags computed
+from it) at `rbx` XORed with the keystream at `rsi`, and `rdx` 0 (nothing left
+to encrypt) with `buf` (`r9`) in `rcx`. -/
+def xorLast : Prog isa :=
+  .seq (.block [.alu .test .rdx (.reg .rdx)])
+  (.seq (xorBufX 5 .rbx)
+    (.block [.vop .vzeroupper, .mov .rcx (.reg .r9), .mov32 .rdx (.imm 0)]))
 
 /-- The bytes left (1 to 128, or 129 to 256 with `two`) encrypted, the last
 chunk (or, `pre`, the 448 bytes before the first) absorbed, and `rdx` 0
-(nothing left to encrypt) with `buf` in `rcx`. The `test` gives `xorBufX`
-flags computed from the length. -/
-def tailS (two pre : Bool) : Prog isa :=
-  .seq (tailAB two pre)
-  (.seq (.block [.alu .test .rdx (.reg .rdx)])
-  (.seq (xorBufX 5 .rbx)
-    (.block [.vop .vzeroupper, .mov .rcx (.reg .r9), .mov32 .rdx (.imm 0)])))
+(nothing left to encrypt) with `buf` in `rcx`. -/
+def tailS (two pre : Bool) (k : Bool := false) : Prog isa :=
+  .seq (tailAB two pre k) (lf k "xor_last" xorLast)
 
 /-- `n` bytes (not 1) of instructions that only write `r`, from what it
 held or 0: `mov r32, 0` (5 bytes, for `rax` to `rdi`), `mov r64, r64` (3)
@@ -338,9 +353,9 @@ def storeRow (off row : Nat) (xs : List XReg) : List Instr :=
 
 /-- The eight blocks' keystream stored at `buf + kOff` while the 512 bytes
 at `rsi` (the last chunk) are absorbed. -/
-def tailKMain (vl pre : Bool) : Prog isa :=
-  .seq (.block ChaCha20.X86_64.Avx2.setup)
-  (.seq (sroundsFor vl pre) (.block (ChaCha20.X86_64.Avx2.finishWith (storeRow kOff))))
+def tailKMain (vl pre : Bool) (k : Bool := false) : Prog isa :=
+  .seq (lf k "setup" (.block ChaCha20.X86_64.Avx2.setup))
+  (.seq (sroundsFor vl pre k) (lf k "finish_store" (.block (ChaCha20.X86_64.Avx2.finishWith (storeRow kOff)))))
 
 /-- `tailK`'s moves: `buf` into `r9`, the stored keystream into `rsi`, the
 bytes left into `rdx`. -/
@@ -349,34 +364,31 @@ def movK : List Instr :=
    .mov .rdx (.reg .rbp)]
 
 /-- `tailKMain`, then `leaveT` and `movK`: `tailK` but for the XOR. -/
-def tailKAB (vl pre : Bool) : Prog isa :=
-  .seq (tailKMain vl pre) (.block (leaveT pre ++ movK))
+def tailKAB (vl pre : Bool) (k : Bool := false) : Prog isa :=
+  .seq (tailKMain vl pre k) (.block (leaveT pre ++ movK))
 
 /-- `tailKAB`; then the bytes left encrypted from the stored keystream, as
 `tailS` does from `buf`. -/
-def tailKX (vl pre : Bool) : Prog isa :=
-  .seq (tailKAB vl pre)
-  (.seq (.block [.alu .test .rdx (.reg .rdx)])
-  (.seq (xorBufX 5 .rbx)
-    (.block [.vop .vzeroupper, .mov .rcx (.reg .r9), .mov32 .rdx (.imm 0)])))
+def tailKX (vl pre : Bool) (k : Bool := false) : Prog isa :=
+  .seq (tailKAB vl pre k) (lf k "xor_last" xorLast)
 
 /-- 257 to 448 bytes left: `tailKX`, padded (with `rax`, dead here) so that
 with the padding before `restT`'s comparison with 448 the code after it keeps
 its offsets modulo 32. -/
-def tailK (vl : Bool) : Prog isa :=
-  .seq (tailKX vl false) (.block (padIns .rax 29))
+def tailK (vl : Bool) (k : Bool := false) : Prog isa :=
+  .seq (tailKX vl false k) (.block (padIns .rax 29))
 
 /-- After the whole chunks: if 1 to 256 bytes are left, `tailS`; if 257 to
 448, `tailK`; otherwise `leave`. -/
-def restT (vl : Bool) : Prog isa :=
+def restT (vl : Bool) (k : Bool := false) : Prog isa :=
   .seq (.block [.mov .rdx (.mem (at_ .rcx lenOff)), .alu .sub .rdx (.imm 1), .alu .cmp .rdx (.imm 256)])
   (.ite .b
-    (.seq (.block [.alu .cmp .rdx (.imm 128)]) (.ite .b (tailS false false) (tailS true false)))
-    (.seq (.block (padIns .rax 19 ++ ([.alu .cmp .rdx (.imm 448)] : List Instr))) (.ite .b (tailK vl) (.block leave))))
+    (.seq (.block [.alu .cmp .rdx (.imm 128)]) (.ite .b (tailS false false k) (tailS true false k)))
+    (.seq (.block (padIns .rax 19 ++ ([.alu .cmp .rdx (.imm 448)] : List Instr))) (.ite .b (tailK vl k) (.block leave))))
 
 /-- The whole chunks after the first, and the rest. -/
-def rest (vl : Bool) : Prog isa :=
-  .seq (.ite .b (.block []) (.loop (chunk vl false) .ae)) (restT vl)
+def rest (vl : Bool) (k : Bool := false) : Prog isa :=
+  .seq (.ite .b (.block []) (.loop (chunk vl false k) .ae)) (restT vl k)
 
 /-- The name of `rest` as a function. -/
 def restName (vl : Bool) : String :=
@@ -384,23 +396,24 @@ def restName (vl : Bool) : String :=
 
 /-- The whole chunks of at least 512 bytes of data, and the rest if at most
 256 bytes, with `r` for all but the first chunk. -/
-def bulkWith (r : Prog isa) (vl : Bool) : Prog isa :=
-  .seq (.block enter) (.seq (firstChunk vl) r)
+def bulkWith (r : Prog isa) (vl : Bool) (k : Bool := false) : Prog isa :=
+  .seq (lf k "enter" (.block enter)) (.seq (firstChunk vl k) r)
 
 /-- As `bulkWith`, after the first 448 bytes are encrypted from the prologue's
 keystream (`rsi` at them): the first chunk absorbs them, and the rest is as
 `bulkWith`'s. -/
-def bulkPWith (r : Prog isa) (vl : Bool) : Prog isa :=
-  .seq (.block enter) (.seq (chunk vl true) r)
+def bulkPWith (r : Prog isa) (vl : Bool) (k : Bool := false) : Prog isa :=
+  .seq (lf k "enter" (.block enter)) (.seq (chunk vl true k) r)
 
 /-- `bulkWith` and `bulkPWith`, with `rest` inline: what they run, which the
 proofs are about. -/
 abbrev bulk (vl : Bool) : Prog isa := bulkWith (rest vl) vl
 abbrev bulkP (vl : Bool) : Prog isa := bulkPWith (rest vl) vl
 
-/-- `bulkWith` and `bulkPWith`, calling `rest`, a function they share. -/
-def bulkC (vl : Bool) : Prog isa := bulkWith (.call (restName vl) (rest vl)) vl
-def bulkPC (vl : Bool) : Prog isa := bulkPWith (.call (restName vl) (rest vl)) vl
+/-- `bulkWith` and `bulkPWith`, calling `rest` and the other functions they
+share. -/
+def bulkC (vl : Bool) : Prog isa := bulkWith (.call (restName vl) (rest vl true)) vl true
+def bulkPC (vl : Bool) : Prog isa := bulkPWith (.call (restName vl) (rest vl true)) vl true
 
 /-- The data and the ciphertext to absorb when there are no whole chunks:
 all of it. -/
@@ -415,11 +428,14 @@ def bigS (vl : Bool) : Prog isa :=
 /-- After `enter`, with no whole chunk after the first 448 bytes: the rest
 (1 to 512 bytes) encrypted while they are absorbed, by `tailS` (up to 128
 bytes, or 256 with two sets of blocks) or by `tailKX` (eight blocks). -/
-def tailP (vl : Bool) : Prog isa :=
+def tailP (vl : Bool) (k : Bool := false) : Prog isa :=
   .seq (.block [.mov .rdx (.mem (at_ .rcx lenOff)), .alu .sub .rdx (.imm 1), .alu .cmp .rdx (.imm 256)])
     (.ite .b
-      (.seq (.block [.alu .cmp .rdx (.imm 128)]) (.ite .b (tailS false true) (tailS true true)))
-      (tailKX vl true))
+      (.seq (.block [.alu .cmp .rdx (.imm 128)]) (.ite .b (tailS false true k) (tailS true true k)))
+      (tailKX vl true k))
+
+/-- `enter` and `tailP`, calling the functions they share. -/
+def tailPC (vl : Bool) : Prog isa := .seq (lf true "enter" (.block enter)) (tailP vl true)
 
 /-- More than `fold` bytes, the keystream of whose first `m` (448) the
 prologue computed: those by `cryptPre`, then the whole chunks after them by
@@ -428,7 +444,7 @@ prologue computed: those by `cryptPre`, then the whole chunks after them by
 def preS (x : ChaCha20.X86_64.Callee) : Prog isa :=
   .seq (cryptPre x.fold x.pass x.wide false)
   (.seq (.block [.mov .rsi (.reg .r14), .alu .cmp .rdx (.imm 513)])
-    (.ite .b (.seq (.block enter) (tailP x.vl)) (bulkPC x.vl)))
+    (.ite .b (tailPC x.vl) (bulkPC x.vl)))
 
 /-! ### `open`'s prologue
 

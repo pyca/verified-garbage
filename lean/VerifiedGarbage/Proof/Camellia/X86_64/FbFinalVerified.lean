@@ -2,6 +2,9 @@ module
 
 import VerifiedGarbage.Proof.Camellia.X86_64.ModeCore
 import VerifiedGarbage.Proof.Modes.X86_64.FbFinal
+public import VerifiedGarbage.Proof.Camellia.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Camellia.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Camellia.X86_64.FbVerified
 import VerifiedGarbage.Proof.Camellia.X86_64.FbFinalLit
 import VerifiedGarbage.Proof.Camellia.X86_64.ModesLit
@@ -179,14 +182,15 @@ theorem cfbEncryptFinalFrameSat_pre : ∃ s, (Proof.Camellia.cfbEncryptFinalCont
 
 /-- The final CFB128 encryption with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 cfbEncryptFinal)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 Shared.cfbEncryptFinal)
       (Spec.Camellia.cfbEncryptFinalContract X86_64.abi 3288) :=
   Proof.Camellia.cfbEncryptFinal_of_sk <|
-  X86_64.Verified.stackScratchWiped (sig := Spec.Camellia.cfbFinalSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Camellia.cfbFinalSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.cfbFinalPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.cfbEncryptFinalPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) cfbEncryptFinal_verified
-    (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
+    (bytes := 3280) (old := cfbEncryptFinal) (d := 0)
+    (by lit_decide) (by lit_decide) Shared.cfbEncryptFinal_inlineAll cfbEncryptFinal_verified
+    (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (by decide) (Proof.Camellia.cfbEncryptFinalPostOut_local _) cfbEncryptFinalFrameSat_pre
 
 theorem cfbDecryptFinal_ct : ConstantTime isa cfbDecFinalX86_64.pre cfbDecFinalX86_64.pub cfbDecryptFinal :=
@@ -208,14 +212,15 @@ theorem cfbDecryptFinalFrameSat_pre : ∃ s, (Proof.Camellia.cfbDecryptFinalCont
 
 /-- The final CFB128 decryption with its working space on the stack. -/
 theorem cfbDecryptFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 cfbDecryptFinal)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 Shared.cfbDecryptFinal)
       (Spec.Camellia.cfbDecryptFinalContract X86_64.abi 3288) :=
   Proof.Camellia.cfbDecryptFinal_of_sk <|
-  X86_64.Verified.stackScratchWiped (sig := Spec.Camellia.cfbFinalSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Camellia.cfbFinalSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.cfbFinalPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.cfbDecryptFinalPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) cfbDecryptFinal_verified
-    (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
+    (bytes := 3280) (old := cfbDecryptFinal) (d := 0)
+    (by lit_decide) (by lit_decide) Shared.cfbDecryptFinal_inlineAll cfbDecryptFinal_verified
+    (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (by decide) (Proof.Camellia.cfbDecryptFinalPostOut_local _) cfbDecryptFinalFrameSat_pre
 
 /-! ## OFB of a message's last piece -/
@@ -252,14 +257,15 @@ theorem ofbFinalFrameSat_pre : ∃ s, (Proof.Camellia.ofbFinalContractSk X86_64.
 
 /-- The final OFB function with its working space on the stack. -/
 theorem ofbFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 ofbFinal)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 Shared.ofbFinal)
       (Spec.Camellia.ofbFinalContract X86_64.abi 3288) :=
   Proof.Camellia.ofbFinal_of_sk <|
-  X86_64.Verified.stackScratchWiped (sig := Spec.Camellia.ofbFinalSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Camellia.ofbFinalSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.ofbFinalPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.ofbFinalPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) ofbFinal_verified
-    (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
+    (bytes := 3280) (old := ofbFinal) (d := 0)
+    (by lit_decide) (by lit_decide) Shared.ofbFinal_inlineAll ofbFinal_verified
+    (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (by decide) (Proof.Camellia.ofbFinalPostOut_local _) ofbFinalFrameSat_pre
 
 end VG.Proof.Camellia.X86_64

@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Seed.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Seed.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Seed.X86_64.ModeCore
 import VerifiedGarbage.Proof.Modes.X86_64.Fb
 import VerifiedGarbage.Proof.Modes.X86_64.CfbDec
@@ -331,33 +334,36 @@ theorem cfbDecrypt_verified :
 
 /-- OFB with its working space on the stack. -/
 theorem ofb_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 ofb)
-      (Spec.Seed.ofbContract X86_64.abi 1552) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Seed.ofbSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 (Shared.ofb Impl.Seed.X86_64.Shared.roundCall))
+      (Spec.Seed.ofbContract X86_64.abi 1560) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Seed.ofbSig) (nm := "scratch") (e := .u64)
     (n := 192) (post := Proof.Seed.ofbPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 1544) ofb_verified (by decide) (by decide) (by decide)
+    (bytes := 1544) (old := Shared.ofb id) (d := 1)
+    (by lit_decide) (by lit_decide) Shared.ofb_inlineAll (Verified.of_merge Shared.ofb_merge ofb_verified) (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Seed.ofbPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 /-- CFB128 encryption with its working space on the stack. -/
 theorem cfbEncrypt_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 cfbEncrypt)
-      (Spec.Seed.cfbEncryptContract X86_64.abi 1552) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Seed.cfbSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 (Shared.cfbEncrypt Impl.Seed.X86_64.Shared.roundCall))
+      (Spec.Seed.cfbEncryptContract X86_64.abi 1560) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Seed.cfbSig) (nm := "scratch") (e := .u64)
     (n := 192) (post := Proof.Seed.cfbEncPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 1544) cfbEncrypt_verified (by decide) (by decide) (by decide)
+    (bytes := 1544) (old := Shared.cfbEncrypt id) (d := 1)
+    (by lit_decide) (by lit_decide) Shared.cfbEncrypt_inlineAll (Verified.of_merge Shared.cfbEncrypt_merge cfbEncrypt_verified) (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Seed.cfbEncPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 /-- CFB128 decryption with its working space on the stack. -/
 theorem cfbDecrypt_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 cfbDecrypt)
-      (Spec.Seed.cfbDecryptContract X86_64.abi 1552) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Seed.cfbSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 (Shared.cfbDecrypt Impl.Seed.X86_64.Shared.roundCall))
+      (Spec.Seed.cfbDecryptContract X86_64.abi 1560) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Seed.cfbSig) (nm := "scratch") (e := .u64)
     (n := 192) (post := Proof.Seed.cfbDecPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 1544) cfbDecrypt_verified (by decide) (by decide) (by decide)
+    (bytes := 1544) (old := Shared.cfbDecrypt id) (d := 1)
+    (by lit_decide) (by lit_decide) Shared.cfbDecrypt_inlineAll (Verified.of_merge Shared.cfbDecrypt_merge cfbDecrypt_verified) (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Seed.cfbDecPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))

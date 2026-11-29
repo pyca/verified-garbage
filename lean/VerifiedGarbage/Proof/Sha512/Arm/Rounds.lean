@@ -1024,9 +1024,9 @@ private theorem count_eq {i j : Nat} (hi : i < 2 ^ 32) (hj : j < 2 ^ 32) :
 private theorem flagsOnly {s t : State} (h : Fupd s t) : Only [] s t :=
   ⟨fun r _ => congrFun h.gpr r, h.mem, h.rd, h.wr, h.sp⟩
 
-private theorem selectK_ok {t g lo n : Nat} (bound : g < 3) (hl : lo ≤ g) (hh : g ≤ lo + n)
+private theorem selectK_ok {t g lo n : Nat} (bound : g < 2) (hl : lo ≤ g) (hh : g ≤ lo + n)
     {s : State} (reg : s.gpr .r6 = BitVec.ofNat 32 g) :
-    WP isa (selectK t lo n) s fun u => Only [Z0, Z1] s u ∧ Pair u Z0 Z1 (Spec.Sha512.K (32 + 16 * g + t)) := by
+    WP isa (selectK t lo n) s fun u => Only [Z0, Z1] s u ∧ Pair u Z0 Z1 (Spec.Sha512.K (48 + 16 * g + t)) := by
   induction n generalizing s lo with
   | zero =>
     have eq : lo = g := by omega_using [hl, hh]
@@ -1036,7 +1036,7 @@ private theorem selectK_ok {t g lo n : Nat} (bound : g < 3) (hl : lo ≤ g) (hh 
   | succ n ih =>
     unfold selectK
     have enc : encodable (BitVec.ofNat 32 lo) = true :=
-      (by decide : ∀ j < 3, encodable (BitVec.ofNat 32 j) = true) lo (by omega_using [bound, hl])
+      (by decide : ∀ j < 2, encodable (BitVec.ofNat 32 j) = true) lo (by omega_using [bound, hl])
     refine WP.seq (wp_cmp (y := BitVec.ofNat 32 lo) (by simp only [Op2.eval, enc, ite_true])
       fun u o z => WP.block_nil ?_)
     have test : eval .eq u = some (decide (g = lo)) := by
@@ -1056,8 +1056,8 @@ private theorem RInv.moveCounter {st scr : BitVec 32} {H : HashValue} {M : Block
     fun r hr => (w.gpr r (fun hg => hr (List.mem_cons.mpr (.inl (List.mem_singleton.mp hg))))).trans (h.gpr r hr),
     w.rd.trans h.rd, w.wr.trans h.wr, w.sp.trans h.sp, w.mem ▸ h.frame⟩
 
-private theorem schedulePhase (i g : Nat) : schedule (32 + i) = schedule (32 + 16 * g + i) := by
-  simp only [schedule, show ¬32 + i < 16 by omega, show ¬32 + 16 * g + i < 16 by omega, ↓reduceIte]
+private theorem schedulePhase (i g : Nat) : schedule (48 + i) = schedule (48 + 16 * g + i) := by
+  simp only [schedule, show ¬48 + i < 16 by omega, show ¬48 + 16 * g + i < 16 by omega, ↓reduceIte]
   congr 1 <;> (simp only [wOff]; omega)
 
 private theorem schedule_ok {st scr bk : BitVec 32} {H : HashValue} {M : Block} {s₀ s : State} {t : Nat}
@@ -1089,7 +1089,7 @@ private theorem schedule_ok {st scr bk : BitVec 32} {H : HashValue} {M : Block} 
 private theorem literalRounds_ok {st scr bk : BitVec 32} {H : HashValue} {M : Block} {s₀ : State}
     (c₀ : Ctx st scr s₀) (hB : BlkCtx scr bk s₀) (hM : Raw bk M s₀.mem)
     (h0 : ∀ k (hk : k < 8), rd64 s₀.mem scr (8 * k) = H[k]) :
-    ∀ n ≤ 32, WP isa (literalRounds n) s₀ (RInv st scr H M s₀ n) := by
+    ∀ n ≤ 48, WP isa (literalRounds n) s₀ (RInv st scr H M s₀ n) := by
   intro n hn
   induction n with
   | zero =>
@@ -1107,9 +1107,9 @@ private theorem literalRounds_ok {st scr bk : BitVec 32} {H : HashValue} {M : Bl
 
 private theorem step_ok {st scr bk : BitVec 32} {H : HashValue} {M : Block} {s₀ s : State} {g i : Nat}
     (c₀ : Ctx st scr s₀) (hB : BlkCtx scr bk s₀) (hM : Raw bk M s₀.mem)
-    (hg : g < 3) (hi : i < 16) (hI : RInv st scr H M s₀ (32 + 16 * g + i) s)
+    (hg : g < 2) (hi : i < 16) (hI : RInv st scr H M s₀ (48 + 16 * g + i) s)
     (count : s.gpr .r6 = BitVec.ofNat 32 g) :
-    WP isa (sharedRound i) s fun u => RInv st scr H M s₀ (32 + 16 * g + i + 1) u ∧
+    WP isa (sharedRound i) s fun u => RInv st scr H M s₀ (48 + 16 * g + i + 1) u ∧
       u.gpr .r6 = BitVec.ofNat 32 g := by
   unfold sharedRound
   rw [schedulePhase i g]
@@ -1122,10 +1122,10 @@ private theorem step_ok {st scr bk : BitVec 32} {H : HashValue} {M : Block} {s�
 
 private theorem groupRounds_ok {st scr bk : BitVec 32} {H : HashValue} {M : Block} {s₀ s : State} {g i n : Nat}
     (c₀ : Ctx st scr s₀) (hB : BlkCtx scr bk s₀) (hM : Raw bk M s₀.mem)
-    (hg : g < 3) (hi : i + n = 16) (hI : RInv st scr H M s₀ (32 + 16 * g + i) s)
+    (hg : g < 2) (hi : i + n = 16) (hI : RInv st scr H M s₀ (48 + 16 * g + i) s)
     (count : s.gpr .r6 = BitVec.ofNat 32 g) :
-    WP isa (groupRounds i n) s fun u => RInv st scr H M s₀ (32 + 16 * (g + 1)) u ∧
-      u.gpr .r6 = BitVec.ofNat 32 (g + 1) ∧ eval .ne u = some (decide (g + 1 ≠ 3)) := by
+    WP isa (groupRounds i n) s fun u => RInv st scr H M s₀ (48 + 16 * (g + 1)) u ∧
+      u.gpr .r6 = BitVec.ofNat 32 (g + 1) ∧ eval .ne u = some (decide (g + 1 ≠ 2)) := by
   induction n generalizing s i with
   | zero =>
     unfold groupRounds
@@ -1136,10 +1136,10 @@ private theorem groupRounds_ok {st scr bk : BitVec 32} {H : HashValue} {M : Bloc
       ⟨fun r h => by rw [c.gpr, a.other _ (by simpa using h)],
         c.mem.trans a.mem, c.rd.trans a.rd, c.wr.trans a.wr, c.sp.trans a.sp⟩
     refine ⟨?_, by rw [c.gpr, next], ?_⟩
-    · simpa only [show 32 + 16 * g + i = 32 + 16 * (g + 1) by omega_using [hi]] using hI.moveCounter keep
-    · rw [eval_ne, z, next, show (3 : BitVec 32) = BitVec.ofNat 32 3 from rfl,
+    · simpa only [show 48 + 16 * g + i = 48 + 16 * (g + 1) by omega_using [hi]] using hI.moveCounter keep
+    · rw [eval_ne, z, next, show (2 : BitVec 32) = BitVec.ofNat 32 2 from rfl,
         count_eq (by omega_using [hg]) (by decide)]
-      by_cases h : g + 1 = 3 <;> simp [h]
+      by_cases h : g + 1 = 2 <;> simp [h]
   | succ n ih =>
     exact WP.seq (WP.mono (step_ok c₀ hB hM hg (by omega_using [hi]) hI count) fun u ⟨next, reg⟩ =>
       ih (by omega_using [hi]) (by simpa only [Nat.add_assoc] using next) reg)
@@ -1149,19 +1149,19 @@ theorem rounds_ok {st scr bk : BitVec 32} {H : HashValue} {M : Block} {s₀ : St
     (h0 : ∀ k (hk : k < 8), rd64 s₀.mem scr (8 * k) = H[k]) :
     WP isa rounds s₀ (RInv st scr H M s₀ 80) := by
   unfold rounds
-  refine WP.seq (WP.mono (literalRounds_ok c₀ hB hM h0 32 (by decide)) fun s₃₂ base => ?_)
+  refine WP.seq (WP.mono (literalRounds_ok c₀ hB hM h0 48 (by decide)) fun s₄₈ base => ?_)
   refine WP.seq (wp_mov rfl fun s a => WP.block_nil ?_)
   have init := base.moveCounter ⟨fun r h => a.other r (by simpa using h), a.mem, a.rd, a.wr, a.sp⟩
-  refine WP.loop (M := isa) (fun m u => ∃ g < 3, m = 3 - g ∧
-    RInv st scr H M s₀ (32 + 16 * g) u ∧ u.gpr .r6 = BitVec.ofNat 32 g)
-    ?_ 3 s ⟨0, by decide, rfl, init, a.gpr⟩
+  refine WP.loop (M := isa) (fun m u => ∃ g < 2, m = 2 - g ∧
+    RInv st scr H M s₀ (48 + 16 * g) u ∧ u.gpr .r6 = BitVec.ofNat 32 g)
+    ?_ 2 s ⟨0, by decide, rfl, init, a.gpr⟩
   rintro m u ⟨g, hg, hm, inv, counter⟩
   refine WP.mono (groupRounds_ok (H := H) (i := 0) (n := 16) c₀ hB hM hg (by decide)
     (by simpa only [Nat.add_zero] using inv) counter) fun v ⟨next, reg, test⟩ => ?_
   change isa.eval .ne v = _ at test
-  by_cases done : g + 1 = 3
+  by_cases done : g + 1 = 2
   · exact .inl ⟨by rw [test, done]; rfl, by simpa only [done] using next⟩
-  · exact .inr ⟨by rw [test, decide_eq_true done], 3 - (g + 1),
+  · exact .inr ⟨by rw [test, decide_eq_true done], 2 - (g + 1),
       by omega_using [hm, hg], g + 1, by omega_using [hg, done], rfl, next, reg⟩
 
 

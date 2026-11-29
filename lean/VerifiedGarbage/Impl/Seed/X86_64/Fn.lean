@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Seed.X86_64.ExpandKey
 public import VerifiedGarbage.Impl.Seed.X86_64.FbFinal
 public import VerifiedGarbage.Impl.Seed.X86_64.Modes
+public import VerifiedGarbage.Impl.Seed.X86_64.Shared
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 
 /-! # Seed on x86-64: the functions as emitted
@@ -30,52 +31,52 @@ def expandKey : Prog isa :=
 
 /-- `Spec.Seed.ecbEncryptApi`'s function as emitted. -/
 def ecbEncrypt : Prog isa :=
-  scrubSel .sse 0 1104 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 1096 .rcx 136 (Impl.Seed.X86_64.ecbCall .encrypt))
+  scrubSel .sse 0 1112 [(16, 1)]
+    (Impl.StackScratch.X86_64.withStackScratchWiped 1096 .rcx 136 (Impl.Seed.X86_64.Shared.blockCall Shared.roundCall .encrypt))
 
 /-- `Spec.Seed.ecbDecryptApi`'s function as emitted. -/
 def ecbDecrypt : Prog isa :=
-  scrubSel .sse 0 1104 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 1096 .rcx 136 (Impl.Seed.X86_64.ecbCall .decrypt))
+  scrubSel .sse 0 1112 [(16, 1)]
+    (Impl.StackScratch.X86_64.withStackScratchWiped 1096 .rcx 136 (Impl.Seed.X86_64.Shared.blockCall Shared.roundCall .decrypt))
 
 /-- `Spec.Seed.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncrypt : Prog isa :=
-  scrubSel .sse 0 1552 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 Impl.Seed.X86_64.cbcEncryptChained)
+  scrubSel .sse 0 1560 [(16, 1)]
+    (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 (Impl.Seed.X86_64.Shared.cbcEncryptChained Shared.roundCall))
 
 /-- `Spec.Seed.cbcDecryptChainedApi`'s function as emitted. -/
 def cbcDecrypt : Prog isa :=
-  scrubSel .sse 0 1552 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 Impl.Seed.X86_64.cbcDecryptChained)
+  scrubSel .sse 0 1560 [(16, 1)]
+    (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 (Impl.Seed.X86_64.Shared.cbcDecryptChained Shared.roundCall))
 
 /-- `Spec.Seed.cfbEncryptApi`'s function as emitted. -/
 def cfbEncrypt : Prog isa :=
-  scrubSel .sse 0 1552 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 Impl.Seed.X86_64.cfbEncrypt)
+  scrubSel .sse 0 1560 [(16, 1)]
+    (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 (Impl.Seed.X86_64.Shared.cfbEncrypt Shared.roundCall))
 
 /-- `Spec.Seed.cfbEncryptFinalApi`'s function as emitted. -/
 def cfbEncryptFinal : Prog isa :=
-  scrubSel .sse 0 1552 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 Impl.Seed.X86_64.cfbEncryptFinal)
+  scrubSel .sse 0 1560 [(16, 1)]
+    (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 (Impl.Seed.X86_64.Shared.cfbEncryptFinal Shared.roundCall))
 
 /-- `Spec.Seed.cfbDecryptApi`'s function as emitted. -/
 def cfbDecrypt : Prog isa :=
-  scrubSel .sse 0 1552 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 Impl.Seed.X86_64.cfbDecrypt)
+  scrubSel .sse 0 1560 [(16, 1)]
+    (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 (Impl.Seed.X86_64.Shared.cfbDecrypt Shared.roundCall))
 
 /-- `Spec.Seed.cfbDecryptFinalApi`'s function as emitted. -/
 def cfbDecryptFinal : Prog isa :=
-  scrubSel .sse 0 1552 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 Impl.Seed.X86_64.cfbDecryptFinal)
+  scrubSel .sse 0 1560 [(16, 1)]
+    (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 (Impl.Seed.X86_64.Shared.cfbDecryptFinal Shared.roundCall))
 
 /-- `Spec.Seed.ofbApi`'s function as emitted. -/
 def ofb : Prog isa :=
-  scrubSel .sse 0 1552 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 Impl.Seed.X86_64.ofb)
+  scrubSel .sse 0 1560 [(16, 1)]
+    (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 (Impl.Seed.X86_64.Shared.ofb Shared.roundCall))
 
 /-- `Spec.Seed.ofbFinalApi`'s function as emitted. -/
 def ofbFinal : Prog isa :=
-  scrubSel .sse 0 1552 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 Impl.Seed.X86_64.ofbFinal)
+  scrubSel .sse 0 1560 [(16, 1)]
+    (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 (Impl.Seed.X86_64.Shared.ofbFinal Shared.roundCall))
 
 end VG.Impl.Seed.X86_64.Fn

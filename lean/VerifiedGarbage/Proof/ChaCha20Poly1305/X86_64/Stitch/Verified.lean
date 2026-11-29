@@ -1,7 +1,7 @@
 module
 
-import VerifiedGarbage.Proof.Framework.X86_64.CallInlineRel
-meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineRel
+import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Stitch.Prologue
 import VerifiedGarbage.Proof.Framework.X86_64.Abi
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Stitch.Tail3O
@@ -98,30 +98,33 @@ theorem relCT_narrow {c : Prog isa} {Pr Pn : State → State → Prop} (W : Stat
   obtain ⟨rfl, -⟩ := Exec.det e₂ x₂
   exact ⟨(h _ _ _ _ _ _ hn en₁ en₂).1, trivial⟩
 
-/-- As `relCT_narrow`, for code that calls, proven for its inlined form `c'`
-(`RelCT.of_inline`). -/
-theorem relCT_called {c c' : Prog isa} (hc : c.InlineOk = true) (he : c.inline = c')
+/-- As `relCT_narrow`, for code that calls, proven for its inlined form `c'`. -/
+theorem relCT_called {c c' : Prog isa} (hc : c.InlineOkN 2 = true) (he : c.inlineAll = c')
     {Pr Pn : State → State → Prop} (W : State → List Region)
     (hw : ∀ s₁ s₂, Pr s₁ s₂ → Covers (W s₁) s₁.wr ∧ Covers (W s₂) s₂.wr ∧
       (∃ F, WP isa c' (s₁.withRegions [] (W s₁)) F) ∧ (∃ F, WP isa c' (s₂.withRegions [] (W s₂)) F) ∧
       Pn (s₁.withRegions [] (W s₁)) (s₂.withRegions [] (W s₂)))
-    (hd : ∀ s₁ s₂, Pr s₁ s₂ → (∀ r ∈ W s₁, r.Disjoint (hole (s₁.gpr .rsp))) ∧
-      (∀ r ∈ W s₂, r.Disjoint (hole (s₂.gpr .rsp))) ∧ s₁.gpr .rsp = s₂.gpr .rsp)
+    (hd : ∀ s₁ s₂, Pr s₁ s₂ → (∀ r ∈ W s₁, r.Disjoint (holeN (s₁.gpr .rsp) 2)) ∧
+      (∀ r ∈ W s₂, r.Disjoint (holeN (s₂.gpr .rsp) 2)) ∧ s₁.gpr .rsp = s₂.gpr .rsp)
     (h : RelCT isa Pn c' fun _ _ => True) : RelCT isa Pr c fun _ _ => True := by
   subst he
-  have clear : ∀ {s : State} {w : List Region}, (∀ r ∈ w, r.Disjoint (hole (s.gpr .rsp))) →
-      Clear (hole ((s.withRegions [] w).gpr .rsp)) (s.withRegions [] w) := fun h r hr => by
+  have clear : ∀ {s : State} {w : List Region}, (∀ r ∈ w, r.Disjoint (holeN (s.gpr .rsp) 2)) →
+      Clear (holeN ((s.withRegions [] w).gpr .rsp) 2) (s.withRegions [] w) := fun h r hr => by
     rw [State.withRegions_rd, State.withRegions_wr, List.nil_append] at hr
     rw [State.withRegions_gpr]; exact h r hr
-  refine relCT_narrow (Pn := fun a b => Pn a b ∧ (∃ F, WP isa c.inline a F) ∧ (∃ F, WP isa c.inline b F) ∧
-    Clear (hole (a.gpr .rsp)) a ∧ Clear (hole (b.gpr .rsp)) b ∧ a.gpr .rsp = b.gpr .rsp) W (fun s₁ s₂ hp => ?_)
-    (RelCT.of_inline hc (fun _ _ ⟨_, ⟨_, t₁, u₁, e₁, _⟩, ⟨_, t₂, u₂, e₂, _⟩, _⟩ => ⟨⟨t₁, u₁, e₁⟩, t₂, u₂, e₂⟩)
-      (fun _ _ ⟨_, _, _, a, b, _⟩ => ⟨a, b⟩) (fun _ _ ⟨_, _, _, _, _, e⟩ => e) (h.mono (fun _ _ p => p.1) fun _ _ t => t))
-  obtain ⟨w₁, w₂, x₁, x₂, p⟩ := hw _ _ hp
+  intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
+  obtain ⟨w₁, w₂, ⟨_, u₁, n₁, en₁, -⟩, ⟨_, u₂, n₂, en₂, -⟩, hn⟩ := hw _ _ hp
   obtain ⟨d₁, d₂, e⟩ := hd _ _ hp
-  obtain ⟨_, f₁⟩ := id x₁
-  obtain ⟨_, f₂⟩ := id x₂
-  exact ⟨w₁, w₂, ⟨_, WP.of_inline hc (clear d₁) f₁⟩, ⟨_, WP.of_inline hc (clear d₂) f₂⟩, p, x₁, x₂, clear d₁, clear d₂, e⟩
+  obtain ⟨_, _, ta₁, a₁, _, l₁⟩ := Exec.of_inlineAll hc (by decide) en₁ (clear d₁)
+  obtain ⟨_, _, ta₂, a₂, _, l₂⟩ := Exec.of_inlineAll hc (by decide) en₂ (clear d₂)
+  obtain ⟨x₁, -⟩ := regionModel.inline (s := s₁) (r := []) (w := W s₁) a₁ (Covers.right w₁) w₁
+  obtain ⟨x₂, -⟩ := regionModel.inline (s := s₂) (r := []) (w := W s₂) a₂ (Covers.right w₂) w₂
+  obtain ⟨rfl, -⟩ := Exec.det e₁ x₁
+  obtain ⟨rfl, -⟩ := Exec.det e₂ x₂
+  have ht := (h _ _ _ _ _ _ hn en₁ en₂).1
+  subst ht
+  rw [State.withRegions_gpr, e, ← State.withRegions_gpr s₂ [] (W s₂)] at l₁
+  exact ⟨l₁.unique (l₂.congr (fun _ h => absurd h List.not_mem_nil) hc), trivial⟩
 
 /-- As `relCT_narrow`, with the regions `R` read too. -/
 theorem relCT_narrowR {c : Prog isa} {Pr Pn : State → State → Prop} (R W : State → List Region)
@@ -1315,15 +1318,18 @@ theorem preS_rel :
     · refine RelCT.of_false fun s₁ s₂ ⟨⟨h₁, _⟩, hb⟩ => ?_
       simp only [eval, h₁.2.2.2.2.2.2.1, Option.some.injEq, decide_eq_true_eq] at hb
       exact hc hb
-    refine (relCT_narrow (c := .seq (.block enter) (tailP v.callee.vl))
-      (fun _ => bulkWr (cx s₀) (dp s₀) (L s₀)) (fun s₁ s₂ ⟨⟨h₁, h₂⟩, _⟩ => ?_)
+    refine (relCT_called (tailPC_ok v.callee.vl) (tailPC_inline _)
+      (fun _ => bulkWr (cx s₀) (dp s₀) (L s₀)) (fun s₁ s₂ ⟨⟨h₁, h₂⟩, _⟩ => ?_) (fun s₁ s₂ ⟨⟨h₁, h₂⟩, _⟩ => ?_)
       (tailPS_rel hl (s₀.gpr .rsp) v.callee.vl (by omega) (by omega_using [hc]))).mono (fun _ _ h => h) fun _ _ h => h
-    have B₁ := h₁.bpp
-    obtain B₂ := b₂ h₂
-    obtain ⟨-, wr₁, rsi₁, rdx₁, rcx₁, -, k₁, m₁, r₁⟩ := id B₁
-    obtain ⟨-, wr₂, rsi₂, rdx₂, rcx₂, -, k₂, m₂, r₂⟩ := id B₂
-    exact ⟨cov h₁, cov' h₂, ⟨_, tailPS_ok _ hl (by omega) (by omega_using [hc]) wr₁ rsi₁ rdx₁ rcx₁ r₁⟩,
-      ⟨_, tailPS_ok _ hl (by omega) (by omega_using [hc]) wr₂ rsi₂ rdx₂ rcx₂ r₂⟩, B₁, B₂⟩
+    · have B₁ := h₁.bpp
+      obtain B₂ := b₂ h₂
+      obtain ⟨-, wr₁, rsi₁, rdx₁, rcx₁, -, k₁, m₁, r₁⟩ := id B₁
+      obtain ⟨-, wr₂, rsi₂, rdx₂, rcx₂, -, k₂, m₂, r₂⟩ := id B₂
+      exact ⟨cov h₁, cov' h₂, ⟨_, tailPS_ok _ hl (by omega) (by omega_using [hc]) wr₁ rsi₁ rdx₁ rcx₁ r₁⟩,
+        ⟨_, tailPS_ok _ hl (by omega) (by omega_using [hc]) wr₂ rsi₂ rdx₂ rcx₂ r₂⟩, B₁, B₂⟩
+    · have e₁ : s₁.gpr .rsp = s₀.gpr .rsp := h₁.2.2.2.1
+      have e₂ : s₂.gpr .rsp = s₀.gpr .rsp := h₂.2.2.2.1.trans p7.symm
+      exact ⟨by rw [e₁]; exact bulk_clear hp, by rw [e₂]; exact bulk_clear hp, e₁.trans e₂.symm⟩
   · -- The whole chunks after the 448 bytes.
     by_cases hc : L s₀ - 448 < 513
     · refine RelCT.of_false fun s₁ s₂ ⟨⟨h₁, _⟩, hb⟩ => ?_
@@ -1896,7 +1902,7 @@ theorem bulkPC_spSafe (vl : Bool) : (bulkPC vl).all (fun i => !X86_64.isa.writes
 theorem bigS_spSafe (vl : Bool) : (bigS vl).all (fun i => !X86_64.isa.writesSp i) = true := by
   cases vl <;> exact Code.all_of_spTest (by lit_decide)
 
-theorem tailP_spSafe (vl : Bool) : (tailP vl).all (fun i => !X86_64.isa.writesSp i) = true := by
+theorem tailPC_spSafe (vl : Bool) : (tailPC vl).all (fun i => !X86_64.isa.writesSp i) = true := by
   cases vl <;> exact Code.all_of_spTest (by lit_decide)
 
 /-- As `seal_spSafe`, with the stitched loops' checks above. -/
@@ -1907,7 +1913,7 @@ theorem sealS_spSafe (v : Proof.ChaCha20.X86_64.XorImpl) (hv : v.poly = .avx2) :
   obtain hb := blocks_spSafe v.poly
   obtain h₁ := bigS_spSafe v.callee.vl
   obtain h₂ := bulkPC_spSafe v.callee.vl
-  obtain h₃ := tailP_spSafe v.callee.vl
+  obtain h₃ := tailPC_spSafe v.callee.vl
   generalize hP : (fun i => !X86_64.isa.writesSp i) = P at hc hb h₁ h₂ h₃ ⊢
   rw [hv] at hb ⊢
   simp only [Impl.ChaCha20.X86_64.Callee.inPlace, dataCopy, sealStitched, prologue, cryptS, preS, Code.all, hc, hb, h₁, h₂, h₃, hf, hw,
@@ -1933,14 +1939,14 @@ theorem sealS_verified (v : Proof.ChaCha20.X86_64.XorImpl) (hv : v.poly = .avx2)
       X86_64.stackArgAddr, List.getD, List.range, List.range.loop, VG.X86_64.below, X86_64.argRegs]
       [sealSat] using sealSat)
 
-theorem bigS_xdepth (vl : Bool) : (bigS vl).x86_64Depth = 8 := by cases vl <;> lit_decide
-theorem bulkPC_xdepth (vl : Bool) : (bulkPC vl).x86_64Depth = 8 := by cases vl <;> lit_decide
+theorem bigS_xdepth (vl : Bool) : (bigS vl).x86_64Depth = 16 := by cases vl <;> lit_decide
+theorem bulkPC_xdepth (vl : Bool) : (bulkPC vl).x86_64Depth = 16 := by cases vl <;> lit_decide
 theorem twoKs_xdepth (vl : Bool) : (twoKs vl).x86_64Depth = 0 := by cases vl <;> lit_decide
 
 theorem twoKsB_xdepth (vl : Bool) : (twoKsB vl).x86_64Depth = 0 := by cases vl <;> lit_decide
 
 theorem fourKs_xdepth (vl : Bool) : (fourKs vl).x86_64Depth = 0 := by cases vl <;> lit_decide
-theorem tailP_xdepth (vl : Bool) : (tailP vl).x86_64Depth = 0 := by cases vl <;> lit_decide
+theorem tailPC_xdepth (vl : Bool) : (tailPC vl).x86_64Depth = 8 := by cases vl <;> lit_decide
 
 theorem sealS_xdepth (v : Proof.ChaCha20.X86_64.XorImpl) :
     (sealStitched { v.callee with pass := 512 } v.poly).x86_64Depth ≤ 24 := by
@@ -1950,7 +1956,7 @@ theorem sealS_xdepth (v : Proof.ChaCha20.X86_64.XorImpl) :
   obtain ha := padSite_xdepth (dataCopy v.poly) v.poly .rbx .rbp
   simp only [Impl.ChaCha20.X86_64.Callee.inPlace, sealStitched, prologue, prologueA, prologueB, zeroKs, macPad, macPadLengths, Code.iteCold, wholeBlocks,
     padRest, padCopy, padTail, cryptS, wipeL_xdepth, preS, cryptPre, xorKs, Bool.cond_false, absorbLengths, finalizeTag, finalizeWith, Code.x86_64Depth, xorBuf_xdepth,
-    foldM_xdepth, init_xdepth, finalize_xdepth, bigS_xdepth, bulkPC_xdepth, tailP_xdepth, Nat.max_le] at hc ha ⊢
+    foldM_xdepth, init_xdepth, finalize_xdepth, bigS_xdepth, bulkPC_xdepth, tailPC_xdepth, Nat.max_le] at hc ha ⊢
   omega_arith
 
 theorem sealS_framed (v : Proof.ChaCha20.X86_64.XorImpl) (hv : v.poly = .avx2) :

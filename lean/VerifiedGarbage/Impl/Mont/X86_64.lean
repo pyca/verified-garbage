@@ -340,24 +340,27 @@ def roundX (M : Mod) (a b i : Nat) : List Instr :=
 /-- Round `i` of `mul o a b`. -/
 def round (M : Mod) (a b i : Nat) : List Instr := if M.adx then roundX M a b i else roundM M a b i
 
-/-- `[tmp + d] = ts - [mo + d]`, word by word, with `op` (`sub`, then
-`sbb`) on the first word, through `rax`. -/
-def diffs (op : AluOp) : List Reg → Nat → Nat → List Instr
-  | [], _, _ => []
-  | t :: ts, mo, tmp => ([.mov .rax (.reg t), .alu op .rax (.mem (sc mo)), .store (sc tmp) .rax] : List Instr) ++
-    diffs .sbb ts (mo + 8) (tmp + 8)
+/-- `ts op= [b]`, word by word, with `op` on the first word and `op'` on the
+others (`add` and `adc`, `sub` and `sbb`). -/
+def chain (op op' : AluOp) : List Reg → Nat → List Instr
+  | [], _ => []
+  | t :: ts, b => .alu op t (.mem (sc b)) :: chain op' op' ts (b + 8)
 
-/-- Replace `ts` by `[tmp]` when the subtraction did not borrow, preserving
+/-- `[o] = ts`. -/
+def stores : List Reg → Nat → List Instr
+  | [], _ => []
+  | t :: ts, o => .store (sc o) t :: stores ts (o + 8)
+
+/-- Replace `ts` by `[tmp]` when the subtraction borrowed, preserving
 its carry flag across all words. -/
 def selects : List Reg → Nat → List Instr
   | [], _ => []
-  | t :: ts, tmp => ([.cmov .ae t (.mem (sc tmp))] : List Instr) ++ selects ts (tmp + 8)
+  | t :: ts, tmp => ([.cmov .b t (.mem (sc tmp))] : List Instr) ++ selects ts (tmp + 8)
 
-/-- `ts` (and the top word `top`), below `2m`, reduced modulo `m`: the
-difference with `m` is computed into `[tmp]`; its final borrow selects it. -/
+/-- `ts` (and the top word `top`), below `2m`, reduced modulo `m`: kept in
+`[tmp]`, `m` subtracted in registers, and moved back if that borrowed. -/
 def csubM (M : Mod) (ts : List Reg) (top : Reg) : List Instr :=
-  diffs .sub ts M.mo M.tmp ++
-  ([.mov .rax (.reg top), .alu .sbb .rax (.imm 0)] : List Instr) ++ selects ts M.tmp
+  stores ts M.tmp ++ chain .sub .sbb ts M.mo ++ ([.alu .sbb top (.imm 0)] : List Instr) ++ selects ts M.tmp
 
 /-- The registers `csubC` computes the difference in. -/
 def cregs : List Reg := [.rax, .rcx, .rdx, .rbp]
@@ -378,12 +381,6 @@ def cmovs : List Reg → List Reg → List Instr
 borrow. -/
 def csubC (M : Mod) (ts : List Reg) (top : Reg) : List Instr :=
   diffsC .sub ts cregs M.mo ++ ([.alu .sbb top (.imm 0)] : List Instr) ++ cmovs ts cregs
-
-/-- `ts op= [b]`, word by word, with `op` on the first word and `op'` on the
-others (`add` and `adc`, `sub` and `sbb`). -/
-def chain (op op' : AluOp) : List Reg → Nat → List Instr
-  | [], _ => []
-  | t :: ts, b => .alu op t (.mem (sc b)) :: chain op' op' ts (b + 8)
 
 /-- P-384's `p` masked by `rax` (all ones or zero): its words but the three
 all-ones ones, which are `rax`, in `rcx` (`2³² - 1`), `rdx` (`2⁶⁴ - 2³²`) and
@@ -421,11 +418,6 @@ def csubR (ts : List Reg) (top : Reg) : List Instr :=
 for at most four words, by `csubS` for P-384's `p`, else by `csubM`. -/
 def csub (M : Mod) (ts : List Reg) (top : Reg) : List Instr :=
   if ts.length ≤ 4 then csubC M ts top else if M.sparse then csubS M ts top else csubM M ts top
-
-/-- `[o] = ts`. -/
-def stores : List Reg → Nat → List Instr
-  | [], _ => []
-  | t :: ts, o => .store (sc o) t :: stores ts (o + 8)
 
 /-- `ts = [a]`. -/
 def loads : List Reg → Nat → List Instr
@@ -679,7 +671,7 @@ def mulR (M : Mod) (o a b : Nat) : List Instr :=
 
 /-- The low words and the top word of the sums and differences. -/
 def low (n : Nat) : List Reg := (acc n).take n
-def top (n : Nat) : Reg := (acc n).getD n .r8
+def top (n : Nat) : Reg := (acc n).getD n .rcx
 
 /-- `[o] = [a] + [b] mod m`, in registers. -/
 def addR (M : Mod) (o a b : Nat) : List Instr :=
@@ -1141,7 +1133,7 @@ def mul (M : Mod) (o a b : Nat) : List Instr :=
 
 /-- `[o] = [a] + [b] mod m`. -/
 def add (M : Mod) (o a b : Nat) : List Instr :=
-  if M.n < 7 then addR M o a b
+  if M.n ≤ 8 then addR M o a b
   else if M.red = .friendly p521Ws then (if a = b then dblMer o a else addMer o a b)
   else addW M o a b
 
@@ -1155,6 +1147,6 @@ register-only masked modulus; other backends retain their existing subtraction. 
 def sub (M : Mod) (o a b : Nat) : List Instr :=
   if M.adx ∧ M.red = .friendly p256Ws then sub256 o a b
   else if M.sparse ∧ M.n = 6 then sub384 o a b
-  else if M.n < 7 then subR M o a b else if M.red = .friendly p521Ws then subMer o a b else subW M o a b
+  else if M.n ≤ 8 then subR M o a b else if M.red = .friendly p521Ws then subMer o a b else subW M o a b
 
 end VG.Impl.Mont.X86_64

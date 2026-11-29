@@ -154,13 +154,13 @@ theorem code_stores {M : Mod} (hn : M.n=4) (op : FOp) :
     simp only [ForwardField.code,outputRegs,FOp.out]
     split
     · exact ⟨_,rfl⟩
-    · simp only [opCode,add,hn,show 4<7 from by decide,↓reduceIte,addR]
+    · simp only [opCode,add,hn,show 4≤8 from by decide,↓reduceIte,addR]
       exact ⟨_,rfl⟩
   | sub o a b =>
     simp only [ForwardField.code,opCode,sub,outputRegs,FOp.out]
     split
     · exact ⟨_,rfl⟩
-    · simp only [hn,show 4<7 from by decide,Nat.reduceEqDiff,and_false,↓reduceIte,subR]
+    · simp only [hn,show 4≤8 from by decide,Nat.reduceEqDiff,and_false,↓reduceIte,subR]
       exact ⟨_,rfl⟩
 
 theorem outputRegs_length {M : Mod} (hn : M.n=4) (op : FOp) :

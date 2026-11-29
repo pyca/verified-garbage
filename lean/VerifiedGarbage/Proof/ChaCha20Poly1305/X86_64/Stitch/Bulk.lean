@@ -1087,7 +1087,7 @@ theorem chunkMain_ok (vl pre : Bool) {R0 R1 : BitVec 64} (hk : Key R0 R1) {X : N
   refine WP.seq (WP.mono (sroundsFor_ok hk (by rw [g₁, hrcx]) (by rw [wr₁]; exact hb) vl pre (T := 32) ht
     (Nat.le_refl 32) (by rw [g₁, hrsi]) (by rw [g₁, hrdi, hsb]) (by rw [rd₁, wr₁]; exact hin) c₁.m8
     ⟨c₁.lo16, c₁.hi16⟩ dqs h0) fun s₂ h₂ => ?_)
-  refine WP.block_append (WP.mono (addRsiP_ok pre s₂) fun s₃ ⟨rsi₃, g₃, x₃, y₃, m₃, rd₃, wr₃⟩ => ?_)
+  refine WP.seq (WP.mono (addRsiP_ok pre s₂) fun s₃ ⟨rsi₃, g₃, x₃, y₃, m₃, rd₃, wr₃⟩ => ?_)
   have gk : ∀ r, r ∉ absorbRegs → r ≠ .rsi → s₃.gpr r = s.gpr r := fun r hr hs => by
     rw [g₃ r hs, h₂.gpr r hr, g₁]
   have rsi₃' : s₃.gpr .rsi = q + tot pre := by rw [rsi₃, h₂.gpr _ (by decide), g₁, hrsi]
