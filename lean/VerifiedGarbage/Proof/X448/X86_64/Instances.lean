@@ -22,7 +22,7 @@ def code : Impl.Ed448.X86_64.FieldVariant → Prog X86_64.isa
   | .adx => Impl.X448.X86_64.x448Adx
 
 theorem code_verified (v : Impl.Ed448.X86_64.FieldVariant) :
-    Verified X86_64.target (code v) (Proof.X448.x448Contract X86_64.abi 8) := by
+    Verified X86_64.target (code v) (Proof.X448.x448Contract X86_64.abi 16) := by
   cases v
   · exact x448_verified
   · exact x448Adx_verified
@@ -33,7 +33,7 @@ def codeBase : Impl.Ed448.X86_64.FieldVariant → Prog X86_64.isa
   | .adx => Impl.X448.X86_64.x448BaseAdx
 
 theorem codeBase_verified (v : Impl.Ed448.X86_64.FieldVariant) :
-    Verified X86_64.target (codeBase v) (Spec.X448.x448BaseContract X86_64.abi 8) := by
+    Verified X86_64.target (codeBase v) (Spec.X448.x448BaseContract X86_64.abi 16) := by
   cases v
   · exact x448Base_verified
   · exact x448BaseAdx_verified
