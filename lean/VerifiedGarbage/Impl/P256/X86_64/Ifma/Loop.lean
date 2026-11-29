@@ -63,7 +63,7 @@ def signPtr (neg : Bool) : List Instr :=
 def entryG (c : Joint.Cfg) : List Instr := Joint.fixedAddress c.K.M.n c.tsym
 
 /-- The entry in `ymm20`–`ymm29` added to the accumulator, or the accumulator set to it if it is the
-first (`r11` zero). -/
+first (`r11` zero). Each kind of digit ends with it (`add`, below: it or a call of it). -/
 def addOrSet : Prog isa :=
   .seq (.block [.alu .test .r11 (.reg .r11)])
     (.ite .e (.block (setPieces.flatten ++ [.mov32 .r11 (.imm 1)])) (.block addPieces.flatten))
@@ -102,33 +102,33 @@ def entryT : List Instr :=
     .alu .add .rcx (.imm (BitVec.ofNat 32 (TOFF - 100))), .mov .rdx (.reg .rcx), .alu .add .rdx (.imm 96)]
 
 /-- The multiple of `Q` of the digit in `r8`, which is not zero, added, from its limbs. -/
-def qBody : Prog isa :=
+def qBody (add : Prog isa := addOrSet) : Prog isa :=
   .seq (.block [.alu .cmp .r8 (.imm 128)]) <|
   .seq (.ite .b (.block (signPtr false))
     (.block ([.mov32 .rax (.imm 256), .alu .sub .rax (.reg .r8), .mov .r8 (.reg .rax)] ++ signPtr true))) <|
   .seq (.seq (.block (entryT ++ loadAPieces.flatten)) (.block ([.alu .add .rdx (.imm 64)] ++ loadBPieces.flatten)))
-    addOrSet
+    add
 
 /-- A digit of `Q`'s scalar: one byte, a signed odd magnitude below 16 or zero. -/
-def qPass (c : Joint.Cfg) : Prog isa :=
-  .seq (.block (Naf.digitRead c.K)) (.ite .e (.block []) qBody)
+def qPass (c : Joint.Cfg) (add : Prog isa := addOrSet) : Prog isa :=
+  .seq (.block (Naf.digitRead c.K)) (.ite .e (.block []) (qBody add))
 
 /-- The multiple of the generator of the digit in `r8`, which is not zero, added. -/
-def gBody (c : Joint.Cfg) : Prog isa :=
+def gBody (c : Joint.Cfg) (add : Prog isa := addOrSet) : Prog isa :=
   .seq (.block [.alu .cmp .r8 (.imm 256)]) <|
   .seq (.ite .b (.block (signPtr false))
     (.block ([.mov32 .rax (.imm 65536), .alu .sub .rax (.reg .r8), .mov .r8 (.reg .rax)] ++ signPtr true))) <|
-  .seq (.block (entryG c ++ convGPieces.flatten)) addOrSet
+  .seq (.block (entryG c ++ convGPieces.flatten)) add
 
 /-- A digit of the generator's scalar: sixteen bits, a signed magnitude below 256 or zero. -/
-def gPass (c : Joint.Cfg) : Prog isa :=
-  .seq (.block (Joint.fixedRead c)) (.ite .e (.block []) (gBody c))
+def gPass (c : Joint.Cfg) (add : Prog isa := addOrSet) : Prog isa :=
+  .seq (.block (Joint.fixedRead c)) (.ite .e (.block []) (gBody c add))
 
 /-- A digit of each scalar: the accumulator doubled, unless it is not set yet, and their points added. -/
-def vstep (c : Joint.Cfg) : Prog isa :=
+def vstep (c : Joint.Cfg) (add : Prog isa := addOrSet) : Prog isa :=
   .seq (.block [.alu .sub .rbx (.imm 1), .alu .test .r11 (.reg .r11)]) <|
   .seq (.ite .e (.block []) (.block dblPieces.flatten)) <|
-  .seq (qPass c) <| .seq (gPass c) (.block [.alu .test .rbx (.reg .rbx)])
+  .seq (qPass c add) <| .seq (gPass c add) (.block [.alu .test .rbx (.reg .rbx)])
 
 /-- `ymm0`–`ymm19` zero. -/
 def zeroAcc : List Instr := (List.range 20).map fun r => .eop (.bin .vpxorq (vreg r) (vreg r) (vreg r))
@@ -144,10 +144,10 @@ def vregs (n : Nat) : List Instr :=
 
 /-- The loop over the digits, after the blocks' constants are written to the working space: the
 accumulator's rows of `(Y, Z, _, X)` are left in the first five slots, if it was set (`r11`). -/
-def vloop (c : Joint.Cfg) : Prog isa :=
+def vloop (c : Joint.Cfg) (add : Prog isa := addOrSet) : Prog isa :=
   .seq (.block (fill kwords KB ++ (vregs (64 * c.K.M.n + 1) ++ zeroAcc))) <|
   .seq (.seq (vtab c) (.block zeroAcc)) <|
-  .seq (.loop (vstep c) .ne) <|
+  .seq (.loop (vstep c add) .ne) <|
   .seq (.block [.alu .test .r11 (.reg .r11)]) (.ite .e (.block []) (.block (outPieces.flatten ++ storeOut)))
 
 /-- The number in lane `l` of five slots at `sl`, below `2 p`, reduced modulo `p` into the words at `dst`. -/
@@ -169,23 +169,19 @@ def packR (c : Joint.Cfg) : Prog isa :=
   .ite .e (.block []) (.block (packLane c.K.M 3 c.K.R.x ++ packLane c.K.M 0 c.K.R.y ++ packLane c.K.M 1 c.K.R.z))
 
 /-- The digits' loop in vectors, from `R = O`: `R` is the sum, or its `Z` is zero. -/
-def vmain (c : Joint.Cfg) : Prog isa :=
-  .seq (.seq (vloop c) (.block [.mov .rbx (.reg .r11), .vop .vzeroupper])) (packR c)
+def vmain (c : Joint.Cfg) (add : Prog isa := addOrSet) : Prog isa :=
+  .seq (.seq (vloop c add) (.block [.mov .rbx (.reg .r11), .vop .vzeroupper])) (packR c)
 
 /-- The joint multiplication with the loop in vectors, from the generator's table and `Q`'s
-coordinates, and `Joint.window` where that leaves `Z` zero. -/
-def vwindow (c : Joint.Cfg) (double : Prog isa) : Prog isa :=
+coordinates, and `Joint.window` (`win`, or a call of it) where that leaves `Z` zero. The working space of
+`publicJointAdx` leaves room for the entries kept as limbs (from `TOFF`), the vectors' slots (from `SL`)
+and the blocks' constants (from `KB`); `Joint.window` alone uses its cache, its selected entry and its
+table as words, where the vectors' code has left `Z` zero. -/
+def vwindow (c : Joint.Cfg) (double : Prog isa) (win : Prog isa := Joint.window c double)
+    (add : Prog isa := addOrSet) : Prog isa :=
   .seq (.block (Jacobian.infinity c.K c.K.R)) <|
-  .seq (vmain c) <|
+  .seq (vmain c add) <|
   .seq (.block (Jacobian.zeroTest c.K.M.n c.K.R.z)) <|
-  .ite .e (Joint.window c double) (.block [.mov32 .rbx (.imm 0)])
-
-/-- `publicJointAdx` with what its working space has above the table of `Q`'s odd multiples moved, for
-the entries kept as limbs, which reach past that table from its place (`TOFF`), the vectors' slots (from
-`SL`) and the blocks' constants (from `KB`): the generator's digits at `5344`, past the nine slots the
-blocks write; the table's `Z²` and `Z³` at `5920`; and the selected entry's in the first two slots. Only
-`Joint.window` uses the last two and the table as words, where the vectors' code has left `Z` zero. -/
-def publicJointIfma : Joint.Cfg :=
-  {VG.Impl.P256.X86_64.publicJointAdx with gBits := 5344, selected := 5056, cache := 5920}
+  .ite .e win (.block [.mov32 .rbx (.imm 0)])
 
 end VG.Impl.P256.X86_64.Ifma
