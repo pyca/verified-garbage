@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Sm4.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Sm4.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Sm4.X86_64.ModeCore
 import VerifiedGarbage.Proof.Modes.X86_64.FbFinal
 import VerifiedGarbage.Proof.Sm4.X86_64.FbFinalLit
@@ -318,33 +321,36 @@ theorem cfbDecrypt_verified :
 
 /-- OFB with its working space on the stack. -/
 theorem ofb_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 ofb)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Shared.ofb)
       (Spec.Sm4.ofbContract X86_64.abi 3216) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Sm4.ofbSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Sm4.ofbSig) (nm := "scratch") (e := .u64)
     (n := 400) (post := Proof.Sm4.ofbPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3208) ofb_verified (by decide) (by decide) (by decide)
+    (bytes := 3208) (old := ofb) (d := 0)
+    (by lit_decide) (by lit_decide) Shared.ofb_inlineAll ofb_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Sm4.ofbPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by lit_decide) (by rw [Curry.apply_const]; trivial))
 
 /-- CFB128 encryption with its working space on the stack. -/
 theorem cfbEncrypt_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 cfbEncrypt)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Shared.cfbEncrypt)
       (Spec.Sm4.cfbEncryptContract X86_64.abi 3216) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Sm4.cfbSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Sm4.cfbSig) (nm := "scratch") (e := .u64)
     (n := 400) (post := Proof.Sm4.cfbEncPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3208) cfbEncrypt_verified (by decide) (by decide) (by decide)
+    (bytes := 3208) (old := cfbEncrypt) (d := 0)
+    (by lit_decide) (by lit_decide) Shared.cfbEncrypt_inlineAll cfbEncrypt_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Sm4.cfbEncPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by lit_decide) (by rw [Curry.apply_const]; trivial))
 
 /-- CFB128 decryption with its working space on the stack. -/
 theorem cfbDecrypt_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 cfbDecrypt)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Shared.cfbDecrypt)
       (Spec.Sm4.cfbDecryptContract X86_64.abi 3216) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Sm4.cfbSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Sm4.cfbSig) (nm := "scratch") (e := .u64)
     (n := 400) (post := Proof.Sm4.cfbDecPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3208) cfbDecrypt_verified (by decide) (by decide) (by decide)
+    (bytes := 3208) (old := cfbDecrypt) (d := 0)
+    (by lit_decide) (by lit_decide) Shared.cfbDecrypt_inlineAll cfbDecrypt_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Sm4.cfbDecPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by lit_decide) (by rw [Curry.apply_const]; trivial))
@@ -496,22 +502,24 @@ theorem cfbDecryptFinal_verified :
 
 /-- The final CFB128 encryption with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 cfbEncryptFinal)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Shared.cfbEncryptFinal)
       (Spec.Sm4.cfbEncryptFinalContract X86_64.abi 3216) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Sm4.cfbFinalSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Sm4.cfbFinalSig) (nm := "scratch") (e := .u64)
     (n := 400) (post := Proof.Modes.encFinalPost ciphAt 16 X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3208) cfbEncryptFinal_verified (by decide) (by decide) (by decide)
+    (bytes := 3208) (old := cfbEncryptFinal) (d := 0)
+    (by lit_decide) (by lit_decide) Shared.cfbEncryptFinal_inlineAll cfbEncryptFinal_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Modes.encFinalPost_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 /-- The final CFB128 decryption with its working space on the stack. -/
 theorem cfbDecryptFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 cfbDecryptFinal)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Shared.cfbDecryptFinal)
       (Spec.Sm4.cfbDecryptFinalContract X86_64.abi 3216) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Sm4.cfbFinalSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Sm4.cfbFinalSig) (nm := "scratch") (e := .u64)
     (n := 400) (post := Proof.Modes.decFinalPost ciphAt 16 X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3208) cfbDecryptFinal_verified (by decide) (by decide) (by decide)
+    (bytes := 3208) (old := cfbDecryptFinal) (d := 0)
+    (by lit_decide) (by lit_decide) Shared.cfbDecryptFinal_inlineAll cfbDecryptFinal_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Modes.decFinalPost_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
@@ -547,11 +555,12 @@ theorem ofbFinal_verified :
 
 /-- The final OFB function with its working space on the stack. -/
 theorem ofbFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 ofbFinal)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Shared.ofbFinal)
       (Spec.Sm4.ofbFinalContract X86_64.abi 3216) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Sm4.ofbFinalSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Sm4.ofbFinalSig) (nm := "scratch") (e := .u64)
     (n := 400) (post := Proof.Modes.ofbFinalPost ciphAt 16 X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3208) ofbFinal_verified (by decide) (by decide) (by decide)
+    (bytes := 3208) (old := ofbFinal) (d := 0)
+    (by lit_decide) (by lit_decide) Shared.ofbFinal_inlineAll ofbFinal_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Modes.ofbFinalPost_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))

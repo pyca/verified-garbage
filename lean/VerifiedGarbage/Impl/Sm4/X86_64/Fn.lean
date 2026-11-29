@@ -8,6 +8,7 @@ public import VerifiedGarbage.Impl.Sm4.X86_64.Ecb
 public import VerifiedGarbage.Impl.Sm4.X86_64.ExpandKey
 public import VerifiedGarbage.Impl.Sm4.X86_64.Fb
 public import VerifiedGarbage.Impl.Sm4.X86_64.FbFinal
+public import VerifiedGarbage.Impl.Sm4.X86_64.Shared
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 
 /-! # Sm4 on x86-64: the functions as emitted
@@ -43,57 +44,57 @@ def expandKey : Prog isa := scrubAll .sse 0 3160 keyCall
 /-- `Spec.Sm4.ecbEncryptApi`'s function as emitted. -/
 def ecbEncrypt : Prog isa :=
   scrubSel .sse 0 3144 [(0, 2)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3128 .rcx 390 (Impl.Sm4.X86_64.ecbShared .encrypt))
+    (Impl.StackScratch.X86_64.withStackScratchWiped 3128 .rcx 390 (Impl.Sm4.X86_64.Shared.ecb .encrypt))
 
 /-- `Spec.Sm4.ecbDecryptApi`'s function as emitted. -/
 def ecbDecrypt : Prog isa :=
   scrubSel .sse 0 3144 [(0, 2)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3128 .rcx 390 (Impl.Sm4.X86_64.ecbShared .decrypt))
+    (Impl.StackScratch.X86_64.withStackScratchWiped 3128 .rcx 390 (Impl.Sm4.X86_64.Shared.ecb .decrypt))
 
 /-- `Spec.Sm4.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncrypt : Prog isa :=
   scrubSel .sse 0 3216 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.cbcEncryptChained)
+    (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.cbcEncryptChained)
 
 /-- `Spec.Sm4.cbcDecryptChainedApi`'s function as emitted. -/
 def cbcDecrypt : Prog isa :=
   scrubSel .sse 0 3216 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.cbcDecryptChained)
+    (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.cbcDecryptChained)
 
 /-- `Spec.Sm4.cfbEncryptApi`'s function as emitted. -/
 def cfbEncrypt : Prog isa :=
   scrubSel .sse 0 3216 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.cfbEncrypt)
+    (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.cfbEncrypt)
 
 /-- `Spec.Sm4.cfbEncryptFinalApi`'s function as emitted. -/
 def cfbEncryptFinal : Prog isa :=
   scrubSel .sse 0 3216 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.cfbEncryptFinal)
+    (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.cfbEncryptFinal)
 
 /-- `Spec.Sm4.cfbDecryptApi`'s function as emitted. -/
 def cfbDecrypt : Prog isa :=
   scrubSel .sse 0 3216 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.cfbDecrypt)
+    (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.cfbDecrypt)
 
 /-- `Spec.Sm4.cfbDecryptFinalApi`'s function as emitted. -/
 def cfbDecryptFinal : Prog isa :=
   scrubSel .sse 0 3216 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.cfbDecryptFinal)
+    (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.cfbDecryptFinal)
 
 /-- `Spec.Sm4.ofbApi`'s function as emitted. -/
 def ofb : Prog isa :=
   scrubSel .sse 0 3216 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.ofb)
+    (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.ofb)
 
 /-- `Spec.Sm4.ofbFinalApi`'s function as emitted. -/
 def ofbFinal : Prog isa :=
   scrubSel .sse 0 3216 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.ofbFinal)
+    (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.ofbFinal)
 
 /-- `Spec.Sm4.ctrApi`'s function as emitted. -/
 def ctr : Prog isa :=
   scrubSel .sse 0 3216 [(8, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.ctr)
+    (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Impl.Sm4.X86_64.Shared.ctr)
 
 /-- `Spec.Sm4.ctrFinalApi`'s function as emitted. -/
 def ctrFinal : Prog isa :=
