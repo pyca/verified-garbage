@@ -50,7 +50,7 @@ def decStub (so : Nat) : Prog isa :=
 
 /-- The stack the implementations decryption calls need: the CRT
 operation's 8 bytes, the others none. -/
-def decStack : String → Nat := fun s => if s = "crt" then 8 else 0
+def decStack : String → Nat := fun s => if s = "crt" ∨ s = "pub" then 8 else 0
 
 theorem init_side : calleeSide Impl.Sha256.X86_64.Stream.init VecLevel.sse.level 0 = true := by lit_decide
 
@@ -60,7 +60,7 @@ def decLevel (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) : VecLevel :=
 
 theorem dec_fill (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) {k so : Nat} (hso : h.callee.so = so)
     (hh : calleeSide h.callee.code k 0 = true) (hi : calleeSide Impl.Sha256.X86_64.Stream.init k 0 = true)
-    (hc : calleeSide c.codeP k 8 = true) (hp : calleeSide c.pubOp.code k 0 = true) :
+    (hc : calleeSide c.codeP k 8 = true) (hp : calleeSide c.pubOp.code k 8 = true) :
     Fill k decStack (decStub so)
       (Impl.RsaPkcs1Enc.X86_64.Decrypt.codeP (Dec.HH h) (Dec.privNameP c) (Dec.privCodeP c)) := by
   unfold decStub Dec.privCodeP Dec.HH
@@ -80,7 +80,7 @@ theorem dec_stub0 : stubSide (decStub 0) VecLevel.sse.level decStack 3480 [] = t
 theorem dec_stub112 : stubSide (decStub 112) VecLevel.sse.level decStack 3480 [] = true := by lit_decide
 theorem dec_stub560 : stubSide (decStub 560) VecLevel.sse.level decStack 3480 [] = true := by lit_decide
 
-/-- The stack the public operation needs: none. -/
+/-- The stack the public operation needs. -/
 def pubStack : String → Nat := fun _ => 8
 
 theorem rnd_stub :

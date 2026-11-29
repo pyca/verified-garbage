@@ -258,10 +258,7 @@ theorem call_covers {s t : State} (hp : PPre s) (h : PreCall s t) :
 theorem call_clear {s t : State} (hp : PPre s) (hsp : t.gpr .rsp = fb s) :
     Clear (hole (t.gpr .rsp - 8)) (t.callEntry.withRegions (callRd s) (pubWr s)) := by
   rw [hsp]
-  have hB : Region.Sub (hole (fb s - 8)) (below (fb s) 16) := by
-    rw [show hole (fb s - 8) = ⟨fb s - BitVec.ofNat 64 16, 8⟩ by
-      simp only [hole, show (8 : BitVec 64) = BitVec.ofNat 64 8 from rfl, BitVec.sub_sub, ← BitVec.ofNat_add]]
-    exact Region.sub_prefix (by decide)
+  have hB : Region.Sub (hole (fb s - 8)) (below (fb s) 16) := Rsa.X86_64.hole_below16 _
   have sH : Region.Sub (hole (fb s - 8)) (stkR s) := fun x h => ret2_sub s x (hB x h)
   have hk2 := hp.k2
   have e2 : oEM = 80 := rfl

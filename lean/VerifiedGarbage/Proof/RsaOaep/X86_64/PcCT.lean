@@ -386,12 +386,8 @@ theorem call_covers {s t : State} (hp : PPre H s) (hrd : t.rd = s.rd) (hwr : t.w
 theorem call_clear {s t : State} (hp : PPre H s) (hsp : t.gpr .rsp = fb s) :
     Clear (hole (t.gpr .rsp - 8)) (t.callEntry.withRegions (callRd s) (pubWr s)) := by
   rw [hsp]
-  have e : hole (fb s - 8) = ⟨fb s - BitVec.ofNat 64 16, 8⟩ := by
-    simp only [hole, show (8 : BitVec 64) = BitVec.ofNat 64 8 from rfl, BitVec.sub_sub, ← BitVec.ofNat_add]
-  have sH : Region.Sub (hole (fb s - 8)) (stkR s) := by
-    rw [e]
-    exact fun x h => ret_sub s x (Offset.sub_below (fb s) (a := 16) (n := 8) (b := 16) (m := 16) (by decide)
-      (by decide) x h)
+  have hB : Region.Sub (hole (fb s - 8)) (below (fb s) 16) := Rsa.X86_64.hole_below16 _
+  have sH : Region.Sub (hole (fb s - 8)) (stkR s) := fun x h => ret_sub s x (hB x h)
   have dS : (hole (fb s - 8)).Disjoint (scrR s) := hp.d_stk_scr.sub_left sH
   intro r hr
   simp only [State.withRegions_rd, State.withRegions_wr, callRd, pubWr, List.cons_append, List.nil_append,
@@ -400,9 +396,7 @@ theorem call_clear {s t : State} (hp : PPre H s) (hsp : t.gpr .rsp = fb s) :
   · exact hp.preStack.sub_right sH
   · exact (hp.d_stk_e.sub_left sH).symm
   · exact (dS.sub_right (em_sub hp.toEPre)).symm
-  · rw [e]
-    exact (Offset.base_disjoint_below (fb s) (n := 16) (k := 32) (by omega_using [])).sub_right
-      (Region.sub_prefix (by decide))
+  · exact (Offset.base_disjoint_below (fb s) (n := 16) (k := 32) (by omega_using [])).sub_right hB
   · rw [show (⟨s.gpr .rdi, (s.gpr .rcx).toNat⟩ : Region) = outR s by simp [outR, hp.hsi]]
     exact (hp.d_stk_out.sub_left sH).symm
   · exact (dS.sub_right (rsa_sub hp.toEPre)).symm

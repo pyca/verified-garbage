@@ -49,6 +49,12 @@ theorem PublicImpl.x86_64Depth_le (P : PublicImpl) : P.code.x86_64Depth ≤ 8 :=
   have h' := x86_64Depth_noSp P.nosp
   omega_using [h, h']
 
+/-- Where the return address of its calls is. -/
+theorem hole_below16 (sp : Addr) : Region.Sub (hole (sp - 8)) (below sp 16) := by
+  rw [show hole (sp - 8) = ⟨sp - BitVec.ofNat 64 16, 8⟩ by
+    simp only [hole, show (8 : BitVec 64) = BitVec.ofNat 64 8 from rfl, BitVec.sub_sub, ← BitVec.ofNat_add]]
+  exact Region.sub_prefix (by decide)
+
 /-- The call of it, from a state whose buffers for it are apart from the
 return address of its calls. -/
 theorem PublicImpl.call_mx (P : PublicImpl) {n : String} {s : State} {rd wr : List Region}
