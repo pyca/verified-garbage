@@ -488,9 +488,6 @@ open Edwards
 
 /-! ## Arithmetic of the instructions -/
 
-theorem evalOps_append (l₁ l₂ : List FieldOp) (e : Env) : evalOps (l₁ ++ l₂) e = evalOps l₂ (evalOps l₁ e) :=
-  List.foldl_append
-
 /-- `dblOpsXYZ` leaves `T` as it was and the double's `X`, `Y` and `Z`. -/
 theorem dblOpsXYZ_eval (e : Env) : point (evalOps dblOpsXYZ e) 0 1 2 3 =
     { dblPoint (point e 0 1 2 3) with T := e 3 } := rfl

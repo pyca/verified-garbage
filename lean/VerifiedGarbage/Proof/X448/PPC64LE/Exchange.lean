@@ -150,8 +150,6 @@ variable {s : State}
 
 theorem kO (h : Pre s) {d n : Nat} (hd : d + n ≤ 96) : Region.Disjoint ⟨K s + BitVec.ofNat 64 d, n⟩ (OUT s) :=
   h.ko.sub_left (stk_sub s hd)
-theorem kS (h : Pre s) {d n : Nat} (hd : d + n ≤ 96) : Region.Disjoint ⟨K s + BitVec.ofNat 64 d, n⟩ (SC s) :=
-  h.ks.sub_left (stk_sub s hd)
 theorem kW (h : Pre s) {d n : Nat} (hd : d + n ≤ 96) : Region.Disjoint ⟨K s + BitVec.ofNat 64 d, n⟩ (WS s) :=
   h.kw.sub_left (stk_sub s hd)
 
