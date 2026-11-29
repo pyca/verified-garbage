@@ -78,7 +78,7 @@ theorem chunkP_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 :
   obtain dbd : (bufR (bfA c)).Disjoint (dR5 (dp + BitVec.ofNat 64 448)) := (hl.cd (by decide)).sub_right wsub
   obtain dqs : (dR5 dp).Disjoint (slotsR (bfA c)) :=
     ((hl.cd (d := 128) (n := 128) (by decide)).sub_right (Region.sub_prefix (by omega_arith))).symm
-  refine WP.seq (WP.mono (chunkMain_ok vl true hk hrdi hrcx hrsi mst mbf hwd hin hc
+  refine WP.seq (WP.mono (chunkMain_ok vl true hk hrdi hrcx hrsi bf_sub64 mst mbf hwd hin hc
     (by rw [tot_true]; exact dsd) st_bf (by rw [tot_true]; exact dbd) dqs hacc)
     fun s₁ ⟨d₁, a₁, f₁, g₁, rsi₁, rd₁, wr₁⟩ => ?_)
   rw [tot_true] at d₁ f₁ rsi₁

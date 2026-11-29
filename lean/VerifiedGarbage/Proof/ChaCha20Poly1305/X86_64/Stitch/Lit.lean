@@ -35,13 +35,10 @@ materialize_code sroundsFF := sroundsFor false false
 materialize_code sroundsFT := sroundsFor false true
 materialize_code sroundsTF := sroundsFor true false
 materialize_code sroundsTT := sroundsFor true true
-materialize_code troundsFF := trounds false false 10
-materialize_code troundsFT := trounds false true 10
-materialize_code troundsTF := trounds true false 10
-materialize_code troundsTT := trounds true true 10
-materialize_code troundsO4 := troundsG false (oblocks 4) (ofirst 4) 10
-materialize_code troundsO8 := troundsG true (oblocks 8) (ofirst 8) 10
-materialize_code troundsO12 := troundsG true (oblocks 12) (ofirst 12) 10
+materialize_code troundsFF := trounds false false
+materialize_code troundsFT := trounds false true
+materialize_code troundsTF := trounds true false
+materialize_code troundsTT := trounds true true
 
 materialize_code firstChunkF := firstChunk false
 materialize_code firstChunkT := firstChunk true

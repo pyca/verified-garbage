@@ -2305,16 +2305,16 @@ theorem chunkO_okA (vl : Bool) {c sa dp : Addr} {L : Nat} (hl : LayO c sa dp L) 
   obtain q₁ : bytesAt s₁.mem a 512 = bytesAt s.mem a 512 := by
     have := bytes_frame F₁ dqs (by decide) (j := 0) (n := 512) (by decide)
     simpa using this
-  obtain h0 : SR false (bfA c) a R0 R1 (absorbAll (rN R0 R1) A (bytesAt m₀ sa (512 * t)))
-      (fun j => ctr (stateAt s.mem (stA c)) j) s₁ 0 s₁ :=
+  obtain h0 : SR (bfA c) a R0 R1 (absorbAll (rN R0 R1) A (bytesAt m₀ sa (512 * t)))
+      (fun j => ctr (stateAt s.mem (stA c)) j) s₁ 0 0 s₁ :=
     ⟨hh, h15, Frame.refl _ _, fun _ _ => rfl, rfl, rfl, by
-      rw [show 16 * firstBlock false 0 = 0 from rfl, show bytesAt s₁.mem a 0 = [] from rfl,
+      rw [Nat.mul_zero, show bytesAt s₁.mem a 0 = [] from rfl,
         VG.Proof.Poly1305.absorbAll_nil]
       exact ⟨by rw [g₁]; exact h.acc.r8, by rw [g₁]; exact h.acc.r9, by rw [g₁]; exact h.acc.r10,
         by rw [g₁]; exact h.acc.h2, by simp only [hval, g₁]; exact h.acc.val⟩⟩
-  refine WP.seq (WP.mono (sroundsFor_ok (T := 32) hk (by rw [g₁, h.rsi, ea]) (by rw [rd₁, wr₁]; exact hin) vl false
-    (by decide) (Nat.le_refl 32)
-    (by rw [g₁, h.rcx]) (by rw [wr₁]; exact mbf) c₁.m8 ⟨c₁.lo16, c₁.hi16⟩ dqs h0) fun s₂ h₂ => ?_)
+  refine WP.seq (WP.mono (sroundsFor_ok hk (by rw [g₁, h.rcx]) (by rw [wr₁]; exact mbf) vl false (T := 32)
+    (by decide) (Nat.le_refl 32) (by rw [g₁, h.rsi, ea]) (by rw [g₁, h.rdi, bf_sub64]) (by rw [rd₁, wr₁]; exact hin)
+    c₁.m8 ⟨c₁.lo16, c₁.hi16⟩ dqs h0) fun s₂ h₂ => ?_)
   obtain F₂ : Frame [slotsR (bfA c)] s.mem s₂.mem := F₁.trans h₂.frame
   obtain wr₂ : s₂.wr = s.wr := by rw [h₂.wr, wr₁]
   obtain gk₂ : ∀ r, r ∉ absorbRegs → s₂.gpr r = s.gpr r := fun r hr => by rw [h₂.gpr r hr, g₁]
@@ -2460,7 +2460,7 @@ theorem chunkO_okA (vl : Bool) {c sa dp : Addr} {L : Nat} (hl : LayO c sa dp L) 
     · exact ((Offset.disjoint c (Or.inl (by decide)) (by decide) (by decide) :
         (bufR (bfA c)).Disjoint (psR c)).sub_left (hiR_sub _)).sub_right slot_ps
   · have a₂ := h₂.acc
-    rw [firstBlock_ten, total_false, q₁, ← ea, h.chunk_bytes hw,
+    rw [total_false, q₁, ← ea, h.chunk_bytes hw,
       ← VG.Proof.Poly1305.absorbAll_append (by rw [VG.Proof.Poly1305.length_bytesAt]; omega_arith),
       ← VG.Proof.Poly1305.bytesAt_add, show 512 * t + 512 = 512 * (t + 1) by omega_arith] at a₂
     obtain e : ∀ r, r = .r8 ∨ r = .r9 ∨ r = .r10 ∨ r = .rbx ∨ r = .rbp → s₆.gpr r = s₂.gpr r := by
@@ -3148,7 +3148,7 @@ theorem wholeO_ok (vl : Bool) {c sa dp : Addr} {L : Nat} (hl : LayO c sa dp L) (
     have a := h0.acc
     rwa [show 512 * 0 = 0 from rfl, show bytesAt s₁.mem sa 0 = [] from rfl,
       VG.Proof.Poly1305.absorbAll_nil] at a
-  refine WP.seq (WP.mono (tailKMain_ok vl true he.hk h0.rdi h0.rcx rsi₁ (by rw [h0.wr]; frame_regions)
+  refine WP.seq (WP.mono (tailKMain_ok vl true he.hk h0.rdi h0.rcx rsi₁ bf_sub64 (by rw [h0.wr]; frame_regions)
     (by rw [h0.wr]; frame_regions) (by rw [h0.wr]; frame_regions) hin h0.consts st_bf dsk dbk dqs acc₁)
     fun s₂ ⟨d₂, a₂, f₂, g₂, rd₂, wr₂⟩ => ?_)
   rw [leaveTO_eq, List.append_assoc]
