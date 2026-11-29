@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.X86_64.CombGeneral
+public import VerifiedGarbage.Impl.Mont.X86_64.PtrFn
 public import VerifiedGarbage.Impl.BrainpoolP256r1.CombTable7
 
 /-! # brainpoolP256r1 on x86-64
@@ -38,7 +39,20 @@ def brainpoolp256r1Comb : CombData :=
 declared (`gtab`, which `Cfg.combConsts` lists). -/
 def brainpoolp256r1S : Cfg := { brainpoolp256r1 with gtab := some brainpoolp256r1Comb }
 
-/-- `vg_ecdsa_brainpoolp256r1_sign`, its `[k]G` by the comb (`Cfg.signG`). -/
-def signBrainpoolP256r1 : Prog isa := brainpoolp256r1S.signG brainpoolp256r1Comb
+/-- The functions of the products modulo `p` and `n` (`Code.outline`). -/
+def brainpoolp256r1Fns : List OutFn :=
+  [Impl.Mont.X86_64.ptrFn "vg_brainpoolp256r1_mul_p" 4 (BitVec.ofNat 64 14314504021056784825),
+    Impl.Mont.X86_64.ptrFn "vg_brainpoolp256r1_mul_n" 4 (BitVec.ofNat 64 18158441944956800745)]
+
+/-- The function whose products stay inline (`Code.outlineBut`): that of the
+additions of the scalar multiplications, which calls would slow. -/
+def brainpoolp256r1Keep : List String := ["vg_brainpoolp256r1_add_complete"]
+
+/-- `vg_brainpoolp256r1_comb_g`'s call. -/
+def brainpoolp256r1CombG : Prog isa := brainpoolp256r1S.gMulGC brainpoolp256r1Comb
+
+/-- `vg_ecdsa_brainpoolp256r1_sign`, its `[k]G` by the comb (`Cfg.signG`), with its
+products in functions. -/
+def signBrainpoolP256r1 : Prog isa := (brainpoolp256r1S.signGW brainpoolp256r1CombG).outlineBut brainpoolp256r1Keep brainpoolp256r1Fns
 
 end VG.Impl.Ecdsa.X86_64

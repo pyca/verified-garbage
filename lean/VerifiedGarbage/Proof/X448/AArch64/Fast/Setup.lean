@@ -79,22 +79,11 @@ open VG VG.AArch64
 open VG.Impl.X448.AArch64 (slot)
 open VG.Proof.X448.AArch64 (Keeps Scr)
 open VG.Proof.X448.AArch64.Weak (Index Env FieldOp applyOps opMul opCopy opSqn)
+open VG.Proof.Ed448 (invert_rootPow)
 open VG.Proof.Ed448.AArch64 (rootEnv rootEnv_eval rootEnv_keep)
 open VG.Proof.Ed448.AArch64.Point56 (CKeep powCall_ok)
 
 local notation "EV" => VG.Proof.X448.AArch64.Weak.E
-
-/-- `z^(p-2)` is `(z^((p-3)/4))^4 z`. -/
-theorem invert_rootPow (z : Spec.X448.Fe) :
-    Proof.X448.sqn (Proof.Ed448.rootPow z) 2 * z = Proof.X448.invert z := by
-  have e : (Spec.X448.P - 3) / 4 * 2 ^ 2 + 1 = Spec.X448.P - 2 := by decide +kernel
-  calc Proof.X448.sqn (Proof.Ed448.rootPow z) 2 * z
-      = Proof.X448.sqn (Proof.X448.pw z ((Spec.X448.P - 3) / 4)) 2 * Proof.X448.pw z 1 := by
-        rw [Proof.Ed448.rootPow_eq, Proof.X448.pow_pw, Proof.X448.pw_one]
-    _ = Proof.X448.pw z ((Spec.X448.P - 3) / 4 * 2 ^ 2 + 1) := by
-        rw [Proof.X448.sqn_pw, Proof.X448.pw_mul]
-    _ = Proof.X448.pw z (Spec.X448.P - 2) := congrArg (Proof.X448.pw z) e
-    _ = Proof.X448.invert z := by rw [Proof.X448.invert_eq, Proof.X448.pow_pw]
 
 /-- The call, with the return address kept in `v8`: the slots as after `root 12`. -/
 theorem call_spec (base : Addr) : ISpec base Impl.X448.AArch64.Fast.powCallKeep rootEnv := by

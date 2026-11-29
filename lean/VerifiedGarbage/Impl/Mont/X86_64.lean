@@ -1121,11 +1121,150 @@ def mulF (M : Mod) (o a b : Nat) : List Instr :=
   ([.mov32 .r9 (.imm 0), .mov32 .r10 (.imm 0), .mov32 .r11 (.imm 0)] : List Instr) ++
     (List.range (2 * M.n)).flatMap (fCol M a b) ++ csubW M o
 
+/-! ## Operands read through other registers -/
+
+/-- The memory operand with `f` applied to its memory operand, if any. -/
+def _root_.VG.X86_64.Src.mapMem (f : MemOp → MemOp) : Src → Src
+  | .mem m => .mem (f m)
+  | s => s
+
+/-- The instruction with `f` applied to its memory operand (those of the
+integer instructions). -/
+def _root_.VG.X86_64.Instr.mapMem (f : MemOp → MemOp) : Instr → Instr
+  | .mov d s => .mov d (s.mapMem f)
+  | .mov32 d s => .mov32 d (s.mapMem f)
+  | .store m r => .store (f m) r
+  | .store32 m r => .store32 (f m) r
+  | .store8 m r => .store8 (f m) r
+  | .alu op d s => .alu op d (s.mapMem f)
+  | .alu32 op d s => .alu32 op d (s.mapMem f)
+  | .movzx8 d m => .movzx8 d (f m)
+  | .mulx hi lo s => .mulx hi lo (s.mapMem f)
+  | .adcx d s => .adcx d (s.mapMem f)
+  | .adox d s => .adox d (s.mapMem f)
+  | .cmov c d s => .cmov c d (s.mapMem f)
+  | i => i
+
+/-- The markers: where the inline code the function runs has `[a]`, `[b]`
+and `[o]`. -/
+def mA : Nat := 1048576
+def mB : Nat := 2097152
+def mO : Nat := 4194304
+
+/-- An operand `[rdi + d]` with `d` within 4096 bytes past a marker `V`
+of `ps`, through that marker's register instead: `[r + d - V]`. -/
+def relocTo (ps : List (Nat × Reg)) (m : MemOp) : MemOp :=
+  match m.index, ps.find? (fun p => decide ((p.1 : Int) ≤ m.disp ∧ m.disp < p.1 + 4096)) with
+  | none, some p => if m.base = .rdi then { m with base := p.2, disp := m.disp - p.1 } else m
+  | _, _ => m
+
+/-- Code with its operands at the markers `ps` relocated. -/
+def reloc (ps : List (Nat × Reg)) (is : List Instr) : List Instr := is.map (Instr.mapMem (relocTo ps))
+
+/-! ## Products whose operands are offsets in registers
+
+A product by `mulG` or `mulF` is the same code for every operand but for its
+displacements. `mulPtr M o a b` puts the operands' offsets in registers, for
+code that does not depend on them (`ptrBody`), so that it can be a function
+(`Code.outline`): the inline code, made at the markers `mA`, `mB` and `mO`,
+with the operands at a marker indexed by a register that the arithmetic does
+not use (`relocIdx`). For eight words they are `r12`–`r14`. For four, `a`'s
+and `b`'s are in `r14` and `r15`; for five and six, which leave only `rbx`,
+`rsi`, `rdi` and `rsp`, in `rbx` and `rsi`, kept in `xmm6` and `xmm7`; and
+the result, in registers, is stored after (`mulPtr`). The first row of these
+adds to nothing (`round0`), where an inline product's adds to a cleared
+accumulator. -/
+
+/-- An operand `[rdi + d]` with `d` within 4096 bytes past a marker `V`
+of `ps`, at that marker's register instead: `[rdi + r + d - V]`. -/
+def relocIdxTo (ps : List (Nat × Reg)) (m : MemOp) : MemOp :=
+  match m.index, ps.find? (fun p => decide ((p.1 : Int) ≤ m.disp ∧ m.disp < p.1 + 4096)) with
+  | none, some p => if m.base = .rdi then { base := .rdi, index := some p.2, disp := m.disp - p.1 } else m
+  | _, _ => m
+
+/-- Code with its operands at the markers `ps` indexed. -/
+def relocIdx (ps : List (Nat × Reg)) (is : List Instr) : List Instr := is.map (Instr.mapMem (relocIdxTo ps))
+
+/-- `t = rbp + rcx · [d]`, its carry word in `rbp`. -/
+def row0Step (t : Reg) (d : Nat) : List Instr :=
+  [.mov .rax (.mem (sc d)), .mul .rcx, .alu .add .rax (.reg .rbp), .alu .adc .rdx (.imm 0), .mov t (.reg .rax),
+    .mov .rbp (.reg .rdx)]
+
+/-- `ts = rbp + rcx · [d]`, its carry word in `rbp`. -/
+def row0Steps : List Reg → Nat → List Instr
+  | [], _ => []
+  | t :: ts, d => row0Step t d ++ row0Steps ts (d + 8)
+
+/-- `ts = rcx · [d]`, its carry word in `rbp`. -/
+def row0 : List Reg → Nat → List Instr
+  | [], _ => [.mov32 .rbp (.imm 0)]
+  | t :: ts, d => [.mov .rax (.mem (sc d)), .mul .rcx, .mov t (.reg .rax), .mov .rbp (.reg .rdx)] ++
+      row0Steps ts (d + 8)
+
+/-- The first round of a product by a general modulus, from any accumulator. -/
+def round0 (M : Mod) (a b : Nat) : List Instr :=
+  [.mov .rcx (.mem (sc a))] ++ row0 ((List.range M.n).map (win M.n 0)) b ++
+    [.mov (win M.n 0 M.n) (.reg .rbp), .mov32 (win M.n 0 (M.n + 1)) (.imm 0)] ++ redRound M 0
+
+/-- The product of up to six words, in registers: as `mulG` without its
+stores, but for the first row. -/
+def mulCore (M : Mod) (a b : Nat) : List Instr :=
+  round0 M a b ++ (List.range (M.n - 1)).flatMap (fun i => round M a b (i + 1)) ++
+    csub M ((List.range M.n).map (win M.n M.n)) (win M.n M.n M.n)
+
+/-- The offsets of `o`, `a` and `b` in the registers that `ptrBody` takes
+them in. -/
+def ptrArgs (n o a b : Nat) : List Instr :=
+  if n = 8 then [.movImm64 .r12 (BitVec.ofNat 64 a), .movImm64 .r13 (BitVec.ofNat 64 b),
+    .movImm64 .r14 (BitVec.ofNat 64 o)]
+  else if n = 4 then [.movImm64 .r14 (BitVec.ofNat 64 a), .movImm64 .r15 (BitVec.ofNat 64 b)]
+  else [.movImm64 .r8 (BitVec.ofNat 64 a), .movImm64 .r9 (BitVec.ofNat 64 b)]
+
+/-- The product of eight words. -/
+def ptrBody8 (M : Mod) : List Instr := relocIdx [(mA, .r12), (mB, .r13), (mO, .r14)] (mulF M mO mA mB)
+
+/-- The product of four words, in registers. -/
+def ptrBody4 (M : Mod) : List Instr := relocIdx [(mA, .r14), (mB, .r15)] (mulCore M mA mB)
+
+/-- The offsets of five or six words in `rbx` and `rsi`, which are kept. -/
+def ptrIn6 : List Instr :=
+  [.xop (.movq .xmm6 .rbx), .xop (.movq .xmm7 .rsi), .mov .rbx (.reg .r8), .mov .rsi (.reg .r9)]
+
+/-- The product of five or six words, in registers. -/
+def ptrBody6 (M : Mod) : List Instr :=
+  ptrIn6 ++ relocIdx [(mA, .rbx), (mB, .rsi)] (mulCore M mA mB) ++ [.movqR .rbx .xmm6, .movqR .rsi .xmm7]
+
+/-- The code of a product that does not depend on its operands. -/
+def ptrBody (M : Mod) : List Instr := if M.n = 8 then ptrBody8 M else if M.n = 4 then ptrBody4 M else ptrBody6 M
+
+/-- `[o] = [a] [b] R⁻¹ mod m` by `ptrBody`. -/
+def mulPtr (M : Mod) (o a b : Nat) : List Instr :=
+  ptrArgs M.n o a b ++ ptrBody M ++ if M.n = 8 then [] else stores ((List.range M.n).map (win M.n M.n)) o
+
+/-- The moduli whose products are by `mulPtr`, at the addresses that code has
+them: the Brainpool curves' field primes, then their orders. -/
+def ptrMods : List Mod :=
+  [{ n := 4, mo := 64, tmp := 128, minv := BitVec.ofNat 64 14314504021056784825 },
+    { n := 4, mo := 96, tmp := 128, minv := BitVec.ofNat 64 18158441944956800745 },
+    { n := 5, mo := 64, tmp := 144, minv := BitVec.ofNat 64 4404128606415658601 },
+    { n := 5, mo := 104, tmp := 144, minv := BitVec.ofNat 64 7873107118627373583 },
+    { n := 6, mo := 64, tmp := 4048, minv := BitVec.ofNat 64 11128018014536910885 },
+    { n := 6, mo := 112, tmp := 4048, minv := BitVec.ofNat 64 6701036469587655571 },
+    { n := 8, mo := 64, tmp := 192, minv := BitVec.ofNat 64 9483228555485245381 },
+    { n := 8, mo := 128, tmp := 192, minv := BitVec.ofNat 64 12486603934235586599 }]
+
+/-- The modulus of `ptrMods` that `M` is, if any. -/
+def ptrOf (M : Mod) : Option Mod :=
+  if M.red = .general ∧ M.adx = false ∧ M.sparse = false then
+    ptrMods.find? fun P => P.n == M.n && P.mo == M.mo && P.tmp == M.tmp && P.minv == M.minv
+  else none
+
 /-! ## The operations -/
 
 /-- `[o] = [a] [b] R⁻¹ mod m` (`o` may be `a` or `b`). -/
 def mul (M : Mod) (o a b : Nat) : List Instr :=
-  if M.n < 7 then mulR M o a b
+  if let some P := ptrOf M then mulPtr P o a b
+  else if M.n < 7 then mulR M o a b
   else if M.red = .friendly p521Ws then
     (if M.adx then (if a = b then sqrPX M o a else mulPX M o a b)
       else if a = b then sqrP M o a else mulP M o a b)

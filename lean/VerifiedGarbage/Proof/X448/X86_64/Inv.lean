@@ -8,13 +8,12 @@ import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.PlainSimp
 
 /-!
-# X448 on x86-64: the inversion
+# X448 on x86-64: the field operations of the powers
 
-The inversion `invert` writes only the temporaries `T0`–`T7` (slots 14–21)
-and the product's words (bytes `[960, 1648)`) and, in its runs of squarings,
-the counter `rbx`; slot 21 (`T7`) ends as `VG.Proof.X448.invert` of slot 2
-(`Z2`). Each part of it is an `ISpec`: a change of the slots by a function of
-them, keeping everything else.
+The powers (`SqnMul.lean`) write only the temporaries `T0`–`T7` (slots 14–21),
+the product's words and the bytes between (`[960, 1648)`) and, in their runs of
+squarings, the counter `rbx` (`WKeep`). Here are their multiplications and runs
+of squarings (`mulI_ok`, `sqLoop_ok`).
 -/
 
 @[expose] public section
@@ -57,22 +56,6 @@ theorem IKeep.scr {base : Addr} {s s' : State} (h : IKeep base s s') (hs : Scr s
     Scr s' base :=
   ⟨(h.gpr _ (by decide) (by decide)).trans hs.rdi, h.wr ▸ hs.wr, hs.nowrap⟩
 
-/-- `c` changes the slots by `f`, and keeps everything else (`IKeep`). -/
-def ISpec (base : Addr) (c : Prog isa) (f : Env → Env) : Prop :=
-  ∀ s, Scr s base → WP isa c s fun s' => IKeep base s s' ∧ E s'.mem base = f (E s.mem base)
-
-theorem ISpec.seq {base : Addr} {c₁ c₂ : Prog isa} {f g : Env → Env} (h₁ : ISpec base c₁ f)
-    (h₂ : ISpec base c₂ g) : ISpec base (.seq c₁ c₂) fun e => g (f e) := fun s hs =>
-  WP.seq (WP.mono (h₁ s hs) fun _ ⟨k₁, e₁⟩ =>
-    WP.mono (h₂ _ (k₁.scr hs)) fun _ ⟨k₂, e₂⟩ => ⟨k₁.trans k₂, by rw [e₂, e₁]⟩)
-
-theorem ISpec.append {base : Addr} {l₁ l₂ : List Instr} {f g : Env → Env}
-    (h₁ : ISpec base (.block l₁) f) (h₂ : ISpec base (.block l₂) g) :
-    ISpec base (.block (l₁ ++ l₂)) fun e => g (f e) := fun s hs => by
-  rw [WP.block_append_iff]
-  exact WP.mono (h₁ s hs) fun _ ⟨k₁, e₁⟩ =>
-    WP.mono (h₂ _ (k₁.scr hs)) fun _ ⟨k₂, e₂⟩ => ⟨k₁.trans k₂, by rw [e₂, e₁]⟩
-
 /-- A slot of the inversion's: 14 to 21. -/
 abbrev ISlot (o : Index) : Prop := 14 ≤ o.val
 
@@ -99,11 +82,6 @@ theorem sqrI_ok {s : State} {base : Addr} (hs : Scr s base) (o a : Index) (ho : 
   WP.mono (hf.sqr hs (slot_lt o) (slot_lt a)) fun _ ⟨h, e⟩ =>
     ⟨⟨fun r hr _ => h.gpr r hr, h.rd, h.wr, islot_out ho h.mem⟩,
       h.gpr _ (by decide), by rw [E_update h.mem, e]; rfl⟩
-
-include hf in
-theorem mulI (base : Addr) (o a b : Index) (ho : ISlot o) :
-    ISpec base (.block (fld.mul (slot o.val) (slot a.val) (slot b.val))) (opMul o a b) :=
-  fun _ hs => WP.mono (mulI_ok hf hs o a b ho) fun _ ⟨k, _, e⟩ => ⟨k, e⟩
 
 /-! ## Runs of squarings -/
 
@@ -146,15 +124,12 @@ theorem decRbx_ok {s : State} {k : Nat} (hk : k < 2 ^ 32)
   exact ⟨trivial, fun r hr => by simp only [RegUpd.gpr_setReg, hr, ite_false,
     RegUpd.gpr_arithFlags], trivial, trivial, trivial, trivial⟩
 
-/-- Slot `o` becomes slot `a` squared `n` times. -/
-def opSqn (o a : Index) (n : Nat) (e : Env) : Env := Fun.update e o (sqn (e a) n)
-
 theorem opMul_update (o : Index) (e : Env) (v : Spec.X448.Fe) :
     opMul o o o (Fun.update e o v) = Fun.update e o (v * v) := by
   simp only [opMul, Fun.update_self, Fun.update_idem]
 
 include hf in
-/-- The loop of `sqn`, with the counter `rbx = m` and slot `o` squared
+/-- The loop of squarings, with the counter `rbx = m` and slot `o` squared
 `n - m` times since `s₀`. -/
 theorem sqLoop_ok {s₀ : State} {base : Addr} (hs₀ : Scr s₀ base) (o : Index) (ho : ISlot o)
     (x : Spec.X448.Fe) (n : Nat) (hn : n < 2 ^ 32) :
@@ -184,118 +159,5 @@ theorem sqLoop_ok {s₀ : State} {base : Addr} (hs₀ : Scr s₀ base) (o : Inde
   · exact .inl ⟨rfl, k2, by rw [e2, Nat.sub_zero]⟩
   · exact .inr ⟨by simp only [decide_eq_false (by omega_using [hm] : ¬m = 0), Bool.not_false], m, by omega_using [],
       by omega_using [hm], by omega_using [h2], k2, b2, e2⟩
-
-include hf in
-/-- `sqn o a n`: slot `o` becomes slot `a` squared `n` times (`o` may be `a`). -/
-theorem sqnI (base : Addr) (o a : Index) (ho : ISlot o) (n : Nat) (hn : 1 ≤ n)
-    (hn' : n < 2 ^ 32) :
-    ISpec base (Impl.X448.X86_64.sqn fld (slot o.val) (slot a.val) n) (opSqn o a n) := by
-  intro s hs
-  rw [Impl.X448.X86_64.sqn]
-  by_cases h1 : n = 1
-  · subst h1
-    rw [ite_eq_left rfl]
-    exact WP.mono (sqrI_ok hf hs o a ho) fun _ ⟨k, _, e⟩ => ⟨k, by rw [e]; rfl⟩
-  rw [ite_eq_right h1]
-  by_cases hoa : o = a
-  · subst a
-    rw [ite_eq_left rfl]
-    refine WP.seq (WP.mono (setRbx_ok s n hn') fun s2 ⟨b2, g2, m2, rd2, wr2⟩ => ?_)
-    have k2 : IKeep base s s2 := ⟨fun r _ hr => g2 r hr, rd2, wr2,
-      by rw [m2]; exact Outside2.refl _ _ _ _ _ _⟩
-    refine sqLoop_ok hf hs o ho (E s.mem base o) n hn' n s2 hn (Nat.le_refl _) k2 b2 ?_
-    rw [m2, Nat.sub_self]
-    funext j
-    by_cases hj : j = o
-    · subst j; simp only [Fun.update_self]; rfl
-    · rw [Fun.update_of_ne hj]
-  · have hslot : slot o.val ≠ slot a.val := by
-      intro he
-      apply hoa
-      apply Fin.ext
-      simp only [slot] at he
-      omega_using [he]
-    rw [ite_eq_right hslot]
-    refine WP.seq ?_
-    rw [WP.block_append_iff]
-    refine WP.mono (sqrI_ok hf hs o a ho) fun s1 ⟨k1, _, e1⟩ => ?_
-    refine WP.mono (setRbx_ok s1 (n - 1) (by omega_using [hn'])) fun s2 ⟨b2, g2, m2, rd2, wr2⟩ => ?_
-    have k2 : IKeep base s s2 := k1.trans ⟨fun r _ hr => g2 r hr, rd2, wr2,
-      by rw [m2]; exact Outside2.refl _ _ _ _ _ _⟩
-    refine sqLoop_ok hf hs o ho (E s.mem base a) n hn' (n - 1) s2 (by omega_using [hn, h1]) (by omega_using [hn]) k2 b2 ?_
-    rw [m2, e1, show n - (n - 1) = 1 by omega_using [hn]]
-    rfl
-
-/-! ## The inversion -/
-
-/-- The slots after `chain223` of slot `z`. -/
-def chainEnv (z : Index) (e : Env) : Env :=
-  opMul 21 21 z (opSqn 21 20 1
-    (opMul 20 20 14 (opSqn 20 20 2 (opMul 20 20 15 (opSqn 20 20 4 (opMul 20 20 16 (opSqn 20 20 8
-    (opMul 20 20 17 (opSqn 20 20 16 (opMul 20 20 19 (opSqn 20 20 64 (opMul 20 20 19 (opSqn 20 19 64
-    (opMul 19 19 18 (opSqn 19 18 32 (opMul 18 18 17 (opSqn 18 17 16 (opMul 17 17 16 (opSqn 17 16 8
-    (opMul 16 16 15 (opSqn 16 15 4 (opMul 15 15 14 (opSqn 15 14 2 (opMul 14 14 z
-    (opSqn 14 z 1 e)))))))))))))))))))))))))
-
-include hf in
-theorem chain223_spec (base : Addr) (z : Index) :
-    ISpec base (Impl.X448.X86_64.chain223 fld (slot z.val)) (chainEnv z) := by
-  have h : ISpec base _ _ :=
-    (sqnI hf base 14 z (by decide) 1 (by decide) (by decide)).seq <|
-    (mulI hf base 14 14 z (by decide)).seq <|
-    (sqnI hf base 15 14 (by decide) 2 (by decide) (by decide)).seq <|
-    (mulI hf base 15 15 14 (by decide)).seq <|
-    (sqnI hf base 16 15 (by decide) 4 (by decide) (by decide)).seq <|
-    (mulI hf base 16 16 15 (by decide)).seq <|
-    (sqnI hf base 17 16 (by decide) 8 (by decide) (by decide)).seq <|
-    (mulI hf base 17 17 16 (by decide)).seq <|
-    (sqnI hf base 18 17 (by decide) 16 (by decide) (by decide)).seq <|
-    (mulI hf base 18 18 17 (by decide)).seq <|
-    (sqnI hf base 19 18 (by decide) 32 (by decide) (by decide)).seq <|
-    (mulI hf base 19 19 18 (by decide)).seq <|
-    (sqnI hf base 20 19 (by decide) 64 (by decide) (by decide)).seq <|
-    (mulI hf base 20 20 19 (by decide)).seq <|
-    (sqnI hf base 20 20 (by decide) 64 (by decide) (by decide)).seq <|
-    (mulI hf base 20 20 19 (by decide)).seq <|
-    (sqnI hf base 20 20 (by decide) 16 (by decide) (by decide)).seq <|
-    (mulI hf base 20 20 17 (by decide)).seq <|
-    (sqnI hf base 20 20 (by decide) 8 (by decide) (by decide)).seq <|
-    (mulI hf base 20 20 16 (by decide)).seq <|
-    (sqnI hf base 20 20 (by decide) 4 (by decide) (by decide)).seq <|
-    (mulI hf base 20 20 15 (by decide)).seq <|
-    (sqnI hf base 20 20 (by decide) 2 (by decide) (by decide)).seq <|
-    (mulI hf base 20 20 14 (by decide)).seq <|
-    (sqnI hf base 21 20 (by decide) 1 (by decide) (by decide)).seq
-    (mulI hf base 21 21 z (by decide))
-  exact h
-
-/-- The slots after `invTail`. -/
-def tailEnv (e : Env) : Env := opMul 21 21 20 (opMul 20 20 2 (opSqn 20 20 2 (opSqn 21 21 225 e)))
-
-include hf in
-theorem invTail_spec (base : Addr) : ISpec base (Impl.X448.X86_64.invTail fld) tailEnv :=
-  ((sqnI hf base 21 21 (by decide) 225 (by decide) (by decide)).seq <|
-  (sqnI hf base 20 20 (by decide) 2 (by decide) (by decide)).seq
-    ((mulI hf base 20 20 2 (by decide)).append (mulI hf base 21 21 20 (by decide))) :)
-
-/-- The slots after the inversion. -/
-def invEnv (e : Env) : Env := tailEnv (chainEnv 2 e)
-
-include hf in
-theorem invert_spec (base : Addr) : ISpec base (Impl.X448.X86_64.invert fld) invEnv :=
-  (chain223_spec hf base 2).seq (invTail_spec hf base)
-
-theorem invEnv_eval (e : Env) : invEnv e 21 = VG.Proof.X448.invert (e 2) := by
-  simp only [↓reduceIte, invEnv, tailEnv, chainEnv, opMul, opSqn, Fun.update_apply]
-  rfl
-
-include hf in
-theorem invert_ok {s : State} {base : Addr} (hs : Scr s base) :
-    WP isa (Impl.X448.X86_64.invert fld) s fun s' =>
-      (∀ r, r ∉ clob → r ≠ .rbx → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      Outside base 960 688 s.mem s'.mem ∧
-      E s'.mem base 21 = VG.Proof.X448.invert (E s.mem base 2) :=
-  WP.mono (invert_spec hf base s hs) fun _ ⟨k, e⟩ =>
-    ⟨k.gpr, k.rd, k.wr, k.out, by rw [e, invEnv_eval]⟩
 
 end VG.Proof.X448.X86_64

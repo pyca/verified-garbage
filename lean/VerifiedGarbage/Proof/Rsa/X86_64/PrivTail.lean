@@ -203,6 +203,11 @@ theorem ret_disjoint (s : State) {d n : Nat} (h : d + n ≤ frameBytes) :
   rw [show below (fb s) 8 = ⟨kb s, 8⟩ by simp only [below]; rw [← fb_sub8]; rfl, fb_off]
   exact Offset.base_disjoint _ (by omega_using []) (by unfold frameBytes at h; omega_using [h])
 
+/-- The same, with the return address of the callee's calls. -/
+theorem ret2_disjoint (s : State) {d n : Nat} (h : d + n ≤ frameBytes) :
+    (below (fb s) 16).Disjoint ⟨off (fb s) d, n⟩ := by
+  exact (Offset.disjoint_below (fb s) (by unfold frameBytes at h; omega_using [h])).symm
+
 end VG.Proof.Rsa.X86_64
 
 end

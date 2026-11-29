@@ -162,7 +162,7 @@ include hf in
 /-- The code after the setup, from the ladder's initial state for the
 u-coordinate `pb` (`SetupPost`), with any ladder `lad` that leaves the
 ladder's final state as `ladder` does (`LPost`), and any inversion `inv` that
-keeps and computes what `invert` does (`InvPost`). -/
+keeps and computes what `InvPost` says. -/
 theorem tail_ok {lad inv : Prog isa}
     (hlad : ∀ {s : State} {base : Addr} {k : Nat} {u : Spec.X448.Fe}, LPre base k u s →
       WP isa lad s (LPost base k u s))
@@ -309,24 +309,24 @@ theorem correctBase_of {lad inv : Prog isa}
       hp.ret_out, hp.ret_sc, hp.sc_fit⟩ h₁)
 
 theorem x448_inline : Impl.X448.X86_64.x448.inline =
-    x448Of baseline (ladder baseline) (invertCall baseline []).inline := rfl
+    x448Of baseline (ladder baseline) (invertCall baseline "vg_gf448_r64_sqn_mul").inline := rfl
 
-/-- `vg_x448`, its call of `vg_gf448_r64_pow223` inlined. -/
+/-- `vg_x448`, its calls inlined. -/
 theorem correct_inline {s₀ : State} (hp : Pre s₀) :
     WP isa Impl.X448.X86_64.x448.inline s₀ fun s' =>
       gprPreserved s₀ s' ∧ Proof.X448.x448X86_64.post s₀ s' := by
   rw [x448_inline]
-  exact correct_of baseline_ok (fun h => ladder_post baseline_ok h) (fun hs => invertCall_post baseline_ok (keep := []) (by simp) hs) hp
+  exact correct_of baseline_ok (fun h => ladder_post baseline_ok h) (fun hs => invertCall_post baseline_ok _ (keep := []) (by simp) hs) hp
 
 theorem x448Base_inline : Impl.X448.X86_64.x448Base.inline =
-    x448BaseOf baseline (ladder baseline) (invertCall baseline []).inline := rfl
+    x448BaseOf baseline (ladder baseline) (invertCall baseline "vg_gf448_r64_sqn_mul").inline := rfl
 
-/-- `vg_x448_base`, its call of `vg_gf448_r64_pow223` inlined. -/
+/-- `vg_x448_base`, its calls inlined. -/
 theorem correctBase_inline {s₀ : State} (hp : BasePre s₀) :
     WP isa Impl.X448.X86_64.x448Base.inline s₀ fun s' =>
       gprPreserved s₀ s' ∧ Proof.X448.x448BaseX86_64.post s₀ s' := by
   rw [x448Base_inline]
   exact correctBase_of baseline_ok (fun h => ladder_post baseline_ok h)
-    (fun hs => invertCall_post baseline_ok (keep := []) (by simp) hs) hp
+    (fun hs => invertCall_post baseline_ok _ (keep := []) (by simp) hs) hp
 
 end VG.Proof.X448.X86_64

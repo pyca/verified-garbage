@@ -77,7 +77,11 @@ theorem privCodeP_depth (c : CrtImpl) : (privCodeP c).x86_64Depth ≤ privStack 
   simp only [privCodeP, Impl.Rsa.X86_64.PrivChecked.codeP, Impl.Rsa.X86_64.PrivChecked.bodyP,
     Impl.Rsa.X86_64.PrivChecked.checkP, Impl.Rsa.X86_64.PrivChecked.tail, List.cons_append, List.nil_append,
     Impl.Bignum.X86_64.seqs, Code.x86_64Depth, x86_64Depth_noSp c.nospP, c.depthP,
-    x86_64Depth_noSp c.pubOp.nosp, c.pubOp.depth]
+    X86_64.Instr.frameBytes, Impl.Rsa.X86_64.PrivChecked.frameBytes,
+    Impl.Rsa.X86_64.PrivChecked.cmpLoop, Impl.Rsa.X86_64.PrivChecked.releaseLoop, privStack]
+  have h := c.pubOp.x86_64Depth_le
+  simp only [Nat.zero_max, Nat.max_zero, Nat.max_eq_left (show c.pubOp.code.x86_64Depth + 8 ≤ 8 * 1 + 8 from
+    Nat.add_le_add_right h 8)]
   decide
 
 /-! ## The precondition -/
