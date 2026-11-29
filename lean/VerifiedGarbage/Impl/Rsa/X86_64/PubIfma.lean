@@ -29,6 +29,16 @@ def pay3072 : Lay := ⟨15, 48, 60, 4, 1, false⟩
 /-- 4096-bit moduli: 64 words, numbers of 80 limbs. -/
 def pay4096 : Lay := ⟨20, 64, 80, 4, 1, false⟩
 
+/-- The multiplication's function, by the words of the modulus. -/
+def ammName (l : Lay) : String :=
+  if l.W = 16 then "vg_ifma_mont_mul_1024" else if l.W = 24 then "vg_ifma_mont_mul_1536"
+  else if l.W = 32 then "vg_ifma_mont_mul_2048" else if l.W = 48 then "vg_ifma_mont_mul_3072"
+  else "vg_ifma_mont_mul_4096"
+
+/-- The multiplication of a one-lane layout, as a function: every function
+that multiplies in its layout calls the same one. -/
+def ammCall (l : Lay) : Prog isa := .call (ammName l) (ammMul l)
+
 /-! ## The area
 
 In the working space, from the accumulator's array (`aAcc`, the base `rbx`):
