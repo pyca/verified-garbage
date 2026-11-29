@@ -9,7 +9,9 @@ public import VerifiedGarbage.Proof.Bignum.Amm52
 public import VerifiedGarbage.Proof.Bignum.X86_64.FoldedCTChecked
 public import VerifiedGarbage.Proof.Rsa.X86_64.PubChecked
 import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.PubLit
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Lit
+public import VerifiedGarbage.Proof.Bignum.X86_64.CallPost
 
 /-! ### `Bignum.X86_64.Ifma.PubCode`, which only this module used -/
 
@@ -66,23 +68,48 @@ namespace VG.Proof.Variants.RsaPublicPrecomputed.X86_64.Ifma
 
 open VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X86_64
 
+/-- The code: the multiplications of the vector code are calls. -/
+def code : Prog isa := Impl.Rsa.X86_64.PubIfma.checked Mont.adxSquare.mm Impl.Rsa.X86_64.PubIfma.ammCall
+
+theorem inlined : code.inline = Impl.Rsa.X86_64.PubIfma.checked Mont.adxSquare.mm := by
+  unfold code; kernel_rfl
+
 /-- The tests of the code's instructions, in one walk. -/
-theorem checked_bits : (Impl.Rsa.X86_64.PubIfma.checked Mont.adxSquare.mm).allInstrs (hasBits (bMx + bSp + bNs)) = true ∧
-    (Impl.Rsa.X86_64.PubIfma.checked Mont.adxSquare.mm).depth = 0 ∧
-    (Impl.Rsa.X86_64.PubIfma.checked Mont.adxSquare.mm).x86_64Depth ≤ 0 ∧
-    (UpperLock.inames (Impl.Rsa.X86_64.PubIfma.checked Mont.adxSquare.mm)).isEmpty = true := by
-  lit_decide
+theorem code_bits : code.InlineOkB (bMx + bSp + bNs) = true ∧ code.depth ≤ 1 ∧ code.x86_64Depth ≤ 8 ∧
+    (UpperLock.inames code).isEmpty = true := by
+  unfold code; lit_decide
+
+theorem patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : pdContract.pre s)
+    (hc : Clear (hole (s.gpr .rsp)) s) (hp : pdChkContract.post s b) :
+    pdChkContract.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
+  obtain ⟨-, -, hwr, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hn, -⟩ := hs
+  have hm := Clear.miss_wr hc (by rw [hwr]; simp) hn (Nat.le_refl _)
+  intro nB hl hpre
+  simp only [State.patch_gpr]
+  rw [patch_mem, written_overlay hm]
+  exact hp nB hl hpre
+
+theorem ok : ∀ s, pdContract.clear.pre s → ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ pdChkContract.post s s' :=
+  ok_of_inline (k := ⟨pdContract.pre, pdChkContract.post, pdContract.pub, none⟩) (Code.inlineOk_of_B code_bits.1)
+    (inlined ▸ Ifma.Pub.checked_correct _ (by decide +kernel)) patch
+
+theorem ct : ConstantTime isa pdContract.clear.pre pdContract.pub code :=
+  ct_of_inline (k := pdContract) (Code.inlineOk_of_B code_bits.1)
+    (fun s h => let ⟨t, s', e, _⟩ := Ifma.Pub.checked_correct Mont.adxSquare (by decide +kernel) s h
+      ⟨t, s', inlined ▸ e⟩)
+    (fun _ _ h => h.1 .rsp (by simp)) (inlined ▸ Ifma.Pub.checked_ct _ FoldedPublic.adx_final_ct)
 
 def variant : PublicImpl where
   name := "vg_rsa_public_precomputed_checked" ++ "_ifma"
-  code := Impl.Rsa.X86_64.PubIfma.checked Mont.adxSquare.mm
-  ok := Ifma.Pub.checked_correct _ (by decide +kernel)
-  ct := Ifma.Pub.checked_ct _ FoldedPublic.adx_final_ct
-  nosp := noSp_of (Code.noRsp_of_bits rfl checked_bits.1)
-  depth := checked_bits.2.1
-  spSafe := Code.spSafe_of_bits rfl checked_bits.1
+  code := code
+  ok := ok
+  ct := ct
+  nosp := noSp_of (Code.noRsp_of_bits rfl (Code.allInstrs_of_inlineOkB code_bits.1))
+  depth := code_bits.2.1
+  spSafe := Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkB code_bits.1)
   level := .evex
-  side := X86_64.Scrub.calleeSide_evex checked_bits.2.2.1 (Code.noMx_of_bits rfl checked_bits.1) checked_bits.2.2.2
+  side := X86_64.Scrub.calleeSide_evex code_bits.2.2.1
+    (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkB code_bits.1)) code_bits.2.2.2
   up := fun h => by cases h
   suffix := "_ifma"
   features := ["avx", "avx512f", "avx512ifma", "avx512vl", "bmi2", "adx"]

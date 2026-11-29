@@ -29,6 +29,6 @@ materialize_code exp2048 := Impl.Rsa.X86_64.PubIfma.exp65537 Impl.Rsa.X86_64.Pub
 materialize_code exp3072 := Impl.Rsa.X86_64.PubIfma.exp65537 Impl.Rsa.X86_64.PubIfma.pay3072
 materialize_code exp4096 := Impl.Rsa.X86_64.PubIfma.exp65537 Impl.Rsa.X86_64.PubIfma.pay4096
 
-materialize_code pubIfma := Impl.Rsa.X86_64.PubIfma.checked Mont.adxSquare.mm
+materialize_code pubIfma := Impl.Rsa.X86_64.PubIfma.checked Mont.adxSquare.mm Impl.Rsa.X86_64.PubIfma.ammCall
 
 end VG.Proof.Bignum.X86_64.Ifma.Pub

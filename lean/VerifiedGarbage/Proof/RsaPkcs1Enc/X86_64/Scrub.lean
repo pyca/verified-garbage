@@ -81,17 +81,17 @@ theorem dec_stub112 : stubSide (decStub 112) VecLevel.sse.level decStack 3480 []
 theorem dec_stub560 : stubSide (decStub 560) VecLevel.sse.level decStack 3480 [] = true := by lit_decide
 
 /-- The stack the public operation needs: none. -/
-def pubStack : String → Nat := fun _ => 0
+def pubStack : String → Nat := fun _ => 8
 
 theorem rnd_stub :
     stubSide (Impl.RsaPkcs1Enc.X86_64.Random.code "enc" (Impl.RsaPkcs1Enc.X86_64.Precomputed.code "pub" (.block [])))
-      VecLevel.sse.level pubStack 2288 [] = true := by lit_decide
+      VecLevel.sse.level pubStack 2296 [] = true := by lit_decide
 
 /-- `vg_rsa_pkcs1_encrypt_random` as emitted over `v` meets
 `encryptRandomAskedContract` in constant time and returns without secret residue. -/
 theorem rnd_asked (v : PublicImpl) :
     VerifiedScrubbed target (Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level (Rnd.encName v) (Rnd.encCode v))
-      (Proof.RsaPkcs1Enc.encryptRandomAskedContract X86_64.abi 2288) 32 :=
+      (Proof.RsaPkcs1Enc.encryptRandomAskedContract X86_64.abi 2296) 32 :=
   verifiedScrubbedAllFill (api := Proof.RsaPkcs1Enc.encryptRandomAskedApi)
     { code := Impl.RsaPkcs1Enc.X86_64.Random.code (Rnd.encName v) (Rnd.encCode v)
       verified := Rnd.code_verified v
@@ -102,13 +102,13 @@ theorem rnd_asked (v : PublicImpl) :
 theorem rnd_scrubbed (v : PublicImpl) :
     VerifiedScrubbed target
       (Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level (Rnd.encName v) (Rnd.encCode v))
-      (Spec.RsaPkcs1Enc.encryptRandomContract X86_64.abi 2288) 32 :=
+      (Spec.RsaPkcs1Enc.encryptRandomContract X86_64.abi 2296) 32 :=
   encryptRandom_imp (rnd_asked v) id
 
 theorem rnd_public (v : PublicImpl) :
     Spec.RsaPkcs1Enc.encryptRandomOut.Of X86_64.abi
       (Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level (Rnd.encName v) (Rnd.encCode v))
-      (Spec.RsaPkcs1Enc.encryptRandomContract X86_64.abi 2288) :=
+      (Spec.RsaPkcs1Enc.encryptRandomContract X86_64.abi 2296) :=
   Proof.RsaPkcs1Enc.encryptRandom_public (rnd_asked v)
 
 theorem rnd_spSafe (v : PublicImpl) :

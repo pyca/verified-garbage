@@ -382,6 +382,31 @@ theorem call_covers {s t : State} (hp : PPre H s) (hrd : t.rd = s.rd) (hwr : t.w
   · exact (Covers.of_mem (by intro r hr; rw [List.mem_singleton.mp hr]; simp [pubRd])).trans c
   · exact (Covers.of_mem (by intro r hr; rw [List.mem_singleton.mp hr]; simp [pubRd])).trans c
 
+/-- What it is given is apart from the return address of its calls. -/
+theorem call_clear {s t : State} (hp : PPre H s) (hsp : t.gpr .rsp = fb s) :
+    Clear (hole (t.gpr .rsp - 8)) (t.callEntry.withRegions (callRd s) (pubWr s)) := by
+  rw [hsp]
+  have e : hole (fb s - 8) = ⟨fb s - BitVec.ofNat 64 16, 8⟩ := by
+    simp only [hole, show (8 : BitVec 64) = BitVec.ofNat 64 8 from rfl, BitVec.sub_sub, ← BitVec.ofNat_add]
+  have sH : Region.Sub (hole (fb s - 8)) (stkR s) := by
+    rw [e]
+    exact fun x h => ret_sub s x (Offset.sub_below (fb s) (a := 16) (n := 8) (b := 16) (m := 16) (by decide)
+      (by decide) x h)
+  have dS : (hole (fb s - 8)).Disjoint (scrR s) := hp.d_stk_scr.sub_left sH
+  intro r hr
+  simp only [State.withRegions_rd, State.withRegions_wr, callRd, pubWr, List.cons_append, List.nil_append,
+    List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact hp.preStack.sub_right sH
+  · exact (hp.d_stk_e.sub_left sH).symm
+  · exact (dS.sub_right (em_sub hp.toEPre)).symm
+  · rw [e]
+    exact (Offset.base_disjoint_below (fb s) (n := 16) (k := 32) (by omega_using [])).sub_right
+      (Region.sub_prefix (by decide))
+  · rw [show (⟨s.gpr .rdi, (s.gpr .rcx).toNat⟩ : Region) = outR s by simp [outR, hp.hsi]]
+    exact (hp.d_stk_out.sub_left sH).symm
+  · exact (dS.sub_right (rsa_sub hp.toEPre)).symm
+
 /-- `pre`, unchanged where the function writes. -/
 theorem pre_words {s : State} {m : Mem} (hp : PPre H s) (hf : FrE s m) :
     Spec.Rsa.wordsAt m (stackArg s 8) (stackArg s 9).toNat =
@@ -425,10 +450,9 @@ theorem call_ok (v : PublicImpl) {s t : State} (hp : PPre H s) (L : Lay t (fb s)
   have rd : ∀ i < 4, t.mem.readW (off (fb s) (8 * i)) 64 = W i := fun i hi => R.rd i rfl (by unfold nW frameBytes; omega_using [hi])
   have hpre := call_pre hp L.rsp ((rd 0 (by decide)).trans hw0) ((rd 1 (by decide)).trans hw1)
       ((rd 2 (by decide)).trans hw2) ((rd 3 (by decide)).trans hw3) hdi hsi hdx hcx h8 h9
-  refine WP.call_mx (s := t) (k := ⟨pdContract.pre, pdChkContract.post, pdContract.pub, none⟩) (rd := callRd s)
-    (wr := pubWr s) v.ok v.nosp (by rw [v.depth]; decide) hpre hc hw ?_
-  intro s' hrd' hwr' hcs hfr _ ⟨s₂, hm₂, hg₂, hpost⟩ hmx
-  rw [v.depth, L.rsp] at hfr
+  refine v.call_mx hpre (call_clear hp L.rsp) hc hw ?_
+  intro s' hrd' hwr' hcs hfr ⟨s₂, hm₂, hg₂, hpost⟩ hmx
+  rw [L.rsp] at hfr
   have hE : stackArg (t.callEntry.withRegions (callRd s) (pubWr s)) 0 = off (stackArg s 6) oEm := by
     have hF := fb_toNat hp.toEPre
     rw [stackArg_entry L.rsp (by have := hp.sp1; unfold encStack frameBytes at *; omega_using [hF, this]) _ _
@@ -468,8 +492,7 @@ theorem call_ok (v : PublicImpl) {s t : State} (hp : PPre H s) (L : Lay t (fb s)
     · exact ⟨outR s, List.mem_append_left _ (by rw [hwr]; simp), by simp only [outR, hp.hsi]; exact fun _ h => h⟩
     · exact ⟨scrR s, List.mem_append_left _ (by rw [hwr]; simp), rsa_sub hp.toEPre⟩
   · rw [List.mem_singleton.mp hr]
-    exact ⟨below (fb s) 16, List.mem_append_right _ (List.mem_singleton_self _),
-      Offset.sub_below (fb s) (a := 8) (n := 8) (b := 16) (m := 16) (by decide) (by decide)⟩
+    exact ⟨below (fb s) 16, List.mem_append_right _ (List.mem_singleton_self _), fun _ h => h⟩
 
 end VG.Proof.RsaOaep.X86_64.Pc
 
@@ -804,7 +827,7 @@ theorem pub_view {a s t : State} (S : ESib H G (PP H ts T₁ T) a s) (h : EWPP s
 
 theorem call_ct (v : PublicImpl) : RelCT isa (Two (EAt H G (PP H ts T₁ T) EWPP)) (.call v.name v.code)
     fun _ _ => True := by
-  refine RelCT.callEx (k := pdChkContract) v.ok v.ct fun t₁ t₂ ⟨a, ⟨s₁, S₁, j₁⟩, ⟨s₂, S₂, j₂⟩⟩ => ?_
+  refine RelCT.callEx (k := ⟨pdContract.clear.pre, pdChkContract.post, pdContract.pub, none⟩) v.ok v.ct fun t₁ t₂ ⟨a, ⟨s₁, S₁, j₁⟩, ⟨s₂, S₂, j₂⟩⟩ => ?_
   have hp₁ := S₁.2.2.1.toPPre
   have hp₂ := S₂.2.2.1.toPPre
   obtain ⟨r₁, g₁, n₁, e₁⟩ := pub_view S₁ j₁
@@ -815,7 +838,9 @@ theorem call_ct (v : PublicImpl) : RelCT isa (Two (EAt H G (PP H ts T₁ T) EWPP
     (j₁.w 3 (by decide)) j₁.rdi j₁.rsi j₁.rdx j₁.rcx j₁.r8 j₁.r9
   have p₂ := call_pre hp₂ j₂.he.rsp (j₂.w 0 (by decide)) (j₂.w 1 (by decide)) (j₂.w 2 (by decide))
     (j₂.w 3 (by decide)) j₂.rdi j₂.rsi j₂.rdx j₂.rcx j₂.r8 j₂.r9
-  refine ⟨callRd s₁, pubWr s₁, callRd s₂, pubWr s₂, p₁, p₂, ⟨List.map_inj_left.mp (r₁.trans r₂.symm),
+  refine ⟨callRd s₁, pubWr s₁, callRd s₂, pubWr s₂,
+    ⟨p₁, by rw [State.withRegions_gpr, State.callEntry_rsp]; exact call_clear hp₁ j₁.he.rsp⟩,
+    ⟨p₂, by rw [State.withRegions_gpr, State.callEntry_rsp]; exact call_clear hp₂ j₂.he.rsp⟩, ⟨List.map_inj_left.mp (r₁.trans r₂.symm),
     (g₁ 0 (by decide)).trans (g₂ 0 (by decide)).symm, (g₁ 1 (by decide)).trans (g₂ 1 (by decide)).symm,
     (g₁ 2 (by decide)).trans (g₂ 2 (by decide)).symm, (g₁ 3 (by decide)).trans (g₂ 3 (by decide)).symm,
     n₁.trans n₂.symm, e₁.trans e₂.symm⟩, c₁, w₁, c₂, w₂, by rw [j₁.he.rsp, j₂.he.rsp, S₁.fb, S₂.fb]⟩

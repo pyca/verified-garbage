@@ -41,8 +41,11 @@ theorem privCodeP_depth (c : CrtImpl) : (privCodeP c).x86_64Depth ≤ privStack 
   simp only [privCodeP, Impl.Rsa.X86_64.PrivChecked.codeP, Impl.Rsa.X86_64.PrivChecked.bodyP,
     Impl.Rsa.X86_64.PrivChecked.checkP, Impl.Rsa.X86_64.PrivChecked.tail, List.cons_append, List.nil_append,
     Impl.Bignum.X86_64.seqs, Code.x86_64Depth, x86_64Depth_noSp c.nospP, c.depthP,
-    x86_64Depth_noSp c.pubOp.nosp, c.pubOp.depth]
-  decide
+    X86_64.Instr.frameBytes, Impl.Rsa.X86_64.PrivChecked.frameBytes,
+    Impl.Rsa.X86_64.PrivChecked.cmpLoop, Impl.Rsa.X86_64.PrivChecked.releaseLoop, privStack]
+  have h := c.pubOp.x86_64Depth_le
+  generalize c.pubOp.code.x86_64Depth = d at h ⊢
+  omega
 
 theorem privCodeP_ok (c : CrtImpl) (s : State) (h : chkContractP.pre s) :
     ∃ t s', Exec isa (privCodeP c) s t s' ∧ abiPreserved s s' ∧ chkContractP.post s s' :=
