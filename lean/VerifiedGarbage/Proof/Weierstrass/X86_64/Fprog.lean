@@ -269,14 +269,16 @@ theorem opProg_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat �
             forall_eq_or_imp, forall_eq] at hS hR
           rcases callOf_some hcall with ⟨hn9, hred, ht, hbody⟩ | ⟨hn6, hsp, ht, hbody⟩ | ⟨hn9, hf, ht, rfl⟩ |
               ⟨hn6, hf, ht, hbody⟩ | ⟨hn8, ht, hf, rfl⟩ | ⟨hn8, ht, hf, rfl⟩
-          · refine WP.mono (Mont.mulCall_ok hbody hI.scr hI.mod hred ht (hn9 ▸ hlow) (hI.lt b hR.2))
+          · refine WP.mono (Mont.mulCall_ok hbody hI.scr hI.mod hred ht (hn9 ▸ hlow) (hL.le o hS.1)
+              (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
               fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
             rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
           · refine WP.mono (Mont.mulCall6_ok hbody hI.scr hI.mod hsp ht (hn6 ▸ hlow) (hL.le o hS.1)
               (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
               fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
             rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
-          · refine WP.mono (Mont.mulCallN_ok hI.scr hI.mod hf hn9 ht (hn9 ▸ hlow) (hI.lt b hR.2))
+          · refine WP.mono (Mont.mulCallN_ok hI.scr hI.mod hf hn9 ht (hn9 ▸ hlow) (hL.le o hS.1)
+              (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
               fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
             rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
           · refine WP.mono (Mont.mulCallN6_ok hbody hI.scr hI.mod hf hn6 ht (hn6 ▸ hlow) (hL.le o hS.1)
@@ -315,7 +317,7 @@ theorem opMulN_ok {M : Mod} {base : Addr} {Z m : Nat} {s : State} (hs : Scr s ba
           ⟨hn8, ht, hm, rfl⟩ | ⟨hn8, ht, hm, rfl⟩
       · rw [hred] at h; exact absurd h (by simp)
       · rw [hsp] at h; exact absurd h (by simp)
-      · exact Mont.mulCallN_ok hs hM hf hn9 ht (hn9 ▸ hlow) hB
+      · exact Mont.mulCallN_ok hs hM hf hn9 ht (hn9 ▸ hlow) hoZ haZ hbZ hB
       · exact Mont.mulCallN6_ok hbody hs hM hf hn6 ht (hn6 ▸ hlow) hoZ haZ hbZ hB
       · exact Mont.mulCall8_ok false hs hM hm hn8 ht (hn8 ▸ hlow) hB
       · exact Mont.mulCall8_ok true hs hM hm hn8 ht (hn8 ▸ hlow) hB
@@ -342,7 +344,7 @@ theorem opMulP_ok {M : Mod} {base : Addr} {Z m : Nat} {s : State} (hs : Scr s ba
     · rename_i hlow
       rcases callOf_some hcall with ⟨hn9, hred, ht, hbody⟩ | ⟨hn6, hsp, ht, hbody⟩ | ⟨-, h, -⟩ | ⟨-, h, -⟩ |
           ⟨hn8, ht, hm, rfl⟩ | ⟨hn8, ht, hm, rfl⟩
-      · exact Mont.mulCall_ok hbody hs hM hred ht (hn9 ▸ hlow) hB
+      · exact Mont.mulCall_ok hbody hs hM hred ht (hn9 ▸ hlow) hoZ haZ hbZ hB
       · exact Mont.mulCall6_ok hbody hs hM hsp ht (hn6 ▸ hlow) hoZ haZ hbZ hB
       · rw [hfn] at h; exact absurd h (by simp)
       · rw [hfn] at h; exact absurd h (by simp)

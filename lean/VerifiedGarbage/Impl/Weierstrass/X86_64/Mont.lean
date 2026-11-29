@@ -419,11 +419,13 @@ def callOf (M : Mod) : Option (String × Prog isa) :=
   else none
 
 /-- Whether a product's offsets suit the functions of `n` words: below their
-own working space for nine or eight words; for six, apart from their temporary area
+own working space for eight words; for nine, apart from it (which ends at byte 4096),
+and within an immediate's reach; for six, apart from their temporary area
 and the modulus `n` that `vg_p384_mul_mod_n` stores below it (`fnMoN6`), and
 within an immediate's reach. -/
 def lowArgs (n o a b : Nat) : Bool :=
-  if n = 9 then o + 72 ≤ 3520 && a + 72 ≤ 3520 && b + 72 ≤ 3520
+  if n = 9 then (o + 72 ≤ 3520 || 4096 ≤ o && o < 2 ^ 31) && (a + 72 ≤ 3520 || 4096 ≤ a && a < 2 ^ 31) &&
+    (b + 72 ≤ 3520 || 4096 ≤ b && b < 2 ^ 31)
   else if n = 8 then o + 64 ≤ 3584 && a + 64 ≤ 3584 && b + 64 ≤ 3584
   else (o + 96 ≤ fnTmp6 || 4096 ≤ o && o < 2 ^ 31) && (a + 96 ≤ fnTmp6 || 4096 ≤ a && a < 2 ^ 31) &&
     (b + 96 ≤ fnTmp6 || 4096 ≤ b && b < 2 ^ 31)
