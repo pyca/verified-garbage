@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.PrimeTrial
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.PrimeFrame
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Backend
+public import VerifiedGarbage.Impl.RsaKeyGen.X86_64.SharedCandidate
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SourceFrame
 import VerifiedGarbage.Proof.Bignum.X86_64.PcCT
 import VerifiedGarbage.Proof.Bignum.X86_64.Template
@@ -146,6 +147,61 @@ theorem primeSetup_call_ok (name : String) (M : Mont) {c₀ : Prog isa} (hc : c�
     apply Mem.readW_congr
     intro i hi
     rw [hmu _ (by rw [State.callEntry_rsp]; exact hole_byte (by omega_using [hi]))]
+    apply fm
+    by_contra hout
+    have hs : (below P.sp 128).Contains (s.gpr .rsp - 8 + BitVec.ofNat 64 i) 1 :=
+      (show (below P.sp 128).Contains (s.gpr .rsp - 8) 8 by
+        rw [h.stack]; exact below_call _ (by decide) (by decide)).byte
+          (by rw [Mem.sub_ofNat_toNat _ (by omega_using [hi])]; exact hi)
+    exact P.stackSeparate _ (by change ofs P.B _ + 1 ≤ P.Z; omega_using [hout]) hs
+  rw [fret, State.callEntry_mem, Mem.readW_writeW_self64]
+
+/-- Calling trial division preserves the input, and stores its return address
+only in the existing stack allowance. -/
+theorem primeTrial_call_ok {P : PrimeParams} {mi : BitVec 64} {used : Nat} {s : State}
+    (h : PrimeInput P mi used s) (hw : P.w ≤ 48) (hz : slot P.w aTab + 2048 ≤ P.Z)
+    (hn : 8161 < P.N) (hpolicy : 1024 < Spec.Dsa.bitLength P.N ↔ 16 < P.w) :
+    WP isa trialCall s fun t =>
+      t.zf = some (!Spec.RsaKeyGen.obviouslyComposite (Spec.Dsa.bitLength P.N) P.N) ∧ PrimeInput P mi used t ∧
+        WorkFrame P.B (primeTrialRanges P.w) (primeExtras P) s.mem t.mem ∧ Keep mmRegs s t := by
+  have hg := P.callEntry_good h.good h.stack
+  have hc := P.callEntry_value h.good h.stack h.n
+  have hfit := primeTrial_fits hz
+  apply WP.callBody
+  refine WP.mono (primeTrial_ok P hg hc hw hz hn hpolicy) fun u ⟨hzf, hgu, hnu, hf, ku⟩ => ?_
+  let t := u.setReg .rsp (s.gpr .rsp)
+  have kt : Keep mmRegs s t := by
+    refine ⟨fun r hr => ?_, ku.2.1, ku.2.2⟩
+    by_cases hrs : r = .rsp
+    · subst r; simp [t, State.setReg]
+    · rw [show t.gpr r = u.gpr r by simp [t, State.setReg, hrs],
+        ku.gpr hr, State.callEntry_gpr _ hrs]
+  have ft : WorkFrame P.B (primeTrialRanges P.w) (primeExtras P) s.mem t.mem := by
+    intro x hx hr
+    exact (hf x hr).trans (entry_frame P h.stack x (by
+      intro r hmem; simp only [List.mem_singleton] at hmem; subst r
+      exact hx _ (by simp [primeExtras])))
+  have headers : ∀ k ∈ [kOut, kUsedP, kLen, kRand, kRandLen, kUsed, kChecks],
+      word t.mem P.B (8 * k) = word s.mem P.B (8 * k) := by
+    intro k hk
+    have hk32 : k < 32 := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+      rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    exact prime_frame_word h.good.scr.nowrap ft hk32 (primeTrial_headers P.w k hk)
+  have ht : PrimeInput P mi used t :=
+    ⟨⟨hgu.scr.congr rfl, by simpa [t, State.setReg] using hgu.rdi, hgu.hdr⟩, hnu,
+      (headers _ (by simp)).trans h.ptr, (headers _ (by simp)).trans h.len,
+      (headers _ (by simp)).trans h.draw, (headers _ (by simp)).trans h.rand,
+      (headers _ (by simp)).trans h.randLen, (headers _ (by simp)).trans h.used,
+      (headers _ (by simp)).trans h.checks,
+      source_of_work h.source ft hfit P.tape_extras P.randMax kt,
+      fun i hi => by rw [kt.2.2]; exact h.writable i hi,
+      by simp [t, State.setReg, h.stack]⟩
+  refine ⟨(ku.gpr (by decide)).trans (State.callEntry_rsp s), ?_, hzf, ht, ft, kt⟩
+  have fm := InScr.of_frm hf hfit
+  have fret : u.mem.readW (s.gpr .rsp - 8) 64 = s.callEntry.mem.readW (s.gpr .rsp - 8) 64 := by
+    apply Mem.readW_congr
+    intro i hi
     apply fm
     by_contra hout
     have hs : (below P.sp 128).Contains (s.gpr .rsp - 8 + BitVec.ofNat 64 i) 1 :=

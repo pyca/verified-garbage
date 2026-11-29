@@ -119,9 +119,9 @@ theorem probablePrime_ok (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K :
       (PrimeEnd P s (Spec.Dsa.probablePrime P.N (P.rand.drop used))) := by
   have hspec := VG.Proof.Dsa.Generation.probablePrime_large (by omega_using [hn] : 3 < P.N) P.odd (P.rand.drop used)
   unfold Impl.Dsa.X86_64.Generation.probablePrime
-  refine WP.seq (WP.mono (primeTrial_ok h hw hz hn hpolicy) fun u ⟨hflag, hi, hf, hk⟩ => ?_)
+  refine WP.seq (WP.mono (primeTrial_call_ok h hw hz hn hpolicy) fun u ⟨hflag, hi, hf, hk⟩ => ?_)
   have fu : WorkFrame P.B (primeRanges P.w) (primeExtras P) s.mem u.mem :=
-    hf.work.mono (by intro r hr; simp only [primeRanges, List.mem_append]; exact Or.inl (Or.inl (Or.inl hr)))
+    hf.mono (by intro r hr; simp only [primeRanges, List.mem_append]; exact Or.inl (Or.inl (Or.inl hr)))
   refine WP.ite (!Spec.RsaKeyGen.obviouslyComposite (Spec.Dsa.bitLength P.N) P.N)
     (by simp [eval, hflag]) (fun hpass => ?_) (fun hfail => ?_)
   · have hnot : Spec.RsaKeyGen.obviouslyComposite (Spec.Dsa.bitLength P.N) P.N = false := by

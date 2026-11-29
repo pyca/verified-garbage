@@ -1398,24 +1398,42 @@ def PrimeCallBefore (len drawBytes : Nat) (p : PrimeCallPublic) (s : State) : Pr
   (∃ mi, PrimeInput p.draw.prime mi p.draw.used s) ∧ s.wr = p.wr ∧
     p.draw.used ≤ p.draw.prime.rand.length ∧ p.draw.prime.len = len ∧ p.draw.prime.drawBytes = drawBytes
 
-theorem primeTrial_ct (len drawBytes : Nat) : RelCT isa (Two (PrimeCallBefore len drawBytes))
-    (seqs trial) (fun _ _ => True) := by
+/-- What trial division's timing depends on. -/
+def TrialBefore (p : PrimeCallPublic) (s : State) : Prop :=
+  (∃ mi, Good s p.draw.prime.B p.draw.prime.Z p.draw.prime.w mi) ∧ s.wr = p.wr
+
+theorem primeTrial_ct : RelCT isa (Two TrialBefore) (seqs trial) (fun _ _ => True) := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' ⟨p, h₁, h₂⟩ e₁ e₂
   rcases p.layout with hl | hl
-  · refine primeHeader_ct (Φ := fun p s => PrimeCallBefore len drawBytes p s ∧ PrimeHeaderLayout p.arena p.wr)
+  · refine primeHeader_ct (Φ := fun p s => TrialBefore p s ∧ PrimeHeaderLayout p.arena p.wr)
       PrimeCallPublic.arena PrimeCallPublic.wr gS
       (fun p => gvs p.draw.prime.B p.draw.prime.w) [] (by decide) (fun _ => gvs_fst _ _) ?_
       (pins_nil _) (by taint_decide) (by taint_decide) _ _ _ _ _ _ ⟨p, ⟨h₁, hl⟩, h₂, hl⟩ e₁ e₂
     intro p s h
     obtain ⟨mi, hs⟩ := h.1.1
-    exact ⟨h.2, by rw [← p.base]; exact good_hp hs.good h.1.2.1⟩
-  · refine calleeHeader_ct (Φ := fun p s => PrimeCallBefore len drawBytes p s ∧ CalleeHeaderLayout p.arena p.wr)
+    exact ⟨h.2, by rw [← p.base]; exact good_hp hs h.1.2⟩
+  · refine calleeHeader_ct (Φ := fun p s => TrialBefore p s ∧ CalleeHeaderLayout p.arena p.wr)
       PrimeCallPublic.arena PrimeCallPublic.wr gS
       (fun p => gvs p.draw.prime.B p.draw.prime.w) [] (by decide) (fun _ => gvs_fst _ _) ?_
       (pins_nil _) (by taint_decide) _ _ _ _ _ _ ⟨p, ⟨h₁, hl⟩, h₂, hl⟩ e₁ e₂
     intro p s h
     obtain ⟨mi, hs⟩ := h.1.1
-    exact ⟨h.2, by rw [← p.base]; exact good_hp hs.good h.1.2.1⟩
+    exact ⟨h.2, by rw [← p.base]; exact good_hp hs h.1.2⟩
+
+/-- A call adds only the public return-address accesses. -/
+theorem primeTrial_call_ct (len drawBytes : Nat) : RelCT isa (Two (PrimeCallBefore len drawBytes))
+    trialCall (fun _ _ => True) := by
+  have entry : ∀ {p : PrimeCallPublic} {s : State}, PrimeCallBefore len drawBytes p s → TrialBefore p s.callEntry :=
+    fun {p s} h => by
+      obtain ⟨mi, hi⟩ := h.1
+      exact ⟨⟨mi, p.draw.prime.callEntry_good hi.good hi.stack⟩, h.2.1⟩
+  apply RelCT.callBody primeTrial_ct
+  · rintro s t ⟨p, hs, ht⟩
+    exact ⟨p, entry hs, entry ht⟩
+  · rintro s t ⟨p, hs, ht⟩
+    obtain ⟨_, h₁⟩ := hs.1
+    obtain ⟨_, h₂⟩ := ht.1
+    exact h₁.stack.trans h₂.stack.symm
 
 def PrimeCallTested (len drawBytes : Nat) (p : PrimeCallPublic) (s : State) : Prop :=
   PrimeCallBefore len drawBytes p s ∧
@@ -1423,9 +1441,9 @@ def PrimeCallTested (len drawBytes : Nat) (p : PrimeCallPublic) (s : State) : Pr
 
 theorem primeTrial_tested {len drawBytes : Nat} {p : PrimeCallPublic} {s : State}
     (h : PrimeCallBefore len drawBytes p s) :
-    WP isa (seqs trial) s (PrimeCallTested len drawBytes p) := by
+    WP isa trialCall s (PrimeCallTested len drawBytes p) := by
   obtain ⟨mi, hs⟩ := h.1
-  exact WP.mono (primeTrial_ok hs p.width p.tab p.large p.policy) fun _ ⟨hz, ht, _, hk⟩ =>
+  exact WP.mono (primeTrial_call_ok hs p.width p.tab p.large p.policy) fun _ ⟨hz, ht, _, hk⟩ =>
     ⟨⟨⟨mi, ht⟩, hk.2.2.trans h.2.1, h.2.2⟩, hz⟩
 
 end VG.Proof.Dsa.X86_64.Generation
@@ -2183,7 +2201,7 @@ theorem probablePrime_ct (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K :
     RelCT isa (Two (PrimeCallBefore len drawBytes))
       (Impl.Dsa.X86_64.Generation.probablePrime U.mm K.run S.code) (fun _ _ => True) := by
   unfold Impl.Dsa.X86_64.Generation.probablePrime
-  refine RelCT.seq (two_post (primeTrial_ct len drawBytes) (fun _ _ h => primeTrial_tested h)) ?_
+  refine RelCT.seq (two_post (primeTrial_call_ct len drawBytes) (fun _ _ h => primeTrial_tested h)) ?_
   refine two_ite (fun _ _ _ hs ht => by simp only [eval, hs.2, ht.2]) ?_ ?_
   · refine RelCT.seq (two_post
       (two_map (fun p : PrimeCallPublic => p.draw.prime) (fun _ _ h =>

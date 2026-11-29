@@ -383,7 +383,7 @@ theorem millerRabin_safe (mul : Nat → Nat → Nat → Prog isa) (round : Prog 
 theorem probablePrime_safe (mul : Nat → Nat → Nat → Prog isa) (round : Prog isa)
     (hm : ∀ o a b, generationSafe (mul o a b)) (hr : generationSafe round) :
     generationSafe (probablePrime mul round) := by
-  exact (show generationSafe (seqs Impl.RsaKeyGen.X86_64.Candidate.trial) by
+  exact (show generationSafe Impl.RsaKeyGen.X86_64.Candidate.trialCall by
     unfold generationSafe; decide +kernel).seq
     (((primeSetup_safe mul hm).seq (millerRabin_safe mul round hm hr)).ite
       (show generationSafe (.block [.mov32 .rax (.imm 3), .store (hdr Impl.RsaKeyGen.X86_64.Candidate.kStat) .rax]) from rfl) _)
@@ -443,7 +443,7 @@ theorem millerRabin_depth (mul : Nat → Nat → Nat → Prog isa) (round : Prog
 theorem probablePrime_depth (mul : Nat → Nat → Nat → Prog isa) (round : Prog isa)
     (hm : ∀ o a b, generationDepth (mul o a b)) (hr : generationDepth round) :
     generationDepth (probablePrime mul round) := by
-  exact (show generationDepth (seqs Impl.RsaKeyGen.X86_64.Candidate.trial) by
+  exact (show generationDepth Impl.RsaKeyGen.X86_64.Candidate.trialCall by
     unfold generationDepth; decide +kernel).seq
     (((primeSetup_depth mul hm).seq (millerRabin_depth mul round hm hr)).ite
       (show generationDepth (.block [.mov32 .rax (.imm 3), .store (hdr Impl.RsaKeyGen.X86_64.Candidate.kStat) .rax]) by exact (show 0 ≤ 128 by decide)) _)
@@ -553,7 +553,7 @@ private theorem code_depth_prepare (mul : Nat → Nat → Nat → Prog isa) (rou
     (hm : ∀ o a b, Generation.generationDepth (mul o a b))
     (hr : Generation.generationDepth round) (hp : Generation.generationDepth prepare) :
     (Impl.Dsa.X86_64.ProbablePrime.code mul round prepare).x86_64Depth ≤ 184 := by
-  have htrial : Generation.generationDepth (Impl.Bignum.X86_64.seqs Impl.RsaKeyGen.X86_64.Candidate.trial) := by
+  have htrial : Generation.generationDepth Impl.RsaKeyGen.X86_64.Candidate.trialCall := by
     unfold Generation.generationDepth; decide +kernel
   have hpp : Generation.generationDepth (Impl.Dsa.X86_64.Generation.probablePrime mul round prepare) :=
     htrial.seq ((hp.seq (Generation.millerRabin_depth mul round hm hr)).ite
