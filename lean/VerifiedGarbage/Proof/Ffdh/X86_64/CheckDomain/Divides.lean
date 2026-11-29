@@ -118,13 +118,13 @@ open VG.Impl.Rsa.X86_64.Crt (leave)
 structure PReady (p : CdP) (mi : BitVec 64) (s : State) : Prop where
   base : Base p s
   ctx : ModCtx s p.B p.Z (inner p.w) p.w mi p.P
-  ep : word s.mem p.B (8 * sEp) = p.eqp
-  el : word s.mem p.B (8 * sEl) = BitVec.ofNat 64 p.nq
+  ep : word s.mem p.B (8 * sX) = p.eqp
+  el : word s.mem p.B (8 * sXl) = BitVec.ofNat 64 p.nq
   g : word s.mem p.B (8 * sG) = off p.dp p.k
 
 theorem subgroup_r2 (M : Mont) (R : R2Impl M) {p : CdP} {mi : BitVec 64} {s : State}
     (h : Work p mi s) (hd : s.gpr .rdi = off p.B (inner p.w)) (hm : p.mv = true)
-    (hep : word s.mem p.B (8 * sEp) = p.eqp) (hel : word s.mem p.B (8 * sEl) = BitVec.ofNat 64 p.nq) :
+    (hep : word s.mem p.B (8 * sX) = p.eqp) (hel : word s.mem p.B (8 * sXl) = BitVec.ofNat 64 p.nq) :
     WP isa (.seq (.block r2Head) R.code) s (StepPost p s (PReady p mi)) := by
   have hc := h.mem.ctx hd
   refine WP.mono (r2_ctx M R hc h.xv hm h.base.k1 h.base.k2 h.base.hZ) fun t ⟨hc', hf, k⟩ => ?_
@@ -140,7 +140,7 @@ theorem subgroup_r2 (M : Mont) (R : R2Impl M) {p : CdP} {mi : BitVec 64} {s : St
 
 theorem subgroup_power (M : Mont) (E : CrtExpL M) {p : CdP} {mi : BitVec 64} {s : State}
     (h : PReady p mi s) (hq : p.dl = 3 * p.k) :
-    WP isa (seqs (pow M.mm E.code sG sK sEp sEl)) s (StepPost p s fun t =>
+    WP isa (seqs (pow M.mm E.code sG sK sX sXl)) s (StepPost p s fun t =>
       PReady p mi t ∧ wv t.mem (off p.B (inner p.w)) (slot p.w aY) p.w = p.G ^ p.Q % p.P) := by
   have hb := h.base
   have hk := hb.k1
@@ -150,7 +150,7 @@ theorem subgroup_power (M : Mont) (E : CrtExpL M) {p : CdP} {mi : BitVec 64} {s 
   have hld : p.ld < p.k := by have := lead_lt hne; change lead p.qb < p.k; omega_using [hl, this]
   have hnl : p.eqb.length = p.nq := by simp only [CdP.eqb, List.length_drop, hl]
   have heq : Spec.Rsa.os2ip p.eqb = p.Q := os2ip_drop_lead p.qb
-  refine WP.mono (pow_ok M E h.ctx (bp := sG) (bl := sK) (ep := sEp) (el := sEl)
+  refine WP.mono (pow_ok M E h.ctx (bp := sG) (bl := sK) (ep := sX) (el := sXl)
     (pb := off p.dp p.k) (pe := p.eqp) (bb := p.gb) (eb := p.eqb)
     (by decide) (by decide) (by decide) (by decide) h.g
     (by rw [hb.glen]; exact hb.hdr (sK, BitVec.ofNat 64 p.k) (by simp [CdP.headers]))
@@ -288,8 +288,8 @@ theorem order_leave {p : CdP} {mi : BitVec 64} {s : State} (h : QWork p mi s) :
 
 theorem scanned_reset {p : CdP} {s : State} (h : Scanned p s) (hm : p.mv = true) :
     WP isa (seqs pSetup) s (StepPost p s fun t => ∃ mi, Work p mi t ∧
-      t.gpr .rdi = off p.B (inner p.w) ∧ word t.mem p.B (8 * sEp) = p.eqp ∧
-      word t.mem p.B (8 * sEl) = BitVec.ofNat 64 p.nq) :=
+      t.gpr .rdi = off p.B (inner p.w) ∧ word t.mem p.B (8 * sX) = p.eqp ∧
+      word t.mem p.B (8 * sXl) = BitVec.ofNat 64 p.nq) :=
   WP.mono (reset_p h.parent hm) fun t ⟨mi, hw, hd, hi, hh, k⟩ =>
     ⟨⟨mi, hw, hd, (hh _ (by decide) (by decide)).trans h.ep,
       (hh _ (by decide) (by decide)).trans h.el⟩, hi,
@@ -298,7 +298,7 @@ theorem scanned_reset {p : CdP} {s : State} (h : Scanned p s) (hm : p.mv = true)
 private theorem subgroup_eq (M : Mont) (E : CrtExpL M) (R : R2Impl M) :
     VG.Impl.Ffdh.X86_64.Domain.CheckDomain.subgroup M.mm E.code (.seq (.block r2Head) R.code) =
       .block [leave] :: (pSetup ++ (.seq (.block r2Head) R.code ::
-        (pow M.mm E.code sG sK sEp sEl ++ (isOne aY ++ ([.block [leave]] : List (Prog isa)))))) := by
+        (pow M.mm E.code sG sK sX sXl ++ (isOne aY ++ ([.block [leave]] : List (Prog isa)))))) := by
   simp only [VG.Impl.Ffdh.X86_64.Domain.CheckDomain.subgroup, List.append_assoc, List.cons_append, List.nil_append]
 
 theorem subgroup_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {p : CdP} {mi : BitVec 64} {s : State}
@@ -312,7 +312,7 @@ theorem subgroup_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {p : CdP} {mi : Bi
   obtain ⟨mi', hw₂, hd₂, hep₂, hel₂⟩ := S₂.1
   refine wp_seqs_cons (by simp [pow])
     (WP.mono (subgroup_r2 M R hw₂ hd₂ hm hep₂ hel₂) fun u₃ S₃ => ?_)
-  refine wp_seqs_append (a := pow M.mm E.code sG sK sEp sEl) (by simp [pow]) (by simp [isOne, eqArr])
+  refine wp_seqs_append (a := pow M.mm E.code sG sK sX sXl) (by simp [pow]) (by simp [isOne, eqArr])
     (WP.mono (subgroup_power M E S₃.1 hq) fun u₄ S₄ => ?_)
   exact WP.mono (subgroup_finish S₄.1.1 S₄.1.2) fun _ S₅ => (((S₁.trans S₂).trans S₃).trans S₄).trans S₅
 
@@ -350,8 +350,8 @@ theorem prime_leave {p : CdP} {mi : BitVec 64} {s : State} (h : Work p mi s)
 
 private theorem divides_eq (M : Mont) (E : CrtExpL M) (R : R2Impl M) :
     VG.Impl.Ffdh.X86_64.Domain.CheckDomain.divides M.mm E.code (.seq (.block r2Head) R.code) =
-      .block [leave] :: (scan sQ ++ (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.pMinus1 ++
-        ((wsSetup sEl ++ ([.block [enter]] : List (Prog isa)) ++ modSetup sEp sEl) ++
+      .block [leave] :: (scan sQ sX sXl ++ (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.pMinus1 ++
+        ((wsSetup sXl ++ ([.block [enter]] : List (Prog isa)) ++ modSetup sX sXl) ++
           (redc M.mm aX ++ ((isZero aXc ++ ([.block [.alu .test .rax (.reg .rax)]] : List (Prog isa))) ++
             ([.ite .e (retInner 0) (seqs (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.subgroup M.mm E.code (.seq (.block r2Head) R.code)))] : List (Prog isa))))))) := by
   simp only [VG.Impl.Ffdh.X86_64.Domain.CheckDomain.divides, List.append_assoc, List.cons_append, List.nil_append]
@@ -364,12 +364,12 @@ theorem divides_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {p : CdP} {mi : Bit
         t.gpr .rax = bit ((p.P - 1) % p.Q = 0 ∧ p.G ^ p.Q % p.P = 1)) := by
   rw [divides_eq]
   refine wp_seqs_cons (by simp [scan]) (WP.mono (prime_leave h hd) fun u₁ S₁ => ?_)
-  refine wp_seqs_append (a := scan sQ) (by simp [scan]) (by simp [VG.Impl.Ffdh.X86_64.Domain.CheckDomain.pMinus1])
+  refine wp_seqs_append (a := scan sQ sX sXl) (by simp [scan]) (by simp [VG.Impl.Ffdh.X86_64.Domain.CheckDomain.pMinus1])
     (WP.mono (scan_order S₁.1 hq) fun u₂ S₂ => ?_)
   refine wp_seqs_append (a := VG.Impl.Ffdh.X86_64.Domain.CheckDomain.pMinus1)
     (by simp [VG.Impl.Ffdh.X86_64.Domain.CheckDomain.pMinus1]) (by simp [wsSetup])
     (WP.mono (scanned_minus S₂.1 (valid_facts hm h.base.k1).1) fun u₃ S₃ => ?_)
-  refine wp_seqs_append (a := wsSetup sEl ++ ([.block [enter]] : List (Prog isa)) ++ modSetup sEp sEl)
+  refine wp_seqs_append (a := wsSetup sXl ++ ([.block [enter]] : List (Prog isa)) ++ modSetup sX sXl)
     (b := redc M.mm aX ++ ((isZero aXc ++ ([.block [.alu .test .rax (.reg .rax)]] : List (Prog isa))) ++ ([.ite .e (retInner 0) (seqs (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.subgroup M.mm E.code (.seq (.block r2Head) R.code)))] : List (Prog isa))))
     (by simp [wsSetup]) (by simp [redc])
     (WP.mono (setup_order S₃.1.1 hq ho S₃.1.2) fun u₄ S₄ => ?_)

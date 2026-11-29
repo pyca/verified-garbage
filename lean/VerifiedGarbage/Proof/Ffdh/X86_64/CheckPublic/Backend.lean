@@ -44,7 +44,7 @@ private def codeWith (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat 
 private theorem template_instrs (p : Instr → Bool) (mul : Nat → Nat → Nat → Prog isa)
     (ex : Nat → Nat → List (Prog isa))
     (hp : (codeWith (fun _ _ _ => .block []) (fun _ _ => [])).allInstrs p = true)
-    (hm : ∀ o a b, (mul o a b).allInstrs p = true) (he : (ex sEp sEl).all (fun c => c.allInstrs p) = true) :
+    (hm : ∀ o a b, (mul o a b).allInstrs p = true) (he : (ex sX sXl).all (fun c => c.allInstrs p) = true) :
     (codeWith mul ex).allInstrs p = true := by
   unfold codeWith VG.Impl.Ffdh.X86_64.Domain.CheckPublic.code
     VG.Impl.Ffdh.X86_64.Domain.CheckPublic.body VG.Impl.Ffdh.X86_64.Domain.CheckPublic.main
@@ -65,7 +65,7 @@ private theorem template_instrs (p : Instr → Bool) (mul : Nat → Nat → Nat 
 /-- The template's calls can be inlined if `mul`'s and `ex`'s can. -/
 private theorem template_inlineOk (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa))
     (hp : (codeWith (fun _ _ _ => .block []) (fun _ _ => []) .call).InlineOk = true)
-    (hm : ∀ o a b, (mul o a b).InlineOk = true) (he : (ex sEp sEl).all Code.InlineOk = true) :
+    (hm : ∀ o a b, (mul o a b).InlineOk = true) (he : (ex sX sXl).all Code.InlineOk = true) :
     (codeWith mul ex .call).InlineOk = true := by
   unfold codeWith VG.Impl.Ffdh.X86_64.Domain.CheckPublic.code
     VG.Impl.Ffdh.X86_64.Domain.CheckPublic.body VG.Impl.Ffdh.X86_64.Domain.CheckPublic.main
@@ -85,7 +85,7 @@ private theorem template_inlineOk (mul : Nat → Nat → Nat → Prog isa) (ex :
 
 /-- The template's only calls of its own are of `R² mod p`'s code. -/
 private theorem template_inline (mul : Nat → Nat → Nat → Prog isa) (ex ex' : Nat → Nat → List (Prog isa))
-    (he : @List.map (Code Instr Cond) (Prog isa) (@Code.inline Instr Cond) (ex sEp sEl) = ex' sEp sEl) :
+    (he : @List.map (Code Instr Cond) (Prog isa) (@Code.inline Instr Cond) (ex sX sXl) = ex' sX sXl) :
     (codeWith mul ex .call).inline = codeWith (fun o a b => (mul o a b).inline) ex' := by
   unfold codeWith VG.Impl.Ffdh.X86_64.Domain.CheckPublic.code
     VG.Impl.Ffdh.X86_64.Domain.CheckPublic.body VG.Impl.Ffdh.X86_64.Domain.CheckPublic.main
@@ -96,7 +96,7 @@ private theorem template_inline (mul : Nat → Nat → Nat → Prog isa) (ex ex'
 
 /-- The template loads MXCSR only where `ex` restores it. -/
 private theorem template_ctl (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa))
-    (hm : ∀ o a b, (mul o a b).allInstrs (fun i => !loadsMxcsr i) = true) (he : (ex sEp sEl).all ctlOk = true) :
+    (hm : ∀ o a b, (mul o a b).allInstrs (fun i => !loadsMxcsr i) = true) (he : (ex sX sXl).all ctlOk = true) :
     ctlOk (codeWith mul ex) = true := by
   unfold codeWith VG.Impl.Ffdh.X86_64.Domain.CheckPublic.code
     VG.Impl.Ffdh.X86_64.Domain.CheckPublic.body VG.Impl.Ffdh.X86_64.Domain.CheckPublic.main
@@ -115,22 +115,22 @@ def publicCode (v : RoundImpl) (e : ExpImpl) : Prog isa :=
 
 theorem publicCode_inline (v : RoundImpl) (e : ExpImpl) : (publicCode v e).inline = publicInline v e := by
   have h := template_inline v.mm (e.code v.mm) (e.codeI fun o a b => (v.mm o a b).inline)
-    (e.inline v.mm _ _ (Or.inr ⟨rfl, rfl⟩))
+    (e.inline v.mm _ _ ⟨rfl, rfl⟩)
   simp only [v.mmInline] at h
   exact h
 
 theorem publicCode_inlineOk (v : RoundImpl) (e : ExpImpl) : (publicCode v e).InlineOk = true :=
-  template_inlineOk v.mm _ (by decide +kernel) v.mmOk (e.inlineOk v.mm v.mmOk _ _ (Or.inr ⟨rfl, rfl⟩))
+  template_inlineOk v.mm _ (by decide +kernel) v.mmOk (e.inlineOk v.mm v.mmOk _ _ ⟨rfl, rfl⟩)
 
 theorem publicInline_ctl (v : RoundImpl) (e : ExpImpl) : ctlOk (publicInline v e) = true :=
-  template_ctl _ _ (mul_and_left v.arithSafe) (e.ctl _ (mul_and_left v.arithSafe) _ _ (Or.inr ⟨rfl, rfl⟩))
+  template_ctl _ _ (mul_and_left v.arithSafe) (e.ctl _ (mul_and_left v.arithSafe) _ _ ⟨rfl, rfl⟩)
 
 theorem publicCode_sp (v : RoundImpl) (e : ExpImpl) :
     (publicCode v e).all (fun i => !isa.writesSp i) = true := by
   apply Code.all_of_allInstrs
   rw [← allInstrs_inline, publicCode_inline]
   exact template_instrs _ _ _ (by decide +kernel) (mul_and_right v.arithSafe)
-    (e.spSafe _ (mul_and_right v.arithSafe) _ _ (Or.inr ⟨rfl, rfl⟩))
+    (e.spSafe _ (mul_and_right v.arithSafe) _ _ ⟨rfl, rfl⟩)
 
 end VG.Proof.Ffdh.X86_64.CheckPublic
 
@@ -148,7 +148,7 @@ open VG VG.X86_64 VG.Proof.Bignum.X86_64 VG.Proof.MillerRabin.X86_64 VG.Proof.Ff
 
 theorem publicInline_verified (v : RoundImpl) (e : ExpImpl) : Verified target (publicInline v e)
     (Spec.Ffdh.checkPublicContract abi) := by
-  have h := cp_verified v.mont (e.E v.mont) (R2Impl.words v.mont) (e.ctE v.mont)
+  have h := cp_verified v.mont (e.E v.mont) (R2Impl.words v.mont) (e.ctX v.mont)
   rw [e.code_eq] at h
   exact h (publicInline_ctl v e)
 

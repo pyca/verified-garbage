@@ -26,11 +26,11 @@ def ScanRawPre (sp : Nat) (a : ScanPub) (s : State) : Prop :=
     a.bs ≠ [] ∧ a.bs.length < 2 ^ 32 ∧ Src s a.B a.Z a.p a.bs ∧ sp < 32
 
 /-- `scan sp` leaks the same in runs on the same octets. -/
-theorem scan_raw_ct {sp : Nat} {hc₁ hc₂ : VG.Taint.Hint VG.X86_64.Taint.T}
+theorem scan_raw_ct {sp ep el : Nat} {hc₁ hc₂ : VG.Taint.Hint VG.X86_64.Taint.T}
     (hT₁ : (taint.check (Taint.ofRegs [.rdi]) (.block [.mov .rsi (.mem (hdr sp)), .mov .rcx (.mem (hdr sK))]) hc₁).isSome = true)
-    (hT₂ : (taint.check (Taint.ofRegs [.rdi, .rsi]) (.block [.store (hdr sEp) .rsi, .store (hdr sEl) .rcx, .movzx8 .rax (at0 .rsi)]) hc₂).isSome =
+    (hT₂ : (taint.check (Taint.ofRegs [.rdi, .rsi]) (.block [.store (hdr ep) .rsi, .store (hdr el) .rcx, .movzx8 .rax (at0 .rsi)]) hc₂).isSome =
       true) :
-    RelCT isa (Two (ScanRawPre sp)) (seqs (scan sp)) fun _ _ => True := by
+    RelCT isa (Two (ScanRawPre sp)) (seqs (scan sp ep el)) fun _ _ => True := by
   unfold scan
   simp only [seqs]
   refine RelCT.seq (R := Two fun a t => 0 < lead a.bs + 1 ∧ ScanJ a 0 t)

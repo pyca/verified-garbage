@@ -6,9 +6,8 @@ public import VerifiedGarbage.Impl.Ffdh.X86_64.Ifma
 /-!
 # FFDH's domain operations with one IFMA exponentiation (x86-64)
 
-The domain operations over the IFMA exponentiation call it as a function, one
-for each pair of slots that it reads its exponent from: the code is that of the
-operation with the exponentiation in place. The call is one more level of
+The domain operations over the IFMA exponentiation call it as a function: the
+code is that of the operation with the exponentiation in place. The call is one more level of
 calls, so the operations use 16 bytes of stack.
 -/
 
@@ -20,9 +19,9 @@ open VG VG.X86_64
 
 variable (mul : Nat → Nat → Nat → Prog isa)
 
-/-- The exponentiation, by the private value or by the order, by a call. -/
+/-- The exponentiation, by a call. -/
 def expCall (sp sl : Nat) : Prog isa :=
-  .call (if sp = Domain.sX then "vg_ffdh_exp_ifma_x" else "vg_ffdh_exp_ifma_order") (Bignum.X86_64.seqs (Ifma.codeC mul sp sl))
+  .call "vg_ffdh_exp_ifma" (Bignum.X86_64.seqs (Ifma.codeC mul sp sl))
 
 def exp (sp sl : Nat) : List (Prog isa) := [expCall mul sp sl]
 

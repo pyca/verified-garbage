@@ -105,21 +105,21 @@ def exchangeCode (v : RoundImpl) (e : ExpImpl) : Prog isa :=
 
 theorem exchangeCode_inline (v : RoundImpl) (e : ExpImpl) : (exchangeCode v e).inline = exchangeInline v e := by
   have h := template_inline v.mm (e.code v.mm) (e.codeI fun o a b => (v.mm o a b).inline)
-    (e.inline v.mm _ _ (Or.inl ⟨rfl, rfl⟩))
+    (e.inline v.mm _ _ ⟨rfl, rfl⟩)
   simp only [v.mmInline] at h
   exact h
 
 theorem exchangeCode_inlineOk (v : RoundImpl) (e : ExpImpl) : (exchangeCode v e).InlineOk = true :=
-  template_inlineOk v.mm _ (by decide +kernel) v.mmOk (e.inlineOk v.mm v.mmOk _ _ (Or.inl ⟨rfl, rfl⟩))
+  template_inlineOk v.mm _ (by decide +kernel) v.mmOk (e.inlineOk v.mm v.mmOk _ _ ⟨rfl, rfl⟩)
 
 theorem exchangeInline_ctl (v : RoundImpl) (e : ExpImpl) : ctlOk (exchangeInline v e) = true :=
-  template_ctl _ _ (mul_and_left v.arithSafe) (e.ctl _ (mul_and_left v.arithSafe) _ _ (Or.inl ⟨rfl, rfl⟩))
+  template_ctl _ _ (mul_and_left v.arithSafe) (e.ctl _ (mul_and_left v.arithSafe) _ _ ⟨rfl, rfl⟩)
 
 theorem exchangeCode_sp (v : RoundImpl) (e : ExpImpl) :
     (exchangeCode v e).all (fun i => !isa.writesSp i) = true := by
   apply Code.all_of_allInstrs
   rw [← allInstrs_inline, exchangeCode_inline]
   exact template_instrs _ _ _ (by decide +kernel) (mul_and_right v.arithSafe)
-    (e.spSafe _ (mul_and_right v.arithSafe) _ _ (Or.inl ⟨rfl, rfl⟩))
+    (e.spSafe _ (mul_and_right v.arithSafe) _ _ ⟨rfl, rfl⟩)
 
 end VG.Proof.Ffdh.X86_64.Exchange
