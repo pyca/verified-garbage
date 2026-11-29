@@ -488,6 +488,18 @@ pub(crate) mod vg_chacha20_poly1305_enter;
 pub(crate) mod vg_chacha20_poly1305_finish;
 
 #[rustfmt::skip]
+#[path = "internal/vg_chacha20_poly1305_finish_open.rs"]
+pub(crate) mod vg_chacha20_poly1305_finish_open;
+
+#[rustfmt::skip]
+#[path = "internal/vg_chacha20_poly1305_finish_open_three.rs"]
+pub(crate) mod vg_chacha20_poly1305_finish_open_three;
+
+#[rustfmt::skip]
+#[path = "internal/vg_chacha20_poly1305_finish_open_two.rs"]
+pub(crate) mod vg_chacha20_poly1305_finish_open_two;
+
+#[rustfmt::skip]
 #[path = "internal/vg_chacha20_poly1305_finish_store.rs"]
 pub(crate) mod vg_chacha20_poly1305_finish_store;
 
@@ -520,6 +532,22 @@ pub(crate) mod vg_chacha20_poly1305_open_body_ifma;
 pub(crate) mod vg_chacha20_poly1305_open_body_ssse3;
 
 #[rustfmt::skip]
+#[path = "internal/vg_chacha20_poly1305_rounds0_avx2.rs"]
+pub(crate) mod vg_chacha20_poly1305_rounds0_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_chacha20_poly1305_rounds0_avx512vl.rs"]
+pub(crate) mod vg_chacha20_poly1305_rounds0_avx512vl;
+
+#[rustfmt::skip]
+#[path = "internal/vg_chacha20_poly1305_rounds0_three.rs"]
+pub(crate) mod vg_chacha20_poly1305_rounds0_three;
+
+#[rustfmt::skip]
+#[path = "internal/vg_chacha20_poly1305_rounds0_two.rs"]
+pub(crate) mod vg_chacha20_poly1305_rounds0_two;
+
+#[rustfmt::skip]
 #[path = "internal/vg_chacha20_poly1305_rounds3_avx2.rs"]
 pub(crate) mod vg_chacha20_poly1305_rounds3_avx2;
 
@@ -546,6 +574,10 @@ pub(crate) mod vg_chacha20_poly1305_rounds4_avx512vl;
 #[rustfmt::skip]
 #[path = "internal/vg_chacha20_poly1305_rounds4_one.rs"]
 pub(crate) mod vg_chacha20_poly1305_rounds4_one;
+
+#[rustfmt::skip]
+#[path = "internal/vg_chacha20_poly1305_rounds4_three.rs"]
+pub(crate) mod vg_chacha20_poly1305_rounds4_three;
 
 #[rustfmt::skip]
 #[path = "internal/vg_chacha20_poly1305_rounds4_two.rs"]
@@ -626,6 +658,10 @@ pub(crate) mod vg_chacha20_poly1305_setup;
 #[rustfmt::skip]
 #[path = "internal/vg_chacha20_poly1305_setup_one.rs"]
 pub(crate) mod vg_chacha20_poly1305_setup_one;
+
+#[rustfmt::skip]
+#[path = "internal/vg_chacha20_poly1305_setup_three.rs"]
+pub(crate) mod vg_chacha20_poly1305_setup_three;
 
 #[rustfmt::skip]
 #[path = "internal/vg_chacha20_poly1305_setup_two.rs"]
