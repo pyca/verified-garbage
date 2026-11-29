@@ -29,11 +29,11 @@ def signPrecomputed (v : VecLevel) (privName : String) (priv : Prog isa) : Prog 
 /-- `Spec.RsaPkcs1Sig.verifyPrecomputedApi`'s function as emitted, over the
 public operation `pub` named `pubName`. -/
 def verifyPrecomputed (v : VecLevel) (pubName : String) (pub : Prog isa) : Prog isa :=
-  scrubAll v 32 2144 (Precomputed.code pubName pub)
+  scrubAll v 32 2152 (Precomputed.code pubName pub)
 
 /-- `Spec.RsaPkcs1Sig.recoverPrecomputedApi`'s function as emitted, over the
 public operation `pub` named `pubName`. -/
 def recoverPrecomputed (v : VecLevel) (pubName : String) (pub : Prog isa) : Prog isa :=
-  scrubAll v 32 2144 (RecoverPrecomputed.code pubName pub)
+  scrubAll v 32 2152 (RecoverPrecomputed.code pubName pub)
 
 end VG.Impl.RsaPkcs1Sig.X86_64.Fn

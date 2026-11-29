@@ -60,6 +60,7 @@ open VG VG.X86_64 VG.Impl.RsaPkcs1Sig.X86_64 VG.Impl.RsaPkcs1Sig.X86_64.Recover
 open VG.Impl.RsaPkcs1Sig.X86_64.RecoverPrecomputed (maskM maskArgs fin)
 open VG.Impl.RsaPkcs1Sig.X86_64.Verify (frameBytes oEM1 oEM2 sp arg arg0 lea test0 cmpArgs)
 open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.RsaPkcs1Sig.X86_64 Rec
+open VG.Proof.RsaPkcs1Sig.X86_64.Ver (ret2_disjoint below2_sub kb_sub)
 open VG.Proof.RsaPkcs1Sig.X86_64.Ver (fb kb stkR scrR fb_eq frame_sub ea_sp sub_refl slot_keep test0_ok
   word_wo word_wo0 word_self0 bytesAt_eq_iff setWidth_byte_eq_zero)
 open VG.WriteBytes
@@ -378,6 +379,7 @@ which only the call reads.
 namespace VG.Proof.RsaPkcs1Sig.X86_64.RecPc
 
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.RsaPkcs1Sig.X86_64 Rec
+open VG.Proof.RsaPkcs1Sig.X86_64.Ver (ret2_disjoint below2_sub kb_sub)
 open VG.Proof.RsaPkcs1Sig.X86_64.Ver (fb kb stkR scrR)
 
 /-- The precomputed values, in bytes. -/
@@ -452,6 +454,7 @@ namespace VG.Proof.RsaPkcs1Sig.X86_64.RecPc
 open VG VG.X86_64 VG.Impl.RsaPkcs1Sig.X86_64.Recover
 open VG.Impl.RsaPkcs1Sig.X86_64.Verify (frameBytes oEM1 oEM2 sp arg arg0 lea)
 open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.RsaPkcs1Sig.X86_64 Rec
+open VG.Proof.RsaPkcs1Sig.X86_64.Ver (ret2_disjoint below2_sub kb_sub)
 open VG.Proof.RsaPkcs1Sig.X86_64.Ver (fb kb stkR scrR fb_eq fb_sub8 toNat_off frame_sub below_sub
   arg_ea stackArg_entry stackArgAddr_entry callEntry_frame sub_refl slot_keep)
 open VG.Proof.Rsa.X86_64 (PublicImpl pdChkContract)
@@ -529,7 +532,7 @@ theorem call_pre {s t : State} (hp : PPreR s) (h : J1 s t) :
     stackArgAddr_entry hsp, hE 0 (by decide), hE 1 (by decide), hE 2 (by decide), hE 3 (by decide),
     Nat.reduceMul, hw0, hw1, hw2, hw3, fb_sub8]
   have ⟨hK1, hK2⟩ := kb_toNat hp.toPreR
-  have e1 : verStack = 2144 := rfl
+  have e1 : verTop = 2144 := rfl
   have e2 : oEM1 = 80 := rfl
   have e3 : frameBytes = 2136 := rfl
   have hk1 := hp.k1
@@ -537,7 +540,7 @@ theorem call_pre {s t : State} (hp : PPreR s) (h : J1 s t) :
   obtain sM : Region.Sub (em1R s) (stkR s) := frame_sub s (by unfold oEM1 frameBytes; omega_using [hk2])
   obtain sA : Region.Sub ⟨fb s, 32⟩ (stkR s) := by
     have := frame_sub s (d := 0) (n := 32) (by decide); simpa only [off, BitVec.add_zero] using this
-  obtain sR : Region.Sub ⟨kb s, 8⟩ (stkR s) := Region.sub_prefix (by decide)
+  obtain sR : Region.Sub ⟨kb s, 8⟩ (stkR s) := kb_sub s
   obtain hfb : fb s = kb s + BitVec.ofNat 64 8 := fb_eq s
   obtain dMA : (em1R s).Disjoint ⟨fb s, 32⟩ := Offset.disjoint_base _ (by decide) (by omega_using [e2, hk2])
   obtain dRM : (⟨kb s, 8⟩ : Region).Disjoint (em1R s) := by
@@ -556,6 +559,26 @@ theorem call_pre {s t : State} (hp : PPreR s) (h : J1 s t) :
     hp.preStack.symm.sub_left sR, hp.dKe.sub_left sR, dKg.sub_left sR, hp.dKs.sub_left sR, dRA, wM,
     hp.preWrap, hp.wE, wG, hp.wS, ⟨hk1, hk2⟩, hp.preLen, trivial, hp.L1, hp.L2,
     hp.hsl⟩
+
+/-- What it is given is apart from the return address of its calls. -/
+theorem call_clear {s t : State} (hp : PPreR s) (hsig : stackArg s 2 = s.gpr .rcx) (hsp : t.gpr .rsp = fb s) :
+    Clear (hole (t.gpr .rsp - 8)) (t.callEntry.withRegions (callRd s) (pubWr s)) := by
+  rw [hsp]
+  have sH : Region.Sub (hole (fb s - 8)) (stkR s) := fun x h => below2_sub s x (Rsa.X86_64.hole_below16 _ x h)
+  have hk2 := hp.k2
+  have hin : ∀ {d n : Nat}, d + n ≤ frameBytes → (⟨off (fb s) d, n⟩ : Region).Disjoint (hole (fb s - 8)) :=
+    fun h => ((ret2_disjoint s h).sub_left (Rsa.X86_64.hole_below16 _)).symm
+  intro r hr
+  simp only [State.withRegions_rd, State.withRegions_wr, callRd, pubWr, List.cons_append, List.nil_append,
+    List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact hp.preStack.sub_right sH
+  · exact (hp.dKe.sub_left sH).symm
+  · rw [← hsig]; exact (hp.dKg.sub_left sH).symm
+  · have := hin (d := 0) (n := 32) (by decide)
+    rwa [show off (fb s) 0 = fb s from BitVec.add_zero _] at this
+  · exact hin (by unfold oEM1 frameBytes; omega_using [hk2])
+  · exact (hp.dKs.sub_left sH).symm
 
 theorem call_covers {s t : State} (hp : PPreR s) (hsig : stackArg s 2 = s.gpr .rcx) (he : Env s t) :
     Covers (callRd s ++ pubWr s) (t.rd ++ t.wr) ∧ Covers (pubWr s) t.wr := by
@@ -611,10 +634,9 @@ theorem call_ok (v : PublicImpl) {s t : State} (hp : PPreR s) (h : J1 s t) :
   obtain hpre := call_pre hp h
   obtain ⟨he, hw0, hw1, hw2, hw3, hdi, hsi, hdx, hcx, h8, h9, hsig⟩ := h
   obtain ⟨hc, hw⟩ := call_covers hp hsig he
-  refine WP.call_mx (s := t) (k := ⟨pdContract.pre, pdChkContract.post, pdContract.pub, none⟩) (rd := callRd s)
-    (wr := pubWr s) v.ok v.nosp (by rw [v.depth]; decide) hpre hc hw ?_
-  intro s' hrd hwr hcs hf _ ⟨s₂, hm₂, hg₂, hpost⟩ hmx
-  rw [v.depth, he.rsp] at hf
+  refine v.call_mx hpre (call_clear hp hsig he.rsp) hc hw ?_
+  intro s' hrd hwr hcs hf ⟨s₂, hm₂, hg₂, hpost⟩ hmx
+  rw [he.rsp] at hf
   obtain hE : stackArg (t.callEntry.withRegions (callRd s) (pubWr s)) 0 = stackArg s 1 :=
     (stackArg_entry he.rsp _ _ (by omega_using [])).trans hw0
   obtain hfE : Frame [stkR s, outR s, scrR s] s.mem t.callEntry.mem :=
@@ -641,7 +663,7 @@ theorem call_ok (v : PublicImpl) {s t : State} (hp : PPreR s) (h : J1 s t) :
     rcases hr with rfl | rfl | rfl
     · exact .inl (frame_sub s (by unfold oEM1 frameBytes; omega_using [hk2]))
     · exact .inr (.inr (sub_refl _))
-    · exact .inl (below_sub s)
+    · exact .inl (below2_sub s)
   · rw [slot_keep hf (slot_apart hp.toPreR (by decide) (by decide))]; exact he.sOut
   · rw [slot_keep hf (slot_apart hp.toPreR (by decide) (by decide))]; exact he.sOl
   · rw [slot_keep hf (slot_apart hp.toPreR (by decide) (by decide))]; exact he.sN
@@ -673,6 +695,7 @@ namespace VG.Proof.RsaPkcs1Sig.X86_64.RecPc
 open VG VG.X86_64 VG.Impl.RsaPkcs1Sig.X86_64 VG.Impl.RsaPkcs1Sig.X86_64.Recover
 open VG.Impl.RsaPkcs1Sig.X86_64.Verify (frameBytes oEM1 oEM2 sp arg arg0 lea test0 cmpArgs)
 open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.RsaPkcs1Sig.X86_64 Rec
+open VG.Proof.RsaPkcs1Sig.X86_64.Ver (ret2_disjoint below2_sub kb_sub)
 open VG.Proof.RsaPkcs1Sig.X86_64.Ver (fb kb stkR scrR allocState_gpr freed wp_alloc)
 open VG.Proof.Rsa.X86_64 (PublicImpl)
 open VG.WriteBytes
@@ -858,6 +881,7 @@ open VG VG.X86_64 VG.Impl.RsaPkcs1Sig.X86_64 VG.Impl.RsaPkcs1Sig.X86_64.Recover
 open VG.Impl.RsaPkcs1Sig.X86_64.RecoverPrecomputed (maskM maskArgs fin)
 open VG.Impl.RsaPkcs1Sig.X86_64.Verify (frameBytes oEM1 oEM2 sp arg arg0 lea test0 ret0 cmpArgs)
 open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.RsaPkcs1Sig.X86_64
+open VG.Proof.RsaPkcs1Sig.X86_64.Ver (ret2_disjoint below2_sub kb_sub)
 open VG.Proof.RsaPkcs1Sig.X86_64.Ver (fb kb stkR scrR frame_sub test0_ok relCT_alloc entry_regs regs_eq
   stackArg_entry callEntry_frame below_sub)
 open VG.Proof.Rsa.X86_64 (PublicImpl pdChkContract)
@@ -971,7 +995,7 @@ theorem pub_view {a s t : State} (S : PR a s) (h : RecPc.J1 s t) :
     rw [Rec.entryBytes he _ _ hp.dKe hp.dOe hp.des.symm (by have := hp.wE; omega_using []), S'.e]
 
 theorem call_ct (v : PublicImpl) : RelCT isa (Two (At RecPc.J1)) (.call v.name v.code) fun _ _ => True := by
-  refine RelCT.callEx (k := pdChkContract) v.ok v.ct fun t₁ t₂ ⟨a, ⟨s₁, S₁, j₁⟩, ⟨s₂, S₂, j₂⟩⟩ => ?_
+  refine RelCT.callEx (k := ⟨pdContract.clear.pre, pdChkContract.post, pdContract.pub, none⟩) v.ok v.ct fun t₁ t₂ ⟨a, ⟨s₁, S₁, j₁⟩, ⟨s₂, S₂, j₂⟩⟩ => ?_
   obtain ⟨r₁, a0₁, a1₁, a2₁, a3₁, n₁, e₁⟩ := pub_view S₁ j₁
   obtain ⟨r₂, a0₂, a1₂, a2₂, a3₂, n₂, e₂⟩ := pub_view S₂ j₂
   obtain ⟨c₁, w₁⟩ := call_covers (pre_of S₁.1) j₁.2.2.2.2.2.2.2.2.2.2.2 j₁.1
@@ -982,7 +1006,9 @@ theorem call_ct (v : PublicImpl) : RelCT isa (Two (At RecPc.J1)) (.call v.name v
       (t₂.callEntry.withRegions (callRd s₂) (Rec.pubWr s₂)) :=
     ⟨regs_eq (r₁.trans r₂.symm), a0₁.trans a0₂.symm, a1₁.trans a1₂.symm, a2₁.trans a2₂.symm,
       a3₁.trans a3₂.symm, n₁.trans n₂.symm, e₁.trans e₂.symm⟩
-  exact ⟨callRd s₁, Rec.pubWr s₁, callRd s₂, Rec.pubWr s₂, p₁, p₂, hpub, c₁, w₁, c₂, w₂,
+  exact ⟨callRd s₁, Rec.pubWr s₁, callRd s₂, Rec.pubWr s₂,
+    ⟨p₁, by rw [State.withRegions_gpr, State.callEntry_rsp]; exact call_clear (pre_of S₁.1) j₁.2.2.2.2.2.2.2.2.2.2.2 j₁.1.rsp⟩,
+    ⟨p₂, by rw [State.withRegions_gpr, State.callEntry_rsp]; exact call_clear (pre_of S₂.1) j₂.2.2.2.2.2.2.2.2.2.2.2 j₂.1.rsp⟩, hpub, c₁, w₁, c₂, w₂,
     by rw [j₁.1.rsp, j₂.1.rsp, (pr_sib _ _ S₁).fb, (pr_sib _ _ S₂).fb]⟩
 
 /-- In the frame. -/

@@ -61,10 +61,10 @@ callee's stack arguments (`callOpen`), below a word that keeps the callee's
 
 /-- The code of `vg_chacha20_poly1305_open_body*`: `openShared`, or the
 stitched `openStitchedShared` with the AVX2 implementation of
-`vg_poly1305_blocks`, after 25 bytes of padding (in `rax`, which it then
+`vg_poly1305_blocks`, after 17 bytes of padding (in `rax`, which it then
 loads): where its loops start moves the time of some lengths by up to 2%. -/
 def openInner (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) : Prog isa :=
-  if b = .avx2 then .seq (.block (padIns .rax 25)) (openStitchedShared x .avx2) else openShared x b
+  if b = .avx2 then .seq (.block (padIns .rax 17)) (openStitchedShared x .avx2) else openShared x b
 
 /-- A call of the body, with `work` in `rax` and `tag` in `r10`, pushed
 below `r11` (a word of padding). -/

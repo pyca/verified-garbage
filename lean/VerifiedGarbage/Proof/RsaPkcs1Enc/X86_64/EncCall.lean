@@ -288,14 +288,14 @@ theorem callArgs_run {s t : State} (hp : EPre s) (h : PreCall s t) :
 
 /-! ## The callee's view -/
 
-/-- The base of the stack the function uses. -/
-abbrev kb (s : State) : Addr := s.gpr .rsp - BitVec.ofNat 64 encStack
+/-- Where the return address of a call from the frame is. -/
+abbrev kb (s : State) : Addr := s.gpr .rsp - BitVec.ofNat 64 (frameBytes + 8)
 
 theorem fb_sub8 (s : State) : fb s - 8 = kb s := by
   rw [fb_eq]; exact BitVec.add_sub_cancel _ _
 
-theorem kb_toNat {s : State} (hp : EPre s) : (kb s).toNat + encStack + 56 ≤ 2 ^ 64 ∧
-    (kb s).toNat + encStack = (s.gpr .rsp).toNat := by
+theorem kb_toNat {s : State} (hp : EPre s) : (kb s).toNat + (frameBytes + 8) + 56 ≤ 2 ^ 64 ∧
+    (kb s).toNat + (frameBytes + 8) = (s.gpr .rsp).toNat := by
   have := hp.sp1; have := hp.sp2
   simp only [kb, BitVec.toNat_sub, BitVec.toNat_ofNat]; unfold encStack frameBytes at *; omega_arith
 
@@ -409,9 +409,8 @@ theorem below_eq (s : State) : below (fb s) 8 = ⟨kb s, 8⟩ := by
 
 /-- Words of the frame below `EM` are apart from what the call writes. -/
 theorem slot_apart {s : State} (hp : EPre s) {d n : Nat} (hd : d + n ≤ frameBytes) :
-    ∀ r ∈ pubWr s ++ [below (fb s) 8], (⟨off (fb s) d, n⟩ : Region).Disjoint r := by
+    ∀ r ∈ pubWr s ++ [below (fb s) 16], (⟨off (fb s) d, n⟩ : Region).Disjoint r := by
   have ⟨hK1, _⟩ := kb_toNat hp
-  have e1 : encStack = 1120 := rfl
   have e3 : frameBytes = 1112 := rfl
   have hsi := hp.hsi
   intro r hr
@@ -419,7 +418,6 @@ theorem slot_apart {s : State} (hp : EPre s) {d n : Nat} (hd : d + n ≤ frameBy
   rcases hr with rfl | rfl | rfl
   · have := hp.dKo; rw [hsi] at this; exact this.sub_left (frame_sub s hd)
   · exact hp.dKs.sub_left (frame_sub s hd)
-  · rw [below_eq, fb_eq, off_off]
-    exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
+  · exact Offset.disjoint_below (fb s) (by omega_arith)
 
 end VG.Proof.RsaPkcs1Enc.X86_64

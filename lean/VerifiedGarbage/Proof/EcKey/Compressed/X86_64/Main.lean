@@ -53,22 +53,28 @@ def compressContract (C : Spec.Weierstrass.Curve) : Contract isa where
     s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx
 
 theorem compress_implies (I : Spec.EcKey.Instance)
-    (hsat : ∃ s, (I.compressPublicKeyContract abi 8).pre s) :
-    (compressContract I.curve).Implies (I.compressPublicKeyContract abi 8) where
+    {st : Nat} (hsat : ∃ s, (I.compressPublicKeyContract abi st).pre s) (hst : st = 8 ∨ st = 16 := by decide) :
+    (compressContract I.curve).Implies (I.compressPublicKeyContract abi st) where
   pre := by
-    sig_implies_pre [Spec.EcKey.Instance.compressPublicKeyContract,
-      Spec.EcKey.Instance.compressPublicKeySig, Spec.EcKey.scratchWords,
-      abi, argRegs, compressContract]
+    rcases hst with rfl | rfl
+    all_goals
+      sig_implies_pre [Spec.EcKey.Instance.compressPublicKeyContract,
+        Spec.EcKey.Instance.compressPublicKeySig, Spec.EcKey.scratchWords,
+        abi, argRegs, compressContract]
   post := by
-    intro s s' _ h
-    sig_post [Spec.EcKey.Instance.compressPublicKeyContract,
-      Spec.EcKey.Instance.compressPublicKeySig, Spec.EcKey.scratchWords,
-      abi, argRegs, compressContract]
-    exact h
+    rcases hst with rfl | rfl
+    all_goals
+      intro s s' _ h
+      sig_post [Spec.EcKey.Instance.compressPublicKeyContract,
+        Spec.EcKey.Instance.compressPublicKeySig, Spec.EcKey.scratchWords,
+        abi, argRegs, compressContract]
+      exact h
   pub := by
-    sig_implies_pub [Spec.EcKey.Instance.compressPublicKeyContract,
-      Spec.EcKey.Instance.compressPublicKeySig, Spec.EcKey.scratchWords,
-      abi, argRegs, compressContract]
+    rcases hst with rfl | rfl
+    all_goals
+      sig_implies_pub [Spec.EcKey.Instance.compressPublicKeyContract,
+        Spec.EcKey.Instance.compressPublicKeySig, Spec.EcKey.scratchWords,
+        abi, argRegs, compressContract]
   sat := hsat
 
 def satState (len : Nat) : State where
@@ -342,9 +348,9 @@ theorem compress_correct (c : Cfg) (hc : BaseCfgOk c)
       · exact hrw) (by decide)
 
 theorem compress_post_patch (C : Curve) (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (compressContract C).pre s) (hc : Clear (hole (s.gpr .rsp)) s)
+    (hs : (compressContract C).pre s) {H : Region} (hc : Clear H s)
     (hp : (compressContract C).post s b) :
-    (compressContract C).post s (b.patch (hole (s.gpr .rsp)) hv u) := by
+    (compressContract C).post s (b.patch H hv u) := by
   obtain hn : C.len + 1 ≤ 2 ^ 64 := by
     obtain ⟨_, _, _, _, _, _, _, hf, _⟩ := hs
     omega_using [hf]

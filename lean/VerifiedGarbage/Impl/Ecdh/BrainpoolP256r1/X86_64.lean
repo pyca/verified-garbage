@@ -12,7 +12,8 @@ namespace VG.Impl.Ecdh.X86_64
 
 open VG.X86_64
 
-def exchangeBrainpoolP256r1 : Prog isa := Cfg.exchange Ecdsa.X86_64.brainpoolp256r1
+def exchangeBrainpoolP256r1 : Prog isa :=
+  (Cfg.exchange Ecdsa.X86_64.brainpoolp256r1).outlineBut Ecdsa.X86_64.brainpoolp256r1Keep Ecdsa.X86_64.brainpoolp256r1Fns
 
 end VG.Impl.Ecdh.X86_64
 
@@ -22,6 +23,6 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ecdh_brainpoolp256r1` as emitted: its code, then its cleanup. -/
-def exchangeBrainpoolP256r1 : Prog isa := scrubAll .sse 32 8 _root_.VG.Impl.Ecdh.X86_64.exchangeBrainpoolP256r1
+def exchangeBrainpoolP256r1 : Prog isa := scrubAll .sse 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeBrainpoolP256r1
 
 end VG.Impl.Ecdh.X86_64.Fn

@@ -194,13 +194,14 @@ open VG.Proof.ChaCha20.X86_64 (XorImpl)
 abbrev inner (v : XorImpl) : Prog isa := openInner v.callee v.poly
 
 /-- The padding before the stitched code: `rax` zeroed. -/
-theorem pad_ok (s : State) : WP isa (.block (Stitch.padIns .rax 25)) s fun u => u = s.setReg .rax 0 := by
-  rw [show Stitch.padIns .rax 25 = [.mov32 .rax (.imm 0), .mov32 .rax (.imm 0), .mov32 .rax (.imm 0),
-    .mov32 .rax (.imm 0), .mov32 .rax (.imm 0)] from rfl]
+theorem pad_ok (s : State) : WP isa (.block (Stitch.padIns .rax 17)) s fun u => u = s.setReg .rax 0 := by
+  rw [show Stitch.padIns .rax 17 = [.mov32 .rax (.imm 0), .mov32 .rax (.imm 0), .mov32 .rax (.imm 0),
+    .mov32 .rax (.reg .rax)] from rfl]
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, readSrc32, State.setReg32,
     Option.map_some, Option.some.injEq, exists_eq_left', RegUpd.gpr_setReg_self, setReg_setReg]
-  rw [show BitVec.setWidth 64 (0 : BitVec 32) = (0 : BitVec 64) by decide]
+  rw [show BitVec.setWidth 64 (0 : BitVec 32) = (0 : BitVec 64) by decide,
+    show BitVec.setWidth 64 (BitVec.setWidth 32 (0 : BitVec 64)) = (0 : BitVec 64) by decide]
 
 /-- `APre` does not depend on `rax`. -/
 theorem apre_setRax {s : State} (hp : APre false s) (v : BitVec 64) : APre false (s.setReg .rax v) := by
@@ -217,7 +218,7 @@ theorem spre_setRax {s : State} (hp : SPreO s) (v : BitVec 64) : SPreO (s.setReg
 theorem inner_ok (v : XorImpl) (s : State) (hs : sharedK.pre s) :
     ∃ t s', Exec isa (inner v) s t s' ∧ abiPreserved s s' ∧ sharedK.post s s' := by
   by_cases hv : v.poly = .avx2
-  · have hw : WP isa (.seq (.block (Stitch.padIns .rax 25)) (Stitch.openStitchedShared v.callee v.poly)) s
+  · have hw : WP isa (.seq (.block (Stitch.padIns .rax 17)) (Stitch.openStitchedShared v.callee v.poly)) s
         fun s' => abiPreserved s s' ∧ sharedK.post s s' := by
       refine WP.seq (WP.mono (pad_ok s) fun u e => ?_)
       subst e
@@ -234,10 +235,10 @@ theorem inner_ok (v : XorImpl) (s : State) (hs : sharedK.pre s) :
 
 theorem inner_ct (v : XorImpl) : ConstantTime isa sharedK.pre sharedK.pub (inner v) := by
   by_cases hv : v.poly = .avx2
-  · have hpad : ∃ hc, (taint.check (Taint.ofRegs []) (.block (Stitch.padIns .rax 25)) hc).isSome = true :=
+  · have hpad : ∃ hc, (taint.check (Taint.ofRegs []) (.block (Stitch.padIns .rax 17)) hc).isSome = true :=
       ⟨_, by taint_decide⟩
     have h : ConstantTime isa sharedK.pre sharedK.pub
-        (.seq (.block (Stitch.padIns .rax 25)) (Stitch.openStitchedShared v.callee v.poly)) :=
+        (.seq (.block (Stitch.padIns .rax 17)) (Stitch.openStitchedShared v.callee v.poly)) :=
       Gather.ct_of fun σ₁ σ₂ p₁ p₂ hq =>
         Gather.rel_seq (Gather.rel_regs [] (by simp) hpad) (pad_ok σ₁) (pad_ok σ₂)
           fun τ₁ τ₂ e₁ e₂ => by
@@ -248,7 +249,7 @@ theorem inner_ct (v : XorImpl) : ConstantTime isa sharedK.pre sharedK.pub (inner
   · simpa only [inner, openInner, hv, ↓reduceIte] using shared_ct v
 
 theorem inner_avx2 (v : XorImpl) (hv : v.poly = .avx2) :
-    inner v = .seq (.block (Stitch.padIns .rax 25)) (Stitch.openStitchedShared v.callee .avx2) := by
+    inner v = .seq (.block (Stitch.padIns .rax 17)) (Stitch.openStitchedShared v.callee .avx2) := by
   simp only [inner, openInner, hv, ↓reduceIte]
 
 theorem inner_shared (v : XorImpl) (hv : ¬v.poly = .avx2) : inner v = openShared v.callee v.poly := by
@@ -266,7 +267,7 @@ def sharedKL (v : XorImpl) : Contract isa where
 theorem inner_okL (v : XorImpl) (s : State) (hs : (sharedKL v).pre s) :
     ∃ t s', Exec isa (inner v) s t s' ∧ abiPreserved s s' ∧ (sharedKL v).post s s' := by
   by_cases hv : v.poly = .avx2
-  · have hw : WP isa (.seq (.block (Stitch.padIns .rax 25)) (Stitch.openStitchedShared v.callee v.poly)) s
+  · have hw : WP isa (.seq (.block (Stitch.padIns .rax 17)) (Stitch.openStitchedShared v.callee v.poly)) s
         fun s' => abiPreserved s s' ∧ (sharedKL v).post s s' := by
       refine WP.seq (WP.mono (pad_ok s) fun u e => ?_)
       subst e

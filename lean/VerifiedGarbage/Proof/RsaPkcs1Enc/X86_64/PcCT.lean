@@ -202,14 +202,14 @@ theorem call_pre {s t : State} (hp : PPre s) (h : J5 s t) :
   have hk1 := hp.k1
   have hk2 := hp.k2
   have hsi' := hp.hsi
-  have e5 : encStack = 1120 := rfl
+  have e5 : frameBytes + 8 = 1120 := rfl
   have e6 : oEM = 80 := rfl
   have e7 : frameBytes = 1112 := rfl
   have hfb : fb s = off (kb s) 8 := fb_eq s
   have sM : Region.Sub ⟨off (fb s) oEM, (s.gpr .rcx).toNat⟩ (stkR s) := frame_sub s (by omega_using [hk2, e6, e7])
   have sA : Region.Sub ⟨fb s, 32⟩ (stkR s) := by
     have := frame_sub s (d := 0) (n := 32) (by decide); simpa only [off, BitVec.add_zero] using this
-  have sR : Region.Sub ⟨kb s, 8⟩ (stkR s) := Region.sub_prefix (by decide)
+  have sR : Region.Sub ⟨kb s, 8⟩ (stkR s) := below_eq s ▸ ret_sub s
   have dMA : (⟨off (fb s) oEM, (s.gpr .rcx).toNat⟩ : Region).Disjoint ⟨fb s, 32⟩ :=
     Offset.disjoint_base _ (by decide) (by omega_using [hk2, e6])
   have dRM : (⟨kb s, 8⟩ : Region).Disjoint ⟨off (fb s) oEM, (s.gpr .rcx).toNat⟩ := by
@@ -254,6 +254,29 @@ theorem call_covers {s t : State} (hp : PPre s) (h : PreCall s t) :
   · exact Covers.of_sub fun r hr => by
       rw [List.mem_singleton.mp hr]; exact ⟨_, List.mem_append_right _ hfr, 0, z _, by dsimp only; omega_using [e3]⟩
 
+/-- What it is given is apart from the return address of its calls. -/
+theorem call_clear {s t : State} (hp : PPre s) (hsp : t.gpr .rsp = fb s) :
+    Clear (hole (t.gpr .rsp - 8)) (t.callEntry.withRegions (callRd s) (pubWr s)) := by
+  rw [hsp]
+  have hB : Region.Sub (hole (fb s - 8)) (below (fb s) 16) := Rsa.X86_64.hole_below16 _
+  have sH : Region.Sub (hole (fb s - 8)) (stkR s) := fun x h => ret2_sub s x (hB x h)
+  have hk2 := hp.k2
+  have e2 : oEM = 80 := rfl
+  have e3 : frameBytes = 1112 := rfl
+  have hin : ∀ {d n : Nat}, d + n ≤ frameBytes → (⟨off (fb s) d, n⟩ : Region).Disjoint (hole (fb s - 8)) :=
+    fun h => (slot_apart hp.toEPre h _ (List.mem_append_right _ (List.mem_singleton_self _))).sub_right hB
+  intro r hr
+  simp only [State.withRegions_rd, State.withRegions_wr, callRd, pubWr, List.cons_append, List.nil_append,
+    List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact hp.preStack.sub_right sH
+  · exact (hp.dKe.sub_left sH).symm
+  · exact hin (by omega_using [hk2, e2, e3])
+  · have := hin (d := 0) (n := 32) (by decide)
+    rwa [show off (fb s) 0 = fb s from BitVec.add_zero _] at this
+  · have := hp.dKo; rw [hp.hsi] at this; exact (this.sub_left sH).symm
+  · exact (hp.dKs.sub_left sH).symm
+
 /-- `pre`, unchanged where the function writes. -/
 theorem pre_words {s : State} {m : Mem} (hp : PPre s) (hf : Frame [stkR s, outR s, scrR s] s.mem m) :
     Spec.Rsa.wordsAt m (stackArg s 6) (stackArg s 7).toNat =
@@ -284,10 +307,9 @@ theorem call_ok (v : PublicImpl) {s t : State} (hp : PPre s) (hj : J5 s t) :
   have hpre := call_pre hp hj
   obtain ⟨h, hdi, hsi, hdx, hcx, h8, h9⟩ := hj
   obtain ⟨hc, hw⟩ := call_covers hp h
-  refine WP.call_mx (s := t) (k := ⟨pdContract.pre, pdChkContract.post, pdContract.pub, none⟩) (rd := callRd s)
-    (wr := pubWr s) v.ok v.nosp (by rw [v.depth]; decide) hpre hc hw ?_
-  intro s' hrd hwr hcs hf _ ⟨s₂, hm₂, hg₂, hpost⟩ hmx
-  rw [v.depth, h.rsp] at hf
+  refine v.call_mx hpre (call_clear hp h.rsp) hc hw ?_
+  intro s' hrd hwr hcs hf ⟨s₂, hm₂, hg₂, hpost⟩ hmx
+  rw [h.rsp] at hf
   have hk2 := hp.k2
   have hsi' := hp.hsi
   have e6 : oEM = 80 := rfl
@@ -305,8 +327,8 @@ theorem call_ok (v : PublicImpl) {s t : State} (hp : PPre s) (hj : J5 s t) :
     refine List.map_congr_left fun i hi => (callEntry_frame h.rsp).bytes (R := ⟨off (fb s) oEM, (s.gpr .rcx).toNat⟩)
       (fun r hr => ?_) (by show (s.gpr .rcx).toNat ≤ 2 ^ 64; omega_using []) (List.mem_range.mp hi)
     rw [List.mem_singleton.mp hr]
-    exact slot_apart hp.toEPre (d := oEM) (n := (s.gpr .rcx).toNat) (by omega_using [hk2, e6, e7]) _
-      (List.mem_append_right _ (List.mem_singleton_self _))
+    exact (slot_apart hp.toEPre (d := oEM) (n := (s.gpr .rcx).toNat) (by omega_using [hk2, e6, e7]) _
+      (List.mem_append_right _ (List.mem_singleton_self _))).sub_right (X86_64.below_sub (by decide) (by decide))
   simp only [pdChkContract, State.withRegions_gpr, State.withRegions_mem,
     State.callEntry_gpr _ (show Reg.rdi ≠ .rsp by decide), State.callEntry_gpr _ (show Reg.rsi ≠ .rsp by decide),
     State.callEntry_gpr _ (show Reg.rcx ≠ .rsp by decide),
@@ -331,7 +353,7 @@ theorem call_ok (v : PublicImpl) {s t : State} (hp : PPre s) (hj : J5 s t) :
   rcases hr with rfl | rfl | rfl
   · exact .inr (.inl (by rw [outR, hsi']; exact sub_refl _))
   · exact .inr (.inr (sub_refl _))
-  · exact .inl (ret_sub s)
+  · exact .inl (ret2_sub s)
 
 end VG.Proof.RsaPkcs1Enc.X86_64.Pc
 
@@ -753,7 +775,7 @@ theorem pub_view {a s t : State} (S : PR a s) (h : Pc.J5 s t) :
     exact S'.e
 
 theorem call_ct (v : PublicImpl) : RelCT isa (Two (At PR Pc.J5)) (.call v.name v.code) fun _ _ => True := by
-  refine RelCT.callEx (k := pdChkContract) v.ok v.ct fun t₁ t₂ ⟨a, ⟨s₁, S₁, j₁⟩, ⟨s₂, S₂, j₂⟩⟩ => ?_
+  refine RelCT.callEx (k := ⟨pdContract.clear.pre, pdChkContract.post, pdContract.pub, none⟩) v.ok v.ct fun t₁ t₂ ⟨a, ⟨s₁, S₁, j₁⟩, ⟨s₂, S₂, j₂⟩⟩ => ?_
   obtain ⟨r₁, a0₁, a1₁, a2₁, a3₁, n₁, e₁⟩ := pub_view S₁ j₁
   obtain ⟨r₂, a0₂, a1₂, a2₂, a3₂, n₂, e₂⟩ := pub_view S₂ j₂
   obtain ⟨c₁, w₁⟩ := call_covers (pre_of S₁.1) j₁.1
@@ -762,8 +784,8 @@ theorem call_ct (v : PublicImpl) : RelCT isa (Two (At PR Pc.J5)) (.call v.name v
       (t₂.callEntry.withRegions (callRd s₂) (pubWr s₂)) :=
     ⟨regs_eq (r₁.trans r₂.symm), a0₁.trans a0₂.symm, a1₁.trans a1₂.symm, a2₁.trans a2₂.symm,
       a3₁.trans a3₂.symm, n₁.trans n₂.symm, e₁.trans e₂.symm⟩
-  have p₁ := call_pre (pre_of S₁.1) j₁
-  have p₂ := call_pre (pre_of S₂.1) j₂
+  have p₁ := And.intro (call_pre (pre_of S₁.1) j₁) (by rw [State.withRegions_gpr, State.callEntry_rsp]; exact call_clear (pre_of S₁.1) j₁.1.rsp : Clear (hole ((t₁.callEntry.withRegions (callRd s₁) (pubWr s₁)).gpr .rsp)) _)
+  have p₂ := And.intro (call_pre (pre_of S₂.1) j₂) (by rw [State.withRegions_gpr, State.callEntry_rsp]; exact call_clear (pre_of S₂.1) j₂.1.rsp : Clear (hole ((t₂.callEntry.withRegions (callRd s₂) (pubWr s₂)).gpr .rsp)) _)
   exact ⟨callRd s₁, pubWr s₁, callRd s₂, pubWr s₂, p₁, p₂, hpub, c₁, w₁, c₂, w₂, by rw [j₁.1.rsp, j₂.1.rsp, (pr_sib _ _ S₁).fb, (pr_sib _ _ S₂).fb]⟩
 
 theorem call_two (v : PublicImpl) : RelCT isa (Two (At PR Pc.J5)) (.call v.name v.code) (Two (At PR AfterCall)) :=

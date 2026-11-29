@@ -366,7 +366,7 @@ namespace VG.Proof.Ed448.X86_64
 
 open VG VG.X86_64 VG.Impl.Ed448.X86_64 VG.Proof.Ed448
 open VG.Proof.X448.X86_64 (Scr Index Env E FieldOk word off Outside ofs Saved clob writeW_outside
-  word_writeW_self invert_ok setRbx_ok E_outside contains_sc ofs_off' InvPost invert_post invertCall_post)
+  word_writeW_self setRbx_ok E_outside contains_sc ofs_off' InvPost)
 open VG.Impl.X448.X86_64 (BITS slot)
 open VG.Spec.Ed448 (bytesAt decodeLE)
 
@@ -412,7 +412,7 @@ variable {fld : Impl.X448.X86_64.Field} (hf : FieldOk fld) {P : Point64.Ops} (hP
 
 include hf hP in
 /-- With any point operations `P` that run the field programs (`PointOk`), and any inversion
-`inv` that keeps and computes what `invert` does (`InvPost`). -/
+`inv` that keeps and computes what `InvPost` says. -/
 theorem scalarBase_correct_of (_hL : BaseLadderOk) {inv : Prog isa}
     (hinv : ∀ {s : State} {base : Addr}, Scr s base → WP isa inv s (InvPost base s))
     {s : State} (hp : scalarBaseLocal.pre s) :
@@ -561,13 +561,13 @@ theorem scalarBase_correct_of (_hL : BaseLadderOk) {inv : Prog isa}
 
 theorem scalarBaseFor_inline (v : Impl.Ed448.X86_64.FieldVariant) :
     (scalarBaseFor v).inline = scalarBaseWith v.field v.bodies
-      (Impl.X448.X86_64.invertCallWith v.field v.powName [OUT]).inline := by cases v <;> rfl
+      (Impl.X448.X86_64.invertCall v.field v.powName [OUT]).inline := by cases v <;> rfl
 
 theorem scalarBaseFor_correct_inline (v : Impl.Ed448.X86_64.FieldVariant)
     (hL : BaseLadderOk) {s : State} (hp : scalarBaseLocal.pre s) :
     WP isa (scalarBaseFor v).inline s fun t => gprPreserved s t ∧ scalarBaseLocal.post s t := by
   rw [scalarBaseFor_inline]
   exact scalarBase_correct_of (FieldVariant.field_ok v) (FieldVariant.bodies_ok v) hL
-    (fun hs => Proof.X448.X86_64.invertCallWith_post (FieldVariant.field_ok v) v.powName (keep := [OUT]) (by simp [OUT]) hs) hp
+    (fun hs => Proof.X448.X86_64.invertCall_post (FieldVariant.field_ok v) v.powName (keep := [OUT]) (by simp [OUT]) hs) hp
 
 end VG.Proof.Ed448.X86_64

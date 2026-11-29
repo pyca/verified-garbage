@@ -33,7 +33,10 @@ open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 
 /-- The stack below the stack pointer `vg_rsa_pkcs1_verify` uses: its
 frame, and the return address of its call (whose callee uses none). -/
-def verStack : Nat := 2144
+def verStack : Nat := 2152
+
+/-- What of it the frame and the call's return address use. -/
+def verTop : Nat := 2144
 
 theorem stackArgs_five (s : State) :
     List.map (stackArg s) (List.range 5) =
@@ -185,12 +188,12 @@ structure PreV (s : State) : Prop where
 /-- The frame's base: `rsp` in the frame. -/
 abbrev fb (s : State) : Addr := s.gpr .rsp - BitVec.ofNat 64 frameBytes
 
-/-- The base of the stack the function uses. -/
-abbrev kb (s : State) : Addr := s.gpr .rsp - BitVec.ofNat 64 verStack
+/-- Where the return address of a call from the frame is. -/
+abbrev kb (s : State) : Addr := s.gpr .rsp - BitVec.ofNat 64 verTop
 
 /-- The stack the function uses and the working space: all the function and
 its call may write. -/
-def stkR (s : State) : Region := ⟨kb s, verStack⟩
+def stkR (s : State) : Region := ⟨s.gpr .rsp - BitVec.ofNat 64 verStack, verStack⟩
 def scrR (s : State) : Region := ⟨stackArg s 3, (stackArg s 4).toNat * 8⟩
 
 theorem fb_eq (s : State) : fb s = off (kb s) 8 :=
@@ -199,10 +202,10 @@ theorem fb_eq (s : State) : fb s = off (kb s) 8 :=
 theorem fb_sub8 (s : State) : fb s - 8 = kb s := by
   rw [fb_eq]; exact BitVec.add_sub_cancel _ _
 
-theorem kb_toNat {s : State} (hp : PreV s) : (kb s).toNat + verStack + 48 ≤ 2 ^ 64 ∧
-    (kb s).toNat + verStack = (s.gpr .rsp).toNat := by
+theorem kb_toNat {s : State} (hp : PreV s) : (kb s).toNat + verTop + 48 ≤ 2 ^ 64 ∧
+    (kb s).toNat + verTop = (s.gpr .rsp).toNat := by
   have := hp.sp1; have := hp.sp2
-  simp only [kb, BitVec.toNat_sub, BitVec.toNat_ofNat]; unfold verStack at *; omega_arith
+  simp only [kb, BitVec.toNat_sub, BitVec.toNat_ofNat]; unfold verStack at *; unfold verTop; omega_arith
 
 theorem toNat_off {p : Addr} {d : Nat} (h : p.toNat + d < 2 ^ 64) : (off p d).toNat = p.toNat + d := by
   simp only [off, BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [h]
@@ -210,24 +213,36 @@ theorem toNat_off {p : Addr} {d : Nat} (h : p.toNat + d < 2 ^ 64) : (off p d).to
 theorem fb_toNat {s : State} (hp : PreV s) : (fb s).toNat + frameBytes + 8 + 40 ≤ 2 ^ 64 ∧
     (fb s).toNat = (kb s).toNat + 8 := by
   have ⟨h1, h2⟩ := kb_toNat hp
-  rw [fb_eq, toNat_off (by unfold verStack at *; omega_using [h1])]
-  unfold frameBytes verStack at *; omega_using [h1]
+  rw [fb_eq, toNat_off (by unfold verTop at *; omega_using [h1])]
+  unfold frameBytes verTop at *; omega_using [h1]
 
 /-- Bytes of the frame are in the stack the function uses. -/
 theorem frame_sub (s : State) {d n : Nat} (h : d + n ≤ frameBytes) : Region.Sub ⟨off (fb s) d, n⟩ (stkR s) := by
-  rw [fb_eq, off_off]
+  rw [show fb s = off (s.gpr .rsp - BitVec.ofNat 64 verStack) 16 from Offset.sub_ofNat_eq _ (by decide), off_off]
   exact Offset.sub_base _ (by unfold frameBytes at h; unfold verStack; omega_using [h])
 
-/-- The return address of a call from the frame. -/
-theorem below_sub (s : State) : Region.Sub (below (fb s) 8) (stkR s) := by
-  rw [show below (fb s) 8 = ⟨kb s, 8⟩ by simp only [below]; rw [← fb_sub8]; rfl]
+/-- The return address of a call from the frame, and of the callee's calls. -/
+theorem below2_sub (s : State) : Region.Sub (below (fb s) 16) (stkR s) := by
+  rw [show below (fb s) 16 = ⟨s.gpr .rsp - BitVec.ofNat 64 verStack, 16⟩ by
+    simp only [below, fb, BitVec.sub_sub, ← BitVec.ofNat_add]; rfl]
   exact Region.sub_prefix (by decide)
+
+theorem below_sub (s : State) : Region.Sub (below (fb s) 8) (stkR s) :=
+  fun x h => below2_sub s x (X86_64.below_sub (by decide) (by decide) x h)
+
+theorem kb_sub (s : State) : Region.Sub ⟨kb s, 8⟩ (stkR s) := by
+  rw [show (⟨kb s, 8⟩ : Region) = below (fb s) 8 by simp only [below]; rw [← fb_sub8]; rfl]
+  exact below_sub s
 
 /-- A region of the frame at `d`, apart from the return address of a call. -/
 theorem ret_disjoint (s : State) {d n : Nat} (h : d + n ≤ frameBytes) :
     (below (fb s) 8).Disjoint ⟨off (fb s) d, n⟩ := by
   rw [show below (fb s) 8 = ⟨kb s, 8⟩ by simp only [below]; rw [← fb_sub8]; rfl, fb_eq, off_off]
   exact Offset.base_disjoint _ (by omega_using []) (by unfold frameBytes at h; omega_using [h])
+
+theorem ret2_disjoint (s : State) {d n : Nat} (h : d + n ≤ frameBytes) :
+    (below (fb s) 16).Disjoint ⟨off (fb s) d, n⟩ :=
+  (Offset.disjoint_below (fb s) (by unfold frameBytes at h; omega_using [h])).symm
 
 /-- A byte outside the stack the function uses is outside the frame. -/
 theorem outside_frame (s : State) {x : Addr} (hx : ¬ (stkR s).Contains x 1) :
@@ -500,13 +515,13 @@ theorem slot_keep {s : State} {m m' : Mem} {rs : List Region} (hf : Frame rs m m
 
 /-- The slots are apart from `EM₁`, the working space and the return address. -/
 theorem slot_apart {s : State} (hp : PreV s) {d : Nat} (hd : 32 ≤ d) (hd' : d + 8 ≤ oEM1) :
-    ∀ r ∈ pubWr s ++ [below (fb s) 8], (⟨off (fb s) d, 8⟩ : Region).Disjoint r := by
+    ∀ r ∈ pubWr s ++ [below (fb s) 16], (⟨off (fb s) d, 8⟩ : Region).Disjoint r := by
   have hk2 := hp.k2
   intro r hr
   simp only [pubWr, em1R, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
   · exact Offset.disjoint _ (.inl (by omega_arith)) (by unfold oEM1 at *; omega_arith) (by unfold oEM1 at *; omega_arith)
   · exact (hp.dKs.sub_left (frame_sub s (by unfold oEM1 frameBytes at *; omega_arith)))
-  · exact (ret_disjoint s (by unfold oEM1 frameBytes at *; omega_arith)).symm
+  · exact (ret2_disjoint s (by unfold oEM1 frameBytes at *; omega_arith)).symm
 
 end VG.Proof.RsaPkcs1Sig.X86_64.Ver

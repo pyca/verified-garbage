@@ -399,24 +399,33 @@ theorem bulk_clear {e : Bool} {s₀ : State} (hp : APre e s₀) :
     exact hc 736 512 (by decide)
 
 /-- Code that calls runs as its inlined form does, whose run on the regions
-`W` is known, but for the return addresses. -/
-theorem wp_called {c c' : Prog isa} (hc : c.InlineOkN 2 = true) (he : c.inlineAll = c') {s : State} {W : List Region}
-    (hw : Covers W s.wr) (hd : ∀ r ∈ W, r.Disjoint (holeN (s.gpr .rsp) 2)) {F Q : State → Prop}
-    (hn : WP isa c' (s.withRegions [] W) F) (h : WP isa c' s Q) :
+`R` (read) and `W` is known, but for the return addresses. -/
+theorem wp_calledR {c c' : Prog isa} (hc : c.InlineOkN 2 = true) (he : c.inlineAll = c') {s : State} {R W : List Region}
+    (hr : Covers (R ++ W) (s.rd ++ s.wr)) (hw : Covers W s.wr)
+    (hd : ∀ r ∈ R ++ W, r.Disjoint (holeN (s.gpr .rsp) 2)) {F Q : State → Prop}
+    (hn : WP isa c' (s.withRegions R W) F) (h : WP isa c' s Q) :
     WP isa c s fun s' => ∃ b, Q b ∧ s'.gpr = b.gpr ∧ s'.rd = b.rd ∧ s'.wr = b.wr ∧
       Frame [holeN (s.gpr .rsp) 2] b.mem s'.mem := by
   subst he
   obtain ⟨t, b, e, hq⟩ := h
   obtain ⟨t', n, en, -⟩ := hn
-  obtain ⟨x, -⟩ := regionModel.inline (s := s) (r := []) (w := W) en (Covers.right hw) hw
+  obtain ⟨x, -⟩ := regionModel.inline (s := s) (r := R) (w := W) en hr hw
   obtain ⟨-, rfl⟩ := Exec.det e x
-  obtain ⟨hv, u, ta, ea, hr, -⟩ := Exec.of_inlineAll hc (by decide) en (by
+  obtain ⟨hv, u, ta, ea, hr', -⟩ := Exec.of_inlineAll hc (by decide) en (by
     rw [State.withRegions_gpr]
     intro r hr
-    rw [State.withRegions_rd, State.withRegions_wr, List.nil_append] at hr
+    rw [State.withRegions_rd, State.withRegions_wr] at hr
     exact hd r hr)
-  obtain ⟨y, -⟩ := regionModel.inline (s := s) (r := []) (w := W) ea (Covers.right hw) hw
+  obtain ⟨y, -⟩ := regionModel.inline (s := s) (r := R) (w := W) ea hr hw
   exact ⟨ta, _, y, _, hq, rfl, rfl, rfl, fun x hx => State.patch_mem (u := u) (hx _ (List.mem_singleton_self _))⟩
+
+/-- `wp_calledR`, reading no more than `W`. -/
+theorem wp_called {c c' : Prog isa} (hc : c.InlineOkN 2 = true) (he : c.inlineAll = c') {s : State} {W : List Region}
+    (hw : Covers W s.wr) (hd : ∀ r ∈ W, r.Disjoint (holeN (s.gpr .rsp) 2)) {F Q : State → Prop}
+    (hn : WP isa c' (s.withRegions [] W) F) (h : WP isa c' s Q) :
+    WP isa c s fun s' => ∃ b, Q b ∧ s'.gpr = b.gpr ∧ s'.rd = b.rd ∧ s'.wr = b.wr ∧
+      Frame [holeN (s.gpr .rsp) 2] b.mem s'.mem :=
+  wp_calledR (R := []) (W := W) hc he (Covers.right hw) hw hd hn h
 
 /-- A byte of the context or of the data is apart from the stack of a call. -/
 theorem hole_stk {s₀ : State} {m m' : Mem} (f : Frame [holeN (s₀.gpr .rsp) 2] m m') : Frame [stkR s₀] m m' :=

@@ -370,12 +370,12 @@ pub(crate) mod vg_ed448_verify_equation;
 pub(crate) mod vg_ed448_verify_equation_adx;
 
 #[rustfmt::skip]
-#[path = "internal/vg_gf448_r64_pow223.rs"]
-pub(crate) mod vg_gf448_r64_pow223;
+#[path = "internal/vg_gf448_r64_sqn_mul.rs"]
+pub(crate) mod vg_gf448_r64_sqn_mul;
 
 #[rustfmt::skip]
-#[path = "internal/vg_gf448_r64_pow223_adx.rs"]
-pub(crate) mod vg_gf448_r64_pow223_adx;
+#[path = "internal/vg_gf448_r64_sqn_mul_adx.rs"]
+pub(crate) mod vg_gf448_r64_sqn_mul_adx;
 
 #[rustfmt::skip]
 #[path = "internal/vg_keccak_absorb_scratch.rs"]
