@@ -970,11 +970,6 @@ theorem powerAF_ok {s : State} {B BX : Addr} {Z ZX w wX xj Pv k : Nat} {c : Prog
     (Keep.within (Keep.within (Keep.refl powerFRegs s) k1 (by decide)) k2 (by decide)) k3 (by decide))
     k4 (by decide)) k5 (by decide)) k6 (by decide)) k7 (by decide)) k8 (by decide))
 
-theorem prime_powerPF (xj : Nat) : PrivPre.prime xj = powerPF xj (.seq (.block (base .t4 1 ++
-    ([.load .d .t3 .s6 Crt.oDP, .load .d .t1 .s6 Crt.oMask, .addi .t5 .t0 0] : List Instr)))
-    (.seq (countLoop .t5 [.load .d .s0 .t4 0, .logic .and .s0 .s0 .t1, .store .d .s0 .t3 0,
-      .addi .t3 .t3 8, .addi .t4 .t4 8]) (.block [.store .d .t3 .s6 Crt.oDP]))) := rfl
-
 end VG.Proof.Bignum.RISCV64.Win
 
 end

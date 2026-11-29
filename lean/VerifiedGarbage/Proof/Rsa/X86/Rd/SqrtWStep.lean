@@ -315,8 +315,6 @@ theorem keep_of_three {w : Nat} {js ds : List Nat} {m m' : Mem} {e : Nat} (h : O
   obtain a0 := hx _ (mem _ h0); have a1 := hx _ (mem _ h1); have a2 := hx _ (mem _ h2)
   exact h x (by simp only at a0 a1 a2; omega_using [a0, a1, a2])
 
-theorem oQ_val' : oQ = 76 := rfl
-
 /-- `estX`: `q̂ = min(⌊U / D⌋, β - 1)` at `oQ`, for `U` the top three words of the half of the window
 of `sqZ` and `D` the top two of the half of `sqD` (`d` at `oD` and the half of words `W' - 1`,
 `W' - 2`), given `quot`'s and `refine3`'s conditions. -/

@@ -101,10 +101,6 @@ theorem varOk_fUsed {G : GP} : VarOk G fUsed := varOk_of (by decide)
 theorem varOk_fStatus {G : GP} : VarOk G fStatus := varOk_of (by decide)
 theorem varOk_fLeft {G : GP} : VarOk G fLeft := varOk_of (by decide)
 
-theorem ofNat_lt_ofNat {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) :
-    (BitVec.ofNat 64 x < BitVec.ofNat 64 y) = (x < y) := by
-  simp only [BitVec.lt_def, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hy]
-
 theorem ofNat_beq {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) :
     (BitVec.ofNat 64 x == BitVec.ofNat 64 y) = decide (x = y) := by
   by_cases h : x = y
@@ -282,9 +278,6 @@ theorem ofNat_beq_zero_false {x : Nat} (h0 : 0 < x) (hx : x < 2 ^ 64) : (BitVec.
   rw [this]; simp; omega
 
 theorem eval_ltu (s : State) (a b : Reg) : isa.eval (.ltu a b) s = some (decide (s.gpr a < s.gpr b)) := rfl
-
-theorem stRes_lt (res : Option (Option Spec.Dsa.Params × List Byte)) : stRes res < 3 := by
-  rcases res with _ | ⟨_ | _, _⟩ <;> simp [stRes]
 
 theorem iteration_vp (g : Geo) (hgq : g.qLen = G.qLen) (hq : G.qLen < 2048)
     (hatt : AttemptOk G cl0 X g.attempt) (k c : Nat) (hk : k < 2 ^ 63) (hc : c ≤ G.randLen)

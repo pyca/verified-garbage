@@ -257,11 +257,6 @@ theorem cntW_ok {V : Nat → Nat} {LS : List Nat} : CntOk P V LS cntW P.w := by
   have : P.w ≤ 1024 := by simp only [RP.W] at wl; omega_using [wl]
   omega_using []
 
-theorem pRow_ok {o x Y : Nat} {L LW LS : List Nat} (c : RCfg o x Y L LW) {σ s : State} {A AW V : Nat → Nat}
-    {i : Nat} (hi : i < P.w) (h : RS P σ A L AW LW V LS o x Y i s) :
-    WP isa (pRow o x Y) s fun t => RS P σ A L AW LW V LS o x Y (i + 1) t ∧ t.z = decide (i + 1 = P.w) :=
-  pRowG_ok c (Nat.le_refl _) cntW_ok hi h
-
 /-- After `R` rows: `[o] = (y mod 2^(32 R)) [x]` modulo `2^(32 W)`, and `4 R` at `sK`. -/
 def RIG (P : RP) (R y x o : Nat) (A : State → Nat → Nat) (L : List Nat) (AW : State → Nat → Nat) (LW : List Nat)
     (V : State → Nat → Nat) (LS : List Nat) (σ s : State) : Prop :=
