@@ -124,7 +124,7 @@ theorem code_ok (s : State)
       Frame [⟨s.gpr .rdi, 1024⟩] s.mem t.mem ∧ CopyKeeps s t ∧ t.mxcsr = s.mxcsr := by
   let a := s.withRegions [⟨s.gpr .rsi, 1024⟩] [⟨s.gpr .rdi, 1024⟩]
   obtain ⟨trace, t, run, written, frame, keeps, mx⟩ :=
-    FillWrite.prefix_ok true 128 (by decide) a (by simp [a]) (by simp [a]) separate
+    FillWrite.block_ok true a (by simp [a]) (by simp [a]) separate
   have cover : Covers (a.rd ++ a.wr) (s.rd ++ s.wr) := by
     intro q n ⟨r, hr, hc⟩
     change r ∈ [⟨s.gpr .rsi, 1024⟩, ⟨s.gpr .rdi, 1024⟩] at hr
