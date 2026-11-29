@@ -1024,7 +1024,7 @@ vg_aes_gcm_encrypt_blocks_prepared16_vaes_vpclmul:
 	vmovdqu YMMWORD PTR [r11+352], ymm6
 226:
 	sub r11, 512
-	mov r10d, 0
+	xor r10d, r10d
 	vpxor xmm8, xmm8, xmm8
 	vpxor xmm9, xmm9, xmm9
 	vpxor xmm10, xmm10, xmm10
@@ -1585,7 +1585,7 @@ vg_aes_gcm_encrypt_blocks_prepared16_vaes_vpclmul:
 	vmovdqu YMMWORD PTR [r11+352], ymm6
 247:
 	sub r11, 512
-	mov r10d, 0
+	xor r10d, r10d
 	vpxor xmm8, xmm8, xmm8
 	vpxor xmm9, xmm9, xmm9
 	vpxor xmm10, xmm10, xmm10
@@ -2689,7 +2689,7 @@ vg_aes_gcm_encrypt_blocks_prepared16_vaes_vpclmul:
 	vmovdqu YMMWORD PTR [r11+352], ymm6
 293:
 	sub r11, 512
-	mov r10d, 0
+	xor r10d, r10d
 	vpxor xmm8, xmm8, xmm8
 	vpxor xmm9, xmm9, xmm9
 	vpxor xmm10, xmm10, xmm10
@@ -3250,7 +3250,7 @@ vg_aes_gcm_encrypt_blocks_prepared16_vaes_vpclmul:
 	vmovdqu YMMWORD PTR [r11+352], ymm6
 2114:
 	sub r11, 512
-	mov r10d, 0
+	xor r10d, r10d
 	vpxor xmm8, xmm8, xmm8
 	vpxor xmm9, xmm9, xmm9
 	vpxor xmm10, xmm10, xmm10

@@ -856,7 +856,7 @@ vg_aes_gcm_decrypt_blocks_to_prepared16_aesni_pclmul_avx:
 	add rax, 256
 	sub rax, r10
 	add rdx, 256
-	mov r10d, 0
+	xor r10d, r10d
 	vmovdqu xmm0, XMMWORD PTR [r11+768]
 	vmovdqu xmm1, XMMWORD PTR [r11+784]
 	add r11, 64
@@ -1600,7 +1600,7 @@ vg_aes_gcm_decrypt_blocks_to_prepared16_aesni_pclmul_avx:
 	add rax, 256
 	sub rax, r10
 	add rdx, 256
-	mov r10d, 0
+	xor r10d, r10d
 	vmovdqu xmm0, XMMWORD PTR [r11+768]
 	vmovdqu xmm1, XMMWORD PTR [r11+784]
 	add r11, 64
@@ -2291,7 +2291,7 @@ vg_aes_gcm_decrypt_blocks_to_prepared16_aesni_pclmul_avx:
 	add rax, 256
 	sub rax, r10
 	add rdx, 256
-	mov r10d, 0
+	xor r10d, r10d
 	vmovdqu xmm0, XMMWORD PTR [r11+768]
 	vmovdqu xmm1, XMMWORD PTR [r11+784]
 	add r11, 64
@@ -2371,7 +2371,7 @@ vg_aes_gcm_decrypt_blocks_to_prepared16_aesni_pclmul_avx:
 	je 218f
 	mov rsi, QWORD PTR [r11+32]
 	mov rdi, QWORD PTR [r11+48]
-	mov r10d, 0
+	xor r10d, r10d
 220:
 	movdqu xmm0, XMMWORD PTR [rsi+r10*1]
 	movdqu XMMWORD PTR [rdi+r10*1], xmm0

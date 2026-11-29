@@ -31,7 +31,7 @@ vg_cmac_aes_update:
 	mov rax, QWORD PTR [r12+8]
 	xor rax, QWORD PTR [r13+8]
 	mov QWORD PTR [r15+2056], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r12], rax
 	mov QWORD PTR [r12+8], rax
 	mov rdi, rbx

@@ -144,7 +144,7 @@ theorem initA_ok {s : State} (hp : Proof.Sm4Gcm.initX86_64.pre s) :
   · rw [wr₂]; exact covers_prefix pC (by decide)
 
 theorem initB_ok {s₀ s : State} (hp : Proof.Sm4Gcm.initX86_64.pre s₀) (hk : InitK s₀ s) :
-    WP isa (.block (([.mov32 .rax (imm 0), .store (at_ .r13 240) .rax, .store (at_ .r13 248) .rax,
+    WP isa (.block (([.alu32 .xor .rax (.reg .rax), .store (at_ .r13 240) .rax, .store (at_ .r13 248) .rax,
       .store (at_ .r15 tO) .rax, .store (at_ .r15 (tO + 8)) .rax, .mov .rdi (.reg .r13)] : List Instr) ++
       ptr .rsi .r15 tO ++ ptr .rdx .r13 240 ++ ([.mov32 .rcx (imm 1)] : List Instr))) s (InitB s₀) := by
   simp only [Proof.Sm4Gcm.initX86_64, Proof.Sm4Gcm.ret, Proof.Sm4Gcm.stk, Proof.Sm4Gcm.spOk] at hp
@@ -162,7 +162,7 @@ theorem initB_ok {s₀ s : State} (hp : Proof.Sm4Gcm.initX86_64.pre s₀) (hk : 
   have w₃ := in_off pW (show 96 + 8 ≤ 2560 by decide) (by decide)
   have w₄ := in_off pW (show 104 + 8 ≤ 2560 by decide) (by decide)
   obtain ⟨s₄, run₄, hdi₄, hsi₄, hdx₄, hcx₄, h15₄, hsp₄, hrd₄, hwr₄⟩ : ∃ s₄, runBlock isa
-      ([.mov32 .rax (imm 0), .store (at_ .r13 240) .rax, .store (at_ .r13 248) .rax,
+      ([.alu32 .xor .rax (.reg .rax), .store (at_ .r13 240) .rax, .store (at_ .r13 248) .rax,
         .store (at_ .r15 tO) .rax, .store (at_ .r15 (tO + 8)) .rax, .mov .rdi (.reg .r13)] ++
         ptr .rsi .r15 tO ++ ptr .rdx .r13 240 ++ [.mov32 .rcx (imm 1)]) s = some s₄ ∧
       s₄.gpr .rdi = Ctx ∧ s₄.gpr .rsi = W + BitVec.ofNat 64 96 ∧ s₄.gpr .rdx = Ctx + BitVec.ofNat 64 240 ∧
@@ -1243,7 +1243,7 @@ theorem init_wp {s : State} (hp : Proof.Sm4Gcm.initX86_64.pre s) :
       s₂.gpr .r15 = W ∧ s₂.gpr .r13 = Ctx ∧ s₂.gpr .rdi = K ∧ s₂.gpr .rsi = Ctx ∧ s₂.gpr .rsp = SP ∧
       s₂.mem = s₁.mem ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
     refine ⟨_, by xrun [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    all_goals simp [gpr_setReg, mem_setReg, rd_setReg, wr_setReg, hg₁, hW, hCtx, hK, hSP]
+    all_goals simp [gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags, rd_setReg, rd_arithFlags, wr_setReg, wr_arithFlags, hg₁, hW, hCtx, hK, hSP]
   refine WP.seq ?_
   refine WP.block_append (WP.of_runBlock ⟨s₁, run₁, WP.of_runBlock ⟨s₂, run₂, ?_⟩⟩)
   obtain rd₂ : s₂.rd = s.rd := hrd₂.trans hrd₁
@@ -1267,7 +1267,7 @@ theorem init_wp {s : State} (hp : Proof.Sm4Gcm.initX86_64.pre s) :
   obtain w₄ := in_off pW (show 104 + 8 ≤ 2560 by decide) (by decide)
   rw [← wr₃] at w₁ w₂ w₃ w₄
   obtain ⟨s₄, run₄, hm₄, hdi₄, hsi₄, hdx₄, hcx₄, hg₄, hrd₄, hwr₄⟩ : ∃ s₄, runBlock isa
-      ([.mov32 .rax (imm 0), .store (at_ .r13 240) .rax, .store (at_ .r13 248) .rax,
+      ([.alu32 .xor .rax (.reg .rax), .store (at_ .r13 240) .rax, .store (at_ .r13 248) .rax,
         .store (at_ .r15 tO) .rax, .store (at_ .r15 (tO + 8)) .rax, .mov .rdi (.reg .r13)] ++
         ptr .rsi .r15 tO ++ ptr .rdx .r13 240 ++ [.mov32 .rcx (imm 1)]) s₃ = some s₄ ∧
       s₄.mem = (((s₃.mem.writeW (Ctx + BitVec.ofNat 64 240) (0 : BitVec 64)).writeW

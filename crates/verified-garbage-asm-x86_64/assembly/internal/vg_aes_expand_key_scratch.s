@@ -22,7 +22,7 @@ vg_aes_expand_key_scratch:
 	jne 20b
 	mov r10d, 1
 	mov QWORD PTR [r9+432], r10
-	mov r8d, 0
+	xor r8d, r8d
 	mov rdi, rsi
 	add rdi, rsi
 	add rdi, rsi
@@ -498,7 +498,7 @@ vg_aes_expand_key_scratch:
 	shl r10, 1
 	mov r11, r10
 	shr r11, 8
-	mov r12d, 0
+	xor r12d, r12d
 	sub r12, r11
 	and r12, 283
 	xor r10, r12
@@ -514,7 +514,7 @@ vg_aes_expand_key_scratch:
 	je 26f
 	jmp 27f
 26:
-	mov r8d, 0
+	xor r8d, r8d
 27:
 	sub rdi, 4
 	jne 21b

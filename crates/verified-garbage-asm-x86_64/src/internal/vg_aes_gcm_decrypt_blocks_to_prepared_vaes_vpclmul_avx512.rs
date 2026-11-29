@@ -96,7 +96,7 @@ jmp 21f
 21:
 .base64 "TItcJBhNi0MoTInASYPgD0wpwEgBwEgBwEgBwEgBwEiJwUkDQyBJiUMgSQNLMEmJSzBNiUMoTItcJBhJi0soSIXJ"
 je 228f
-.base64 "SYtzIEmLezBBugAAAAA="
+.base64 "SYtzIEmLezBFMdI="
 230:
 .base64 "80IPbwQW80IPfwQXSYPCEEiD6QE="
 jne 230b

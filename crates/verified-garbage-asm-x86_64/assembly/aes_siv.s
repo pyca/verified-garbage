@@ -385,7 +385,7 @@ vg_aes_siv_encrypt_aesni:
 	mov QWORD PTR [r15+120], rcx
 	mov rdx, r12
 	mov rcx, r15
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rcx+16], rax
 	mov QWORD PTR [rcx+24], rax
 	mov QWORD PTR [rdx], rax
@@ -402,10 +402,10 @@ vg_aes_siv_encrypt_aesni:
 	mov rax, QWORD PTR [r15+112]
 	mov r13, QWORD PTR [rax]
 	mov r14, QWORD PTR [rax+8]
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+128], rax
 	mov QWORD PTR [r15+136], rax
-	mov ecx, 0
+	xor ecx, ecx
 	test r14, r14
 	je 23f
 	mov rcx, r14
@@ -447,7 +447,7 @@ vg_aes_siv_encrypt_aesni:
 	bswap rdx
 	mov rcx, rax
 	shr rcx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rcx
 	and r8, 135
 	mov rcx, rdx
@@ -494,7 +494,7 @@ vg_aes_siv_encrypt_aesni:
 	add rax, rax
 	jmp 28f
 27:
-	mov eax, 0
+	xor eax, eax
 28:
 	mov QWORD PTR [r15+144], rax
 	add r13, rax
@@ -503,7 +503,7 @@ vg_aes_siv_encrypt_aesni:
 	mov rdx, r15
 	add rdx, 32
 	mov r11, rax
-	mov r10d, 0
+	xor r10d, r10d
 	test rcx, rcx
 	je 29f
 211:
@@ -525,7 +525,7 @@ vg_aes_siv_encrypt_aesni:
 	mov rax, QWORD PTR [rcx+24]
 	xor rax, QWORD PTR [r12+8]
 	mov QWORD PTR [rcx+24], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15], rax
 	mov QWORD PTR [r15+8], rax
 	mov r8, QWORD PTR [r15+144]
@@ -538,7 +538,7 @@ vg_aes_siv_encrypt_aesni:
 	mov r9, r15
 	add r9, -1792
 	call {vg_cmac_aes_update_aesni}
-	mov r8d, 0
+	xor r8d, r8d
 	cmp r14, 17
 	jb 212f
 	mov r8d, 1
@@ -575,13 +575,13 @@ vg_aes_siv_encrypt_aesni:
 	call {vg_cmac_aes_finalize_aesni}
 	jmp 26f
 25:
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+32], rax
 	mov QWORD PTR [r15+40], rax
 	mov rdx, r15
 	add rdx, 32
 	mov rcx, r14
-	mov r10d, 0
+	xor r10d, r10d
 	test rcx, rcx
 	je 214f
 216:
@@ -607,7 +607,7 @@ vg_aes_siv_encrypt_aesni:
 	bswap rdx
 	mov rcx, rax
 	shr rcx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rcx
 	and r8, 135
 	mov rcx, rdx
@@ -627,7 +627,7 @@ vg_aes_siv_encrypt_aesni:
 	mov rax, QWORD PTR [r15+40]
 	xor rax, QWORD PTR [r15+152]
 	mov QWORD PTR [r15+40], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15], rax
 	mov QWORD PTR [r15+8], rax
 	mov rdi, rbx
@@ -685,7 +685,7 @@ vg_aes_siv_encrypt_aesni:
 	sub r14, rcx
 	je 217f
 219:
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+80], rax
 	mov QWORD PTR [r15+88], rax
 	mov rax, QWORD PTR [r15+64]
@@ -710,7 +710,7 @@ vg_aes_siv_encrypt_aesni:
 220:
 	mov rcx, r14
 221:
-	mov r10d, 0
+	xor r10d, r10d
 222:
 	movzx eax, BYTE PTR [r13+r10*1]
 	movzx edx, BYTE PTR [r15+r10*1+80]
@@ -830,7 +830,7 @@ vg_aes_siv_decrypt_aesni:
 	mov QWORD PTR [r15+120], rcx
 	mov rdx, r12
 	mov rcx, r15
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rcx+16], rax
 	mov QWORD PTR [rcx+24], rax
 	mov QWORD PTR [rdx], rax
@@ -847,10 +847,10 @@ vg_aes_siv_decrypt_aesni:
 	mov rax, QWORD PTR [r15+112]
 	mov r13, QWORD PTR [rax]
 	mov r14, QWORD PTR [rax+8]
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+128], rax
 	mov QWORD PTR [r15+136], rax
-	mov ecx, 0
+	xor ecx, ecx
 	test r14, r14
 	je 23f
 	mov rcx, r14
@@ -892,7 +892,7 @@ vg_aes_siv_decrypt_aesni:
 	bswap rdx
 	mov rcx, rax
 	shr rcx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rcx
 	and r8, 135
 	mov rcx, rdx
@@ -973,7 +973,7 @@ vg_aes_siv_decrypt_aesni:
 	sub r14, rcx
 	je 25f
 27:
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+80], rax
 	mov QWORD PTR [r15+88], rax
 	mov rax, QWORD PTR [r15+64]
@@ -998,7 +998,7 @@ vg_aes_siv_decrypt_aesni:
 28:
 	mov rcx, r14
 29:
-	mov r10d, 0
+	xor r10d, r10d
 210:
 	movzx eax, BYTE PTR [r13+r10*1]
 	movzx edx, BYTE PTR [r15+r10*1+80]
@@ -1040,7 +1040,7 @@ vg_aes_siv_decrypt_aesni:
 	add rax, rax
 	jmp 214f
 213:
-	mov eax, 0
+	xor eax, eax
 214:
 	mov QWORD PTR [r15+144], rax
 	add r13, rax
@@ -1049,7 +1049,7 @@ vg_aes_siv_decrypt_aesni:
 	mov rdx, r15
 	add rdx, 32
 	mov r11, rax
-	mov r10d, 0
+	xor r10d, r10d
 	test rcx, rcx
 	je 215f
 217:
@@ -1071,7 +1071,7 @@ vg_aes_siv_decrypt_aesni:
 	mov rax, QWORD PTR [rcx+24]
 	xor rax, QWORD PTR [r12+8]
 	mov QWORD PTR [rcx+24], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+112], rax
 	mov QWORD PTR [r15+120], rax
 	mov r8, QWORD PTR [r15+144]
@@ -1084,7 +1084,7 @@ vg_aes_siv_decrypt_aesni:
 	mov r9, r15
 	add r9, -1792
 	call {vg_cmac_aes_update_aesni}
-	mov r8d, 0
+	xor r8d, r8d
 	cmp r14, 17
 	jb 218f
 	mov r8d, 1
@@ -1121,13 +1121,13 @@ vg_aes_siv_decrypt_aesni:
 	call {vg_cmac_aes_finalize_aesni}
 	jmp 212f
 211:
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+32], rax
 	mov QWORD PTR [r15+40], rax
 	mov rdx, r15
 	add rdx, 32
 	mov rcx, r14
-	mov r10d, 0
+	xor r10d, r10d
 	test rcx, rcx
 	je 220f
 222:
@@ -1153,7 +1153,7 @@ vg_aes_siv_decrypt_aesni:
 	bswap rdx
 	mov rcx, rax
 	shr rcx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rcx
 	and r8, 135
 	mov rcx, rdx
@@ -1173,7 +1173,7 @@ vg_aes_siv_decrypt_aesni:
 	mov rax, QWORD PTR [r15+40]
 	xor rax, QWORD PTR [r15+152]
 	mov QWORD PTR [r15+40], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+112], rax
 	mov QWORD PTR [r15+120], rax
 	mov rdi, rbx
@@ -1199,10 +1199,10 @@ vg_aes_siv_decrypt_aesni:
 	and rcx, rdx
 	mov rax, rcx
 	shr rax, 63
-	mov r11d, 0
+	xor r11d, r11d
 	sub r11, rax
 	mov QWORD PTR [r15+144], rax
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, r14
 	shr rcx, 3
 	test rcx, rcx
@@ -1317,7 +1317,7 @@ vg_aes_siv_encrypt:
 	mov QWORD PTR [r15+120], rcx
 	mov rdx, r12
 	mov rcx, r15
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rcx+16], rax
 	mov QWORD PTR [rcx+24], rax
 	mov QWORD PTR [rdx], rax
@@ -1334,10 +1334,10 @@ vg_aes_siv_encrypt:
 	mov rax, QWORD PTR [r15+112]
 	mov r13, QWORD PTR [rax]
 	mov r14, QWORD PTR [rax+8]
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+128], rax
 	mov QWORD PTR [r15+136], rax
-	mov ecx, 0
+	xor ecx, ecx
 	test r14, r14
 	je 23f
 	mov rcx, r14
@@ -1379,7 +1379,7 @@ vg_aes_siv_encrypt:
 	bswap rdx
 	mov rcx, rax
 	shr rcx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rcx
 	and r8, 135
 	mov rcx, rdx
@@ -1426,7 +1426,7 @@ vg_aes_siv_encrypt:
 	add rax, rax
 	jmp 28f
 27:
-	mov eax, 0
+	xor eax, eax
 28:
 	mov QWORD PTR [r15+144], rax
 	add r13, rax
@@ -1435,7 +1435,7 @@ vg_aes_siv_encrypt:
 	mov rdx, r15
 	add rdx, 32
 	mov r11, rax
-	mov r10d, 0
+	xor r10d, r10d
 	test rcx, rcx
 	je 29f
 211:
@@ -1457,7 +1457,7 @@ vg_aes_siv_encrypt:
 	mov rax, QWORD PTR [rcx+24]
 	xor rax, QWORD PTR [r12+8]
 	mov QWORD PTR [rcx+24], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15], rax
 	mov QWORD PTR [r15+8], rax
 	mov r8, QWORD PTR [r15+144]
@@ -1470,7 +1470,7 @@ vg_aes_siv_encrypt:
 	mov r9, r15
 	add r9, -256
 	call {vg_cmac_aes_update}
-	mov r8d, 0
+	xor r8d, r8d
 	cmp r14, 17
 	jb 212f
 	mov r8d, 1
@@ -1507,13 +1507,13 @@ vg_aes_siv_encrypt:
 	call {vg_cmac_aes_finalize}
 	jmp 26f
 25:
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+32], rax
 	mov QWORD PTR [r15+40], rax
 	mov rdx, r15
 	add rdx, 32
 	mov rcx, r14
-	mov r10d, 0
+	xor r10d, r10d
 	test rcx, rcx
 	je 214f
 216:
@@ -1539,7 +1539,7 @@ vg_aes_siv_encrypt:
 	bswap rdx
 	mov rcx, rax
 	shr rcx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rcx
 	and r8, 135
 	mov rcx, rdx
@@ -1559,7 +1559,7 @@ vg_aes_siv_encrypt:
 	mov rax, QWORD PTR [r15+40]
 	xor rax, QWORD PTR [r15+152]
 	mov QWORD PTR [r15+40], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15], rax
 	mov QWORD PTR [r15+8], rax
 	mov rdi, rbx
@@ -1618,7 +1618,7 @@ vg_aes_siv_encrypt:
 	sub r14, rcx
 	je 217f
 219:
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+80], rax
 	mov QWORD PTR [r15+88], rax
 	mov rax, QWORD PTR [r15+64]
@@ -1644,7 +1644,7 @@ vg_aes_siv_encrypt:
 220:
 	mov rcx, r14
 221:
-	mov r10d, 0
+	xor r10d, r10d
 222:
 	movzx eax, BYTE PTR [r13+r10*1]
 	movzx edx, BYTE PTR [r15+r10*1+80]
@@ -1867,7 +1867,7 @@ vg_aes_siv_decrypt:
 	mov QWORD PTR [r15+120], rcx
 	mov rdx, r12
 	mov rcx, r15
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rcx+16], rax
 	mov QWORD PTR [rcx+24], rax
 	mov QWORD PTR [rdx], rax
@@ -1884,10 +1884,10 @@ vg_aes_siv_decrypt:
 	mov rax, QWORD PTR [r15+112]
 	mov r13, QWORD PTR [rax]
 	mov r14, QWORD PTR [rax+8]
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+128], rax
 	mov QWORD PTR [r15+136], rax
-	mov ecx, 0
+	xor ecx, ecx
 	test r14, r14
 	je 23f
 	mov rcx, r14
@@ -1929,7 +1929,7 @@ vg_aes_siv_decrypt:
 	bswap rdx
 	mov rcx, rax
 	shr rcx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rcx
 	and r8, 135
 	mov rcx, rdx
@@ -2011,7 +2011,7 @@ vg_aes_siv_decrypt:
 	sub r14, rcx
 	je 25f
 27:
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+80], rax
 	mov QWORD PTR [r15+88], rax
 	mov rax, QWORD PTR [r15+64]
@@ -2037,7 +2037,7 @@ vg_aes_siv_decrypt:
 28:
 	mov rcx, r14
 29:
-	mov r10d, 0
+	xor r10d, r10d
 210:
 	movzx eax, BYTE PTR [r13+r10*1]
 	movzx edx, BYTE PTR [r15+r10*1+80]
@@ -2079,7 +2079,7 @@ vg_aes_siv_decrypt:
 	add rax, rax
 	jmp 214f
 213:
-	mov eax, 0
+	xor eax, eax
 214:
 	mov QWORD PTR [r15+144], rax
 	add r13, rax
@@ -2088,7 +2088,7 @@ vg_aes_siv_decrypt:
 	mov rdx, r15
 	add rdx, 32
 	mov r11, rax
-	mov r10d, 0
+	xor r10d, r10d
 	test rcx, rcx
 	je 215f
 217:
@@ -2110,7 +2110,7 @@ vg_aes_siv_decrypt:
 	mov rax, QWORD PTR [rcx+24]
 	xor rax, QWORD PTR [r12+8]
 	mov QWORD PTR [rcx+24], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+112], rax
 	mov QWORD PTR [r15+120], rax
 	mov r8, QWORD PTR [r15+144]
@@ -2123,7 +2123,7 @@ vg_aes_siv_decrypt:
 	mov r9, r15
 	add r9, -256
 	call {vg_cmac_aes_update}
-	mov r8d, 0
+	xor r8d, r8d
 	cmp r14, 17
 	jb 218f
 	mov r8d, 1
@@ -2160,13 +2160,13 @@ vg_aes_siv_decrypt:
 	call {vg_cmac_aes_finalize}
 	jmp 212f
 211:
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+32], rax
 	mov QWORD PTR [r15+40], rax
 	mov rdx, r15
 	add rdx, 32
 	mov rcx, r14
-	mov r10d, 0
+	xor r10d, r10d
 	test rcx, rcx
 	je 220f
 222:
@@ -2192,7 +2192,7 @@ vg_aes_siv_decrypt:
 	bswap rdx
 	mov rcx, rax
 	shr rcx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rcx
 	and r8, 135
 	mov rcx, rdx
@@ -2212,7 +2212,7 @@ vg_aes_siv_decrypt:
 	mov rax, QWORD PTR [r15+40]
 	xor rax, QWORD PTR [r15+152]
 	mov QWORD PTR [r15+40], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r15+112], rax
 	mov QWORD PTR [r15+120], rax
 	mov rdi, rbx
@@ -2238,10 +2238,10 @@ vg_aes_siv_decrypt:
 	and rcx, rdx
 	mov rax, rcx
 	shr rax, 63
-	mov r11d, 0
+	xor r11d, r11d
 	sub r11, rax
 	mov QWORD PTR [r15+144], rax
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, r14
 	shr rcx, 3
 	test rcx, rcx

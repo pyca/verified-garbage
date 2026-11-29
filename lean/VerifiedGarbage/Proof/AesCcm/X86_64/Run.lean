@@ -35,7 +35,7 @@ theorem setWidth_imm {n : Nat} : (BitVec.ofNat 32 n).setWidth 64 = BitVec.ofNat 
 /-- Runs a block of the instructions the AES-CCM code uses. -/
 tactic_template "crun" "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| (
   simp (disch := first | decide | omega) only [imm_eq, runBlock_cons, runStep_some, runBlock_nil, reduceExec, readSrc,
-    readSrc32, execAlu, execAlu32, execShift, State.load64, State.store64, State.load32, State.store32,
+    readSrc32, execAlu, ↓execAlu32_xor_self, execAlu32, execShift, State.load64, State.store64, State.load32, State.store32,
     State.load8, State.store8, State.ea, State.setReg32, offset_nat, at_, imm, ptr, bO, c0O, c1O, ksO, uO,
     nonceO, nlenO, aadO, alenO, dataO, lenO, tlO, kO, okO, roundsO, scrO, List.cons_append,
     List.nil_append, List.append_assoc, Option.bind_some, Option.map_some, gpr_setReg, gpr_arithFlags,

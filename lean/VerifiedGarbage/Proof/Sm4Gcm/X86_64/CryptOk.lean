@@ -277,7 +277,7 @@ theorem cryptTail_ok {icb : Block} {P : Nat} {D : Addr} {n : Nat} {m₀ : Mem} {
     obtain w₁ := he₁.perm.stW (show 64 + 8 ≤ 80 by decide)
     obtain w₂ := he₁.perm.stW (show 72 + 8 ≤ 80 by decide)
     obtain ⟨s₂, run₂, hm₂, hdi, hsi, hdx, hcx, hg₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa
-        ([.mov32 .rax (imm 0), .store (at_ .r14 64) .rax, .store (at_ .r14 72) .rax,
+        ([.alu32 .xor .rax (.reg .rax), .store (at_ .r14 64) .rax, .store (at_ .r14 72) .rax,
           .mov .rdi (.reg .r13)] ++ ptr .rsi .r14 48 ++ ptr .rdx .r14 64 ++ [.mov32 .rcx (imm 1)]) s₁ = some s₂ ∧
         s₂.mem = (s.mem.writeW (St + BitVec.ofNat 64 64) (0 : BitVec 64)).writeW
           (St + BitVec.ofNat 64 64 + BitVec.ofNat 64 8) (0 : BitVec 64) ∧
@@ -287,11 +287,11 @@ theorem cryptTail_ok {icb : Block} {P : Nat} {D : Addr} {n : Nat} {m₀ : Mem} {
         s₂.rd = s.rd ∧ s₂.wr = s.wr := by
       refine ⟨_, by xrun [h13, h14, w₁, w₂], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · simp only [mem_setReg, mem_arithFlags, add_ofNat_assoc, hm₁]; rfl
-      · simp [gpr_setReg, h13]
-      · simp [gpr_setReg, h14]
-      · simp [gpr_setReg, h14]
-      · simp [gpr_setReg]
-      · intro r a b c d e; simp [gpr_setReg, a, b, c, d, e, hg₁]
+      · simp [gpr_setReg, gpr_arithFlags, h13]
+      · simp [gpr_setReg, gpr_arithFlags, h14]
+      · simp [gpr_setReg, gpr_arithFlags, h14]
+      · simp [gpr_setReg, gpr_arithFlags]
+      · intro r a b c d e; simp [gpr_setReg, gpr_arithFlags, a, b, c, d, e, hg₁]
       · simp [rd_setReg, rd_arithFlags, hrd₁]
       · simp [wr_setReg, wr_arithFlags, hwr₁]
     refine WP.seq (WP.of_runBlock ⟨s₂, run₂, ?_⟩)
@@ -344,10 +344,10 @@ theorem cryptTail_ok {icb : Block} {P : Nat} {D : Addr} {n : Nat} {m₀ : Mem} {
       obtain ebp : s₃.gpr .rbp = BitVec.ofNat 64 (n - j) := by
         rw [g.saved _ (by decide), hg₂ _ (by decide) (by decide) (by decide) (by decide) (by decide), h.rbp]
       refine ⟨_, by xrun [], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · simp [gpr_setReg, e12]
-      · simp [gpr_setReg, he₃.r14]
-      · simp [gpr_setReg, ebp]
-      · intro r a b c; simp [gpr_setReg, a, b, c]
+      · simp [gpr_setReg, gpr_arithFlags, e12]
+      · simp [gpr_setReg, gpr_arithFlags, he₃.r14]
+      · simp [gpr_setReg, gpr_arithFlags, ebp]
+      · intro r a b c; simp [gpr_setReg, gpr_arithFlags, a, b, c]
       all_goals rfl
     refine WP.seq (WP.of_runBlock ⟨s₄, run₄, ?_⟩)
     obtain lp : LoopPre s₄ (St + BitVec.ofNat 64 64) (D + BitVec.ofNat 64 j) (n - j) := by

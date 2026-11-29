@@ -11,7 +11,7 @@ vg_aes_gcm_siv_reg_keys:
 	shl r10, 4
 	add r10, rdi
 	mov rdx, QWORD PTR [r15+208]
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	mov rax, QWORD PTR [rdx+4]
 	movq xmm2, rax

@@ -356,7 +356,7 @@ theorem readW_writeW_W {m : Mem} {W : Addr} {d e w w' : Nat} (v : BitVec w') (h 
 /-- Runs a block of the instructions the AES-GCM-SIV code uses. -/
 tactic_template "srun" "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| (
                    simp (disch := first | decide | omega) only [imm_eq, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
-                     readSrc32, execAlu, execAlu32, execShift, State.load64, State.store64, State.load32, State.store32,
+                     readSrc32, execAlu, ↓execAlu32_xor_self, execAlu32, execShift, State.load64, State.store64, State.load32, State.store32,
                      State.load8, State.store8, State.ea, State.setReg32, offset_nat, at_, imm, ptr, tagO, akO, ekO, hO, yO, cmO,
                      ccO, bO, okO, roundsO, nonceO, aadO, alenO, dataO, lenO, skO, revO, ghO, scrO, List.cons_append,
                      List.nil_append, List.append_assoc, Option.bind_some, Option.map_some, gpr_setReg, gpr_arithFlags,

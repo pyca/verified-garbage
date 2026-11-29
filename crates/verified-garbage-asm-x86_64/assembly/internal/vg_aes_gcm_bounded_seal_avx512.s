@@ -56,7 +56,7 @@ vg_aes_gcm_bounded_seal_avx512:
 	add rdi, 512
 	mov rsi, QWORD PTR [r15+232]
 	mov rcx, QWORD PTR [r15+184]
-	mov r10d, 0
+	xor r10d, r10d
 	mov r8, rcx
 	shr r8, 6
 	shl r8, 6
@@ -168,7 +168,7 @@ vg_aes_gcm_bounded_seal_avx512:
 	mov rcx, QWORD PTR [r15+208]
 	mov r11, rcx
 	mov rcx, rbp
-	mov r10d, 0
+	xor r10d, r10d
 	mov r8, rcx
 	shr r8, 4
 	shl r8, 4
@@ -245,7 +245,7 @@ vg_aes_gcm_bounded_seal_avx512:
 	add rsi, rbp
 	add rdx, rbp
 	add rdi, rbp
-	mov r10d, 0
+	xor r10d, r10d
 	mov r8, rcx
 	shr r8, 4
 	shl r8, 4

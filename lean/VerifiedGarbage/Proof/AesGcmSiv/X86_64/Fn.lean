@@ -803,8 +803,8 @@ theorem mask_ok {K W SP : Addr} {t : State} (E : Env K W SP t) {R : Nat} {N A D 
   obtain hok' : t.mem.readW (W + BitVec.ofNat 64 192) 64 = if decide c then 1 else 0 := by
     rw [hok]; by_cases hc : c <;> simp [hc]
   obtain ⟨t₁, run₁, h12₁, hbp₁, h11₁, h10₁, rcx₁, hzf₁, hg₁, hm₁, hrd₁, hwr₁⟩ : ∃ t₁ : State, runBlock isa
-      [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .mov32 .r11 (imm 0),
-        .alu .sub .r11 (.mem (at_ .r15 okO)), .mov32 .r10 (imm 0), .mov .rcx (.reg .rbp),
+      [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .alu32 .xor .r11 (.reg .r11),
+        .alu .sub .r11 (.mem (at_ .r15 okO)), .alu32 .xor .r10 (.reg .r10), .mov .rcx (.reg .rbp),
         .shift .shr .rcx 4, .alu .test .rcx (.reg .rcx)] t = some t₁ ∧
       t₁.gpr .r12 = D ∧ t₁.gpr .rbp = BitVec.ofNat 64 n ∧
       t₁.gpr .r11 = 0 - (if decide c then 1 else 0) ∧ t₁.gpr .r10 = BitVec.ofNat 64 0 ∧
@@ -868,11 +868,11 @@ theorem recv_ok {K W SP T : Addr} {s : State} (E : Env K W SP s)
     hB.w.sep (Offset.contains_base T (d := 8) (n := 8) (k := 16) (by decide) (by decide))
       (by simpa using Offset.contains_base W (d := 0) (n := 8) (k := 3816) (by decide) (by decide))
   refine ⟨_, by srun [recv, h15, hsp, hT, hTa, t₀, t₈, w₀, w₈], ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [mem_setReg]; exact Proof.Cmac.frame_store2 _ _ _
-  · simp only [mem_setReg]; exact bytesAt_copy2 _ _ _ hs
+  · simp only [mem_setReg, mem_arithFlags]; exact Proof.Cmac.frame_store2 _ _ _
+  · simp only [mem_setReg, mem_arithFlags]; exact bytesAt_copy2 _ _ _ hs
   · intro r hr; simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq]
+      simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq]
   all_goals rfl
 
 /-- `tagOut`: the tag at `W` copied to `T`, whose address is at `SP + 16`. -/
@@ -892,11 +892,11 @@ theorem tagOut_ok {K W SP T : Addr} {s : State} (E : Env K W SP s)
     hTW.symm.sep (Offset.contains_base W (d := 8) (n := 8) (k := 3816) (by decide) (by decide))
       (by simpa using Offset.contains_base T (d := 0) (n := 8) (k := 16) (by decide) (by decide))
   refine ⟨_, by srun [tagOut, h15, hsp, hT, hTa, t₀, t₈, w₀, w₈], ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [mem_setReg]; exact Proof.Cmac.frame_store2 _ _ _
-  · simp only [mem_setReg]; exact bytesAt_copy2 _ _ _ hs
+  · simp only [mem_setReg, mem_arithFlags]; exact Proof.Cmac.frame_store2 _ _ _
+  · simp only [mem_setReg, mem_arithFlags]; exact bytesAt_copy2 _ _ _ hs
   · intro r hr; simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq]
+      simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq]
   all_goals rfl
 
 end VG.Proof.AesGcmSiv.X86_64

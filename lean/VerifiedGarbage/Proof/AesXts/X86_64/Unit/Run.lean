@@ -331,8 +331,8 @@ theorem zeroZ_ok (s : State) {Z : Addr} (hz : s.gpr .r15 + BitVec.ofNat 64 zO = 
       s'.mem = zero2 s.mem Z ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   refine ⟨_, by
     simp only [reduceCtorEq, ↓reduceIte, zeroZ, runBlock_cons, runStep_some, runBlock_nil, at_, exec,
-      readSrc32, State.store64, State.ea, State.setReg32, offset_nat, Option.map_some, gpr_setReg,
-      mem_setReg, rd_setReg, wr_setReg, hz, hz8, w0, w8]
+      execAlu32_xor_self, State.store64, State.ea, State.setReg32, offset_nat, gpr_setReg, gpr_arithFlags,
+      mem_setReg, mem_arithFlags, rd_setReg, rd_arithFlags, wr_setReg, wr_arithFlags, hz, hz8, w0, w8]
     rfl, ?_⟩
   refine ⟨fun r hr => ?_, rfl, rfl, rfl⟩
   simp [gpr_setReg, hr]

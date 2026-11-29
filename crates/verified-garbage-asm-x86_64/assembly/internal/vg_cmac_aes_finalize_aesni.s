@@ -7,12 +7,12 @@
 vg_cmac_aes_finalize_aesni:
 	cmp r8, 16
 	je 20f
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r9+2048], rax
 	mov QWORD PTR [r9+2056], rax
 	test r8, r8
 	je 22f
-	mov r10d, 0
+	xor r10d, r10d
 24:
 	movzx eax, BYTE PTR [rcx+r10*1]
 	mov BYTE PTR [r9+r10*1+2048], al
@@ -45,7 +45,7 @@ vg_cmac_aes_finalize_aesni:
 	mov rax, QWORD PTR [r9+2056]
 	xor rax, QWORD PTR [rdx+8]
 	mov QWORD PTR [r9+2056], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdx], rax
 	mov QWORD PTR [rdx+8], rax
 	mov rcx, rdx

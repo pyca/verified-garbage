@@ -413,7 +413,7 @@ vg_aes_gcm_decrypt_blocks_to_prepared16_vaes_vpclmul:
 	je 211f
 	mov rsi, QWORD PTR [r11+32]
 	mov rdi, QWORD PTR [r11+48]
-	mov r10d, 0
+	xor r10d, r10d
 213:
 	movdqu xmm0, XMMWORD PTR [rsi+r10*1]
 	movdqu XMMWORD PTR [rdi+r10*1], xmm0

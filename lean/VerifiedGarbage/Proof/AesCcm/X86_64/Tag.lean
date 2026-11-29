@@ -36,7 +36,7 @@ theorem tagArgs_ok {K W SP : Addr} {s : State} (L : Lay K W SP) (E : Env K W SP 
     (hR : R = 10 ∨ R = 12 ∨ R = 14) (hRo : s.mem.readW (W + BitVec.ofNat 64 232) 64 = BitVec.ofNat 64 R)
     {nonce : List Byte} (h7 : 7 ≤ nonce.length) (h13 : nonce.length ≤ 13)
     (hc0 : bytesAt s.mem (W + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock nonce 0) {y : Nat} (hy : y = 0 ∨ y = 96) :
-    WP isa (.block (([.mov .rsi (.mem (at_ .r15 roundsO)), .mov32 .rax (imm 0)] : List Instr) ++ ctrAt ++ ([.mov .rdi (.reg .r13)] : List Instr) ++
+    WP isa (.block (([.mov .rsi (.mem (at_ .r15 roundsO)), .alu32 .xor .rax (.reg .rax)] : List Instr) ++ ctrAt ++ ([.mov .rdi (.reg .r13)] : List Instr) ++
       ptr .rdx .r15 c1O ++ ptr .rcx .r15 y ++ ([.mov32 .r8 (imm 1)] : List Instr) ++ ptr .r9 .r15 scrO)) s fun s₃ =>
       Env K W SP s₃ ∧ CtrCall s₃ K (W + BitVec.ofNat 64 64) (W + BitVec.ofNat 64 y) (W + BitVec.ofNat 64 384) R 1 ∧
       (∀ r ∈ [Reg.rbx, .rbp, .r12, .r14], s₃.gpr r = s.gpr r) ∧ s₃.rd = s.rd ∧ s₃.wr = s.wr ∧
@@ -47,14 +47,14 @@ theorem tagArgs_ok {K W SP : Addr} {s : State} (L : Lay K W SP) (E : Env K W SP 
   have r₁ := E.perm.wR (show 232 + 8 ≤ 2560 by decide)
   have hy' : y < 2 ^ 31 := by omega_using [hy]
   obtain ⟨s₁, run₁, hm₁, hsi₁, hax₁, hg₁, hrd₁, hwr₁⟩ : ∃ s₁, runBlock isa
-      [.mov .rsi (.mem (at_ .r15 roundsO)), .mov32 .rax (imm 0)] s = some s₁ ∧ s₁.mem = s.mem ∧
+      [.mov .rsi (.mem (at_ .r15 roundsO)), .alu32 .xor .rax (.reg .rax)] s = some s₁ ∧ s₁.mem = s.mem ∧
       s₁.gpr .rsi = BitVec.ofNat 64 R ∧ s₁.gpr .rax = BitVec.ofNat 64 0 ∧
       (∀ r, r ≠ .rax → r ≠ .rsi → s₁.gpr r = s.gpr r) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
     refine ⟨_, by crun [h15, r₁], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rfl
-    · simp [gpr_setReg, hRo]
-    · simp [gpr_setReg]
-    · intro r a b; simp [gpr_setReg, a, b]
+    · simp [gpr_setReg, gpr_arithFlags, hRo]
+    · simp [gpr_setReg, gpr_arithFlags]
+    · intro r a b; simp [gpr_setReg, gpr_arithFlags, a, b]
     all_goals rfl
   have E₁ : Env K W SP s₁ := E.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -74,14 +74,14 @@ theorem tagArgs_ok {K W SP : Addr} {s : State} (L : Lay K W SP) (E : Env K W SP 
       (∀ r ∈ [Reg.r13, .r15, .rsp, .rbx, .rbp, .r12, .r14], s₃.gpr r = s₂.gpr r) ∧ s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr := by
     refine ⟨_, by crun [h15₂], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rfl
-    · simp [gpr_setReg, E₂.r13]
-    · simp [gpr_setReg, hg₂ .rsi (by decide) (by decide) (by decide), hsi₁]
-    · simp [gpr_setReg, h15₂]
-    · simp [gpr_setReg, h15₂, imm_eq hy']
-    · simp [gpr_setReg]
-    · simp [gpr_setReg, h15₂]
+    · simp [gpr_setReg, gpr_arithFlags, E₂.r13]
+    · simp [gpr_setReg, gpr_arithFlags, hg₂ .rsi (by decide) (by decide) (by decide), hsi₁]
+    · simp [gpr_setReg, gpr_arithFlags, h15₂]
+    · simp [gpr_setReg, gpr_arithFlags, h15₂, imm_eq hy']
+    · simp [gpr_setReg, gpr_arithFlags]
+    · simp [gpr_setReg, gpr_arithFlags, h15₂]
     · intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg, gpr_arithFlags]
     all_goals rfl
   have E₃ : Env K W SP s₃ := E₂.keep (fun r hr => hg₃ r (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp)) hrd₃ hwr₃

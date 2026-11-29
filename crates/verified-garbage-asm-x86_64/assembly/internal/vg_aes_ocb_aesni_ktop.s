@@ -20,7 +20,7 @@ vg_aes_ocb_aesni_ktop:
 	mov rsi, r15
 	add rsi, 128
 	sub rsi, r12
-	mov rcx, 0
+	xor ecx, ecx
 20:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	mov BYTE PTR [rsi+rcx*1], al

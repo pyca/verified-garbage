@@ -227,7 +227,7 @@ vg_aes_gcm_siv_reg_crypt:
 	movdqu XMMWORD PTR [rsi], xmm0
 	mov rdi, r12
 	mov rcx, rbp
-	mov r10d, 0
+	xor r10d, r10d
 222:
 	movzx eax, BYTE PTR [rdi+r10*1]
 	movzx r11d, BYTE PTR [rsi+r10*1]
