@@ -200,14 +200,18 @@ theorem kpSatisfiable8 : ∃ s, (Spec.Ffdh.checkPrivateContract abi 8).pre s := 
     [kpSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using kpSat
 
 /-- With calls of `v.mm`, which need 8 bytes of stack for the return address. -/
-theorem privateCode_verified (v : RoundImpl) (e : ExpImpl) : Verified target (privateCode v e)
-    (Spec.Ffdh.checkPrivateContract abi 8) := by
-  have hv := privateInline_verified v e
-  rw [← privateCode_inline v e] at hv
-  refine Verified.of_inline_verified (privateCode_inlineOk v e) hv
+theorem verifyCode {c : Prog isa} (hOk : c.InlineOk = true)
+    (hv : Verified target c.inline (Spec.Ffdh.checkPrivateContract abi)) :
+    Verified target c (Spec.Ffdh.checkPrivateContract abi 8) := by
+  refine Verified.of_inline_verified hOk hv
     ((Contract.Implies.refl hv.2.2).stack8_abi kpSatisfiable8) (fun _ h => Sig.clear_of_pre h)
     (fun s b hv u hs hp => ?_) (fun _ _ _ _ h => Sig.rsp_of_pub h)
   sig_post [Spec.Ffdh.checkPrivateContract, Spec.Ffdh.checkPrivateSig, abi, argRegs, stackArgs_three, List.append_eq] at hp ⊢
   exact hp
+
+theorem privateCode_verified (v : RoundImpl) (e : ExpImpl) : Verified target (privateCode v e)
+    (Spec.Ffdh.checkPrivateContract abi 8) :=
+  verifyCode (privateCode_inlineOk v e)
+    (by rw [privateCode_inline]; exact privateInline_verified v e)
 
 end VG.Proof.Ffdh.X86_64.CheckPrivate

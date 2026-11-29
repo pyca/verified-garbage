@@ -32,11 +32,15 @@ def core : Prog isa :=
 
 def call : Option (List (Prog isa)) := some [.call "vg_ffdh_pow_shared" core]
 
-def privateCode : Prog isa := CheckPrivate.code mul exp (Fn.r2 mul) call
+/-- The scalar Montgomery precomputation is stack-free. All its direct
+callers already reserve one return address. -/
+def prepareR2 : Prog isa := .call "vg_ffdh_r2_shared" (Fn.r2 mul)
 
-def deriveCode : Prog isa := DerivePublic.code mul exp (Fn.r2 mul) call
+def privateCode : Prog isa := CheckPrivate.code mul exp prepareR2 call
 
-def exchangeCode : Prog isa := Exchange.code mul exp (Fn.r2 mul) call
+def deriveCode : Prog isa := DerivePublic.code mul exp prepareR2 call
+
+def exchangeCode : Prog isa := Exchange.code mul exp prepareR2 call
 
 end VG.Impl.Ffdh.X86_64.ScalarPower
 
