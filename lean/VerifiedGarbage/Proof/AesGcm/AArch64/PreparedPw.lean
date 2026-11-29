@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Proof.Framework.AArch64.PtrArg
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Spec.Gcm.Prepared
-public import VerifiedGarbage.Spec.Gcm.Powers8
+public import VerifiedGarbage.Proof.Gcm.Powers8
 public import VerifiedGarbage.Spec.Gcm.Contiguous
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.TCB.AArch64.Target
@@ -24,7 +24,7 @@ import VerifiedGarbage.Proof.AesGcm.Rounds
 AArch64's prepared key context (`Spec.Gcm.Layout.narrow`, 392 bytes) holds the
 key context in its first 256 bytes, its 8 prepared powers in the 128 after
 them, the same encoding as the buffer the `*_with_powers` functions read
-(`Spec.Gcm.Powers8Repr`), and their count, always 8. Each `*_prepared`
+(`Proof.Gcm.Powers8Repr`), and their count, always 8. Each `*_prepared`
 function is its `*_with_powers` function, which `withPtrArg` passes the
 address `ctx + 256` as the buffer (`scrubbed_prepared`): its proof, with the
 key context widened to the prepared one (`Verified.widenFirst`,
@@ -69,7 +69,7 @@ theorem of_scrubSide {c : Prog isa} {W rb : Nat} {cl : Clear} (h : scrubSide c W
 /-! ## The prepared function -/
 
 /-- The powers' parameter. -/
-abbrev pwP : String × Param := Spec.Gcm.withPowersParam
+abbrev pwP : String × Param := Proof.Gcm.withPowersParam
 
 /-- The signature with the key context and the powers, of `rest`. -/
 abbrev sigI (rest : List (String × Param)) (ret : Option IntTy) : Sig :=
@@ -159,10 +159,10 @@ end
 /-- The first 8 prepared powers of a key context are the buffer of its powers
 at its byte 256. -/
 theorem preparedPowers8Repr_iff {m : Mem} {p : Addr} :
-    Spec.Gcm.PreparedPowers8Repr m p ↔ Spec.Gcm.Powers8Repr m (p + BitVec.ofNat 64 256) (Spec.Gcm.ctxH m p) := by
+    Spec.Gcm.PreparedPowers8Repr m p ↔ Proof.Gcm.Powers8Repr m (p + BitVec.ofNat 64 256) (Spec.Gcm.ctxH m p) := by
   have e (a b : Nat) : p + BitVec.ofNat 64 a + BitVec.ofNat 64 b = p + BitVec.ofNat 64 (a + b) := by
     rw [BitVec.add_assoc, ← BitVec.ofNat_add]
-  simp only [Spec.Gcm.PreparedPowers8Repr, Spec.Gcm.Powers8Repr, e]
+  simp only [Spec.Gcm.PreparedPowers8Repr, Proof.Gcm.Powers8Repr, e]
   refine ⟨fun h k hk => ?_, fun h k hk => ?_⟩
   · rw [show 256 + (16 + 32 * k) = 272 + 32 * k by omega]; exact h k hk
   · rw [show 272 + 32 * k = 256 + (16 + 32 * k) by omega]; exact h k hk
@@ -179,16 +179,16 @@ abbrev openM : Sig := openO.withRo "pw" .u64 16
 whose count is 8. -/
 def openPreM : Curry (openM.words abi.ptrBits) (Mem → Prop) :=
   fun ctx rounds nonce nonceLen aad aadLen data len tag tagLen pw m =>
-    Spec.Gcm.openWithPowersPre abi.ptrBits ctx rounds nonce nonceLen aad aadLen data len tag tagLen pw m ∧
+    Proof.Gcm.openWithPowersPre abi.ptrBits ctx rounds nonce nonceLen aad aadLen data len tag tagLen pw m ∧
       pw = ctx + BitVec.ofNat 64 256 ∧ Spec.Gcm.powerCount m ctx .narrow = 8
 
 theorem openPreM_imp : ∀ vs m, vs.length = ((sigI openRest (some .u32)).words abi.ptrBits).length →
     Curry.apply _ openPreM vs m →
-      Curry.apply ((sigI openRest (some .u32)).words abi.ptrBits) (Spec.Gcm.openWithPowersPre abi.ptrBits) vs m := by
+      Curry.apply ((sigI openRest (some .u32)).words abi.ptrBits) (Proof.Gcm.openWithPowersPre abi.ptrBits) vs m := by
   intro vs m hl h
   rcases vs with _ | ⟨a1, _ | ⟨a2, _ | ⟨a3, _ | ⟨a4, _ | ⟨a5, _ | ⟨a6, _ | ⟨a7, _ | ⟨a8,
     _ | ⟨a9, _ | ⟨a10, _ | ⟨a11, _ | ⟨a12, vs⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;>
-    simp [Spec.Gcm.openSig, Spec.Gcm.withPowersParam, Sig.words, Param.words] at hl
+    simp [Spec.Gcm.openSig, Proof.Gcm.withPowersParam, Sig.words, Param.words] at hl
   exact h.1
 
 /-- The powers lie in the prepared key context, the first buffer. -/
@@ -255,7 +255,7 @@ theorem openPost_out {ctx rounds nonce nl aad al data len tag tl : BitVec 64} {m
 
 theorem open_hpost : ∀ vs m₁ m₂ m' r, vs.length = (openO.words abi.ptrBits).length →
     (∀ b ∈ Sig.bufs openO.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-    Curry.apply (openM.words abi.ptrBits) (Spec.Gcm.openWithPowersPost abi.ptrBits)
+    Curry.apply (openM.words abi.ptrBits) (Proof.Gcm.openWithPowersPost abi.ptrBits)
       (vs ++ [vs.headD 0 + BitVec.ofNat 64 256]) m₂ m' r →
     Curry.apply (openO.words abi.ptrBits) (Spec.Gcm.openPost abi.ptrBits) vs m₁ m' r := by
   intro vs m₁ m₂ m' r hl hb h
@@ -286,7 +286,7 @@ theorem open_hleak : ∀ vs₁ vs₂ m₁ m₂ m₁' m₂', vs₁.length = (open
     (∀ b ∈ Sig.bufs openO.params vs₂, ∀ a, b.1.Contains a 1 → m₂' a = m₂ a) →
     leakAgree (ws := openO.words abi.ptrBits) (some (Spec.Gcm.openPreparedLeak abi.ptrBits .narrow))
       vs₁ m₁ vs₂ m₂ →
-    leakAgree (ws := openM.words abi.ptrBits) (some (Spec.Gcm.openWithPowersLeak abi.ptrBits))
+    leakAgree (ws := openM.words abi.ptrBits) (some (Proof.Gcm.openWithPowersLeak abi.ptrBits))
       (vs₁ ++ [vs₁.headD 0 + BitVec.ofNat 64 256]) m₁' (vs₂ ++ [vs₂.headD 0 + BitVec.ofNat 64 256]) m₂' := by
   intro vs₁ vs₂ m₁ m₂ m₁' m₂' l₁ l₂ a₁ a₂ h
   have k₁ := AesGcm.openLeak_local abi.ptrBits vs₁ m₁' m₁ l₁ (agree_narrowFirst (n := 32) (n' := 49) (by decide) a₁)
@@ -316,7 +316,7 @@ theorem powerCount_congr {m₁ m₂ : Mem} {p : Addr} (h : SealBuffers.Agree m�
 buffer of the functions with the powers, at its byte 256, and its count, 8. -/
 theorem prepared_powers {m₁ m₂ : Mem} {p : Addr} (h : SealBuffers.Agree m₁ m₂ p 392)
     (hr : Spec.Gcm.PreparedRepr m₁ p .narrow) :
-    Spec.Gcm.Powers8Repr m₂ (p + BitVec.ofNat 64 256) (Spec.Gcm.ctxH m₂ p) ∧
+    Proof.Gcm.Powers8Repr m₂ (p + BitVec.ofNat 64 256) (Spec.Gcm.ctxH m₂ p) ∧
       Spec.Gcm.powerCount m₂ p .narrow = 8 := by
   have hc : Spec.Gcm.powerCount m₁ p .narrow = 8 := hr.2.2.2 8 rfl
   have p8 := preparedPowers8Repr_iff.mp (hr.1 (by omega))
@@ -360,12 +360,12 @@ theorem open_hpre : ∀ vs m₁ m₂, vs.length = (openO.words abi.ptrBits).leng
   exact ⟨⟨h.1, pw⟩, rfl, hc⟩
 
 theorem open_hextra {W : Nat} : ∀ s₁ s₂,
-    (openM.contract abi openPreM (Spec.Gcm.openWithPowersPost abi.ptrBits) true W
-      (some (Spec.Gcm.openWithPowersLeak abi.ptrBits))).pre s₁ →
-    (openM.contract abi openPreM (Spec.Gcm.openWithPowersPost abi.ptrBits) true W
-      (some (Spec.Gcm.openWithPowersLeak abi.ptrBits))).pre s₂ →
-    (openM.contract abi openPreM (Spec.Gcm.openWithPowersPost abi.ptrBits) true W
-      (some (Spec.Gcm.openWithPowersLeak abi.ptrBits))).pub s₁ s₂ →
+    (openM.contract abi openPreM (Proof.Gcm.openWithPowersPost abi.ptrBits) true W
+      (some (Proof.Gcm.openWithPowersLeak abi.ptrBits))).pre s₁ →
+    (openM.contract abi openPreM (Proof.Gcm.openWithPowersPost abi.ptrBits) true W
+      (some (Proof.Gcm.openWithPowersLeak abi.ptrBits))).pre s₂ →
+    (openM.contract abi openPreM (Proof.Gcm.openWithPowersPost abi.ptrBits) true W
+      (some (Proof.Gcm.openWithPowersLeak abi.ptrBits))).pub s₁ s₂ →
     ∀ x, (⟨s₁.gpr .x0, 49 * Elem.u64.size⟩ : Region).Contains x 1 →
       ¬ (⟨s₁.gpr .x0, 32 * Elem.u64.size⟩ : Region).Contains x 1 →
       (∀ a ∈ Sig.bufs (openRest ++ [pwP]) (allArgs openM s₁).tail, ¬ a.1.Contains x 1) →
@@ -386,7 +386,7 @@ theorem open_hextra {W : Nat} : ∀ s₁ s₂,
   have hpwR : ((⟨stackArg s₁ 2, 16 * Elem.u64.size⟩ : Region), false) ∈
       Sig.bufs (openRest ++ [pwP]) [s₁.gpr .x1, s₁.gpr .x2, s₁.gpr .x3, s₁.gpr .x4, s₁.gpr .x5,
         s₁.gpr .x6, s₁.gpr .x7, stackArg s₁ 0, stackArg s₁ 1, stackArg s₁ 2] := by
-    simp [openRest, Spec.Gcm.openSig, pwP, Spec.Gcm.withPowersParam, Sig.bufs]
+    simp [openRest, Spec.Gcm.openSig, pwP, Proof.Gcm.withPowersParam, Sig.bufs]
   have h3 := hr _ hpwR
   change Spec.Gcm.powerCount s₁.mem (s₁.gpr .x0) .narrow = 8 at hc₁
   change Spec.Gcm.powerCount s₂.mem (s₂.gpr .x0) .narrow = 8 at hc₂
@@ -507,7 +507,7 @@ theorem hextra_of {W : Nat}
     rw [allArgs, argRegs_take hk]; rfl
   have htl : (allArgs (sigO rest ret) s₁).tail.length = (rest.flatMap fun p => p.2.words abi.ptrBits).length := by
     rw [e₂] at hlen; simpa [Sig.words, Param.words] using hlen
-  simp only [pwP, Spec.Gcm.withPowersParam] at hr
+  simp only [pwP, Proof.Gcm.withPowersParam] at hr
   rw [e₂, List.cons_append, List.tail_cons, Sig.bufs_append_ro _ "pw" .u64 16 _ rest _ htl] at hr
   have h3 := hr _ (List.mem_append_right _ (List.mem_singleton_self _))
   rw [hl₁] at h3
@@ -527,7 +527,7 @@ theorem openPrepared_scrubbed (g : GcmVariant) (w : GhashWithImpl) :
     rcases Scrubbed.pw_cases g.impl.callsOk with ⟨-, h | h⟩ | ⟨-, h | h⟩ <;>
       (rw [show g.calls.pwWn = g.impl.calls.pwWn from rfl, h]; decide)
   exact scrubbed_prepared (rest := openRest) (ret := some .u32) (bytes := 32) (preM := openPreM)
-    (leakI := some (Spec.Gcm.openWithPowersLeak abi.ptrBits)) (leakO := some (Spec.Gcm.openPreparedLeak abi.ptrBits .narrow))
+    (leakI := some (Proof.Gcm.openWithPowersLeak abi.ptrBits)) (leakO := some (Spec.Gcm.openPreparedLeak abi.ptrBits .narrow))
     (openWithPowers_scrubbed g w) (by decide) (by decide) (by decide) (by decide) hic hd (by decide)
     (by decide) open_pw openPreM_imp open_hextra open_hpre open_hpost open_hpostOut open_hleak
     ⟨_, openPSat_pre hS⟩
@@ -540,7 +540,7 @@ theorem openPreparedBase_scrubbed (g : GcmVariant) :
       (Spec.Gcm.openPreparedContract AArch64.abi (2592 + 32) .narrow) 32 := by
   obtain ⟨hic, hd⟩ := of_scrubSide (Scrubbed.openWithPowersBase_side g.impl.callsOk) (by omega)
   exact scrubbed_prepared (rest := openRest) (ret := some .u32) (bytes := 32) (preM := openPreM)
-    (leakI := some (Spec.Gcm.openWithPowersLeak abi.ptrBits)) (leakO := some (Spec.Gcm.openPreparedLeak abi.ptrBits .narrow))
+    (leakI := some (Proof.Gcm.openWithPowersLeak abi.ptrBits)) (leakO := some (Spec.Gcm.openPreparedLeak abi.ptrBits .narrow))
     (openWithPowersBase_scrubbed g) (by decide) (by decide) (by decide) (by decide) hic hd (by decide)
     (by decide) open_pw openPreM_imp open_hextra open_hpre open_hpost open_hpostOut open_hleak
     ⟨_, openPSat_pre (.inr (.inr rfl))⟩
@@ -557,16 +557,16 @@ abbrev openToM : Sig := openToO.withRo "pw" .u64 16
 context, whose count is 8. -/
 def openToPreM : Curry (openToM.words abi.ptrBits) (Mem → Prop) :=
   fun ctx rounds nonce nonceLen aad aadLen src len dst dstLen tag tagLen pw m =>
-    Spec.Gcm.openToWithPowersPre abi.ptrBits ctx rounds nonce nonceLen aad aadLen src len dst dstLen tag tagLen
+    Proof.Gcm.openToWithPowersPre abi.ptrBits ctx rounds nonce nonceLen aad aadLen src len dst dstLen tag tagLen
         pw m ∧
       pw = ctx + BitVec.ofNat 64 256 ∧ Spec.Gcm.powerCount m ctx .narrow = 8
 
 theorem openToPreM_imp : ∀ vs m, vs.length = ((sigI openToRest (some .u32)).words abi.ptrBits).length →
     Curry.apply _ openToPreM vs m →
-      Curry.apply ((sigI openToRest (some .u32)).words abi.ptrBits) (Spec.Gcm.openToWithPowersPre abi.ptrBits) vs m := by
+      Curry.apply ((sigI openToRest (some .u32)).words abi.ptrBits) (Proof.Gcm.openToWithPowersPre abi.ptrBits) vs m := by
   intro vs m hl h
   rcases vs with _ | ⟨a1, _ | ⟨a2, _ | ⟨a3, _ | ⟨a4, _ | ⟨a5, _ | ⟨a6, _ | ⟨a7, _ | ⟨a8, _ | ⟨a9, _ | ⟨a10, _ | ⟨a11, _ | ⟨a12, _ | ⟨a13, _ | ⟨a14, vs⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;>
-    simp [Spec.Gcm.openToSig, Spec.Gcm.withPowersParam, Sig.words, Param.words] at hl
+    simp [Spec.Gcm.openToSig, Proof.Gcm.withPowersParam, Sig.words, Param.words] at hl
   exact h.1
 
 theorem openTo_hM : ∀ vs m, vs.length = (openToM.words abi.ptrBits).length →
@@ -601,7 +601,7 @@ theorem openToPost_out {ctx rounds nonce nl aad al src len dst dl tag tl : BitVe
 
 theorem openTo_hpost : ∀ vs m₁ m₂ m' r, vs.length = (openToO.words abi.ptrBits).length →
     (∀ b ∈ Sig.bufs openToO.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-    Curry.apply (openToM.words abi.ptrBits) (Spec.Gcm.openToWithPowersPost abi.ptrBits)
+    Curry.apply (openToM.words abi.ptrBits) (Proof.Gcm.openToWithPowersPost abi.ptrBits)
       (vs ++ [vs.headD 0 + BitVec.ofNat 64 256]) m₂ m' r →
     Curry.apply (openToO.words abi.ptrBits) (Spec.Gcm.openToPost abi.ptrBits) vs m₁ m' r := by
   intro vs m₁ m₂ m' r hl hb h
@@ -635,7 +635,7 @@ theorem openTo_hleak : ∀ vs₁ vs₂ m₁ m₂ m₁' m₂', vs₁.length = (op
     (∀ b ∈ Sig.bufs openToO.params vs₂, ∀ a, b.1.Contains a 1 → m₂' a = m₂ a) →
     leakAgree (ws := openToO.words abi.ptrBits) (some (Spec.Gcm.openToPreparedLeak abi.ptrBits .narrow))
       vs₁ m₁ vs₂ m₂ →
-    leakAgree (ws := openToM.words abi.ptrBits) (some (Spec.Gcm.openToWithPowersLeak abi.ptrBits))
+    leakAgree (ws := openToM.words abi.ptrBits) (some (Proof.Gcm.openToWithPowersLeak abi.ptrBits))
       (vs₁ ++ [vs₁.headD 0 + BitVec.ofNat 64 256]) m₁' (vs₂ ++ [vs₂.headD 0 + BitVec.ofNat 64 256]) m₂' := by
   intro vs₁ vs₂ m₁ m₂ m₁' m₂' l₁ l₂ a₁ a₂ h
   have k₁ := AesGcm.openToLeakBase_local abi.ptrBits vs₁ m₁' m₁ l₁ (agree_narrowFirst (n := 32) (n' := 49) (by decide) a₁)
@@ -694,7 +694,7 @@ theorem openToPrepared_scrubbed (g : GcmVariant) (w : GhashWithImpl) :
     rcases Scrubbed.pw_cases g.impl.callsOk with ⟨-, h | h⟩ | ⟨-, h | h⟩ <;>
       (rw [show g.calls.pwWn = g.impl.calls.pwWn from rfl, h]; decide)
   exact scrubbed_prepared (rest := openToRest) (ret := some .u32) (bytes := 48) (preM := openToPreM)
-    (leakI := some (Spec.Gcm.openToWithPowersLeak abi.ptrBits))
+    (leakI := some (Proof.Gcm.openToWithPowersLeak abi.ptrBits))
     (leakO := some (Spec.Gcm.openToPreparedLeak abi.ptrBits .narrow))
     (openToWithPowers_scrubbed g w) (by decide) (by decide) (by decide) (by decide) hic hd (by decide)
     (by decide) pw_first openToPreM_imp (hextra_of (by decide) (by decide) (by decide) openTo_hM) openTo_hpre
@@ -708,7 +708,7 @@ theorem openToPreparedBase_scrubbed (g : GcmVariant) :
       (Spec.Gcm.openToPreparedContract AArch64.abi (2608 + 48) .narrow) 32 := by
   obtain ⟨hic, hd⟩ := of_scrubSide (Scrubbed.openToWithPowersBase_side g.impl.callsOk) (by omega)
   exact scrubbed_prepared (rest := openToRest) (ret := some .u32) (bytes := 48) (preM := openToPreM)
-    (leakI := some (Spec.Gcm.openToWithPowersLeak abi.ptrBits))
+    (leakI := some (Proof.Gcm.openToWithPowersLeak abi.ptrBits))
     (leakO := some (Spec.Gcm.openToPreparedLeak abi.ptrBits .narrow))
     (openToWithPowersBase_scrubbed g) (by decide) (by decide) (by decide) (by decide) hic hd (by decide)
     (by decide) pw_first openToPreM_imp (hextra_of (by decide) (by decide) (by decide) openTo_hM) openTo_hpre
@@ -749,17 +749,17 @@ abbrev sealM : Sig := sealO.withRo "pw" .u64 16
 whose count is 8. -/
 def sealPreM : Curry (sealM.words abi.ptrBits) (Mem → Prop) :=
   fun ctx rounds nonce nonceLen aad aadLen _src dst len tag pw m =>
-    Spec.Gcm.sealWithPowersPre abi.ptrBits ctx rounds nonce nonceLen aad aadLen dst len tag pw m ∧
+    Proof.Gcm.sealWithPowersPre abi.ptrBits ctx rounds nonce nonceLen aad aadLen dst len tag pw m ∧
       pw = ctx + BitVec.ofNat 64 256 ∧ Spec.Gcm.powerCount m ctx .narrow = 8
 
 theorem sealPreM_imp : ∀ vs m, vs.length = ((sigI sealRest none).words abi.ptrBits).length →
     Curry.apply _ sealPreM vs m →
       Curry.apply ((sigI sealRest none).words abi.ptrBits)
         (fun ctx rounds nonce nl aad al _src dst len tag =>
-          Spec.Gcm.sealWithPowersPre abi.ptrBits ctx rounds nonce nl aad al dst len tag) vs m := by
+          Proof.Gcm.sealWithPowersPre abi.ptrBits ctx rounds nonce nl aad al dst len tag) vs m := by
   intro vs m hl h
   rcases vs with _ | ⟨a1, _ | ⟨a2, _ | ⟨a3, _ | ⟨a4, _ | ⟨a5, _ | ⟨a6, _ | ⟨a7, _ | ⟨a8, _ | ⟨a9, _ | ⟨a10, _ | ⟨a11, _ | ⟨a12, vs⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;>
-    simp [Spec.Gcm.sealContiguousSig, Spec.Gcm.withPowersParam, Sig.words, Param.words] at hl
+    simp [Spec.Gcm.sealContiguousSig, Proof.Gcm.withPowersParam, Sig.words, Param.words] at hl
   exact h.1
 
 theorem seal_hM : ∀ vs m, vs.length = (sealM.words abi.ptrBits).length →

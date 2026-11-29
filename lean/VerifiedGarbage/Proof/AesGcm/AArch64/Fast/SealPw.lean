@@ -206,7 +206,7 @@ space, and holding the powers of the hash subkey. -/
 def sealPwN (Wn : Nat) (s : State) : Prop :=
   sealPreXW 2 [pwR s] s (Wn := Wn) ∧ (pwR s).Disjoint ⟨s.gpr .x6, (s.gpr .x7).toNat⟩ ∧
     (pwR s).Disjoint ⟨stackArg s 2, Wn⟩ ∧
-    Spec.Gcm.Powers8Repr s.mem (stackArg s 1) (Spec.Gcm.ctxH s.mem (s.gpr .x0))
+    Proof.Gcm.Powers8Repr s.mem (stackArg s 1) (Spec.Gcm.ctxH s.mem (s.gpr .x0))
 
 /-- What `vg_aes_gcm_seal_with_powers` needs: `sealPreXW 2`, with `pw`
 readable before the stack arguments, holding the powers. -/
@@ -226,7 +226,7 @@ def sealPwW (Wn : Nat) (s : State) : Prop :=
     (s.gpr .x0).toNat + 256 ≤ 2 ^ 64 ∧ (s.gpr .x2).toNat + (s.gpr .x3).toNat ≤ 2 ^ 64 ∧
     (s.gpr .x4).toNat + (s.gpr .x5).toNat ≤ 2 ^ 64 ∧ (s.gpr .x6).toNat + (s.gpr .x7).toNat ≤ 2 ^ 64 ∧
     (stackArg s 2).toNat + Wn ≤ 2 ^ 64 ∧ s.sp.toNat + 8 * 3 ≤ 2 ^ 64 ∧ rounds (s.gpr .x1) ∧
-    Spec.Gcm.Powers8Repr s.mem (stackArg s 1) (Spec.Gcm.ctxH s.mem (s.gpr .x0))
+    Proof.Gcm.Powers8Repr s.mem (stackArg s 1) (Spec.Gcm.ctxH s.mem (s.gpr .x0))
 
 /-- `vg_aes_gcm_seal_with_powers`. -/
 def sealPwAArch64 (Wn : Nat := 2560) : Contract isa where
@@ -383,22 +383,22 @@ theorem sealPw_verified :
   Verified.of_correct (sealPw_correct (Wn := 2560) v g hMK) (sealPw_ct (Wn := 2560) v g hMK)
     { pre := by
         sig_implies_pre [Proof.AesGcm.sealWithPowersScratchContract, Proof.AesGcm.sealWithPowersScratchSig,
-          Spec.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, Proof.AesGcm.sealWithPowersRoundsPost, Proof.AesGcm.sealRoundsPost,
+          Proof.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, Proof.AesGcm.sealWithPowersRoundsPost, Proof.AesGcm.sealRoundsPost,
           sealPwAArch64, sealPwW, pwR, sealAArch64, onePub, args, rounds, AArch64.abi, AArch64.argRegs,
           AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range, List.range.loop]
       post := by
         sig_implies_post [Proof.AesGcm.sealWithPowersScratchContract, Proof.AesGcm.sealWithPowersScratchSig,
-          Spec.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, Proof.AesGcm.sealWithPowersRoundsPost, Proof.AesGcm.sealRoundsPost,
+          Proof.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, Proof.AesGcm.sealWithPowersRoundsPost, Proof.AesGcm.sealRoundsPost,
           sealPwAArch64, sealPwW, pwR, sealAArch64, onePub, args, rounds, AArch64.abi, AArch64.argRegs,
           AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range, List.range.loop]
       pub := by
         sig_implies_pub [Proof.AesGcm.sealWithPowersScratchContract, Proof.AesGcm.sealWithPowersScratchSig,
-          Spec.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, Proof.AesGcm.sealWithPowersRoundsPost, Proof.AesGcm.sealRoundsPost,
+          Proof.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, Proof.AesGcm.sealWithPowersRoundsPost, Proof.AesGcm.sealRoundsPost,
           sealPwAArch64, sealPwW, pwR, sealAArch64, onePub, args, rounds, AArch64.abi, AArch64.argRegs,
           AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range, List.range.loop]
       sat := ⟨sealSatPw, by
         sig_pre [Proof.AesGcm.sealWithPowersScratchContract, Proof.AesGcm.sealWithPowersScratchSig,
-          Spec.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, AArch64.abi, AArch64.argRegs,
+          Proof.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, AArch64.abi, AArch64.argRegs,
           AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range, List.range.loop, sealSatPw, sealSat,
           stackArg, stackArgAddr, Mem.readW, Mem.read]
         sig_and_intros
@@ -420,25 +420,25 @@ theorem sealPw_verifiedW {Wn : Nat} (h : Wn = 768 ∨ Wn = 1024 ∨ Wn = 2560) (
       { pre := by
           rcases h with rfl | rfl | rfl <;>
           sig_implies_pre [Proof.AesGcm.sealWithPowersScratchContract, Proof.AesGcm.sealWithPowersScratchSig,
-            Spec.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, Proof.AesGcm.sealWithPowersRoundsPost, Proof.AesGcm.sealRoundsPost,
+            Proof.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, Proof.AesGcm.sealWithPowersRoundsPost, Proof.AesGcm.sealRoundsPost,
             sealPwAArch64, sealPwW, pwR, sealAArch64, onePub, args, rounds, AArch64.abi, AArch64.argRegs,
             AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range, List.range.loop]
         post := by
           rcases h with rfl | rfl | rfl <;>
           sig_implies_post [Proof.AesGcm.sealWithPowersScratchContract, Proof.AesGcm.sealWithPowersScratchSig,
-            Spec.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, Proof.AesGcm.sealWithPowersRoundsPost, Proof.AesGcm.sealRoundsPost,
+            Proof.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, Proof.AesGcm.sealWithPowersRoundsPost, Proof.AesGcm.sealRoundsPost,
             sealPwAArch64, sealPwW, pwR, sealAArch64, onePub, args, rounds, AArch64.abi, AArch64.argRegs,
             AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range, List.range.loop]
         pub := by
           rcases h with rfl | rfl | rfl <;>
           sig_implies_pub [Proof.AesGcm.sealWithPowersScratchContract, Proof.AesGcm.sealWithPowersScratchSig,
-            Spec.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, Proof.AesGcm.sealWithPowersRoundsPost, Proof.AesGcm.sealRoundsPost,
+            Proof.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, Proof.AesGcm.sealWithPowersRoundsPost, Proof.AesGcm.sealRoundsPost,
             sealPwAArch64, sealPwW, pwR, sealAArch64, onePub, args, rounds, AArch64.abi, AArch64.argRegs,
             AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range, List.range.loop]
         sat := ⟨sealSatPwW Wn, by
           rcases h with rfl | rfl | rfl <;>
           (sig_pre [Proof.AesGcm.sealWithPowersScratchContract, Proof.AesGcm.sealWithPowersScratchSig,
-            Spec.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, AArch64.abi, AArch64.argRegs,
+            Proof.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, AArch64.abi, AArch64.argRegs,
             AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range, List.range.loop, sealSatPwW, sealSatPw, sealSat,
             stackArg, stackArgAddr, Mem.readW, Mem.read]
            sig_and_intros
@@ -459,8 +459,8 @@ def sealFrameSatPw : State :=
 
 theorem sealFrameSatPw_pre : ∃ s, (Proof.AesGcm.sealWithPowersRoundsContract AArch64.abi 2592).pre s := by
   refine ⟨sealFrameSatPw, ?_⟩
-  sig_pre [Proof.AesGcm.sealWithPowersRoundsContract, Spec.Gcm.sealWithPowersSig, Spec.Gcm.sealSig, Spec.Gcm.withPowersParam,
-    Spec.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, Proof.AesGcm.sealWithPowersRoundsPost, Proof.AesGcm.sealRoundsPost, AArch64.abi,
+  sig_pre [Proof.AesGcm.sealWithPowersRoundsContract, Proof.Gcm.sealWithPowersSig, Spec.Gcm.sealSig, Proof.Gcm.withPowersParam,
+    Proof.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, Proof.AesGcm.sealWithPowersRoundsPost, Proof.AesGcm.sealRoundsPost, AArch64.abi,
     AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range, List.range.loop,
     List.cons_append, List.nil_append, sealFrameSatPw, sealSatPw, sealSat, stackArg, stackArgAddr, Mem.readW,
     Mem.read]
@@ -475,8 +475,8 @@ theorem sealPw_framed (v : GcmImpl) (g : GhashWithImpl) (hMK : Proof.Gcm.AArch64
     Verified AArch64.target
       (Impl.StackScratch.AArch64.withStackArgScratch 2592 2 (Impl.AesGcm.AArch64.Fast.sealWithPw v.callees g.fn))
       (Proof.AesGcm.sealWithPowersRoundsContract AArch64.abi 2592) :=
-  AArch64.Verified.stackArgScratch (sig := Spec.Gcm.sealWithPowersSig) (nm := "work") (e := .u64)
-    (n := 320) (pre := Spec.Gcm.sealWithPowersPre AArch64.abi.ptrBits)
+  AArch64.Verified.stackArgScratch (sig := Proof.Gcm.sealWithPowersSig) (nm := "work") (e := .u64)
+    (n := 320) (pre := Proof.Gcm.sealWithPowersPre AArch64.abi.ptrBits)
     (post := Proof.AesGcm.sealWithPowersRoundsPost AArch64.abi.ptrBits) (wa := true) (stack := 0) (bytes := 2592)
     (sealPw_verified v g hMK) (by decide) (by decide) (Proof.AesGcm.sealWithPowersPre_local _)
     (Proof.AesGcm.sealWithPowersPost_local _)
@@ -487,8 +487,8 @@ theorem sealFrameSatPw_preW {B : Nat} (h : B = 800 ∨ B = 1056 ∨ B = 2592) :
     ∃ s, (Proof.AesGcm.sealWithPowersRoundsContract AArch64.abi B).pre s := by
   refine ⟨sealFrameSatPw, ?_⟩
   rcases h with rfl | rfl | rfl <;>
-  (sig_pre [Proof.AesGcm.sealWithPowersRoundsContract, Spec.Gcm.sealWithPowersSig, Spec.Gcm.sealSig, Spec.Gcm.withPowersParam,
-    Spec.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, Proof.AesGcm.sealWithPowersRoundsPost, Proof.AesGcm.sealRoundsPost, AArch64.abi,
+  (sig_pre [Proof.AesGcm.sealWithPowersRoundsContract, Proof.Gcm.sealWithPowersSig, Spec.Gcm.sealSig, Proof.Gcm.withPowersParam,
+    Proof.Gcm.sealWithPowersPre, Spec.Gcm.sealPre, Proof.AesGcm.sealWithPowersRoundsPost, Proof.AesGcm.sealRoundsPost, AArch64.abi,
     AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range, List.range.loop,
     List.cons_append, List.nil_append, sealFrameSatPw, sealSatPw, sealSat, stackArg, stackArgAddr, Mem.readW,
     Mem.read]
@@ -507,8 +507,8 @@ theorem sealPw_framedW (v : GcmImpl) (g : GhashWithImpl) (hMK : Proof.Gcm.AArch6
       (Proof.AesGcm.sealWithPowersRoundsContract AArch64.abi (Wn + 32)) := by
   rw [show Proof.AesGcm.sealWithPowersRoundsContract AArch64.abi (Wn + 32) =
     Proof.AesGcm.sealWithPowersRoundsContract AArch64.abi (0 + (Wn + 32)) by rw [Nat.zero_add]]
-  exact AArch64.Verified.stackArgScratch (sig := Spec.Gcm.sealWithPowersSig) (nm := "work") (e := .u64)
-    (n := Wn / 8) (pre := Spec.Gcm.sealWithPowersPre AArch64.abi.ptrBits)
+  exact AArch64.Verified.stackArgScratch (sig := Proof.Gcm.sealWithPowersSig) (nm := "work") (e := .u64)
+    (n := Wn / 8) (pre := Proof.Gcm.sealWithPowersPre AArch64.abi.ptrBits)
     (post := Proof.AesGcm.sealWithPowersRoundsPost AArch64.abi.ptrBits) (wa := true) (stack := 0) (bytes := Wn + 32)
     (sealPw_verifiedW v g hMK h hv) (by decide) (by rcases h with rfl | rfl | rfl <;> decide) (Proof.AesGcm.sealWithPowersPre_local _)
     (Proof.AesGcm.sealWithPowersPost_local _)

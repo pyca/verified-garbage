@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.AesGcm.AArch64.Prepare
 public import VerifiedGarbage.Spec.Gcm.Prepared
-public import VerifiedGarbage.Spec.Gcm.Powers8
+public import VerifiedGarbage.Proof.Gcm.Powers8
 public import VerifiedGarbage.TCB.AArch64.Target
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
@@ -128,11 +128,11 @@ theorem pw_toNat {p : Addr} (h : p.toNat + 392 ≤ 2 ^ 64) : (p + 256).toNat = p
 /-- What `prepare kp` leaves, from what `kp` leaves after `head`. -/
 theorem post_of {s s' : State} (hu : HeadRan s (headState s)) (ha : abiPreserved (headState s) s')
     (hf : Frame (pwR s) (headState s).mem s'.mem)
-    (hp : (Spec.Gcm.storePowersContract abi).post ((headState s).withRegions (ctxR s) (pwR s))
+    (hp : (Proof.Gcm.storePowersContract abi).post ((headState s).withRegions (ctxR s) (pwR s))
         (s'.withRegions (ctxR s) (pwR s))) :
     abiPreserved s s' ∧ prepareAArch64.post s s' := by
-  sig_post [Spec.Gcm.storePowersContract, Spec.Gcm.storePowersSig, Spec.Gcm.storePowersParam,
-    Spec.Gcm.storePowersPost, AArch64.abi, AArch64.argRegs] at hp
+  sig_post [Proof.Gcm.storePowersContract, Proof.Gcm.storePowersSig, Proof.Gcm.storePowersParam,
+    Proof.Gcm.storePowersPost, AArch64.abi, AArch64.argRegs] at hp
   rw [← hu.mem] at hp
   have fr₀ : Frame [⟨s.gpr .x0 + BitVec.ofNat 64 384, 8⟩] s.mem (headState s).mem := by
     rw [hu.mem]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
@@ -186,10 +186,10 @@ theorem head_in {s : State} (hs : prepareAArch64.pre s) :
 /-- After `head`, narrowed to the key context and the powers' place, a state
 of `vg_aes_gcm_store_powers`'s contract. -/
 theorem narrow_pre {s : State} (hs : prepareAArch64.pre s) :
-    (Spec.Gcm.storePowersContract abi).pre ((headState s).withRegions (ctxR s) (pwR s)) := by
+    (Proof.Gcm.storePowersContract abi).pre ((headState s).withRegions (ctxR s) (pwR s)) := by
   have hpw := pw_toNat hs.2.2
-  sig_pre [Spec.Gcm.storePowersContract, Spec.Gcm.storePowersSig, Spec.Gcm.storePowersParam,
-    Spec.Gcm.storePowersPost, AArch64.abi, AArch64.argRegs]
+  sig_pre [Proof.Gcm.storePowersContract, Proof.Gcm.storePowersSig, Proof.Gcm.storePowersParam,
+    Proof.Gcm.storePowersPost, AArch64.abi, AArch64.argRegs]
   refine ⟨rfl, rfl, ?_, by omega_using [hs.2.2], by omega_using [hs.2.2, hpw]⟩
   rw [pw_eq]; exact Offset.base_disjoint _ (by decide) (by omega_using [])
 
@@ -212,7 +212,7 @@ theorem narrow_covers_w {s : State} (hs : prepareAArch64.pre s) : Covers (pwR s)
 
 /-- `prepare kp`, for `kp` code of `vg_aes_gcm_store_powers` without calls,
 prepares the context with the count 8. -/
-theorem prepare_correct {kp : Prog isa} (hv : Verified target kp (Spec.Gcm.storePowersContract abi))
+theorem prepare_correct {kp : Prog isa} (hv : Verified target kp (Proof.Gcm.storePowersContract abi))
     (hnc : kp.noCalls = true) (s : State) (hs : prepareAArch64.pre s) :
     ∃ t s', Exec isa (prepare kp) s t s' ∧ abiPreserved s s' ∧ prepareAArch64.post s s' := by
   have hu := head_ran s
@@ -223,7 +223,7 @@ theorem prepare_correct {kp : Prog isa} (hv : Verified target kp (Spec.Gcm.store
 
 /-- `kp` from the state `head` leaves runs as from it narrowed: with the
 trace of the narrowed run. -/
-theorem kp_trace {kp : Prog isa} (hv : Verified target kp (Spec.Gcm.storePowersContract abi))
+theorem kp_trace {kp : Prog isa} (hv : Verified target kp (Proof.Gcm.storePowersContract abi))
     {s s₁ : State} {t : List Leak} (hs : prepareAArch64.pre s) (he : Exec isa kp (headState s) t s₁) :
     ∃ s₂, Exec isa kp ((headState s).withRegions (ctxR s) (pwR s)) t s₂ := by
   obtain ⟨t', s₂, he', -⟩ := hv.1 _ (narrow_pre hs)
@@ -234,7 +234,7 @@ theorem kp_trace {kp : Prog isa} (hv : Verified target kp (Spec.Gcm.storePowersC
   exact ⟨s₂, he'⟩
 
 /-- Two runs of `prepare kp` with the same pointer leak the same. -/
-theorem prepare_ct {kp : Prog isa} (hv : Verified target kp (Spec.Gcm.storePowersContract abi)) :
+theorem prepare_ct {kp : Prog isa} (hv : Verified target kp (Proof.Gcm.storePowersContract abi)) :
     ConstantTime isa prepareAArch64.pre prepareAArch64.pub (prepare kp) := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hq e₁ e₂
   cases e₁ with
@@ -251,10 +251,10 @@ theorem prepare_ct {kp : Prog isa} (hv : Verified target kp (Spec.Gcm.storePower
           obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj r₂)
           obtain ⟨_, n₁⟩ := kp_trace hv h₁ k₁
           obtain ⟨_, n₂⟩ := kp_trace hv h₂ k₂
-          have hp : (Spec.Gcm.storePowersContract abi).pub ((headState s₁).withRegions (ctxR s₁) (pwR s₁))
+          have hp : (Proof.Gcm.storePowersContract abi).pub ((headState s₁).withRegions (ctxR s₁) (pwR s₁))
               ((headState s₂).withRegions (ctxR s₂) (pwR s₂)) := by
-            sig_pub [Spec.Gcm.storePowersContract, Spec.Gcm.storePowersSig, Spec.Gcm.storePowersParam,
-              Spec.Gcm.storePowersPost, AArch64.abi, AArch64.argRegs]
+            sig_pub [Proof.Gcm.storePowersContract, Proof.Gcm.storePowersSig, Proof.Gcm.storePowersParam,
+              Proof.Gcm.storePowersPost, AArch64.abi, AArch64.argRegs]
             exact ⟨hq.1, hq.2.1, hq.2.2, by rw [hq.2.2]⟩
           rw [hv.2.1 _ _ _ _ _ _ (narrow_pre h₁) (narrow_pre h₂) hp n₁ n₂, hq.2.2]
 
@@ -266,7 +266,7 @@ def satP : State where
   rd := []
   wr := [⟨0x1000, 392⟩]
 
-theorem prepare_verified {kp : Prog isa} (hv : Verified target kp (Spec.Gcm.storePowersContract abi))
+theorem prepare_verified {kp : Prog isa} (hv : Verified target kp (Proof.Gcm.storePowersContract abi))
     (hnc : kp.noCalls = true) : Verified target (prepare kp) (Spec.Gcm.prepareContract abi 0 .narrow) :=
   Verified.of_correct (prepare_correct hv hnc) (prepare_ct hv) (by
     sig_implies [Spec.Gcm.prepareContract, Spec.Gcm.prepareSig, Spec.Gcm.preparePost, prepareAArch64,

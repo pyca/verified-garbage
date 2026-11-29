@@ -5,7 +5,6 @@ public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.Gcm.Contract
 public import VerifiedGarbage.Spec.Gcm.OutOfPlace
 public import VerifiedGarbage.Spec.Gcm.Contiguous
-public import VerifiedGarbage.Spec.Gcm.Powers8
 public import VerifiedGarbage.Spec.Gcm.Prepared
 import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.Public
 import VerifiedGarbage.Impl.AesGcm.AArch64.Fn

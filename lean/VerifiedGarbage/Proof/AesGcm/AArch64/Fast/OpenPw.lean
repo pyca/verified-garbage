@@ -38,7 +38,7 @@ space, and holding the powers of the hash subkey. -/
 def openPwN (Wn : Nat) (s : State) : Prop :=
   openPreXW 3 [pwRO s] s (Wn := Wn) ∧ (pwRO s).Disjoint ⟨s.gpr .x6, (s.gpr .x7).toNat⟩ ∧
     (pwRO s).Disjoint ⟨stackArg s 3, Wn⟩ ∧
-    Spec.Gcm.Powers8Repr s.mem (stackArg s 2) (Spec.Gcm.ctxH s.mem (s.gpr .x0))
+    Proof.Gcm.Powers8Repr s.mem (stackArg s 2) (Spec.Gcm.ctxH s.mem (s.gpr .x0))
 
 /-- What `vg_aes_gcm_open_with_powers` needs: `openPreXW 3`, with `pw`
 readable before the stack arguments, holding the powers. -/
@@ -58,7 +58,7 @@ def openPwW (Wn : Nat) (s : State) : Prop :=
     (s.gpr .x0).toNat + 256 ≤ 2 ^ 64 ∧ (s.gpr .x2).toNat + (s.gpr .x3).toNat ≤ 2 ^ 64 ∧
     (s.gpr .x4).toNat + (s.gpr .x5).toNat ≤ 2 ^ 64 ∧ (s.gpr .x6).toNat + (s.gpr .x7).toNat ≤ 2 ^ 64 ∧
     (stackArg s 3).toNat + Wn ≤ 2 ^ 64 ∧ s.sp.toNat + 8 * 4 ≤ 2 ^ 64 ∧ rounds (s.gpr .x1) ∧
-    Spec.Gcm.Powers8Repr s.mem (stackArg s 2) (Spec.Gcm.ctxH s.mem (s.gpr .x0))
+    Proof.Gcm.Powers8Repr s.mem (stackArg s 2) (Spec.Gcm.ctxH s.mem (s.gpr .x0))
 
 /-- `vg_aes_gcm_open_with_powers`. -/
 def openPwAArch64 (Wn : Nat := 2560) : Contract isa where
@@ -213,25 +213,25 @@ theorem openPw_verified :
   Verified.of_correct (openPw_correct (Wn := 2560) v g hMK) (openPw_ct (Wn := 2560) v g hMK)
     { pre := by
         sig_implies_pre [Proof.AesGcm.openWithPowersScratchContract, Proof.AesGcm.openWithPowersScratchSig,
-          Spec.Gcm.openWithPowersPre, Spec.Gcm.openPre, Proof.AesGcm.openWithPowersRoundsPost, Proof.AesGcm.openRoundsPost,
-          Spec.Gcm.openWithPowersLeak, Spec.Gcm.openLeak, openPwAArch64, openPwW, pwRO, openAArch64, onePub,
+          Proof.Gcm.openWithPowersPre, Spec.Gcm.openPre, Proof.AesGcm.openWithPowersRoundsPost, Proof.AesGcm.openRoundsPost,
+          Proof.Gcm.openWithPowersLeak, Spec.Gcm.openLeak, openPwAArch64, openPwW, pwRO, openAArch64, onePub,
           openRes, openLeakOf, args, rounds, AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr,
           List.getD, List.range, List.range.loop]
       post := by
         sig_implies_post [Proof.AesGcm.openWithPowersScratchContract, Proof.AesGcm.openWithPowersScratchSig,
-          Spec.Gcm.openWithPowersPre, Spec.Gcm.openPre, Proof.AesGcm.openWithPowersRoundsPost, Proof.AesGcm.openRoundsPost,
-          Spec.Gcm.openWithPowersLeak, Spec.Gcm.openLeak, openPwAArch64, openPwW, pwRO, openAArch64, onePub,
+          Proof.Gcm.openWithPowersPre, Spec.Gcm.openPre, Proof.AesGcm.openWithPowersRoundsPost, Proof.AesGcm.openRoundsPost,
+          Proof.Gcm.openWithPowersLeak, Spec.Gcm.openLeak, openPwAArch64, openPwW, pwRO, openAArch64, onePub,
           openRes, openLeakOf, args, rounds, AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr,
           List.getD, List.range, List.range.loop]
       pub := by
         sig_implies_pub [Proof.AesGcm.openWithPowersScratchContract, Proof.AesGcm.openWithPowersScratchSig,
-          Spec.Gcm.openWithPowersPre, Spec.Gcm.openPre, Proof.AesGcm.openWithPowersRoundsPost, Proof.AesGcm.openRoundsPost,
-          Spec.Gcm.openWithPowersLeak, Spec.Gcm.openLeak, openPwAArch64, openPwW, pwRO, openAArch64, onePub,
+          Proof.Gcm.openWithPowersPre, Spec.Gcm.openPre, Proof.AesGcm.openWithPowersRoundsPost, Proof.AesGcm.openRoundsPost,
+          Proof.Gcm.openWithPowersLeak, Spec.Gcm.openLeak, openPwAArch64, openPwW, pwRO, openAArch64, onePub,
           openRes, openLeakOf, args, rounds, AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr,
           List.getD, List.range, List.range.loop]
       sat := ⟨openSatPw, by
         sig_pre [Proof.AesGcm.openWithPowersScratchContract, Proof.AesGcm.openWithPowersScratchSig,
-          Spec.Gcm.openWithPowersPre, Spec.Gcm.openPre, AArch64.abi, AArch64.argRegs,
+          Proof.Gcm.openWithPowersPre, Spec.Gcm.openPre, AArch64.abi, AArch64.argRegs,
           AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range, List.range.loop, openSatPw, openSat,
           stackArg, stackArgAddr, Mem.readW, Mem.read]
         sig_and_intros
@@ -253,28 +253,28 @@ theorem openPw_verifiedW {Wn : Nat} (h : Wn = 768 ∨ Wn = 1024 ∨ Wn = 2560) (
       { pre := by
           rcases h with rfl | rfl | rfl <;>
           sig_implies_pre [Proof.AesGcm.openWithPowersScratchContract, Proof.AesGcm.openWithPowersScratchSig,
-            Spec.Gcm.openWithPowersPre, Spec.Gcm.openPre, Proof.AesGcm.openWithPowersRoundsPost, Proof.AesGcm.openRoundsPost,
-            Spec.Gcm.openWithPowersLeak, Spec.Gcm.openLeak, openPwAArch64, openPwW, pwRO, openAArch64, onePub,
+            Proof.Gcm.openWithPowersPre, Spec.Gcm.openPre, Proof.AesGcm.openWithPowersRoundsPost, Proof.AesGcm.openRoundsPost,
+            Proof.Gcm.openWithPowersLeak, Spec.Gcm.openLeak, openPwAArch64, openPwW, pwRO, openAArch64, onePub,
             openRes, openLeakOf, args, rounds, AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr,
             List.getD, List.range, List.range.loop]
         post := by
           rcases h with rfl | rfl | rfl <;>
           sig_implies_post [Proof.AesGcm.openWithPowersScratchContract, Proof.AesGcm.openWithPowersScratchSig,
-            Spec.Gcm.openWithPowersPre, Spec.Gcm.openPre, Proof.AesGcm.openWithPowersRoundsPost, Proof.AesGcm.openRoundsPost,
-            Spec.Gcm.openWithPowersLeak, Spec.Gcm.openLeak, openPwAArch64, openPwW, pwRO, openAArch64, onePub,
+            Proof.Gcm.openWithPowersPre, Spec.Gcm.openPre, Proof.AesGcm.openWithPowersRoundsPost, Proof.AesGcm.openRoundsPost,
+            Proof.Gcm.openWithPowersLeak, Spec.Gcm.openLeak, openPwAArch64, openPwW, pwRO, openAArch64, onePub,
             openRes, openLeakOf, args, rounds, AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr,
             List.getD, List.range, List.range.loop]
         pub := by
           rcases h with rfl | rfl | rfl <;>
           sig_implies_pub [Proof.AesGcm.openWithPowersScratchContract, Proof.AesGcm.openWithPowersScratchSig,
-            Spec.Gcm.openWithPowersPre, Spec.Gcm.openPre, Proof.AesGcm.openWithPowersRoundsPost, Proof.AesGcm.openRoundsPost,
-            Spec.Gcm.openWithPowersLeak, Spec.Gcm.openLeak, openPwAArch64, openPwW, pwRO, openAArch64, onePub,
+            Proof.Gcm.openWithPowersPre, Spec.Gcm.openPre, Proof.AesGcm.openWithPowersRoundsPost, Proof.AesGcm.openRoundsPost,
+            Proof.Gcm.openWithPowersLeak, Spec.Gcm.openLeak, openPwAArch64, openPwW, pwRO, openAArch64, onePub,
             openRes, openLeakOf, args, rounds, AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr,
             List.getD, List.range, List.range.loop]
         sat := ⟨openSatPwW Wn, by
           rcases h with rfl | rfl | rfl <;>
           (sig_pre [Proof.AesGcm.openWithPowersScratchContract, Proof.AesGcm.openWithPowersScratchSig,
-            Spec.Gcm.openWithPowersPre, Spec.Gcm.openPre, AArch64.abi, AArch64.argRegs,
+            Proof.Gcm.openWithPowersPre, Spec.Gcm.openPre, AArch64.abi, AArch64.argRegs,
             AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range, List.range.loop, openSatPwW, openSatPw, openSat,
             stackArg, stackArgAddr, Mem.readW, Mem.read]
            sig_and_intros
@@ -295,9 +295,9 @@ def openFrameSatPw : State :=
 
 theorem openFrameSatPw_pre : ∃ s, (Proof.AesGcm.openWithPowersRoundsContract AArch64.abi 2592).pre s := by
   refine ⟨openFrameSatPw, ?_⟩
-  sig_pre [Proof.AesGcm.openWithPowersRoundsContract, Spec.Gcm.openWithPowersSig, Spec.Gcm.openSig, Spec.Gcm.withPowersParam,
-    Spec.Gcm.openWithPowersPre, Spec.Gcm.openPre, Proof.AesGcm.openWithPowersRoundsPost, Proof.AesGcm.openRoundsPost,
-    Spec.Gcm.openWithPowersLeak, Spec.Gcm.openLeak, AArch64.abi, AArch64.argRegs, AArch64.stackArg,
+  sig_pre [Proof.AesGcm.openWithPowersRoundsContract, Proof.Gcm.openWithPowersSig, Spec.Gcm.openSig, Proof.Gcm.withPowersParam,
+    Proof.Gcm.openWithPowersPre, Spec.Gcm.openPre, Proof.AesGcm.openWithPowersRoundsPost, Proof.AesGcm.openRoundsPost,
+    Proof.Gcm.openWithPowersLeak, Spec.Gcm.openLeak, AArch64.abi, AArch64.argRegs, AArch64.stackArg,
     AArch64.stackArgAddr, List.getD, List.range, List.range.loop, List.cons_append, List.nil_append,
     openFrameSatPw, openSatPw, openSat, stackArg, stackArgAddr, Mem.readW, Mem.read]
   sig_and_intros
@@ -311,10 +311,10 @@ theorem openPw_framed (v : GcmImpl) (g : GhashWithImpl) (hMK : Proof.Gcm.AArch64
     Verified AArch64.target
       (Impl.StackScratch.AArch64.withStackArgScratch 2592 3 (Impl.AesGcm.AArch64.Fast.openWithPw v.callees g.fn))
       (Proof.AesGcm.openWithPowersRoundsContract AArch64.abi 2592) :=
-  AArch64.Verified.stackArgScratch (sig := Spec.Gcm.openWithPowersSig) (nm := "work") (e := .u64)
-    (n := 320) (pre := Spec.Gcm.openWithPowersPre AArch64.abi.ptrBits)
+  AArch64.Verified.stackArgScratch (sig := Proof.Gcm.openWithPowersSig) (nm := "work") (e := .u64)
+    (n := 320) (pre := Proof.Gcm.openWithPowersPre AArch64.abi.ptrBits)
     (post := Proof.AesGcm.openWithPowersRoundsPost AArch64.abi.ptrBits) (wa := true) (stack := 0) (bytes := 2592)
-    (leak := some (Spec.Gcm.openWithPowersLeak AArch64.abi.ptrBits))
+    (leak := some (Proof.Gcm.openWithPowersLeak AArch64.abi.ptrBits))
     (openPw_verified v g hMK) (by decide) (by decide) (Proof.AesGcm.openWithPowersPre_local _)
     (Proof.AesGcm.openWithPowersPost_local _)
     (fun vs m m₁ m₂ r hl _ => Proof.AesGcm.openWithPowersPostOut_local _ vs m m₁ m₂ r hl) openFrameSatPw_pre
@@ -325,9 +325,9 @@ theorem openFrameSatPw_preW {B : Nat} (h : B = 800 ∨ B = 1056 ∨ B = 2592) :
     ∃ s, (Proof.AesGcm.openWithPowersRoundsContract AArch64.abi B).pre s := by
   refine ⟨openFrameSatPw, ?_⟩
   rcases h with rfl | rfl | rfl <;>
-  (sig_pre [Proof.AesGcm.openWithPowersRoundsContract, Spec.Gcm.openWithPowersSig, Spec.Gcm.openSig, Spec.Gcm.withPowersParam,
-    Spec.Gcm.openWithPowersPre, Spec.Gcm.openPre, Proof.AesGcm.openWithPowersRoundsPost, Proof.AesGcm.openRoundsPost,
-    Spec.Gcm.openWithPowersLeak, Spec.Gcm.openLeak, AArch64.abi, AArch64.argRegs, AArch64.stackArg,
+  (sig_pre [Proof.AesGcm.openWithPowersRoundsContract, Proof.Gcm.openWithPowersSig, Spec.Gcm.openSig, Proof.Gcm.withPowersParam,
+    Proof.Gcm.openWithPowersPre, Spec.Gcm.openPre, Proof.AesGcm.openWithPowersRoundsPost, Proof.AesGcm.openRoundsPost,
+    Proof.Gcm.openWithPowersLeak, Spec.Gcm.openLeak, AArch64.abi, AArch64.argRegs, AArch64.stackArg,
     AArch64.stackArgAddr, List.getD, List.range, List.range.loop, List.cons_append, List.nil_append,
     openFrameSatPw, openSatPw, openSat, stackArg, stackArgAddr, Mem.readW, Mem.read]
    sig_and_intros
@@ -345,10 +345,10 @@ theorem openPw_framedW (v : GcmImpl) (g : GhashWithImpl) (hMK : Proof.Gcm.AArch6
       (Proof.AesGcm.openWithPowersRoundsContract AArch64.abi (Wn + 32)) := by
   rw [show Proof.AesGcm.openWithPowersRoundsContract AArch64.abi (Wn + 32) =
     Proof.AesGcm.openWithPowersRoundsContract AArch64.abi (0 + (Wn + 32)) by rw [Nat.zero_add]]
-  exact AArch64.Verified.stackArgScratch (sig := Spec.Gcm.openWithPowersSig) (nm := "work") (e := .u64)
-    (n := Wn / 8) (pre := Spec.Gcm.openWithPowersPre AArch64.abi.ptrBits)
+  exact AArch64.Verified.stackArgScratch (sig := Proof.Gcm.openWithPowersSig) (nm := "work") (e := .u64)
+    (n := Wn / 8) (pre := Proof.Gcm.openWithPowersPre AArch64.abi.ptrBits)
     (post := Proof.AesGcm.openWithPowersRoundsPost AArch64.abi.ptrBits) (wa := true) (stack := 0) (bytes := Wn + 32)
-    (leak := some (Spec.Gcm.openWithPowersLeak AArch64.abi.ptrBits))
+    (leak := some (Proof.Gcm.openWithPowersLeak AArch64.abi.ptrBits))
     (openPw_verifiedW v g hMK h hv) (by decide) (by rcases h with rfl | rfl | rfl <;> decide)
     (Proof.AesGcm.openWithPowersPre_local _)
     (Proof.AesGcm.openWithPowersPost_local _)
