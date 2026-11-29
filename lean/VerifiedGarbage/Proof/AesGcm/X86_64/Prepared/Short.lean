@@ -1761,16 +1761,6 @@ theorem sealSelP_framed (hF : Short.ShortFacts) :
         (SealFin.sealFM_spSafe v v.blkP) (SealFin.sealFM_xdepth v v.blkP)
     · exact sealP_framed v
 
-/-- `vg_aes_gcm_open_precomputed`, with the short path if `v` has it. -/
-theorem openSelP_framed (hF : Short.ShortFacts) :
-    Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackArgScratch 2608 4 (v.openCode (v.withBlk v.blkP)))
-      (Proof.AesGcm.openPrecomputedRoundsContract X86_64.abi 2632) := by
-  unfold GcmImpl.openCode; split
-  · exact openPCode_framed (openPCode_verified (Short.openM_correct v v.blkP hF) (Short.openM_ct hF v v.blkP))
-      (Short.openM_spSafe v v.blkP) (Short.openM_xdepth v v.blkP)
-  · exact openP_framed v
-
 end VG.Proof.AesGcm.X86_64
 
 end

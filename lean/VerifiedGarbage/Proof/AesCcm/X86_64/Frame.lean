@@ -301,9 +301,6 @@ open VG.X86_64 VG.X86_64.Scrub VG.X86_64.RScrub VG.X86_64.RTaint
 
 def setupFramed : Prog isa := Impl.StackScratch.X86_64.withStackArgScratch 2608 4 entryRestore
 
-theorem setup_sp : setupFramed.all (fun i => !isa.writesSp i) = true :=
-  X86_64.withStackArgScratch_spSafe (by decide +kernel)
-
 local instance tightFootprint : Footprint := ⟨true⟩
 
 private theorem overlay_empty (m : Mem) : overlay ⟨0, 0⟩ (fun _ => 0) m = m :=
@@ -323,61 +320,6 @@ theorem narrowS_zero (sig : Sig) (e : Elem) (n bytes : Nat) (s : State) :
   rw [show allocState bytes { s with unknowns := fun _ => 0 } =
     { allocState bytes s with unknowns := fun _ => 0 } from rfl, hG]
   cases execBlock isa (Impl.StackScratch.X86_64.setArgs bytes (X86_64.nStack sig)) (allocState bytes s) <;> rfl
-
-/-- The public setup's run from `s` with no unknowns (`lose` then keeps
-every byte): its memory is that of `entryRestore`'s run from `narrowS s`. -/
-theorem setup_zero {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
-    {post : sig.Post abi.ptrBits} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
-    (hk : 6 ≤ (sig.words abi.ptrBits).length) (hns : X86_64.nStack sig = 4) {s : State}
-    (hs' : (sig.contract abi pre post true 2624 leak).pre { s with unknowns := fun _ => 0 })
-    {tp : List Leak} {pb : State}
-    (ep : Exec isa entryRestore (narrowS sig .u64 320 2608 s) tp pb)
-    (ap : abiPreserved (narrowS sig .u64 320 2608 s) pb) :
-    ∃ t' u', Exec isa setupFramed { s with unknowns := fun _ => 0 } t' u' ∧ u'.mem = pb.mem := by
-  have hb' : 16 + 8 * X86_64.nStack sig + 320 * Elem.size .u64 ≤ 2608 := by rw [hns]; decide
-  have ep' := Exec.F (H := ⟨0, 0⟩) (F := fun q => q.patch ⟨0, 0⟩ (fun _ => 0) (fun _ => 0))
-    (c := entryRestore) (by decide) (fun i _ q hc => ⟨exec_patch hc i, addrs_patch i⟩)
-    (fun k _ => eval_patch k) ep (clear_empty _)
-  simp only [State.patch, overlay_empty] at ep'
-  replace ep' : Exec isa entryRestore (narrowS sig .u64 320 2608 { s with unknowns := fun _ => 0 }) tp
-      { pb with unknowns := fun _ => 0 } := by
-    rw [narrowS_zero]; exact ep'
-  obtain ⟨e', -, hm', -⟩ := withStackArgScratch_runMem (c := entryRestore) hk ⟨hb', by decide, by decide⟩
-    (by decide) (SpSafe.of_all (by decide +kernel : entryRestore.all (fun i => !isa.writesSp i) = true))
-    (by decide : entryRestore.x86_64Depth ≤ 16) hs' ep' (by rw [narrowS_zero]; unfold abiPreserved; dsimp only; exact ap)
-  rw [hns] at e'
-  refine ⟨_, _, e', ?_⟩
-  rw [hm']
-  funext x
-  simp [lose]
-
-theorem seal_scratch_pre : ∀ s, (Proof.AesCcm.sealScratchContract abi 16).pre s → sealX86_64.pre s := by
-  sig_implies_pre [Proof.AesCcm.sealScratchContract, Proof.AesCcm.sealScratchSig, Spec.Ccm.sealPre,
-        Proof.AesCcm.sealRoundsPost, Proof.AesCcm.sealX86_64, Proof.AesCcm.sealPre,
-        Proof.AesCcm.oneLay, Proof.AesCcm.onePub, X86_64.abi, Proof.AesCcm.arg, Proof.AesCcm.args,
-        Proof.AesCcm.stk16, Proof.AesCcm.ret, Proof.AesCcm.rounds, X86_64.stackArg, X86_64.stackArgAddr, List.getD,
-        List.range, List.range.loop, VG.X86_64.below, X86_64.argRegs]
-
-theorem seal_bufs (s : State) : ∃ wd wt,
-    (⟨stackArg s 0, (stackArg s 1).toNat⟩, wd) ∈ allRegions Spec.Ccm.sealSig s ∧
-    (⟨stackArg s 2, (stackArg s 3).toNat⟩, wt) ∈ allRegions Spec.Ccm.sealSig s := by
-  refine ⟨true, true, ?_, ?_⟩ <;>
-    simp [allRegions, bufRegions, allArgs, Spec.Ccm.sealSig, Sig.bufs, Sig.words, Param.words,
-      argRegs, abi, List.range, List.range.loop, Elem.size]
-
-theorem open_scratch_pre : ∀ s, (Proof.AesCcm.openScratchContract abi 16).pre s → openX86_64.pre s := by
-  sig_implies_pre [Proof.AesCcm.openScratchContract, Proof.AesCcm.openScratchSig, Spec.Ccm.openPre,
-        Proof.AesCcm.openRoundsPost, Proof.AesCcm.openX86_64, Proof.AesCcm.openPre,
-        Proof.AesCcm.oneLay, Proof.AesCcm.onePub, X86_64.abi, Proof.AesCcm.arg, Proof.AesCcm.args,
-        Proof.AesCcm.stk16, Proof.AesCcm.ret, Proof.AesCcm.rounds, X86_64.stackArg, X86_64.stackArgAddr, List.getD,
-        List.range, List.range.loop, VG.X86_64.below, X86_64.argRegs, Spec.Ccm.openLeak, Proof.AesCcm.openLeak]
-
-theorem open_bufs (s : State) : ∃ wd wt,
-    (⟨stackArg s 0, (stackArg s 1).toNat⟩, wd) ∈ allRegions Spec.Ccm.openSig s ∧
-    (⟨stackArg s 2, (stackArg s 3).toNat⟩, wt) ∈ allRegions Spec.Ccm.openSig s := by
-  refine ⟨true, false, ?_, ?_⟩ <;>
-    simp [allRegions, bufRegions, allArgs, Spec.Ccm.openSig, Sig.bufs, Sig.words, Param.words,
-      argRegs, abi, List.range, List.range.loop, Elem.size]
 
 end Selective
 

@@ -1554,16 +1554,6 @@ theorem streamToFrameSatPrepared16_pre : ∃ s, (Proof.Gcm.streamEncryptToPrepar
     | exact Region.disjoint_of_sep (by decide)
     | exact preparedPowers16Repr_of_zero fun _ _ => rfl
 
-theorem streamEncryptToPrepared16_framed (T : BlkToFn CtxMode.prepared16) (E : EncFn CtxMode.prepared16) :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 2232 3 (encrypt T.fn E.fn))
-      (Proof.Gcm.streamEncryptToPrepared16Contract X86_64.abi 4856) :=
-  X86_64.Verified.stackArgScratchPre (hpostOut := Proof.AesGcm.streamEncryptToPrecomputedPostOut_local _ _ (fun _ _ _ _ _ _ _ _ _ _ h => h.2.1)) (sig := Proof.Gcm.streamEncryptToPreparedSig) (nm := "scratch")
-    (e := .u64) (n := 274) (pre := Proof.Gcm.streamEncryptToPrepared16Pre X86_64.abi.ptrBits)
-    (post := Proof.Gcm.streamEncryptToPost X86_64.abi.ptrBits) (wa := true) (stack := 2624)
-    (bytes := 2232) (streamEncryptToPrepared16_core T E) (by decide) (by decide) (by decide)
-    (encrypt_spAll T E) (encrypt_xdepth T E) (Proof.AesGcm.streamEncryptToPrepared16Pre_local _)
-    (Proof.AesGcm.streamEncryptToPrecomputedPost_local _) streamToFrameSatPrepared16_pre
-
 end VG.Proof.AesGcm.X86_64.StreamTo
 
 end
@@ -1662,20 +1652,6 @@ theorem gatherFrameSatPrepared16_pre : ∃ s, (Proof.AesGcm.sealGatherPrepared16
     | decide
     | exact Region.disjoint_of_sep (by decide)
     | exact preparedPowers16Repr_of_zero fun _ hi => by simp only [ctx_low hi, ite_false]
-
-theorem sealGatherPrepared16_framed (Sh : ShortFn CtxMode.prepared16) (I : InitFn)
-    (A : AadFn) (T : ToFn CtxMode.prepared16) (F : FinFn) (Sp : SplitFn CtxMode.prepared16) (long : Bool) :
-    Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackArgScratch 240 5
-        (withFront long Sp.fn (sealGather Sh.quick Sh.fast Sh.test Sh.code I.fn A.fn T.fn F.fn true)))
-      (Proof.AesGcm.sealGatherPrepared16RoundsContract X86_64.abi 5128) :=
-  X86_64.Verified.stackArgScratchL (hpostOut := fun vs m m₁ m₂ r hl _ hb _ => (Proof.AesGcm.sealGatherPrecomputedPostOut_local _) vs m m₁ m₂ r hl hb) (sig := Proof.Gcm.sealGatherPrecomputedSig) (nm := "scratch") (e := .u64)
-    (n := 23) (pre := Proof.Gcm.sealGatherPrepared16Pre X86_64.abi.ptrBits)
-    (post := Proof.AesGcm.sealGatherRoundsPost X86_64.abi.ptrBits) (wa := true) (stack := 4888) (bytes := 240)
-    (sealGatherPrepared16_core Sh I A T F Sp long) (by decide) (by decide) (by decide)
-    (withFront_spAll Sh I A T F Sp long true) (withFront_xdepth Sh I A T F Sp long true)
-    (Proof.AesGcm.sealGatherPrepared16Pre_local _) (Proof.AesGcm.sealGatherPrecomputedPost_local _)
-    gatherFrameSatPrepared16_pre
 
 end VG.Proof.AesGcm.X86_64.Gather
 
@@ -2413,18 +2389,6 @@ def openToCodeR (v : GcmVariant) : Prog VG.X86_64.isa :=
 /-- The stack `openToCodeR` uses. -/
 def openToStackR (v : GcmVariant) : Nat := if v.stitchToDecR.isSome then 2776 else 2728
 
-theorem openToCodeR_verified (v : GcmVariant) :
-    Verified X86_64.target (openToCodeR v) (Proof.AesGcm.openToPreparedRoundsContract X86_64.abi (openToStackR v)) := by
-  unfold openToCodeR openToStackR; split
-  · exact OpenToSplit.openToSelPrepared_verified _ v.impl.copyW (openFnR v) (openSplitFnR v)
-  · exact OpenTo.openToPrepared_verified v.impl.copyW (openFnR v)
-
-theorem openToCodeR_spAll (v : GcmVariant) :
-    (openToCodeR v).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  unfold openToCodeR; split
-  · exact OpenToSplit.openToSel_spAll _ v.impl.copyW _ _ (openFnR v).spAll (openSplitFnR v).spAll
-  · exact OpenTo.openTo_spAll v.impl.copyW _ (openFnR v).spAll
-
 /-- The stack of `vg_aes_gcm_open_to_prepared` of a variant whose loops read
 16 powers. -/
 def openToStackR16 (v : GcmVariant) : Nat := if v.stitchToDecR16.isSome then 2776 else 2728
@@ -2440,35 +2404,11 @@ So every implementation has the prepared functions, and their dispatchers a
 baseline. -/
 /-! ## From the key context -/
 
-theorem sealPrepared_of_base {c : Prog X86_64.isa}
-    (h : Verified X86_64.target c (Proof.AesGcm.sealRoundsContract X86_64.abi 2624)) :
-    Verified X86_64.target c (Proof.AesGcm.sealPreparedRoundsContract X86_64.abi 2624) :=
-  VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 128) (by decide) h
-    (fun _ _ _ _ _ _ _ _ _ _ h => h.1) sealFrameSatPrepared_pre
-
 theorem openPrepared_of_base {c : Prog X86_64.isa}
     (h : Verified X86_64.target c (Proof.AesGcm.openRoundsContract X86_64.abi 2632)) :
     Verified X86_64.target c (Proof.AesGcm.openPreparedRoundsContract X86_64.abi 2632) :=
   VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 128) (by decide) h
     (fun _ _ _ _ _ _ _ _ _ _ _ h => h.1) openFrameSatPrepared_pre
-
-theorem streamEncryptPrepared_of_base {c : Prog X86_64.isa}
-    (h : Verified X86_64.target c (Proof.AesGcm.streamEncryptRoundsContract X86_64.abi 2608)) :
-    Verified X86_64.target c (Proof.AesGcm.streamEncryptPreparedRoundsContract X86_64.abi 2608) :=
-  VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 128) (by decide) h
-    (fun _ _ _ _ _ _ _ _ h => h.1) streamEncryptFrameSatPrepared_pre
-
-theorem streamDecryptPrepared_of_base {c : Prog X86_64.isa}
-    (h : Verified X86_64.target c (Proof.AesGcm.streamDecryptRoundsContract X86_64.abi 2608)) :
-    Verified X86_64.target c (Proof.AesGcm.streamDecryptPreparedRoundsContract X86_64.abi 2608) :=
-  VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 128) (by decide) h
-    (fun _ _ _ _ _ _ _ _ h => h.1) streamDecryptFrameSatPrepared_pre
-
-theorem sealGatherPrepared_of_base {c : Prog X86_64.isa}
-    (h : Verified X86_64.target c (Proof.AesGcm.sealGatherRoundsContract X86_64.abi 5128)) :
-    Verified X86_64.target c (Proof.AesGcm.sealGatherPreparedRoundsContract X86_64.abi 5128) :=
-  VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 128) (by decide) h
-    (fun _ _ _ _ _ _ _ _ _ _ _ _ h => ⟨h.1, h.2.1⟩) Gather.gatherFrameSatPrepared_pre
 
 /-- The instance of `vg_aes_gcm_open_prepared` of an implementation that
 reads only the key context, as an internal function of its own,
@@ -2482,49 +2422,6 @@ def openFnW (v : GcmImpl) : OpenTo.OpenFn Proof.Gcm.X86_64.Stitch.CtxMode.prepar
     (StreamTo.framed_xdepth (openCode_xdepth v v.blkB)) (StreamTo.framed_mx (openCode_mx v v.blkB))
 
 /-! ## From sixteen prepared powers -/
-
-theorem sealPrepared_of_16 {c : Prog X86_64.isa}
-    (h : Verified X86_64.target c (Proof.AesGcm.sealPrepared16RoundsContract X86_64.abi 2624)) :
-    Verified X86_64.target c (Proof.AesGcm.sealPreparedRoundsContract X86_64.abi 2624) :=
-  VG.X86_64.Verified.widenFirstArray (n := 128) (n' := 128) (by decide) h
-    (fun _ _ _ _ _ _ _ _ _ _ h => ⟨h.1, preparedPowers16Repr_of h.2⟩) sealFrameSatPrepared_pre
-
-theorem openPrepared_of_16 {c : Prog X86_64.isa}
-    (h : Verified X86_64.target c (Proof.AesGcm.openPrepared16RoundsContract X86_64.abi 2632)) :
-    Verified X86_64.target c (Proof.AesGcm.openPreparedRoundsContract X86_64.abi 2632) :=
-  VG.X86_64.Verified.widenFirstArray (n := 128) (n' := 128) (by decide) h
-    (fun _ _ _ _ _ _ _ _ _ _ _ h => ⟨h.1, preparedPowers16Repr_of h.2⟩) openFrameSatPrepared_pre
-
-theorem streamEncryptPrepared_of_16 {c : Prog X86_64.isa}
-    (h : Verified X86_64.target c
-      (Proof.AesGcm.streamEncryptPrepared16RoundsContract X86_64.abi 2608)) :
-    Verified X86_64.target c (Proof.AesGcm.streamEncryptPreparedRoundsContract X86_64.abi 2608) :=
-  VG.X86_64.Verified.widenFirstArray (n := 128) (n' := 128) (by decide) h
-    (fun _ _ _ _ _ _ _ _ h => ⟨h.1, preparedPowers16Repr_of h.2⟩)
-    streamEncryptFrameSatPrepared_pre
-
-theorem streamDecryptPrepared_of_16 {c : Prog X86_64.isa}
-    (h : Verified X86_64.target c
-      (Proof.AesGcm.streamDecryptPrepared16RoundsContract X86_64.abi 2608)) :
-    Verified X86_64.target c (Proof.AesGcm.streamDecryptPreparedRoundsContract X86_64.abi 2608) :=
-  VG.X86_64.Verified.widenFirstArray (n := 128) (n' := 128) (by decide) h
-    (fun _ _ _ _ _ _ _ _ h => ⟨h.1, preparedPowers16Repr_of h.2⟩)
-    streamDecryptFrameSatPrepared_pre
-
-theorem sealGatherPrepared_of_16 {c : Prog X86_64.isa}
-    (h : Verified X86_64.target c
-      (Proof.AesGcm.sealGatherPrepared16RoundsContract X86_64.abi 5128)) :
-    Verified X86_64.target c (Proof.AesGcm.sealGatherPreparedRoundsContract X86_64.abi 5128) :=
-  VG.X86_64.Verified.widenFirstArray (n := 128) (n' := 128) (by decide) h
-    (fun _ _ _ _ _ _ _ _ _ _ _ _ h => ⟨h.1, h.2.1, preparedPowers16Repr_of h.2.2⟩)
-    Gather.gatherFrameSatPrepared_pre
-
-theorem openToPrepared_of_16 {c : Prog X86_64.isa} {stack : Nat}
-    (h : Verified X86_64.target c (Proof.AesGcm.openToPrepared16RoundsContract X86_64.abi stack))
-    (hs : ∃ s, (Proof.AesGcm.openToPreparedRoundsContract X86_64.abi stack).pre s) :
-    Verified X86_64.target c (Proof.AesGcm.openToPreparedRoundsContract X86_64.abi stack) :=
-  VG.X86_64.Verified.widenFirstArray (n := 128) (n' := 128) (by decide) h
-    (fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => ⟨h.1, h.2.1, preparedPowers16Repr_of h.2.2⟩) hs
 
 /-! ## The prepared functions, by the flag -/
 

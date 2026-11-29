@@ -617,22 +617,6 @@ theorem sealGather_onFlag {c₁ c₂ : Prog isa}
     (fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl)
     sealGather_satF
 
-/-- By the flag: `c₁` on the first sixteen prepared powers, `c₂` on the key
-context. -/
-theorem sealGather_onFlag16 {c₁ c₂ : Prog isa}
-    (h₁ : Verified target c₁ (Proof.AesGcm.sealGatherPrepared16RoundsContract abi 5128))
-    (h₂ : Verified target c₂ (Proof.AesGcm.sealGatherRoundsContract abi 5128)) :
-    Verified target (Impl.Gcm.X86_64.Flag.onFlag 16 c₁ c₂) (AesGcm.Flag.sealGatherRoundsContract abi 5128) :=
-  Verified.of_onFlagCtx (.inr (.inl rfl)) (by decide)
-    (VG.X86_64.Verified.widenFirstArray (n := 128) (n' := 129) (by decide) h₁
-      (fun _ _ _ _ _ _ _ _ _ _ _ _ h => h) sealGather_satpow16)
-    (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h₂
-      (fun _ _ _ _ _ _ _ _ _ _ _ _ h => h) sealGather_satbase)
-    (fun _ _ _ _ _ _ _ _ _ _ _ _ h hf => ⟨h.1, h.2.1, h.2.2.2.1 hf⟩)
-    (fun _ _ _ _ _ _ _ _ _ _ _ _ h _ => ⟨h.1, h.2.1⟩)
-    (fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl)
-    sealGather_satF
-
 /-! ## `openTo` -/
 
 def toSatF : State :=

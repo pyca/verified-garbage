@@ -150,7 +150,6 @@ theorem gatherOut_run (s : State) {j : Nat} (hj : j < 4) :
     (VOnly.setV _ (by simp) _)
 
 theorem key_notin : ∀ r ∈ [VReg.v4, .v5, .v6, .v7], r ∉ lookupRegs ∧ r ∉ wordsRegs := by decide
-theorem word_notin : ∀ k < 4, wordReg k ∉ [VReg.v4, .v5, .v6, .v7] := by decide
 theorem idx_notin_key : ∀ j < 4, idxReg j ∉ keyVRegs := by decide
 theorem const_notin_key : c64 ∉ keyVRegs ∧ c128 ∉ keyVRegs := by decide
 
@@ -519,11 +518,7 @@ def gsKeys (ls : List Impl.Cast5.Line) : Gs :=
     gsMain 3 (ls.getD 3 default) ++ gsExtras 8 ls
 
 theorem gatherMain_eq (lane : Nat) (l : Impl.Cast5.Line) : gatherMain lane l = gatherL (gsMain lane l) := rfl
-theorem gatherExtras_eq (lane : Nat) (ls : List Impl.Cast5.Line) :
-    gatherExtras lane ls = gatherL (gsExtras lane ls) := rfl
 theorem gatherKeys_eq (ls : List Impl.Cast5.Line) : gatherKeys ls = gatherL (gsKeys ls) := rfl
-
-theorem gatherL_append (a b : Gs) : gatherL (a ++ b) = gatherL a ++ gatherL b := List.flatMap_append
 
 theorem GsOk.append {a b : Gs} (ha : GsOk a) (hb : GsOk b) : GsOk (a ++ b) := fun g hg => by
   rcases List.mem_append.mp hg with h | h

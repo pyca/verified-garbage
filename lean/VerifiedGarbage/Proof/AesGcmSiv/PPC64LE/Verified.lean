@@ -194,10 +194,6 @@ theorem rel_key {σ₁ σ₂ : State} {K : Addr} {kl : Nat} {C : Addr} (h₁ : K
     (h₂ : KeyCallF σ₂ K kl C) (hsp : σ₁.sp = σ₂.sp) : RelCT isa (Eq2 σ₁ σ₂) Impl.AesGcm.PPC64LE.keyCall TT :=
   Proof.AesGcm.PPC64LE.key_relF fun a b hab => by obtain ⟨rfl, rfl⟩ := hab; exact ⟨K, kl, C, h₁, h₂, hsp⟩
 
-theorem ctr_runs {c : Cx} {s : State} {K C D : Addr} {R n : Nat} (E : Env c s) (h : CtrCallF s K C D R n) :
-    Runs Impl.AesGcm.PPC64LE.ctrCall s (Kept c s) :=
-  Runs.of_wp (WP.mono (Proof.AesGcm.PPC64LE.ctr_callF h) fun _ U => kept_saved E U.rd U.wr U.sp U.saved)
-
 theorem gh_runs [VG.Proof.Gcm.PPC64LE.GhashLaw] {c : Cx} {s : State} {H Y D : Addr} {n : Nat} (E : Env c s) (h : GhCallF s H Y D n) :
     Runs Impl.AesGcm.PPC64LE.ghCall s (Kept c s) :=
   Runs.of_wp (WP.mono (Proof.AesGcm.PPC64LE.gh_callF h) fun _ U => kept_saved E U.rd U.wr U.sp U.saved)

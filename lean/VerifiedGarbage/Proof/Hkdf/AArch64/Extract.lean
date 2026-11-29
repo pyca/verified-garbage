@@ -73,8 +73,6 @@ def extractR (w : MdHash) (f : Fns) (ns : List String) (N : Nat) : Contract isa 
 def xStack : Nat := xFr + 32
 
 theorem xFr_eq : xFr = 3824 := rfl
-theorem xStack_eq : xStack = 3856 := rfl
-
 theorem xstk_eq (s : State) : s.sp - BitVec.ofNat 64 xStack = base s xFr := rfl
 
 theorem xIn_eq : xIn = 32 := rfl

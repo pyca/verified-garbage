@@ -34,19 +34,6 @@ theorem spSafe (v : BlocksImpl) : (encrypt v).all (fun i => !isa.writesSp i) = t
 
 def written (v : BlocksImpl) : List (String × Nat) := if hardware v then [("scratch", 0)] else []
 
-theorem written_ok (v : BlocksImpl) (s : State) (tr : List Leak) (t : State)
-    (hp : (Proof.AesCbc.encryptRoundsContract X86_64.abi 8).pre s) (he : Exec isa (encrypt v) s tr t) :
-    Sig.writtenWithin (X86_64.abi.withConsts []) Spec.Cbc.aesSig (written v) s t := by
-  unfold encrypt at he
-  unfold written
-  split at he
-  · rename_i h
-    rw [ite_eq_left h]
-    exact Encrypt.written s tr t hp he
-  · rename_i h
-    rw [ite_eq_right h]
-    trivial
-
 /-- The loop in AES-NI registers, with no stack below the return address:
 it has no frame and no call. -/
 theorem verifiedFree (v : BlocksImpl) (h : hardware v = true) :

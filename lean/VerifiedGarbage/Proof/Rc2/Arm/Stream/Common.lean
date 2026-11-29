@@ -804,13 +804,6 @@ theorem ofNat_toNat32 (x : BitVec 32) : x = BitVec.ofNat 32 x.toNat := by simp
 theorem add0 (a : Addr) : a + BitVec.ofNat 64 0 = a := BitVec.add_zero a
 
 theorem e128 : (128 : Addr) = BitVec.ofNat 64 128 := rfl
-theorem e136 : (136 : Addr) = BitVec.ofNat 64 136 := rfl
-/-- A range at an offset within a region of `rs`. -/
-theorem cov1 {rs : List Region} {b : Addr} {len : Nat} (hR : (⟨b, len⟩ : Region) ∈ rs) {off n : Nat}
-    (h : off + n ≤ len) : Covers [⟨b + BitVec.ofNat 64 off, n⟩] rs :=
-  Covers.of_sub fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, hR, off, rfl, h⟩
-
 /-- The `i`-th stack argument, of the 12 bytes of them. -/
 theorem stackArgAddr_eq (s : State) {i : Nat} (hi : i < 3) (hsp : s.sp.toNat + 12 ≤ 2 ^ 32) :
     stackArgAddr s i = stackArgAddr s 0 + BitVec.ofNat 64 (4 * i) := by
@@ -821,13 +814,6 @@ theorem argIn {s : State} {rs : List Region} (hR : (⟨stackArgAddr s 0, 12⟩ :
     (hi : i < 3) (hsp : s.sp.toNat + 12 ≤ 2 ^ 32) : InRegions rs (stackArgAddr s i) 4 := by
   rw [stackArgAddr_eq s hi hsp]
   exact ⟨_, hR, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
-
-/-- Memory reads of 1 byte within a word written elsewhere. -/
-theorem bytesAt_writeW {m : Mem} {p a : Addr} {n : Nat} (v : BitVec 32) (hn : n ≤ 2 ^ 64)
-    (hd : (⟨p, n⟩ : Region).Disjoint ⟨a, 4⟩) :
-    Spec.Rc2.bytesAt (m.writeW a v) p n = Spec.Rc2.bytesAt m p n :=
-  VG.Proof.Rc2.bytesAt_frame ((Frame.refl _ _).writeW (r := ⟨a, 4⟩) (List.mem_singleton_self _) _
-    (Region.contains_self _ _)) p n hn (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact hd)
 
 /-- A stack argument, read from memory that changed only outside the arguments. -/
 theorem stackArg_frame {s : State} {m : Mem} {rs : List Region} (hf : Frame rs s.mem m)

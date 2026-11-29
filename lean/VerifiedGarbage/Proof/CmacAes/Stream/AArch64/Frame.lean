@@ -121,10 +121,6 @@ theorem APre.wC : (S + BitVec.ofNat 64 64).toNat + N ≤ 2 ^ 64 := by
   · rw [h]; have := (S + BitVec.ofNat 64 64).isLt; omega_using [this]
   · rw [toNat_add_lt S hw (by omega_using [h])]; omega_using [hw]
 
-/-- The slots lie below the working space of the functions called. -/
-theorem APre.sDisj : Region.Disjoint ⟨S + BitVec.ofNat 64 8, 56⟩ ⟨S + BitVec.ofNat 64 64, N⟩ :=
-  Offset.disjoint S (Or.inl (by omega_using [])) (by omega_using []) (by have := hp.hN; omega_using [this])
-
 theorem APre.inD {d n : Nat} (h : d + n ≤ L) : InRegions (s₀.rd ++ s₀.wr) (D + BitVec.ofNat 64 d) n := by
   rw [hp.rd]; exact ⟨⟨D, L⟩, by simp, Offset.contains_base _ h (by have := hp.lt; omega_using [h, this])⟩
 

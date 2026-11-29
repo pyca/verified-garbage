@@ -114,14 +114,6 @@ structure KOk (w : HVar) (L : Lay kSh) : Prop where
 section
 variable {w : HVar} {f : Fns} {ns : List String}
 
-theorem kStack_eq : kStack = kSh.N := rfl
-
-theorem argAddr_eq {S : Sh} (L : Lay S) (hL : L.Ok) {s : State} (he : s.gpr .esp = L.E) :
-    argAddr s 0 = L.B + BitVec.ofNat 64 (S.N + 4) := by
-  have := hL.addrE 0 (Nat.lt_of_le_of_lt (Nat.zero_le _) hL.ti)
-  simp only [Nat.mul_zero, Nat.add_zero] at this
-  rw [← this, ← he]; rfl
-
 theorem B_eq' {S : Sh} {E : BitVec 32} (h : S.N ≤ E.toNat) :
     (E - BitVec.ofNat 32 S.N).setWidth 64 = E.setWidth 64 - BitVec.ofNat 64 S.N := Taint.sub_setWidth h
 
@@ -191,8 +183,6 @@ theorem keyArgs_ok (hL : L.Ok) {u : State} (hc : Ctx ⟨w, f⟩ L g m₀ y u) :
   · rw [h₆.keep _ (by decide), h₅.keep _ (by decide), h₄.keep _ (by decide), h₃.val, h₂.val, h₁.val]; rfl
   · rw [h₆.keep _ (by decide), h₅.keep _ (by decide), h₄.val]
   · rw [h₆.keep _ (by decide), h₅.val]
-
-theorem sx192 : (192 : BitVec 32) = BitVec.ofNat 32 192 := rfl
 
 /-- `init`'s regions, from what `keyArgs` leaves. -/
 theorem anyK (hL : L.Ok) (hk : KOk w L) {u : State} (hc : Ctx ⟨w, f⟩ L g m₀ y u) (ha : KA L m₀ u) :

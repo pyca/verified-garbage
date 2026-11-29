@@ -882,37 +882,6 @@ variable {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) {Ctx St W SP : Addr} (L :
   {R : Nat}
 include L
 
-/-- The call of the whole blocks leaves its stack argument as it found it. -/
-theorem callBlocks_keep (enc : Bool) {D : Addr} {n q : Nat} {s : State} (h : ObIn M Ctx St W SP R D n q s)
-    {t : List Leak} {u : State}
-    (e : Exec isa (.call (if enc then B.enc else B.dec).name (if enc then B.enc else B.dec).code) (pushed [.rax] s) t u)
-    (x : Addr) (hx : (⟨s.gpr .rsp - BitVec.ofNat 64 8, 8⟩ : Region).Contains x 1) : u.mem x = (pushed [.rax] s).mem x := by
-  have bp : BlkPost (pushed [.rax] s) (St + BitVec.ofNat 64 48) (St + BitVec.ofNat 64 16) D
-      (W + BitVec.ofNat 64 448) q u := by
-    cases enc
-    · obtain ⟨t', u', e', bp, -⟩ := blkD_call B (ObIn.call L h)
-      obtain ⟨-, rfl⟩ := Exec.det e e'
-      exact bp
-    · obtain ⟨t', u', e', bp, -⟩ := blkE_call B (ObIn.call L h)
-      obtain ⟨-, rfl⟩ := Exec.det e e'
-      exact bp
-  have hsp := h.env.rsp
-  rw [hsp] at hx
-  have h24 : (below SP 24).Contains x 1 := below_sub (by decide) (by decide) x hx
-  have hq := h.q_le
-  obtain qd : Region.Sub ⟨D, q * 16⟩ ⟨D, n⟩ := Region.sub_prefix (by omega_arith)
-  obtain sS : Region.Sub ⟨W + BitVec.ofNat 64 448, 2112⟩ ⟨W, 2560⟩ := Lay.wSub (by decide)
-  obtain sC : Region.Sub ⟨St + BitVec.ofNat 64 48, 16⟩ ⟨St, 80⟩ := Lay.stSub (by decide)
-  obtain sY : Region.Sub ⟨St + BitVec.ofNat 64 16, 16⟩ ⟨St, 80⟩ := Lay.stSub (by decide)
-  refine bp.frame x fun r hr => ?_
-  simp only [BlkCall.wr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl
-  · exact (h.t_s.sub_right sC) x h24
-  · exact (h.t_s.sub_right sY) x h24
-  · exact (h.t_d.sub_right qd) x h24
-  · exact (h.t_w.sub_right sS) x h24
-  · rw [pushed_rsp, hsp]; exact slot_below16 h.sp24 hx
-
 end
 
 /-- `stream_encrypt` (`enc`) or `stream_decrypt` from two states with the

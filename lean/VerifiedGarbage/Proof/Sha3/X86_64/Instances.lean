@@ -1053,24 +1053,6 @@ theorem g2_ok {H : Spec.Sha3.HashFn} (hr : H.rate ∈ rates) {σ t : State} (hp 
     h6 h7 (by rw [h10, ← hsp])) fun u ⟨u1, u2, u3, u4, _, _⟩ => ⟨by rw [u1, h1], by rw [u2, h2], u4,
       by rw [u3 .r12 (by decide), h8], by rw [u3 .rbp (by decide), h9], by rw [u3 .rsp (by decide), h10]⟩
 
-theorem g3_ok {H : Spec.Sha3.HashFn} (hr : H.rate < 2 ^ 32) (hl : H.len < 2 ^ 32) {σ u : State}
-    (h : G2 σ u) : WP isa (.block (finSqzArgs H.rate H.len)) u (G3 H.rate H.len σ) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
-  refine WP.mono (finSqz_ok hr hl u) fun v ⟨v1, v2, _, _, v5, v6, v7, v8, v9, v10⟩ =>
-    ⟨by rw [v1, h1], by rw [v2, h2], by rw [v10 _ (by decide) (by decide) (by decide) (by decide)
-      (by decide), h3], v5, v6, by rw [v7, h5], v8, by rw [v9, h4],
-      by rw [v10 _ (by decide) (by decide) (by decide) (by decide) (by decide), h4],
-      by rw [v10 _ (by decide) (by decide) (by decide) (by decide) (by decide), h6]⟩
-
-theorem g4_ok {H : Spec.Sha3.HashFn} (hr : H.rate ∈ rates) (hl : H.len < 2 ^ 32) {σ v : State}
-    (hp : (finX86_64 H).pre σ) (h : G3 H.rate H.len σ v) :
-    WP isa (.call "vg_keccak_squeeze_scratch" Impl.Sha3.X86_64.Stream.squeeze) v
-      fun w => w.gpr .r12 = σ.gpr .rcx := by
-  obtain ⟨hL, hsp⟩ := lay_of_pre hp
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := h
-  exact WP.mono (finSqzCall hL hr hl (by rw [h2, hp.2.1]) h3 h4 h5 h6 h7 h8 (by rw [h10, ← hsp]))
-    fun w ⟨_, _, w3, _⟩ => by rw [w3 .r12 (by decide), h9]
-
 /-- `finBody`'s constant time, from the taint analysis of its three blocks
 (which the instances decide) and the constant time of the calls. -/
 theorem finBody_ct {H : Spec.Sha3.HashFn} (hr : H.rate ∈ rates) (hl : H.len < 2 ^ 32)
@@ -1222,26 +1204,6 @@ theorem finalize_sha3_512 :
     (by implies_sat [Spec.Sha3.finalizeContract, Spec.Sha3.finalizeSig, Spec.Sha3.finalizePre,
       Spec.Sha3.finalizePost, X86_64.abi, X86_64.argRegs, Spec.Sha3.hashSha3_512] [finSat, Stream.Absorb.sat]
       using { finSat 64 with wr := [⟨0x1000, 200⟩, ⟨0x2000, 64⟩] })
-
-theorem update_sha3_224 :
-    Verified X86_64.target (update Spec.Sha3.hashSha3_224.rate) (Proof.Sha3.updateScratchContract X86_64.abi Spec.Sha3.hashSha3_224.rate 8) :=
-  update_verified (by decide)
-
-theorem update_sha3_256 :
-    Verified X86_64.target (update Spec.Sha3.hashSha3_256.rate) (Proof.Sha3.updateScratchContract X86_64.abi Spec.Sha3.hashSha3_256.rate 8) :=
-  update_verified (by decide)
-
-theorem update_sha3_384 :
-    Verified X86_64.target (update Spec.Sha3.hashSha3_384.rate) (Proof.Sha3.updateScratchContract X86_64.abi Spec.Sha3.hashSha3_384.rate 8) :=
-  update_verified (by decide)
-
-theorem update_sha3_512 :
-    Verified X86_64.target (update Spec.Sha3.hashSha3_512.rate) (Proof.Sha3.updateScratchContract X86_64.abi Spec.Sha3.hashSha3_512.rate 8) :=
-  update_verified (by decide)
-
-theorem update_shake128 :
-    Verified X86_64.target (update Spec.Sha3.xofShake128.rate) (Proof.Sha3.updateScratchContract X86_64.abi Spec.Sha3.xofShake128.rate 8) :=
-  update_verified (by decide)
 
 theorem finalize_shake128 :
     Verified X86_64.target (xofFinalize Spec.Sha3.xofShake128.rate) (Spec.Sha3.xofFinalizeContract X86_64.abi Spec.Sha3.xofShake128 656) :=
