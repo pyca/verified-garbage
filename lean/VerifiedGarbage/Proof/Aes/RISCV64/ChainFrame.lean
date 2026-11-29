@@ -93,12 +93,39 @@ structure FSetup (wd : Bool) (len : Nat → Nat) (s₀ s₉ : State) (X b : Addr
   rd : s₉.rd = s₀.rd
   wr : s₉.wr = s₀.wr
 
+/-- Save the chaining address in a register that the called cipher keeps. -/
+theorem FSetup.saveChainAddr {s₀ s t : State} {X b : Addr} {wd : Bool} {len : Nat → Nat}
+    (h : FSetup wd len s₀ s X b) (u : Upd s t .a2 (s.gpr .ra)) :
+    FSetup wd len s₀ t X b := by
+  have base : t.gpr sb = b := (u.other _ (by decide)).trans h.base
+  have regs : Q t = Q s := by
+    funext j
+    apply u.other
+    unfold q
+    split <;> decide
+  exact { h with
+    scr := h.scr.congr u.wr (by rw [base, h.base])
+    base := base
+    masks := u.mem ▸ h.masks
+    keys := u.mem ▸ h.keys
+    a0 := (u.other _ (by decide)).trans h.a0
+    rdD := by rw [u.rd, u.wr]; exact h.rdD
+    dat := fun ok => u.wr ▸ h.dat ok
+    a3 := (u.other _ (by decide)).trans h.a3
+    a4 := (u.other _ (by decide)).trans h.a4
+    ra := (u.other _ (by decide)).trans h.ra
+    stw := u.wr ▸ h.stw
+    st := by rw [regs]; exact h.st
+    f₀ := u.mem ▸ h.f₀
+    rd := u.rd.trans h.rd
+    wr := u.wr.trans h.wr }
+
 /-- What a mode's `post` leaves, from `s₉`: the scratch buffer's base, the
 state's address, the regions it may access and the stack pointer as they
 were, the memory changed only in `fRegions`, and its result `Res`. -/
-structure FEnd (s₉ : State) (b D : Addr) (L : Nat) (Res : State → Prop) (s : State) : Prop where
+structure FEnd (s₉ : State) (b D : Addr) (L : Nat) (Res : State → Prop) (s : State) (addrReg : Reg := .ra) : Prop where
   base : s.gpr sb = b
-  ra : s.gpr .ra = s₉.gpr .ra
+  addr : s.gpr addrReg = s₉.gpr .ra
   rd : s.rd = s₉.rd
   wr : s.wr = s₉.wr
   sp : s.sp = s₉.sp
@@ -386,7 +413,7 @@ theorem frame_wp {body : Prog isa} {pre post : List Instr} {wd : Bool} {len : Na
     · exact (dDS.sub_right (scr_part X h2)).symm
   obtain slot₁₀ : s₁₀.mem.readW (b + BitVec.ofNat 64 496) 64 = s₀.gpr .ra := by
     rw [c₁₀.frame.readW (Region.contains_self _ _) (dE (by omega_using []) (by omega_using []) (by omega_using []) (by omega_using []) (by omega_using [])) (by decide), mem₉, slot₆]
-  obtain ra₁₀ : s₁₀.gpr .ra = St := c₁₀.ra.trans ra₉
+  obtain ra₁₀ : s₁₀.gpr .ra = St := c₁₀.addr.trans ra₉
   unfold chainStore
   repeat rw [WP.block_append_iff (M := isa)]
   obtain ⟨s₁₁, hs₁₁⟩ : ∃ s, s = s₁₀ := ⟨_, rfl⟩
@@ -468,5 +495,29 @@ theorem frame_wp {body : Prog isa} {pre post : List Instr} {wd : Bool} {len : Na
     simp only [List.mem_cons, List.not_mem_nil, or_false] at this
     rw [o₁ r this]
   · rw [rs₁₄.other _ not_saved_ra, u₁₅.gpr]
+
+/-- In a calling loop, the state address stays in `a2` until the epilogue. -/
+theorem callFrame_wp {body : Prog isa} {pre post : List Instr} {wd : Bool} {len : Nat → Nat} {s₀ : State}
+    (hp : framePre wd len s₀) {Res : State → Prop}
+    (keepRes : ∀ {s t : State}, Upd s t .ra (s.gpr .a2) → Res s → Res t)
+    (hm : ∀ (s₉ s : State) (X b : Addr), FSetup wd len s₀ s X b →
+      Upd s₉ s .a2 (s₉.gpr .ra) →
+      WP isa (.block pre) s fun t => WP isa (.loop body (.nonzero .a4)) t fun t' =>
+        WP isa (.block post) t' (fun u =>
+          FEnd s₉ b (s₀.gpr .a3) (len (s₀.gpr .a4).toNat) Res u .a2)) :
+    WP isa (callChainFrame body pre post) s₀ fun s' =>
+      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+        ((s₀.gpr .a4).toNat = 0 ∧ s'.mem = s₀.mem ∨
+          ∃ s, Res s ∧ s'.mem = (s.mem.writeW (s₀.gpr .a2) (s.gpr (q 0))).writeW (s₀.gpr .a2 + 8)
+            (s.gpr (q 4))) := by
+  unfold callChainFrame
+  refine frame_wp hp fun s₉ X b hsF => ?_
+  refine wp_mv fun s saved => WP.mono (hm s₉ s X b (hsF.saveChainAddr saved) saved) fun _ hloop => ?_
+  refine WP.mono hloop fun _ hpost => ?_
+  rw [WP.block_append_iff (M := isa)]
+  refine WP.mono hpost fun t h => wp_mv fun u restore => WP.block_nil ?_
+  exact ⟨(restore.other _ (by decide)).trans h.base, restore.gpr.trans h.addr,
+    restore.rd.trans h.rd, restore.wr.trans h.wr, restore.sp.trans h.sp, restore.mem ▸ h.frame,
+    keepRes restore h.res⟩
 
 end VG.Proof.Aes.RISCV64

@@ -83,6 +83,10 @@ pub(crate) mod vg_aes_ctr32_bs_to;
 pub(crate) mod vg_aes_decrypt_blocks;
 
 #[rustfmt::skip]
+#[path = "internal/vg_aes_encrypt4.rs"]
+pub(crate) mod vg_aes_encrypt4;
+
+#[rustfmt::skip]
 #[path = "internal/vg_aes_encrypt_blocks.rs"]
 pub(crate) mod vg_aes_encrypt_blocks;
 
