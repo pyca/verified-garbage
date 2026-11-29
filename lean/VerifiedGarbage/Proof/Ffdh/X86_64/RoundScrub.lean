@@ -39,7 +39,7 @@ abbrev stubMM : Nat → Nat → Nat → Prog isa := fun _ _ _ => .call "mm" (.bl
 def mmStack : String → Nat := fun _ => 8
 
 theorem precompute_stub :
-    stubSideG (Cached.codeWith stubMM) VecLevel.sse.level mmStack 8 [] = true := by lit_decide
+    stubSideG (Cached.codeWith stubMM .call) VecLevel.sse.level mmStack 8 [] = true := by lit_decide
 
 /-- `Spec.Ffdh.generationPrecomputeApi`'s function as emitted over `v` meets
 its contract in constant time and returns without secret residue. -/
@@ -60,7 +60,7 @@ theorem precompute_spSafe (v : RoundImpl) :
   scrubKs_spSafe (Cached.precomputeCode_sp v)
 
 theorem key_stub :
-    stubSideG (Impl.Ffdh.X86_64.Cached.Search.code (.call "a" (Cached.attemptWith stubMM))) VecLevel.sse.level
+    stubSideG (Impl.Ffdh.X86_64.Cached.Search.code (.call "a" (Cached.attemptWith stubMM .call))) VecLevel.sse.level
       mmStack 72 [] = true := by lit_decide
 
 /-- `Spec.Ffdh.cachedKeySearchApi`'s function as emitted over `v` meets its

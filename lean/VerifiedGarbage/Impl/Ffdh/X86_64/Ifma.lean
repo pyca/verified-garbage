@@ -102,12 +102,12 @@ def expC (sp sl : Nat) : List (Prog isa) :=
     [.block (bases l), vecC l] ++ (result l 0).map (conversionCall l) ++
     [.block (tail l)]
 
-/-- `code` as emitted: each layout's conversions and multiplications are
-calls (`expC`), which inline to `code`. -/
+/-- `code` as emitted: each layout's conversions and multiplications, and the
+fallback's table selection, are calls, which inline to `code`. -/
 def codeC (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) : List (Prog isa) :=
   [.seq (.block (fits PubIfma.pay2048 sl)) (.ite .e (seqs (expC PubIfma.pay2048 sp sl))
     (.seq (.block (fits PubIfma.pay3072 sl)) (.ite .e (seqs (expC PubIfma.pay3072 sp sl))
       (.seq (.block (fits PubIfma.pay4096 sl)) (.ite .e (seqs (expC PubIfma.pay4096 sp sl))
-        (seqs (Crt.expLoop mul tabSelect sp sl)))))))]
+        (seqs (Crt.expLoop mul (Crt.tabSelectS .call) sp sl)))))))]
 
 end VG.Impl.Ffdh.X86_64.Ifma

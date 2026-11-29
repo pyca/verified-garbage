@@ -1016,8 +1016,9 @@ open VG.Impl.Bignum.X86_64 VG.Impl.Ffdh.X86_64.Domain
 open VG.Impl.Rsa.X86_64
 open VG.Proof.Bignum.X86_64 (inlineOk_seqs inline_seqs inline_of_noCalls map_inline_of_noCalls allInstrs_inline)
 
-private def codeWith (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
-  VG.Impl.Ffdh.X86_64.Domain.DerivePublic.code mul ex (.seq (.block r2Head) (R2Words.choice mul))
+private def codeWith (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa))
+    (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  VG.Impl.Ffdh.X86_64.Domain.DerivePublic.code mul ex (.seq (.block r2Head) (R2Words.choice mul sh))
 
 private theorem template_instrs (p : Instr → Bool) (mul : Nat → Nat → Nat → Prog isa)
     (ex : Nat → Nat → List (Prog isa))
@@ -1042,9 +1043,9 @@ private theorem template_instrs (p : Instr → Bool) (mul : Nat → Nat → Nat 
 
 /-- The template's calls can be inlined if `mul`'s and `ex`'s can. -/
 private theorem template_inlineOk (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa))
-    (hp : (codeWith (fun _ _ _ => .block []) (fun _ _ => [])).InlineOk = true)
+    (hp : (codeWith (fun _ _ _ => .block []) (fun _ _ => []) .call).InlineOk = true)
     (hm : ∀ o a b, (mul o a b).InlineOk = true) (he : (ex sX sXl).all Code.InlineOk = true) :
-    (codeWith mul ex).InlineOk = true := by
+    (codeWith mul ex .call).InlineOk = true := by
   unfold codeWith VG.Impl.Ffdh.X86_64.Domain.DerivePublic.code
     VG.Impl.Ffdh.X86_64.Domain.DerivePublic.body VG.Impl.Ffdh.X86_64.Domain.DerivePublic.main
     VG.Impl.Ffdh.X86_64.Domain.DerivePublic.tail pow R2Words.choice R2Words.fast R2Words.old VG.Impl.Bignum.X86_64.Public.R2Squares.run
@@ -1061,10 +1062,10 @@ private theorem template_inlineOk (mul : Nat → Nat → Nat → Prog isa) (ex :
   repeat' rw [k_empty] at hp
   exact hp
 
-/-- The template has no calls of its own: it commutes with inlining. -/
+/-- The template's only calls of its own are of `R² mod p`'s code. -/
 private theorem template_inline (mul : Nat → Nat → Nat → Prog isa) (ex ex' : Nat → Nat → List (Prog isa))
     (he : @List.map (Code Instr Cond) (Prog isa) (@Code.inline Instr Cond) (ex sX sXl) = ex' sX sXl) :
-    (codeWith mul ex).inline = codeWith (fun o a b => (mul o a b).inline) ex' := by
+    (codeWith mul ex .call).inline = codeWith (fun o a b => (mul o a b).inline) ex' := by
   unfold codeWith VG.Impl.Ffdh.X86_64.Domain.DerivePublic.code
     VG.Impl.Ffdh.X86_64.Domain.DerivePublic.body VG.Impl.Ffdh.X86_64.Domain.DerivePublic.main
     VG.Impl.Ffdh.X86_64.Domain.DerivePublic.tail pow R2Words.choice R2Words.fast R2Words.old VG.Impl.Bignum.X86_64.Public.R2Squares.run
@@ -1089,7 +1090,7 @@ def deriveInline (v : RoundImpl) (e : ExpImpl) : Prog isa :=
 
 /-- The function as emitted: `mm`, which inlines to `deriveInline`. -/
 def deriveCode (v : RoundImpl) (e : ExpImpl) : Prog isa :=
-  VG.Impl.Ffdh.X86_64.Domain.DerivePublic.code v.mm (e.code v.mm) (.seq (.block r2Head) (R2Words.choice v.mm))
+  VG.Impl.Ffdh.X86_64.Domain.DerivePublic.code v.mm (e.code v.mm) (.seq (.block r2Head) (R2Words.choice v.mm .call))
 
 theorem deriveCode_inline (v : RoundImpl) (e : ExpImpl) : (deriveCode v e).inline = deriveInline v e := by
   have h := template_inline v.mm (e.code v.mm) (e.codeI fun o a b => (v.mm o a b).inline)

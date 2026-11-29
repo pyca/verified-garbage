@@ -601,8 +601,9 @@ open VG.Impl.Rsa.X86_64
 open VG.Proof.Bignum.X86_64 (R2Impl)
 open VG.Proof.Bignum.X86_64 (inlineOk_seqs inline_seqs inline_of_noCalls map_inline_of_noCalls allInstrs_inline)
 
-def codeWith (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  VG.Impl.Ffdh.X86_64.Cached.Precompute.code mul (.seq (.block r2Head) (R2Words.choice mul))
+def codeWith (mul : Nat → Nat → Nat → Prog isa)
+    (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  VG.Impl.Ffdh.X86_64.Cached.Precompute.code mul (.seq (.block r2Head) (R2Words.choice mul sh))
 
 private theorem all_seqs (p : Instr → Bool) (l : List (Prog isa)) :
     (seqs l).allInstrs p = l.all (fun c => c.allInstrs p) := by
@@ -649,9 +650,9 @@ private theorem k_loop (a : Prog isa) (c : Cond) : (Code.loop a c).InlineOk = a.
 private theorem k_empty : (Code.block ([] : List Instr) : Prog isa).InlineOk = true := rfl
 
 private theorem template_inlineOk (mul : Nat → Nat → Nat → Prog isa)
-    (hp : (codeWith (fun _ _ _ => .block [])).InlineOk = true)
+    (hp : (codeWith (fun _ _ _ => .block []) .call).InlineOk = true)
     (hm : ∀ o a b, (mul o a b).InlineOk = true) :
-    (codeWith mul).InlineOk = true := by
+    (codeWith mul .call).InlineOk = true := by
   unfold codeWith VG.Impl.Ffdh.X86_64.Cached.Precompute.code VG.Impl.Ffdh.X86_64.Cached.Precompute.body VG.Impl.Ffdh.X86_64.Cached.Precompute.main VG.Impl.Ffdh.X86_64.Cached.Precompute.table VG.Impl.Ffdh.X86_64.Cached.Precompute.initial
     VG.Impl.Ffdh.X86_64.Cached.Precompute.column VG.Impl.Ffdh.X86_64.Cached.Precompute.product VG.Impl.Ffdh.X86_64.Cached.Precompute.squares R2Words.choice R2Words.fast R2Words.old
     VG.Impl.Bignum.X86_64.Public.R2Squares.run VG.Impl.Bignum.X86_64.Public.R2Squares.init
@@ -666,7 +667,7 @@ private theorem template_inlineOk (mul : Nat → Nat → Nat → Prog isa)
   exact hp
 
 private theorem template_inline (mul : Nat → Nat → Nat → Prog isa) :
-    (codeWith mul).inline = codeWith (fun o a b => (mul o a b).inline) := by
+    (codeWith mul .call).inline = codeWith (fun o a b => (mul o a b).inline) := by
   unfold codeWith VG.Impl.Ffdh.X86_64.Cached.Precompute.code VG.Impl.Ffdh.X86_64.Cached.Precompute.body VG.Impl.Ffdh.X86_64.Cached.Precompute.main VG.Impl.Ffdh.X86_64.Cached.Precompute.table VG.Impl.Ffdh.X86_64.Cached.Precompute.initial
     VG.Impl.Ffdh.X86_64.Cached.Precompute.column VG.Impl.Ffdh.X86_64.Cached.Precompute.product VG.Impl.Ffdh.X86_64.Cached.Precompute.squares R2Words.choice R2Words.fast R2Words.old
     VG.Impl.Bignum.X86_64.Public.R2Squares.run VG.Impl.Bignum.X86_64.Public.R2Squares.init
@@ -678,7 +679,7 @@ private theorem template_inline (mul : Nat → Nat → Nat → Prog isa) :
 def precomputeInline (v : RoundImpl) : Prog isa := codeWith v.mont.mm
 
 /-- The precomputation as emitted: `mm`, which inlines to `precomputeInline`. -/
-def precomputeCode (v : RoundImpl) : Prog isa := codeWith v.mm
+def precomputeCode (v : RoundImpl) : Prog isa := codeWith v.mm .call
 
 theorem precomputeCode_inline (v : RoundImpl) : (precomputeCode v).inline = precomputeInline v := by
   have h := template_inline v.mm
