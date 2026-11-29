@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Dsa.X86_64.Generation.PrimeSetup
 public import VerifiedGarbage.Impl.Dsa.X86_64.Generation.PrimeLoop
-public import VerifiedGarbage.Impl.RsaKeyGen.X86_64.Candidate
+public import VerifiedGarbage.Impl.RsaKeyGen.X86_64.SharedCandidate
 
 /-! # DSA's full probable-prime operation in native code -/
 
@@ -15,7 +15,7 @@ open VG.Impl.RsaKeyGen.X86_64.Candidate
 prepare the candidate and call RSA's blinded Miller–Rabin machinery. -/
 def probablePrime (mul : Nat → Nat → Nat → Prog isa) (round : Prog isa)
     (prepare : Prog isa := primeSetup mul) : Prog isa :=
-  .seq (seqs trial) (.ite .e
+  .seq trialCall (.ite .e
     (.seq prepare (millerRabin mul round))
     (.block [.mov32 .rax (.imm 3), .store (hdr kStat) .rax]))
 

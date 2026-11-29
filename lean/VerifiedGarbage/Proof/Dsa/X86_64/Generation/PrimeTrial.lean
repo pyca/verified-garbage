@@ -210,28 +210,31 @@ open VG.Proof.RsaKeyGen.X86_64
 def primeTrialRanges (w : Nat) : List (Nat × Nat) :=
   [(slot w aTab, 2048), (8 * kT0, 8), (8 * kT1, 8), (8 * kT2, 8)]
 
-theorem primeTrial_ok {P : PrimeParams} {mi : BitVec 64} {used : Nat} {s : State}
-    (h : PrimeInput P mi used s) (hw : P.w ≤ 48) (hz : slot P.w aTab + 2048 ≤ P.Z)
+theorem primeTrial_ok (P : PrimeParams) {mi : BitVec 64} {s : State} (hg : Good s P.B P.Z P.w mi)
+    (hc : wv s.mem P.B (slot P.w aN) P.w = P.N) (hw : P.w ≤ 48) (hz : slot P.w aTab + 2048 ≤ P.Z)
     (hn : 8161 < P.N) (hpolicy : 1024 < Spec.Dsa.bitLength P.N ↔ 16 < P.w) :
     WP isa (seqs trial) s fun t =>
-      t.zf = some (!Spec.RsaKeyGen.obviouslyComposite (Spec.Dsa.bitLength P.N) P.N) ∧
-      PrimeInput P mi used t ∧ Frm P.B (primeTrialRanges P.w) s.mem t.mem ∧ Keep mmRegs s t := by
-  refine WP.mono (trial_ok h.good P.dims.z hz (by have := P.dims.w4; omega_using [this])
-    (by omega_using [hw]) h.n hn hpolicy) fun t ⟨hzf, hg, hf, hk⟩ => ?_
-  have k : Keep mmRegs s t := hk.mono (by decide)
-  have hn' : wv t.mem P.B (slot P.w aN) P.w = P.N := by
-    rw [hf.wv_eq (by have := P.dims.w4; rng_disj)
-      (by have := P.dims.z; have := h.good.scr.nowrap; simp only [slot, hdrBytes, aN] at *; omega_using [hw])]
-    exact h.n
-  have hi := h.advance hg hn' hf k (by
-    have := P.z256
-    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    exact ⟨hz, by simp only [kT0, sFn]; omega_using [hz], by simp only [kT1, sFn]; omega_using [hz],
-      by simp only [kT2, sFn]; omega_using [hz]⟩)
-    (by
-      intro j hj
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
-      rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rng_disj)
-  exact ⟨hzf, hi, hf, k⟩
+      t.zf = some (!Spec.RsaKeyGen.obviouslyComposite (Spec.Dsa.bitLength P.N) P.N) ∧ Good t P.B P.Z P.w mi ∧
+      wv t.mem P.B (slot P.w aN) P.w = P.N ∧
+      Frm P.B (primeTrialRanges P.w) s.mem t.mem ∧ Keep mmRegs s t := by
+  refine WP.mono (trial_ok hg P.dims.z hz (by have := P.dims.w4; omega_using [this])
+    (by omega_using [hw]) hc hn hpolicy) fun t ⟨hzf, hg', hf, hk⟩ => ?_
+  refine ⟨hzf, hg', ?_, hf, hk.mono (by decide)⟩
+  rw [hf.wv_eq (by have := P.dims.w4; rng_disj)
+    (by have := P.dims.z; have := hg.scr.nowrap; simp only [slot, hdrBytes, aN] at *; omega_using [hw])]
+  exact hc
+
+theorem primeTrial_fits {P : PrimeParams} (hz : slot P.w aTab + 2048 ≤ P.Z) :
+    ∀ r ∈ primeTrialRanges P.w, r.1 + r.2 ≤ P.Z := by
+  simp only [primeTrialRanges, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+  exact ⟨hz, by simp only [kT0, sFn]; omega_using [hz], by simp only [kT1, sFn]; omega_using [hz],
+    by simp only [kT2, sFn]; omega_using [hz]⟩
+
+theorem primeTrial_headers (w : Nat) :
+    ∀ k ∈ [kOut, kUsedP, kLen, kRand, kRandLen, kUsed, kChecks], ∀ r ∈ primeTrialRanges w,
+      8 * k + 8 ≤ r.1 ∨ r.1 + r.2 ≤ 8 * k := by
+  intro j hj
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
+  rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [primeTrialRanges] <;> rng_disj
 
 end VG.Proof.Dsa.X86_64.Generation
