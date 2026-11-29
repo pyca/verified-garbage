@@ -58,22 +58,22 @@ def permute : Prog isa :=
 
 /-- Load word `j` of the row or column selected by `index` from the permuted
 scratch block. -/
-def loadWord (index : Fin 16 → Fin 128) (j : Fin 16) : Instr :=
-  .load .d (lane j) .r6 (1024 + 8 * (index j).val)
+def loadWord (index : Fin 16 → Fin 128) (j : Fin 16) (offset : Nat := 0) : Instr :=
+  .load .d (lane j) .r6 (1024 + 8 * (index j).val - offset)
 
 /-- Store word `j` of the row or column back. -/
-def storeWord (index : Fin 16 → Fin 128) (j : Fin 16) : Instr :=
-  .store .d (lane j) .r6 (1024 + 8 * (index j).val)
+def storeWord (index : Fin 16 → Fin 128) (j : Fin 16) (offset : Nat := 0) : Instr :=
+  .store .d (lane j) .r6 (1024 + 8 * (index j).val - offset)
 
 /-- P over a row or column selected by `index`. -/
-def permuteAt (index : Fin 16 → Fin 128) : Prog isa :=
-  .seq (.block ((List.finRange 16).map (loadWord index))) <|
-  .seq permute (.block ((List.finRange 16).map (storeWord index)))
+def permuteAt (index : Fin 16 → Fin 128) (offset : Nat := 0) : Prog isa :=
+  .seq (.block ((List.finRange 16).map (fun j => loadWord index j offset))) <|
+  .seq permute (.block ((List.finRange 16).map (fun j => storeWord index j offset)))
 
 /-- The nonvolatile registers we use, and where they are saved in `scratch`. -/
 def saved : List (Reg × Nat) :=
   [(.r14, 2048), (.r15, 2056), (.r16, 2064), (.r17, 2072), (.r18, 2080), (.r19, 2088),
-    (.r20, 2096), (.r21, 2104), (.r22, 2112)]
+    (.r20, 2096), (.r21, 2104), (.r22, 2112), (.r23, 2120)]
 
 def save : List Instr := saved.map fun (r, d) => .store .d r .r6 d
 
@@ -89,13 +89,19 @@ def finishWord (i : Nat) : List Instr := [
   .load .d .r0 .r6 (1024 + 8 * i), .load .d .r22 .r6 (8 * i), .logic .xor .r0 .r0 .r22,
   .store .d .r0 .r5 (8 * i)]
 
+/-- Apply P to eight rows or columns. The scratch cursor advances by `stride`
+after each one and returns to the original base after the loop. -/
+def permutationLoop (stride : Nat) (index : Fin 16 → Fin 128) : Prog isa :=
+  .seq (.block [.li .r23 8])
+    (.seq (.loop (.seq (permuteAt index)
+        (.block [.addi .r6 .r6 stride, .subi .r23 .r23 1])) (.nonzero .d .r23))
+      (.block [.subi .r6 .r6 (8 * stride)]))
+
 /-- The complete compression function. -/
 def compress : Prog isa :=
   .seq (.block (save ++ (List.range 128).flatMap initWord)) <|
-  .seq ((List.finRange 8).foldr (fun row rest =>
-    .seq (permuteAt (Spec.Argon2.rowIndex row)) rest) (.block [])) <|
-  .seq ((List.finRange 8).foldr (fun col rest =>
-    .seq (permuteAt (Spec.Argon2.colIndex col)) rest) (.block [])) <|
+  .seq (permutationLoop 128 (Spec.Argon2.rowIndex 0)) <|
+  .seq (permutationLoop 16 (Spec.Argon2.colIndex 0)) <|
   .block ((List.range 128).flatMap finishWord ++ restore)
 
 end VG.Impl.Argon2.PPC64LE

@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.RISCV64.Steps
+
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.TCB.RISCV64.Target
 public import VerifiedGarbage.Proof.Framework.RISCV64.Taint
@@ -107,21 +109,34 @@ theorem working_get (m : Mem) (p : Addr) (i : Fin 128) :
     (working m p)[i] = word m p i.val := by
   simp only [working, Fin.getElem_fin, Vector.getElem_ofFn]
 
-/-- Scratch permissions and its stable base register. -/
-structure Scratch (s : State) (p : Addr) : Prop where
-  reg : s.gpr .a3 = p
+/-- The scratch cursor stays within the original scratch allocation. -/
+def scratchCursor (p : Addr) (delta : Nat) : Addr :=
+  if delta = 0 then p else off p delta
+
+theorem scratchCursor_eq (p : Addr) (delta : Nat) : scratchCursor p delta = off p delta := by
+  unfold scratchCursor
+  split
+  · rename_i h
+    subst delta
+    exact (BitVec.add_zero _).symm
+  · rfl
+
+structure Scratch (s : State) (p : Addr) (delta : Nat := 0) : Prop where
+  cursor : s.gpr .a3 = scratchCursor p delta
   wr : (⟨p, 4096⟩ : Region) ∈ s.wr
   al : p.toNat % 8 = 0
+
+theorem Scratch.reg {s : State} {p : Addr} (h : Scratch s p) : s.gpr .a3 = p := h.cursor
 
 theorem Scratch.al_off {s : State} {p : Addr} (h : Scratch s p) {d : Nat} (hd : d % 8 = 0) :
     (s.gpr .a3 + BitVec.ofNat 64 d).toNat % 8 = 0 := by
   rw [h.reg]; exact Spill.al8 h.al hd
 
-theorem Scratch.write {s : State} {p : Addr} (h : Scratch s p) {d n : Nat}
+theorem Scratch.write {s : State} {p : Addr} {delta : Nat} (h : Scratch s p delta) {d n : Nat}
     (hd : d + n ≤ 4096) : InRegions s.wr (off p d) n :=
   ⟨_, h.wr, Offset.contains_base p hd (by omega_using [hd])⟩
 
-theorem Scratch.read {s : State} {p : Addr} (h : Scratch s p) {d n : Nat}
+theorem Scratch.read {s : State} {p : Addr} {delta : Nat} (h : Scratch s p delta) {d n : Nat}
     (hd : d + n ≤ 4096) : InRegions (s.rd ++ s.wr) (off p d) n :=
   ⟨_, List.mem_append_right _ h.wr, Offset.contains_base p hd (by omega_using [hd])⟩
 
@@ -154,20 +169,27 @@ theorem working_write (m : Mem) (p : Addr) (i : Fin 128) (v : Word) :
       (Offset.sep p (by omega_using [h]) (by omega_using [hj]) (by omega_using [])) (by decide)
 
 /-- Load one word of the permuted block into its register. -/
-theorem loadWord_ok (index : Fin 16 → Fin 128) (j : Fin 16) (s : State) {p : Addr}
-    (hs : Scratch s p) :
-    WP isa (.block [loadWord index j]) s fun t =>
+theorem loadWord_ok (index : Fin 16 → Fin 128) (j : Fin 16) (s : State) {p : Addr} {delta : Nat}
+    (hs : Scratch s p delta) (hdelta : delta ≤ 1024) :
+    WP isa (.block [loadWord index j delta]) s fun t =>
       t = s.write (lane j) (word s.mem p (index j).val) := by
   have ld := hs.read (d := 1024 + 8 * (index j).val) (n := 8) (by omega_using [])
-  rw [← hs.reg] at ld
-  refine WP.block_cons_iff.mpr ⟨_, exec_load_d (word_offset _ (index j).isLt) (hs.al_off (by omega_using [])) ld,
-    WP.block_nil ?_⟩
-  rw [hs.reg]
+  have addr_eq : off (s.gpr .a3) (1024 + 8 * (index j).val - delta) = off p (1024 + 8 * (index j).val) := by
+    rw [hs.cursor, scratchCursor_eq]
+    simp only [off, BitVec.add_assoc, ← BitVec.ofNat_add]
+    congr 2
+    omega_using [hdelta]
+  have al : (off p (1024 + 8 * (index j).val)).toNat % 8 = 0 := Spill.al8 hs.al (by omega_using [])
+  rw [← addr_eq] at ld
+  refine WP.block_cons_iff.mpr ⟨_, exec_load_d (by have := (index j).isLt; omega_using [])
+    (by change (off (s.gpr .a3) _).toNat % 8 = 0; rw [addr_eq]; exact al) ld, WP.block_nil ?_⟩
+  simp only [off] at addr_eq
+  rw [addr_eq]
 
 /-- Load the words `js` of a row or column, each into its own register. -/
 theorem loads_ok (index : Fin 16 → Fin 128) (js : List (Fin 16)) (hn : js.Nodup)
-    (s : State) {p : Addr} (hs : Scratch s p) :
-    WP isa (.block (js.map (loadWord index))) s fun t =>
+    (s : State) {p : Addr} {delta : Nat} (hs : Scratch s p delta) (hdelta : delta ≤ 1024) :
+    WP isa (.block (js.map (fun j => loadWord index j delta))) s fun t =>
       (∀ j ∈ js, t.gpr (lane j) = word s.mem p (index j).val) ∧
       (∀ r, (∀ j ∈ js, lane j ≠ r) → t.gpr r = s.gpr r) ∧
       t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp := by
@@ -178,11 +200,11 @@ theorem loads_ok (index : Fin 16 → Fin 128) (js : List (Fin 16)) (hn : js.Nodu
     obtain ⟨hj, hn'⟩ := List.nodup_cons.mp hn
     rw [List.map_cons, ← List.singleton_append]
     apply WP.block_append
-    refine (loadWord_ok index j s hs).mono ?_
+    refine (loadWord_ok index j s hs hdelta).mono ?_
     rintro s1 rfl
     have u := Upd.write s (lane j) (word s.mem p (index j).val)
-    have hs1 : Scratch (s.write (lane j) (word s.mem p (index j).val)) p :=
-      ⟨by rw [u.other _ (lane_ne_r6 j).symm, hs.reg], hs.wr, hs.al⟩
+    have hs1 : Scratch (s.write (lane j) (word s.mem p (index j).val)) p delta :=
+      ⟨by rw [u.other _ (lane_ne_r6 j).symm, hs.cursor], hs.wr, hs.al⟩
     refine (ih hn' _ hs1).mono ?_
     rintro t ⟨hl, hk, hm, hr, hw, hsp⟩
     refine ⟨?_, ?_, hm, hr, hw, hsp⟩
@@ -195,20 +217,27 @@ theorem loads_ok (index : Fin 16 → Fin 128) (js : List (Fin 16)) (hn : js.Nodu
         u.other _ (fun he => hr j (List.mem_cons_self ..) he.symm)]
 
 /-- Store one register into its word of the permuted block. -/
-theorem storeWord_ok (index : Fin 16 → Fin 128) (j : Fin 16) (s : State) {p : Addr}
-    (hs : Scratch s p) :
-    WP isa (.block [storeWord index j]) s fun t =>
+theorem storeWord_ok (index : Fin 16 → Fin 128) (j : Fin 16) (s : State) {p : Addr} {delta : Nat}
+    (hs : Scratch s p delta) (hdelta : delta ≤ 1024) :
+    WP isa (.block [storeWord index j delta]) s fun t =>
       t = { s with mem := s.mem.writeW (off p (1024 + 8 * (index j).val)) (s.gpr (lane j)) } := by
   have st := hs.write (d := 1024 + 8 * (index j).val) (n := 8) (by omega_using [])
-  rw [← hs.reg] at st
-  refine WP.block_cons_iff.mpr ⟨_, exec_store_d (word_offset _ (index j).isLt) (hs.al_off (by omega_using [])) st,
-    WP.block_nil ?_⟩
-  rw [hs.reg]
+  have addr_eq : off (s.gpr .a3) (1024 + 8 * (index j).val - delta) = off p (1024 + 8 * (index j).val) := by
+    rw [hs.cursor, scratchCursor_eq]
+    simp only [off, BitVec.add_assoc, ← BitVec.ofNat_add]
+    congr 2
+    omega_using [hdelta]
+  have al : (off p (1024 + 8 * (index j).val)).toNat % 8 = 0 := Spill.al8 hs.al (by omega_using [])
+  rw [← addr_eq] at st
+  refine WP.block_cons_iff.mpr ⟨_, exec_store_d (by have := (index j).isLt; omega_using [])
+    (by change (off (s.gpr .a3) _).toNat % 8 = 0; rw [addr_eq]; exact al) st, WP.block_nil ?_⟩
+  simp only [off] at addr_eq
+  rw [addr_eq]
 
 /-- Store the registers of the words `js` of a row or column, in order. -/
-theorem stores_ok (index : Fin 16 → Fin 128) (js : List (Fin 16)) (s : State) {p : Addr}
-    (hs : Scratch s p) :
-    WP isa (.block (js.map (storeWord index))) s fun t =>
+theorem stores_ok (index : Fin 16 → Fin 128) (js : List (Fin 16)) (s : State) {p : Addr} {delta : Nat}
+    (hs : Scratch s p delta) (hdelta : delta ≤ 1024) :
+    WP isa (.block (js.map (fun j => storeWord index j delta))) s fun t =>
       working t.mem p =
         js.foldl (fun b j => b.set (index j) (s.gpr (lane j))) (working s.mem p) ∧
       Frame [⟨off p 1024, 1024⟩] s.mem t.mem ∧
@@ -218,9 +247,9 @@ theorem stores_ok (index : Fin 16 → Fin 128) (js : List (Fin 16)) (s : State) 
   | cons j js ih =>
     rw [List.map_cons, ← List.singleton_append]
     apply WP.block_append
-    refine (storeWord_ok index j s hs).mono ?_
+    refine (storeWord_ok index j s hs hdelta).mono ?_
     intro s1 h1
-    have hs1 : Scratch s1 p := by subst h1; exact ⟨hs.reg, hs.wr, hs.al⟩
+    have hs1 : Scratch s1 p delta := by subst h1; exact ⟨hs.cursor, hs.wr, hs.al⟩
     refine (ih s1 hs1).mono ?_
     rintro t ⟨hw, hf, hg, hr, hwr, hsp⟩
     subst h1
@@ -243,9 +272,9 @@ theorem Keeps.trans {s t u : State} (h : Keeps s t) (h' : Keeps t u) : Keeps s u
   ⟨fun r hr => (h'.1 r hr).trans (h.1 r hr),
     h'.2.1.trans h.2.1, h'.2.2.1.trans h.2.2.1, h'.2.2.2.trans h.2.2.2⟩
 
-theorem Scratch.of_keeps {s t : State} {p : Addr} (hs : Scratch s p)
-    (hk : Keeps s t) : Scratch t p :=
-  ⟨(hk.1 .a3 (by decide)).trans hs.reg, hk.2.2.1 ▸ hs.wr, hs.al⟩
+theorem Scratch.of_keeps {s t : State} {p : Addr} {delta : Nat} (hs : Scratch s p delta)
+    (hk : Keeps s t) : Scratch t p delta :=
+  ⟨(hk.1 .a3 (by decide)).trans hs.cursor, hk.2.2.1 ▸ hs.wr, hs.al⟩
 
 /-! ## P as lines, and as operations on nineteen slots
 
@@ -662,13 +691,14 @@ theorem permute_ok (s : State) (v : Vector Word 16) (hv : InRegs s v) :
   exact h'.holds j.1 (by omega_using [])
 
 /-- The row/column code meets the specification's gather, P, scatter definition. -/
-theorem permuteAt_ok (index : Fin 16 → Fin 128) (s : State) {p : Addr} (hs : Scratch s p) :
-    WP isa (Impl.Argon2.RISCV64.permuteAt index) s fun t =>
+theorem permuteAt_ok (index : Fin 16 → Fin 128) (s : State) {p : Addr} {delta : Nat}
+    (hs : Scratch s p delta) (hdelta : delta ≤ 1024) :
+    WP isa (Impl.Argon2.RISCV64.permuteAt index delta) s fun t =>
       working t.mem p = Spec.Argon2.permuteAt index (working s.mem p) ∧
       Frame [⟨off p 1024, 1024⟩] s.mem t.mem ∧ Keeps s t := by
   unfold Impl.Argon2.RISCV64.permuteAt
   apply WP.seq
-  refine (loads_ok index (List.finRange 16) (List.nodup_finRange 16) s hs).mono ?_
+  refine (loads_ok index (List.finRange 16) (List.nodup_finRange 16) s hs hdelta).mono ?_
   rintro s1 ⟨hl, hk1, hm1, hr1, hw1, hsp1⟩
   have k1 : Keeps s s1 := ⟨fun r hr => hk1 r (fun j _ he => hr (he ▸ lane_mem j)), hr1, hw1, hsp1⟩
   have in1 : InRegs s1 (gather index (working s.mem p)) := by
@@ -678,7 +708,7 @@ theorem permuteAt_ok (index : Fin 16 → Fin 128) (s : State) {p : Addr} (hs : S
   apply WP.seq
   refine (permute_ok s1 _ in1).mono ?_
   rintro s2 ⟨in2, k2, hm2⟩
-  refine (stores_ok index (List.finRange 16) s2 ((hs.of_keeps k1).of_keeps k2)).mono ?_
+  refine (stores_ok index (List.finRange 16) s2 ((hs.of_keeps k1).of_keeps k2) hdelta).mono ?_
   rintro t ⟨hw, hf, hg, hr, hwr, hsp⟩
   refine ⟨?_, ?_, (k1.trans k2).trans ⟨fun r _ => congrFun hg r, hr, hwr, hsp⟩⟩
   · rw [hw, hm2, hm1]
@@ -687,23 +717,105 @@ theorem permuteAt_ok (index : Fin 16 → Fin 128) (s : State) {p : Addr} (hs : S
   · rw [hm2, hm1] at hf
     exact hf
 
-/-- Compose a list of row or column permutations. -/
-theorem rounds_ok (index : Fin 8 → Fin 16 → Fin 128) (is : List (Fin 8))
+/-- The cursor adjustment accounts exactly for the fixed offsets in the loop body. -/
+private theorem permute_cursor_eq (stride : Nat) (index : Fin 8 → Fin 16 → Fin 128)
+    (move : ∀ i j, 8 * (index i j).val = 8 * (index 0 j).val + stride * i.val) (i : Fin 8) :
+    Impl.Argon2.RISCV64.permuteAt (index i) (stride * i.val) = Impl.Argon2.RISCV64.permuteAt (index 0) := by
+  have wordOff (j : Fin 16) : 1024 + 8 * (index i j).val - stride * i.val = 1024 + 8 * (index 0 j).val := by
+    rw [move i j, ← Nat.add_assoc, Nat.add_sub_cancel]
+  simp only [Impl.Argon2.RISCV64.permuteAt, loadWord, storeWord, wordOff, Nat.sub_zero]
+
+abbrev loopRegs : List Reg := .s6 :: roundRegs
+
+def LoopKeeps (s t : State) : Prop :=
+  (∀ r, r ∉ loopRegs → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp
+
+theorem Scratch.of_loopKeeps {s t : State} {p : Addr} (hs : Scratch s p)
+    (hk : LoopKeeps s t) : Scratch t p :=
+  ⟨(hk.1 .a3 (by decide)).trans hs.reg, hk.2.2.1 ▸ hs.wr, hs.al⟩
+
+/-- Execute the eight row or column permutations with one loop body. -/
+theorem permutationLoop_ok (index : Fin 8 → Fin 16 → Fin 128) {stride : Nat} (size : stride ≤ 128)
+    (move : ∀ i j, 8 * (index i j).val = 8 * (index 0 j).val + stride * i.val)
     (s : State) {p : Addr} (hs : Scratch s p) :
-    WP isa (is.foldr (fun i rest => .seq (Impl.Argon2.RISCV64.permuteAt (index i)) rest)
-      (.block [])) s fun t =>
-      working t.mem p = is.foldl (fun b i => Spec.Argon2.permuteAt (index i) b) (working s.mem p) ∧
-      Frame [⟨off p 1024, 1024⟩] s.mem t.mem ∧ Keeps s t := by
-  induction is generalizing s with
-  | nil => exact WP.block_nil ⟨rfl, Frame.refl _ _, Keeps.refl s⟩
-  | cons i is ih =>
-    apply WP.seq
-    refine (permuteAt_ok (index i) s hs).mono ?_
-    rintro t ⟨ht, hf, hk⟩
-    refine (ih t (hs.of_keeps hk)).mono ?_
-    rintro u ⟨hu, hf', hk'⟩
-    refine ⟨?_, hf.trans hf', hk.trans hk'⟩
-    simpa only [List.foldl_cons, ht] using hu
+    WP isa (Impl.Argon2.RISCV64.permutationLoop stride (index 0)) s fun t =>
+      working t.mem p = (List.finRange 8).foldl (fun b i => Spec.Argon2.permuteAt (index i) b) (working s.mem p) ∧
+      Frame [⟨off p 1024, 1024⟩] s.mem t.mem ∧ LoopKeeps s t := by
+  let step := fun b i => Spec.Argon2.permuteAt (index i) b
+  let result := (List.finRange 8).foldl step (working s.mem p)
+  let Inv := fun (i : Nat) (t : State) => Scratch t p (stride * i) ∧
+    t.gpr .s6 = BitVec.ofNat 64 (8 - i) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧
+    (∀ r, r ≠ Reg.a3 → r ∉ loopRegs → t.gpr r = s.gpr r) ∧
+    Frame [⟨off p 1024, 1024⟩] s.mem t.mem ∧ ((List.finRange 8).drop i).foldl step (working t.mem p) = result
+  unfold Impl.Argon2.RISCV64.permutationLoop
+  apply WP.seq
+  refine VG.RISCV64.Steps.wp_li (by decide) fun s₁ u₁ => WP.block_nil ?_
+  have init : Inv 0 s₁ := by
+    refine ⟨?_, u₁.gpr, u₁.rd, u₁.wr, u₁.sp, ?_, ?_, ?_⟩
+    · simpa only [Nat.mul_zero] using (show Scratch s₁ p from
+        ⟨(u₁.other _ (by decide)).trans hs.reg, u₁.wr ▸ hs.wr, hs.al⟩)
+    · intro r _ hn; exact u₁.other r (fun he => hn (he ▸ by decide))
+    · rw [u₁.mem]; exact Frame.refl _ _
+    · rw [u₁.mem, List.drop_zero]
+  refine WP.seq (WP.mono (WP.loop (M := isa) (Q := Inv 8) (fun fuel v => ∃ i < 8, fuel = 8 - i ∧ Inv i v)
+    ?_ 8 s₁ ⟨0, by decide, rfl, init⟩) fun v hv => ?_)
+  · rintro fuel v ⟨i, iLt, hFuel, scr, count, rd, wr, sp, regs, frame, value⟩
+    let j : Fin 8 := ⟨i, iLt⟩
+    have bound : stride * i ≤ 1024 := Nat.le_trans (Nat.mul_le_mul_right i size) (by omega_using [iLt])
+    refine WP.seq (WP.mono ?_ fun u (h : working u.mem p = step (working v.mem p) j ∧
+      Frame [⟨off p 1024, 1024⟩] v.mem u.mem ∧ Keeps v u) => ?_)
+    · rw [← permute_cursor_eq stride index move j]
+      exact permuteAt_ok (index j) v scr bound
+    obtain ⟨out, fr, keep⟩ := h
+    refine VG.RISCV64.Steps.wp_addi (by omega_using [size]) fun u₁ a =>
+      VG.RISCV64.Steps.wp_subi (by decide) fun t n => WP.block_nil ?_
+    have c : t.gpr .a3 = scratchCursor p (stride * (i + 1)) := by
+      rw [n.other _ (by decide), a.gpr, keep.1 .a3 (by decide), scr.cursor,
+        scratchCursor_eq, scratchCursor_eq, Nat.mul_succ]
+      simp only [off, BitVec.ofNat_add, BitVec.add_assoc]
+    have kEq : t.gpr .s6 = BitVec.ofNat 64 (8 - (i + 1)) := by
+      rw [n.gpr, a.other _ (by decide)]
+      have same : u.gpr .s6 = v.gpr .s6 := by
+        -- The permutation itself keeps the countdown register.
+        exact keep.1 _ (by decide)
+      rw [same, count]
+      rw [show 8 - i = 8 - (i + 1) + 1 by omega_using [iLt], BitVec.ofNat_add]
+      bv_omega
+    have m : t.mem = u.mem := n.mem.trans a.mem
+    have w : t.wr = v.wr := n.wr.trans (a.wr.trans keep.2.2.1)
+    have tail : ((List.finRange 8).drop (i + 1)).foldl step (working t.mem p) = result := by
+      have hi : i < (List.finRange 8).length := by simpa using iLt
+      have hj : (List.finRange 8)[i] = j := by apply Fin.ext; simp [j]
+      rw [List.drop_eq_getElem_cons hi, List.foldl_cons, hj] at value
+      rw [m, out]
+      exact value
+    have next : Inv (i + 1) t := ⟨⟨c, w ▸ scr.wr, scr.al⟩, kEq,
+      by rw [n.rd, a.rd, keep.2.1, rd], w.trans wr,
+      by rw [n.sp, a.sp, keep.2.2.2, sp],
+      fun r hbase hn => by
+        have notCounter : r ≠ .s6 := fun e => hn (e ▸ by decide)
+        rw [n.other _ notCounter, a.other _ hbase,
+          keep.1 _ (fun bad => hn (List.mem_cons_of_mem _ bad)), regs _ hbase hn],
+      m ▸ frame.trans fr, tail⟩
+    have eval : isa.eval (.nonzero .s6) t = some (decide (8 - (i + 1) ≠ 0)) :=
+      VG.RISCV64.Steps.eval_nonzero_ofNat t .s6 (by omega_using [iLt]) kEq
+    by_cases finished : i + 1 = 8
+    · exact .inl ⟨by rw [eval, finished]; rfl, finished ▸ next⟩
+    · exact .inr ⟨by rw [eval, decide_eq_true (by omega_using [iLt, finished])], 8 - (i + 1),
+        by omega_using [hFuel, iLt], i + 1, by omega_using [iLt, finished], rfl, next⟩
+  · obtain ⟨scr, _, rd, wr, sp, regs, frame, value⟩ := hv
+    refine VG.RISCV64.Steps.wp_subi (imm := 8 * stride) (by omega_using [size]) fun t u => WP.block_nil ?_
+    refine ⟨?_, u.mem ▸ frame, ⟨?_, u.rd.trans rd, u.wr.trans wr, u.sp.trans sp⟩⟩
+    · have hd : (List.finRange 8).drop 8 = [] := by decide
+      rw [hd, List.foldl_nil] at value
+      rw [u.mem]; exact value
+    · intro r hn
+      by_cases hr : r = .a3
+      · subst r
+        rw [u.gpr, scr.cursor, scratchCursor_eq, Nat.mul_comm stride 8, hs.reg]
+        simp only [off]
+        bv_omega
+      · exact (u.other _ hr).trans (regs _ hr hn)
 
 end VG.Proof.Argon2.RISCV64
 
@@ -1012,21 +1124,21 @@ theorem blockAt_frame {m m' : Mem} {rs : List Region} {x : Addr} (hf : Frame rs 
 abbrev saveB (p : Addr) : Addr := p + BitVec.ofNat 64 2040
 
 /-- The save area, past the two blocks. -/
-abbrev saveR (p : Addr) : Region := ⟨p + BitVec.ofNat 64 2048, 48⟩
+abbrev saveR (p : Addr) : Region := ⟨p + BitVec.ofNat 64 2048, 56⟩
 
 theorem saveB_off (p : Addr) (d : Nat) :
     saveB p + BitVec.ofNat 64 d = p + BitVec.ofNat 64 (2040 + d) := by
   rw [BitVec.add_assoc, ← BitVec.ofNat_add]
 
-theorem saved_in : ∀ q ∈ Impl.Argon2.RISCV64.saved, 8 ≤ q.2 ∧ q.2 + 8 ≤ 8 + 48 := by decide
+theorem saved_in : ∀ q ∈ Impl.Argon2.RISCV64.saved, 8 ≤ q.2 ∧ q.2 + 8 ≤ 8 + 56 := by decide
 
 theorem saved_fits : ∀ q ∈ Impl.Argon2.RISCV64.saved, q.2 % 8 = 0 ∧ q.2 < 2048 := by decide
 
-theorem saveR_eq (p : Addr) : (⟨saveB p + BitVec.ofNat 64 8, 48⟩ : Region) = saveR p := by
+theorem saveR_eq (p : Addr) : (⟨saveB p + BitVec.ofNat 64 8, 56⟩ : Region) = saveR p := by
   rw [saveB_off]
 
 theorem preserved_split : ∀ r ∈ .ra :: preserved, r ∈ Impl.Argon2.RISCV64.saved.map Prod.fst ∨
-    (r ∉ roundRegs ∧ r ≠ .t0 ∧ r ≠ .t1 ∧ r ∉ Impl.Argon2.RISCV64.saved.map Prod.fst) := by decide
+    (r ∉ loopRegs ∧ r ≠ .t0 ∧ r ≠ .t1 ∧ r ∉ Impl.Argon2.RISCV64.saved.map Prod.fst) := by decide
 
 /-- `t0 := scratch + 2040`, the base of the saves and restores. -/
 theorem base_ok (s : State) {is : List Instr} {Q : State → Prop}
@@ -1074,7 +1186,7 @@ theorem compress_wp (s : State) (hs : compressLocal.pre s) :
   obtain ys : (⟨s.gpr .a1, 1024⟩ : Region).Disjoint (saveR p) := hy.sub_right (Offset.sub_base _ (by omega_using []))
   obtain bx : blockAt s₀.mem (s.gpr .a0) = blockAt s.mem (s.gpr .a0) := blockAt_frame f₀ (by simpa using xs)
   obtain by' : blockAt s₀.mem (s.gpr .a1) = blockAt s.mem (s.gpr .a1) := blockAt_frame f₀ (by simpa using ys)
-  obtain scr₀ : Scratch s₀ p := ⟨by rw [gr₀, g₀ .a3 (by decide), hp], by simp [wr₀, hwr], ap⟩
+  obtain scr₀ : Scratch s₀ p := ⟨by rw [gr₀, g₀ .a3 (by decide), hp]; rfl, by simp [wr₀, hwr], ap⟩
   obtain inputs : Inputs s₀ (s.gpr .a0) (s.gpr .a1) p :=
     ⟨by rw [gr₀, g₀ .a0 (by decide)], by rw [gr₀, g₀ .a1 (by decide)], by simp [rd₀, wr₀, hrd],
       by simp [rd₀, wr₀, hrd], hx, hy, ax, ay⟩
@@ -1085,14 +1197,16 @@ theorem compress_wp (s : State) (hs : compressLocal.pre s) :
   obtain sv₁ : Spill.Saved (saveB p) s.gpr Impl.Argon2.RISCV64.saved s₁.mem :=
     sv₀.frame_in saved_in hf1 (by rw [saveR_eq]; simpa using Offset.disjoint_base p (by omega_using []) (by omega_using []))
   apply WP.seq
-  refine (rounds_ok rowIndex (List.finRange 8) s₁ scr1).mono ?_
+  refine (permutationLoop_ok (stride := 128) rowIndex (by decide)
+    (fun i j => by simp [rowIndex]; omega_arith) s₁ scr1).mono ?_
   rintro s₂ ⟨hrow, hf2, hk2⟩
   apply WP.seq
-  refine (rounds_ok colIndex (List.finRange 8) s₂ (scr1.of_keeps hk2)).mono ?_
+  refine (permutationLoop_ok (stride := 16) colIndex (by decide)
+    (fun i j => by simp [colIndex]; omega_arith) s₂ (scr1.of_loopKeeps hk2)).mono ?_
   rintro s₃ ⟨hcol, hf3, hk3⟩
-  obtain scr3 := (scr1.of_keeps hk2).of_keeps hk3
+  obtain scr3 := (scr1.of_loopKeeps hk2).of_loopKeeps hk3
   obtain d1024 : ∀ r ∈ [(⟨off p 1024, 1024⟩ : Region)],
-      Region.Disjoint ⟨saveB p + BitVec.ofNat 64 8, 48⟩ r := by
+      Region.Disjoint ⟨saveB p + BitVec.ofNat 64 8, 56⟩ r := by
     rw [saveR_eq]; simpa using Offset.disjoint p (by omega_using []) (by omega_using []) (by omega_using [])
   obtain sv₃ : Spill.Saved (saveB p) s.gpr Impl.Argon2.RISCV64.saved s₃.mem :=
     (sv₁.frame_in saved_in hf2 d1024).frame_in saved_in hf3 d1024
@@ -1106,7 +1220,7 @@ theorem compress_wp (s : State) (hs : compressLocal.pre s) :
   obtain sv₄ : Spill.Saved (saveB p) s.gpr Impl.Argon2.RISCV64.saved s₄.mem :=
     sv₃.frame_in saved_in hf4 (by
       rw [saveR_eq]
-      simpa using (hout.sub_right (Offset.sub_base p (d := 2048) (n := 48) (by omega_using []))).symm)
+      simpa using (hout.sub_right (Offset.sub_base p (d := 2048) (n := 56) (by omega_using []))).symm)
   obtain scr4 := scr3.of_copy hk4
   rw [show Impl.Argon2.RISCV64.restore = .addi .t0 .a3 2040 ::
     Spill.restoreCode .t0 Impl.Argon2.RISCV64.saved from rfl]
