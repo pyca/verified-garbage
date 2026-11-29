@@ -118,12 +118,17 @@ are equal but not `O`. -/
 def sumJ : Prog isa :=
   .seq (maddP K) (.block (selSum K))
 
+/-- The digit of window `rbx` and the entry it selects from the table, as a call of a function
+that the loop and the last iteration share (and, as no product is in it, the code with and
+without BMI2 and ADX). -/
+def entryC : Prog isa := .call "vg_p521_win_entry" (.block ((tc K).digit ++ select K))
+
 /-- Iteration `j = rbx - 1 ≥ 1` (with `rbx` counting down from `J`):
 `R = 16 R + [d_j]P` in Jacobian coordinates; then `ZF` of `rbx = 1`. -/
 def stepJ : Prog isa :=
   .seq (.block [.alu .sub .rbx (.imm 1)]) <|
   .seq (quadJ K) <|
-  .seq (.block ((tc K).digit ++ select K)) <|
+  .seq (entryC K) <|
   .seq (.block (tc K).negY) <|
   .seq (sumJ K) <|
   .block [.alu .cmp .rbx (.imm 1)]
@@ -141,7 +146,7 @@ def stepLast : Prog isa :=
   .seq (.block [.alu .sub .rbx (.imm 1)]) <|
   .seq (quadJ K) <|
   .seq (toProjR K) <|
-  .seq (.block ((tc K).digit ++ select K)) <|
+  .seq (entryC K) <|
   .seq (.block (tc K).negY) <|
   .seq (fprogB K.M (rcb3 K.S K.R K.E K.D)) (.block (copyPt K.M.n K.R K.D))
 
