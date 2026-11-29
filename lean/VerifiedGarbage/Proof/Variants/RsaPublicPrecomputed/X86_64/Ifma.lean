@@ -68,8 +68,9 @@ namespace VG.Proof.Variants.RsaPublicPrecomputed.X86_64.Ifma
 
 open VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X86_64
 
-/-- The code: the multiplications of the vector code are calls. -/
+/-- The code: the multiplications and the conversions of the vector code are calls. -/
 def code : Prog isa := Impl.Rsa.X86_64.PubIfma.checked Mont.adxSquare.mm Impl.Rsa.X86_64.PubIfma.ammCall
+  Impl.Rsa.X86_64.PubIfma.to52Call
 
 theorem inlined : code.inline = Impl.Rsa.X86_64.PubIfma.checked Mont.adxSquare.mm := by
   unfold code; kernel_rfl
