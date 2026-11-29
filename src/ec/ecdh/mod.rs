@@ -11,6 +11,7 @@
     target_arch = "riscv64"
 ))]
 
+mod brainpoolp224r1;
 mod brainpoolp256r1;
 mod brainpoolp320r1;
 mod brainpoolp384r1;

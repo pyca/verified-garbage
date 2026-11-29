@@ -95,6 +95,14 @@ codec!(
     vg_ec_secp256k1_compress_public_key_auto,
     vg_ec_secp256k1_decompress_public_key_auto
 );
+#[cfg(target_arch = "aarch64")]
+codec!(
+    BrainpoolP224r1,
+    28,
+    ec_brainpoolp224r1_compressed,
+    vg_ec_brainpoolp224r1_compress_public_key_auto,
+    vg_ec_brainpoolp224r1_decompress_public_key_auto
+);
 codec!(
     BrainpoolP256r1,
     32,
@@ -143,6 +151,8 @@ mod tests {
         target_arch = "riscv64"
     ))]
     use crate::ec::BrainpoolP320r1;
+    #[cfg(target_arch = "aarch64")]
+    use crate::ec::BrainpoolP224r1;
     use crate::ec::P521;
     use crate::ec::PrivateKey;
     use crate::ec::{
@@ -203,6 +213,8 @@ mod tests {
     cases!(p384, P384, 48);
     cases!(p521, P521, 66);
     cases!(secp256k1, Secp256k1, 32);
+    #[cfg(target_arch = "aarch64")]
+    cases!(brainpoolp224r1, BrainpoolP224r1, 28);
     cases!(brainpoolp256r1, BrainpoolP256r1, 32);
     #[cfg(any(
         target_arch = "x86",

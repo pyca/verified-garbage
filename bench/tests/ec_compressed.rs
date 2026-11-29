@@ -67,6 +67,8 @@ differential!(p256, P256, 32, X9_62_PRIME256V1);
 differential!(p384, P384, 48, SECP384R1);
 differential!(p521, P521, 66, SECP521R1);
 differential!(secp256k1, Secp256k1, 32, SECP256K1);
+#[cfg(target_arch = "aarch64")]
+differential!(brainpoolp224r1, BrainpoolP224r1, 28, BRAINPOOL_P224R1);
 differential!(brainpoolp256r1, BrainpoolP256r1, 32, BRAINPOOL_P256R1);
 #[cfg(any(
     target_arch = "x86",

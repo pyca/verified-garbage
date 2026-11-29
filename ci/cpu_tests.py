@@ -131,6 +131,14 @@ GROUPS = {
         "lib": [],
         "tests": ["cavp::blowfish_ofb"],
     },
+    "brainpoolp224r1": {
+        "lib": ["ec::compressed::tests::brainpoolp224r1"],
+        "tests": [
+            "wycheproof::ec_compressed::brainpoolp224r1",
+            "wycheproof::ecdh_brainpoolp224r1",
+            "wycheproof::ecdsa_brainpoolp224r1",
+        ],
+    },
     "brainpoolp256r1": {
         "lib": ["ec::validate::tests::brainpoolp256r1", "ec::compressed::tests::brainpoolp256r1"],
         "tests": [
@@ -261,6 +269,7 @@ GROUPS = {
             "wycheproof::ecdsa_p521",
             "wycheproof::ecdsa_secp256k1",
             "wycheproof::ecdsa_p192",
+            "wycheproof::ecdsa_brainpoolp224r1",
             "wycheproof::ecdsa_brainpoolp256r1",
             "wycheproof::ecdsa_brainpoolp320r1",
             "wycheproof::ecdsa_brainpoolp384r1",
@@ -496,6 +505,7 @@ GROUPS = {
             "rfc4231::hmac_sha224",
             "rfc6979::p224::p224_sha224",
             "rfc6979::p224::p224_sha224_digest_reduction",
+            "wycheproof::ecdsa_brainpoolp224r1",
             "wycheproof::ecdsa_p224::ecdsa_secp224r1_sha224_p1363_test",
             "wycheproof::hmac_sha224",
             "wycheproof::pbkdf2_sha224",
