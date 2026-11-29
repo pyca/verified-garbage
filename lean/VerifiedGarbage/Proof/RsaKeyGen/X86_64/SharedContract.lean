@@ -1072,8 +1072,26 @@ open VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public VG.Impl.Rsa.X86_64
 open VG.Impl.RsaKeyGen.X86_64.Candidate VG.Proof.MillerRabin.X86_64
 open VG.Proof.MlKem.X86_64
 
+theorem trialCall_inlineOk : (seqs [trialCall]).InlineOk = true := by decide +kernel
+
+theorem trialCall_inline : (seqs [trialCall]).inline = seqs trial := rfl
+
+/-- `trial_ok`, as a call. -/
+theorem trialCall_ok {s : State} {B sp : Addr} {Z w : Nat} {mi : BitVec 64} (henv : SharedEnv B Z sp s)
+    (hg : Good s B Z w mi) (hZ : slot w 8 ≤ Z) (hTZ : slot w aTab + 2048 ≤ Z) (hw : 1 ≤ w) (hw64 : w ≤ 64) :
+    WP isa (seqs [trialCall]) s fun t =>
+      t.zf = some (!trialAny (if 17 ≤ w then 256 else 128) (wv s.mem B (slot w aN) w)) ∧ Good t B Z w mi ∧
+      SharedFrame B sp [(slot w aTab, 2048), (8 * kT0, 8), (8 * kT1, 8), (8 * kT2, 8)] s.mem t.mem ∧
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8, .r12, .r13, .r14, .r15] s t := by
+  have h128 : 128 ≤ Z := by have := hdr_lt_slot w 8 (show 31 < 32 by decide); omega_arith
+  refine WP.mono (WP.of_inline trialCall_inlineOk henv.hole_clear
+    (trialCall_inline ▸ trial_ok hg hZ hTZ hw hw64)) ?_
+  rintro _ ⟨b, hv, u, rfl, -, hz, hg', hf, hk⟩
+  rw [henv.rsp]
+  exact ⟨hz, henv.patch_good hg' h128, Frm.patch_shared hf, hk⟩
+
 theorem kMainWith_eq (mul : Nat → Nat → Nat → Prog isa) (body : Prog isa) : kMainWith mul body =
-    seqs (loadC ++ (closeCheck ++ ([.ite .ne (finUsed 2) (seqs (trial ++
+    seqs (loadC ++ (closeCheck ++ ([.ite .ne (finUsed 2) (seqs ([trialCall] ++
       ([.ite .ne (finUsed 3) (seqs (gcdCheck ++
         ([.ite .ne (finUsed 3) (seqs (montSetup mul ++ expSetup ++ millerRabinWith mul body ++ [mrResult]))] : List (Prog isa))))] : List (Prog isa))))] : List (Prog isa)))) := by
   unfold kMainWith; rw [List.append_assoc]
@@ -1151,50 +1169,69 @@ theorem sharedKMain_ok (M : Mont) {mm : Nat → Nat → Nat → Prog isa} (hmc :
     obtain ⟨_, hlo, _⟩ := hsh
     have : 2 ^ 13 ≤ 2 ^ (64 * w - 2) := Nat.pow_le_pow_right (by decide) (by omega_arith)
     omega_arith
-  obtain hend : ∀ {sX : State} {mi : BitVec 64}, Good sX B Z w mi → Keep mmRegs s sX →
-      (∀ i ≤ 25, word sX.mem B (8 * i) = word s₁.mem B (8 * i)) → InScr B Z s₁.mem sX.mem →
-      WP isa (finUsed 3) sX fun t => SharedKEnd s t B sp Z op up (8 * w) 3 (8 * w) none := by
-    intro sX mi hgX kX hX hinX
-    exact sharedFinUsed_end (sp := sp) hgX.scr hgX.rdi hl8 (by decide) (by rw [hX kUsed (by decide), hus₁])
-      (by rw [hX kUsedP (by decide), hh₁ (by simp)]; exact h.usedP) (h.ou.congr kX.2.2)
-      (fun i hi => (hX i (by omega_arith)).trans (hsv₁ i hi)) (hin₁.trans hinX) kX
   obtain hrej : ∀ t, SharedKEnd s t B sp Z op up (8 * w) 3 (8 * w) none → SharedCandEnd s t B sp Z op up (8 * w) r
       (some (.rejected, r.drop (8 * w))) := fun t ht => by
     simp only [SharedCandEnd, List.length_drop]
     rwa [show r.length - (r.length - 8 * w) = 8 * w by have := h.rk; omega_arith]
   -- Trial division.
-  refine wp_seqs_append (by simp [trial]) (by simp) ?_
-  refine WP.mono (trial_ok hg₂ hZ hTZ (by omega_arith) (by omega_arith)) fun s₃ ⟨hz₃, hg₃, hf₃, k₃⟩ => ?_
+  have henv₂ := henv.kept k12 (by decide)
+  refine wp_seqs_append (by simp) (by simp) ?_
+  refine WP.mono (trialCall_ok henv₂ hg₂ hZ hTZ (by omega_arith) (by omega_arith)) fun s₃ ⟨hz₃, hg₃, hf₃, k₃⟩ => ?_
   rw [hc₂, trialAny_eq hgt] at hz₃
-  obtain st₃ := stage hf₃ (by rng_le) (fun r hr => by
-    have : r.1 + r.2 ≤ slot w aTab + 2048 := by revert r hr; rng_le
-    omega_arith) st₂
   obtain k13 : Keep mmRegs s s₃ := (k12.trans k₃).mono (by decide)
+  obtain hw₃ : ∀ i ≤ 25, word s₃.mem B (8 * i) = word s₁.mem B (8 * i) := fun i hi =>
+    (hf₃.word henv₂ (fun r hr => Or.inl (by
+      have : 208 ≤ r.1 := by revert r hr; rng_le
+      omega_arith)) (by omega_arith) hn).trans (st₂.1 i hi)
+  obtain hhi₃ : ∀ x, ¬(below sp 128).Contains x 1 → Z ≤ ofs B x → s₃.mem x = s.mem x := fun x hx hxZ => by
+    refine (hf₃ x ?_ fun r hr => Or.inr ?_).trans (hin₂ x hxZ)
+    · intro r hr; simp only [List.mem_singleton] at hr; subst hr; exact hx
+    · have : r.1 + r.2 ≤ Z := Nat.le_trans (by revert r hr; rng_le) hTZ
+      omega_arith
+  -- What ends relative to `s₃` ends relative to `s`.
+  obtain hback : ∀ {t : State} {st u : Nat} {outv : Option Nat}, SharedKEnd s₃ t B sp Z op up (8 * w) st u outv →
+      SharedKEnd s t B sp Z op up (8 * w) st u outv := fun ht =>
+    SharedKEnd.trans_pre ht (fun i hi => (hw₃ i (by omega_arith)).trans (hsv₁ i hi)) hhi₃
+      (fun j hj => hhi₃ _ (henv.clear.miss (fun _ hr => List.mem_append_right _ hr) (h.ou.outw j hj) (by simp))
+        (h.ou.outZ j hj)) k13
+  obtain hfit : ∀ r ∈ [(slot w aTab, 2048), (8 * kT0, 8), (8 * kT1, 8), (8 * kT2, 8)], r.1 + r.2 ≤ Z := fun r hr =>
+    Nat.le_trans (by revert r hr; rng_le) hTZ
+  have hes₃ := (h.esrc.congrK hin₂ k12).shared henv₂ hf₃ hfit k₃
+  have hrs₃ := (h.rsrc.congrK hin₂ k12).shared henv₂ hf₃ hfit k₃
+  obtain hend : ∀ {sX : State} {mi : BitVec 64}, Good sX B Z w mi → Keep mmRegs s₃ sX →
+      (∀ i ≤ 25, word sX.mem B (8 * i) = word s₃.mem B (8 * i)) → InScr B Z s₃.mem sX.mem →
+      WP isa (finUsed 3) sX fun t => SharedKEnd s t B sp Z op up (8 * w) 3 (8 * w) none := by
+    intro sX mi hgX kX hX hinX
+    exact WP.mono (sharedFinUsed_end (s := s₃) (sp := sp) hgX.scr hgX.rdi hl8 (by decide)
+      (by rw [hX kUsed (by decide), hw₃ kUsed (by decide), hus₁])
+      (by rw [hX kUsedP (by decide), hw₃ kUsedP (by decide), hh₁ (by simp)]; exact h.usedP)
+      (h.ou.congr (k13.trans kX).2.2)
+      (fun i hi => hX i (by omega_arith)) hinX kX) fun _ ht => hback ht
   refine WP.ite (Spec.RsaKeyGen.obviouslyComposite (64 * w) c) (by simp [eval, hz₃]) (fun hoc => ?_) (fun hoc => ?_)
-  · refine WP.mono (hend hg₃ k13 st₃.1 st₃.2) fun t ht => ?_
+  · refine WP.mono (hend hg₃ (Keep.refl _ _) (fun _ _ => rfl) (InScr.refl _ _ _)) fun t ht => ?_
     unfold VG.Proof.RsaKeyGen.afterDraw
     simp only [hcl, hoc, Bool.false_eq_true, ↓reduceIte, Bool.not_true, Bool.false_and]
     exact hrej t ht
   obtain hc₃ : wv s₃.mem B (slot w aN) w = c := by
-    rw [hf₃.wv_eq (d := slot w aN) (k := w) (by rng_disj)
-      (by have := slot_le (w := w) (show aN < 8 by decide); omega_arith)]; exact hc₂
+    rw [hf₃.array henv₂ (d := slot w aN) (k := w) (by rng_disj)
+      (by have := slot_le (w := w) (show aN < 8 by decide); omega_arith) hn]; exact hc₂
   obtain hk₃ : ∀ {i}, i = kOut ∨ i = kLen ∨ i = kUsedP ∨ i = kE ∨ i = kElen ∨ i = kP ∨ i = kPlen ∨ i = kRand ∨
       i = kRandLen → word s₃.mem B (8 * i) = word s.mem B (8 * i) := fun {i} hi => by
     have : i ≤ 25 := by rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-    rw [st₃.1 i this, hh₁ hi]
+    rw [hw₃ i this, hh₁ hi]
   -- `gcd(c − 1, e)`.
   refine wp_seqs_append (by simp [gcdCheck, loadE]) (by simp) ?_
   refine WP.mono (gcdCheck_ok hg₃ hZ (by omega_arith) (by omega_arith) (by rw [hc₃]; exact hsh.1)
     (by rw [hc₃]; omega_arith) (by rw [hk₃ (by simp)]; exact h.e) (by rw [hk₃ (by simp)]; exact h.elen) h.el1 h.el8
-    (h.esrc.congrK (hin₁.trans st₃.2) k13)) fun s₄ ⟨hz₄, hg₄, hf₄, k₄⟩ => ?_
+    hes₃) fun s₄ ⟨hz₄, hg₄, hf₄, k₄⟩ => ?_
   rw [hc₃] at hz₄
   obtain st₄ := stage hf₄ (by rng_le) (fun r hr => by
     have : r.1 + r.2 ≤ slot w 8 := by revert r hr; rng_le
-    omega_arith) st₃
+    omega_arith) (Z := Z) (m₀ := s₃.mem) ⟨fun _ _ => rfl, InScr.refl _ _ _⟩
   obtain k14 : Keep mmRegs s s₄ := (k13.trans k₄).mono (by decide)
   refine WP.ite (!decide (Nat.gcd (c - 1) (Spec.Rsa.os2ip eB) = 1)) (by simp [eval, hz₄]) (fun hgc => ?_)
     (fun hgc => ?_)
-  · refine WP.mono (hend hg₄ k14 st₄.1 st₄.2) fun t ht => ?_
+  · refine WP.mono (hend hg₄ (k₄.mono (by decide)) st₄.1 st₄.2) fun t ht => ?_
     simp only [Bool.not_eq_true', decide_eq_false_iff_not] at hgc
     unfold VG.Proof.RsaKeyGen.afterDraw
     simp only [hcl, hoc, hgc, Bool.false_eq_true, ↓reduceIte, Bool.not_false, Bool.true_and, beq_iff_eq]
@@ -1206,24 +1243,24 @@ theorem sharedKMain_ok (M : Mont) {mm : Nat → Nat → Nat → Prog isa} (hmc :
   obtain hk₄ : ∀ {i}, i = kOut ∨ i = kLen ∨ i = kUsedP ∨ i = kE ∨ i = kElen ∨ i = kP ∨ i = kPlen ∨ i = kRand ∨
       i = kRandLen → word s₄.mem B (8 * i) = word s.mem B (8 * i) := fun {i} hi => by
     have : i ≤ 25 := by rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-    rw [st₄.1 i this, hh₁ hi]
+    rw [st₄.1 i this, hk₃ hi]
   have hXZ := h.zx
   rw [hw8] at hXZ
   refine WP.mono (sharedKTail_ok M hmc R (henv.kept k14 (by decide)) hZ28 hg₄ hZ hXZ (by omega_arith) (by omega_arith) hc₄ hsh (h.ou.congr k14.2.2)
     (by rw [hk₄ (by simp)]; exact h.out) (by rw [hk₄ (by simp)]; exact h.len) (by rw [hk₄ (by simp)]; exact h.usedP)
     (by rw [hk₄ (by simp)]; exact h.rand) (by rw [hk₄ (by simp)]; exact h.rlen)
-    (by rw [st₄.1 kUsed (by decide), hus₁]) (h.rsrc.congrK (hin₁.trans st₄.2) k14) h.rl h.rk) fun t ht => ?_
-  obtain hlo : ∀ i < 6, word s₄.mem B (8 * i) = word s.mem B (8 * i) := fun i hi =>
-    (st₄.1 i (by omega_arith)).trans (hsv₁ i hi)
-  obtain hhi : ∀ x, Z ≤ ofs B x → s₄.mem x = s.mem x := fun x hx => ((hin₁.trans st₄.2) x hx)
+    (by rw [st₄.1 kUsed (by decide), hw₃ kUsed (by decide), hus₁]) (hrs₃.congrK st₄.2 k₄) h.rl h.rk) fun t ht => ?_
+  obtain hlo : ∀ i < 6, word s₄.mem B (8 * i) = word s₃.mem B (8 * i) := fun i hi => st₄.1 i (by omega_arith)
+  obtain hhi : ∀ x, Z ≤ ofs B x → s₄.mem x = s₃.mem x := st₄.2
+  obtain kk : Keep mmRegs s₃ s₄ := k₄.mono (by decide)
   unfold VG.Proof.RsaKeyGen.afterDraw
   simp only [hcl, hoc, hgc, Bool.false_eq_true, ↓reduceIte, Bool.not_false, Bool.true_and, beq_self_eq_true]
   rcases hp : Spec.RsaKeyGen.primalityTest c (r.drop (8 * w)) with _ | ⟨b, rest⟩
-  · rw [hp] at ht; exact SharedKEnd.trans_pre ht hlo (fun x _ hx => hhi x hx) (fun j hj => hhi _ (h.ou.outZ j hj)) k14
+  · rw [hp] at ht; exact hback (SharedKEnd.trans_pre ht hlo (fun x _ hx => hhi x hx) (fun j hj => hhi _ (h.ou.outZ j hj)) kk)
   · rw [hp] at ht
     cases b
-    · exact SharedKEnd.trans_pre ht hlo (fun x _ hx => hhi x hx) (fun j hj => hhi _ (h.ou.outZ j hj)) k14
-    · exact SharedKEnd.trans_pre ht hlo (fun x _ hx => hhi x hx) (fun j hj => hhi _ (h.ou.outZ j hj)) k14
+    · exact hback (SharedKEnd.trans_pre ht hlo (fun x _ hx => hhi x hx) (fun j hj => hhi _ (h.ou.outZ j hj)) kk)
+    · exact hback (SharedKEnd.trans_pre ht hlo (fun x _ hx => hhi x hx) (fun j hj => hhi _ (h.ou.outZ j hj)) kk)
 
 end VG.Proof.RsaKeyGen.X86_64
 
