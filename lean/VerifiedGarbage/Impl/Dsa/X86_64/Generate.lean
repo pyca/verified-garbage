@@ -91,13 +91,13 @@ def checkParameters (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh
   .block checkEntry,
   Checks.domainShape sh,
   .ite .e (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ exit)) (seqs [
-    workspaces, Checks.signingKey sq mul sh, .block result])]
+    sh "vg_dsa_workspaces" workspaces, Checks.signingKey sq mul sh, .block result])]
 
 def deriveKey (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
   .block deriveEntry,
   Checks.domainShape sh,
   .ite .e deriveFailure (seqs [
-    workspaces, Checks.range qWorkspace Core.privateScalar (sh := sh),
+    sh "vg_dsa_workspaces" workspaces, Checks.range qWorkspace Core.privateScalar (sh := sh),
     Core.pow sq mul pWorkspace Core.generator Core.privateScalar (Core.element t2) sh,
     copyY, Checks.signingKey sq mul sh, writeKey, .block result])]
 
@@ -109,7 +109,7 @@ def deriveChecked (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh :
   .block deriveEntry,
   Checks.domainShape sh,
   .ite .e deriveFailure (seqs [
-    workspaces, Checks.range qWorkspace Core.privateScalar (sh := sh),
+    sh "vg_dsa_workspaces" workspaces, Checks.range qWorkspace Core.privateScalar (sh := sh),
     Core.pow sq mul pWorkspace Core.generator Core.privateScalar (Core.element t2) sh,
     copyY, seqs (Checks.publicPrefix mul sh), writeKey, .block result])]
 

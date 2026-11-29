@@ -37,7 +37,7 @@ def validate (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : Stri
   .block validateEntry,
   Checks.domainShape sh,
   .ite .e (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ exit)) (seqs [
-    workspaces, Checks.signingKey sq mul sh, Checks.privateKey sq mul sh, .block result])]
+    sh "vg_dsa_workspaces" workspaces, Checks.signingKey sq mul sh, Checks.privateKey sq mul sh, .block result])]
 
 /-- Rebuild q−2 in this call's workspace and check the nonce's range;
 validation is a precondition on the immutable key bytes, never a flag
@@ -51,7 +51,7 @@ def sign (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : String �
   .block signEntry,
   Checks.domainShape sh,
   .ite .e signFailure (seqs [
-    workspaces, compute sq mul sh,
+    sh "vg_dsa_workspaces" workspaces, compute sq mul sh,
     writeScalar r false, writeScalar s true, .block result])]
 
 end VG.Impl.Dsa.X86_64.PrevalidatedSign

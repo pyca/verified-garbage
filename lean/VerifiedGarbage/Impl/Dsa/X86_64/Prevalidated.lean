@@ -25,7 +25,7 @@ def validate (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : Stri
   .block validateEntry,
   Checks.domainShape sh,
   .ite .e (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ exit)) (seqs [
-    workspaces, Checks.publicKey sq mul sh, .block result])]
+    sh "vg_dsa_workspaces" workspaces, Checks.publicKey sq mul sh, .block result])]
 
 /-- Rebuild q−2 in this call's workspace; validation is a precondition on the
 immutable key bytes, never a flag recovered from scratch. -/
@@ -38,6 +38,6 @@ def verify (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : String
   .block verifyEntry,
   Checks.domainShape sh,
   .ite .e (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ exit)) (seqs [
-    workspaces, compute sq mul sh, .block result])]
+    sh "vg_dsa_workspaces" workspaces, compute sq mul sh, .block result])]
 
 end VG.Impl.Dsa.X86_64.Prevalidated
