@@ -65,9 +65,9 @@ bnez t3, 28b
 call {vg_sha256_update_core}
 .base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGgzAMCIM7jAiDPIwJAz0MCoM9jAoDPAwJTWGBQilxCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEIzhTBCM8UwQjMFMGIzRTBiM4UwYjPFMGIzBTCCM0UwgjOFMQIzxTECMwUxIjNFMSIzhTEiM8UxIxYYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
 .option pop"#,
-        vg_sha224_init_core = sym super::ecdsa_brainpoolp256r1::vg_sha224_init_core::vg_sha224_init_core,
+        vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_update_core = sym super::sha256::vg_sha256_update_core::vg_sha256_update_core,
-        vg_sha224_finalize_core = sym super::ecdsa_brainpoolp256r1::vg_sha224_finalize_core::vg_sha224_finalize_core,
+        vg_sha224_finalize_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_finalize_core::vg_sha224_finalize_core,
     )
 }
 
@@ -98,7 +98,7 @@ call {vg_sha256_update_core}
 call {vg_sha224_finalize_core}
 .base64 "gzAMAoM7jAKDPIwDAz0MBIM9jAQDPAwDYWGBQhVxCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEIzhTBCM8UwQjMFMGIzRTBiM4UwYjPFMGIzBTCCM0UwgjOFMIIzxTCCMwUwojNFMKIzhTCiM8UwojMFMMIzRTDCM4UwwjPFMMLWEBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
-        vg_sha224_finalize_core = sym super::ecdsa_brainpoolp256r1::vg_sha224_finalize_core::vg_sha224_finalize_core,
+        vg_sha224_finalize_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_finalize_core::vg_sha224_finalize_core,
         vg_sha256_update_core = sym super::sha256::vg_sha256_update_core::vg_sha256_update_core,
     )
 }

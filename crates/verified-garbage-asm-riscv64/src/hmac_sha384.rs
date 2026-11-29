@@ -65,9 +65,9 @@ bnez t3, 28b
 call {vg_sha512_update_core}
 .base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGIzBsCCM0bAgjOGwIIzxsCCMwbAojNGwKIzhsCiM8bAojMGwMIzRsDCM4bAwjPGwMIzBsDiM0bA6DMAwPgzuMD4M8jBADPQwRgz2MEQM8DBAVYYFCQXEKgyMwUwAjNFMAIzhTACM8UwAjMFMCIzRTAiM4UwIjPFMCIzBTBCM0UwQjOFMEIzxTBCMwUwYjNFMGIzhTBiM8UwYjMFMIIzRTCCM4UwgjPFMIIzBTCiM0UwojOFMKIzxTCiMwUwwjNFMMIzBTHCM0UxwjOFMcIzxTHCMwUx4jNFMefWGBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAUWCgA=="
 .option pop"#,
-        vg_sha384_init_core = sym super::ecdsa_brainpoolp256r1::vg_sha384_init_core::vg_sha384_init_core,
+        vg_sha384_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha384_init_core::vg_sha384_init_core,
         vg_sha512_update_core = sym super::sha512::vg_sha512_update_core::vg_sha512_update_core,
-        vg_sha384_finalize_core = sym super::ecdsa_brainpoolp256r1::vg_sha384_finalize_core::vg_sha384_finalize_core,
+        vg_sha384_finalize_core = sym super::ecdsa_brainpoolp224r1::vg_sha384_finalize_core::vg_sha384_finalize_core,
     )
 }
 
@@ -98,7 +98,7 @@ call {vg_sha512_update_core}
 call {vg_sha384_finalize_core}
 .base64 "gzAMA4M7jAODPIwEAz0MBYM9jAUDPAwEJWGBQmlxCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEIzhTBCM8UwQjMFMGIzRTBiM4UwYjPFMGIzBTCCM0UwgjOFMIIzxTCCMwUwojNFMKIzhTCiM8UwojMFMMIzRTDCM4UwwjPFMMIzBTDiM0Uw4jOFMOIzxTDiMwUxAjNFMQIzhTECM8UxAjMFMSIzRTElVhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_sha384_finalize_core = sym super::ecdsa_brainpoolp256r1::vg_sha384_finalize_core::vg_sha384_finalize_core,
+        vg_sha384_finalize_core = sym super::ecdsa_brainpoolp224r1::vg_sha384_finalize_core::vg_sha384_finalize_core,
         vg_sha512_update_core = sym super::sha512::vg_sha512_update_core::vg_sha512_update_core,
     )
 }

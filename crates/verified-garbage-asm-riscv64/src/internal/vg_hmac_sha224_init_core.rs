@@ -57,8 +57,8 @@ bnez t3, 28b
 call {vg_sha256_update_core}
 .base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bAQjMGwGIzRsBiM4bAYjPGwGgzAMCIM7jAiDPIwJAz0MCoM9jAoDPAwJTWGCgA=="
 .option pop"#,
-        vg_sha224_init_core = sym crate::ecdsa_brainpoolp256r1::vg_sha224_init_core::vg_sha224_init_core,
+        vg_sha224_init_core = sym crate::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_update_core = sym crate::sha256::vg_sha256_update_core::vg_sha256_update_core,
-        vg_sha224_finalize_core = sym crate::ecdsa_brainpoolp256r1::vg_sha224_finalize_core::vg_sha224_finalize_core,
+        vg_sha224_finalize_core = sym crate::ecdsa_brainpoolp224r1::vg_sha224_finalize_core::vg_sha224_finalize_core,
     )
 }
