@@ -319,7 +319,7 @@ and no vector register but `xmm6`–`xmm10`. -/
 theorem mulN_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) (hZ : 4096 ≤ Z)
     {o a b : Nat} (hbx : s.gpr .rbx = off base a) (hcx : s.gpr .rcx = off base b)
     (hsi : s.gpr .rsi = BitVec.ofNat 64 o)
-    (ho : o + 72 ≤ 3520) (ha : a + 72 ≤ 3520) (hb : b + 72 ≤ 3520) (hB : wordsVal s.mem base b 9 < n521) :
+    (ho : Arg9 Z o) (ha : Arg9 Z a) (hb : Arg9 Z b) (hB : wordsVal s.mem base b 9 < n521) :
     WP isa (.block mulN) s fun s' =>
       KeepRegs (.rbp :: .rsi :: clob 9) s s' ∧
       (∀ x, (ofs base x < o ∨ o + 72 ≤ ofs base x) → (ofs base x < fnTmp ∨ 4096 ≤ ofs base x) →
@@ -328,6 +328,8 @@ theorem mulN_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) (hZ : 40
       wordsVal s'.mem base o 9 < n521 ∧
       wordsVal s'.mem base o 9 * 2 ^ (64 * 9) % n521 = wordsVal s.mem base a 9 * wordsVal s.mem base b 9 % n521 := by
   have hnw := hs.nowrap
+  have ho' := ho; have ha' := ha; have hb' := hb
+  obtain ⟨o₀, oZ⟩ := ho'; obtain ⟨a₀, aZ⟩ := ha'; obtain ⟨b₀, bZ⟩ := hb'
   simp only [mulN, List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono (ptrsN_ok s) fun s₁ ⟨bp₁, si₁, k₁, xs₁⟩ => ?_
@@ -342,10 +344,11 @@ theorem mulN_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) (hZ : 40
     (setConst_ok (n := 9) (o := fnMoN) (x := n521) hs₁' (by rw [fnMoN_eq]; omega_arith) n521_lt))
     fun s₂ ⟨⟨v₂, k₂, O₂⟩, x₂, _⟩ => ?_
   have hs₂ := hs₁'.of_keepRegs k₂ (by decide)
-  have far : ∀ x, x + 72 ≤ 3520 → wordsVal s₂.mem base x 9 = wordsVal s.mem base x 9 := fun x hx => by
+  have far : ∀ x, Arg9 Z x → wordsVal s₂.mem base x 9 = wordsVal s.mem base x 9 := fun x hx => by
+    obtain ⟨hx, hz⟩ := hx
     rw [(show Unch base [(fnMoN, 8 * 9)] s₁'.mem s₂.mem from
       fun y hy => O₂ y (hy _ (List.mem_singleton_self _))).wordsVal (fun w hw => by
-      rw [List.mem_singleton.mp hw]; dsimp only; rw [fnMoN_eq]; omega_arith) (by omega_arith), m₁', hm₁]
+      rw [List.mem_singleton.mp hw]; dsimp only; rw [fnMoN_eq]; omega_using [hx]) (by omega_using [hz, hnw]), m₁', hm₁]
   have g₂ : ∀ r, r ≠ .rax → s₂.gpr r = s₁.gpr r := fun r hr => by
     rw [k₂.gpr r (by simpa using hr), k₁'.gpr r (by simpa using hr)]
   have hp₂ : PtrsAt [(.rbx, a), (.rbp, b), (.rsi, o)] s₂ := .three
@@ -397,7 +400,7 @@ theorem mulN_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) (hZ : 40
 `rsi`, `rdx` and `rcx`: the function changes only `fnClob`, `[o]` and its
 temporary area, bytes `fnTmp` to 4095. -/
 theorem mulFnN_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) (hZ : 4096 ≤ Z)
-    (ho : argOf s .rsi + 72 ≤ 3520) (ha : argOf s .rdx + 72 ≤ 3520) (hb : argOf s .rcx + 72 ≤ 3520)
+    (ho : Arg9 Z (argOf s .rsi)) (ha : Arg9 Z (argOf s .rdx)) (hb : Arg9 Z (argOf s .rcx))
     (hB : wordsVal s.mem base (argOf s .rcx) 9 < n521) :
     WP isa mulFnN s fun s' =>
       wordsVal s'.mem base (argOf s .rsi) 9 < n521 ∧

@@ -150,12 +150,15 @@ def LOp.out : LOp → Nat
 /-- The bounds of slots: at most `k p`, or below `p` for `0`. -/
 abbrev Bounds := List (Nat × Nat)
 
+/-- Whether a product's operands are below the working space of P-521's functions. -/
+def lowArgs (o a b : Nat) : Bool := o + 72 ≤ 3520 && a + 72 ≤ 3520 && b + 72 ≤ 3520
+
 /-- The bounds after an operation, if it applies. -/
 def step (L : Bounds) : LOp → Option Bounds
   | .mul w o a b => do
     let ka ← L.lookup a
     let kb ← L.lookup b
-    if ka ≤ 16 ∧ kb ≤ 16 ∧ Mont.lowArgs 9 o a b then some ((o, if w then 1 else 2) :: L) else none
+    if ka ≤ 16 ∧ kb ≤ 16 ∧ lowArgs o a b then some ((o, if w then 1 else 2) :: L) else none
   | .add o a b => do
     let ka ← L.lookup a
     let kb ← L.lookup b

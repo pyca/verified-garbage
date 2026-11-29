@@ -626,7 +626,7 @@ theorem sqrFn_ok {s : State} {base : Addr} {Z a m : Nat} (hs : Scr s base Z) (hZ
     (hAB : wordsVal s.mem base a 9 * wordsVal s.mem base a 9 < (2 ^ 64) ^ 9 * m) :
     WP isa sqrFn s (Core m base (wordsVal s.mem base a 9) (wordsVal s.mem base a 9) s) := by
   rw [sqrFn, WP.block_append_iff]
-  exact WP.mono (Mont.sqrRows_ok hs hZ hbx ha) fun s₃ ⟨k₃, O₃, e₃⟩ =>
+  exact WP.mono (Mont.sqrRows_ok hs hZ hbx (Mont.Arg9.low ha hZ)) fun s₃ ⟨k₃, O₃, e₃⟩ =>
     red_ok (hs.toC.of_keepRegs k₃ (by decide)) hZ hm hAB k₃ O₃ e₃
 
 theorem mulFn_ok {s : State} {base : Addr} {Z a b m : Nat} (hs : Scr s base Z) (hZ : 4096 ≤ Z)
@@ -927,7 +927,7 @@ theorem op_ok (hL : Lay M size Sl) (hm : UnitMod m (2 ^ (64 * M.n))) (hred : M.r
     change Sl o at ho
     simp only [step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.ite_none_right_eq_some, Option.some.injEq] at hs
     obtain ⟨ka, hka, kb, hkb, ⟨h1, h2, hlow⟩, rfl⟩ := hs
-    simp only [Mont.lowArgs, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at hlow
+    simp only [LazyP521.lowArgs, Bool.and_eq_true, decide_eq_true_eq] at hlow
     obtain ⟨⟨l1, l2⟩, l3⟩ := hlow
     have hZ : 4096 ≤ size := by
       have := hI.mod.tmp; rw [ht, hn9] at this; simp only [Mont.fnTmp] at this; omega_using [this]
