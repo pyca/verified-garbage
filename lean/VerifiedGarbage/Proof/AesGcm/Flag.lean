@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.AesGcm.ScratchPrepared
 import VerifiedGarbage.Proof.AesGcm.ScratchPrepared16
 import VerifiedGarbage.Proof.AesGcm.ScratchOpenTo
 import VerifiedGarbage.Proof.AesGcm.Scratch
+import VerifiedGarbage.Proof.Gcm.PreparedPowers
 import all Init.Data.Nat.Bitwise.Basic
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Omega
@@ -191,7 +192,7 @@ theorem flaggedPowers_congr {t : Nat} {m₁ m₂ : Mem} {p : Addr}
     rw [BitVec.add_assoc, ← BitVec.ofNat_add]
     exact h (1024 + i) (by omega_using [hi])
   have ec : powerCount m₂ p = powerCount m₁ p := by
-    simp only [powerCount]
+    simp only [Proof.Gcm.powerCount_wide]
     rw [show (p + 1024 : Addr) = p + BitVec.ofNat 64 1024 from rfl, e]
   refine ⟨?_, fun h8 => AesGcm.preparedPowers8Repr_congr (fun i hi => h i (by omega_using [hi])) (hr.2.1 (ec ▸ h8)),
     fun h16 => AesGcm.preparedPowers16Repr_congr (fun i hi => h i (by omega_using [hi])) (hr.2.2.1 (ec ▸ h16)),
@@ -229,7 +230,7 @@ theorem openToFlaggedPre_local (t pb : Nat) : ∀ vs m₁ m₂, vs.length = (ope
     obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
     replace hlen := Nat.succ.inj hlen
   obtain rfl := List.eq_nil_of_length_eq_zero hlen
-  simp only [openToPreparedSig, Sig.bufs, List.mem_cons, List.not_mem_nil,
+  simp only [openToPreparedSig, Proof.Gcm.wide_words, Sig.bufs, List.mem_cons, List.not_mem_nil,
     or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
   have hc := AesGcm.agree_of hb.1
   change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
@@ -271,7 +272,7 @@ theorem openToFlaggedRoundsPost_local (pb : Nat) : ∀ vs m₁ m₂ m' r, vs.len
   obtain ⟨tl, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
   replace hlen := Nat.succ.inj hlen
   obtain rfl := List.eq_nil_of_length_eq_zero hlen
-  simp only [Spec.Gcm.openToPreparedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+  simp only [Spec.Gcm.openToPreparedSig, Proof.Gcm.wide_words, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
     forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
   change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
     ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb]
@@ -324,7 +325,7 @@ theorem openToFlaggedRoundsPostOut_local (pb : Nat) (P : Curry (Spec.Gcm.openToP
   obtain rfl := List.eq_nil_of_length_eq_zero hlen
   have hdl := hP _ _ _ _ _ _ _ _ _ _ _ _ _ hp
   have hdl' : (dl.setWidth pb).toNat ≤ dl.toNat := by rw [BitVec.toNat_setWidth]; exact Nat.mod_le _ _
-  simp only [Spec.Gcm.openToPreparedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+  simp only [Spec.Gcm.openToPreparedSig, Proof.Gcm.wide_words, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
     forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
   change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
     ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb]
@@ -369,7 +370,7 @@ theorem openToFlaggedLeak_local (pb : Nat) : ∀ vs m₁ m₂, vs.length = (Spec
   obtain ⟨tl, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
   replace hlen := Nat.succ.inj hlen
   obtain rfl := List.eq_nil_of_length_eq_zero hlen
-  simp only [Spec.Gcm.openToPreparedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+  simp only [Spec.Gcm.openToPreparedSig, Proof.Gcm.wide_words, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
     forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
   change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
     ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb]
