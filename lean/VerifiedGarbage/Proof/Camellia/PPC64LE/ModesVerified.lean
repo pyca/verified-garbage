@@ -1288,8 +1288,6 @@ def Ready (s : State) (B : Addr) (ws : List Region) (k : Nat × List (BitVec 64)
 
 theorem slots_val : Impl.Camellia.PPC64LE.slots = 414 := rfl
 
-theorem kept_ne : ∀ r ∈ kept, r ∉ rWrites ∧ r ≠ .r12 ∧ r ≠ .r0 ∧ r ≠ .r4 ∧ r ≠ .r6 ∧ r ≠ .r7 := by decide
-
 theorem group4_2 (E : Nat → BitVec 64) (d : BitVec 64 × BitVec 64) :
     Proof.Camellia.group 4 E d 2 =
       (Spec.Camellia.fl (Proof.Camellia.group 3 E d 2).1 (E 24),

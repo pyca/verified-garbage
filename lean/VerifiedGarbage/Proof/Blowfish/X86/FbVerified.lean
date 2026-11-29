@@ -156,8 +156,6 @@ theorem stored_block (m : Mem) (Pa : Addr) (L R : BitVec 32) :
     congr 2; omega_using []
 
 theorem dirCore_total (up : Bool) : (dirCore up).total = 22 := rfl
-theorem dirCore_ka (up : Bool) : (dirCore up).ka = 1 := rfl
-
 theorem crypt_wp (up : Bool) {s : State} {B : BitVec 32} {k : Schedule}
     (hB : s.gpr VG.Impl.Modes.X86.sb = B) (hs : VG.Proof.Modes.X86.ScrIn s B (dirCore up).total)
     (hr : Ready s k) :

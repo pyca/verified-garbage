@@ -218,9 +218,6 @@ theorem tabS_of {S : State → Addr} {s : State} {j : Nat} (hj : frameBytes + 8 
 def tw (vs : List MVar) (v : MVar) : List (BitVec 64) :=
   (tableOf v).fns.map (symsOf (names vs)) ++ (tableOf v).data
 
-theorem tw_length (vs : List MVar) (v : MVar) : (tw vs v).length = 11 := by
-  simp [tw, tableOf, Spec.MdHashTable.dataOf, Spec.HashTable.dataOf]
-
 /-- The words of `v`'s table, one by one: a list whose cells unfold without
 evaluating the words (`tw_eq`). -/
 def twL (vs : List MVar) (v : MVar) : List (BitVec 64) :=

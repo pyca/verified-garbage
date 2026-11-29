@@ -274,8 +274,6 @@ theorem vbyte_joinV (l : Nat → BitVec 128) {e : Nat} (he : e < 16) :
 def pairVec (t0 t1 t2 t3 : BitVec 128) (pair : Nat) : BitVec 128 :=
   joinV fun k => look t0 t1 t2 t3 (tabVec (8 * pair + k))
 
-theorem syms_setV (s : State) (r : VReg) (x : BitVec 128) : (s.setV r x).syms = s.syms := rfl
-
 /-- The registers the lookups use. -/
 def tmps : List VReg := [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7]
 

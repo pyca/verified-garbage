@@ -1030,8 +1030,6 @@ theorem fReg_notin_planes : ∀ k < 4, fReg k ∉ planesRegs := by decide
 theorem consts_notin : c64 ∉ preRegs ∧ c128 ∉ preRegs ∧ c64 ∉ [VReg.v0, mulReg] ∧ c128 ∉ [VReg.v0, mulReg] := by
   decide
 theorem mul_notin_f : mulReg ∉ fRegs := by decide
-theorem bReg_notin_f : ∀ k < 4, bReg k ∉ fRegs := by decide
-
 theorem round_eq (t : Nat) (up : Bool) :
     round t up = subkeys ++ (((List.range 4).map fun k => (op t 0).instr (fReg k) .v0 (bReg k)) ++
       ((List.range 4).flatMap rotl ++ (planes fReg ++ (f t ++ (feistel ++

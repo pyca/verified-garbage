@@ -93,9 +93,6 @@ theorem ctr_stack : stackUse ctrFn.code = 1516 := by
     stackUse, h, X86.frameBytes]
   decide
 
-theorem ctr_stack' :
-    stackUse (Impl.StackScratch.X86.withStackScratchWiped 1496 4 368 Impl.Sm4.X86.ctr32) = 1516 := ctr_stack
-
 theorem ctr_nosp : NoSp ctrFn.code := NoSp.of_all (by unfold ctrFn; lit_decide)
 
 theorem ctr_spSafe : ctrFn.code.all (fun i => !isa.writesSp i) = true :=
