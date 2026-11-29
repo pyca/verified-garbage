@@ -653,11 +653,12 @@ theorem finSqz_ok {rate len : Nat} (hr : rate < 2 ^ 32) (hl : len < 2 ^ 32) (s :
       t.gpr .r8 = BitVec.ofNat 64 len ∧ t.gpr .r9 = s.gpr .r12 ∧
       ∀ r, r ≠ .rsi → r ≠ .rdx → r ≠ .rcx → r ≠ .r8 → r ≠ .r9 → t.gpr r = s.gpr r := by
   apply WP.of_runBlock
-  simp only [finSqzArgs, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, readSrc32,
-    State.setReg32, Option.map_some, RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg,
+  simp only [finSqzArgs, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, readSrc32, execAlu32,
+    BitVec.xor_self, Option.bind_some, RegUpd.gpr_arithFlags, RegUpd.mem_arithFlags, RegUpd.rd_arithFlags,
+    RegUpd.wr_arithFlags, State.setReg32, Option.map_some, RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg,
     RegUpd.wr_setReg, RegUpd.mxcsr_setReg, reduceCtorEq, ite_false, ite_true, Option.some.injEq,
     exists_eq_left', setWidth_ofNat hr, setWidth_ofNat hl]
-  refine ⟨trivial, trivial, trivial, trivial, trivial, by decide, trivial, trivial, trivial,
+  refine ⟨trivial, trivial, rfl, trivial, trivial, by decide, trivial, trivial, trivial,
     fun r h1 h2 h3 h4 h5 => ?_⟩
   simp only [h1, h2, h3, h4, h5, ite_false]
 

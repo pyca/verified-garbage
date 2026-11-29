@@ -27,7 +27,7 @@ jmp 21f
 20:
 .base64 "TIn/SIHHsAEAAA=="
 call {vg_md5_init_core}
-.base64 "TIn/SIHHsAEAAL4AAAAASInaSInpTYn4"
+.base64 "TIn/SIHHsAEAADH2SInaSInpTYn4"
 call {vg_md5_update_scratch}
 .base64 "TIn/SIHHsAEAAEiJ7kyJ+kiBwiACAABMifk="
 call {vg_md5_finalize_scratch}
@@ -35,7 +35,7 @@ call {vg_md5_finalize_scratch}
 21:
 .base64 "TIn/SIHHwAAAAEyJ/kiBxhABAABNifg="
 call {vg_hmac_md5_init_scratch}
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 22:
 .base64 "Qw+2hDfAAAAAQ4iEN2ABAABJg8YBSYP+UA=="
 jne 22b
@@ -44,7 +44,7 @@ call {vg_md5_update_scratch}
 .base64 "TIntTYuvsAAAAEyLZCQIuwEAAABNheQ="
 je 23f
 24:
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 25:
 .base64 "Qw+2hDdgAQAAQ4iEN7ABAABJg8YBSYP+UA=="
 jne 25b
@@ -52,7 +52,7 @@ jne 25b
 call {vg_md5_update_scratch}
 .base64 "TIn/SIHHsAEAAEyJ/kiBxhABAABIiepIg8JETIn5SIHBAAIAAE2J+A=="
 call {vg_hmac_md5_finalize_scratch}
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 26:
 .base64 "Qw+2hDcAAgAAQ4iENxACAABJg8YBSYP+EA=="
 jne 26b
@@ -64,7 +64,7 @@ jmp 28f
 27:
 .base64 "TInh"
 28:
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 29:
 .base64 "Qw+2hDcQAgAAQ4hENQBJg8YBSTnO"
 jne 29b

@@ -39,7 +39,7 @@ vg_pbkdf2_hmac_sha384_shani:
 	call {vg_sha384_init_core}
 	mov rdi, r15
 	add rdi, 880
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15
@@ -61,7 +61,7 @@ vg_pbkdf2_hmac_sha384_shani:
 	add rsi, 496
 	mov r8, r15
 	call {vg_hmac_sha384_init_scratch_shani}
-	mov r14d, 0
+	xor r14d, r14d
 22:
 	movzx eax, BYTE PTR [r15+r14*1+304]
 	mov BYTE PTR [r15+r14*1+688], al
@@ -82,7 +82,7 @@ vg_pbkdf2_hmac_sha384_shani:
 	test r12, r12
 	je 23f
 24:
-	mov r14d, 0
+	xor r14d, r14d
 25:
 	movzx eax, BYTE PTR [r15+r14*1+688]
 	mov BYTE PTR [r15+r14*1+880], al
@@ -111,7 +111,7 @@ vg_pbkdf2_hmac_sha384_shani:
 	add rcx, 1072
 	mov r8, r15
 	call {vg_hmac_sha384_finalize_scratch_shani}
-	mov r14d, 0
+	xor r14d, r14d
 26:
 	movzx eax, BYTE PTR [r15+r14*1+1072]
 	mov BYTE PTR [r15+r14*1+1120], al
@@ -134,7 +134,7 @@ vg_pbkdf2_hmac_sha384_shani:
 27:
 	mov rcx, r12
 28:
-	mov r14d, 0
+	xor r14d, r14d
 29:
 	movzx eax, BYTE PTR [r15+r14*1+1120]
 	mov BYTE PTR [r13+r14*1], al
@@ -279,7 +279,7 @@ vg_pbkdf2_hmac_sha384_avx2:
 	call {vg_sha384_init_core}
 	mov rdi, r15
 	add rdi, 2208
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15
@@ -301,7 +301,7 @@ vg_pbkdf2_hmac_sha384_avx2:
 	add rsi, 1824
 	mov r8, r15
 	call {vg_hmac_sha384_init_scratch_avx2}
-	mov r14d, 0
+	xor r14d, r14d
 22:
 	movzx eax, BYTE PTR [r15+r14*1+1632]
 	mov BYTE PTR [r15+r14*1+2016], al
@@ -322,7 +322,7 @@ vg_pbkdf2_hmac_sha384_avx2:
 	test r12, r12
 	je 23f
 24:
-	mov r14d, 0
+	xor r14d, r14d
 25:
 	movzx eax, BYTE PTR [r15+r14*1+2016]
 	mov BYTE PTR [r15+r14*1+2208], al
@@ -351,7 +351,7 @@ vg_pbkdf2_hmac_sha384_avx2:
 	add rcx, 2400
 	mov r8, r15
 	call {vg_hmac_sha384_finalize_scratch_avx2}
-	mov r14d, 0
+	xor r14d, r14d
 26:
 	movzx eax, BYTE PTR [r15+r14*1+2400]
 	mov BYTE PTR [r15+r14*1+2448], al
@@ -374,7 +374,7 @@ vg_pbkdf2_hmac_sha384_avx2:
 27:
 	mov rcx, r12
 28:
-	mov r14d, 0
+	xor r14d, r14d
 29:
 	movzx eax, BYTE PTR [r15+r14*1+2448]
 	mov BYTE PTR [r13+r14*1], al
@@ -560,7 +560,7 @@ vg_pbkdf2_hmac_sha384:
 	call {vg_sha384_init_core}
 	mov rdi, r15
 	add rdi, 1072
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15
@@ -582,7 +582,7 @@ vg_pbkdf2_hmac_sha384:
 	add rsi, 688
 	mov r8, r15
 	call {vg_hmac_sha384_init_scratch}
-	mov r14d, 0
+	xor r14d, r14d
 22:
 	movzx eax, BYTE PTR [r15+r14*1+496]
 	mov BYTE PTR [r15+r14*1+880], al
@@ -603,7 +603,7 @@ vg_pbkdf2_hmac_sha384:
 	test r12, r12
 	je 23f
 24:
-	mov r14d, 0
+	xor r14d, r14d
 25:
 	movzx eax, BYTE PTR [r15+r14*1+880]
 	mov BYTE PTR [r15+r14*1+1072], al
@@ -632,7 +632,7 @@ vg_pbkdf2_hmac_sha384:
 	add rcx, 1264
 	mov r8, r15
 	call {vg_hmac_sha384_finalize_scratch}
-	mov r14d, 0
+	xor r14d, r14d
 26:
 	movzx eax, BYTE PTR [r15+r14*1+1264]
 	mov BYTE PTR [r15+r14*1+1312], al
@@ -655,7 +655,7 @@ vg_pbkdf2_hmac_sha384:
 27:
 	mov rcx, r12
 28:
-	mov r14d, 0
+	xor r14d, r14d
 29:
 	movzx eax, BYTE PTR [r15+r14*1+1312]
 	mov BYTE PTR [r13+r14*1], al

@@ -128,12 +128,12 @@ theorem next_ok (s : State) : WP isa (.block [.alu .add .rax (.imm 64), .alu .cm
   intro r hr
   simp only [hr, ite_false]
 
-theorem zero_ok (s : State) : WP isa (.block [.mov32 .rax (.imm 0)]) s fun t =>
+theorem zero_ok (s : State) : WP isa (.block [.alu32 .xor .rax (.reg .rax)]) s fun t =>
     t.gpr .rax = 0 ∧ (∀ r, r ≠ .rax → t.gpr r = s.gpr r) ∧
     t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.mxcsr = s.mxcsr ∧ t.xmm = s.xmm := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32,
-    Option.map_some, Option.some.injEq, exists_eq_left']
+    execAlu32, Option.bind_some, BitVec.xor_self, Option.some.injEq, exists_eq_left']
   refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl⟩
   intro r hr
   exact ite_eq_right hr

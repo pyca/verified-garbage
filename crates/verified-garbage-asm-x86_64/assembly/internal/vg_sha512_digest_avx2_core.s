@@ -64,7 +64,7 @@ vg_sha512_digest_avx2_core:
 	movdqu XMMWORD PTR [rbx+176], xmm0
 	mov r10, r12
 	and r10, 127
-	mov r11d, 0
+	xor r11d, r11d
 	mov r9, r10
 	shr r9, 4
 	je 21f

@@ -1,14 +1,14 @@
-// The functions of `src/internal/vg_ffdh_exp_ifma_order.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_ffdh_exp_ifma.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_ffdh_exp_ifma_order:
+vg_ffdh_exp_ifma:
 	mov rax, QWORD PTR [rdi+48]
 	xor rax, 32
 	mov rdx, QWORD PTR [rdi+128]
-	mov rdx, QWORD PTR [rdx+192]
+	mov rdx, QWORD PTR [rdx+168]
 	cmp rdx, 257
 	sbb rcx, rcx
 	add rcx, 1
@@ -17,7 +17,7 @@ vg_ffdh_exp_ifma_order:
 	mov rax, QWORD PTR [rdi+48]
 	xor rax, 48
 	mov rdx, QWORD PTR [rdi+128]
-	mov rdx, QWORD PTR [rdx+192]
+	mov rdx, QWORD PTR [rdx+168]
 	cmp rdx, 385
 	sbb rcx, rcx
 	add rcx, 1
@@ -26,16 +26,16 @@ vg_ffdh_exp_ifma_order:
 	mov rax, QWORD PTR [rdi+48]
 	xor rax, 64
 	mov rdx, QWORD PTR [rdi+128]
-	mov rdx, QWORD PTR [rdx+192]
+	mov rdx, QWORD PTR [rdx+168]
 	cmp rdx, 513
 	sbb rcx, rcx
 	add rcx, 1
 	or rax, rcx
 	je 24f
 	mov rax, QWORD PTR [rdi+128]
-	mov rdx, QWORD PTR [rax+184]
+	mov rdx, QWORD PTR [rax+160]
 	mov QWORD PTR [rdi+136], rdx
-	mov rdx, QWORD PTR [rax+192]
+	mov rdx, QWORD PTR [rax+168]
 	mov QWORD PTR [rdi+144], rdx
 	xor edx, edx
 	mov QWORD PTR [rdi+152], rdx
@@ -171,7 +171,7 @@ vg_ffdh_exp_ifma_order:
 24:
 	mov r8, QWORD PTR [rdi+240]
 	mov rdx, QWORD PTR [rdi+128]
-	mov rcx, QWORD PTR [rdx+192]
+	mov rcx, QWORD PTR [rdx+168]
 	add rcx, rcx
 	mov edx, 1024
 	sub rdx, rcx
@@ -318,8 +318,8 @@ vg_ffdh_exp_ifma_order:
 	mov QWORD PTR [r11+13328], rax
 	mov QWORD PTR [r11+13336], rax
 	mov rax, QWORD PTR [rdi+128]
-	mov rsi, QWORD PTR [rax+184]
-	mov rcx, QWORD PTR [rax+192]
+	mov rsi, QWORD PTR [rax+160]
+	mov rcx, QWORD PTR [rax+168]
 	add r11, 13344
 	sub r11, rcx
 218:
@@ -657,7 +657,7 @@ vg_ffdh_exp_ifma_order:
 22:
 	mov r8, QWORD PTR [rdi+240]
 	mov rdx, QWORD PTR [rdi+128]
-	mov rcx, QWORD PTR [rdx+192]
+	mov rcx, QWORD PTR [rdx+168]
 	add rcx, rcx
 	mov edx, 768
 	sub rdx, rcx
@@ -788,8 +788,8 @@ vg_ffdh_exp_ifma_order:
 	mov QWORD PTR [r11+10000], rax
 	mov QWORD PTR [r11+10008], rax
 	mov rax, QWORD PTR [rdi+128]
-	mov rsi, QWORD PTR [rax+184]
-	mov rcx, QWORD PTR [rax+192]
+	mov rsi, QWORD PTR [rax+160]
+	mov rcx, QWORD PTR [rax+168]
 	add r11, 10016
 	sub r11, rcx
 238:
@@ -1077,7 +1077,7 @@ vg_ffdh_exp_ifma_order:
 20:
 	mov r8, QWORD PTR [rdi+240]
 	mov rdx, QWORD PTR [rdi+128]
-	mov rcx, QWORD PTR [rdx+192]
+	mov rcx, QWORD PTR [rdx+168]
 	add rcx, rcx
 	mov edx, 512
 	sub rdx, rcx
@@ -1192,8 +1192,8 @@ vg_ffdh_exp_ifma_order:
 	mov QWORD PTR [r11+6672], rax
 	mov QWORD PTR [r11+6680], rax
 	mov rax, QWORD PTR [rdi+128]
-	mov rsi, QWORD PTR [rax+184]
-	mov rcx, QWORD PTR [rax+192]
+	mov rsi, QWORD PTR [rax+160]
+	mov rcx, QWORD PTR [rax+168]
 	add r11, 6688
 	sub r11, rcx
 258:

@@ -37,9 +37,8 @@ open VG VG.X86_64 VG.X86_64.Scrub VG.Impl.Scrub.X86_64 VG.Proof.Bignum.X86_64
 abbrev arith := Variants.MillerRabin.X86_64.Adx.variant
 abbrev ifma := Variants.FfdhExp.X86_64.ifma
 
--- The unrolled exponentiations, which the codes below contain: evaluated once.
+-- The unrolled exponentiation, which the codes below contain: evaluated once.
 materialize_code expX := Impl.Ffdh.X86_64.IfmaShared.expCall arith.mm Impl.Ffdh.X86_64.Domain.sX Impl.Ffdh.X86_64.Domain.sXl
-materialize_code expE := Impl.Ffdh.X86_64.IfmaShared.expCall arith.mm Impl.Ffdh.X86_64.Domain.sEp Impl.Ffdh.X86_64.Domain.sEl
 materialize_code exchangeL := Impl.Ffdh.X86_64.IfmaShared.exchangeCode arith.mm
 materialize_code privateL := Impl.Ffdh.X86_64.IfmaShared.privateCode arith.mm
 materialize_code deriveL := Impl.Ffdh.X86_64.IfmaShared.deriveCode arith.mm

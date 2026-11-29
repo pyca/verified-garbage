@@ -15,7 +15,7 @@ pub(crate) unsafe extern "sysv64" fn vg_hmac_md5_init_scratch() {
 call {vg_md5_init_core}
 .base64 "TInn"
 call {vg_md5_init_core}
-.base64 "SLg2NjY2NjY2NmZID27AZg9swPMPf0MQ8w9/QyDzD39DMPMPf0NAQb4AAAAATInpSMHpBEiFyQ=="
+.base64 "SLg2NjY2NjY2NmZID27AZg9swPMPf0MQ8w9/QyDzD39DMPMPf0NARTH2TInpSMHpBEiFyQ=="
 je 20f
 21:
 .base64 "80IPb0w1AGYP78hNifJJg+Iw80IPf0wTEEmDxhBIg+kB"

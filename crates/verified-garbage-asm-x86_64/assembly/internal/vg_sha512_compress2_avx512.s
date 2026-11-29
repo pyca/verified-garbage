@@ -28,7 +28,7 @@ vg_sha512_compress2_avx512:
 	vpunpcklqdq xmm6, xmm8, xmm9
 	vpunpckhqdq xmm7, xmm8, xmm9
 	lea rax, {VG_SHA512_K2}
-	mov r9, 0
+	xor r9d, r9d
 	vmovdqu xmm12, XMMWORD PTR [rsi]
 	vmovdqu xmm13, XMMWORD PTR [rcx]
 	vinserti128 ymm12, ymm12, xmm13, 1

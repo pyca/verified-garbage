@@ -15,7 +15,7 @@ pub(crate) unsafe extern "sysv64" fn vg_hmac_sha512_224_init_scratch_avx512() {
 call {vg_sha512_224_init_core}
 .base64 "TInn"
 call {vg_sha512_224_init_core}
-.base64 "SLg2NjY2NjY2NmZID27AZg9swPMPf0NA8w9/Q1DzD39DYPMPf0Nw8w9/g4AAAADzD3+DkAAAAPMPf4OgAAAA8w9/g7AAAABBvgAAAABMielIwekESIXJ"
+.base64 "SLg2NjY2NjY2NmZID27AZg9swPMPf0NA8w9/Q1DzD39DYPMPf0Nw8w9/g4AAAADzD3+DkAAAAPMPf4OgAAAA8w9/g7AAAABFMfZMielIwekESIXJ"
 je 20f
 21:
 .base64 "80IPb0w1AGYP78hNifJJg+Jw80IPf0wTQEmDxhBIg+kB"

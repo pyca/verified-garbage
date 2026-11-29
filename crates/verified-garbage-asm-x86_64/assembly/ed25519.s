@@ -205,7 +205,7 @@ vg_ed25519_sign_expanded_shani_ifma:
 	mov rdi, QWORD PTR [rsp+200]
 	call {vg_sha512_init_core}
 	mov rdi, QWORD PTR [rsp+200]
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rsp
 	add rdx, 32
 	mov ecx, 32
@@ -683,7 +683,7 @@ vg_ed25519_sign_expanded_shani_adx:
 	mov rdi, QWORD PTR [rsp+200]
 	call {vg_sha512_init_core}
 	mov rdi, QWORD PTR [rsp+200]
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rsp
 	add rdx, 32
 	mov ecx, 32
@@ -1161,7 +1161,7 @@ vg_ed25519_sign_expanded_shani:
 	mov rdi, QWORD PTR [rsp+200]
 	call {vg_sha512_init_core}
 	mov rdi, QWORD PTR [rsp+200]
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rsp
 	add rdx, 32
 	mov ecx, 32
@@ -1639,7 +1639,7 @@ vg_ed25519_sign_expanded_avx2_ifma:
 	mov rdi, QWORD PTR [rsp+200]
 	call {vg_sha512_init_core}
 	mov rdi, QWORD PTR [rsp+200]
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rsp
 	add rdx, 32
 	mov ecx, 32
@@ -2117,7 +2117,7 @@ vg_ed25519_sign_expanded_avx2_adx:
 	mov rdi, QWORD PTR [rsp+200]
 	call {vg_sha512_init_core}
 	mov rdi, QWORD PTR [rsp+200]
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rsp
 	add rdx, 32
 	mov ecx, 32
@@ -2595,7 +2595,7 @@ vg_ed25519_sign_expanded_avx2:
 	mov rdi, QWORD PTR [rsp+200]
 	call {vg_sha512_init_core}
 	mov rdi, QWORD PTR [rsp+200]
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rsp
 	add rdx, 32
 	mov ecx, 32
@@ -3073,7 +3073,7 @@ vg_ed25519_sign_expanded_ifma:
 	mov rdi, QWORD PTR [rsp+200]
 	call {vg_sha512_init_core}
 	mov rdi, QWORD PTR [rsp+200]
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rsp
 	add rdx, 32
 	mov ecx, 32
@@ -3556,7 +3556,7 @@ vg_ed25519_sign_expanded_adx:
 	mov rdi, QWORD PTR [rsp+200]
 	call {vg_sha512_init_core}
 	mov rdi, QWORD PTR [rsp+200]
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rsp
 	add rdx, 32
 	mov ecx, 32
@@ -4039,7 +4039,7 @@ vg_ed25519_sign_expanded:
 	mov rdi, QWORD PTR [rsp+200]
 	call {vg_sha512_init_core}
 	mov rdi, QWORD PTR [rsp+200]
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rsp
 	add rdx, 32
 	mov ecx, 32

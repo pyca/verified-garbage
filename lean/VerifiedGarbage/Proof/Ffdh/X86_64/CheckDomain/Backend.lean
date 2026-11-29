@@ -29,7 +29,7 @@ open VG VG.X86_64 VG.Proof.Bignum.X86_64 VG.Proof.MillerRabin.X86_64 VG.Proof.Ff
 
 theorem domainInline_verified (v : RoundImpl) (e : ExpImpl) : Verified target (domainInline v e)
     (Spec.Ffdh.checkDomainContract abi) := by
-  have h := cd_verified v.mont (e.E v.mont) (R2Impl.words v.mont) (e.ctE v.mont)
+  have h := cd_verified v.mont (e.E v.mont) (R2Impl.words v.mont) (e.ctX v.mont)
   rw [e.code_eq] at h
   exact h (domainInline_ctl v e)
 

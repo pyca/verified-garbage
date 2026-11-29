@@ -27,7 +27,7 @@ vg_x25519:
 	mov QWORD PTR [rdi+168], r9
 	mov QWORD PTR [rdi+176], r10
 	mov QWORD PTR [rdi+184], r11
-	mov eax, 0
+	xor eax, eax
 	mov edx, 1
 	mov QWORD PTR [rdi+96], rdx
 	mov QWORD PTR [rdi+104], rax
@@ -42,7 +42,7 @@ vg_x25519:
 	mov QWORD PTR [rdi+208], rax
 	mov QWORD PTR [rdi+216], rax
 	mov QWORD PTR [rdi+640], rax
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rsi+rbx*1]
 	mov rdx, rax
@@ -79,14 +79,14 @@ vg_x25519:
 	add rbx, 1
 	cmp rbx, 32
 	jne 20b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rdi+768], al
 	mov BYTE PTR [rdi+769], al
 	mov BYTE PTR [rdi+770], al
 	mov eax, 1
 	mov BYTE PTR [rdi+1022], al
 	mov rsi, r12
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rdi+1023], al
 	mov ebx, 252
 21:
@@ -1869,7 +1869,7 @@ vg_x25519:
 	sub rbx, 1
 	jne 22b
 	mov rdx, QWORD PTR [rdi+640]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	mov r8, QWORD PTR [rdi+96]
 	mov r9, QWORD PTR [rdi+104]
@@ -2075,7 +2075,7 @@ vg_x25519:
 	shr rax, 63
 	movabs rdx, 9223372036854775807
 	and r11, rdx
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	and rcx, 19
 	add r8, rcx
@@ -2093,7 +2093,7 @@ vg_x25519:
 	mov rax, r15
 	shr rax, 63
 	and r15, rdx
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	xor r12, r8
 	and r12, rcx

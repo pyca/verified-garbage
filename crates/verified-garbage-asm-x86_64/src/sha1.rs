@@ -62,11 +62,11 @@ je 27f
 .base64 "RA+2TQBBuj8AAABNOdVND0LVRohMExRIg8UBSYPFAUiD6AE="
 jne 28b
 27:
-.base64 "Qb4AAAAASYP9QA=="
+.base64 "RTH2SYP9QA=="
 je 29f
 jmp 210f
 29:
-.base64 "SIneSIPGFEG9AAAAAEG+AQAAAA=="
+.base64 "SIneSIPGFEUx7UG+AQAAAA=="
 210:
 jmp 22f
 21:
@@ -90,11 +90,11 @@ je 217f
 .base64 "RA+2TQBBuj8AAABNOdVND0LVRohMExRIg8UBSYPFAUiD6AE="
 jne 218b
 217:
-.base64 "Qb4AAAAASYP9QA=="
+.base64 "RTH2SYP9QA=="
 je 219f
 jmp 220f
 219:
-.base64 "SIneSIPGFEG9AAAAAEG+AQAAAA=="
+.base64 "SIneSIPGFEUx7UG+AQAAAA=="
 220:
 jmp 212f
 211:
@@ -137,7 +137,7 @@ pub const VG_SHA1_FINALIZE_SHANI_FEATURES: verified_garbage_cpu::Features = veri
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha1_finalize_shani(state: *mut [u8; 84], count: u64, out: *mut [u8; 20]) {
     core::arch::naked_asm!(
-        r#".base64 "SI1kJMhIieFIg8EISIkZSIlpCEyJYRBMiWkYTIlxIEyJeShIiftJic9IidVJifRJifVJg+U/QbmAAAAAQb4AAAAASYP9OA=="
+        r#".base64 "SI1kJMhIieFIg8EISIkZSIlpCEyJYRBMiWkYTIlxIEyJeShIiftJic9IidVJifRJifVJg+U/QbmAAAAARTH2SYP9OA=="
 jae 20f
 jmp 21f
 20:
@@ -152,7 +152,7 @@ jmp 26f
 25:
 .base64 "uDgAAAA="
 26:
-.base64 "QbkAAAAATCnoSIP4CA=="
+.base64 "RTHJTCnoSIP4CA=="
 jb 27f
 28:
 .base64 "Qbo4AAAATTnVTQ9C1U6JTBMUSYPFCEiD6AhIg/gI"
@@ -188,7 +188,7 @@ jmp 216f
 24:
 .base64 "SIneSIPGFEiJ37oBAAAATIn5"
 call {vg_sha1_compress_shani}
-.base64 "SIn7SYnPQb0AAAAAQbkAAAAASYPuAQ=="
+.base64 "SIn7SYnPRTHtRTHJSYPuAQ=="
 je 22b
 .base64 "iwMPyIlFAItDBA/IiUUEi0MID8iJRQiLQwwPyIlFDItDEA/IiUUQSYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIjWQkOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0iNZCT4SI1kJMhIjWQkOEiNZCQIMcAxyTHSMfYx/0UxwEUxyUUx0kUx28M="
 .p2align 6"#,
@@ -221,7 +221,7 @@ je 20f
 call {vg_sha1_compress_shani}
 .base64 "SIn7SYnPTInwSMHgBkkBxQ=="
 20:
-.base64 "Zg/vwPMPf0MU8w9/QyTzD39DNPMPf0NETYniSYPiP0G7AAAAAE2J0UnB6QQ="
+.base64 "Zg/vwPMPf0MU8w9/QyTzD39DNPMPf0NETYniSYPiP0Ux202J0UnB6QQ="
 je 21f
 22:
 .base64 "80EPb00AuTAAAABJOctJD0LL8w9/TAsUSYPFEEmDwxBJg+kB"
@@ -309,11 +309,11 @@ je 27f
 .base64 "RA+2TQBBuj8AAABNOdVND0LVRohMExRIg8UBSYPFAUiD6AE="
 jne 28b
 27:
-.base64 "Qb4AAAAASYP9QA=="
+.base64 "RTH2SYP9QA=="
 je 29f
 jmp 210f
 29:
-.base64 "SIneSIPGFEG9AAAAAEG+AQAAAA=="
+.base64 "SIneSIPGFEUx7UG+AQAAAA=="
 210:
 jmp 22f
 21:
@@ -337,11 +337,11 @@ je 217f
 .base64 "RA+2TQBBuj8AAABNOdVND0LVRohMExRIg8UBSYPFAUiD6AE="
 jne 218b
 217:
-.base64 "Qb4AAAAASYP9QA=="
+.base64 "RTH2SYP9QA=="
 je 219f
 jmp 220f
 219:
-.base64 "SIneSIPGFEG9AAAAAEG+AQAAAA=="
+.base64 "SIneSIPGFEUx7UG+AQAAAA=="
 220:
 jmp 212f
 211:
@@ -384,7 +384,7 @@ pub const VG_SHA1_FINALIZE_AVX_BMI_FEATURES: verified_garbage_cpu::Features = ve
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha1_finalize_avx_bmi(state: *mut [u8; 84], count: u64, out: *mut [u8; 20]) {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJFj///9IieFIg8EISIlZcEiJaXhMiaGAAAAATImpiAAAAEyJsZAAAABMibmYAAAASIn7SYnPSInVSYn0SYn1SYPlP0G5gAAAAEG+AAAAAEmD/Tg="
+        r#".base64 "SI2kJFj///9IieFIg8EISIlZcEiJaXhMiaGAAAAATImpiAAAAEyJsZAAAABMibmYAAAASIn7SYnPSInVSYn0SYn1SYPlP0G5gAAAAEUx9kmD/Tg="
 jae 20f
 jmp 21f
 20:
@@ -399,7 +399,7 @@ jmp 26f
 25:
 .base64 "uDgAAAA="
 26:
-.base64 "QbkAAAAATCnoSIP4CA=="
+.base64 "RTHJTCnoSIP4CA=="
 jb 27f
 28:
 .base64 "Qbo4AAAATTnVTQ9C1U6JTBMUSYPFCEiD6AhIg/gI"
@@ -435,7 +435,7 @@ jmp 216f
 24:
 .base64 "SIneSIPGFEiJ37oBAAAATIn5"
 call {vg_sha1_compress_avx_bmi}
-.base64 "SIn7SYnPQb0AAAAAQbkAAAAASYPuAQ=="
+.base64 "SIn7SYnPRTHtRTHJSYPuAQ=="
 je 22b
 .base64 "iwMPyIlFAItDBA/IiUUEi0MID8iJRQiLQwwPyIlFDItDEA/IiUUQSYtfcEmLb3hNi6eAAAAATYuviAAAAE2Lt5AAAABNi7+YAAAASI2kJKgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EiNpCRY////xf5/RCQ4xf5/RCQY8w9/RCQISI2kJKgAAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
@@ -468,7 +468,7 @@ je 20f
 call {vg_sha1_compress_avx_bmi}
 .base64 "SIn7SYnPTInwSMHgBkkBxQ=="
 20:
-.base64 "Zg/vwPMPf0MU8w9/QyTzD39DNPMPf0NETYniSYPiP0G7AAAAAE2J0UnB6QQ="
+.base64 "Zg/vwPMPf0MU8w9/QyTzD39DNPMPf0NETYniSYPiP0Ux202J0UnB6QQ="
 je 21f
 22:
 .base64 "80EPb00AuTAAAABJOctJD0LL8w9/TAsUSYPFEEmDwxBJg+kB"
@@ -552,11 +552,11 @@ je 27f
 .base64 "RA+2TQBBuj8AAABNOdVND0LVRohMExRIg8UBSYPFAUiD6AE="
 jne 28b
 27:
-.base64 "Qb4AAAAASYP9QA=="
+.base64 "RTH2SYP9QA=="
 je 29f
 jmp 210f
 29:
-.base64 "SIneSIPGFEG9AAAAAEG+AQAAAA=="
+.base64 "SIneSIPGFEUx7UG+AQAAAA=="
 210:
 jmp 22f
 21:
@@ -580,11 +580,11 @@ je 217f
 .base64 "RA+2TQBBuj8AAABNOdVND0LVRohMExRIg8UBSYPFAUiD6AE="
 jne 218b
 217:
-.base64 "Qb4AAAAASYP9QA=="
+.base64 "RTH2SYP9QA=="
 je 219f
 jmp 220f
 219:
-.base64 "SIneSIPGFEG9AAAAAEG+AQAAAA=="
+.base64 "SIneSIPGFEUx7UG+AQAAAA=="
 220:
 jmp 212f
 211:
@@ -623,7 +623,7 @@ jne 20b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha1_finalize(state: *mut [u8; 84], count: u64, out: *mut [u8; 20]) {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJFj///9IieFIg8EISIlZcEiJaXhMiaGAAAAATImpiAAAAEyJsZAAAABMibmYAAAASIn7SYnPSInVSYn0SYn1SYPlP0G5gAAAAEG+AAAAAEmD/Tg="
+        r#".base64 "SI2kJFj///9IieFIg8EISIlZcEiJaXhMiaGAAAAATImpiAAAAEyJsZAAAABMibmYAAAASIn7SYnPSInVSYn0SYn1SYPlP0G5gAAAAEUx9kmD/Tg="
 jae 20f
 jmp 21f
 20:
@@ -638,7 +638,7 @@ jmp 26f
 25:
 .base64 "uDgAAAA="
 26:
-.base64 "QbkAAAAATCnoSIP4CA=="
+.base64 "RTHJTCnoSIP4CA=="
 jb 27f
 28:
 .base64 "Qbo4AAAATTnVTQ9C1U6JTBMUSYPFCEiD6AhIg/gI"
@@ -674,7 +674,7 @@ jmp 216f
 24:
 .base64 "SIneSIPGFEiJ37oBAAAATIn5"
 call {vg_sha1_compress}
-.base64 "SIn7SYnPQb0AAAAAQbkAAAAASYPuAQ=="
+.base64 "SIn7SYnPRTHtRTHJSYPuAQ=="
 je 22b
 .base64 "iwMPyIlFAItDBA/IiUUEi0MID8iJRQiLQwwPyIlFDItDEA/IiUUQSYtfcEmLb3hNi6eAAAAATYuviAAAAE2Lt5AAAABNi7+YAAAASI2kJKgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EiNpCRY////8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISI2kJKgAAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
@@ -703,7 +703,7 @@ je 20f
 call {vg_sha1_compress}
 .base64 "SIn7SYnPTInwSMHgBkkBxQ=="
 20:
-.base64 "Zg/vwPMPf0MU8w9/QyTzD39DNPMPf0NETYniSYPiP0G7AAAAAE2J0UnB6QQ="
+.base64 "Zg/vwPMPf0MU8w9/QyTzD39DNPMPf0NETYniSYPiP0Ux202J0UnB6QQ="
 je 21f
 22:
 .base64 "80EPb00AuTAAAABJOctJD0LL8w9/TAsUSYPFEEmDwxBJg+kB"

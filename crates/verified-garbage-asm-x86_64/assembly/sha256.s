@@ -103,7 +103,7 @@ vg_sha224_finalize_shani:
 	mov r13, rsi
 	and r13, 63
 	mov r9d, 128
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 56
 	jae 20f
 	jmp 21f
@@ -126,7 +126,7 @@ vg_sha224_finalize_shani:
 25:
 	mov eax, 56
 26:
-	mov r9d, 0
+	xor r9d, r9d
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
@@ -200,8 +200,8 @@ vg_sha224_finalize_shani:
 	call {vg_sha256_compress_shani}
 	mov rbx, rdi
 	mov r15, rcx
-	mov r13d, 0
-	mov r9d, 0
+	xor r13d, r13d
+	xor r9d, r9d
 	sub r14, 1
 	je 22b
 	mov eax, DWORD PTR [rbx]
@@ -316,7 +316,7 @@ vg_sha224_digest_shani:
 	movdqu XMMWORD PTR [rbx+80], xmm0
 	mov r10, r12
 	and r10, 63
-	mov r11d, 0
+	xor r11d, r11d
 	mov r9, r10
 	shr r9, 4
 	je 21f
@@ -526,7 +526,7 @@ vg_sha224_finalize_avx2:
 	mov r13, rsi
 	and r13, 63
 	mov r9d, 128
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 56
 	jae 20f
 	jmp 21f
@@ -549,7 +549,7 @@ vg_sha224_finalize_avx2:
 25:
 	mov eax, 56
 26:
-	mov r9d, 0
+	xor r9d, r9d
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
@@ -623,8 +623,8 @@ vg_sha224_finalize_avx2:
 	call {vg_sha256_compress_avx2}
 	mov rbx, rdi
 	mov r15, rcx
-	mov r13d, 0
-	mov r9d, 0
+	xor r13d, r13d
+	xor r9d, r9d
 	sub r14, 1
 	je 22b
 	mov eax, DWORD PTR [rbx]
@@ -756,7 +756,7 @@ vg_sha224_digest_avx2:
 	movdqu XMMWORD PTR [rbx+80], xmm0
 	mov r10, r12
 	and r10, 63
-	mov r11d, 0
+	xor r11d, r11d
 	mov r9, r10
 	shr r9, 4
 	je 21f
@@ -983,7 +983,7 @@ vg_sha224_finalize:
 	mov r13, rsi
 	and r13, 63
 	mov r9d, 128
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 56
 	jae 20f
 	jmp 21f
@@ -1006,7 +1006,7 @@ vg_sha224_finalize:
 25:
 	mov eax, 56
 26:
-	mov r9d, 0
+	xor r9d, r9d
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
@@ -1080,8 +1080,8 @@ vg_sha224_finalize:
 	call {vg_sha256_compress}
 	mov rbx, rdi
 	mov r15, rcx
-	mov r13d, 0
-	mov r9d, 0
+	xor r13d, r13d
+	xor r9d, r9d
 	sub r14, 1
 	je 22b
 	mov eax, DWORD PTR [rbx]
@@ -1201,7 +1201,7 @@ vg_sha224_digest:
 	movdqu XMMWORD PTR [rbx+80], xmm0
 	mov r10, r12
 	and r10, 63
-	mov r11d, 0
+	xor r11d, r11d
 	mov r9, r10
 	shr r9, 4
 	je 21f
@@ -1454,14 +1454,14 @@ vg_sha256_update_shani:
 	sub rax, 1
 	jne 28b
 27:
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 64
 	je 29f
 	jmp 210f
 29:
 	mov rsi, rbx
 	add rsi, 32
-	mov r13d, 0
+	xor r13d, r13d
 	mov r14d, 1
 210:
 	jmp 22f
@@ -1504,14 +1504,14 @@ vg_sha256_update_shani:
 	sub rax, 1
 	jne 218b
 217:
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 64
 	je 219f
 	jmp 220f
 219:
 	mov rsi, rbx
 	add rsi, 32
-	mov r13d, 0
+	xor r13d, r13d
 	mov r14d, 1
 220:
 	jmp 212f
@@ -1595,7 +1595,7 @@ vg_sha256_finalize_shani:
 	mov r13, rsi
 	and r13, 63
 	mov r9d, 128
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 56
 	jae 20f
 	jmp 21f
@@ -1618,7 +1618,7 @@ vg_sha256_finalize_shani:
 25:
 	mov eax, 56
 26:
-	mov r9d, 0
+	xor r9d, r9d
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
@@ -1692,8 +1692,8 @@ vg_sha256_finalize_shani:
 	call {vg_sha256_compress_shani}
 	mov rbx, rdi
 	mov r15, rcx
-	mov r13d, 0
-	mov r9d, 0
+	xor r13d, r13d
+	xor r9d, r9d
 	sub r14, 1
 	je 22b
 	mov eax, DWORD PTR [rbx]
@@ -1811,7 +1811,7 @@ vg_sha256_digest_shani:
 	movdqu XMMWORD PTR [rbx+80], xmm0
 	mov r10, r12
 	and r10, 63
-	mov r11d, 0
+	xor r11d, r11d
 	mov r9, r10
 	shr r9, 4
 	je 21f
@@ -2062,14 +2062,14 @@ vg_sha256_update_avx2:
 	sub rax, 1
 	jne 28b
 27:
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 64
 	je 29f
 	jmp 210f
 29:
 	mov rsi, rbx
 	add rsi, 32
-	mov r13d, 0
+	xor r13d, r13d
 	mov r14d, 1
 210:
 	jmp 22f
@@ -2112,14 +2112,14 @@ vg_sha256_update_avx2:
 	sub rax, 1
 	jne 218b
 217:
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 64
 	je 219f
 	jmp 220f
 219:
 	mov rsi, rbx
 	add rsi, 32
-	mov r13d, 0
+	xor r13d, r13d
 	mov r14d, 1
 220:
 	jmp 212f
@@ -2220,7 +2220,7 @@ vg_sha256_finalize_avx2:
 	mov r13, rsi
 	and r13, 63
 	mov r9d, 128
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 56
 	jae 20f
 	jmp 21f
@@ -2243,7 +2243,7 @@ vg_sha256_finalize_avx2:
 25:
 	mov eax, 56
 26:
-	mov r9d, 0
+	xor r9d, r9d
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
@@ -2317,8 +2317,8 @@ vg_sha256_finalize_avx2:
 	call {vg_sha256_compress_avx2}
 	mov rbx, rdi
 	mov r15, rcx
-	mov r13d, 0
-	mov r9d, 0
+	xor r13d, r13d
+	xor r9d, r9d
 	sub r14, 1
 	je 22b
 	mov eax, DWORD PTR [rbx]
@@ -2453,7 +2453,7 @@ vg_sha256_digest_avx2:
 	movdqu XMMWORD PTR [rbx+80], xmm0
 	mov r10, r12
 	and r10, 63
-	mov r11d, 0
+	xor r11d, r11d
 	mov r9, r10
 	shr r9, 4
 	je 21f
@@ -2721,14 +2721,14 @@ vg_sha256_update:
 	sub rax, 1
 	jne 28b
 27:
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 64
 	je 29f
 	jmp 210f
 29:
 	mov rsi, rbx
 	add rsi, 32
-	mov r13d, 0
+	xor r13d, r13d
 	mov r14d, 1
 210:
 	jmp 22f
@@ -2771,14 +2771,14 @@ vg_sha256_update:
 	sub rax, 1
 	jne 218b
 217:
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 64
 	je 219f
 	jmp 220f
 219:
 	mov rsi, rbx
 	add rsi, 32
-	mov r13d, 0
+	xor r13d, r13d
 	mov r14d, 1
 220:
 	jmp 212f
@@ -2867,7 +2867,7 @@ vg_sha256_finalize:
 	mov r13, rsi
 	and r13, 63
 	mov r9d, 128
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 56
 	jae 20f
 	jmp 21f
@@ -2890,7 +2890,7 @@ vg_sha256_finalize:
 25:
 	mov eax, 56
 26:
-	mov r9d, 0
+	xor r9d, r9d
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
@@ -2964,8 +2964,8 @@ vg_sha256_finalize:
 	call {vg_sha256_compress}
 	mov rbx, rdi
 	mov r15, rcx
-	mov r13d, 0
-	mov r9d, 0
+	xor r13d, r13d
+	xor r9d, r9d
 	sub r14, 1
 	je 22b
 	mov eax, DWORD PTR [rbx]
@@ -3088,7 +3088,7 @@ vg_sha256_digest:
 	movdqu XMMWORD PTR [rbx+80], xmm0
 	mov r10, r12
 	and r10, 63
-	mov r11d, 0
+	xor r11d, r11d
 	mov r9, r10
 	shr r9, 4
 	je 21f

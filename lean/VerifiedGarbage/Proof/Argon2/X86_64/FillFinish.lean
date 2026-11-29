@@ -577,13 +577,14 @@ theorem setup_ok (s : State) (read : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 
       t.gpr .rdi = matrix s ∧ t.gpr .rbx = 0 ∧ Divide.Keeps [.rdi, .rbx] s t := by
   apply WP.of_runBlock
   simp only [Impl.Argon2.X86_64.ReductionInit.setup, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
+    readSrc32, execAlu32, BitVec.xor_self, State.setReg32, Option.bind_some,
     State.load64, ea_at, read, ite_true, Option.map_some, Option.some.injEq, exists_eq_left',
-    RegUpd.gpr_setReg, reduceCtorEq, ite_false]
+    RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, reduceCtorEq, ite_false]
   refine ⟨rfl, rfl, ?_⟩
   constructor
   · intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [RegUpd.gpr_setReg, hr.1, hr.2, ite_false]
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2, ite_false]
   all_goals rfl
 
 structure Prepared (s t : State) (p : Params) (memory : Array Block) : Prop where
@@ -1196,7 +1197,7 @@ structure Prepared (s t : State) (p : Params) (pass slice : Nat) : Prop where
 
 theorem setup_ok (s : State) (p : Params) (pass slice : Nat) (h : Ready p pass slice s) :
     WP isa (.block Impl.Argon2.X86_64.FillSlice.setup) s (Prepared s · p pass slice) := by
-  refine (SegmentSetup.register_ok s .rbx 0).mono ?_
+  refine (SegmentSetup.register_zero s .rbx).mono ?_
   rintro t ⟨laneWord, keeps⟩
   obtain ⟨lane, header⟩ := h.header
   obtain ⟨old, words⟩ := header.words
@@ -1435,7 +1436,7 @@ structure Prepared (s t : State) (p : Params) (pass : Nat) : Prop where
 
 theorem setup_ok (s : State) (p : Params) (pass : Nat) (h : Ready p pass s) :
     WP isa (.block Impl.Argon2.X86_64.FillIteration.setup) s (Prepared s · p pass) := by
-  refine (SegmentSetup.register_ok s .r14 0).mono ?_
+  refine (SegmentSetup.register_zero s .r14).mono ?_
   rintro t ⟨sliceWord, keeps⟩
   obtain ⟨lane, slice, header⟩ := h.header
   obtain ⟨old, words⟩ := header.words

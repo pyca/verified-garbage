@@ -561,7 +561,7 @@ vg_hkdf_expand:
 	mov r12, r8
 	mov r13, r9
 	mov r14d, 1
-	mov r15d, 0
+	xor r15d, r15d
 	test r12, r12
 	jne 20f
 	jmp 21f
@@ -637,7 +637,7 @@ vg_hkdf_expand:
 23:
 	mov rax, r12
 24:
-	mov r8d, 0
+	xor r8d, r8d
 25:
 	movzx edx, BYTE PTR [rsp+r8*1+256]
 	mov BYTE PTR [rbp+r8*1], dl

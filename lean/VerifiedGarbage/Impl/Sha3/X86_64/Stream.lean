@@ -86,7 +86,7 @@ def absorbByte : List Instr :=
 def absorbBody : Prog isa :=
   .seq (.block wordTest)
   (.seq (.ite .e (.block absorbWord) (.block absorbByte))
-    (.seq (.ite .e (.seq (.block [.mov32 .r12 (.imm 0)]) permuteAt) (.block []))
+    (.seq (.ite .e (.seq (.block [.alu32 .xor .r12 (.reg .r12)]) permuteAt) (.block []))
       (.block [.alu .test .r14 (.reg .r14)])))
 
 def absorb : Prog isa :=
@@ -122,7 +122,7 @@ def squeezeByte : List Instr :=
 
 def squeezeBody : Prog isa :=
   .seq (.block [.alu .cmp .r12 (.reg .rbp)])
-  (.seq (.ite .e (.seq (.block [.mov32 .r12 (.imm 0)]) permuteAt) (.block []))
+  (.seq (.ite .e (.seq (.block [.alu32 .xor .r12 (.reg .r12)]) permuteAt) (.block []))
     (.seq (.block wordTest) (.ite .e (.block squeezeWord) (.block squeezeByte))))
 
 def squeeze : Prog isa :=

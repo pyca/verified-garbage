@@ -39,7 +39,7 @@ vg_pbkdf2_hmac_sha1_shani:
 	call {vg_sha1_init_core}
 	mov rdi, r15
 	add rdi, 452
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15
@@ -61,7 +61,7 @@ vg_pbkdf2_hmac_sha1_shani:
 	add rsi, 284
 	mov r8, r15
 	call {vg_hmac_sha1_init_scratch_shani}
-	mov r14d, 0
+	xor r14d, r14d
 22:
 	movzx eax, BYTE PTR [r15+r14*1+200]
 	mov BYTE PTR [r15+r14*1+368], al
@@ -82,7 +82,7 @@ vg_pbkdf2_hmac_sha1_shani:
 	test r12, r12
 	je 23f
 24:
-	mov r14d, 0
+	xor r14d, r14d
 25:
 	movzx eax, BYTE PTR [r15+r14*1+368]
 	mov BYTE PTR [r15+r14*1+452], al
@@ -111,7 +111,7 @@ vg_pbkdf2_hmac_sha1_shani:
 	add rcx, 536
 	mov r8, r15
 	call {vg_hmac_sha1_finalize_scratch_shani}
-	mov r14d, 0
+	xor r14d, r14d
 26:
 	movzx eax, BYTE PTR [r15+r14*1+536]
 	mov BYTE PTR [r15+r14*1+556], al
@@ -134,7 +134,7 @@ vg_pbkdf2_hmac_sha1_shani:
 27:
 	mov rcx, r12
 28:
-	mov r14d, 0
+	xor r14d, r14d
 29:
 	movzx eax, BYTE PTR [r15+r14*1+556]
 	mov BYTE PTR [r13+r14*1], al
@@ -274,7 +274,7 @@ vg_pbkdf2_hmac_sha1_avx_bmi:
 	call {vg_sha1_init_core}
 	mov rdi, r15
 	add rdi, 564
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15
@@ -296,7 +296,7 @@ vg_pbkdf2_hmac_sha1_avx_bmi:
 	add rsi, 396
 	mov r8, r15
 	call {vg_hmac_sha1_init_scratch_avx_bmi}
-	mov r14d, 0
+	xor r14d, r14d
 22:
 	movzx eax, BYTE PTR [r15+r14*1+312]
 	mov BYTE PTR [r15+r14*1+480], al
@@ -317,7 +317,7 @@ vg_pbkdf2_hmac_sha1_avx_bmi:
 	test r12, r12
 	je 23f
 24:
-	mov r14d, 0
+	xor r14d, r14d
 25:
 	movzx eax, BYTE PTR [r15+r14*1+480]
 	mov BYTE PTR [r15+r14*1+564], al
@@ -346,7 +346,7 @@ vg_pbkdf2_hmac_sha1_avx_bmi:
 	add rcx, 648
 	mov r8, r15
 	call {vg_hmac_sha1_finalize_scratch_avx_bmi}
-	mov r14d, 0
+	xor r14d, r14d
 26:
 	movzx eax, BYTE PTR [r15+r14*1+648]
 	mov BYTE PTR [r15+r14*1+668], al
@@ -369,7 +369,7 @@ vg_pbkdf2_hmac_sha1_avx_bmi:
 27:
 	mov rcx, r12
 28:
-	mov r14d, 0
+	xor r14d, r14d
 29:
 	movzx eax, BYTE PTR [r15+r14*1+668]
 	mov BYTE PTR [r13+r14*1], al
@@ -486,7 +486,7 @@ vg_pbkdf2_hmac_sha1:
 	call {vg_sha1_init_core}
 	mov rdi, r15
 	add rdi, 564
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15
@@ -508,7 +508,7 @@ vg_pbkdf2_hmac_sha1:
 	add rsi, 396
 	mov r8, r15
 	call {vg_hmac_sha1_init_scratch}
-	mov r14d, 0
+	xor r14d, r14d
 22:
 	movzx eax, BYTE PTR [r15+r14*1+312]
 	mov BYTE PTR [r15+r14*1+480], al
@@ -529,7 +529,7 @@ vg_pbkdf2_hmac_sha1:
 	test r12, r12
 	je 23f
 24:
-	mov r14d, 0
+	xor r14d, r14d
 25:
 	movzx eax, BYTE PTR [r15+r14*1+480]
 	mov BYTE PTR [r15+r14*1+564], al
@@ -558,7 +558,7 @@ vg_pbkdf2_hmac_sha1:
 	add rcx, 648
 	mov r8, r15
 	call {vg_hmac_sha1_finalize_scratch}
-	mov r14d, 0
+	xor r14d, r14d
 26:
 	movzx eax, BYTE PTR [r15+r14*1+648]
 	mov BYTE PTR [r15+r14*1+668], al
@@ -581,7 +581,7 @@ vg_pbkdf2_hmac_sha1:
 27:
 	mov rcx, r12
 28:
-	mov r14d, 0
+	xor r14d, r14d
 29:
 	movzx eax, BYTE PTR [r15+r14*1+668]
 	mov BYTE PTR [r13+r14*1], al

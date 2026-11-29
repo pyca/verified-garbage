@@ -31,7 +31,7 @@ vg_hmac_sha384_init_scratch_avx512:
 	movdqu XMMWORD PTR [rbx+144], xmm0
 	movdqu XMMWORD PTR [rbx+160], xmm0
 	movdqu XMMWORD PTR [rbx+176], xmm0
-	mov r14d, 0
+	xor r14d, r14d
 	mov rcx, r13
 	shr rcx, 4
 	test rcx, rcx

@@ -15,7 +15,7 @@ pub(crate) unsafe extern "sysv64" fn vg_blake2b_update_scratch_avx512() {
 je 20f
 jmp 21f
 20:
-.base64 "Qb0AAAAA"
+.base64 "RTHt"
 21:
 .base64 "TYXk"
 je 22f
@@ -29,30 +29,47 @@ jmp 25f
 25:
 .base64 "SSnESQHGSIXA"
 je 26f
+.base64 "SIP4CA=="
+jb 27f
+28:
+.base64 "TItNAE6JTCtASIPFCEmDxQhIg+gISIP4CA=="
+jae 28b
 27:
+.base64 "SIXA"
+je 29f
+210:
 .base64 "RA+2TQBGiEwrQEiDxQFJg8UBSIPoAQ=="
-jne 27b
+jne 210b
+29:
 26:
 .base64 "TYXk"
-je 28f
-.base64 "SInfSIneSIPGQLoBAAAATInxQbgAAAAATYn5"
+je 211f
+.base64 "SInfSIneSIPGQLoBAAAATInxRTHATYn5"
 call {vg_blake2b_compress_avx512}
-.base64 "SIn7TYnPQb0AAAAA"
-28:
+.base64 "SIn7TYnPRTHt"
+211:
 23:
 .base64 "TYXk"
-je 29f
+je 212f
 .base64 "TIngSIPoAUjB6AdIhcA="
-je 210f
-.base64 "SInfSInuSInCTInxSIHBgAAAAEG4AAAAAE2J+Q=="
+je 213f
+.base64 "SInfSInuSInCTInxSIHBgAAAAEUxwE2J+Q=="
 call {vg_blake2b_compress_avx512}
 .base64 "SIn7TYnPTIngSIPoAUiD4H9Ig8ABSSnETAHlTQHmSYnE"
-210:
-.base64 "TIngSQHGQbwAAAAA"
-211:
+213:
+.base64 "TIngSQHGRTHkSIP4CA=="
+jb 214f
+215:
+.base64 "TItNAE6JTCtASIPFCEmDxQhIg+gISIP4CA=="
+jae 215b
+214:
+.base64 "SIXA"
+je 216f
+217:
 .base64 "RA+2TQBGiEwrQEiDxQFJg8UBSIPoAQ=="
-jne 211b
-29:
+jne 217b
+216:
+212:
 22:
 .base64 "SYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAAww=="
 .p2align 6"#,

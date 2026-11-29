@@ -98,14 +98,14 @@ vg_sha1_update_shani:
 	sub rax, 1
 	jne 28b
 27:
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 64
 	je 29f
 	jmp 210f
 29:
 	mov rsi, rbx
 	add rsi, 20
-	mov r13d, 0
+	xor r13d, r13d
 	mov r14d, 1
 210:
 	jmp 22f
@@ -148,14 +148,14 @@ vg_sha1_update_shani:
 	sub rax, 1
 	jne 218b
 217:
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 64
 	je 219f
 	jmp 220f
 219:
 	mov rsi, rbx
 	add rsi, 20
-	mov r13d, 0
+	xor r13d, r13d
 	mov r14d, 1
 220:
 	jmp 212f
@@ -239,7 +239,7 @@ vg_sha1_finalize_shani:
 	mov r13, rsi
 	and r13, 63
 	mov r9d, 128
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 56
 	jae 20f
 	jmp 21f
@@ -262,7 +262,7 @@ vg_sha1_finalize_shani:
 25:
 	mov eax, 56
 26:
-	mov r9d, 0
+	xor r9d, r9d
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
@@ -336,8 +336,8 @@ vg_sha1_finalize_shani:
 	call {vg_sha1_compress_shani}
 	mov rbx, rdi
 	mov r15, rcx
-	mov r13d, 0
-	mov r9d, 0
+	xor r13d, r13d
+	xor r9d, r9d
 	sub r14, 1
 	je 22b
 	mov eax, DWORD PTR [rbx]
@@ -444,7 +444,7 @@ vg_sha1_digest_shani:
 	movdqu XMMWORD PTR [rbx+68], xmm0
 	mov r10, r12
 	and r10, 63
-	mov r11d, 0
+	xor r11d, r11d
 	mov r9, r10
 	shr r9, 4
 	je 21f
@@ -686,14 +686,14 @@ vg_sha1_update_avx_bmi:
 	sub rax, 1
 	jne 28b
 27:
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 64
 	je 29f
 	jmp 210f
 29:
 	mov rsi, rbx
 	add rsi, 20
-	mov r13d, 0
+	xor r13d, r13d
 	mov r14d, 1
 210:
 	jmp 22f
@@ -736,14 +736,14 @@ vg_sha1_update_avx_bmi:
 	sub rax, 1
 	jne 218b
 217:
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 64
 	je 219f
 	jmp 220f
 219:
 	mov rsi, rbx
 	add rsi, 20
-	mov r13d, 0
+	xor r13d, r13d
 	mov r14d, 1
 220:
 	jmp 212f
@@ -830,7 +830,7 @@ vg_sha1_finalize_avx_bmi:
 	mov r13, rsi
 	and r13, 63
 	mov r9d, 128
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 56
 	jae 20f
 	jmp 21f
@@ -853,7 +853,7 @@ vg_sha1_finalize_avx_bmi:
 25:
 	mov eax, 56
 26:
-	mov r9d, 0
+	xor r9d, r9d
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
@@ -927,8 +927,8 @@ vg_sha1_finalize_avx_bmi:
 	call {vg_sha1_compress_avx_bmi}
 	mov rbx, rdi
 	mov r15, rcx
-	mov r13d, 0
-	mov r9d, 0
+	xor r13d, r13d
+	xor r9d, r9d
 	sub r14, 1
 	je 22b
 	mov eax, DWORD PTR [rbx]
@@ -1038,7 +1038,7 @@ vg_sha1_digest_avx_bmi:
 	movdqu XMMWORD PTR [rbx+68], xmm0
 	mov r10, r12
 	and r10, 63
-	mov r11d, 0
+	xor r11d, r11d
 	mov r9, r10
 	shr r9, 4
 	je 21f
@@ -1283,14 +1283,14 @@ vg_sha1_update:
 	sub rax, 1
 	jne 28b
 27:
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 64
 	je 29f
 	jmp 210f
 29:
 	mov rsi, rbx
 	add rsi, 20
-	mov r13d, 0
+	xor r13d, r13d
 	mov r14d, 1
 210:
 	jmp 22f
@@ -1333,14 +1333,14 @@ vg_sha1_update:
 	sub rax, 1
 	jne 218b
 217:
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 64
 	je 219f
 	jmp 220f
 219:
 	mov rsi, rbx
 	add rsi, 20
-	mov r13d, 0
+	xor r13d, r13d
 	mov r14d, 1
 220:
 	jmp 212f
@@ -1429,7 +1429,7 @@ vg_sha1_finalize:
 	mov r13, rsi
 	and r13, 63
 	mov r9d, 128
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 56
 	jae 20f
 	jmp 21f
@@ -1452,7 +1452,7 @@ vg_sha1_finalize:
 25:
 	mov eax, 56
 26:
-	mov r9d, 0
+	xor r9d, r9d
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
@@ -1526,8 +1526,8 @@ vg_sha1_finalize:
 	call {vg_sha1_compress}
 	mov rbx, rdi
 	mov r15, rcx
-	mov r13d, 0
-	mov r9d, 0
+	xor r13d, r13d
+	xor r9d, r9d
 	sub r14, 1
 	je 22b
 	mov eax, DWORD PTR [rbx]
@@ -1639,7 +1639,7 @@ vg_sha1_digest:
 	movdqu XMMWORD PTR [rbx+68], xmm0
 	mov r10, r12
 	and r10, 63
-	mov r11d, 0
+	xor r11d, r11d
 	mov r9, r10
 	shr r9, 4
 	je 21f

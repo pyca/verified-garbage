@@ -15,9 +15,9 @@ pub(crate) unsafe extern "sysv64" fn vg_blake2b_finalize_scratch_avx512() {
 je 20f
 jmp 21f
 20:
-.base64 "Qb0AAAAA"
+.base64 "RTHt"
 21:
-.base64 "QbkAAAAAuIAAAABMKeg="
+.base64 "RTHJuIAAAABMKeg="
 je 22f
 23:
 .base64 "RohMK0BJg8UBSIPoAQ=="
