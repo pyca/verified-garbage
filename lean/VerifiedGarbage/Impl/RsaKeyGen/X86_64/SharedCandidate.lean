@@ -10,6 +10,9 @@ namespace VG.Impl.RsaKeyGen.X86_64.Candidate
 
 open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public VG.Impl.Rsa.X86_64
 
+/-- `trial`, which every candidate runs, as a call. -/
+def trialCall : Prog isa := .call "vg_rsa_keygen_trial" (seqs trial)
+
 def mrRoundWith (mul : Nat → Nat → Nat → Prog isa) (body : Prog isa) : List (Prog isa) :=
   mrWitness ++ [mul aXm aX aR2] ++ [body] ++ ([
   .block [.mov32 .rcx (.imm 3), .mov .rax (.mem (hdr kFlag)), .alu .test .rax (.reg .rax)],
@@ -32,7 +35,7 @@ def millerRabinWith (mul : Nat → Nat → Nat → Prog isa) (body : Prog isa) :
 
 
 def kMainWith (mul : Nat → Nat → Nat → Prog isa) (body : Prog isa) : Prog isa :=
-  seqs (loadC ++ closeCheck ++ ([.ite .ne (finUsed 2) (seqs (trial ++
+  seqs (loadC ++ closeCheck ++ ([.ite .ne (finUsed 2) (seqs ([trialCall] ++
     ([.ite .ne (finUsed 3) (seqs (gcdCheck ++
       ([.ite .ne (finUsed 3) (seqs (montSetup mul ++ expSetup ++ millerRabinWith mul body ++
         [mrResult]))] : List (Prog isa))))] : List (Prog isa))))] : List (Prog isa)))

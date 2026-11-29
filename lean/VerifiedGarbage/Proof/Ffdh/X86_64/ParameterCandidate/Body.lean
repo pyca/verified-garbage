@@ -142,7 +142,7 @@ def PhasePost (p : CandidateP) (used : Nat) (R : Option (Bool × List Byte)) (s 
     (word t.mem p.B (8 * oStatus) = 1 → Spec.Rsa.os2ip (Spec.Rsa.bytesAt t.mem p.op p.k) = p.P) ∧
     CandidateSaved p s.mem t.mem ∧ CandidateFrame p s.mem t.mem ∧ Keep (.rdi :: mmRegs) s t
 
-theorem phaseTest_ok (M : Mont) (R : Preparation M) (K : Kernel)
+theorem phaseTest_ok (U : Muls) (R : Preparation) (K : Kernel)
     {p : CandidateP} {used : Nat} {s : State} {prep next : Prog isa} (q : Bool) (c : Checks)
     (nextR : List Byte → Option (Bool × List Byte))
     (h : CandidateTape p used s) (hodd : p.phaseValue q % 2 = 1)
@@ -151,7 +151,7 @@ theorem phaseTest_ok (M : Mont) (R : Preparation M) (K : Kernel)
       CandidateSaved p s.mem t.mem ∧ CandidateFrame p s.mem t.mem ∧ Keep (.rdi :: mmRegs) s t)
     (hnext : ∀ u t, CandidateTape p u t → t.gpr .rdi = p.B → word t.mem p.B (8 * oStatus) = 1 →
       WP isa next t (PhasePost p u (nextR (p.rand.drop u)) t)) :
-    WP isa (phaseTest M.mm R.code K.run prep q c next) s
+    WP isa (phaseTest U.mm R.code K.run prep q c next) s
       (PhasePost p used (thenPolicy (checkWitnesses (p.phaseValue q) (p.phaseChecks q c) (p.rand.drop used)) nextR) s) := by
   unfold phaseTest
   simp only [seqs]
@@ -160,7 +160,7 @@ theorem phaseTest_ok (M : Mont) (R : Preparation M) (K : Kernel)
     fun s₂ ⟨mi, h₂, hg₂, hp₂, hs₂, hf₂, k₂, ho₂⟩ => ?_)
   refine WP.seq (WP.mono (loadOutput_ok h₂ hg₂ hp₂ (by rw [ho₂]; exact hv₁))
     fun s₃ ⟨h₃, hg₃, hp₃, hn₃, hs₃, hf₃, k₃, _⟩ => ?_)
-  refine WP.seq (WP.mono (modulusPolicy_ok M R K h₃ hg₃ hp₃ hn₃ hodd)
+  refine WP.seq (WP.mono (modulusPolicy_ok U R K h₃ hg₃ hp₃ hn₃ hodd)
     fun s₄ ⟨n, hn, h₄, hd₄, hl₄, hr₄, hs₄, hf₄, k₄⟩ => ?_)
   refine WP.seq (WP.mono (leaveStatus_ok h₄ hd₄ hl₄)
     fun s₅ ⟨h₅, hd₅, hz₅, hm₅, hs₅, hf₅, k₅⟩ => ?_)
@@ -199,45 +199,45 @@ theorem shape_prep {p : CandidateP} {used : Nat} {s : State}
   WP.mono (shapeOriginal_ok h hdi havail) fun _ ⟨ht, hd, hv, hs, hf, k, _⟩ =>
     ⟨ht, hd, hv, hs, hf, k.mono (by decide)⟩
 
-theorem testP_ok (M : Mont) (R : Preparation M) (K : Kernel)
+theorem testP_ok (U : Muls) (R : Preparation) (K : Kernel)
     {p : CandidateP} {used : Nat} {s : State}
     (h : CandidateTape p used s) (hdi : s.gpr .rdi = p.B) (havail : p.k ≤ p.rand.length) :
-    WP isa (testP M.mm R.code K.run) s (PhasePost p used (policyRest p (p.rand.drop used)) s) := by
+    WP isa (testP U.mm R.code K.run) s (PhasePost p used (policyRest p (p.rand.drop used)) s) := by
   have hr : policyRest p (p.rand.drop used) =
       thenPolicy (checkWitnesses (p.phaseValue false) (p.phaseChecks false .rest) (p.rand.drop used))
         (fun x => some (true, x)) := by
     rw [thenPolicy_true]; rfl
   rw [hr]
-  refine phaseTest_ok M R K false .rest _ h (p.odd_P (by omega_using [h.base.bits1])) (shape_prep h hdi havail) ?_
+  refine phaseTest_ok U R K false .rest _ h (p.odd_P (by omega_using [h.base.bits1])) (shape_prep h hdi havail) ?_
   intro u t ht hdt hy
   refine WP.mono (shapeOriginal_ok ht hdt havail) fun t' ⟨ht', hdt', hvt', hst', hft', kt', hwords⟩ => ?_
   have hy' : word t'.mem p.B (8 * oStatus) = 1 := (hwords _ (by decide)).trans hy
   exact ⟨0, Nat.zero_le _, by simpa only [Nat.add_zero] using ht', hdt', by simp [TapeOutcome, hy'],
     fun _ => hvt', hst', hft', kt'.mono (by decide)⟩
 
-theorem testQ_ok (M : Mont) (R : Preparation M) (K : Kernel)
+theorem testQ_ok (U : Muls) (R : Preparation) (K : Kernel)
     {p : CandidateP} {used : Nat} {s : State}
     (h : CandidateTape p used s) (hdi : s.gpr .rdi = p.B) (havail : p.k ≤ p.rand.length)
     (hq : p.Q % 2 = 1) :
-    WP isa (testQ M.mm R.code K.run) s (PhasePost p used (policyQ p (p.rand.drop used)) s) := by
-  refine phaseTest_ok M R K true .all _ h hq ?_ fun u t ht hdt _ => testP_ok M R K ht hdt havail
+    WP isa (testQ U.mm R.code K.run) s (PhasePost p used (policyQ p (p.rand.drop used)) s) := by
+  refine phaseTest_ok U R K true .all _ h hq ?_ fun u t ht hdt _ => testP_ok U R K ht hdt havail
   refine WP.seq (WP.mono (shapeOriginal_ok h hdi havail) fun s₁ ⟨h₁, hd₁, hv₁, hs₁, hf₁, k₁, _⟩ => ?_)
   exact WP.mono (halveOutput_ok h₁ hd₁ hv₁) fun t ⟨ht, hd, hv, hs, hf, k⟩ =>
     ⟨ht, hd, hv, hs₁.trans hs, hf₁.trans hf, (k₁.trans k).mono (by decide)⟩
 
-theorem testFirst_ok (M : Mont) (R : Preparation M) (K : Kernel)
+theorem testFirst_ok (U : Muls) (R : Preparation) (K : Kernel)
     {p : CandidateP} {used : Nat} {s : State}
     (h : CandidateTape p used s) (hdi : s.gpr .rdi = p.B) (havail : p.k ≤ p.rand.length)
     (hq : p.Q % 2 = 1) :
-    WP isa (testFirst M.mm R.code K.run) s (PhasePost p used (policyFirst p (p.rand.drop used)) s) :=
-  phaseTest_ok M R K false .first _ h (p.odd_P (by omega_using [h.base.bits1])) (shape_prep h hdi havail)
-    fun u t ht hdt _ => testQ_ok M R K ht hdt havail hq
+    WP isa (testFirst U.mm R.code K.run) s (PhasePost p used (policyFirst p (p.rand.drop used)) s) :=
+  phaseTest_ok U R K false .first _ h (p.odd_P (by omega_using [h.base.bits1])) (shape_prep h hdi havail)
+    fun u t ht hdt _ => testQ_ok U R K ht hdt havail hq
 
-theorem sieveP_ok (M : Mont) (R : Preparation M) (K : Kernel)
+theorem sieveP_ok (U : Muls) (R : Preparation) (K : Kernel)
     {p : CandidateP} {used : Nat} {s : State}
     (h : CandidateTape p used s) (hdi : s.gpr .rdi = p.B) (havail : p.k ≤ p.rand.length)
     (hq : p.Q % 2 = 1) :
-    WP isa (sieveP M.mm R.code K.run) s (PhasePost p used (sievedP p (p.rand.drop used)) s) := by
+    WP isa (sieveP U.mm R.code K.run) s (PhasePost p used (sievedP p (p.rand.drop used)) s) := by
   unfold sieveP
   simp only [seqs]
   refine WP.seq (WP.mono (shapeOriginal_ok h hdi havail) fun s₁ ⟨h₁, hd₁, hv₁, hs₁, hf₁, k₁, _⟩ => ?_)
@@ -254,7 +254,7 @@ theorem sieveP_ok (M : Mont) (R : Preparation M) (K : Kernel)
   · intro hshape
     refine WP.seq (WP.mono (leavePhase_ok h₄ hg₄.rdi hp₄.link)
       fun s₅ ⟨h₅, hd₅, _, hs₅, hf₅, k₅⟩ => ?_)
-    refine WP.mono (testFirst_ok M R K h₅ hd₅ havail hq)
+    refine WP.mono (testFirst_ok U R K h₅ hd₅ havail hq)
       fun t ⟨n, hn, ht, hdt, hr, hvt, hst, hft, kt⟩ => ?_
     exact ⟨n, hn, ht, hdt, by simpa only [sievedP, hshape, ite_true] using hr, hvt,
       (hs.trans hs₅).trans hst, (hf.trans hf₅).trans hft, ((kk.trans k₅).trans kt).mono (by decide)⟩
@@ -266,11 +266,11 @@ theorem sieveP_ok (M : Mont) (R : Preparation M) (K : Kernel)
       fun he => by rw [hst] at he; contradiction,
       hs.trans hsave, hf.trans hframe, (kk.trans kt).mono (by decide)⟩
 
-theorem sieveQ_ok (M : Mont) (R : Preparation M) (K : Kernel)
+theorem sieveQ_ok (U : Muls) (R : Preparation) (K : Kernel)
     {p : CandidateP} {used : Nat} {s : State}
     (h : CandidateTape p used s) (hdi : s.gpr .rdi = p.B) (havail : p.k ≤ p.rand.length)
     (hv : Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem p.op p.k) = p.P) :
-    WP isa (sieveQ M.mm R.code K.run) s (PhasePost p used (sievedPolicy p (p.rand.drop used)) s) := by
+    WP isa (sieveQ U.mm R.code K.run) s (PhasePost p used (sievedPolicy p (p.rand.drop used)) s) := by
   unfold sieveQ
   simp only [seqs]
   refine WP.seq (WP.mono (halveOutput_ok h hdi hv) fun s₁ ⟨h₁, hd₁, hv₁, hs₁, hf₁, k₁⟩ => ?_)
@@ -287,7 +287,7 @@ theorem sieveQ_ok (M : Mont) (R : Preparation M) (K : Kernel)
   · intro hshape
     refine WP.seq (WP.mono (leavePhase_ok h₄ hg₄.rdi hp₄.link)
       fun s₅ ⟨h₅, hd₅, _, hs₅, hf₅, k₅⟩ => ?_)
-    refine WP.mono (sieveP_ok M R K h₅ hd₅ havail (odd_of_sieved hshape))
+    refine WP.mono (sieveP_ok U R K h₅ hd₅ havail (odd_of_sieved hshape))
       fun t ⟨n, hn, ht, hdt, hr, hvt, hst, hft, kt⟩ => ?_
     exact ⟨n, hn, ht, hdt, by simpa only [sievedPolicy, hshape, ite_true] using hr, hvt,
       (hs.trans hs₅).trans hst, (hf.trans hf₅).trans hft, ((kk.trans k₅).trans kt).mono (by decide)⟩
@@ -328,10 +328,10 @@ def CandidateTestPost (p : CandidateP) (s t : State) : Prop :=
     (word t.mem p.B (8 * oStatus) = 1 → Spec.Rsa.os2ip (Spec.Rsa.bytesAt t.mem p.op p.k) = p.P) ∧
     CandidateSaved p s.mem t.mem ∧ CandidateFrame p s.mem t.mem ∧ Keep (.rdi :: mmRegs) s t
 
-theorem testCandidate_ok (M : Mont) (R : Preparation M) (K : Kernel)
+theorem testCandidate_ok (U : Muls) (R : Preparation) (K : Kernel)
     {p : CandidateP} {s : State} (h : CandidateTape p 0 s)
     (hdi : s.gpr .rdi = p.B) (havail : p.k ≤ p.rand.length) :
-    WP isa (testCandidate M.mm R.code K.run) s (CandidateTestPost p s) := by
+    WP isa (testCandidate U.mm R.code K.run) s (CandidateTestPost p s) := by
   unfold testCandidate
   simp only [seqs]
   refine WP.seq (WP.mono (shapeOriginal_ok h hdi havail) fun s₁ ⟨h₁, hd₁, hv₁, hs₁, hf₁, k₁, _⟩ => ?_)
@@ -382,7 +382,7 @@ theorem testCandidate_ok (M : Mont) (R : Preparation M) (K : Kernel)
     · intro hprime
       refine WP.seq (WP.mono (leavePhase_ok h₆ hg₆.rdi hp₆.link)
         fun s₇ ⟨h₇, hd₇, hm₇, hs₇, hf₇, k₇⟩ => ?_)
-      refine WP.mono (sieveQ_ok M R K h₇ hd₇ havail (by rw [hm₇, ho₆, hm₅]; exact hv₄))
+      refine WP.mono (sieveQ_ok U R K h₇ hd₇ havail (by rw [hm₇, ho₆, hm₅]; exact hv₄))
         fun t ⟨n, hn, ht, hdt, hr, hv, hst, hft, kt⟩ => ?_
       exact ⟨n, hn, ht, hdt, by simpa only [candidateTail, hgen, hprime, Bool.and_self, ite_true] using hr,
         hv, (hs''.trans hs₇).trans hst, (hf''.trans hf₇).trans hft,
@@ -550,10 +550,10 @@ def BodyPost (s t : State) : Prop :=
     (word t.mem p.B (8 * oStatus) = 1 → Spec.Rsa.os2ip (Spec.Rsa.bytesAt t.mem p.op p.k) = p.P) ∧
     (∀ i < 6, word t.mem p.B (8 * i) = s.gpr (saved.getD i .rax)) ∧ Keep (.rdi :: mmRegs) s t
 
-theorem body_ok (M : Mont) (R : Preparation M) (K : Kernel) {s : State} (c : PcCtx s) :
-    WP isa (body M.mm R.code K.run) s (BodyPost s) := by
+theorem body_ok (U : Muls) (R : Preparation) (K : Kernel) {s : State} (c : PcCtx s) :
+    WP isa (body U.mm R.code K.run) s (BodyPost s) := by
   let p := candidateOfState s
-  change WP isa (body M.mm R.code K.run) s (fun t => ∃ used,
+  change WP isa (body U.mm R.code K.run) s (fun t => ∃ used,
     CandidateTape p used t ∧ t.gpr .rdi = p.B ∧ NativeResult p used t.mem ∧
       (word t.mem p.B (8 * oStatus) = 1 → Spec.Rsa.os2ip (Spec.Rsa.bytesAt t.mem p.op p.k) = p.P) ∧
       (∀ i < 6, word t.mem p.B (8 * i) = s.gpr (saved.getD i .rax)) ∧ Keep (.rdi :: mmRegs) s t)
@@ -587,7 +587,7 @@ theorem body_ok (M : Mont) (R : Preparation M) (K : Kernel) {s : State} (c : PcC
     · simp [NativeResult, hr, Proof.Ffdh.candidateStatus, hstat]
     · intro he; rw [hstat] at he; contradiction
   · intro havail
-    refine WP.mono (testCandidate_ok M R K hv hdv (by omega_using [of_decide_eq_false havail]))
+    refine WP.mono (testCandidate_ok U R K hv hdv (by omega_using [of_decide_eq_false havail]))
       fun t ⟨n, _, ht, hdt, hresult, hout, hs, _, kt⟩ => ?_
     exact ⟨p.k + n, ht, hdt, hv.base.nativeResult (by omega_using [of_decide_eq_false havail]) hresult,
       hout, fun i hi => (hs i (by omega_using [hi])).trans (hsavedv i hi), (kk.trans kt).mono (by decide)⟩

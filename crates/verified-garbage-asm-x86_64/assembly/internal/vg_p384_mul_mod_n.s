@@ -574,32 +574,25 @@ vg_p384_mul_mod_n:
 	mov rbp, rdx
 	add r11, rbp
 	adc r12, 0
-	mov rax, r14
-	sub rax, QWORD PTR [rdi+4000]
-	mov QWORD PTR [rdi+4048], rax
-	mov rax, r15
-	sbb rax, QWORD PTR [rdi+4008]
-	mov QWORD PTR [rdi+4056], rax
-	mov rax, r8
-	sbb rax, QWORD PTR [rdi+4016]
-	mov QWORD PTR [rdi+4064], rax
-	mov rax, r9
-	sbb rax, QWORD PTR [rdi+4024]
-	mov QWORD PTR [rdi+4072], rax
-	mov rax, r10
-	sbb rax, QWORD PTR [rdi+4032]
-	mov QWORD PTR [rdi+4080], rax
-	mov rax, r11
-	sbb rax, QWORD PTR [rdi+4040]
-	mov QWORD PTR [rdi+4088], rax
-	mov rax, r12
-	sbb rax, 0
-	cmovae r14, QWORD PTR [rdi+4048]
-	cmovae r15, QWORD PTR [rdi+4056]
-	cmovae r8, QWORD PTR [rdi+4064]
-	cmovae r9, QWORD PTR [rdi+4072]
-	cmovae r10, QWORD PTR [rdi+4080]
-	cmovae r11, QWORD PTR [rdi+4088]
+	mov QWORD PTR [rdi+4048], r14
+	mov QWORD PTR [rdi+4056], r15
+	mov QWORD PTR [rdi+4064], r8
+	mov QWORD PTR [rdi+4072], r9
+	mov QWORD PTR [rdi+4080], r10
+	mov QWORD PTR [rdi+4088], r11
+	sub r14, QWORD PTR [rdi+4000]
+	sbb r15, QWORD PTR [rdi+4008]
+	sbb r8, QWORD PTR [rdi+4016]
+	sbb r9, QWORD PTR [rdi+4024]
+	sbb r10, QWORD PTR [rdi+4032]
+	sbb r11, QWORD PTR [rdi+4040]
+	sbb r12, 0
+	cmovb r14, QWORD PTR [rdi+4048]
+	cmovb r15, QWORD PTR [rdi+4056]
+	cmovb r8, QWORD PTR [rdi+4064]
+	cmovb r9, QWORD PTR [rdi+4072]
+	cmovb r10, QWORD PTR [rdi+4080]
+	cmovb r11, QWORD PTR [rdi+4088]
 	movq rsi, xmm6
 	add rsi, rdi
 	mov QWORD PTR [rsi], r14

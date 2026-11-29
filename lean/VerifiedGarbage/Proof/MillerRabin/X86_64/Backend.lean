@@ -46,6 +46,8 @@ structure RoundArith where
   mm : Nat → Nat → Nat → Prog isa
   mmOk : ∀ o a b, (mm o a b).InlineOk = true
   mmInline : ∀ o a b, (mm o a b).inline = mont.mm o a b
+  /-- It never touches MXCSR. -/
+  mmNoMx : ∀ o a b, (mm o a b).allInstrs (fun i => !touchesMxcsr i) = true
   /-- The round never touches MXCSR (so never loads it). -/
   mxSafe : (round mm).allInstrs (fun i => !touchesMxcsr i) = true
   arithDepth : ∀ o a b, (mont.mm o a b).x86_64Depth = 0

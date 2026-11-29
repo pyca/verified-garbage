@@ -808,18 +808,18 @@ theorem witnessRoundRanges_bounds (p : WitnessParams) :
     Proof.Rsa.Mont.arrAt, Proof.Rsa.Mont.hdrBytes]
   and_intros <;> omega_using [hz]
 
-theorem witnessRound_state_ok (M : Mont) (K : Kernel)
+theorem witnessRound_state_ok (U : Muls) (K : Kernel)
     {p : WitnessParams} {rp : Addr} {used a : Nat} {bs : List Byte} {s : State}
     (h : DrawState p rp used bs s) (hroom : RoundRoom p rp bs s)
     (hx : wv s.mem p.I (slot p.w aXm) p.w = a) :
-    WP isa (witnessRound M.mm K.run) s fun t => DrawState p rp used bs t ∧
+    WP isa (witnessRound U.mm K.run) s fun t => DrawState p rp used bs t ∧
       word t.mem p.I (8 * VG.Impl.RsaKeyGen.X86_64.Candidate.kFlag) = mask (Spec.Ffdh.mrRound p.N a) ∧
       (∀ j < 32, word t.mem p.O (8 * j) = word s.mem p.O (8 * j)) ∧
       RoundFrame p (s.gpr .rsp) s.mem t.mem ∧ Keep mmRegs s t := by
   have hz64 : p.Z ≤ 2 ^ 64 := Nat.le_trans (Nat.le_add_left _ _) h.scr.nowrap
   have hrs := witnessRoundRanges_bounds p
   have hfit : ∀ r ∈ witnessRoundRanges p.w, r.1 + r.2 ≤ p.IZ := fun r hr => (hrs r hr).2
-  refine WP.mono (witnessRound_ok M K h.ready p.dims (by omega_using [p.room, p.space_bounds.2.2]) hroom.call p.odd p.n3 hx)
+  refine WP.mono (witnessRound_ok U K h.ready p.dims (by omega_using [p.room, p.space_bounds.2.2]) hroom.call p.odd p.n3 hx)
     fun t ⟨hrt, hflag, hf, k⟩ => ?_
   have hl : word t.mem p.I (8 * VG.Impl.Rsa.X86_64.Crt.sLink) = p.O := by
     rw [hf.word_eq (d := 8 * VG.Impl.Rsa.X86_64.Crt.sLink) (fun r hr => Or.inl (hrs r hr).1) p.space_bounds.2.1 h.ready.good.scr.nowrap (by

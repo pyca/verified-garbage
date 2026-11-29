@@ -48,10 +48,10 @@ def PhaseReturned (q : Bool) (c : Checks) (d : CandidatePublic) (s : State) : Pr
   (∃ n, CandidateTape d.p (d.used + n) s ∧ s.gpr .rdi = d.p.B ∧ PhaseOutcome d.p d.used n q c s.mem) ∧
     s.wr = d.wr ∧ InnerKW d.p.B d.wr ∧ s.zf = some (decide (policyStatus (d.decision q c) = 1))
 
-theorem modulusPolicy_done (M : Mont) (R : Preparation M) (K : Kernel) (q : Bool) (c : Checks) (d : CandidatePublic) (s : State)
-    (h : PhasePrime q c d s) : WP isa (modulusPolicy M.mm R.code K.run) s (PhaseDone q c d) := by
+theorem modulusPolicy_done (U : Muls) (R : Preparation) (K : Kernel) (q : Bool) (c : Checks) (d : CandidatePublic) (s : State)
+    (h : PhasePrime q c d s) : WP isa (modulusPolicy U.mm R.code K.run) s (PhaseDone q c d) := by
   obtain ⟨mi, hg, hp, hn⟩ := h.1.2
-  exact WP.mono (modulusPolicy_ok M R K h.1.1.1 hg hp hn h.2)
+  exact WP.mono (modulusPolicy_ok U R K h.1.1.1 hg hp hn h.2)
     fun _ ⟨n, hn', ht, hd, hl, hr, _, _, k⟩ => ⟨n, hn', ht, hd, hl, hr, k.2.2.trans h.1.1.2.1, h.1.1.2.2⟩
 
 theorem PhaseDone.link {q : Bool} {c : Checks} {d : CandidatePublic} {s : State} (h : PhaseDone q c d s) :

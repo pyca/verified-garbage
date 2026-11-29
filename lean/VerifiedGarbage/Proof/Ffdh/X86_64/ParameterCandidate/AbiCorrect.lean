@@ -295,11 +295,11 @@ private theorem finish_result {p : CandidateP} {used : Nat} {s t : State}
       · simpa only [he, Proof.Ffdh.candidateStatus, ite_true, hi] using hbytes
       · simpa only [he, Proof.Ffdh.candidateStatus, Nat.reduceEqDiff, ite_false, hcount] using hused
 
-theorem correct_ok (M : Mont) (R : Preparation M) (K : Kernel) {s : State} (c : PcCtx s) :
-    WP isa (VG.Impl.Ffdh.X86_64.ParameterCandidate.code M.mm R.code K.run) s fun t => pcPost s t ∧
+theorem correct_ok (U : Muls) (R : Preparation) (K : Kernel) {s : State} (c : PcCtx s) :
+    WP isa (VG.Impl.Ffdh.X86_64.ParameterCandidate.code U.mm R.code K.run) s fun t => pcPost s t ∧
       (∀ r ∈ saved, t.gpr r = s.gpr r) ∧ Keep (.rdi :: mmRegs) s t := by
   unfold VG.Impl.Ffdh.X86_64.ParameterCandidate.code
-  refine WP.seq (WP.mono (body_ok M R K c) fun u ⟨used, hu, hdu, hr, hout, hsaved, ku⟩ => ?_)
+  refine WP.seq (WP.mono (body_ok U R K c) fun u ⟨used, hu, hdu, hr, hout, hsaved, ku⟩ => ?_)
   let p := candidateOfState s
   have hsmall : Proof.Ffdh.candidateStatus (Spec.Ffdh.sievedParameterCandidate p.bits p.gen p.rand) < 2 ^ 64 := by
     cases Spec.Ffdh.sievedParameterCandidate p.bits p.gen p.rand with
@@ -347,14 +347,14 @@ private theorem ret_frame {c : Prog isa} {s t : State} {tr : List Leak}
   · simp only [List.mem_singleton] at hr; subst r
     exact Offset.base_disjoint_below _ (by omega_using [hd])
 
-theorem pc_correct (M : Mont) (R : Preparation M) (K : Kernel)
-    (hs : SpSafe (VG.Impl.Ffdh.X86_64.ParameterCandidate.code M.mm R.code K.run))
-    (hd : (VG.Impl.Ffdh.X86_64.ParameterCandidate.code M.mm R.code K.run).x86_64Depth ≤ 128)
-    (hmx : ctlOk (VG.Impl.Ffdh.X86_64.ParameterCandidate.code M.mm R.code K.run) = true)
+theorem pc_correct (U : Muls) (R : Preparation) (K : Kernel)
+    (hs : SpSafe (VG.Impl.Ffdh.X86_64.ParameterCandidate.code U.mm R.code K.run))
+    (hd : (VG.Impl.Ffdh.X86_64.ParameterCandidate.code U.mm R.code K.run).x86_64Depth ≤ 128)
+    (hmx : ctlOk (VG.Impl.Ffdh.X86_64.ParameterCandidate.code U.mm R.code K.run) = true)
     (s : State) (h : pcContract.pre s) :
-    ∃ tr t, Exec isa (VG.Impl.Ffdh.X86_64.ParameterCandidate.code M.mm R.code K.run) s tr t ∧
+    ∃ tr t, Exec isa (VG.Impl.Ffdh.X86_64.ParameterCandidate.code U.mm R.code K.run) s tr t ∧
       abiPreserved s t ∧ pcContract.post s t := by
-  obtain ⟨tr, t, he, hp, hregs, k⟩ := correct_ok M R K (pcCtx_of h)
+  obtain ⟨tr, t, he, hp, hregs, k⟩ := correct_ok U R K (pcCtx_of h)
   have hg : gprPreserved s t := by
     refine ⟨?_, ret_frame h hs hd he⟩
     intro r hr

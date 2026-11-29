@@ -299,7 +299,7 @@ def xorSplitX86_64 : Contract X86_64.isa where
     state.Disjoint dst ∧ state.Disjoint buf ∧ dst.Disjoint buf ∧
     src.Disjoint state ∧ src.Disjoint dst ∧ src.Disjoint buf ∧
     ret.Disjoint state ∧ ret.Disjoint dst ∧ ret.Disjoint buf ∧
-    stack.Disjoint state ∧ stack.Disjoint dst ∧ stack.Disjoint buf ∧
+    stack.Disjoint state ∧ stack.Disjoint dst ∧ stack.Disjoint buf ∧ src.Disjoint stack ∧
     (s.gpr .rsi).toNat + (s.gpr .rdx).toNat ≤ 2 ^ 64 ∧ (s.gpr .rcx).toNat + (s.gpr .r8).toNat ≤ 2 ^ 64
   post s s' :=
     bytesAt s'.mem (s.gpr .rcx) (s.gpr .r8).toNat =
@@ -368,7 +368,7 @@ structure APre (s₀ : State) : Prop where
   wrap_d : (sdp s₀).toNat + sL s₀ ≤ 2 ^ 64
 
 theorem APre.of (s₀ : State) (h : xorSplitX86_64.pre s₀) : APre s₀ := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := h
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, -, h16, h17⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩
 
 /-! ## The state in which the data is XORed in place -/

@@ -35,11 +35,13 @@ materialize_template a24XT := Field.a24 adx
 its step's appends flattened, as the baseline's (`Proof/X448/X86_64/Lit.lean`). -/
 materialize_code ladderX := ladder adx
 
+/- The step of the inversion, which every call of it contains. -/
+materialize_code sqnMulX := (sqnMulFn adx : Prog X86_64.isa)
+
 end VG.Proof.X448.X86_64.Adx.Lit
 
 namespace VG
 
-materialize_code Impl.X448.X86_64.pow223AdxFn
 materialize_code Impl.X448.X86_64.x448Adx
 materialize_code Impl.X448.X86_64.x448BaseAdx
 

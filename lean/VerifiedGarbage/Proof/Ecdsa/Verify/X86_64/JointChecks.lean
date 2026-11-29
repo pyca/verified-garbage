@@ -149,7 +149,7 @@ theorem fastPeer_checks : FastPrepChecks 4 (p256.sl V) p256.winBits 5 := by
   · exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs (nafPrepPublicN 4))
       (fun _ _ _ _ h => h) (by taint_decide)
 
-theorem fastGenerator16_checks : FastPrepChecks16 4 (p256.sl U) 6000 := by
+theorem fastGenerator16_checks : FastPrepChecks16 4 (p256.sl U) 5344 := by
   constructor
   · exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi])
       (fun _ _ _ _ h => h) (by taint_decide)
@@ -164,7 +164,7 @@ theorem fastPeer_adx_checks : FastPrepChecksB 4 (p256x.sl V) p256x.winBits := by
   · exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs (nafPrepPublicN 4))
       (fun _ _ _ _ h => h) (by taint_decide)
 
-theorem fastGenerator16_adx_checks : FastPrepChecksB16 4 (p256x.sl U) 6000 := by
+theorem fastGenerator16_adx_checks : FastPrepChecksB16 4 (p256x.sl U) 5344 := by
   constructor
   · exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi])
       (fun _ _ _ _ h => h) (by taint_decide)
@@ -317,25 +317,25 @@ def cacheWinAdx := p256x.winCfg Impl.Ecdh.X86_64.PX Impl.Ecdh.X86_64.PY Impl.Ecd
 
 theorem nafSignedCachedEntry_ct :
     ConstantTime isa (fun _ => True) (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.r8]))
-      (Naf.signedCachedEntry cacheWin 4000 5408) :=
+      (Naf.signedCachedEntry cacheWin 5920 5056) :=
   VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi,.r8])
     (fun _ _ _ _ h => h) (by taint_decide)
 
 theorem nafSignedCachedEntry_adx_ct :
     ConstantTime isa (fun _ => True) (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.r8]))
-      (Naf.signedCachedEntry cacheWinAdx 4000 5408) :=
+      (Naf.signedCachedEntry cacheWinAdx 5920 5056) :=
   VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi,.r8])
     (fun _ _ _ _ h => h) (by taint_decide)
 
 theorem nafCacheTable_ct :
     ConstantTime isa (fun _ => True) (X86_64.Taint.Agree (Taint.ofRegs [.rdi]))
-      (Naf.cacheTable cacheWin.M cacheWin.tbl 4000 cacheWin.E.x).inline :=
+      (Naf.cacheTable cacheWin.M cacheWin.tbl 5920 cacheWin.E.x).inline :=
   VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi])
     (fun _ _ _ _ h => h) (by taint_decide)
 
 theorem nafCacheTable_adx_ct :
     ConstantTime isa (fun _ => True) (X86_64.Taint.Agree (Taint.ofRegs [.rdi]))
-      (Naf.cacheTable cacheWinAdx.M cacheWinAdx.tbl 4000 cacheWinAdx.E.x).inline :=
+      (Naf.cacheTable cacheWinAdx.M cacheWinAdx.tbl 5920 cacheWinAdx.E.x).inline :=
   VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi])
     (fun _ _ _ _ h => h) (by taint_decide)
 

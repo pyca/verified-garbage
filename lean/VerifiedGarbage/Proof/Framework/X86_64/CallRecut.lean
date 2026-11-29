@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
+import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratchConsts
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
 import VerifiedGarbage.Proof.Framework.X86_64.FlagBranch
@@ -497,6 +498,69 @@ theorem Verified.stackScratchWipedRecutC {old c : Prog isa} {d bytes words : Nat
   exact Verified.stackScratchWipedC (Verified.recutC (sig := sig.withScratch nm e n) ho hc he h hn (by omega_arith)
     (by omega_using [hk, hw']) (Sig.post_withScratch hpost)
     (hsat.elim fun s hs => ⟨_, narrowK_pre hk hb hst hs hl⟩) hl') hk hb hst hsp hd hw hpost hsat hl
+
+end
+
+/-! ## Functions with stack arguments -/
+
+section
+variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits} {wa : Bool}
+  {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+
+/-- `Verified.recut` of a function with at least six argument words, at the
+stack `old` is verified for, which holds the return addresses. -/
+theorem Verified.recutArgs {old c : Prog isa} {d : Nat} (ho : old.InlineOkN (d + 1) = true)
+    (hc : c.InlineOkN (d + 1) = true) (he : c.inlineAll = old.inlineAll)
+    (h : Verified target old (sig.contract abi pre post wa (8 * (d + 1)) leak))
+    (hD : 8 * (d + 1) < 2 ^ 64) (hk : 6 ≤ (sig.words abi.ptrBits).length)
+    (hpost : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ r) :
+    Verified target c (sig.contract abi pre post wa (8 * (d + 1)) leak) := by
+  refine Verified.recutContract ho hc he hD h
+    ⟨fun _ h => h, fun _ _ _ h => h, fun _ _ _ _ h => h, h.2.2⟩ (fun _ h => Sig.clearN_of_pre h)
+    (fun s b hv u hs hp => ?_) (fun _ _ _ _ h => Sig.rsp_of_pub h)
+  rw [post_args hk] at hp ⊢
+  refine hpost _ _ _ _ _ (allArgs_length sig s hk) ((pre_args hk).mp hs).2.2.2.2.2.2 (fun f hf a ha => ?_) hp
+  obtain ⟨-, -, -, -, hres, -, -⟩ := (pre_args hk).mp hs
+  have hbelow : holeN (s.gpr .rsp) (d + 1) ∈ (⟨s.gpr .rsp, 8⟩ :: stackBelow (s.gpr .rsp) (8 * (d + 1)) : List Region) := by
+    rw [stackBelow_pos _ (by omega_arith)]; simp [holeN, below]
+  exact (State.patch_mem fun hx => hres _ hbelow f
+    (List.mem_append_left _ (List.mem_append_left _ hf)) a hx ha).symm
+
+end
+
+section
+variable {sig : Sig} {nm : String} {e : Elem} {n : Nat} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
+  {post : sig.Post abi.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+
+/-- `Verified.recutArgs` of a function whose last argument is a scratch buffer
+(`Sig.scratchContract`), which its postcondition ignores. -/
+theorem Verified.recutArgsScratch {old c : Prog isa} {d : Nat} (ho : old.InlineOkN (d + 1) = true)
+    (hc : c.InlineOkN (d + 1) = true) (he : c.inlineAll = old.inlineAll)
+    (h : Verified target old (Sig.scratchContract abi sig nm e n pre post wa (8 * (d + 1)) leak))
+    (hD : 8 * (d + 1) < 2 ^ 64) (hk : 6 ≤ (sig.words abi.ptrBits).length)
+    (hpost : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ r) :
+    Verified target c (Sig.scratchContract abi sig nm e n pre post wa (8 * (d + 1)) leak) := by
+  have hw : ((sig.withScratch nm e n).words abi.ptrBits).length = (sig.words abi.ptrBits).length + 1 := by
+    rw [Sig.words_withScratch, List.length_append, List.length_singleton]
+  refine Verified.recutArgs (sig := sig.withScratch nm e n) ho hc he h hD (by omega_using [hk, hw])
+    (fun vs m m₁ m₂ r hlen hp => ?_)
+  obtain ⟨vs, x, rfl⟩ : ∃ vs' x, vs = vs' ++ [x] :=
+    ⟨vs.dropLast, vs.getLast (by intro hv; subst hv; simp at hlen; omega_using [hw, hlen]), (List.dropLast_concat_getLast _).symm⟩
+  have hlen' : vs.length = (sig.words abi.ptrBits).length := by simpa [hw] using hlen
+  have hp' := Eq.mp (congrFun (Curry.apply_withScratch abi.ptrBits nm e n sig.params pre vs x hlen') m) hp
+  have ap := fun m' => congrFun (congrFun (congrFun (Curry.apply_withScratch abi.ptrBits nm e n sig.params post vs x hlen') m) m') r
+  refine fun hb h => Eq.mpr (ap m₂) (hpost vs m m₁ m₂ r hlen' hp' (fun b hb' => hb b ?_) (Eq.mp (ap m₁) h))
+  show b ∈ Sig.bufs (sig.params ++ [((nm, .array true e n) : String × Param)]) (vs ++ [x])
+  rw [Sig.bufs_append_array abi.ptrBits nm e n x sig.params vs hlen']
+  exact List.mem_append_left _ hb'
 
 end
 

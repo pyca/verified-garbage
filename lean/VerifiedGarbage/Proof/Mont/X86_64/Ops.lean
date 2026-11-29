@@ -249,7 +249,7 @@ theorem add_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M 
     WP isa (.block (add M o a b)) s fun s' => OpKeep M base o s s' ∧
       wordsVal s'.mem base o M.n = (wordsVal s.mem base a M.n + wordsVal s.mem base b M.n) % m := by
   rw [add]; split
-  · exact addR_ok hs (hM.toModOk ‹_›) ho ha hb hAB
+  · exact addR_ok hs hM ‹_› ho ha hb hAB
   · split
     · split
       · rename_i hab
@@ -274,7 +274,7 @@ theorem sub_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M 
     · obtain ⟨hn, hm⟩ := Mod.ok_sparse hM.red ‹_ ∧ _›.1
       exact sub384_ok hs hn hm ho ha hb hA hB
     split
-    · exact subR_ok hs (hM.toModOk ‹_›) ho ha hb hA hB
+    · exact subR_ok hs hM ‹_› ho ha hb hA hB
     · split
       · exact subMer_ok hs hM ‹_› ho ha hb hA hB
       · exact subW_ok hs hM ho ha hb hoT haT hbT hoM hA hB

@@ -34,7 +34,7 @@ generator's digits of width nine (`gw`), in sixteen bits each at `6000`, from
 the table `p256GTab`. -/
 def publicJoint : Joint.Cfg :=
   { K := p256v.winCfg Impl.Ecdh.X86_64.PX Impl.Ecdh.X86_64.PY Impl.Ecdh.X86_64.BP,
-    gBits := 6000, tsym := "VG_P256_GTAB", cache := 4000, selected := 5408,
+    gBits := 5344, tsym := "VG_P256_GTAB", cache := 5920, selected := 5056,
     coZ := true, gw := 9 }
 
 /-- `publicJoint` with BMI2 and ADX, and the scalars' digits made without branches on their bits

@@ -156,54 +156,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 	je 251f
 	jmp 252f
 251:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 10
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 363104936216822088
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -216,54 +174,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 252:
 	jmp 250f
 249:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362823461240111432
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -276,54 +192,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 250:
 	jmp 248f
 247:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362541986263400776
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -336,54 +210,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 248:
 	jmp 246f
 245:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 7
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362260511286690120
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -396,54 +228,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 246:
 	jmp 244f
 243:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361979036309979464
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -456,54 +246,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 244:
 	jmp 242f
 241:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361697561333268808
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -516,54 +264,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 242:
 	jmp 240f
 239:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361134611379847496
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -576,54 +282,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 240:
 	jmp 238f
 237:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360853136403136840
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -636,54 +300,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 238:
 	jmp 236f
 235:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360571661426426184
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -696,54 +318,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 236:
 	jmp 234f
 233:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361416086356558152
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -756,30 +336,9 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 234:
 	jmp 232f
 231:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 33
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 43
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 14
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, 1020915264011641136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 3
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -804,54 +363,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 232:
 	jmp 230f
 229:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 32
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 12
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 42
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 247
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 0
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8779195701538054096
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 1412881265952328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 4
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -1282,54 +799,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 	je 251f
 	jmp 252f
 251:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 10
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 363104936216822088
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -1342,54 +817,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 252:
 	jmp 250f
 249:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362823461240111432
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -1402,54 +835,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 250:
 	jmp 248f
 247:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362541986263400776
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -1462,54 +853,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 248:
 	jmp 246f
 245:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 7
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362260511286690120
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -1522,54 +871,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 246:
 	jmp 244f
 243:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361979036309979464
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -1582,54 +889,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 244:
 	jmp 242f
 241:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361697561333268808
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -1642,54 +907,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 242:
 	jmp 240f
 239:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361134611379847496
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -1702,54 +925,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 240:
 	jmp 238f
 237:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360853136403136840
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -1762,54 +943,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 238:
 	jmp 236f
 235:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360571661426426184
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -1822,54 +961,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 236:
 	jmp 234f
 233:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361416086356558152
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -1882,30 +979,9 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 234:
 	jmp 232f
 231:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 33
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 43
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 14
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, 1020915264011641136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 3
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -1930,54 +1006,12 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 232:
 	jmp 230f
 229:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 32
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 12
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 42
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 247
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 0
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8779195701538054096
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 1412881265952328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 4
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -2408,54 +1442,12 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 	je 251f
 	jmp 252f
 251:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 10
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 363104936216822088
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -2468,54 +1460,12 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 252:
 	jmp 250f
 249:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362823461240111432
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -2528,54 +1478,12 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 250:
 	jmp 248f
 247:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362541986263400776
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -2588,54 +1496,12 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 248:
 	jmp 246f
 245:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 7
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362260511286690120
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -2648,54 +1514,12 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 246:
 	jmp 244f
 243:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361979036309979464
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -2708,54 +1532,12 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 244:
 	jmp 242f
 241:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361697561333268808
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -2768,54 +1550,12 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 242:
 	jmp 240f
 239:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361134611379847496
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -2828,54 +1568,12 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 240:
 	jmp 238f
 237:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360853136403136840
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -2888,54 +1586,12 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 238:
 	jmp 236f
 235:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360571661426426184
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -2948,54 +1604,12 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 236:
 	jmp 234f
 233:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361416086356558152
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -3008,30 +1622,9 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 234:
 	jmp 232f
 231:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 33
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 43
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 14
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, 1020915264011641136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 3
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -3056,54 +1649,12 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 232:
 	jmp 230f
 229:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 32
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 12
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 42
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 247
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 0
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8779195701538054096
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 1412881265952328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 4
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -3518,54 +2069,12 @@ vg_rsa_pkcs1_sign_precomputed:
 	je 251f
 	jmp 252f
 251:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 10
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 363104936216822088
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -3578,54 +2087,12 @@ vg_rsa_pkcs1_sign_precomputed:
 252:
 	jmp 250f
 249:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362823461240111432
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -3638,54 +2105,12 @@ vg_rsa_pkcs1_sign_precomputed:
 250:
 	jmp 248f
 247:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362541986263400776
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -3698,54 +2123,12 @@ vg_rsa_pkcs1_sign_precomputed:
 248:
 	jmp 246f
 245:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 7
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362260511286690120
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -3758,54 +2141,12 @@ vg_rsa_pkcs1_sign_precomputed:
 246:
 	jmp 244f
 243:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361979036309979464
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -3818,54 +2159,12 @@ vg_rsa_pkcs1_sign_precomputed:
 244:
 	jmp 242f
 241:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361697561333268808
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -3878,54 +2177,12 @@ vg_rsa_pkcs1_sign_precomputed:
 242:
 	jmp 240f
 239:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361134611379847496
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -3938,54 +2195,12 @@ vg_rsa_pkcs1_sign_precomputed:
 240:
 	jmp 238f
 237:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360853136403136840
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -3998,54 +2213,12 @@ vg_rsa_pkcs1_sign_precomputed:
 238:
 	jmp 236f
 235:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360571661426426184
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -4058,54 +2231,12 @@ vg_rsa_pkcs1_sign_precomputed:
 236:
 	jmp 234f
 233:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361416086356558152
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -4118,30 +2249,9 @@ vg_rsa_pkcs1_sign_precomputed:
 234:
 	jmp 232f
 231:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 33
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 43
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 14
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, 1020915264011641136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 3
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -4166,54 +2276,12 @@ vg_rsa_pkcs1_sign_precomputed:
 232:
 	jmp 230f
 229:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 32
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 12
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 42
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 247
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 0
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8779195701538054096
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 1412881265952328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 4
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -4790,54 +2858,12 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 	je 255f
 	jmp 256f
 255:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 10
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 363104936216822088
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -4850,54 +2876,12 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 256:
 	jmp 254f
 253:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362823461240111432
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -4910,54 +2894,12 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 254:
 	jmp 252f
 251:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362541986263400776
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -4970,54 +2912,12 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 252:
 	jmp 250f
 249:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 7
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362260511286690120
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -5030,54 +2930,12 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 250:
 	jmp 248f
 247:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361979036309979464
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -5090,54 +2948,12 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 248:
 	jmp 246f
 245:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361697561333268808
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -5150,54 +2966,12 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 246:
 	jmp 244f
 243:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361134611379847496
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -5210,54 +2984,12 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 244:
 	jmp 242f
 241:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360853136403136840
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -5270,54 +3002,12 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 242:
 	jmp 240f
 239:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360571661426426184
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -5330,54 +3020,12 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 240:
 	jmp 238f
 237:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361416086356558152
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -5390,30 +3038,9 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 238:
 	jmp 236f
 235:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 33
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 43
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 14
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, 1020915264011641136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 3
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -5438,54 +3065,12 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 236:
 	jmp 234f
 233:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 32
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 12
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 42
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 247
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 0
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8779195701538054096
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 1412881265952328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 4
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -5845,54 +3430,12 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 	je 253f
 	jmp 254f
 253:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 10
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 363104936216822088
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -5905,54 +3448,12 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 254:
 	jmp 252f
 251:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362823461240111432
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -5965,54 +3466,12 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 252:
 	jmp 250f
 249:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362541986263400776
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -6025,54 +3484,12 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 250:
 	jmp 248f
 247:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 7
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362260511286690120
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -6085,54 +3502,12 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 248:
 	jmp 246f
 245:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361979036309979464
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -6145,54 +3520,12 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 246:
 	jmp 244f
 243:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361697561333268808
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -6205,54 +3538,12 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 244:
 	jmp 242f
 241:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361134611379847496
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -6265,54 +3556,12 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 242:
 	jmp 240f
 239:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360853136403136840
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -6325,54 +3574,12 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 240:
 	jmp 238f
 237:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360571661426426184
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -6385,54 +3592,12 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 238:
 	jmp 236f
 235:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361416086356558152
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -6445,30 +3610,9 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 236:
 	jmp 234f
 233:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 33
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 43
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 14
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, 1020915264011641136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 3
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -6493,54 +3637,12 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 234:
 	jmp 232f
 231:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 32
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 12
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 42
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 247
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 0
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8779195701538054096
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 1412881265952328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 4
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -6948,54 +4050,12 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 	je 255f
 	jmp 256f
 255:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 10
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 363104936216822088
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -7008,54 +4068,12 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 256:
 	jmp 254f
 253:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362823461240111432
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -7068,54 +4086,12 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 254:
 	jmp 252f
 251:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362541986263400776
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -7128,54 +4104,12 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 252:
 	jmp 250f
 249:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 7
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362260511286690120
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -7188,54 +4122,12 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 250:
 	jmp 248f
 247:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361979036309979464
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -7248,54 +4140,12 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 248:
 	jmp 246f
 245:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361697561333268808
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -7308,54 +4158,12 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 246:
 	jmp 244f
 243:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361134611379847496
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -7368,54 +4176,12 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 244:
 	jmp 242f
 241:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360853136403136840
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -7428,54 +4194,12 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 242:
 	jmp 240f
 239:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360571661426426184
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -7488,54 +4212,12 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 240:
 	jmp 238f
 237:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361416086356558152
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -7548,30 +4230,9 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 238:
 	jmp 236f
 235:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 33
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 43
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 14
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, 1020915264011641136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 3
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -7596,54 +4257,12 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 236:
 	jmp 234f
 233:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 32
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 12
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 42
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 247
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 0
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8779195701538054096
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 1412881265952328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 4
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -8054,54 +4673,12 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 	je 253f
 	jmp 254f
 253:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 10
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 363104936216822088
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -8114,54 +4691,12 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 254:
 	jmp 252f
 251:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362823461240111432
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -8174,54 +4709,12 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 252:
 	jmp 250f
 249:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362541986263400776
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -8234,54 +4727,12 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 250:
 	jmp 248f
 247:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 7
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362260511286690120
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -8294,54 +4745,12 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 248:
 	jmp 246f
 245:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361979036309979464
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -8354,54 +4763,12 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 246:
 	jmp 244f
 243:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361697561333268808
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -8414,54 +4781,12 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 244:
 	jmp 242f
 241:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361134611379847496
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -8474,54 +4799,12 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 242:
 	jmp 240f
 239:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360853136403136840
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -8534,54 +4817,12 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 240:
 	jmp 238f
 237:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360571661426426184
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -8594,54 +4835,12 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 238:
 	jmp 236f
 235:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361416086356558152
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -8654,30 +4853,9 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 236:
 	jmp 234f
 233:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 33
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 43
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 14
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, 1020915264011641136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 3
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -8702,54 +4880,12 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 234:
 	jmp 232f
 231:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 32
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 12
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 42
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 247
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 0
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8779195701538054096
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 1412881265952328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 4
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -9208,54 +5344,12 @@ vg_rsa_pkcs1_verify_precomputed:
 	je 255f
 	jmp 256f
 255:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 10
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 363104936216822088
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -9268,54 +5362,12 @@ vg_rsa_pkcs1_verify_precomputed:
 256:
 	jmp 254f
 253:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362823461240111432
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -9328,54 +5380,12 @@ vg_rsa_pkcs1_verify_precomputed:
 254:
 	jmp 252f
 251:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362541986263400776
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -9388,54 +5398,12 @@ vg_rsa_pkcs1_verify_precomputed:
 252:
 	jmp 250f
 249:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 7
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362260511286690120
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -9448,54 +5416,12 @@ vg_rsa_pkcs1_verify_precomputed:
 250:
 	jmp 248f
 247:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361979036309979464
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -9508,54 +5434,12 @@ vg_rsa_pkcs1_verify_precomputed:
 248:
 	jmp 246f
 245:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361697561333268808
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -9568,54 +5452,12 @@ vg_rsa_pkcs1_verify_precomputed:
 246:
 	jmp 244f
 243:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361134611379847496
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -9628,54 +5470,12 @@ vg_rsa_pkcs1_verify_precomputed:
 244:
 	jmp 242f
 241:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360853136403136840
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -9688,54 +5488,12 @@ vg_rsa_pkcs1_verify_precomputed:
 242:
 	jmp 240f
 239:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360571661426426184
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -9748,54 +5506,12 @@ vg_rsa_pkcs1_verify_precomputed:
 240:
 	jmp 238f
 237:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361416086356558152
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -9808,30 +5524,9 @@ vg_rsa_pkcs1_verify_precomputed:
 238:
 	jmp 236f
 235:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 33
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 43
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 14
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, 1020915264011641136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 3
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -9856,54 +5551,12 @@ vg_rsa_pkcs1_verify_precomputed:
 236:
 	jmp 234f
 233:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 32
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 12
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 42
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 247
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 0
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8779195701538054096
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 1412881265952328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 4
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -10314,54 +5967,12 @@ vg_rsa_pkcs1_recover_precomputed:
 	je 253f
 	jmp 254f
 253:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 10
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 363104936216822088
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -10374,54 +5985,12 @@ vg_rsa_pkcs1_recover_precomputed:
 254:
 	jmp 252f
 251:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362823461240111432
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -10434,54 +6003,12 @@ vg_rsa_pkcs1_recover_precomputed:
 252:
 	jmp 250f
 249:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362541986263400776
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -10494,54 +6021,12 @@ vg_rsa_pkcs1_recover_precomputed:
 250:
 	jmp 248f
 247:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 7
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 362260511286690120
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -10554,54 +6039,12 @@ vg_rsa_pkcs1_recover_precomputed:
 248:
 	jmp 246f
 245:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361979036309979464
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -10614,54 +6057,12 @@ vg_rsa_pkcs1_recover_precomputed:
 246:
 	jmp 244f
 243:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361697561333268808
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -10674,54 +6075,12 @@ vg_rsa_pkcs1_recover_precomputed:
 244:
 	jmp 242f
 241:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 81
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267261136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361134611379847496
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -10734,54 +6093,12 @@ vg_rsa_pkcs1_recover_precomputed:
 242:
 	jmp 240f
 239:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 65
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267265232
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360853136403136840
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -10794,54 +6111,12 @@ vg_rsa_pkcs1_recover_precomputed:
 240:
 	jmp 238f
 237:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 49
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267269328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 360571661426426184
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -10854,54 +6129,12 @@ vg_rsa_pkcs1_recover_precomputed:
 238:
 	jmp 236f
 235:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 45
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 96
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 1
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 101
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 3
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 4
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8763994953267270352
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 361416086356558152
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 0
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -10914,30 +6147,9 @@ vg_rsa_pkcs1_recover_precomputed:
 236:
 	jmp 234f
 233:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 33
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 9
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 43
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 14
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, 1020915264011641136
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 3
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -10962,54 +6174,12 @@ vg_rsa_pkcs1_recover_precomputed:
 234:
 	jmp 232f
 231:
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 32
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 48
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 12
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 6
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 8
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 42
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 72
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 134
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 247
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 13
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 2
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 5
-	mov BYTE PTR [rdi], al
-	add rdi, 1
-	mov eax, 0
-	mov BYTE PTR [rdi], al
-	add rdi, 1
+	movabs rax, -8779195701538054096
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
+	movabs rax, 1412881265952328
+	mov QWORD PTR [rdi], rax
+	add rdi, 8
 	mov eax, 4
 	mov BYTE PTR [rdi], al
 	add rdi, 1

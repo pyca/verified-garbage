@@ -58,8 +58,8 @@ private theorem guard_full {s₁ s₂ : State}
   exact ⟨d, ⟨⟨⟨h₁.1.1.1, h₁.1.1.2.2.1, h₁.1.1.2.2.2⟩, h₁.1.1.2.1⟩, rfl⟩,
     ⟨⟨⟨h₂.1.1.1, h₂.1.1.2.2.1, h₂.1.1.2.2.2⟩, h₂.1.1.2.1⟩, rfl⟩⟩
 
-theorem body_ct (M : Mont) (R : Preparation M) (K : Kernel) :
-    RelCT isa (Two CR) (body M.mm R.code K.run) fun _ _ => True := by
+theorem body_ct (U : Muls) (R : Preparation) (K : Kernel) :
+    RelCT isa (Two CR) (body U.mm R.code K.run) fun _ _ => True := by
   unfold body
   refine RelCT.seq (RelCT.block_append (RelCT.seq entry_ct
     (two_piece [.rdi] (fun _ _ _ h₁ h₂ r hr => by
@@ -67,6 +67,6 @@ theorem body_ct (M : Mont) (R : Preparation M) (K : Kernel) :
       (by taint_decide) guard_after))) ?_
   refine two_ite (fun _ _ _ h₁ h₂ => by simp [eval, h₁.2, h₂.2])
     (two_taint [] (pins_nil _) (by taint_decide)) ?_
-  exact (testCandidate_ct M R K).mono (fun _ _ h => guard_full h) (fun _ _ h => h)
+  exact (testCandidate_ct U R K).mono (fun _ _ h => guard_full h) (fun _ _ h => h)
 
 end VG.Proof.Ffdh.X86_64.ParameterCandidate

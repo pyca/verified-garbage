@@ -41,15 +41,15 @@ def PhaseRoundsPost (p : CandidateP) (used : Nat) (q : Bool) (c : Checks) (s t :
     PhaseOutcome p used consumed q c t.mem ∧
     CandidateSaved p s.mem t.mem ∧ CandidateFrame p s.mem t.mem ∧ Keep mmRegs s t
 
-theorem rounds_state_ok (M : Mont) (K : Kernel)
+theorem rounds_state_ok (U : Muls) (K : Kernel)
     {p : CandidateP} {used : Nat} {q : Bool} {c : Checks} {s : State} {mi : BitVec 64}
     (h : CandidateTape p used s) (hp : PhaseHeader p q c s) (ho : p.phaseValue q % 2 = 1)
     (hr : ModulusReady s (off p.B 256) (p.Z - 256) (p.phaseWords q) mi (p.phaseValue q)) :
-    WP isa (rounds M.mm K.run) s (PhaseRoundsPost p used q c s) := by
+    WP isa (rounds U.mm K.run) s (PhaseRoundsPost p used q c s) := by
   let wp := h.base.witnessParams q mi ho
   have hdraw : DrawState wp (off p.rp used) used (p.rand.drop used) s := h.drawState hp ho hr
   have hchecks : 0 < p.phaseChecks q c ∧ p.phaseChecks q c < 2 ^ 31 := checksCount_pos c _
-  refine WP.mono (rounds_ok M K hdraw (h.roundRoom ho) hp.checks hchecks.1 hchecks.2)
+  refine WP.mono (rounds_ok U K hdraw (h.roundRoom ho) hp.checks hchecks.1 hchecks.2)
     fun t ⟨n, hn, ht, hresult, hs, hf, kt⟩ => ?_
   have hfr : CandidateFrame p s.mem t.mem := by
     intro a ha hout hstack
@@ -98,18 +98,18 @@ open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X86_64
 open VG.Impl.Ffdh.X86_64.ParameterCandidate VG.Impl.Bignum.X86_64.Public
 open VG.Proof.MlKem.X86_64 VG.Proof.MillerRabin.X86_64
 
-theorem modulusPolicy_ok (M : Mont) (R : Preparation M) (K : Kernel)
+theorem modulusPolicy_ok (U : Muls) (R : Preparation) (K : Kernel)
     {p : CandidateP} {used : Nat} {q : Bool} {c : Checks} {s : State} {mi : BitVec 64}
     (h : CandidateTape p used s)
     (hg : Good s (off p.B 256) (p.Z - 256) (p.phaseWords q) mi)
     (hp : PhaseHeader p q c s)
     (hn : wv s.mem (off p.B 256) (slot (p.phaseWords q) aN) (p.phaseWords q) = p.phaseValue q)
     (ho : p.phaseValue q % 2 = 1) :
-    WP isa (modulusPolicy M.mm R.code K.run) s (PhaseRoundsPost p used q c s) := by
+    WP isa (modulusPolicy U.mm R.code K.run) s (PhaseRoundsPost p used q c s) := by
   unfold modulusPolicy
   refine WP.seq (WP.mono (R.ok h hg hp hn ho)
     fun u ⟨mi', hu, hr, hp', hs, hf, ku⟩ => ?_)
-  refine WP.mono (rounds_state_ok M K hu hp' ho hr)
+  refine WP.mono (rounds_state_ok U K hu hp' ho hr)
     fun t ⟨n, hn', ht, hdi, hl, hresult, hs', hf', kt⟩ => ?_
   exact ⟨n, hn', ht, hdi, hl, hresult, hs.trans hs', hf.trans hf', (ku.trans kt).mono (by decide)⟩
 

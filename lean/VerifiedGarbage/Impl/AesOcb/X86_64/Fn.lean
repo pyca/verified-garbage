@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.AesOcb.X86_64
-public import VerifiedGarbage.Impl.AesOcb.X86_64AesNi
+public import VerifiedGarbage.Impl.AesOcb.X86_64AesNiShared
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 
@@ -37,9 +37,9 @@ def «open» (v : VecLevel) (c : Callees) : Prog isa :=
   scrubAll v 32 3640 (withStackArgScratch 3632 4 (X86_64.open c))
 
 /-- `vg_aes_ocb_seal_aesni`, as emitted. -/
-def sealOnePass (v : VecLevel) : Prog isa := scrubAll v 0 696 (withStackArgScratch 688 4 X86_64AesNi.«seal»)
+def sealOnePass (v : VecLevel) : Prog isa := scrubAll v 0 696 (withStackArgScratch 688 4 X86_64AesNiShared.«seal»)
 
 /-- `vg_aes_ocb_open_aesni`, as emitted. -/
-def openOnePass (v : VecLevel) : Prog isa := scrubAll v 32 904 (withStackArgScratch 896 4 X86_64AesNi.open)
+def openOnePass (v : VecLevel) : Prog isa := scrubAll v 32 904 (withStackArgScratch 896 4 X86_64AesNiShared.open)
 
 end VG.Impl.AesOcb.X86_64.Fn

@@ -77,10 +77,10 @@ open VG.Impl.RsaKeyGen.X86_64.Candidate
 open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64 VG.Proof.RsaKeyGen.X86_64
 open VG.Proof.MillerRabin.X86_64
 
-theorem loopRound_ok (M : Mont) (K : Kernel) {P : PrimeParams} {mi : BitVec 64} {s₀ s : State}
+theorem loopRound_ok (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) {P : PrimeParams} {mi : BitVec 64} {s₀ s : State}
     {res : Option (Bool × List Byte)} {i uni used : Nat}
     (h : PrimeLoopState P mi s₀ res i uni used s) (hroom : used + P.drawBytes ≤ P.rand.length) :
-    WP isa (.seq (Impl.Dsa.X86_64.Generation.drawRound M.mm K.run)
+    WP isa (.seq (Impl.Dsa.X86_64.Generation.drawRound U.mm K.run)
       (.block [.mov .rax (.mem (hdr kStat)), .alu .cmp .rax (.imm 4)])) s fun t =>
         (isa.eval .e t = some false ∧ PrimeLoopEnd P mi s₀ res t) ∨
         (isa.eval .e t = some true ∧ ∃ uni', PrimeLoopState P mi s₀ res (i + 1) uni' (used + P.drawBytes) t) := by
@@ -93,7 +93,7 @@ theorem loopRound_ok (M : Mont) (K : Kernel) {P : PrimeParams} {mi : BitVec 64} 
     else some (false, P.rand.drop (used + P.drawBytes)) else none at hr
   rw [ite_eq_left hroom, hut] at hr
   have hres := h.rest.symm.trans hr
-  refine WP.seq (WP.mono (drawRound_ok M K h.state hroom h.ki h.kuni h.counter_bound.1 h.counter_bound.2)
+  refine WP.seq (WP.mono (drawRound_ok U K h.state hroom h.ki h.kuni h.counter_bound.1 h.counter_bound.2)
     fun u ⟨hu, hstat, hcount, hfu, ku⟩ => ?_)
   change word u.mem P.B (8 * kStat) = BitVec.ofNat 64
     (if Proof.MillerRabin.Round.round P.N wt.1 then (if i + 1 < 17 ∨ uni + wt.2.toNat < P.checks then 4 else 1) else 3) at hstat
@@ -142,11 +142,11 @@ namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 open VG.Proof.MillerRabin.X86_64
 
-theorem primeIteration_ok (M : Mont) (K : Kernel) {P : PrimeParams} {mi : BitVec 64} {s₀ s : State}
+theorem primeIteration_ok (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) {P : PrimeParams} {mi : BitVec 64} {s₀ s : State}
     {res : Option (Bool × List Byte)} {i uni used : Nat}
     (h : PrimeLoopState P mi s₀ res i uni used s) :
     WP isa (Impl.Dsa.X86_64.Generation.primeIteration
-      (Impl.Dsa.X86_64.Generation.drawRound M.mm K.run)) s fun t =>
+      (Impl.Dsa.X86_64.Generation.drawRound U.mm K.run)) s fun t =>
         (isa.eval .e t = some false ∧ PrimeLoopEnd P mi s₀ res t) ∨
         (isa.eval .e t = some true ∧ ∃ uni', PrimeLoopState P mi s₀ res (i + 1) uni' (used + P.drawBytes) t) := by
   unfold Impl.Dsa.X86_64.Generation.primeIteration
@@ -157,6 +157,6 @@ theorem primeIteration_ok (M : Mont) (K : Kernel) {P : PrimeParams} {mi : BitVec
     (fun hshort => ?_) (fun hroom => ?_))
   · exact WP.seq_iff.mp (WP.mono (loopExhausted_ok hu (by simpa only [decide_eq_true_eq] using hshort))
       fun _ ht => Or.inl ht)
-  · exact WP.seq_iff.mp (loopRound_ok M K hu (by simpa only [decide_eq_false_iff_not, Nat.not_lt] using hroom))
+  · exact WP.seq_iff.mp (loopRound_ok U K hu (by simpa only [decide_eq_false_iff_not, Nat.not_lt] using hroom))
 
 end VG.Proof.Dsa.X86_64.Generation

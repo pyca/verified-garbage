@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Seed.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Seed.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Seed.X86_64.Ecb
 public import VerifiedGarbage.Proof.Seed.Contract
 public import VerifiedGarbage.Proof.Framework.X86_64.Call
@@ -390,14 +393,16 @@ theorem ecbCall_verified (d : Spec.Seed.Direction) :
 
 /-- `vg_seed_ecb_encrypt` and `vg_seed_ecb_decrypt`: the call in a frame
 allocating the working space, 1096 bytes (the 1088 of the working space and 8
-to keep `rsp` aligned at the call), and the call's 8: 1104 bytes of stack in
+to keep `rsp` aligned at the call), and the call's 8: 1112 bytes of stack in
 all. -/
 theorem ecbCall_framed (d : Spec.Seed.Direction) :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 1096 .rcx 136 (ecbCall d))
-      (Spec.Seed.ecbContract X86_64.abi d 1104) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Seed.ecbSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 1096 .rcx 136 (Impl.Seed.X86_64.Shared.blockCall Impl.Seed.X86_64.Shared.roundCall d))
+      (Spec.Seed.ecbContract X86_64.abi d 1112) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Seed.ecbSig) (nm := "scratch") (e := .u64)
     (n := 136) (post := Spec.Seed.ecbPost d X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 1096) (ecbCall_verified d) (by decide) (by decide) (by decide)
+    (bytes := 1096) (old := Impl.Seed.X86_64.Shared.blockCall id d) (d := 1)
+    (by cases d <;> lit_decide) (by cases d <;> lit_decide) (Shared.ecb_inlineAll d)
+    (Verified.of_merge (Shared.ecb_merge d) (ecbCall_verified d)) (by decide) (by decide) (by decide) (by decide)
     (by cases d <;> exact Code.all_of_spTest (by lit_decide)) (by cases d <;> lit_decide) (by decide)
     (Proof.Seed.ecbPostOut_local _ d)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))

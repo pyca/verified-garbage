@@ -58,6 +58,14 @@ theorem frame_bytes {s : State} {d n : Nat} (hp : PreV s) (h : d + n ≤ frameBy
   rw [show off (fb s) d + BitVec.ofNat 64 i = off (fb s) (d + i) from off_off _ _ _]
   exact Offset.contains_base _ (by omega_arith) (by unfold frameBytes at *; omega_arith)
 
+theorem frame_words {s : State} {d n : Nat} (hp : PreV s) (h : d + n ≤ frameBytes) :
+    ∀ i, i + 8 ≤ n → InRegions (⟨fb s, frameBytes⟩ :: s.wr) (off (fb s) d + BitVec.ofNat 64 i) 8 := by
+  have := fb_toNat hp
+  intro i hi
+  refine ⟨_, List.mem_cons_self .., ?_⟩
+  rw [show off (fb s) d + BitVec.ofNat 64 i = off (fb s) (d + i) from off_off _ _ _]
+  exact Offset.contains_base _ (by omega_arith) (by unfold frameBytes at *; omega_arith)
+
 /-- The `n` bytes at offset `d` of the frame are writable. -/
 theorem frame_span {s : State} {d n : Nat} (hp : PreV s) (h : d + n ≤ frameBytes) :
     InRegions (⟨fb s, frameBytes⟩ :: s.wr) (off (fb s) d) n := by
@@ -196,6 +204,8 @@ theorem afterPub_checked (out : Option (List Byte)) {s t : State} (hp : PreV s) 
       kle := hk2
       buf := fun i hi => by
         rw [h8₂, he₂.wr]; exact frame_bytes hp (by unfold oEM2 frameBytes; omega_arith) i hi
+      buf8 := fun i hi => by
+        rw [h8₂, he₂.wr]; exact frame_words hp (by unfold oEM2 frameBytes; omega_arith) i hi
       rd := fun j hj => by
         rw [hsi₂, he₂.rd, he₂.wr]
         rw [h9₂] at hj

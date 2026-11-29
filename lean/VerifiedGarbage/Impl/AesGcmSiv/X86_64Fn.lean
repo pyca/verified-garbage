@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.AesGcmSiv.X86_64Reg
+public import VerifiedGarbage.Impl.AesGcmSiv.X86_64RegShared
 public import VerifiedGarbage.Impl.AesGcmSiv.X86_64Stitch
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
@@ -29,13 +29,13 @@ open VG.Impl.AesGcmSiv.X86_64Stitch (Loops)
 
 /-- `seal` in registers, with the loops `lp` if any. -/
 def regSealCode : Option Loops → Prog isa
-  | some lp => Impl.AesGcmSiv.X86_64Reg.sealL lp
-  | none => Impl.AesGcmSiv.X86_64Reg.seal
+  | some lp => Impl.AesGcmSiv.X86_64RegShared.sealL lp
+  | none => Impl.AesGcmSiv.X86_64RegShared.seal
 
 /-- `open` in registers, as `regSealCode`. -/
 def regOpenCode : Option Loops → Prog isa
-  | some lp => Impl.AesGcmSiv.X86_64Reg.openL lp
-  | none => Impl.AesGcmSiv.X86_64Reg.open
+  | some lp => Impl.AesGcmSiv.X86_64RegShared.openL lp
+  | none => Impl.AesGcmSiv.X86_64RegShared.open
 
 /-- `seal` over the callees `c` and `e`, with the loops `lp` if any. -/
 def sealCode (c : Callees) (e : Fn) (wide : Bool) : Option Loops → Prog isa

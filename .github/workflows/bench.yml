@@ -252,6 +252,7 @@ jobs:
       - name: Save raw test benchmark samples
         if: ${{ always() && !cancelled() && (steps.test-benchmark.outcome == 'success' || steps.test-benchmark.outcome == 'failure') }}
         uses: ./head/.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: test-benchmark-samples-${{ matrix.arch }}-${{ strategy.job-index }}
           path: |
@@ -301,6 +302,7 @@ jobs:
       - name: Save the results file
         if: ${{ always() && !cancelled() && (steps.benchmark.outcome == 'success' || steps.benchmark.outcome == 'failure') }}
         uses: ./head/.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: bench-results-${{ matrix.arch }}-${{ strategy.job-index }}
           path: bench-results.json
@@ -309,6 +311,7 @@ jobs:
       - name: Save raw benchmark samples
         if: ${{ always() && !cancelled() && (steps.benchmark.outcome == 'success' || steps.benchmark.outcome == 'failure') }}
         uses: ./head/.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: benchmark-samples-${{ matrix.arch }}-${{ strategy.job-index }}
           path: bench-compare/**/new/*.json
@@ -352,6 +355,7 @@ jobs:
           python3 ci/bench_report.py html results -o benchmarks.html --title "Benchmarks of $REF (${SHA:0:10})" "${charts[@]}"
       - id: upload
         uses: ./.github/actions/upload-artifact
+        timeout-minutes: 5
         with:
           name: benchmarks.html
           path: benchmarks.html

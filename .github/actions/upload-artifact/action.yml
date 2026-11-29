@@ -3,7 +3,11 @@ description: >
   `actions/upload-artifact`, tried up to three times. The artifact service
   sometimes times out (`Failed to FinalizeArtifact: … ETIMEDOUT`), which
   failed a merge queue run whose every test had passed; a later attempt
-  replaces whatever the failed one left (`overwrite`). Every job uploads
+  replaces whatever the failed one left (`overwrite`). A composite action's
+  steps take no `timeout-minutes`, so a workflow's step that uses this has
+  one, for all the attempts: 10 minutes, unless its job has less, is enough
+  for each attempt to stall (at most 2 minutes, below) and for the waits
+  between them; an upload that works takes seconds. Every job uploads
   through this, but `all-green`'s metrics, which it uploads without a
   checkout and whose failure it ignores.
 
@@ -37,9 +41,14 @@ outputs:
 runs:
   using: composite
   steps:
+    # Each attempt fails once its transfer makes no progress for a minute,
+    # not upload-artifact's 5, which it checks for as often (so a stall lasts
+    # at most twice that).
     - id: first
       continue-on-error: true
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      env:
+        ACTIONS_ARTIFACT_UPLOAD_TIMEOUT_MS: "60000"
       with:
         name: ${{ inputs.name }}
         path: ${{ inputs.path }}
@@ -58,6 +67,8 @@ runs:
       if: ${{ steps.first.outcome == 'failure' }}
       continue-on-error: true
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      env:
+        ACTIONS_ARTIFACT_UPLOAD_TIMEOUT_MS: "60000"
       with:
         name: ${{ inputs.name }}
         path: ${{ inputs.path }}
@@ -76,6 +87,8 @@ runs:
     - id: third
       if: ${{ steps.second.outcome == 'failure' }}
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      env:
+        ACTIONS_ARTIFACT_UPLOAD_TIMEOUT_MS: "60000"
       with:
         name: ${{ inputs.name }}
         path: ${{ inputs.path }}

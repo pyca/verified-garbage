@@ -285,8 +285,7 @@ add r5, r5, r2
 mul r6, r5, r4
 lsl r6, r6, #16
 lsr r6, r6, #16
-mul r6, r6, r3
-add r6, r6, r5
+mla r6, r6, r3, r5
 lsr r2, r6, #16
 ldr r5, [r0, #0]
 lsr r5, r5, #16
@@ -294,8 +293,7 @@ add r5, r5, r2
 mul r6, r5, r4
 lsl r6, r6, #16
 lsr r6, r6, #16
-mul r6, r6, r3
-add r6, r6, r5
+mla r6, r6, r3, r5
 lsr r2, r6, #16
 add r0, r0, #4
 subs r1, r1, #1
@@ -338,8 +336,7 @@ add r5, r5, r2
 mul r6, r5, r4
 lsl r6, r6, #16
 lsr r6, r6, #16
-mul r6, r6, r3
-add r6, r6, r5
+mla r6, r6, r3, r5
 lsr r2, r6, #16
 ldr r5, [r0, #0]
 lsr r5, r5, #16
@@ -347,8 +344,7 @@ add r5, r5, r2
 mul r6, r5, r4
 lsl r6, r6, #16
 lsr r6, r6, #16
-mul r6, r6, r3
-add r6, r6, r5
+mla r6, r6, r3, r5
 lsr r2, r6, #16
 add r0, r0, #4
 subs r1, r1, #1

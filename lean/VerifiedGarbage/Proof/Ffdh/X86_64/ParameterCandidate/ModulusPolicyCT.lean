@@ -43,10 +43,10 @@ def PolicyAfter (d : PolicyPublic) (s : State) : Prop :=
     word s.mem d.p.O (8 * oChecks) = BitVec.ofNat 64 d.checks ∧ s.gpr .rsp = d.sp ∧
     s.wr = d.wr ∧ InnerKW d.p.O d.wr ∧ RoundRoom d.p (off d.rp n) (d.bs.drop n) s
 
-theorem policy_after (M : Mont) (K : Kernel) (d : PolicyPublic) (s : State) (h : PolicyBefore d s) :
-    WP isa (roundBody M.mm K.run) s (PolicyAfter d) := by
+theorem policy_after (U : Muls) (K : Kernel) (d : PolicyPublic) (s : State) (h : PolicyBefore d s) :
+    WP isa (roundBody U.mm K.run) s (PolicyAfter d) := by
   obtain ⟨hd, hroom, hsp, hi, hc, hi32, hc32⟩ := h
-  refine WP.mono (roundBody_ok M K hd.1 hroom hi hc hi32 hc32)
+  refine WP.mono (roundBody_ok U K hd.1 hroom hi hc hi32 hc32)
     fun t ⟨n, hn, ht, hs, hidx, hrest, hz, hsave, _, k⟩ => ?_
   exact ⟨n, hn, ht, hs, hidx, hrest, hz,
     (hsave _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans hc,
@@ -76,14 +76,14 @@ private theorem checks_bound {d : PolicyPublic} {s : State} (h : PolicyBefore d 
   obtain ⟨_, _, _, _, _, _, hc⟩ := h
   exact hc
 
-private theorem policy_step (M : Mont) (K : Kernel) (n : Nat) :
-    RelCT isa (policyInv n) (roundBody M.mm K.run) fun s₁ s₂ =>
+private theorem policy_step (U : Muls) (K : Kernel) (n : Nat) :
+    RelCT isa (policyInv n) (roundBody U.mm K.run) fun s₁ s₂ =>
       isa.eval .e s₁ = isa.eval .e s₂ ∧ (isa.eval .e s₁ = some false → True) ∧
         (isa.eval .e s₁ = some true → ∃ m < n, policyInv m s₁ s₂) := by
-  have hct : RelCT isa (policyInv n) (roundBody M.mm K.run)
+  have hct : RelCT isa (policyInv n) (roundBody U.mm K.run)
       (Two fun d s => d.i + n = d.checks ∧ d.checks < 2 ^ 31 ∧ PolicyAfter d s) :=
-    two_post (two_map (fun d : PolicyPublic => d) (fun _ _ h => h.2) (roundBody_ct M K))
-      (fun d s h => WP.mono (policy_after M K d s h.2) fun _ ht => ⟨h.1, checks_bound h.2, ht⟩)
+    two_post (two_map (fun d : PolicyPublic => d) (fun _ _ h => h.2) (roundBody_ct U K))
+      (fun d s h => WP.mono (policy_after U K d s h.2) fun _ ht => ⟨h.1, checks_bound h.2, ht⟩)
   refine hct.mono (fun _ _ h => h) ?_
   rintro s₁ s₂ ⟨d, ⟨hsize, hc32, h₁⟩, ⟨_, _, h₂⟩⟩
   obtain ⟨u₁, hu₁, ht₁, _, hi₁, hr₁, hz₁, hc₁, hsp₁, hw₁, hk₁, hroom₁⟩ := h₁
@@ -128,11 +128,11 @@ private theorem policy_step (M : Mont) (K : Kernel) (n : Nat) :
       · change d.i + 1 < 2 ^ 31
         omega_using [hc32, hpass.2]
 
-theorem policyLoop_ct (M : Mont) (K : Kernel) :
+theorem policyLoop_ct (U : Muls) (K : Kernel) :
     RelCT isa (Two fun d s => PolicyBefore d s ∧ d.i < d.checks)
-      (.loop (roundBody M.mm K.run) .e) fun _ _ => True := by
+      (.loop (roundBody U.mm K.run) .e) fun _ _ => True := by
   rintro s₁ s₂ tr₁ tr₂ t₁ t₂ ⟨d, h₁, h₂⟩ e₁ e₂
-  exact RelCT.loop policyInv (policy_step M K) (d.checks - d.i) s₁ s₂ tr₁ tr₂ t₁ t₂
+  exact RelCT.loop policyInv (policy_step U K) (d.checks - d.i) s₁ s₂ tr₁ tr₂ t₁ t₂
     ⟨d, ⟨by omega_using [h₁.2], h₁.1⟩, ⟨by omega_using [h₂.2], h₂.1⟩⟩ e₁ e₂
 
 end VG.Proof.Ffdh.X86_64.ParameterCandidate
@@ -169,13 +169,13 @@ private theorem init_policy (d : PolicyPublic) (s : State) (h : RoundsBefore d s
   · rw [hm]; exact word_writeW_self _ _ _ _
   · rw [hm, hdrStore_hdr _ _ _ (by decide) (by decide) (by decide)]; exact hc
 
-theorem rounds_ct (M : Mont) (K : Kernel) :
-    RelCT isa (Two RoundsBefore) (rounds M.mm K.run) fun _ _ => True := by
+theorem rounds_ct (U : Muls) (K : Kernel) :
+    RelCT isa (Two RoundsBefore) (rounds U.mm K.run) fun _ _ => True := by
   unfold rounds
   refine RelCT.seq (two_post
     (two_map (fun d : PolicyPublic => (⟨d.p.O, d.wr⟩ : LinkPublic)) (fun _ _ h => h.1.link) roundInit_ct)
     init_policy) ?_
-  exact two_map (fun d : PolicyPublic => {d with i := 0}) (fun _ _ h => h) (policyLoop_ct M K)
+  exact two_map (fun d : PolicyPublic => {d with i := 0}) (fun _ _ h => h) (policyLoop_ct U K)
 
 end VG.Proof.Ffdh.X86_64.ParameterCandidate
 
@@ -199,7 +199,7 @@ def PhasePrepared (q : Bool) (c : Checks) (d : CandidatePublic) (s : State) : Pr
   CandidateState d s ∧ d.p.phaseValue q % 2 = 1 ∧ ∃ mi,
     ModulusReady s (off d.p.B 256) (d.p.Z - 256) (d.p.phaseWords q) mi (d.p.phaseValue q) ∧ PhaseHeader d.p q c s
 
-private theorem prepare_phase (M : Mont) (R : Preparation M) (q : Bool) (c : Checks) (d : CandidatePublic) (s : State) (h : PhasePrime q c d s) :
+private theorem prepare_phase (R : Preparation) (q : Bool) (c : Checks) (d : CandidatePublic) (s : State) (h : PhasePrime q c d s) :
     WP isa R.code s (PhasePrepared q c d) := by
   obtain ⟨mi, hg, hp, hn⟩ := h.1.2
   exact WP.mono (R.ok h.1.1.1 hg hp hn h.2)
@@ -230,11 +230,11 @@ private theorem prepared_rounds (q : Bool) (c : Checks) {s₁ s₂ : State} (h :
   · exact ⟨⟨h₂.1.1.drawState hp₂ h₁.2.1 hr₂, h₂.1.2.1, h₂.1.2.2⟩,
       h₂.1.1.roundRoom h₁.2.1, h₂.1.1.base.sp, hp₂.checks, hchecks.1, hchecks.2⟩
 
-theorem modulusPolicy_ct (M : Mont) (R : Preparation M) (K : Kernel) (q : Bool) (c : Checks) :
-    RelCT isa (Two (PhasePrime q c)) (modulusPolicy M.mm R.code K.run) fun _ _ => True := by
+theorem modulusPolicy_ct (U : Muls) (R : Preparation) (K : Kernel) (q : Bool) (c : Checks) :
+    RelCT isa (Two (PhasePrime q c)) (modulusPolicy U.mm R.code K.run) fun _ _ => True := by
   unfold modulusPolicy
   exact RelCT.seq (two_post
     (R.ct q c)
-    (prepare_phase M R q c)) ((rounds_ct M K).mono (fun _ _ h => prepared_rounds q c h) (fun _ _ h => h))
+    (prepare_phase R q c)) ((rounds_ct U K).mono (fun _ _ h => prepared_rounds q c h) (fun _ _ h => h))
 
 end VG.Proof.Ffdh.X86_64.ParameterCandidate

@@ -102,6 +102,7 @@ jobs:
             echo "build-key=lean-build-${MATCHED#lean-manifest-}" >> "$GITHUB_OUTPUT"
           fi
       - uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: lean-plan
           path: ${{ runner.temp }}/lean-plan.json
@@ -234,6 +235,7 @@ jobs:
             | python3 ../../../ci/lean_shards.py outputs "$RUNNER_TEMP/lean-plan.json" "$SHARD" \
             | tar --zstd -cf "$RUNNER_TEMP/lean-build-$SHARD.tar.zst" -T -
       - uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: lean-build-${{ matrix.shard }}
           path: |
@@ -302,6 +304,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
       - if: ${{ steps.all-uploaded.outputs.all == 'true' }}
         uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: lean-assembled-${{ matrix.shard }}
           path: ${{ runner.temp }}/lean-assembled
@@ -628,6 +631,7 @@ jobs:
           python3 ci/export_rust_coverage.py .rust-cov-no-std --no-default-features --features alloc --lib
       - if: ${{ env.TESTS == 'true' }}
         uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: coverage-data-${{ strategy.job-index }}
           path: "*.lcov"
@@ -1097,6 +1101,7 @@ jobs:
       # For `cpu-features-times-save`, from the merge queue's run.
       - if: ${{ env.TESTS == 'true' }}
         uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: cpu-features-times-${{ strategy.job-index }}
           path: cpu-features-times-${{ strategy.job-index }}.json
@@ -1105,6 +1110,7 @@ jobs:
       # For `coverage`'s check of ci/cpu_tests.py's groups.
       - if: ${{ env.TESTS == 'true' }}
         uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: cpu-tests-${{ strategy.job-index }}
           path: cpu-tests-${{ strategy.job-index }}.json
@@ -1115,6 +1121,7 @@ jobs:
         run: python3 ci/export_rust_coverage.py .rust-cov --features cpu-features-env
       - if: ${{ env.TESTS == 'true' }}
         uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: coverage-data-cpu-features-${{ strategy.job-index }}
           path: "*.lcov"
@@ -1245,6 +1252,7 @@ jobs:
       - name: Upload HTML report
         if: ${{ failure() && steps.combinecoverage.outcome == 'failure' }}
         uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: _html-coverage-report
           path: htmlcov
