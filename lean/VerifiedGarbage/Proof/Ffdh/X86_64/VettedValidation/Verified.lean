@@ -263,12 +263,14 @@ private def satState (words : List (BitVec 64)) : State where
   wr := [⟨0x4000, 8448⟩]
   syms _ := 0x100000
 
-private theorem satPre (words : List (BitVec 64)) :
-    (Spec.Ffdh.checkDomainContract abi 8).pre (stripConsts [(tableSym, words)] (satState words)) := by
-  sig_pre [Spec.Ffdh.checkDomainContract, Spec.Ffdh.checkDomainSig, abi, argRegs,
-    List.append_eq, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid, Spec.Rsa.scratchWords]
-  repeat' apply And.intro
-  all_goals first | rfl | decide | (apply Region.disjoint_of_sep; decide)
+private theorem satPre (words : List (BitVec 64)) {n : Nat} (hn : n = 8 ∨ n = 16) :
+    (Spec.Ffdh.checkDomainContract abi n).pre (stripConsts [(tableSym, words)] (satState words)) := by
+  rcases hn with rfl | rfl
+  all_goals
+    sig_pre [Spec.Ffdh.checkDomainContract, Spec.Ffdh.checkDomainSig, abi, argRegs,
+      List.append_eq, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid, Spec.Rsa.scratchWords]
+    repeat' apply And.intro
+    all_goals first | rfl | decide | (apply Region.disjoint_of_sep; decide)
 
 private theorem satLayout (words : List (BitVec 64)) (size : words.length = 2218) :
     (satState words).rd.drop ((satState words).rd.length - 1) =
@@ -286,15 +288,16 @@ private theorem fixedGeometry :
     (0x100000 : Addr).toNat + 17744 ≤ 2 ^ 64 ∧
     (⟨0x100000, 17744⟩ : Region).Disjoint ⟨0x4000, 8448⟩ ∧
     (⟨0x100000, 17744⟩ : Region).Disjoint ⟨0x8000, 8⟩ ∧
-    (⟨0x100000, 17744⟩ : Region).Disjoint ⟨(0x8000 : Addr) - BitVec.ofNat 64 8, 8⟩ := by
-  refine ⟨by decide, ?_, ?_, ?_⟩
+    (⟨0x100000, 17744⟩ : Region).Disjoint ⟨(0x8000 : Addr) - BitVec.ofNat 64 8, 8⟩ ∧
+    (⟨0x100000, 17744⟩ : Region).Disjoint ⟨(0x8000 : Addr) - BitVec.ofNat 64 16, 16⟩ := by
+  refine ⟨by decide, ?_, ?_, ?_, ?_⟩
   all_goals exact Region.disjoint_of_sep (by decide)
 
-private theorem satRegions (words : List (BitVec 64)) (size : words.length = 2218) :
+private theorem satRegions (words : List (BitVec 64)) (size : words.length = 2218) {n : Nat} (hn : n = 8 ∨ n = 16) :
     ∀ r ∈ constRegs [(tableSym, words)] (satState words),
       r.base.toNat + r.len ≤ 2 ^ abi.ptrBits ∧
       (∀ q ∈ (satState words).wr, r.Disjoint q) ∧
-      ∀ q ∈ abi.reserved 8 (satState words), r.Disjoint q := by
+      ∀ q ∈ abi.reserved n (satState words), r.Disjoint q := by
   intro r hr
   simp only [constRegs, Abi.constRegions, List.mem_map, List.mem_singleton] at hr
   obtain ⟨c, rfl, rfl⟩ := hr
@@ -305,25 +308,35 @@ private theorem satRegions (words : List (BitVec 64)) (size : words.length = 221
     obtain rfl := List.mem_singleton.mp hq
     exact fixedGeometry.2.1
   · intro q hq
-    change q ∈ ([⟨0x8000, 8⟩, ⟨(0x8000 : Addr) - BitVec.ofNat 64 8, 8⟩] : List Region) at hq
-    rcases List.mem_cons.mp hq with rfl | hq
-    · exact fixedGeometry.2.2.1
-    · obtain rfl := List.mem_singleton.mp hq
-      exact fixedGeometry.2.2.2
+    rcases hn with rfl | rfl
+    · change q ∈ ([⟨0x8000, 8⟩, ⟨(0x8000 : Addr) - BitVec.ofNat 64 8, 8⟩] : List Region) at hq
+      rcases List.mem_cons.mp hq with rfl | hq
+      · exact fixedGeometry.2.2.1
+      · obtain rfl := List.mem_singleton.mp hq
+        exact fixedGeometry.2.2.2.1
+    · change q ∈ ([⟨0x8000, 8⟩, ⟨(0x8000 : Addr) - BitVec.ofNat 64 16, 16⟩] : List Region) at hq
+      rcases List.mem_cons.mp hq with rfl | hq
+      · exact fixedGeometry.2.2.1
+      · obtain rfl := List.mem_singleton.mp hq
+        exact fixedGeometry.2.2.2.2
 
-private theorem satConsts (words : List (BitVec 64)) (size : words.length = 2218) :
-    ConstsOk [(tableSym, words)] 8 (satState words) :=
-  ⟨satLayout words size, satHeld words size, satRegions words size, fun r hr => by
+private theorem satConsts (words : List (BitVec 64)) (size : words.length = 2218) {n : Nat} (hn : n = 8 ∨ n = 16) :
+    ConstsOk [(tableSym, words)] n (satState words) :=
+  ⟨satLayout words size, satHeld words size, satRegions words size hn, fun r hr => by
     simp only [constRegs, Abi.constRegions, List.mem_map, List.mem_singleton] at hr
     obtain ⟨c, rfl, rfl⟩ := hr
     exact (by decide : (0x100000 : BitVec 64).toNat % 64 = 0)⟩
 
-private theorem satAux (words : List (BitVec 64)) (size : words.length = 2218) :
-    ∃ s, (Spec.Ffdh.checkDomainContract (abi.withConsts [(tableSym, words)]) 8).pre s :=
-  ⟨satState words, pre_consts.mpr ⟨satPre words, satConsts words size⟩⟩
+private theorem satAux (words : List (BitVec 64)) (size : words.length = 2218) {n : Nat} (hn : n = 8 ∨ n = 16) :
+    ∃ s, (Spec.Ffdh.checkDomainContract (abi.withConsts [(tableSym, words)]) n).pre s :=
+  ⟨satState words, pre_consts.mpr ⟨satPre words hn, satConsts words size hn⟩⟩
 
 theorem sat : ∃ s, contract.pre s :=
-  satAux tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length
+  satAux tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length (.inl rfl)
+
+/-- With 16 bytes of stack. -/
+theorem sat16 : ∃ s, (Spec.Ffdh.checkDomainContract (abi.withConsts tableConsts) 16).pre s :=
+  satAux tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length (.inr rfl)
 
 end VG.Proof.Ffdh.X86_64.VettedValidation
 
