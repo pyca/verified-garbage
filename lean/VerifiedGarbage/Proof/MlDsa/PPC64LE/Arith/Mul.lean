@@ -404,9 +404,6 @@ structure SclInv (s₀ : State) (W : Poly) (g : Nat) (s : State) : Prop where
   v3 : ∀ i < 4, (vword (s.vpr .v3) i).toNat = (8347681 : Zq).val * 2 ^ 32 / Spec.MlDsa.q
   poly : PolyIs s.mem (F s₀) (smix g W)
 
-theorem tv_cases {r : Nat} (hr : r < 4) : tv r = .v8 ∨ tv r = .v9 ∨ tv r = .v10 ∨ tv r = .v11 := by
-  rcases (by omega_using [hr] : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3) with rfl | rfl | rfl | rfl <;> simp [tv]
-
 /-- `smul` of one of `v8 … v11`, the lanes of the others and of `v2 … v5` kept. -/
 theorem smul_run {s₀ u : State} (hc : ICEnv s₀ u) {a : VReg} (ha : a = .v8 ∨ a = .v9 ∨ a = .v10 ∨ a = .v11)
     {x : Nat → Zq} (hx : Lanes (u.vpr a) x)

@@ -1788,12 +1788,4 @@ theorem keyGen44_verified :
     Verified X86.target keyGen44 (Spec.MlDsa.keyGenContract Spec.MlDsa.mlDsa44 X86.abi 96) :=
   keyGen_verified prims_ok _ (.inl rfl)
 
-theorem keyGen65_verified :
-    Verified X86.target keyGen65 (Spec.MlDsa.keyGenContract Spec.MlDsa.mlDsa65 X86.abi 96) :=
-  keyGen_verified prims_ok _ (.inr (.inl rfl))
-
-theorem keyGen87_verified :
-    Verified X86.target keyGen87 (Spec.MlDsa.keyGenContract Spec.MlDsa.mlDsa87 X86.abi 96) :=
-  keyGen_verified prims_ok _ (.inr (.inr rfl))
-
 end VG.Proof.MlDsa.X86.KeyGen

@@ -301,27 +301,6 @@ theorem signMessage44_verified :
       (signMessageContract mlDsa44 PPC64LE.abi 240) :=
   signMessage_verified (.inl rfl) (by decide) sign44Fn _ (signMessage_sat (.inl rfl))
 
-theorem preparedSignMessage44_verified :
-    Verified PPC64LE.target
-      (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa44")
-        Impl.MlDsa.PPC64LE.Sign.signPrepared44 mlDsa44)
-      (preparedSignMessageContract mlDsa44 PPC64LE.abi 240) :=
-  signMessage_verified (.inl rfl) (by decide) signPrepared44Fn _ (preparedSignMessage_sat (.inl rfl))
-
-theorem verifyMessageCached44_verified :
-    Verified PPC64LE.target
-      (Impl.MlDsa.PPC64LE.Message.verifyMessageCached verify44Api.name Impl.MlDsa.PPC64LE.Verify.verify44
-        mlDsa44)
-      (verifyMessageCachedContract mlDsa44 PPC64LE.abi 240) :=
-  verifyMessageCached_verified (.inl rfl) (by decide) verify44Fn _ (verifyMessageCached_sat (.inl rfl))
-
-theorem preparedVerifyMessage44_verified :
-    Verified PPC64LE.target
-      (Impl.MlDsa.PPC64LE.Message.verifyMessageCached (Proof.MlDsa.preparedVerifyName "mldsa44")
-        Impl.MlDsa.PPC64LE.Verify.verifyPrepared44 mlDsa44)
-      (preparedVerifyMessageContract mlDsa44 PPC64LE.abi 240) :=
-  verifyMessageCached_verified (.inl rfl) (by decide) verifyPrepared44Fn _ (preparedVerifyMessage_sat (.inl rfl))
-
 /-! ## ML-DSA-65 -/
 
 theorem sign65Fn : Callee Impl.MlDsa.PPC64LE.Sign.sign65 (fun stk => signK mlDsa65 false PPC64LE.abi stk) 240 :=
@@ -339,33 +318,6 @@ theorem verifyPrepared65Fn :
     Callee Impl.MlDsa.PPC64LE.Verify.verifyPrepared65 (fun stk => verifyK mlDsa65 true PPC64LE.abi stk) 240 :=
   ⟨⟨240, Nat.le_refl _, Verify.verifyPrepared65_verified⟩, by decide +kernel⟩
 
-theorem signMessage65_verified :
-    Verified PPC64LE.target
-      (Impl.MlDsa.PPC64LE.Message.signMessage sign65Api.name Impl.MlDsa.PPC64LE.Sign.sign65 mlDsa65)
-      (signMessageContract mlDsa65 PPC64LE.abi 240) :=
-  signMessage_verified (.inr (.inl rfl)) (by decide) sign65Fn _ (signMessage_sat (.inr (.inl rfl)))
-
-theorem preparedSignMessage65_verified :
-    Verified PPC64LE.target
-      (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa65")
-        Impl.MlDsa.PPC64LE.Sign.signPrepared65 mlDsa65)
-      (preparedSignMessageContract mlDsa65 PPC64LE.abi 240) :=
-  signMessage_verified (.inr (.inl rfl)) (by decide) signPrepared65Fn _ (preparedSignMessage_sat (.inr (.inl rfl)))
-
-theorem verifyMessageCached65_verified :
-    Verified PPC64LE.target
-      (Impl.MlDsa.PPC64LE.Message.verifyMessageCached verify65Api.name Impl.MlDsa.PPC64LE.Verify.verify65
-        mlDsa65)
-      (verifyMessageCachedContract mlDsa65 PPC64LE.abi 240) :=
-  verifyMessageCached_verified (.inr (.inl rfl)) (by decide) verify65Fn _ (verifyMessageCached_sat (.inr (.inl rfl)))
-
-theorem preparedVerifyMessage65_verified :
-    Verified PPC64LE.target
-      (Impl.MlDsa.PPC64LE.Message.verifyMessageCached (Proof.MlDsa.preparedVerifyName "mldsa65")
-        Impl.MlDsa.PPC64LE.Verify.verifyPrepared65 mlDsa65)
-      (preparedVerifyMessageContract mlDsa65 PPC64LE.abi 240) :=
-  verifyMessageCached_verified (.inr (.inl rfl)) (by decide) verifyPrepared65Fn _ (preparedVerifyMessage_sat (.inr (.inl rfl)))
-
 /-! ## ML-DSA-87 -/
 
 theorem sign87Fn : Callee Impl.MlDsa.PPC64LE.Sign.sign87 (fun stk => signK mlDsa87 false PPC64LE.abi stk) 240 :=
@@ -382,32 +334,5 @@ theorem verify87Fn :
 theorem verifyPrepared87Fn :
     Callee Impl.MlDsa.PPC64LE.Verify.verifyPrepared87 (fun stk => verifyK mlDsa87 true PPC64LE.abi stk) 240 :=
   ⟨⟨240, Nat.le_refl _, Verify.verifyPrepared87_verified⟩, by decide +kernel⟩
-
-theorem signMessage87_verified :
-    Verified PPC64LE.target
-      (Impl.MlDsa.PPC64LE.Message.signMessage sign87Api.name Impl.MlDsa.PPC64LE.Sign.sign87 mlDsa87)
-      (signMessageContract mlDsa87 PPC64LE.abi 240) :=
-  signMessage_verified (.inr (.inr rfl)) (by decide) sign87Fn _ (signMessage_sat (.inr (.inr rfl)))
-
-theorem preparedSignMessage87_verified :
-    Verified PPC64LE.target
-      (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa87")
-        Impl.MlDsa.PPC64LE.Sign.signPrepared87 mlDsa87)
-      (preparedSignMessageContract mlDsa87 PPC64LE.abi 240) :=
-  signMessage_verified (.inr (.inr rfl)) (by decide) signPrepared87Fn _ (preparedSignMessage_sat (.inr (.inr rfl)))
-
-theorem verifyMessageCached87_verified :
-    Verified PPC64LE.target
-      (Impl.MlDsa.PPC64LE.Message.verifyMessageCached verify87Api.name Impl.MlDsa.PPC64LE.Verify.verify87
-        mlDsa87)
-      (verifyMessageCachedContract mlDsa87 PPC64LE.abi 240) :=
-  verifyMessageCached_verified (.inr (.inr rfl)) (by decide) verify87Fn _ (verifyMessageCached_sat (.inr (.inr rfl)))
-
-theorem preparedVerifyMessage87_verified :
-    Verified PPC64LE.target
-      (Impl.MlDsa.PPC64LE.Message.verifyMessageCached (Proof.MlDsa.preparedVerifyName "mldsa87")
-        Impl.MlDsa.PPC64LE.Verify.verifyPrepared87 mlDsa87)
-      (preparedVerifyMessageContract mlDsa87 PPC64LE.abi 240) :=
-  verifyMessageCached_verified (.inr (.inr rfl)) (by decide) verifyPrepared87Fn _ (preparedVerifyMessage_sat (.inr (.inr rfl)))
 
 end VG.Proof.MlDsa.PPC64LE.Message

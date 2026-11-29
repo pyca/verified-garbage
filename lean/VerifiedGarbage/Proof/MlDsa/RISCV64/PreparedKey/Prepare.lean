@@ -243,9 +243,6 @@ theorem pre_sub (b : Addr) {a c : Nat} (h : a ≤ c) : Region.Sub ⟨b, a⟩ ⟨
 theorem zero_disj (b : Addr) (R : Region) : Region.Disjoint ⟨b, 0⟩ R := fun x hx _ => by
   simp only [Region.Contains] at hx; omega_using [hx]
 
-theorem cov_mem {rs rs' : List Region} (h : ∀ r ∈ rs, r ∈ rs') : Covers rs rs' :=
-  Covers.of_sub fun r hr => ⟨r, h r hr, 0, (BitVec.add_zero _).symm, by omega_using []⟩
-
 theorem garg {t : State} {as : List (Reg × Arg)} (hg : glueOk as = true) (hn : (as.map Prod.fst).Nodup)
     {d : Reg} {a : Arg} (hm : (d, a) ∈ as) (hl : d ∉ VG.RISCV64.linkRegs) (rd wr : List Region) :
     (view (glueSt t as) rd wr).gpr d = argVal t a := by
@@ -416,12 +413,6 @@ theorem copyOut_wp {i : Nat} (hi : i < n) {u : State} (hu : PI kl ol F i σ u) {
       exact Offset.disjoint (pO σ) (by omega_using [hj]) (by omega_arith) (by omega_arith)
     · rw [hF]
       exact Proof.MlDsa.PreparedKey.polyIs_of_copy hbt hbu
-
-/-- The buffer's polynomial transformed, and copied after the key and the first `i`. -/
-theorem nttOut_wp {i : Nat} (hi : i < n) {t : State} (h : PI kl ol F i σ t) {g : Poly}
-    (hb : PolyIs t.mem (pB σ) g) (hF : F σ i = ntt g) :
-    WP isa (nttOut (kl + 1024 * i)) t (PI kl ol F (i + 1) σ) :=
-  WP.seq (ntt_wp hz hp hi h hb fun _ hu hbu => copyOut_wp hz hp hi hu hbu hF)
 
 omit hz in
 /-- The key's bytes at `o`, read. -/

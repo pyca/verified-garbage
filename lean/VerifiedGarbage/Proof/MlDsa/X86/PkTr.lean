@@ -163,11 +163,4 @@ theorem pkTr_verified (p : Params) (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlD
     · exact ⟨pkTrSat mlDsa87, by sig_sat_check [Spec.MlDsa.pkTrContract, Spec.MlDsa.pkTrSig, X86.abi,
         X86.argSlots, X86.argVal, X86.argBytes, pkTrSat, satState, satMem]⟩
 
-theorem pkTr44_verified : Verified X86.target (pkTr mlDsa44) (Spec.MlDsa.pkTrContract mlDsa44 X86.abi 56) :=
-  pkTr_verified _ (.inl rfl)
-theorem pkTr65_verified : Verified X86.target (pkTr mlDsa65) (Spec.MlDsa.pkTrContract mlDsa65 X86.abi 56) :=
-  pkTr_verified _ (.inr (.inl rfl))
-theorem pkTr87_verified : Verified X86.target (pkTr mlDsa87) (Spec.MlDsa.pkTrContract mlDsa87 X86.abi 56) :=
-  pkTr_verified _ (.inr (.inr rfl))
-
 end VG.Proof.MlDsa.X86.PkTr
