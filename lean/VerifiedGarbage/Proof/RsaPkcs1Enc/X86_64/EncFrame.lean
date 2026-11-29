@@ -211,7 +211,10 @@ def stkR (s : State) : Region := ⟨s.gpr .rsp - BitVec.ofNat 64 encStack, encSt
 def outR (s : State) : Region := ⟨s.gpr .rdi, (s.gpr .rsi).toNat⟩
 def scrR (s : State) : Region := ⟨stackArg s 4, (stackArg s 5).toNat * 8⟩
 
-theorem fb_eq (s : State) : fb s = off (s.gpr .rsp - BitVec.ofNat 64 encStack) 8 :=
+theorem fb_eq (s : State) : fb s = off (s.gpr .rsp - BitVec.ofNat 64 (frameBytes + 8)) 8 :=
+  Offset.sub_ofNat_eq _ (by decide)
+
+theorem fb_stk (s : State) : fb s = off (s.gpr .rsp - BitVec.ofNat 64 encStack) 16 :=
   Offset.sub_ofNat_eq _ (by decide)
 
 theorem fb_toNat {s : State} (hp : EPre s) : (fb s).toNat + frameBytes + 8 + 48 ≤ 2 ^ 64 ∧
@@ -221,14 +224,17 @@ theorem fb_toNat {s : State} (hp : EPre s) : (fb s).toNat + frameBytes + 8 + 48 
 
 /-- Bytes of the frame are in the stack the function uses. -/
 theorem frame_sub (s : State) {d n : Nat} (h : d + n ≤ frameBytes) : Region.Sub ⟨off (fb s) d, n⟩ (stkR s) := by
-  rw [fb_eq, off_off]
+  rw [fb_stk, off_off]
   exact Offset.sub_base _ (by unfold frameBytes at h; unfold encStack frameBytes; omega_using [h])
 
-/-- The return address of a call from the frame. -/
-theorem ret_sub (s : State) : Region.Sub (below (fb s) 8) (stkR s) := by
-  rw [show below (fb s) 8 = ⟨s.gpr .rsp - BitVec.ofNat 64 encStack, 8⟩ by
+/-- The return address of a call from the frame, and of the callee's calls. -/
+theorem ret2_sub (s : State) : Region.Sub (below (fb s) 16) (stkR s) := by
+  rw [show below (fb s) 16 = ⟨s.gpr .rsp - BitVec.ofNat 64 encStack, 16⟩ by
     simp only [below, fb, BitVec.sub_sub, ← BitVec.ofNat_add]; rfl]
   exact Region.sub_prefix (by decide)
+
+theorem ret_sub (s : State) : Region.Sub (below (fb s) 8) (stkR s) :=
+  fun x h => ret2_sub s x (X86_64.below_sub (by decide) (by decide) x h)
 
 /-- A byte outside the stack the function uses is outside the frame. -/
 theorem outside_frame (s : State) {x : Addr} (hx : ¬ (stkR s).Contains x 1) :

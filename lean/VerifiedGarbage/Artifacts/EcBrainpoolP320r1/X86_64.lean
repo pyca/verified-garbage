@@ -65,11 +65,11 @@ open VG.Proof.BrainpoolP320r1.X86_64 (hasLaw)
 
 def artifacts : List (Artifact X86_64.target) :=
   [Spec.EcKey.BrainpoolP320r1.inst.compressPublicKeyApi.artifact X86_64.target
-    { code := Impl.EcKey.Compressed.X86_64.Fn.compress Impl.Ecdsa.X86_64.brainpoolp320r1
+    { code := Impl.EcKey.Compressed.X86_64.Fn.compressO Impl.Ecdsa.X86_64.brainpoolp320r1Fns Impl.Ecdsa.X86_64.brainpoolp320r1
       verified := Proof.EcKey.Compressed.X86_64.BrainpoolP320r1.scrubbed hasLaw.inv
       spSafe := Proof.EcKey.Compressed.X86_64.BrainpoolP320r1.spSafe },
     Spec.EcKey.BrainpoolP320r1.inst.decompressPublicKeyApi.artifact X86_64.target
-      { code := Impl.EcKey.Compressed.X86_64.Fn.decompress Impl.Ecdsa.X86_64.brainpoolp320r1
+      { code := Impl.EcKey.Compressed.X86_64.Fn.decompressO Impl.Ecdsa.X86_64.brainpoolp320r1Fns Impl.Ecdsa.X86_64.brainpoolp320r1
         verified := Proof.EcKey.Compressed.X86_64.BrainpoolP320r1Decompress.scrubbed hasLaw.law hasLaw.inv
         spSafe := Proof.EcKey.Compressed.X86_64.BrainpoolP320r1Decompress.spSafe }]
 
@@ -82,7 +82,7 @@ open VG.Proof.BrainpoolP320r1.X86_64 (hasLaw)
 
 def artifacts : List (Artifact X86_64.target) :=
   [Spec.EcKey.BrainpoolP320r1.inst.validatePublicKeyApi.artifact X86_64.target
-    { code := Impl.EcKey.Validate.X86_64.Fn.validate Impl.Ecdsa.X86_64.brainpoolp320r1
+    { code := Impl.EcKey.Validate.X86_64.Fn.validateO Impl.Ecdsa.X86_64.brainpoolp320r1Fns Impl.Ecdsa.X86_64.brainpoolp320r1
       verified := Proof.EcKey.Validate.X86_64.BrainpoolP320r1.scrubbed hasLaw.inv
       spSafe := Proof.EcKey.Validate.X86_64.BrainpoolP320r1.spSafe }]
 

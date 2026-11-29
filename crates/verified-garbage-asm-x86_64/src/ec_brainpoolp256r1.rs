@@ -16,7 +16,7 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may overlap the return address on the stack or the 8 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_brainpoolp256r1_public_key(out: *mut [u8; 65], d: *const [u8; 32], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -39,7 +39,11 @@ jne 21b
 .base64 "ZkgPfsNmSA9+zWZJD37UZkkPft1mSQ9+5mZJD37v"
 call {vg_brainpoolp256r1_inv_mod_p}
 call {vg_brainpoolp256r1_affine_x}
-.base64 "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"
+.base64 "ScfGIAIAAEnHx+ADAAA="
+call {vg_brainpoolp256r1_mul_p}
+.base64 "TImnAAUAAEyJrwgFAABMiYcQBQAATImPGAUAAEnHxgAFAABJx8fAAAAA"
+call {vg_brainpoolp256r1_mul_p}
+.base64 "TImnoAUAAEyJr6gFAABMiYewBQAATImPuAUAAEiLl0AEAABIK1dgSIuXSAQAAEgbV2hIi5dQBAAASBtXcEiLl1gEAABIG1d4SBnASInFSIuXQAQAAEgLl0gEAABIC5dQBAAASAuXWAQAALkAAAAASCnRSBnSSCHqSIuHwAUAAEgh0EiJh8AFAABIi5dAAgAASAuXSAIAAEgLl1ACAABIC5dYAgAAuQAAAABIKdFIGdJIi4fABQAASCHQSImHwAUAAEiLj8AFAAC4BAAAAEghyIgGSIuHoAQAAEghyEgPyEiJRhlIi4eoBAAASCHISA/ISIlGEUiLh7AEAABIIchID8hIiUYJSIuHuAQAAEghyEgPyEiJRgFIi4egBQAASCHISA/ISIlGOUiLh6gFAABIIchID8hIiUYxSIuHsAUAAEghyEgPyEiJRilIi4e4BQAASCHISA/ISIlGIUiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iNZCT4TIkcJEiNZCT4TIkcJEiNZCQISI1kJAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_brainpoolp256r1_setup = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_setup::vg_brainpoolp256r1_setup,
         vg_brainpoolp256r1_bits_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_bits_p::vg_brainpoolp256r1_bits_p,
@@ -47,6 +51,7 @@ call {vg_brainpoolp256r1_affine_x}
         vg_brainpoolp256r1_add_complete = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_add_complete::vg_brainpoolp256r1_add_complete,
         vg_brainpoolp256r1_inv_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_inv_mod_p::vg_brainpoolp256r1_inv_mod_p,
         vg_brainpoolp256r1_affine_x = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_affine_x::vg_brainpoolp256r1_affine_x,
+        vg_brainpoolp256r1_mul_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_mul_p::vg_brainpoolp256r1_mul_p,
     )
 }
 
@@ -69,6 +74,10 @@ pub(crate) mod vg_brainpoolp256r1_bits_p;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp256r1_inv_mod_p.rs"]
 pub(crate) mod vg_brainpoolp256r1_inv_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp256r1_mul_p.rs"]
+pub(crate) mod vg_brainpoolp256r1_mul_p;
 
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp256r1_setup.rs"]

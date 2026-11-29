@@ -99,9 +99,9 @@ theorem decompress_implies (I : Spec.EcKey.Instance)
 
 theorem decompress_post_patch (C : Spec.Weierstrass.Curve)
     (root : Spec.Weierstrass.Fe C → Spec.Weierstrass.Fe C) (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (decompressContract C root).pre s) (hc : Clear (hole (s.gpr .rsp)) s)
+    (hs : (decompressContract C root).pre s) {H : Region} (hc : Clear H s)
     (hp : (decompressContract C root).post s b) :
-    (decompressContract C root).post s (b.patch (hole (s.gpr .rsp)) hv u) := by
+    (decompressContract C root).post s (b.patch H hv u) := by
   have hn : 2 * C.len + 1 ≤ 2 ^ 64 := by
     obtain ⟨_, _, _, _, _, _, _, hf, _⟩ := hs
     omega_using [hf]

@@ -614,10 +614,10 @@ theorem call_pre {s t : State} (hp : Pre tsH tsG s) (hsp : t.gpr .rsp = fb s)
     (hargs : ∀ i < 4, word t.mem (fb s) (8 * i) = vArg s i) (hdi : t.gpr .rdi = stackArg s 4)
     (hsi : t.gpr .rsi = s.gpr .rsi) (hdx : t.gpr .rdx = stackArg s 6) (hcx : t.gpr .rcx = stackArg s 7)
     (h8 : t.gpr .r8 = s.gpr .rdx) (h9 : t.gpr .r9 = s.gpr .rcx) :
-    pdChkContract.pre (t.callEntry.withRegions (callRd s) (cWr s)) := by
+    pdContract.pre (t.callEntry.withRegions (callRd s) (cWr s)) := by
   have hE : ∀ i < 4, stackArg (t.callEntry.withRegions (callRd s) (cWr s)) i = vArg s i :=
     fun i hi => (vstackArg_call hp.toVPre hsp _ _ hi).trans (hargs i hi)
-  simp only [pdChkContract, pdContract, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr,
+  simp only [pdContract, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr,
     State.callEntry_rsp,
     State.callEntry_gpr _ (show Reg.rdi ≠ .rsp by decide),
       State.callEntry_gpr _ (show Reg.rsi ≠ .rsp by decide),
@@ -693,6 +693,30 @@ theorem call_covers {s t : State} (hp : Pre tsH tsG s) (hrd : t.rd = s.rd) (hwr 
       rw [List.mem_singleton.mp hr]
       exact ⟨_, List.mem_append_right _ hfr, 0, z _, by dsimp only; decide⟩
 
+/-- What it is given is apart from the return address of its calls. -/
+theorem call_clear {s t : State} (hp : Pre tsH tsG s) (hst : t.gpr .rsp = fb s) :
+    Clear (hole (t.gpr .rsp - 8)) (t.callEntry.withRegions (callRd s) (cWr s)) := by
+  rw [hst]
+  have hB : Region.Sub (hole (fb s - 8)) (below (fb s) 16) := Rsa.X86_64.hole_below16 _
+  have sH : Region.Sub (hole (fb s - 8)) (vstkR s) := fun x h => vret16_sub s x (hB x h)
+  have hk2 := hp.k2; have hsl := hp.hsl; have hk1 := hp.k1
+  have c2 : oRsa = 8192 := rfl
+  have hsc := vsc_sub hp.toVPre
+  have sI : Region.Sub ⟨stackArg s 4, (s.gpr .rsi).toNat⟩ ⟨stackArg s 4, (stackArg s 5).toNat * 8⟩ :=
+    Region.sub_prefix (by omega_arith)
+  have sR : Region.Sub ⟨off (stackArg s 4) oRsa, (stackArg s 5 - 1024#64).toNat * 8⟩
+      ⟨stackArg s 4, (stackArg s 5).toNat * 8⟩ := Offset.sub_base _ (by rw [hsc]; omega_arith)
+  intro r hr
+  simp only [State.withRegions_rd, State.withRegions_wr, callRd, cWr, List.cons_append, List.nil_append,
+    List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact hp.preStack.sub_right sH
+  · exact (hp.dKe.sub_left sH).symm
+  · rw [← hp.hsg]; exact (hp.dKsg.sub_left sH).symm
+  · exact (Offset.base_disjoint_below (fb s) (n := 16) (k := 32) (by omega_arith)).sub_right hB
+  · exact ((hp.dKs.sub_left sH).sub_right sI).symm
+  · exact ((hp.dKs.sub_left sH).sub_right sR).symm
+
 theorem call_ok (v : PublicImpl)
     {s t : State} (hp : Pre tsH tsG s) (hst : t.gpr .rsp = fb s) (hrd : t.rd = s.rd) (hwr : t.wr = frR s :: s.wr)
     (hM : Frame (vwrR s) s.mem t.mem)
@@ -710,8 +734,7 @@ theorem call_ok (v : PublicImpl)
           (Spec.Rsa.bytesAt s.mem (stackArg s 0) (s.gpr .rsi).toNat))) := by
   obtain ⟨hc, hw⟩ := call_covers hp hrd hwr
   have hpre := Pc.call_pre hp hst hargs hdi hsi hdx hcx h8 h9
-  have hd : v.code.x86_64Depth = 0 := x86_64Depth_zero v.nosp v.depth
-  refine X86_64.WP.callF (s := t) (k := pdChkContract) v.ok (SpSafe.of_all v.spSafe) (by omega_arith) hpre hc hw ?_
+  refine v.call_mx (rd := callRd s) (wr := cWr s) hpre (call_clear hp hst) hc hw ?_
   intro t' hrd' hwr' hcs hf ⟨s₂, hm₂, hg₂, hpost⟩ hmx
   have hF := vfb_toNat hp.toVPre
   have := hp.sp1; have := hp.sp2
@@ -721,11 +744,11 @@ theorem call_ok (v : PublicImpl)
   have c2 : oRsa = 8192 := rfl
   have c1 : oEm = 2560 := rfl
   have hsc := vsc_sub hp.toVPre
-  rw [hst, hd] at hf
+  rw [hst] at hf
   have sEm : Region.Sub ⟨stackArg s 4, (s.gpr .rsi).toNat⟩ (vscrR s) := Region.sub_prefix (by omega_arith)
   have sScr : Region.Sub ⟨off (stackArg s 4) oRsa, (stackArg s 5 - 1024#64).toNat * 8⟩ (vscrR s) :=
     Offset.sub_base _ (by rw [hsc]; omega_arith)
-  have sBel : Region.Sub (below (fb s) (0 + 8)) (vstkR s) := vret8_sub s
+  have sBel : Region.Sub (below (fb s) 16) (vstkR s) := vret16_sub s
   refine ⟨hrd', hwr', hcs, hmx, hM.trans (hf.sub fun r hr => ?_), fun x hx => hf x fun r hr hc => ?_, ?_⟩
   · simp only [cWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
@@ -733,7 +756,7 @@ theorem call_ok (v : PublicImpl)
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), sScr⟩
     · exact ⟨_, List.mem_cons_self .., sBel⟩
   · simp only [cWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-    have dFb : (frR s).Disjoint (below (fb s) (0 + 8)) := Offset.base_disjoint_below (fb s) (by omega_arith)
+    have dFb : (frR s).Disjoint (below (fb s) 16) := Offset.base_disjoint_below (fb s) (by omega_arith)
     rcases hx with hx | ⟨hx, hnx⟩ <;> rcases hr with rfl | rfl | rfl
     · exact (hp.dKs.sub_left (vframe_sub s)) x hx (sEm x hc)
     · exact (hp.dKs.sub_left (vframe_sub s)) x hx (sScr x hc)

@@ -40,7 +40,7 @@ open VG.Proof.RsaPkcs1Enc.X86_64 (encStack allocState_gpr allocState_mem)
 /-- The stack: the frame, the call's return address and the callee's. -/
 def rndStack : Nat := frameBytes + 8 + encStack
 
-theorem rndStack_eq : rndStack = 2288 := rfl
+theorem rndStack_eq : rndStack = 2296 := rfl
 
 theorem stackArgs_nine (s : State) :
     (List.range 9).map (stackArg s) = [stackArg s 0, stackArg s 1, stackArg s 2,
@@ -1053,7 +1053,7 @@ theorem off_toNat {p : Addr} {d : Nat} (h : p.toNat + d < 2 ^ 64) : (off p d).to
   simp only [off, BitVec.toNat_add, BitVec.toNat_ofNat]
   rw [Nat.mod_eq_of_lt (show d < 2 ^ 64 by omega_using [h]), Nat.mod_eq_of_lt h]
 
-theorem kb_1120 (s : State) : off (kb s) encStack - BitVec.ofNat 64 1120 = kb s := by
+theorem kb_1128 (s : State) : off (kb s) encStack - BitVec.ofNat 64 1128 = kb s := by
   simp only [off]; exact BitVec.add_sub_cancel _ _
 
 theorem outR_eq {s : State} (hp : RPre s) : (⟨s.gpr .rdi, (s.gpr .r8).toNat⟩ : Region) = outR s := by
@@ -1072,10 +1072,10 @@ theorem call_pre {s w : State} (hp : RPre s) {i : Nat} {ps : List Byte} (h : Arg
     abi, argRegs, VG.Proof.RsaPkcs1Enc.X86_64.Pc.stackArgs_eight, List.append_eq, List.range, List.range.loop]
   simp only [h.rdi, h.rsi, h.rdx, h.rcx, h.r8, h.r9, h.rsp, fb_sub8, stackArgAddr_entry h.rsp,
     hE 0 (by decide), hE 1 (by decide), hE 2 (by decide), hE 3 (by decide), hE 4 (by decide),
-    hE 5 (by decide), hE 6 (by decide), hE 7 (by decide), callArg, hpsN, outR_eq hp, kb_1120]
+    hE 5 (by decide), hE 6 (by decide), hE 7 (by decide), callArg, hpsN, outR_eq hp, kb_1128]
   obtain hK := kb_toNat hp
   obtain hF := fb_toNat hp
-  have e0 : encStack = 1120 := rfl
+  have e0 : encStack = 1128 := rfl
   obtain hE8 : (off (kb s) encStack).toNat = (kb s).toNat + encStack := by
     simp only [off, BitVec.toNat_add, BitVec.toNat_ofNat]; unfold rndStack at hK; omega_using [hK]
   obtain hfb0 : fb s = off (kb s) (8 + encStack) := by
@@ -1084,7 +1084,7 @@ theorem call_pre {s w : State} (hp : RPre s) {i : Nat} {ps : List Byte} (h : Arg
   obtain sBuf : Region.Sub ⟨off (fb s) oBuf, psLen s⟩ (stkR s) := frame_sub s (by unfold frameBytes oBuf; omega_using [hP])
   obtain sArg : Region.Sub ⟨fb s, 64⟩ (stkR s) := argR_sub s
   obtain sRet : Region.Sub ⟨off (kb s) encStack, 8⟩ (stkR s) := kb_sub (by decide)
-  obtain sStk : Region.Sub ⟨kb s, 1120⟩ (stkR s) := Region.sub_prefix (by decide)
+  obtain sStk : Region.Sub ⟨kb s, 1128⟩ (stkR s) := Region.sub_prefix (by decide)
   obtain wK : (kb s).toNat + rndStack ≤ 2 ^ 64 := by omega_using [hK]
   obtain dRB : (⟨off (kb s) encStack, 8⟩ : Region).Disjoint ⟨off (fb s) oBuf, psLen s⟩ := by
     rw [hbuf]; exact Offset.disjoint _ (.inl (by unfold oBuf; omega_using [])) (by unfold rndStack at *; omega_using [hK])
@@ -1092,9 +1092,9 @@ theorem call_pre {s w : State} (hp : RPre s) {i : Nat} {ps : List Byte} (h : Arg
   obtain dRA : (⟨off (kb s) encStack, 8⟩ : Region).Disjoint ⟨fb s, 64⟩ := by
     rw [hfb0]; exact Offset.disjoint _ (.inl (by omega_using [])) (by unfold rndStack at *; omega_using [hK])
       (by unfold rndStack at *; omega_using [hK])
-  obtain dSB : (⟨kb s, 1120⟩ : Region).Disjoint ⟨off (fb s) oBuf, psLen s⟩ := by
+  obtain dSB : (⟨kb s, 1128⟩ : Region).Disjoint ⟨off (fb s) oBuf, psLen s⟩ := by
     rw [hbuf]; exact Offset.base_disjoint _ (by unfold oBuf; omega_using [e0]) (by unfold rndStack oBuf at *; omega_using [hP, e0])
-  obtain dSA : (⟨kb s, 1120⟩ : Region).Disjoint ⟨fb s, 64⟩ := by
+  obtain dSA : (⟨kb s, 1128⟩ : Region).Disjoint ⟨fb s, 64⟩ := by
     rw [hfb0]; exact Offset.base_disjoint _ (by omega_using [e0]) (by unfold rndStack at *; omega_using [hK])
   refine ⟨by omega_using [hE8], by unfold rndStack at hK; omega_using [hK, hE8], rfl, by rw [callWr, outR_eq hp]; rfl,
     hp.dOn, hp.dOe, hp.dOm, (hp.dKo.sub_left sBuf).symm, hp.dOs, hp.dOq, (hp.dKo.sub_left sArg).symm,
@@ -1133,10 +1133,14 @@ open VG.Proof.Rsa.X86_64 (PublicImpl)
 def encName (v : PublicImpl) : String := "vg_rsa_pkcs1_encrypt_precomputed" ++ v.suffix
 def encCode (v : PublicImpl) : Prog isa := Impl.RsaPkcs1Enc.X86_64.Precomputed.code v.name v.code
 
-theorem enc_depth (v : PublicImpl) : (encCode v).x86_64Depth = encStack := by
+theorem enc_depth (v : PublicImpl) : (encCode v).x86_64Depth ≤ encStack := by
   simp only [encCode, Impl.RsaPkcs1Enc.X86_64.Precomputed.code, Impl.RsaPkcs1Enc.X86_64.Precomputed.body,
-    Code.x86_64Depth, x86_64Depth_noSp v.nosp, v.depth]
-  decide
+    Code.x86_64Depth, show Code.x86_64Depth Impl.RsaPkcs1Enc.X86_64.Encrypt.psLoop = 0 from rfl,
+    show Code.x86_64Depth Impl.RsaPkcs1Enc.X86_64.Encrypt.msgCopy = 0 from rfl,
+    show Code.x86_64Depth Impl.RsaPkcs1Enc.X86_64.Encrypt.maskLoop = 0 from rfl]
+  have h := v.x86_64Depth_le
+  simp only [Nat.zero_max, Nat.max_zero]
+  exact Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right h 8) _) (by decide)
 
 /-- After the call. -/
 structure AfterCall (s u : State) (i : Nat) (ps : List Byte) : Prop where
@@ -1215,11 +1219,17 @@ theorem call_ok (v : PublicImpl) {s w : State} (hp : RPre s) {i : Nat} {ps : Lis
   obtain hpre := call_pre hp h
   obtain ⟨hc, hw⟩ := call_covers hp h
   obtain hv := (PcCT.code_verified v).1
-  obtain hd : (Impl.RsaPkcs1Enc.X86_64.Precomputed.code v.name v.code).x86_64Depth = encStack := enc_depth v
+  obtain hd : (Impl.RsaPkcs1Enc.X86_64.Precomputed.code v.name v.code).x86_64Depth ≤ encStack := enc_depth v
   refine WP.call_sp_mx (k := Proof.RsaPkcs1Enc.encryptPrecomputedContract abi encStack) (rd := callRd s)
-    (wr := callWr s) hv (SpSafe.of_all (PcCT.code_spSafe v)) (by rw [hd]; decide) hpre hc hw ?_
+    (wr := callWr s) hv (SpSafe.of_all (PcCT.code_spSafe v)) (Nat.lt_of_le_of_lt (Nat.add_le_add_right hd 16) (by decide)) hpre hc hw ?_
   intro s' hrd hwr hcs hf _ ⟨s₂, hm₂, hg₂, hpost⟩ hmx
-  rw [hd, h.rsp, below_fb] at hf
+  replace hf : Frame (callWr s ++ [below (w.gpr .rsp) (encStack + 8)]) w.mem s'.mem := hf.sub fun r hr => by
+    rcases List.mem_append.mp hr with hr | hr
+    · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
+    · rw [List.mem_singleton.mp hr]
+      exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
+        X86_64.below_sub (Nat.add_le_add_right hd 8) (by decide)⟩
+  rw [h.rsp, below_fb] at hf
   sig_post [Proof.RsaPkcs1Enc.encryptPrecomputedContract, Proof.RsaPkcs1Enc.encryptPrecomputedSig,
     abi, argRegs, VG.Proof.RsaPkcs1Enc.X86_64.Pc.stackArgs_eight, List.append_eq, List.range, List.range.loop] at hpost
   have hE (j : Nat) (hj : j < 8) :
@@ -1258,8 +1268,8 @@ theorem call_ok (v : PublicImpl) {s w : State} (hp : RPre s) {i : Nat} {ps : Lis
       obtain hk := (kb_toNat hp).1
       rw [rndStack_eq] at hk
       rw [fb_kb]
-      exact Offset.disjoint _ (.inr (by unfold oBuf; omega_using [])) (by rw [show encStack = 1120 from rfl]; unfold oBuf; omega_using [hP])
-        (by rw [show encStack = 1120 from rfl]; omega_using [])
+      exact Offset.disjoint _ (.inr (by unfold oBuf; omega_using [])) (by rw [show encStack = 1128 from rfl]; unfold oBuf; omega_using [hP])
+        (by rw [show encStack = 1128 from rfl]; omega_using [])
     exact ((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)).bytes
       (R := ⟨off (fb s) oBuf, psLen s⟩) (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd)
       (by show psLen s ≤ 2 ^ 64; omega_using [hP]) hj
@@ -1287,7 +1297,7 @@ theorem call_ok (v : PublicImpl) {s w : State} (hp : RPre s) {i : Nat} {ps : Lis
     obtain hk := (kb_toNat hp).1
     rw [rndStack_eq] at hk
     rw [fb_kb]
-    exact Offset.disjoint_base (kb s) (by omega_using []) (by rw [show encStack = 1120 from rfl]; unfold frameBytes at h2; omega_using [h2])
+    exact Offset.disjoint_base (kb s) (by omega_using []) (by rw [show encStack = 1128 from rfl]; unfold frameBytes at h2; omega_using [h2])
   obtain slot : ∀ {d : Nat}, 64 ≤ d → d + 8 ≤ frameBytes → word s'.mem (fb s) d = word w.mem (fb s) d :=
     fun h1 h2 => apart (hp.dKo.sub_left (frame_sub s h2)) (hp.dKs.sub_left (frame_sub s h2)) (slotK h1 h2)
       (Region.contains_self _ _)

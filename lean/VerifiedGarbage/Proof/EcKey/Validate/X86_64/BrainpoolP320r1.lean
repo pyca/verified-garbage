@@ -2,6 +2,8 @@ module
 
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.X86_64.Outline
+public import VerifiedGarbage.Proof.Framework.X86_64.Outline
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 meta import VerifiedGarbage.Spec.EcKey.BrainpoolP320r1
 public import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
@@ -42,42 +44,52 @@ open VG VG.X86_64 VG.Impl.Ecdsa.X86_64
 open VG.Proof.Weierstrass.X86_64
 open VG.Proof.Ecdsa.X86_64.BrainpoolP320r1
 
-abbrev code (adx : Bool) : Prog isa := Impl.EcKey.Validate.X86_64.validate (Inverse.cfg adx)
+/-- The code the shared proof runs, its products inline. -/
+abbrev base : Prog isa := Impl.EcKey.Validate.X86_64.validate (Inverse.cfg false)
 
-materialize_shared baseline := code false
+abbrev code (_adx : Bool) : Prog isa := base.outline brainpoolp320r1Fns
 
-theorem inlineOk (adx : Bool) : (code adx).InlineOk = true := by
-  cases adx <;> lit_decide
+materialize_shared baseline := base
 
-theorem hmx (adx : Bool) : (code adx).allInstrs (fun i => !loadsMxcsr i) = true := by
-  cases adx <;> lit_decide
+materialize_shared outlined := code false
+
+/-! `code adx` is the same code for both `adx` (`code false`, whose literal
+is `outlined`): each fact is checked once, of that code. -/
+
+theorem base_inlineOk : base.InlineOk = true := by lit_decide
+
+theorem base_hmx : base.allInstrs (fun i => !loadsMxcsr i) = true := by lit_decide
+
+theorem inlineOk (adx : Bool) : (code adx).InlineOkN 2 = true := by
+  show (code false).InlineOkN 2 = true
+  lit_decide
 
 theorem ct (adx : Bool) : ConstantTime isa (keyContract Spec.BrainpoolP320r1.curve).pre
     (keyContract Spec.BrainpoolP320r1.curve).pub (code adx) := by
-  cases adx <;> apply VG.Taint.constantTime (A := X86_64.taint) (Taint.ofRegs [.rdi, .rsi, .rsp])
-  all_goals first
-    | (intro s₁ s₂ _ _ hp
-       obtain ⟨hsp, hpk, hws⟩ := hp
-       apply Taint.agree_ofRegs
-       intro r hr
-       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-       rcases hr with rfl | rfl | rfl
-       exact hpk
-       exact hws
-       exact hsp)
-    | taint_decide
+  show ConstantTime isa _ _ (code false)
+  apply VG.Taint.constantTime (A := X86_64.taint) (Taint.ofRegs [.rdi, .rsi, .rsp])
+  · intro s₁ s₂ _ _ hp
+    obtain ⟨hsp, hpk, hws⟩ := hp
+    apply Taint.agree_ofRegs
+    intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · exact hpk
+    · exact hws
+    · exact hsp
+  · taint_decide
 
-theorem sat : ∃ s, (Spec.EcKey.BrainpoolP320r1.inst.validatePublicKeyContract abi 8).pre s := by
+theorem sat : ∃ s, (Spec.EcKey.BrainpoolP320r1.inst.validatePublicKeyContract abi 16).pre s := by
   sig_implies_sat [Spec.EcKey.BrainpoolP320r1.inst, Spec.EcKey.Instance.validatePublicKeyContract,
     Spec.EcKey.Instance.validatePublicKeySig, Spec.BrainpoolP320r1.curve, Spec.EcKey.scratchWords,
     abi, argRegs, satState] [satState] using (satState Spec.BrainpoolP320r1.curve.len)
 
 theorem verified (hI : InvSounds) (adx : Bool) :
-    Verified target (code adx) (Spec.EcKey.BrainpoolP320r1.inst.validatePublicKeyContract abi 8) := by
-  have hc := Inverse.cfg_ok hI adx
-  refine Verified.of_inline_ct (inlineOk adx)
-    (by simpa only [Inverse.cfg_C] using (correct (Inverse.cfg adx) hc (inlineOk adx) (hmx adx))) (ct adx)
-    (implies Spec.EcKey.BrainpoolP320r1.inst sat) (fun _ hs => Sig.clear_of_pre hs) ?_
+    Verified target (code adx) (Spec.EcKey.BrainpoolP320r1.inst.validatePublicKeyContract abi 16) := by
+  have hc := Inverse.cfg_ok hI false
+  refine Verified.of_runs_ct (b := base) (Runs.outline _ _) (inlineOk adx) (by decide)
+    (by simpa only [Inverse.cfg_C, (Code.inlineOkN_of_inlineOk base_inlineOk).2] using (correct (Inverse.cfg false) hc base_inlineOk base_hmx)) (ct adx)
+    (implies Spec.EcKey.BrainpoolP320r1.inst sat) (fun _ hs => Sig.clearN_of_pre (d := 1) hs) ?_
   intro s b hv u _ hp
   simpa only [keyContract, State.patch_gpr] using hp
 
@@ -86,18 +98,18 @@ theorem verified (hI : InvSounds) (adx : Bool) :
 theorem codeSp : (code false).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
-/-- `vg_ec_brainpoolp320r1_validate_public_key` as emitted (`Impl.EcKey.Validate.X86_64.Fn.validate`), its cleanup included, meets its
+/-- `vg_ec_brainpoolp320r1_validate_public_key` as emitted (`Impl.EcKey.Validate.X86_64.Fn.validateO`), its cleanup included, meets its
 contract in constant time and returns without secret residue. -/
 theorem scrubbed (hI : InvSounds) :
-    VerifiedScrubbed target (Impl.EcKey.Validate.X86_64.Fn.validate (Inverse.cfg false))
-      (Spec.EcKey.BrainpoolP320r1.inst.validatePublicKeyApi.contract abi 8) 32 :=
+    VerifiedScrubbed target (Impl.EcKey.Validate.X86_64.Fn.validateO brainpoolp320r1Fns (Inverse.cfg false))
+      (Spec.EcKey.BrainpoolP320r1.inst.validatePublicKeyApi.contract abi 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP320r1.inst.validatePublicKeyApi)
     { code := code false
       verified := verified hI false
-      stack := 8
+      stack := 16
       spSafe := codeSp } .sse (EcKey.X86_64.Scrub.validateOut _ _)
 
-theorem spSafe : (Impl.EcKey.Validate.X86_64.Fn.validate (Inverse.cfg false)).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+theorem spSafe : (Impl.EcKey.Validate.X86_64.Fn.validateO brainpoolp320r1Fns (Inverse.cfg false)).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe codeSp
 
 end VG.Proof.EcKey.Validate.X86_64.BrainpoolP320r1

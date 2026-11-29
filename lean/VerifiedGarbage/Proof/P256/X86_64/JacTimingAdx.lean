@@ -6,6 +6,7 @@ public import VerifiedGarbage.Impl.Ecdh.X86_64
 public import VerifiedGarbage.Impl.Ecdsa.P256.X86_64
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Mont.X86_64.MulP
 import VerifiedGarbage.Proof.Mont.X86_64.MulPX
 import VerifiedGarbage.Proof.Mont.X86_64.Wide
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.CachedJacTiming
@@ -14,7 +15,8 @@ meta import VerifiedGarbage.Impl.Ecdh.X86_64
 meta import VerifiedGarbage.Impl.Ecdsa.P256.X86_64
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.Mont.X86_64.MulPX
+meta import VerifiedGarbage.Proof.Mont.X86_64.MulP
+import VerifiedGarbage.Proof.Mont.X86_64.MulPX
 meta import VerifiedGarbage.Proof.Mont.X86_64.Wide
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldErase
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldErase
@@ -73,6 +75,7 @@ theorem p256x_mul (o a b : Nat) :
     Impl.Mont.X86_64.mul p256x.MH o a b =
       if a = b then Impl.Mont.X86_64.sqrRX p256x.MH 32 o a else Impl.Mont.X86_64.mulRX p256x.MH 32 o a b := by
   unfold Impl.Mont.X86_64.mul Impl.Mont.X86_64.mulR
+  simp only [Proof.Mont.X86_64.ptrOf_adx (M := p256x.MH) rfl]
   rw [ite_eq_left_of_eq_true _ _ (by decide +kernel), show Impl.Mont.X86_64.prodK? p256x.MH = some 32 by decide +kernel]
 
 theorem p256XT_ok : p256XT.Ok p256x.MH where
