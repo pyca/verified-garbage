@@ -129,7 +129,8 @@ theorem call_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : 
     rcases hout with ⟨h1, _⟩ | ⟨h0, _⟩
     exacts [.inr h1, .inl h0]
   refine WP.mono (maskN_ok L₂ (a := aP (4 * g)) (N := 1024) (sc_ok _ (by simp only [oP]; omega_using [hg, hkl]))
-    (show Reg.rbx ≠ .r15 by decide) (by decide) (by decide) (by layd) hr01) fun s₃ ⟨hP₃, hx₃, h15, hco⟩ => ?_
+    (show Reg.rbx ≠ .r15 by decide) (show Reg.rbx ≠ .r8 by decide) (by decide) (by decide)
+    (by decide) (by layd) hr01) fun s₃ ⟨hP₃, hx₃, h15, hco⟩ => ?_
   have hP₃' : PPostB s₂ s₃ [(aP (4 * g), 4 * 1024)] := hP₃
   have hP₁₃ := PPostB.app hP₂' hP₃' (sc1_bases _ _)
   have e₂ : pa s₂ (aP (4 * g)) = pa s (aP (4 * g)) := hP₂'.pa rbx_bases
