@@ -117,12 +117,24 @@ theorem lok {sp sl : Nat} (hs : ExpSlots sp sl) :
   · exact ⟨lok2048X, lok3072X, lok4096X⟩
   · exact ⟨lok2048E, lok3072E, lok4096E⟩
 
-/-- Each layout's vector code touches no `rsp`, so that it can be called
-(`Code.InlineOk`). -/
-theorem vecs_free : (VG.Impl.Ffdh.X86_64.Ifma.vec PubIfma.pay2048).allInstrs (hasBits bFree) = true ∧
-    (VG.Impl.Ffdh.X86_64.Ifma.vec PubIfma.pay3072).allInstrs (hasBits bFree) = true ∧
-    (VG.Impl.Ffdh.X86_64.Ifma.vec PubIfma.pay4096).allInstrs (hasBits bFree) = true := by
+/-- Each layout's vector code calls only its multiplication, which can be
+inlined (`Code.InlineOk`). -/
+theorem vecs_ok : (VG.Impl.Ffdh.X86_64.Ifma.vecC PubIfma.pay2048).InlineOk = true ∧
+    (VG.Impl.Ffdh.X86_64.Ifma.vecC PubIfma.pay3072).InlineOk = true ∧
+    (VG.Impl.Ffdh.X86_64.Ifma.vecC PubIfma.pay4096).InlineOk = true := by
   lit_decide
+
+/-- `vecC` inlines to `vec`. -/
+theorem vecC_inline (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) :
+    (VG.Impl.Ffdh.X86_64.Ifma.vecC l).inline = VG.Impl.Ffdh.X86_64.Ifma.vec l := by
+  have hs : @List.map (Code Instr Cond) (Prog isa) (@Code.inline Instr Cond)
+      ((List.range l.nl).flatMap (CrtIfma.select l)) = (List.range l.nl).flatMap (CrtIfma.select l) :=
+    map_inline_of_noCalls (List.all_eq_true.mpr fun c hc => by
+      obtain ⟨p, -, hc⟩ := List.mem_flatMap.mp hc
+      exact List.all_eq_true.mp (show (CrtIfma.select l p).all Code.noCalls = true from rfl) c hc)
+  unfold VG.Impl.Ffdh.X86_64.Ifma.vecC VG.Impl.Ffdh.X86_64.Ifma.vec VG.Impl.Ffdh.X86_64.Ifma.withVzu
+    CrtIfma.expLoop CrtIfma.convTab CrtIfma.convTabBody CrtIfma.window PubIfma.ammCall
+  simp only [Code.inline, inline_seqs, List.map_append, List.map_cons, List.map_nil, hs]
 
 private theorem conversion_inline {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} {code : Prog isa}
     (h : code.noCalls = true) : (VG.Impl.Ffdh.X86_64.Ifma.conversionCall l code).inline = code := by
@@ -174,30 +186,29 @@ private theorem all_conversion_ok {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} (hf : Con
   exact conversion_ok hf (List.all_eq_true.mp hn c hc) (List.all_eq_true.mp hk c hc)
 
 /-- `expC` inlines to `exp`. -/
-theorem expC_inline {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} {sp sl : Nat} (n : String)
+theorem expC_inline {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} {sp sl : Nat} 
     (h : (VG.Impl.Ffdh.X86_64.Ifma.exp l sp sl).all Code.noCalls = true) :
-    @List.map (Code Instr Cond) (Prog isa) (@Code.inline Instr Cond) (VG.Impl.Ffdh.X86_64.Ifma.expC l n sp sl) =
+    @List.map (Code Instr Cond) (Prog isa) (@Code.inline Instr Cond) (VG.Impl.Ffdh.X86_64.Ifma.expC l sp sl) =
       VG.Impl.Ffdh.X86_64.Ifma.exp l sp sl := by
   unfold VG.Impl.Ffdh.X86_64.Ifma.exp at h ⊢
   unfold VG.Impl.Ffdh.X86_64.Ifma.expC
   simp only [List.all_append, List.all_cons, List.all_nil, Bool.and_eq_true, and_true] at h
   simp only [List.map_append, List.map_cons, List.map_nil, Code.inline, map_inline_conversions h.1.1.1.2,
     map_inline_conversions h.1.2]
+  rw [show @Code.inline Instr Cond (VG.Impl.Ffdh.X86_64.Ifma.vecC l) = _ from vecC_inline l]
 
-/-- `expC` can be inlined where `exp` can and its vector code touches no `rsp`. -/
-private theorem expC_inlineOk {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} {sp sl : Nat} (n : String)
+/-- `expC` can be inlined where `exp` can and its vector code can. -/
+private theorem expC_inlineOk {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} {sp sl : Nat} 
     (h : (VG.Impl.Ffdh.X86_64.Ifma.exp l sp sl).all Code.noCalls = true)
     (hk : (seqs (VG.Impl.Ffdh.X86_64.Ifma.exp l sp sl)).InlineOk = true)
-    (hv : (VG.Impl.Ffdh.X86_64.Ifma.vec l).allInstrs (hasBits bFree) = true) (hf : ConversionsFree l) :
-    (seqs (VG.Impl.Ffdh.X86_64.Ifma.expC l n sp sl)).InlineOk = true := by
+    (hv : (VG.Impl.Ffdh.X86_64.Ifma.vecC l).InlineOk = true) (hf : ConversionsFree l) :
+    (seqs (VG.Impl.Ffdh.X86_64.Ifma.expC l sp sl)).InlineOk = true := by
   rw [inlineOk_seqs] at hk ⊢
   unfold VG.Impl.Ffdh.X86_64.Ifma.exp at h hk
   unfold VG.Impl.Ffdh.X86_64.Ifma.expC
   simp only [List.all_append, List.all_cons, List.all_nil, Bool.and_eq_true, and_true] at h hk ⊢
-  refine ⟨⟨⟨⟨hk.1.1.1.1, all_conversion_ok hf h.1.1.1.2 hk.1.1.1.2⟩, hk.1.1.2.1, ?_⟩,
+  refine ⟨⟨⟨⟨hk.1.1.1.1, all_conversion_ok hf h.1.1.1.2 hk.1.1.1.2⟩, hk.1.1.2.1, hv⟩,
     all_conversion_ok hf h.1.2 hk.1.2⟩, hk.2⟩
-  simp only [Code.InlineOk, Bool.and_eq_true]
-  exact ⟨h.1.1.2.2, Code.rspFree_of_bits rfl hv⟩
 
 theorem code_eq (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) :
     VG.Impl.Ffdh.X86_64.Ifma.code mul sp sl =
@@ -212,11 +223,11 @@ theorem code_eq (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) :
 theorem codeC_eq (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) :
     VG.Impl.Ffdh.X86_64.Ifma.codeC mul sp sl =
       [.seq (.block (VG.Impl.Ffdh.X86_64.Ifma.fits PubIfma.pay2048 sl))
-        (.ite .e (seqs (VG.Impl.Ffdh.X86_64.Ifma.expC PubIfma.pay2048 "vg_ffdh_exp_ifma_2048" sp sl))
+        (.ite .e (seqs (VG.Impl.Ffdh.X86_64.Ifma.expC PubIfma.pay2048 sp sl))
           (.seq (.block (VG.Impl.Ffdh.X86_64.Ifma.fits PubIfma.pay3072 sl))
-            (.ite .e (seqs (VG.Impl.Ffdh.X86_64.Ifma.expC PubIfma.pay3072 "vg_ffdh_exp_ifma_3072" sp sl))
+            (.ite .e (seqs (VG.Impl.Ffdh.X86_64.Ifma.expC PubIfma.pay3072 sp sl))
               (.seq (.block (VG.Impl.Ffdh.X86_64.Ifma.fits PubIfma.pay4096 sl))
-                (.ite .e (seqs (VG.Impl.Ffdh.X86_64.Ifma.expC PubIfma.pay4096 "vg_ffdh_exp_ifma_4096" sp sl))
+                (.ite .e (seqs (VG.Impl.Ffdh.X86_64.Ifma.expC PubIfma.pay4096 sp sl))
                   (seqs (Crt.expLoop mul Crt.tabSelect sp sl)))))))] := rfl
 
 theorem ifma_inline (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) (hs : ExpSlots sp sl) :
@@ -226,8 +237,8 @@ theorem ifma_inline (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) (hs :
   simp only [ExpImpl.base] at hb
   obtain ⟨a, b, c⟩ := lok hs
   rw [codeC_eq, code_eq]
-  simp only [List.map_cons, List.map_nil, Code.inline, inline_seqs, hb, expC_inline _ a.1,
-    expC_inline _ b.1, expC_inline _ c.1]
+  simp only [List.map_cons, List.map_nil, Code.inline, inline_seqs, hb, expC_inline a.1,
+    expC_inline b.1, expC_inline c.1]
 
 theorem ifma_inlineOk (mul : Nat → Nat → Nat → Prog isa) (hm : ∀ o a b, (mul o a b).InlineOk = true)
     (sp sl : Nat) (hs : ExpSlots sp sl) : (VG.Impl.Ffdh.X86_64.Ifma.codeC mul sp sl).all Code.InlineOk = true := by
@@ -235,9 +246,9 @@ theorem ifma_inlineOk (mul : Nat → Nat → Nat → Prog isa) (hm : ∀ o a b, 
   simp only [ExpImpl.base] at hb
   obtain ⟨a, b, c⟩ := lok hs
   rw [codeC_eq, List.all_cons, List.all_nil, Bool.and_true]
-  exact ok_seq a.2.1 (ok_ite (expC_inlineOk _ a.1 a.2.2.1 vecs_free.1 conversions_free.1) (ok_seq b.2.1
-    (ok_ite (expC_inlineOk _ b.1 b.2.2.1 vecs_free.2.1 conversions_free.2.1) (ok_seq c.2.1
-      (ok_ite (expC_inlineOk _ c.1 c.2.2.1 vecs_free.2.2 conversions_free.2.2) ((inlineOk_seqs _).trans hb))))))
+  exact ok_seq a.2.1 (ok_ite (expC_inlineOk a.1 a.2.2.1 vecs_ok.1 conversions_free.1) (ok_seq b.2.1
+    (ok_ite (expC_inlineOk b.1 b.2.2.1 vecs_ok.2.1 conversions_free.2.1) (ok_seq c.2.1
+      (ok_ite (expC_inlineOk c.1 c.2.2.1 vecs_ok.2.2 conversions_free.2.2) ((inlineOk_seqs _).trans hb))))))
 
 theorem ifma_spSafe (mul : Nat → Nat → Nat → Prog isa)
     (hm : ∀ o a b, (mul o a b).allInstrs (fun i => !isa.writesSp i) = true) (sp sl : Nat) (hs : ExpSlots sp sl) :
