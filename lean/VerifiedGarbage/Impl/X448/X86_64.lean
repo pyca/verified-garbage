@@ -44,7 +44,7 @@ The arithmetic uses the registers `rax, rcx, rdx, rbp, r8–r15`:
 
 The ladder follows RFC 7748 §5 (in another order, `step`), over the bits of `k`
 from 447 down to 0 (the counter `rbx`, which indexes `BITS`), and the
-inversion `z2^(p-2)` is an addition chain (`Proof/X448/Invert.lean`).
+inversion `z2^(p-2)` is an addition chain (`invChain`).
 
 The only branches are on the loop counters, and every address is a pointer
 plus a constant or a counter, so only the pointers can affect timing.
@@ -276,15 +276,6 @@ def baseline : Field where
   sqr := sqr
   a24 o a := mulSmall o a a24
 
-/-- `[o] = [a]^(2^n)`, for `n ≥ 1`. In-place squarings share one loop
-body; otherwise the first square writes `o` before the remaining iterations. -/
-def sqn (F : Field) (o a n : Nat) : Prog isa :=
-  if n = 1 then .block (F.sqr o a) else if o = a then
-    .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 n))])
-      (.loop (.block (F.sqr o o ++ [.alu .sub .rbx (.imm 1)])) .ne)
-  else .seq (.block (F.sqr o a ++ [.mov32 .rbx (.imm (BitVec.ofNat 32 (n - 1)))]))
-    (.loop (.block (F.sqr o o ++ [.alu .sub .rbx (.imm 1)])) .ne)
-
 /-! ## The ladder -/
 
 /-- One iteration of the ladder, for the bit `t = rbx - 1`: `k_t` from
@@ -330,83 +321,102 @@ def bits : Prog isa :=
     (.block [.mov32 .rax (.imm 0), .store8 (sc BITS) .rax, .store8 (sc (BITS + 1)) .rax,
       .mov32 .rax (.imm 1), .store8 (sc (BITS + 447)) .rax]))
 
-/-! ## Inversion
+/-! ## Powers
 
-`[T7] = [Z2]^(p-2)`, by the addition chain `invert` of
-`Proof/X448/Invert.lean`. -/
+The powers are addition chains whose steps all run one function,
+`vg_gf448_r64_sqn_mul`: it raises the running power, in `T7`, to `2^n` and
+multiplies it by another slot. -/
 
-/-- The addition chain of `invert` as far as `[T7] = [z]^(2^223 - 1)` and
-`[T6] = [z]^(2^222 - 1)`, for the element at `z` (through `T0`–`T5`): what
-inversion and Ed448's square root share (`vg_gf448_r64_pow223`). -/
-def chain223 (F : Field) (z : Nat) : Prog isa :=
-  .seq (sqn F T0 z 1) <| .seq (.block (F.mul T0 T0 z)) <|          -- z^(2^2 - 1)
-  .seq (sqn F T1 T0 2) <| .seq (.block (F.mul T1 T1 T0)) <|        -- z^(2^4 - 1)
-  .seq (sqn F T2 T1 4) <| .seq (.block (F.mul T2 T2 T1)) <|        -- z^(2^8 - 1)
-  .seq (sqn F T3 T2 8) <| .seq (.block (F.mul T3 T3 T2)) <|        -- z^(2^16 - 1)
-  .seq (sqn F T4 T3 16) <| .seq (.block (F.mul T4 T4 T3)) <|       -- z^(2^32 - 1)
-  .seq (sqn F T5 T4 32) <| .seq (.block (F.mul T5 T5 T4)) <|       -- z^(2^64 - 1)
-  .seq (sqn F T6 T5 64) <| .seq (.block (F.mul T6 T6 T5)) <|       -- z^(2^128 - 1)
-  .seq (sqn F T6 T6 64) <| .seq (.block (F.mul T6 T6 T5)) <|       -- z^(2^192 - 1)
-  .seq (sqn F T6 T6 16) <| .seq (.block (F.mul T6 T6 T3)) <|       -- z^(2^208 - 1)
-  .seq (sqn F T6 T6 8) <| .seq (.block (F.mul T6 T6 T2)) <|        -- z^(2^216 - 1)
-  .seq (sqn F T6 T6 4) <| .seq (.block (F.mul T6 T6 T1)) <|        -- z^(2^220 - 1)
-  .seq (sqn F T6 T6 2) <| .seq (.block (F.mul T6 T6 T0)) <|        -- z^(2^222 - 1)
-  .seq (sqn F T7 T6 1) (.block (F.mul T7 T7 z))                    -- z^(2^223 - 1)
-
-/-- From `chain223` of `Z2`: `[T7] = [Z2]^(p - 2)`. -/
-def invTail (F : Field) : Prog isa :=
-  .seq (sqn F T7 T7 225) <| .seq (sqn F T6 T6 2) <|
-    .block (F.mul T6 T6 Z2 ++ F.mul T7 T7 T6)                     -- z^(p - 2)
-
-def invert (F : Field) : Prog isa := .seq (chain223 F Z2) (invTail F)
-
-/-! ## The chain as a function
-
-`vg_gf448_r64_pow223`: `chain223` of slot 12,
-with the baseline's multiplications, between a save of the callee-saved
-registers it writes (`rbx`, `rbp`, `r12`–`r15`) at `SAVE`, in its own
-working space, and their restore. -/
-
-/-- Where the function saves the registers: the 48 bytes from 1472, between
-`T7` and `ACC`. -/
+/-- Where the function saves the registers it restores: the 16 bytes from 1472,
+between `T7` and `ACC`. -/
 def SAVE : Nat := 1472
 
 /-- The registers the function saves, and where. -/
-def powSaved : List (Reg × Nat) :=
-  [(.rbx, SAVE), (.rbp, SAVE + 8), (.r12, SAVE + 16), (.r13, SAVE + 24), (.r14, SAVE + 32),
-    (.r15, SAVE + 40)]
+def powSaved : List (Reg × Nat) := [(.r12, SAVE), (.r13, SAVE + 8)]
 
 def powSave : List Instr := powSaved.map fun (r, d) => .store (sc d) r
 
 def powRestore : List Instr := powSaved.map fun (r, d) => .mov r (.mem (sc d))
 
-/-- `vg_gf448_r64_pow223`. -/
-def pow223FnWith (F : Field) : Prog isa := .seq (.block powSave) (.seq (chain223 F (slot 12)) (.block powRestore))
+/-- The registers the function copies slots by: not `r12` and `r13`, which it saves only
+after its stores at a register's offset (a taint analysis forgets there which words are
+public). -/
+def copyRegs : List Reg := [.r8, .r9, .r10, .r11, .r14, .r15, .rcx]
 
-def pow223Fn : Prog isa := pow223FnWith baseline
+/-- `[rdi + x + d]`. -/
+def ix (x : Reg) (d : Nat) : MemOp := { base := .rdi, index := some x, disp := d }
 
-/-- The registers that carry the words at `keep` across a call (`pow223Keep`), which the
+/-- The registers `rs` loaded with the words at `[rdi + x + o]`, `[rdi + x + o + 8]`, … -/
+def loadsX (x : Reg) : Nat → List Reg → List Instr
+  | _, [] => []
+  | o, r :: rs => .mov r (.mem (ix x o)) :: loadsX x (o + 8) rs
+
+/-- The registers `rs` stored at `[rdi + x + o]`, `[rdi + x + o + 8]`, … -/
+def storesX (x : Reg) : Nat → List Reg → List Instr
+  | _, [] => []
+  | o, r :: rs => .store (ix x o) r :: storesX x (o + 8) rs
+
+/-- `vg_gf448_r64_sqn_mul`: `T7` kept in the slot at `rdx`, then the slot at `rax` (which may
+be that one) into `T6`, and `T7 = T7^(2^rbx) · T6`, for `rbx ≥ 1`. -/
+def sqnMulFn (F : Field) : Prog isa :=
+  .seq (.block (loads T7 copyRegs ++ (storesX .rdx 0 copyRegs ++ (loadsX .rax 0 copyRegs ++
+    (stores T6 copyRegs ++ powSave))))) <|
+  .seq (.loop (.block (F.sqr T7 T7 ++ ([.alu .sub .rbx (.imm 1)] : List Instr))) .ne) <|
+    .block (F.mul T7 T7 T6 ++ powRestore)
+
+/-- A step of a chain: `T7 = T7^(2^n) · [slot b]`, the former `T7` kept in slot `o` (before
+slot `b` is read). -/
+structure PowStep where
+  n : Nat
+  b : Nat
+  o : Nat
+
+/-- A step, by a call of the function (`name`). -/
+def PowStep.code (F : Field) (name : String) (p : PowStep) : Prog isa :=
+  .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 p.n)), .mov32 .rax (.imm (BitVec.ofNat 32 (slot p.b))),
+    .mov32 .rdx (.imm (BitVec.ofNat 32 (slot p.o)))]) (.call name (sqnMulFn F))
+
+/-- The steps of a chain. -/
+def powSteps (F : Field) (name : String) : List PowStep → Prog isa
+  | [] => .block []
+  | p :: ps => .seq (p.code F name) (powSteps F name ps)
+
+/-- `z^((p-3)/4)`, from `z` in `T7` and slot `z`, which inversion and Ed448's square root
+share. The comments give each step's result; slot 14 takes what is not read again. -/
+def rootChain (z : Nat) : List PowStep :=
+  [⟨1, z, 14⟩,     -- z^(2^2 - 1)
+   ⟨2, 15, 15⟩,    -- z^(2^4 - 1)
+   ⟨4, 16, 16⟩,    -- z^(2^8 - 1)
+   ⟨8, 17, 17⟩,    -- z^(2^16 - 1)
+   ⟨16, 18, 18⟩,   -- z^(2^32 - 1)
+   ⟨32, 19, 19⟩,   -- z^(2^64 - 1)
+   ⟨64, 19, 19⟩,   -- z^(2^128 - 1)
+   ⟨64, 19, 14⟩,   -- z^(2^192 - 1)
+   ⟨16, 18, 14⟩,   -- z^(2^208 - 1)
+   ⟨8, 17, 14⟩,    -- z^(2^216 - 1)
+   ⟨4, 16, 14⟩,    -- z^(2^220 - 1)
+   ⟨2, 15, 14⟩,    -- z^(2^222 - 1)
+   ⟨1, z, 19⟩,     -- z^(2^223 - 1)
+   ⟨223, 19, 14⟩]  -- z^(2^446 - 2^222 - 1)
+
+/-- `z^(p - 2) = (z^((p-3)/4))^4 · z`. -/
+def invChain (z : Nat) : List PowStep := rootChain z ++ [⟨2, z, 14⟩]
+
+/-- The registers that carry the words at `keep` across the calls (`powCall`), which the
 function restores. -/
 def keepRegs : List Reg := [.r12, .r13]
 
-/-- A call of `vg_gf448_r64_pow223` that keeps the words at the offsets `keep` (at most
-two) in `keepRegs` across it and stores them back: the same values, but public again for
-a taint analysis, which forgets the working space's public words at a call. -/
-def pow223KeepWith (F : Field) (name : String) (keep : List Nat) : Prog isa :=
-  .seq (.block ((keepRegs.zip keep).map fun (r, d) => .mov r (.mem (sc d))))
-    (.seq (.call name (pow223FnWith F)) (.block ((keepRegs.zip keep).map fun (r, d) => .store (sc d) r)))
+/-- Slot `z` copied to `T7`, and the steps `ps`, by calls of the function `name` with the
+field multiplications `F`, that keep the words at the offsets `keep` (at most two) in
+`keepRegs` across them and store them back: the same values, but public again for a taint
+analysis, which forgets the working space's public words at a call. -/
+def powCall (F : Field) (name : String) (z : Nat) (ps : List PowStep) (keep : List Nat) : Prog isa :=
+  .seq (.block (copyOut T7 (slot z) ++ (keepRegs.zip keep).map fun (r, d) => .mov r (.mem (sc d))))
+    (.seq (powSteps F name ps) (.block ((keepRegs.zip keep).map fun (r, d) => .store (sc d) r)))
 
-def pow223Keep (keep : List Nat) : Prog isa :=
-  pow223KeepWith baseline "vg_gf448_r64_pow223" keep
-
-/-- `invert` by a call: `Z2` copied to slot 12, the chain called (keeping the words at
-`keep`), then `invTail`. -/
-def invertCall (F : Field) (keep : List Nat := []) : Prog isa :=
-  .seq (.block (copyOut (slot 12) Z2)) (.seq (pow223Keep keep) (invTail F))
-
-/-- Inversion with the selected field backend in the shared chain as well as its tail. -/
-def invertCallWith (F : Field) (name : String) (keep : List Nat := []) : Prog isa :=
-  .seq (.block (copyOut (slot 12) Z2)) (.seq (pow223KeepWith F name keep) (invTail F))
+/-- `[T7] = [Z2]^(p-2)`, keeping the words at `keep`. -/
+def invertCall (F : Field) (name : String) (keep : List Nat := []) : Prog isa :=
+  powCall F name 2 (invChain 2) keep
 
 /-! ## Encoding and decoding -/
 
@@ -467,20 +477,20 @@ def lastSwap : List Instr :=
 
 /-- X448 with the ladder `lad` (which leaves the ladder's final state in the
 working space as `ladder` does), the field multiplications `F` for the
-inversion's end, and the inversion `inv` (`invert F`, or `invertCall F`). -/
-def x448Of (F : Field) (lad : Prog isa) (inv : Prog isa := invert F) : Prog isa :=
+inversion's end, and the inversion `inv` (`invertCall`). -/
+def x448Of (F : Field) (lad : Prog isa) (inv : Prog isa) : Prog isa :=
   .seq (.block setup) <| .seq bits <| .seq (.block [.mov .rsi (.reg .r15)]) <| .seq lad <|
     .seq (.block lastSwap) <| .seq inv (.block (finish F))
 
 /-- `vg_x448_base(out = rdi, scalar = rsi, scratch = rdx)`: `x448Of` of the base
 point, whose setup writes its u-coordinate, 5, instead of reading one
 (`setupBase`). -/
-def x448BaseOf (F : Field) (lad : Prog isa) (inv : Prog isa := invert F) : Prog isa :=
+def x448BaseOf (F : Field) (lad : Prog isa) (inv : Prog isa) : Prog isa :=
   .seq (.block setupBase) <| .seq bits <| .seq (.block [.mov .rsi (.reg .r15)]) <| .seq lad <|
     .seq (.block lastSwap) <| .seq inv (.block (finish F))
 
-def x448 : Prog isa := x448Of baseline (ladderCall baseline "vg_x448_ladder") (invertCall baseline)
+def x448 : Prog isa := x448Of baseline (ladderCall baseline "vg_x448_ladder") (invertCall baseline "vg_gf448_r64_sqn_mul")
 
-def x448Base : Prog isa := x448BaseOf baseline (ladderCall baseline "vg_x448_ladder") (invertCall baseline)
+def x448Base : Prog isa := x448BaseOf baseline (ladderCall baseline "vg_x448_ladder") (invertCall baseline "vg_gf448_r64_sqn_mul")
 
 end VG.Impl.X448.X86_64

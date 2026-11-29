@@ -53,9 +53,9 @@ theorem x448Adx_ok (s : State) (hs : Proof.X448.x448X86_64.pre s) :
   have hc : WP isa Impl.X448.X86_64.x448Adx.inline s
       (fun u => gprPreserved s u ∧ Proof.X448.x448X86_64.post s u) := by
     change WP isa (Impl.X448.X86_64.x448Of Impl.X448.X86_64.adx (Impl.X448.X86_64.ladder Impl.X448.X86_64.adx)
-      (Impl.X448.X86_64.invertCallWith Impl.X448.X86_64.adx ("vg_gf448_r64_pow223" ++ "_adx")).inline) s _
+      (Impl.X448.X86_64.invertCall Impl.X448.X86_64.adx ("vg_gf448_r64_sqn_mul" ++ "_adx")).inline) s _
     exact correct_of adx_ok (fun h => ladder_post adx_ok h)
-      (fun h => invertCallWith_post adx_ok _ (keep := []) (by simp) h) (Pre.of s hs)
+      (fun h => invertCall_post adx_ok _ (keep := []) (by simp) h) (Pre.of s hs)
   obtain ⟨t, s', he, h⟩ := hc
   exact ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; lit_decide) he h.1, h.2⟩
 
@@ -89,9 +89,9 @@ theorem x448BaseAdx_ok (s : State) (hs : Proof.X448.x448BaseX86_64.pre s) :
   have hc : WP isa Impl.X448.X86_64.x448BaseAdx.inline s
       (fun u => gprPreserved s u ∧ Proof.X448.x448BaseX86_64.post s u) := by
     change WP isa (Impl.X448.X86_64.x448BaseOf Impl.X448.X86_64.adx (Impl.X448.X86_64.ladder Impl.X448.X86_64.adx)
-      (Impl.X448.X86_64.invertCallWith Impl.X448.X86_64.adx ("vg_gf448_r64_pow223" ++ "_adx")).inline) s _
+      (Impl.X448.X86_64.invertCall Impl.X448.X86_64.adx ("vg_gf448_r64_sqn_mul" ++ "_adx")).inline) s _
     exact correctBase_of adx_ok (fun h => ladder_post adx_ok h)
-      (fun h => invertCallWith_post adx_ok _ (keep := []) (by simp) h) (BasePre.of s hs)
+      (fun h => invertCall_post adx_ok _ (keep := []) (by simp) h) (BasePre.of s hs)
   obtain ⟨t, s', he, h⟩ := hc
   exact ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; lit_decide) he h.1, h.2⟩
 

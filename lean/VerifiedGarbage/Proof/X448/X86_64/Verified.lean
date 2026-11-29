@@ -26,7 +26,7 @@ meta import VerifiedGarbage.Proof.X448.Contract
 /-!
 # X448 on x86-64: `Verified`, of `vg_x448` and `vg_x448_base`
 
-Correct as its code with `vg_gf448_r64_pow223`'s inlined (`correct_inline`),
+Correct as its code with its calls inlined (`correct_inline`),
 constant time (by taint tracking, which follows the call: the only branches
 are on the loop counters, and every address is an argument plus a constant or
 a counter), satisfiability, and the shared contract of `Spec/` with 8 bytes

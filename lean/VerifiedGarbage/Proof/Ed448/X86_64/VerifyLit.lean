@@ -28,11 +28,11 @@ namespace VG.Proof.Ed448.X86_64
 
 open VG VG.X86_64 VG.Impl.Ed448.X86_64
 
-materialize_code verifyRootLit := (rootCall Impl.X448.X86_64.baseline : Prog isa)
+materialize_code verifyRootLit := (rootCallFor .scalar : Prog isa)
 materialize_code verifyDecodeALit :=
-  (decode Impl.X448.X86_64.baseline 6 7 (rootCall Impl.X448.X86_64.baseline) : Prog isa)
+  (decode Impl.X448.X86_64.baseline 6 7 (rootCallFor .scalar) : Prog isa)
 materialize_code verifyDecodeLit :=
-  (vdecode Impl.X448.X86_64.baseline (rootCall Impl.X448.X86_64.baseline) : Prog isa)
+  (vdecode Impl.X448.X86_64.baseline (rootCallFor .scalar) : Prog isa)
 materialize_code verifyLoopLit := (vloop Point64.calls : Prog isa)
 materialize_code verifyFinishLit := (vfinish Impl.X448.X86_64.baseline Point64.calls : Prog isa)
 
