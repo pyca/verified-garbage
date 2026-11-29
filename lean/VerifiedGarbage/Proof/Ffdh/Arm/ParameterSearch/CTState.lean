@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.State
+public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterBackend
 public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.CTBase
 
 /-! Native parameter timing depends on the shared public tape, consumed offset and u64 budget. -/
@@ -16,6 +17,9 @@ structure SearchPoint where
   remaining : Nat
 
 def LiveCT (q : SearchPoint) (s : State) : Prop := SearchLive q.inputs q.used q.remaining s
+
+def LiveTrial (q : SearchPoint) (s : State) : Prop :=
+  LiveCT q s ∧ VG.Proof.Ffdh.Arm.ParameterCandidate.TrialAddr q.inputs.c s
 
 def AnyCT (p : SearchParams) (s : State) : Prop := ∃ used remaining, SearchLive p used remaining s
 

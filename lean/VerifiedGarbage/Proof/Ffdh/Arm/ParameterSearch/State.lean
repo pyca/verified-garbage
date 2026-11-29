@@ -66,6 +66,14 @@ end
 namespace VG.Proof.Ffdh.Arm.ParameterSearch
 open VG VG.Arm VG.Proof.Bignum.Arm
 open VG.Proof.Ffdh.Arm.KeySearch (Controller lowWord)
+open VG.Proof.Ffdh.Arm.ParameterCandidate (trialRegion TrialWordsHeld)
+
+structure SearchTrial (p : SearchParams) (s : State) : Prop where
+  fit : p.c.trialBase.toNat + 4096 ≤ 2 ^ 32
+  aligned : (State.addr p.c.trialBase).toNat % 64 = 0
+  readable : InRegions (s.rd ++ s.wr) (State.addr p.c.trialBase) 4096
+  held : TrialWordsHeld p.c.trialBase s.mem
+  separate : ∀ r ∈ searchRegions p s.sp, (trialRegion p.c.trialBase).Disjoint r
 
 structure SearchBuffers (p : SearchParams) (s : State) : Prop where
   controller : Controller p.control s
@@ -80,6 +88,8 @@ structure SearchBuffers (p : SearchParams) (s : State) : Prop where
     ⟨State.addr p.c.base, 8 * p.c.capacity⟩, ⟨State.addr p.control, 128⟩,
     ⟨State.addr p.c.tape, p.c.bytes.length⟩],
     (⟨State.addr s.sp, 24⟩ : Region).Disjoint r ∧ (FrameStack.belowA s.sp 256).Disjoint r
+
+  trial : SearchTrial p s
 
 structure SearchLive (p : SearchParams) (used remaining : Nat) (s : State) : Prop where
   buffers : SearchBuffers p s

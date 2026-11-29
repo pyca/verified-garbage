@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.CompareResult
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.Bounds
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Ffdh.Arm.Block
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.PolicyMemory
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.FieldMemory
@@ -576,11 +577,12 @@ open VG VG.Arm VG.Proof.X25519.Arm
 
 theorem SearchLive.step (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
     {p : SearchParams} {used remaining : Nat} {s : State}
-    (h : SearchLive p used remaining s) (positive : 0 < remaining) :
+    (h : SearchLive p used remaining s) (positive : 0 < remaining)
+    (addr : VG.Proof.Ffdh.Arm.ParameterCandidate.TrialAddr p.c s) :
     WP isa (VG.Impl.Ffdh.Arm.ParameterSearch.candidateStep (.call backend.candidateName backend.candidate)) s
       fun t => Classified p used remaining t ∧ Rest searchClobbers s t := by
   unfold VG.Impl.Ffdh.Arm.ParameterSearch.candidateStep
-  refine WP.seq (WP.mono h.length_guard fun u ⟨⟨live, flag, _⟩, rest⟩ => ?_)
+  refine WP.seq (WP.mono_syms h.length_guard fun u ⟨⟨live, flag, _⟩, rest⟩ syms => ?_)
   refine WP.ite _ (by change some u.z = _; rw [flag]) ?_ ?_
   · intro short
     have short' := of_decide_eq_true short
@@ -600,7 +602,7 @@ theorem SearchLive.step (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
       have := of_decide_eq_false enough
       have := h.usedBound
       omega_arith
-    refine WP.seq (WP.mono (candidateRun_ok backend live room) fun v ⟨⟨liveV, post⟩, restV⟩ => ?_)
+    refine WP.seq (WP.mono (candidateRun_ok backend live room ((congrFun syms _).trans addr)) fun v ⟨⟨liveV, post⟩, restV⟩ => ?_)
     refine WP.mono (liveV.classify positive post) ?_
     rintro t ⟨data, restT⟩
     exact ⟨data, ((rest.mono (by simp [searchClobbers])).trans restV).trans restT⟩

@@ -95,6 +95,7 @@ def SearchParams.candidateParams (p : SearchParams) (used : Nat)
   usedPtr := p.control + 112#32
   tape := p.c.tape + BitVec.ofNat 32 used
   base := p.c.base
+  trialBase := p.c.trialBase
   bits := p.c.bits
   generator := p.c.generator
   capacity := p.c.capacity

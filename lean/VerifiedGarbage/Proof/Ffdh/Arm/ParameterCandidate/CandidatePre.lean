@@ -15,6 +15,9 @@ public import VerifiedGarbage.Spec.Ffdh.SievedContract
 @[expose] public section
 namespace VG.Proof.Ffdh.Arm.ParameterCandidate
 open VG VG.Arm VG.Proof.Bignum.Arm
+open VG.Impl.Ffdh.Arm.ParameterCandidate (trialConsts)
+
+abbrev candidateContract := Proof.Ffdh.sievedParameterCandidateContract (abi.withConsts trialConsts) 232
 
 structure CandidateAbi (p : CandidateParams) (s : State) : Prop where
   out : s.gpr .r0 = p.out
@@ -26,33 +29,39 @@ structure CandidateAbi (p : CandidateParams) (s : State) : Prop where
   tapeLength : stackArg s 2 = BitVec.ofNat 32 p.bytes.length
   base : stackArg s 3 = p.base
   capacity : stackArg s 4 = BitVec.ofNat 32 p.capacity
+  trial : s.syms VG.Impl.Ffdh.Arm.ParameterCandidate.trialSym = p.trialBase
   bytes : Spec.Rsa.bytesAt s.mem (State.addr p.tape) p.bytes.length = p.bytes
 
-theorem candidatePublic (s : State) (pre : (Proof.Ffdh.sievedParameterCandidateContract abi 232).pre s) :
+theorem candidatePublic (s : State) (pre : candidateContract.pre s) :
     ∃ p, CandidateAbi p s := by
+  have pre := (pre_consts.mp pre).1
   sig_pre [Proof.Ffdh.sievedParameterCandidateContract, Proof.Ffdh.parameterCandidateSig,
     abi, argRegs, reduceClassify, Loc.val, State.addr] at pre
+  simp only [stackArg, stackArgAddr, stripConsts, State.withRegions] at pre
   obtain ⟨_, _, _, _, outUsed, outTape, outScratch, _, usedTape, usedScratch, _, tapeScratch, _,
     _, _, _, _, _, outFit, usedFit, tapeFit, scratchFit, lower, upper, width, generator, space⟩ := pre
   let rb := Spec.Rsa.bytesAt s.mem (State.addr (stackArg s 1)) (stackArg s 2).toNat
   have rbLength : rb.length = (stackArg s 2).toNat := VG.Proof.Bignum.bytesAt_length _ _ _
   let p : CandidateParams := {
     out := s.gpr .r0, usedPtr := s.gpr .r2, tape := stackArg s 1, base := stackArg s 3
+    trialBase := s.syms VG.Impl.Ffdh.Arm.ParameterCandidate.trialSym
     bits := (s.gpr .r3).toNat, generator := (stackArg s 0).toNat, capacity := (stackArg s 4).toNat, bytes := rb
     minBits := lower, maxBits := upper, generatorAllowed := generator
     space := by rw [← width]; exact space
-    scratchFits := by simpa only [Nat.mul_comm 8] using scratchFit
+    scratchFits := by
+      change (stackArg s 3).toNat + (stackArg s 4).toNat * 8 ≤ 2 ^ 32 at scratchFit
+      simpa only [Nat.mul_comm 8] using scratchFit
     outputFits := by rw [← width]; exact outFit
     usedFits := usedFit
     tapeFits := by rw [rbLength]; exact tapeFit
     tapeCount := by rw [rbLength]; exact (stackArg s 2).isLt
     outputUsed := by rw [← width]; exact outUsed
-    outputScratch := by rw [← width]; simpa only [Nat.mul_comm 8, State.addr] using outScratch
+    outputScratch := by rw [← width]; simpa only [Nat.mul_comm 8, State.addr, stackArg, stackArgAddr] using outScratch
     outputTape := by rw [← width, rbLength]; exact outTape
-    usedScratch := by simpa only [Nat.mul_comm 8, State.addr] using usedScratch
+    usedScratch := by simpa only [Nat.mul_comm 8, State.addr, stackArg, stackArgAddr] using usedScratch
     usedTape := by rw [rbLength]; exact usedTape
-    tapeScratch := by rw [rbLength]; simpa only [Nat.mul_comm 8, State.addr] using tapeScratch }
-  refine ⟨p, rfl, ?_, rfl, ?_, ?_, rfl, ?_, rfl, ?_, ?_⟩
+    tapeScratch := by rw [rbLength]; simpa only [Nat.mul_comm 8, State.addr, stackArg, stackArgAddr] using tapeScratch }
+  refine ⟨p, rfl, ?_, rfl, ?_, ?_, rfl, ?_, rfl, ?_, rfl, ?_⟩
   · change s.gpr .r1 = BitVec.ofNat 32 (((s.gpr .r3).toNat + 7) / 8)
     rw [← width, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   · simp only [p, BitVec.ofNat_toNat, BitVec.setWidth_eq]

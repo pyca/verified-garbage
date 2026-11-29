@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.Ffdh.Arm.EntryStore
 import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.OffsetBelow
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -165,7 +166,7 @@ section
 
 section
 namespace VG.Proof.Ffdh.Arm.ParameterCandidate
-open VG.Impl.Ffdh.Arm.ParameterCandidate (trialCount)
+open VG.Impl.Ffdh.Arm.ParameterCandidate (trialCount trialSym)
 open VG VG.Arm VG.Proof.Mont VG.Proof.X25519.Arm
 
 theorem pairLoop_ok {s0 s : State} {dst base : BitVec 32} {n value : Nat}
@@ -189,13 +190,14 @@ theorem pairLoop_ok {s0 s : State} {dst base : BitVec 32} {n value : Nat}
     change some (!u.z) = some true
     simp only [flag, last, decide_false, Bool.not_false]
 
-theorem pairSieve_ok {s : State} {dst base : BitVec 32} {n : Nat} (h : SieveContext dst base n s) :
+theorem pairSieve_ok {s : State} {dst base : BitVec 32} {n : Nat} (h : SieveContext dst base n s)
+    (sym : s.syms trialSym = base) :
     WP isa VG.Impl.Ffdh.Arm.ParameterCandidate.pairSieve s fun t =>
       SieveContext dst base n t ∧
       t.z = !(pairAny (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr dst) n)) (trialCount n)) ∧
       Frame [sieveLocal s.sp] s.mem t.mem ∧ Rest sieveRegs s t := by
   unfold VG.Impl.Ffdh.Arm.ParameterCandidate.pairSieve VG.Impl.Ffdh.Arm.ParameterCandidate.seqs
-  refine WP.seq (WP.mono (pairInit_ok h) ?_)
+  refine WP.seq (WP.mono (pairInit_ok h sym) ?_)
   intro u start
   refine WP.seq (WP.mono (pairLoop_ok start) ?_)
   intro v state
@@ -207,7 +209,7 @@ theorem pairSieve_ok {s : State} {dst base : BitVec 32} {n : Nat} (h : SieveCont
   exact state.changed
 
 theorem pair_shape_ok {s : State} {dst base : BitVec 32} {n : Nat} (h : SieveContext dst base n s)
-    {bits : Nat} (width : n=(bits+7)/8)
+    (sym : s.syms trialSym = base) {bits : Nat} (width : n=(bits+7)/8)
     (largeP : 8161<Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr dst) n))
     (largeQ : 8161<(Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr dst) n)-1)/2)
     (oddP : Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr dst) n)%2=1)
@@ -219,7 +221,7 @@ theorem pair_shape_ok {s : State} {dst base : BitVec 32} {n : Nat} (h : SieveCon
         (Spec.Ffdh.primeShape ((Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr dst) n)-1)/2) &&
           !Spec.RsaKeyGen.obviouslyComposite bits ((Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr dst) n)-1)/2))) ∧
       Frame [sieveLocal s.sp] s.mem t.mem ∧ Rest sieveRegs s t := by
-  refine WP.mono (pairSieve_ok h) ?_
+  refine WP.mono (pairSieve_ok h sym) ?_
   rintro t ⟨ctx,flag,changed,rest⟩
   have shape := pair_shape (bits:=bits) largeP largeQ oddP oddQ
   rw [width] at flag shape
@@ -235,24 +237,31 @@ end
 namespace VG.Proof.Ffdh.Arm.ParameterCandidate
 open VG VG.Arm VG.Proof.Mont VG.Proof.Bignum.Arm VG.Proof.X25519.Arm
 
+abbrev TrialAddr (p : CandidateParams) (s : State) : Prop :=
+  s.syms VG.Impl.Ffdh.Arm.ParameterCandidate.trialSym = p.trialBase
+
+private theorem keepTrial {c : Prog isa} {s : State} {p : CandidateParams} {P : State → Prop}
+    (h : WP isa c s P) (addr : TrialAddr p s) : WP isa c s (fun t => P t ∧ TrialAddr p t) :=
+  WP.mono_syms h (fun _ ht eq => ⟨ht, (congrFun eq _).trans addr⟩)
+
 theorem candidatePair_ok {s : State} {p : CandidateParams} {consumed : Nat}
-    (h : CandidateContext p consumed s) (table : TableData p.base p.length s.mem)
+    (h : CandidateContext p consumed s) (addr : TrialAddr p s)
     (number : Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr p.out) p.length)=p.candidate)
     (oddQ : ((p.candidate-1)/2)%2=1) :
     WP isa VG.Impl.Ffdh.Arm.ParameterCandidate.pairSieve s fun t =>
-      CandidateContext p consumed t ∧ TableData p.base p.length t.mem ∧
+      CandidateContext p consumed t ∧
       t.z=((Spec.Ffdh.primeShape p.candidate && !Spec.RsaKeyGen.obviouslyComposite p.bits p.candidate) &&
         (Spec.Ffdh.primeShape ((p.candidate-1)/2) && !Spec.RsaKeyGen.obviouslyComposite p.bits ((p.candidate-1)/2))) ∧
       Spec.Rsa.bytesAt t.mem (State.addr p.out) p.length = Spec.Rsa.bytesAt s.mem (State.addr p.out) p.length ∧
       Frame [⟨State.addr (s.sp + 64#32), 4⟩] s.mem t.mem ∧ Rest roundClobbers s t := by
-  refine WP.mono (pair_shape_ok (h.sieve_context table) (bits:=p.bits) rfl
+  refine WP.mono (pair_shape_ok h.sieve_context addr (bits:=p.bits) rfl
     (by rw [number]; exact p.sieve_large.1) (by rw [number]; exact p.sieve_large.2)
     (by rw [number]; exact p.candidate_odd) (by rw [number]; exact oddQ)) ?_
-  rintro t ⟨ctx, flag, changed, rest⟩
+  rintro t ⟨_, flag, changed, rest⟩
   rw [number] at flag
   have frame : Frame [⟨State.addr (s.sp + 64#32), 4⟩] s.mem t.mem := changed
   refine ⟨h.after_aux (by decide : 44 ≤ 64) (by decide : 64 + 4 ≤ 68) frame rest,
-    ctx.table, flag, ?_, frame, rest.mono (by simp [sieveRegs, roundClobbers])⟩
+    flag, ?_, frame, rest.mono (by simp [sieveRegs, roundClobbers])⟩
   refine rsa_bytes_frame frame (by have := p.length_bounds; omega_using [this]) ?_
   intro r hr
   rw [List.mem_singleton] at hr
@@ -562,7 +571,7 @@ structure PairData where
 structure PairTrialsStart (p : PairData × Nat) (s : State) : Prop where
   context : SieveContext p.1.dst p.1.base p.1.bytes.length s
   index : p.2<trialCount p.1.bytes.length
-  cursor : s.gpr .r10=p.1.base+BitVec.ofNat 32 (Proof.Rsa.Mont.arrAt ((p.1.bytes.length+7)/8) 34+4*p.2)
+  cursor : s.gpr .r10=p.1.base+BitVec.ofNat 32 (4*p.2)
   bytes : Spec.Rsa.bytesAt s.mem (State.addr p.1.dst) p.1.bytes.length=p.1.bytes
 
 private structure PrimeReady (p : PairData × Nat) (s : State) : Prop where
@@ -917,28 +926,15 @@ open VG VG.Arm VG.Proof.Bignum.Arm VG.Proof.X25519.Arm
 open VG.Proof.MillerRabin.Arm (RoundImpl)
 
 theorem candidateScreenPair_ok (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) {s : State} {p : CandidateParams}
-    (h : CandidateContext p p.length s) (enough : p.length ≤ p.bytes.length)
+    (h : CandidateContext p p.length s) (addr : TrialAddr p s) (enough : p.length ≤ p.bytes.length)
     (number : Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr p.out) p.length) = p.candidate)
     (oddQ : ((p.candidate-1)/2)%2=1) :
     WP isa (VG.Impl.Ffdh.Arm.ParameterCandidate.screenPair (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code) s
       (CandidateReturn p (candidateScreenP p) s) := by
   unfold VG.Impl.Ffdh.Arm.ParameterCandidate.screenPair VG.Impl.Ffdh.Arm.ParameterCandidate.seqs
-  refine WP.seq (WP.mono (candidateTable_ok h) ?_)
-  rintro u ⟨ctx, table, changed, rest⟩
-  have bytes := rsa_bytes_frame (src := State.addr p.out) (k := p.length) changed (by have := p.length_bounds; omega) (by
-    intro r hr
-    rw [List.mem_singleton] at hr
-    subst r
-    exact p.outputScratch)
-  have numberU : Spec.Rsa.os2ip (Spec.Rsa.bytesAt u.mem (State.addr p.out) p.length) = p.candidate := by
-    rw [bytes]
-    exact number
-  refine WP.seq (WP.mono (candidatePair_ok ctx table numberU oddQ) ?_)
-  rintro w ⟨ctxW, tableW, flag, bytesW, changedW, restW⟩
+  refine WP.seq (WP.mono (candidatePair_ok h addr number oddQ) ?_)
+  rintro w ⟨ctxW, flag, _, changedW, restW⟩
   change w.z=candidateShapes p at flag
-  have numberW : Spec.Rsa.os2ip (Spec.Rsa.bytesAt w.mem (State.addr p.out) p.length) = p.candidate := by
-    rw [bytesW]
-    exact numberU
   by_cases prime : candidateShapes p = true
   · refine WP.seq (WP.ite true (by change some w.z = some true; rw [flag, prime]) ?_ (by intro h; cases h))
     intro _
@@ -946,8 +942,7 @@ theorem candidateScreenPair_ok (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundI
     intro t returned
     refine WP.block_nil ?_
     rw [candidateScreenP_shapes, prime]
-    exact (returned.trans_pre (candidate_local_frame ctx (by decide) (by decide) changedW) restW (fun _ h => h)).trans_pre
-      (changed.mono (by simp [candidateRegions])) rest (fun _ h => h)
+    exact returned.trans_pre (candidate_local_frame h (by decide) (by decide) changedW) restW (fun _ h => h)
   · have composite : candidateShapes p = false := Bool.eq_false_iff.mpr prime
     refine WP.seq (WP.ite false (by change some w.z = some false; rw [flag, composite]) (by intro h; cases h) ?_)
     intro _
@@ -955,8 +950,7 @@ theorem candidateScreenPair_ok (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundI
     intro t returned
     refine WP.block_nil ?_
     rw [candidateScreenP_shapes, composite]
-    exact (returned.trans_pre (candidate_local_frame ctx (by decide) (by decide) changedW) restW (fun _ h => h)).trans_pre
-      (changed.mono (by simp [candidateRegions])) rest (fun _ h => h)
+    exact returned.trans_pre (candidate_local_frame h (by decide) (by decide) changedW) restW (fun _ h => h)
 
 end VG.Proof.Ffdh.Arm.ParameterCandidate
 end
@@ -974,20 +968,20 @@ open VG VG.Arm VG.Proof.Bignum.Arm VG.Proof.X25519.Arm
 open VG.Proof.MillerRabin.Arm (RoundImpl)
 
 theorem candidateScreenP_ok (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) {s : State} {p : CandidateParams}
-    (h : CandidateContext p p.length s) (enough : p.length≤p.bytes.length)
+    (h : CandidateContext p p.length s) (addr : TrialAddr p s) (enough : p.length≤p.bytes.length)
     (number : Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr p.out) p.length)=p.candidate) :
     WP isa (VG.Impl.Ffdh.Arm.ParameterCandidate.screenP (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code) s
       (CandidateReturn p (candidateScreenP p) s) := by
   unfold VG.Impl.Ffdh.Arm.ParameterCandidate.screenP VG.Impl.Ffdh.Arm.ParameterCandidate.seqs
-  refine WP.seq (WP.mono (candidateQOdd_ok h number) ?_)
-  rintro u ⟨ctx,flag,memory,rest⟩
+  refine WP.seq (WP.mono (keepTrial (candidateQOdd_ok h number) addr) ?_)
+  rintro u ⟨⟨ctx,flag,memory,rest⟩, addrU⟩
   have numberU : Spec.Rsa.os2ip (Spec.Rsa.bytesAt u.mem (State.addr p.out) p.length)=p.candidate := by
     rw [memory]
     exact number
   by_cases oddQ : ((p.candidate-1)/2)%2=1
   · refine WP.seq (WP.ite true (by change some u.z=some true; rw [flag,decide_eq_true oddQ]) ?_ (by intro h; cases h))
     intro _
-    refine WP.mono (candidateScreenPair_ok b v ctx enough numberU oddQ) ?_
+    refine WP.mono (candidateScreenPair_ok b v ctx addrU enough numberU oddQ) ?_
     intro t returned
     refine WP.block_nil ?_
     exact returned.trans_pre (by rw [memory]; exact Frame.refl _ _) rest (fun _ h => h)
@@ -1015,22 +1009,22 @@ open VG VG.Arm VG.Proof.Bignum.Arm VG.Proof.X25519.Arm
 open VG.Proof.MillerRabin.Arm (RoundImpl)
 
 theorem candidateMain_ok (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) {s : State} {p : CandidateParams} {used : Nat}
-    (h : CandidateContext p used s) (enough : p.length ≤ p.bytes.length) :
+    (h : CandidateContext p used s) (addr : TrialAddr p s) (enough : p.length ≤ p.bytes.length) :
     WP isa (VG.Impl.Ffdh.Arm.ParameterCandidate.main (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code) s (CandidateReturn p (candidateScreen p) s) := by
   unfold VG.Impl.Ffdh.Arm.ParameterCandidate.main VG.Impl.Ffdh.Arm.ParameterCandidate.seqs
-  refine WP.seq (WP.mono (candidateCount_ok h enough) ?_)
-  rintro u ⟨ctxU, changedU, restU⟩
-  refine WP.seq (WP.mono (candidateShape_ok ctxU enough) ?_)
-  rintro w ⟨ctxW, _, numberW, changedW, restW⟩
-  refine WP.seq (WP.mono (candidateResidue_ok ctxW numberW) ?_)
-  rintro a ⟨ctxA, flag, memoryA, restA⟩
+  refine WP.seq (WP.mono (keepTrial (candidateCount_ok h enough) addr) ?_)
+  rintro u ⟨⟨ctxU, changedU, restU⟩, addrU⟩
+  refine WP.seq (WP.mono (keepTrial (candidateShape_ok ctxU enough) addrU) ?_)
+  rintro w ⟨⟨ctxW, _, numberW, changedW, restW⟩, addrW⟩
+  refine WP.seq (WP.mono (keepTrial (candidateResidue_ok ctxW numberW) addrW) ?_)
+  rintro a ⟨⟨ctxA, flag, memoryA, restA⟩, addrA⟩
   have numberA : Spec.Rsa.os2ip (Spec.Rsa.bytesAt a.mem (State.addr p.out) p.length) = p.candidate := by
     rw [memoryA]
     exact numberW
   by_cases shape : Spec.Ffdh.generationShape p.bits p.generator p.candidate = true
   · refine WP.seq (WP.ite true (by change some a.z = some true; rw [flag, shape]) ?_ (by intro h; cases h))
     intro _
-    refine WP.mono (candidateScreenP_ok b v ctxA enough numberA) ?_
+    refine WP.mono (candidateScreenP_ok b v ctxA addrA enough numberA) ?_
     intro t returned
     refine WP.block_nil ?_
     rw [candidateScreen, shape]
@@ -1064,20 +1058,20 @@ open VG VG.Arm VG.Proof.Bignum.Arm VG.Proof.X25519.Arm
 open VG.Proof.MillerRabin.Arm (RoundImpl)
 
 theorem candidateGuard_ok (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) {s : State} {p : CandidateParams} {used : Nat}
-    (h : CandidateContext p used s) :
+    (h : CandidateContext p used s) (addr : TrialAddr p s) :
     WP isa (VG.Impl.Ffdh.Arm.ParameterCandidate.seqs [
       .block VG.Impl.Ffdh.Arm.ParameterCandidate.initialRoom,
       .ite .eq VG.Impl.Ffdh.Arm.ParameterCandidate.finNone (VG.Impl.Ffdh.Arm.ParameterCandidate.main (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code)]) s
       (CandidateReturn p (candidateAnswer p) s) := by
   unfold VG.Impl.Ffdh.Arm.ParameterCandidate.seqs
-  refine WP.seq (WP.mono (initialRoom_ok h.saved.space p.tapeCount
-    (by have := p.length_bounds; omega) (h.saved.saved 20 (by decide)) (h.saved.saved 12 (by decide))) ?_)
-  rintro u ⟨⟨zero, memory⟩, rest⟩
+  refine WP.seq (WP.mono (keepTrial (initialRoom_ok h.saved.space p.tapeCount
+    (by have := p.length_bounds; omega) (h.saved.saved 20 (by decide)) (h.saved.saved 12 (by decide))) addr) ?_)
+  rintro u ⟨⟨⟨zero, memory⟩, rest⟩, addrU⟩
   have ctx := h.after_memory memory rest
   by_cases enough : p.length ≤ p.bytes.length
   · refine WP.seq (WP.ite false (by change some u.z = some false; rw [zero, decide_eq_false (by omega)]) (by intro h; cases h) ?_)
     intro _
-    refine WP.mono (candidateMain_ok b v ctx enough) ?_
+    refine WP.mono (candidateMain_ok b v ctx addrU enough) ?_
     intro t returned
     refine WP.block_nil ?_
     rw [candidateAnswer, ite_eq_left enough]
@@ -1112,7 +1106,7 @@ def candidatePost (p : CandidateParams) (m : Mem) (r : BitVec 32) : Prop :=
     (match candidateAnswer p with | some (true, _) => Spec.Rsa.i2osp p.candidate p.length | _ => List.replicate p.length 0)
 
 theorem candidateEntered_ok (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) {s : State} {p : CandidateParams}
-    (h : CandidateStart p s) (incoming : CandidateIncoming p s)
+    (h : CandidateStart p s) (addr : TrialAddr p s) (incoming : CandidateIncoming p s)
     (out : s.gpr .r0 = p.out) (width : s.gpr .r1 = BitVec.ofNat 32 p.length)
     (used : s.gpr .r2 = p.usedPtr) (bits : s.gpr .r3 = BitVec.ofNat 32 p.bits) :
     WP isa (VG.Impl.Ffdh.Arm.ParameterCandidate.seqs [
@@ -1122,9 +1116,9 @@ theorem candidateEntered_ok (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl
       (fun t => Frame (candidateEnteredRegions p s.sp) s.mem t.mem ∧ candidatePost p t.mem (t.gpr .r0)) := by
   change WP isa (.seq (.block VG.Impl.Ffdh.Arm.ParameterCandidate.entry) _) s _
   rw [WP.seq_iff]
-  refine WP.mono (candidateEntry_ok h.locals incoming out width used bits) ?_
-  rintro u ⟨saved, changed, rest⟩
-  refine WP.mono (candidateGuard_ok b v (h.after_entry saved changed rest)) ?_
+  refine WP.mono (keepTrial (candidateEntry_ok h.locals incoming out width used bits) addr) ?_
+  rintro u ⟨⟨saved, changed, rest⟩, addrU⟩
+  refine WP.mono (candidateGuard_ok b v (h.after_entry saved changed rest) addrU) ?_
   rintro t ⟨status, count, bytes, frame, _⟩
   rw [rest.sp] at frame
   have bodyFrame : Frame (candidateEnteredRegions p s.sp) u.mem t.mem := by
@@ -1161,6 +1155,7 @@ open VG.Proof.MillerRabin.Arm (RoundImpl)
 structure CandidateFnInput (p : CandidateParams) (s : State) : Prop where
   stackFits : 232 ≤ s.sp.toNat
   start : CandidateStart p (entered s)
+  addr : TrialAddr p (entered s)
   incoming : CandidateIncoming p (entered s)
   out : (entered s).gpr .r0 = p.out
   width : (entered s).gpr .r1 = BitVec.ofNat 32 p.length
@@ -1175,7 +1170,7 @@ theorem candidateFn_ok (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) {s 
   unfold VG.Impl.Ffdh.Arm.ParameterCandidate.code
   refine framed_of_separate _ s (by have := h.stackFits; omega_using [this])
     (candidateEnteredRegions p (entered s).sp) (candidatePost p) h.saved
-    (candidateEntered_ok b v h.start h.incoming h.out h.width h.used h.bits) (hQ := ?_)
+    (candidateEntered_ok b v h.start h.addr h.incoming h.out h.width h.used h.bits) (hQ := ?_)
   intro m₁ m₂ status hf ⟨st, used, out⟩
   have sep : ∀ R ∈ [(⟨State.addr p.out, p.length⟩ : Region), ⟨State.addr p.usedPtr, 8⟩], ∀ r ∈ released s,
       R.Disjoint r := by
@@ -1212,8 +1207,13 @@ namespace VG.Proof.Ffdh.Arm.ParameterCandidate
 open VG VG.Arm VG.Proof.Ffdh.Arm VG.Proof.Bignum.Arm VG.Proof.Mont
 
 theorem candidateInput {s : State} {p : CandidateParams}
-    (pre : (Proof.Ffdh.sievedParameterCandidateContract abi 232).pre s) (args : CandidateAbi p s) :
+    (pre : candidateContract.pre s) (args : CandidateAbi p s) :
     CandidateFnInput p s := by
+  let K := VG.Impl.Ffdh.Arm.ParameterCandidate.trialConsts
+  let name := VG.Impl.Ffdh.Arm.ParameterCandidate.trialSym
+  let words := VG.Impl.Ffdh.Arm.ParameterCandidate.trialWords
+  have hc : (name, words) ∈ K := List.mem_cons_self
+  obtain ⟨pre, consts⟩ := pre_consts.mp pre
   sig_pre [Proof.Ffdh.sievedParameterCandidateContract, Proof.Ffdh.parameterCandidateSig,
     abi, argRegs, reduceClassify, Loc.val, State.addr] at pre
   obtain ⟨stackFit, argFit, rd, wr, _, _, _, _, _, _, _, _, _, stackOut, stackUsed, stackTape, stackScratch, stackArgs,
@@ -1224,12 +1224,17 @@ theorem candidateInput {s : State} {p : CandidateParams}
     rw [args.tapeLength, BitVec.toNat_ofNat, Nat.mod_eq_of_lt p.tapeCount]
   have capacityNat : (stackArg s 4).toNat = p.capacity := by
     rw [args.capacity, BitVec.toNat_ofNat, Nat.mod_eq_of_lt p.capacity_fits]
-  rw [args.out, args.used, args.base, widthNat, capacityNat, Nat.mul_comm p.capacity 8] at wr
-  rw [args.tape, tapeNat] at rd
+  have baseEq := args.base
+  have tapeEq := args.tape
+  simp only [stackArg, stackArgAddr] at baseEq tapeEq capacityNat tapeNat
+  simp only [stackArg, stackArgAddr, stripConsts, State.withRegions] at rd wr stackTape stackScratch stackArgs
+  rw [args.out, args.used, baseEq, widthNat, capacityNat, Nat.mul_comm p.capacity 8] at wr
+  rw [tapeEq, tapeNat] at rd
+  have rdFull := consts.rd_strip rd
   rw [args.out, widthNat] at stackOut
   rw [args.used] at stackUsed
-  rw [args.tape, tapeNat] at stackTape
-  rw [args.base, capacityNat, Nat.mul_comm p.capacity 8] at stackScratch
+  rw [tapeEq, tapeNat] at stackTape
+  rw [baseEq, capacityNat, Nat.mul_comm p.capacity 8] at stackScratch
   have reserved : s.sp.setWidth 64 - 232#64 = State.addr (s.sp - 232#32) := (FrameStack.addr_sub' stackFit).symm
   rw [reserved] at stackOut stackUsed stackTape stackScratch stackArgs
   have fit128 : 128 ≤ s.sp.toNat := by omega_using [stackFit]
@@ -1243,11 +1248,37 @@ theorem candidateInput {s : State} {p : CandidateParams}
     exact FrameStack.belowA_inner (by decide) stackFit
   have workspace : Workspace s p.base (8 * p.capacity) := ⟨p.scratchFits, by rw [wr]; simp [State.addr]⟩
   have tapeRead : InRegions (s.rd ++ s.wr) (State.addr p.tape) p.bytes.length :=
-    ⟨_, List.mem_append_left _ (by rw [rd]; simp [State.addr]), Region.contains_self _ _⟩
+    ⟨_, List.mem_append_left _ (by rw [rdFull]; simp [State.addr]), Region.contains_self _ _⟩
+  have tableMem : trialRegion p.trialBase ∈ constRegs K s := by
+    change trialRegion p.trialBase ∈ constRegs VG.Impl.Ffdh.Arm.ParameterCandidate.trialConsts s
+    rw [trialRegions, args.trial]
+    exact List.mem_cons_self
+  have sep := consts.2.2.1 _ tableMem
+  have tableStack : (trialRegion p.trialBase).Disjoint (FrameStack.belowA s.sp 232) := by
+    apply sep.2.2
+    change FrameStack.belowA s.sp 232 ∈ stackBelow (State.addr s.sp) 232
+    rw [stackBelow, FrameStack.belowA, ← FrameStack.addr_sub' stackFit]
+    exact List.mem_cons_self
+  have trial : TrialReady p.trialBase s := by
+    refine ⟨?_, ?_, ?_⟩
+    · have fit := consts.fit hc
+      rw [show words.length = 512 from trialWords_length, args.trial] at fit
+      exact fit
+    · apply List.mem_of_mem_drop
+      rw [consts.1]
+      exact tableMem
+    · have table := tableData_of_consts consts
+      rwa [args.trial] at table
+  have trialEntered : TrialReady p.trialBase (entered s) :=
+    trial.after_frame (entered_frame s fit128) rfl (by simpa using tableStack.sub_right savedSub)
+  have trialSep : TrialSeparate p (entered s).sp :=
+    ⟨sep.2.1 _ (by rw [wr]; simp [State.addr]), sep.2.1 _ (by rw [wr]; simp [State.addr]),
+      tableStack.sub_right belowSub, tableStack.sub_right localsSub⟩
   have start : CandidateStart p (entered s) := by
     refine ⟨⟨?_, List.mem_cons_self⟩, entered_workspace workspace, ?_, ?_, entered_read tapeRead, ?_, ?_,
       stackOut.sub_left localsSub, stackUsed.sub_left localsSub, stackScratch.sub_left localsSub, stackTape.sub_left localsSub,
-      stackOut.sub_left belowSub, stackUsed.sub_left belowSub, stackScratch.sub_left belowSub, stackTape.sub_left belowSub⟩
+      stackOut.sub_left belowSub, stackUsed.sub_left belowSub, stackScratch.sub_left belowSub, stackTape.sub_left belowSub,
+      trialEntered, trialSep⟩
     · rw [entered_nat s fit128]; have := s.sp.isLt; omega_using []
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (by rw [wr]; simp [State.addr])), Region.contains_self _ _⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (by rw [wr]; simp [State.addr])), Region.contains_self _ _⟩
@@ -1265,7 +1296,7 @@ theorem candidateInput {s : State} {p : CandidateParams}
     exact Offset.sub_base _ (by omega_using [hi])
   have incoming (i : Nat) (hi : i < 5) : IncomingWord (stackArg s i) (128 + 4 * i) (entered s) :=
     enteredIncoming s fit128 (by omega_using [argFit, hi])
-      ⟨⟨stackArgAddr s 0, 20⟩, List.mem_append_left _ (by rw [rd]; simp), by
+      ⟨⟨stackArgAddr s 0, 20⟩, List.mem_append_left _ (by rw [rdFull]; simp [stackArgAddr]), by
         rw [argStart, argAddr i hi]; exact Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩
       ((stackArgs.sub_left sub128).sub_right (argSub i hi)) rfl
   have nativeIncoming : CandidateIncoming p (entered s) := by
@@ -1279,7 +1310,7 @@ theorem candidateInput {s : State} {p : CandidateParams}
     · rw [← args.tapeLength]; exact incoming 2 (by decide)
     · rw [← args.base]; exact incoming 3 (by decide)
     · rw [← args.capacity]; exact incoming 4 (by decide)
-  refine ⟨stackFit, start, nativeIncoming, args.out, args.width, args.used, args.bits, ?_⟩
+  refine ⟨stackFit, start, args.trial, nativeIncoming, args.out, args.width, args.used, args.bits, ?_⟩
   intro r hr
   simp only [candidateEnteredRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl
@@ -1417,44 +1448,6 @@ end
 
 /-! A verified parameter candidate supplied to the native retry/refill controller. -/
 
--- Formerly `VerifiedGarbage/Proof/Ffdh/Arm/ParameterCandidate/CTTable.lean`, which only this module imported.
-section
-
-/-! The native RSA sieve table is written at the same public scratch offsets in both runs. -/
-
-section
-namespace VG.Proof.Ffdh.Arm.ParameterCandidate
-open VG VG.Arm VG.Proof.Bignum.Arm
-open VG.Proof.Ffdh.Arm.KeySearch (Two two_post two_taint)
-
-def TableStart (p : CandidateParams × Nat) (s : State) : Prop := CandidateContext p.1 p.2 s
-private def TablePointer (p : CandidateParams × Nat) (s : State) : Prop :=
-  s.gpr .r11 = p.1.base + BitVec.ofNat 32 (Proof.Rsa.Mont.arrAt p.1.words 34)
-
-theorem tableWrite_ct : RelCT isa (Two TableStart)
-    (.block VG.Impl.Ffdh.Arm.ParameterCandidate.tableWrite) (fun _ _ => True) := by
-  have pointer : RelCT isa (Two TableStart) (.block VG.Impl.Ffdh.Arm.ParameterCandidate.tablePointer) (Two TablePointer) :=
-    two_post ((stackOnly_ct _ (by decide)).mono (fun _ _ ⟨_, _, _, sp⟩ => sp) (fun _ _ _ => trivial)) (fun p s h => by
-      refine WP.mono (tablePointer_ok s p.1.base p.1.length p.1.length_bounds.2
-        (by simpa only [BitVec.add_zero] using h.saved.read (d := 0) (by decide)) (h.saved.read (by decide))
-        (by simpa only [BitVec.add_zero, candidateValues] using h.saved.saved 0 (by decide)) (h.saved.saved 12 (by decide))) ?_
-      rintro t ⟨⟨ptr, _⟩, _⟩
-      exact ptr)
-  obtain ⟨hint, checked⟩ := tableWrites_taint
-  have writes : RelCT isa (Two TablePointer) (.block (VG.Impl.Ffdh.Arm.ParameterCandidate.tableWrites 1024))
-      (fun _ _ => True) := by
-    refine two_taint [.r11] ?_ checked
-    intro p s t a b r hr
-    simp only [List.mem_singleton] at hr
-    subst r
-    exact a.trans b.symm
-  exact RelCT.block_append (pointer.seq writes)
-
-end VG.Proof.Ffdh.Arm.ParameterCandidate
-end
-
-end
-
 -- Formerly `VerifiedGarbage/Proof/Ffdh/Arm/ParameterCandidate/CTPairLoop.lean`, which only this module imported.
 section
 
@@ -1533,22 +1526,23 @@ open VG VG.Arm VG.Proof.Bignum.Arm
 open VG.Proof.Ffdh.Arm.KeySearch (Two two_post)
 
 def PairPublic (p : PairData) (s : State) : Prop :=
-  SieveContext p.dst p.base p.bytes.length s ∧ Spec.Rsa.bytesAt s.mem (State.addr p.dst) p.bytes.length = p.bytes
+  SieveContext p.dst p.base p.bytes.length s ∧ Spec.Rsa.bytesAt s.mem (State.addr p.dst) p.bytes.length = p.bytes ∧
+    s.syms VG.Impl.Ffdh.Arm.ParameterCandidate.trialSym = p.base
 
 private theorem sieveInit_ct : RelCT isa (fun s t => s.sp = t.sp)
     VG.Impl.Ffdh.Arm.ParameterCandidate.sieveInit (fun s t => s.sp = t.sp) := by
   have tail : RelCT isa (fun s t => s.sp = t.sp) (.block VG.Impl.Ffdh.Arm.ParameterCandidate.sieveInitTail)
       (fun s t => s.sp = t.sp) :=
     RelCT.block_append ((stackOnly_ct VG.Impl.Ffdh.Arm.ParameterCandidate.sieveInitRegisters (by decide)).seq (save_ct .r1 64))
-  exact (stackOnly_ct VG.Impl.Ffdh.Arm.ParameterCandidate.tablePointer (by decide)).seq tail
+  exact (stackOnly_ct VG.Impl.Ffdh.Arm.ParameterCandidate.sieveLocation (by decide)).seq tail
 
 theorem pairSieve_ct : RelCT isa (Two PairPublic) VG.Impl.Ffdh.Arm.ParameterCandidate.pairSieve (fun _ _ => True) := by
   have init : RelCT isa (Two PairPublic) VG.Impl.Ffdh.Arm.ParameterCandidate.sieveInit
       (Two fun p s => PairCTState (p, 0) s) :=
     two_post (sieveInit_ct.mono (fun _ _ ⟨_, _, _, sp⟩ => sp) (fun _ _ _ => trivial)) (fun p s h => by
-      refine WP.mono (pairInit_ok h.1) ?_
+      refine WP.mono (pairInit_ok h.1 h.2.2) ?_
       intro t inv
-      rw [h.2] at inv
+      rw [h.2.1] at inv
       exact ⟨s, inv⟩)
   have finish : RelCT isa (fun s t => s.sp = t.sp) (.block VG.Impl.Ffdh.Arm.ParameterCandidate.sieveFinish)
       (fun _ _ => True) := (stackOnly_ct _ rfl).mono (fun _ _ h => h) (fun _ _ _ => trivial)
@@ -1572,7 +1566,7 @@ open VG.Proof.Ffdh.Arm.KeySearch
 
 structure CandidatePairStart (p : CandidatePoint) (s : State) : Prop where
   context : CandidateContext p.params p.used s
-  table : TableData p.params.base p.params.length s.mem
+  addr : TrialAddr p.params s
   number : Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr p.params.out) p.params.length) = p.params.candidate
   oddQ : ((p.params.candidate-1)/2)%2=1
 
@@ -1582,9 +1576,9 @@ structure CandidatePaired (p : CandidatePoint) (s : State) : Prop where
 
 theorem candidatePaired_ok (p : CandidatePoint) (s : State) (h : CandidatePairStart p s) :
     WP isa VG.Impl.Ffdh.Arm.ParameterCandidate.pairSieve s (CandidatePaired p) := by
-  refine WP.mono (candidatePair_ok h.context h.table h.number h.oddQ) ?_
-  rintro t ⟨ctx, table, zero, bytes, _, _⟩
-  exact ⟨⟨ctx, table, by rw [bytes]; exact h.number, h.oddQ⟩, zero⟩
+  refine WP.mono (keepTrial (candidatePair_ok h.context h.addr h.number h.oddQ) h.addr) ?_
+  rintro t ⟨⟨ctx, zero, bytes, _, _⟩, addr⟩
+  exact ⟨⟨ctx, addr, by rw [bytes]; exact h.number, h.oddQ⟩, zero⟩
 
 theorem candidatePair_ct : RelCT isa (Two (CandidatePairStart))
     VG.Impl.Ffdh.Arm.ParameterCandidate.pairSieve (Two (CandidatePaired)) := by
@@ -1595,14 +1589,14 @@ theorem candidatePair_ct : RelCT isa (Two (CandidatePairStart))
   have length : xs.length = p.params.length := VG.Proof.Bignum.bytesAt_length _ _ _
   have same : Spec.Rsa.bytesAt t.mem (State.addr p.params.out) p.params.length = xs :=
     VG.Proof.Bignum.bytesAt_eq_of_value length (right.number.trans left.number.symm)
-  have leftPublic : PairPublic ⟨p.params.out, p.params.base, xs⟩ s := by
-    change SieveContext p.params.out p.params.base xs.length s ∧ _
+  have leftPublic : PairPublic ⟨p.params.out, p.params.trialBase, xs⟩ s := by
+    change SieveContext p.params.out p.params.trialBase xs.length s ∧ _
     rw [length]
-    exact ⟨left.context.sieve_context left.table, rfl⟩
-  have rightPublic : PairPublic ⟨p.params.out, p.params.base, xs⟩ t := by
-    change SieveContext p.params.out p.params.base xs.length t ∧ _
+    exact ⟨left.context.sieve_context, rfl, left.addr⟩
+  have rightPublic : PairPublic ⟨p.params.out, p.params.trialBase, xs⟩ t := by
+    change SieveContext p.params.out p.params.trialBase xs.length t ∧ _
     rw [length]
-    exact ⟨right.context.sieve_context right.table, same⟩
+    exact ⟨right.context.sieve_context, same, right.addr⟩
   exact pairSieve_ct _ _ _ _ _ _ ⟨_, leftPublic, rightPublic, sp⟩ runS runT
 
 end VG.Proof.Ffdh.Arm.ParameterCandidate
@@ -1623,6 +1617,7 @@ open VG.Proof.MillerRabin.Arm (RoundImpl)
 
 structure ScreenPairStart (p : CandidateParams) (s : State) : Prop where
   context : CandidateContext p p.length s
+  addr : TrialAddr p s
   enough : p.length ≤ p.bytes.length
   oddQ : ((p.candidate-1)/2)%2=1
   number : Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr p.out) p.length) = p.candidate
@@ -1633,22 +1628,8 @@ private def PSieveStart (p : CandidateParams) (s : State) : Prop :=
 private def PSieveEnd (p : CandidateParams) (s : State) : Prop :=
   CandidatePaired ⟨p, p.length⟩ s ∧ p.length ≤ p.bytes.length
 
-private theorem pTable_ok (p : CandidateParams) (s : State) (h : ScreenPairStart p s) :
-    WP isa (.block VG.Impl.Ffdh.Arm.ParameterCandidate.tableWrite) s (PSieveStart p) := by
-  refine WP.mono (candidateTable_ok h.context) ?_
-  rintro t ⟨ctx, table, changed, _⟩
-  have bytes := rsa_bytes_frame (src := State.addr p.out) (k := p.length) changed (by have := p.length_bounds; omega) (by
-    intro r hr
-    rw [List.mem_singleton] at hr
-    subst r
-    exact p.outputScratch)
-  exact ⟨⟨ctx, table, by rw [bytes]; exact h.number, h.oddQ⟩, h.enough⟩
-
 theorem candidateScreenPair_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) : RelCT isa (Two ScreenPairStart)
     (VG.Impl.Ffdh.Arm.ParameterCandidate.screenPair (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code) (fun _ _ => True) := by
-  have table : RelCT isa (Two ScreenPairStart) (.block VG.Impl.Ffdh.Arm.ParameterCandidate.tableWrite)
-      (Two PSieveStart) :=
-    two_post (two_map (fun p => (p, p.length)) (fun _ _ h => h.context) tableWrite_ct) pTable_ok
   have sieve : RelCT isa (Two PSieveStart) VG.Impl.Ffdh.Arm.ParameterCandidate.pairSieve (Two PSieveEnd) :=
     two_post ((two_map (fun p => (⟨p, p.length⟩ : CandidatePoint)) (fun _ _ h => h.1)
       (candidatePair_ct)).mono (fun _ _ h => h) (fun _ _ _ => trivial))
@@ -1662,7 +1643,9 @@ theorem candidateScreenPair_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundI
     · exact two_map (fun p => (⟨p,p.length⟩ : CandidatePoint))
         (fun _ _ h => ⟨h.1.1.start.context,h.1.2,h.1.1.start.oddQ⟩) (screenedTests_ct b v)
     · exact two_map (fun p => (⟨p, p.length⟩ : CandidatePoint)) (fun _ _ h => h.1.1.start.context) candidateRejected_ct
-  exact table.seq (sieve.seq (branch.seq (RelCT.block_nil (fun _ _ _ => trivial))))
+  exact (two_map id (fun p _ h => (show PSieveStart p _ from
+    ⟨⟨h.context, h.addr, h.number, h.oddQ⟩, h.enough⟩)) sieve).seq
+      (branch.seq (RelCT.block_nil (fun _ _ _ => trivial)))
 
 end VG.Proof.Ffdh.Arm.ParameterCandidate
 end
@@ -1682,6 +1665,7 @@ open VG.Proof.MillerRabin.Arm (RoundImpl)
 
 structure ScreenPStart (p : CandidateParams) (s : State) : Prop where
   context : CandidateContext p p.length s
+  addr : TrialAddr p s
   enough : p.length≤p.bytes.length
   number : Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr p.out) p.length)=p.candidate
 
@@ -1691,9 +1675,9 @@ private structure QOddChecked (p : CandidateParams) (s : State) : Prop where
 
 private theorem qOdd_checked (p : CandidateParams) (s : State) (h : ScreenPStart p s) :
     WP isa (.block VG.Impl.Ffdh.Arm.ParameterCandidate.qOdd) s (QOddChecked p) := by
-  refine WP.mono (candidateQOdd_ok h.context h.number) ?_
-  rintro t ⟨ctx,zero,memory,_⟩
-  exact ⟨⟨ctx,h.enough,by rw [memory]; exact h.number⟩,zero⟩
+  refine WP.mono (keepTrial (candidateQOdd_ok h.context h.number) h.addr) ?_
+  rintro t ⟨⟨ctx,zero,memory,_⟩, addr⟩
+  exact ⟨⟨ctx,addr,h.enough,by rw [memory]; exact h.number⟩,zero⟩
 
 theorem candidateScreenP_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) : RelCT isa (Two ScreenPStart)
     (VG.Impl.Ffdh.Arm.ParameterCandidate.screenP (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code) (fun _ _ => True) := by
@@ -1710,7 +1694,7 @@ theorem candidateScreenP_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl
       rw [a.zero,b.zero]
     · refine two_map id ?_ (candidateScreenPair_ct b v)
       intro p s h
-      refine ⟨h.1.start.context,h.1.start.enough,?_,h.1.start.number⟩
+      refine ⟨h.1.start.context,h.1.start.addr,h.1.start.enough,?_,h.1.start.number⟩
       apply of_decide_eq_true
       have go : some s.z=some true := h.2
       exact h.1.zero.symm.trans (Option.some.inj go)
@@ -1767,9 +1751,9 @@ open VG VG.Arm
 open VG.Proof.MillerRabin.Arm (RoundImpl)
 
 theorem candidate_correct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) (s : State)
-    (pre : (Proof.Ffdh.sievedParameterCandidateContract abi 232).pre s) :
+    (pre : candidateContract.pre s) :
     ∃ tr t, Exec isa (VG.Impl.Ffdh.Arm.ParameterCandidate.code (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code) s tr t ∧
-      abiPreserved s t ∧ (Proof.Ffdh.sievedParameterCandidateContract abi 232).post s t := by
+      abiPreserved s t ∧ candidateContract.post s t := by
   obtain ⟨p, args⟩ := candidatePublic s pre
   obtain ⟨tr, t, run, preserved, post⟩ := candidateFn_ok b v (candidateInput pre args)
   refine ⟨tr, t, run, preserved, ?_⟩
@@ -1784,6 +1768,7 @@ theorem candidate_correct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) 
     rw [args.tapeLength, BitVec.toNat_ofNat, Nat.mod_eq_of_lt p.tapeCount]
   have bytes := args.bytes
   simp only [State.addr] at bytes result
+  apply post_consts.mpr
   sig_post [Proof.Ffdh.sievedParameterCandidateContract, Proof.Ffdh.parameterCandidateSig,
     abi, argRegs, reduceClassify, Loc.val, State.addr]
   rw [BitVec.setWidth_append_eq_right]
@@ -1922,7 +1907,7 @@ open VG.Proof.Ffdh.Arm.KeySearch
 open VG.Proof.MillerRabin.Arm (RoundImpl)
 
 def CandidateTestPStart (p : CandidatePoint) (s : State) : Prop :=
-  CandidateContext p.params p.used s ∧ p.params.length ≤ p.params.bytes.length
+  CandidateContext p.params p.used s ∧ p.params.length ≤ p.params.bytes.length ∧ TrialAddr p.params s
 
 end VG.Proof.Ffdh.Arm.ParameterCandidate
 end
@@ -1941,7 +1926,7 @@ open VG.Proof.Ffdh.Arm.KeySearch
 open VG.Proof.MillerRabin.Arm (RoundImpl)
 
 private def CountedStart (p : CandidateParams) (s : State) : Prop :=
-  CandidateContext p p.length s ∧ p.length ≤ p.bytes.length
+  CandidateContext p p.length s ∧ p.length ≤ p.bytes.length ∧ TrialAddr p s
 
 private structure CandidateResidueEnd (p : CandidateParams) (s : State) : Prop where
   start : ScreenPStart p s
@@ -1949,9 +1934,9 @@ private structure CandidateResidueEnd (p : CandidateParams) (s : State) : Prop w
 
 private theorem candidateResidueEnd_ok (p : CandidateParams) (s : State) (h : ScreenPStart p s) :
     WP isa VG.Impl.Ffdh.Arm.ParameterCandidate.residue s (CandidateResidueEnd p) := by
-  refine WP.mono (candidateResidue_ok h.context h.number) ?_
-  rintro t ⟨ctx, zero, mem, _⟩
-  exact ⟨⟨ctx, h.enough, by rw [mem]; exact h.number⟩, zero⟩
+  refine WP.mono (keepTrial (candidateResidue_ok h.context h.number) h.addr) ?_
+  rintro t ⟨⟨ctx, zero, mem, _⟩, addr⟩
+  exact ⟨⟨ctx, addr, h.enough, by rw [mem]; exact h.number⟩, zero⟩
 
 theorem candidateMain_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) : RelCT isa (Two CandidateTestPStart)
     (VG.Impl.Ffdh.Arm.ParameterCandidate.main (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code) (fun _ _ => True) := by
@@ -1962,12 +1947,14 @@ theorem candidateMain_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) :
   have count : RelCT isa (Two CandidateTestPStart)
       (.block (([.ldrSp .r1 12] : List Instr) ++ VG.Impl.Ffdh.Arm.ParameterCandidate.save .r1 40)) (Two CountedStart) :=
     (two_post (countTrace.mono (fun _ _ ⟨_, _, _, sp⟩ => sp) (fun _ _ _ => trivial))
-      (fun p _ h => WP.mono (candidateCount_ok h.1 h.2) (fun _ ⟨ctx, _, _⟩ => (show CountedStart p.params _ from ⟨ctx, h.2⟩)))).mono
+      (fun p _ h => WP.mono (keepTrial (candidateCount_ok h.1 h.2.1) h.2.2)
+        (fun _ ⟨⟨ctx, _, _⟩, addr⟩ => (show CountedStart p.params _ from ⟨ctx, h.2.1, addr⟩)))).mono
       (fun _ _ h => h) (fun _ _ ⟨p, left, right, sp⟩ => ⟨p.params, left, right, sp⟩)
   have shapeTrace : RelCT isa (Two CountedStart) VG.Impl.Ffdh.Arm.ParameterCandidate.shapeP (fun _ _ => True) :=
-    two_map (fun p => (⟨p.out, p.tape, p.bytes.take p.length, p.bits⟩ : ShapeData)) (fun _ _ h => h.1.shape_context h.2) shapeP_ct
+    two_map (fun p => (⟨p.out, p.tape, p.bytes.take p.length, p.bits⟩ : ShapeData)) (fun _ _ h => h.1.shape_context h.2.1) shapeP_ct
   have shape : RelCT isa (Two CountedStart) VG.Impl.Ffdh.Arm.ParameterCandidate.shapeP (Two ScreenPStart) :=
-    two_post shapeTrace (fun _ _ h => WP.mono (candidateShape_ok h.1 h.2) (fun _ ⟨ctx, _, number, _, _⟩ => ⟨ctx, h.2, number⟩))
+    two_post shapeTrace (fun _ _ h => WP.mono (keepTrial (candidateShape_ok h.1 h.2.1) h.2.2)
+      (fun _ ⟨⟨ctx, _, number, _, _⟩, addr⟩ => ⟨ctx, addr, h.2.1, number⟩))
   have residue : RelCT isa (Two ScreenPStart) VG.Impl.Ffdh.Arm.ParameterCandidate.residue (Two CandidateResidueEnd) :=
     two_post candidateResidue_ct candidateResidueEnd_ok
   have branch : RelCT isa (Two CandidateResidueEnd)
@@ -1996,22 +1983,26 @@ open VG VG.Arm
 open VG.Proof.Ffdh.Arm.KeySearch
 open VG.Proof.MillerRabin.Arm (RoundImpl)
 
+private def CandidateGuardStart (p : CandidatePoint) (s : State) : Prop :=
+  CandidateContextStart p s ∧ TrialAddr p.params s
+
 private def CandidateRoomEnd (p : CandidatePoint) (s : State) : Prop :=
-  CandidateContextStart p s ∧ s.z = decide (p.params.bytes.length < p.params.length)
+  CandidateGuardStart p s ∧ s.z = decide (p.params.bytes.length < p.params.length)
 
-private theorem candidateRoomEnd_ok (p : CandidatePoint) (s : State) (h : CandidateContextStart p s) :
+private theorem candidateRoomEnd_ok (p : CandidatePoint) (s : State) (h : CandidateGuardStart p s) :
     WP isa (.block VG.Impl.Ffdh.Arm.ParameterCandidate.initialRoom) s (CandidateRoomEnd p) := by
-  refine WP.mono (initialRoom_ok h.saved.space p.params.tapeCount
-    (by have := p.params.length_bounds; omega) (h.saved.saved 20 (by decide)) (h.saved.saved 12 (by decide))) ?_
-  rintro t ⟨⟨zero, mem⟩, rest⟩
-  exact ⟨h.after_memory mem rest, zero⟩
+  refine WP.mono (keepTrial (initialRoom_ok h.1.saved.space p.params.tapeCount
+    (by have := p.params.length_bounds; omega) (h.1.saved.saved 20 (by decide))
+    (h.1.saved.saved 12 (by decide))) h.2) ?_
+  rintro t ⟨⟨⟨zero, mem⟩, rest⟩, addr⟩
+  exact ⟨⟨h.1.after_memory mem rest, addr⟩, zero⟩
 
-theorem candidateGuard_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) : RelCT isa (Two CandidateContextStart)
+theorem candidateGuard_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) : RelCT isa (Two CandidateGuardStart)
     (VG.Impl.Ffdh.Arm.ParameterCandidate.seqs [
       .block VG.Impl.Ffdh.Arm.ParameterCandidate.initialRoom,
       .ite .eq VG.Impl.Ffdh.Arm.ParameterCandidate.finNone (VG.Impl.Ffdh.Arm.ParameterCandidate.main (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code)])
     (fun _ _ => True) := by
-  have room : RelCT isa (Two CandidateContextStart)
+  have room : RelCT isa (Two CandidateGuardStart)
       (.block VG.Impl.Ffdh.Arm.ParameterCandidate.initialRoom) (Two CandidateRoomEnd) :=
     two_post (initialRoom_ct.mono (fun _ _ ⟨_, _, _, sp⟩ => sp) (fun _ _ _ => trivial)) candidateRoomEnd_ok
   have branch : RelCT isa (Two CandidateRoomEnd)
@@ -2020,7 +2011,7 @@ theorem candidateGuard_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) 
     refine two_ite (fun _ _ _ left right => ?_) ?_ ?_
     · change some _ = some _
       rw [left.2, right.2]
-    · exact two_map id (fun _ _ h => h.1.1) candidateNone_ct
+    · exact two_map id (fun _ _ h => h.1.1.1) candidateNone_ct
     · refine two_map id ?_ (candidateMain_ct b v)
       intro p s h
       have enough : p.params.length ≤ p.params.bytes.length := by
@@ -2029,7 +2020,7 @@ theorem candidateGuard_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) 
         rw [h.1.2] at go
         have := of_decide_eq_false (Option.some.inj go)
         omega
-      exact ⟨h.1.1, enough⟩
+      exact ⟨h.1.1.1, enough, h.1.1.2⟩
   exact room.seq (branch.seq (RelCT.block_nil (fun _ _ _ => trivial)))
 
 end VG.Proof.Ffdh.Arm.ParameterCandidate
@@ -2079,6 +2070,7 @@ open VG.Proof.MillerRabin.Arm (RoundImpl)
 
 structure CandidateEntryStart (p : CandidateParams) (s : State) : Prop where
   start : CandidateStart p s
+  addr : TrialAddr p s
   incoming : CandidateIncoming p s
   out : s.gpr .r0 = p.out
   width : s.gpr .r1 = BitVec.ofNat 32 p.length
@@ -2086,10 +2078,10 @@ structure CandidateEntryStart (p : CandidateParams) (s : State) : Prop where
   bits : s.gpr .r3 = BitVec.ofNat 32 p.bits
 
 private theorem candidateEntryStart_ok (p : CandidateParams) (s : State) (h : CandidateEntryStart p s) :
-    WP isa (.block VG.Impl.Ffdh.Arm.ParameterCandidate.entry) s (CandidateContextStart ⟨p, 0⟩) := by
-  refine WP.mono (candidateEntry_ok h.start.locals h.incoming h.out h.width h.used h.bits) ?_
-  rintro t ⟨saved, changed, rest⟩
-  exact h.start.after_entry saved changed rest
+    WP isa (.block VG.Impl.Ffdh.Arm.ParameterCandidate.entry) s (CandidateGuardStart ⟨p, 0⟩) := by
+  refine WP.mono (keepTrial (candidateEntry_ok h.start.locals h.incoming h.out h.width h.used h.bits) h.addr) ?_
+  rintro t ⟨⟨saved, changed, rest⟩, addr⟩
+  exact ⟨h.start.after_entry saved changed rest, addr⟩
 
 theorem candidateEntered_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) : RelCT isa (Two CandidateEntryStart)
     (VG.Impl.Ffdh.Arm.ParameterCandidate.seqs [
@@ -2122,8 +2114,8 @@ theorem candidateFn_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) : R
     (fun _ _ ⟨_, _, _, sp⟩ => sp) ?_
   refine (candidateEntered_ct b v).mono ?_ (fun _ _ h => h)
   rintro a b ⟨s, t, ⟨p, left, right, sp⟩, rfl, rfl⟩
-  exact ⟨p, ⟨left.start, left.incoming, left.out, left.width, left.used, left.bits⟩,
-    ⟨right.start, right.incoming, right.out, right.width, right.used, right.bits⟩,
+  exact ⟨p, ⟨left.start, left.addr, left.incoming, left.out, left.width, left.used, left.bits⟩,
+    ⟨right.start, right.addr, right.incoming, right.out, right.width, right.used, right.bits⟩,
     by change s.sp - 56#32 - 72#32 = t.sp - 56#32 - 72#32; rw [sp]⟩
 
 end VG.Proof.Ffdh.Arm.ParameterCandidate
@@ -2141,10 +2133,11 @@ namespace VG.Proof.Ffdh.Arm.ParameterCandidate
 open VG VG.Arm
 open VG.Proof.MillerRabin.Arm (RoundImpl)
 
-theorem candidate_contract_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) : ConstantTime isa (Proof.Ffdh.sievedParameterCandidateContract abi 232).pre
-    (Proof.Ffdh.sievedParameterCandidateContract abi 232).pub (VG.Impl.Ffdh.Arm.ParameterCandidate.code (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code) := by
+theorem candidate_contract_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) : ConstantTime isa candidateContract.pre
+    candidateContract.pub (VG.Impl.Ffdh.Arm.ParameterCandidate.code (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code) := by
   intro s t trS trT u z hs ht hp runS runT
   obtain ⟨p, args⟩ := candidatePublic s hs
+  obtain ⟨hp, syms⟩ := pub_consts.mp hp
   sig_pub [Proof.Ffdh.sievedParameterCandidateContract, Proof.Ffdh.parameterCandidateSig,
     abi, argRegs, reduceClassify, Loc.val, State.addr] at hp
   obtain ⟨sp, bytes, p0, p1, p2, p3, p4, p5, p6, p7, p8⟩ := hp
@@ -2160,6 +2153,7 @@ theorem candidate_contract_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundIm
     tapeLength := p6.symm.trans args.tapeLength
     base := p7.symm.trans args.base
     capacity := p8.symm.trans args.capacity
+    trial := (symAddr_eq_iff.mp (syms _ List.mem_cons_self)).symm.trans args.trial
     bytes := by
       rw [← p5, ← p6, args.tape, args.tapeLength] at byteEq
       rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt p.tapeCount] at byteEq
@@ -2183,14 +2177,14 @@ open VG.Proof.MillerRabin.Arm (RoundImpl)
 
 theorem candidate_verified (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) :
     Verified target (VG.Impl.Ffdh.Arm.ParameterCandidate.code (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code)
-      (Proof.Ffdh.sievedParameterCandidateContract abi 232) :=
+      candidateContract :=
   ⟨candidate_correct b v, candidate_contract_ct b v, candidate_sat⟩
 
 /-- The candidate with the product's rewriting of its callers. -/
 theorem called_verified (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) :
     Verified target (b.caller.code (VG.Impl.Ffdh.Arm.ParameterCandidate.code
       (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code))
-      (Proof.Ffdh.sievedParameterCandidateContract abi 232) :=
+      candidateContract :=
   b.caller.verified (candidate_verified b v)
 
 end VG.Proof.Ffdh.Arm.ParameterCandidate
@@ -2299,7 +2293,7 @@ open VG VG.Arm
 
 structure ParameterBackend where
   candidate : Prog isa
-  candidate_verified : Verified target candidate (Proof.Ffdh.sievedParameterCandidateContract abi 232)
+  candidate_verified : Verified target candidate ParameterCandidate.candidateContract
   candidateStack : FrameStack.armStack candidate ≤ 232
   suffix : String
   features : List String
