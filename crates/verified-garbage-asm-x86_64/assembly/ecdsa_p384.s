@@ -325,6 +325,30 @@ vg_ecdsa_p384_verify:
 	mov ecx, 544
 	call {vg_p384_mul_mod_n}
 	mov rsi, r12
+	mov rax, QWORD PTR [rdi+112]
+	mov QWORD PTR [rdi+880], rax
+	mov rax, QWORD PTR [rdi+120]
+	mov QWORD PTR [rdi+888], rax
+	mov rax, QWORD PTR [rdi+128]
+	mov QWORD PTR [rdi+896], rax
+	mov rax, QWORD PTR [rdi+136]
+	mov QWORD PTR [rdi+904], rax
+	mov rax, QWORD PTR [rdi+144]
+	mov QWORD PTR [rdi+912], rax
+	mov rax, QWORD PTR [rdi+152]
+	mov QWORD PTR [rdi+920], rax
+	mov rax, QWORD PTR [rdi+1840]
+	mov QWORD PTR [rdi+928], rax
+	mov rax, QWORD PTR [rdi+1848]
+	mov QWORD PTR [rdi+936], rax
+	mov rax, QWORD PTR [rdi+1856]
+	mov QWORD PTR [rdi+944], rax
+	mov rax, QWORD PTR [rdi+1864]
+	mov QWORD PTR [rdi+952], rax
+	mov rax, QWORD PTR [rdi+1872]
+	mov QWORD PTR [rdi+960], rax
+	mov rax, QWORD PTR [rdi+1880]
+	mov QWORD PTR [rdi+968], rax
 	movabs rax, 7986114184663260229
 	mov QWORD PTR [rdi+4048], rax
 	movabs rax, -8603390074742768039
@@ -339,7 +363,7 @@ vg_ecdsa_p384_verify:
 	mov QWORD PTR [rdi+1536], rax
 	movabs rax, -9017383750916067680
 	mov QWORD PTR [rdi+1544], rax
-	call {vg_inv6_mod_n}
+	call {vg_inv6}
 	mov r12, rsi
 	mov esi, 1984
 	mov edx, 1600
@@ -8685,6 +8709,30 @@ vg_ecdsa_p384_verify_adx:
 	mov ecx, 544
 	call {vg_p384_mul_mod_n_adx}
 	mov rsi, r12
+	mov rax, QWORD PTR [rdi+112]
+	mov QWORD PTR [rdi+880], rax
+	mov rax, QWORD PTR [rdi+120]
+	mov QWORD PTR [rdi+888], rax
+	mov rax, QWORD PTR [rdi+128]
+	mov QWORD PTR [rdi+896], rax
+	mov rax, QWORD PTR [rdi+136]
+	mov QWORD PTR [rdi+904], rax
+	mov rax, QWORD PTR [rdi+144]
+	mov QWORD PTR [rdi+912], rax
+	mov rax, QWORD PTR [rdi+152]
+	mov QWORD PTR [rdi+920], rax
+	mov rax, QWORD PTR [rdi+1840]
+	mov QWORD PTR [rdi+928], rax
+	mov rax, QWORD PTR [rdi+1848]
+	mov QWORD PTR [rdi+936], rax
+	mov rax, QWORD PTR [rdi+1856]
+	mov QWORD PTR [rdi+944], rax
+	mov rax, QWORD PTR [rdi+1864]
+	mov QWORD PTR [rdi+952], rax
+	mov rax, QWORD PTR [rdi+1872]
+	mov QWORD PTR [rdi+960], rax
+	mov rax, QWORD PTR [rdi+1880]
+	mov QWORD PTR [rdi+968], rax
 	movabs rax, 7986114184663260229
 	mov QWORD PTR [rdi+4048], rax
 	movabs rax, -8603390074742768039
@@ -8699,7 +8747,7 @@ vg_ecdsa_p384_verify_adx:
 	mov QWORD PTR [rdi+1536], rax
 	movabs rax, -9017383750916067680
 	mov QWORD PTR [rdi+1544], rax
-	call {vg_inv6_mod_n}
+	call {vg_inv6}
 	mov r12, rsi
 	mov esi, 1984
 	mov edx, 1600

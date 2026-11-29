@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_inv9_mod_n.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_inv9.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_inv9_mod_n:
+vg_inv9:
 	movq xmm0, rbx
 	movq xmm1, rbp
 	movq xmm2, r12
@@ -14,43 +14,43 @@ vg_inv9_mod_n:
 	mov r15, QWORD PTR [rdi+4024]
 	mov ebx, 1
 	mov r14d, 23
-	mov rax, QWORD PTR [rdi+136]
+	mov rax, QWORD PTR [rdi+1288]
 	mov QWORD PTR [rdi+5056], rax
-	mov rax, QWORD PTR [rdi+144]
+	mov rax, QWORD PTR [rdi+1296]
 	mov QWORD PTR [rdi+5064], rax
-	mov rax, QWORD PTR [rdi+152]
+	mov rax, QWORD PTR [rdi+1304]
 	mov QWORD PTR [rdi+5072], rax
-	mov rax, QWORD PTR [rdi+160]
+	mov rax, QWORD PTR [rdi+1312]
 	mov QWORD PTR [rdi+5080], rax
-	mov rax, QWORD PTR [rdi+168]
+	mov rax, QWORD PTR [rdi+1320]
 	mov QWORD PTR [rdi+5088], rax
-	mov rax, QWORD PTR [rdi+176]
+	mov rax, QWORD PTR [rdi+1328]
 	mov QWORD PTR [rdi+5096], rax
-	mov rax, QWORD PTR [rdi+184]
+	mov rax, QWORD PTR [rdi+1336]
 	mov QWORD PTR [rdi+5104], rax
-	mov rax, QWORD PTR [rdi+192]
+	mov rax, QWORD PTR [rdi+1344]
 	mov QWORD PTR [rdi+5112], rax
-	mov rax, QWORD PTR [rdi+200]
+	mov rax, QWORD PTR [rdi+1352]
 	mov QWORD PTR [rdi+5120], rax
 	xor r8d, r8d
 	mov QWORD PTR [rdi+5128], r8
-	mov rax, QWORD PTR [rdi+2728]
+	mov rax, QWORD PTR [rdi+1360]
 	mov QWORD PTR [rdi+5136], rax
-	mov rax, QWORD PTR [rdi+2736]
+	mov rax, QWORD PTR [rdi+1368]
 	mov QWORD PTR [rdi+5144], rax
-	mov rax, QWORD PTR [rdi+2744]
+	mov rax, QWORD PTR [rdi+1376]
 	mov QWORD PTR [rdi+5152], rax
-	mov rax, QWORD PTR [rdi+2752]
+	mov rax, QWORD PTR [rdi+1384]
 	mov QWORD PTR [rdi+5160], rax
-	mov rax, QWORD PTR [rdi+2760]
+	mov rax, QWORD PTR [rdi+1392]
 	mov QWORD PTR [rdi+5168], rax
-	mov rax, QWORD PTR [rdi+2768]
+	mov rax, QWORD PTR [rdi+1400]
 	mov QWORD PTR [rdi+5176], rax
-	mov rax, QWORD PTR [rdi+2776]
+	mov rax, QWORD PTR [rdi+1408]
 	mov QWORD PTR [rdi+5184], rax
-	mov rax, QWORD PTR [rdi+2784]
+	mov rax, QWORD PTR [rdi+1416]
 	mov QWORD PTR [rdi+5192], rax
-	mov rax, QWORD PTR [rdi+2792]
+	mov rax, QWORD PTR [rdi+1424]
 	mov QWORD PTR [rdi+5200], rax
 	xor r8d, r8d
 	mov QWORD PTR [rdi+5208], r8
@@ -1846,7 +1846,7 @@ vg_inv9_mod_n:
 	mov QWORD PTR [rdi+5616], r8
 	xor ebp, ebp
 	mov r8, QWORD PTR [rdi+5536]
-	mov rax, QWORD PTR [rdi+136]
+	mov rax, QWORD PTR [rdi+1288]
 	mul rcx
 	add rax, rbp
 	adc rdx, 0
@@ -1855,7 +1855,7 @@ vg_inv9_mod_n:
 	mov rbp, rdx
 	mov QWORD PTR [rdi+5536], r8
 	mov r8, QWORD PTR [rdi+5544]
-	mov rax, QWORD PTR [rdi+144]
+	mov rax, QWORD PTR [rdi+1296]
 	mul rcx
 	add rax, rbp
 	adc rdx, 0
@@ -1864,7 +1864,7 @@ vg_inv9_mod_n:
 	mov rbp, rdx
 	mov QWORD PTR [rdi+5544], r8
 	mov r8, QWORD PTR [rdi+5552]
-	mov rax, QWORD PTR [rdi+152]
+	mov rax, QWORD PTR [rdi+1304]
 	mul rcx
 	add rax, rbp
 	adc rdx, 0
@@ -1873,7 +1873,7 @@ vg_inv9_mod_n:
 	mov rbp, rdx
 	mov QWORD PTR [rdi+5552], r8
 	mov r8, QWORD PTR [rdi+5560]
-	mov rax, QWORD PTR [rdi+160]
+	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
 	adc rdx, 0
@@ -1882,7 +1882,7 @@ vg_inv9_mod_n:
 	mov rbp, rdx
 	mov QWORD PTR [rdi+5560], r8
 	mov r8, QWORD PTR [rdi+5568]
-	mov rax, QWORD PTR [rdi+168]
+	mov rax, QWORD PTR [rdi+1320]
 	mul rcx
 	add rax, rbp
 	adc rdx, 0
@@ -1891,7 +1891,7 @@ vg_inv9_mod_n:
 	mov rbp, rdx
 	mov QWORD PTR [rdi+5568], r8
 	mov r8, QWORD PTR [rdi+5576]
-	mov rax, QWORD PTR [rdi+176]
+	mov rax, QWORD PTR [rdi+1328]
 	mul rcx
 	add rax, rbp
 	adc rdx, 0
@@ -1900,7 +1900,7 @@ vg_inv9_mod_n:
 	mov rbp, rdx
 	mov QWORD PTR [rdi+5576], r8
 	mov r8, QWORD PTR [rdi+5584]
-	mov rax, QWORD PTR [rdi+184]
+	mov rax, QWORD PTR [rdi+1336]
 	mul rcx
 	add rax, rbp
 	adc rdx, 0
@@ -1909,7 +1909,7 @@ vg_inv9_mod_n:
 	mov rbp, rdx
 	mov QWORD PTR [rdi+5584], r8
 	mov r8, QWORD PTR [rdi+5592]
-	mov rax, QWORD PTR [rdi+192]
+	mov rax, QWORD PTR [rdi+1344]
 	mul rcx
 	add rax, rbp
 	adc rdx, 0
@@ -1918,7 +1918,7 @@ vg_inv9_mod_n:
 	mov rbp, rdx
 	mov QWORD PTR [rdi+5592], r8
 	mov r8, QWORD PTR [rdi+5600]
-	mov rax, QWORD PTR [rdi+200]
+	mov rax, QWORD PTR [rdi+1352]
 	mul rcx
 	add rax, rbp
 	adc rdx, 0
@@ -2116,7 +2116,7 @@ vg_inv9_mod_n:
 	mov QWORD PTR [rdi+5616], r8
 	xor ebp, ebp
 	mov r8, QWORD PTR [rdi+5536]
-	mov rax, QWORD PTR [rdi+136]
+	mov rax, QWORD PTR [rdi+1288]
 	mul rcx
 	add rax, rbp
 	adc rdx, 0
@@ -2125,7 +2125,7 @@ vg_inv9_mod_n:
 	mov rbp, rdx
 	mov QWORD PTR [rdi+5536], r8
 	mov r8, QWORD PTR [rdi+5544]
-	mov rax, QWORD PTR [rdi+144]
+	mov rax, QWORD PTR [rdi+1296]
 	mul rcx
 	add rax, rbp
 	adc rdx, 0
@@ -2134,7 +2134,7 @@ vg_inv9_mod_n:
 	mov rbp, rdx
 	mov QWORD PTR [rdi+5544], r8
 	mov r8, QWORD PTR [rdi+5552]
-	mov rax, QWORD PTR [rdi+152]
+	mov rax, QWORD PTR [rdi+1304]
 	mul rcx
 	add rax, rbp
 	adc rdx, 0
@@ -2143,7 +2143,7 @@ vg_inv9_mod_n:
 	mov rbp, rdx
 	mov QWORD PTR [rdi+5552], r8
 	mov r8, QWORD PTR [rdi+5560]
-	mov rax, QWORD PTR [rdi+160]
+	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
 	adc rdx, 0
@@ -2152,7 +2152,7 @@ vg_inv9_mod_n:
 	mov rbp, rdx
 	mov QWORD PTR [rdi+5560], r8
 	mov r8, QWORD PTR [rdi+5568]
-	mov rax, QWORD PTR [rdi+168]
+	mov rax, QWORD PTR [rdi+1320]
 	mul rcx
 	add rax, rbp
 	adc rdx, 0
@@ -2161,7 +2161,7 @@ vg_inv9_mod_n:
 	mov rbp, rdx
 	mov QWORD PTR [rdi+5568], r8
 	mov r8, QWORD PTR [rdi+5576]
-	mov rax, QWORD PTR [rdi+176]
+	mov rax, QWORD PTR [rdi+1328]
 	mul rcx
 	add rax, rbp
 	adc rdx, 0
@@ -2170,7 +2170,7 @@ vg_inv9_mod_n:
 	mov rbp, rdx
 	mov QWORD PTR [rdi+5576], r8
 	mov r8, QWORD PTR [rdi+5584]
-	mov rax, QWORD PTR [rdi+184]
+	mov rax, QWORD PTR [rdi+1336]
 	mul rcx
 	add rax, rbp
 	adc rdx, 0
@@ -2179,7 +2179,7 @@ vg_inv9_mod_n:
 	mov rbp, rdx
 	mov QWORD PTR [rdi+5584], r8
 	mov r8, QWORD PTR [rdi+5592]
-	mov rax, QWORD PTR [rdi+192]
+	mov rax, QWORD PTR [rdi+1344]
 	mul rcx
 	add rax, rbp
 	adc rdx, 0
@@ -2188,7 +2188,7 @@ vg_inv9_mod_n:
 	mov rbp, rdx
 	mov QWORD PTR [rdi+5592], r8
 	mov r8, QWORD PTR [rdi+5600]
-	mov rax, QWORD PTR [rdi+200]
+	mov rax, QWORD PTR [rdi+1352]
 	mul rcx
 	add rax, rbp
 	adc rdx, 0
@@ -2252,31 +2252,31 @@ vg_inv9_mod_n:
 	xor eax, eax
 	sub rax, r13
 	mov r13, rax
-	mov r8, QWORD PTR [rdi+136]
+	mov r8, QWORD PTR [rdi+1288]
 	and r8, r13
 	mov QWORD PTR [rdi+5456], r8
-	mov r8, QWORD PTR [rdi+144]
+	mov r8, QWORD PTR [rdi+1296]
 	and r8, r13
 	mov QWORD PTR [rdi+5464], r8
-	mov r8, QWORD PTR [rdi+152]
+	mov r8, QWORD PTR [rdi+1304]
 	and r8, r13
 	mov QWORD PTR [rdi+5472], r8
-	mov r8, QWORD PTR [rdi+160]
+	mov r8, QWORD PTR [rdi+1312]
 	and r8, r13
 	mov QWORD PTR [rdi+5480], r8
-	mov r8, QWORD PTR [rdi+168]
+	mov r8, QWORD PTR [rdi+1320]
 	and r8, r13
 	mov QWORD PTR [rdi+5488], r8
-	mov r8, QWORD PTR [rdi+176]
+	mov r8, QWORD PTR [rdi+1328]
 	and r8, r13
 	mov QWORD PTR [rdi+5496], r8
-	mov r8, QWORD PTR [rdi+184]
+	mov r8, QWORD PTR [rdi+1336]
 	and r8, r13
 	mov QWORD PTR [rdi+5504], r8
-	mov r8, QWORD PTR [rdi+192]
+	mov r8, QWORD PTR [rdi+1344]
 	and r8, r13
 	mov QWORD PTR [rdi+5512], r8
-	mov r8, QWORD PTR [rdi+200]
+	mov r8, QWORD PTR [rdi+1352]
 	and r8, r13
 	mov QWORD PTR [rdi+5520], r8
 	mov r8, QWORD PTR [rdi+5216]
@@ -2310,31 +2310,31 @@ vg_inv9_mod_n:
 	adc r8, QWORD PTR [rdi+5528]
 	mov QWORD PTR [rdi+5288], r8
 	mov r13, -1
-	mov r8, QWORD PTR [rdi+136]
+	mov r8, QWORD PTR [rdi+1288]
 	and r8, r13
 	mov QWORD PTR [rdi+5456], r8
-	mov r8, QWORD PTR [rdi+144]
+	mov r8, QWORD PTR [rdi+1296]
 	and r8, r13
 	mov QWORD PTR [rdi+5464], r8
-	mov r8, QWORD PTR [rdi+152]
+	mov r8, QWORD PTR [rdi+1304]
 	and r8, r13
 	mov QWORD PTR [rdi+5472], r8
-	mov r8, QWORD PTR [rdi+160]
+	mov r8, QWORD PTR [rdi+1312]
 	and r8, r13
 	mov QWORD PTR [rdi+5480], r8
-	mov r8, QWORD PTR [rdi+168]
+	mov r8, QWORD PTR [rdi+1320]
 	and r8, r13
 	mov QWORD PTR [rdi+5488], r8
-	mov r8, QWORD PTR [rdi+176]
+	mov r8, QWORD PTR [rdi+1328]
 	and r8, r13
 	mov QWORD PTR [rdi+5496], r8
-	mov r8, QWORD PTR [rdi+184]
+	mov r8, QWORD PTR [rdi+1336]
 	and r8, r13
 	mov QWORD PTR [rdi+5504], r8
-	mov r8, QWORD PTR [rdi+192]
+	mov r8, QWORD PTR [rdi+1344]
 	and r8, r13
 	mov QWORD PTR [rdi+5512], r8
-	mov r8, QWORD PTR [rdi+200]
+	mov r8, QWORD PTR [rdi+1352]
 	and r8, r13
 	mov QWORD PTR [rdi+5520], r8
 	mov r8, QWORD PTR [rdi+5216]
@@ -2373,31 +2373,31 @@ vg_inv9_mod_n:
 	xor eax, eax
 	sub rax, r13
 	mov r13, rax
-	mov r8, QWORD PTR [rdi+136]
+	mov r8, QWORD PTR [rdi+1288]
 	and r8, r13
 	mov QWORD PTR [rdi+5456], r8
-	mov r8, QWORD PTR [rdi+144]
+	mov r8, QWORD PTR [rdi+1296]
 	and r8, r13
 	mov QWORD PTR [rdi+5464], r8
-	mov r8, QWORD PTR [rdi+152]
+	mov r8, QWORD PTR [rdi+1304]
 	and r8, r13
 	mov QWORD PTR [rdi+5472], r8
-	mov r8, QWORD PTR [rdi+160]
+	mov r8, QWORD PTR [rdi+1312]
 	and r8, r13
 	mov QWORD PTR [rdi+5480], r8
-	mov r8, QWORD PTR [rdi+168]
+	mov r8, QWORD PTR [rdi+1320]
 	and r8, r13
 	mov QWORD PTR [rdi+5488], r8
-	mov r8, QWORD PTR [rdi+176]
+	mov r8, QWORD PTR [rdi+1328]
 	and r8, r13
 	mov QWORD PTR [rdi+5496], r8
-	mov r8, QWORD PTR [rdi+184]
+	mov r8, QWORD PTR [rdi+1336]
 	and r8, r13
 	mov QWORD PTR [rdi+5504], r8
-	mov r8, QWORD PTR [rdi+192]
+	mov r8, QWORD PTR [rdi+1344]
 	and r8, r13
 	mov QWORD PTR [rdi+5512], r8
-	mov r8, QWORD PTR [rdi+200]
+	mov r8, QWORD PTR [rdi+1352]
 	and r8, r13
 	mov QWORD PTR [rdi+5520], r8
 	mov r8, QWORD PTR [rdi+5216]
@@ -2436,31 +2436,31 @@ vg_inv9_mod_n:
 	xor eax, eax
 	sub rax, rcx
 	mov rcx, rax
-	mov r8, QWORD PTR [rdi+136]
+	mov r8, QWORD PTR [rdi+1288]
 	sub r8, QWORD PTR [rdi+5216]
 	mov QWORD PTR [rdi+2152], r8
-	mov r8, QWORD PTR [rdi+144]
+	mov r8, QWORD PTR [rdi+1296]
 	sbb r8, QWORD PTR [rdi+5224]
 	mov QWORD PTR [rdi+2160], r8
-	mov r8, QWORD PTR [rdi+152]
+	mov r8, QWORD PTR [rdi+1304]
 	sbb r8, QWORD PTR [rdi+5232]
 	mov QWORD PTR [rdi+2168], r8
-	mov r8, QWORD PTR [rdi+160]
+	mov r8, QWORD PTR [rdi+1312]
 	sbb r8, QWORD PTR [rdi+5240]
 	mov QWORD PTR [rdi+2176], r8
-	mov r8, QWORD PTR [rdi+168]
+	mov r8, QWORD PTR [rdi+1320]
 	sbb r8, QWORD PTR [rdi+5248]
 	mov QWORD PTR [rdi+2184], r8
-	mov r8, QWORD PTR [rdi+176]
+	mov r8, QWORD PTR [rdi+1328]
 	sbb r8, QWORD PTR [rdi+5256]
 	mov QWORD PTR [rdi+2192], r8
-	mov r8, QWORD PTR [rdi+184]
+	mov r8, QWORD PTR [rdi+1336]
 	sbb r8, QWORD PTR [rdi+5264]
 	mov QWORD PTR [rdi+2200], r8
-	mov r8, QWORD PTR [rdi+192]
+	mov r8, QWORD PTR [rdi+1344]
 	sbb r8, QWORD PTR [rdi+5272]
 	mov QWORD PTR [rdi+2208], r8
-	mov r8, QWORD PTR [rdi+200]
+	mov r8, QWORD PTR [rdi+1352]
 	sbb r8, QWORD PTR [rdi+5280]
 	mov QWORD PTR [rdi+2216], r8
 	mov rax, rcx

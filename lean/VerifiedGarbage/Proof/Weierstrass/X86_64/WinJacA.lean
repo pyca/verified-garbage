@@ -623,7 +623,7 @@ theorem onesJ_ok (hL : JacWinLay K size) {base : Addr} {x : Nat} (hx : x < 2 ^ (
 /-! ## The table -/
 
 /-- What the inversion `inv` does: `E.x = R.z^(p-2)`, writing `IW`: `E.x`, the
-temporary area, and areas apart from the modulus and the window's slots and
+temporary area, `D.x`, `D.y`, and areas apart from the modulus and the window's slots and
 table of bits. -/
 structure InvSpecJ (K : JacWinCfg) (C : Curve) (base : Addr) (size : Nat) (inv : Prog isa)
     (IW : List (Nat × Nat)) : Prop where
@@ -634,27 +634,32 @@ structure InvSpecJ (K : JacWinCfg) (C : Curve) (base : Addr) (size : Nat) (inv :
       tmv C K.M.n base t' K.E.x = tmv C K.M.n base t K.R.z ^ (C.p - 2)
   w : ∀ w ∈ IW, w = (K.E.x, 8 * K.M.n) ∨ w = (K.M.tmp, 8 * K.M.n) ∨
     ((K.M.mo + 8 * K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ K.M.mo) ∧
-      ∀ x ∈ jwSlots K, x + 8 * K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ x)
+      ∀ x ∈ jwSlots K, x + 8 * K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ x) ∨
+    w = (K.D.x, 8 * K.M.n) ∨ w = (K.D.y, 8 * K.M.n)
   bits : ∀ w ∈ IW, K.bits + 5 * K.J ≤ w.1 ∨ w.1 + w.2 ≤ K.bits
 
 theorem InvSpecJ.same {inv : Prog isa} {base : Addr} {IW : List (Nat × Nat)}
     (h : InvSpecJ K C base size inv IW) (hL : JacWinLay K size) {m m' : Mem}
     (hU : Unch base IW m m') (hn : base.toNat + size ≤ 2 ^ 64) {x : Nat} (hx : x ∈ jwSlots K)
-    (hne : x ≠ K.E.x) : wordsVal m' base x K.M.n = wordsVal m base x K.M.n :=
+    (hne : x ≠ K.D.x ∧ x ≠ K.D.y ∧ x ≠ K.E.x) : wordsVal m' base x K.M.n = wordsVal m base x K.M.n :=
   hU.wordsVal (fun w hw => by
-    rcases h.w w hw with rfl | rfl | ⟨-, h⟩
-    · exact hL.lay.apart x _ hx (by rw [hL.Tx]; exact jg_mem (by decide)) hne
+    rcases h.w w hw with rfl | rfl | ⟨-, h⟩ | rfl | rfl
+    · exact hL.lay.apart x _ hx (by rw [hL.Tx]; exact jg_mem (by decide)) hne.2.2
     · exact hL.lay.tmp x hx
-    · exact h x hx) (by have := hL.lay.le x hx; omega_arith)
+    · exact h x hx
+    · exact hL.lay.apart x _ hx (by jw_mem) hne.1
+    · exact hL.lay.apart x _ hx (by jw_mem) hne.2.1) (by have := hL.lay.le x hx; omega_arith)
 
 theorem InvSpecJ.mo {inv : Prog isa} {base : Addr} {IW : List (Nat × Nat)}
     (h : InvSpecJ K C base size inv IW) (hL : JacWinLay K size) {mem : Mem}
     (hM : ModOkW K.M size C.p mem base) : ∀ w ∈ IW, K.M.mo + 8 * K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ K.M.mo := by
   intro w hw
-  rcases h.w w hw with rfl | rfl | ⟨h, -⟩
+  rcases h.w w hw with rfl | rfl | ⟨h, -⟩ | rfl | rfl
   · have := hL.lay.mo K.E.x (by rw [hL.Tx]; exact jg_mem (by decide)); dsimp only; omega_arith
   · have := hM.sep; dsimp only; omega_arith
   · exact h
+  · have := hL.lay.mo K.D.x (by jw_mem); dsimp only; omega_arith
+  · have := hL.lay.mo K.D.y (by jw_mem); dsimp only; omega_arith
 
 /-- Entries `1 … 16` hold `[m]P` with `Z` one: the table `normA` leaves. -/
 def JTblOne (K : JacWinCfg) (base : Addr) (s : State) : Prop :=
@@ -682,7 +687,8 @@ theorem normA_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (
   obtain tsame : ∀ {m c}, 1 ≤ m → m ≤ 16 → c < 3 → wordsVal u₀.mem base (K.ent m c) K.M.n =
       wordsVal s.mem base (K.ent m c) K.M.n := @fun m c h1 h16 hc => by
     obtain ys := ent_slots (K := K) h1 h16 (show c < 5 by omega_arith)
-    rw [hI.same hL Uu hn ys (DE_ent hL h1 h16 (show c < 5 by omega_arith)).2.2.2.symm]
+    obtain ⟨n₁, n₂, -, n₃⟩ := DE_ent hL h1 h16 (show c < 5 by omega_arith)
+    rw [hI.same hL Uu hn ys ⟨n₁.symm, n₂.symm, n₃.symm⟩]
     refine I.same _ ys fun j h2 hj e => ?_
     obtain pe := pre_ne_ent hL (m := j) (by omega_arith) (by omega_arith) (m' := m) h1 h16
     rcases (show c = 0 ∨ c = 1 ∨ c = 2 by omega_arith) with rfl | rfl | rfl
@@ -698,8 +704,8 @@ theorem normA_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (
         have pe : K.pre 1 = K.ent 1 2 := rfl
         rw [pe, e, tmv_congr e]
         exact ⟨(hT 1 (Nat.le_refl _) (by omega_arith)).lt 2 (by decide), rfl⟩
-      · have e := hI.same hL Uu hn (pre_slots (K := K) (by omega_arith) (by omega_arith))
-          (pre_ne_DE hL (m := j) (by omega_arith) (by omega_arith)).2.2.2
+      · obtain ⟨n₁, n₂, -, n₃⟩ := pre_ne_DE hL (m := j) (by omega_arith) (by omega_arith)
+        have e := hI.same hL Uu hn (pre_slots (K := K) (by omega_arith) (by omega_arith)) ⟨n₁, n₂, n₃⟩
         rw [e, tmv_congr e]
         exact ⟨I.lt j hj (by omega_arith), I.val j hj (by omega_arith)⟩
     · have e := tsame (c := 0) h1 h16 (by decide)
@@ -1387,10 +1393,12 @@ theorem JacWinFixed.unchA (hL : JacWinLay K size) {base : Addr} {s s' : State} {
     hU.wordsVal (fun w hw => by
       rcases List.mem_append.mp hw with hw | hw
       · exact hL.ro_w hx w hw
-      · rcases hI.w w hw with rfl | rfl | ⟨-, h⟩
+      · rcases hI.w w hw with rfl | rfl | ⟨-, h⟩ | rfl | rfl
         · rw [hL.Tx]; exact hL.jg_apart (List.mem_append_left _ hx) (by decide)
         · exact hL.lay.tmp x (ro_mem hx)
-        · exact h x (ro_mem hx)) (by have := hL.le (ro_mem hx); omega_arith)
+        · exact h x (ro_mem hx)
+        · exact hL.lay.apart x _ (ro_mem hx) (by jw_mem) fun e => hL.ro x hx (e ▸ by jw_mem)
+        · exact hL.lay.apart x _ (ro_mem hx) (by jw_mem) fun e => hL.ro x hx (e ▸ by jw_mem)) (by have := hL.le (ro_mem hx); omega_arith)
   obtain tv : ∀ x ∈ jwRo K, tmv C K.M.n base s' x = tmv C K.M.n base s x := fun x hx => tmv_congr (ro x hx)
   refine ⟨⟨by rw [ro _ (by jw_mem)]; exact hF.zero, fun x hx => ?_, ?_, ?_⟩, fun t ht => ?_⟩
   · have hx' : x ∈ jwRo K := by

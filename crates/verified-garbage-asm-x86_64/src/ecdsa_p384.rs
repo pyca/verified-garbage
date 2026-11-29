@@ -46,8 +46,8 @@ call {vg_p384_peer}
 call {vg_p384_check_point}
 .base64 "SIuXEAYAAEgrV3BIi5cYBgAASBtXeEiLlyAGAABIG5eAAAAASIuXKAYAAEgbl4gAAABIi5cwBgAASBuXkAAAAEiLlzgGAABIG5eYAAAASBnASInFSIuXEAYAAEgLlxgGAABIC5cgBgAASAuXKAYAAEgLlzAGAABIC5c4BgAAMclIKdFIGdJIIepIi4eACAAASCHQSImHgAgAAEiLl+AFAABIK1dwSIuX6AUAAEgbV3hIi5fwBQAASBuXgAAAAEiLl/gFAABIG5eIAAAASIuXAAYAAEgbl5AAAABIi5cIBgAASBuXmAAAAEgZwEiJxUiLl+AFAABIC5foBQAASAuX8AUAAEgLl/gFAABIC5cABgAASAuXCAYAADHJSCnRSBnSSCHqSIuHgAgAAEgh0EiJh4AIAABJifS+MAcAALrgBQAAuSACAAA="
 call {vg_p384_mul_mod_n}
-.base64 "TInmSLhF3I/oiWDUbkiJh9APAABIuFn+1UpPnpqISImH4AUAAEi4XYehMSoQmXJIiYfoBQAASLjs4JP6raAfk0iJh/AFAABIuGQe+gTzNjAYSImH+AUAAEi4+C3mWFW6SGpIiYcABgAASLigrkQzQdHbgkiJhwgGAAA="
-call {vg_inv6_mod_n}
+.base64 "TInmSItHcEiJh3ADAABIi0d4SImHeAMAAEiLh4AAAABIiYeAAwAASIuHiAAAAEiJh4gDAABIi4eQAAAASImHkAMAAEiLh5gAAABIiYeYAwAASIuHMAcAAEiJh6ADAABIi4c4BwAASImHqAMAAEiLh0AHAABIiYewAwAASIuHSAcAAEiJh7gDAABIi4dQBwAASImHwAMAAEiLh1gHAABIiYfIAwAASLhF3I/oiWDUbkiJh9APAABIuFn+1UpPnpqISImH4AUAAEi4XYehMSoQmXJIiYfoBQAASLjs4JP6raAfk0iJh/AFAABIuGQe+gTzNjAYSImH+AUAAEi4+C3mWFW6SGpIiYcABgAASLigrkQzQdHbgkiJhwgGAAA="
+call {vg_inv6}
 .base64 "SYn0vsAHAAC6QAYAALkgAgAA"
 call {vg_p384_mul_mod_n}
 .base64 "TInmSYn0vpAHAAC6EAYAALkgAgAA"
@@ -146,7 +146,7 @@ call {vg_p384_mul_mod_p}
         vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
         vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
         vg_p384_mul_mod_n = sym super::ecdsa_p384::vg_p384_mul_mod_n::vg_p384_mul_mod_n,
-        vg_inv6_mod_n = sym super::ecdsa_p384::vg_inv6_mod_n::vg_inv6_mod_n,
+        vg_inv6 = sym super::ec_p384::vg_inv6::vg_inv6,
         vg_p384_double_in = sym super::ecdh_p384::vg_p384_double_in::vg_p384_double_in,
         vg_p384_jac_add_cached = sym super::ecdsa_p384::vg_p384_jac_add_cached::vg_p384_jac_add_cached,
         vg_p384_jac_add_affine = sym super::ecdsa_p384::vg_p384_jac_add_affine::vg_p384_jac_add_affine,
@@ -202,8 +202,8 @@ call {vg_p384_peer}
 call {vg_p384_check_point_adx}
 .base64 "SIuXEAYAAEgrV3BIi5cYBgAASBtXeEiLlyAGAABIG5eAAAAASIuXKAYAAEgbl4gAAABIi5cwBgAASBuXkAAAAEiLlzgGAABIG5eYAAAASBnASInFSIuXEAYAAEgLlxgGAABIC5cgBgAASAuXKAYAAEgLlzAGAABIC5c4BgAAMclIKdFIGdJIIepIi4eACAAASCHQSImHgAgAAEiLl+AFAABIK1dwSIuX6AUAAEgbV3hIi5fwBQAASBuXgAAAAEiLl/gFAABIG5eIAAAASIuXAAYAAEgbl5AAAABIi5cIBgAASBuXmAAAAEgZwEiJxUiLl+AFAABIC5foBQAASAuX8AUAAEgLl/gFAABIC5cABgAASAuXCAYAADHJSCnRSBnSSCHqSIuHgAgAAEgh0EiJh4AIAABJifS+MAcAALrgBQAAuSACAAA="
 call {vg_p384_mul_mod_n_adx}
-.base64 "TInmSLhF3I/oiWDUbkiJh9APAABIuFn+1UpPnpqISImH4AUAAEi4XYehMSoQmXJIiYfoBQAASLjs4JP6raAfk0iJh/AFAABIuGQe+gTzNjAYSImH+AUAAEi4+C3mWFW6SGpIiYcABgAASLigrkQzQdHbgkiJhwgGAAA="
-call {vg_inv6_mod_n}
+.base64 "TInmSItHcEiJh3ADAABIi0d4SImHeAMAAEiLh4AAAABIiYeAAwAASIuHiAAAAEiJh4gDAABIi4eQAAAASImHkAMAAEiLh5gAAABIiYeYAwAASIuHMAcAAEiJh6ADAABIi4c4BwAASImHqAMAAEiLh0AHAABIiYewAwAASIuHSAcAAEiJh7gDAABIi4dQBwAASImHwAMAAEiLh1gHAABIiYfIAwAASLhF3I/oiWDUbkiJh9APAABIuFn+1UpPnpqISImH4AUAAEi4XYehMSoQmXJIiYfoBQAASLjs4JP6raAfk0iJh/AFAABIuGQe+gTzNjAYSImH+AUAAEi4+C3mWFW6SGpIiYcABgAASLigrkQzQdHbgkiJhwgGAAA="
+call {vg_inv6}
 .base64 "SYn0vsAHAAC6QAYAALkgAgAA"
 call {vg_p384_mul_mod_n_adx}
 .base64 "TInmSYn0vpAHAAC6EAYAALkgAgAA"
@@ -302,7 +302,7 @@ call {vg_p384_mul_mod_p_adx}
         vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
         vg_p384_check_point_adx = sym super::ec_p384_compressed::vg_p384_check_point_adx::vg_p384_check_point_adx,
         vg_p384_mul_mod_n_adx = sym super::ecdsa_p384::vg_p384_mul_mod_n_adx::vg_p384_mul_mod_n_adx,
-        vg_inv6_mod_n = sym super::ecdsa_p384::vg_inv6_mod_n::vg_inv6_mod_n,
+        vg_inv6 = sym super::ec_p384::vg_inv6::vg_inv6,
         vg_p384_double_in_adx = sym super::ecdh_p384::vg_p384_double_in_adx::vg_p384_double_in_adx,
         vg_p384_jac_add_cached_adx = sym super::ecdsa_p384::vg_p384_jac_add_cached_adx::vg_p384_jac_add_cached_adx,
         vg_p384_jac_add_affine_adx = sym super::ecdsa_p384::vg_p384_jac_add_affine_adx::vg_p384_jac_add_affine_adx,
@@ -450,10 +450,6 @@ pub(crate) mod vg_ecdsa_p384_sign_k;
 #[rustfmt::skip]
 #[path = "internal/vg_ecdsa_p384_sign_k_adx.rs"]
 pub(crate) mod vg_ecdsa_p384_sign_k_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_inv6_mod_n.rs"]
-pub(crate) mod vg_inv6_mod_n;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_jac_add_affine.rs"]

@@ -528,6 +528,22 @@ vg_ecdsa_secp256k1_verify:
 	mov QWORD PTR [rdi+1256], r13
 	mov QWORD PTR [rdi+1264], r8
 	mov QWORD PTR [rdi+1272], r9
+	mov rax, QWORD PTR [rdi+96]
+	mov QWORD PTR [rdi+608], rax
+	mov rax, QWORD PTR [rdi+104]
+	mov QWORD PTR [rdi+616], rax
+	mov rax, QWORD PTR [rdi+112]
+	mov QWORD PTR [rdi+624], rax
+	mov rax, QWORD PTR [rdi+120]
+	mov QWORD PTR [rdi+632], rax
+	mov rax, QWORD PTR [rdi+1248]
+	mov QWORD PTR [rdi+640], rax
+	mov rax, QWORD PTR [rdi+1256]
+	mov QWORD PTR [rdi+648], rax
+	mov rax, QWORD PTR [rdi+1264]
+	mov QWORD PTR [rdi+656], rax
+	mov rax, QWORD PTR [rdi+1272]
+	mov QWORD PTR [rdi+664], rax
 	movabs rax, 5408259542528602431
 	mov QWORD PTR [rdi+128], rax
 	movabs rax, -3111492720122750874
@@ -538,7 +554,7 @@ vg_ecdsa_secp256k1_verify:
 	mov QWORD PTR [rdi+1040], rax
 	movabs rax, 8005036599103549236
 	mov QWORD PTR [rdi+1048], rax
-	call {vg_inv4_mod_n}
+	call {vg_inv4}
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d

@@ -25,8 +25,8 @@ call {vg_p384_setup}
 call {vg_p384_bits_p}
 call {vg_p384_bits_n}
 call {vg_p384_mul_base}
-.base64 "SLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
-call {vg_inv6_mod_p}
+.base64 "SItHQEiJh3ADAABIi0dISImHeAMAAEiLR1BIiYeAAwAASItHWEiJh4gDAABIi0dgSImHkAMAAEiLR2hIiYeYAwAASIuHQAMAAEiJh6ADAABIi4dIAwAASImHqAMAAEiLh1ADAABIiYewAwAASIuHWAMAAEiJh7gDAABIi4dgAwAASImHwAMAAEiLh2gDAABIiYfIAwAASLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
+call {vg_inv6}
 .base64 "SYn0vqAGAAC64AIAALmwBQAA"
 call {vg_p384_mul_mod_p}
 .base64 "TInmSYn0vtAGAAC6oAYAALkAAQAA"
@@ -41,7 +41,7 @@ call {vg_p384_mul_mod_p}
         vg_p384_bits_p = sym super::ec_p384::vg_p384_bits_p::vg_p384_bits_p,
         vg_p384_bits_n = sym super::ec_p384::vg_p384_bits_n::vg_p384_bits_n,
         vg_p384_mul_base = sym super::ec_p384::vg_p384_mul_base::vg_p384_mul_base,
-        vg_inv6_mod_p = sym super::ec_p384::vg_inv6_mod_p::vg_inv6_mod_p,
+        vg_inv6 = sym super::ec_p384::vg_inv6::vg_inv6,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
     )
 }
@@ -72,8 +72,8 @@ call {vg_p384_setup}
 call {vg_p384_bits_p}
 call {vg_p384_bits_n}
 call {vg_p384_mul_base_adx}
-.base64 "SLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
-call {vg_inv6_mod_p}
+.base64 "SItHQEiJh3ADAABIi0dISImHeAMAAEiLR1BIiYeAAwAASItHWEiJh4gDAABIi0dgSImHkAMAAEiLR2hIiYeYAwAASIuHQAMAAEiJh6ADAABIi4dIAwAASImHqAMAAEiLh1ADAABIiYewAwAASIuHWAMAAEiJh7gDAABIi4dgAwAASImHwAMAAEiLh2gDAABIiYfIAwAASLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
+call {vg_inv6}
 .base64 "SYn0vqAGAAC64AIAALmwBQAA"
 call {vg_p384_mul_mod_p_adx}
 .base64 "TInmSYn0vtAGAAC6oAYAALkAAQAA"
@@ -88,14 +88,14 @@ call {vg_p384_mul_mod_p_adx}
         vg_p384_bits_p = sym super::ec_p384::vg_p384_bits_p::vg_p384_bits_p,
         vg_p384_bits_n = sym super::ec_p384::vg_p384_bits_n::vg_p384_bits_n,
         vg_p384_mul_base_adx = sym super::ec_p384::vg_p384_mul_base_adx::vg_p384_mul_base_adx,
-        vg_inv6_mod_p = sym super::ec_p384::vg_inv6_mod_p::vg_inv6_mod_p,
+        vg_inv6 = sym super::ec_p384::vg_inv6::vg_inv6,
         vg_p384_mul_mod_p_adx = sym super::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_inv6_mod_p.rs"]
-pub(crate) mod vg_inv6_mod_p;
+#[path = "internal/vg_inv6.rs"]
+pub(crate) mod vg_inv6;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_bits_n.rs"]

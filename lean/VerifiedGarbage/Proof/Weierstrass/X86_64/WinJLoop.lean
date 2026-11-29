@@ -939,11 +939,15 @@ theorem windowJ_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : W
     refine hF₀.unch hL U₀ hn (fun x hx w hw => ?_) (fun w hw => ?_)
     · rcases List.mem_append.mp hw with hw | hw
       · exact hL.ro_w hx w hw
-      · rcases hI.w w hw with rfl | rfl | ⟨-, h⟩
+      · rcases hI.w w hw with rfl | rfl | ⟨-, h⟩ | rfl | rfl
         · exact hL.lay.apart x _ (winRo_slots K x hx) (winOther_mem (by win_mem))
             fun e => hL.ro x hx (e ▸ by win_mem)
         · exact hL.lay.tmp x (winRo_slots K x hx)
         · exact h x (winRo_slots K x hx)
+        · exact hL.lay.apart x _ (winRo_slots K x hx) (winOther_mem (by win_mem))
+            fun e => hL.ro x hx (e ▸ by win_mem)
+        · exact hL.lay.apart x _ (winRo_slots K x hx) (winOther_mem (by win_mem))
+            fun e => hL.ro x hx (e ▸ by win_mem)
     · rcases List.mem_append.mp hw with hw | hw
       · exact hL.bits_w w hw
       · exact hI.bits w hw
