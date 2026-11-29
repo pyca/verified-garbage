@@ -4,7 +4,7 @@
 //! [`Curve`]: [`P192`], [`P224`], [`P256`], [`P384`], [`P521`], [`Secp256k1`],
 //! [`BrainpoolP256r1`], [`BrainpoolP384r1`] and [`BrainpoolP512r1`], and on
 //! x86, x86-64, AArch64, 32-bit Arm, PPC64LE and RISC-V [`BrainpoolP320r1`],
-//! and on x86 [`BrainpoolP224r1`].
+//! and on x86 `BrainpoolP224r1`.
 //!
 //! Each curve converts a SEC 1 public key between its compressed and
 //! uncompressed forms, validating it (`compress_public_key`,
