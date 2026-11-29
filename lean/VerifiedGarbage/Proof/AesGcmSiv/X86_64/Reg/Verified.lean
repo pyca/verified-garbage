@@ -184,7 +184,7 @@ theorem sealShared_verified (F : MulFacts) :
       (Proof.AesGcmSiv.sealRoundsPost X86_64.abi.ptrBits) true 8) :=
   X86_64.Verified.recutArgsScratch (nm := "work") (n := 93) (old := Impl.AesGcmSiv.X86_64Reg.seal) (d := 0)
     (by lit_decide) (by lit_decide) seal_inlineAll (seal_verified F) (by decide) (by decide)
-    (Proof.AesGcmSiv.sealPostOut_local _)
+    fun vs m m₁ m₂ r hl _ => Proof.AesGcmSiv.sealPostOut_local _ vs m m₁ m₂ r hl
 
 /-- A state satisfying `vg_aes_gcm_siv_seal`'s precondition, without the
 working space. -/
@@ -214,7 +214,7 @@ theorem openShared_verified (F : MulFacts) :
       (Proof.AesGcmSiv.openRoundsPost X86_64.abi.ptrBits) true 8 (some (Spec.GcmSiv.openLeak X86_64.abi.ptrBits))) :=
   X86_64.Verified.recutArgsScratch (nm := "work") (n := 93) (old := Impl.AesGcmSiv.X86_64Reg.open) (d := 0) (leak := some (Spec.GcmSiv.openLeak X86_64.abi.ptrBits))
     (by lit_decide) (by lit_decide) open_inlineAll (Proof.AesGcmSiv.Verified.of_openScratch (open_verified F)) (by decide) (by decide)
-    (Proof.AesGcmSiv.openPostOut_local _)
+    fun vs m m₁ m₂ r hl _ => Proof.AesGcmSiv.openPostOut_local _ vs m m₁ m₂ r hl
 
 /-- A state satisfying `vg_aes_gcm_siv_open`'s precondition, without the
 working space. -/
@@ -323,7 +323,7 @@ theorem sealLShared_verified (F : MulFacts) (hlp : LoopsOk lp) (hcode : LoopsCod
       (Proof.AesGcmSiv.sealRoundsPost X86_64.abi.ptrBits) true 8) :=
   X86_64.Verified.recutArgsScratch (nm := "work") (n := 93) (old := (Impl.AesGcmSiv.X86_64Reg.sealL lp)) (d := 0)
     (sealL_calls hcode) (sealLShared_calls hcode) sealL_inlineAll (sealL_verified F hlp hcode hct) (by decide) (by decide)
-    (Proof.AesGcmSiv.sealPostOut_local _)
+    fun vs m m₁ m₂ r hl _ => Proof.AesGcmSiv.sealPostOut_local _ vs m m₁ m₂ r hl
 
 theorem openL_inlineAll : (Impl.AesGcmSiv.X86_64RegShared.openL lp).inlineAll = (Impl.AesGcmSiv.X86_64Reg.openL lp).inlineAll := by
   kernel_rfl
@@ -351,7 +351,7 @@ theorem openLShared_verified (F : MulFacts) (hlp : LoopsOk lp) (hcode : LoopsCod
       (Proof.AesGcmSiv.openRoundsPost X86_64.abi.ptrBits) true 8 (some (Spec.GcmSiv.openLeak X86_64.abi.ptrBits))) :=
   X86_64.Verified.recutArgsScratch (nm := "work") (n := 93) (old := (Impl.AesGcmSiv.X86_64Reg.openL lp)) (d := 0) (leak := some (Spec.GcmSiv.openLeak X86_64.abi.ptrBits))
     (openL_calls hcode) (openLShared_calls hcode) openL_inlineAll (Proof.AesGcmSiv.Verified.of_openScratch (openL_verified F hlp hcode hct)) (by decide) (by decide)
-    (Proof.AesGcmSiv.openPostOut_local _)
+    fun vs m m₁ m₂ r hl _ => Proof.AesGcmSiv.openPostOut_local _ vs m m₁ m₂ r hl
 
 theorem sealL_framed (F : MulFacts) (hlp : LoopsOk lp) (hcode : LoopsCode lp) (hct : LoopsCT lp) :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackArgScratch 776 2 (Impl.AesGcmSiv.X86_64RegShared.sealL lp))
