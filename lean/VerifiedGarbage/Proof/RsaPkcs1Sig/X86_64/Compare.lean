@@ -40,6 +40,10 @@ def W (s₀ : State) (acc : List Byte) (s : State) : Prop :=
 def Buf (s₀ : State) (k : Nat) : Prop :=
   ∀ i < k, InRegions s₀.wr (s₀.gpr .r8 + BitVec.ofNat 64 i) 1
 
+/-- So are its words. -/
+def Buf8 (s₀ : State) (k : Nat) : Prop :=
+  ∀ i, i + 8 ≤ k → InRegions s₀.wr (s₀.gpr .r8 + BitVec.ofNat 64 i) 8
+
 theorem ea0 (s : State) (r : Reg) : s.ea { base := r } = s.gpr r := by
   simp [State.ea]
 
@@ -66,17 +70,57 @@ theorem putByte_ok {s₀ s : State} {k : Nat} (hb : Buf s₀ k) {acc : List Byte
   · rw [hm', hm, hdi, writeBytes_snoc _ _ _ _ (by omega_arith)]
   · rw [hdi', hdi, List.length_append, List.length_singleton, ofNat_succ]
 
-theorem putBytes_ok {s₀ : State} {k : Nat} (hb : Buf s₀ k) (hk : k < 2 ^ 64) (bs : List Byte) :
+theorem writeW64_bytes (m : Mem) (a : Addr) (b₀ b₁ b₂ b₃ b₄ b₅ b₆ b₇ : Byte) :
+    m.writeW a (b₇ ++ b₆ ++ b₅ ++ b₄ ++ b₃ ++ b₂ ++ b₁ ++ b₀ : BitVec 64) =
+      writeBytes m a [b₀, b₁, b₂, b₃, b₄, b₅, b₆, b₇] := by
+  have h := write_eq_writeBytes m a 8 (b₇ ++ b₆ ++ b₅ ++ b₄ ++ b₃ ++ b₂ ++ b₁ ++ b₀ : BitVec 64)
+  have hb : ((List.range 8).map fun j =>
+      (b₇ ++ b₆ ++ b₅ ++ b₄ ++ b₃ ++ b₂ ++ b₁ ++ b₀ : BitVec 64).extractLsb' (8 * j) 8) =
+      [b₀, b₁, b₂, b₃, b₄, b₅, b₆, b₇] := by
+    simp only [List.range, List.range.loop, List.map_cons, List.map_nil, List.cons.injEq, and_true]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      (refine BitVec.eq_of_getLsbD_eq fun i hi => ?_
+       simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
+       simp [hi]
+       repeat (split <;> try omega)
+       all_goals (rw [← BitVec.getLsbD_eq_getElem]; congr 1; omega))
+  rw [hb] at h
+  exact h
+
+theorem putWord_ok {s₀ s : State} {k : Nat} (hb : Buf8 s₀ k) {acc : List Byte} (hl : acc.length + 8 ≤ k)
+    (hk : k < 2 ^ 64) (b₀ b₁ b₂ b₃ b₄ b₅ b₆ b₇ : Byte) (h : W s₀ acc s) :
+    WP isa (.block (putWord b₀ b₁ b₂ b₃ b₄ b₅ b₆ b₇)) s fun t =>
+      W s₀ (acc ++ [b₀, b₁, b₂, b₃, b₄, b₅, b₆, b₇]) t ∧ Keep [.rax, .rdi] s t := by
+  obtain ⟨hK, hm, hdi⟩ := h
+  obtain hA : InRegions s.wr (s.gpr .rdi) 8 := by
+    rw [hdi, hK.2.2]; exact hb _ hl
+  refine WP.mono (WP.keep [.rax, .rdi] (Q := fun t => t.mem =
+      s.mem.writeW (s.gpr .rdi) (b₇ ++ b₆ ++ b₅ ++ b₄ ++ b₃ ++ b₂ ++ b₁ ++ b₀ : BitVec 64) ∧
+      t.gpr .rdi = s.gpr .rdi + 8) (by
+    xrun [putWord, ea0, hA]) rfl) fun t ⟨⟨hm', hdi'⟩, hK'⟩ => ⟨⟨(hK.trans hK').mono
+      (by simp [clob]), ?_, ?_⟩, hK'⟩
+  · rw [hm', writeW64_bytes, hm, hdi, writeBytes_append _ _ _ _ (by simp; omega_arith)]
+  · rw [hdi', hdi, List.length_append, BitVec.add_assoc]; congr 1
+    exact (BitVec.ofNat_add _ _).symm
+
+theorem putBytes_ok {s₀ : State} {k : Nat} (hb : Buf s₀ k) (hb8 : Buf8 s₀ k) (hk : k < 2 ^ 64) (bs : List Byte) :
     ∀ {acc : List Byte} {s : State}, acc.length + bs.length ≤ k → W s₀ acc s →
       WP isa (.block (putBytes bs)) s fun t => W s₀ (acc ++ bs) t ∧ Keep [.rax, .rdi] s t := by
-  induction bs with
-  | nil => intro acc s _ h; exact WP.block_nil ⟨by simpa using h, Keep.refl _ _⟩
-  | cons b bs ih =>
+  induction bs using putBytes.induct with
+  | case3 => intro acc s _ h; exact WP.block_nil ⟨by simpa using h, Keep.refl _ _⟩
+  | case2 b bs hne ih =>
     intro acc s hl h
-    simp only [putBytes, List.flatMap_cons] at ih ⊢
-    rw [WP.block_append_iff]
-    refine WP.mono (putByte_ok hb (by simp at hl; omega_arith) hk b h) fun t ⟨ht, hk₁⟩ => ?_
-    refine WP.mono (ih (acc := acc ++ [b]) (s := t) (by simp at hl ⊢; omega_arith) ht) fun u ⟨hu, hk₂⟩ =>
+    rw [putBytes]
+    · rw [WP.block_append_iff]
+      refine WP.mono (putByte_ok hb (by simp at hl; omega_arith) hk b h) fun t ⟨ht, hk₁⟩ => ?_
+      refine WP.mono (ih (acc := acc ++ [b]) (s := t) (by simp at hl ⊢; omega_arith) ht) fun u ⟨hu, hk₂⟩ =>
+        ⟨by simpa using hu, (hk₁.trans hk₂).mono (by simp)⟩
+    · exact hne
+  | case1 b₀ b₁ b₂ b₃ b₄ b₅ b₆ b₇ bs ih =>
+    intro acc s hl h
+    rw [putBytes, WP.block_append_iff]
+    refine WP.mono (putWord_ok hb8 (by simp at hl; omega_arith) hk _ _ _ _ _ _ _ _ h) fun t ⟨ht, hk₁⟩ => ?_
+    refine WP.mono (ih (s := t) (by simp at hl ⊢; omega_arith) ht) fun u ⟨hu, hk₂⟩ =>
       ⟨by simpa using hu, (hk₁.trans hk₂).mono (by simp)⟩
 
 /-- `PS`: `n` bytes `b` (in `rax`; `0xff` for `PS`), counted down in `r10`. -/
@@ -253,7 +297,7 @@ structure WPre (s₀ : State) (x : BitVec 32) (h : Hash) (k : Nat) (s : State) :
   len : h.prefix.length + h.len + 11 ≤ k
   kle : k ≤ 1024
 
-theorem write_ok {s₀ s : State} {x : BitVec 32} {h : Hash} {k : Nat} (hb : Buf s₀ k)
+theorem write_ok {s₀ s : State} {x : BitVec 32} {h : Hash} {k : Nat} (hb : Buf s₀ k) (hb8 : Buf8 s₀ k)
     (hp : WPre s₀ x h k s)
     (hr : ∀ j < h.len, InRegions (s₀.rd ++ s₀.wr) (s₀.gpr .rsi + BitVec.ofNat 64 j) 1)
     (hd : ∀ j < h.len, ∀ i < k, s₀.gpr .rsi + BitVec.ofNat 64 j ≠ s₀.gpr .r8 + BitVec.ofNat 64 i) :
@@ -303,7 +347,7 @@ theorem write_ok {s₀ s : State} {x : BitVec 32} {h : Hash} {k : Nat} (hb : Buf
     obtain hhj : hashes[j] = h := by
       have := hp.id; rw [hxj, ofId_hashes j hj] at this; exact Option.some.inj this
     rw [hhj]
-    refine WP.mono (putBytes_ok hb hkk h.prefix (by simp; omega_arith) (W_sameF hw₅ hu)) fun v ⟨hv, hKv⟩ =>
+    refine WP.mono (putBytes_ok hb hb8 hkk h.prefix (by simp; omega_arith) (W_sameF hw₅ hu)) fun v ⟨hv, hKv⟩ =>
       ⟨hv, ?_⟩
     exact ⟨fun r hr => by
         rw [hKv.gpr (by simp at hr ⊢; exact ⟨hr.1, hr.2.1⟩), hu.1]; exact hK₅'.gpr hr,
@@ -380,6 +424,7 @@ structure EPre (s₀ : State) (x : BitVec 32) (k : Nat) : Prop where
   hk : (s₀.gpr .rcx).toNat = k
   kle : k ≤ 1024
   buf : Buf s₀ k
+  buf8 : Buf8 s₀ k
   rd : ∀ j < (s₀.gpr .r9).toNat, InRegions (s₀.rd ++ s₀.wr) (s₀.gpr .rsi + BitVec.ofNat 64 j) 1
   sep : ∀ j < (s₀.gpr .r9).toNat, ∀ i < k,
     s₀.gpr .rsi + BitVec.ofNat 64 j ≠ s₀.gpr .r8 + BitVec.ofNat 64 i
@@ -492,7 +537,7 @@ theorem encode_ok {s₀ : State} {x : BitVec 32} {k : Nat} (hp : EPre s₀ x k) 
           hk := hk
           len := by omega_arith
           kle := hkle }
-        refine WP.mono (write_ok hp.buf hw (fun j hj => hp.rd j (by omega_arith))
+        refine WP.mono (write_ok hp.buf hp.buf8 hw (fun j hj => hp.rd j (by omega_arith))
           (fun j hj => hp.sep j (by omega_arith))) fun t ⟨hK, hax, hm⟩ => ⟨hK, ?_⟩
         obtain hE : encodeId x (Spec.Rsa.bytesAt s₀.mem (s₀.gpr .rsi) (s₀.gpr .r9).toNat) k =
             some ([0x00, 0x01] ++ List.replicate (k - (h.prefix.length + h.len) - 3) 0xff ++ [0x00] ++
