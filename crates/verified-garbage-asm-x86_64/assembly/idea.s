@@ -29,12 +29,12 @@ vg_idea_expand_key:
 	mov QWORD PTR [rsi+8], rax
 	mov rdx, QWORD PTR [rdi]
 	ror rdx, 47
-	movabs rcx, 65537
+	mov rcx, 65537
 	and rdx, rcx
 	mov rax, rdx
 	mov rdx, QWORD PTR [rdi]
 	ror rdx, 31
-	movabs rcx, 33423870
+	mov rcx, 33423870
 	and rdx, rcx
 	xor rax, rdx
 	mov rdx, QWORD PTR [rdi]
@@ -60,12 +60,12 @@ vg_idea_expand_key:
 	mov QWORD PTR [rsi+16], rax
 	mov rdx, QWORD PTR [rdi+8]
 	ror rdx, 47
-	movabs rcx, 65537
+	mov rcx, 65537
 	and rdx, rcx
 	mov rax, rdx
 	mov rdx, QWORD PTR [rdi+8]
 	ror rdx, 31
-	movabs rcx, 33423870
+	mov rcx, 33423870
 	and rdx, rcx
 	xor rax, rdx
 	mov rdx, QWORD PTR [rdi+8]
@@ -96,12 +96,12 @@ vg_idea_expand_key:
 	mov rax, rdx
 	mov rdx, QWORD PTR [rdi]
 	ror rdx, 54
-	movabs rcx, 1020
+	mov rcx, 1020
 	and rdx, rcx
 	xor rax, rdx
 	mov rdx, QWORD PTR [rdi]
 	ror rdx, 38
-	movabs rcx, 64512
+	mov rcx, 64512
 	and rdx, rcx
 	xor rax, rdx
 	mov rdx, QWORD PTR [rdi+8]
@@ -122,12 +122,12 @@ vg_idea_expand_key:
 	mov rax, rdx
 	mov rdx, QWORD PTR [rdi+8]
 	ror rdx, 54
-	movabs rcx, 1020
+	mov rcx, 1020
 	and rdx, rcx
 	xor rax, rdx
 	mov rdx, QWORD PTR [rdi+8]
 	ror rdx, 38
-	movabs rcx, 64512
+	mov rcx, 64512
 	and rdx, rcx
 	xor rax, rdx
 	mov rdx, QWORD PTR [rdi]
@@ -195,12 +195,12 @@ vg_idea_expand_key:
 	mov QWORD PTR [rsi+56], rax
 	mov rdx, QWORD PTR [rdi+8]
 	ror rdx, 52
-	movabs rcx, 15
+	mov rcx, 15
 	and rdx, rcx
 	mov rax, rdx
 	mov rdx, QWORD PTR [rdi+8]
 	ror rdx, 36
-	movabs rcx, 267390960
+	mov rcx, 267390960
 	and rdx, rcx
 	xor rax, rdx
 	mov rdx, QWORD PTR [rdi+8]
@@ -226,12 +226,12 @@ vg_idea_expand_key:
 	mov QWORD PTR [rsi+64], rax
 	mov rdx, QWORD PTR [rdi]
 	ror rdx, 52
-	movabs rcx, 15
+	mov rcx, 15
 	and rdx, rcx
 	mov rax, rdx
 	mov rdx, QWORD PTR [rdi]
 	ror rdx, 36
-	movabs rcx, 267390960
+	mov rcx, 267390960
 	and rdx, rcx
 	xor rax, rdx
 	mov rdx, QWORD PTR [rdi]
@@ -267,7 +267,7 @@ vg_idea_expand_key:
 	xor rax, rdx
 	mov rdx, QWORD PTR [rdi+8]
 	ror rdx, 43
-	movabs rcx, 57344
+	mov rcx, 57344
 	and rdx, rcx
 	xor rax, rdx
 	mov rdx, QWORD PTR [rdi]
@@ -288,7 +288,7 @@ vg_idea_expand_key:
 	xor rax, rdx
 	mov rdx, QWORD PTR [rdi]
 	ror rdx, 43
-	movabs rcx, 57344
+	mov rcx, 57344
 	and rdx, rcx
 	xor rax, rdx
 	mov rdx, QWORD PTR [rdi+8]
@@ -299,7 +299,7 @@ vg_idea_expand_key:
 	mov QWORD PTR [rsi+88], rax
 	mov rdx, QWORD PTR [rdi]
 	ror rdx, 34
-	movabs rcx, 4128831
+	mov rcx, 4128831
 	and rdx, rcx
 	mov rax, rdx
 	mov rdx, QWORD PTR [rdi]

@@ -385,7 +385,7 @@ vg_x25519_base_ifma:
 	and rdx, 1
 	mov BYTE PTR [rdi+rbx*8+775], dl
 	add rbx, 1
-	movabs rax, 32
+	mov rax, 32
 	cmp rbx, rax
 	jne 20b
 	movabs r8, 8496970652267935907
@@ -412,10 +412,10 @@ vg_x25519_base_ifma:
 	mov QWORD PTR [rdi+104], r9
 	mov QWORD PTR [rdi+112], r10
 	mov QWORD PTR [rdi+120], r11
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+128], r8
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10
@@ -451,10 +451,10 @@ vg_x25519_base_ifma:
 	mov QWORD PTR [rdi+104], r9
 	mov QWORD PTR [rdi+112], r10
 	mov QWORD PTR [rdi+120], r11
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+128], r8
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10
@@ -467,18 +467,18 @@ vg_x25519_base_ifma:
 	mov QWORD PTR [rdi+168], r9
 	mov QWORD PTR [rdi+176], r10
 	mov QWORD PTR [rdi+184], r11
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+448], r8
 	mov QWORD PTR [rdi+456], r9
 	mov QWORD PTR [rdi+464], r10
 	mov QWORD PTR [rdi+472], r11
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+480], r8
 	mov QWORD PTR [rdi+488], r9
 	mov QWORD PTR [rdi+496], r10
@@ -491,10 +491,10 @@ vg_x25519_base_ifma:
 	mov QWORD PTR [rdi+520], r9
 	mov QWORD PTR [rdi+528], r10
 	mov QWORD PTR [rdi+536], r11
-	movabs r8, 2
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 2
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+544], r8
 	mov QWORD PTR [rdi+552], r9
 	mov QWORD PTR [rdi+560], r10
@@ -3604,7 +3604,7 @@ vg_x25519_base_adx:
 	and rdx, 1
 	mov BYTE PTR [rdi+rbx*8+775], dl
 	add rbx, 1
-	movabs rax, 32
+	mov rax, 32
 	cmp rbx, rax
 	jne 20b
 	movabs r8, 8496970652267935907
@@ -3631,10 +3631,10 @@ vg_x25519_base_adx:
 	mov QWORD PTR [rdi+104], r9
 	mov QWORD PTR [rdi+112], r10
 	mov QWORD PTR [rdi+120], r11
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+128], r8
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10
@@ -3732,18 +3732,18 @@ vg_x25519_base_adx:
 	pxor xmm1, xmm2
 	movdqu XMMWORD PTR [rdi+112], xmm0
 	movdqu XMMWORD PTR [rdi+144], xmm1
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+128], r8
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10
 	mov QWORD PTR [rdi+152], r11
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+160], r8
 	mov QWORD PTR [rdi+168], r9
 	mov QWORD PTR [rdi+176], r10
@@ -4065,13 +4065,13 @@ vg_x25519_base_adx:
 	pxor xmm1, xmm2
 	movdqu XMMWORD PTR [rdi+208], xmm0
 	movdqu XMMWORD PTR [rdi+240], xmm1
-	movabs r8, -38
+	mov r8, -38
 	sub r8, QWORD PTR [rdi+256]
-	movabs r9, -1
+	mov r9, -1
 	sbb r9, QWORD PTR [rdi+264]
-	movabs r10, -1
+	mov r10, -1
 	sbb r10, QWORD PTR [rdi+272]
-	movabs r11, -1
+	mov r11, -1
 	sbb r11, QWORD PTR [rdi+280]
 	sbb rax, rax
 	and rax, 38
@@ -4431,7 +4431,7 @@ vg_x25519_base:
 	and rdx, 1
 	mov BYTE PTR [rdi+rbx*8+775], dl
 	add rbx, 1
-	movabs rax, 32
+	mov rax, 32
 	cmp rbx, rax
 	jne 20b
 	movabs r8, 8496970652267935907
@@ -4458,10 +4458,10 @@ vg_x25519_base:
 	mov QWORD PTR [rdi+104], r9
 	mov QWORD PTR [rdi+112], r10
 	mov QWORD PTR [rdi+120], r11
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+128], r8
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10
@@ -4559,18 +4559,18 @@ vg_x25519_base:
 	pxor xmm1, xmm2
 	movdqu XMMWORD PTR [rdi+112], xmm0
 	movdqu XMMWORD PTR [rdi+144], xmm1
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+128], r8
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10
 	mov QWORD PTR [rdi+152], r11
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+160], r8
 	mov QWORD PTR [rdi+168], r9
 	mov QWORD PTR [rdi+176], r10
@@ -5118,13 +5118,13 @@ vg_x25519_base:
 	pxor xmm1, xmm2
 	movdqu XMMWORD PTR [rdi+208], xmm0
 	movdqu XMMWORD PTR [rdi+240], xmm1
-	movabs r8, -38
+	mov r8, -38
 	sub r8, QWORD PTR [rdi+256]
-	movabs r9, -1
+	mov r9, -1
 	sbb r9, QWORD PTR [rdi+264]
-	movabs r10, -1
+	mov r10, -1
 	sbb r10, QWORD PTR [rdi+272]
-	movabs r11, -1
+	mov r11, -1
 	sbb r11, QWORD PTR [rdi+280]
 	sbb rax, rax
 	and rax, 38

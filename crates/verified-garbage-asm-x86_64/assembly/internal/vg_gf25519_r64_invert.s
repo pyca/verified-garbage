@@ -55,11 +55,11 @@ vg_gf25519_r64_invert:
 	mov QWORD PTR [rdi+616], r9
 	mov QWORD PTR [rdi+624], r10
 	mov QWORD PTR [rdi+632], r11
-	movabs rax, -19
+	mov rax, -19
 	mov QWORD PTR [rdi+576], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+584], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+592], rax
 	movabs rax, 9223372036854775807
 	mov QWORD PTR [rdi+600], rax

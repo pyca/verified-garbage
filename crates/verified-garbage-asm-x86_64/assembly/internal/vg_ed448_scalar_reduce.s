@@ -17,8 +17,8 @@ vg_ed448_scalar_reduce:
 	movabs r9, -2408513697996967766
 	movabs r10, 4301259484579875183
 	movabs r11, 2201345046
-	movabs r12, 0
-	movabs r13, 0
+	mov r12, 0
+	mov r13, 0
 	movabs r14, -4611686018427387904
 	mov QWORD PTR [rdi+128], r8
 	mov QWORD PTR [rdi+136], r9

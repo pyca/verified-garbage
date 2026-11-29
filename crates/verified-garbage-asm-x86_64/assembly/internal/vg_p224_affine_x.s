@@ -44,7 +44,7 @@ vg_p224_affine_x:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -111,7 +111,7 @@ vg_p224_affine_x:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -178,7 +178,7 @@ vg_p224_affine_x:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -245,7 +245,7 @@ vg_p224_affine_x:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -335,7 +335,7 @@ vg_p224_affine_x:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -402,7 +402,7 @@ vg_p224_affine_x:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -469,7 +469,7 @@ vg_p224_affine_x:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -536,7 +536,7 @@ vg_p224_affine_x:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0

@@ -93,13 +93,13 @@ vg_chacha20_poly1305_open_body_avx2:
 	jb 25f
 	mov rcx, r15
 	add rcx, 672
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+224], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+232], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+240], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+248], rax
 	mov rax, r13
 	shr rax, 9
@@ -547,21 +547,21 @@ vg_chacha20_poly1305_open_body_avx2:
 25:
 	mov rcx, r15
 	add rcx, 672
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+224], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+232], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+240], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+248], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+256], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+264], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+272], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+280], rax
 	mov rax, r13
 	shr rax, 9
@@ -1436,14 +1436,14 @@ vg_chacha20_poly1305_open_body_avx2:
 	and rdx, 15
 	jne 29f
 	je 211f
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
 	add rax, 1
 	add rax, 1
 	jmp 212f
@@ -5020,21 +5020,21 @@ vg_chacha20_poly1305_open_body_avx2:
 	mov eax, eax
 	jmp 231f
 230:
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+224], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+232], rax
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rcx+240], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+248], rax
-	movabs rax, 2
+	mov rax, 2
 	mov QWORD PTR [rcx+256], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+264], rax
-	movabs rax, 3
+	mov rax, 3
 	mov QWORD PTR [rcx+272], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+280], rax
 	movabs rax, 361421592464458498
 	mov QWORD PTR [rcx+128], rax
@@ -5560,21 +5560,21 @@ vg_chacha20_poly1305_open_body_avx2:
 231:
 	jmp 229f
 228:
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+224], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+232], rax
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rcx+240], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+248], rax
-	movabs rax, 2
+	mov rax, 2
 	mov QWORD PTR [rcx+256], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+264], rax
-	movabs rax, 3
+	mov rax, 3
 	mov QWORD PTR [rcx+272], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+280], rax
 	movabs rax, 361421592464458498
 	mov QWORD PTR [rcx+128], rax
@@ -10030,11 +10030,11 @@ vg_chacha20_poly1305_open_body_avx2:
 	ret
 29:
 	jne 213f
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
 	mov eax, 0
 	add rax, 1
 	jmp 214f

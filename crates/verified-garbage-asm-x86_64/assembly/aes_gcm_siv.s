@@ -569,17 +569,17 @@ vg_aes_gcm_siv_seal_vaes_vpclmul_avx512:
 	movq xmm7, rax
 	movq xmm11, rdx
 	punpcklqdq xmm7, xmm11
-	movabs rax, 0
+	mov rax, 0
 	movq xmm1, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm1, xmm12
-	movabs rax, 1
+	mov rax, 1
 	movq xmm13, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -720,17 +720,17 @@ vg_aes_gcm_siv_seal_vaes_vpclmul_avx512:
 	movq xmm7, rax
 	movq xmm11, rdx
 	punpcklqdq xmm7, xmm11
-	movabs rax, 0
+	mov rax, 0
 	movq xmm1, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm1, xmm12
-	movabs rax, 1
+	mov rax, 1
 	movq xmm13, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -770,7 +770,7 @@ vg_aes_gcm_siv_seal_vaes_vpclmul_avx512:
 	pshufb xmm7, xmm0
 	lea rax, {VG_GCM_CONSTS}
 	movdqu xmm13, XMMWORD PTR [rax+32]
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -1222,17 +1222,17 @@ vg_aes_gcm_siv_seal_vaes_vpclmul_avx512:
 	movq xmm7, rax
 	movq xmm11, rdx
 	punpcklqdq xmm7, xmm11
-	movabs rax, 0
+	mov rax, 0
 	movq xmm1, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm1, xmm12
-	movabs rax, 1
+	mov rax, 1
 	movq xmm13, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -1672,12 +1672,12 @@ vg_aes_gcm_siv_seal_vaes_vpclmul_avx512:
 	lea rax, {VG_GCM_CONSTS}
 	movdqu xmm0, XMMWORD PTR [rax]
 	vinserti128 ymm0, ymm0, xmm0, 1
-	movabs r10, 1
+	mov r10, 1
 	vmovq xmm15, r10
 	vmovdqu xmm14, XMMWORD PTR [rdx]
 	vpaddd xmm13, xmm14, xmm15
 	vinserti128 ymm14, ymm14, xmm13, 1
-	movabs r10, 2
+	mov r10, 2
 	vmovq xmm15, r10
 	vinserti128 ymm15, ymm15, xmm15, 1
 	mov r10, rsi
@@ -3078,17 +3078,17 @@ vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
 	movq xmm7, rax
 	movq xmm11, rdx
 	punpcklqdq xmm7, xmm11
-	movabs rax, 0
+	mov rax, 0
 	movq xmm1, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm1, xmm12
-	movabs rax, 1
+	mov rax, 1
 	movq xmm13, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -3224,17 +3224,17 @@ vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
 	movq xmm7, rax
 	movq xmm11, rdx
 	punpcklqdq xmm7, xmm11
-	movabs rax, 0
+	mov rax, 0
 	movq xmm1, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm1, xmm12
-	movabs rax, 1
+	mov rax, 1
 	movq xmm13, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -3295,7 +3295,7 @@ vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
 	pshufb xmm7, xmm0
 	lea rax, {VG_GCM_CONSTS}
 	movdqu xmm13, XMMWORD PTR [rax+32]
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -3625,12 +3625,12 @@ vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
 	vmovdqu YMMWORD PTR [r11+224], ymm12
 	vmovdqu xmm2, XMMWORD PTR [rcx]
 	vpshufb xmm2, xmm2, xmm0
-	movabs r10, 1
+	mov r10, 1
 	vmovq xmm15, r10
 	vmovdqu xmm14, XMMWORD PTR [rdx]
 	vpaddd xmm13, xmm14, xmm15
 	vinserti128 ymm14, ymm14, xmm13, 1
-	movabs r10, 2
+	mov r10, 2
 	vmovq xmm15, r10
 	vinserti128 ymm15, ymm15, xmm15, 1
 	mov r10, rsi
@@ -4541,17 +4541,17 @@ vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
 	movq xmm7, rax
 	movq xmm11, rdx
 	punpcklqdq xmm7, xmm11
-	movabs rax, 0
+	mov rax, 0
 	movq xmm1, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm1, xmm12
-	movabs rax, 1
+	mov rax, 1
 	movq xmm13, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -5186,17 +5186,17 @@ vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
 	movq xmm7, rax
 	movq xmm11, rdx
 	punpcklqdq xmm7, xmm11
-	movabs rax, 0
+	mov rax, 0
 	movq xmm1, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm1, xmm12
-	movabs rax, 1
+	mov rax, 1
 	movq xmm13, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -6360,17 +6360,17 @@ vg_aes_gcm_siv_seal_aesni_pclmul_avx:
 	movq xmm7, rax
 	movq xmm11, rdx
 	punpcklqdq xmm7, xmm11
-	movabs rax, 0
+	mov rax, 0
 	movq xmm1, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm1, xmm12
-	movabs rax, 1
+	mov rax, 1
 	movq xmm13, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -6511,17 +6511,17 @@ vg_aes_gcm_siv_seal_aesni_pclmul_avx:
 	movq xmm7, rax
 	movq xmm11, rdx
 	punpcklqdq xmm7, xmm11
-	movabs rax, 0
+	mov rax, 0
 	movq xmm1, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm1, xmm12
-	movabs rax, 1
+	mov rax, 1
 	movq xmm13, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -6558,19 +6558,19 @@ vg_aes_gcm_siv_seal_aesni_pclmul_avx:
 	movabs rax, 283686952306183
 	movq xmm12, rax
 	punpcklqdq xmm0, xmm12
-	movabs rax, 0
+	mov rax, 0
 	movq xmm1, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm1, xmm12
 	movdqu xmm7, XMMWORD PTR [r8]
 	pshufb xmm7, xmm0
-	movabs rax, 1
+	mov rax, 1
 	movq xmm13, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -7008,17 +7008,17 @@ vg_aes_gcm_siv_seal_aesni_pclmul_avx:
 	movq xmm7, rax
 	movq xmm11, rdx
 	punpcklqdq xmm7, xmm11
-	movabs rax, 0
+	mov rax, 0
 	movq xmm1, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm1, xmm12
-	movabs rax, 1
+	mov rax, 1
 	movq xmm13, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -9001,17 +9001,17 @@ vg_aes_gcm_siv_open_aesni_pclmul_avx:
 	movq xmm7, rax
 	movq xmm11, rdx
 	punpcklqdq xmm7, xmm11
-	movabs rax, 0
+	mov rax, 0
 	movq xmm1, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm1, xmm12
-	movabs rax, 1
+	mov rax, 1
 	movq xmm13, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -9147,17 +9147,17 @@ vg_aes_gcm_siv_open_aesni_pclmul_avx:
 	movq xmm7, rax
 	movq xmm11, rdx
 	punpcklqdq xmm7, xmm11
-	movabs rax, 0
+	mov rax, 0
 	movq xmm1, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm1, xmm12
-	movabs rax, 1
+	mov rax, 1
 	movq xmm13, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -9215,19 +9215,19 @@ vg_aes_gcm_siv_open_aesni_pclmul_avx:
 	movabs rax, 283686952306183
 	movq xmm12, rax
 	punpcklqdq xmm0, xmm12
-	movabs rax, 0
+	mov rax, 0
 	movq xmm1, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm1, xmm12
 	movdqu xmm7, XMMWORD PTR [r8]
 	pshufb xmm7, xmm0
-	movabs rax, 1
+	mov rax, 1
 	movq xmm13, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -10827,17 +10827,17 @@ vg_aes_gcm_siv_open_aesni_pclmul_avx:
 	movq xmm7, rax
 	movq xmm11, rdx
 	punpcklqdq xmm7, xmm11
-	movabs rax, 0
+	mov rax, 0
 	movq xmm1, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm1, xmm12
-	movabs rax, 1
+	mov rax, 1
 	movq xmm13, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -11472,17 +11472,17 @@ vg_aes_gcm_siv_open_aesni_pclmul_avx:
 	movq xmm7, rax
 	movq xmm11, rdx
 	punpcklqdq xmm7, xmm11
-	movabs rax, 0
+	mov rax, 0
 	movq xmm1, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm1, xmm12
-	movabs rax, 1
+	mov rax, 1
 	movq xmm13, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -12646,17 +12646,17 @@ vg_aes_gcm_siv_seal_aesni_pclmul:
 	movq xmm7, rax
 	movq xmm11, rdx
 	punpcklqdq xmm7, xmm11
-	movabs rax, 0
+	mov rax, 0
 	movq xmm1, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm1, xmm12
-	movabs rax, 1
+	mov rax, 1
 	movq xmm13, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -14310,17 +14310,17 @@ vg_aes_gcm_siv_open_aesni_pclmul:
 	movq xmm7, rax
 	movq xmm11, rdx
 	punpcklqdq xmm7, xmm11
-	movabs rax, 0
+	mov rax, 0
 	movq xmm1, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm1, xmm12
-	movabs rax, 1
+	mov rax, 1
 	movq xmm13, rax
 	movabs rax, -4467570830351532032
 	movq xmm12, rax
 	punpcklqdq xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7

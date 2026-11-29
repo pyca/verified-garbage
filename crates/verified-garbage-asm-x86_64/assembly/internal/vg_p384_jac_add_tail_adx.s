@@ -2004,41 +2004,41 @@ vg_p384_jac_add_tail_adx:
 	or rdx, QWORD PTR [rdi+1448]
 	test rdx, rdx
 	je 22f
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+880], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+888], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+896], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+904], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+912], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+920], rax
 	movabs rax, -4294967295
 	mov QWORD PTR [rdi+928], rax
 	movabs rax, 4294967295
 	mov QWORD PTR [rdi+936], rax
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rdi+944], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+952], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+960], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+968], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+976], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+984], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+992], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+1000], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+1008], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+1016], rax
 	jmp 23f
 22:

@@ -414,11 +414,11 @@ vg_mlkem768_encaps_body_avx512:
 	mov r9d, 0
 	mov r10d, 1
 220:
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+13888], ymm0
-	movabs rax, 32898
+	mov rax, 32898
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+13920], ymm0
@@ -430,7 +430,7 @@ vg_mlkem768_encaps_body_avx512:
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+13984], ymm0
-	movabs rax, 32907
+	mov rax, 32907
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+14016], ymm0
@@ -446,11 +446,11 @@ vg_mlkem768_encaps_body_avx512:
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+14112], ymm0
-	movabs rax, 138
+	mov rax, 138
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+14144], ymm0
-	movabs rax, 136
+	mov rax, 136
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+14176], ymm0
@@ -486,7 +486,7 @@ vg_mlkem768_encaps_body_avx512:
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+14432], ymm0
-	movabs rax, 32778
+	mov rax, 32778
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+14464], ymm0
@@ -880,11 +880,11 @@ vg_mlkem768_encaps_body_avx512:
 	mov r8, rbx
 	add r8, 20992
 	mov r9d, 4
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+13888], ymm0
-	movabs rax, 32898
+	mov rax, 32898
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+13920], ymm0
@@ -896,7 +896,7 @@ vg_mlkem768_encaps_body_avx512:
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+13984], ymm0
-	movabs rax, 32907
+	mov rax, 32907
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+14016], ymm0
@@ -912,11 +912,11 @@ vg_mlkem768_encaps_body_avx512:
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+14112], ymm0
-	movabs rax, 138
+	mov rax, 138
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+14144], ymm0
-	movabs rax, 136
+	mov rax, 136
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+14176], ymm0
@@ -952,7 +952,7 @@ vg_mlkem768_encaps_body_avx512:
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+14432], ymm0
-	movabs rax, 32778
+	mov rax, 32778
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+14464], ymm0

@@ -55,11 +55,11 @@ vg_ec_p224_public_key:
 	bswap rax
 	shr rax, 32
 	mov QWORD PTR [rdi+1144], rax
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rdi+64], rax
 	movabs rax, -4294967296
 	mov QWORD PTR [rdi+72], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+80], rax
 	movabs rax, 4294967295
 	mov QWORD PTR [rdi+88], rax
@@ -67,39 +67,39 @@ vg_ec_p224_public_key:
 	mov QWORD PTR [rdi+96], rax
 	movabs rax, -256586165981122
 	mov QWORD PTR [rdi+104], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+112], rax
 	movabs rax, 4294967295
 	mov QWORD PTR [rdi+120], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+160], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+168], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+176], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+184], rax
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rdi+192], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+200], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+208], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+216], rax
 	movabs rax, -4294967296
 	mov QWORD PTR [rdi+224], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+232], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+240], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+248], rax
 	movabs rax, 12884901889
 	mov QWORD PTR [rdi+256], rax
 	movabs rax, -4294967296
 	mov QWORD PTR [rdi+264], rax
-	movabs rax, -4
+	mov rax, -4
 	mov QWORD PTR [rdi+272], rax
 	movabs rax, 4294967295
 	mov QWORD PTR [rdi+280], rax
@@ -109,7 +109,7 @@ vg_ec_p224_public_key:
 	mov QWORD PTR [rdi+296], rax
 	movabs rax, -5085637333085617165
 	mov QWORD PTR [rdi+304], rax
-	movabs rax, 2134937273
+	mov rax, 2134937273
 	mov QWORD PTR [rdi+312], rax
 	movabs rax, -4859293672941139222
 	mov QWORD PTR [rdi+320], rax
@@ -125,7 +125,7 @@ vg_ec_p224_public_key:
 	mov QWORD PTR [rdi+360], rax
 	movabs rax, -5860936088866002824
 	mov QWORD PTR [rdi+368], rax
-	movabs rax, 1632077553
+	mov rax, 1632077553
 	mov QWORD PTR [rdi+376], rax
 	movabs rax, 2996154245097553173
 	mov QWORD PTR [rdi+384], rax
@@ -139,15 +139,15 @@ vg_ec_p224_public_key:
 	mov QWORD PTR [rdi+416], rax
 	movabs rax, 2253787464087033530
 	mov QWORD PTR [rdi+424], rax
-	movabs rax, 59741
+	mov rax, 59741
 	mov QWORD PTR [rdi+432], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+440], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+448], rax
 	movabs rax, -4294967297
 	mov QWORD PTR [rdi+456], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+464], rax
 	movabs rax, 4294967295
 	mov QWORD PTR [rdi+472], rax
@@ -155,35 +155,35 @@ vg_ec_p224_public_key:
 	mov QWORD PTR [rdi+480], rax
 	movabs rax, -256586165981122
 	mov QWORD PTR [rdi+488], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+496], rax
 	movabs rax, 4294967295
 	mov QWORD PTR [rdi+504], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+512], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+520], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+528], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+536], rax
 	movabs rax, -4294967296
 	mov QWORD PTR [rdi+544], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+552], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+560], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+568], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+576], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+584], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+592], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+600], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+1472], rax
 	mov rsi, r14
 	mov ebx, 0
@@ -261,9 +261,9 @@ vg_ec_p224_public_key:
 	cmp rbx, 32
 	jne 21b
 	call {vg_p224_mul_base}
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+128], rax
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rdi+1024], rax
 	movabs rax, 1125895611613184
 	mov QWORD PTR [rdi+1032], rax
@@ -312,7 +312,7 @@ vg_ec_p224_public_key:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -379,7 +379,7 @@ vg_ec_p224_public_key:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -446,7 +446,7 @@ vg_ec_p224_public_key:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -513,7 +513,7 @@ vg_ec_p224_public_key:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -603,7 +603,7 @@ vg_ec_p224_public_key:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -670,7 +670,7 @@ vg_ec_p224_public_key:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -737,7 +737,7 @@ vg_ec_p224_public_key:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -804,7 +804,7 @@ vg_ec_p224_public_key:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0

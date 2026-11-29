@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha256_compress_avx2() {
     core::arch::naked_asm!(
-        r#".base64 "SImZAAIAAEiJqQgCAABMiaEQAgAATImpGAIAAEyJsSACAABMibkoAgAASLgDAgEABwYFBMRh+W7QSLgLCgkIDw4NDMRh+W7YxEEpbNPEQy040gFIuAABAgMICQoLxGH5bsBIuP//////////xGH5btjEQTlsw8RDPTjAAUi4///////////EYfluyEi4AAECAwgJCgvEYflu2MRBMWzLxEM1OMkBSIXS"
+        r#".base64 "SImZAAIAAEiJqQgCAABMiaEQAgAATImpGAIAAEyJsSACAABMibkoAgAASLgDAgEABwYFBMRh+W7QSLgLCgkIDw4NDMRh+W7YxEEpbNPEQy040gFIuAABAgMICQoLxGH5bsBIx8D/////xGH5btjEQTlsw8RDPTjAAUjHwP/////EYfluyEi4AAECAwgJCgvEYflu2MRBMWzLxEM1OMkBSIXS"
 je 20f
 22:
 .base64 "SYn3SIP6AQ=="

@@ -94,7 +94,7 @@ vg_aes_xts_encrypt_vaes_vpclmul_avx512:
 	cmp r9, 8
 	cmp r9, 16
 	jb 22f
-	movabs rax, 135
+	mov rax, 135
 	vmovq xmm11, rax
 	vpbroadcastq zmm11, xmm11
 	vmovdqu32 zmm4, ZMMWORD PTR [r8+256]
@@ -237,7 +237,7 @@ vg_aes_xts_encrypt_vaes_vpclmul_avx512:
 	vzeroupper
 	cmp r9, 8
 	jb 29f
-	movabs rax, 135
+	mov rax, 135
 	vmovq xmm11, rax
 	vinserti128 ymm11, ymm11, xmm11, 1
 	vmovdqu ymm4, YMMWORD PTR [r8+256]

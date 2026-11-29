@@ -259,7 +259,7 @@ vg_sm4_ecb_encrypt:
 	mov QWORD PTR [r9+400], r14
 	mov rsi, r9
 	add rsi, 1024
-	movabs r15, 16
+	mov r15, 16
 20:
 	mov rax, QWORD PTR [rdi]
 	movabs r14, 4294901760
@@ -715,7 +715,7 @@ vg_sm4_ecb_encrypt:
 	test r8, r8
 	je 21f
 23:
-	movabs rcx, 16
+	mov rcx, 16
 	cmp r8, 16
 	jb 24f
 	jmp 25f
@@ -741,11 +741,11 @@ vg_sm4_ecb_encrypt:
 	mov r14, QWORD PTR [r9+3104]
 	mov r15, QWORD PTR [r9+3112]
 	mov rdi, r9
-	movabs rsi, 390
+	mov rsi, 390
 	call {vg_sm4_crypt_prepared}
 	mov rdi, r9
 	add rdi, 3072
-	movabs rcx, 16
+	mov rcx, 16
 	cmp r8, 16
 	jb 27f
 	jmp 28f
@@ -1035,7 +1035,7 @@ vg_sm4_ecb_decrypt:
 	mov QWORD PTR [r9+400], r14
 	mov rsi, r9
 	add rsi, 3008
-	movabs r15, 16
+	mov r15, 16
 20:
 	mov rax, QWORD PTR [rdi]
 	movabs r14, 4294901760
@@ -1491,7 +1491,7 @@ vg_sm4_ecb_decrypt:
 	test r8, r8
 	je 21f
 23:
-	movabs rcx, 16
+	mov rcx, 16
 	cmp r8, 16
 	jb 24f
 	jmp 25f
@@ -1517,11 +1517,11 @@ vg_sm4_ecb_decrypt:
 	mov r14, QWORD PTR [r9+3104]
 	mov r15, QWORD PTR [r9+3112]
 	mov rdi, r9
-	movabs rsi, 390
+	mov rsi, 390
 	call {vg_sm4_crypt_prepared}
 	mov rdi, r9
 	add rdi, 3072
-	movabs rcx, 16
+	mov rcx, 16
 	cmp r8, 16
 	jb 27f
 	jmp 28f

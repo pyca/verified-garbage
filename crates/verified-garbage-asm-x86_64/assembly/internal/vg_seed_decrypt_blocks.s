@@ -265,7 +265,7 @@ vg_seed_decrypt_blocks:
 	xor rbx, r12
 	xor r10, rbp
 	xor rbp, r12
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	xor rcx, r11
 	mov r14, rcx
@@ -975,7 +975,7 @@ vg_seed_decrypt_blocks:
 	xor rbx, r12
 	xor r10, rbp
 	xor rbp, r12
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	xor rcx, r11
 	mov r14, rcx
@@ -1685,7 +1685,7 @@ vg_seed_decrypt_blocks:
 	xor rbx, r12
 	xor r10, rbp
 	xor rbp, r12
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	xor rcx, r11
 	mov r14, rcx

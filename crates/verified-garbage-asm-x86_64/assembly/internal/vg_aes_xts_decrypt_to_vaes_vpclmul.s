@@ -146,7 +146,7 @@ vg_aes_xts_decrypt_to_vaes_vpclmul:
 	mov rcx, QWORD PTR [r8+248]
 	cmp r9, 8
 	jb 26f
-	movabs rax, 135
+	mov rax, 135
 	vmovq xmm11, rax
 	vinserti128 ymm11, ymm11, xmm11, 1
 	vmovdqu ymm4, YMMWORD PTR [r8+256]

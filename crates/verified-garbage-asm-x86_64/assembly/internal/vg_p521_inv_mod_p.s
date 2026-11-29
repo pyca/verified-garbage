@@ -1827,7 +1827,7 @@ vg_p521_inv_mod_p:
 	mov r8, r13
 	mov r13d, 0
 	mov rax, QWORD PTR [rdi+5536]
-	movabs rcx, 1
+	mov rcx, 1
 	mul rcx
 	mov rcx, rax
 	mov rdx, QWORD PTR [rdi+5608]
@@ -2098,7 +2098,7 @@ vg_p521_inv_mod_p:
 	mov r8, r13
 	mov r13d, 0
 	mov rax, QWORD PTR [rdi+5536]
-	movabs rcx, 1
+	mov rcx, 1
 	mul rcx
 	mov rcx, rax
 	mov rdx, QWORD PTR [rdi+5608]
@@ -2430,56 +2430,56 @@ vg_p521_inv_mod_p:
 	mov eax, 0
 	sub rax, rcx
 	mov rcx, rax
-	movabs rax, 0
-	movabs rdx, -1
+	mov rax, 0
+	mov rdx, -1
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+5376], rax
-	movabs rax, 0
-	movabs rdx, -1
+	mov rax, 0
+	mov rdx, -1
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+5384], rax
-	movabs rax, 0
-	movabs rdx, -1
+	mov rax, 0
+	mov rdx, -1
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+5392], rax
-	movabs rax, 0
-	movabs rdx, -1
+	mov rax, 0
+	mov rdx, -1
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+5400], rax
-	movabs rax, 16777216
-	movabs rdx, -16777217
+	mov rax, 16777216
+	mov rdx, -16777217
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+5408], rax
-	movabs rax, 0
-	movabs rdx, -1
+	mov rax, 0
+	mov rdx, -1
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+5416], rax
-	movabs rax, 0
-	movabs rdx, -1
+	mov rax, 0
+	mov rdx, -1
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+5424], rax
-	movabs rax, 0
-	movabs rdx, -1
+	mov rax, 0
+	mov rdx, -1
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+5432], rax
-	movabs rax, 0
-	movabs rdx, 511
+	mov rax, 0
+	mov rdx, 511
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx

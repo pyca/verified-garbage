@@ -310,8 +310,8 @@ def Instr.asm : Instr → List String
   | .shift op d n => [s!"{op.name} {d.name}, {n}"]
   | .shiftCl op d => [s!"{op.name} {d.name}, cl"]
   | .shiftx op d r c => [s!"{op.name} {d.name}, {r.name}, {c.name}"]
-  -- `movabs` always selects the `REX.W + B8+rd io` encoding, whatever the value.
-  | .movImm64 d v => [s!"movabs {d.name}, {v.toInt}"]
+  -- `movabs` selects the `REX.W + B8+rd io` encoding, whatever the value.
+  | .movImm64 d v => [s!"{if Enc.fitsI32 v.toInt then "mov" else "movabs"} {d.name}, {v.toInt}"]
   | .leaSym d name => [s!"lea {d.name}, [rip + {name}]"]
   | .movdquLoad d m => [s!"movdqu {d.name}, {m.str128}"]
   | .movdquStore m r => [s!"movdqu {m.str128}, {r.name}"]

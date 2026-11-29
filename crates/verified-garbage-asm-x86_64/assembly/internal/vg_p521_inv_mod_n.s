@@ -2478,8 +2478,8 @@ vg_p521_inv_mod_n:
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+5432], rax
-	movabs rax, 409
-	movabs rdx, 102
+	mov rax, 409
+	mov rdx, 102
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx

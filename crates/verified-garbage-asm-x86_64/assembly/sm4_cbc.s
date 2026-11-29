@@ -37,7 +37,7 @@ vg_sm4_cbc_encrypt_chained:
 	mov QWORD PTR [r9+400], r14
 	mov rsi, r9
 	add rsi, 1024
-	movabs r15, 16
+	mov r15, 16
 22:
 	mov rax, QWORD PTR [rdi]
 	movabs r14, 4294901760
@@ -498,7 +498,7 @@ vg_sm4_cbc_encrypt_chained:
 	mov rax, QWORD PTR [rdx+8]
 	mov QWORD PTR [r9+776], rax
 	mov rdi, r9
-	movabs rsi, 390
+	mov rsi, 390
 	call {vg_sm4_crypt_prepared}
 	mov rax, QWORD PTR [r9+768]
 	mov QWORD PTR [rdx], rax
@@ -806,7 +806,7 @@ vg_sm4_cbc_decrypt_chained:
 	mov QWORD PTR [r9+400], r14
 	mov rsi, r9
 	add rsi, 3008
-	movabs r15, 16
+	mov r15, 16
 22:
 	mov rax, QWORD PTR [rdi]
 	movabs r14, 4294901760
@@ -1262,7 +1262,7 @@ vg_sm4_cbc_decrypt_chained:
 	test r8, r8
 	je 23f
 25:
-	movabs rcx, 16
+	mov rcx, 16
 	cmp r8, 16
 	jb 26f
 	jmp 27f
@@ -1283,9 +1283,9 @@ vg_sm4_cbc_decrypt_chained:
 	sub rcx, 1
 	jne 28b
 	mov rdi, r9
-	movabs rsi, 390
+	mov rsi, 390
 	call {vg_sm4_crypt_prepared}
-	movabs rcx, 16
+	mov rcx, 16
 	cmp r8, 16
 	jb 29f
 	jmp 210f

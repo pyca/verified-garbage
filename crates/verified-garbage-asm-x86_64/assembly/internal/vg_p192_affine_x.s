@@ -43,14 +43,14 @@ vg_p192_affine_x:
 	mov rbp, rdx
 	add r12, rbp
 	adc r13, 0
-	movabs rax, -1
+	mov rax, -1
 	mul r8
 	add r9, rax
 	adc r10, rdx
 	adc r11, 0
 	adc r12, 0
 	adc r13, 0
-	movabs rax, -1
+	mov rax, -1
 	mul r8
 	add r10, rax
 	adc r11, rdx
@@ -89,14 +89,14 @@ vg_p192_affine_x:
 	mov rbp, rdx
 	add r13, rbp
 	adc r8, 0
-	movabs rax, -1
+	mov rax, -1
 	mul r9
 	add r10, rax
 	adc r11, rdx
 	adc r12, 0
 	adc r13, 0
 	adc r8, 0
-	movabs rax, -1
+	mov rax, -1
 	mul r9
 	add r11, rax
 	adc r12, rdx
@@ -135,14 +135,14 @@ vg_p192_affine_x:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	movabs rax, -1
+	mov rax, -1
 	mul r10
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
 	adc r8, 0
 	adc r9, 0
-	movabs rax, -1
+	mov rax, -1
 	mul r10
 	add r12, rax
 	adc r13, rdx
@@ -181,14 +181,14 @@ vg_p192_affine_x:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	movabs rax, -1
+	mov rax, -1
 	mul r11
 	add r12, rax
 	adc r13, rdx
 	adc r8, 0
 	adc r9, 0
 	adc r10, 0
-	movabs rax, -1
+	mov rax, -1
 	mul r11
 	add r13, rax
 	adc r8, rdx
@@ -250,14 +250,14 @@ vg_p192_affine_x:
 	mov rbp, rdx
 	add r12, rbp
 	adc r13, 0
-	movabs rax, -1
+	mov rax, -1
 	mul r8
 	add r9, rax
 	adc r10, rdx
 	adc r11, 0
 	adc r12, 0
 	adc r13, 0
-	movabs rax, -1
+	mov rax, -1
 	mul r8
 	add r10, rax
 	adc r11, rdx
@@ -296,14 +296,14 @@ vg_p192_affine_x:
 	mov rbp, rdx
 	add r13, rbp
 	adc r8, 0
-	movabs rax, -1
+	mov rax, -1
 	mul r9
 	add r10, rax
 	adc r11, rdx
 	adc r12, 0
 	adc r13, 0
 	adc r8, 0
-	movabs rax, -1
+	mov rax, -1
 	mul r9
 	add r11, rax
 	adc r12, rdx
@@ -342,14 +342,14 @@ vg_p192_affine_x:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	movabs rax, -1
+	mov rax, -1
 	mul r10
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
 	adc r8, 0
 	adc r9, 0
-	movabs rax, -1
+	mov rax, -1
 	mul r10
 	add r12, rax
 	adc r13, rdx
@@ -388,14 +388,14 @@ vg_p192_affine_x:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	movabs rax, -1
+	mov rax, -1
 	mul r11
 	add r12, rax
 	adc r13, rdx
 	adc r8, 0
 	adc r9, 0
 	adc r10, 0
-	movabs rax, -1
+	mov rax, -1
 	mul r11
 	add r13, rax
 	adc r8, rdx

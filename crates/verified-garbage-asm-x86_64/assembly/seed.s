@@ -345,7 +345,7 @@ vg_seed_expand_key:
 	xor rbx, r12
 	xor r10, rbp
 	xor rbp, r12
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	xor rcx, r11
 	mov r14, rcx

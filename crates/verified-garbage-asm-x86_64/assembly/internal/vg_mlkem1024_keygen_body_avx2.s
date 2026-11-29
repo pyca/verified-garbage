@@ -391,11 +391,11 @@ vg_mlkem1024_keygen_body_avx2:
 	mov r9d, 0
 	mov r10d, 2
 219:
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+18496], ymm0
-	movabs rax, 32898
+	mov rax, 32898
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+18528], ymm0
@@ -407,7 +407,7 @@ vg_mlkem1024_keygen_body_avx2:
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+18592], ymm0
-	movabs rax, 32907
+	mov rax, 32907
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+18624], ymm0
@@ -423,11 +423,11 @@ vg_mlkem1024_keygen_body_avx2:
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+18720], ymm0
-	movabs rax, 138
+	mov rax, 138
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+18752], ymm0
-	movabs rax, 136
+	mov rax, 136
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+18784], ymm0
@@ -463,7 +463,7 @@ vg_mlkem1024_keygen_body_avx2:
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+19040], ymm0
-	movabs rax, 32778
+	mov rax, 32778
 	vmovq xmm0, rax
 	vpbroadcastq ymm0, xmm0
 	vmovdqu YMMWORD PTR [rbx+19072], ymm0

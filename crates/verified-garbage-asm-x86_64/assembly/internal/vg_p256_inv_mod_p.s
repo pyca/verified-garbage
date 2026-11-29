@@ -1522,7 +1522,7 @@ vg_p256_inv_mod_p:
 	mov r8, r13
 	mov r13d, 0
 	mov rax, QWORD PTR [rdi+2536]
-	movabs rcx, 1
+	mov rcx, 1
 	mul rcx
 	mov rcx, rax
 	mov rdx, QWORD PTR [rdi+2568]
@@ -1673,7 +1673,7 @@ vg_p256_inv_mod_p:
 	mov r8, r13
 	mov r13d, 0
 	mov rax, QWORD PTR [rdi+2536]
-	movabs rcx, 1
+	mov rcx, 1
 	mul rcx
 	mov rcx, rax
 	mov rdx, QWORD PTR [rdi+2568]

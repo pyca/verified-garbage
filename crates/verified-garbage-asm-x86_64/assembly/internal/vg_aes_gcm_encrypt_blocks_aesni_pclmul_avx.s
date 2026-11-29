@@ -20,19 +20,19 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	movabs rax, 283686952306183
 	vmovq xmm12, rax
 	vpunpcklqdq xmm0, xmm0, xmm12
-	movabs rax, 0
+	mov rax, 0
 	vmovq xmm1, rax
 	movabs rax, -4467570830351532032
 	vmovq xmm12, rax
 	vpunpcklqdq xmm1, xmm1, xmm12
 	vmovdqu xmm7, XMMWORD PTR [rdi+240]
 	vpshufb xmm7, xmm7, xmm0
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm13, rax
 	movabs rax, -4467570830351532032
 	vmovq xmm12, rax
 	vpunpcklqdq xmm13, xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	vmovq xmm14, rax
 	vpunpcklqdq xmm14, xmm14, xmm14
 	vpsllq xmm3, xmm7, 1
@@ -270,7 +270,7 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	cmp r10, rax
 	je 24f
 	vpshufb xmm11, xmm7, xmm0
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm12, rax
 	vpaddd xmm11, xmm11, xmm12
 	vpshufb xmm3, xmm11, xmm0
@@ -1366,7 +1366,7 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	jmp 25f
 24:
 	vpshufb xmm11, xmm7, xmm0
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm12, rax
 	vpaddd xmm11, xmm11, xmm12
 	vpshufb xmm3, xmm11, xmm0
@@ -2391,7 +2391,7 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	jmp 23f
 22:
 	vpshufb xmm11, xmm7, xmm0
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm12, rax
 	vpaddd xmm11, xmm11, xmm12
 	vpshufb xmm3, xmm11, xmm0

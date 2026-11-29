@@ -48,7 +48,7 @@ vg_ed25519_scalar_base_ifma:
 	and rdx, 1
 	mov BYTE PTR [rdi+rbx*8+775], dl
 	add rbx, 1
-	movabs rax, 32
+	mov rax, 32
 	cmp rbx, rax
 	jne 20b
 	movabs r8, 8496970652267935907
@@ -75,10 +75,10 @@ vg_ed25519_scalar_base_ifma:
 	mov QWORD PTR [rdi+104], r9
 	mov QWORD PTR [rdi+112], r10
 	mov QWORD PTR [rdi+120], r11
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+128], r8
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10
@@ -107,10 +107,10 @@ vg_ed25519_scalar_base_ifma:
 	mov QWORD PTR [rdi+104], r9
 	mov QWORD PTR [rdi+112], r10
 	mov QWORD PTR [rdi+120], r11
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+128], r8
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10
@@ -123,18 +123,18 @@ vg_ed25519_scalar_base_ifma:
 	mov QWORD PTR [rdi+168], r9
 	mov QWORD PTR [rdi+176], r10
 	mov QWORD PTR [rdi+184], r11
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+448], r8
 	mov QWORD PTR [rdi+456], r9
 	mov QWORD PTR [rdi+464], r10
 	mov QWORD PTR [rdi+472], r11
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+480], r8
 	mov QWORD PTR [rdi+488], r9
 	mov QWORD PTR [rdi+496], r10
@@ -147,10 +147,10 @@ vg_ed25519_scalar_base_ifma:
 	mov QWORD PTR [rdi+520], r9
 	mov QWORD PTR [rdi+528], r10
 	mov QWORD PTR [rdi+536], r11
-	movabs r8, 2
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 2
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+544], r8
 	mov QWORD PTR [rdi+552], r9
 	mov QWORD PTR [rdi+560], r10

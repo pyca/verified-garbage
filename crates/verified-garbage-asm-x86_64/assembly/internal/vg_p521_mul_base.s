@@ -64,7 +64,7 @@ vg_p521_mul_base:
 	mov QWORD PTR [rdi+2992], rax
 	movabs rax, 1137525115498218144
 	mov QWORD PTR [rdi+3000], rax
-	movabs rax, 77
+	mov rax, 77
 	mov QWORD PTR [rdi+3008], rax
 	movabs rax, -2911398454546468714
 	mov QWORD PTR [rdi+1072], rax
@@ -82,7 +82,7 @@ vg_p521_mul_base:
 	mov QWORD PTR [rdi+1120], rax
 	movabs rax, 3497699202216198480
 	mov QWORD PTR [rdi+1128], rax
-	movabs rax, 458
+	mov rax, 458
 	mov QWORD PTR [rdi+1136], rax
 	movabs rax, 5408250952697325544
 	mov QWORD PTR [rdi+1144], rax
@@ -100,25 +100,25 @@ vg_p521_mul_base:
 	mov QWORD PTR [rdi+1192], rax
 	movabs rax, -2260134842321433193
 	mov QWORD PTR [rdi+1200], rax
-	movabs rax, 209
+	mov rax, 209
 	mov QWORD PTR [rdi+1208], rax
 	movabs rax, 36028797018963968
 	mov QWORD PTR [rdi+1216], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+1224], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+1232], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+1240], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+1248], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+1256], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+1264], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+1272], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+1280], rax
 	mov eax, 0
 	mov QWORD PTR [rdi+3880], rax
@@ -2301,35 +2301,35 @@ vg_p521_mul_base:
 	and rax, rcx
 	or rax, QWORD PTR [rdi+1576]
 	mov QWORD PTR [rdi+1576], rax
-	movabs rax, 0
+	mov rax, 0
 	and rax, rcx
 	or rax, QWORD PTR [rdi+1584]
 	mov QWORD PTR [rdi+1584], rax
-	movabs rax, 0
+	mov rax, 0
 	and rax, rcx
 	or rax, QWORD PTR [rdi+1592]
 	mov QWORD PTR [rdi+1592], rax
-	movabs rax, 0
+	mov rax, 0
 	and rax, rcx
 	or rax, QWORD PTR [rdi+1600]
 	mov QWORD PTR [rdi+1600], rax
-	movabs rax, 0
+	mov rax, 0
 	and rax, rcx
 	or rax, QWORD PTR [rdi+1608]
 	mov QWORD PTR [rdi+1608], rax
-	movabs rax, 0
+	mov rax, 0
 	and rax, rcx
 	or rax, QWORD PTR [rdi+1616]
 	mov QWORD PTR [rdi+1616], rax
-	movabs rax, 0
+	mov rax, 0
 	and rax, rcx
 	or rax, QWORD PTR [rdi+1624]
 	mov QWORD PTR [rdi+1624], rax
-	movabs rax, 0
+	mov rax, 0
 	and rax, rcx
 	or rax, QWORD PTR [rdi+1632]
 	mov QWORD PTR [rdi+1632], rax
-	movabs rax, 0
+	mov rax, 0
 	and rax, rcx
 	or rax, QWORD PTR [rdi+1640]
 	mov QWORD PTR [rdi+1640], rax
@@ -2337,28 +2337,28 @@ vg_p521_mul_base:
 	movabs rax, 36028797018963968
 	and rax, rcx
 	mov QWORD PTR [rdi+1648], rax
-	movabs rax, 0
+	mov rax, 0
 	and rax, rcx
 	mov QWORD PTR [rdi+1656], rax
-	movabs rax, 0
+	mov rax, 0
 	and rax, rcx
 	mov QWORD PTR [rdi+1664], rax
-	movabs rax, 0
+	mov rax, 0
 	and rax, rcx
 	mov QWORD PTR [rdi+1672], rax
-	movabs rax, 0
+	mov rax, 0
 	and rax, rcx
 	mov QWORD PTR [rdi+1680], rax
-	movabs rax, 0
+	mov rax, 0
 	and rax, rcx
 	mov QWORD PTR [rdi+1688], rax
-	movabs rax, 0
+	mov rax, 0
 	and rax, rcx
 	mov QWORD PTR [rdi+1696], rax
-	movabs rax, 0
+	mov rax, 0
 	and rax, rcx
 	mov QWORD PTR [rdi+1704], rax
-	movabs rax, 0
+	mov rax, 0
 	and rax, rcx
 	mov QWORD PTR [rdi+1712], rax
 	add rdi, 280

@@ -95,29 +95,29 @@ vg_ecdh_brainpoolp384r1:
 	mov QWORD PTR [rdi+144], rax
 	movabs rax, -8306574491275203288
 	mov QWORD PTR [rdi+152], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+208], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+216], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+224], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+232], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+240], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+248], rax
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rdi+256], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+264], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+272], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+280], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+288], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+296], rax
 	movabs rax, 8698984072815842221
 	mov QWORD PTR [rdi+304], rax
@@ -227,17 +227,17 @@ vg_ecdh_brainpoolp384r1:
 	mov QWORD PTR [rdi+720], rax
 	movabs rax, -8306574491275203288
 	mov QWORD PTR [rdi+728], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+736], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+744], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+752], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+760], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+768], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+776], rax
 	movabs rax, 8698984072815842221
 	mov QWORD PTR [rdi+784], rax
@@ -251,19 +251,19 @@ vg_ecdh_brainpoolp384r1:
 	mov QWORD PTR [rdi+816], rax
 	movabs rax, 8306574491275203287
 	mov QWORD PTR [rdi+824], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+832], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+840], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+848], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+856], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+864], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+872], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+2176], rax
 	mov rsi, r14
 	mov ebx, 0

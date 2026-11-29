@@ -1261,7 +1261,7 @@ vg_p256_mul_base:
 	mov rcx, r8
 	cmp rcx, 1
 	sbb rcx, rcx
-	movabs rax, 1
+	mov rax, 1
 	and rax, rcx
 	or rax, QWORD PTR [rdi+736]
 	mov QWORD PTR [rdi+736], rax
@@ -1269,7 +1269,7 @@ vg_p256_mul_base:
 	and rax, rcx
 	or rax, QWORD PTR [rdi+744]
 	mov QWORD PTR [rdi+744], rax
-	movabs rax, -1
+	mov rax, -1
 	and rax, rcx
 	or rax, QWORD PTR [rdi+752]
 	mov QWORD PTR [rdi+752], rax
@@ -1278,13 +1278,13 @@ vg_p256_mul_base:
 	or rax, QWORD PTR [rdi+760]
 	mov QWORD PTR [rdi+760], rax
 	xor rcx, -1
-	movabs rax, 1
+	mov rax, 1
 	and rax, rcx
 	mov QWORD PTR [rdi+768], rax
 	movabs rax, -4294967296
 	and rax, rcx
 	mov QWORD PTR [rdi+776], rax
-	movabs rax, -1
+	mov rax, -1
 	and rax, rcx
 	mov QWORD PTR [rdi+784], rax
 	movabs rax, 4294967294
@@ -2580,7 +2580,7 @@ vg_p256_mul_base:
 	mov rcx, r8
 	cmp rcx, 1
 	sbb rcx, rcx
-	movabs rax, 1
+	mov rax, 1
 	and rax, rcx
 	or rax, QWORD PTR [rdi+736]
 	mov QWORD PTR [rdi+736], rax
@@ -2588,7 +2588,7 @@ vg_p256_mul_base:
 	and rax, rcx
 	or rax, QWORD PTR [rdi+744]
 	mov QWORD PTR [rdi+744], rax
-	movabs rax, -1
+	mov rax, -1
 	and rax, rcx
 	or rax, QWORD PTR [rdi+752]
 	mov QWORD PTR [rdi+752], rax
@@ -2597,13 +2597,13 @@ vg_p256_mul_base:
 	or rax, QWORD PTR [rdi+760]
 	mov QWORD PTR [rdi+760], rax
 	xor rcx, -1
-	movabs rax, 1
+	mov rax, 1
 	and rax, rcx
 	mov QWORD PTR [rdi+768], rax
 	movabs rax, -4294967296
 	and rax, rcx
 	mov QWORD PTR [rdi+776], rax
-	movabs rax, -1
+	mov rax, -1
 	and rax, rcx
 	mov QWORD PTR [rdi+784], rax
 	movabs rax, 4294967294
@@ -5373,7 +5373,7 @@ vg_p256_mul_base:
 	xor rax, rdx
 	mov QWORD PTR [rdi+568], rax
 	xor rcx, -1
-	movabs rax, 1
+	mov rax, 1
 	and rax, rcx
 	or rax, QWORD PTR [rdi+544]
 	mov QWORD PTR [rdi+544], rax
@@ -5381,7 +5381,7 @@ vg_p256_mul_base:
 	and rax, rcx
 	or rax, QWORD PTR [rdi+552]
 	mov QWORD PTR [rdi+552], rax
-	movabs rax, -1
+	mov rax, -1
 	and rax, rcx
 	or rax, QWORD PTR [rdi+560]
 	mov QWORD PTR [rdi+560], rax
