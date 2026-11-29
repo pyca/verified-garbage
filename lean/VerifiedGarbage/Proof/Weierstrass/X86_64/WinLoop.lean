@@ -543,16 +543,27 @@ theorem ySelWord_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size
         (if p then wordOf K.one w else word s.mem base (K.R.y + 8 * w)) ∧
       KeepRegs [.rax, .r8] s t := by
   have hn := hs.nowrap
-  apply WP.of_runBlock
-  simp only [WinCfg.ySelWord, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu,
-    State.load64, State.store64, ea_sc, hdx, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags,
-    RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.mem_setReg, RegUpd.rd_arithFlags, RegUpd.wr_arithFlags,
-    RegUpd.mem_arithFlags, reduceCtorEq, ite_true, ite_false, hs.rdi,
-    ld_sc hs (d := K.R.y + 8 * w) (by omega_arith), st_sc hs (d := K.R.y + 8 * w) (by omega_arith),
-    Option.bind_some, Option.map_some, Option.some.injEq, exists_eq_left']
-  refine ⟨by rw [sel_mask], ⟨fun r hr => ?_, rfl, rfl⟩⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-  simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2, ite_false]
+  by_cases hz : wordOf K.one w = 0
+  · apply WP.of_runBlock
+    simp only [WinCfg.ySelWord, hz, List.cons_append, List.nil_append, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu,
+      State.load64, State.store64, ea_sc, hdx, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags,
+      RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.mem_setReg, RegUpd.rd_arithFlags, RegUpd.wr_arithFlags,
+      RegUpd.mem_arithFlags, reduceCtorEq, ite_true, ite_false, hs.rdi,
+      ld_sc hs (d := K.R.y + 8 * w) (by omega_arith), st_sc hs (d := K.R.y + 8 * w) (by omega_arith),
+      Option.bind_some, Option.map_some, Option.some.injEq, exists_eq_left']
+    refine ⟨by have h := sel_mask (p := p) (s.mem.readW (off base (K.R.y + 8 * w)) 64) 0#64; rw [BitVec.zero_xor] at h; exact congrArg _ h, ⟨fun r hr => ?_, rfl, rfl⟩⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2, ite_false]
+  · apply WP.of_runBlock
+    simp only [WinCfg.ySelWord, hz, List.cons_append, List.nil_append, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu,
+      State.load64, State.store64, ea_sc, hdx, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags,
+      RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.mem_setReg, RegUpd.rd_arithFlags, RegUpd.wr_arithFlags,
+      RegUpd.mem_arithFlags, reduceCtorEq, ite_true, ite_false, hs.rdi,
+      ld_sc hs (d := K.R.y + 8 * w) (by omega_arith), st_sc hs (d := K.R.y + 8 * w) (by omega_arith),
+      Option.bind_some, Option.map_some, Option.some.injEq, exists_eq_left']
+    refine ⟨by rw [sel_mask], ⟨fun r hr => ?_, rfl, rfl⟩⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2, ite_false]
 
 /-- The first `k` words of `R.y`. -/
 theorem ySelWords_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (K : WinCfg)

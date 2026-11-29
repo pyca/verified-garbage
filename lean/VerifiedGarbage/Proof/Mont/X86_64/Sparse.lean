@@ -56,16 +56,16 @@ theorem prodSparse_ok (s : State) {t0 : Reg} (h0 : t0 ≠ .rax ∧ t0 ≠ .rcx �
       Keeps [.rax, .rdx, .rbp, t0] s s' := by
   obtain ⟨ha, hc, hd, hb⟩ := h0
   apply WP.of_runBlock
-  simp only [prodSparse, runBlock_cons, runStep_some, runBlock_nil, exec, execMul, execAlu, readSrc,
+  simp only [prodSparse, runBlock_cons, runStep_some, runBlock_nil, exec, execMul, execAlu, execAlu32_xor_self, readSrc,
     readSrc32, Option.bind_some, Option.map_some, State.setReg32, RegUpd.gpr_setReg, RegUpd.gpr_setFlags,
     RegUpd.gpr_arithFlags, RegUpd.cf_arithFlags, RegUpd.cf_setReg, ↓reduceIte,
-    Ne.symm hd, Ne.symm hb, reduceCtorEq, Option.some.injEq, exists_eq_left', se0]
+    ha, hd, hb, Ne.symm hc, Ne.symm hd, Ne.symm hb, reduceCtorEq, Option.some.injEq, exists_eq_left', se0]
   refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
   · generalize s.gpr .rcx = u
     have hu := u.isLt
     have hc0 : sparseC0.toNat = 0xffffffff00000001 := rfl
     have hc1 : (BitVec.setWidth 64 sparseC1).toNat = 0xffffffff := rfl
-    have z : ∀ c : Bool, (BitVec.setWidth 64 (0 : BitVec 32) + 0 + (BitVec.ofBool c).setWidth 64).toNat =
+    have z : ∀ c : Bool, ((0 : BitVec 64) + 0 + (BitVec.ofBool c).setWidth 64).toNat =
         c.toNat := by
       intro c; cases c <;> rfl
     rw [hc0, hc1]

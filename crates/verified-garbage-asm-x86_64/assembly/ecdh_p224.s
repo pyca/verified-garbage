@@ -11277,14 +11277,12 @@ vg_ecdh_p224:
 	xor rax, r8
 	mov QWORD PTR [rdi+552], rax
 	mov rax, QWORD PTR [rdi+560]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+560], rax
 	mov rax, QWORD PTR [rdi+568]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+568], rax

@@ -59,16 +59,16 @@ vg_p384_check_point_adx:
 	mulx r14, rax, QWORD PTR [rdi+1976]
 	adcx r13, rax
 	adcx r14, rbp
-	mov r15d, 0
+	xor r15d, r15d
 	movabs rdx, 4294967297
 	imul rdx, r8
 	movabs rax, -4294967295
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r8, rcx
+	xor ebp, ebp
 	add rax, r8
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r9, rax
 	sbb r10, rcx
@@ -78,7 +78,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r14, rdx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rdx, QWORD PTR [rdi+1656]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1936]
@@ -108,9 +108,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r9, rcx
+	xor ebp, ebp
 	add rax, r9
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r10, rax
 	sbb r11, rcx
@@ -120,7 +120,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r15, rdx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rdx, QWORD PTR [rdi+1664]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1936]
@@ -150,9 +150,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
+	xor ebp, ebp
 	add rax, r10
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r11, rax
 	sbb r12, rcx
@@ -162,7 +162,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r8, rdx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rdx, QWORD PTR [rdi+1672]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1936]
@@ -192,9 +192,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
+	xor ebp, ebp
 	add rax, r11
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r12, rax
 	sbb r13, rcx
@@ -204,7 +204,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r9, rdx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rdx, QWORD PTR [rdi+1680]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1936]
@@ -234,9 +234,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
+	xor ebp, ebp
 	add rax, r12
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r13, rax
 	sbb r14, rcx
@@ -246,7 +246,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r10, rdx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdx, QWORD PTR [rdi+1688]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1936]
@@ -276,9 +276,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
+	xor ebp, ebp
 	add rax, r13
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r14, rax
 	sbb r15, rcx
@@ -288,7 +288,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r11, rdx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -328,16 +328,16 @@ vg_p384_check_point_adx:
 	mulx r14, rax, QWORD PTR [rdi+1976]
 	adcx r13, rax
 	adcx r14, rbp
-	mov r15d, 0
+	xor r15d, r15d
 	movabs rdx, 4294967297
 	imul rdx, r8
 	movabs rax, -4294967295
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r8, rcx
+	xor ebp, ebp
 	add rax, r8
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r9, rax
 	sbb r10, rcx
@@ -347,7 +347,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r14, rdx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rdx, QWORD PTR [rdi+1800]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1936]
@@ -377,9 +377,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r9, rcx
+	xor ebp, ebp
 	add rax, r9
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r10, rax
 	sbb r11, rcx
@@ -389,7 +389,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r15, rdx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rdx, QWORD PTR [rdi+1808]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1936]
@@ -419,9 +419,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
+	xor ebp, ebp
 	add rax, r10
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r11, rax
 	sbb r12, rcx
@@ -431,7 +431,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r8, rdx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rdx, QWORD PTR [rdi+1816]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1936]
@@ -461,9 +461,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
+	xor ebp, ebp
 	add rax, r11
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r12, rax
 	sbb r13, rcx
@@ -473,7 +473,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r9, rdx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rdx, QWORD PTR [rdi+1824]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1936]
@@ -503,9 +503,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
+	xor ebp, ebp
 	add rax, r12
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r13, rax
 	sbb r14, rcx
@@ -515,7 +515,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r10, rdx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdx, QWORD PTR [rdi+1832]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1936]
@@ -545,9 +545,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
+	xor ebp, ebp
 	add rax, r13
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r14, rax
 	sbb r15, rcx
@@ -557,7 +557,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r11, rdx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -697,9 +697,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
+	xor ebp, ebp
 	add rax, r13
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r14, rax
 	sbb r15, rcx
@@ -714,9 +714,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r14, rcx
+	xor ebp, ebp
 	add rax, r14
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r15, rax
 	sbb r10, rcx
@@ -731,9 +731,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r15, rcx
+	xor ebp, ebp
 	add rax, r15
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r10, rax
 	sbb r11, rcx
@@ -748,9 +748,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
+	xor ebp, ebp
 	add rax, r10
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r11, rax
 	sbb r12, rcx
@@ -765,9 +765,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
+	xor ebp, ebp
 	add rax, r11
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r12, rax
 	sbb r13, rcx
@@ -782,9 +782,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
+	xor ebp, ebp
 	add rax, r12
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r13, rax
 	sbb r14, rcx
@@ -940,9 +940,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
+	xor ebp, ebp
 	add rax, r13
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r14, rax
 	sbb r15, rcx
@@ -957,9 +957,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r14, rcx
+	xor ebp, ebp
 	add rax, r14
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r15, rax
 	sbb r10, rcx
@@ -974,9 +974,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r15, rcx
+	xor ebp, ebp
 	add rax, r15
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r10, rax
 	sbb r11, rcx
@@ -991,9 +991,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
+	xor ebp, ebp
 	add rax, r10
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r11, rax
 	sbb r12, rcx
@@ -1008,9 +1008,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
+	xor ebp, ebp
 	add rax, r11
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r12, rax
 	sbb r13, rcx
@@ -1025,9 +1025,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
+	xor ebp, ebp
 	add rax, r12
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r13, rax
 	sbb r14, rcx
@@ -1083,16 +1083,16 @@ vg_p384_check_point_adx:
 	mulx r14, rax, QWORD PTR [rdi+1736]
 	adcx r13, rax
 	adcx r14, rbp
-	mov r15d, 0
+	xor r15d, r15d
 	movabs rdx, 4294967297
 	imul rdx, r8
 	movabs rax, -4294967295
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r8, rcx
+	xor ebp, ebp
 	add rax, r8
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r9, rax
 	sbb r10, rcx
@@ -1102,7 +1102,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r14, rdx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rdx, QWORD PTR [rdi+2040]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1696]
@@ -1132,9 +1132,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r9, rcx
+	xor ebp, ebp
 	add rax, r9
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r10, rax
 	sbb r11, rcx
@@ -1144,7 +1144,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r15, rdx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rdx, QWORD PTR [rdi+2048]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1696]
@@ -1174,9 +1174,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
+	xor ebp, ebp
 	add rax, r10
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r11, rax
 	sbb r12, rcx
@@ -1186,7 +1186,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r8, rdx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rdx, QWORD PTR [rdi+2056]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1696]
@@ -1216,9 +1216,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
+	xor ebp, ebp
 	add rax, r11
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r12, rax
 	sbb r13, rcx
@@ -1228,7 +1228,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r9, rdx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rdx, QWORD PTR [rdi+2064]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1696]
@@ -1258,9 +1258,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
+	xor ebp, ebp
 	add rax, r12
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r13, rax
 	sbb r14, rcx
@@ -1270,7 +1270,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r10, rdx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdx, QWORD PTR [rdi+2072]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1696]
@@ -1300,9 +1300,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
+	xor ebp, ebp
 	add rax, r13
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r14, rax
 	sbb r15, rcx
@@ -1312,7 +1312,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r11, rdx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -1352,16 +1352,16 @@ vg_p384_check_point_adx:
 	mulx r14, rax, QWORD PTR [rdi+1736]
 	adcx r13, rax
 	adcx r14, rbp
-	mov r15d, 0
+	xor r15d, r15d
 	movabs rdx, 4294967297
 	imul rdx, r8
 	movabs rax, -4294967295
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r8, rcx
+	xor ebp, ebp
 	add rax, r8
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r9, rax
 	sbb r10, rcx
@@ -1371,7 +1371,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r14, rdx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rdx, QWORD PTR [rdi+360]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1696]
@@ -1401,9 +1401,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r9, rcx
+	xor ebp, ebp
 	add rax, r9
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r10, rax
 	sbb r11, rcx
@@ -1413,7 +1413,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r15, rdx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rdx, QWORD PTR [rdi+368]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1696]
@@ -1443,9 +1443,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
+	xor ebp, ebp
 	add rax, r10
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r11, rax
 	sbb r12, rcx
@@ -1455,7 +1455,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r8, rdx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rdx, QWORD PTR [rdi+376]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1696]
@@ -1485,9 +1485,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
+	xor ebp, ebp
 	add rax, r11
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r12, rax
 	sbb r13, rcx
@@ -1497,7 +1497,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r9, rdx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rdx, QWORD PTR [rdi+384]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1696]
@@ -1527,9 +1527,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
+	xor ebp, ebp
 	add rax, r12
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r13, rax
 	sbb r14, rcx
@@ -1539,7 +1539,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r10, rdx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdx, QWORD PTR [rdi+392]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1696]
@@ -1569,9 +1569,9 @@ vg_p384_check_point_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
+	xor ebp, ebp
 	add rax, r13
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r14, rax
 	sbb r15, rcx
@@ -1581,7 +1581,7 @@ vg_p384_check_point_adx:
 	sbb rdx, 0
 	add r11, rdx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]

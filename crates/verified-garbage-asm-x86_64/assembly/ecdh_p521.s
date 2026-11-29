@@ -7317,50 +7317,42 @@ vg_ecdh_p521:
 	xor rax, r8
 	mov QWORD PTR [rdi+1144], rax
 	mov rax, QWORD PTR [rdi+1152]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+1152], rax
 	mov rax, QWORD PTR [rdi+1160]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+1160], rax
 	mov rax, QWORD PTR [rdi+1168]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+1168], rax
 	mov rax, QWORD PTR [rdi+1176]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+1176], rax
 	mov rax, QWORD PTR [rdi+1184]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+1184], rax
 	mov rax, QWORD PTR [rdi+1192]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+1192], rax
 	mov rax, QWORD PTR [rdi+1200]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+1200], rax
 	mov rax, QWORD PTR [rdi+1208]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+1208], rax
@@ -16033,50 +16025,42 @@ vg_ecdh_p521_adx:
 	xor rax, r8
 	mov QWORD PTR [rdi+1144], rax
 	mov rax, QWORD PTR [rdi+1152]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+1152], rax
 	mov rax, QWORD PTR [rdi+1160]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+1160], rax
 	mov rax, QWORD PTR [rdi+1168]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+1168], rax
 	mov rax, QWORD PTR [rdi+1176]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+1176], rax
 	mov rax, QWORD PTR [rdi+1184]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+1184], rax
 	mov rax, QWORD PTR [rdi+1192]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+1192], rax
 	mov rax, QWORD PTR [rdi+1200]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+1200], rax
 	mov rax, QWORD PTR [rdi+1208]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+1208], rax
