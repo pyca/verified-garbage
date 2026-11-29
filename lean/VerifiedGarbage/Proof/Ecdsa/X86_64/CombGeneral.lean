@@ -4,6 +4,9 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.X86_64.CombGeneral
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.TComb
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
+import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJacOddP
+import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombSelectPass
+import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombSelectY
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
 import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
@@ -95,6 +98,180 @@ theorem TEntryPost.setNeg {K : TCombCfg} {C : Curve} {base : Addr} {size k i : N
   · rw [ht _ (by simp), ht _ (by simp), ht _ (by simp)]; exact E.rep
   · rw [ht _ (by simp)]; exact E.z
 
+/-! ## The selection by a loop -/
+
+theorem simm32_eq {v : Nat} (hv : v < 2 ^ 31) : (BitVec.ofNat 32 v).signExtend 64 = BitVec.ofNat 64 v := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.signExtend_eq_setWidth_of_msb_false (by
+    rw [BitVec.msb_eq_false_iff_two_mul_lt, BitVec.toNat_ofNat]; omega_arith), BitVec.toNat_setWidth, BitVec.toNat_ofNat,
+    BitVec.toNat_ofNat]
+  omega_arith
+
+theorem ofNat_sub_one {j : Nat} (h : 1 ≤ j) (hj : j < 2 ^ 64) :
+    BitVec.ofNat 64 j - BitVec.ofNat 64 1 = BitVec.ofNat 64 (j - 1) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  omega_arith
+
+theorem ofNat_beq_zero {j : Nat} (hj : j < 2 ^ 64) : (BitVec.ofNat 64 j == 0) = decide (j = 0) := by
+  by_cases h : j = 0
+  · subst h; rfl
+  · rw [decide_eq_false h]
+    apply beq_false_of_ne
+    intro he
+    have := congrArg BitVec.toNat he
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hj] at this
+    exact h this
+
+/-- What `selInitL` sets up. -/
+theorem selInitL_ok (K : TCombCfg) (s : State) {a : Nat} (hn : K.M.n ≤ 10) (ha : a < 2 ^ 31)
+    (h8 : s.gpr .r8 = BitVec.ofNat 64 a) (hH : K.H < 2 ^ 31) :
+    WP isa (.block K.selInitL) s fun t =>
+      t.xmm .xmm13 = bcast32 (BitVec.ofNat 32 a) ∧ t.xmm .xmm12 = bcast32 (BitVec.ofNat 32 1) ∧
+      t.xmm .xmm11 = bcast32 (BitVec.ofNat 32 1) ∧ (∀ c < K.M.n, t.xmm (selAcc c) = 0) ∧
+      t.gpr .rcx = BitVec.ofNat 64 K.H ∧ XKeep [.rcx] (fun _ => True) s t := by
+  rw [TCombCfg.selInitL, WP.block_append_iff, WP.block_append_iff]
+  refine WP.mono (selSetX_ok s ha h8) fun s₁ ⟨x13, x12, x11, k₁⟩ => ?_
+  refine WP.mono (clearAcc_ok K.M.n (by omega_arith) s₁) fun s₂ ⟨a₂, k₂⟩ => ?_
+  have hne : ∀ r, r = XReg.xmm11 ∨ r = .xmm12 ∨ r = .xmm13 → ¬ ∃ c < K.M.n, r = selAcc c := by
+    rintro r hr ⟨c, hc, rfl⟩
+    obtain ⟨n11, n12, n13, -⟩ := selAcc_neX c (by omega_arith)
+    rcases hr with h | h | h
+    exacts [n11 h, n12 h, n13 h]
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, Option.map_some, Option.some.injEq,
+    exists_eq_left', State.setReg32, RegUpd.gpr_setReg, ite_true]
+  refine ⟨?_, ?_, ?_, fun c hc => ?_, ?_, fun r hr => ?_, ?_, ?_, ?_, fun _ h => absurd trivial h⟩
+  · rw [RegUpd.xmm_setReg, k₂.xmm _ (hne _ (by simp)), x13]
+  · rw [RegUpd.xmm_setReg, k₂.xmm _ (hne _ (by simp)), x12]
+  · rw [RegUpd.xmm_setReg, k₂.xmm _ (hne _ (by simp)), x11]
+  · rw [RegUpd.xmm_setReg, a₂ c hc]
+  · exact imm32_eq hH
+  · simp only [List.mem_singleton] at hr
+    simp only [RegUpd.gpr_setReg, hr, ite_false]
+    rw [k₂.gpr r List.not_mem_nil, k₁.gpr r (by simpa using hr)]
+  · show s₂.mem = s.mem; rw [k₂.mem, k₁.mem]
+  · show s₂.rd = s.rd; rw [k₂.rd, k₁.rd]
+  · show s₂.wr = s.wr; rw [k₂.wr, k₁.wr]
+
+/-- What holds with `j` entries of the table at `X` left. -/
+structure SelInvL (K : TCombCfg) (X : Addr) (a : Nat) (s₀ : State) (j : Nat) (s : State) : Prop where
+  le : j ≤ K.H
+  rdx : s.gpr .rdx = X + BitVec.ofNat 64 (16 * K.M.n * (K.H - j))
+  rcx : s.gpr .rcx = BitVec.ofNat 64 j
+  x13 : s.xmm .xmm13 = bcast32 (BitVec.ofNat 32 a)
+  x12 : s.xmm .xmm12 = bcast32 (BitVec.ofNat 32 1)
+  x11 : s.xmm .xmm11 = bcast32 (BitVec.ofNat 32 (K.H - j + 1))
+  acc : ∀ c < K.M.n, s.xmm (selAcc c) = accVal s₀.mem X (16 * K.M.n) (16 * ·) a (K.H - j) c
+  keep : XKeep [.rcx, .rdx] (fun _ => True) s₀ s
+
+theorem selBodyL_ok (K : TCombCfg) {X : Addr} {a : Nat} {s₀ : State} (hn : K.M.n ≤ 10) (ha : a < 2 ^ 31)
+    (hH : K.H < 2 ^ 31) (hnb : 16 * K.M.n < 2 ^ 31)
+    (hr : ∀ e < K.H, ∀ c < K.M.n, InRegions (s₀.rd ++ s₀.wr) (X + BitVec.ofNat 64 (16 * K.M.n * e + 16 * c)) 16)
+    (j : Nat) (s : State) (h1 : 1 ≤ j) (I : SelInvL K X a s₀ j s) :
+    WP isa (.block K.selBodyL) s fun s' => SelInvL K X a s₀ (j - 1) s' ∧ s'.zf = some (decide (j - 1 = 0)) := by
+  have hle := I.le
+  rw [TCombCfg.selBodyL, selEntryX, List.append_assoc, WP.block_append_iff]
+  refine WP.mono (selMaskX_ok s ha (show K.H - j + 1 < 2 ^ 31 by omega_arith) I.x13 I.x12 I.x11)
+    fun s₁ ⟨x₁, c₁, k₁⟩ => ?_
+  rw [WP.block_append_iff]
+  have eA : ∀ c, X + BitVec.ofNat 64 (16 * K.M.n * (K.H - j)) + BitVec.ofNat 64 (16 * K.M.n * (1 - 1) + 16 * c) =
+      X + BitVec.ofNat 64 (16 * K.M.n * (K.H - j) + 16 * c) := fun c => by
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add, Nat.sub_self, Nat.mul_zero, Nat.zero_add]
+  refine WP.mono (selSteps_ok (X := X + BitVec.ofNat 64 (16 * K.M.n * (K.H - j))) (po := (16 * ·)) (st := 16 * K.M.n)
+    (m := 1) (by omega_arith) K.M.n (Nat.le_refl _) s₁ (by rw [k₁.gpr _ List.not_mem_nil, I.rdx]) (fun c hc => by
+      rw [k₁.rd, k₁.wr, I.keep.rd, I.keep.wr, eA]; exact hr _ (by omega_arith) c hc)) fun s₂ ⟨a₂, k₂⟩ => ?_
+  have hne : ∀ r, r = XReg.xmm11 ∨ r = .xmm12 ∨ r = .xmm13 → ¬ ((∃ c < K.M.n, r = selAcc c) ∨ r = .xmm14) := by
+    rintro r hr (⟨c, hc, rfl⟩ | h)
+    · obtain ⟨n11, n12, n13, -⟩ := selAcc_neX c (by omega_arith)
+      rcases hr with h | h | h
+      exacts [n11 h, n12 h, n13 h]
+    · subst h; revert hr; decide
+  have hj : K.H - (j - 1) = K.H - j + 1 := by omega_arith
+  have hjn : j < 2 ^ 64 := by omega_arith
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some, Option.some.injEq,
+    exists_eq_left']
+  refine ⟨⟨by omega_arith, ?_, ?_, ?_, ?_, ?_, fun c hc => ?_, fun r hr => ?_, ?_, ?_, ?_, fun _ h => absurd trivial h⟩, ?_⟩
+  · simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, reduceCtorEq, ite_false, ite_true]
+    rw [k₂.gpr _ List.not_mem_nil, k₁.gpr _ List.not_mem_nil, I.rdx, BitVec.add_assoc, hj,
+      simm32_eq hnb, ← BitVec.ofNat_add, Nat.mul_succ]
+  · simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, reduceCtorEq, ite_false, ite_true]
+    rw [k₂.gpr _ List.not_mem_nil, k₁.gpr _ List.not_mem_nil, I.rcx]
+    rw [show (1 : BitVec 32).signExtend 64 = BitVec.ofNat 64 1 by decide]
+    exact ofNat_sub_one h1 hjn
+  · simp only [RegUpd.xmm_setReg, RegUpd.xmm_arithFlags]
+    rw [k₂.xmm _ (hne _ (by simp)), k₁.xmm _ (by decide), I.x13]
+  · simp only [RegUpd.xmm_setReg, RegUpd.xmm_arithFlags]
+    rw [k₂.xmm _ (hne _ (by simp)), k₁.xmm _ (by decide), I.x12]
+  · simp only [RegUpd.xmm_setReg, RegUpd.xmm_arithFlags]
+    rw [k₂.xmm _ (hne _ (by simp)), c₁, hj]
+  · simp only [RegUpd.xmm_setReg, RegUpd.xmm_arithFlags]
+    obtain ⟨n11, -, -, -, n15⟩ := selAcc_neX c (by omega_arith)
+    rw [a₂ c (by omega_arith), ite_eq_left_of_eq_true _ _ (eq_true hc), x₁, k₁.mem, I.keep.mem,
+      k₁.xmm _ (by rintro (h | h); exacts [n11 h, n15 h]), I.acc c hc, eA, hj]
+    have := accVal_step s₀.mem X (16 * K.M.n) (16 * ·) a (K.H - j + 1) c (by omega_arith)
+    rw [Nat.add_sub_cancel] at this
+    exact this
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2, ite_false]
+    rw [k₂.gpr _ List.not_mem_nil, k₁.gpr _ List.not_mem_nil, I.keep.gpr r (by simp [hr.1, hr.2])]
+  · show s₂.mem = s₀.mem; rw [k₂.mem, k₁.mem, I.keep.mem]
+  · show s₂.rd = s₀.rd; rw [k₂.rd, k₁.rd, I.keep.rd]
+  · show s₂.wr = s₀.wr; rw [k₂.wr, k₁.wr, I.keep.wr]
+  · simp only [RegUpd.zf_setReg, RegUpd.zf_arithFlags, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, reduceCtorEq,
+      ite_false]
+    rw [k₂.gpr _ List.not_mem_nil, k₁.gpr _ List.not_mem_nil, I.rcx, show (1 : BitVec 32).signExtend 64 = BitVec.ofNat 64 1 by decide,
+      ofNat_sub_one h1 hjn, ofNat_beq_zero (by omega_arith)]
+
+/-- `selectL` does what `select` does. -/
+theorem selectL_ok (K : TCombCfg) (h10 : K.M.n ≤ 10) : SelectOk K K.selectL := by
+  intro s base size hs hn hH htb hexy hy hz hxz hone j a T hb h8 ha hT hreg
+  have hnw := hs.nowrap
+  have htbe : K.tblBytes = 16 * K.M.n * K.H := rfl
+  obtain hH1 : 1 ≤ K.H := Nat.one_le_two_pow
+  rw [TCombCfg.selectL]
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (selSetup_ok K s hb hT htb) fun s₁ ⟨x₁, k₁, _, _⟩ => ?_
+  have h8₁ : s₁.gpr .r8 = BitVec.ofNat 64 a := by rw [k₁.1 _ (by decide), h8]
+  have hr : ∀ e < K.H, ∀ c < K.M.n, InRegions (s₁.rd ++ s₁.wr)
+      (T + BitVec.ofNat 64 (j * K.tblBytes) + BitVec.ofNat 64 (16 * K.M.n * e + 16 * c)) 16 := by
+    intro e he c hc
+    rw [k₁.2.2.1, k₁.2.2.2]
+    refine VG.CallLay.inRegions_sub hreg ?_ (by omega_arith)
+    have := Nat.mul_le_mul_left (16 * K.M.n) (show e + 1 ≤ K.H by omega_arith)
+    rw [Nat.mul_succ] at this; omega_arith
+  refine WP.mono (selInitL_ok K s₁ h10 (by omega_arith) h8₁ hH) fun s₂ ⟨x13, x12, x11, ac, rc, k₂⟩ => ?_
+  refine WP.seq (countLoop_ok (Inv := SelInvL K (T + BitVec.ofNat 64 (j * K.tblBytes)) a s₁) (n := K.H)
+    (Q := fun s₃ => WP isa _ s₃ _)
+    (fun i s' h1 h2 I => selBodyL_ok K h10 (by omega_arith) hH (by omega_arith) hr i s' h1 I)
+    (fun s₃ I => ?_) hH1 ⟨Nat.le_refl _, ?_, rc, x13, x12, ?_, fun c hc => ?_, k₂.mono (by simp) (fun _ h => h)⟩)
+  · have hs₁ := hs.of_keeps k₁ (by decide)
+    have K₃ : KeepRegs [.rcx, .rdx] s₁ s₃ := ⟨I.keep.gpr, I.keep.rd, I.keep.wr⟩
+    have hs₃ := hs₁.of_keepRegs K₃ (by decide)
+    rw [WP.block_append_iff]
+    refine WP.mono (storeAcc_ok (o := K.E.x) K.M.n s₃ hs₃ (by omega_arith)) fun s₄ ⟨a₄, O₄, g₄, r₄, w₄, _⟩ => ?_
+    have K₄ : KeepRegs [.rcx, .rdx] s₁ s₄ :=
+      ⟨fun r hr => by rw [g₄, I.keep.gpr r hr], by rw [r₄, I.keep.rd], by rw [w₄, I.keep.wr]⟩
+    have hs₄ := hs₁.of_keepRegs K₄ (by decide)
+    have h8₄ : s₄.gpr .r8 = BitVec.ofNat 64 a := by rw [K₄.gpr _ (by decide), h8₁]
+    have a₄' : ∀ c < K.M.n, s₄.mem.readW (off base (K.E.x + 16 * c)) 128 =
+        accVal s.mem (T + BitVec.ofNat 64 (j * K.tblBytes)) (16 * K.M.n) (16 * ·) a K.H c := fun c hc => by
+      rw [a₄ c hc, I.acc c hc, k₁.2.1, Nat.sub_zero]
+    rw [I.keep.mem, k₁.2.1] at O₄
+    refine WP.mono (selFinish_ok K hs₄ hexy hy hz hxz hone h8₄ ha hH a₄') fun t P => ⟨P.x, P.y, P.z, ?_, ?_⟩
+    · exact ((Keeps.regs k₁).trans (K₄.mono (by decide))).trans P.keep
+    · have U₂ : Unch base [(K.E.x, 8 * K.M.n), (K.E.x + 8 * K.M.n, 8 * K.M.n)] s.mem s₄.mem :=
+        Unch.split (by rw [show 2 * (8 * K.M.n) = 16 * K.M.n by omega_arith]; exact O₄.unch)
+      rw [← hexy] at U₂
+      exact (U₂.trans P.unch).mono fun w hw => by
+        simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
+        rcases hw with h | h | h | h | h <;> simp [h]
+  · rw [k₂.gpr _ (by decide), x₁, Nat.sub_self, Nat.mul_zero]; simp
+  · rw [x11, Nat.sub_self]
+  · rw [ac c hc, Nat.sub_self, accVal, ite_eq_right_of_eq_false _ _ (eq_false (by omega_arith))]
+
 theorem generalStep_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C)
     (b3 : Nat) (hb : b3 < C.p) (hbm : toM C.p (2 ^ (64 * K.M.n)) b3 = Fin.ofNat C.p (3 * C.b))
@@ -104,7 +281,7 @@ theorem generalStep_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
     {j : Nat} {s : State} (hj : 1 ≤ j) (hjn : j ≤ K.J)
     (hI : TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s j)
     (haS : tmv C K.M.n base s₀ K.S.a = Fin.ofNat C.p C.a) {fn : String} (hnc : Mont.callOf K.M = none)
-    (publicLookup : Bool := false) :
+    (h10 : K.M.n ≤ 10) (publicLookup : Bool := false) :
     WP isa (K.generalStep b3 fn publicLookup).inline s fun s' =>
       TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s' (j - 1) ∧
         s'.zf = some (decide (j - 1 = 0)) := by
@@ -121,8 +298,10 @@ theorem generalStep_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
   unfold TCombCfg.generalStep
   simp only [Code.inline]
   rw [← Code.inline_of_noCalls (VG.Proof.Ecdsa.X86_64.fprogB_noCalls hnc (rcb K.generalS K.A K.E K.D))]
+  rw [show (if publicLookup then Code.block K.selectPublic else K.selectL : Prog isa).inline =
+    (if publicLookup then Code.block K.selectPublic else K.selectL) by cases publicLookup <;> rfl]
   refine WP.seq ?_
-  rw [List.append_assoc, WP.block_append_iff]
+  rw [WP.block_append_iff]
   refine WP.mono_syms (decRbx_ok s hj (by omega_using [hjn, hJ]) hI.rbx) fun s₁ ⟨b₁, k₁⟩ sy₁ => ?_
   obtain hs₁ := hI.scr.of_keeps k₁ (by decide)
   have hm₁ : s₁.mem = s.mem := k₁.2.1
@@ -135,9 +314,14 @@ theorem generalStep_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
   obtain hT : s₁.syms K.tsym = T := by rw [sy₁]; exact hI.tsym
   obtain hTM : TblMem s₁ T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) :=
     hI.tbl.unch (by rw [k₁.2.2.1, k₁.2.2.2]) fun _ _ _ _ => by rw [hm₁]
-  refine WP.mono (tentry_ok hL hC hV hpn hs₁ hM₁ (i := j - 1) (by omega_using [hjn, hJ]) b₁ hbits₁ hz hT hTM publicLookup)
-    fun s₂ h₂ => WP.seq (WP.mono h₂ fun s₃' E₃' => WP.seq (WP.mono (setConst_ok E₃'.scr (n := K.M.n)
-      (o := K.neg) (x := b3) (hle K.neg (by tcomb_mem)) (Nat.lt_trans hb hpn)) fun s₃ ⟨e₃, k₃, O₃⟩ => ?_))
+  refine WP.mono (tentrySel_ok hL hC hV hpn hs₁ hM₁ (i := j - 1) (by omega_using [hjn, hJ]) b₁ hbits₁ hz hT hTM
+      (sel := if publicLookup then .block K.selectPublic else K.selectL) (by
+        cases publicLookup
+        · exact selectL_ok K h10
+        · exact fun hs hn hH _ hexy hy hz hxz hone _ _ _ hb h8 ha hT hreg =>
+            selectPublic_ok K hs hn hH hexy hy hz hxz hone hb h8 ha hT hreg))
+    fun s₂' h₂' => WP.seq (WP.mono h₂' fun s₂ h₂ => WP.seq (WP.mono h₂ fun s₃' E₃' => WP.seq (WP.mono (setConst_ok E₃'.scr (n := K.M.n)
+      (o := K.neg) (x := b3) (hle K.neg (by tcomb_mem)) (Nat.lt_trans hb hpn)) fun s₃ ⟨e₃, k₃, O₃⟩ => ?_)))
   obtain E₃ := E₃'.setNeg hL k₃ O₃
   obtain hEW : ∀ w ∈ [(K.E.x, 8 * K.M.n), (K.E.y, 8 * K.M.n), (K.E.z, 8 * K.M.n), (K.neg, 8 * K.M.n),
       (K.M.tmp, 8 * K.M.n)], w ∈ combW K.toComb := combEntryW_sub (K := K.toComb)
@@ -375,7 +559,7 @@ theorem generalComb_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
     (hM : ModOkW K.M size C.p s.mem base)
     (hF : TCombFixed K C base size s k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (haS : tmv C K.M.n base s K.S.a = Fin.ofNat C.p C.a) {fn : String} (hnc : Mont.callOf K.M = none)
-    (publicLookup : Bool := false) :
+    (h10 : K.M.n ≤ 10) (publicLookup : Bool := false) :
     WP isa (K.generalComb b3 fn publicLookup).inline s fun s' => KeepRegs (powClob K.M.n) s s' ∧
       Unch base (tcombW K) s.mem s'.mem ∧ ModOkW K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
@@ -389,7 +573,7 @@ theorem generalComb_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
   refine WP.seq (WP.mono (tcomb_init_ok hL hV hpn hs hM hF) fun s₆ I₆ => ?_)
   exact countLoop_ok (Inv := fun j s' =>
       TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s s' j) (n := K.J)
-    (fun j s' h1 h2 hi => generalStep_ok hL hC b3 hb hbm hG hV hpn hF h1 h2 hi haS hnc publicLookup)
+    (fun j s' h1 h2 hi => generalStep_ok hL hC b3 hb hbm hG hV hpn hF h1 h2 hi haS hnc h10 publicLookup)
     (fun s' hi => ⟨hi.keep, hi.unch, hi.mod, hi.lt, by rw [← combEW_zero hk]; exact hi.rep⟩)
     hJ.1 I₆
 
@@ -521,7 +705,8 @@ theorem gMulG_ok' (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} (hd : CombOk 
     show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₁.mem _ (c.sl AP) c.n) = _
     rw [hap₁]; exact toM_cmont hc _
   refine WP.mono (generalComb_ok (tcombLayG hc hd) hC (c.mont (3 * c.C.b)) (hmont _) (toM_cmont hc _)
-      hc.onG (tcombValsG hc hC hW) hc.p_lt hs₁ ((modP_of hc hmp₁).inl c.hot) hF haS hnc)
+      hc.onG (tcombValsG hc hC hW) hc.p_lt hs₁ ((modP_of hc hmp₁).inl c.hot) hF haS hnc
+      (show c.n ≤ 10 by omega_using [h7]))
     fun s' ⟨K', U', M', L', R'⟩ =>
       ⟨(k₁.mono fun r hr => by rw [List.mem_singleton.mp hr]; simp [powClob, clob]).trans K', ?_, M'.of_inl, L', R'⟩
   rw [show tcombW (c.combCfgG d) = tcombW (c.combCfg d) from rfl, tcombW_eq] at U'
