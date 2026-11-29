@@ -2477,7 +2477,7 @@ vg_p256_mul_base_adx:
 	mov r9, QWORD PTR [rdi+904]
 	mov r10, QWORD PTR [rdi+912]
 	mov r11, QWORD PTR [rdi+920]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+896]
 	adc r9, QWORD PTR [rdi+904]
 	adc r10, QWORD PTR [rdi+912]
@@ -4444,7 +4444,7 @@ vg_p256_mul_base_adx:
 	mov r9, QWORD PTR [rdi+904]
 	mov r10, QWORD PTR [rdi+912]
 	mov r11, QWORD PTR [rdi+920]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+896]
 	adc r9, QWORD PTR [rdi+904]
 	adc r10, QWORD PTR [rdi+912]

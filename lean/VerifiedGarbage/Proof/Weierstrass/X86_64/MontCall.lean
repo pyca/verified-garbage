@@ -649,7 +649,7 @@ theorem colsR_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) (hZ : 4
     WP isa (.block (colsR ts)) s (BMid m base A B s) := by
   have hnw := hs.nowrap
   rw [colsR, WP.block_append_iff,
-    show ([.mov32 .r9 (.imm 0), .mov32 .r10 (.imm 0), .mov32 .r11 (.imm 0)] : List Instr) =
+    show ([.alu32 .xor .r9 (.reg .r9), .alu32 .xor .r10 (.reg .r10), .alu32 .xor .r11 (.reg .r11)] : List Instr) =
       zeros [.r9, .r10, .r11] from rfl]
   refine WP.mono (zeros_ok s [.r9, .r10, .r11]) fun s₁ ⟨z₁, k₁⟩ => ?_
   have hs₁ := hs.of_keeps k₁ (by decide)

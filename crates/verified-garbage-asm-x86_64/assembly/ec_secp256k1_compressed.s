@@ -121,12 +121,12 @@ vg_ec_secp256k1_decompress_public_key:
 	mov rax, QWORD PTR [rdi+1472]
 	and rax, rdx
 	mov QWORD PTR [rdi+1472], rax
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+1120]
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
@@ -380,12 +380,12 @@ vg_ec_secp256k1_decompress_public_key:
 	mov QWORD PTR [rdi+1160], r13
 	mov QWORD PTR [rdi+1168], r8
 	mov QWORD PTR [rdi+1176], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+1152]
 	mov rax, QWORD PTR [rdi+1152]
 	mul rcx
@@ -639,12 +639,12 @@ vg_ec_secp256k1_decompress_public_key:
 	mov QWORD PTR [rdi+1384], r13
 	mov QWORD PTR [rdi+1392], r8
 	mov QWORD PTR [rdi+1400], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+1376]
 	mov rax, QWORD PTR [rdi+1152]
 	mul rcx
@@ -898,12 +898,12 @@ vg_ec_secp256k1_decompress_public_key:
 	mov QWORD PTR [rdi+1416], r13
 	mov QWORD PTR [rdi+1424], r8
 	mov QWORD PTR [rdi+1432], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+256]
 	mov rax, QWORD PTR [rdi+1152]
 	mul rcx
@@ -1161,7 +1161,7 @@ vg_ec_secp256k1_decompress_public_key:
 	mov r9, QWORD PTR [rdi+1416]
 	mov r10, QWORD PTR [rdi+1424]
 	mov r11, QWORD PTR [rdi+1432]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+1376]
 	adc r9, QWORD PTR [rdi+1384]
 	adc r10, QWORD PTR [rdi+1392]
@@ -1188,7 +1188,7 @@ vg_ec_secp256k1_decompress_public_key:
 	mov r9, QWORD PTR [rdi+1288]
 	mov r10, QWORD PTR [rdi+1296]
 	mov r11, QWORD PTR [rdi+1304]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+1344]
 	adc r9, QWORD PTR [rdi+1352]
 	adc r10, QWORD PTR [rdi+1360]
@@ -1267,12 +1267,12 @@ vg_ec_secp256k1_decompress_public_key:
 	mov ebx, 256
 21:
 	sub rbx, 1
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+992]
 	mov rax, QWORD PTR [rdi+992]
 	mul rcx
@@ -1526,12 +1526,12 @@ vg_ec_secp256k1_decompress_public_key:
 	mov QWORD PTR [rdi+1000], r13
 	mov QWORD PTR [rdi+1008], r8
 	mov QWORD PTR [rdi+1016], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+992]
 	mov rax, QWORD PTR [rdi+1408]
 	mul rcx
@@ -1814,12 +1814,12 @@ vg_ec_secp256k1_decompress_public_key:
 	mov QWORD PTR [rdi+1016], rax
 	test rbx, rbx
 	jne 21b
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+992]
 	mov rax, QWORD PTR [rdi+192]
 	mul rcx
@@ -2131,12 +2131,12 @@ vg_ec_secp256k1_decompress_public_key:
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+1240], rax
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+1216]
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
@@ -2390,12 +2390,12 @@ vg_ec_secp256k1_decompress_public_key:
 	mov QWORD PTR [rdi+1192], r13
 	mov QWORD PTR [rdi+1200], r8
 	mov QWORD PTR [rdi+1208], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+1184]
 	mov rax, QWORD PTR [rdi+1184]
 	mul rcx

@@ -54,7 +54,7 @@ vg_inv9_mod_n:
 	mov QWORD PTR [rdi+5200], rax
 	mov r8d, 0
 	mov QWORD PTR [rdi+5208], r8
-	mov r8d, 0
+	xor r8d, r8d
 	mov QWORD PTR [rdi+5216], r8
 	mov QWORD PTR [rdi+5224], r8
 	mov QWORD PTR [rdi+5232], r8
@@ -1844,7 +1844,7 @@ vg_inv9_mod_n:
 	sub rax, r8
 	mov r8, rax
 	mov QWORD PTR [rdi+5616], r8
-	mov ebp, 0
+	xor ebp, ebp
 	mov r8, QWORD PTR [rdi+5536]
 	mov rax, QWORD PTR [rdi+136]
 	mul rcx
@@ -2114,7 +2114,7 @@ vg_inv9_mod_n:
 	sub rax, r8
 	mov r8, rax
 	mov QWORD PTR [rdi+5616], r8
-	mov ebp, 0
+	xor ebp, ebp
 	mov r8, QWORD PTR [rdi+5536]
 	mov rax, QWORD PTR [rdi+136]
 	mul rcx

@@ -762,7 +762,7 @@ vg_brainpoolp256r1_add_complete:
 	mov r9, QWORD PTR [rdi+520]
 	mov r10, QWORD PTR [rdi+528]
 	mov r11, QWORD PTR [rdi+536]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+544]
 	adc r9, QWORD PTR [rdi+552]
 	adc r10, QWORD PTR [rdi+560]
@@ -789,7 +789,7 @@ vg_brainpoolp256r1_add_complete:
 	mov r9, QWORD PTR [rdi+712]
 	mov r10, QWORD PTR [rdi+720]
 	mov r11, QWORD PTR [rdi+728]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+736]
 	adc r9, QWORD PTR [rdi+744]
 	adc r10, QWORD PTR [rdi+752]
@@ -1067,7 +1067,7 @@ vg_brainpoolp256r1_add_complete:
 	mov r9, QWORD PTR [rdi+808]
 	mov r10, QWORD PTR [rdi+816]
 	mov r11, QWORD PTR [rdi+824]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+832]
 	adc r9, QWORD PTR [rdi+840]
 	adc r10, QWORD PTR [rdi+848]
@@ -1123,7 +1123,7 @@ vg_brainpoolp256r1_add_complete:
 	mov r9, QWORD PTR [rdi+520]
 	mov r10, QWORD PTR [rdi+528]
 	mov r11, QWORD PTR [rdi+536]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+576]
 	adc r9, QWORD PTR [rdi+584]
 	adc r10, QWORD PTR [rdi+592]
@@ -1150,7 +1150,7 @@ vg_brainpoolp256r1_add_complete:
 	mov r9, QWORD PTR [rdi+712]
 	mov r10, QWORD PTR [rdi+720]
 	mov r11, QWORD PTR [rdi+728]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+768]
 	adc r9, QWORD PTR [rdi+776]
 	adc r10, QWORD PTR [rdi+784]
@@ -1428,7 +1428,7 @@ vg_brainpoolp256r1_add_complete:
 	mov r9, QWORD PTR [rdi+808]
 	mov r10, QWORD PTR [rdi+816]
 	mov r11, QWORD PTR [rdi+824]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+864]
 	adc r9, QWORD PTR [rdi+872]
 	adc r10, QWORD PTR [rdi+880]
@@ -1484,7 +1484,7 @@ vg_brainpoolp256r1_add_complete:
 	mov r9, QWORD PTR [rdi+552]
 	mov r10, QWORD PTR [rdi+560]
 	mov r11, QWORD PTR [rdi+568]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+576]
 	adc r9, QWORD PTR [rdi+584]
 	adc r10, QWORD PTR [rdi+592]
@@ -1511,7 +1511,7 @@ vg_brainpoolp256r1_add_complete:
 	mov r9, QWORD PTR [rdi+744]
 	mov r10, QWORD PTR [rdi+752]
 	mov r11, QWORD PTR [rdi+760]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+768]
 	adc r9, QWORD PTR [rdi+776]
 	adc r10, QWORD PTR [rdi+784]
@@ -1789,7 +1789,7 @@ vg_brainpoolp256r1_add_complete:
 	mov r9, QWORD PTR [rdi+840]
 	mov r10, QWORD PTR [rdi+848]
 	mov r11, QWORD PTR [rdi+856]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+864]
 	adc r9, QWORD PTR [rdi+872]
 	adc r10, QWORD PTR [rdi+880]
@@ -2347,7 +2347,7 @@ vg_brainpoolp256r1_add_complete:
 	mov r9, QWORD PTR [rdi+616]
 	mov r10, QWORD PTR [rdi+624]
 	mov r11, QWORD PTR [rdi+632]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+672]
 	adc r9, QWORD PTR [rdi+680]
 	adc r10, QWORD PTR [rdi+688]
@@ -2403,7 +2403,7 @@ vg_brainpoolp256r1_add_complete:
 	mov r9, QWORD PTR [rdi+840]
 	mov r10, QWORD PTR [rdi+848]
 	mov r11, QWORD PTR [rdi+856]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+672]
 	adc r9, QWORD PTR [rdi+680]
 	adc r10, QWORD PTR [rdi+688]
@@ -2681,7 +2681,7 @@ vg_brainpoolp256r1_add_complete:
 	mov r9, QWORD PTR [rdi+808]
 	mov r10, QWORD PTR [rdi+816]
 	mov r11, QWORD PTR [rdi+824]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+800]
 	adc r9, QWORD PTR [rdi+808]
 	adc r10, QWORD PTR [rdi+816]
@@ -2708,7 +2708,7 @@ vg_brainpoolp256r1_add_complete:
 	mov r9, QWORD PTR [rdi+840]
 	mov r10, QWORD PTR [rdi+848]
 	mov r11, QWORD PTR [rdi+856]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+800]
 	adc r9, QWORD PTR [rdi+808]
 	adc r10, QWORD PTR [rdi+816]
@@ -3237,7 +3237,7 @@ vg_brainpoolp256r1_add_complete:
 	mov r9, QWORD PTR [rdi+840]
 	mov r10, QWORD PTR [rdi+848]
 	mov r11, QWORD PTR [rdi+856]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+864]
 	adc r9, QWORD PTR [rdi+872]
 	adc r10, QWORD PTR [rdi+880]
@@ -3544,7 +3544,7 @@ vg_brainpoolp256r1_add_complete:
 	mov r9, QWORD PTR [rdi+936]
 	mov r10, QWORD PTR [rdi+944]
 	mov r11, QWORD PTR [rdi+952]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+864]
 	adc r9, QWORD PTR [rdi+872]
 	adc r10, QWORD PTR [rdi+880]
@@ -3822,7 +3822,7 @@ vg_brainpoolp256r1_add_complete:
 	mov r9, QWORD PTR [rdi+648]
 	mov r10, QWORD PTR [rdi+656]
 	mov r11, QWORD PTR [rdi+664]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+800]
 	adc r9, QWORD PTR [rdi+808]
 	adc r10, QWORD PTR [rdi+816]
@@ -4882,7 +4882,7 @@ vg_brainpoolp256r1_add_complete:
 	mov r9, QWORD PTR [rdi+680]
 	mov r10, QWORD PTR [rdi+688]
 	mov r11, QWORD PTR [rdi+696]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+800]
 	adc r9, QWORD PTR [rdi+808]
 	adc r10, QWORD PTR [rdi+816]

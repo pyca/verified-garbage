@@ -38,7 +38,7 @@ vg_brainpoolp384r1_add_complete:
 	mov r11, QWORD PTR [rdi+760]
 	mov r12, QWORD PTR [rdi+768]
 	mov r13, QWORD PTR [rdi+776]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+784]
 	adc r9, QWORD PTR [rdi+792]
 	adc r10, QWORD PTR [rdi+800]
@@ -77,7 +77,7 @@ vg_brainpoolp384r1_add_complete:
 	mov r11, QWORD PTR [rdi+1048]
 	mov r12, QWORD PTR [rdi+1056]
 	mov r13, QWORD PTR [rdi+1064]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+1072]
 	adc r9, QWORD PTR [rdi+1080]
 	adc r10, QWORD PTR [rdi+1088]
@@ -125,7 +125,7 @@ vg_brainpoolp384r1_add_complete:
 	mov r11, QWORD PTR [rdi+1192]
 	mov r12, QWORD PTR [rdi+1200]
 	mov r13, QWORD PTR [rdi+1208]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+1216]
 	adc r9, QWORD PTR [rdi+1224]
 	adc r10, QWORD PTR [rdi+1232]
@@ -207,7 +207,7 @@ vg_brainpoolp384r1_add_complete:
 	mov r11, QWORD PTR [rdi+760]
 	mov r12, QWORD PTR [rdi+768]
 	mov r13, QWORD PTR [rdi+776]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+832]
 	adc r9, QWORD PTR [rdi+840]
 	adc r10, QWORD PTR [rdi+848]
@@ -246,7 +246,7 @@ vg_brainpoolp384r1_add_complete:
 	mov r11, QWORD PTR [rdi+1048]
 	mov r12, QWORD PTR [rdi+1056]
 	mov r13, QWORD PTR [rdi+1064]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+1120]
 	adc r9, QWORD PTR [rdi+1128]
 	adc r10, QWORD PTR [rdi+1136]
@@ -294,7 +294,7 @@ vg_brainpoolp384r1_add_complete:
 	mov r11, QWORD PTR [rdi+1192]
 	mov r12, QWORD PTR [rdi+1200]
 	mov r13, QWORD PTR [rdi+1208]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+1264]
 	adc r9, QWORD PTR [rdi+1272]
 	adc r10, QWORD PTR [rdi+1280]
@@ -376,7 +376,7 @@ vg_brainpoolp384r1_add_complete:
 	mov r11, QWORD PTR [rdi+808]
 	mov r12, QWORD PTR [rdi+816]
 	mov r13, QWORD PTR [rdi+824]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+832]
 	adc r9, QWORD PTR [rdi+840]
 	adc r10, QWORD PTR [rdi+848]
@@ -415,7 +415,7 @@ vg_brainpoolp384r1_add_complete:
 	mov r11, QWORD PTR [rdi+1096]
 	mov r12, QWORD PTR [rdi+1104]
 	mov r13, QWORD PTR [rdi+1112]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+1120]
 	adc r9, QWORD PTR [rdi+1128]
 	adc r10, QWORD PTR [rdi+1136]
@@ -463,7 +463,7 @@ vg_brainpoolp384r1_add_complete:
 	mov r11, QWORD PTR [rdi+1240]
 	mov r12, QWORD PTR [rdi+1248]
 	mov r13, QWORD PTR [rdi+1256]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+1264]
 	adc r9, QWORD PTR [rdi+1272]
 	adc r10, QWORD PTR [rdi+1280]
@@ -563,7 +563,7 @@ vg_brainpoolp384r1_add_complete:
 	mov r11, QWORD PTR [rdi+904]
 	mov r12, QWORD PTR [rdi+912]
 	mov r13, QWORD PTR [rdi+920]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+976]
 	adc r9, QWORD PTR [rdi+984]
 	adc r10, QWORD PTR [rdi+992]
@@ -645,7 +645,7 @@ vg_brainpoolp384r1_add_complete:
 	mov r11, QWORD PTR [rdi+1240]
 	mov r12, QWORD PTR [rdi+1248]
 	mov r13, QWORD PTR [rdi+1256]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+976]
 	adc r9, QWORD PTR [rdi+984]
 	adc r10, QWORD PTR [rdi+992]
@@ -693,7 +693,7 @@ vg_brainpoolp384r1_add_complete:
 	mov r11, QWORD PTR [rdi+1192]
 	mov r12, QWORD PTR [rdi+1200]
 	mov r13, QWORD PTR [rdi+1208]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+1168]
 	adc r9, QWORD PTR [rdi+1176]
 	adc r10, QWORD PTR [rdi+1184]
@@ -732,7 +732,7 @@ vg_brainpoolp384r1_add_complete:
 	mov r11, QWORD PTR [rdi+1240]
 	mov r12, QWORD PTR [rdi+1248]
 	mov r13, QWORD PTR [rdi+1256]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+1168]
 	adc r9, QWORD PTR [rdi+1176]
 	adc r10, QWORD PTR [rdi+1184]
@@ -789,7 +789,7 @@ vg_brainpoolp384r1_add_complete:
 	mov r11, QWORD PTR [rdi+1240]
 	mov r12, QWORD PTR [rdi+1248]
 	mov r13, QWORD PTR [rdi+1256]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+1264]
 	adc r9, QWORD PTR [rdi+1272]
 	adc r10, QWORD PTR [rdi+1280]
@@ -880,7 +880,7 @@ vg_brainpoolp384r1_add_complete:
 	mov r11, QWORD PTR [rdi+1384]
 	mov r12, QWORD PTR [rdi+1392]
 	mov r13, QWORD PTR [rdi+1400]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+1264]
 	adc r9, QWORD PTR [rdi+1272]
 	adc r10, QWORD PTR [rdi+1280]
@@ -928,7 +928,7 @@ vg_brainpoolp384r1_add_complete:
 	mov r11, QWORD PTR [rdi+952]
 	mov r12, QWORD PTR [rdi+960]
 	mov r13, QWORD PTR [rdi+968]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+1168]
 	adc r9, QWORD PTR [rdi+1176]
 	adc r10, QWORD PTR [rdi+1184]
@@ -1046,7 +1046,7 @@ vg_brainpoolp384r1_add_complete:
 	mov r11, QWORD PTR [rdi+1000]
 	mov r12, QWORD PTR [rdi+1008]
 	mov r13, QWORD PTR [rdi+1016]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+1168]
 	adc r9, QWORD PTR [rdi+1176]
 	adc r10, QWORD PTR [rdi+1184]

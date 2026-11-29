@@ -366,9 +366,9 @@ vg_ec_p521_decompress_public_key:
 	mov ebx, 576
 21:
 	sub rbx, 1
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2152]
 	mov rax, QWORD PTR [rdi+2152]
 	mul rcx
@@ -376,7 +376,7 @@ vg_ec_p521_decompress_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4024], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2160]
 	mov rax, QWORD PTR [rdi+2152]
 	mul rcx
@@ -387,7 +387,7 @@ vg_ec_p521_decompress_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4032], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2168]
 	mov rax, QWORD PTR [rdi+2152]
 	mul rcx
@@ -404,7 +404,7 @@ vg_ec_p521_decompress_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4040], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2176]
 	mov rax, QWORD PTR [rdi+2152]
 	mul rcx
@@ -424,7 +424,7 @@ vg_ec_p521_decompress_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4048], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2184]
 	mov rax, QWORD PTR [rdi+2152]
 	mul rcx
@@ -450,7 +450,7 @@ vg_ec_p521_decompress_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4056], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2192]
 	mov rax, QWORD PTR [rdi+2152]
 	mul rcx
@@ -479,7 +479,7 @@ vg_ec_p521_decompress_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4064], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2200]
 	mov rax, QWORD PTR [rdi+2152]
 	mul rcx
@@ -514,7 +514,7 @@ vg_ec_p521_decompress_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4072], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2208]
 	mov rax, QWORD PTR [rdi+2152]
 	mul rcx
@@ -552,7 +552,7 @@ vg_ec_p521_decompress_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4080], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+2152]
 	mul rcx
@@ -602,7 +602,7 @@ vg_ec_p521_decompress_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4088], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+2160]
 	mul rcx
@@ -646,7 +646,7 @@ vg_ec_p521_decompress_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4024], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+2168]
 	mul rcx
@@ -687,7 +687,7 @@ vg_ec_p521_decompress_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4032], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+2176]
 	mul rcx
@@ -722,7 +722,7 @@ vg_ec_p521_decompress_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4040], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+2184]
 	mul rcx
@@ -754,7 +754,7 @@ vg_ec_p521_decompress_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4048], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+2192]
 	mul rcx
@@ -780,7 +780,7 @@ vg_ec_p521_decompress_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4056], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+2200]
 	mul rcx
@@ -803,7 +803,7 @@ vg_ec_p521_decompress_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4064], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+2208]
 	mul rcx
@@ -820,7 +820,7 @@ vg_ec_p521_decompress_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4072], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+2216]
 	mul rcx
@@ -834,9 +834,9 @@ vg_ec_p521_decompress_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4080], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov QWORD PTR [rdi+4088], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov r8, QWORD PTR [rdi+4024]
 	sub r8, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+2152], r8
@@ -922,9 +922,9 @@ vg_ec_p521_decompress_public_key:
 	and rdx, rax
 	xor rdx, r8
 	mov QWORD PTR [rdi+2216], rdx
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+3088]
 	mov rax, QWORD PTR [rdi+2152]
 	mul rcx
@@ -932,7 +932,7 @@ vg_ec_p521_decompress_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4024], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+3096]
 	mov rax, QWORD PTR [rdi+2152]
 	mul rcx
@@ -946,7 +946,7 @@ vg_ec_p521_decompress_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4032], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+3104]
 	mov rax, QWORD PTR [rdi+2152]
 	mul rcx
@@ -966,7 +966,7 @@ vg_ec_p521_decompress_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4040], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+3112]
 	mov rax, QWORD PTR [rdi+2152]
 	mul rcx
@@ -992,7 +992,7 @@ vg_ec_p521_decompress_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4048], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+3120]
 	mov rax, QWORD PTR [rdi+2152]
 	mul rcx
@@ -1024,7 +1024,7 @@ vg_ec_p521_decompress_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4056], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+3128]
 	mov rax, QWORD PTR [rdi+2152]
 	mul rcx
@@ -1062,7 +1062,7 @@ vg_ec_p521_decompress_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4064], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+3136]
 	mov rax, QWORD PTR [rdi+2152]
 	mul rcx
@@ -1106,7 +1106,7 @@ vg_ec_p521_decompress_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4072], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+3144]
 	mov rax, QWORD PTR [rdi+2152]
 	mul rcx
@@ -1156,7 +1156,7 @@ vg_ec_p521_decompress_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4080], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+3152]
 	mov rax, QWORD PTR [rdi+2152]
 	mul rcx
@@ -1218,7 +1218,7 @@ vg_ec_p521_decompress_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4088], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+3152]
 	mov rax, QWORD PTR [rdi+2160]
 	mul rcx
@@ -1274,7 +1274,7 @@ vg_ec_p521_decompress_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4024], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+3152]
 	mov rax, QWORD PTR [rdi+2168]
 	mul rcx
@@ -1324,7 +1324,7 @@ vg_ec_p521_decompress_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4032], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+3152]
 	mov rax, QWORD PTR [rdi+2176]
 	mul rcx
@@ -1368,7 +1368,7 @@ vg_ec_p521_decompress_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4040], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+3152]
 	mov rax, QWORD PTR [rdi+2184]
 	mul rcx
@@ -1406,7 +1406,7 @@ vg_ec_p521_decompress_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4048], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+3152]
 	mov rax, QWORD PTR [rdi+2192]
 	mul rcx
@@ -1438,7 +1438,7 @@ vg_ec_p521_decompress_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4056], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+3152]
 	mov rax, QWORD PTR [rdi+2200]
 	mul rcx
@@ -1464,7 +1464,7 @@ vg_ec_p521_decompress_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4064], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+3152]
 	mov rax, QWORD PTR [rdi+2208]
 	mul rcx
@@ -1484,7 +1484,7 @@ vg_ec_p521_decompress_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4072], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+3152]
 	mov rax, QWORD PTR [rdi+2216]
 	mul rcx
@@ -1498,9 +1498,9 @@ vg_ec_p521_decompress_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4080], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov QWORD PTR [rdi+4088], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov r8, QWORD PTR [rdi+4024]
 	sub r8, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+2224], r8

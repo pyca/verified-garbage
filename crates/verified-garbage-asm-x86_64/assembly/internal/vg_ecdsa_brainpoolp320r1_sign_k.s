@@ -53,7 +53,7 @@ vg_ecdsa_brainpoolp320r1_sign_k:
 	mov r10, QWORD PTR [rdi+1480]
 	mov r11, QWORD PTR [rdi+1488]
 	mov r12, QWORD PTR [rdi+1496]
-	mov r13d, 0
+	xor r13d, r13d
 	add r8, QWORD PTR [rdi+184]
 	adc r9, QWORD PTR [rdi+192]
 	adc r10, QWORD PTR [rdi+200]
@@ -186,7 +186,7 @@ vg_ecdsa_brainpoolp320r1_sign_k:
 	mov r10, QWORD PTR [rdi+1720]
 	mov r11, QWORD PTR [rdi+1728]
 	mov r12, QWORD PTR [rdi+1736]
-	mov r13d, 0
+	xor r13d, r13d
 	add r8, QWORD PTR [rdi+1664]
 	adc r9, QWORD PTR [rdi+1672]
 	adc r10, QWORD PTR [rdi+1680]

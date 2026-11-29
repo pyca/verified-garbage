@@ -3516,12 +3516,12 @@ vg_p384_mul_base:
 	xor rax, rdx
 	mov QWORD PTR [rdi+1112], rax
 	mov rcx, QWORD PTR [rdi+832]
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov ebp, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+840]
 	mul rcx
 	add rax, rbp
@@ -3561,7 +3561,7 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+4056], r8
 	mov QWORD PTR [rdi+4064], r9
 	mov rcx, QWORD PTR [rdi+840]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+848]
 	mul rcx
 	add rax, rbp
@@ -3592,7 +3592,7 @@ vg_p384_mul_base:
 	mov rbp, rdx
 	mov r14, rbp
 	mov rcx, QWORD PTR [rdi+848]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+856]
 	mul rcx
 	add rax, rbp
@@ -3616,7 +3616,7 @@ vg_p384_mul_base:
 	mov rbp, rdx
 	mov r15, rbp
 	mov rcx, QWORD PTR [rdi+856]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
 	add rax, rbp
@@ -3633,7 +3633,7 @@ vg_p384_mul_base:
 	mov rbp, rdx
 	mov r8, rbp
 	mov rcx, QWORD PTR [rdi+864]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+872]
 	mul rcx
 	add rax, rbp
@@ -3829,7 +3829,7 @@ vg_p384_mul_base:
 	sbb r11, 0
 	mov r12, rcx
 	sbb r12, 0
-	mov r8d, 0
+	xor r8d, r8d
 	add r13, QWORD PTR [rdi+1168]
 	adc r14, QWORD PTR [rdi+1176]
 	adc r15, QWORD PTR [rdi+1184]
@@ -3862,16 +3862,16 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1192], r10
 	mov QWORD PTR [rdi+1200], r11
 	mov QWORD PTR [rdi+1208], r12
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
-	mov r14d, 0
-	mov r15d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
+	xor r14d, r14d
+	xor r15d, r15d
 	mov rcx, QWORD PTR [rdi+1024]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
 	add rax, rbp
@@ -3936,9 +3936,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r14, rcx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1032]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
 	add rax, rbp
@@ -4003,9 +4003,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r15, rcx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1040]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
 	add rax, rbp
@@ -4070,9 +4070,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r8, rcx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1048]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
 	add rax, rbp
@@ -4137,9 +4137,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r9, rcx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+1056]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
 	add rax, rbp
@@ -4204,9 +4204,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r10, rcx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rcx, QWORD PTR [rdi+1064]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
 	add rax, rbp
@@ -4271,7 +4271,7 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r11, rcx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -4297,16 +4297,16 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1240], r9
 	mov QWORD PTR [rdi+1248], r10
 	mov QWORD PTR [rdi+1256], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
-	mov r14d, 0
-	mov r15d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
+	xor r14d, r14d
+	xor r15d, r15d
 	mov rcx, QWORD PTR [rdi+832]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
 	add rax, rbp
@@ -4371,9 +4371,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r14, rcx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+840]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
 	add rax, rbp
@@ -4438,9 +4438,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r15, rcx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+848]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
 	add rax, rbp
@@ -4505,9 +4505,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r8, rcx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+856]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
 	add rax, rbp
@@ -4572,9 +4572,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r9, rcx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+864]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
 	add rax, rbp
@@ -4639,9 +4639,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r10, rcx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rcx, QWORD PTR [rdi+872]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
 	add rax, rbp
@@ -4706,7 +4706,7 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r11, rcx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -4732,16 +4732,16 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1288], r9
 	mov QWORD PTR [rdi+1296], r10
 	mov QWORD PTR [rdi+1304], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
-	mov r14d, 0
-	mov r15d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
+	xor r14d, r14d
+	xor r15d, r15d
 	mov rcx, QWORD PTR [rdi+1072]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add rax, rbp
@@ -4806,9 +4806,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r14, rcx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1080]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add rax, rbp
@@ -4873,9 +4873,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r15, rcx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1088]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add rax, rbp
@@ -4940,9 +4940,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r8, rcx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1096]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add rax, rbp
@@ -5007,9 +5007,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r9, rcx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+1104]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add rax, rbp
@@ -5074,9 +5074,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r10, rcx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rcx, QWORD PTR [rdi+1112]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add rax, rbp
@@ -5141,7 +5141,7 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r11, rcx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -5228,12 +5228,12 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1296], r12
 	mov QWORD PTR [rdi+1304], r13
 	mov rcx, QWORD PTR [rdi+1216]
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov ebp, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1224]
 	mul rcx
 	add rax, rbp
@@ -5273,7 +5273,7 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+4056], r8
 	mov QWORD PTR [rdi+4064], r9
 	mov rcx, QWORD PTR [rdi+1224]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1232]
 	mul rcx
 	add rax, rbp
@@ -5304,7 +5304,7 @@ vg_p384_mul_base:
 	mov rbp, rdx
 	mov r14, rbp
 	mov rcx, QWORD PTR [rdi+1232]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1240]
 	mul rcx
 	add rax, rbp
@@ -5328,7 +5328,7 @@ vg_p384_mul_base:
 	mov rbp, rdx
 	mov r15, rbp
 	mov rcx, QWORD PTR [rdi+1240]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1248]
 	mul rcx
 	add rax, rbp
@@ -5345,7 +5345,7 @@ vg_p384_mul_base:
 	mov rbp, rdx
 	mov r8, rbp
 	mov rcx, QWORD PTR [rdi+1248]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1256]
 	mul rcx
 	add rax, rbp
@@ -5541,7 +5541,7 @@ vg_p384_mul_base:
 	sbb r11, 0
 	mov r12, rcx
 	sbb r12, 0
-	mov r8d, 0
+	xor r8d, r8d
 	add r13, QWORD PTR [rdi+1312]
 	adc r14, QWORD PTR [rdi+1320]
 	adc r15, QWORD PTR [rdi+1328]
@@ -5574,16 +5574,16 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1336], r10
 	mov QWORD PTR [rdi+1344], r11
 	mov QWORD PTR [rdi+1352], r12
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
-	mov r14d, 0
-	mov r15d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
+	xor r14d, r14d
+	xor r15d, r15d
 	mov rcx, QWORD PTR [rdi+1216]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
@@ -5648,9 +5648,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r14, rcx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1224]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
@@ -5715,9 +5715,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r15, rcx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1232]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
@@ -5782,9 +5782,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r8, rcx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1240]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
@@ -5849,9 +5849,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r9, rcx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+1248]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
@@ -5916,9 +5916,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r10, rcx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rcx, QWORD PTR [rdi+1256]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
@@ -5983,7 +5983,7 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r11, rcx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -6009,16 +6009,16 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1384], r9
 	mov QWORD PTR [rdi+1392], r10
 	mov QWORD PTR [rdi+1400], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
-	mov r14d, 0
-	mov r15d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
+	xor r14d, r14d
+	xor r15d, r15d
 	mov rcx, QWORD PTR [rdi+736]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
@@ -6083,9 +6083,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r14, rcx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+744]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
@@ -6150,9 +6150,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r15, rcx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+752]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
@@ -6217,9 +6217,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r8, rcx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+760]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
@@ -6284,9 +6284,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r9, rcx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+768]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
@@ -6351,9 +6351,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r10, rcx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rcx, QWORD PTR [rdi+776]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
@@ -6418,7 +6418,7 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r11, rcx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -6445,12 +6445,12 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1344], r10
 	mov QWORD PTR [rdi+1352], r11
 	mov rcx, QWORD PTR [rdi+1264]
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov ebp, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1272]
 	mul rcx
 	add rax, rbp
@@ -6490,7 +6490,7 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+4056], r8
 	mov QWORD PTR [rdi+4064], r9
 	mov rcx, QWORD PTR [rdi+1272]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1280]
 	mul rcx
 	add rax, rbp
@@ -6521,7 +6521,7 @@ vg_p384_mul_base:
 	mov rbp, rdx
 	mov r14, rbp
 	mov rcx, QWORD PTR [rdi+1280]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1288]
 	mul rcx
 	add rax, rbp
@@ -6545,7 +6545,7 @@ vg_p384_mul_base:
 	mov rbp, rdx
 	mov r15, rbp
 	mov rcx, QWORD PTR [rdi+1288]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1296]
 	mul rcx
 	add rax, rbp
@@ -6562,7 +6562,7 @@ vg_p384_mul_base:
 	mov rbp, rdx
 	mov r8, rbp
 	mov rcx, QWORD PTR [rdi+1296]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1304]
 	mul rcx
 	add rax, rbp
@@ -6758,7 +6758,7 @@ vg_p384_mul_base:
 	sbb r11, 0
 	mov r12, rcx
 	sbb r12, 0
-	mov r8d, 0
+	xor r8d, r8d
 	add r13, QWORD PTR [rdi+880]
 	adc r14, QWORD PTR [rdi+888]
 	adc r15, QWORD PTR [rdi+896]
@@ -6827,7 +6827,7 @@ vg_p384_mul_base:
 	mov r11, QWORD PTR [rdi+1336]
 	mov r12, QWORD PTR [rdi+1344]
 	mov r13, QWORD PTR [rdi+1352]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+1312]
 	adc r9, QWORD PTR [rdi+1320]
 	adc r10, QWORD PTR [rdi+1328]
@@ -6920,16 +6920,16 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1336], r11
 	mov QWORD PTR [rdi+1344], r12
 	mov QWORD PTR [rdi+1352], r13
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
-	mov r14d, 0
-	mov r15d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
+	xor r14d, r14d
+	xor r15d, r15d
 	mov rcx, QWORD PTR [rdi+1264]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
@@ -6994,9 +6994,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r14, rcx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1272]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
@@ -7061,9 +7061,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r15, rcx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1280]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
@@ -7128,9 +7128,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r8, rcx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1288]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
@@ -7195,9 +7195,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r9, rcx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+1296]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
@@ -7262,9 +7262,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r10, rcx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rcx, QWORD PTR [rdi+1304]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1312]
 	mul rcx
 	add rax, rbp
@@ -7329,7 +7329,7 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r11, rcx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -7355,16 +7355,16 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1336], r9
 	mov QWORD PTR [rdi+1344], r10
 	mov QWORD PTR [rdi+1352], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
-	mov r14d, 0
-	mov r15d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
+	xor r14d, r14d
+	xor r15d, r15d
 	mov rcx, QWORD PTR [rdi+784]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add rax, rbp
@@ -7429,9 +7429,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r14, rcx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+792]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add rax, rbp
@@ -7496,9 +7496,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r15, rcx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+800]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add rax, rbp
@@ -7563,9 +7563,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r8, rcx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+808]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add rax, rbp
@@ -7630,9 +7630,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r9, rcx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+816]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add rax, rbp
@@ -7697,9 +7697,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r10, rcx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rcx, QWORD PTR [rdi+824]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add rax, rbp
@@ -7764,7 +7764,7 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r11, rcx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -7820,16 +7820,16 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+952], r11
 	mov QWORD PTR [rdi+960], r12
 	mov QWORD PTR [rdi+968], r13
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
-	mov r14d, 0
-	mov r15d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
+	xor r14d, r14d
+	xor r15d, r15d
 	mov rcx, QWORD PTR [rdi+832]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1216]
 	mul rcx
 	add rax, rbp
@@ -7894,9 +7894,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r14, rcx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+840]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1216]
 	mul rcx
 	add rax, rbp
@@ -7961,9 +7961,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r15, rcx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+848]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1216]
 	mul rcx
 	add rax, rbp
@@ -8028,9 +8028,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r8, rcx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+856]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1216]
 	mul rcx
 	add rax, rbp
@@ -8095,9 +8095,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r9, rcx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+864]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1216]
 	mul rcx
 	add rax, rbp
@@ -8162,9 +8162,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r10, rcx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rcx, QWORD PTR [rdi+872]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+1216]
 	mul rcx
 	add rax, rbp
@@ -8229,7 +8229,7 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r11, rcx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -8593,16 +8593,16 @@ vg_p384_mul_base:
 	and rax, rcx
 	or rax, QWORD PTR [rdi+824]
 	mov QWORD PTR [rdi+824], rax
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
-	mov r14d, 0
-	mov r15d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
+	xor r14d, r14d
+	xor r15d, r15d
 	mov rcx, QWORD PTR [rdi+736]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add rax, rbp
@@ -8667,9 +8667,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r14, rcx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+744]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add rax, rbp
@@ -8734,9 +8734,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r15, rcx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+752]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add rax, rbp
@@ -8801,9 +8801,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r8, rcx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+760]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add rax, rbp
@@ -8868,9 +8868,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r9, rcx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+768]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add rax, rbp
@@ -8935,9 +8935,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r10, rcx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rcx, QWORD PTR [rdi+776]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add rax, rbp
@@ -9002,7 +9002,7 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r11, rcx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -9029,12 +9029,12 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+768], r10
 	mov QWORD PTR [rdi+776], r11
 	mov rcx, QWORD PTR [rdi+832]
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov ebp, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+840]
 	mul rcx
 	add rax, rbp
@@ -9074,7 +9074,7 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+4056], r8
 	mov QWORD PTR [rdi+4064], r9
 	mov rcx, QWORD PTR [rdi+840]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+848]
 	mul rcx
 	add rax, rbp
@@ -9105,7 +9105,7 @@ vg_p384_mul_base:
 	mov rbp, rdx
 	mov r14, rbp
 	mov rcx, QWORD PTR [rdi+848]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+856]
 	mul rcx
 	add rax, rbp
@@ -9129,7 +9129,7 @@ vg_p384_mul_base:
 	mov rbp, rdx
 	mov r15, rbp
 	mov rcx, QWORD PTR [rdi+856]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
 	add rax, rbp
@@ -9146,7 +9146,7 @@ vg_p384_mul_base:
 	mov rbp, rdx
 	mov r8, rbp
 	mov rcx, QWORD PTR [rdi+864]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+872]
 	mul rcx
 	add rax, rbp
@@ -9342,7 +9342,7 @@ vg_p384_mul_base:
 	sbb r11, 0
 	mov r12, rcx
 	sbb r12, 0
-	mov r8d, 0
+	xor r8d, r8d
 	add r13, QWORD PTR [rdi+1168]
 	adc r14, QWORD PTR [rdi+1176]
 	adc r15, QWORD PTR [rdi+1184]
@@ -9375,16 +9375,16 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1192], r10
 	mov QWORD PTR [rdi+1200], r11
 	mov QWORD PTR [rdi+1208], r12
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
-	mov r14d, 0
-	mov r15d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
+	xor r14d, r14d
+	xor r15d, r15d
 	mov rcx, QWORD PTR [rdi+1168]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add rax, rbp
@@ -9449,9 +9449,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r14, rcx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1176]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add rax, rbp
@@ -9516,9 +9516,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r15, rcx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1184]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add rax, rbp
@@ -9583,9 +9583,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r8, rcx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1192]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add rax, rbp
@@ -9650,9 +9650,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r9, rcx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+1200]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add rax, rbp
@@ -9717,9 +9717,9 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r10, rcx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rcx, QWORD PTR [rdi+1208]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add rax, rbp
@@ -9784,7 +9784,7 @@ vg_p384_mul_base:
 	sbb rcx, 0
 	add r11, rcx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]

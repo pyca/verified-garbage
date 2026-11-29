@@ -50,7 +50,7 @@ vg_ecdsa_p521_sign_scalar:
 	mov ecx, 2872
 	call {vg_p521_mul_mod_n}
 	mov rsi, r12
-	mov r9d, 0
+	xor r9d, r9d
 	mov r8, QWORD PTR [rdi+3016]
 	add r8, QWORD PTR [rdi+2944]
 	mov QWORD PTR [rdi+4024], r8

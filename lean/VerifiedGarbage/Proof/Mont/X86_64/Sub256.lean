@@ -1371,7 +1371,7 @@ theorem mulF_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M
   have hinv := hM.inv
   rw [hn9] at ho ha hb hoT haT hbT hoM hB hmo htmp hsep hmv ⊢
   rw [mulF, hn9, List.append_assoc, WP.block_append_iff,
-    show ([.mov32 .r9 (.imm 0), .mov32 .r10 (.imm 0), .mov32 .r11 (.imm 0)] : List Instr) =
+    show ([.alu32 .xor .r9 (.reg .r9), .alu32 .xor .r10 (.reg .r10), .alu32 .xor .r11 (.reg .r11)] : List Instr) =
       zeros [.r9, .r10, .r11] from rfl]
   refine WP.mono (zeros_ok s [.r9, .r10, .r11]) fun s₁ ⟨z₁, k₁⟩ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)

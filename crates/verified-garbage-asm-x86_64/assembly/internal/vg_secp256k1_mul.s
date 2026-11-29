@@ -91,12 +91,12 @@ vg_secp256k1_mul:
 	mov ebx, 256
 21:
 	sub rbx, 1
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+544]
 	mov rax, QWORD PTR [rdi+544]
 	mul rcx
@@ -354,7 +354,7 @@ vg_secp256k1_mul:
 	mov r9, QWORD PTR [rdi+808]
 	mov r10, QWORD PTR [rdi+816]
 	mov r11, QWORD PTR [rdi+824]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+800]
 	adc r9, QWORD PTR [rdi+808]
 	adc r10, QWORD PTR [rdi+816]
@@ -381,7 +381,7 @@ vg_secp256k1_mul:
 	mov r9, QWORD PTR [rdi+680]
 	mov r10, QWORD PTR [rdi+688]
 	mov r11, QWORD PTR [rdi+696]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+672]
 	adc r9, QWORD PTR [rdi+680]
 	adc r10, QWORD PTR [rdi+688]
@@ -408,7 +408,7 @@ vg_secp256k1_mul:
 	mov r9, QWORD PTR [rdi+680]
 	mov r10, QWORD PTR [rdi+688]
 	mov r11, QWORD PTR [rdi+696]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+672]
 	adc r9, QWORD PTR [rdi+680]
 	adc r10, QWORD PTR [rdi+688]
@@ -431,12 +431,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+680], r9
 	mov QWORD PTR [rdi+688], r10
 	mov QWORD PTR [rdi+696], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+544]
 	mov rax, QWORD PTR [rdi+576]
 	mul rcx
@@ -690,12 +690,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+840], r13
 	mov QWORD PTR [rdi+848], r8
 	mov QWORD PTR [rdi+856], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+576]
 	mov rax, QWORD PTR [rdi+576]
 	mul rcx
@@ -949,12 +949,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+872], r13
 	mov QWORD PTR [rdi+880], r8
 	mov QWORD PTR [rdi+888], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+288]
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
@@ -1208,12 +1208,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+872], r13
 	mov QWORD PTR [rdi+880], r8
 	mov QWORD PTR [rdi+888], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+864]
 	mov rax, QWORD PTR [rdi+672]
 	mul rcx
@@ -1471,7 +1471,7 @@ vg_secp256k1_mul:
 	mov r9, QWORD PTR [rdi+808]
 	mov r10, QWORD PTR [rdi+816]
 	mov r11, QWORD PTR [rdi+824]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+864]
 	adc r9, QWORD PTR [rdi+872]
 	adc r10, QWORD PTR [rdi+880]
@@ -1494,12 +1494,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+648], r9
 	mov QWORD PTR [rdi+656], r10
 	mov QWORD PTR [rdi+664], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+832]
 	mov rax, QWORD PTR [rdi+672]
 	mul rcx
@@ -1757,7 +1757,7 @@ vg_secp256k1_mul:
 	mov r9, QWORD PTR [rdi+872]
 	mov r10, QWORD PTR [rdi+880]
 	mov r11, QWORD PTR [rdi+888]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+864]
 	adc r9, QWORD PTR [rdi+872]
 	adc r10, QWORD PTR [rdi+880]
@@ -1784,7 +1784,7 @@ vg_secp256k1_mul:
 	mov r9, QWORD PTR [rdi+840]
 	mov r10, QWORD PTR [rdi+848]
 	mov r11, QWORD PTR [rdi+856]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+864]
 	adc r9, QWORD PTR [rdi+872]
 	adc r10, QWORD PTR [rdi+880]
@@ -1836,12 +1836,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+808], r9
 	mov QWORD PTR [rdi+816], r10
 	mov QWORD PTR [rdi+824], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+800]
 	mov rax, QWORD PTR [rdi+640]
 	mul rcx
@@ -2099,7 +2099,7 @@ vg_secp256k1_mul:
 	mov r9, QWORD PTR [rdi+616]
 	mov r10, QWORD PTR [rdi+624]
 	mov r11, QWORD PTR [rdi+632]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+640]
 	adc r9, QWORD PTR [rdi+648]
 	adc r10, QWORD PTR [rdi+656]
@@ -2122,12 +2122,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+648], r9
 	mov QWORD PTR [rdi+656], r10
 	mov QWORD PTR [rdi+664], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+512]
 	mov rax, QWORD PTR [rdi+544]
 	mul rcx
@@ -2381,12 +2381,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+840], r13
 	mov QWORD PTR [rdi+848], r8
 	mov QWORD PTR [rdi+856], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+800]
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
@@ -2644,7 +2644,7 @@ vg_secp256k1_mul:
 	mov r9, QWORD PTR [rdi+616]
 	mov r10, QWORD PTR [rdi+624]
 	mov r11, QWORD PTR [rdi+632]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+608]
 	adc r9, QWORD PTR [rdi+616]
 	adc r10, QWORD PTR [rdi+624]
@@ -2667,12 +2667,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+616], r9
 	mov QWORD PTR [rdi+624], r10
 	mov QWORD PTR [rdi+632], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+608]
 	mov rax, QWORD PTR [rdi+992]
 	mul rcx
@@ -2926,12 +2926,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+808], r13
 	mov QWORD PTR [rdi+816], r8
 	mov QWORD PTR [rdi+824], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+640]
 	mov rax, QWORD PTR [rdi+1024]
 	mul rcx
@@ -3189,7 +3189,7 @@ vg_secp256k1_mul:
 	mov r9, QWORD PTR [rdi+1000]
 	mov r10, QWORD PTR [rdi+1008]
 	mov r11, QWORD PTR [rdi+1016]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+1024]
 	adc r9, QWORD PTR [rdi+1032]
 	adc r10, QWORD PTR [rdi+1040]
@@ -3216,7 +3216,7 @@ vg_secp256k1_mul:
 	mov r9, QWORD PTR [rdi+616]
 	mov r10, QWORD PTR [rdi+624]
 	mov r11, QWORD PTR [rdi+632]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+640]
 	adc r9, QWORD PTR [rdi+648]
 	adc r10, QWORD PTR [rdi+656]
@@ -3239,12 +3239,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+936], r9
 	mov QWORD PTR [rdi+944], r10
 	mov QWORD PTR [rdi+952], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+896]
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
@@ -3502,7 +3502,7 @@ vg_secp256k1_mul:
 	mov r9, QWORD PTR [rdi+808]
 	mov r10, QWORD PTR [rdi+816]
 	mov r11, QWORD PTR [rdi+824]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+832]
 	adc r9, QWORD PTR [rdi+840]
 	adc r10, QWORD PTR [rdi+848]
@@ -3554,12 +3554,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+904], r9
 	mov QWORD PTR [rdi+912], r10
 	mov QWORD PTR [rdi+920], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+1024]
 	mov rax, QWORD PTR [rdi+672]
 	mul rcx
@@ -3817,7 +3817,7 @@ vg_secp256k1_mul:
 	mov r9, QWORD PTR [rdi+936]
 	mov r10, QWORD PTR [rdi+944]
 	mov r11, QWORD PTR [rdi+952]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+640]
 	adc r9, QWORD PTR [rdi+648]
 	adc r10, QWORD PTR [rdi+656]
@@ -3840,12 +3840,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+936], r9
 	mov QWORD PTR [rdi+944], r10
 	mov QWORD PTR [rdi+952], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+992]
 	mov rax, QWORD PTR [rdi+672]
 	mul rcx
@@ -4103,7 +4103,7 @@ vg_secp256k1_mul:
 	mov r9, QWORD PTR [rdi+744]
 	mov r10, QWORD PTR [rdi+752]
 	mov r11, QWORD PTR [rdi+760]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+608]
 	adc r9, QWORD PTR [rdi+616]
 	adc r10, QWORD PTR [rdi+624]
@@ -4130,7 +4130,7 @@ vg_secp256k1_mul:
 	mov r9, QWORD PTR [rdi+808]
 	mov r10, QWORD PTR [rdi+816]
 	mov r11, QWORD PTR [rdi+824]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+800]
 	adc r9, QWORD PTR [rdi+808]
 	adc r10, QWORD PTR [rdi+816]
@@ -4157,7 +4157,7 @@ vg_secp256k1_mul:
 	mov r9, QWORD PTR [rdi+712]
 	mov r10, QWORD PTR [rdi+720]
 	mov r11, QWORD PTR [rdi+728]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+800]
 	adc r9, QWORD PTR [rdi+808]
 	adc r10, QWORD PTR [rdi+816]
@@ -4180,12 +4180,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+808], r9
 	mov QWORD PTR [rdi+816], r10
 	mov QWORD PTR [rdi+824], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+288]
 	mov rax, QWORD PTR [rdi+672]
 	mul rcx
@@ -4443,7 +4443,7 @@ vg_secp256k1_mul:
 	mov r9, QWORD PTR [rdi+840]
 	mov r10, QWORD PTR [rdi+848]
 	mov r11, QWORD PTR [rdi+856]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+864]
 	adc r9, QWORD PTR [rdi+872]
 	adc r10, QWORD PTR [rdi+880]
@@ -4495,12 +4495,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+840], r9
 	mov QWORD PTR [rdi+848], r10
 	mov QWORD PTR [rdi+856], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+288]
 	mov rax, QWORD PTR [rdi+736]
 	mul rcx
@@ -4754,12 +4754,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+744], r13
 	mov QWORD PTR [rdi+752], r8
 	mov QWORD PTR [rdi+760], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+928]
 	mov rax, QWORD PTR [rdi+736]
 	mul rcx
@@ -5013,12 +5013,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+712], r13
 	mov QWORD PTR [rdi+720], r8
 	mov QWORD PTR [rdi+728], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+896]
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
@@ -5301,12 +5301,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+712], r9
 	mov QWORD PTR [rdi+720], r10
 	mov QWORD PTR [rdi+728], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+736]
 	mov rax, QWORD PTR [rdi+800]
 	mul rcx
@@ -5560,12 +5560,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+744], r13
 	mov QWORD PTR [rdi+752], r8
 	mov QWORD PTR [rdi+760], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+832]
 	mov rax, QWORD PTR [rdi+768]
 	mul rcx
@@ -5823,7 +5823,7 @@ vg_secp256k1_mul:
 	mov r9, QWORD PTR [rdi+840]
 	mov r10, QWORD PTR [rdi+848]
 	mov r11, QWORD PTR [rdi+856]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+736]
 	adc r9, QWORD PTR [rdi+744]
 	adc r10, QWORD PTR [rdi+752]
@@ -5846,12 +5846,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+744], r9
 	mov QWORD PTR [rdi+752], r10
 	mov QWORD PTR [rdi+760], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+800]
 	mov rax, QWORD PTR [rdi+896]
 	mul rcx
@@ -6105,12 +6105,12 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+808], r13
 	mov QWORD PTR [rdi+816], r8
 	mov QWORD PTR [rdi+824], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+768]
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
@@ -6368,7 +6368,7 @@ vg_secp256k1_mul:
 	mov r9, QWORD PTR [rdi+776]
 	mov r10, QWORD PTR [rdi+784]
 	mov r11, QWORD PTR [rdi+792]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+800]
 	adc r9, QWORD PTR [rdi+808]
 	adc r10, QWORD PTR [rdi+816]

@@ -105,7 +105,7 @@ vg_brainpoolp384r1_check_point:
 	mov r11, QWORD PTR [rdi+2104]
 	mov r12, QWORD PTR [rdi+2112]
 	mov r13, QWORD PTR [rdi+2120]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+2032]
 	adc r9, QWORD PTR [rdi+2040]
 	adc r10, QWORD PTR [rdi+2048]
@@ -144,7 +144,7 @@ vg_brainpoolp384r1_check_point:
 	mov r11, QWORD PTR [rdi+1912]
 	mov r12, QWORD PTR [rdi+1920]
 	mov r13, QWORD PTR [rdi+1928]
-	mov r14d, 0
+	xor r14d, r14d
 	add r8, QWORD PTR [rdi+1984]
 	adc r9, QWORD PTR [rdi+1992]
 	adc r10, QWORD PTR [rdi+2000]

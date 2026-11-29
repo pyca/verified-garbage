@@ -264,7 +264,7 @@ vg_p384_jac_add_affine_adx:
 	sbb r11, 0
 	mov r12, rdx
 	sbb r12, 0
-	mov r8d, 0
+	xor r8d, r8d
 	add r13, QWORD PTR [rdi+1168]
 	adc r14, QWORD PTR [rdi+1176]
 	adc r15, QWORD PTR [rdi+1184]

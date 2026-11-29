@@ -1376,7 +1376,7 @@ vg_p256_jac_add_tail_adx:
 	mov r9, QWORD PTR [rdi+520]
 	mov r10, QWORD PTR [rdi+528]
 	mov r11, QWORD PTR [rdi+536]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+800]
 	adc r9, QWORD PTR [rdi+808]
 	adc r10, QWORD PTR [rdi+816]
@@ -1552,7 +1552,7 @@ vg_p256_jac_add_tail_adx:
 	mov r9, r9
 	mov r10, r10
 	mov r11, r11
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+896]
 	adc r9, QWORD PTR [rdi+904]
 	adc r10, QWORD PTR [rdi+912]

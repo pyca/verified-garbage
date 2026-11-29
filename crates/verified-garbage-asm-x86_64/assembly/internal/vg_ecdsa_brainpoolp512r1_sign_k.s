@@ -56,7 +56,7 @@ vg_ecdsa_brainpoolp512r1_sign_k:
 	mov r13, QWORD PTR [rdi+2344]
 	mov r14, QWORD PTR [rdi+2352]
 	mov r15, QWORD PTR [rdi+2360]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+256]
 	adc r9, QWORD PTR [rdi+264]
 	adc r10, QWORD PTR [rdi+272]
@@ -208,7 +208,7 @@ vg_ecdsa_brainpoolp512r1_sign_k:
 	mov r13, QWORD PTR [rdi+2728]
 	mov r14, QWORD PTR [rdi+2736]
 	mov r15, QWORD PTR [rdi+2744]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+2624]
 	adc r9, QWORD PTR [rdi+2632]
 	adc r10, QWORD PTR [rdi+2640]

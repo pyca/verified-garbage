@@ -32,6 +32,17 @@ theorem movRcx_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   simp only [RegUpd.gpr_setReg, hr, ite_false]
 
+/-- `xor r32, r32`. -/
+theorem xorzero_ok (s : State) (t : Reg) :
+    WP isa (.block [.alu32 .xor t (.reg t)]) s fun s' => s'.gpr t = 0 ∧ Keeps [t] s s' := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu32, readSrc32, Option.bind_some,
+    State.setReg32, Option.some.injEq, exists_eq_left']
+  refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
+  · simp only [RegUpd.gpr_setReg_self, BitVec.xor_self]; rfl
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp only [RegUpd.gpr_setReg_of_ne _ _ hr, RegUpd.gpr_arithFlags]
+
 /-- A row, with the carry word cleared first. -/
 theorem mulRow_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {ts : List Reg}
     {d : Nat} (hd : d + 8 * ts.length ≤ size) (hf : Fresh ts) :
@@ -40,14 +51,7 @@ theorem mulRow_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
         regsVal s ts + (s.gpr .rcx).toNat * wordsVal s.mem base d ts.length ∧
       Keeps (.rbp :: .rax :: .rdx :: ts) s s' := by
   rw [mulRow, ← List.singleton_append, WP.block_append_iff]
-  refine WP.mono (show WP isa (.block [.mov32 .rbp (.imm 0)]) s
-      (fun s₁ => s₁.gpr .rbp = 0 ∧ Keeps [.rbp] s s₁) by
-    apply WP.of_runBlock
-    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, Option.map_some,
-      State.setReg32, RegUpd.gpr_setReg, ite_true, Option.some.injEq, exists_eq_left']
-    refine ⟨rfl, fun r hr => ?_, rfl, rfl, rfl⟩
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    simp only [RegUpd.gpr_setReg, hr, ite_false]) fun s₁ ⟨b₁, k₁⟩ => ?_
+  refine WP.mono (xorzero_ok s .rbp) fun s₁ ⟨b₁, k₁⟩ => ?_
   refine WP.mono (mulSteps_ok ts (hs.of_keeps k₁ (by decide)) hd hf) fun s₂ ⟨e₂, k₂⟩ => ?_
   have hR : regsVal s₁ ts = regsVal s ts := regsVal_congr fun q hq => k₁.1 q (by
     simp only [List.mem_cons, List.not_mem_nil, or_false]; exact (hf.2 q hq).2.2.2.1)

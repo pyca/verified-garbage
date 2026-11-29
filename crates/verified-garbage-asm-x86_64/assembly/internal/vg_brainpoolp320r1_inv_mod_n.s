@@ -37,14 +37,14 @@ vg_brainpoolp320r1_inv_mod_n:
 	mov QWORD PTR [rdi+2928], rax
 	mov r8d, 0
 	mov QWORD PTR [rdi+2936], r8
-	mov r8d, 0
+	xor r8d, r8d
 	mov QWORD PTR [rdi+2944], r8
 	mov QWORD PTR [rdi+2952], r8
 	mov QWORD PTR [rdi+2960], r8
 	mov QWORD PTR [rdi+2968], r8
 	mov QWORD PTR [rdi+2976], r8
 	mov QWORD PTR [rdi+2984], r8
-	mov r8d, 0
+	xor r8d, r8d
 	mov QWORD PTR [rdi+2992], r8
 	mov QWORD PTR [rdi+3000], r8
 	mov QWORD PTR [rdi+3008], r8
@@ -352,7 +352,7 @@ vg_brainpoolp320r1_inv_mod_n:
 	sub rax, r8
 	mov r8, rax
 	mov QWORD PTR [rdi+3184], r8
-	mov ebp, 0
+	xor ebp, ebp
 	mov r8, QWORD PTR [rdi+3136]
 	mov rax, QWORD PTR [rdi+104]
 	mul rcx
@@ -428,7 +428,7 @@ vg_brainpoolp320r1_inv_mod_n:
 	sub rax, r8
 	mov r8, rax
 	mov QWORD PTR [rdi+3184], r8
-	mov ebp, 0
+	xor ebp, ebp
 	mov r8, QWORD PTR [rdi+3136]
 	mov rax, QWORD PTR [rdi+104]
 	mul rcx

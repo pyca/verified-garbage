@@ -254,12 +254,12 @@ vg_ecdsa_p192_verify:
 	mov rax, QWORD PTR [rdi+1472]
 	and rax, rdx
 	mov QWORD PTR [rdi+1472], rax
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+1024]
 	mov rax, QWORD PTR [rdi+384]
 	mul rcx
@@ -524,12 +524,12 @@ vg_ecdsa_p192_verify:
 	mov rax, 0
 	mov QWORD PTR [rdi+1048], rax
 	call {vg_inv4_mod_n}
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+1088]
 	mov rax, QWORD PTR [rdi+384]
 	mul rcx
@@ -783,12 +783,12 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+1352], r13
 	mov QWORD PTR [rdi+1360], r8
 	mov QWORD PTR [rdi+1368], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+1056]
 	mov rax, QWORD PTR [rdi+384]
 	mul rcx
@@ -1042,12 +1042,12 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+1320], r13
 	mov QWORD PTR [rdi+1328], r8
 	mov QWORD PTR [rdi+1336], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+1344]
 	mov rax, QWORD PTR [rdi+992]
 	mul rcx
@@ -1301,12 +1301,12 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+1384], r13
 	mov QWORD PTR [rdi+1392], r8
 	mov QWORD PTR [rdi+1400], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+1312]
 	mov rax, QWORD PTR [rdi+992]
 	mul rcx
@@ -1560,12 +1560,12 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+1416], r13
 	mov QWORD PTR [rdi+1424], r8
 	mov QWORD PTR [rdi+1432], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+1376]
 	mov rax, QWORD PTR [rdi+192]
 	mul rcx
@@ -1819,12 +1819,12 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+1160], r13
 	mov QWORD PTR [rdi+1168], r8
 	mov QWORD PTR [rdi+1176], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+1408]
 	mov rax, QWORD PTR [rdi+192]
 	mul rcx
@@ -2184,14 +2184,14 @@ vg_ecdsa_p192_verify:
 	mov rax, QWORD PTR [rdi+1464]
 	mov QWORD PTR [rdi+568], rax
 	call {vg_p192_mul}
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+1376]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+512]
 	mul rcx
 	add rax, rbp
@@ -2237,7 +2237,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+1384]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+512]
 	mul rcx
 	add rax, rbp
@@ -2283,7 +2283,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+1392]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+512]
 	mul rcx
 	add rax, rbp
@@ -2329,7 +2329,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+1400]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+512]
 	mul rcx
 	add rax, rbp
@@ -2391,14 +2391,14 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+808], r13
 	mov QWORD PTR [rdi+816], r8
 	mov QWORD PTR [rdi+824], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+1408]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+544]
 	mul rcx
 	add rax, rbp
@@ -2444,7 +2444,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+1416]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+544]
 	mul rcx
 	add rax, rbp
@@ -2490,7 +2490,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+1424]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+544]
 	mul rcx
 	add rax, rbp
@@ -2536,7 +2536,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+1432]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+544]
 	mul rcx
 	add rax, rbp
@@ -2598,14 +2598,14 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+840], r13
 	mov QWORD PTR [rdi+848], r8
 	mov QWORD PTR [rdi+856], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+1248]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+576]
 	mul rcx
 	add rax, rbp
@@ -2651,7 +2651,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+1256]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+576]
 	mul rcx
 	add rax, rbp
@@ -2697,7 +2697,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+1264]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+576]
 	mul rcx
 	add rax, rbp
@@ -2743,7 +2743,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+1272]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+576]
 	mul rcx
 	add rax, rbp
@@ -2809,7 +2809,7 @@ vg_ecdsa_p192_verify:
 	mov r9, QWORD PTR [rdi+1384]
 	mov r10, QWORD PTR [rdi+1392]
 	mov r11, QWORD PTR [rdi+1400]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+1408]
 	adc r9, QWORD PTR [rdi+1416]
 	adc r10, QWORD PTR [rdi+1424]
@@ -2836,7 +2836,7 @@ vg_ecdsa_p192_verify:
 	mov r9, QWORD PTR [rdi+520]
 	mov r10, QWORD PTR [rdi+528]
 	mov r11, QWORD PTR [rdi+536]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+544]
 	adc r9, QWORD PTR [rdi+552]
 	adc r10, QWORD PTR [rdi+560]
@@ -2859,14 +2859,14 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+936], r9
 	mov QWORD PTR [rdi+944], r10
 	mov QWORD PTR [rdi+952], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+896]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -2912,7 +2912,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+904]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -2958,7 +2958,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+912]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -3004,7 +3004,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+920]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -3070,7 +3070,7 @@ vg_ecdsa_p192_verify:
 	mov r9, QWORD PTR [rdi+808]
 	mov r10, QWORD PTR [rdi+816]
 	mov r11, QWORD PTR [rdi+824]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+832]
 	adc r9, QWORD PTR [rdi+840]
 	adc r10, QWORD PTR [rdi+848]
@@ -3126,7 +3126,7 @@ vg_ecdsa_p192_verify:
 	mov r9, QWORD PTR [rdi+1384]
 	mov r10, QWORD PTR [rdi+1392]
 	mov r11, QWORD PTR [rdi+1400]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+1248]
 	adc r9, QWORD PTR [rdi+1256]
 	adc r10, QWORD PTR [rdi+1264]
@@ -3153,7 +3153,7 @@ vg_ecdsa_p192_verify:
 	mov r9, QWORD PTR [rdi+520]
 	mov r10, QWORD PTR [rdi+528]
 	mov r11, QWORD PTR [rdi+536]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+576]
 	adc r9, QWORD PTR [rdi+584]
 	adc r10, QWORD PTR [rdi+592]
@@ -3176,14 +3176,14 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+968], r9
 	mov QWORD PTR [rdi+976], r10
 	mov QWORD PTR [rdi+984], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+928]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+960]
 	mul rcx
 	add rax, rbp
@@ -3229,7 +3229,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+936]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+960]
 	mul rcx
 	add rax, rbp
@@ -3275,7 +3275,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+944]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+960]
 	mul rcx
 	add rax, rbp
@@ -3321,7 +3321,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+952]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+960]
 	mul rcx
 	add rax, rbp
@@ -3387,7 +3387,7 @@ vg_ecdsa_p192_verify:
 	mov r9, QWORD PTR [rdi+808]
 	mov r10, QWORD PTR [rdi+816]
 	mov r11, QWORD PTR [rdi+824]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+864]
 	adc r9, QWORD PTR [rdi+872]
 	adc r10, QWORD PTR [rdi+880]
@@ -3443,7 +3443,7 @@ vg_ecdsa_p192_verify:
 	mov r9, QWORD PTR [rdi+1416]
 	mov r10, QWORD PTR [rdi+1424]
 	mov r11, QWORD PTR [rdi+1432]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+1248]
 	adc r9, QWORD PTR [rdi+1256]
 	adc r10, QWORD PTR [rdi+1264]
@@ -3470,7 +3470,7 @@ vg_ecdsa_p192_verify:
 	mov r9, QWORD PTR [rdi+552]
 	mov r10, QWORD PTR [rdi+560]
 	mov r11, QWORD PTR [rdi+568]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+576]
 	adc r9, QWORD PTR [rdi+584]
 	adc r10, QWORD PTR [rdi+592]
@@ -3493,14 +3493,14 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+616], r9
 	mov QWORD PTR [rdi+624], r10
 	mov QWORD PTR [rdi+632], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+960]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+608]
 	mul rcx
 	add rax, rbp
@@ -3546,7 +3546,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+968]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+608]
 	mul rcx
 	add rax, rbp
@@ -3592,7 +3592,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+976]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+608]
 	mul rcx
 	add rax, rbp
@@ -3638,7 +3638,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+984]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+608]
 	mul rcx
 	add rax, rbp
@@ -3704,7 +3704,7 @@ vg_ecdsa_p192_verify:
 	mov r9, QWORD PTR [rdi+840]
 	mov r10, QWORD PTR [rdi+848]
 	mov r11, QWORD PTR [rdi+856]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+864]
 	adc r9, QWORD PTR [rdi+872]
 	adc r10, QWORD PTR [rdi+880]
@@ -3756,14 +3756,14 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+968], r9
 	mov QWORD PTR [rdi+976], r10
 	mov QWORD PTR [rdi+984], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+256]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -3809,7 +3809,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+264]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -3855,7 +3855,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+272]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -3901,7 +3901,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+280]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -3963,14 +3963,14 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+680], r13
 	mov QWORD PTR [rdi+688], r8
 	mov QWORD PTR [rdi+696], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+288]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
 	add rax, rbp
@@ -4016,7 +4016,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+296]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
 	add rax, rbp
@@ -4062,7 +4062,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+304]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
 	add rax, rbp
@@ -4108,7 +4108,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+312]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
 	add rax, rbp
@@ -4174,7 +4174,7 @@ vg_ecdsa_p192_verify:
 	mov r9, QWORD PTR [rdi+616]
 	mov r10, QWORD PTR [rdi+624]
 	mov r11, QWORD PTR [rdi+632]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+672]
 	adc r9, QWORD PTR [rdi+680]
 	adc r10, QWORD PTR [rdi+688]
@@ -4230,7 +4230,7 @@ vg_ecdsa_p192_verify:
 	mov r9, QWORD PTR [rdi+840]
 	mov r10, QWORD PTR [rdi+848]
 	mov r11, QWORD PTR [rdi+856]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+672]
 	adc r9, QWORD PTR [rdi+680]
 	adc r10, QWORD PTR [rdi+688]
@@ -4253,14 +4253,14 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+680], r9
 	mov QWORD PTR [rdi+688], r10
 	mov QWORD PTR [rdi+696], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+608]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+672]
 	mul rcx
 	add rax, rbp
@@ -4306,7 +4306,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+616]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+672]
 	mul rcx
 	add rax, rbp
@@ -4352,7 +4352,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+624]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+672]
 	mul rcx
 	add rax, rbp
@@ -4398,7 +4398,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+632]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+672]
 	mul rcx
 	add rax, rbp
@@ -4464,7 +4464,7 @@ vg_ecdsa_p192_verify:
 	mov r9, QWORD PTR [rdi+808]
 	mov r10, QWORD PTR [rdi+816]
 	mov r11, QWORD PTR [rdi+824]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+800]
 	adc r9, QWORD PTR [rdi+808]
 	adc r10, QWORD PTR [rdi+816]
@@ -4491,7 +4491,7 @@ vg_ecdsa_p192_verify:
 	mov r9, QWORD PTR [rdi+840]
 	mov r10, QWORD PTR [rdi+848]
 	mov r11, QWORD PTR [rdi+856]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+800]
 	adc r9, QWORD PTR [rdi+808]
 	adc r10, QWORD PTR [rdi+816]
@@ -4514,14 +4514,14 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+840], r9
 	mov QWORD PTR [rdi+848], r10
 	mov QWORD PTR [rdi+856], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+256]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
 	add rax, rbp
@@ -4567,7 +4567,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+264]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
 	add rax, rbp
@@ -4613,7 +4613,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+272]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
 	add rax, rbp
@@ -4659,7 +4659,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+280]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
 	add rax, rbp
@@ -4721,14 +4721,14 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+872], r13
 	mov QWORD PTR [rdi+880], r8
 	mov QWORD PTR [rdi+888], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+288]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -4774,7 +4774,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+296]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -4820,7 +4820,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+304]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -4866,7 +4866,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+312]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -4932,7 +4932,7 @@ vg_ecdsa_p192_verify:
 	mov r9, QWORD PTR [rdi+840]
 	mov r10, QWORD PTR [rdi+848]
 	mov r11, QWORD PTR [rdi+856]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+864]
 	adc r9, QWORD PTR [rdi+872]
 	adc r10, QWORD PTR [rdi+880]
@@ -4984,14 +4984,14 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+872], r9
 	mov QWORD PTR [rdi+880], r10
 	mov QWORD PTR [rdi+888], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+256]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
 	add rax, rbp
@@ -5037,7 +5037,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+264]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
 	add rax, rbp
@@ -5083,7 +5083,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+272]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
 	add rax, rbp
@@ -5129,7 +5129,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+280]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+864]
 	mul rcx
 	add rax, rbp
@@ -5195,7 +5195,7 @@ vg_ecdsa_p192_verify:
 	mov r9, QWORD PTR [rdi+936]
 	mov r10, QWORD PTR [rdi+944]
 	mov r11, QWORD PTR [rdi+952]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+864]
 	adc r9, QWORD PTR [rdi+872]
 	adc r10, QWORD PTR [rdi+880]
@@ -5218,14 +5218,14 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+936], r9
 	mov QWORD PTR [rdi+944], r10
 	mov QWORD PTR [rdi+952], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+832]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -5271,7 +5271,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+840]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -5317,7 +5317,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+848]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -5363,7 +5363,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+856]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -5429,7 +5429,7 @@ vg_ecdsa_p192_verify:
 	mov r9, QWORD PTR [rdi+648]
 	mov r10, QWORD PTR [rdi+656]
 	mov r11, QWORD PTR [rdi+664]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+800]
 	adc r9, QWORD PTR [rdi+808]
 	adc r10, QWORD PTR [rdi+816]
@@ -5452,14 +5452,14 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+648], r9
 	mov QWORD PTR [rdi+656], r10
 	mov QWORD PTR [rdi+664], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+960]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -5505,7 +5505,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+968]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -5551,7 +5551,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+976]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -5597,7 +5597,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+984]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+928]
 	mul rcx
 	add rax, rbp
@@ -5659,14 +5659,14 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+808], r13
 	mov QWORD PTR [rdi+816], r8
 	mov QWORD PTR [rdi+824], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+896]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+608]
 	mul rcx
 	add rax, rbp
@@ -5712,7 +5712,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+904]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+608]
 	mul rcx
 	add rax, rbp
@@ -5758,7 +5758,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+912]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+608]
 	mul rcx
 	add rax, rbp
@@ -5804,7 +5804,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+920]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+608]
 	mul rcx
 	add rax, rbp
@@ -5895,14 +5895,14 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+616], r9
 	mov QWORD PTR [rdi+624], r10
 	mov QWORD PTR [rdi+632], r11
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+896]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add rax, rbp
@@ -5948,7 +5948,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+904]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add rax, rbp
@@ -5994,7 +5994,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+912]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add rax, rbp
@@ -6040,7 +6040,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+920]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+832]
 	mul rcx
 	add rax, rbp
@@ -6102,14 +6102,14 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+808], r13
 	mov QWORD PTR [rdi+816], r8
 	mov QWORD PTR [rdi+824], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+960]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+672]
 	mul rcx
 	add rax, rbp
@@ -6155,7 +6155,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+968]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+672]
 	mul rcx
 	add rax, rbp
@@ -6201,7 +6201,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+976]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+672]
 	mul rcx
 	add rax, rbp
@@ -6247,7 +6247,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+984]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+672]
 	mul rcx
 	add rax, rbp
@@ -6313,7 +6313,7 @@ vg_ecdsa_p192_verify:
 	mov r9, QWORD PTR [rdi+680]
 	mov r10, QWORD PTR [rdi+688]
 	mov r11, QWORD PTR [rdi+696]
-	mov r12d, 0
+	xor r12d, r12d
 	add r8, QWORD PTR [rdi+800]
 	adc r9, QWORD PTR [rdi+808]
 	adc r10, QWORD PTR [rdi+816]
@@ -6379,14 +6379,14 @@ vg_ecdsa_p192_verify:
 	mov rax, 0
 	mov QWORD PTR [rdi+1048], rax
 	call {vg_inv4_mod_p}
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+512]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+992]
 	mul rcx
 	add rax, rbp
@@ -6432,7 +6432,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+520]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+992]
 	mul rcx
 	add rax, rbp
@@ -6478,7 +6478,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+528]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+992]
 	mul rcx
 	add rax, rbp
@@ -6524,7 +6524,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+536]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+992]
 	mul rcx
 	add rax, rbp
@@ -6586,14 +6586,14 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+1160], r13
 	mov QWORD PTR [rdi+1168], r8
 	mov QWORD PTR [rdi+1176], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+1152]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
 	mul rcx
 	add rax, rbp
@@ -6639,7 +6639,7 @@ vg_ecdsa_p192_verify:
 	adc r13, 0
 	mov r8d, 0
 	mov rcx, QWORD PTR [rdi+1160]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
 	mul rcx
 	add rax, rbp
@@ -6685,7 +6685,7 @@ vg_ecdsa_p192_verify:
 	adc r8, 0
 	mov r9d, 0
 	mov rcx, QWORD PTR [rdi+1168]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
 	mul rcx
 	add rax, rbp
@@ -6731,7 +6731,7 @@ vg_ecdsa_p192_verify:
 	adc r9, 0
 	mov r10d, 0
 	mov rcx, QWORD PTR [rdi+1176]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
 	mul rcx
 	add rax, rbp
@@ -6793,12 +6793,12 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+1192], r13
 	mov QWORD PTR [rdi+1200], r8
 	mov QWORD PTR [rdi+1208], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+1184]
 	mov rax, QWORD PTR [rdi+384]
 	mul rcx

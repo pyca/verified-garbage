@@ -33,9 +33,9 @@ vg_ec_p521_public_key:
 	mov rax, 0
 	mov QWORD PTR [rdi+2288], rax
 	call {vg_inv9_mod_p}
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2152]
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
@@ -43,7 +43,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4024], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2160]
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
@@ -57,7 +57,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4032], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2168]
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
@@ -77,7 +77,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4040], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2176]
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
@@ -103,7 +103,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4048], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2184]
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
@@ -135,7 +135,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4056], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2192]
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
@@ -173,7 +173,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4064], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2200]
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
@@ -217,7 +217,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4072], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2208]
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
@@ -267,7 +267,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4080], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
@@ -329,7 +329,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4088], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1080]
 	mul rcx
@@ -385,7 +385,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4024], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1088]
 	mul rcx
@@ -435,7 +435,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4032], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1096]
 	mul rcx
@@ -479,7 +479,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4040], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1104]
 	mul rcx
@@ -517,7 +517,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4048], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1112]
 	mul rcx
@@ -549,7 +549,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4056], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1120]
 	mul rcx
@@ -575,7 +575,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4064], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1128]
 	mul rcx
@@ -595,7 +595,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4072], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1136]
 	mul rcx
@@ -609,9 +609,9 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4080], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov QWORD PTR [rdi+4088], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov r8, QWORD PTR [rdi+4024]
 	sub r8, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+2512], r8
@@ -697,9 +697,9 @@ vg_ec_p521_public_key:
 	and rdx, rax
 	xor rdx, r8
 	mov QWORD PTR [rdi+2576], rdx
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+352]
 	mov rax, QWORD PTR [rdi+2512]
 	mul rcx
@@ -707,7 +707,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4024], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+360]
 	mov rax, QWORD PTR [rdi+2512]
 	mul rcx
@@ -721,7 +721,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4032], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+368]
 	mov rax, QWORD PTR [rdi+2512]
 	mul rcx
@@ -741,7 +741,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4040], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+376]
 	mov rax, QWORD PTR [rdi+2512]
 	mul rcx
@@ -767,7 +767,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4048], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+384]
 	mov rax, QWORD PTR [rdi+2512]
 	mul rcx
@@ -799,7 +799,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4056], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+392]
 	mov rax, QWORD PTR [rdi+2512]
 	mul rcx
@@ -837,7 +837,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4064], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+400]
 	mov rax, QWORD PTR [rdi+2512]
 	mul rcx
@@ -881,7 +881,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4072], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+408]
 	mov rax, QWORD PTR [rdi+2512]
 	mul rcx
@@ -931,7 +931,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4080], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2512]
 	mul rcx
@@ -993,7 +993,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4088], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2520]
 	mul rcx
@@ -1049,7 +1049,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4024], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2528]
 	mul rcx
@@ -1099,7 +1099,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4032], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2536]
 	mul rcx
@@ -1143,7 +1143,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4040], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2544]
 	mul rcx
@@ -1181,7 +1181,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4048], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2552]
 	mul rcx
@@ -1213,7 +1213,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4056], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2560]
 	mul rcx
@@ -1239,7 +1239,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4064], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2568]
 	mul rcx
@@ -1259,7 +1259,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4072], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2576]
 	mul rcx
@@ -1273,9 +1273,9 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4080], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov QWORD PTR [rdi+4088], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov r8, QWORD PTR [rdi+4024]
 	sub r8, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+2584], r8
@@ -1361,9 +1361,9 @@ vg_ec_p521_public_key:
 	and rdx, rax
 	xor rdx, r8
 	mov QWORD PTR [rdi+2648], rdx
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2152]
 	mov rax, QWORD PTR [rdi+1144]
 	mul rcx
@@ -1371,7 +1371,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4024], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2160]
 	mov rax, QWORD PTR [rdi+1144]
 	mul rcx
@@ -1385,7 +1385,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4032], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2168]
 	mov rax, QWORD PTR [rdi+1144]
 	mul rcx
@@ -1405,7 +1405,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4040], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2176]
 	mov rax, QWORD PTR [rdi+1144]
 	mul rcx
@@ -1431,7 +1431,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4048], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2184]
 	mov rax, QWORD PTR [rdi+1144]
 	mul rcx
@@ -1463,7 +1463,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4056], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2192]
 	mov rax, QWORD PTR [rdi+1144]
 	mul rcx
@@ -1501,7 +1501,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4064], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2200]
 	mov rax, QWORD PTR [rdi+1144]
 	mul rcx
@@ -1545,7 +1545,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4072], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2208]
 	mov rax, QWORD PTR [rdi+1144]
 	mul rcx
@@ -1595,7 +1595,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4080], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1144]
 	mul rcx
@@ -1657,7 +1657,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4088], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1152]
 	mul rcx
@@ -1713,7 +1713,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4024], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1160]
 	mul rcx
@@ -1763,7 +1763,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4032], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1168]
 	mul rcx
@@ -1807,7 +1807,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4040], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1176]
 	mul rcx
@@ -1845,7 +1845,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4048], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1184]
 	mul rcx
@@ -1877,7 +1877,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4056], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1192]
 	mul rcx
@@ -1903,7 +1903,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4064], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1200]
 	mul rcx
@@ -1923,7 +1923,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4072], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1208]
 	mul rcx
@@ -1937,9 +1937,9 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4080], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov QWORD PTR [rdi+4088], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov r8, QWORD PTR [rdi+4024]
 	sub r8, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+2800], r8
@@ -2025,9 +2025,9 @@ vg_ec_p521_public_key:
 	and rdx, rax
 	xor rdx, r8
 	mov QWORD PTR [rdi+2864], rdx
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+352]
 	mov rax, QWORD PTR [rdi+2800]
 	mul rcx
@@ -2035,7 +2035,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4024], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+360]
 	mov rax, QWORD PTR [rdi+2800]
 	mul rcx
@@ -2049,7 +2049,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4032], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+368]
 	mov rax, QWORD PTR [rdi+2800]
 	mul rcx
@@ -2069,7 +2069,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4040], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+376]
 	mov rax, QWORD PTR [rdi+2800]
 	mul rcx
@@ -2095,7 +2095,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4048], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+384]
 	mov rax, QWORD PTR [rdi+2800]
 	mul rcx
@@ -2127,7 +2127,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4056], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+392]
 	mov rax, QWORD PTR [rdi+2800]
 	mul rcx
@@ -2165,7 +2165,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4064], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+400]
 	mov rax, QWORD PTR [rdi+2800]
 	mul rcx
@@ -2209,7 +2209,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4072], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+408]
 	mov rax, QWORD PTR [rdi+2800]
 	mul rcx
@@ -2259,7 +2259,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4080], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2800]
 	mul rcx
@@ -2321,7 +2321,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4088], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2808]
 	mul rcx
@@ -2377,7 +2377,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4024], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2816]
 	mul rcx
@@ -2427,7 +2427,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4032], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2824]
 	mul rcx
@@ -2471,7 +2471,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4040], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2832]
 	mul rcx
@@ -2509,7 +2509,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4048], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2840]
 	mul rcx
@@ -2541,7 +2541,7 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4056], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2848]
 	mul rcx
@@ -2567,7 +2567,7 @@ vg_ec_p521_public_key:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4064], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2856]
 	mul rcx
@@ -2587,7 +2587,7 @@ vg_ec_p521_public_key:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4072], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2864]
 	mul rcx
@@ -2601,9 +2601,9 @@ vg_ec_p521_public_key:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4080], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov QWORD PTR [rdi+4088], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov r8, QWORD PTR [rdi+4024]
 	sub r8, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+3160], r8

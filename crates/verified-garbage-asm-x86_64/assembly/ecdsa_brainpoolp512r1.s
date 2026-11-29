@@ -1267,7 +1267,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1128]
 	mov r14, QWORD PTR [rdi+1136]
 	mov r15, QWORD PTR [rdi+1144]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+256]
 	adc r9, QWORD PTR [rdi+264]
 	adc r10, QWORD PTR [rdi+272]
@@ -1332,7 +1332,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1384]
 	mov r14, QWORD PTR [rdi+1392]
 	mov r15, QWORD PTR [rdi+1400]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+1600]
 	adc r9, QWORD PTR [rdi+1608]
 	adc r10, QWORD PTR [rdi+1616]
@@ -1501,7 +1501,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1768]
 	mov r14, QWORD PTR [rdi+1776]
 	mov r15, QWORD PTR [rdi+1784]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+1728]
 	adc r9, QWORD PTR [rdi+1736]
 	adc r10, QWORD PTR [rdi+1744]
@@ -1564,7 +1564,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1576]
 	mov r14, QWORD PTR [rdi+1584]
 	mov r15, QWORD PTR [rdi+1592]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+1536]
 	adc r9, QWORD PTR [rdi+1544]
 	adc r10, QWORD PTR [rdi+1552]
@@ -1615,7 +1615,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1896]
 	mov r14, QWORD PTR [rdi+1904]
 	mov r15, QWORD PTR [rdi+1912]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+1536]
 	adc r9, QWORD PTR [rdi+1544]
 	adc r10, QWORD PTR [rdi+1552]
@@ -1666,7 +1666,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1832]
 	mov r14, QWORD PTR [rdi+1840]
 	mov r15, QWORD PTR [rdi+1848]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+1856]
 	adc r9, QWORD PTR [rdi+1864]
 	adc r10, QWORD PTR [rdi+1872]
@@ -1721,7 +1721,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1320]
 	mov r14, QWORD PTR [rdi+1328]
 	mov r15, QWORD PTR [rdi+1336]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+1280]
 	adc r9, QWORD PTR [rdi+1288]
 	adc r10, QWORD PTR [rdi+1296]
@@ -1951,7 +1951,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1704]
 	mov r14, QWORD PTR [rdi+1712]
 	mov r15, QWORD PTR [rdi+1720]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+1664]
 	adc r9, QWORD PTR [rdi+1672]
 	adc r10, QWORD PTR [rdi+1680]
@@ -2002,7 +2002,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1704]
 	mov r14, QWORD PTR [rdi+1712]
 	mov r15, QWORD PTR [rdi+1720]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+1664]
 	adc r9, QWORD PTR [rdi+1672]
 	adc r10, QWORD PTR [rdi+1680]
@@ -2053,7 +2053,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1704]
 	mov r14, QWORD PTR [rdi+1712]
 	mov r15, QWORD PTR [rdi+1720]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+1664]
 	adc r9, QWORD PTR [rdi+1672]
 	adc r10, QWORD PTR [rdi+1680]
@@ -2173,7 +2173,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1192]
 	mov r14, QWORD PTR [rdi+1200]
 	mov r15, QWORD PTR [rdi+1208]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+1600]
 	adc r9, QWORD PTR [rdi+1608]
 	adc r10, QWORD PTR [rdi+1616]
@@ -2342,7 +2342,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1768]
 	mov r14, QWORD PTR [rdi+1776]
 	mov r15, QWORD PTR [rdi+1784]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+1728]
 	adc r9, QWORD PTR [rdi+1736]
 	adc r10, QWORD PTR [rdi+1744]
@@ -2405,7 +2405,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1576]
 	mov r14, QWORD PTR [rdi+1584]
 	mov r15, QWORD PTR [rdi+1592]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+1536]
 	adc r9, QWORD PTR [rdi+1544]
 	adc r10, QWORD PTR [rdi+1552]
@@ -2456,7 +2456,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1896]
 	mov r14, QWORD PTR [rdi+1904]
 	mov r15, QWORD PTR [rdi+1912]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+1536]
 	adc r9, QWORD PTR [rdi+1544]
 	adc r10, QWORD PTR [rdi+1552]
@@ -2507,7 +2507,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1832]
 	mov r14, QWORD PTR [rdi+1840]
 	mov r15, QWORD PTR [rdi+1848]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+1856]
 	adc r9, QWORD PTR [rdi+1864]
 	adc r10, QWORD PTR [rdi+1872]
@@ -2562,7 +2562,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1512]
 	mov r14, QWORD PTR [rdi+1520]
 	mov r15, QWORD PTR [rdi+1528]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+1472]
 	adc r9, QWORD PTR [rdi+1480]
 	adc r10, QWORD PTR [rdi+1488]
@@ -2792,7 +2792,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1704]
 	mov r14, QWORD PTR [rdi+1712]
 	mov r15, QWORD PTR [rdi+1720]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+1664]
 	adc r9, QWORD PTR [rdi+1672]
 	adc r10, QWORD PTR [rdi+1680]
@@ -2843,7 +2843,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1704]
 	mov r14, QWORD PTR [rdi+1712]
 	mov r15, QWORD PTR [rdi+1720]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+1664]
 	adc r9, QWORD PTR [rdi+1672]
 	adc r10, QWORD PTR [rdi+1680]
@@ -2894,7 +2894,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1704]
 	mov r14, QWORD PTR [rdi+1712]
 	mov r15, QWORD PTR [rdi+1720]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+1664]
 	adc r9, QWORD PTR [rdi+1672]
 	adc r10, QWORD PTR [rdi+1680]
@@ -3017,7 +3017,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, QWORD PTR [rdi+1448]
 	mov r14, QWORD PTR [rdi+1456]
 	mov r15, QWORD PTR [rdi+1464]
-	mov ecx, 0
+	xor ecx, ecx
 	add r8, QWORD PTR [rdi+256]
 	adc r9, QWORD PTR [rdi+264]
 	adc r10, QWORD PTR [rdi+272]

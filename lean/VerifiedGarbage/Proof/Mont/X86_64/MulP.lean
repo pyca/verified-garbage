@@ -611,7 +611,7 @@ theorem addR_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M
   refine WP.mono (loads_ok (low M.n) hs (a := a) (by omega_arith) hf) fun s₁ ⟨e₁, k₁⟩ => ?_
   have hs₁ := hs.of_keeps k₁ (fun h => (hf.2 _ h).2.2.2.2 rfl)
   rw [WP.block_append_iff]
-  refine WP.mono (mov32zero_ok s₁ (top M.n)) fun s₂ ⟨z₂, _, k₂⟩ => ?_
+  refine WP.mono (xorzero_ok s₁ (top M.n)) fun s₂ ⟨z₂, k₂⟩ => ?_
   have hs₂ := hs₁.of_keeps k₂ (by simp [Ne.symm htop'])
   rw [WP.block_append_iff, hts]
   refine WP.mono (chainAdd_ok hs₂ (b := b) (by rw [← hts]; omega_arith) (hts ▸ hf))
@@ -951,7 +951,7 @@ theorem pTerms_ok (c : Nat) {size : Nat} : ∀ (ts : List (Nat × Option Nat)) {
 /-- A column's end: its low word stored at `t` and cleared. -/
 theorem pEnd_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (c : Nat) {t : Nat}
     (ht : t + 8 ≤ size) :
-    WP isa (.block [.store (sc t) (pAcc c 0), .mov32 (pAcc c 0) (.imm 0)]) s fun s' =>
+    WP isa (.block [.store (sc t) (pAcc c 0), .alu32 .xor (pAcc c 0) (.reg (pAcc c 0))]) s fun s' =>
       s'.mem = s.mem.writeW (off base t) (s.gpr (pAcc c 0)) ∧
       regsVal s (pAccs c) = (s.gpr (pAcc c 0)).toNat + 2 ^ 64 * regsVal s' (pAccs (c + 1)) ∧
       KeepRegs [pAcc c 0] s s' := by
@@ -959,15 +959,15 @@ theorem pEnd_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (c
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hok
   obtain ⟨⟨h01, h02, -, -, -, -⟩, ⟨h12, -, -, -, -⟩, -, -⟩ := hok.1
   apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, store_sc hs ht, readSrc32,
-    Option.map_some, State.setReg32, Option.some.injEq, exists_eq_left']
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu32, store_sc hs ht, readSrc32,
+    Option.bind_some, State.setReg32, Option.some.injEq, exists_eq_left']
   refine ⟨rfl, ?_, ⟨fun r hr => ?_, rfl, rfl⟩⟩
   · rw [pAccs_succ]
-    simp only [pAccs, regsVal, RegUpd.gpr_setReg, ite_true, Ne.symm h01, Ne.symm h02, ite_false,
-      Nat.mul_zero, Nat.add_zero]
+    simp only [pAccs, regsVal, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, ite_true, Ne.symm h01,
+      Ne.symm h02, ite_false, Nat.mul_zero, Nat.add_zero, BitVec.xor_self]
     rfl
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    simp only [RegUpd.gpr_setReg, hr, ite_false]
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
 
 /-- Column `c`: its terms, and its low word stored at `[tmp + 8 (c mod 9)]`;
 the rest of the accumulator is the next column's. -/
@@ -1301,7 +1301,7 @@ theorem prodCols_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size
   rw [Nat.pow_mul, hn9] at hA
   rw [hn9] at ho hoT hoM hmo htmp hsep ⊢
   rw [prodCols, List.append_assoc, WP.block_append_iff,
-    show ([.mov32 .r9 (.imm 0), .mov32 .r10 (.imm 0), .mov32 .r11 (.imm 0)] : List Instr) =
+    show ([.alu32 .xor .r9 (.reg .r9), .alu32 .xor .r10 (.reg .r10), .alu32 .xor .r11 (.reg .r11)] : List Instr) =
       zeros [.r9, .r10, .r11] from rfl]
   refine WP.mono (zeros_ok s [.r9, .r10, .r11]) fun s₁ ⟨z₁, k₁⟩ => ?_
   have hs₁ := hs.of_keeps k₁ (by decide)

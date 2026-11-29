@@ -30,9 +30,9 @@ vg_ecdsa_p521_sign_k:
 	mov rax, 0
 	mov QWORD PTR [rdi+2288], rax
 	call {vg_inv9_mod_p}
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2152]
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
@@ -40,7 +40,7 @@ vg_ecdsa_p521_sign_k:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4024], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2160]
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
@@ -54,7 +54,7 @@ vg_ecdsa_p521_sign_k:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4032], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2168]
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
@@ -74,7 +74,7 @@ vg_ecdsa_p521_sign_k:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4040], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2176]
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
@@ -100,7 +100,7 @@ vg_ecdsa_p521_sign_k:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4048], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2184]
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
@@ -132,7 +132,7 @@ vg_ecdsa_p521_sign_k:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4056], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2192]
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
@@ -170,7 +170,7 @@ vg_ecdsa_p521_sign_k:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4064], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2200]
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
@@ -214,7 +214,7 @@ vg_ecdsa_p521_sign_k:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4072], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2208]
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
@@ -264,7 +264,7 @@ vg_ecdsa_p521_sign_k:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4080], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
@@ -326,7 +326,7 @@ vg_ecdsa_p521_sign_k:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4088], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1080]
 	mul rcx
@@ -382,7 +382,7 @@ vg_ecdsa_p521_sign_k:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4024], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1088]
 	mul rcx
@@ -432,7 +432,7 @@ vg_ecdsa_p521_sign_k:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4032], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1096]
 	mul rcx
@@ -476,7 +476,7 @@ vg_ecdsa_p521_sign_k:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4040], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1104]
 	mul rcx
@@ -514,7 +514,7 @@ vg_ecdsa_p521_sign_k:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4048], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1112]
 	mul rcx
@@ -546,7 +546,7 @@ vg_ecdsa_p521_sign_k:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4056], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1120]
 	mul rcx
@@ -572,7 +572,7 @@ vg_ecdsa_p521_sign_k:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4064], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1128]
 	mul rcx
@@ -592,7 +592,7 @@ vg_ecdsa_p521_sign_k:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4072], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+2216]
 	mov rax, QWORD PTR [rdi+1136]
 	mul rcx
@@ -606,9 +606,9 @@ vg_ecdsa_p521_sign_k:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4080], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov QWORD PTR [rdi+4088], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov r8, QWORD PTR [rdi+4024]
 	sub r8, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+2512], r8
@@ -694,9 +694,9 @@ vg_ecdsa_p521_sign_k:
 	and rdx, rax
 	xor rdx, r8
 	mov QWORD PTR [rdi+2576], rdx
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+352]
 	mov rax, QWORD PTR [rdi+2512]
 	mul rcx
@@ -704,7 +704,7 @@ vg_ecdsa_p521_sign_k:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4024], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+360]
 	mov rax, QWORD PTR [rdi+2512]
 	mul rcx
@@ -718,7 +718,7 @@ vg_ecdsa_p521_sign_k:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4032], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+368]
 	mov rax, QWORD PTR [rdi+2512]
 	mul rcx
@@ -738,7 +738,7 @@ vg_ecdsa_p521_sign_k:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4040], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+376]
 	mov rax, QWORD PTR [rdi+2512]
 	mul rcx
@@ -764,7 +764,7 @@ vg_ecdsa_p521_sign_k:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4048], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+384]
 	mov rax, QWORD PTR [rdi+2512]
 	mul rcx
@@ -796,7 +796,7 @@ vg_ecdsa_p521_sign_k:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4056], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+392]
 	mov rax, QWORD PTR [rdi+2512]
 	mul rcx
@@ -834,7 +834,7 @@ vg_ecdsa_p521_sign_k:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4064], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+400]
 	mov rax, QWORD PTR [rdi+2512]
 	mul rcx
@@ -878,7 +878,7 @@ vg_ecdsa_p521_sign_k:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4072], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+408]
 	mov rax, QWORD PTR [rdi+2512]
 	mul rcx
@@ -928,7 +928,7 @@ vg_ecdsa_p521_sign_k:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4080], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2512]
 	mul rcx
@@ -990,7 +990,7 @@ vg_ecdsa_p521_sign_k:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4088], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2520]
 	mul rcx
@@ -1046,7 +1046,7 @@ vg_ecdsa_p521_sign_k:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4024], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2528]
 	mul rcx
@@ -1096,7 +1096,7 @@ vg_ecdsa_p521_sign_k:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4032], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2536]
 	mul rcx
@@ -1140,7 +1140,7 @@ vg_ecdsa_p521_sign_k:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4040], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2544]
 	mul rcx
@@ -1178,7 +1178,7 @@ vg_ecdsa_p521_sign_k:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4048], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2552]
 	mul rcx
@@ -1210,7 +1210,7 @@ vg_ecdsa_p521_sign_k:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4056], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2560]
 	mul rcx
@@ -1236,7 +1236,7 @@ vg_ecdsa_p521_sign_k:
 	adc r9, rdx
 	adc r10, 0
 	mov QWORD PTR [rdi+4064], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2568]
 	mul rcx
@@ -1256,7 +1256,7 @@ vg_ecdsa_p521_sign_k:
 	adc r10, rdx
 	adc r11, 0
 	mov QWORD PTR [rdi+4072], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+416]
 	mov rax, QWORD PTR [rdi+2576]
 	mul rcx
@@ -1270,9 +1270,9 @@ vg_ecdsa_p521_sign_k:
 	adc r11, rdx
 	adc r9, 0
 	mov QWORD PTR [rdi+4080], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov QWORD PTR [rdi+4088], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov r8, QWORD PTR [rdi+4024]
 	sub r8, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+2584], r8

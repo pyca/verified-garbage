@@ -22,12 +22,12 @@ vg_p224_jac_add_cached:
 	or rdx, QWORD PTR [rdi+792]
 	test rdx, rdx
 	je 22f
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+576]
 	mov rax, QWORD PTR [rdi+768]
 	mul rcx
@@ -281,12 +281,12 @@ vg_p224_jac_add_cached:
 	mov QWORD PTR [rdi+680], r13
 	mov QWORD PTR [rdi+688], r8
 	mov QWORD PTR [rdi+696], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+576]
 	mov rax, QWORD PTR [rdi+576]
 	mul rcx
@@ -540,12 +540,12 @@ vg_p224_jac_add_cached:
 	mov QWORD PTR [rdi+808], r13
 	mov QWORD PTR [rdi+816], r8
 	mov QWORD PTR [rdi+824], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+512]
 	mov rax, QWORD PTR [rdi+5408]
 	mul rcx
@@ -799,12 +799,12 @@ vg_p224_jac_add_cached:
 	mov QWORD PTR [rdi+872], r13
 	mov QWORD PTR [rdi+880], r8
 	mov QWORD PTR [rdi+888], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+704]
 	mov rax, QWORD PTR [rdi+800]
 	mul rcx
@@ -1058,12 +1058,12 @@ vg_p224_jac_add_cached:
 	mov QWORD PTR [rdi+904], r13
 	mov QWORD PTR [rdi+912], r8
 	mov QWORD PTR [rdi+920], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+544]
 	mov rax, QWORD PTR [rdi+5440]
 	mul rcx
@@ -1317,12 +1317,12 @@ vg_p224_jac_add_cached:
 	mov QWORD PTR [rdi+936], r13
 	mov QWORD PTR [rdi+944], r8
 	mov QWORD PTR [rdi+952], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+736]
 	mov rax, QWORD PTR [rdi+576]
 	mul rcx
@@ -1576,12 +1576,12 @@ vg_p224_jac_add_cached:
 	mov QWORD PTR [rdi+968], r13
 	mov QWORD PTR [rdi+976], r8
 	mov QWORD PTR [rdi+984], r9
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
 	mov rcx, QWORD PTR [rdi+960]
 	mov rax, QWORD PTR [rdi+800]
 	mul rcx
