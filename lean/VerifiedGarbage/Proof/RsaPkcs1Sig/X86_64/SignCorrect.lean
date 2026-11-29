@@ -682,7 +682,7 @@ theorem callArgs_ok {s t : State} (hp : PreS s) (he : Env s t) :
 
 /-- The count and address of `EM`'s bytes, and the zero byte. -/
 theorem wipeHead_ok {s t : State} (hp : PreS s) (he : EnvC s t) :
-    WP isa (.block (([.mov .r11 (.mem (sp oK)), .mov32 .rdx (.imm 0)] : List Instr) ++ lea .r10 oEM)) t fun u =>
+    WP isa (.block (([.mov .r11 (.mem (sp oK)), .alu32 .xor .rdx (.reg .rdx)] : List Instr) ++ lea .r10 oEM)) t fun u =>
       Keep [.r11, .rdx, .r10] t u ∧ u.mem = t.mem ∧ u.gpr .r11 = BitVec.ofNat 64 (s.gpr .rcx).toNat ∧
       u.gpr .rdx = 0 ∧ u.gpr .r10 = off (fb s) oEM := by
   have hs := he.scr hp

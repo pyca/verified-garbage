@@ -23,7 +23,7 @@ vg_dsa_probable_prime_ifma:
 	cmp r8, 257
 	cmovb r12, rax
 	mov QWORD PTR [rdi+48], r12
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+56], rax
 	mov rax, r12
 	add rax, 2
@@ -77,12 +77,12 @@ vg_dsa_probable_prime_ifma:
 	mov QWORD PTR [rdi+160], rdx
 	mov QWORD PTR [rdi+184], r9
 	mov QWORD PTR [rdi+192], rcx
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+200], rax
 	mov r8, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 20:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -93,7 +93,7 @@ vg_dsa_probable_prime_ifma:
 	mov rsi, QWORD PTR [rdi+160]
 	mov rcx, QWORD PTR [rdi+144]
 	mov rbx, QWORD PTR [rdi+64]
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 21:
@@ -110,7 +110,7 @@ vg_dsa_probable_prime_ifma:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 23:
 	test rdx, rdx
 	jne 21b
@@ -123,7 +123,7 @@ vg_dsa_probable_prime_ifma:
 	call {vg_dsa_prime_setup_adx}
 	mov eax, 1
 	mov QWORD PTR [rdi+160], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+168], rax
 26:
 	mov rcx, QWORD PTR [rdi+192]
@@ -183,7 +183,7 @@ vg_dsa_probable_prime_ifma:
 	mov r10d, 64
 	cmove r9, r10
 	or r8, r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov r10, rsi
 	mov r11, rdi
 	movzx eax, BYTE PTR [r10]
@@ -203,8 +203,8 @@ vg_dsa_probable_prime_ifma:
 	mov rdi, r15
 	mov r8, QWORD PTR [rdi+104]
 	mov r12, QWORD PTR [rdi+48]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 210:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -215,7 +215,7 @@ vg_dsa_probable_prime_ifma:
 	mov rsi, QWORD PTR [rdi+128]
 	mov rcx, QWORD PTR [rdi+144]
 	mov rbx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 211:
@@ -232,15 +232,15 @@ vg_dsa_probable_prime_ifma:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 213:
 	test rdx, rdx
 	jne 211b
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+120]
 	mov r10, QWORD PTR [rdi+104]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 214:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -255,7 +255,7 @@ vg_dsa_probable_prime_ifma:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+104]
 	mov rbx, QWORD PTR [rdi+88]
-	mov r14, 0
+	xor r14d, r14d
 215:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -269,8 +269,8 @@ vg_dsa_probable_prime_ifma:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+88]
 	mov r10, QWORD PTR [rdi+64]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 216:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -284,7 +284,7 @@ vg_dsa_probable_prime_ifma:
 	and rax, QWORD PTR [rdi+240]
 	mov QWORD PTR [rdi+240], rax
 	test rax, rax
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	mov QWORD PTR [rdi+240], rcx
 	test rax, rax
@@ -303,8 +303,8 @@ vg_dsa_probable_prime_ifma:
 	mov rdi, rbx
 	mov r8, QWORD PTR [rdi+104]
 	mov r12, QWORD PTR [rdi+48]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 219:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -315,7 +315,7 @@ vg_dsa_probable_prime_ifma:
 	mov rsi, QWORD PTR [rdi+128]
 	mov rcx, QWORD PTR [rdi+144]
 	mov rbx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 220:
@@ -332,7 +332,7 @@ vg_dsa_probable_prime_ifma:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 222:
 	test rdx, rdx
 	jne 220b
@@ -355,7 +355,7 @@ vg_dsa_probable_prime_ifma:
 	call {vg_miller_rabin_round_ifma}
 	mov rdi, rbx
 	mov eax, eax
-	mov rcx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	mov QWORD PTR [rdi+176], rcx
 	mov rax, QWORD PTR [rdi+48]
@@ -388,7 +388,7 @@ vg_dsa_probable_prime_ifma:
 	mov QWORD PTR [rdi+232], rcx
 	jmp 28f
 27:
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+232], rax
 28:
 	mov rax, QWORD PTR [rdi+232]

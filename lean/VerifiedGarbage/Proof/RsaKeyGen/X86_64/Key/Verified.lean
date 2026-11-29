@@ -198,7 +198,7 @@ theorem smallMask_ct : RelCT isa (Two (KG NF)) (seqs smallMask) (Two (KG NF)) :=
 
 /-- `finalMask`'s first part, after `ws`: the masks of `n`'s top bit and `kOk`. -/
 abbrev fm1 : List Instr :=
-  base aQt .rbx ++ ([.mov .rax (.mem (ix .rbx .r12 (-8))), .shift .shr .rax 63, .mov32 .rdx (.imm 0),
+  base aQt .rbx ++ ([.mov .rax (.mem (ix .rbx .r12 (-8))), .shift .shr .rax 63, .alu32 .xor .rdx (.reg .rdx),
     .alu .sub .rdx (.reg .rax), .alu .and .rdx (.mem (hdr kOk)), .mov .rcx (.reg .rdx)] : List Instr)
 
 /-- `finalMask`'s second part: and `p` odd. -/
@@ -206,7 +206,7 @@ abbrev fm2 : List Instr := oddMask aPa ++ ([.alu .and .rcx (.reg .rax)] : List I
 
 /-- `finalMask`'s last part: and `q` odd and `e` valid, into `kOk`. -/
 abbrev fm3 : List Instr := oddMask aQa ++ ([.alu .and .rcx (.reg .rax),
-    .mov .rax (.mem (hdr kEv)), .alu .and .rax (.imm 1), .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax),
+    .mov .rax (.mem (hdr kEv)), .alu .and .rax (.imm 1), .alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .rax),
     .alu .and .rcx (.reg .rdx),
     .mov .rax (.mem (hdr kEv)), .alu .cmp .rax (.imm 3), .alu .sbb .rdx (.reg .rdx),
     .alu .xor .rdx (.imm (BitVec.ofInt 32 (-1))), .alu .and .rcx (.reg .rdx),
@@ -294,7 +294,7 @@ theorem finalMask_ct {F : KIn → State → Prop} (hF : Stab F [.hdr kOk] allR) 
       ⟨h.same hm k (by decide), hF I s t h.hZ hf (kf_eq hm) (k.mono (by decide)), hc⟩) ?_)
   refine RelCT.block_append (RelCT.seq (R := Two (KG fun I t => F I t ∧ RcxM I t)) ?_ ?_)
   · have e : fm2 = ws ++ (base aPa .rbx ++ ([.mov .rax (.mem (at0 .rbx)), .alu .and .rax (.imm 1),
-        .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax), .mov .rax (.reg .rdx), .alu .and .rcx (.reg .rax)] :
+        .alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .rax), .mov .rax (.reg .rdx), .alu .and .rcx (.reg .rax)] :
         List Instr)) := by
       simp only [fm2, oddMask, List.append_assoc, List.cons_append, List.nil_append]
     rw [e]
@@ -303,8 +303,8 @@ theorem finalMask_ct {F : KIn → State → Prop} (hF : Stab F [.hdr kOk] allR) 
       exact WP.mono (fm2_k h hc) fun t ⟨hm, k, hc'⟩ =>
         ⟨h.same hm k (by decide), hF I s t h.hZ hf (kf_eq hm) (k.mono (by decide)), hc'⟩
   · have e : fm3 = ws ++ (base aQa .rbx ++ ([.mov .rax (.mem (at0 .rbx)), .alu .and .rax (.imm 1),
-        .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax), .mov .rax (.reg .rdx), .alu .and .rcx (.reg .rax),
-        .mov .rax (.mem (hdr kEv)), .alu .and .rax (.imm 1), .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax),
+        .alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .rax), .mov .rax (.reg .rdx), .alu .and .rcx (.reg .rax),
+        .mov .rax (.mem (hdr kEv)), .alu .and .rax (.imm 1), .alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .rax),
         .alu .and .rcx (.reg .rdx),
         .mov .rax (.mem (hdr kEv)), .alu .cmp .rax (.imm 3), .alu .sbb .rdx (.reg .rdx),
         .alu .xor .rdx (.imm (BitVec.ofInt 32 (-1))), .alu .and .rcx (.reg .rdx),
@@ -320,7 +320,7 @@ theorem finalMask_ct {F : KIn → State → Prop} (hF : Stab F [.hdr kOk] allR) 
 
 /-- `qinvPart`'s mask of `p` odd and at least 3, after `ws`. -/
 abbrev qBlk : List Instr :=
-  base aPa .rbx ++ ([.mov .rax (.mem (at0 .rbx)), .alu .and .rax (.imm 1), .mov32 .rdx (.imm 0),
+  base aPa .rbx ++ ([.mov .rax (.mem (at0 .rbx)), .alu .and .rax (.imm 1), .alu32 .xor .rdx (.reg .rdx),
     .alu .sub .rdx (.reg .rax), .mov .rax (.reg .rdx), .alu .and .rax (.reg .rcx), .mov .rbp (.reg .rax)] : List Instr)
 
 theorem qBlk_k {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) {c : Bool} (hcx : s.gpr .rcx = mask c) :
@@ -431,7 +431,7 @@ theorem divisorOf_ct {F : KIn → State → Prop} {j : Nat} (hj : j < 16) (hjM :
     (ht₁ : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block (base j .rsi ++ base aM .rbx))
       Impl.Rsa.X86_64.copyWords) hc₁).isSome = true)
     (ht₂ : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block (base j .rbx ++ (base aC .r10 ++
-      ([.mov32 .rbp (.imm 0)] : List Instr)))) (.seq (wordLoop 0 xorBody) (.block isZero))) hc₂).isSome = true) :
+      ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)))) (.seq (wordLoop 0 xorBody) (.block isZero))) hc₂).isSome = true) :
     RelCT isa (Two (KG F)) (seqs (divisorOf j)) (Two (KG F)) := by
   rw [divisorOf_eq2]
   refine rs_app (by simp) (by simp [constA]) (show RelCT isa _ (seqs [zeroA aM, copyA aM j]) _ from
@@ -548,7 +548,7 @@ def zoVal (ptr : Addr) (len : Nat) : Reg → BitVec 64
 theorem zeroOutK_ct {M : KIn → State → Prop} (hM : HdrStab M) {sPtr sLen : Nat} (hP : sPtr < 32) (hL : sLen < 32)
     (ptr : KQ → Addr) (len : KQ → Nat) (hA : OutHdr sPtr sLen ptr len) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.rdi]) (.block [.mov .rsi (.mem (hdr sPtr)), .mov .rcx (.mem (hdr sLen)),
-      .mov32 .rax (.imm 0)]) hc).isSome = true) :
+      .alu32 .xor .rax (.reg .rax)]) hc).isSome = true) :
     RelCT isa (Two (EG M)) (zeroOut sPtr sLen) (Two (EG M)) :=
   pin_ct [.rdi] [.rsi, .rcx] (fun p : KP => zoVal (ptr p.q) (len p.q)) (pins_EG M) ht
     (fun p s h => by

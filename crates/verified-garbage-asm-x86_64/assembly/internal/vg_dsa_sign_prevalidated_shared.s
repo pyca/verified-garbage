@@ -12,7 +12,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov QWORD PTR [r11+24], r13
 	mov QWORD PTR [r11+32], r14
 	mov QWORD PTR [r11+40], r15
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r11+296], rax
 	mov QWORD PTR [r11+320], rdi
 	mov QWORD PTR [r11+256], rdx
@@ -36,8 +36,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov rdi, r11
 	mov rsi, QWORD PTR [rdi+256]
 	mov rcx, QWORD PTR [rdi+328]
-	mov r8d, 0
-	mov r9d, 0
+	xor r8d, r8d
+	xor r9d, r9d
 20:
 	movzx eax, BYTE PTR [rsi]
 	test r8, r8
@@ -62,8 +62,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov QWORD PTR [rdi+360], rax
 	mov rsi, QWORD PTR [rdi+264]
 	mov rcx, QWORD PTR [rdi+336]
-	mov r8d, 0
-	mov r9d, 0
+	xor r8d, r8d
+	xor r9d, r9d
 25:
 	movzx eax, BYTE PTR [rsi]
 	test r8, r8
@@ -94,7 +94,7 @@ vg_dsa_sign_prevalidated_shared:
 	je 212f
 	cmp rdx, 384
 	je 214f
-	mov eax, 0
+	xor eax, eax
 	jmp 215f
 214:
 	mov rax, r8
@@ -138,7 +138,7 @@ vg_dsa_sign_prevalidated_shared:
 	movzx edx, BYTE PTR [rsi+rcx*1-1]
 	and rax, rdx
 	and rax, 1
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	mov rax, rdx
 	and rax, QWORD PTR [rdi+360]
@@ -153,7 +153,7 @@ vg_dsa_sign_prevalidated_shared:
 	je 216f
 	mov r12d, 48
 	mov QWORD PTR [rdi+48], r12
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+56], rax
 	mov rax, r12
 	add rax, 2
@@ -214,8 +214,8 @@ vg_dsa_sign_prevalidated_shared:
 	add rdx, rax
 	mov r8, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 218:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -227,7 +227,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rsi, QWORD PTR [rax+128]
 	mov rcx, QWORD PTR [rax+136]
 	mov rbx, QWORD PTR [rdi+64]
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 219:
@@ -244,7 +244,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 221:
 	test rdx, rdx
 	jne 219b
@@ -286,7 +286,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rax, rcx
 	mul rsi
 	mov rcx, rax
-	mov r15d, 0
+	xor r15d, r15d
 	sub r15, rcx
 	mov QWORD PTR [rdi+56], r15
 	mov rdi, QWORD PTR [rdi+128]
@@ -326,8 +326,8 @@ vg_dsa_sign_prevalidated_shared:
 	add rdx, rax
 	mov r8, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 222:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -339,7 +339,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rsi, QWORD PTR [rax+128]
 	mov rcx, QWORD PTR [rax+136]
 	mov rbx, QWORD PTR [rdi+64]
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 223:
@@ -356,7 +356,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 225:
 	test rdx, rdx
 	jne 223b
@@ -398,7 +398,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rax, rcx
 	mul rsi
 	mov rcx, rax
-	mov r15d, 0
+	xor r15d, r15d
 	sub r15, rcx
 	mov QWORD PTR [rdi+56], r15
 	mov rdi, QWORD PTR [rdi+128]
@@ -415,7 +415,7 @@ vg_dsa_sign_prevalidated_shared:
 	sub rax, 2
 	mov QWORD PTR [rbx], rax
 	sbb rbp, rbp
-	mov r14, 1
+	mov r14d, 1
 226:
 	add rbp, rbp
 	mov rax, QWORD PTR [rsi+r14*8]
@@ -430,7 +430,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rcx, QWORD PTR [rax+168]
 	mov rbx, QWORD PTR [rdi+112]
 	mov r15, -1
-	mov edx, 0
+	xor edx, edx
 	mov r14, rsi
 	add r14, rcx
 227:
@@ -458,8 +458,8 @@ vg_dsa_sign_prevalidated_shared:
 	add rdi, 13312
 	mov r8, QWORD PTR [rdi+72]
 	mov r12, QWORD PTR [rdi+48]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 230:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -471,7 +471,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rsi, QWORD PTR [rax+128]
 	mov rcx, QWORD PTR [rax+136]
 	mov rbx, QWORD PTR [rdi+72]
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 231:
@@ -488,15 +488,15 @@ vg_dsa_sign_prevalidated_shared:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 233:
 	test rdx, rdx
 	jne 231b
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+72]
 	mov r10, QWORD PTR [rdi+64]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 234:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -506,7 +506,7 @@ vg_dsa_sign_prevalidated_shared:
 	cmp r14, r12
 	jne 234b
 	mov r15, QWORD PTR [rbx]
-	mov r14, 1
+	mov r14d, 1
 235:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or r15, rax
@@ -536,10 +536,10 @@ vg_dsa_sign_prevalidated_shared:
 	add rdi, 3456
 	mov r12, QWORD PTR [rdi+48]
 	mov edx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r8, QWORD PTR [rdi+120]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 236:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -578,8 +578,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov rcx, r12
 	sub rcx, 1
 	mov r8, QWORD PTR [rdi+96]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 244:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -597,8 +597,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 246:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -608,12 +608,12 @@ vg_dsa_sign_prevalidated_shared:
 	add r14, 1
 	cmp r14, r12
 	jne 246b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 247:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -627,7 +627,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 248:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -659,10 +659,10 @@ vg_dsa_sign_prevalidated_shared:
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 250:
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	sbb rax, QWORD PTR [r10+r14*8]
 	sbb rbp, rbp
@@ -674,7 +674,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rdx, rsi
 	xor rdx, -1
 	mov rax, -1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r13d, 64
 251:
 	add rax, rax
@@ -772,11 +772,11 @@ vg_dsa_sign_prevalidated_shared:
 	mov rax, QWORD PTR [r10]
 	mul rcx
 	mov r9, rdx
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [r8], rdx
 	sbb rbp, rbp
-	mov r14, 1
+	mov r14d, 1
 253:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
@@ -798,8 +798,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov rax, QWORD PTR [r8+r12*8]
 	add rax, rax
 	sbb r11, r11
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 254:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r11
@@ -815,7 +815,7 @@ vg_dsa_sign_prevalidated_shared:
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	mov rsi, r8
-	mov r14, 0
+	xor r14d, r14d
 255:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -842,10 +842,10 @@ vg_dsa_sign_prevalidated_shared:
 237:
 	mov r12, QWORD PTR [rdi+48]
 	mov edx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r8, QWORD PTR [rdi+96]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 257:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -869,8 +869,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 259:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -880,12 +880,12 @@ vg_dsa_sign_prevalidated_shared:
 	add r14, 1
 	cmp r14, r12
 	jne 259b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 260:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -899,7 +899,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 261:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -917,8 +917,8 @@ vg_dsa_sign_prevalidated_shared:
 238:
 	mov r8, QWORD PTR [rdi+72]
 	mov r12, QWORD PTR [rdi+48]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 262:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -930,7 +930,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rsi, QWORD PTR [rax+128]
 	mov rcx, QWORD PTR [rax+136]
 	mov rbx, QWORD PTR [rdi+72]
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 263:
@@ -947,7 +947,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 265:
 	test rdx, rdx
 	jne 263b
@@ -962,7 +962,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+104]
 	mov rbx, QWORD PTR [rdi+96]
-	mov r14, 0
+	xor r14d, r14d
 266:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -974,7 +974,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov QWORD PTR [rdi+136], rdx
 	mov rdx, QWORD PTR [rax+152]
 	mov QWORD PTR [rdi+144], rdx
-	mov edx, 0
+	xor edx, edx
 	mov QWORD PTR [rdi+152], rdx
 	mov rax, QWORD PTR [rdi+120]
 	mov rdx, QWORD PTR [rdi+48]
@@ -988,7 +988,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+112]
 	mov rbx, QWORD PTR [rdi+208]
-	mov r14, 0
+	xor r14d, r14d
 267:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -1006,7 +1006,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+96]
 	mov rbx, QWORD PTR [rdi+208]
-	mov r14, 0
+	xor r14d, r14d
 268:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -1016,7 +1016,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+96]
 	mov rbx, QWORD PTR [rdi+104]
-	mov r14, 0
+	xor r14d, r14d
 269:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -1041,7 +1041,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+104]
 	mov rbx, QWORD PTR [rdi+208]
-	mov r14, 0
+	xor r14d, r14d
 271:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -1088,7 +1088,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov QWORD PTR [rdi+216], rdx
 	mov rax, QWORD PTR [rdi+200]
 	mov QWORD PTR [rdi+208], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+224], rax
 274:
 	mov r15, QWORD PTR [rdi+224]
@@ -1181,7 +1181,7 @@ vg_dsa_sign_prevalidated_shared:
 	add r10, r11
 	mov rax, r10
 	add rax, r11
-	mov r14d, 0
+	xor r14d, r14d
 275:
 	movdqu xmm0, XMMWORD PTR [rcx+r14*8]
 	pand xmm0, xmm8
@@ -1242,7 +1242,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rcx, QWORD PTR [rax+168]
 	mov rbx, QWORD PTR [rdi+112]
 	mov r15, -1
-	mov edx, 0
+	xor edx, edx
 	mov r14, rsi
 	add r14, rcx
 276:
@@ -1276,10 +1276,10 @@ vg_dsa_sign_prevalidated_shared:
 	add rdi, 13312
 	mov r12, QWORD PTR [rdi+48]
 	mov edx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r8, QWORD PTR [rdi+120]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 279:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -1318,8 +1318,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov rcx, r12
 	sub rcx, 1
 	mov r8, QWORD PTR [rdi+96]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 287:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -1337,8 +1337,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 289:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -1348,12 +1348,12 @@ vg_dsa_sign_prevalidated_shared:
 	add r14, 1
 	cmp r14, r12
 	jne 289b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 290:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -1367,7 +1367,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 291:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -1399,10 +1399,10 @@ vg_dsa_sign_prevalidated_shared:
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 293:
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	sbb rax, QWORD PTR [r10+r14*8]
 	sbb rbp, rbp
@@ -1414,7 +1414,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rdx, rsi
 	xor rdx, -1
 	mov rax, -1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r13d, 64
 294:
 	add rax, rax
@@ -1512,11 +1512,11 @@ vg_dsa_sign_prevalidated_shared:
 	mov rax, QWORD PTR [r10]
 	mul rcx
 	mov r9, rdx
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [r8], rdx
 	sbb rbp, rbp
-	mov r14, 1
+	mov r14d, 1
 296:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
@@ -1538,8 +1538,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov rax, QWORD PTR [r8+r12*8]
 	add rax, rax
 	sbb r11, r11
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 297:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r11
@@ -1555,7 +1555,7 @@ vg_dsa_sign_prevalidated_shared:
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	mov rsi, r8
-	mov r14, 0
+	xor r14d, r14d
 298:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -1582,10 +1582,10 @@ vg_dsa_sign_prevalidated_shared:
 280:
 	mov r12, QWORD PTR [rdi+48]
 	mov edx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r8, QWORD PTR [rdi+96]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2100:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -1609,8 +1609,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2102:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -1620,12 +1620,12 @@ vg_dsa_sign_prevalidated_shared:
 	add r14, 1
 	cmp r14, r12
 	jne 2102b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2103:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -1639,7 +1639,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 2104:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -1667,8 +1667,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2106:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -1678,12 +1678,12 @@ vg_dsa_sign_prevalidated_shared:
 	add r14, 1
 	cmp r14, r12
 	jne 2106b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2107:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -1697,7 +1697,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 2108:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -1714,8 +1714,8 @@ vg_dsa_sign_prevalidated_shared:
 	jne 2105b
 	mov r8, QWORD PTR [rdi+112]
 	mov r12, QWORD PTR [rdi+48]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2109:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -1725,8 +1725,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r8, QWORD PTR [rdi+72]
 	mov r12, QWORD PTR [rdi+48]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2110:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -1758,8 +1758,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2114:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -1769,13 +1769,13 @@ vg_dsa_sign_prevalidated_shared:
 	add r14, 1
 	cmp r14, r12
 	jne 2114b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	mov rbx, QWORD PTR [rdi+112]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2115:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -1789,7 +1789,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 2116:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -1812,7 +1812,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rcx, QWORD PTR [rax+168]
 	mov rbx, QWORD PTR [rdi+112]
 	mov r15, -1
-	mov edx, 0
+	xor edx, edx
 	mov r14, rsi
 	add r14, rcx
 2117:
@@ -1850,10 +1850,10 @@ vg_dsa_sign_prevalidated_shared:
 	add rdi, 13312
 	mov r12, QWORD PTR [rdi+48]
 	mov edx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r8, QWORD PTR [rdi+120]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2120:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -1892,8 +1892,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov rcx, r12
 	sub rcx, 1
 	mov r8, QWORD PTR [rdi+96]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2128:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -1911,8 +1911,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2130:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -1922,12 +1922,12 @@ vg_dsa_sign_prevalidated_shared:
 	add r14, 1
 	cmp r14, r12
 	jne 2130b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2131:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -1941,7 +1941,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 2132:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -1973,10 +1973,10 @@ vg_dsa_sign_prevalidated_shared:
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2134:
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	sbb rax, QWORD PTR [r10+r14*8]
 	sbb rbp, rbp
@@ -1988,7 +1988,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rdx, rsi
 	xor rdx, -1
 	mov rax, -1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r13d, 64
 2135:
 	add rax, rax
@@ -2086,11 +2086,11 @@ vg_dsa_sign_prevalidated_shared:
 	mov rax, QWORD PTR [r10]
 	mul rcx
 	mov r9, rdx
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [r8], rdx
 	sbb rbp, rbp
-	mov r14, 1
+	mov r14d, 1
 2137:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
@@ -2112,8 +2112,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov rax, QWORD PTR [r8+r12*8]
 	add rax, rax
 	sbb r11, r11
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2138:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r11
@@ -2129,7 +2129,7 @@ vg_dsa_sign_prevalidated_shared:
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	mov rsi, r8
-	mov r14, 0
+	xor r14d, r14d
 2139:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -2156,10 +2156,10 @@ vg_dsa_sign_prevalidated_shared:
 2121:
 	mov r12, QWORD PTR [rdi+48]
 	mov edx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r8, QWORD PTR [rdi+96]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2141:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -2183,8 +2183,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2143:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -2194,12 +2194,12 @@ vg_dsa_sign_prevalidated_shared:
 	add r14, 1
 	cmp r14, r12
 	jne 2143b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2144:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -2213,7 +2213,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 2145:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -2231,8 +2231,8 @@ vg_dsa_sign_prevalidated_shared:
 2122:
 	mov r8, QWORD PTR [rdi+72]
 	mov r12, QWORD PTR [rdi+48]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2146:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -2244,7 +2244,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rsi, QWORD PTR [rax+128]
 	mov rcx, QWORD PTR [rax+136]
 	mov rbx, QWORD PTR [rdi+72]
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 2147:
@@ -2261,7 +2261,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 2149:
 	test rdx, rdx
 	jne 2147b
@@ -2276,7 +2276,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+104]
 	mov rbx, QWORD PTR [rdi+96]
-	mov r14, 0
+	xor r14d, r14d
 2150:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -2288,7 +2288,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov QWORD PTR [rdi+136], rdx
 	mov rdx, QWORD PTR [rax+152]
 	mov QWORD PTR [rdi+144], rdx
-	mov edx, 0
+	xor edx, edx
 	mov QWORD PTR [rdi+152], rdx
 	mov rax, QWORD PTR [rdi+120]
 	mov rdx, QWORD PTR [rdi+48]
@@ -2302,7 +2302,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+112]
 	mov rbx, QWORD PTR [rdi+208]
-	mov r14, 0
+	xor r14d, r14d
 2151:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -2320,7 +2320,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+96]
 	mov rbx, QWORD PTR [rdi+208]
-	mov r14, 0
+	xor r14d, r14d
 2152:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -2330,7 +2330,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+96]
 	mov rbx, QWORD PTR [rdi+104]
-	mov r14, 0
+	xor r14d, r14d
 2153:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -2355,7 +2355,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+104]
 	mov rbx, QWORD PTR [rdi+208]
-	mov r14, 0
+	xor r14d, r14d
 2155:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -2402,7 +2402,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov QWORD PTR [rdi+216], rdx
 	mov rax, QWORD PTR [rdi+200]
 	mov QWORD PTR [rdi+208], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+224], rax
 2158:
 	mov r15, QWORD PTR [rdi+224]
@@ -2495,7 +2495,7 @@ vg_dsa_sign_prevalidated_shared:
 	add r10, r11
 	mov rax, r10
 	add rax, r11
-	mov r14d, 0
+	xor r14d, r14d
 2159:
 	movdqu xmm0, XMMWORD PTR [rcx+r14*8]
 	pand xmm0, xmm8
@@ -2556,7 +2556,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rcx, QWORD PTR [rax+168]
 	mov rbx, QWORD PTR [rdi+112]
 	mov r15, -1
-	mov edx, 0
+	xor edx, edx
 	mov r14, rsi
 	add r14, rcx
 2160:
@@ -2594,10 +2594,10 @@ vg_dsa_sign_prevalidated_shared:
 	add rdi, 13312
 	mov r12, QWORD PTR [rdi+48]
 	mov edx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r8, QWORD PTR [rdi+120]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2163:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -2636,8 +2636,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov rcx, r12
 	sub rcx, 1
 	mov r8, QWORD PTR [rdi+96]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2171:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -2655,8 +2655,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2173:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -2666,12 +2666,12 @@ vg_dsa_sign_prevalidated_shared:
 	add r14, 1
 	cmp r14, r12
 	jne 2173b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2174:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -2685,7 +2685,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 2175:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -2717,10 +2717,10 @@ vg_dsa_sign_prevalidated_shared:
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2177:
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	sbb rax, QWORD PTR [r10+r14*8]
 	sbb rbp, rbp
@@ -2732,7 +2732,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rdx, rsi
 	xor rdx, -1
 	mov rax, -1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r13d, 64
 2178:
 	add rax, rax
@@ -2830,11 +2830,11 @@ vg_dsa_sign_prevalidated_shared:
 	mov rax, QWORD PTR [r10]
 	mul rcx
 	mov r9, rdx
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [r8], rdx
 	sbb rbp, rbp
-	mov r14, 1
+	mov r14d, 1
 2180:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
@@ -2856,8 +2856,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov rax, QWORD PTR [r8+r12*8]
 	add rax, rax
 	sbb r11, r11
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2181:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r11
@@ -2873,7 +2873,7 @@ vg_dsa_sign_prevalidated_shared:
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	mov rsi, r8
-	mov r14, 0
+	xor r14d, r14d
 2182:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -2900,10 +2900,10 @@ vg_dsa_sign_prevalidated_shared:
 2164:
 	mov r12, QWORD PTR [rdi+48]
 	mov edx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r8, QWORD PTR [rdi+96]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2184:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -2927,8 +2927,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2186:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -2938,12 +2938,12 @@ vg_dsa_sign_prevalidated_shared:
 	add r14, 1
 	cmp r14, r12
 	jne 2186b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2187:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -2957,7 +2957,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 2188:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -2975,8 +2975,8 @@ vg_dsa_sign_prevalidated_shared:
 2165:
 	mov r8, QWORD PTR [rdi+72]
 	mov r12, QWORD PTR [rdi+48]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2189:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -2988,7 +2988,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rsi, QWORD PTR [rax+128]
 	mov rcx, QWORD PTR [rax+136]
 	mov rbx, QWORD PTR [rdi+72]
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 2190:
@@ -3005,14 +3005,14 @@ vg_dsa_sign_prevalidated_shared:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 2192:
 	test rdx, rdx
 	jne 2190b
 	mov r8, QWORD PTR [rdi+104]
 	mov r12, QWORD PTR [rdi+48]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2193:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -3024,7 +3024,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rsi, QWORD PTR [rax+144]
 	mov rcx, QWORD PTR [rax+152]
 	mov rbx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 2194:
@@ -3041,7 +3041,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 2196:
 	test rdx, rdx
 	jne 2194b
@@ -3066,7 +3066,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rcx, QWORD PTR [rax+168]
 	mov rbx, QWORD PTR [rdi+112]
 	mov r15, -1
-	mov edx, 0
+	xor edx, edx
 	mov r14, rsi
 	add r14, rcx
 2197:
@@ -3099,10 +3099,10 @@ vg_dsa_sign_prevalidated_shared:
 	add rdi, 13312
 	mov r12, QWORD PTR [rdi+48]
 	mov edx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r8, QWORD PTR [rdi+120]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2200:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -3141,8 +3141,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov rcx, r12
 	sub rcx, 1
 	mov r8, QWORD PTR [rdi+96]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2208:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -3160,8 +3160,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2210:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -3171,12 +3171,12 @@ vg_dsa_sign_prevalidated_shared:
 	add r14, 1
 	cmp r14, r12
 	jne 2210b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2211:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -3190,7 +3190,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 2212:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -3222,10 +3222,10 @@ vg_dsa_sign_prevalidated_shared:
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2214:
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	sbb rax, QWORD PTR [r10+r14*8]
 	sbb rbp, rbp
@@ -3237,7 +3237,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rdx, rsi
 	xor rdx, -1
 	mov rax, -1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r13d, 64
 2215:
 	add rax, rax
@@ -3335,11 +3335,11 @@ vg_dsa_sign_prevalidated_shared:
 	mov rax, QWORD PTR [r10]
 	mul rcx
 	mov r9, rdx
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [r8], rdx
 	sbb rbp, rbp
-	mov r14, 1
+	mov r14d, 1
 2217:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
@@ -3361,8 +3361,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov rax, QWORD PTR [r8+r12*8]
 	add rax, rax
 	sbb r11, r11
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2218:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r11
@@ -3378,7 +3378,7 @@ vg_dsa_sign_prevalidated_shared:
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	mov rsi, r8
-	mov r14, 0
+	xor r14d, r14d
 2219:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -3405,10 +3405,10 @@ vg_dsa_sign_prevalidated_shared:
 2201:
 	mov r12, QWORD PTR [rdi+48]
 	mov edx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r8, QWORD PTR [rdi+96]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2221:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -3432,8 +3432,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2223:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -3443,12 +3443,12 @@ vg_dsa_sign_prevalidated_shared:
 	add r14, 1
 	cmp r14, r12
 	jne 2223b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2224:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -3462,7 +3462,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 2225:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -3490,8 +3490,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2227:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -3501,12 +3501,12 @@ vg_dsa_sign_prevalidated_shared:
 	add r14, 1
 	cmp r14, r12
 	jne 2227b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2228:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -3520,7 +3520,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 2229:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -3537,8 +3537,8 @@ vg_dsa_sign_prevalidated_shared:
 	jne 2226b
 	mov r8, QWORD PTR [rdi+112]
 	mov r12, QWORD PTR [rdi+48]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2230:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -3548,8 +3548,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r8, QWORD PTR [rdi+72]
 	mov r12, QWORD PTR [rdi+48]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2231:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -3581,8 +3581,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2235:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -3592,13 +3592,13 @@ vg_dsa_sign_prevalidated_shared:
 	add r14, 1
 	cmp r14, r12
 	jne 2235b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	mov rbx, QWORD PTR [rdi+112]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2236:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -3612,7 +3612,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 2237:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -3635,7 +3635,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rcx, QWORD PTR [rax+168]
 	mov rbx, QWORD PTR [rdi+112]
 	mov r15, -1
-	mov edx, 0
+	xor edx, edx
 	mov r14, rsi
 	add r14, rcx
 2238:
@@ -3674,8 +3674,8 @@ vg_dsa_sign_prevalidated_shared:
 	add rdi, 13312
 	mov r8, QWORD PTR [rdi+72]
 	mov r12, QWORD PTR [rdi+48]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2241:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -3687,7 +3687,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rsi, QWORD PTR [rax+128]
 	mov rcx, QWORD PTR [rax+136]
 	mov rbx, QWORD PTR [rdi+72]
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 2242:
@@ -3704,14 +3704,14 @@ vg_dsa_sign_prevalidated_shared:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 2244:
 	test rdx, rdx
 	jne 2242b
 	mov r8, QWORD PTR [rdi+104]
 	mov r12, QWORD PTR [rdi+48]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2245:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -3723,7 +3723,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rsi, QWORD PTR [rax+144]
 	mov rcx, QWORD PTR [rax+152]
 	mov rbx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 2246:
@@ -3740,7 +3740,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 2248:
 	test rdx, rdx
 	jne 2246b
@@ -3750,8 +3750,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2249:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -3761,13 +3761,13 @@ vg_dsa_sign_prevalidated_shared:
 	add r14, 1
 	cmp r14, r12
 	jne 2249b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	mov rbx, QWORD PTR [rdi+112]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2250:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -3781,7 +3781,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 2251:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -3797,7 +3797,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rcx, QWORD PTR [rax+168]
 	mov rbx, QWORD PTR [rdi+112]
 	mov r15, -1
-	mov edx, 0
+	xor edx, edx
 	mov r14, rsi
 	add r14, rcx
 2252:
@@ -3836,10 +3836,10 @@ vg_dsa_sign_prevalidated_shared:
 	add rdi, 13312
 	mov r12, QWORD PTR [rdi+48]
 	mov edx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r8, QWORD PTR [rdi+120]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2255:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -3878,8 +3878,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov rcx, r12
 	sub rcx, 1
 	mov r8, QWORD PTR [rdi+96]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2263:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -3897,8 +3897,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2265:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -3908,12 +3908,12 @@ vg_dsa_sign_prevalidated_shared:
 	add r14, 1
 	cmp r14, r12
 	jne 2265b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2266:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -3927,7 +3927,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 2267:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -3959,10 +3959,10 @@ vg_dsa_sign_prevalidated_shared:
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2269:
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	sbb rax, QWORD PTR [r10+r14*8]
 	sbb rbp, rbp
@@ -3974,7 +3974,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rdx, rsi
 	xor rdx, -1
 	mov rax, -1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r13d, 64
 2270:
 	add rax, rax
@@ -4072,11 +4072,11 @@ vg_dsa_sign_prevalidated_shared:
 	mov rax, QWORD PTR [r10]
 	mul rcx
 	mov r9, rdx
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [r8], rdx
 	sbb rbp, rbp
-	mov r14, 1
+	mov r14d, 1
 2272:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
@@ -4098,8 +4098,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov rax, QWORD PTR [r8+r12*8]
 	add rax, rax
 	sbb r11, r11
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2273:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r11
@@ -4115,7 +4115,7 @@ vg_dsa_sign_prevalidated_shared:
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	mov rsi, r8
-	mov r14, 0
+	xor r14d, r14d
 2274:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -4142,10 +4142,10 @@ vg_dsa_sign_prevalidated_shared:
 2256:
 	mov r12, QWORD PTR [rdi+48]
 	mov edx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r8, QWORD PTR [rdi+96]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2276:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -4169,8 +4169,8 @@ vg_dsa_sign_prevalidated_shared:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2278:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -4180,12 +4180,12 @@ vg_dsa_sign_prevalidated_shared:
 	add r14, 1
 	cmp r14, r12
 	jne 2278b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 2279:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -4199,7 +4199,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 2280:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -4217,8 +4217,8 @@ vg_dsa_sign_prevalidated_shared:
 2257:
 	mov r8, QWORD PTR [rdi+72]
 	mov r12, QWORD PTR [rdi+48]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2281:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -4230,7 +4230,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rsi, QWORD PTR [rax+128]
 	mov rcx, QWORD PTR [rax+136]
 	mov rbx, QWORD PTR [rdi+72]
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 2282:
@@ -4247,14 +4247,14 @@ vg_dsa_sign_prevalidated_shared:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 2284:
 	test rdx, rdx
 	jne 2282b
 	mov r8, QWORD PTR [rdi+104]
 	mov r12, QWORD PTR [rdi+48]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 2285:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -4266,7 +4266,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rsi, QWORD PTR [rax+144]
 	mov rcx, QWORD PTR [rax+152]
 	mov rbx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 2286:
@@ -4283,7 +4283,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 2288:
 	test rdx, rdx
 	jne 2286b
@@ -4308,7 +4308,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rcx, QWORD PTR [rax+168]
 	mov rbx, QWORD PTR [rdi+112]
 	mov r15, -1
-	mov edx, 0
+	xor edx, edx
 	mov r14, rsi
 	add r14, rcx
 2289:
@@ -4333,7 +4333,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rax, 14720
 	mov rsi, rax
 	mov rcx, QWORD PTR [rdi+336]
-	mov r8d, 0
+	xor r8d, r8d
 2292:
 	movzx eax, BYTE PTR [rsi]
 	or r8, rax
@@ -4349,7 +4349,7 @@ vg_dsa_sign_prevalidated_shared:
 	add rax, 14752
 	mov rsi, rax
 	mov rcx, QWORD PTR [rdi+336]
-	mov r8d, 0
+	xor r8d, r8d
 2293:
 	movzx eax, BYTE PTR [rsi]
 	or r8, rax
@@ -4401,7 +4401,7 @@ vg_dsa_sign_prevalidated_shared:
 	mov rsi, QWORD PTR [rdi+320]
 	mov rcx, QWORD PTR [rdi+336]
 	add rcx, rcx
-	mov eax, 0
+	xor eax, eax
 2296:
 	mov BYTE PTR [rsi], al
 	add rsi, 1

@@ -35,7 +35,7 @@ theorem minvBlock_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64}
     (hg : Good s B Z w mi) (hZ : slot w 8 ≤ Z)
     (hodd : (word s.mem B (slot w Public.aN)).toNat % 2 = 1) :
     WP isa (.block (([.mov .rbx (.mem (hdr (sArr Public.aN))), .mov .rbx (.mem (at0 .rbx))] : List Instr) ++ minv ++
-      ([.store (hdr sMinv) .r15, .mov .r12 (.mem (hdr sW)), .mov32 .rdx (.imm 1), .mov32 .rcx (.imm 0)] : List Instr))) s fun t =>
+      ([.store (hdr sMinv) .r15, .mov .r12 (.mem (hdr sW)), .mov32 .rdx (.imm 1), .alu32 .xor .rcx (.reg .rcx)] : List Instr))) s fun t =>
       ((word s.mem B (slot w Public.aN)).toNat * (t.gpr .r15).toNat + 1) % 2 ^ 64 = 0 ∧
       t.mem = s.mem.writeW (off B (8 * sMinv)) (t.gpr .r15) ∧
       t.gpr .r12 = BitVec.ofNat 64 w ∧ (t.gpr .rdx).toNat = 1 ∧ t.gpr .rcx = BitVec.ofNat 64 0 ∧

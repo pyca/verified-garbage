@@ -125,7 +125,7 @@ theorem witLow_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} (hg : Good
   have hs₁ := hg.scr.congr k₁.2.2
   refine WP.mono (wordLoop_ok (start := 1) (N := w) (by omega_arith) hw'
     (OrInv1 s₁ B Z (slot w aX) (word s₁.mem B (slot w aX) &&& (BitVec.allOnes 64 - 1) = 0))
-    (fun t h14 hm k _ => ⟨hs₁.congr k.2.2, k.mono (by decide), hm, h14, by
+    (fun t h14 hm k => ⟨hs₁.congr k.2.2, k.mono (by decide), hm, h14, by
       rw [(k.gpr (by decide) : t.gpr .rbp = s₁.gpr .rbp), hbp, hm₁]
       exact ⟨fun h => ⟨h, fun i hi1 hi => absurd hi (by omega_arith)⟩, fun h => h.1⟩⟩)
     (fun j hj1 hj t hI => orStep1_ok hbx h12 (by omega_arith) (by omega_arith) hj1 hj hI)) fun t hI => ?_
@@ -236,7 +236,7 @@ theorem witCmp_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} (hg : Good
   have hv1 : ∀ e, wv s₁.mem B e 1 = (word s.mem B e).toNat := fun e => by rw [hm₁]; simp [wv]
   refine WP.mono (wordLoop_ok (start := 1) (N := w) (by omega_arith) hw'
     (CmpInvD s₁ B Z (slot w aX) (slot w aN) (1 - (word s.mem B (slot w aX)).toNat % 2))
-    (fun t h14 hm k _ => ⟨hs₁.congr k.2.2, k.mono (by decide), hm, h14,
+    (fun t h14 hm k => ⟨hs₁.congr k.2.2, k.mono (by decide), hm, h14,
       ⟨decide ((word s.mem B (slot w aX)).toNat + (1 - (word s.mem B (slot w aX)).toNat % 2) <
         (word s.mem B (slot w aN)).toNat), ((word s.mem B (slot w aX) ||| 1) - word s.mem B (slot w aN)).toNat,
         by rw [k.gpr (by decide)]; exact hbp,

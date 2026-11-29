@@ -135,7 +135,7 @@ def zeros (st : Nat) : Prog isa := seqs [zeroOut kNo kNl, zeroOut kDo kNl, zeroO
 /-- `rbp := ` the mask of `[a] < [b]` over `W` words (the borrow of
 `[a] - [b]`). -/
 def ltA (a b : Nat) : List (Prog isa) :=
-  [.block (ws ++ base a .rbx ++ base b .r10 ++ ([.mov32 .rbp (.imm 0)] : List Instr)),
+  [.block (ws ++ base a .rbx ++ base b .r10 ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)),
     wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfToRbp]]
 
 /-- `rbp := ` the mask of `rbp = 0`. -/
@@ -155,12 +155,12 @@ def selC (j : Nat) : List (Prog isa) :=
 /-- `[o] := [a] - ([aC] & r15)` over `W` words (no borrow out, for `r15` 0
 or `[aC] ≤ [a]`). -/
 def subC (o a : Nat) : List (Prog isa) :=
-  [.block (ws ++ base a .r8 ++ base aC .r10 ++ base o .rsi ++ ([.mov32 .rbp (.imm 0)] : List Instr)),
+  [.block (ws ++ base a .r8 ++ base aC .r10 ++ base o .rsi ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)),
       wordLoop 0 subMBody]
 
 /-- `rax := ` the mask of `[j]` odd. -/
 def oddMask (j : Nat) : List Instr :=
-  ws ++ base j .rbx ++ ([.mov .rax (.mem (at0 .rbx)), .alu .and .rax (.imm 1), .mov32 .rdx (.imm 0),
+  ws ++ base j .rbx ++ ([.mov .rax (.mem (at0 .rbx)), .alu .and .rax (.imm 1), .alu32 .xor .rdx (.reg .rdx),
     .alu .sub .rdx (.reg .rax), .mov .rax (.reg .rdx)] : List Instr)
 
 /-! ## The primes -/
@@ -174,7 +174,7 @@ def order : List (Prog isa) :=
 def decTo (o j : Nat) : List (Prog isa) :=
   [zeroA o, copyA o j] ++ constA 0 ++ eqMask j aC ++
     ([.block [.mov .r15 (.reg .rbp), .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]] : List (Prog isa)) ++ constA 1 ++
-    ([.block (ws ++ base o .r8 ++ base aC .r10 ++ base o .rsi ++ ([.mov32 .rbp (.imm 0)] : List Instr)),
+    ([.block (ws ++ base o .r8 ++ base aC .r10 ++ base o .rsi ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)),
         wordLoop 0 subMBody] : List (Prog isa))
 
 /-! ## `lcm(p − 1, q − 1)` -/
@@ -234,7 +234,7 @@ def lGe2 : List (Prog isa) :=
       .store (hdr kOk) .rbp]] : List (Prog isa))
 
 /-- `e = 0`: no inverse. -/
-def dZero : List Instr := [.mov32 .rax (.imm 0), .store (hdr kOk) .rax]
+def dZero : List Instr := [.alu32 .xor .rax (.reg .rax), .store (hdr kOk) .rax]
 
 /-- `e = 1`: `d = 1`, for `L ≠ 1`. -/
 def dOne : List (Prog isa) :=
@@ -323,11 +323,11 @@ def nPart : List (Prog isa) :=
 (`Rsa.exponentValid`: odd, at least 3 and below `2^33`). -/
 def finalMask : List Instr :=
   ws ++ base aQt .rbx ++
-  ([.mov .rax (.mem (ix .rbx .r12 (-8))), .shift .shr .rax 63, .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax),
+  ([.mov .rax (.mem (ix .rbx .r12 (-8))), .shift .shr .rax 63, .alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .rax),
     .alu .and .rdx (.mem (hdr kOk)), .mov .rcx (.reg .rdx)] : List Instr) ++
   oddMask aPa ++ ([.alu .and .rcx (.reg .rax)] : List Instr) ++ oddMask aQa ++ ([.alu .and .rcx (.reg .rax),
     -- `e`: odd, `e − 3` without a borrow, `e >> 33` zero.
-    .mov .rax (.mem (hdr kEv)), .alu .and .rax (.imm 1), .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax),
+    .mov .rax (.mem (hdr kEv)), .alu .and .rax (.imm 1), .alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .rax),
     .alu .and .rcx (.reg .rdx),
     .mov .rax (.mem (hdr kEv)), .alu .cmp .rax (.imm 3), .alu .sbb .rdx (.reg .rdx),
     .alu .xor .rdx (.imm (BitVec.ofInt 32 (-1))), .alu .and .rcx (.reg .rdx),

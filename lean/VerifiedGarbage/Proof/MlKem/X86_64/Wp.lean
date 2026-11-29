@@ -75,6 +75,13 @@ theorem ptr_step (p : Addr) (i c : Nat) :
 
 /-! ## Immediates, sign-extended -/
 
+/-- `xor r32, r32`, as `mov r32, 0`. -/
+theorem xor_self32 (x : BitVec 32) : x ^^^ x = 0 := BitVec.xor_self
+
+theorem exec_xor_self (s : State) (r : Reg) :
+    exec (.alu32 .xor r (.reg r)) s = some ((arithFlags s (0 : BitVec 32) false false).setReg32 r 0) := by
+  simp only [exec, execAlu32, readSrc32, Option.bind_some, BitVec.xor_self, BitVec.ofNat_eq_ofNat]
+
 theorem sx1 : BitVec.signExtend 64 (1 : BitVec 32) = 1 := by decide
 theorem sx2 : BitVec.signExtend 64 (2 : BitVec 32) = 2 := by decide
 theorem sx3 : BitVec.signExtend 64 (3 : BitVec 32) = 3 := by decide
@@ -126,7 +133,7 @@ tactic_template "xrun" "[" ls:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(t
                          State.store8, setReg_gpr, setReg_mem, setReg_rd, setReg_wr, setReg_cf, setReg_zf,
                          setFlags_gpr, setFlags_mem, setFlags_rd, setFlags_wr, setFlags_cf, setFlags_zf,
                          Option.bind_some, Option.map_some, Option.map, Option.some.injEq, exists_eq_left', ite_true,
-                         ite_false, reduceCtorEq, BitVec.setWidth_32_64_32, BitVec.sub_self, sx1, sx2, sx3, sx4, sx5, sx8,
+                         ite_false, reduceCtorEq, BitVec.setWidth_32_64_32, BitVec.sub_self, xor_self32, sx1, sx2, sx3, sx4, sx5, sx8,
                          sx16, sx32, sxQ, true_and, and_true, $ls,*]))
 /-- `xrun` with no extra lemmas. -/
 macro "xrun" : tactic => `(tactic| xrun [])

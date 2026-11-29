@@ -18,7 +18,7 @@ def entryHeader : List Instr :=
   [.store (sp oOut) .rdi, .store (sp oOutLen) .rsi, .store (sp oUsedPtr) .rdx,
    .store (sp oKey) .rcx, .store (sp oKeyLen) .r8, .store (sp oPLen) .r9,
    .alu .add .rcx (.reg .r9), .store (sp oQ) .rcx,
-   .mov .rax (.imm 0), .store (sp oUsed) .rax,
+   .alu32 .xor .rax (.reg .rax), .store (sp oUsed) .rax,
    .mov .rax (.imm 8), .store (sp oAttempts) .rax]
 
 def incomingSlots : List (Nat × Nat) :=
@@ -56,7 +56,7 @@ def attempt (name : String) (signer : Prog isa) : Prog isa :=
 /-- All failures zero the full signature, including failure before any call. -/
 def zeroOut : Prog isa :=
   .seq (.block [.mov .r10 (.mem (sp oOut)), .mov .r11 (.mem (sp oOutLen)),
-      .mov .rax (.imm 0)])
+      .alu32 .xor .rax (.reg .rax)])
     (.loop (.block [.store8 { base := .r10 } .rax, .alu .add .r10 (.imm 1),
       .alu .sub .r11 (.imm 1)]) .ne)
 

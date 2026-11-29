@@ -34,7 +34,7 @@ base into `r8`, `w` into `r12` and `acc := 0` into `rbp`. -/
 def productHead : List Instr :=
   [.mov .rax (.mem (hdr kT1)), .mov .rbx (.reg .rax), .alu .and .rbx (.imm 0xFFFF)] ++
     productField 1 ++ productField 2 ++ productField 3 ++ minv ++
-    [.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN))), .mov32 .rbp (.imm 0)]
+    [.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN))), .alu32 .xor .rbp (.reg .rbp)]
 
 /-- `acc := (acc + x) 2^(−64) mod M` (below `M + 2`) for the candidate's word
 `x` (`r14`), `acc` in `rbp`, `M` in `rbx` and `−M⁻¹ mod 2^64` in `r15`:
@@ -56,7 +56,7 @@ of `s ∣ c` or'ed into `kT2`. -/
 def accEntry (j : Nat) : List Instr :=
   ([.mov .rbx (.mem (hdr kT1))] : List Instr) ++ (if j = 0 then [] else [.shift .shr .rbx (16 * j)]) ++
     ([.alu .and .rbx (.imm 0xFFFF)] : List Instr) ++ minv ++
-    [.mov32 .rbp (.imm 0), .mov32 .rax (.reg .r8)] ++ redc32 ++ [.mov .rax (.reg .r8), .shift .shr .rax 32] ++
+    [.alu32 .xor .rbp (.reg .rbp), .mov32 .rax (.reg .r8)] ++ redc32 ++ [.mov .rax (.reg .r8), .shift .shr .rax 32] ++
     redc32 ++
     [.mov .rax (.reg .rbp), .alu .cmp .rax (.imm 1), .alu .sbb .rdx (.reg .rdx), .alu .xor .rax (.reg .rbx),
       .alu .cmp .rax (.imm 1), .alu .sbb .rcx (.reg .rcx), .alu .or .rdx (.reg .rcx), .alu .or .rdx (.mem (hdr kT2)),
@@ -69,7 +69,7 @@ def sieveWord : List (Prog isa) := [.block sieveLoad] ++ productReduce ++
 
 /-- The count in RAX into `kT0`, the flag cleared, from the table's first word. -/
 def sieveStart : List Instr :=
-  [.store (hdr kT0) .rax, .mov32 .rax (.imm 0), .store (hdr kT2) .rax, .mov32 .r13 (.imm 0)]
+  [.store (hdr kT0) .rax, .alu32 .xor .rax (.reg .rax), .store (hdr kT2) .rax, .alu32 .xor .r13 (.reg .r13)]
 
 /-- Trial division by the first 512 entries of RSA's table, 1024 above
 1024 bits (`Spec.RsaKeyGen.obviouslyComposite`), as RSA's `trial`, but with

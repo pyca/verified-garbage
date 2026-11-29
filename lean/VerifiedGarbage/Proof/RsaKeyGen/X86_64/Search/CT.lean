@@ -88,7 +88,7 @@ def SearchZeroCT (p : SearchPublic) (s : State) : Prop := SearchAny p s ∧ s.gp
 
 private theorem zero_header (p : SearchPublic) (s : State) (h : SearchZeroCT p s) :
     WP isa (.block [.mov .rsi (.mem (VG.Impl.Bignum.X86_64.hdr 5)), .mov .rcx (.mem (VG.Impl.Bignum.X86_64.hdr 6)),
-      .mov32 .rax (.imm 0)]) s
+      .alu32 .xor .rax (.reg .rax)]) s
       fun t => t.gpr .rsi = p.op ∧ t.gpr .rcx = BitVec.ofNat 64 p.len := by
   obtain ⟨⟨original, used, remaining, h⟩, hd⟩ := h
   obtain ⟨hl, -, -⟩ := h.frame_in (t := s) rfl

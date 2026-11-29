@@ -45,7 +45,7 @@ def lenCheck : List Instr := [.mov .rax (.mem (arg0 2)), .alu .cmp .rax (.reg .r
 /-- Zeros to the `rsi` (at least 1) bytes at `rdi` (`encode`'s loop for `PS`,
 with `r8` the buffer), and 0 returned. -/
 def zeroOut : Prog isa :=
-  .seq (.block [.mov .r8 (.reg .rdi), .mov .r10 (.reg .rsi), .mov32 .rax (.imm 0)]) psLoop
+  .seq (.block [.mov .r8 (.reg .rdi), .mov .r10 (.reg .rsi), .alu32 .xor .rax (.reg .rax)]) psLoop
 
 /-- `zeroOut`, with `out` and `out_len` from their slots. -/
 def zeroSlots : Prog isa :=

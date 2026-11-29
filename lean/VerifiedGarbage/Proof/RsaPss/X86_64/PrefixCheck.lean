@@ -713,7 +713,7 @@ theorem shl_ofNat {x : Nat} (k : Nat) (hx : x * 2 ^ k < 2 ^ 64) :
 def pfxHead : List Instr :=
   [.mov .rdi (.mem (sp sEb)), .mov .rsi (.mem (sp sDb)), .mov .rdx (.mem (sp sSlen)), .alu .sub .rsi (.reg .rdx),
     .alu .sub .rsi (.imm 1), .mov .rcx (.reg .rsi), .shift .shr .rcx 3, .shift .shl .rcx 3, .mov .rax (.mem (sp sAcc)),
-    .mov32 .r8 (.imm 0), .alu .test .rcx (.reg .rcx)]
+    .alu32 .xor .r8 (.reg .r8), .alu .test .rcx (.reg .rcx)]
 
 theorem pfxHead_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
     (R : Rep u.mem F S V W) {e db sl : Nat} (he : W 23 = off S e) (hdb : W 24 = BitVec.ofNat 64 db)

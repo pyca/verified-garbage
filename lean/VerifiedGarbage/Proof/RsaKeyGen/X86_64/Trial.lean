@@ -199,7 +199,7 @@ theorem trialEntry_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg 
   have hbx₃ : (s₃.gpr .rbx).toNat = sp := by rw [k₃.gpr (by decide)]; exact hbx₂
   have h15₃ : (sp * (s₃.gpr .r15).toNat + 1) % 2 ^ 64 = 0 := by rw [k₃.gpr (by decide)]; exact h15
   refine WP.seq (WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_arith) hw' (TrInv s₃ B (slot w aN) sp)
-    (fun t h14 hm k _ => ⟨by rw [k.gpr (by decide), hbp]; show 0 < 2 * sp; omega_arith,
+    (fun t h14 hm k => ⟨by rw [k.gpr (by decide), hbp]; show 0 < 2 * sp; omega_arith,
       by rw [k.gpr (by decide), hbp]; simp [wv], hm, h14, k.mono (by decide)⟩)
     (fun j' _ hj' t hI => trStep_ok hs₃ h8 h12 hbx₃ h15₃ hs3 (by omega_arith) hw' (by omega_arith) hj' hI)) fun s₄ hI => ?_)
   have hdi₄ : s₄.gpr .rdi = B := (hI.keep.gpr (by decide)).trans ((k₃.gpr (by decide)).trans hdi₂)

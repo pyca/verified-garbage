@@ -24,7 +24,7 @@ open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 open VG.Impl.Rsa.X86_64.Crt (sLink leave ws)
 
 private def pre : List Instr :=
-  [.mov32 .r15 (.imm 0), .alu .sub .r15 (.reg .rax), .mov .rbx (.mem (hdr (sArr aY))),
+  [.alu32 .xor .r15 (.reg .r15), .alu .sub .r15 (.reg .rax), .mov .rbx (.mem (hdr (sArr aY))),
     .mov .rax (.mem (hdr sLink))]
 
 private def ptrs : List Instr :=

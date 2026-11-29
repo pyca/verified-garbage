@@ -152,7 +152,7 @@ def mgfT (j : Nat) : Prog isa := Impl.Mgf1.X86_64.Table.mgfXor lay (frameBytes +
 /-- The label's hash, `H(label)`, to `scratch + o`. -/
 def hashLabel (o : Nat) : Prog isa :=
   seqs [.block (scr .rdi oSt), .call H.initN H.initC,
-    .block (scr .rdi oSt ++ [.mov32 .rsi (.imm 0), .mov .rdx (.mem (sp sLab)), .mov .rcx (.mem (sp sLabLen))] ++
+    .block (scr .rdi oSt ++ [.alu32 .xor .rsi (.reg .rsi), .mov .rdx (.mem (sp sLab)), .mov .rcx (.mem (sp sLabLen))] ++
       scr .r8 oW),
     .call H.updN H.updC,
     .block (scr .rdi oSt ++ [.mov .rsi (.mem (sp sLabLen))] ++ scr .rdx o ++ scr .rcx oW),
@@ -163,7 +163,7 @@ of the table whose address is in `sTab`: its `init`, `update` with the label
 and `finalize`, each an indirect call (`tcall`). -/
 def hashLabelT (o : Nat) : Prog isa :=
   seqs [.block (scr .rdi oSt), tcall sTab 0 f.init,
-    .block (scr .rdi oSt ++ [.mov32 .rsi (.imm 0), .mov .rdx (.mem (sp sLab)), .mov .rcx (.mem (sp sLabLen))] ++
+    .block (scr .rdi oSt ++ [.alu32 .xor .rsi (.reg .rsi), .mov .rdx (.mem (sp sLab)), .mov .rcx (.mem (sp sLabLen))] ++
       scr .r8 oW),
     tcall sTab 1 f.upd,
     .block (scr .rdi oSt ++ [.mov .rsi (.mem (sp sLabLen))] ++ scr .rdx o ++ scr .rcx oW),
@@ -208,7 +208,7 @@ def seedArgs : List Instr :=
 
 /-- `k` zeros to `out`. -/
 def zeroOut : Prog isa :=
-  .seq (.block [.mov .rdi (.mem (sp sOut)), .mov .r10 (.mem (sp sK)), .mov32 .rax (.imm 0), .mov32 .r8 (.imm 0)])
+  .seq (.block [.mov .rdi (.mem (sp sOut)), .mov .r10 (.mem (sp sK)), .alu32 .xor .rax (.reg .rax), .alu32 .xor .r8 (.reg .r8)])
     (byteLoop [.store8 (ix .rdi .r8) .rax] (.reg .r10))
 
 /-- `k ≥ 2 hLen + 2`: CF set if not, with `k` in `rax`. -/
@@ -230,17 +230,17 @@ def encFail : Prog isa := zeroOut
 
 /-- `EM`'s place, the first 1024 bytes of `scratch`, cleared. -/
 def clearEm : Prog isa :=
-  .seq (.block (scr .rcx oEm ++ [.mov32 .rax (.imm 0), .mov32 .r8 (.imm 0)]))
+  .seq (.block (scr .rcx oEm ++ [.alu32 .xor .rax (.reg .rax), .alu32 .xor .r8 (.reg .r8)]))
     (.loop (.block [.store (ix .rcx .r8) .rax, .alu .add .r8 (.imm 8), .alu .cmp .r8 (.imm 1024)]) .ne)
 
 /-- The seed to `EM + 1`. -/
 def copySeed : Prog isa :=
-  .seq (.block ([.mov .rsi (.mem (sp sSeed))] ++ scr .rcx oEm ++ [.mov32 .r8 (.imm 0)]))
+  .seq (.block ([.mov .rsi (.mem (sp sSeed))] ++ scr .rcx oEm ++ [.alu32 .xor .r8 (.reg .r8)]))
     (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rcx .r8 (oEm + 1)) .rax] (im H.D))
 
 /-- `lHash` (the digest at `scratch + oDig`) to `EM + 1 + hLen`. -/
 def copyLh : Prog isa :=
-  .seq (.block (scr .rsi oDig ++ scr .rcx oEm ++ [.mov32 .r8 (.imm 0)]))
+  .seq (.block (scr .rsi oDig ++ scr .rcx oEm ++ [.alu32 .xor .r8 (.reg .r8)]))
     (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rcx .r8 (oEm + 1 + H.D)) .rax] (im H.D))
 
 /-- `0x01` at `EM + k - mLen - 1`, and the message after it, if it is not
@@ -249,7 +249,7 @@ def putMsg : Prog isa :=
   .seq (.block (scr .rdi oEm ++ [.mov .rax (.mem (sp sK)), .alu .add .rdi (.reg .rax), .mov .rax (.mem (sp sMsgLen)),
       .alu .sub .rdi (.reg .rax),
       .alu .sub .rdi (.imm 1), .mov32 .rax (.imm 1), .store8 (at_ .rdi) .rax, .mov .rsi (.mem (sp sMsg)),
-      .mov .r10 (.mem (sp sMsgLen)), .mov32 .r8 (.imm 0), .alu .test .r10 (.reg .r10)]))
+      .mov .r10 (.mem (sp sMsgLen)), .alu32 .xor .r8 (.reg .r8), .alu .test .r10 (.reg .r10)]))
     (.ite .e (.block []) (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rdi .r8 1) .rax] (.reg .r10)))
 
 /-- The arguments of `vg_rsa_public_checked`: `out` (`k` bytes), `n`, `e`,
@@ -306,7 +306,7 @@ def decFail : Prog isa :=
 /-- `acc := EM[0] ∨ ⋁ (lHash'[i] ⊕ lHash[i])`. -/
 def accLh : Prog isa :=
   .seq (.block (scr .rcx oLh ++ scr .rdi (oEm + 1 + H.D) ++ scr .rsi oEm ++
-      [.movzx8 .rdx (at_ .rsi), .mov32 .r8 (.imm 0)]))
+      [.movzx8 .rdx (at_ .rsi), .alu32 .xor .r8 (.reg .r8)]))
     (.seq (byteLoop [.movzx8 .rax (ix .rcx .r8), .movzx8 .r9 (ix .rdi .r8), .alu .xor .rax (.reg .r9),
         .alu .or .rdx (.reg .rax)] (im H.D))
       (.block [.store (sp sAcc) .rdx]))
@@ -329,7 +329,7 @@ def scanBody : List Instr :=
 /-- The scan, then `acc |= looking` and `idx` into its slot. -/
 def scan : Prog isa :=
   .seq (.block (scr .rdi (oEm + 1 + 2 * H.D) ++ tLen H ++
-      [.mov .rdx (.imm 0xFFFFFFFF), .mov32 .rsi (.imm 0), .mov .rcx (.mem (sp sAcc)), .mov32 .r8 (.imm 0)]))
+      [.mov .rdx (.imm 0xFFFFFFFF), .alu32 .xor .rsi (.reg .rsi), .mov .rcx (.mem (sp sAcc)), .alu32 .xor .r8 (.reg .r8)]))
     (.seq (byteLoop scanBody (.reg .r10))
       (.block [.alu .or .rcx (.reg .rdx), .store (sp sAcc) .rcx, .store (sp sIdx) .rsi]))
 
@@ -337,13 +337,13 @@ def scan : Prog isa :=
 and `r10` and the buffer's in `rcx` for `copyT` and `shift` after it, which
 store through them and so cannot read the frame's public slots. -/
 def clearBuf : Prog isa :=
-  .seq (.block (scr .rsi (oEm + 1 + 2 * H.D) ++ tLen H ++ scr .rcx oBuf ++ [.mov32 .rax (.imm 0),
-      .mov32 .r8 (.imm 0)]))
+  .seq (.block (scr .rsi (oEm + 1 + 2 * H.D) ++ tLen H ++ scr .rcx oBuf ++ [.alu32 .xor .rax (.reg .rax),
+      .alu32 .xor .r8 (.reg .r8)]))
     (.loop (.block [.store (ix .rcx .r8) .rax, .alu .add .r8 (.imm 8), .alu .cmp .r8 (.imm 2048)]) .ne)
 
 /-- `T` (at `rsi`, `r10` bytes) to the buffer (at `rcx`). -/
 def copyT : Prog isa :=
-  .seq (.block [.mov32 .r8 (.imm 0)])
+  .seq (.block [.alu32 .xor .r8 (.reg .r8)])
     (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rcx .r8) .rax] (.reg .r10))
 
 /-- One pass of the shift, with the buffer at `rcx`: each of its first 1024
@@ -351,8 +351,8 @@ bytes replaced by the one `d` (`rdx`) bytes after it if bit 0 of `a` (`sA`)
 is set. -/
 def shiftPass : Prog isa :=
   .seq (.block [.mov .rsi (.reg .rdx), .alu .add .rsi (.reg .rcx),
-      .mov .r11 (.mem (sp sA)), .alu .and .r11 (.imm 1), .mov32 .r9 (.imm 0), .alu .sub .r9 (.reg .r11),
-      .mov32 .r8 (.imm 0)])
+      .mov .r11 (.mem (sp sA)), .alu .and .r11 (.imm 1), .alu32 .xor .r9 (.reg .r9), .alu .sub .r9 (.reg .r11),
+      .alu32 .xor .r8 (.reg .r8)])
     (byteLoop [.movzx8 .rax (ix .rcx .r8), .movzx8 .rdi (ix .rsi .r8), .alu .xor .rdi (.reg .rax),
       .alu .and .rdi (.reg .r9), .alu .xor .rax (.reg .rdi), .store8 (ix .rcx .r8) .rax] (.imm 1024))
 
@@ -379,7 +379,7 @@ def okMask : List Instr :=
 /-- The buffer's first `k` bytes, ANDed with `ok`, to `out`. -/
 def outLoop : Prog isa :=
   .seq (.block ([.mov .rdi (.mem (sp sOut))] ++ scr .rcx oBuf ++ [.mov .r10 (.mem (sp sK)),
-      .mov .r11 (.mem (sp sOk)), .mov32 .r8 (.imm 0)]))
+      .mov .r11 (.mem (sp sOk)), .alu32 .xor .r8 (.reg .r8)]))
     (byteLoop [.movzx8 .rax (ix .rcx .r8), .alu .and .rax (.reg .r11), .store8 (ix .rdi .r8) .rax] (.reg .r10))
 
 /-- `*msg_len := (t - idx - 1) ∧ ok`, and the result `(ok ∧ 1) ∨ ((r = 2) ? 2 : 0)`. -/

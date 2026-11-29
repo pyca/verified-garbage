@@ -170,7 +170,7 @@ theorem copyScratchBytes_ok {u : State} {F S : Addr} (L : Lay u F S)
     {a b n : Nat} (hn : 0 < n) (ha : a + n ≤ oRsa) (hb : b + n ≤ oRsa)
     (hsep : a + n ≤ b ∨ b + n ≤ a)
     (hsrc : u.gpr .rsi = off S a) (hdst : u.gpr .rcx = off S b) :
-    WP isa (.seq (.block [.mov32 .r8 (.imm 0)])
+    WP isa (.seq (.block [.alu32 .xor .r8 (.reg .r8)])
       (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rcx .r8) .rax]
         (.imm (BitVec.ofNat 32 n)))) u fun t =>
       Lay t F S ∧ Keep [.rax, .r8] u t ∧ Rep t.mem F S (cpV V (fun i => V (a + i)) b n) W := by
@@ -224,7 +224,7 @@ open VG.Proof.RsaPss (lastBlk padded)
 
 theorem startZero_ok {t : State} {F S : Addr} (L : Lay t F S)
     {V : Nat → Byte} {W : Nat → BitVec 64} (R : Rep t.mem F S V W) :
-    WP isa (.block [.mov32 .rax (.imm 0), .store (sp sB) .rax]) t fun u =>
+    WP isa (.block [.alu32 .xor .rax (.reg .rax), .store (sp sB) .rax]) t fun u =>
       Lay u F S ∧ Keep [.rax] t u ∧ Rep u.mem F S V (upd W 29 (BitVec.ofNat 64 0)) := by
   refine WP.mono (WP.keep [.rax] (Q := fun u =>
     u.mem = t.mem.writeW (off F sB) (BitVec.ofNat 64 0)) ?_ rfl) fun u ⟨hm, hk⟩ => ?_

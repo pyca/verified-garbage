@@ -23,7 +23,7 @@ structure TapeSlots where
 def generatorTape : TapeSlots := ⟨11, 12, 20, 21⟩
 
 def tapeReset (slots : TapeSlots) : List Instr :=
-  [.mov32 .rax (.imm 0), .store (sp (8 * slots.used)) .rax]
+  [.alu32 .xor .rax (.reg .rax), .store (sp (8 * slots.used)) .rax]
 
 def chunkCheck (slots : TapeSlots) (width : Nat) : List Instr :=
   [.mov .rcx (.mem (sp (8 * slots.total))), .mov .rax (.mem (sp (8 * slots.used))),

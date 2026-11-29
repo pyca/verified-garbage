@@ -27,7 +27,7 @@ vg_rsa_keygen_candidate_ifma:
 	mov rdi, r11
 	mov rsi, QWORD PTR [rdi+128]
 	mov rcx, QWORD PTR [rdi+136]
-	mov eax, 0
+	xor eax, eax
 20:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
@@ -66,7 +66,7 @@ vg_rsa_keygen_candidate_ifma:
 	add rdx, rax
 	mov rsi, QWORD PTR [rdi+184]
 	mov rbx, QWORD PTR [rdi+64]
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 23:
@@ -83,7 +83,7 @@ vg_rsa_keygen_candidate_ifma:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 25:
 	test rdx, rdx
 	jne 23b
@@ -107,7 +107,7 @@ vg_rsa_keygen_candidate_ifma:
 	mov rsi, QWORD PTR [rdi+168]
 	mov rcx, QWORD PTR [rdi+136]
 	mov rbx, QWORD PTR [rdi+72]
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 28:
@@ -124,7 +124,7 @@ vg_rsa_keygen_candidate_ifma:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 210:
 	test rdx, rdx
 	jne 28b
@@ -132,8 +132,8 @@ vg_rsa_keygen_candidate_ifma:
 	mov r8, QWORD PTR [rdi+64]
 	mov r10, QWORD PTR [rdi+72]
 	mov rsi, QWORD PTR [rdi+80]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 211:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -145,7 +145,7 @@ vg_rsa_keygen_candidate_ifma:
 	jne 211b
 	mov r15, rbp
 	mov rsi, QWORD PTR [rdi+80]
-	mov r14, 0
+	xor r14d, r14d
 212:
 	mov rax, QWORD PTR [rsi+r14*8]
 	xor rax, r15
@@ -161,8 +161,8 @@ vg_rsa_keygen_candidate_ifma:
 	sub rcx, 2
 	mov edx, 268435456
 	mov r8, QWORD PTR [rdi+88]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 213:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -174,8 +174,8 @@ vg_rsa_keygen_candidate_ifma:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+88]
 	mov r10, QWORD PTR [rdi+80]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 214:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -192,7 +192,7 @@ vg_rsa_keygen_candidate_ifma:
 	jne 217f
 	mov rsi, QWORD PTR [rdi+152]
 	mov rcx, QWORD PTR [rdi+160]
-	mov ebx, 0
+	xor ebx, ebx
 219:
 	ror rbx, 56
 	movzx eax, BYTE PTR [rsi]
@@ -210,7 +210,7 @@ vg_rsa_keygen_candidate_ifma:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+64]
 	mov rbx, QWORD PTR [rdi+72]
-	mov r14, 0
+	xor r14d, r14d
 224:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -222,8 +222,8 @@ vg_rsa_keygen_candidate_ifma:
 	and rax, -2
 	mov QWORD PTR [rbx], rax
 	mov rbx, QWORD PTR [rdi+248]
-	mov esi, 0
-	mov r14d, 0
+	xor esi, esi
+	xor r14d, r14d
 225:
 	mov rax, r12
 	sub rax, 1
@@ -252,7 +252,7 @@ vg_rsa_keygen_candidate_ifma:
 227:
 	mov rax, rsi
 	and rax, 1
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	mov rax, rsi
 	sub rax, rbx
@@ -321,14 +321,14 @@ vg_rsa_keygen_candidate_ifma:
 	mov rax, rcx
 	mul rsi
 	mov rcx, rax
-	mov r15d, 0
+	xor r15d, r15d
 	sub r15, rcx
 	mov QWORD PTR [rdi+56], r15
 	mov edx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r8, QWORD PTR [rdi+120]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 230:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -341,8 +341,8 @@ vg_rsa_keygen_candidate_ifma:
 	mov rcx, r12
 	sub rcx, 1
 	mov r8, QWORD PTR [rdi+96]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 231:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -360,8 +360,8 @@ vg_rsa_keygen_candidate_ifma:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 233:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -371,12 +371,12 @@ vg_rsa_keygen_candidate_ifma:
 	add r14, 1
 	cmp r14, r12
 	jne 233b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 234:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -390,7 +390,7 @@ vg_rsa_keygen_candidate_ifma:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 235:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -459,7 +459,7 @@ vg_rsa_keygen_candidate_ifma:
 	add rbx, rax
 	add rbx, rax
 	add rbx, rax
-	mov r14, 0
+	xor r14d, r14d
 236:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -517,8 +517,8 @@ vg_rsa_keygen_candidate_ifma:
 	add rsi, rax
 	add rsi, rax
 	add rsi, rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 237:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -571,7 +571,7 @@ vg_rsa_keygen_candidate_ifma:
 	mov r8, QWORD PTR [rdi+64]
 	mov rbp, QWORD PTR [r8]
 	and rbp, -2
-	mov r14, 1
+	mov r14d, 1
 250:
 	mov rax, QWORD PTR [r8+r14*8]
 	cmp rbp, 1
@@ -607,12 +607,12 @@ vg_rsa_keygen_candidate_ifma:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+64]
 	mov r15, -1
-	mov eax, 0
+	xor eax, eax
 	sub rax, rbp
 	and rax, rbp
 	mov QWORD PTR [rbx+r12*8], rax
 	mov rbp, QWORD PTR [rsi]
-	mov r14, 1
+	mov r14d, 1
 251:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov rdx, rax
@@ -641,7 +641,7 @@ vg_rsa_keygen_candidate_ifma:
 	sbb r15, r15
 	xor r15, -1
 	mov rbp, QWORD PTR [rsi]
-	mov r14, 1
+	mov r14d, 1
 252:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov rdx, rax
@@ -670,7 +670,7 @@ vg_rsa_keygen_candidate_ifma:
 	sbb r15, r15
 	xor r15, -1
 	mov rbp, QWORD PTR [rsi]
-	mov r14, 1
+	mov r14d, 1
 253:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov rdx, rax
@@ -699,7 +699,7 @@ vg_rsa_keygen_candidate_ifma:
 	sbb r15, r15
 	xor r15, -1
 	mov rbp, QWORD PTR [rsi]
-	mov r14, 1
+	mov r14d, 1
 254:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov rdx, rax
@@ -723,7 +723,7 @@ vg_rsa_keygen_candidate_ifma:
 	mov QWORD PTR [rbx+r12*8-8], rcx
 	mov eax, 1
 	mov QWORD PTR [rdi+160], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+168], rax
 255:
 	mov rcx, QWORD PTR [rdi+192]
@@ -739,7 +739,7 @@ vg_rsa_keygen_candidate_ifma:
 	mov rbx, QWORD PTR [rdi+72]
 	add rax, rcx
 	mov QWORD PTR [rdi+200], rax
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 258:
@@ -756,7 +756,7 @@ vg_rsa_keygen_candidate_ifma:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 260:
 	test rdx, rdx
 	jne 258b
@@ -764,7 +764,7 @@ vg_rsa_keygen_candidate_ifma:
 	mov rbx, QWORD PTR [rdi+72]
 	mov rbp, QWORD PTR [rbx]
 	and rbp, -2
-	mov r14, 1
+	mov r14d, 1
 261:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
@@ -779,7 +779,7 @@ vg_rsa_keygen_candidate_ifma:
 	or rax, 1
 	sub rax, QWORD PTR [r10]
 	sbb rbp, rbp
-	mov r14, 1
+	mov r14d, 1
 262:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -818,7 +818,7 @@ vg_rsa_keygen_candidate_ifma:
 	call {vg_miller_rabin_round_ifma}
 	mov rdi, rbx
 	mov eax, eax
-	mov rcx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	mov QWORD PTR [rdi+176], rcx
 	mov rax, QWORD PTR [rdi+48]
@@ -851,7 +851,7 @@ vg_rsa_keygen_candidate_ifma:
 	mov QWORD PTR [rdi+232], rcx
 	jmp 257f
 256:
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+232], rax
 257:
 	mov rax, QWORD PTR [rdi+232]
@@ -881,7 +881,7 @@ vg_rsa_keygen_candidate_ifma:
 	mov rax, QWORD PTR [rdi+200]
 	mov rdx, QWORD PTR [rdi+144]
 	mov QWORD PTR [rdx], rax
-	mov edx, 0
+	xor edx, edx
 	mov r14, rsi
 	add r14, rcx
 269:
@@ -911,7 +911,7 @@ vg_rsa_keygen_candidate_ifma:
 268:
 	jmp 266f
 265:
-	mov eax, 0
+	xor eax, eax
 	mov rdx, QWORD PTR [rdi+144]
 	mov QWORD PTR [rdx], rax
 	mov eax, 0
@@ -963,7 +963,7 @@ vg_rsa_keygen_candidate_ifma:
 216:
 	jmp 22f
 21:
-	mov eax, 0
+	xor eax, eax
 	mov rdx, QWORD PTR [rdi+144]
 	mov QWORD PTR [rdx], rax
 	mov eax, 0

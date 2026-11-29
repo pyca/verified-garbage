@@ -26,7 +26,7 @@ scratch_len)`: all arguments in registers. The public value is g, and
 there is no digest. -/
 def checkEntry : List Instr :=
   ([.mov .r11 (.reg .r8)] : List Instr) ++ save ++
-  ([.mov32 .rax (.imm 0), .store (initial .signature) .rax, .store (initial .out) .rax,
+  ([.alu32 .xor .rax (.reg .rax), .store (initial .signature) .rax, .store (initial .out) .rax,
     .store (initial .nonce) .rax, .store (initial .digest) .rax, .store (initial .digestLen) .rax,
     .store (initial .p) .rdi, .store (initial .pLen) .rdx, .store (initial .qLen) .rcx] : List Instr) ++
   keyPointers ++ ([.mov .rax (.mem (initial .g)), .store (initial .y) .rax] : List Instr)
@@ -36,7 +36,7 @@ scratch, scratch_len)`: three arguments on the stack, beginning with q_len.
 x is the supplied scalar and y the derived value's slot. -/
 def deriveEntry : List Instr :=
   ([.mov .r11 (.mem (Crt.stk 2))] : List Instr) ++ save ++
-  ([.mov32 .rax (.imm 0), .store (initial .signature) .rax, .store (initial .nonce) .rax,
+  ([.alu32 .xor .rax (.reg .rax), .store (initial .signature) .rax, .store (initial .nonce) .rax,
     .store (initial .digest) .rax, .store (initial .digestLen) .rax,
     .store (initial .out) .rdi, .store (initial .p) .rdx, .store (initial .pLen) .r8,
     .mov .rax (.mem (Crt.stk 1)), .store (initial .qLen) .rax] : List Instr) ++
@@ -83,14 +83,14 @@ def deriveFailure : Prog isa := seqs [
   .block [.mov .rsi (.mem (Core.field .out)), .mov .rcx (.mem (Core.field .pLen)),
     .alu .add .rcx (.reg .rcx), .alu .add .rcx (.mem (Core.field .pLen)),
     .alu .add .rcx (.mem (Core.field .qLen)), .alu .add .rcx (.mem (Core.field .qLen)),
-    .mov32 .rax (.imm 0)],
+    .alu32 .xor .rax (.reg .rax)],
   .loop (.block [.store8 (at0 .rsi) .rax, .alu .add .rsi (.imm 1), .alu .sub .rcx (.imm 1)]) .ne,
   .block exit]
 
 def checkParameters (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
   .block checkEntry,
   Checks.domainShape,
-  .ite .e (.block (([.mov32 .rax (.imm 0)] : List Instr) ++ exit)) (seqs [
+  .ite .e (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ exit)) (seqs [
     workspaces, Checks.signingKey sq mul, .block result])]
 
 def deriveKey (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [

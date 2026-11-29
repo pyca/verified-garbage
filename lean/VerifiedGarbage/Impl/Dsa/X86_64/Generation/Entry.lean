@@ -32,6 +32,6 @@ def derivedSlots : List (Nat × Nat) :=
 def entryDerived : List Instr :=
   (derivedSlots.flatMap fun (dst, offset) =>
     [.mov .rax (.mem (sp 40)), .alu .add .rax (.imm (BitVec.ofNat 32 offset)), .store (sp dst) .rax]) ++
-  [.mov32 .rax (.imm 0), .store (sp 128) .rax]
+  [.alu32 .xor .rax (.reg .rax), .store (sp 128) .rax]
 
 end VG.Impl.Dsa.X86_64.Generation

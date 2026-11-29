@@ -88,7 +88,7 @@ def entry : List Instr :=
     .mov .rdi (.reg .r11), .mov .r8 (.reg .rdx), .mov .r9 (.reg .rcx)] : List Instr)
 
 /-- 0 returned. -/
-def fail : List Instr := ([.mov32 .rax (.imm 0)] : List Instr) ++ exit
+def fail : List Instr := ([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ exit
 
 /-! ## The pieces -/
 
@@ -103,13 +103,13 @@ def loadNum (j slotPtr slotLen : Nat) : List (Prog isa) := [
 `[a] - [b]`. -/
 def ltMask (a b : Nat) : List (Prog isa) := [
   .block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr a))), .mov .r10 (.mem (hdr (sArr b))),
-    .mov32 .rbp (.imm 0)],
+    .alu32 .xor .rbp (.reg .rbp)],
   wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfToRbp],
   .block [.alu .and .rbp (.mem (hdr sMask)), .store (hdr sMask) .rbp]]
 
 /-- `[aM] := [aM] - 1` over `w` words: a borrow chain with a borrow in. -/
 def decM : List (Prog isa) := [
-  .block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aM))), .mov32 .rbp (.imm 0),
+  .block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aM))), .alu32 .xor .rbp (.reg .rbp),
     .alu .sub .rbp (.imm 1)],
   wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.imm 0), .store (ix .rbx .r14) .rax,
     cfToRbp]]
@@ -160,9 +160,9 @@ def dblSubWord : List Instr :=
 input bit in `rbp`. Doubling and subtraction share one limb scan, then
 `selectRem` chooses the result using the final borrow. -/
 def dblIn : Prog isa :=
-  .seq (.block [.mov32 .rdx (.imm 0)])
+  .seq (.block [.alu32 .xor .rdx (.reg .rdx)])
     (.seq (wordLoop 0 dblSubWord)
-      (.seq (.block [.mov32 .rax (.imm 0), cfFromRbp, .alu .adc .rax (.imm 0), .store (ix .r8 .r12) .rax,
+      (.seq (.block [.alu32 .xor .rax (.reg .rax), cfFromRbp, .alu .adc .rax (.imm 0), .store (ix .r8 .r12) .rax,
         .alu .add .rdx (.reg .rdx), .alu .sbb .rax (.imm 0), cfToRbp]) selectRem))
 
 /-- One bit of `x`: the top bit of `r15` shifted out into the mask `rbp`,
@@ -182,7 +182,7 @@ def wordStep : Prog isa :=
 `[aR] XOR [aOne]` is zero. -/
 def eqOne : List (Prog isa) := [
   .block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aR))), .mov .r10 (.mem (hdr (sArr aOne))),
-    .mov32 .rbp (.imm 0)],
+    .alu32 .xor .rbp (.reg .rbp)],
   wordLoop 0 [.mov .rax (.mem (ix .rbx .r14)), .alu .xor .rax (.mem (ix .r10 .r14)), .alu .or .rbp (.reg .rax)],
   .block [.alu .cmp .rbp (.imm 1), .alu .sbb .rbp (.reg .rbp), .alu .and .rbp (.mem (hdr sMask)),
     .store (hdr sMask) .rbp]]

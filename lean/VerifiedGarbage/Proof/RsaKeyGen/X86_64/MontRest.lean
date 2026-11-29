@@ -31,7 +31,7 @@ theorem msRm1_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} (hg : Good 
     (hXZ : slot w aRm1 + 8 * (w + 2) ≤ Z) (hw : 1 ≤ w) (hw' : w < 2 ^ 31)
     (hlt : wv s.mem B (slot w aR1) w < wv s.mem B (slot w aN) w) :
     WP isa (seqs [.block (([.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN)))] : List Instr) ++ extBase aR1 .r10 ++
-        extBase aRm1 .rsi ++ ([.mov32 .rbp (.imm 0)] : List Instr)),
+        extBase aRm1 .rsi ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)),
       wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .r8 .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
         .store (ix .rsi .r14) .rax, cfToRbp]]) s fun t =>
       wv t.mem B (slot w aRm1) w = wv s.mem B (slot w aN) w - wv s.mem B (slot w aR1) w ∧
@@ -62,7 +62,7 @@ theorem msRm1_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} (hg : Good 
   have hm₄' : s₄.mem = s.mem := by rw [hm₄, hm₃, hm₂, hm₁]
   refine WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_using [hw]) hw'
     (SubInv s₄ B Z (slot w aN) (slot w aR1) (slot w aRm1))
-    (fun t h14 hm k _ => ⟨hs₄.congr k.2.2, k.mono (by decide), h14, by rw [hm]; exact Outside.refl _ _ _ _,
+    (fun t h14 hm k => ⟨hs₄.congr k.2.2, k.mono (by decide), h14, by rw [hm]; exact Outside.refl _ _ _ _,
       ⟨false, by rw [k.gpr (by decide)]; exact hbp, by simp [wv]⟩⟩)
     (fun j _ hj t hI => subStep_ok ((k24.gpr (by decide)).trans h8)
       ((k₄.gpr (by decide)).trans ((k₃.gpr (by decide)).trans h10)) ((k₄.gpr (by decide)).trans hsi)

@@ -34,7 +34,7 @@ private theorem low_result {v : BitVec 64} {p : Bool}
   cases p <;> simpa using h
 
 private theorem negative_result (p : Bool) :
-    BitVec.signExtend 64 (0 : BitVec 32) - (BitVec.ofNat 32 p.toNat).setWidth 64 = mask p := by
+    BitVec.setWidth 64 (0 : BitVec 32) - (BitVec.ofNat 32 p.toNat).setWidth 64 = mask p := by
   cases p <;> decide
 
 private theorem imul_low (a b : BitVec 64) :

@@ -289,7 +289,7 @@ theorem productReduce_ok {t : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (
   refine WP.seq (WP.mono (productHead_ok hg hZ hi hT) fun t₁ ⟨hbx, h15, h12, h8, hbp, hm₁, k₁⟩ => ?_)
   obtain hs₁ := hg.scr.congr k₁.2.2
   refine WP.seq (WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_arith) hw' (PInv t₁ B (slot w aN) (wordProd i))
-    (fun t h14 hm k _ => ⟨by rw [k.gpr (by decide), hbp]; show 0 < wordProd i + 2; omega_arith,
+    (fun t h14 hm k => ⟨by rw [k.gpr (by decide), hbp]; show 0 < wordProd i + 2; omega_arith,
       by rw [k.gpr (by decide), hbp]; simp [wv], hm, h14, k.mono (by decide)⟩)
     (fun j' _ hj' t hI => prStep_ok hs₁ h8 h12 hbx h15 (by omega_arith) hw' (by omega_arith) hj' hI)) fun t₂ hI => ?_)
   refine WP.mono (WP.keep [.r8] (Q := fun t' => t'.gpr .r8 = t₂.gpr .rbp ∧ t'.mem = t₂.mem) (by xrun) rfl)

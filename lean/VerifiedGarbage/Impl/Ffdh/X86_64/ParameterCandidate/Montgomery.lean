@@ -16,7 +16,7 @@ open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public
 /-- RSA's negative-inverse setup, without its whole-word candidate assumption. -/
 def prepareHead : List Instr :=
   [.mov .r10 (.mem (hdr (sArr aN))), .mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (at0 .r10))] ++ minv ++
-  [.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .mov32 .rcx (.imm 0)]
+  [.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .alu32 .xor .rcx (.reg .rcx)]
 
 /-- Compute the inverse, the number one, and R² for either candidate. The
 selected R² implementation accepts a partially occupied highest word. -/
@@ -30,7 +30,7 @@ def copyR1 : Prog isa := .seq
 /-- Subtract the Montgomery encoding of one from the modulus. -/
 def negateR1 : Prog isa := .seq
   (.block ([.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN)))] ++ extBase aR1 .r10 ++
-    extBase aRm1 .rsi ++ [.mov32 .rbp (.imm 0)]))
+    extBase aRm1 .rsi ++ [.alu32 .xor .rbp (.reg .rbp)]))
   (wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .r8 .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
     .store (ix .rsi .r14) .rax, cfToRbp])
 

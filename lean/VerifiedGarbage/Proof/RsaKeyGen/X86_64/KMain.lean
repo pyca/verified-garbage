@@ -176,7 +176,7 @@ theorem finNone_ok {s : State} {B : Addr} {Z : Nat} {up : Addr} (hs : Scr s B Z)
     (hupZ : ∀ b < 8, Z ≤ ofs B (up + BitVec.ofNat 64 b)) :
     WP isa finNone s (FinPost s · B Z up 0 0) := by
   unfold finNone
-  rw [show ∀ l : List Instr, [Instr.mov32 .rax (.imm 0)] ++ l = [.mov32 .rax (.imm 0)] ++ l from fun _ => rfl,
+  rw [show ∀ l : List Instr, [Instr.alu32 .xor .rax (.reg .rax)] ++ l = [.alu32 .xor .rax (.reg .rax)] ++ l from fun _ => rfl,
     WP.block_append_iff]
   refine WP.mono (WP.keep [.rax] (Q := fun t => t.gpr .rax = BitVec.ofNat 64 0 ∧ t.mem = s.mem) (by xrun) rfl)
     fun s₁ ⟨⟨hax, hm₁⟩, k₁⟩ => ?_
@@ -557,7 +557,7 @@ theorem diff_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : Good
       hg.hdr.harr aAcc (by decide)]) rfl) fun s₁ ⟨⟨h12, h8, h10, hsi, hbp, hm₁⟩, k₁⟩ => ?_)
   obtain hs₁ := hg.scr.congr k₁.2.2
   refine WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_using [hw]) hw' (SubInv s₁ B Z (slot w aN) (slot w aX) (slot w aAcc))
-    (fun t h14 hm k _ => ⟨hs₁.congr k.2.2, k.mono (by decide), h14, by rw [hm]; exact Outside.refl _ _ _ _,
+    (fun t h14 hm k => ⟨hs₁.congr k.2.2, k.mono (by decide), h14, by rw [hm]; exact Outside.refl _ _ _ _,
       ⟨false, by rw [k.gpr (by decide)]; exact hbp, by simp [wv]⟩⟩)
     (fun j _ hj t hI => subStep_ok h8 h10 hsi h12 (by omega_using [hw']) (by omega_using [sN]) (by omega_using [sX])
         (by omega_using [sA]) (by omega_using [p1]) (by omega_using [p2]) hj hI))
@@ -585,7 +585,7 @@ theorem neg_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : Good 
     fun s₁ ⟨⟨h15, hsi, hm₁⟩, k₁⟩ => ?_)
   obtain hs₁ := hg.scr.congr k₁.2.2
   refine WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_using [hw]) hw' (NegInv s₁ B Z (slot w aAcc) b)
-    (fun t h14 hm k _ => ⟨hs₁.congr k.2.2, k.mono (by decide), h14, by rw [hm]; exact Outside.refl _ _ _ _,
+    (fun t h14 hm k => ⟨hs₁.congr k.2.2, k.mono (by decide), h14, by rw [hm]; exact Outside.refl _ _ _ _,
       ⟨b, by rw [k.gpr (by decide), k₁.gpr (by decide)]; exact hbp, by cases b <;> simp [wv]⟩⟩)
     (fun j _ hj t hI => negStep_ok hsi h15 ((k₁.gpr (by decide)).trans h12) (by omega_using [hw']) (by omega_using [sA]) hj hI))
     fun t hI => ?_
@@ -650,7 +650,7 @@ theorem closeInner_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg 
         .mov32 .rdx (.imm (BitVec.ofNat 32 (2 ^ 28)))],
       setWord aTmp .rcx,
       .block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aTmp))), .mov .r10 (.mem (hdr (sArr aAcc))),
-        .mov32 .rbp (.imm 0)],
+        .alu32 .xor .rbp (.reg .rbp)],
       wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfToRbp],
       .block [.alu .xor .rbp (.imm (BitVec.ofInt 32 (-1)))]] : List (Prog isa)))) s fun t =>
       t.gpr .rbp = mask (decide (Spec.RsaKeyGen.absDiff (wv s.mem B (slot w aN) w) (Spec.Rsa.os2ip pB) ≤

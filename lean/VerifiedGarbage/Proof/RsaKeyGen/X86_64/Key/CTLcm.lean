@@ -576,7 +576,7 @@ theorem constA_ct {F : KIn → State → Prop} (x : BitVec 32) (hF : Stab F [.ar
       ⟨ht, hF I s _ h.hZ hf f (k.mono (by simp))⟩)
 
 theorem ltA_eq (a b : Nat) : seqs (ltA a b) = .seq (.block (ws ++ (base a .rbx ++ (base b .r10 ++
-    ([.mov32 .rbp (.imm 0)] : List Instr)))))
+    ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)))))
     (wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfToRbp]) := by
   simp only [ltA, seqs, List.append_assoc]
 
@@ -585,7 +585,7 @@ theorem ltA_ct {F G : KIn → State → Prop} {a b : Nat} (ha : a < 16) (hb : b 
       t.gpr .rbp = mask (decide (av I s.mem a < av I s.mem b)) → G I t)
     {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block (base a .rbx ++ (base b .r10 ++
-      ([.mov32 .rbp (.imm 0)] : List Instr))))
+      ([.alu32 .xor .rbp (.reg .rbp)] : List Instr))))
       (wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfToRbp]))
       hc).isSome = true) :
     RelCT isa (Two (KG F)) (seqs (ltA a b)) (Two (KG G)) := by
@@ -595,7 +595,7 @@ theorem ltA_ct {F G : KIn → State → Prop} {a b : Nat} (ha : a < 16) (hb : b 
     exact WP.mono (ltA_k h ha hb) fun _ ⟨ht, hm, hbp, _, _, _, k⟩ => ⟨ht, hFG I s _ h.hZ hf hm k hbp⟩
 
 theorem eqMask_eq (a b : Nat) : seqs (eqMask a b) = .seq (.block (ws ++ (base a .rbx ++ (base b .r10 ++
-    ([.mov32 .rbp (.imm 0)] : List Instr))))) (.seq (wordLoop 0 xorBody) (.block isZero)) := by
+    ([.alu32 .xor .rbp (.reg .rbp)] : List Instr))))) (.seq (wordLoop 0 xorBody) (.block isZero)) := by
   simp only [eqMask, eqA, seqs, List.append_assoc, List.cons_append, List.nil_append]
 
 theorem eqMask_ct {F G : KIn → State → Prop} {a b : Nat} (ha : a < 16) (hb : b < 16)
@@ -603,7 +603,7 @@ theorem eqMask_ct {F G : KIn → State → Prop} {a b : Nat} (ha : a < 16) (hb :
       t.gpr .rbp = mask (decide (av I s.mem a = av I s.mem b)) → G I t)
     {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block (base a .rbx ++ (base b .r10 ++
-      ([.mov32 .rbp (.imm 0)] : List Instr)))) (.seq (wordLoop 0 xorBody) (.block isZero))) hc).isSome = true) :
+      ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)))) (.seq (wordLoop 0 xorBody) (.block isZero))) hc).isSome = true) :
     RelCT isa (Two (KG F)) (seqs (eqMask a b)) (Two (KG G)) := by
   rw [eqMask_eq]
   exact kg_ws ht fun I _ s h _ hf => by
@@ -630,14 +630,14 @@ theorem selC_ct {F : KIn → State → Prop} {j : Nat} (hj : j < 16) (hjC : j �
     exact WP.mono (selC_k h hj hjC hbp) fun _ ⟨ht, f, _, _, k⟩ => ⟨ht, hF I s _ h.hZ hf f k⟩
 
 theorem subC_eq (o a : Nat) : seqs (subC o a) = .seq (.block (ws ++ (base a .r8 ++ (base aC .r10 ++ (base o .rsi ++
-    ([.mov32 .rbp (.imm 0)] : List Instr)))))) (wordLoop 0 subMBody) := by
+    ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)))))) (wordLoop 0 subMBody) := by
   simp only [subC, seqs, List.append_assoc]
 
 theorem subC_ct {F : KIn → State → Prop} {o a : Nat} (ho : o < 16) (ha : a < 16) (hoC : o ≠ aC) (haC : a ≠ aC)
     (hoa : o = a ∨ o ≠ a) (hF : Stab F [.arr o] [.r12, .r9, .r8, .r10, .rsi, .rbp, .rax, .rdx, .r14])
     {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block (base a .r8 ++ (base aC .r10 ++
-      (base o .rsi ++ ([.mov32 .rbp (.imm 0)] : List Instr))))) (wordLoop 0 subMBody)) hc).isSome = true) :
+      (base o .rsi ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr))))) (wordLoop 0 subMBody)) hc).isSome = true) :
     RelCT isa (Two (KG fun I t => F I t ∧ R15M I t)) (seqs (subC o a)) (Two (KG F)) := by
   rw [subC_eq]
   exact kg_ws ht fun I _ s h _ ⟨hf, c, h15⟩ => by
@@ -677,7 +677,7 @@ abbrev dvRegs : List Reg := List.filter (· != .rdi) (.r9 :: .r11 :: stepRegs)
 
 theorem divmod_eq (iQ iR iD iT : Nat) : divmod iQ iR iD iT = .seq (.block (ws ++ (base iR .r8 ++
     (([.mov .r11 (.reg .r12)] : List Instr) ++ (List.replicate 6 (.alu .add .r11 (.reg .r11)) ++
-    ([.mov32 .r13 (.imm 0)] : List Instr))))))
+    ([.alu32 .xor .r13 (.reg .r13)] : List Instr))))))
     (.seq zeroAccLoop (.loop (VG.Impl.Rsa.X86_64.Keys.divStep iQ iR iD iT) .ne)) := by
   simp only [divmod, divInit, seqs, List.append_assoc]
 
@@ -686,7 +686,7 @@ theorem divmod_ct {F : KIn → State → Prop} {iQ iR iD iT : Nat} (hQ : iQ < 16
     (hF : Stab F [.arr iQ, .arr iR, .arr iT] dvRegs) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block (base iR .r8 ++
       (([.mov .r11 (.reg .r12)] : List Instr) ++ (List.replicate 6 (.alu .add .r11 (.reg .r11)) ++
-      ([.mov32 .r13 (.imm 0)] : List Instr)))))
+      ([.alu32 .xor .r13 (.reg .r13)] : List Instr)))))
       (.seq zeroAccLoop (.loop (VG.Impl.Rsa.X86_64.Keys.divStep iQ iR iD iT) .ne))) hc).isSome = true) :
     RelCT isa (Two (KG F)) (divmod iQ iR iD iT) (Two (KG F)) := by
   rw [divmod_eq]
@@ -846,7 +846,7 @@ def eVal (pE : Addr) (el : Nat) : Reg → BitVec 64
   | _ => 0
 
 theorem loadE_eq : seqs (loadE ++ ([.block [.store (hdr kEv) .rbx]] : List (Prog isa))) =
-    .seq (.block [.mov .rsi (.mem (hdr kE)), .mov .rcx (.mem (hdr kElen)), .mov32 .rbx (.imm 0)])
+    .seq (.block [.mov .rsi (.mem (hdr kE)), .mov .rcx (.mem (hdr kElen)), .alu32 .xor .rbx (.reg .rbx)])
       (.seq (.loop (.block [.shift .ror .rbx 56, .movzx8 .rax (at0 .rsi), .alu .add .rbx (.reg .rax),
         .alu .add .rsi (.imm 1), .alu .sub .rcx (.imm 1)]) .ne) (.block [.store (hdr kEv) .rbx])) := rfl
 
@@ -873,7 +873,7 @@ theorem loadE_ct : RelCT isa (Two (KG NF)) (seqs (loadE ++ ([.block [.store (hdr
     have e₁ := loadE_ok hg hZ8 hk.args.e (by rw [hk.args.el, L.ebl]) (by rw [L.ebl]; exact L.el1)
       (by rw [L.ebl]; exact L.el8) hk.e
     rw [show seqs loadE = .seq (.block [.mov .rsi (.mem (hdr kE)), .mov .rcx (.mem (hdr kElen)),
-      .mov32 .rbx (.imm 0)]) (.loop (.block [.shift .ror .rbx 56, .movzx8 .rax (at0 .rsi), .alu .add .rbx (.reg .rax),
+      .alu32 .xor .rbx (.reg .rbx)]) (.loop (.block [.shift .ror .rbx 56, .movzx8 .rax (at0 .rsi), .alu .add .rbx (.reg .rax),
         .alu .add .rsi (.imm 1), .alu .sub .rcx (.imm 1)]) .ne) from rfl] at e₁
     refine WP.assoc (WP.seq (WP.mono e₁ fun s₃ ⟨hbx, m₃, k₃⟩ => ?_))
     have h₃ := hk.same m₃ k₃ (by decide)
@@ -887,7 +887,7 @@ theorem loadE_ct : RelCT isa (Two (KG NF)) (seqs (loadE ++ ([.block [.store (hdr
     exact ⟨I, m₀, rfl, rfl, ht, L, O, hw⟩
 
 theorem order_eq : seqs order = .seq (.block (ws ++ (base aPa .rbx ++ (base aQa .r10 ++
-    ([.mov32 .rbp (.imm 0)] : List Instr)))))
+    ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)))))
     (.seq (wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfToRbp])
       (.seq (.block [.mov .r15 (.reg .rbp)]) (wordLoop 0 cswapBody))) := by
   simp only [order, ltA, seqs, List.append_assoc, List.cons_append, List.nil_append]
@@ -920,13 +920,13 @@ theorem decTo_ct {F : KIn → State → Prop} {o j : Nat} (ho : o < 16) (hj : j 
     (t₄ : (taint.check (Taint.ofRegs [.rdi, .r12, .r9])
       (.block (base aC .rbx ++ ([.mov32 .rax (.imm 0), .store (at0 .rbx) .rax] : List Instr))) h₄).isSome = true)
     (t₅ : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block (base j .rbx ++ (base aC .r10 ++
-      ([.mov32 .rbp (.imm 0)] : List Instr)))) (.seq (wordLoop 0 xorBody) (.block isZero))) h₅).isSome = true)
+      ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)))) (.seq (wordLoop 0 xorBody) (.block isZero))) h₅).isSome = true)
     (t₆ : (taint.check (Taint.ofRegs [.rdi]) (.block [.mov .r15 (.reg .rbp),
       .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]) h₆).isSome = true)
     (t₇ : (taint.check (Taint.ofRegs [.rdi, .r12, .r9])
       (.block (base aC .rbx ++ ([.mov32 .rax (.imm 1), .store (at0 .rbx) .rax] : List Instr))) h₇).isSome = true)
     (t₈ : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block (base o .r8 ++ (base aC .r10 ++
-      (base o .rsi ++ ([.mov32 .rbp (.imm 0)] : List Instr))))) (wordLoop 0 subMBody)) h₈).isSome = true) :
+      (base o .rsi ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr))))) (wordLoop 0 subMBody)) h₈).isSome = true) :
     RelCT isa (Two (KG F)) (seqs (decTo o j)) (Two (KG F)) := by
   rw [decTo_eq]
   refine rs_app (by simp) (by simp [constA]) (show RelCT isa _ (seqs [zeroA o, copyA o j]) _ from
@@ -1217,7 +1217,7 @@ theorem twoStep_ct {F : KIn → State → Prop} (n : Nat) (hF : Stab F [.arr aU,
       exact ⟨hm, k, hb', (k.gpr (by decide)).trans h11, h13', hz, hn⟩
 
 theorem divInit_eq (iT : Nat) : divInit iT = ws ++ (base iT .r8 ++ (([.mov .r11 (.reg .r12)] : List Instr) ++
-    (List.replicate 6 (.alu .add .r11 (.reg .r11)) ++ ([.mov32 .r13 (.imm 0)] : List Instr)))) := by
+    (List.replicate 6 (.alu .add .r11 (.reg .r11)) ++ ([.alu32 .xor .r13 (.reg .r13)] : List Instr)))) := by
   simp only [divInit, List.append_assoc]
 
 theorem twos_ct {F : KIn → State → Prop} (hF : Stab F [.arr aU, .arr aV, .arr aL, .arr aT, .hdr sMo] allR) :
@@ -1290,7 +1290,7 @@ theorem kokGetNot_ok {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) {c : B
 
 /-- `gcdUV`'s first block, after `ws`. -/
 abbrev gcdBlk : List Instr :=
-  base aV .rbx ++ ([.mov .rax (.mem (at0 .rbx)), .alu .and .rax (.imm 1), .mov32 .rdx (.imm 0),
+  base aV .rbx ++ ([.mov .rax (.mem (at0 .rbx)), .alu .and .rax (.imm 1), .alu32 .xor .rdx (.reg .rdx),
     .alu .sub .rdx (.reg .rax), .mov .rax (.reg .rdx), .mov .r15 (.reg .rax),
     .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))] ++ (base aU .rbx ++ base aV .r10))
 

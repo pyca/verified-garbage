@@ -117,8 +117,8 @@ def setup : List Instr := slotStores ++ (argMoves.flatMap (fun p => mvArg p.1 p.
 /-- `r` to its slot; the zeros of `D`: its base in `rdi`, `k` in `rcx`, the
 index and the zero. -/
 def dPtrs₁ : List Instr :=
-  [.store (sp oR) .rax, .mov .rdi (.mem (sp oScr)), .mov .rcx (.mem (sp oK)), .mov32 .r10 (.imm 0),
-    .mov32 .rax (.imm 0)]
+  [.store (sp oR) .rax, .mov .rdi (.mem (sp oScr)), .mov .rcx (.mem (sp oK)), .alu32 .xor .r10 (.reg .r10),
+    .alu32 .xor .rax (.reg .rax)]
 
 def zeroLoop : Prog isa :=
   .loop (.block [.store8 (bx .rdi .r10 sD) .rax, .alu .add .r10 (.imm 1), .alu .cmp .r10 (.reg .rcx)]) .ne
@@ -127,7 +127,7 @@ def zeroLoop : Prog isa :=
 place (`scratch + k - d_len`) in `rdi`. -/
 def dPtrs₂ : List Instr :=
   [.mov .rsi (.mem (sp oD)), .mov .rcx (.mem (sp oDl)), .mov .rdi (.mem (sp oScr)), .alu .add .rdi (.mem (sp oK)),
-    .alu .sub .rdi (.reg .rcx), .mov32 .r10 (.imm 0)]
+    .alu .sub .rdi (.reg .rcx), .alu32 .xor .r10 (.reg .r10)]
 
 def copyLoop : Prog isa :=
   .loop (.block [.movzx8 .rax (bx .rsi .r10), .store8 (bx .rdi .r10 sD) .rax, .alu .add .r10 (.imm 1),
@@ -141,7 +141,7 @@ variable (H : Impl.Pbkdf2.Md.X86_64.Hash)
 def shaInitArgs : List Instr := [.mov .rdi (.mem (sp oScr))]
 /-- `update(state, 0, D, k, work)`. -/
 def shaUpdArgs : List Instr :=
-  [.mov .rdi (.mem (sp oScr)), .mov32 .rsi (.imm 0)] ++ scr .rdx sD ++ [.mov .rcx (.mem (sp oK))] ++ scr .r8 sWork
+  [.mov .rdi (.mem (sp oScr)), .alu32 .xor .rsi (.reg .rsi)] ++ scr .rdx sD ++ [.mov .rcx (.mem (sp oK))] ++ scr .r8 sWork
 /-- `finalize(state, k, DH, work)`. -/
 def shaFinArgs : List Instr :=
   [.mov .rdi (.mem (sp oScr)), .mov .rsi (.mem (sp oK))] ++ scr .rdx sDH ++ scr .rcx sWork
@@ -221,20 +221,20 @@ def messageLabel : List Nat := [0x6d, 0x65, 0x73, 0x73, 0x61, 0x67, 0x65]
 
 /-- The counter, and the number of `AM`'s blocks `⌈k / 32⌉` to its slot. -/
 def clInit : List Instr :=
-  [.mov32 .rax (.imm 0), .store (sp oI) .rax, .mov .rax (.mem (sp oK)), .alu .add .rax (.imm 31), .shift .shr .rax 5,
+  [.alu32 .xor .rax (.reg .rax), .store (sp oI) .rax, .mov .rax (.mem (sp oK)), .alu .add .rax (.imm 31), .shift .shr .rax 5,
     .store (sp oNB) .rax]
 
 def clLoop : Prog isa :=
   .seq (.block clInit) (.loop (prfBody H lengthLabel clLen sCL (.imm 8)) .ne)
 
 def amLoop : Prog isa :=
-  .seq (.block [.mov32 .rax (.imm 0), .store (sp oI) .rax])
+  .seq (.block [.alu32 .xor .rax (.reg .rax), .store (sp oI) .rax])
     (.loop (prfBody H messageLabel amLen sAM (.mem (sp oNB))) .ne)
 
 /-! ## 4. The alternative length -/
 
 /-- `k - 11` into `r9`, and the mask `r8` from 0. -/
-def maskInit : List Instr := [.mov .r9 (.mem (sp oK)), .alu .sub .r9 (.imm 11), .mov32 .r8 (.imm 0)]
+def maskInit : List Instr := [.mov .r9 (.mem (sp oK)), .alu .sub .r9 (.imm 11), .alu32 .xor .r8 (.reg .r8)]
 
 /-- `r8 := 2 r8 + 1` while `r8 < r9`. -/
 def maskLoop : Prog isa := .loop (.block [.alu .add .r8 (.reg .r8), .alu .add .r8 (.imm 1), .alu .cmp .r8 (.reg .r9)]) .b
@@ -242,7 +242,7 @@ def maskLoop : Prog isa := .loop (.block [.alu .add .r8 (.reg .r8), .alu .add .r
 def maskPart : Prog isa := .seq (.block maskInit) maskLoop
 
 /-- `CL` in `rsi`, the byte index `rcx` and `AL` (`r11`) zero. -/
-def alInit : List Instr := scr .rsi sCL ++ [.mov32 .rcx (.imm 0), .mov32 .r11 (.imm 0)]
+def alInit : List Instr := scr .rsi sCL ++ [.alu32 .xor .rcx (.reg .rcx), .alu32 .xor .r11 (.reg .r11)]
 
 /-- One candidate: `c = (256 CL[i] + CL[i + 1]) & r8`, and `r11 := c` if
 `c ≤ k - 11` (`r9`), without branches. -/
@@ -261,8 +261,8 @@ def alPart : Prog isa := .seq (.block alInit) alLoop
 /-- `EM` (`out`) in `rdi`, `k` in `r9`, the index `rcx` from 2, whether a
 zero was found (`rdx`) and where (`r10`). -/
 def scanInit : List Instr :=
-  [.mov .rdi (.mem (sp oOut)), .mov .r9 (.mem (sp oK)), .mov32 .rcx (.imm 2), .mov32 .rdx (.imm 0),
-    .mov32 .r10 (.imm 0)]
+  [.mov .rdi (.mem (sp oOut)), .mov .r9 (.mem (sp oK)), .mov32 .rcx (.imm 2), .alu32 .xor .rdx (.reg .rdx),
+    .alu32 .xor .r10 (.reg .r10)]
 
 /-- Byte `rcx`: `z = -(EM[i] = 0)`, `r10 |= i & z & ~rdx`, `rdx |= z`. -/
 def scanLoop : Prog isa :=
@@ -296,7 +296,7 @@ def outPtrs : List Instr := [.mov .r8 (.mem (sp oML))] ++ scr .rcx sAM
 /-- `*msg_len := len & ok`; then `AM` to `rsi` (`k - len` to `rdx`) and the
 index `rcx` zero. -/
 def outInit : List Instr :=
-  [.store (at_ .r8 0) .rdx, .mov .rdx (.reg .rsi), .mov .rsi (.reg .rcx), .mov32 .rcx (.imm 0)]
+  [.store (at_ .r8 0) .rdx, .mov .rdx (.reg .rsi), .mov .rsi (.reg .rcx), .alu32 .xor .rcx (.reg .rcx)]
 
 /-- Byte `rcx` of `out`: `(EM[i] & v | AM[i] & ~v) & -(i ≥ k - len) & ok`. -/
 def selBody : List Instr :=

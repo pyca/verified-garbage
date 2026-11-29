@@ -93,7 +93,7 @@ theorem clLoop_step {s : State} (hp : DPre s) {R : BitVec 64} {EM : List Byte} {
 
 
 theorem amInit_run {s : State} (hp : DPre s) {R : BitVec 64} {EM : List Byte} {t : State} (hc : Ctx s R EM t) :
-    WP isa (.block [.mov32 .rax (.imm 0), .store (sp oI) .rax]) t fun t' => Ctx s R EM t' ∧
+    WP isa (.block [.alu32 .xor .rax (.reg .rax), .store (sp oI) .rax]) t fun t' => Ctx s R EM t' ∧
       word t'.mem (fb s) oI = BitVec.ofNat 64 0 ∧ word t'.mem (fb s) oNB = word t.mem (fb s) oNB ∧
       KeepHi s [] t.mem t'.mem := by
   have hs := hc.frm hp

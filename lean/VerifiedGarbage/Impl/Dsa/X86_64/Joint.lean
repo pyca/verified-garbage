@@ -86,7 +86,7 @@ def expInit : List Instr := [
   .alu .add .rdx (.imm (BitVec.ofNat 32 VG.Impl.Dsa.Layout.u)), .store (hdr Crt.sExp) .rdx,
   .mov .rdx (.reg .rax), .alu .add .rdx (.imm (BitVec.ofNat 32 VG.Impl.Dsa.Layout.v)),
   .store (hdr sExp2) .rdx,
-  .store (hdr Crt.sExpLen) .rcx, .mov32 .rdx (.imm 0), .store (hdr Crt.sI) .rdx]
+  .store (hdr Crt.sExpLen) .rcx, .alu32 .xor .rdx (.reg .rdx), .store (hdr Crt.sI) .rdx]
 
 /-- Load and encode both bases, then construct the joint table. -/
 def prepare (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [

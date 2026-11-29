@@ -32,7 +32,7 @@ def record (g : Group) (offset : Nat) : Prog isa := .seq (.block (header g))
     (.block [.alu .test .rdx (.reg .rdx)]))
 
 def scan : List Group → Nat → Prog isa
-  | [], _ => .block [.mov32 .rax (.imm 0)]
+  | [], _ => .block [.alu32 .xor .rax (.reg .rax)]
   | g :: gs, offset => .seq (record g offset)
     (.ite .e (.block [.mov32 .rax (.imm (BitVec.ofNat 32 g.bits))])
       (scan gs (offset + 8 + 3 * g.len)))

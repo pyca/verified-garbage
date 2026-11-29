@@ -56,9 +56,9 @@ vg_ffdh_early_check:
 	mov QWORD PTR [rbx+120], rax
 	mov eax, 16
 	mov QWORD PTR [rdi+208], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+224], rax
-	mov r13d, 0
+	xor r13d, r13d
 22:
 	mov rax, QWORD PTR [rdi+48]
 	add rax, 2
@@ -123,12 +123,12 @@ vg_ffdh_early_check:
 	mov rax, rcx
 	mul rsi
 	mov rcx, rax
-	mov r15d, 0
+	xor r15d, r15d
 	sub r15, rcx
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+64]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 23:
 	mov rsi, QWORD PTR [r8+r14*8]
 	add rsi, rbp
@@ -182,9 +182,9 @@ vg_ffdh_early_check:
 	mov rax, rcx
 	mul rsi
 	mov rcx, rax
-	mov r15d, 0
+	xor r15d, r15d
 	sub r15, rcx
-	mov ebp, 0
+	xor ebp, ebp
 	mov eax, r8d
 	add rax, rbp
 	mov rcx, rax
@@ -252,9 +252,9 @@ vg_ffdh_early_check:
 	mov rax, rcx
 	mul rsi
 	mov rcx, rax
-	mov r15d, 0
+	xor r15d, r15d
 	sub r15, rcx
-	mov ebp, 0
+	xor ebp, ebp
 	mov eax, r8d
 	add rax, rbp
 	mov rcx, rax
@@ -322,9 +322,9 @@ vg_ffdh_early_check:
 	mov rax, rcx
 	mul rsi
 	mov rcx, rax
-	mov r15d, 0
+	xor r15d, r15d
 	sub r15, rcx
-	mov ebp, 0
+	xor ebp, ebp
 	mov eax, r8d
 	add rax, rbp
 	mov rcx, rax
@@ -392,9 +392,9 @@ vg_ffdh_early_check:
 	mov rax, rcx
 	mul rsi
 	mov rcx, rax
-	mov r15d, 0
+	xor r15d, r15d
 	sub r15, rcx
-	mov ebp, 0
+	xor ebp, ebp
 	mov eax, r8d
 	add rax, rbp
 	mov rcx, rax

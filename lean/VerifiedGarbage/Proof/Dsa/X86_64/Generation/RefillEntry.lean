@@ -87,7 +87,7 @@ theorem frameDerived_ok {s : State} {F S B : Addr} {V : Nat → Byte} {W : Nat �
 theorem frameZero_ok {s : State} {F S : Addr} {V : Nat → Byte} {W : Nat → BitVec 64}
     (G : Geo F S) (R : Rep s.mem F S V W) (hsp : s.gpr .rsp = F)
     (hfr : (⟨F, frameBytes⟩ : Region) ∈ s.wr) {k : Nat} (hk : k < nW) :
-    WP isa (.block [.mov32 .rax (.imm 0), .store (sp (8 * k)) .rax]) s fun t =>
+    WP isa (.block [.alu32 .xor .rax (.reg .rax), .store (sp (8 * k)) .rax]) s fun t =>
       Rep t.mem F S V (upd W k 0) ∧ Frame [⟨F, frameBytes⟩] s.mem t.mem ∧ Keep [.rax] s t := by
   have hw : InRegions s.wr (off F (8 * k)) 8 :=
     ⟨_, hfr, Offset.contains_base _ (by unfold nW frameBytes at *; omega_using [hk]) (by unfold nW frameBytes at *; omega_using [hk])⟩
@@ -201,7 +201,7 @@ def headerA (pLen qLen : Nat) : List Instr :=
    .store (sp Impl.Dsa.X86_64.Generation.primeSlot) .r11,
    .store (sp 48) .rdi, .store (sp 56) .rsi, .store (Impl.Dsa.X86_64.Generation.Refill.ctl 0) .rdx,
    .store (sp 64) .rcx, .store (sp 72) .r8, .store (sp 104) .rcx, .store (sp 120) .r8,
-   .store (sp 88) .rcx, .mov32 .rax (.imm 0), .store (sp 96) .rax, .store (sp 80) .rax,
+   .store (sp 88) .rcx, .alu32 .xor .rax (.reg .rax), .store (sp 96) .rax, .store (sp 80) .rax,
    .store (sp 40) .r9,
    .mov32 .rax (.imm (BitVec.ofNat 32 pLen)), .store (sp 136) .rax,
    .mov32 .rax (.imm (BitVec.ofNat 32 qLen)), .store (sp 144) .rax, .store (sp 224) .rax]

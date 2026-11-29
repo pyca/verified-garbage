@@ -42,7 +42,7 @@ def maskM : List Instr :=
 /-- The registers of `Encrypt.maskLoop`: `out`, `out_len`, the mask and the
 index. -/
 def maskArgs : List Instr :=
-  [.mov .rdi (.mem (sp oOut)), .mov .rcx (.mem (sp oOl)), .mov .rdx (.mem (sp 8)), .mov32 .r10 (.imm 0)]
+  [.mov .rdi (.mem (sp oOut)), .mov .rcx (.mem (sp oOl)), .mov .rdx (.mem (sp 8)), .alu32 .xor .r10 (.reg .r10)]
 
 /-- The result: 1 under the mask. -/
 def fin : List Instr := [.mov .rax (.reg .rdx), .alu .and .rax (.imm 1)]

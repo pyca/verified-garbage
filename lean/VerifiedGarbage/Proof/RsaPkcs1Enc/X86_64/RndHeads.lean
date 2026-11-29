@@ -31,7 +31,7 @@ theorem statusHead_ok {s u : State} (hp : RPre s) {i : Nat} {ps : List Byte} (h 
 
 theorem zeroHead_ok {s t : State} (hp : RPre s) (hsp : t.gpr .rsp = fb s)
     (hwr : t.wr = ⟨fb s, frameBytes⟩ :: s.wr) (hsl : Slots s t.mem) :
-    WP isa (.block [.mov .rdi (.mem (sp oOut)), .mov .r10 (.mem (sp oK)), .mov32 .rax (.imm 0)]) t
+    WP isa (.block [.mov .rdi (.mem (sp oOut)), .mov .r10 (.mem (sp oK)), .alu32 .xor .rax (.reg .rax)]) t
       fun u => u.gpr .rdi = s.gpr .rdi ∧ u.gpr .r10 = s.gpr .r8 := by
   have hF := fb_toNat hp
   have hs : Scr t (fb s) frameBytes := Scr.of_mem (by rw [hwr]; exact List.mem_cons_self ..)

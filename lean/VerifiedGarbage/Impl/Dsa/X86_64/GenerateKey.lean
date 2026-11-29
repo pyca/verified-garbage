@@ -20,7 +20,7 @@ def entryHeader : List Instr :=
   [.store (sp oOut) .rdi, .store (sp oOutLen) .rsi, .store (sp oUsedPtr) .rdx,
    .store (sp oKey) .rcx, .store (sp oKeyLen) .r8, .store (sp oPLen) .r9,
    .alu .add .rcx (.reg .r9), .store (sp oQ) .rcx,
-   .mov .rax (.imm 0), .store (sp oUsed) .rax, .store (sp oStatus) .rax]
+   .alu32 .xor .rax (.reg .rax), .store (sp oUsed) .rax, .store (sp oStatus) .rax]
 
 /-- q_len, rand, rand_len, scratch and scratch_len, past the return address. -/
 def incomingSlots : List (Nat × Nat) :=

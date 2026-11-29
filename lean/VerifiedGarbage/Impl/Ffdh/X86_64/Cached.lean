@@ -92,7 +92,7 @@ def afterScan : List Instr :=
     .store (ws .r9 sDomLen) .rcx, .store (ws .r9 sK) .r8, .mov .rdi (.reg .r9)]
 
 /-- `rcx :=` the bit length of the bound's first byte (in `rax`, not zero). -/
-def byteBits : Prog isa := .seq (.block [.mov32 .rcx (.imm 0)])
+def byteBits : Prog isa := .seq (.block [.alu32 .xor .rcx (.reg .rcx)])
   (.loop (.block [.shift .shr .rax 1, .alu .add .rcx (.imm 1), .alu .test .rax (.reg .rax)]) .ne)
 
 /-- `rsi :=` the context, then `rax :=` the bound's bit length, then the
@@ -185,7 +185,7 @@ def bitBody : List Instr :=
 
 def bit : Prog isa :=
   .seq (.block [.mov .rdx (.reg .r9), .shift .shl .rdx 3, .alu .cmp .rax (.reg .rdx)])
-    (.ite .b (.block bitBody) (.block [.mov32 .rdx (.imm 0)]))
+    (.ite .b (.block bitBody) (.block [.alu32 .xor .rdx (.reg .rdx)]))
 
 /-- Bit `row + j rows` of x, at bit `j` of the digit in `r13`. -/
 def tooth (j : Nat) : Prog isa :=
@@ -195,7 +195,7 @@ def tooth (j : Nat) : Prog isa :=
 
 /-- Row `iI - 1`'s digit in `r13`. -/
 def digit : Prog isa :=
-  .seq (.block [.mov .rsi (.mem (hdr iXp)), .mov .r9 (.mem (hdr iXl)), .mov32 .r13 (.imm 0)])
+  .seq (.block [.mov .rsi (.mem (hdr iXp)), .mov .r9 (.mem (hdr iXl)), .alu32 .xor .r13 (.reg .r13)])
     (seqs ((List.range 5).map tooth))
 
 /-- Entry `e`'s word, masked, into the selected array's word. -/
@@ -205,14 +205,14 @@ def selectWord : List Instr :=
 
 /-- Entry `iE` under the mask of `iE = r13`. -/
 def selectStep : Prog isa := seqs [
-  .block [.mov .rax (.mem (hdr iE)), .alu .xor .rax (.reg .r13), .alu .cmp .rax (.imm 1),
-    .alu .sbb .rdx (.reg .rdx), .mov .rax (.mem (hdr iE)), .alu .add .rax (.imm 2)],
+  .block [.mov .rax (.mem (hdr iE)), .mov .rdx (.reg .rax), .alu .xor .rdx (.reg .r13),
+    .alu .cmp .rdx (.imm 1), .alu .sbb .rdx (.reg .rdx), .alu .add .rax (.imm 2)],
   .block (rowPtr ++ [.mov .rsi (.reg .rbx), .mov .rbx (.mem (hdr (sArr aXm)))]),
   wordLoop 0 selectWord,
   .block [.mov .rax (.mem (hdr iE)), .alu .add .rax (.imm 1), .store (hdr iE) .rax, .alu .cmp .rax (.imm 32)]]
 
 /-- `aXm :=` the entry of the digit in `r13`, reading every entry. -/
-def select : Prog isa := seqs [.block [.mov32 .rax (.imm 0), .store (hdr iE) .rax], .loop selectStep .ne]
+def select : Prog isa := seqs [.block [.alu32 .xor .rax (.reg .rax), .store (hdr iE) .rax], .loop selectStep .ne]
 
 variable (mul : Nat → Nat → Nat → Prog isa) (r2 : Prog isa)
 

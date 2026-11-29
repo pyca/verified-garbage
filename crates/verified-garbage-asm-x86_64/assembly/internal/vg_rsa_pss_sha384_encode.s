@@ -23,7 +23,7 @@ vg_rsa_pss_sha384_encode:
 	mov eax, 255
 	shr rax, cl
 	mov QWORD PTR [rsp+200], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rsp+208], rax
 	mov r11, QWORD PTR [rsp+416]
 	mov rax, QWORD PTR [r11]
@@ -57,15 +57,15 @@ vg_rsa_pss_sha384_encode:
 	mov QWORD PTR [rsp+184], rax
 	mov rcx, QWORD PTR [rsp+168]
 	add rcx, 3584
-	mov eax, 0
-	mov r8d, 0
+	xor eax, eax
+	xor r8d, r8d
 24:
 	mov QWORD PTR [rcx+r8*1], rax
 	add r8, 8
 	cmp r8, 2048
 	jne 24b
 	mov rsi, QWORD PTR [rsp+296]
-	mov r8d, 0
+	xor r8d, r8d
 25:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rcx+r8*1+8], al
@@ -74,7 +74,7 @@ vg_rsa_pss_sha384_encode:
 	jne 25b
 	mov rsi, QWORD PTR [rsp+312]
 	mov r10, QWORD PTR [rsp+320]
-	mov r8d, 0
+	xor r8d, r8d
 	test r10, r10
 	je 26f
 28:
@@ -102,7 +102,7 @@ vg_rsa_pss_sha384_encode:
 	mov rdx, QWORD PTR [rsp+216]
 	mov r10, QWORD PTR [rsp+224]
 	ror r10, 57
-	mov r8d, 0
+	xor r8d, r8d
 29:
 	mov rax, r8
 	xor rax, rdx
@@ -138,13 +138,13 @@ vg_rsa_pss_sha384_encode:
 	add rsi, 2368
 	mov rdx, QWORD PTR [rsp+240]
 	mov r10, QWORD PTR [rsp+224]
-	mov r8d, 0
+	xor r8d, r8d
 210:
 	mov r11, r8
 	xor r11, rdx
 	cmp r11, 1
 	sbb r11, r11
-	mov r9d, 0
+	xor r9d, r9d
 211:
 	movzx eax, BYTE PTR [rsi+r9*1]
 	and rax, r11
@@ -158,7 +158,7 @@ vg_rsa_pss_sha384_encode:
 	add r8, 1
 	cmp r8, r10
 	jne 210b
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rsp+232], rax
 212:
 	mov rdi, QWORD PTR [rsp+168]
@@ -176,7 +176,7 @@ vg_rsa_pss_sha384_encode:
 	xor rax, QWORD PTR [rsp+240]
 	cmp rax, 1
 	sbb r11, r11
-	mov r8d, 0
+	xor r8d, r8d
 213:
 	movzx eax, BYTE PTR [rcx+r8*1+2048]
 	movzx edx, BYTE PTR [rcx+r8*1+2240]
@@ -202,8 +202,8 @@ vg_rsa_pss_sha384_encode:
 	mov rcx, QWORD PTR [rsp+168]
 	add rcx, 2560
 	mov r10, QWORD PTR [rsp+136]
-	mov eax, 0
-	mov r8d, 0
+	xor eax, eax
+	xor r8d, r8d
 214:
 	mov BYTE PTR [rcx+r8*1], al
 	add r8, 1
@@ -219,7 +219,7 @@ vg_rsa_pss_sha384_encode:
 	mov BYTE PTR [rdi], al
 	mov rsi, QWORD PTR [rsp+312]
 	mov r10, QWORD PTR [rsp+320]
-	mov r8d, 0
+	xor r8d, r8d
 	test r10, r10
 	je 215f
 217:
@@ -236,7 +236,7 @@ vg_rsa_pss_sha384_encode:
 	add rdi, rax
 	mov rsi, QWORD PTR [rsp+168]
 	add rsi, 2304
-	mov r8d, 0
+	xor r8d, r8d
 218:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1], al
@@ -255,7 +255,7 @@ vg_rsa_pss_sha384_encode:
 	mov QWORD PTR [rsp+232], rax
 	mov eax, 48
 	mov QWORD PTR [rsp+240], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rsp+248], rax
 	mov QWORD PTR [rsp+256], rax
 219:
@@ -265,7 +265,7 @@ vg_rsa_pss_sha384_encode:
 	call r11
 	mov rdi, QWORD PTR [rsp+168]
 	add rdi, 2048
-	mov esi, 0
+	xor esi, esi
 	mov rdx, QWORD PTR [rsp+232]
 	mov rcx, QWORD PTR [rsp+240]
 	mov r8, QWORD PTR [rsp+168]
@@ -314,7 +314,7 @@ vg_rsa_pss_sha384_encode:
 220:
 	mov r10, rax
 221:
-	mov r8d, 0
+	xor r8d, r8d
 222:
 	movzx eax, BYTE PTR [rcx+r8*1]
 	movzx edx, BYTE PTR [rdi+r8*1]
@@ -339,7 +339,7 @@ vg_rsa_pss_sha384_encode:
 	add rsi, 2560
 	mov rdi, QWORD PTR [rsp+128]
 	mov r10, QWORD PTR [rsp+136]
-	mov r8d, 0
+	xor r8d, r8d
 223:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1], al
@@ -349,11 +349,11 @@ vg_rsa_pss_sha384_encode:
 	mov eax, 1
 	jmp 23f
 22:
-	mov eax, 0
+	xor eax, eax
 23:
 	jmp 21f
 20:
-	mov eax, 0
+	xor eax, eax
 21:
 	mov rbx, QWORD PTR [rsp+328]
 	mov rbp, QWORD PTR [rsp+336]

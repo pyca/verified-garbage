@@ -69,7 +69,7 @@ def entry : List Instr :=
   [.mov32 .r8 (.reg .r8), .store (ws .rax oOut) .rdi, .store (ws .rax oLen) .rsi,
    .store (ws .rax oUsedP) .rdx, .store (ws .rax oBits) .rcx, .store (ws .rax oGen) .r8,
    .store (ws .rax oRandStart) .r9, .store (ws .rax oRandPtr) .r9,
-   .store (ws .rax oRandLeft) .r10, .mov32 .r10 (.imm 0), .store (ws .rax oUsed) .r10,
+   .store (ws .rax oRandLeft) .r10, .alu32 .xor .r10 (.reg .r10), .store (ws .rax oUsed) .r10,
    .store (ws .rax oStatus) .r10, .mov .rdi (.reg .rax)]
 
 def status (n : Nat) : Prog isa :=
@@ -132,7 +132,7 @@ def drawHead : List Instr :=
 
 /-- Terminate the rejection loop with status 0 and ZF clear. -/
 def drawShort : List Instr :=
-  [.mov .rax (.mem (hdr sLink)), .mov32 .rdx (.imm 0), .store (ws .rax oStatus) .rdx, .alu .cmp .rdx (.imm 1)]
+  [.mov .rax (.mem (hdr sLink)), .alu32 .xor .rdx (.reg .rdx), .store (ws .rax oStatus) .rdx, .alu .cmp .rdx (.imm 1)]
 
 /-- Advance the tape and switch temporarily to the witness byte buffer. -/
 def drawSetup : List Instr :=
@@ -192,7 +192,7 @@ def roundRun : Prog isa := .seq (.block statusTest)
 def roundBody : Prog isa := seqs [drawWitness, roundRun mul round, .block statusMore]
 
 def roundInit : List Instr :=
-  [.mov .rax (.mem (hdr sLink)), .mov32 .rcx (.imm 0), .store (ws .rax oIndex) .rcx]
+  [.mov .rax (.mem (hdr sLink)), .alu32 .xor .rcx (.reg .rcx), .store (ws .rax oIndex) .rcx]
 
 /-- The round count is per modulus, so a 2049-bit p uses 128 rounds while
 its 2048-bit q uses 64. -/

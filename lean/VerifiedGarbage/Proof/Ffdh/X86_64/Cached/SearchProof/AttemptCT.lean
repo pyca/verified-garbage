@@ -57,7 +57,7 @@ def KeyZeroCT (p : KeyPublic) (s : State) : Prop := KeyAny p s ∧ s.gpr .rdi = 
 
 private theorem zero_header (j : Nat) (hj : j = 5 ∨ j = 6) (p : KeyPublic) (s : State)
     (h : KeyZeroCT p s) :
-    WP isa (.block [.mov .rsi (.mem (hdr j)), .mov .rcx (.mem (hdr 2)), .mov32 .rax (.imm 0)]) s
+    WP isa (.block [.mov .rsi (.mem (hdr j)), .mov .rcx (.mem (hdr 2)), .alu32 .xor .rax (.reg .rax)]) s
       fun t => t.gpr .rsi = (if j = 5 then p.xp else p.yp) ∧ t.gpr .rcx = BitVec.ofNat 64 p.len := by
   obtain ⟨⟨original, used, keys, scalars, h⟩, hd⟩ := h
   have scr := h.input.control_scr (t := s) h.wr
@@ -112,7 +112,7 @@ theorem key_exhausted_ct : RelCT isa (Two KeyAny) exhausted (fun _ _ => True) :=
     key_zero_outputs_ct
 
 private theorem request_ready (p : KeyPublic) (s : State) (h : KeyAny p s) :
-    WP isa (.block [.mov .rax (.mem (field 2)), .store (field 3) .rax, .mov32 .rax (.imm 0),
+    WP isa (.block [.mov .rax (.mem (field 2)), .store (field 3) .rax, .alu32 .xor .rax (.reg .rax),
       .store (field 14) .rax]) s (KeyAny p) := by
   obtain ⟨original, used, keys, scalars, h⟩ := h
   exact WP.mono (key_request_live h) fun _ ⟨ht, _⟩ => ⟨original, used, keys, scalars, ht⟩

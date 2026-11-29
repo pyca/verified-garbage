@@ -70,8 +70,8 @@ vg_rsa_pkcs1_decrypt_precomputed_body_crt_ifma512:
 	mov QWORD PTR [rsp+192], rax
 	mov rdi, QWORD PTR [rsp+184]
 	mov rcx, QWORD PTR [rsp+136]
-	mov r10d, 0
-	mov eax, 0
+	xor r10d, r10d
+	xor eax, eax
 20:
 	mov BYTE PTR [rdi+r10*1+2416], al
 	add r10, 1
@@ -82,7 +82,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body_crt_ifma512:
 	mov rdi, QWORD PTR [rsp+184]
 	add rdi, QWORD PTR [rsp+136]
 	sub rdi, rcx
-	mov r10d, 0
+	xor r10d, r10d
 21:
 	movzx eax, BYTE PTR [rsi+r10*1]
 	mov BYTE PTR [rdi+r10*1+2416], al
@@ -92,7 +92,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body_crt_ifma512:
 	mov rdi, QWORD PTR [rsp+184]
 	call {vg_sha256_init_core}
 	mov rdi, QWORD PTR [rsp+184]
-	mov esi, 0
+	xor esi, esi
 	mov rdx, QWORD PTR [rsp+184]
 	add rdx, 2416
 	mov rcx, QWORD PTR [rsp+136]
@@ -132,7 +132,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body_crt_ifma512:
 	mov r8, QWORD PTR [rsp+184]
 	add r8, 192
 	call {vg_hmac_sha256_finalize_scratch}
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rsp+200], rax
 	mov rax, QWORD PTR [rsp+136]
 	add rax, 31
@@ -198,7 +198,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body_crt_ifma512:
 	mov QWORD PTR [rsp+200], rax
 	cmp rax, 8
 	jne 22b
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rsp+200], rax
 23:
 	mov rdi, QWORD PTR [rsp+184]
@@ -267,7 +267,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body_crt_ifma512:
 	jne 23b
 	mov r9, QWORD PTR [rsp+136]
 	sub r9, 11
-	mov r8d, 0
+	xor r8d, r8d
 24:
 	add r8, r8
 	add r8, 1
@@ -275,8 +275,8 @@ vg_rsa_pkcs1_decrypt_precomputed_body_crt_ifma512:
 	jb 24b
 	mov rsi, QWORD PTR [rsp+184]
 	add rsi, 1136
-	mov ecx, 0
-	mov r11d, 0
+	xor ecx, ecx
+	xor r11d, r11d
 25:
 	movzx eax, BYTE PTR [rsi+rcx*1]
 	add rax, rax
@@ -302,8 +302,8 @@ vg_rsa_pkcs1_decrypt_precomputed_body_crt_ifma512:
 	mov rdi, QWORD PTR [rsp+112]
 	mov r9, QWORD PTR [rsp+136]
 	mov ecx, 2
-	mov edx, 0
-	mov r10d, 0
+	xor edx, edx
+	xor r10d, r10d
 26:
 	movzx eax, BYTE PTR [rdi+rcx*1]
 	cmp rax, 1
@@ -353,7 +353,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body_crt_ifma512:
 	mov QWORD PTR [r8], rdx
 	mov rdx, rsi
 	mov rsi, rcx
-	mov ecx, 0
+	xor ecx, ecx
 27:
 	movzx eax, BYTE PTR [rdi+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]

@@ -36,7 +36,7 @@ def cutBody : List Instr :=
 /-- Load the public cut position and width, and the two byte pointers. -/
 def cutSetup : List Instr :=
   [.mov .r10 (.mem (hdr sRand)), .mov .r11 (.mem (hdr sX)), .mov .r9 (.mem (hdr sMsk)),
-    .mov .r8 (.mem (hdr sK)), .alu .sub .r8 (.mem (hdr sEl)), .mov32 .rcx (.imm 0),
+    .mov .r8 (.mem (hdr sK)), .alu .sub .r8 (.mem (hdr sEl)), .alu32 .xor .rcx (.reg .rcx),
     .mov .r14 (.mem (hdr sK))]
 
 /-- Retain the public significant slice of the sampled exponent. -/
@@ -57,7 +57,7 @@ def maskBody : List Instr :=
 
 /-- Preserve the status and reconstruct x's full-width output pointer. -/
 def maskSetup : List Instr :=
-  [.store (hdr sF) .rax, .mov32 .r15 (.imm 0), .alu .sub .r15 (.reg .rax),
+  [.store (hdr sF) .rax, .alu32 .xor .r15 (.reg .r15), .alu .sub .r15 (.reg .rax),
     .mov .r11 (.mem (hdr sX)), .mov .rdx (.mem (hdr sK)), .alu .sub .rdx (.mem (hdr sXl)),
     .alu .sub .r11 (.reg .rdx), .mov .rcx (.mem (hdr sK))]
 

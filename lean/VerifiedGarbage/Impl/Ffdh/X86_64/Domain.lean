@@ -49,7 +49,7 @@ def wsSetup (sl : Nat) : List (Prog isa) :=
 def modSetup (sp sl : Nat) : List (Prog isa) :=
   loadArr aN sp sl ++
   [.block (([.mov .rbx (.mem (hdr (sArr aN))), .mov .rbx (.mem (at0 .rbx))] : List Instr) ++ minv ++
-    [.store (hdr sMinv) .r15, .mov .r12 (.mem (hdr sW)), .mov32 .rdx (.imm 1), .mov32 .rcx (.imm 0)]),
+    [.store (hdr sMinv) .r15, .mov .r12 (.mem (hdr sW)), .mov32 .rdx (.imm 1), .alu32 .xor .rcx (.reg .rcx)]),
     setWord aOne .rcx]
 
 /-- Enter and initialize the workspace for p. -/
@@ -67,7 +67,7 @@ def pow (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Pro
 /-- The array pointers and public word count for a comparison. -/
 def ptrs (a b : Nat) : List Instr :=
   [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr a))), .mov .r10 (.mem (hdr (sArr b))),
-    .mov32 .rbp (.imm 0)]
+    .alu32 .xor .rbp (.reg .rbp)]
 
 /-- The borrow mask of `[a] - [b]` in `rbp`, without storing the difference. -/
 def cmpArr (a b : Nat) : List (Prog isa) :=

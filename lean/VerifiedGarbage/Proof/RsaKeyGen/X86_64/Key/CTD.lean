@@ -352,7 +352,7 @@ theorem mBlk_k {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) :
 
 /-- The second part of `dEven`'s mask of `L` odd and at least 3, after `ws`. -/
 abbrev oBlk : List Instr :=
-  base aL .rbx ++ ([.mov .rax (.mem (at0 .rbx)), .alu .and .rax (.imm 1), .mov32 .rdx (.imm 0),
+  base aL .rbx ++ ([.mov .rax (.mem (at0 .rbx)), .alu .and .rax (.imm 1), .alu32 .xor .rdx (.reg .rdx),
     .alu .sub .rdx (.reg .rax), .mov .rax (.reg .rdx), .alu .and .rax (.reg .rcx), .store (hdr kOk) .rax,
     .mov .rbp (.reg .rax)] : List Instr)
 

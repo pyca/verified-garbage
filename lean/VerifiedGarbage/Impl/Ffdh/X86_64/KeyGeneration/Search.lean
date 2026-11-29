@@ -35,7 +35,7 @@ def entryTail : List Instr := [
   .mov .rsi (.mem { base := .rsp, disp := 48 }),
   .store (field 8) .r10, .store (field 9) .r11, .store (field 10) .rax,
   .store (field 12) .rcx, .store (field 13) .rsi,
-  .mov32 .rax (.imm 0), .store (field 11) .rax]
+  .alu32 .xor .rax (.reg .rax), .store (field 11) .rax]
 
 def entry : List Instr := entryHead ++ entryTail
 
@@ -52,7 +52,7 @@ def arguments : List Instr := [
 
 /-- Zero the budgets and the request and finish with `status`. -/
 def terminal (status : Nat) : List Instr := [
-  .mov32 .rax (.imm 0), .store (field 0) .rax, .store (field 1) .rax, .store (field 3) .rax,
+  .alu32 .xor .rax (.reg .rax), .store (field 0) .rax, .store (field 1) .rax, .store (field 3) .rax,
   .mov32 .rax (.imm (BitVec.ofNat 32 status)), .store (field 14) .rax]
 
 /-- Zeros at `x` and `y`. -/
@@ -89,7 +89,7 @@ def classify : Prog isa := .seq (.block ([.mov32 .rax (.reg .rax)] ++ advance ++
 /-- Ask for `p_len` octets: the tape holds less than an attempt. -/
 def request : Prog isa := .seq (.block [
   .mov .rax (.mem (field 2)), .store (field 3) .rax,
-  .mov32 .rax (.imm 0), .store (field 14) .rax]) zeroOutputs
+  .alu32 .xor .rax (.reg .rax), .store (field 14) .rax]) zeroOutputs
 
 variable (attempt : Prog isa)
 

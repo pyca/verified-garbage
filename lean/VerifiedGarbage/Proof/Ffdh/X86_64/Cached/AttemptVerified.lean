@@ -1406,7 +1406,7 @@ open VG.Impl.Ffdh.X86_64.Domain
 open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X86_64 VG.Proof.MlKem.X86_64
 
 def zeroLoads : List Instr :=
-  [.mov .rsi (.mem (hdr sY)), .mov .rcx (.mem (hdr sK)), .mov32 .rax (.imm 0)]
+  [.mov .rsi (.mem (hdr sY)), .mov .rcx (.mem (hdr sK)), .alu32 .xor .rax (.reg .rax)]
 
 def zeroVal (p : GkP) : Reg → BitVec 64
   | .rsi => p.yp | .rcx => BitVec.ofNat 64 p.k | _ => 0

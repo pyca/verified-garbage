@@ -63,7 +63,7 @@ def lea (r : Reg) (d : Nat) : List Instr := [.mov r (.reg .rsp), .alu .add r (.i
 def lenCheck : List Instr := [.mov .rax (.mem (arg0 2)), .alu .cmp .rax (.reg .rsi)]
 
 /-- 0 returned. -/
-def ret0 : Prog isa := .block [.mov32 .rax (.imm 0)]
+def ret0 : Prog isa := .block [.alu32 .xor .rax (.reg .rax)]
 
 /-- The arguments kept into the slots, and those of `vg_rsa_public_checked`:
 `EM₁`, `n`, `e`, `sig` and the working space, `n_len` as every length of

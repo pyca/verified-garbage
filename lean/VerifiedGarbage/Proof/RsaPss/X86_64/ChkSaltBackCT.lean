@@ -938,9 +938,9 @@ structure CFixed : Prop where
   any1 : ∃ hc, (taint.check (pT 1 [] []) (.block [.mov32 .rax (.reg .r9), .alu .test .rax (.reg .rax)]) hc).isSome
     = true
   anyT : ∃ hc, (taint.check (pT 1 [] [])
-    (.block [.mov32 .rax (.imm 0), .store (sp sAny) .rax, .mov .rdx (.mem (sp sSlen))]) hc).isSome = true
+    (.block [.alu32 .xor .rax (.reg .rax), .store (sp sAny) .rax, .mov .rdx (.mem (sp sSlen))]) hc).isSome = true
   anyE : ∃ hc, (taint.check (pT 1 [] [])
-    (.block [.mov32 .rax (.imm 1), .store (sp sAny) .rax, .mov32 .rdx (.imm 0)]) hc).isSome = true
+    (.block [.mov32 .rax (.imm 1), .store (sp sAny) .rax, .alu32 .xor .rdx (.reg .rdx)]) hc).isSome = true
   ret0 : ∃ hc, (taint.check (pT 1 [] []) ret0 hc).isSome = true
   dbSlots : ∃ hc, (taint.check (pT 1 [26] [.rax]) (.block dbSlots) hc).isSome = true
   restore : ∃ hc, (taint.check (pT 1 [] []) (.block restoreRegs) hc).isSome = true
@@ -981,7 +981,7 @@ def putHTail : List Instr :=
 
 theorem putH_eq (H : Impl.Pbkdf2.Md.X86_64.Hash) : putH H =
     .seq (.block (([.mov .rdi (.mem (sp sEb)), .mov .rax (.mem (sp sDb)), .alu .add .rdi (.reg .rax)] : List Instr) ++
-      scr .rsi oDig ++ ([.mov32 .r8 (.imm 0)] : List Instr)))
+      scr .rsi oDig ++ ([.alu32 .xor .r8 (.reg .r8)] : List Instr)))
     (.seq (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rdi .r8) .rax] (.imm (BitVec.ofNat 32 H.D)))
       (.block putHTail)) := rfl
 

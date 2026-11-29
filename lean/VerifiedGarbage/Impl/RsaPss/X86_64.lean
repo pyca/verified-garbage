@@ -247,7 +247,7 @@ def ctInit : Prog isa := .seq (.block (scr .rdi oSt)) (scall sIniH f.init)
 /-- `0x80` ORed into byte `ℓ` of `Y`, a mask for each of its `nbm B` bytes. -/
 def pad80 : Prog isa :=
   .seq (.block (scr .rcx oY ++ ([.mov .rdx (.mem (sp sL)), .mov .r10 (.mem (sp sNb)),
-      .shift .ror .r10 (64 - lgB H), .mov32 .r8 (.imm 0)] : List Instr)))
+      .shift .ror .r10 (64 - lgB H), .alu32 .xor .r8 (.reg .r8)] : List Instr)))
     (byteLoop ([.mov .rax (.reg .r8), .alu .xor .rax (.reg .rdx), .alu .cmp .rax (.imm 1),
       .alu .sbb .rax (.reg .rax), .alu .and .rax (.imm 0x80), .movzx8 .r9 (ix .rcx .r8),
       .alu .or .r9 (.reg .rax), .store8 (ix .rcx .r8) .r9]) (.reg .r10))
@@ -264,8 +264,8 @@ def lenField : List Instr :=
 counter, at `rcx`) under the mask of `b = ⌊(ℓ + L) / B⌋`, for every block. -/
 def lenLoop : Prog isa :=
   .seq (.block (scr .rcx (oY + H.P.B - H.P.L) ++ scr .rsi oLen ++
-      ([.mov .rdx (.mem (sp sFb)), .mov .r10 (.mem (sp sNb)), .mov32 .r8 (.imm 0)] : List Instr)))
-    (.loop (.seq (.block (eqMask .r11 .r8 (.reg .rdx) ++ ([.mov32 .r9 (.imm 0)] : List Instr)))
+      ([.mov .rdx (.mem (sp sFb)), .mov .r10 (.mem (sp sNb)), .alu32 .xor .r8 (.reg .r8)] : List Instr)))
+    (.loop (.seq (.block (eqMask .r11 .r8 (.reg .rdx) ++ ([.alu32 .xor .r9 (.reg .r9)] : List Instr)))
       (.seq (.loop (.block [.movzx8 .rax (ix .rsi .r9), .alu .and .rax (.reg .r11), .movzx8 .rdi (ix .rcx .r9),
           .alu .or .rdi (.reg .rax), .store8 (ix .rcx .r9) .rdi, .alu .add .r9 (.imm 1),
           .alu .cmp .r9 (.imm (BitVec.ofNat 32 H.P.L))]) .ne)
@@ -282,7 +282,7 @@ def compArgs : List Instr :=
 `b = ⌊(ℓ + L) / B⌋`. -/
 def select : Prog isa :=
   .seq (.block ([.mov .rcx (.mem (sp sScr)), .mov .rax (.mem (sp sB)), .alu .xor .rax (.mem (sp sFb)),
-      .alu .cmp .rax (.imm 1), .alu .sbb .r11 (.reg .r11), .mov32 .r8 (.imm 0)]))
+      .alu .cmp .rax (.imm 1), .alu .sbb .r11 (.reg .r11), .alu32 .xor .r8 (.reg .r8)]))
     (byteLoop [.movzx8 .rax (ix .rcx .r8 oSt), .movzx8 .rdx (ix .rcx .r8 oSel), .alu .xor .rax (.reg .rdx),
       .alu .and .rax (.reg .r11), .alu .xor .rdx (.reg .rax), .store8 (ix .rcx .r8 oSel) .rdx]
       (.imm (BitVec.ofNat 32 H.P.N)))
@@ -294,7 +294,7 @@ def nextBlock : List Instr :=
 
 /-- Every block compressed, the last one's hash value selected. -/
 def compLoop : Prog isa :=
-  .seq (.block [.mov32 .rax (.imm 0), .store (sp sB) .rax])
+  .seq (.block [.alu32 .xor .rax (.reg .rax), .store (sp sB) .rax])
     (.loop (seqs [.block (compArgs H), scall sCmpH f.comp, select H, .block nextBlock]) .ne)
 
 /-- The digest of the hash value at `scratch + o` to `scratch + oDig`, by the
@@ -342,7 +342,7 @@ def mgfRound : Prog isa :=
 
 /-- `DB ⊕= MGF1(H, dbLen)`. -/
 def mgfXor : Prog isa :=
-  .seq (.block (mgfSeed H ++ [.mov32 .rax (.imm 0), .store (sp sCtr) .rax, .store (sp sDone) .rax]))
+  .seq (.block (mgfSeed H ++ [.alu32 .xor .rax (.reg .rax), .store (sp sCtr) .rax, .store (sp sDone) .rax]))
     (.loop (mgfRound g) .b)
 
 /-- `DB`'s first byte ANDed with the mask `0xFF >> z` (`sC`). -/
@@ -369,12 +369,12 @@ def dbSlots : List Instr :=
 
 /-- `Y` cleared (2048 bytes, a word at a time), and `rcx` = `Y`. -/
 def clearY : Prog isa :=
-  .seq (.block (scr .rcx oY ++ ([.mov32 .rax (.imm 0), .mov32 .r8 (.imm 0)] : List Instr)))
+  .seq (.block (scr .rcx oY ++ ([.alu32 .xor .rax (.reg .rax), .alu32 .xor .r8 (.reg .r8)] : List Instr)))
     (.loop (.block [.store (ix .rcx .r8) .rax, .alu .add .r8 (.imm 8), .alu .cmp .r8 (.imm 2048)]) .ne)
 
 /-- The digest `mHash` after the 8 zero bytes of `Y` (in `rcx`). -/
 def copyDigest : Prog isa :=
-  .seq (.block [.mov .rsi (.mem (sp sDig)), .mov32 .r8 (.imm 0)])
+  .seq (.block [.mov .rsi (.mem (sp sDig)), .alu32 .xor .r8 (.reg .r8)])
     (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rcx .r8 8) .rax] (.imm (BitVec.ofNat 32 H.D)))
 
 /-- Our caller's `rbx`, `rbp` and `r12`, saved. -/
@@ -400,12 +400,12 @@ def signPrologue : List Instr :=
 
 /-- Zeros to `out` and 0 returned. -/
 def signFail : Prog isa :=
-  .seq (.block [.mov .rdi (.mem (sp sOut)), .mov .r10 (.mem (sp sK)), .mov32 .rax (.imm 0), .mov32 .r8 (.imm 0)])
+  .seq (.block [.mov .rdi (.mem (sp sOut)), .mov .r10 (.mem (sp sK)), .alu32 .xor .rax (.reg .rax), .alu32 .xor .r8 (.reg .r8)])
     (byteLoop [.store8 (ix .rdi .r8) .rax] (.reg .r10))
 
 /-- The salt after `mHash` in `Y` (in `rcx`), if it is not empty. -/
 def copySaltY : Prog isa :=
-  .seq (.block [.mov .rsi (.mem (sp sSalt)), .mov .r10 (.mem (sp sSaltLen)), .mov32 .r8 (.imm 0),
+  .seq (.block [.mov .rsi (.mem (sp sSalt)), .mov .r10 (.mem (sp sSaltLen)), .alu32 .xor .r8 (.reg .r8),
       .alu .test .r10 (.reg .r10)])
     (.ite .e (.block []) (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rcx .r8 (8 + H.D)) .rax] (.reg .r10)))
 
@@ -420,7 +420,7 @@ def signLen : List Instr := hashSaltLen H 40
 
 /-- `EM`'s `k` bytes cleared. -/
 def clearEm : Prog isa :=
-  .seq (.block (scr .rcx oEm ++ ([.mov .r10 (.mem (sp sK)), .mov32 .rax (.imm 0), .mov32 .r8 (.imm 0)] : List Instr)))
+  .seq (.block (scr .rcx oEm ++ ([.mov .r10 (.mem (sp sK)), .alu32 .xor .rax (.reg .rax), .alu32 .xor .r8 (.reg .r8)] : List Instr)))
     (byteLoop [.store8 (ix .rcx .r8) .rax] (.reg .r10))
 
 /-- `0x01` at `DB + dbLen - sLen - 1`, and the salt after it. -/
@@ -428,14 +428,14 @@ def putSalt : Prog isa :=
   .seq (.block [.mov .rdi (.mem (sp sEb)), .mov .rax (.mem (sp sDb)), .alu .add .rdi (.reg .rax),
       .mov .rax (.mem (sp sSaltLen)), .alu .sub .rdi (.reg .rax), .alu .sub .rdi (.imm 1), .mov32 .rax (.imm 1),
       .store8 (at_ .rdi) .rax])
-    (.seq (.block [.mov .rsi (.mem (sp sSalt)), .mov .r10 (.mem (sp sSaltLen)), .mov32 .r8 (.imm 0),
+    (.seq (.block [.mov .rsi (.mem (sp sSalt)), .mov .r10 (.mem (sp sSaltLen)), .alu32 .xor .r8 (.reg .r8),
         .alu .test .r10 (.reg .r10)])
       (.ite .e (.block []) (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rdi .r8 1) .rax] (.reg .r10))))
 
 /-- `H` (the digest) at `DB + dbLen`, and `0xbc` at `EM`'s last byte. -/
 def putH : Prog isa :=
   .seq (.block (([.mov .rdi (.mem (sp sEb)), .mov .rax (.mem (sp sDb)), .alu .add .rdi (.reg .rax)] : List Instr) ++ scr .rsi oDig ++
-      ([.mov32 .r8 (.imm 0)] : List Instr)))
+      ([.alu32 .xor .r8 (.reg .r8)] : List Instr)))
     (.seq (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rdi .r8) .rax] (.imm (BitVec.ofNat 32 H.D)))
       (.block (scr .rdi oEm ++ ([.mov .rax (.mem (sp sK)), .alu .add .rdi (.reg .rax), .alu .sub .rdi (.imm 1),
         .mov32 .rax (.imm 0xbc),
@@ -468,14 +468,14 @@ def verifyPrologue : List Instr :=
     .store (sp sScr) .rax, .mov .rax (.mem (arg 5)), .store (sp sScrLen) .rax] : List Instr)
 
 /-- 0 returned. -/
-def verifyFail : Prog isa := .block [.mov32 .rax (.imm 0)]
+def verifyFail : Prog isa := .block [.alu32 .xor .rax (.reg .rax)]
 
 /-- `acc :=` the leading byte if `lo = 1`, `EM`'s last byte `⊕ 0xbc`, and the
 top bits of `maskedDB`'s first byte. -/
 def acc0 : List Instr :=
   scr .rcx oEm ++ ([.mov .rdi (.mem (sp sK)), .alu .add .rdi (.reg .rcx), .alu .sub .rdi (.imm 1),
     .movzx8 .rax (at_ .rdi), .alu .xor .rax (.imm 0xbc),
-    .movzx8 .r9 (at_ .rcx), .mov .r10 (.mem (sp sLo)), .mov32 .r11 (.imm 0), .alu .sub .r11 (.reg .r10),
+    .movzx8 .r9 (at_ .rcx), .mov .r10 (.mem (sp sLo)), .alu32 .xor .r11 (.reg .r11), .alu .sub .r11 (.reg .r10),
     .alu .and .r9 (.reg .r11),
     .alu .or .rax (.reg .r9),
     .mov .rdi (.mem (sp sEb)), .movzx8 .r9 (at_ .rdi), .mov .r11 (.mem (sp sC)), .alu .xor .r11 (.imm 0xFF),
@@ -484,8 +484,8 @@ def acc0 : List Instr :=
 /-- The first nonzero byte of `DB`: its index into `rsi`, its value into
 `r11`, and `rdx` all ones if there is one. -/
 def posScan : Prog isa :=
-  .seq (.block [.mov .rdi (.mem (sp sEb)), .mov .r10 (.mem (sp sDb)), .mov32 .r8 (.imm 0), .mov32 .rdx (.imm 0),
-      .mov32 .rsi (.imm 0), .mov32 .r11 (.imm 0)])
+  .seq (.block [.mov .rdi (.mem (sp sEb)), .mov .r10 (.mem (sp sDb)), .alu32 .xor .r8 (.reg .r8), .alu32 .xor .rdx (.reg .rdx),
+      .alu32 .xor .rsi (.reg .rsi), .alu32 .xor .r11 (.reg .r11)])
     (byteLoop [.movzx8 .rax (ix .rdi .r8), .mov .r9 (.reg .rax), .alu .cmp .r9 (.imm 1), .alu .sbb .r9 (.reg .r9),
       .alu .xor .r9 (.imm 0xFFFFFFFF), .mov .rcx (.reg .rdx), .alu .xor .rcx (.imm 0xFFFFFFFF),
       .alu .and .r9 (.reg .rcx), .mov .rcx (.reg .r8), .alu .and .rcx (.reg .r9), .alu .or .rsi (.reg .rcx),
@@ -520,7 +520,7 @@ at a time and then a byte at a time, and with `DB[pos] ⊕ 0x01`, and `pos` and
 def prefixCheck : Prog isa :=
   seqs [.block [.mov .rdi (.mem (sp sEb)), .mov .rsi (.mem (sp sDb)), .mov .rdx (.mem (sp sSlen)), .alu .sub .rsi (.reg .rdx),
       .alu .sub .rsi (.imm 1), .mov .rcx (.reg .rsi), .shift .shr .rcx 3, .shift .shl .rcx 3, .mov .rax (.mem (sp sAcc)),
-      .mov32 .r8 (.imm 0), .alu .test .rcx (.reg .rcx)],
+      .alu32 .xor .r8 (.reg .r8), .alu .test .rcx (.reg .rcx)],
     .ite .e (.block []) prefixWords,
     .block [.alu .cmp .r8 (.reg .rsi)],
     .ite .e (.block []) prefixBytes,
@@ -537,15 +537,15 @@ def scanCheck : Prog isa :=
 
 /-- `DB` after `mHash` in `Y` (in `rcx`). -/
 def copyDb : Prog isa :=
-  .seq (.block [.mov .rsi (.mem (sp sEb)), .mov .r10 (.mem (sp sDb)), .mov32 .r8 (.imm 0)])
+  .seq (.block [.mov .rsi (.mem (sp sEb)), .mov .r10 (.mem (sp sDb)), .alu32 .xor .r8 (.reg .r8)])
     (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rcx .r8 (8 + H.D)) .rax] (.reg .r10))
 
 /-- One pass of the shift: every byte of `DB`'s place in `Y` replaced by
 the one `d` (`sD`) bytes after it if bit 0 of `a` (`sA`) is set. -/
 def shiftPass : Prog isa :=
   .seq (.block (scr .rcx (oY + 8 + H.D) ++ ([.mov .rsi (.mem (sp sD)), .alu .add .rsi (.reg .rcx),
-      .mov .r11 (.mem (sp sA)), .alu .and .r11 (.imm 1), .mov32 .r9 (.imm 0), .alu .sub .r9 (.reg .r11),
-      .mov .r10 (.mem (sp sDb)), .mov32 .r8 (.imm 0)] : List Instr)))
+      .mov .r11 (.mem (sp sA)), .alu .and .r11 (.imm 1), .alu32 .xor .r9 (.reg .r9), .alu .sub .r9 (.reg .r11),
+      .mov .r10 (.mem (sp sDb)), .alu32 .xor .r8 (.reg .r8)] : List Instr)))
     (byteLoop [.movzx8 .rax (ix .rcx .r8), .movzx8 .rdi (ix .rsi .r8), .alu .xor .rdi (.reg .rax),
       .alu .and .rdi (.reg .r9), .alu .xor .rax (.reg .rdi), .store8 (ix .rcx .r8) .rax] (.reg .r10))
 
@@ -570,7 +570,7 @@ def verifyNb : List Instr :=
 /-- `acc` ORed with the digest `⊕ H`, and the result: 1 if `acc = 0`. -/
 def cmpH : Prog isa :=
   .seq (.block (scr .rcx oDig ++ ([.mov .rdi (.mem (sp sEb)), .mov .rdx (.mem (sp sDb)), .alu .add .rdi (.reg .rdx),
-      .mov .rdx (.mem (sp sAcc)), .mov32 .r8 (.imm 0)] : List Instr)))
+      .mov .rdx (.mem (sp sAcc)), .alu32 .xor .r8 (.reg .r8)] : List Instr)))
     (.seq (byteLoop [.movzx8 .rax (ix .rcx .r8), .movzx8 .r9 (ix .rdi .r8), .alu .xor .rax (.reg .r9),
         .alu .or .rdx (.reg .rax)] (.imm (BitVec.ofNat 32 H.D)))
       (.block [.alu .cmp .rdx (.imm 1), .alu .sbb .rax (.reg .rax), .alu .and .rax (.imm 1)]))
@@ -580,15 +580,15 @@ count depend only on the public requested salt length. -/
 def copyFixedSalt : Prog isa :=
   .seq (.block [.mov .rsi (.mem (sp sEb)), .mov .rax (.mem (sp sDb)),
     .alu .add .rsi (.reg .rax), .mov .r10 (.mem (sp sSlen)), .alu .sub .rsi (.reg .r10),
-    .mov32 .r8 (.imm 0), .alu .test .r10 (.reg .r10)])
+    .alu32 .xor .r8 (.reg .r8), .alu .test .r10 (.reg .r10)])
     (.ite .e (.block []) (byteLoop [.movzx8 .rax (ix .rsi .r8),
       .store8 (ix .rcx .r8 (8 + H.D)) .rax] (.reg .r10)))
 
 /-- `Y`'s first `nbm` blocks (`sNb`) cleared, a word at a time, and `rcx` =
 `Y`. -/
 def clearNb : Prog isa :=
-  .seq (.block (scr .rcx oY ++ ([.mov .r10 (.mem (sp sNb)), .shift .ror .r10 (64 - lgB H), .mov32 .rax (.imm 0),
-      .mov32 .r8 (.imm 0)] : List Instr)))
+  .seq (.block (scr .rcx oY ++ ([.mov .r10 (.mem (sp sNb)), .shift .ror .r10 (64 - lgB H), .alu32 .xor .rax (.reg .rax),
+      .alu32 .xor .r8 (.reg .r8)] : List Instr)))
     (.loop (.block [.store (ix .rcx .r8) .rax, .alu .add .r8 (.imm 8), .alu .cmp .r8 (.reg .r10)]) .ne)
 
 /-- `0x80` to byte `ℓ = 8 + hLen + sLen` of `Y`, after the salt. -/
@@ -611,13 +611,13 @@ def lenLast : Prog isa :=
       .shift .ror .rax (64 - lgB H), .alu .add .rcx (.reg .rax),
       .alu .add .rcx (.imm (BitVec.ofNat 32 (oY - H.P.L)))] : List Instr)))
     (if H.P.L % 8 = 0 then .block (copyWords64 .rsi .rcx 0 0 (H.P.L / 8))
-    else .seq (.block [.mov32 .r8 (.imm 0)])
+    else .seq (.block [.alu32 .xor .r8 (.reg .r8)])
       (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rcx .r8) .rax]
         (.imm (BitVec.ofNat 32 H.P.L))))
 
 /-- Every block compressed; the last one's hash value is the digest's. -/
 def compAll : Prog isa :=
-  .seq (.block [.mov32 .rax (.imm 0), .store (sp sB) .rax])
+  .seq (.block [.alu32 .xor .rax (.reg .rax), .store (sp sB) .rax])
     (.loop (seqs [.block (compArgs H), scall sCmpH f.comp, .block nextBlock]) .ne)
 
 /-- The digest of `Y`'s first `ℓ` bytes, padded in `nbm` blocks, for a public

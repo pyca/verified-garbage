@@ -125,10 +125,10 @@ def results (pLen : Nat) : Prog isa :=
           (.block [.mov .rcx (.mem (ctl 1)), .mov .rax (.mem (ctl 2)), .store (at0 .rcx) .rax,
             .store { base := .rcx, disp := 24 } .rdx,
             .mov .rax (.mem (ctl 3)), .mov .rcx (.mem (ctl 0)), .store (at0 .rcx) .rax])
-          (.block [.mov .rcx (.mem (ctl 1)), .mov32 .rax (.imm 0), .store (at0 .rcx) .rax,
+          (.block [.mov .rcx (.mem (ctl 1)), .alu32 .xor .rax (.reg .rax), .store (at0 .rcx) .rax,
             .store { base := .rcx, disp := 24 } .rax,
             .mov .rax (.mem (ctl 3)), .mov .rcx (.mem (ctl 0)), .store (at0 .rcx) .rax]))))
-      (.seq (.block [.mov .rcx (.mem (ctl 1)), .mov32 .rax (.imm 0), .store (at0 .rcx) .rax,
+      (.seq (.block [.mov .rcx (.mem (ctl 1)), .alu32 .xor .rax (.reg .rax), .store (at0 .rcx) .rax,
           .store { base := .rcx, disp := 24 } .rax, .mov .rax (.mem (sp 152)), .alu .cmp .rax (.imm 1)])
         (.ite .e (.block [.mov .rax (.mem (sp 128)), .mov .rcx (.mem (ctl 0)), .store (at0 .rcx) .rax])
           (.block [.mov .rax (.mem (ctl 3)), .mov .rcx (.mem (ctl 0)), .store (at0 .rcx) .rax]))))
@@ -157,7 +157,7 @@ def entryHeader (pLen qLen : Nat) : List Instr :=
   [.store (sp updSlot) .rax, .store (sp finSlot) .r10, .store (sp primeSlot) .r11,
    .store (sp 48) .rdi, .store (sp 56) .rsi, .store (ctl 0) .rdx,
    .store (sp 64) .rcx, .store (sp 72) .r8, .store (sp 104) .rcx, .store (sp 120) .r8,
-   .store (sp 88) .rcx, .mov32 .rax (.imm 0), .store (sp 96) .rax, .store (sp 80) .rax,
+   .store (sp 88) .rcx, .alu32 .xor .rax (.reg .rax), .store (sp 96) .rax, .store (sp 80) .rax,
    .store (sp 40) .r9,
    .mov32 .rax (.imm (BitVec.ofNat 32 pLen)), .store (sp 136) .rax,
    .mov32 .rax (.imm (BitVec.ofNat 32 qLen)), .store (sp 144) .rax, .store (sp 224) .rax,

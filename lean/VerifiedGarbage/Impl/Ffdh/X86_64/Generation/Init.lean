@@ -13,7 +13,7 @@ open VG VG.X86_64
 def field (j : Nat) : MemOp := { base := .rdi, disp := (8 * j : Nat) }
 
 def clear : Prog isa := .block [
-  .mov32 .rax (.imm 0), .store (field 0) .rax, .store (field 1) .rax,
+  .alu32 .xor .rax (.reg .rax), .store (field 0) .rax, .store (field 1) .rax,
   .store (field 2) .rax, .store (field 3) .rax]
 
 def initializeState : Prog isa := .block [

@@ -111,7 +111,7 @@ open VG.Impl.Dsa.Layout VG.Impl.Dsa.X86_64
 open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 
 abbrev oddCombine : List Instr := [.alu .and .rax (.reg .rdx), .alu .and .rax (.imm 1),
-  .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax), .mov .rax (.reg .rdx)]
+  .alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .rax), .mov .rax (.reg .rdx)]
 
 theorem oddCombine_ok {s : State} {p q : Byte}
     (ha : s.gpr .rax = p.zeroExtend 64) (hd : s.gpr .rdx = q.zeroExtend 64) :
@@ -317,7 +317,7 @@ abbrev widthChoice : Prog isa :=
       (.ite .e
         (.block Checks.width2048)
         (.seq (.block [.alu .cmp .rdx (.imm 384)])
-          (.ite .e (.block (Checks.widthMask 32)) (.block [.mov32 .rax (.imm 0)])))))
+          (.ite .e (.block (Checks.widthMask 32)) (.block [.alu32 .xor .rax (.reg .rax)])))))
 
 /-- The supported-width switch returns exactly the spec's (L,N) predicate. -/
 theorem widthChoice_ok {s : State} {p q : Nat} (hp : p < 2 ^ 64) (hq : q < 2 ^ 64)

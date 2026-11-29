@@ -718,7 +718,7 @@ open VG.Proof.MlKem.X86_64 VG.Proof.RsaKeyGen
 theorem expStart_ok {B : Addr} {Z w : Nat} {mi : BitVec 64} {c bm b : Nat} {s : State}
     (hd : MrDims B Z w) (hc : MrCtx s B Z w mi c bm) (hT : TabOK s.mem B w c b)
     (hY : wv s.mem B (slot w aY) w = 2 ^ (64 * w) % c) :
-    WP isa (.block [.mov .rax (.mem (hdr sW)), .store (hdr kWords) .rax, .mov32 .rax (.imm 0), .store (hdr kFlag) .rax])
+    WP isa (.block [.mov .rax (.mem (hdr sW)), .store (hdr kWords) .rax, .alu32 .xor .rax (.reg .rax), .store (hdr kFlag) .rax])
       s (WordInv B Z w mi c bm b s 0) := by
   have hg := hc.good
   have hZ := hd.z
@@ -764,7 +764,7 @@ theorem mrLast_wsq (M : Mont) {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64
       hyt, by rw [hft, Bool.and_comm]; rfl, hfr, kt⟩
 
 theorem mrExpLoop_eq (mul : Nat → Nat → Nat → Prog isa) : mrExpLoop mul =
-    ([.block [.mov .rax (.mem (hdr sW)), .store (hdr kWords) .rax, .mov32 .rax (.imm 0), .store (hdr kFlag) .rax],
+    ([.block [.mov .rax (.mem (hdr sW)), .store (hdr kWords) .rax, .alu32 .xor .rax (.reg .rax), .store (hdr kFlag) .rax],
       .loop (seqs [
         .block (([.mov .rax (.mem (hdr kWords)), .alu .sub .rax (.imm 1), .store (hdr kWords) .rax] : List Instr) ++
           extBase aE .rdx ++ ([.mov .rax (.mem (hdr kWords)), .mov .rcx (.mem (ix .rdx .rax)), .store (hdr kV) .rcx,

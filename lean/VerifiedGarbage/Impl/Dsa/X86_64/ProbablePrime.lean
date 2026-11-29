@@ -81,7 +81,7 @@ def sizeWords : List Instr :=
 /-- The arithmetic workspace of the `r12` words: `Generation.workspace`, with
 the words from `r12`. -/
 def sizedWorkspace : Prog isa := seqs [
-  .block [.store (hdr sW) .r12, .mov32 .rax (.imm 0), .store (hdr sMinv) .rax], .block setBases,
+  .block [.store (hdr sW) .r12, .alu32 .xor .rax (.reg .rax), .store (hdr sMinv) .rax], .block setBases,
   .block [.mov .rax (.reg .r12), .alu .add .rax (.imm 2), .shift .shl .rax 3,
     .store (hdr sStride) .rax]]
 
@@ -100,7 +100,7 @@ def args : List Instr :=
    .cmov .b .rax (.reg .rdx), .mov .rdx (.reg .rsi), .alu .add .rdx (.reg .rax),
    .store (hdr 20) .rdx,
    .store (hdr kRand) .r9, .store (hdr kRandLen) .rcx,
-   .mov32 .rax (.imm 0), .store (hdr kUsed) .rax]
+   .alu32 .xor .rax (.reg .rax), .store (hdr kUsed) .rax]
 
 /-- Write the octets read to `used`, and return the status, with the test's
 3 for a composite as 2. -/

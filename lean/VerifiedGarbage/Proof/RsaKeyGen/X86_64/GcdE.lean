@@ -116,7 +116,7 @@ theorem modClear_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : 
     (hZ : slot w 8 ≤ Z) (hw : 1 ≤ w) (hbx : s.gpr .rbx = off B (slot w aX)) :
     WP isa (.block [.mov .r8 (.reg .rbx), .mov .rax (.mem (at0 .rbx)),
       .alu .and .rax (.imm (BitVec.ofInt 32 (-2))), .store (at0 .rbx) .rax, .mov .rbx (.mem (hdr kG)),
-      .mov32 .rsi (.imm 0), .mov32 .r14 (.imm 0)]) s
+      .alu32 .xor .rsi (.reg .rsi), .alu32 .xor .r14 (.reg .r14)]) s
       fun t => t.mem = s.mem.writeW (off B (slot w aX)) (word s.mem B (slot w aX) &&& (BitVec.allOnes 64 - 1)) ∧
         t.gpr .rbx = word s.mem B (8 * kG) ∧ t.gpr .r8 = off B (slot w aX) ∧ t.gpr .rsi = 0 ∧
         t.gpr .r14 = BitVec.ofNat 64 0 ∧ Keep [.rax, .rbx, .r8, .rsi, .r14] s t := by

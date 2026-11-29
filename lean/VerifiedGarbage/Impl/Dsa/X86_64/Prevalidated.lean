@@ -16,7 +16,7 @@ scratch length. The fields are verification's, with no digest; the
 signature field holds the scratch pointer, which validation never reads. -/
 def validateEntry : List Instr :=
   ([.mov .r11 (.reg .r8)] : List Instr) ++ save ++
-  ([.mov32 .rax (.imm 0), .store (initial .out) .rax, .store (initial .nonce) .rax,
+  ([.alu32 .xor .rax (.reg .rax), .store (initial .out) .rax, .store (initial .nonce) .rax,
     .store (initial .p) .rdi, .store (initial .pLen) .rdx, .store (initial .qLen) .rcx,
     .store (initial .signature) .r8,
     .store (initial .digest) .rax, .store (initial .digestLen) .rax] : List Instr) ++ keyPointers
@@ -24,7 +24,7 @@ def validateEntry : List Instr :=
 def validate (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
   .block validateEntry,
   Checks.domainShape,
-  .ite .e (.block (([.mov32 .rax (.imm 0)] : List Instr) ++ exit)) (seqs [
+  .ite .e (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ exit)) (seqs [
     workspaces, Checks.publicKey sq mul, .block result])]
 
 /-- Rebuild q−2 in this call's workspace; validation is a precondition on the
@@ -37,7 +37,7 @@ def compute (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa 
 def verify (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
   .block verifyEntry,
   Checks.domainShape,
-  .ite .e (.block (([.mov32 .rax (.imm 0)] : List Instr) ++ exit)) (seqs [
+  .ite .e (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ exit)) (seqs [
     workspaces, compute sq mul, .block result])]
 
 end VG.Impl.Dsa.X86_64.Prevalidated

@@ -619,7 +619,7 @@ theorem equal_ct {a b : Operand} (ha : pointerFits a.pointer) (hb : pointerFits 
     (hT : (taint.check (Taint.ofRegs [.rdi]) (.block (Core.pointer a.pointer ++
       ([.mov .rsi (.reg .rax)] : List Instr) ++ Core.pointer b.pointer ++
       ([.mov .rdx (.reg .rax), .mov .rcx (.mem (Core.field a.length)),
-        .mov32 .r8 (.imm 0)] : List Instr))) hc).isSome = true) :
+        .alu32 .xor .r8 (.reg .r8)] : List Instr))) hc).isSome = true) :
     RelCT isa (Two (EqualPre a b)) (Checks.equal a b unequal) (fun _ _ => True) := by
   unfold Checks.equal seqs
   refine RelCT.seq (two_piece (Ψ := EqualRegs) [.rdi]
@@ -684,7 +684,7 @@ theorem zero_ct {a : Operand} (ha : pointerFits a.pointer)
     (nonzero : Bool) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (hT : (taint.check (Taint.ofRegs [.rdi]) (.block (Core.pointer a.pointer ++
       ([.mov .rsi (.reg .rax), .mov .rcx (.mem (Core.field a.length)),
-        .mov32 .r8 (.imm 0)] : List Instr))) hc).isSome = true) :
+        .alu32 .xor .r8 (.reg .r8)] : List Instr))) hc).isSome = true) :
     RelCT isa (Two (ZeroPre a)) (Checks.zero a nonzero) (fun _ _ => True) := by
   unfold Checks.zero seqs
   refine RelCT.seq (two_piece (Ψ := ZeroRegs) [.rdi]
@@ -996,7 +996,7 @@ theorem readyZero_ct {a : Operand} (ha : pointerFits a.pointer)
     {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (hT : (taint.check (Taint.ofRegs [.rdi]) (.block (Core.pointer a.pointer ++
       ([.mov .rsi (.reg .rax), .mov .rcx (.mem (Core.field a.length)),
-        .mov32 .r8 (.imm 0)] : List Instr))) hc).isSome = true) :
+        .alu32 .xor .r8 (.reg .r8)] : List Instr))) hc).isSome = true) :
     RelCT isa (Two Ready) (Checks.zero a nonzero) (fun _ _ => True) := by
   refine two_map (fun L : ExecutionLayout =>
     (⟨L.base, L.pointer a.pointer, (L.fields a.length).toNat⟩ : ZeroPublic)) ?_ (zero_ct ha nonzero hT)
@@ -1010,7 +1010,7 @@ theorem readyEqual_ct {a b : Operand} (ha : pointerFits a.pointer) (hb : pointer
     (hT : (taint.check (Taint.ofRegs [.rdi]) (.block (Core.pointer a.pointer ++
       ([.mov .rsi (.reg .rax)] : List Instr) ++ Core.pointer b.pointer ++
       ([.mov .rdx (.reg .rax), .mov .rcx (.mem (Core.field a.length)),
-        .mov32 .r8 (.imm 0)] : List Instr))) hc).isSome = true) :
+        .alu32 .xor .r8 (.reg .r8)] : List Instr))) hc).isSome = true) :
     RelCT isa (Two Ready) (Checks.equal a b unequal) (fun _ _ => True) := by
   refine two_map (fun L : ExecutionLayout =>
     (⟨L.base, L.pointer a.pointer, L.pointer b.pointer, (L.fields a.length).toNat⟩ : EqualPublic)) ?_
@@ -1087,7 +1087,7 @@ theorem scheduleZero_ct (inputs : SchedulePublic → List (Operand × Nat))
     {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (hT : (taint.check (Taint.ofRegs [.rdi]) (.block (Core.pointer a.pointer ++
       ([.mov .rsi (.reg .rax), .mov .rcx (.mem (Core.field a.length)),
-        .mov32 .r8 (.imm 0)] : List Instr))) hc).isSome = true) :
+        .alu32 .xor .r8 (.reg .r8)] : List Instr))) hc).isSome = true) :
     RelCT isa (Two (ScheduleUnaryPre inputs a an)) (Checks.zero a nonzero)
       (Two (ScheduleState inputs)) := by
   refine two_post (two_map SchedulePublic.layout (fun _ _ h => h.1.1) (readyZero_ct ha hp hl nonzero hT)) ?_
@@ -1106,7 +1106,7 @@ theorem scheduleEqual_ct (inputs : SchedulePublic → List (Operand × Nat))
     (hT : (taint.check (Taint.ofRegs [.rdi]) (.block (Core.pointer a.pointer ++
       ([.mov .rsi (.reg .rax)] : List Instr) ++ Core.pointer b.pointer ++
       ([.mov .rdx (.reg .rax), .mov .rcx (.mem (Core.field a.length)),
-        .mov32 .r8 (.imm 0)] : List Instr))) hc).isSome = true) :
+        .alu32 .xor .r8 (.reg .r8)] : List Instr))) hc).isSome = true) :
     RelCT isa (Two (ScheduleBinaryPre inputs a b an an)) (Checks.equal a b unequal)
       (Two (ScheduleState inputs)) := by
   refine two_post (two_map SchedulePublic.layout (fun _ _ h => h.1.1)

@@ -233,9 +233,9 @@ vg_ifma_to52_1536:
 	shr rax, 36
 	and rax, r12
 	mov QWORD PTR [r11+184], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r11+216], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r11+248], rax
 	ret
 	.p2align 6

@@ -100,7 +100,7 @@ def kEntry : List Instr :=
 
 /-- Zeros to the `out_len` bytes of `out`. -/
 def zeroOut : Prog isa :=
-  .seq (.block [.mov .rsi (.mem (hdr kOut)), .mov .rcx (.mem (hdr kLen)), .mov32 .rax (.imm 0)])
+  .seq (.block [.mov .rsi (.mem (hdr kOut)), .mov .rcx (.mem (hdr kLen)), .alu32 .xor .rax (.reg .rax)])
     (.loop (.block [.store8 (at0 .rsi) .rax, .alu .add .rsi (.imm 1), .alu .sub .rcx (.imm 1)]) .ne)
 
 /-- `rax` to `used`, the status `st` returned, the callee-saved registers
@@ -110,7 +110,7 @@ def finish (st : Nat) : List Instr :=
     exit
 
 /-- Status 0: `used` is 0. -/
-def finNone : Prog isa := .block (([.mov32 .rax (.imm 0)] : List Instr) ++ finish 0)
+def finNone : Prog isa := .block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ finish 0)
 
 /-- Status `st` (2 or 3): `used` is the octets read. -/
 def finUsed (st : Nat) : Prog isa := .block (([.mov .rax (.mem (hdr kUsed))] : List Instr) ++ finish st)
@@ -144,7 +144,7 @@ def loadC : List (Prog isa) := [
 /-- `[aAcc] := c − p` over `w` words, `rbp` the mask of its borrow. -/
 def diffLoop : List (Prog isa) := [
   .block [.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN))), .mov .r10 (.mem (hdr (sArr aX))),
-    .mov .rsi (.mem (hdr (sArr aAcc))), .mov32 .rbp (.imm 0)],
+    .mov .rsi (.mem (hdr (sArr aAcc))), .alu32 .xor .rbp (.reg .rbp)],
   wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .r8 .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
     .store (ix .rsi .r14) .rax, cfToRbp]]
 
@@ -169,7 +169,7 @@ def closeCheck : List (Prog isa) :=
         .mov32 .rdx (.imm (BitVec.ofNat 32 (2 ^ 28)))],
       setWord aTmp .rcx,
       .block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aTmp))), .mov .r10 (.mem (hdr (sArr aAcc))),
-        .mov32 .rbp (.imm 0)],
+        .alu32 .xor .rbp (.reg .rbp)],
       wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfToRbp],
       .block [.alu .xor .rbp (.imm (BitVec.ofInt 32 (-1)))]] : List (Prog isa))))
     (.block []),
@@ -190,7 +190,7 @@ def redc32 : List Instr :=
 def trialEntry (j : Nat) : List (Prog isa) := [
   .block (([.mov .rbx (.mem (hdr kT1))] : List Instr) ++ (if j = 0 then [] else [.shift .shr .rbx (16 * j)]) ++
     ([.alu .and .rbx (.imm 0xFFFF)] : List Instr) ++ minv ++
-    ([.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN))), .mov32 .rbp (.imm 0)] : List Instr)),
+    ([.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN))), .alu32 .xor .rbp (.reg .rbp)] : List Instr)),
   wordLoop 0 (([.mov .rsi (.mem (ix .r8 .r14)), .mov32 .rax (.reg .rsi)] : List Instr) ++ redc32 ++
     ([.mov .rax (.reg .rsi), .shift .shr .rax 32] : List Instr) ++ redc32),
   .block [.mov .rax (.reg .rbp), .alu .cmp .rax (.imm 1), .alu .sbb .rdx (.reg .rdx), .alu .xor .rax (.reg .rbx),
@@ -203,7 +203,7 @@ def trial : List (Prog isa) := [
   .block (extBase aTab .rbx ++ tabWrite ++
     ([.mov32 .rax (.imm 128), .mov .rcx (.mem (hdr sW)), .alu .cmp .rcx (.imm 17)] : List Instr)),
   .ite .b (.block []) (.block [.mov32 .rax (.imm 256)]),
-  .block [.store (hdr kT0) .rax, .mov32 .rax (.imm 0), .store (hdr kT2) .rax, .mov32 .r13 (.imm 0)],
+  .block [.store (hdr kT0) .rax, .alu32 .xor .rax (.reg .rax), .store (hdr kT2) .rax, .alu32 .xor .r13 (.reg .r13)],
   .loop (seqs (([.block (extBase aTab .rbx ++ ([.mov .rax (.mem (ix .rbx .r13)),
       .store (hdr kT1) .rax] : List Instr))] : List (Prog isa)) ++
       trialEntry 0 ++ trialEntry 1 ++ trialEntry 2 ++ trialEntry 3 ++
@@ -215,7 +215,7 @@ def trial : List (Prog isa) := [
 
 /-- `e` (`e_len` octets, most significant first) into `rbx`. -/
 def loadE : List (Prog isa) := [
-  .block [.mov .rsi (.mem (hdr kE)), .mov .rcx (.mem (hdr kElen)), .mov32 .rbx (.imm 0)],
+  .block [.mov .rsi (.mem (hdr kE)), .mov .rcx (.mem (hdr kElen)), .alu32 .xor .rbx (.reg .rbx)],
   .loop (.block [.shift .ror .rbx 56, .movzx8 .rax (at0 .rsi), .alu .add .rbx (.reg .rax), .alu .add .rsi (.imm 1),
     .alu .sub .rcx (.imm 1)]) .ne]
 
@@ -238,13 +238,13 @@ def modLoop : List (Prog isa) := [
   .block [.mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr aN))), .mov .rbx (.mem (hdr (sArr aX)))],
   copyWords,
   .block [.mov .r8 (.reg .rbx), .mov .rax (.mem (at0 .rbx)), .alu .and .rax (.imm (BitVec.ofInt 32 (-2))),
-    .store (at0 .rbx) .rax, .mov .rbx (.mem (hdr kG)), .mov32 .rsi (.imm 0), .mov32 .r14 (.imm 0)],
+    .store (at0 .rbx) .rax, .mov .rbx (.mem (hdr kG)), .alu32 .xor .rsi (.reg .rsi), .alu32 .xor .r14 (.reg .r14)],
   .loop (.seq modWord (.block [.alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r12)])) .ne]
 
 /-- One step of the binary gcd on `u = rsi` and the odd `v = rbx`: if `u`
 is odd, `(|u − v|, min u v)`; then `u / 2`. -/
 def bgcdStep : List Instr :=
-  [.mov .rax (.reg .rsi), .alu .and .rax (.imm 1), .mov32 .rcx (.imm 0), .alu .sub .rcx (.reg .rax),
+  [.mov .rax (.reg .rsi), .alu .and .rax (.imm 1), .alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg .rax),
     .mov .rax (.reg .rsi), .alu .sub .rax (.reg .rbx), .alu .sbb .rdx (.reg .rdx),
     .alu .xor .rax (.reg .rdx), .alu .sub .rax (.reg .rdx),
     .mov .rbp (.reg .rsi), .alu .xor .rbp (.reg .rbx), .alu .and .rbp (.reg .rdx), .alu .xor .rbp (.reg .rbx),
@@ -276,7 +276,7 @@ into `aRm1`, and the number of uniform witnesses needed. -/
 def montSetup (mul : Nat → Nat → Nat → Prog isa) : List (Prog isa) := [
   .block (([.mov .r10 (.mem (hdr (sArr aN))), .mov .r12 (.mem (hdr sW)),
       .mov .rbx (.mem (at0 .r10))] : List Instr) ++ minv ++
-    ([.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .mov32 .rcx (.imm 0)] : List Instr)),
+    ([.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .alu32 .xor .rcx (.reg .rcx)] : List Instr)),
   setWord aOne .rcx,
   .block [.movImm64 .rdx (BitVec.ofNat 64 (2 ^ 63)), .mov .rcx (.reg .r12), .alu .sub .rcx (.imm 1)],
   setWord aR2 .rcx,
@@ -288,7 +288,7 @@ def montSetup (mul : Nat → Nat → Nat → Prog isa) : List (Prog isa) := [
   copyWords,
   .block (([.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN)))] : List Instr) ++ extBase aR1 .r10 ++
     extBase aRm1 .rsi ++
-    ([.mov32 .rbp (.imm 0)] : List Instr)),
+    ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)),
   wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .r8 .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
     .store (ix .rsi .r14) .rax, cfToRbp],
   .block [.mov .rcx (.mem (hdr sW)), .mov32 .rax (.imm 27), .alu .cmp .rcx (.imm 5)],

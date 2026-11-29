@@ -42,7 +42,7 @@ def store (a ptr len : Nat) : Prog isa := seqs [
 
 /-- Set an array to a small ordinary value, clearing the high limbs. -/
 def small (a : Nat) (v : BitVec 32) : Prog isa :=
-  .seq (.block [.mov .r12 (.mem (hdr sW)), .mov32 .rdx (.imm v), .mov32 .rcx (.imm 0)])
+  .seq (.block [.mov .r12 (.mem (hdr sW)), .mov32 .rdx (.imm v), .alu32 .xor .rcx (.reg .rcx)])
     (setWord a .rcx)
 
 /-- The number of doublings needed for R²: 128 times the limb width. -/

@@ -231,7 +231,7 @@ theorem requestValues_bound (p : KeyPublic) : ∀ e ∈ requestValues p, e.1 < 1
 
 theorem key_request_words {p : KeyPublic} {original s : State} {used keys scalars : Nat}
     (h : KeyLive p original used keys scalars s) :
-    WP isa (.block [.mov .rax (.mem (field 2)), .store (field 3) .rax, .mov32 .rax (.imm 0),
+    WP isa (.block [.mov .rax (.mem (field 2)), .store (field 3) .rax, .alu32 .xor .rax (.reg .rax),
       .store (field 14) .rax]) s fun t =>
       t.mem = writeController s.mem p.control (requestValues p) ∧ Keep [.rax] s t := by
   have scr := h.input.control_scr (t := s) h.wr
@@ -250,7 +250,7 @@ theorem key_request_words {p : KeyPublic} {original s : State} {used keys scalar
 
 theorem key_request_live {p : KeyPublic} {original s : State} {used keys scalars : Nat}
     (h : KeyLive p original used keys scalars s) :
-    WP isa (.block [.mov .rax (.mem (field 2)), .store (field 3) .rax, .mov32 .rax (.imm 0),
+    WP isa (.block [.mov .rax (.mem (field 2)), .store (field 3) .rax, .alu32 .xor .rax (.reg .rax),
       .store (field 14) .rax]) s fun t =>
       KeyLive p original used keys scalars t ∧ t.mem = writeController s.mem p.control (requestValues p) := by
   refine WP.mono (key_request_words h) fun t ⟨hm, k⟩ => ?_

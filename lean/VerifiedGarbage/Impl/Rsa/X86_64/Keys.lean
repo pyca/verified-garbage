@@ -140,7 +140,7 @@ def xorBody : List Instr :=
 /-- `([r], [q]) := 2 ([r], [q])`, `[r]` over `w + 1` words (`r12` left at
 `w + 1`). -/
 def divShiftP (iQ iR : Nat) : List (Prog isa) := [
-  .block (([.mov32 .rbp (.imm 0)] : List Instr) ++ base iQ .rbx),
+  .block (([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base iQ .rbx),
   wordLoop 0 shlBody,
   .block (base iR .rbx ++ ([.alu .add .r12 (.imm 1)] : List Instr)),
   wordLoop 0 shlBody]
@@ -148,7 +148,7 @@ def divShiftP (iQ iR : Nat) : List (Prog isa) := [
 /-- `[t] := [r] - [d]` over `w + 1` words, then `[r] := [t]` if it does not
 borrow, `rbp` the mask of the borrow. -/
 def divSubP (iR iD iT : Nat) : List (Prog isa) := [
-  .block (([.alu .sub .r12 (.imm 1), .mov32 .rbp (.imm 0)] : List Instr) ++ base iR .r8 ++ base iD .r10 ++ base iT .rsi),
+  .block (([.alu .sub .r12 (.imm 1), .alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base iR .r8 ++ base iD .r10 ++ base iT .rsi),
   wordLoop 0 subBody,
   .block [.mov .rax (.mem (ix .r8 .r12)), cfFromRbp, .alu .sbb .rax (.imm 0), .store (ix .rsi .r12) .rax, cfToRbp,
     .alu .add .r12 (.imm 1)],
@@ -167,7 +167,7 @@ def divStep (iQ iR iD iT : Nat) : Prog isa := seqs (divShiftP iQ iR ++ (divSubP 
 /-- `w` and the stride, `r8 := [r]`, `r11 := 64 w`, `r13 := 0`. -/
 def divInit (iR : Nat) : List Instr :=
   ws ++ base iR .r8 ++ ([.mov .r11 (.reg .r12)] : List Instr) ++ List.replicate 6 (.alu .add .r11 (.reg .r11)) ++
-    ([.mov32 .r13 (.imm 0)] : List Instr)
+    ([.alu32 .xor .r13 (.reg .r13)] : List Instr)
 
 /-- `[r] := [q] mod [d]` and `[q] := [q] / [d]`, `[t]` working space:
 `64 w` steps. -/
@@ -181,7 +181,7 @@ def countP : List Instr := [.alu .add .r13 (.imm 1), .alu .cmp .r13 (.reg .r11)]
 
 /-- `rbp = 0` iff `[a] = [b]` over `w` words. -/
 def eqA (a b : Nat) : List (Prog isa) :=
-  [.block (ws ++ base a .rbx ++ base b .r10 ++ ([.mov32 .rbp (.imm 0)] : List Instr)), wordLoop 0 xorBody]
+  [.block (ws ++ base a .rbx ++ base b .r10 ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)), wordLoop 0 xorBody]
 
 /-- `[j] := 1`, for `[j] = 0`. -/
 def setOneA (j : Nat) : List Instr := ws ++ base j .rbx ++ ([.mov32 .rax (.imm 1), .store (at0 .rbx) .rax] : List Instr)
@@ -276,7 +276,7 @@ def wa (k : Nat) (r : Reg) : List Instr :=
 /-- `g := a + (m if a is even)` over `w + 1` words, from `a` in `aT` and `m` in `aP`. -/
 def gInit : List (Prog isa) := [
   .block (wsR ++ base aT .r8 ++ ([.mov .rax (.mem (at0 .r8)), .alu .and .rax (.imm 1), .alu .sub .rax (.imm 1),
-    .mov .r15 (.reg .rax), .alu .add .r12 (.imm 1), .mov32 .rbp (.imm 0)] : List Instr) ++ base aG .rbx ++
+    .mov .r15 (.reg .rax), .alu .add .r12 (.imm 1), .alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aG .rbx ++
     base aP .r10),
   wordLoop 0 addMBody]
 
@@ -328,7 +328,7 @@ def oKe : Nat := 88
 
 /-- `[c] := |c|` and the mask of its sign into `[m]`. -/
 def absS (c m : Nat) : List Instr :=
-  [.mov .rcx (.mem (wm c)), .mov .rax (.reg .rcx), .shift .shr .rax 63, .mov32 .rdx (.imm 0),
+  [.mov .rcx (.mem (wm c)), .mov .rax (.reg .rcx), .shift .shr .rax 63, .alu32 .xor .rdx (.reg .rdx),
     .alu .sub .rdx (.reg .rax), .store (wm m) .rdx, .alu .xor .rcx (.reg .rdx), .alu .sub .rcx (.reg .rdx),
     .store (wm c) .rcx]
 
@@ -377,11 +377,11 @@ def rowEnd (k : Nat) : List Instr :=
 `prev`, the accumulator down a word. -/
 def outS (prev lo hi : Reg) (dst : MemOp) : List Instr :=
   [.mov .rax (.reg prev), .shift .shr .rax 59, .mov prev (.reg lo), .shift .shl lo 5, .alu .add .rax (.reg lo),
-    .store dst .rax, .mov lo (.reg hi), .mov32 hi (.imm 0)]
+    .store dst .rax, .mov lo (.reg hi), .alu32 .xor hi (.reg hi)]
 
 /-- The last word: `prev`'s top bits and its sign's. -/
 def outTop (prev : Reg) (dst : MemOp) : List Instr :=
-  [.mov .rax (.reg prev), .shift .shr .rax 63, .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax), .shift .shl .rdx 5,
+  [.mov .rax (.reg prev), .shift .shr .rax 63, .alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .rax), .shift .shl .rdx 5,
     .mov .rax (.reg prev), .shift .shr .rax 59, .alu .add .rax (.reg .rdx), .store dst .rax]
 
 /-- The step to the next word, and the end. -/
@@ -396,23 +396,23 @@ def fgCol : List Instr :=
 
 def fgRow : List (Prog isa) := [
   .block (rowStart 3 ++ ([.mov .rcx (.mem (wm oU)), .mov .r14 (.mem (wm oV))] : List Instr) ++
-    ones oU oMu oV oMv .r10 ++ ([.mov32 .r11 (.imm 0)] : List Instr) ++
-    ones oQ oMq oR oMr .r12 ++ ([.mov32 .r13 (.imm 0)] : List Instr) ++ fgCol ++
-    ([.mov .rbx (.reg .r10), .mov .r10 (.reg .r11), .mov32 .r11 (.imm 0), .mov .rbp (.reg .r12),
-      .mov .r12 (.reg .r13), .mov32 .r13 (.imm 0), .alu .add .r8 (.imm 8)] : List Instr)),
+    ones oU oMu oV oMv .r10 ++ ([.alu32 .xor .r11 (.reg .r11)] : List Instr) ++
+    ones oQ oMq oR oMr .r12 ++ ([.alu32 .xor .r13 (.reg .r13)] : List Instr) ++ fgCol ++
+    ([.mov .rbx (.reg .r10), .mov .r10 (.reg .r11), .alu32 .xor .r11 (.reg .r11), .mov .rbp (.reg .r12),
+      .mov .r12 (.reg .r13), .alu32 .xor .r13 (.reg .r13), .alu .add .r8 (.imm 8)] : List Instr)),
   .loop (.block (fgCol ++ outS .rbx .r10 .r11 (px (-8)) ++ outS .rbp .r12 .r13 (py (-8)) ++ next)) .ne,
   .block (outTop .rbx (px (-8)) ++ outTop .rbp (py (-8)) ++ rowEnd 3)]
 
 /-- The sign word of `x` into `rdx`. -/
 def signX (x : MemOp) : List Instr :=
-  [.mov .rax (.mem x), .shift .shr .rax 63, .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax)]
+  [.mov .rax (.mem x), .shift .shr .rax 63, .alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .rax)]
 
 /-- `lo:mid:top += |c| (rdx ^ mask)`, `|c|` in `rcx` (which it overwrites). -/
 def termR (c m : Nat) (lo mid top : Reg) : List Instr :=
   [.mov .rax (.reg .rdx), .alu .xor .rax (.mem (wm m)), .mov .rcx (.mem (wm c)), .mul .rcx,
     .alu .add lo (.reg .rax), .alu .adc mid (.reg .rdx), .alu .adc top (.imm 0)]
 
-def shift3 (lo mid top : Reg) : List Instr := [.mov lo (.reg mid), .mov mid (.reg top), .mov32 top (.imm 0)]
+def shift3 (lo mid top : Reg) : List Instr := [.mov lo (.reg mid), .mov mid (.reg top), .alu32 .xor top (.reg top)]
 
 /-- `k := lo (-m⁻¹) mod 2^64` into the slot `o`, then `lo:mid:top += k m₀`. -/
 def kOf (o : Nat) (lo mid top : Reg) : List Instr :=
@@ -428,10 +428,10 @@ def abCol : List Instr :=
 
 def abRow : List (Prog isa) := [
   .block (rowStart 5 ++ ([.mov .rcx (.mem (wm oU)), .mov .rbp (.mem (wm oV))] : List Instr) ++
-    ones oU oMu oV oMv .r10 ++ ([.mov32 .r11 (.imm 0), .mov32 .r12 (.imm 0)] : List Instr) ++
+    ones oU oMu oV oMv .r10 ++ ([.alu32 .xor .r11 (.reg .r11), .alu32 .xor .r12 (.reg .r12)] : List Instr) ++
     term3 (px 0) (.reg .rcx) oMu .r10 .r11 .r12 ++ term3 (py 0) (.reg .rbp) oMv .r10 .r11 .r12 ++
     kOf oKd .r10 .r11 .r12 ++ shift3 .r10 .r11 .r12 ++
-    ones oQ oMq oR oMr .r13 ++ ([.mov32 .r14 (.imm 0), .mov32 .rbx (.imm 0)] : List Instr) ++
+    ones oQ oMq oR oMr .r13 ++ ([.alu32 .xor .r14 (.reg .r14), .alu32 .xor .rbx (.reg .rbx)] : List Instr) ++
     term3 (px 0) (.slot oQ) oMq .r13 .r14 .rbx ++ term3 (py 0) (.slot oR) oMr .r13 .r14 .rbx ++
     kOf oKe .r13 .r14 .rbx ++ shift3 .r13 .r14 .rbx ++ ([.alu .add .r8 (.imm 8)] : List Instr)),
   .loop (.block (abCol ++ ([.store (px (-8)) .r10, .store (py (-8)) .r13] : List Instr) ++
@@ -468,17 +468,17 @@ def nonNeg (j : Nat) : List Instr :=
 
 /-- `rbp` the mask of `[j] < 0` (its word `n`'s top bit set). -/
 def isNeg (j : Nat) : List Instr :=
-  base j .rbx ++ ([.mov .rax (.mem (ix .rbx .r13)), .shift .shr .rax 63, .mov32 .rbp (.imm 0),
+  base j .rbx ++ ([.mov .rax (.mem (ix .rbx .r13)), .shift .shr .rax 63, .alu32 .xor .rbp (.reg .rbp),
     .alu .sub .rbp (.reg .rax)] : List Instr)
 
 /-- `[t] := [t] - m` if that does not borrow (`n + 1` words). -/
 def csubT : List (Prog isa) :=
-  [.block (([.mov32 .rbp (.imm 0)] : List Instr) ++ base aT .r8 ++ base aP .r10 ++ base aS .rsi), wordLoop 0 subBody,
+  [.block (([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aT .r8 ++ base aP .r10 ++ base aS .rsi), wordLoop 0 subBody,
     wordLoop 0 selBody]
 
 /-- `[t] := 2 [t] mod m`. -/
 def dbl : Prog isa :=
-  seqs ([.block (([.mov32 .rbp (.imm 0)] : List Instr) ++ base aT .rbx), wordLoop 0 shlBody] ++ csubT ++
+  seqs ([.block (([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aT .rbx), wordLoop 0 shlBody] ++ csubT ++
     [.block [.alu .sub .r11 (.imm 1)]])
 
 /-- The end: `t := a mod m` (`a + m` if `a < 0`, less `m` if not below
@@ -488,15 +488,15 @@ it), `t := m - t` if `f < 0`, `5 B` doublings and a last subtraction, so
 `[x₂] = t`. -/
 def finish (iV iX₂ : Nat) : List (Prog isa) := [
   .block unwin, zeroI aT,
-  .block (countN ++ base aA .r8 ++ ([.mov .rax (.mem (ix .r8 .r13)), .shift .shr .rax 63, .mov32 .r15 (.imm 0),
-    .alu .sub .r15 (.reg .rax), .mov32 .rbp (.imm 0)] : List Instr) ++ base aT .rbx ++ base aP .r10),
+  .block (countN ++ base aA .r8 ++ ([.mov .rax (.mem (ix .r8 .r13)), .shift .shr .rax 63, .alu32 .xor .r15 (.reg .r15),
+    .alu .sub .r15 (.reg .rax), .alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aT .rbx ++ base aP .r10),
   wordLoop 0 addMBody] ++ csubT ++ [
-  .block (([.mov32 .rbp (.imm 0)] : List Instr) ++ base aP .r8 ++ base aT .r10 ++ base aS .rsi), wordLoop 0 subBody,
+  .block (([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aP .r8 ++ base aT .r10 ++ base aS .rsi), wordLoop 0 subBody,
   .block (nonNeg aF ++ base aT .r8 ++ base aS .rsi), wordLoop 0 selBody,
   .block [.mov .r11 (.reg .r13), .shift .shl .r11 4, .alu .sub .r11 (.reg .r13), .alu .add .r11 (.imm 10)],
   .loop dbl .ne] ++ csubT ++ [
   zeroI aA,
-  .block (countN ++ ([.mov32 .rbp (.imm 0)] : List Instr) ++ base aA .r8 ++ base aF .r10 ++ base aS .rsi),
+  .block (countN ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aA .r8 ++ base aF .r10 ++ base aS .rsi),
   wordLoop 0 subBody,
   .block (isNeg aF ++ base aA .r8 ++ base aF .rsi), wordLoop 0 selBody,
   .block (nonNeg aF ++ base aA .r8 ++ base aS .rsi), wordLoop 0 selBody,
@@ -507,13 +507,13 @@ and a last subtraction (so `t < m`, `t ≡ ±a`), `[v] = |f|` and `[x₂] = t`,
 for a caller that scales `t` by `2^(5 B)` itself. -/
 def finishS (iV iX₂ : Nat) : List (Prog isa) := [
   .block unwin, zeroI aT,
-  .block (countN ++ base aA .r8 ++ ([.mov .rax (.mem (ix .r8 .r13)), .shift .shr .rax 63, .mov32 .r15 (.imm 0),
-    .alu .sub .r15 (.reg .rax), .mov32 .rbp (.imm 0)] : List Instr) ++ base aT .rbx ++ base aP .r10),
+  .block (countN ++ base aA .r8 ++ ([.mov .rax (.mem (ix .r8 .r13)), .shift .shr .rax 63, .alu32 .xor .r15 (.reg .r15),
+    .alu .sub .r15 (.reg .rax), .alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aT .rbx ++ base aP .r10),
   wordLoop 0 addMBody] ++ csubT ++ [
-  .block (([.mov32 .rbp (.imm 0)] : List Instr) ++ base aP .r8 ++ base aT .r10 ++ base aS .rsi), wordLoop 0 subBody,
+  .block (([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aP .r8 ++ base aT .r10 ++ base aS .rsi), wordLoop 0 subBody,
   .block (nonNeg aF ++ base aT .r8 ++ base aS .rsi), wordLoop 0 selBody] ++ csubT ++ [
   zeroI aA,
-  .block (countN ++ ([.mov32 .rbp (.imm 0)] : List Instr) ++ base aA .r8 ++ base aF .r10 ++ base aS .rsi),
+  .block (countN ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aA .r8 ++ base aF .r10 ++ base aS .rsi),
   wordLoop 0 subBody,
   .block (isNeg aF ++ base aA .r8 ++ base aF .rsi), wordLoop 0 selBody,
   .block (nonNeg aF ++ base aA .r8 ++ base aS .rsi), wordLoop 0 selBody,
@@ -522,7 +522,7 @@ def finishS (iV iX₂ : Nat) : List (Prog isa) := [
 /-- The end of the GCD alone: `[v] = |f|`. -/
 def finishG (iV : Nat) : List (Prog isa) := [
   .block unwin, zeroI aA,
-  .block (countN ++ ([.mov32 .rbp (.imm 0)] : List Instr) ++ base aA .r8 ++ base aF .r10 ++ base aS .rsi),
+  .block (countN ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base aA .r8 ++ base aF .r10 ++ base aS .rsi),
   wordLoop 0 subBody,
   .block (isNeg aF ++ base aA .r8 ++ base aF .rsi), wordLoop 0 selBody,
   .block (nonNeg aF ++ base aA .r8 ++ base aS .rsi), wordLoop 0 selBody,
@@ -603,7 +603,7 @@ def storeA (j sPtr sLen sMsk : Nat) : List (Prog isa) :=
 /-- Zeros to the bytes whose pointer and length are in the header slots
 `sPtr` and `sLen` (at least one). -/
 def zeroOut (sPtr sLen : Nat) : Prog isa :=
-  .seq (.block [.mov .rsi (.mem (hdr sPtr)), .mov .rcx (.mem (hdr sLen)), .mov32 .rax (.imm 0)])
+  .seq (.block [.mov .rsi (.mem (hdr sPtr)), .mov .rcx (.mem (hdr sLen)), .alu32 .xor .rax (.reg .rax)])
     (.loop (.block [.store8 (at0 .rsi) .rax, .alu .add .rsi (.imm 1), .alu .sub .rcx (.imm 1)]) .ne)
 
 /-- Word `i ≥ 1` of `[r8] 2^cl` into `[rsi]` (`cl < 64`): its word `i` shifted left and word
@@ -748,7 +748,7 @@ def entry : List Instr :=
     .mov .rax (.mem (stk 8)), .store { base := .r11, disp := 8 * sDl } .rax, .mov .rdi (.reg .r11)] : List Instr)
 
 /-- Zeros to `dp`, `dq` and `qinv`, and 0 returned. -/
-def fail : Prog isa := seqs [zeroOut sDp sPl, zeroOut sDq sQl, zeroOut sQi sPl, .block (([.mov32 .rax (.imm 0)] : List Instr) ++ exit)]
+def fail : Prog isa := seqs [zeroOut sDp sPl, zeroOut sDq sQl, zeroOut sQi sPl, .block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ exit)]
 
 /-- `w`, the arrays' bases and the stride, and the mask all ones. -/
 def head : List Instr :=

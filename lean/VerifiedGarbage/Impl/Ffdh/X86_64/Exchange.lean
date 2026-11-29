@@ -24,7 +24,7 @@ def entry : List Instr :=
 /-- The output's pointers and length, and a mask from the range check.
 The flag remains in the inner header while the bytes are stored. -/
 def finBlk : List Instr :=
-  [.mov32 .r15 (.imm 0), .alu .sub .r15 (.reg .rax),
+  [.alu32 .xor .r15 (.reg .r15), .alu .sub .r15 (.reg .rax),
     .mov .rbx (.mem (hdr (sArr aY))), .mov .rax (.mem (hdr Crt.sLink)),
     .mov .rsi (.mem (ws .rax sOut)), .mov .rcx (.mem (ws .rax sK))]
 

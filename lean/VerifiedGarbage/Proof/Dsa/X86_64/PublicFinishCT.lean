@@ -346,7 +346,7 @@ theorem EPre.secret {sp sl : Nat} {p : BPub × List Byte} {s : State} (h : EPre 
 theorem crtExpLoop_ct (M : Mont) (Sq : MontS) {sp sl : Nat} {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (hT : (taint.check (Taint.ofRegs [.rdi, .rax]) (.block [.mov .rdx (.mem (Crt.ws .rax sp)),
       .store (hdr Crt.sExp) .rdx, .mov .rdx (.mem (Crt.ws .rax sl)), .store (hdr Crt.sExpLen) .rdx,
-      .mov32 .rdx (.imm 0), .store (hdr Crt.sI) .rdx]) hc).isSome = true) :
+      .alu32 .xor .rdx (.reg .rdx), .store (hdr Crt.sI) .rdx]) hc).isSome = true) :
     RelCT isa (Two (EPre sp sl)) (VG.Impl.Dsa.X86_64.PublicPower.expLoop Sq.mm M.mm sp sl) (fun _ _ => True) := by
   unfold VG.Impl.Dsa.X86_64.PublicPower.expLoop
   refine RelCT.seq (two_post

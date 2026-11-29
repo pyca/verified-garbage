@@ -260,7 +260,7 @@ def PrivatePost (p : PrivateInput) (original t : State) : Prop :=
 
 theorem privateRejected_ok {p : PrivateInput} {original s : State} (h : PrivatePre p original)
     (hs : PrivateShapePost p original h.pLength h.qLength s) (ha : p.accepted = false) :
-    WP isa (.block (([.mov32 .rax (.imm 0)] : List Instr) ++ VG.Impl.Bignum.X86_64.Public.exit)) s
+    WP isa (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ VG.Impl.Bignum.X86_64.Public.exit)) s
       (PrivatePost p original) := by
   have hp := shapeAccepted_false ha (Spec.Dsa.decodeBE p.components.g)
   change ¬ Spec.Dsa.parametersValid (Spec.Dsa.privateKeyBytes p.pLen p.qLen p.key).params at hp

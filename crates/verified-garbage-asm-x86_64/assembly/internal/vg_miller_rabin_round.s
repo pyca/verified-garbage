@@ -31,7 +31,7 @@ vg_miller_rabin_round:
 	shl rax, 3
 	mov QWORD PTR [rdi+136], rax
 	mov QWORD PTR [rdi+200], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+128], rax
 	mov QWORD PTR [rdi+144], rax
 	mov QWORD PTR [rdi+184], rax
@@ -94,7 +94,7 @@ vg_miller_rabin_round:
 	mov QWORD PTR [rdi+224], rax
 	mov rsi, r8
 	mov rbx, r9
-	mov r14, 0
+	xor r14d, r14d
 20:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -103,7 +103,7 @@ vg_miller_rabin_round:
 	jne 20b
 	mov rsi, r8
 	mov rbx, r10
-	mov r14, 0
+	xor r14d, r14d
 21:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -112,7 +112,7 @@ vg_miller_rabin_round:
 	jne 21b
 	mov rsi, r11
 	mov rbx, r13
-	mov r14, 0
+	xor r14d, r14d
 22:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -127,7 +127,7 @@ vg_miller_rabin_round:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+112]
 	mov rbx, QWORD PTR [rdi+208]
-	mov r14, 0
+	xor r14d, r14d
 24:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -172,7 +172,7 @@ vg_miller_rabin_round:
 	add rsi, rax
 	add rsi, rax
 	add rsi, rax
-	mov r14, 0
+	xor r14d, r14d
 25:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -181,7 +181,7 @@ vg_miller_rabin_round:
 	jne 25b
 	mov rax, QWORD PTR [rdi+48]
 	mov QWORD PTR [rdi+216], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+176], rax
 26:
 	mov rax, QWORD PTR [rdi+216]
@@ -247,8 +247,8 @@ vg_miller_rabin_round:
 	add r10, rax
 	add r10, rax
 	add r10, rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 28:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
@@ -292,8 +292,8 @@ vg_miller_rabin_round:
 	add r10, rax
 	add r10, rax
 	add r10, rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 29:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
@@ -337,8 +337,8 @@ vg_miller_rabin_round:
 	add r10, rax
 	add r10, rax
 	add r10, rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 210:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
@@ -382,8 +382,8 @@ vg_miller_rabin_round:
 	add r10, rax
 	add r10, rax
 	add r10, rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 211:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
@@ -399,7 +399,7 @@ vg_miller_rabin_round:
 	mov rax, QWORD PTR [rdi+208]
 	shr rax, 60
 	mov QWORD PTR [rdi+248], rax
-	mov r15d, 0
+	xor r15d, r15d
 	mov r12, QWORD PTR [rdi+48]
 	mov r11, r12
 	add r11, 2
@@ -495,7 +495,7 @@ vg_miller_rabin_round:
 	add r10, r11
 	mov rax, r10
 	add rax, r11
-	mov r14d, 0
+	xor r14d, r14d
 212:
 	movdqu xmm0, XMMWORD PTR [rcx+r14*8]
 	pand xmm0, xmm8
@@ -610,7 +610,7 @@ vg_miller_rabin_round:
 	add r10, r11
 	mov rax, r10
 	add rax, r11
-	mov r14d, 0
+	xor r14d, r14d
 213:
 	movdqu xmm0, XMMWORD PTR [rcx+r14*8]
 	pand xmm0, xmm8
@@ -673,8 +673,8 @@ vg_miller_rabin_round:
 	add r10, rax
 	add r10, rax
 	add r10, rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 214:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
@@ -711,8 +711,8 @@ vg_miller_rabin_round:
 	add r10, rax
 	add r10, rax
 	add r10, rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 215:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
@@ -775,8 +775,8 @@ vg_miller_rabin_round:
 	add r10, rax
 	add r10, rax
 	add r10, rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 216:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
@@ -850,8 +850,8 @@ vg_miller_rabin_round:
 	add r10, rax
 	add r10, rax
 	add r10, rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 217:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
@@ -925,8 +925,8 @@ vg_miller_rabin_round:
 	add r10, rax
 	add r10, rax
 	add r10, rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 218:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]

@@ -272,7 +272,7 @@ open VG.Impl.Ffdh.X86_64.Generation.Search
 def SearchZeroCT (p : SearchPoint) (s : State) : Prop := SearchCTL p s ∧ s.gpr .rdi = p.inputs.control
 
 private theorem zero_header (p : SearchPoint) (s : State) (h : SearchZeroCT p s) :
-    WP isa (.block [.mov .rsi (.mem (hdr 5)), .mov .rcx (.mem (hdr 6)), .mov32 .rax (.imm 0)]) s
+    WP isa (.block [.mov .rsi (.mem (hdr 5)), .mov .rcx (.mem (hdr 6)), .alu32 .xor .rax (.reg .rax)]) s
       fun t => t.gpr .rsi = p.inputs.c.op ∧ t.gpr .rcx = BitVec.ofNat 64 p.inputs.c.k := by
   obtain ⟨⟨original, h⟩, hd⟩ := h
   have scr := h.input.control_scr h.wr

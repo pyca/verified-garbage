@@ -77,11 +77,11 @@ theorem msRanges_shape (w : Nat) : VG.Proof.RsaKeyGen.RangeShape w [(56, 8), (20
 
 theorem montSetup_eq (mul : Nat → Nat → Nat → Prog isa) : montSetup mul =
     ([.block (([.mov .r10 (.mem (hdr (sArr aN))), .mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (at0 .r10))] :
-      List Instr) ++ minv ++ ([.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .mov32 .rcx (.imm 0)] : List Instr)),
+      List Instr) ++ minv ++ ([.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .alu32 .xor .rcx (.reg .rcx)] : List Instr)),
       setWord aOne .rcx] : List (Prog isa)) ++ (msR2 mul ++ ([mul aY aR2 aOne] ++
     (([.block (([.mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr aY)))] : List Instr) ++ extBase aR1 .rbx), copyWords] : List (Prog isa)) ++
     (([.block (([.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN)))] : List Instr) ++ extBase aR1 .r10 ++
-        extBase aRm1 .rsi ++ ([.mov32 .rbp (.imm 0)] : List Instr)),
+        extBase aRm1 .rsi ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)),
       wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .r8 .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
         .store (ix .rsi .r14) .rax, cfToRbp]] : List (Prog isa)) ++
     ([.block [.mov .rcx (.mem (hdr sW)), .mov32 .rax (.imm 27), .alu .cmp .rcx (.imm 5)],
@@ -220,7 +220,7 @@ theorem msFront_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} {N : Nat}
     (hg : Good s B Z w mi) (hZ : slot w 8 ≤ Z) (hw : 4 ≤ w) (hw64 : w ≤ 64)
     (hn : wv s.mem B (slot w aN) w = N) (hodd : N % 2 = 1) :
     WP isa (seqs [.block (([.mov .r10 (.mem (hdr (sArr aN))), .mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (at0 .r10))] :
-      List Instr) ++ minv ++ ([.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .mov32 .rcx (.imm 0)] : List Instr)),
+      List Instr) ++ minv ++ ([.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .alu32 .xor .rcx (.reg .rcx)] : List Instr)),
       setWord aOne .rcx,
       .block [.movImm64 .rdx (BitVec.ofNat 64 (2 ^ 63)), .mov .rcx (.reg .r12), .alu .sub .rcx (.imm 1)],
       setWord aR2 .rcx,

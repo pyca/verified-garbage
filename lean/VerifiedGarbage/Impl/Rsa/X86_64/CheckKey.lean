@@ -42,7 +42,7 @@ def strideInit : List Instr :=
   [.mov .rax (.mem (hdr sW)), .alu .add .rax (.imm 2), .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rax),
     .alu .add .rax (.reg .rax), .store (hdr Keys.sStride) .rax]
 
-def maskSet : List Instr := [.mov32 .rax (.imm 0), .alu .sub .rax (.imm 1), .store (hdr sMask) .rax]
+def maskSet : List Instr := [.alu32 .xor .rax (.reg .rax), .alu .sub .rax (.imm 1), .store (hdr sMask) .rax]
 
 def maskInit : List Instr := strideInit ++ maskSet
 
@@ -103,7 +103,7 @@ def guard : List Instr := guardHead ++ guardTail
 /-- The computation, once `n` and `e` are known valid. -/
 def main : Prog isa := seqs (
   [.block head, loadBE,
-    .block [.mov32 .rdx (.imm 1), .mov32 .rcx (.imm 0)], setWord aOne .rcx, .block maskInit] ++
+    .block [.mov32 .rdx (.imm 1), .alu32 .xor .rcx (.reg .rcx)], setWord aOne .rcx, .block maskInit] ++
   -- `d < n`
   loadNum aX sD sDlen ++ ltMask aX aN ++
   -- `p q = n`

@@ -44,17 +44,17 @@ vg_dsa_prime_setup:
 	mov rax, rcx
 	mul rsi
 	mov rcx, rax
-	mov r15d, 0
+	xor r15d, r15d
 	sub r15, rcx
 	mov QWORD PTR [rdi+56], r15
 	mov edx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r12, QWORD PTR [rdi+48]
 	mov edx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r8, QWORD PTR [rdi+120]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 20:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -93,8 +93,8 @@ vg_dsa_prime_setup:
 	mov rcx, r12
 	sub rcx, 1
 	mov r8, QWORD PTR [rdi+96]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 28:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -112,8 +112,8 @@ vg_dsa_prime_setup:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 210:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -123,12 +123,12 @@ vg_dsa_prime_setup:
 	add r14, 1
 	cmp r14, r12
 	jne 210b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 211:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -142,7 +142,7 @@ vg_dsa_prime_setup:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 212:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -174,10 +174,10 @@ vg_dsa_prime_setup:
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 214:
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	sbb rax, QWORD PTR [r10+r14*8]
 	sbb rbp, rbp
@@ -189,7 +189,7 @@ vg_dsa_prime_setup:
 	mov rdx, rsi
 	xor rdx, -1
 	mov rax, -1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r13d, 64
 215:
 	add rax, rax
@@ -287,11 +287,11 @@ vg_dsa_prime_setup:
 	mov rax, QWORD PTR [r10]
 	mul rcx
 	mov r9, rdx
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [r8], rdx
 	sbb rbp, rbp
-	mov r14, 1
+	mov r14d, 1
 217:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
@@ -313,8 +313,8 @@ vg_dsa_prime_setup:
 	mov rax, QWORD PTR [r8+r12*8]
 	add rax, rax
 	sbb r11, r11
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 218:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r11
@@ -330,7 +330,7 @@ vg_dsa_prime_setup:
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	mov rsi, r8
-	mov r14, 0
+	xor r14d, r14d
 219:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -357,10 +357,10 @@ vg_dsa_prime_setup:
 21:
 	mov r12, QWORD PTR [rdi+48]
 	mov edx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r8, QWORD PTR [rdi+96]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 221:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -384,8 +384,8 @@ vg_dsa_prime_setup:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 223:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -395,12 +395,12 @@ vg_dsa_prime_setup:
 	add r14, 1
 	cmp r14, r12
 	jne 223b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 224:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -414,7 +414,7 @@ vg_dsa_prime_setup:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 225:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -460,7 +460,7 @@ vg_dsa_prime_setup:
 	add rbx, rax
 	add rbx, rax
 	add rbx, rax
-	mov r14, 0
+	xor r14d, r14d
 226:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -518,8 +518,8 @@ vg_dsa_prime_setup:
 	add rsi, rax
 	add rsi, rax
 	add rsi, rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 227:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -533,7 +533,7 @@ vg_dsa_prime_setup:
 	mov r8, QWORD PTR [rdi+64]
 	mov rbp, QWORD PTR [r8]
 	and rbp, -2
-	mov r14, 1
+	mov r14d, 1
 228:
 	mov rax, QWORD PTR [r8+r14*8]
 	cmp rbp, 1
@@ -569,12 +569,12 @@ vg_dsa_prime_setup:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+64]
 	mov r15, -1
-	mov eax, 0
+	xor eax, eax
 	sub rax, rbp
 	and rax, rbp
 	mov QWORD PTR [rbx+r12*8], rax
 	mov rbp, QWORD PTR [rsi]
-	mov r14, 1
+	mov r14d, 1
 229:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov rdx, rax
@@ -603,7 +603,7 @@ vg_dsa_prime_setup:
 	sbb r15, r15
 	xor r15, -1
 	mov rbp, QWORD PTR [rsi]
-	mov r14, 1
+	mov r14d, 1
 230:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov rdx, rax
@@ -632,7 +632,7 @@ vg_dsa_prime_setup:
 	sbb r15, r15
 	xor r15, -1
 	mov rbp, QWORD PTR [rsi]
-	mov r14, 1
+	mov r14d, 1
 231:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov rdx, rax
@@ -661,7 +661,7 @@ vg_dsa_prime_setup:
 	sbb r15, r15
 	xor r15, -1
 	mov rbp, QWORD PTR [rsi]
-	mov r14, 1
+	mov r14d, 1
 232:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov rdx, rax

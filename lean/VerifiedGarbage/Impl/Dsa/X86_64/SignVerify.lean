@@ -36,7 +36,7 @@ def keyPointers : List Instr :=
 /-- Signing has five arguments on the stack, beginning with q_len. -/
 def signEntry : List Instr :=
   ([.mov .r11 (.mem (Crt.stk 4))] : List Instr) ++ save ++
-  ([.mov32 .rax (.imm 0), .store (initial .signature) .rax,
+  ([.alu32 .xor .rax (.reg .rax), .store (initial .signature) .rax,
     .store (initial .out) .rdi, .store (initial .p) .rdx, .store (initial .pLen) .r8,
     .store (initial .nonce) .r9,
     .mov .rax (.mem (Crt.stk 1)), .store (initial .qLen) .rax,
@@ -46,7 +46,7 @@ def signEntry : List Instr :=
 /-- Verification has four arguments on the stack, beginning with digest. -/
 def verifyEntry : List Instr :=
   ([.mov .r11 (.mem (Crt.stk 3))] : List Instr) ++ save ++
-  ([.mov32 .rax (.imm 0), .store (initial .out) .rax, .store (initial .nonce) .rax,
+  ([.alu32 .xor .rax (.reg .rax), .store (initial .out) .rax, .store (initial .nonce) .rax,
     .store (initial .p) .rdi, .store (initial .pLen) .rdx, .store (initial .qLen) .rcx,
     .store (initial .signature) .r8,
     .mov .rax (.mem (Crt.stk 1)), .store (initial .digest) .rax,
@@ -56,7 +56,7 @@ def verifyEntry : List Instr :=
 Montgomery arithmetic; array zero holds the saved DSA arguments. -/
 def parent : List Instr :=
   ([.mov32 .r12 (.imm (BitVec.ofNat 32 outerWords)), .store (hdr sW) .r12,
-    .mov32 .rax (.imm 0), .store (hdr sMinv) .rax] : List Instr) ++ setBases
+    .alu32 .xor .rax (.reg .rax), .store (hdr sMinv) .rax] : List Instr) ++ setBases
 
 /-- Initialize a child workspace and its odd modulus. This runs only after
 the public shape checks; its width is ceil(component_len / 8), at least 3. -/
@@ -92,7 +92,7 @@ def result : List Instr :=
 signature without reading uninitialized scalar scratch. -/
 def signFailure : Prog isa := seqs [
   .block [.mov .rsi (.mem (Core.field .out)), .mov .rcx (.mem (Core.field .qLen)),
-    .alu .add .rcx (.reg .rcx), .mov32 .rax (.imm 0)],
+    .alu .add .rcx (.reg .rcx), .alu32 .xor .rax (.reg .rax)],
   .loop (.block [.store8 (at0 .rsi) .rax, .alu .add .rsi (.imm 1), .alu .sub .rcx (.imm 1)]) .ne,
   .block exit]
 
@@ -107,7 +107,7 @@ def sign (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := 
 def verify (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
   .block verifyEntry,
   Checks.domainShape,
-  .ite .e (.block (([.mov32 .rax (.imm 0)] : List Instr) ++ exit)) (seqs [
+  .ite .e (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ exit)) (seqs [
     workspaces, Checks.publicKey sq mul,
     Checks.range qWorkspace Core.signatureR, Checks.range qWorkspace Core.signatureS,
     Core.verify sq mul, Checks.equal (Core.scalar u) Core.signatureR,

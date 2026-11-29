@@ -1196,7 +1196,7 @@ theorem putH1_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W 
     (R : Rep u.mem F S V W) {e db : Nat} (he : W 23 = off S e) (hdb : W 24 = BitVec.ofNat 64 db)
     (hend : e + db + T.H.D ≤ oRsa) (he1 : oEm ≤ e) :
     WP isa (.seq (.block (([.mov .rdi (.mem (sp sEb)), .mov .rax (.mem (sp sDb)), .alu .add .rdi (.reg .rax)] : List Instr) ++
-      scr .rsi oDig ++ ([.mov32 .r8 (.imm 0)] : List Instr)))
+      scr .rsi oDig ++ ([.alu32 .xor .r8 (.reg .r8)] : List Instr)))
       (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rdi .r8) .rax] (.imm (BitVec.ofNat 32 T.H.D)))) u fun w =>
       Lay w F S ∧ Keep [.rdi, .rsi, .rax, .r8] u w ∧ Rep w.mem F S (cpV V (fun i => V (oDig + i)) (e + db) T.H.D) W := by
   have hD := hH.hD0

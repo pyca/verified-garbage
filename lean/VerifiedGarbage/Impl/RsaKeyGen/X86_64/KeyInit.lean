@@ -32,7 +32,7 @@ def octet : List Instr := [
   .alu .add .rdx (.imm 1), .alu .sub .rcx (.imm 1)]
 
 /-- `e`'s `e_len` (rcx) octets. -/
-def scan : Prog isa := .seq (.block [.mov32 .r9 (.imm 0), .mov32 .r10 (.imm 0), .alu .test .rcx (.reg .rcx)])
+def scan : Prog isa := .seq (.block [.alu32 .xor .r9 (.reg .r9), .alu32 .xor .r10 (.reg .r10), .alu .test .rcx (.reg .rcx)])
   (.ite .e (.block []) (.loop (.block octet) .ne))
 
 /-- The status in rax: 1, 2 for the size `bits` (rsi), 0 for the exponent. -/
@@ -42,7 +42,7 @@ def statusSize : List Instr := [
   .alu .cmp .rsi (.imm 8193), .cmov .ae .rax (.reg .r8)]
 
 def statusExponent : List Instr := [
-  .mov32 .r8 (.imm 0),
+  .alu32 .xor .r8 (.reg .r8),
   .alu .test .r10 (.reg .r10), .cmov .ne .rax (.reg .r8),
   .mov .r11 (.reg .r9), .alu .and .r11 (.imm 1), .cmov .e .rax (.reg .r8),
   .alu .cmp .r9 (.imm 1), .cmov .e .rax (.reg .r8)]
@@ -58,7 +58,7 @@ def compute : List Instr := [
   .alu .cmp .r9 (.imm 3), .cmov .e .rdx (.reg .r11),
   .mov .rsi (.reg .rcx), .shift .shl .rsi 15, .alu .add .rsi (.reg .rcx),
   .mov .r8 (.reg .rcx), .shift .shl .r8 5,
-  .mov32 .r10 (.imm 4), .bswap .r9, .mov32 .r11 (.imm 0)]
+  .mov32 .r10 (.imm 4), .bswap .r9, .alu32 .xor .r11 (.reg .r11)]
 
 /-- Zeros (r11) unless the status is 1. -/
 def mask : List Instr := [

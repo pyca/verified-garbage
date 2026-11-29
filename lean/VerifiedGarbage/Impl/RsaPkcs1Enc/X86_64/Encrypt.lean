@@ -68,8 +68,8 @@ def setup : List Instr :=
     .store (sp oOut) .rdi, .store (sp oN) .rdx, .store (sp oK) .rcx, .store (sp oE) .r8, .store (sp oEl) .r9,
     .mov .rdi (.reg .rsp), .alu .add .rdi (.imm (BitVec.ofNat 32 oEM)), .store (sp 0) .rdi, .store (sp 8) .rcx,
     .store (sp 16) .r10, .store (sp 24) .r11, .mov .rcx (.reg .rax),
-    .mov32 .rax (.imm 0), .store8 (sp oEM) .rax, .mov32 .rax (.imm 2), .store8 (sp (oEM + 1)) .rax,
-    .mov32 .r10 (.imm 0), .mov32 .rdx (.imm 0)]
+    .alu32 .xor .rax (.reg .rax), .store8 (sp oEM) .rax, .mov32 .rax (.imm 2), .store8 (sp (oEM + 1)) .rax,
+    .alu32 .xor .r10 (.reg .r10), .alu32 .xor .rdx (.reg .rdx)]
 
 /-- One byte of `PS`: copied to `EM`, and `rdx` all ones if it is zero. -/
 def psLoop : Prog isa :=
@@ -81,10 +81,10 @@ def psLoop : Prog isa :=
 and `M`'s copy's registers: its place in `EM` in `rdi`, `M` in `rsi`, its
 length in `rcx` (ZF set if it is 0), the index `r10` zero. -/
 def sep : List Instr :=
-  [.mov .rsi (.mem (arg 0)), .mov .r11 (.mem (arg 1)), .mov32 .rax (.imm 0),
+  [.mov .rsi (.mem (arg 0)), .mov .r11 (.mem (arg 1)), .alu32 .xor .rax (.reg .rax),
     .store8 (bx .rsp .rcx (oEM + 2)) .rax, .store (sp oZ) .rdx,
     .mov .rdi (.reg .rsp), .alu .add .rdi (.reg .rcx), .alu .add .rdi (.imm (BitVec.ofNat 32 (oEM + 3))),
-    .mov .rcx (.reg .r11), .mov32 .r10 (.imm 0), .alu .test .rcx (.reg .rcx)]
+    .mov .rcx (.reg .r11), .alu32 .xor .r10 (.reg .r10), .alu .test .rcx (.reg .rcx)]
 
 /-- `M`'s `rcx` bytes, from `rsi` to `rdi`. -/
 def msgLoop : Prog isa :=
@@ -105,12 +105,12 @@ masked into `r11`; `out` into `rdi`, `n_len` into `rcx`, the index `r10`
 zero. -/
 def maskArgs : List Instr :=
   [.mov .rdx (.mem (sp oZ)), .alu .xor .rdx (.imm (BitVec.ofInt 32 (-1))), .alu .and .rax (.reg .rdx),
-    .mov .r11 (.reg .rax), .mov .rdi (.mem (sp oOut)), .mov .rcx (.mem (sp oK)), .mov32 .r10 (.imm 0)]
+    .mov .r11 (.reg .rax), .mov .rdi (.mem (sp oOut)), .mov .rcx (.mem (sp oK)), .alu32 .xor .r10 (.reg .r10)]
 
 /-- `out[r10] &= rdx` and `EM[r10] := 0` for each byte. -/
 def maskLoop : Prog isa :=
   .loop (.block [.movzx8 .rax (bx .rdi .r10), .alu .and .rax (.reg .rdx), .store8 (bx .rdi .r10) .rax,
-    .mov32 .rax (.imm 0), .store8 (bx .rsp .r10 oEM) .rax, .alu .add .r10 (.imm 1),
+    .alu32 .xor .rax (.reg .rax), .store8 (bx .rsp .r10 oEM) .rax, .alu .add .r10 (.imm 1),
     .alu .cmp .r10 (.reg .rcx)]) .ne
 
 end VG.Impl.RsaPkcs1Enc.X86_64.Encrypt

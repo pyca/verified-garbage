@@ -107,9 +107,9 @@ theorem eqArr_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64}
   simp only [seqs]
   refine WP.seq (WP.mono (ptrs_ok hg hZ ha hb) fun s₁ ⟨h12, hbx, h10, hbp, hm₁, k₁⟩ => ?_)
   obtain hs₁ := hg.scr.congr k₁.2.2
-  obtain h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s₁.mem → Keep [.r14] s₁ t → t.cf = s₁.cf →
+  obtain h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s₁.mem → Keep [.r14] s₁ t →
       OrInv s₁ B Z (fun j => ∀ i < j, word s₁.mem B (slot w a + 8 * i) = word s₁.mem B (slot w b + 8 * i)) 0 t :=
-    fun t h14 hm k _ => ⟨hs₁.congr k.2.2, k.mono (by decide), hm, h14, by
+    fun t h14 hm k => ⟨hs₁.congr k.2.2, k.mono (by decide), hm, h14, by
       rw [(k.gpr (by decide) : t.gpr .rbp = s₁.gpr .rbp), hbp]
       exact ⟨fun _ i hi => absurd hi (Nat.not_lt_zero _), fun _ => rfl⟩⟩
   refine WP.seq (WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_arith) hw' _ h0

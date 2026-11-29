@@ -24,6 +24,13 @@ theorem return_ok (s : State) (n : Nat) (fit : n < 2 ^ 32) :
   · rintro t ⟨⟨value, mem⟩, rest⟩
     exact ⟨value, mem, rest.mono (by decide)⟩
 
+theorem return_zero (s : State) :
+    WP isa (.block [.alu32 .xor .rax (.reg .rax)]) s fun t =>
+      t.gpr .rax = BitVec.ofNat 64 0 ∧ t.mem = s.mem ∧ Keep clobbers s t := by
+  refine WP.mono (WP.keep [.rax] (Q := fun t => t.gpr .rax = BitVec.ofNat 64 0 ∧ t.mem = s.mem) (by xrun) rfl) ?_
+  rintro t ⟨⟨value, mem⟩, rest⟩
+  exact ⟨value, mem, rest.mono (by decide)⟩
+
 theorem scan_ok {base src table : Addr} {k : Nat} {dom : List Byte}
     (gs : List Group) (offset : Nat) (s : State)
     (h : Context base src k dom s) (sym : s.syms tableSym = table)
@@ -33,7 +40,7 @@ theorem scan_ok {base src table : Addr} {k : Nat} {dom : List Byte}
       t.gpr .rax = BitVec.ofNat 64 (recognizeList gs k dom) ∧
       t.mem = s.mem ∧ Keep clobbers s t := by
   induction gs generalizing offset s with
-  | nil => exact return_ok s 0 (by decide)
+  | nil => exact return_zero s
   | cons g gs ih =>
     have total : ((g :: gs).flatMap Group.bytes).length =
         8 + 3 * g.len + (gs.flatMap Group.bytes).length := by
