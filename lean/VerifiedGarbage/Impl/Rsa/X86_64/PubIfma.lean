@@ -128,7 +128,7 @@ def exp65537 (am : Lay → Prog isa := ammMul) (cv : Lay → Prog isa := fun l =
   seqs (setup l (cv l) ++ ([vec l am cv] ++ fin l))
 
 /-- The ADX code's: `X = x R`, `x^(e-1) R`, then `x^e`. -/
-def adxExp (mm : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [mm aXm aX aR2, Folded.exp mm, mm aY aX aY]
+abbrev adxExp (mm : Nat → Nat → Nat → Prog isa) : Prog isa := Folded.expAll mm
 
 /-- `w` (in `rax`) compared with `n`. -/
 def cmpW (n : Nat) : Prog isa := .block [.mov .rax (.mem (hdr sW)), .alu .cmp .rax (.imm (BitVec.ofNat 32 n))]
@@ -156,12 +156,12 @@ def ifmaChoose (am : Lay → Prog isa := ammMul)
 
 /-- Select the vector path once; all other inputs share one ADX fallback. -/
 def pubExp (mm : Nat → Nat → Nat → Prog isa) (am : Lay → Prog isa := ammMul)
-    (cv : Lay → Prog isa := fun l => .block (to52 l)) : Prog isa :=
-  .seq ifmaEligible (.ite .e (ifmaChoose am cv) (adxExp mm))
+    (cv : Lay → Prog isa := fun l => .block (to52 l)) (ex : Prog isa := adxExp mm) : Prog isa :=
+  .seq ifmaEligible (.ite .e (ifmaChoose am cv) ex)
 
 /-- `Folded.rest` with `pubExp`. -/
 def rest (mm : Nat → Nat → Nat → Prog isa) (am : Lay → Prog isa := ammMul)
-    (cv : Lay → Prog isa := fun l => .block (to52 l)) : Prog isa := seqs [
+    (cv : Lay → Prog isa := fun l => .block (to52 l)) (ex : Prog isa := adxExp mm) : Prog isa := seqs [
   .block [.mov .rsi (.mem (hdr sIn)), .mov .rcx (.mem (hdr sK)), .mov .rbx (.mem (hdr (sArr aX)))],
   WordIO.load,
   .block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aX))),
@@ -170,20 +170,20 @@ def rest (mm : Nat → Nat → Nat → Prog isa) (am : Lay → Prog isa := ammMu
   .block (([.store (hdr sMask) .rbp, .mov .rbx (.mem (at0 .r10))] : List Instr) ++ minv ++
     ([.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .mov32 .rcx (.imm 0)] : List Instr)),
   setWord aOne .rcx,
-  pubExp mm am cv,
+  pubExp mm am cv ex,
   .block [.mov .rbx (.mem (hdr (sArr aY))), .mov .rsi (.mem (hdr sOut)), .mov .rcx (.mem (hdr sK)),
     .mov .r15 (.mem (hdr sMask))],
   WordIO.store,
   .block (([.mov .rax (.mem (hdr sMask)), .alu .and .rax (.imm 1)] : List Instr) ++ exit)]
 
 def code (mm : Nat → Nat → Nat → Prog isa) (am : Lay → Prog isa := ammMul)
-    (cv : Lay → Prog isa := fun l => .block (to52 l)) : Prog isa :=
+    (cv : Lay → Prog isa := fun l => .block (to52 l)) (ex : Prog isa := adxExp mm) : Prog isa :=
   .seq (.block Precomputed.entry)
-    (.seq (seqs (Precomputed.loadWith Compare8.code)) (.ite .e fail (rest mm am cv)))
+    (.seq (seqs (Precomputed.loadWith Compare8.code)) (.ite .e fail (rest mm am cv ex)))
 
 /-- `vg_rsa_public_precomputed_checked_ifma`. -/
 def checked (mm : Nat → Nat → Nat → Prog isa) (am : Lay → Prog isa := ammMul)
-    (cv : Lay → Prog isa := fun l => .block (to52 l)) : Prog isa :=
-  Checked.guarded (code mm am cv)
+    (cv : Lay → Prog isa := fun l => .block (to52 l)) (ex : Prog isa := adxExp mm) : Prog isa :=
+  Checked.guarded (code mm am cv ex)
 
 end VG.Impl.Rsa.X86_64.PubIfma

@@ -68,9 +68,9 @@ namespace VG.Proof.Variants.RsaPublicPrecomputed.X86_64.Ifma
 
 open VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X86_64
 
-/-- The code: the multiplications and the conversions of the vector code are calls. -/
+/-- The code: the multiplications and the conversions of the vector code and the ADX exponentiation are calls. -/
 def code : Prog isa := Impl.Rsa.X86_64.PubIfma.checked Mont.adxSquare.mm Impl.Rsa.X86_64.PubIfma.ammCall
-  Impl.Rsa.X86_64.PubIfma.to52Call
+  Impl.Rsa.X86_64.PubIfma.to52Call (Impl.Rsa.X86_64.Folded.expCall Mont.adxSquare.mm)
 
 theorem inlined : code.inline = Impl.Rsa.X86_64.PubIfma.checked Mont.adxSquare.mm := by
   unfold code; kernel_rfl
@@ -80,19 +80,9 @@ theorem code_bits : code.InlineOkB (bMx + bSp + bNs) = true ∧ code.depth ≤ 1
     (UpperLock.inames code).isEmpty = true := by
   unfold code; lit_decide
 
-theorem patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : pdContract.pre s)
-    (hc : Clear (hole (s.gpr .rsp)) s) (hp : pdChkContract.post s b) :
-    pdChkContract.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
-  obtain ⟨-, -, hwr, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hn, -⟩ := hs
-  have hm := Clear.miss_wr hc (by rw [hwr]; simp) hn (Nat.le_refl _)
-  intro nB hl hpre
-  simp only [State.patch_gpr]
-  rw [patch_mem, written_overlay hm]
-  exact hp nB hl hpre
-
 theorem ok : ∀ s, pdContract.clear.pre s → ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ pdChkContract.post s s' :=
   ok_of_inline (k := ⟨pdContract.pre, pdChkContract.post, pdContract.pub, none⟩) (Code.inlineOk_of_B code_bits.1)
-    (inlined ▸ Ifma.Pub.checked_correct _ (by decide +kernel)) patch
+    (inlined ▸ Ifma.Pub.checked_correct _ (by decide +kernel)) pdChk_patch
 
 theorem ct : ConstantTime isa pdContract.clear.pre pdContract.pub code :=
   ct_of_inline (k := pdContract) (Code.inlineOk_of_B code_bits.1)

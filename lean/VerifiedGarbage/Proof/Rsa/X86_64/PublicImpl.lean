@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Rsa.X86_64.PubChecked
+public import VerifiedGarbage.Proof.Bignum.X86_64.CallPost
 public import VerifiedGarbage.Proof.Framework.X86_64.Call
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
 public import VerifiedGarbage.Proof.Framework.X86_64.CalleeSide
@@ -37,6 +38,17 @@ structure PublicImpl where
   up : level = .sse → X86_64.Scrub.upCallee code 8 = true
   suffix : String
   features : List String
+
+/-- What `pdChkContract` says of memory is not of its callees' return addresses. -/
+theorem pdChk_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : pdContract.pre s)
+    (hc : Clear (hole (s.gpr .rsp)) s) (hp : pdChkContract.post s b) :
+    pdChkContract.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
+  obtain ⟨-, -, hwr, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hn, -⟩ := hs
+  have hm := Clear.miss_wr hc (by rw [hwr]; simp) hn (Nat.le_refl _)
+  intro nB hl hpre
+  simp only [State.patch_gpr]
+  rw [patch_mem, written_overlay hm]
+  exact hp nB hl hpre
 
 /-- `NoSp` by evaluating the code. -/
 theorem noSp_of {c : Prog isa} (h : c.allInstrs (fun i => !Taint.clobbers i .rsp) = true) : NoSp c := by
