@@ -4359,8 +4359,20 @@ pub(crate) mod vg_rsa_amm_ifma512;
 pub(crate) mod vg_rsa_crt_ifma_3072;
 
 #[rustfmt::skip]
+#[path = "internal/vg_rsa_crt_ifma_3072_amm.rs"]
+pub(crate) mod vg_rsa_crt_ifma_3072_amm;
+
+#[rustfmt::skip]
 #[path = "internal/vg_rsa_crt_ifma_4096.rs"]
 pub(crate) mod vg_rsa_crt_ifma_4096;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_crt_ifma_4096_amm.rs"]
+pub(crate) mod vg_rsa_crt_ifma_4096_amm;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_crt_ifma_rest.rs"]
+pub(crate) mod vg_rsa_crt_ifma_rest;
 
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_divsteps.rs"]

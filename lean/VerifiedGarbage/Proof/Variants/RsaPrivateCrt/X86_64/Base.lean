@@ -125,9 +125,9 @@ def variant : CrtImpl where
   codeP := Impl.Rsa.X86_64.Crt.codeP CallMont.base.mm
     (Impl.Rsa.X86_64.Crt.expLoopS CallMont.lazyBase CallMont.base.mm Impl.Rsa.X86_64.Crt.tabSelect)
   depthP := by decide +kernel
-  okP := crtP_call_ok (by decide +kernel)
+  okP := crtP_call_ok2 (by decide +kernel)
     (crtCodeP_correct Mont.fnBase (CrtExpL.w4S Mont.fnBase MontS.fnLazy) (by decide +kernel))
-  ctP := crtP_call_ct (by decide +kernel)
+  ctP := crtP_call_ct2 (by decide +kernel)
     (crtCodeP_correct Mont.fnBase (CrtExpL.w4S Mont.fnBase MontS.fnLazy) (by decide +kernel))
     (crtCodeP_constantTime Mont.fnBase (CrtExpL.w4S Mont.fnBase MontS.fnLazy) (CrtExpL.w4S_ct Mont.fnBase MontS.fnLazy))
   nospP := noSp_of (by decide +kernel)

@@ -41,7 +41,7 @@ namespace VG.Impl.Rsa.X86_64.PrivChecked
 open VG VG.X86_64 VG.Impl.Bignum.X86_64
 
 /-- The size of the frame. -/
-def frameBytes : Nat := 3240
+def frameBytes : Nat := 3224
 
 /-- The slots: `out`, `n`, `n_len`, `e`, `e_len`, `r₁`, `r₃`. -/
 def oOut : Nat := 112

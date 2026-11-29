@@ -8,7 +8,7 @@ import VerifiedGarbage.Proof.Bignum.X86_64.Loop
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtExp
 public import VerifiedGarbage.Proof.Bignum.X86_64.PcCode
-public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import Mathlib.Data.Int.ModEq
 import VerifiedGarbage.Proof.Rsa.Scratch
 import VerifiedGarbage.Proof.Bignum.X86_64.Bytes
@@ -84,9 +84,21 @@ def crtWr (s : State) : List Region :=
 /-- The return address of the CRT's calls is in the stack the function
 uses, below its own. -/
 theorem hole_sub (s : State) : Region.Sub (hole (kb s)) (stkR s) := by
-  rw [show hole (kb s) = ⟨s.gpr .rsp - BitVec.ofNat 64 stackBytes, 8⟩ by
-    simp only [hole, kb, BitVec.sub_sub]; rfl]
+  rw [← fb_sub8]
+  exact fun x h => ret2_sub s x (hole_below16 _ x h)
+
+/-- And those of their calls. -/
+theorem hole2_below (s : State) : Region.Sub (holeN (kb s) 2) (below (fb s) 24) := by
+  rw [show holeN (kb s) 2 = ⟨fb s - BitVec.ofNat 64 24, 16⟩ by
+    simp only [holeN, kb, fb, BitVec.sub_sub, ← BitVec.ofNat_add]]
   exact Region.sub_prefix (by decide)
+
+theorem hole2_sub (s : State) : Region.Sub (holeN (kb s) 2) (stkR s) :=
+  fun x h => ret3_sub s x (hole2_below s x h)
+
+theorem frame_hole2 (s : State) {d n : Nat} (h : d + n ≤ frameBytes) :
+    Region.Disjoint ⟨off (fb s) d, n⟩ (holeN (kb s) 2) :=
+  (Offset.disjoint_below (fb s) (n := 24) (by unfold frameBytes at h; omega_using [h])).sub_right (hole2_below s)
 
 /-- Frame bytes at `d` are apart from the return address of the CRT's calls. -/
 theorem frame_hole {s : State} (hp : PreF X s) {d n : Nat} (h : d + n ≤ frameBytes) :
@@ -139,7 +151,7 @@ theorem slot_keep {s : State} {m m' : Mem} {rs : List Region} (hf : Frame rs m m
 
 /-- The slots are apart from `M`, the working space and the return address. -/
 theorem slot_apart {s : State} (hp : PreF X s) {d : Nat} (hd' : d + 8 ≤ oM) :
-    ∀ r ∈ crtWr s ++ [below (fb s) 16], (⟨off (fb s) d, 8⟩ : Region).Disjoint r := by
+    ∀ r ∈ crtWr s ++ [below (fb s) 24], (⟨off (fb s) d, 8⟩ : Region).Disjoint r := by
   have e2 : oM = 168 := rfl
   have hk2 := hp.k2
   intro r hr
@@ -147,7 +159,7 @@ theorem slot_apart {s : State} (hp : PreF X s) {d : Nat} (hd' : d + 8 ≤ oM) :
   rcases hr with rfl | rfl | rfl
   · exact Offset.disjoint _ (.inl (by omega_arith)) (by omega_arith) (by omega_arith)
   · exact (hp.dKs.sub_left (frame_sub s (by unfold frameBytes; omega_arith)))
-  · exact Offset.disjoint_below (fb s) (n := 16) (by omega_arith)
+  · exact Offset.disjoint_below (fb s) (n := 24) (by omega_arith)
 
 end VG.Proof.Rsa.X86_64
 

@@ -908,9 +908,10 @@ def anySizes : Prog isa :=
 /-- The complete conversion, exponentiation and result for a large key. -/
 def widePhase (_name : String) (l : Lay) : Prog isa := seqs (ifma l)
 
-/-- Share each large-key phase between the IFMA implementations. -/
+/-- Share each large-key phase between the IFMA implementations, and its
+multiplications. -/
 def wideCall (name : String) (l : Lay) : Prog isa :=
-  .call name (widePhase name l)
+  .call name (seqs (ifma l (.call (name ++ "_amm") (ammMul l))))
 
 /-- `ammMul` and `ammCore`, by calls of functions named after the layout: they use no stack, so that
 calls of them run as their code inlined would. -/
@@ -920,6 +921,9 @@ def ammCoreCall (name : String) (l : Lay) : Prog isa := .call ("vg_rsa_amm_core_
 /-- The 2048-bit phase of a layout, its multiplications by calls. -/
 def twoCall (l : Lay) : Prog isa :=
   if l.z then seqs (ifma l (ammCall "ifma512" l) (ammCoreCall "ifma512" l)) else seqs (ifma l (ammCall "ifma" l))
+
+/-- The exponentiations of keys of other sizes, shared by the IFMA implementations. -/
+def restCall (c : Prog isa) : Prog isa := .call "vg_rsa_crt_ifma_rest" c
 
 /-- The vector code of the layout whose sizes the key has (one of them, by
 `anySizes`), with the layout `l2` for 2048-bit keys (`lay2048` or
@@ -931,17 +935,19 @@ def ifmaAny (l2 : Lay) (wide : String → Lay → Prog isa := widePhase)
 
 /-- `main` with `R² mod n` from the key's precomputed values (`nSetupP`). -/
 def mainP (l2 : Lay) (mul : Nat → Nat → Nat → Prog isa)
-    (wide : String → Lay → Prog isa := widePhase) (two : Lay → Prog isa := (seqs <| ifma ·)) : Prog isa :=
+    (wide : String → Lay → Prog isa := widePhase) (two : Lay → Prog isa := (seqs <| ifma ·))
+    (rest : Prog isa → Prog isa := fun c => c) : Prog isa :=
   seqs (nSetupP mul ++ primesSetup ++ checksP ++
     [.seq anySizes (.ite .e (seqs (preP mul ++ [ifmaAny l2 wide two] ++ postP mul))
-      (seqs (qPhase mul (Crt.expLoop mul tabSelect) ++ pPhase mul (Crt.expLoop mul tabSelect))))] ++
+      (rest (seqs (qPhase mul (Crt.expLoop mul tabSelect) ++ pPhase mul (Crt.expLoop mul tabSelect)))))] ++
     finish)
 
 /-- `vg_rsa_private_crt_ifma_precomputed` and
 `vg_rsa_private_crt_ifma512_precomputed`: `code` with `mainP`. -/
 def codeP (l2 : Lay) (mul : Nat → Nat → Nat → Prog isa)
-    (wide : String → Lay → Prog isa := widePhase) (two : Lay → Prog isa := (seqs <| ifma ·)) : Prog isa :=
+    (wide : String → Lay → Prog isa := widePhase) (two : Lay → Prog isa := (seqs <| ifma ·))
+    (rest : Prog isa → Prog isa := fun c => c) : Prog isa :=
   .seq (.block (Crt.entry ++ ([.mov .rdx (.mem (hdr sN)), .mov .rcx (.mem (hdr sK))] : List Instr) ++ invalid))
-    (.ite .ne fail (mainP l2 mul wide two))
+    (.ite .ne fail (mainP l2 mul wide two rest))
 
 end VG.Impl.Rsa.X86_64.CrtIfma
