@@ -64,14 +64,15 @@ ARCHES = {
 # Paths that no Rust test reads or runs: the Lean sources (whose output is
 # the crates of generated code), the benchmarks (a crate of their own, which only `rust-lint`
 # builds, for every target: see `output`), documentation (agents' skills
-# too), the workflows and actions of the Lean build and the benchmarks, and
-# the workflow that comments on conflicting pull requests.
+# too), the website, the workflows and actions of the Lean build and the
+# benchmarks, and the workflow that comments on conflicting pull requests.
 NOT_RUST_PREFIXES = (
     "lean/",
     "bench/",
     "docs/",
     ".agents/",
     ".claude/",
+    "website/",
     ".github/actions/lean-",
 )
 NOT_RUST_FILES = {

@@ -80,6 +80,7 @@ class Arches(unittest.TestCase):
                     "CLAUDE.md",
                     ".agents/skills/benchmarking/SKILL.md",
                     ".claude/skills",
+                    "website/_posts/2026-11-28-announcing-verified-garbage.md",
                     "ci/lean_speed_allowed.py",
                     "ci/test_check_lean_shards.py",
                     ".github/actions/lean-assemble/action.yml",
