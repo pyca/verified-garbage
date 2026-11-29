@@ -20,9 +20,11 @@ open VG VG.X86_64
 
 variable (mul : Nat → Nat → Nat → Prog isa)
 
-/-- The exponentiation, by a call. -/
-def exp (sp sl : Nat) : List (Prog isa) :=
-  [.call s!"vg_ffdh_exp_ifma_{sp}_{sl}" (Bignum.X86_64.seqs (Ifma.codeC mul sp sl))]
+/-- The exponentiation, by the private value or by the order, by a call. -/
+def expCall (sp sl : Nat) : Prog isa :=
+  .call (if sp = Domain.sX then "vg_ffdh_exp_ifma_x" else "vg_ffdh_exp_ifma_order") (Bignum.X86_64.seqs (Ifma.codeC mul sp sl))
+
+def exp (sp sl : Nat) : List (Prog isa) := [expCall mul sp sl]
 
 def publicCode : Prog isa := Domain.CheckPublic.code mul (exp mul) (Fn.r2 mul .call)
 

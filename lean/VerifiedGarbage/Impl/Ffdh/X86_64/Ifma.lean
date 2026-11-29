@@ -89,10 +89,14 @@ def code (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) : List (Prog isa
       (.seq (.block (fits PubIfma.pay4096 sl)) (.ite .e (seqs (exp PubIfma.pay4096 sp sl))
         (seqs (Crt.expLoop mul tabSelect sp sl)))))))]
 
+/-- The modulus's bits, in a function's name. -/
+def bits : String :=
+  if l.W = 32 then "2048" else if l.W = 48 then "3072" else "4096"
+
 /-- Conversion kernels shared by every exponentiation using this layout. -/
 def conversionCall (code : Prog isa) : Prog isa :=
-  if code = arrLoop l 0 then .call s!"vg_ffdh_ifma_to52_{l.W * 64}" code
-  else if code = (result l 0).headD (.block []) then .call s!"vg_ffdh_ifma_to64_{l.W * 64}" code
+  if code = arrLoop l 0 then .call ("vg_ffdh_ifma_to52_" ++ bits l) code
+  else if code = (result l 0).headD (.block []) then .call ("vg_ffdh_ifma_to64_" ++ bits l) code
   else code
 
 /-- `exp`, with calls of the conversion kernels and the multiplication, which
