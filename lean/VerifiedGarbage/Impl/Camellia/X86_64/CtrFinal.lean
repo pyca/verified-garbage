@@ -71,7 +71,7 @@ def ctrFinalTailMoves : List Instr :=
 /-- The block, from `save` in `rax`, zeroed, and the arguments of
 `vg_camellia_ctr` on it. -/
 def ctrFinalTailArgs : List Instr :=
-  .mov32 .r10 (.imm 0) :: (zeroSlots.map fun p => .store { base := .rax, disp := p.2 } p.1) ++ ctrFinalTailMoves
+  .alu32 .xor .r10 (.reg .r10) :: (zeroSlots.map fun p => .store { base := .rax, disp := p.2 } p.1) ++ ctrFinalTailMoves
 
 /-- The partial last block: the output block `CIPH_K(Tₙ₊₁)` in the block of
 `save`, and its first `u` bytes XORed into the data. -/

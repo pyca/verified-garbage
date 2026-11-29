@@ -468,7 +468,7 @@ vg_sm4_ctr_final:
 	test r14, r14
 	je 20f
 	mov rax, r15
-	mov r10d, 0
+	xor r10d, r10d
 	mov QWORD PTR [rax+48], r10
 	mov QWORD PTR [rax+56], r10
 	mov rdi, rbx
