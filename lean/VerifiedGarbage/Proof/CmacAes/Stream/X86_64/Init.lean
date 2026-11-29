@@ -198,11 +198,11 @@ theorem initPost_ok {s : State} {St S : Addr} (hb : s.gpr .rbx = St) (hp : s.gpr
       s'.mem = zeroCv s.mem St := by
   refine ⟨_, by
     simp (config := {decide := true}) only [initPost, sOff, runBlock_cons, runStep_some, runBlock_nil,
-      at_, exec, readSrc, readSrc32, State.load64, State.store64, State.ea, State.setReg32, offset_nat,
-      Option.map_some, gpr_setReg, mem_setReg, rd_setReg, wr_setReg, ite_true,
+      at_, exec, readSrc, execAlu32_xor_self, State.load64, State.store64, State.ea, State.setReg32, offset_nat,
+      Option.map_some, gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags, rd_setReg, rd_arithFlags, wr_setReg, wr_arithFlags, ite_true,
       ite_false, hb, hp, w₁, w₂, r₁, r₂, r₃, Nat.reduceAdd]
     rfl, ?_⟩
-  simp (config := {decide := true}) only [gpr_setReg, mem_setReg, ite_true, ite_false]
+  simp (config := {decide := true}) only [gpr_setReg, gpr_arithFlags, mem_setReg, ite_true, ite_false]
   refine ⟨rfl, rfl, rfl, fun r h₁ h₂ h₃ hr => ?_, rfl⟩
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp_all

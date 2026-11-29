@@ -10,7 +10,7 @@ vg_aes_ocb_aesni_hash:
 	shr r12, 4
 	pxor xmm12, xmm12
 	pxor xmm10, xmm10
-	mov r13, 0
+	xor r13d, r13d
 	cmp r12, 8
 	jb 20f
 22:
@@ -1079,7 +1079,7 @@ vg_aes_ocb_aesni_hash:
 	mov QWORD PTR [r15+136], rax
 	mov rsi, r15
 	add rsi, 128
-	mov rcx, 0
+	xor ecx, ecx
 254:
 	movzx eax, BYTE PTR [rbx+rcx*1]
 	mov BYTE PTR [rsi+rcx*1], al

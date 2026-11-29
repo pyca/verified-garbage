@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_siv_reg_keys() {
     core::arch::naked_asm!(
-        r#".base64 "TInvSYu3yAAAAEmJ8knB4gRJAfpJi5fQAAAAuwAAAAA="
+        r#".base64 "TInvSYu3yAAAAEmJ8knB4gRJAfpJi5fQAAAAMds="
 20:
 .base64 "SItCBGZID27QiwJIweAgSAnYZkgPbsBmD2zCSIPIAWZID27IZg9syvNED28HZkEP78BmQQ/vyPNED29HEGZBDzjcwGZBDzjcyPNED29HIGZBDzjcwGZBDzjcyPNED29HMGZBDzjcwGZBDzjcyPNED29HQGZBDzjcwGZBDzjcyPNED29HUGZBDzjcwGZBDzjcyPNED29HYGZBDzjcwGZBDzjcyPNED29HcGZBDzjcwGZBDzjcyPNED2+HgAAAAGZBDzjcwGZBDzjcyPNED2+HkAAAAGZBDzjcwGZBDzjcyEiD/go="
 je 21f

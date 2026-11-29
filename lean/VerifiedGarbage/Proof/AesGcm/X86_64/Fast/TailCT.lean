@@ -291,14 +291,14 @@ include L
 theorem aadPadHead_ok {A : Addr} {al : Nat} {s : State} (he : Env Ctx (W + BitVec.ofNat 64 16) W SP s)
     (hAd : DataOk (W + BitVec.ofNat 64 16) W SP s A al) (h1 : 1 ≤ al) (h16 : al ≤ 16)
     (haad : s.mem.readW (W + BitVec.ofNat 64 232) 64 = A) (hcx : s.gpr .rcx = BitVec.ofNat 64 al) :
-    WP isa (.block (([.mov32 .rax (imm 0), .store (at_ .r15 tO) .rax, .store (at_ .r15 (tO + 8)) .rax] : List Instr) ++
+    WP isa (.block (([.alu32 .xor .rax (.reg .rax), .store (at_ .r15 tO) .rax, .store (at_ .r15 (tO + 8)) .rax] : List Instr) ++
         ptr .rdi .r15 tO ++ ([.mov .rsi (.mem (at_ .r15 aadO))] : List Instr))) s fun s₂ =>
       Env Ctx (W + BitVec.ofNat 64 16) W SP s₂ ∧ s₂.rd = s.rd ∧ s₂.wr = s.wr ∧
       s₂.mem = (s.mem.writeW (W + BitVec.ofNat 64 96) (0 : BitVec 64)).writeW
         (W + BitVec.ofNat 64 96 + BitVec.ofNat 64 8) (0 : BitVec 64) ∧ LoopPre s₂ A (W + BitVec.ofNat 64 96) al := by
   have h15 := he.r15
   obtain ⟨s₂, run₂, hm₂, hdi, hsi, hcx₂, hg₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa
-      (([.mov32 .rax (imm 0), .store (at_ .r15 tO) .rax, .store (at_ .r15 (tO + 8)) .rax] : List Instr) ++
+      (([.alu32 .xor .rax (.reg .rax), .store (at_ .r15 tO) .rax, .store (at_ .r15 (tO + 8)) .rax] : List Instr) ++
         ptr .rdi .r15 tO ++ ([.mov .rsi (.mem (at_ .r15 aadO))] : List Instr)) s = some s₂ ∧
       s₂.mem = (s.mem.writeW (W + BitVec.ofNat 64 96) (0 : BitVec 64)).writeW
         (W + BitVec.ofNat 64 96 + BitVec.ofNat 64 8) (0 : BitVec 64) ∧
@@ -319,12 +319,12 @@ theorem aadPadHead_ok {A : Addr} {al : Nat} {s : State} (he : Env Ctx (W + BitVe
         (by decide)
       rwa [add_ofNat_assoc] at this
     refine ⟨_, by xrun [h15, w₁, w₂, q₁], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · simp only [mem_setReg, add_ofNat_assoc]; rfl
-    · simp [gpr_setReg, h15]
-    · simp only [gpr_setReg, mem_setReg, mem_arithFlags, ite_true, ite_false, reduceCtorEq]
+    · simp only [mem_setReg, mem_arithFlags, add_ofNat_assoc]; rfl
+    · simp [gpr_setReg, gpr_arithFlags, h15]
+    · simp only [gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags, ite_true, ite_false, reduceCtorEq]
       exact ka
-    · simp [gpr_setReg, hcx]
-    · intro r a b c; simp [gpr_setReg, a, b, c]
+    · simp [gpr_setReg, gpr_arithFlags, hcx]
+    · intro r a b c; simp [gpr_setReg, gpr_arithFlags, a, b, c]
     · simp [rd_setReg, rd_arithFlags]
     · simp [wr_setReg, wr_arithFlags]
   obtain he₂ : Env Ctx (W + BitVec.ofNat 64 16) W SP s₂ := he.keep (fun r hr => by

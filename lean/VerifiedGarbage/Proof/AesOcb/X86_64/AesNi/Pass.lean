@@ -144,12 +144,12 @@ theorem cnt_ok (t : State) {m k : Nat} (h13 : t.gpr .r13 = BitVec.ofNat 64 k)
 
 /-- The pass's start: `r13 ← 0`, and CF set if fewer than eight blocks. -/
 theorem passStart_ok (t : State) {m : Nat} (h12 : t.gpr .r12 = BitVec.ofNat 64 m) (hm : m < 2 ^ 64) :
-    ∃ t', runBlock isa [.mov .r13 (.imm 0), .alu .cmp .r12 (.imm 8)] t = some t' ∧
+    ∃ t', runBlock isa [.alu32 .xor .r13 (.reg .r13), .alu .cmp .r12 (.imm 8)] t = some t' ∧
       t'.gpr .r13 = BitVec.ofNat 64 0 ∧ t'.cf = some (decide (m < 8)) ∧
       (∀ r, r ≠ .r13 → t'.gpr r = t.gpr r) ∧ t'.mem = t.mem ∧ t'.xmm = t.xmm ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
   have e8 : BitVec.signExtend 64 (8 : BitVec 32) = BitVec.ofNat 64 8 := by decide
   refine ⟨_, by orun [h12], ?_, ?_, fun r h1 => ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [gpr_setReg, gpr_arithFlags, ite_true]; rfl
+  · simp only [gpr_setReg, gpr_arithFlags, ite_true]
   · simp only [cf_arithFlags, gpr_setReg, gpr_arithFlags, ite_true, reduceCtorEq, ite_false, h12, e8]
     rw [toNat_ofNat_of_lt hm, toNat_ofNat_of_lt (by decide)]
   · simp only [gpr_setReg, gpr_arithFlags, h1, ite_false]

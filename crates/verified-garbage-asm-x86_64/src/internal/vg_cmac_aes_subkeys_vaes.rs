@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cmac_aes_subkeys_vaes() {
     core::arch::naked_asm!(
-        r#".base64 "SImZEAgAAEiJqRgIAABIidNIic24AAAAAEiJgQAIAABIiYEICAAASIkCSIlCCEmJ6UiJ6kiBwgAIAABIidlBuAEAAAA="
+        r#".base64 "SImZEAgAAEiJqRgIAABIidNIic0xwEiJgQAIAABIiYEICAAASIkCSIlCCEmJ6UiJ6kiBwgAIAABIidlBuAEAAAA="
 call {vg_aes_ctr32_vaes}
-.base64 "SIsDSA/ISItTCEgPykiJwUjB6T9BuAAAAABJKchJgeCHAAAASInRSMHpP0gBwEgJyEgB0kwxwkgPyEgPykiJA0iJUwhIiwNID8hIi1MISA/KSInBSMHpP0G4AAAAAEkpyEmB4IcAAABIidFIwek/SAHASAnISAHSTDHCSA/ISA/KSIlDEEiJUxhIi50QCAAASIutGAgAAMM="
+.base64 "SIsDSA/ISItTCEgPykiJwUjB6T9FMcBJKchJgeCHAAAASInRSMHpP0gBwEgJyEgB0kwxwkgPyEgPykiJA0iJUwhIiwNID8hIi1MISA/KSInBSMHpP0UxwEkpyEmB4IcAAABIidFIwek/SAHASAnISAHSTDHCSA/ISA/KSIlDEEiJUxhIi50QCAAASIutGAgAAMM="
 .p2align 6"#,
         vg_aes_ctr32_vaes = sym crate::aes::vg_aes_ctr32_vaes::vg_aes_ctr32_vaes,
     )

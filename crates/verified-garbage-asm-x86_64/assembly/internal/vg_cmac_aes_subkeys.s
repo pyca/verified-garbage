@@ -9,7 +9,7 @@ vg_cmac_aes_subkeys:
 	mov QWORD PTR [rcx+2072], rbp
 	mov rbx, rdx
 	mov rbp, rcx
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rcx+2048], rax
 	mov QWORD PTR [rcx+2056], rax
 	mov QWORD PTR [rdx], rax
@@ -27,7 +27,7 @@ vg_cmac_aes_subkeys:
 	bswap rdx
 	mov rcx, rax
 	shr rcx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rcx
 	and r8, 135
 	mov rcx, rdx
@@ -46,7 +46,7 @@ vg_cmac_aes_subkeys:
 	bswap rdx
 	mov rcx, rax
 	shr rcx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rcx
 	and r8, 135
 	mov rcx, rdx

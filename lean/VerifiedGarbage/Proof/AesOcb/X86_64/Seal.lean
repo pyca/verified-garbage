@@ -300,19 +300,19 @@ theorem entry_ok {K W SP : Addr} {wn : Nat} (L : LayN K W SP wn) {s : State} (P 
       fun d h₁ h₂ => Offset.contains W h₁ (by omega_using [h₂]) (by decide)
     refine ⟨_, by orun [save, saved, List.map_cons, List.map_nil, hW, hsp, a₄₀, w₁, w₂, w₃, w₄, w₅, w₆, w₇,
       w₈, w₉, w₁₀, w₁₁], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, hsp]
-    · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq]
-    · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, hdi]
+    · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, hsp]
+    · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq]
+    · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, hdi]
     · rfl
     · rfl
-    · simp only [mem_setReg]
+    · simp only [mem_setReg, mem_arithFlags]
       repeat (first | exact Frame.refl _ _ |
         refine Frame.writeW ?_ (List.mem_singleton_self _) _ (cE _ (by decide) (by decide)))
     · intro p hp
       simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;>
-        simp (disch := decide) only [savO, Nat.reduceAdd, mem_setReg, readW_writeW_off, Mem.readW_writeW_self64]
-    all_goals simp (disch := decide) only [mem_setReg, readW_writeW_off, Mem.readW_writeW_self64, gpr_setReg,
+        simp (disch := decide) only [savO, Nat.reduceAdd, mem_setReg, mem_arithFlags, readW_writeW_off, Mem.readW_writeW_self64]
+    all_goals simp (disch := decide) only [mem_setReg, mem_arithFlags, readW_writeW_off, Mem.readW_writeW_self64, gpr_setReg, gpr_arithFlags,
       ite_true, ite_false, reduceCtorEq, hsi, hdx, hcx, hr8, hr9]
   -- The arguments on the stack.
   have dA : ∀ {a d k : Nat}, 8 ≤ a → a + 8 ≤ 48 → d + k ≤ 640 →
@@ -921,7 +921,7 @@ theorem tagOutArgs_ok {K W SP : Addr} {s : State} {wn : Nat} (E : EnvN K W SP wn
     (htg : s.mem.readW (W + BitVec.ofNat 64 tgO) 64 = T)
     (htl : s.mem.readW (W + BitVec.ofNat 64 tlO) 64 = BitVec.ofNat 64 tl)
     (hwn : 640 ≤ wn := by decide) (hwlt : wn < 2 ^ 64 := by decide) :
-    ∃ s', runBlock isa [mvr .rbx .r15, ld .rsi .r15 tgO, ld .r12 .r15 tlO, .mov .rcx (.imm 0)] s = some s' ∧
+    ∃ s', runBlock isa [mvr .rbx .r15, ld .rsi .r15 tgO, ld .r12 .r15 tlO, .alu32 .xor .rcx (.reg .rcx)] s = some s' ∧
       s'.gpr .rbx = W ∧ s'.gpr .rsi = T ∧ s'.gpr .r12 = BitVec.ofNat 64 tl ∧ s'.gpr .rcx = BitVec.ofNat 64 0 ∧
       (∀ r, r ≠ .rbx → r ≠ .rsi → r ≠ .r12 → r ≠ .rcx → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
@@ -929,11 +929,11 @@ theorem tagOutArgs_ok {K W SP : Addr} {s : State} {wn : Nat} (E : EnvN K W SP wn
   obtain r₁ := E.perm.wR6 hwn hwlt (show 304 + 8 ≤ 640 by decide)
   obtain r₂ := E.perm.wR6 hwn hwlt (show 224 + 8 ≤ 640 by decide)
   refine ⟨_, by orun [E.r15, r₁, r₂, htg, htl], ?_, ?_, ?_, ?_, fun r h₁ h₂ h₃ h₄ => ?_, ?_, ?_, ?_⟩
-  · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, E.r15]
-  · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, E.r15, htg]
-  · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, E.r15, htl]
-  · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, sext0]
-  · simp only [gpr_setReg, h₁, h₂, h₃, h₄, ite_false]
+  · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, E.r15]
+  · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, E.r15, htg]
+  · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, E.r15, htl]
+  · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, sext0]
+  · simp only [gpr_setReg, gpr_arithFlags, h₁, h₂, h₃, h₄, ite_false]
   all_goals rfl
 
 /-- The received tag's arguments of `copyLoop`: from the tag, whose address
@@ -942,7 +942,7 @@ theorem recvArgs_ok {K W SP : Addr} {s : State} {wn : Nat} (E : EnvN K W SP wn s
     (htg : s.mem.readW (W + BitVec.ofNat 64 tgO) 64 = T)
     (htl : s.mem.readW (W + BitVec.ofNat 64 tlO) 64 = BitVec.ofNat 64 tl)
     (hwn : 640 ≤ wn := by decide) (hwlt : wn < 2 ^ 64 := by decide) :
-    ∃ s', runBlock isa [ld .rbx .r15 tgO, mvr .rsi .r15, ld .r12 .r15 tlO, .mov .rcx (.imm 0)] s = some s' ∧
+    ∃ s', runBlock isa [ld .rbx .r15 tgO, mvr .rsi .r15, ld .r12 .r15 tlO, .alu32 .xor .rcx (.reg .rcx)] s = some s' ∧
       s'.gpr .rbx = T ∧ s'.gpr .rsi = W ∧ s'.gpr .r12 = BitVec.ofNat 64 tl ∧ s'.gpr .rcx = BitVec.ofNat 64 0 ∧
       (∀ r, r ≠ .rbx → r ≠ .rsi → r ≠ .r12 → r ≠ .rcx → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
@@ -950,11 +950,11 @@ theorem recvArgs_ok {K W SP : Addr} {s : State} {wn : Nat} (E : EnvN K W SP wn s
   obtain r₁ := E.perm.wR6 hwn hwlt (show 304 + 8 ≤ 640 by decide)
   obtain r₂ := E.perm.wR6 hwn hwlt (show 224 + 8 ≤ 640 by decide)
   refine ⟨_, by orun [E.r15, r₁, r₂, htg, htl], ?_, ?_, ?_, ?_, fun r h₁ h₂ h₃ h₄ => ?_, ?_, ?_, ?_⟩
-  · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, E.r15, htg]
-  · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, E.r15]
-  · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, E.r15, htl]
-  · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, sext0]
-  · simp only [gpr_setReg, h₁, h₂, h₃, h₄, ite_false]
+  · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, E.r15, htg]
+  · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, E.r15]
+  · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, E.r15, htl]
+  · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, sext0]
+  · simp only [gpr_setReg, gpr_arithFlags, h₁, h₂, h₃, h₄, ite_false]
   all_goals rfl
 
 /-- `tagOut`: the first `tl` bytes at `W` copied to the tag at `T`, which the

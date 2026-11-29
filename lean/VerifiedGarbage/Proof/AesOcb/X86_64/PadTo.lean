@@ -124,7 +124,7 @@ theorem padTo_ok {K W SP : Addr} {s : State} {wn : Nat} (E : EnvN K W SP wn s) {
   have h15 := E.r15
   obtain ⟨s₁, run₁, B₁⟩ := zero16_ok (s := s) (d := d) h15 (E.perm.wW6 hwn hwlt (by omega_using [hd])) (E.perm.wW6 hwn hwlt (by omega_using [hd]))
   obtain ⟨s₂, run₂, rsi₂, rcx₂, g₂, m₂, rd₂, wr₂⟩ : ∃ s₂,
-      runBlock isa [mvr .rsi .r15, addi .rsi d, .mov .rcx (.imm 0)] s₁ = some s₂ ∧
+      runBlock isa [mvr .rsi .r15, addi .rsi d, .alu32 .xor .rcx (.reg .rcx)] s₁ = some s₂ ∧
       s₂.gpr .rsi = W + BitVec.ofNat 64 d ∧ s₂.gpr .rcx = BitVec.ofNat 64 0 ∧
       (∀ r, r ≠ .rsi → r ≠ .rcx → s₂.gpr r = s₁.gpr r) ∧ s₂.mem = s₁.mem ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
     have h15₁ : s₁.gpr .r15 = W := by rw [B₁.gpr _ (by decide), h15]
@@ -158,18 +158,18 @@ theorem padTo_ok {K W SP : Addr} {s : State} {wn : Nat} (E : EnvN K W SP wn s) {
   have key : ∀ (m : Mem) (b : Byte), (writeBytes m (W + BitVec.ofNat 64 d) (bytesAt s.mem S n)).writeW
       (W + BitVec.ofNat 64 d + BitVec.ofNat 64 n) b = writeBytes m (W + BitVec.ofNat 64 d) (bytesAt s.mem S n ++ [b]) :=
     fun m b => by rw [writeBytes_snoc _ _ _ _ (by omega_using [hn', hlen]), hlen]
-  refine ⟨?_, ?_, fun r h1 h2 h3 => ?_, by simp only [rd_setReg]; rw [rd₃, rd₂, B₁.rd],
-    by simp only [wr_setReg]; rw [wr₃, wr₂, B₁.wr]⟩
-  · simp only [mem_setReg, gpr_setReg, ite_true]
+  refine ⟨?_, ?_, fun r h1 h2 h3 => ?_, by simp only [rd_setReg, rd_arithFlags]; rw [rd₃, rd₂, B₁.rd],
+    by simp only [wr_setReg, wr_arithFlags]; rw [wr₃, wr₂, B₁.wr]⟩
+  · simp only [mem_setReg, mem_arithFlags, gpr_setReg, gpr_arithFlags, ite_true]
     rw [m₃, eS, key]
     intro x hx
     rw [writeBytes_frame _ _ _ (by simp [hlen]; exact contains_pre _ (by omega_using [hn'])) x hx, m₂]
     exact B₁.frame x hx
-  · simp only [mem_setReg, gpr_setReg, ite_true]
+  · simp only [mem_setReg, mem_arithFlags, gpr_setReg, gpr_arithFlags, ite_true]
     rw [m₃, eS, key, blockAtMem, bytesAt_writeBytes_base _ _ _ (by simp [hlen]; omega_using [hn']) (by decide), z₂, e80]
     simp only [pad, hlen, List.length_append, List.length_singleton, Spec.Ocb.zeros, List.drop_replicate,
       List.append_assoc, List.singleton_append, show 16 - (n + 1) = 15 - n by omega_using []]
-  · simp only [gpr_setReg, h1, ite_false]
+  · simp only [gpr_setReg, gpr_arithFlags, h1, ite_false]
     rw [g₃ r h1 h2, g₂ r h3 h2, B₁.gpr r (by simp [h1])]
 
 end VG.Proof.AesOcb.X86_64

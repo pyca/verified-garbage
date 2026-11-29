@@ -57,7 +57,7 @@ vg_aes_gcm_siv_reg_absorb_aad:
 	add rdi, 128
 	pxor xmm7, xmm7
 	movdqu XMMWORD PTR [rdi], xmm7
-	mov r10d, 0
+	xor r10d, r10d
 25:
 	movzx eax, BYTE PTR [rsi+r10*1]
 	mov BYTE PTR [rdi+r10*1], al

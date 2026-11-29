@@ -61,7 +61,7 @@ structure DInv (K W SP : Addr) (σ : State) (R : Nat) (N : Addr) (i : Nat) (t : 
 theorem derInit_ok {K W SP : Addr} {σ : State} (E : Env K W SP σ) {R : Nat} (hR : R = 10 ∨ R = 14)
     {N A D : Addr} {al n : Nat} (S : Slots W R N A D al n σ.mem) :
     WP isa (.block (aesArgs ([.mov .rdi (.reg .r13)] : List Instr) ++
-      ([.mov .rdx (.mem (at_ .r15 nonceO)), .mov32 .rbx (imm 0)] : List Instr))) σ (DInv K W SP σ R N 0) := by
+      ([.mov .rdx (.mem (at_ .r15 nonceO)), .alu32 .xor .rbx (.reg .rbx)] : List Instr))) σ (DInv K W SP σ R N 0) := by
   have h15 := E.r15
   have h13 := E.r13
   have rR := S.rounds
@@ -69,7 +69,7 @@ theorem derInit_ok {K W SP : Addr} {σ : State} (E : Env K W SP σ) {R : Nat} (h
   have rr := E.perm.wR (show 200 + 8 ≤ 744 by decide)
   have rn := E.perm.wR (show 208 + 8 ≤ 744 by decide)
   obtain ⟨t, run, hm, bx, dx, di, si, r10, hg, hrd, hwr⟩ : ∃ t : State, runBlock isa
-      (aesArgs [.mov .rdi (.reg .r13)] ++ [.mov .rdx (.mem (at_ .r15 nonceO)), .mov32 .rbx (imm 0)]) σ = some t ∧
+      (aesArgs [.mov .rdi (.reg .r13)] ++ [.mov .rdx (.mem (at_ .r15 nonceO)), .alu32 .xor .rbx (.reg .rbx)]) σ = some t ∧
       t.mem = σ.mem ∧ t.gpr .rbx = BitVec.ofNat 64 0 ∧ t.gpr .rdx = N ∧ t.gpr .rdi = K ∧
       t.gpr .rsi = BitVec.ofNat 64 R ∧ t.gpr .r10 = K + BitVec.ofNat 64 (16 * R) ∧
       (∀ r ∈ [Reg.r13, .r15, .rsp], t.gpr r = σ.gpr r) ∧ t.rd = σ.rd ∧ t.wr = σ.wr := by

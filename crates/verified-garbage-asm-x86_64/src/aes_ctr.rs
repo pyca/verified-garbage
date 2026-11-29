@@ -75,7 +75,7 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_ctr_final_vaes(schedule: *const [u8;
 call {vg_aes_ctr_vaes_core}
 .base64 "TYX2"
 je 20f
-.base64 "SItEJAhBugAAAABMiVAwTIlQOEiJ30iJ7kyJ4kiJwUiDwTBBuAEAAABNifk="
+.base64 "SItEJAhFMdJMiVAwTIlQOEiJ30iJ7kyJ4kiJwUiDwTBBuAEAAABNifk="
 call {vg_aes_ctr_vaes_core}
 .base64 "SItEJAhIg8Aw"
 22:
@@ -162,7 +162,7 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_ctr_final_aesni(schedule: *const [u8
 call {vg_aes_ctr_aesni_core}
 .base64 "TYX2"
 je 20f
-.base64 "SItEJAhBugAAAABMiVAwTIlQOEiJ30iJ7kyJ4kiJwUiDwTBBuAEAAABNifk="
+.base64 "SItEJAhFMdJMiVAwTIlQOEiJ30iJ7kyJ4kiJwUiDwTBBuAEAAABNifk="
 call {vg_aes_ctr_aesni_core}
 .base64 "SItEJAhIg8Aw"
 22:
@@ -241,7 +241,7 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_ctr_final(schedule: *const [u8; 240]
 call {vg_aes_ctr_core}
 .base64 "TYX2"
 je 20f
-.base64 "SItEJAhBugAAAABMiVAwTIlQOEiJ30iJ7kyJ4kiJwUiDwTBBuAEAAABNifk="
+.base64 "SItEJAhFMdJMiVAwTIlQOEiJ30iJ7kyJ4kiJwUiDwTBBuAEAAABNifk="
 call {vg_aes_ctr_core}
 .base64 "SItEJAhIg8Aw"
 22:

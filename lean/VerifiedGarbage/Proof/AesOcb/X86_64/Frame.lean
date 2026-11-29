@@ -1399,8 +1399,8 @@ theorem entry_rel : RelCT isa (fun a b => a = s₀ ∧ b = s₀') (.block entry)
       InRegions (s.rd ++ s.wr) (SP + BitVec.ofNat 64 (8 + 32)) 8 →
       WP isa (.block [.mov .rax (.mem (at_ .rsp 40))]) s fun t =>
         t.gpr .rax = W ∧ ∀ r, r ≠ .rax → t.gpr r = s.gpr r := fun hsp hW ha =>
-    WP.of_runBlock ⟨_, by orun [hsp, hW, ha], by simp only [gpr_setReg, ite_true],
-      fun r h => by simp only [gpr_setReg, h, ite_false]⟩
+    WP.of_runBlock ⟨_, by orun [hsp, hW, ha], by simp only [gpr_setReg, gpr_arithFlags, ite_true],
+      fun r h => by simp only [gpr_setReg, gpr_arithFlags, h, ite_false]⟩
   have e : entry = [.mov .rax (.mem (at_ .rsp 40))] ++ (save .rax ++
       [mvr .r15 .rax, mvr .r14 .rdi, st .r15 rndO .rsi, st .r15 nO .rdx, st .r15 nlO .rcx,
        st .r15 aadO .r8, st .r15 alenO .r9,
@@ -1636,12 +1636,12 @@ theorem sealTail_relN {K W SP T : Addr} {tl wn : Nat} {P : State → State → P
   let F : State → Prop := fun s => s.gpr .rbx = W ∧ s.gpr .rsi = T ∧ s.gpr .r12 = BitVec.ofNat 64 tl ∧
     s.gpr .rcx = BitVec.ofNat 64 0 ∧ s.gpr .r15 = W
   have args : ∀ {s : State}, SealOutN K W SP T tl wn s →
-      WP isa (.block [mvr .rbx .r15, ld .rsi .r15 tgO, ld .r12 .r15 tlO, .mov .rcx (.imm 0)]) s F :=
+      WP isa (.block [mvr .rbx .r15, ld .rsi .r15 tgO, ld .r12 .r15 tlO, .alu32 .xor .rcx (.reg .rcx)]) s F :=
     fun ⟨E, htl, htg⟩ => by
       obtain ⟨s', run, h1, h2, h3, h4, g, -⟩ := tagOutArgs_ok E htg htl hwn hwlt
       exact WP.of_runBlock ⟨s', run, h1, h2, h3, h4, by rw [g _ (by decide) (by decide) (by decide) (by decide), E.r15]⟩
   obtain ⟨_, hA⟩ : ∃ hc, (taint.check (Taint.ofRegs [.r15])
-      (.block [mvr .rbx .r15, ld .rsi .r15 tgO, ld .r12 .r15 tlO, .mov .rcx (.imm 0)]) hc).isSome = true :=
+      (.block [mvr .rbx .r15, ld .rsi .r15 tgO, ld .r12 .r15 tlO, .alu32 .xor .rcx (.reg .rcx)]) hc).isSome = true :=
     ⟨_, by taint_decide⟩
   have a := (RelCT.taint (A := taint) (P := P) _ (fun a b h => by
     refine Taint.agree_ofRegs fun r hr => ?_

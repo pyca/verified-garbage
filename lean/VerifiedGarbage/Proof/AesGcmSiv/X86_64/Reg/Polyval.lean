@@ -118,7 +118,7 @@ theorem hkey_ok7 {K W SP : Addr} {t : State} (E : Env K W SP t) :
   rw [WP.block_append_iff]
   obtain ⟨t₁, run₁, x7, m₁, rd₁, wr₁, g₁⟩ : ∃ t₁ : State, runBlock isa
       [.mov .rax (.mem (at_ .r15 akO)), .mov .rdx (.mem (at_ .r15 (akO + 8))), .mov .rcx (.reg .rax),
-        .alu .and .rcx (imm 1), .mov32 .r8 (imm 0), .alu .sub .r8 (.reg .rcx), .shift .shr .rax 1,
+        .alu .and .rcx (imm 1), .alu32 .xor .r8 (.reg .r8), .alu .sub .r8 (.reg .rcx), .shift .shr .rax 1,
         .mov .rcx (.reg .rdx), .alu .and .rcx (imm 1), .shift .ror .rcx 1, .alu .or .rax (.reg .rcx),
         .shift .shr .rdx 1, .movImm64 .rcx 0xE100000000000000, .alu .and .rcx (.reg .r8),
         .alu .xor .rdx (.reg .rcx), .xop (.movq .xmm7 .rax), .xop (.movq .xmm11 .rdx),

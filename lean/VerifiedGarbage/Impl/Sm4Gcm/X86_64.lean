@@ -73,7 +73,7 @@ def cryptWhole : Prog isa :=
 def cryptTail : Prog isa :=
   .seq (.block [.alu .test .rbp (.reg .rbp)])
     (.ite .e (.block [])
-      (.seq (.block (([.mov32 .rax (imm 0), .store (at_ .r14 64) .rax, .store (at_ .r14 72) .rax,
+      (.seq (.block (([.alu32 .xor .rax (.reg .rax), .store (at_ .r14 64) .rax, .store (at_ .r14 72) .rax,
           .mov .rdi (.reg .r13)] : List Instr) ++ ptr .rsi .r14 48 ++ ptr .rdx .r14 64 ++
           ([.mov32 .rcx (imm 1)] : List Instr)))
       (.seq (.call ctrFn.name ctrFn.code)
@@ -112,7 +112,7 @@ block at `W + 96`. -/
 def init : Prog isa :=
   .seq (.block (save .rdx ++ ([.mov .r15 (.reg .rdx), .mov .r13 (.reg .rsi)] : List Instr)))
   (.seq (.call keyFn.name keyFn.code)
-  (.seq (.block (([.mov32 .rax (imm 0), .store (at_ .r13 240) .rax, .store (at_ .r13 248) .rax,
+  (.seq (.block (([.alu32 .xor .rax (.reg .rax), .store (at_ .r13 240) .rax, .store (at_ .r13 248) .rax,
       .store (at_ .r15 tO) .rax, .store (at_ .r15 (tO + 8)) .rax, .mov .rdi (.reg .r13)] : List Instr) ++
       ptr .rsi .r15 tO ++ ptr .rdx .r13 240 ++ ([.mov32 .rcx (imm 1)] : List Instr)))
   (.seq (.call ctrFn.name ctrFn.code)
@@ -176,7 +176,7 @@ def streamVerify : Prog isa :=
   .seq (.block (([.mov .rax (.mem (at_ .rsp 8))] : List Instr) ++ finEntry .rax ++
       ([.mov .rbx (.reg .r9), .store (at_ .r15 tlO) .rbx, .mov .rsi (.reg .r8)] : List Instr)))
   (.seq tagLenOk
-  (.seq (.ite .e (.block [.mov32 .rax (imm 0)])
+  (.seq (.ite .e (.block [.alu32 .xor .rax (.reg .rax)])
       (.seq recv
       (.seq (finTag c 0)
       (.seq (.block [.mov .rbx (.mem (at_ .r15 tlO))])
@@ -196,12 +196,12 @@ def oneEntry (wo : Nat) : List Instr :=
 
 /-- The data encrypted or decrypted, from the first counter block. -/
 def oneCrypt : Prog isa :=
-  .seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .mov32 .rbx (imm 0)])
+  .seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .alu32 .xor .rbx (.reg .rbx)])
     cryptAl
 
 /-- The data (as ciphertext) absorbed and padded, and the tag into `W + o`. -/
 def oneTag (o : Nat) : Prog isa :=
-  .seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .mov32 .rbx (imm 0)])
+  .seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .alu32 .xor .rbx (.reg .rbx)])
   (.seq (absorbPad c 16)
   (.seq (.block [.mov .rbx (.mem (at_ .r15 alenO)), .mov .rbp (.mem (at_ .r15 tlenO))])
     (tag c o)))
@@ -220,7 +220,7 @@ are equal. -/
 def «open» : Prog isa :=
   .seq (.block (oneEntry 32 ++ ([.mov .rbx (.mem (at_ .rsp 24)), .store (at_ .r15 tlO) .rbx] : List Instr)))
   (.seq tagLenOk
-  (.seq (.ite .e (.block [.mov32 .rax (imm 0)])
+  (.seq (.ite .e (.block [.alu32 .xor .rax (.reg .rax)])
       (.seq (oneAad c)
       (.seq (oneTag c uO)
       (.seq (.block [.mov .rbx (.mem (at_ .r15 tlO)), .mov .rsi (.mem (at_ .rsp 16))])

@@ -120,7 +120,7 @@ theorem nonceBlock_ok {K W SP : Addr} {wn : Nat} (L : LayN K W SP wn) {s : State
   -- the pointers and the count
   obtain ⟨s₂, run₂, rbx₂, r12₂, rsi₂, rcx₂, g₂, m₂, rd₂, wr₂⟩ : ∃ s₂, runBlock isa
       [ld .rbx .r15 nO, ld .r12 .r15 nlO, mvr .rsi .r15, addi .rsi (tmpO + 16), .alu .sub .rsi (.reg .r12),
-        .mov .rcx (.imm 0)] s₁ = some s₂ ∧
+        .alu32 .xor .rcx (.reg .rcx)] s₁ = some s₂ ∧
       s₂.gpr .rbx = N ∧ s₂.gpr .r12 = BitVec.ofNat 64 nl ∧ s₂.gpr .rsi = W + BitVec.ofNat 64 (128 - nl) ∧
       s₂.gpr .rcx = BitVec.ofNat 64 0 ∧
       (∀ r, r ≠ .rbx → r ≠ .r12 → r ≠ .rsi → r ≠ .rcx → s₂.gpr r = s₁.gpr r) ∧ s₂.mem = s₁.mem ∧
@@ -171,8 +171,8 @@ theorem nonceBlock_ok {K W SP : Addr} {wn : Nat} (L : LayN K W SP wn) {s : State
       s₄.mem = s₃.mem.writeW (W + BitVec.ofNat 64 (127 - nl)) (1 : Byte) ∧
       (∀ r, r ≠ .rax → s₄.gpr r = s₃.gpr r) ∧ s₄.rd = s₃.rd ∧ s₄.wr = s₃.wr := by
     refine ⟨_, by orun [ea₁, w127n], ?_, fun r h => ?_, ?_, ?_⟩
-    · simp only [mem_setReg, sext1]; rfl
-    · simp only [gpr_setReg, h, ite_false]
+    · simp only [mem_setReg, mem_arithFlags, sext1]; rfl
+    · simp only [gpr_setReg, gpr_arithFlags, h, ite_false]
     all_goals rfl
   -- `TAGLEN mod 128` in the top bits of a byte
   obtain fr₃ : Frame [⟨W + BitVec.ofNat 64 (128 - nl), nl⟩] s₂.mem s₃.mem := by
