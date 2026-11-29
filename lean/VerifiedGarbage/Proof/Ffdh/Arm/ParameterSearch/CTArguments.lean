@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.CallGeometry
 import VerifiedGarbage.Proof.Ffdh.Arm.StackCT
 import VerifiedGarbage.Proof.Bignum.Arm.StackCT
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 meta import VerifiedGarbage.Impl.Ffdh.Arm.ParameterSearch
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
 
@@ -33,7 +34,7 @@ private theorem head_ready (a : SearchPoint × BitVec 32) (s : State)
     (h : AllocatedCT a.1 s ∧ s.sp = a.2) :
     WP isa (.block [VG.Impl.Ffdh.Arm.ParameterSearch.ldf .r0 5, VG.Impl.Ffdh.Arm.ParameterSearch.ldf .r1 1,
       .dp .add .r2 .r4 (.imm 112), VG.Impl.Ffdh.Arm.ParameterSearch.ldf .r3 7, .addSp .r12 0]) s (ArgumentPins a) := by
-  obtain ⟨⟨original, ⟨live, room⟩, rfl⟩, sp⟩ := h
+  obtain ⟨⟨original, ⟨live, _, _⟩, rfl⟩, sp⟩ := h
   have control : Controller a.1.inputs.control (allocated 24 original) :=
     ⟨⟨a.1.inputs.controlFits, List.mem_cons_of_mem _ live.buffers.controller.space.2⟩, live.buffers.controller.ptr⟩
   have stack : Workspace (allocated 24 original) (allocated 24 original).sp 24 :=
@@ -62,7 +63,7 @@ theorem arguments_ct : RelCT isa (Two AllocatedCT) (.block VG.Impl.Ffdh.Arm.Para
 
 theorem arguments_ready (q : SearchPoint) (s : State) (h : AllocatedCT q s) :
     WP isa (.block VG.Impl.Ffdh.Arm.ParameterSearch.arguments) s (CallCT q) := by
-  obtain ⟨original, ⟨live, room⟩, rfl⟩ := h
+  obtain ⟨original, ⟨live, room, addr⟩, rfl⟩ := h
   have control : Controller q.inputs.control (allocated 24 original) :=
     ⟨⟨q.inputs.controlFits, List.mem_cons_of_mem _ live.buffers.controller.space.2⟩, live.buffers.controller.ptr⟩
   have stack : Workspace (allocated 24 original) (allocated 24 original).sp 24 :=
@@ -70,8 +71,8 @@ theorem arguments_ready (q : SearchPoint) (s : State) (h : AllocatedCT q s) :
   have separate : (⟨State.addr q.inputs.control, 128⟩ : Region).Disjoint
       ⟨State.addr (allocated 24 original).sp, 24⟩ :=
     ((live.buffers.stackSeparate _ (by simp)).2.sub_left (callArguments_sub live.buffers.below)).symm
-  refine WP.mono (arguments_ok (allocated 24 original) control stack separate live.saved) ?_
-  rintro t ⟨⟨args, mem⟩, rest⟩
-  exact ⟨original, live, room, args, mem, rest⟩
+  refine WP.mono_syms (arguments_ok (allocated 24 original) control stack separate live.saved) ?_
+  rintro t ⟨⟨args, mem⟩, rest⟩ syms
+  exact ⟨original, live, room, args, mem, rest, (congrFun syms _).trans addr⟩
 
 end VG.Proof.Ffdh.Arm.ParameterSearch

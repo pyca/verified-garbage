@@ -97,37 +97,51 @@ theorem bytesAt_byte {m m' : Mem} {p : Addr} {n : Nat} (h : Spec.Aes.bytesAt m p
     using this
 
 /-- After `prepare` (from `m` to `m'`) and `wipe` (to `m''`), each byte of the
-context but its count is zero, or was never written. -/
-theorem prepare_wipe {pb : Nat} {ctx : Addr} {m m' m'' : Mem} {r r'} (hp : preparePost pb ctx m m' r)
-    (hw : wipePreparedPost pb ctx m' m'' r') (i : Nat) (hi : i < 1024) :
+context before its count is zero, or was never written, on every layout. -/
+theorem prepare_wipe {pb : Nat} {L : Layout} {ctx : Addr} {m m' m'' : Mem} {r r'}
+    (hp : preparePost pb L ctx m m' r) (hw : wipePreparedPost pb L ctx m' m'' r') (i : Nat)
+    (hi : i < L.countAt) :
     m'' (ctx + BitVec.ofNat 64 i) = 0 ∨
       256 ≤ i ∧ m'' (ctx + BitVec.ofNat 64 i) = m (ctx + BitVec.ofNat 64 i) := by
-  obtain ⟨-, -, -, keep⟩ := hp
+  obtain ⟨-, -, -, -, keep⟩ := hp
   obtain ⟨zero, rest⟩ := hw
-  have hl : 256 ≤ wipePreparedLen m' ctx ∧ wipePreparedLen m' ctx ≤ 1024 := by
-    unfold wipePreparedLen; split
-    · decide
+  have hw8 : 8 * L.words = L.countAt + 8 := by simp only [Layout.words, Layout.countAt]; omega
+  have hl : 256 ≤ wipePreparedLen m' ctx L ∧ wipePreparedLen m' ctx L ≤ L.countAt := by
+    have : 256 ≤ L.countAt := by simp only [Layout.countAt]; omega
+    unfold wipePreparedLen
+    split
+    · omega
     · split
-      · decide
-      · split <;> decide
-  by_cases h : i < wipePreparedLen m' ctx
+      · omega
+      · split <;> omega
+  by_cases h : i < wipePreparedLen m' ctx L
   · left
     have := congrArg (·[i]?) zero
     simpa only [Spec.Aes.bytesAt, List.getElem?_map, List.getElem?_range h, Option.map_some,
       List.getElem?_replicate, h, ↓reduceIte, Option.some.injEq] using this
   · right
     have e : ctx + BitVec.ofNat 64 i =
-        ctx + BitVec.ofNat 64 (wipePreparedLen m' ctx) + BitVec.ofNat 64 (i - wipePreparedLen m' ctx) := by
-      rw [BitVec.add_assoc, ← BitVec.ofNat_add, show wipePreparedLen m' ctx + (i - wipePreparedLen m' ctx) = i by omega]
+        ctx + BitVec.ofNat 64 (wipePreparedLen m' ctx L) +
+          BitVec.ofNat 64 (i - wipePreparedLen m' ctx L) := by
+      rw [BitVec.add_assoc, ← BitVec.ofNat_add,
+        show wipePreparedLen m' ctx L + (i - wipePreparedLen m' ctx L) = i by omega]
     refine ⟨by omega, ?_⟩
     rw [e, bytesAt_byte rest (by omega), bytesAt_byte keep (by omega)]
 
 /-- `prepare` may not leave the count as it finds it: the caller need not
 initialize it, and any other value than 0, 8, 16 and 48 breaks the contract. -/
-example {pb : Nat} {ctx : Addr} {m m' : Mem} {r} (stale : powerCount m' ctx = powerCount m ctx)
-    (h0 : powerCount m ctx ≠ 0) (h8 : powerCount m ctx ≠ 8) (h16 : powerCount m ctx ≠ 16)
-    (h48 : powerCount m ctx ≠ 48) :
-    ¬ preparePost pb ctx m m' r := by
-  rintro ⟨-, -, h | h | h | h, -⟩ <;> omega
+example {pb : Nat} {L : Layout} {ctx : Addr} {m m' : Mem} {r}
+    (stale : powerCount m' ctx L = powerCount m ctx L)
+    (h0 : powerCount m ctx L ≠ 0) (h8 : powerCount m ctx L ≠ 8) (h16 : powerCount m ctx L ≠ 16)
+    (h48 : powerCount m ctx L ≠ 48) :
+    ¬ preparePost pb L ctx m m' r := by
+  rintro ⟨-, -, h | h | h | h, -, -⟩ <;> omega
+
+/-- Nor may it leave a count that its layout has no room for: on AArch64's
+layout, 16 or 48. -/
+example {pb : Nat} {ctx : Addr} {m m' : Mem} {r} (h : 16 ≤ powerCount m' ctx .narrow) :
+    ¬ preparePost pb .narrow ctx m m' r := by
+  rintro ⟨-, -, -, hr, -⟩
+  exact absurd (Nat.le_trans h hr) (by decide)
 
 end VG.Test.GcmPrepared

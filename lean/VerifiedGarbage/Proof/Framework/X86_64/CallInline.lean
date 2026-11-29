@@ -405,9 +405,8 @@ def Src.noRsp : Src → Bool
 /-- A vector operation that does not touch `rsp`: those of vector registers
 alone, and `vmovq` from a register but `rsp`. -/
 def VOp.rspFree : VOp → Bool
-  | .vbin .. | .vmovdqa .. | .vpbroadcastd .. | .vzeroupper | .vpshufd .. | .vinserti128 .. | .vextracti128 .. => true
   | .vmovq _ r => r != .rsp
-  | _ => false
+  | _ => true
 
 /-- An `EVEX` operation that does not touch `rsp`: all but `vmovq` from
 `rsp`. -/
@@ -428,7 +427,9 @@ def Instr.rspFree : Instr → Bool
   | .shld d r _ => d != .rsp && r != .rsp
   | .mulx hi lo src => hi != .rsp && lo != .rsp && src.noRsp
   | .movImm64 d _ => d != .rsp
-  | .bswap d => d != .rsp
+  | .bswap d | .bswap32 d | .vpmovmskb _ d _ => d != .rsp
+  | .rorx32 d r _ | .rorx d r _ => d != .rsp && r != .rsp
+  | .andn32 d a b | .andn d a b => d != .rsp && a != .rsp && b != .rsp
   | .xop (.movq _ r) => r != .rsp
   | .xop _ => true
   | .movqR d _ => d != .rsp
@@ -442,7 +443,8 @@ def Instr.rspFree : Instr → Bool
   | .vbinLoad _ _ _ _ m | .vmovdquStore _ m _ => m.noRsp
   | .zop _ => true
   | .movdquTbl _ m .. | .vmovdquLoad _ _ m | .vmovdqu32Load _ m | .vmovdqu32Store m _
-    | .vbroadcasti32x4 _ m => m.noRsp
+    | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .vbroadcasti128 _ m | .vmovdquTbl _ m ..
+    | .zbcst _ _ _ m | .zbcstd _ _ _ m | .vpbroadcastdZ _ m => m.noRsp
   | .kLoad8 r _ m | .kStore8 m r _ => m.noRsp && r != .rsp
   | .eop op => op.rspFree
   | .evLoad _ m | .evBroadcastLoad _ m | .evStore m _ | .evMadd52Load _ _ _ m => m.noRsp
@@ -660,6 +662,32 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
   | bswap d =>
     simp only [reduceRspFree, bne_iff_ne, ne_eq] at hi
     simp only [reduceExec, Option.map_some, setRsp_gpr hi, setReg_setRsp hi]
+  | bswap32 d =>
+    simp only [reduceRspFree, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, Option.map_some, setRsp_gpr hi, State.setReg32, setReg_setRsp hi]
+  | vpmovmskb len d r =>
+    simp only [reduceRspFree, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, Option.map_some, setReg_setRsp hi]; rfl
+  | rorx32 d r n =>
+    simp only [reduceRspFree, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, execRorx32, setRsp_gpr hi.2]
+    split
+    · simp only [Option.map_some, State.setReg32, setReg_setRsp hi.1]
+    · rfl
+  | rorx d r n =>
+    simp only [reduceRspFree, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, execRorx, setRsp_gpr hi.2]
+    split
+    · simp only [Option.map_some, setReg_setRsp hi.1]
+    · rfl
+  | andn32 d a b =>
+    simp only [reduceRspFree, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, execAndn32, Option.map_some, setRsp_gpr hi.1.2, setRsp_gpr hi.2, arithFlags_setRsp,
+      State.setReg32, setReg_setRsp hi.1.1]
+  | andn d a b =>
+    simp only [reduceRspFree, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, execAndn, Option.map_some, setRsp_gpr hi.1.2, setRsp_gpr hi.2, arithFlags_setRsp,
+      setReg_setRsp hi.1.1]
   | xop op =>
     simp only [reduceExec, Option.map_some]; congr 1
     cases op with
@@ -695,7 +723,7 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
     simp only [reduceExec, Option.map_some, setReg_setRsp hi]; rfl
   | vop op =>
     simp only [reduceExec, Option.map_some]; congr 1
-    cases op <;> simp only [reduceRspFree, VOp.rspFree, Bool.false_eq_true, bne_iff_ne, ne_eq] at hi
+    cases op <;> simp only [reduceRspFree, VOp.rspFree, bne_iff_ne, ne_eq] at hi
     case vmovq d r => simp only [VOp.exec, setRsp_gpr hi]; rfl
     case vinserti128 d a b n => simp only [VOp.exec]; split <;> rfl
     all_goals rfl
@@ -742,7 +770,7 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
     simp only [reduceExec, ea_setRsp hi, vz_setRsp, store256_setRsp]
   | zop op =>
     simp only [reduceExec,Option.map_some]; congr 1; cases op <;> rfl
-  | movdquTbl d m name ws =>
+  | movdquTbl d m name ws | vmovdquTbl d m name ws =>
     have hb : m.base ≠ .rsp := by
       simp only [reduceRspFree,MemOp.noRsp,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
       exact hi.1
@@ -750,7 +778,9 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
     split <;> rfl
   | vmovdquLoad len d m =>
     cases len <;> simp only [reduceExec,ea_setRsp hi,Option.map_map] <;> rfl
-  | vmovdqu32Load d m | vbroadcasti32x4 d m =>
+  | vmovdqu32Load d m | vbroadcasti32x4 d m | vbroadcasti32x4H d m | vbroadcasti128 d m | vpbroadcastdZ d m =>
+    simp only [reduceExec,ea_setRsp hi,Option.map_map]; rfl
+  | zbcst op d a m | zbcstd op d a m =>
     simp only [reduceExec,ea_setRsp hi,Option.map_map]; rfl
   | vmovdqu32Store m r =>
     simp only [reduceExec, ea_setRsp hi, store512_setRsp]; rfl
@@ -773,14 +803,15 @@ theorem addrs_setRsp {i : Instr} (hi : i.rspFree = true) : addrs i (s.setReg .rs
     simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [srcAddrs_setRsp hi.2]
   case store | store32 | store8 | store16 =>
     simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [ea_setRsp hi.1]
-  case movdquLoad | movdquStore | vbinLoad | vmovdquStore | evLoad | evStore | evMadd52Load | vmovdquLoad | vmovdqu32Load | vmovdqu32Store | vbroadcasti32x4 | evBroadcastLoad | e5InsertLoad | e5ExtractStore =>
+  case movdquLoad | movdquStore | vbinLoad | vmovdquStore | evLoad | evStore | evMadd52Load | vmovdquLoad | vmovdqu32Load | vmovdqu32Store | vbroadcasti32x4
+      | vbroadcasti32x4H | vbroadcasti128 | zbcst | zbcstd | vpbroadcastdZ | evBroadcastLoad | e5InsertLoad | e5ExtractStore =>
     simp only [reduceRspFree] at hi; simp only [addrs]; rw [ea_setRsp hi]
   case movzx8 | movzx16 =>
     simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [ea_setRsp hi.2]
   case kLoad8 | kStore8 =>
     simp only [reduceRspFree,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
     simp only [addrs,ea_setRsp hi.1,setRsp_gpr hi.2]
-  case movdquTbl d m name ws =>
+  case movdquTbl d m name ws | vmovdquTbl d m name ws =>
     have hb : m.base ≠ .rsp := by
       simp only [reduceRspFree,MemOp.noRsp,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
       exact hi.1
@@ -872,6 +903,7 @@ theorem _root_.VG.X86_64.Instr.clobbers_rsp_of_rspFree {i : Instr} (h : i.rspFre
     | rfl
     | exact ne h
     | exact ne (Bool.and_eq_true_iff.mp h).1
+    | exact ne (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp h).1).1
     | exact Bool.or_eq_false_iff.mpr
         ⟨ne' (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp h).1).1,
           ne' (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp h).1).2⟩

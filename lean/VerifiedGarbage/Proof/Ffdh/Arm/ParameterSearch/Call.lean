@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.CallGeometry
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.CallParams
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.CallPreserves
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
@@ -166,6 +167,76 @@ theorem argument_frame {p : SearchParams} {used : Nat} {s u : State}
   obtain rfl := List.mem_singleton.mp hr
   exact ⟨_, by simp [callChanges], callArguments_sub h.below⟩
 
+open VG.Proof.Ffdh.Arm.ParameterCandidate
+open VG.Impl.Ffdh.Arm.ParameterCandidate (trialConsts trialSym trialWords)
+
+public theorem call_trial_reads {p : SearchParams} {used : Nat} {s : State}
+    (writes : Covers (callWr p) s.wr)
+    (source : InRegions (s.rd ++ s.wr) (State.addr (p.c.tape + BitVec.ofNat 32 used))
+      (p.c.bytes.length - used)) (stack : VG.Proof.Bignum.Arm.Workspace s s.sp 24)
+    (table : InRegions (s.rd ++ s.wr) (State.addr p.c.trialBase) 4096) :
+    Covers (callRdTrial p used s.sp ++ callWr p) (s.rd ++ s.wr) := by
+  intro a n ⟨r, hr, contains⟩
+  rcases List.mem_append.mp hr with reads | writesMem
+  · rcases List.mem_append.mp reads with args | prime
+    · exact call_reads writes source stack a n ⟨r, List.mem_append_left _ args, contains⟩
+    · exact Covers.one table a n ⟨r, prime, contains⟩
+  · exact writes.right a n ⟨r, writesMem, contains⟩
+
+public theorem call_pre_trial {p : SearchParams} {used : Nat} {s u : State}
+    (h : SearchBuffers p s) (sp : u.sp = s.sp - 24#32)
+    (args : ArgumentContext p used u)
+    (memory : u.mem = callMem p used s.mem (s.sp - 24#32))
+    (room : used + p.c.length ≤ p.c.bytes.length) (addr : TrialAddr p.c u) :
+    candidateContract.pre (callStateTrial p used u) := by
+  have facts := h.callFacts used room
+  rw [← sp] at facts
+  have memoryAtSp : u.mem = callMem p used s.mem u.sp := by rw [sp]; exact memory
+  have trialEq : constRegs trialConsts (callState p used u) = [trialRegion p.c.trialBase] := by
+    rw [trialRegions]
+    change [trialRegion (u.syms trialSym)] = _
+    rw [addr]
+  have plain := call_pre facts args memoryAtSp room
+  have img := h.trial.held.after_frame (callChanges_sub p s.sp (argument_frame h memory)) h.trial.separate
+  have consts : ConstsOk trialConsts 232 {callState p used u with
+      rd := (callState p used u).rd ++ constRegs trialConsts (callState p used u)} := by
+    apply constsOk_append
+    · simp only [trialConsts, Abi.constsHeld, List.forall_mem_singleton]
+      intro j hj
+      change u.mem.readW (State.addr (u.syms trialSym) + BitVec.ofNat 64 (8 * j)) 64 = trialWords.getD j 0
+      rw [addr]
+      exact img j hj
+    · rw [trialEq]
+      intro r hr
+      obtain rfl := List.mem_singleton.mp hr
+      refine ⟨?_, ?_, ?_⟩
+      · change (State.addr p.c.trialBase).toNat + 4096 ≤ 2 ^ 32
+        rw [State.addr, BitVec.toNat_setWidth, Nat.mod_eq_of_lt (Nat.lt_trans p.c.trialBase.isLt (by decide))]
+        exact h.trial.fit
+      · intro r hr
+        change r ∈ callWr p at hr
+        simp only [callWr, List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl
+        · exact h.trial.separate _ (by simp [searchRegions])
+        · exact (h.trial.separate _ (by simp [searchRegions])).sub_right p.used_sub
+        · exact h.trial.separate _ (by simp [searchRegions])
+      · intro r hr
+        change r ∈ stackBelow (State.addr u.sp) 232 at hr
+        rw [stackBelow, ← FrameStack.addr_sub' facts.stackFits] at hr
+        obtain rfl := List.mem_singleton.mp hr
+        exact (h.trial.separate (FrameStack.belowA s.sp 256) (by simp [searchRegions])).sub_right (by
+          change (FrameStack.belowA u.sp 232).Sub _
+          rw [sp]
+          exact callStack_sub h.below)
+    · rw [trialEq]
+      intro r hr
+      obtain rfl := List.mem_singleton.mp hr
+      exact h.trial.aligned
+  change candidateContract.pre {callState p used u with
+    rd := (callState p used u).rd ++ [trialRegion p.c.trialBase]}
+  rw [← trialEq]
+  exact pre_consts_append plain consts
+
 theorem candidate_frame {p : SearchParams} {s u t : State} {depth : Nat}
     (h : SearchBuffers p s) (sp : u.sp = s.sp - 24#32) (limit : depth ≤ 232)
     (frame : Frame (callWr p ++ [FrameStack.belowA u.sp depth]) u.mem t.mem) :
@@ -191,6 +262,7 @@ end
 namespace VG.Proof.Ffdh.Arm.ParameterSearch
 open VG VG.Arm VG.Proof.Bignum.Arm VG.Proof.X25519.Arm
 open VG.Proof.Ffdh.Arm.KeySearch (Controller)
+open VG.Proof.Ffdh.Arm.ParameterCandidate (TrialAddr)
 
 /-- A register the search keeps is one the callee preserves, and none of the
 arguments' registers. -/
@@ -200,7 +272,7 @@ private theorem searchKept {r : Reg} (hr : r ∉ searchClobbers) :
 
 theorem candidateRun_ok (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
     {p : SearchParams} {used remaining : Nat} {s : State}
-    (h : SearchLive p used remaining s) (room : used + p.c.length ≤ p.c.bytes.length) :
+    (h : SearchLive p used remaining s) (room : used + p.c.length ≤ p.c.bytes.length) (addr : TrialAddr p.c s) :
     WP isa (VG.Impl.Ffdh.Arm.ParameterSearch.candidateRun (.call backend.candidateName backend.candidate)) s
       fun t => (SearchLive p used remaining t ∧ CandidatePost p used t) ∧ Rest searchClobbers s t := by
   have control : Controller p.control (allocated 24 s) :=
@@ -213,8 +285,9 @@ theorem candidateRun_ok (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
   unfold VG.Impl.Ffdh.Arm.ParameterSearch.candidateRun
   refine WP.alloc (by decide) (by have := h.buffers.below; omega_using [this]) ?_
   rw [WP.seq_iff]
-  refine WP.mono (arguments_ok (allocated 24 s) control stack separate h.saved) ?_
-  rintro u ⟨⟨args, mem⟩, rest⟩
+  refine WP.mono_syms (arguments_ok (allocated 24 s) control stack separate h.saved) ?_
+  rintro u ⟨⟨args, mem⟩, rest⟩ syms
+  have addrU : TrialAddr p.c u := (congrFun syms VG.Impl.Ffdh.Arm.ParameterCandidate.trialSym).trans addr
   have spU : u.sp = s.sp - 24#32 := rest.sp
   have memU : u.mem = callMem p used s.mem (s.sp - 24#32) := mem
   have memAtSp : u.mem = callMem p used s.mem u.sp := by rw [spU]; exact memU
@@ -228,8 +301,11 @@ theorem candidateRun_ok (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
       (p.c.bytes.length - used) := by
     rw [rest.rd, rest.wr]
     exact InRegions_append_cons.mpr (.inr (h.source_read room))
-  refine FrameStack.WP.callF backend.candidate_verified.1 (call_pre facts args memAtSp room)
-    (call_reads writes source args.stack) writes (Nat.le_trans backend.candidateStack facts.stackFits) ?_
+  have table : InRegions (u.rd ++ u.wr) (State.addr p.c.trialBase) 4096 := by
+    rw [rest.rd, rest.wr]
+    exact InRegions_append_cons.mpr (.inr h.buffers.trial.readable)
+  refine FrameStack.WP.callF backend.candidate_verified.1 (call_pre_trial h.buffers spU args memU room addrU)
+    (call_trial_reads writes source args.stack table) writes (Nat.le_trans backend.candidateStack facts.stackFits) ?_
   intro t rd wr sp frame kept post lm lu hfl
   have argsSub := callArguments_sub h.buffers.below
   have restored : Rest searchClobbers s { freed 24 t with mem := lm, unknowns := lu } := by

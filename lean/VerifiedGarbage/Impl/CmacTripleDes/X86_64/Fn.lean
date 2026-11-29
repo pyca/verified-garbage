@@ -23,17 +23,17 @@ open VG.Impl.Scrub.X86_64 (scrubSel scrubAll)
 
 /-- `Spec.Cmac.tdesStreamInitApi`'s function as emitted. -/
 def init : Prog isa :=
-  scrubSel .sse 0 128 [(0, 1), (8, 8)]
+  scrubSel .sse 0 136 [(0, 8), (128, 1)]
     (Impl.StackScratch.X86_64.withStackScratch 128 .rcx Impl.CmacTripleDes.Stream.X86_64.streamInit)
 
 /-- `Spec.Cmac.tdesAbsorbApi`'s function as emitted. -/
 def absorb : Prog isa :=
-  scrubSel .sse 0 168 [(0, 11)]
+  scrubSel .sse 0 176 [(8, 10), (168, 1)]
     (Impl.StackScratch.X86_64.withStackScratch 168 .r8 Impl.CmacTripleDes.Stream.X86_64.absorb)
 
 /-- `Spec.Cmac.tdesFinishApi`'s function as emitted. -/
 def finish : Prog isa :=
-  scrubSel .sse 0 128 [(0, 1), (8, 8)]
+  scrubSel .sse 0 136 [(0, 8), (128, 1)]
     (Impl.StackScratch.X86_64.withStackScratch 128 .rcx Impl.CmacTripleDes.Stream.X86_64.finish)
 
 end VG.Impl.CmacTripleDes.X86_64.Fn

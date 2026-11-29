@@ -154,16 +154,20 @@ frame of the 56 bytes the round may use around nothing), and `Fill` carries
 that to the code with any round: its frames use no more stack than the
 stub's, and it makes no indirect call if the stub's code makes none. -/
 
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialConsts)
+
 theorem parameterSearchOut (stack : Nat) :
-    PostOut (Proof.Dsa.parameterSearchAskedContract abi stack) (Spec.Dsa.parameterSearchSig.retBits 32) :=
-  postOut_of_local (leak := some _) ScrubAbi.plain fun
+    PostOut (Proof.Dsa.parameterSearchAskedContract (abi.withConsts trialConsts) stack) (Spec.Dsa.parameterSearchSig.retBits 32) :=
+  postOut_of_local (leak := some _) (ScrubAbi.consts trialConsts) fun
     | [out, outLen, used, _, _, _, _, state], m, m₁, m₂, r, _, hb, h => by
       simp only [Spec.Dsa.parameterSearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size] at hb
       change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _] _ _ _ m₁ r at h
       change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _] _ _ _ m₂ r
       dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
-      rw [bytesAt_of hb.1 (toNat_sw_le outLen), wordsAt_of hb.2.1, wordsAt_of hb.2.2.2.2]
+      have hlen : (outLen.setWidth (abi.withConsts trialConsts).ptrBits).toNat ≤ outLen.toNat * 1 :=
+        toNat_sw_le outLen
+      rw [bytesAt_of hb.1 hlen, wordsAt_of hb.2.1, wordsAt_of hb.2.2.2.2]
       exact h
 
 /-- A place for the round in the stub of the search: a frame of `k` bytes
@@ -300,10 +304,12 @@ theorem generateKey (umaal : Bool) :
       verified := Key.generating_verified }
     (Scrub.generateKeyOut _) (scrubSideF_of (Scrub.generateKey_codeOk umaal) Scrub.frameOk_144 _)
 
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialConsts)
+
 /-- `vg_dsa_parameter_search`, over the Miller–Rabin round `v`. -/
 theorem parameterSearch_asked (umaal : Bool) (v : Proof.MillerRabin.Arm.RoundImpl) :
     VerifiedScrubbed target (Impl.Dsa.Arm.Fn.parameterSearch umaal v.suffix v.code v.mont.callOp.op v.mont.dbl)
-      (Proof.Dsa.parameterSearchAskedContract abi 352) 32 :=
+      (Proof.Dsa.parameterSearchAskedContract (abi.withConsts trialConsts) 352) 32 :=
   verifiedScrubbedAll (api := Proof.Dsa.parameterSearchAskedApi)
     { code := Impl.Dsa.Arm.Fn.search umaal v.suffix v.code v.mont.callOp.op v.mont.dbl, verified := Gen.search_params v }
     (Scrub.parameterSearchOut _)
@@ -314,12 +320,12 @@ theorem parameterSearch_asked (umaal : Bool) (v : Proof.MillerRabin.Arm.RoundImp
 
 theorem parameterSearch (umaal : Bool) (v : Proof.MillerRabin.Arm.RoundImpl) :
     VerifiedScrubbed target (Impl.Dsa.Arm.Fn.parameterSearch umaal v.suffix v.code v.mont.callOp.op v.mont.dbl)
-      (Spec.Dsa.parameterSearchContract abi 352) 32 :=
+      (Spec.Dsa.parameterSearchContract (abi.withConsts trialConsts) 352) 32 :=
   Proof.Dsa.parameterSearch_imp (parameterSearch_asked umaal v) id
 
 theorem parameterSearch_public (umaal : Bool) (v : Proof.MillerRabin.Arm.RoundImpl) :
     Spec.Dsa.parameterSearchOut.Of abi (Impl.Dsa.Arm.Fn.parameterSearch umaal v.suffix v.code v.mont.callOp.op v.mont.dbl)
-      (Spec.Dsa.parameterSearchContract abi 352) :=
+      (Spec.Dsa.parameterSearchContract (abi.withConsts trialConsts) 352) :=
   Proof.Dsa.parameterSearch_public (parameterSearch_asked umaal v)
 
 end VG.Proof.Dsa.Arm.Fn

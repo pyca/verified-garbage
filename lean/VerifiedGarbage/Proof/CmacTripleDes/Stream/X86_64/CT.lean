@@ -78,7 +78,7 @@ theorem finish_agree {s₁ s₂ : State} (_ : finishX86_64.pre s₁) (_ : finish
   exacts [p1, p2, p3, p4, p5]
 
 theorem init_ct :
-    ConstantTime isa initX86_64.pre initX86_64.pub Impl.CmacTripleDes.Stream.X86_64.streamInit :=
+    ConstantTime isa initX86_64.pre initX86_64.pub Impl.CmacTripleDes.Stream.X86_64.streamInitI :=
   VG.Taint.constantTime (A := taint) τInit (fun _ _ h₁ h₂ hp => init_agree h₁ h₂ hp) (by taint_decide)
 
 /-- What the second part of `absorb` starts from: the registers the first
@@ -96,7 +96,7 @@ theorem absorb₂_taint :
   ⟨_, by taint_decide⟩
 
 theorem finish_ct :
-    ConstantTime isa finishX86_64.pre finishX86_64.pub Impl.CmacTripleDes.Stream.X86_64.finish :=
+    ConstantTime isa finishX86_64.pre finishX86_64.pub Impl.CmacTripleDes.Stream.X86_64.finishI :=
   VG.Taint.constantTime (A := taint) τFinish (fun _ _ h₁ h₂ hp => finish_agree h₁ h₂ hp) (by taint_decide)
 
 end VG.Proof.CmacTripleDes.Stream.X86_64

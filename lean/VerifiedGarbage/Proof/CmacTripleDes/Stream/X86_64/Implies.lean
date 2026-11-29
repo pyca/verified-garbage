@@ -74,7 +74,7 @@ def initSat : State where
   rd := [⟨0x3000, 16⟩]
   wr := [⟨0x1000, 416⟩, ⟨0x4000, 120⟩]
 
-theorem init_implies : initX86_64.Implies (streamInitScratchContract15 X86_64.abi 0) := by
+theorem init_implies : initX86_64.Implies (streamInitScratchContract15 X86_64.abi 8) := by
   sig_implies [streamInitScratchContract15, streamInitScratchSig15, Spec.Cmac.tdesStreamInitPre,
     Spec.Cmac.tdesStreamInitPost, initX86_64, X86_64.abi, X86_64.argRegs] [initSat] using initSat
 
@@ -90,7 +90,7 @@ def absorbSat : State where
   rd := [⟨0x3000, 0⟩]
   wr := [⟨0x1000, 416⟩, ⟨0x4000, 160⟩]
 
-theorem absorb_implies : absorbX86_64.Implies (absorbScratchContract20 X86_64.abi 0) := by
+theorem absorb_implies : absorbX86_64.Implies (absorbScratchContract20 X86_64.abi 8) := by
   sig_implies [absorbScratchContract20, absorbScratchSig20, Spec.Cmac.tdesAbsorbPost, absorbX86_64,
     X86_64.abi, X86_64.argRegs] [absorbSat] using absorbSat
 
@@ -106,7 +106,7 @@ def finishSat : State where
   rd := []
   wr := [⟨0x1000, 416⟩, ⟨0x2000, 8⟩, ⟨0x4000, 120⟩]
 
-theorem finish_implies : finishX86_64.Implies (finishScratchContract15 X86_64.abi 0) := by
+theorem finish_implies : finishX86_64.Implies (finishScratchContract15 X86_64.abi 8) := by
   sig_implies [finishScratchContract15, finishScratchSig15, Spec.Cmac.tdesFinishPost, finishX86_64,
     X86_64.abi, X86_64.argRegs] [finishSat] using finishSat
 

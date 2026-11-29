@@ -486,8 +486,8 @@ def batchEnd : List Instr :=
   [st schedSlot .r8, st dataSlot .rsi, rr .rax .r10, .alu .sub .rax (.reg .r11), st leftSlot .rax]
 
 def batch (d : Direction) : Prog isa :=
-  .seq batchSize (.seq copyIn (.seq (.block (transpose ++ passesStart))
-    (.seq (.loop (pass d) .ne) (.seq (.block transpose) (.seq copyOut (.block batchEnd))))))
+  .seq batchSize (.seq copyIn (.seq (.block transpose) (.seq (.block passesStart)
+    (.seq (.loop (pass d) .ne) (.seq (.block transpose) (.seq copyOut (.block batchEnd)))))))
 
 /-! ## The function -/
 

@@ -14,7 +14,7 @@ public import VerifiedGarbage.Proof.Rsa.MontContract
 
 section
 
-/-! The existing FFDH allocation fits both RSA arithmetic and the compact prime table. -/
+/-! The existing FFDH allocation fits the candidate arithmetic. -/
 
 @[expose] public section
 namespace VG.Proof.Ffdh.Arm.ParameterCandidate
@@ -30,12 +30,6 @@ theorem CandidateParams.public_space (p : CandidateParams) : Spec.Rsa.publicScra
   have := p.length_bounds
   have space : 16 * p.length + 32 ≤ p.capacity := p.space
   dsimp only [Spec.Rsa.publicScratchWords, Spec.Rsa.modulusWords]
-  omega_using [this, space]
-
-theorem CandidateParams.table_fits (p : CandidateParams) : Proof.Rsa.Mont.arrAt p.words 34 + 4096 ≤ 8 * p.capacity := by
-  have := p.length_bounds
-  have space : 16 * p.length + 32 ≤ p.capacity := p.space
-  dsimp only [Proof.Rsa.Mont.arrAt, Proof.Rsa.Mont.hdrBytes, CandidateParams.words, Spec.Rsa.modulusWords]
   omega_using [this, space]
 
 theorem CandidateParams.capacity_fits (p : CandidateParams) : p.capacity < 2 ^ 32 := by

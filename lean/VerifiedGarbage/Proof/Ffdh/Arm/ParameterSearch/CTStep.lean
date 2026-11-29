@@ -13,6 +13,7 @@ import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.Bounds
 import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 public import VerifiedGarbage.Spec.Ffdh.SievedContract
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.CallParams
 import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.CTFrames
@@ -113,10 +114,10 @@ section
 namespace VG.Proof.Ffdh.Arm.ParameterSearch
 open VG VG.Arm
 
-theorem call_public {q : SearchPoint} {s t : State} (hs : CallCT q s) (ht : CallCT q t) (sp : s.sp = t.sp) :
+private theorem call_public_plain {q : SearchPoint} {s t : State} (hs : CallCT q s) (ht : CallCT q t) (sp : s.sp = t.sp) :
     (Proof.Ffdh.sievedParameterCandidateContract abi 232).pub (callState q.inputs q.used s) (callState q.inputs q.used t) := by
-  obtain ⟨originalS, liveS, roomS, argsS, memS, restS⟩ := hs
-  obtain ⟨originalT, liveT, roomT, argsT, memT, restT⟩ := ht
+  obtain ⟨originalS, liveS, roomS, argsS, memS, restS, _⟩ := hs
+  obtain ⟨originalT, liveT, roomT, argsT, memT, restT, _⟩ := ht
   have spS : s.sp = originalS.sp - 24#32 := restS.sp
   have spT : t.sp = originalT.sp - 24#32 := restT.sp
   have memoryS : s.mem = callMem q.inputs q.used originalS.mem s.sp := by rw [spS]; exact memS
@@ -163,14 +164,22 @@ namespace VG.Proof.Ffdh.Arm.ParameterSearch
 open VG VG.Arm
 open VG.Proof.Ffdh.Arm.KeySearch (Two two_post)
 
+open VG.Proof.Ffdh.Arm.ParameterCandidate (candidateContract)
+open VG.Impl.Ffdh.Arm.ParameterCandidate (trialConsts trialSym trialWords)
+
+theorem call_public {q : SearchPoint} {s t : State} (hs : CallCT q s) (ht : CallCT q t) (sp : s.sp = t.sp) :
+    candidateContract.pub (callStateTrial q.inputs q.used s) (callStateTrial q.inputs q.used t) := by
+  refine pub_consts.mpr ⟨call_public_plain hs ht sp, ?_⟩
+  obtain ⟨_, _, _, _, _, _, addrS⟩ := hs
+  obtain ⟨_, _, _, _, _, _, addrT⟩ := ht
+  simp only [List.forall_mem_singleton]
+  exact symAddr_eq_iff.mpr (addrS.trans addrT.symm)
+
 private theorem call_ready {q : SearchPoint} {s : State} (h : CallCT q s) :
-    (Proof.Ffdh.sievedParameterCandidateContract abi 232).pre (callState q.inputs q.used s) ∧
-      Covers (callRd q.inputs q.used s.sp ++ callWr q.inputs) (s.rd ++ s.wr) ∧ Covers (callWr q.inputs) s.wr := by
-  obtain ⟨original, live, room, args, mem, rest⟩ := h
+    candidateContract.pre (callStateTrial q.inputs q.used s) ∧
+      Covers (callRdTrial q.inputs q.used s.sp ++ callWr q.inputs) (s.rd ++ s.wr) ∧ Covers (callWr q.inputs) s.wr := by
+  obtain ⟨original, live, room, args, mem, rest, addr⟩ := h
   have sp : s.sp = original.sp - 24#32 := rest.sp
-  have memory : s.mem = callMem q.inputs q.used original.mem s.sp := by rw [sp]; exact mem
-  have facts := live.buffers.callFacts q.used room
-  rw [← sp] at facts
   have writes : Covers (callWr q.inputs) s.wr := call_writes
     ⟨q.inputs.c.outputFits, by rw [rest.wr]; exact List.mem_cons_of_mem _ live.buffers.output.2⟩
     args.controller.space
@@ -179,7 +188,10 @@ private theorem call_ready {q : SearchPoint} {s : State} (h : CallCT q s) :
       (q.inputs.c.bytes.length - q.used) := by
     rw [rest.rd, rest.wr]
     exact InRegions_append_cons.mpr (.inr (live.source_read room))
-  exact ⟨call_pre facts args memory room, call_reads writes source args.stack, writes⟩
+  have table : InRegions (s.rd ++ s.wr) (State.addr q.inputs.c.trialBase) 4096 := by
+    rw [rest.rd, rest.wr]
+    exact InRegions_append_cons.mpr (.inr live.buffers.trial.readable)
+  exact ⟨call_pre_trial live.buffers sp args mem room addr, call_trial_reads writes source args.stack table, writes⟩
 
 theorem candidate_call_ct (backend : VG.Proof.Ffdh.Arm.ParameterBackend) :
     RelCT isa (Two CallCT) (.call backend.candidateName backend.candidate) (fun _ _ => True) := by
@@ -187,14 +199,14 @@ theorem candidate_call_ct (backend : VG.Proof.Ffdh.Arm.ParameterBackend) :
   have ct : RelCT isa (fun a b => CallCT q a ∧ CallCT q b ∧ a.sp = s.sp ∧ b.sp = s.sp)
       (.call backend.candidateName backend.candidate) (fun _ _ => True) := by
     refine VG.Arm.RelCT.call backend.candidate_verified.1 backend.candidate_verified.2.1
-      (callRd q.inputs q.used s.sp) (callWr q.inputs) ?_
+      (callRdTrial q.inputs q.used s.sp) (callWr q.inputs) ?_
     intro a b ⟨ha, hb, spA, spB⟩
     obtain ⟨preA, readsA, writesA⟩ := call_ready ha
     obtain ⟨preB, readsB, writesB⟩ := call_ready hb
     have pubCall := call_public ha hb (spA.trans spB.symm)
-    exact ⟨by simpa only [callState, spA] using preA,
-      by simpa only [callState, spB] using preB,
-      by simpa only [callState, spA, spB] using pubCall,
+    exact ⟨by simpa only [callStateTrial, spA] using preA,
+      by simpa only [callStateTrial, spB] using preB,
+      by simpa only [callStateTrial, spA, spB] using pubCall,
       by simpa only [spA] using readsA, writesA, by simpa only [spB] using readsB, writesB⟩
   exact ct _ _ _ _ _ _ ⟨hs, ht, rfl, sp.symm⟩ runS runT
 
@@ -223,15 +235,15 @@ namespace VG.Proof.Ffdh.Arm.ParameterSearch
 open VG VG.Arm
 open VG.Proof.Ffdh.Arm.KeySearch (Two two_piece two_post two_ite)
 
-def LengthCT (q : SearchPoint) (s : State) : Prop := LiveCT q s ∧
+def LengthCT (q : SearchPoint) (s : State) : Prop := LiveTrial q s ∧
   isa.eval .eq s = some (decide (q.inputs.c.bytes.length - q.used < q.inputs.c.length))
 
-private theorem length_ready (q : SearchPoint) (s : State) (h : LiveCT q s) :
+private theorem length_ready (q : SearchPoint) (s : State) (h : LiveTrial q s) :
     WP isa (.block ([VG.Impl.Ffdh.Arm.ParameterSearch.ldf .r9 10,
       VG.Impl.Ffdh.Arm.ParameterSearch.ldf .r10 1] ++ VG.Impl.Ffdh.Arm.ParameterSearch.less)) s (LengthCT q) := by
-  refine WP.mono h.length_guard ?_
-  rintro t ⟨⟨live, flag, _⟩, _⟩
-  exact ⟨live, by change some t.z = _; rw [flag]⟩
+  refine WP.mono_syms h.1.length_guard ?_
+  rintro t ⟨⟨live, flag, _⟩, _⟩ syms
+  exact ⟨⟨live, (congrFun syms _).trans h.2⟩, by change some t.z = _; rw [flag]⟩
 
 private theorem zero_ready (q : SearchPoint) (s : State) (h : LiveCT q s) :
     WP isa VG.Impl.Ffdh.Arm.ParameterSearch.zeroOut s (LiveCT q) :=
@@ -240,21 +252,21 @@ private theorem zero_ready (q : SearchPoint) (s : State) (h : LiveCT q s) :
 private theorem run_ready (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
     (q : SearchPoint) (s : State) (h : ReadyCT q s) :
     WP isa (VG.Impl.Ffdh.Arm.ParameterSearch.candidateRun (.call backend.candidateName backend.candidate)) s (PostCT q) :=
-  WP.mono (candidateRun_ok backend h.1 h.2) fun _ ⟨data, _⟩ => data
+  WP.mono (candidateRun_ok backend h.1 h.2.1 h.2.2) fun _ ⟨data, _⟩ => data
 
-theorem step_ct (backend : VG.Proof.Ffdh.Arm.ParameterBackend) : RelCT isa (Two LiveCT)
+theorem step_ct (backend : VG.Proof.Ffdh.Arm.ParameterBackend) : RelCT isa (Two LiveTrial)
     (VG.Impl.Ffdh.Arm.ParameterSearch.candidateStep (.call backend.candidateName backend.candidate)) (fun _ _ => True) := by
   unfold VG.Impl.Ffdh.Arm.ParameterSearch.candidateStep
-  refine RelCT.seq (two_piece [.r4] live_pins (by taint_decide) length_ready) ?_
+  refine RelCT.seq (two_piece [.r4] (fun q s t hs ht => live_pins q s t hs.1 ht.1) (by taint_decide) length_ready) ?_
   refine two_ite (fun _ _ _ hs ht => hs.2.trans ht.2.symm) ?_ ?_
   · have zeroTrace : RelCT isa (Two LiveCT) VG.Impl.Ffdh.Arm.ParameterSearch.zeroOut (fun _ _ => True) :=
       zero_ct.mono (fun _ _ ⟨q, hs, ht, sp⟩ =>
         ⟨q.inputs, ⟨q.used, q.remaining, hs⟩, ⟨q.used, q.remaining, ht⟩, sp⟩) (fun _ _ h => h)
     exact (RelCT.seq (two_post zeroTrace zero_ready) request_ct).mono
-      (fun _ _ ⟨q, hs, ht, sp⟩ => ⟨q, hs.1.1, ht.1.1, sp⟩) (fun _ _ h => h)
+      (fun _ _ ⟨q, hs, ht, sp⟩ => ⟨q, hs.1.1.1, ht.1.1.1, sp⟩) (fun _ _ h => h)
   · have ready (q : SearchPoint) (s : State) (h : LengthCT q s ∧ isa.eval .eq s = some false) : ReadyCT q s := by
       have enough := of_decide_eq_false (Option.some.inj (h.1.2.symm.trans h.2))
-      exact ⟨h.1.1, by have := h.1.1.usedBound; omega_using [enough, this]⟩
+      exact ⟨h.1.1.1, by have := h.1.1.1.usedBound; omega_using [enough, this], h.1.1.2⟩
     exact (RelCT.seq (two_post (candidate_run_ct backend) (run_ready backend)) classify_ct).mono
       (fun _ _ ⟨q, hs, ht, sp⟩ => ⟨q, ready q _ hs, ready q _ ht, sp⟩) (fun _ _ h => h)
 

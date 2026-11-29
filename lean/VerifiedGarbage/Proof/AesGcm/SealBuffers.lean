@@ -5,6 +5,7 @@ module
 public import VerifiedGarbage.Proof.AesGcm.Rounds
 public import VerifiedGarbage.Proof.AesGcm.Flag
 import VerifiedGarbage.Proof.AesGcm.Scratch
+import VerifiedGarbage.Proof.Gcm.PreparedPowers
 import VerifiedGarbage.Proof.Framework.Omega
 
 /-! AES-GCM sealing reads the source from the entry memory and writes the
@@ -61,7 +62,8 @@ theorem flag_local {m m' : Mem} {ctx : Addr} (h : Agree m m' ctx 1032) : flagLea
     intro i hi
     rw [BitVec.add_assoc, ← BitVec.ofNat_add]
     exact (agree_of h (1024+i) (by omega_using [hi])).symm
-  unfold flagLeak powerCount
-  rw [show (ctx+1024 : Addr)=ctx+1024#64 from rfl,eq]
+  have e : powerCount m ctx = powerCount m' ctx := by
+    rw [Proof.Gcm.powerCount_wide, Proof.Gcm.powerCount_wide, show (ctx+1024 : Addr)=ctx+1024#64 from rfl, eq]
+  simp only [flagLeak, e]
 
 end VG.Proof.AesGcm.SealBuffers

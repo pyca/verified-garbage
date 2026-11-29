@@ -105,6 +105,11 @@ theorem mulSteps_ok {size : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr}
       omega_arith
     · exact (k₁.mono (by sub_regs)).trans (k₂.mono (by sub_regs))
 
+/-- `imul`'s result: the low word of the product, in the order of the reduction's `t₀ m'`. -/
+theorem redImul_toNat (a b : BitVec 64) :
+    (BitVec.ofInt 64 (a.toInt * b.toInt)).toNat = b.toNat * a.toNat % 2 ^ 64 := by
+  rw [BitVec.ofInt_mul, BitVec.ofInt_toInt, BitVec.ofInt_toInt, BitVec.toNat_mul, Nat.mul_comm]
+
 /-- The arithmetic of `mulStepL`: the product's halves, the low half added to
 `t`, then the carry word `c`, each carry going into the high half. -/
 theorem stepL_arith (a v c t : BitVec 64) :
@@ -149,6 +154,31 @@ theorem mulStepL_ok (s : State) {t c ai : Reg} {src : Src} {v : BitVec 64}
   refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
   · have e := stepL_arith (s.gpr ai) v (s.gpr c) (s.gpr t)
     simp only at e
+    rw [Nat.mul_comm (s.gpr ai).toNat] at e ⊢
+    exact e
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.gpr_setFlags, hr.1, hr.2.1,
+      hr.2.2.1, hr.2.2.2, ite_false]
+
+/-- `mulStepL0`: `t:c = t + ai · src`. -/
+theorem mulStepL0_ok (s : State) {t c ai : Reg} {src : Src} {v : BitVec 64}
+    (hsrc : readSrc s src = some v) (ht : t ≠ .rax) (ht' : t ≠ .rdx) (hc' : c ≠ .rdx) (ha : ai ≠ .rax) (htc : t ≠ c) :
+    WP isa (.block (mulStepL0 t c ai src)) s fun s' =>
+      (s'.gpr t).toNat + 2 ^ 64 * (s'.gpr c).toNat = (s.gpr t).toNat + (s.gpr ai).toNat * v.toNat ∧
+      Keeps [t, c, .rax, .rdx] s s' := by
+  apply WP.of_runBlock
+  simp only [mulStepL0, runBlock_cons, exec, hsrc, Option.map_some, runStep_some]
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execMul,
+    execAlu, Option.map_some, Option.bind_some, RegUpd.gpr_setReg, RegUpd.gpr_setFlags,
+    RegUpd.gpr_arithFlags, RegUpd.cf_arithFlags, RegUpd.cf_setReg, ite_true, ha, ht, htc, hc', ht',
+    Ne.symm ht', ite_false, reduceCtorEq, Option.some.injEq, exists_eq_left', se0]
+  refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
+  · have e := stepL_arith (s.gpr ai) v 0 (s.gpr t)
+    have hz : (0 : BitVec 64).toNat = 0 := rfl
+    have hw : BitVec.setWidth 64 (0 : BitVec 1) = 0 := rfl
+    have ha (x : BitVec 64) : x + 0 = x := BitVec.add_zero x
+    simp only [hz, Nat.add_zero, Nat.not_le.mpr (BitVec.isLt _), decide_false, BitVec.ofBool_false, hw, ha] at e
+    rw [ha]
     rw [Nat.mul_comm (s.gpr ai).toNat] at e ⊢
     exact e
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr

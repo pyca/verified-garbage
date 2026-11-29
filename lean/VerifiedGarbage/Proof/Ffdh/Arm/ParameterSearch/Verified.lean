@@ -6,6 +6,7 @@ public import VerifiedGarbage.TCB.Arm.Target
 public import VerifiedGarbage.Proof.Ffdh.ParameterPublic
 import VerifiedGarbage.Proof.Ffdh.SievedBounds
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 import Mathlib.Algebra.GroupWithZero.Basic
 import Mathlib.Algebra.GroupWithZero.Nat
 public import VerifiedGarbage.Proof.Framework.Arm.CallF
@@ -16,7 +17,7 @@ public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.Start
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Bignum.Arm.PcDimensions
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.Sat
+public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.Sat
 import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.CTBase
 public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterSearch.Finish
@@ -93,9 +94,12 @@ theorem entry_ct : RelCT isa (Two SearchStart) (.block VG.Impl.Ffdh.Arm.Paramete
 
 def initialPoint (p : SearchParams) : SearchPoint := ⟨p, 0, p.attempts⟩
 
-theorem entry_ready (p : SearchParams) (s : State) (h : SearchStart p s) :
-    WP isa (.block VG.Impl.Ffdh.Arm.ParameterSearch.entry) s (LiveCT (initialPoint p)) :=
-  WP.mono h.entry fun _ ⟨live, _⟩ => live
+abbrev SearchAt (p : SearchParams) (s : State) : Prop :=
+  SearchStart p s ∧ VG.Proof.Ffdh.Arm.ParameterCandidate.TrialAddr p.c s
+
+theorem entry_ready (p : SearchParams) (s : State) (h : SearchAt p s) :
+    WP isa (.block VG.Impl.Ffdh.Arm.ParameterSearch.entry) s (LiveTrial (initialPoint p)) :=
+  WP.mono_syms h.1.entry fun _ ⟨live, _⟩ syms => ⟨live, (congrFun syms _).trans h.2⟩
 
 end VG.Proof.Ffdh.Arm.ParameterSearch
 
@@ -157,29 +161,30 @@ open VG VG.Arm
 open VG.Proof.Ffdh.Arm.KeySearch (Two two_piece two_post two_taint)
 
 theorem iteration_ct (backend : VG.Proof.Ffdh.Arm.ParameterBackend) :
-    RelCT isa (Two LiveCT) (VG.Impl.Ffdh.Arm.ParameterSearch.iteration (.call backend.candidateName backend.candidate))
+    RelCT isa (Two LiveTrial) (VG.Impl.Ffdh.Arm.ParameterSearch.iteration (.call backend.candidateName backend.candidate))
       (fun _ _ => True) := by
   unfold VG.Impl.Ffdh.Arm.ParameterSearch.iteration
-  refine RelCT.seq (two_piece [.r4] live_pins (by taint_decide) budget_ready) ?_
+  refine RelCT.seq (two_piece [.r4] (fun q s t hs ht => live_pins q s t hs.1 ht.1) (by taint_decide) budget_ready) ?_
   refine RelCT.seq (two_post (branch_ct backend) (branch_ready backend)) ?_
   exact two_taint [.r4] (fun _ _ _ hs ht r hr => by
     obtain rfl := List.mem_singleton.mp hr
     exact (branch_pointer hs).trans (branch_pointer ht).symm) (by taint_decide)
 
 def CTStep (q : SearchPoint) (s : State) : Prop :=
-  if continues q then isa.eval .eq s = some true ∧ LiveCT (nextPoint q) s
+  if continues q then isa.eval .eq s = some true ∧ LiveTrial (nextPoint q) s
   else isa.eval .eq s = some false
 
-theorem ct_step (backend : VG.Proof.Ffdh.Arm.ParameterBackend) (q : SearchPoint) (s : State) (h : LiveCT q s) :
+theorem ct_step (backend : VG.Proof.Ffdh.Arm.ParameterBackend) (q : SearchPoint) (s : State) (h : LiveTrial q s) :
     WP isa (VG.Impl.Ffdh.Arm.ParameterSearch.iteration (.call backend.candidateName backend.candidate)) s (CTStep q) := by
   unfold VG.Impl.Ffdh.Arm.ParameterSearch.iteration
   refine WP.seq (WP.mono (budget_ready q s h) fun u ready => ?_)
-  refine WP.seq (WP.mono (branch_ready backend q u ready) fun t result => ?_)
+  refine WP.seq (WP.mono_syms (branch_ready backend q u ready) fun t result symsT => ?_)
   by_cases again : continues q
   · simp only [BranchCT, again, ite_true] at result
-    refine WP.mono (result.1.loop_guard result.2) ?_
-    rintro t ⟨⟨flag, state⟩, _⟩
-    simpa only [CTStep, again, ite_true] using (show isa.eval .eq t = some true ∧ LiveCT (nextPoint q) t from ⟨flag, state⟩)
+    refine WP.mono_syms (result.1.loop_guard result.2) ?_
+    rintro t ⟨⟨flag, state⟩, _⟩ syms
+    rw [CTStep, ite_eq_left again]
+    exact ⟨flag, state, (congrFun (syms.trans symsT) _).trans ready.1.2⟩
   · simp only [BranchCT, again, ite_false] at result
     obtain ⟨_, finished⟩ := result
     refine WP.mono finished.loop_guard ?_
@@ -187,13 +192,13 @@ theorem ct_step (backend : VG.Proof.Ffdh.Arm.ParameterBackend) (q : SearchPoint)
     simpa only [CTStep, again, ite_false] using flag
 
 private def LoopPair (n : Nat) (s t : State) : Prop :=
-  ∃ q : SearchPoint, n = q.remaining + 1 ∧ LiveCT q s ∧ LiveCT q t ∧ s.sp = t.sp
+  ∃ q : SearchPoint, n = q.remaining + 1 ∧ LiveTrial q s ∧ LiveTrial q t ∧ s.sp = t.sp
 
 private theorem iteration_pair (backend : VG.Proof.Ffdh.Arm.ParameterBackend) (n : Nat) :
     RelCT isa (LoopPair n) (VG.Impl.Ffdh.Arm.ParameterSearch.iteration (.call backend.candidateName backend.candidate)) fun s t =>
       isa.eval .eq s = isa.eval .eq t ∧ (isa.eval .eq s = some false → True) ∧
         (isa.eval .eq s = some true → ∃ m < n, LoopPair m s t) := by
-  have wp (q : SearchPoint) (s : State) (h : n = q.remaining + 1 ∧ LiveCT q s) :
+  have wp (q : SearchPoint) (s : State) (h : n = q.remaining + 1 ∧ LiveTrial q s) :
       WP isa (VG.Impl.Ffdh.Arm.ParameterSearch.iteration (.call backend.candidateName backend.candidate)) s fun t =>
         n = q.remaining + 1 ∧ CTStep q t :=
     WP.mono (ct_step backend q s h.2) (fun _ result => ⟨h.1, result⟩)
@@ -211,7 +216,7 @@ private theorem iteration_pair (backend : VG.Proof.Ffdh.Arm.ParameterBackend) (n
   · simp only [CTStep, again, ite_false] at hs ht
     exact ⟨hs.trans ht.symm, fun _ => trivial, fun next => absurd (next.symm.trans hs) (by decide)⟩
 
-theorem loop_ct (backend : VG.Proof.Ffdh.Arm.ParameterBackend) : RelCT isa (Two LiveCT)
+theorem loop_ct (backend : VG.Proof.Ffdh.Arm.ParameterBackend) : RelCT isa (Two LiveTrial)
     (.loop (VG.Impl.Ffdh.Arm.ParameterSearch.iteration (.call backend.candidateName backend.candidate)) .eq) (fun _ _ => True) := by
   intro s t traceS traceT u v ⟨q, hs, ht, sp⟩ runS runT
   exact RelCT.loop (M := isa)
@@ -242,6 +247,11 @@ structure SearchAbi (p : SearchParams) (s : State) : Prop extends
   widthPolicy : s.mem.readW (off (State.addr p.control) 8) 64 = BitVec.ofNat 64 p.c.length
   entropyPolicy : s.mem.readW (off (State.addr p.control) 16) 64 = BitVec.ofNat 64 (Spec.Ffdh.parameterEntropy p.c.bits)
 
+theorem SearchAbi.of_strip {p : SearchParams} {s : State} {K : List (String × List (BitVec 64))}
+    (h : SearchAbi p (stripConsts K s)) : SearchAbi p s :=
+  ⟨⟨h.out, h.width, h.used, h.bits, h.generator, h.tape, h.tapeLength, h.base, h.capacity, h.trial, h.bytes⟩,
+    h.control, h.counter, h.widthPolicy, h.entropyPolicy⟩
+
 theorem searchPublic (s : State) (pre : (Proof.Ffdh.sievedParameterSearchAskedContract abi 280).pre s) :
     ∃ p, SearchAbi p s := by
   sig_pre [Proof.Ffdh.sievedParameterSearchAskedContract, Spec.Ffdh.parameterSearchSig,
@@ -254,6 +264,7 @@ theorem searchPublic (s : State) (pre : (Proof.Ffdh.sievedParameterSearchAskedCo
   have rbLength : rb.length = (stackArg s 2).toNat := VG.Proof.Bignum.bytesAt_length _ _ _
   let q : VG.Proof.Ffdh.Arm.ParameterCandidate.CandidateParams := {
     out := s.gpr .r0, usedPtr := s.gpr .r2, tape := stackArg s 1, base := stackArg s 3
+    trialBase := s.syms VG.Impl.Ffdh.Arm.ParameterCandidate.trialSym
     bits := (s.gpr .r3).toNat, generator := (stackArg s 0).toNat, capacity := (stackArg s 4).toNat, bytes := rb
     minBits := lower, maxBits := upper, generatorAllowed := generator
     space := by rw [← width]; exact space
@@ -283,7 +294,7 @@ theorem searchPublic (s : State) (pre : (Proof.Ffdh.sievedParameterSearchAskedCo
     controlScratch := by simpa only [Nat.mul_comm 8, State.addr] using scratchControl.symm
     controlTape := by rw [rbLength]; exact tapeControl.symm }
   refine ⟨p, ⟨?_, rfl, ?_, ?_, ?_⟩⟩
-  · refine ⟨rfl, ?_, rfl, ?_, ?_, rfl, ?_, rfl, ?_, ?_⟩
+  · refine ⟨rfl, ?_, rfl, ?_, ?_, rfl, ?_, rfl, ?_, rfl, ?_⟩
     · change s.gpr .r1 = BitVec.ofNat 32 (((s.gpr .r3).toNat + 7) / 8)
       rw [← width, BitVec.ofNat_toNat, BitVec.setWidth_eq]
     · simp only [p, q, BitVec.ofNat_toNat, BitVec.setWidth_eq]
@@ -326,7 +337,8 @@ theorem SearchBuffers.withRegions {p : SearchParams} {s : State} {rd wr : List R
   ⟨⟨⟨h.controller.space.1, writes _ h.controller.space.2⟩, h.controller.ptr⟩,
     ⟨h.output.1, writes _ h.output.2⟩, ⟨h.used.1, writes _ h.used.2⟩,
     ⟨h.scratch.1, writes _ h.scratch.2⟩, reads _ _ h.tapeRead, h.tapeBytes,
-    reads _ _ h.stack, h.below, h.stackSeparate⟩
+    reads _ _ h.stack, h.below, h.stackSeparate,
+    ⟨h.trial.fit, h.trial.aligned, reads _ _ h.trial.readable, h.trial.held, h.trial.separate⟩⟩
 
 theorem SearchDone.withRegions {p : SearchParams} {result : Spec.Ffdh.ParameterSearchResult}
     {s : State} {rd wr : List Region} (h : SearchDone p result s)
@@ -366,7 +378,8 @@ open VG VG.Arm VG.Proof.X25519.Arm
 def SearchInvariant (p : SearchParams) (start : State) (expected : Spec.Ffdh.ParameterSearchResult)
     (n : Nat) (s : State) : Prop :=
   ∃ used remaining, n = remaining + 1 ∧ SearchLive p used remaining s ∧
-    expected = p.tail used remaining ∧ Rest searchClobbers start s
+    expected = p.tail used remaining ∧ Rest searchClobbers start s ∧
+    VG.Proof.Ffdh.Arm.ParameterCandidate.TrialAddr p.c s
 
 def SearchFinished (p : SearchParams) (start : State) (expected : Spec.Ffdh.ParameterSearchResult)
     (s : State) : Prop := SearchDone p expected s ∧ Rest searchClobbers start s
@@ -377,7 +390,7 @@ theorem iteration (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
     WP isa (VG.Impl.Ffdh.Arm.ParameterSearch.iteration (.call backend.candidateName backend.candidate)) s fun t =>
       (isa.eval .eq t = some false ∧ SearchFinished p start expected t) ∨
       (isa.eval .eq t = some true ∧ ∃ m < n, SearchInvariant p start expected m t) := by
-  obtain ⟨used, remaining, measure, h, same, initialRest⟩ := inv
+  obtain ⟨used, remaining, measure, h, same, initialRest, addr⟩ := inv
   have done : ∀ t, SearchDone p expected t → Rest searchClobbers start t →
       WP isa (.block [VG.Impl.Ffdh.Arm.ParameterSearch.ldf .r9 13, .cmp .r9 (.imm 4)]) t fun t =>
         (isa.eval .eq t = some false ∧ SearchFinished p start expected t) ∨
@@ -387,7 +400,7 @@ theorem iteration (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
     rintro u ⟨⟨flag, result⟩, restU⟩
     exact Or.inl ⟨flag, result, rest.trans (restU.mono (by simp [searchClobbers]))⟩
   unfold VG.Impl.Ffdh.Arm.ParameterSearch.iteration
-  refine WP.seq (WP.mono h.budget_guard fun u ⟨⟨liveU, flag, _⟩, restU⟩ => ?_)
+  refine WP.seq (WP.mono_syms h.budget_guard fun u ⟨⟨liveU, flag, _⟩, restU⟩ symsU => ?_)
   have restSU : Rest searchClobbers start u := initialRest.trans (restU.mono (by simp [searchClobbers]))
   apply WP.seq
   refine WP.ite _ (by change some u.z = _; rw [flag]) ?_ ?_
@@ -400,8 +413,8 @@ theorem iteration (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
     exact done t finished (restSU.trans restT)
   · intro nonzero
     have positive : 0 < remaining := Nat.pos_of_ne_zero (of_decide_eq_false nonzero)
-    refine WP.mono (liveU.step backend positive) ?_
-    rintro t ⟨classified, restT⟩
+    refine WP.mono_syms (liveU.step backend positive ((congrFun symsU _).trans addr)) ?_
+    rintro t ⟨classified, restT⟩ symsT
     have restST := restSU.trans restT
     cases result : candidateResult p used with
     | none =>
@@ -417,11 +430,12 @@ theorem iteration (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
         exact done t classified restST
       | none =>
         simp only [Classified, result] at classified
-        refine WP.mono (classified.1.loop_guard classified.2) ?_
-        rintro q ⟨⟨flagQ, liveQ⟩, restQ⟩
+        refine WP.mono_syms (classified.1.loop_guard classified.2) ?_
+        rintro q ⟨⟨flagQ, liveQ⟩, restQ⟩ symsQ
         refine Or.inr ⟨flagQ, remaining, by omega_using [measure], used + candidateUsed p used, remaining - 1,
           by omega_using [positive], liveQ, same.trans (p.tail_reject positive result),
-          restST.trans (restQ.mono (by simp [searchClobbers]))⟩
+          restST.trans (restQ.mono (by simp [searchClobbers])),
+          (congrFun (symsQ.trans (symsT.trans symsU)) _).trans addr⟩
 
 theorem loop (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
     {p : SearchParams} {start s : State} {expected : Spec.Ffdh.ParameterSearchResult} {n : Nat}
@@ -475,19 +489,19 @@ open VG VG.Arm VG.Proof.X25519.Arm
 def bodyClobbers : List Reg := [.r0, .r1, .r2, .r3, .r4, .r9, .r10, .r11, .r12, .lr]
 
 theorem body_ok (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
-    {p : SearchParams} {s : State} (h : SearchStart p s) :
+    {p : SearchParams} {s : State} (h : SearchAt p s) :
     WP isa (VG.Impl.Ffdh.Arm.ParameterSearch.body (.call backend.candidateName backend.candidate)) s fun t =>
       SearchDone p (p.tail 0 p.attempts) t ∧ Rest bodyClobbers s t := by
   unfold VG.Impl.Ffdh.Arm.ParameterSearch.body
-  refine WP.seq (WP.mono h.entry fun u ⟨live, rest⟩ => ?_)
+  refine WP.seq (WP.mono_syms h.1.entry fun u ⟨live, rest⟩ syms => ?_)
   have inv : SearchInvariant p u (p.tail 0 p.attempts) (p.attempts + 1) u :=
-    ⟨0, p.attempts, rfl, live, rfl, Rest.refl _ _⟩
+    ⟨0, p.attempts, rfl, live, rfl, Rest.refl _ _, (congrFun syms _).trans h.2⟩
   refine WP.mono (loop backend inv) ?_
   rintro t ⟨finished, restT⟩
   exact ⟨finished, (rest.mono (by simp [bodyClobbers])).trans (restT.mono (by simp [bodyClobbers, searchClobbers]))⟩
 
 theorem body_run (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
-    {p : SearchParams} {s : State} (h : SearchStart p s) :
+    {p : SearchParams} {s : State} (h : SearchAt p s) :
     ∃ tr t, Exec isa (VG.Impl.Ffdh.Arm.ParameterSearch.body (.call backend.candidateName backend.candidate)) s tr t ∧
       SearchDone p (p.tail 0 p.attempts) t ∧ Rest bodyClobbers s t ∧
       Frame (s.wr ++ [FrameStack.belowA s.sp 256]) s.mem t.mem := by
@@ -495,7 +509,7 @@ theorem body_run (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
   have bound : FrameStack.armStack (VG.Impl.Ffdh.Arm.ParameterSearch.body
       (.call backend.candidateName backend.candidate)) ≤ 256 := by
     simpa only [VG.Impl.Ffdh.Arm.ParameterSearch.body, FrameStack.armStack, Nat.zero_max] using iteration_stack backend
-  have fit : 256 ≤ s.sp.toNat := h.storage.below
+  have fit : 256 ≤ s.sp.toNat := h.1.storage.below
   exact ⟨tr, t, run, done, rest, FrameStack.Frame.belowA_mono (FrameStack.Exec.frameSp run (Nat.le_trans bound fit)) bound fit⟩
 
 end VG.Proof.Ffdh.Arm.ParameterSearch
@@ -552,13 +566,14 @@ open VG VG.Arm VG.Proof.Mont VG.Proof.X25519.Arm
 structure FunctionInput (p : SearchParams) (s : State) : Prop where
   stackFits : 280 ≤ s.sp.toNat
   start : SearchStart p (bodyState s)
+  addr : VG.Proof.Ffdh.Arm.ParameterCandidate.TrialAddr p.c s
   savedWrites : ∀ r ∈ s.wr, (⟨State.addr (bodyState s).sp, 24⟩ : Region).Disjoint r
 
 theorem function_body (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
     {p : SearchParams} {s : State} (h : FunctionInput p s) :
     WP isa (VG.Impl.Ffdh.Arm.ParameterSearch.body (.call backend.candidateName backend.candidate))
       (searchPushed s) (FinishInput p s (p.tail 0 p.attempts)) := by
-  obtain ⟨tr, t, run, done, rest, frame⟩ := body_run backend h.start
+  obtain ⟨tr, t, run, done, rest, frame⟩ := body_run backend ⟨h.start, h.addr⟩
   have fit : 24 ≤ s.sp.toNat := by have := h.stackFits; omega_using [this]
   have saved : Spill.Saved t.mem (State.addr t.sp) s.gpr savedSlots := by
     rw [rest.sp]
@@ -625,13 +640,14 @@ def writeRegions (p : SearchParams) : List Region :=
 structure SearchLayout (p : SearchParams) (s : State) : Prop where
   stackFits : 280 ≤ s.sp.toNat
   argsFits : s.sp.toNat + 24 ≤ 2 ^ 32
-  reads : s.rd = readRegions p s.sp
+  reads : s.rd = readRegions p s.sp ++ constRegs Impl.Ffdh.Arm.ParameterCandidate.trialConsts s
   writes : s.wr = writeRegions p
   controlArgs : (⟨State.addr p.control, 128⟩ : Region).Disjoint ⟨State.addr s.sp, 24⟩
   stackSeparate : ∀ r ∈ writeRegions p ++ readRegions p s.sp, (FrameStack.belowA s.sp 280).Disjoint r
 
 theorem searchLayout {p : SearchParams} {s : State}
-    (pre : (Proof.Ffdh.sievedParameterSearchAskedContract abi 280).pre s) (args : SearchAbi p s) : SearchLayout p s := by
+    (pre : searchContract.pre s) (args : SearchAbi p s) : SearchLayout p s := by
+  obtain ⟨pre, consts⟩ := pre_consts.mp pre
   sig_pre [Proof.Ffdh.sievedParameterSearchAskedContract, Spec.Ffdh.parameterSearchSig,
     abi, argRegs, reduceClassify, Loc.val, State.addr] at pre
   obtain ⟨stackFit, argFit, rd, wr, _, _, _, _, _, _, _, _, _, _, _, _, _, controlArgs,
@@ -642,19 +658,25 @@ theorem searchLayout {p : SearchParams} {s : State}
     rw [args.tapeLength, BitVec.toNat_ofNat, Nat.mod_eq_of_lt p.c.tapeCount]
   have capNat : (stackArg s 4).toNat = p.c.capacity := by
     rw [args.capacity, BitVec.toNat_ofNat, Nat.mod_eq_of_lt p.capacity_fits]
-  have argStart : stackArgAddr s 0 = State.addr s.sp := by simp [stackArgAddr]
   have reserved : s.sp.setWidth 64 - 280#64 = State.addr (s.sp - 280#32) :=
     (FrameStack.addr_sub' stackFit).symm
-  rw [args.out, args.used, args.base, args.control, widthNat, capNat, Nat.mul_comm p.c.capacity 8] at wr
-  rw [args.tape, tapeNat, argStart] at rd
-  rw [args.control, argStart] at controlArgs
+  have base := args.base
+  have tape := args.tape
+  have control := args.control
+  simp only [stackArg, stackArgAddr] at base tape control tapeNat capNat
+  simp only [stackArg, stackArgAddr, stripConsts, State.withRegions, Nat.mul_zero,
+    BitVec.add_zero] at rd wr controlArgs stackTape stackScratch stackControl stackArgs
+  rw [args.out, args.used, base, control, widthNat, capNat, Nat.mul_comm p.c.capacity 8] at wr
+  rw [tape, tapeNat] at rd
+  have rdFull := consts.rd_strip rd
+  rw [control] at controlArgs
   rw [args.out, widthNat, reserved] at stackOut
   rw [args.used, reserved] at stackUsed
-  rw [args.tape, tapeNat, reserved] at stackTape
-  rw [args.base, capNat, Nat.mul_comm p.c.capacity 8, reserved] at stackScratch
-  rw [args.control, reserved] at stackControl
-  rw [argStart, reserved] at stackArgs
-  refine ⟨stackFit, argFit, rd, wr, controlArgs, ?_⟩
+  rw [tape, tapeNat, reserved] at stackTape
+  rw [base, capNat, Nat.mul_comm p.c.capacity 8, reserved] at stackScratch
+  rw [control, reserved] at stackControl
+  rw [reserved] at stackArgs
+  refine ⟨stackFit, argFit, rdFull, wr, controlArgs, ?_⟩
   intro r member
   simp only [writeRegions, readRegions, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at member
   rcases member with (rfl | rfl | rfl | rfl) | (rfl | rfl)
@@ -786,18 +808,59 @@ end
 @[expose] public section
 namespace VG.Proof.Ffdh.Arm.ParameterSearch
 open VG VG.Arm VG.Proof.Bignum.Arm
+open VG.Proof.Ffdh.Arm.ParameterCandidate (trialRegion trialRegions trialWords_length TrialWordsHeld trialWords_of_consts)
 
 theorem searchInput {p : SearchParams} {s : State}
-    (pre : (Proof.Ffdh.sievedParameterSearchAskedContract abi 280).pre s) (args : SearchAbi p s) : FunctionInput p s := by
+    (pre : searchContract.pre s) (args : SearchAbi p s) : FunctionInput p s := by
   have layout := searchLayout pre args
   have fit := layout.stackFits
   have savedSub : (⟨State.addr (bodyState s).sp, 24⟩ : Region).Sub (FrameStack.belowA s.sp 280) :=
     FrameStack.belowA_sub (by decide) fit
   have belowSub : (FrameStack.belowA (bodyState s).sp 256).Sub (FrameStack.belowA s.sp 280) :=
     FrameStack.belowA_inner (by decide) fit
+  have trial : SearchTrial p ((bodyState s).setReg .r4 p.control) := by
+    let K := Impl.Ffdh.Arm.ParameterCandidate.trialConsts
+    let name := Impl.Ffdh.Arm.ParameterCandidate.trialSym
+    let words := Impl.Ffdh.Arm.ParameterCandidate.trialWords
+    have hc : (name, words) ∈ K := List.mem_cons_self
+    have consts := (pre_consts.mp pre).2
+    have region : trialRegion p.c.trialBase ∈ constRegs K s := by
+      change trialRegion p.c.trialBase ∈ constRegs Impl.Ffdh.Arm.ParameterCandidate.trialConsts s
+      rw [trialRegions, args.trial]
+      exact List.mem_cons_self
+    have separate := consts.2.2.1 _ region
+    have stack : (trialRegion p.c.trialBase).Disjoint (FrameStack.belowA s.sp 280) := by
+      apply separate.2.2
+      change FrameStack.belowA s.sp 280 ∈ stackBelow (State.addr s.sp) 280
+      rw [stackBelow, FrameStack.belowA, ← FrameStack.addr_sub' fit]
+      exact List.mem_cons_self
+    have frame : Frame [FrameStack.belowA s.sp 24] s.mem (bodyState s).mem :=
+      FrameStack.pushed_frameA (rs := [.r4, .r9, .r10, .r11, .r12, .lr]) (by change 24 ≤ s.sp.toNat; omega_using [fit])
+    have held : TrialWordsHeld p.c.trialBase s.mem := by
+      have wordsHeld := trialWords_of_consts consts
+      rwa [args.trial] at wordsHeld
+    refine ⟨?_, ?_, ?_, held.after_frame frame
+      (by simpa using stack.sub_right (FrameStack.belowA_sub (by decide : 24 ≤ 280) fit)), ?_⟩
+    · have fits := consts.fit hc
+      rw [show words.length = 512 from trialWords_length, args.trial] at fits
+      exact fits
+    · have aligned := consts.aligned hc
+      change (State.addr (s.syms name)).toNat % 64 = 0 at aligned
+      rwa [args.trial] at aligned
+    · refine ⟨trialRegion p.c.trialBase, List.mem_append_left _ (List.mem_cons_of_mem _ ?_),
+        Region.contains_self _ _⟩
+      rw [layout.reads]
+      exact List.mem_append_right _ region
+    · intro r hr
+      simp only [searchRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl
+      · exact separate.2.1 _ (by rw [layout.writes]; simp [writeRegions])
+      · exact separate.2.1 _ (by rw [layout.writes]; simp [writeRegions])
+      · exact separate.2.1 _ (by rw [layout.writes]; simp [writeRegions])
+      · exact stack.sub_right belowSub
   have storage : SearchBuffers p ((bodyState s).setReg .r4 p.control) := by
     refine ⟨⟨⟨p.controlFits, ?_⟩, ?_⟩, ⟨p.c.outputFits, ?_⟩, ⟨p.c.usedFits, ?_⟩,
-      ⟨p.c.scratchFits, ?_⟩, ?_, layout.push_bytes args, ?_, ?_, ?_⟩
+      ⟨p.c.scratchFits, ?_⟩, ?_, layout.push_bytes args, ?_, ?_, ?_, trial⟩
     · change (⟨State.addr p.control, 128⟩ : Region) ∈ s.wr
       rw [layout.writes]; simp [writeRegions]
     · simp only [State.setReg, ite_true]
@@ -827,7 +890,7 @@ theorem searchInput {p : SearchParams} {s : State}
       exact word.trans args.counter
     · exact (layout.push_word (j := 1) (by decide)).trans args.widthPolicy
     · exact (layout.push_word (j := 2) (by decide)).trans args.entropyPolicy
-  refine ⟨fit, initial, ?_⟩
+  refine ⟨fit, initial, args.trial, ?_⟩
   intro r member
   rw [layout.writes] at member
   exact (layout.stackSeparate r (List.mem_append_left _ member)).sub_left savedSub
@@ -850,10 +913,11 @@ namespace VG.Proof.Ffdh.Arm.ParameterSearch
 open VG VG.Arm
 
 theorem correct (backend : VG.Proof.Ffdh.Arm.ParameterBackend) (s : State)
-    (pre : (Proof.Ffdh.sievedParameterSearchAskedContract abi 280).pre s) :
+    (pre : searchContract.pre s) :
     ∃ tr t, Exec isa (VG.Impl.Ffdh.Arm.ParameterSearch.code (.call backend.candidateName backend.candidate)) s tr t ∧
-      abiPreserved s t ∧ (Proof.Ffdh.sievedParameterSearchAskedContract abi 280).post s t := by
-  obtain ⟨p, args⟩ := searchPublic s pre
+      abiPreserved s t ∧ searchContract.post s t := by
+  obtain ⟨p, stripped⟩ := searchPublic _ (pre_consts.mp pre).1
+  have args := stripped.of_strip
   obtain ⟨tr, t, run, abiOk, result⟩ := function_ok backend (searchInput pre args)
   have widthNat : (s.gpr .r1).toNat = p.c.length := by
     rw [args.width, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := p.width_bounds; omega)]
@@ -872,6 +936,7 @@ theorem correct (backend : VG.Proof.Ffdh.Arm.ParameterBackend) (s : State)
   have bytes := args.bytes
   simp only [State.addr] at bytes attemptsNat
   refine ⟨tr, t, run, abiOk, ?_⟩
+  apply post_consts.mpr
   sig_post [Proof.Ffdh.sievedParameterSearchAskedContract, Spec.Ffdh.parameterSearchSig,
     abi, argRegs, reduceClassify, Loc.val, State.addr]
   rw [BitVec.setWidth_append_eq_right]
@@ -896,19 +961,21 @@ namespace VG.Proof.Ffdh.Arm.ParameterSearch
 open VG VG.Arm
 open VG.Proof.Ffdh.Arm.KeySearch (Two two_post)
 
-theorem body_ct (backend : VG.Proof.Ffdh.Arm.ParameterBackend) : RelCT isa (Two SearchStart)
+theorem body_ct (backend : VG.Proof.Ffdh.Arm.ParameterBackend) : RelCT isa (Two SearchAt)
     (VG.Impl.Ffdh.Arm.ParameterSearch.body (.call backend.candidateName backend.candidate)) (fun _ _ => True) := by
   unfold VG.Impl.Ffdh.Arm.ParameterSearch.body
-  refine RelCT.seq (two_post entry_ct entry_ready) ?_
+  refine RelCT.seq (two_post
+    (entry_ct.mono (fun _ _ ⟨p, hs, ht, sp⟩ => ⟨p, hs.1, ht.1, sp⟩) (fun _ _ h => h))
+    entry_ready) ?_
   exact (loop_ct backend).mono
     (fun _ _ ⟨p, hs, ht, sp⟩ => ⟨initialPoint p, hs, ht, sp⟩) (fun _ _ h => h)
 
 private theorem body_ready (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
-    (p : SearchParams) (s : State) (h : SearchStart p s) :
+    (p : SearchParams) (s : State) (h : SearchAt p s) :
     WP isa (VG.Impl.Ffdh.Arm.ParameterSearch.body (.call backend.candidateName backend.candidate)) s (DoneCT p) :=
   WP.mono (body_ok backend h) fun _ ⟨done, _⟩ => ⟨_, done⟩
 
-theorem function_body_ct (backend : VG.Proof.Ffdh.Arm.ParameterBackend) : RelCT isa (Two SearchStart)
+theorem function_body_ct (backend : VG.Proof.Ffdh.Arm.ParameterBackend) : RelCT isa (Two SearchAt)
     (.seq (VG.Impl.Ffdh.Arm.ParameterSearch.body (.call backend.candidateName backend.candidate))
       (.block VG.Impl.Ffdh.Arm.ParameterSearch.finish)) (fun _ _ => True) :=
   RelCT.seq (two_post (body_ct backend) (body_ready backend)) finish_ct
@@ -932,7 +999,7 @@ theorem function_ct (backend : VG.Proof.Ffdh.Arm.ParameterBackend) : RelCT isa (
   have first := push_search_eq pushS
   have second := push_search_eq pushT
   subst first second
-  refine ⟨p, pushed_start hs, pushed_start ht, ?_⟩
+  refine ⟨p, ⟨pushed_start hs, hs.addr⟩, ⟨pushed_start ht, ht.addr⟩, ?_⟩
   change s.sp - 24#32 = t.sp - 24#32
   rw [sp]
 
@@ -946,10 +1013,12 @@ namespace VG.Proof.Ffdh.Arm.ParameterSearch
 open VG VG.Arm
 
 theorem constantTime (backend : VG.Proof.Ffdh.Arm.ParameterBackend) :
-    ConstantTime isa (Proof.Ffdh.sievedParameterSearchAskedContract abi 280).pre (Proof.Ffdh.sievedParameterSearchAskedContract abi 280).pub
+    ConstantTime isa searchContract.pre searchContract.pub
       (VG.Impl.Ffdh.Arm.ParameterSearch.code (.call backend.candidateName backend.candidate)) := by
   intro s t traceS traceT u v hs ht pub runS runT
-  obtain ⟨p, args⟩ := searchPublic s hs
+  obtain ⟨p, stripped⟩ := searchPublic _ (pre_consts.mp hs).1
+  have args := stripped.of_strip
+  obtain ⟨pub, symbols⟩ := pub_consts.mp pub
   sig_pub [Proof.Ffdh.sievedParameterSearchAskedContract, Spec.Ffdh.parameterSearchSig,
     abi, argRegs, reduceClassify, Loc.val, State.addr] at pub
   obtain ⟨sp, leak, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9⟩ := pub
@@ -975,6 +1044,7 @@ theorem constantTime (backend : VG.Proof.Ffdh.Arm.ParameterBackend) :
     tapeLength := p6.symm.trans args.tapeLength
     base := p7.symm.trans args.base
     capacity := p8.symm.trans args.capacity
+    trial := (symAddr_eq_iff.mp (symbols _ List.mem_cons_self)).symm.trans args.trial
     bytes := by
       rw [← p5, ← p6, args.tape, args.tapeLength] at byteEq
       rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt p.c.tapeCount] at byteEq
@@ -988,7 +1058,7 @@ theorem constantTime (backend : VG.Proof.Ffdh.Arm.ParameterBackend) :
 
 theorem verified (backend : VG.Proof.Ffdh.Arm.ParameterBackend) :
     Verified target (VG.Impl.Ffdh.Arm.ParameterSearch.code (.call backend.candidateName backend.candidate))
-      (Proof.Ffdh.sievedParameterSearchAskedContract abi 280) :=
+      searchContract :=
   ⟨correct backend, constantTime backend, search_sat⟩
 
 end VG.Proof.Ffdh.Arm.ParameterSearch

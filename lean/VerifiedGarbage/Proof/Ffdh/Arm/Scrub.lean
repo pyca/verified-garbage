@@ -254,8 +254,8 @@ theorem cachedKeySearchOut :
     exact h
 
 theorem sievedParameterSearchOut :
-    PostOut (Proof.Ffdh.sievedParameterSearchAskedContract abi 280) (Spec.Ffdh.parameterSearchSig.retBits 32) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
+    PostOut ParameterSearch.searchContract (Spec.Ffdh.parameterSearchSig.retBits 32) :=
+  postOut_of_local (ScrubAbi.consts _) fun vs m m₁ m₂ r hlen hb h => by
     obtain ⟨out, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 9) hlen
     replace hlen := Nat.succ.inj hlen
     obtain ⟨outLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
@@ -269,7 +269,7 @@ theorem sievedParameterSearchOut :
     change @Curry.apply (Mem → Mem → BitVec (Spec.Ffdh.parameterSearchSig.retBits 32) → Prop) [_, _, _, _, _, _, _, _, _, _] _ _ _ m₁ r at h
     change @Curry.apply (Mem → Mem → BitVec (Spec.Ffdh.parameterSearchSig.retBits 32) → Prop) [_, _, _, _, _, _, _, _, _, _] _ _ _ m₂ r
     dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
-    rw [bytesAt_of hb.1 (toNat_sw_le (w := abi.ptrBits) outLen), wordsAt_of hb.2.1, wordsAt_of hb.2.2.2.2]
+    rw [bytesAt_of hb.1 (toNat_sw_le (w := ParameterSearch.searchAbi.ptrBits) outLen), wordsAt_of hb.2.1, wordsAt_of hb.2.2.2.2]
     exact h
 
 /-! ## `CodeOk` of the functions generic over the Montgomery product -/
@@ -468,10 +468,11 @@ theorem sievedParameterSearch_asked (v : RoundImpl) (b : MontBackend) :
     VerifiedScrubbed target
       (Impl.Ffdh.Arm.Fn.sievedParameterSearch (Impl.Ffdh.Arm.ParameterSearch.code
         (.call (parameterBackend v b).candidateName (parameterBackend v b).candidate)))
-      (Proof.Ffdh.sievedParameterSearchAskedContract abi 280) 32 :=
+      ParameterSearch.searchContract 32 :=
   verifiedScrubbedAll (api := Proof.Ffdh.sievedParameterSearchAskedApi)
     { code := Impl.Ffdh.Arm.ParameterSearch.code
         (.call (parameterBackend v b).candidateName (parameterBackend v b).candidate)
+      consts := Impl.Ffdh.Arm.ParameterCandidate.trialConsts
       verified := ParameterSearch.verified (parameterBackend v b) }
     Scrub.sievedParameterSearchOut (scrubSideF_of (Scrub.parameterSearchOk v b) Scrub.frameOk_280 _)
 
@@ -480,15 +481,15 @@ theorem sievedParameterSearch (v : RoundImpl) (b : MontBackend) :
     VerifiedScrubbed target
       (Impl.Ffdh.Arm.Fn.sievedParameterSearch (Impl.Ffdh.Arm.ParameterSearch.code
         (.call (parameterBackend v b).candidateName (parameterBackend v b).candidate)))
-      (Spec.Ffdh.sievedParameterSearchContract abi 280) 32 :=
+      (Spec.Ffdh.sievedParameterSearchContract ParameterSearch.searchAbi 280) 32 :=
   Proof.Ffdh.sievedParameterSearch_imp (sievedParameterSearch_asked v b) id
 
 open VG.Proof.MillerRabin.Arm VG.Proof.Bignum.Arm in
 theorem sievedParameterSearch_public (v : RoundImpl) (b : MontBackend) :
-    Spec.Ffdh.sievedParameterSearchOut.Of abi
+    Spec.Ffdh.sievedParameterSearchOut.Of ParameterSearch.searchAbi
       (Impl.Ffdh.Arm.Fn.sievedParameterSearch (Impl.Ffdh.Arm.ParameterSearch.code
         (.call (parameterBackend v b).candidateName (parameterBackend v b).candidate)))
-      (Spec.Ffdh.sievedParameterSearchContract abi 280) :=
+      (Spec.Ffdh.sievedParameterSearchContract ParameterSearch.searchAbi 280) :=
   Proof.Ffdh.sievedParameterSearch_public (sievedParameterSearch_asked v b)
 
 end VG.Proof.Ffdh.Arm.Fn

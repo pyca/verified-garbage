@@ -109,7 +109,7 @@ hold after it (`Called`).
 *The contracts.* `cbc_framed` and `cfb_framed`: the shared contracts, with
 the working space on the stack: 2128 bytes, the 265 words of the scratch
 buffer and 8 more; the stack below holds the ECB function's return address
-and frame (1048 bytes). The scrub after them zeroes all 3176
+and frame (1056 bytes). The scrub after them zeroes all 3184
 (`Proof.TripleDes.X86_64.Batch.Scrub`).
 -/
 
@@ -1322,13 +1322,13 @@ def batchSat : State where
   rd := [⟨0x1000, 384⟩]
   wr := [⟨0x2000, 8⟩, ⟨0x3000, 8⟩, ⟨0x4000, 8 * W⟩]
 
-theorem cbc_implies : (contractS false).Implies (Proof.TripleDes.cbcDecChainedScratchContract X86_64.abi W 1048) := by
+theorem cbc_implies : (contractS false).Implies (Proof.TripleDes.cbcDecChainedScratchContract X86_64.abi W 1056) := by
   sig_implies [Proof.TripleDes.cbcDecChainedScratchContract, Proof.TripleDes.cbcChainedScratchSig,
     Spec.TripleDes.cbcChainedSig, Proof.TripleDes.cbcDecChainedPost, contractS, contract, preC, X86_64.abi,
     X86_64.argRegs] [batchSat] using batchSat
 
 theorem cfb_implies :
-    (contractS true).Implies (Proof.TripleDes.fbScratchContract X86_64.abi W Proof.TripleDes.cfbDecPost 1048) := by
+    (contractS true).Implies (Proof.TripleDes.fbScratchContract X86_64.abi W Proof.TripleDes.cfbDecPost 1056) := by
   sig_implies [Proof.TripleDes.fbScratchContract, Proof.TripleDes.fbScratchSig, Spec.TripleDes.ofbSig,
     Proof.TripleDes.cfbDecPost, contractS, contract, preC, X86_64.abi, X86_64.argRegs] [batchSat] using batchSat
 
@@ -1344,12 +1344,12 @@ theorem verified_of {v : EcbImpl} {cfb : Bool} {k : Contract isa} (himp : (contr
 
 theorem cbc_verified (v : EcbImpl) :
     Verified X86_64.target (decrypt false (v.name .decrypt) (v.code .decrypt))
-      (Proof.TripleDes.cbcDecChainedScratchContract X86_64.abi W 1048) :=
+      (Proof.TripleDes.cbcDecChainedScratchContract X86_64.abi W 1056) :=
   verified_of (v := v) cbc_implies
 
 theorem cfb_verified (v : EcbImpl) :
     Verified X86_64.target (decrypt true (v.name .encrypt) (v.code .encrypt))
-      (Proof.TripleDes.fbScratchContract X86_64.abi W Proof.TripleDes.cfbDecPost 1048) :=
+      (Proof.TripleDes.fbScratchContract X86_64.abi W Proof.TripleDes.cfbDecPost 1056) :=
   verified_of (v := v) cfb_implies
 
 /-! ## In their frames -/
@@ -1366,7 +1366,7 @@ theorem decrypt_sp (v : EcbImpl) (cfb : Bool) :
     decide
 
 theorem decrypt_depth (v : EcbImpl) (cfb : Bool) :
-    (decrypt cfb (v.name (dir cfb)) (v.code (dir cfb))).x86_64Depth ≤ 1048 := by
+    (decrypt cfb (v.name (dir cfb)) (v.code (dir cfb))).x86_64Depth ≤ 1056 := by
   obtain h := v.depth (dir cfb)
   obtain e : ∀ c : Bool, prologue.x86_64Depth = 0 ∧ (before c).x86_64Depth = 0 ∧ (after c).x86_64Depth = 0 := by
     decide
@@ -1379,9 +1379,9 @@ theorem decrypt_depth (v : EcbImpl) (cfb : Bool) :
 theorem cbc_framed (v : EcbImpl) :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 2128 .r8
         (decrypt false (v.name .decrypt) (v.code .decrypt)))
-      (Spec.TripleDes.cbcDecryptChainedContract X86_64.abi 3176) :=
+      (Spec.TripleDes.cbcDecryptChainedContract X86_64.abi 3184) :=
   X86_64.Verified.stackScratch (hpostOut := Proof.TripleDes.cbcDecChainedPostOut_local _) (sig := Spec.TripleDes.cbcChainedSig) (nm := "scratch") (e := .u64)
-    (n := W) (post := Proof.TripleDes.cbcDecChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 1048)
+    (n := W) (post := Proof.TripleDes.cbcDecChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 1056)
     (bytes := 2128) (cbc_verified v) (by decide) (by decide) (by decide) (decrypt_sp v false)
     (decrypt_depth v false)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
@@ -1390,9 +1390,9 @@ theorem cbc_framed (v : EcbImpl) :
 theorem cfb_framed (v : EcbImpl) :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 2128 .r8
         (decrypt true (v.name .encrypt) (v.code .encrypt)))
-      (Spec.TripleDes.cfbDecryptContract X86_64.abi 3176) :=
+      (Spec.TripleDes.cfbDecryptContract X86_64.abi 3184) :=
   X86_64.Verified.stackScratch (hpostOut := Proof.TripleDes.cfbDecPostOut_local _) (sig := Spec.TripleDes.cfbSig) (nm := "scratch") (e := .u64)
-    (n := W) (post := Proof.TripleDes.cfbDecPost X86_64.abi.ptrBits) (wa := true) (stack := 1048)
+    (n := W) (post := Proof.TripleDes.cfbDecPost X86_64.abi.ptrBits) (wa := true) (stack := 1056)
     (bytes := 2128) (cfb_verified v) (by decide) (by decide) (by decide) (decrypt_sp v true)
     (decrypt_depth v true)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
@@ -1423,7 +1423,7 @@ end
 each implementation of the ECB functions they call (`Batch.EcbImpl`),
 followed by `Impl.Scrub.X86_64.scrubAll`, which wipes every granule of
 their stack (`X86_64.Scrub.verifiedScrubbedAllFill`): their 2128-byte frame, which they no
-longer zero themselves, and the 1048 bytes of the ECB call below it. Their
+longer zero themselves, and the 1056 bytes of the ECB call below it. Their
 postconditions read the memory on return only within the buffers
 (`X86_64.Scrub.PostOut`): the data and the chaining block.
 -/
@@ -1449,7 +1449,7 @@ open VG.X86_64.Scrub in
 /-- `vg_triple_des_cbc_decrypt_chained`'s code over any ECB implementation
 is its code over a stub, with the implementation's code where it calls it. -/
 theorem cbcDecrypt_fill (v : EcbImpl) :
-    Fill v.level.level (fun _ => 1040)
+    Fill v.level.level (fun _ => 1048)
       (Impl.StackScratch.X86_64.withStackScratch 2128 .r8 (Impl.TripleDes.X86_64.Batch.decrypt false "" (.block [])))
       (Impl.StackScratch.X86_64.withStackScratch 2128 .r8 (Impl.TripleDes.X86_64.Batch.decrypt false (v.name .decrypt) (v.code .decrypt))) := by
   have := v.side .decrypt
@@ -1458,7 +1458,7 @@ theorem cbcDecrypt_fill (v : EcbImpl) :
 open VG.X86_64.Scrub in
 /-- `vg_triple_des_cfb64_decrypt`'s code over any ECB implementation. -/
 theorem cfbDecrypt_fill (v : EcbImpl) :
-    Fill v.level.level (fun _ => 1040)
+    Fill v.level.level (fun _ => 1048)
       (Impl.StackScratch.X86_64.withStackScratch 2128 .r8 (Impl.TripleDes.X86_64.Batch.decrypt true "" (.block [])))
       (Impl.StackScratch.X86_64.withStackScratch 2128 .r8 (Impl.TripleDes.X86_64.Batch.decrypt true (v.name .encrypt) (v.code .encrypt))) := by
   have := v.side .encrypt
@@ -1470,11 +1470,11 @@ open VG.X86_64.Scrub in
 and returns without secret residue. -/
 theorem cbcDecrypt_scrubbed (v : EcbImpl) :
     VerifiedScrubbed target (Impl.TripleDes.X86_64.Fn.cbcDecrypt v.level (v.name .decrypt) (v.code .decrypt))
-      (Spec.TripleDes.cbcDecryptChainedApi.contract X86_64.abi 3176) 0 :=
+      (Spec.TripleDes.cbcDecryptChainedApi.contract X86_64.abi 3184) 0 :=
   verifiedScrubbedAllFill (api := Spec.TripleDes.cbcDecryptChainedApi)
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackScratch 2128 .r8 (Impl.TripleDes.X86_64.Batch.decrypt false (v.name .decrypt) (v.code .decrypt))
-      stack := 3176
+      stack := 3184
       verified := cbc_framed v
       spSafe := cbc_spSafe v } v.level (cbcDecryptOut _) (cbcDecrypt_fill v) (Nat.zero_le _) (Nat.le_refl _)
 
@@ -1489,11 +1489,11 @@ open VG.X86_64.Scrub in
 (`Impl.TripleDes.X86_64.Fn.cfbDecrypt`). -/
 theorem cfbDecrypt_scrubbed (v : EcbImpl) :
     VerifiedScrubbed target (Impl.TripleDes.X86_64.Fn.cfbDecrypt v.level (v.name .encrypt) (v.code .encrypt))
-      (Spec.TripleDes.cfbDecryptApi.contract X86_64.abi 3176) 0 :=
+      (Spec.TripleDes.cfbDecryptApi.contract X86_64.abi 3184) 0 :=
   verifiedScrubbedAllFill (api := Spec.TripleDes.cfbDecryptApi)
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackScratch 2128 .r8 (Impl.TripleDes.X86_64.Batch.decrypt true (v.name .encrypt) (v.code .encrypt))
-      stack := 3176
+      stack := 3184
       verified := cfb_framed v
       spSafe := cfb_spSafe v } v.level (cfbDecryptOut _) (cfbDecrypt_fill v) (Nat.zero_le _) (Nat.le_refl _)
 

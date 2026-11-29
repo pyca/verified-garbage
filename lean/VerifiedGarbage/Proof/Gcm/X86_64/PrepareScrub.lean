@@ -13,6 +13,7 @@ public import VerifiedGarbage.Proof.Gcm.X86_64.Prepare16
 public import VerifiedGarbage.Proof.Gcm.X86_64.PrepareAvx.Ok
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Gcm.PreparedPowers
 
 /-!
 # Preparing AES-GCM's key context on x86-64, without secret residue
@@ -66,7 +67,7 @@ theorem ctxH_of (h : ∀ a, Region.Contains ⟨p, L⟩ a 1 → m₁ a = m₂ a) 
 
 theorem powerCount_of (h : ∀ a, Region.Contains ⟨p, L⟩ a 1 → m₁ a = m₂ a) (hn : 1032 ≤ L) :
     Spec.Gcm.powerCount m₂ p = Spec.Gcm.powerCount m₁ p := by
-  simp only [Spec.Gcm.powerCount]
+  simp only [powerCount_wide]
   rw [show (1024 : BitVec 64) = BitVec.ofNat 64 1024 from rfl, readW_of h (by omega_using [hn])]
 
 theorem preparedRepr_of (h : ∀ a, Region.Contains ⟨p, L⟩ a 1 → m₁ a = m₂ a) (hn : 1032 ≤ L)
@@ -90,22 +91,24 @@ theorem prepareOut (stack : Nat) :
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
     match vs, hlen with
     | [ctx], _ =>
-      simp only [Spec.Gcm.prepareSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq] at hb
-      change Spec.Gcm.preparePost 64 ctx m m₁ r at h
-      change Spec.Gcm.preparePost 64 ctx m m₂ r
-      obtain ⟨h1, h2, h3, h4⟩ := h
+      simp only [Spec.Gcm.prepareSig, wide_words, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq] at hb
+      change Spec.Gcm.preparePost 64 .wide ctx m m₁ r at h
+      change Spec.Gcm.preparePost 64 .wide ctx m m₂ r
+      obtain ⟨h1, h2, h3, h3', h4⟩ := h
+      rw [wide_countAt] at h4
       have hp := powerCount_of hb (by decide)
       have hl : Spec.Gcm.wipePreparedLen m₂ ctx = Spec.Gcm.wipePreparedLen m₁ ctx := by
-        simp only [Spec.Gcm.wipePreparedLen, hp]
+        simp only [wipePreparedLen_wide, hp]
       have hle : Spec.Gcm.wipePreparedLen m₁ ctx ≤ 1024 := by
-        unfold Spec.Gcm.wipePreparedLen; split
+        rw [wipePreparedLen_wide]; split
         · decide
         · split
           · decide
           · split <;> decide
       unfold Spec.Gcm.preparePost
-      rw [hl, hp]
-      refine ⟨?_, preparedRepr_of hb (by decide) h2, h3, ?_⟩
+      rw [hl, hp, wide_countAt]
+      refine ⟨?_, preparedRepr_of hb (by decide) h2, h3, h3', ?_⟩
       · have := bytesAt_of hb (d := 0) (n := 256) (by decide)
         simp only [BitVec.add_zero] at this
         rw [this]
@@ -118,12 +121,14 @@ theorem wipePreparedOut (stack : Nat) :
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
     match vs, hlen with
     | [ctx], _ =>
-      simp only [Spec.Gcm.wipePreparedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq] at hb
-      change Spec.Gcm.wipePreparedPost 64 ctx m m₁ r at h
-      change Spec.Gcm.wipePreparedPost 64 ctx m m₂ r
+      simp only [Spec.Gcm.wipePreparedSig, wide_words, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq] at hb
+      change Spec.Gcm.wipePreparedPost 64 .wide ctx m m₁ r at h
+      change Spec.Gcm.wipePreparedPost 64 .wide ctx m m₂ r
       obtain ⟨h1, h2⟩ := h
+      simp only [Spec.Gcm.wipePreparedPost, wide_words] at h2 ⊢
       have hl : Spec.Gcm.wipePreparedLen m ctx ≤ 1032 := by
-        unfold Spec.Gcm.wipePreparedLen; split
+        rw [wipePreparedLen_wide]; split
         · decide
         · split
           · decide

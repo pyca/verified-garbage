@@ -37,15 +37,15 @@ theorem search_vp {g : Geo} {HO : HashOk g.G} {n : Nat} (O : GenOk G g HO n)
       [0, 0, 0, 0, 0, 0, BitVec.ofNat 8 (8 * G.qLen / 256), BitVec.ofNat 8 (8 * G.qLen % 256)])
     {V : Nat → BitVec 32} {LS : List Nat} (hL : fSeedLeft ∈ LS) (hLv : V fSeedLeft = BitVec.ofNat 32 G.k0)
     (hT : fStatus ∈ LS) (hTv : V fStatus = 0) (hC : fC ∈ LS) (hCv : V fC = 0) :
-    VP (fun σ s => GI G σ V LS s ∧ X σ) g.search
+    VP (WithTrial G (fun σ s => GI G σ V LS s ∧ X σ)) g.search
       (fun σ s => St G (cFin G (cOut G (sCount G G.k0 0 0))) X σ s ∧
         cRes G (cOut G (sCount G G.k0 0 0)) = sW G ∧ cOk G (cOut G (sCount G G.k0 0 0))) := by
   unfold Geo.search
-  refine VP.seq (G := St G { V := V, LS := LS, cl := [(G.qLen, padTail HO.md G.qLen)] } X) ?_ ?_
+  refine seqTrial (Q := St G { V := V, LS := LS, cl := [(G.qLen, padTail HO.md G.qLen)] } X) ?_ ?_
   · rw [O.hp, O.hq]; exact pre_vp HO.md HO.hL O.hlq hlb
   refine (sLoop_vp (X := X) O).mono
-    (fun σ s ⟨h, x⟩ => ⟨h.mono (fun o ho => ?_) (fun y hy => hy)
-      (fun _ h' => absurd h' (by simp)) (fun _ h' => absurd h' (by simp)), x⟩) fun _ _ h => h
+    (fun σ s ⟨⟨h, x⟩, sy⟩ => ⟨⟨h.mono (fun o ho => ?_) (fun y hy => hy)
+      (fun _ h' => absurd h' (by simp)) (fun _ h' => absurd h' (by simp)), x⟩, sy⟩) fun _ _ h => h
   change o ∈ [fStatus, fSeedLeft, fC] at ho
   simp only [List.mem_cons, List.not_mem_nil, or_false] at ho
   rcases ho with rfl | rfl | rfl
@@ -164,11 +164,11 @@ theorem cmp_vp {x : BitVec 32} (hx : ∀ s, (Op2.imm x).eval s = some x) :
 /-- A geometry's search and exit. -/
 theorem gen_vp {g : Geo} {pL qL : Nat} (K : GeoOk g pL qL) (hex : ∃ σ, CIn σ ∧ mkG σ = G)
     (hp : G.pLen = pL) (hq : G.qLen = qL) {F : State → State → Prop} (hF : ∀ σ s, F σ s → E2 G σ s) :
-    VP F g.generate (fun σ t => FO G (oOf G) σ t ∧ cRes G (oOf G) = sW G ∧ cOk G (oOf G)) := by
+    VP (WithTrial G F) g.generate (fun σ t => FO G (oOf G) σ t ∧ cRes G (oOf G) = sW G ∧ cOk G (oOf G)) := by
   have O := K.ok G hex hp hq
   have search := (search_vp (X := fun _ => True) O (by rw [hq]; exact K.hlb) (by decide)
     (by simp [upd]) (by decide) (by simp [upd, eV, fStatus, fSeedLeft]) (by decide)
-    (by simp [upd, eV, fC, fSeedLeft])).mono (F' := F) (fun σ s h => ⟨(hF σ s h).1, trivial⟩) fun σ s h => h
+    (by simp [upd, eV, fC, fSeedLeft])).mono (F' := WithTrial G F) (fun σ s h => ⟨⟨(hF σ s h.1).1, trivial⟩, h.2⟩) fun σ s h => h
   by_cases hf : cRes G (oOf G) = sW G ∧ cOk G (oOf G)
   · exact VP.seq (search.mono (fun _ _ h => h) fun σ s h => h.1)
       ((finish_vp O.hp O.hq _ hf.2 O.h32).mono (fun _ _ h => h) fun σ t h => ⟨h.1, hf.1, hf.2⟩)
@@ -176,16 +176,16 @@ theorem gen_vp {g : Geo} {pL qL : Nat} (K : GeoOk g pL qL) (hex : ∃ σ, CIn σ
 
 /-- The geometry the modulus's width selects. -/
 theorem dispatch_vp {g1 g2 g3 : Geo} (K1 : GeoOk g1 128 20) (K2 : GeoOk g2 256 32) (K3 : GeoOk g3 384 32) :
-    VP (E1 G) (dispatch g1 g2 g3)
+    VP (WithTrial G (E1 G)) (dispatch g1 g2 g3)
       (fun σ t => FO G (oOf G) σ t ∧ cRes G (oOf G) = sW G ∧ cOk G (oOf G)) := by
-  refine (VP.intro (P := ∃ σ, CIn σ ∧ mkG σ = G) fun hex => ?_).mono
-    (fun σ s h => ⟨⟨σ, h.pre, h.hG⟩, h⟩) fun _ _ h => h
+  refine (introTrial (P := ∃ σ, CIn σ ∧ mkG σ = G) fun hex => ?_).mono
+    (fun σ s h => ⟨⟨⟨σ, h.1.pre, h.1.hG⟩, h.1⟩, h.2⟩) fun _ _ h => h
   obtain ⟨σ₀, pre₀, hG₀⟩ := hex
   have hl := pre₀.lens'
   rw [hG₀] at hl
   unfold dispatch
-  refine VP.seq stLoad_vp (VP.seq stWords_vp (VP.seq seedLeft_vp ?_))
-  refine VP.seq (cmp_vp (G := G) (x := 128) fun s => op2_imm (by decide)) ?_
+  refine seqTrial stLoad_vp (seqTrial stWords_vp (seqTrial seedLeft_vp ?_))
+  refine seqTrial (cmp_vp (G := G) (x := 128) fun s => op2_imm (by decide)) ?_
   have hc : ∀ {F : State → State → Prop} {b : Prop} [Decidable b],
       (∀ σ s, F σ s → isa.eval .eq s = some (decide b)) →
       ∀ σ₁ σ₂ s₁ s₂, F σ₁ s₁ → F σ₂ s₂ → isa.eval .eq s₁ = isa.eval .eq s₂ :=
@@ -195,14 +195,14 @@ theorem dispatch_vp {g1 g2 g3 : Geo} (K1 : GeoOk g1 128 20) (K2 : GeoOk g2 256 3
       VP (fun σ s => (F σ s ∧ isa.eval .eq s = some (decide p)) ∧ isa.eval .eq s = some b) c Q :=
     fun hb => VP.of_false fun σ s ⟨⟨_, e⟩, z⟩ => hb (by rw [e] at z; exact Option.some.inj z)
   rcases hl with ⟨h1, h1'⟩ | ⟨h2, h2'⟩ | ⟨h3, h3'⟩
-  · refine VP.ite (hc fun σ s h => h.2) (gen_vp K1 ⟨σ₀, pre₀, hG₀⟩ h1 h1' fun σ s h => h.1.1)
-      (no (by simp [h1]))
-  · refine VP.ite (hc fun σ s h => h.2) (no (by simp [h2]))
-      (VP.seq ((cmp_vp (G := G) (x := 0x100) fun s => op2_imm (by decide)).mono (fun σ s h => h.1.1) fun _ _ h => h)
-        (VP.ite (hc fun σ s h => h.2) (gen_vp K2 ⟨σ₀, pre₀, hG₀⟩ h2 h2' fun σ s h => h.1.1) (no (by simp [h2]))))
-  · refine VP.ite (hc fun σ s h => h.2) (no (by simp [h3]))
-      (VP.seq ((cmp_vp (G := G) (x := 0x100) fun s => op2_imm (by decide)).mono (fun σ s h => h.1.1) fun _ _ h => h)
-        (VP.ite (hc fun σ s h => h.2) (no (by simp [h3])) (gen_vp K3 ⟨σ₀, pre₀, hG₀⟩ h3 h3' fun σ s h => h.1.1)))
+  · refine iteTrial (hc fun σ s h => h.2) (gen_vp K1 ⟨σ₀, pre₀, hG₀⟩ h1 h1' fun σ s h => h.1.1)
+      (ignoreTrial (no (by simp [h1])))
+  · refine iteTrial (hc fun σ s h => h.2) (ignoreTrial (no (by simp [h2])))
+      (seqTrial ((cmp_vp (G := G) (x := 0x100) fun s => op2_imm (by decide)).mono (fun σ s h => h.1.1) fun _ _ h => h)
+        (iteTrial (hc fun σ s h => h.2) (gen_vp K2 ⟨σ₀, pre₀, hG₀⟩ h2 h2' fun σ s h => h.1.1) (ignoreTrial (no (by simp [h2])))))
+  · refine iteTrial (hc fun σ s h => h.2) (ignoreTrial (no (by simp [h3])))
+      (seqTrial ((cmp_vp (G := G) (x := 0x100) fun s => op2_imm (by decide)).mono (fun σ s h => h.1.1) fun _ _ h => h)
+        (iteTrial (hc fun σ s h => h.2) (ignoreTrial (no (by simp [h3]))) (gen_vp K3 ⟨σ₀, pre₀, hG₀⟩ h3 h3' fun σ s h => h.1.1)))
 
 end
 
@@ -276,7 +276,7 @@ theorem entry_vp {G : GP} : VP (AE G) (.block entry) (E1 G) := by
   rw [e₁, e₂]
 
 theorem body_vp {G : GP} {g1 g2 g3 : Geo} (K1 : GeoOk g1 128 20) (K2 : GeoOk g2 256 32) (K3 : GeoOk g3 384 32) :
-    VP (AE G) (.seq (.block entry) (.seq (dispatch g1 g2 g3) (.block restore))) (Done G) :=
-  entry_vp.seq ((dispatch_vp K1 K2 K3).seq restore_vp)
+    VP (WithTrial G (AE G)) (.seq (.block entry) (.seq (dispatch g1 g2 g3) (.block restore))) (Done G) :=
+  seqTrial entry_vp ((dispatch_vp K1 K2 K3).seq restore_vp)
 
 end VG.Proof.Dsa.Arm.Gen

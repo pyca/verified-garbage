@@ -300,6 +300,7 @@ def flaggedX86_64 : Contract isa where
     Spec.Gcm.PreparedRepr s'.mem (s.gpr .rdi) ∧
     (Spec.Gcm.powerCount s'.mem (s.gpr .rdi) = 0 ∨ Spec.Gcm.powerCount s'.mem (s.gpr .rdi) = 8 ∨
       Spec.Gcm.powerCount s'.mem (s.gpr .rdi) = 16 ∨ Spec.Gcm.powerCount s'.mem (s.gpr .rdi) = 48) ∧
+    Spec.Gcm.powerCount s'.mem (s.gpr .rdi) ≤ 48 ∧
     Spec.Aes.bytesAt s'.mem (s.gpr .rdi + BitVec.ofNat 64 (Spec.Gcm.wipePreparedLen s'.mem (s.gpr .rdi)))
         (1024 - Spec.Gcm.wipePreparedLen s'.mem (s.gpr .rdi)) =
       Spec.Aes.bytesAt s.mem (s.gpr .rdi + BitVec.ofNat 64 (Spec.Gcm.wipePreparedLen s'.mem (s.gpr .rdi)))
@@ -320,7 +321,7 @@ def flaggedSat : State where
 
 theorem flagged_implies : flaggedX86_64.Implies (Spec.Gcm.prepareContract X86_64.abi) := by
   sig_implies [Spec.Gcm.prepareContract, Spec.Gcm.prepareSig, Spec.Gcm.preparePost,
-    flaggedX86_64, X86_64.abi, X86_64.argRegs] [flaggedSat] using flaggedSat
+    wide_words, wide_countAt, wide_room, flaggedX86_64, X86_64.abi, X86_64.argRegs] [flaggedSat] using flaggedSat
 
 /-- `storeFlag v` from `s₀`: the count is `v`, and only it and `rax`
 changed. -/
@@ -382,13 +383,13 @@ theorem absent_correct (s₀ : State) (hp : flaggedX86_64.pre s₀) :
       obtain rfl := List.mem_singleton.mp hr
       exact Offset.base_disjoint _ (by decide) (by omega_using [])) (by decide)
   · have hc : Spec.Gcm.powerCount s'.mem (s₀.gpr .rdi) = 0 := by
-      simp only [Spec.Gcm.powerCount]
+      simp only [powerCount_wide]
       rw [show (s₀.gpr .rdi + 1024 : Addr) = s₀.gpr .rdi + BitVec.ofNat 64 1024 from rfl, hm,
         Mem.readW_writeW_self64]
       rfl
     refine ⟨⟨fun h => absurd (hc ▸ h) (by decide), fun h => absurd (hc ▸ h) (by decide),
-      fun h => absurd (hc ▸ h) (by decide)⟩, .inl hc, ?_⟩
-    simp only [Spec.Gcm.wipePreparedLen, hc]
+      fun h => absurd (hc ▸ h) (by decide)⟩, .inl hc, by rw [hc]; decide, ?_⟩
+    simp only [wipePreparedLen_wide, hc]
     exact bytesAt_frame fr (fun r hr => by
       obtain rfl := List.mem_singleton.mp hr
       exact Offset.disjoint (s₀.gpr .rdi) (d := 256) (n := 768) (e := 1024) (k := 8) (.inl (by decide))
@@ -438,7 +439,7 @@ theorem flagged_correct {n : Nat} (hn : n = 16 ∨ n = 48) {c : Prog isa}
         exact (Offset.disjoint (s₀.gpr .rdi) (d := 240) (n := 16) (e := 256) (k := 768) (.inl (by decide))
           (by decide) (by omega_using [])).sub_left (Region.sub_prefix (Nat.le_refl _))) (by decide)]
     have hc : Spec.Gcm.powerCount s.mem (s₀.gpr .rdi) = n := by
-      simp only [Spec.Gcm.powerCount]
+      simp only [powerCount_wide]
       rw [show (s₀.gpr .rdi + 1024 : Addr) = s₀.gpr .rdi + BitVec.ofNat 64 1024 from rfl,
         fr.readW (r := ⟨s₀.gpr .rdi + BitVec.ofNat 64 1024, 8⟩) (Region.contains_self _ _) (fun r hr => by
           obtain rfl := List.mem_singleton.mp hr
@@ -458,12 +459,12 @@ theorem flagged_correct {n : Nat} (hn : n = 16 ∨ n = 48) {c : Prog isa}
       rw [show 256 + 32 * k + 16 * 1 = 272 + 32 * k by omega_using [], show 2 * k + 2 - 1 = 2 * k + 1 by omega_using []] at p1
       exact ⟨p0, p1⟩
     refine ⟨flagged_gpr hp hm₁ hg₁ (by decide) fr g, keep.trans keep₁,
-      ⟨fun h => pairs 4 ?_, fun h => pairs 8 ?_, fun h => pairs 24 ?_⟩, by rw [hc]; exact .inr (.inr hn), ?_⟩
+      ⟨fun h => pairs 4 ?_, fun h => pairs 8 ?_, fun h => pairs 24 ?_⟩, by rw [hc]; exact .inr (.inr hn), by rw [hc]; omega_using [hn], ?_⟩
     · omega_using [hn]
     · rw [hc] at h; omega_using [hn]
     · rw [hc] at h; omega_using [h]
     · have hl : Spec.Gcm.wipePreparedLen s.mem (s₀.gpr .rdi) = 256 + 16 * n := by
-        simp only [Spec.Gcm.wipePreparedLen, hc]; rcases hn with rfl | rfl <;> rfl
+        simp only [wipePreparedLen_wide, hc]; rcases hn with rfl | rfl <;> rfl
       rw [hl]
       have hn' : 16 * n ≤ 768 := by omega_using [hn]
       exact (bytesAt_frame frn (fun r hr => by
@@ -714,22 +715,22 @@ def wipeSat (v : Byte) : State where
   wr := [⟨0x1000, 1032⟩]
 
 theorem wipe_implies48 : (wipeX86_64 (48 ≤ ·)).Implies (wipeBranch (48 ≤ ·)) := by
-  sig_implies [wipeBranch, Spec.Gcm.wipePreparedSig, Spec.Gcm.wipePreparedPost, wipeX86_64,
+  sig_implies [wipeBranch, Spec.Gcm.wipePreparedSig, Spec.Gcm.wipePreparedPost, wide_words, wipeX86_64,
     X86_64.abi, X86_64.argRegs] [wipeSat] using wipeSat 48
 
 theorem wipe_implies16 : (wipeX86_64 fun c => ¬ 48 ≤ c ∧ 16 ≤ c).Implies
     (wipeBranch fun c => ¬ 48 ≤ c ∧ 16 ≤ c) := by
-  sig_implies [wipeBranch, Spec.Gcm.wipePreparedSig, Spec.Gcm.wipePreparedPost, wipeX86_64,
+  sig_implies [wipeBranch, Spec.Gcm.wipePreparedSig, Spec.Gcm.wipePreparedPost, wide_words, wipeX86_64,
     X86_64.abi, X86_64.argRegs] [wipeSat] using wipeSat 16
 
 theorem wipe_implies8 : (wipeX86_64 fun c => ¬ 48 ≤ c ∧ ¬ 16 ≤ c ∧ 8 ≤ c).Implies
     (wipeBranch fun c => ¬ 48 ≤ c ∧ ¬ 16 ≤ c ∧ 8 ≤ c) := by
-  sig_implies [wipeBranch, Spec.Gcm.wipePreparedSig, Spec.Gcm.wipePreparedPost, wipeX86_64,
+  sig_implies [wipeBranch, Spec.Gcm.wipePreparedSig, Spec.Gcm.wipePreparedPost, wide_words, wipeX86_64,
     X86_64.abi, X86_64.argRegs] [wipeSat] using wipeSat 8
 
 theorem wipe_implies0 : (wipeX86_64 fun c => ¬ 48 ≤ c ∧ ¬ 16 ≤ c ∧ ¬ 8 ≤ c).Implies
     (wipeBranch fun c => ¬ 48 ≤ c ∧ ¬ 16 ≤ c ∧ ¬ 8 ≤ c) := by
-  sig_implies [wipeBranch, Spec.Gcm.wipePreparedSig, Spec.Gcm.wipePreparedPost, wipeX86_64,
+  sig_implies [wipeBranch, Spec.Gcm.wipePreparedSig, Spec.Gcm.wipePreparedPost, wide_words, wipeX86_64,
     X86_64.abi, X86_64.argRegs] [wipeSat] using wipeSat 0
 
 /-- The blocks of `wipe avx` on counts under 16: by the count, 384 bytes or
@@ -742,10 +743,10 @@ theorem wipeLowest_verified (avx : Bool) :
         (leak := some fun ctx m => [VG.X86_64.flagLeak m ctx])) :=
   Verified.of_onFlagCtx (.inl rfl) (by decide)
     (Verified.of_correct (zeroBlocks_correct avx 384 (by decide) (by cases avx <;> rfl)
-      (fun m p h => by simp only [Spec.Gcm.wipePreparedLen, Spec.Gcm.powerCount, h.1, h.2.1, h.2.2, ↓reduceIte]))
+      (fun m p h => by simp only [wipePreparedLen_wide, powerCount_wide, h.1, h.2.1, h.2.2, ↓reduceIte]))
       (zeroBlocks384_ct avx _) wipe_implies8)
     (Verified.of_correct (zeroBlocks_correct avx 256 (by decide) (by cases avx <;> rfl)
-      (fun m p h => by simp only [Spec.Gcm.wipePreparedLen, Spec.Gcm.powerCount, h.1, h.2.1, h.2.2, ↓reduceIte]))
+      (fun m p h => by simp only [wipePreparedLen_wide, powerCount_wide, h.1, h.2.1, h.2.2, ↓reduceIte]))
       (zeroBlocks256_ct avx _) wipe_implies0)
     (fun _ _ h₁ h₂ => ⟨h₁.1, h₁.2, h₂⟩) (fun _ _ h₁ h₂ => ⟨h₁.1, h₁.2, h₂⟩) (fun _ _ => rfl)
     (by obtain ⟨s, hs⟩ := wipe_implies0.sat
@@ -774,7 +775,7 @@ theorem wipeLow_verified (avx : Bool) :
   have h16 := Verified.leak_flag (name := "ctx") (rest := []) (ret := none)
     (leak := fun ctx m => [VG.X86_64.flagLeak m ctx])
     (Verified.of_correct (zeroBlocks_correct avx 512 (by decide) (by cases avx <;> rfl)
-      (fun m p h => by simp only [Spec.Gcm.wipePreparedLen, Spec.Gcm.powerCount, h.1, h.2, ↓reduceIte]))
+      (fun m p h => by simp only [wipePreparedLen_wide, powerCount_wide, h.1, h.2, ↓reduceIte]))
       (zeroBlocks512_ct avx _) wipe_implies16) (fun _ _ => rfl)
   have h := Verified.of_onFlagCtx (.inr (.inl rfl)) (by decide) (leak := fun ctx m => [VG.X86_64.flagLeak m ctx,
       VG.X86_64.flagLeak m ctx]) h16 (wipeLowest_verified avx)
@@ -792,7 +793,7 @@ theorem wipe_verified (avx : Bool) :
   have h48 := Verified.leak_flag (name := "ctx") (rest := []) (ret := none)
     (leak := fun ctx m => [VG.X86_64.flagLeak m ctx])
     (Verified.of_correct (zeroBlocks_correct avx (F := (48 ≤ ·)) 1024 (by decide) (by cases avx <;> rfl)
-      (fun m p h => by simp only [Spec.Gcm.wipePreparedLen, Spec.Gcm.powerCount, h, ↓reduceIte]))
+      (fun m p h => by simp only [wipePreparedLen_wide, powerCount_wide, h, ↓reduceIte]))
       (zeroBlocks1024_ct avx _) wipe_implies48) (fun _ _ => rfl)
   have h := Verified.of_onFlagCtx (.inr (.inr rfl)) (by decide) (leak := fun ctx m => [VG.X86_64.flagLeak m ctx,
       VG.X86_64.flagLeak m ctx]) h48 (wipeLow_verified avx)

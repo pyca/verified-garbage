@@ -19,7 +19,7 @@ working space as an argument, in a frame that allocates it and zeroes it
 after the code (`Verified.stackScratchWiped`), since it may hold the key
 schedule and the data: 520 bytes for key expansion (512 of working space)
 and 1032 for ECB (1024), with 8 more to keep `rsp` aligned. Key expansion
-uses no other stack, and ECB 8 bytes, for its call of the core.
+uses no other stack, and ECB 16 bytes, for its calls of the core and, within it, of the rounds.
 -/
 
 @[expose] public section
@@ -58,15 +58,15 @@ theorem expandKey_framed :
     (Proof.TripleDes.expandKeyPostOut_local _) expandKeyFrameSat_pre
 
 /-- An implementation `c` of ECB in the direction `d`, proved with its
-working space as an argument and 8 bytes of stack, for its call of the core,
+working space as an argument and 16 bytes of stack, for its calls,
 in its frame. -/
 theorem ecb_framed {c : Prog isa} {d : Spec.TripleDes.Direction}
-    (h : Verified X86_64.target c (Proof.TripleDes.ecbScratchContract X86_64.abi d 8))
-    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ 8) :
+    (h : Verified X86_64.target c (Proof.TripleDes.ecbScratchContract X86_64.abi d 16))
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ 16) :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 1032 .rcx 128 c)
-      (Spec.TripleDes.ecbContract X86_64.abi d 1040) :=
+      (Spec.TripleDes.ecbContract X86_64.abi d 1048) :=
   X86_64.Verified.stackScratchWiped (sig := Spec.TripleDes.ecbSig) (nm := "scratch") (e := .u64)
-    (n := 128) (post := Spec.TripleDes.ecbPost d X86_64.abi.ptrBits) (wa := true) (stack := 8)
+    (n := 128) (post := Spec.TripleDes.ecbPost d X86_64.abi.ptrBits) (wa := true) (stack := 16)
     (bytes := 1032) h (by decide) (by decide) (by decide) hsp hd (by decide)
     (Proof.TripleDes.ecbPostOut_local _ d)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))

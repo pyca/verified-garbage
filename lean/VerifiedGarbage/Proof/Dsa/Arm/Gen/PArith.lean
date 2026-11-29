@@ -691,6 +691,10 @@ theorem VP.intro {P : Prop} {F Q : State → State → Prop} {c : Prog isa} (h :
   · exact (h hp).mono (fun σ s h => h.2) fun _ _ h => h
   · exact VP.of_false fun σ s h => hp h.1
 
+theorem introTrial {G : GP} {P : Prop} {F Q : State → State → Prop} {c : Prog isa}
+    (h : P → VP (WithTrial G F) c Q) : VP (WithTrial G (fun σ s => P ∧ F σ s)) c Q :=
+  (VP.intro h).mono (fun _ _ hp => ⟨hp.1.1, hp.1.2, hp.2⟩) fun _ _ hq => hq
+
 end VG.Proof.Dsa.Arm.Gen
 
 end

@@ -26,11 +26,13 @@ structure CandidateStart (p : CandidateParams) (s : State) : Prop where
   belowUsed : (FrameStack.belowA s.sp 104).Disjoint ⟨State.addr p.usedPtr, 8⟩
   belowScratch : (FrameStack.belowA s.sp 104).Disjoint ⟨State.addr p.base, 8 * p.capacity⟩
   belowTape : (FrameStack.belowA s.sp 104).Disjoint ⟨State.addr p.tape, p.bytes.length⟩
+  trial : TrialReady p.trialBase s
+  trialSeparate : TrialSeparate p s.sp
 
 theorem CandidateStart.after_entry {s t : State} {p : CandidateParams} {rs : List Reg}
     (h : CandidateStart p s) (saved : SavedFrame (candidateValues p 0) candidateSlots t)
     (changed : Frame [⟨State.addr s.sp, 72⟩] s.mem t.mem) (rest : Rest rs s t) : CandidateContext p 0 t := by
-  refine ⟨saved, h.workspace.congr rest.wr, ?_, ?_, ?_, ?_, Nat.zero_le _, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨saved, h.workspace.congr rest.wr, ?_, ?_, ?_, ?_, Nat.zero_le _, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [rest.wr]; exact h.outputWrite
   · rw [rest.wr]; exact h.usedWrite
   · rw [rest.rd, rest.wr]; exact h.tapeRead
@@ -48,5 +50,8 @@ theorem CandidateStart.after_entry {s t : State} {p : CandidateParams} {rs : Lis
   · rw [rest.sp]; exact h.belowUsed
   · rw [rest.sp]; exact h.belowScratch
   · rw [rest.sp]; exact h.belowTape
+
+  · exact h.trial.after_frame changed rest.rd (by simpa using h.trialSeparate.locals)
+  · rw [rest.sp]; exact h.trialSeparate
 
 end VG.Proof.Ffdh.Arm.ParameterCandidate

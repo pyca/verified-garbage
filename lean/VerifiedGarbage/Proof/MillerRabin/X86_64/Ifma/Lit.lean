@@ -51,16 +51,11 @@ materialize_template selN4096 := Impl.MillerRabin.X86_64.Ifma.selN Impl.Rsa.X86_
 materialize_template eqN4096 := Impl.MillerRabin.X86_64.Ifma.eqN Impl.Rsa.X86_64.PubIfma.pay4096
 
 -- The frame's bodies, which the constant-time check (`CT.body_t`) evaluates.
-materialize_code body1024 := Impl.Bignum.X86_64.seqs (Impl.MillerRabin.X86_64.Ifma.setup Impl.Rsa.X86_64.PubIfma.pay1024 ++
-  [Impl.MillerRabin.X86_64.Ifma.vec Impl.Rsa.X86_64.PubIfma.pay1024, .block (Impl.MillerRabin.X86_64.Ifma.finish Impl.Rsa.X86_64.PubIfma.pay1024)])
-materialize_code body1536 := Impl.Bignum.X86_64.seqs (Impl.MillerRabin.X86_64.Ifma.setup Impl.Rsa.X86_64.PubIfma.pay1536 ++
-  [Impl.MillerRabin.X86_64.Ifma.vec Impl.Rsa.X86_64.PubIfma.pay1536, .block (Impl.MillerRabin.X86_64.Ifma.finish Impl.Rsa.X86_64.PubIfma.pay1536)])
-materialize_code body2048 := Impl.Bignum.X86_64.seqs (Impl.MillerRabin.X86_64.Ifma.setup Impl.Rsa.X86_64.PubIfma.pay2048 ++
-  [Impl.MillerRabin.X86_64.Ifma.vec Impl.Rsa.X86_64.PubIfma.pay2048, .block (Impl.MillerRabin.X86_64.Ifma.finish Impl.Rsa.X86_64.PubIfma.pay2048)])
-materialize_code body3072 := Impl.Bignum.X86_64.seqs (Impl.MillerRabin.X86_64.Ifma.setup Impl.Rsa.X86_64.PubIfma.pay3072 ++
-  [Impl.MillerRabin.X86_64.Ifma.vec Impl.Rsa.X86_64.PubIfma.pay3072, .block (Impl.MillerRabin.X86_64.Ifma.finish Impl.Rsa.X86_64.PubIfma.pay3072)])
-materialize_code body4096 := Impl.Bignum.X86_64.seqs (Impl.MillerRabin.X86_64.Ifma.setup Impl.Rsa.X86_64.PubIfma.pay4096 ++
-  [Impl.MillerRabin.X86_64.Ifma.vec Impl.Rsa.X86_64.PubIfma.pay4096, .block (Impl.MillerRabin.X86_64.Ifma.finish Impl.Rsa.X86_64.PubIfma.pay4096)])
+materialize_code body1024 := Impl.MillerRabin.X86_64.Ifma.bodyC Impl.Rsa.X86_64.PubIfma.pay1024
+materialize_code body1536 := Impl.MillerRabin.X86_64.Ifma.bodyC Impl.Rsa.X86_64.PubIfma.pay1536
+materialize_code body2048 := Impl.MillerRabin.X86_64.Ifma.bodyC Impl.Rsa.X86_64.PubIfma.pay2048
+materialize_code body3072 := Impl.MillerRabin.X86_64.Ifma.bodyC Impl.Rsa.X86_64.PubIfma.pay3072
+materialize_code body4096 := Impl.MillerRabin.X86_64.Ifma.bodyC Impl.Rsa.X86_64.PubIfma.pay4096
 
 -- The rounds: the bodies in their frames, read from the literals above
 -- (`ifma l` unfolds to the body's term), so each body is evaluated once.

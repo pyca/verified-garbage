@@ -1,8 +1,10 @@
 module
 
 public import VerifiedGarbage.Proof.Rsa.Arm.Stage.VP
+public import VerifiedGarbage.Proof.RsaKeyGen.Arm.TrialTable
 import VerifiedGarbage.Proof.Bignum.Arm.CopyBuffer
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Proof.Rsa.Arm.KeyArrs
@@ -52,6 +54,8 @@ namespace VG.Proof.Dsa.Arm.Gen
 open VG VG.Arm
 open VG.Impl.Dsa.Arm.Generation
 
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialConsts trialSym trialWords)
+
 /-- The public parameters of a call. -/
 structure GP where
   sp0 : BitVec 32
@@ -69,6 +73,7 @@ structure GP where
   pLen : Nat
   qLen : Nat
   witB : List Byte
+  trialBase : BitVec 32
 
 /-- The modulus's width, `state[1]`. -/
 abbrev pLenOf (s : State) : Nat := (s.mem.readW (State.addr (stackArg s 3) + 8#64) 64).toNat
@@ -87,6 +92,7 @@ def mkG (s : State) : GP where
   pLen := pLenOf s
   qLen := Spec.Dsa.generationQLen (pLenOf s)
   witB := Spec.Rsa.bytesAt s.mem (State.addr (s.gpr .r3)) (stackArg s 0).toNat
+  trialBase := s.syms trialSym
 
 namespace GP
 variable (G : GP)
@@ -107,6 +113,7 @@ abbrev rUsed : Region := ⟨State.addr G.usedP, 8⟩
 abbrev rWit : Region := ⟨State.addr G.wit, G.witLen⟩
 abbrev rSeeds : Region := G.rWit
 abbrev rSt : Region := ⟨State.addr G.stP, 32⟩
+abbrev rTrial : Region := ⟨State.addr G.trialBase, 2048⟩
 abbrev rArgs : Region := ⟨State.addr (G.sp0 + BitVec.ofNat 32 (4 * 0)), 16⟩
 
 /-- What the search may change. -/
@@ -114,11 +121,57 @@ abbrev chg : List Region := [G.rFrame, G.rScr, G.rBelow]
 
 end GP
 
+/-- The public symbol address, carried only through stages that call the trial loop. -/
+abbrev WithTrial (G : GP) (P : State → State → Prop) (σ s : State) : Prop :=
+  P σ s ∧ s.syms trialSym = G.trialBase
+
+theorem keepTrialAfter {G : GP} {P Q : State → State → Prop} {c : Prog isa}
+    (h : VG.Proof.Rsa.Arm.Recover.VP (WithTrial G P) c Q) :
+    VG.Proof.Rsa.Arm.Recover.VP (WithTrial G P) c (WithTrial G Q) := by
+  refine VG.Proof.Rsa.Arm.Recover.VP.of_ct (fun σ₁ σ₂ => ?_) ?_
+  · exact h.ct.mono (fun _ _ hp => ⟨σ₁, σ₂, hp.1, hp.2⟩) fun _ _ _ => trivial
+  · intro σ s hs
+    exact VG.Arm.WP.mono_syms (h.wp σ s hs) fun t ht he => ⟨ht, (congrFun he trialSym).trans hs.2⟩
+
+theorem ignoreTrial {G : GP} {P Q : State → State → Prop} {c : Prog isa}
+    (h : VG.Proof.Rsa.Arm.Recover.VP P c Q) :
+    VG.Proof.Rsa.Arm.Recover.VP (WithTrial G P) c Q :=
+  h.mono (fun _ _ h => h.1) fun _ _ h => h
+
+theorem keepTrial {G : GP} {P Q : State → State → Prop} {c : Prog isa}
+    (h : VG.Proof.Rsa.Arm.Recover.VP P c Q) :
+    VG.Proof.Rsa.Arm.Recover.VP (WithTrial G P) c (WithTrial G Q) :=
+  keepTrialAfter (ignoreTrial h)
+
+theorem seqTrial {G : GP} {P Q R : State → State → Prop} {a b : Prog isa}
+    (h : VG.Proof.Rsa.Arm.Recover.VP P a Q)
+    (k : VG.Proof.Rsa.Arm.Recover.VP (WithTrial G Q) b R) :
+    VG.Proof.Rsa.Arm.Recover.VP (WithTrial G P) (.seq a b) R :=
+  (keepTrial h).seq k
+
+theorem iteTrial {G : GP} {P Q : State → State → Prop} {cond : Cond} {a b : Prog isa}
+    (hc : ∀ σ₁ σ₂ s₁ s₂, P σ₁ s₁ → P σ₂ s₂ → isa.eval cond s₁ = isa.eval cond s₂)
+    (ha : VG.Proof.Rsa.Arm.Recover.VP (WithTrial G (fun σ s => P σ s ∧ isa.eval cond s = some true)) a Q)
+    (hb : VG.Proof.Rsa.Arm.Recover.VP (WithTrial G (fun σ s => P σ s ∧ isa.eval cond s = some false)) b Q) :
+    VG.Proof.Rsa.Arm.Recover.VP (WithTrial G P) (.ite cond a b) Q :=
+  VG.Proof.Rsa.Arm.Recover.VP.ite (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => hc σ₁ σ₂ s₁ s₂ h₁.1 h₂.1)
+    (ha.mono (fun _ _ ⟨⟨h, sy⟩, e⟩ => ⟨⟨h, e⟩, sy⟩) fun _ _ h => h)
+    (hb.mono (fun _ _ ⟨⟨h, sy⟩, e⟩ => ⟨⟨h, e⟩, sy⟩) fun _ _ h => h)
+
+theorem loopTrial {G : GP} {I : Nat → State → State → Prop} {body : Prog isa}
+    {cond : Cond} {Q : State → State → Prop}
+    (hb : ∀ n, VG.Proof.Rsa.Arm.Recover.VP (WithTrial G (I (n + 1))) body fun σ s =>
+      isa.eval cond s = some (decide (0 < n)) ∧ (n = 0 → Q σ s) ∧ (0 < n → I n σ s)) (n : Nat) :
+    VG.Proof.Rsa.Arm.Recover.VP (WithTrial G (I (n + 1))) (.loop body cond) Q :=
+  VG.Proof.Rsa.Arm.Recover.VP.loop (I := fun n => WithTrial G (I n))
+    (fun n => (keepTrialAfter (hb n)).mono (fun _ _ h => h)
+      fun _ _ ⟨⟨e, out, next⟩, sy⟩ => ⟨e, out, fun hn => ⟨next hn, sy⟩⟩) n
+
 /-- The contract's precondition. -/
 structure CIn (s : State) : Prop where
   spLo : 352 ≤ s.sp.toNat
   spHi : s.sp.toNat + 16 ≤ 2 ^ 32
-  rd : s.rd = [(mkG s).rWit, (mkG s).rArgs]
+  rd : s.rd = [(mkG s).rWit, (mkG s).rArgs, (mkG s).rTrial]
   wr : s.wr = [(mkG s).rOut, (mkG s).rUsed, (mkG s).rScr, (mkG s).rSt]
   oU : (mkG s).rOut.Disjoint (mkG s).rUsed
   oW : (mkG s).rOut.Disjoint (mkG s).rWit
@@ -151,12 +204,20 @@ structure CIn (s : State) : Prop where
   seeds : (s.mem.readW (State.addr (stackArg s 3)) 64).toNat ≤ Spec.Dsa.parameterSeeds
   budget : s.mem.readW (State.addr (stackArg s 3) + 16#64) 64 = BitVec.ofNat 64 (Spec.Dsa.parameterEntropy (pLenOf s))
   randLen : (stackArg s 0).toNat ≤ Spec.Dsa.parameterEntropy (pLenOf s)
+  consts : ConstsOk trialConsts 352 s
 
-theorem cin_of_pre (s : State) (h : (Proof.Dsa.parameterSearchAskedContract abi 352).pre s) : CIn s := by
+theorem cin_of_pre (s : State) (h : (Proof.Dsa.parameterSearchAskedContract (abi.withConsts trialConsts) 352).pre s) : CIn s := by
+  obtain ⟨h, hc⟩ : (Proof.Dsa.parameterSearchAskedContract abi 352).pre (stripConsts trialConsts s) ∧
+      ConstsOk trialConsts 352 s := pre_consts.mp h
   sig_pre [Proof.Dsa.parameterSearchAskedContract, Spec.Dsa.parameterSearchSig, abi, argRegs, reduceClassify,
     Loc.val] at h
   obtain ⟨spLo, spHi, rd, wr, oU, oW, oC, oS, oA, uW, uC, uS, uA, wC, wS, cS, cA, sA, fO, fU, fW, fC, fS, fA, nO, nU, nW, nC, nS, valid, outLen, scrLen, seeds, budget, randLen⟩ := h
-  exact ⟨spLo, spHi, rd, wr, oU, oW, oC, oS, oA, uW, uC, uS, uA, wC, wS, cS, cA, sA, fO, fU, fW, fC, fS, fA, nO, nU, nW, nC, nS, valid, outLen, scrLen, seeds, budget, randLen⟩
+  have hr := hc.rd_strip rd
+  have hr' : s.rd = [(mkG s).rWit, (mkG s).rArgs, (mkG s).rTrial] := by
+    simpa only [trialConsts, Abi.constRegions_cons, Abi.constRegions_nil, VG.Proof.RsaKeyGen.Arm.TrialTable.words_length,
+      List.cons_append, List.nil_append, Nat.reduceMul, mkG, GP.rWit, GP.rArgs, GP.rTrial, stackArg, stackArgAddr,
+      stripConsts_gpr, stripConsts_sp, stripConsts_mem, State.addr] using hr
+  exact ⟨spLo, spHi, hr', wr, oU, oW, oC, oS, oA, uW, uC, uS, uA, wC, wS, cS, cA, sA, fO, fU, fW, fC, fS, fA, nO, nU, nW, nC, nS, valid, outLen, scrLen, seeds, budget, randLen, hc⟩
 
 theorem CIn.lens {s : State} (h : CIn s) :
     ((mkG s).pLen = 128 ∧ (mkG s).qLen = 20) ∨ ((mkG s).pLen = 256 ∧ (mkG s).qLen = 32) ∨
@@ -208,6 +269,7 @@ that change registers alone (`GI.of_rest`) or memory in `scratch`
 
 namespace VG.Proof.Dsa.Arm.Gen
 open VG VG.Arm VG.Arm.FrameStack
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialConsts trialSym trialWords)
 open VG.Impl.Dsa.Arm.Generation
 open VG.Proof.X25519.Arm (Rest Upd Mupd)
 
@@ -263,6 +325,19 @@ theorem GI.ldV (h : GI G σ V LS s) {o : Nat} (ho : o + 4 ≤ F + 16) (h4 : o % 
 /-- The 352 bytes below the caller's stack pointer. -/
 abbrev rStack (σ : State) : Region := ⟨State.addr σ.sp - 352#64, 352⟩
 
+/-- The trial table is a read-only region of the outer call. -/
+theorem trial_region (σ : State) :
+    (mkG σ).rTrial ∈ constRegs trialConsts σ := by
+  change (mkG σ).rTrial ∈ Abi.constRegions (symAddr σ) [(trialSym, trialWords)]
+  rw [Abi.constRegions_cons, VG.Proof.RsaKeyGen.Arm.TrialTable.words_length]
+  exact List.mem_cons_self
+
+theorem CIn.trial_disjoint {σ : State} (h : CIn σ) :
+    (mkG σ).rTrial.Disjoint (mkG σ).rScr ∧ (mkG σ).rTrial.Disjoint (rStack σ) := by
+  have dis := h.consts.2.2.1 _ (trial_region σ)
+  refine ⟨dis.2.1 _ (by rw [h.wr]; simp), dis.2.2 _ ?_⟩
+  exact List.mem_cons_self
+
 theorem GI.frameSub (h : GI G σ V LS s) : Region.Sub G.rFrame (rStack σ) := by
   have := h.pre.spLo
   show Region.Sub ⟨State.addr (G.sp0 - BitVec.ofNat 32 F), F⟩ _
@@ -312,6 +387,17 @@ theorem GI.of_rest {t : State} {ws : List Reg} (h : GI G σ V LS s) (r : Rest ws
     GI G σ V LS t :=
   ⟨h.pre, h.hG, r.sp.trans h.sp, r.rd.trans h.rd, r.wr.trans h.wr, by rw [m]; exact h.saved,
     by rw [m]; exact h.fixed, by rw [m]; exact h.slots, h.ls, by rw [m]; exact h.frame⟩
+
+/-- Search steps write neither the trial table nor its contents. -/
+theorem GI.trial_disjoint (h : GI G σ V LS s) : ∀ r ∈ G.chg, G.rTrial.Disjoint r := by
+  have dis := h.pre.trial_disjoint
+  rw [h.hG] at dis
+  intro r hr
+  simp only [GP.chg, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
+  · exact dis.2.sub_right h.frameSub
+  · exact dis.1
+  · exact dis.2.sub_right h.belowSub
 
 /-- The frame is apart from `scratch` and from the stack below it. -/
 theorem GI.frame_scr (h : GI G σ V LS s) : G.rFrame.Disjoint G.rScr := by

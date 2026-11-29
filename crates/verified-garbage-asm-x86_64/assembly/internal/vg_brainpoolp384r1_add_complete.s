@@ -14,12 +14,9 @@ vg_brainpoolp384r1_add_complete:
 	mov r14d, 0
 	mov r15d, 0
 	mov rcx, QWORD PTR [rdi+736]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1024]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1032]
@@ -59,16 +56,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r14, rbp
 	adc r15, 0
-	mov rax, r8
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -109,12 +101,9 @@ vg_brainpoolp384r1_add_complete:
 	add r14, rbp
 	adc r15, 0
 	mov rcx, QWORD PTR [rdi+744]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1024]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1032]
@@ -154,16 +143,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r15, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -204,12 +188,9 @@ vg_brainpoolp384r1_add_complete:
 	add r15, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+752]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1024]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1032]
@@ -249,16 +230,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -299,12 +275,9 @@ vg_brainpoolp384r1_add_complete:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+760]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1024]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1032]
@@ -344,16 +317,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -394,12 +362,9 @@ vg_brainpoolp384r1_add_complete:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+768]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1024]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1032]
@@ -439,16 +404,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -489,12 +449,9 @@ vg_brainpoolp384r1_add_complete:
 	add r10, rbp
 	adc r11, 0
 	mov rcx, QWORD PTR [rdi+776]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1024]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1032]
@@ -534,16 +491,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r11, rbp
 	adc r12, 0
-	mov rax, r13
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r13
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -624,12 +576,9 @@ vg_brainpoolp384r1_add_complete:
 	mov r14d, 0
 	mov r15d, 0
 	mov rcx, QWORD PTR [rdi+784]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1080]
@@ -669,16 +618,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r14, rbp
 	adc r15, 0
-	mov rax, r8
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -719,12 +663,9 @@ vg_brainpoolp384r1_add_complete:
 	add r14, rbp
 	adc r15, 0
 	mov rcx, QWORD PTR [rdi+792]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1080]
@@ -764,16 +705,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r15, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -814,12 +750,9 @@ vg_brainpoolp384r1_add_complete:
 	add r15, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+800]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1080]
@@ -859,16 +792,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -909,12 +837,9 @@ vg_brainpoolp384r1_add_complete:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+808]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1080]
@@ -954,16 +879,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -1004,12 +924,9 @@ vg_brainpoolp384r1_add_complete:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+816]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1080]
@@ -1049,16 +966,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -1099,12 +1011,9 @@ vg_brainpoolp384r1_add_complete:
 	add r10, rbp
 	adc r11, 0
 	mov rcx, QWORD PTR [rdi+824]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1072]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1080]
@@ -1144,16 +1053,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r11, rbp
 	adc r12, 0
-	mov rax, r13
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r13
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -1234,12 +1138,9 @@ vg_brainpoolp384r1_add_complete:
 	mov r14d, 0
 	mov r15d, 0
 	mov rcx, QWORD PTR [rdi+832]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1120]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1128]
@@ -1279,16 +1180,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r14, rbp
 	adc r15, 0
-	mov rax, r8
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -1329,12 +1225,9 @@ vg_brainpoolp384r1_add_complete:
 	add r14, rbp
 	adc r15, 0
 	mov rcx, QWORD PTR [rdi+840]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1120]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1128]
@@ -1374,16 +1267,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r15, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -1424,12 +1312,9 @@ vg_brainpoolp384r1_add_complete:
 	add r15, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+848]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1120]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1128]
@@ -1469,16 +1354,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -1519,12 +1399,9 @@ vg_brainpoolp384r1_add_complete:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+856]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1120]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1128]
@@ -1564,16 +1441,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -1614,12 +1486,9 @@ vg_brainpoolp384r1_add_complete:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+864]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1120]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1128]
@@ -1659,16 +1528,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -1709,12 +1573,9 @@ vg_brainpoolp384r1_add_complete:
 	add r10, rbp
 	adc r11, 0
 	mov rcx, QWORD PTR [rdi+872]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1120]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1128]
@@ -1754,16 +1615,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r11, rbp
 	adc r12, 0
-	mov rax, r13
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r13
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -1936,12 +1792,9 @@ vg_brainpoolp384r1_add_complete:
 	mov r14d, 0
 	mov r15d, 0
 	mov rcx, QWORD PTR [rdi+1312]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -1981,16 +1834,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r14, rbp
 	adc r15, 0
-	mov rax, r8
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -2031,12 +1879,9 @@ vg_brainpoolp384r1_add_complete:
 	add r14, rbp
 	adc r15, 0
 	mov rcx, QWORD PTR [rdi+1320]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -2076,16 +1921,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r15, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -2126,12 +1966,9 @@ vg_brainpoolp384r1_add_complete:
 	add r15, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+1328]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -2171,16 +2008,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -2221,12 +2053,9 @@ vg_brainpoolp384r1_add_complete:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+1336]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -2266,16 +2095,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -2316,12 +2140,9 @@ vg_brainpoolp384r1_add_complete:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+1344]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -2361,16 +2182,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -2411,12 +2227,9 @@ vg_brainpoolp384r1_add_complete:
 	add r10, rbp
 	adc r11, 0
 	mov rcx, QWORD PTR [rdi+1352]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -2456,16 +2269,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r11, rbp
 	adc r12, 0
-	mov rax, r13
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r13
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -2727,12 +2535,9 @@ vg_brainpoolp384r1_add_complete:
 	mov r14d, 0
 	mov r15d, 0
 	mov rcx, QWORD PTR [rdi+1360]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1408]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1416]
@@ -2772,16 +2577,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r14, rbp
 	adc r15, 0
-	mov rax, r8
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -2822,12 +2622,9 @@ vg_brainpoolp384r1_add_complete:
 	add r14, rbp
 	adc r15, 0
 	mov rcx, QWORD PTR [rdi+1368]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1408]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1416]
@@ -2867,16 +2664,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r15, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -2917,12 +2709,9 @@ vg_brainpoolp384r1_add_complete:
 	add r15, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+1376]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1408]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1416]
@@ -2962,16 +2751,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -3012,12 +2796,9 @@ vg_brainpoolp384r1_add_complete:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+1384]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1408]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1416]
@@ -3057,16 +2838,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -3107,12 +2883,9 @@ vg_brainpoolp384r1_add_complete:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+1392]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1408]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1416]
@@ -3152,16 +2925,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -3202,12 +2970,9 @@ vg_brainpoolp384r1_add_complete:
 	add r10, rbp
 	adc r11, 0
 	mov rcx, QWORD PTR [rdi+1400]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1408]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1416]
@@ -3247,16 +3012,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r11, rbp
 	adc r12, 0
-	mov rax, r13
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r13
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -3518,12 +3278,9 @@ vg_brainpoolp384r1_add_complete:
 	mov r14d, 0
 	mov r15d, 0
 	mov rcx, QWORD PTR [rdi+1408]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+880]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+888]
@@ -3563,16 +3320,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r14, rbp
 	adc r15, 0
-	mov rax, r8
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -3613,12 +3365,9 @@ vg_brainpoolp384r1_add_complete:
 	add r14, rbp
 	adc r15, 0
 	mov rcx, QWORD PTR [rdi+1416]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+880]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+888]
@@ -3658,16 +3407,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r15, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -3708,12 +3452,9 @@ vg_brainpoolp384r1_add_complete:
 	add r15, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+1424]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+880]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+888]
@@ -3753,16 +3494,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -3803,12 +3539,9 @@ vg_brainpoolp384r1_add_complete:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+1432]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+880]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+888]
@@ -3848,16 +3581,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -3898,12 +3626,9 @@ vg_brainpoolp384r1_add_complete:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+1440]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+880]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+888]
@@ -3943,16 +3668,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -3993,12 +3713,9 @@ vg_brainpoolp384r1_add_complete:
 	add r10, rbp
 	adc r11, 0
 	mov rcx, QWORD PTR [rdi+1448]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+880]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+888]
@@ -4038,16 +3755,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r11, rbp
 	adc r12, 0
-	mov rax, r13
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r13
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -4217,12 +3929,9 @@ vg_brainpoolp384r1_add_complete:
 	mov r14d, 0
 	mov r15d, 0
 	mov rcx, QWORD PTR [rdi+352]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -4262,16 +3971,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r14, rbp
 	adc r15, 0
-	mov rax, r8
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -4312,12 +4016,9 @@ vg_brainpoolp384r1_add_complete:
 	add r14, rbp
 	adc r15, 0
 	mov rcx, QWORD PTR [rdi+360]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -4357,16 +4058,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r15, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -4407,12 +4103,9 @@ vg_brainpoolp384r1_add_complete:
 	add r15, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+368]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -4452,16 +4145,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -4502,12 +4190,9 @@ vg_brainpoolp384r1_add_complete:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+376]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -4547,16 +4232,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -4597,12 +4277,9 @@ vg_brainpoolp384r1_add_complete:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+384]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -4642,16 +4319,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -4692,12 +4364,9 @@ vg_brainpoolp384r1_add_complete:
 	add r10, rbp
 	adc r11, 0
 	mov rcx, QWORD PTR [rdi+392]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -4737,16 +4406,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r11, rbp
 	adc r12, 0
-	mov rax, r13
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r13
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -4827,12 +4491,9 @@ vg_brainpoolp384r1_add_complete:
 	mov r14d, 0
 	mov r15d, 0
 	mov rcx, QWORD PTR [rdi+1504]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1272]
@@ -4872,16 +4533,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r14, rbp
 	adc r15, 0
-	mov rax, r8
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -4922,12 +4578,9 @@ vg_brainpoolp384r1_add_complete:
 	add r14, rbp
 	adc r15, 0
 	mov rcx, QWORD PTR [rdi+1512]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1272]
@@ -4967,16 +4620,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r15, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -5017,12 +4665,9 @@ vg_brainpoolp384r1_add_complete:
 	add r15, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+1520]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1272]
@@ -5062,16 +4707,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -5112,12 +4752,9 @@ vg_brainpoolp384r1_add_complete:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+1528]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1272]
@@ -5157,16 +4794,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -5207,12 +4839,9 @@ vg_brainpoolp384r1_add_complete:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+1536]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1272]
@@ -5252,16 +4881,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -5302,12 +4926,9 @@ vg_brainpoolp384r1_add_complete:
 	add r10, rbp
 	adc r11, 0
 	mov rcx, QWORD PTR [rdi+1544]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1272]
@@ -5347,16 +4968,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r11, rbp
 	adc r12, 0
-	mov rax, r13
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r13
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -5572,12 +5188,9 @@ vg_brainpoolp384r1_add_complete:
 	mov r14d, 0
 	mov r15d, 0
 	mov rcx, QWORD PTR [rdi+880]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+976]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+984]
@@ -5617,16 +5230,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r14, rbp
 	adc r15, 0
-	mov rax, r8
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -5667,12 +5275,9 @@ vg_brainpoolp384r1_add_complete:
 	add r14, rbp
 	adc r15, 0
 	mov rcx, QWORD PTR [rdi+888]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+976]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+984]
@@ -5712,16 +5317,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r15, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -5762,12 +5362,9 @@ vg_brainpoolp384r1_add_complete:
 	add r15, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+896]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+976]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+984]
@@ -5807,16 +5404,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -5857,12 +5449,9 @@ vg_brainpoolp384r1_add_complete:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+904]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+976]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+984]
@@ -5902,16 +5491,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -5952,12 +5536,9 @@ vg_brainpoolp384r1_add_complete:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+912]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+976]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+984]
@@ -5997,16 +5578,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -6047,12 +5623,9 @@ vg_brainpoolp384r1_add_complete:
 	add r10, rbp
 	adc r11, 0
 	mov rcx, QWORD PTR [rdi+920]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+976]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+984]
@@ -6092,16 +5665,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r11, rbp
 	adc r12, 0
-	mov rax, r13
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r13
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -6274,12 +5842,9 @@ vg_brainpoolp384r1_add_complete:
 	mov r14d, 0
 	mov r15d, 0
 	mov rcx, QWORD PTR [rdi+352]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1272]
@@ -6319,16 +5884,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r14, rbp
 	adc r15, 0
-	mov rax, r8
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -6369,12 +5929,9 @@ vg_brainpoolp384r1_add_complete:
 	add r14, rbp
 	adc r15, 0
 	mov rcx, QWORD PTR [rdi+360]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1272]
@@ -6414,16 +5971,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r15, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -6464,12 +6016,9 @@ vg_brainpoolp384r1_add_complete:
 	add r15, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+368]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1272]
@@ -6509,16 +6058,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -6559,12 +6103,9 @@ vg_brainpoolp384r1_add_complete:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+376]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1272]
@@ -6604,16 +6145,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -6654,12 +6190,9 @@ vg_brainpoolp384r1_add_complete:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+384]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1272]
@@ -6699,16 +6232,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -6749,12 +6277,9 @@ vg_brainpoolp384r1_add_complete:
 	add r10, rbp
 	adc r11, 0
 	mov rcx, QWORD PTR [rdi+392]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1272]
@@ -6794,16 +6319,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r11, rbp
 	adc r12, 0
-	mov rax, r13
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r13
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -6884,12 +6404,9 @@ vg_brainpoolp384r1_add_complete:
 	mov r14d, 0
 	mov r15d, 0
 	mov rcx, QWORD PTR [rdi+1504]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -6929,16 +6446,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r14, rbp
 	adc r15, 0
-	mov rax, r8
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -6979,12 +6491,9 @@ vg_brainpoolp384r1_add_complete:
 	add r14, rbp
 	adc r15, 0
 	mov rcx, QWORD PTR [rdi+1512]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -7024,16 +6533,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r15, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -7074,12 +6578,9 @@ vg_brainpoolp384r1_add_complete:
 	add r15, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+1520]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -7119,16 +6620,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -7169,12 +6665,9 @@ vg_brainpoolp384r1_add_complete:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+1528]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -7214,16 +6707,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -7264,12 +6752,9 @@ vg_brainpoolp384r1_add_complete:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+1536]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -7309,16 +6794,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -7359,12 +6839,9 @@ vg_brainpoolp384r1_add_complete:
 	add r10, rbp
 	adc r11, 0
 	mov rcx, QWORD PTR [rdi+1544]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -7404,16 +6881,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r11, rbp
 	adc r12, 0
-	mov rax, r13
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r13
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -7583,12 +7055,9 @@ vg_brainpoolp384r1_add_complete:
 	mov r14d, 0
 	mov r15d, 0
 	mov rcx, QWORD PTR [rdi+352]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1272]
@@ -7628,16 +7097,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r14, rbp
 	adc r15, 0
-	mov rax, r8
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -7678,12 +7142,9 @@ vg_brainpoolp384r1_add_complete:
 	add r14, rbp
 	adc r15, 0
 	mov rcx, QWORD PTR [rdi+360]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1272]
@@ -7723,16 +7184,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r15, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -7773,12 +7229,9 @@ vg_brainpoolp384r1_add_complete:
 	add r15, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+368]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1272]
@@ -7818,16 +7271,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -7868,12 +7316,9 @@ vg_brainpoolp384r1_add_complete:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+376]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1272]
@@ -7913,16 +7358,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -7963,12 +7403,9 @@ vg_brainpoolp384r1_add_complete:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+384]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1272]
@@ -8008,16 +7445,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -8058,12 +7490,9 @@ vg_brainpoolp384r1_add_complete:
 	add r10, rbp
 	adc r11, 0
 	mov rcx, QWORD PTR [rdi+392]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1264]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1272]
@@ -8103,16 +7532,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r11, rbp
 	adc r12, 0
-	mov rax, r13
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r13
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -8239,12 +7663,9 @@ vg_brainpoolp384r1_add_complete:
 	mov r14d, 0
 	mov r15d, 0
 	mov rcx, QWORD PTR [rdi+1216]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -8284,16 +7705,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r14, rbp
 	adc r15, 0
-	mov rax, r8
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -8334,12 +7750,9 @@ vg_brainpoolp384r1_add_complete:
 	add r14, rbp
 	adc r15, 0
 	mov rcx, QWORD PTR [rdi+1224]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -8379,16 +7792,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r15, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -8429,12 +7837,9 @@ vg_brainpoolp384r1_add_complete:
 	add r15, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+1232]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -8474,16 +7879,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -8524,12 +7924,9 @@ vg_brainpoolp384r1_add_complete:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+1240]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -8569,16 +7966,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -8619,12 +8011,9 @@ vg_brainpoolp384r1_add_complete:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+1248]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -8664,16 +8053,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -8714,12 +8098,9 @@ vg_brainpoolp384r1_add_complete:
 	add r10, rbp
 	adc r11, 0
 	mov rcx, QWORD PTR [rdi+1256]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -8759,16 +8140,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r11, rbp
 	adc r12, 0
-	mov rax, r13
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r13
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -8895,12 +8271,9 @@ vg_brainpoolp384r1_add_complete:
 	mov r14d, 0
 	mov r15d, 0
 	mov rcx, QWORD PTR [rdi+1408]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -8940,16 +8313,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r14, rbp
 	adc r15, 0
-	mov rax, r8
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -8990,12 +8358,9 @@ vg_brainpoolp384r1_add_complete:
 	add r14, rbp
 	adc r15, 0
 	mov rcx, QWORD PTR [rdi+1416]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -9035,16 +8400,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r15, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -9085,12 +8445,9 @@ vg_brainpoolp384r1_add_complete:
 	add r15, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+1424]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -9130,16 +8487,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -9180,12 +8532,9 @@ vg_brainpoolp384r1_add_complete:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+1432]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -9225,16 +8574,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -9275,12 +8619,9 @@ vg_brainpoolp384r1_add_complete:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+1440]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -9320,16 +8661,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -9370,12 +8706,9 @@ vg_brainpoolp384r1_add_complete:
 	add r10, rbp
 	adc r11, 0
 	mov rcx, QWORD PTR [rdi+1448]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1360]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1368]
@@ -9415,16 +8748,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r11, rbp
 	adc r12, 0
-	mov rax, r13
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r13
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -9505,12 +8833,9 @@ vg_brainpoolp384r1_add_complete:
 	mov r14d, 0
 	mov r15d, 0
 	mov rcx, QWORD PTR [rdi+1312]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+880]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+888]
@@ -9550,16 +8875,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r14, rbp
 	adc r15, 0
-	mov rax, r8
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -9600,12 +8920,9 @@ vg_brainpoolp384r1_add_complete:
 	add r14, rbp
 	adc r15, 0
 	mov rcx, QWORD PTR [rdi+1320]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+880]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+888]
@@ -9645,16 +8962,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r15, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -9695,12 +9007,9 @@ vg_brainpoolp384r1_add_complete:
 	add r15, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+1328]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+880]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+888]
@@ -9740,16 +9049,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -9790,12 +9094,9 @@ vg_brainpoolp384r1_add_complete:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+1336]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+880]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+888]
@@ -9835,16 +9136,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -9885,12 +9181,9 @@ vg_brainpoolp384r1_add_complete:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+1344]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+880]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+888]
@@ -9930,16 +9223,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -9980,12 +9268,9 @@ vg_brainpoolp384r1_add_complete:
 	add r10, rbp
 	adc r11, 0
 	mov rcx, QWORD PTR [rdi+1352]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+880]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+888]
@@ -10025,16 +9310,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r11, rbp
 	adc r12, 0
-	mov rax, r13
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r13
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -10158,12 +9438,9 @@ vg_brainpoolp384r1_add_complete:
 	mov r14d, 0
 	mov r15d, 0
 	mov rcx, QWORD PTR [rdi+1312]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1216]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1224]
@@ -10203,16 +9480,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r14, rbp
 	adc r15, 0
-	mov rax, r8
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -10253,12 +9525,9 @@ vg_brainpoolp384r1_add_complete:
 	add r14, rbp
 	adc r15, 0
 	mov rcx, QWORD PTR [rdi+1320]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1216]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1224]
@@ -10298,16 +9567,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r15, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -10348,12 +9612,9 @@ vg_brainpoolp384r1_add_complete:
 	add r15, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+1328]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1216]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1224]
@@ -10393,16 +9654,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -10443,12 +9699,9 @@ vg_brainpoolp384r1_add_complete:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+1336]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1216]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1224]
@@ -10488,16 +9741,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -10538,12 +9786,9 @@ vg_brainpoolp384r1_add_complete:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+1344]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1216]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1224]
@@ -10583,16 +9828,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -10633,12 +9873,9 @@ vg_brainpoolp384r1_add_complete:
 	add r10, rbp
 	adc r11, 0
 	mov rcx, QWORD PTR [rdi+1352]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1216]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1224]
@@ -10678,16 +9915,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r11, rbp
 	adc r12, 0
-	mov rax, r13
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r13
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -10768,12 +10000,9 @@ vg_brainpoolp384r1_add_complete:
 	mov r14d, 0
 	mov r15d, 0
 	mov rcx, QWORD PTR [rdi+1408]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+976]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+984]
@@ -10813,16 +10042,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r14, rbp
 	adc r15, 0
-	mov rax, r8
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -10863,12 +10087,9 @@ vg_brainpoolp384r1_add_complete:
 	add r14, rbp
 	adc r15, 0
 	mov rcx, QWORD PTR [rdi+1416]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+976]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+984]
@@ -10908,16 +10129,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r15, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -10958,12 +10174,9 @@ vg_brainpoolp384r1_add_complete:
 	add r15, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+1424]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+976]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+984]
@@ -11003,16 +10216,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -11053,12 +10261,9 @@ vg_brainpoolp384r1_add_complete:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+1432]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+976]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+984]
@@ -11098,16 +10303,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -11148,12 +10348,9 @@ vg_brainpoolp384r1_add_complete:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+1440]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+976]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+984]
@@ -11193,16 +10390,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -11243,12 +10435,9 @@ vg_brainpoolp384r1_add_complete:
 	add r10, rbp
 	adc r11, 0
 	mov rcx, QWORD PTR [rdi+1448]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+976]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+984]
@@ -11288,16 +10477,11 @@ vg_brainpoolp384r1_add_complete:
 	mov rbp, rdx
 	add r11, rbp
 	adc r12, 0
-	mov rax, r13
 	movabs rcx, -7318726059172640731
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r13
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r13, rax
-	adc rdx, 0
-	add r13, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]

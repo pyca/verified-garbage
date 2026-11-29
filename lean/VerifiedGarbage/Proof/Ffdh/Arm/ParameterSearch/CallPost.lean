@@ -77,12 +77,18 @@ open VG VG.Arm
 def callRd (p : SearchParams) (used : Nat) (sp : BitVec 32) : List Region :=
   [⟨State.addr (p.c.tape + BitVec.ofNat 32 used), p.c.bytes.length - used⟩, ⟨State.addr sp, 20⟩]
 
+def callRdTrial (p : SearchParams) (used : Nat) (sp : BitVec 32) : List Region :=
+  callRd p used sp ++ [VG.Proof.Ffdh.Arm.ParameterCandidate.trialRegion p.c.trialBase]
+
 def callWr (p : SearchParams) : List Region :=
   [⟨State.addr p.c.out, p.c.length⟩, ⟨State.addr (p.control + 112#32), 8⟩,
     ⟨State.addr p.c.base, 8 * p.c.capacity⟩]
 
 abbrev callState (p : SearchParams) (used : Nat) (s : State) : State :=
   s.callEntry.withRegions (callRd p used s.sp) (callWr p)
+
+abbrev callStateTrial (p : SearchParams) (used : Nat) (s : State) : State :=
+  s.callEntry.withRegions (callRdTrial p used s.sp) (callWr p)
 
 end VG.Proof.Ffdh.Arm.ParameterSearch
 

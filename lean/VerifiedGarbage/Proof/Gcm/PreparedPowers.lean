@@ -20,6 +20,29 @@ namespace VG.Proof.Gcm
 
 open VG.Spec VG.Spec.Gcm
 
+/-! ## x86-64's layout (`Layout.wide`)
+
+The prepared key context's definitions on x86-64's layout, as they read with
+its numbers, which the proofs about x86-64's code rewrite with rather than
+unfold the layout. -/
+
+theorem wide_words : Layout.wide.words = 129 := rfl
+theorem wide_countAt : Layout.wide.countAt = 1024 := rfl
+theorem wide_room : Layout.wide.room = 48 := rfl
+
+theorem powerCount_wide (m : Mem) (p : Addr) :
+    powerCount m p = (m.readW (p + 1024) 64).toNat := rfl
+
+theorem wipePreparedLen_wide (m : Mem) (p : Addr) :
+    wipePreparedLen m p = if 48 ≤ powerCount m p then 1024 else if 16 ≤ powerCount m p then 512
+      else if 8 ≤ powerCount m p then 384 else 256 := by
+  simp only [wipePreparedLen, wide_countAt]
+  split
+  · rfl
+  · split
+    · rfl
+    · split <;> rfl
+
 /-! ## The first 16 powers -/
 
 /-- A 1024-byte context, whose first 256 bytes are a key context. -/

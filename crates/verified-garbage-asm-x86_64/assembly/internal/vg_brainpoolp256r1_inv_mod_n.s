@@ -1881,12 +1881,9 @@ vg_brainpoolp256r1_inv_mod_n:
 	mov r12d, 0
 	mov r13d, 0
 	mov rcx, QWORD PTR [rdi+2376]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+2456]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+2464]
@@ -1912,16 +1909,11 @@ vg_brainpoolp256r1_inv_mod_n:
 	mov rbp, rdx
 	add r12, rbp
 	adc r13, 0
-	mov rax, r8
 	movabs rcx, -288302128752750871
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+96]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+104]
@@ -1948,12 +1940,9 @@ vg_brainpoolp256r1_inv_mod_n:
 	add r12, rbp
 	adc r13, 0
 	mov rcx, QWORD PTR [rdi+2384]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+2456]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+2464]
@@ -1979,16 +1968,11 @@ vg_brainpoolp256r1_inv_mod_n:
 	mov rbp, rdx
 	add r13, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, -288302128752750871
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+96]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+104]
@@ -2015,12 +1999,9 @@ vg_brainpoolp256r1_inv_mod_n:
 	add r13, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+2392]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+2456]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+2464]
@@ -2046,16 +2027,11 @@ vg_brainpoolp256r1_inv_mod_n:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -288302128752750871
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+96]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+104]
@@ -2082,12 +2058,9 @@ vg_brainpoolp256r1_inv_mod_n:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+2400]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+2456]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+2464]
@@ -2113,16 +2086,11 @@ vg_brainpoolp256r1_inv_mod_n:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -288302128752750871
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+96]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+104]
