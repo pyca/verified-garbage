@@ -39,6 +39,15 @@ def ammName (l : Lay) : String :=
 that multiplies in its layout calls the same one. -/
 def ammCall (l : Lay) : Prog isa := .call (ammName l) (ammMul l)
 
+/-- The conversion's function, by the words of the modulus. -/
+def to52Name (l : Lay) : String :=
+  if l.W = 16 then "vg_ifma_to52_1024" else if l.W = 24 then "vg_ifma_to52_1536"
+  else if l.W = 32 then "vg_ifma_to52_2048" else if l.W = 48 then "vg_ifma_to52_3072"
+  else "vg_ifma_to52_4096"
+
+/-- A one-lane layout's conversion into limbs (`to52`), as a function. -/
+def to52Call (l : Lay) : Prog isa := .call (to52Name l) (.block (to52 l))
+
 /-! ## The area
 
 In the working space, from the accumulator's array (`aAcc`, the base `rbx`):

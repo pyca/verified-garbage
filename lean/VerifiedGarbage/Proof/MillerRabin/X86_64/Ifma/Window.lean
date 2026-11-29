@@ -169,27 +169,6 @@ theorem yeq_iff {m : Mem} {B : Addr} {c k b y : Nat} (h : Tab l m B c k b) (hodd
 
 /-! ## `y ≡ −1` and `y ≡ ±1` -/
 
-/-- `eqN k` and `op rdx, rcx` (`mov` or `or`). -/
-theorem eqOp_ok (hl : MrOk l) {s : State} {B : Addr} {k : Nat} (hB : s.gpr .rbx = B) (hs : Scr s B (size l))
-    (hk : k + l.NB ≤ size l) (op : List Instr) {f : BitVec 64 → BitVec 64 → BitVec 64}
-    (hop : ∀ u : State, WP isa (.block op) u fun t => t.gpr .rdx = f (u.gpr .rdx) (u.gpr .rcx) ∧
-      t.mem = u.mem ∧ VG.Proof.MlKem.X86_64.Keep [.rdx] u t ∧ t.mxcsr = u.mxcsr) :
-    WP isa (.block (eqN l k ++ op)) s fun t =>
-      t.gpr .rdx = f (s.gpr .rdx) (mask (decide (∀ j < l.L, limb l s.mem B (oY l) j = limb l s.mem B k j))) ∧
-      t.mem = s.mem ∧ VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rdx] s t ∧ t.mxcsr = s.mxcsr := by
-  obtain ⟨z0, z1, z2, z3, z4, z5, z6, z7, z8, z9, z10, z11, z12, z13⟩ := MrOk.lay hl
-  rw [WP.block_append_iff]
-  refine WP.mono (eqN_ok hl hB hs (by omega_arith) hk z0) fun t ⟨hc, hm, kt, hx⟩ => ?_
-  refine WP.mono (hop t) fun u ⟨hd, hmu, ku, hxu⟩ => ⟨?_, hmu.trans hm, (kt.trans ku).mono (by decide),
-    hxu.trans hx⟩
-  rw [hd, hc, kt.gpr (by decide)]
-
-theorem movDC_ok (u : State) : WP isa (.block [.mov .rdx (.reg .rcx)]) u fun t =>
-    t.gpr .rdx = (fun _ c => c) (u.gpr .rdx) (u.gpr .rcx) ∧ t.mem = u.mem ∧
-      VG.Proof.MlKem.X86_64.Keep [.rdx] u t ∧ t.mxcsr = u.mxcsr := by
-  refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rdx] (Q := fun t => t.gpr .rdx = u.gpr .rcx ∧
-    t.mem = u.mem ∧ t.mxcsr = u.mxcsr) (by xrun [RegUpd.mxcsr_setReg]) rfl) fun t ⟨⟨a, b, c⟩, k⟩ => ⟨a, b, k, c⟩
-
 theorem orDC_ok (u : State) : WP isa (.block [.alu .or .rdx (.reg .rcx)]) u fun t =>
     t.gpr .rdx = (fun a c => a ||| c) (u.gpr .rdx) (u.gpr .rcx) ∧ t.mem = u.mem ∧
       VG.Proof.MlKem.X86_64.Keep [.rdx] u t ∧ t.mxcsr = u.mxcsr := by
@@ -199,17 +178,12 @@ theorem orDC_ok (u : State) : WP isa (.block [.alu .or .rdx (.reg .rcx)]) u fun 
 
 /-- The two equalities of `isM1`, as masks. -/
 theorem isM1_mask (hl : MrOk l) {s : State} {B : Addr} (hB : s.gpr .rbx = B) (hs : Scr s B (size l)) :
-    WP isa (.block (isM1 l)) s fun t =>
+    WP isa (isM1 l) s fun t =>
       t.gpr .rdx = mask (decide (∀ j < l.L, limb l s.mem B (oY l) j = limb l s.mem B (oM1 l) j) ||
         decide (∀ j < l.L, limb l s.mem B (oY l) j = limb l s.mem B (oM1c l) j)) ∧ t.mem = s.mem ∧
-      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rdx] s t ∧ t.mxcsr = s.mxcsr := by
+      VG.Proof.MlKem.X86_64.Keep [.rax, .rdx, .r8, .r9, .r10] s t ∧ t.mxcsr = s.mxcsr := by
   obtain ⟨z0, z1, z2, z3, z4, z5, z6, z7, z8, z9, z10, z11, z12, z13⟩ := MrOk.lay hl
-  unfold isM1
-  rw [List.append_assoc, WP.block_append_iff]
-  refine WP.mono (eqOp_ok hl hB hs (by omega_arith) _ (f := fun _ c => c) movDC_ok) fun t ⟨hd, hm, kt, hx⟩ => ?_
-  refine WP.mono (eqOp_ok hl ((kt.gpr (by decide)).trans hB) (hs.congr kt.2.2) (k := oM1c l) (by omega_arith) _ (f := fun a c => a ||| c) orDC_ok)
-    fun u ⟨hd', hm', ku, hx'⟩ => ⟨?_, hm'.trans hm, (kt.trans ku).mono (by decide), hx'.trans hx⟩
-  rw [hd', hd, hm, mask_or']
+  exact eq2_ok hl (.inl rfl) hB hs (by omega_arith) (by omega_arith) (by omega_arith)
 
 theorem decide_or_iff {p q r : Prop} [Decidable p] [Decidable q] [Decidable r] (h : p ∨ q ↔ r) :
     (decide p || decide q) = decide r := by
@@ -325,33 +299,27 @@ theorem rep_limbs {m m' : Mem} {B : Addr} {c o a x : Nat} (e : ∀ j < l.L, limb
 /-- `rdx := mask (y = c − 1)` for `Y` standing for `y < c`. -/
 theorem isM1_ok (hl : MrOk l) {s : State} {B H : Addr} {c k b y : Nat} (h : WEnv l B H c k b s)
     (hy : Rep l s.mem B c (oY l) y) (hyc : y < c) :
-    WP isa (.block (isM1 l)) s fun t =>
+    WP isa (isM1 l) s fun t =>
       t.gpr .rdx = mask (decide (y = c - 1)) ∧ t.mem = s.mem ∧
-      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rdx] s t ∧ t.mxcsr = s.mxcsr := by
-  refine WP.mono (isM1_mask hl h.rbx h.scr) fun t ⟨hd, hm, k', hx⟩ => ⟨?_, hm, k', hx⟩
+      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rdx, .r8, .r9, .r10] s t ∧ t.mxcsr = s.mxcsr := by
+  refine WP.mono (isM1_mask hl h.rbx h.scr) fun t ⟨hd, hm, k', hx⟩ => ⟨?_, hm, k'.mono (by decide), hx⟩
   rw [hd, decide_or_iff (yeq_iff h.tab h.odd h.three hy hyc).1]
 
-/-- `rdx := mask (y = 1 ∨ y = c − 1)`. -/
-theorem isPM1_ok (hl : MrOk l) {s : State} {B H : Addr} {c k b y : Nat} (h : WEnv l B H c k b s)
-    (hy : Rep l s.mem B c (oY l) y) (hyc : y < c) :
-    WP isa (.block (isPM1 l)) s fun t =>
+/-- `rdx := mask (y = 1 ∨ y = c − 1)`, from `isM1`'s mask. -/
+theorem orIs1_ok (hl : MrOk l) {s : State} {B H : Addr} {c k b y : Nat} (h : WEnv l B H c k b s)
+    (hy : Rep l s.mem B c (oY l) y) (hyc : y < c) (hd : s.gpr .rdx = mask (decide (y = c - 1))) :
+    WP isa (orIs1 l) s fun t =>
       t.gpr .rdx = mask (decide (y = 1) || decide (y = c - 1)) ∧ t.mem = s.mem ∧
-      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rdx] s t ∧ t.mxcsr = s.mxcsr := by
+      VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rdx, .r8, .r9, .r10] s t ∧ t.mxcsr = s.mxcsr := by
   obtain ⟨z0, z1, z2, z3, z4, z5, z6, z7, z8, z9, z10, z11, z12, z13⟩ := MrOk.lay hl
   obtain e := yeq_iff h.tab h.odd h.three hy hyc
-  unfold isPM1
-  rw [List.append_assoc, List.append_assoc, List.append_assoc, WP.block_append_iff]
-  refine WP.mono (isM1_mask hl h.rbx h.scr) fun t ⟨hd, hm, kt, hx⟩ => ?_
-  rw [← List.append_assoc, WP.block_append_iff]
-  obtain hBt := (kt.gpr (by decide)).trans h.rbx
-  refine WP.mono (eqOp_ok hl hBt (h.scr.congr kt.2.2) (k := oT l 0) (by omega_arith) _ (f := fun a c => a ||| c) orDC_ok)
-    fun u ⟨hd', hm', ku, hx'⟩ => ?_
-  refine WP.mono (eqOp_ok hl ((ku.gpr (by decide)).trans hBt) (h.scr.congr (ku.2.2.trans kt.2.2)) (k := oP1c l)
-    (by omega_arith) _ (f := fun a c => a ||| c) orDC_ok) fun v ⟨hd'', hm'', kv, hx''⟩ =>
-    ⟨?_, hm''.trans (hm'.trans hm), ((kt.trans ku).trans kv).mono (by decide), hx''.trans (hx'.trans hx)⟩
-  rw [hd'', hd', hd, hm', hm, mask_or', mask_or', Bool.or_assoc, decide_or_iff e.2, decide_or_iff e.1,
-    Bool.or_comm]
-
+  unfold orIs1
+  refine WP.seq (WP.mono (eq2_ok hl (d := .rcx) (a := oT l 0) (b := oP1c l) (.inr rfl) h.rbx h.scr (by omega_arith)
+    (by omega_arith) (by omega_arith)) fun t ⟨hc, hm, kt, hx⟩ => ?_)
+  refine WP.mono (orDC_ok t) fun u ⟨hd', hm', ku, hx'⟩ =>
+    ⟨?_, hm'.trans hm, (kt.trans ku).mono (by decide), hx'.trans hx⟩
+  rw [hd', kt.gpr (by decide), hd, hc, decide_or_iff e.2]
+  exact (mask_or' _ _).trans (congrArg mask (Bool.or_comm _ _))
 
 /-! ## Single blocks -/
 
@@ -632,7 +600,7 @@ theorem fin_ok (hl : MrOk l) {t u w : State} {B H : Addr} {c k b z : Nat} {F : B
     (hE : WEnv l B H c k b u) (hz : Rep l u.mem B c (oY l) z) (hzc : z < c)
     (hK : Keep MR t u) (h13 : u.gpr .r13 = t.gpr .r13) (hx : u.mxcsr = t.mxcsr) (hf : Frm B (wrs l) t.mem u.mem)
     (hv : word u.mem B (oV l) = word t.mem B (oV l))
-    (hw : w.mem = u.mem.writeW (off B (oF l)) (mask F)) (kw : Keep [.rax, .rcx, .rdx] u w) (xw : w.mxcsr = u.mxcsr) :
+    (hw : w.mem = u.mem.writeW (off B (oF l)) (mask F)) (kw : Keep [.rax, .rcx, .rdx, .r8, .r9, .r10] u w) (xw : w.mxcsr = u.mxcsr) :
     WP isa (.block [.alu .sub .r13 (.imm 1)]) w fun v => MOut l B H c k b t v (z, F) := by
   obtain ⟨z0, z1, z2, z3, z4, z5, z6, z7, z8, z9, z10, z11, z12, z13⟩ := MrOk.lay hl
   refine WP.mono (wsub13_ok w) fun v ⟨r13, zf, m, kv, xv⟩ => ?_
@@ -688,19 +656,19 @@ theorem multSq_ok (hl : MrOk l) {t : State} {B H : Addr} {c k b y : Nat} {P : Bo
   refine WP.seq (isLast_ite (fun h => absurd h h15) fun _ u₁ e₁ => ?_)
   refine cmp13_ite (fun h => by rw [e₁.gpr, hne] at h; cases h) fun _ u₂ e₂ => ?_
   refine wp_assoc <| sqY_ok hl hE hy (e₁.trans e₂) fun u₄ hE₄ hz K₄ h13₄ h15₄ x₄ f₄ hV₄ hF₄ => ?_
-  refine WP.seq (isLast_ite (fun h => absurd (h15₄.symm.trans h) h15) fun _ u₅ e₅ => ?_)
-  refine cmp13_ite (fun h => by rw [e₅.gpr, h13₄, hne] at h; cases h) fun _ u₆ e₆ => ?_
+  refine WP.seq (WP.seq (WP.mono (isM1_ok hl hE₄ hz (Nat.mod_lt _ hc0)) fun u₇ ⟨hd₇, m₇, k₇, x₇⟩ => ?_))
+  refine isLast_ite (fun h => absurd ((h15₄.symm.trans (k₇.gpr (by decide)).symm).trans h) h15) fun _ u₅ e₅ => ?_
+  refine cmp13_ite (fun h => by rw [e₅.gpr, k₇.gpr (by decide), h13₄, hne] at h; cases h) fun _ u₆ e₆ => ?_
   obtain s₆ := e₅.trans e₆
   unfold afterSq
-  rw [WP.block_append_iff]
-  refine WP.mono (isM1_ok hl (hE₄.same hl s₆) (hz.same s₆) (Nat.mod_lt _ hc0)) fun u₇ ⟨hd₇, m₇, k₇, x₇⟩ => ?_
-  obtain hs₇ : Scr u₇ B (size l) := hE₄.scr.congr (k₇.2.2.trans s₆.1.2.2)
-  refine WP.mono (asTail_ok (f := oF l) (P := P) ((k₇.gpr (by decide)).trans ((s₆.gpr _).trans hE₄.rbx))
-    (hs₇.ld (by omega_arith)) (hs₇.st (by omega_arith)) (by rw [m₇, s₆.2.1, hF₄]; exact hF) hd₇)
-    fun u₈ ⟨m₈, k₈, x₈⟩ => ?_
+  obtain K₆ := k₇.trans s₆.1
+  obtain hs₆ : Scr u₆ B (size l) := hE₄.scr.congr K₆.2.2
+  refine WP.mono (asTail_ok (f := oF l) (P := P) ((K₆.gpr (by decide)).trans hE₄.rbx)
+    (hs₆.ld (by omega_arith)) (hs₆.st (by omega_arith)) (by rw [s₆.2.1, m₇, hF₄]; exact hF)
+    ((s₆.gpr _).trans hd₇)) fun u₈ ⟨m₈, k₈, x₈⟩ => ?_
   exact fin_ok hl (F := P || decide (y * y % c = c - 1)) hE₄ hz (Nat.mod_lt _ hc0) K₄ h13₄ x₄ f₄ hV₄
-    (by rw [m₈, m₇, s₆.2.1])
-    ((s₆.1.trans k₇).trans k₈ |>.mono (by decide)) (by rw [x₈, x₇, s₆.2.2])
+    (by rw [m₈, s₆.2.1, m₇])
+    ((K₆.trans k₈).mono (by decide)) (by rw [x₈, s₆.2.2, x₇])
 
 /-- `F := d ≠ 0 ? y ≡ ±1 : F` after the multiplication by `T_d`. -/
 def mStep (c b d : Nat) (st : Nat × Bool) : Nat × Bool :=
@@ -750,38 +718,40 @@ theorem multMul_ok (hl : MrOk l) {t : State} {B H : Addr} {c k b y d : Nat} {P :
   obtain hV₅ : word u₅.mem B (oV l) = word t.mem B (oV l) := by
     rw [ho₅.word (.inr (by omega_arith)) (by omega_arith), o₄.word (.inr (by omega_arith)) (by omega_arith)]
   obtain h13₅ : u₅.gpr .r13 = t.gpr .r13 := K₅.gpr (by decide)
-  refine WP.seq (isLast_ite (fun h => absurd ((K₅.gpr (by decide)).symm.trans h) h15) fun _ u₆ e₆ => ?_)
-  refine cmp13_ite (fun _ u₇ e₇ => ?_) (fun h => by rw [e₆.gpr, h13₅, heq] at h; cases h)
+  refine WP.seq (WP.seq (WP.mono (isM1_ok hl hE₅ hz (Nat.mod_lt _ hc0)) fun u₀ ⟨hd₀, m₀, k₀, x₀⟩ => ?_))
+  refine isLast_ite (fun h => absurd ((((k₀.gpr (by decide)).trans (K₅.gpr (by decide))).symm).trans h) h15)
+    fun _ u₆ e₆ => ?_
+  refine cmp13_ite (fun _ u₇ e₇ => ?_) (fun h => by rw [e₆.gpr, k₀.gpr (by decide), h13₅, heq] at h; cases h)
   obtain s₇ := e₆.trans e₇
   unfold afterMul
-  rw [WP.block_append_iff]
-  refine WP.mono (isPM1_ok hl (hE₅.same hl s₇) (hz.same s₇) (Nat.mod_lt _ hc0)) fun u₈ ⟨hd₈, m₈, k₈, x₈⟩ => ?_
-  obtain hs₈ : Scr u₈ B (size l) := hE₅.scr.congr (k₈.2.2.trans s₇.1.2.2)
-  refine WP.mono (amTail_ok (o := oV l) (f := oF l) (P := P) ((k₈.gpr (by decide)).trans ((s₇.gpr _).trans hE₅.rbx))
-    (hs₈.ld (by omega_arith)) (hs₈.ld (by omega_arith)) (hs₈.st (by omega_arith)) (by rw [m₈, s₇.2.1]; exact hF₅) hd₈)
+  obtain K₇ := k₀.trans s₇.1
+  obtain m₇ : u₇.mem = u₅.mem := s₇.2.1.trans m₀
+  obtain hE₇ : WEnv l B H c k b u₇ := hE₅.keep hl K₇ (by decide) (by decide) (by decide) m₇
+  refine WP.seq (WP.mono (orIs1_ok hl hE₇ (by rw [m₇]; exact hz) (Nat.mod_lt _ hc0) ((s₇.gpr _).trans hd₀))
+    fun u₈ ⟨hd₈, m₈, k₈, x₈⟩ => ?_)
+  obtain hs₈ : Scr u₈ B (size l) := hE₇.scr.congr k₈.2.2
+  refine WP.mono (amTail_ok (o := oV l) (f := oF l) (P := P) ((k₈.gpr (by decide)).trans hE₇.rbx)
+    (hs₈.ld (by omega_arith)) (hs₈.ld (by omega_arith)) (hs₈.st (by omega_arith)) (by rw [m₈, m₇]; exact hF₅) hd₈)
     fun u₉ ⟨m₉, k₉, x₉⟩ => ?_
-  obtain hd₈ : (word u₈.mem B (oV l)).toNat / 2 ^ 62 = d := by rw [m₈, s₇.2.1, hV₅]; exact hd
+  obtain hd₈ : (word u₈.mem B (oV l)).toNat / 2 ^ 62 = d := by rw [m₈, m₇, hV₅]; exact hd
   rw [hd₈] at m₉
   exact fin_ok hl hE₅ hz (Nat.mod_lt _ hc0) (K₅.mono (by decide)) h13₅ (by rw [x₅, x₄, x₃, s₂.2.2]) f₅ hV₅
-    (by rw [m₉, m₈, s₇.2.1]) ((s₇.1.trans k₈).trans k₉ |>.mono (by decide)) (by rw [x₉, x₈, s₇.2.2])
+    (by rw [m₉, m₈, m₇]) (((K₇.trans k₈).trans k₉).mono (by decide)) (by rw [x₉, x₈, s₇.2.2, x₀])
 
-/-- After squaring `j` of the last three: `F |= y ≡ −1` under `σ > j`. -/
+/-- After squaring `j` of the last three and `isM1`: `F |= y ≡ −1` under `σ > j`. -/
 theorem afterLast_ok (hl : MrOk l) {u : State} {B H : Addr} {c k b y j : Nat} {P : Bool}
-    (hj : j = 1 ∨ j = 2 ∨ j = 3) (hE : WEnv l B H c k b u) (hy : Rep l u.mem B c (oY l) y) (hyc : y < c)
+    (hj : j = 1 ∨ j = 2 ∨ j = 3) (hE : WEnv l B H c k b u) (hd : u.gpr .rdx = mask (decide (y = c - 1)))
     (hF : word u.mem B (oF l) = mask P) :
     WP isa (.block (afterLast l j)) u fun w =>
       w.mem = u.mem.writeW (off B (oF l)) (mask (P || (decide (j < mrSig c) && decide (y = c - 1)))) ∧
       Keep [.rax, .rcx, .rdx] u w ∧ w.mxcsr = u.mxcsr := by
   obtain ⟨z0, z1, z2, z3, z4, z5, z6, z7, z8, z9, z10, z11, z12, z13⟩ := MrOk.lay hl
   unfold afterLast
-  rw [WP.block_append_iff]
-  refine WP.mono (isM1_ok hl hE hy hyc) fun w ⟨hd, m, kw, x⟩ => ?_
-  obtain hs := hE.scr.congr kw.2.2
+  obtain hs := hE.scr
   refine WP.mono (alTail_ok (d := arr l aE + 8 * l.W) (f := oF l) (K := sigK j)
-    (w := BitVec.twoPow 64 (mrA c % 64)) (m := decide (j < mrSig c)) (P := P) ((kw.gpr (by decide)).trans hE.rbx)
-    ((kw.gpr (by decide)).trans hE.rdi) (by rw [kw.2.1, kw.2.2]; exact hE.erd l.W (by omega_arith))
-    (by rw [m]; exact hE.el) (sigK_mask hj) (hs.ld (by omega_arith)) (hs.st (by omega_arith))
-    (by rw [m]; exact hF) hd) fun v ⟨mv, kv, xv⟩ => ⟨by rw [mv, m], (kw.trans kv).mono (by decide), xv.trans x⟩
+    (w := BitVec.twoPow 64 (mrA c % 64)) (m := decide (j < mrSig c)) (P := P) hE.rbx
+    hE.rdi (hE.erd l.W (by omega_arith)) hE.el (sigK_mask hj) (hs.ld (by omega_arith)) (hs.st (by omega_arith))
+    hF hd) fun v ⟨mv, kv, xv⟩ => ⟨mv, kv, xv⟩
 
 /-- A squaring of the last pass (`r15 = 0`, `r13 = v`): squaring `j = 4 − v`. -/
 theorem multLast_ok (hl : MrOk l) {t : State} {B H : Addr} {c k b y v j : Nat} {P : Bool}
@@ -793,18 +763,20 @@ theorem multLast_ok (hl : MrOk l) {t : State} {B H : Addr} {c k b y v j : Nat} {
   unfold mult
   refine WP.seq (isLast_ite (fun _ u₁ e₁ => ?_) (fun h => absurd h15 h))
   refine wp_assoc <| sqY_ok hl hE hy e₁ fun u₄ hE₄ hz K₄ h13₄ h15₄ x₄ f₄ hV₄ hF₄ => ?_
-  obtain cont : ∀ j', j' = j → ∀ w, Same u₄ w → WP isa (.block (afterLast l j')) w (fun x =>
+  refine WP.seq (WP.seq (WP.mono (isM1_ok hl hE₄ hz (Nat.mod_lt _ hc0)) fun u₀ ⟨hd₀, m₀, k₀, x₀⟩ => ?_))
+  obtain hE₀ : WEnv l B H c k b u₀ := hE₄.keep hl k₀ (by decide) (by decide) (by decide) m₀
+  obtain cont : ∀ j', j' = j → ∀ w, Same u₀ w → WP isa (.block (afterLast l j')) w (fun x =>
       WP isa (.block [.alu .sub .r13 (.imm 1)]) x fun v =>
         MOut l B H c k b t v (wSq c (decide (j < mrSig c)) (y, P))) := by
     intro j' hj' w e
     rw [hj']
-    refine WP.mono (afterLast_ok hl (P := P) (by omega_arith) (hE₄.same hl e) (hz.same e) (Nat.mod_lt _ hc0)
-      (by rw [e.2.1, hF₄]; exact hF)) fun x ⟨mx, kx, xx⟩ => ?_
+    refine WP.mono (afterLast_ok hl (y := y * y % c) (P := P) (by omega_arith) (hE₀.same hl e) ((e.gpr _).trans hd₀)
+      (by rw [e.2.1, m₀, hF₄]; exact hF)) fun x ⟨mx, kx, xx⟩ => ?_
     exact fin_ok hl (F := P || (decide (j < mrSig c) && decide (y * y % c = c - 1))) hE₄ hz (Nat.mod_lt _ hc0)
-      K₄ h13₄ x₄ f₄ hV₄ (by rw [mx, e.2.1])
-      ((e.1.trans kx).mono (by decide)) (by rw [xx, e.2.2])
-  refine WP.seq (isLast_ite (fun _ u₅ e₅ => ?_) (fun h => absurd (h15₄.trans h15) h))
-  obtain h13₅ : u₅.gpr .r13 = BitVec.ofNat 64 v := (e₅.gpr _).trans (h13₄.trans h13)
+      K₄ h13₄ x₄ f₄ hV₄ (by rw [mx, e.2.1, m₀])
+      (((k₀.trans e.1).trans kx).mono (by decide)) (by rw [xx, e.2.2, x₀])
+  refine isLast_ite (fun _ u₅ e₅ => ?_) (fun h => absurd (((k₀.gpr (by decide)).trans h15₄).trans h15) h)
+  obtain h13₅ : u₅.gpr .r13 = BitVec.ofNat 64 v := (e₅.gpr _).trans ((k₀.gpr (by decide)).trans (h13₄.trans h13))
   refine cmp13_ite (fun h u₆ e₆ => cont 1 ?_ u₆ (e₅.trans e₆))
     (fun h u₆ e₆ => cmp13_ite (fun h' u₇ e₇ => cont 2 ?_ u₇ ((e₅.trans e₆).trans e₇))
       (fun h' u₇ e₇ => cont 3 ?_ u₇ ((e₅.trans e₆).trans e₇)))

@@ -24,9 +24,9 @@ scanned, the MXCSR slots and the flag. Every number has limbs below `2⁵²` and
 `2 c`, so that `y ≡ ±1` is one of two limb-wise equalities with the
 constants.
 
-Before the vector code, in limbs: `K = 2^(104 S − 64 w) mod c` and `T_0` by
-doublings of `R mod c` (`aR1`), `c − T_0` and the sums; `T_1 = b R mod c`
-(`aXm`) times `K` makes `b R'`. The flag is a mask at `oF`, the words of `E` left
+Before the vector code, in limbs, by loops over them (`chain`, `rows`):
+`T_1 = b R'` by doublings of `b R mod c` (`aXm`) and `T_0` of `R mod c`
+(`aR1`), `c − T_0` and the sums. The flag is a mask at `oF`, the words of `E` left
 in `r15`, the windows left of a word in `r14` and the multiplications left
 of a window in `r13`. After the last word, one more pass of three
 squarings, each or'ing the flag with `y = −1` under the mask of `σ > j`
@@ -40,7 +40,7 @@ namespace VG.Impl.MillerRabin.X86_64.Ifma
 
 open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public VG.Impl.Rsa.X86_64
   VG.Impl.Rsa.X86_64.CrtIfma VG.Impl.RsaKeyGen.X86_64.Candidate
-open VG.Impl.Rsa.X86_64.PubIfma (arr base ld52 setOps ammCall)
+open VG.Impl.Rsa.X86_64.PubIfma (arr base setOps ammCall to52Call)
 
 variable (l : Lay)
 
@@ -62,41 +62,62 @@ def oMx : Nat := oV l + 8
 /-- The flag, a mask. -/
 def oF : Nat := oMx l + 8
 
-/-- The doublings of `R mod c` that make `T_0 = R' mod c`. -/
+/-- The doublings that multiply by `R'/R`, making `T_0 = R' mod c` of `R mod c`. -/
 def shifts : Nat := 52 * l.S - 64 * l.W
 
 /-! ## Numbers in limbs, before the vector code (`r12` holds `2⁵² − 1`) -/
 
+/-- `f` at each limb in turn: `r8` is the limb's place in the number at `rbx`,
+which steps a row of 32 bytes, and after `R` limbs (`r10`) to the next
+quadword of the first row, four times (`r9`). -/
+def chain (f : List Instr) : Prog isa :=
+  .seq (.block [.mov .r8 (.reg .rbx), .mov32 .r9 (.imm 4)])
+    (.loop (.seq (.block [.mov32 .r10 (.imm (BitVec.ofNat 32 l.R))])
+      (.seq (.loop (.block (f ++ ([.alu .add .r8 (.imm 32), .alu .sub .r10 (.imm 1)] : List Instr))) .ne)
+        (.block [.alu .sub .r8 (.imm (BitVec.ofNat 32 (l.NB - 8))), .alu .sub .r9 (.imm 1)]))) .ne)
+
+/-- `f` at each row of 32 bytes in turn, four limbs: `r8` is the row's place
+in the number at `rbx` (`r9` counting). -/
+def rows (f : List Instr) : Prog isa :=
+  .seq (.block [.mov .r8 (.reg .rbx), .mov32 .r9 (.imm (BitVec.ofNat 32 l.R))])
+    (.loop (.block (f ++ ([.alu .add .r8 (.imm 32), .alu .sub .r9 (.imm 1)] : List Instr))) .ne)
+
+/-- A limb of `addN`. -/
+def addL (o a b : Nat) : List Instr :=
+  [.alu .add .rdx (.mem (at_ .r8 a)), .alu .add .rdx (.mem (at_ .r8 b)),
+    .mov .rax (.reg .rdx), .alu .and .rax (.reg .r12), .store (at_ .r8 o) .rax, .shift .shr .rdx 52]
+
 /-- `[o] := [a] + [b]`, the carries propagated, through `rdx` and `rax`. -/
-def addN (o a b : Nat) : List Instr :=
-  .mov32 .rdx (.imm 0) :: (List.range l.L).flatMap fun j =>
-    [.alu .add .rdx (.mem (at_ .rbx (a + l.off j))), .alu .add .rdx (.mem (at_ .rbx (b + l.off j))),
-      .mov .rax (.reg .rdx), .alu .and .rax (.reg .r12), .store (at_ .rbx (o + l.off j)) .rax,
-      .shift .shr .rdx 52]
+def addN (o a b : Nat) : Prog isa := .seq (.block [.mov32 .rdx (.imm 0)]) (chain l (addL o a b))
+
+/-- A limb of `subN`. -/
+def subL (o a b : Nat) : List Instr :=
+  [.mov .rax (.mem (at_ .r8 a)), .alu .add .rax (.reg .r12), .alu .add .rax (.reg .rdx),
+    .alu .sub .rax (.mem (at_ .r8 b)), .mov .rdx (.reg .rax), .shift .shr .rdx 52,
+    .alu .and .rax (.reg .r12), .store (at_ .r8 o) .rax]
 
 /-- `[o] := [a] − [b] mod 2^(52 L)`, a limb `a_j + (2⁵² − 1) + n − b_j` at a
 time (`n` the carry, 1 for no borrow); `rdx` ends 1 if `[a] ≥ [b]`, else 0. -/
-def subN (o a b : Nat) : List Instr :=
-  .mov32 .rdx (.imm 1) :: (List.range l.L).flatMap fun j =>
-    [.mov .rax (.mem (at_ .rbx (a + l.off j))), .alu .add .rax (.reg .r12), .alu .add .rax (.reg .rdx),
-      .alu .sub .rax (.mem (at_ .rbx (b + l.off j))), .mov .rdx (.reg .rax), .shift .shr .rdx 52,
-      .alu .and .rax (.reg .r12), .store (at_ .rbx (o + l.off j)) .rax]
+def subN (o a b : Nat) : Prog isa := .seq (.block [.mov32 .rdx (.imm 1)]) (chain l (subL o a b))
+
+/-- Limb `i` of a row of `selN`. -/
+def selL (o t i : Nat) : List Instr :=
+  [.mov .rax (.mem (at_ .r8 (o + 8 * i))), .mov .rcx (.mem (at_ .r8 (t + 8 * i))),
+    .alu .xor .rcx (.reg .rax), .alu .and .rcx (.reg .rdx), .alu .xor .rax (.reg .rcx),
+    .store (at_ .r8 (o + 8 * i)) .rax]
 
 /-- `[o] := [t]` under the mask `rdx`, limb by limb. -/
-def selN (o t : Nat) : List Instr :=
-  (List.range l.L).flatMap fun j =>
-    [.mov .rax (.mem (at_ .rbx (o + l.off j))), .mov .rcx (.mem (at_ .rbx (t + l.off j))),
-      .alu .xor .rcx (.reg .rax), .alu .and .rcx (.reg .rdx), .alu .xor .rax (.reg .rcx),
-      .store (at_ .rbx (o + l.off j)) .rax]
+def selN (o t : Nat) : Prog isa := rows l ((List.range 4).flatMap (selL o t))
 
 /-- `[x] := 2 [x] mod c` (the modulus at 0), through `[tmp] := 2 [x]`. -/
-def dbl1 (x tmp : Nat) : List Instr :=
-  addN l tmp x x ++ subN l x tmp 0 ++ [.alu .cmp .rdx (.imm 1), .alu .sbb .rdx (.reg .rdx)] ++ selN l x tmp
+def dbl1 (x tmp : Nat) : Prog isa :=
+  .seq (addN l tmp x x) (.seq (subN l x tmp 0)
+    (.seq (.block [.alu .cmp .rdx (.imm 1), .alu .sbb .rdx (.reg .rdx)]) (selN l x tmp)))
 
 /-- `[x] := 2^n [x] mod c`, `n ≥ 1` (`r13` counting). -/
 def dbls (x tmp n : Nat) : Prog isa :=
   .seq (.block [.mov32 .r13 (.imm (BitVec.ofNat 32 n))])
-    (.loop (.block (dbl1 l x tmp ++ [.alu .sub .r13 (.imm 1)])) .ne)
+    (.loop (.seq (dbl1 l x tmp) (.block [.alu .sub .r13 (.imm 1)])) .ne)
 
 /-- The area's base, array `aT0` rounded up to a multiple of 64 bytes, and
 `2⁵² − 1` in `r12`. -/
@@ -104,25 +125,29 @@ def area : List Instr :=
   base l .rbx aT0 ++ ([.alu .add .rbx (.imm 63), .alu .and .rbx (.imm (BitVec.ofInt 32 (-64))),
     .movImm64 .r12 mask52] : List Instr)
 
+/-- `ld52`'s pointers: array `j` in `rsi`, the number at `o` in `r11`. -/
+def ldPtrs (j o : Nat) : List Instr :=
+  base l .rsi j ++ ([.mov .r11 (.reg .rbx), .alu .add .r11 (.imm (BitVec.ofNat 32 o))] : List Instr)
+
 /-- The numbers of the area before the vector code: the modulus and `k₀`,
-`b R mod c` (`aXm`) at `T_1`, `K` at `S`, `T_0`, `c − T_0` and the sums. -/
-def setup : List (Prog isa) :=
-  [.block (area l ++ ld52 l aN 0 ++
-      ([.mov .rax (.mem (hdr sMinv)), .alu .and .rax (.reg .r12)] : List Instr) ++
-      (List.range 4).map (fun i => .store (at_ .rbx (l.NB + 8 * i)) .rax) ++ ld52 l aXm (oT l 1) ++
-      ld52 l aR1 (oS l) ++ ld52 l aR1 (oT l 0)),
-    dbls l (oS l) (oY l) l.dbls, dbls l (oT l 0) (oY l) (shifts l),
-    .block (subN l (oM1 l) 0 (oT l 0) ++ addN l (oP1c l) (oT l 0) 0 ++ addN l (oM1c l) (oM1 l) 0)]
+`T_1`, `T_0`, `c − T_0` and the sums; `cv`
+the conversion into limbs (`to52`, or the call of it). -/
+def setup (cv : Prog isa := .block (to52 l)) : List (Prog isa) :=
+  [.block (area l ++ ldPtrs l aN 0), cv,
+    .block (([.mov .rax (.mem (hdr sMinv)), .alu .and .rax (.reg .r12)] : List Instr) ++
+      (List.range 4).map (fun i => .store (at_ .rbx (l.NB + 8 * i)) .rax) ++ ldPtrs l aXm (oT l 1)), cv,
+    .block (ldPtrs l aR1 (oT l 0)), cv,
+    dbls l (oT l 1) (oY l) (shifts l), dbls l (oT l 0) (oY l) (shifts l),
+    subN l (oM1 l) 0 (oT l 0), addN l (oP1c l) (oT l 0) 0, addN l (oM1c l) (oM1 l) 0]
 
 /-! ## The vector code (`rbx` the area) -/
 
-/-- The table, by one multiplication in a loop (`r13` counting from 3):
-`T_1 := T_1 K`, `T_2 := T_1 T_1`, `T_3 := T_2 T_1`. -/
+/-- The table, by one multiplication in a loop (`r13` counting from 2):
+`T_2 := T_1 T_1`, `T_3 := T_2 T_1`. -/
 def table (mul : Prog isa := ammMul l) : Prog isa :=
-  .seq (.block [.mov32 .r13 (.imm 3)])
-    (.loop (.seq (.seq (.block [.alu .cmp .r13 (.imm 3)]) (.ite .e (.block (setOps (oT l 1) (oT l 1) (oS l)))
-        (.seq (.block [.alu .cmp .r13 (.imm 2)]) (.ite .e (.block (setOps (oT l 2) (oT l 1) (oT l 1)))
-          (.block (setOps (oT l 3) (oT l 2) (oT l 1)))))))
+  .seq (.block [.mov32 .r13 (.imm 2)])
+    (.loop (.seq (.seq (.block [.alu .cmp .r13 (.imm 2)]) (.ite .e (.block (setOps (oT l 2) (oT l 1) (oT l 1)))
+          (.block (setOps (oT l 3) (oT l 2) (oT l 1)))))
       (.seq mul (.block [.alu .sub .r13 (.imm 1)]))) .ne)
 
 /-- `[o] := [a]`, a number, through `vreg 0`. -/
@@ -130,20 +155,25 @@ def copyN (o a : Nat) : List Instr :=
   (List.range l.R).flatMap fun k =>
     [.evLoad (vreg 0) (at_ .rbx (a + 32 * k)), .evStore (at_ .rbx (o + 32 * k)) (vreg 0)]
 
-/-- `rcx := −1` if `Y = [k]` limb by limb, else 0 (through `rax`). -/
-def eqN (k : Nat) : List Instr :=
-  .mov32 .rcx (.imm 0) :: (List.range l.L).flatMap (fun j =>
-    [.mov .rax (.mem (at_ .rbx (oY l + l.off j))), .alu .xor .rax (.mem (at_ .rbx (k + l.off j))),
-      .alu .or .rcx (.reg .rax)]) ++
-  [.alu .cmp .rcx (.imm 1), .alu .sbb .rcx (.reg .rcx)]
+/-- A row of `eq2`: what differs from `Y` in the row of each number. -/
+def eqRow (a b : Nat) : List Instr :=
+  [.evLoad (vreg 2) (at_ .r8 (oY l)), .evLoad (vreg 3) (at_ .r8 a), .eop (.vpternlogq (vreg 0) (vreg 2) (vreg 3) 0xF6),
+    .evLoad (vreg 3) (at_ .r8 b), .eop (.vpternlogq (vreg 1) (vreg 2) (vreg 3) 0xF6)]
+
+/-- `d := −1` if `Y = [a]` or `Y = [b]` limb by limb, else 0 (through `rax`). -/
+def eq2 (d : Reg) (a b : Nat) : Prog isa :=
+  .seq (.block [.eop (.bin .vpxorq (vreg 0) (vreg 0) (vreg 0)), .eop (.bin .vpxorq (vreg 1) (vreg 1) (vreg 1)),
+      .eop (.bin .vpxorq (vreg 4) (vreg 4) (vreg 4))])
+    (.seq (rows l (eqRow l a b))
+      (.block [.evCmpUq true d (vreg 0) (vreg 4), .evCmpUq true .rax (vreg 1) (vreg 4),
+        .alu .cmp d (.imm 1), .alu .sbb d (.reg d), .alu .cmp .rax (.imm 1), .alu .sbb .rax (.reg .rax),
+        .alu .or d (.reg .rax)]))
 
 /-- `rdx := −1` if `y ≡ −1` (`Y` is `c − T_0` or `c − T_0 + c`), else 0. -/
-def isM1 : List Instr :=
-  eqN l (oM1 l) ++ [.mov .rdx (.reg .rcx)] ++ eqN l (oM1c l) ++ [.alu .or .rdx (.reg .rcx)]
+def isM1 : Prog isa := eq2 l .rdx (oM1 l) (oM1c l)
 
-/-- `rdx := −1` if `y ≡ ±1`, else 0. -/
-def isPM1 : List Instr :=
-  isM1 l ++ eqN l (oT l 0) ++ [.alu .or .rdx (.reg .rcx)] ++ eqN l (oP1c l) ++ [.alu .or .rdx (.reg .rcx)]
+/-- After `isM1`: `rdx := −1` if `y ≡ ±1`, else 0. -/
+def orIs1 : Prog isa := .seq (eq2 l .rcx (oT l 0) (oP1c l)) (.block [.alu .or .rdx (.reg .rcx)])
 
 /-- `[S] := T_d`, `d` the window's digit (the top two bits of the word at
 `oV`): for each entry `j`, OR'ed in under the mask of `j = d` (one
@@ -160,21 +190,22 @@ def select : List Instr :=
       .eop (.vpternlogq (vreg k) (vreg (l.R + 1)) (vreg l.R) 0xF8)]) ++
   (List.range l.R).map (fun k => .evStore (at_ .rbx (oS l + 32 * k)) (vreg k))
 
-/-- After a window's multiplication by `T_d`: the flag `F := d ≠ 0 ? y ≡ ±1 : F`. -/
-def afterMul : List Instr :=
-  isPM1 l ++ [.mov .rcx (.mem (at_ .rbx (oF l))), .mov .rax (.mem (at_ .rbx (oV l))), .shift .shr .rax 62,
+/-- After a window's multiplication by `T_d` and `isM1`: the flag
+`F := d ≠ 0 ? y ≡ ±1 : F`. -/
+def afterMul : Prog isa :=
+  .seq (orIs1 l) (.block [.mov .rcx (.mem (at_ .rbx (oF l))), .mov .rax (.mem (at_ .rbx (oV l))), .shift .shr .rax 62,
     .alu .cmp .rax (.imm 1), .alu .sbb .rax (.reg .rax), .alu .and .rcx (.reg .rax),
     .alu .xor .rax (.imm (BitVec.ofInt 32 (-1))), .alu .and .rdx (.reg .rax), .alu .or .rcx (.reg .rdx),
-    .store (at_ .rbx (oF l)) .rcx]
+    .store (at_ .rbx (oF l)) .rcx])
 
-/-- After a squaring of a window: `F |= y ≡ −1`. -/
+/-- After a squaring of a window and `isM1`: `F |= y ≡ −1`. -/
 def afterSq : List Instr :=
-  isM1 l ++ [.mov .rcx (.mem (at_ .rbx (oF l))), .alu .or .rcx (.reg .rdx), .store (at_ .rbx (oF l)) .rcx]
+  [.mov .rcx (.mem (at_ .rbx (oF l))), .alu .or .rcx (.reg .rdx), .store (at_ .rbx (oF l)) .rcx]
 
-/-- After squaring `j` of the last three: `F |= y ≡ −1` under the mask of
+/-- After squaring `j` of the last three and `isM1`: `F |= y ≡ −1` under the mask of
 `σ > j` (from the word after `E`'s, as `Round.mrLast`). -/
 def afterLast (j : Nat) : List Instr :=
-  isM1 l ++ [.movImm64 .rax (sigK j), .alu .and .rax (.mem { base := .rdi, disp := ((arr l aE + 8 * l.W : Nat) : Int) }),
+  [.movImm64 .rax (sigK j), .alu .and .rax (.mem { base := .rdi, disp := ((arr l aE + 8 * l.W : Nat) : Int) }),
     .alu .cmp .rax (.imm 1), .alu .sbb .rax (.reg .rax), .alu .xor .rax (.imm (BitVec.ofInt 32 (-1))),
     .alu .and .rdx (.reg .rax), .mov .rcx (.mem (at_ .rbx (oF l))), .alu .or .rcx (.reg .rdx),
     .store (at_ .rbx (oF l)) .rcx]
@@ -184,17 +215,17 @@ words of `E` left). -/
 def isLast : List Instr := [.alu .test .r15 (.reg .r15)]
 
 /-- A multiplication of a window (`r13` of them left): `S := T_d` and
-`Y := Y S` for the last of a window's three, `Y := Y Y` otherwise; then the
-flag. -/
+`Y := Y S` for the last of a window's three, `Y := Y Y` otherwise; then
+`isM1` and the flag. -/
 def mult (mul : Prog isa := ammMul l) : Prog isa :=
   .seq (.seq (.block isLast) (.ite .e (.block (setOps (oY l) (oY l) (oY l)))
       (.seq (.block [.alu .cmp .r13 (.imm 1)]) (.ite .e (.block (select l ++ setOps (oY l) (oY l) (oS l)))
         (.block (setOps (oY l) (oY l) (oY l)))))))
     (.seq mul
-      (.seq (.seq (.block isLast) (.ite .e
+      (.seq (.seq (isM1 l) (.seq (.block isLast) (.ite .e
           (.seq (.block [.alu .cmp .r13 (.imm 3)]) (.ite .e (.block (afterLast l 1))
             (.seq (.block [.alu .cmp .r13 (.imm 2)]) (.ite .e (.block (afterLast l 2)) (.block (afterLast l 3))))))
-          (.seq (.block [.alu .cmp .r13 (.imm 1)]) (.ite .e (.block (afterMul l)) (.block (afterSq l))))))
+          (.seq (.block [.alu .cmp .r13 (.imm 1)]) (.ite .e (afterMul l) (.block (afterSq l)))))))
         (.block [.alu .sub .r13 (.imm 1)])))
 
 /-- A window: three multiplications; then the next digit. -/
@@ -238,8 +269,9 @@ def finish : List Instr :=
     .mov .r13 (.mem { base := .rsp, disp := 16 }), .mov .r12 (.mem { base := .rsp, disp := 24 }),
     .mov .rbp (.mem { base := .rsp, disp := 32 }), .mov .rbx (.mem { base := .rsp, disp := 40 })]
 
-/-- The frame's body: its multiplications are calls of `ammCall`'s function. -/
-def bodyC : Prog isa := seqs (setup l ++ [vec l (ammCall l), .block (finish l)])
+/-- The frame's body: its multiplications and conversions into limbs are
+calls of `ammCall`'s and `to52Call`'s functions. -/
+def bodyC : Prog isa := seqs (setup l (to52Call l) ++ [vec l (ammCall l), .block (finish l)])
 
 /-- The round of a layout, in a frame of the six callee-saved registers. -/
 def ifma : Prog isa :=

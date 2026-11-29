@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.ZCore
 import VerifiedGarbage.Proof.Bignum.Math
 import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.Win
 import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.ESym
+import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.CarryNormalize
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Bignum.X86_64.Loop
@@ -218,7 +219,8 @@ theorem MrOk.ends (hl : MrOk l) : (∀ j < 4, oT l j + l.NB ≤ size l) ∧ oS l
 
 section Sel
 
-open VG.Proof.Bignum.X86_64.Ifma (qv vi vi_vreg vreg_vi vi_inj SRel sstep_ok ESym T T.eval)
+open VG.Proof.Poly1305.X86_64.Avx2 (qword256_eq qword_or)
+open VG.Proof.Bignum.X86_64.Ifma (qv qv_setVy qword_lane256 lane_app0 lane_app1 vi vi_vreg vreg_vi vi_inj SRel sstep_ok ESym T T.eval)
 open VG.Proof.Bignum.X86_64.AmmSym (Ctx Keeps G G.eval baseOff selMask selMask_and zero_or64 or_zero64)
 
 private theorem vreg_inj {r k : Nat} (hr : r < 32) (hk : k < 32) : vreg r = vreg k ↔ r = k :=
@@ -416,6 +418,242 @@ private theorem entries_ok (hl : MrOk l) {B : Addr} {v : Nat} (hv : v < 4) :
       · simp [h', show v < J + 1 by omega_using [h']]
       · simp [h', show ¬ v < J + 1 by omega_using [e, h']]
 
+/-- A load of a row, from `r8`. -/
+private theorem load8_ok {s : State} {B : Addr} {Z o x : Nat} {d : VReg} (h8 : s.gpr .r8 = off B x)
+    (hs : Scr s B Z) (hZ : x + o + 32 ≤ Z) :
+    ∃ t, exec (.evLoad d (at_ .r8 o)) s = some t ∧
+      (∀ r q, q < 4 → qv t r q = if r = d then s.mem.readW (off B (x + o + 8 * q)) 64 else qv s r q) ∧
+      Keeps s t := by
+  obtain hc : Ctx (fun b => if b = .r8 then o + 32 else 0) s := fun b d' n hn hdn => by
+    by_cases e : b = .r8
+    · subst e
+      simp only [ite_true] at hdn
+      obtain ⟨R, h, c⟩ := hs.region (d := x + d') (n := n) (by omega_using [hdn, hZ]) hn
+      refine ⟨R, List.mem_append_right _ h, ?_⟩
+      rw [h8]
+      rw [show off B x + BitVec.ofNat 64 d' = off B (x + d') from off_off B x d']
+      exact c
+    · simp only [e, ite_false] at hdn; omega
+  obtain ⟨t, hx, h⟩ := sstep_ok hc (SRel.init s) (i := .evLoad d (at_ .r8 o)) (σ' := ESym.init.set d (.ld .r8 o)) (by
+    simp only [ESym.step, baseOff_at, Option.bind_some, ite_true, ne_eq, reduceCtorEq, not_false_eq_true,
+      true_and, Nat.le_refl])
+  refine ⟨t, hx, fun r q hq => ?_, srel_keeps h⟩
+  rw [h.reg r q hq]
+  simp only [ESym.set, ESym.init, Bool.cond_eq_ite, Nat.beq_eq, vi_inj]
+  split
+  · simp only [T.eval, h8, off_off, Nat.add_assoc]
+  · simp only [T.eval, vreg_vi]
+
+/-- `vpternlogq` with `0xF6`: `a ||| (b ^^^ c)`. -/
+private theorem ternlogF6 (a b c : BitVec 128) : ternlog a b c 0xF6 = a ||| (b ^^^ c) := by
+  simp only [ternlog, List.range, List.range.loop, List.foldl, show (0xF6 : BitVec 8).getLsbD 0 = false from rfl,
+    show (0xF6 : BitVec 8).getLsbD 1 = true from rfl, show (0xF6 : BitVec 8).getLsbD 2 = true from rfl,
+    show (0xF6 : BitVec 8).getLsbD 3 = false from rfl, show (0xF6 : BitVec 8).getLsbD 4 = true from rfl,
+    show (0xF6 : BitVec 8).getLsbD 5 = true from rfl, show (0xF6 : BitVec 8).getLsbD 6 = true from rfl,
+    show (0xF6 : BitVec 8).getLsbD 7 = true from rfl, Nat.testBit, Nat.reduceShiftRight, Nat.reduceAnd,
+    Nat.reduceBNe, Bool.false_eq_true, ↓reduceIte]
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  simp only [BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_xor, BitVec.getLsbD_not,
+    show (0 : BitVec 128).getLsbD j = false from BitVec.getLsbD_zero, hj, decide_true, Bool.true_and]
+  generalize a.getLsbD j = x; generalize b.getLsbD j = y; generalize c.getLsbD j = z
+  revert x y z; decide
+
+private theorem qword_xor (x y : BitVec 128) (i : Nat) : qword (x ^^^ y) i = qword x i ^^^ qword y i := by
+  simp only [qword, BitVec.extractLsb'_xor]
+
+private theorem qword256_ternF6 (dv av bv : BitVec 256) {k : Nat} (hk : k < 4) :
+    qword256 (ternlog (lane256 dv 1) (lane256 av 1) (lane256 bv 1) 0xF6 ++
+      ternlog (lane256 dv 0) (lane256 av 0) (lane256 bv 0) 0xF6) k =
+      qword256 dv k ||| (qword256 av k ^^^ qword256 bv k) := by
+  rw [qword256_eq, ← qword_lane256 dv, ← qword_lane256 av, ← qword_lane256 bv]
+  simp only [lane256]
+  rcases VG.X86_64.cases4 hk with rfl | rfl | rfl | rfl <;>
+    simp only [Nat.reduceDiv, Nat.reduceMul, Nat.reduceMod, lane_app0, lane_app1, ternlogF6, qword_or, qword_xor]
+
+/-- `d |= a ^ b`. -/
+private theorem diff_ok (d a b : VReg) (s : State) :
+    ∃ t, exec (.eop (.vpternlogq d a b 0xF6)) s = some t ∧
+      (∀ r q, q < 4 → qv t r q = if r = d then qv s d q ||| (qv s a q ^^^ qv s b q) else qv s r q) ∧
+      Keeps s t := by
+  refine ⟨_, rfl, fun r q hq => ?_, ?_⟩
+  · simp only [EOp.exec]
+    rw [qv_setVy]
+    split
+    · exact qword256_ternF6 _ _ _ hq
+    · rfl
+  · cases d <;> exact ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+private theorem eqRow_ok {s : State} {B : Addr} {Z x a b : Nat} (h8 : s.gpr .r8 = off B x) (hs : Scr s B Z)
+    (hy : x + oY l + 32 ≤ Z) (ha : x + a + 32 ≤ Z) (hb : x + b + 32 ≤ Z) :
+    WP isa (.block (eqRow l a b)) s fun t =>
+      (∀ q < 4, qv t (vreg 0) q = qv s (vreg 0) q |||
+        (s.mem.readW (off B (x + oY l + 8 * q)) 64 ^^^ s.mem.readW (off B (x + a + 8 * q)) 64)) ∧
+      (∀ q < 4, qv t (vreg 1) q = qv s (vreg 1) q |||
+        (s.mem.readW (off B (x + oY l + 8 * q)) 64 ^^^ s.mem.readW (off B (x + b + 8 * q)) 64)) ∧
+      (∀ q < 4, qv t (vreg 4) q = qv s (vreg 4) q) ∧ Keeps s t := by
+  obtain ⟨t₁, x₁, v₁, k₁⟩ := load8_ok (d := vreg 2) h8 hs hy
+  obtain ⟨t₂, x₂, v₂, k₂⟩ := load8_ok (d := vreg 3) ((k₁.gpr _ (by decide)).trans h8) (hs.congr k₁.wr) ha
+  obtain ⟨t₃, x₃, v₃, k₃⟩ := diff_ok (vreg 0) (vreg 2) (vreg 3) t₂
+  obtain k₁₃ := keeps_trans (keeps_trans k₁ k₂) k₃
+  obtain ⟨t₄, x₄, v₄, k₄⟩ := load8_ok (d := vreg 3) ((k₁₃.gpr _ (by decide)).trans h8) (hs.congr k₁₃.wr) hb
+  obtain ⟨t₅, x₅, v₅, k₅⟩ := diff_ok (vreg 1) (vreg 2) (vreg 3) t₄
+  unfold eqRow
+  rw [WP.block_cons_iff]; refine ⟨t₁, x₁, ?_⟩
+  rw [WP.block_cons_iff]; refine ⟨t₂, x₂, ?_⟩
+  rw [WP.block_cons_iff]; refine ⟨t₃, x₃, ?_⟩
+  rw [WP.block_cons_iff]; refine ⟨t₄, x₄, ?_⟩
+  rw [WP.block_cons_iff]; refine ⟨t₅, x₅, WP.block_nil ⟨fun q hq => ?_, fun q hq => ?_, fun q hq => ?_,
+    keeps_trans (keeps_trans k₁₃ k₄) k₅⟩⟩
+  · simp only [v₅ _ q hq, v₄ _ q hq, v₃ _ q hq, v₂ _ q hq, v₁ _ q hq, k₁.mem, vreg, reduceCtorEq, VReg.lo.injEq, ite_true, ite_false]
+  · simp only [v₅ _ q hq, v₄ _ q hq, v₃ _ q hq, v₂ _ q hq, v₁ _ q hq, k₁₃.mem, vreg, reduceCtorEq, VReg.lo.injEq, ite_true, ite_false]
+  · simp only [v₅ _ q hq, v₄ _ q hq, v₃ _ q hq, v₂ _ q hq, v₁ _ q hq, vreg, reduceCtorEq, VReg.lo.injEq, ite_true, ite_false]
+
+/-- The mask of quadwords above 0 is 0 if they are all 0. -/
+private theorem gtMask_zero {a b : BitVec 256} (hb : ∀ q < 4, qword256 b q = 0) :
+    (cmpUqMask true a b).setWidth 64 = 0#64 ↔ ∀ q < 4, qword256 a q = 0#64 := by
+  obtain hs := VG.Proof.Bignum.X86_64.Ifma.cmpUqMask_small true a b
+  obtain hbit : ∀ q < 4, (cmpUqMask true a b).getLsbD q = decide (qword256 a q ≠ 0#64) := fun q hq => by
+    rw [VG.Proof.Bignum.X86_64.Ifma.cmpUqMask_bit _ _ _ hq, hb q hq]
+    refine decide_eq_decide.mpr ⟨fun h e => ?_, fun h => ?_⟩
+    · rw [e] at h; exact Nat.lt_irrefl _ h
+    · exact Nat.pos_of_ne_zero fun e => h (BitVec.eq_of_toNat_eq e)
+  constructor
+  · intro h q hq
+    have e : cmpUqMask true a b = 0#32 := by
+      have := congrArg BitVec.toNat h
+      rw [BitVec.toNat_setWidth, Nat.mod_eq_of_lt (by omega_using [hs])] at this
+      exact BitVec.eq_of_toNat_eq this
+    have hq' := hbit q hq
+    rw [e, BitVec.getLsbD_zero] at hq'
+    exact Classical.byContradiction fun hn => by rw [decide_eq_true hn] at hq'; cases hq'
+  · intro h
+    have e : cmpUqMask true a b = 0#32 := by
+      apply BitVec.eq_of_getLsbD_eq
+      intro i hi
+      rw [BitVec.getLsbD_zero]
+      by_cases hi4 : i < 4
+      · rw [hbit i hi4, decide_eq_false (fun hn => hn (h i hi4))]
+      · rw [BitVec.getLsbD, Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hs
+          (Nat.pow_le_pow_right (n := 2) (by decide) (by omega_using [hi4] : 4 ≤ i)))]
+    rw [e]; rfl
+
+private theorem keeps_keep {s t : State} (h : Keeps s t) : VG.Proof.MlKem.X86_64.Keep [.rax] s t :=
+  ⟨fun r hr => h.gpr r (by simpa using hr), h.rd, h.wr⟩
+
+private theorem all_succ_iff {P : Nat → Prop} {n : Nat} : ((∀ k < n, P k) ∧ P n) ↔ ∀ k < n + 1, P k := by
+  constructor
+  · rintro ⟨h, h'⟩ k hk
+    rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hk) with hk | rfl
+    · exact h k hk
+    · exact h'
+  · exact fun h => ⟨fun k hk => h k (Nat.lt_succ_of_lt hk), h n (Nat.lt_succ_self n)⟩
+
+private theorem mask_or2 (p q : Bool) : mask p ||| mask q = mask (p || q) := by
+  cases p <;> cases q <;> decide
+
+/-- The mask of `d = 0 ∨ rax = 0`. -/
+private theorem cmp2_ok {s : State} {d : Reg} (hd : d = .rdx ∨ d = .rcx) :
+    WP isa (.block [.alu .cmp d (.imm 1), .alu .sbb d (.reg d), .alu .cmp .rax (.imm 1), .alu .sbb .rax (.reg .rax),
+        .alu .or d (.reg .rax)]) s fun t =>
+      t.gpr d = mask (decide (s.gpr d = 0#64) || decide (s.gpr .rax = 0#64)) ∧
+      VG.Proof.MlKem.X86_64.Keep [.rax, d] s t ∧ t.mem = s.mem ∧ t.mxcsr = s.mxcsr := by
+  rcases hd with rfl | rfl
+  · refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rax, .rdx] (Q := fun t =>
+      t.gpr .rdx = mask (decide (s.gpr .rdx = 0#64) || decide (s.gpr .rax = 0#64)) ∧ t.mem = s.mem ∧
+        t.mxcsr = s.mxcsr) ?_ rfl) fun t ⟨⟨c, m, x⟩, k⟩ => ⟨c, k, m, x⟩
+    xrun
+    rw [decide_eq_decide.2 (lt1_iff _), decide_eq_decide.2 (lt1_iff _), ← mask_or2]
+    exact ⟨rfl, rfl⟩
+  · refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rax, .rcx] (Q := fun t =>
+      t.gpr .rcx = mask (decide (s.gpr .rcx = 0#64) || decide (s.gpr .rax = 0#64)) ∧ t.mem = s.mem ∧
+        t.mxcsr = s.mxcsr) ?_ rfl) fun t ⟨⟨c, m, x⟩, k⟩ => ⟨c, k, m, x⟩
+    xrun
+    rw [decide_eq_decide.2 (lt1_iff _), decide_eq_decide.2 (lt1_iff _), ← mask_or2]
+    exact ⟨rfl, rfl⟩
+
+/-- `d := mask (Y = [a] ∨ Y = [b])`, limb by limb. -/
+theorem eq2_ok (hl : MrOk l) {s : State} {B : Addr} {d : Reg} {a b : Nat} (hd : d = .rdx ∨ d = .rcx)
+    (hB : s.gpr .rbx = B) (hs : Scr s B (size l)) (hy : oY l + l.NB ≤ size l) (ha : a + l.NB ≤ size l)
+    (hb : b + l.NB ≤ size l) :
+    WP isa (eq2 l d a b) s fun t =>
+      t.gpr d = mask (decide (∀ j < l.L, limb l s.mem B (oY l) j = limb l s.mem B a j) ||
+        decide (∀ j < l.L, limb l s.mem B (oY l) j = limb l s.mem B b j)) ∧
+      t.mem = s.mem ∧ VG.Proof.MlKem.X86_64.Keep [.rax, d, .r8, .r9, .r10] s t ∧ t.mxcsr = s.mxcsr := by
+  obtain ⟨hR, hR'⟩ := hl.rows
+  have hNB : l.NB = 32 * l.R := rfl
+  have hL : l.L = l.R * 4 := Nat.mul_comm ..
+  let E : Nat → Nat → Nat → Prop := fun o n q =>
+    ∀ k < n, s.mem.readW (off B (32 * k + oY l + 8 * q)) 64 = s.mem.readW (off B (32 * k + o + 8 * q)) 64
+  let I : Nat → State → Prop := fun n t =>
+    (∀ q < 4, (qv t (vreg 0) q = 0#64 ↔ E a n q)) ∧ (∀ q < 4, (qv t (vreg 1) q = 0#64 ↔ E b n q)) ∧
+    (∀ q < 4, qv t (vreg 4) q = 0#64) ∧ t.mem = s.mem ∧ t.mxcsr = s.mxcsr ∧
+    VG.Proof.MlKem.X86_64.Keep [.rax, .r8, .r9, .r10] s t
+  obtain hE : ∀ o, ((∀ q < 4, E o l.R q) ↔ ∀ j < l.L, limb l s.mem B (oY l) j = limb l s.mem B o j) := fun o => by
+    constructor
+    · intro h j hj
+      rw [hL] at hj
+      have h' := h (j / l.R) (Nat.div_lt_of_lt_mul hj) (j % l.R) (Nat.mod_lt j hR)
+      have eo : ∀ o, 32 * (j % l.R) + o + 8 * (j / l.R) = o + l.off j := fun o => by
+        unfold VG.Impl.Rsa.X86_64.CrtIfma.Lay.off; omega_using []
+      rw [eo, eo] at h'
+      exact congrArg BitVec.toNat h'
+    · intro h q hq k hk
+      have h' := BitVec.eq_of_toNat_eq (h (l.R * q + k) (limb_lt hk hq))
+      have eo : ∀ o, o + l.off (l.R * q + k) = 32 * k + o + 8 * q := fun o => by
+        rw [off_chain hk rfl]; omega_using []
+      rw [eo, eo] at h'
+      exact h'
+  unfold eq2
+  obtain ⟨t₁, x₁, v₁, k₁⟩ := vz_ok (vreg 0) s
+  obtain ⟨t₂, x₂, v₂, k₂⟩ := vz_ok (vreg 1) t₁
+  obtain ⟨t₃, x₃, v₃, k₃⟩ := vz_ok (vreg 4) t₂
+  obtain k₁₃ := keeps_trans (keeps_trans k₁ k₂) k₃
+  refine WP.seq (WP.block_cons_iff.2 ⟨t₁, x₁, WP.block_cons_iff.2 ⟨t₂, x₂, WP.block_cons_iff.2 ⟨t₃, x₃, WP.block_nil ?_⟩⟩⟩)
+  refine WP.seq (WP.mono (rows_ok (I := I) ⟨hR, by omega_using [hR']⟩ ((k₁₃.gpr _ (by decide)).trans hB) ?ctl ?step ?init)
+    fun t ⟨h0, h1, h4, hm, hx, k⟩ => ?fin)
+  case init =>
+    refine ⟨fun q hq => ?_, fun q hq => ?_, fun q hq => ?_, k₁₃.mem, k₁₃.mxcsr,
+      (keeps_keep k₁₃).mono (by decide)⟩
+    · simp only [v₃ _ q hq, v₂ _ q hq, v₁ _ q hq, vreg, reduceCtorEq, VReg.lo.injEq, ite_true, ite_false]
+      exact ⟨fun _ k hk => absurd hk (Nat.not_lt_zero _), fun _ => rfl⟩
+    · simp only [v₃ _ q hq, v₂ _ q hq, v₁ _ q hq, vreg, reduceCtorEq, VReg.lo.injEq, ite_true, ite_false]
+      exact ⟨fun _ k hk => absurd hk (Nat.not_lt_zero _), fun _ => rfl⟩
+    · simp only [v₃ _ q hq, vreg, ite_true]; rfl
+  case ctl =>
+    intro n t u ⟨h0, h1, h4, hm, hx, k⟩ ⟨k', m', x', vx, vy, vh⟩
+    obtain e : ∀ r q, qv u r q = qv t r q := fun r q => qv_eq vx vy vh r q
+    exact ⟨fun q hq => by rw [e]; exact h0 q hq, fun q hq => by rw [e]; exact h1 q hq,
+      fun q hq => by rw [e]; exact h4 q hq, m'.trans hm, x'.trans hx, (k.trans k').mono (by decide)⟩
+  case step =>
+    intro n hn t ⟨h0, h1, h4, hm, hx, k⟩ h8
+    refine WP.mono (eqRow_ok (l := l) (x := 32 * n) (a := a) (b := b) h8 (hs.congr k.2.2)
+      (by omega_using [hy, hNB, hn]) (by omega_using [ha, hNB, hn]) (by omega_using [hb, hNB, hn]))
+      fun u ⟨u0, u1, u4, ku⟩ => ⟨⟨fun q hq => ?_, fun q hq => ?_, fun q hq => (u4 q hq).trans (h4 q hq), ku.mem.trans hm,
+        ku.mxcsr.trans hx, (k.trans (keeps_keep ku)).mono (by decide)⟩, ku.gpr _ (by decide), ku.gpr _ (by decide)⟩
+    · rw [u0 q hq, BitVec.or_eq_zero_iff, BitVec.xor_eq_zero_iff, h0 q hq, hm]
+      exact all_succ_iff
+    · rw [u1 q hq, BitVec.or_eq_zero_iff, BitVec.xor_eq_zero_iff, h1 q hq, hm]
+      exact all_succ_iff
+  case fin =>
+    obtain hM : ∀ r : VReg, ∀ o, (∀ q < 4, (qv t r q = 0#64 ↔ E o l.R q)) →
+        ((cmpUqMask true (t.vy r) (t.vy (vreg 4))).setWidth 64 = 0#64 ↔
+          ∀ j < l.L, limb l s.mem B (oY l) j = limb l s.mem B o j) := fun r o h => by
+      rw [gtMask_zero (fun q hq => h4 q hq), ← hE]
+      exact ⟨fun h' q hq => (h q hq).mp (h' q hq), fun h' q hq => (h q hq).mpr (h' q hq)⟩
+    refine WP.block_cons_iff.2 ⟨_, rfl, WP.block_cons_iff.2 ⟨_, rfl, ?_⟩⟩
+    refine WP.mono (cmp2_ok (d := d) hd) fun u ⟨hu, ku, mu, xu⟩ => ⟨?_, mu.trans hm, ?_, xu.trans hx⟩
+    · rw [hu]
+      have hne : d ≠ .rax := by rcases hd with rfl | rfl <;> decide
+      rw [State.setReg32, RegUpd.gpr_setReg_of_ne _ _ hne, State.setReg32, RegUpd.gpr_setReg_self, RegUpd.gpr_setReg_self]
+      have hv : ((t.setReg d ((cmpUqMask true (t.vy (vreg 0)) (t.vy (vreg 4))).setWidth 64)).vy (vreg 1)) = t.vy (vreg 1) ∧
+        ((t.setReg d ((cmpUqMask true (t.vy (vreg 0)) (t.vy (vreg 4))).setWidth 64)).vy (vreg 4)) = t.vy (vreg 4) := ⟨rfl, rfl⟩
+      rw [hv.1, hv.2, decide_eq_decide.mpr (hM _ _ h0), decide_eq_decide.mpr (hM _ _ h1)]
+    · refine ⟨fun r hr => ?_, ku.2.1.trans k.2.1, ku.2.2.trans k.2.2⟩
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      rw [ku.gpr (by simp [hr.1, hr.2.1]), State.setReg32, RegUpd.gpr_setReg_of_ne _ _ hr.1, State.setReg32,
+        RegUpd.gpr_setReg_of_ne _ _ hr.2.1]
+      exact k.gpr (by simp [hr.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2])
+
 end Sel
 
 /-- `[S] := T_d`, `d` the top two bits of the word at `oV`. -/
@@ -513,7 +751,6 @@ structure Pre (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) (m : Mem) (B : Addr) (c k bR 
   mod : Mod l m B c k
   t0 : Canon l m B (oT l 0) ∧ val52 l m B (oT l 0) = 2 ^ (52 * l.S) % c
   t1 : Canon l m B (oT l 1) ∧ val52 l m B (oT l 1) = bR
-  kk : Canon l m B (oS l) ∧ val52 l m B (oS l) = 2 ^ (104 * l.S - 64 * l.W) % c
   m1 : Canon l m B (oM1 l) ∧ val52 l m B (oM1 l) = c - 2 ^ (52 * l.S) % c
   p1c : Canon l m B (oP1c l) ∧ val52 l m B (oP1c l) = 2 ^ (52 * l.S) % c + c
   m1c : Canon l m B (oM1c l) ∧ val52 l m B (oM1c l) = c - 2 ^ (52 * l.S) % c + c
@@ -558,7 +795,7 @@ private theorem mod_out (hl : MrOk l) {m m' : Mem} {B : Addr} {M k o n : Nat} (h
   · rw [f.word (by simp only [Lay.oK0]; omega_using [ho, ht]) (by simp only [Lay.oK0]; omega_using [ho, hn, ht])]; exact h.k0 t ht
 
 /-- `sub r13, 1`. -/
-private theorem tdec_ok {t : State} {n : Nat} (hn : 1 ≤ n) (hn3 : n ≤ 3) (h13 : t.gpr .r13 = BitVec.ofNat 64 n) :
+private theorem tdec_ok {t : State} {n : Nat} (hn : 1 ≤ n) (hn3 : n ≤ 2) (h13 : t.gpr .r13 = BitVec.ofNat 64 n) :
     WP isa (.block [.alu .sub .r13 (.imm 1)]) t fun t' =>
       t'.gpr .r13 = BitVec.ofNat 64 (n - 1) ∧ t'.zf = some (decide (n - 1 = 0)) ∧
       VG.Proof.MlKem.X86_64.Keep [.r13] t t' ∧ t'.mem = t.mem ∧ t'.mxcsr = t.mxcsr := by
@@ -584,67 +821,52 @@ private structure TInv (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) (s : State) (B : Add
   wr : t.wr = s.wr
   mx : t.mxcsr = s.mxcsr
   frame : Outside B (oT l 1) (3 * l.NB) s.mem t.mem
-  t1 : n = 3 → ∀ j < l.L, limb l t.mem B (oT l 1) j = limb l s.mem B (oT l 1) j
   r1 : n ≤ 2 → Rep l t.mem B c (oT l 1) b
   r2 : n ≤ 1 → Rep l t.mem B c (oT l 2) (b * b)
   r3 : n = 0 → Rep l t.mem B c (oT l 3) (b * b * b)
 
-/-- The operands of multiplication `n`. -/
-private def tO (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) (n : Nat) : Nat :=
-  if n = 3 then oT l 1 else if n = 2 then oT l 2 else oT l 3
-private def tA (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) (n : Nat) : Nat :=
-  if n = 3 then oT l 1 else if n = 2 then oT l 1 else oT l 2
-private def tB (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) (n : Nat) : Nat := if n = 3 then oS l else oT l 1
+/-- The operands of multiplication `n`: the second is `T_1`. -/
+private def tO (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) (n : Nat) : Nat := if n = 2 then oT l 2 else oT l 3
+private def tA (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) (n : Nat) : Nat := if n = 2 then oT l 1 else oT l 2
 
 /-- The choice of the operands. -/
 private theorem tsel_ok (hl : MrOk l) {t : State} {B : Addr} {n : Nat} (hB : t.gpr .rbx = B)
-    (h13 : t.gpr .r13 = BitVec.ofNat 64 n) (hn : n ≤ 3) :
-    WP isa (.seq (.block [.alu .cmp .r13 (.imm 3)]) (.ite .e (.block (setOps (oT l 1) (oT l 1) (oS l)))
-        (.seq (.block [.alu .cmp .r13 (.imm 2)]) (.ite .e (.block (setOps (oT l 2) (oT l 1) (oT l 1)))
-          (.block (setOps (oT l 3) (oT l 2) (oT l 1))))))) t fun u =>
-      u.gpr .r8 = off B (tA l n) ∧ u.gpr .r9 = off B (tB l n) ∧ u.gpr .r11 = off B (tO l n) ∧
+    (h13 : t.gpr .r13 = BitVec.ofNat 64 n) (hn : n ≤ 2) :
+    WP isa (.seq (.block [.alu .cmp .r13 (.imm 2)]) (.ite .e (.block (setOps (oT l 2) (oT l 1) (oT l 1)))
+          (.block (setOps (oT l 3) (oT l 2) (oT l 1))))) t fun u =>
+      u.gpr .r8 = off B (tA l n) ∧ u.gpr .r9 = off B (oT l 1) ∧ u.gpr .r11 = off B (tO l n) ∧
       VG.Proof.MlKem.X86_64.Keep [.r8, .r9, .r11] t u ∧ u.mem = t.mem ∧ u.mxcsr = t.mxcsr := by
   obtain ⟨-, hsz, -⟩ := MrOk.offs hl
-  obtain ⟨hT, hS, -⟩ := MrOk.ends hl
+  obtain ⟨hT, -, -⟩ := MrOk.ends hl
   obtain b1 := hT 1 (by decide)
   obtain b2 := hT 2 (by decide)
   obtain b3 := hT 3 (by decide)
-  refine WP.seq (WP.mono (VG.Proof.Bignum.X86_64.Ifma.Pub.cmp_ok (c := n) (n := 3) (by omega_using [hn]) (by decide) h13)
-    fun t₁ ⟨z₁, g₁, rd₁, wr₁, m₁, x₁⟩ => ?_)
-  obtain hB₁ : t₁.gpr .rbx = B := by rw [g₁]; exact hB
-  obtain fin : ∀ o a b', o = tO l n → a = tA l n → b' = tB l n → ∀ t' : State, t'.gpr .rbx = B →
+  obtain fin : ∀ o a b', o = tO l n → a = tA l n → b' = oT l 1 → ∀ t' : State, t'.gpr .rbx = B →
       t'.gpr = t.gpr → t'.rd = t.rd → t'.wr = t.wr → t'.mem = t.mem → t'.mxcsr = t.mxcsr →
       o < 2 ^ 31 → a < 2 ^ 31 → b' < 2 ^ 31 →
       WP isa (.block (setOps o a b')) t' fun u =>
-        u.gpr .r8 = off B (tA l n) ∧ u.gpr .r9 = off B (tB l n) ∧ u.gpr .r11 = off B (tO l n) ∧
+        u.gpr .r8 = off B (tA l n) ∧ u.gpr .r9 = off B (oT l 1) ∧ u.gpr .r11 = off B (tO l n) ∧
         VG.Proof.MlKem.X86_64.Keep [.r8, .r9, .r11] t u ∧ u.mem = t.mem ∧ u.mxcsr = t.mxcsr :=
     fun o a b' eo ea eb t' hB' g' rd' wr' m' x' ho ha hb =>
       WP.mono (VG.Proof.Bignum.X86_64.Ifma.Pub.setOps_ok hB' ho ha hb) fun u ⟨r8, r9, r11, k, m, x⟩ =>
         ⟨by rw [r8, ea], by rw [r9, eb], by rw [r11, eo],
           ⟨fun r hr => (k.gpr hr).trans (congrFun g' r), k.2.1.trans rd', k.2.2.trans wr'⟩, m.trans m', x.trans x'⟩
-  refine WP.ite (decide (n = 3)) (by simp [eval, z₁]) (fun hb => ?_) (fun hb => ?_)
-  · have e : n = 3 := by simpa using hb
-    exact fin _ _ _ (by simp [tO, e]) (by simp [tA, e]) (by simp [tB, e]) t₁ hB₁ g₁ rd₁ wr₁ m₁ x₁
-      (by omega_using [hsz, b1]) (by omega_using [hsz, b1]) (by omega_using [hsz, hS])
-  obtain e3 : n ≠ 3 := by simpa using hb
   refine WP.seq (WP.mono (VG.Proof.Bignum.X86_64.Ifma.Pub.cmp_ok (c := n) (n := 2) (by omega_using [hn]) (by decide)
-    (by rw [g₁]; exact h13)) fun t₂ ⟨z₂, g₂, rd₂, wr₂, m₂, x₂⟩ => ?_)
-  obtain hB₂ : t₂.gpr .rbx = B := by rw [g₂]; exact hB₁
+    h13) fun t₂ ⟨z₂, g₂, rd₂, wr₂, m₂, x₂⟩ => ?_)
+  obtain hB₂ : t₂.gpr .rbx = B := by rw [g₂]; exact hB
   refine WP.ite (decide (n = 2)) (by simp [eval, z₂]) (fun hb => ?_) (fun hb => ?_)
   · have e : n = 2 := by simpa using hb
-    exact fin _ _ _ (by simp [tO, e]) (by simp [tA, e]) (by simp [tB, e]) t₂ hB₂ (g₂.trans g₁) (rd₂.trans rd₁)
-      (wr₂.trans wr₁) (m₂.trans m₁) (x₂.trans x₁) (by omega_using [hsz, b2]) (by omega_using [hsz, b1]) (by omega_using [hsz, b1])
+    exact fin _ _ _ (by simp [tO, e]) (by simp [tA, e]) rfl t₂ hB₂ g₂ rd₂ wr₂ m₂ x₂ (by omega_using [hsz, b2]) (by omega_using [hsz, b1]) (by omega_using [hsz, b1])
   · have e2 : n ≠ 2 := by simpa using hb
-    exact fin _ _ _ (by simp [tO, e2, e3]) (by simp [tA, e2, e3]) (by simp [tB, e3]) t₂ hB₂ (g₂.trans g₁)
-      (rd₂.trans rd₁) (wr₂.trans wr₁) (m₂.trans m₁) (x₂.trans x₁) (by omega_using [hsz, b3]) (by omega_using [hsz, b2]) (by omega_using [hsz, b1])
+    exact fin _ _ _ (by simp [tO, e2]) (by simp [tA, e2]) rfl t₂ hB₂ g₂
+      rd₂ wr₂ m₂ x₂ (by omega_using [hsz, b3]) (by omega_using [hsz, b2]) (by omega_using [hsz, b1])
 
 /-- One multiplication of the table's loop. -/
 private theorem titer_ok (hl : MrOk l) {s t : State} {B : Addr} {c k b n : Nat}
     (h12 : s.gpr .r12 = mask52) (hs : Scr s B (size l)) (hodd : c % 2 = 1)
-    (hp : Pre l s.mem B c k (b * 2 ^ (64 * l.W) % c)) (hn1 : 1 ≤ n) (hn3 : n ≤ 3) (hI : TInv l s B c b n t) :
-    WP isa (.seq (.seq (.block [.alu .cmp .r13 (.imm 3)]) (.ite .e (.block (setOps (oT l 1) (oT l 1) (oS l)))
-        (.seq (.block [.alu .cmp .r13 (.imm 2)]) (.ite .e (.block (setOps (oT l 2) (oT l 1) (oT l 1)))
-          (.block (setOps (oT l 3) (oT l 2) (oT l 1)))))))
+    (hp : Pre l s.mem B c k (b * 2 ^ (52 * l.S) % c)) (hn1 : 1 ≤ n) (hn3 : n ≤ 2) (hI : TInv l s B c b n t) :
+    WP isa (.seq (.seq (.block [.alu .cmp .r13 (.imm 2)]) (.ite .e (.block (setOps (oT l 2) (oT l 1) (oT l 1)))
+          (.block (setOps (oT l 3) (oT l 2) (oT l 1)))))
       (.seq (ammMul l) (.block [.alu .sub .r13 (.imm 1)]))) t fun t' =>
       TInv l s B c b (n - 1) t' ∧ t'.zf = some (decide (n - 1 = 0)) := by
   obtain ⟨-, hsz, h1, h2, h3, hTj, h4, h5, h6, h7, h8, -, h9, -⟩ := MrOk.offs hl
@@ -655,85 +877,61 @@ private theorem titer_ok (hl : MrOk l) {s t : State} {B : Addr} {c k b n : Nat}
   obtain b1 := hT 1 (by decide)
   obtain b2 := hT 2 (by decide)
   obtain b3 := hT 3 (by decide)
-  obtain hZ32 : l.NB + 32 ≤ size l := by have := hT 0 (by decide); omega_using [h1, h2, hS]
+  obtain hZ32 : l.NB + 32 ≤ size l := by have := hT 0 (by decide); omega_using [h1, h2, h3, this]
   obtain hc0 : 0 < c := by omega_using [hodd]
   refine WP.seq (WP.mono (tsel_ok hl hI.rbx hI.r13 hn3) fun u ⟨r8, r9, r11, ku, mu, xu⟩ => ?_)
   obtain hBu : u.gpr .rbx = B := by rw [ku.gpr (by decide)]; exact hI.rbx
   obtain hsu : Scr u B (size l) := hs.congr (by rw [ku.2.2, hI.wr])
-  obtain hmu : Mod l u.mem B c k := by rw [mu]; exact mod_out hl hp.mod hI.frame (by omega_using [h1, h2, h3, e1]) (by omega_using [hsz, h1, h2, h3, h5, h6, h7, h8, hS, e1, e2, e3, b1, b2, b3, hZ32])
+  obtain hmu : Mod l u.mem B c k := by rw [mu]; exact mod_out hl hp.mod hI.frame (by omega_using [h1, h2, h3, e1]) (by omega_using [hsz, h1, h2, h3, h5, h6, h7, h8, e1, e2, e3, b1, b2, b3, hZ32])
   -- the operands' values
-  obtain kS := canon_congr (limb_out hl hI.frame (by omega_using [h3, e1]) (by omega_using [hsz, h1, h2, h3, h5, h6, h7, h8, hS, e1, e2, e3, b1, b2, b3, hZ32])) hp.kk.1
-  obtain hO : tO l n + l.NB ≤ size l := by unfold tO; split <;> (try split) <;> omega_arith
-  obtain hA : tA l n + l.NB ≤ size l := by unfold tA; split <;> (try split) <;> omega_arith
-  obtain hB' : tB l n + l.NB ≤ size l := by unfold tB; split <;> omega_arith
-  obtain cA : Canon l u.mem B (tA l n) ∧ Canon l u.mem B (tB l n) := by
-    by_cases e : n = 3
-    · subst e
-      have := canon_congr (hI.t1 rfl) hp.t1.1
-      simp only [tA, tB, ite_true]; rw [mu]; exact ⟨this.1, kS.1⟩
-    · have r1 := hI.r1 (by omega_using [hn3, e])
-      by_cases e' : n = 2
-      · subst e'; simp only [tA, tB]; rw [mu]; exact ⟨r1.1, r1.1⟩
-      · simp only [tA, tB, e, e', ite_false]; rw [mu]; exact ⟨(hI.r2 (by omega_using [hn3, e, e'])).1, r1.1⟩
-  refine WP.seq (WP.mono (amm_ok hl hBu r8 r9 r11 hsu hsz hZ32 hmu hO hA hB' cA.1 cA.2)
+  obtain hO : tO l n + l.NB ≤ size l := by unfold tO; split <;> omega_arith
+  obtain hA : tA l n + l.NB ≤ size l := by unfold tA; split <;> omega_arith
+  obtain r1 := hI.r1 hn3
+  obtain cA : Canon l u.mem B (tA l n) ∧ Canon l u.mem B (oT l 1) := by
+    by_cases e' : n = 2
+    · subst e'; simp only [tA]; rw [mu]; exact ⟨r1.1, r1.1⟩
+    · simp only [tA, e', ite_false]; rw [mu]; exact ⟨(hI.r2 (by omega_using [hn3, e'])).1, r1.1⟩
+  refine WP.seq (WP.mono (amm_ok hl hBu r8 r9 r11 hsu hsz hZ32 hmu hO hA b1 cA.1 cA.2)
     fun w ⟨cw, vw, ow, gw, w12, rdw, wrw, xw⟩ => ?_)
   rw [mu] at vw ow
   refine WP.mono (tdec_ok hn1 hn3 (by rw [gw _ (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide), ku.gpr (by decide)]; exact hI.r13)) fun t' ⟨r13', z', k', m', x'⟩ => ⟨?_, z'⟩
   obtain ow' : Outside B (tO l n) l.NB t.mem t'.mem := by rw [m']; exact ow
   obtain fo : Outside B (oT l 1) (3 * l.NB) t.mem t'.mem :=
-    ow'.mono (by unfold tO; split <;> (try split) <;> omega_arith) (by unfold tO; split <;> (try split) <;> omega_arith)
+    ow'.mono (by unfold tO; split <;> omega_arith) (by unfold tO; split <;> omega_arith)
   obtain keepT : ∀ o, o + l.NB ≤ tO l n ∨ tO l n + l.NB ≤ o → o + l.NB < 2 ^ 31 →
       ∀ j < l.L, limb l t'.mem B o j = limb l t.mem B o j := fun o ho hb => limb_out hl ow' ho hb
   refine ⟨by rw [k'.gpr (by decide), gw _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide), ku.gpr (by decide)]; exact hI.rbx, by rw [k'.gpr (by decide)]; exact w12, r13',
     fun r a1 a2 a3 a4 a5 a6 a7 a8 a9 => ?_, by rw [k'.2.1, rdw, ku.2.1, hI.rd], by rw [k'.2.2, wrw, ku.2.2, hI.wr],
-    by rw [x', xw, xu, hI.mx], hI.frame.trans fo, fun h => absurd h (by omega_using [hn3]), ?_, ?_, ?_⟩
+    by rw [x', xw, xu, hI.mx], hI.frame.trans fo, fun _ => ?_, ?_, ?_⟩
   · rw [k'.gpr (by simp [a9])]
     by_cases r12 : r = .r12
     · subst r12; rw [w12, ← h12]
     · rw [gw r a1 a2 a3 a4 a6 a7 r12, ku.gpr (by simp [a5, a6, a8])]
       exact hI.gpr r a1 a2 a3 a4 a5 a6 a7 a8 a9
-  · -- `T_1`
-    intro hn2
-    by_cases e : n = 3
-    · subst e
-      obtain v1 := canon_congr (hI.t1 rfl) hp.t1.1
-      simp only [tO, tA, tB, ite_true] at cw vw keepT
-      refine ⟨by rw [m']; exact cw, ?_⟩
-      rw [v1.2, hp.t1.2, kS.2, hp.kk.2] at vw
-      obtain ⟨lt, ev⟩ := vw (by have := Nat.mod_lt (b * 2 ^ (64 * l.W)) hc0; omega_using [this])
-        (by have := Nat.mod_lt (2 ^ (104 * l.S - 64 * l.W)) hc0; omega_using [this])
-      refine ⟨by rw [m']; exact lt, ?_⟩
-      rw [m']
-      refine VG.Proof.Bignum.mont_cancel (VG.Proof.Bignum.coprime_pow2 hodd (52 * l.S)) ?_
-      rw [ev, ← Nat.mul_mod, Nat.mul_assoc, ← Nat.pow_add,
-        show 64 * l.W + (104 * l.S - 64 * l.W) = 52 * l.S + 52 * l.S by omega_using [h9], Nat.pow_add, ← Nat.mul_assoc]
-    · have r1 := hI.r1 (by omega_using [hn3, e])
-      refine rep_congr (keepT _ (by unfold tO; simp only [e, ite_false]; split <;> omega_arith) (by omega_using [hsz, h1, h2, h3, h5, h6, h7, h8, hS, e1, e2, e3, b1, b2, b3, hZ32, hO, hA, hB']))
-        r1
+  · exact rep_congr (keepT _ (by unfold tO; split <;> omega_arith) (by omega_using [hsz, h1, h2, h3, h5, h6, h7, h8, e1, e2, e3, b1, b2, b3, hZ32, hO, hA]))
+      r1
   · intro hn1'
     by_cases e : n = 2
     · subst e
-      obtain r1 := hI.r1 (by omega_using [])
-      simp only [tO, tA, tB, show (2 : Nat) ≠ 3 by decide, ite_true, ite_false] at cw vw
+      simp only [tO, tA, ite_true] at cw vw
       rw [m']
       exact rep_of_amm hodd cw vw r1 r1
     · have r2 := hI.r2 (by omega_using [hn1', e])
-      refine rep_congr (keepT _ (by unfold tO; simp only [e, show n ≠ 3 by omega_using [hn1'], ite_false]; omega_using [h1, h2, h3, h5, h6, h7, hS, e2, e3, b1, b2, b3, hZ32, hO, hA, hB']) (by omega_using [hsz, h1, h2, h3, h5, h6, h7, h8, hS, e1, e2, e3, b1, b2, b3, hZ32, hO, hA, hB'])) r2
+      refine rep_congr (keepT _ (by unfold tO; simp only [e, ite_false]; omega_using [h1, h2, h3, h5, h6, h7, e2, e3, b1, b2, b3, hZ32, hO, hA]) (by omega_using [hsz, h1, h2, h3, h5, h6, h7, h8, e1, e2, e3, b1, b2, b3, hZ32, hO, hA])) r2
   · intro hn0
     obtain rfl : n = 1 := by omega_using [hn1, hn0]
-    obtain r1 := hI.r1 (by omega_using [])
     obtain r2 := hI.r2 (by omega_using [])
-    simp only [tO, tA, tB, show (1 : Nat) ≠ 3 by decide, show (1 : Nat) ≠ 2 by decide, ite_false] at cw vw
+    simp only [tO, tA, show (1 : Nat) ≠ 2 by decide, ite_false] at cw vw
     rw [m']
     exact rep_of_amm hodd cw vw r2 r1
 
-/-- The table: `T_1 := T_1 K`, `T_2 := T_1²`, `T_3 := T_2 T_1`, for `T_1 = b R
+/-- The table: `T_2 := T_1²`, `T_3 := T_2 T_1`, for `T_1 = b R'
 mod c` on entry; `c` odd, `3 ≤ c`, `c < 2^(64 W)`. -/
 theorem table_ok (hl : MrOk l) {s : State} {B : Addr} {c k b : Nat} (hB : s.gpr .rbx = B)
     (h12 : s.gpr .r12 = mask52) (hs : Scr s B (size l)) (hodd : c % 2 = 1) (h3 : 3 ≤ c)
-    (_hc : c < 2 ^ (64 * l.W)) (hp : Pre l s.mem B c k (b * 2 ^ (64 * l.W) % c)) :
+    (_hc : c < 2 ^ (64 * l.W)) (hp : Pre l s.mem B c k (b * 2 ^ (52 * l.S) % c)) :
     WP isa (table l) s fun t =>
       Tab l t.mem B c k b ∧ Frm B [(oT l 1, 3 * l.NB)] s.mem t.mem ∧
       (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → r ≠ .rsi → r ≠ .r8 → r ≠ .r9 → r ≠ .r10 → r ≠ .r11 → r ≠ .r13 →
@@ -752,19 +950,21 @@ theorem table_ok (hl : MrOk l) {s : State} {B : Addr} {c k b : Nat} (hB : s.gpr 
   unfold table
   refine WP.seq ?_
   rw [WP.block_cons_iff]
-  refine ⟨s.setReg32 .r13 (BitVec.ofNat 32 3), rfl, WP.block_nil ?_⟩
-  generalize ht : s.setReg32 .r13 (BitVec.ofNat 32 3) = t₀
+  refine ⟨s.setReg32 .r13 (BitVec.ofNat 32 2), rfl, WP.block_nil ?_⟩
+  generalize ht : s.setReg32 .r13 (BitVec.ofNat 32 2) = t₀
   obtain g₀ : ∀ r, r ≠ .r13 → t₀.gpr r = s.gpr r := fun r hr => by
     rw [← ht, State.setReg32, RegUpd.gpr_setReg_of_ne _ _ hr]
-  obtain r13₀ : t₀.gpr .r13 = BitVec.ofNat 64 3 := by rw [← ht, State.setReg32, RegUpd.gpr_setReg_self]; rfl
+  obtain r13₀ : t₀.gpr .r13 = BitVec.ofNat 64 2 := by rw [← ht, State.setReg32, RegUpd.gpr_setReg_self]; rfl
   obtain mt : t₀.mem = s.mem := by rw [← ht]; rfl
-  obtain I₀ : TInv l s B c b 3 t₀ :=
+  obtain hR1 : Rep l s.mem B c (oT l 1) b := ⟨hp.t1.1, by
+    rw [hp.t1.2]; have := Nat.mod_lt (b * 2 ^ (52 * l.S)) hc0; omega_using [this], by rw [hp.t1.2, Nat.mod_mod]⟩
+  obtain I₀ : TInv l s B c b 2 t₀ :=
     ⟨by rw [g₀ _ (by decide)]; exact hB, by rw [g₀ _ (by decide)]; exact h12, r13₀,
       fun r _ _ _ _ _ _ _ _ h => g₀ r h, by rw [← ht]; rfl, by rw [← ht]; rfl, by rw [← ht]; rfl,
-      by rw [mt]; exact Outside.refl _ _ _ _, fun _ j _ => by rw [mt], fun h => absurd h (by decide),
+      by rw [mt]; exact Outside.refl _ _ _ _, fun _ => by rw [mt]; exact hR1,
       fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
-  refine WP.loop (M := isa) (c := .ne) (Q := TInv l s B c b 0) (fun n t => 1 ≤ n ∧ n ≤ 3 ∧ TInv l s B c b n t)
-    ?_ 3 t₀ ⟨by decide, Nat.le_refl _, I₀⟩ |>.mono fun t I => ?_
+  refine WP.loop (M := isa) (c := .ne) (Q := TInv l s B c b 0) (fun n t => 1 ≤ n ∧ n ≤ 2 ∧ TInv l s B c b n t)
+    ?_ 2 t₀ ⟨by decide, Nat.le_refl _, I₀⟩ |>.mono fun t I => ?_
   · intro n t ⟨hn1, hn3, hI⟩
     refine WP.mono (titer_ok hl h12 hs hodd hp hn1 hn3 hI) fun t' ⟨hI', hz⟩ => ?_
     simp only [eval, hz, Option.map_some]
