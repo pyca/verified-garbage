@@ -10,7 +10,7 @@ import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SourceFrame
 import VerifiedGarbage.Proof.Dsa.Generation.Chunks
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Impl.Dsa.Generation.Layout
-import VerifiedGarbage.Proof.Dsa.X86_64.Call
+public import VerifiedGarbage.Proof.Dsa.X86_64.Call
 public import VerifiedGarbage.Impl.Dsa.X86_64.Generation.GeneratorPower
 import VerifiedGarbage.Proof.Dsa.X86_64.PublicCalls
 public import VerifiedGarbage.Proof.Bignum.X86_64.PubSetup
@@ -873,7 +873,7 @@ theorem generatorPower_ok (M : Mont) (Sq : MontS) {s : State} {B : Addr}
 /-- The return address of the call of the exponentiation is below the stack
 pointer: the workspace and the operands, which are apart from it, are as
 before the call. -/
-theorem generatorPower_entry {s : State} {B : Addr} {len modulus : Nat} {mi : BitVec 64} {hb eb : List Byte}
+public theorem generatorPower_entry {s : State} {B : Addr} {len modulus : Nat} {mi : BitVec 64} {hb eb : List Byte}
     (h : Good s B activeBytes outerWords 0)
     (child : ChildReady s.mem B pWorkspace (len / 8) modulus mi)
     (hl : len = 128 ∨ len = 256 ∨ len = 384)
@@ -905,7 +905,7 @@ theorem generatorPower_entry {s : State} {B : Addr} {len modulus : Nat} {mi : Bi
   have cwords {d : Nat} (hd : d + 8 ≤ slot (len / 8) 8) :
       word s.callEntry.mem (off B pWorkspace) d = word s.mem (off B pWorkspace) d := by
     rw [word_off, word_off]; exact words (by omega_using [hd, room])
-  have hN := slot_le (w := len / 8) (show aN < 8 by decide)
+  have hN := slot_le (w := len / 8) (show VG.Impl.Bignum.X86_64.Public.aN < 8 by decide)
   have positive : 0 < len / 8 := by rcases hl with hh | hh | hh <;> omega_using [hh]
   have src {p : Addr} {bs : List Byte} (hlen : bs.length = len)
       (hd : (below (s.gpr .rsp) 192).Disjoint ⟨p, len⟩) (hs : Src s B activeBytes p bs) :
