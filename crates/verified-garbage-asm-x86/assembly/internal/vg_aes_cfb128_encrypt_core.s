@@ -14,7 +14,7 @@ vg_aes_cfb128_encrypt_core:
 	mov eax, DWORD PTR [esp+20]
 	test eax, eax
 	je 20f
-22:
+21:
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov ebx, DWORD PTR [esp+12]
@@ -77,10 +77,8 @@ vg_aes_cfb128_encrypt_core:
 	add eax, eax
 	add eax, DWORD PTR [esp+16]
 	cmp esi, eax
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov eax, DWORD PTR [esp+24]
 	mov ebx, DWORD PTR [eax+2064]
 	mov esi, DWORD PTR [eax+2068]

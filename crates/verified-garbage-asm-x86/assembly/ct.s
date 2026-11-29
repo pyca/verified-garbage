@@ -18,7 +18,7 @@ vg_ct_eq:
 	mov eax, DWORD PTR [esp+12]
 	cmp ecx, eax
 	je 22f
-24:
+23:
 	mov eax, DWORD PTR [esp+8]
 	add eax, ecx
 	movzx edx, BYTE PTR [eax]
@@ -30,10 +30,8 @@ vg_ct_eq:
 	add ecx, 1
 	mov eax, DWORD PTR [esp+12]
 	cmp ecx, eax
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	mov eax, ebx
 	sub eax, 1
 	shr eax, 31

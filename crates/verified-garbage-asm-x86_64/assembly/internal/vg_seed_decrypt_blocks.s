@@ -33,17 +33,15 @@ vg_seed_decrypt_blocks:
 	add rdi, 120
 	cmp rdx, 0
 	je 20f
-22:
+21:
 	mov rcx, rdx
 	cmp rcx, 16
-	jb 23f
+	jb 22f
 	mov rcx, 16
-	jmp 24f
-23:
-24:
+22:
 	mov r10, rsi
 	mov rbx, r9
-25:
+23:
 	mov eax, DWORD PTR [r10]
 	bswap eax
 	mov DWORD PTR [rbx+744], eax
@@ -59,26 +57,24 @@ vg_seed_decrypt_blocks:
 	add r10, 16
 	add rbx, 4
 	sub rcx, 1
-	jne 25b
+	jne 23b
 	mov r8, 16
-26:
+24:
 	mov r11d, DWORD PTR [rdi]
 	mov r12d, DWORD PTR [rdi+4]
 	call {vg_seed_round}
 	add rdi, -8
 	sub r8, 1
-	jne 26b
+	jne 24b
 	sub rdi, -128
 	mov rcx, rdx
 	cmp rcx, 16
-	jb 27f
+	jb 25f
 	mov rcx, 16
-	jmp 28f
-27:
-28:
+25:
 	mov r10, rsi
 	mov rbx, r9
-29:
+26:
 	mov eax, DWORD PTR [rbx+872]
 	bswap eax
 	mov DWORD PTR [r10], eax
@@ -94,20 +90,16 @@ vg_seed_decrypt_blocks:
 	add r10, 16
 	add rbx, 4
 	sub rcx, 1
-	jne 29b
+	jne 26b
 	mov rcx, rdx
 	cmp rcx, 16
-	jb 210f
+	jb 27f
 	mov rcx, 16
-	jmp 211f
-210:
-211:
+27:
 	mov rsi, r10
 	sub rdx, rcx
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r9+1000]
 	mov rbp, QWORD PTR [r9+1008]
 	mov r12, QWORD PTR [r9+1016]

@@ -59,12 +59,10 @@ beqz s3, 20f
 .base64 "JoXShVaGhUZahw=="
 call {vg_aes_encrypt_blocks}
 .base64 "1oM="
-22:
-.base64 "g0IJAAPDAwCzwmIAIwBZAAUJhQP9GQ=="
-bnez s3, 22b
-j 21f
-20:
 21:
+.base64 "g0IJAAPDAwCzwmIAIwBZAAUJhQP9GQ=="
+bnez s3, 21b
+20:
 .base64 "g7ALAIO0iwADuQsBg7mLAQO6CwKDuosCA7sLA4O7iwMKj4FPIzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMhYYFCgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
 .option pop"#,
         vg_aes_ofb_core = sym super::aes_ofb::vg_aes_ofb_core::vg_aes_ofb_core,

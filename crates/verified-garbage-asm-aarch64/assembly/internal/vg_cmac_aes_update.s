@@ -19,7 +19,7 @@ vg_cmac_aes_update:
 	add x23, x4, #0
 	add x24, x5, #0
 	cbz x23, 20f
-22:
+21:
 	ldr x9, [x21, #0]
 	ldr x10, [x22, #0]
 	eor x9, x9, x10
@@ -40,10 +40,8 @@ vg_cmac_aes_update:
 	bl {vg_aes_ctr32}
 	add x22, x22, #16
 	sub x23, x23, #1
-	cbnz x23, 22b
-	b 21f
+	cbnz x23, 21b
 20:
-21:
 	ldr x19, [x24, #2064]
 	ldr x20, [x24, #2072]
 	ldr x21, [x24, #2080]

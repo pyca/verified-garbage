@@ -29,9 +29,7 @@ vg_mldsa_hint_bit_pack:
 	add %r8, %r6, %r11
 	stb %r12, 0(%r8)
 	addi %r11, %r11, 1
-	b 24f
 23:
-24:
 	addi %r3, %r3, 4
 	addi %r12, %r12, 1
 	addi %r8, %r12, -256

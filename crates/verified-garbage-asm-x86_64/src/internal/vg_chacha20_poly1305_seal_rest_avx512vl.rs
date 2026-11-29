@@ -12,7 +12,7 @@
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_seal_rest_avx512vl() {
     core::arch::naked_asm!(
         r#"jb 20f
-22:
+21:
 call {vg_chacha20_poly1305_setup}
 .base64 "xX5vcUDFfm95YL8CAAAA"
 call {vg_chacha20_poly1305_rounds4_avx512vl}
@@ -21,17 +21,15 @@ call {vg_chacha20_poly1305_rounds3_avx512vl}
 .base64 "SIHuAAIAAEiJz0iD70DFfn9xQMV+f3lgxX5vuYAAAABIgcYAAgAA"
 call {vg_chacha20_poly1305_finish}
 .base64 "i0cwg8AIiUcwSIuRoAEAAEiB6gACAABIiZGgAQAASIH6AAIAAA=="
-jae 22b
-jmp 21f
+jae 21b
 20:
-21:
 .base64 "SIuRoAEAAEiD6gFIgfoAAQAA"
-jb 23f
+jb 22f
 .base64 "uAAAAAC4AAAAALgAAAAAicCJwEiB+sABAAA="
-jb 25f
+jb 24f
 .base64 "TInYSIPABUiJ2kiD0gBJiexJg9QATYnlScHtAkG+AAAAAE0p7kmD5ANMMdhMIfBJMcNIMdpMIfJIMdNJMexNIfRMMeVMiZlAAQAASImZSAEAAEiJqVABAABIifNIi6mgAQAASIHFAAIAAEiLkaABAABIgcYAAgAATIuhiAEAAEyLqZABAABMi7GYAQAASYnPSYHvgAAAAA=="
-jmp 26f
-25:
+jmp 25f
+24:
 call {vg_chacha20_poly1305_setup}
 .base64 "xX5vcUDFfm95YL8CAAAA"
 call {vg_chacha20_poly1305_rounds4_avx512vl}
@@ -42,11 +40,11 @@ call {vg_chacha20_poly1305_finish_store}
 .base64 "TInYSIPABUiJ2kiD0gBJiexJg9QATYnlScHtAkG+AAAAAE0p7kmD5ANMMdhMIfBJMcNIMdpMIfJIMdNJMexNIfRMMeVMiZlAAQAASImZSAEAAEiJqVABAABIifNIgcMAAgAASIupoAEAAEyLoYgBAABMi6mQAQAATIuxmAEAAEmJz0mB74AAAABJiclIic5IgcZgAgAASInq"
 call {vg_chacha20_poly1305_xor_last}
 .base64 "uAAAAAC4AAAAALgAAAAAuAAAAAC4AAAAAInAicA="
-26:
-jmp 24f
-23:
+25:
+jmp 23f
+22:
 .base64 "SIH6gAAAAA=="
-jb 27f
+jb 26f
 call {vg_chacha20_poly1305_setup_two}
 .base64 "vwIAAAA="
 call {vg_chacha20_poly1305_rounds4_two}
@@ -54,8 +52,8 @@ call {vg_chacha20_poly1305_rounds4_two}
 call {vg_chacha20_poly1305_rounds3_two}
 .base64 "SIHuAAIAAEiJz0iD70BMidhIg8AFSInaSIPSAEmJ7EmD1ABNieVJwe0CQb4AAAAATSnuSYPkA0wx2Ewh8Ekxw0gx2kwh8kgx00kx7E0h9Ewx5UyJmUABAABIiZlIAQAASImpUAEAAEiJ80iBwwACAABIi6mgAQAATIuhiAEAAEyLqZABAABMi7GYAQAASYnPSYHvgAAAAEmJycRBfm+h4AAAAMRBfm+pAAEAAMRifVoXxa3+wMWt/uTEYn1aVxDFrf7Jxa3+7cRifVpXIMWt/tLFrf72xGJ9WlcwxEEt/tzFpf7bxEEt/t3Fpf7/xGN9RtEgxEF+fxHEY21G0yDEQX5/USDEY31G0THEQX5/UUDEY21G0zHEQX5/UWDEY11G1SDEQX5/kYAAAADEY01G1yDEQX5/kaAAAADEY11G1THEQX5/kcAAAADEY01G1zHEQX5/keAAAABMic5Iieo="
 call {vg_chacha20_poly1305_xor_last}
-jmp 28f
-27:
+jmp 27f
+26:
 call {vg_chacha20_poly1305_setup_one}
 .base64 "vwIAAAA="
 call {vg_chacha20_poly1305_rounds4_one}
@@ -63,8 +61,8 @@ call {vg_chacha20_poly1305_rounds4_one}
 call {vg_chacha20_poly1305_rounds3_one}
 .base64 "SIHuAAIAAEiJz0iD70BMidhIg8AFSInaSIPSAEmJ7EmD1ABNieVJwe0CQb4AAAAATSnuSYPkA0wx2Ewh8Ekxw0gx2kwh8kgx00kx7E0h9Ewx5UyJmUABAABIiZlIAQAASImpUAEAAEiJ80iBwwACAABIi6mgAQAATIuhiAEAAEyLqZABAABMi7GYAQAASYnPSYHvgAAAAEmJycRBfm+h4AAAAMRifVoXxa3+wMRifVpXEMWt/snEYn1aVyDFrf7SxGJ9WlcwxEEt/tzFpf7bxGN9RtEgxEF+fxHEY21G0yDEQX5/USDEY31G0THEQX5/UUDEY21G0zHEQX5/UWBMic5Iieo="
 call {vg_chacha20_poly1305_xor_last}
-28:
-24:
+27:
+23:
 .base64 "ww=="
 .p2align 6"#,
         vg_chacha20_poly1305_setup = sym crate::chacha20::vg_chacha20_poly1305_setup::vg_chacha20_poly1305_setup,

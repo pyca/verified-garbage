@@ -6080,7 +6080,7 @@ vg_rsa_public_precomputed_checked:
 	sub x3, x3, #2
 	cbz x3, 2132f
 	ldr x3, [x0, #216]
-	cbnz x3, 2134f
+	cbnz x3, 2133f
 	ldr x12, [x0, #48]
 	movz x9, #1, lsl #0
 	movz x13, #0, lsl #0
@@ -6088,21 +6088,21 @@ vg_rsa_public_precomputed_checked:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2136:
+2135:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2136b
+	cbnz x14, 2135b
 	lsl x16, x13, #3
 	add x16, x8, x16
 	str x9, [x16, #0]
-	b 2135f
-2134:
+	b 2134f
+2133:
 	ldr x12, [x0, #48]
 	lsr x3, x12, #4
 	movz x4, #7, lsl #0
 	and x4, x12, x4
-	cbnz x3, 2137f
+	cbnz x3, 2136f
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #120]
 	ldr x10, [x0, #64]
@@ -6114,26 +6114,57 @@ vg_rsa_public_precomputed_checked:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2139:
+2138:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2139b
+	cbnz x14, 2138b
 	add x13, x12, #0
-2140:
+2139:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-2141:
+2140:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
 	adcs x4, x4, x2
 	adc x2, x3, x7
 	ldr x3, [x16, #0]
+	adds x4, x4, x3
+	str x4, [x16, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 2140b
+	adc x2, x2, x7
+	ldr x3, [x16, #0]
+	adds x3, x3, x2
+	str x3, [x16, #0]
+	ldr x3, [x16, #8]
+	adc x3, x3, x7
+	str x3, [x16, #8]
+	ldr x3, [x8, #0]
+	mul x1, x3, x15
+	ldr x4, [x10, #0]
+	mul x2, x1, x4
+	umulh x4, x1, x4
+	adds x2, x2, x3
+	adc x2, x4, x7
+	add x16, x8, #0
+	add x17, x10, #8
+	sub x14, x12, #1
+	adds x3, x7, x7
+2141:
+	ldr x3, [x17, #0]
+	mul x4, x1, x3
+	umulh x3, x1, x3
+	adcs x4, x4, x2
+	adc x2, x3, x7
+	ldr x3, [x16, #8]
 	adds x4, x4, x3
 	str x4, [x16, #0]
 	add x16, x16, #8
@@ -6141,37 +6172,6 @@ vg_rsa_public_precomputed_checked:
 	sub x14, x14, #1
 	cbnz x14, 2141b
 	adc x2, x2, x7
-	ldr x3, [x16, #0]
-	adds x3, x3, x2
-	str x3, [x16, #0]
-	ldr x3, [x16, #8]
-	adc x3, x3, x7
-	str x3, [x16, #8]
-	ldr x3, [x8, #0]
-	mul x1, x3, x15
-	ldr x4, [x10, #0]
-	mul x2, x1, x4
-	umulh x4, x1, x4
-	adds x2, x2, x3
-	adc x2, x4, x7
-	add x16, x8, #0
-	add x17, x10, #8
-	sub x14, x12, #1
-	adds x3, x7, x7
-2142:
-	ldr x3, [x17, #0]
-	mul x4, x1, x3
-	umulh x3, x1, x3
-	adcs x4, x4, x2
-	adc x2, x3, x7
-	ldr x3, [x16, #8]
-	adds x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2142b
-	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
 	str x3, [x16, #0]
@@ -6180,13 +6180,13 @@ vg_rsa_public_precomputed_checked:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 2140b
+	cbnz x13, 2139b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-2143:
+2142:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -6195,12 +6195,12 @@ vg_rsa_public_precomputed_checked:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 2143b
+	cbnz x14, 2142b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-2144:
+2143:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -6209,10 +6209,10 @@ vg_rsa_public_precomputed_checked:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2144b
-	b 2138f
-2137:
-	cbz x4, 2145f
+	cbnz x14, 2143b
+	b 2137f
+2136:
+	cbz x4, 2144f
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #120]
 	ldr x10, [x0, #64]
@@ -6224,20 +6224,20 @@ vg_rsa_public_precomputed_checked:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2147:
+2146:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2147b
+	cbnz x14, 2146b
 	add x13, x12, #0
-2148:
+2147:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-2149:
+2148:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -6249,7 +6249,7 @@ vg_rsa_public_precomputed_checked:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2149b
+	cbnz x14, 2148b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -6268,7 +6268,7 @@ vg_rsa_public_precomputed_checked:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-2150:
+2149:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -6280,7 +6280,7 @@ vg_rsa_public_precomputed_checked:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2150b
+	cbnz x14, 2149b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -6290,13 +6290,13 @@ vg_rsa_public_precomputed_checked:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 2148b
+	cbnz x13, 2147b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-2151:
+2150:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -6305,12 +6305,12 @@ vg_rsa_public_precomputed_checked:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 2151b
+	cbnz x14, 2150b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-2152:
+2151:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -6319,9 +6319,9 @@ vg_rsa_public_precomputed_checked:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2152b
-	b 2146f
-2145:
+	cbnz x14, 2151b
+	b 2145f
+2144:
 	ldr x8, [x0, #80]
 	add x8, x8, #16
 	ldr x9, [x0, #112]
@@ -6332,7 +6332,7 @@ vg_rsa_public_precomputed_checked:
 	add x16, x8, #0
 	add x14, x12, x12
 	lsr x14, x14, #3
-2153:
+2152:
 	str x7, [x16, #0]
 	str x7, [x16, #8]
 	str x7, [x16, #16]
@@ -6343,7 +6343,7 @@ vg_rsa_public_precomputed_checked:
 	str x7, [x16, #56]
 	add x16, x16, #64
 	sub x14, x14, #1
-	cbnz x14, 2153b
+	cbnz x14, 2152b
 	str x7, [x16, #0]
 	str x7, [x16, #8]
 	mov v16.d[0], x19
@@ -6359,7 +6359,7 @@ vg_rsa_public_precomputed_checked:
 	mov v26.d[0], x30
 	ldr x8, [x0, #112]
 	lsr x12, x12, #3
-2154:
+2153:
 	ldr x17, [x0, #112]
 	sub x16, x8, x17
 	ldr x13, [x0, #80]
@@ -6369,7 +6369,7 @@ vg_rsa_public_precomputed_checked:
 	ldr x15, [x0, #48]
 	lsr x15, x15, #3
 	movz x10, #0, lsl #0
-2155:
+2154:
 	ldr x19, [x16, #0]
 	ldr x20, [x16, #8]
 	ldr x21, [x16, #16]
@@ -6727,10 +6727,10 @@ vg_rsa_public_precomputed_checked:
 	str x26, [x16, #56]
 	add x17, x17, #64
 	sub x15, x15, #1
-	cbnz x15, 2155b
+	cbnz x15, 2154b
 	add x8, x8, #64
 	sub x12, x12, #1
-	cbnz x12, 2154b
+	cbnz x12, 2153b
 	umov x19, v16.d[0]
 	umov x20, v17.d[0]
 	umov x21, v18.d[0]
@@ -6763,7 +6763,7 @@ vg_rsa_public_precomputed_checked:
 	str x30, [x16, #80]
 	lsr x12, x12, #3
 	movz x10, #0, lsl #0
-2156:
+2155:
 	ldr x19, [x8, #0]
 	ldr x20, [x8, #8]
 	ldr x21, [x8, #16]
@@ -7082,7 +7082,7 @@ vg_rsa_public_precomputed_checked:
 	ldr x15, [x0, #48]
 	lsr x15, x15, #3
 	sub x15, x15, #1
-2157:
+2156:
 	ldr x13, [x16, #0]
 	adds x19, x19, x13
 	ldr x13, [x16, #8]
@@ -7420,7 +7420,7 @@ vg_rsa_public_precomputed_checked:
 	adcs x26, x1, x30
 	add x17, x17, #64
 	sub x15, x15, #1
-	cbnz x15, 2157b
+	cbnz x15, 2156b
 	movz x1, #1, lsl #0
 	subs x1, x10, x1
 	ldr x13, [x16, #0]
@@ -7450,7 +7450,7 @@ vg_rsa_public_precomputed_checked:
 	str x26, [x16, #56]
 	add x8, x8, #64
 	sub x12, x12, #1
-	cbnz x12, 2156b
+	cbnz x12, 2155b
 	ldr x12, [x0, #48]
 	lsl x16, x12, #3
 	add x16, x8, x16
@@ -7476,7 +7476,7 @@ vg_rsa_public_precomputed_checked:
 	add x13, x6, #0
 	lsr x14, x12, #2
 	subs x3, x7, x7
-2158:
+2157:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -7497,12 +7497,12 @@ vg_rsa_public_precomputed_checked:
 	add x17, x17, #32
 	add x13, x13, #32
 	sub x14, x14, #1
-	cbnz x14, 2158b
+	cbnz x14, 2157b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	lsr x14, x12, #2
-2159:
+2158:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -7523,13 +7523,11 @@ vg_rsa_public_precomputed_checked:
 	add x6, x6, #32
 	add x5, x5, #32
 	sub x14, x14, #1
-	cbnz x14, 2159b
-2146:
-2138:
-2135:
-	b 2133f
+	cbnz x14, 2158b
+2145:
+2137:
+2134:
 2132:
-2133:
 	ldr x8, [x0, #112]
 	ldr x1, [x0, #128]
 	ldr x9, [x0, #144]
@@ -7537,28 +7535,28 @@ vg_rsa_public_precomputed_checked:
 	ldr x15, [x0, #176]
 	movz x6, #7, lsl #0
 	and x2, x9, x6
-	cbz x2, 2160f
+	cbz x2, 2159f
 	movz x2, #0, lsl #0
 	movz x6, #7, lsl #0
-2162:
+2161:
 	and x5, x2, x6
-	cbz x5, 2163f
-	b 2164f
-2163:
+	cbz x5, 2162f
+	b 2163f
+2162:
 	add x5, x8, x2
 	ldr x3, [x5, #0]
 	and x3, x3, x15
-2164:
+2163:
 	sub x1, x1, #1
 	strb w3, [x1, #0]
 	lsr x3, x3, #8
 	add x2, x2, #1
 	sub x9, x9, #1
-	cbnz x9, 2162b
-	b 2161f
-2160:
+	cbnz x9, 2161b
+	b 2160f
+2159:
 	add x5, x8, #0
-2165:
+2164:
 	ldr x3, [x5, #0]
 	and x3, x3, x15
 	rev x3, x3
@@ -7566,8 +7564,8 @@ vg_rsa_public_precomputed_checked:
 	str x3, [x1, #0]
 	add x5, x5, #8
 	sub x9, x9, #8
-	cbnz x9, 2165b
-2161:
+	cbnz x9, 2164b
+2160:
 	ldr x0, [x0, #176]
 	movz x3, #1, lsl #0
 	and x0, x0, x3
@@ -7576,11 +7574,11 @@ vg_rsa_public_precomputed_checked:
 	ldr x1, [x0, #128]
 	ldr x2, [x0, #144]
 	movz x3, #0, lsl #0
-2166:
+2165:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 2166b
+	cbnz x2, 2165b
 	movz x0, #0, lsl #0
 27:
 	b 22f
@@ -7588,11 +7586,11 @@ vg_rsa_public_precomputed_checked:
 	add x10, x0, #0
 	add x11, x1, #0
 	movz x12, #0, lsl #0
-2167:
+2166:
 	strb w12, [x10, #0]
 	add x10, x10, #1
 	sub x11, x11, #1
-	cbnz x11, 2167b
+	cbnz x11, 2166b
 	movz x0, #0, lsl #0
 22:
 	ret

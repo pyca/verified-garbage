@@ -49,7 +49,7 @@ vg_hmac_md5_init:
 	str w14, [x19, #76]
 	movz x10, #0, lsl #0
 	cbz x24, 22f
-24:
+23:
 	add x13, x22, x10
 	ldrb w9, [x13, #0]
 	eor x9, x9, x14
@@ -57,10 +57,8 @@ vg_hmac_md5_init:
 	strb w9, [x12, #16]
 	add x10, x10, #1
 	sub x11, x24, x10
-	cbnz x11, 24b
-	b 23f
+	cbnz x11, 23b
 22:
-23:
 	movz w15, #27242, lsl #0
 	movk w15, #27242, lsl #16
 	ldr w9, [x19, #16]
@@ -182,9 +180,9 @@ vg_hmac_md5_init:
 	add x21, x0, #0
 	add x22, x1, #0
 	lsr x9, x20, #6
-	cbz x9, 25f
+	cbz x9, 24f
 	sub x9, x20, #64
-	cbz x9, 27f
+	cbz x9, 26f
 	add x0, x23, #704
 	bl {vg_md5_init}
 	add x0, x23, #704
@@ -200,16 +198,16 @@ vg_hmac_md5_init:
 	bl {vg_md5_finalize_scratch}
 	add x2, x23, #816
 	movz x3, #16, lsl #0
-	b 28f
-27:
-	add x2, x19, #0
-	add x3, x20, #0
-28:
-	b 26f
-25:
-	add x2, x19, #0
-	add x3, x20, #0
+	b 27f
 26:
+	add x2, x19, #0
+	add x3, x20, #0
+27:
+	b 25f
+24:
+	add x2, x19, #0
+	add x3, x20, #0
+25:
 	add x0, x21, #0
 	add x1, x22, #0
 	add x4, x23, #0
@@ -311,14 +309,14 @@ vg_hmac_md5_init:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #16, lsl #0
-29:
+28:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 29b
+	cbnz x10, 28b
 	str q31, [x9, #0]
 	add sp, sp, #1040
 	b 21b

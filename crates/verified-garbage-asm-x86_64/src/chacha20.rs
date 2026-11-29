@@ -73,52 +73,40 @@ jmp 23f
 23:
 .base64 "SIneSIHGgAAAAEgpxrkAAAAASInQSMHoAw=="
 je 24f
-26:
-.base64 "TYsEDkwzBA5NiQQOSIPBCEiD6AE="
-jne 26b
-jmp 25f
-24:
 25:
+.base64 "TYsEDkwzBA5NiQQOSIPBCEiD6AE="
+jne 25b
+24:
 .base64 "SDnR"
-je 27f
-29:
-.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
-jne 29b
-jmp 28f
+je 26f
 27:
-28:
+.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
+jne 27b
+26:
 .base64 "SQHWSSnXTIn6SIPiwA=="
-je 210f
+je 28f
 .base64 "SIsDSItLCEiLcxBIi3sYTItDIEyLSyhMi1MwTItbOEiJg8AAAABIiYvIAAAASImz0AAAAEiJu9gAAABMiYPgAAAATImL6AAAAEyJk/AAAABMiZv4AAAARInQSInRSMHpBgHIiUMwSInfSIHHwAAAAEyJ9kiJ2UiBwQABAABJAdZJKddJifA="
 call {vg_chacha20_xor_avx512vl}
 .base64 "SInzSIHrAAEAAA=="
-jmp 211f
-210:
-211:
+28:
 .base64 "TYX/"
-je 212f
+je 29f
 .base64 "SInfSIneSIPGQA=="
 call {vg_chacha20_block}
 .base64 "i0Mwg8ABiUMwSIneSIPGQEyJ+rkAAAAASInQSMHoAw=="
-je 214f
-216:
+je 210f
+211:
 .base64 "TYsEDkwzBA5NiQQOSIPBCEiD6AE="
-jne 216b
-jmp 215f
-214:
-215:
+jne 211b
+210:
 .base64 "SDnR"
-je 217f
-219:
-.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
-jne 219b
-jmp 218f
-217:
-218:
-.base64 "SQHWSSnX"
-jmp 213f
-212:
+je 212f
 213:
+.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
+jne 213b
+212:
+.base64 "SQHWSSnX"
+29:
 .base64 "SIuDWAIAAEiJg4AAAABMi7NIAgAATIu7UAIAAEiLm0ACAAC4AQAAAA=="
 jmp 21f
 20:
@@ -160,52 +148,40 @@ jmp 23f
 23:
 .base64 "SIneSIHGgAAAAEgpxrkAAAAASInQSMHoAw=="
 je 24f
-26:
-.base64 "TYsEDkwzBA5NiQQOSIPBCEiD6AE="
-jne 26b
-jmp 25f
-24:
 25:
+.base64 "TYsEDkwzBA5NiQQOSIPBCEiD6AE="
+jne 25b
+24:
 .base64 "SDnR"
-je 27f
-29:
-.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
-jne 29b
-jmp 28f
+je 26f
 27:
-28:
+.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
+jne 27b
+26:
 .base64 "SQHWSSnXTIn6SIPiwA=="
-je 210f
+je 28f
 .base64 "SIsDSItLCEiLcxBIi3sYTItDIEyLSyhMi1MwTItbOEiJg8AAAABIiYvIAAAASImz0AAAAEiJu9gAAABMiYPgAAAATImL6AAAAEyJk/AAAABMiZv4AAAARInQSInRSMHpBgHIiUMwSInfSIHHwAAAAEyJ9kiJ2UiBwQABAABJAdZJKddJifA="
 call {vg_chacha20_xor_avx512}
 .base64 "SInzSIHrAAEAAA=="
-jmp 211f
-210:
-211:
+28:
 .base64 "TYX/"
-je 212f
+je 29f
 .base64 "SInfSIneSIPGQA=="
 call {vg_chacha20_block}
 .base64 "i0Mwg8ABiUMwSIneSIPGQEyJ+rkAAAAASInQSMHoAw=="
-je 214f
-216:
+je 210f
+211:
 .base64 "TYsEDkwzBA5NiQQOSIPBCEiD6AE="
-jne 216b
-jmp 215f
-214:
-215:
+jne 211b
+210:
 .base64 "SDnR"
-je 217f
-219:
-.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
-jne 219b
-jmp 218f
-217:
-218:
-.base64 "SQHWSSnX"
-jmp 213f
-212:
+je 212f
 213:
+.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
+jne 213b
+212:
+.base64 "SQHWSSnX"
+29:
 .base64 "SIuDWAIAAEiJg4AAAABMi7NIAgAATIu7UAIAAEiLm0ACAAC4AQAAAA=="
 jmp 21f
 20:
@@ -247,52 +223,40 @@ jmp 23f
 23:
 .base64 "SIneSIHGgAAAAEgpxrkAAAAASInQSMHoAw=="
 je 24f
-26:
-.base64 "TYsEDkwzBA5NiQQOSIPBCEiD6AE="
-jne 26b
-jmp 25f
-24:
 25:
+.base64 "TYsEDkwzBA5NiQQOSIPBCEiD6AE="
+jne 25b
+24:
 .base64 "SDnR"
-je 27f
-29:
-.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
-jne 29b
-jmp 28f
+je 26f
 27:
-28:
+.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
+jne 27b
+26:
 .base64 "SQHWSSnXTIn6SIPiwA=="
-je 210f
+je 28f
 .base64 "SIsDSItLCEiLcxBIi3sYTItDIEyLSyhMi1MwTItbOEiJg8AAAABIiYvIAAAASImz0AAAAEiJu9gAAABMiYPgAAAATImL6AAAAEyJk/AAAABMiZv4AAAARInQSInRSMHpBgHIiUMwSInfSIHHwAAAAEyJ9kiJ2UiBwQABAABJAdZJKddJifA="
 call {vg_chacha20_xor_avx2}
 .base64 "SInzSIHrAAEAAA=="
-jmp 211f
-210:
-211:
+28:
 .base64 "TYX/"
-je 212f
+je 29f
 .base64 "SInfSIneSIPGQA=="
 call {vg_chacha20_block}
 .base64 "i0Mwg8ABiUMwSIneSIPGQEyJ+rkAAAAASInQSMHoAw=="
-je 214f
-216:
+je 210f
+211:
 .base64 "TYsEDkwzBA5NiQQOSIPBCEiD6AE="
-jne 216b
-jmp 215f
-214:
-215:
+jne 211b
+210:
 .base64 "SDnR"
-je 217f
-219:
-.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
-jne 219b
-jmp 218f
-217:
-218:
-.base64 "SQHWSSnX"
-jmp 213f
-212:
+je 212f
 213:
+.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
+jne 213b
+212:
+.base64 "SQHWSSnX"
+29:
 .base64 "SIuDWAIAAEiJg4AAAABMi7NIAgAATIu7UAIAAEiLm0ACAAC4AQAAAA=="
 jmp 21f
 20:
@@ -334,52 +298,40 @@ jmp 23f
 23:
 .base64 "SIneSIHGgAAAAEgpxrkAAAAASInQSMHoAw=="
 je 24f
-26:
-.base64 "TYsEDkwzBA5NiQQOSIPBCEiD6AE="
-jne 26b
-jmp 25f
-24:
 25:
+.base64 "TYsEDkwzBA5NiQQOSIPBCEiD6AE="
+jne 25b
+24:
 .base64 "SDnR"
-je 27f
-29:
-.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
-jne 29b
-jmp 28f
+je 26f
 27:
-28:
+.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
+jne 27b
+26:
 .base64 "SQHWSSnXTIn6SIPiwA=="
-je 210f
+je 28f
 .base64 "SIsDSItLCEiLcxBIi3sYTItDIEyLSyhMi1MwTItbOEiJg8AAAABIiYvIAAAASImz0AAAAEiJu9gAAABMiYPgAAAATImL6AAAAEyJk/AAAABMiZv4AAAARInQSInRSMHpBgHIiUMwSInfSIHHwAAAAEyJ9kiJ2UiBwQABAABJAdZJKddJifA="
 call {vg_chacha20_xor_ssse3}
 .base64 "SInzSIHrAAEAAA=="
-jmp 211f
-210:
-211:
+28:
 .base64 "TYX/"
-je 212f
+je 29f
 .base64 "SInfSIneSIPGQA=="
 call {vg_chacha20_block}
 .base64 "i0Mwg8ABiUMwSIneSIPGQEyJ+rkAAAAASInQSMHoAw=="
-je 214f
-216:
+je 210f
+211:
 .base64 "TYsEDkwzBA5NiQQOSIPBCEiD6AE="
-jne 216b
-jmp 215f
-214:
-215:
+jne 211b
+210:
 .base64 "SDnR"
-je 217f
-219:
-.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
-jne 219b
-jmp 218f
-217:
-218:
-.base64 "SQHWSSnX"
-jmp 213f
-212:
+je 212f
 213:
+.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
+jne 213b
+212:
+.base64 "SQHWSSnX"
+29:
 .base64 "SIuDWAIAAEiJg4AAAABMi7NIAgAATIu7UAIAAEiLm0ACAAC4AQAAAA=="
 jmp 21f
 20:
@@ -417,52 +369,40 @@ jmp 23f
 23:
 .base64 "SIneSIHGgAAAAEgpxrkAAAAASInQSMHoAw=="
 je 24f
-26:
-.base64 "TYsEDkwzBA5NiQQOSIPBCEiD6AE="
-jne 26b
-jmp 25f
-24:
 25:
+.base64 "TYsEDkwzBA5NiQQOSIPBCEiD6AE="
+jne 25b
+24:
 .base64 "SDnR"
-je 27f
-29:
-.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
-jne 29b
-jmp 28f
+je 26f
 27:
-28:
+.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
+jne 27b
+26:
 .base64 "SQHWSSnXTIn6SIPiwA=="
-je 210f
+je 28f
 .base64 "SIsDSItLCEiLcxBIi3sYTItDIEyLSyhMi1MwTItbOEiJg8AAAABIiYvIAAAASImz0AAAAEiJu9gAAABMiYPgAAAATImL6AAAAEyJk/AAAABMiZv4AAAARInQSInRSMHpBgHIiUMwSInfSIHHwAAAAEyJ9kiJ2UiBwQABAABJAdZJKddJifA="
 call {vg_chacha20_xor}
 .base64 "SInzSIHrAAEAAA=="
-jmp 211f
-210:
-211:
+28:
 .base64 "TYX/"
-je 212f
+je 29f
 .base64 "SInfSIneSIPGQA=="
 call {vg_chacha20_block}
 .base64 "i0Mwg8ABiUMwSIneSIPGQEyJ+rkAAAAASInQSMHoAw=="
-je 214f
-216:
+je 210f
+211:
 .base64 "TYsEDkwzBA5NiQQOSIPBCEiD6AE="
-jne 216b
-jmp 215f
-214:
-215:
+jne 211b
+210:
 .base64 "SDnR"
-je 217f
-219:
-.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
-jne 219b
-jmp 218f
-217:
-218:
-.base64 "SQHWSSnX"
-jmp 213f
-212:
+je 212f
 213:
+.base64 "QQ+2BA5ED7YEDkwxwEGIBA5Ig8EBSDnR"
+jne 213b
+212:
+.base64 "SQHWSSnX"
+29:
 .base64 "SIuDWAIAAEiJg4AAAABMi7NIAgAATIu7UAIAAEiLm0ACAAC4AQAAAA=="
 jmp 21f
 20:

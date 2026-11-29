@@ -48,7 +48,7 @@ vg_triple_des_cfb8_encrypt:
 	addi t6, t6, -1088
 	ld ra, 0(t6)
 	beqz s3, 20f
-22:
+21:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -82,10 +82,8 @@ vg_triple_des_cfb8_encrypt:
 	sb t0, 39(s4)
 	addi s2, s2, 1
 	addi s3, s3, -1
-	bnez s3, 22b
-	j 21f
+	bnez s3, 21b
 20:
-21:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
 	sb t0, 0(s2)
@@ -111,11 +109,11 @@ vg_triple_des_cfb8_encrypt:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 120
-23:
+22:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 23b
+	bnez t2, 22b
 	addi sp, sp, 960
 	addi t0, zero, 0
 	addi sp, sp, -960
@@ -303,7 +301,7 @@ vg_triple_des_cfb8_decrypt:
 	addi t6, t6, -1088
 	ld ra, 0(t6)
 	beqz s3, 20f
-22:
+21:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -337,10 +335,8 @@ vg_triple_des_cfb8_decrypt:
 	sb t0, 0(s2)
 	addi s2, s2, 1
 	addi s3, s3, -1
-	bnez s3, 22b
-	j 21f
+	bnez s3, 21b
 20:
-21:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
 	sb t0, 0(s2)
@@ -366,11 +362,11 @@ vg_triple_des_cfb8_decrypt:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 120
-23:
+22:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 23b
+	bnez t2, 22b
 	addi sp, sp, 960
 	addi t0, zero, 0
 	addi sp, sp, -960

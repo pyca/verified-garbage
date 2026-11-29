@@ -81,14 +81,14 @@ vg_pbkdf2_hmac_md5:
 	mov ebx, 1
 	test r12, r12
 	je 23f
-25:
+24:
 	mov r14d, 0
-26:
+25:
 	movzx eax, BYTE PTR [r15+r14*1+352]
 	mov BYTE PTR [r15+r14*1+432], al
 	add r14, 1
 	cmp r14, 80
-	jne 26b
+	jne 25b
 	mov eax, ebx
 	bswap eax
 	mov DWORD PTR [r15+560], eax
@@ -112,12 +112,12 @@ vg_pbkdf2_hmac_md5:
 	mov r8, r15
 	call {vg_hmac_md5_finalize_scratch}
 	mov r14d, 0
-27:
+26:
 	movzx eax, BYTE PTR [r15+r14*1+512]
 	mov BYTE PTR [r15+r14*1+528], al
 	add r14, 1
 	cmp r14, 16
-	jne 27b
+	jne 26b
 	mov rdi, r15
 	add rdi, 192
 	mov rsi, r15
@@ -129,25 +129,23 @@ vg_pbkdf2_hmac_md5:
 	call {vg_pbkdf2_hmac_md5_iterate}
 	mov ecx, 16
 	cmp r12, rcx
-	jb 28f
-	jmp 29f
-28:
+	jb 27f
+	jmp 28f
+27:
 	mov rcx, r12
-29:
+28:
 	mov r14d, 0
-210:
+29:
 	movzx eax, BYTE PTR [r15+r14*1+528]
 	mov BYTE PTR [r13+r14*1], al
 	add r14, 1
 	cmp r14, rcx
-	jne 210b
+	jne 29b
 	add r13, rcx
 	add rbx, 1
 	sub r12, rcx
-	jne 25b
-	jmp 24f
+	jne 24b
 23:
-24:
 	mov rbx, QWORD PTR [r15+128]
 	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]

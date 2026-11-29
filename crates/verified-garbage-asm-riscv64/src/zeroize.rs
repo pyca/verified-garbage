@@ -26,28 +26,22 @@ j 21f
 21:
 .base64 "s4VlQA=="
 beqz t1, 22f
-24:
-.base64 "IwBVAAUFfRM="
-bnez t1, 24b
-j 23f
-22:
 23:
-.base64 "E9M1AJ2J"
-beqz t1, 25f
-27:
-.base64 "IzBVACEFfRM="
-bnez t1, 27b
-j 26f
-25:
-26:
-.base64 "LoM="
-beqz t1, 28f
-210:
 .base64 "IwBVAAUFfRM="
-bnez t1, 210b
-j 29f
-28:
-29:
+bnez t1, 23b
+22:
+.base64 "E9M1AJ2J"
+beqz t1, 24f
+25:
+.base64 "IzBVACEFfRM="
+bnez t1, 25b
+24:
+.base64 "LoM="
+beqz t1, 26f
+27:
+.base64 "IwBVAAUFfRM="
+bnez t1, 27b
+26:
 .base64 "goA="
 .option pop"#,
     )

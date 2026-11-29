@@ -95,7 +95,7 @@ vg_chacha20_apply_sve2:
 	add x1, x21, #128
 	sub x1, x1, x10
 	cbz x2, 24f
-26:
+25:
 	ldrb w9, [x22, #0]
 	ldrb w10, [x1, #0]
 	eor w9, w9, w10
@@ -104,13 +104,11 @@ vg_chacha20_apply_sve2:
 	add x1, x1, #1
 	sub x2, x2, #1
 	sub x23, x23, #1
-	cbnz x2, 26b
-	b 25f
+	cbnz x2, 25b
 24:
-25:
 	lsr x2, x23, #6
 	lsl x2, x2, #6
-	cbz x2, 27f
+	cbz x2, 26f
 	ldr x9, [x21, #0]
 	ldr x10, [x21, #8]
 	ldr x11, [x21, #16]
@@ -137,10 +135,8 @@ vg_chacha20_apply_sve2:
 	sub x23, x23, x2
 	add x4, x1, #0
 	bl {vg_chacha20_xor_sve2}
-	b 28f
-27:
-28:
-	cbz x23, 29f
+26:
+	cbz x23, 27f
 	add x0, x21, #0
 	add x1, x21, #64
 	bl {vg_chacha20_block}
@@ -149,8 +145,8 @@ vg_chacha20_apply_sve2:
 	str w9, [x21, #48]
 	add x1, x21, #64
 	add x2, x23, #0
-	cbz x2, 211f
-213:
+	cbz x2, 28f
+29:
 	ldrb w9, [x22, #0]
 	ldrb w10, [x1, #0]
 	eor w9, w9, w10
@@ -159,13 +155,9 @@ vg_chacha20_apply_sve2:
 	add x1, x1, #1
 	sub x2, x2, #1
 	sub x23, x23, #1
-	cbnz x2, 213b
-	b 212f
-211:
-212:
-	b 210f
-29:
-210:
+	cbnz x2, 29b
+28:
+27:
 	ldr x9, [x21, #608]
 	str x9, [x21, #128]
 	ldr x30, [x21, #600]
@@ -253,7 +245,7 @@ vg_chacha20_apply_neon:
 	add x1, x21, #128
 	sub x1, x1, x10
 	cbz x2, 24f
-26:
+25:
 	ldrb w9, [x22, #0]
 	ldrb w10, [x1, #0]
 	eor w9, w9, w10
@@ -262,13 +254,11 @@ vg_chacha20_apply_neon:
 	add x1, x1, #1
 	sub x2, x2, #1
 	sub x23, x23, #1
-	cbnz x2, 26b
-	b 25f
+	cbnz x2, 25b
 24:
-25:
 	lsr x2, x23, #6
 	lsl x2, x2, #6
-	cbz x2, 27f
+	cbz x2, 26f
 	ldr x9, [x21, #0]
 	ldr x10, [x21, #8]
 	ldr x11, [x21, #16]
@@ -295,10 +285,8 @@ vg_chacha20_apply_neon:
 	sub x23, x23, x2
 	add x4, x1, #0
 	bl {vg_chacha20_xor_neon}
-	b 28f
-27:
-28:
-	cbz x23, 29f
+26:
+	cbz x23, 27f
 	add x0, x21, #0
 	add x1, x21, #64
 	bl {vg_chacha20_block}
@@ -307,8 +295,8 @@ vg_chacha20_apply_neon:
 	str w9, [x21, #48]
 	add x1, x21, #64
 	add x2, x23, #0
-	cbz x2, 211f
-213:
+	cbz x2, 28f
+29:
 	ldrb w9, [x22, #0]
 	ldrb w10, [x1, #0]
 	eor w9, w9, w10
@@ -317,13 +305,9 @@ vg_chacha20_apply_neon:
 	add x1, x1, #1
 	sub x2, x2, #1
 	sub x23, x23, #1
-	cbnz x2, 213b
-	b 212f
-211:
-212:
-	b 210f
-29:
-210:
+	cbnz x2, 29b
+28:
+27:
 	ldr x9, [x21, #608]
 	str x9, [x21, #128]
 	ldr x30, [x21, #600]
@@ -411,7 +395,7 @@ vg_chacha20_apply:
 	add x1, x21, #128
 	sub x1, x1, x10
 	cbz x2, 24f
-26:
+25:
 	ldrb w9, [x22, #0]
 	ldrb w10, [x1, #0]
 	eor w9, w9, w10
@@ -420,13 +404,11 @@ vg_chacha20_apply:
 	add x1, x1, #1
 	sub x2, x2, #1
 	sub x23, x23, #1
-	cbnz x2, 26b
-	b 25f
+	cbnz x2, 25b
 24:
-25:
 	lsr x2, x23, #6
 	lsl x2, x2, #6
-	cbz x2, 27f
+	cbz x2, 26f
 	ldr x9, [x21, #0]
 	ldr x10, [x21, #8]
 	ldr x11, [x21, #16]
@@ -453,10 +435,8 @@ vg_chacha20_apply:
 	sub x23, x23, x2
 	add x4, x1, #0
 	bl {vg_chacha20_xor}
-	b 28f
-27:
-28:
-	cbz x23, 29f
+26:
+	cbz x23, 27f
 	add x0, x21, #0
 	add x1, x21, #64
 	bl {vg_chacha20_block}
@@ -465,8 +445,8 @@ vg_chacha20_apply:
 	str w9, [x21, #48]
 	add x1, x21, #64
 	add x2, x23, #0
-	cbz x2, 211f
-213:
+	cbz x2, 28f
+29:
 	ldrb w9, [x22, #0]
 	ldrb w10, [x1, #0]
 	eor w9, w9, w10
@@ -475,13 +455,9 @@ vg_chacha20_apply:
 	add x1, x1, #1
 	sub x2, x2, #1
 	sub x23, x23, #1
-	cbnz x2, 213b
-	b 212f
-211:
-212:
-	b 210f
-29:
-210:
+	cbnz x2, 29b
+28:
+27:
 	ldr x9, [x21, #608]
 	str x9, [x21, #128]
 	ldr x30, [x21, #600]

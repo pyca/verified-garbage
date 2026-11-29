@@ -8,7 +8,7 @@ vg_aes_ctr32_neon:
 	cbz x4, 20f
 	sub x6, x4, #1
 	lsr x6, x6, #2
-	cbz x6, 22f
+	cbz x6, 21f
 	ldr w10, [x2, #12]
 	rev w10, w10
 	movz x6, #1280, lsl #0
@@ -127,7 +127,7 @@ vg_aes_ctr32_neon:
 	mov v22.d[1], x7
 	add x7, x5, #128
 	add x8, x1, #1
-24:
+23:
 	ldr q0, [x0, #0]
 	eor v0.16b, v0.16b, v22.16b
 	and v1.16b, v0.16b, v20.16b
@@ -152,8 +152,8 @@ vg_aes_ctr32_neon:
 	add x0, x0, #16
 	add x7, x7, #128
 	sub x8, x8, #1
-	cbnz x8, 24b
-25:
+	cbnz x8, 23b
+24:
 	add w12, w10, #0
 	rev w12, w12
 	ldr q0, [x2, #0]
@@ -252,7 +252,7 @@ vg_aes_ctr32_neon:
 	eor v6.16b, v6.16b, v24.16b
 	ldr q24, [x8, #112]
 	eor v7.16b, v7.16b, v24.16b
-26:
+25:
 	add x8, x8, #128
 	eor v27.16b, v5.16b, v2.16b
 	eor v26.16b, v27.16b, v1.16b
@@ -438,7 +438,7 @@ vg_aes_ctr32_neon:
 	ldr q24, [x8, #112]
 	eor v7.16b, v7.16b, v24.16b
 	sub x9, x9, #1
-	cbnz x9, 26b
+	cbnz x9, 25b
 	add x8, x8, #128
 	eor v27.16b, v5.16b, v2.16b
 	eor v26.16b, v27.16b, v1.16b
@@ -631,81 +631,81 @@ vg_aes_ctr32_neon:
 	eor v16.16b, v16.16b, v31.16b
 	str q16, [x3, #0]
 	sub x6, x4, #1
-	cbnz x6, 27f
-	b 28f
-27:
+	cbnz x6, 26f
+	b 27f
+26:
 	ldr q31, [x3, #16]
 	eor v17.16b, v17.16b, v31.16b
 	str q17, [x3, #16]
 	sub x6, x4, #2
-	cbnz x6, 29f
-	b 210f
-29:
+	cbnz x6, 28f
+	b 29f
+28:
 	ldr q31, [x3, #32]
 	eor v18.16b, v18.16b, v31.16b
 	str q18, [x3, #32]
 	sub x6, x4, #3
-	cbnz x6, 211f
-	b 212f
-211:
+	cbnz x6, 210f
+	b 211f
+210:
 	ldr q31, [x3, #48]
 	eor v19.16b, v19.16b, v31.16b
 	str q19, [x3, #48]
 	sub x6, x4, #4
-	cbnz x6, 213f
-	b 214f
-213:
+	cbnz x6, 212f
+	b 213f
+212:
 	ldr q31, [x3, #64]
 	eor v20.16b, v20.16b, v31.16b
 	str q20, [x3, #64]
 	sub x6, x4, #5
-	cbnz x6, 215f
-	b 216f
-215:
+	cbnz x6, 214f
+	b 215f
+214:
 	ldr q31, [x3, #80]
 	eor v21.16b, v21.16b, v31.16b
 	str q21, [x3, #80]
 	sub x6, x4, #6
-	cbnz x6, 217f
-	b 218f
-217:
+	cbnz x6, 216f
+	b 217f
+216:
 	ldr q31, [x3, #96]
 	eor v22.16b, v22.16b, v31.16b
 	str q22, [x3, #96]
 	sub x6, x4, #7
-	cbnz x6, 219f
-	b 220f
-219:
+	cbnz x6, 218f
+	b 219f
+218:
 	ldr q31, [x3, #112]
 	eor v23.16b, v23.16b, v31.16b
 	str q23, [x3, #112]
-220:
-218:
-216:
-214:
-212:
-210:
-28:
+219:
+217:
+215:
+213:
+211:
+29:
+27:
 	sub x6, x4, #1
 	lsr x6, x6, #3
-	cbnz x6, 221f
+	cbnz x6, 220f
 	add w10, w10, w4
 	movz x4, #0, lsl #0
-	b 222f
-221:
+	b 221f
+220:
 	add w10, w10, #8
 	add x3, x3, #128
 	sub x4, x4, #8
-222:
-	cbnz x4, 25b
+221:
+	cbnz x4, 24b
 	rev w12, w10
 	str w12, [x2, #12]
-	b 23f
-22:
+	b 22f
+21:
 	add x8, x3, #0
 	add x9, x0, #0
 	add x10, x1, #0
-223:
+222:
 	ldr q0, [x2, #0]
 	ldr w6, [x2, #12]
 	rev w6, w6
@@ -743,7 +743,7 @@ vg_aes_ctr32_neon:
 	eor v5.16b, v5.16b, v6.16b
 	eor v0.16b, v0.16b, v5.16b
 	sub x1, x1, #1
-224:
+223:
 	add x0, x0, #16
 	ldr q5, [x0, #0]
 	and v6.16b, v5.16b, v16.16b
@@ -778,7 +778,7 @@ vg_aes_ctr32_neon:
 	eor v0.16b, v0.16b, v1.16b
 	eor v0.16b, v0.16b, v3.16b
 	sub x1, x1, #1
-	cbnz x1, 224b
+	cbnz x1, 223b
 	ldr q5, [x0, #16]
 	and v1.16b, v0.16b, v16.16b
 	ushr v0.16b, v0.16b, #4
@@ -806,10 +806,8 @@ vg_aes_ctr32_neon:
 	sub x4, x4, #1
 	add x0, x9, #0
 	add x1, x10, #0
-	cbnz x4, 223b
-23:
-	b 21f
+	cbnz x4, 222b
+22:
 20:
-21:
 	ret
 	.p2align 6

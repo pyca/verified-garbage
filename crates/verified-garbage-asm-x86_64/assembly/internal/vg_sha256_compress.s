@@ -13,7 +13,7 @@ vg_sha256_compress:
 	mov QWORD PTR [rcx+104], r15
 	test rdx, rdx
 	je 20f
-22:
+21:
 	mov eax, DWORD PTR [rdi]
 	mov ebx, DWORD PTR [rdi+4]
 	mov ebp, DWORD PTR [rdi+8]
@@ -2936,10 +2936,8 @@ vg_sha256_compress:
 	mov DWORD PTR [rdi+28], r12d
 	add rsi, 64
 	sub rdx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [rcx+64]
 	mov rbp, QWORD PTR [rcx+72]
 	mov r12, QWORD PTR [rcx+80]

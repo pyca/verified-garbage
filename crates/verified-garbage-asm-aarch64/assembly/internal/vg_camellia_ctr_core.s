@@ -48,7 +48,7 @@ vg_camellia_ctr_core:
 	umov x24, v30.d[0]
 	umov x4, v26.d[0]
 	cbz x24, 20f
-22:
+21:
 	ldr x6, [x5, #3328]
 	ldr x7, [x5, #3336]
 	movz x9, #1, lsl #0
@@ -118,17 +118,17 @@ vg_camellia_ctr_core:
 	umov x24, v30.d[0]
 	umov x4, v26.d[0]
 	lsr x13, x24, #3
-	cbnz x13, 23f
+	cbnz x13, 22f
 	add x16, x24, #0
-	b 24f
-23:
+	b 23f
+22:
 	movz x16, #8, lsl #0
-24:
+23:
 	add x14, x5, #0
 	add x14, x14, #3024
 	add x15, x23, #0
 	add x17, x16, #0
-25:
+24:
 	ldr x8, [x14, #0]
 	ldr x9, [x15, #0]
 	eor x8, x8, x9
@@ -140,13 +140,11 @@ vg_camellia_ctr_core:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 25b
+	cbnz x17, 24b
 	add x23, x15, #0
 	sub x24, x24, x16
-	cbnz x24, 22b
-	b 21f
+	cbnz x24, 21b
 20:
-21:
 	ldr x19, [x5, #3248]
 	ldr x20, [x5, #3256]
 	ldr x21, [x5, #3264]

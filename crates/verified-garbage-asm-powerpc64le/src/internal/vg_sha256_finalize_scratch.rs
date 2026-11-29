@@ -21,18 +21,16 @@ b 22f
 22:
 .base64 "AAAAOVBQXn0AACoo"
 beq %cr0, 23f
-25:
-.base64 "FPJ6fSAAC5kBAN47//9KOQAAKig="
-bne %cr0, 25b
-b 24f
-23:
 24:
+.base64 "FPJ6fSAAC5kBAN47//9KOQAAKig="
+bne %cr0, 24b
+23:
 .base64 "AAA/KA=="
-beq %cr0, 26f
-b 27f
-26:
+beq %cr0, 25f
+b 26f
+25:
 .base64 "FOodfRRCCH0UQgh9WABgOShdGn0="
-27:
+26:
 .base64 "IACaOAAAejgBAKA4AADbOA=="
 bl {vg_sha256_compress}
 .base64 "AADAO////zsAAD8o"

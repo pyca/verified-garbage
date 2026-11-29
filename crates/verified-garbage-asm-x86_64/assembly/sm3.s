@@ -79,7 +79,7 @@ vg_sm3_update:
 	sub r12, rax
 	cmp rax, 8
 	jb 25f
-27:
+26:
 	mov r9, QWORD PTR [rbp]
 	mov r10d, 56
 	cmp r13, r10
@@ -89,13 +89,11 @@ vg_sm3_update:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 27b
-	jmp 26f
+	jae 26b
 25:
-26:
 	test rax, rax
-	je 28f
-210:
+	je 27f
+28:
 	movzx r9d, BYTE PTR [rbp]
 	mov r10d, 63
 	cmp r13, r10
@@ -104,36 +102,34 @@ vg_sm3_update:
 	add rbp, 1
 	add r13, 1
 	sub rax, 1
-	jne 210b
-	jmp 29f
-28:
-29:
+	jne 28b
+27:
 	mov r14d, 0
 	cmp r13, 64
-	je 211f
-	jmp 212f
-211:
+	je 29f
+	jmp 210f
+29:
 	mov rsi, rbx
 	add rsi, 32
 	mov r13d, 0
 	mov r14d, 1
-212:
+210:
 	jmp 22f
 21:
 	cmp r12, 64
-	jae 213f
+	jae 211f
 	mov eax, 64
 	sub rax, r13
 	cmp r12, rax
-	jb 215f
-	jmp 216f
-215:
+	jb 213f
+	jmp 214f
+213:
 	mov rax, r12
-216:
+214:
 	sub r12, rax
 	cmp rax, 8
-	jb 217f
-219:
+	jb 215f
+216:
 	mov r9, QWORD PTR [rbp]
 	mov r10d, 56
 	cmp r13, r10
@@ -143,13 +139,11 @@ vg_sm3_update:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 219b
-	jmp 218f
-217:
-218:
+	jae 216b
+215:
 	test rax, rax
-	je 220f
-222:
+	je 217f
+218:
 	movzx r9d, BYTE PTR [rbp]
 	mov r10d, 63
 	cmp r13, r10
@@ -158,22 +152,20 @@ vg_sm3_update:
 	add rbp, 1
 	add r13, 1
 	sub rax, 1
-	jne 222b
-	jmp 221f
-220:
-221:
+	jne 218b
+217:
 	mov r14d, 0
 	cmp r13, 64
-	je 223f
-	jmp 224f
-223:
+	je 219f
+	jmp 220f
+219:
 	mov rsi, rbx
 	add rsi, 32
 	mov r13d, 0
 	mov r14d, 1
-224:
-	jmp 214f
-213:
+220:
+	jmp 212f
+211:
 	mov rsi, rbp
 	mov rax, r12
 	and rax, 63
@@ -182,19 +174,19 @@ vg_sm3_update:
 	add rbp, r14
 	mov r12, rax
 	shr r14, 6
-214:
+212:
 22:
 	test r14, r14
-	jne 225f
-	jmp 226f
-225:
+	jne 221f
+	jmp 222f
+221:
 	mov rdi, rbx
 	mov rdx, r14
 	mov rcx, r15
 	call {vg_sm3_compress}
 	mov rbx, rdi
 	mov r15, rcx
-226:
+222:
 	test r14, r14
 	jne 20b
 	mov rbx, QWORD PTR [r15+112]
@@ -285,7 +277,7 @@ vg_sm3_finalize:
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
-29:
+28:
 	mov r10d, 56
 	cmp r13, r10
 	cmovb r10, r13
@@ -293,40 +285,36 @@ vg_sm3_finalize:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 29b
-	jmp 28f
+	jae 28b
 27:
-28:
 	test rax, rax
-	je 210f
-212:
+	je 29f
+210:
 	mov r10d, 63
 	cmp r13, r10
 	cmovb r10, r13
 	mov BYTE PTR [rbx+r10*1+32], r9b
 	add r13, 1
 	sub rax, 1
-	jne 212b
-	jmp 211f
-210:
-211:
+	jne 210b
+29:
 	test r14, r14
-	je 213f
-	jmp 214f
-213:
+	je 211f
+	jmp 212f
+211:
 	mov rax, r12
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [rbx+88], rax
-214:
+212:
 	jmp 24f
 23:
 	movq xmm0, r9
 	cmp r13, 48
-	jae 215f
-217:
+	jae 213f
+214:
 	mov r10d, 48
 	cmp r13, r10
 	cmovb r10, r13
@@ -334,14 +322,12 @@ vg_sm3_finalize:
 	pxor xmm0, xmm0
 	add r13, 16
 	cmp r13, 48
-	jb 217b
+	jb 214b
+213:
+	test r14, r14
+	je 215f
 	jmp 216f
 215:
-216:
-	test r14, r14
-	je 218f
-	jmp 219f
-218:
 	mov rax, r12
 	add rax, rax
 	add rax, rax
@@ -350,7 +336,7 @@ vg_sm3_finalize:
 	movq xmm7, rax
 	pslldq xmm7, 8
 	por xmm0, xmm7
-219:
+216:
 	movdqu XMMWORD PTR [rbx+80], xmm0
 24:
 	mov rsi, rbx

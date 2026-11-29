@@ -14,18 +14,16 @@ vg_chacha20_xor:
 	add x27, x4, #0
 	add x1, x3, #0
 	cbz x20, 20f
-22:
+21:
 	bl {vg_chacha20_block}
 	lsr x9, x20, #6
 	add x2, x20, #0
-	cbz x9, 23f
+	cbz x9, 22f
 	movz x2, #64, lsl #0
-	b 24f
-23:
-24:
+22:
 	sub x20, x20, x2
 	add x7, x1, #0
-25:
+23:
 	ldrb w6, [x19, #0]
 	ldrb w8, [x7, #0]
 	eor w6, w6, w8
@@ -34,14 +32,12 @@ vg_chacha20_xor:
 	add x27, x27, #1
 	add x7, x7, #1
 	sub x2, x2, #1
-	cbnz x2, 25b
+	cbnz x2, 23b
 	ldr w3, [x0, #48]
 	add w3, w3, #1
 	str w3, [x0, #48]
-	cbnz x20, 22b
-	b 21f
+	cbnz x20, 21b
 20:
-21:
 	ldr x19, [x1, #256]
 	ldr x20, [x1, #264]
 	ldr x30, [x1, #272]

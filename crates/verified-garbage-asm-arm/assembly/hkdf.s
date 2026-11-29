@@ -150,18 +150,18 @@ vg_hkdf_expand:
 	str r0, [r12, #44]
 	cmp r9, #0
 	beq 20f
-22:
+21:
 	add r12, sp, #0
 	mov r1, r4
 	add r2, r12, #112
 	mov r3, #192
-23:
+22:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 23b
+	bne 22b
 	add r12, sp, #0
 	add r0, r12, #112
 	add r1, r12, #48
@@ -226,13 +226,13 @@ vg_hkdf_expand:
 	mov r7, r3
 	add r1, r12, #48
 	mov r2, r8
-24:
+23:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 24b
+	bne 23b
 	add r12, sp, #0
 	add r8, r8, r7
 	sub r9, r9, r7
@@ -242,10 +242,8 @@ vg_hkdf_expand:
 	add r0, r0, #1
 	str r0, [r12, #40]
 	cmp r9, #0
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	add r12, sp, #0
 	ldr r4, [r12, #0]
 	ldr r5, [r12, #4]
@@ -261,7 +259,7 @@ vg_hkdf_expand:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #69
-25:
+24:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -272,7 +270,7 @@ vg_hkdf_expand:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 25b
+	bne 24b
 	add sp, sp, #2208
 	mov r0, #0
 	mov r1, #0

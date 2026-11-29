@@ -40,60 +40,52 @@ vg_sm4_gcm_stream_finish_core_ctr32_sm4:
 	add x13, x25, #0
 	cbz x13, 22f
 	lsr x14, x13, #2
-	cbz x14, 24f
+	cbz x14, 23f
 	lsr x14, x13, #3
-	cbz x14, 26f
-28:
+	cbz x14, 25f
+26:
 	ldr x14, [x12, #0]
 	str x14, [x11, #0]
 	add x12, x12, #8
 	add x11, x11, #8
 	sub x13, x13, #8
 	lsr x14, x13, #3
-	cbnz x14, 28b
-	b 27f
-26:
-27:
+	cbnz x14, 26b
+25:
 	lsr x14, x13, #2
-	cbz x14, 29f
+	cbz x14, 27f
 	ldr w14, [x12, #0]
 	str w14, [x11, #0]
 	add x12, x12, #4
 	add x11, x11, #4
 	sub x13, x13, #4
-	b 210f
+27:
+	cbz x13, 28f
 29:
-210:
-	cbz x13, 211f
-213:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 213b
+	cbnz x13, 29b
+28:
+	b 24f
+23:
+210:
+	ldrb w14, [x12, #0]
+	strb w14, [x11, #0]
+	add x12, x12, #1
+	add x11, x11, #1
+	sub x13, x13, #1
+	cbnz x13, 210b
+24:
+22:
+	cbz x25, 211f
+	movz x3, #1, lsl #0
 	b 212f
 211:
-212:
-	b 25f
-24:
-214:
-	ldrb w14, [x12, #0]
-	strb w14, [x11, #0]
-	add x12, x12, #1
-	add x11, x11, #1
-	sub x13, x13, #1
-	cbnz x13, 214b
-25:
-	b 23f
-22:
-23:
-	cbz x25, 215f
-	movz x3, #1, lsl #0
-	b 216f
-215:
 	movz x3, #0, lsl #0
-216:
+212:
 	add x0, x21, #240
 	add x1, x20, #16
 	add x4, x19, #512

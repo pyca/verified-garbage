@@ -18,17 +18,17 @@ vg_seed_encrypt_blocks:
 	str x28, [x5, #968]
 	add x0, x0, #0
 	cbz x2, 20f
-22:
+21:
 	lsr x15, x2, #4
-	cbnz x15, 23f
+	cbnz x15, 22f
 	add x15, x2, #0
-	b 24f
-23:
+	b 23f
+22:
 	movz x15, #16, lsl #0
-24:
+23:
 	add x3, x1, #0
 	add x4, x5, #0
-25:
+24:
 	ldr w14, [x3, #0]
 	rev w14, w14
 	str w14, [x4, #640]
@@ -44,9 +44,9 @@ vg_seed_encrypt_blocks:
 	add x3, x3, #16
 	add x4, x4, #4
 	sub x15, x15, #1
-	cbnz x15, 25b
+	cbnz x15, 24b
 	movz x4, #16, lsl #0
-26:
+25:
 	ldr w16, [x0, #0]
 	ldr w17, [x0, #4]
 	ldr w14, [x5, #768]
@@ -2274,18 +2274,18 @@ vg_seed_encrypt_blocks:
 	str x14, [x5, #888]
 	add x0, x0, #8
 	sub x4, x4, #1
-	cbnz x4, 26b
+	cbnz x4, 25b
 	sub x0, x0, #128
 	lsr x15, x2, #4
-	cbnz x15, 27f
+	cbnz x15, 26f
 	add x15, x2, #0
-	b 28f
-27:
+	b 27f
+26:
 	movz x15, #16, lsl #0
-28:
+27:
 	add x3, x1, #0
 	add x4, x5, #0
-29:
+28:
 	ldr w14, [x4, #768]
 	rev w14, w14
 	str w14, [x3, #0]
@@ -2301,20 +2301,18 @@ vg_seed_encrypt_blocks:
 	add x3, x3, #16
 	add x4, x4, #4
 	sub x15, x15, #1
-	cbnz x15, 29b
+	cbnz x15, 28b
 	lsr x15, x2, #4
-	cbnz x15, 210f
+	cbnz x15, 29f
 	add x15, x2, #0
-	b 211f
-210:
+	b 210f
+29:
 	movz x15, #16, lsl #0
-211:
+210:
 	add x1, x3, #0
 	sub x2, x2, x15
-	cbnz x2, 22b
-	b 21f
+	cbnz x2, 21b
 20:
-21:
 	ldr x19, [x5, #896]
 	ldr x20, [x5, #904]
 	ldr x21, [x5, #912]

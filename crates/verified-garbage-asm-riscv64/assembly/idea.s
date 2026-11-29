@@ -1500,7 +1500,7 @@ vg_idea_ecb:
 	lui t2, 16
 	addi t2, t2, -1
 	beqz a2, 20f
-22:
+21:
 	lbu a3, 0(a1)
 	slli a3, a3, 8
 	lbu t3, 1(a1)
@@ -2425,10 +2425,8 @@ vg_idea_ecb:
 	sb t3, 6(a1)
 	addi a1, a1, 8
 	addi a2, a2, -1
-	bnez a2, 22b
-	j 21f
+	bnez a2, 21b
 20:
-21:
 	addi t0, zero, 0
 	addi a0, zero, 0
 	addi a1, zero, 0

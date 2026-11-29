@@ -1472,7 +1472,7 @@ ldr r11, [r12, #864]
 sub r11, r11, #1
 cmp r11, #0
 beq 26f
-28:
+27:
 mov r10, lr
 mov r0, r12
 movw r1, #896
@@ -1482,10 +1482,8 @@ bl {vg_p224_mul_mod_p}
 mov lr, r10
 sub r11, r11, #1
 cmp r11, #0
-bne 28b
-b 27f
+bne 27b
 26:
-27:
 mov r10, lr
 mov r0, r12
 movw r1, #1248
@@ -3291,7 +3289,7 @@ ldr r11, [r12, #864]
 sub r11, r11, #1
 cmp r11, #0
 beq 26f
-28:
+27:
 mov r10, lr
 mov r0, r12
 movw r1, #896
@@ -3301,10 +3299,8 @@ bl {vg_p224_mul_mod_p_umaal}
 mov lr, r10
 sub r11, r11, #1
 cmp r11, #0
-bne 28b
-b 27f
+bne 27b
 26:
-27:
 mov r10, lr
 mov r0, r12
 movw r1, #1248

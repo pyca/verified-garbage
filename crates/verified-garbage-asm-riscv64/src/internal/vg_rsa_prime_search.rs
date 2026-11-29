@@ -26,28 +26,26 @@ beqz t2, 27f
 .base64 "Az4EBoM+hAYDPwQIHp6zjn5AHp+RTyMwxAcjNNQHIzDkCSM09AkTD+P/"
 beqz t5, 29f
 .base64 "Az4EAH0eIzDEAQ=="
-j 210f
 29:
-210:
 j 28f
 27:
 .base64 "gUMNTiMwdAAjPHQAIzTECQx0EHiBRg=="
-211:
+210:
 .base64 "I4DVAIUFfRY="
-bnez a2, 211b
+bnez a2, 210b
 28:
 j 26f
 25:
 .base64 "gzOEBgM+BAGzvsMB"
-beqz t4, 212f
+beqz t4, 211f
 .base64 "gz6EAJIOs7LTAQFPswJfQDPP0wEzf18AM09/AHqfszLPAYFPs4JfQLNPzwGz/18As8/PAYFOIzz0ASM01Ak="
-j 213f
-212:
+j 212f
+211:
 .base64 "gUMNTiMwdAAjPHQAIzTECQx0EHiBRg=="
-214:
-.base64 "I4DVAIUFfRY="
-bnez a2, 214b
 213:
+.base64 "I4DVAIUFfRY="
+bnez a2, 213b
+212:
 26:
 j 24f
 23:
@@ -56,9 +54,9 @@ j 24f
 j 22f
 21:
 .base64 "gUMNTiMwdAAjPHQAIzTECQx0EHiBRg=="
-215:
+214:
 .base64 "I4DVAIUFfRY="
-bnez a2, 215b
+bnez a2, 214b
 22:
 .base64 "AzOECHET"
 beqz t1, 20b

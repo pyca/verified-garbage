@@ -830,17 +830,15 @@ vg_ec_p224_decompress_public_key:
 	or %r31, %r31, %r4
 	cmplwi %cr0, %r31, 0
 	beq %cr0, 26f
-28:
+27:
 	li %r4, 896
 	li %r5, 896
 	li %r6, 896
 	bl {vg_p224_mul_mod_p}
 	addi %r31, %r31, -1
 	cmplwi %cr0, %r31, 0
-	bne %cr0, 28b
-	b 27f
+	bne %cr0, 27b
 26:
-27:
 	li %r4, 1248
 	li %r5, 896
 	li %r6, 224

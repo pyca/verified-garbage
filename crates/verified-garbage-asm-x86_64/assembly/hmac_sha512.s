@@ -41,7 +41,7 @@ vg_hmac_sha512_init_shani:
 	shr rcx, 4
 	test rcx, rcx
 	je 22f
-24:
+23:
 	movdqu xmm1, XMMWORD PTR [rbp+r14*1]
 	pxor xmm1, xmm0
 	mov r10, r14
@@ -49,13 +49,11 @@ vg_hmac_sha512_init_shani:
 	movdqu XMMWORD PTR [rbx+r10*1+64], xmm1
 	add r14, 16
 	sub rcx, 1
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	cmp r14, r13
-	je 25f
-27:
+	je 24f
+25:
 	movzx eax, BYTE PTR [rbp+r14*1]
 	xor eax, 54
 	mov r10, r14
@@ -63,10 +61,8 @@ vg_hmac_sha512_init_shani:
 	mov BYTE PTR [rbx+r10*1+64], al
 	add r14, 1
 	cmp r14, r13
-	jne 27b
-	jmp 26f
-25:
-26:
+	jne 25b
+24:
 	movabs rax, 7668058320836127338
 	movq xmm1, rax
 	punpcklqdq xmm1, xmm1
@@ -170,11 +166,11 @@ vg_hmac_sha512_init_shani:
 	mov r12, rdi
 	mov r13, rsi
 	cmp rbp, 129
-	jae 28f
+	jae 26f
 	mov rdx, rbx
 	mov rcx, rbp
-	jmp 29f
-28:
+	jmp 27f
+26:
 	mov rdi, r15
 	add rdi, 880
 	call {vg_sha512_init_core}
@@ -195,7 +191,7 @@ vg_hmac_sha512_init_shani:
 	mov rdx, r15
 	add rdx, 1200
 	mov ecx, 64
-29:
+27:
 	mov rdi, r12
 	mov rsi, r13
 	mov r8, r15
@@ -447,7 +443,7 @@ vg_hmac_sha512_init_avx512:
 	shr rcx, 4
 	test rcx, rcx
 	je 22f
-24:
+23:
 	movdqu xmm1, XMMWORD PTR [rbp+r14*1]
 	pxor xmm1, xmm0
 	mov r10, r14
@@ -455,13 +451,11 @@ vg_hmac_sha512_init_avx512:
 	movdqu XMMWORD PTR [rbx+r10*1+64], xmm1
 	add r14, 16
 	sub rcx, 1
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	cmp r14, r13
-	je 25f
-27:
+	je 24f
+25:
 	movzx eax, BYTE PTR [rbp+r14*1]
 	xor eax, 54
 	mov r10, r14
@@ -469,10 +463,8 @@ vg_hmac_sha512_init_avx512:
 	mov BYTE PTR [rbx+r10*1+64], al
 	add r14, 1
 	cmp r14, r13
-	jne 27b
-	jmp 26f
-25:
-26:
+	jne 25b
+24:
 	movabs rax, 7668058320836127338
 	movq xmm1, rax
 	punpcklqdq xmm1, xmm1
@@ -608,11 +600,11 @@ vg_hmac_sha512_init_avx512:
 	mov r12, rdi
 	mov r13, rsi
 	cmp rbp, 129
-	jae 28f
+	jae 26f
 	mov rdx, rbx
 	mov rcx, rbp
-	jmp 29f
-28:
+	jmp 27f
+26:
 	mov rdi, r15
 	add rdi, 2208
 	call {vg_sha512_init_core}
@@ -633,7 +625,7 @@ vg_hmac_sha512_init_avx512:
 	mov rdx, r15
 	add rdx, 2528
 	mov ecx, 64
-29:
+27:
 	mov rdi, r12
 	mov rsi, r13
 	mov r8, r15
@@ -1010,7 +1002,7 @@ vg_hmac_sha512_init_avx2:
 	shr rcx, 4
 	test rcx, rcx
 	je 22f
-24:
+23:
 	movdqu xmm1, XMMWORD PTR [rbp+r14*1]
 	pxor xmm1, xmm0
 	mov r10, r14
@@ -1018,13 +1010,11 @@ vg_hmac_sha512_init_avx2:
 	movdqu XMMWORD PTR [rbx+r10*1+64], xmm1
 	add r14, 16
 	sub rcx, 1
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	cmp r14, r13
-	je 25f
-27:
+	je 24f
+25:
 	movzx eax, BYTE PTR [rbp+r14*1]
 	xor eax, 54
 	mov r10, r14
@@ -1032,10 +1022,8 @@ vg_hmac_sha512_init_avx2:
 	mov BYTE PTR [rbx+r10*1+64], al
 	add r14, 1
 	cmp r14, r13
-	jne 27b
-	jmp 26f
-25:
-26:
+	jne 25b
+24:
 	movabs rax, 7668058320836127338
 	movq xmm1, rax
 	punpcklqdq xmm1, xmm1
@@ -1180,11 +1168,11 @@ vg_hmac_sha512_init_avx2:
 	mov r12, rdi
 	mov r13, rsi
 	cmp rbp, 129
-	jae 28f
+	jae 26f
 	mov rdx, rbx
 	mov rcx, rbp
-	jmp 29f
-28:
+	jmp 27f
+26:
 	mov rdi, r15
 	add rdi, 2208
 	call {vg_sha512_init_core}
@@ -1205,7 +1193,7 @@ vg_hmac_sha512_init_avx2:
 	mov rdx, r15
 	add rdx, 2528
 	mov ecx, 64
-29:
+27:
 	mov rdi, r12
 	mov rsi, r13
 	mov r8, r15
@@ -1582,7 +1570,7 @@ vg_hmac_sha512_init:
 	shr rcx, 4
 	test rcx, rcx
 	je 22f
-24:
+23:
 	movdqu xmm1, XMMWORD PTR [rbp+r14*1]
 	pxor xmm1, xmm0
 	mov r10, r14
@@ -1590,13 +1578,11 @@ vg_hmac_sha512_init:
 	movdqu XMMWORD PTR [rbx+r10*1+64], xmm1
 	add r14, 16
 	sub rcx, 1
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	cmp r14, r13
-	je 25f
-27:
+	je 24f
+25:
 	movzx eax, BYTE PTR [rbp+r14*1]
 	xor eax, 54
 	mov r10, r14
@@ -1604,10 +1590,8 @@ vg_hmac_sha512_init:
 	mov BYTE PTR [rbx+r10*1+64], al
 	add r14, 1
 	cmp r14, r13
-	jne 27b
-	jmp 26f
-25:
-26:
+	jne 25b
+24:
 	movabs rax, 7668058320836127338
 	movq xmm1, rax
 	punpcklqdq xmm1, xmm1
@@ -1726,11 +1710,11 @@ vg_hmac_sha512_init:
 	mov r12, rdi
 	mov r13, rsi
 	cmp rbp, 129
-	jae 28f
+	jae 26f
 	mov rdx, rbx
 	mov rcx, rbp
-	jmp 29f
-28:
+	jmp 27f
+26:
 	mov rdi, r15
 	add rdi, 1072
 	call {vg_sha512_init_core}
@@ -1751,7 +1735,7 @@ vg_hmac_sha512_init:
 	mov rdx, r15
 	add rdx, 1392
 	mov ecx, 64
-29:
+27:
 	mov rdi, r12
 	mov rsi, r13
 	mov r8, r15

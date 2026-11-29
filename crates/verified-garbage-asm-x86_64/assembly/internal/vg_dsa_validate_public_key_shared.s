@@ -108,26 +108,24 @@ vg_dsa_validate_public_key_shared:
 	mov ecx, 64
 	cmp rax, 1
 	je 27f
-29:
+28:
 	shr rax, 1
 	add rdx, rdx
 	sub rcx, 1
 	cmp rax, 1
-	jne 29b
-	jmp 28f
+	jne 28b
 27:
-28:
 	mov QWORD PTR [rdi+208], rcx
 	mov rcx, r12
 	sub rcx, 1
 	mov r8, QWORD PTR [rdi+96]
 	xor eax, eax
 	xor r14d, r14d
-210:
+29:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 210b
+	jne 29b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov QWORD PTR [r8+rcx*8], rdx
@@ -136,7 +134,7 @@ vg_dsa_validate_public_key_shared:
 	call {vg_bignum_doubles_r2}
 	mov eax, 6
 	mov QWORD PTR [rdi+208], rax
-211:
+210:
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
@@ -144,7 +142,7 @@ vg_dsa_validate_public_key_shared:
 	mov rax, QWORD PTR [rdi+208]
 	sub rax, 1
 	mov QWORD PTR [rdi+208], rax
-	jne 211b
+	jne 210b
 	jmp 26f
 25:
 	mov rbx, QWORD PTR [rdi+96]
@@ -153,7 +151,7 @@ vg_dsa_validate_public_key_shared:
 	mov r8, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-212:
+211:
 	xor eax, eax
 	add rbp, rbp
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -161,14 +159,14 @@ vg_dsa_validate_public_key_shared:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 212b
+	jne 211b
 	call {vg_bignum_recip}
 	mov rcx, QWORD PTR [rdi+48]
 	shr rcx, 2
 	call {vg_bignum_r2_steps}
 	mov eax, 2
 	mov QWORD PTR [rdi+208], rax
-213:
+212:
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
@@ -176,7 +174,7 @@ vg_dsa_validate_public_key_shared:
 	mov rax, QWORD PTR [rdi+208]
 	sub rax, 1
 	mov QWORD PTR [rdi+208], rax
-	jne 213b
+	jne 212b
 26:
 	jmp 24f
 23:
@@ -192,22 +190,22 @@ vg_dsa_validate_public_key_shared:
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
 	xor r14d, r14d
-214:
+213:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 214b
+	jne 213b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r8, QWORD PTR [rdi+72]
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
 	xor r14d, r14d
-215:
+214:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 215b
+	jne 214b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov rax, QWORD PTR [rdi+128]
@@ -216,8 +214,8 @@ vg_dsa_validate_public_key_shared:
 	mov QWORD PTR [rdi+184], rsi
 	mov QWORD PTR [rdi+176], rcx
 	test rcx, rcx
-	je 216f
-218:
+	je 215f
+216:
 	mov rsi, QWORD PTR [rdi+184]
 	movzx eax, BYTE PTR [rsi]
 	mov rbx, QWORD PTR [rdi+72]
@@ -236,7 +234,7 @@ vg_dsa_validate_public_key_shared:
 	mov rsi, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-219:
+217:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, QWORD PTR [r9+r14*8]
@@ -244,7 +242,7 @@ vg_dsa_validate_public_key_shared:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 219b
+	jne 217b
 	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
@@ -252,7 +250,7 @@ vg_dsa_validate_public_key_shared:
 	mov rbx, QWORD PTR [rdi+112]
 	xor ebp, ebp
 	xor r14d, r14d
-220:
+218:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -260,13 +258,13 @@ vg_dsa_validate_public_key_shared:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 220b
+	jne 218b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-221:
+219:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -275,14 +273,12 @@ vg_dsa_validate_public_key_shared:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 221b
+	jne 219b
 	mov rax, QWORD PTR [rdi+176]
 	sub rax, 1
 	mov QWORD PTR [rdi+176], rax
-	jne 218b
-	jmp 217f
-216:
-217:
+	jne 216b
+215:
 	call {vg_dsa_store_6_20_21}
 	mov rdi, QWORD PTR [rdi+128]
 	mov rax, rdi
@@ -290,12 +286,12 @@ vg_dsa_validate_public_key_shared:
 	mov rsi, rax
 	mov rcx, QWORD PTR [rdi+336]
 	xor r8d, r8d
-222:
+220:
 	movzx eax, BYTE PTR [rsi]
 	or r8, rax
 	add rsi, 1
 	sub rcx, 1
-	jne 222b
+	jne 220b
 	cmp r8, 1
 	sbb rax, rax
 	and rax, QWORD PTR [rdi+360]
@@ -314,7 +310,7 @@ vg_dsa_validate_public_key_shared:
 	mov QWORD PTR [rbx], rax
 	sbb rbp, rbp
 	mov r14d, 1
-223:
+221:
 	add rbp, rbp
 	mov rax, QWORD PTR [rsi+r14*8]
 	sbb rax, 0
@@ -322,7 +318,7 @@ vg_dsa_validate_public_key_shared:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 223b
+	jne 221b
 	call {vg_dsa_store_6_20_21}
 	mov rdi, QWORD PTR [rdi+128]
 	mov rax, QWORD PTR [rdi+272]
@@ -344,39 +340,37 @@ vg_dsa_validate_public_key_shared:
 	mov r10, QWORD PTR [rdi+64]
 	mov rax, QWORD PTR [r10+r12*8-8]
 	test rax, rax
-	je 224f
+	je 222f
 	mov rax, QWORD PTR [r10+r12*8-8]
 	shr rax, 63
 	xor rax, 1
 	mov rcx, r12
 	and rcx, 3
 	or rax, rcx
-	je 226f
+	je 224f
 	mov rax, QWORD PTR [r10+r12*8-8]
 	mov edx, 1
 	mov ecx, 64
 	cmp rax, 1
-	je 228f
-230:
+	je 226f
+227:
 	shr rax, 1
 	add rdx, rdx
 	sub rcx, 1
 	cmp rax, 1
-	jne 230b
-	jmp 229f
-228:
-229:
+	jne 227b
+226:
 	mov QWORD PTR [rdi+208], rcx
 	mov rcx, r12
 	sub rcx, 1
 	mov r8, QWORD PTR [rdi+96]
 	xor eax, eax
 	xor r14d, r14d
-231:
+228:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 231b
+	jne 228b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov QWORD PTR [r8+rcx*8], rdx
@@ -385,7 +379,7 @@ vg_dsa_validate_public_key_shared:
 	call {vg_bignum_doubles_r2}
 	mov eax, 6
 	mov QWORD PTR [rdi+208], rax
-232:
+229:
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
@@ -393,16 +387,16 @@ vg_dsa_validate_public_key_shared:
 	mov rax, QWORD PTR [rdi+208]
 	sub rax, 1
 	mov QWORD PTR [rdi+208], rax
-	jne 232b
-	jmp 227f
-226:
+	jne 229b
+	jmp 225f
+224:
 	mov rbx, QWORD PTR [rdi+96]
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-233:
+230:
 	xor eax, eax
 	add rbp, rbp
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -410,14 +404,14 @@ vg_dsa_validate_public_key_shared:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 233b
+	jne 230b
 	call {vg_bignum_recip}
 	mov rcx, QWORD PTR [rdi+48]
 	shr rcx, 2
 	call {vg_bignum_r2_steps}
 	mov eax, 2
 	mov QWORD PTR [rdi+208], rax
-234:
+231:
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
@@ -425,12 +419,12 @@ vg_dsa_validate_public_key_shared:
 	mov rax, QWORD PTR [rdi+208]
 	sub rax, 1
 	mov QWORD PTR [rdi+208], rax
-	jne 234b
-227:
-	jmp 225f
-224:
-	call {vg_dsa_doubling_r2}
+	jne 231b
 225:
+	jmp 223f
+222:
+	call {vg_dsa_doubling_r2}
+223:
 	call {vg_dsa_load_1_16_17}
 	mov edx, 6
 	mov ecx, 4
@@ -444,12 +438,12 @@ vg_dsa_validate_public_key_shared:
 	mov rsi, QWORD PTR [rdi+104]
 	mov rbx, QWORD PTR [rdi+96]
 	xor r14d, r14d
-235:
+232:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 235b
+	jne 232b
 	mov rax, QWORD PTR [rdi+128]
 	mov rdx, QWORD PTR [rax+144]
 	mov QWORD PTR [rdi+136], rdx
@@ -470,12 +464,12 @@ vg_dsa_validate_public_key_shared:
 	mov rsi, QWORD PTR [rdi+112]
 	mov rbx, QWORD PTR [rdi+208]
 	xor r14d, r14d
-236:
+233:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 236b
+	jne 233b
 	mov rax, QWORD PTR [rdi+208]
 	mov rdx, QWORD PTR [rdi+48]
 	add rdx, 2
@@ -488,25 +482,25 @@ vg_dsa_validate_public_key_shared:
 	mov rsi, QWORD PTR [rdi+96]
 	mov rbx, QWORD PTR [rdi+208]
 	xor r14d, r14d
-237:
+234:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 237b
+	jne 234b
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+96]
 	mov rbx, QWORD PTR [rdi+104]
 	xor r14d, r14d
-238:
+235:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 238b
+	jne 235b
 	mov eax, 14
 	mov QWORD PTR [rdi+160], rax
-239:
+236:
 	mov edx, 5
 	mov ecx, 5
 	mov r8d, 4
@@ -523,27 +517,27 @@ vg_dsa_validate_public_key_shared:
 	mov rsi, QWORD PTR [rdi+104]
 	mov rbx, QWORD PTR [rdi+208]
 	xor r14d, r14d
-240:
+237:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 240b
+	jne 237b
 	mov rax, QWORD PTR [rdi+160]
 	sub rax, 1
 	mov QWORD PTR [rdi+160], rax
-	jne 239b
-241:
+	jne 236b
+238:
 	mov rax, QWORD PTR [rdi+136]
 	mov rcx, QWORD PTR [rdi+152]
 	movzx eax, BYTE PTR [rax+rcx*1]
 	mov QWORD PTR [rdi+168], rax
 	mov eax, 2
 	mov QWORD PTR [rdi+160], rax
-242:
+239:
 	mov eax, 4
 	mov QWORD PTR [rdi+216], rax
-243:
+240:
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
@@ -551,7 +545,7 @@ vg_dsa_validate_public_key_shared:
 	mov rax, QWORD PTR [rdi+216]
 	sub rax, 1
 	mov QWORD PTR [rdi+216], rax
-	jne 243b
+	jne 240b
 	mov rdx, QWORD PTR [rdi+168]
 	mov rax, rdx
 	add rax, rax
@@ -564,7 +558,7 @@ vg_dsa_validate_public_key_shared:
 	mov QWORD PTR [rdi+216], rdx
 	mov rax, QWORD PTR [rdi+216]
 	test rax, rax
-	je 244f
+	je 241f
 	mov r12, QWORD PTR [rdi+48]
 	mov rax, r12
 	add rax, 2
@@ -577,28 +571,26 @@ vg_dsa_validate_public_key_shared:
 	add rsi, rax
 	mov rbx, QWORD PTR [rdi+104]
 	xor r14d, r14d
-246:
+242:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 246b
+	jne 242b
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 5
 	call QWORD PTR [rsp+8]
-	jmp 245f
-244:
-245:
+241:
 	mov rax, QWORD PTR [rdi+160]
 	sub rax, 1
 	mov QWORD PTR [rdi+160], rax
-	jne 242b
+	jne 239b
 	mov rax, QWORD PTR [rdi+152]
 	add rax, 1
 	mov QWORD PTR [rdi+152], rax
 	cmp rax, QWORD PTR [rdi+144]
-	jne 241b
+	jne 238b
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 7
@@ -617,12 +609,12 @@ vg_dsa_validate_public_key_shared:
 	mov r15, QWORD PTR [rbx]
 	xor r15, 1
 	mov r14d, 1
-247:
+243:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or r15, rax
 	add r14, 1
 	cmp r14, r12
-	jne 247b
+	jne 243b
 	cmp r15, 1
 	sbb rax, rax
 	mov rdi, QWORD PTR [rdi+128]
@@ -647,39 +639,37 @@ vg_dsa_validate_public_key_shared:
 	mov r10, QWORD PTR [rdi+64]
 	mov rax, QWORD PTR [r10+r12*8-8]
 	test rax, rax
-	je 248f
+	je 244f
 	mov rax, QWORD PTR [r10+r12*8-8]
 	shr rax, 63
 	xor rax, 1
 	mov rcx, r12
 	and rcx, 3
 	or rax, rcx
-	je 250f
+	je 246f
 	mov rax, QWORD PTR [r10+r12*8-8]
 	mov edx, 1
 	mov ecx, 64
 	cmp rax, 1
-	je 252f
-254:
+	je 248f
+249:
 	shr rax, 1
 	add rdx, rdx
 	sub rcx, 1
 	cmp rax, 1
-	jne 254b
-	jmp 253f
-252:
-253:
+	jne 249b
+248:
 	mov QWORD PTR [rdi+208], rcx
 	mov rcx, r12
 	sub rcx, 1
 	mov r8, QWORD PTR [rdi+96]
 	xor eax, eax
 	xor r14d, r14d
-255:
+250:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 255b
+	jne 250b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov QWORD PTR [r8+rcx*8], rdx
@@ -688,7 +678,7 @@ vg_dsa_validate_public_key_shared:
 	call {vg_bignum_doubles_r2}
 	mov eax, 6
 	mov QWORD PTR [rdi+208], rax
-256:
+251:
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
@@ -696,16 +686,16 @@ vg_dsa_validate_public_key_shared:
 	mov rax, QWORD PTR [rdi+208]
 	sub rax, 1
 	mov QWORD PTR [rdi+208], rax
-	jne 256b
-	jmp 251f
-250:
+	jne 251b
+	jmp 247f
+246:
 	mov rbx, QWORD PTR [rdi+96]
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-257:
+252:
 	xor eax, eax
 	add rbp, rbp
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -713,14 +703,14 @@ vg_dsa_validate_public_key_shared:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 257b
+	jne 252b
 	call {vg_bignum_recip}
 	mov rcx, QWORD PTR [rdi+48]
 	shr rcx, 2
 	call {vg_bignum_r2_steps}
 	mov eax, 2
 	mov QWORD PTR [rdi+208], rax
-258:
+253:
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
@@ -728,12 +718,12 @@ vg_dsa_validate_public_key_shared:
 	mov rax, QWORD PTR [rdi+208]
 	sub rax, 1
 	mov QWORD PTR [rdi+208], rax
-	jne 258b
-251:
-	jmp 249f
-248:
+	jne 253b
+247:
+	jmp 245f
+244:
 	call {vg_dsa_doubling_r2}
-249:
+245:
 	call {vg_dsa_load_1_16_17}
 	mov edx, 6
 	mov ecx, 4
@@ -747,12 +737,12 @@ vg_dsa_validate_public_key_shared:
 	mov rsi, QWORD PTR [rdi+104]
 	mov rbx, QWORD PTR [rdi+96]
 	xor r14d, r14d
-259:
+254:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 259b
+	jne 254b
 	mov rax, QWORD PTR [rdi+128]
 	mov rdx, QWORD PTR [rax+144]
 	mov QWORD PTR [rdi+136], rdx
@@ -773,12 +763,12 @@ vg_dsa_validate_public_key_shared:
 	mov rsi, QWORD PTR [rdi+112]
 	mov rbx, QWORD PTR [rdi+208]
 	xor r14d, r14d
-260:
+255:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 260b
+	jne 255b
 	mov rax, QWORD PTR [rdi+208]
 	mov rdx, QWORD PTR [rdi+48]
 	add rdx, 2
@@ -791,25 +781,25 @@ vg_dsa_validate_public_key_shared:
 	mov rsi, QWORD PTR [rdi+96]
 	mov rbx, QWORD PTR [rdi+208]
 	xor r14d, r14d
-261:
+256:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 261b
+	jne 256b
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+96]
 	mov rbx, QWORD PTR [rdi+104]
 	xor r14d, r14d
-262:
+257:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 262b
+	jne 257b
 	mov eax, 14
 	mov QWORD PTR [rdi+160], rax
-263:
+258:
 	mov edx, 5
 	mov ecx, 5
 	mov r8d, 4
@@ -826,27 +816,27 @@ vg_dsa_validate_public_key_shared:
 	mov rsi, QWORD PTR [rdi+104]
 	mov rbx, QWORD PTR [rdi+208]
 	xor r14d, r14d
-264:
+259:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 264b
+	jne 259b
 	mov rax, QWORD PTR [rdi+160]
 	sub rax, 1
 	mov QWORD PTR [rdi+160], rax
-	jne 263b
-265:
+	jne 258b
+260:
 	mov rax, QWORD PTR [rdi+136]
 	mov rcx, QWORD PTR [rdi+152]
 	movzx eax, BYTE PTR [rax+rcx*1]
 	mov QWORD PTR [rdi+168], rax
 	mov eax, 2
 	mov QWORD PTR [rdi+160], rax
-266:
+261:
 	mov eax, 4
 	mov QWORD PTR [rdi+216], rax
-267:
+262:
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
@@ -854,7 +844,7 @@ vg_dsa_validate_public_key_shared:
 	mov rax, QWORD PTR [rdi+216]
 	sub rax, 1
 	mov QWORD PTR [rdi+216], rax
-	jne 267b
+	jne 262b
 	mov rdx, QWORD PTR [rdi+168]
 	mov rax, rdx
 	add rax, rax
@@ -867,7 +857,7 @@ vg_dsa_validate_public_key_shared:
 	mov QWORD PTR [rdi+216], rdx
 	mov rax, QWORD PTR [rdi+216]
 	test rax, rax
-	je 268f
+	je 263f
 	mov r12, QWORD PTR [rdi+48]
 	mov rax, r12
 	add rax, 2
@@ -880,28 +870,26 @@ vg_dsa_validate_public_key_shared:
 	add rsi, rax
 	mov rbx, QWORD PTR [rdi+104]
 	xor r14d, r14d
-270:
+264:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 270b
+	jne 264b
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 5
 	call QWORD PTR [rsp+8]
-	jmp 269f
-268:
-269:
+263:
 	mov rax, QWORD PTR [rdi+160]
 	sub rax, 1
 	mov QWORD PTR [rdi+160], rax
-	jne 266b
+	jne 261b
 	mov rax, QWORD PTR [rdi+152]
 	add rax, 1
 	mov QWORD PTR [rdi+152], rax
 	cmp rax, QWORD PTR [rdi+144]
-	jne 265b
+	jne 260b
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 7
@@ -920,12 +908,12 @@ vg_dsa_validate_public_key_shared:
 	mov r15, QWORD PTR [rbx]
 	xor r15, 1
 	mov r14d, 1
-271:
+265:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or r15, rax
 	add r14, 1
 	cmp r14, r12
-	jne 271b
+	jne 265b
 	cmp r15, 1
 	sbb rax, rax
 	mov rdi, QWORD PTR [rdi+128]

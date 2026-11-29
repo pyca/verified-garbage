@@ -22215,9 +22215,7 @@ vg_rsa_check_key_umaal:
 	subs r5, r5, #0
 	beq 220f
 	mov r4, #2
-	b 221f
 220:
-221:
 	add r1, r1, #1
 	subs lr, lr, #1
 	bne 219b
@@ -22226,25 +22224,25 @@ vg_rsa_check_key_umaal:
 	eor r7, r7, #1
 	orr r5, r5, r7
 	subs r5, r5, #0
-	beq 222f
+	beq 221f
 	mov r7, #0
-	b 223f
-222:
+	b 222f
+221:
 	eor r5, r3, #1
 	orr r5, r5, r4
 	subs r5, r5, #0
-	beq 224f
+	beq 223f
 	mov r7, #1
-	b 225f
-224:
-	mov r7, #0
-225:
+	b 224f
 223:
+	mov r7, #0
+224:
+222:
 	cmp r7, #1
-	beq 226f
+	beq 225f
 	mov r0, #0
-	b 227f
-226:
+	b 226f
+225:
 	add r3, r11, #3
 	lsr r3, r3, #2
 	ldr r0, [sp, #12]
@@ -22262,7 +22260,7 @@ vg_rsa_check_key_umaal:
 	and r2, r3, #1
 	orr r0, r0, r2
 	cmp r0, #0
-	beq 228f
+	beq 227f
 	add r9, r11, #3
 	lsr r9, r9, #2
 	add r7, r9, #2
@@ -22290,14 +22288,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-230:
+229:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 230b
+	bne 229b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -22311,14 +22309,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-231:
+230:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 231b
+	bne 230b
 	mov r1, #12
 	mla r1, r1, r7, r8
 	add r1, r1, #160
@@ -22339,17 +22337,28 @@ vg_rsa_check_key_umaal:
 	ldr lr, [r8, #16]
 	add lr, lr, #1
 	mov r3, #0
-232:
+231:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 232b
+	bne 231b
 	ldr r6, [r8, #16]
 	lsl r6, r6, #5
-233:
+232:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
 	mov r11, #0
+233:
+	ldr r4, [r0, #0]
+	orr r3, r11, r4, lsl #1
+	lsr r11, r4, #31
+	str r3, [r0, #0]
+	add r0, r0, #4
+	subs lr, lr, #1
+	bne 233b
+	ldr r0, [r8, #4]
+	ldr lr, [r8, #16]
+	add lr, lr, #1
 234:
 	ldr r4, [r0, #0]
 	orr r3, r11, r4, lsl #1
@@ -22358,17 +22367,6 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	subs lr, lr, #1
 	bne 234b
-	ldr r0, [r8, #4]
-	ldr lr, [r8, #16]
-	add lr, lr, #1
-235:
-	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
-	str r3, [r0, #0]
-	add r0, r0, #4
-	subs lr, lr, #1
-	bne 235b
 	ldr r0, [r8, #12]
 	ldr r10, [r8, #4]
 	ldr r12, [r8, #8]
@@ -22377,7 +22375,7 @@ vg_rsa_check_key_umaal:
 	add r7, r7, #1
 	mov lr, r7
 	mov r11, #0
-236:
+235:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -22391,7 +22389,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 236b
+	bne 235b
 	mov r12, r10
 	mov r10, r0
 	sub r12, r12, r7, lsl #2
@@ -22400,7 +22398,7 @@ vg_rsa_check_key_umaal:
 	mov lr, r7
 	mov r4, #0
 	sub r4, r4, r11
-237:
+236:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -22411,14 +22409,14 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 237b
+	bne 236b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
 	eor r11, r11, #1
 	add r3, r3, r11
 	str r3, [r0, #0]
 	subs r6, r6, #1
-	bne 233b
+	bne 232b
 	ldr r9, [r8, #16]
 	add r7, r9, #2
 	lsl r7, r7, #2
@@ -22428,6 +22426,31 @@ vg_rsa_check_key_umaal:
 	mov r1, #5
 	mla r1, r1, r7, r8
 	add r1, r1, #160
+	mov lr, r9
+	mov r2, #0
+237:
+	ldr r3, [r0, #0]
+	ldr r12, [r1, #0]
+	eor r3, r3, r12
+	orr r2, r2, r3
+	add r0, r0, #4
+	add r1, r1, #4
+	subs lr, lr, #1
+	bne 237b
+	mov r1, #0
+	sub r1, r1, r2
+	orr r1, r1, r2
+	lsr r1, r1, #31
+	eor r1, r1, #1
+	str r1, [r8, #116]
+	ldr r1, [r8, #120]
+	ldr r2, [r8, #116]
+	and r1, r1, r2
+	str r1, [r8, #120]
+	mov r0, #13
+	mla r0, r0, r7, r8
+	add r0, r0, #160
+	add r1, r8, #160
 	mov lr, r9
 	mov r2, #0
 238:
@@ -22449,31 +22472,6 @@ vg_rsa_check_key_umaal:
 	ldr r2, [r8, #116]
 	and r1, r1, r2
 	str r1, [r8, #120]
-	mov r0, #13
-	mla r0, r0, r7, r8
-	add r0, r0, #160
-	add r1, r8, #160
-	mov lr, r9
-	mov r2, #0
-239:
-	ldr r3, [r0, #0]
-	ldr r12, [r1, #0]
-	eor r3, r3, r12
-	orr r2, r2, r3
-	add r0, r0, #4
-	add r1, r1, #4
-	subs lr, lr, #1
-	bne 239b
-	mov r1, #0
-	sub r1, r1, r2
-	orr r1, r1, r2
-	lsr r1, r1, #31
-	eor r1, r1, #1
-	str r1, [r8, #116]
-	ldr r1, [r8, #120]
-	ldr r2, [r8, #116]
-	and r1, r1, r2
-	str r1, [r8, #120]
 	mov r0, #10
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -22487,14 +22485,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-240:
+239:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 240b
+	bne 239b
 	mov r0, #10
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -22515,14 +22513,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-241:
+240:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 241b
+	bne 240b
 	mov r0, #11
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -22541,7 +22539,7 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-242:
+241:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -22555,7 +22553,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 242b
+	bne 241b
 	str r11, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
@@ -22574,14 +22572,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-243:
+242:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 243b
+	bne 242b
 	mov r0, #17
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -22595,14 +22593,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-244:
+243:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 244b
+	bne 243b
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -22612,16 +22610,16 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-245:
+244:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 245b
+	bne 244b
 	mov r6, #33
-246:
+245:
 	mov r0, #16
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -22639,7 +22637,7 @@ vg_rsa_check_key_umaal:
 	ldr r11, [r8, #104]
 	mov r4, #0
 	sub r4, r4, r11
-247:
+246:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -22650,12 +22648,38 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 247b
+	bne 246b
 	mov r0, #20
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r10, r8, #160
 	mov r12, #19
+	mla r12, r12, r7, r8
+	add r12, r12, #160
+	mov lr, r9
+	mov r11, #0
+247:
+	ldr r1, [r10, #0]
+	ldr r2, [r12, #0]
+	subs r3, r1, r2
+	mov r4, #1
+	adc r4, r4, #0
+	subs r3, r3, r11
+	adc r4, r4, #0
+	eor r11, r4, #3
+	str r3, [r0, #0]
+	add r10, r10, #4
+	add r0, r0, #4
+	add r12, r12, #4
+	subs lr, lr, #1
+	bne 247b
+	mov r0, #21
+	mla r0, r0, r7, r8
+	add r0, r0, #160
+	mov r10, #18
+	mla r10, r10, r7, r8
+	add r10, r10, #160
+	mov r12, #20
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -22675,13 +22699,13 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 248b
-	mov r0, #21
+	mov r0, #22
 	mla r0, r0, r7, r8
 	add r0, r0, #160
-	mov r10, #18
+	mov r10, #21
 	mla r10, r10, r7, r8
 	add r10, r10, #160
-	mov r12, #20
+	mov r12, #10
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -22701,32 +22725,6 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 249b
-	mov r0, #22
-	mla r0, r0, r7, r8
-	add r0, r0, #160
-	mov r10, #21
-	mla r10, r10, r7, r8
-	add r10, r10, #160
-	mov r12, #10
-	mla r12, r12, r7, r8
-	add r12, r12, #160
-	mov lr, r9
-	mov r11, #0
-250:
-	ldr r1, [r10, #0]
-	ldr r2, [r12, #0]
-	subs r3, r1, r2
-	mov r4, #1
-	adc r4, r4, #0
-	subs r3, r3, r11
-	adc r4, r4, #0
-	eor r11, r4, #3
-	str r3, [r0, #0]
-	add r10, r10, #4
-	add r0, r0, #4
-	add r12, r12, #4
-	subs lr, lr, #1
-	bne 250b
 	str r11, [r8, #108]
 	mov r0, #18
 	mla r0, r0, r7, r8
@@ -22741,7 +22739,7 @@ vg_rsa_check_key_umaal:
 	ldr r11, [r8, #108]
 	mov r4, #0
 	sub r4, r4, r11
-251:
+250:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -22752,12 +22750,38 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 251b
+	bne 250b
 	mov r0, #20
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r10, r8, #160
 	mov r12, #17
+	mla r12, r12, r7, r8
+	add r12, r12, #160
+	mov lr, r9
+	mov r11, #0
+251:
+	ldr r1, [r10, #0]
+	ldr r2, [r12, #0]
+	subs r3, r1, r2
+	mov r4, #1
+	adc r4, r4, #0
+	subs r3, r3, r11
+	adc r4, r4, #0
+	eor r11, r4, #3
+	str r3, [r0, #0]
+	add r10, r10, #4
+	add r0, r0, #4
+	add r12, r12, #4
+	subs lr, lr, #1
+	bne 251b
+	mov r0, #21
+	mla r0, r0, r7, r8
+	add r0, r0, #160
+	mov r10, #17
+	mla r10, r10, r7, r8
+	add r10, r10, #160
+	mov r12, #20
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -22777,13 +22801,13 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 252b
-	mov r0, #21
+	mov r0, #22
 	mla r0, r0, r7, r8
 	add r0, r0, #160
-	mov r10, #17
+	mov r10, #21
 	mla r10, r10, r7, r8
 	add r10, r10, #160
-	mov r12, #20
+	mov r12, #10
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -22803,32 +22827,6 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 253b
-	mov r0, #22
-	mla r0, r0, r7, r8
-	add r0, r0, #160
-	mov r10, #21
-	mla r10, r10, r7, r8
-	add r10, r10, #160
-	mov r12, #10
-	mla r12, r12, r7, r8
-	add r12, r12, #160
-	mov lr, r9
-	mov r11, #0
-254:
-	ldr r1, [r10, #0]
-	ldr r2, [r12, #0]
-	subs r3, r1, r2
-	mov r4, #1
-	adc r4, r4, #0
-	subs r3, r3, r11
-	adc r4, r4, #0
-	eor r11, r4, #3
-	str r3, [r0, #0]
-	add r10, r10, #4
-	add r0, r0, #4
-	add r12, r12, #4
-	subs lr, lr, #1
-	bne 254b
 	str r11, [r8, #108]
 	mov r0, #17
 	mla r0, r0, r7, r8
@@ -22843,7 +22841,7 @@ vg_rsa_check_key_umaal:
 	ldr r11, [r8, #108]
 	mov r4, #0
 	sub r4, r4, r11
-255:
+254:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -22854,7 +22852,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 255b
+	bne 254b
 	mov r11, #0
 	mov r0, #16
 	mla r0, r0, r7, r8
@@ -22862,7 +22860,7 @@ vg_rsa_check_key_umaal:
 	add r1, r0, r9, lsl #2
 	str r11, [r1, #0]
 	mov lr, r9
-256:
+255:
 	ldr r3, [r0, #0]
 	ldr r4, [r0, #4]
 	lsr r3, r3, #1
@@ -22870,9 +22868,9 @@ vg_rsa_check_key_umaal:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 256b
+	bne 255b
 	subs r6, r6, #1
-	bne 246b
+	bne 245b
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -22880,7 +22878,7 @@ vg_rsa_check_key_umaal:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-257:
+256:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -22888,7 +22886,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 257b
+	bne 256b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -22910,7 +22908,7 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-258:
+257:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -22924,7 +22922,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 258b
+	bne 257b
 	str r11, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
@@ -22943,14 +22941,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-259:
+258:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 259b
+	bne 258b
 	mov r0, #17
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -22964,14 +22962,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-260:
+259:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 260b
+	bne 259b
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -22981,16 +22979,16 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-261:
+260:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 261b
+	bne 260b
 	mov r6, #33
-262:
+261:
 	mov r0, #16
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -23008,7 +23006,7 @@ vg_rsa_check_key_umaal:
 	ldr r11, [r8, #104]
 	mov r4, #0
 	sub r4, r4, r11
-263:
+262:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -23019,12 +23017,38 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 263b
+	bne 262b
 	mov r0, #20
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r10, r8, #160
 	mov r12, #19
+	mla r12, r12, r7, r8
+	add r12, r12, #160
+	mov lr, r9
+	mov r11, #0
+263:
+	ldr r1, [r10, #0]
+	ldr r2, [r12, #0]
+	subs r3, r1, r2
+	mov r4, #1
+	adc r4, r4, #0
+	subs r3, r3, r11
+	adc r4, r4, #0
+	eor r11, r4, #3
+	str r3, [r0, #0]
+	add r10, r10, #4
+	add r0, r0, #4
+	add r12, r12, #4
+	subs lr, lr, #1
+	bne 263b
+	mov r0, #21
+	mla r0, r0, r7, r8
+	add r0, r0, #160
+	mov r10, #18
+	mla r10, r10, r7, r8
+	add r10, r10, #160
+	mov r12, #20
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -23044,13 +23068,13 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 264b
-	mov r0, #21
+	mov r0, #22
 	mla r0, r0, r7, r8
 	add r0, r0, #160
-	mov r10, #18
+	mov r10, #21
 	mla r10, r10, r7, r8
 	add r10, r10, #160
-	mov r12, #20
+	mov r12, #11
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -23070,32 +23094,6 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 265b
-	mov r0, #22
-	mla r0, r0, r7, r8
-	add r0, r0, #160
-	mov r10, #21
-	mla r10, r10, r7, r8
-	add r10, r10, #160
-	mov r12, #11
-	mla r12, r12, r7, r8
-	add r12, r12, #160
-	mov lr, r9
-	mov r11, #0
-266:
-	ldr r1, [r10, #0]
-	ldr r2, [r12, #0]
-	subs r3, r1, r2
-	mov r4, #1
-	adc r4, r4, #0
-	subs r3, r3, r11
-	adc r4, r4, #0
-	eor r11, r4, #3
-	str r3, [r0, #0]
-	add r10, r10, #4
-	add r0, r0, #4
-	add r12, r12, #4
-	subs lr, lr, #1
-	bne 266b
 	str r11, [r8, #108]
 	mov r0, #18
 	mla r0, r0, r7, r8
@@ -23110,7 +23108,7 @@ vg_rsa_check_key_umaal:
 	ldr r11, [r8, #108]
 	mov r4, #0
 	sub r4, r4, r11
-267:
+266:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -23121,12 +23119,38 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 267b
+	bne 266b
 	mov r0, #20
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r10, r8, #160
 	mov r12, #17
+	mla r12, r12, r7, r8
+	add r12, r12, #160
+	mov lr, r9
+	mov r11, #0
+267:
+	ldr r1, [r10, #0]
+	ldr r2, [r12, #0]
+	subs r3, r1, r2
+	mov r4, #1
+	adc r4, r4, #0
+	subs r3, r3, r11
+	adc r4, r4, #0
+	eor r11, r4, #3
+	str r3, [r0, #0]
+	add r10, r10, #4
+	add r0, r0, #4
+	add r12, r12, #4
+	subs lr, lr, #1
+	bne 267b
+	mov r0, #21
+	mla r0, r0, r7, r8
+	add r0, r0, #160
+	mov r10, #17
+	mla r10, r10, r7, r8
+	add r10, r10, #160
+	mov r12, #20
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -23146,13 +23170,13 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 268b
-	mov r0, #21
+	mov r0, #22
 	mla r0, r0, r7, r8
 	add r0, r0, #160
-	mov r10, #17
+	mov r10, #21
 	mla r10, r10, r7, r8
 	add r10, r10, #160
-	mov r12, #20
+	mov r12, #11
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -23172,32 +23196,6 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 269b
-	mov r0, #22
-	mla r0, r0, r7, r8
-	add r0, r0, #160
-	mov r10, #21
-	mla r10, r10, r7, r8
-	add r10, r10, #160
-	mov r12, #11
-	mla r12, r12, r7, r8
-	add r12, r12, #160
-	mov lr, r9
-	mov r11, #0
-270:
-	ldr r1, [r10, #0]
-	ldr r2, [r12, #0]
-	subs r3, r1, r2
-	mov r4, #1
-	adc r4, r4, #0
-	subs r3, r3, r11
-	adc r4, r4, #0
-	eor r11, r4, #3
-	str r3, [r0, #0]
-	add r10, r10, #4
-	add r0, r0, #4
-	add r12, r12, #4
-	subs lr, lr, #1
-	bne 270b
 	str r11, [r8, #108]
 	mov r0, #17
 	mla r0, r0, r7, r8
@@ -23212,7 +23210,7 @@ vg_rsa_check_key_umaal:
 	ldr r11, [r8, #108]
 	mov r4, #0
 	sub r4, r4, r11
-271:
+270:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -23223,7 +23221,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 271b
+	bne 270b
 	mov r11, #0
 	mov r0, #16
 	mla r0, r0, r7, r8
@@ -23231,7 +23229,7 @@ vg_rsa_check_key_umaal:
 	add r1, r0, r9, lsl #2
 	str r11, [r1, #0]
 	mov lr, r9
-272:
+271:
 	ldr r3, [r0, #0]
 	ldr r4, [r0, #4]
 	lsr r3, r3, #1
@@ -23239,9 +23237,9 @@ vg_rsa_check_key_umaal:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 272b
+	bne 271b
 	subs r6, r6, #1
-	bne 262b
+	bne 261b
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -23249,7 +23247,7 @@ vg_rsa_check_key_umaal:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-273:
+272:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -23257,7 +23255,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 273b
+	bne 272b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -23279,7 +23277,7 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-274:
+273:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -23293,7 +23291,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 274b
+	bne 273b
 	str r11, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
@@ -23312,14 +23310,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-275:
+274:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 275b
+	bne 274b
 	mov r0, #17
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -23333,14 +23331,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-276:
+275:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 276b
+	bne 275b
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -23350,16 +23348,16 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-277:
+276:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 277b
+	bne 276b
 	lsl r6, r9, #5
-278:
+277:
 	mov r0, #16
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -23377,7 +23375,7 @@ vg_rsa_check_key_umaal:
 	ldr r11, [r8, #104]
 	mov r4, #0
 	sub r4, r4, r11
-279:
+278:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -23388,12 +23386,38 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 279b
+	bne 278b
 	mov r0, #20
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r10, r8, #160
 	mov r12, #19
+	mla r12, r12, r7, r8
+	add r12, r12, #160
+	mov lr, r9
+	mov r11, #0
+279:
+	ldr r1, [r10, #0]
+	ldr r2, [r12, #0]
+	subs r3, r1, r2
+	mov r4, #1
+	adc r4, r4, #0
+	subs r3, r3, r11
+	adc r4, r4, #0
+	eor r11, r4, #3
+	str r3, [r0, #0]
+	add r10, r10, #4
+	add r0, r0, #4
+	add r12, r12, #4
+	subs lr, lr, #1
+	bne 279b
+	mov r0, #21
+	mla r0, r0, r7, r8
+	add r0, r0, #160
+	mov r10, #18
+	mla r10, r10, r7, r8
+	add r10, r10, #160
+	mov r12, #20
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -23413,13 +23437,13 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 280b
-	mov r0, #21
+	mov r0, #22
 	mla r0, r0, r7, r8
 	add r0, r0, #160
-	mov r10, #18
+	mov r10, #21
 	mla r10, r10, r7, r8
 	add r10, r10, #160
-	mov r12, #20
+	mov r12, #4
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -23439,32 +23463,6 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 281b
-	mov r0, #22
-	mla r0, r0, r7, r8
-	add r0, r0, #160
-	mov r10, #21
-	mla r10, r10, r7, r8
-	add r10, r10, #160
-	mov r12, #4
-	mla r12, r12, r7, r8
-	add r12, r12, #160
-	mov lr, r9
-	mov r11, #0
-282:
-	ldr r1, [r10, #0]
-	ldr r2, [r12, #0]
-	subs r3, r1, r2
-	mov r4, #1
-	adc r4, r4, #0
-	subs r3, r3, r11
-	adc r4, r4, #0
-	eor r11, r4, #3
-	str r3, [r0, #0]
-	add r10, r10, #4
-	add r0, r0, #4
-	add r12, r12, #4
-	subs lr, lr, #1
-	bne 282b
 	str r11, [r8, #108]
 	mov r0, #18
 	mla r0, r0, r7, r8
@@ -23479,7 +23477,7 @@ vg_rsa_check_key_umaal:
 	ldr r11, [r8, #108]
 	mov r4, #0
 	sub r4, r4, r11
-283:
+282:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -23490,12 +23488,38 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 283b
+	bne 282b
 	mov r0, #20
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r10, r8, #160
 	mov r12, #17
+	mla r12, r12, r7, r8
+	add r12, r12, #160
+	mov lr, r9
+	mov r11, #0
+283:
+	ldr r1, [r10, #0]
+	ldr r2, [r12, #0]
+	subs r3, r1, r2
+	mov r4, #1
+	adc r4, r4, #0
+	subs r3, r3, r11
+	adc r4, r4, #0
+	eor r11, r4, #3
+	str r3, [r0, #0]
+	add r10, r10, #4
+	add r0, r0, #4
+	add r12, r12, #4
+	subs lr, lr, #1
+	bne 283b
+	mov r0, #21
+	mla r0, r0, r7, r8
+	add r0, r0, #160
+	mov r10, #17
+	mla r10, r10, r7, r8
+	add r10, r10, #160
+	mov r12, #20
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -23515,13 +23539,13 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 284b
-	mov r0, #21
+	mov r0, #22
 	mla r0, r0, r7, r8
 	add r0, r0, #160
-	mov r10, #17
+	mov r10, #21
 	mla r10, r10, r7, r8
 	add r10, r10, #160
-	mov r12, #20
+	mov r12, #4
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -23541,32 +23565,6 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 285b
-	mov r0, #22
-	mla r0, r0, r7, r8
-	add r0, r0, #160
-	mov r10, #21
-	mla r10, r10, r7, r8
-	add r10, r10, #160
-	mov r12, #4
-	mla r12, r12, r7, r8
-	add r12, r12, #160
-	mov lr, r9
-	mov r11, #0
-286:
-	ldr r1, [r10, #0]
-	ldr r2, [r12, #0]
-	subs r3, r1, r2
-	mov r4, #1
-	adc r4, r4, #0
-	subs r3, r3, r11
-	adc r4, r4, #0
-	eor r11, r4, #3
-	str r3, [r0, #0]
-	add r10, r10, #4
-	add r0, r0, #4
-	add r12, r12, #4
-	subs lr, lr, #1
-	bne 286b
 	str r11, [r8, #108]
 	mov r0, #17
 	mla r0, r0, r7, r8
@@ -23581,7 +23579,7 @@ vg_rsa_check_key_umaal:
 	ldr r11, [r8, #108]
 	mov r4, #0
 	sub r4, r4, r11
-287:
+286:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -23592,7 +23590,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 287b
+	bne 286b
 	mov r11, #0
 	mov r0, #16
 	mla r0, r0, r7, r8
@@ -23600,7 +23598,7 @@ vg_rsa_check_key_umaal:
 	add r1, r0, r9, lsl #2
 	str r11, [r1, #0]
 	mov lr, r9
-288:
+287:
 	ldr r3, [r0, #0]
 	ldr r4, [r0, #4]
 	lsr r3, r3, #1
@@ -23608,9 +23606,9 @@ vg_rsa_check_key_umaal:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 288b
+	bne 287b
 	subs r6, r6, #1
-	bne 278b
+	bne 277b
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -23618,7 +23616,7 @@ vg_rsa_check_key_umaal:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-289:
+288:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -23626,7 +23624,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 289b
+	bne 288b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -23648,7 +23646,7 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-290:
+289:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -23662,7 +23660,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 290b
+	bne 289b
 	str r11, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
@@ -23681,14 +23679,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-291:
+290:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 291b
+	bne 290b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -23702,14 +23700,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-292:
+291:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 292b
+	bne 291b
 	mov r1, #12
 	mla r1, r1, r7, r8
 	add r1, r1, #160
@@ -23730,17 +23728,28 @@ vg_rsa_check_key_umaal:
 	ldr lr, [r8, #16]
 	add lr, lr, #1
 	mov r3, #0
-293:
+292:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 293b
+	bne 292b
 	ldr r6, [r8, #16]
 	lsl r6, r6, #5
-294:
+293:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
 	mov r11, #0
+294:
+	ldr r4, [r0, #0]
+	orr r3, r11, r4, lsl #1
+	lsr r11, r4, #31
+	str r3, [r0, #0]
+	add r0, r0, #4
+	subs lr, lr, #1
+	bne 294b
+	ldr r0, [r8, #4]
+	ldr lr, [r8, #16]
+	add lr, lr, #1
 295:
 	ldr r4, [r0, #0]
 	orr r3, r11, r4, lsl #1
@@ -23749,17 +23758,6 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	subs lr, lr, #1
 	bne 295b
-	ldr r0, [r8, #4]
-	ldr lr, [r8, #16]
-	add lr, lr, #1
-296:
-	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
-	str r3, [r0, #0]
-	add r0, r0, #4
-	subs lr, lr, #1
-	bne 296b
 	ldr r0, [r8, #12]
 	ldr r10, [r8, #4]
 	ldr r12, [r8, #8]
@@ -23768,7 +23766,7 @@ vg_rsa_check_key_umaal:
 	add r7, r7, #1
 	mov lr, r7
 	mov r11, #0
-297:
+296:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -23782,7 +23780,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 297b
+	bne 296b
 	mov r12, r10
 	mov r10, r0
 	sub r12, r12, r7, lsl #2
@@ -23791,7 +23789,7 @@ vg_rsa_check_key_umaal:
 	mov lr, r7
 	mov r4, #0
 	sub r4, r4, r11
-298:
+297:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -23802,14 +23800,14 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 298b
+	bne 297b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
 	eor r11, r11, #1
 	add r3, r3, r11
 	str r3, [r0, #0]
 	subs r6, r6, #1
-	bne 294b
+	bne 293b
 	ldr r9, [r8, #16]
 	add r7, r9, #2
 	lsl r7, r7, #2
@@ -23821,7 +23819,7 @@ vg_rsa_check_key_umaal:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-299:
+298:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -23829,7 +23827,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 299b
+	bne 298b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -23853,14 +23851,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2100:
+299:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2100b
+	bne 299b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -23874,14 +23872,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2101:
+2100:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2101b
+	bne 2100b
 	mov r1, #12
 	mla r1, r1, r7, r8
 	add r1, r1, #160
@@ -23902,17 +23900,28 @@ vg_rsa_check_key_umaal:
 	ldr lr, [r8, #16]
 	add lr, lr, #1
 	mov r3, #0
-2102:
+2101:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 2102b
+	bne 2101b
 	ldr r6, [r8, #16]
 	lsl r6, r6, #5
-2103:
+2102:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
 	mov r11, #0
+2103:
+	ldr r4, [r0, #0]
+	orr r3, r11, r4, lsl #1
+	lsr r11, r4, #31
+	str r3, [r0, #0]
+	add r0, r0, #4
+	subs lr, lr, #1
+	bne 2103b
+	ldr r0, [r8, #4]
+	ldr lr, [r8, #16]
+	add lr, lr, #1
 2104:
 	ldr r4, [r0, #0]
 	orr r3, r11, r4, lsl #1
@@ -23921,17 +23930,6 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	subs lr, lr, #1
 	bne 2104b
-	ldr r0, [r8, #4]
-	ldr lr, [r8, #16]
-	add lr, lr, #1
-2105:
-	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
-	str r3, [r0, #0]
-	add r0, r0, #4
-	subs lr, lr, #1
-	bne 2105b
 	ldr r0, [r8, #12]
 	ldr r10, [r8, #4]
 	ldr r12, [r8, #8]
@@ -23940,7 +23938,7 @@ vg_rsa_check_key_umaal:
 	add r7, r7, #1
 	mov lr, r7
 	mov r11, #0
-2106:
+2105:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -23954,7 +23952,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2106b
+	bne 2105b
 	mov r12, r10
 	mov r10, r0
 	sub r12, r12, r7, lsl #2
@@ -23963,7 +23961,7 @@ vg_rsa_check_key_umaal:
 	mov lr, r7
 	mov r4, #0
 	sub r4, r4, r11
-2107:
+2106:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -23974,14 +23972,14 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2107b
+	bne 2106b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
 	eor r11, r11, #1
 	add r3, r3, r11
 	str r3, [r0, #0]
 	subs r6, r6, #1
-	bne 2103b
+	bne 2102b
 	ldr r9, [r8, #16]
 	add r7, r9, #2
 	lsl r7, r7, #2
@@ -23993,7 +23991,7 @@ vg_rsa_check_key_umaal:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-2108:
+2107:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -24001,7 +23999,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 2108b
+	bne 2107b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -24012,8 +24010,8 @@ vg_rsa_check_key_umaal:
 	ldr r2, [r8, #116]
 	and r1, r1, r2
 	str r1, [r8, #120]
-	b 229f
-228:
+	b 228f
+227:
 	add r9, r11, #3
 	lsr r9, r9, #2
 	add r7, r9, #2
@@ -24037,17 +24035,17 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2109:
+2108:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2109b
+	bne 2108b
 	mov r0, #0
 	str r0, [r8, #72]
-2110:
+2109:
 	mov r0, #12
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -24069,9 +24067,9 @@ vg_rsa_check_key_umaal:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 2111f
-	b 2112f
-2111:
+	bne 2110f
+	b 2111f
+2110:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -24092,13 +24090,13 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-2112:
+2111:
 	cmp lr, #0
-	bne 2113f
-	b 2114f
-2113:
+	bne 2112f
+	b 2113f
+2112:
 	orr r9, r1, r10, lsl #16
-2115:
+2114:
 	ldr r2, [r12, #0]
 	ldr r3, [r0, #0]
 	umaal r3, r11, r2, r9
@@ -24111,7 +24109,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 2115b
+	bne 2114b
 	mov r6, r5
 	mov r4, #0
 	umaal r6, r4, r2, r9
@@ -24119,7 +24117,7 @@ vg_rsa_check_key_umaal:
 	movw r9, #65535
 	and r2, r2, r9
 	mul r7, r1, r6
-2114:
+2113:
 	orr r1, r1, r10, lsl #16
 	ldr r9, [r8, #16]
 	add r7, r9, #2
@@ -24129,7 +24127,7 @@ vg_rsa_check_key_umaal:
 	str r0, [r8, #72]
 	lsl r1, r9, #1
 	cmp r0, r1
-	bne 2110b
+	bne 2109b
 	mov r0, #12
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -24138,7 +24136,7 @@ vg_rsa_check_key_umaal:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-2116:
+2115:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -24146,7 +24144,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 2116b
+	bne 2115b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -24170,14 +24168,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2117:
+2116:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2117b
+	bne 2116b
 	mov r0, #10
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -24198,14 +24196,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2118:
+2117:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2118b
+	bne 2117b
 	mov r0, #11
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -24224,7 +24222,7 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-2119:
+2118:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -24238,7 +24236,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2119b
+	bne 2118b
 	str r11, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
@@ -24253,17 +24251,17 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2120:
+2119:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2120b
+	bne 2119b
 	mov r0, #0
 	str r0, [r8, #72]
-2121:
+2120:
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -24285,9 +24283,9 @@ vg_rsa_check_key_umaal:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 2122f
-	b 2123f
-2122:
+	bne 2121f
+	b 2122f
+2121:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -24308,13 +24306,13 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-2123:
+2122:
 	cmp lr, #0
-	bne 2124f
-	b 2125f
-2124:
+	bne 2123f
+	b 2124f
+2123:
 	orr r9, r1, r10, lsl #16
-2126:
+2125:
 	ldr r2, [r12, #0]
 	ldr r3, [r0, #0]
 	umaal r3, r11, r2, r9
@@ -24327,7 +24325,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 2126b
+	bne 2125b
 	mov r6, r5
 	mov r4, #0
 	umaal r6, r4, r2, r9
@@ -24335,7 +24333,7 @@ vg_rsa_check_key_umaal:
 	movw r9, #65535
 	and r2, r2, r9
 	mul r7, r1, r6
-2125:
+2124:
 	orr r1, r1, r10, lsl #16
 	ldr r9, [r8, #16]
 	add r7, r9, #2
@@ -24344,7 +24342,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	str r0, [r8, #72]
 	cmp r0, #8
-	bne 2121b
+	bne 2120b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -24358,14 +24356,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2127:
+2126:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2127b
+	bne 2126b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -24393,14 +24391,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2128:
+2127:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2128b
+	bne 2127b
 	mov r0, #13
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -24416,7 +24414,7 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-2129:
+2128:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -24430,7 +24428,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2129b
+	bne 2128b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -24442,7 +24440,7 @@ vg_rsa_check_key_umaal:
 	ldr r1, [r0, #8]
 	mov r2, #1
 	mov lr, #31
-2130:
+2129:
 	lsr r3, r1, #31
 	sub r3, r3, #1
 	and r4, r1, r3
@@ -24450,7 +24448,7 @@ vg_rsa_check_key_umaal:
 	and r4, r2, r3
 	add r2, r2, r4
 	subs lr, lr, #1
-	bne 2130b
+	bne 2129b
 	str r2, [r8, #136]
 	mov r12, r8
 	mov lr, r9
@@ -24502,7 +24500,7 @@ vg_rsa_check_key_umaal:
 	mvn r2, r1
 	mov r3, #0
 	mov lr, #32
-2131:
+2130:
 	adds r2, r2, r2
 	mov r4, #0
 	adc r4, r4, #0
@@ -24518,7 +24516,7 @@ vg_rsa_check_key_umaal:
 	add r3, r3, r3
 	add r3, r3, r4
 	subs lr, lr, #1
-	bne 2131b
+	bne 2130b
 	str r3, [r8, #144]
 	mov r0, #8
 	str r0, [r8, #72]
@@ -24530,7 +24528,7 @@ vg_rsa_check_key_umaal:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-2132:
+2131:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -24538,7 +24536,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 2132b
+	bne 2131b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -24560,7 +24558,7 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-2133:
+2132:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -24574,7 +24572,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2133b
+	bne 2132b
 	str r11, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
@@ -24589,17 +24587,17 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2134:
+2133:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2134b
+	bne 2133b
 	mov r0, #0
 	str r0, [r8, #72]
-2135:
+2134:
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -24621,9 +24619,9 @@ vg_rsa_check_key_umaal:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 2136f
-	b 2137f
-2136:
+	bne 2135f
+	b 2136f
+2135:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -24644,13 +24642,13 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-2137:
+2136:
 	cmp lr, #0
-	bne 2138f
-	b 2139f
-2138:
+	bne 2137f
+	b 2138f
+2137:
 	orr r9, r1, r10, lsl #16
-2140:
+2139:
 	ldr r2, [r12, #0]
 	ldr r3, [r0, #0]
 	umaal r3, r11, r2, r9
@@ -24663,7 +24661,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 2140b
+	bne 2139b
 	mov r6, r5
 	mov r4, #0
 	umaal r6, r4, r2, r9
@@ -24671,7 +24669,7 @@ vg_rsa_check_key_umaal:
 	movw r9, #65535
 	and r2, r2, r9
 	mul r7, r1, r6
-2139:
+2138:
 	orr r1, r1, r10, lsl #16
 	ldr r9, [r8, #16]
 	add r7, r9, #2
@@ -24680,7 +24678,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	str r0, [r8, #72]
 	cmp r0, #8
-	bne 2135b
+	bne 2134b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -24694,14 +24692,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2141:
+2140:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2141b
+	bne 2140b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -24729,14 +24727,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2142:
+2141:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2142b
+	bne 2141b
 	mov r0, #13
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -24752,7 +24750,7 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-2143:
+2142:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -24766,7 +24764,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2143b
+	bne 2142b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -24778,7 +24776,7 @@ vg_rsa_check_key_umaal:
 	ldr r1, [r0, #8]
 	mov r2, #1
 	mov lr, #31
-2144:
+2143:
 	lsr r3, r1, #31
 	sub r3, r3, #1
 	and r4, r1, r3
@@ -24786,7 +24784,7 @@ vg_rsa_check_key_umaal:
 	and r4, r2, r3
 	add r2, r2, r4
 	subs lr, lr, #1
-	bne 2144b
+	bne 2143b
 	str r2, [r8, #136]
 	mov r12, r8
 	mov lr, r9
@@ -24838,7 +24836,7 @@ vg_rsa_check_key_umaal:
 	mvn r2, r1
 	mov r3, #0
 	mov lr, #32
-2145:
+2144:
 	adds r2, r2, r2
 	mov r4, #0
 	adc r4, r4, #0
@@ -24854,7 +24852,7 @@ vg_rsa_check_key_umaal:
 	add r3, r3, r3
 	add r3, r3, r4
 	subs lr, lr, #1
-	bne 2145b
+	bne 2144b
 	str r3, [r8, #144]
 	mov r0, #8
 	str r0, [r8, #72]
@@ -24866,7 +24864,7 @@ vg_rsa_check_key_umaal:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-2146:
+2145:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -24874,7 +24872,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 2146b
+	bne 2145b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -24896,7 +24894,7 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-2147:
+2146:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -24910,7 +24908,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2147b
+	bne 2146b
 	str r11, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
@@ -24925,17 +24923,17 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2148:
+2147:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2148b
+	bne 2147b
 	mov r0, #0
 	str r0, [r8, #72]
-2149:
+2148:
 	mov r0, #19
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -24957,9 +24955,9 @@ vg_rsa_check_key_umaal:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 2150f
-	b 2151f
-2150:
+	bne 2149f
+	b 2150f
+2149:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -24980,13 +24978,13 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-2151:
+2150:
 	cmp lr, #0
-	bne 2152f
-	b 2153f
-2152:
+	bne 2151f
+	b 2152f
+2151:
 	orr r9, r1, r10, lsl #16
-2154:
+2153:
 	ldr r2, [r12, #0]
 	ldr r3, [r0, #0]
 	umaal r3, r11, r2, r9
@@ -24999,7 +24997,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 2154b
+	bne 2153b
 	mov r6, r5
 	mov r4, #0
 	umaal r6, r4, r2, r9
@@ -25007,7 +25005,7 @@ vg_rsa_check_key_umaal:
 	movw r9, #65535
 	and r2, r2, r9
 	mul r7, r1, r6
-2153:
+2152:
 	orr r1, r1, r10, lsl #16
 	ldr r9, [r8, #16]
 	add r7, r9, #2
@@ -25017,7 +25015,7 @@ vg_rsa_check_key_umaal:
 	str r0, [r8, #72]
 	lsl r1, r9, #1
 	cmp r0, r1
-	bne 2149b
+	bne 2148b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -25031,14 +25029,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2155:
+2154:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2155b
+	bne 2154b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -25066,14 +25064,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2156:
+2155:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2156b
+	bne 2155b
 	mov r0, #13
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -25089,7 +25087,7 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-2157:
+2156:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -25103,7 +25101,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2157b
+	bne 2156b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -25115,7 +25113,7 @@ vg_rsa_check_key_umaal:
 	ldr r1, [r0, #8]
 	mov r2, #1
 	mov lr, #31
-2158:
+2157:
 	lsr r3, r1, #31
 	sub r3, r3, #1
 	and r4, r1, r3
@@ -25123,7 +25121,7 @@ vg_rsa_check_key_umaal:
 	and r4, r2, r3
 	add r2, r2, r4
 	subs lr, lr, #1
-	bne 2158b
+	bne 2157b
 	str r2, [r8, #136]
 	mov r12, r8
 	mov lr, r9
@@ -25175,7 +25173,7 @@ vg_rsa_check_key_umaal:
 	mvn r2, r1
 	mov r3, #0
 	mov lr, #32
-2159:
+2158:
 	adds r2, r2, r2
 	mov r4, #0
 	adc r4, r4, #0
@@ -25191,7 +25189,7 @@ vg_rsa_check_key_umaal:
 	add r3, r3, r3
 	add r3, r3, r4
 	subs lr, lr, #1
-	bne 2159b
+	bne 2158b
 	str r3, [r8, #144]
 	lsr r0, r9, #1
 	sub r0, r9, r0
@@ -25205,7 +25203,7 @@ vg_rsa_check_key_umaal:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-2160:
+2159:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -25213,7 +25211,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 2160b
+	bne 2159b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -25235,7 +25233,7 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-2161:
+2160:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -25249,7 +25247,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2161b
+	bne 2160b
 	str r11, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
@@ -25268,14 +25266,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2162:
+2161:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2162b
+	bne 2161b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -25303,14 +25301,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2163:
+2162:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2163b
+	bne 2162b
 	mov r0, #13
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -25326,7 +25324,7 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-2164:
+2163:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -25340,7 +25338,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2164b
+	bne 2163b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -25352,7 +25350,7 @@ vg_rsa_check_key_umaal:
 	ldr r1, [r0, #8]
 	mov r2, #1
 	mov lr, #31
-2165:
+2164:
 	lsr r3, r1, #31
 	sub r3, r3, #1
 	and r4, r1, r3
@@ -25360,7 +25358,7 @@ vg_rsa_check_key_umaal:
 	and r4, r2, r3
 	add r2, r2, r4
 	subs lr, lr, #1
-	bne 2165b
+	bne 2164b
 	str r2, [r8, #136]
 	mov r12, r8
 	mov lr, r9
@@ -25412,7 +25410,7 @@ vg_rsa_check_key_umaal:
 	mvn r2, r1
 	mov r3, #0
 	mov lr, #32
-2166:
+2165:
 	adds r2, r2, r2
 	mov r4, #0
 	adc r4, r4, #0
@@ -25428,7 +25426,7 @@ vg_rsa_check_key_umaal:
 	add r3, r3, r3
 	add r3, r3, r4
 	subs lr, lr, #1
-	bne 2166b
+	bne 2165b
 	str r3, [r8, #144]
 	lsr r0, r9, #1
 	sub r0, r9, r0
@@ -25443,7 +25441,7 @@ vg_rsa_check_key_umaal:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-2167:
+2166:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -25451,7 +25449,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 2167b
+	bne 2166b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -25475,14 +25473,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2168:
+2167:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2168b
+	bne 2167b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -25510,14 +25508,14 @@ vg_rsa_check_key_umaal:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2169:
+2168:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2169b
+	bne 2168b
 	mov r0, #13
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -25533,7 +25531,7 @@ vg_rsa_check_key_umaal:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-2170:
+2169:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -25547,7 +25545,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2170b
+	bne 2169b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -25559,7 +25557,7 @@ vg_rsa_check_key_umaal:
 	ldr r1, [r0, #8]
 	mov r2, #1
 	mov lr, #31
-2171:
+2170:
 	lsr r3, r1, #31
 	sub r3, r3, #1
 	and r4, r1, r3
@@ -25567,7 +25565,7 @@ vg_rsa_check_key_umaal:
 	and r4, r2, r3
 	add r2, r2, r4
 	subs lr, lr, #1
-	bne 2171b
+	bne 2170b
 	str r2, [r8, #136]
 	mov r12, r8
 	mov lr, r9
@@ -25619,7 +25617,7 @@ vg_rsa_check_key_umaal:
 	mvn r2, r1
 	mov r3, #0
 	mov lr, #32
-2172:
+2171:
 	adds r2, r2, r2
 	mov r4, #0
 	adc r4, r4, #0
@@ -25635,7 +25633,7 @@ vg_rsa_check_key_umaal:
 	add r3, r3, r3
 	add r3, r3, r4
 	subs lr, lr, #1
-	bne 2172b
+	bne 2171b
 	str r3, [r8, #144]
 	lsr r0, r9, #1
 	sub r0, r9, r0
@@ -25650,7 +25648,7 @@ vg_rsa_check_key_umaal:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-2173:
+2172:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -25658,7 +25656,7 @@ vg_rsa_check_key_umaal:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 2173b
+	bne 2172b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -25669,9 +25667,9 @@ vg_rsa_check_key_umaal:
 	ldr r2, [r8, #116]
 	and r1, r1, r2
 	str r1, [r8, #120]
-229:
+228:
 	ldr r0, [r8, #120]
-227:
+226:
 218:
 	ldr r12, [sp, #48]
 	ldr r4, [r12, #20]
@@ -25948,9 +25946,7 @@ vg_rsa_check_key:
 	subs r5, r5, #0
 	beq 220f
 	mov r4, #2
-	b 221f
 220:
-221:
 	add r1, r1, #1
 	subs lr, lr, #1
 	bne 219b
@@ -25959,25 +25955,25 @@ vg_rsa_check_key:
 	eor r7, r7, #1
 	orr r5, r5, r7
 	subs r5, r5, #0
-	beq 222f
+	beq 221f
 	mov r7, #0
-	b 223f
-222:
+	b 222f
+221:
 	eor r5, r3, #1
 	orr r5, r5, r4
 	subs r5, r5, #0
-	beq 224f
+	beq 223f
 	mov r7, #1
-	b 225f
-224:
-	mov r7, #0
-225:
+	b 224f
 223:
+	mov r7, #0
+224:
+222:
 	cmp r7, #1
-	beq 226f
+	beq 225f
 	mov r0, #0
-	b 227f
-226:
+	b 226f
+225:
 	add r3, r11, #3
 	lsr r3, r3, #2
 	ldr r0, [sp, #12]
@@ -25995,7 +25991,7 @@ vg_rsa_check_key:
 	and r2, r3, #1
 	orr r0, r0, r2
 	cmp r0, #0
-	beq 228f
+	beq 227f
 	add r9, r11, #3
 	lsr r9, r9, #2
 	add r7, r9, #2
@@ -26023,14 +26019,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-230:
+229:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 230b
+	bne 229b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -26044,14 +26040,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-231:
+230:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 231b
+	bne 230b
 	mov r1, #12
 	mla r1, r1, r7, r8
 	add r1, r1, #160
@@ -26072,17 +26068,28 @@ vg_rsa_check_key:
 	ldr lr, [r8, #16]
 	add lr, lr, #1
 	mov r3, #0
-232:
+231:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 232b
+	bne 231b
 	ldr r6, [r8, #16]
 	lsl r6, r6, #5
-233:
+232:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
 	mov r11, #0
+233:
+	ldr r4, [r0, #0]
+	orr r3, r11, r4, lsl #1
+	lsr r11, r4, #31
+	str r3, [r0, #0]
+	add r0, r0, #4
+	subs lr, lr, #1
+	bne 233b
+	ldr r0, [r8, #4]
+	ldr lr, [r8, #16]
+	add lr, lr, #1
 234:
 	ldr r4, [r0, #0]
 	orr r3, r11, r4, lsl #1
@@ -26091,17 +26098,6 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	subs lr, lr, #1
 	bne 234b
-	ldr r0, [r8, #4]
-	ldr lr, [r8, #16]
-	add lr, lr, #1
-235:
-	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
-	str r3, [r0, #0]
-	add r0, r0, #4
-	subs lr, lr, #1
-	bne 235b
 	ldr r0, [r8, #12]
 	ldr r10, [r8, #4]
 	ldr r12, [r8, #8]
@@ -26110,7 +26106,7 @@ vg_rsa_check_key:
 	add r7, r7, #1
 	mov lr, r7
 	mov r11, #0
-236:
+235:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -26124,7 +26120,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 236b
+	bne 235b
 	mov r12, r10
 	mov r10, r0
 	sub r12, r12, r7, lsl #2
@@ -26133,7 +26129,7 @@ vg_rsa_check_key:
 	mov lr, r7
 	mov r4, #0
 	sub r4, r4, r11
-237:
+236:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -26144,14 +26140,14 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 237b
+	bne 236b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
 	eor r11, r11, #1
 	add r3, r3, r11
 	str r3, [r0, #0]
 	subs r6, r6, #1
-	bne 233b
+	bne 232b
 	ldr r9, [r8, #16]
 	add r7, r9, #2
 	lsl r7, r7, #2
@@ -26161,6 +26157,31 @@ vg_rsa_check_key:
 	mov r1, #5
 	mla r1, r1, r7, r8
 	add r1, r1, #160
+	mov lr, r9
+	mov r2, #0
+237:
+	ldr r3, [r0, #0]
+	ldr r12, [r1, #0]
+	eor r3, r3, r12
+	orr r2, r2, r3
+	add r0, r0, #4
+	add r1, r1, #4
+	subs lr, lr, #1
+	bne 237b
+	mov r1, #0
+	sub r1, r1, r2
+	orr r1, r1, r2
+	lsr r1, r1, #31
+	eor r1, r1, #1
+	str r1, [r8, #116]
+	ldr r1, [r8, #120]
+	ldr r2, [r8, #116]
+	and r1, r1, r2
+	str r1, [r8, #120]
+	mov r0, #13
+	mla r0, r0, r7, r8
+	add r0, r0, #160
+	add r1, r8, #160
 	mov lr, r9
 	mov r2, #0
 238:
@@ -26182,31 +26203,6 @@ vg_rsa_check_key:
 	ldr r2, [r8, #116]
 	and r1, r1, r2
 	str r1, [r8, #120]
-	mov r0, #13
-	mla r0, r0, r7, r8
-	add r0, r0, #160
-	add r1, r8, #160
-	mov lr, r9
-	mov r2, #0
-239:
-	ldr r3, [r0, #0]
-	ldr r12, [r1, #0]
-	eor r3, r3, r12
-	orr r2, r2, r3
-	add r0, r0, #4
-	add r1, r1, #4
-	subs lr, lr, #1
-	bne 239b
-	mov r1, #0
-	sub r1, r1, r2
-	orr r1, r1, r2
-	lsr r1, r1, #31
-	eor r1, r1, #1
-	str r1, [r8, #116]
-	ldr r1, [r8, #120]
-	ldr r2, [r8, #116]
-	and r1, r1, r2
-	str r1, [r8, #120]
 	mov r0, #10
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -26220,14 +26216,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-240:
+239:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 240b
+	bne 239b
 	mov r0, #10
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -26248,14 +26244,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-241:
+240:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 241b
+	bne 240b
 	mov r0, #11
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -26274,7 +26270,7 @@ vg_rsa_check_key:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-242:
+241:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -26288,7 +26284,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 242b
+	bne 241b
 	str r11, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
@@ -26307,14 +26303,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-243:
+242:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 243b
+	bne 242b
 	mov r0, #17
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -26328,14 +26324,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-244:
+243:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 244b
+	bne 243b
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -26345,16 +26341,16 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-245:
+244:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 245b
+	bne 244b
 	mov r6, #33
-246:
+245:
 	mov r0, #16
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -26372,7 +26368,7 @@ vg_rsa_check_key:
 	ldr r11, [r8, #104]
 	mov r4, #0
 	sub r4, r4, r11
-247:
+246:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -26383,12 +26379,38 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 247b
+	bne 246b
 	mov r0, #20
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r10, r8, #160
 	mov r12, #19
+	mla r12, r12, r7, r8
+	add r12, r12, #160
+	mov lr, r9
+	mov r11, #0
+247:
+	ldr r1, [r10, #0]
+	ldr r2, [r12, #0]
+	subs r3, r1, r2
+	mov r4, #1
+	adc r4, r4, #0
+	subs r3, r3, r11
+	adc r4, r4, #0
+	eor r11, r4, #3
+	str r3, [r0, #0]
+	add r10, r10, #4
+	add r0, r0, #4
+	add r12, r12, #4
+	subs lr, lr, #1
+	bne 247b
+	mov r0, #21
+	mla r0, r0, r7, r8
+	add r0, r0, #160
+	mov r10, #18
+	mla r10, r10, r7, r8
+	add r10, r10, #160
+	mov r12, #20
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -26408,13 +26430,13 @@ vg_rsa_check_key:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 248b
-	mov r0, #21
+	mov r0, #22
 	mla r0, r0, r7, r8
 	add r0, r0, #160
-	mov r10, #18
+	mov r10, #21
 	mla r10, r10, r7, r8
 	add r10, r10, #160
-	mov r12, #20
+	mov r12, #10
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -26434,32 +26456,6 @@ vg_rsa_check_key:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 249b
-	mov r0, #22
-	mla r0, r0, r7, r8
-	add r0, r0, #160
-	mov r10, #21
-	mla r10, r10, r7, r8
-	add r10, r10, #160
-	mov r12, #10
-	mla r12, r12, r7, r8
-	add r12, r12, #160
-	mov lr, r9
-	mov r11, #0
-250:
-	ldr r1, [r10, #0]
-	ldr r2, [r12, #0]
-	subs r3, r1, r2
-	mov r4, #1
-	adc r4, r4, #0
-	subs r3, r3, r11
-	adc r4, r4, #0
-	eor r11, r4, #3
-	str r3, [r0, #0]
-	add r10, r10, #4
-	add r0, r0, #4
-	add r12, r12, #4
-	subs lr, lr, #1
-	bne 250b
 	str r11, [r8, #108]
 	mov r0, #18
 	mla r0, r0, r7, r8
@@ -26474,7 +26470,7 @@ vg_rsa_check_key:
 	ldr r11, [r8, #108]
 	mov r4, #0
 	sub r4, r4, r11
-251:
+250:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -26485,12 +26481,38 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 251b
+	bne 250b
 	mov r0, #20
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r10, r8, #160
 	mov r12, #17
+	mla r12, r12, r7, r8
+	add r12, r12, #160
+	mov lr, r9
+	mov r11, #0
+251:
+	ldr r1, [r10, #0]
+	ldr r2, [r12, #0]
+	subs r3, r1, r2
+	mov r4, #1
+	adc r4, r4, #0
+	subs r3, r3, r11
+	adc r4, r4, #0
+	eor r11, r4, #3
+	str r3, [r0, #0]
+	add r10, r10, #4
+	add r0, r0, #4
+	add r12, r12, #4
+	subs lr, lr, #1
+	bne 251b
+	mov r0, #21
+	mla r0, r0, r7, r8
+	add r0, r0, #160
+	mov r10, #17
+	mla r10, r10, r7, r8
+	add r10, r10, #160
+	mov r12, #20
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -26510,13 +26532,13 @@ vg_rsa_check_key:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 252b
-	mov r0, #21
+	mov r0, #22
 	mla r0, r0, r7, r8
 	add r0, r0, #160
-	mov r10, #17
+	mov r10, #21
 	mla r10, r10, r7, r8
 	add r10, r10, #160
-	mov r12, #20
+	mov r12, #10
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -26536,32 +26558,6 @@ vg_rsa_check_key:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 253b
-	mov r0, #22
-	mla r0, r0, r7, r8
-	add r0, r0, #160
-	mov r10, #21
-	mla r10, r10, r7, r8
-	add r10, r10, #160
-	mov r12, #10
-	mla r12, r12, r7, r8
-	add r12, r12, #160
-	mov lr, r9
-	mov r11, #0
-254:
-	ldr r1, [r10, #0]
-	ldr r2, [r12, #0]
-	subs r3, r1, r2
-	mov r4, #1
-	adc r4, r4, #0
-	subs r3, r3, r11
-	adc r4, r4, #0
-	eor r11, r4, #3
-	str r3, [r0, #0]
-	add r10, r10, #4
-	add r0, r0, #4
-	add r12, r12, #4
-	subs lr, lr, #1
-	bne 254b
 	str r11, [r8, #108]
 	mov r0, #17
 	mla r0, r0, r7, r8
@@ -26576,7 +26572,7 @@ vg_rsa_check_key:
 	ldr r11, [r8, #108]
 	mov r4, #0
 	sub r4, r4, r11
-255:
+254:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -26587,7 +26583,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 255b
+	bne 254b
 	mov r11, #0
 	mov r0, #16
 	mla r0, r0, r7, r8
@@ -26595,7 +26591,7 @@ vg_rsa_check_key:
 	add r1, r0, r9, lsl #2
 	str r11, [r1, #0]
 	mov lr, r9
-256:
+255:
 	ldr r3, [r0, #0]
 	ldr r4, [r0, #4]
 	lsr r3, r3, #1
@@ -26603,9 +26599,9 @@ vg_rsa_check_key:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 256b
+	bne 255b
 	subs r6, r6, #1
-	bne 246b
+	bne 245b
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -26613,7 +26609,7 @@ vg_rsa_check_key:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-257:
+256:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -26621,7 +26617,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 257b
+	bne 256b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -26643,7 +26639,7 @@ vg_rsa_check_key:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-258:
+257:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -26657,7 +26653,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 258b
+	bne 257b
 	str r11, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
@@ -26676,14 +26672,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-259:
+258:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 259b
+	bne 258b
 	mov r0, #17
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -26697,14 +26693,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-260:
+259:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 260b
+	bne 259b
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -26714,16 +26710,16 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-261:
+260:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 261b
+	bne 260b
 	mov r6, #33
-262:
+261:
 	mov r0, #16
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -26741,7 +26737,7 @@ vg_rsa_check_key:
 	ldr r11, [r8, #104]
 	mov r4, #0
 	sub r4, r4, r11
-263:
+262:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -26752,12 +26748,38 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 263b
+	bne 262b
 	mov r0, #20
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r10, r8, #160
 	mov r12, #19
+	mla r12, r12, r7, r8
+	add r12, r12, #160
+	mov lr, r9
+	mov r11, #0
+263:
+	ldr r1, [r10, #0]
+	ldr r2, [r12, #0]
+	subs r3, r1, r2
+	mov r4, #1
+	adc r4, r4, #0
+	subs r3, r3, r11
+	adc r4, r4, #0
+	eor r11, r4, #3
+	str r3, [r0, #0]
+	add r10, r10, #4
+	add r0, r0, #4
+	add r12, r12, #4
+	subs lr, lr, #1
+	bne 263b
+	mov r0, #21
+	mla r0, r0, r7, r8
+	add r0, r0, #160
+	mov r10, #18
+	mla r10, r10, r7, r8
+	add r10, r10, #160
+	mov r12, #20
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -26777,13 +26799,13 @@ vg_rsa_check_key:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 264b
-	mov r0, #21
+	mov r0, #22
 	mla r0, r0, r7, r8
 	add r0, r0, #160
-	mov r10, #18
+	mov r10, #21
 	mla r10, r10, r7, r8
 	add r10, r10, #160
-	mov r12, #20
+	mov r12, #11
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -26803,32 +26825,6 @@ vg_rsa_check_key:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 265b
-	mov r0, #22
-	mla r0, r0, r7, r8
-	add r0, r0, #160
-	mov r10, #21
-	mla r10, r10, r7, r8
-	add r10, r10, #160
-	mov r12, #11
-	mla r12, r12, r7, r8
-	add r12, r12, #160
-	mov lr, r9
-	mov r11, #0
-266:
-	ldr r1, [r10, #0]
-	ldr r2, [r12, #0]
-	subs r3, r1, r2
-	mov r4, #1
-	adc r4, r4, #0
-	subs r3, r3, r11
-	adc r4, r4, #0
-	eor r11, r4, #3
-	str r3, [r0, #0]
-	add r10, r10, #4
-	add r0, r0, #4
-	add r12, r12, #4
-	subs lr, lr, #1
-	bne 266b
 	str r11, [r8, #108]
 	mov r0, #18
 	mla r0, r0, r7, r8
@@ -26843,7 +26839,7 @@ vg_rsa_check_key:
 	ldr r11, [r8, #108]
 	mov r4, #0
 	sub r4, r4, r11
-267:
+266:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -26854,12 +26850,38 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 267b
+	bne 266b
 	mov r0, #20
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r10, r8, #160
 	mov r12, #17
+	mla r12, r12, r7, r8
+	add r12, r12, #160
+	mov lr, r9
+	mov r11, #0
+267:
+	ldr r1, [r10, #0]
+	ldr r2, [r12, #0]
+	subs r3, r1, r2
+	mov r4, #1
+	adc r4, r4, #0
+	subs r3, r3, r11
+	adc r4, r4, #0
+	eor r11, r4, #3
+	str r3, [r0, #0]
+	add r10, r10, #4
+	add r0, r0, #4
+	add r12, r12, #4
+	subs lr, lr, #1
+	bne 267b
+	mov r0, #21
+	mla r0, r0, r7, r8
+	add r0, r0, #160
+	mov r10, #17
+	mla r10, r10, r7, r8
+	add r10, r10, #160
+	mov r12, #20
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -26879,13 +26901,13 @@ vg_rsa_check_key:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 268b
-	mov r0, #21
+	mov r0, #22
 	mla r0, r0, r7, r8
 	add r0, r0, #160
-	mov r10, #17
+	mov r10, #21
 	mla r10, r10, r7, r8
 	add r10, r10, #160
-	mov r12, #20
+	mov r12, #11
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -26905,32 +26927,6 @@ vg_rsa_check_key:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 269b
-	mov r0, #22
-	mla r0, r0, r7, r8
-	add r0, r0, #160
-	mov r10, #21
-	mla r10, r10, r7, r8
-	add r10, r10, #160
-	mov r12, #11
-	mla r12, r12, r7, r8
-	add r12, r12, #160
-	mov lr, r9
-	mov r11, #0
-270:
-	ldr r1, [r10, #0]
-	ldr r2, [r12, #0]
-	subs r3, r1, r2
-	mov r4, #1
-	adc r4, r4, #0
-	subs r3, r3, r11
-	adc r4, r4, #0
-	eor r11, r4, #3
-	str r3, [r0, #0]
-	add r10, r10, #4
-	add r0, r0, #4
-	add r12, r12, #4
-	subs lr, lr, #1
-	bne 270b
 	str r11, [r8, #108]
 	mov r0, #17
 	mla r0, r0, r7, r8
@@ -26945,7 +26941,7 @@ vg_rsa_check_key:
 	ldr r11, [r8, #108]
 	mov r4, #0
 	sub r4, r4, r11
-271:
+270:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -26956,7 +26952,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 271b
+	bne 270b
 	mov r11, #0
 	mov r0, #16
 	mla r0, r0, r7, r8
@@ -26964,7 +26960,7 @@ vg_rsa_check_key:
 	add r1, r0, r9, lsl #2
 	str r11, [r1, #0]
 	mov lr, r9
-272:
+271:
 	ldr r3, [r0, #0]
 	ldr r4, [r0, #4]
 	lsr r3, r3, #1
@@ -26972,9 +26968,9 @@ vg_rsa_check_key:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 272b
+	bne 271b
 	subs r6, r6, #1
-	bne 262b
+	bne 261b
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -26982,7 +26978,7 @@ vg_rsa_check_key:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-273:
+272:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -26990,7 +26986,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 273b
+	bne 272b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -27012,7 +27008,7 @@ vg_rsa_check_key:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-274:
+273:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -27026,7 +27022,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 274b
+	bne 273b
 	str r11, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
@@ -27045,14 +27041,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-275:
+274:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 275b
+	bne 274b
 	mov r0, #17
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -27066,14 +27062,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-276:
+275:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 276b
+	bne 275b
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -27083,16 +27079,16 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-277:
+276:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 277b
+	bne 276b
 	lsl r6, r9, #5
-278:
+277:
 	mov r0, #16
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -27110,7 +27106,7 @@ vg_rsa_check_key:
 	ldr r11, [r8, #104]
 	mov r4, #0
 	sub r4, r4, r11
-279:
+278:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -27121,12 +27117,38 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 279b
+	bne 278b
 	mov r0, #20
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r10, r8, #160
 	mov r12, #19
+	mla r12, r12, r7, r8
+	add r12, r12, #160
+	mov lr, r9
+	mov r11, #0
+279:
+	ldr r1, [r10, #0]
+	ldr r2, [r12, #0]
+	subs r3, r1, r2
+	mov r4, #1
+	adc r4, r4, #0
+	subs r3, r3, r11
+	adc r4, r4, #0
+	eor r11, r4, #3
+	str r3, [r0, #0]
+	add r10, r10, #4
+	add r0, r0, #4
+	add r12, r12, #4
+	subs lr, lr, #1
+	bne 279b
+	mov r0, #21
+	mla r0, r0, r7, r8
+	add r0, r0, #160
+	mov r10, #18
+	mla r10, r10, r7, r8
+	add r10, r10, #160
+	mov r12, #20
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -27146,13 +27168,13 @@ vg_rsa_check_key:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 280b
-	mov r0, #21
+	mov r0, #22
 	mla r0, r0, r7, r8
 	add r0, r0, #160
-	mov r10, #18
+	mov r10, #21
 	mla r10, r10, r7, r8
 	add r10, r10, #160
-	mov r12, #20
+	mov r12, #4
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -27172,32 +27194,6 @@ vg_rsa_check_key:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 281b
-	mov r0, #22
-	mla r0, r0, r7, r8
-	add r0, r0, #160
-	mov r10, #21
-	mla r10, r10, r7, r8
-	add r10, r10, #160
-	mov r12, #4
-	mla r12, r12, r7, r8
-	add r12, r12, #160
-	mov lr, r9
-	mov r11, #0
-282:
-	ldr r1, [r10, #0]
-	ldr r2, [r12, #0]
-	subs r3, r1, r2
-	mov r4, #1
-	adc r4, r4, #0
-	subs r3, r3, r11
-	adc r4, r4, #0
-	eor r11, r4, #3
-	str r3, [r0, #0]
-	add r10, r10, #4
-	add r0, r0, #4
-	add r12, r12, #4
-	subs lr, lr, #1
-	bne 282b
 	str r11, [r8, #108]
 	mov r0, #18
 	mla r0, r0, r7, r8
@@ -27212,7 +27208,7 @@ vg_rsa_check_key:
 	ldr r11, [r8, #108]
 	mov r4, #0
 	sub r4, r4, r11
-283:
+282:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -27223,12 +27219,38 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 283b
+	bne 282b
 	mov r0, #20
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r10, r8, #160
 	mov r12, #17
+	mla r12, r12, r7, r8
+	add r12, r12, #160
+	mov lr, r9
+	mov r11, #0
+283:
+	ldr r1, [r10, #0]
+	ldr r2, [r12, #0]
+	subs r3, r1, r2
+	mov r4, #1
+	adc r4, r4, #0
+	subs r3, r3, r11
+	adc r4, r4, #0
+	eor r11, r4, #3
+	str r3, [r0, #0]
+	add r10, r10, #4
+	add r0, r0, #4
+	add r12, r12, #4
+	subs lr, lr, #1
+	bne 283b
+	mov r0, #21
+	mla r0, r0, r7, r8
+	add r0, r0, #160
+	mov r10, #17
+	mla r10, r10, r7, r8
+	add r10, r10, #160
+	mov r12, #20
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -27248,13 +27270,13 @@ vg_rsa_check_key:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 284b
-	mov r0, #21
+	mov r0, #22
 	mla r0, r0, r7, r8
 	add r0, r0, #160
-	mov r10, #17
+	mov r10, #21
 	mla r10, r10, r7, r8
 	add r10, r10, #160
-	mov r12, #20
+	mov r12, #4
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
@@ -27274,32 +27296,6 @@ vg_rsa_check_key:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 285b
-	mov r0, #22
-	mla r0, r0, r7, r8
-	add r0, r0, #160
-	mov r10, #21
-	mla r10, r10, r7, r8
-	add r10, r10, #160
-	mov r12, #4
-	mla r12, r12, r7, r8
-	add r12, r12, #160
-	mov lr, r9
-	mov r11, #0
-286:
-	ldr r1, [r10, #0]
-	ldr r2, [r12, #0]
-	subs r3, r1, r2
-	mov r4, #1
-	adc r4, r4, #0
-	subs r3, r3, r11
-	adc r4, r4, #0
-	eor r11, r4, #3
-	str r3, [r0, #0]
-	add r10, r10, #4
-	add r0, r0, #4
-	add r12, r12, #4
-	subs lr, lr, #1
-	bne 286b
 	str r11, [r8, #108]
 	mov r0, #17
 	mla r0, r0, r7, r8
@@ -27314,7 +27310,7 @@ vg_rsa_check_key:
 	ldr r11, [r8, #108]
 	mov r4, #0
 	sub r4, r4, r11
-287:
+286:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -27325,7 +27321,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 287b
+	bne 286b
 	mov r11, #0
 	mov r0, #16
 	mla r0, r0, r7, r8
@@ -27333,7 +27329,7 @@ vg_rsa_check_key:
 	add r1, r0, r9, lsl #2
 	str r11, [r1, #0]
 	mov lr, r9
-288:
+287:
 	ldr r3, [r0, #0]
 	ldr r4, [r0, #4]
 	lsr r3, r3, #1
@@ -27341,9 +27337,9 @@ vg_rsa_check_key:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 288b
+	bne 287b
 	subs r6, r6, #1
-	bne 278b
+	bne 277b
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -27351,7 +27347,7 @@ vg_rsa_check_key:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-289:
+288:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -27359,7 +27355,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 289b
+	bne 288b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -27381,7 +27377,7 @@ vg_rsa_check_key:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-290:
+289:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -27395,7 +27391,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 290b
+	bne 289b
 	str r11, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
@@ -27414,14 +27410,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-291:
+290:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 291b
+	bne 290b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -27435,14 +27431,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-292:
+291:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 292b
+	bne 291b
 	mov r1, #12
 	mla r1, r1, r7, r8
 	add r1, r1, #160
@@ -27463,17 +27459,28 @@ vg_rsa_check_key:
 	ldr lr, [r8, #16]
 	add lr, lr, #1
 	mov r3, #0
-293:
+292:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 293b
+	bne 292b
 	ldr r6, [r8, #16]
 	lsl r6, r6, #5
-294:
+293:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
 	mov r11, #0
+294:
+	ldr r4, [r0, #0]
+	orr r3, r11, r4, lsl #1
+	lsr r11, r4, #31
+	str r3, [r0, #0]
+	add r0, r0, #4
+	subs lr, lr, #1
+	bne 294b
+	ldr r0, [r8, #4]
+	ldr lr, [r8, #16]
+	add lr, lr, #1
 295:
 	ldr r4, [r0, #0]
 	orr r3, r11, r4, lsl #1
@@ -27482,17 +27489,6 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	subs lr, lr, #1
 	bne 295b
-	ldr r0, [r8, #4]
-	ldr lr, [r8, #16]
-	add lr, lr, #1
-296:
-	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
-	str r3, [r0, #0]
-	add r0, r0, #4
-	subs lr, lr, #1
-	bne 296b
 	ldr r0, [r8, #12]
 	ldr r10, [r8, #4]
 	ldr r12, [r8, #8]
@@ -27501,7 +27497,7 @@ vg_rsa_check_key:
 	add r7, r7, #1
 	mov lr, r7
 	mov r11, #0
-297:
+296:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -27515,7 +27511,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 297b
+	bne 296b
 	mov r12, r10
 	mov r10, r0
 	sub r12, r12, r7, lsl #2
@@ -27524,7 +27520,7 @@ vg_rsa_check_key:
 	mov lr, r7
 	mov r4, #0
 	sub r4, r4, r11
-298:
+297:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -27535,14 +27531,14 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 298b
+	bne 297b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
 	eor r11, r11, #1
 	add r3, r3, r11
 	str r3, [r0, #0]
 	subs r6, r6, #1
-	bne 294b
+	bne 293b
 	ldr r9, [r8, #16]
 	add r7, r9, #2
 	lsl r7, r7, #2
@@ -27554,7 +27550,7 @@ vg_rsa_check_key:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-299:
+298:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -27562,7 +27558,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 299b
+	bne 298b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -27586,14 +27582,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2100:
+299:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2100b
+	bne 299b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -27607,14 +27603,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2101:
+2100:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2101b
+	bne 2100b
 	mov r1, #12
 	mla r1, r1, r7, r8
 	add r1, r1, #160
@@ -27635,17 +27631,28 @@ vg_rsa_check_key:
 	ldr lr, [r8, #16]
 	add lr, lr, #1
 	mov r3, #0
-2102:
+2101:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 2102b
+	bne 2101b
 	ldr r6, [r8, #16]
 	lsl r6, r6, #5
-2103:
+2102:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
 	mov r11, #0
+2103:
+	ldr r4, [r0, #0]
+	orr r3, r11, r4, lsl #1
+	lsr r11, r4, #31
+	str r3, [r0, #0]
+	add r0, r0, #4
+	subs lr, lr, #1
+	bne 2103b
+	ldr r0, [r8, #4]
+	ldr lr, [r8, #16]
+	add lr, lr, #1
 2104:
 	ldr r4, [r0, #0]
 	orr r3, r11, r4, lsl #1
@@ -27654,17 +27661,6 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	subs lr, lr, #1
 	bne 2104b
-	ldr r0, [r8, #4]
-	ldr lr, [r8, #16]
-	add lr, lr, #1
-2105:
-	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
-	str r3, [r0, #0]
-	add r0, r0, #4
-	subs lr, lr, #1
-	bne 2105b
 	ldr r0, [r8, #12]
 	ldr r10, [r8, #4]
 	ldr r12, [r8, #8]
@@ -27673,7 +27669,7 @@ vg_rsa_check_key:
 	add r7, r7, #1
 	mov lr, r7
 	mov r11, #0
-2106:
+2105:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -27687,7 +27683,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2106b
+	bne 2105b
 	mov r12, r10
 	mov r10, r0
 	sub r12, r12, r7, lsl #2
@@ -27696,7 +27692,7 @@ vg_rsa_check_key:
 	mov lr, r7
 	mov r4, #0
 	sub r4, r4, r11
-2107:
+2106:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -27707,14 +27703,14 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2107b
+	bne 2106b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
 	eor r11, r11, #1
 	add r3, r3, r11
 	str r3, [r0, #0]
 	subs r6, r6, #1
-	bne 2103b
+	bne 2102b
 	ldr r9, [r8, #16]
 	add r7, r9, #2
 	lsl r7, r7, #2
@@ -27726,7 +27722,7 @@ vg_rsa_check_key:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-2108:
+2107:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -27734,7 +27730,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 2108b
+	bne 2107b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -27745,8 +27741,8 @@ vg_rsa_check_key:
 	ldr r2, [r8, #116]
 	and r1, r1, r2
 	str r1, [r8, #120]
-	b 229f
-228:
+	b 228f
+227:
 	add r9, r11, #3
 	lsr r9, r9, #2
 	add r7, r9, #2
@@ -27770,17 +27766,17 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2109:
+2108:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2109b
+	bne 2108b
 	mov r0, #0
 	str r0, [r8, #72]
-2110:
+2109:
 	mov r0, #12
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -27802,9 +27798,9 @@ vg_rsa_check_key:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 2111f
-	b 2112f
-2111:
+	bne 2110f
+	b 2111f
+2110:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -27825,12 +27821,12 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-2112:
+2111:
 	cmp lr, #0
-	bne 2113f
-	b 2114f
-2113:
-2115:
+	bne 2112f
+	b 2113f
+2112:
+2114:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -27868,8 +27864,8 @@ vg_rsa_check_key:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 2115b
-2114:
+	bne 2114b
+2113:
 	orr r1, r1, r10, lsl #16
 	ldr r9, [r8, #16]
 	add r7, r9, #2
@@ -27879,7 +27875,7 @@ vg_rsa_check_key:
 	str r0, [r8, #72]
 	lsl r1, r9, #1
 	cmp r0, r1
-	bne 2110b
+	bne 2109b
 	mov r0, #12
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -27888,7 +27884,7 @@ vg_rsa_check_key:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-2116:
+2115:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -27896,7 +27892,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 2116b
+	bne 2115b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -27920,14 +27916,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2117:
+2116:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2117b
+	bne 2116b
 	mov r0, #10
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -27948,14 +27944,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2118:
+2117:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2118b
+	bne 2117b
 	mov r0, #11
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -27974,7 +27970,7 @@ vg_rsa_check_key:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-2119:
+2118:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -27988,7 +27984,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2119b
+	bne 2118b
 	str r11, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
@@ -28003,17 +27999,17 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2120:
+2119:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2120b
+	bne 2119b
 	mov r0, #0
 	str r0, [r8, #72]
-2121:
+2120:
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -28035,9 +28031,9 @@ vg_rsa_check_key:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 2122f
-	b 2123f
-2122:
+	bne 2121f
+	b 2122f
+2121:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -28058,12 +28054,12 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-2123:
+2122:
 	cmp lr, #0
-	bne 2124f
-	b 2125f
-2124:
-2126:
+	bne 2123f
+	b 2124f
+2123:
+2125:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -28101,8 +28097,8 @@ vg_rsa_check_key:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 2126b
-2125:
+	bne 2125b
+2124:
 	orr r1, r1, r10, lsl #16
 	ldr r9, [r8, #16]
 	add r7, r9, #2
@@ -28111,7 +28107,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	str r0, [r8, #72]
 	cmp r0, #8
-	bne 2121b
+	bne 2120b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -28125,14 +28121,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2127:
+2126:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2127b
+	bne 2126b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -28160,14 +28156,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2128:
+2127:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2128b
+	bne 2127b
 	mov r0, #13
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -28183,7 +28179,7 @@ vg_rsa_check_key:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-2129:
+2128:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -28197,7 +28193,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2129b
+	bne 2128b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -28209,7 +28205,7 @@ vg_rsa_check_key:
 	ldr r1, [r0, #8]
 	mov r2, #1
 	mov lr, #31
-2130:
+2129:
 	lsr r3, r1, #31
 	sub r3, r3, #1
 	and r4, r1, r3
@@ -28217,7 +28213,7 @@ vg_rsa_check_key:
 	and r4, r2, r3
 	add r2, r2, r4
 	subs lr, lr, #1
-	bne 2130b
+	bne 2129b
 	str r2, [r8, #136]
 	mov r12, r8
 	mov lr, r9
@@ -28269,7 +28265,7 @@ vg_rsa_check_key:
 	mvn r2, r1
 	mov r3, #0
 	mov lr, #32
-2131:
+2130:
 	adds r2, r2, r2
 	mov r4, #0
 	adc r4, r4, #0
@@ -28285,7 +28281,7 @@ vg_rsa_check_key:
 	add r3, r3, r3
 	add r3, r3, r4
 	subs lr, lr, #1
-	bne 2131b
+	bne 2130b
 	str r3, [r8, #144]
 	mov r0, #8
 	str r0, [r8, #72]
@@ -28297,7 +28293,7 @@ vg_rsa_check_key:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-2132:
+2131:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -28305,7 +28301,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 2132b
+	bne 2131b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -28327,7 +28323,7 @@ vg_rsa_check_key:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-2133:
+2132:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -28341,7 +28337,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2133b
+	bne 2132b
 	str r11, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
@@ -28356,17 +28352,17 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2134:
+2133:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2134b
+	bne 2133b
 	mov r0, #0
 	str r0, [r8, #72]
-2135:
+2134:
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -28388,9 +28384,9 @@ vg_rsa_check_key:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 2136f
-	b 2137f
-2136:
+	bne 2135f
+	b 2136f
+2135:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -28411,12 +28407,12 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-2137:
+2136:
 	cmp lr, #0
-	bne 2138f
-	b 2139f
-2138:
-2140:
+	bne 2137f
+	b 2138f
+2137:
+2139:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -28454,8 +28450,8 @@ vg_rsa_check_key:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 2140b
-2139:
+	bne 2139b
+2138:
 	orr r1, r1, r10, lsl #16
 	ldr r9, [r8, #16]
 	add r7, r9, #2
@@ -28464,7 +28460,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	str r0, [r8, #72]
 	cmp r0, #8
-	bne 2135b
+	bne 2134b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -28478,14 +28474,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2141:
+2140:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2141b
+	bne 2140b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -28513,14 +28509,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2142:
+2141:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2142b
+	bne 2141b
 	mov r0, #13
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -28536,7 +28532,7 @@ vg_rsa_check_key:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-2143:
+2142:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -28550,7 +28546,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2143b
+	bne 2142b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -28562,7 +28558,7 @@ vg_rsa_check_key:
 	ldr r1, [r0, #8]
 	mov r2, #1
 	mov lr, #31
-2144:
+2143:
 	lsr r3, r1, #31
 	sub r3, r3, #1
 	and r4, r1, r3
@@ -28570,7 +28566,7 @@ vg_rsa_check_key:
 	and r4, r2, r3
 	add r2, r2, r4
 	subs lr, lr, #1
-	bne 2144b
+	bne 2143b
 	str r2, [r8, #136]
 	mov r12, r8
 	mov lr, r9
@@ -28622,7 +28618,7 @@ vg_rsa_check_key:
 	mvn r2, r1
 	mov r3, #0
 	mov lr, #32
-2145:
+2144:
 	adds r2, r2, r2
 	mov r4, #0
 	adc r4, r4, #0
@@ -28638,7 +28634,7 @@ vg_rsa_check_key:
 	add r3, r3, r3
 	add r3, r3, r4
 	subs lr, lr, #1
-	bne 2145b
+	bne 2144b
 	str r3, [r8, #144]
 	mov r0, #8
 	str r0, [r8, #72]
@@ -28650,7 +28646,7 @@ vg_rsa_check_key:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-2146:
+2145:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -28658,7 +28654,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 2146b
+	bne 2145b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -28680,7 +28676,7 @@ vg_rsa_check_key:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-2147:
+2146:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -28694,7 +28690,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2147b
+	bne 2146b
 	str r11, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
@@ -28709,17 +28705,17 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2148:
+2147:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2148b
+	bne 2147b
 	mov r0, #0
 	str r0, [r8, #72]
-2149:
+2148:
 	mov r0, #19
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -28741,9 +28737,9 @@ vg_rsa_check_key:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 2150f
-	b 2151f
-2150:
+	bne 2149f
+	b 2150f
+2149:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -28764,12 +28760,12 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-2151:
+2150:
 	cmp lr, #0
-	bne 2152f
-	b 2153f
-2152:
-2154:
+	bne 2151f
+	b 2152f
+2151:
+2153:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -28807,8 +28803,8 @@ vg_rsa_check_key:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 2154b
-2153:
+	bne 2153b
+2152:
 	orr r1, r1, r10, lsl #16
 	ldr r9, [r8, #16]
 	add r7, r9, #2
@@ -28818,7 +28814,7 @@ vg_rsa_check_key:
 	str r0, [r8, #72]
 	lsl r1, r9, #1
 	cmp r0, r1
-	bne 2149b
+	bne 2148b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -28832,14 +28828,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2155:
+2154:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2155b
+	bne 2154b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -28867,14 +28863,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2156:
+2155:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2156b
+	bne 2155b
 	mov r0, #13
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -28890,7 +28886,7 @@ vg_rsa_check_key:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-2157:
+2156:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -28904,7 +28900,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2157b
+	bne 2156b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -28916,7 +28912,7 @@ vg_rsa_check_key:
 	ldr r1, [r0, #8]
 	mov r2, #1
 	mov lr, #31
-2158:
+2157:
 	lsr r3, r1, #31
 	sub r3, r3, #1
 	and r4, r1, r3
@@ -28924,7 +28920,7 @@ vg_rsa_check_key:
 	and r4, r2, r3
 	add r2, r2, r4
 	subs lr, lr, #1
-	bne 2158b
+	bne 2157b
 	str r2, [r8, #136]
 	mov r12, r8
 	mov lr, r9
@@ -28976,7 +28972,7 @@ vg_rsa_check_key:
 	mvn r2, r1
 	mov r3, #0
 	mov lr, #32
-2159:
+2158:
 	adds r2, r2, r2
 	mov r4, #0
 	adc r4, r4, #0
@@ -28992,7 +28988,7 @@ vg_rsa_check_key:
 	add r3, r3, r3
 	add r3, r3, r4
 	subs lr, lr, #1
-	bne 2159b
+	bne 2158b
 	str r3, [r8, #144]
 	lsr r0, r9, #1
 	sub r0, r9, r0
@@ -29006,7 +29002,7 @@ vg_rsa_check_key:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-2160:
+2159:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -29014,7 +29010,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 2160b
+	bne 2159b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -29036,7 +29032,7 @@ vg_rsa_check_key:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-2161:
+2160:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -29050,7 +29046,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2161b
+	bne 2160b
 	str r11, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
@@ -29069,14 +29065,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2162:
+2161:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2162b
+	bne 2161b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -29104,14 +29100,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2163:
+2162:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2163b
+	bne 2162b
 	mov r0, #13
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -29127,7 +29123,7 @@ vg_rsa_check_key:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-2164:
+2163:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -29141,7 +29137,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2164b
+	bne 2163b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -29153,7 +29149,7 @@ vg_rsa_check_key:
 	ldr r1, [r0, #8]
 	mov r2, #1
 	mov lr, #31
-2165:
+2164:
 	lsr r3, r1, #31
 	sub r3, r3, #1
 	and r4, r1, r3
@@ -29161,7 +29157,7 @@ vg_rsa_check_key:
 	and r4, r2, r3
 	add r2, r2, r4
 	subs lr, lr, #1
-	bne 2165b
+	bne 2164b
 	str r2, [r8, #136]
 	mov r12, r8
 	mov lr, r9
@@ -29213,7 +29209,7 @@ vg_rsa_check_key:
 	mvn r2, r1
 	mov r3, #0
 	mov lr, #32
-2166:
+2165:
 	adds r2, r2, r2
 	mov r4, #0
 	adc r4, r4, #0
@@ -29229,7 +29225,7 @@ vg_rsa_check_key:
 	add r3, r3, r3
 	add r3, r3, r4
 	subs lr, lr, #1
-	bne 2166b
+	bne 2165b
 	str r3, [r8, #144]
 	lsr r0, r9, #1
 	sub r0, r9, r0
@@ -29244,7 +29240,7 @@ vg_rsa_check_key:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-2167:
+2166:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -29252,7 +29248,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 2167b
+	bne 2166b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -29276,14 +29272,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2168:
+2167:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2168b
+	bne 2167b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -29311,14 +29307,14 @@ vg_rsa_check_key:
 	mov r11, #0
 	mov r4, #0
 	sub r4, r4, r11
-2169:
+2168:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2169b
+	bne 2168b
 	mov r0, #13
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -29334,7 +29330,7 @@ vg_rsa_check_key:
 	add r12, r12, #160
 	mov lr, r9
 	mov r11, #0
-2170:
+2169:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -29348,7 +29344,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2170b
+	bne 2169b
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -29360,7 +29356,7 @@ vg_rsa_check_key:
 	ldr r1, [r0, #8]
 	mov r2, #1
 	mov lr, #31
-2171:
+2170:
 	lsr r3, r1, #31
 	sub r3, r3, #1
 	and r4, r1, r3
@@ -29368,7 +29364,7 @@ vg_rsa_check_key:
 	and r4, r2, r3
 	add r2, r2, r4
 	subs lr, lr, #1
-	bne 2171b
+	bne 2170b
 	str r2, [r8, #136]
 	mov r12, r8
 	mov lr, r9
@@ -29420,7 +29416,7 @@ vg_rsa_check_key:
 	mvn r2, r1
 	mov r3, #0
 	mov lr, #32
-2172:
+2171:
 	adds r2, r2, r2
 	mov r4, #0
 	adc r4, r4, #0
@@ -29436,7 +29432,7 @@ vg_rsa_check_key:
 	add r3, r3, r3
 	add r3, r3, r4
 	subs lr, lr, #1
-	bne 2172b
+	bne 2171b
 	str r3, [r8, #144]
 	lsr r0, r9, #1
 	sub r0, r9, r0
@@ -29451,7 +29447,7 @@ vg_rsa_check_key:
 	add r1, r1, #160
 	mov lr, r9
 	mov r2, #0
-2173:
+2172:
 	ldr r3, [r0, #0]
 	ldr r12, [r1, #0]
 	eor r3, r3, r12
@@ -29459,7 +29455,7 @@ vg_rsa_check_key:
 	add r0, r0, #4
 	add r1, r1, #4
 	subs lr, lr, #1
-	bne 2173b
+	bne 2172b
 	mov r1, #0
 	sub r1, r1, r2
 	orr r1, r1, r2
@@ -29470,9 +29466,9 @@ vg_rsa_check_key:
 	ldr r2, [r8, #116]
 	and r1, r1, r2
 	str r1, [r8, #120]
-229:
+228:
 	ldr r0, [r8, #120]
-227:
+226:
 218:
 	ldr r12, [sp, #48]
 	ldr r4, [r12, #20]
@@ -30955,16 +30951,14 @@ vg_rsa_private_precompute_umaal:
 	lsl lr, r2, #3
 	cmp lr, #0
 	beq 257f
-259:
+258:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 259b
-	b 258f
+	bne 258b
 257:
-258:
 	mov r0, r5
 	ldr r1, [sp, #8]
 	ldr r1, [r1, #224]
@@ -30974,13 +30968,13 @@ vg_rsa_private_precompute_umaal:
 	lsl lr, lr, #3
 	mov r5, r0
 	mov r0, r4
-260:
+259:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 260b
+	bne 259b
 	mov r0, r5
 	sub sp, sp, #8
 	mov r2, #1
@@ -31023,11 +31017,11 @@ vg_rsa_private_precompute_umaal:
 	add lr, lr, #2
 	mov r3, #0
 	ldr r0, [r0, #96]
-261:
+260:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 261b
+	bne 260b
 	ldr r0, [sp, #0]
 	ldr r9, [r0, #64]
 	ldr r10, [r0, #104]
@@ -31038,7 +31032,7 @@ vg_rsa_private_precompute_umaal:
 	mov r7, r0
 	mov r8, lr
 	mov r11, #0
-262:
+261:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -31052,7 +31046,7 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 262b
+	bne 261b
 	mov r1, r11
 	mov r0, r7
 	mov r12, r9
@@ -31063,9 +31057,9 @@ vg_rsa_private_precompute_umaal:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 263f
-	b 264f
-263:
+	bne 262f
+	b 263f
+262:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -31086,13 +31080,13 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-264:
+263:
 	cmp lr, #0
-	bne 265f
-	b 266f
-265:
+	bne 264f
+	b 265f
+264:
 	orr r9, r1, r10, lsl #16
-267:
+266:
 	ldr r2, [r12, #0]
 	ldr r3, [r0, #0]
 	umaal r3, r11, r2, r9
@@ -31105,7 +31099,7 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 267b
+	bne 266b
 	mov r6, r5
 	mov r4, #0
 	umaal r6, r4, r2, r9
@@ -31113,7 +31107,7 @@ vg_rsa_private_precompute_umaal:
 	movw r9, #65535
 	and r2, r2, r9
 	mul r7, r1, r6
-266:
+265:
 	orr r1, r1, r10, lsl #16
 	ldr r3, [r0, #0]
 	ldr r4, [r0, #4]
@@ -31127,11 +31121,11 @@ vg_rsa_private_precompute_umaal:
 	add lr, lr, #2
 	mov r3, #0
 	ldr r0, [r0, #72]
-268:
+267:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 268b
+	bne 267b
 	ldr r0, [sp, #0]
 	ldr r9, [r0, #64]
 	ldr r10, [r0, #112]
@@ -31142,7 +31136,7 @@ vg_rsa_private_precompute_umaal:
 	mov r7, r0
 	mov r8, lr
 	mov r11, #0
-269:
+268:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -31156,7 +31150,7 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 269b
+	bne 268b
 	mov r1, r11
 	mov r0, r7
 	mov r12, r9
@@ -31167,9 +31161,9 @@ vg_rsa_private_precompute_umaal:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 270f
-	b 271f
-270:
+	bne 269f
+	b 270f
+269:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -31190,13 +31184,13 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-271:
+270:
 	cmp lr, #0
-	bne 272f
-	b 273f
-272:
+	bne 271f
+	b 272f
+271:
 	orr r9, r1, r10, lsl #16
-274:
+273:
 	ldr r2, [r12, #0]
 	ldr r3, [r0, #0]
 	umaal r3, r11, r2, r9
@@ -31209,7 +31203,7 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 274b
+	bne 273b
 	mov r6, r5
 	mov r4, #0
 	umaal r6, r4, r2, r9
@@ -31217,7 +31211,7 @@ vg_rsa_private_precompute_umaal:
 	movw r9, #65535
 	and r2, r2, r9
 	mul r7, r1, r6
-273:
+272:
 	orr r1, r1, r10, lsl #16
 	ldr r3, [r0, #0]
 	ldr r4, [r0, #4]
@@ -31231,11 +31225,11 @@ vg_rsa_private_precompute_umaal:
 	add lr, lr, #2
 	mov r3, #0
 	ldr r0, [r0, #96]
-275:
+274:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 275b
+	bne 274b
 	ldr r0, [sp, #0]
 	ldr r9, [r0, #64]
 	ldr r10, [r0, #72]
@@ -31246,7 +31240,7 @@ vg_rsa_private_precompute_umaal:
 	mov r7, r0
 	mov r8, lr
 	mov r11, #0
-276:
+275:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -31260,7 +31254,7 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 276b
+	bne 275b
 	mov r1, r11
 	mov r0, r7
 	mov r12, r9
@@ -31271,9 +31265,9 @@ vg_rsa_private_precompute_umaal:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 277f
-	b 278f
-277:
+	bne 276f
+	b 277f
+276:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -31294,13 +31288,13 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-278:
+277:
 	cmp lr, #0
-	bne 279f
-	b 280f
-279:
+	bne 278f
+	b 279f
+278:
 	orr r9, r1, r10, lsl #16
-281:
+280:
 	ldr r2, [r12, #0]
 	ldr r3, [r0, #0]
 	umaal r3, r11, r2, r9
@@ -31313,7 +31307,7 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 281b
+	bne 280b
 	mov r6, r5
 	mov r4, #0
 	umaal r6, r4, r2, r9
@@ -31321,7 +31315,7 @@ vg_rsa_private_precompute_umaal:
 	movw r9, #65535
 	and r2, r2, r9
 	mul r7, r1, r6
-280:
+279:
 	orr r1, r1, r10, lsl #16
 	ldr r3, [r0, #0]
 	ldr r4, [r0, #4]
@@ -31338,11 +31332,11 @@ vg_rsa_private_precompute_umaal:
 	add lr, lr, lr
 	mov r3, #0
 	mov r0, r4
-282:
+281:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 282b
+	bne 281b
 	str r5, [r4, #0]
 	ldr r0, [sp, #0]
 	ldr r1, [sp, #8]
@@ -31353,22 +31347,22 @@ vg_rsa_private_precompute_umaal:
 	sub r3, r2, r1
 	lsr r3, r3, #31
 	cmp r3, #0
-	beq 283f
+	beq 282f
 	add r3, r2, r2
 	sub r3, r3, r1
 	lsl r3, r3, #6
 	str r3, [r0, #208]
-	b 284f
-283:
+	b 283f
+282:
 	sub r3, r2, r1
 	lsl r3, r3, #6
 	add r3, r3, r2
 	str r3, [r0, #208]
-284:
+283:
 	ldr r1, [r0, #208]
 	cmp r1, #0
-	beq 285f
-287:
+	beq 284f
+285:
 	sub sp, sp, #8
 	mov r2, #4
 	mov r3, #7
@@ -31384,10 +31378,8 @@ vg_rsa_private_precompute_umaal:
 	ldr r1, [r0, #208]
 	subs r1, r1, #1
 	str r1, [r0, #208]
-	bne 287b
-	b 286f
-285:
-286:
+	bne 285b
+284:
 	ldr r1, [sp, #8]
 	ldr r1, [r1, #48]
 	ldr r2, [r0, #48]
@@ -31396,12 +31388,12 @@ vg_rsa_private_precompute_umaal:
 	sub r3, r2, r1
 	lsr r3, r3, #31
 	cmp r3, #0
-	beq 288f
-	b 289f
-288:
+	beq 286f
+	b 287f
+286:
 	mov r1, #6
 	str r1, [r0, #208]
-290:
+288:
 	sub sp, sp, #8
 	mov r2, #4
 	mov r3, #4
@@ -31417,8 +31409,8 @@ vg_rsa_private_precompute_umaal:
 	ldr r1, [r0, #208]
 	subs r1, r1, #1
 	str r1, [r0, #208]
-	bne 290b
-289:
+	bne 288b
+287:
 249:
 	ldr r4, [sp, #4]
 	ldr r1, [sp, #8]
@@ -31431,13 +31423,13 @@ vg_rsa_private_precompute_umaal:
 	ldr lr, [r0, #48]
 	lsl lr, lr, #3
 	mov r0, r4
-291:
+289:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 291b
+	bne 289b
 	mov r0, r5
 	ldr r1, [sp, #8]
 	ldr r0, [r1, #240]
@@ -31460,13 +31452,13 @@ vg_rsa_private_precompute_umaal:
 	add r4, r0, #256
 	add r0, r0, #64
 	mov lr, #8
-292:
+290:
 	str r4, [r0, #0]
 	str r3, [r0, #4]
 	add r0, r0, #8
 	add r4, r4, r5
 	subs lr, lr, #1
-	bne 292b
+	bne 290b
 	mov r0, r8
 	add r12, sp, #0
 	str r0, [r12, #0]
@@ -31479,22 +31471,22 @@ vg_rsa_private_precompute_umaal:
 	add lr, lr, lr
 	mov r3, #0
 	mov r0, r5
-293:
+291:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 293b
+	bne 291b
 	mov r0, r5
 	add r1, r4, r6
 	sub r1, r1, #1
 	mov lr, r6
-294:
+292:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	sub r1, r1, #1
 	subs lr, lr, #1
-	bne 294b
+	bne 292b
 	ldr r0, [sp, #0]
 	add r12, sp, #48
 	ldr r11, [r12, #0]
@@ -31507,11 +31499,11 @@ vg_rsa_private_precompute_umaal:
 	add lr, lr, lr
 	mov r3, #0
 	mov r0, r4
-295:
+293:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 295b
+	bne 293b
 	str r5, [r4, #0]
 	ldr r0, [sp, #0]
 	ldr r11, [r0, #212]
@@ -31522,7 +31514,7 @@ vg_rsa_private_precompute_umaal:
 	ldr r0, [r0, #64]
 	mov r4, #0
 	sub r4, r4, r11
-296:
+294:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -31533,7 +31525,7 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 296b
+	bne 294b
 	ldr r0, [sp, #0]
 	mov r12, r0
 	ldr r0, [r0, #64]
@@ -31821,7 +31813,7 @@ vg_rsa_private_precompute_umaal:
 	sub r3, r3, r1
 	lsr r3, r3, #31
 	cmp r3, #0
-	beq 297f
+	beq 295f
 	mov r2, #4
 	mov r5, #1
 	add r2, r0, r2, lsl #3
@@ -31830,11 +31822,11 @@ vg_rsa_private_precompute_umaal:
 	add lr, lr, lr
 	mov r3, #0
 	mov r0, r4
-299:
+297:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 299b
+	bne 297b
 	str r5, [r4, #0]
 	ldr r0, [sp, #0]
 	mov r2, #7
@@ -31845,17 +31837,17 @@ vg_rsa_private_precompute_umaal:
 	add lr, lr, lr
 	mov r3, #0
 	mov r0, r4
-2100:
+298:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 2100b
+	bne 298b
 	str r5, [r4, #0]
 	ldr r0, [sp, #0]
 	ldr r1, [r0, #48]
 	add r1, r1, r1, lsl #6
 	str r1, [r0, #208]
-2101:
+299:
 	sub sp, sp, #8
 	mov r2, #4
 	mov r3, #7
@@ -31871,10 +31863,10 @@ vg_rsa_private_precompute_umaal:
 	ldr r1, [r0, #208]
 	subs r1, r1, #1
 	str r1, [r0, #208]
-	bne 2101b
+	bne 299b
 	mov r1, #6
 	str r1, [r0, #208]
-2102:
+2100:
 	sub sp, sp, #8
 	mov r2, #4
 	mov r3, #4
@@ -31890,9 +31882,9 @@ vg_rsa_private_precompute_umaal:
 	ldr r1, [r0, #208]
 	subs r1, r1, #1
 	str r1, [r0, #208]
-	bne 2102b
-	b 298f
-297:
+	bne 2100b
+	b 296f
+295:
 	mov r2, #7
 	mov r5, #1
 	add r2, r0, r2, lsl #3
@@ -31901,11 +31893,11 @@ vg_rsa_private_precompute_umaal:
 	add lr, lr, lr
 	mov r3, #0
 	mov r0, r4
-2103:
+2101:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 2103b
+	bne 2101b
 	str r5, [r4, #0]
 	ldr r0, [sp, #0]
 	ldr lr, [r0, #48]
@@ -31913,22 +31905,22 @@ vg_rsa_private_precompute_umaal:
 	add lr, lr, #2
 	mov r3, #0
 	ldr r0, [r0, #104]
-2104:
+2102:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 2104b
+	bne 2102b
 	ldr r0, [sp, #0]
 	ldr lr, [r0, #48]
 	lsl lr, lr, #1
 	add lr, lr, #2
 	mov r3, #0
 	ldr r0, [r0, #72]
-2105:
+2103:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 2105b
+	bne 2103b
 	ldr r0, [sp, #0]
 	ldr r1, [sp, #8]
 	ldr r1, [r1, #224]
@@ -31943,17 +31935,15 @@ vg_rsa_private_precompute_umaal:
 	mov r0, r4
 	lsl lr, r2, #3
 	cmp lr, #0
-	beq 2106f
-2108:
+	beq 2104f
+2105:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 2108b
-	b 2107f
-2106:
-2107:
+	bne 2105b
+2104:
 	mov r0, r5
 	ldr r1, [sp, #8]
 	ldr r1, [r1, #224]
@@ -31963,13 +31953,13 @@ vg_rsa_private_precompute_umaal:
 	lsl lr, lr, #3
 	mov r5, r0
 	mov r0, r4
-2109:
+2106:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 2109b
+	bne 2106b
 	mov r0, r5
 	sub sp, sp, #8
 	mov r2, #1
@@ -32012,11 +32002,11 @@ vg_rsa_private_precompute_umaal:
 	add lr, lr, #2
 	mov r3, #0
 	ldr r0, [r0, #96]
-2110:
+2107:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 2110b
+	bne 2107b
 	ldr r0, [sp, #0]
 	ldr r9, [r0, #64]
 	ldr r10, [r0, #104]
@@ -32027,7 +32017,7 @@ vg_rsa_private_precompute_umaal:
 	mov r7, r0
 	mov r8, lr
 	mov r11, #0
-2111:
+2108:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -32041,7 +32031,7 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2111b
+	bne 2108b
 	mov r1, r11
 	mov r0, r7
 	mov r12, r9
@@ -32052,9 +32042,9 @@ vg_rsa_private_precompute_umaal:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 2112f
-	b 2113f
-2112:
+	bne 2109f
+	b 2110f
+2109:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -32075,13 +32065,13 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-2113:
+2110:
 	cmp lr, #0
-	bne 2114f
-	b 2115f
-2114:
+	bne 2111f
+	b 2112f
+2111:
 	orr r9, r1, r10, lsl #16
-2116:
+2113:
 	ldr r2, [r12, #0]
 	ldr r3, [r0, #0]
 	umaal r3, r11, r2, r9
@@ -32094,7 +32084,7 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 2116b
+	bne 2113b
 	mov r6, r5
 	mov r4, #0
 	umaal r6, r4, r2, r9
@@ -32102,7 +32092,7 @@ vg_rsa_private_precompute_umaal:
 	movw r9, #65535
 	and r2, r2, r9
 	mul r7, r1, r6
-2115:
+2112:
 	orr r1, r1, r10, lsl #16
 	ldr r3, [r0, #0]
 	ldr r4, [r0, #4]
@@ -32116,11 +32106,11 @@ vg_rsa_private_precompute_umaal:
 	add lr, lr, #2
 	mov r3, #0
 	ldr r0, [r0, #72]
-2117:
+2114:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 2117b
+	bne 2114b
 	ldr r0, [sp, #0]
 	ldr r9, [r0, #64]
 	ldr r10, [r0, #112]
@@ -32131,7 +32121,7 @@ vg_rsa_private_precompute_umaal:
 	mov r7, r0
 	mov r8, lr
 	mov r11, #0
-2118:
+2115:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -32145,7 +32135,7 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2118b
+	bne 2115b
 	mov r1, r11
 	mov r0, r7
 	mov r12, r9
@@ -32156,9 +32146,9 @@ vg_rsa_private_precompute_umaal:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 2119f
-	b 2120f
-2119:
+	bne 2116f
+	b 2117f
+2116:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -32179,13 +32169,13 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-2120:
+2117:
 	cmp lr, #0
-	bne 2121f
-	b 2122f
-2121:
+	bne 2118f
+	b 2119f
+2118:
 	orr r9, r1, r10, lsl #16
-2123:
+2120:
 	ldr r2, [r12, #0]
 	ldr r3, [r0, #0]
 	umaal r3, r11, r2, r9
@@ -32198,7 +32188,7 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 2123b
+	bne 2120b
 	mov r6, r5
 	mov r4, #0
 	umaal r6, r4, r2, r9
@@ -32206,7 +32196,7 @@ vg_rsa_private_precompute_umaal:
 	movw r9, #65535
 	and r2, r2, r9
 	mul r7, r1, r6
-2122:
+2119:
 	orr r1, r1, r10, lsl #16
 	ldr r3, [r0, #0]
 	ldr r4, [r0, #4]
@@ -32220,11 +32210,11 @@ vg_rsa_private_precompute_umaal:
 	add lr, lr, #2
 	mov r3, #0
 	ldr r0, [r0, #96]
-2124:
+2121:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 2124b
+	bne 2121b
 	ldr r0, [sp, #0]
 	ldr r9, [r0, #64]
 	ldr r10, [r0, #72]
@@ -32235,7 +32225,7 @@ vg_rsa_private_precompute_umaal:
 	mov r7, r0
 	mov r8, lr
 	mov r11, #0
-2125:
+2122:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -32249,7 +32239,7 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2125b
+	bne 2122b
 	mov r1, r11
 	mov r0, r7
 	mov r12, r9
@@ -32260,9 +32250,9 @@ vg_rsa_private_precompute_umaal:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 2126f
-	b 2127f
-2126:
+	bne 2123f
+	b 2124f
+2123:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -32283,13 +32273,13 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-2127:
+2124:
 	cmp lr, #0
-	bne 2128f
-	b 2129f
-2128:
+	bne 2125f
+	b 2126f
+2125:
 	orr r9, r1, r10, lsl #16
-2130:
+2127:
 	ldr r2, [r12, #0]
 	ldr r3, [r0, #0]
 	umaal r3, r11, r2, r9
@@ -32302,7 +32292,7 @@ vg_rsa_private_precompute_umaal:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 2130b
+	bne 2127b
 	mov r6, r5
 	mov r4, #0
 	umaal r6, r4, r2, r9
@@ -32310,7 +32300,7 @@ vg_rsa_private_precompute_umaal:
 	movw r9, #65535
 	and r2, r2, r9
 	mul r7, r1, r6
-2129:
+2126:
 	orr r1, r1, r10, lsl #16
 	ldr r3, [r0, #0]
 	ldr r4, [r0, #4]
@@ -32327,11 +32317,11 @@ vg_rsa_private_precompute_umaal:
 	add lr, lr, lr
 	mov r3, #0
 	mov r0, r4
-2131:
+2128:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 2131b
+	bne 2128b
 	str r5, [r4, #0]
 	ldr r0, [sp, #0]
 	ldr r1, [sp, #8]
@@ -32342,22 +32332,22 @@ vg_rsa_private_precompute_umaal:
 	sub r3, r2, r1
 	lsr r3, r3, #31
 	cmp r3, #0
-	beq 2132f
+	beq 2129f
 	add r3, r2, r2
 	sub r3, r3, r1
 	lsl r3, r3, #6
 	str r3, [r0, #208]
-	b 2133f
-2132:
+	b 2130f
+2129:
 	sub r3, r2, r1
 	lsl r3, r3, #6
 	add r3, r3, r2
 	str r3, [r0, #208]
-2133:
+2130:
 	ldr r1, [r0, #208]
 	cmp r1, #0
-	beq 2134f
-2136:
+	beq 2131f
+2132:
 	sub sp, sp, #8
 	mov r2, #4
 	mov r3, #7
@@ -32373,10 +32363,8 @@ vg_rsa_private_precompute_umaal:
 	ldr r1, [r0, #208]
 	subs r1, r1, #1
 	str r1, [r0, #208]
-	bne 2136b
-	b 2135f
-2134:
-2135:
+	bne 2132b
+2131:
 	ldr r1, [sp, #8]
 	ldr r1, [r1, #48]
 	ldr r2, [r0, #48]
@@ -32385,12 +32373,12 @@ vg_rsa_private_precompute_umaal:
 	sub r3, r2, r1
 	lsr r3, r3, #31
 	cmp r3, #0
-	beq 2137f
-	b 2138f
-2137:
+	beq 2133f
+	b 2134f
+2133:
 	mov r1, #6
 	str r1, [r0, #208]
-2139:
+2135:
 	sub sp, sp, #8
 	mov r2, #4
 	mov r3, #4
@@ -32406,9 +32394,9 @@ vg_rsa_private_precompute_umaal:
 	ldr r1, [r0, #208]
 	subs r1, r1, #1
 	str r1, [r0, #208]
-	bne 2139b
-2138:
-298:
+	bne 2135b
+2134:
+296:
 	ldr r4, [sp, #4]
 	ldr r1, [sp, #8]
 	ldr r1, [r1, #48]
@@ -32428,13 +32416,13 @@ vg_rsa_private_precompute_umaal:
 	ldr lr, [r0, #48]
 	lsl lr, lr, #3
 	mov r0, r4
-2140:
+2136:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 2140b
+	bne 2136b
 	mov r0, r5
 	ldr r0, [sp, #8]
 	add r12, sp, #0
@@ -32450,13 +32438,13 @@ vg_rsa_private_precompute_umaal:
 	ldr lr, [r0, #48]
 	lsl lr, lr, #3
 	mov r0, r4
-2141:
+2137:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 2141b
+	bne 2137b
 	mov r0, r5
 	ldr r1, [r0, #48]
 	lsl r1, r1, #3
@@ -32468,13 +32456,13 @@ vg_rsa_private_precompute_umaal:
 	ldr lr, [r0, #48]
 	lsl lr, lr, #3
 	mov r0, r4
-2142:
+2138:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 2142b
+	bne 2138b
 	mov r0, r5
 	mov r0, #1
 	ldr r1, [sp, #8]
@@ -32502,13 +32490,13 @@ vg_rsa_private_precompute_umaal:
 	ldr r4, [sp, #48]
 	mov r2, #0
 	sub r2, r2, r4
-2143:
+2139:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 2143b
+	bne 2139b
 	mov r0, r4
 22:
 	ldr r4, [sp, #16]
@@ -32536,7 +32524,7 @@ vg_rsa_private_precompute_umaal:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #6
-2144:
+2140:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -32547,7 +32535,7 @@ vg_rsa_private_precompute_umaal:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 2144b
+	bne 2140b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -34043,16 +34031,14 @@ vg_rsa_private_precompute:
 	lsl lr, r2, #3
 	cmp lr, #0
 	beq 257f
-259:
+258:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 259b
-	b 258f
+	bne 258b
 257:
-258:
 	mov r0, r5
 	ldr r1, [sp, #8]
 	ldr r1, [r1, #224]
@@ -34062,13 +34048,13 @@ vg_rsa_private_precompute:
 	lsl lr, lr, #3
 	mov r5, r0
 	mov r0, r4
-260:
+259:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 260b
+	bne 259b
 	mov r0, r5
 	sub sp, sp, #8
 	mov r2, #1
@@ -34111,11 +34097,11 @@ vg_rsa_private_precompute:
 	add lr, lr, #2
 	mov r3, #0
 	ldr r0, [r0, #96]
-261:
+260:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 261b
+	bne 260b
 	ldr r0, [sp, #0]
 	ldr r9, [r0, #64]
 	ldr r10, [r0, #104]
@@ -34126,7 +34112,7 @@ vg_rsa_private_precompute:
 	mov r7, r0
 	mov r8, lr
 	mov r11, #0
-262:
+261:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -34140,7 +34126,7 @@ vg_rsa_private_precompute:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 262b
+	bne 261b
 	mov r1, r11
 	mov r0, r7
 	mov r12, r9
@@ -34151,9 +34137,9 @@ vg_rsa_private_precompute:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 263f
-	b 264f
-263:
+	bne 262f
+	b 263f
+262:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -34174,12 +34160,12 @@ vg_rsa_private_precompute:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-264:
+263:
 	cmp lr, #0
-	bne 265f
-	b 266f
-265:
-267:
+	bne 264f
+	b 265f
+264:
+266:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -34217,8 +34203,8 @@ vg_rsa_private_precompute:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 267b
-266:
+	bne 266b
+265:
 	orr r1, r1, r10, lsl #16
 	ldr r3, [r0, #0]
 	ldr r4, [r0, #4]
@@ -34232,11 +34218,11 @@ vg_rsa_private_precompute:
 	add lr, lr, #2
 	mov r3, #0
 	ldr r0, [r0, #72]
-268:
+267:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 268b
+	bne 267b
 	ldr r0, [sp, #0]
 	ldr r9, [r0, #64]
 	ldr r10, [r0, #112]
@@ -34247,7 +34233,7 @@ vg_rsa_private_precompute:
 	mov r7, r0
 	mov r8, lr
 	mov r11, #0
-269:
+268:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -34261,7 +34247,7 @@ vg_rsa_private_precompute:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 269b
+	bne 268b
 	mov r1, r11
 	mov r0, r7
 	mov r12, r9
@@ -34272,9 +34258,9 @@ vg_rsa_private_precompute:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 270f
-	b 271f
-270:
+	bne 269f
+	b 270f
+269:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -34295,12 +34281,12 @@ vg_rsa_private_precompute:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-271:
+270:
 	cmp lr, #0
-	bne 272f
-	b 273f
-272:
-274:
+	bne 271f
+	b 272f
+271:
+273:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -34338,8 +34324,8 @@ vg_rsa_private_precompute:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 274b
-273:
+	bne 273b
+272:
 	orr r1, r1, r10, lsl #16
 	ldr r3, [r0, #0]
 	ldr r4, [r0, #4]
@@ -34353,11 +34339,11 @@ vg_rsa_private_precompute:
 	add lr, lr, #2
 	mov r3, #0
 	ldr r0, [r0, #96]
-275:
+274:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 275b
+	bne 274b
 	ldr r0, [sp, #0]
 	ldr r9, [r0, #64]
 	ldr r10, [r0, #72]
@@ -34368,7 +34354,7 @@ vg_rsa_private_precompute:
 	mov r7, r0
 	mov r8, lr
 	mov r11, #0
-276:
+275:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -34382,7 +34368,7 @@ vg_rsa_private_precompute:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 276b
+	bne 275b
 	mov r1, r11
 	mov r0, r7
 	mov r12, r9
@@ -34393,9 +34379,9 @@ vg_rsa_private_precompute:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 277f
-	b 278f
-277:
+	bne 276f
+	b 277f
+276:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -34416,12 +34402,12 @@ vg_rsa_private_precompute:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-278:
+277:
 	cmp lr, #0
-	bne 279f
-	b 280f
-279:
-281:
+	bne 278f
+	b 279f
+278:
+280:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -34459,8 +34445,8 @@ vg_rsa_private_precompute:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 281b
-280:
+	bne 280b
+279:
 	orr r1, r1, r10, lsl #16
 	ldr r3, [r0, #0]
 	ldr r4, [r0, #4]
@@ -34477,11 +34463,11 @@ vg_rsa_private_precompute:
 	add lr, lr, lr
 	mov r3, #0
 	mov r0, r4
-282:
+281:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 282b
+	bne 281b
 	str r5, [r4, #0]
 	ldr r0, [sp, #0]
 	ldr r1, [sp, #8]
@@ -34492,22 +34478,22 @@ vg_rsa_private_precompute:
 	sub r3, r2, r1
 	lsr r3, r3, #31
 	cmp r3, #0
-	beq 283f
+	beq 282f
 	add r3, r2, r2
 	sub r3, r3, r1
 	lsl r3, r3, #6
 	str r3, [r0, #208]
-	b 284f
-283:
+	b 283f
+282:
 	sub r3, r2, r1
 	lsl r3, r3, #6
 	add r3, r3, r2
 	str r3, [r0, #208]
-284:
+283:
 	ldr r1, [r0, #208]
 	cmp r1, #0
-	beq 285f
-287:
+	beq 284f
+285:
 	sub sp, sp, #8
 	mov r2, #4
 	mov r3, #7
@@ -34523,10 +34509,8 @@ vg_rsa_private_precompute:
 	ldr r1, [r0, #208]
 	subs r1, r1, #1
 	str r1, [r0, #208]
-	bne 287b
-	b 286f
-285:
-286:
+	bne 285b
+284:
 	ldr r1, [sp, #8]
 	ldr r1, [r1, #48]
 	ldr r2, [r0, #48]
@@ -34535,12 +34519,12 @@ vg_rsa_private_precompute:
 	sub r3, r2, r1
 	lsr r3, r3, #31
 	cmp r3, #0
-	beq 288f
-	b 289f
-288:
+	beq 286f
+	b 287f
+286:
 	mov r1, #6
 	str r1, [r0, #208]
-290:
+288:
 	sub sp, sp, #8
 	mov r2, #4
 	mov r3, #4
@@ -34556,8 +34540,8 @@ vg_rsa_private_precompute:
 	ldr r1, [r0, #208]
 	subs r1, r1, #1
 	str r1, [r0, #208]
-	bne 290b
-289:
+	bne 288b
+287:
 249:
 	ldr r4, [sp, #4]
 	ldr r1, [sp, #8]
@@ -34570,13 +34554,13 @@ vg_rsa_private_precompute:
 	ldr lr, [r0, #48]
 	lsl lr, lr, #3
 	mov r0, r4
-291:
+289:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 291b
+	bne 289b
 	mov r0, r5
 	ldr r1, [sp, #8]
 	ldr r0, [r1, #240]
@@ -34599,13 +34583,13 @@ vg_rsa_private_precompute:
 	add r4, r0, #256
 	add r0, r0, #64
 	mov lr, #8
-292:
+290:
 	str r4, [r0, #0]
 	str r3, [r0, #4]
 	add r0, r0, #8
 	add r4, r4, r5
 	subs lr, lr, #1
-	bne 292b
+	bne 290b
 	mov r0, r8
 	add r12, sp, #0
 	str r0, [r12, #0]
@@ -34618,22 +34602,22 @@ vg_rsa_private_precompute:
 	add lr, lr, lr
 	mov r3, #0
 	mov r0, r5
-293:
+291:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 293b
+	bne 291b
 	mov r0, r5
 	add r1, r4, r6
 	sub r1, r1, #1
 	mov lr, r6
-294:
+292:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	sub r1, r1, #1
 	subs lr, lr, #1
-	bne 294b
+	bne 292b
 	ldr r0, [sp, #0]
 	add r12, sp, #48
 	ldr r11, [r12, #0]
@@ -34646,11 +34630,11 @@ vg_rsa_private_precompute:
 	add lr, lr, lr
 	mov r3, #0
 	mov r0, r4
-295:
+293:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 295b
+	bne 293b
 	str r5, [r4, #0]
 	ldr r0, [sp, #0]
 	ldr r11, [r0, #212]
@@ -34661,7 +34645,7 @@ vg_rsa_private_precompute:
 	ldr r0, [r0, #64]
 	mov r4, #0
 	sub r4, r4, r11
-296:
+294:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	eor r3, r1, r2
@@ -34672,7 +34656,7 @@ vg_rsa_private_precompute:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 296b
+	bne 294b
 	ldr r0, [sp, #0]
 	mov r12, r0
 	ldr r0, [r0, #64]
@@ -34960,7 +34944,7 @@ vg_rsa_private_precompute:
 	sub r3, r3, r1
 	lsr r3, r3, #31
 	cmp r3, #0
-	beq 297f
+	beq 295f
 	mov r2, #4
 	mov r5, #1
 	add r2, r0, r2, lsl #3
@@ -34969,11 +34953,11 @@ vg_rsa_private_precompute:
 	add lr, lr, lr
 	mov r3, #0
 	mov r0, r4
-299:
+297:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 299b
+	bne 297b
 	str r5, [r4, #0]
 	ldr r0, [sp, #0]
 	mov r2, #7
@@ -34984,17 +34968,17 @@ vg_rsa_private_precompute:
 	add lr, lr, lr
 	mov r3, #0
 	mov r0, r4
-2100:
+298:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 2100b
+	bne 298b
 	str r5, [r4, #0]
 	ldr r0, [sp, #0]
 	ldr r1, [r0, #48]
 	add r1, r1, r1, lsl #6
 	str r1, [r0, #208]
-2101:
+299:
 	sub sp, sp, #8
 	mov r2, #4
 	mov r3, #7
@@ -35010,10 +34994,10 @@ vg_rsa_private_precompute:
 	ldr r1, [r0, #208]
 	subs r1, r1, #1
 	str r1, [r0, #208]
-	bne 2101b
+	bne 299b
 	mov r1, #6
 	str r1, [r0, #208]
-2102:
+2100:
 	sub sp, sp, #8
 	mov r2, #4
 	mov r3, #4
@@ -35029,9 +35013,9 @@ vg_rsa_private_precompute:
 	ldr r1, [r0, #208]
 	subs r1, r1, #1
 	str r1, [r0, #208]
-	bne 2102b
-	b 298f
-297:
+	bne 2100b
+	b 296f
+295:
 	mov r2, #7
 	mov r5, #1
 	add r2, r0, r2, lsl #3
@@ -35040,11 +35024,11 @@ vg_rsa_private_precompute:
 	add lr, lr, lr
 	mov r3, #0
 	mov r0, r4
-2103:
+2101:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 2103b
+	bne 2101b
 	str r5, [r4, #0]
 	ldr r0, [sp, #0]
 	ldr lr, [r0, #48]
@@ -35052,22 +35036,22 @@ vg_rsa_private_precompute:
 	add lr, lr, #2
 	mov r3, #0
 	ldr r0, [r0, #104]
-2104:
+2102:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 2104b
+	bne 2102b
 	ldr r0, [sp, #0]
 	ldr lr, [r0, #48]
 	lsl lr, lr, #1
 	add lr, lr, #2
 	mov r3, #0
 	ldr r0, [r0, #72]
-2105:
+2103:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 2105b
+	bne 2103b
 	ldr r0, [sp, #0]
 	ldr r1, [sp, #8]
 	ldr r1, [r1, #224]
@@ -35082,17 +35066,15 @@ vg_rsa_private_precompute:
 	mov r0, r4
 	lsl lr, r2, #3
 	cmp lr, #0
-	beq 2106f
-2108:
+	beq 2104f
+2105:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 2108b
-	b 2107f
-2106:
-2107:
+	bne 2105b
+2104:
 	mov r0, r5
 	ldr r1, [sp, #8]
 	ldr r1, [r1, #224]
@@ -35102,13 +35084,13 @@ vg_rsa_private_precompute:
 	lsl lr, lr, #3
 	mov r5, r0
 	mov r0, r4
-2109:
+2106:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 2109b
+	bne 2106b
 	mov r0, r5
 	sub sp, sp, #8
 	mov r2, #1
@@ -35151,11 +35133,11 @@ vg_rsa_private_precompute:
 	add lr, lr, #2
 	mov r3, #0
 	ldr r0, [r0, #96]
-2110:
+2107:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 2110b
+	bne 2107b
 	ldr r0, [sp, #0]
 	ldr r9, [r0, #64]
 	ldr r10, [r0, #104]
@@ -35166,7 +35148,7 @@ vg_rsa_private_precompute:
 	mov r7, r0
 	mov r8, lr
 	mov r11, #0
-2111:
+2108:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -35180,7 +35162,7 @@ vg_rsa_private_precompute:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2111b
+	bne 2108b
 	mov r1, r11
 	mov r0, r7
 	mov r12, r9
@@ -35191,9 +35173,9 @@ vg_rsa_private_precompute:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 2112f
-	b 2113f
-2112:
+	bne 2109f
+	b 2110f
+2109:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -35214,11 +35196,106 @@ vg_rsa_private_precompute:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-2113:
+2110:
 	cmp lr, #0
-	bne 2114f
-	b 2115f
+	bne 2111f
+	b 2112f
+2111:
+2113:
+	ldr r2, [r12, #0]
+	lsr r6, r2, #16
+	and r2, r2, r9
+	mul r3, r1, r2
+	mul r5, r10, r2
+	mul r7, r1, r6
+	mul r4, r10, r6
+	adds r3, r3, r5, lsl #16
+	adc r4, r4, r5, lsr #16
+	adds r3, r3, r7, lsl #16
+	adc r4, r4, r7, lsr #16
+	ldr r5, [r0, #0]
+	adds r3, r3, r5
+	adc r4, r4, #0
+	adds r3, r3, r11
+	adc r11, r4, #0
+	str r3, [r0, #0]
+	ldr r2, [r12, #4]
+	lsr r6, r2, #16
+	and r2, r2, r9
+	mul r3, r1, r2
+	mul r5, r10, r2
+	mul r7, r1, r6
+	mul r4, r10, r6
+	adds r3, r3, r5, lsl #16
+	adc r4, r4, r5, lsr #16
+	adds r3, r3, r7, lsl #16
+	adc r4, r4, r7, lsr #16
+	ldr r5, [r0, #4]
+	adds r3, r3, r5
+	adc r4, r4, #0
+	adds r3, r3, r11
+	adc r11, r4, #0
+	str r3, [r0, #4]
+	add r0, r0, #8
+	add r12, r12, #8
+	subs lr, lr, #2
+	bne 2113b
+2112:
+	orr r1, r1, r10, lsl #16
+	ldr r3, [r0, #0]
+	ldr r4, [r0, #4]
+	adds r3, r3, r11
+	adc r4, r4, #0
+	str r3, [r0, #0]
+	str r4, [r0, #4]
+	ldr r0, [sp, #0]
+	ldr lr, [r0, #48]
+	lsl lr, lr, #1
+	add lr, lr, #2
+	mov r3, #0
+	ldr r0, [r0, #72]
 2114:
+	str r3, [r0, #0]
+	add r0, r0, #4
+	subs lr, lr, #1
+	bne 2114b
+	ldr r0, [sp, #0]
+	ldr r9, [r0, #64]
+	ldr r10, [r0, #112]
+	ldr r12, [r0, #96]
+	ldr lr, [r0, #48]
+	add lr, lr, lr
+	ldr r0, [r0, #72]
+	mov r7, r0
+	mov r8, lr
+	mov r11, #0
+2115:
+	ldr r1, [r10, #0]
+	ldr r2, [r12, #0]
+	subs r3, r1, r2
+	mov r4, #1
+	adc r4, r4, #0
+	subs r3, r3, r11
+	adc r4, r4, #0
+	eor r11, r4, #3
+	str r3, [r0, #0]
+	add r10, r10, #4
+	add r0, r0, #4
+	add r12, r12, #4
+	subs lr, lr, #1
+	bne 2115b
+	mov r1, r11
+	mov r0, r7
+	mov r12, r9
+	mov lr, r8
+	mov r11, #0
+	movw r9, #65535
+	lsr r10, r1, #16
+	and r1, r1, r9
+	and r2, lr, #1
+	cmp r2, #0
+	bne 2116f
+	b 2117f
 2116:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
@@ -35237,6 +35314,32 @@ vg_rsa_private_precompute:
 	adds r3, r3, r11
 	adc r11, r4, #0
 	str r3, [r0, #0]
+	add r0, r0, #4
+	add r12, r12, #4
+	subs lr, lr, #1
+2117:
+	cmp lr, #0
+	bne 2118f
+	b 2119f
+2118:
+2120:
+	ldr r2, [r12, #0]
+	lsr r6, r2, #16
+	and r2, r2, r9
+	mul r3, r1, r2
+	mul r5, r10, r2
+	mul r7, r1, r6
+	mul r4, r10, r6
+	adds r3, r3, r5, lsl #16
+	adc r4, r4, r5, lsr #16
+	adds r3, r3, r7, lsl #16
+	adc r4, r4, r7, lsr #16
+	ldr r5, [r0, #0]
+	adds r3, r3, r5
+	adc r4, r4, #0
+	adds r3, r3, r11
+	adc r11, r4, #0
+	str r3, [r0, #0]
 	ldr r2, [r12, #4]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -35257,8 +35360,8 @@ vg_rsa_private_precompute:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 2116b
-2115:
+	bne 2120b
+2119:
 	orr r1, r1, r10, lsl #16
 	ldr r3, [r0, #0]
 	ldr r4, [r0, #4]
@@ -35271,23 +35374,23 @@ vg_rsa_private_precompute:
 	lsl lr, lr, #1
 	add lr, lr, #2
 	mov r3, #0
-	ldr r0, [r0, #72]
-2117:
+	ldr r0, [r0, #96]
+2121:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 2117b
+	bne 2121b
 	ldr r0, [sp, #0]
 	ldr r9, [r0, #64]
-	ldr r10, [r0, #112]
-	ldr r12, [r0, #96]
+	ldr r10, [r0, #72]
+	ldr r12, [r0, #104]
 	ldr lr, [r0, #48]
 	add lr, lr, lr
-	ldr r0, [r0, #72]
+	ldr r0, [r0, #96]
 	mov r7, r0
 	mov r8, lr
 	mov r11, #0
-2118:
+2122:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -35301,7 +35404,7 @@ vg_rsa_private_precompute:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 2118b
+	bne 2122b
 	mov r1, r11
 	mov r0, r7
 	mov r12, r9
@@ -35312,34 +35415,8 @@ vg_rsa_private_precompute:
 	and r1, r1, r9
 	and r2, lr, #1
 	cmp r2, #0
-	bne 2119f
-	b 2120f
-2119:
-	ldr r2, [r12, #0]
-	lsr r6, r2, #16
-	and r2, r2, r9
-	mul r3, r1, r2
-	mul r5, r10, r2
-	mul r7, r1, r6
-	mul r4, r10, r6
-	adds r3, r3, r5, lsl #16
-	adc r4, r4, r5, lsr #16
-	adds r3, r3, r7, lsl #16
-	adc r4, r4, r7, lsr #16
-	ldr r5, [r0, #0]
-	adds r3, r3, r5
-	adc r4, r4, #0
-	adds r3, r3, r11
-	adc r11, r4, #0
-	str r3, [r0, #0]
-	add r0, r0, #4
-	add r12, r12, #4
-	subs lr, lr, #1
-2120:
-	cmp lr, #0
-	bne 2121f
-	b 2122f
-2121:
+	bne 2123f
+	b 2124f
 2123:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
@@ -35358,110 +35435,15 @@ vg_rsa_private_precompute:
 	adds r3, r3, r11
 	adc r11, r4, #0
 	str r3, [r0, #0]
-	ldr r2, [r12, #4]
-	lsr r6, r2, #16
-	and r2, r2, r9
-	mul r3, r1, r2
-	mul r5, r10, r2
-	mul r7, r1, r6
-	mul r4, r10, r6
-	adds r3, r3, r5, lsl #16
-	adc r4, r4, r5, lsr #16
-	adds r3, r3, r7, lsl #16
-	adc r4, r4, r7, lsr #16
-	ldr r5, [r0, #4]
-	adds r3, r3, r5
-	adc r4, r4, #0
-	adds r3, r3, r11
-	adc r11, r4, #0
-	str r3, [r0, #4]
-	add r0, r0, #8
-	add r12, r12, #8
-	subs lr, lr, #2
-	bne 2123b
-2122:
-	orr r1, r1, r10, lsl #16
-	ldr r3, [r0, #0]
-	ldr r4, [r0, #4]
-	adds r3, r3, r11
-	adc r4, r4, #0
-	str r3, [r0, #0]
-	str r4, [r0, #4]
-	ldr r0, [sp, #0]
-	ldr lr, [r0, #48]
-	lsl lr, lr, #1
-	add lr, lr, #2
-	mov r3, #0
-	ldr r0, [r0, #96]
+	add r0, r0, #4
+	add r12, r12, #4
+	subs lr, lr, #1
 2124:
-	str r3, [r0, #0]
-	add r0, r0, #4
-	subs lr, lr, #1
-	bne 2124b
-	ldr r0, [sp, #0]
-	ldr r9, [r0, #64]
-	ldr r10, [r0, #72]
-	ldr r12, [r0, #104]
-	ldr lr, [r0, #48]
-	add lr, lr, lr
-	ldr r0, [r0, #96]
-	mov r7, r0
-	mov r8, lr
-	mov r11, #0
-2125:
-	ldr r1, [r10, #0]
-	ldr r2, [r12, #0]
-	subs r3, r1, r2
-	mov r4, #1
-	adc r4, r4, #0
-	subs r3, r3, r11
-	adc r4, r4, #0
-	eor r11, r4, #3
-	str r3, [r0, #0]
-	add r10, r10, #4
-	add r0, r0, #4
-	add r12, r12, #4
-	subs lr, lr, #1
-	bne 2125b
-	mov r1, r11
-	mov r0, r7
-	mov r12, r9
-	mov lr, r8
-	mov r11, #0
-	movw r9, #65535
-	lsr r10, r1, #16
-	and r1, r1, r9
-	and r2, lr, #1
-	cmp r2, #0
-	bne 2126f
-	b 2127f
-2126:
-	ldr r2, [r12, #0]
-	lsr r6, r2, #16
-	and r2, r2, r9
-	mul r3, r1, r2
-	mul r5, r10, r2
-	mul r7, r1, r6
-	mul r4, r10, r6
-	adds r3, r3, r5, lsl #16
-	adc r4, r4, r5, lsr #16
-	adds r3, r3, r7, lsl #16
-	adc r4, r4, r7, lsr #16
-	ldr r5, [r0, #0]
-	adds r3, r3, r5
-	adc r4, r4, #0
-	adds r3, r3, r11
-	adc r11, r4, #0
-	str r3, [r0, #0]
-	add r0, r0, #4
-	add r12, r12, #4
-	subs lr, lr, #1
-2127:
 	cmp lr, #0
-	bne 2128f
-	b 2129f
-2128:
-2130:
+	bne 2125f
+	b 2126f
+2125:
+2127:
 	ldr r2, [r12, #0]
 	lsr r6, r2, #16
 	and r2, r2, r9
@@ -35499,8 +35481,8 @@ vg_rsa_private_precompute:
 	add r0, r0, #8
 	add r12, r12, #8
 	subs lr, lr, #2
-	bne 2130b
-2129:
+	bne 2127b
+2126:
 	orr r1, r1, r10, lsl #16
 	ldr r3, [r0, #0]
 	ldr r4, [r0, #4]
@@ -35517,11 +35499,11 @@ vg_rsa_private_precompute:
 	add lr, lr, lr
 	mov r3, #0
 	mov r0, r4
-2131:
+2128:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 2131b
+	bne 2128b
 	str r5, [r4, #0]
 	ldr r0, [sp, #0]
 	ldr r1, [sp, #8]
@@ -35532,22 +35514,22 @@ vg_rsa_private_precompute:
 	sub r3, r2, r1
 	lsr r3, r3, #31
 	cmp r3, #0
-	beq 2132f
+	beq 2129f
 	add r3, r2, r2
 	sub r3, r3, r1
 	lsl r3, r3, #6
 	str r3, [r0, #208]
-	b 2133f
-2132:
+	b 2130f
+2129:
 	sub r3, r2, r1
 	lsl r3, r3, #6
 	add r3, r3, r2
 	str r3, [r0, #208]
-2133:
+2130:
 	ldr r1, [r0, #208]
 	cmp r1, #0
-	beq 2134f
-2136:
+	beq 2131f
+2132:
 	sub sp, sp, #8
 	mov r2, #4
 	mov r3, #7
@@ -35563,10 +35545,8 @@ vg_rsa_private_precompute:
 	ldr r1, [r0, #208]
 	subs r1, r1, #1
 	str r1, [r0, #208]
-	bne 2136b
-	b 2135f
-2134:
-2135:
+	bne 2132b
+2131:
 	ldr r1, [sp, #8]
 	ldr r1, [r1, #48]
 	ldr r2, [r0, #48]
@@ -35575,12 +35555,12 @@ vg_rsa_private_precompute:
 	sub r3, r2, r1
 	lsr r3, r3, #31
 	cmp r3, #0
-	beq 2137f
-	b 2138f
-2137:
+	beq 2133f
+	b 2134f
+2133:
 	mov r1, #6
 	str r1, [r0, #208]
-2139:
+2135:
 	sub sp, sp, #8
 	mov r2, #4
 	mov r3, #4
@@ -35596,9 +35576,9 @@ vg_rsa_private_precompute:
 	ldr r1, [r0, #208]
 	subs r1, r1, #1
 	str r1, [r0, #208]
-	bne 2139b
-2138:
-298:
+	bne 2135b
+2134:
+296:
 	ldr r4, [sp, #4]
 	ldr r1, [sp, #8]
 	ldr r1, [r1, #48]
@@ -35618,13 +35598,13 @@ vg_rsa_private_precompute:
 	ldr lr, [r0, #48]
 	lsl lr, lr, #3
 	mov r0, r4
-2140:
+2136:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 2140b
+	bne 2136b
 	mov r0, r5
 	ldr r0, [sp, #8]
 	add r12, sp, #0
@@ -35640,13 +35620,13 @@ vg_rsa_private_precompute:
 	ldr lr, [r0, #48]
 	lsl lr, lr, #3
 	mov r0, r4
-2141:
+2137:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 2141b
+	bne 2137b
 	mov r0, r5
 	ldr r1, [r0, #48]
 	lsl r1, r1, #3
@@ -35658,13 +35638,13 @@ vg_rsa_private_precompute:
 	ldr lr, [r0, #48]
 	lsl lr, lr, #3
 	mov r0, r4
-2142:
+2138:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 2142b
+	bne 2138b
 	mov r0, r5
 	mov r0, #1
 	ldr r1, [sp, #8]
@@ -35692,13 +35672,13 @@ vg_rsa_private_precompute:
 	ldr r4, [sp, #48]
 	mov r2, #0
 	sub r2, r2, r4
-2143:
+2139:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 2143b
+	bne 2139b
 	mov r0, r4
 22:
 	ldr r4, [sp, #16]
@@ -35726,7 +35706,7 @@ vg_rsa_private_precompute:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #6
-2144:
+2140:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -35737,7 +35717,7 @@ vg_rsa_private_precompute:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 2144b
+	bne 2140b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]

@@ -91,14 +91,12 @@ vg_blake2b_init_core:
 	str r12, [r0, #184]
 	str r12, [r0, #188]
 	add r1, r0, #64
-22:
+21:
 	ldrb r12, [r2, #0]
 	strb r12, [r1, #0]
 	add r2, r2, #1
 	add r1, r1, #1
 	subs r3, r3, #1
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	bx lr

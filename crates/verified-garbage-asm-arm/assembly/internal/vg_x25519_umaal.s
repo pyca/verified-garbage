@@ -2853,7 +2853,7 @@ vg_x25519_umaal:
 	cmp r1, #4
 	beq 23f
 	cmp r1, #2
-	beq 25f
+	beq 24f
 	mov r4, #0
 	mov r5, #0
 	mov r6, #0
@@ -3054,12 +3054,8 @@ vg_x25519_umaal:
 	str r7, [r0, #532]
 	str r8, [r0, #536]
 	str r9, [r0, #540]
-	b 26f
-25:
-26:
-	b 24f
-23:
 24:
+23:
 	ldr r1, [r0, #44]
 	cmp r1, #0
 	bne 22b

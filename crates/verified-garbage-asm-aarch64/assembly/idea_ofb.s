@@ -50,7 +50,7 @@ vg_idea_ofb:
 	ldr x6, [x25, #0]
 	str x6, [x5, #0]
 	cbz x24, 20f
-22:
+21:
 	add x2, x5, #0
 	add x0, x5, #8
 	add x1, x5, #0
@@ -784,10 +784,8 @@ vg_idea_ofb:
 	str x6, [x23, #0]
 	add x23, x23, #8
 	sub x24, x24, #1
-	cbnz x24, 22b
-	b 21f
+	cbnz x24, 21b
 20:
-21:
 	ldr x6, [x5, #0]
 	str x6, [x25, #0]
 	ldr x19, [x5, #112]
@@ -876,7 +874,7 @@ vg_idea_ofb_final:
 	ldr x6, [x25, #0]
 	str x6, [x5, #0]
 	cbz x24, 20f
-22:
+21:
 	add x2, x5, #0
 	add x0, x5, #8
 	add x1, x5, #0
@@ -1605,17 +1603,17 @@ vg_idea_ofb_final:
 	strb w14, [x1, #6]
 	add x5, x2, #0
 	lsr x8, x24, #3
-	cbz x8, 23f
+	cbz x8, 22f
 	ldr x6, [x23, #0]
 	ldr x7, [x5, #0]
 	eor x6, x6, x7
 	str x6, [x23, #0]
 	add x23, x23, #8
 	sub x24, x24, #8
-	b 24f
-23:
+	b 23f
+22:
 	add x9, x5, #0
-25:
+24:
 	ldrb w6, [x9, #0]
 	ldrb w7, [x23, #0]
 	eor x7, x7, x6
@@ -1623,12 +1621,10 @@ vg_idea_ofb_final:
 	add x9, x9, #1
 	add x23, x23, #1
 	sub x24, x24, #1
-	cbnz x24, 25b
-24:
-	cbnz x24, 22b
-	b 21f
+	cbnz x24, 24b
+23:
+	cbnz x24, 21b
 20:
-21:
 	ldr x6, [x5, #0]
 	str x6, [x25, #0]
 	ldr x19, [x5, #112]

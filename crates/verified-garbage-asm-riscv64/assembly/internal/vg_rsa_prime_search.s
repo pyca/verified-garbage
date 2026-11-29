@@ -83,9 +83,7 @@ vg_rsa_prime_search:
 	ld t3, 0(s0)
 	addi t3, t3, -1
 	sd t3, 0(s0)
-	j 210f
 29:
-210:
 	j 28f
 27:
 	addi t2, zero, 0
@@ -96,18 +94,18 @@ vg_rsa_prime_search:
 	ld a1, 40(s0)
 	ld a2, 48(s0)
 	addi a3, zero, 0
-211:
+210:
 	sb a3, 0(a1)
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 211b
+	bnez a2, 210b
 28:
 	j 26f
 25:
 	ld t2, 104(s0)
 	ld t3, 16(s0)
 	sltu t4, t2, t3
-	beqz t4, 212f
+	beqz t4, 211f
 	ld t4, 8(s0)
 	slli t4, t4, 4
 	sltu t0, t2, t4
@@ -126,8 +124,8 @@ vg_rsa_prime_search:
 	addi t4, zero, 0
 	sd t6, 24(s0)
 	sd t4, 136(s0)
-	j 213f
-212:
+	j 212f
+211:
 	addi t2, zero, 0
 	addi t3, zero, 3
 	sd t2, 0(s0)
@@ -136,12 +134,12 @@ vg_rsa_prime_search:
 	ld a1, 40(s0)
 	ld a2, 48(s0)
 	addi a3, zero, 0
-214:
+213:
 	sb a3, 0(a1)
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 214b
-213:
+	bnez a2, 213b
+212:
 26:
 	j 24f
 23:
@@ -164,11 +162,11 @@ vg_rsa_prime_search:
 	ld a1, 40(s0)
 	ld a2, 48(s0)
 	addi a3, zero, 0
-215:
+214:
 	sb a3, 0(a1)
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 215b
+	bnez a2, 214b
 22:
 	ld t1, 136(s0)
 	addi t1, t1, -4

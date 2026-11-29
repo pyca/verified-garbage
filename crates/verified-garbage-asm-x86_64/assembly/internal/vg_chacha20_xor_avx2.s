@@ -49,7 +49,7 @@ vg_chacha20_xor_avx2:
 	sub r11, rsi
 	cmp rdx, 512
 	jb 20f
-22:
+21:
 	vbroadcasti128 ymm12, XMMWORD PTR [rdi]
 	vpshufd ymm0, ymm12, 0
 	vpshufd ymm1, ymm12, 85
@@ -76,7 +76,7 @@ vg_chacha20_xor_avx2:
 	vmovdqu YMMWORD PTR [rcx+96], ymm15
 	vmovdqu ymm15, YMMWORD PTR [rcx+128]
 	mov eax, 10
-23:
+22:
 	vpaddd ymm0, ymm0, ymm4
 	vpxor ymm8, ymm8, ymm0
 	vpshufb ymm8, ymm8, ymm15
@@ -222,7 +222,7 @@ vg_chacha20_xor_avx2:
 	vpsrld ymm4, ymm4, 25
 	vpor ymm4, ymm4, ymm14
 	sub eax, 1
-	jne 23b
+	jne 22b
 	vmovdqu YMMWORD PTR [rcx], ymm12
 	vmovdqu YMMWORD PTR [rcx+32], ymm13
 	vpunpckldq ymm12, ymm0, ymm1
@@ -369,12 +369,10 @@ vg_chacha20_xor_avx2:
 	add rsi, 512
 	sub rdx, 512
 	cmp rdx, 512
-	jae 22b
-	jmp 21f
+	jae 21b
 20:
-21:
 	cmp rdx, 385
-	jb 24f
+	jb 23f
 	vbroadcasti128 ymm12, XMMWORD PTR [rdi]
 	vpshufd ymm0, ymm12, 0
 	vpshufd ymm1, ymm12, 85
@@ -401,7 +399,7 @@ vg_chacha20_xor_avx2:
 	vmovdqu YMMWORD PTR [rcx+96], ymm15
 	vmovdqu ymm15, YMMWORD PTR [rcx+128]
 	mov eax, 10
-26:
+25:
 	vpaddd ymm0, ymm0, ymm4
 	vpxor ymm8, ymm8, ymm0
 	vpshufb ymm8, ymm8, ymm15
@@ -547,7 +545,7 @@ vg_chacha20_xor_avx2:
 	vpsrld ymm4, ymm4, 25
 	vpor ymm4, ymm4, ymm14
 	sub eax, 1
-	jne 26b
+	jne 25b
 	vmovdqu YMMWORD PTR [rcx], ymm12
 	vmovdqu YMMWORD PTR [rcx+32], ymm13
 	vpunpckldq ymm12, ymm0, ymm1
@@ -698,18 +696,16 @@ vg_chacha20_xor_avx2:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 5
-	je 27f
-29:
+	je 26f
+27:
 	vmovdqu ymm0, YMMWORD PTR [r11+rcx*1]
 	vmovdqu ymm1, YMMWORD PTR [rsi+rcx*1]
 	vpxor ymm0, ymm0, ymm1
 	vmovdqu YMMWORD PTR [r10+rcx*1], ymm0
 	add rcx, 32
 	sub rax, 1
-	jne 29b
-	jmp 28f
-27:
-28:
+	jne 27b
+26:
 	mov rdi, r10
 	add rdi, rcx
 	add r11, rcx
@@ -718,37 +714,33 @@ vg_chacha20_xor_avx2:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 3
-	je 210f
-212:
+	je 28f
+29:
 	mov r8, QWORD PTR [r11+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [rdi+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 212b
-	jmp 211f
-210:
-211:
+	jne 29b
+28:
 	cmp rcx, rdx
-	je 213f
-215:
+	je 210f
+211:
 	movzx eax, BYTE PTR [r11+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [rdi+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 215b
-	jmp 214f
-213:
-214:
+	jne 211b
+210:
 	vzeroupper
 	mov rsi, r9
-	jmp 25f
-24:
+	jmp 24f
+23:
 	mov r9, rcx
 	cmp rdx, 257
-	jb 216f
+	jb 212f
 	vmovdqu ymm14, YMMWORD PTR [r9+128]
 	vmovdqu ymm15, YMMWORD PTR [r9+160]
 	vmovdqu ymm12, YMMWORD PTR [r9+224]
@@ -769,7 +761,7 @@ vg_chacha20_xor_avx2:
 	vpaddd ymm7, ymm3, ymm13
 	vpaddd ymm3, ymm3, ymm12
 	mov eax, 10
-218:
+214:
 	vpaddd ymm0, ymm0, ymm1
 	vpaddd ymm4, ymm4, ymm5
 	vpaddd ymm8, ymm8, ymm9
@@ -885,7 +877,7 @@ vg_chacha20_xor_avx2:
 	vpshufd ymm10, ymm10, 78
 	vpshufd ymm11, ymm11, 57
 	sub eax, 1
-	jne 218b
+	jne 214b
 	vbroadcasti128 ymm14, XMMWORD PTR [rdi]
 	vpaddd ymm0, ymm0, ymm14
 	vpaddd ymm4, ymm4, ymm14
@@ -958,18 +950,16 @@ vg_chacha20_xor_avx2:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 5
-	je 219f
-221:
+	je 215f
+216:
 	vmovdqu ymm0, YMMWORD PTR [r11+rcx*1]
 	vmovdqu ymm1, YMMWORD PTR [rsi+rcx*1]
 	vpxor ymm0, ymm0, ymm1
 	vmovdqu YMMWORD PTR [r10+rcx*1], ymm0
 	add rcx, 32
 	sub rax, 1
-	jne 221b
-	jmp 220f
-219:
-220:
+	jne 216b
+215:
 	mov rdi, r10
 	add rdi, rcx
 	add r11, rcx
@@ -978,34 +968,30 @@ vg_chacha20_xor_avx2:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 3
-	je 222f
-224:
+	je 217f
+218:
 	mov r8, QWORD PTR [r11+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [rdi+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 224b
-	jmp 223f
-222:
-223:
+	jne 218b
+217:
 	cmp rcx, rdx
-	je 225f
-227:
+	je 219f
+220:
 	movzx eax, BYTE PTR [r11+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [rdi+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 227b
-	jmp 226f
-225:
-226:
-	jmp 217f
-216:
+	jne 220b
+219:
+	jmp 213f
+212:
 	cmp rdx, 129
-	jb 228f
+	jb 221f
 	vmovdqu ymm8, YMMWORD PTR [r9+128]
 	vmovdqu ymm9, YMMWORD PTR [r9+160]
 	vmovdqu ymm12, YMMWORD PTR [r9+224]
@@ -1020,7 +1006,7 @@ vg_chacha20_xor_avx2:
 	vpaddd ymm7, ymm3, ymm13
 	vpaddd ymm3, ymm3, ymm12
 	mov eax, 10
-230:
+223:
 	vpaddd ymm0, ymm0, ymm1
 	vpaddd ymm4, ymm4, ymm5
 	vpxor ymm3, ymm3, ymm0
@@ -1098,7 +1084,7 @@ vg_chacha20_xor_avx2:
 	vpshufd ymm6, ymm6, 78
 	vpshufd ymm7, ymm7, 57
 	sub eax, 1
-	jne 230b
+	jne 223b
 	vmovdqu ymm12, YMMWORD PTR [r9+224]
 	vmovdqu ymm13, YMMWORD PTR [r9+256]
 	vbroadcasti128 ymm10, XMMWORD PTR [rdi]
@@ -1138,18 +1124,16 @@ vg_chacha20_xor_avx2:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 5
-	je 231f
-233:
+	je 224f
+225:
 	vmovdqu ymm0, YMMWORD PTR [r11+rcx*1]
 	vmovdqu ymm1, YMMWORD PTR [rsi+rcx*1]
 	vpxor ymm0, ymm0, ymm1
 	vmovdqu YMMWORD PTR [r10+rcx*1], ymm0
 	add rcx, 32
 	sub rax, 1
-	jne 233b
-	jmp 232f
-231:
-232:
+	jne 225b
+224:
 	mov rdi, r10
 	add rdi, rcx
 	add r11, rcx
@@ -1158,36 +1142,32 @@ vg_chacha20_xor_avx2:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 3
-	je 234f
-236:
+	je 226f
+227:
 	mov r8, QWORD PTR [r11+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [rdi+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 236b
-	jmp 235f
-234:
-235:
+	jne 227b
+226:
 	cmp rcx, rdx
-	je 237f
-239:
+	je 228f
+229:
 	movzx eax, BYTE PTR [r11+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [rdi+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 239b
-	jmp 238f
-237:
-238:
-	jmp 229f
+	jne 229b
 228:
+	jmp 222f
+221:
 	test rdx, rdx
-	je 240f
+	je 230f
 	cmp rdx, 65
-	jb 242f
+	jb 231f
 	vmovdqu ymm8, YMMWORD PTR [r9+128]
 	vmovdqu ymm9, YMMWORD PTR [r9+160]
 	vmovdqu ymm12, YMMWORD PTR [r9+224]
@@ -1197,7 +1177,7 @@ vg_chacha20_xor_avx2:
 	vbroadcasti128 ymm3, XMMWORD PTR [rdi+48]
 	vpaddd ymm3, ymm3, ymm12
 	mov eax, 10
-244:
+233:
 	vpaddd ymm0, ymm0, ymm1
 	vpxor ymm3, ymm3, ymm0
 	vpshufb ymm3, ymm3, ymm8
@@ -1237,7 +1217,7 @@ vg_chacha20_xor_avx2:
 	vpshufd ymm2, ymm2, 78
 	vpshufd ymm3, ymm3, 57
 	sub eax, 1
-	jne 244b
+	jne 233b
 	vmovdqu ymm12, YMMWORD PTR [r9+224]
 	vbroadcasti128 ymm10, XMMWORD PTR [rdi]
 	vpaddd ymm0, ymm0, ymm10
@@ -1263,18 +1243,16 @@ vg_chacha20_xor_avx2:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 5
-	je 245f
-247:
+	je 234f
+235:
 	vmovdqu ymm0, YMMWORD PTR [r11+rcx*1]
 	vmovdqu ymm1, YMMWORD PTR [rsi+rcx*1]
 	vpxor ymm0, ymm0, ymm1
 	vmovdqu YMMWORD PTR [r10+rcx*1], ymm0
 	add rcx, 32
 	sub rax, 1
-	jne 247b
-	jmp 246f
-245:
-246:
+	jne 235b
+234:
 	mov rdi, r10
 	add rdi, rcx
 	add r11, rcx
@@ -1283,45 +1261,39 @@ vg_chacha20_xor_avx2:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 3
-	je 248f
-250:
+	je 236f
+237:
 	mov r8, QWORD PTR [r11+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [rdi+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 250b
-	jmp 249f
-248:
-249:
+	jne 237b
+236:
 	cmp rcx, rdx
-	je 251f
-253:
+	je 238f
+239:
 	movzx eax, BYTE PTR [r11+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [rdi+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 253b
-	jmp 252f
-251:
-252:
-	jmp 243f
-242:
+	jne 239b
+238:
+	jmp 232f
+231:
 	vzeroupper
 	mov r8, r11
 	add r8, rsi
 	call {vg_chacha20_xor}
 	mov r9, rsi
-243:
-	jmp 241f
-240:
-241:
-229:
-217:
+232:
+230:
+222:
+213:
 	vzeroupper
 	mov rsi, r9
-25:
+24:
 	ret
 	.p2align 6

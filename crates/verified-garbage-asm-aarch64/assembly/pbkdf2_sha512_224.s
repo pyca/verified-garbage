@@ -165,7 +165,7 @@ vg_pbkdf2_hmac_sha512_224_sha512:
 	ldr x21, [x23, #1944]
 	movz x19, #1, lsl #0
 	cbz x21, 24f
-26:
+25:
 	ldr w9, [x23, #2336]
 	str w9, [x23, #2528]
 	ldr w9, [x23, #2340]
@@ -299,27 +299,23 @@ vg_pbkdf2_hmac_sha512_224_sha512:
 	movz x11, #28, lsl #0
 	sub x9, x21, #28
 	lsr x9, x9, #63
-	cbz x9, 27f
+	cbz x9, 26f
 	add x11, x21, #0
-	b 28f
-27:
-28:
+26:
 	movz x24, #0, lsl #0
-29:
+27:
 	add x12, x23, x24
 	ldrb w9, [x12, #2748]
 	add x13, x22, x24
 	strb w9, [x13, #0]
 	add x24, x24, #1
 	sub x11, x11, #1
-	cbnz x11, 29b
+	cbnz x11, 27b
 	add x22, x22, x24
 	add x19, x19, #1
 	sub x21, x21, x24
-	cbnz x21, 26b
-	b 25f
+	cbnz x21, 25b
 24:
-25:
 	ldr x19, [x23, #1872]
 	ldr x20, [x23, #1880]
 	ldr x21, [x23, #1888]
@@ -372,14 +368,14 @@ vg_pbkdf2_hmac_sha512_224_sha512:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #53, lsl #0
-210:
+28:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 210b
+	cbnz x10, 28b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #3424
@@ -547,7 +543,7 @@ vg_pbkdf2_hmac_sha512_224:
 	ldr x21, [x23, #1944]
 	movz x19, #1, lsl #0
 	cbz x21, 24f
-26:
+25:
 	ldr w9, [x23, #2336]
 	str w9, [x23, #2528]
 	ldr w9, [x23, #2340]
@@ -681,27 +677,23 @@ vg_pbkdf2_hmac_sha512_224:
 	movz x11, #28, lsl #0
 	sub x9, x21, #28
 	lsr x9, x9, #63
-	cbz x9, 27f
+	cbz x9, 26f
 	add x11, x21, #0
-	b 28f
-27:
-28:
+26:
 	movz x24, #0, lsl #0
-29:
+27:
 	add x12, x23, x24
 	ldrb w9, [x12, #2748]
 	add x13, x22, x24
 	strb w9, [x13, #0]
 	add x24, x24, #1
 	sub x11, x11, #1
-	cbnz x11, 29b
+	cbnz x11, 27b
 	add x22, x22, x24
 	add x19, x19, #1
 	sub x21, x21, x24
-	cbnz x21, 26b
-	b 25f
+	cbnz x21, 25b
 24:
-25:
 	ldr x19, [x23, #1872]
 	ldr x20, [x23, #1880]
 	ldr x21, [x23, #1888]
@@ -740,14 +732,14 @@ vg_pbkdf2_hmac_sha512_224:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #53, lsl #0
-210:
+28:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 210b
+	cbnz x10, 28b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #3424

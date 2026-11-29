@@ -18,23 +18,21 @@ vg_chacha20_xor:
 	addi s7, a4, 0
 	addi a1, a3, 0
 	beqz s6, 20f
-22:
+21:
 	call {vg_chacha20_block}
 	srli t1, s6, 6
 	addi a2, s6, 0
-	beqz t1, 23f
+	beqz t1, 22f
 	addi a2, zero, 64
-	j 24f
-23:
-24:
+22:
 	sub s6, s6, a2
 	addi t2, a1, 0
 	or t3, s5, t2
 	or t3, t3, a2
 	or t3, t3, s7
 	andi t3, t3, 7
-	beqz t3, 25f
-27:
+	beqz t3, 23f
+25:
 	lbu t3, 0(s5)
 	lbu t4, 0(t2)
 	xor t3, t3, t4
@@ -43,10 +41,10 @@ vg_chacha20_xor:
 	addi s7, s7, 1
 	addi t2, t2, 1
 	addi a2, a2, -1
-	bnez a2, 27b
-	j 26f
-25:
-28:
+	bnez a2, 25b
+	j 24f
+23:
+26:
 	ld t3, 0(s5)
 	ld t4, 0(t2)
 	xor t3, t3, t4
@@ -55,15 +53,13 @@ vg_chacha20_xor:
 	addi s7, s7, 8
 	addi t2, t2, 8
 	addi a2, a2, -8
-	bnez a2, 28b
-26:
+	bnez a2, 26b
+24:
 	lwu t1, 48(a0)
 	addi t1, t1, 1
 	sw t1, 48(a0)
-	bnez s6, 22b
-	j 21f
+	bnez s6, 21b
 20:
-21:
 	addi t0, a1, 263
 	andi t0, t0, -8
 	ld ra, 16(t0)

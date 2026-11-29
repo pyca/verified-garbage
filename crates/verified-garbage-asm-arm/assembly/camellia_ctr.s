@@ -42,7 +42,7 @@ vg_camellia_ctr:
 	lsr r9, r7, #3
 	cmp r9, #0
 	beq 20f
-22:
+21:
 	add r12, sp, #0
 	ldr r9, [r8, #40]
 	str r9, [r12, #0]
@@ -446,14 +446,12 @@ vg_camellia_ctr:
 	sub r7, r7, #8
 	lsr r9, r7, #3
 	cmp r9, #0
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	lsr r9, r7, #2
 	cmp r9, #0
-	beq 23f
-25:
+	beq 22f
+23:
 	add r12, sp, #0
 	ldr r9, [r8, #40]
 	str r9, [r12, #0]
@@ -665,14 +663,12 @@ vg_camellia_ctr:
 	sub r7, r7, #4
 	lsr r9, r7, #2
 	cmp r9, #0
-	bne 25b
-	b 24f
-23:
-24:
+	bne 23b
+22:
 	lsr r9, r7, #1
 	cmp r9, #0
-	beq 26f
-28:
+	beq 24f
+25:
 	add r12, sp, #0
 	ldr r9, [r8, #40]
 	str r9, [r12, #0]
@@ -788,10 +784,8 @@ vg_camellia_ctr:
 	sub r7, r7, #2
 	lsr r9, r7, #1
 	cmp r9, #0
-	bne 28b
-	b 27f
-26:
-27:
+	bne 25b
+24:
 	add r12, sp, #0
 	mov r2, #0
 	str r2, [r12, #0]
@@ -828,8 +822,8 @@ vg_camellia_ctr:
 	str r2, [r12, #124]
 	add sp, sp, #128
 	cmp r7, #0
-	beq 29f
-211:
+	beq 26f
+27:
 	ldr r9, [r8, #40]
 	str r9, [r8, #56]
 	ldr r9, [r8, #44]
@@ -885,10 +879,8 @@ vg_camellia_ctr:
 	str r9, [r8, #40]
 	add r6, r6, #16
 	subs r7, r7, #1
-	bne 211b
-	b 210f
-29:
-210:
+	bne 27b
+26:
 	ldr r9, [r8, #40]
 	str r9, [r5, #0]
 	ldr r9, [r8, #44]
@@ -911,7 +903,7 @@ vg_camellia_ctr:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #95
-212:
+28:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -922,7 +914,7 @@ vg_camellia_ctr:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 212b
+	bne 28b
 	add sp, sp, #3040
 	mov r0, #0
 	mov r1, #0
@@ -981,7 +973,7 @@ vg_camellia_ctr_final:
 	add r0, r12, #40
 	mov r6, r7
 	mov r7, r8
-22:
+21:
 	ldrb r9, [r6, #0]
 	ldrb r10, [r0, #0]
 	eor r9, r9, r10
@@ -989,10 +981,8 @@ vg_camellia_ctr_final:
 	add r0, r0, #1
 	add r6, r6, #1
 	subs r7, r7, #1
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	ldr r12, [sp, #4]
 	ldr r4, [r12, #0]
 	ldr r5, [r12, #4]
@@ -1008,7 +998,7 @@ vg_camellia_ctr_final:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #97
-23:
+22:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -1019,7 +1009,7 @@ vg_camellia_ctr_final:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 23b
+	bne 22b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]

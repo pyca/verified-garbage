@@ -32,7 +32,7 @@ mov r0, r4
 mov r1, r5
 mov r2, r10
 bl {vg_aes_blocks_keys}
-22:
+21:
 mov r0, r4
 mov r1, r5
 mov r2, r6
@@ -59,10 +59,8 @@ eor r12, r12, lr
 str r12, [r7, #12]
 add r7, r7, #16
 subs r8, r8, #1
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 ldr r4, [r10, #2064]
 ldr r5, [r10, #2068]
 ldr r6, [r10, #2072]

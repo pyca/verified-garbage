@@ -13,15 +13,13 @@ vg_cmac_aes_finalize_vaes:
 	test r8, r8
 	je 22f
 	xor r10d, r10d
-24:
+23:
 	movzx eax, BYTE PTR [rcx+r10*1]
 	mov BYTE PTR [r9+r10*1+2048], al
 	add r10, 1
 	cmp r10, r8
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	mov eax, 128
 	mov BYTE PTR [r9+r8*1+2048], al
 	mov rax, QWORD PTR [r9+2048]

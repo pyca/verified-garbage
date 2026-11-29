@@ -25,6 +25,40 @@ vg_aes_xts_decrypt:
 	str x9, [x24, #2056]
 	add x14, x22, #0
 	add x15, x23, #0
+21:
+	ldr x9, [x22, #0]
+	ldr x10, [x21, #0]
+	eor x9, x9, x10
+	str x9, [x22, #0]
+	ldr x9, [x22, #8]
+	ldr x10, [x21, #8]
+	eor x9, x9, x10
+	str x9, [x22, #8]
+	ldr x9, [x21, #0]
+	ldr x10, [x21, #8]
+	adds x9, x9, x9
+	adcs x10, x10, x10
+	movz x11, #135, lsl #0
+	movz x12, #0, lsl #0
+	csel x11, x11, x12, hs
+	eor x9, x9, x11
+	str x9, [x21, #0]
+	str x10, [x21, #8]
+	add x22, x22, #16
+	sub x23, x23, #1
+	cbnz x23, 21b
+	add x22, x14, #0
+	add x23, x15, #0
+	ldr x9, [x24, #2048]
+	str x9, [x21, #0]
+	ldr x9, [x24, #2056]
+	str x9, [x21, #8]
+	add x0, x19, #0
+	add x1, x20, #0
+	add x2, x22, #0
+	add x3, x23, #0
+	add x4, x24, #0
+	bl {vg_aes_decrypt_blocks}
 22:
 	ldr x9, [x22, #0]
 	ldr x10, [x21, #0]
@@ -47,43 +81,7 @@ vg_aes_xts_decrypt:
 	add x22, x22, #16
 	sub x23, x23, #1
 	cbnz x23, 22b
-	add x22, x14, #0
-	add x23, x15, #0
-	ldr x9, [x24, #2048]
-	str x9, [x21, #0]
-	ldr x9, [x24, #2056]
-	str x9, [x21, #8]
-	add x0, x19, #0
-	add x1, x20, #0
-	add x2, x22, #0
-	add x3, x23, #0
-	add x4, x24, #0
-	bl {vg_aes_decrypt_blocks}
-23:
-	ldr x9, [x22, #0]
-	ldr x10, [x21, #0]
-	eor x9, x9, x10
-	str x9, [x22, #0]
-	ldr x9, [x22, #8]
-	ldr x10, [x21, #8]
-	eor x9, x9, x10
-	str x9, [x22, #8]
-	ldr x9, [x21, #0]
-	ldr x10, [x21, #8]
-	adds x9, x9, x9
-	adcs x10, x10, x10
-	movz x11, #135, lsl #0
-	movz x12, #0, lsl #0
-	csel x11, x11, x12, hs
-	eor x9, x9, x11
-	str x9, [x21, #0]
-	str x10, [x21, #8]
-	add x22, x22, #16
-	sub x23, x23, #1
-	cbnz x23, 23b
-	b 21f
 20:
-21:
 	ldr x19, [x24, #2064]
 	ldr x20, [x24, #2072]
 	ldr x21, [x24, #2080]

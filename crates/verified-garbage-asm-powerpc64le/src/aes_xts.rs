@@ -31,14 +31,12 @@ bl {vg_aes_xts_encrypt}
 .base64 "AuFKeuQmSnlQkGp9AAArKA=="
 beq %cr0, 20f
 .base64 "FFKRffD/jDk="
-22:
+21:
 .base64 "AAAMiRAALIkAACyZEAAMmQEAjDn//2s5AAArKA=="
-bne %cr0, 22b
+bne %cr0, 21b
 .base64 "FFLRfPD/xjh4c8N9eHvkfYAIszgBAOA4eJtofg=="
 bl {vg_aes_xts_encrypt}
-b 21f
 20:
-21:
 .base64 "0AgT6KAI0+moCPPpsAgT6rgIM+rACFPqyAhz6qYDCHwAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIACATg==""#,
         vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
     )

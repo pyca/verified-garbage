@@ -51,7 +51,7 @@ vg_aes_cbc_decrypt_aes_sha3:
 	lsr x13, x9, #63
 	cbnz x13, 24f
 	.p2align 4
-26:
+25:
 	ldr q0, [x2, #0]
 	ldr q1, [x2, #16]
 	ldr q2, [x2, #32]
@@ -273,13 +273,11 @@ vg_aes_cbc_decrypt_aes_sha3:
 	sub x3, x3, #7
 	sub x9, x3, #7
 	lsr x13, x9, #63
-	cbz x13, 26b
-	b 25f
+	cbz x13, 25b
 24:
-25:
-	cbz x3, 27f
+	cbz x3, 26f
 	.p2align 4
-29:
+27:
 	ldr q0, [x2, #0]
 	aesd v0.16b, v30.16b
 	aesimc v0.16b, v0.16b
@@ -313,10 +311,8 @@ vg_aes_cbc_decrypt_aes_sha3:
 	str q0, [x2, #0]
 	add x2, x2, #16
 	sub x3, x3, #1
-	cbnz x3, 29b
-	b 28f
-27:
-28:
+	cbnz x3, 27b
+26:
 	str q31, [x11, #0]
 	b 23f
 22:
@@ -360,9 +356,9 @@ vg_aes_cbc_decrypt_aes_sha3:
 	aesimc v29.16b, v29.16b
 	sub x9, x3, #7
 	lsr x13, x9, #63
-	cbnz x13, 210f
+	cbnz x13, 28f
 	.p2align 4
-212:
+29:
 	ldr q0, [x2, #0]
 	ldr q1, [x2, #16]
 	ldr q2, [x2, #32]
@@ -556,13 +552,11 @@ vg_aes_cbc_decrypt_aes_sha3:
 	sub x3, x3, #7
 	sub x9, x3, #7
 	lsr x13, x9, #63
-	cbz x13, 212b
-	b 211f
-210:
-211:
-	cbz x3, 213f
+	cbz x13, 29b
+28:
+	cbz x3, 210f
 	.p2align 4
-215:
+211:
 	ldr q0, [x2, #0]
 	aesd v0.16b, v30.16b
 	aesimc v0.16b, v0.16b
@@ -592,10 +586,8 @@ vg_aes_cbc_decrypt_aes_sha3:
 	str q0, [x2, #0]
 	add x2, x2, #16
 	sub x3, x3, #1
-	cbnz x3, 215b
-	b 214f
-213:
-214:
+	cbnz x3, 211b
+210:
 	str q31, [x11, #0]
 23:
 	b 21f
@@ -640,9 +632,9 @@ vg_aes_cbc_decrypt_aes_sha3:
 	aesimc v29.16b, v29.16b
 	sub x9, x3, #7
 	lsr x13, x9, #63
-	cbnz x13, 216f
+	cbnz x13, 212f
 	.p2align 4
-218:
+213:
 	ldr q0, [x2, #0]
 	ldr q1, [x2, #16]
 	ldr q2, [x2, #32]
@@ -808,13 +800,11 @@ vg_aes_cbc_decrypt_aes_sha3:
 	sub x3, x3, #7
 	sub x9, x3, #7
 	lsr x13, x9, #63
-	cbz x13, 218b
-	b 217f
-216:
-217:
-	cbz x3, 219f
+	cbz x13, 213b
+212:
+	cbz x3, 214f
 	.p2align 4
-221:
+215:
 	ldr q0, [x2, #0]
 	aesd v0.16b, v30.16b
 	aesimc v0.16b, v0.16b
@@ -840,10 +830,8 @@ vg_aes_cbc_decrypt_aes_sha3:
 	str q0, [x2, #0]
 	add x2, x2, #16
 	sub x3, x3, #1
-	cbnz x3, 221b
-	b 220f
-219:
-220:
+	cbnz x3, 215b
+214:
 	str q31, [x11, #0]
 21:
 	movi v0.2d, #0
@@ -919,7 +907,7 @@ vg_aes_cbc_decrypt_aes:
 	lsr x13, x9, #63
 	cbnz x13, 24f
 	.p2align 4
-26:
+25:
 	ldr q0, [x2, #0]
 	ldr q1, [x2, #16]
 	ldr q2, [x2, #32]
@@ -1148,13 +1136,11 @@ vg_aes_cbc_decrypt_aes:
 	sub x3, x3, #7
 	sub x9, x3, #7
 	lsr x13, x9, #63
-	cbz x13, 26b
-	b 25f
+	cbz x13, 25b
 24:
-25:
-	cbz x3, 27f
+	cbz x3, 26f
 	.p2align 4
-29:
+27:
 	ldr q0, [x2, #0]
 	aesd v0.16b, v30.16b
 	aesimc v0.16b, v0.16b
@@ -1189,10 +1175,8 @@ vg_aes_cbc_decrypt_aes:
 	str q0, [x2, #0]
 	add x2, x2, #16
 	sub x3, x3, #1
-	cbnz x3, 29b
-	b 28f
-27:
-28:
+	cbnz x3, 27b
+26:
 	str q31, [x11, #0]
 	b 23f
 22:
@@ -1236,9 +1220,9 @@ vg_aes_cbc_decrypt_aes:
 	aesimc v29.16b, v29.16b
 	sub x9, x3, #7
 	lsr x13, x9, #63
-	cbnz x13, 210f
+	cbnz x13, 28f
 	.p2align 4
-212:
+29:
 	ldr q0, [x2, #0]
 	ldr q1, [x2, #16]
 	ldr q2, [x2, #32]
@@ -1439,13 +1423,11 @@ vg_aes_cbc_decrypt_aes:
 	sub x3, x3, #7
 	sub x9, x3, #7
 	lsr x13, x9, #63
-	cbz x13, 212b
-	b 211f
-210:
-211:
-	cbz x3, 213f
+	cbz x13, 29b
+28:
+	cbz x3, 210f
 	.p2align 4
-215:
+211:
 	ldr q0, [x2, #0]
 	aesd v0.16b, v30.16b
 	aesimc v0.16b, v0.16b
@@ -1476,10 +1458,8 @@ vg_aes_cbc_decrypt_aes:
 	str q0, [x2, #0]
 	add x2, x2, #16
 	sub x3, x3, #1
-	cbnz x3, 215b
-	b 214f
-213:
-214:
+	cbnz x3, 211b
+210:
 	str q31, [x11, #0]
 23:
 	b 21f
@@ -1524,9 +1504,9 @@ vg_aes_cbc_decrypt_aes:
 	aesimc v29.16b, v29.16b
 	sub x9, x3, #7
 	lsr x13, x9, #63
-	cbnz x13, 216f
+	cbnz x13, 212f
 	.p2align 4
-218:
+213:
 	ldr q0, [x2, #0]
 	ldr q1, [x2, #16]
 	ldr q2, [x2, #32]
@@ -1699,13 +1679,11 @@ vg_aes_cbc_decrypt_aes:
 	sub x3, x3, #7
 	sub x9, x3, #7
 	lsr x13, x9, #63
-	cbz x13, 218b
-	b 217f
-216:
-217:
-	cbz x3, 219f
+	cbz x13, 213b
+212:
+	cbz x3, 214f
 	.p2align 4
-221:
+215:
 	ldr q0, [x2, #0]
 	aesd v0.16b, v30.16b
 	aesimc v0.16b, v0.16b
@@ -1732,10 +1710,8 @@ vg_aes_cbc_decrypt_aes:
 	str q0, [x2, #0]
 	add x2, x2, #16
 	sub x3, x3, #1
-	cbnz x3, 221b
-	b 220f
-219:
-220:
+	cbnz x3, 215b
+214:
 	str q31, [x11, #0]
 21:
 	movi v0.2d, #0
@@ -1802,7 +1778,7 @@ vg_aes_cbc_encrypt_aes:
 	eor v0.16b, v0.16b, v7.16b
 	.p2align 5
 	movz x12, #0, lsl #0
-26:
+25:
 	aese v31.16b, v0.16b
 	aesmc v31.16b, v31.16b
 	sub x3, x3, #1
@@ -1814,12 +1790,10 @@ vg_aes_cbc_encrypt_aes:
 	aesmc v31.16b, v31.16b
 	aese v31.16b, v20.16b
 	aesmc v31.16b, v31.16b
-	cbz x3, 27f
+	cbz x3, 26f
 	ldr q0, [x2, #16]
 	eor v0.16b, v0.16b, v7.16b
-	b 28f
-27:
-28:
+26:
 	aese v31.16b, v21.16b
 	aesmc v31.16b, v31.16b
 	aese v31.16b, v22.16b
@@ -1840,10 +1814,8 @@ vg_aes_cbc_encrypt_aes:
 	eor v1.16b, v31.16b, v30.16b
 	str q1, [x2, #0]
 	add x2, x2, #16
-	cbnz x3, 26b
-	b 25f
+	cbnz x3, 25b
 24:
-25:
 	eor v31.16b, v31.16b, v30.16b
 	str q31, [x11, #0]
 	b 23f
@@ -1876,7 +1848,7 @@ vg_aes_cbc_encrypt_aes:
 	ldr q29, [x9, #0]
 	eor v7.16b, v16.16b, v30.16b
 	eor v31.16b, v31.16b, v30.16b
-	cbz x3, 29f
+	cbz x3, 27f
 	ldr q0, [x2, #0]
 	eor v0.16b, v0.16b, v7.16b
 	.p2align 5
@@ -1886,7 +1858,7 @@ vg_aes_cbc_encrypt_aes:
 	movz x12, #0, lsl #0
 	movz x12, #0, lsl #0
 	movz x12, #0, lsl #0
-211:
+28:
 	aese v31.16b, v0.16b
 	aesmc v31.16b, v31.16b
 	sub x3, x3, #1
@@ -1898,12 +1870,10 @@ vg_aes_cbc_encrypt_aes:
 	aesmc v31.16b, v31.16b
 	aese v31.16b, v20.16b
 	aesmc v31.16b, v31.16b
-	cbz x3, 212f
+	cbz x3, 29f
 	ldr q0, [x2, #16]
 	eor v0.16b, v0.16b, v7.16b
-	b 213f
-212:
-213:
+29:
 	aese v31.16b, v21.16b
 	aesmc v31.16b, v31.16b
 	aese v31.16b, v22.16b
@@ -1920,10 +1890,8 @@ vg_aes_cbc_encrypt_aes:
 	eor v1.16b, v31.16b, v30.16b
 	str q1, [x2, #0]
 	add x2, x2, #16
-	cbnz x3, 211b
-	b 210f
-29:
-210:
+	cbnz x3, 28b
+27:
 	eor v31.16b, v31.16b, v30.16b
 	str q31, [x11, #0]
 23:
@@ -1957,11 +1925,11 @@ vg_aes_cbc_encrypt_aes:
 	ldr q29, [x9, #0]
 	eor v7.16b, v16.16b, v30.16b
 	eor v31.16b, v31.16b, v30.16b
-	cbz x3, 214f
+	cbz x3, 210f
 	ldr q0, [x2, #0]
 	eor v0.16b, v0.16b, v7.16b
 	.p2align 5
-216:
+211:
 	aese v31.16b, v0.16b
 	aesmc v31.16b, v31.16b
 	sub x3, x3, #1
@@ -1973,12 +1941,10 @@ vg_aes_cbc_encrypt_aes:
 	aesmc v31.16b, v31.16b
 	aese v31.16b, v20.16b
 	aesmc v31.16b, v31.16b
-	cbz x3, 217f
+	cbz x3, 212f
 	ldr q0, [x2, #16]
 	eor v0.16b, v0.16b, v7.16b
-	b 218f
-217:
-218:
+212:
 	aese v31.16b, v21.16b
 	aesmc v31.16b, v31.16b
 	aese v31.16b, v22.16b
@@ -1991,10 +1957,8 @@ vg_aes_cbc_encrypt_aes:
 	eor v1.16b, v31.16b, v30.16b
 	str q1, [x2, #0]
 	add x2, x2, #16
-	cbnz x3, 216b
-	b 215f
-214:
-215:
+	cbnz x3, 211b
+210:
 	eor v31.16b, v31.16b, v30.16b
 	str q31, [x11, #0]
 21:

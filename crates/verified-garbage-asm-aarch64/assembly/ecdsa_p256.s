@@ -90,16 +90,14 @@ vg_ecdsa_p256_verify:
 	add x13, x5, #32
 	sub x13, x13, x2
 	cbz x2, 22f
-24:
+23:
 	ldrb w9, [x1, #0]
 	strb w9, [x13, #0]
 	add x1, x1, #1
 	add x13, x13, #1
 	sub x2, x2, #1
-	cbnz x2, 24b
-	b 23f
+	cbnz x2, 23b
 22:
-23:
 	b 21f
 20:
 	ldrb w9, [x1, #0]
@@ -508,7 +506,7 @@ vg_ecdsa_p256_verify:
 	str x1, [x0, #1472]
 	movz x19, #32, lsl #0
 	movz x5, #1, lsl #0
-25:
+24:
 	sub x19, x19, #1
 	add x16, x0, x19
 	ldrb w1, [x16, #1056]
@@ -537,7 +535,7 @@ vg_ecdsa_p256_verify:
 	lsr x2, x1, #7
 	and x2, x2, x5
 	strb w2, [x17, #1511]
-	cbnz x19, 25b
+	cbnz x19, 24b
 	ldr x5, [x8, #24]
 	rev x5, x5
 	str x5, [x0, #1024]
@@ -916,7 +914,7 @@ vg_ecdsa_p256_verify:
 	str x12, [x0, #2400]
 	str x12, [x0, #2408]
 	str x11, [x0, #2384]
-26:
+25:
 	sub x19, x19, #1
 	movz x11, #1, lsl #0
 	movz x12, #0, lsl #0
@@ -2257,7 +2255,7 @@ vg_ecdsa_p256_verify:
 	adcs x10, x10, x16
 	str x25, [x0, #2400]
 	str x10, [x0, #2408]
-	cbnz x19, 26b
+	cbnz x19, 25b
 	ldr x2, [x0, #2312]
 	ldr x3, [x0, #2320]
 	orr x2, x2, x3
@@ -2267,7 +2265,7 @@ vg_ecdsa_p256_verify:
 	orr x2, x2, x3
 	ldr x3, [x0, #2344]
 	orr x2, x2, x3
-	cbnz x2, 27f
+	cbnz x2, 26f
 	movz x12, #0, lsl #0
 	ldr x3, [x0, #2272]
 	lsr x9, x3, #63
@@ -2527,8 +2525,8 @@ vg_ecdsa_p256_verify:
 	str x13, [x0, #1000]
 	str x8, [x0, #1008]
 	str x9, [x0, #1016]
-	b 28f
-27:
+	b 27f
+26:
 	movz x19, #1, lsl #0
 	sub x19, x19, #1
 	movz x11, #1, lsl #0
@@ -4129,7 +4127,7 @@ vg_ecdsa_p256_verify:
 	str x13, [x0, #1000]
 	str x8, [x0, #1008]
 	str x9, [x0, #1016]
-28:
+27:
 	ldr x26, [x0, #7800]
 	ldr x27, [x0, #7808]
 	ldr x28, [x0, #7816]
@@ -5456,17 +5454,17 @@ vg_ecdsa_p256_verify:
 	str x12, [x0, #2608]
 	str x12, [x0, #2616]
 	str x12, [x0, #2624]
-29:
+28:
 	and x1, x5, x13
-	cbnz x1, 210f
+	cbnz x1, 29f
 	extr x5, x6, x5, #1
 	extr x6, x7, x6, #1
 	extr x7, x8, x7, #1
 	extr x8, x9, x8, #1
 	lsr x9, x9, #1
 	add x20, x20, #2
-	b 211f
-210:
+	b 210f
+29:
 	and x2, x5, x10
 	and x3, x2, x11
 	lsl x3, x3, #1
@@ -5487,12 +5485,12 @@ vg_ecdsa_p256_verify:
 	extr x8, x9, x8, #9
 	lsr x9, x9, #9
 	add x20, x20, #18
-211:
+210:
 	orr x19, x5, x6
 	orr x19, x19, x7
 	orr x19, x19, x8
 	orr x19, x19, x9
-	cbnz x19, 29b
+	cbnz x19, 28b
 	ldr x5, [x0, #1184]
 	ldr x6, [x0, #1192]
 	ldr x7, [x0, #1200]
@@ -5537,17 +5535,17 @@ vg_ecdsa_p256_verify:
 	str x12, [x0, #2064]
 	str x12, [x0, #2072]
 	str x12, [x0, #2080]
-212:
+211:
 	and x1, x5, x13
-	cbnz x1, 213f
+	cbnz x1, 212f
 	extr x5, x6, x5, #1
 	extr x6, x7, x6, #1
 	extr x7, x8, x7, #1
 	extr x8, x9, x8, #1
 	lsr x9, x9, #1
 	add x20, x20, #1
-	b 214f
-213:
+	b 213f
+212:
 	and x2, x5, x10
 	and x3, x2, x11
 	lsl x3, x3, #1
@@ -5566,12 +5564,12 @@ vg_ecdsa_p256_verify:
 	extr x8, x9, x8, #5
 	lsr x9, x9, #5
 	add x20, x20, #5
-214:
+213:
 	orr x19, x5, x6
 	orr x19, x19, x7
 	orr x19, x19, x8
 	orr x19, x19, x9
-	cbnz x19, 212b
+	cbnz x19, 211b
 	ldr x1, [x0, #1280]
 	str x1, [x0, #704]
 	ldr x1, [x0, #1288]
@@ -6721,7 +6719,7 @@ vg_ecdsa_p256_verify:
 	str x1, [x0, #752]
 	ldr x1, [x0, #888]
 	str x1, [x0, #760]
-215:
+214:
 	add x19, x19, #1
 	ldr x1, [x0, #608]
 	ldr x2, [x0, #704]
@@ -7881,7 +7879,7 @@ vg_ecdsa_p256_verify:
 	ldr x1, [x0, #5456]
 	str x1, [x16, #56]
 	sub x4, x19, #8
-	cbnz x4, 215b
+	cbnz x4, 214b
 	ldr x1, [x0, #608]
 	str x1, [x0, #3616]
 	ldr x1, [x0, #616]
@@ -8004,9 +8002,9 @@ vg_ecdsa_p256_verify:
 	add x16, x16, x19
 	ldrb w2, [x16, #2112]
 	ldrb w3, [x16, #2113]
-	cbnz x2, 216f
-	b 217f
-216:
+	cbnz x2, 215f
+	b 216f
+215:
 	lsr x3, x3, #7
 	lsl x4, x3, #8
 	sub x2, x2, x4
@@ -8049,9 +8047,9 @@ vg_ecdsa_p256_verify:
 	add x16, x16, x19
 	ldrb w3, [x16, #2113]
 	lsr x3, x3, #7
-	cbnz x3, 218f
-	b 219f
-218:
+	cbnz x3, 217f
+	b 218f
+217:
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #160]
 	ldr x9, [x0, #168]
@@ -8082,7 +8080,7 @@ vg_ecdsa_p256_verify:
 	str x9, [x0, #744]
 	str x10, [x0, #752]
 	str x11, [x0, #760]
-219:
+218:
 	bl {vg_p256_verify_mixed_add}
 	ldr x1, [x0, #608]
 	str x1, [x0, #512]
@@ -8108,8 +8106,8 @@ vg_ecdsa_p256_verify:
 	str x1, [x0, #592]
 	ldr x1, [x0, #696]
 	str x1, [x0, #600]
-217:
-220:
+216:
+219:
 	sub x19, x19, #1
 	ldr x1, [x0, #576]
 	umulh x2, x1, x1
@@ -9115,9 +9113,9 @@ vg_ecdsa_p256_verify:
 	add x16, x16, x19
 	ldrb w2, [x16, #2112]
 	ldrb w3, [x16, #2113]
-	cbnz x2, 221f
-	b 222f
-221:
+	cbnz x2, 220f
+	b 221f
+220:
 	lsr x3, x3, #7
 	lsl x4, x3, #8
 	sub x2, x2, x4
@@ -9160,9 +9158,9 @@ vg_ecdsa_p256_verify:
 	add x16, x16, x19
 	ldrb w3, [x16, #2113]
 	lsr x3, x3, #7
-	cbnz x3, 223f
-	b 224f
-223:
+	cbnz x3, 222f
+	b 223f
+222:
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #160]
 	ldr x9, [x0, #168]
@@ -9193,7 +9191,7 @@ vg_ecdsa_p256_verify:
 	str x9, [x0, #744]
 	str x10, [x0, #752]
 	str x11, [x0, #760]
-224:
+223:
 	bl {vg_p256_verify_mixed_add}
 	ldr x1, [x0, #608]
 	str x1, [x0, #512]
@@ -9219,8 +9217,8 @@ vg_ecdsa_p256_verify:
 	str x1, [x0, #592]
 	ldr x1, [x0, #696]
 	str x1, [x0, #600]
-222:
-	cbnz x19, 220b
+221:
+	cbnz x19, 219b
 	movz x7, #0, lsl #0
 	ldr x4, [x0, #576]
 	ldr x5, [x0, #584]

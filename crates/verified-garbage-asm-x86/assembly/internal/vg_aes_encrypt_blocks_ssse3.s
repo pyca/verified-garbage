@@ -148,7 +148,7 @@ vg_aes_encrypt_blocks_ssse3:
 	mov ebp, DWORD PTR [esp+16]
 	test ebp, ebp
 	je 21f
-23:
+22:
 	movdqu xmm0, XMMWORD PTR [esi]
 	movdqa xmm1, xmm0
 	psrld xmm1, 4
@@ -165,7 +165,7 @@ vg_aes_encrypt_blocks_ssse3:
 	add ebx, 240
 	mov ecx, DWORD PTR [esp+8]
 	sub ecx, 1
-24:
+23:
 	movdqa xmm1, xmm0
 	psrld xmm1, 4
 	pand xmm1, xmm7
@@ -211,7 +211,7 @@ vg_aes_encrypt_blocks_ssse3:
 	pxor xmm0, xmm3
 	add ebx, 16
 	sub ecx, 1
-	jne 24b
+	jne 23b
 	movdqa xmm1, xmm0
 	psrld xmm1, 4
 	pand xmm1, xmm7
@@ -243,10 +243,8 @@ vg_aes_encrypt_blocks_ssse3:
 	movdqu XMMWORD PTR [esi], xmm0
 	add esi, 16
 	sub ebp, 1
-	jne 23b
-	jmp 22f
+	jne 22b
 21:
-22:
 	mov ebx, DWORD PTR [edi+464]
 	mov esi, DWORD PTR [edi+468]
 	mov ebp, DWORD PTR [edi+472]

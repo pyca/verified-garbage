@@ -38,7 +38,7 @@ vg_sm4_ctr_core:
 	call {vg_sm4_table_encrypt}
 	test r8, r8
 	je 20f
-22:
+21:
 	mov rax, QWORD PTR [r9+3184]
 	mov rbx, QWORD PTR [r9+3192]
 	mov rcx, rax
@@ -176,16 +176,16 @@ vg_sm4_ctr_core:
 	call {vg_sm4_crypt_prepared}
 	mov rcx, 16
 	cmp r8, 16
-	jb 23f
-	jmp 24f
-23:
+	jb 22f
+	jmp 23f
+22:
 	mov rcx, r8
-24:
+23:
 	mov rax, r9
 	add rax, 768
 	mov rbx, rdx
 	mov r10, rcx
-25:
+24:
 	mov rbp, QWORD PTR [rax]
 	xor rbp, QWORD PTR [rbx]
 	mov QWORD PTR [rbx], rbp
@@ -195,13 +195,11 @@ vg_sm4_ctr_core:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 25b
+	jne 24b
 	mov rdx, rbx
 	sub r8, r10
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r9+3136]
 	mov rbp, QWORD PTR [r9+3144]
 	mov r12, QWORD PTR [r9+3152]

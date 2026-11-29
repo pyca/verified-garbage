@@ -347,7 +347,7 @@ vg_chacha20_apply:
 	addi t2, s5, 128
 	sub t2, t2, t3
 	beqz a2, 24f
-26:
+25:
 	lbu t3, 0(s6)
 	lbu t4, 0(t2)
 	xor t3, t3, t4
@@ -356,13 +356,11 @@ vg_chacha20_apply:
 	addi t2, t2, 1
 	addi a2, a2, -1
 	addi s7, s7, -1
-	bnez a2, 26b
-	j 25f
+	bnez a2, 25b
 24:
-25:
 	srli a2, s7, 6
 	slli a2, a2, 6
-	beqz a2, 27f
+	beqz a2, 26f
 	lbu t1, 0(s5)
 	sb t1, 192(s5)
 	lbu t1, 1(s5)
@@ -517,10 +515,8 @@ vg_chacha20_apply:
 	sub s7, s7, a2
 	addi a4, a1, 0
 	call {vg_chacha20_xor}
-	j 28f
-27:
-28:
-	beqz s7, 29f
+26:
+	beqz s7, 27f
 	addi a0, s5, 0
 	addi a1, s5, 64
 	call {vg_chacha20_block}
@@ -544,8 +540,8 @@ vg_chacha20_apply:
 	sb t3, 51(s5)
 	addi t2, s5, 64
 	addi a2, s7, 0
-	beqz a2, 211f
-213:
+	beqz a2, 28f
+29:
 	lbu t3, 0(s6)
 	lbu t4, 0(t2)
 	xor t3, t3, t4
@@ -554,13 +550,9 @@ vg_chacha20_apply:
 	addi t2, t2, 1
 	addi a2, a2, -1
 	addi s7, s7, -1
-	bnez a2, 213b
-	j 212f
-211:
-212:
-	j 210f
-29:
-210:
+	bnez a2, 29b
+28:
+27:
 	sb s8, 128(s5)
 	srli t1, s8, 8
 	sb t1, 129(s5)

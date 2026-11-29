@@ -58,7 +58,7 @@ mov r0, r4
 mov r1, r11
 add r2, r8, #72
 bl {vg_camellia_ecb_encrypt_keys}
-22:
+21:
 ldr r9, [r8, #40]
 ldr r10, [r6, #0]
 eor r9, r9, r10
@@ -93,10 +93,8 @@ ldr r9, [r8, #52]
 str r9, [r6, #12]
 add r6, r6, #16
 subs r7, r7, #1
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 ldr r9, [r8, #40]
 str r9, [r5, #0]
 ldr r9, [r8, #44]
@@ -119,7 +117,7 @@ sub sp, sp, #2832
 add r12, sp, #0
 mov r2, #0
 mov r3, #88
-23:
+22:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -130,7 +128,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 23b
+bne 22b
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -202,7 +200,7 @@ sub sp, sp, #128
 lsr r9, r7, #3
 cmp r9, #0
 beq 20f
-22:
+21:
 add r12, sp, #0
 ldr r9, [r6, #0]
 str r9, [r12, #0]
@@ -422,14 +420,12 @@ add r6, r6, #128
 sub r7, r7, #8
 lsr r9, r7, #3
 cmp r9, #0
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 lsr r9, r7, #2
 cmp r9, #0
-beq 23f
-25:
+beq 22f
+23:
 add r12, sp, #0
 ldr r9, [r6, #0]
 str r9, [r12, #0]
@@ -553,14 +549,12 @@ add r6, r6, #64
 sub r7, r7, #4
 lsr r9, r7, #2
 cmp r9, #0
-bne 25b
-b 24f
-23:
-24:
+bne 23b
+22:
 lsr r9, r7, #1
 cmp r9, #0
-beq 26f
-28:
+beq 24f
+25:
 add r12, sp, #0
 ldr r9, [r6, #0]
 str r9, [r12, #0]
@@ -636,10 +630,8 @@ add r6, r6, #32
 sub r7, r7, #2
 lsr r9, r7, #1
 cmp r9, #0
-bne 28b
-b 27f
-26:
-27:
+bne 25b
+24:
 add r12, sp, #0
 mov r2, #0
 str r2, [r12, #0]
@@ -676,8 +668,8 @@ str r2, [r12, #120]
 str r2, [r12, #124]
 add sp, sp, #128
 cmp r7, #0
-beq 29f
-211:
+beq 26f
+27:
 ldr r9, [r6, #0]
 str r9, [r8, #56]
 ldr r9, [r6, #4]
@@ -717,10 +709,8 @@ ldr r9, [r8, #68]
 str r9, [r8, #52]
 add r6, r6, #16
 subs r7, r7, #1
-bne 211b
-b 210f
-29:
-210:
+bne 27b
+26:
 ldr r9, [r8, #40]
 str r9, [r5, #0]
 ldr r9, [r8, #44]
@@ -743,7 +733,7 @@ sub sp, sp, #3040
 add r12, sp, #0
 mov r2, #0
 mov r3, #95
-212:
+28:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -754,7 +744,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 212b
+bne 28b
 add sp, sp, #3040
 mov r0, #0
 mov r1, #0

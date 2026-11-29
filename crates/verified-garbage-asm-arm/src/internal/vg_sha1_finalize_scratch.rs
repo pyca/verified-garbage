@@ -43,19 +43,17 @@ mov r9, #56
 mov r12, #0
 subs r9, r9, r7
 beq 23f
-25:
+24:
 add r1, r0, r7
 strb r12, [r1, #20]
 add r7, r7, #1
 subs r9, r9, #1
-bne 25b
-b 24f
+bne 24b
 23:
-24:
 cmp r8, #0
-beq 26f
-b 27f
-26:
+beq 25f
+b 26f
+25:
 lsl r9, r5, #3
 orr r9, r9, r4, lsr #29
 rev r9, r9
@@ -63,7 +61,7 @@ str r9, [r0, #76]
 lsl r9, r4, #3
 rev r9, r9
 str r9, [r0, #80]
-27:
+26:
 add r1, r0, #20
 mov r2, #1
 bl {vg_sha1_compress}

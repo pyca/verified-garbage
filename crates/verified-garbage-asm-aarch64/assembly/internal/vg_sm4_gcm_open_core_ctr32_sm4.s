@@ -54,19 +54,17 @@ vg_sm4_gcm_open_core_ctr32_sm4:
 	add x11, x19, #0
 	add x13, x28, #0
 	cbz x13, 24f
-26:
+25:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 26b
-	b 25f
+	cbnz x13, 25b
 24:
-25:
 23:
 	sub x9, x24, #12
-	cbz x9, 27f
+	cbz x9, 26f
 	movz x9, #0, lsl #0
 	str x9, [x20, #0]
 	str x9, [x20, #8]
@@ -87,62 +85,54 @@ vg_sm4_gcm_open_core_ctr32_sm4:
 	str x9, [x19, #104]
 	add x11, x19, #96
 	add x13, x25, #0
-	cbz x13, 29f
+	cbz x13, 28f
 	lsr x14, x13, #2
-	cbz x14, 211f
+	cbz x14, 29f
 	lsr x14, x13, #3
-	cbz x14, 213f
-215:
+	cbz x14, 211f
+212:
 	ldr x14, [x12, #0]
 	str x14, [x11, #0]
 	add x12, x12, #8
 	add x11, x11, #8
 	sub x13, x13, #8
 	lsr x14, x13, #3
-	cbnz x14, 215b
-	b 214f
-213:
-214:
+	cbnz x14, 212b
+211:
 	lsr x14, x13, #2
-	cbz x14, 216f
+	cbz x14, 213f
 	ldr w14, [x12, #0]
 	str w14, [x11, #0]
 	add x12, x12, #4
 	add x11, x11, #4
 	sub x13, x13, #4
-	b 217f
-216:
-217:
-	cbz x13, 218f
-220:
+213:
+	cbz x13, 214f
+215:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 220b
-	b 219f
-218:
-219:
-	b 212f
-211:
-221:
-	ldrb w14, [x12, #0]
-	strb w14, [x11, #0]
-	add x12, x12, #1
-	add x11, x11, #1
-	sub x13, x13, #1
-	cbnz x13, 221b
-212:
+	cbnz x13, 215b
+214:
 	b 210f
 29:
+216:
+	ldrb w14, [x12, #0]
+	strb w14, [x11, #0]
+	add x12, x12, #1
+	add x11, x11, #1
+	sub x13, x13, #1
+	cbnz x13, 216b
 210:
-	cbz x25, 222f
+28:
+	cbz x25, 217f
 	movz x3, #1, lsl #0
-	b 223f
-222:
+	b 218f
+217:
 	movz x3, #0, lsl #0
-223:
+218:
 	add x0, x21, #240
 	add x1, x20, #0
 	add x4, x19, #512
@@ -162,8 +152,8 @@ vg_sm4_gcm_open_core_ctr32_sm4:
 	add x2, x19, #96
 	umov x16, v8.d[0]
 	blr x16
-	b 28f
-27:
+	b 27f
+26:
 	ldr w9, [x23, #0]
 	ldr w10, [x23, #4]
 	ldr w11, [x23, #8]
@@ -172,7 +162,7 @@ vg_sm4_gcm_open_core_ctr32_sm4:
 	str w10, [x20, #4]
 	str w11, [x20, #8]
 	str w12, [x20, #12]
-28:
+27:
 	ldr w9, [x20, #0]
 	ldr w10, [x20, #4]
 	ldr w11, [x20, #8]
@@ -203,134 +193,116 @@ vg_sm4_gcm_open_core_ctr32_sm4:
 	add x11, x20, #32
 	add x12, x23, #0
 	add x13, x24, #0
-	cbz x13, 224f
+	cbz x13, 219f
 	lsr x14, x13, #2
-	cbz x14, 226f
+	cbz x14, 220f
 	lsr x14, x13, #3
-	cbz x14, 228f
-230:
+	cbz x14, 222f
+223:
 	ldr x14, [x12, #0]
 	str x14, [x11, #0]
 	add x12, x12, #8
 	add x11, x11, #8
 	sub x13, x13, #8
 	lsr x14, x13, #3
-	cbnz x14, 230b
-	b 229f
-228:
-229:
+	cbnz x14, 223b
+222:
 	lsr x14, x13, #2
-	cbz x14, 231f
+	cbz x14, 224f
 	ldr w14, [x12, #0]
 	str w14, [x11, #0]
 	add x12, x12, #4
 	add x11, x11, #4
 	sub x13, x13, #4
-	b 232f
-231:
-232:
-	cbz x13, 233f
-235:
-	ldrb w14, [x12, #0]
-	strb w14, [x11, #0]
-	add x12, x12, #1
-	add x11, x11, #1
-	sub x13, x13, #1
-	cbnz x13, 235b
-	b 234f
-233:
-234:
-	b 227f
-226:
-236:
-	ldrb w14, [x12, #0]
-	strb w14, [x11, #0]
-	add x12, x12, #1
-	add x11, x11, #1
-	sub x13, x13, #1
-	cbnz x13, 236b
-227:
-	b 225f
 224:
+	cbz x13, 225f
+226:
+	ldrb w14, [x12, #0]
+	strb w14, [x11, #0]
+	add x12, x12, #1
+	add x11, x11, #1
+	sub x13, x13, #1
+	cbnz x13, 226b
 225:
+	b 221f
+220:
+227:
+	ldrb w14, [x12, #0]
+	strb w14, [x11, #0]
+	add x12, x12, #1
+	add x11, x11, #1
+	sub x13, x13, #1
+	cbnz x13, 227b
+221:
+219:
 	ldr x9, [x19, #224]
 	movz x10, #15, lsl #0
 	and x25, x9, x10
 	ldr x26, [x19, #240]
 	movz x27, #0, lsl #0
 	ldr x28, [x19, #232]
-	cbz x26, 237f
-	cbz x27, 239f
+	cbz x26, 228f
+	cbz x27, 230f
 	movz x25, #0, lsl #0
-	b 240f
-239:
-240:
-	b 238f
-237:
+230:
+	b 229f
+228:
 	movz x25, #0, lsl #0
-238:
+229:
 	add x12, x20, #32
 	movz x9, #0, lsl #0
 	str x9, [x19, #96]
 	str x9, [x19, #104]
 	add x11, x19, #96
 	add x13, x25, #0
-	cbz x13, 241f
+	cbz x13, 231f
 	lsr x14, x13, #2
-	cbz x14, 243f
+	cbz x14, 232f
 	lsr x14, x13, #3
-	cbz x14, 245f
-247:
+	cbz x14, 234f
+235:
 	ldr x14, [x12, #0]
 	str x14, [x11, #0]
 	add x12, x12, #8
 	add x11, x11, #8
 	sub x13, x13, #8
 	lsr x14, x13, #3
-	cbnz x14, 247b
-	b 246f
-245:
-246:
+	cbnz x14, 235b
+234:
 	lsr x14, x13, #2
-	cbz x14, 248f
+	cbz x14, 236f
 	ldr w14, [x12, #0]
 	str w14, [x11, #0]
 	add x12, x12, #4
 	add x11, x11, #4
 	sub x13, x13, #4
-	b 249f
-248:
-249:
-	cbz x13, 250f
-252:
+236:
+	cbz x13, 237f
+238:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 252b
-	b 251f
-250:
-251:
-	b 244f
-243:
-253:
+	cbnz x13, 238b
+237:
+	b 233f
+232:
+239:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 253b
-244:
-	b 242f
-241:
-242:
-	cbz x25, 254f
+	cbnz x13, 239b
+233:
+231:
+	cbz x25, 240f
 	movz x3, #1, lsl #0
-	b 255f
-254:
+	b 241f
+240:
 	movz x3, #0, lsl #0
-255:
+241:
 	add x0, x21, #240
 	add x1, x20, #16
 	add x4, x19, #512
@@ -341,48 +313,46 @@ vg_sm4_gcm_open_core_ctr32_sm4:
 	and x25, x27, x9
 	add x23, x28, #0
 	add x24, x26, #0
-	cbz x26, 256f
+	cbz x26, 242f
 	movz x9, #16, lsl #0
 	sub x9, x9, x25
 	lsr x10, x24, #4
-	cbnz x10, 258f
+	cbnz x10, 243f
 	sub x11, x9, x24
 	lsr x11, x11, #63
-	cbz x11, 260f
+	cbz x11, 245f
 	add x10, x9, #0
-	b 261f
-260:
+	b 246f
+245:
 	add x10, x24, #0
-261:
-	b 259f
-258:
+246:
+	b 244f
+243:
 	add x10, x9, #0
-259:
+244:
 	add x11, x20, x25
 	add x11, x11, #32
 	add x12, x23, #0
 	add x13, x10, #0
-	cbz x13, 262f
-264:
+	cbz x13, 247f
+248:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 264b
-	b 263f
-262:
-263:
+	cbnz x13, 248b
+247:
 	add x23, x23, x10
 	sub x24, x24, x10
 	add x9, x25, x10
 	sub x9, x9, #16
-	cbz x9, 265f
+	cbz x9, 249f
 	movz x3, #0, lsl #0
-	b 266f
-265:
+	b 250f
+249:
 	movz x3, #1, lsl #0
-266:
+250:
 	add x0, x21, #240
 	add x1, x20, #16
 	add x4, x19, #512
@@ -402,131 +372,113 @@ vg_sm4_gcm_open_core_ctr32_sm4:
 	add x11, x20, #32
 	add x12, x23, #0
 	add x13, x24, #0
-	cbz x13, 267f
+	cbz x13, 251f
 	lsr x14, x13, #2
-	cbz x14, 269f
+	cbz x14, 252f
 	lsr x14, x13, #3
-	cbz x14, 271f
-273:
+	cbz x14, 254f
+255:
 	ldr x14, [x12, #0]
 	str x14, [x11, #0]
 	add x12, x12, #8
 	add x11, x11, #8
 	sub x13, x13, #8
 	lsr x14, x13, #3
-	cbnz x14, 273b
-	b 272f
-271:
-272:
+	cbnz x14, 255b
+254:
 	lsr x14, x13, #2
-	cbz x14, 274f
+	cbz x14, 256f
 	ldr w14, [x12, #0]
 	str w14, [x11, #0]
 	add x12, x12, #4
 	add x11, x11, #4
 	sub x13, x13, #4
-	b 275f
-274:
-275:
-	cbz x13, 276f
-278:
-	ldrb w14, [x12, #0]
-	strb w14, [x11, #0]
-	add x12, x12, #1
-	add x11, x11, #1
-	sub x13, x13, #1
-	cbnz x13, 278b
-	b 277f
-276:
-277:
-	b 270f
-269:
-279:
-	ldrb w14, [x12, #0]
-	strb w14, [x11, #0]
-	add x12, x12, #1
-	add x11, x11, #1
-	sub x13, x13, #1
-	cbnz x13, 279b
-270:
-	b 268f
-267:
-268:
-	b 257f
 256:
+	cbz x13, 257f
+258:
+	ldrb w14, [x12, #0]
+	strb w14, [x11, #0]
+	add x12, x12, #1
+	add x11, x11, #1
+	sub x13, x13, #1
+	cbnz x13, 258b
 257:
+	b 253f
+252:
+259:
+	ldrb w14, [x12, #0]
+	strb w14, [x11, #0]
+	add x12, x12, #1
+	add x11, x11, #1
+	sub x13, x13, #1
+	cbnz x13, 259b
+253:
+251:
+242:
 	ldr x26, [x19, #224]
 	ldr x27, [x19, #240]
-	cbz x27, 280f
+	cbz x27, 260f
 	movz x9, #15, lsl #0
 	and x25, x27, x9
-	b 281f
-280:
+	b 261f
+260:
 	movz x9, #15, lsl #0
 	and x25, x26, x9
-281:
+261:
 	add x12, x20, #32
 	movz x9, #0, lsl #0
 	str x9, [x19, #96]
 	str x9, [x19, #104]
 	add x11, x19, #96
 	add x13, x25, #0
-	cbz x13, 282f
+	cbz x13, 262f
 	lsr x14, x13, #2
-	cbz x14, 284f
+	cbz x14, 263f
 	lsr x14, x13, #3
-	cbz x14, 286f
-288:
+	cbz x14, 265f
+266:
 	ldr x14, [x12, #0]
 	str x14, [x11, #0]
 	add x12, x12, #8
 	add x11, x11, #8
 	sub x13, x13, #8
 	lsr x14, x13, #3
-	cbnz x14, 288b
-	b 287f
-286:
-287:
+	cbnz x14, 266b
+265:
 	lsr x14, x13, #2
-	cbz x14, 289f
+	cbz x14, 267f
 	ldr w14, [x12, #0]
 	str w14, [x11, #0]
 	add x12, x12, #4
 	add x11, x11, #4
 	sub x13, x13, #4
-	b 290f
-289:
-290:
-	cbz x13, 291f
-293:
+267:
+	cbz x13, 268f
+269:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 293b
-	b 292f
-291:
-292:
-	b 285f
-284:
-294:
+	cbnz x13, 269b
+268:
+	b 264f
+263:
+270:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 294b
-285:
-	b 283f
-282:
-283:
-	cbz x25, 295f
+	cbnz x13, 270b
+264:
+262:
+	cbz x25, 271f
 	movz x3, #1, lsl #0
-	b 296f
-295:
+	b 272f
+271:
 	movz x3, #0, lsl #0
-296:
+272:
 	add x0, x21, #240
 	add x1, x20, #16
 	add x4, x19, #512
@@ -557,7 +509,7 @@ vg_sm4_gcm_open_core_ctr32_sm4:
 	bl {vg_sm4_ctr32_sm4}
 	ldr x28, [x19, #248]
 	lsr x9, x28, #4
-	cbz x9, 297f
+	cbz x9, 273f
 	ldr x9, [x19, #112]
 	ldr x10, [x19, #0]
 	eor x9, x9, x10
@@ -569,8 +521,8 @@ vg_sm4_gcm_open_core_ctr32_sm4:
 	sub x12, x11, #1
 	adds x9, x9, x12
 	adcs x10, x11, x11
-	b 298f
-297:
+	b 274f
+273:
 	movz x9, #0, lsl #0
 	str x9, [x19, #256]
 	str x9, [x19, #264]
@@ -579,31 +531,27 @@ vg_sm4_gcm_open_core_ctr32_sm4:
 	add x11, x19, #272
 	add x12, x19, #0
 	add x13, x28, #0
-	cbz x13, 299f
-2101:
+	cbz x13, 275f
+276:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 2101b
-	b 2100f
-299:
-2100:
+	cbnz x13, 276b
+275:
 	add x11, x19, #256
 	add x12, x19, #112
 	add x13, x28, #0
-	cbz x13, 2102f
-2104:
+	cbz x13, 277f
+278:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 2104b
-	b 2103f
-2102:
-2103:
+	cbnz x13, 278b
+277:
 	ldr x9, [x19, #256]
 	ldr x10, [x19, #272]
 	eor x9, x9, x10
@@ -615,10 +563,10 @@ vg_sm4_gcm_open_core_ctr32_sm4:
 	sub x12, x11, #1
 	adds x9, x9, x12
 	adcs x10, x11, x11
-298:
+274:
 	movz x27, #1, lsl #0
 	sub x27, x27, x10
-	cbz x27, 2105f
+	cbz x27, 279f
 	ldr x23, [x19, #232]
 	ldr x24, [x19, #240]
 	movz x25, #0, lsl #0
@@ -630,15 +578,15 @@ vg_sm4_gcm_open_core_ctr32_sm4:
 	add x23, x23, x9
 	sub x24, x24, x9
 	bl {vg_sm4_ctr32_sm4}
-	cbz x24, 2107f
+	cbz x24, 280f
 	movz x3, #1, lsl #0
 	movz x9, #0, lsl #0
 	str x9, [x20, #64]
 	str x9, [x20, #72]
-	b 2108f
-2107:
+	b 281f
+280:
 	movz x3, #0, lsl #0
-2108:
+281:
 	add x0, x21, #0
 	add x1, x20, #48
 	add x2, x20, #64
@@ -646,12 +594,12 @@ vg_sm4_gcm_open_core_ctr32_sm4:
 	add x11, x20, #64
 	add x12, x23, #0
 	add x13, x24, #0
-	cbz x13, 2109f
+	cbz x13, 282f
 	lsr x14, x13, #2
-	cbz x14, 2111f
+	cbz x14, 283f
 	lsr x14, x13, #3
-	cbz x14, 2113f
-2115:
+	cbz x14, 285f
+286:
 	ldr x14, [x12, #0]
 	ldr x15, [x11, #0]
 	eor x14, x14, x15
@@ -660,12 +608,10 @@ vg_sm4_gcm_open_core_ctr32_sm4:
 	add x11, x11, #8
 	sub x13, x13, #8
 	lsr x14, x13, #3
-	cbnz x14, 2115b
-	b 2114f
-2113:
-2114:
+	cbnz x14, 286b
+285:
 	lsr x14, x13, #2
-	cbz x14, 2116f
+	cbz x14, 287f
 	ldr w14, [x12, #0]
 	ldr w15, [x11, #0]
 	eor w14, w14, w15
@@ -673,11 +619,9 @@ vg_sm4_gcm_open_core_ctr32_sm4:
 	add x12, x12, #4
 	add x11, x11, #4
 	sub x13, x13, #4
-	b 2117f
-2116:
-2117:
-	cbz x13, 2118f
-2120:
+287:
+	cbz x13, 288f
+289:
 	ldrb w14, [x12, #0]
 	ldrb w15, [x11, #0]
 	eor w14, w14, w15
@@ -685,13 +629,11 @@ vg_sm4_gcm_open_core_ctr32_sm4:
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 2120b
-	b 2119f
-2118:
-2119:
-	b 2112f
-2111:
-2121:
+	cbnz x13, 289b
+288:
+	b 284f
+283:
+290:
 	ldrb w14, [x12, #0]
 	ldrb w15, [x11, #0]
 	eor w14, w14, w15
@@ -699,14 +641,10 @@ vg_sm4_gcm_open_core_ctr32_sm4:
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 2121b
-2112:
-	b 2110f
-2109:
-2110:
-	b 2106f
-2105:
-2106:
+	cbnz x13, 290b
+284:
+282:
+279:
 	add x0, x27, #0
 	b 21f
 20:

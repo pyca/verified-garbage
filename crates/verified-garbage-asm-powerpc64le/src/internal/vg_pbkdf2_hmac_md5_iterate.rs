@@ -13,16 +13,14 @@ pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_md5_iterate() {
     core::arch::naked_asm!(
         r#".base64 "pgIIfMYHpXgiAKV4QABH+0gAZ/tQAIf7WACn+2AAx/toAOf7cAAH+HgARzsAAGc7iACHOwAAxjsAAOU7AAAEgQAAHJEEAASBBAAckQgABIEIAByRDAAEgQwAHJGAAAA5EAAckQAAADkUAByRGAAckRwAHJEgAByRJAAckSgAHJEsAByRMAAckTQAHJFQAKA7FOodfRRCCH0UQgh9SAAa+QAAozsAAD8o"
 beq %cr0, 20f
-22:
+21:
 .base64 "AAAdgQAAGpEEAB2BBAAakQgAHYEIABqRDAAdgQwAGpEAAJw4AAB6OAEAoDgAANs4"
 bl {vg_md5_compress}
 .base64 "AAAagQAAHJEEABqBBAAckQgAGoEIAByRDAAagQwAHJFQAB2BAAAakVQAHYEEABqRWAAdgQgAGpFcAB2BDAAakQAAnDgAAHo4AQCgOAAA2zg="
 bl {vg_md5_compress}
 .base64 "AAAagQAAHJEEABqBBAAckQgAGoEIAByRDAAagQwAHJEAAByBAAA+gXhKCH0AAB6RBAAcgQQAPoF4Sgh9BAAekQgAHIEIAD6BeEoIfQgAHpEMAByBDAA+gXhKCH0MAB6R////OwAAPyg="
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "cAAb6EAAW+tQAJvrWAC762AA2+toAPvrSAB766YDCHwgAIBO""#,
         vg_md5_compress = sym crate::md5::vg_md5_compress::vg_md5_compress,
     )

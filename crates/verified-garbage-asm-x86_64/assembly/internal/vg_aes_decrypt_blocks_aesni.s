@@ -41,19 +41,15 @@ vg_aes_decrypt_blocks_aesni:
 	aesimc xmm8, xmm8
 	movdqu XMMWORD PTR [r8+176], xmm8
 	cmp rsi, 12
-	je 22f
+	je 21f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesimc xmm8, xmm8
 	movdqu XMMWORD PTR [r8+192], xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesimc xmm8, xmm8
 	movdqu XMMWORD PTR [r8+208], xmm8
-	jmp 23f
-22:
-23:
-	jmp 21f
-20:
 21:
+20:
 	mov r10, rsi
 	add r10, r10
 	add r10, r10
@@ -61,8 +57,8 @@ vg_aes_decrypt_blocks_aesni:
 	add r10, r10
 	add r10, rdi
 	cmp rcx, 8
-	jb 24f
-26:
+	jb 22f
+23:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+16]
 	movdqu xmm2, XMMWORD PTR [rdx+32]
@@ -81,9 +77,9 @@ vg_aes_decrypt_blocks_aesni:
 	pxor xmm6, xmm8
 	pxor xmm7, xmm8
 	cmp rsi, 10
-	je 27f
+	je 24f
 	cmp rsi, 12
-	je 29f
+	je 25f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -102,9 +98,7 @@ vg_aes_decrypt_blocks_aesni:
 	aesdec xmm5, xmm8
 	aesdec xmm6, xmm8
 	aesdec xmm7, xmm8
-	jmp 210f
-29:
-210:
+25:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -123,9 +117,7 @@ vg_aes_decrypt_blocks_aesni:
 	aesdec xmm5, xmm8
 	aesdec xmm6, xmm8
 	aesdec xmm7, xmm8
-	jmp 28f
-27:
-28:
+24:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	aesdec xmm1, xmm8
@@ -227,34 +219,28 @@ vg_aes_decrypt_blocks_aesni:
 	add rdx, 128
 	sub rcx, 8
 	cmp rcx, 8
-	jae 26b
-	jmp 25f
-24:
-25:
+	jae 23b
+22:
 	test rcx, rcx
-	je 211f
-213:
+	je 26f
+27:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm8, XMMWORD PTR [r10]
 	pxor xmm0, xmm8
 	cmp rsi, 10
-	je 214f
+	je 28f
 	cmp rsi, 12
-	je 216f
+	je 29f
 	movdqu xmm8, XMMWORD PTR [r8+208]
 	aesdec xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [r8+192]
 	aesdec xmm0, xmm8
-	jmp 217f
-216:
-217:
+29:
 	movdqu xmm8, XMMWORD PTR [r8+176]
 	aesdec xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [r8+160]
 	aesdec xmm0, xmm8
-	jmp 215f
-214:
-215:
+28:
 	movdqu xmm8, XMMWORD PTR [r8+144]
 	aesdec xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [r8+128]
@@ -278,9 +264,7 @@ vg_aes_decrypt_blocks_aesni:
 	movdqu XMMWORD PTR [rdx], xmm0
 	add rdx, 16
 	sub rcx, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 27b
+26:
 	ret
 	.p2align 6

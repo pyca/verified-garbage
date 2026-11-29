@@ -58,7 +58,7 @@ vg_seed_cfb128_encrypt:
 	ldr x6, [x25, #8]
 	str x6, [x5, #984]
 	cbz x24, 20f
-22:
+21:
 	add x19, x30, #0
 	bl {vg_seed_serial_encrypt}
 	add x30, x19, #0
@@ -76,10 +76,8 @@ vg_seed_cfb128_encrypt:
 	str x6, [x5, #984]
 	add x23, x23, #16
 	sub x24, x24, #1
-	cbnz x24, 22b
-	b 21f
+	cbnz x24, 21b
 20:
-21:
 	ldr x6, [x5, #976]
 	str x6, [x25, #0]
 	ldr x6, [x5, #984]
@@ -237,9 +235,7 @@ vg_seed_cfb128_decrypt:
 	str x6, [x1, #0]
 	ldr x6, [x7, #8]
 	str x6, [x1, #8]
-	b 23f
 22:
-23:
 	add x23, x2, #0
 	add x24, x3, #0
 	ldr x6, [x0, #0]
@@ -274,15 +270,15 @@ vg_seed_cfb128_decrypt:
 	str x6, [x5, #1344]
 	ldr x6, [x0, #120]
 	str x6, [x5, #1352]
-	cbz x24, 24f
-26:
+	cbz x24, 23f
+24:
 	lsr x13, x24, #4
-	cbnz x13, 27f
+	cbnz x13, 25f
 	add x16, x24, #0
-	b 28f
-27:
+	b 26f
+25:
 	movz x16, #16, lsl #0
-28:
+26:
 	ldr x8, [x5, #1440]
 	str x8, [x5, #976]
 	ldr x8, [x5, #1448]
@@ -291,8 +287,8 @@ vg_seed_cfb128_decrypt:
 	add x14, x14, #16
 	add x15, x23, #0
 	sub x17, x16, #1
-	cbz x17, 29f
-211:
+	cbz x17, 27f
+28:
 	ldr x8, [x15, #0]
 	str x8, [x14, #0]
 	ldr x8, [x15, #8]
@@ -300,10 +296,8 @@ vg_seed_cfb128_decrypt:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 211b
-	b 210f
-29:
-210:
+	cbnz x17, 28b
+27:
 	ldr x8, [x15, #0]
 	str x8, [x5, #1440]
 	ldr x8, [x15, #8]
@@ -322,17 +316,17 @@ vg_seed_cfb128_decrypt:
 	umov x23, v29.d[0]
 	umov x24, v30.d[0]
 	lsr x13, x24, #4
-	cbnz x13, 212f
+	cbnz x13, 29f
 	add x16, x24, #0
-	b 213f
-212:
+	b 210f
+29:
 	movz x16, #16, lsl #0
-213:
+210:
 	add x14, x5, #0
 	add x14, x14, #976
 	add x15, x23, #0
 	add x17, x16, #0
-214:
+211:
 	ldr x8, [x14, #0]
 	ldr x9, [x15, #0]
 	eor x8, x8, x9
@@ -344,13 +338,11 @@ vg_seed_cfb128_decrypt:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 214b
+	cbnz x17, 211b
 	add x23, x15, #0
 	sub x24, x24, x16
-	cbnz x24, 26b
-	b 25f
-24:
-25:
+	cbnz x24, 24b
+23:
 	ldr x19, [x5, #1360]
 	ldr x20, [x5, #1368]
 	ldr x21, [x5, #1376]
@@ -413,8 +405,8 @@ vg_seed_cfb128_decrypt:
 	str x6, [x5, #976]
 	ldr x6, [x25, #8]
 	str x6, [x5, #984]
-	cbz x24, 215f
-217:
+	cbz x24, 212f
+213:
 	add x19, x30, #0
 	bl {vg_seed_serial_encrypt}
 	add x30, x19, #0
@@ -436,10 +428,8 @@ vg_seed_cfb128_decrypt:
 	str x6, [x5, #984]
 	add x23, x23, #16
 	sub x24, x24, #1
-	cbnz x24, 217b
-	b 216f
-215:
-216:
+	cbnz x24, 213b
+212:
 	ldr x6, [x5, #976]
 	str x6, [x25, #0]
 	ldr x6, [x5, #984]
@@ -627,12 +617,12 @@ vg_seed_cfb128_encrypt_final:
 	ldr x6, [x25, #8]
 	str x6, [x5, #984]
 	cbz x24, 20f
-22:
+21:
 	add x19, x30, #0
 	bl {vg_seed_serial_encrypt}
 	add x30, x19, #0
 	lsr x8, x24, #4
-	cbz x8, 23f
+	cbz x8, 22f
 	ldr x6, [x23, #0]
 	ldr x7, [x5, #976]
 	eor x6, x6, x7
@@ -647,10 +637,10 @@ vg_seed_cfb128_encrypt_final:
 	str x6, [x5, #984]
 	add x23, x23, #16
 	sub x24, x24, #16
-	b 24f
-23:
+	b 23f
+22:
 	add x9, x5, #976
-25:
+24:
 	ldrb w6, [x9, #0]
 	ldrb w7, [x23, #0]
 	eor x7, x7, x6
@@ -658,12 +648,10 @@ vg_seed_cfb128_encrypt_final:
 	add x9, x9, #1
 	add x23, x23, #1
 	sub x24, x24, #1
-	cbnz x24, 25b
-24:
-	cbnz x24, 22b
-	b 21f
+	cbnz x24, 24b
+23:
+	cbnz x24, 21b
 20:
-21:
 	ldr x6, [x5, #976]
 	str x6, [x25, #0]
 	ldr x6, [x5, #984]
@@ -845,12 +833,12 @@ vg_seed_cfb128_decrypt_final:
 	ldr x6, [x25, #8]
 	str x6, [x5, #984]
 	cbz x24, 20f
-22:
+21:
 	add x19, x30, #0
 	bl {vg_seed_serial_encrypt}
 	add x30, x19, #0
 	lsr x8, x24, #4
-	cbz x8, 23f
+	cbz x8, 22f
 	ldr x6, [x23, #0]
 	ldr x7, [x5, #976]
 	eor x6, x6, x7
@@ -869,10 +857,10 @@ vg_seed_cfb128_decrypt_final:
 	str x6, [x5, #984]
 	add x23, x23, #16
 	sub x24, x24, #16
-	b 24f
-23:
+	b 23f
+22:
 	add x9, x5, #976
-25:
+24:
 	ldrb w6, [x9, #0]
 	ldrb w7, [x23, #0]
 	eor x7, x7, x6
@@ -880,12 +868,10 @@ vg_seed_cfb128_decrypt_final:
 	add x9, x9, #1
 	add x23, x23, #1
 	sub x24, x24, #1
-	cbnz x24, 25b
-24:
-	cbnz x24, 22b
-	b 21f
+	cbnz x24, 24b
+23:
+	cbnz x24, 21b
 20:
-21:
 	ldr x6, [x5, #976]
 	str x6, [x25, #0]
 	ldr x6, [x5, #984]

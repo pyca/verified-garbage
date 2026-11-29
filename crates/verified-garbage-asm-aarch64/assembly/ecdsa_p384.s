@@ -90,16 +90,14 @@ vg_ecdsa_p384_verify:
 	add x13, x5, #48
 	sub x13, x13, x2
 	cbz x2, 22f
-24:
+23:
 	ldrb w9, [x1, #0]
 	strb w9, [x13, #0]
 	add x1, x1, #1
 	add x13, x13, #1
 	sub x2, x2, #1
-	cbnz x2, 24b
-	b 23f
+	cbnz x2, 23b
 22:
-23:
 	b 21f
 20:
 	ldrb w9, [x1, #0]
@@ -698,7 +696,7 @@ vg_ecdsa_p384_verify:
 	str x1, [x0, #2176]
 	movz x19, #48, lsl #0
 	movz x5, #1, lsl #0
-25:
+24:
 	sub x19, x19, #1
 	add x16, x0, x19
 	ldrb w1, [x16, #1552]
@@ -727,7 +725,7 @@ vg_ecdsa_p384_verify:
 	lsr x2, x1, #7
 	and x2, x2, x5
 	strb w2, [x17, #2231]
-	cbnz x19, 25b
+	cbnz x19, 24b
 	ldr x5, [x8, #40]
 	rev x5, x5
 	str x5, [x0, #1504]
@@ -974,17 +972,17 @@ vg_ecdsa_p384_verify:
 	movz x15, #1, lsl #0
 	movz x19, #385, lsl #0
 	add x20, x0, #3152
-26:
+25:
 	and x1, x5, x15
-	cbnz x1, 27f
+	cbnz x1, 26f
 	movz x2, #0, lsl #0
-	b 28f
-27:
+	b 27f
+26:
 	and x2, x5, x12
 	and x3, x2, x13
 	lsl x3, x3, #1
 	sub x2, x2, x3
-28:
+27:
 	strb w2, [x20, #0]
 	lsr x3, x2, #8
 	strb w3, [x20, #1]
@@ -1006,7 +1004,7 @@ vg_ecdsa_p384_verify:
 	extr x10, x11, x10, #1
 	lsr x11, x11, #1
 	sub x19, x19, #1
-	cbnz x19, 26b
+	cbnz x19, 25b
 	ldr x5, [x0, #1744]
 	ldr x6, [x0, #1752]
 	ldr x7, [x0, #1760]
@@ -1020,17 +1018,17 @@ vg_ecdsa_p384_verify:
 	movz x15, #1, lsl #0
 	movz x19, #385, lsl #0
 	add x20, x0, #2704
-29:
+28:
 	and x1, x5, x15
-	cbnz x1, 210f
+	cbnz x1, 29f
 	movz x2, #0, lsl #0
-	b 211f
-210:
+	b 210f
+29:
 	and x2, x5, x12
 	and x3, x2, x13
 	lsl x3, x3, #1
 	sub x2, x2, x3
-211:
+210:
 	strb w2, [x20, #0]
 	add x20, x20, #1
 	lsr x3, x2, #63
@@ -1050,7 +1048,7 @@ vg_ecdsa_p384_verify:
 	extr x10, x11, x10, #1
 	lsr x11, x11, #1
 	sub x19, x19, #1
-	cbnz x19, 29b
+	cbnz x19, 28b
 	ldr x1, [x0, #1888]
 	str x1, [x0, #736]
 	ldr x1, [x0, #1896]
@@ -1742,7 +1740,7 @@ vg_ecdsa_p384_verify:
 	str x11, [x0, #856]
 	str x12, [x0, #864]
 	str x13, [x0, #872]
-212:
+211:
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #1024]
 	ldr x9, [x0, #1032]
@@ -2131,7 +2129,7 @@ vg_ecdsa_p384_verify:
 	str x4, [x20, #4376]
 	add x20, x20, #144
 	sub x19, x19, #1
-	cbnz x19, 212b
+	cbnz x19, 211b
 	ldr x1, [x0, #4336]
 	str x1, [x0, #1264]
 	ldr x1, [x0, #4344]
@@ -2610,7 +2608,7 @@ vg_ecdsa_p384_verify:
 	mov v31.d[1], x30
 	bl {vg_ecdsa_p384_verify_digits}
 	umov x30, v31.d[1]
-213:
+212:
 	sub x19, x19, #1
 	mov v31.d[1], x30
 	bl {vg_p384_window_double_rd}
@@ -2618,7 +2616,7 @@ vg_ecdsa_p384_verify:
 	mov v31.d[1], x30
 	bl {vg_ecdsa_p384_verify_digits}
 	umov x30, v31.d[1]
-	cbnz x19, 213b
+	cbnz x19, 212b
 	ldr x1, [x0, #736]
 	str x1, [x0, #1024]
 	ldr x1, [x0, #744]

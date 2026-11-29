@@ -128,9 +128,9 @@ vg_sha256_compress_sha2:
 	add v1.4s, v1.4s, v31.4s
 	add x1, x1, #64
 	sub x2, x2, #1
-	cbz x2, 22f
+	cbz x2, 21f
 	.p2align 6
-24:
+22:
 	mov v30.16b, v0.16b
 	mov v31.16b, v1.16b
 	ldr q4, [x1, #0]
@@ -235,14 +235,10 @@ vg_sha256_compress_sha2:
 	add v1.4s, v1.4s, v31.4s
 	add x1, x1, #64
 	sub x2, x2, #1
-	cbnz x2, 24b
-	b 23f
-22:
-23:
+	cbnz x2, 22b
+21:
 	str q0, [x0, #0]
 	str q1, [x0, #16]
-	b 21f
 20:
-21:
 	ret
 	.p2align 6

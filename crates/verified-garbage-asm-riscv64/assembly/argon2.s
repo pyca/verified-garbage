@@ -580,7 +580,7 @@ vg_argon2:
 	ld a1, 240(s3)
 	sub a1, a0, a1
 	beqz a1, 27f
-29:
+28:
 	lwu a0, 120(s3)
 	addi a1, zero, 1
 	xor a1, a0, a1
@@ -600,13 +600,13 @@ vg_argon2:
 	or a4, a4, a2
 	srli a3, a4, 63
 	and a5, a5, a3
-	bnez a5, 210f
+	bnez a5, 29f
 	ld a0, 208(s3)
 	srli a0, a0, 7
 	addi a0, a0, 1
 	ld a1, 216(s3)
 	sub a1, a0, a1
-	beqz a1, 212f
+	beqz a1, 211f
 	sd a0, 216(s3)
 	addi a0, zero, 0
 	sd a0, 1024(s4)
@@ -892,9 +892,7 @@ vg_argon2:
 	addi a3, s0, 1024
 	addi a3, a3, 1024
 	call {vg_argon2_compress}
-	j 213f
-212:
-213:
+211:
 	ld a0, 208(s3)
 	addi a1, zero, 127
 	and a0, a0, a1
@@ -904,18 +902,18 @@ vg_argon2:
 	sd a1, 256(s3)
 	lwu a1, 4(a0)
 	sd a1, 264(s3)
-	j 211f
-210:
+	j 210f
+29:
 	ld a0, 200(s3)
 	ld a2, 240(s3)
 	mul a0, a0, a2
 	ld a2, 208(s3)
 	add a1, a0, a2
-	beqz a1, 214f
-	j 215f
-214:
+	beqz a1, 212f
+	j 213f
+212:
 	ld a1, 224(s3)
-215:
+213:
 	addi a1, a1, -1
 	ld a0, 192(s3)
 	ld a2, 224(s3)
@@ -928,7 +926,7 @@ vg_argon2:
 	sd a1, 256(s3)
 	lwu a1, 4(a0)
 	sd a1, 264(s3)
-211:
+210:
 	ld a1, 264(s3)
 	lwu a2, 176(s3)
 	addi a3, zero, 0
@@ -1290,41 +1288,37 @@ vg_argon2:
 	ld a0, 184(s3)
 	ld a1, 200(s3)
 	or a0, a0, a1
-	beqz a0, 216f
-	j 217f
-216:
+	beqz a0, 214f
+	j 215f
+214:
 	ld a0, 192(s3)
 	sd a0, 272(s3)
-217:
+215:
 	addi a0, zero, 0
 	sd a0, 280(s3)
 	ld a1, 184(s3)
-	beqz a1, 218f
+	beqz a1, 216f
 	ld a1, 200(s3)
 	addi a1, a1, -3
-	beqz a1, 220f
+	beqz a1, 217f
 	ld a0, 200(s3)
 	addi a0, a0, 1
 	ld a2, 240(s3)
 	mul a0, a0, a2
 	sd a0, 280(s3)
-	j 221f
-220:
-221:
-	j 219f
-218:
-219:
+217:
+216:
 	ld a1, 184(s3)
-	beqz a1, 222f
+	beqz a1, 218f
 	ld a0, 224(s3)
 	ld a2, 240(s3)
 	sub a0, a0, a2
-	j 223f
-222:
+	j 219f
+218:
 	ld a0, 200(s3)
 	ld a2, 240(s3)
 	mul a0, a0, a2
-223:
+219:
 	ld a2, 208(s3)
 	add a1, a0, a2
 	addi a1, a1, -1
@@ -1388,11 +1382,11 @@ vg_argon2:
 	mul a0, a0, a2
 	ld a2, 208(s3)
 	add a1, a0, a2
-	beqz a1, 224f
-	j 225f
-224:
+	beqz a1, 220f
+	j 221f
+220:
 	ld a1, 224(s3)
-225:
+221:
 	addi a1, a1, -1
 	ld a0, 192(s3)
 	ld a2, 224(s3)
@@ -1409,7 +1403,7 @@ vg_argon2:
 	addi a1, s4, 0
 	ld a3, 288(s3)
 	ld a0, 184(s3)
-	beqz a0, 226f
+	beqz a0, 222f
 	ld a0, 0(a1)
 	ld a2, 0(a3)
 	xor a0, a0, a2
@@ -1922,8 +1916,8 @@ vg_argon2:
 	ld a2, 1016(a3)
 	xor a0, a0, a2
 	sd a0, 1016(a3)
-	j 227f
-226:
+	j 223f
+222:
 	ld a0, 0(a1)
 	sd a0, 0(a3)
 	ld a0, 8(a1)
@@ -2180,16 +2174,14 @@ vg_argon2:
 	sd a0, 1008(a3)
 	ld a0, 1016(a1)
 	sd a0, 1016(a3)
-227:
+223:
 	ld a0, 208(s3)
 	addi a0, a0, 1
 	sd a0, 208(s3)
 	ld a1, 240(s3)
 	sub a1, a0, a1
-	bnez a1, 29b
-	j 28f
+	bnez a1, 28b
 27:
-28:
 	ld a0, 192(s3)
 	addi a0, a0, 1
 	sd a0, 192(s3)
@@ -2339,7 +2331,7 @@ vg_argon2:
 	sd a0, 1016(a3)
 	addi a0, zero, 0
 	sd a0, 192(s3)
-228:
+224:
 	ld a0, 192(s3)
 	ld a1, 224(s3)
 	addi a1, a1, -1
@@ -2868,7 +2860,7 @@ vg_argon2:
 	sd a0, 192(s3)
 	lwu a1, 176(s3)
 	sub a1, a0, a1
-	bnez a1, 228b
+	bnez a1, 224b
 	ld a0, 360(s3)
 	addi a1, zero, 1024
 	ld a2, 384(s3)

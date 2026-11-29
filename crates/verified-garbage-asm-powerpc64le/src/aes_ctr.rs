@@ -24,20 +24,18 @@ pub(crate) unsafe extern "C" fn vg_aes_ctr(schedule: *const [u8; 240], rounds: u
     core::arch::naked_asm!(
         r#".base64 "pgIIfEAICPgQCMj5GAjo+SAICPooCCj6MAhI+jgIaPp4G258eCOPfHgrsHx4M9F8eDvyfHhDE30AADIo"
 beq %cr0, 20f
-22:
+21:
 .base64 "DABAOSxUMH0BAEA5xgdKeVBQSX1QkGp94A9reQAAgDlQYGt9eFJMfjhYjH14Ykp9AAhT+Xhzw314e+R9eIMFfniLJn54U0d9eJtofg=="
 bl {vg_aes_ctr32}
 .base64 "AAgz6VCQSX7kJil5FEoxfgwAQDksVDB9AAApKA=="
-beq %cr0, 23f
-b 24f
-23:
+beq %cr0, 22f
+b 23f
+22:
 .base64 "CABAOShUMH0BAGA5xgdreRRaKX0oVTB9IgApef//KTngDyl5AABAOShUcH0USmt9KFVwfQ=="
-24:
+23:
 .base64 "AAAyKA=="
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "QAgT6BAI0+kYCPPpIAgT6igIM+owCFPqOAhz6qYDCHwAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcSccxIgAIBO""#,
         vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
     )
@@ -69,12 +67,10 @@ beq %cr0, 20f
 .base64 "AAAgOUAANPlIADT5eHPDfXh75H14gwV+QADUOAEA4Dh4m2h+"
 bl {vg_aes_ctr_core}
 .base64 "QAAUOQ=="
-22:
-.base64 "AAA/iQAASIl4Uil9AAA/mQEACDkBAP87///eOwAAPig="
-bne %cr0, 22b
-b 21f
-20:
 21:
+.base64 "AAA/iQAASIl4Uil9AAA/mQEACDkBAP87///eOwAAPig="
+bne %cr0, 21b
+20:
 .base64 "AAAU6AgA1OkQAPTpGAAU6iAAdOooANTrMAD06zgAlOqmAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4cAAhOAAAADiR/yH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhwACE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcSccxIgAIBO""#,
         vg_aes_ctr_core = sym super::aes_ctr::vg_aes_ctr_core::vg_aes_ctr_core,
     )

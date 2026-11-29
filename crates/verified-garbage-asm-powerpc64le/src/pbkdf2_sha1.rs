@@ -24,7 +24,7 @@ pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha1(password: *const u8, passwor
 bl {vg_hmac_sha1_init_core}
 .base64 "AQCAORQDYDksXZV9AAA4KA=="
 beq %cr0, 20f
-22:
+21:
 .base64 "8AEVgZgCFZH0ARWBnAIVkfgBFYGgAhWR/AEVgaQCFZEAAhWBqAIVkQQCFYGsAhWRCAIVgbACFZEMAhWBtAIVkRACFYG4AhWRFAIVgbwCFZEYAhWBwAIVkRwCFYHEAhWRIAIVgcgCFZEkAhWBzAIVkSgCFYHQAhWRLAIVgdQCFZEwAhWB2AIVkTQCFYHcAhWROAIVgeACFZE8AhWB5AIVkUACFYHoAhWRmAJ1OEAAgDgAALk4AADUODAA9Tg="
 bl {vg_sha1_update_scratch}
 .base64 "mAJ1OEAAlDgUA7U4BADAODAA9Tg="
@@ -34,20 +34,16 @@ bl {vg_hmac_sha1_finalize_scratch}
 .base64 "7AIVgQADFZHwAhWBBAMVkfQCFYEIAxWR+AIVgQwDFZH8AhWBEAMVkfABdTjsApU4//+2OAAD1TgwAPU4"
 bl {vg_pbkdf2_hmac_sha1_iterate}
 .base64 "7P+YOeAPjHkAADg5AAAsKA=="
-bne %cr0, 23f
+bne %cr0, 22f
 .base64 "FAAgOQ=="
-b 24f
-23:
-24:
+22:
 .base64 "AAAAOQ=="
-25:
+23:
 .base64 "FEJ1fQADi4kUQnd9AACLmQEACDn//yk5AAApKA=="
-bne %cr0, 25b
+bne %cr0, 23b
 .base64 "FEL3flDACH8UA2A5LFyVfQEAjDksXZV9AAA4KA=="
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "AACV6hAA1eoYAPXqIAAV6ygANesIALXqIAAB6DAAITimAwh8gAQhOAAAADgR+SH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPjAAAz4yAAM+PAGITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
         vg_hmac_sha1_init_core = sym super::hmac_sha1::vg_hmac_sha1_init_core::vg_hmac_sha1_init_core,
         vg_sha1_update_scratch = sym super::sha1::vg_sha1_update_scratch::vg_sha1_update_scratch,

@@ -15,7 +15,7 @@ vg_sha512_compress_sha512:
 	ldr q25, [x0, #16]
 	ldr q26, [x0, #32]
 	ldr q27, [x0, #48]
-22:
+21:
 	mov v0.16b, v24.16b
 	mov v1.16b, v25.16b
 	mov v2.16b, v26.16b
@@ -582,9 +582,7 @@ vg_sha512_compress_sha512:
 	str q27, [x0, #48]
 	add x1, x1, #128
 	sub x2, x2, #1
-	cbnz x2, 22b
-	b 21f
+	cbnz x2, 21b
 20:
-21:
 	ret
 	.p2align 6

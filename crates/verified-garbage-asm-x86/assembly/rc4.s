@@ -1427,7 +1427,7 @@ vg_rc4_apply_ssse3:
 	movzx ecx, BYTE PTR [eax+17]
 	mov DWORD PTR [eax+32], ecx
 	movzx eax, BYTE PTR [eax+16]
-22:
+21:
 	mov ecx, esi
 	add ecx, 1
 	and ecx, 255
@@ -1673,7 +1673,7 @@ vg_rc4_apply_ssse3:
 	add ebx, 1
 	mov edx, DWORD PTR [esp+12]
 	cmp ebx, edx
-	jne 22b
+	jne 21b
 	sub esi, 1
 	and esi, 255
 	mov edx, DWORD PTR [esp+16]
@@ -1688,9 +1688,7 @@ vg_rc4_apply_ssse3:
 	mov esi, DWORD PTR [ecx+4]
 	mov edi, DWORD PTR [ecx+8]
 	mov ebp, DWORD PTR [ecx+12]
-	jmp 21f
 20:
-21:
 	lea esp, [esp+88]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -1743,7 +1741,7 @@ vg_rc4_apply:
 	mov edi, DWORD PTR [esp+4]
 	movzx ebp, BYTE PTR [edi+257]
 	mov ebx, 0
-22:
+21:
 	add esi, 1
 	and esi, 255
 	mov edx, edi
@@ -3099,7 +3097,7 @@ vg_rc4_apply:
 	add ebx, 1
 	mov edx, DWORD PTR [esp+12]
 	cmp ebx, edx
-	jne 22b
+	jne 21b
 	mov eax, esi
 	mov BYTE PTR [edi+256], al
 	mov eax, ebp
@@ -3109,9 +3107,7 @@ vg_rc4_apply:
 	mov esi, DWORD PTR [ecx+4]
 	mov edi, DWORD PTR [ecx+8]
 	mov ebp, DWORD PTR [ecx+12]
-	jmp 21f
 20:
-21:
 	lea esp, [esp+84]
 	pxor xmm0, xmm0
 	mov ecx, 0

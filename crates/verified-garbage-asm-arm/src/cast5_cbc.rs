@@ -50,7 +50,7 @@ ldr r9, [r5, #4]
 str r9, [r8, #44]
 cmp r7, #0
 beq 20f
-22:
+21:
 ldr r9, [r8, #40]
 ldr r10, [r6, #0]
 eor r9, r9, r10
@@ -73,10 +73,8 @@ ldr r9, [r8, #44]
 str r9, [r6, #4]
 add r6, r6, #8
 subs r7, r7, #1
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 ldr r9, [r8, #40]
 str r9, [r5, #0]
 ldr r9, [r8, #44]
@@ -95,7 +93,7 @@ sub sp, sp, #336
 add r12, sp, #0
 mov r2, #0
 mov r3, #10
-23:
+22:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -106,7 +104,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 23b
+bne 22b
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -170,7 +168,7 @@ ldr r9, [r5, #4]
 str r9, [r8, #44]
 cmp r7, #0
 beq 20f
-22:
+21:
 ldr r9, [r6, #0]
 str r9, [r8, #48]
 ldr r9, [r6, #4]
@@ -197,10 +195,8 @@ ldr r9, [r8, #52]
 str r9, [r8, #44]
 add r6, r6, #8
 subs r7, r7, #1
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 ldr r9, [r8, #40]
 str r9, [r5, #0]
 ldr r9, [r8, #44]
@@ -219,7 +215,7 @@ sub sp, sp, #336
 add r12, sp, #0
 mov r2, #0
 mov r3, #10
-23:
+22:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -230,7 +226,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 23b
+bne 22b
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]

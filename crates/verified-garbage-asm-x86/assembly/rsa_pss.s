@@ -586,17 +586,15 @@ vg_rsa_pss_verify_precomputed:
 	mov ecx, DWORD PTR [esp+196]
 	test ecx, ecx
 	je 234f
-236:
+235:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 236b
-	jmp 235f
+	jne 235b
 234:
-235:
 	mov eax, DWORD PTR [esp+196]
 	add eax, 40
 	mov DWORD PTR [esp+92], eax
@@ -617,11 +615,11 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 896
 	mov ecx, 128
 	mov eax, 0
-237:
+236:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 237b
+	jne 236b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -654,7 +652,7 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-238:
+237:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -677,10 +675,10 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 238b
+	jne 237b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-239:
+238:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -694,14 +692,14 @@ vg_rsa_pss_verify_precomputed:
 	mov ebx, ebp
 	add ebx, 576
 	mov ecx, 128
-240:
+239:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 240b
+	jne 239b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -727,7 +725,7 @@ vg_rsa_pss_verify_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 64
-241:
+240:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -737,12 +735,12 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 241b
+	jne 240b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 239b
+	jne 238b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -760,7 +758,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, DWORD PTR [esp+48]
 	mov edx, 0
 	mov ecx, 32
-242:
+241:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -768,7 +766,7 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 242b
+	jne 241b
 	mov eax, DWORD PTR [esp+112]
 	or eax, edx
 	cmp eax, 1
@@ -834,7 +832,7 @@ vg_rsa_pss_verify_precomputed:
 	shr esi, 31
 	or ebx, esi
 	test ebx, ebx
-	jne 243f
+	jne 242f
 	mov eax, ebp
 	add eax, 1024
 	mov DWORD PTR [esp], eax
@@ -896,7 +894,7 @@ vg_rsa_pss_verify_precomputed:
 	mov eax, 0
 	mov DWORD PTR [esp+104], eax
 	mov DWORD PTR [esp+108], eax
-245:
+244:
 	mov ebx, ebp
 	add ebx, 512
 	mov esi, DWORD PTR [esp+132]
@@ -982,7 +980,7 @@ vg_rsa_pss_verify_precomputed:
 	and eax, edx
 	add eax, DWORD PTR [esp+136]
 	mov ecx, eax
-246:
+245:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -990,7 +988,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 246b
+	jne 245b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -998,7 +996,7 @@ vg_rsa_pss_verify_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 245b
+	jb 244b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -1015,7 +1013,7 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+140], eax
 	mov ebx, 0
 	sub ebx, 1
-247:
+246:
 	movzx eax, BYTE PTR [esi]
 	mov edx, eax
 	sub edx, 1
@@ -1036,7 +1034,7 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 247b
+	jne 246b
 	mov ebp, DWORD PTR [esp+204]
 	mov eax, DWORD PTR [esp+112]
 	mov edx, DWORD PTR [esp+140]
@@ -1055,20 +1053,34 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+112], eax
 	mov eax, DWORD PTR [esp+52]
 	test eax, eax
-	je 248f
+	je 247f
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-250:
+249:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 250b
+	jne 249b
 	mov esi, DWORD PTR [esp+180]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 28
+250:
+	movzx eax, BYTE PTR [esi]
+	mov BYTE PTR [ebx], al
+	add ebx, 1
+	add esi, 1
+	sub ecx, 1
+	cmp ecx, 0
+	jne 250b
+	mov esi, ebp
+	add esi, 1024
+	add esi, DWORD PTR [esp+40]
+	mov ebx, ebp
+	add ebx, 2084
+	mov ecx, DWORD PTR [esp+48]
 251:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
@@ -1077,20 +1089,6 @@ vg_rsa_pss_verify_precomputed:
 	sub ecx, 1
 	cmp ecx, 0
 	jne 251b
-	mov esi, ebp
-	add esi, 1024
-	add esi, DWORD PTR [esp+40]
-	mov ebx, ebp
-	add ebx, 2084
-	mov ecx, DWORD PTR [esp+48]
-252:
-	movzx eax, BYTE PTR [esi]
-	mov BYTE PTR [ebx], al
-	add ebx, 1
-	add esi, 1
-	sub ecx, 1
-	cmp ecx, 0
-	jne 252b
 	mov eax, DWORD PTR [esp+116]
 	add eax, 1
 	mov DWORD PTR [esp+120], eax
@@ -1098,7 +1096,7 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+124], eax
 	mov eax, 10
 	mov DWORD PTR [esp+128], eax
-253:
+252:
 	mov esi, ebp
 	add esi, 2084
 	mov edi, esi
@@ -1108,7 +1106,7 @@ vg_rsa_pss_verify_precomputed:
 	mov edx, 0
 	sub edx, eax
 	mov ecx, DWORD PTR [esp+48]
-254:
+253:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor ebx, eax
@@ -1118,7 +1116,7 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 254b
+	jne 253b
 	mov eax, DWORD PTR [esp+120]
 	shr eax, 1
 	mov DWORD PTR [esp+120], eax
@@ -1128,7 +1126,7 @@ vg_rsa_pss_verify_precomputed:
 	mov eax, DWORD PTR [esp+128]
 	sub eax, 1
 	mov DWORD PTR [esp+128], eax
-	jne 253b
+	jne 252b
 	mov eax, DWORD PTR [esp+48]
 	sub eax, DWORD PTR [esp+116]
 	add eax, 35
@@ -1151,11 +1149,11 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 896
 	mov ecx, 128
 	mov eax, 0
-255:
+254:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 255b
+	jne 254b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -1188,7 +1186,7 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-256:
+255:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -1211,10 +1209,10 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 256b
+	jne 255b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-257:
+256:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -1228,14 +1226,14 @@ vg_rsa_pss_verify_precomputed:
 	mov ebx, ebp
 	add ebx, 576
 	mov ecx, 128
-258:
+257:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 258b
+	jne 257b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -1261,7 +1259,7 @@ vg_rsa_pss_verify_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 64
-259:
+258:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -1271,12 +1269,12 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 259b
+	jne 258b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 257b
+	jne 256b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -1294,7 +1292,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, DWORD PTR [esp+48]
 	mov edx, 0
 	mov ecx, 28
-260:
+259:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -1302,35 +1300,35 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 260b
+	jne 259b
 	mov eax, DWORD PTR [esp+112]
 	or eax, edx
 	cmp eax, 1
 	sbb eax, eax
 	and eax, 1
-	jmp 249f
-248:
+	jmp 248f
+247:
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-261:
+260:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 261b
+	jne 260b
 	mov esi, DWORD PTR [esp+180]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 28
-262:
+261:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 262b
+	jne 261b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -1340,18 +1338,16 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, 2084
 	mov ecx, DWORD PTR [esp+196]
 	test ecx, ecx
-	je 263f
-265:
+	je 262f
+263:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 265b
-	jmp 264f
-263:
-264:
+	jne 263b
+262:
 	mov eax, DWORD PTR [esp+196]
 	add eax, 36
 	mov DWORD PTR [esp+92], eax
@@ -1372,11 +1368,11 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 896
 	mov ecx, 128
 	mov eax, 0
-266:
+264:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 266b
+	jne 264b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -1409,7 +1405,7 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-267:
+265:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -1432,10 +1428,10 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 267b
+	jne 265b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-268:
+266:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -1449,14 +1445,14 @@ vg_rsa_pss_verify_precomputed:
 	mov ebx, ebp
 	add ebx, 576
 	mov ecx, 128
-269:
+267:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 269b
+	jne 267b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -1482,7 +1478,7 @@ vg_rsa_pss_verify_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 64
-270:
+268:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -1492,12 +1488,12 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 270b
+	jne 268b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 268b
+	jne 266b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -1515,7 +1511,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, DWORD PTR [esp+48]
 	mov edx, 0
 	mov ecx, 28
-271:
+269:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -1523,17 +1519,17 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 271b
+	jne 269b
 	mov eax, DWORD PTR [esp+112]
 	or eax, edx
 	cmp eax, 1
 	sbb eax, eax
 	and eax, 1
-249:
-	jmp 244f
-243:
+248:
+	jmp 243f
+242:
 	mov eax, 0
-244:
+243:
 213:
 	jmp 211f
 210:
@@ -1590,7 +1586,7 @@ vg_rsa_pss_verify_precomputed:
 	shr esi, 31
 	or ebx, esi
 	test ebx, ebx
-	jne 272f
+	jne 270f
 	mov eax, ebp
 	add eax, 1024
 	mov DWORD PTR [esp], eax
@@ -1652,7 +1648,7 @@ vg_rsa_pss_verify_precomputed:
 	mov eax, 0
 	mov DWORD PTR [esp+104], eax
 	mov DWORD PTR [esp+108], eax
-274:
+272:
 	mov ebx, ebp
 	add ebx, 512
 	mov esi, DWORD PTR [esp+132]
@@ -1738,7 +1734,7 @@ vg_rsa_pss_verify_precomputed:
 	and eax, edx
 	add eax, DWORD PTR [esp+136]
 	mov ecx, eax
-275:
+273:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -1746,7 +1742,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 275b
+	jne 273b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -1754,7 +1750,7 @@ vg_rsa_pss_verify_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 274b
+	jb 272b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -1771,7 +1767,7 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+140], eax
 	mov ebx, 0
 	sub ebx, 1
-276:
+274:
 	movzx eax, BYTE PTR [esi]
 	mov edx, eax
 	sub edx, 1
@@ -1792,7 +1788,7 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 276b
+	jne 274b
 	mov ebp, DWORD PTR [esp+204]
 	mov eax, DWORD PTR [esp+112]
 	mov edx, DWORD PTR [esp+140]
@@ -1811,42 +1807,42 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+112], eax
 	mov eax, DWORD PTR [esp+52]
 	test eax, eax
-	je 277f
+	je 275f
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-279:
+277:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 279b
+	jne 277b
 	mov esi, DWORD PTR [esp+180]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 64
-280:
+278:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 280b
+	jne 278b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
 	mov ebx, ebp
 	add ebx, 2120
 	mov ecx, DWORD PTR [esp+48]
-281:
+279:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 281b
+	jne 279b
 	mov eax, DWORD PTR [esp+116]
 	add eax, 1
 	mov DWORD PTR [esp+120], eax
@@ -1854,7 +1850,7 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+124], eax
 	mov eax, 10
 	mov DWORD PTR [esp+128], eax
-282:
+280:
 	mov esi, ebp
 	add esi, 2120
 	mov edi, esi
@@ -1864,7 +1860,7 @@ vg_rsa_pss_verify_precomputed:
 	mov edx, 0
 	sub edx, eax
 	mov ecx, DWORD PTR [esp+48]
-283:
+281:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor ebx, eax
@@ -1874,7 +1870,7 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 283b
+	jne 281b
 	mov eax, DWORD PTR [esp+120]
 	shr eax, 1
 	mov DWORD PTR [esp+120], eax
@@ -1884,7 +1880,7 @@ vg_rsa_pss_verify_precomputed:
 	mov eax, DWORD PTR [esp+128]
 	sub eax, 1
 	mov DWORD PTR [esp+128], eax
-	jne 282b
+	jne 280b
 	mov eax, DWORD PTR [esp+48]
 	sub eax, DWORD PTR [esp+116]
 	add eax, 71
@@ -1907,11 +1903,11 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 896
 	mov ecx, 128
 	mov eax, 0
-284:
+282:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 284b
+	jne 282b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -1944,7 +1940,7 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-285:
+283:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -1967,10 +1963,10 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 285b
+	jne 283b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-286:
+284:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -1984,14 +1980,14 @@ vg_rsa_pss_verify_precomputed:
 	mov ebx, ebp
 	add ebx, 576
 	mov ecx, 128
-287:
+285:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 287b
+	jne 285b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -2017,7 +2013,7 @@ vg_rsa_pss_verify_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 64
-288:
+286:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -2027,12 +2023,12 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 288b
+	jne 286b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 286b
+	jne 284b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -2050,7 +2046,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, DWORD PTR [esp+48]
 	mov edx, 0
 	mov ecx, 64
-289:
+287:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -2058,35 +2054,35 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 289b
+	jne 287b
 	mov eax, DWORD PTR [esp+112]
 	or eax, edx
 	cmp eax, 1
 	sbb eax, eax
 	and eax, 1
-	jmp 278f
-277:
+	jmp 276f
+275:
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-290:
+288:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 290b
+	jne 288b
 	mov esi, DWORD PTR [esp+180]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 64
-291:
+289:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 291b
+	jne 289b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -2096,18 +2092,16 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, 2120
 	mov ecx, DWORD PTR [esp+196]
 	test ecx, ecx
-	je 292f
-294:
+	je 290f
+291:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 294b
-	jmp 293f
-292:
-293:
+	jne 291b
+290:
 	mov eax, DWORD PTR [esp+196]
 	add eax, 72
 	mov DWORD PTR [esp+92], eax
@@ -2128,11 +2122,11 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 896
 	mov ecx, 128
 	mov eax, 0
-295:
+292:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 295b
+	jne 292b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -2165,7 +2159,7 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-296:
+293:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -2188,10 +2182,10 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 296b
+	jne 293b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-297:
+294:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -2205,14 +2199,14 @@ vg_rsa_pss_verify_precomputed:
 	mov ebx, ebp
 	add ebx, 576
 	mov ecx, 128
-298:
+295:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 298b
+	jne 295b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -2238,7 +2232,7 @@ vg_rsa_pss_verify_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 64
-299:
+296:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -2248,12 +2242,12 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 299b
+	jne 296b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 297b
+	jne 294b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -2271,7 +2265,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, DWORD PTR [esp+48]
 	mov edx, 0
 	mov ecx, 64
-2100:
+297:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -2279,17 +2273,17 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2100b
+	jne 297b
 	mov eax, DWORD PTR [esp+112]
 	or eax, edx
 	cmp eax, 1
 	sbb eax, eax
 	and eax, 1
-278:
-	jmp 273f
-272:
+276:
+	jmp 271f
+270:
 	mov eax, 0
-273:
+271:
 211:
 	jmp 29f
 28:
@@ -2346,7 +2340,7 @@ vg_rsa_pss_verify_precomputed:
 	shr esi, 31
 	or ebx, esi
 	test ebx, ebx
-	jne 2101f
+	jne 298f
 	mov eax, ebp
 	add eax, 1024
 	mov DWORD PTR [esp], eax
@@ -2408,7 +2402,7 @@ vg_rsa_pss_verify_precomputed:
 	mov eax, 0
 	mov DWORD PTR [esp+104], eax
 	mov DWORD PTR [esp+108], eax
-2103:
+2100:
 	mov ebx, ebp
 	add ebx, 512
 	mov esi, DWORD PTR [esp+132]
@@ -2494,7 +2488,7 @@ vg_rsa_pss_verify_precomputed:
 	and eax, edx
 	add eax, DWORD PTR [esp+136]
 	mov ecx, eax
-2104:
+2101:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -2502,7 +2496,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 2104b
+	jne 2101b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -2510,7 +2504,7 @@ vg_rsa_pss_verify_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 2103b
+	jb 2100b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -2527,7 +2521,7 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+140], eax
 	mov ebx, 0
 	sub ebx, 1
-2105:
+2102:
 	movzx eax, BYTE PTR [esi]
 	mov edx, eax
 	sub edx, 1
@@ -2548,7 +2542,7 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2105b
+	jne 2102b
 	mov ebp, DWORD PTR [esp+204]
 	mov eax, DWORD PTR [esp+112]
 	mov edx, DWORD PTR [esp+140]
@@ -2567,42 +2561,42 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+112], eax
 	mov eax, DWORD PTR [esp+52]
 	test eax, eax
-	je 2106f
+	je 2103f
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-2108:
+2105:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2108b
+	jne 2105b
 	mov esi, DWORD PTR [esp+180]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 48
-2109:
+2106:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2109b
+	jne 2106b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
 	mov ebx, ebp
 	add ebx, 2104
 	mov ecx, DWORD PTR [esp+48]
-2110:
+2107:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2110b
+	jne 2107b
 	mov eax, DWORD PTR [esp+116]
 	add eax, 1
 	mov DWORD PTR [esp+120], eax
@@ -2610,7 +2604,7 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+124], eax
 	mov eax, 10
 	mov DWORD PTR [esp+128], eax
-2111:
+2108:
 	mov esi, ebp
 	add esi, 2104
 	mov edi, esi
@@ -2620,7 +2614,7 @@ vg_rsa_pss_verify_precomputed:
 	mov edx, 0
 	sub edx, eax
 	mov ecx, DWORD PTR [esp+48]
-2112:
+2109:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor ebx, eax
@@ -2630,7 +2624,7 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2112b
+	jne 2109b
 	mov eax, DWORD PTR [esp+120]
 	shr eax, 1
 	mov DWORD PTR [esp+120], eax
@@ -2640,7 +2634,7 @@ vg_rsa_pss_verify_precomputed:
 	mov eax, DWORD PTR [esp+128]
 	sub eax, 1
 	mov DWORD PTR [esp+128], eax
-	jne 2111b
+	jne 2108b
 	mov eax, DWORD PTR [esp+48]
 	sub eax, DWORD PTR [esp+116]
 	add eax, 55
@@ -2663,11 +2657,11 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 896
 	mov ecx, 128
 	mov eax, 0
-2113:
+2110:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2113b
+	jne 2110b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -2700,7 +2694,7 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-2114:
+2111:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -2723,10 +2717,10 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 2114b
+	jne 2111b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-2115:
+2112:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -2740,14 +2734,14 @@ vg_rsa_pss_verify_precomputed:
 	mov ebx, ebp
 	add ebx, 576
 	mov ecx, 128
-2116:
+2113:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2116b
+	jne 2113b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -2773,7 +2767,7 @@ vg_rsa_pss_verify_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 64
-2117:
+2114:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -2783,12 +2777,12 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2117b
+	jne 2114b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 2115b
+	jne 2112b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -2806,7 +2800,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, DWORD PTR [esp+48]
 	mov edx, 0
 	mov ecx, 48
-2118:
+2115:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -2814,35 +2808,35 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2118b
+	jne 2115b
 	mov eax, DWORD PTR [esp+112]
 	or eax, edx
 	cmp eax, 1
 	sbb eax, eax
 	and eax, 1
-	jmp 2107f
-2106:
+	jmp 2104f
+2103:
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-2119:
+2116:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2119b
+	jne 2116b
 	mov esi, DWORD PTR [esp+180]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 48
-2120:
+2117:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2120b
+	jne 2117b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -2852,18 +2846,16 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, 2104
 	mov ecx, DWORD PTR [esp+196]
 	test ecx, ecx
-	je 2121f
-2123:
+	je 2118f
+2119:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2123b
-	jmp 2122f
-2121:
-2122:
+	jne 2119b
+2118:
 	mov eax, DWORD PTR [esp+196]
 	add eax, 56
 	mov DWORD PTR [esp+92], eax
@@ -2884,11 +2876,11 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 896
 	mov ecx, 128
 	mov eax, 0
-2124:
+2120:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2124b
+	jne 2120b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -2921,7 +2913,7 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-2125:
+2121:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -2944,10 +2936,10 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 2125b
+	jne 2121b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-2126:
+2122:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -2961,14 +2953,14 @@ vg_rsa_pss_verify_precomputed:
 	mov ebx, ebp
 	add ebx, 576
 	mov ecx, 128
-2127:
+2123:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2127b
+	jne 2123b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -2994,7 +2986,7 @@ vg_rsa_pss_verify_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 64
-2128:
+2124:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -3004,12 +2996,12 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2128b
+	jne 2124b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 2126b
+	jne 2122b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -3027,7 +3019,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, DWORD PTR [esp+48]
 	mov edx, 0
 	mov ecx, 48
-2129:
+2125:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -3035,17 +3027,17 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2129b
+	jne 2125b
 	mov eax, DWORD PTR [esp+112]
 	or eax, edx
 	cmp eax, 1
 	sbb eax, eax
 	and eax, 1
-2107:
-	jmp 2102f
-2101:
+2104:
+	jmp 299f
+298:
 	mov eax, 0
-2102:
+299:
 29:
 	jmp 27f
 26:
@@ -3102,7 +3094,7 @@ vg_rsa_pss_verify_precomputed:
 	shr esi, 31
 	or ebx, esi
 	test ebx, ebx
-	jne 2130f
+	jne 2126f
 	mov eax, ebp
 	add eax, 1024
 	mov DWORD PTR [esp], eax
@@ -3164,7 +3156,7 @@ vg_rsa_pss_verify_precomputed:
 	mov eax, 0
 	mov DWORD PTR [esp+104], eax
 	mov DWORD PTR [esp+108], eax
-2132:
+2128:
 	mov ebx, ebp
 	add ebx, 512
 	mov esi, DWORD PTR [esp+132]
@@ -3250,7 +3242,7 @@ vg_rsa_pss_verify_precomputed:
 	and eax, edx
 	add eax, DWORD PTR [esp+136]
 	mov ecx, eax
-2133:
+2129:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -3258,7 +3250,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 2133b
+	jne 2129b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -3266,7 +3258,7 @@ vg_rsa_pss_verify_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 2132b
+	jb 2128b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -3283,7 +3275,7 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+140], eax
 	mov ebx, 0
 	sub ebx, 1
-2134:
+2130:
 	movzx eax, BYTE PTR [esi]
 	mov edx, eax
 	sub edx, 1
@@ -3304,7 +3296,7 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2134b
+	jne 2130b
 	mov ebp, DWORD PTR [esp+204]
 	mov eax, DWORD PTR [esp+112]
 	mov edx, DWORD PTR [esp+140]
@@ -3323,42 +3315,42 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+112], eax
 	mov eax, DWORD PTR [esp+52]
 	test eax, eax
-	je 2135f
+	je 2131f
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-2137:
+2133:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2137b
+	jne 2133b
 	mov esi, DWORD PTR [esp+180]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 32
-2138:
+2134:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2138b
+	jne 2134b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
 	mov ebx, ebp
 	add ebx, 2088
 	mov ecx, DWORD PTR [esp+48]
-2139:
+2135:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2139b
+	jne 2135b
 	mov eax, DWORD PTR [esp+116]
 	add eax, 1
 	mov DWORD PTR [esp+120], eax
@@ -3366,7 +3358,7 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+124], eax
 	mov eax, 10
 	mov DWORD PTR [esp+128], eax
-2140:
+2136:
 	mov esi, ebp
 	add esi, 2088
 	mov edi, esi
@@ -3376,7 +3368,7 @@ vg_rsa_pss_verify_precomputed:
 	mov edx, 0
 	sub edx, eax
 	mov ecx, DWORD PTR [esp+48]
-2141:
+2137:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor ebx, eax
@@ -3386,7 +3378,7 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2141b
+	jne 2137b
 	mov eax, DWORD PTR [esp+120]
 	shr eax, 1
 	mov DWORD PTR [esp+120], eax
@@ -3396,7 +3388,7 @@ vg_rsa_pss_verify_precomputed:
 	mov eax, DWORD PTR [esp+128]
 	sub eax, 1
 	mov DWORD PTR [esp+128], eax
-	jne 2140b
+	jne 2136b
 	mov eax, DWORD PTR [esp+48]
 	sub eax, DWORD PTR [esp+116]
 	add eax, 39
@@ -3419,11 +3411,11 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 896
 	mov ecx, 64
 	mov eax, 0
-2142:
+2138:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2142b
+	jne 2138b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -3455,7 +3447,7 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-2143:
+2139:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -3478,10 +3470,10 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 2143b
+	jne 2139b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-2144:
+2140:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -3494,14 +3486,14 @@ vg_rsa_pss_verify_precomputed:
 	mov ebx, ebp
 	add ebx, 544
 	mov ecx, 64
-2145:
+2141:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2145b
+	jne 2141b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -3527,7 +3519,7 @@ vg_rsa_pss_verify_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 32
-2146:
+2142:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -3537,12 +3529,12 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2146b
+	jne 2142b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 2144b
+	jne 2140b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -3560,7 +3552,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, DWORD PTR [esp+48]
 	mov edx, 0
 	mov ecx, 32
-2147:
+2143:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -3568,35 +3560,35 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2147b
+	jne 2143b
 	mov eax, DWORD PTR [esp+112]
 	or eax, edx
 	cmp eax, 1
 	sbb eax, eax
 	and eax, 1
-	jmp 2136f
-2135:
+	jmp 2132f
+2131:
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-2148:
+2144:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2148b
+	jne 2144b
 	mov esi, DWORD PTR [esp+180]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 32
-2149:
+2145:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2149b
+	jne 2145b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -3606,18 +3598,16 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, 2088
 	mov ecx, DWORD PTR [esp+196]
 	test ecx, ecx
-	je 2150f
-2152:
+	je 2146f
+2147:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2152b
-	jmp 2151f
-2150:
-2151:
+	jne 2147b
+2146:
 	mov eax, DWORD PTR [esp+196]
 	add eax, 40
 	mov DWORD PTR [esp+92], eax
@@ -3638,11 +3628,11 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 896
 	mov ecx, 64
 	mov eax, 0
-2153:
+2148:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2153b
+	jne 2148b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -3674,7 +3664,7 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-2154:
+2149:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -3697,10 +3687,10 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 2154b
+	jne 2149b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-2155:
+2150:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -3713,14 +3703,14 @@ vg_rsa_pss_verify_precomputed:
 	mov ebx, ebp
 	add ebx, 544
 	mov ecx, 64
-2156:
+2151:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2156b
+	jne 2151b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -3746,7 +3736,7 @@ vg_rsa_pss_verify_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 32
-2157:
+2152:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -3756,12 +3746,12 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2157b
+	jne 2152b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 2155b
+	jne 2150b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -3779,7 +3769,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, DWORD PTR [esp+48]
 	mov edx, 0
 	mov ecx, 32
-2158:
+2153:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -3787,17 +3777,17 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2158b
+	jne 2153b
 	mov eax, DWORD PTR [esp+112]
 	or eax, edx
 	cmp eax, 1
 	sbb eax, eax
 	and eax, 1
-2136:
-	jmp 2131f
-2130:
+2132:
+	jmp 2127f
+2126:
 	mov eax, 0
-2131:
+2127:
 27:
 	jmp 25f
 24:
@@ -3854,7 +3844,7 @@ vg_rsa_pss_verify_precomputed:
 	shr esi, 31
 	or ebx, esi
 	test ebx, ebx
-	jne 2159f
+	jne 2154f
 	mov eax, ebp
 	add eax, 1024
 	mov DWORD PTR [esp], eax
@@ -3916,7 +3906,7 @@ vg_rsa_pss_verify_precomputed:
 	mov eax, 0
 	mov DWORD PTR [esp+104], eax
 	mov DWORD PTR [esp+108], eax
-2161:
+2156:
 	mov ebx, ebp
 	add ebx, 512
 	mov esi, DWORD PTR [esp+132]
@@ -4002,7 +3992,7 @@ vg_rsa_pss_verify_precomputed:
 	and eax, edx
 	add eax, DWORD PTR [esp+136]
 	mov ecx, eax
-2162:
+2157:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -4010,7 +4000,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 2162b
+	jne 2157b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -4018,7 +4008,7 @@ vg_rsa_pss_verify_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 2161b
+	jb 2156b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -4035,7 +4025,7 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+140], eax
 	mov ebx, 0
 	sub ebx, 1
-2163:
+2158:
 	movzx eax, BYTE PTR [esi]
 	mov edx, eax
 	sub edx, 1
@@ -4056,7 +4046,7 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2163b
+	jne 2158b
 	mov ebp, DWORD PTR [esp+204]
 	mov eax, DWORD PTR [esp+112]
 	mov edx, DWORD PTR [esp+140]
@@ -4075,42 +4065,42 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+112], eax
 	mov eax, DWORD PTR [esp+52]
 	test eax, eax
-	je 2164f
+	je 2159f
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-2166:
+2161:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2166b
+	jne 2161b
 	mov esi, DWORD PTR [esp+180]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 28
-2167:
+2162:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2167b
+	jne 2162b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
 	mov ebx, ebp
 	add ebx, 2084
 	mov ecx, DWORD PTR [esp+48]
-2168:
+2163:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2168b
+	jne 2163b
 	mov eax, DWORD PTR [esp+116]
 	add eax, 1
 	mov DWORD PTR [esp+120], eax
@@ -4118,7 +4108,7 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+124], eax
 	mov eax, 10
 	mov DWORD PTR [esp+128], eax
-2169:
+2164:
 	mov esi, ebp
 	add esi, 2084
 	mov edi, esi
@@ -4128,7 +4118,7 @@ vg_rsa_pss_verify_precomputed:
 	mov edx, 0
 	sub edx, eax
 	mov ecx, DWORD PTR [esp+48]
-2170:
+2165:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor ebx, eax
@@ -4138,7 +4128,7 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2170b
+	jne 2165b
 	mov eax, DWORD PTR [esp+120]
 	shr eax, 1
 	mov DWORD PTR [esp+120], eax
@@ -4148,7 +4138,7 @@ vg_rsa_pss_verify_precomputed:
 	mov eax, DWORD PTR [esp+128]
 	sub eax, 1
 	mov DWORD PTR [esp+128], eax
-	jne 2169b
+	jne 2164b
 	mov eax, DWORD PTR [esp+48]
 	sub eax, DWORD PTR [esp+116]
 	add eax, 35
@@ -4171,11 +4161,11 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 896
 	mov ecx, 64
 	mov eax, 0
-2171:
+2166:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2171b
+	jne 2166b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -4207,7 +4197,7 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-2172:
+2167:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -4230,10 +4220,10 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 2172b
+	jne 2167b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-2173:
+2168:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -4246,14 +4236,14 @@ vg_rsa_pss_verify_precomputed:
 	mov ebx, ebp
 	add ebx, 544
 	mov ecx, 64
-2174:
+2169:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2174b
+	jne 2169b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -4279,7 +4269,7 @@ vg_rsa_pss_verify_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 32
-2175:
+2170:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -4289,12 +4279,12 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2175b
+	jne 2170b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 2173b
+	jne 2168b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -4312,7 +4302,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, DWORD PTR [esp+48]
 	mov edx, 0
 	mov ecx, 28
-2176:
+2171:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -4320,35 +4310,35 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2176b
+	jne 2171b
 	mov eax, DWORD PTR [esp+112]
 	or eax, edx
 	cmp eax, 1
 	sbb eax, eax
 	and eax, 1
-	jmp 2165f
-2164:
+	jmp 2160f
+2159:
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-2177:
+2172:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2177b
+	jne 2172b
 	mov esi, DWORD PTR [esp+180]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 28
-2178:
+2173:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2178b
+	jne 2173b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -4358,18 +4348,16 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, 2084
 	mov ecx, DWORD PTR [esp+196]
 	test ecx, ecx
-	je 2179f
-2181:
+	je 2174f
+2175:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2181b
-	jmp 2180f
-2179:
-2180:
+	jne 2175b
+2174:
 	mov eax, DWORD PTR [esp+196]
 	add eax, 36
 	mov DWORD PTR [esp+92], eax
@@ -4390,11 +4378,11 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 896
 	mov ecx, 64
 	mov eax, 0
-2182:
+2176:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2182b
+	jne 2176b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -4426,7 +4414,7 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-2183:
+2177:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -4449,10 +4437,10 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 2183b
+	jne 2177b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-2184:
+2178:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -4465,14 +4453,14 @@ vg_rsa_pss_verify_precomputed:
 	mov ebx, ebp
 	add ebx, 544
 	mov ecx, 64
-2185:
+2179:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2185b
+	jne 2179b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -4498,7 +4486,7 @@ vg_rsa_pss_verify_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 32
-2186:
+2180:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -4508,12 +4496,12 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2186b
+	jne 2180b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 2184b
+	jne 2178b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -4531,7 +4519,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, DWORD PTR [esp+48]
 	mov edx, 0
 	mov ecx, 28
-2187:
+2181:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -4539,17 +4527,17 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2187b
+	jne 2181b
 	mov eax, DWORD PTR [esp+112]
 	or eax, edx
 	cmp eax, 1
 	sbb eax, eax
 	and eax, 1
-2165:
-	jmp 2160f
-2159:
-	mov eax, 0
 2160:
+	jmp 2155f
+2154:
+	mov eax, 0
+2155:
 25:
 	jmp 23f
 22:
@@ -4606,7 +4594,7 @@ vg_rsa_pss_verify_precomputed:
 	shr esi, 31
 	or ebx, esi
 	test ebx, ebx
-	jne 2188f
+	jne 2182f
 	mov eax, ebp
 	add eax, 1024
 	mov DWORD PTR [esp], eax
@@ -4668,7 +4656,7 @@ vg_rsa_pss_verify_precomputed:
 	mov eax, 0
 	mov DWORD PTR [esp+104], eax
 	mov DWORD PTR [esp+108], eax
-2190:
+2184:
 	mov ebx, ebp
 	add ebx, 512
 	mov esi, DWORD PTR [esp+132]
@@ -4754,7 +4742,7 @@ vg_rsa_pss_verify_precomputed:
 	and eax, edx
 	add eax, DWORD PTR [esp+136]
 	mov ecx, eax
-2191:
+2185:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -4762,7 +4750,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 2191b
+	jne 2185b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -4770,7 +4758,7 @@ vg_rsa_pss_verify_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 2190b
+	jb 2184b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -4787,7 +4775,7 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+140], eax
 	mov ebx, 0
 	sub ebx, 1
-2192:
+2186:
 	movzx eax, BYTE PTR [esi]
 	mov edx, eax
 	sub edx, 1
@@ -4808,7 +4796,7 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2192b
+	jne 2186b
 	mov ebp, DWORD PTR [esp+204]
 	mov eax, DWORD PTR [esp+112]
 	mov edx, DWORD PTR [esp+140]
@@ -4827,42 +4815,42 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+112], eax
 	mov eax, DWORD PTR [esp+52]
 	test eax, eax
-	je 2193f
+	je 2187f
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-2195:
+2189:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2195b
+	jne 2189b
 	mov esi, DWORD PTR [esp+180]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 20
-2196:
+2190:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2196b
+	jne 2190b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
 	mov ebx, ebp
 	add ebx, 2076
 	mov ecx, DWORD PTR [esp+48]
-2197:
+2191:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2197b
+	jne 2191b
 	mov eax, DWORD PTR [esp+116]
 	add eax, 1
 	mov DWORD PTR [esp+120], eax
@@ -4870,7 +4858,7 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+124], eax
 	mov eax, 10
 	mov DWORD PTR [esp+128], eax
-2198:
+2192:
 	mov esi, ebp
 	add esi, 2076
 	mov edi, esi
@@ -4880,7 +4868,7 @@ vg_rsa_pss_verify_precomputed:
 	mov edx, 0
 	sub edx, eax
 	mov ecx, DWORD PTR [esp+48]
-2199:
+2193:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor ebx, eax
@@ -4890,7 +4878,7 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2199b
+	jne 2193b
 	mov eax, DWORD PTR [esp+120]
 	shr eax, 1
 	mov DWORD PTR [esp+120], eax
@@ -4900,7 +4888,7 @@ vg_rsa_pss_verify_precomputed:
 	mov eax, DWORD PTR [esp+128]
 	sub eax, 1
 	mov DWORD PTR [esp+128], eax
-	jne 2198b
+	jne 2192b
 	mov eax, DWORD PTR [esp+48]
 	sub eax, DWORD PTR [esp+116]
 	add eax, 27
@@ -4923,11 +4911,11 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 896
 	mov ecx, 64
 	mov eax, 0
-2200:
+2194:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2200b
+	jne 2194b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -4959,7 +4947,7 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-2201:
+2195:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -4982,10 +4970,10 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 2201b
+	jne 2195b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-2202:
+2196:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -4998,14 +4986,14 @@ vg_rsa_pss_verify_precomputed:
 	mov ebx, ebp
 	add ebx, 532
 	mov ecx, 64
-2203:
+2197:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2203b
+	jne 2197b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -5031,7 +5019,7 @@ vg_rsa_pss_verify_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 20
-2204:
+2198:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -5041,12 +5029,12 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2204b
+	jne 2198b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 2202b
+	jne 2196b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -5064,7 +5052,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, DWORD PTR [esp+48]
 	mov edx, 0
 	mov ecx, 20
-2205:
+2199:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -5072,35 +5060,35 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2205b
+	jne 2199b
 	mov eax, DWORD PTR [esp+112]
 	or eax, edx
 	cmp eax, 1
 	sbb eax, eax
 	and eax, 1
-	jmp 2194f
-2193:
+	jmp 2188f
+2187:
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-2206:
+2200:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2206b
+	jne 2200b
 	mov esi, DWORD PTR [esp+180]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 20
-2207:
+2201:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2207b
+	jne 2201b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -5110,18 +5098,16 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, 2076
 	mov ecx, DWORD PTR [esp+196]
 	test ecx, ecx
-	je 2208f
-2210:
+	je 2202f
+2203:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2210b
-	jmp 2209f
-2208:
-2209:
+	jne 2203b
+2202:
 	mov eax, DWORD PTR [esp+196]
 	add eax, 28
 	mov DWORD PTR [esp+92], eax
@@ -5142,11 +5128,11 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 896
 	mov ecx, 64
 	mov eax, 0
-2211:
+2204:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2211b
+	jne 2204b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -5178,7 +5164,7 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-2212:
+2205:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -5201,10 +5187,10 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 2212b
+	jne 2205b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-2213:
+2206:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -5217,14 +5203,14 @@ vg_rsa_pss_verify_precomputed:
 	mov ebx, ebp
 	add ebx, 532
 	mov ecx, 64
-2214:
+2207:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2214b
+	jne 2207b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -5250,7 +5236,7 @@ vg_rsa_pss_verify_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 20
-2215:
+2208:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -5260,12 +5246,12 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2215b
+	jne 2208b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 2213b
+	jne 2206b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -5283,7 +5269,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, DWORD PTR [esp+48]
 	mov edx, 0
 	mov ecx, 20
-2216:
+2209:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -5291,17 +5277,17 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2216b
+	jne 2209b
 	mov eax, DWORD PTR [esp+112]
 	or eax, edx
 	cmp eax, 1
 	sbb eax, eax
 	and eax, 1
-2194:
-	jmp 2189f
 2188:
+	jmp 2183f
+2182:
 	mov eax, 0
-2189:
+2183:
 23:
 	jmp 21f
 20:
@@ -5358,7 +5344,7 @@ vg_rsa_pss_verify_precomputed:
 	shr esi, 31
 	or ebx, esi
 	test ebx, ebx
-	jne 2217f
+	jne 2210f
 	mov eax, ebp
 	add eax, 1024
 	mov DWORD PTR [esp], eax
@@ -5420,7 +5406,7 @@ vg_rsa_pss_verify_precomputed:
 	mov eax, 0
 	mov DWORD PTR [esp+104], eax
 	mov DWORD PTR [esp+108], eax
-2219:
+2212:
 	mov ebx, ebp
 	add ebx, 512
 	mov esi, DWORD PTR [esp+132]
@@ -5506,7 +5492,7 @@ vg_rsa_pss_verify_precomputed:
 	and eax, edx
 	add eax, DWORD PTR [esp+136]
 	mov ecx, eax
-2220:
+2213:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -5514,7 +5500,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 2220b
+	jne 2213b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -5522,7 +5508,7 @@ vg_rsa_pss_verify_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 2219b
+	jb 2212b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -5539,7 +5525,7 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+140], eax
 	mov ebx, 0
 	sub ebx, 1
-2221:
+2214:
 	movzx eax, BYTE PTR [esi]
 	mov edx, eax
 	sub edx, 1
@@ -5560,7 +5546,7 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2221b
+	jne 2214b
 	mov ebp, DWORD PTR [esp+204]
 	mov eax, DWORD PTR [esp+112]
 	mov edx, DWORD PTR [esp+140]
@@ -5579,42 +5565,42 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+112], eax
 	mov eax, DWORD PTR [esp+52]
 	test eax, eax
-	je 2222f
+	je 2215f
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-2224:
+2217:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2224b
+	jne 2217b
 	mov esi, DWORD PTR [esp+180]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 16
-2225:
+2218:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2225b
+	jne 2218b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
 	mov ebx, ebp
 	add ebx, 2072
 	mov ecx, DWORD PTR [esp+48]
-2226:
+2219:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2226b
+	jne 2219b
 	mov eax, DWORD PTR [esp+116]
 	add eax, 1
 	mov DWORD PTR [esp+120], eax
@@ -5622,7 +5608,7 @@ vg_rsa_pss_verify_precomputed:
 	mov DWORD PTR [esp+124], eax
 	mov eax, 10
 	mov DWORD PTR [esp+128], eax
-2227:
+2220:
 	mov esi, ebp
 	add esi, 2072
 	mov edi, esi
@@ -5632,7 +5618,7 @@ vg_rsa_pss_verify_precomputed:
 	mov edx, 0
 	sub edx, eax
 	mov ecx, DWORD PTR [esp+48]
-2228:
+2221:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor ebx, eax
@@ -5642,7 +5628,7 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2228b
+	jne 2221b
 	mov eax, DWORD PTR [esp+120]
 	shr eax, 1
 	mov DWORD PTR [esp+120], eax
@@ -5652,7 +5638,7 @@ vg_rsa_pss_verify_precomputed:
 	mov eax, DWORD PTR [esp+128]
 	sub eax, 1
 	mov DWORD PTR [esp+128], eax
-	jne 2227b
+	jne 2220b
 	mov eax, DWORD PTR [esp+48]
 	sub eax, DWORD PTR [esp+116]
 	add eax, 23
@@ -5675,11 +5661,11 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 896
 	mov ecx, 64
 	mov eax, 0
-2229:
+2222:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2229b
+	jne 2222b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -5709,7 +5695,7 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-2230:
+2223:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -5732,10 +5718,10 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 2230b
+	jne 2223b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-2231:
+2224:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -5748,14 +5734,14 @@ vg_rsa_pss_verify_precomputed:
 	mov ebx, ebp
 	add ebx, 528
 	mov ecx, 64
-2232:
+2225:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2232b
+	jne 2225b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -5781,7 +5767,7 @@ vg_rsa_pss_verify_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 16
-2233:
+2226:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -5791,12 +5777,12 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2233b
+	jne 2226b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 2231b
+	jne 2224b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -5814,7 +5800,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, DWORD PTR [esp+48]
 	mov edx, 0
 	mov ecx, 16
-2234:
+2227:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -5822,35 +5808,35 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2234b
+	jne 2227b
 	mov eax, DWORD PTR [esp+112]
 	or eax, edx
 	cmp eax, 1
 	sbb eax, eax
 	and eax, 1
-	jmp 2223f
-2222:
+	jmp 2216f
+2215:
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-2235:
+2228:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2235b
+	jne 2228b
 	mov esi, DWORD PTR [esp+180]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 16
-2236:
+2229:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2236b
+	jne 2229b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -5860,18 +5846,16 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, 2072
 	mov ecx, DWORD PTR [esp+196]
 	test ecx, ecx
-	je 2237f
-2239:
+	je 2230f
+2231:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2239b
-	jmp 2238f
-2237:
-2238:
+	jne 2231b
+2230:
 	mov eax, DWORD PTR [esp+196]
 	add eax, 24
 	mov DWORD PTR [esp+92], eax
@@ -5892,11 +5876,11 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 896
 	mov ecx, 64
 	mov eax, 0
-2240:
+2232:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2240b
+	jne 2232b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -5926,7 +5910,7 @@ vg_rsa_pss_verify_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-2241:
+2233:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -5949,10 +5933,10 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 2241b
+	jne 2233b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-2242:
+2234:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -5965,14 +5949,14 @@ vg_rsa_pss_verify_precomputed:
 	mov ebx, ebp
 	add ebx, 528
 	mov ecx, 64
-2243:
+2235:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2243b
+	jne 2235b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -5998,7 +5982,7 @@ vg_rsa_pss_verify_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 16
-2244:
+2236:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -6008,12 +5992,12 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2244b
+	jne 2236b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 2242b
+	jne 2234b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -6031,7 +6015,7 @@ vg_rsa_pss_verify_precomputed:
 	add edi, DWORD PTR [esp+48]
 	mov edx, 0
 	mov ecx, 16
-2245:
+2237:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -6039,17 +6023,17 @@ vg_rsa_pss_verify_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2245b
+	jne 2237b
 	mov eax, DWORD PTR [esp+112]
 	or eax, edx
 	cmp eax, 1
 	sbb eax, eax
 	and eax, 1
-2223:
-	jmp 2218f
-2217:
+2216:
+	jmp 2211f
+2210:
 	mov eax, 0
-2218:
+2211:
 21:
 	lea esp, [esp+144]
 	mov edi, DWORD PTR [esp]
@@ -6187,17 +6171,15 @@ vg_rsa_pss_sign_precomputed:
 	mov ecx, DWORD PTR [esp+240]
 	test ecx, ecx
 	je 218f
-220:
+219:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 220b
-	jmp 219f
+	jne 219b
 218:
-219:
 	mov eax, DWORD PTR [esp+240]
 	add eax, 40
 	mov DWORD PTR [esp+92], eax
@@ -6218,11 +6200,11 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 896
 	mov ecx, 128
 	mov eax, 0
-221:
+220:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 221b
+	jne 220b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -6255,7 +6237,7 @@ vg_rsa_pss_sign_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-222:
+221:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -6278,10 +6260,10 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 222b
+	jne 221b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-223:
+222:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -6295,14 +6277,14 @@ vg_rsa_pss_sign_precomputed:
 	mov ebx, ebp
 	add ebx, 576
 	mov ecx, 128
-224:
+223:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 224b
+	jne 223b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -6328,7 +6310,7 @@ vg_rsa_pss_sign_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 64
-225:
+224:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -6338,12 +6320,12 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 225b
+	jne 224b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 223b
+	jne 222b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -6357,11 +6339,11 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1024
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-226:
+225:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 226b
+	jne 225b
 	mov ebx, ebp
 	add ebx, 1024
 	add ebx, DWORD PTR [esp+40]
@@ -6374,18 +6356,16 @@ vg_rsa_pss_sign_precomputed:
 	mov esi, DWORD PTR [esp+236]
 	mov ecx, DWORD PTR [esp+240]
 	test ecx, ecx
-	je 227f
-229:
+	je 226f
+227:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 229b
-	jmp 228f
-227:
-228:
+	jne 227b
+226:
 	mov esi, ebp
 	add esi, 832
 	mov ebx, ebp
@@ -6393,14 +6373,14 @@ vg_rsa_pss_sign_precomputed:
 	add ebx, DWORD PTR [esp+40]
 	add ebx, DWORD PTR [esp+48]
 	mov ecx, 32
-230:
+228:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 230b
+	jne 228b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+176]
@@ -6424,7 +6404,7 @@ vg_rsa_pss_sign_precomputed:
 	mov eax, 0
 	mov DWORD PTR [esp+104], eax
 	mov DWORD PTR [esp+108], eax
-231:
+229:
 	mov ebx, ebp
 	add ebx, 512
 	mov esi, DWORD PTR [esp+132]
@@ -6510,7 +6490,7 @@ vg_rsa_pss_sign_precomputed:
 	and eax, edx
 	add eax, DWORD PTR [esp+136]
 	mov ecx, eax
-232:
+230:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -6518,7 +6498,7 @@ vg_rsa_pss_sign_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 232b
+	jne 230b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -6526,7 +6506,7 @@ vg_rsa_pss_sign_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 231b
+	jb 229b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -6586,11 +6566,11 @@ vg_rsa_pss_sign_precomputed:
 	mov esi, DWORD PTR [esp+164]
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-233:
+231:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 233b
+	jne 231b
 	mov eax, 0
 215:
 	jmp 213f
@@ -6639,20 +6619,34 @@ vg_rsa_pss_sign_precomputed:
 	shr esi, 31
 	or ebx, esi
 	test ebx, ebx
-	jne 234f
+	jne 232f
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-236:
+234:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 236b
+	jne 234b
 	mov esi, DWORD PTR [esp+228]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 28
+235:
+	movzx eax, BYTE PTR [esi]
+	mov BYTE PTR [ebx], al
+	add ebx, 1
+	add esi, 1
+	sub ecx, 1
+	cmp ecx, 0
+	jne 235b
+	mov esi, DWORD PTR [esp+236]
+	mov ebx, ebp
+	add ebx, 2084
+	mov ecx, DWORD PTR [esp+240]
+	test ecx, ecx
+	je 236f
 237:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
@@ -6661,23 +6655,7 @@ vg_rsa_pss_sign_precomputed:
 	sub ecx, 1
 	cmp ecx, 0
 	jne 237b
-	mov esi, DWORD PTR [esp+236]
-	mov ebx, ebp
-	add ebx, 2084
-	mov ecx, DWORD PTR [esp+240]
-	test ecx, ecx
-	je 238f
-240:
-	movzx eax, BYTE PTR [esi]
-	mov BYTE PTR [ebx], al
-	add ebx, 1
-	add esi, 1
-	sub ecx, 1
-	cmp ecx, 0
-	jne 240b
-	jmp 239f
-238:
-239:
+236:
 	mov eax, DWORD PTR [esp+240]
 	add eax, 36
 	mov DWORD PTR [esp+92], eax
@@ -6698,11 +6676,11 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 896
 	mov ecx, 128
 	mov eax, 0
-241:
+238:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 241b
+	jne 238b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -6735,7 +6713,7 @@ vg_rsa_pss_sign_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-242:
+239:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -6758,10 +6736,10 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 242b
+	jne 239b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-243:
+240:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -6775,14 +6753,14 @@ vg_rsa_pss_sign_precomputed:
 	mov ebx, ebp
 	add ebx, 576
 	mov ecx, 128
-244:
+241:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 244b
+	jne 241b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -6808,7 +6786,7 @@ vg_rsa_pss_sign_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 64
-245:
+242:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -6818,12 +6796,12 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 245b
+	jne 242b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 243b
+	jne 240b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -6837,11 +6815,11 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1024
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-246:
+243:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 246b
+	jne 243b
 	mov ebx, ebp
 	add ebx, 1024
 	add ebx, DWORD PTR [esp+40]
@@ -6854,18 +6832,16 @@ vg_rsa_pss_sign_precomputed:
 	mov esi, DWORD PTR [esp+236]
 	mov ecx, DWORD PTR [esp+240]
 	test ecx, ecx
-	je 247f
-249:
+	je 244f
+245:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 249b
-	jmp 248f
-247:
-248:
+	jne 245b
+244:
 	mov esi, ebp
 	add esi, 832
 	mov ebx, ebp
@@ -6873,14 +6849,14 @@ vg_rsa_pss_sign_precomputed:
 	add ebx, DWORD PTR [esp+40]
 	add ebx, DWORD PTR [esp+48]
 	mov ecx, 28
-250:
+246:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 250b
+	jne 246b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+176]
@@ -6904,7 +6880,7 @@ vg_rsa_pss_sign_precomputed:
 	mov eax, 0
 	mov DWORD PTR [esp+104], eax
 	mov DWORD PTR [esp+108], eax
-251:
+247:
 	mov ebx, ebp
 	add ebx, 512
 	mov esi, DWORD PTR [esp+132]
@@ -6990,7 +6966,7 @@ vg_rsa_pss_sign_precomputed:
 	and eax, edx
 	add eax, DWORD PTR [esp+136]
 	mov ecx, eax
-252:
+248:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -6998,7 +6974,7 @@ vg_rsa_pss_sign_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 252b
+	jne 248b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -7006,7 +6982,7 @@ vg_rsa_pss_sign_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 251b
+	jb 247b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -7061,18 +7037,18 @@ vg_rsa_pss_sign_precomputed:
 	mov eax, DWORD PTR [esp+264]
 	mov DWORD PTR [esp+84], eax
 	call {vg_rsa_private_checked_precomputed}
-	jmp 235f
-234:
+	jmp 233f
+232:
 	mov esi, DWORD PTR [esp+164]
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-253:
+249:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 253b
+	jne 249b
 	mov eax, 0
-235:
+233:
 213:
 	jmp 211f
 210:
@@ -7120,45 +7096,43 @@ vg_rsa_pss_sign_precomputed:
 	shr esi, 31
 	or ebx, esi
 	test ebx, ebx
-	jne 254f
+	jne 250f
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-256:
+252:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 256b
+	jne 252b
 	mov esi, DWORD PTR [esp+228]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 64
-257:
+253:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 257b
+	jne 253b
 	mov esi, DWORD PTR [esp+236]
 	mov ebx, ebp
 	add ebx, 2120
 	mov ecx, DWORD PTR [esp+240]
 	test ecx, ecx
-	je 258f
-260:
+	je 254f
+255:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 260b
-	jmp 259f
-258:
-259:
+	jne 255b
+254:
 	mov eax, DWORD PTR [esp+240]
 	add eax, 72
 	mov DWORD PTR [esp+92], eax
@@ -7179,11 +7153,11 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 896
 	mov ecx, 128
 	mov eax, 0
-261:
+256:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 261b
+	jne 256b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -7216,7 +7190,7 @@ vg_rsa_pss_sign_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-262:
+257:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -7239,10 +7213,10 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 262b
+	jne 257b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-263:
+258:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -7256,14 +7230,14 @@ vg_rsa_pss_sign_precomputed:
 	mov ebx, ebp
 	add ebx, 576
 	mov ecx, 128
-264:
+259:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 264b
+	jne 259b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -7289,7 +7263,7 @@ vg_rsa_pss_sign_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 64
-265:
+260:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -7299,12 +7273,12 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 265b
+	jne 260b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 263b
+	jne 258b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -7318,11 +7292,11 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1024
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-266:
+261:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 266b
+	jne 261b
 	mov ebx, ebp
 	add ebx, 1024
 	add ebx, DWORD PTR [esp+40]
@@ -7335,18 +7309,16 @@ vg_rsa_pss_sign_precomputed:
 	mov esi, DWORD PTR [esp+236]
 	mov ecx, DWORD PTR [esp+240]
 	test ecx, ecx
-	je 267f
-269:
+	je 262f
+263:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 269b
-	jmp 268f
-267:
-268:
+	jne 263b
+262:
 	mov esi, ebp
 	add esi, 832
 	mov ebx, ebp
@@ -7354,14 +7326,14 @@ vg_rsa_pss_sign_precomputed:
 	add ebx, DWORD PTR [esp+40]
 	add ebx, DWORD PTR [esp+48]
 	mov ecx, 64
-270:
+264:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 270b
+	jne 264b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+176]
@@ -7385,7 +7357,7 @@ vg_rsa_pss_sign_precomputed:
 	mov eax, 0
 	mov DWORD PTR [esp+104], eax
 	mov DWORD PTR [esp+108], eax
-271:
+265:
 	mov ebx, ebp
 	add ebx, 512
 	mov esi, DWORD PTR [esp+132]
@@ -7471,7 +7443,7 @@ vg_rsa_pss_sign_precomputed:
 	and eax, edx
 	add eax, DWORD PTR [esp+136]
 	mov ecx, eax
-272:
+266:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -7479,7 +7451,7 @@ vg_rsa_pss_sign_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 272b
+	jne 266b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -7487,7 +7459,7 @@ vg_rsa_pss_sign_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 271b
+	jb 265b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -7542,18 +7514,18 @@ vg_rsa_pss_sign_precomputed:
 	mov eax, DWORD PTR [esp+264]
 	mov DWORD PTR [esp+84], eax
 	call {vg_rsa_private_checked_precomputed}
-	jmp 255f
-254:
+	jmp 251f
+250:
 	mov esi, DWORD PTR [esp+164]
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-273:
+267:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 273b
+	jne 267b
 	mov eax, 0
-255:
+251:
 211:
 	jmp 29f
 28:
@@ -7601,45 +7573,43 @@ vg_rsa_pss_sign_precomputed:
 	shr esi, 31
 	or ebx, esi
 	test ebx, ebx
-	jne 274f
+	jne 268f
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-276:
+270:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 276b
+	jne 270b
 	mov esi, DWORD PTR [esp+228]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 48
-277:
+271:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 277b
+	jne 271b
 	mov esi, DWORD PTR [esp+236]
 	mov ebx, ebp
 	add ebx, 2104
 	mov ecx, DWORD PTR [esp+240]
 	test ecx, ecx
-	je 278f
-280:
+	je 272f
+273:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 280b
-	jmp 279f
-278:
-279:
+	jne 273b
+272:
 	mov eax, DWORD PTR [esp+240]
 	add eax, 56
 	mov DWORD PTR [esp+92], eax
@@ -7660,11 +7630,11 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 896
 	mov ecx, 128
 	mov eax, 0
-281:
+274:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 281b
+	jne 274b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -7697,7 +7667,7 @@ vg_rsa_pss_sign_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-282:
+275:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -7720,10 +7690,10 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 282b
+	jne 275b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-283:
+276:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -7737,14 +7707,14 @@ vg_rsa_pss_sign_precomputed:
 	mov ebx, ebp
 	add ebx, 576
 	mov ecx, 128
-284:
+277:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 284b
+	jne 277b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -7770,7 +7740,7 @@ vg_rsa_pss_sign_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 64
-285:
+278:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -7780,12 +7750,12 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 285b
+	jne 278b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 283b
+	jne 276b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -7799,11 +7769,11 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1024
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-286:
+279:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 286b
+	jne 279b
 	mov ebx, ebp
 	add ebx, 1024
 	add ebx, DWORD PTR [esp+40]
@@ -7816,18 +7786,16 @@ vg_rsa_pss_sign_precomputed:
 	mov esi, DWORD PTR [esp+236]
 	mov ecx, DWORD PTR [esp+240]
 	test ecx, ecx
-	je 287f
-289:
+	je 280f
+281:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 289b
-	jmp 288f
-287:
-288:
+	jne 281b
+280:
 	mov esi, ebp
 	add esi, 832
 	mov ebx, ebp
@@ -7835,14 +7803,14 @@ vg_rsa_pss_sign_precomputed:
 	add ebx, DWORD PTR [esp+40]
 	add ebx, DWORD PTR [esp+48]
 	mov ecx, 48
-290:
+282:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 290b
+	jne 282b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+176]
@@ -7866,7 +7834,7 @@ vg_rsa_pss_sign_precomputed:
 	mov eax, 0
 	mov DWORD PTR [esp+104], eax
 	mov DWORD PTR [esp+108], eax
-291:
+283:
 	mov ebx, ebp
 	add ebx, 512
 	mov esi, DWORD PTR [esp+132]
@@ -7952,7 +7920,7 @@ vg_rsa_pss_sign_precomputed:
 	and eax, edx
 	add eax, DWORD PTR [esp+136]
 	mov ecx, eax
-292:
+284:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -7960,7 +7928,7 @@ vg_rsa_pss_sign_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 292b
+	jne 284b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -7968,7 +7936,7 @@ vg_rsa_pss_sign_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 291b
+	jb 283b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -8023,18 +7991,18 @@ vg_rsa_pss_sign_precomputed:
 	mov eax, DWORD PTR [esp+264]
 	mov DWORD PTR [esp+84], eax
 	call {vg_rsa_private_checked_precomputed}
-	jmp 275f
-274:
+	jmp 269f
+268:
 	mov esi, DWORD PTR [esp+164]
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-293:
+285:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 293b
+	jne 285b
 	mov eax, 0
-275:
+269:
 29:
 	jmp 27f
 26:
@@ -8082,45 +8050,43 @@ vg_rsa_pss_sign_precomputed:
 	shr esi, 31
 	or ebx, esi
 	test ebx, ebx
-	jne 294f
+	jne 286f
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-296:
+288:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 296b
+	jne 288b
 	mov esi, DWORD PTR [esp+228]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 32
-297:
+289:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 297b
+	jne 289b
 	mov esi, DWORD PTR [esp+236]
 	mov ebx, ebp
 	add ebx, 2088
 	mov ecx, DWORD PTR [esp+240]
 	test ecx, ecx
-	je 298f
-2100:
+	je 290f
+291:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2100b
-	jmp 299f
-298:
-299:
+	jne 291b
+290:
 	mov eax, DWORD PTR [esp+240]
 	add eax, 40
 	mov DWORD PTR [esp+92], eax
@@ -8141,11 +8107,11 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 896
 	mov ecx, 64
 	mov eax, 0
-2101:
+292:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2101b
+	jne 292b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -8177,7 +8143,7 @@ vg_rsa_pss_sign_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-2102:
+293:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -8200,10 +8166,10 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 2102b
+	jne 293b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-2103:
+294:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -8216,14 +8182,14 @@ vg_rsa_pss_sign_precomputed:
 	mov ebx, ebp
 	add ebx, 544
 	mov ecx, 64
-2104:
+295:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2104b
+	jne 295b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -8249,7 +8215,7 @@ vg_rsa_pss_sign_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 32
-2105:
+296:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -8259,12 +8225,12 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2105b
+	jne 296b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 2103b
+	jne 294b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -8278,11 +8244,11 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1024
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-2106:
+297:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2106b
+	jne 297b
 	mov ebx, ebp
 	add ebx, 1024
 	add ebx, DWORD PTR [esp+40]
@@ -8295,18 +8261,16 @@ vg_rsa_pss_sign_precomputed:
 	mov esi, DWORD PTR [esp+236]
 	mov ecx, DWORD PTR [esp+240]
 	test ecx, ecx
-	je 2107f
-2109:
+	je 298f
+299:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2109b
-	jmp 2108f
-2107:
-2108:
+	jne 299b
+298:
 	mov esi, ebp
 	add esi, 832
 	mov ebx, ebp
@@ -8314,14 +8278,14 @@ vg_rsa_pss_sign_precomputed:
 	add ebx, DWORD PTR [esp+40]
 	add ebx, DWORD PTR [esp+48]
 	mov ecx, 32
-2110:
+2100:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2110b
+	jne 2100b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+176]
@@ -8345,7 +8309,7 @@ vg_rsa_pss_sign_precomputed:
 	mov eax, 0
 	mov DWORD PTR [esp+104], eax
 	mov DWORD PTR [esp+108], eax
-2111:
+2101:
 	mov ebx, ebp
 	add ebx, 512
 	mov esi, DWORD PTR [esp+132]
@@ -8431,7 +8395,7 @@ vg_rsa_pss_sign_precomputed:
 	and eax, edx
 	add eax, DWORD PTR [esp+136]
 	mov ecx, eax
-2112:
+2102:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -8439,7 +8403,7 @@ vg_rsa_pss_sign_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 2112b
+	jne 2102b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -8447,7 +8411,7 @@ vg_rsa_pss_sign_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 2111b
+	jb 2101b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -8502,18 +8466,18 @@ vg_rsa_pss_sign_precomputed:
 	mov eax, DWORD PTR [esp+264]
 	mov DWORD PTR [esp+84], eax
 	call {vg_rsa_private_checked_precomputed}
-	jmp 295f
-294:
+	jmp 287f
+286:
 	mov esi, DWORD PTR [esp+164]
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-2113:
+2103:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2113b
+	jne 2103b
 	mov eax, 0
-295:
+287:
 27:
 	jmp 25f
 24:
@@ -8561,45 +8525,43 @@ vg_rsa_pss_sign_precomputed:
 	shr esi, 31
 	or ebx, esi
 	test ebx, ebx
-	jne 2114f
+	jne 2104f
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-2116:
+2106:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2116b
+	jne 2106b
 	mov esi, DWORD PTR [esp+228]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 28
-2117:
+2107:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2117b
+	jne 2107b
 	mov esi, DWORD PTR [esp+236]
 	mov ebx, ebp
 	add ebx, 2084
 	mov ecx, DWORD PTR [esp+240]
 	test ecx, ecx
-	je 2118f
-2120:
+	je 2108f
+2109:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2120b
-	jmp 2119f
-2118:
-2119:
+	jne 2109b
+2108:
 	mov eax, DWORD PTR [esp+240]
 	add eax, 36
 	mov DWORD PTR [esp+92], eax
@@ -8620,11 +8582,11 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 896
 	mov ecx, 64
 	mov eax, 0
-2121:
+2110:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2121b
+	jne 2110b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -8656,7 +8618,7 @@ vg_rsa_pss_sign_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-2122:
+2111:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -8679,10 +8641,10 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 2122b
+	jne 2111b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-2123:
+2112:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -8695,14 +8657,14 @@ vg_rsa_pss_sign_precomputed:
 	mov ebx, ebp
 	add ebx, 544
 	mov ecx, 64
-2124:
+2113:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2124b
+	jne 2113b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -8728,7 +8690,7 @@ vg_rsa_pss_sign_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 32
-2125:
+2114:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -8738,12 +8700,12 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2125b
+	jne 2114b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 2123b
+	jne 2112b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -8757,11 +8719,11 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1024
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-2126:
+2115:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2126b
+	jne 2115b
 	mov ebx, ebp
 	add ebx, 1024
 	add ebx, DWORD PTR [esp+40]
@@ -8774,18 +8736,16 @@ vg_rsa_pss_sign_precomputed:
 	mov esi, DWORD PTR [esp+236]
 	mov ecx, DWORD PTR [esp+240]
 	test ecx, ecx
-	je 2127f
-2129:
+	je 2116f
+2117:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2129b
-	jmp 2128f
-2127:
-2128:
+	jne 2117b
+2116:
 	mov esi, ebp
 	add esi, 832
 	mov ebx, ebp
@@ -8793,14 +8753,14 @@ vg_rsa_pss_sign_precomputed:
 	add ebx, DWORD PTR [esp+40]
 	add ebx, DWORD PTR [esp+48]
 	mov ecx, 28
-2130:
+2118:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2130b
+	jne 2118b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+176]
@@ -8824,7 +8784,7 @@ vg_rsa_pss_sign_precomputed:
 	mov eax, 0
 	mov DWORD PTR [esp+104], eax
 	mov DWORD PTR [esp+108], eax
-2131:
+2119:
 	mov ebx, ebp
 	add ebx, 512
 	mov esi, DWORD PTR [esp+132]
@@ -8910,7 +8870,7 @@ vg_rsa_pss_sign_precomputed:
 	and eax, edx
 	add eax, DWORD PTR [esp+136]
 	mov ecx, eax
-2132:
+2120:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -8918,7 +8878,7 @@ vg_rsa_pss_sign_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 2132b
+	jne 2120b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -8926,7 +8886,7 @@ vg_rsa_pss_sign_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 2131b
+	jb 2119b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -8981,18 +8941,18 @@ vg_rsa_pss_sign_precomputed:
 	mov eax, DWORD PTR [esp+264]
 	mov DWORD PTR [esp+84], eax
 	call {vg_rsa_private_checked_precomputed}
-	jmp 2115f
-2114:
+	jmp 2105f
+2104:
 	mov esi, DWORD PTR [esp+164]
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-2133:
+2121:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2133b
+	jne 2121b
 	mov eax, 0
-2115:
+2105:
 25:
 	jmp 23f
 22:
@@ -9040,45 +9000,43 @@ vg_rsa_pss_sign_precomputed:
 	shr esi, 31
 	or ebx, esi
 	test ebx, ebx
-	jne 2134f
+	jne 2122f
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-2136:
+2124:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2136b
+	jne 2124b
 	mov esi, DWORD PTR [esp+228]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 20
-2137:
+2125:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2137b
+	jne 2125b
 	mov esi, DWORD PTR [esp+236]
 	mov ebx, ebp
 	add ebx, 2076
 	mov ecx, DWORD PTR [esp+240]
 	test ecx, ecx
-	je 2138f
-2140:
+	je 2126f
+2127:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2140b
-	jmp 2139f
-2138:
-2139:
+	jne 2127b
+2126:
 	mov eax, DWORD PTR [esp+240]
 	add eax, 28
 	mov DWORD PTR [esp+92], eax
@@ -9099,11 +9057,11 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 896
 	mov ecx, 64
 	mov eax, 0
-2141:
+2128:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2141b
+	jne 2128b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -9135,7 +9093,7 @@ vg_rsa_pss_sign_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-2142:
+2129:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -9158,10 +9116,10 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 2142b
+	jne 2129b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-2143:
+2130:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -9174,14 +9132,14 @@ vg_rsa_pss_sign_precomputed:
 	mov ebx, ebp
 	add ebx, 532
 	mov ecx, 64
-2144:
+2131:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2144b
+	jne 2131b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -9207,7 +9165,7 @@ vg_rsa_pss_sign_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 20
-2145:
+2132:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -9217,12 +9175,12 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2145b
+	jne 2132b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 2143b
+	jne 2130b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -9236,11 +9194,11 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1024
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-2146:
+2133:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2146b
+	jne 2133b
 	mov ebx, ebp
 	add ebx, 1024
 	add ebx, DWORD PTR [esp+40]
@@ -9253,18 +9211,16 @@ vg_rsa_pss_sign_precomputed:
 	mov esi, DWORD PTR [esp+236]
 	mov ecx, DWORD PTR [esp+240]
 	test ecx, ecx
-	je 2147f
-2149:
+	je 2134f
+2135:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2149b
-	jmp 2148f
-2147:
-2148:
+	jne 2135b
+2134:
 	mov esi, ebp
 	add esi, 832
 	mov ebx, ebp
@@ -9272,14 +9228,14 @@ vg_rsa_pss_sign_precomputed:
 	add ebx, DWORD PTR [esp+40]
 	add ebx, DWORD PTR [esp+48]
 	mov ecx, 20
-2150:
+2136:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2150b
+	jne 2136b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+176]
@@ -9303,7 +9259,7 @@ vg_rsa_pss_sign_precomputed:
 	mov eax, 0
 	mov DWORD PTR [esp+104], eax
 	mov DWORD PTR [esp+108], eax
-2151:
+2137:
 	mov ebx, ebp
 	add ebx, 512
 	mov esi, DWORD PTR [esp+132]
@@ -9389,7 +9345,7 @@ vg_rsa_pss_sign_precomputed:
 	and eax, edx
 	add eax, DWORD PTR [esp+136]
 	mov ecx, eax
-2152:
+2138:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -9397,7 +9353,7 @@ vg_rsa_pss_sign_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 2152b
+	jne 2138b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -9405,7 +9361,7 @@ vg_rsa_pss_sign_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 2151b
+	jb 2137b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -9460,18 +9416,18 @@ vg_rsa_pss_sign_precomputed:
 	mov eax, DWORD PTR [esp+264]
 	mov DWORD PTR [esp+84], eax
 	call {vg_rsa_private_checked_precomputed}
-	jmp 2135f
-2134:
+	jmp 2123f
+2122:
 	mov esi, DWORD PTR [esp+164]
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-2153:
+2139:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2153b
+	jne 2139b
 	mov eax, 0
-2135:
+2123:
 23:
 	jmp 21f
 20:
@@ -9519,45 +9475,43 @@ vg_rsa_pss_sign_precomputed:
 	shr esi, 31
 	or ebx, esi
 	test ebx, ebx
-	jne 2154f
+	jne 2140f
 	mov esi, ebp
 	add esi, 2048
 	mov ecx, 2048
 	mov eax, 0
-2156:
+2142:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2156b
+	jne 2142b
 	mov esi, DWORD PTR [esp+228]
 	mov ebx, ebp
 	add ebx, 2056
 	mov ecx, 16
-2157:
+2143:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2157b
+	jne 2143b
 	mov esi, DWORD PTR [esp+236]
 	mov ebx, ebp
 	add ebx, 2072
 	mov ecx, DWORD PTR [esp+240]
 	test ecx, ecx
-	je 2158f
-2160:
+	je 2144f
+2145:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2160b
-	jmp 2159f
-2158:
-2159:
+	jne 2145b
+2144:
 	mov eax, DWORD PTR [esp+240]
 	add eax, 24
 	mov DWORD PTR [esp+92], eax
@@ -9578,11 +9532,11 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 896
 	mov ecx, 64
 	mov eax, 0
-2161:
+2146:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2161b
+	jne 2146b
 	mov ebx, ebp
 	add ebx, 896
 	mov eax, DWORD PTR [esp+92]
@@ -9612,7 +9566,7 @@ vg_rsa_pss_sign_precomputed:
 	add ebx, ebx
 	add ebx, ebx
 	add ebx, ebx
-2162:
+2147:
 	movzx eax, BYTE PTR [esi]
 	mov edx, edi
 	xor edx, DWORD PTR [esp+92]
@@ -9635,10 +9589,10 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ebx, 1
-	jne 2162b
+	jne 2147b
 	mov eax, 0
 	mov DWORD PTR [esp+100], eax
-2163:
+2148:
 	mov esi, DWORD PTR [esp+100]
 	add esi, esi
 	add esi, esi
@@ -9651,14 +9605,14 @@ vg_rsa_pss_sign_precomputed:
 	mov ebx, ebp
 	add ebx, 528
 	mov ecx, 64
-2164:
+2149:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2164b
+	jne 2149b
 	mov ebx, ebp
 	add ebx, 512
 	mov eax, ebp
@@ -9684,7 +9638,7 @@ vg_rsa_pss_sign_precomputed:
 	sub edx, 1
 	sbb edx, edx
 	mov ecx, 16
-2165:
+2150:
 	movzx eax, BYTE PTR [esi]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -9694,12 +9648,12 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 2165b
+	jne 2150b
 	mov eax, DWORD PTR [esp+100]
 	add eax, 1
 	mov DWORD PTR [esp+100], eax
 	cmp eax, DWORD PTR [esp+96]
-	jne 2163b
+	jne 2148b
 	mov ebx, ebp
 	add ebx, 768
 	mov eax, ebp
@@ -9713,11 +9667,11 @@ vg_rsa_pss_sign_precomputed:
 	add esi, 1024
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-2166:
+2151:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2166b
+	jne 2151b
 	mov ebx, ebp
 	add ebx, 1024
 	add ebx, DWORD PTR [esp+40]
@@ -9730,18 +9684,16 @@ vg_rsa_pss_sign_precomputed:
 	mov esi, DWORD PTR [esp+236]
 	mov ecx, DWORD PTR [esp+240]
 	test ecx, ecx
-	je 2167f
-2169:
+	je 2152f
+2153:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2169b
-	jmp 2168f
-2167:
-2168:
+	jne 2153b
+2152:
 	mov esi, ebp
 	add esi, 832
 	mov ebx, ebp
@@ -9749,14 +9701,14 @@ vg_rsa_pss_sign_precomputed:
 	add ebx, DWORD PTR [esp+40]
 	add ebx, DWORD PTR [esp+48]
 	mov ecx, 16
-2170:
+2154:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 2170b
+	jne 2154b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+176]
@@ -9780,7 +9732,7 @@ vg_rsa_pss_sign_precomputed:
 	mov eax, 0
 	mov DWORD PTR [esp+104], eax
 	mov DWORD PTR [esp+108], eax
-2171:
+2155:
 	mov ebx, ebp
 	add ebx, 512
 	mov esi, DWORD PTR [esp+132]
@@ -9866,7 +9818,7 @@ vg_rsa_pss_sign_precomputed:
 	and eax, edx
 	add eax, DWORD PTR [esp+136]
 	mov ecx, eax
-2172:
+2156:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -9874,7 +9826,7 @@ vg_rsa_pss_sign_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 2172b
+	jne 2156b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -9882,7 +9834,7 @@ vg_rsa_pss_sign_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 2171b
+	jb 2155b
 	mov esi, ebp
 	add esi, 1024
 	add esi, DWORD PTR [esp+40]
@@ -9937,18 +9889,18 @@ vg_rsa_pss_sign_precomputed:
 	mov eax, DWORD PTR [esp+264]
 	mov DWORD PTR [esp+84], eax
 	call {vg_rsa_private_checked_precomputed}
-	jmp 2155f
-2154:
+	jmp 2141f
+2140:
 	mov esi, DWORD PTR [esp+164]
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-2173:
+2157:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 2173b
+	jne 2157b
 	mov eax, 0
-2155:
+2141:
 21:
 	lea esp, [esp+144]
 	mov edi, DWORD PTR [esp]

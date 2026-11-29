@@ -51,15 +51,15 @@ vg_mldsa_hint_bit_unpack:
 	addi t1, t1, 1
 	sub t0, t1, a5
 	srli t0, t0, 63
-	beqz t0, 210f
-212:
+	beqz t0, 29f
+210:
 	add a6, a0, t1
 	lbu t0, 0(a6)
 	addi a6, a6, -1
 	lbu a6, 0(a6)
 	sub t0, a6, t0
 	srli t0, t0, 63
-	beqz t0, 213f
+	beqz t0, 211f
 	add a6, a0, t1
 	lbu a6, 0(a6)
 	slli a6, a6, 2
@@ -67,19 +67,15 @@ vg_mldsa_hint_bit_unpack:
 	addi t0, zero, 1
 	sw t0, 0(a6)
 	addi t1, t1, 1
-	j 214f
-213:
+	j 212f
+211:
 	addi t1, zero, 256
-214:
+212:
 	sub t0, t1, a5
 	srli t0, t0, 63
-	bnez t0, 212b
-	j 211f
-210:
-211:
-	j 29f
-28:
+	bnez t0, 210b
 29:
+28:
 27:
 25:
 23:
@@ -89,22 +85,20 @@ vg_mldsa_hint_bit_unpack:
 	bnez t2, 21b
 	sub t0, t1, a2
 	srli t0, t0, 63
-	beqz t0, 215f
-217:
+	beqz t0, 213f
+214:
 	add a6, a0, t1
 	lbu a6, 0(a6)
-	beqz a6, 218f
+	beqz a6, 215f
 	addi t1, zero, 256
-	j 219f
-218:
-	addi t1, t1, 1
-219:
-	sub t0, t1, a2
-	srli t0, t0, 63
-	bnez t0, 217b
 	j 216f
 215:
+	addi t1, t1, 1
 216:
+	sub t0, t1, a2
+	srli t0, t0, 63
+	bnez t0, 214b
+213:
 	sub t0, a2, t1
 	srli t0, t0, 63
 	addi a0, zero, 1

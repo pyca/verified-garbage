@@ -24,9 +24,7 @@ vg_idea_cbc_encrypt_chained:
 	ldr x7, [x1, #0]
 	eor x6, x6, x7
 	str x6, [x2, #0]
-	b 21f
 20:
-21:
 	add x23, x2, #0
 	add x24, x3, #0
 	ldr x6, [x0, #0]
@@ -55,8 +53,8 @@ vg_idea_cbc_encrypt_chained:
 	str x6, [x5, #96]
 	ldr x6, [x0, #96]
 	str x6, [x5, #104]
-	cbz x24, 22f
-24:
+	cbz x24, 21f
+22:
 	ldr x6, [x23, #0]
 	str x6, [x5, #0]
 	add x2, x5, #0
@@ -789,21 +787,17 @@ vg_idea_cbc_encrypt_chained:
 	ldr x6, [x5, #0]
 	str x6, [x23, #0]
 	sub x24, x24, #1
-	cbz x24, 25f
+	cbz x24, 23f
 	ldr x6, [x23, #8]
 	ldr x7, [x5, #0]
 	eor x6, x6, x7
 	str x6, [x23, #8]
-	b 26f
-25:
-26:
+23:
 	add x23, x23, #8
-	cbnz x24, 24b
+	cbnz x24, 22b
 	ldr x6, [x5, #0]
 	str x6, [x25, #0]
-	b 23f
-22:
-23:
+21:
 	ldr x19, [x5, #112]
 	ldr x20, [x5, #120]
 	ldr x21, [x5, #128]
@@ -866,9 +860,7 @@ vg_idea_cbc_decrypt_chained:
 	add x7, x7, x2
 	ldr x6, [x7, #0]
 	str x6, [x1, #0]
-	b 21f
 20:
-21:
 	add x23, x2, #0
 	add x24, x3, #0
 	ldr x6, [x0, #0]
@@ -897,26 +889,26 @@ vg_idea_cbc_decrypt_chained:
 	str x6, [x5, #96]
 	ldr x6, [x0, #96]
 	str x6, [x5, #104]
-	cbz x24, 22f
-24:
+	cbz x24, 21f
+22:
 	lsr x13, x24, #0
-	cbnz x13, 25f
+	cbnz x13, 23f
 	add x16, x24, #0
-	b 26f
-25:
+	b 24f
+23:
 	movz x16, #1, lsl #0
-26:
+24:
 	add x14, x5, #0
 	add x14, x14, #0
 	add x15, x23, #0
 	add x17, x16, #0
-27:
+25:
 	ldr x8, [x15, #0]
 	str x8, [x14, #0]
 	add x14, x14, #8
 	add x15, x15, #8
 	sub x17, x17, #1
-	cbnz x17, 27b
+	cbnz x17, 25b
 	add x2, x5, #0
 	add x0, x5, #8
 	add x1, x5, #0
@@ -1645,17 +1637,17 @@ vg_idea_cbc_decrypt_chained:
 	strb w14, [x1, #6]
 	add x5, x2, #0
 	lsr x13, x24, #0
-	cbnz x13, 28f
+	cbnz x13, 26f
 	add x16, x24, #0
-	b 29f
-28:
+	b 27f
+26:
 	movz x16, #1, lsl #0
-29:
+27:
 	add x14, x5, #0
 	add x14, x14, #0
 	add x15, x23, #0
 	add x17, x16, #0
-210:
+28:
 	ldr x8, [x14, #0]
 	ldr x9, [x5, #192]
 	eor x8, x8, x9
@@ -1667,13 +1659,11 @@ vg_idea_cbc_decrypt_chained:
 	add x14, x14, #8
 	add x15, x15, #8
 	sub x17, x17, #1
-	cbnz x17, 210b
+	cbnz x17, 28b
 	add x23, x15, #0
 	sub x24, x24, x16
-	cbnz x24, 24b
-	b 23f
-22:
-23:
+	cbnz x24, 22b
+21:
 	ldr x19, [x5, #112]
 	ldr x20, [x5, #120]
 	ldr x21, [x5, #128]

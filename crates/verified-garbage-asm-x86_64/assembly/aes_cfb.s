@@ -19,7 +19,7 @@ vg_aes_cfb128_encrypt_vaes:
 	mov r15, r9
 	test r14, r14
 	je 20f
-22:
+21:
 	mov rdi, rbx
 	mov rsi, rbp
 	mov rdx, r12
@@ -38,10 +38,8 @@ vg_aes_cfb128_encrypt_vaes:
 	mov QWORD PTR [r12+8], rax
 	add r13, 16
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r15+2064]
 	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
@@ -95,8 +93,8 @@ vg_aes_cfb128_decrypt_vaes:
 	test r14, r14
 	je 20f
 	cmp r14, 4
-	jb 22f
-24:
+	jb 21f
+22:
 	mov rax, QWORD PTR [r12]
 	mov QWORD PTR [r15+2112], rax
 	mov rax, QWORD PTR [r12+8]
@@ -151,13 +149,11 @@ vg_aes_cfb128_decrypt_vaes:
 	add r13, 64
 	sub r14, 4
 	cmp r14, 4
-	jae 24b
-	jmp 23f
-22:
-23:
+	jae 22b
+21:
 	test r14, r14
-	je 25f
-27:
+	je 23f
+24:
 	mov rdi, rbx
 	mov rsi, rbp
 	mov rdx, r12
@@ -178,13 +174,9 @@ vg_aes_cfb128_decrypt_vaes:
 	mov QWORD PTR [r12+8], rax
 	add r13, 16
 	sub r14, 1
-	jne 27b
-	jmp 26f
-25:
-26:
-	jmp 21f
+	jne 24b
+23:
 20:
-21:
 	mov rbx, QWORD PTR [r15+2064]
 	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
@@ -254,7 +246,7 @@ vg_aes_cfb128_encrypt_final_vaes:
 	mov r8, r15
 	call {vg_aes_encrypt_blocks_vaes}
 	mov rax, r12
-22:
+21:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r13]
 	xor rcx, r10
@@ -262,10 +254,8 @@ vg_aes_cfb128_encrypt_final_vaes:
 	add rax, 1
 	add r13, 1
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rax, QWORD PTR [rsp+8]
 	mov rbx, QWORD PTR [rax]
 	mov rbp, QWORD PTR [rax+8]
@@ -342,7 +332,7 @@ vg_aes_cfb128_decrypt_final_vaes:
 	mov r8, r15
 	call {vg_aes_encrypt_blocks_vaes}
 	mov rax, r12
-22:
+21:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r13]
 	xor rcx, r10
@@ -350,10 +340,8 @@ vg_aes_cfb128_decrypt_final_vaes:
 	add rax, 1
 	add r13, 1
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rax, QWORD PTR [rsp+8]
 	mov rbx, QWORD PTR [rax]
 	mov rbp, QWORD PTR [rax+8]
@@ -413,7 +401,7 @@ vg_aes_cfb128_encrypt_aesni:
 	mov r15, r9
 	test r14, r14
 	je 20f
-22:
+21:
 	mov rdi, rbx
 	mov rsi, rbp
 	mov rdx, r12
@@ -432,10 +420,8 @@ vg_aes_cfb128_encrypt_aesni:
 	mov QWORD PTR [r12+8], rax
 	add r13, 16
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r15+2064]
 	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
@@ -489,8 +475,8 @@ vg_aes_cfb128_decrypt_aesni:
 	test r14, r14
 	je 20f
 	cmp r14, 4
-	jb 22f
-24:
+	jb 21f
+22:
 	mov rax, QWORD PTR [r12]
 	mov QWORD PTR [r15+2112], rax
 	mov rax, QWORD PTR [r12+8]
@@ -545,13 +531,11 @@ vg_aes_cfb128_decrypt_aesni:
 	add r13, 64
 	sub r14, 4
 	cmp r14, 4
-	jae 24b
-	jmp 23f
-22:
-23:
+	jae 22b
+21:
 	test r14, r14
-	je 25f
-27:
+	je 23f
+24:
 	mov rdi, rbx
 	mov rsi, rbp
 	mov rdx, r12
@@ -572,13 +556,9 @@ vg_aes_cfb128_decrypt_aesni:
 	mov QWORD PTR [r12+8], rax
 	add r13, 16
 	sub r14, 1
-	jne 27b
-	jmp 26f
-25:
-26:
-	jmp 21f
+	jne 24b
+23:
 20:
-21:
 	mov rbx, QWORD PTR [r15+2064]
 	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
@@ -648,7 +628,7 @@ vg_aes_cfb128_encrypt_final_aesni:
 	mov r8, r15
 	call {vg_aes_encrypt_blocks_aesni}
 	mov rax, r12
-22:
+21:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r13]
 	xor rcx, r10
@@ -656,10 +636,8 @@ vg_aes_cfb128_encrypt_final_aesni:
 	add rax, 1
 	add r13, 1
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rax, QWORD PTR [rsp+8]
 	mov rbx, QWORD PTR [rax]
 	mov rbp, QWORD PTR [rax+8]
@@ -738,7 +716,7 @@ vg_aes_cfb128_decrypt_final_aesni:
 	mov r8, r15
 	call {vg_aes_encrypt_blocks_aesni}
 	mov rax, r12
-22:
+21:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r13]
 	xor rcx, r10
@@ -746,10 +724,8 @@ vg_aes_cfb128_decrypt_final_aesni:
 	add rax, 1
 	add r13, 1
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rax, QWORD PTR [rsp+8]
 	mov rbx, QWORD PTR [rax]
 	mov rbp, QWORD PTR [rax+8]
@@ -811,7 +787,7 @@ vg_aes_cfb128_encrypt:
 	mov r15, r9
 	test r14, r14
 	je 20f
-22:
+21:
 	mov rdi, rbx
 	mov rsi, rbp
 	mov rdx, r12
@@ -830,10 +806,8 @@ vg_aes_cfb128_encrypt:
 	mov QWORD PTR [r12+8], rax
 	add r13, 16
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r15+2064]
 	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
@@ -887,8 +861,8 @@ vg_aes_cfb128_decrypt:
 	test r14, r14
 	je 20f
 	cmp r14, 4
-	jb 22f
-24:
+	jb 21f
+22:
 	mov rax, QWORD PTR [r12]
 	mov QWORD PTR [r15+2112], rax
 	mov rax, QWORD PTR [r12+8]
@@ -943,13 +917,11 @@ vg_aes_cfb128_decrypt:
 	add r13, 64
 	sub r14, 4
 	cmp r14, 4
-	jae 24b
-	jmp 23f
-22:
-23:
+	jae 22b
+21:
 	test r14, r14
-	je 25f
-27:
+	je 23f
+24:
 	mov rdi, rbx
 	mov rsi, rbp
 	mov rdx, r12
@@ -970,13 +942,9 @@ vg_aes_cfb128_decrypt:
 	mov QWORD PTR [r12+8], rax
 	add r13, 16
 	sub r14, 1
-	jne 27b
-	jmp 26f
-25:
-26:
-	jmp 21f
+	jne 24b
+23:
 20:
-21:
 	mov rbx, QWORD PTR [r15+2064]
 	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
@@ -1046,7 +1014,7 @@ vg_aes_cfb128_encrypt_final:
 	mov r8, r15
 	call {vg_aes_encrypt_blocks}
 	mov rax, r12
-22:
+21:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r13]
 	xor rcx, r10
@@ -1054,10 +1022,8 @@ vg_aes_cfb128_encrypt_final:
 	add rax, 1
 	add r13, 1
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rax, QWORD PTR [rsp+8]
 	mov rbx, QWORD PTR [rax]
 	mov rbp, QWORD PTR [rax+8]
@@ -1136,7 +1102,7 @@ vg_aes_cfb128_decrypt_final:
 	mov r8, r15
 	call {vg_aes_encrypt_blocks}
 	mov rax, r12
-22:
+21:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r13]
 	xor rcx, r10
@@ -1144,10 +1110,8 @@ vg_aes_cfb128_decrypt_final:
 	add rax, 1
 	add r13, 1
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rax, QWORD PTR [rsp+8]
 	mov rbx, QWORD PTR [rax]
 	mov rbp, QWORD PTR [rax+8]

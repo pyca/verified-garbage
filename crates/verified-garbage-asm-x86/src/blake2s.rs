@@ -22,13 +22,11 @@ pub(crate) unsafe extern "C" fn vg_blake2s_init(state: *mut [u8; 96], outlen: us
         r#".base64 "i0QkBItMJBCFyQ=="
 je 20f
 .base64 "ugAAAACJUCCJUCSJUCiJUCyJUDCJUDSJUDiJUDyJUECJUESJUEiJUEyJUFCJUFSJUFiJUFyJGItUJAw="
-22:
-.base64 "D7YaiFggg8IBg8ABg+kB"
-jne 22b
-.base64 "i0QkBIsY"
-jmp 21f
-20:
 21:
+.base64 "D7YaiFggg8IBg8ABg+kB"
+jne 21b
+.base64 "i0QkBIsY"
+20:
 .base64 "i0QkBLln5glqiQi5ha5nu4lIBLly8248iUgIuTr1T6WJSAy5f1IOUYlIELmMaAWbiUgUuavZgx+JSBi5Gc3gW4lIHIsIgfEAAAEBi1QkEMHKGDHRM0wkCIkIuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
     )
@@ -60,52 +58,40 @@ jmp 21f
 .base64 "hf8="
 je 22f
 .base64 "hcA="
-je 24f
+je 23f
 .base64 "uUAAAAApwTnP"
-jb 26f
-jmp 27f
-26:
+jb 24f
+jmp 25f
+24:
 .base64 "ifk="
-27:
+25:
 .base64 "Kc+J2gHCi4UQAgAAAciJhRACAACLhRQCAACD0ACJhRQCAACFyQ=="
-je 28f
-210:
+je 26f
+27:
 .base64 "D7YGiEIgg8YBg8IBg+kB"
-jne 210b
-jmp 29f
-28:
-29:
+jne 27b
+26:
 .base64 "hf8="
-je 211f
+je 28f
 .base64 "ibUYAgAAib0cAgAAid6DxiC/AQAAAIuNEAIAAIuVFAIAALgAAAAAVVBSUVdWUw=="
 call {vg_blake2s_compress}
 .base64 "WFhYWFhYWIu1GAIAAIu9HAIAAA=="
-jmp 212f
-211:
-212:
-jmp 25f
-24:
-25:
+28:
+23:
 .base64 "hf8="
-je 213f
+je 29f
 .base64 "ifiD6AGJwYPhPynI"
-je 215f
+je 210f
 .base64 "ib0cAgAAiYUgAgAAicfB7waLjRACAACDwUCLlRQCAACD0gC4AAAAAFVQUlFXVlM="
 call {vg_blake2s_compress}
 .base64 "WFhYWFhYWIuFIAIAAAHGi70cAgAAKcc="
-jmp 216f
-215:
-216:
+210:
 .base64 "ifmJ2g=="
-217:
+211:
 .base64 "D7YGiEIgg8YBg8IBg+kB"
-jne 217b
-jmp 214f
-213:
-214:
-jmp 23f
+jne 211b
+29:
 22:
-23:
 .base64 "ieiLmAACAACLsAQCAACLuAgCAACLqAwCAACNpCRcAgAAZg/vwLkAAAAAjaQkhP3///MPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAA8w9/hCTAAAAA8w9/hCTQAAAA8w9/hCTgAAAA8w9/hCTwAAAA8w9/hCQAAQAA8w9/hCQQAQAA8w9/hCQgAQAA8w9/hCQwAQAA8w9/hCRAAQAA8w9/hCRQAQAA8w9/hCRgAQAA8w9/hCRwAQAA8w9/hCSAAQAA8w9/hCSQAQAA8w9/hCSgAQAA8w9/hCSwAQAA8w9/hCTAAQAA8w9/hCTQAQAA8w9/hCTgAQAA8w9/hCTwAQAA8w9/hCQAAgAA8w9/hCQQAgAA8w9/hCQgAgAA8w9/hCQwAgAA8w9/hCRAAgAA8w9/hCRQAgAA8w9/hCRgAgAAiYwkcAIAAImMJHQCAACJjCR4AgAAjaQkfAIAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_blake2s_compress = sym super::blake2s::vg_blake2s_compress::vg_blake2s_compress,
@@ -138,12 +124,10 @@ jmp 21f
 21:
 .base64 "idoBwrlAAAAAKcG4AAAAAA=="
 je 22f
-24:
-.base64 "iEIgg8IBg+kB"
-jne 24b
-jmp 23f
-22:
 23:
+.base64 "iEIgg8IBg+kB"
+jne 23b
+22:
 .base64 "id6DxiC/AQAAALgBAAAAi0wkCItUJAxVUFJRV1ZT"
 call {vg_blake2s_compress}
 .base64 "WFhYWFhYWItEJBCLC4kIi0sEiUgEi0sIiUgIi0sMiUgMi0sQiUgQi0sUiUgUi0sYiUgYi0sciUgcieiLmAACAACLsAQCAACLuAgCAACLqAwCAACNpCRYAgAAZg/vwLkAAAAAjaQkiP3///MPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAA8w9/hCTAAAAA8w9/hCTQAAAA8w9/hCTgAAAA8w9/hCTwAAAA8w9/hCQAAQAA8w9/hCQQAQAA8w9/hCQgAQAA8w9/hCQwAQAA8w9/hCRAAQAA8w9/hCRQAQAA8w9/hCRgAQAA8w9/hCRwAQAA8w9/hCSAAQAA8w9/hCSQAQAA8w9/hCSgAQAA8w9/hCSwAQAA8w9/hCTAAQAA8w9/hCTQAQAA8w9/hCTgAQAA8w9/hCTwAQAA8w9/hCQAAgAA8w9/hCQQAgAA8w9/hCQgAgAA8w9/hCQwAgAA8w9/hCRAAgAA8w9/hCRQAgAA8w9/hCRgAgAAiYwkcAIAAImMJHQCAACNpCR4AgAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"

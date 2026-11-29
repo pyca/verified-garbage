@@ -243,7 +243,7 @@ vg_rc2_expand_key:
 	addi a7, zero, 128
 	sub a7, a5, a7
 	beqz a7, 21f
-23:
+22:
 	add a6, a3, a5
 	addi a6, a6, -1
 	lbu t0, 0(a6)
@@ -425,10 +425,8 @@ vg_rc2_expand_key:
 	addi a5, a5, 1
 	addi a7, zero, 128
 	sub a7, a5, a7
-	bnez a7, 23b
-	j 22f
+	bnez a7, 22b
 21:
-22:
 	addi t4, a2, 7
 	srli t4, t4, 3
 	addi a5, zero, 128
@@ -437,47 +435,47 @@ vg_rc2_expand_key:
 	srli a6, a6, 61
 	addi t2, zero, 255
 	addi t0, a6, -1
-	beqz t0, 24f
-	j 25f
-24:
+	beqz t0, 23f
+	j 24f
+23:
 	addi t2, zero, 1
-25:
+24:
 	addi t0, a6, -2
-	beqz t0, 26f
-	j 27f
-26:
+	beqz t0, 25f
+	j 26f
+25:
 	addi t2, zero, 3
-27:
+26:
 	addi t0, a6, -3
-	beqz t0, 28f
-	j 29f
-28:
+	beqz t0, 27f
+	j 28f
+27:
 	addi t2, zero, 7
-29:
+28:
 	addi t0, a6, -4
-	beqz t0, 210f
-	j 211f
-210:
+	beqz t0, 29f
+	j 210f
+29:
 	addi t2, zero, 15
-211:
+210:
 	addi t0, a6, -5
-	beqz t0, 212f
-	j 213f
-212:
+	beqz t0, 211f
+	j 212f
+211:
 	addi t2, zero, 31
-213:
+212:
 	addi t0, a6, -6
-	beqz t0, 214f
-	j 215f
-214:
+	beqz t0, 213f
+	j 214f
+213:
 	addi t2, zero, 63
-215:
+214:
 	addi t0, a6, -7
-	beqz t0, 216f
-	j 217f
-216:
+	beqz t0, 215f
+	j 216f
+215:
 	addi t2, zero, 127
-217:
+216:
 	add a6, a3, a5
 	lbu t0, 0(a6)
 	and t0, t0, t2
@@ -650,8 +648,8 @@ vg_rc2_expand_key:
 	srli t1, t1, 56
 	add a6, a3, a5
 	sb t1, 0(a6)
-	beqz a5, 218f
-220:
+	beqz a5, 217f
+218:
 	addi a5, a5, -1
 	add a6, a3, a5
 	lbu t0, 1(a6)
@@ -828,9 +826,7 @@ vg_rc2_expand_key:
 	srli t1, t1, 56
 	add a6, a3, a5
 	sb t1, 0(a6)
-	bnez a5, 220b
-	j 219f
-218:
-219:
+	bnez a5, 218b
+217:
 	ret
 	.option pop

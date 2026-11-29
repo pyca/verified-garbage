@@ -16,7 +16,7 @@ vg_rc2_cbc_encrypt_chained:
 	mov rdx, r8
 	cmp rbp, 0
 	je 20f
-22:
+21:
 	mov rax, QWORD PTR [rsi]
 	xor rax, QWORD PTR [rbx]
 	mov QWORD PTR [rsi], rax
@@ -25,10 +25,8 @@ vg_rc2_cbc_encrypt_chained:
 	mov QWORD PTR [rbx], rax
 	add rsi, 8
 	sub rbp, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [rdx+264]
 	mov rbp, QWORD PTR [rdx+272]
 	pxor xmm0, xmm0
@@ -111,7 +109,7 @@ vg_rc2_cbc_decrypt_chained:
 	mov rdx, r8
 	cmp rbp, 0
 	je 20f
-22:
+21:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdx+256], rax
 	call {vg_rc2_decrypt_block}
@@ -122,10 +120,8 @@ vg_rc2_cbc_decrypt_chained:
 	mov QWORD PTR [rbx], rax
 	add rsi, 8
 	sub rbp, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [rdx+264]
 	mov rbp, QWORD PTR [rdx+272]
 	pxor xmm0, xmm0

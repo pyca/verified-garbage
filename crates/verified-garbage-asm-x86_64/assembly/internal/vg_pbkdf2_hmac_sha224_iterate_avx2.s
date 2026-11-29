@@ -52,7 +52,7 @@ vg_pbkdf2_hmac_sha224_iterate_avx2:
 	mov r12, rdi
 	test r14, r14
 	je 20f
-22:
+21:
 	mov eax, DWORD PTR [r12]
 	mov DWORD PTR [rbx], eax
 	mov eax, DWORD PTR [r12+4]
@@ -175,10 +175,8 @@ vg_pbkdf2_hmac_sha224_iterate_avx2:
 	xor eax, DWORD PTR [r13+24]
 	mov DWORD PTR [r13+24], eax
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r15+560]
 	mov rbp, QWORD PTR [r15+568]
 	mov r12, QWORD PTR [r15+576]

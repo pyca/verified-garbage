@@ -54,15 +54,13 @@ vg_rc2_cbc_init:
 	ldr r12, [sp, #8]
 	ldr lr, [r12, #512]
 	mov r0, #0
-	b 27f
 26:
-27:
 	add sp, sp, #592
 	sub sp, sp, #600
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #18
-28:
+27:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -73,7 +71,7 @@ vg_rc2_cbc_init:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 28b
+	bne 27b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]

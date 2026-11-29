@@ -19,12 +19,10 @@ b 21f
 21:
 .base64 "AAAgOYAAYDlQWH59AAArKA=="
 beq %cr0, 22f
-24:
-.base64 "FPKafUAALJkBAN47//9rOQAAKyg="
-bne %cr0, 24b
-b 23f
-22:
 23:
+.base64 "FPKafUAALJkBAN47//9rOQAAKyg="
+bne %cr0, 23b
+22:
 .base64 "AAB6OEAAmjgBAKA4AADfOAEA4DgAABs5"
 bl {vg_blake2b_compress}
 .base64 "AAA66QAAPPkIADrpCAA8+RAAOukQADz5GAA66RgAPPkgADrpIAA8+SgAOukoADz5MAA66TAAPPk4ADrpOAA8+WgAW+t4AJvrgAC764gA2+uQAPvrcAB76yAAAegwACE4pgMIfCAAgE4=""#,

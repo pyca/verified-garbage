@@ -15,31 +15,29 @@ pub(crate) unsafe extern "C" fn vg_keccak_absorb() {
 .option arch, +m, +c
 .base64 "eXGKgiOwEgAjtCIBI7gyASO8QgEjsFIDI7RiAyqJrokyiraKOos="
 beqz s6, 20f
-22:
+21:
 .base64 "swNJATPjQwETc3MAoU4zPtsBM2PDAZP+egA="
-beqz t1, 23f
+beqz t1, 22f
 .base64 "A8MKALMDSQEDzgMAM0PDASOAYwCFCgUKfRs="
-j 24f
-23:
-beqz t4, 25f
+j 23f
+22:
+beqz t4, 24f
 .base64 "A8MKAAPOGgAiDjNjwwEDzioAQg4zY8MBA846AGIOM2PDAYPOSgADzloAIg6z7s4BA85qAEIOs+7OAQPOegBiDrPuzgGCHjNj0wEDvgMAM0PDASOwYwChCiEKYRs="
-j 26f
-25:
-.base64 "A7MKAAO+AwAzQ8MBI7BjAKEKIQphGw=="
-26:
+j 25f
 24:
+.base64 "A7MKAAO+AwAzQ8MBI7BjAKEKIQphGw=="
+25:
+23:
 .base64 "MwM6QQ=="
-beqz t1, 27f
-j 28f
-27:
+beqz t1, 26f
+j 27f
+26:
 .base64 "AUoBcUqFioU="
 call {vg_keccak_f1600}
 .base64 "EwEBIA=="
-28:
-bnez s6, 22b
-j 21f
+27:
+bnez s6, 21b
 20:
-21:
 .base64 "UoWKgoOwAgADuYIAg7kCAQO6ggGDugICA7uCAkVhgoA="
 .option pop"#,
         vg_keccak_f1600 = sym crate::ed448::vg_keccak_f1600::vg_keccak_f1600,

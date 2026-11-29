@@ -15,14 +15,12 @@ pub(crate) unsafe extern "sysv64" fn vg_cmac_aes_update() {
 je 20f
 .base64 "SInfSInuTYn5SYHBAAIAAA=="
 call {vg_aes_ctr32_keys}
-22:
+21:
 .base64 "SYsEJEkzRQBJiYcACAAASYtEJAhJM0UISYmHCAgAADHASYkEJEmJRCQISInfSInuTYn5TIn6SIHCAAgAAEyJ4UG4AQAAAEmBwQACAAA="
 call {vg_aes_ctr32_keyed}
 .base64 "SYPFEEmD7gE="
-jne 22b
-jmp 21f
+jne 21b
 20:
-21:
 .base64 "SYufEAgAAEmLrxgIAABNi6cgCAAATYuvKAgAAE2LtzAIAABNi784CAAAww=="
 .p2align 6"#,
         vg_aes_ctr32_keys = sym crate::aes::vg_aes_ctr32_keys::vg_aes_ctr32_keys,

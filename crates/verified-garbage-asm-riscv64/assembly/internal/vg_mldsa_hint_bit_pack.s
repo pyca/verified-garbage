@@ -29,9 +29,7 @@ vg_mldsa_hint_bit_pack:
 	add a5, a3, t1
 	sb t2, 0(a5)
 	addi t1, t1, 1
-	j 24f
 23:
-24:
 	addi a0, a0, 4
 	addi t2, t2, 1
 	addi a5, t2, -256

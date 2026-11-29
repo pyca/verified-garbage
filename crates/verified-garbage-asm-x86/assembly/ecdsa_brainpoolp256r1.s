@@ -115,7 +115,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	sub edx, eax
 	test eax, eax
 	je 22f
-24:
+23:
 	movzx eax, BYTE PTR [ecx]
 	mov BYTE PTR [edx], al
 	add ecx, 1
@@ -123,10 +123,8 @@ vg_ecdsa_brainpoolp256r1_verify:
 	mov eax, edx
 	sub eax, esp
 	cmp eax, 60
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 21:
 	mov eax, DWORD PTR [esp+24]
 	mov DWORD PTR [esp+8], eax
@@ -482,7 +480,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	mov eax, -1
 	mov DWORD PTR [edi+1472], eax
 	mov esi, 32
-25:
+24:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -524,9 +522,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
-	jne 25b
+	jne 24b
 	mov esi, 32
-26:
+25:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -568,9 +566,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4363], dl
 	test esi, esi
-	jne 26b
+	jne 25b
 	mov esi, 32
-27:
+26:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -612,7 +610,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4623], dl
 	test esi, esi
-	jne 27b
+	jne 26b
 	mov ebx, DWORD PTR [esp+12]
 	add ebx, 32
 	mov eax, DWORD PTR [ebx+28]
@@ -1144,7 +1142,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	pop eax
 	pop eax
 	mov esi, 32
-28:
+27:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -1186,7 +1184,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
-	jne 28b
+	jne 27b
 	call {vg_brainpoolp256r1_comb}
 	mov eax, DWORD PTR [edi+512]
 	mov DWORD PTR [edi+1376], eax
@@ -1285,7 +1283,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	mov eax, 0
 	mov DWORD PTR [edi+604], eax
 	mov esi, 32
-29:
+28:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -1327,7 +1325,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
-	jne 29b
+	jne 28b
 	call {vg_brainpoolp256r1_window}
 	mov eax, 512
 	mov ecx, 1376

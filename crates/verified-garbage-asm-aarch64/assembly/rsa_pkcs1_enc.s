@@ -378,28 +378,26 @@ vg_rsa_pkcs1_encrypt_random:
 	strb w17, [x14, #0]
 	add x14, x14, #1
 	sub x16, x16, #1
-	b 24f
 23:
-24:
 	mul x9, x12, x16
 	cbnz x9, 22b
 21:
-	cbz x16, 25f
+	cbz x16, 24f
 	orr x9, x0, x0
 	orr x10, x4, x4
 	movz x13, #0, lsl #0
+26:
+	strb w13, [x9, #0]
+	add x9, x9, #1
+	sub x10, x10, #1
+	cbnz x10, 26b
+	movz x10, #1024, lsl #0
+	add x9, sp, #64
 27:
 	strb w13, [x9, #0]
 	add x9, x9, #1
 	sub x10, x10, #1
 	cbnz x10, 27b
-	movz x10, #1024, lsl #0
-	add x9, sp, #64
-28:
-	strb w13, [x9, #0]
-	add x9, x9, #1
-	sub x10, x10, #1
-	cbnz x10, 28b
 	add x11, x15, #128
 	ldr x12, [sp, #1120]
 	sub x10, x15, x16
@@ -415,8 +413,8 @@ vg_rsa_pkcs1_encrypt_random:
 	csel x0, x10, x13, hs
 	str x14, [x2, #0]
 	str x9, [x2, #8]
-	b 26f
-25:
+	b 25f
+24:
 	ldr x9, [sp, #1120]
 	sub x9, x9, x12
 	ldr x10, [sp, #1128]
@@ -446,12 +444,12 @@ vg_rsa_pkcs1_encrypt_random:
 	movz x12, #1024, lsl #0
 	add x13, sp, #64
 	movz x14, #0, lsl #0
-29:
+28:
 	strb w14, [x13, #0]
 	add x13, x13, #1
 	sub x12, x12, #1
-	cbnz x12, 29b
-26:
+	cbnz x12, 28b
+25:
 	add sp, sp, #1088
 	ldr x30, [sp], #16
 	movz x1, #0, lsl #0
@@ -489,14 +487,14 @@ vg_rsa_pkcs1_encrypt_random:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #34, lsl #0
-210:
+29:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 210b
+	cbnz x10, 29b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #2208

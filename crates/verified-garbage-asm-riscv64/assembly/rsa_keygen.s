@@ -10,7 +10,7 @@ vg_rsa_generate_init:
 	addi t3, zero, 0
 	addi t4, zero, 0
 	beqz a3, 20f
-22:
+21:
 	lbu t1, 0(a2)
 	slli t3, t3, 8
 	add t3, t3, t1
@@ -20,10 +20,8 @@ vg_rsa_generate_init:
 	srli t3, t3, 32
 	addi a2, a2, 1
 	addi a3, a3, -1
-	bnez a3, 22b
-	j 21f
+	bnez a3, 21b
 20:
-21:
 	addi t0, zero, 1
 	sltu t5, t4, t0
 	andi t0, t3, 1

@@ -19,7 +19,7 @@ vg_aes_ctr_core:
 	mov r15, r9
 	test r14, r14
 	je 20f
-22:
+21:
 	mov eax, DWORD PTR [r12+12]
 	bswap eax
 	movabs rcx, 4294967296
@@ -40,9 +40,9 @@ vg_aes_ctr_core:
 	add r13, rax
 	mov eax, DWORD PTR [r12+12]
 	test eax, eax
-	je 23f
-	jmp 24f
-23:
+	je 22f
+	jmp 23f
+22:
 	mov rax, QWORD PTR [r12+8]
 	bswap rax
 	mov rcx, QWORD PTR [r12]
@@ -54,12 +54,10 @@ vg_aes_ctr_core:
 	bswap rcx
 	mov QWORD PTR [r12+8], rax
 	mov QWORD PTR [r12], rcx
-24:
+23:
 	test r14, r14
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r15+2064]
 	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]

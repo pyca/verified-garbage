@@ -3960,9 +3960,7 @@ vg_ed448_decode:
 	std %r11, 872(%r6)
 	std %r29, 880(%r6)
 	std %r30, 888(%r6)
-	b 22f
 21:
-22:
 	cmpldi %cr0, %r12, 0
 	bne %cr0, 20b
 	ld %r15, 504(%r6)

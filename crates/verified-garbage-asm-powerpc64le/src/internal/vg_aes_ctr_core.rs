@@ -13,20 +13,18 @@ pub(crate) unsafe extern "C" fn vg_aes_ctr_core() {
     core::arch::naked_asm!(
         r#".base64 "pgIIfEAICPgQCMj5GAjo+SAICPooCCj6MAhI+jgIaPp4G258eCOPfHgrsHx4M9F8eDvyfHhDE30AADIo"
 beq %cr0, 20f
-22:
+21:
 .base64 "DABAOSxUMH0BAEA5xgdKeVBQSX1QkGp94A9reQAAgDlQYGt9eFJMfjhYjH14Ykp9AAhT+Xhzw314e+R9eIMFfniLJn54U0d9eJtofg=="
 bl {vg_aes_ctr32}
 .base64 "AAgz6VCQSX7kJil5FEoxfgwAQDksVDB9AAApKA=="
-beq %cr0, 23f
-b 24f
-23:
+beq %cr0, 22f
+b 23f
+22:
 .base64 "CABAOShUMH0BAGA5xgdreRRaKX0oVTB9IgApef//KTngDyl5AABAOShUcH0USmt9KFVwfQ=="
-24:
+23:
 .base64 "AAAyKA=="
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "QAgT6BAI0+kYCPPpIAgT6igIM+owCFPqOAhz6qYDCHwgAIBO""#,
         vg_aes_ctr32 = sym crate::aes::vg_aes_ctr32::vg_aes_ctr32,
     )

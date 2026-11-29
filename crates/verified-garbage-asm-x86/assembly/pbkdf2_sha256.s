@@ -128,9 +128,9 @@ vg_pbkdf2_hmac_sha256_shani:
 	mov ecx, DWORD PTR [esp+28]
 	test ecx, ecx
 	je 23f
-25:
+24:
 	mov ecx, 0
-26:
+25:
 	mov eax, ebp
 	add eax, ecx
 	movzx edx, BYTE PTR [eax+1040]
@@ -139,7 +139,7 @@ vg_pbkdf2_hmac_sha256_shani:
 	mov BYTE PTR [eax+1136], dl
 	add ecx, 1
 	cmp ecx, 96
-	jne 26b
+	jne 25b
 	mov edi, ebp
 	add edi, 1136
 	mov esi, DWORD PTR [esp+16]
@@ -184,7 +184,7 @@ vg_pbkdf2_hmac_sha256_shani:
 	pop eax
 	pop eax
 	mov ecx, 0
-27:
+26:
 	mov eax, ebp
 	add eax, ecx
 	movzx edx, BYTE PTR [eax+1232]
@@ -193,7 +193,7 @@ vg_pbkdf2_hmac_sha256_shani:
 	mov BYTE PTR [eax+1264], dl
 	add ecx, 1
 	cmp ecx, 32
-	jne 27b
+	jne 26b
 	mov esi, ebp
 	add esi, 848
 	mov eax, ebp
@@ -216,16 +216,14 @@ vg_pbkdf2_hmac_sha256_shani:
 	mov ecx, DWORD PTR [esp+28]
 	sub ecx, ebx
 	cmp ecx, 32
-	jb 28f
+	jb 27f
 	mov ecx, 32
-	jmp 29f
-28:
-29:
+27:
 	mov esi, ecx
 	mov edi, DWORD PTR [esp+24]
 	add edi, ebx
 	mov ecx, 0
-210:
+28:
 	mov eax, ebp
 	add eax, ecx
 	movzx edx, BYTE PTR [eax+1264]
@@ -234,7 +232,7 @@ vg_pbkdf2_hmac_sha256_shani:
 	mov BYTE PTR [eax], dl
 	add ecx, 1
 	cmp ecx, esi
-	jne 210b
+	jne 28b
 	add ebx, esi
 	mov eax, DWORD PTR [ebp+1328]
 	bswap eax
@@ -243,10 +241,8 @@ vg_pbkdf2_hmac_sha256_shani:
 	mov DWORD PTR [ebp+1328], eax
 	mov eax, DWORD PTR [esp+28]
 	cmp ebx, eax
-	jne 25b
-	jmp 24f
+	jne 24b
 23:
-24:
 	mov eax, ebp
 	mov ebx, DWORD PTR [eax+832]
 	mov esi, DWORD PTR [eax+836]
@@ -501,9 +497,9 @@ vg_pbkdf2_hmac_sha256:
 	mov ecx, DWORD PTR [esp+28]
 	test ecx, ecx
 	je 23f
-25:
+24:
 	mov ecx, 0
-26:
+25:
 	mov eax, ebp
 	add eax, ecx
 	movzx edx, BYTE PTR [eax+1040]
@@ -512,7 +508,7 @@ vg_pbkdf2_hmac_sha256:
 	mov BYTE PTR [eax+1136], dl
 	add ecx, 1
 	cmp ecx, 96
-	jne 26b
+	jne 25b
 	mov edi, ebp
 	add edi, 1136
 	mov esi, DWORD PTR [esp+16]
@@ -557,7 +553,7 @@ vg_pbkdf2_hmac_sha256:
 	pop eax
 	pop eax
 	mov ecx, 0
-27:
+26:
 	mov eax, ebp
 	add eax, ecx
 	movzx edx, BYTE PTR [eax+1232]
@@ -566,7 +562,7 @@ vg_pbkdf2_hmac_sha256:
 	mov BYTE PTR [eax+1264], dl
 	add ecx, 1
 	cmp ecx, 32
-	jne 27b
+	jne 26b
 	mov esi, ebp
 	add esi, 848
 	mov eax, ebp
@@ -589,16 +585,14 @@ vg_pbkdf2_hmac_sha256:
 	mov ecx, DWORD PTR [esp+28]
 	sub ecx, ebx
 	cmp ecx, 32
-	jb 28f
+	jb 27f
 	mov ecx, 32
-	jmp 29f
-28:
-29:
+27:
 	mov esi, ecx
 	mov edi, DWORD PTR [esp+24]
 	add edi, ebx
 	mov ecx, 0
-210:
+28:
 	mov eax, ebp
 	add eax, ecx
 	movzx edx, BYTE PTR [eax+1264]
@@ -607,7 +601,7 @@ vg_pbkdf2_hmac_sha256:
 	mov BYTE PTR [eax], dl
 	add ecx, 1
 	cmp ecx, esi
-	jne 210b
+	jne 28b
 	add ebx, esi
 	mov eax, DWORD PTR [ebp+1328]
 	bswap eax
@@ -616,10 +610,8 @@ vg_pbkdf2_hmac_sha256:
 	mov DWORD PTR [ebp+1328], eax
 	mov eax, DWORD PTR [esp+28]
 	cmp ebx, eax
-	jne 25b
-	jmp 24f
+	jne 24b
 23:
-24:
 	mov eax, ebp
 	mov ebx, DWORD PTR [eax+832]
 	mov esi, DWORD PTR [eax+836]

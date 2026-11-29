@@ -347,7 +347,7 @@ vg_rc4_apply:
 	li %r8, 0
 	cmpldi %cr0, %r5, 0
 	beq %cr0, 20f
-22:
+21:
 	addi %r6, %r6, 1
 	rldicr %r6, %r6, 56, 7
 	rldicl %r6, %r6, 8, 56
@@ -685,12 +685,10 @@ vg_rc4_apply:
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 22b
+	bne %cr0, 21b
 	stb %r6, 256(%r3)
 	stb %r7, 257(%r3)
-	b 21f
 20:
-21:
 	li %r0, 0
 	li %r4, 0
 	li %r5, 0

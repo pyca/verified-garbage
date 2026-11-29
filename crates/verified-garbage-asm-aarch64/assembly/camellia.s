@@ -1081,19 +1081,19 @@ vg_camellia_ecb_encrypt:
 	sub x22, x22, #1
 	cbnz x22, 22b
 	cbz x3, 23f
-25:
+24:
 	lsr x21, x3, #3
-	cbnz x21, 26f
+	cbnz x21, 25f
 	add x16, x3, #0
-	b 27f
-26:
+	b 26f
+25:
 	movz x16, #8, lsl #0
-27:
+26:
 	add x14, x2, #0
 	add x15, x5, #0
 	add x15, x15, #3024
 	add x17, x16, #0
-28:
+27:
 	ldr x21, [x14, #0]
 	str x21, [x15, #0]
 	ldr x21, [x14, #8]
@@ -1101,7 +1101,7 @@ vg_camellia_ecb_encrypt:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 28b
+	cbnz x17, 27b
 	add x1, x5, #0
 	add x1, x1, #768
 	ldr x6, [x5, #3032]
@@ -1441,9 +1441,9 @@ vg_camellia_ecb_encrypt:
 	eor x21, x21, x24
 	str x21, [x5, #632]
 	add x1, x1, #128
-29:
+28:
 	add x0, x1, #384
-210:
+29:
 	ldr x21, [x1, #0]
 	eor x6, x6, x21
 	ldr x21, [x1, #8]
@@ -2290,11 +2290,11 @@ vg_camellia_ecb_encrypt:
 	str x13, [x5, #568]
 	add x1, x1, #128
 	sub x21, x1, x0
-	cbnz x21, 210b
+	cbnz x21, 29b
 	sub x21, x1, x4
-	cbnz x21, 211f
-	b 212f
-211:
+	cbnz x21, 210f
+	b 211f
+210:
 	ldr x6, [x5, #576]
 	ldr x7, [x5, #584]
 	ldr x8, [x5, #592]
@@ -2494,9 +2494,9 @@ vg_camellia_ecb_encrypt:
 	str x12, [x5, #560]
 	str x13, [x5, #568]
 	add x1, x1, #128
-212:
+211:
 	sub x21, x1, x4
-	cbnz x21, 29b
+	cbnz x21, 28b
 	ldr x21, [x1, #64]
 	eor x6, x6, x21
 	ldr x21, [x1, #72]
@@ -2810,17 +2810,17 @@ vg_camellia_ecb_encrypt:
 	str x12, [x5, #3120]
 	str x13, [x5, #3136]
 	lsr x21, x3, #3
-	cbnz x21, 213f
+	cbnz x21, 212f
 	add x16, x3, #0
-	b 214f
-213:
+	b 213f
+212:
 	movz x16, #8, lsl #0
-214:
+213:
 	add x14, x5, #0
 	add x14, x14, #3024
 	add x15, x2, #0
 	add x17, x16, #0
-215:
+214:
 	ldr x21, [x14, #0]
 	str x21, [x15, #0]
 	ldr x21, [x14, #8]
@@ -2828,13 +2828,11 @@ vg_camellia_ecb_encrypt:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 215b
+	cbnz x17, 214b
 	sub x3, x3, x16
 	add x2, x2, #128
-	cbnz x3, 25b
-	b 24f
+	cbnz x3, 24b
 23:
-24:
 	ldr x19, [x5, #2944]
 	ldr x20, [x5, #2952]
 	ldr x21, [x5, #2960]
@@ -3850,19 +3848,19 @@ vg_camellia_ecb_decrypt:
 	str x13, [x1, #56]
 	add x1, x1, #64
 	cbz x3, 23f
-25:
+24:
 	lsr x21, x3, #3
-	cbnz x21, 26f
+	cbnz x21, 25f
 	add x16, x3, #0
-	b 27f
-26:
+	b 26f
+25:
 	movz x16, #8, lsl #0
-27:
+26:
 	add x14, x2, #0
 	add x15, x5, #0
 	add x15, x15, #3024
 	add x17, x16, #0
-28:
+27:
 	ldr x21, [x14, #0]
 	str x21, [x15, #0]
 	ldr x21, [x14, #8]
@@ -3870,7 +3868,7 @@ vg_camellia_ecb_decrypt:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 28b
+	cbnz x17, 27b
 	add x1, x5, #0
 	add x1, x1, #768
 	ldr x6, [x5, #3032]
@@ -4210,9 +4208,9 @@ vg_camellia_ecb_decrypt:
 	eor x21, x21, x24
 	str x21, [x5, #632]
 	add x1, x1, #128
-29:
+28:
 	add x0, x1, #384
-210:
+29:
 	ldr x21, [x1, #0]
 	eor x6, x6, x21
 	ldr x21, [x1, #8]
@@ -5059,11 +5057,11 @@ vg_camellia_ecb_decrypt:
 	str x13, [x5, #568]
 	add x1, x1, #128
 	sub x21, x1, x0
-	cbnz x21, 210b
+	cbnz x21, 29b
 	sub x21, x1, x4
-	cbnz x21, 211f
-	b 212f
-211:
+	cbnz x21, 210f
+	b 211f
+210:
 	ldr x6, [x5, #576]
 	ldr x7, [x5, #584]
 	ldr x8, [x5, #592]
@@ -5263,9 +5261,9 @@ vg_camellia_ecb_decrypt:
 	str x12, [x5, #560]
 	str x13, [x5, #568]
 	add x1, x1, #128
-212:
+211:
 	sub x21, x1, x4
-	cbnz x21, 29b
+	cbnz x21, 28b
 	ldr x21, [x1, #64]
 	eor x6, x6, x21
 	ldr x21, [x1, #72]
@@ -5579,17 +5577,17 @@ vg_camellia_ecb_decrypt:
 	str x12, [x5, #3120]
 	str x13, [x5, #3136]
 	lsr x21, x3, #3
-	cbnz x21, 213f
+	cbnz x21, 212f
 	add x16, x3, #0
-	b 214f
-213:
+	b 213f
+212:
 	movz x16, #8, lsl #0
-214:
+213:
 	add x14, x5, #0
 	add x14, x14, #3024
 	add x15, x2, #0
 	add x17, x16, #0
-215:
+214:
 	ldr x21, [x14, #0]
 	str x21, [x15, #0]
 	ldr x21, [x14, #8]
@@ -5597,13 +5595,11 @@ vg_camellia_ecb_decrypt:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 215b
+	cbnz x17, 214b
 	sub x3, x3, x16
 	add x2, x2, #128
-	cbnz x3, 25b
-	b 24f
+	cbnz x3, 24b
 23:
-24:
 	ldr x19, [x5, #2944]
 	ldr x20, [x5, #2952]
 	ldr x21, [x5, #2960]

@@ -619,7 +619,7 @@ vg_mldsa_rej_bounded_poly4_eta4_sha3:
 	subs x8, x4, x16
 	csel x8, x5, x0, hs
 	cbz x8, 22f
-24:
+23:
 	ldr w6, [x2, #0]
 	dup v0.4s, w6
 	and v1.16b, v0.16b, v23.16b
@@ -651,20 +651,18 @@ vg_mldsa_rej_bounded_poly4_eta4_sha3:
 	sub x5, x5, #2
 	subs x8, x4, x16
 	csel x8, x5, x0, hs
-	cbnz x8, 24b
-	b 23f
+	cbnz x8, 23b
 22:
-23:
 	movz x16, #10, lsl #0
 	movz x17, #5, lsl #0
 	mul x8, x4, x5
-	cbz x8, 25f
-27:
+	cbz x8, 24f
+25:
 	ldrb w6, [x2, #0]
 	add x2, x2, #1
 	sub x5, x5, #1
 	and x7, x6, x11
-	cbz x4, 28f
+	cbz x4, 26f
 	sub x8, x7, x15
 	lsr x12, x8, #63
 	sub x13, x10, x7
@@ -675,7 +673,7 @@ vg_mldsa_rej_bounded_poly4_eta4_sha3:
 	add x3, x3, x14
 	sub x4, x4, x12
 	lsr x7, x6, #4
-	cbz x4, 210f
+	cbz x4, 27f
 	sub x8, x7, x15
 	lsr x12, x8, #63
 	sub x13, x10, x7
@@ -685,17 +683,11 @@ vg_mldsa_rej_bounded_poly4_eta4_sha3:
 	lsl x14, x12, #2
 	add x3, x3, x14
 	sub x4, x4, x12
-	b 211f
-210:
-211:
-	b 29f
-28:
-29:
-	mul x8, x4, x5
-	cbnz x8, 27b
-	b 26f
-25:
+27:
 26:
+	mul x8, x4, x5
+	cbnz x8, 25b
+24:
 	str x4, [x26, #0]
 	add x24, x24, #544
 	add x25, x25, #1024
@@ -709,7 +701,7 @@ vg_mldsa_rej_bounded_poly4_eta4_sha3:
 	orr x27, x27, x6
 	ldr x6, [x19, #7928]
 	orr x27, x27, x6
-	cbz x27, 212f
+	cbz x27, 28f
 	add x22, x19, #0
 	add x23, x19, #400
 	add x24, x19, #1112
@@ -717,7 +709,7 @@ vg_mldsa_rej_bounded_poly4_eta4_sha3:
 	add x26, x19, #2200
 	add x27, x19, #2744
 	movz x28, #2, lsl #0
-214:
+29:
 	add x1, x19, #1512
 	add x1, x1, #1512
 	str x30, [x1, #128]
@@ -871,13 +863,13 @@ vg_mldsa_rej_bounded_poly4_eta4_sha3:
 	add x26, x26, #136
 	add x27, x27, #136
 	sub x28, x28, #1
-	cbnz x28, 214b
+	cbnz x28, 29b
 	add x24, x19, #1112
 	add x25, x21, #0
 	add x26, x19, #3952
 	add x26, x26, #3952
 	movz x27, #4, lsl #0
-215:
+210:
 	add x2, x24, #0
 	add x3, x25, #0
 	ldr x4, [x26, #0]
@@ -926,8 +918,8 @@ vg_mldsa_rej_bounded_poly4_eta4_sha3:
 	add x12, x12, #3000
 	subs x8, x4, x16
 	csel x8, x5, x0, hs
-	cbz x8, 216f
-218:
+	cbz x8, 211f
+212:
 	ldr w6, [x2, #0]
 	dup v0.4s, w6
 	and v1.16b, v0.16b, v23.16b
@@ -959,20 +951,18 @@ vg_mldsa_rej_bounded_poly4_eta4_sha3:
 	sub x5, x5, #2
 	subs x8, x4, x16
 	csel x8, x5, x0, hs
-	cbnz x8, 218b
-	b 217f
-216:
-217:
+	cbnz x8, 212b
+211:
 	movz x16, #10, lsl #0
 	movz x17, #5, lsl #0
 	mul x8, x4, x5
-	cbz x8, 219f
-221:
+	cbz x8, 213f
+214:
 	ldrb w6, [x2, #0]
 	add x2, x2, #1
 	sub x5, x5, #1
 	and x7, x6, x11
-	cbz x4, 222f
+	cbz x4, 215f
 	sub x8, x7, x15
 	lsr x12, x8, #63
 	sub x13, x10, x7
@@ -983,7 +973,7 @@ vg_mldsa_rej_bounded_poly4_eta4_sha3:
 	add x3, x3, x14
 	sub x4, x4, x12
 	lsr x7, x6, #4
-	cbz x4, 224f
+	cbz x4, 216f
 	sub x8, x7, x15
 	lsr x12, x8, #63
 	sub x13, x10, x7
@@ -993,23 +983,17 @@ vg_mldsa_rej_bounded_poly4_eta4_sha3:
 	lsl x14, x12, #2
 	add x3, x3, x14
 	sub x4, x4, x12
-	b 225f
-224:
-225:
-	b 223f
-222:
-223:
+216:
+215:
 	mul x8, x4, x5
-	cbnz x8, 221b
-	b 220f
-219:
-220:
+	cbnz x8, 214b
+213:
 	str x4, [x26, #0]
 	add x24, x24, #544
 	add x25, x25, #1024
 	add x26, x26, #8
 	sub x27, x27, #1
-	cbnz x27, 215b
+	cbnz x27, 210b
 	ldr x27, [x19, #7904]
 	ldr x6, [x19, #7912]
 	orr x27, x27, x6
@@ -1017,9 +1001,7 @@ vg_mldsa_rej_bounded_poly4_eta4_sha3:
 	orr x27, x27, x6
 	ldr x6, [x19, #7928]
 	orr x27, x27, x6
-	b 213f
-212:
-213:
+28:
 	ldr x4, [x19, #7904]
 	sub x4, x4, #1
 	lsr x4, x4, #63
@@ -1028,13 +1010,13 @@ vg_mldsa_rej_bounded_poly4_eta4_sha3:
 	dup v0.4s, w4
 	add x3, x21, #0
 	movz x5, #64, lsl #0
-226:
+217:
 	ldr q1, [x3, #0]
 	and v1.16b, v1.16b, v0.16b
 	str q1, [x3, #0]
 	add x3, x3, #16
 	sub x5, x5, #1
-	cbnz x5, 226b
+	cbnz x5, 217b
 	ldr x4, [x19, #7912]
 	sub x4, x4, #1
 	lsr x4, x4, #63
@@ -1043,13 +1025,13 @@ vg_mldsa_rej_bounded_poly4_eta4_sha3:
 	dup v0.4s, w4
 	add x3, x21, #1024
 	movz x5, #64, lsl #0
-227:
+218:
 	ldr q1, [x3, #0]
 	and v1.16b, v1.16b, v0.16b
 	str q1, [x3, #0]
 	add x3, x3, #16
 	sub x5, x5, #1
-	cbnz x5, 227b
+	cbnz x5, 218b
 	ldr x4, [x19, #7920]
 	sub x4, x4, #1
 	lsr x4, x4, #63
@@ -1058,13 +1040,13 @@ vg_mldsa_rej_bounded_poly4_eta4_sha3:
 	dup v0.4s, w4
 	add x3, x21, #2048
 	movz x5, #64, lsl #0
-228:
+219:
 	ldr q1, [x3, #0]
 	and v1.16b, v1.16b, v0.16b
 	str q1, [x3, #0]
 	add x3, x3, #16
 	sub x5, x5, #1
-	cbnz x5, 228b
+	cbnz x5, 219b
 	ldr x4, [x19, #7928]
 	sub x4, x4, #1
 	lsr x4, x4, #63
@@ -1073,13 +1055,13 @@ vg_mldsa_rej_bounded_poly4_eta4_sha3:
 	dup v0.4s, w4
 	add x3, x21, #3072
 	movz x5, #64, lsl #0
-229:
+220:
 	ldr q1, [x3, #0]
 	and v1.16b, v1.16b, v0.16b
 	str q1, [x3, #0]
 	add x3, x3, #16
 	sub x5, x5, #1
-	cbnz x5, 229b
+	cbnz x5, 220b
 	sub x27, x27, #1
 	lsr x27, x27, #63
 	add x0, x27, #0

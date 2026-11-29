@@ -602,14 +602,12 @@ vg_chacha20_poly1305_open:
 	addi t2, s6, 0
 	addi t3, s10, 0
 	beqz t3, 22f
-24:
+23:
 	sb t1, 0(t2)
 	addi t2, t2, 1
 	addi t3, t3, -1
-	bnez t3, 24b
-	j 23f
+	bnez t3, 23b
 22:
-23:
 21:
 	ld s7, 560(t0)
 	ld s8, 568(t0)
@@ -1009,14 +1007,12 @@ vg_chacha20_poly1305_open_to:
 	addi t2, s6, 0
 	addi t3, s10, 0
 	beqz t3, 22f
-24:
+23:
 	sb t1, 0(t2)
 	addi t2, t2, 1
 	addi t3, t3, -1
-	bnez t3, 24b
-	j 23f
+	bnez t3, 23b
 22:
-23:
 21:
 	ld s7, 560(t0)
 	ld s8, 568(t0)
@@ -1140,7 +1136,7 @@ vg_chacha20_poly1305_seal_gather:
 	ld t5, 0(t5)
 	addi t6, a6, 0
 	beqz a5, 20f
-22:
+21:
 	lbu t0, 0(a4)
 	lbu t3, 1(a4)
 	slli t3, t3, 8
@@ -1186,22 +1182,18 @@ vg_chacha20_poly1305_seal_gather:
 	slli t4, t4, 32
 	or t1, t1, t4
 	addi a4, a4, 16
-	beqz t1, 23f
-25:
+	beqz t1, 22f
+23:
 	lbu t2, 0(t0)
 	sb t2, 0(a6)
 	addi t0, t0, 1
 	addi a6, a6, 1
 	addi t1, t1, -1
-	bnez t1, 25b
-	j 24f
-23:
-24:
+	bnez t1, 23b
+22:
 	addi a5, a5, -1
-	bnez a5, 22b
-	j 21f
+	bnez a5, 21b
 20:
-21:
 	addi a4, t6, 0
 	addi a5, a7, 0
 	addi a6, t5, 0

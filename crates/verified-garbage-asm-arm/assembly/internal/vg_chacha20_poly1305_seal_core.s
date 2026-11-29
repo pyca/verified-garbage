@@ -119,21 +119,19 @@ vg_chacha20_poly1305_seal_core:
 	str r12, [r7, #424]
 	str r12, [r7, #428]
 	add r2, r7, #416
-22:
+21:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 22b
+	bne 21b
 	add r1, r7, #416
 	mov r2, #1
 	mov r0, r7
 	bl {vg_poly1305_blocks}
 	mov r7, r0
-	b 21f
 20:
-21:
 	mov r1, r10
 	lsr r2, r11, #4
 	mov r0, r7
@@ -141,7 +139,7 @@ vg_chacha20_poly1305_seal_core:
 	mov r7, r0
 	and r3, r11, #15
 	cmp r3, #0
-	beq 23f
+	beq 22f
 	sub r1, r11, r3
 	add r1, r10, r1
 	mov r12, #0
@@ -150,21 +148,19 @@ vg_chacha20_poly1305_seal_core:
 	str r12, [r7, #424]
 	str r12, [r7, #428]
 	add r2, r7, #416
-25:
+23:
 	ldrb r12, [r1, #0]
 	strb r12, [r2, #0]
 	add r1, r1, #1
 	add r2, r2, #1
 	subs r3, r3, #1
-	bne 25b
+	bne 23b
 	add r1, r7, #416
 	mov r2, #1
 	mov r0, r7
 	bl {vg_poly1305_blocks}
 	mov r7, r0
-	b 24f
-23:
-24:
+22:
 	str r9, [r7, #432]
 	mov r12, #0
 	str r12, [r7, #436]

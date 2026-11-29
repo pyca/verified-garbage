@@ -36,7 +36,7 @@ vg_hmac_sha512_256_init_scratch_avx2:
 	shr rcx, 4
 	test rcx, rcx
 	je 20f
-22:
+21:
 	movdqu xmm1, XMMWORD PTR [rbp+r14*1]
 	pxor xmm1, xmm0
 	mov r10, r14
@@ -44,13 +44,11 @@ vg_hmac_sha512_256_init_scratch_avx2:
 	movdqu XMMWORD PTR [rbx+r10*1+64], xmm1
 	add r14, 16
 	sub rcx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	cmp r14, r13
-	je 23f
-25:
+	je 22f
+23:
 	movzx eax, BYTE PTR [rbp+r14*1]
 	xor eax, 54
 	mov r10, r14
@@ -58,10 +56,8 @@ vg_hmac_sha512_256_init_scratch_avx2:
 	mov BYTE PTR [rbx+r10*1+64], al
 	add r14, 1
 	cmp r14, r13
-	jne 25b
-	jmp 24f
-23:
-24:
+	jne 23b
+22:
 	movabs rax, 7668058320836127338
 	movq xmm1, rax
 	punpcklqdq xmm1, xmm1

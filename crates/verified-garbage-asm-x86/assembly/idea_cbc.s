@@ -88,7 +88,7 @@ vg_idea_cbc_encrypt_chained:
 	mov DWORD PTR [edi+160], eax
 	test eax, eax
 	je 20f
-22:
+21:
 	mov esi, DWORD PTR [edi+156]
 	mov ebp, DWORD PTR [edi+160]
 	mov eax, DWORD PTR [esi]
@@ -923,10 +923,8 @@ vg_idea_cbc_encrypt_chained:
 	sub ebp, 1
 	mov DWORD PTR [edi+156], esi
 	mov DWORD PTR [edi+160], ebp
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [edi+164]
 	mov DWORD PTR [esi], eax
@@ -1059,7 +1057,7 @@ vg_idea_cbc_decrypt_chained:
 	mov DWORD PTR [edi+160], eax
 	test eax, eax
 	je 20f
-22:
+21:
 	mov esi, DWORD PTR [edi+156]
 	mov ebp, DWORD PTR [edi+160]
 	mov eax, DWORD PTR [esi]
@@ -1898,10 +1896,8 @@ vg_idea_cbc_decrypt_chained:
 	sub ebp, 1
 	mov DWORD PTR [edi+156], esi
 	mov DWORD PTR [edi+160], ebp
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [edi+164]
 	mov DWORD PTR [esi], eax

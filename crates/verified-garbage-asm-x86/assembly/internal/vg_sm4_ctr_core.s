@@ -53,7 +53,7 @@ vg_sm4_ctr_core:
 	mov eax, DWORD PTR [edi+1452]
 	cmp eax, 8
 	jb 20f
-22:
+21:
 	mov esi, DWORD PTR [edi+1448]
 	mov ebp, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [edi+1456]
@@ -393,14 +393,12 @@ vg_sm4_ctr_core:
 	mov DWORD PTR [edi+1448], esi
 	mov DWORD PTR [edi+1452], ebp
 	cmp ebp, 8
-	jae 22b
-	jmp 21f
+	jae 21b
 20:
-21:
 	mov eax, DWORD PTR [edi+1452]
 	cmp eax, 4
-	jb 23f
-25:
+	jb 22f
+23:
 	mov esi, DWORD PTR [edi+1448]
 	mov ebp, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [edi+1456]
@@ -580,14 +578,12 @@ vg_sm4_ctr_core:
 	mov DWORD PTR [edi+1448], esi
 	mov DWORD PTR [edi+1452], ebp
 	cmp ebp, 4
-	jae 25b
-	jmp 24f
-23:
-24:
+	jae 23b
+22:
 	mov eax, DWORD PTR [edi+1452]
 	cmp eax, 2
-	jb 26f
-28:
+	jb 24f
+25:
 	mov esi, DWORD PTR [edi+1448]
 	mov ebp, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [edi+1456]
@@ -687,14 +683,12 @@ vg_sm4_ctr_core:
 	mov DWORD PTR [edi+1448], esi
 	mov DWORD PTR [edi+1452], ebp
 	cmp ebp, 2
-	jae 28b
-	jmp 27f
-26:
-27:
+	jae 25b
+24:
 	mov eax, DWORD PTR [edi+1452]
 	test eax, eax
-	je 29f
-211:
+	je 26f
+27:
 	mov esi, DWORD PTR [edi+1448]
 	mov ebp, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [edi+1456]
@@ -753,10 +747,8 @@ vg_sm4_ctr_core:
 	sub ebp, 1
 	mov DWORD PTR [edi+1448], esi
 	mov DWORD PTR [edi+1452], ebp
-	jne 211b
-	jmp 210f
-29:
-210:
+	jne 27b
+26:
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [edi+1456]
 	mov DWORD PTR [esi], eax

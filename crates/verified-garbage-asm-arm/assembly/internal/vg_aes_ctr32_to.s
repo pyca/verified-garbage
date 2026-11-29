@@ -152,7 +152,7 @@ vg_aes_ctr32_to:
 	str r9, [r8, #192]
 	cmp r11, #0
 	beq 27f
-29:
+28:
 	str r10, [r8, #180]
 	str r11, [r8, #184]
 	str r12, [r8, #188]
@@ -243,7 +243,7 @@ vg_aes_ctr32_to:
 	eor r6, r6, r10
 	ldr r10, [r9, #28]
 	eor r7, r7, r10
-210:
+29:
 	eor lr, r5, r2
 	eor r3, r6, r3
 	eor r3, r3, r7
@@ -607,7 +607,7 @@ vg_aes_ctr32_to:
 	ldr r9, [r8, #124]
 	sub r10, r9, r8
 	cmp r10, #608
-	beq 211f
+	beq 210f
 	movw r10, #3855
 	movt r10, #3855
 	and r11, lr, r10
@@ -1041,7 +1041,7 @@ vg_aes_ctr32_to:
 	ldr r9, [r8, #124]
 	sub r10, r9, r8
 	cmp r10, #544
-	beq 213f
+	beq 212f
 	ror r12, lr, #8
 	eor lr, lr, r12
 	eor r12, r12, lr, ror #16
@@ -1088,8 +1088,8 @@ vg_aes_ctr32_to:
 	eor r7, r7, r10
 	add r9, r9, #128
 	str r9, [r8, #124]
-	b 214f
-213:
+	b 213f
+212:
 	ldr r10, [r9, #128]
 	eor r0, r1, r10
 	ldr r10, [r9, #132]
@@ -1160,9 +1160,9 @@ vg_aes_ctr32_to:
 	and r10, r10, r11
 	eor r7, r7, r10
 	eor r6, r6, r10, ror #31
-214:
-	b 212f
-211:
+213:
+	b 211f
+210:
 	ldr r10, [r9, #64]
 	eor r0, r1, r10
 	ldr r10, [r9, #68]
@@ -1251,15 +1251,15 @@ vg_aes_ctr32_to:
 	and r10, r10, r11
 	eor r3, r3, r10
 	eor r7, r7, r10
-212:
-	bne 210b
+211:
+	bne 29b
 	ldr r10, [r8, #180]
 	ldr r11, [r8, #184]
 	ldr r12, [r8, #188]
 	lsr r9, r11, #1
 	cmp r9, #0
 	ldr r9, [r8, #192]
-	bne 215f
+	bne 214f
 	ldr lr, [r10, #0]
 	eor lr, lr, r0
 	str lr, [r9, #0]
@@ -1273,8 +1273,8 @@ vg_aes_ctr32_to:
 	eor lr, lr, r6
 	str lr, [r9, #12]
 	mov r11, #0
-	b 216f
-215:
+	b 215f
+214:
 	ldr lr, [r10, #0]
 	eor lr, lr, r0
 	str lr, [r9, #0]
@@ -1301,14 +1301,12 @@ vg_aes_ctr32_to:
 	str lr, [r9, #28]
 	add r10, r10, #32
 	sub r11, r11, #2
-216:
+215:
 	add r9, r9, #32
 	str r9, [r8, #192]
 	cmp r11, #0
-	bne 29b
-	b 28f
+	bne 28b
 27:
-28:
 	ldr r12, [sp, #4]
 	ldr r4, [r12, #128]
 	ldr r5, [r12, #132]

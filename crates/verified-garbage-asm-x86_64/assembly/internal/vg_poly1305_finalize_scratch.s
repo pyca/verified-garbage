@@ -30,11 +30,11 @@ vg_poly1305_finalize_scratch:
 	je 20f
 	mov eax, 0
 	mov r12, rdx
-22:
+21:
 	mov BYTE PTR [rdi+r12*1+56], al
 	add r12, 1
 	cmp r12, 16
-	jne 22b
+	jne 21b
 	mov eax, 1
 	mov BYTE PTR [rdi+rdx*1+56], al
 	add r11, QWORD PTR [rdi+56]
@@ -73,9 +73,7 @@ vg_poly1305_finalize_scratch:
 	add r11, rax
 	adc rbx, 0
 	adc rbp, 0
-	jmp 21f
 20:
-21:
 	mov rax, r11
 	add rax, 5
 	mov rdx, rbx

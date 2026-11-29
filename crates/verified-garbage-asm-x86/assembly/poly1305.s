@@ -98,29 +98,27 @@ vg_poly1305_update:
 	sub eax, edx
 	mov ecx, DWORD PTR [esp+20]
 	cmp ecx, eax
-	jb 22f
-	jmp 23f
-22:
+	jb 21f
+	jmp 22f
+21:
 	mov eax, ecx
-23:
+22:
 	add edx, edi
 	test eax, eax
-	je 24f
-26:
+	je 23f
+24:
 	movzx ecx, BYTE PTR [esi]
 	mov BYTE PTR [edx+56], cl
 	add esi, 1
 	add edx, 1
 	sub eax, 1
-	jne 26b
-	jmp 25f
-24:
-25:
+	jne 24b
+23:
 	sub edx, edi
 	cmp edx, 16
-	je 27f
-	jmp 28f
-27:
+	je 25f
+	jmp 26f
+25:
 	mov eax, DWORD PTR [edi]
 	add eax, DWORD PTR [edi+56]
 	mov DWORD PTR [edi], eax
@@ -270,16 +268,14 @@ vg_poly1305_update:
 	mov DWORD PTR [edi+12], eax
 	adc ebx, 0
 	mov DWORD PTR [edi+16], ebx
-28:
-	jmp 21f
+26:
 20:
-21:
 	mov eax, DWORD PTR [esp+16]
 	mov ecx, DWORD PTR [esp+20]
 	add eax, ecx
 	sub eax, esi
 	cmp eax, 256
-	jb 29f
+	jb 27f
 	mov ecx, eax
 	shr ecx, 5
 	lea esp, [esp-512]
@@ -675,7 +671,7 @@ vg_poly1305_update:
 	add esi, 32
 	mov ecx, DWORD PTR [esp+32]
 	sub ecx, 1
-211:
+28:
 	movdqu xmm6, XMMWORD PTR [esp+76]
 	pmuludq xmm0, xmm6
 	movdqu xmm5, XMMWORD PTR [esp+220]
@@ -832,7 +828,7 @@ vg_poly1305_update:
 	movdqu XMMWORD PTR [esp+492], xmm4
 	add esi, 32
 	sub ecx, 1
-	jne 211b
+	jne 28b
 	movdqu xmm6, XMMWORD PTR [esp+236]
 	pmuludq xmm0, xmm6
 	movdqu xmm5, XMMWORD PTR [esp+380]
@@ -1045,16 +1041,14 @@ vg_poly1305_update:
 	movdqu XMMWORD PTR [esp+480], xmm0
 	movdqu XMMWORD PTR [esp+496], xmm0
 	lea esp, [esp+512]
-	jmp 210f
-29:
-210:
+27:
 	mov eax, DWORD PTR [esp+16]
 	mov ecx, DWORD PTR [esp+20]
 	add eax, ecx
 	sub eax, esi
 	cmp eax, 16
-	jb 212f
-214:
+	jb 29f
+210:
 	mov eax, DWORD PTR [edi]
 	add eax, DWORD PTR [esi]
 	mov DWORD PTR [edi], eax
@@ -1210,27 +1204,23 @@ vg_poly1305_update:
 	add eax, ecx
 	sub eax, esi
 	cmp eax, 16
-	jae 214b
-	jmp 213f
-212:
-213:
+	jae 210b
+29:
 	mov eax, DWORD PTR [esp+16]
 	mov ecx, DWORD PTR [esp+20]
 	add eax, ecx
 	sub eax, esi
 	test eax, eax
-	je 215f
+	je 211f
 	mov edx, edi
-217:
+212:
 	movzx ecx, BYTE PTR [esi]
 	mov BYTE PTR [edx+56], cl
 	add esi, 1
 	add edx, 1
 	sub eax, 1
-	jne 217b
-	jmp 216f
-215:
-216:
+	jne 212b
+211:
 	mov eax, DWORD PTR [edi]
 	add eax, 5
 	mov DWORD PTR [edi+100], eax
@@ -1399,12 +1389,12 @@ vg_poly1305_finalize:
 	mov eax, 0
 	mov ecx, edx
 	add ecx, edi
-22:
+21:
 	mov BYTE PTR [ecx+56], al
 	add ecx, 1
 	add edx, 1
 	cmp edx, 16
-	jne 22b
+	jne 21b
 	mov eax, 1
 	mov ecx, DWORD PTR [esp+8]
 	and ecx, 15
@@ -1559,9 +1549,7 @@ vg_poly1305_finalize:
 	mov DWORD PTR [edi+12], eax
 	adc ebx, 0
 	mov DWORD PTR [edi+16], ebx
-	jmp 21f
 20:
-21:
 	mov eax, DWORD PTR [edi]
 	add eax, 5
 	mov DWORD PTR [edi+100], eax

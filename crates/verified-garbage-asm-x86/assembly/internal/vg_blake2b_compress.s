@@ -30,7 +30,7 @@ vg_blake2b_compress:
 	mov DWORD PTR [esi+260], eax
 	test eax, eax
 	je 20f
-22:
+21:
 	mov edi, DWORD PTR [esi+256]
 	mov eax, DWORD PTR [edi]
 	mov DWORD PTR [esi], eax
@@ -6490,10 +6490,8 @@ vg_blake2b_compress:
 	mov eax, DWORD PTR [esi+260]
 	sub eax, 1
 	mov DWORD PTR [esi+260], eax
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov ebx, DWORD PTR [esi+288]
 	mov edi, DWORD PTR [esi+296]
 	mov ebp, DWORD PTR [esi+300]

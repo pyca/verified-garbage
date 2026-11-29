@@ -39,9 +39,7 @@ vg_hmac_sha384_init:
 	call {vg_sha384_finalize_core}
 	addi s10, s8, 192
 	addi s11, zero, 48
-	j 21f
 20:
-21:
 	addi a0, s7, 0
 	call {vg_sha384_init_core}
 	addi a0, s9, 0
@@ -50,8 +48,8 @@ vg_hmac_sha384_init:
 	addi t6, zero, 0
 	addi t2, s10, 0
 	addi t3, s11, 0
-	beqz t3, 22f
-24:
+	beqz t3, 21f
+22:
 	lbu t1, 0(t2)
 	xor t1, t1, t5
 	add t4, s9, t6
@@ -59,22 +57,18 @@ vg_hmac_sha384_init:
 	addi t2, t2, 1
 	addi t6, t6, 1
 	addi t3, t3, -1
-	bnez t3, 24b
-	j 23f
-22:
-23:
+	bnez t3, 22b
+21:
 	addi t3, zero, 128
 	sub t3, t3, t6
-	beqz t3, 25f
-27:
+	beqz t3, 23f
+24:
 	add t4, s9, t6
 	sb t5, 64(t4)
 	addi t6, t6, 1
 	addi t3, t3, -1
-	bnez t3, 27b
-	j 26f
-25:
-26:
+	bnez t3, 24b
+23:
 	addi a0, s7, 0
 	addi a1, zero, 0
 	addi a2, s9, 64
@@ -84,8 +78,8 @@ vg_hmac_sha384_init:
 	addi t6, zero, 0
 	addi t2, s10, 0
 	addi t3, s11, 0
-	beqz t3, 28f
-210:
+	beqz t3, 25f
+26:
 	lbu t1, 0(t2)
 	xor t1, t1, t5
 	add t4, s7, t6
@@ -93,22 +87,18 @@ vg_hmac_sha384_init:
 	addi t2, t2, 1
 	addi t6, t6, 1
 	addi t3, t3, -1
-	bnez t3, 210b
-	j 29f
-28:
-29:
+	bnez t3, 26b
+25:
 	addi t3, zero, 128
 	sub t3, t3, t6
-	beqz t3, 211f
-213:
+	beqz t3, 27f
+28:
 	add t4, s7, t6
 	sb t5, 64(t4)
 	addi t6, t6, 1
 	addi t3, t3, -1
-	bnez t3, 213b
-	j 212f
-211:
-212:
+	bnez t3, 28b
+27:
 	addi a0, s9, 0
 	addi a1, zero, 0
 	addi a2, s7, 64

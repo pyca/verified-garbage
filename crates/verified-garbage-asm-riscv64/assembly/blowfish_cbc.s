@@ -54,7 +54,7 @@ vg_blowfish_cbc_encrypt_chained:
 	andi t0, s2, 3
 	beqz t0, 20f
 	beqz s3, 22f
-24:
+23:
 	lbu t0, 0(s2)
 	lbu t2, 1(s2)
 	slli t2, t2, 8
@@ -112,14 +112,12 @@ vg_blowfish_cbc_encrypt_chained:
 	sb t2, 7(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 24b
-	j 23f
+	bnez s3, 23b
 22:
-23:
 	j 21f
 20:
-	beqz s3, 25f
-27:
+	beqz s3, 24f
+25:
 	lwu t0, 0(s2)
 	lwu t1, 32(s4)
 	xor t0, t0, t1
@@ -147,10 +145,8 @@ vg_blowfish_cbc_encrypt_chained:
 	sw t0, 4(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 27b
-	j 26f
-25:
-26:
+	bnez s3, 25b
+24:
 21:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
@@ -177,11 +173,11 @@ vg_blowfish_cbc_encrypt_chained:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 530
-28:
+26:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 28b
+	bnez t2, 26b
 	addi sp, sp, 2032
 	addi sp, sp, 2032
 	addi sp, sp, 176
@@ -798,11 +794,11 @@ vg_blowfish_cbc_decrypt_chained:
 	beqz t0, 20f
 	srli t0, s3, 1
 	beqz t0, 22f
-24:
+23:
 	addi t3, s4, 48
 	addi t4, s2, 0
 	addi t5, zero, 2
-25:
+24:
 	lbu t0, 0(t4)
 	lbu t2, 1(t4)
 	slli t2, t2, 8
@@ -828,7 +824,7 @@ vg_blowfish_cbc_decrypt_chained:
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 25b
+	bnez t5, 24b
 	addi t6, s4, 2032
 	addi t6, t6, 2032
 	addi t6, t6, 256
@@ -841,7 +837,7 @@ vg_blowfish_cbc_decrypt_chained:
 	addi t3, s4, 48
 	addi t4, s2, 0
 	addi t5, zero, 2
-26:
+25:
 	lwu t0, 0(t3)
 	lwu t1, 32(s4)
 	xor t0, t0, t1
@@ -891,16 +887,14 @@ vg_blowfish_cbc_decrypt_chained:
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 26b
+	bnez t5, 25b
 	addi s2, s2, 16
 	addi s3, s3, -2
 	srli t0, s3, 1
-	bnez t0, 24b
-	j 23f
+	bnez t0, 23b
 22:
-23:
-	beqz s3, 27f
-29:
+	beqz s3, 26f
+27:
 	lbu t0, 0(s2)
 	lbu t2, 1(s2)
 	slli t2, t2, 8
@@ -980,19 +974,17 @@ vg_blowfish_cbc_decrypt_chained:
 	sb t2, 7(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 29b
-	j 28f
-27:
-28:
+	bnez s3, 27b
+26:
 	j 21f
 20:
 	srli t0, s3, 1
-	beqz t0, 210f
-212:
+	beqz t0, 28f
+29:
 	addi t3, s4, 48
 	addi t4, s2, 0
 	addi t5, zero, 2
-213:
+210:
 	lwu t0, 0(t4)
 	sw t0, 0(t3)
 	lwu t0, 4(t4)
@@ -1000,7 +992,7 @@ vg_blowfish_cbc_decrypt_chained:
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 213b
+	bnez t5, 210b
 	addi t6, s4, 2032
 	addi t6, t6, 2032
 	addi t6, t6, 256
@@ -1013,7 +1005,7 @@ vg_blowfish_cbc_decrypt_chained:
 	addi t3, s4, 48
 	addi t4, s2, 0
 	addi t5, zero, 2
-214:
+211:
 	lwu t0, 0(t3)
 	lwu t1, 32(s4)
 	xor t0, t0, t1
@@ -1033,16 +1025,14 @@ vg_blowfish_cbc_decrypt_chained:
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 214b
+	bnez t5, 211b
 	addi s2, s2, 16
 	addi s3, s3, -2
 	srli t0, s3, 1
-	bnez t0, 212b
-	j 211f
-210:
-211:
-	beqz s3, 215f
-217:
+	bnez t0, 29b
+28:
+	beqz s3, 212f
+213:
 	lwu t0, 0(s2)
 	sw t0, 48(s4)
 	lwu t0, 4(s2)
@@ -1074,10 +1064,8 @@ vg_blowfish_cbc_decrypt_chained:
 	sw t0, 4(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 217b
-	j 216f
-215:
-216:
+	bnez s3, 213b
+212:
 21:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
@@ -1104,11 +1092,11 @@ vg_blowfish_cbc_decrypt_chained:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 542
-218:
+214:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 218b
+	bnez t2, 214b
 	addi sp, sp, 2032
 	addi sp, sp, 2032
 	addi sp, sp, 272

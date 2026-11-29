@@ -29,14 +29,12 @@ vg_blake2b_finalize_scratch_avx2:
 	mov eax, 128
 	sub rax, r13
 	je 22f
-24:
+23:
 	mov BYTE PTR [rbx+r13*1+64], r9b
 	add r13, 1
 	sub rax, 1
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	mov rdi, rbx
 	mov rsi, rbx
 	add rsi, 64

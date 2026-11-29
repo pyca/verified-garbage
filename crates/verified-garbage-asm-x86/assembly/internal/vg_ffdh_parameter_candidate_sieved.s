@@ -2177,7 +2177,7 @@ vg_ffdh_parameter_candidate_sieved:
 	add edi, edi
 	add edi, edi
 	add edi, edi
-264:
+263:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2187,7 +2187,7 @@ vg_ffdh_parameter_candidate_sieved:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 264b
+	jne 263b
 	mov edi, DWORD PTR [esp+68]
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
@@ -2235,7 +2235,7 @@ vg_ffdh_parameter_candidate_sieved:
 	add edi, edi
 	add edi, edi
 	add edi, edi
-265:
+264:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2245,7 +2245,7 @@ vg_ffdh_parameter_candidate_sieved:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 265b
+	jne 264b
 	mov edi, DWORD PTR [esp+68]
 	call {vg_ffdh_window_wide}
 	mov edx, DWORD PTR [esp+8]
@@ -2284,7 +2284,7 @@ vg_ffdh_parameter_candidate_sieved:
 	add edx, edx
 	add edx, edx
 	mov ecx, 0
-266:
+265:
 	mov eax, DWORD PTR [esi]
 	add ecx, ecx
 	sbb eax, DWORD PTR [ebp]
@@ -2292,7 +2292,7 @@ vg_ffdh_parameter_candidate_sieved:
 	add esi, 4
 	add ebp, 4
 	sub edx, 4
-	jne 266b
+	jne 265b
 	mov ebx, ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -2317,6 +2317,66 @@ vg_ffdh_parameter_candidate_sieved:
 	add edx, 32
 	mov ebp, edi
 	add ebp, 3336
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	mov ecx, 0
+266:
+	mov eax, DWORD PTR [esi]
+	add ecx, ecx
+	sbb eax, DWORD PTR [ebp]
+	sbb ecx, ecx
+	add esi, 4
+	add ebp, 4
+	sub edx, 4
+	jne 266b
+	or ecx, ebx
+	xor ecx, -1
+	mov DWORD PTR [edi+72], ecx
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, 32
+	mov esi, edi
+	add esi, 3336
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, 32
+	mov ebp, edi
+	add ebp, 3336
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
 	add ebp, edx
 	add ebp, edx
 	add ebp, edx
@@ -2339,9 +2399,7 @@ vg_ffdh_parameter_candidate_sieved:
 	add ebp, 4
 	sub edx, 4
 	jne 267b
-	or ecx, ebx
-	xor ecx, -1
-	mov DWORD PTR [edi+72], ecx
+	mov ebx, ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	shr edx, 3
@@ -2358,6 +2416,15 @@ vg_ffdh_parameter_candidate_sieved:
 	add esi, edx
 	add esi, edx
 	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	shr edx, 3
@@ -2368,15 +2435,6 @@ vg_ffdh_parameter_candidate_sieved:
 	add edx, 32
 	mov ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	add ebp, edx
 	add ebp, edx
 	add ebp, edx
@@ -2399,64 +2457,6 @@ vg_ffdh_parameter_candidate_sieved:
 	add ebp, 4
 	sub edx, 4
 	jne 268b
-	mov ebx, ecx
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, 32
-	mov esi, edi
-	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, 32
-	mov ebp, edi
-	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	mov ecx, 0
-269:
-	mov eax, DWORD PTR [esi]
-	add ecx, ecx
-	sbb eax, DWORD PTR [ebp]
-	sbb ecx, ecx
-	add esi, 4
-	add ebp, 4
-	sub edx, 4
-	jne 269b
 	or ecx, ebx
 	xor ecx, -1
 	or ecx, DWORD PTR [edi+72]
@@ -2464,8 +2464,8 @@ vg_ffdh_parameter_candidate_sieved:
 	mov eax, DWORD PTR [edi+56]
 	sub eax, 1
 	mov DWORD PTR [edi+76], eax
-	je 270f
-272:
+	je 269f
+270:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
@@ -2608,7 +2608,7 @@ vg_ffdh_parameter_candidate_sieved:
 	add edx, edx
 	add edx, edx
 	mov ecx, 0
-273:
+271:
 	mov eax, DWORD PTR [esi]
 	add ecx, ecx
 	sbb eax, DWORD PTR [ebp]
@@ -2616,7 +2616,7 @@ vg_ffdh_parameter_candidate_sieved:
 	add esi, 4
 	add ebp, 4
 	sub edx, 4
-	jne 273b
+	jne 271b
 	mov ebx, ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -2666,7 +2666,7 @@ vg_ffdh_parameter_candidate_sieved:
 	add edx, edx
 	add edx, edx
 	mov ecx, 0
-274:
+272:
 	mov eax, DWORD PTR [esi]
 	add ecx, ecx
 	sbb eax, DWORD PTR [ebp]
@@ -2674,7 +2674,7 @@ vg_ffdh_parameter_candidate_sieved:
 	add esi, 4
 	add ebp, 4
 	sub edx, 4
-	jne 274b
+	jne 272b
 	or ecx, ebx
 	xor ecx, -1
 	or ecx, DWORD PTR [edi+72]
@@ -2682,13 +2682,11 @@ vg_ffdh_parameter_candidate_sieved:
 	mov eax, DWORD PTR [edi+76]
 	sub eax, 1
 	mov DWORD PTR [edi+76], eax
-	jne 272b
-	jmp 271f
-270:
-271:
+	jne 270b
+269:
 	mov ecx, DWORD PTR [edi+72]
 	test ecx, ecx
-	je 275f
+	je 273f
 	mov eax, DWORD PTR [edi+52]
 	sub eax, 1
 	mov DWORD PTR [edi+52], eax
@@ -2696,14 +2694,12 @@ vg_ffdh_parameter_candidate_sieved:
 	mov eax, 0
 	adc eax, 0
 	mov DWORD PTR [edi+68], eax
-	jmp 276f
-275:
+	jmp 274f
+273:
 	mov eax, 2
 	mov DWORD PTR [edi+68], eax
-276:
-	jmp 263f
+274:
 262:
-263:
 	jmp 256f
 255:
 	mov eax, 3
@@ -2714,21 +2710,117 @@ vg_ffdh_parameter_candidate_sieved:
 	je 254b
 	mov eax, DWORD PTR [edi+68]
 	cmp eax, 1
-	je 277f
+	je 275f
 	mov ecx, 0
 	cmp ecx, 0
-	jmp 278f
-277:
+	jmp 276f
+275:
 	mov ecx, DWORD PTR [edi+84]
 	add ecx, 1
 	mov DWORD PTR [edi+84], ecx
 	cmp ecx, 3
-278:
+276:
 	jne 238b
 	cmp eax, 1
-	je 279f
+	je 277f
 	cmp eax, 2
-	je 281f
+	je 279f
+	mov ecx, 0
+	mov DWORD PTR [edi+8], ecx
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, 32
+	mov ebp, edi
+	add ebp, 3336
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	mov ecx, DWORD PTR [edi+8]
+281:
+	mov eax, DWORD PTR [ebp]
+	and eax, ecx
+	mov DWORD PTR [ebp], eax
+	add ebp, 4
+	sub edx, 4
+	jne 281b
+	mov ebx, DWORD PTR [esp+4]
+	mov ecx, DWORD PTR [esp+8]
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, 32
+	mov esi, edi
+	add esi, 3336
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, ecx
+	sub esi, 1
+282:
+	movzx eax, BYTE PTR [esi]
+	mov BYTE PTR [ebx], al
+	add ebx, 1
+	sub esi, 1
+	sub ecx, 1
+	cmp ecx, 0
+	jne 282b
+	mov eax, DWORD PTR [edi+8]
+	and eax, 1
+	mov eax, 0
+	mov ecx, DWORD PTR [edi+24]
+	mov DWORD PTR [ecx], eax
+	mov eax, 0
+	mov DWORD PTR [ecx+4], eax
+	mov eax, 0
+	jmp 280f
+279:
 	mov ecx, 0
 	mov DWORD PTR [edi+8], ecx
 	mov edx, DWORD PTR [esp+8]
@@ -2817,111 +2909,15 @@ vg_ffdh_parameter_candidate_sieved:
 	jne 284b
 	mov eax, DWORD PTR [edi+8]
 	and eax, 1
-	mov eax, 0
-	mov ecx, DWORD PTR [edi+24]
-	mov DWORD PTR [ecx], eax
-	mov eax, 0
-	mov DWORD PTR [ecx+4], eax
-	mov eax, 0
-	jmp 282f
-281:
-	mov ecx, 0
-	mov DWORD PTR [edi+8], ecx
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, 32
-	mov ebp, edi
-	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	mov ecx, DWORD PTR [edi+8]
-285:
-	mov eax, DWORD PTR [ebp]
-	and eax, ecx
-	mov DWORD PTR [ebp], eax
-	add ebp, 4
-	sub edx, 4
-	jne 285b
-	mov ebx, DWORD PTR [esp+4]
-	mov ecx, DWORD PTR [esp+8]
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, 32
-	mov esi, edi
-	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, ecx
-	sub esi, 1
-286:
-	movzx eax, BYTE PTR [esi]
-	mov BYTE PTR [ebx], al
-	add ebx, 1
-	sub esi, 1
-	sub ecx, 1
-	cmp ecx, 0
-	jne 286b
-	mov eax, DWORD PTR [edi+8]
-	and eax, 1
 	mov eax, DWORD PTR [edi+28]
 	mov ecx, DWORD PTR [edi+24]
 	mov DWORD PTR [ecx], eax
 	mov eax, 0
 	mov DWORD PTR [ecx+4], eax
 	mov eax, 2
-282:
-	jmp 280f
-279:
+280:
+	jmp 278f
+277:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -2977,7 +2973,7 @@ vg_ffdh_parameter_candidate_sieved:
 	add edi, edi
 	add edi, edi
 	add edi, edi
-287:
+285:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2987,9 +2983,106 @@ vg_ffdh_parameter_candidate_sieved:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 287b
+	jne 285b
 	mov edi, DWORD PTR [esp+68]
 	mov ecx, -1
+	mov DWORD PTR [edi+8], ecx
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, 32
+	mov ebp, edi
+	add ebp, 3336
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	add ebp, edx
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	mov ecx, DWORD PTR [edi+8]
+286:
+	mov eax, DWORD PTR [ebp]
+	and eax, ecx
+	mov DWORD PTR [ebp], eax
+	add ebp, 4
+	sub edx, 4
+	jne 286b
+	mov ebx, DWORD PTR [esp+4]
+	mov ecx, DWORD PTR [esp+8]
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, 32
+	mov esi, edi
+	add esi, 3336
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, edx
+	add esi, ecx
+	sub esi, 1
+287:
+	movzx eax, BYTE PTR [esi]
+	mov BYTE PTR [ebx], al
+	add ebx, 1
+	sub esi, 1
+	sub ecx, 1
+	cmp ecx, 0
+	jne 287b
+	mov eax, DWORD PTR [edi+8]
+	and eax, 1
+	mov eax, DWORD PTR [edi+28]
+	mov ecx, DWORD PTR [edi+24]
+	mov DWORD PTR [ecx], eax
+	mov eax, 0
+	mov DWORD PTR [ecx+4], eax
+	mov eax, 1
+278:
+	jmp 237f
+236:
+	mov ecx, 0
 	mov DWORD PTR [edi+8], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -3082,10 +3175,10 @@ vg_ffdh_parameter_candidate_sieved:
 	mov DWORD PTR [ecx], eax
 	mov eax, 0
 	mov DWORD PTR [ecx+4], eax
-	mov eax, 1
-280:
-	jmp 237f
-236:
+	mov eax, 2
+237:
+	jmp 233f
+232:
 	mov ecx, 0
 	mov DWORD PTR [edi+8], ecx
 	mov edx, DWORD PTR [esp+8]
@@ -3180,9 +3273,9 @@ vg_ffdh_parameter_candidate_sieved:
 	mov eax, 0
 	mov DWORD PTR [ecx+4], eax
 	mov eax, 2
-237:
-	jmp 233f
-232:
+233:
+	jmp 229f
+228:
 	mov ecx, 0
 	mov DWORD PTR [edi+8], ecx
 	mov edx, DWORD PTR [esp+8]
@@ -3277,9 +3370,9 @@ vg_ffdh_parameter_candidate_sieved:
 	mov eax, 0
 	mov DWORD PTR [ecx+4], eax
 	mov eax, 2
-233:
-	jmp 229f
-228:
+229:
+	jmp 225f
+224:
 	mov ecx, 0
 	mov DWORD PTR [edi+8], ecx
 	mov edx, DWORD PTR [esp+8]
@@ -3374,9 +3467,9 @@ vg_ffdh_parameter_candidate_sieved:
 	mov eax, 0
 	mov DWORD PTR [ecx+4], eax
 	mov eax, 2
-229:
-	jmp 225f
-224:
+225:
+	jmp 21f
+20:
 	mov ecx, 0
 	mov DWORD PTR [edi+8], ecx
 	mov edx, DWORD PTR [esp+8]
@@ -3463,103 +3556,6 @@ vg_ffdh_parameter_candidate_sieved:
 	sub ecx, 1
 	cmp ecx, 0
 	jne 297b
-	mov eax, DWORD PTR [edi+8]
-	and eax, 1
-	mov eax, DWORD PTR [edi+28]
-	mov ecx, DWORD PTR [edi+24]
-	mov DWORD PTR [ecx], eax
-	mov eax, 0
-	mov DWORD PTR [ecx+4], eax
-	mov eax, 2
-225:
-	jmp 21f
-20:
-	mov ecx, 0
-	mov DWORD PTR [edi+8], ecx
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, 32
-	mov ebp, edi
-	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	mov ecx, DWORD PTR [edi+8]
-298:
-	mov eax, DWORD PTR [ebp]
-	and eax, ecx
-	mov DWORD PTR [ebp], eax
-	add ebp, 4
-	sub edx, 4
-	jne 298b
-	mov ebx, DWORD PTR [esp+4]
-	mov ecx, DWORD PTR [esp+8]
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, 32
-	mov esi, edi
-	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, ecx
-	sub esi, 1
-299:
-	movzx eax, BYTE PTR [esi]
-	mov BYTE PTR [ebx], al
-	add ebx, 1
-	sub esi, 1
-	sub ecx, 1
-	cmp ecx, 0
-	jne 299b
 	mov eax, DWORD PTR [edi+8]
 	and eax, 1
 	mov eax, 0

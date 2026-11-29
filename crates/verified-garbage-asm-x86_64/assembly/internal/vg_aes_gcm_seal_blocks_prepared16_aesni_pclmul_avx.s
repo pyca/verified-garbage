@@ -507,7 +507,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	add r8d, 8
 	cmp r9, 24
 	jb 210f
-212:
+211:
 	vmovdqu xmm0, XMMWORD PTR [r11+640]
 	vmovdqu xmm3, XMMWORD PTR [r11+656]
 	vmovdqu xmm4, XMMWORD PTR [r11+672]
@@ -798,10 +798,8 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	add rdx, 128
 	sub r9, 8
 	cmp r9, 24
-	jae 212b
-	jmp 211f
+	jae 211b
 210:
-211:
 	vmovdqu xmm12, XMMWORD PTR [r11+144]
 	vmovdqu xmm7, XMMWORD PTR [rdx+16]
 	vpshufb xmm7, xmm7, XMMWORD PTR [r11+768]
@@ -993,7 +991,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vpxor xmm2, xmm10, xmm9
 	vpxor xmm2, xmm2, xmm11
 	cmp r9, 16
-	je 213f
+	je 212f
 	vmovdqu xmm0, XMMWORD PTR [r11+640]
 	vmovdqu xmm3, XMMWORD PTR [r11+656]
 	vmovdqu xmm4, XMMWORD PTR [r11+672]
@@ -1161,7 +1159,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vpxor xmm8, xmm8, xmm8
 	vpxor xmm9, xmm9, xmm9
 	vpxor xmm10, xmm10, xmm10
-215:
+213:
 	vmovdqu xmm13, XMMWORD PTR [rbx+r10*1]
 	vmovdqu xmm12, XMMWORD PTR [r11+r10*1+768]
 	vpxor xmm13, xmm13, xmm12
@@ -1181,7 +1179,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	add r10, 16
 	sub r9, 1
 	cmp r9, 16
-	jne 215b
+	jne 213b
 	sub rbx, rdx
 	sub r11, 64
 	vpclmulqdq xmm11, xmm8, xmm1, 16
@@ -1194,9 +1192,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vpxor xmm2, xmm2, xmm11
 	mov r10, rdi
 	add r10, 224
-	jmp 214f
-213:
-214:
+212:
 	mov rax, rsi
 	sub r8d, 8
 	bswap r8d
@@ -1568,8 +1564,8 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vmovdqu XMMWORD PTR [rdx+240], xmm15
 	add r8d, 8
 	cmp r9, 24
-	jb 216f
-218:
+	jb 214f
+215:
 	vmovdqu xmm0, XMMWORD PTR [r11+640]
 	vmovdqu xmm3, XMMWORD PTR [r11+656]
 	vmovdqu xmm4, XMMWORD PTR [r11+672]
@@ -1842,10 +1838,8 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	add rdx, 128
 	sub r9, 8
 	cmp r9, 24
-	jae 218b
-	jmp 217f
-216:
-217:
+	jae 215b
+214:
 	vmovdqu xmm12, XMMWORD PTR [r11+144]
 	vmovdqu xmm7, XMMWORD PTR [rdx+16]
 	vpshufb xmm7, xmm7, XMMWORD PTR [r11+768]
@@ -2037,7 +2031,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vpxor xmm2, xmm10, xmm9
 	vpxor xmm2, xmm2, xmm11
 	cmp r9, 16
-	je 219f
+	je 216f
 	vmovdqu xmm0, XMMWORD PTR [r11+640]
 	vmovdqu xmm3, XMMWORD PTR [r11+656]
 	vmovdqu xmm4, XMMWORD PTR [r11+672]
@@ -2187,7 +2181,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vpxor xmm8, xmm8, xmm8
 	vpxor xmm9, xmm9, xmm9
 	vpxor xmm10, xmm10, xmm10
-221:
+217:
 	vmovdqu xmm13, XMMWORD PTR [rbx+r10*1]
 	vmovdqu xmm12, XMMWORD PTR [r11+r10*1+768]
 	vpxor xmm13, xmm13, xmm12
@@ -2207,7 +2201,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	add r10, 16
 	sub r9, 1
 	cmp r9, 16
-	jne 221b
+	jne 217b
 	sub rbx, rdx
 	sub r11, 64
 	vpclmulqdq xmm11, xmm8, xmm1, 16
@@ -2220,9 +2214,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vpxor xmm2, xmm2, xmm11
 	mov r10, rdi
 	add r10, 192
-	jmp 220f
-219:
-220:
+216:
 	mov rax, rsi
 	sub r8d, 8
 	bswap r8d
@@ -2559,8 +2551,8 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vmovdqu XMMWORD PTR [rdx+240], xmm15
 	add r8d, 8
 	cmp r9, 24
-	jb 222f
-224:
+	jb 218f
+219:
 	vmovdqu xmm0, XMMWORD PTR [r11+640]
 	vmovdqu xmm3, XMMWORD PTR [r11+656]
 	vmovdqu xmm4, XMMWORD PTR [r11+672]
@@ -2815,10 +2807,8 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	add rdx, 128
 	sub r9, 8
 	cmp r9, 24
-	jae 224b
-	jmp 223f
-222:
-223:
+	jae 219b
+218:
 	vmovdqu xmm12, XMMWORD PTR [r11+144]
 	vmovdqu xmm7, XMMWORD PTR [rdx+16]
 	vpshufb xmm7, xmm7, XMMWORD PTR [r11+768]
@@ -3010,7 +3000,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vpxor xmm2, xmm10, xmm9
 	vpxor xmm2, xmm2, xmm11
 	cmp r9, 16
-	je 225f
+	je 220f
 	vmovdqu xmm0, XMMWORD PTR [r11+640]
 	vmovdqu xmm3, XMMWORD PTR [r11+656]
 	vmovdqu xmm4, XMMWORD PTR [r11+672]
@@ -3142,7 +3132,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vpxor xmm8, xmm8, xmm8
 	vpxor xmm9, xmm9, xmm9
 	vpxor xmm10, xmm10, xmm10
-227:
+221:
 	vmovdqu xmm13, XMMWORD PTR [rbx+r10*1]
 	vmovdqu xmm12, XMMWORD PTR [r11+r10*1+768]
 	vpxor xmm13, xmm13, xmm12
@@ -3162,7 +3152,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	add r10, 16
 	sub r9, 1
 	cmp r9, 16
-	jne 227b
+	jne 221b
 	sub rbx, rdx
 	sub r11, 64
 	vpclmulqdq xmm11, xmm8, xmm1, 16
@@ -3175,9 +3165,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vpxor xmm2, xmm2, xmm11
 	mov r10, rdi
 	add r10, 160
-	jmp 226f
-225:
-226:
+220:
 	mov rax, rsi
 	sub r8d, 8
 	bswap r8d
@@ -3280,10 +3268,10 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	mov rax, rdi
 	add rax, 160
 	cmp r10, rax
-	je 228f
+	je 222f
 	add rax, 32
 	cmp r10, rax
-	je 230f
+	je 224f
 	vmovdqu xmm0, XMMWORD PTR [r11+640]
 	vmovdqu xmm3, XMMWORD PTR [r11+656]
 	vmovdqu xmm4, XMMWORD PTR [r11+672]
@@ -3436,7 +3424,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vmovdqu XMMWORD PTR [r11+480], xmm14
 	vmovdqu XMMWORD PTR [r11+496], xmm15
 	cmp r9, 9
-	jb 232f
+	jb 226f
 	mov eax, r8d
 	add eax, 0
 	bswap eax
@@ -3634,9 +3622,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vmovdqu XMMWORD PTR [r11+32], xmm12
 	vmovdqu xmm12, XMMWORD PTR [rdi+496]
 	vmovdqu XMMWORD PTR [r11+16], xmm12
-	jmp 233f
-232:
-233:
+226:
 	mov r10, r9
 	add r8d, r10d
 	shl r10, 4
@@ -3651,7 +3637,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vpxor xmm8, xmm8, xmm8
 	vpxor xmm9, xmm9, xmm9
 	vpxor xmm10, xmm10, xmm10
-234:
+227:
 	vmovdqu xmm13, XMMWORD PTR [rbx+r10*1]
 	vmovdqu xmm12, XMMWORD PTR [r11+r10*1+768]
 	vpxor xmm13, xmm13, xmm12
@@ -3671,7 +3657,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	add r10, 16
 	sub r9, 1
 	cmp r9, 16
-	jne 234b
+	jne 227b
 	add r11, 384
 	vpclmulqdq xmm11, xmm8, xmm1, 16
 	vpshufd xmm8, xmm8, 78
@@ -3693,8 +3679,8 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vzeroupper
 	mov r8, QWORD PTR [r11+808]
 	mov rsi, QWORD PTR [r11+800]
-	jmp 231f
-230:
+	jmp 225f
+224:
 	vmovdqu xmm0, XMMWORD PTR [r11+640]
 	vmovdqu xmm3, XMMWORD PTR [r11+656]
 	vmovdqu xmm4, XMMWORD PTR [r11+672]
@@ -3829,7 +3815,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vmovdqu XMMWORD PTR [r11+480], xmm14
 	vmovdqu XMMWORD PTR [r11+496], xmm15
 	cmp r9, 9
-	jb 235f
+	jb 228f
 	mov eax, r8d
 	add eax, 0
 	bswap eax
@@ -4009,9 +3995,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vmovdqu XMMWORD PTR [r11+32], xmm12
 	vmovdqu xmm12, XMMWORD PTR [rdi+496]
 	vmovdqu XMMWORD PTR [r11+16], xmm12
-	jmp 236f
-235:
-236:
+228:
 	mov r10, r9
 	add r8d, r10d
 	shl r10, 4
@@ -4026,7 +4010,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vpxor xmm8, xmm8, xmm8
 	vpxor xmm9, xmm9, xmm9
 	vpxor xmm10, xmm10, xmm10
-237:
+229:
 	vmovdqu xmm13, XMMWORD PTR [rbx+r10*1]
 	vmovdqu xmm12, XMMWORD PTR [r11+r10*1+768]
 	vpxor xmm13, xmm13, xmm12
@@ -4046,7 +4030,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	add r10, 16
 	sub r9, 1
 	cmp r9, 16
-	jne 237b
+	jne 229b
 	add r11, 384
 	vpclmulqdq xmm11, xmm8, xmm1, 16
 	vpshufd xmm8, xmm8, 78
@@ -4068,9 +4052,9 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vzeroupper
 	mov r8, QWORD PTR [r11+808]
 	mov rsi, QWORD PTR [r11+800]
-231:
-	jmp 229f
-228:
+225:
+	jmp 223f
+222:
 	vmovdqu xmm0, XMMWORD PTR [r11+640]
 	vmovdqu xmm3, XMMWORD PTR [r11+656]
 	vmovdqu xmm4, XMMWORD PTR [r11+672]
@@ -4187,7 +4171,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vmovdqu XMMWORD PTR [r11+480], xmm14
 	vmovdqu XMMWORD PTR [r11+496], xmm15
 	cmp r9, 9
-	jb 238f
+	jb 230f
 	mov eax, r8d
 	add eax, 0
 	bswap eax
@@ -4349,9 +4333,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vmovdqu XMMWORD PTR [r11+32], xmm12
 	vmovdqu xmm12, XMMWORD PTR [rdi+496]
 	vmovdqu XMMWORD PTR [r11+16], xmm12
-	jmp 239f
-238:
-239:
+230:
 	mov r10, r9
 	add r8d, r10d
 	shl r10, 4
@@ -4366,7 +4348,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vpxor xmm8, xmm8, xmm8
 	vpxor xmm9, xmm9, xmm9
 	vpxor xmm10, xmm10, xmm10
-240:
+231:
 	vmovdqu xmm13, XMMWORD PTR [rbx+r10*1]
 	vmovdqu xmm12, XMMWORD PTR [r11+r10*1+768]
 	vpxor xmm13, xmm13, xmm12
@@ -4386,7 +4368,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	add r10, 16
 	sub r9, 1
 	cmp r9, 16
-	jne 240b
+	jne 231b
 	add r11, 384
 	vpclmulqdq xmm11, xmm8, xmm1, 16
 	vpshufd xmm8, xmm8, 78
@@ -4408,7 +4390,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	vzeroupper
 	mov r8, QWORD PTR [r11+808]
 	mov rsi, QWORD PTR [r11+800]
-229:
+223:
 	mov rbx, QWORD PTR [r11+816]
 25:
 	jmp 23f
@@ -4424,7 +4406,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	mov r11, QWORD PTR [rsp+8]
 	mov rcx, QWORD PTR [r11+40]
 	test rcx, rcx
-	je 241f
+	je 232f
 	mov r11, QWORD PTR [rsp+8]
 	mov rdi, QWORD PTR [r11]
 	mov rsi, QWORD PTR [r11+8]
@@ -4444,9 +4426,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	mov r8, r11
 	add r8, 64
 	call {vg_ghash_pclmul}
-	jmp 242f
-241:
-242:
+232:
 23:
 	ret
 	.p2align 6

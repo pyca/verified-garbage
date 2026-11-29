@@ -163,32 +163,30 @@ vg_poly1305_update:
 	beqz t6, 20f
 	addi t3, zero, 16
 	sub t3, t3, t6
-	bltu a3, t3, 22f
-	j 23f
-22:
+	bltu a3, t3, 21f
+	j 22f
+21:
 	addi t3, a3, 0
-23:
+22:
 	sub a3, a3, t3
 	addi t4, a0, 56
 	add t4, t4, t6
 	add t6, t6, t3
 	addi a4, a2, 0
 	add a2, a2, t3
-	beqz t3, 24f
-26:
+	beqz t3, 23f
+24:
 	lbu t5, 0(a4)
 	sb t5, 0(t4)
 	addi a4, a4, 1
 	addi t4, t4, 1
 	addi t3, t3, -1
-	bnez t3, 26b
-	j 25f
-24:
-25:
+	bnez t3, 24b
+23:
 	addi t3, t6, -16
-	beqz t3, 27f
-	j 28f
-27:
+	beqz t3, 25f
+	j 26f
+25:
 	lbu t3, 56(a0)
 	lbu a4, 57(a0)
 	slli a4, a4, 8
@@ -276,15 +274,13 @@ vg_poly1305_update:
 	add t1, t5, a4
 	sltu a4, t1, a4
 	add t2, t2, a4
-28:
-	j 21f
+26:
 20:
-21:
 	srli t3, a3, 4
-	beqz t3, 29f
+	beqz t3, 27f
 	andi a4, a2, 7
-	beqz a4, 211f
-213:
+	beqz a4, 28f
+210:
 	lbu t3, 0(a2)
 	lbu a4, 1(a2)
 	slli a4, a4, 8
@@ -375,10 +371,10 @@ vg_poly1305_update:
 	addi a2, a2, 16
 	addi a3, a3, -16
 	srli t3, a3, 4
-	bnez t3, 213b
-	j 212f
+	bnez t3, 210b
+	j 29f
+28:
 211:
-214:
 	ld t3, 0(a2)
 	ld t4, 8(a2)
 	add t0, t0, t3
@@ -427,23 +423,19 @@ vg_poly1305_update:
 	addi a2, a2, 16
 	addi a3, a3, -16
 	srli t3, a3, 4
-	bnez t3, 214b
-212:
-	j 210f
+	bnez t3, 211b
 29:
-210:
-	beqz a3, 215f
+27:
+	beqz a3, 212f
 	addi t4, a0, 56
-217:
+213:
 	lbu t5, 0(a2)
 	sb t5, 0(t4)
 	addi a2, a2, 1
 	addi t4, t4, 1
 	addi a3, a3, -1
-	bnez a3, 217b
-	j 216f
-215:
-216:
+	bnez a3, 213b
+212:
 	addi a4, zero, 5
 	add t3, t0, a4
 	sltu a4, t3, a4
@@ -512,11 +504,11 @@ vg_poly1305_finalize:
 	add t4, t4, t6
 	addi t3, zero, 16
 	sub t3, t3, t6
-22:
+21:
 	sb t5, 0(t4)
 	addi t4, t4, 1
 	addi t3, t3, -1
-	bnez t3, 22b
+	bnez t3, 21b
 	addi t5, zero, 1
 	addi t4, a0, 56
 	add t4, t4, t6
@@ -607,9 +599,7 @@ vg_poly1305_finalize:
 	add t1, t5, a4
 	sltu a4, t1, a4
 	add t2, t2, a4
-	j 21f
 20:
-21:
 	addi a4, zero, 5
 	add t3, t0, a4
 	sltu a4, t3, a4

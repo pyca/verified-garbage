@@ -33,7 +33,7 @@ vg_blake2s_compress:
 	str r3, [r12, #104]
 	cmp r2, #0
 	beq 20f
-22:
+21:
 	ldr r0, [r12, #84]
 	ldr lr, [r0, #0]
 	str lr, [r12, #0]
@@ -1279,10 +1279,8 @@ vg_blake2s_compress:
 	str r9, [r12, #84]
 	subs r10, r10, #1
 	str r10, [r12, #88]
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	ldr r4, [r12, #108]
 	ldr r5, [r12, #112]
 	ldr r6, [r12, #116]

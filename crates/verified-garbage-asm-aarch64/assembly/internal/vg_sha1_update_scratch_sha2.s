@@ -19,27 +19,27 @@ vg_sha1_update_scratch_sha2:
 	movz x9, #63, lsl #0
 	and x23, x1, x9
 	cbz x22, 20f
-22:
+21:
 	movz x10, #0, lsl #0
-	cbz x23, 23f
+	cbz x23, 22f
 	movz x11, #64, lsl #0
 	sub x11, x11, x23
 	lsr x9, x22, #6
-	cbz x9, 25f
-	b 26f
-25:
+	cbz x9, 24f
+	b 25f
+24:
 	add x9, x22, x23
 	lsr x9, x9, #6
-	cbz x9, 27f
-	b 28f
-27:
-	add x11, x22, #0
-28:
+	cbz x9, 26f
+	b 27f
 26:
+	add x11, x22, #0
+27:
+25:
 	sub x22, x22, x11
 	lsr x13, x11, #3
-	cbz x13, 29f
-211:
+	cbz x13, 28f
+29:
 	ldr x9, [x21, #0]
 	add x12, x19, x23
 	add x12, x12, #20
@@ -48,59 +48,55 @@ vg_sha1_update_scratch_sha2:
 	add x23, x23, #8
 	sub x11, x11, #8
 	lsr x13, x11, #3
-	cbnz x13, 211b
-	b 210f
-29:
-210:
-	cbz x11, 212f
-214:
+	cbnz x13, 29b
+28:
+	cbz x11, 210f
+211:
 	ldrb w9, [x21, #0]
 	add x12, x19, x23
 	strb w9, [x12, #20]
 	add x21, x21, #1
 	add x23, x23, #1
 	sub x11, x11, #1
-	cbnz x11, 214b
+	cbnz x11, 211b
+210:
+	sub x9, x23, #64
+	cbz x9, 212f
 	b 213f
 212:
-213:
-	sub x9, x23, #64
-	cbz x9, 215f
-	b 216f
-215:
 	add x1, x19, #20
 	movz x23, #0, lsl #0
 	movz x10, #1, lsl #0
-216:
-	b 24f
-23:
+213:
+	b 23f
+22:
 	lsr x9, x22, #6
-	cbz x9, 217f
+	cbz x9, 214f
 	add x1, x21, #0
 	lsr x10, x22, #6
 	lsl x9, x10, #6
 	add x21, x21, x9
 	sub x22, x22, x9
-	b 218f
-217:
+	b 215f
+214:
 	movz x11, #64, lsl #0
 	sub x11, x11, x23
 	lsr x9, x22, #6
-	cbz x9, 219f
-	b 220f
-219:
+	cbz x9, 216f
+	b 217f
+216:
 	add x9, x22, x23
 	lsr x9, x9, #6
-	cbz x9, 221f
-	b 222f
-221:
+	cbz x9, 218f
+	b 219f
+218:
 	add x11, x22, #0
-222:
-220:
+219:
+217:
 	sub x22, x22, x11
 	lsr x13, x11, #3
-	cbz x13, 223f
-225:
+	cbz x13, 220f
+221:
 	ldr x9, [x21, #0]
 	add x12, x19, x23
 	add x12, x12, #20
@@ -109,44 +105,36 @@ vg_sha1_update_scratch_sha2:
 	add x23, x23, #8
 	sub x11, x11, #8
 	lsr x13, x11, #3
-	cbnz x13, 225b
-	b 224f
+	cbnz x13, 221b
+220:
+	cbz x11, 222f
 223:
-224:
-	cbz x11, 226f
-228:
 	ldrb w9, [x21, #0]
 	add x12, x19, x23
 	strb w9, [x12, #20]
 	add x21, x21, #1
 	add x23, x23, #1
 	sub x11, x11, #1
-	cbnz x11, 228b
-	b 227f
-226:
-227:
+	cbnz x11, 223b
+222:
 	sub x9, x23, #64
-	cbz x9, 229f
-	b 230f
-229:
+	cbz x9, 224f
+	b 225f
+224:
 	add x1, x19, #20
 	movz x23, #0, lsl #0
 	movz x10, #1, lsl #0
-230:
-218:
-24:
-	cbz x10, 231f
+225:
+215:
+23:
+	cbz x10, 226f
 	add x0, x19, #0
 	add x2, x10, #0
 	add x3, x20, #0
 	bl {vg_sha1_compress_sha2}
-	b 232f
-231:
-232:
-	cbnz x22, 22b
-	b 21f
+226:
+	cbnz x22, 21b
 20:
-21:
 	ldr x19, [x20, #112]
 	ldr x21, [x20, #128]
 	ldr x22, [x20, #136]

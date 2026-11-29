@@ -19,34 +19,28 @@ vg_zeroize:
 21:
 	sub a1, a1, t1
 	beqz t1, 22f
-24:
+23:
 	sb t0, 0(a0)
 	addi a0, a0, 1
 	addi t1, t1, -1
-	bnez t1, 24b
-	j 23f
+	bnez t1, 23b
 22:
-23:
 	srli t1, a1, 3
 	andi a1, a1, 7
-	beqz t1, 25f
-27:
+	beqz t1, 24f
+25:
 	sd t0, 0(a0)
 	addi a0, a0, 8
 	addi t1, t1, -1
-	bnez t1, 27b
-	j 26f
-25:
-26:
+	bnez t1, 25b
+24:
 	addi t1, a1, 0
-	beqz t1, 28f
-210:
+	beqz t1, 26f
+27:
 	sb t0, 0(a0)
 	addi a0, a0, 1
 	addi t1, t1, -1
-	bnez t1, 210b
-	j 29f
-28:
-29:
+	bnez t1, 27b
+26:
 	ret
 	.option pop

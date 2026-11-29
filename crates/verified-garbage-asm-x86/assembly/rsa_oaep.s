@@ -126,17 +126,15 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov ecx, DWORD PTR [esp+200]
 	test ecx, ecx
 	je 215f
-217:
+216:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 217b
-	jmp 216f
+	jne 216b
 215:
-216:
 	mov eax, ebp
 	add eax, 1041
 	mov DWORD PTR [esp+88], eax
@@ -155,93 +153,93 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov eax, 0
 	mov DWORD PTR [esp+104], eax
 	mov DWORD PTR [esp+108], eax
+217:
+	mov ebx, ebp
+	add ebx, 512
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi]
+	push ebx
+	call esi
+	pop eax
+	mov ebx, ebp
+	add ebx, 512
+	mov edi, 0
+	mov eax, 0
+	mov edx, DWORD PTR [esp+80]
+	mov ecx, DWORD PTR [esp+84]
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+4]
+	push ebp
+	push ecx
+	push edx
+	push eax
+	push edi
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, DWORD PTR [esp+104]
+	bswap eax
+	mov DWORD PTR [ebp+768], eax
+	mov ebx, ebp
+	add ebx, 512
+	mov edi, DWORD PTR [esp+84]
+	mov eax, 0
+	mov edx, ebp
+	add edx, 768
+	mov ecx, 4
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+4]
+	push ebp
+	push ecx
+	push edx
+	push eax
+	push edi
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov ebx, ebp
+	add ebx, 512
+	mov eax, DWORD PTR [esp+84]
+	add eax, 4
+	mov ecx, 0
+	mov edx, ebp
+	add edx, 832
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+8]
+	push ebp
+	push edx
+	push ecx
+	push eax
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov edi, DWORD PTR [esp+88]
+	add edi, DWORD PTR [esp+108]
+	mov esi, ebp
+	add esi, 832
+	mov ecx, DWORD PTR [esp+92]
+	sub ecx, DWORD PTR [esp+108]
+	mov eax, ecx
+	sub eax, DWORD PTR [esp+136]
+	sbb edx, edx
+	and eax, edx
+	add eax, DWORD PTR [esp+136]
+	mov ecx, eax
 218:
-	mov ebx, ebp
-	add ebx, 512
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi]
-	push ebx
-	call esi
-	pop eax
-	mov ebx, ebp
-	add ebx, 512
-	mov edi, 0
-	mov eax, 0
-	mov edx, DWORD PTR [esp+80]
-	mov ecx, DWORD PTR [esp+84]
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+4]
-	push ebp
-	push ecx
-	push edx
-	push eax
-	push edi
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, DWORD PTR [esp+104]
-	bswap eax
-	mov DWORD PTR [ebp+768], eax
-	mov ebx, ebp
-	add ebx, 512
-	mov edi, DWORD PTR [esp+84]
-	mov eax, 0
-	mov edx, ebp
-	add edx, 768
-	mov ecx, 4
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+4]
-	push ebp
-	push ecx
-	push edx
-	push eax
-	push edi
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov ebx, ebp
-	add ebx, 512
-	mov eax, DWORD PTR [esp+84]
-	add eax, 4
-	mov ecx, 0
-	mov edx, ebp
-	add edx, 832
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+8]
-	push ebp
-	push edx
-	push ecx
-	push eax
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov edi, DWORD PTR [esp+88]
-	add edi, DWORD PTR [esp+108]
-	mov esi, ebp
-	add esi, 832
-	mov ecx, DWORD PTR [esp+92]
-	sub ecx, DWORD PTR [esp+108]
-	mov eax, ecx
-	sub eax, DWORD PTR [esp+136]
-	sbb edx, edx
-	and eax, edx
-	add eax, DWORD PTR [esp+136]
-	mov ecx, eax
-219:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -249,7 +247,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 219b
+	jne 218b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -257,7 +255,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 218b
+	jb 217b
 	mov eax, ebp
 	add eax, 1025
 	mov DWORD PTR [esp+88], eax
@@ -276,7 +274,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov eax, 0
 	mov DWORD PTR [esp+104], eax
 	mov DWORD PTR [esp+108], eax
-220:
+219:
 	mov ebx, ebp
 	add ebx, 512
 	mov esi, DWORD PTR [esp+132]
@@ -362,7 +360,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	and eax, edx
 	add eax, DWORD PTR [esp+136]
 	mov ecx, eax
-221:
+220:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -370,7 +368,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 221b
+	jne 220b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -378,7 +376,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 220b
+	jb 219b
 	mov eax, DWORD PTR [esp+164]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+176]
@@ -408,11 +406,11 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov esi, DWORD PTR [esp+164]
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-222:
+221:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 222b
+	jne 221b
 	mov eax, 0
 211:
 	jmp 29f
@@ -425,28 +423,28 @@ vg_rsa_oaep_encrypt_precomputed:
 	sbb edx, edx
 	or ebx, edx
 	test ebx, ebx
-	jne 223f
+	jne 222f
 	mov esi, ebp
 	add esi, 1024
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-225:
+224:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 225b
+	jne 224b
 	mov esi, DWORD PTR [esp+204]
 	mov ebx, ebp
 	add ebx, 1025
 	mov ecx, 64
-226:
+225:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 226b
+	jne 225b
 	mov edx, DWORD PTR [esp+228]
 	mov DWORD PTR [esp+132], edx
 	mov ebx, ebp
@@ -501,14 +499,14 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov ebx, ebp
 	add ebx, 1089
 	mov ecx, 64
-227:
+226:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 227b
+	jne 226b
 	mov ebx, ebp
 	add ebx, 1024
 	add ebx, DWORD PTR [esp+176]
@@ -520,18 +518,16 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov esi, DWORD PTR [esp+196]
 	mov ecx, DWORD PTR [esp+200]
 	test ecx, ecx
-	je 228f
-230:
+	je 227f
+228:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 230b
-	jmp 229f
-228:
-229:
+	jne 228b
+227:
 	mov eax, ebp
 	add eax, 1089
 	mov DWORD PTR [esp+88], eax
@@ -542,6 +538,127 @@ vg_rsa_oaep_encrypt_precomputed:
 	add eax, 1025
 	mov DWORD PTR [esp+80], eax
 	mov eax, 64
+	mov DWORD PTR [esp+84], eax
+	mov eax, DWORD PTR [esp+232]
+	mov DWORD PTR [esp+132], eax
+	mov eax, DWORD PTR [eax+24]
+	mov DWORD PTR [esp+136], eax
+	mov eax, 0
+	mov DWORD PTR [esp+104], eax
+	mov DWORD PTR [esp+108], eax
+229:
+	mov ebx, ebp
+	add ebx, 512
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi]
+	push ebx
+	call esi
+	pop eax
+	mov ebx, ebp
+	add ebx, 512
+	mov edi, 0
+	mov eax, 0
+	mov edx, DWORD PTR [esp+80]
+	mov ecx, DWORD PTR [esp+84]
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+4]
+	push ebp
+	push ecx
+	push edx
+	push eax
+	push edi
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, DWORD PTR [esp+104]
+	bswap eax
+	mov DWORD PTR [ebp+768], eax
+	mov ebx, ebp
+	add ebx, 512
+	mov edi, DWORD PTR [esp+84]
+	mov eax, 0
+	mov edx, ebp
+	add edx, 768
+	mov ecx, 4
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+4]
+	push ebp
+	push ecx
+	push edx
+	push eax
+	push edi
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov ebx, ebp
+	add ebx, 512
+	mov eax, DWORD PTR [esp+84]
+	add eax, 4
+	mov ecx, 0
+	mov edx, ebp
+	add edx, 832
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+8]
+	push ebp
+	push edx
+	push ecx
+	push eax
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov edi, DWORD PTR [esp+88]
+	add edi, DWORD PTR [esp+108]
+	mov esi, ebp
+	add esi, 832
+	mov ecx, DWORD PTR [esp+92]
+	sub ecx, DWORD PTR [esp+108]
+	mov eax, ecx
+	sub eax, DWORD PTR [esp+136]
+	sbb edx, edx
+	and eax, edx
+	add eax, DWORD PTR [esp+136]
+	mov ecx, eax
+230:
+	movzx eax, BYTE PTR [edi]
+	movzx edx, BYTE PTR [esi]
+	xor eax, edx
+	mov BYTE PTR [edi], al
+	add edi, 1
+	add esi, 1
+	sub ecx, 1
+	jne 230b
+	mov eax, DWORD PTR [esp+104]
+	add eax, 1
+	mov DWORD PTR [esp+104], eax
+	mov eax, DWORD PTR [esp+108]
+	add eax, DWORD PTR [esp+136]
+	mov DWORD PTR [esp+108], eax
+	cmp eax, DWORD PTR [esp+92]
+	jb 229b
+	mov eax, ebp
+	add eax, 1025
+	mov DWORD PTR [esp+88], eax
+	mov eax, 64
+	mov DWORD PTR [esp+92], eax
+	mov eax, ebp
+	add eax, 1089
+	mov DWORD PTR [esp+80], eax
+	mov eax, DWORD PTR [esp+176]
+	sub eax, 65
 	mov DWORD PTR [esp+84], eax
 	mov eax, DWORD PTR [esp+232]
 	mov DWORD PTR [esp+132], eax
@@ -653,127 +770,6 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
 	jb 231b
-	mov eax, ebp
-	add eax, 1025
-	mov DWORD PTR [esp+88], eax
-	mov eax, 64
-	mov DWORD PTR [esp+92], eax
-	mov eax, ebp
-	add eax, 1089
-	mov DWORD PTR [esp+80], eax
-	mov eax, DWORD PTR [esp+176]
-	sub eax, 65
-	mov DWORD PTR [esp+84], eax
-	mov eax, DWORD PTR [esp+232]
-	mov DWORD PTR [esp+132], eax
-	mov eax, DWORD PTR [eax+24]
-	mov DWORD PTR [esp+136], eax
-	mov eax, 0
-	mov DWORD PTR [esp+104], eax
-	mov DWORD PTR [esp+108], eax
-233:
-	mov ebx, ebp
-	add ebx, 512
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi]
-	push ebx
-	call esi
-	pop eax
-	mov ebx, ebp
-	add ebx, 512
-	mov edi, 0
-	mov eax, 0
-	mov edx, DWORD PTR [esp+80]
-	mov ecx, DWORD PTR [esp+84]
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+4]
-	push ebp
-	push ecx
-	push edx
-	push eax
-	push edi
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, DWORD PTR [esp+104]
-	bswap eax
-	mov DWORD PTR [ebp+768], eax
-	mov ebx, ebp
-	add ebx, 512
-	mov edi, DWORD PTR [esp+84]
-	mov eax, 0
-	mov edx, ebp
-	add edx, 768
-	mov ecx, 4
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+4]
-	push ebp
-	push ecx
-	push edx
-	push eax
-	push edi
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov ebx, ebp
-	add ebx, 512
-	mov eax, DWORD PTR [esp+84]
-	add eax, 4
-	mov ecx, 0
-	mov edx, ebp
-	add edx, 832
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+8]
-	push ebp
-	push edx
-	push ecx
-	push eax
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov edi, DWORD PTR [esp+88]
-	add edi, DWORD PTR [esp+108]
-	mov esi, ebp
-	add esi, 832
-	mov ecx, DWORD PTR [esp+92]
-	sub ecx, DWORD PTR [esp+108]
-	mov eax, ecx
-	sub eax, DWORD PTR [esp+136]
-	sbb edx, edx
-	and eax, edx
-	add eax, DWORD PTR [esp+136]
-	mov ecx, eax
-234:
-	movzx eax, BYTE PTR [edi]
-	movzx edx, BYTE PTR [esi]
-	xor eax, edx
-	mov BYTE PTR [edi], al
-	add edi, 1
-	add esi, 1
-	sub ecx, 1
-	jne 234b
-	mov eax, DWORD PTR [esp+104]
-	add eax, 1
-	mov DWORD PTR [esp+104], eax
-	mov eax, DWORD PTR [esp+108]
-	add eax, DWORD PTR [esp+136]
-	mov DWORD PTR [esp+108], eax
-	cmp eax, DWORD PTR [esp+92]
-	jb 233b
 	mov eax, DWORD PTR [esp+164]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+176]
@@ -798,18 +794,18 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub eax, 1024
 	mov DWORD PTR [esp+36], eax
 	call {vg_rsa_public_precomputed_checked}
-	jmp 224f
-223:
+	jmp 223f
+222:
 	mov esi, DWORD PTR [esp+164]
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-235:
+233:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 235b
+	jne 233b
 	mov eax, 0
-224:
+223:
 29:
 	jmp 27f
 26:
@@ -821,28 +817,28 @@ vg_rsa_oaep_encrypt_precomputed:
 	sbb edx, edx
 	or ebx, edx
 	test ebx, ebx
-	jne 236f
+	jne 234f
 	mov esi, ebp
 	add esi, 1024
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-238:
+236:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 238b
+	jne 236b
 	mov esi, DWORD PTR [esp+204]
 	mov ebx, ebp
 	add ebx, 1025
 	mov ecx, 48
-239:
+237:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 239b
+	jne 237b
 	mov edx, DWORD PTR [esp+228]
 	mov DWORD PTR [esp+132], edx
 	mov ebx, ebp
@@ -897,14 +893,14 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov ebx, ebp
 	add ebx, 1073
 	mov ecx, 48
-240:
+238:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 240b
+	jne 238b
 	mov ebx, ebp
 	add ebx, 1024
 	add ebx, DWORD PTR [esp+176]
@@ -916,28 +912,147 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov esi, DWORD PTR [esp+196]
 	mov ecx, DWORD PTR [esp+200]
 	test ecx, ecx
-	je 241f
-243:
+	je 239f
+240:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 243b
-	jmp 242f
+	jne 240b
+239:
+	mov eax, ebp
+	add eax, 1073
+	mov DWORD PTR [esp+88], eax
+	mov eax, DWORD PTR [esp+176]
+	sub eax, 49
+	mov DWORD PTR [esp+92], eax
+	mov eax, ebp
+	add eax, 1025
+	mov DWORD PTR [esp+80], eax
+	mov eax, 48
+	mov DWORD PTR [esp+84], eax
+	mov eax, DWORD PTR [esp+232]
+	mov DWORD PTR [esp+132], eax
+	mov eax, DWORD PTR [eax+24]
+	mov DWORD PTR [esp+136], eax
+	mov eax, 0
+	mov DWORD PTR [esp+104], eax
+	mov DWORD PTR [esp+108], eax
 241:
+	mov ebx, ebp
+	add ebx, 512
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi]
+	push ebx
+	call esi
+	pop eax
+	mov ebx, ebp
+	add ebx, 512
+	mov edi, 0
+	mov eax, 0
+	mov edx, DWORD PTR [esp+80]
+	mov ecx, DWORD PTR [esp+84]
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+4]
+	push ebp
+	push ecx
+	push edx
+	push eax
+	push edi
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, DWORD PTR [esp+104]
+	bswap eax
+	mov DWORD PTR [ebp+768], eax
+	mov ebx, ebp
+	add ebx, 512
+	mov edi, DWORD PTR [esp+84]
+	mov eax, 0
+	mov edx, ebp
+	add edx, 768
+	mov ecx, 4
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+4]
+	push ebp
+	push ecx
+	push edx
+	push eax
+	push edi
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov ebx, ebp
+	add ebx, 512
+	mov eax, DWORD PTR [esp+84]
+	add eax, 4
+	mov ecx, 0
+	mov edx, ebp
+	add edx, 832
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+8]
+	push ebp
+	push edx
+	push ecx
+	push eax
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov edi, DWORD PTR [esp+88]
+	add edi, DWORD PTR [esp+108]
+	mov esi, ebp
+	add esi, 832
+	mov ecx, DWORD PTR [esp+92]
+	sub ecx, DWORD PTR [esp+108]
+	mov eax, ecx
+	sub eax, DWORD PTR [esp+136]
+	sbb edx, edx
+	and eax, edx
+	add eax, DWORD PTR [esp+136]
+	mov ecx, eax
 242:
-	mov eax, ebp
-	add eax, 1073
-	mov DWORD PTR [esp+88], eax
-	mov eax, DWORD PTR [esp+176]
-	sub eax, 49
-	mov DWORD PTR [esp+92], eax
+	movzx eax, BYTE PTR [edi]
+	movzx edx, BYTE PTR [esi]
+	xor eax, edx
+	mov BYTE PTR [edi], al
+	add edi, 1
+	add esi, 1
+	sub ecx, 1
+	jne 242b
+	mov eax, DWORD PTR [esp+104]
+	add eax, 1
+	mov DWORD PTR [esp+104], eax
+	mov eax, DWORD PTR [esp+108]
+	add eax, DWORD PTR [esp+136]
+	mov DWORD PTR [esp+108], eax
+	cmp eax, DWORD PTR [esp+92]
+	jb 241b
 	mov eax, ebp
 	add eax, 1025
-	mov DWORD PTR [esp+80], eax
+	mov DWORD PTR [esp+88], eax
 	mov eax, 48
+	mov DWORD PTR [esp+92], eax
+	mov eax, ebp
+	add eax, 1073
+	mov DWORD PTR [esp+80], eax
+	mov eax, DWORD PTR [esp+176]
+	sub eax, 49
 	mov DWORD PTR [esp+84], eax
 	mov eax, DWORD PTR [esp+232]
 	mov DWORD PTR [esp+132], eax
@@ -946,93 +1061,93 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov eax, 0
 	mov DWORD PTR [esp+104], eax
 	mov DWORD PTR [esp+108], eax
+243:
+	mov ebx, ebp
+	add ebx, 512
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi]
+	push ebx
+	call esi
+	pop eax
+	mov ebx, ebp
+	add ebx, 512
+	mov edi, 0
+	mov eax, 0
+	mov edx, DWORD PTR [esp+80]
+	mov ecx, DWORD PTR [esp+84]
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+4]
+	push ebp
+	push ecx
+	push edx
+	push eax
+	push edi
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, DWORD PTR [esp+104]
+	bswap eax
+	mov DWORD PTR [ebp+768], eax
+	mov ebx, ebp
+	add ebx, 512
+	mov edi, DWORD PTR [esp+84]
+	mov eax, 0
+	mov edx, ebp
+	add edx, 768
+	mov ecx, 4
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+4]
+	push ebp
+	push ecx
+	push edx
+	push eax
+	push edi
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov ebx, ebp
+	add ebx, 512
+	mov eax, DWORD PTR [esp+84]
+	add eax, 4
+	mov ecx, 0
+	mov edx, ebp
+	add edx, 832
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+8]
+	push ebp
+	push edx
+	push ecx
+	push eax
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov edi, DWORD PTR [esp+88]
+	add edi, DWORD PTR [esp+108]
+	mov esi, ebp
+	add esi, 832
+	mov ecx, DWORD PTR [esp+92]
+	sub ecx, DWORD PTR [esp+108]
+	mov eax, ecx
+	sub eax, DWORD PTR [esp+136]
+	sbb edx, edx
+	and eax, edx
+	add eax, DWORD PTR [esp+136]
+	mov ecx, eax
 244:
-	mov ebx, ebp
-	add ebx, 512
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi]
-	push ebx
-	call esi
-	pop eax
-	mov ebx, ebp
-	add ebx, 512
-	mov edi, 0
-	mov eax, 0
-	mov edx, DWORD PTR [esp+80]
-	mov ecx, DWORD PTR [esp+84]
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+4]
-	push ebp
-	push ecx
-	push edx
-	push eax
-	push edi
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, DWORD PTR [esp+104]
-	bswap eax
-	mov DWORD PTR [ebp+768], eax
-	mov ebx, ebp
-	add ebx, 512
-	mov edi, DWORD PTR [esp+84]
-	mov eax, 0
-	mov edx, ebp
-	add edx, 768
-	mov ecx, 4
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+4]
-	push ebp
-	push ecx
-	push edx
-	push eax
-	push edi
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov ebx, ebp
-	add ebx, 512
-	mov eax, DWORD PTR [esp+84]
-	add eax, 4
-	mov ecx, 0
-	mov edx, ebp
-	add edx, 832
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+8]
-	push ebp
-	push edx
-	push ecx
-	push eax
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov edi, DWORD PTR [esp+88]
-	add edi, DWORD PTR [esp+108]
-	mov esi, ebp
-	add esi, 832
-	mov ecx, DWORD PTR [esp+92]
-	sub ecx, DWORD PTR [esp+108]
-	mov eax, ecx
-	sub eax, DWORD PTR [esp+136]
-	sbb edx, edx
-	and eax, edx
-	add eax, DWORD PTR [esp+136]
-	mov ecx, eax
-245:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -1040,7 +1155,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 245b
+	jne 244b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -1048,128 +1163,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 244b
-	mov eax, ebp
-	add eax, 1025
-	mov DWORD PTR [esp+88], eax
-	mov eax, 48
-	mov DWORD PTR [esp+92], eax
-	mov eax, ebp
-	add eax, 1073
-	mov DWORD PTR [esp+80], eax
-	mov eax, DWORD PTR [esp+176]
-	sub eax, 49
-	mov DWORD PTR [esp+84], eax
-	mov eax, DWORD PTR [esp+232]
-	mov DWORD PTR [esp+132], eax
-	mov eax, DWORD PTR [eax+24]
-	mov DWORD PTR [esp+136], eax
-	mov eax, 0
-	mov DWORD PTR [esp+104], eax
-	mov DWORD PTR [esp+108], eax
-246:
-	mov ebx, ebp
-	add ebx, 512
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi]
-	push ebx
-	call esi
-	pop eax
-	mov ebx, ebp
-	add ebx, 512
-	mov edi, 0
-	mov eax, 0
-	mov edx, DWORD PTR [esp+80]
-	mov ecx, DWORD PTR [esp+84]
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+4]
-	push ebp
-	push ecx
-	push edx
-	push eax
-	push edi
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, DWORD PTR [esp+104]
-	bswap eax
-	mov DWORD PTR [ebp+768], eax
-	mov ebx, ebp
-	add ebx, 512
-	mov edi, DWORD PTR [esp+84]
-	mov eax, 0
-	mov edx, ebp
-	add edx, 768
-	mov ecx, 4
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+4]
-	push ebp
-	push ecx
-	push edx
-	push eax
-	push edi
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov ebx, ebp
-	add ebx, 512
-	mov eax, DWORD PTR [esp+84]
-	add eax, 4
-	mov ecx, 0
-	mov edx, ebp
-	add edx, 832
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+8]
-	push ebp
-	push edx
-	push ecx
-	push eax
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov edi, DWORD PTR [esp+88]
-	add edi, DWORD PTR [esp+108]
-	mov esi, ebp
-	add esi, 832
-	mov ecx, DWORD PTR [esp+92]
-	sub ecx, DWORD PTR [esp+108]
-	mov eax, ecx
-	sub eax, DWORD PTR [esp+136]
-	sbb edx, edx
-	and eax, edx
-	add eax, DWORD PTR [esp+136]
-	mov ecx, eax
-247:
-	movzx eax, BYTE PTR [edi]
-	movzx edx, BYTE PTR [esi]
-	xor eax, edx
-	mov BYTE PTR [edi], al
-	add edi, 1
-	add esi, 1
-	sub ecx, 1
-	jne 247b
-	mov eax, DWORD PTR [esp+104]
-	add eax, 1
-	mov DWORD PTR [esp+104], eax
-	mov eax, DWORD PTR [esp+108]
-	add eax, DWORD PTR [esp+136]
-	mov DWORD PTR [esp+108], eax
-	cmp eax, DWORD PTR [esp+92]
-	jb 246b
+	jb 243b
 	mov eax, DWORD PTR [esp+164]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+176]
@@ -1194,18 +1188,18 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub eax, 1024
 	mov DWORD PTR [esp+36], eax
 	call {vg_rsa_public_precomputed_checked}
-	jmp 237f
-236:
+	jmp 235f
+234:
 	mov esi, DWORD PTR [esp+164]
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-248:
+245:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 248b
+	jne 245b
 	mov eax, 0
-237:
+235:
 27:
 	jmp 25f
 24:
@@ -1217,28 +1211,28 @@ vg_rsa_oaep_encrypt_precomputed:
 	sbb edx, edx
 	or ebx, edx
 	test ebx, ebx
-	jne 249f
+	jne 246f
 	mov esi, ebp
 	add esi, 1024
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-251:
+248:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 251b
+	jne 248b
 	mov esi, DWORD PTR [esp+204]
 	mov ebx, ebp
 	add ebx, 1025
 	mov ecx, 32
-252:
+249:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 252b
+	jne 249b
 	mov edx, DWORD PTR [esp+228]
 	mov DWORD PTR [esp+132], edx
 	mov ebx, ebp
@@ -1293,14 +1287,14 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov ebx, ebp
 	add ebx, 1057
 	mov ecx, 32
-253:
+250:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 253b
+	jne 250b
 	mov ebx, ebp
 	add ebx, 1024
 	add ebx, DWORD PTR [esp+176]
@@ -1312,37 +1306,156 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov esi, DWORD PTR [esp+196]
 	mov ecx, DWORD PTR [esp+200]
 	test ecx, ecx
-	je 254f
-256:
+	je 251f
+252:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 256b
-	jmp 255f
+	jne 252b
+251:
+	mov eax, ebp
+	add eax, 1057
+	mov DWORD PTR [esp+88], eax
+	mov eax, DWORD PTR [esp+176]
+	sub eax, 33
+	mov DWORD PTR [esp+92], eax
+	mov eax, ebp
+	add eax, 1025
+	mov DWORD PTR [esp+80], eax
+	mov eax, 32
+	mov DWORD PTR [esp+84], eax
+	mov eax, DWORD PTR [esp+232]
+	mov DWORD PTR [esp+132], eax
+	mov eax, DWORD PTR [eax+24]
+	mov DWORD PTR [esp+136], eax
+	mov eax, 0
+	mov DWORD PTR [esp+104], eax
+	mov DWORD PTR [esp+108], eax
+253:
+	mov ebx, ebp
+	add ebx, 512
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi]
+	push ebx
+	call esi
+	pop eax
+	mov ebx, ebp
+	add ebx, 512
+	mov edi, 0
+	mov eax, 0
+	mov edx, DWORD PTR [esp+80]
+	mov ecx, DWORD PTR [esp+84]
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+4]
+	push ebp
+	push ecx
+	push edx
+	push eax
+	push edi
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, DWORD PTR [esp+104]
+	bswap eax
+	mov DWORD PTR [ebp+768], eax
+	mov ebx, ebp
+	add ebx, 512
+	mov edi, DWORD PTR [esp+84]
+	mov eax, 0
+	mov edx, ebp
+	add edx, 768
+	mov ecx, 4
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+4]
+	push ebp
+	push ecx
+	push edx
+	push eax
+	push edi
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov ebx, ebp
+	add ebx, 512
+	mov eax, DWORD PTR [esp+84]
+	add eax, 4
+	mov ecx, 0
+	mov edx, ebp
+	add edx, 832
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+8]
+	push ebp
+	push edx
+	push ecx
+	push eax
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov edi, DWORD PTR [esp+88]
+	add edi, DWORD PTR [esp+108]
+	mov esi, ebp
+	add esi, 832
+	mov ecx, DWORD PTR [esp+92]
+	sub ecx, DWORD PTR [esp+108]
+	mov eax, ecx
+	sub eax, DWORD PTR [esp+136]
+	sbb edx, edx
+	and eax, edx
+	add eax, DWORD PTR [esp+136]
+	mov ecx, eax
 254:
+	movzx eax, BYTE PTR [edi]
+	movzx edx, BYTE PTR [esi]
+	xor eax, edx
+	mov BYTE PTR [edi], al
+	add edi, 1
+	add esi, 1
+	sub ecx, 1
+	jne 254b
+	mov eax, DWORD PTR [esp+104]
+	add eax, 1
+	mov DWORD PTR [esp+104], eax
+	mov eax, DWORD PTR [esp+108]
+	add eax, DWORD PTR [esp+136]
+	mov DWORD PTR [esp+108], eax
+	cmp eax, DWORD PTR [esp+92]
+	jb 253b
+	mov eax, ebp
+	add eax, 1025
+	mov DWORD PTR [esp+88], eax
+	mov eax, 32
+	mov DWORD PTR [esp+92], eax
+	mov eax, ebp
+	add eax, 1057
+	mov DWORD PTR [esp+80], eax
+	mov eax, DWORD PTR [esp+176]
+	sub eax, 33
+	mov DWORD PTR [esp+84], eax
+	mov eax, DWORD PTR [esp+232]
+	mov DWORD PTR [esp+132], eax
+	mov eax, DWORD PTR [eax+24]
+	mov DWORD PTR [esp+136], eax
+	mov eax, 0
+	mov DWORD PTR [esp+104], eax
+	mov DWORD PTR [esp+108], eax
 255:
-	mov eax, ebp
-	add eax, 1057
-	mov DWORD PTR [esp+88], eax
-	mov eax, DWORD PTR [esp+176]
-	sub eax, 33
-	mov DWORD PTR [esp+92], eax
-	mov eax, ebp
-	add eax, 1025
-	mov DWORD PTR [esp+80], eax
-	mov eax, 32
-	mov DWORD PTR [esp+84], eax
-	mov eax, DWORD PTR [esp+232]
-	mov DWORD PTR [esp+132], eax
-	mov eax, DWORD PTR [eax+24]
-	mov DWORD PTR [esp+136], eax
-	mov eax, 0
-	mov DWORD PTR [esp+104], eax
-	mov DWORD PTR [esp+108], eax
-257:
 	mov ebx, ebp
 	add ebx, 512
 	mov esi, DWORD PTR [esp+132]
@@ -1428,7 +1541,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	and eax, edx
 	add eax, DWORD PTR [esp+136]
 	mov ecx, eax
-258:
+256:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -1436,7 +1549,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 258b
+	jne 256b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -1444,128 +1557,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 257b
-	mov eax, ebp
-	add eax, 1025
-	mov DWORD PTR [esp+88], eax
-	mov eax, 32
-	mov DWORD PTR [esp+92], eax
-	mov eax, ebp
-	add eax, 1057
-	mov DWORD PTR [esp+80], eax
-	mov eax, DWORD PTR [esp+176]
-	sub eax, 33
-	mov DWORD PTR [esp+84], eax
-	mov eax, DWORD PTR [esp+232]
-	mov DWORD PTR [esp+132], eax
-	mov eax, DWORD PTR [eax+24]
-	mov DWORD PTR [esp+136], eax
-	mov eax, 0
-	mov DWORD PTR [esp+104], eax
-	mov DWORD PTR [esp+108], eax
-259:
-	mov ebx, ebp
-	add ebx, 512
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi]
-	push ebx
-	call esi
-	pop eax
-	mov ebx, ebp
-	add ebx, 512
-	mov edi, 0
-	mov eax, 0
-	mov edx, DWORD PTR [esp+80]
-	mov ecx, DWORD PTR [esp+84]
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+4]
-	push ebp
-	push ecx
-	push edx
-	push eax
-	push edi
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, DWORD PTR [esp+104]
-	bswap eax
-	mov DWORD PTR [ebp+768], eax
-	mov ebx, ebp
-	add ebx, 512
-	mov edi, DWORD PTR [esp+84]
-	mov eax, 0
-	mov edx, ebp
-	add edx, 768
-	mov ecx, 4
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+4]
-	push ebp
-	push ecx
-	push edx
-	push eax
-	push edi
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov ebx, ebp
-	add ebx, 512
-	mov eax, DWORD PTR [esp+84]
-	add eax, 4
-	mov ecx, 0
-	mov edx, ebp
-	add edx, 832
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+8]
-	push ebp
-	push edx
-	push ecx
-	push eax
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov edi, DWORD PTR [esp+88]
-	add edi, DWORD PTR [esp+108]
-	mov esi, ebp
-	add esi, 832
-	mov ecx, DWORD PTR [esp+92]
-	sub ecx, DWORD PTR [esp+108]
-	mov eax, ecx
-	sub eax, DWORD PTR [esp+136]
-	sbb edx, edx
-	and eax, edx
-	add eax, DWORD PTR [esp+136]
-	mov ecx, eax
-260:
-	movzx eax, BYTE PTR [edi]
-	movzx edx, BYTE PTR [esi]
-	xor eax, edx
-	mov BYTE PTR [edi], al
-	add edi, 1
-	add esi, 1
-	sub ecx, 1
-	jne 260b
-	mov eax, DWORD PTR [esp+104]
-	add eax, 1
-	mov DWORD PTR [esp+104], eax
-	mov eax, DWORD PTR [esp+108]
-	add eax, DWORD PTR [esp+136]
-	mov DWORD PTR [esp+108], eax
-	cmp eax, DWORD PTR [esp+92]
-	jb 259b
+	jb 255b
 	mov eax, DWORD PTR [esp+164]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+176]
@@ -1590,18 +1582,18 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub eax, 1024
 	mov DWORD PTR [esp+36], eax
 	call {vg_rsa_public_precomputed_checked}
-	jmp 250f
-249:
+	jmp 247f
+246:
 	mov esi, DWORD PTR [esp+164]
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-261:
+257:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 261b
+	jne 257b
 	mov eax, 0
-250:
+247:
 25:
 	jmp 23f
 22:
@@ -1613,28 +1605,28 @@ vg_rsa_oaep_encrypt_precomputed:
 	sbb edx, edx
 	or ebx, edx
 	test ebx, ebx
-	jne 262f
+	jne 258f
 	mov esi, ebp
 	add esi, 1024
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-264:
+260:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 264b
+	jne 260b
 	mov esi, DWORD PTR [esp+204]
 	mov ebx, ebp
 	add ebx, 1025
 	mov ecx, 28
-265:
+261:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 265b
+	jne 261b
 	mov edx, DWORD PTR [esp+228]
 	mov DWORD PTR [esp+132], edx
 	mov ebx, ebp
@@ -1689,14 +1681,14 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov ebx, ebp
 	add ebx, 1053
 	mov ecx, 28
-266:
+262:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 266b
+	jne 262b
 	mov ebx, ebp
 	add ebx, 1024
 	add ebx, DWORD PTR [esp+176]
@@ -1708,123 +1700,242 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov esi, DWORD PTR [esp+196]
 	mov ecx, DWORD PTR [esp+200]
 	test ecx, ecx
-	je 267f
-269:
+	je 263f
+264:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 269b
-	jmp 268f
+	jne 264b
+263:
+	mov eax, ebp
+	add eax, 1053
+	mov DWORD PTR [esp+88], eax
+	mov eax, DWORD PTR [esp+176]
+	sub eax, 29
+	mov DWORD PTR [esp+92], eax
+	mov eax, ebp
+	add eax, 1025
+	mov DWORD PTR [esp+80], eax
+	mov eax, 28
+	mov DWORD PTR [esp+84], eax
+	mov eax, DWORD PTR [esp+232]
+	mov DWORD PTR [esp+132], eax
+	mov eax, DWORD PTR [eax+24]
+	mov DWORD PTR [esp+136], eax
+	mov eax, 0
+	mov DWORD PTR [esp+104], eax
+	mov DWORD PTR [esp+108], eax
+265:
+	mov ebx, ebp
+	add ebx, 512
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi]
+	push ebx
+	call esi
+	pop eax
+	mov ebx, ebp
+	add ebx, 512
+	mov edi, 0
+	mov eax, 0
+	mov edx, DWORD PTR [esp+80]
+	mov ecx, DWORD PTR [esp+84]
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+4]
+	push ebp
+	push ecx
+	push edx
+	push eax
+	push edi
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, DWORD PTR [esp+104]
+	bswap eax
+	mov DWORD PTR [ebp+768], eax
+	mov ebx, ebp
+	add ebx, 512
+	mov edi, DWORD PTR [esp+84]
+	mov eax, 0
+	mov edx, ebp
+	add edx, 768
+	mov ecx, 4
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+4]
+	push ebp
+	push ecx
+	push edx
+	push eax
+	push edi
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov ebx, ebp
+	add ebx, 512
+	mov eax, DWORD PTR [esp+84]
+	add eax, 4
+	mov ecx, 0
+	mov edx, ebp
+	add edx, 832
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+8]
+	push ebp
+	push edx
+	push ecx
+	push eax
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov edi, DWORD PTR [esp+88]
+	add edi, DWORD PTR [esp+108]
+	mov esi, ebp
+	add esi, 832
+	mov ecx, DWORD PTR [esp+92]
+	sub ecx, DWORD PTR [esp+108]
+	mov eax, ecx
+	sub eax, DWORD PTR [esp+136]
+	sbb edx, edx
+	and eax, edx
+	add eax, DWORD PTR [esp+136]
+	mov ecx, eax
+266:
+	movzx eax, BYTE PTR [edi]
+	movzx edx, BYTE PTR [esi]
+	xor eax, edx
+	mov BYTE PTR [edi], al
+	add edi, 1
+	add esi, 1
+	sub ecx, 1
+	jne 266b
+	mov eax, DWORD PTR [esp+104]
+	add eax, 1
+	mov DWORD PTR [esp+104], eax
+	mov eax, DWORD PTR [esp+108]
+	add eax, DWORD PTR [esp+136]
+	mov DWORD PTR [esp+108], eax
+	cmp eax, DWORD PTR [esp+92]
+	jb 265b
+	mov eax, ebp
+	add eax, 1025
+	mov DWORD PTR [esp+88], eax
+	mov eax, 28
+	mov DWORD PTR [esp+92], eax
+	mov eax, ebp
+	add eax, 1053
+	mov DWORD PTR [esp+80], eax
+	mov eax, DWORD PTR [esp+176]
+	sub eax, 29
+	mov DWORD PTR [esp+84], eax
+	mov eax, DWORD PTR [esp+232]
+	mov DWORD PTR [esp+132], eax
+	mov eax, DWORD PTR [eax+24]
+	mov DWORD PTR [esp+136], eax
+	mov eax, 0
+	mov DWORD PTR [esp+104], eax
+	mov DWORD PTR [esp+108], eax
 267:
+	mov ebx, ebp
+	add ebx, 512
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi]
+	push ebx
+	call esi
+	pop eax
+	mov ebx, ebp
+	add ebx, 512
+	mov edi, 0
+	mov eax, 0
+	mov edx, DWORD PTR [esp+80]
+	mov ecx, DWORD PTR [esp+84]
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+4]
+	push ebp
+	push ecx
+	push edx
+	push eax
+	push edi
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, DWORD PTR [esp+104]
+	bswap eax
+	mov DWORD PTR [ebp+768], eax
+	mov ebx, ebp
+	add ebx, 512
+	mov edi, DWORD PTR [esp+84]
+	mov eax, 0
+	mov edx, ebp
+	add edx, 768
+	mov ecx, 4
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+4]
+	push ebp
+	push ecx
+	push edx
+	push eax
+	push edi
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov ebx, ebp
+	add ebx, 512
+	mov eax, DWORD PTR [esp+84]
+	add eax, 4
+	mov ecx, 0
+	mov edx, ebp
+	add edx, 832
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+8]
+	push ebp
+	push edx
+	push ecx
+	push eax
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov edi, DWORD PTR [esp+88]
+	add edi, DWORD PTR [esp+108]
+	mov esi, ebp
+	add esi, 832
+	mov ecx, DWORD PTR [esp+92]
+	sub ecx, DWORD PTR [esp+108]
+	mov eax, ecx
+	sub eax, DWORD PTR [esp+136]
+	sbb edx, edx
+	and eax, edx
+	add eax, DWORD PTR [esp+136]
+	mov ecx, eax
 268:
-	mov eax, ebp
-	add eax, 1053
-	mov DWORD PTR [esp+88], eax
-	mov eax, DWORD PTR [esp+176]
-	sub eax, 29
-	mov DWORD PTR [esp+92], eax
-	mov eax, ebp
-	add eax, 1025
-	mov DWORD PTR [esp+80], eax
-	mov eax, 28
-	mov DWORD PTR [esp+84], eax
-	mov eax, DWORD PTR [esp+232]
-	mov DWORD PTR [esp+132], eax
-	mov eax, DWORD PTR [eax+24]
-	mov DWORD PTR [esp+136], eax
-	mov eax, 0
-	mov DWORD PTR [esp+104], eax
-	mov DWORD PTR [esp+108], eax
-270:
-	mov ebx, ebp
-	add ebx, 512
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi]
-	push ebx
-	call esi
-	pop eax
-	mov ebx, ebp
-	add ebx, 512
-	mov edi, 0
-	mov eax, 0
-	mov edx, DWORD PTR [esp+80]
-	mov ecx, DWORD PTR [esp+84]
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+4]
-	push ebp
-	push ecx
-	push edx
-	push eax
-	push edi
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, DWORD PTR [esp+104]
-	bswap eax
-	mov DWORD PTR [ebp+768], eax
-	mov ebx, ebp
-	add ebx, 512
-	mov edi, DWORD PTR [esp+84]
-	mov eax, 0
-	mov edx, ebp
-	add edx, 768
-	mov ecx, 4
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+4]
-	push ebp
-	push ecx
-	push edx
-	push eax
-	push edi
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov ebx, ebp
-	add ebx, 512
-	mov eax, DWORD PTR [esp+84]
-	add eax, 4
-	mov ecx, 0
-	mov edx, ebp
-	add edx, 832
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+8]
-	push ebp
-	push edx
-	push ecx
-	push eax
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov edi, DWORD PTR [esp+88]
-	add edi, DWORD PTR [esp+108]
-	mov esi, ebp
-	add esi, 832
-	mov ecx, DWORD PTR [esp+92]
-	sub ecx, DWORD PTR [esp+108]
-	mov eax, ecx
-	sub eax, DWORD PTR [esp+136]
-	sbb edx, edx
-	and eax, edx
-	add eax, DWORD PTR [esp+136]
-	mov ecx, eax
-271:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -1832,7 +1943,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 271b
+	jne 268b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -1840,128 +1951,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 270b
-	mov eax, ebp
-	add eax, 1025
-	mov DWORD PTR [esp+88], eax
-	mov eax, 28
-	mov DWORD PTR [esp+92], eax
-	mov eax, ebp
-	add eax, 1053
-	mov DWORD PTR [esp+80], eax
-	mov eax, DWORD PTR [esp+176]
-	sub eax, 29
-	mov DWORD PTR [esp+84], eax
-	mov eax, DWORD PTR [esp+232]
-	mov DWORD PTR [esp+132], eax
-	mov eax, DWORD PTR [eax+24]
-	mov DWORD PTR [esp+136], eax
-	mov eax, 0
-	mov DWORD PTR [esp+104], eax
-	mov DWORD PTR [esp+108], eax
-272:
-	mov ebx, ebp
-	add ebx, 512
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi]
-	push ebx
-	call esi
-	pop eax
-	mov ebx, ebp
-	add ebx, 512
-	mov edi, 0
-	mov eax, 0
-	mov edx, DWORD PTR [esp+80]
-	mov ecx, DWORD PTR [esp+84]
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+4]
-	push ebp
-	push ecx
-	push edx
-	push eax
-	push edi
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, DWORD PTR [esp+104]
-	bswap eax
-	mov DWORD PTR [ebp+768], eax
-	mov ebx, ebp
-	add ebx, 512
-	mov edi, DWORD PTR [esp+84]
-	mov eax, 0
-	mov edx, ebp
-	add edx, 768
-	mov ecx, 4
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+4]
-	push ebp
-	push ecx
-	push edx
-	push eax
-	push edi
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov ebx, ebp
-	add ebx, 512
-	mov eax, DWORD PTR [esp+84]
-	add eax, 4
-	mov ecx, 0
-	mov edx, ebp
-	add edx, 832
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+8]
-	push ebp
-	push edx
-	push ecx
-	push eax
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov edi, DWORD PTR [esp+88]
-	add edi, DWORD PTR [esp+108]
-	mov esi, ebp
-	add esi, 832
-	mov ecx, DWORD PTR [esp+92]
-	sub ecx, DWORD PTR [esp+108]
-	mov eax, ecx
-	sub eax, DWORD PTR [esp+136]
-	sbb edx, edx
-	and eax, edx
-	add eax, DWORD PTR [esp+136]
-	mov ecx, eax
-273:
-	movzx eax, BYTE PTR [edi]
-	movzx edx, BYTE PTR [esi]
-	xor eax, edx
-	mov BYTE PTR [edi], al
-	add edi, 1
-	add esi, 1
-	sub ecx, 1
-	jne 273b
-	mov eax, DWORD PTR [esp+104]
-	add eax, 1
-	mov DWORD PTR [esp+104], eax
-	mov eax, DWORD PTR [esp+108]
-	add eax, DWORD PTR [esp+136]
-	mov DWORD PTR [esp+108], eax
-	cmp eax, DWORD PTR [esp+92]
-	jb 272b
+	jb 267b
 	mov eax, DWORD PTR [esp+164]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+176]
@@ -1986,18 +1976,18 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub eax, 1024
 	mov DWORD PTR [esp+36], eax
 	call {vg_rsa_public_precomputed_checked}
-	jmp 263f
-262:
+	jmp 259f
+258:
 	mov esi, DWORD PTR [esp+164]
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-274:
+269:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 274b
+	jne 269b
 	mov eax, 0
-263:
+259:
 23:
 	jmp 21f
 20:
@@ -2009,28 +1999,28 @@ vg_rsa_oaep_encrypt_precomputed:
 	sbb edx, edx
 	or ebx, edx
 	test ebx, ebx
-	jne 275f
+	jne 270f
 	mov esi, ebp
 	add esi, 1024
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-277:
+272:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 277b
+	jne 272b
 	mov esi, DWORD PTR [esp+204]
 	mov ebx, ebp
 	add ebx, 1025
 	mov ecx, 20
-278:
+273:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 278b
+	jne 273b
 	mov edx, DWORD PTR [esp+228]
 	mov DWORD PTR [esp+132], edx
 	mov ebx, ebp
@@ -2085,14 +2075,14 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov ebx, ebp
 	add ebx, 1045
 	mov ecx, 20
-279:
+274:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 279b
+	jne 274b
 	mov ebx, ebp
 	add ebx, 1024
 	add ebx, DWORD PTR [esp+176]
@@ -2104,123 +2094,242 @@ vg_rsa_oaep_encrypt_precomputed:
 	mov esi, DWORD PTR [esp+196]
 	mov ecx, DWORD PTR [esp+200]
 	test ecx, ecx
-	je 280f
-282:
+	je 275f
+276:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	add esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 282b
-	jmp 281f
+	jne 276b
+275:
+	mov eax, ebp
+	add eax, 1045
+	mov DWORD PTR [esp+88], eax
+	mov eax, DWORD PTR [esp+176]
+	sub eax, 21
+	mov DWORD PTR [esp+92], eax
+	mov eax, ebp
+	add eax, 1025
+	mov DWORD PTR [esp+80], eax
+	mov eax, 20
+	mov DWORD PTR [esp+84], eax
+	mov eax, DWORD PTR [esp+232]
+	mov DWORD PTR [esp+132], eax
+	mov eax, DWORD PTR [eax+24]
+	mov DWORD PTR [esp+136], eax
+	mov eax, 0
+	mov DWORD PTR [esp+104], eax
+	mov DWORD PTR [esp+108], eax
+277:
+	mov ebx, ebp
+	add ebx, 512
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi]
+	push ebx
+	call esi
+	pop eax
+	mov ebx, ebp
+	add ebx, 512
+	mov edi, 0
+	mov eax, 0
+	mov edx, DWORD PTR [esp+80]
+	mov ecx, DWORD PTR [esp+84]
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+4]
+	push ebp
+	push ecx
+	push edx
+	push eax
+	push edi
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, DWORD PTR [esp+104]
+	bswap eax
+	mov DWORD PTR [ebp+768], eax
+	mov ebx, ebp
+	add ebx, 512
+	mov edi, DWORD PTR [esp+84]
+	mov eax, 0
+	mov edx, ebp
+	add edx, 768
+	mov ecx, 4
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+4]
+	push ebp
+	push ecx
+	push edx
+	push eax
+	push edi
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov ebx, ebp
+	add ebx, 512
+	mov eax, DWORD PTR [esp+84]
+	add eax, 4
+	mov ecx, 0
+	mov edx, ebp
+	add edx, 832
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+8]
+	push ebp
+	push edx
+	push ecx
+	push eax
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov edi, DWORD PTR [esp+88]
+	add edi, DWORD PTR [esp+108]
+	mov esi, ebp
+	add esi, 832
+	mov ecx, DWORD PTR [esp+92]
+	sub ecx, DWORD PTR [esp+108]
+	mov eax, ecx
+	sub eax, DWORD PTR [esp+136]
+	sbb edx, edx
+	and eax, edx
+	add eax, DWORD PTR [esp+136]
+	mov ecx, eax
+278:
+	movzx eax, BYTE PTR [edi]
+	movzx edx, BYTE PTR [esi]
+	xor eax, edx
+	mov BYTE PTR [edi], al
+	add edi, 1
+	add esi, 1
+	sub ecx, 1
+	jne 278b
+	mov eax, DWORD PTR [esp+104]
+	add eax, 1
+	mov DWORD PTR [esp+104], eax
+	mov eax, DWORD PTR [esp+108]
+	add eax, DWORD PTR [esp+136]
+	mov DWORD PTR [esp+108], eax
+	cmp eax, DWORD PTR [esp+92]
+	jb 277b
+	mov eax, ebp
+	add eax, 1025
+	mov DWORD PTR [esp+88], eax
+	mov eax, 20
+	mov DWORD PTR [esp+92], eax
+	mov eax, ebp
+	add eax, 1045
+	mov DWORD PTR [esp+80], eax
+	mov eax, DWORD PTR [esp+176]
+	sub eax, 21
+	mov DWORD PTR [esp+84], eax
+	mov eax, DWORD PTR [esp+232]
+	mov DWORD PTR [esp+132], eax
+	mov eax, DWORD PTR [eax+24]
+	mov DWORD PTR [esp+136], eax
+	mov eax, 0
+	mov DWORD PTR [esp+104], eax
+	mov DWORD PTR [esp+108], eax
+279:
+	mov ebx, ebp
+	add ebx, 512
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi]
+	push ebx
+	call esi
+	pop eax
+	mov ebx, ebp
+	add ebx, 512
+	mov edi, 0
+	mov eax, 0
+	mov edx, DWORD PTR [esp+80]
+	mov ecx, DWORD PTR [esp+84]
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+4]
+	push ebp
+	push ecx
+	push edx
+	push eax
+	push edi
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, DWORD PTR [esp+104]
+	bswap eax
+	mov DWORD PTR [ebp+768], eax
+	mov ebx, ebp
+	add ebx, 512
+	mov edi, DWORD PTR [esp+84]
+	mov eax, 0
+	mov edx, ebp
+	add edx, 768
+	mov ecx, 4
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+4]
+	push ebp
+	push ecx
+	push edx
+	push eax
+	push edi
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov ebx, ebp
+	add ebx, 512
+	mov eax, DWORD PTR [esp+84]
+	add eax, 4
+	mov ecx, 0
+	mov edx, ebp
+	add edx, 832
+	mov esi, DWORD PTR [esp+132]
+	mov esi, DWORD PTR [esi+8]
+	push ebp
+	push edx
+	push ecx
+	push eax
+	push ebx
+	call esi
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov edi, DWORD PTR [esp+88]
+	add edi, DWORD PTR [esp+108]
+	mov esi, ebp
+	add esi, 832
+	mov ecx, DWORD PTR [esp+92]
+	sub ecx, DWORD PTR [esp+108]
+	mov eax, ecx
+	sub eax, DWORD PTR [esp+136]
+	sbb edx, edx
+	and eax, edx
+	add eax, DWORD PTR [esp+136]
+	mov ecx, eax
 280:
-281:
-	mov eax, ebp
-	add eax, 1045
-	mov DWORD PTR [esp+88], eax
-	mov eax, DWORD PTR [esp+176]
-	sub eax, 21
-	mov DWORD PTR [esp+92], eax
-	mov eax, ebp
-	add eax, 1025
-	mov DWORD PTR [esp+80], eax
-	mov eax, 20
-	mov DWORD PTR [esp+84], eax
-	mov eax, DWORD PTR [esp+232]
-	mov DWORD PTR [esp+132], eax
-	mov eax, DWORD PTR [eax+24]
-	mov DWORD PTR [esp+136], eax
-	mov eax, 0
-	mov DWORD PTR [esp+104], eax
-	mov DWORD PTR [esp+108], eax
-283:
-	mov ebx, ebp
-	add ebx, 512
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi]
-	push ebx
-	call esi
-	pop eax
-	mov ebx, ebp
-	add ebx, 512
-	mov edi, 0
-	mov eax, 0
-	mov edx, DWORD PTR [esp+80]
-	mov ecx, DWORD PTR [esp+84]
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+4]
-	push ebp
-	push ecx
-	push edx
-	push eax
-	push edi
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, DWORD PTR [esp+104]
-	bswap eax
-	mov DWORD PTR [ebp+768], eax
-	mov ebx, ebp
-	add ebx, 512
-	mov edi, DWORD PTR [esp+84]
-	mov eax, 0
-	mov edx, ebp
-	add edx, 768
-	mov ecx, 4
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+4]
-	push ebp
-	push ecx
-	push edx
-	push eax
-	push edi
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov ebx, ebp
-	add ebx, 512
-	mov eax, DWORD PTR [esp+84]
-	add eax, 4
-	mov ecx, 0
-	mov edx, ebp
-	add edx, 832
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+8]
-	push ebp
-	push edx
-	push ecx
-	push eax
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov edi, DWORD PTR [esp+88]
-	add edi, DWORD PTR [esp+108]
-	mov esi, ebp
-	add esi, 832
-	mov ecx, DWORD PTR [esp+92]
-	sub ecx, DWORD PTR [esp+108]
-	mov eax, ecx
-	sub eax, DWORD PTR [esp+136]
-	sbb edx, edx
-	and eax, edx
-	add eax, DWORD PTR [esp+136]
-	mov ecx, eax
-284:
 	movzx eax, BYTE PTR [edi]
 	movzx edx, BYTE PTR [esi]
 	xor eax, edx
@@ -2228,7 +2337,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add edi, 1
 	add esi, 1
 	sub ecx, 1
-	jne 284b
+	jne 280b
 	mov eax, DWORD PTR [esp+104]
 	add eax, 1
 	mov DWORD PTR [esp+104], eax
@@ -2236,128 +2345,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add eax, DWORD PTR [esp+136]
 	mov DWORD PTR [esp+108], eax
 	cmp eax, DWORD PTR [esp+92]
-	jb 283b
-	mov eax, ebp
-	add eax, 1025
-	mov DWORD PTR [esp+88], eax
-	mov eax, 20
-	mov DWORD PTR [esp+92], eax
-	mov eax, ebp
-	add eax, 1045
-	mov DWORD PTR [esp+80], eax
-	mov eax, DWORD PTR [esp+176]
-	sub eax, 21
-	mov DWORD PTR [esp+84], eax
-	mov eax, DWORD PTR [esp+232]
-	mov DWORD PTR [esp+132], eax
-	mov eax, DWORD PTR [eax+24]
-	mov DWORD PTR [esp+136], eax
-	mov eax, 0
-	mov DWORD PTR [esp+104], eax
-	mov DWORD PTR [esp+108], eax
-285:
-	mov ebx, ebp
-	add ebx, 512
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi]
-	push ebx
-	call esi
-	pop eax
-	mov ebx, ebp
-	add ebx, 512
-	mov edi, 0
-	mov eax, 0
-	mov edx, DWORD PTR [esp+80]
-	mov ecx, DWORD PTR [esp+84]
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+4]
-	push ebp
-	push ecx
-	push edx
-	push eax
-	push edi
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, DWORD PTR [esp+104]
-	bswap eax
-	mov DWORD PTR [ebp+768], eax
-	mov ebx, ebp
-	add ebx, 512
-	mov edi, DWORD PTR [esp+84]
-	mov eax, 0
-	mov edx, ebp
-	add edx, 768
-	mov ecx, 4
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+4]
-	push ebp
-	push ecx
-	push edx
-	push eax
-	push edi
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov ebx, ebp
-	add ebx, 512
-	mov eax, DWORD PTR [esp+84]
-	add eax, 4
-	mov ecx, 0
-	mov edx, ebp
-	add edx, 832
-	mov esi, DWORD PTR [esp+132]
-	mov esi, DWORD PTR [esi+8]
-	push ebp
-	push edx
-	push ecx
-	push eax
-	push ebx
-	call esi
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov edi, DWORD PTR [esp+88]
-	add edi, DWORD PTR [esp+108]
-	mov esi, ebp
-	add esi, 832
-	mov ecx, DWORD PTR [esp+92]
-	sub ecx, DWORD PTR [esp+108]
-	mov eax, ecx
-	sub eax, DWORD PTR [esp+136]
-	sbb edx, edx
-	and eax, edx
-	add eax, DWORD PTR [esp+136]
-	mov ecx, eax
-286:
-	movzx eax, BYTE PTR [edi]
-	movzx edx, BYTE PTR [esi]
-	xor eax, edx
-	mov BYTE PTR [edi], al
-	add edi, 1
-	add esi, 1
-	sub ecx, 1
-	jne 286b
-	mov eax, DWORD PTR [esp+104]
-	add eax, 1
-	mov DWORD PTR [esp+104], eax
-	mov eax, DWORD PTR [esp+108]
-	add eax, DWORD PTR [esp+136]
-	mov DWORD PTR [esp+108], eax
-	cmp eax, DWORD PTR [esp+92]
-	jb 285b
+	jb 279b
 	mov eax, DWORD PTR [esp+164]
 	mov DWORD PTR [esp], eax
 	mov eax, DWORD PTR [esp+176]
@@ -2382,18 +2370,18 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub eax, 1024
 	mov DWORD PTR [esp+36], eax
 	call {vg_rsa_public_precomputed_checked}
-	jmp 276f
-275:
+	jmp 271f
+270:
 	mov esi, DWORD PTR [esp+164]
 	mov ecx, DWORD PTR [esp+176]
 	mov eax, 0
-287:
+281:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	sub ecx, 1
-	jne 287b
+	jne 281b
 	mov eax, 0
-276:
+271:
 21:
 	lea esp, [esp+144]
 	mov edi, DWORD PTR [esp]

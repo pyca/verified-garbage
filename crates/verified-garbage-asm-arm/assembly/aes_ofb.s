@@ -26,7 +26,7 @@ vg_aes_ofb:
 	mov r1, r5
 	mov r2, r10
 	bl {vg_aes_blocks_keys}
-22:
+21:
 	mov r0, r4
 	mov r1, r5
 	mov r2, r6
@@ -53,10 +53,8 @@ vg_aes_ofb:
 	str r12, [r7, #12]
 	add r7, r7, #16
 	subs r8, r8, #1
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	ldr r4, [r10, #2064]
 	ldr r5, [r10, #2068]
 	ldr r6, [r10, #2072]
@@ -125,7 +123,7 @@ vg_aes_ofb_final:
 	mov r0, r6
 	mov r6, r7
 	mov r7, r8
-22:
+21:
 	ldrb r9, [r6, #0]
 	ldrb r10, [r0, #0]
 	eor r9, r9, r10
@@ -133,10 +131,8 @@ vg_aes_ofb_final:
 	add r0, r0, #1
 	add r6, r6, #1
 	subs r7, r7, #1
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	ldr r12, [sp, #8]
 	ldr r4, [r12, #0]
 	ldr r5, [r12, #4]
@@ -152,7 +148,7 @@ vg_aes_ofb_final:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #2
-23:
+22:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -163,7 +159,7 @@ vg_aes_ofb_final:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 23b
+	bne 22b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	add sp, sp, #72

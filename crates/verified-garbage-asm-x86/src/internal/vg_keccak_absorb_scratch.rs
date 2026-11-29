@@ -13,33 +13,31 @@ pub(crate) unsafe extern "C" fn vg_keccak_absorb_scratch() {
     core::arch::naked_asm!(
         r#".base64 "i0QkGImYAAIAAImwBAIAAIm4CAIAAImoDAIAAInFi1wkBItMJAwB2YmNEAIAAItMJAiJjRQCAACLdCQQi3wkFIX/"
 je 20f
-22:
+21:
 .base64 "i40QAgAAi5UUAgAAicgp2IPACDnC"
-jb 23f
+jb 22f
 .base64 "g/8I"
-jb 25f
+jb 24f
 .base64 "8w9+BvMPfglmD+/BZg/WAYPBCImNEAIAAImVFAIAAIPGCIPvCA=="
-jmp 26f
-25:
-.base64 "D7YGMwGIAYPBAYmNEAIAAImVFAIAAIPGAYPvAQ=="
-26:
-jmp 24f
-23:
-.base64 "D7YGMwGIAYPBAYmNEAIAAImVFAIAAIPGAYPvAQ=="
+jmp 25f
 24:
+.base64 "D7YGMwGIAYPBAYmNEAIAAImVFAIAAIPGAYPvAQ=="
+25:
+jmp 23f
+22:
+.base64 "D7YGMwGIAYPBAYmNEAIAAImVFAIAAIPGAYPvAQ=="
+23:
 .base64 "icgp2DnQ"
-je 27f
-jmp 28f
-27:
+je 26f
+jmp 27f
+26:
 .base64 "iZ0QAgAAVVM="
 call {vg_keccak_f1600}
 .base64 "WFg="
-28:
+27:
 .base64 "hf8="
-jne 22b
-jmp 21f
+jne 21b
 20:
-21:
 .base64 "i4UQAgAAKdiJ6YuZAAIAAIuxBAIAAIu5CAIAAIupDAIAAMM="
 .p2align 6"#,
         vg_keccak_f1600 = sym crate::ed448::vg_keccak_f1600::vg_keccak_f1600,

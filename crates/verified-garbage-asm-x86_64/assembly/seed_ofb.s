@@ -57,7 +57,7 @@ vg_seed_ofb:
 	mov QWORD PTR [r9+1096], rbp
 	test r13, r13
 	je 20f
-22:
+21:
 	movq xmm12, r9
 	movq xmm13, r12
 	movq xmm14, r13
@@ -79,10 +79,8 @@ vg_seed_ofb:
 	mov QWORD PTR [r12+8], rax
 	add r12, 16
 	sub r13, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+1088]
 	mov QWORD PTR [rax], rbp
@@ -279,7 +277,7 @@ vg_seed_ofb_final:
 	mov QWORD PTR [r9+1096], rbp
 	test r13, r13
 	je 20f
-22:
+21:
 	movq xmm12, r9
 	movq xmm13, r12
 	movq xmm14, r13
@@ -294,7 +292,7 @@ vg_seed_ofb_final:
 	movq r12, xmm13
 	movq r13, xmm14
 	cmp r13, 16
-	jb 23f
+	jb 22f
 	mov rax, QWORD PTR [r12]
 	xor rax, QWORD PTR [r9+1088]
 	mov QWORD PTR [r12], rax
@@ -303,11 +301,11 @@ vg_seed_ofb_final:
 	mov QWORD PTR [r12+8], rax
 	add r12, 16
 	sub r13, 16
-	jmp 24f
-23:
+	jmp 23f
+22:
 	mov rax, r9
 	add rax, 1088
-25:
+24:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r12]
 	xor rcx, r10
@@ -315,12 +313,10 @@ vg_seed_ofb_final:
 	add rax, 1
 	add r12, 1
 	sub r13, 1
-	jne 25b
-24:
-	jne 22b
-	jmp 21f
+	jne 24b
+23:
+	jne 21b
 20:
-21:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+1088]
 	mov QWORD PTR [rax], rbp

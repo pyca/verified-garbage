@@ -13,14 +13,12 @@ pub(crate) unsafe extern "C" fn vg_aes_ctr_single_ssse3() {
     core::arch::naked_asm!(
         r#".base64 "i0QkGImYEAgAAImwFAgAAIm4GAgAAImoHAgAAIt0JBCLRCQUhcA="
 je 20f
-22:
+21:
 .base64 "i2wkGItcJAy4AAAAAImFAAgAAImFBAgAAImFCAgAAImFDAgAAIuFAAgAAIsLMciJhQAIAACLhQQIAACLSwQxyImFBAgAAIuFCAgAAItLCDHIiYUICAAAi4UMCAAAi0sMMciJhQwIAACLRCQEi0wkCInrgcMACAAAvwEAAABVV1NRUA=="
 call {vg_aes_encrypt_blocks_ssse3}
 .base64 "WFhYWFiLbCQYiwaLjQAIAAAxyIkGi0YEi40ECAAAMciJRgSLRgiLjQgIAAAxyIlGCItGDIuNDAgAADHIiUYMi1wkDItDDA/Ig8ABi0sID8mD0QCLUwQPyoPSAIs7D8+D1wAPyIlDDA/JiUsID8qJUwQPz4k7g8YQi0QkFAHAAcABwAHAA0QkEDnG"
-jne 22b
-jmp 21f
+jne 21b
 20:
-21:
 .base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAIuoHAgAAMM="
 .p2align 6"#,
         vg_aes_encrypt_blocks_ssse3 = sym crate::aes::vg_aes_encrypt_blocks_ssse3::vg_aes_encrypt_blocks_ssse3,

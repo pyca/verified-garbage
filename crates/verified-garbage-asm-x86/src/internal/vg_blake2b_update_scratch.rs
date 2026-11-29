@@ -21,52 +21,40 @@ jmp 21f
 .base64 "hf8="
 je 22f
 .base64 "hcA="
-je 24f
+je 23f
 .base64 "uYAAAAApwTnP"
-jb 26f
-jmp 27f
-26:
+jb 24f
+jmp 25f
+24:
 .base64 "ifk="
-27:
+25:
 .base64 "Kc+J2gHCi4UQAgAAAciJhRACAACLhRQCAACD0ACJhRQCAACFyQ=="
-je 28f
-210:
+je 26f
+27:
 .base64 "D7YGiEJAg8YBg8IBg+kB"
-jne 210b
-jmp 29f
-28:
-29:
+jne 27b
+26:
 .base64 "hf8="
-je 211f
+je 28f
 .base64 "ibUYAgAAib0cAgAAid6DxkC/AQAAAIuNEAIAAIuVFAIAALgAAAAAVVBSUVdWUw=="
 call {vg_blake2b_compress}
 .base64 "WFhYWFhYWIu1GAIAAIu9HAIAAA=="
-jmp 212f
-211:
-212:
-jmp 25f
-24:
-25:
+28:
+23:
 .base64 "hf8="
-je 213f
+je 29f
 .base64 "ifiD6AGJwYPhfynI"
-je 215f
+je 210f
 .base64 "ib0cAgAAiYUgAgAAicfB7weLjRACAACBwYAAAACLlRQCAACD0gC4AAAAAFVQUlFXVlM="
 call {vg_blake2b_compress}
 .base64 "WFhYWFhYWIuFIAIAAAHGi70cAgAAKcc="
-jmp 216f
-215:
-216:
+210:
 .base64 "ifmJ2g=="
-217:
+211:
 .base64 "D7YGiEJAg8YBg8IBg+kB"
-jne 217b
-jmp 214f
-213:
-214:
-jmp 23f
+jne 211b
+29:
 22:
-23:
 .base64 "ieiLmAACAACLsAQCAACLuAgCAACLqAwCAADD"
 .p2align 6"#,
         vg_blake2b_compress = sym crate::blake2b::vg_blake2b_compress::vg_blake2b_compress,

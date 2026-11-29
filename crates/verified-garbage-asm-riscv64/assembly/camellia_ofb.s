@@ -79,7 +79,7 @@ vg_camellia_ofb:
 	andi t0, s2, 3
 	beqz t0, 22f
 	beqz s3, 24f
-26:
+25:
 	lwu t0, 32(s4)
 	sw t0, 816(s4)
 	lwu t0, 36(s4)
@@ -181,14 +181,12 @@ vg_camellia_ofb:
 	sb t2, 15(s2)
 	addi s2, s2, 16
 	addi s3, s3, -1
-	bnez s3, 26b
-	j 25f
+	bnez s3, 25b
 24:
-25:
 	j 23f
 22:
-	beqz s3, 27f
-29:
+	beqz s3, 26f
+27:
 	lwu t0, 32(s4)
 	sw t0, 816(s4)
 	lwu t0, 36(s4)
@@ -230,10 +228,8 @@ vg_camellia_ofb:
 	sw t0, 12(s2)
 	addi s2, s2, 16
 	addi s3, s3, -1
-	bnez s3, 29b
-	j 28f
-27:
-28:
+	bnez s3, 27b
+26:
 23:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
@@ -276,11 +272,11 @@ vg_camellia_ofb:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 408
-210:
+28:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 210b
+	bnez t2, 28b
 	addi sp, sp, 1232
 	addi sp, sp, 2032
 	j 21f
@@ -349,9 +345,9 @@ vg_camellia_ofb:
 	addi t6, t6, 1216
 	ld ra, 0(t6)
 	andi t0, s2, 3
-	beqz t0, 211f
-	beqz s3, 213f
-215:
+	beqz t0, 29f
+	beqz s3, 211f
+212:
 	lwu t0, 32(s4)
 	sw t0, 816(s4)
 	lwu t0, 36(s4)
@@ -453,14 +449,12 @@ vg_camellia_ofb:
 	sb t2, 15(s2)
 	addi s2, s2, 16
 	addi s3, s3, -1
-	bnez s3, 215b
-	j 214f
-213:
-214:
-	j 212f
+	bnez s3, 212b
 211:
-	beqz s3, 216f
-218:
+	j 210f
+29:
+	beqz s3, 213f
+214:
 	lwu t0, 32(s4)
 	sw t0, 816(s4)
 	lwu t0, 36(s4)
@@ -502,11 +496,9 @@ vg_camellia_ofb:
 	sw t0, 12(s2)
 	addi s2, s2, 16
 	addi s3, s3, -1
-	bnez s3, 218b
-	j 217f
-216:
-217:
-212:
+	bnez s3, 214b
+213:
+210:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
 	sb t0, 0(s2)
@@ -548,11 +540,11 @@ vg_camellia_ofb:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 408
-219:
+215:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 219b
+	bnez t2, 215b
 	addi sp, sp, 1232
 	addi sp, sp, 2032
 21:
@@ -1066,7 +1058,7 @@ vg_camellia_ofb_final:
 	andi t0, s2, 3
 	beqz t0, 22f
 	beqz s3, 24f
-26:
+25:
 	lwu t0, 32(s4)
 	sw t0, 816(s4)
 	lwu t0, 36(s4)
@@ -1083,7 +1075,7 @@ vg_camellia_ofb_final:
 	addi t6, t6, 1216
 	ld ra, 0(t6)
 	addi t0, zero, 16
-	bltu s3, t0, 27f
+	bltu s3, t0, 26f
 	lwu t0, 816(s4)
 	sw t0, 32(s4)
 	lwu t0, 820(s4)
@@ -1170,8 +1162,8 @@ vg_camellia_ofb_final:
 	sb t2, 15(s2)
 	addi s2, s2, 16
 	addi s3, s3, -16
-	j 28f
-27:
+	j 27f
+26:
 	lwu t0, 816(s4)
 	sw t0, 32(s4)
 	lwu t0, 820(s4)
@@ -1181,7 +1173,7 @@ vg_camellia_ofb_final:
 	lwu t0, 828(s4)
 	sw t0, 44(s4)
 	addi t2, s4, 816
-29:
+28:
 	lbu t0, 0(s2)
 	lbu t1, 0(t2)
 	xor t0, t0, t1
@@ -1189,16 +1181,14 @@ vg_camellia_ofb_final:
 	addi s2, s2, 1
 	addi t2, t2, 1
 	addi s3, s3, -1
-	bnez s3, 29b
-28:
-	bnez s3, 26b
-	j 25f
+	bnez s3, 28b
+27:
+	bnez s3, 25b
 24:
-25:
 	j 23f
 22:
-	beqz s3, 210f
-212:
+	beqz s3, 29f
+210:
 	lwu t0, 32(s4)
 	sw t0, 816(s4)
 	lwu t0, 36(s4)
@@ -1215,7 +1205,7 @@ vg_camellia_ofb_final:
 	addi t6, t6, 1216
 	ld ra, 0(t6)
 	addi t0, zero, 16
-	bltu s3, t0, 213f
+	bltu s3, t0, 211f
 	lwu t0, 816(s4)
 	sw t0, 32(s4)
 	lwu t0, 820(s4)
@@ -1242,8 +1232,8 @@ vg_camellia_ofb_final:
 	sw t0, 12(s2)
 	addi s2, s2, 16
 	addi s3, s3, -16
-	j 214f
-213:
+	j 212f
+211:
 	lwu t0, 816(s4)
 	sw t0, 32(s4)
 	lwu t0, 820(s4)
@@ -1253,7 +1243,7 @@ vg_camellia_ofb_final:
 	lwu t0, 828(s4)
 	sw t0, 44(s4)
 	addi t2, s4, 816
-215:
+213:
 	lbu t0, 0(s2)
 	lbu t1, 0(t2)
 	xor t0, t0, t1
@@ -1261,12 +1251,10 @@ vg_camellia_ofb_final:
 	addi s2, s2, 1
 	addi t2, t2, 1
 	addi s3, s3, -1
-	bnez s3, 215b
-214:
-	bnez s3, 212b
-	j 211f
-210:
-211:
+	bnez s3, 213b
+212:
+	bnez s3, 210b
+29:
 23:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
@@ -1309,11 +1297,11 @@ vg_camellia_ofb_final:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 408
-216:
+214:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 216b
+	bnez t2, 214b
 	addi sp, sp, 1232
 	addi sp, sp, 2032
 	j 21f
@@ -1382,9 +1370,9 @@ vg_camellia_ofb_final:
 	addi t6, t6, 1216
 	ld ra, 0(t6)
 	andi t0, s2, 3
-	beqz t0, 217f
-	beqz s3, 219f
-221:
+	beqz t0, 215f
+	beqz s3, 217f
+218:
 	lwu t0, 32(s4)
 	sw t0, 816(s4)
 	lwu t0, 36(s4)
@@ -1401,7 +1389,7 @@ vg_camellia_ofb_final:
 	addi t6, t6, 1216
 	ld ra, 0(t6)
 	addi t0, zero, 16
-	bltu s3, t0, 222f
+	bltu s3, t0, 219f
 	lwu t0, 816(s4)
 	sw t0, 32(s4)
 	lwu t0, 820(s4)
@@ -1488,8 +1476,8 @@ vg_camellia_ofb_final:
 	sb t2, 15(s2)
 	addi s2, s2, 16
 	addi s3, s3, -16
-	j 223f
-222:
+	j 220f
+219:
 	lwu t0, 816(s4)
 	sw t0, 32(s4)
 	lwu t0, 820(s4)
@@ -1499,7 +1487,7 @@ vg_camellia_ofb_final:
 	lwu t0, 828(s4)
 	sw t0, 44(s4)
 	addi t2, s4, 816
-224:
+221:
 	lbu t0, 0(s2)
 	lbu t1, 0(t2)
 	xor t0, t0, t1
@@ -1507,16 +1495,14 @@ vg_camellia_ofb_final:
 	addi s2, s2, 1
 	addi t2, t2, 1
 	addi s3, s3, -1
-	bnez s3, 224b
-223:
 	bnez s3, 221b
-	j 220f
-219:
 220:
-	j 218f
+	bnez s3, 218b
 217:
-	beqz s3, 225f
-227:
+	j 216f
+215:
+	beqz s3, 222f
+223:
 	lwu t0, 32(s4)
 	sw t0, 816(s4)
 	lwu t0, 36(s4)
@@ -1533,7 +1519,7 @@ vg_camellia_ofb_final:
 	addi t6, t6, 1216
 	ld ra, 0(t6)
 	addi t0, zero, 16
-	bltu s3, t0, 228f
+	bltu s3, t0, 224f
 	lwu t0, 816(s4)
 	sw t0, 32(s4)
 	lwu t0, 820(s4)
@@ -1560,8 +1546,8 @@ vg_camellia_ofb_final:
 	sw t0, 12(s2)
 	addi s2, s2, 16
 	addi s3, s3, -16
-	j 229f
-228:
+	j 225f
+224:
 	lwu t0, 816(s4)
 	sw t0, 32(s4)
 	lwu t0, 820(s4)
@@ -1571,7 +1557,7 @@ vg_camellia_ofb_final:
 	lwu t0, 828(s4)
 	sw t0, 44(s4)
 	addi t2, s4, 816
-230:
+226:
 	lbu t0, 0(s2)
 	lbu t1, 0(t2)
 	xor t0, t0, t1
@@ -1579,13 +1565,11 @@ vg_camellia_ofb_final:
 	addi s2, s2, 1
 	addi t2, t2, 1
 	addi s3, s3, -1
-	bnez s3, 230b
-229:
-	bnez s3, 227b
-	j 226f
+	bnez s3, 226b
 225:
-226:
-218:
+	bnez s3, 223b
+222:
+216:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
 	sb t0, 0(s2)
@@ -1627,11 +1611,11 @@ vg_camellia_ofb_final:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 408
-231:
+227:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 231b
+	bnez t2, 227b
 	addi sp, sp, 1232
 	addi sp, sp, 2032
 21:

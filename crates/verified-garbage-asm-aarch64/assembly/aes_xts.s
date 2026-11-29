@@ -44,14 +44,14 @@ vg_aes_xts_encrypt_unit_aes:
 	cbz x10, 20f
 	add x11, x23, x9
 	sub x11, x11, #16
-22:
+21:
 	ldrb w13, [x11, #0]
 	ldrb w14, [x11, #16]
 	strb w14, [x11, #0]
 	strb w13, [x11, #16]
 	add x11, x11, #1
 	sub x10, x10, #1
-	cbnz x10, 22b
+	cbnz x10, 21b
 	add x3, x23, x9
 	sub x3, x3, #16
 	add x0, x19, #0
@@ -60,9 +60,7 @@ vg_aes_xts_encrypt_unit_aes:
 	movz x4, #1, lsl #0
 	add x5, x24, #0
 	bl {vg_aes_xts_encrypt_aes}
-	b 21f
 20:
-21:
 	ldr x19, [x24, #2208]
 	ldr x20, [x24, #2216]
 	ldr x21, [x24, #2224]
@@ -305,14 +303,14 @@ vg_aes_xts_encrypt_unit_neon:
 	cbz x10, 20f
 	add x11, x23, x9
 	sub x11, x11, #16
-22:
+21:
 	ldrb w13, [x11, #0]
 	ldrb w14, [x11, #16]
 	strb w14, [x11, #0]
 	strb w13, [x11, #16]
 	add x11, x11, #1
 	sub x10, x10, #1
-	cbnz x10, 22b
+	cbnz x10, 21b
 	add x3, x23, x9
 	sub x3, x3, #16
 	add x0, x19, #0
@@ -321,9 +319,7 @@ vg_aes_xts_encrypt_unit_neon:
 	movz x4, #1, lsl #0
 	add x5, x24, #0
 	bl {vg_aes_xts_encrypt_neon}
-	b 21f
 20:
-21:
 	ldr x19, [x24, #2208]
 	ldr x20, [x24, #2216]
 	ldr x21, [x24, #2224]
@@ -566,14 +562,14 @@ vg_aes_xts_encrypt_unit:
 	cbz x10, 20f
 	add x11, x23, x9
 	sub x11, x11, #16
-22:
+21:
 	ldrb w13, [x11, #0]
 	ldrb w14, [x11, #16]
 	strb w14, [x11, #0]
 	strb w13, [x11, #16]
 	add x11, x11, #1
 	sub x10, x10, #1
-	cbnz x10, 22b
+	cbnz x10, 21b
 	add x3, x23, x9
 	sub x3, x3, #16
 	add x0, x19, #0
@@ -582,9 +578,7 @@ vg_aes_xts_encrypt_unit:
 	movz x4, #1, lsl #0
 	add x5, x24, #0
 	bl {vg_aes_xts_encrypt}
-	b 21f
 20:
-21:
 	ldr x19, [x24, #2208]
 	ldr x20, [x24, #2216]
 	ldr x21, [x24, #2224]

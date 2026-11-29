@@ -8,7 +8,7 @@ vg_aes_decrypt_blocks:
 	cbz x3, 20f
 	add x9, x0, #0
 	add x10, x1, #0
-22:
+21:
 	ldr q0, [x2, #0]
 	lsl x6, x1, #4
 	add x0, x0, x6
@@ -39,7 +39,7 @@ vg_aes_decrypt_blocks:
 	tbl v0.16b, {v3.16b}, v0.16b
 	eor v0.16b, v0.16b, v1.16b
 	sub x1, x1, #1
-23:
+22:
 	sub x0, x0, #16
 	ldr q5, [x0, #0]
 	and v6.16b, v5.16b, v16.16b
@@ -106,7 +106,7 @@ vg_aes_decrypt_blocks:
 	eor v0.16b, v0.16b, v7.16b
 	eor v0.16b, v0.16b, v4.16b
 	sub x1, x1, #1
-	cbnz x1, 23b
+	cbnz x1, 22b
 	sub x0, x0, #16
 	ldr q5, [x0, #0]
 	and v1.16b, v0.16b, v16.16b
@@ -133,9 +133,7 @@ vg_aes_decrypt_blocks:
 	sub x3, x3, #1
 	add x0, x9, #0
 	add x1, x10, #0
-	cbnz x3, 22b
-	b 21f
+	cbnz x3, 21b
 20:
-21:
 	ret
 	.p2align 6

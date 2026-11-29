@@ -44,36 +44,34 @@ pub(crate) unsafe extern "C" fn vg_sm4_ecb_encrypt(schedule: *const [u8; 128], d
 bl {vg_sm4_prepare_keys}
 .base64 "ePPFf3g76HwAACUo"
 beq %cr0, 20f
-22:
+21:
 .base64 "AuGpeAAAKSg="
-bne %cr0, 23f
+bne %cr0, 22f
 .base64 "eCusfA=="
-b 24f
-23:
+b 23f
+22:
 .base64 "EACAOQ=="
-24:
+23:
 .base64 "ePvmfwADSDl4Y4N9"
-25:
+24:
 .base64 "AAAm6QAAKvkIACbpCAAq+RAAxjgQAEo5//9jOAAAIyg="
-bne %cr0, 25b
+bne %cr0, 24b
 .base64 "eDvjfJIBgDg="
 bl {vg_sm4_crypt_prepared}
 .base64 "eDvofALhqXgAACko"
-bne %cr0, 26f
+bne %cr0, 25f
 .base64 "eCusfA=="
-b 27f
-26:
+b 26f
+25:
 .base64 "EACAOQ=="
-27:
+26:
 .base64 "AAPIOHj76n94Y4N9"
-28:
+27:
 .base64 "AAAm6QAAKvkIACbpCAAq+RAAxjgQAEo5//9jOAAAIyg="
-bne %cr0, 28b
+bne %cr0, 27b
 .base64 "UCisfAAB/zsAACUo"
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "kAzH66AMB+imAwh8mAzn6yAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPjQDCE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,
         vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
@@ -99,36 +97,34 @@ pub(crate) unsafe extern "C" fn vg_sm4_ecb_decrypt(schedule: *const [u8; 128], d
 bl {vg_sm4_prepare_keys}
 .base64 "ePPFf3g76HwAACUo"
 beq %cr0, 20f
-22:
+21:
 .base64 "AuGpeAAAKSg="
-bne %cr0, 23f
+bne %cr0, 22f
 .base64 "eCusfA=="
-b 24f
-23:
+b 23f
+22:
 .base64 "EACAOQ=="
-24:
+23:
 .base64 "ePvmfwADSDl4Y4N9"
-25:
+24:
 .base64 "AAAm6QAAKvkIACbpCAAq+RAAxjgQAEo5//9jOAAAIyg="
-bne %cr0, 25b
+bne %cr0, 24b
 .base64 "eDvjfJIBgDg="
 bl {vg_sm4_crypt_prepared}
 .base64 "eDvofALhqXgAACko"
-bne %cr0, 26f
+bne %cr0, 25f
 .base64 "eCusfA=="
-b 27f
-26:
+b 26f
+25:
 .base64 "EACAOQ=="
-27:
+26:
 .base64 "AAPIOHj76n94Y4N9"
-28:
+27:
 .base64 "AAAm6QAAKvkIACbpCAAq+RAAxjgQAEo5//9jOAAAIyg="
-bne %cr0, 28b
+bne %cr0, 27b
 .base64 "UCisfAAB/zsAACUo"
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "kAzH66AMB+imAwh8mAzn6yAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPjQDCE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,
         vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,

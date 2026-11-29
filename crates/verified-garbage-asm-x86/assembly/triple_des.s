@@ -1959,17 +1959,15 @@ vg_triple_des_ecb_encrypt:
 	mov edi, DWORD PTR [esp+12]
 	cmp edi, 0
 	je 20f
-22:
+21:
 	mov ecx, edi
 	cmp edi, 32
-	jb 23f
+	jb 22f
 	mov ecx, 32
-	jmp 24f
-23:
-24:
+22:
 	mov edx, ebp
 	add edx, 528
-25:
+23:
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edx], eax
 	mov eax, DWORD PTR [esi+4]
@@ -1977,14 +1975,12 @@ vg_triple_des_ecb_encrypt:
 	add esi, 8
 	add edx, 8
 	sub ecx, 1
-	jne 25b
+	jne 23b
 	mov ecx, edi
 	cmp edi, 32
-	jb 26f
+	jb 24f
 	mov ecx, 32
-	jmp 27f
-26:
-27:
+24:
 	add ecx, ecx
 	add ecx, ecx
 	add ecx, ecx
@@ -1996,14 +1992,12 @@ vg_triple_des_ecb_encrypt:
 	pop eax
 	mov ecx, edi
 	cmp edi, 32
-	jb 28f
+	jb 25f
 	mov ecx, 32
-	jmp 29f
-28:
-29:
+25:
 	mov edx, ebp
 	add edx, 528
-210:
+26:
 	mov eax, DWORD PTR [edx]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edx+4]
@@ -2011,19 +2005,15 @@ vg_triple_des_ecb_encrypt:
 	add edx, 8
 	add esi, 8
 	sub ecx, 1
-	jne 210b
+	jne 26b
 	mov ecx, edi
 	cmp edi, 32
-	jb 211f
+	jb 27f
 	mov ecx, 32
-	jmp 212f
-211:
-212:
+27:
 	sub edi, ecx
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov eax, ebp
 	mov ebp, DWORD PTR [eax+512]
 	mov ebx, DWORD PTR [eax+516]
@@ -2144,17 +2134,15 @@ vg_triple_des_ecb_decrypt:
 	mov edi, DWORD PTR [esp+12]
 	cmp edi, 0
 	je 20f
-22:
+21:
 	mov ecx, edi
 	cmp edi, 32
-	jb 23f
+	jb 22f
 	mov ecx, 32
-	jmp 24f
-23:
-24:
+22:
 	mov edx, ebp
 	add edx, 528
-25:
+23:
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edx], eax
 	mov eax, DWORD PTR [esi+4]
@@ -2162,14 +2150,12 @@ vg_triple_des_ecb_decrypt:
 	add esi, 8
 	add edx, 8
 	sub ecx, 1
-	jne 25b
+	jne 23b
 	mov ecx, edi
 	cmp edi, 32
-	jb 26f
+	jb 24f
 	mov ecx, 32
-	jmp 27f
-26:
-27:
+24:
 	add ecx, ecx
 	add ecx, ecx
 	add ecx, ecx
@@ -2181,14 +2167,12 @@ vg_triple_des_ecb_decrypt:
 	pop eax
 	mov ecx, edi
 	cmp edi, 32
-	jb 28f
+	jb 25f
 	mov ecx, 32
-	jmp 29f
-28:
-29:
+25:
 	mov edx, ebp
 	add edx, 528
-210:
+26:
 	mov eax, DWORD PTR [edx]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edx+4]
@@ -2196,19 +2180,15 @@ vg_triple_des_ecb_decrypt:
 	add edx, 8
 	add esi, 8
 	sub ecx, 1
-	jne 210b
+	jne 26b
 	mov ecx, edi
 	cmp edi, 32
-	jb 211f
+	jb 27f
 	mov ecx, 32
-	jmp 212f
-211:
-212:
+27:
 	sub edi, ecx
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov eax, ebp
 	mov ebp, DWORD PTR [eax+512]
 	mov ebx, DWORD PTR [eax+516]

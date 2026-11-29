@@ -26,12 +26,10 @@ j 21f
 20:
 .base64 "gUc="
 beqz a1, 22f
-24:
-.base64 "swL1AAPDAgCzAvYAg8MCADNDcwAzZ2cAhQeziLdA"
-bnez a7, 24b
-j 23f
-22:
 23:
+.base64 "swL1AAPDAgCzAvYAg8MCADNDcwAzZ2cAhQeziLdA"
+bnez a7, 23b
+22:
 .base64 "fRcTVfcD"
 21:
 .base64 "gUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="

@@ -170,7 +170,7 @@ vg_triple_des_cfb8_encrypt_ssse3:
 	mov DWORD PTR [edi+924], eax
 	test eax, eax
 	je 21f
-23:
+22:
 	mov esi, DWORD PTR [edi+920]
 	mov ebp, DWORD PTR [edi+924]
 	mov eax, DWORD PTR [edi+928]
@@ -225,9 +225,9 @@ vg_triple_des_cfb8_encrypt_ssse3:
 	mov ebp, edi
 	add ebp, 48
 	mov edx, 3
-24:
+23:
 	mov ecx, 8
-25:
+24:
 	movdqu XMMWORD PTR [edi+16], xmm7
 	pshufd xmm0, xmm7, 0
 	psrld xmm7, 2
@@ -430,12 +430,12 @@ vg_triple_des_cfb8_encrypt_ssse3:
 	pxor xmm7, xmm5
 	add ebp, 16
 	sub ecx, 1
-	jne 25b
+	jne 24b
 	movdqu xmm0, XMMWORD PTR [edi+32]
 	movdqu XMMWORD PTR [edi+32], xmm7
 	movdqa xmm7, xmm0
 	sub edx, 1
-	jne 24b
+	jne 23b
 	movdqu XMMWORD PTR [edi+16], xmm7
 	mov esi, DWORD PTR [edi+32]
 	mov ecx, DWORD PTR [edi+16]
@@ -506,10 +506,8 @@ vg_triple_des_cfb8_encrypt_ssse3:
 	sub ebp, 1
 	mov DWORD PTR [edi+920], esi
 	mov DWORD PTR [edi+924], ebp
-	jne 23b
-	jmp 22f
+	jne 22b
 21:
-22:
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [edi+928]
 	mov DWORD PTR [esi], eax
@@ -830,7 +828,7 @@ vg_triple_des_cfb8_encrypt:
 	mov DWORD PTR [edi+924], eax
 	test eax, eax
 	je 20f
-22:
+21:
 	mov esi, DWORD PTR [edi+920]
 	mov ebp, DWORD PTR [edi+924]
 	mov eax, DWORD PTR [edi+928]
@@ -879,10 +877,8 @@ vg_triple_des_cfb8_encrypt:
 	sub ebp, 1
 	mov DWORD PTR [edi+920], esi
 	mov DWORD PTR [edi+924], ebp
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [edi+928]
 	mov DWORD PTR [esi], eax
@@ -1147,7 +1143,7 @@ vg_triple_des_cfb8_decrypt_ssse3:
 	mov DWORD PTR [edi+924], eax
 	test eax, eax
 	je 21f
-23:
+22:
 	mov esi, DWORD PTR [edi+920]
 	mov ebp, DWORD PTR [edi+924]
 	mov eax, DWORD PTR [edi+928]
@@ -1202,9 +1198,9 @@ vg_triple_des_cfb8_decrypt_ssse3:
 	mov ebp, edi
 	add ebp, 48
 	mov edx, 3
-24:
+23:
 	mov ecx, 8
-25:
+24:
 	movdqu XMMWORD PTR [edi+16], xmm7
 	pshufd xmm0, xmm7, 0
 	psrld xmm7, 2
@@ -1407,12 +1403,12 @@ vg_triple_des_cfb8_decrypt_ssse3:
 	pxor xmm7, xmm5
 	add ebp, 16
 	sub ecx, 1
-	jne 25b
+	jne 24b
 	movdqu xmm0, XMMWORD PTR [edi+32]
 	movdqu XMMWORD PTR [edi+32], xmm7
 	movdqa xmm7, xmm0
 	sub edx, 1
-	jne 24b
+	jne 23b
 	movdqu XMMWORD PTR [edi+16], xmm7
 	mov esi, DWORD PTR [edi+32]
 	mov ecx, DWORD PTR [edi+16]
@@ -1483,10 +1479,8 @@ vg_triple_des_cfb8_decrypt_ssse3:
 	sub ebp, 1
 	mov DWORD PTR [edi+920], esi
 	mov DWORD PTR [edi+924], ebp
-	jne 23b
-	jmp 22f
+	jne 22b
 21:
-22:
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [edi+928]
 	mov DWORD PTR [esi], eax
@@ -1807,7 +1801,7 @@ vg_triple_des_cfb8_decrypt:
 	mov DWORD PTR [edi+924], eax
 	test eax, eax
 	je 20f
-22:
+21:
 	mov esi, DWORD PTR [edi+920]
 	mov ebp, DWORD PTR [edi+924]
 	mov eax, DWORD PTR [edi+928]
@@ -1856,10 +1850,8 @@ vg_triple_des_cfb8_decrypt:
 	sub ebp, 1
 	mov DWORD PTR [edi+920], esi
 	mov DWORD PTR [edi+924], ebp
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [edi+928]
 	mov DWORD PTR [esi], eax

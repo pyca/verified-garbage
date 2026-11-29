@@ -76,15 +76,13 @@ vg_blake2b_init_core:
 	std %r9, 176(%r3)
 	std %r9, 184(%r3)
 	addi %r12, %r3, 64
-22:
+21:
 	lbz %r9, 0(%r5)
 	stb %r9, 0(%r12)
 	addi %r5, %r5, 1
 	addi %r12, %r12, 1
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	blr

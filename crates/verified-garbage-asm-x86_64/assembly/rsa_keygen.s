@@ -9,7 +9,7 @@ vg_rsa_generate_init:
 	xor r10d, r10d
 	test rcx, rcx
 	je 20f
-22:
+21:
 	movzx eax, BYTE PTR [rdx]
 	shl r9, 8
 	add r9, rax
@@ -19,10 +19,8 @@ vg_rsa_generate_init:
 	mov r9d, r9d
 	add rdx, 1
 	sub rcx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov eax, 1
 	mov r8d, 2
 	cmp rsi, 512

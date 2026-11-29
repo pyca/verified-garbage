@@ -110,7 +110,7 @@ vg_aes_xts_decrypt_aes:
 	movz x10, #0, lsl #0
 	csel x9, x9, x10, hs
 	eor x14, x14, x9
-22:
+21:
 	ldr q0, [x2, #0]
 	ldr q31, [x12, #0]
 	eor v0.16b, v0.16b, v31.16b
@@ -215,8 +215,8 @@ vg_aes_xts_decrypt_aes:
 	aesimc v6.16b, v6.16b
 	aesd v7.16b, v30.16b
 	aesimc v7.16b, v7.16b
-	cbz x6, 23f
-	cbz x7, 25f
+	cbz x6, 22f
+	cbz x7, 23f
 	aesd v0.16b, v29.16b
 	aesimc v0.16b, v0.16b
 	aesd v1.16b, v29.16b
@@ -249,9 +249,7 @@ vg_aes_xts_decrypt_aes:
 	aesimc v6.16b, v6.16b
 	aesd v7.16b, v28.16b
 	aesimc v7.16b, v7.16b
-	b 26f
-25:
-26:
+23:
 	aesd v0.16b, v27.16b
 	aesimc v0.16b, v0.16b
 	aesd v1.16b, v27.16b
@@ -284,9 +282,7 @@ vg_aes_xts_decrypt_aes:
 	aesimc v6.16b, v6.16b
 	aesd v7.16b, v26.16b
 	aesimc v7.16b, v7.16b
-	b 24f
-23:
-24:
+22:
 	aesd v0.16b, v25.16b
 	aesimc v0.16b, v0.16b
 	aesd v1.16b, v25.16b
@@ -461,14 +457,12 @@ vg_aes_xts_decrypt_aes:
 	add x10, x12, #0
 	add x12, x8, #0
 	add x8, x10, #0
-	cbnz x13, 22b
+	cbnz x13, 21b
 	ldr x14, [x12, #0]
 	ldr x15, [x12, #8]
-	b 21f
 20:
-21:
-	cbz x3, 27f
-29:
+	cbz x3, 24f
+25:
 	ldr q0, [x2, #0]
 	dup v31.2d, x14
 	mov v31.d[1], x15
@@ -482,22 +476,18 @@ vg_aes_xts_decrypt_aes:
 	eor x14, x14, x9
 	aesd v0.16b, v30.16b
 	aesimc v0.16b, v0.16b
-	cbz x6, 210f
-	cbz x7, 212f
+	cbz x6, 26f
+	cbz x7, 27f
 	aesd v0.16b, v29.16b
 	aesimc v0.16b, v0.16b
 	aesd v0.16b, v28.16b
 	aesimc v0.16b, v0.16b
-	b 213f
-212:
-213:
+27:
 	aesd v0.16b, v27.16b
 	aesimc v0.16b, v0.16b
 	aesd v0.16b, v26.16b
 	aesimc v0.16b, v0.16b
-	b 211f
-210:
-211:
+26:
 	aesd v0.16b, v25.16b
 	aesimc v0.16b, v0.16b
 	aesd v0.16b, v24.16b
@@ -521,10 +511,8 @@ vg_aes_xts_decrypt_aes:
 	str q0, [x2, #0]
 	add x2, x2, #16
 	sub x3, x3, #1
-	cbnz x3, 29b
-	b 28f
-27:
-28:
+	cbnz x3, 25b
+24:
 	str x14, [x11, #0]
 	str x15, [x11, #8]
 	ret

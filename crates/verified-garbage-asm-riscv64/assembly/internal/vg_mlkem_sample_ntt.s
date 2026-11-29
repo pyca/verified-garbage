@@ -82,28 +82,24 @@ vg_mlkem_sample_ntt:
 	sw a7, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, 1
-	j 22f
 21:
-22:
 	sub t2, t1, t3
 	srli t2, t2, 63
 	addi a4, a2, -256
 	srli a4, a4, 63
 	and t2, t2, a4
-	beqz t2, 23f
+	beqz t2, 22f
 	sw t1, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, 1
-	j 24f
-23:
-24:
+22:
 	addi a0, a0, 3
 	addi a3, a3, -1
 	bnez a3, 20b
 	srli t0, a2, 8
-	beqz t0, 25f
-	j 26f
-25:
+	beqz t0, 23f
+	j 24f
+23:
 	addi t0, zero, 0
 	sd t0, 0(s9)
 	sd t0, 8(s9)
@@ -153,7 +149,7 @@ vg_mlkem_sample_ntt:
 	addi a3, zero, 280
 	lui t3, 1
 	addi t3, t3, -767
-27:
+25:
 	lbu a4, 0(a0)
 	lbu a5, 1(a0)
 	lbu a6, 2(a0)
@@ -168,29 +164,25 @@ vg_mlkem_sample_ntt:
 	addi a4, a2, -256
 	srli a4, a4, 63
 	and t2, t2, a4
-	beqz t2, 28f
+	beqz t2, 26f
 	sw a7, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, 1
-	j 29f
-28:
-29:
+26:
 	sub t2, t1, t3
 	srli t2, t2, 63
 	addi a4, a2, -256
 	srli a4, a4, 63
 	and t2, t2, a4
-	beqz t2, 210f
+	beqz t2, 27f
 	sw t1, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, 1
-	j 211f
-210:
-211:
+27:
 	addi a0, a0, 3
 	addi a3, a3, -1
-	bnez a3, 27b
-26:
+	bnez a3, 25b
+24:
 	srli a0, a2, 8
 	ld ra, 1704(s9)
 	ld s7, 1680(s9)

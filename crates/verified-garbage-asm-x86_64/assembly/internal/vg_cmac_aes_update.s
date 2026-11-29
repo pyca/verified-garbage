@@ -24,7 +24,7 @@ vg_cmac_aes_update:
 	mov r9, r15
 	add r9, 512
 	call {vg_aes_ctr32_keys}
-22:
+21:
 	mov rax, QWORD PTR [r12]
 	xor rax, QWORD PTR [r13]
 	mov QWORD PTR [r15+2048], rax
@@ -45,10 +45,8 @@ vg_cmac_aes_update:
 	call {vg_aes_ctr32_keyed}
 	add r13, 16
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r15+2064]
 	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]

@@ -532,14 +532,12 @@ vg_rsa_keygen_trial:
 	cmp rcx, 17
 	jb 20f
 	mov eax, 256
-	jmp 21f
 20:
-21:
 	mov QWORD PTR [rdi+208], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+224], rax
 	xor r13d, r13d
-22:
+21:
 	mov rax, QWORD PTR [rdi+48]
 	add rax, 2
 	add rax, rax
@@ -553,6 +551,84 @@ vg_rsa_keygen_trial:
 	mov rax, QWORD PTR [rbx+r13*8]
 	mov QWORD PTR [rdi+216], rax
 	mov rbx, QWORD PTR [rdi+216]
+	and rbx, 65535
+	mov rcx, rbx
+	mov rax, rbx
+	mul rcx
+	mov esi, 2
+	sub rsi, rax
+	mov rax, rcx
+	mul rsi
+	mov rcx, rax
+	mov rax, rbx
+	mul rcx
+	mov esi, 2
+	sub rsi, rax
+	mov rax, rcx
+	mul rsi
+	mov rcx, rax
+	mov rax, rbx
+	mul rcx
+	mov esi, 2
+	sub rsi, rax
+	mov rax, rcx
+	mul rsi
+	mov rcx, rax
+	mov rax, rbx
+	mul rcx
+	mov esi, 2
+	sub rsi, rax
+	mov rax, rcx
+	mul rsi
+	mov rcx, rax
+	mov rax, rbx
+	mul rcx
+	mov esi, 2
+	sub rsi, rax
+	mov rax, rcx
+	mul rsi
+	mov rcx, rax
+	xor r15d, r15d
+	sub r15, rcx
+	mov r12, QWORD PTR [rdi+48]
+	mov r8, QWORD PTR [rdi+64]
+	xor ebp, ebp
+	xor r14d, r14d
+22:
+	mov rsi, QWORD PTR [r8+r14*8]
+	mov eax, esi
+	add rax, rbp
+	mov rcx, rax
+	mul r15
+	mov eax, eax
+	mul rbx
+	add rax, rcx
+	shr rax, 32
+	mov rbp, rax
+	mov rax, rsi
+	shr rax, 32
+	add rax, rbp
+	mov rcx, rax
+	mul r15
+	mov eax, eax
+	mul rbx
+	add rax, rcx
+	shr rax, 32
+	mov rbp, rax
+	add r14, 1
+	cmp r14, r12
+	jne 22b
+	mov rax, rbp
+	cmp rax, 1
+	sbb rdx, rdx
+	xor rax, rbx
+	cmp rax, 1
+	sbb rcx, rcx
+	or rdx, rcx
+	or rdx, QWORD PTR [rdi+224]
+	mov QWORD PTR [rdi+224], rdx
+	mov rbx, QWORD PTR [rdi+216]
+	shr rbx, 16
 	and rbx, 65535
 	mov rcx, rbx
 	mov rax, rbx
@@ -630,7 +706,7 @@ vg_rsa_keygen_trial:
 	or rdx, QWORD PTR [rdi+224]
 	mov QWORD PTR [rdi+224], rdx
 	mov rbx, QWORD PTR [rdi+216]
-	shr rbx, 16
+	shr rbx, 32
 	and rbx, 65535
 	mov rcx, rbx
 	mov rax, rbx
@@ -708,7 +784,7 @@ vg_rsa_keygen_trial:
 	or rdx, QWORD PTR [rdi+224]
 	mov QWORD PTR [rdi+224], rdx
 	mov rbx, QWORD PTR [rdi+216]
-	shr rbx, 32
+	shr rbx, 48
 	and rbx, 65535
 	mov rcx, rbx
 	mov rax, rbx
@@ -785,88 +861,10 @@ vg_rsa_keygen_trial:
 	or rdx, rcx
 	or rdx, QWORD PTR [rdi+224]
 	mov QWORD PTR [rdi+224], rdx
-	mov rbx, QWORD PTR [rdi+216]
-	shr rbx, 48
-	and rbx, 65535
-	mov rcx, rbx
-	mov rax, rbx
-	mul rcx
-	mov esi, 2
-	sub rsi, rax
-	mov rax, rcx
-	mul rsi
-	mov rcx, rax
-	mov rax, rbx
-	mul rcx
-	mov esi, 2
-	sub rsi, rax
-	mov rax, rcx
-	mul rsi
-	mov rcx, rax
-	mov rax, rbx
-	mul rcx
-	mov esi, 2
-	sub rsi, rax
-	mov rax, rcx
-	mul rsi
-	mov rcx, rax
-	mov rax, rbx
-	mul rcx
-	mov esi, 2
-	sub rsi, rax
-	mov rax, rcx
-	mul rsi
-	mov rcx, rax
-	mov rax, rbx
-	mul rcx
-	mov esi, 2
-	sub rsi, rax
-	mov rax, rcx
-	mul rsi
-	mov rcx, rax
-	xor r15d, r15d
-	sub r15, rcx
-	mov r12, QWORD PTR [rdi+48]
-	mov r8, QWORD PTR [rdi+64]
-	xor ebp, ebp
-	xor r14d, r14d
-26:
-	mov rsi, QWORD PTR [r8+r14*8]
-	mov eax, esi
-	add rax, rbp
-	mov rcx, rax
-	mul r15
-	mov eax, eax
-	mul rbx
-	add rax, rcx
-	shr rax, 32
-	mov rbp, rax
-	mov rax, rsi
-	shr rax, 32
-	add rax, rbp
-	mov rcx, rax
-	mul r15
-	mov eax, eax
-	mul rbx
-	add rax, rcx
-	shr rax, 32
-	mov rbp, rax
-	add r14, 1
-	cmp r14, r12
-	jne 26b
-	mov rax, rbp
-	cmp rax, 1
-	sbb rdx, rdx
-	xor rax, rbx
-	cmp rax, 1
-	sbb rcx, rcx
-	or rdx, rcx
-	or rdx, QWORD PTR [rdi+224]
-	mov QWORD PTR [rdi+224], rdx
 	add r13, 1
 	mov rax, QWORD PTR [rdi+208]
 	cmp r13, rax
-	jne 22b
+	jne 21b
 	mov rax, QWORD PTR [rdi+224]
 	test rax, rax
 	ret

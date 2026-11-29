@@ -68,52 +68,40 @@ jmp 23f
 23:
 .base64 "SInaSIHCmAEAAEgBwkUx0kiFyQ=="
 je 24f
-26:
-.base64 "Qw+2RBUAQogEEkmDwgFJOco="
-jne 26b
-jmp 25f
-24:
 25:
+.base64 "Qw+2RBUAQogEEkmDwgFJOco="
+jne 25b
+24:
 .base64 "SQHNSSnOuQAAAAA="
-je 27f
+je 26f
 .base64 "uQEAAAA="
-jmp 28f
-27:
-28:
+26:
 .base64 "SInfSIneSIHGkAEAAEiJ2kiBwpgBAABNifhJiVgwSYloOE2JYEBNiWhITYlwUE2JeFhNicdJif5IifVJiVdgSYlPaEiFyQ=="
+je 27f
+28:
+.base64 "SYtPYEiLRQBIMwFID8g="
+call {vg_cmac_triple_des_block}
+.base64 "SA/ISIlFAEmLT2BIg8EISYlPYEmLR2hIg+gBSYlHaA=="
+jne 28b
+27:
+.base64 "SYtfMEmLbzhNi2dATYtvSE2Ld1BNi39YRTHkTYX2"
 je 29f
+.base64 "TYn0SYPsAUyJ4EiD4AdJKcQ="
+29:
+.base64 "TInhSMHpA0iJ30iJ3kiBxpABAABMiepNifhJiVgwSYloOE2JYEBNiWhITYlwUE2JeFhNicdJif5IifVJiVdgSYlPaEiFyQ=="
+je 210f
 211:
 .base64 "SYtPYEiLRQBIMwFID8g="
 call {vg_cmac_triple_des_block}
 .base64 "SA/ISIlFAEmLT2BIg8EISYlPYEmLR2hIg+gBSYlHaA=="
 jne 211b
-jmp 210f
-29:
 210:
-.base64 "SYtfMEmLbzhNi2dATYtvSE2Ld1BNi39YRTHkTYX2"
-je 212f
-.base64 "TYn0SYPsAUyJ4EiD4AdJKcQ="
-jmp 213f
-212:
-213:
-.base64 "TInhSMHpA0iJ30iJ3kiBxpABAABMiepNifhJiVgwSYloOE2JYEBNiWhITYlwUE2JeFhNicdJif5IifVJiVdgSYlPaEiFyQ=="
-je 214f
-216:
-.base64 "SYtPYEiLRQBIMwFID8g="
-call {vg_cmac_triple_des_block}
-.base64 "SA/ISIlFAEmLT2BIg8EISYlPYEmLR2hIg+gBSYlHaA=="
-jne 216b
-jmp 215f
-214:
-215:
 .base64 "SYtfMEmLbzhNi2dATYtvSE2Ld1BNi39YTQHlTSnmSInaSIHCmAEAAEyJ8UUx0kiFyQ=="
-je 217f
-219:
+je 212f
+213:
 .base64 "Qw+2RBUAQogEEkmDwgFJOco="
-jne 219b
-jmp 218f
-217:
-218:
+jne 213b
+212:
 .base64 "SYtfeE2Lp4AAAABNi6+IAAAATYu3kAAAAE2Lv5gAAABIjaQkqAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iNZCT4TIkcJEiNpCRY////8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISI2kJKgAAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_cmac_triple_des_block = sym super::cmac_triple_des::vg_cmac_triple_des_block::vg_cmac_triple_des_block,
@@ -139,25 +127,21 @@ pub(crate) unsafe extern "sysv64" fn vg_cmac_triple_des_finish(state: *mut [u64;
         r#".base64 "SI1kJIBIieFIg8EISIuHkAEAAEiJAkmJyEiJ8UiJ1kiJ+kiBwpgBAABIhck="
 je 20f
 .base64 "SIPpAUiD4QdIg8EB"
-jmp 21f
 20:
-21:
 .base64 "SYlYMEmJaDhNiWBATYloSE2JcFBNiXhYTYnHSYn+SIn1SIP5CA=="
-je 22f
+je 21f
 .base64 "McBJiUdgSIXJ"
-je 24f
+je 23f
 .base64 "RTHS"
-26:
-.base64 "Qg+2BBJDiEQXYEmDwgFJOco="
-jne 26b
-jmp 25f
 24:
-25:
-.base64 "uIAAAABBiEQPYEmLR2BIM4eIAQAA"
-jmp 23f
-22:
-.base64 "SIsCSDOHgAEAAA=="
+.base64 "Qg+2BBJDiEQXYEmDwgFJOco="
+jne 24b
 23:
+.base64 "uIAAAABBiEQPYEmLR2BIM4eIAQAA"
+jmp 22f
+21:
+.base64 "SIsCSDOHgAEAAA=="
+22:
 .base64 "SDNFAEgPyA=="
 call {vg_cmac_triple_des_block}
 .base64 "SA/ISIlFAEmLXzBJi284TYtnQE2Lb0hNi3dQTYt/WEiNpCSAAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSI1kJPhMiRwkSI1kJIDzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiNpCSAAAAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="

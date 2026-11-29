@@ -218,9 +218,7 @@ vg_camellia_ctr_core_aesni:
 	add eax, 64
 	add esi, 112
 	test ecx, ecx
-	jmp 22f
 21:
-22:
 	jne 20b
 	movdqu xmm0, XMMWORD PTR [eax+64]
 	movdqu XMMWORD PTR [esi+64], xmm0
@@ -231,8 +229,8 @@ vg_camellia_ctr_core_aesni:
 	test eax, eax
 	mov eax, DWORD PTR [edi+836]
 	cmp eax, 4
-	jb 23f
-25:
+	jb 22f
+23:
 	mov esi, DWORD PTR [edi+832]
 	mov ebp, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [edi+840]
@@ -458,7 +456,7 @@ vg_camellia_ctr_core_aesni:
 	punpcklqdq xmm0, xmm0
 	pxor xmm5, xmm0
 	movdqu XMMWORD PTR [edi+560], xmm5
-26:
+24:
 	movdqu xmm0, XMMWORD PTR [edi+512]
 	aesenclast xmm0, xmm7
 	movdqu xmm1, XMMWORD PTR [edi+528]
@@ -1248,7 +1246,7 @@ vg_camellia_ctr_core_aesni:
 	movdqu XMMWORD PTR [edi+512], xmm6
 	movdqu XMMWORD PTR [edi+544], xmm0
 	sub ecx, 1
-	je 27f
+	je 25f
 	movdqu xmm0, XMMWORD PTR [edi+512]
 	movdqa xmm1, xmm7
 	pand xmm1, xmm0
@@ -1561,10 +1559,8 @@ vg_camellia_ctr_core_aesni:
 	movdqu XMMWORD PTR [edi+544], xmm1
 	add esi, 112
 	test ecx, ecx
-	jmp 28f
-27:
-28:
-	jne 26b
+25:
+	jne 24b
 	movdqu xmm0, XMMWORD PTR [edi+512]
 	movdqa xmm1, xmm7
 	pand xmm1, xmm0
@@ -1724,14 +1720,12 @@ vg_camellia_ctr_core_aesni:
 	mov DWORD PTR [edi+832], esi
 	mov DWORD PTR [edi+836], ebp
 	cmp ebp, 4
-	jae 25b
-	jmp 24f
-23:
-24:
+	jae 23b
+22:
 	mov eax, DWORD PTR [edi+836]
 	cmp eax, 2
-	jb 29f
-211:
+	jb 26f
+27:
 	mov esi, DWORD PTR [edi+832]
 	mov ebp, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [edi+840]
@@ -1770,6 +1764,1393 @@ vg_camellia_ctr_core_aesni:
 	mov DWORD PTR [edi+600], eax
 	mov eax, DWORD PTR [edi+852]
 	mov DWORD PTR [edi+604], eax
+	mov eax, DWORD PTR [edi+852]
+	bswap eax
+	add eax, 1
+	bswap eax
+	mov DWORD PTR [edi+852], eax
+	mov eax, DWORD PTR [edi+848]
+	bswap eax
+	adc eax, 0
+	bswap eax
+	mov DWORD PTR [edi+848], eax
+	mov eax, DWORD PTR [edi+844]
+	bswap eax
+	adc eax, 0
+	bswap eax
+	mov DWORD PTR [edi+844], eax
+	mov eax, DWORD PTR [edi+840]
+	bswap eax
+	adc eax, 0
+	bswap eax
+	mov DWORD PTR [edi+840], eax
+	mov ebx, DWORD PTR [edi]
+	mov ecx, DWORD PTR [esp+8]
+	shr ecx, 3
+	add ecx, 1
+	mov esi, edi
+	add esi, 24
+	movdqu xmm7, XMMWORD PTR [ebx]
+	movdqu xmm0, XMMWORD PTR [edi+592]
+	movdqu xmm1, XMMWORD PTR [edi+576]
+	movdqu xmm2, XMMWORD PTR [ebx+16]
+	pshufb xmm1, xmm2
+	pshufb xmm0, xmm2
+	movdqa xmm3, xmm1
+	punpckhqdq xmm3, xmm0
+	punpcklqdq xmm1, xmm0
+	movdqa xmm4, xmm7
+	pand xmm4, xmm1
+	psrld xmm1, 4
+	pand xmm1, xmm7
+	movdqu xmm5, XMMWORD PTR [ebx+48]
+	pshufb xmm5, xmm4
+	movdqu xmm6, XMMWORD PTR [ebx+32]
+	pand xmm4, xmm6
+	pand xmm6, xmm1
+	movdqu xmm2, XMMWORD PTR [ebx+64]
+	pshufb xmm2, xmm1
+	pxor xmm5, xmm2
+	movdqu xmm0, XMMWORD PTR [ebx+80]
+	pshufb xmm0, xmm4
+	pxor xmm5, xmm0
+	movdqu xmm1, XMMWORD PTR [ebx+96]
+	pshufb xmm1, xmm6
+	pxor xmm5, xmm1
+	movq xmm4, QWORD PTR [esi]
+	punpcklqdq xmm4, xmm4
+	pxor xmm5, xmm4
+	movdqu XMMWORD PTR [edi+512], xmm5
+	movdqa xmm0, xmm7
+	pand xmm0, xmm3
+	psrld xmm3, 4
+	pand xmm3, xmm7
+	movdqu xmm2, XMMWORD PTR [ebx+48]
+	pshufb xmm2, xmm0
+	movdqu xmm6, XMMWORD PTR [ebx+32]
+	pand xmm0, xmm6
+	pand xmm6, xmm3
+	movdqu xmm1, XMMWORD PTR [edi+608]
+	movdqu xmm4, XMMWORD PTR [edi+624]
+	movdqu xmm5, XMMWORD PTR [ebx+64]
+	pshufb xmm5, xmm3
+	pxor xmm2, xmm5
+	movdqu xmm3, XMMWORD PTR [ebx+16]
+	pshufb xmm1, xmm3
+	pshufb xmm4, xmm3
+	movdqu xmm3, XMMWORD PTR [ebx+80]
+	pshufb xmm3, xmm0
+	pxor xmm2, xmm3
+	movdqu xmm0, XMMWORD PTR [ebx+96]
+	pshufb xmm0, xmm6
+	pxor xmm2, xmm0
+	movq xmm6, QWORD PTR [esi+8]
+	punpcklqdq xmm6, xmm6
+	pxor xmm2, xmm6
+	movdqu XMMWORD PTR [edi+528], xmm2
+	movdqa xmm3, xmm1
+	punpckhqdq xmm3, xmm4
+	punpcklqdq xmm1, xmm4
+	movdqa xmm4, xmm7
+	pand xmm4, xmm1
+	psrld xmm1, 4
+	pand xmm1, xmm7
+	movdqu xmm6, XMMWORD PTR [ebx+48]
+	pshufb xmm6, xmm4
+	movdqu xmm0, XMMWORD PTR [ebx+32]
+	pand xmm4, xmm0
+	pand xmm0, xmm1
+	movdqu xmm5, XMMWORD PTR [ebx+64]
+	pshufb xmm5, xmm1
+	pxor xmm6, xmm5
+	movdqu xmm1, XMMWORD PTR [ebx+80]
+	pshufb xmm1, xmm4
+	pxor xmm6, xmm1
+	movdqu xmm4, XMMWORD PTR [ebx+96]
+	pshufb xmm4, xmm0
+	pxor xmm6, xmm4
+	movq xmm0, QWORD PTR [esi]
+	punpcklqdq xmm0, xmm0
+	pxor xmm6, xmm0
+	movdqu XMMWORD PTR [edi+544], xmm6
+	movdqa xmm1, xmm7
+	pand xmm1, xmm3
+	psrld xmm3, 4
+	pand xmm3, xmm7
+	movdqu xmm5, XMMWORD PTR [ebx+48]
+	pshufb xmm5, xmm1
+	movdqu xmm0, XMMWORD PTR [ebx+32]
+	pand xmm1, xmm0
+	pand xmm0, xmm3
+	movdqu xmm4, XMMWORD PTR [ebx+64]
+	pshufb xmm4, xmm3
+	pxor xmm5, xmm4
+	movdqu xmm3, XMMWORD PTR [ebx+80]
+	pshufb xmm3, xmm1
+	pxor xmm5, xmm3
+	movdqu xmm2, XMMWORD PTR [ebx+96]
+	pshufb xmm2, xmm0
+	pxor xmm5, xmm2
+	movq xmm0, QWORD PTR [esi+8]
+	punpcklqdq xmm0, xmm0
+	pxor xmm5, xmm0
+	movdqu XMMWORD PTR [edi+560], xmm5
+28:
+	movdqu xmm0, XMMWORD PTR [edi+512]
+	aesenclast xmm0, xmm7
+	movdqu xmm1, XMMWORD PTR [edi+528]
+	movdqa xmm2, xmm7
+	pand xmm2, xmm0
+	psrld xmm0, 4
+	pand xmm0, xmm7
+	movdqu xmm3, XMMWORD PTR [ebx+272]
+	pshufb xmm3, xmm2
+	movdqu xmm4, XMMWORD PTR [ebx+240]
+	pshufb xmm4, xmm2
+	movdqu xmm5, XMMWORD PTR [ebx+288]
+	pshufb xmm5, xmm0
+	pxor xmm3, xmm5
+	movdqu xmm6, XMMWORD PTR [ebx+256]
+	pshufb xmm6, xmm0
+	pxor xmm4, xmm6
+	movdqu xmm5, XMMWORD PTR [ebx+432]
+	movdqa xmm6, xmm3
+	pshufb xmm6, xmm5
+	pxor xmm1, xmm6
+	movdqu xmm5, XMMWORD PTR [ebx+448]
+	pshufb xmm3, xmm5
+	pxor xmm1, xmm3
+	movdqu xmm5, XMMWORD PTR [ebx+208]
+	pshufb xmm5, xmm2
+	movdqu xmm3, XMMWORD PTR [ebx+176]
+	pshufb xmm3, xmm2
+	movdqu xmm2, XMMWORD PTR [ebx+224]
+	pshufb xmm2, xmm0
+	pxor xmm5, xmm2
+	movdqu xmm2, XMMWORD PTR [ebx+192]
+	pshufb xmm2, xmm0
+	pxor xmm3, xmm2
+	movdqu xmm0, XMMWORD PTR [ebx+400]
+	movdqa xmm2, xmm4
+	pshufb xmm2, xmm0
+	pxor xmm1, xmm2
+	movdqu xmm0, XMMWORD PTR [ebx+416]
+	pshufb xmm4, xmm0
+	pxor xmm1, xmm4
+	movdqu xmm0, XMMWORD PTR [ebx+368]
+	movdqa xmm4, xmm5
+	pshufb xmm4, xmm0
+	pxor xmm1, xmm4
+	movdqu xmm0, XMMWORD PTR [ebx+384]
+	pshufb xmm5, xmm0
+	pxor xmm1, xmm5
+	movdqu xmm0, XMMWORD PTR [edi+544]
+	movdqu xmm6, XMMWORD PTR [ebx+304]
+	movdqa xmm2, xmm3
+	pshufb xmm2, xmm6
+	pxor xmm1, xmm2
+	movdqu xmm6, XMMWORD PTR [ebx+320]
+	movdqa xmm5, xmm3
+	pshufb xmm5, xmm6
+	pxor xmm1, xmm5
+	movdqu xmm6, XMMWORD PTR [ebx+336]
+	movdqa xmm4, xmm3
+	pshufb xmm4, xmm6
+	pxor xmm1, xmm4
+	movdqu xmm6, XMMWORD PTR [ebx+352]
+	pshufb xmm3, xmm6
+	pxor xmm1, xmm3
+	aesenclast xmm0, xmm7
+	movdqu xmm6, XMMWORD PTR [edi+560]
+	movdqa xmm2, xmm7
+	pand xmm2, xmm0
+	psrld xmm0, 4
+	pand xmm0, xmm7
+	movdqu xmm3, XMMWORD PTR [ebx+272]
+	pshufb xmm3, xmm2
+	movdqu xmm5, XMMWORD PTR [ebx+288]
+	pshufb xmm5, xmm0
+	pxor xmm3, xmm5
+	movdqu xmm4, XMMWORD PTR [ebx+432]
+	movdqa xmm5, xmm3
+	pshufb xmm5, xmm4
+	pxor xmm6, xmm5
+	movdqu xmm4, XMMWORD PTR [ebx+448]
+	pshufb xmm3, xmm4
+	pxor xmm6, xmm3
+	movdqu xmm4, XMMWORD PTR [ebx+240]
+	pshufb xmm4, xmm2
+	movdqu xmm3, XMMWORD PTR [ebx+256]
+	pshufb xmm3, xmm0
+	pxor xmm4, xmm3
+	movdqu xmm5, XMMWORD PTR [ebx+400]
+	movdqa xmm3, xmm4
+	pshufb xmm3, xmm5
+	pxor xmm6, xmm3
+	movdqu xmm5, XMMWORD PTR [ebx+416]
+	pshufb xmm4, xmm5
+	pxor xmm6, xmm4
+	movdqu xmm5, XMMWORD PTR [ebx+208]
+	pshufb xmm5, xmm2
+	movdqu xmm4, XMMWORD PTR [ebx+224]
+	pshufb xmm4, xmm0
+	pxor xmm5, xmm4
+	movdqu xmm3, XMMWORD PTR [ebx+176]
+	pshufb xmm3, xmm2
+	movdqu xmm2, XMMWORD PTR [ebx+192]
+	pshufb xmm2, xmm0
+	pxor xmm3, xmm2
+	movdqu xmm0, XMMWORD PTR [ebx+368]
+	movdqa xmm2, xmm5
+	pshufb xmm2, xmm0
+	pxor xmm6, xmm2
+	movdqu xmm0, XMMWORD PTR [ebx+384]
+	pshufb xmm5, xmm0
+	pxor xmm6, xmm5
+	movdqu xmm0, XMMWORD PTR [ebx+304]
+	movdqa xmm4, xmm3
+	pshufb xmm4, xmm0
+	pxor xmm6, xmm4
+	movdqu xmm0, XMMWORD PTR [ebx+320]
+	movdqa xmm5, xmm3
+	pshufb xmm5, xmm0
+	pxor xmm6, xmm5
+	movdqu xmm0, XMMWORD PTR [ebx+336]
+	movdqa xmm2, xmm3
+	pshufb xmm2, xmm0
+	pxor xmm6, xmm2
+	movdqu xmm0, XMMWORD PTR [ebx+352]
+	pshufb xmm3, xmm0
+	pxor xmm6, xmm3
+	movdqu XMMWORD PTR [edi+528], xmm1
+	movdqu XMMWORD PTR [edi+560], xmm6
+	aesenclast xmm1, xmm7
+	movdqu xmm0, XMMWORD PTR [edi+512]
+	movq xmm3, QWORD PTR [esi+16]
+	punpcklqdq xmm3, xmm3
+	pxor xmm0, xmm3
+	movdqa xmm4, xmm7
+	pand xmm4, xmm1
+	psrld xmm1, 4
+	pand xmm1, xmm7
+	movdqu xmm5, XMMWORD PTR [ebx+272]
+	pshufb xmm5, xmm4
+	movdqu xmm2, XMMWORD PTR [ebx+288]
+	pshufb xmm2, xmm1
+	pxor xmm5, xmm2
+	movdqu xmm3, XMMWORD PTR [ebx+432]
+	movdqa xmm2, xmm5
+	pshufb xmm2, xmm3
+	pxor xmm0, xmm2
+	movdqu xmm3, XMMWORD PTR [ebx+448]
+	pshufb xmm5, xmm3
+	pxor xmm0, xmm5
+	movdqu xmm3, XMMWORD PTR [ebx+240]
+	pshufb xmm3, xmm4
+	movdqu xmm5, XMMWORD PTR [ebx+256]
+	pshufb xmm5, xmm1
+	pxor xmm3, xmm5
+	movdqu xmm2, XMMWORD PTR [ebx+400]
+	movdqa xmm5, xmm3
+	pshufb xmm5, xmm2
+	pxor xmm0, xmm5
+	movdqu xmm2, XMMWORD PTR [ebx+416]
+	pshufb xmm3, xmm2
+	pxor xmm0, xmm3
+	movdqu xmm2, XMMWORD PTR [ebx+176]
+	pshufb xmm2, xmm4
+	movdqu xmm3, XMMWORD PTR [ebx+208]
+	pshufb xmm3, xmm4
+	movdqu xmm4, XMMWORD PTR [ebx+224]
+	pshufb xmm4, xmm1
+	pxor xmm3, xmm4
+	movdqu xmm4, XMMWORD PTR [ebx+192]
+	pshufb xmm4, xmm1
+	pxor xmm2, xmm4
+	movdqu xmm1, XMMWORD PTR [ebx+368]
+	movdqa xmm4, xmm3
+	pshufb xmm4, xmm1
+	pxor xmm0, xmm4
+	movdqu xmm1, XMMWORD PTR [ebx+384]
+	pshufb xmm3, xmm1
+	pxor xmm0, xmm3
+	movdqu xmm1, XMMWORD PTR [ebx+304]
+	movdqa xmm5, xmm2
+	pshufb xmm5, xmm1
+	pxor xmm0, xmm5
+	movdqu xmm1, XMMWORD PTR [ebx+320]
+	movdqa xmm3, xmm2
+	pshufb xmm3, xmm1
+	pxor xmm0, xmm3
+	movdqu xmm1, XMMWORD PTR [ebx+336]
+	movdqa xmm5, xmm2
+	pshufb xmm5, xmm1
+	pxor xmm0, xmm5
+	movdqu xmm1, XMMWORD PTR [ebx+352]
+	pshufb xmm2, xmm1
+	pxor xmm0, xmm2
+	aesenclast xmm6, xmm7
+	movdqu xmm1, XMMWORD PTR [edi+544]
+	movq xmm2, QWORD PTR [esi+16]
+	punpcklqdq xmm2, xmm2
+	pxor xmm1, xmm2
+	movdqa xmm2, xmm7
+	pand xmm2, xmm6
+	psrld xmm6, 4
+	pand xmm6, xmm7
+	movdqu xmm4, XMMWORD PTR [ebx+272]
+	pshufb xmm4, xmm2
+	movdqu xmm3, XMMWORD PTR [ebx+288]
+	pshufb xmm3, xmm6
+	pxor xmm4, xmm3
+	movdqu xmm5, XMMWORD PTR [ebx+432]
+	movdqa xmm3, xmm4
+	pshufb xmm3, xmm5
+	pxor xmm1, xmm3
+	movdqu xmm5, XMMWORD PTR [ebx+448]
+	pshufb xmm4, xmm5
+	pxor xmm1, xmm4
+	movdqu xmm5, XMMWORD PTR [ebx+240]
+	pshufb xmm5, xmm2
+	movdqu xmm4, XMMWORD PTR [ebx+256]
+	pshufb xmm4, xmm6
+	pxor xmm5, xmm4
+	movdqu xmm3, XMMWORD PTR [ebx+400]
+	movdqa xmm4, xmm5
+	pshufb xmm4, xmm3
+	pxor xmm1, xmm4
+	movdqu xmm3, XMMWORD PTR [ebx+416]
+	pshufb xmm5, xmm3
+	pxor xmm1, xmm5
+	movdqu xmm3, XMMWORD PTR [ebx+208]
+	pshufb xmm3, xmm2
+	movdqu xmm5, XMMWORD PTR [ebx+176]
+	pshufb xmm5, xmm2
+	movdqu xmm2, XMMWORD PTR [ebx+224]
+	pshufb xmm2, xmm6
+	pxor xmm3, xmm2
+	movdqu xmm2, XMMWORD PTR [ebx+192]
+	pshufb xmm2, xmm6
+	pxor xmm5, xmm2
+	movdqu xmm6, XMMWORD PTR [ebx+368]
+	movdqa xmm2, xmm3
+	pshufb xmm2, xmm6
+	pxor xmm1, xmm2
+	movdqu xmm6, XMMWORD PTR [ebx+384]
+	pshufb xmm3, xmm6
+	pxor xmm1, xmm3
+	movdqu xmm6, XMMWORD PTR [ebx+304]
+	movdqa xmm4, xmm5
+	pshufb xmm4, xmm6
+	pxor xmm1, xmm4
+	movdqu xmm6, XMMWORD PTR [ebx+320]
+	movdqa xmm3, xmm5
+	pshufb xmm3, xmm6
+	pxor xmm1, xmm3
+	movdqu xmm6, XMMWORD PTR [ebx+336]
+	movdqa xmm2, xmm5
+	pshufb xmm2, xmm6
+	pxor xmm1, xmm2
+	movdqu xmm6, XMMWORD PTR [ebx+352]
+	pshufb xmm5, xmm6
+	pxor xmm1, xmm5
+	movdqu XMMWORD PTR [edi+512], xmm0
+	movdqu XMMWORD PTR [edi+544], xmm1
+	movdqu xmm6, XMMWORD PTR [edi+528]
+	aesenclast xmm0, xmm7
+	movdqa xmm5, xmm7
+	pand xmm5, xmm0
+	psrld xmm0, 4
+	pand xmm0, xmm7
+	movq xmm3, QWORD PTR [esi+24]
+	punpcklqdq xmm3, xmm3
+	pxor xmm6, xmm3
+	movdqu xmm4, XMMWORD PTR [ebx+272]
+	pshufb xmm4, xmm5
+	movdqu xmm2, XMMWORD PTR [ebx+288]
+	pshufb xmm2, xmm0
+	pxor xmm4, xmm2
+	movdqu xmm3, XMMWORD PTR [ebx+432]
+	movdqa xmm2, xmm4
+	pshufb xmm2, xmm3
+	pxor xmm6, xmm2
+	movdqu xmm3, XMMWORD PTR [ebx+448]
+	pshufb xmm4, xmm3
+	pxor xmm6, xmm4
+	movdqu xmm3, XMMWORD PTR [ebx+240]
+	pshufb xmm3, xmm5
+	movdqu xmm4, XMMWORD PTR [ebx+256]
+	pshufb xmm4, xmm0
+	pxor xmm3, xmm4
+	movdqu xmm2, XMMWORD PTR [ebx+400]
+	movdqa xmm4, xmm3
+	pshufb xmm4, xmm2
+	pxor xmm6, xmm4
+	movdqu xmm2, XMMWORD PTR [ebx+416]
+	pshufb xmm3, xmm2
+	pxor xmm6, xmm3
+	movdqu xmm2, XMMWORD PTR [ebx+176]
+	pshufb xmm2, xmm5
+	movdqu xmm3, XMMWORD PTR [ebx+208]
+	pshufb xmm3, xmm5
+	movdqu xmm5, XMMWORD PTR [ebx+224]
+	pshufb xmm5, xmm0
+	pxor xmm3, xmm5
+	movdqu xmm5, XMMWORD PTR [ebx+192]
+	pshufb xmm5, xmm0
+	pxor xmm2, xmm5
+	movdqu xmm0, XMMWORD PTR [ebx+368]
+	movdqa xmm5, xmm3
+	pshufb xmm5, xmm0
+	pxor xmm6, xmm5
+	movdqu xmm0, XMMWORD PTR [ebx+384]
+	pshufb xmm3, xmm0
+	pxor xmm6, xmm3
+	movdqu xmm0, XMMWORD PTR [ebx+304]
+	movdqa xmm4, xmm2
+	pshufb xmm4, xmm0
+	pxor xmm6, xmm4
+	movdqu xmm0, XMMWORD PTR [ebx+320]
+	movdqa xmm3, xmm2
+	pshufb xmm3, xmm0
+	pxor xmm6, xmm3
+	movdqu xmm0, XMMWORD PTR [ebx+336]
+	movdqa xmm4, xmm2
+	pshufb xmm4, xmm0
+	pxor xmm6, xmm4
+	movdqu xmm0, XMMWORD PTR [ebx+352]
+	pshufb xmm2, xmm0
+	pxor xmm6, xmm2
+	aesenclast xmm1, xmm7
+	movdqu xmm0, XMMWORD PTR [edi+560]
+	movdqa xmm2, xmm7
+	pand xmm2, xmm1
+	psrld xmm1, 4
+	pand xmm1, xmm7
+	movq xmm5, QWORD PTR [esi+24]
+	punpcklqdq xmm5, xmm5
+	pxor xmm0, xmm5
+	movdqu xmm3, XMMWORD PTR [ebx+272]
+	pshufb xmm3, xmm2
+	movdqu xmm4, XMMWORD PTR [ebx+288]
+	pshufb xmm4, xmm1
+	pxor xmm3, xmm4
+	movdqu xmm5, XMMWORD PTR [ebx+432]
+	movdqa xmm4, xmm3
+	pshufb xmm4, xmm5
+	pxor xmm0, xmm4
+	movdqu xmm5, XMMWORD PTR [ebx+448]
+	pshufb xmm3, xmm5
+	pxor xmm0, xmm3
+	movdqu xmm5, XMMWORD PTR [ebx+240]
+	pshufb xmm5, xmm2
+	movdqu xmm3, XMMWORD PTR [ebx+256]
+	pshufb xmm3, xmm1
+	pxor xmm5, xmm3
+	movdqu xmm4, XMMWORD PTR [ebx+400]
+	movdqa xmm3, xmm5
+	pshufb xmm3, xmm4
+	pxor xmm0, xmm3
+	movdqu xmm4, XMMWORD PTR [ebx+416]
+	pshufb xmm5, xmm4
+	pxor xmm0, xmm5
+	movdqu xmm4, XMMWORD PTR [ebx+208]
+	pshufb xmm4, xmm2
+	movdqu xmm5, XMMWORD PTR [ebx+224]
+	pshufb xmm5, xmm1
+	pxor xmm4, xmm5
+	movdqu xmm3, XMMWORD PTR [ebx+176]
+	pshufb xmm3, xmm2
+	movdqu xmm2, XMMWORD PTR [ebx+192]
+	pshufb xmm2, xmm1
+	pxor xmm3, xmm2
+	movdqu xmm1, XMMWORD PTR [ebx+368]
+	movdqa xmm2, xmm4
+	pshufb xmm2, xmm1
+	pxor xmm0, xmm2
+	movdqu xmm1, XMMWORD PTR [ebx+384]
+	pshufb xmm4, xmm1
+	pxor xmm0, xmm4
+	movdqu xmm1, XMMWORD PTR [ebx+304]
+	movdqa xmm5, xmm3
+	pshufb xmm5, xmm1
+	pxor xmm0, xmm5
+	movdqu xmm1, XMMWORD PTR [ebx+320]
+	movdqa xmm4, xmm3
+	pshufb xmm4, xmm1
+	pxor xmm0, xmm4
+	movdqu xmm1, XMMWORD PTR [ebx+336]
+	movdqa xmm2, xmm3
+	pshufb xmm2, xmm1
+	pxor xmm0, xmm2
+	movdqu xmm1, XMMWORD PTR [ebx+352]
+	pshufb xmm3, xmm1
+	pxor xmm0, xmm3
+	movdqu XMMWORD PTR [edi+528], xmm6
+	movdqu XMMWORD PTR [edi+560], xmm0
+	aesenclast xmm6, xmm7
+	movdqu xmm1, XMMWORD PTR [edi+512]
+	movq xmm3, QWORD PTR [esi+32]
+	punpcklqdq xmm3, xmm3
+	pxor xmm1, xmm3
+	movdqa xmm4, xmm7
+	pand xmm4, xmm6
+	psrld xmm6, 4
+	pand xmm6, xmm7
+	movdqu xmm5, XMMWORD PTR [ebx+272]
+	pshufb xmm5, xmm4
+	movdqu xmm2, XMMWORD PTR [ebx+288]
+	pshufb xmm2, xmm6
+	pxor xmm5, xmm2
+	movdqu xmm3, XMMWORD PTR [ebx+432]
+	movdqa xmm2, xmm5
+	pshufb xmm2, xmm3
+	pxor xmm1, xmm2
+	movdqu xmm3, XMMWORD PTR [ebx+448]
+	pshufb xmm5, xmm3
+	pxor xmm1, xmm5
+	movdqu xmm3, XMMWORD PTR [ebx+240]
+	pshufb xmm3, xmm4
+	movdqu xmm5, XMMWORD PTR [ebx+256]
+	pshufb xmm5, xmm6
+	pxor xmm3, xmm5
+	movdqu xmm2, XMMWORD PTR [ebx+400]
+	movdqa xmm5, xmm3
+	pshufb xmm5, xmm2
+	pxor xmm1, xmm5
+	movdqu xmm2, XMMWORD PTR [ebx+416]
+	pshufb xmm3, xmm2
+	pxor xmm1, xmm3
+	movdqu xmm2, XMMWORD PTR [ebx+208]
+	pshufb xmm2, xmm4
+	movdqu xmm3, XMMWORD PTR [ebx+224]
+	pshufb xmm3, xmm6
+	pxor xmm2, xmm3
+	movdqu xmm5, XMMWORD PTR [ebx+176]
+	pshufb xmm5, xmm4
+	movdqu xmm4, XMMWORD PTR [ebx+192]
+	pshufb xmm4, xmm6
+	pxor xmm5, xmm4
+	movdqu xmm6, XMMWORD PTR [ebx+368]
+	movdqa xmm4, xmm2
+	pshufb xmm4, xmm6
+	pxor xmm1, xmm4
+	movdqu xmm6, XMMWORD PTR [ebx+384]
+	pshufb xmm2, xmm6
+	pxor xmm1, xmm2
+	movdqu xmm6, XMMWORD PTR [ebx+304]
+	movdqa xmm3, xmm5
+	pshufb xmm3, xmm6
+	pxor xmm1, xmm3
+	movdqu xmm6, XMMWORD PTR [ebx+320]
+	movdqa xmm2, xmm5
+	pshufb xmm2, xmm6
+	pxor xmm1, xmm2
+	movdqu xmm6, XMMWORD PTR [ebx+336]
+	movdqa xmm4, xmm5
+	pshufb xmm4, xmm6
+	pxor xmm1, xmm4
+	movdqu xmm6, XMMWORD PTR [ebx+352]
+	pshufb xmm5, xmm6
+	pxor xmm1, xmm5
+	aesenclast xmm0, xmm7
+	movdqu xmm6, XMMWORD PTR [edi+544]
+	movdqa xmm5, xmm7
+	pand xmm5, xmm0
+	psrld xmm0, 4
+	pand xmm0, xmm7
+	movq xmm2, QWORD PTR [esi+32]
+	punpcklqdq xmm2, xmm2
+	pxor xmm6, xmm2
+	movdqu xmm3, XMMWORD PTR [ebx+272]
+	pshufb xmm3, xmm5
+	movdqu xmm4, XMMWORD PTR [ebx+288]
+	pshufb xmm4, xmm0
+	pxor xmm3, xmm4
+	movdqu xmm2, XMMWORD PTR [ebx+432]
+	movdqa xmm4, xmm3
+	pshufb xmm4, xmm2
+	pxor xmm6, xmm4
+	movdqu xmm2, XMMWORD PTR [ebx+448]
+	pshufb xmm3, xmm2
+	pxor xmm6, xmm3
+	movdqu xmm2, XMMWORD PTR [ebx+240]
+	pshufb xmm2, xmm5
+	movdqu xmm3, XMMWORD PTR [ebx+256]
+	pshufb xmm3, xmm0
+	pxor xmm2, xmm3
+	movdqu xmm4, XMMWORD PTR [ebx+400]
+	movdqa xmm3, xmm2
+	pshufb xmm3, xmm4
+	pxor xmm6, xmm3
+	movdqu xmm4, XMMWORD PTR [ebx+416]
+	pshufb xmm2, xmm4
+	pxor xmm6, xmm2
+	movdqu xmm4, XMMWORD PTR [ebx+208]
+	pshufb xmm4, xmm5
+	movdqu xmm2, XMMWORD PTR [ebx+224]
+	pshufb xmm2, xmm0
+	pxor xmm4, xmm2
+	movdqu xmm3, XMMWORD PTR [ebx+176]
+	pshufb xmm3, xmm5
+	movdqu xmm5, XMMWORD PTR [ebx+192]
+	pshufb xmm5, xmm0
+	pxor xmm3, xmm5
+	movdqu xmm0, XMMWORD PTR [ebx+368]
+	movdqa xmm5, xmm4
+	pshufb xmm5, xmm0
+	pxor xmm6, xmm5
+	movdqu xmm0, XMMWORD PTR [ebx+384]
+	pshufb xmm4, xmm0
+	pxor xmm6, xmm4
+	movdqu xmm0, XMMWORD PTR [ebx+304]
+	movdqa xmm2, xmm3
+	pshufb xmm2, xmm0
+	pxor xmm6, xmm2
+	movdqu xmm0, XMMWORD PTR [ebx+320]
+	movdqa xmm4, xmm3
+	pshufb xmm4, xmm0
+	pxor xmm6, xmm4
+	movdqu xmm0, XMMWORD PTR [ebx+336]
+	movdqa xmm5, xmm3
+	pshufb xmm5, xmm0
+	pxor xmm6, xmm5
+	movdqu xmm0, XMMWORD PTR [ebx+352]
+	pshufb xmm3, xmm0
+	pxor xmm6, xmm3
+	movdqu XMMWORD PTR [edi+512], xmm1
+	movdqu XMMWORD PTR [edi+544], xmm6
+	aesenclast xmm1, xmm7
+	movdqu xmm0, XMMWORD PTR [edi+528]
+	movq xmm3, QWORD PTR [esi+40]
+	punpcklqdq xmm3, xmm3
+	pxor xmm0, xmm3
+	movdqa xmm2, xmm7
+	pand xmm2, xmm1
+	psrld xmm1, 4
+	pand xmm1, xmm7
+	movdqu xmm4, XMMWORD PTR [ebx+272]
+	pshufb xmm4, xmm2
+	movdqu xmm3, XMMWORD PTR [ebx+288]
+	pshufb xmm3, xmm1
+	pxor xmm4, xmm3
+	movdqu xmm5, XMMWORD PTR [ebx+432]
+	movdqa xmm3, xmm4
+	pshufb xmm3, xmm5
+	pxor xmm0, xmm3
+	movdqu xmm5, XMMWORD PTR [ebx+448]
+	pshufb xmm4, xmm5
+	pxor xmm0, xmm4
+	movdqu xmm5, XMMWORD PTR [ebx+240]
+	pshufb xmm5, xmm2
+	movdqu xmm4, XMMWORD PTR [ebx+256]
+	pshufb xmm4, xmm1
+	pxor xmm5, xmm4
+	movdqu xmm3, XMMWORD PTR [ebx+400]
+	movdqa xmm4, xmm5
+	pshufb xmm4, xmm3
+	pxor xmm0, xmm4
+	movdqu xmm3, XMMWORD PTR [ebx+416]
+	pshufb xmm5, xmm3
+	pxor xmm0, xmm5
+	movdqu xmm3, XMMWORD PTR [ebx+208]
+	pshufb xmm3, xmm2
+	movdqu xmm5, XMMWORD PTR [ebx+224]
+	pshufb xmm5, xmm1
+	pxor xmm3, xmm5
+	movdqu xmm4, XMMWORD PTR [ebx+176]
+	pshufb xmm4, xmm2
+	movdqu xmm2, XMMWORD PTR [ebx+192]
+	pshufb xmm2, xmm1
+	pxor xmm4, xmm2
+	movdqu xmm1, XMMWORD PTR [ebx+368]
+	movdqa xmm2, xmm3
+	pshufb xmm2, xmm1
+	pxor xmm0, xmm2
+	movdqu xmm1, XMMWORD PTR [ebx+384]
+	pshufb xmm3, xmm1
+	pxor xmm0, xmm3
+	movdqu xmm1, XMMWORD PTR [ebx+304]
+	movdqa xmm5, xmm4
+	pshufb xmm5, xmm1
+	pxor xmm0, xmm5
+	movdqu xmm1, XMMWORD PTR [ebx+320]
+	movdqa xmm3, xmm4
+	pshufb xmm3, xmm1
+	pxor xmm0, xmm3
+	movdqu xmm1, XMMWORD PTR [ebx+336]
+	movdqa xmm2, xmm4
+	pshufb xmm2, xmm1
+	pxor xmm0, xmm2
+	movdqu xmm1, XMMWORD PTR [ebx+352]
+	pshufb xmm4, xmm1
+	pxor xmm0, xmm4
+	aesenclast xmm6, xmm7
+	movdqu xmm1, XMMWORD PTR [edi+560]
+	movq xmm4, QWORD PTR [esi+40]
+	punpcklqdq xmm4, xmm4
+	pxor xmm1, xmm4
+	movdqa xmm3, xmm7
+	pand xmm3, xmm6
+	psrld xmm6, 4
+	pand xmm6, xmm7
+	movdqu xmm5, XMMWORD PTR [ebx+272]
+	pshufb xmm5, xmm3
+	movdqu xmm2, XMMWORD PTR [ebx+288]
+	pshufb xmm2, xmm6
+	pxor xmm5, xmm2
+	movdqu xmm4, XMMWORD PTR [ebx+432]
+	movdqa xmm2, xmm5
+	pshufb xmm2, xmm4
+	pxor xmm1, xmm2
+	movdqu xmm4, XMMWORD PTR [ebx+448]
+	pshufb xmm5, xmm4
+	pxor xmm1, xmm5
+	movdqu xmm4, XMMWORD PTR [ebx+240]
+	pshufb xmm4, xmm3
+	movdqu xmm5, XMMWORD PTR [ebx+256]
+	pshufb xmm5, xmm6
+	pxor xmm4, xmm5
+	movdqu xmm2, XMMWORD PTR [ebx+400]
+	movdqa xmm5, xmm4
+	pshufb xmm5, xmm2
+	pxor xmm1, xmm5
+	movdqu xmm2, XMMWORD PTR [ebx+416]
+	pshufb xmm4, xmm2
+	pxor xmm1, xmm4
+	movdqu xmm2, XMMWORD PTR [ebx+208]
+	pshufb xmm2, xmm3
+	movdqu xmm4, XMMWORD PTR [ebx+224]
+	pshufb xmm4, xmm6
+	pxor xmm2, xmm4
+	movdqu xmm5, XMMWORD PTR [ebx+176]
+	pshufb xmm5, xmm3
+	movdqu xmm3, XMMWORD PTR [ebx+192]
+	pshufb xmm3, xmm6
+	pxor xmm5, xmm3
+	movdqu xmm6, XMMWORD PTR [ebx+368]
+	movdqa xmm3, xmm2
+	pshufb xmm3, xmm6
+	pxor xmm1, xmm3
+	movdqu xmm6, XMMWORD PTR [ebx+384]
+	pshufb xmm2, xmm6
+	pxor xmm1, xmm2
+	movdqu xmm6, XMMWORD PTR [ebx+304]
+	movdqa xmm4, xmm5
+	pshufb xmm4, xmm6
+	pxor xmm1, xmm4
+	movdqu xmm6, XMMWORD PTR [ebx+320]
+	movdqa xmm2, xmm5
+	pshufb xmm2, xmm6
+	pxor xmm1, xmm2
+	movdqu xmm6, XMMWORD PTR [ebx+336]
+	movdqa xmm3, xmm5
+	pshufb xmm3, xmm6
+	pxor xmm1, xmm3
+	movdqu xmm6, XMMWORD PTR [ebx+352]
+	pshufb xmm5, xmm6
+	pxor xmm1, xmm5
+	movdqu XMMWORD PTR [edi+528], xmm0
+	movdqu XMMWORD PTR [edi+560], xmm1
+	movdqu xmm6, XMMWORD PTR [edi+512]
+	aesenclast xmm0, xmm7
+	movdqa xmm5, xmm7
+	pand xmm5, xmm0
+	psrld xmm0, 4
+	pand xmm0, xmm7
+	movdqu xmm2, XMMWORD PTR [ebx+272]
+	pshufb xmm2, xmm5
+	movq xmm4, QWORD PTR [esi+48]
+	punpcklqdq xmm4, xmm4
+	pxor xmm6, xmm4
+	movdqu xmm3, XMMWORD PTR [ebx+288]
+	pshufb xmm3, xmm0
+	pxor xmm2, xmm3
+	movdqu xmm4, XMMWORD PTR [ebx+432]
+	movdqa xmm3, xmm2
+	pshufb xmm3, xmm4
+	pxor xmm6, xmm3
+	movdqu xmm4, XMMWORD PTR [ebx+448]
+	pshufb xmm2, xmm4
+	pxor xmm6, xmm2
+	movdqu xmm4, XMMWORD PTR [ebx+240]
+	pshufb xmm4, xmm5
+	movdqu xmm2, XMMWORD PTR [ebx+256]
+	pshufb xmm2, xmm0
+	pxor xmm4, xmm2
+	movdqu xmm3, XMMWORD PTR [ebx+400]
+	movdqa xmm2, xmm4
+	pshufb xmm2, xmm3
+	pxor xmm6, xmm2
+	movdqu xmm3, XMMWORD PTR [ebx+416]
+	pshufb xmm4, xmm3
+	pxor xmm6, xmm4
+	movdqu xmm3, XMMWORD PTR [ebx+176]
+	pshufb xmm3, xmm5
+	movdqu xmm4, XMMWORD PTR [ebx+208]
+	pshufb xmm4, xmm5
+	movdqu xmm5, XMMWORD PTR [ebx+224]
+	pshufb xmm5, xmm0
+	pxor xmm4, xmm5
+	movdqu xmm5, XMMWORD PTR [ebx+192]
+	pshufb xmm5, xmm0
+	pxor xmm3, xmm5
+	movdqu xmm0, XMMWORD PTR [ebx+368]
+	movdqa xmm5, xmm4
+	pshufb xmm5, xmm0
+	pxor xmm6, xmm5
+	movdqu xmm0, XMMWORD PTR [ebx+384]
+	pshufb xmm4, xmm0
+	pxor xmm6, xmm4
+	movdqu xmm0, XMMWORD PTR [ebx+304]
+	movdqa xmm2, xmm3
+	pshufb xmm2, xmm0
+	pxor xmm6, xmm2
+	movdqu xmm0, XMMWORD PTR [ebx+320]
+	movdqa xmm2, xmm3
+	pshufb xmm2, xmm0
+	pxor xmm6, xmm2
+	movdqu xmm0, XMMWORD PTR [ebx+336]
+	movdqa xmm4, xmm3
+	pshufb xmm4, xmm0
+	pxor xmm6, xmm4
+	movdqu xmm0, XMMWORD PTR [ebx+352]
+	pshufb xmm3, xmm0
+	pxor xmm6, xmm3
+	aesenclast xmm1, xmm7
+	movdqu xmm0, XMMWORD PTR [edi+544]
+	movdqa xmm3, xmm7
+	pand xmm3, xmm1
+	psrld xmm1, 4
+	pand xmm1, xmm7
+	movq xmm5, QWORD PTR [esi+48]
+	punpcklqdq xmm5, xmm5
+	pxor xmm0, xmm5
+	movdqu xmm2, XMMWORD PTR [ebx+272]
+	pshufb xmm2, xmm3
+	movdqu xmm4, XMMWORD PTR [ebx+288]
+	pshufb xmm4, xmm1
+	pxor xmm2, xmm4
+	movdqu xmm5, XMMWORD PTR [ebx+432]
+	movdqa xmm4, xmm2
+	pshufb xmm4, xmm5
+	pxor xmm0, xmm4
+	movdqu xmm5, XMMWORD PTR [ebx+448]
+	pshufb xmm2, xmm5
+	pxor xmm0, xmm2
+	movdqu xmm5, XMMWORD PTR [ebx+240]
+	pshufb xmm5, xmm3
+	movdqu xmm2, XMMWORD PTR [ebx+256]
+	pshufb xmm2, xmm1
+	pxor xmm5, xmm2
+	movdqu xmm4, XMMWORD PTR [ebx+400]
+	movdqa xmm2, xmm5
+	pshufb xmm2, xmm4
+	pxor xmm0, xmm2
+	movdqu xmm4, XMMWORD PTR [ebx+416]
+	pshufb xmm5, xmm4
+	pxor xmm0, xmm5
+	movdqu xmm4, XMMWORD PTR [ebx+208]
+	pshufb xmm4, xmm3
+	movdqu xmm5, XMMWORD PTR [ebx+224]
+	pshufb xmm5, xmm1
+	pxor xmm4, xmm5
+	movdqu xmm2, XMMWORD PTR [ebx+176]
+	pshufb xmm2, xmm3
+	movdqu xmm3, XMMWORD PTR [ebx+192]
+	pshufb xmm3, xmm1
+	pxor xmm2, xmm3
+	movdqu xmm1, XMMWORD PTR [ebx+368]
+	movdqa xmm3, xmm4
+	pshufb xmm3, xmm1
+	pxor xmm0, xmm3
+	movdqu xmm1, XMMWORD PTR [ebx+384]
+	pshufb xmm4, xmm1
+	pxor xmm0, xmm4
+	movdqu xmm1, XMMWORD PTR [ebx+304]
+	movdqa xmm5, xmm2
+	pshufb xmm5, xmm1
+	pxor xmm0, xmm5
+	movdqu xmm1, XMMWORD PTR [ebx+320]
+	movdqa xmm4, xmm2
+	pshufb xmm4, xmm1
+	pxor xmm0, xmm4
+	movdqu xmm1, XMMWORD PTR [ebx+336]
+	movdqa xmm3, xmm2
+	pshufb xmm3, xmm1
+	pxor xmm0, xmm3
+	movdqu xmm1, XMMWORD PTR [ebx+352]
+	pshufb xmm2, xmm1
+	pxor xmm0, xmm2
+	movdqu XMMWORD PTR [edi+512], xmm6
+	movdqu XMMWORD PTR [edi+544], xmm0
+	sub ecx, 1
+	je 29f
+	movdqu xmm0, XMMWORD PTR [edi+512]
+	movdqa xmm1, xmm7
+	pand xmm1, xmm0
+	psrld xmm0, 4
+	pand xmm0, xmm7
+	movdqu xmm2, XMMWORD PTR [ebx+112]
+	pshufb xmm2, xmm1
+	movdqu xmm3, XMMWORD PTR [ebx+32]
+	pand xmm1, xmm3
+	pand xmm3, xmm0
+	movdqu xmm4, XMMWORD PTR [ebx+128]
+	pshufb xmm4, xmm0
+	pxor xmm2, xmm4
+	movdqu xmm5, XMMWORD PTR [ebx+144]
+	pshufb xmm5, xmm1
+	pxor xmm2, xmm5
+	movdqu xmm6, XMMWORD PTR [ebx+160]
+	pshufb xmm6, xmm3
+	pxor xmm2, xmm6
+	movq xmm0, QWORD PTR [esi+64]
+	punpcklqdq xmm0, xmm0
+	pand xmm0, xmm2
+	psrld xmm0, 31
+	movq xmm1, QWORD PTR [esi+64]
+	punpcklqdq xmm1, xmm1
+	pand xmm1, xmm2
+	psrlq xmm1, 32
+	movq xmm3, QWORD PTR [esi+64]
+	punpcklqdq xmm3, xmm3
+	pand xmm3, xmm2
+	pslld xmm3, 1
+	por xmm3, xmm0
+	psllq xmm3, 32
+	pxor xmm2, xmm3
+	pxor xmm2, xmm1
+	movq xmm4, QWORD PTR [esi+96]
+	punpcklqdq xmm4, xmm4
+	pxor xmm2, xmm4
+	movdqu xmm5, XMMWORD PTR [edi+560]
+	movq xmm6, QWORD PTR [esi+56]
+	punpcklqdq xmm6, xmm6
+	pxor xmm5, xmm6
+	movdqa xmm4, xmm7
+	pand xmm4, xmm5
+	psrld xmm5, 4
+	pand xmm5, xmm7
+	movdqu xmm6, XMMWORD PTR [ebx+112]
+	pshufb xmm6, xmm4
+	movdqu xmm0, XMMWORD PTR [ebx+32]
+	pand xmm4, xmm0
+	pand xmm0, xmm5
+	movdqu xmm1, XMMWORD PTR [ebx+128]
+	pshufb xmm1, xmm5
+	pxor xmm6, xmm1
+	movdqu xmm5, XMMWORD PTR [ebx+144]
+	pshufb xmm5, xmm4
+	pxor xmm6, xmm5
+	movdqu xmm1, XMMWORD PTR [ebx+160]
+	pshufb xmm1, xmm0
+	pxor xmm6, xmm1
+	movq xmm0, QWORD PTR [esi+80]
+	punpcklqdq xmm0, xmm0
+	pand xmm0, xmm2
+	psrld xmm0, 31
+	movq xmm3, QWORD PTR [esi+80]
+	punpcklqdq xmm3, xmm3
+	pand xmm3, xmm2
+	psrlq xmm3, 32
+	movq xmm4, QWORD PTR [esi+80]
+	punpcklqdq xmm4, xmm4
+	pand xmm4, xmm2
+	pslld xmm4, 1
+	por xmm4, xmm0
+	psllq xmm4, 32
+	pxor xmm2, xmm4
+	pxor xmm2, xmm3
+	movdqa xmm5, xmm7
+	pand xmm5, xmm2
+	psrld xmm2, 4
+	pand xmm2, xmm7
+	movq xmm1, QWORD PTR [esi+72]
+	punpcklqdq xmm1, xmm1
+	pand xmm1, xmm6
+	psrld xmm1, 31
+	movq xmm0, QWORD PTR [esi+72]
+	punpcklqdq xmm0, xmm0
+	pand xmm0, xmm6
+	psrlq xmm0, 32
+	movq xmm3, QWORD PTR [esi+72]
+	punpcklqdq xmm3, xmm3
+	pand xmm3, xmm6
+	pslld xmm3, 1
+	por xmm3, xmm1
+	psllq xmm3, 32
+	pxor xmm6, xmm3
+	pxor xmm6, xmm0
+	movdqu xmm1, XMMWORD PTR [ebx+48]
+	pshufb xmm1, xmm5
+	movdqu xmm4, XMMWORD PTR [ebx+32]
+	pand xmm5, xmm4
+	pand xmm4, xmm2
+	movdqu xmm0, XMMWORD PTR [ebx+64]
+	pshufb xmm0, xmm2
+	pxor xmm1, xmm0
+	movq xmm2, QWORD PTR [esi+104]
+	punpcklqdq xmm2, xmm2
+	pxor xmm6, xmm2
+	movdqu xmm3, XMMWORD PTR [ebx+80]
+	pshufb xmm3, xmm5
+	pxor xmm1, xmm3
+	movdqu xmm5, XMMWORD PTR [ebx+96]
+	pshufb xmm5, xmm4
+	pxor xmm1, xmm5
+	movdqu xmm0, XMMWORD PTR [edi+528]
+	movq xmm4, QWORD PTR [esi+112]
+	punpcklqdq xmm4, xmm4
+	pxor xmm1, xmm4
+	movdqu XMMWORD PTR [edi+512], xmm1
+	movq xmm2, QWORD PTR [esi+56]
+	punpcklqdq xmm2, xmm2
+	pxor xmm0, xmm2
+	movq xmm3, QWORD PTR [esi+88]
+	punpcklqdq xmm3, xmm3
+	pand xmm3, xmm6
+	psrld xmm3, 31
+	movq xmm5, QWORD PTR [esi+88]
+	punpcklqdq xmm5, xmm5
+	pand xmm5, xmm6
+	psrlq xmm5, 32
+	movq xmm4, QWORD PTR [esi+88]
+	punpcklqdq xmm4, xmm4
+	pand xmm4, xmm6
+	pslld xmm4, 1
+	por xmm4, xmm3
+	psllq xmm4, 32
+	pxor xmm6, xmm4
+	pxor xmm6, xmm5
+	movdqa xmm2, xmm7
+	pand xmm2, xmm0
+	psrld xmm0, 4
+	pand xmm0, xmm7
+	movdqu xmm1, XMMWORD PTR [ebx+112]
+	pshufb xmm1, xmm2
+	movdqu xmm3, XMMWORD PTR [ebx+32]
+	pand xmm2, xmm3
+	pand xmm3, xmm0
+	movdqu xmm5, XMMWORD PTR [ebx+128]
+	pshufb xmm5, xmm0
+	pxor xmm1, xmm5
+	movdqu xmm0, XMMWORD PTR [ebx+144]
+	pshufb xmm0, xmm2
+	pxor xmm1, xmm0
+	movdqu xmm2, XMMWORD PTR [ebx+160]
+	pshufb xmm2, xmm3
+	pxor xmm1, xmm2
+	movq xmm3, QWORD PTR [esi+72]
+	punpcklqdq xmm3, xmm3
+	pand xmm3, xmm1
+	psrld xmm3, 31
+	movq xmm5, QWORD PTR [esi+72]
+	punpcklqdq xmm5, xmm5
+	pand xmm5, xmm1
+	psrlq xmm5, 32
+	movdqa xmm0, xmm7
+	pand xmm0, xmm6
+	psrld xmm6, 4
+	pand xmm6, xmm7
+	movq xmm4, QWORD PTR [esi+72]
+	punpcklqdq xmm4, xmm4
+	pand xmm4, xmm1
+	pslld xmm4, 1
+	por xmm4, xmm3
+	psllq xmm4, 32
+	pxor xmm1, xmm4
+	pxor xmm1, xmm5
+	movdqu xmm2, XMMWORD PTR [ebx+48]
+	pshufb xmm2, xmm0
+	movdqu xmm3, XMMWORD PTR [ebx+32]
+	pand xmm0, xmm3
+	pand xmm3, xmm6
+	movdqu xmm5, XMMWORD PTR [ebx+64]
+	pshufb xmm5, xmm6
+	pxor xmm2, xmm5
+	movdqu xmm6, XMMWORD PTR [ebx+80]
+	pshufb xmm6, xmm0
+	pxor xmm2, xmm6
+	movdqu xmm0, XMMWORD PTR [ebx+96]
+	pshufb xmm0, xmm3
+	pxor xmm2, xmm0
+	movdqu xmm3, XMMWORD PTR [edi+544]
+	movq xmm4, QWORD PTR [esi+104]
+	punpcklqdq xmm4, xmm4
+	pxor xmm1, xmm4
+	movq xmm5, QWORD PTR [esi+88]
+	punpcklqdq xmm5, xmm5
+	pand xmm5, xmm1
+	psrld xmm5, 31
+	movq xmm6, QWORD PTR [esi+120]
+	punpcklqdq xmm6, xmm6
+	pxor xmm2, xmm6
+	movdqu XMMWORD PTR [edi+560], xmm2
+	movdqa xmm0, xmm7
+	pand xmm0, xmm3
+	psrld xmm3, 4
+	pand xmm3, xmm7
+	movdqu xmm4, XMMWORD PTR [ebx+112]
+	pshufb xmm4, xmm0
+	movdqu xmm6, XMMWORD PTR [ebx+32]
+	pand xmm0, xmm6
+	pand xmm6, xmm3
+	movdqu xmm2, XMMWORD PTR [ebx+128]
+	pshufb xmm2, xmm3
+	pxor xmm4, xmm2
+	movdqu xmm3, XMMWORD PTR [ebx+144]
+	pshufb xmm3, xmm0
+	pxor xmm4, xmm3
+	movq xmm0, QWORD PTR [esi+88]
+	punpcklqdq xmm0, xmm0
+	pand xmm0, xmm1
+	psrlq xmm0, 32
+	movdqu xmm2, XMMWORD PTR [ebx+160]
+	pshufb xmm2, xmm6
+	pxor xmm4, xmm2
+	movq xmm6, QWORD PTR [esi+88]
+	punpcklqdq xmm6, xmm6
+	pand xmm6, xmm1
+	pslld xmm6, 1
+	por xmm6, xmm5
+	psllq xmm6, 32
+	pxor xmm1, xmm6
+	pxor xmm1, xmm0
+	movq xmm5, QWORD PTR [esi+64]
+	punpcklqdq xmm5, xmm5
+	pand xmm5, xmm4
+	psrld xmm5, 31
+	movq xmm3, QWORD PTR [esi+64]
+	punpcklqdq xmm3, xmm3
+	pand xmm3, xmm4
+	psrlq xmm3, 32
+	movq xmm2, QWORD PTR [esi+64]
+	punpcklqdq xmm2, xmm2
+	pand xmm2, xmm4
+	pslld xmm2, 1
+	por xmm2, xmm5
+	psllq xmm2, 32
+	movdqa xmm0, xmm7
+	pand xmm0, xmm1
+	psrld xmm1, 4
+	pand xmm1, xmm7
+	pxor xmm4, xmm2
+	pxor xmm4, xmm3
+	movdqu xmm3, XMMWORD PTR [ebx+48]
+	pshufb xmm3, xmm0
+	movq xmm5, QWORD PTR [esi+96]
+	punpcklqdq xmm5, xmm5
+	pxor xmm4, xmm5
+	movdqu xmm6, XMMWORD PTR [ebx+32]
+	pand xmm0, xmm6
+	pand xmm6, xmm1
+	movdqu xmm5, XMMWORD PTR [ebx+64]
+	pshufb xmm5, xmm1
+	pxor xmm3, xmm5
+	movdqu xmm2, XMMWORD PTR [ebx+80]
+	pshufb xmm2, xmm0
+	pxor xmm3, xmm2
+	movdqu xmm0, XMMWORD PTR [ebx+96]
+	pshufb xmm0, xmm6
+	pxor xmm3, xmm0
+	movq xmm1, QWORD PTR [esi+120]
+	punpcklqdq xmm1, xmm1
+	pxor xmm3, xmm1
+	movdqu XMMWORD PTR [edi+528], xmm3
+	movq xmm2, QWORD PTR [esi+80]
+	punpcklqdq xmm2, xmm2
+	pand xmm2, xmm4
+	psrld xmm2, 31
+	movq xmm5, QWORD PTR [esi+80]
+	punpcklqdq xmm5, xmm5
+	pand xmm5, xmm4
+	psrlq xmm5, 32
+	movq xmm6, QWORD PTR [esi+80]
+	punpcklqdq xmm6, xmm6
+	pand xmm6, xmm4
+	pslld xmm6, 1
+	por xmm6, xmm2
+	psllq xmm6, 32
+	pxor xmm4, xmm6
+	pxor xmm4, xmm5
+	movdqa xmm0, xmm7
+	pand xmm0, xmm4
+	psrld xmm4, 4
+	pand xmm4, xmm7
+	movdqu xmm1, XMMWORD PTR [ebx+48]
+	pshufb xmm1, xmm0
+	movdqu xmm2, XMMWORD PTR [ebx+32]
+	pand xmm0, xmm2
+	pand xmm2, xmm4
+	movdqu xmm3, XMMWORD PTR [ebx+64]
+	pshufb xmm3, xmm4
+	pxor xmm1, xmm3
+	movdqu xmm5, XMMWORD PTR [ebx+80]
+	pshufb xmm5, xmm0
+	pxor xmm1, xmm5
+	movdqu xmm6, XMMWORD PTR [ebx+96]
+	pshufb xmm6, xmm2
+	pxor xmm1, xmm6
+	movq xmm0, QWORD PTR [esi+112]
+	punpcklqdq xmm0, xmm0
+	pxor xmm1, xmm0
+	movdqu XMMWORD PTR [edi+544], xmm1
+	add esi, 112
+	test ecx, ecx
+29:
+	jne 28b
+	movdqu xmm0, XMMWORD PTR [edi+512]
+	movdqa xmm1, xmm7
+	pand xmm1, xmm0
+	psrld xmm0, 4
+	pand xmm0, xmm7
+	movdqu xmm2, XMMWORD PTR [ebx+112]
+	pshufb xmm2, xmm1
+	movdqu xmm3, XMMWORD PTR [ebx+32]
+	pand xmm1, xmm3
+	pand xmm3, xmm0
+	movdqu xmm4, XMMWORD PTR [ebx+128]
+	pshufb xmm4, xmm0
+	pxor xmm2, xmm4
+	movdqu xmm5, XMMWORD PTR [ebx+144]
+	pshufb xmm5, xmm1
+	pxor xmm2, xmm5
+	movdqu xmm6, XMMWORD PTR [ebx+160]
+	pshufb xmm6, xmm3
+	pxor xmm2, xmm6
+	movdqu xmm0, XMMWORD PTR [edi+528]
+	movq xmm1, QWORD PTR [esi+56]
+	punpcklqdq xmm1, xmm1
+	pxor xmm0, xmm1
+	movdqu xmm3, XMMWORD PTR [edi+544]
+	movdqa xmm4, xmm7
+	pand xmm4, xmm0
+	psrld xmm0, 4
+	pand xmm0, xmm7
+	movdqu xmm5, XMMWORD PTR [ebx+112]
+	pshufb xmm5, xmm4
+	movdqu xmm1, XMMWORD PTR [ebx+32]
+	pand xmm4, xmm1
+	pand xmm1, xmm0
+	movdqu xmm6, XMMWORD PTR [ebx+128]
+	pshufb xmm6, xmm0
+	pxor xmm5, xmm6
+	movdqu xmm0, XMMWORD PTR [ebx+144]
+	pshufb xmm0, xmm4
+	pxor xmm5, xmm0
+	movdqu xmm4, XMMWORD PTR [ebx+160]
+	pshufb xmm4, xmm1
+	pxor xmm5, xmm4
+	movdqa xmm1, xmm7
+	pand xmm1, xmm3
+	psrld xmm3, 4
+	pand xmm3, xmm7
+	movdqu xmm6, XMMWORD PTR [ebx+112]
+	pshufb xmm6, xmm1
+	movdqu xmm0, XMMWORD PTR [ebx+32]
+	pand xmm1, xmm0
+	pand xmm0, xmm3
+	movdqu xmm4, XMMWORD PTR [ebx+128]
+	pshufb xmm4, xmm3
+	pxor xmm6, xmm4
+	movdqu xmm3, XMMWORD PTR [ebx+144]
+	pshufb xmm3, xmm1
+	pxor xmm6, xmm3
+	movdqu xmm1, XMMWORD PTR [ebx+160]
+	pshufb xmm1, xmm0
+	pxor xmm6, xmm1
+	movdqu xmm0, XMMWORD PTR [edi+560]
+	movdqa xmm4, xmm5
+	punpcklqdq xmm4, xmm2
+	punpckhqdq xmm5, xmm2
+	movq xmm2, QWORD PTR [esi+56]
+	punpcklqdq xmm2, xmm2
+	pxor xmm0, xmm2
+	movdqu xmm2, XMMWORD PTR [ebx+16]
+	pshufb xmm4, xmm2
+	pshufb xmm5, xmm2
+	movdqu xmm2, XMMWORD PTR [esi+64]
+	pxor xmm4, xmm2
+	pxor xmm5, xmm2
+	movdqu XMMWORD PTR [edi+576], xmm4
+	movdqu XMMWORD PTR [edi+592], xmm5
+	movdqa xmm2, xmm7
+	pand xmm2, xmm0
+	psrld xmm0, 4
+	pand xmm0, xmm7
+	movdqu xmm3, XMMWORD PTR [ebx+112]
+	pshufb xmm3, xmm2
+	movdqu xmm1, XMMWORD PTR [ebx+32]
+	pand xmm2, xmm1
+	pand xmm1, xmm0
+	movdqu xmm5, XMMWORD PTR [ebx+128]
+	pshufb xmm5, xmm0
+	pxor xmm3, xmm5
+	movdqu xmm0, XMMWORD PTR [ebx+144]
+	pshufb xmm0, xmm2
+	pxor xmm3, xmm0
+	movdqu xmm2, XMMWORD PTR [ebx+160]
+	pshufb xmm2, xmm1
+	pxor xmm3, xmm2
+	movdqa xmm4, xmm3
+	punpcklqdq xmm4, xmm6
+	punpckhqdq xmm3, xmm6
+	movdqu xmm6, XMMWORD PTR [ebx+16]
+	pshufb xmm4, xmm6
+	pshufb xmm3, xmm6
+	movdqu xmm6, XMMWORD PTR [esi+64]
+	pxor xmm4, xmm6
+	pxor xmm3, xmm6
+	movdqu XMMWORD PTR [edi+608], xmm4
+	movdqu XMMWORD PTR [edi+624], xmm3
+	mov esi, DWORD PTR [edi+832]
+	mov ebp, DWORD PTR [edi+836]
+	mov eax, DWORD PTR [esi]
+	xor eax, DWORD PTR [edi+576]
+	mov DWORD PTR [esi], eax
+	mov eax, DWORD PTR [esi+4]
+	xor eax, DWORD PTR [edi+580]
+	mov DWORD PTR [esi+4], eax
+	mov eax, DWORD PTR [esi+8]
+	xor eax, DWORD PTR [edi+584]
+	mov DWORD PTR [esi+8], eax
+	mov eax, DWORD PTR [esi+12]
+	xor eax, DWORD PTR [edi+588]
+	mov DWORD PTR [esi+12], eax
+	mov eax, DWORD PTR [esi+16]
+	xor eax, DWORD PTR [edi+592]
+	mov DWORD PTR [esi+16], eax
+	mov eax, DWORD PTR [esi+20]
+	xor eax, DWORD PTR [edi+596]
+	mov DWORD PTR [esi+20], eax
+	mov eax, DWORD PTR [esi+24]
+	xor eax, DWORD PTR [edi+600]
+	mov DWORD PTR [esi+24], eax
+	mov eax, DWORD PTR [esi+28]
+	xor eax, DWORD PTR [edi+604]
+	mov DWORD PTR [esi+28], eax
+	add esi, 32
+	sub ebp, 2
+	mov DWORD PTR [edi+832], esi
+	mov DWORD PTR [edi+836], ebp
+	cmp ebp, 2
+	jae 27b
+26:
+	mov eax, DWORD PTR [edi+836]
+	test eax, eax
+	je 210f
+211:
+	mov esi, DWORD PTR [edi+832]
+	mov ebp, DWORD PTR [edi+836]
+	mov eax, DWORD PTR [edi+840]
+	mov DWORD PTR [edi+576], eax
+	mov eax, DWORD PTR [edi+844]
+	mov DWORD PTR [edi+580], eax
+	mov eax, DWORD PTR [edi+848]
+	mov DWORD PTR [edi+584], eax
+	mov eax, DWORD PTR [edi+852]
+	mov DWORD PTR [edi+588], eax
 	mov eax, DWORD PTR [edi+852]
 	bswap eax
 	add eax, 1
@@ -3004,1401 +4385,8 @@ vg_camellia_ctr_core_aesni:
 	movdqu XMMWORD PTR [edi+544], xmm1
 	add esi, 112
 	test ecx, ecx
-	jmp 214f
 213:
-214:
 	jne 212b
-	movdqu xmm0, XMMWORD PTR [edi+512]
-	movdqa xmm1, xmm7
-	pand xmm1, xmm0
-	psrld xmm0, 4
-	pand xmm0, xmm7
-	movdqu xmm2, XMMWORD PTR [ebx+112]
-	pshufb xmm2, xmm1
-	movdqu xmm3, XMMWORD PTR [ebx+32]
-	pand xmm1, xmm3
-	pand xmm3, xmm0
-	movdqu xmm4, XMMWORD PTR [ebx+128]
-	pshufb xmm4, xmm0
-	pxor xmm2, xmm4
-	movdqu xmm5, XMMWORD PTR [ebx+144]
-	pshufb xmm5, xmm1
-	pxor xmm2, xmm5
-	movdqu xmm6, XMMWORD PTR [ebx+160]
-	pshufb xmm6, xmm3
-	pxor xmm2, xmm6
-	movdqu xmm0, XMMWORD PTR [edi+528]
-	movq xmm1, QWORD PTR [esi+56]
-	punpcklqdq xmm1, xmm1
-	pxor xmm0, xmm1
-	movdqu xmm3, XMMWORD PTR [edi+544]
-	movdqa xmm4, xmm7
-	pand xmm4, xmm0
-	psrld xmm0, 4
-	pand xmm0, xmm7
-	movdqu xmm5, XMMWORD PTR [ebx+112]
-	pshufb xmm5, xmm4
-	movdqu xmm1, XMMWORD PTR [ebx+32]
-	pand xmm4, xmm1
-	pand xmm1, xmm0
-	movdqu xmm6, XMMWORD PTR [ebx+128]
-	pshufb xmm6, xmm0
-	pxor xmm5, xmm6
-	movdqu xmm0, XMMWORD PTR [ebx+144]
-	pshufb xmm0, xmm4
-	pxor xmm5, xmm0
-	movdqu xmm4, XMMWORD PTR [ebx+160]
-	pshufb xmm4, xmm1
-	pxor xmm5, xmm4
-	movdqa xmm1, xmm7
-	pand xmm1, xmm3
-	psrld xmm3, 4
-	pand xmm3, xmm7
-	movdqu xmm6, XMMWORD PTR [ebx+112]
-	pshufb xmm6, xmm1
-	movdqu xmm0, XMMWORD PTR [ebx+32]
-	pand xmm1, xmm0
-	pand xmm0, xmm3
-	movdqu xmm4, XMMWORD PTR [ebx+128]
-	pshufb xmm4, xmm3
-	pxor xmm6, xmm4
-	movdqu xmm3, XMMWORD PTR [ebx+144]
-	pshufb xmm3, xmm1
-	pxor xmm6, xmm3
-	movdqu xmm1, XMMWORD PTR [ebx+160]
-	pshufb xmm1, xmm0
-	pxor xmm6, xmm1
-	movdqu xmm0, XMMWORD PTR [edi+560]
-	movdqa xmm4, xmm5
-	punpcklqdq xmm4, xmm2
-	punpckhqdq xmm5, xmm2
-	movq xmm2, QWORD PTR [esi+56]
-	punpcklqdq xmm2, xmm2
-	pxor xmm0, xmm2
-	movdqu xmm2, XMMWORD PTR [ebx+16]
-	pshufb xmm4, xmm2
-	pshufb xmm5, xmm2
-	movdqu xmm2, XMMWORD PTR [esi+64]
-	pxor xmm4, xmm2
-	pxor xmm5, xmm2
-	movdqu XMMWORD PTR [edi+576], xmm4
-	movdqu XMMWORD PTR [edi+592], xmm5
-	movdqa xmm2, xmm7
-	pand xmm2, xmm0
-	psrld xmm0, 4
-	pand xmm0, xmm7
-	movdqu xmm3, XMMWORD PTR [ebx+112]
-	pshufb xmm3, xmm2
-	movdqu xmm1, XMMWORD PTR [ebx+32]
-	pand xmm2, xmm1
-	pand xmm1, xmm0
-	movdqu xmm5, XMMWORD PTR [ebx+128]
-	pshufb xmm5, xmm0
-	pxor xmm3, xmm5
-	movdqu xmm0, XMMWORD PTR [ebx+144]
-	pshufb xmm0, xmm2
-	pxor xmm3, xmm0
-	movdqu xmm2, XMMWORD PTR [ebx+160]
-	pshufb xmm2, xmm1
-	pxor xmm3, xmm2
-	movdqa xmm4, xmm3
-	punpcklqdq xmm4, xmm6
-	punpckhqdq xmm3, xmm6
-	movdqu xmm6, XMMWORD PTR [ebx+16]
-	pshufb xmm4, xmm6
-	pshufb xmm3, xmm6
-	movdqu xmm6, XMMWORD PTR [esi+64]
-	pxor xmm4, xmm6
-	pxor xmm3, xmm6
-	movdqu XMMWORD PTR [edi+608], xmm4
-	movdqu XMMWORD PTR [edi+624], xmm3
-	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
-	mov eax, DWORD PTR [esi]
-	xor eax, DWORD PTR [edi+576]
-	mov DWORD PTR [esi], eax
-	mov eax, DWORD PTR [esi+4]
-	xor eax, DWORD PTR [edi+580]
-	mov DWORD PTR [esi+4], eax
-	mov eax, DWORD PTR [esi+8]
-	xor eax, DWORD PTR [edi+584]
-	mov DWORD PTR [esi+8], eax
-	mov eax, DWORD PTR [esi+12]
-	xor eax, DWORD PTR [edi+588]
-	mov DWORD PTR [esi+12], eax
-	mov eax, DWORD PTR [esi+16]
-	xor eax, DWORD PTR [edi+592]
-	mov DWORD PTR [esi+16], eax
-	mov eax, DWORD PTR [esi+20]
-	xor eax, DWORD PTR [edi+596]
-	mov DWORD PTR [esi+20], eax
-	mov eax, DWORD PTR [esi+24]
-	xor eax, DWORD PTR [edi+600]
-	mov DWORD PTR [esi+24], eax
-	mov eax, DWORD PTR [esi+28]
-	xor eax, DWORD PTR [edi+604]
-	mov DWORD PTR [esi+28], eax
-	add esi, 32
-	sub ebp, 2
-	mov DWORD PTR [edi+832], esi
-	mov DWORD PTR [edi+836], ebp
-	cmp ebp, 2
-	jae 211b
-	jmp 210f
-29:
-210:
-	mov eax, DWORD PTR [edi+836]
-	test eax, eax
-	je 215f
-217:
-	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
-	mov eax, DWORD PTR [edi+840]
-	mov DWORD PTR [edi+576], eax
-	mov eax, DWORD PTR [edi+844]
-	mov DWORD PTR [edi+580], eax
-	mov eax, DWORD PTR [edi+848]
-	mov DWORD PTR [edi+584], eax
-	mov eax, DWORD PTR [edi+852]
-	mov DWORD PTR [edi+588], eax
-	mov eax, DWORD PTR [edi+852]
-	bswap eax
-	add eax, 1
-	bswap eax
-	mov DWORD PTR [edi+852], eax
-	mov eax, DWORD PTR [edi+848]
-	bswap eax
-	adc eax, 0
-	bswap eax
-	mov DWORD PTR [edi+848], eax
-	mov eax, DWORD PTR [edi+844]
-	bswap eax
-	adc eax, 0
-	bswap eax
-	mov DWORD PTR [edi+844], eax
-	mov eax, DWORD PTR [edi+840]
-	bswap eax
-	adc eax, 0
-	bswap eax
-	mov DWORD PTR [edi+840], eax
-	mov ebx, DWORD PTR [edi]
-	mov ecx, DWORD PTR [esp+8]
-	shr ecx, 3
-	add ecx, 1
-	mov esi, edi
-	add esi, 24
-	movdqu xmm7, XMMWORD PTR [ebx]
-	movdqu xmm0, XMMWORD PTR [edi+592]
-	movdqu xmm1, XMMWORD PTR [edi+576]
-	movdqu xmm2, XMMWORD PTR [ebx+16]
-	pshufb xmm1, xmm2
-	pshufb xmm0, xmm2
-	movdqa xmm3, xmm1
-	punpckhqdq xmm3, xmm0
-	punpcklqdq xmm1, xmm0
-	movdqa xmm4, xmm7
-	pand xmm4, xmm1
-	psrld xmm1, 4
-	pand xmm1, xmm7
-	movdqu xmm5, XMMWORD PTR [ebx+48]
-	pshufb xmm5, xmm4
-	movdqu xmm6, XMMWORD PTR [ebx+32]
-	pand xmm4, xmm6
-	pand xmm6, xmm1
-	movdqu xmm2, XMMWORD PTR [ebx+64]
-	pshufb xmm2, xmm1
-	pxor xmm5, xmm2
-	movdqu xmm0, XMMWORD PTR [ebx+80]
-	pshufb xmm0, xmm4
-	pxor xmm5, xmm0
-	movdqu xmm1, XMMWORD PTR [ebx+96]
-	pshufb xmm1, xmm6
-	pxor xmm5, xmm1
-	movq xmm4, QWORD PTR [esi]
-	punpcklqdq xmm4, xmm4
-	pxor xmm5, xmm4
-	movdqu XMMWORD PTR [edi+512], xmm5
-	movdqa xmm0, xmm7
-	pand xmm0, xmm3
-	psrld xmm3, 4
-	pand xmm3, xmm7
-	movdqu xmm2, XMMWORD PTR [ebx+48]
-	pshufb xmm2, xmm0
-	movdqu xmm6, XMMWORD PTR [ebx+32]
-	pand xmm0, xmm6
-	pand xmm6, xmm3
-	movdqu xmm1, XMMWORD PTR [edi+608]
-	movdqu xmm4, XMMWORD PTR [edi+624]
-	movdqu xmm5, XMMWORD PTR [ebx+64]
-	pshufb xmm5, xmm3
-	pxor xmm2, xmm5
-	movdqu xmm3, XMMWORD PTR [ebx+16]
-	pshufb xmm1, xmm3
-	pshufb xmm4, xmm3
-	movdqu xmm3, XMMWORD PTR [ebx+80]
-	pshufb xmm3, xmm0
-	pxor xmm2, xmm3
-	movdqu xmm0, XMMWORD PTR [ebx+96]
-	pshufb xmm0, xmm6
-	pxor xmm2, xmm0
-	movq xmm6, QWORD PTR [esi+8]
-	punpcklqdq xmm6, xmm6
-	pxor xmm2, xmm6
-	movdqu XMMWORD PTR [edi+528], xmm2
-	movdqa xmm3, xmm1
-	punpckhqdq xmm3, xmm4
-	punpcklqdq xmm1, xmm4
-	movdqa xmm4, xmm7
-	pand xmm4, xmm1
-	psrld xmm1, 4
-	pand xmm1, xmm7
-	movdqu xmm6, XMMWORD PTR [ebx+48]
-	pshufb xmm6, xmm4
-	movdqu xmm0, XMMWORD PTR [ebx+32]
-	pand xmm4, xmm0
-	pand xmm0, xmm1
-	movdqu xmm5, XMMWORD PTR [ebx+64]
-	pshufb xmm5, xmm1
-	pxor xmm6, xmm5
-	movdqu xmm1, XMMWORD PTR [ebx+80]
-	pshufb xmm1, xmm4
-	pxor xmm6, xmm1
-	movdqu xmm4, XMMWORD PTR [ebx+96]
-	pshufb xmm4, xmm0
-	pxor xmm6, xmm4
-	movq xmm0, QWORD PTR [esi]
-	punpcklqdq xmm0, xmm0
-	pxor xmm6, xmm0
-	movdqu XMMWORD PTR [edi+544], xmm6
-	movdqa xmm1, xmm7
-	pand xmm1, xmm3
-	psrld xmm3, 4
-	pand xmm3, xmm7
-	movdqu xmm5, XMMWORD PTR [ebx+48]
-	pshufb xmm5, xmm1
-	movdqu xmm0, XMMWORD PTR [ebx+32]
-	pand xmm1, xmm0
-	pand xmm0, xmm3
-	movdqu xmm4, XMMWORD PTR [ebx+64]
-	pshufb xmm4, xmm3
-	pxor xmm5, xmm4
-	movdqu xmm3, XMMWORD PTR [ebx+80]
-	pshufb xmm3, xmm1
-	pxor xmm5, xmm3
-	movdqu xmm2, XMMWORD PTR [ebx+96]
-	pshufb xmm2, xmm0
-	pxor xmm5, xmm2
-	movq xmm0, QWORD PTR [esi+8]
-	punpcklqdq xmm0, xmm0
-	pxor xmm5, xmm0
-	movdqu XMMWORD PTR [edi+560], xmm5
-218:
-	movdqu xmm0, XMMWORD PTR [edi+512]
-	aesenclast xmm0, xmm7
-	movdqu xmm1, XMMWORD PTR [edi+528]
-	movdqa xmm2, xmm7
-	pand xmm2, xmm0
-	psrld xmm0, 4
-	pand xmm0, xmm7
-	movdqu xmm3, XMMWORD PTR [ebx+272]
-	pshufb xmm3, xmm2
-	movdqu xmm4, XMMWORD PTR [ebx+240]
-	pshufb xmm4, xmm2
-	movdqu xmm5, XMMWORD PTR [ebx+288]
-	pshufb xmm5, xmm0
-	pxor xmm3, xmm5
-	movdqu xmm6, XMMWORD PTR [ebx+256]
-	pshufb xmm6, xmm0
-	pxor xmm4, xmm6
-	movdqu xmm5, XMMWORD PTR [ebx+432]
-	movdqa xmm6, xmm3
-	pshufb xmm6, xmm5
-	pxor xmm1, xmm6
-	movdqu xmm5, XMMWORD PTR [ebx+448]
-	pshufb xmm3, xmm5
-	pxor xmm1, xmm3
-	movdqu xmm5, XMMWORD PTR [ebx+208]
-	pshufb xmm5, xmm2
-	movdqu xmm3, XMMWORD PTR [ebx+176]
-	pshufb xmm3, xmm2
-	movdqu xmm2, XMMWORD PTR [ebx+224]
-	pshufb xmm2, xmm0
-	pxor xmm5, xmm2
-	movdqu xmm2, XMMWORD PTR [ebx+192]
-	pshufb xmm2, xmm0
-	pxor xmm3, xmm2
-	movdqu xmm0, XMMWORD PTR [ebx+400]
-	movdqa xmm2, xmm4
-	pshufb xmm2, xmm0
-	pxor xmm1, xmm2
-	movdqu xmm0, XMMWORD PTR [ebx+416]
-	pshufb xmm4, xmm0
-	pxor xmm1, xmm4
-	movdqu xmm0, XMMWORD PTR [ebx+368]
-	movdqa xmm4, xmm5
-	pshufb xmm4, xmm0
-	pxor xmm1, xmm4
-	movdqu xmm0, XMMWORD PTR [ebx+384]
-	pshufb xmm5, xmm0
-	pxor xmm1, xmm5
-	movdqu xmm0, XMMWORD PTR [edi+544]
-	movdqu xmm6, XMMWORD PTR [ebx+304]
-	movdqa xmm2, xmm3
-	pshufb xmm2, xmm6
-	pxor xmm1, xmm2
-	movdqu xmm6, XMMWORD PTR [ebx+320]
-	movdqa xmm5, xmm3
-	pshufb xmm5, xmm6
-	pxor xmm1, xmm5
-	movdqu xmm6, XMMWORD PTR [ebx+336]
-	movdqa xmm4, xmm3
-	pshufb xmm4, xmm6
-	pxor xmm1, xmm4
-	movdqu xmm6, XMMWORD PTR [ebx+352]
-	pshufb xmm3, xmm6
-	pxor xmm1, xmm3
-	aesenclast xmm0, xmm7
-	movdqu xmm6, XMMWORD PTR [edi+560]
-	movdqa xmm2, xmm7
-	pand xmm2, xmm0
-	psrld xmm0, 4
-	pand xmm0, xmm7
-	movdqu xmm3, XMMWORD PTR [ebx+272]
-	pshufb xmm3, xmm2
-	movdqu xmm5, XMMWORD PTR [ebx+288]
-	pshufb xmm5, xmm0
-	pxor xmm3, xmm5
-	movdqu xmm4, XMMWORD PTR [ebx+432]
-	movdqa xmm5, xmm3
-	pshufb xmm5, xmm4
-	pxor xmm6, xmm5
-	movdqu xmm4, XMMWORD PTR [ebx+448]
-	pshufb xmm3, xmm4
-	pxor xmm6, xmm3
-	movdqu xmm4, XMMWORD PTR [ebx+240]
-	pshufb xmm4, xmm2
-	movdqu xmm3, XMMWORD PTR [ebx+256]
-	pshufb xmm3, xmm0
-	pxor xmm4, xmm3
-	movdqu xmm5, XMMWORD PTR [ebx+400]
-	movdqa xmm3, xmm4
-	pshufb xmm3, xmm5
-	pxor xmm6, xmm3
-	movdqu xmm5, XMMWORD PTR [ebx+416]
-	pshufb xmm4, xmm5
-	pxor xmm6, xmm4
-	movdqu xmm5, XMMWORD PTR [ebx+208]
-	pshufb xmm5, xmm2
-	movdqu xmm4, XMMWORD PTR [ebx+224]
-	pshufb xmm4, xmm0
-	pxor xmm5, xmm4
-	movdqu xmm3, XMMWORD PTR [ebx+176]
-	pshufb xmm3, xmm2
-	movdqu xmm2, XMMWORD PTR [ebx+192]
-	pshufb xmm2, xmm0
-	pxor xmm3, xmm2
-	movdqu xmm0, XMMWORD PTR [ebx+368]
-	movdqa xmm2, xmm5
-	pshufb xmm2, xmm0
-	pxor xmm6, xmm2
-	movdqu xmm0, XMMWORD PTR [ebx+384]
-	pshufb xmm5, xmm0
-	pxor xmm6, xmm5
-	movdqu xmm0, XMMWORD PTR [ebx+304]
-	movdqa xmm4, xmm3
-	pshufb xmm4, xmm0
-	pxor xmm6, xmm4
-	movdqu xmm0, XMMWORD PTR [ebx+320]
-	movdqa xmm5, xmm3
-	pshufb xmm5, xmm0
-	pxor xmm6, xmm5
-	movdqu xmm0, XMMWORD PTR [ebx+336]
-	movdqa xmm2, xmm3
-	pshufb xmm2, xmm0
-	pxor xmm6, xmm2
-	movdqu xmm0, XMMWORD PTR [ebx+352]
-	pshufb xmm3, xmm0
-	pxor xmm6, xmm3
-	movdqu XMMWORD PTR [edi+528], xmm1
-	movdqu XMMWORD PTR [edi+560], xmm6
-	aesenclast xmm1, xmm7
-	movdqu xmm0, XMMWORD PTR [edi+512]
-	movq xmm3, QWORD PTR [esi+16]
-	punpcklqdq xmm3, xmm3
-	pxor xmm0, xmm3
-	movdqa xmm4, xmm7
-	pand xmm4, xmm1
-	psrld xmm1, 4
-	pand xmm1, xmm7
-	movdqu xmm5, XMMWORD PTR [ebx+272]
-	pshufb xmm5, xmm4
-	movdqu xmm2, XMMWORD PTR [ebx+288]
-	pshufb xmm2, xmm1
-	pxor xmm5, xmm2
-	movdqu xmm3, XMMWORD PTR [ebx+432]
-	movdqa xmm2, xmm5
-	pshufb xmm2, xmm3
-	pxor xmm0, xmm2
-	movdqu xmm3, XMMWORD PTR [ebx+448]
-	pshufb xmm5, xmm3
-	pxor xmm0, xmm5
-	movdqu xmm3, XMMWORD PTR [ebx+240]
-	pshufb xmm3, xmm4
-	movdqu xmm5, XMMWORD PTR [ebx+256]
-	pshufb xmm5, xmm1
-	pxor xmm3, xmm5
-	movdqu xmm2, XMMWORD PTR [ebx+400]
-	movdqa xmm5, xmm3
-	pshufb xmm5, xmm2
-	pxor xmm0, xmm5
-	movdqu xmm2, XMMWORD PTR [ebx+416]
-	pshufb xmm3, xmm2
-	pxor xmm0, xmm3
-	movdqu xmm2, XMMWORD PTR [ebx+176]
-	pshufb xmm2, xmm4
-	movdqu xmm3, XMMWORD PTR [ebx+208]
-	pshufb xmm3, xmm4
-	movdqu xmm4, XMMWORD PTR [ebx+224]
-	pshufb xmm4, xmm1
-	pxor xmm3, xmm4
-	movdqu xmm4, XMMWORD PTR [ebx+192]
-	pshufb xmm4, xmm1
-	pxor xmm2, xmm4
-	movdqu xmm1, XMMWORD PTR [ebx+368]
-	movdqa xmm4, xmm3
-	pshufb xmm4, xmm1
-	pxor xmm0, xmm4
-	movdqu xmm1, XMMWORD PTR [ebx+384]
-	pshufb xmm3, xmm1
-	pxor xmm0, xmm3
-	movdqu xmm1, XMMWORD PTR [ebx+304]
-	movdqa xmm5, xmm2
-	pshufb xmm5, xmm1
-	pxor xmm0, xmm5
-	movdqu xmm1, XMMWORD PTR [ebx+320]
-	movdqa xmm3, xmm2
-	pshufb xmm3, xmm1
-	pxor xmm0, xmm3
-	movdqu xmm1, XMMWORD PTR [ebx+336]
-	movdqa xmm5, xmm2
-	pshufb xmm5, xmm1
-	pxor xmm0, xmm5
-	movdqu xmm1, XMMWORD PTR [ebx+352]
-	pshufb xmm2, xmm1
-	pxor xmm0, xmm2
-	aesenclast xmm6, xmm7
-	movdqu xmm1, XMMWORD PTR [edi+544]
-	movq xmm2, QWORD PTR [esi+16]
-	punpcklqdq xmm2, xmm2
-	pxor xmm1, xmm2
-	movdqa xmm2, xmm7
-	pand xmm2, xmm6
-	psrld xmm6, 4
-	pand xmm6, xmm7
-	movdqu xmm4, XMMWORD PTR [ebx+272]
-	pshufb xmm4, xmm2
-	movdqu xmm3, XMMWORD PTR [ebx+288]
-	pshufb xmm3, xmm6
-	pxor xmm4, xmm3
-	movdqu xmm5, XMMWORD PTR [ebx+432]
-	movdqa xmm3, xmm4
-	pshufb xmm3, xmm5
-	pxor xmm1, xmm3
-	movdqu xmm5, XMMWORD PTR [ebx+448]
-	pshufb xmm4, xmm5
-	pxor xmm1, xmm4
-	movdqu xmm5, XMMWORD PTR [ebx+240]
-	pshufb xmm5, xmm2
-	movdqu xmm4, XMMWORD PTR [ebx+256]
-	pshufb xmm4, xmm6
-	pxor xmm5, xmm4
-	movdqu xmm3, XMMWORD PTR [ebx+400]
-	movdqa xmm4, xmm5
-	pshufb xmm4, xmm3
-	pxor xmm1, xmm4
-	movdqu xmm3, XMMWORD PTR [ebx+416]
-	pshufb xmm5, xmm3
-	pxor xmm1, xmm5
-	movdqu xmm3, XMMWORD PTR [ebx+208]
-	pshufb xmm3, xmm2
-	movdqu xmm5, XMMWORD PTR [ebx+176]
-	pshufb xmm5, xmm2
-	movdqu xmm2, XMMWORD PTR [ebx+224]
-	pshufb xmm2, xmm6
-	pxor xmm3, xmm2
-	movdqu xmm2, XMMWORD PTR [ebx+192]
-	pshufb xmm2, xmm6
-	pxor xmm5, xmm2
-	movdqu xmm6, XMMWORD PTR [ebx+368]
-	movdqa xmm2, xmm3
-	pshufb xmm2, xmm6
-	pxor xmm1, xmm2
-	movdqu xmm6, XMMWORD PTR [ebx+384]
-	pshufb xmm3, xmm6
-	pxor xmm1, xmm3
-	movdqu xmm6, XMMWORD PTR [ebx+304]
-	movdqa xmm4, xmm5
-	pshufb xmm4, xmm6
-	pxor xmm1, xmm4
-	movdqu xmm6, XMMWORD PTR [ebx+320]
-	movdqa xmm3, xmm5
-	pshufb xmm3, xmm6
-	pxor xmm1, xmm3
-	movdqu xmm6, XMMWORD PTR [ebx+336]
-	movdqa xmm2, xmm5
-	pshufb xmm2, xmm6
-	pxor xmm1, xmm2
-	movdqu xmm6, XMMWORD PTR [ebx+352]
-	pshufb xmm5, xmm6
-	pxor xmm1, xmm5
-	movdqu XMMWORD PTR [edi+512], xmm0
-	movdqu XMMWORD PTR [edi+544], xmm1
-	movdqu xmm6, XMMWORD PTR [edi+528]
-	aesenclast xmm0, xmm7
-	movdqa xmm5, xmm7
-	pand xmm5, xmm0
-	psrld xmm0, 4
-	pand xmm0, xmm7
-	movq xmm3, QWORD PTR [esi+24]
-	punpcklqdq xmm3, xmm3
-	pxor xmm6, xmm3
-	movdqu xmm4, XMMWORD PTR [ebx+272]
-	pshufb xmm4, xmm5
-	movdqu xmm2, XMMWORD PTR [ebx+288]
-	pshufb xmm2, xmm0
-	pxor xmm4, xmm2
-	movdqu xmm3, XMMWORD PTR [ebx+432]
-	movdqa xmm2, xmm4
-	pshufb xmm2, xmm3
-	pxor xmm6, xmm2
-	movdqu xmm3, XMMWORD PTR [ebx+448]
-	pshufb xmm4, xmm3
-	pxor xmm6, xmm4
-	movdqu xmm3, XMMWORD PTR [ebx+240]
-	pshufb xmm3, xmm5
-	movdqu xmm4, XMMWORD PTR [ebx+256]
-	pshufb xmm4, xmm0
-	pxor xmm3, xmm4
-	movdqu xmm2, XMMWORD PTR [ebx+400]
-	movdqa xmm4, xmm3
-	pshufb xmm4, xmm2
-	pxor xmm6, xmm4
-	movdqu xmm2, XMMWORD PTR [ebx+416]
-	pshufb xmm3, xmm2
-	pxor xmm6, xmm3
-	movdqu xmm2, XMMWORD PTR [ebx+176]
-	pshufb xmm2, xmm5
-	movdqu xmm3, XMMWORD PTR [ebx+208]
-	pshufb xmm3, xmm5
-	movdqu xmm5, XMMWORD PTR [ebx+224]
-	pshufb xmm5, xmm0
-	pxor xmm3, xmm5
-	movdqu xmm5, XMMWORD PTR [ebx+192]
-	pshufb xmm5, xmm0
-	pxor xmm2, xmm5
-	movdqu xmm0, XMMWORD PTR [ebx+368]
-	movdqa xmm5, xmm3
-	pshufb xmm5, xmm0
-	pxor xmm6, xmm5
-	movdqu xmm0, XMMWORD PTR [ebx+384]
-	pshufb xmm3, xmm0
-	pxor xmm6, xmm3
-	movdqu xmm0, XMMWORD PTR [ebx+304]
-	movdqa xmm4, xmm2
-	pshufb xmm4, xmm0
-	pxor xmm6, xmm4
-	movdqu xmm0, XMMWORD PTR [ebx+320]
-	movdqa xmm3, xmm2
-	pshufb xmm3, xmm0
-	pxor xmm6, xmm3
-	movdqu xmm0, XMMWORD PTR [ebx+336]
-	movdqa xmm4, xmm2
-	pshufb xmm4, xmm0
-	pxor xmm6, xmm4
-	movdqu xmm0, XMMWORD PTR [ebx+352]
-	pshufb xmm2, xmm0
-	pxor xmm6, xmm2
-	aesenclast xmm1, xmm7
-	movdqu xmm0, XMMWORD PTR [edi+560]
-	movdqa xmm2, xmm7
-	pand xmm2, xmm1
-	psrld xmm1, 4
-	pand xmm1, xmm7
-	movq xmm5, QWORD PTR [esi+24]
-	punpcklqdq xmm5, xmm5
-	pxor xmm0, xmm5
-	movdqu xmm3, XMMWORD PTR [ebx+272]
-	pshufb xmm3, xmm2
-	movdqu xmm4, XMMWORD PTR [ebx+288]
-	pshufb xmm4, xmm1
-	pxor xmm3, xmm4
-	movdqu xmm5, XMMWORD PTR [ebx+432]
-	movdqa xmm4, xmm3
-	pshufb xmm4, xmm5
-	pxor xmm0, xmm4
-	movdqu xmm5, XMMWORD PTR [ebx+448]
-	pshufb xmm3, xmm5
-	pxor xmm0, xmm3
-	movdqu xmm5, XMMWORD PTR [ebx+240]
-	pshufb xmm5, xmm2
-	movdqu xmm3, XMMWORD PTR [ebx+256]
-	pshufb xmm3, xmm1
-	pxor xmm5, xmm3
-	movdqu xmm4, XMMWORD PTR [ebx+400]
-	movdqa xmm3, xmm5
-	pshufb xmm3, xmm4
-	pxor xmm0, xmm3
-	movdqu xmm4, XMMWORD PTR [ebx+416]
-	pshufb xmm5, xmm4
-	pxor xmm0, xmm5
-	movdqu xmm4, XMMWORD PTR [ebx+208]
-	pshufb xmm4, xmm2
-	movdqu xmm5, XMMWORD PTR [ebx+224]
-	pshufb xmm5, xmm1
-	pxor xmm4, xmm5
-	movdqu xmm3, XMMWORD PTR [ebx+176]
-	pshufb xmm3, xmm2
-	movdqu xmm2, XMMWORD PTR [ebx+192]
-	pshufb xmm2, xmm1
-	pxor xmm3, xmm2
-	movdqu xmm1, XMMWORD PTR [ebx+368]
-	movdqa xmm2, xmm4
-	pshufb xmm2, xmm1
-	pxor xmm0, xmm2
-	movdqu xmm1, XMMWORD PTR [ebx+384]
-	pshufb xmm4, xmm1
-	pxor xmm0, xmm4
-	movdqu xmm1, XMMWORD PTR [ebx+304]
-	movdqa xmm5, xmm3
-	pshufb xmm5, xmm1
-	pxor xmm0, xmm5
-	movdqu xmm1, XMMWORD PTR [ebx+320]
-	movdqa xmm4, xmm3
-	pshufb xmm4, xmm1
-	pxor xmm0, xmm4
-	movdqu xmm1, XMMWORD PTR [ebx+336]
-	movdqa xmm2, xmm3
-	pshufb xmm2, xmm1
-	pxor xmm0, xmm2
-	movdqu xmm1, XMMWORD PTR [ebx+352]
-	pshufb xmm3, xmm1
-	pxor xmm0, xmm3
-	movdqu XMMWORD PTR [edi+528], xmm6
-	movdqu XMMWORD PTR [edi+560], xmm0
-	aesenclast xmm6, xmm7
-	movdqu xmm1, XMMWORD PTR [edi+512]
-	movq xmm3, QWORD PTR [esi+32]
-	punpcklqdq xmm3, xmm3
-	pxor xmm1, xmm3
-	movdqa xmm4, xmm7
-	pand xmm4, xmm6
-	psrld xmm6, 4
-	pand xmm6, xmm7
-	movdqu xmm5, XMMWORD PTR [ebx+272]
-	pshufb xmm5, xmm4
-	movdqu xmm2, XMMWORD PTR [ebx+288]
-	pshufb xmm2, xmm6
-	pxor xmm5, xmm2
-	movdqu xmm3, XMMWORD PTR [ebx+432]
-	movdqa xmm2, xmm5
-	pshufb xmm2, xmm3
-	pxor xmm1, xmm2
-	movdqu xmm3, XMMWORD PTR [ebx+448]
-	pshufb xmm5, xmm3
-	pxor xmm1, xmm5
-	movdqu xmm3, XMMWORD PTR [ebx+240]
-	pshufb xmm3, xmm4
-	movdqu xmm5, XMMWORD PTR [ebx+256]
-	pshufb xmm5, xmm6
-	pxor xmm3, xmm5
-	movdqu xmm2, XMMWORD PTR [ebx+400]
-	movdqa xmm5, xmm3
-	pshufb xmm5, xmm2
-	pxor xmm1, xmm5
-	movdqu xmm2, XMMWORD PTR [ebx+416]
-	pshufb xmm3, xmm2
-	pxor xmm1, xmm3
-	movdqu xmm2, XMMWORD PTR [ebx+208]
-	pshufb xmm2, xmm4
-	movdqu xmm3, XMMWORD PTR [ebx+224]
-	pshufb xmm3, xmm6
-	pxor xmm2, xmm3
-	movdqu xmm5, XMMWORD PTR [ebx+176]
-	pshufb xmm5, xmm4
-	movdqu xmm4, XMMWORD PTR [ebx+192]
-	pshufb xmm4, xmm6
-	pxor xmm5, xmm4
-	movdqu xmm6, XMMWORD PTR [ebx+368]
-	movdqa xmm4, xmm2
-	pshufb xmm4, xmm6
-	pxor xmm1, xmm4
-	movdqu xmm6, XMMWORD PTR [ebx+384]
-	pshufb xmm2, xmm6
-	pxor xmm1, xmm2
-	movdqu xmm6, XMMWORD PTR [ebx+304]
-	movdqa xmm3, xmm5
-	pshufb xmm3, xmm6
-	pxor xmm1, xmm3
-	movdqu xmm6, XMMWORD PTR [ebx+320]
-	movdqa xmm2, xmm5
-	pshufb xmm2, xmm6
-	pxor xmm1, xmm2
-	movdqu xmm6, XMMWORD PTR [ebx+336]
-	movdqa xmm4, xmm5
-	pshufb xmm4, xmm6
-	pxor xmm1, xmm4
-	movdqu xmm6, XMMWORD PTR [ebx+352]
-	pshufb xmm5, xmm6
-	pxor xmm1, xmm5
-	aesenclast xmm0, xmm7
-	movdqu xmm6, XMMWORD PTR [edi+544]
-	movdqa xmm5, xmm7
-	pand xmm5, xmm0
-	psrld xmm0, 4
-	pand xmm0, xmm7
-	movq xmm2, QWORD PTR [esi+32]
-	punpcklqdq xmm2, xmm2
-	pxor xmm6, xmm2
-	movdqu xmm3, XMMWORD PTR [ebx+272]
-	pshufb xmm3, xmm5
-	movdqu xmm4, XMMWORD PTR [ebx+288]
-	pshufb xmm4, xmm0
-	pxor xmm3, xmm4
-	movdqu xmm2, XMMWORD PTR [ebx+432]
-	movdqa xmm4, xmm3
-	pshufb xmm4, xmm2
-	pxor xmm6, xmm4
-	movdqu xmm2, XMMWORD PTR [ebx+448]
-	pshufb xmm3, xmm2
-	pxor xmm6, xmm3
-	movdqu xmm2, XMMWORD PTR [ebx+240]
-	pshufb xmm2, xmm5
-	movdqu xmm3, XMMWORD PTR [ebx+256]
-	pshufb xmm3, xmm0
-	pxor xmm2, xmm3
-	movdqu xmm4, XMMWORD PTR [ebx+400]
-	movdqa xmm3, xmm2
-	pshufb xmm3, xmm4
-	pxor xmm6, xmm3
-	movdqu xmm4, XMMWORD PTR [ebx+416]
-	pshufb xmm2, xmm4
-	pxor xmm6, xmm2
-	movdqu xmm4, XMMWORD PTR [ebx+208]
-	pshufb xmm4, xmm5
-	movdqu xmm2, XMMWORD PTR [ebx+224]
-	pshufb xmm2, xmm0
-	pxor xmm4, xmm2
-	movdqu xmm3, XMMWORD PTR [ebx+176]
-	pshufb xmm3, xmm5
-	movdqu xmm5, XMMWORD PTR [ebx+192]
-	pshufb xmm5, xmm0
-	pxor xmm3, xmm5
-	movdqu xmm0, XMMWORD PTR [ebx+368]
-	movdqa xmm5, xmm4
-	pshufb xmm5, xmm0
-	pxor xmm6, xmm5
-	movdqu xmm0, XMMWORD PTR [ebx+384]
-	pshufb xmm4, xmm0
-	pxor xmm6, xmm4
-	movdqu xmm0, XMMWORD PTR [ebx+304]
-	movdqa xmm2, xmm3
-	pshufb xmm2, xmm0
-	pxor xmm6, xmm2
-	movdqu xmm0, XMMWORD PTR [ebx+320]
-	movdqa xmm4, xmm3
-	pshufb xmm4, xmm0
-	pxor xmm6, xmm4
-	movdqu xmm0, XMMWORD PTR [ebx+336]
-	movdqa xmm5, xmm3
-	pshufb xmm5, xmm0
-	pxor xmm6, xmm5
-	movdqu xmm0, XMMWORD PTR [ebx+352]
-	pshufb xmm3, xmm0
-	pxor xmm6, xmm3
-	movdqu XMMWORD PTR [edi+512], xmm1
-	movdqu XMMWORD PTR [edi+544], xmm6
-	aesenclast xmm1, xmm7
-	movdqu xmm0, XMMWORD PTR [edi+528]
-	movq xmm3, QWORD PTR [esi+40]
-	punpcklqdq xmm3, xmm3
-	pxor xmm0, xmm3
-	movdqa xmm2, xmm7
-	pand xmm2, xmm1
-	psrld xmm1, 4
-	pand xmm1, xmm7
-	movdqu xmm4, XMMWORD PTR [ebx+272]
-	pshufb xmm4, xmm2
-	movdqu xmm3, XMMWORD PTR [ebx+288]
-	pshufb xmm3, xmm1
-	pxor xmm4, xmm3
-	movdqu xmm5, XMMWORD PTR [ebx+432]
-	movdqa xmm3, xmm4
-	pshufb xmm3, xmm5
-	pxor xmm0, xmm3
-	movdqu xmm5, XMMWORD PTR [ebx+448]
-	pshufb xmm4, xmm5
-	pxor xmm0, xmm4
-	movdqu xmm5, XMMWORD PTR [ebx+240]
-	pshufb xmm5, xmm2
-	movdqu xmm4, XMMWORD PTR [ebx+256]
-	pshufb xmm4, xmm1
-	pxor xmm5, xmm4
-	movdqu xmm3, XMMWORD PTR [ebx+400]
-	movdqa xmm4, xmm5
-	pshufb xmm4, xmm3
-	pxor xmm0, xmm4
-	movdqu xmm3, XMMWORD PTR [ebx+416]
-	pshufb xmm5, xmm3
-	pxor xmm0, xmm5
-	movdqu xmm3, XMMWORD PTR [ebx+208]
-	pshufb xmm3, xmm2
-	movdqu xmm5, XMMWORD PTR [ebx+224]
-	pshufb xmm5, xmm1
-	pxor xmm3, xmm5
-	movdqu xmm4, XMMWORD PTR [ebx+176]
-	pshufb xmm4, xmm2
-	movdqu xmm2, XMMWORD PTR [ebx+192]
-	pshufb xmm2, xmm1
-	pxor xmm4, xmm2
-	movdqu xmm1, XMMWORD PTR [ebx+368]
-	movdqa xmm2, xmm3
-	pshufb xmm2, xmm1
-	pxor xmm0, xmm2
-	movdqu xmm1, XMMWORD PTR [ebx+384]
-	pshufb xmm3, xmm1
-	pxor xmm0, xmm3
-	movdqu xmm1, XMMWORD PTR [ebx+304]
-	movdqa xmm5, xmm4
-	pshufb xmm5, xmm1
-	pxor xmm0, xmm5
-	movdqu xmm1, XMMWORD PTR [ebx+320]
-	movdqa xmm3, xmm4
-	pshufb xmm3, xmm1
-	pxor xmm0, xmm3
-	movdqu xmm1, XMMWORD PTR [ebx+336]
-	movdqa xmm2, xmm4
-	pshufb xmm2, xmm1
-	pxor xmm0, xmm2
-	movdqu xmm1, XMMWORD PTR [ebx+352]
-	pshufb xmm4, xmm1
-	pxor xmm0, xmm4
-	aesenclast xmm6, xmm7
-	movdqu xmm1, XMMWORD PTR [edi+560]
-	movq xmm4, QWORD PTR [esi+40]
-	punpcklqdq xmm4, xmm4
-	pxor xmm1, xmm4
-	movdqa xmm3, xmm7
-	pand xmm3, xmm6
-	psrld xmm6, 4
-	pand xmm6, xmm7
-	movdqu xmm5, XMMWORD PTR [ebx+272]
-	pshufb xmm5, xmm3
-	movdqu xmm2, XMMWORD PTR [ebx+288]
-	pshufb xmm2, xmm6
-	pxor xmm5, xmm2
-	movdqu xmm4, XMMWORD PTR [ebx+432]
-	movdqa xmm2, xmm5
-	pshufb xmm2, xmm4
-	pxor xmm1, xmm2
-	movdqu xmm4, XMMWORD PTR [ebx+448]
-	pshufb xmm5, xmm4
-	pxor xmm1, xmm5
-	movdqu xmm4, XMMWORD PTR [ebx+240]
-	pshufb xmm4, xmm3
-	movdqu xmm5, XMMWORD PTR [ebx+256]
-	pshufb xmm5, xmm6
-	pxor xmm4, xmm5
-	movdqu xmm2, XMMWORD PTR [ebx+400]
-	movdqa xmm5, xmm4
-	pshufb xmm5, xmm2
-	pxor xmm1, xmm5
-	movdqu xmm2, XMMWORD PTR [ebx+416]
-	pshufb xmm4, xmm2
-	pxor xmm1, xmm4
-	movdqu xmm2, XMMWORD PTR [ebx+208]
-	pshufb xmm2, xmm3
-	movdqu xmm4, XMMWORD PTR [ebx+224]
-	pshufb xmm4, xmm6
-	pxor xmm2, xmm4
-	movdqu xmm5, XMMWORD PTR [ebx+176]
-	pshufb xmm5, xmm3
-	movdqu xmm3, XMMWORD PTR [ebx+192]
-	pshufb xmm3, xmm6
-	pxor xmm5, xmm3
-	movdqu xmm6, XMMWORD PTR [ebx+368]
-	movdqa xmm3, xmm2
-	pshufb xmm3, xmm6
-	pxor xmm1, xmm3
-	movdqu xmm6, XMMWORD PTR [ebx+384]
-	pshufb xmm2, xmm6
-	pxor xmm1, xmm2
-	movdqu xmm6, XMMWORD PTR [ebx+304]
-	movdqa xmm4, xmm5
-	pshufb xmm4, xmm6
-	pxor xmm1, xmm4
-	movdqu xmm6, XMMWORD PTR [ebx+320]
-	movdqa xmm2, xmm5
-	pshufb xmm2, xmm6
-	pxor xmm1, xmm2
-	movdqu xmm6, XMMWORD PTR [ebx+336]
-	movdqa xmm3, xmm5
-	pshufb xmm3, xmm6
-	pxor xmm1, xmm3
-	movdqu xmm6, XMMWORD PTR [ebx+352]
-	pshufb xmm5, xmm6
-	pxor xmm1, xmm5
-	movdqu XMMWORD PTR [edi+528], xmm0
-	movdqu XMMWORD PTR [edi+560], xmm1
-	movdqu xmm6, XMMWORD PTR [edi+512]
-	aesenclast xmm0, xmm7
-	movdqa xmm5, xmm7
-	pand xmm5, xmm0
-	psrld xmm0, 4
-	pand xmm0, xmm7
-	movdqu xmm2, XMMWORD PTR [ebx+272]
-	pshufb xmm2, xmm5
-	movq xmm4, QWORD PTR [esi+48]
-	punpcklqdq xmm4, xmm4
-	pxor xmm6, xmm4
-	movdqu xmm3, XMMWORD PTR [ebx+288]
-	pshufb xmm3, xmm0
-	pxor xmm2, xmm3
-	movdqu xmm4, XMMWORD PTR [ebx+432]
-	movdqa xmm3, xmm2
-	pshufb xmm3, xmm4
-	pxor xmm6, xmm3
-	movdqu xmm4, XMMWORD PTR [ebx+448]
-	pshufb xmm2, xmm4
-	pxor xmm6, xmm2
-	movdqu xmm4, XMMWORD PTR [ebx+240]
-	pshufb xmm4, xmm5
-	movdqu xmm2, XMMWORD PTR [ebx+256]
-	pshufb xmm2, xmm0
-	pxor xmm4, xmm2
-	movdqu xmm3, XMMWORD PTR [ebx+400]
-	movdqa xmm2, xmm4
-	pshufb xmm2, xmm3
-	pxor xmm6, xmm2
-	movdqu xmm3, XMMWORD PTR [ebx+416]
-	pshufb xmm4, xmm3
-	pxor xmm6, xmm4
-	movdqu xmm3, XMMWORD PTR [ebx+176]
-	pshufb xmm3, xmm5
-	movdqu xmm4, XMMWORD PTR [ebx+208]
-	pshufb xmm4, xmm5
-	movdqu xmm5, XMMWORD PTR [ebx+224]
-	pshufb xmm5, xmm0
-	pxor xmm4, xmm5
-	movdqu xmm5, XMMWORD PTR [ebx+192]
-	pshufb xmm5, xmm0
-	pxor xmm3, xmm5
-	movdqu xmm0, XMMWORD PTR [ebx+368]
-	movdqa xmm5, xmm4
-	pshufb xmm5, xmm0
-	pxor xmm6, xmm5
-	movdqu xmm0, XMMWORD PTR [ebx+384]
-	pshufb xmm4, xmm0
-	pxor xmm6, xmm4
-	movdqu xmm0, XMMWORD PTR [ebx+304]
-	movdqa xmm2, xmm3
-	pshufb xmm2, xmm0
-	pxor xmm6, xmm2
-	movdqu xmm0, XMMWORD PTR [ebx+320]
-	movdqa xmm2, xmm3
-	pshufb xmm2, xmm0
-	pxor xmm6, xmm2
-	movdqu xmm0, XMMWORD PTR [ebx+336]
-	movdqa xmm4, xmm3
-	pshufb xmm4, xmm0
-	pxor xmm6, xmm4
-	movdqu xmm0, XMMWORD PTR [ebx+352]
-	pshufb xmm3, xmm0
-	pxor xmm6, xmm3
-	aesenclast xmm1, xmm7
-	movdqu xmm0, XMMWORD PTR [edi+544]
-	movdqa xmm3, xmm7
-	pand xmm3, xmm1
-	psrld xmm1, 4
-	pand xmm1, xmm7
-	movq xmm5, QWORD PTR [esi+48]
-	punpcklqdq xmm5, xmm5
-	pxor xmm0, xmm5
-	movdqu xmm2, XMMWORD PTR [ebx+272]
-	pshufb xmm2, xmm3
-	movdqu xmm4, XMMWORD PTR [ebx+288]
-	pshufb xmm4, xmm1
-	pxor xmm2, xmm4
-	movdqu xmm5, XMMWORD PTR [ebx+432]
-	movdqa xmm4, xmm2
-	pshufb xmm4, xmm5
-	pxor xmm0, xmm4
-	movdqu xmm5, XMMWORD PTR [ebx+448]
-	pshufb xmm2, xmm5
-	pxor xmm0, xmm2
-	movdqu xmm5, XMMWORD PTR [ebx+240]
-	pshufb xmm5, xmm3
-	movdqu xmm2, XMMWORD PTR [ebx+256]
-	pshufb xmm2, xmm1
-	pxor xmm5, xmm2
-	movdqu xmm4, XMMWORD PTR [ebx+400]
-	movdqa xmm2, xmm5
-	pshufb xmm2, xmm4
-	pxor xmm0, xmm2
-	movdqu xmm4, XMMWORD PTR [ebx+416]
-	pshufb xmm5, xmm4
-	pxor xmm0, xmm5
-	movdqu xmm4, XMMWORD PTR [ebx+208]
-	pshufb xmm4, xmm3
-	movdqu xmm5, XMMWORD PTR [ebx+224]
-	pshufb xmm5, xmm1
-	pxor xmm4, xmm5
-	movdqu xmm2, XMMWORD PTR [ebx+176]
-	pshufb xmm2, xmm3
-	movdqu xmm3, XMMWORD PTR [ebx+192]
-	pshufb xmm3, xmm1
-	pxor xmm2, xmm3
-	movdqu xmm1, XMMWORD PTR [ebx+368]
-	movdqa xmm3, xmm4
-	pshufb xmm3, xmm1
-	pxor xmm0, xmm3
-	movdqu xmm1, XMMWORD PTR [ebx+384]
-	pshufb xmm4, xmm1
-	pxor xmm0, xmm4
-	movdqu xmm1, XMMWORD PTR [ebx+304]
-	movdqa xmm5, xmm2
-	pshufb xmm5, xmm1
-	pxor xmm0, xmm5
-	movdqu xmm1, XMMWORD PTR [ebx+320]
-	movdqa xmm4, xmm2
-	pshufb xmm4, xmm1
-	pxor xmm0, xmm4
-	movdqu xmm1, XMMWORD PTR [ebx+336]
-	movdqa xmm3, xmm2
-	pshufb xmm3, xmm1
-	pxor xmm0, xmm3
-	movdqu xmm1, XMMWORD PTR [ebx+352]
-	pshufb xmm2, xmm1
-	pxor xmm0, xmm2
-	movdqu XMMWORD PTR [edi+512], xmm6
-	movdqu XMMWORD PTR [edi+544], xmm0
-	sub ecx, 1
-	je 219f
-	movdqu xmm0, XMMWORD PTR [edi+512]
-	movdqa xmm1, xmm7
-	pand xmm1, xmm0
-	psrld xmm0, 4
-	pand xmm0, xmm7
-	movdqu xmm2, XMMWORD PTR [ebx+112]
-	pshufb xmm2, xmm1
-	movdqu xmm3, XMMWORD PTR [ebx+32]
-	pand xmm1, xmm3
-	pand xmm3, xmm0
-	movdqu xmm4, XMMWORD PTR [ebx+128]
-	pshufb xmm4, xmm0
-	pxor xmm2, xmm4
-	movdqu xmm5, XMMWORD PTR [ebx+144]
-	pshufb xmm5, xmm1
-	pxor xmm2, xmm5
-	movdqu xmm6, XMMWORD PTR [ebx+160]
-	pshufb xmm6, xmm3
-	pxor xmm2, xmm6
-	movq xmm0, QWORD PTR [esi+64]
-	punpcklqdq xmm0, xmm0
-	pand xmm0, xmm2
-	psrld xmm0, 31
-	movq xmm1, QWORD PTR [esi+64]
-	punpcklqdq xmm1, xmm1
-	pand xmm1, xmm2
-	psrlq xmm1, 32
-	movq xmm3, QWORD PTR [esi+64]
-	punpcklqdq xmm3, xmm3
-	pand xmm3, xmm2
-	pslld xmm3, 1
-	por xmm3, xmm0
-	psllq xmm3, 32
-	pxor xmm2, xmm3
-	pxor xmm2, xmm1
-	movq xmm4, QWORD PTR [esi+96]
-	punpcklqdq xmm4, xmm4
-	pxor xmm2, xmm4
-	movdqu xmm5, XMMWORD PTR [edi+560]
-	movq xmm6, QWORD PTR [esi+56]
-	punpcklqdq xmm6, xmm6
-	pxor xmm5, xmm6
-	movdqa xmm4, xmm7
-	pand xmm4, xmm5
-	psrld xmm5, 4
-	pand xmm5, xmm7
-	movdqu xmm6, XMMWORD PTR [ebx+112]
-	pshufb xmm6, xmm4
-	movdqu xmm0, XMMWORD PTR [ebx+32]
-	pand xmm4, xmm0
-	pand xmm0, xmm5
-	movdqu xmm1, XMMWORD PTR [ebx+128]
-	pshufb xmm1, xmm5
-	pxor xmm6, xmm1
-	movdqu xmm5, XMMWORD PTR [ebx+144]
-	pshufb xmm5, xmm4
-	pxor xmm6, xmm5
-	movdqu xmm1, XMMWORD PTR [ebx+160]
-	pshufb xmm1, xmm0
-	pxor xmm6, xmm1
-	movq xmm0, QWORD PTR [esi+80]
-	punpcklqdq xmm0, xmm0
-	pand xmm0, xmm2
-	psrld xmm0, 31
-	movq xmm3, QWORD PTR [esi+80]
-	punpcklqdq xmm3, xmm3
-	pand xmm3, xmm2
-	psrlq xmm3, 32
-	movq xmm4, QWORD PTR [esi+80]
-	punpcklqdq xmm4, xmm4
-	pand xmm4, xmm2
-	pslld xmm4, 1
-	por xmm4, xmm0
-	psllq xmm4, 32
-	pxor xmm2, xmm4
-	pxor xmm2, xmm3
-	movdqa xmm5, xmm7
-	pand xmm5, xmm2
-	psrld xmm2, 4
-	pand xmm2, xmm7
-	movq xmm1, QWORD PTR [esi+72]
-	punpcklqdq xmm1, xmm1
-	pand xmm1, xmm6
-	psrld xmm1, 31
-	movq xmm0, QWORD PTR [esi+72]
-	punpcklqdq xmm0, xmm0
-	pand xmm0, xmm6
-	psrlq xmm0, 32
-	movq xmm3, QWORD PTR [esi+72]
-	punpcklqdq xmm3, xmm3
-	pand xmm3, xmm6
-	pslld xmm3, 1
-	por xmm3, xmm1
-	psllq xmm3, 32
-	pxor xmm6, xmm3
-	pxor xmm6, xmm0
-	movdqu xmm1, XMMWORD PTR [ebx+48]
-	pshufb xmm1, xmm5
-	movdqu xmm4, XMMWORD PTR [ebx+32]
-	pand xmm5, xmm4
-	pand xmm4, xmm2
-	movdqu xmm0, XMMWORD PTR [ebx+64]
-	pshufb xmm0, xmm2
-	pxor xmm1, xmm0
-	movq xmm2, QWORD PTR [esi+104]
-	punpcklqdq xmm2, xmm2
-	pxor xmm6, xmm2
-	movdqu xmm3, XMMWORD PTR [ebx+80]
-	pshufb xmm3, xmm5
-	pxor xmm1, xmm3
-	movdqu xmm5, XMMWORD PTR [ebx+96]
-	pshufb xmm5, xmm4
-	pxor xmm1, xmm5
-	movdqu xmm0, XMMWORD PTR [edi+528]
-	movq xmm4, QWORD PTR [esi+112]
-	punpcklqdq xmm4, xmm4
-	pxor xmm1, xmm4
-	movdqu XMMWORD PTR [edi+512], xmm1
-	movq xmm2, QWORD PTR [esi+56]
-	punpcklqdq xmm2, xmm2
-	pxor xmm0, xmm2
-	movq xmm3, QWORD PTR [esi+88]
-	punpcklqdq xmm3, xmm3
-	pand xmm3, xmm6
-	psrld xmm3, 31
-	movq xmm5, QWORD PTR [esi+88]
-	punpcklqdq xmm5, xmm5
-	pand xmm5, xmm6
-	psrlq xmm5, 32
-	movq xmm4, QWORD PTR [esi+88]
-	punpcklqdq xmm4, xmm4
-	pand xmm4, xmm6
-	pslld xmm4, 1
-	por xmm4, xmm3
-	psllq xmm4, 32
-	pxor xmm6, xmm4
-	pxor xmm6, xmm5
-	movdqa xmm2, xmm7
-	pand xmm2, xmm0
-	psrld xmm0, 4
-	pand xmm0, xmm7
-	movdqu xmm1, XMMWORD PTR [ebx+112]
-	pshufb xmm1, xmm2
-	movdqu xmm3, XMMWORD PTR [ebx+32]
-	pand xmm2, xmm3
-	pand xmm3, xmm0
-	movdqu xmm5, XMMWORD PTR [ebx+128]
-	pshufb xmm5, xmm0
-	pxor xmm1, xmm5
-	movdqu xmm0, XMMWORD PTR [ebx+144]
-	pshufb xmm0, xmm2
-	pxor xmm1, xmm0
-	movdqu xmm2, XMMWORD PTR [ebx+160]
-	pshufb xmm2, xmm3
-	pxor xmm1, xmm2
-	movq xmm3, QWORD PTR [esi+72]
-	punpcklqdq xmm3, xmm3
-	pand xmm3, xmm1
-	psrld xmm3, 31
-	movq xmm5, QWORD PTR [esi+72]
-	punpcklqdq xmm5, xmm5
-	pand xmm5, xmm1
-	psrlq xmm5, 32
-	movdqa xmm0, xmm7
-	pand xmm0, xmm6
-	psrld xmm6, 4
-	pand xmm6, xmm7
-	movq xmm4, QWORD PTR [esi+72]
-	punpcklqdq xmm4, xmm4
-	pand xmm4, xmm1
-	pslld xmm4, 1
-	por xmm4, xmm3
-	psllq xmm4, 32
-	pxor xmm1, xmm4
-	pxor xmm1, xmm5
-	movdqu xmm2, XMMWORD PTR [ebx+48]
-	pshufb xmm2, xmm0
-	movdqu xmm3, XMMWORD PTR [ebx+32]
-	pand xmm0, xmm3
-	pand xmm3, xmm6
-	movdqu xmm5, XMMWORD PTR [ebx+64]
-	pshufb xmm5, xmm6
-	pxor xmm2, xmm5
-	movdqu xmm6, XMMWORD PTR [ebx+80]
-	pshufb xmm6, xmm0
-	pxor xmm2, xmm6
-	movdqu xmm0, XMMWORD PTR [ebx+96]
-	pshufb xmm0, xmm3
-	pxor xmm2, xmm0
-	movdqu xmm3, XMMWORD PTR [edi+544]
-	movq xmm4, QWORD PTR [esi+104]
-	punpcklqdq xmm4, xmm4
-	pxor xmm1, xmm4
-	movq xmm5, QWORD PTR [esi+88]
-	punpcklqdq xmm5, xmm5
-	pand xmm5, xmm1
-	psrld xmm5, 31
-	movq xmm6, QWORD PTR [esi+120]
-	punpcklqdq xmm6, xmm6
-	pxor xmm2, xmm6
-	movdqu XMMWORD PTR [edi+560], xmm2
-	movdqa xmm0, xmm7
-	pand xmm0, xmm3
-	psrld xmm3, 4
-	pand xmm3, xmm7
-	movdqu xmm4, XMMWORD PTR [ebx+112]
-	pshufb xmm4, xmm0
-	movdqu xmm6, XMMWORD PTR [ebx+32]
-	pand xmm0, xmm6
-	pand xmm6, xmm3
-	movdqu xmm2, XMMWORD PTR [ebx+128]
-	pshufb xmm2, xmm3
-	pxor xmm4, xmm2
-	movdqu xmm3, XMMWORD PTR [ebx+144]
-	pshufb xmm3, xmm0
-	pxor xmm4, xmm3
-	movq xmm0, QWORD PTR [esi+88]
-	punpcklqdq xmm0, xmm0
-	pand xmm0, xmm1
-	psrlq xmm0, 32
-	movdqu xmm2, XMMWORD PTR [ebx+160]
-	pshufb xmm2, xmm6
-	pxor xmm4, xmm2
-	movq xmm6, QWORD PTR [esi+88]
-	punpcklqdq xmm6, xmm6
-	pand xmm6, xmm1
-	pslld xmm6, 1
-	por xmm6, xmm5
-	psllq xmm6, 32
-	pxor xmm1, xmm6
-	pxor xmm1, xmm0
-	movq xmm5, QWORD PTR [esi+64]
-	punpcklqdq xmm5, xmm5
-	pand xmm5, xmm4
-	psrld xmm5, 31
-	movq xmm3, QWORD PTR [esi+64]
-	punpcklqdq xmm3, xmm3
-	pand xmm3, xmm4
-	psrlq xmm3, 32
-	movq xmm2, QWORD PTR [esi+64]
-	punpcklqdq xmm2, xmm2
-	pand xmm2, xmm4
-	pslld xmm2, 1
-	por xmm2, xmm5
-	psllq xmm2, 32
-	movdqa xmm0, xmm7
-	pand xmm0, xmm1
-	psrld xmm1, 4
-	pand xmm1, xmm7
-	pxor xmm4, xmm2
-	pxor xmm4, xmm3
-	movdqu xmm3, XMMWORD PTR [ebx+48]
-	pshufb xmm3, xmm0
-	movq xmm5, QWORD PTR [esi+96]
-	punpcklqdq xmm5, xmm5
-	pxor xmm4, xmm5
-	movdqu xmm6, XMMWORD PTR [ebx+32]
-	pand xmm0, xmm6
-	pand xmm6, xmm1
-	movdqu xmm5, XMMWORD PTR [ebx+64]
-	pshufb xmm5, xmm1
-	pxor xmm3, xmm5
-	movdqu xmm2, XMMWORD PTR [ebx+80]
-	pshufb xmm2, xmm0
-	pxor xmm3, xmm2
-	movdqu xmm0, XMMWORD PTR [ebx+96]
-	pshufb xmm0, xmm6
-	pxor xmm3, xmm0
-	movq xmm1, QWORD PTR [esi+120]
-	punpcklqdq xmm1, xmm1
-	pxor xmm3, xmm1
-	movdqu XMMWORD PTR [edi+528], xmm3
-	movq xmm2, QWORD PTR [esi+80]
-	punpcklqdq xmm2, xmm2
-	pand xmm2, xmm4
-	psrld xmm2, 31
-	movq xmm5, QWORD PTR [esi+80]
-	punpcklqdq xmm5, xmm5
-	pand xmm5, xmm4
-	psrlq xmm5, 32
-	movq xmm6, QWORD PTR [esi+80]
-	punpcklqdq xmm6, xmm6
-	pand xmm6, xmm4
-	pslld xmm6, 1
-	por xmm6, xmm2
-	psllq xmm6, 32
-	pxor xmm4, xmm6
-	pxor xmm4, xmm5
-	movdqa xmm0, xmm7
-	pand xmm0, xmm4
-	psrld xmm4, 4
-	pand xmm4, xmm7
-	movdqu xmm1, XMMWORD PTR [ebx+48]
-	pshufb xmm1, xmm0
-	movdqu xmm2, XMMWORD PTR [ebx+32]
-	pand xmm0, xmm2
-	pand xmm2, xmm4
-	movdqu xmm3, XMMWORD PTR [ebx+64]
-	pshufb xmm3, xmm4
-	pxor xmm1, xmm3
-	movdqu xmm5, XMMWORD PTR [ebx+80]
-	pshufb xmm5, xmm0
-	pxor xmm1, xmm5
-	movdqu xmm6, XMMWORD PTR [ebx+96]
-	pshufb xmm6, xmm2
-	pxor xmm1, xmm6
-	movq xmm0, QWORD PTR [esi+112]
-	punpcklqdq xmm0, xmm0
-	pxor xmm1, xmm0
-	movdqu XMMWORD PTR [edi+544], xmm1
-	add esi, 112
-	test ecx, ecx
-	jmp 220f
-219:
-220:
-	jne 218b
 	movdqu xmm0, XMMWORD PTR [edi+512]
 	movdqa xmm1, xmm7
 	pand xmm1, xmm0
@@ -4521,10 +4509,8 @@ vg_camellia_ctr_core_aesni:
 	sub ebp, 1
 	mov DWORD PTR [edi+832], esi
 	mov DWORD PTR [edi+836], ebp
-	jne 217b
-	jmp 216f
-215:
-216:
+	jne 211b
+210:
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [edi+840]
 	mov DWORD PTR [esi], eax

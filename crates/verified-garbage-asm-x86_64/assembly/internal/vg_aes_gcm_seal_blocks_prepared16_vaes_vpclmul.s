@@ -125,7 +125,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 12
-	je 26f
+	je 25f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+192]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -136,12 +136,8 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm4, ymm4, ymm13
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
-	jmp 27f
-26:
-27:
-	jmp 25f
-24:
 25:
+24:
 	vbroadcasti128 ymm13, XMMWORD PTR [r10]
 	vaesenclast ymm3, ymm3, ymm13
 	vaesenclast ymm4, ymm4, ymm13
@@ -218,7 +214,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 10
-	je 28f
+	je 26f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+160]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -230,7 +226,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 12
-	je 210f
+	je 27f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+192]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -241,12 +237,8 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm4, ymm4, ymm13
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
-	jmp 211f
-210:
-211:
-	jmp 29f
-28:
-29:
+27:
+26:
 	vbroadcasti128 ymm13, XMMWORD PTR [r10]
 	vaesenclast ymm3, ymm3, ymm13
 	vaesenclast ymm4, ymm4, ymm13
@@ -265,8 +257,8 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vpxor ymm6, ymm6, ymm13
 	vmovdqu YMMWORD PTR [rdx+224], ymm6
 	cmp r9, 32
-	jb 212f
-214:
+	jb 28f
+29:
 	vpxor ymm8, ymm8, ymm8
 	vpxor ymm9, ymm9, ymm9
 	vpxor ymm10, ymm10, ymm10
@@ -373,7 +365,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 10
-	je 215f
+	je 210f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+160]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -385,7 +377,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 12
-	je 217f
+	je 211f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+192]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -396,12 +388,8 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm4, ymm4, ymm13
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
-	jmp 218f
-217:
-218:
-	jmp 216f
-215:
-216:
+211:
+210:
 	vbroadcasti128 ymm13, XMMWORD PTR [r10]
 	vaesenclast ymm3, ymm3, ymm13
 	vaesenclast ymm4, ymm4, ymm13
@@ -536,7 +524,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 10
-	je 219f
+	je 212f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+160]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -548,7 +536,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 12
-	je 221f
+	je 213f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+192]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -559,12 +547,8 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm4, ymm4, ymm13
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
-	jmp 222f
-221:
-222:
-	jmp 220f
-219:
-220:
+213:
+212:
 	vbroadcasti128 ymm13, XMMWORD PTR [r10]
 	vaesenclast ymm3, ymm3, ymm13
 	vaesenclast ymm4, ymm4, ymm13
@@ -585,12 +569,10 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	add rdx, 256
 	sub r9, 16
 	cmp r9, 32
-	jae 214b
-	jmp 213f
-212:
-213:
+	jae 29b
+28:
 	cmp r9, 16
-	je 223f
+	je 214f
 	vpxor ymm8, ymm8, ymm8
 	vpxor ymm9, ymm9, ymm9
 	vpxor ymm10, ymm10, ymm10
@@ -712,7 +694,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	add rax, 224
 	add rax, r10
 	cmp r10, 129
-	jb 225f
+	jb 216f
 	mov r10, rsi
 	add r10, r10
 	add r10, r10
@@ -778,7 +760,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 10
-	je 227f
+	je 218f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+160]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -790,7 +772,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 12
-	je 229f
+	je 219f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+192]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -801,12 +783,8 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm4, ymm4, ymm13
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
-	jmp 230f
-229:
-230:
-	jmp 228f
-227:
-228:
+219:
+218:
 	vbroadcasti128 ymm13, XMMWORD PTR [r10]
 	vaesenclast ymm3, ymm3, ymm13
 	vaesenclast ymm4, ymm4, ymm13
@@ -875,7 +853,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 10
-	je 231f
+	je 220f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+160]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -887,7 +865,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 12
-	je 233f
+	je 221f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+192]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -898,12 +876,8 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm4, ymm4, ymm13
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
-	jmp 234f
-233:
-234:
-	jmp 232f
-231:
-232:
+221:
+220:
 	vbroadcasti128 ymm13, XMMWORD PTR [r10]
 	vaesenclast ymm3, ymm3, ymm13
 	vaesenclast ymm4, ymm4, ymm13
@@ -913,8 +887,8 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vmovdqu YMMWORD PTR [r11+416], ymm4
 	vmovdqu YMMWORD PTR [r11+448], ymm5
 	vmovdqu YMMWORD PTR [r11+480], ymm6
-	jmp 226f
-225:
+	jmp 217f
+216:
 	mov r10, rsi
 	add r10, r10
 	add r10, r10
@@ -980,7 +954,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 10
-	je 235f
+	je 222f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+160]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -992,7 +966,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 12
-	je 237f
+	je 223f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+192]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -1003,12 +977,8 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm4, ymm4, ymm13
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
-	jmp 238f
-237:
-238:
-	jmp 236f
-235:
-236:
+223:
+222:
 	vbroadcasti128 ymm13, XMMWORD PTR [r10]
 	vaesenclast ymm3, ymm3, ymm13
 	vaesenclast ymm4, ymm4, ymm13
@@ -1018,14 +988,14 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vmovdqu YMMWORD PTR [r11+288], ymm4
 	vmovdqu YMMWORD PTR [r11+320], ymm5
 	vmovdqu YMMWORD PTR [r11+352], ymm6
-226:
+217:
 	sub r11, 512
 	xor r10d, r10d
 	vpxor xmm8, xmm8, xmm8
 	vpxor xmm9, xmm9, xmm9
 	vpxor xmm10, xmm10, xmm10
 	test r9, 1
-	je 239f
+	je 224f
 	add rax, 32
 	vmovdqu xmm13, XMMWORD PTR [r8+r10*1]
 	vmovdqu xmm12, XMMWORD PTR [r11+r10*1+768]
@@ -1047,12 +1017,12 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	add r10, 16
 	sub r9, 1
 	cmp r9, 16
-	jmp 240f
-239:
+	jmp 225f
+224:
 	cmp r9, 16
-240:
-	je 241f
-243:
+225:
+	je 226f
+227:
 	vmovdqu ymm13, YMMWORD PTR [r8+r10*1]
 	vmovdqu ymm12, YMMWORD PTR [r11+r10*1+768]
 	vpxor ymm13, ymm13, ymm12
@@ -1073,16 +1043,14 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	add r10, 32
 	sub r9, 2
 	cmp r9, 16
-	jne 243b
+	jne 227b
 	vextracti128 xmm11, ymm8, 1
 	vpxor xmm8, xmm8, xmm11
 	vextracti128 xmm11, ymm9, 1
 	vpxor xmm9, xmm9, xmm11
 	vextracti128 xmm11, ymm10, 1
 	vpxor xmm10, xmm10, xmm11
-	jmp 242f
-241:
-242:
+226:
 	vpclmulqdq xmm11, xmm8, xmm1, 16
 	vpshufd xmm8, xmm8, 78
 	vpxor xmm9, xmm9, xmm8
@@ -1098,19 +1066,17 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vmovdqu YMMWORD PTR [r11+320], ymm12
 	vmovdqu YMMWORD PTR [r11+352], ymm12
 	cmp r10, 129
-	jb 244f
+	jb 228f
 	vmovdqu YMMWORD PTR [r11+384], ymm12
 	vmovdqu YMMWORD PTR [r11+416], ymm12
 	vmovdqu YMMWORD PTR [r11+448], ymm12
 	vmovdqu YMMWORD PTR [r11+480], ymm12
-	jmp 245f
-244:
-245:
+228:
 	vpshufb xmm2, xmm2, xmm0
 	vmovdqu XMMWORD PTR [rcx], xmm2
 	vzeroupper
-	jmp 224f
-223:
+	jmp 215f
+214:
 	vpshufb xmm13, xmm14, xmm0
 	vmovdqu XMMWORD PTR [rax], xmm13
 	vpxor ymm8, ymm8, ymm8
@@ -1221,7 +1187,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vpshufb xmm2, xmm2, xmm0
 	vmovdqu XMMWORD PTR [rcx], xmm2
 	vzeroupper
-224:
+215:
 	jmp 23f
 22:
 	lea rax, {VG_GCM_CONSTS}
@@ -1266,7 +1232,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	add rax, 224
 	add rax, r10
 	cmp r10, 129
-	jb 246f
+	jb 229f
 	mov r10, rsi
 	add r10, r10
 	add r10, r10
@@ -1332,7 +1298,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 10
-	je 248f
+	je 231f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+160]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -1344,7 +1310,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 12
-	je 250f
+	je 232f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+192]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -1355,12 +1321,8 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm4, ymm4, ymm13
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
-	jmp 251f
-250:
-251:
-	jmp 249f
-248:
-249:
+232:
+231:
 	vbroadcasti128 ymm13, XMMWORD PTR [r10]
 	vaesenclast ymm3, ymm3, ymm13
 	vaesenclast ymm4, ymm4, ymm13
@@ -1429,7 +1391,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 10
-	je 252f
+	je 233f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+160]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -1441,7 +1403,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 12
-	je 254f
+	je 234f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+192]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -1452,12 +1414,8 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm4, ymm4, ymm13
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
-	jmp 255f
-254:
-255:
-	jmp 253f
-252:
-253:
+234:
+233:
 	vbroadcasti128 ymm13, XMMWORD PTR [r10]
 	vaesenclast ymm3, ymm3, ymm13
 	vaesenclast ymm4, ymm4, ymm13
@@ -1467,8 +1425,8 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vmovdqu YMMWORD PTR [r11+416], ymm4
 	vmovdqu YMMWORD PTR [r11+448], ymm5
 	vmovdqu YMMWORD PTR [r11+480], ymm6
-	jmp 247f
-246:
+	jmp 230f
+229:
 	mov r10, rsi
 	add r10, r10
 	add r10, r10
@@ -1534,7 +1492,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 10
-	je 256f
+	je 235f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+160]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -1546,7 +1504,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
 	cmp rsi, 12
-	je 258f
+	je 236f
 	vbroadcasti128 ymm13, XMMWORD PTR [rdi+192]
 	vaesenc ymm3, ymm3, ymm13
 	vaesenc ymm4, ymm4, ymm13
@@ -1557,12 +1515,8 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vaesenc ymm4, ymm4, ymm13
 	vaesenc ymm5, ymm5, ymm13
 	vaesenc ymm6, ymm6, ymm13
-	jmp 259f
-258:
-259:
-	jmp 257f
-256:
-257:
+236:
+235:
 	vbroadcasti128 ymm13, XMMWORD PTR [r10]
 	vaesenclast ymm3, ymm3, ymm13
 	vaesenclast ymm4, ymm4, ymm13
@@ -1572,14 +1526,14 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vmovdqu YMMWORD PTR [r11+288], ymm4
 	vmovdqu YMMWORD PTR [r11+320], ymm5
 	vmovdqu YMMWORD PTR [r11+352], ymm6
-247:
+230:
 	sub r11, 512
 	xor r10d, r10d
 	vpxor xmm8, xmm8, xmm8
 	vpxor xmm9, xmm9, xmm9
 	vpxor xmm10, xmm10, xmm10
 	test r9, 1
-	je 260f
+	je 237f
 	add rax, 32
 	vmovdqu xmm13, XMMWORD PTR [r8+r10*1]
 	vmovdqu xmm12, XMMWORD PTR [r11+r10*1+768]
@@ -1601,12 +1555,12 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	add r10, 16
 	sub r9, 1
 	cmp r9, 16
-	jmp 261f
-260:
+	jmp 238f
+237:
 	cmp r9, 16
-261:
-	je 262f
-264:
+238:
+	je 239f
+240:
 	vmovdqu ymm13, YMMWORD PTR [r8+r10*1]
 	vmovdqu ymm12, YMMWORD PTR [r11+r10*1+768]
 	vpxor ymm13, ymm13, ymm12
@@ -1627,16 +1581,14 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	add r10, 32
 	sub r9, 2
 	cmp r9, 16
-	jne 264b
+	jne 240b
 	vextracti128 xmm11, ymm8, 1
 	vpxor xmm8, xmm8, xmm11
 	vextracti128 xmm11, ymm9, 1
 	vpxor xmm9, xmm9, xmm11
 	vextracti128 xmm11, ymm10, 1
 	vpxor xmm10, xmm10, xmm11
-	jmp 263f
-262:
-263:
+239:
 	vpclmulqdq xmm11, xmm8, xmm1, 16
 	vpshufd xmm8, xmm8, 78
 	vpxor xmm9, xmm9, xmm8
@@ -1652,14 +1604,12 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vmovdqu YMMWORD PTR [r11+320], ymm12
 	vmovdqu YMMWORD PTR [r11+352], ymm12
 	cmp r10, 129
-	jb 265f
+	jb 241f
 	vmovdqu YMMWORD PTR [r11+384], ymm12
 	vmovdqu YMMWORD PTR [r11+416], ymm12
 	vmovdqu YMMWORD PTR [r11+448], ymm12
 	vmovdqu YMMWORD PTR [r11+480], ymm12
-	jmp 266f
-265:
-266:
+241:
 	vpshufb xmm2, xmm2, xmm0
 	vmovdqu XMMWORD PTR [rcx], xmm2
 	vzeroupper
@@ -1677,7 +1627,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	mov r11, QWORD PTR [rsp+8]
 	mov rcx, QWORD PTR [r11+40]
 	test rcx, rcx
-	je 267f
+	je 242f
 	mov r11, QWORD PTR [rsp+8]
 	mov rdi, QWORD PTR [r11]
 	mov rsi, QWORD PTR [r11+8]
@@ -1697,9 +1647,7 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	mov r8, r11
 	add r8, 64
 	call {vg_ghash_vpclmul}
-	jmp 268f
-267:
-268:
+242:
 21:
 	ret
 	.p2align 6

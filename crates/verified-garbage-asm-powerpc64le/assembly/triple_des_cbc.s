@@ -24,7 +24,7 @@ vg_triple_des_cbc_encrypt_chained:
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
 	beq %cr0, 20f
-22:
+21:
 	lwz %r8, 0(%r31)
 	lwz %r9, 552(%r5)
 	xor %r8, %r8, %r9
@@ -46,10 +46,8 @@ vg_triple_des_cbc_encrypt_chained:
 	addi %r31, %r31, 8
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	or %r31, %r29, %r29
 	lwz %r8, 552(%r5)
 	stw %r8, 0(%r31)
@@ -142,7 +140,7 @@ vg_triple_des_cbc_decrypt_chained:
 	rldicl %r8, %r30, 58, 6
 	cmpldi %cr0, %r8, 0
 	beq %cr0, 20f
-22:
+21:
 	lwz %r8, 0(%r31)
 	stw %r8, 1024(%r5)
 	lwz %r8, 4(%r31)
@@ -1432,14 +1430,12 @@ vg_triple_des_cbc_decrypt_chained:
 	addi %r30, %r30, -64
 	rldicl %r8, %r30, 58, 6
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	rldicl %r8, %r30, 59, 5
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 23f
-25:
+	beq %cr0, 22f
+23:
 	lwz %r8, 0(%r31)
 	stw %r8, 1024(%r5)
 	lwz %r8, 4(%r31)
@@ -2089,14 +2085,12 @@ vg_triple_des_cbc_decrypt_chained:
 	addi %r30, %r30, -32
 	rldicl %r8, %r30, 59, 5
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 25b
-	b 24f
-23:
-24:
+	bne %cr0, 23b
+22:
 	rldicl %r8, %r30, 60, 4
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 26f
-28:
+	beq %cr0, 24f
+25:
 	lwz %r8, 0(%r31)
 	stw %r8, 1024(%r5)
 	lwz %r8, 4(%r31)
@@ -2426,14 +2420,12 @@ vg_triple_des_cbc_decrypt_chained:
 	addi %r30, %r30, -16
 	rldicl %r8, %r30, 60, 4
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 28b
-	b 27f
-26:
-27:
+	bne %cr0, 25b
+24:
 	rldicl %r8, %r30, 61, 3
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 29f
-211:
+	beq %cr0, 26f
+27:
 	lwz %r8, 0(%r31)
 	stw %r8, 1024(%r5)
 	lwz %r8, 4(%r31)
@@ -2603,14 +2595,12 @@ vg_triple_des_cbc_decrypt_chained:
 	addi %r30, %r30, -8
 	rldicl %r8, %r30, 61, 3
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 211b
-	b 210f
-29:
-210:
+	bne %cr0, 27b
+26:
 	rldicl %r8, %r30, 62, 2
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 212f
-214:
+	beq %cr0, 28f
+29:
 	lwz %r8, 0(%r31)
 	stw %r8, 1024(%r5)
 	lwz %r8, 4(%r31)
@@ -2700,13 +2690,11 @@ vg_triple_des_cbc_decrypt_chained:
 	addi %r30, %r30, -4
 	rldicl %r8, %r30, 62, 2
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 214b
-	b 213f
-212:
-213:
+	bne %cr0, 29b
+28:
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 215f
-217:
+	beq %cr0, 210f
+211:
 	lwz %r8, 0(%r31)
 	stw %r8, 1024(%r5)
 	lwz %r8, 4(%r31)
@@ -2732,10 +2720,8 @@ vg_triple_des_cbc_decrypt_chained:
 	addi %r31, %r31, 8
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 217b
-	b 216f
-215:
-216:
+	bne %cr0, 211b
+210:
 	or %r31, %r29, %r29
 	lwz %r8, 1568(%r5)
 	stw %r8, 0(%r31)

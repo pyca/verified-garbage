@@ -25,7 +25,7 @@ vg_sha256_compress:
 	ldr r9, [r0, #20]
 	ldr r10, [r0, #24]
 	ldr r11, [r0, #28]
-22:
+21:
 	str r1, [r3, #104]
 	eor lr, r5, r6
 	ldr r2, [r1, #0]
@@ -1993,10 +1993,8 @@ vg_sha256_compress:
 	ldr r2, [r3, #108]
 	subs r2, r2, #1
 	str r2, [r3, #108]
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	ldr r4, [r3, #68]
 	ldr r5, [r3, #72]
 	ldr r6, [r3, #76]

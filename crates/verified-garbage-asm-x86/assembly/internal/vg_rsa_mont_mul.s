@@ -139,13 +139,11 @@ vg_rsa_mont_mul:
 	add esi, 16
 	add edi, 16
 	sub ebp, 16
-	jmp 28f
 27:
-28:
 	cmp ebp, 8
-	jae 29f
-	jmp 210f
-29:
+	jae 28f
+	jmp 29f
+28:
 	movq xmm5, QWORD PTR [esi]
 	movq xmm3, QWORD PTR [edi]
 	punpckldq xmm5, xmm5
@@ -157,11 +155,11 @@ vg_rsa_mont_mul:
 	add esi, 8
 	add edi, 8
 	sub ebp, 8
-210:
+29:
 	cmp ebp, 4
-	jae 211f
-	jmp 212f
-211:
+	jae 210f
+	jmp 211f
+210:
 	mov eax, DWORD PTR [esi]
 	movd xmm7, eax
 	mov eax, DWORD PTR [edi]
@@ -170,14 +168,12 @@ vg_rsa_mont_mul:
 	paddq xmm0, xmm7
 	psrlq xmm7, 32
 	paddq xmm1, xmm7
-212:
+211:
 	mov ebp, ecx
 	sub ebp, 8
-	jae 213f
+	jae 212f
 	mov ebp, 0
-	jmp 214f
-213:
-214:
+212:
 	mov esi, DWORD PTR [esp+28]
 	add esi, 32
 	mov eax, DWORD PTR [esp+36]
@@ -186,10 +182,10 @@ vg_rsa_mont_mul:
 	mov edi, DWORD PTR [esp+20]
 	add edi, 12
 	cmp ebp, 32
-	jae 215f
-	jmp 216f
+	jae 213f
+	jmp 214f
+213:
 215:
-217:
 	movdqu xmm2, XMMWORD PTR [esi]
 	movdqu xmm3, XMMWORD PTR [edi]
 	pshufd xmm4, xmm2, 49
@@ -218,10 +214,10 @@ vg_rsa_mont_mul:
 	add edi, 32
 	sub ebp, 32
 	cmp ebp, 32
-	jae 217b
-216:
+	jae 215b
+214:
 	cmp ebp, 16
-	jb 218f
+	jb 216f
 	movdqu xmm2, XMMWORD PTR [esi]
 	movdqu xmm3, XMMWORD PTR [edi]
 	pshufd xmm4, xmm2, 49
@@ -237,13 +233,11 @@ vg_rsa_mont_mul:
 	add esi, 16
 	add edi, 16
 	sub ebp, 16
-	jmp 219f
-218:
-219:
+216:
 	cmp ebp, 8
-	jae 220f
-	jmp 221f
-220:
+	jae 217f
+	jmp 218f
+217:
 	movq xmm5, QWORD PTR [esi]
 	movq xmm3, QWORD PTR [edi]
 	punpckldq xmm5, xmm5
@@ -255,11 +249,11 @@ vg_rsa_mont_mul:
 	add esi, 8
 	add edi, 8
 	sub ebp, 8
-221:
+218:
 	cmp ebp, 4
-	jae 222f
-	jmp 223f
-222:
+	jae 219f
+	jmp 220f
+219:
 	mov eax, DWORD PTR [esi]
 	movd xmm7, eax
 	mov eax, DWORD PTR [edi]
@@ -268,18 +262,18 @@ vg_rsa_mont_mul:
 	paddq xmm0, xmm7
 	psrlq xmm7, 32
 	paddq xmm1, xmm7
-223:
+220:
 	mov eax, DWORD PTR [esp+36]
 	cmp eax, 12
 	mov eax, DWORD PTR [esp+20]
-	jae 224f
+	jae 221f
 	mov eax, DWORD PTR [eax+4]
 	movd xmm4, eax
-	jmp 225f
-224:
+	jmp 222f
+221:
 	movq xmm4, QWORD PTR [eax+4]
 	punpckldq xmm4, xmm4
-225:
+222:
 	movdqa xmm2, xmm6
 	pmuludq xmm2, xmm4
 	paddq xmm0, xmm2
@@ -331,7 +325,7 @@ vg_rsa_mont_mul:
 	mov eax, DWORD PTR [esp+36]
 	cmp ecx, eax
 	jne 23b
-226:
+223:
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	mov eax, DWORD PTR [esp+36]
@@ -348,10 +342,10 @@ vg_rsa_mont_mul:
 	add edi, 4
 	sub edi, eax
 	cmp ebp, 32
-	jae 227f
-	jmp 228f
-227:
-229:
+	jae 224f
+	jmp 225f
+224:
+226:
 	movdqu xmm2, XMMWORD PTR [esi]
 	movdqu xmm3, XMMWORD PTR [edi]
 	pshufd xmm4, xmm2, 49
@@ -380,10 +374,10 @@ vg_rsa_mont_mul:
 	add edi, 32
 	sub ebp, 32
 	cmp ebp, 32
-	jae 229b
-228:
+	jae 226b
+225:
 	cmp ebp, 16
-	jb 230f
+	jb 227f
 	movdqu xmm2, XMMWORD PTR [esi]
 	movdqu xmm3, XMMWORD PTR [edi]
 	pshufd xmm4, xmm2, 49
@@ -399,13 +393,11 @@ vg_rsa_mont_mul:
 	add esi, 16
 	add edi, 16
 	sub ebp, 16
-	jmp 231f
-230:
-231:
+227:
 	cmp ebp, 8
-	jae 232f
-	jmp 233f
-232:
+	jae 228f
+	jmp 229f
+228:
 	movq xmm5, QWORD PTR [esi]
 	movq xmm3, QWORD PTR [edi]
 	punpckldq xmm5, xmm5
@@ -417,11 +409,11 @@ vg_rsa_mont_mul:
 	add esi, 8
 	add edi, 8
 	sub ebp, 8
-233:
+229:
 	cmp ebp, 4
-	jae 234f
-	jmp 235f
-234:
+	jae 230f
+	jmp 231f
+230:
 	mov eax, DWORD PTR [esi]
 	movd xmm7, eax
 	mov eax, DWORD PTR [edi]
@@ -430,7 +422,7 @@ vg_rsa_mont_mul:
 	paddq xmm0, xmm7
 	psrlq xmm7, 32
 	paddq xmm1, xmm7
-235:
+231:
 	mov eax, DWORD PTR [esp+36]
 	mov ebp, eax
 	add ebp, eax
@@ -444,10 +436,10 @@ vg_rsa_mont_mul:
 	add edi, 4
 	sub edi, eax
 	cmp ebp, 32
-	jae 236f
-	jmp 237f
-236:
-238:
+	jae 232f
+	jmp 233f
+232:
+234:
 	movdqu xmm2, XMMWORD PTR [esi]
 	movdqu xmm3, XMMWORD PTR [edi]
 	pshufd xmm4, xmm2, 49
@@ -476,10 +468,10 @@ vg_rsa_mont_mul:
 	add edi, 32
 	sub ebp, 32
 	cmp ebp, 32
-	jae 238b
-237:
+	jae 234b
+233:
 	cmp ebp, 16
-	jb 239f
+	jb 235f
 	movdqu xmm2, XMMWORD PTR [esi]
 	movdqu xmm3, XMMWORD PTR [edi]
 	pshufd xmm4, xmm2, 49
@@ -495,13 +487,11 @@ vg_rsa_mont_mul:
 	add esi, 16
 	add edi, 16
 	sub ebp, 16
-	jmp 240f
-239:
-240:
+235:
 	cmp ebp, 8
-	jae 241f
-	jmp 242f
-241:
+	jae 236f
+	jmp 237f
+236:
 	movq xmm5, QWORD PTR [esi]
 	movq xmm3, QWORD PTR [edi]
 	punpckldq xmm5, xmm5
@@ -513,11 +503,11 @@ vg_rsa_mont_mul:
 	add esi, 8
 	add edi, 8
 	sub ebp, 8
-242:
+237:
 	cmp ebp, 4
-	jae 243f
-	jmp 244f
-243:
+	jae 238f
+	jmp 239f
+238:
 	mov eax, DWORD PTR [esi]
 	movd xmm7, eax
 	mov eax, DWORD PTR [edi]
@@ -526,7 +516,7 @@ vg_rsa_mont_mul:
 	paddq xmm0, xmm7
 	psrlq xmm7, 32
 	paddq xmm1, xmm7
-244:
+239:
 	movdqa xmm2, xmm0
 	psrldq xmm2, 8
 	paddq xmm0, xmm2
@@ -554,10 +544,10 @@ vg_rsa_mont_mul:
 	mov eax, DWORD PTR [esp+36]
 	add eax, eax
 	cmp ecx, eax
-	jne 226b
+	jne 223b
 	jmp 22f
 21:
-245:
+240:
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	mov ebx, ecx
@@ -577,10 +567,10 @@ vg_rsa_mont_mul:
 	add edi, 4
 	sub edi, ebx
 	cmp ebp, 32
-	jae 246f
-	jmp 247f
-246:
-248:
+	jae 241f
+	jmp 242f
+241:
+243:
 	movdqu xmm2, XMMWORD PTR [esi]
 	movdqu xmm3, XMMWORD PTR [edi]
 	pshufd xmm4, xmm2, 49
@@ -609,10 +599,10 @@ vg_rsa_mont_mul:
 	add edi, 32
 	sub ebp, 32
 	cmp ebp, 32
-	jae 248b
-247:
+	jae 243b
+242:
 	cmp ebp, 16
-	jb 249f
+	jb 244f
 	movdqu xmm2, XMMWORD PTR [esi]
 	movdqu xmm3, XMMWORD PTR [edi]
 	pshufd xmm4, xmm2, 49
@@ -628,13 +618,11 @@ vg_rsa_mont_mul:
 	add esi, 16
 	add edi, 16
 	sub ebp, 16
-	jmp 250f
-249:
-250:
+244:
 	cmp ebp, 8
-	jae 251f
-	jmp 252f
-251:
+	jae 245f
+	jmp 246f
+245:
 	movq xmm5, QWORD PTR [esi]
 	movq xmm3, QWORD PTR [edi]
 	punpckldq xmm5, xmm5
@@ -646,11 +634,11 @@ vg_rsa_mont_mul:
 	add esi, 8
 	add edi, 8
 	sub ebp, 8
-252:
+246:
 	cmp ebp, 4
-	jae 253f
-	jmp 254f
-253:
+	jae 247f
+	jmp 248f
+247:
 	mov eax, DWORD PTR [esi]
 	movd xmm7, eax
 	mov eax, DWORD PTR [edi]
@@ -659,15 +647,15 @@ vg_rsa_mont_mul:
 	paddq xmm0, xmm7
 	psrlq xmm7, 32
 	paddq xmm1, xmm7
-254:
+248:
 	paddq xmm0, xmm0
 	paddq xmm1, xmm1
 	mov eax, ebx
 	add eax, eax
 	cmp eax, ecx
-	je 255f
-	jmp 256f
-255:
+	je 249f
+	jmp 250f
+249:
 	mov esi, DWORD PTR [esp+12]
 	add esi, ebx
 	mov eax, DWORD PTR [esi]
@@ -676,14 +664,12 @@ vg_rsa_mont_mul:
 	paddq xmm0, xmm2
 	psrlq xmm2, 32
 	paddq xmm1, xmm2
-256:
+250:
 	mov ebp, ecx
 	sub ebp, 8
-	jae 257f
+	jae 251f
 	mov ebp, 0
-	jmp 258f
-257:
-258:
+251:
 	mov esi, DWORD PTR [esp+28]
 	add esi, 32
 	mov eax, DWORD PTR [esp+36]
@@ -692,10 +678,10 @@ vg_rsa_mont_mul:
 	mov edi, DWORD PTR [esp+20]
 	add edi, 12
 	cmp ebp, 32
-	jae 259f
-	jmp 260f
-259:
-261:
+	jae 252f
+	jmp 253f
+252:
+254:
 	movdqu xmm2, XMMWORD PTR [esi]
 	movdqu xmm3, XMMWORD PTR [edi]
 	pshufd xmm4, xmm2, 49
@@ -724,10 +710,10 @@ vg_rsa_mont_mul:
 	add edi, 32
 	sub ebp, 32
 	cmp ebp, 32
-	jae 261b
-260:
+	jae 254b
+253:
 	cmp ebp, 16
-	jb 262f
+	jb 255f
 	movdqu xmm2, XMMWORD PTR [esi]
 	movdqu xmm3, XMMWORD PTR [edi]
 	pshufd xmm4, xmm2, 49
@@ -743,13 +729,11 @@ vg_rsa_mont_mul:
 	add esi, 16
 	add edi, 16
 	sub ebp, 16
-	jmp 263f
-262:
-263:
+255:
 	cmp ebp, 8
-	jae 264f
-	jmp 265f
-264:
+	jae 256f
+	jmp 257f
+256:
 	movq xmm5, QWORD PTR [esi]
 	movq xmm3, QWORD PTR [edi]
 	punpckldq xmm5, xmm5
@@ -761,11 +745,11 @@ vg_rsa_mont_mul:
 	add esi, 8
 	add edi, 8
 	sub ebp, 8
-265:
+257:
 	cmp ebp, 4
-	jae 266f
-	jmp 267f
-266:
+	jae 258f
+	jmp 259f
+258:
 	mov eax, DWORD PTR [esi]
 	movd xmm7, eax
 	mov eax, DWORD PTR [edi]
@@ -774,18 +758,18 @@ vg_rsa_mont_mul:
 	paddq xmm0, xmm7
 	psrlq xmm7, 32
 	paddq xmm1, xmm7
-267:
+259:
 	mov eax, DWORD PTR [esp+36]
 	cmp eax, 12
 	mov eax, DWORD PTR [esp+20]
-	jae 268f
+	jae 260f
 	mov eax, DWORD PTR [eax+4]
 	movd xmm4, eax
-	jmp 269f
-268:
+	jmp 261f
+260:
 	movq xmm4, QWORD PTR [eax+4]
 	punpckldq xmm4, xmm4
-269:
+261:
 	movdqa xmm2, xmm6
 	pmuludq xmm2, xmm4
 	paddq xmm0, xmm2
@@ -836,8 +820,8 @@ vg_rsa_mont_mul:
 	add ecx, 4
 	mov eax, DWORD PTR [esp+36]
 	cmp ecx, eax
-	jne 245b
-270:
+	jne 240b
+262:
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	mov ebx, ecx
@@ -861,10 +845,10 @@ vg_rsa_mont_mul:
 	add edi, 4
 	sub edi, ebx
 	cmp ebp, 32
-	jae 271f
-	jmp 272f
-271:
-273:
+	jae 263f
+	jmp 264f
+263:
+265:
 	movdqu xmm2, XMMWORD PTR [esi]
 	movdqu xmm3, XMMWORD PTR [edi]
 	pshufd xmm4, xmm2, 49
@@ -893,10 +877,10 @@ vg_rsa_mont_mul:
 	add edi, 32
 	sub ebp, 32
 	cmp ebp, 32
-	jae 273b
-272:
+	jae 265b
+264:
 	cmp ebp, 16
-	jb 274f
+	jb 266f
 	movdqu xmm2, XMMWORD PTR [esi]
 	movdqu xmm3, XMMWORD PTR [edi]
 	pshufd xmm4, xmm2, 49
@@ -912,13 +896,11 @@ vg_rsa_mont_mul:
 	add esi, 16
 	add edi, 16
 	sub ebp, 16
-	jmp 275f
-274:
-275:
+266:
 	cmp ebp, 8
-	jae 276f
-	jmp 277f
-276:
+	jae 267f
+	jmp 268f
+267:
 	movq xmm5, QWORD PTR [esi]
 	movq xmm3, QWORD PTR [edi]
 	punpckldq xmm5, xmm5
@@ -930,11 +912,11 @@ vg_rsa_mont_mul:
 	add esi, 8
 	add edi, 8
 	sub ebp, 8
-277:
+268:
 	cmp ebp, 4
-	jae 278f
-	jmp 279f
-278:
+	jae 269f
+	jmp 270f
+269:
 	mov eax, DWORD PTR [esi]
 	movd xmm7, eax
 	mov eax, DWORD PTR [edi]
@@ -943,15 +925,15 @@ vg_rsa_mont_mul:
 	paddq xmm0, xmm7
 	psrlq xmm7, 32
 	paddq xmm1, xmm7
-279:
+270:
 	paddq xmm0, xmm0
 	paddq xmm1, xmm1
 	mov eax, ebx
 	add eax, eax
 	cmp eax, ecx
-	je 280f
-	jmp 281f
-280:
+	je 271f
+	jmp 272f
+271:
 	mov esi, DWORD PTR [esp+12]
 	add esi, ebx
 	mov eax, DWORD PTR [esi]
@@ -960,7 +942,7 @@ vg_rsa_mont_mul:
 	paddq xmm0, xmm2
 	psrlq xmm2, 32
 	paddq xmm1, xmm2
-281:
+272:
 	mov eax, DWORD PTR [esp+36]
 	mov ebp, eax
 	add ebp, eax
@@ -974,10 +956,10 @@ vg_rsa_mont_mul:
 	add edi, 4
 	sub edi, eax
 	cmp ebp, 32
-	jae 282f
-	jmp 283f
-282:
-284:
+	jae 273f
+	jmp 274f
+273:
+275:
 	movdqu xmm2, XMMWORD PTR [esi]
 	movdqu xmm3, XMMWORD PTR [edi]
 	pshufd xmm4, xmm2, 49
@@ -1006,10 +988,10 @@ vg_rsa_mont_mul:
 	add edi, 32
 	sub ebp, 32
 	cmp ebp, 32
-	jae 284b
-283:
+	jae 275b
+274:
 	cmp ebp, 16
-	jb 285f
+	jb 276f
 	movdqu xmm2, XMMWORD PTR [esi]
 	movdqu xmm3, XMMWORD PTR [edi]
 	pshufd xmm4, xmm2, 49
@@ -1025,13 +1007,11 @@ vg_rsa_mont_mul:
 	add esi, 16
 	add edi, 16
 	sub ebp, 16
-	jmp 286f
-285:
-286:
+276:
 	cmp ebp, 8
-	jae 287f
-	jmp 288f
-287:
+	jae 277f
+	jmp 278f
+277:
 	movq xmm5, QWORD PTR [esi]
 	movq xmm3, QWORD PTR [edi]
 	punpckldq xmm5, xmm5
@@ -1043,11 +1023,11 @@ vg_rsa_mont_mul:
 	add esi, 8
 	add edi, 8
 	sub ebp, 8
-288:
+278:
 	cmp ebp, 4
-	jae 289f
-	jmp 290f
-289:
+	jae 279f
+	jmp 280f
+279:
 	mov eax, DWORD PTR [esi]
 	movd xmm7, eax
 	mov eax, DWORD PTR [edi]
@@ -1056,7 +1036,7 @@ vg_rsa_mont_mul:
 	paddq xmm0, xmm7
 	psrlq xmm7, 32
 	paddq xmm1, xmm7
-290:
+280:
 	movdqa xmm2, xmm0
 	psrldq xmm2, 8
 	paddq xmm0, xmm2
@@ -1084,7 +1064,7 @@ vg_rsa_mont_mul:
 	mov eax, DWORD PTR [esp+36]
 	add eax, eax
 	cmp ecx, eax
-	jne 270b
+	jne 262b
 22:
 	lfence
 	ldmxcsr DWORD PTR [esp+4]
@@ -1097,7 +1077,7 @@ vg_rsa_mont_mul:
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+24]
 	mov ecx, 0
-291:
+281:
 	sub ebp, 4
 	mov eax, DWORD PTR [ebp]
 	mov edx, 0
@@ -1108,7 +1088,7 @@ vg_rsa_mont_mul:
 	add esi, 4
 	add ebx, 4
 	sub edi, 4
-	jne 291b
+	jne 281b
 	mov eax, DWORD PTR [esp+16]
 	mov eax, DWORD PTR [eax+16]
 	mov edx, 0
@@ -1124,7 +1104,7 @@ vg_rsa_mont_mul:
 	mov ebx, ebp
 	mov esi, DWORD PTR [esp+12]
 	mov edi, DWORD PTR [esp+24]
-292:
+282:
 	sub ebp, 4
 	mov eax, DWORD PTR [ebp]
 	mov edx, DWORD PTR [ebx]
@@ -1135,7 +1115,7 @@ vg_rsa_mont_mul:
 	add ebx, 4
 	add esi, 4
 	sub edi, 4
-	jne 292b
+	jne 282b
 	pop eax
 	pop eax
 	pop eax

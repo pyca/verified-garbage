@@ -24,17 +24,15 @@ mov r4, #0
 mov r5, #0
 cmp r3, #0
 beq 20f
-22:
+21:
 ldrb r12, [r2, #0]
 orr r5, r5, r4, lsr #24
 lsl r4, r4, #8
 add r4, r4, r12
 add r2, r2, #1
 subs r3, r3, #1
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 cmp r1, #512
 mov r3, #0
 adc r3, r3, #0

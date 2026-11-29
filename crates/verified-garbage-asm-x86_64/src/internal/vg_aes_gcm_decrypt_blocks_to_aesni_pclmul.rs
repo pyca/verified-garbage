@@ -17,9 +17,7 @@ je 20f
 call {vg_ghash_pclmul}
 .base64 "TItcJBhJiztJi3MISYtTEEmLSyBNi0MoTYnZSYPBQE2LWzA="
 call {vg_aes_ctr32_to_aesni}
-jmp 21f
 20:
-21:
 .base64 "ww=="
 .p2align 6"#,
         vg_ghash_pclmul = sym crate::aes_gcm_siv::vg_ghash_pclmul::vg_ghash_pclmul,

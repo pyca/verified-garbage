@@ -105,14 +105,12 @@ bne %cr0, 24b
 25:
 .base64 "IAOD6IADg/goA4PoiAOD+DADg+iQA4P4OAOD6JgDg/giAOR7//+EOHgj/38AAB8o"
 beq %cr0, 26f
-28:
+27:
 .base64 "gAOAOIADoDiAA8A4"
 bl {vg_p224_mul_mod_p}
 .base64 "////OwAAHyg="
-bne %cr0, 28b
-b 27f
+bne %cr0, 27b
 26:
-27:
 .base64 "4ASAOIADoDjgAMA4"
 bl {vg_p224_sub_mod_p}
 .base64 "4ASj6OgEg+h4I6V88ASD6HgjpXz4BIPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfAAAgDhQIKV8//+lOHgrqnxAA4Po4ACj6HgipXw4UKV8eCqEfKADg/hIA4Po6ACj6HgipXw4UKV8eCqEfKgDg/hQA4Po8ACj6HgipXw4UKV8eCqEfLADg/hYA4Po+ACj6HgipXw4UKV8eCqEfLgDg/jgA4A44AOgOKADwDg="

@@ -19,28 +19,28 @@ vg_sha512_update_scratch:
 	and %r30, %r4, %r8
 	cmpldi %cr0, %r29, 0
 	beq %cr0, 20f
-22:
+21:
 	li %r9, 0
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 23f
+	beq %cr0, 22f
 	li %r10, 128
 	subf %r10, %r30, %r10
 	rldicl %r8, %r29, 57, 7
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 25f
-	b 26f
-25:
+	beq %cr0, 24f
+	b 25f
+24:
 	add %r8, %r29, %r30
 	rldicl %r8, %r8, 57, 7
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 27f
-	b 28f
-27:
-	addi %r10, %r29, 0
-28:
+	beq %cr0, 26f
+	b 27f
 26:
+	addi %r10, %r29, 0
+27:
+25:
 	subf %r29, %r10, %r29
-29:
+28:
 	lbz %r8, 0(%r28)
 	add %r11, %r26, %r30
 	stb %r8, 64(%r11)
@@ -48,45 +48,45 @@ vg_sha512_update_scratch:
 	addi %r30, %r30, 1
 	addi %r10, %r10, -1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 29b
+	bne %cr0, 28b
 	addi %r8, %r30, -128
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 210f
-	b 211f
-210:
+	beq %cr0, 29f
+	b 210f
+29:
 	addi %r4, %r26, 64
 	li %r30, 0
 	li %r9, 1
-211:
-	b 24f
-23:
+210:
+	b 23f
+22:
 	rldicl %r8, %r29, 57, 7
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 212f
+	beq %cr0, 211f
 	addi %r4, %r28, 0
 	addi %r28, %r28, 128
 	addi %r29, %r29, -128
 	li %r9, 1
-	b 213f
-212:
+	b 212f
+211:
 	li %r10, 128
 	subf %r10, %r30, %r10
 	rldicl %r8, %r29, 57, 7
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 214f
-	b 215f
-214:
+	beq %cr0, 213f
+	b 214f
+213:
 	add %r8, %r29, %r30
 	rldicl %r8, %r8, 57, 7
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 216f
-	b 217f
-216:
-	addi %r10, %r29, 0
-217:
+	beq %cr0, 215f
+	b 216f
 215:
+	addi %r10, %r29, 0
+216:
+214:
 	subf %r29, %r10, %r29
-218:
+217:
 	lbz %r8, 0(%r28)
 	add %r11, %r26, %r30
 	stb %r8, 64(%r11)
@@ -94,20 +94,20 @@ vg_sha512_update_scratch:
 	addi %r30, %r30, 1
 	addi %r10, %r10, -1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 218b
+	bne %cr0, 217b
 	addi %r8, %r30, -128
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 219f
-	b 220f
-219:
+	beq %cr0, 218f
+	b 219f
+218:
 	addi %r4, %r26, 64
 	li %r30, 0
 	li %r9, 1
-220:
-213:
-24:
+219:
+212:
+23:
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 221f
+	beq %cr0, 220f
 	addi %r3, %r26, 0
 	li %r5, 1
 	addi %r6, %r27, 0
@@ -125,8 +125,8 @@ vg_sha512_update_scratch:
 	std %r17, 152(%r6)
 	std %r19, 160(%r6)
 	cmpldi %cr0, %r5, 0
-	beq %cr0, 223f
-225:
+	beq %cr0, 221f
+222:
 	ld %r17, 0(%r3)
 	mtvsrd 36, %r17
 	ld %r17, 8(%r3)
@@ -456,7 +456,7 @@ vg_sha512_update_scratch:
 	vaddudm %v14, %v14, %v12
 	vaddudm %v4, %v15, %v14
 	li %r14, 4
-226:
+223:
 	vshasigmad %v12, %v19, 0, 10
 	vsldoi %v13, %v0, %v1, 8
 	vshasigmad %v13, %v13, 0, 0
@@ -755,7 +755,7 @@ vg_sha512_update_scratch:
 	vaddudm %v4, %v15, %v14
 	addi %r14, %r14, -1
 	cmpldi %cr0, %r14, 0
-	bne %cr0, 226b
+	bne %cr0, 223b
 	mfvsrd %r7, 36
 	mfvsrd %r8, 37
 	mfvsrd %r9, 38
@@ -791,24 +791,18 @@ vg_sha512_update_scratch:
 	addi %r4, %r4, 128
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 225b
-	b 224f
-223:
-224:
+	bne %cr0, 222b
+221:
 	ld %r14, 128(%r6)
 	ld %r15, 136(%r6)
 	ld %r16, 144(%r6)
 	ld %r17, 152(%r6)
 	ld %r19, 160(%r6)
 	ld %r18, 8(%r6)
-	b 222f
-221:
-222:
+220:
 	cmpldi %cr0, %r29, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r26, 176(%r27)
 	ld %r28, 192(%r27)
 	ld %r29, 200(%r27)

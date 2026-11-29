@@ -14,26 +14,24 @@ pub(crate) unsafe extern "C" fn vg_cmac_aes_update_aesni() {
         r#".base64 "i0QkGImYEAgAAImwFAgAAIm4GAgAAImoHAgAAIt0JBCLRCQUhcA="
 je 20f
 .base64 "i0QkBItMJAiLdCQQi2wkFItUJAzzD28C"
-22:
-.base64 "8w9vDmYP78HzD28wZg/vxvMPb3AQZg843MbzD29wIGYPONzG8w9vcDBmDzjcxvMPb3BAZg843MbzD29wUGYPONzG8w9vcGBmDzjcxvMPb3BwZg843MbzD2+wgAAAAGYPONzG8w9vsJAAAABmDzjcxoP5Cg=="
-je 23f
-.base64 "8w9vsKAAAABmDzjcxvMPb7CwAAAAZg843MaD+Qw="
-je 25f
-.base64 "8w9vsMAAAABmDzjcxvMPb7DQAAAAZg843MbzD2+w4AAAAGYPON3G"
-jmp 26f
-25:
-.base64 "8w9vsMAAAABmDzjdxg=="
-26:
-jmp 24f
-23:
-.base64 "8w9vsKAAAABmDzjdxg=="
-24:
-.base64 "g8YQg+0B"
-jne 22b
-.base64 "i1QkDPMPfwI="
-jmp 21f
-20:
 21:
+.base64 "8w9vDmYP78HzD28wZg/vxvMPb3AQZg843MbzD29wIGYPONzG8w9vcDBmDzjcxvMPb3BAZg843MbzD29wUGYPONzG8w9vcGBmDzjcxvMPb3BwZg843MbzD2+wgAAAAGYPONzG8w9vsJAAAABmDzjcxoP5Cg=="
+je 22f
+.base64 "8w9vsKAAAABmDzjcxvMPb7CwAAAAZg843MaD+Qw="
+je 24f
+.base64 "8w9vsMAAAABmDzjcxvMPb7DQAAAAZg843MbzD2+w4AAAAGYPON3G"
+jmp 25f
+24:
+.base64 "8w9vsMAAAABmDzjdxg=="
+25:
+jmp 23f
+22:
+.base64 "8w9vsKAAAABmDzjdxg=="
+23:
+.base64 "g8YQg+0B"
+jne 21b
+.base64 "i1QkDPMPfwI="
+20:
 .base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAIuoHAgAAMM="
 .p2align 6"#,
     )

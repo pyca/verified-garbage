@@ -27,18 +27,18 @@ vg_camellia_ecb_keyed:
 21:
 	cmp r2, #0
 	beq 22f
-24:
+23:
 	lsr r10, r2, #3
 	cmp r10, #0
-	bne 25f
+	bne 24f
 	mov r3, r2
-	b 26f
-25:
+	b 25f
+24:
 	mov r3, #8
-26:
+25:
 	mov r0, r1
 	add r12, r8, #2528
-27:
+26:
 	ldr r10, [r0, #0]
 	str r10, [r12, #0]
 	ldr r10, [r0, #4]
@@ -50,7 +50,7 @@ vg_camellia_ecb_keyed:
 	add r0, r0, #16
 	add r12, r12, #16
 	subs r3, r3, #1
-	bne 27b
+	bne 26b
 	str r1, [r8, #2508]
 	str r2, [r8, #2512]
 	str lr, [r8, #2468]
@@ -60,15 +60,15 @@ vg_camellia_ecb_keyed:
 	ldr lr, [r8, #2468]
 	lsr r10, r2, #3
 	cmp r10, #0
-	bne 28f
+	bne 27f
 	mov r3, r2
-	b 29f
-28:
+	b 28f
+27:
 	mov r3, #8
-29:
+28:
 	add r0, r8, #2528
 	mov r12, r1
-210:
+29:
 	ldr r10, [r0, #0]
 	str r10, [r12, #0]
 	ldr r10, [r0, #4]
@@ -80,21 +80,19 @@ vg_camellia_ecb_keyed:
 	add r0, r0, #16
 	add r12, r12, #16
 	subs r3, r3, #1
-	bne 210b
+	bne 29b
 	lsr r10, r2, #3
 	cmp r10, #0
-	bne 211f
+	bne 210f
 	mov r3, r2
-	b 212f
-211:
+	b 211f
+210:
 	mov r3, #8
-212:
+211:
 	add r1, r1, #128
 	subs r2, r2, r3
-	bne 24b
-	b 23f
+	bne 23b
 22:
-23:
 	mov r12, r8
 	ldr r4, [r12, #2472]
 	ldr r5, [r12, #2476]

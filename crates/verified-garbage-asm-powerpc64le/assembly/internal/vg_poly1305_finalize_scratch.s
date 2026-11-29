@@ -85,12 +85,12 @@ vg_poly1305_finalize_scratch:
 	add %r12, %r3, %r5
 	li %r14, 16
 	subf %r14, %r5, %r14
-22:
+21:
 	stb %r15, 56(%r12)
 	addi %r12, %r12, 1
 	addi %r14, %r14, -1
 	cmpldi %cr0, %r14, 0
-	bne %cr0, 22b
+	bne %cr0, 21b
 	li %r15, 1
 	add %r12, %r3, %r5
 	stb %r15, 56(%r12)
@@ -202,9 +202,7 @@ vg_poly1305_finalize_scratch:
 	rldicl %r18, %r7, 38, 26
 	and %r7, %r7, %r20
 	add %r8, %r8, %r18
-	b 21f
 20:
-21:
 	rldicl %r18, %r8, 38, 26
 	and %r8, %r8, %r20
 	add %r9, %r9, %r18

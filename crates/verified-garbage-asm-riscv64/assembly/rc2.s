@@ -77,9 +77,7 @@ vg_rc2_cbc_init:
 	addi a0, zero, 0
 	ld ra, 512(s7)
 	ld s7, 520(s7)
-	j 27f
 26:
-27:
 	addi t5, sp, 0
 	addi t6, zero, 0
 	sd t6, 0(t5)

@@ -19,17 +19,15 @@ vg_cmac_aes_finalize:
 	or %r12, %r7, %r7
 	cmpldi %cr0, %r7, 0
 	beq %cr0, 22f
-24:
+23:
 	lbz %r9, 0(%r11)
 	stb %r9, 0(%r10)
 	addi %r11, %r11, 1
 	addi %r10, %r10, 1
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 24b
-	b 23f
+	bne %cr0, 23b
 22:
-23:
 	li %r9, 128
 	stb %r9, 0(%r10)
 	ld %r9, 0(%r8)

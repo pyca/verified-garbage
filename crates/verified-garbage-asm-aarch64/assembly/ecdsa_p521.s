@@ -90,16 +90,14 @@ vg_ecdsa_p521_verify:
 	add x13, x5, #66
 	sub x13, x13, x2
 	cbz x2, 22f
-24:
+23:
 	ldrb w9, [x1, #0]
 	strb w9, [x13, #0]
 	add x1, x1, #1
 	add x13, x13, #1
 	sub x2, x2, #1
-	cbnz x2, 24b
-	b 23f
+	cbnz x2, 23b
 22:
-23:
 	ldrb w9, [x5, #0]
 	ldrb w10, [x5, #1]
 	lsl x9, x9, #7
@@ -1429,7 +1427,7 @@ vg_ecdsa_p521_verify:
 	str x1, [x0, #3232]
 	movz x19, #72, lsl #0
 	movz x5, #1, lsl #0
-25:
+24:
 	sub x19, x19, #1
 	add x16, x0, x19
 	ldrb w1, [x16, #2296]
@@ -1458,7 +1456,7 @@ vg_ecdsa_p521_verify:
 	lsr x2, x1, #7
 	and x2, x2, x5
 	strb w2, [x17, #3311]
-	cbnz x19, 25b
+	cbnz x19, 24b
 	add x17, x8, #58
 	ldr x5, [x17, #0]
 	rev x5, x5
@@ -1804,17 +1802,17 @@ vg_ecdsa_p521_verify:
 	movz x23, #1, lsl #0
 	movz x19, #577, lsl #0
 	add x20, x0, #3304
-26:
+25:
 	and x1, x5, x23
-	cbnz x1, 27f
+	cbnz x1, 26f
 	movz x2, #0, lsl #0
-	b 28f
-27:
+	b 27f
+26:
 	and x2, x5, x15
 	and x3, x2, x21
 	lsl x3, x3, #1
 	sub x2, x2, x3
-28:
+27:
 	strb w2, [x20, #0]
 	add x20, x20, #1
 	lsr x3, x2, #63
@@ -1840,7 +1838,7 @@ vg_ecdsa_p521_verify:
 	extr x13, x14, x13, #1
 	lsr x14, x14, #1
 	sub x19, x19, #1
-	cbnz x19, 26b
+	cbnz x19, 25b
 	ldr x5, [x0, #2584]
 	ldr x6, [x0, #2592]
 	ldr x7, [x0, #2600]
@@ -1857,17 +1855,17 @@ vg_ecdsa_p521_verify:
 	movz x23, #1, lsl #0
 	movz x19, #577, lsl #0
 	add x20, x0, #4024
-29:
+28:
 	and x1, x5, x23
-	cbnz x1, 210f
+	cbnz x1, 29f
 	movz x2, #0, lsl #0
-	b 211f
-210:
+	b 210f
+29:
 	and x2, x5, x15
 	and x3, x2, x21
 	lsl x3, x3, #1
 	sub x2, x2, x3
-211:
+210:
 	strb w2, [x20, #0]
 	add x20, x20, #1
 	lsr x3, x2, #63
@@ -1893,7 +1891,7 @@ vg_ecdsa_p521_verify:
 	extr x13, x14, x13, #1
 	lsr x14, x14, #1
 	sub x19, x19, #1
-	cbnz x19, 29b
+	cbnz x19, 28b
 	ldr x1, [x0, #2800]
 	str x1, [x0, #1072]
 	ldr x1, [x0, #2808]
@@ -2761,7 +2759,7 @@ vg_ecdsa_p521_verify:
 	str x14, [x0, #1264]
 	str x15, [x0, #1272]
 	str x21, [x0, #1280]
-212:
+211:
 	ldr x8, [x0, #1504]
 	ldr x9, [x0, #1512]
 	ldr x10, [x0, #1520]
@@ -3196,7 +3194,7 @@ vg_ecdsa_p521_verify:
 	str x4, [x20, #5384]
 	add x20, x20, #216
 	sub x19, x19, #1
-	cbnz x19, 212b
+	cbnz x19, 211b
 	ldr x1, [x0, #5320]
 	str x1, [x0, #1864]
 	ldr x1, [x0, #5328]
@@ -3864,7 +3862,7 @@ vg_ecdsa_p521_verify:
 	mov v31.d[1], x30
 	bl {vg_ecdsa_p521_verify_digits}
 	umov x30, v31.d[1]
-213:
+212:
 	sub x19, x19, #1
 	ldr x1, [x0, #1224]
 	ldr x3, [x0, #1232]
@@ -6959,7 +6957,7 @@ vg_ecdsa_p521_verify:
 	mov v31.d[1], x30
 	bl {vg_ecdsa_p521_verify_digits}
 	umov x30, v31.d[1]
-	cbnz x19, 213b
+	cbnz x19, 212b
 	ldr x1, [x0, #1072]
 	str x1, [x0, #1504]
 	ldr x1, [x0, #1080]

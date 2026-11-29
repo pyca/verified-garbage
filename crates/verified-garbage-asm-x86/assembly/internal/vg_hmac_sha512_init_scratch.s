@@ -58,17 +58,15 @@ vg_hmac_sha512_init_scratch:
 	add edx, 64
 	test ecx, ecx
 	je 20f
-22:
+21:
 	movzx eax, BYTE PTR [edi]
 	xor eax, 54
 	mov BYTE PTR [edx], al
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov eax, DWORD PTR [ebx+64]
 	xor eax, 1785358954
 	mov DWORD PTR [esi+64], eax
