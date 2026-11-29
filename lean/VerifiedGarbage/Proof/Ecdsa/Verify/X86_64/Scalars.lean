@@ -29,7 +29,7 @@ open VG.Impl.Ecdsa.Verify.X86_64 (SM' EM' RM' UM VM U V)
 variable {c : Cfg}
 
 /-- The slots `mid_ok` writes. -/
-abbrev midW : List Nat := [62, SM', TMP, ACC, PT, EM', RM', UM, VM, U, V]
+abbrev midW : List Nat := [SM', TMP, ACC, PT, EM', RM', UM, VM, U, V]
 
 /-- After `u` and `v`. -/
 structure Mid (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64) (s : State) : Prop where
@@ -74,7 +74,7 @@ theorem scalars_eq (c : Cfg) : (Impl.Ecdsa.Verify.X86_64.Cfg.scalars c).inline =
     .seq (.block (c.checkRange (c.sl K) ++ c.checkRange (c.sl PT))) (mulN c SM' PT R2N) := rfl
 
 /-- A shared product, after the scalar inversion has consumed its exponent table. -/
-abbrev mulNS (c : Cfg) (o a b : Nat) : Prog isa := (opProg c.MNS (.mul (c.sl o) (c.sl a) (c.sl b))).inline
+abbrev mulNS (c : Cfg) (o a b : Nat) : Prog isa := (opProg c.MN' (.mul (c.sl o) (c.sl a) (c.sl b))).inline
 
 theorem uv_eq (c : Cfg) : (Impl.Ecdsa.Verify.X86_64.Cfg.uv c).inline =
     .seq (mulNS c EM' D R2N) (.seq (mulNS c RM' K R2N) (.seq (mulNS c UM EM' ACC)
@@ -107,17 +107,17 @@ theorem mulNS_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base s
     WP isa (mulNS c o a b) s fun s' =>
       Scr s' base size ∧ ModOkW c.MN' size c.C.n s'.mem base ∧
       (∀ r, r ∉ clob c.n → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      Unch base (slW c [62, o, TMP]) s.mem s'.mem ∧
+      Unch base (slW c [o, TMP]) s.mem s'.mem ∧
       (∀ {i}, i < 45 → i ≠ o → i ≠ TMP → sv c base s' i = sv c base s i) ∧
       sv c base s' o < c.C.n ∧
       sv c base s' o * 2 ^ (64 * c.n) % c.C.n = sv c base s a * sv c base s b % c.C.n := by
   have h7 := hc.n10
   have hn := hs.nowrap
-  exact WP.mono (slMulNS_ok h7 hs hMN ho ha hb hS hB) fun s' ⟨k, lt, e⟩ =>
-    ⟨k.scr hs, hMN.keepShared (j := MN) (by decide) rfl rfl rfl rfl h7 hn k (Ne.symm hoN) (by decide),
+  exact WP.mono (slMulN_ok h7 hs hMN ho ha hb hS hB) fun s' ⟨k, lt, e⟩ =>
+    ⟨k.scr hs, hMN.keep (j := MN) (by decide) rfl rfl rfl rfl h7 hn k (Ne.symm hoN) (by decide),
       k.gpr, k.rd, k.wr,
-      unch_shared_slots (MN'_n c) rfl k.unch (l := [62, o, TMP]) (by simp) (by simp) (by simp),
-      fun hi h₁ h₂ => sv_shared_keep (MN'_n c) rfl h7 hn k hi h₁ h₂, lt, e⟩
+      unch_slots (MN'_n c) rfl k.unch (l := [o, TMP]) (by simp) (by simp),
+      fun hi h₁ h₂ => sv_keep (MN'_n c) rfl h7 hn k hi h₁ h₂, lt, e⟩
 
 /-- A range of the slots `l` is one of the slots `l'`, when `l`'s are among `l'`'s. -/
 theorem slW_mem {c : Cfg} {l l' : List Nat} (h : ∀ i ∈ l, i ∈ l') {w : Nat × Nat} (hw : w ∈ slW c l) :

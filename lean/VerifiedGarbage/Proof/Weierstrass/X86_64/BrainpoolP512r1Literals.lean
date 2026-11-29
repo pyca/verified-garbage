@@ -35,12 +35,6 @@ materialize_template subNT := subR brainpoolp512r1.MN'
 
 materialize_template mulFPT := mulF brainpoolp512r1.MP'
 materialize_template mulFNT := mulF brainpoolp512r1.MN'
-materialize_template mulFPST := mulF brainpoolp512r1.MPS
-materialize_template addPST := addR brainpoolp512r1.MPS
-materialize_template subPST := subR brainpoolp512r1.MPS
-materialize_template mulFNST := mulF brainpoolp512r1.MNS
-materialize_template addNST := addR brainpoolp512r1.MNS
-materialize_template subNST := subR brainpoolp512r1.MNS
 
 materialize_code pPow := Cfg.pPow brainpoolp512r1
 materialize_code nPow := Cfg.nPow brainpoolp512r1
