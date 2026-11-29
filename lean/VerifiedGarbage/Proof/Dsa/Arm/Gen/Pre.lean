@@ -948,7 +948,7 @@ theorem attemptP_vp {g : Geo} {n : Nat} (HO : HashOk g.G) (okp : PrimeOk (8 * G.
     {k u : Nat} {n' : BitVec 32} {r : List Byte} (hk : k + G.qLen ≤ G.seedsLen)
     (hr : G.witB.drop (G.witLen - r.length) = r)
     (hql : (qBytes G k).length = G.qLen) (hqlo : 2 ^ (8 * G.qLen - 1) ≤ Spec.Dsa.decodeBE (qBytes G k)) :
-    VP (St G (aQCfg G HO k n' u r) X)
+    VP (WithTrial G (St G (aQCfg G HO k n' u r) X))
       (VG.Impl.Rsa.Arm.Keys.seqs [g.pPart, .block (cmpF fP 0),
         .ite .eq (.block (stImm fStatus 2))
           (VG.Impl.Rsa.Arm.Keys.seqs [.block (cmpF fP 1),
@@ -1044,7 +1044,7 @@ theorem attempt_vp {g : Geo} {n : Nat} (HO : HashOk g.G) (okq : PrimeOk (8 * G.q
     (he : 8 * G.pLen - 8 * G.qLen + 1 ≤ 32 * g.e)
     (h32 : G.witLen < 2 ^ 32)
     {k u : Nat} {n' : BitVec 32} (hk : k + G.qLen ≤ G.seedsLen) (hu : u ≤ G.witLen) :
-    VP (St G ((aBase G HO k n').setV fUsed (BitVec.ofNat 32 u)) X) g.attempt
+    VP (WithTrial G (St G ((aBase G HO k n').setV fUsed (BitVec.ofNat 32 u)) X)) g.attempt
       (St G (aOut G HO k n' (refillAttempt G.pLen G.qLen (seedAt G k) (G.witB.drop u))) X) := by
   obtain hHq : (Spec.Dsa.seedHash (8 * G.qLen) (seedAt G k)).length = G.qLen := by have := hlen (seedAt G k); omega_arith
   obtain hne : Spec.Dsa.seedHash (8 * G.qLen) (seedAt G k) ≠ [] := fun e => by rw [e] at hHq; simp at hHq; omega_arith
@@ -1057,13 +1057,14 @@ theorem attempt_vp {g : Geo} {n : Nat} (HO : HashOk g.G) (okq : PrimeOk (8 * G.q
   obtain hqlo : 2 ^ (8 * G.qLen - 1) ≤ Spec.Dsa.decodeBE (qBytes G k) := by
     rw [hqv]; exact (VG.Proof.Dsa.Generation.qCandidate_shape (n := 8 * G.qLen) (by omega_arith) (seedAt G k)).2.1
   unfold Geo.attempt
-  refine VP.seq (qPart_vp (c := (aBase G HO k n').setV fUsed (BitVec.ofNat 32 u)) HO okq hlq hp hq hk4 hH hwl hsb
+  refine VP.seq (keepTrialAfter (qPart_vp (c := (aBase G HO k n').setV fUsed (BitVec.ofNat 32 u)) HO okq hlq hp hq hk4 hH hwl hsb
     hsizeq hb8 hk hu (by simp) (by simp [upd, fUsed, fSeed, fStatus, fSeedLeft]) (by simp)
-    (by simp [upd]) (by simp; decide) (by simp; decide) (by simp)) ?_
+    (by simp [upd]) (by simp; decide) (by simp; decide) (by simp))) ?_
   rw [refillAttempt_eq]
   rcases hpp : Spec.Dsa.probablePrime (Spec.Dsa.qCandidate (8 * G.qLen) (seedAt G k)) (G.witB.drop u)
     with _ | ⟨_ | _, r⟩
   · -- The witnesses ran out: `fStatus` := 2.
+    refine ignoreTrial ?_
     refine VP.seq (G := fun σ s => St G (testCfg ((aBase G HO k n').setV fUsed (BitVec.ofNat 32 u)) (qClaims HO.md G k)
         G.witLen none) X σ s ∧ isa.eval .eq s = some true)
       (cmpF_vp (x := BitVec.ofNat 32 0) (fun σ s h => h.1) (by decide) (by decide) (by decide)
@@ -1082,6 +1083,7 @@ theorem attempt_vp {g : Geo} {n : Nat} (HO : HashOk g.G) (okq : PrimeOk (8 * G.q
     · change y ∈ [(G.qLen, padTail HO.md G.qLen)] at hy
       rw [List.mem_singleton] at hy; subst hy; simp [testCfg, qClaims]
   · -- q is not prime: the next seed.
+    refine ignoreTrial ?_
     refine VP.seq (G := fun σ s => St G (testCfg ((aBase G HO k n').setV fUsed (BitVec.ofNat 32 u)) (qClaims HO.md G k)
         G.witLen (some (false, r))) X σ s ∧ isa.eval .eq s = some false)
       (cmpF_vp (x := BitVec.ofNat 32 2) (fun σ s h => h.1) (by decide) (by decide) (by decide)
@@ -1107,21 +1109,21 @@ theorem attempt_vp {g : Geo} {n : Nat} (HO : HashOk g.G) (okq : PrimeOk (8 * G.q
   · -- q: p, g and the check.
     obtain hr : G.witB.drop (G.witLen - r.length) = r := by
       rw [← hwl]; exact VG.Proof.Dsa.Generation.probablePrime_cursor hpp
-    refine VP.seq (G := fun σ s => St G (aQCfg G HO k n' u r) X σ s ∧ isa.eval .eq s = some false)
+    refine seqTrial (Q := fun σ s => St G (aQCfg G HO k n' u r) X σ s ∧ isa.eval .eq s = some false)
       (cmpF_vp (x := BitVec.ofNat 32 1) (fun σ s h => h.1) (by decide) (by decide) (by decide)
         (fun σ s h => (h.1.slotV (by simp [testCfg])).trans (by simp [testCfg, upd, fRes, fUsed]))
         fun σ s t ⟨h, x⟩ R m e => ⟨⟨h.of_rest R m, x⟩, by rw [e]; rfl⟩) ?_
-    refine VP.ite (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [h₁.2, h₂.2])
-      (VP.of_false fun σ s ⟨⟨_, e⟩, z⟩ => by rw [e] at z; simp at z) ?_
-    refine VP.seq (G := fun σ s => St G (aQCfg G HO k n' u r) X σ s ∧ isa.eval .eq s = some true)
+    refine iteTrial (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [h₁.2, h₂.2])
+      (ignoreTrial (VP.of_false fun σ s ⟨⟨_, e⟩, z⟩ => by rw [e] at z; simp at z)) ?_
+    refine seqTrial (Q := fun σ s => St G (aQCfg G HO k n' u r) X σ s ∧ isa.eval .eq s = some true)
       (cmpF_vp (x := BitVec.ofNat 32 1) (fun σ s h => h.1.1.1) (by decide) (by decide) (by decide)
         (fun σ s h => (h.1.1.1.slotV (by simp [testCfg])).trans (by simp [testCfg, upd, fRes, fUsed]))
         fun σ s t ⟨⟨⟨h, x⟩, _⟩, _⟩ R m e => ⟨⟨h.of_rest R m, x⟩, by rw [e]; rfl⟩) ?_
     rw [← hqv]
-    refine VP.ite (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [h₁.2, h₂.2])
+    refine iteTrial (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [h₁.2, h₂.2])
       ((attemptP_vp HO okp certs gcerts ok hlq hp hq hk4 hsb hH hwl hsize hlen hck hn hpm hpb hpe hpr hctx he4 he0
-        he h32 hk hr ql hqlo).mono (fun σ s h => h.1.1) fun _ _ h => h)
-      (VP.of_false fun σ s ⟨⟨_, e⟩, z⟩ => by rw [e] at z; simp at z)
+        he h32 hk hr ql hqlo).mono (fun σ s h => ⟨h.1.1.1, h.2⟩) fun _ _ h => h)
+      (ignoreTrial (VP.of_false fun σ s ⟨⟨_, e⟩, z⟩ => by rw [e] at z; simp at z))
 
 end
 
@@ -1188,7 +1190,7 @@ variable {G : GP} {X : State → Prop} {Gh : Hash}
 
 theorem GenOk.attempt_vp {g : Geo} {HO : HashOk g.G} {n : Nat} (O : GenOk G g HO n) {k u : Nat} {n' : BitVec 32}
     (hk : k + G.qLen ≤ G.seedsLen) (hu : u ≤ G.witLen) :
-    VP (St G ((aBase G HO k n').setV fUsed (BitVec.ofNat 32 u)) X) g.attempt
+    VP (WithTrial G (St G ((aBase G HO k n').setV fUsed (BitVec.ofNat 32 u)) X)) g.attempt
       (St G (aOut G HO k n' (refillAttempt G.pLen G.qLen (seedAt G k) (G.witB.drop u))) X) := by
   obtain ⟨_, hck⟩ := O.hck
   exact VG.Proof.Dsa.Arm.Gen.attempt_vp HO O.okq O.okp O.certs O.gcerts O.pow O.hlq O.hp O.hq O.hk4 O.hwl O.hH O.hwl
@@ -1387,7 +1389,7 @@ abbrev sInv (G : GP) (HO : HashOk Gh) (N : Nat) (X : State → Prop) (r : Nat) (
 abbrev cOut (G : GP) (N : Nat) : COut := cOutAt G (sPos G (N - 1))
 
 theorem sBody_vp {g : Geo} {HO : HashOk g.G} {n : Nat} (O : GenOk G g HO n) {N : Nat} (r : Nat) :
-    VP (sInv G HO N X (r + 1)) (VG.Impl.Rsa.Arm.Keys.seqs [.block (cmpF fSeedLeft 0),
+    VP (WithTrial G (sInv G HO N X (r + 1))) (VG.Impl.Rsa.Arm.Keys.seqs [.block (cmpF fSeedLeft 0),
         .ite .eq (.block (stImm fStatus 3))
           (VG.Impl.Rsa.Arm.Keys.seqs [g.avail,
             .ite .eq (.block (stImm fStatus 2))
@@ -1397,7 +1399,7 @@ theorem sBody_vp {g : Geo} {HO : HashOk g.G} {n : Nat} (O : GenOk G g HO n) {N :
       (fun σ s => isa.eval .eq s = some (decide (0 < r)) ∧
         (r = 0 → St G (cFin G (cOut G N)) X σ s ∧ cRes G (cOut G N) = sW G ∧ cOk G (cOut G N)) ∧
         (0 < r → sInv G HO N X r σ s)) := by
-  refine VG.Proof.Dsa.Arm.Gen.VP.intro fun ⟨hr, hc, hW, hcw, hj⟩ => ?_
+  refine introTrial fun ⟨hr, hc, hW, hcw, hj⟩ => ?_
   obtain hq0 : 0 < G.qLen := by have := O.hlq; omega_arith
   obtain hq8 : G.qLen < 256 := by have := O.hlq; omega_arith
   obtain hpL : 0 < G.pLen := by have := O.hlq; omega_arith
@@ -1409,7 +1411,7 @@ theorem sBody_vp {g : Geo} {HO : HashOk g.G} {n : Nat} (O : GenOk G g HO n) {N :
   obtain ⟨j, c⟩ := jc
   dsimp only at hc hW hcw hj
   obtain hNi : N - 1 = i + r := by omega_arith
-  refine VP.seq (G := fun σ s => St G (cBase G HO c j) X σ s ∧
+  refine seqTrial (Q := fun σ s => St G (cBase G HO c j) X σ s ∧
       isa.eval .eq s = some (BitVec.ofNat 32 j == BitVec.ofNat 32 0))
     (cmpF_vp (x := BitVec.ofNat 32 j) (fun σ s h => h.1) (by decide) (by decide) (by decide)
       (fun σ s h => (h.1.slotV (by simp)).trans (by simp [upd, fSeedLeft, fStatus]))
@@ -1417,6 +1419,7 @@ theorem sBody_vp {g : Geo} {HO : HashOk g.G} {n : Nat} (O : GenOk G g HO n) {N :
   obtain jl : j < 2 ^ 32 := by simp only [Spec.Dsa.parameterSeeds] at hj; omega_arith
   rcases j with _ | j
   · -- No seeds left: `fStatus` := 3.
+    refine ignoreTrial ?_
     obtain r0 : r = 0 := by simp only [sCount] at hc; omega_arith
     subst r0
     obtain hout : cOut G N = .noSeeds c := by simp only [cOut, hNi, Nat.add_zero, hp, cOutAt]
@@ -1450,6 +1453,7 @@ theorem sBody_vp {g : Geo} {HO : HashOk g.G} {n : Nat} (O : GenOk G g HO n) {N :
         isa.eval .eq s = some false) (fun σ s h => h.1.1) fun _ _ h => h
     by_cases hshort : G.witLen - c < G.qLen
     · -- Too few octets for a seed: `fStatus` := 2.
+      refine ignoreTrial ?_
       obtain r0 : r = 0 := by simp only [sCount, hshort, ↓reduceIte] at hc; omega_arith
       subst r0
       obtain hout : cOut G N = .ranOut (j + 1) c := by
@@ -1488,19 +1492,19 @@ theorem sBody_vp {g : Geo} {HO : HashOk g.G} {n : Nat} (O : GenOk G g HO n) {N :
         (by simp [upd, fC, fSeedLeft, fStatus]) hq8).mono (F' := fun σ s =>
           (St G (cBase G HO c (j + 1)) X σ s ∧ isa.eval .eq s = some (decide (G.witLen - c < G.qLen))) ∧
           isa.eval .eq s = some false) (fun σ s h => h.1.1) hmono
-      obtain wrap : ∀ {G₁ : State → State → Prop}, VP (St G ((aBase G HO c (BitVec.ofNat 32 (j + 1))).setV fUsed
-          (BitVec.ofNat 32 (c + G.qLen))) X) (VG.Impl.Rsa.Arm.Keys.seqs [g.attempt, .block (cmpF fStatus 0),
+      obtain wrap : ∀ {G₁ : State → State → Prop}, VP (WithTrial G (St G ((aBase G HO c (BitVec.ofNat 32 (j + 1))).setV fUsed
+          (BitVec.ofNat 32 (c + G.qLen))) X)) (VG.Impl.Rsa.Arm.Keys.seqs [g.attempt, .block (cmpF fStatus 0),
             .ite .eq Geo.rejected (.block [])]) G₁ →
-          VP (fun σ s => St G (cBase G HO c (j + 1)) X σ s ∧
-            isa.eval .eq s = some (BitVec.ofNat 32 (j + 1) == BitVec.ofNat 32 0))
+          VP (WithTrial G (fun σ s => St G (cBase G HO c (j + 1)) X σ s ∧
+            isa.eval .eq s = some (BitVec.ofNat 32 (j + 1) == BitVec.ofNat 32 0)))
             (.ite .eq (.block (stImm fStatus 3))
               (VG.Impl.Rsa.Arm.Keys.seqs [g.avail,
                 .ite .eq (.block (stImm fStatus 2))
                   (VG.Impl.Rsa.Arm.Keys.seqs [g.seedStart, g.attempt, .block (cmpF fStatus 0),
                     .ite .eq Geo.rejected (.block [])])])) G₁ := fun k =>
-        VP.ite (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [h₁.2, h₂.2]) notZ (VP.seq avail (VP.ite
+        iteTrial (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [h₁.2, h₂.2]) (ignoreTrial notZ) (seqTrial avail (iteTrial
           (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [h₁.2, h₂.2])
-          (VP.of_false fun σ s ⟨⟨_, e⟩, z⟩ => by rw [e] at z; simp [hshort] at z) (VP.seq start k)))
+          (ignoreTrial (VP.of_false fun σ s ⟨⟨_, e⟩, z⟩ => by rw [e] at z; simp [hshort] at z)) (seqTrial start k)))
       obtain hRc : (G.witB.drop c).take (Spec.Dsa.generationQLen G.pLen) = seedAt G c := by
         show _ = (G.witB.drop c).take G.qLen; rw [hqL]
       obtain hcq' : c + Spec.Dsa.generationQLen G.pLen ≤ G.witB.length := by rw [hwl, ← hqL]; exact hcq
@@ -1600,7 +1604,7 @@ theorem sBody_vp {g : Geo} {HO : HashOk g.G} {n : Nat} (O : GenOk G g HO n) {N :
 
 /-- The seeds, from the cursor 0 with `state[0]` seeds left. -/
 theorem sLoop_vp {g : Geo} {HO : HashOk g.G} {n : Nat} (O : GenOk G g HO n) :
-    VP (St G (cBase G HO 0 G.k0) X)
+    VP (WithTrial G (St G (cBase G HO 0 G.k0) X))
       (.loop (VG.Impl.Rsa.Arm.Keys.seqs [.block (cmpF fSeedLeft 0),
         .ite .eq (.block (stImm fStatus 3))
           (VG.Impl.Rsa.Arm.Keys.seqs [g.avail,
@@ -1612,12 +1616,12 @@ theorem sLoop_vp {g : Geo} {HO : HashOk g.G} {n : Nat} (O : GenOk G g HO n) :
         cRes G (cOut G (sCount G G.k0 0 0)) = sW G ∧ cOk G (cOut G (sCount G G.k0 0 0))) := by
   obtain hN := sCount_gt G G.k0 0 0
   generalize hNN : sCount G G.k0 0 0 = N at hN ⊢
-  refine VP.mono (F := sInv G HO N X (N - 1 + 1)) ?_ (fun σ s h => ⟨⟨by omega_using [hN],
+  refine VP.mono (F := WithTrial G (sInv G HO N X (N - 1 + 1))) ?_ (fun σ s h => ⟨⟨⟨by omega_using [hN],
     by rw [show N - (N - 1 + 1) = 0 by omega_using []]; exact hNN,
     by rw [show N - (N - 1 + 1) = 0 by omega_using []]; simp [sPos, sW, Spec.Entropy.Result.consume],
     by rw [show N - (N - 1 + 1) = 0 by omega_using []]; simp [sPos], by rw [show N - (N - 1 + 1) = 0 by omega_using []]; exact O.k0⟩,
-    by rw [show N - (N - 1 + 1) = 0 by omega_using []]; exact h⟩) fun _ _ h => h
-  exact VP.loop (I := sInv G HO N X) (fun r => (sBody_vp O r).mono (fun _ _ h => h)
+    by rw [show N - (N - 1 + 1) = 0 by omega_using []]; exact h.1⟩, h.2⟩) fun _ _ h => h
+  exact loopTrial (I := sInv G HO N X) (fun r => (sBody_vp O r).mono (fun _ _ h => h)
     fun σ s ⟨e, h0, hp⟩ => ⟨e, fun z => h0 z, hp⟩) _
 
 end

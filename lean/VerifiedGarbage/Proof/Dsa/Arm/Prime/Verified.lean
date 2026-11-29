@@ -1,4 +1,7 @@
 module
+
+public import VerifiedGarbage.Proof.RsaKeyGen.Arm.TrialTable
+import VerifiedGarbage.Proof.Framework.Arm.Syms
 public import VerifiedGarbage.Proof.Dsa.ParameterPublic
 public import VerifiedGarbage.Proof.Bignum.Arm.CallOp
 public import VerifiedGarbage.Proof.Bignum.Arm.DoubleBackend
@@ -44,6 +47,8 @@ import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.St
 public import VerifiedGarbage.Proof.Dsa.Arm.Gen.Body
 import VerifiedGarbage.Proof.Framework.ReadHalves
 public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Slots
+
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialConsts trialWords)
 
 /-! ### `Dsa.Arm.Gen.Verified`, which the modules that import this one used -/
 
@@ -95,12 +100,12 @@ private theorem wordsAt_lost {m m' : Mem} {rs : List Region} (frame : Frame rs m
     hd (by decide)
 
 theorem code_ok (K1 : GeoOk g1 128 20) (K2 : GeoOk g2 256 32) (K3 : GeoOk g3 384 32) {s : State}
-    (hs : (Proof.Dsa.parameterSearchAskedContract abi 352).pre s) :
+    (hs : (Proof.Dsa.parameterSearchAskedContract (abi.withConsts trialConsts) 352).pre s) :
     WP isa (code g1 g2 g3) s fun t => abiPreserved s t ∧ (Proof.Dsa.parameterSearchAskedContract abi 352).post s t := by
   have hpre := cin_of_pre s hs
   have spLo := hpre.spLo
   refine WP.alloc ⟨by decide, by decide, by decide, by decide⟩ (by simp only [F]; omega_using [spLo])
-    (WP.mono ((body_vp (G := mkG s) K1 K2 K3).wp s _ ⟨rfl, hpre, rfl⟩) fun u hu lm lu hfl => ?_)
+    (WP.mono ((body_vp (G := mkG s) K1 K2 K3).wp s _ ⟨⟨rfl, hpre, rfl⟩, rfl⟩) fun u hu lm lu hfl => ?_)
   have hfl' : Frame [⟨State.addr s.sp - 352#64, 352⟩] u.mem lm := by
     refine hfl.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩
     obtain rfl := List.mem_singleton.mp hr
@@ -219,7 +224,10 @@ theorem map_toNat_inj64 {a b : List (BitVec 64)} (h : a.map (·.toNat) = b.map (
   (List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 h
 
 /-- Two calls with the same public data have the same public parameters. -/
-theorem mkG_eq {s₁ s₂ : State} (h : (Proof.Dsa.parameterSearchAskedContract abi 352).pub s₁ s₂) : mkG s₁ = mkG s₂ := by
+theorem mkG_eq {s₁ s₂ : State} (h : (Proof.Dsa.parameterSearchAskedContract (abi.withConsts trialConsts) 352).pub s₁ s₂) : mkG s₁ = mkG s₂ := by
+  obtain ⟨h, hs⟩ : (Proof.Dsa.parameterSearchAskedContract abi 352).pub s₁ s₂ ∧
+      ∀ c ∈ trialConsts, symAddr s₁ c.1 = symAddr s₂ c.1 := pub_consts.mp h
+  have hsym := symAddr_eq_iff.mp (hs (trialSym, trialWords) List.mem_cons_self)
   sig_pub [Proof.Dsa.parameterSearchAskedContract, Spec.Dsa.parameterSearchSig, abi, argRegs, reduceClassify,
     Loc.val, stackArgAddr, BitVec.add_zero] at h
   obtain ⟨hsp, hl, r0, r1, r2, r3, a0, a1, a2, a3⟩ := h
@@ -236,7 +244,7 @@ theorem mkG_eq {s₁ s₂ : State} (h : (Proof.Dsa.parameterSearchAskedContract 
   rw [pl, kk]
   have eR' : Spec.Rsa.bytesAt s₁.mem (State.addr (s₁.gpr .r3)) (stackArg s₁ 0).toNat =
       Spec.Rsa.bytesAt s₂.mem (State.addr (s₂.gpr .r3)) (stackArg s₂ 0).toNat := eR
-  rw [eR', hsp, r0, r1, r2, r3, a0, a1, a2, a3]
+  rw [eR', hsp, r0, r1, r2, r3, a0, a1, a2, a3, hsym]
 
 theorem alloc_push {s : State} (h : CIn s) : isa.push (.alloc F) s = some (allocated F s) := by
   have hsp : F ≤ s.sp.toNat := by have := h.spLo; simp only [F]; omega_using [this]
@@ -246,8 +254,8 @@ theorem alloc_push {s : State} (h : CIn s) : isa.push (.alloc F) s = some (alloc
 
 /-- The code leaks only what its contract makes public. -/
 theorem code_ct (K1 : GeoOk g1 128 20) (K2 : GeoOk g2 256 32) (K3 : GeoOk g3 384 32) :
-    ConstantTime isa (Proof.Dsa.parameterSearchAskedContract abi 352).pre
-      (Proof.Dsa.parameterSearchAskedContract abi 352).pub (code g1 g2 g3) := by
+    ConstantTime isa (Proof.Dsa.parameterSearchAskedContract (abi.withConsts trialConsts) 352).pre
+      (Proof.Dsa.parameterSearchAskedContract (abi.withConsts trialConsts) 352).pub (code g1 g2 g3) := by
   intro s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ hp e₁ e₂
   have p₁ := cin_of_pre s₁ h₁
   have p₂ := cin_of_pre s₂ h₂
@@ -260,7 +268,7 @@ theorem code_ct (K1 : GeoOk g1 128 20) (K2 : GeoOk g2 256 32) (K3 : GeoOk g3 384
       rw [alloc_push p₂, Option.some.injEq] at ha₂
       subst ha₁ ha₂
       have hh := (body_vp (G := mkG s₁) K1 K2 K3).ct _ _ _ _ _ _
-        ⟨s₁, s₂, ⟨rfl, p₁, rfl⟩, ⟨rfl, p₂, hG.symm⟩⟩ hb₁ hb₂ |>.1
+        ⟨s₁, s₂, ⟨⟨rfl, p₁, rfl⟩, rfl⟩, ⟨⟨rfl, p₂, hG.symm⟩, congrArg GP.trialBase hG.symm⟩⟩ hb₁ hb₂ |>.1
       simpa only [isa, addrs, List.map_nil, List.nil_append, List.append_nil] using hh
 
 /-- A 1024/160 call with an empty tape: `out` at `0x1000`, `used` at
@@ -273,19 +281,32 @@ def searchSat : State where
   z := false
   c := false
   v := false
-  mem a := if a = 0x20006 then 0x03 else if a = 0x20009 then 0x24 else if a = 0x2000d then 0x30
-    else if a = 0x3008 then 0x80 else if a = 0x3010 then 0x80 else if a = 0x3012 then 0x40 else 0
-  rd := [⟨0x5000, 0⟩, ⟨0x20000, 16⟩]
+  mem := VG.Proof.RsaKeyGen.Arm.TrialTable.witnessMem (fun a => if a = 0x20006 then 0x03 else if a = 0x20009 then 0x24 else if a = 0x2000d then 0x30
+    else if a = 0x3008 then 0x80 else if a = 0x3010 then 0x80 else if a = 0x3012 then 0x40 else 0)
+  syms _ := 0x100000
+  rd := [⟨0x5000, 0⟩, ⟨0x20000, 16⟩, ⟨0x100000, 2048⟩]
   wr := [⟨0x1000, 276⟩, ⟨0x2000, 8⟩, ⟨0x30000, 73728⟩, ⟨0x3000, 32⟩]
 
-theorem search_satisfiable : ∃ s, (Proof.Dsa.parameterSearchAskedContract abi 352).pre s := by
-  sig_implies_sat [Proof.Dsa.parameterSearchAskedContract, Spec.Dsa.parameterSearchSig, abi, argRegs,
-    reduceClassify, Loc.val, State.addr, stackArgAddr, BitVec.add_zero]
-    [searchSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using searchSat
+theorem search_satisfiable : ∃ s, (Proof.Dsa.parameterSearchAskedContract (abi.withConsts trialConsts) 352).pre s := by
+  refine ⟨searchSat, pre_consts.mpr ⟨?_, ?_⟩⟩
+  · change (Proof.Dsa.parameterSearchAskedContract abi 352).pre (stripConsts trialConsts searchSat)
+    sig_pre [Proof.Dsa.parameterSearchAskedContract, Spec.Dsa.parameterSearchSig, abi, argRegs,
+      reduceClassify, Loc.val, State.addr, stackArgAddr, BitVec.add_zero]
+    sig_and_intros
+    all_goals first
+      | exact Region.disjoint_of_sep (by decide +kernel)
+      | decide +kernel
+  · refine VG.Proof.RsaKeyGen.Arm.TrialTable.witness_consts rfl rfl rfl ?_ ?_
+    · simp only [searchSat, List.mem_cons, List.not_mem_nil, or_false]
+      rintro r (rfl | rfl | rfl | rfl) <;> exact Region.disjoint_of_sep (by decide)
+    · change ∀ r ∈ ([⟨State.addr 0x20000 - 352#64, 352⟩] : List Region), _
+      simp only [List.mem_singleton]
+      rintro r rfl
+      exact Region.disjoint_of_sep (by decide)
 
 /-- `vg_dsa_parameter_search` over the three geometries meets its contract. -/
 theorem search_verified (K1 : GeoOk g1 128 20) (K2 : GeoOk g2 256 32) (K3 : GeoOk g3 384 32) :
-    Verified target (code g1 g2 g3) (Proof.Dsa.parameterSearchAskedContract abi 352) :=
+    Verified target (code g1 g2 g3) (Proof.Dsa.parameterSearchAskedContract (abi.withConsts trialConsts) 352) :=
   ⟨fun _ hs => let ⟨t, s', he, hq⟩ := code_ok K1 K2 K3 hs; ⟨t, s', he, hq.1, hq.2⟩, code_ct K1 K2 K3,
     search_satisfiable⟩
 
@@ -319,6 +340,7 @@ open VG.Proof.X25519.Arm VG.Proof.Bignum.Arm
 open VG.Proof.Rsa.Arm.Recover (VP)
 open VG.Proof.Rsa (b2n)
 open VG.Proof.MillerRabin.Arm (RoundImpl)
+open VG.Proof.RsaKeyGen.Arm
 
 section
 variable {P : CP}
@@ -330,27 +352,33 @@ theorem compv_pub {σ : State} (pre : In P σ) :
 theorem b2n_eq0' (b : Bool) : decide (b2n b = 0) = !b := by cases b <;> rfl
 
 /-- The body: the status and the octets read of the test. -/
-theorem body_vp (v : RoundImpl) (M : CallOp) (D : CallDbl) {E : State → Prop} (hE : ∀ σ, E σ → In P σ) :
-    VP (fun σ s => E σ ∧ Bk P σ s) (Impl.Dsa.Arm.ProbablePrime.body v.name v.code M.op D.dbl)
+theorem body_vp (v : RoundImpl) (M : CallOp) (D : CallDbl) {E : State → Prop} (hE : ∀ σ, E σ → In P σ)
+    {base : BitVec 32} (tab : ∀ σ, E σ → TrialTable.Ready base σ.rd σ.mem ∧
+      ∀ r ∈ P.chg, (⟨State.addr base, 2048⟩ : Region).Disjoint r) :
+    VP (fun σ s => (E σ ∧ Bk P σ s) ∧ s.syms trialSym = base) (Impl.Dsa.Arm.ProbablePrime.body v.name v.code M.op D.dbl)
       (RF P E (statD P) (usedD P)) := by
   unfold Impl.Dsa.Arm.ProbablePrime.body
   rw [List.append_assoc]
-  refine VP.seqs_app (List.cons_ne_nil _ _) (by simp) loadC_vp
-    (VP.seqs_app (fun h => by simp [trialStack] at h) (List.cons_ne_nil _ _)
-      (VP.mono (F := S1 P E) (trial_vp (E := E))
-        (fun σ s (h : S0 P E σ s) => h.mono (fun j hj => ⟨by mem_sub, rfl⟩) fun d hd => ⟨hd, rfl⟩)
+  refine VP.seqs_app (List.cons_ne_nil _ _) (by simp) (loadC_vp.keepTrialSym (base := base))
+    (VP.seqs_app (fun h => by simp [trial] at h) (List.cons_ne_nil _ _)
+      ((trial_vp (E := E) (base := base) ?_).mono
+        (fun σ s ⟨h, hs⟩ => ⟨h.mono (fun j hj => ⟨by mem_sub, rfl⟩) (fun d hd => ⟨hd, rfl⟩), hs⟩)
         fun _ _ h => h) ?_)
-  have k2 : ∀ σ, E σ → V2 P σ sTr = b2n (Spec.RsaKeyGen.obviouslyComposite P.bits P.cand) := fun σ e => by
-    simp only [V2, upd_self]; rw [compv_pub (hE σ e)]
-  refine VP.ite (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [isa_eq, isa_eq, h₁.2, h₂.2, k2 σ₁ h₁.1.1, k2 σ₂ h₂.1.1]) ?_ ?_
-  · refine VP.ofImp (p := Spec.RsaKeyGen.obviouslyComposite P.bits P.cand = false) (fun σ s h => by
-      have t := h.2; rw [isa_eq, h.1.2, k2 σ h.1.1.1, b2n_eq0'] at t; simpa using t) fun hc => ?_
-    exact (mrPart_vp v M D (E := E) fun σ e => ⟨hE σ e, by rw [EM, compv_pub (hE σ e), hc]⟩).mono
-      (fun σ s h => h.1.1) fun _ _ h => h
-  · refine VP.ofImp (p := Spec.RsaKeyGen.obviouslyComposite P.bits P.cand = true) (fun σ s h => by
-      have t := h.2; rw [isa_eq, h.1.2, k2 σ h.1.1.1, b2n_eq0'] at t; simpa using t) fun hc => ?_
-    exact (composite_vp (E := E) fun σ e => ⟨hE σ e, by rw [compv_pub (hE σ e), hc]⟩).mono
-      (fun σ s h => h.1.1) fun _ _ h => h
+  · intro σ s hs
+    have table := tab σ hs.1
+    rw [hs.2.1.rd]
+    exact table.1.frame hs.2.1.frame table.2
+  · have k2 : ∀ σ, E σ → V2 P σ sTr = b2n (Spec.RsaKeyGen.obviouslyComposite P.bits P.cand) := fun σ e => by
+      simp only [V2, upd_self]; rw [compv_pub (hE σ e)]
+    refine VP.ite (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [isa_eq, isa_eq, h₁.2, h₂.2, k2 σ₁ h₁.1.1, k2 σ₂ h₂.1.1]) ?_ ?_
+    · refine VP.ofImp (p := Spec.RsaKeyGen.obviouslyComposite P.bits P.cand = false) (fun σ s h => by
+        have t := h.2; rw [isa_eq, h.1.2, k2 σ h.1.1.1, b2n_eq0'] at t; simpa using t) fun hc => ?_
+      exact (mrPart_vp v M D (E := E) fun σ e => ⟨hE σ e, by rw [EM, compv_pub (hE σ e), hc]⟩).mono
+        (fun σ s h => h.1.1) fun _ _ h => h
+    · refine VP.ofImp (p := Spec.RsaKeyGen.obviouslyComposite P.bits P.cand = true) (fun σ s h => by
+        have t := h.2; rw [isa_eq, h.1.2, k2 σ h.1.1.1, b2n_eq0'] at t; simpa using t) fun hc => ?_
+      exact (composite_vp (E := E) fun σ e => ⟨hE σ e, by rw [compv_pub (hE σ e), hc]⟩).mono
+        (fun σ s h => h.1.1) fun _ _ h => h
 
 end
 
@@ -419,7 +447,7 @@ theorem bits_iff {bits : Nat} : bits ∈ Impl.Dsa.Arm.ProbablePrime.sizes ↔ Bi
 
 /-- The test's contract. -/
 abbrev primeK : Contract isa :=
-  Proof.Dsa.ProbablePrime.sizedContract layout Impl.Dsa.Arm.ProbablePrime.sizes abi 192
+  Proof.Dsa.ProbablePrime.sizedContract layout Impl.Dsa.Arm.ProbablePrime.sizes (abi.withConsts trialConsts) 192
 
 /-- The contract's precondition, for the size `bits`. -/
 structure CIn (bits : Nat) (s : State) : Prop where
@@ -427,7 +455,8 @@ structure CIn (bits : Nat) (s : State) : Prop where
   arg : stackArg s 1 = BitVec.ofNat 32 bits
   spLo : 192 ≤ s.sp.toNat
   spHi : s.sp.toNat + 8 ≤ 2 ^ 32
-  rd : s.rd = [cR s, cA s]
+  rd : s.rd = [cR s, cA s] ++ constRegs trialConsts s
+  consts : ConstsOk trialConsts 192 s
   wr : s.wr = [cW s, cU s]
   wR : (cW s).Disjoint (cR s)
   wU : (cW s).Disjoint (cU s)
@@ -446,10 +475,11 @@ structure CIn (bits : Nat) (s : State) : Prop where
   bl : Spec.Dsa.bitLength (Proof.Dsa.ProbablePrime.candidateAt (layout bits) s.mem (State.addr (s.gpr .r0))) = bits
 
 theorem cin_of_pre (s : State) (h : primeK.pre s) : CIn (stackArg s 1).toNat s := by
+  obtain ⟨h, ht⟩ := pre_consts.mp h
   sig_pre [Proof.Dsa.ProbablePrime.sizedContract, Proof.Dsa.ProbablePrime.sizedSig, abi, argRegs, reduceClassify,
     Loc.val] at h
   obtain ⟨spLo, spHi, rd, wr, wR, wU, wA, rU, uA, FW, FR, FU, FA, fw, fr, fu, hb, size, odd, bl⟩ := h
-  exact ⟨bits_iff.1 hb, by simp, spLo, spHi, rd, wr, wR, wU, wA, rU, uA, FW, FR, FU, FA, fw, fr, fu, size, odd, bl⟩
+  exact ⟨bits_iff.1 hb, by simp, spLo, spHi, ht.rd_strip rd, ht, wr, wR, wU, wA, rU, uA, FW, FR, FU, FA, fw, fr, fu, size, odd, bl⟩
 
 end VG.Proof.Dsa.Arm.Prime
 
@@ -472,7 +502,7 @@ open VG VG.Arm VG.Arm.FrameStack
 open VG.Proof.X25519.Arm (Rest Upd Mupd wp_str wp_mov wp_dp wp_ldr op2_imm op2_lsl op2_lsr dpVal)
 open VG.Proof.Bignum.Arm (wp_stackAddr)
 open VG.Impl.Dsa.Arm.ProbablePrime (keyOff keyWords len draw checks)
-open VG.Impl.RsaKeyGen.Arm.Candidate (aoR aoRl aoP aoS aoSl aoEl aoPl)
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialConsts trialWords aoR aoRl aoP aoS aoSl aoEl aoPl)
 
 /-- The allocation's base. -/
 abbrev aA (s : State) : Addr := State.addr (s.sp - BitVec.ofNat 32 32)
@@ -697,6 +727,7 @@ structure PreOut (bits : Nat) (s t : State) : Prop where
   vals : ∀ p ∈ allocVals bits s, t.mem.readW (aA s + BitVec.ofNat 64 p.1) 32 = p.2
   r1 : t.gpr .r1 = BitVec.ofNat 32 (8 * Impl.Dsa.Arm.ProbablePrime.words bits)
   r2 : t.gpr .r2 = stackArg s 0
+  syms : t.syms = s.syms
 
 /-- The candidate's region. -/
 abbrev cCd (bits : Nat) (s : State) : Region := ⟨State.addr (s.gpr .r0), Impl.Dsa.Arm.ProbablePrime.len bits⟩
@@ -802,7 +833,7 @@ end
 namespace VG.Proof.Dsa.Arm.Prime
 open VG VG.Arm VG.Arm.FrameStack VG.Proof.Mont VG.Proof.Bignum.Arm
 open VG.Impl.Dsa.Arm.ProbablePrime (keyOff keyWords layout)
-open VG.Impl.RsaKeyGen.Arm.Candidate (aoR aoRl aoP aoS aoSl aoEl aoPl foL foUsed)
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialConsts trialWords aoR aoRl aoP aoS aoSl aoEl aoPl foL foUsed)
 
 section
 variable {bits : Nat} {s t : State}
@@ -993,6 +1024,36 @@ theorem allCovers (hb : Bits bits) (h : CIn bits s) (o : PreOut bits s t) :
   · simp only [List.mem_singleton] at hr; subst hr
     show 0 + Impl.Dsa.Arm.ProbablePrime.len bits ≤ (s.gpr .r1).toNat * 8; omega_using [this, hl]
 
+open VG.Proof.RsaKeyGen.Arm in
+/-- Table inputs sufficient for the body and its independently narrowed regions. -/
+def TableInput (P : CP) (base : BitVec 32) (u : State) : Prop :=
+  TrialTable.Ready base u.rd u.mem ∧ ∀ r ∈ P.chg, (⟨State.addr base, 2048⟩ : Region).Disjoint r
+
+theorem table_input (h : CIn bits s) (o : PreOut bits s t) :
+    TableInput (mkP bits s) (s.syms trialSym) (sx bits s t) := by
+  obtain ht := VG.Proof.RsaKeyGen.Arm.TrialTable.ready_consts h.consts
+  have member : (⟨State.addr (s.syms trialSym), 2048⟩ : Region) ∈ constRegs trialConsts s := by
+    rw [show constRegs trialConsts s = Abi.constRegions (symAddr s) trialConsts from rfl,
+      trialConsts, Abi.constRegions_cons, VG.Proof.RsaKeyGen.Arm.TrialTable.words_length]
+    exact List.mem_cons_self
+  obtain ⟨_, wr, stack⟩ := h.consts.2.2.1 _ member
+  have hf : (⟨State.addr (s.syms trialSym), 2048⟩ : Region).Disjoint (cF s) := stack _ (by exact List.mem_cons_self)
+  refine ⟨?_, ?_⟩
+  · have ready := ht.frame (tFrame h o) (fun r hr => by rw [List.mem_singleton.mp hr]; exact hf)
+    exact ⟨ready.fits, List.mem_cons_of_mem _ ready.region, ready.value⟩
+  · intro r hr
+    simp only [CP.chg, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl
+    · refine (wr (cW s) (by rw [h.wr]; exact List.mem_cons_self)).sub_right ?_
+      rw [rS_eq h]
+      apply Offset.sub_base (d := keyOff)
+      have hs := h.size
+      omega_using [hs]
+    · exact wr _ (by rw [h.wr]; exact List.mem_cons_of_mem _ List.mem_cons_self)
+    · rw [rC_eq h]; exact hf.sub_right (cF_sub (by decide))
+    · show (⟨State.addr (s.syms trialSym), 2048⟩ : Region).Disjoint ⟨State.addr (mkP bits s).sp, 4⟩
+      rw [spP h]; exact hf.sub_right (cF_sub (by decide))
+
 /-- The body's run, widened to the caller's regions. -/
 theorem body_wide (v : RoundImpl) (M : CallOp) (D : CallDbl) (hb : Bits bits) (h : CIn bits s) (o : PreOut bits s t) :
     ∃ tr w, Exec isa (Impl.Dsa.Arm.ProbablePrime.body v.name v.code M.op D.dbl) (sx bits s t) tr w ∧
@@ -1000,11 +1061,13 @@ theorem body_wide (v : RoundImpl) (M : CallOp) (D : CallDbl) (hb : Bits bits) (h
         (w.withRegions s.rd (pcPushed t).wr) ∧
       RF (mkP bits s) (In (mkP bits s)) (statD (mkP bits s)) (usedD (mkP bits s)) (sx bits s t) w := by
   have pre := in_c hb h o
-  obtain ⟨tr, w, e, rf⟩ := (body_vp v M D (P := mkP bits s) (E := In (mkP bits s)) fun _ e => e).wp _ _
-    ⟨pre, ⟨pre, rfl, rfl, rfl, Frame.refl _ _⟩⟩
+  obtain ⟨tr, w, e, hp, rf⟩ := (body_vp v M D (P := mkP bits s) (base := s.syms trialSym)
+      (E := fun u => In (mkP bits s) u ∧ TableInput (mkP bits s) (s.syms trialSym) u)
+      (fun _ e => e.1) (fun _ e => e.2)).wp _ _
+    ⟨⟨⟨pre, table_input h o⟩, ⟨pre, rfl, rfl, rfl, Frame.refl _ _⟩⟩, congrFun o.syms _⟩
   have run := Exec.widen (rd := s.rd) (wr := (pcPushed t).wr) e (allCovers hb h o) (xCovers h o)
   rw [State.withRegions_withRegions, ← rdT o, State.withRegions_self] at run
-  exact ⟨tr, w, e, by rw [← rdT o]; exact run, rf⟩
+  exact ⟨tr, w, e, by rw [← rdT o]; exact run, hp.1, rf⟩
 
 theorem subC (h : CIn bits s) : Region.Sub (mkP bits s).rC (cF s) := by rw [rC_eq h]; exact cF_sub (by decide)
 
@@ -1068,8 +1131,8 @@ theorem prime_ok (v : RoundImpl) (M : CallOp) (D : CallDbl) (h : CIn bits s) :
   unfold Impl.Dsa.Arm.ProbablePrime.code
   refine WP.alloc (by decide) (by omega_using [spLo]) ?_
   rw [WP.seq_iff]
-  refine WP.mono (pre_ok hb spLo spHi h.argsIn h.arg) fun t ⟨rest, fr, vals, r1, r2⟩ => ?_
-  have o : PreOut bits s t := ⟨rest, fr, vals, r1, r2⟩
+  refine VG.Arm.WP.mono_syms (pre_ok hb spLo spHi h.argsIn h.arg) fun t ⟨rest, fr, vals, r1, r2⟩ syms => ?_
+  have o : PreOut bits s t := ⟨rest, fr, vals, r1, r2, syms⟩
   have tspN : t.sp.toNat = s.sp.toNat - 32 := by
     rw [rest.sp]; exact sub_toNat' (by omega_using [spLo])
   refine WP.frame (by decide) (by simp only [List.length_cons, List.length_nil]; omega_using [spLo, tspN]) (by decide) ?_
@@ -1195,13 +1258,13 @@ theorem alloc_push {s : State} (h : 32 ≤ s.sp.toNat) : isa.push (.alloc 32) s 
 
 /-- The states after `pre`, for two calls. -/
 def AfterPre (bits : Nat) (a b : State) : Prop :=
-  ∃ s t, (CIn bits s ∧ CIn bits t ∧ s.sp = t.sp ∧ mkP bits s = mkP bits t) ∧ PreOut bits s a ∧ PreOut bits t b
+  ∃ s t, (CIn bits s ∧ CIn bits t ∧ s.sp = t.sp ∧ mkP bits s = mkP bits t ∧ s.syms trialSym = t.syms trialSym) ∧ PreOut bits s a ∧ PreOut bits t b
 
 theorem pre_out {s u : State} {tr : List Leak} (h : CIn bits s)
     (e : Exec isa (.block Impl.Dsa.Arm.ProbablePrime.pre) (allocated 32 s) tr u) : PreOut bits s u := by
   obtain ⟨tr', u', e', rest, fr, vals, r1, r2⟩ := pre_ok h.sized h.spLo h.spHi h.argsIn h.arg
   obtain ⟨-, rfl⟩ := Exec.det e e'
-  exact ⟨rest, fr, vals, r1, r2⟩
+  exact ⟨rest, fr, vals, r1, r2, (VG.Arm.Exec.syms e).trans (show (allocated 32 s).syms = s.syms from rfl)⟩
 
 /-- The frame's body, for two calls. -/
 theorem inner_ct (v : RoundImpl) (M : CallOp) (D : CallDbl) :
@@ -1210,7 +1273,7 @@ theorem inner_ct (v : RoundImpl) (M : CallOp) (D : CallDbl) :
         isa.push (.push [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr]) b = some b')
       (.seq (Impl.Dsa.Arm.ProbablePrime.body v.name v.code M.op D.dbl) (.block VG.Impl.Bignum.Arm.PcFn.restore)) (fun _ _ => True) := by
   intro a' b' tr1 tr2 u w hp e1 e2
-  obtain ⟨a, b, ⟨s, t, ⟨hs, ht, sp, hP⟩, o1, o2⟩, pa, pb⟩ := hp
+  obtain ⟨a, b, ⟨s, t, ⟨hs, ht, sp, hP, sym⟩, o1, o2⟩, pa, pb⟩ := hp
   have f1 : 56 ≤ a.sp.toNat := by rw [o1.rest.sp]; show 56 ≤ (s.sp - BitVec.ofNat 32 32).toNat
                                   rw [sub_toNat' (by have := hs.spLo; omega_using [this])]; have := hs.spLo; omega_using [this]
   have f2 : 56 ≤ b.sp.toNat := by rw [o2.rest.sp]; show 56 ≤ (t.sp - BitVec.ofNat 32 32).toNat
@@ -1233,8 +1296,14 @@ theorem inner_ct (v : RoundImpl) (M : CallOp) (D : CallDbl) :
       have sp1 := bk1.sp.trans pre1.sp
       have sp2 := bk2.sp.trans pre2.sp
       rw [← hP] at pre2 bx2 sp2
-      have trB := ((body_vp v M D (P := mkP bits s) (E := In (mkP bits s)) fun _ e => e).ct _ _ _ _ _ _
-        ⟨_, _, ⟨pre1, bx1⟩, ⟨pre2, bx2⟩⟩ en1 en2).1
+      have htab1 := table_input hs o1
+      have htab2 := table_input ht o2
+      rw [← hP, ← sym] at htab2
+      have trB := ((body_vp v M D (P := mkP bits s) (base := s.syms trialSym)
+          (E := fun u => In (mkP bits s) u ∧ TableInput (mkP bits s) (s.syms trialSym) u)
+          (fun _ e => e.1) (fun _ e => e.2)).ct _ _ _ _ _ _
+        ⟨_, _, ⟨⟨⟨pre1, htab1⟩, bx1⟩, congrFun o1.syms trialSym⟩,
+          ⟨⟨⟨pre2, htab2⟩, bx2⟩, (congrFun o2.syms trialSym).trans sym.symm⟩⟩ en1 en2).1
       have trR := ((stackLoads_ct pcCalleeSaved : RelCT isa (fun s t => s.sp = t.sp)
         (.block VG.Impl.Bignum.Arm.PcFn.restore) (fun s t => s.sp = t.sp)) _ _ _ _ _ _
         (by show w1.sp = w2.sp; rw [sp1, sp2]) rest1 rest2).1
@@ -1242,12 +1311,12 @@ theorem inner_ct (v : RoundImpl) (M : CallOp) (D : CallDbl) :
 
 /-- Two calls with the same public parameters. -/
 theorem prime_ct (v : RoundImpl) (M : CallOp) (D : CallDbl) :
-    RelCT isa (fun s t => CIn bits s ∧ CIn bits t ∧ s.sp = t.sp ∧ mkP bits s = mkP bits t)
+    RelCT isa (fun s t => CIn bits s ∧ CIn bits t ∧ s.sp = t.sp ∧ mkP bits s = mkP bits t ∧ s.syms trialSym = t.syms trialSym)
       (Impl.Dsa.Arm.ProbablePrime.code v.name v.code M.op D.dbl) (fun _ _ => True) := by
   unfold Impl.Dsa.Arm.ProbablePrime.code
   apply VG.Proof.Rsa.Arm.allocation_ct
   intro a b tr1 tr2 u w hp e1 e2
-  obtain ⟨s, t, ⟨hs, ht, sp, hP⟩, pa, pb⟩ := hp
+  obtain ⟨s, t, ⟨hs, ht, sp, hP, sym⟩, pa, pb⟩ := hp
   have ea : allocated 32 s = a := Option.some.inj ((alloc_push (by have := hs.spLo; omega_using [this])).symm.trans pa)
   have eb : allocated 32 t = b := Option.some.inj ((alloc_push (by have := ht.spLo; omega_using [this])).symm.trans pb)
   subst a; subst b
@@ -1262,7 +1331,7 @@ theorem prime_ct (v : RoundImpl) (M : CallOp) (D : CallDbl) :
       have trF := (RelCT.frame (P := AfterPre bits) (fun x y ⟨s, t, ⟨_, _, sp, _⟩, o1, o2⟩ => by
           rw [o1.rest.sp, o2.rest.sp]; show s.sp - _ = t.sp - _; rw [sp])
         (fun a' b' tr1 tr2 u w ⟨x, y, hxy, px, py⟩ e1 e2 => inner_ct v M D a' b' tr1 tr2 u w ⟨x, y, hxy, px, py⟩ e1 e2)
-        _ _ _ _ u w ⟨s, t, ⟨hs, ht, sp, hP⟩, o1, o2⟩ fr1 fr2).1
+        _ _ _ _ u w ⟨s, t, ⟨hs, ht, sp, hP, sym⟩, o1, o2⟩ fr1 fr2).1
       exact ⟨by rw [trP, trF], trivial⟩
 
 end
@@ -1317,6 +1386,8 @@ theorem prime_contract_ct (v : RoundImpl) (M : CallOp) (D : CallDbl) : ConstantT
   intro s t tr1 tr2 u w hs ht hp e1 e2
   have is := cin_of_pre s hs
   have it := cin_of_pre t ht
+  obtain ⟨hp, pubtab⟩ := pub_consts.mp hp
+  have sym := symAddr_eq_iff.mp (pubtab (trialSym, trialWords) List.mem_cons_self)
   sig_pub [Proof.Dsa.ProbablePrime.sizedContract, Proof.Dsa.ProbablePrime.sizedSig, abi, argRegs, reduceClassify,
     Loc.val, State.addr] at hp
   obtain ⟨sp, leak, p0, -, p2, p3, a0, a1⟩ := hp
@@ -1325,7 +1396,7 @@ theorem prime_contract_ct (v : RoundImpl) (M : CallOp) (D : CallDbl) : ConstantT
   obtain ⟨hc, hl⟩ := List.cons.inj leak
   have hr := (List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 hl
   rw [← a1] at it
-  exact (prime_ct v M D s t tr1 tr2 u w ⟨is, it, sp, mkP_eq sp p0 p2 p3 a0 hc hr⟩ e1 e2).1
+  exact (prime_ct v M D s t tr1 tr2 u w ⟨is, it, sp, mkP_eq sp p0 p2 p3 a0 hc hr, sym⟩ e1 e2).1
 
 /-- A state satisfying the contract: the candidate of 160 ones at `0x1000`, in a working space of
 6224 words, no `rand`, `used` at 0, and the stack at `0x80000`, its second word the size 160. -/
@@ -1337,20 +1408,31 @@ def satState : State where
   z := false
   c := false
   v := false
-  mem a := if a.toNat < 0x10000 ∧ 0x1000 ≤ a.toNat then 0xFF else if a = 0x80004 then 160 else 0
-  rd := [⟨0x20000, 0⟩, ⟨0x80000, 8⟩]
+  mem := VG.Proof.RsaKeyGen.Arm.TrialTable.witnessMem (fun a =>
+    if a.toNat < 0x10000 ∧ 0x1000 ≤ a.toNat then 0xFF else if a = 0x80004 then 160 else 0)
+  rd := [⟨0x20000, 0⟩, ⟨0x80000, 8⟩, ⟨0x100000, 2048⟩]
+  syms _ := 0x100000
   wr := [⟨0x1000, 49792⟩, ⟨0, 8⟩]
 
 theorem prime_contract_sat : ∃ s, primeK.pre s := by
   refine ⟨satState, ?_⟩
-  have ha : stackArg satState 1 = 160 := by decide
-  sig_pre [Proof.Dsa.ProbablePrime.sizedContract, Proof.Dsa.ProbablePrime.sizedSig, abi, argRegs, reduceClassify,
-    Loc.val]
-  rw [ha]
-  sig_and_intros
-  all_goals first
-    | exact Region.disjoint_of_sep (by decide)
-    | decide
+  apply pre_consts.mpr
+  refine ⟨?_, ?_⟩
+  · have ha : stackArg (stripConsts [(trialSym, trialWords)] satState) 1 = 160 := by decide
+    sig_pre [Proof.Dsa.ProbablePrime.sizedContract, Proof.Dsa.ProbablePrime.sizedSig, abi, argRegs, reduceClassify,
+      Loc.val]
+    rw [ha]
+    sig_and_intros
+    all_goals first
+      | exact Region.disjoint_of_sep (by decide)
+      | decide
+  · refine VG.Proof.RsaKeyGen.Arm.TrialTable.witness_consts rfl rfl rfl ?_ ?_
+    · simp only [satState, List.mem_cons, List.not_mem_nil, or_false]
+      rintro r (rfl | rfl) <;> exact Region.disjoint_of_sep (by decide)
+    · change ∀ r ∈ ([⟨State.addr 0x80000 - 192#64, 192⟩] : List Region), _
+      simp only [List.mem_singleton]
+      rintro r rfl
+      exact Region.disjoint_of_sep (by decide)
 
 theorem prime_verified (v : RoundImpl) (M : CallOp) (D : CallDbl) : Verified target (code v.name v.code M.op D.dbl) primeK :=
   ⟨prime_contract_correct v M D, prime_contract_ct v M D, prime_contract_sat⟩

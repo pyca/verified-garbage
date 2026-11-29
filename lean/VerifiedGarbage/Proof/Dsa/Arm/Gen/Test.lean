@@ -447,8 +447,10 @@ namespace VG.Proof.Dsa.Arm.Gen
 open VG VG.Arm
 open VG.Impl.Dsa.Arm.ProbablePrime (keyOff keyWords layout sizes)
 
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialConsts trialSym)
+
 /-- The test's contract. -/
-abbrev primeK : Contract isa := Proof.Dsa.ProbablePrime.sizedContract layout sizes abi 192
+abbrev primeK : Contract isa := Proof.Dsa.ProbablePrime.sizedContract layout sizes (abi.withConsts trialConsts) 192
 
 /-- A verified test, with the stack it uses, for a size it takes. -/
 structure PrimeOk (bits : Nat) (code : Prog isa) : Prop where
@@ -466,7 +468,7 @@ structure PIn (bits : Nat) (s : State) : Prop where
   arg : stackArg s 1 = BitVec.ofNat 32 bits
   spLo : 192 ≤ s.sp.toNat
   spHi : s.sp.toNat + 8 ≤ 2 ^ 32
-  rd : s.rd = [⟨State.addr (s.gpr .r2), (s.gpr .r3).toNat⟩, ⟨stackArgAddr s 0, 8⟩]
+  rd : s.rd = [⟨State.addr (s.gpr .r2), (s.gpr .r3).toNat⟩, ⟨stackArgAddr s 0, 8⟩, ⟨State.addr (s.syms trialSym), 2048⟩]
   wr : s.wr = [⟨State.addr (s.gpr .r0), (s.gpr .r1).toNat * 8⟩, ⟨State.addr (stackArg s 0), 8⟩]
   wR : Region.Disjoint ⟨State.addr (s.gpr .r0), (s.gpr .r1).toNat * 8⟩ ⟨State.addr (s.gpr .r2), (s.gpr .r3).toNat⟩
   wU : Region.Disjoint ⟨State.addr (s.gpr .r0), (s.gpr .r1).toNat * 8⟩ ⟨State.addr (stackArg s 0), 8⟩
@@ -483,6 +485,7 @@ structure PIn (bits : Nat) (s : State) : Prop where
   size : keyOff + 8 * keyWords bits ≤ 8 * (s.gpr .r1).toNat
   odd : candOf bits s % 2 = 1
   bl : Spec.Dsa.bitLength (candOf bits s) = bits
+  consts : ConstsOk trialConsts 192 s
 
 /-- The size, from the second stack argument. -/
 theorem PIn.bits {bits : Nat} {s : State} (h : PIn bits s) : (stackArg s 1).toNat = bits := by
@@ -491,10 +494,17 @@ theorem PIn.bits {bits : Nat} {s : State} (h : PIn bits s) : (stackArg s 1).toNa
   rcases this with rfl | rfl | rfl | rfl | rfl <;> decide
 
 theorem pre_of_pin {bits : Nat} {s : State} (h : PIn bits s) : primeK.pre s := by
-  sig_pre [primeK, Proof.Dsa.ProbablePrime.sizedContract, Proof.Dsa.ProbablePrime.sizedSig, abi, argRegs,
+  apply pre_consts.mpr
+  refine ⟨?_, h.consts⟩
+  change (Proof.Dsa.ProbablePrime.sizedContract layout sizes abi 192).pre (stripConsts trialConsts s)
+  have hrd : (stripConsts trialConsts s).rd =
+      [⟨State.addr (s.gpr .r2), (s.gpr .r3).toNat⟩, ⟨stackArgAddr s 0, 8⟩] := by
+    simp [stripConsts, trialConsts, State.withRegions_rd, h.rd]
+  sig_pre [ Proof.Dsa.ProbablePrime.sizedContract, Proof.Dsa.ProbablePrime.sizedSig, abi, argRegs,
     reduceClassify, Loc.val]
-  rw [h.bits]
-  exact ⟨h.spLo, h.spHi, h.rd, h.wr, h.wR, h.wU, h.wA, h.rU, h.uA, h.FW, h.FR, h.FU, h.FA, h.fw, h.fr, h.fu, h.sized,
+  have hb : (stackArg (stripConsts trialConsts s) 1).toNat = bits := h.bits
+  rw [hb]
+  exact ⟨h.spLo, h.spHi, hrd, h.wr, h.wR, h.wU, h.wA, h.rU, h.uA, h.FW, h.FR, h.FU, h.FA, h.fw, h.fr, h.fu, h.sized,
     h.size, h.odd, h.bl⟩
 
 /-- The test's result. -/
@@ -510,7 +520,8 @@ def PPost (bits : Nat) (s t : State) : Prop :=
 
 theorem ppost_of_post {bits : Nat} {s t : State} (hb : (stackArg s 1).toNat = bits) (h : primeK.post s t) :
     PPost bits s t := by
-  sig_post [primeK, Proof.Dsa.ProbablePrime.sizedContract, Proof.Dsa.ProbablePrime.sizedSig, abi, argRegs,
+  change (Proof.Dsa.ProbablePrime.sizedContract layout sizes abi 192).post s t at h
+  sig_post [Proof.Dsa.ProbablePrime.sizedContract, Proof.Dsa.ProbablePrime.sizedSig, abi, argRegs,
     reduceClassify, Loc.val, State.addr] at h
   rw [BitVec.setWidth_append_eq_right, hb] at h
   exact h
@@ -519,14 +530,21 @@ theorem ppost_of_post {bits : Nat} {s t : State} (hb : (stackArg s 1).toNat = bi
 theorem pub_of {bits : Nat} {s t : State} (sp : s.sp = t.sp) (p0 : s.gpr .r0 = t.gpr .r0)
     (p1 : s.gpr .r1 = t.gpr .r1) (p2 : s.gpr .r2 = t.gpr .r2) (p3 : s.gpr .r3 = t.gpr .r3)
     (a0 : stackArg s 0 = stackArg t 0) (a1 : stackArg s 1 = stackArg t 1) (hb : (stackArg s 1).toNat = bits)
+    (hsym : s.syms trialSym = t.syms trialSym)
     (hc : candOf bits s = candOf bits t)
     (hr : Spec.Rsa.bytesAt s.mem (State.addr (s.gpr .r2)) (s.gpr .r3).toNat =
       Spec.Rsa.bytesAt t.mem (State.addr (t.gpr .r2)) (t.gpr .r3).toNat) :
     primeK.pub s t := by
-  sig_pub [primeK, Proof.Dsa.ProbablePrime.sizedContract, Proof.Dsa.ProbablePrime.sizedSig, abi, argRegs,
-    reduceClassify, Loc.val, State.addr]
-  rw [← a1, hb]
-  exact ⟨sp, by simp only [candOf, State.addr] at hc hr; rw [hc, hr], p0, p1, p2, p3, a0, rfl⟩
+  apply pub_consts.mpr
+  refine ⟨?_, ?_⟩
+  · change (Proof.Dsa.ProbablePrime.sizedContract layout sizes abi 192).pub s t
+    sig_pub [ Proof.Dsa.ProbablePrime.sizedContract, Proof.Dsa.ProbablePrime.sizedSig, abi, argRegs,
+      reduceClassify, Loc.val, State.addr]
+    rw [← a1, hb]
+    exact ⟨sp, by simp only [candOf, State.addr] at hc hr; rw [hc, hr], p0, p1, p2, p3, a0, rfl⟩
+  · rintro entry he
+    obtain rfl := List.mem_singleton.mp he
+    exact (symAddr_eq_iff).2 hsym
 
 end VG.Proof.Dsa.Arm.Gen
 
@@ -550,6 +568,8 @@ namespace VG.Proof.Dsa.Arm.Gen
 open VG VG.Arm VG.Proof.Rsa.Arm.Keys
 open VG.Impl.Dsa.Arm.Generation
 open VG.Impl.Dsa.Arm.ProbablePrime (keyOff keyWords layout)
+open VG.Impl.RsaKeyGen.Arm.Candidate (trialConsts trialSym trialWords)
+open VG.Proof.RsaKeyGen.Arm
 open VG.Proof.X25519.Arm (Rest Upd Mupd)
 open VG.Proof.Rsa.Arm.Recover (VP)
 open VG.Arm.FrameStack (armStack belowA)
@@ -708,7 +728,7 @@ abbrev TArgs (G : GP) (L u bits : Nat) (s : State) : Prop :=
 
 /-- The regions the test is given. -/
 abbrev tRd (G : GP) (u : Nat) : List Region :=
-  [G.rRand u, ⟨State.addr (G.sp - BitVec.ofNat 32 (4 * callPush.length) + BitVec.ofNat 32 (4 * 0)), 8⟩]
+  [G.rRand u, ⟨State.addr (G.sp - BitVec.ofNat 32 (4 * callPush.length) + BitVec.ofNat 32 (4 * 0)), 8⟩, G.rTrial]
 abbrev tWr (G : GP) (L : Nat) : List Region :=
   [⟨State.addr (G.scr + BitVec.ofNat 32 sA), (BitVec.ofNat 32 (wa L / 8)).toNat * 8⟩,
     ⟨State.addr (G.sp + BitVec.ofNat 32 fUsedOut), 8⟩]
@@ -752,8 +772,75 @@ theorem SS.push_scr (h : SS G σ c s) {o n : Nat} (ho : o + n ≤ G.scrLen * 8) 
   rw [h.gi.sp]
   exact (h.gi.scr_below ho).sub_right h.gi.pushSub
 
+/-- The call reads the parent’s trial table. Its writes, including the pushed
+arguments and its private frame, are confined to the search workspace. -/
+theorem SS.tEntry_consts (h : SS G σ c s) {L u bits : Nat} (hL : L = G.pLen)
+    (regs : TArgs G L u bits s) (hsym : s.syms trialSym = G.trialBase) :
+    ConstsOk trialConsts 192 (tEntry G L u s) := by
+  let t := tEntry G L u s
+  have gi := h.gi
+  have big := gi.scrBig
+  have s176 := gi.sp176
+  have ha : t.syms trialSym = (mkG σ).trialBase := by rw [gi.hG]; exact hsym
+  have ht : constRegs trialConsts t = [G.rTrial] := by
+    rw [show constRegs trialConsts t = Abi.constRegions (symAddr t) trialConsts from rfl,
+      trialConsts, Abi.constRegions_cons, Abi.constRegions_nil, TrialTable.words_length]
+    change [(⟨State.addr (t.syms trialSym), 2048⟩ : Region)] = _
+    rw [ha, gi.hG]
+  have pushedFrame : Frame G.chg s.mem (pushed callPush s).mem := by
+    refine (FrameStack.pushed_frameA (rs := callPush) (s := s)
+      (by rw [gi.sp]; show 4 * 8 ≤ G.sp.toNat; omega_arith)).sub ?_
+    intro r hr
+    obtain rfl := List.mem_singleton.mp hr
+    refine ⟨G.rBelow, by simp, ?_⟩
+    rw [gi.sp]
+    exact gi.pushSub
+  have e0 := regs.1
+  have aS : State.addr (G.scr + BitVec.ofNat 32 sA) = G.sa sA :=
+    h.addr (n := wa L) (by rw [hL]; simp only [sK]; omega_arith) (by simp only [wa]; omega_arith)
+  have dis := gi.pre.trial_disjoint
+  have old := gi.pre.consts
+  change ConstsOk trialConsts 192 t
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [ht]; rfl
+  · intro c hc j hj
+    obtain rfl := List.mem_singleton.mp hc
+    have hj' : j < 256 := by rwa [TrialTable.words_length] at hj
+    change (pushed callPush s).mem.readW (State.addr (t.syms trialSym) + BitVec.ofNat 64 (8 * j)) 64 =
+      trialWords.getD j 0
+    rw [ha]
+    refine ((gi.frame.trans pushedFrame).readW (r := G.rTrial) ?_ gi.trial_disjoint (by decide)).trans
+      (old.2.1 (trialSym, trialWords) List.mem_cons_self j hj)
+    rw [gi.hG]
+    exact Offset.contains_base _ (by omega_using [hj']) (by omega_using [hj'])
+  · rw [ht]
+    rintro r hr
+    obtain rfl := List.mem_singleton.mp hr
+    have hf := (old.2.2.1 _ (trial_region σ)).1
+    rw [gi.hG] at hf dis
+    refine ⟨hf, ?_, ?_⟩
+    · intro r hr
+      change r ∈ tWr G L at hr
+      simp only [tWr, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · rw [aS, wa_toNat (hL ▸ h.lens)]
+        exact dis.1.sub_right (sw G (by simp only [sK] at big; rw [hL]; omega_arith))
+      · rw [gi.usedAddr]
+        exact dis.2.sub_right (fun a ha => gi.frameSub a (Offset.sub_base _ (by simp only [fUsedOut, F]; omega_arith) a ha))
+    · change ∀ r ∈ ([⟨State.addr t.sp - 192#64, 192⟩] : List Region), G.rTrial.Disjoint r
+      intro r hr
+      obtain rfl := List.mem_singleton.mp hr
+      rw [show t.sp = G.sp - BitVec.ofNat 32 32 by rw [tEntry_sp, gi.sp]; rfl]
+      exact dis.2.sub_right (fun a ha => gi.belowSub a (gi.testSub a ha))
+  · rw [ht]
+    rintro r hr
+    obtain rfl := List.mem_singleton.mp hr
+    have align := old.2.2.2 _ (trial_region σ)
+    rwa [gi.hG] at align
+
 /-- The test's arguments meet its precondition. -/
 theorem SS.tEntry_pin (h : SS G σ c s) {L u bits : Nat} (hL : L = G.pLen) (regs : TArgs G L u bits s)
+    (hsym : s.syms trialSym = G.trialBase)
     (hbits : bits ∈ Impl.Dsa.Arm.ProbablePrime.sizes) (hu : u ≤ G.witLen) (hsize : keyOff + 8 * keyWords bits ≤ wa L) (hb8 : bits / 8 ≤ wa L) {cb : List Byte}
     (hcb : Spec.Rsa.bytesAt s.mem (G.sa sA) (bits / 8) = cb)
     (hodd : Spec.Dsa.decodeBE cb % 2 = 1) (hbl : Spec.Dsa.bitLength (Spec.Dsa.decodeBE cb) = bits) :
@@ -775,6 +862,7 @@ theorem SS.tEntry_pin (h : SS G σ c s) {L u bits : Nat} (hL : L = G.pLen) (regs
   obtain e1 : (tEntry G L u s).gpr .r1 = BitVec.ofNat 32 (wa L / 8) := by rw [tEntry_gpr (by decide), r1]
   obtain e2 : (tEntry G L u s).gpr .r2 = G.randP u := by rw [tEntry_gpr (by decide), r2]
   obtain e3 : (tEntry G L u s).gpr .r3 = BitVec.ofNat 32 (G.witLen - u) := by rw [tEntry_gpr (by decide), r3]
+  have hc := h.tEntry_consts hL ⟨r0, r1, r2, r3, r4, r5⟩ hsym
   subst hL
   obtain wl := wa_toNat hLv
   obtain aS : State.addr (G.scr + BitVec.ofNat 32 sA) = G.sa sA := h.addr (n := wa G.pLen) (by simp only [sK]; omega_arith)
@@ -795,9 +883,9 @@ theorem SS.tEntry_pin (h : SS G σ c s) {L u bits : Nat} (hL : L = G.pLen) (regs
   obtain stk : Region.Sub ⟨State.addr (tEntry G G.pLen u s).sp - 192#64, 192⟩ G.rBelow := by
     rw [esp]; exact gi.testSub
   have sv := pre.spLo
-  refine ⟨hbits, a1, by omega_arith, by omega_arith, by rw [State.withRegions_rd, e2, e3, aA],
+  refine ⟨hbits, a1, by omega_arith, by omega_arith, by rw [State.withRegions_rd, e2, e3, aA, show (tEntry G G.pLen u s).syms trialSym = G.trialBase from hsym],
     by rw [State.withRegions_wr, e0, e1, a0],
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hc⟩
   · rw [e0, e1, e2, e3]; exact (wC.symm.sub_left scrW).sub_right randW
   · rw [e0, e1, a0]; exact (gi.frame_scr.symm.sub_left scrW).sub_right usedF
   · rw [e0, e1, aA]; exact ((gi.scr_below (o := sA) (n := wa G.pLen) (by simp only [sK] at big; omega_arith)).sub_left
@@ -851,12 +939,13 @@ theorem SS.tCovers (h : SS G σ c s) {L u : Nat} (hL : L = G.pLen) (hu : u ≤ G
     · have : sA = 4096 := rfl
       rw [aS, wl]; exact Offset.contains_base _ (by simp only [sK] at big; omega_arith) (by have := gi.scrFit; omega_arith)
     · rw [gi.usedAddr]; exact Offset.contains_base _ (by simp only [fUsedOut, F]; omega_arith) (by decide)
-  refine ⟨Covers.append_left (Covers.pair ?_ ?_) hw.right, hw⟩
+  refine ⟨Covers.append_left (Covers.cons ?_ (Covers.pair ?_ ?_)) hw.right, hw⟩
   · exact Covers.left (Covers.one ⟨G.rWit, by rw [hpr, gi.pre.rd, gi.hG]; simp, gi.randIn hu⟩)
   · refine Covers.right (Covers.one ⟨belowA G.sp 32, by rw [hpw]; simp, ?_⟩)
     show (_ - _ : Addr).toNat + 8 ≤ 32
     rw [show (4 * callPush.length) = 32 from rfl, Nat.mul_zero, BitVec.add_zero, BitVec.sub_self,
       BitVec.toNat_zero]; omega_arith
+  · exact Covers.left (Covers.one ⟨G.rTrial, by rw [hpr, gi.pre.rd, gi.hG]; simp, Region.contains_self _ _⟩)
 
 theorem SS.tEntry_cand (h : SS G σ c s) {L u bits b : Nat} (hL : L = G.pLen) (regs : TArgs G L u b s)
     (hb8 : bits / 8 ≤ wa L) {cb : List Byte} (hcb : Spec.Rsa.bytesAt s.mem (G.sa sA) (bits / 8) = cb) :
@@ -890,7 +979,8 @@ theorem SS.tEntry_rand (h : SS G σ c s) {L u bits : Nat} (regs : TArgs G L u bi
 
 /-- The test's call: its effects. -/
 theorem SS.primeCall_ok (h : SS G σ c s) {L u bits : Nat} {name : String} {code : Prog isa}
-    (ok : PrimeOk bits code) (hL : L = G.pLen) (regs : TArgs G L u bits s) (hu : u ≤ G.witLen)
+    (ok : PrimeOk bits code) (hL : L = G.pLen) (regs : TArgs G L u bits s)
+    (hsym : s.syms trialSym = G.trialBase) (hu : u ≤ G.witLen)
     (hsize : keyOff + 8 * keyWords bits ≤ wa L) (hb8 : bits / 8 ≤ wa L) {cb : List Byte}
     (hcb : Spec.Rsa.bytesAt s.mem (G.sa sA) (bits / 8) = cb)
     (hodd : Spec.Dsa.decodeBE cb % 2 = 1) (hbl : Spec.Dsa.bitLength (Spec.Dsa.decodeBE cb) = bits)
@@ -904,7 +994,7 @@ theorem SS.primeCall_ok (h : SS G σ c s) {L u bits : Nat} {name : String} {code
     WP isa (callWith name code) s Q := by
   have gi := h.gi
   have s176 := gi.sp176
-  obtain pin := h.tEntry_pin hL regs ok.sized hu hsize hb8 hcb hodd hbl
+  obtain pin := h.tEntry_pin hL regs hsym ok.sized hu hsize hb8 hcb hodd hbl
   obtain ⟨hc, hw⟩ := h.tCovers (u := u) hL hu
   have sp : s.sp = G.sp := gi.sp
   have big := gi.scrBig
@@ -971,14 +1061,14 @@ theorem primeCall_ct {G : GP} {c : Cfg} {L u bits : Nat} {name : String} {code :
     (ok : PrimeOk bits code) (hL : L = G.pLen) (hu : u ≤ G.witLen)
     (hsize : keyOff + 8 * keyWords bits ≤ wa L) (hb8 : bits / 8 ≤ wa L) {cb : List Byte}
     (hodd : Spec.Dsa.decodeBE cb % 2 = 1) (hbl : Spec.Dsa.bitLength (Spec.Dsa.decodeBE cb) = bits) :
-    RelCT isa (fun s₁ s₂ => (∃ σ, SS G σ c s₁) ∧ TArgs G L u bits s₁ ∧
+    RelCT isa (fun s₁ s₂ => (∃ σ, SS G σ c s₁) ∧ TArgs G L u bits s₁ ∧ s₁.syms trialSym = G.trialBase ∧
         Spec.Rsa.bytesAt s₁.mem (G.sa sA) (bits / 8) = cb ∧
-        (∃ σ, SS G σ c s₂) ∧ TArgs G L u bits s₂ ∧ Spec.Rsa.bytesAt s₂.mem (G.sa sA) (bits / 8) = cb)
+        (∃ σ, SS G σ c s₂) ∧ TArgs G L u bits s₂ ∧ s₂.syms trialSym = G.trialBase ∧ Spec.Rsa.bytesAt s₂.mem (G.sa sA) (bits / 8) = cb)
       (callWith name code) fun _ _ => True := by
   unfold callWith
-  refine RelCT.frame (fun s₁ s₂ ⟨⟨_, h₁⟩, _, _, ⟨_, h₂⟩, _, _⟩ => by rw [h₁.gi.sp, h₂.gi.sp]) ?_
+  refine RelCT.frame (fun s₁ s₂ ⟨⟨_, h₁⟩, _, _, _, ⟨_, h₂⟩, _, _, _⟩ => by rw [h₁.gi.sp, h₂.gi.sp]) ?_
   intro a b ta tb a' b' hp ea eb
-  obtain ⟨t₁, t₂, ⟨⟨σ₁, h₁⟩, g₁, c₁, ⟨σ₂, h₂⟩, g₂, c₂⟩, p₁, p₂⟩ := hp
+  obtain ⟨t₁, t₂, ⟨⟨σ₁, h₁⟩, g₁, sy₁, c₁, ⟨σ₂, h₂⟩, g₂, sy₂, c₂⟩, p₁, p₂⟩ := hp
   have s₁ := h₁.gi.sp176
   have s₂ := h₂.gi.sp176
   rw [push_pushed (by decide) (by rw [h₁.gi.sp]; show 4 * 8 ≤ G.sp.toNat; omega_arith), Option.some.injEq] at p₁
@@ -989,9 +1079,9 @@ theorem primeCall_ct {G : GP} {c : Cfg} {L u bits : Nat} {name : String} {code :
   subst r₁ r₂
   obtain ⟨cv₁, w₁⟩ := h₁.tCovers (u := u) hL hu
   obtain ⟨cv₂, w₂⟩ := h₂.tCovers (u := u) hL hu
-  obtain pin₁ := h₁.tEntry_pin hL g₁ ok.sized hu hsize hb8 c₁ hodd hbl
-  refine ⟨pre_of_pin pin₁, pre_of_pin (h₂.tEntry_pin hL g₂ ok.sized hu hsize hb8 c₂ hodd hbl),
-    pub_of ?_ ?_ ?_ ?_ ?_ ?_ ?_ pin₁.bits ?_ ?_, cv₁, w₁, cv₂, w₂⟩
+  obtain pin₁ := h₁.tEntry_pin hL g₁ sy₁ ok.sized hu hsize hb8 c₁ hodd hbl
+  refine ⟨pre_of_pin pin₁, pre_of_pin (h₂.tEntry_pin hL g₂ sy₂ ok.sized hu hsize hb8 c₂ hodd hbl),
+    pub_of ?_ ?_ ?_ ?_ ?_ ?_ ?_ pin₁.bits ?_ ?_ ?_, cv₁, w₁, cv₂, w₂⟩
   · show (pushed callPush t₁).sp = (pushed callPush t₂).sp
     rw [pushed_sp, pushed_sp, h₁.gi.sp, h₂.gi.sp]
   · show (tEntry G L u t₁).gpr .r0 = (tEntry G L u t₂).gpr .r0
@@ -1004,6 +1094,7 @@ theorem primeCall_ct {G : GP} {c : Cfg} {L u bits : Nat} {name : String} {code :
     rw [tEntry_gpr (by decide), tEntry_gpr (by decide), g₁.2.2.2.1, g₂.2.2.2.1]
   · rw [h₁.tEntry_arg0 g₁, h₂.tEntry_arg0 g₂]
   · rw [h₁.tEntry_arg1 g₁, h₂.tEntry_arg1 g₂]
+  · exact sy₁.trans sy₂.symm
   · rw [h₁.tEntry_cand hL g₁ hb8 c₁, h₂.tEntry_cand hL g₂ hb8 c₂]
   · rw [h₁.tEntry_rand g₁ hu, h₂.tEntry_rand g₂ hu]
 
@@ -1234,16 +1325,17 @@ theorem primeCall_vp {L u bits : Nat} {name : String} {code : Prog isa} {cb : Li
     (hcbl : cb.length = bits / 8) (hodd : Spec.Dsa.decodeBE cb % 2 = 1)
     (hbl : Spec.Dsa.bitLength (Spec.Dsa.decodeBE cb) = bits) (h88 : fUsedOut ∉ c.LS) (h92 : fUsedOut + 4 ∉ c.LS)
     (hcl : ∀ x ∈ cl', x ∈ c.cl ∧ Apart sA (wa L) x) :
-    VP (fun σ s => St G c X σ s ∧ TArgs G L u bits s) (callWith name code)
+    VP (WithTrial G (fun σ s => St G c X σ s ∧ TArgs G L u bits s)) (callWith name code)
       (fun σ t => St G (callCfg c cl' G.witLen u (Spec.Dsa.probablePrime (Spec.Dsa.decodeBE cb) (G.witB.drop u))) X σ t ∧
         (t.gpr .r0).toNat = Proof.Dsa.ProbablePrime.status
           (Spec.Dsa.probablePrime (Spec.Dsa.decodeBE cb) (G.witB.drop u))) := by
   obtain bytes : ∀ σ s, SS G σ c s → Spec.Rsa.bytesAt s.mem (G.sa sA) (bits / 8) = cb := fun σ s h => by
     have := h.sb _ hcb; rwa [hcbl] at this
   refine VP.of_ct (fun σ₁ σ₂ => (primeCall_ct (c := c) ok hL hu hsize hb8 hodd hbl).mono
-    (fun s₁ s₂ ⟨⟨⟨h₁, _⟩, g₁⟩, ⟨⟨h₂, _⟩, g₂⟩⟩ => ⟨⟨σ₁, h₁⟩, g₁, bytes _ _ h₁, ⟨σ₂, h₂⟩, g₂, bytes _ _ h₂⟩)
-    fun _ _ _ => trivial) fun σ s ⟨⟨h, x⟩, regs⟩ => ?_
-  refine h.primeCall_ok (name := name) ok hL regs hu hsize hb8 (bytes _ _ h) hodd hbl
+    (fun s₁ s₂ ⟨⟨⟨⟨h₁, _⟩, g₁⟩, sy₁⟩, ⟨⟨⟨h₂, _⟩, g₂⟩, sy₂⟩⟩ =>
+      ⟨⟨σ₁, h₁⟩, g₁, sy₁, bytes _ _ h₁, ⟨σ₂, h₂⟩, g₂, sy₂, bytes _ _ h₂⟩)
+    fun _ _ _ => trivial) fun σ s ⟨⟨⟨h, x⟩, regs⟩, sy⟩ => ?_
+  refine h.primeCall_ok (name := name) ok hL regs sy hu hsize hb8 (bytes _ _ h) hodd hbl
     fun t g sp rd wr f r0 used => ⟨⟨?_, x⟩, r0⟩
   obtain h' := h.of_call hL (fun r hr => g r (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp))
@@ -1371,9 +1463,10 @@ theorem test_vp {L u bits : Nat} {name : String} {code : Prog isa} {cb : List By
     (hcbl : cb.length = bits / 8) (hodd : Spec.Dsa.decodeBE cb % 2 = 1)
     (hbl : Spec.Dsa.bitLength (Spec.Dsa.decodeBE cb) = bits) (h88 : fUsedOut ∉ c.LS) (h92 : fUsedOut + 4 ∉ c.LS)
     (hcl : ∀ x ∈ cl', x ∈ c.cl ∧ Apart sA (wa L) x) :
-    VP (St G c X) (test L bits name code)
+    VP (WithTrial G (St G c X)) (test L bits name code)
       (St G (testCfg c cl' G.witLen (Spec.Dsa.probablePrime (Spec.Dsa.decodeBE cb) (G.witB.drop u))) X) :=
-  VP.seq (targs1_vp hL (sized_lt ok.sized)) (VP.seq (targs2_vp hU hUv) (VP.seq (targs3_vp hu) (VP.seq targs4_vp
+  VP.seq (keepTrial (targs1_vp hL (sized_lt ok.sized)))
+    (VP.seq (keepTrial (targs2_vp hU hUv)) (VP.seq (keepTrial (targs3_vp hu)) (VP.seq (keepTrial targs4_vp)
     (VP.seq (primeCall_vp ok hL hu hsize hb8 hcb hcbl hodd hbl h88 h92 hcl)
       (VP.assoc (VP.seq testRes_vp (testTail_vp hU hUv h88 hwl hu)))))))
 

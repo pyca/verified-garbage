@@ -641,7 +641,7 @@ theorem qPart_vp {g : Geo} (HO : HashOk g.G) (ok : PrimeOk (8 * G.qLen) g.qCode)
     (hS : fSeed ∈ c.LS) (hSv : c.V fSeed = G.seeds + BitVec.ofNat 32 k)
     (hU : fUsed ∈ c.LS) (hUv : c.V fUsed = BitVec.ofNat 32 u) (h88 : fUsedOut ∉ c.LS) (h92 : fUsedOut + 4 ∉ c.LS)
     (hpad : (G.qLen, padTail HO.md G.qLen) ∈ c.cl) :
-    VP (St G c X) g.qPart
+    VP (WithTrial G (St G c X)) g.qPart
       (St G (testCfg c (qClaims HO.md G k) G.witLen
         (Spec.Dsa.probablePrime (Spec.Dsa.qCandidate (8 * G.qLen) (seedAt G k)) (G.witB.drop u))) X) := by
   obtain hq0 : 0 < G.qLen := by omega_arith
@@ -670,8 +670,8 @@ theorem qPart_vp {g : Geo} (HO : HashOk g.G) (ok : PrimeOk (8 * G.qLen) g.qCode)
   let c4 : Cfg := { c with cl := [(sA, qBytes G k), (G.qLen, pad), (sQ, qBytes G k)] }
   unfold Geo.qPart
   rw [hq, hp]
-  refine VP.seq (G := St G c1 X) ?_ (VP.seq (G := St G c2 X) ?_ (VP.seq (G := St G c3 X) ?_
-    (VP.seq (G := St G c4 X) ?_ ?_)))
+  refine seqTrial (Q := St G c1 X) ?_ (seqTrial (Q := St G c2 X) ?_ (seqTrial (Q := St G c3 X) ?_
+    (seqTrial (Q := St G c4 X) ?_ ?_)))
   · -- The seed, before the padding.
     have := seedCopy_vp (X := X) (cl' := [(G.qLen, pad)]) rfl hk hq0 (by omega_arith) (by omega_arith) hsb hS hSv fun y hy => by
       rw [List.mem_singleton] at hy; subst hy; exact ⟨hpad, .inr (by simp only [sMsg]; omega_arith)⟩

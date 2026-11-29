@@ -175,7 +175,7 @@ def mrPart (name : String) (round : Prog isa) (op : Nat → Nat → Nat → Prog
   seqs ([sub3 aCm1 aC aOne] ++ expSetup ++ [montA op dbl, montB op, millerRabin name round op, mrResult])
 
 def body (name : String) (round : Prog isa) (op : Nat → Nat → Nat → Prog isa) (dbl : Prog isa) : Prog isa :=
-  seqs (loadC ++ trialStack ++ [.ite .eq (mrPart name round op dbl) (.block ([.mov .r3 (.imm 0)] ++ done 2))])
+  seqs (loadC ++ trial ++ [.ite .eq (mrPart name round op dbl) (.block ([.mov .r3 (.imm 0)] ++ done 2))])
 
 /-- `vg_dsa_probable_prime`, calling the round `round` named `name`, and
 multiplying modulo `c` by `op` and doubling by `dbl`. -/

@@ -119,7 +119,7 @@ theorem EI.ldArg (h : EI σ s) (hpre : CIn σ) {i : Nat} (hi : i < 4) (r : Reg)
   refine VG.Proof.Bignum.Arm.wp_loadStack (by simp only [arg, F]; omega_arith) ha
     ⟨(mkG σ).rArgs, List.mem_append_left _ (by
       rw [h.rd, hpre.rd]
-      exact List.mem_cons_of_mem _ (List.mem_singleton_self _)), con⟩
+      exact List.mem_cons_of_mem _ List.mem_cons_self), con⟩
     fun t u => k t ?_
   have e : s.mem.readW (State.addr (σ.sp + BitVec.ofNat 32 (4 * i))) 32 = stackArg σ i :=
     h.frame.readW (Region.contains_self _ _) (fun r hr => by
