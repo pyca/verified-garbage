@@ -13,27 +13,25 @@ pub(crate) unsafe extern "C" fn vg_keccak_squeeze_scratch() {
     core::arch::naked_asm!(
         r#".base64 "pgIIfNH/IfggAAH4AAJI+wgCaPsQAoj7GAKo+yACyPsoAuj7AABDOwAAaDsAAIQ7AAClOwAAxjsAAOc7AAA/KA=="
 beq %cr0, 20f
-22:
+21:
 .base64 "UOg8fQAAKSg="
-beq %cr0, 23f
-b 24f
-23:
+beq %cr0, 22f
+b 23f
+22:
 .base64 "AACgOwAAejgAAJs4"
 bl {vg_keccak_f1600}
 .base64 "AABDOwAAZDs="
-24:
+23:
 .base64 "BwBAOThQqn/4/3854A9reXhbSn0AACoo"
-beq %cr0, 25f
+beq %cr0, 24f
 .base64 "FOpafQAAKokAAD6ZAQDeOwEAvTv///87"
-b 26f
-25:
+b 25f
+24:
 .base64 "FOpafQAAKukAAD75CADeOwgAvTv4//87"
-26:
+25:
 .base64 "AAA/KA=="
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "AAB9OAACW+sQApvrGAK76yAC2+soAvvrCAJ76yAAAegwACE4pgMIfCAAgE4=""#,
         vg_keccak_f1600 = sym crate::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )

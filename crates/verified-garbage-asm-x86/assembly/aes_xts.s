@@ -75,14 +75,14 @@ vg_aes_xts_encrypt_unit_aesni:
 	add edx, ecx
 	sub edx, 16
 	mov ecx, esi
-22:
+21:
 	movzx eax, BYTE PTR [edx]
 	movzx ebx, BYTE PTR [edx+16]
 	mov BYTE PTR [edx], bl
 	mov BYTE PTR [edx+16], al
 	add edx, 1
 	sub ecx, 1
-	jne 22b
+	jne 21b
 	mov ebx, DWORD PTR [esp+24]
 	sub ebx, esi
 	add ebx, DWORD PTR [esp+20]
@@ -106,9 +106,7 @@ vg_aes_xts_encrypt_unit_aesni:
 	pop eax
 	pop eax
 	pop eax
-	jmp 21f
 20:
-21:
 	mov eax, DWORD PTR [esp+28]
 	mov ebx, DWORD PTR [eax+2208]
 	mov esi, DWORD PTR [eax+2212]
@@ -410,14 +408,14 @@ vg_aes_xts_encrypt_unit_ssse3:
 	add edx, ecx
 	sub edx, 16
 	mov ecx, esi
-22:
+21:
 	movzx eax, BYTE PTR [edx]
 	movzx ebx, BYTE PTR [edx+16]
 	mov BYTE PTR [edx], bl
 	mov BYTE PTR [edx+16], al
 	add edx, 1
 	sub ecx, 1
-	jne 22b
+	jne 21b
 	mov ebx, DWORD PTR [esp+24]
 	sub ebx, esi
 	add ebx, DWORD PTR [esp+20]
@@ -441,9 +439,7 @@ vg_aes_xts_encrypt_unit_ssse3:
 	pop eax
 	pop eax
 	pop eax
-	jmp 21f
 20:
-21:
 	mov eax, DWORD PTR [esp+28]
 	mov ebx, DWORD PTR [eax+2208]
 	mov esi, DWORD PTR [eax+2212]
@@ -745,14 +741,14 @@ vg_aes_xts_encrypt_unit:
 	add edx, ecx
 	sub edx, 16
 	mov ecx, esi
-22:
+21:
 	movzx eax, BYTE PTR [edx]
 	movzx ebx, BYTE PTR [edx+16]
 	mov BYTE PTR [edx], bl
 	mov BYTE PTR [edx+16], al
 	add edx, 1
 	sub ecx, 1
-	jne 22b
+	jne 21b
 	mov ebx, DWORD PTR [esp+24]
 	sub ebx, esi
 	add ebx, DWORD PTR [esp+20]
@@ -776,9 +772,7 @@ vg_aes_xts_encrypt_unit:
 	pop eax
 	pop eax
 	pop eax
-	jmp 21f
 20:
-21:
 	mov eax, DWORD PTR [esp+28]
 	mov ebx, DWORD PTR [eax+2208]
 	mov esi, DWORD PTR [eax+2212]

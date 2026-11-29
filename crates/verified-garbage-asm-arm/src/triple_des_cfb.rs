@@ -46,7 +46,7 @@ ldr r9, [r5, #4]
 str r9, [r8, #44]
 cmp r7, #0
 beq 20f
-22:
+21:
 mov r0, r4
 add r1, r8, #40
 mov r2, #1
@@ -65,10 +65,8 @@ ldr r9, [r6, #4]
 str r9, [r8, #44]
 add r6, r6, #8
 subs r7, r7, #1
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 ldr r9, [r8, #40]
 str r9, [r5, #0]
 ldr r9, [r8, #44]
@@ -87,7 +85,7 @@ sub sp, sp, #1088
 add r12, sp, #0
 mov r2, #0
 mov r3, #34
-23:
+22:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -98,7 +96,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 23b
+bne 22b
 add sp, sp, #1088
 mov r0, #0
 mov r1, #0
@@ -149,21 +147,21 @@ mov r2, r3
 mov r3, r12
 cmp r2, #0
 beq 20f
-22:
+21:
 lsr r12, r2, #5
 cmp r12, #0
-beq 23f
+beq 22f
 mov r12, #32
-b 24f
-23:
+b 23f
+22:
 mov r12, r2
-24:
+23:
 add r4, r3, #32
 mov r5, r1
 mov r6, r12
 ldr r9, [r8, #0]
 ldr r10, [r8, #4]
-25:
+24:
 str r9, [r4, #0]
 str r10, [r4, #128]
 ldr r9, [r5, #0]
@@ -171,7 +169,7 @@ ldr r10, [r5, #4]
 add r5, r5, #8
 add r4, r4, #4
 subs r6, r6, #1
-bne 25b
+bne 24b
 str r9, [r8, #0]
 str r10, [r8, #4]
 str r0, [r3, #304]
@@ -2000,7 +1998,7 @@ ldr r8, [r3, #356]
 add r4, r3, #32
 mov r5, r1
 mov r6, r12
-26:
+25:
 ldr r7, [r5, #0]
 ldr r9, [r4, #0]
 eor r7, r7, r9
@@ -2012,13 +2010,11 @@ str r7, [r5, #4]
 add r5, r5, #8
 add r4, r4, #4
 subs r6, r6, #1
-bne 26b
+bne 25b
 add r1, r1, r12, lsl #3
 subs r2, r2, r12
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 ldr r4, [r3, #360]
 ldr r5, [r3, #364]
 ldr r6, [r3, #368]
@@ -2033,7 +2029,7 @@ sub sp, sp, #1040
 add r12, sp, #0
 mov r2, #0
 mov r3, #32
-27:
+26:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -2044,7 +2040,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 27b
+bne 26b
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -2104,14 +2100,14 @@ ldr r9, [r5, #4]
 str r9, [r8, #44]
 cmp r7, #0
 beq 20f
-22:
+21:
 mov r0, r4
 add r1, r8, #40
 mov r2, #1
 bl {vg_triple_des_ecb_encrypt_core}
 lsr r9, r7, #3
 cmp r9, #0
-beq 23f
+beq 22f
 ldr r9, [r6, #0]
 ldr r10, [r8, #40]
 eor r9, r9, r10
@@ -2126,10 +2122,10 @@ ldr r9, [r6, #4]
 str r9, [r8, #44]
 add r6, r6, #8
 subs r7, r7, #8
-b 24f
-23:
+b 23f
+22:
 add r0, r8, #40
-25:
+24:
 ldrb r9, [r6, #0]
 ldrb r10, [r0, #0]
 eor r9, r9, r10
@@ -2137,12 +2133,10 @@ strb r9, [r6, #0]
 add r0, r0, #1
 add r6, r6, #1
 subs r7, r7, #1
-bne 25b
-24:
-bne 22b
-b 21f
+bne 24b
+23:
+bne 21b
 20:
-21:
 ldr r9, [r8, #40]
 str r9, [r5, #0]
 ldr r9, [r8, #44]
@@ -2161,7 +2155,7 @@ sub sp, sp, #1088
 add r12, sp, #0
 mov r2, #0
 mov r3, #34
-26:
+25:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -2172,7 +2166,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 26b
+bne 25b
 add sp, sp, #1088
 mov r0, #0
 mov r1, #0
@@ -2228,14 +2222,14 @@ ldr r9, [r5, #4]
 str r9, [r8, #44]
 cmp r7, #0
 beq 20f
-22:
+21:
 mov r0, r4
 add r1, r8, #40
 mov r2, #1
 bl {vg_triple_des_ecb_encrypt_core}
 lsr r9, r7, #3
 cmp r9, #0
-beq 23f
+beq 22f
 ldr r9, [r6, #0]
 str r9, [r8, #48]
 ldr r9, [r6, #4]
@@ -2254,10 +2248,10 @@ ldr r9, [r8, #52]
 str r9, [r8, #44]
 add r6, r6, #8
 subs r7, r7, #8
-b 24f
-23:
+b 23f
+22:
 add r0, r8, #40
-25:
+24:
 ldrb r9, [r6, #0]
 ldrb r10, [r0, #0]
 eor r9, r9, r10
@@ -2265,12 +2259,10 @@ strb r9, [r6, #0]
 add r0, r0, #1
 add r6, r6, #1
 subs r7, r7, #1
-bne 25b
-24:
-bne 22b
-b 21f
+bne 24b
+23:
+bne 21b
 20:
-21:
 ldr r9, [r8, #40]
 str r9, [r5, #0]
 ldr r9, [r8, #44]
@@ -2289,7 +2281,7 @@ sub sp, sp, #1088
 add r12, sp, #0
 mov r2, #0
 mov r3, #34
-26:
+25:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -2300,7 +2292,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 26b
+bne 25b
 add sp, sp, #1088
 mov r0, #0
 mov r1, #0

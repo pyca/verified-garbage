@@ -44,12 +44,10 @@ vg_blake2b_compress_avx2:
 	test r8, r8
 	je 20f
 	mov r8, -1
-	jmp 21f
 20:
-21:
 	test rdx, rdx
-	je 22f
-24:
+	je 21f
+22:
 	vmovdqu ymm0, YMMWORD PTR [rdi]
 	vmovdqu ymm1, YMMWORD PTR [rdi+32]
 	vmovdqa ymm2, ymm11
@@ -875,10 +873,8 @@ vg_blake2b_compress_avx2:
 	add rcx, 128
 	adc rax, 0
 	sub rdx, 1
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	vzeroupper
 	ret
 	.p2align 6

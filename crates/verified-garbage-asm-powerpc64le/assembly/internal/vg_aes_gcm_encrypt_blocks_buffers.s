@@ -46,7 +46,7 @@ vg_aes_gcm_encrypt_blocks_buffers:
 	or %r9, %r26, %r26
 	addi %r10, %r31, 64
 	cmpldi %cr0, %r7, 0
-	beq %cr0, 22f
+	beq %cr0, 21f
 	std %r14, 0(%r10)
 	std %r15, 8(%r10)
 	std %r16, 16(%r10)
@@ -348,7 +348,7 @@ vg_aes_gcm_encrypt_blocks_buffers:
 	stxvd2x 45, %r16, %r11
 	or %r11, %r24, %r24
 	addi %r12, %r4, 1
-24:
+22:
 	lxvd2x 40, %r9, %r0
 	vperm %v8, %v8, %v8, %v19
 	stxvd2x 40, %r11, %r0
@@ -356,14 +356,14 @@ vg_aes_gcm_encrypt_blocks_buffers:
 	addi %r11, %r11, 16
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 24b
+	bne %cr0, 22b
 	or %r3, %r24, %r24
 	li %r23, 64
 	li %r24, 80
 	lxvd2x 32, %r5, %r0
 	vperm %v0, %v0, %v0, %v19
 	stxvd2x 32, %r16, %r15
-25:
+23:
 	lxvd2x 32, %r16, %r15
 	lxvd2x 49, %r16, %r20
 	vadduwm %v18, %v17, %v17
@@ -477,8 +477,8 @@ vg_aes_gcm_encrypt_blocks_buffers:
 	addi %r9, %r3, 160
 	addi %r10, %r4, -10
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 26f
-28:
+	beq %cr0, 24f
+25:
 	lxvd2x 40, %r9, %r0
 	vcipher %v0, %v0, %v8
 	vcipher %v1, %v1, %v8
@@ -491,10 +491,8 @@ vg_aes_gcm_encrypt_blocks_buffers:
 	addi %r9, %r9, 16
 	addi %r10, %r10, -1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 28b
-	b 27f
-26:
-27:
+	bne %cr0, 25b
+24:
 	vcipherlast %v0, %v0, %v9
 	vcipherlast %v1, %v1, %v9
 	vcipherlast %v2, %v2, %v9
@@ -504,87 +502,87 @@ vg_aes_gcm_encrypt_blocks_buffers:
 	vcipherlast %v6, %v6, %v9
 	vcipherlast %v7, %v7, %v9
 	cmpldi %cr0, %r19, 0
-	beq %cr0, 29f
+	beq %cr0, 26f
 	rldicl %r12, %r19, 61, 3
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 211f
+	bne %cr0, 28f
 	addi %r12, %r19, -1
 	rldicl %r12, %r12, 1, 63
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 213f
+	beq %cr0, 210f
 	lxvd2x 40, %r6, %r0
-	b 214f
-213:
+	b 211f
+210:
 	lxvd2x 40, %r17, %r0
-214:
+211:
 	addi %r12, %r19, -2
 	rldicl %r12, %r12, 1, 63
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 215f
+	beq %cr0, 212f
 	lxvd2x 41, %r6, %r20
-	b 216f
-215:
+	b 213f
+212:
 	lxvd2x 41, %r17, %r20
-216:
+213:
 	addi %r12, %r19, -3
 	rldicl %r12, %r12, 1, 63
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 217f
+	beq %cr0, 214f
 	lxvd2x 43, %r6, %r21
-	b 218f
-217:
+	b 215f
+214:
 	lxvd2x 43, %r17, %r21
-218:
+215:
 	addi %r12, %r19, -4
 	rldicl %r12, %r12, 1, 63
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 219f
+	beq %cr0, 216f
 	lxvd2x 44, %r6, %r22
-	b 220f
-219:
+	b 217f
+216:
 	lxvd2x 44, %r17, %r22
-220:
+217:
 	addi %r12, %r19, -5
 	rldicl %r12, %r12, 1, 63
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 221f
+	beq %cr0, 218f
 	lxvd2x 46, %r6, %r23
-	b 222f
-221:
+	b 219f
+218:
 	lxvd2x 46, %r17, %r23
-222:
+219:
 	addi %r12, %r19, -6
 	rldicl %r12, %r12, 1, 63
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 223f
+	beq %cr0, 220f
 	lxvd2x 47, %r6, %r24
-	b 224f
-223:
+	b 221f
+220:
 	lxvd2x 47, %r17, %r24
-224:
+221:
 	addi %r12, %r19, -7
 	rldicl %r12, %r12, 1, 63
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 225f
+	beq %cr0, 222f
 	lxvd2x 48, %r6, %r18
-	b 226f
-225:
+	b 223f
+222:
 	lxvd2x 48, %r17, %r18
-226:
+223:
 	addi %r12, %r19, -8
 	rldicl %r12, %r12, 1, 63
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 227f
+	beq %cr0, 224f
 	lxvd2x 49, %r6, %r11
-	b 228f
-227:
+	b 225f
+224:
 	lxvd2x 49, %r17, %r11
-228:
+225:
 	rldicr %r12, %r19, 4, 59
 	add %r17, %r17, %r12
 	li %r19, 0
-	b 212f
-211:
+	b 29f
+28:
 	lxvd2x 40, %r17, %r0
 	lxvd2x 41, %r17, %r20
 	lxvd2x 43, %r17, %r21
@@ -595,9 +593,9 @@ vg_aes_gcm_encrypt_blocks_buffers:
 	lxvd2x 49, %r17, %r11
 	addi %r17, %r17, 128
 	addi %r19, %r19, -8
-212:
-	b 210f
 29:
+	b 27f
+26:
 	lxvd2x 40, %r6, %r0
 	lxvd2x 41, %r6, %r20
 	lxvd2x 43, %r6, %r21
@@ -606,7 +604,7 @@ vg_aes_gcm_encrypt_blocks_buffers:
 	lxvd2x 47, %r6, %r24
 	lxvd2x 48, %r6, %r18
 	lxvd2x 49, %r6, %r11
-210:
+27:
 	vperm %v8, %v8, %v8, %v19
 	vxor %v0, %v0, %v8
 	vperm %v9, %v9, %v9, %v19
@@ -718,7 +716,7 @@ vg_aes_gcm_encrypt_blocks_buffers:
 	vxor %v10, %v16, %v18
 	vsldoi %v10, %v10, %v10, 8
 	cmpldi %cr0, %r7, 0
-	bne %cr0, 25b
+	bne %cr0, 23b
 	li %r11, 12
 	stwbrx %r8, %r5, %r11
 	vperm %v10, %v10, %v10, %v19
@@ -733,37 +731,31 @@ vg_aes_gcm_encrypt_blocks_buffers:
 	ld %r23, 64(%r12)
 	ld %r24, 72(%r12)
 	ld %r18, 80(%r12)
-	b 23f
-22:
-23:
+21:
 	li %r0, 7
 	and %r11, %r25, %r0
 	subf %r12, %r11, %r25
 	rldicr %r12, %r12, 4, 59
 	add %r30, %r30, %r12
 	or %r25, %r11, %r11
-	b 21f
 20:
-21:
 	cmpldi %cr0, %r19, 0
-	beq %cr0, 229f
+	beq %cr0, 226f
 	or %r11, %r30, %r30
 	li %r0, 0
-231:
+227:
 	lxvd2x 49, %r17, %r0
 	stxvd2x 49, %r11, %r0
 	addi %r17, %r17, 16
 	addi %r11, %r11, 16
 	addi %r19, %r19, -1
 	cmpldi %cr0, %r19, 0
-	bne %cr0, 231b
-	b 230f
-229:
-230:
+	bne %cr0, 227b
+226:
 	ld %r17, 152(%r31)
 	ld %r19, 160(%r31)
 	cmpldi %cr0, %r25, 0
-	beq %cr0, 232f
+	beq %cr0, 228f
 	or %r3, %r29, %r29
 	or %r4, %r28, %r28
 	or %r5, %r27, %r27
@@ -775,9 +767,7 @@ vg_aes_gcm_encrypt_blocks_buffers:
 	or %r5, %r30, %r30
 	or %r6, %r25, %r25
 	bl {vg_ghash}
-	b 233f
-232:
-233:
+228:
 	ld %r0, 56(%r31)
 	mtlr %r0
 	or %r12, %r31, %r31

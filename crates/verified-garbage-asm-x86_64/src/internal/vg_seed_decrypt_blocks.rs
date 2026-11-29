@@ -13,44 +13,36 @@ pub(crate) unsafe extern "sysv64" fn vg_seed_decrypt_blocks() {
     core::arch::naked_asm!(
         r#".base64 "SYnJSYmZ6AMAAEmJqfADAABNiaH4AwAATYmpAAQAAE2JsQgEAABNibkQBAAASb5VVVVVVVVVVU2JsYABAABJvjMzMzMzMzMzTYmxiAEAAEm+Dw8PDw8PDw9NibGQAQAASb4A/wD/AP8A/02JsZgBAABJvv8AAAD/AAAATYmxoAEAAEm+AP8AAAD/AABNibGoAQAASb7/AP8A/wD/AE2JsbABAABJvv//AAD//wAATYmxuAEAAEm+K+cr5yvnK+dNibHAAQAASIPHeEiD+gA="
 je 20f
-22:
+21:
 .base64 "SInRSIP5EA=="
-jb 23f
+jb 22f
 .base64 "SMfBEAAAAA=="
-jmp 24f
-23:
-24:
+22:
 .base64 "SYnyTInL"
-25:
+23:
 .base64 "QYsCD8iJg+gCAABBi0IED8iJgygDAABBi0IID8iJg2gDAABBi0IMD8iJg6gDAABJg8IQSIPDBEiD6QE="
-jne 25b
+jne 23b
 .base64 "ScfAEAAAAA=="
-26:
+24:
 .base64 "RIsfRItnBA=="
 call {vg_seed_round}
 .base64 "SIPH+EmD6AE="
-jne 26b
+jne 24b
 .base64 "SIPvgEiJ0UiD+RA="
+jb 25f
+.base64 "SMfBEAAAAA=="
+25:
+.base64 "SYnyTInL"
+26:
+.base64 "i4NoAwAAD8hBiQKLg6gDAAAPyEGJQgSLg+gCAAAPyEGJQgiLgygDAAAPyEGJQgxJg8IQSIPDBEiD6QE="
+jne 26b
+.base64 "SInRSIP5EA=="
 jb 27f
 .base64 "SMfBEAAAAA=="
-jmp 28f
 27:
-28:
-.base64 "SYnyTInL"
-29:
-.base64 "i4NoAwAAD8hBiQKLg6gDAAAPyEGJQgSLg+gCAAAPyEGJQgiLgygDAAAPyEGJQgxJg8IQSIPDBEiD6QE="
-jne 29b
-.base64 "SInRSIP5EA=="
-jb 210f
-.base64 "SMfBEAAAAA=="
-jmp 211f
-210:
-211:
 .base64 "TInWSCnK"
-jne 22b
-jmp 21f
+jne 21b
 20:
-21:
 .base64 "SYuZ6AMAAEmLqfADAABNi6H4AwAATYupAAQAAE2LsQgEAABNi7kQBAAAww=="
 .p2align 6"#,
         vg_seed_round = sym crate::seed::vg_seed_round::vg_seed_round,

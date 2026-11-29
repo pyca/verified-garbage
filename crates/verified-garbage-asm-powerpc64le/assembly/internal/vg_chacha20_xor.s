@@ -14,7 +14,7 @@ vg_chacha20_xor:
 	mflr %r10
 	addis %r10, %r10, ({VG_CHACHA20_VMX4_CONSTS}
 	addi %r10, %r10, ({VG_CHACHA20_VMX4_CONSTS}
-22:
+21:
 	li %r8, 0
 	lxvd2x 48, %r3, %r8
 	li %r8, 16
@@ -107,7 +107,7 @@ vg_chacha20_xor:
 	li %r8, 128
 	lxvd2x 51, %r10, %r8
 	li %r12, 10
-23:
+22:
 	vadduwm %v0, %v0, %v4
 	vadduwm %v1, %v1, %v5
 	vadduwm %v2, %v2, %v6
@@ -206,7 +206,7 @@ vg_chacha20_xor:
 	vrlw %v4, %v4, %v19
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 23b
+	bne %cr0, 22b
 	li %r8, 0
 	lxvd2x 48, %r3, %r8
 	li %r8, 16
@@ -442,11 +442,9 @@ vg_chacha20_xor:
 	addi %r5, %r5, -256
 	rldicl %r9, %r5, 56, 8
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 22b
+	bne %cr0, 21b
 	mtlr %r11
-	b 21f
 20:
-21:
 	std %r22, 256(%r6)
 	std %r23, 264(%r6)
 	mflr %r0
@@ -457,23 +455,21 @@ vg_chacha20_xor:
 	addi %r30, %r7, 0
 	addi %r4, %r6, 0
 	cmpldi %cr0, %r23, 0
-	beq %cr0, 24f
-26:
+	beq %cr0, 23f
+24:
 	bl {vg_chacha20_block}
 	rldicl %r9, %r23, 58, 6
 	addi %r5, %r23, 0
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 27f
+	beq %cr0, 25f
 	li %r5, 64
-	b 28f
-27:
-28:
+25:
 	subf %r23, %r5, %r23
 	addi %r7, %r4, 0
 	rldicl %r9, %r5, 58, 6
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 29f
-211:
+	beq %cr0, 26f
+28:
 	ld %r6, 0(%r22)
 	ld %r8, 0(%r7)
 	xor %r6, %r6, %r8
@@ -483,10 +479,10 @@ vg_chacha20_xor:
 	addi %r7, %r7, 8
 	addi %r5, %r5, -8
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 211b
-	b 210f
+	bne %cr0, 28b
+	b 27f
+26:
 29:
-212:
 	lbz %r6, 0(%r22)
 	lbz %r8, 0(%r7)
 	xor %r6, %r6, %r8
@@ -496,16 +492,14 @@ vg_chacha20_xor:
 	addi %r7, %r7, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 212b
-210:
+	bne %cr0, 29b
+27:
 	lwz %r8, 48(%r3)
 	addi %r8, %r8, 1
 	stw %r8, 48(%r3)
 	cmpldi %cr0, %r23, 0
-	bne %cr0, 26b
-	b 25f
-24:
-25:
+	bne %cr0, 24b
+23:
 	ld %r0, 272(%r4)
 	mtlr %r0
 	ld %r22, 256(%r4)

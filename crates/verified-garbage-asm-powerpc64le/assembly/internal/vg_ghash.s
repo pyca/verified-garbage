@@ -65,7 +65,7 @@ vg_ghash:
 	vperm %v0, %v0, %v0, %v18
 	rldicl %r10, %r6, 60, 4
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 22f
+	beq %cr0, 21f
 	vsldoi %v6, %v16, %v16, 8
 	vsldoi %v2, %v6, %v19, 8
 	vpmsumd %v5, %v2, %v16
@@ -212,7 +212,7 @@ vg_ghash:
 	vsldoi %v7, %v7, %v7, 8
 	vsldoi %v8, %v8, %v6, 8
 	vor %v15, %v7, %v7
-24:
+23:
 	lxvd2x 38, %r5, %r0
 	vperm %v6, %v6, %v6, %v18
 	addi %r5, %r5, 16
@@ -300,13 +300,13 @@ vg_ghash:
 	addi %r6, %r6, -8
 	rldicl %r10, %r6, 61, 3
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 24b
+	bne %cr0, 23b
 	vsldoi %v6, %v8, %v8, 8
 	vsldoi %v16, %v15, %v6, 8
 	rldicl %r10, %r6, 63, 1
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 25f
-27:
+	beq %cr0, 24f
+25:
 	lxvd2x 38, %r5, %r0
 	vperm %v6, %v6, %v6, %v18
 	addi %r5, %r5, 16
@@ -337,13 +337,11 @@ vg_ghash:
 	addi %r6, %r6, -2
 	rldicl %r10, %r6, 63, 1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 27b
-	b 26f
-25:
-26:
+	bne %cr0, 25b
+24:
 	cmpldi %cr0, %r6, 0
-	beq %cr0, 28f
-210:
+	beq %cr0, 26f
+27:
 	lxvd2x 38, %r5, %r0
 	vperm %v6, %v6, %v6, %v18
 	vxor %v6, %v6, %v0
@@ -366,17 +364,15 @@ vg_ghash:
 	addi %r5, %r5, 16
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 210b
-	b 29f
-28:
-29:
+	bne %cr0, 27b
+26:
 	vperm %v7, %v0, %v0, %v18
 	stxvd2x 39, %r4, %r0
-	b 23f
-22:
+	b 22f
+21:
 	rldicl %r10, %r6, 62, 2
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 211f
+	beq %cr0, 28f
 	vsldoi %v6, %v16, %v16, 8
 	vsldoi %v2, %v6, %v19, 8
 	vpmsumd %v5, %v2, %v16
@@ -400,7 +396,7 @@ vg_ghash:
 	vsldoi %v7, %v7, %v7, 8
 	vsldoi %v8, %v8, %v6, 8
 	vor %v15, %v7, %v7
-213:
+29:
 	lxvd2x 38, %r5, %r0
 	vperm %v6, %v6, %v6, %v18
 	addi %r5, %r5, 16
@@ -431,13 +427,11 @@ vg_ghash:
 	addi %r6, %r6, -2
 	rldicl %r10, %r6, 63, 1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 213b
-	b 212f
-211:
-212:
+	bne %cr0, 29b
+28:
 	cmpldi %cr0, %r6, 0
-	beq %cr0, 214f
-216:
+	beq %cr0, 210f
+211:
 	lxvd2x 38, %r5, %r0
 	vperm %v6, %v6, %v6, %v18
 	vxor %v6, %v6, %v0
@@ -460,14 +454,10 @@ vg_ghash:
 	addi %r5, %r5, 16
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 216b
-	b 215f
-214:
-215:
+	bne %cr0, 211b
+210:
 	vperm %v7, %v0, %v0, %v18
 	stxvd2x 39, %r4, %r0
-23:
-	b 21f
+22:
 20:
-21:
 	blr

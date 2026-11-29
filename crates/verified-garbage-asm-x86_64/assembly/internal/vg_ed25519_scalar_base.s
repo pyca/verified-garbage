@@ -269,13 +269,13 @@ vg_ed25519_scalar_base:
 	add rcx, r9
 	mov r9, rbx
 	cmp rbx, 26
-	jb 26f
+	jb 25f
 	sub rcx, 260
 	sub r9, 26
-	jmp 27f
-26:
+	jmp 26f
+25:
 	add rcx, 5
-27:
+26:
 	movzx eax, BYTE PTR [rdi+rcx*1+772]
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+771]
@@ -754,9 +754,7 @@ vg_ed25519_scalar_base:
 	mov QWORD PTR [rdi+272], r10
 	mov QWORD PTR [rdi+280], r11
 	call {vg_ed25519_r64_add_affine_ext}
-	jmp 25f
 24:
-25:
 	add rbx, 1
 	cmp rbx, 52
 	jne 21b

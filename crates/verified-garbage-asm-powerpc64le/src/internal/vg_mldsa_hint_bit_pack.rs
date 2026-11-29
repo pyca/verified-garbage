@@ -22,9 +22,7 @@ bne %cr0, 20b
 .base64 "AAADgQAACCg="
 beq %cr0, 23f
 .base64 "FFoGfQAAiJkBAGs5"
-b 24f
 23:
-24:
 .base64 "BABjOAEAjDkA/ww5AAAoKA=="
 bne %cr0, 22b
 .base64 "AABqmQEASjn//yk5AAApKA=="

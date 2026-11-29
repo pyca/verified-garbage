@@ -1565,16 +1565,14 @@ vg_mldsa44_sign_with_cache:
 	and r11, r11, r0
 	cmp r11, #0
 	bne 219f
-	b 220f
 219:
-220:
 218:
 216:
 214:
 	cmp r11, #0
-	bne 221f
-	b 222f
-221:
+	bne 220f
+	b 221f
+220:
 	movw r0, #6144
 	movt r0, #0
 	add r0, r7, r0
@@ -1616,9 +1614,9 @@ vg_mldsa44_sign_with_cache:
 	bl {vg_mldsa_norm_lt}
 	and r11, r11, r0
 	cmp r11, #0
-	bne 223f
-	b 224f
-223:
+	bne 222f
+	b 223f
+222:
 	movw r0, #6144
 	movt r0, #0
 	add r0, r7, r0
@@ -1660,9 +1658,9 @@ vg_mldsa44_sign_with_cache:
 	bl {vg_mldsa_norm_lt}
 	and r11, r11, r0
 	cmp r11, #0
-	bne 225f
-	b 226f
-225:
+	bne 224f
+	b 225f
+224:
 	movw r0, #6144
 	movt r0, #0
 	add r0, r7, r0
@@ -1704,9 +1702,9 @@ vg_mldsa44_sign_with_cache:
 	bl {vg_mldsa_norm_lt}
 	and r11, r11, r0
 	cmp r11, #0
-	bne 227f
-	b 228f
-227:
+	bne 226f
+	b 227f
+226:
 	movw r0, #6144
 	movt r0, #0
 	add r0, r7, r0
@@ -1748,17 +1746,15 @@ vg_mldsa44_sign_with_cache:
 	bl {vg_mldsa_norm_lt}
 	and r11, r11, r0
 	cmp r11, #0
+	bne 228f
+228:
+227:
+225:
+223:
+	cmp r11, #0
 	bne 229f
 	b 230f
 229:
-230:
-228:
-226:
-224:
-	cmp r11, #0
-	bne 231f
-	b 232f
-231:
 	movw r0, #8192
 	movt r0, #0
 	add r0, r7, r0
@@ -1791,13 +1787,13 @@ vg_mldsa44_sign_with_cache:
 	add r1, r7, r1
 	movw r2, #1024
 	movt r2, #0
-233:
+231:
 	ldrb r3, [r0, #0]
 	strb r3, [r1, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs r2, r2, #1
-	bne 233b
+	bne 231b
 	movw r0, #22528
 	movt r0, #0
 	add r0, r7, r0
@@ -1859,13 +1855,13 @@ vg_mldsa44_sign_with_cache:
 	add r1, r7, r1
 	movw r2, #1024
 	movt r2, #0
-234:
+232:
 	ldrb r3, [r0, #0]
 	strb r3, [r1, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs r2, r2, #1
-	bne 234b
+	bne 232b
 	movw r0, #23552
 	movt r0, #0
 	add r0, r7, r0
@@ -1927,13 +1923,13 @@ vg_mldsa44_sign_with_cache:
 	add r1, r7, r1
 	movw r2, #1024
 	movt r2, #0
-235:
+233:
 	ldrb r3, [r0, #0]
 	strb r3, [r1, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs r2, r2, #1
-	bne 235b
+	bne 233b
 	movw r0, #24576
 	movt r0, #0
 	add r0, r7, r0
@@ -1995,13 +1991,13 @@ vg_mldsa44_sign_with_cache:
 	add r1, r7, r1
 	movw r2, #1024
 	movt r2, #0
-236:
+234:
 	ldrb r3, [r0, #0]
 	strb r3, [r1, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs r2, r2, #1
-	bne 236b
+	bne 234b
 	movw r0, #25600
 	movt r0, #0
 	add r0, r7, r0
@@ -2035,28 +2031,28 @@ vg_mldsa44_sign_with_cache:
 	sub r0, r0, #81
 	lsr r0, r0, #31
 	and r11, r11, r0
-232:
-222:
+230:
+221:
 	cmp r11, #0
-	bne 237f
+	bne 235f
 	ldr r0, [r7, #896]
 	add r0, r0, #4
 	str r0, [r7, #896]
-	b 238f
-237:
+	b 236f
+235:
 	movw r0, #1
 	movt r0, #0
 	str r0, [r7, #888]
-238:
+236:
 212:
 	ldr r0, [r7, #888]
 	subs r0, r0, #1
 	str r0, [r7, #888]
 	bne 26b
 	cmp r11, #0
-	bne 239f
-	b 240f
-239:
+	bne 237f
+	b 238f
+237:
 	movw r0, #1040
 	movt r0, #0
 	add r0, r7, r0
@@ -2065,13 +2061,13 @@ vg_mldsa44_sign_with_cache:
 	add r1, r8, r1
 	movw r2, #32
 	movt r2, #0
-241:
+239:
 	ldrb r3, [r0, #0]
 	strb r3, [r1, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs r2, r2, #1
-	bne 241b
+	bne 239b
 	movw r0, #14336
 	movt r0, #0
 	add r0, r7, r0
@@ -2147,7 +2143,7 @@ vg_mldsa44_sign_with_cache:
 	push {r12, lr}
 	bl {vg_mldsa_hint_bit_pack}
 	ldr r12, [sp], #8
-240:
+238:
 22:
 	mov r0, r11
 	mov r3, r7

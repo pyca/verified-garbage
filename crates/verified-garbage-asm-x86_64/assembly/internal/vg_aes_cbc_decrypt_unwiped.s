@@ -20,8 +20,8 @@ vg_aes_cbc_decrypt_unwiped:
 	test r14, r14
 	je 20f
 	cmp r14, 4
-	jb 22f
-24:
+	jb 21f
+22:
 	mov rax, QWORD PTR [r13]
 	mov QWORD PTR [r15+2112], rax
 	mov rax, QWORD PTR [r13+8]
@@ -75,13 +75,11 @@ vg_aes_cbc_decrypt_unwiped:
 	add r13, 64
 	sub r14, 4
 	cmp r14, 4
-	jae 24b
-	jmp 23f
-22:
-23:
+	jae 22b
+21:
 	test r14, r14
-	je 25f
-27:
+	je 23f
+24:
 	mov rax, QWORD PTR [r13]
 	mov QWORD PTR [r15+2048], rax
 	mov rax, QWORD PTR [r13+8]
@@ -104,13 +102,9 @@ vg_aes_cbc_decrypt_unwiped:
 	mov QWORD PTR [r12+8], rax
 	add r13, 16
 	sub r14, 1
-	jne 27b
-	jmp 26f
-25:
-26:
-	jmp 21f
+	jne 24b
+23:
 20:
-21:
 	mov rbx, QWORD PTR [r15+2064]
 	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]

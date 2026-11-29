@@ -45,7 +45,7 @@ vg_sha256_finalize_scratch_avx2:
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
-29:
+28:
 	mov r10d, 56
 	cmp r13, r10
 	cmovb r10, r13
@@ -53,40 +53,36 @@ vg_sha256_finalize_scratch_avx2:
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
-	jae 29b
-	jmp 28f
+	jae 28b
 27:
-28:
 	test rax, rax
-	je 210f
-212:
+	je 29f
+210:
 	mov r10d, 63
 	cmp r13, r10
 	cmovb r10, r13
 	mov BYTE PTR [rbx+r10*1+32], r9b
 	add r13, 1
 	sub rax, 1
-	jne 212b
-	jmp 211f
-210:
-211:
+	jne 210b
+29:
 	test r14, r14
-	je 213f
-	jmp 214f
-213:
+	je 211f
+	jmp 212f
+211:
 	mov rax, r12
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [rbx+88], rax
-214:
+212:
 	jmp 24f
 23:
 	movq xmm0, r9
 	cmp r13, 48
-	jae 215f
-217:
+	jae 213f
+214:
 	mov r10d, 48
 	cmp r13, r10
 	cmovb r10, r13
@@ -94,14 +90,12 @@ vg_sha256_finalize_scratch_avx2:
 	pxor xmm0, xmm0
 	add r13, 16
 	cmp r13, 48
-	jb 217b
+	jb 214b
+213:
+	test r14, r14
+	je 215f
 	jmp 216f
 215:
-216:
-	test r14, r14
-	je 218f
-	jmp 219f
-218:
 	mov rax, r12
 	add rax, rax
 	add rax, rax
@@ -110,7 +104,7 @@ vg_sha256_finalize_scratch_avx2:
 	movq xmm7, rax
 	pslldq xmm7, 8
 	por xmm0, xmm7
-219:
+216:
 	movdqu XMMWORD PTR [rbx+80], xmm0
 24:
 	mov rsi, rbx

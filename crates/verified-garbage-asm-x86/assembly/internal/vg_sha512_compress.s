@@ -16,7 +16,7 @@ vg_sha512_compress:
 	mov DWORD PTR [esi+216], eax
 	test eax, eax
 	je 20f
-22:
+21:
 	mov ecx, DWORD PTR [esp+4]
 	movq xmm6, QWORD PTR [ecx]
 	movq QWORD PTR [esi], xmm6
@@ -5624,10 +5624,8 @@ vg_sha512_compress:
 	mov eax, DWORD PTR [esi+216]
 	sub eax, 1
 	mov DWORD PTR [esi+216], eax
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov ebx, DWORD PTR [esi+200]
 	mov edi, DWORD PTR [esi+208]
 	mov ebp, DWORD PTR [esi+212]

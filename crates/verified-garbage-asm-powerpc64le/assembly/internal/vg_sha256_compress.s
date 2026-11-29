@@ -20,7 +20,7 @@ vg_sha256_compress:
 	std %r19, 96(%r6)
 	cmpldi %cr0, %r5, 0
 	beq %cr0, 20f
-22:
+21:
 	lwz %r17, 0(%r3)
 	mtvsrd 36, %r17
 	lwz %r17, 4(%r3)
@@ -347,7 +347,7 @@ vg_sha256_compress:
 	vadduwm %v14, %v14, %v12
 	vadduwm %v4, %v15, %v14
 	li %r14, 3
-23:
+22:
 	vshasigmaw %v12, %v19, 0, 5
 	vsldoi %v13, %v0, %v1, 8
 	vshasigmaw %v13, %v13, 0, 0
@@ -646,7 +646,7 @@ vg_sha256_compress:
 	vadduwm %v4, %v15, %v14
 	addi %r14, %r14, -1
 	cmpldi %cr0, %r14, 0
-	bne %cr0, 23b
+	bne %cr0, 22b
 	mfvsrd %r7, 36
 	mfvsrd %r8, 37
 	mfvsrd %r9, 38
@@ -682,10 +682,8 @@ vg_sha256_compress:
 	addi %r4, %r4, 64
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r14, 64(%r6)
 	ld %r15, 72(%r6)
 	ld %r16, 80(%r6)

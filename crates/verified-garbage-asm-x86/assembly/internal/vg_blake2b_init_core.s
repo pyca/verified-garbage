@@ -44,18 +44,16 @@ vg_blake2b_init_core:
 	mov DWORD PTR [eax+188], edx
 	mov DWORD PTR [eax], ebx
 	mov edx, DWORD PTR [esp+12]
-22:
+21:
 	movzx ebx, BYTE PTR [edx]
 	mov BYTE PTR [eax+64], bl
 	add edx, 1
 	add eax, 1
 	sub ecx, 1
-	jne 22b
+	jne 21b
 	mov eax, DWORD PTR [esp+4]
 	mov ebx, DWORD PTR [eax]
-	jmp 21f
 20:
-21:
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, -205731576
 	mov DWORD PTR [eax], ecx

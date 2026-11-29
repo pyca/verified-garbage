@@ -22,7 +22,7 @@ vg_rc2_cbc_encrypt_chained:
 	addi s4, a3, 0
 	addi s5, a4, 0
 	beqz s4, 20f
-22:
+21:
 	lbu t0, 0(s3)
 	lbu a7, 1(s3)
 	slli a7, a7, 8
@@ -126,10 +126,8 @@ vg_rc2_cbc_encrypt_chained:
 	sb a7, 7(s2)
 	addi s3, s3, 8
 	addi s4, s4, -1
-	bnez s4, 22b
-	j 21f
+	bnez s4, 21b
 20:
-21:
 	ld s1, 256(s5)
 	ld s2, 264(s5)
 	ld s3, 272(s5)
@@ -241,7 +239,7 @@ vg_rc2_cbc_decrypt_chained:
 	addi s4, a3, 0
 	addi s5, a4, 0
 	beqz s4, 20f
-22:
+21:
 	lbu s6, 0(s3)
 	lbu a7, 1(s3)
 	slli a7, a7, 8
@@ -345,10 +343,8 @@ vg_rc2_cbc_decrypt_chained:
 	sb a7, 7(s2)
 	addi s3, s3, 8
 	addi s4, s4, -1
-	bnez s4, 22b
-	j 21f
+	bnez s4, 21b
 20:
-21:
 	ld s1, 256(s5)
 	ld s2, 264(s5)
 	ld s3, 272(s5)

@@ -43,7 +43,7 @@ mov r0, r4
 mov r1, r5
 mov r2, r10
 bl {vg_aes_blocks_keys}
-22:
+21:
 mov r12, #0
 str r12, [r10, #2048]
 str r12, [r10, #2052]
@@ -88,10 +88,8 @@ str r3, [r6, #11]
 strb r12, [r6, #15]
 add r7, r7, #1
 subs r8, r8, #1
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 ldr r4, [r10, #2064]
 ldr r5, [r10, #2068]
 ldr r6, [r10, #2072]
@@ -158,7 +156,7 @@ mov r0, r4
 mov r1, r5
 mov r2, r10
 bl {vg_aes_blocks_keys}
-22:
+21:
 mov r12, #0
 str r12, [r10, #2048]
 str r12, [r10, #2052]
@@ -203,10 +201,8 @@ str r3, [r6, #11]
 strb r12, [r6, #15]
 add r7, r7, #1
 subs r8, r8, #1
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 ldr r4, [r10, #2064]
 ldr r5, [r10, #2068]
 ldr r6, [r10, #2072]

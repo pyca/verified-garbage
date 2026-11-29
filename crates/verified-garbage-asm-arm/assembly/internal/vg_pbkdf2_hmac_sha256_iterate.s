@@ -56,7 +56,7 @@ vg_pbkdf2_hmac_sha256_iterate:
 	str r12, [r6, #60]
 	cmp r5, #0
 	beq 20f
-22:
+21:
 	ldr r12, [r4, #0]
 	str r12, [r0, #0]
 	ldr r12, [r4, #4]
@@ -176,10 +176,8 @@ vg_pbkdf2_hmac_sha256_iterate:
 	eor r12, r12, r1
 	str r12, [r7, #28]
 	subs r5, r5, #1
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	ldr r4, [r11, #160]
 	ldr r5, [r11, #164]
 	ldr r6, [r11, #168]

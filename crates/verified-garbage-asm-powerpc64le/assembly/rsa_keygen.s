@@ -9,7 +9,7 @@ vg_rsa_generate_init:
 	li %r10, 0
 	cmpldi %cr0, %r6, 0
 	beq %cr0, 20f
-22:
+21:
 	lbz %r11, 0(%r5)
 	rldicr %r9, %r9, 8, 55
 	add %r9, %r9, %r11
@@ -19,10 +19,8 @@ vg_rsa_generate_init:
 	addi %r5, %r5, 1
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	li %r12, 1
 	subf %r7, %r12, %r10
 	rldicl %r7, %r7, 1, 63

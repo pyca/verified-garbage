@@ -81,14 +81,14 @@ vg_pbkdf2_hmac_sha256_shani:
 	mov ebx, 1
 	test r12, r12
 	je 23f
-25:
+24:
 	mov r14d, 0
-26:
+25:
 	movzx eax, BYTE PTR [r15+r14*1+400]
 	mov BYTE PTR [r15+r14*1+496], al
 	add r14, 1
 	cmp r14, 96
-	jne 26b
+	jne 25b
 	mov eax, ebx
 	bswap eax
 	mov DWORD PTR [r15+688], eax
@@ -112,12 +112,12 @@ vg_pbkdf2_hmac_sha256_shani:
 	mov r8, r15
 	call {vg_hmac_sha256_finalize_scratch_shani}
 	mov r14d, 0
-27:
+26:
 	movzx eax, BYTE PTR [r15+r14*1+592]
 	mov BYTE PTR [r15+r14*1+624], al
 	add r14, 1
 	cmp r14, 32
-	jne 27b
+	jne 26b
 	mov rdi, r15
 	add rdi, 208
 	mov rsi, r15
@@ -129,25 +129,23 @@ vg_pbkdf2_hmac_sha256_shani:
 	call {vg_pbkdf2_hmac_sha256_iterate_shani}
 	mov ecx, 32
 	cmp r12, rcx
-	jb 28f
-	jmp 29f
-28:
+	jb 27f
+	jmp 28f
+27:
 	mov rcx, r12
-29:
+28:
 	mov r14d, 0
-210:
+29:
 	movzx eax, BYTE PTR [r15+r14*1+624]
 	mov BYTE PTR [r13+r14*1], al
 	add r14, 1
 	cmp r14, rcx
-	jne 210b
+	jne 29b
 	add r13, rcx
 	add rbx, 1
 	sub r12, rcx
-	jne 25b
-	jmp 24f
+	jne 24b
 23:
-24:
 	mov rbx, QWORD PTR [r15+144]
 	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
@@ -325,14 +323,14 @@ vg_pbkdf2_hmac_sha256_avx2:
 	mov ebx, 1
 	test r12, r12
 	je 23f
-25:
+24:
 	mov r14d, 0
-26:
+25:
 	movzx eax, BYTE PTR [r15+r14*1+960]
 	mov BYTE PTR [r15+r14*1+1056], al
 	add r14, 1
 	cmp r14, 96
-	jne 26b
+	jne 25b
 	mov eax, ebx
 	bswap eax
 	mov DWORD PTR [r15+1248], eax
@@ -356,12 +354,12 @@ vg_pbkdf2_hmac_sha256_avx2:
 	mov r8, r15
 	call {vg_hmac_sha256_finalize_scratch_avx2}
 	mov r14d, 0
-27:
+26:
 	movzx eax, BYTE PTR [r15+r14*1+1152]
 	mov BYTE PTR [r15+r14*1+1184], al
 	add r14, 1
 	cmp r14, 32
-	jne 27b
+	jne 26b
 	mov rdi, r15
 	add rdi, 768
 	mov rsi, r15
@@ -373,25 +371,23 @@ vg_pbkdf2_hmac_sha256_avx2:
 	call {vg_pbkdf2_hmac_sha256_iterate_avx2}
 	mov ecx, 32
 	cmp r12, rcx
-	jb 28f
-	jmp 29f
-28:
+	jb 27f
+	jmp 28f
+27:
 	mov rcx, r12
-29:
+28:
 	mov r14d, 0
-210:
+29:
 	movzx eax, BYTE PTR [r15+r14*1+1184]
 	mov BYTE PTR [r13+r14*1], al
 	add r14, 1
 	cmp r14, rcx
-	jne 210b
+	jne 29b
 	add r13, rcx
 	add rbx, 1
 	sub r12, rcx
-	jne 25b
-	jmp 24f
+	jne 24b
 23:
-24:
 	mov rbx, QWORD PTR [r15+704]
 	mov rbp, QWORD PTR [r15+712]
 	mov r12, QWORD PTR [r15+720]
@@ -557,14 +553,14 @@ vg_pbkdf2_hmac_sha256:
 	mov ebx, 1
 	test r12, r12
 	je 23f
-25:
+24:
 	mov r14d, 0
-26:
+25:
 	movzx eax, BYTE PTR [r15+r14*1+512]
 	mov BYTE PTR [r15+r14*1+608], al
 	add r14, 1
 	cmp r14, 96
-	jne 26b
+	jne 25b
 	mov eax, ebx
 	bswap eax
 	mov DWORD PTR [r15+800], eax
@@ -588,12 +584,12 @@ vg_pbkdf2_hmac_sha256:
 	mov r8, r15
 	call {vg_hmac_sha256_finalize_scratch}
 	mov r14d, 0
-27:
+26:
 	movzx eax, BYTE PTR [r15+r14*1+704]
 	mov BYTE PTR [r15+r14*1+736], al
 	add r14, 1
 	cmp r14, 32
-	jne 27b
+	jne 26b
 	mov rdi, r15
 	add rdi, 320
 	mov rsi, r15
@@ -605,25 +601,23 @@ vg_pbkdf2_hmac_sha256:
 	call {vg_pbkdf2_hmac_sha256_iterate}
 	mov ecx, 32
 	cmp r12, rcx
-	jb 28f
-	jmp 29f
-28:
+	jb 27f
+	jmp 28f
+27:
 	mov rcx, r12
-29:
+28:
 	mov r14d, 0
-210:
+29:
 	movzx eax, BYTE PTR [r15+r14*1+736]
 	mov BYTE PTR [r13+r14*1], al
 	add r14, 1
 	cmp r14, rcx
-	jne 210b
+	jne 29b
 	add r13, rcx
 	add rbx, 1
 	sub r12, rcx
-	jne 25b
-	jmp 24f
+	jne 24b
 23:
-24:
 	mov rbx, QWORD PTR [r15+256]
 	mov rbp, QWORD PTR [r15+264]
 	mov r12, QWORD PTR [r15+272]

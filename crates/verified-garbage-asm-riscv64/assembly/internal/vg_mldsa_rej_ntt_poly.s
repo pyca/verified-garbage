@@ -84,16 +84,14 @@ vg_mldsa_rej_ntt_poly:
 	sw a7, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, 1
-	j 22f
 21:
-22:
 	addi a0, a0, 3
 	addi a3, a3, -1
 	bnez a3, 20b
 	srli t0, a2, 8
-	beqz t0, 23f
-	j 24f
-23:
+	beqz t0, 22f
+	j 23f
+22:
 	addi t0, zero, 0
 	sd t0, 0(s11)
 	sd t0, 8(s11)
@@ -143,7 +141,7 @@ vg_mldsa_rej_ntt_poly:
 	addi a3, zero, 336
 	lui a4, 2046
 	addi a4, a4, 1
-25:
+24:
 	lbu a5, 0(a0)
 	lbu a6, 1(a0)
 	lbu a7, 2(a0)
@@ -157,17 +155,15 @@ vg_mldsa_rej_ntt_poly:
 	addi t1, a2, -256
 	srli t1, t1, 63
 	and t2, t2, t1
-	beqz t2, 26f
+	beqz t2, 25f
 	sw a7, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, 1
-	j 27f
-26:
-27:
+25:
 	addi a0, a0, 3
 	addi a3, a3, -1
-	bnez a3, 25b
-24:
+	bnez a3, 24b
+23:
 	srli a0, a2, 8
 	ld ra, 2040(s11)
 	ld s7, 2000(s11)

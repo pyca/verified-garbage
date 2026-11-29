@@ -51,7 +51,7 @@ vg_aes_xts_decrypt_aesni:
 	aesimc xmm6, xmm6
 	movdqu XMMWORD PTR [edx+144], xmm6
 	cmp ecx, 10
-	je 22f
+	je 21f
 	movdqu xmm6, XMMWORD PTR [eax+160]
 	aesimc xmm6, xmm6
 	movdqu XMMWORD PTR [edx+160], xmm6
@@ -59,7 +59,7 @@ vg_aes_xts_decrypt_aesni:
 	aesimc xmm6, xmm6
 	movdqu XMMWORD PTR [edx+176], xmm6
 	cmp ecx, 12
-	je 24f
+	je 23f
 	movdqu xmm6, XMMWORD PTR [eax+192]
 	aesimc xmm6, xmm6
 	movdqu XMMWORD PTR [edx+192], xmm6
@@ -68,22 +68,22 @@ vg_aes_xts_decrypt_aesni:
 	movdqu XMMWORD PTR [edx+208], xmm6
 	movdqu xmm6, XMMWORD PTR [eax+224]
 	movdqu XMMWORD PTR [edx+224], xmm6
-	jmp 25f
-24:
+	jmp 24f
+23:
 	movdqu xmm6, XMMWORD PTR [eax+192]
 	movdqu XMMWORD PTR [edx+224], xmm6
-25:
-	jmp 23f
-22:
+24:
+	jmp 22f
+21:
 	movdqu xmm6, XMMWORD PTR [eax+160]
 	movdqu XMMWORD PTR [edx+224], xmm6
-23:
+22:
 	mov ebp, DWORD PTR [esp+12]
 	mov edi, DWORD PTR [esp+20]
 	movdqu xmm7, XMMWORD PTR [ebp]
 	cmp edi, 6
-	jb 26f
-28:
+	jb 25f
+26:
 	movdqu xmm4, XMMWORD PTR [edx+368]
 	pshufd xmm5, xmm7, 95
 	psrld xmm5, 16
@@ -146,9 +146,9 @@ vg_aes_xts_decrypt_aesni:
 	pxor xmm4, xmm6
 	pxor xmm5, xmm6
 	cmp ecx, 10
-	je 29f
+	je 27f
 	cmp ecx, 12
-	je 211f
+	je 28f
 	movdqu xmm6, XMMWORD PTR [edx+208]
 	aesdec xmm0, xmm6
 	aesdec xmm1, xmm6
@@ -163,9 +163,7 @@ vg_aes_xts_decrypt_aesni:
 	aesdec xmm3, xmm6
 	aesdec xmm4, xmm6
 	aesdec xmm5, xmm6
-	jmp 212f
-211:
-212:
+28:
 	movdqu xmm6, XMMWORD PTR [edx+176]
 	aesdec xmm0, xmm6
 	aesdec xmm1, xmm6
@@ -180,9 +178,7 @@ vg_aes_xts_decrypt_aesni:
 	aesdec xmm3, xmm6
 	aesdec xmm4, xmm6
 	aesdec xmm5, xmm6
-	jmp 210f
-29:
-210:
+27:
 	movdqu xmm6, XMMWORD PTR [edx+144]
 	aesdec xmm0, xmm6
 	aesdec xmm1, xmm6
@@ -277,13 +273,11 @@ vg_aes_xts_decrypt_aesni:
 	add esi, 96
 	sub edi, 6
 	cmp edi, 6
-	jae 28b
-	jmp 27f
-26:
-27:
+	jae 26b
+25:
 	test edi, edi
-	je 213f
-215:
+	je 29f
+210:
 	movdqu xmm4, XMMWORD PTR [edx+368]
 	pshufd xmm5, xmm7, 95
 	psrld xmm5, 16
@@ -299,23 +293,19 @@ vg_aes_xts_decrypt_aesni:
 	movdqu xmm6, XMMWORD PTR [edx+224]
 	pxor xmm0, xmm6
 	cmp ecx, 10
-	je 216f
+	je 211f
 	cmp ecx, 12
-	je 218f
+	je 212f
 	movdqu xmm6, XMMWORD PTR [edx+208]
 	aesdec xmm0, xmm6
 	movdqu xmm6, XMMWORD PTR [edx+192]
 	aesdec xmm0, xmm6
-	jmp 219f
-218:
-219:
+212:
 	movdqu xmm6, XMMWORD PTR [edx+176]
 	aesdec xmm0, xmm6
 	movdqu xmm6, XMMWORD PTR [edx+160]
 	aesdec xmm0, xmm6
-	jmp 217f
-216:
-217:
+211:
 	movdqu xmm6, XMMWORD PTR [edx+144]
 	aesdec xmm0, xmm6
 	movdqu xmm6, XMMWORD PTR [edx+128]
@@ -341,14 +331,10 @@ vg_aes_xts_decrypt_aesni:
 	movdqu XMMWORD PTR [esi], xmm0
 	add esi, 16
 	sub edi, 1
-	jne 215b
-	jmp 214f
-213:
-214:
+	jne 210b
+29:
 	movdqu XMMWORD PTR [ebp], xmm7
-	jmp 21f
 20:
-21:
 	mov eax, DWORD PTR [esp+24]
 	mov ebx, DWORD PTR [eax+2064]
 	mov esi, DWORD PTR [eax+2068]

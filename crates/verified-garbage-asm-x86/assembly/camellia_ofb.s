@@ -175,9 +175,7 @@ vg_camellia_ofb_aesni:
 	add eax, 64
 	add esi, 112
 	test ecx, ecx
-	jmp 22f
 21:
-22:
 	jne 20b
 	movdqu xmm0, XMMWORD PTR [eax+64]
 	movdqu XMMWORD PTR [esi+64], xmm0
@@ -186,8 +184,8 @@ vg_camellia_ofb_aesni:
 	mov eax, DWORD PTR [esp+20]
 	mov DWORD PTR [edi+524], eax
 	test eax, eax
-	je 23f
-25:
+	je 22f
+23:
 	mov esi, DWORD PTR [edi+520]
 	mov ebp, DWORD PTR [edi+524]
 	mov eax, DWORD PTR [edi+528]
@@ -233,7 +231,7 @@ vg_camellia_ofb_aesni:
 	punpcklqdq xmm1, xmm2
 	movdqa xmm0, xmm3
 	punpcklqdq xmm0, xmm2
-26:
+24:
 	pshufd xmm2, xmm0, 78
 	pxor xmm2, xmm0
 	movq xmm5, QWORD PTR [esi+16]
@@ -505,7 +503,7 @@ vg_camellia_ofb_aesni:
 	pshufb xmm5, xmm6
 	pxor xmm0, xmm5
 	sub ecx, 1
-	je 27f
+	je 25f
 	pshufd xmm2, xmm0, 78
 	pxor xmm2, xmm0
 	pshufd xmm3, xmm1, 78
@@ -580,10 +578,8 @@ vg_camellia_ofb_aesni:
 	punpcklqdq xmm0, xmm2
 	add esi, 112
 	test ecx, ecx
-	jmp 28f
-27:
-28:
-	jne 26b
+25:
+	jne 24b
 	pshufd xmm2, xmm0, 78
 	pxor xmm2, xmm0
 	pshufd xmm3, xmm1, 78
@@ -638,10 +634,8 @@ vg_camellia_ofb_aesni:
 	sub ebp, 1
 	mov DWORD PTR [edi+520], esi
 	mov DWORD PTR [edi+524], ebp
-	jne 25b
-	jmp 24f
-23:
-24:
+	jne 23b
+22:
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [edi+528]
 	mov DWORD PTR [esi], eax
@@ -787,7 +781,7 @@ vg_camellia_ofb:
 	mov DWORD PTR [edi+1524], eax
 	test eax, eax
 	je 23f
-25:
+24:
 	mov esi, DWORD PTR [edi+1520]
 	mov ebp, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+1528]
@@ -831,10 +825,8 @@ vg_camellia_ofb:
 	sub ebp, 1
 	mov DWORD PTR [edi+1520], esi
 	mov DWORD PTR [edi+1524], ebp
-	jne 25b
-	jmp 24f
+	jne 24b
 23:
-24:
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [edi+1528]
 	mov DWORD PTR [esi], eax
@@ -1146,9 +1138,7 @@ vg_camellia_ofb_final_aesni:
 	add eax, 64
 	add esi, 112
 	test ecx, ecx
-	jmp 22f
 21:
-22:
 	jne 20b
 	movdqu xmm0, XMMWORD PTR [eax+64]
 	movdqu XMMWORD PTR [esi+64], xmm0
@@ -1157,8 +1147,8 @@ vg_camellia_ofb_final_aesni:
 	mov eax, DWORD PTR [esp+20]
 	mov DWORD PTR [edi+524], eax
 	test eax, eax
-	je 23f
-25:
+	je 22f
+23:
 	mov esi, DWORD PTR [edi+520]
 	mov ebp, DWORD PTR [edi+524]
 	mov eax, DWORD PTR [edi+528]
@@ -1204,7 +1194,7 @@ vg_camellia_ofb_final_aesni:
 	punpcklqdq xmm1, xmm2
 	movdqa xmm0, xmm3
 	punpcklqdq xmm0, xmm2
-26:
+24:
 	pshufd xmm2, xmm0, 78
 	pxor xmm2, xmm0
 	movq xmm5, QWORD PTR [esi+16]
@@ -1476,7 +1466,7 @@ vg_camellia_ofb_final_aesni:
 	pshufb xmm5, xmm6
 	pxor xmm0, xmm5
 	sub ecx, 1
-	je 27f
+	je 25f
 	pshufd xmm2, xmm0, 78
 	pxor xmm2, xmm0
 	pshufd xmm3, xmm1, 78
@@ -1551,10 +1541,8 @@ vg_camellia_ofb_final_aesni:
 	punpcklqdq xmm0, xmm2
 	add esi, 112
 	test ecx, ecx
-	jmp 28f
-27:
-28:
-	jne 26b
+25:
+	jne 24b
 	pshufd xmm2, xmm0, 78
 	pxor xmm2, xmm0
 	pshufd xmm3, xmm1, 78
@@ -1586,7 +1574,7 @@ vg_camellia_ofb_final_aesni:
 	mov esi, DWORD PTR [edi+520]
 	mov ebp, DWORD PTR [edi+524]
 	cmp ebp, 16
-	jb 29f
+	jb 26f
 	mov eax, DWORD PTR [edi+8]
 	mov DWORD PTR [edi+528], eax
 	mov eax, DWORD PTR [edi+12]
@@ -1611,8 +1599,8 @@ vg_camellia_ofb_final_aesni:
 	sub ebp, 16
 	mov DWORD PTR [edi+520], esi
 	mov DWORD PTR [edi+524], ebp
-	jmp 210f
-29:
+	jmp 27f
+26:
 	mov eax, DWORD PTR [edi+8]
 	mov DWORD PTR [edi+528], eax
 	mov eax, DWORD PTR [edi+12]
@@ -1623,7 +1611,7 @@ vg_camellia_ofb_final_aesni:
 	mov DWORD PTR [edi+540], eax
 	mov ebx, edi
 	add ebx, 8
-211:
+28:
 	movzx eax, BYTE PTR [ebx]
 	movzx ecx, BYTE PTR [esi]
 	xor ecx, eax
@@ -1631,14 +1619,12 @@ vg_camellia_ofb_final_aesni:
 	add ebx, 1
 	add esi, 1
 	sub ebp, 1
-	jne 211b
+	jne 28b
 	mov DWORD PTR [edi+520], esi
 	mov DWORD PTR [edi+524], ebp
-210:
-	jne 25b
-	jmp 24f
-23:
-24:
+27:
+	jne 23b
+22:
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [edi+528]
 	mov DWORD PTR [esi], eax
@@ -1784,7 +1770,7 @@ vg_camellia_ofb_final:
 	mov DWORD PTR [edi+1524], eax
 	test eax, eax
 	je 23f
-25:
+24:
 	mov esi, DWORD PTR [edi+1520]
 	mov ebp, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+1528]
@@ -1805,7 +1791,7 @@ vg_camellia_ofb_final:
 	mov esi, DWORD PTR [edi+1520]
 	mov ebp, DWORD PTR [edi+1524]
 	cmp ebp, 16
-	jb 26f
+	jb 25f
 	mov eax, DWORD PTR [edi+704]
 	mov DWORD PTR [edi+1528], eax
 	mov eax, DWORD PTR [edi+708]
@@ -1830,8 +1816,8 @@ vg_camellia_ofb_final:
 	sub ebp, 16
 	mov DWORD PTR [edi+1520], esi
 	mov DWORD PTR [edi+1524], ebp
-	jmp 27f
-26:
+	jmp 26f
+25:
 	mov eax, DWORD PTR [edi+704]
 	mov DWORD PTR [edi+1528], eax
 	mov eax, DWORD PTR [edi+708]
@@ -1842,7 +1828,7 @@ vg_camellia_ofb_final:
 	mov DWORD PTR [edi+1540], eax
 	mov ebx, edi
 	add ebx, 704
-28:
+27:
 	movzx eax, BYTE PTR [ebx]
 	movzx ecx, BYTE PTR [esi]
 	xor ecx, eax
@@ -1850,14 +1836,12 @@ vg_camellia_ofb_final:
 	add ebx, 1
 	add esi, 1
 	sub ebp, 1
-	jne 28b
+	jne 27b
 	mov DWORD PTR [edi+1520], esi
 	mov DWORD PTR [edi+1524], ebp
-27:
-	jne 25b
-	jmp 24f
+26:
+	jne 24b
 23:
-24:
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [edi+1528]
 	mov DWORD PTR [esi], eax

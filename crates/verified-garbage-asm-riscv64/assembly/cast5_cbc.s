@@ -49,7 +49,7 @@ vg_cast5_cbc_encrypt_chained:
 	andi t0, s2, 3
 	beqz t0, 22f
 	beqz s3, 24f
-26:
+25:
 	lbu t0, 0(s2)
 	lbu t2, 1(s2)
 	slli t2, t2, 8
@@ -115,10 +115,10 @@ vg_cast5_cbc_encrypt_chained:
 	addi s8, a0, 0
 	addi s9, a1, 0
 	addi s10, zero, 1
-27:
-	beqz s10, 28f
+26:
+	beqz s10, 27f
 	addi t0, s10, -1
-	beqz t0, 210f
+	beqz t0, 29f
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -130,8 +130,8 @@ vg_cast5_cbc_encrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	xor t5, t5, a7
-	j 211f
-210:
+	j 210f
+29:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -143,9 +143,9 @@ vg_cast5_cbc_encrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	add t5, t5, a7
-211:
-	j 29f
-28:
+210:
+	j 28f
+27:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -157,7 +157,7 @@ vg_cast5_cbc_encrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	sub t5, t5, a7
-29:
+28:
 	lbu t6, 64(s8)
 	addi t1, zero, 32
 	sub t1, t1, t6
@@ -205,7 +205,7 @@ vg_cast5_cbc_encrypt_chained:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-212:
+211:
 	addi t3, t3, -256
 	addi s0, s0, 1
 	addi s1, s1, 1
@@ -277,7 +277,7 @@ vg_cast5_cbc_encrypt_chained:
 	xor s5, s5, s4
 	and s5, s5, s6
 	xor s4, s4, s5
-	bne t3, t4, 212b
+	bne t3, t4, 211b
 	srli s5, s4, 32
 	slli s4, s4, 32
 	srli s4, s4, 32
@@ -316,7 +316,7 @@ vg_cast5_cbc_encrypt_chained:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-213:
+212:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
@@ -388,41 +388,41 @@ vg_cast5_cbc_encrypt_chained:
 	xor s0, s0, s6
 	and s0, s0, s1
 	xor s6, s6, s0
-	bne t3, t4, 213b
+	bne t3, t4, 212b
 	srli s7, s6, 32
 	slli s6, s6, 32
 	srli s6, s6, 32
-	beqz s10, 214f
+	beqz s10, 213f
 	addi t0, s10, -1
-	beqz t0, 216f
+	beqz t0, 215f
 	sub t5, s7, s6
 	add t5, t5, s5
 	xor t5, t5, s4
-	j 217f
-216:
+	j 216f
+215:
 	xor t5, s7, s6
 	sub t5, t5, s5
 	add t5, t5, s4
-217:
-	j 215f
-214:
+216:
+	j 214f
+213:
 	add t5, s7, s6
 	xor t5, t5, s5
 	sub t5, t5, s4
-215:
+214:
 	xor t5, t5, a6
 	addi a6, a7, 0
 	addi a7, t5, 0
 	addi s8, s8, 4
 	addi t0, s10, -2
-	beqz t0, 218f
+	beqz t0, 217f
 	addi s10, s10, 1
-	j 219f
-218:
+	j 218f
+217:
 	addi s10, zero, 0
-219:
+218:
 	addi s9, s9, -1
-	bnez s9, 27b
+	bnez s9, 26b
 	srli t0, a7, 24
 	sb t0, 0(a2)
 	srli t0, a7, 16
@@ -474,14 +474,12 @@ vg_cast5_cbc_encrypt_chained:
 	sb t2, 7(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 26b
-	j 25f
+	bnez s3, 25b
 24:
-25:
 	j 23f
 22:
-	beqz s3, 220f
-222:
+	beqz s3, 219f
+220:
 	lwu t0, 0(s2)
 	lwu t1, 32(s4)
 	xor t0, t0, t1
@@ -529,10 +527,10 @@ vg_cast5_cbc_encrypt_chained:
 	addi s8, a0, 0
 	addi s9, a1, 0
 	addi s10, zero, 1
-223:
-	beqz s10, 224f
+221:
+	beqz s10, 222f
 	addi t0, s10, -1
-	beqz t0, 226f
+	beqz t0, 224f
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -544,20 +542,6 @@ vg_cast5_cbc_encrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	xor t5, t5, a7
-	j 227f
-226:
-	lbu t5, 0(s8)
-	lbu t0, 1(s8)
-	slli t0, t0, 8
-	or t5, t5, t0
-	lbu t0, 2(s8)
-	slli t0, t0, 16
-	or t5, t5, t0
-	lbu t0, 3(s8)
-	slli t0, t0, 24
-	or t5, t5, t0
-	add t5, t5, a7
-227:
 	j 225f
 224:
 	lbu t5, 0(s8)
@@ -570,8 +554,22 @@ vg_cast5_cbc_encrypt_chained:
 	lbu t0, 3(s8)
 	slli t0, t0, 24
 	or t5, t5, t0
-	sub t5, t5, a7
+	add t5, t5, a7
 225:
+	j 223f
+222:
+	lbu t5, 0(s8)
+	lbu t0, 1(s8)
+	slli t0, t0, 8
+	or t5, t5, t0
+	lbu t0, 2(s8)
+	slli t0, t0, 16
+	or t5, t5, t0
+	lbu t0, 3(s8)
+	slli t0, t0, 24
+	or t5, t5, t0
+	sub t5, t5, a7
+223:
 	lbu t6, 64(s8)
 	addi t1, zero, 32
 	sub t1, t1, t6
@@ -619,7 +617,7 @@ vg_cast5_cbc_encrypt_chained:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-228:
+226:
 	addi t3, t3, -256
 	addi s0, s0, 1
 	addi s1, s1, 1
@@ -691,7 +689,7 @@ vg_cast5_cbc_encrypt_chained:
 	xor s5, s5, s4
 	and s5, s5, s6
 	xor s4, s4, s5
-	bne t3, t4, 228b
+	bne t3, t4, 226b
 	srli s5, s4, 32
 	slli s4, s4, 32
 	srli s4, s4, 32
@@ -730,7 +728,7 @@ vg_cast5_cbc_encrypt_chained:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-229:
+227:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
@@ -802,41 +800,41 @@ vg_cast5_cbc_encrypt_chained:
 	xor s0, s0, s6
 	and s0, s0, s1
 	xor s6, s6, s0
-	bne t3, t4, 229b
+	bne t3, t4, 227b
 	srli s7, s6, 32
 	slli s6, s6, 32
 	srli s6, s6, 32
-	beqz s10, 230f
+	beqz s10, 228f
 	addi t0, s10, -1
-	beqz t0, 232f
+	beqz t0, 230f
 	sub t5, s7, s6
 	add t5, t5, s5
 	xor t5, t5, s4
-	j 233f
-232:
+	j 231f
+230:
 	xor t5, s7, s6
 	sub t5, t5, s5
 	add t5, t5, s4
-233:
-	j 231f
-230:
+231:
+	j 229f
+228:
 	add t5, s7, s6
 	xor t5, t5, s5
 	sub t5, t5, s4
-231:
+229:
 	xor t5, t5, a6
 	addi a6, a7, 0
 	addi a7, t5, 0
 	addi s8, s8, 4
 	addi t0, s10, -2
-	beqz t0, 234f
+	beqz t0, 232f
 	addi s10, s10, 1
-	j 235f
-234:
+	j 233f
+232:
 	addi s10, zero, 0
-235:
+233:
 	addi s9, s9, -1
-	bnez s9, 223b
+	bnez s9, 221b
 	srli t0, a7, 24
 	sb t0, 0(a2)
 	srli t0, a7, 16
@@ -876,10 +874,8 @@ vg_cast5_cbc_encrypt_chained:
 	sw t0, 4(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 222b
-	j 221f
-220:
-221:
+	bnez s3, 220b
+219:
 23:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
@@ -906,11 +902,11 @@ vg_cast5_cbc_encrypt_chained:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 16
-236:
+234:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 236b
+	bnez t2, 234b
 	addi sp, sp, 128
 	j 21f
 20:
@@ -948,9 +944,9 @@ vg_cast5_cbc_encrypt_chained:
 	sw t0, 36(s4)
 	addi s2, a2, 0
 	andi t0, s2, 3
-	beqz t0, 237f
-	beqz s3, 239f
-241:
+	beqz t0, 235f
+	beqz s3, 237f
+238:
 	lbu t0, 0(s2)
 	lbu t2, 1(s2)
 	slli t2, t2, 8
@@ -1016,10 +1012,10 @@ vg_cast5_cbc_encrypt_chained:
 	addi s8, a0, 0
 	addi s9, a1, 0
 	addi s10, zero, 1
-242:
-	beqz s10, 243f
+239:
+	beqz s10, 240f
 	addi t0, s10, -1
-	beqz t0, 245f
+	beqz t0, 242f
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1031,8 +1027,8 @@ vg_cast5_cbc_encrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	xor t5, t5, a7
-	j 246f
-245:
+	j 243f
+242:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1044,9 +1040,9 @@ vg_cast5_cbc_encrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	add t5, t5, a7
-246:
-	j 244f
 243:
+	j 241f
+240:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1058,7 +1054,7 @@ vg_cast5_cbc_encrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	sub t5, t5, a7
-244:
+241:
 	lbu t6, 64(s8)
 	addi t1, zero, 32
 	sub t1, t1, t6
@@ -1106,7 +1102,7 @@ vg_cast5_cbc_encrypt_chained:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-247:
+244:
 	addi t3, t3, -256
 	addi s0, s0, 1
 	addi s1, s1, 1
@@ -1178,7 +1174,7 @@ vg_cast5_cbc_encrypt_chained:
 	xor s5, s5, s4
 	and s5, s5, s6
 	xor s4, s4, s5
-	bne t3, t4, 247b
+	bne t3, t4, 244b
 	srli s5, s4, 32
 	slli s4, s4, 32
 	srli s4, s4, 32
@@ -1217,7 +1213,7 @@ vg_cast5_cbc_encrypt_chained:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-248:
+245:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
@@ -1289,41 +1285,41 @@ vg_cast5_cbc_encrypt_chained:
 	xor s0, s0, s6
 	and s0, s0, s1
 	xor s6, s6, s0
-	bne t3, t4, 248b
+	bne t3, t4, 245b
 	srli s7, s6, 32
 	slli s6, s6, 32
 	srli s6, s6, 32
-	beqz s10, 249f
+	beqz s10, 246f
 	addi t0, s10, -1
-	beqz t0, 251f
+	beqz t0, 248f
 	sub t5, s7, s6
 	add t5, t5, s5
 	xor t5, t5, s4
-	j 252f
-251:
+	j 249f
+248:
 	xor t5, s7, s6
 	sub t5, t5, s5
 	add t5, t5, s4
-252:
-	j 250f
 249:
+	j 247f
+246:
 	add t5, s7, s6
 	xor t5, t5, s5
 	sub t5, t5, s4
-250:
+247:
 	xor t5, t5, a6
 	addi a6, a7, 0
 	addi a7, t5, 0
 	addi s8, s8, 4
 	addi t0, s10, -2
-	beqz t0, 253f
+	beqz t0, 250f
 	addi s10, s10, 1
-	j 254f
-253:
+	j 251f
+250:
 	addi s10, zero, 0
-254:
+251:
 	addi s9, s9, -1
-	bnez s9, 242b
+	bnez s9, 239b
 	srli t0, a7, 24
 	sb t0, 0(a2)
 	srli t0, a7, 16
@@ -1375,14 +1371,12 @@ vg_cast5_cbc_encrypt_chained:
 	sb t2, 7(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 241b
-	j 240f
-239:
-240:
-	j 238f
+	bnez s3, 238b
 237:
-	beqz s3, 255f
-257:
+	j 236f
+235:
+	beqz s3, 252f
+253:
 	lwu t0, 0(s2)
 	lwu t1, 32(s4)
 	xor t0, t0, t1
@@ -1430,10 +1424,10 @@ vg_cast5_cbc_encrypt_chained:
 	addi s8, a0, 0
 	addi s9, a1, 0
 	addi s10, zero, 1
-258:
-	beqz s10, 259f
+254:
+	beqz s10, 255f
 	addi t0, s10, -1
-	beqz t0, 261f
+	beqz t0, 257f
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1445,8 +1439,8 @@ vg_cast5_cbc_encrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	xor t5, t5, a7
-	j 262f
-261:
+	j 258f
+257:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1458,9 +1452,9 @@ vg_cast5_cbc_encrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	add t5, t5, a7
-262:
-	j 260f
-259:
+258:
+	j 256f
+255:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1472,7 +1466,7 @@ vg_cast5_cbc_encrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	sub t5, t5, a7
-260:
+256:
 	lbu t6, 64(s8)
 	addi t1, zero, 32
 	sub t1, t1, t6
@@ -1520,7 +1514,7 @@ vg_cast5_cbc_encrypt_chained:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-263:
+259:
 	addi t3, t3, -256
 	addi s0, s0, 1
 	addi s1, s1, 1
@@ -1592,7 +1586,7 @@ vg_cast5_cbc_encrypt_chained:
 	xor s5, s5, s4
 	and s5, s5, s6
 	xor s4, s4, s5
-	bne t3, t4, 263b
+	bne t3, t4, 259b
 	srli s5, s4, 32
 	slli s4, s4, 32
 	srli s4, s4, 32
@@ -1631,7 +1625,7 @@ vg_cast5_cbc_encrypt_chained:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-264:
+260:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
@@ -1703,41 +1697,41 @@ vg_cast5_cbc_encrypt_chained:
 	xor s0, s0, s6
 	and s0, s0, s1
 	xor s6, s6, s0
-	bne t3, t4, 264b
+	bne t3, t4, 260b
 	srli s7, s6, 32
 	slli s6, s6, 32
 	srli s6, s6, 32
-	beqz s10, 265f
+	beqz s10, 261f
 	addi t0, s10, -1
-	beqz t0, 267f
+	beqz t0, 263f
 	sub t5, s7, s6
 	add t5, t5, s5
 	xor t5, t5, s4
-	j 268f
-267:
+	j 264f
+263:
 	xor t5, s7, s6
 	sub t5, t5, s5
 	add t5, t5, s4
-268:
-	j 266f
-265:
+264:
+	j 262f
+261:
 	add t5, s7, s6
 	xor t5, t5, s5
 	sub t5, t5, s4
-266:
+262:
 	xor t5, t5, a6
 	addi a6, a7, 0
 	addi a7, t5, 0
 	addi s8, s8, 4
 	addi t0, s10, -2
-	beqz t0, 269f
+	beqz t0, 265f
 	addi s10, s10, 1
-	j 270f
-269:
+	j 266f
+265:
 	addi s10, zero, 0
-270:
+266:
 	addi s9, s9, -1
-	bnez s9, 258b
+	bnez s9, 254b
 	srli t0, a7, 24
 	sb t0, 0(a2)
 	srli t0, a7, 16
@@ -1777,11 +1771,9 @@ vg_cast5_cbc_encrypt_chained:
 	sw t0, 4(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 257b
-	j 256f
-255:
-256:
-238:
+	bnez s3, 253b
+252:
+236:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
 	sb t0, 0(s2)
@@ -1807,11 +1799,11 @@ vg_cast5_cbc_encrypt_chained:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 16
-271:
+267:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 271b
+	bnez t2, 267b
 	addi sp, sp, 128
 21:
 	addi t0, zero, 0
@@ -1897,7 +1889,7 @@ vg_cast5_cbc_decrypt_chained:
 	andi t0, s2, 3
 	beqz t0, 22f
 	beqz s3, 24f
-26:
+25:
 	lbu t0, 0(s2)
 	lbu t2, 1(s2)
 	slli t2, t2, 8
@@ -1962,10 +1954,10 @@ vg_cast5_cbc_decrypt_chained:
 	addi s9, a1, 0
 	srli t0, a1, 2
 	addi s10, t0, -3
-27:
-	beqz s10, 28f
+26:
+	beqz s10, 27f
 	addi t0, s10, -1
-	beqz t0, 210f
+	beqz t0, 29f
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1977,8 +1969,8 @@ vg_cast5_cbc_decrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	xor t5, t5, a7
-	j 211f
-210:
+	j 210f
+29:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -1990,9 +1982,9 @@ vg_cast5_cbc_decrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	add t5, t5, a7
-211:
-	j 29f
-28:
+210:
+	j 28f
+27:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -2004,7 +1996,7 @@ vg_cast5_cbc_decrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	sub t5, t5, a7
-29:
+28:
 	lbu t6, 64(s8)
 	addi t1, zero, 32
 	sub t1, t1, t6
@@ -2052,7 +2044,7 @@ vg_cast5_cbc_decrypt_chained:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-212:
+211:
 	addi t3, t3, -256
 	addi s0, s0, 1
 	addi s1, s1, 1
@@ -2124,7 +2116,7 @@ vg_cast5_cbc_decrypt_chained:
 	xor s5, s5, s4
 	and s5, s5, s6
 	xor s4, s4, s5
-	bne t3, t4, 212b
+	bne t3, t4, 211b
 	srli s5, s4, 32
 	slli s4, s4, 32
 	srli s4, s4, 32
@@ -2163,7 +2155,7 @@ vg_cast5_cbc_decrypt_chained:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-213:
+212:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
@@ -2235,40 +2227,40 @@ vg_cast5_cbc_decrypt_chained:
 	xor s0, s0, s6
 	and s0, s0, s1
 	xor s6, s6, s0
-	bne t3, t4, 213b
+	bne t3, t4, 212b
 	srli s7, s6, 32
 	slli s6, s6, 32
 	srli s6, s6, 32
-	beqz s10, 214f
+	beqz s10, 213f
 	addi t0, s10, -1
-	beqz t0, 216f
+	beqz t0, 215f
 	sub t5, s7, s6
 	add t5, t5, s5
 	xor t5, t5, s4
-	j 217f
-216:
+	j 216f
+215:
 	xor t5, s7, s6
 	sub t5, t5, s5
 	add t5, t5, s4
-217:
-	j 215f
-214:
+216:
+	j 214f
+213:
 	add t5, s7, s6
 	xor t5, t5, s5
 	sub t5, t5, s4
-215:
+214:
 	xor t5, t5, a6
 	addi a6, a7, 0
 	addi a7, t5, 0
 	addi s8, s8, -4
-	beqz s10, 218f
+	beqz s10, 217f
 	addi s10, s10, -1
-	j 219f
-218:
+	j 218f
+217:
 	addi s10, zero, 2
-219:
+218:
 	addi s9, s9, -1
-	bnez s9, 27b
+	bnez s9, 26b
 	srli t0, a7, 24
 	sb t0, 0(a2)
 	srli t0, a7, 16
@@ -2346,14 +2338,12 @@ vg_cast5_cbc_decrypt_chained:
 	sb t2, 7(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 26b
-	j 25f
+	bnez s3, 25b
 24:
-25:
 	j 23f
 22:
-	beqz s3, 220f
-222:
+	beqz s3, 219f
+220:
 	lwu t0, 0(s2)
 	sw t0, 48(s4)
 	lwu t0, 4(s2)
@@ -2400,10 +2390,10 @@ vg_cast5_cbc_decrypt_chained:
 	addi s9, a1, 0
 	srli t0, a1, 2
 	addi s10, t0, -3
-223:
-	beqz s10, 224f
+221:
+	beqz s10, 222f
 	addi t0, s10, -1
-	beqz t0, 226f
+	beqz t0, 224f
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -2415,20 +2405,6 @@ vg_cast5_cbc_decrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	xor t5, t5, a7
-	j 227f
-226:
-	lbu t5, 0(s8)
-	lbu t0, 1(s8)
-	slli t0, t0, 8
-	or t5, t5, t0
-	lbu t0, 2(s8)
-	slli t0, t0, 16
-	or t5, t5, t0
-	lbu t0, 3(s8)
-	slli t0, t0, 24
-	or t5, t5, t0
-	add t5, t5, a7
-227:
 	j 225f
 224:
 	lbu t5, 0(s8)
@@ -2441,8 +2417,22 @@ vg_cast5_cbc_decrypt_chained:
 	lbu t0, 3(s8)
 	slli t0, t0, 24
 	or t5, t5, t0
-	sub t5, t5, a7
+	add t5, t5, a7
 225:
+	j 223f
+222:
+	lbu t5, 0(s8)
+	lbu t0, 1(s8)
+	slli t0, t0, 8
+	or t5, t5, t0
+	lbu t0, 2(s8)
+	slli t0, t0, 16
+	or t5, t5, t0
+	lbu t0, 3(s8)
+	slli t0, t0, 24
+	or t5, t5, t0
+	sub t5, t5, a7
+223:
 	lbu t6, 64(s8)
 	addi t1, zero, 32
 	sub t1, t1, t6
@@ -2490,7 +2480,7 @@ vg_cast5_cbc_decrypt_chained:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-228:
+226:
 	addi t3, t3, -256
 	addi s0, s0, 1
 	addi s1, s1, 1
@@ -2562,7 +2552,7 @@ vg_cast5_cbc_decrypt_chained:
 	xor s5, s5, s4
 	and s5, s5, s6
 	xor s4, s4, s5
-	bne t3, t4, 228b
+	bne t3, t4, 226b
 	srli s5, s4, 32
 	slli s4, s4, 32
 	srli s4, s4, 32
@@ -2601,7 +2591,7 @@ vg_cast5_cbc_decrypt_chained:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-229:
+227:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
@@ -2673,40 +2663,40 @@ vg_cast5_cbc_decrypt_chained:
 	xor s0, s0, s6
 	and s0, s0, s1
 	xor s6, s6, s0
-	bne t3, t4, 229b
+	bne t3, t4, 227b
 	srli s7, s6, 32
 	slli s6, s6, 32
 	srli s6, s6, 32
-	beqz s10, 230f
+	beqz s10, 228f
 	addi t0, s10, -1
-	beqz t0, 232f
+	beqz t0, 230f
 	sub t5, s7, s6
 	add t5, t5, s5
 	xor t5, t5, s4
-	j 233f
-232:
+	j 231f
+230:
 	xor t5, s7, s6
 	sub t5, t5, s5
 	add t5, t5, s4
-233:
-	j 231f
-230:
+231:
+	j 229f
+228:
 	add t5, s7, s6
 	xor t5, t5, s5
 	sub t5, t5, s4
-231:
+229:
 	xor t5, t5, a6
 	addi a6, a7, 0
 	addi a7, t5, 0
 	addi s8, s8, -4
-	beqz s10, 234f
+	beqz s10, 232f
 	addi s10, s10, -1
-	j 235f
-234:
+	j 233f
+232:
 	addi s10, zero, 2
-235:
+233:
 	addi s9, s9, -1
-	bnez s9, 223b
+	bnez s9, 221b
 	srli t0, a7, 24
 	sb t0, 0(a2)
 	srli t0, a7, 16
@@ -2754,10 +2744,8 @@ vg_cast5_cbc_decrypt_chained:
 	sw t0, 4(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 222b
-	j 221f
-220:
-221:
+	bnez s3, 220b
+219:
 23:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
@@ -2784,11 +2772,11 @@ vg_cast5_cbc_decrypt_chained:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 16
-236:
+234:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 236b
+	bnez t2, 234b
 	addi sp, sp, 128
 	j 21f
 20:
@@ -2826,9 +2814,9 @@ vg_cast5_cbc_decrypt_chained:
 	sw t0, 36(s4)
 	addi s2, a2, 0
 	andi t0, s2, 3
-	beqz t0, 237f
-	beqz s3, 239f
-241:
+	beqz t0, 235f
+	beqz s3, 237f
+238:
 	lbu t0, 0(s2)
 	lbu t2, 1(s2)
 	slli t2, t2, 8
@@ -2893,10 +2881,10 @@ vg_cast5_cbc_decrypt_chained:
 	addi s9, a1, 0
 	srli t0, a1, 2
 	addi s10, t0, -3
-242:
-	beqz s10, 243f
+239:
+	beqz s10, 240f
 	addi t0, s10, -1
-	beqz t0, 245f
+	beqz t0, 242f
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -2908,8 +2896,8 @@ vg_cast5_cbc_decrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	xor t5, t5, a7
-	j 246f
-245:
+	j 243f
+242:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -2921,9 +2909,9 @@ vg_cast5_cbc_decrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	add t5, t5, a7
-246:
-	j 244f
 243:
+	j 241f
+240:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -2935,7 +2923,7 @@ vg_cast5_cbc_decrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	sub t5, t5, a7
-244:
+241:
 	lbu t6, 64(s8)
 	addi t1, zero, 32
 	sub t1, t1, t6
@@ -2983,7 +2971,7 @@ vg_cast5_cbc_decrypt_chained:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-247:
+244:
 	addi t3, t3, -256
 	addi s0, s0, 1
 	addi s1, s1, 1
@@ -3055,7 +3043,7 @@ vg_cast5_cbc_decrypt_chained:
 	xor s5, s5, s4
 	and s5, s5, s6
 	xor s4, s4, s5
-	bne t3, t4, 247b
+	bne t3, t4, 244b
 	srli s5, s4, 32
 	slli s4, s4, 32
 	srli s4, s4, 32
@@ -3094,7 +3082,7 @@ vg_cast5_cbc_decrypt_chained:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-248:
+245:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
@@ -3166,40 +3154,40 @@ vg_cast5_cbc_decrypt_chained:
 	xor s0, s0, s6
 	and s0, s0, s1
 	xor s6, s6, s0
-	bne t3, t4, 248b
+	bne t3, t4, 245b
 	srli s7, s6, 32
 	slli s6, s6, 32
 	srli s6, s6, 32
-	beqz s10, 249f
+	beqz s10, 246f
 	addi t0, s10, -1
-	beqz t0, 251f
+	beqz t0, 248f
 	sub t5, s7, s6
 	add t5, t5, s5
 	xor t5, t5, s4
-	j 252f
-251:
+	j 249f
+248:
 	xor t5, s7, s6
 	sub t5, t5, s5
 	add t5, t5, s4
-252:
-	j 250f
 249:
+	j 247f
+246:
 	add t5, s7, s6
 	xor t5, t5, s5
 	sub t5, t5, s4
-250:
+247:
 	xor t5, t5, a6
 	addi a6, a7, 0
 	addi a7, t5, 0
 	addi s8, s8, -4
-	beqz s10, 253f
+	beqz s10, 250f
 	addi s10, s10, -1
-	j 254f
-253:
+	j 251f
+250:
 	addi s10, zero, 2
-254:
+251:
 	addi s9, s9, -1
-	bnez s9, 242b
+	bnez s9, 239b
 	srli t0, a7, 24
 	sb t0, 0(a2)
 	srli t0, a7, 16
@@ -3277,14 +3265,12 @@ vg_cast5_cbc_decrypt_chained:
 	sb t2, 7(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 241b
-	j 240f
-239:
-240:
-	j 238f
+	bnez s3, 238b
 237:
-	beqz s3, 255f
-257:
+	j 236f
+235:
+	beqz s3, 252f
+253:
 	lwu t0, 0(s2)
 	sw t0, 48(s4)
 	lwu t0, 4(s2)
@@ -3331,10 +3317,10 @@ vg_cast5_cbc_decrypt_chained:
 	addi s9, a1, 0
 	srli t0, a1, 2
 	addi s10, t0, -3
-258:
-	beqz s10, 259f
+254:
+	beqz s10, 255f
 	addi t0, s10, -1
-	beqz t0, 261f
+	beqz t0, 257f
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -3346,8 +3332,8 @@ vg_cast5_cbc_decrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	xor t5, t5, a7
-	j 262f
-261:
+	j 258f
+257:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -3359,9 +3345,9 @@ vg_cast5_cbc_decrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	add t5, t5, a7
-262:
-	j 260f
-259:
+258:
+	j 256f
+255:
 	lbu t5, 0(s8)
 	lbu t0, 1(s8)
 	slli t0, t0, 8
@@ -3373,7 +3359,7 @@ vg_cast5_cbc_decrypt_chained:
 	slli t0, t0, 24
 	or t5, t5, t0
 	sub t5, t5, a7
-260:
+256:
 	lbu t6, 64(s8)
 	addi t1, zero, 32
 	sub t1, t1, t6
@@ -3421,7 +3407,7 @@ vg_cast5_cbc_decrypt_chained:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-263:
+259:
 	addi t3, t3, -256
 	addi s0, s0, 1
 	addi s1, s1, 1
@@ -3493,7 +3479,7 @@ vg_cast5_cbc_decrypt_chained:
 	xor s5, s5, s4
 	and s5, s5, s6
 	xor s4, s4, s5
-	bne t3, t4, 263b
+	bne t3, t4, 259b
 	srli s5, s4, 32
 	slli s4, s4, 32
 	srli s4, s4, 32
@@ -3532,7 +3518,7 @@ vg_cast5_cbc_decrypt_chained:
 	addi t3, t4, 2047
 	addi t3, t3, 2047
 	addi t3, t3, 2
-264:
+260:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
@@ -3604,40 +3590,40 @@ vg_cast5_cbc_decrypt_chained:
 	xor s0, s0, s6
 	and s0, s0, s1
 	xor s6, s6, s0
-	bne t3, t4, 264b
+	bne t3, t4, 260b
 	srli s7, s6, 32
 	slli s6, s6, 32
 	srli s6, s6, 32
-	beqz s10, 265f
+	beqz s10, 261f
 	addi t0, s10, -1
-	beqz t0, 267f
+	beqz t0, 263f
 	sub t5, s7, s6
 	add t5, t5, s5
 	xor t5, t5, s4
-	j 268f
-267:
+	j 264f
+263:
 	xor t5, s7, s6
 	sub t5, t5, s5
 	add t5, t5, s4
-268:
-	j 266f
-265:
+264:
+	j 262f
+261:
 	add t5, s7, s6
 	xor t5, t5, s5
 	sub t5, t5, s4
-266:
+262:
 	xor t5, t5, a6
 	addi a6, a7, 0
 	addi a7, t5, 0
 	addi s8, s8, -4
-	beqz s10, 269f
+	beqz s10, 265f
 	addi s10, s10, -1
-	j 270f
-269:
+	j 266f
+265:
 	addi s10, zero, 2
-270:
+266:
 	addi s9, s9, -1
-	bnez s9, 258b
+	bnez s9, 254b
 	srli t0, a7, 24
 	sb t0, 0(a2)
 	srli t0, a7, 16
@@ -3685,11 +3671,9 @@ vg_cast5_cbc_decrypt_chained:
 	sw t0, 4(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 257b
-	j 256f
-255:
-256:
-238:
+	bnez s3, 253b
+252:
+236:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
 	sb t0, 0(s2)
@@ -3715,11 +3699,11 @@ vg_cast5_cbc_decrypt_chained:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 16
-271:
+267:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 271b
+	bnez t2, 267b
 	addi sp, sp, 128
 21:
 	addi t0, zero, 0

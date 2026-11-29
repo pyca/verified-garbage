@@ -247,31 +247,29 @@ vg_aes_encrypt_blocks:
 	add eax, 16
 	add edx, 128
 	test ecx, ecx
-	jmp 22f
 21:
-22:
 	jne 20b
 	mov ebx, DWORD PTR [esp+12]
 	mov ebp, DWORD PTR [esp+16]
 	test ebp, ebp
-	je 23f
-25:
+	je 22f
+23:
 	mov esi, ebx
 	mov edx, edi
 	cmp ebp, 8
-	jae 26f
+	jae 24f
 	mov ecx, ebp
-	jmp 27f
-26:
+	jmp 25f
+24:
 	mov ecx, 8
-27:
-28:
+25:
+26:
 	movdqu xmm0, XMMWORD PTR [esi]
 	movdqu XMMWORD PTR [edx], xmm0
 	add esi, 16
 	add edx, 16
 	sub ecx, 1
-	jne 28b
+	jne 26b
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, 16711935
 	movd xmm5, ecx
@@ -487,7 +485,7 @@ vg_aes_encrypt_blocks:
 	shr ecx, 1
 	mov eax, edi
 	add eax, 384
-29:
+27:
 	movdqu xmm4, XMMWORD PTR [edi+80]
 	pxor xmm2, xmm4
 	movdqa xmm5, xmm2
@@ -799,7 +797,7 @@ vg_aes_encrypt_blocks:
 	pxor xmm0, xmm4
 	add eax, 128
 	sub ecx, 1
-	je 210f
+	je 28f
 	movdqu xmm4, XMMWORD PTR [edi+80]
 	pxor xmm2, xmm4
 	movdqa xmm5, xmm2
@@ -1078,10 +1076,8 @@ vg_aes_encrypt_blocks:
 	movdqa xmm2, xmm5
 	add eax, 128
 	test ecx, ecx
-	jmp 211f
-210:
-211:
-	jne 29b
+28:
+	jne 27b
 	movdqu xmm4, XMMWORD PTR [edi+80]
 	pxor xmm2, xmm4
 	movdqa xmm5, xmm2
@@ -1518,25 +1514,23 @@ vg_aes_encrypt_blocks:
 	movdqu XMMWORD PTR [edi+112], xmm3
 	mov edx, edi
 	cmp ebp, 8
-	jae 212f
+	jae 29f
 	mov ecx, ebp
-	jmp 213f
-212:
+	jmp 210f
+29:
 	mov ecx, 8
-213:
+210:
 	sub ebp, ecx
-214:
+211:
 	movdqu xmm0, XMMWORD PTR [edx]
 	movdqu XMMWORD PTR [ebx], xmm0
 	add edx, 16
 	add ebx, 16
 	sub ecx, 1
-	jne 214b
+	jne 211b
 	test ebp, ebp
-	jne 25b
-	jmp 24f
-23:
-24:
+	jne 23b
+22:
 	mov ebx, DWORD PTR [edi+304]
 	mov esi, DWORD PTR [edi+308]
 	mov ebp, DWORD PTR [edi+316]

@@ -122,7 +122,7 @@ vg_keccak_absorb_blocks_sha3:
 	ext v25.16b, v25.16b, v25.16b, #8
 	eor v12.16b, v12.16b, v25.16b
 	sub x9, x1, #104
-	cbz x9, 23f
+	cbz x9, 22f
 	add x10, x2, #104
 	ldr q25, [x10, #0]
 	eor v13.16b, v13.16b, v25.16b
@@ -133,12 +133,12 @@ vg_keccak_absorb_blocks_sha3:
 	ext v25.16b, v25.16b, v25.16b, #8
 	eor v16.16b, v16.16b, v25.16b
 	sub x9, x1, #136
-	cbz x9, 25f
+	cbz x9, 23f
 	ldr x9, [x2, #136]
 	dup v25.2d, x9
 	eor v17.16b, v17.16b, v25.16b
 	sub x9, x1, #144
-	cbz x9, 27f
+	cbz x9, 24f
 	add x10, x2, #144
 	ldr q25, [x10, #0]
 	eor v18.16b, v18.16b, v25.16b
@@ -147,21 +147,13 @@ vg_keccak_absorb_blocks_sha3:
 	ldr x9, [x2, #160]
 	dup v25.2d, x9
 	eor v20.16b, v20.16b, v25.16b
-	b 28f
-27:
-28:
-	b 26f
-25:
-26:
-	b 24f
-23:
 24:
-	b 22f
-21:
+23:
 22:
+21:
 	add x16, x4, #0
 	movz x17, #12, lsl #0
-29:
+25:
 	eor3 v25.16b, v0.16b, v5.16b, v10.16b
 	eor3 v25.16b, v25.16b, v15.16b, v20.16b
 	eor3 v26.16b, v1.16b, v6.16b, v11.16b
@@ -298,7 +290,7 @@ vg_keccak_absorb_blocks_sha3:
 	eor v0.16b, v0.16b, v31.16b
 	add x16, x16, #32
 	sub x17, x17, #1
-	cbnz x17, 29b
+	cbnz x17, 25b
 	add x2, x2, x1
 	sub x3, x3, x1
 	sub x9, x3, x1

@@ -1164,9 +1164,9 @@ vg_rc4_apply:
 	dup v14.16b, w6
 	dup v7.16b, w5
 	tbl v4.16b, {v16.16b}, v7.16b
-22:
-	cbnz x5, 23f
-	cbz x2, 25f
+21:
+	cbnz x5, 22f
+	cbz x2, 24f
 	add v0.16b, v0.16b, v4.16b
 	eor v1.16b, v0.16b, v12.16b
 	eor v2.16b, v0.16b, v13.16b
@@ -1226,15 +1226,13 @@ vg_rc4_apply:
 	strb w7, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	b 26f
-25:
-26:
-	b 24f
-23:
-	sub x5, x5, #1
 24:
-	cbnz x5, 27f
-	cbz x2, 29f
+	b 23f
+22:
+	sub x5, x5, #1
+23:
+	cbnz x5, 25f
+	cbz x2, 27f
 	add v0.16b, v0.16b, v4.16b
 	eor v1.16b, v0.16b, v12.16b
 	eor v2.16b, v0.16b, v13.16b
@@ -1294,15 +1292,13 @@ vg_rc4_apply:
 	strb w7, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	b 210f
-29:
-210:
-	b 28f
 27:
+	b 26f
+25:
 	sub x5, x5, #1
-28:
-	cbnz x5, 211f
-	cbz x2, 213f
+26:
+	cbnz x5, 28f
+	cbz x2, 210f
 	add v0.16b, v0.16b, v4.16b
 	eor v1.16b, v0.16b, v12.16b
 	eor v2.16b, v0.16b, v13.16b
@@ -1362,15 +1358,13 @@ vg_rc4_apply:
 	strb w7, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	b 214f
-213:
-214:
-	b 212f
-211:
+210:
+	b 29f
+28:
 	sub x5, x5, #1
-212:
-	cbnz x5, 215f
-	cbz x2, 217f
+29:
+	cbnz x5, 211f
+	cbz x2, 213f
 	add v0.16b, v0.16b, v4.16b
 	eor v1.16b, v0.16b, v12.16b
 	eor v2.16b, v0.16b, v13.16b
@@ -1430,15 +1424,13 @@ vg_rc4_apply:
 	strb w7, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	b 218f
-217:
-218:
-	b 216f
-215:
+213:
+	b 212f
+211:
 	sub x5, x5, #1
-216:
-	cbnz x5, 219f
-	cbz x2, 221f
+212:
+	cbnz x5, 214f
+	cbz x2, 216f
 	add v0.16b, v0.16b, v4.16b
 	eor v1.16b, v0.16b, v12.16b
 	eor v2.16b, v0.16b, v13.16b
@@ -1498,15 +1490,13 @@ vg_rc4_apply:
 	strb w7, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	b 222f
-221:
-222:
-	b 220f
-219:
+216:
+	b 215f
+214:
 	sub x5, x5, #1
-220:
-	cbnz x5, 223f
-	cbz x2, 225f
+215:
+	cbnz x5, 217f
+	cbz x2, 219f
 	add v0.16b, v0.16b, v4.16b
 	eor v1.16b, v0.16b, v12.16b
 	eor v2.16b, v0.16b, v13.16b
@@ -1566,15 +1556,13 @@ vg_rc4_apply:
 	strb w7, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	b 226f
-225:
-226:
-	b 224f
-223:
+219:
+	b 218f
+217:
 	sub x5, x5, #1
-224:
-	cbnz x5, 227f
-	cbz x2, 229f
+218:
+	cbnz x5, 220f
+	cbz x2, 222f
 	add v0.16b, v0.16b, v4.16b
 	eor v1.16b, v0.16b, v12.16b
 	eor v2.16b, v0.16b, v13.16b
@@ -1634,15 +1622,13 @@ vg_rc4_apply:
 	strb w7, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	b 230f
-229:
-230:
-	b 228f
-227:
+222:
+	b 221f
+220:
 	sub x5, x5, #1
-228:
-	cbnz x5, 231f
-	cbz x2, 233f
+221:
+	cbnz x5, 223f
+	cbz x2, 225f
 	add v0.16b, v0.16b, v4.16b
 	eor v1.16b, v0.16b, v12.16b
 	eor v2.16b, v0.16b, v13.16b
@@ -1702,15 +1688,13 @@ vg_rc4_apply:
 	strb w7, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	b 234f
-233:
-234:
-	b 232f
-231:
+225:
+	b 224f
+223:
 	sub x5, x5, #1
-232:
-	cbnz x5, 235f
-	cbz x2, 237f
+224:
+	cbnz x5, 226f
+	cbz x2, 228f
 	add v0.16b, v0.16b, v4.16b
 	eor v1.16b, v0.16b, v12.16b
 	eor v2.16b, v0.16b, v13.16b
@@ -1770,15 +1754,13 @@ vg_rc4_apply:
 	strb w7, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	b 238f
-237:
-238:
-	b 236f
-235:
+228:
+	b 227f
+226:
 	sub x5, x5, #1
-236:
-	cbnz x5, 239f
-	cbz x2, 241f
+227:
+	cbnz x5, 229f
+	cbz x2, 231f
 	add v0.16b, v0.16b, v4.16b
 	eor v1.16b, v0.16b, v12.16b
 	eor v2.16b, v0.16b, v13.16b
@@ -1838,15 +1820,13 @@ vg_rc4_apply:
 	strb w7, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	b 242f
-241:
-242:
-	b 240f
-239:
+231:
+	b 230f
+229:
 	sub x5, x5, #1
-240:
-	cbnz x5, 243f
-	cbz x2, 245f
+230:
+	cbnz x5, 232f
+	cbz x2, 234f
 	add v0.16b, v0.16b, v4.16b
 	eor v1.16b, v0.16b, v12.16b
 	eor v2.16b, v0.16b, v13.16b
@@ -1906,15 +1886,13 @@ vg_rc4_apply:
 	strb w7, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	b 246f
-245:
-246:
-	b 244f
-243:
+234:
+	b 233f
+232:
 	sub x5, x5, #1
-244:
-	cbnz x5, 247f
-	cbz x2, 249f
+233:
+	cbnz x5, 235f
+	cbz x2, 237f
 	add v0.16b, v0.16b, v4.16b
 	eor v1.16b, v0.16b, v12.16b
 	eor v2.16b, v0.16b, v13.16b
@@ -1974,15 +1952,13 @@ vg_rc4_apply:
 	strb w7, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	b 250f
-249:
-250:
-	b 248f
-247:
+237:
+	b 236f
+235:
 	sub x5, x5, #1
-248:
-	cbnz x5, 251f
-	cbz x2, 253f
+236:
+	cbnz x5, 238f
+	cbz x2, 240f
 	add v0.16b, v0.16b, v4.16b
 	eor v1.16b, v0.16b, v12.16b
 	eor v2.16b, v0.16b, v13.16b
@@ -2042,15 +2018,13 @@ vg_rc4_apply:
 	strb w7, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	b 254f
-253:
-254:
-	b 252f
-251:
+240:
+	b 239f
+238:
 	sub x5, x5, #1
-252:
-	cbnz x5, 255f
-	cbz x2, 257f
+239:
+	cbnz x5, 241f
+	cbz x2, 243f
 	add v0.16b, v0.16b, v4.16b
 	eor v1.16b, v0.16b, v12.16b
 	eor v2.16b, v0.16b, v13.16b
@@ -2110,15 +2084,13 @@ vg_rc4_apply:
 	strb w7, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	b 258f
-257:
-258:
-	b 256f
-255:
+243:
+	b 242f
+241:
 	sub x5, x5, #1
-256:
-	cbnz x5, 259f
-	cbz x2, 261f
+242:
+	cbnz x5, 244f
+	cbz x2, 246f
 	add v0.16b, v0.16b, v4.16b
 	eor v1.16b, v0.16b, v12.16b
 	eor v2.16b, v0.16b, v13.16b
@@ -2178,15 +2150,13 @@ vg_rc4_apply:
 	strb w7, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	b 262f
-261:
-262:
-	b 260f
-259:
+246:
+	b 245f
+244:
 	sub x5, x5, #1
-260:
-	cbnz x5, 263f
-	cbz x2, 265f
+245:
+	cbnz x5, 247f
+	cbz x2, 249f
 	add v0.16b, v0.16b, v4.16b
 	eor v1.16b, v0.16b, v12.16b
 	eor v2.16b, v0.16b, v13.16b
@@ -2246,13 +2216,11 @@ vg_rc4_apply:
 	strb w7, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	b 266f
-265:
-266:
-	b 264f
-263:
+249:
+	b 248f
+247:
 	sub x5, x5, #1
-264:
+248:
 	sub v7.16b, v9.16b, v8.16b
 	sub v0.16b, v0.16b, v7.16b
 	sub v14.16b, v14.16b, v7.16b
@@ -2274,7 +2242,7 @@ vg_rc4_apply:
 	mov v30.16b, v31.16b
 	mov v31.16b, v7.16b
 	add x8, x8, #16
-	cbnz x2, 22b
+	cbnz x2, 21b
 	add x6, x8, #0
 	and x6, x6, x9
 	add x7, x0, x6
@@ -2350,9 +2318,7 @@ vg_rc4_apply:
 	mov v12.d[0], x16
 	mov v13.d[0], x17
 	mov v14.d[0], x3
-	b 21f
 20:
-21:
 	movz x4, #0, lsl #0
 	movz x5, #0, lsl #0
 	movz x6, #0, lsl #0

@@ -45,9 +45,7 @@ vg_rc2_cbc_init:
 	ld %r0, 512(%r25)
 	mtlr %r0
 	ld %r25, 520(%r25)
-	b 27f
 26:
-27:
 	addi %r12, %r1, 32
 	li %r0, 0
 	std %r0, 0(%r12)

@@ -665,7 +665,7 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	add r8d, 8
 	cmp r9, 24
 	jb 26f
-28:
+27:
 	vmovdqu xmm0, XMMWORD PTR [r11+640]
 	vmovdqu xmm3, XMMWORD PTR [r11+656]
 	vmovdqu xmm4, XMMWORD PTR [r11+672]
@@ -956,10 +956,8 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	add rdx, 128
 	sub r9, 8
 	cmp r9, 24
-	jae 28b
-	jmp 27f
+	jae 27b
 26:
-27:
 	vmovdqu xmm12, XMMWORD PTR [r11+144]
 	vmovdqu xmm7, XMMWORD PTR [rdx+16]
 	vpshufb xmm7, xmm7, XMMWORD PTR [r11+768]
@@ -1151,7 +1149,7 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	vpxor xmm2, xmm10, xmm9
 	vpxor xmm2, xmm2, xmm11
 	cmp r9, 16
-	je 29f
+	je 28f
 	vmovdqu xmm0, XMMWORD PTR [r11+640]
 	vmovdqu xmm3, XMMWORD PTR [r11+656]
 	vmovdqu xmm4, XMMWORD PTR [r11+672]
@@ -1318,7 +1316,7 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	vpxor xmm8, xmm8, xmm8
 	vpxor xmm9, xmm9, xmm9
 	vpxor xmm10, xmm10, xmm10
-211:
+29:
 	vmovdqu xmm13, XMMWORD PTR [rdx+r10*1]
 	vmovdqu xmm12, XMMWORD PTR [r11+r10*1+768]
 	vpxor xmm13, xmm13, xmm12
@@ -1338,7 +1336,7 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	add r10, 16
 	sub r9, 1
 	cmp r9, 16
-	jne 211b
+	jne 29b
 	sub r11, 64
 	vpclmulqdq xmm11, xmm8, xmm1, 16
 	vpshufd xmm8, xmm8, 78
@@ -1350,9 +1348,7 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	vpxor xmm2, xmm2, xmm11
 	mov r10, rdi
 	add r10, 224
-	jmp 210f
-29:
-210:
+28:
 	mov rax, rsi
 	sub r8d, 8
 	bswap r8d
@@ -1724,8 +1720,8 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	vmovdqu XMMWORD PTR [rdx+240], xmm15
 	add r8d, 8
 	cmp r9, 24
-	jb 212f
-214:
+	jb 210f
+211:
 	vmovdqu xmm0, XMMWORD PTR [r11+640]
 	vmovdqu xmm3, XMMWORD PTR [r11+656]
 	vmovdqu xmm4, XMMWORD PTR [r11+672]
@@ -1998,10 +1994,8 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	add rdx, 128
 	sub r9, 8
 	cmp r9, 24
-	jae 214b
-	jmp 213f
-212:
-213:
+	jae 211b
+210:
 	vmovdqu xmm12, XMMWORD PTR [r11+144]
 	vmovdqu xmm7, XMMWORD PTR [rdx+16]
 	vpshufb xmm7, xmm7, XMMWORD PTR [r11+768]
@@ -2193,7 +2187,7 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	vpxor xmm2, xmm10, xmm9
 	vpxor xmm2, xmm2, xmm11
 	cmp r9, 16
-	je 215f
+	je 212f
 	vmovdqu xmm0, XMMWORD PTR [r11+640]
 	vmovdqu xmm3, XMMWORD PTR [r11+656]
 	vmovdqu xmm4, XMMWORD PTR [r11+672]
@@ -2342,7 +2336,7 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	vpxor xmm8, xmm8, xmm8
 	vpxor xmm9, xmm9, xmm9
 	vpxor xmm10, xmm10, xmm10
-217:
+213:
 	vmovdqu xmm13, XMMWORD PTR [rdx+r10*1]
 	vmovdqu xmm12, XMMWORD PTR [r11+r10*1+768]
 	vpxor xmm13, xmm13, xmm12
@@ -2362,7 +2356,7 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	add r10, 16
 	sub r9, 1
 	cmp r9, 16
-	jne 217b
+	jne 213b
 	sub r11, 64
 	vpclmulqdq xmm11, xmm8, xmm1, 16
 	vpshufd xmm8, xmm8, 78
@@ -2374,9 +2368,7 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	vpxor xmm2, xmm2, xmm11
 	mov r10, rdi
 	add r10, 192
-	jmp 216f
-215:
-216:
+212:
 	mov rax, rsi
 	sub r8d, 8
 	bswap r8d
@@ -2713,8 +2705,8 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	vmovdqu XMMWORD PTR [rdx+240], xmm15
 	add r8d, 8
 	cmp r9, 24
-	jb 218f
-220:
+	jb 214f
+215:
 	vmovdqu xmm0, XMMWORD PTR [r11+640]
 	vmovdqu xmm3, XMMWORD PTR [r11+656]
 	vmovdqu xmm4, XMMWORD PTR [r11+672]
@@ -2969,10 +2961,8 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	add rdx, 128
 	sub r9, 8
 	cmp r9, 24
-	jae 220b
-	jmp 219f
-218:
-219:
+	jae 215b
+214:
 	vmovdqu xmm12, XMMWORD PTR [r11+144]
 	vmovdqu xmm7, XMMWORD PTR [rdx+16]
 	vpshufb xmm7, xmm7, XMMWORD PTR [r11+768]
@@ -3164,7 +3154,7 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	vpxor xmm2, xmm10, xmm9
 	vpxor xmm2, xmm2, xmm11
 	cmp r9, 16
-	je 221f
+	je 216f
 	vmovdqu xmm0, XMMWORD PTR [r11+640]
 	vmovdqu xmm3, XMMWORD PTR [r11+656]
 	vmovdqu xmm4, XMMWORD PTR [r11+672]
@@ -3295,7 +3285,7 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	vpxor xmm8, xmm8, xmm8
 	vpxor xmm9, xmm9, xmm9
 	vpxor xmm10, xmm10, xmm10
-223:
+217:
 	vmovdqu xmm13, XMMWORD PTR [rdx+r10*1]
 	vmovdqu xmm12, XMMWORD PTR [r11+r10*1+768]
 	vpxor xmm13, xmm13, xmm12
@@ -3315,7 +3305,7 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	add r10, 16
 	sub r9, 1
 	cmp r9, 16
-	jne 223b
+	jne 217b
 	sub r11, 64
 	vpclmulqdq xmm11, xmm8, xmm1, 16
 	vpshufd xmm8, xmm8, 78
@@ -3327,9 +3317,7 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	vpxor xmm2, xmm2, xmm11
 	mov r10, rdi
 	add r10, 160
-	jmp 222f
-221:
-222:
+216:
 	mov rax, rsi
 	sub r8d, 8
 	bswap r8d
@@ -3358,7 +3346,7 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	mov r11, QWORD PTR [rsp+8]
 	mov r8, QWORD PTR [r11+40]
 	test r8, r8
-	je 224f
+	je 218f
 	mov r11, QWORD PTR [rsp+8]
 	mov rdi, QWORD PTR [r11]
 	mov rsi, QWORD PTR [r11+8]
@@ -3377,9 +3365,7 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 	mov r8, r11
 	add r8, 64
 	call {vg_ghash_pclmul}
-	jmp 225f
-224:
-225:
+218:
 21:
 	ret
 	.p2align 6

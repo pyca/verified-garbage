@@ -448,10 +448,9 @@ theorem ls_step (hp : LPre wd m₀ D n g F s₀) {k : Nat} (hk : k < 4) (hkn : 4
       · rw [show i / 8 = 1 by omega_arith, Nat.mul_one, o _ d3 d4 d7 d8]
     rw [e, hs.blk c (by omega_arith)]
 
-theorem ls_zero {s : State} (hg : ∀ r, r ≠ t0 → s.gpr r = s₀.gpr r) (hm : s.mem = s₀.mem)
+theorem ls_zero {s : State} (hg : ∀ r, r ∉ sboxWrites → s.gpr r = s₀.gpr r) (hm : s.mem = s₀.mem)
     (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) (hsp : s.sp = s₀.sp) : LS m₀ D g s₀ 0 s :=
-  ⟨hm, hrd, hwr, hsp, fun r hr => hg r (fun e => hr (e ▸ by decide)),
-    fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  ⟨hm, hrd, hwr, hsp, hg, fun _ h => (Nat.not_lt_zero _ h).elim⟩
 
 theorem loadFull_eq : loadFull wd = loadBlock wd 0 ++ loadBlock wd 1 ++ loadBlock wd 2 ++ loadBlock wd 3 := by
   simp only [loadFull, List.range_succ, List.range_zero, List.nil_append, List.flatMap_append,
@@ -597,24 +596,23 @@ theorem ss_t0 {k : Nat} {s s' : State} {v : BitVec 64} (hs : SS m₀ D n g F s�
   ⟨u.mem ▸ hs.data, u.mem ▸ hs.frame, fun r h h' => (u.other r h).trans (hs.keep r h h'),
     u.rd.trans hs.rd, u.wr.trans hs.wr, u.sp.trans hs.sp⟩
 
-theorem ss_zero (hp : SPre wd m₀ D n g F s₃) {s : State} (hg : ∀ r, r ≠ t0 → s.gpr r = s₃.gpr r)
+theorem ss_zero (hp : SPre wd m₀ D n g F s₃) {s : State} (hg : ∀ r, r ≠ t0 → r ≠ t1 → s.gpr r = s₃.gpr r)
     (hm : s.mem = s₃.mem) (hrd : s.rd = s₃.rd) (hwr : s.wr = s₃.wr) (hsp : s.sp = s₃.sp) :
     SS m₀ D n g F s₃ 0 s :=
   ⟨by rw [hm, Nat.add_zero]; exact hp.data, by rw [hm]; exact Frame.refl _ _,
-    fun r h _ => hg r h, hrd, hwr, hsp⟩
+    hg, hrd, hwr, hsp⟩
 
 theorem storeFull_eq : storeFull wd = storeBlock wd 0 ++ storeBlock wd 1 ++ storeBlock wd 2 ++ storeBlock wd 3 ++
     ([.addi .a3 .a3 64, .addi .a4 .a4 (-4)] : List Instr) := by
   simp only [storeFull, List.range_succ, List.range_zero, List.nil_append, List.flatMap_append,
     List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
 
-theorem storePhase_wp (hp : SPre wd m₀ D n g F s₃) :
-    WP isa (.seq (.block [shrI t0 .a4 2]) (.ite (.nonzero t0) (.block (storeFull wd)) (storeTail wd))) s₃
-      (SDone m₀ D n g F s₃) := by
+theorem storeIte_wp (hp : SPre wd m₀ D n g F s₃) {s₄ : State}
+    (ev₄ : isa.eval (.nonzero t0) s₄ = some (decide (4 ≤ n - 4 * g)))
+    (x₀ : SS m₀ D n g F s₃ 0 s₄) :
+    WP isa (.ite (.nonzero t0) (.block (storeFull wd)) (storeTail wd)) s₄ (SDone m₀ D n g F s₃) := by
   have hg := hp.hg
   have hn := hp.hn
-  refine shr2_wp (k := n - 4 * g) (by omega_arith) hp.a4 fun s₄ u₄ ev₄ => ?_
-  obtain x₀ := ss_zero hp (fun r h => u₄.other r h) u₄.mem u₄.rd u₄.wr u₄.sp
   refine WP.ite (decide (4 ≤ n - 4 * g)) ev₄ (fun hb => ?_) (fun hb => ?_)
   · -- Four blocks.
     obtain h4 : 4 ≤ n - 4 * g := by simpa using hb
@@ -773,65 +771,101 @@ theorem EInv.of_t0 {g : Nat} {s s' : State} {v : BitVec 64} (h : EInv f m₀ s�
     by rw [u.other _ (by decide)]; exact h.ra, u.rd.trans h.rd, u.wr.trans h.wr, u.sp.trans h.sp,
     u.mem ▸ h.frame, u.mem ▸ h.data⟩
 
+/-- Select the doubleword path only at an aligned address. The dispatch
+preserves the block count test in `t0` and changes only `t1`. -/
+private theorem blockIo_wp {mode : Option Bool} {s : State} {g : Nat}
+    (a3 : s.gpr .a3 = D + BitVec.ofNat 64 (64 * g)) (hal : mode = some true → D.toNat % 8 = 0)
+    {io : Bool → Prog isa} {P : State → Prop}
+    (k : ∀ wd, (wd = true → D.toNat % 8 = 0) → ∀ u,
+      (∀ r, r ≠ t1 → u.gpr r = s.gpr r) → u.mem = s.mem → u.rd = s.rd → u.wr = s.wr → u.sp = s.sp →
+      WP isa (io wd) u P) : WP isa (blockIo mode io) s P := by
+  cases mode with
+  | some wd => exact k wd (fun h => hal (congrArg some h)) s (fun _ _ => rfl) rfl rfl rfl rfl
+  | none =>
+    unfold blockIo
+    refine WP.seq (wp_andi (imm := 7) (by decide) fun u h => WP.block_nil ?_)
+    have align : (s.gpr .a3).toNat % 8 = D.toNat % 8 := by
+      rw [a3]
+      simp only [BitVec.toNat_add, BitVec.toNat_ofNat]
+      omega
+    have ev : isa.eval (.nonzero t1) u = some (decide (D.toNat % 8 ≠ 0)) := by
+      exact Steps.eval_nonzero_ofNat u t1 (by omega_using []) (by rw [h.gpr, and7, align])
+    exact WP.ite (decide (D.toNat % 8 ≠ 0)) ev
+      (fun _ => k false (by simp) u h.other h.mem h.rd h.wr h.sp)
+      (fun h' => k true (fun _ => by simpa using h') u h.other h.mem h.rd h.wr h.sp)
+
 /-- One group: from before group `g`, to after the last group (`a4 = 0`) or
 before group `g + 1`. -/
-theorem ecbGroup_ok (hcr : CryptOk crypt4 f) (hs : ESetup s₂ X b D n R w) {wd : Bool}
-    (hal : wd = true → D.toNat % 8 = 0) {g : Nat} {s : State} (hi : EInv f m₀ s₂ b D n R w g s) :
-    WP isa (blockGroup wd crypt4) s fun s' =>
+theorem ecbGroup_ok (hcr : CryptOk crypt4 f) (hs : ESetup s₂ X b D n R w) {mode : Option Bool}
+    (hal : mode = some true → D.toNat % 8 = 0) {g : Nat} {s : State} (hi : EInv f m₀ s₂ b D n R w g s) :
+    WP isa (blockGroup mode crypt4) s fun s' =>
       (isa.eval (.nonzero .a4) s' = some false ∧ EDone f m₀ s₂ b D n R w s') ∨
       (isa.eval (.nonzero .a4) s' = some true ∧ EInv f m₀ s₂ b D n R w (g + 1) s') := by
   obtain hR : R ≤ 14 := by rcases hs.rounds with h | h | h <;> omega_arith
   have hn := hs.hn
   have hg := hi.hg
   unfold blockGroup
-  obtain lp : LPre wd m₀ D n g (ecbOut f m₀ D R w) s :=
-    ⟨hg, hn, hi.wr ▸ hs.dat, hi.a3, hi.a4, hi.data, hal⟩
   refine shr2_wp (k := n - 4 * g) (by omega_arith) hi.a4 fun s₁ u₁ ev₁ => ?_
-  refine WP.seq (WP.mono (loadIte_wp lp ev₁
-    (ls_zero (fun r h => u₁.other r h) u₁.mem u₁.rd u₁.wr u₁.sp)) fun s₃ l => ?_)
-  obtain hb₃ : s₃.gpr sb = b := (l.keep sb (by decide)).trans hi.base
-  obtain hp : EncPre s₃ X R w :=
-    ⟨hs.scr.congr (by rw [l.wr, hi.wr]) (by rw [hb₃, hs.base]),
-      by rw [hb₃, l.mem]; exact masks_frame hi.frame hs.masks_disj hs.masks, hs.rounds,
-      by rw [l.keep .a0 (by decide), hi.a0, hb₃],
-      by rw [l.keep .a0 (by decide), hi.a0, l.mem]; exact keysAt_frame hR hi.frame hs.keys_disj hs.keys⟩
-  refine WP.seq (WP.mono (hcr hp (inRel_regBlock (Q s₃))) fun s₄ ⟨hc₄, hin₄⟩ => ?_)
-  have fr₄ := hc₄.frame
-  rw [hb₃] at fr₄
-  obtain sp : SPre wd m₀ D n g (ecbOut f m₀ D R w) s₄ :=
-    { hg := hg, hn := hn, al := hal, dat := by rw [hc₄.wr, l.wr, hi.wr]; exact hs.dat
-      a3 := by rw [hc₄.keep .a3 (by decide) (by decide), l.keep .a3 (by decide), hi.a3]
-      a4 := by rw [hc₄.keep .a4 (by decide) (by decide), l.keep .a4 (by decide), hi.a4]
-      data := ecbInv_frame fr₄ (by simpa using hs.d320) hn (by rw [l.mem]; exact hi.data)
-      out := fun c hc hcn t ht => by
-        rw [byte_of_inRel hin₄ hc ht]
-        simp only [ecbOut]
-        rw [l.blk c (by omega_arith)] }
-  refine WP.mono (storePhase_wp sp) fun s' ⟨f', o', rd', wr', sp', hz⟩ => ?_
-  obtain keep : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s'.gpr r = s.gpr r :=
-    fun r h1 h2 h3 h4 => (o' r (fun e => h1 (e ▸ by decide)) (fun e => h1 (e ▸ by decide)) h3 h4).trans
-      ((hc₄.keep r h1 h2).trans (l.keep r h1))
-  obtain base' : s'.gpr sb = b := (keep sb (by decide) (by decide) (by decide) (by decide)).trans hi.base
-  obtain ra' : s'.gpr .ra = s₂.gpr .ra :=
-    (keep .ra (by decide) (by decide) (by decide) (by decide)).trans hi.ra
-  obtain rd'' : s'.rd = s₂.rd := by rw [rd', hc₄.rd, l.rd, hi.rd]
-  obtain wr'' : s'.wr = s₂.wr := by rw [wr', hc₄.wr, l.wr, hi.wr]
-  obtain sp'' : s'.sp = s₂.sp := by rw [sp', hc₄.sp, l.sp, hi.sp]
-  obtain frame' : Frame (eRegions b D n) s₂.mem s'.mem :=
-    hi.frame.trans (by
-      rw [← l.mem]
-      exact (fr₄.mono fun r hr => by simp at hr; simp [hr]).trans
-        (f'.mono fun r hr => by simp at hr; simp [hr]))
-  rcases hz with ⟨z, d⟩ | ⟨h4, d, r6', r7'⟩
-  · exact .inl ⟨by rw [eval_nonzero, z]; rfl, base', ra', rd'', wr'', sp'', frame', d⟩
-  · refine .inr ⟨by rw [Steps.eval_nonzero_ofNat s' .a4 (by omega_arith) r7']; simp; omega_arith,
-      ⟨by omega_arith, r6', r7', base', ?_, ra', rd'', wr'', sp'', frame', d⟩⟩
-    rw [keep .a0 (by decide) (by decide) (by decide) (by decide), hi.a0]
+  refine WP.seq (WP.mono (Q := LS m₀ D g s (min 4 (n - 4 * g))) ?_ fun s₃ l => ?_)
+  · refine blockIo_wp (by rw [u₁.other _ (by decide), hi.a3]) hal fun wd al u r m rd wr sp => ?_
+    obtain lp : LPre wd m₀ D n g (ecbOut f m₀ D R w) s :=
+      ⟨hg, hn, hi.wr ▸ hs.dat, hi.a3, hi.a4, hi.data, al⟩
+    refine loadIte_wp lp ?_ (ls_zero
+      (fun j hj => (r j (fun h => hj (h ▸ by decide))).trans (u₁.other j (fun h => hj (h ▸ by decide))))
+      (m.trans u₁.mem) (rd.trans u₁.rd) (wr.trans u₁.wr) (sp.trans u₁.sp))
+    rwa [Steps.eval_nonzero, r _ (by decide), ← Steps.eval_nonzero]
+  · obtain hb₃ : s₃.gpr sb = b := (l.keep sb (by decide)).trans hi.base
+    obtain hp : EncPre s₃ X R w :=
+      ⟨hs.scr.congr (by rw [l.wr, hi.wr]) (by rw [hb₃, hs.base]),
+        by rw [hb₃, l.mem]; exact masks_frame hi.frame hs.masks_disj hs.masks, hs.rounds,
+        by rw [l.keep .a0 (by decide), hi.a0, hb₃],
+        by rw [l.keep .a0 (by decide), hi.a0, l.mem]; exact keysAt_frame hR hi.frame hs.keys_disj hs.keys⟩
+    refine WP.seq (WP.mono (hcr hp (inRel_regBlock (Q s₃))) fun s₄ ⟨hc₄, hin₄⟩ => ?_)
+    have fr₄ := hc₄.frame
+    rw [hb₃] at fr₄
+    obtain sp : ∀ wd, (wd = true → D.toNat % 8 = 0) → SPre wd m₀ D n g (ecbOut f m₀ D R w) s₄ :=
+      fun _ al =>
+      { hg := hg, hn := hn, al := al, dat := by rw [hc₄.wr, l.wr, hi.wr]; exact hs.dat
+        a3 := by rw [hc₄.keep .a3 (by decide) (by decide), l.keep .a3 (by decide), hi.a3]
+        a4 := by rw [hc₄.keep .a4 (by decide) (by decide), l.keep .a4 (by decide), hi.a4]
+        data := ecbInv_frame fr₄ (by simpa using hs.d320) hn (by rw [l.mem]; exact hi.data)
+        out := fun c hc hcn t ht => by
+          rw [byte_of_inRel hin₄ hc ht]
+          simp only [ecbOut]
+          rw [l.blk c (by omega_arith)] }
+    refine shr2_wp (k := n - 4 * g) (by omega_arith) (sp false (by simp)).a4 fun s₅ u₅ ev₅ => ?_
+    refine WP.mono (Q := SDone m₀ D n g (ecbOut f m₀ D R w) s₄) ?_
+      fun s' ⟨f', o', rd', wr', sp', hz⟩ => ?_
+    · refine blockIo_wp (by rw [u₅.other _ (by decide), (sp false (by simp)).a3]) hal
+        fun wd al u r m rd wr hsp => ?_
+      refine storeIte_wp (sp wd al) ?_ (ss_zero (sp wd al)
+        (fun j hj hj' => (r j hj').trans (u₅.other j hj)) (m.trans u₅.mem)
+        (rd.trans u₅.rd) (wr.trans u₅.wr) (hsp.trans u₅.sp))
+      rwa [Steps.eval_nonzero, r _ (by decide), ← Steps.eval_nonzero]
+    · obtain keep : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s'.gpr r = s.gpr r :=
+        fun r h1 h2 h3 h4 => (o' r (fun e => h1 (e ▸ by decide)) (fun e => h1 (e ▸ by decide)) h3 h4).trans
+          ((hc₄.keep r h1 h2).trans (l.keep r h1))
+      obtain base' : s'.gpr sb = b := (keep sb (by decide) (by decide) (by decide) (by decide)).trans hi.base
+      obtain ra' : s'.gpr .ra = s₂.gpr .ra :=
+        (keep .ra (by decide) (by decide) (by decide) (by decide)).trans hi.ra
+      obtain rd'' : s'.rd = s₂.rd := by rw [rd', hc₄.rd, l.rd, hi.rd]
+      obtain wr'' : s'.wr = s₂.wr := by rw [wr', hc₄.wr, l.wr, hi.wr]
+      obtain sp'' : s'.sp = s₂.sp := by rw [sp', hc₄.sp, l.sp, hi.sp]
+      obtain frame' : Frame (eRegions b D n) s₂.mem s'.mem :=
+        hi.frame.trans (by
+          rw [← l.mem]
+          exact (fr₄.mono fun r hr => by simp at hr; simp [hr]).trans
+            (f'.mono fun r hr => by simp at hr; simp [hr]))
+      rcases hz with ⟨z, d⟩ | ⟨h4, d, r6', r7'⟩
+      · exact .inl ⟨by rw [eval_nonzero, z]; rfl, base', ra', rd'', wr'', sp'', frame', d⟩
+      · refine .inr ⟨by rw [Steps.eval_nonzero_ofNat s' .a4 (by omega_arith) r7']; simp; omega_arith,
+          ⟨by omega_arith, r6', r7', base', ?_, ra', rd'', wr'', sp'', frame', d⟩⟩
+        rw [keep .a0 (by decide) (by decide) (by decide) (by decide), hi.a0]
 
 /-- The loop over the groups. -/
-theorem ecbGroups_ok (hcr : CryptOk crypt4 f) (hs : ESetup s₂ X b D n R w) {wd : Bool}
-    (hal : wd = true → D.toNat % 8 = 0) {s : State} (hi : EInv f m₀ s₂ b D n R w 0 s) :
-    WP isa (.loop (blockGroup wd crypt4) (.nonzero .a4)) s (EDone f m₀ s₂ b D n R w) := by
+theorem ecbGroups_ok (hcr : CryptOk crypt4 f) (hs : ESetup s₂ X b D n R w) {mode : Option Bool}
+    (hal : mode = some true → D.toNat % 8 = 0) {s : State} (hi : EInv f m₀ s₂ b D n R w 0 s) :
+    WP isa (.loop (blockGroup mode crypt4) (.nonzero .a4)) s (EDone f m₀ s₂ b D n R w) := by
   refine WP.loop (M := isa) (fun k s => ∃ g, k = n - 4 * g ∧ EInv f m₀ s₂ b D n R w g s)
     (fun k s ⟨g, hk, hg⟩ => WP.mono (ecbGroup_ok hcr hs hal hg) fun s' h => ?_) n s ⟨0, by omega_arith, hi⟩
   rcases h with ⟨z, d⟩ | ⟨z, d⟩

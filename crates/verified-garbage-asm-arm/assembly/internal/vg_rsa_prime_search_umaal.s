@@ -102,9 +102,7 @@ vg_rsa_prime_search_umaal:
 	cmp r3, #0
 	beq 218f
 	mov r0, r1
-	b 219f
 218:
-219:
 	mov r10, r0
 	mov r11, #0
 	b 215f
@@ -115,11 +113,11 @@ vg_rsa_prime_search_umaal:
 	mov r0, r4
 	mov lr, r5
 	mov r2, #0
-220:
+219:
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 220b
+	bne 219b
 215:
 28:
 	b 26f
@@ -134,53 +132,51 @@ vg_rsa_prime_search_umaal:
 	mov r0, r4
 	mov lr, r5
 	mov r2, #0
-221:
+220:
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 221b
+	bne 220b
 	ldr r0, [sp, #56]
 	sub r0, r0, r8
 	lsl r1, r5, #15
 	add r1, r1, r5
 	cmp r0, r1
-	beq 222f
+	beq 221f
 	lsl r2, r5, #4
 	cmp r0, r2
 	mov r3, #0
 	adc r3, r3, #0
 	cmp r3, #0
-	beq 224f
-	b 225f
-224:
+	beq 223f
+	b 224f
+223:
 	mov r0, r2
-225:
+224:
 	add r0, r0, r0
 	cmp r0, r1
 	mov r3, #0
 	adc r3, r3, #0
 	cmp r3, #0
-	beq 226f
+	beq 225f
 	mov r0, r1
-	b 227f
-226:
-227:
+225:
 	mov r10, r0
 	mov r11, #0
-	b 223f
-222:
+	b 222f
+221:
 	mov r9, #0
 	mov r10, #0
 	mov r11, #3
 	mov r0, r4
 	mov lr, r5
 	mov r2, #0
-228:
+226:
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 228b
-223:
+	bne 226b
+222:
 24:
 	b 22f
 21:
@@ -190,11 +186,11 @@ vg_rsa_prime_search_umaal:
 	mov r0, r4
 	mov lr, r5
 	mov r2, #0
-229:
+227:
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 229b
+	bne 227b
 22:
 	cmp r11, #4
 	beq 20b

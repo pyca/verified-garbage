@@ -1346,7 +1346,7 @@ vg_idea_invert_key:
 vg_idea_ecb:
 	cbz x2, 20f
 	movz x15, #65535, lsl #0
-22:
+21:
 	ldrb w3, [x1, #0]
 	lsl x3, x3, #8
 	ldrb w7, [x1, #1]
@@ -2071,10 +2071,8 @@ vg_idea_ecb:
 	strb w14, [x1, #6]
 	add x1, x1, #8
 	sub x2, x2, #1
-	cbnz x2, 22b
-	b 21f
+	cbnz x2, 21b
 20:
-21:
 	movz x3, #0, lsl #0
 	movz x4, #0, lsl #0
 	movz x5, #0, lsl #0

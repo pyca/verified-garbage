@@ -18,31 +18,23 @@ vg_rc2_cbc_init:
 	mov r10, rdx
 	sub r10, 1
 	cmp r10, 1024
-	jae 22f
+	jae 21f
 	mov eax, 3
 	cmp r8, 8
-	jne 24f
+	jne 22f
 	xor eax, eax
-	jmp 25f
-24:
-25:
-	jmp 23f
 22:
-23:
-	jmp 21f
-20:
 21:
+20:
 	test rax, rax
-	jne 26f
+	jne 23f
 	mov rax, QWORD PTR [rcx]
 	mov QWORD PTR [r9+128], rax
 	mov rcx, r9
 	mov r8, QWORD PTR [rsp+8]
 	call {vg_rc2_expand_key}
 	xor eax, eax
-	jmp 27f
-26:
-27:
+23:
 	mov r11d, 0
 	mov QWORD PTR [rsp+16], r11
 	mov QWORD PTR [rsp+24], r11

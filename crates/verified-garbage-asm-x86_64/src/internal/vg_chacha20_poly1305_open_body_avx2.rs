@@ -49,23 +49,19 @@ call {vg_poly1305_init_core}
 je 29f
 call {vg_poly1305_blocks_avx2}
 .base64 "SYn/SYHvwAEAAA=="
-jmp 210f
 29:
-210:
 .base64 "SInqSIPiDw=="
-jne 211f
-je 213f
+jne 210f
+je 212f
 .base64 "SMfAAAAAAEjHwAAAAABIx8AAAAAASMfAAAAAAEjHwAAAAABIx8AAAAAASMfAAAAAAEjHwAAAAABIg8ABSIPAAQ=="
-jmp 214f
-213:
-214:
 212:
+211:
 .base64 "SYmvUAIAAE2Jr1gCAABJgf3BAQAA"
-jb 223f
+jb 219f
 .base64 "uAEAAABBiUdwTIn/SIPHQEyJ5kyJ6kyJ+UiBwYAAAABIgfoAAgAA"
-jb 225f
+jb 221f
 call {vg_chacha20_poly1305_enter}
-227:
+223:
 call {vg_chacha20_poly1305_setup}
 .base64 "vwIAAAA="
 call {vg_chacha20_poly1305_rounds4_avx2}
@@ -73,16 +69,16 @@ call {vg_chacha20_poly1305_rounds4_avx2}
 call {vg_chacha20_poly1305_rounds3_avx2}
 .base64 "SIHuAAIAAEiJz0iD70BNidxMi5mYAQAATCuZiAEAAA=="
 call {vg_chacha20_poly1305_finish_open}
-jae 227b
+jae 223b
 .base64 "ugAAAAC6AAAAALoAAAAAugAAAAC6AAAAALoAAAAAugAAAAC6AAAAALoAAAAAidKJ0kiLkaABAABIgerBAAAASIH6PwEAAA=="
-jb 228f
+jb 224f
 .base64 "TInYSIPABUiJ2kiD0gBJiexJg9QATYnlScHtAkG+AAAAAE0p7kmD5ANMMdhMIfBJMcNIMdpMIfJIMdNJMexNIfRMMeVMiZlAAQAASImZSAEAAEiJqVABAABIifNIi6mgAQAASIuRoAEAAEyLoYgBAABMi6mQAQAATIuxmAEAAEmJz0mB74AAAAA="
-jmp 229f
-228:
+jmp 225f
+224:
 .base64 "SIP6QA=="
-jb 230f
+jb 226f
 .base64 "SIH6wAAAAA=="
-jb 232f
+jb 228f
 call {vg_chacha20_poly1305_setup}
 .base64 "vwYAAAA="
 call {vg_chacha20_poly1305_rounds4_avx2}
@@ -91,8 +87,8 @@ call {vg_chacha20_poly1305_rounds0_avx2}
 .base64 "SInPSIPvQA=="
 call {vg_chacha20_poly1305_finish_store}
 .base64 "TInYSIPABUiJ2kiD0gBJiexJg9QATYnlScHtAkG+AAAAAE0p7kmD5ANMMdhMIfBJMcNIMdpMIfJIMdNJMexNIfRMMeVMiZlAAQAASImZSAEAAEiJqVABAABIifNIgcOAAQAASIupoAEAAEiB7YABAABMi6GIAQAATIupkAEAAEyLsZgBAABJic9Jge+AAAAAxfh3uAAAAAC4AAAAALgAAAAAicCJwA=="
-jmp 233f
-232:
+jmp 229f
+228:
 call {vg_chacha20_poly1305_setup_three}
 .base64 "vwQAAAA="
 call {vg_chacha20_poly1305_rounds4_three}
@@ -100,9 +96,9 @@ call {vg_chacha20_poly1305_rounds4_three}
 call {vg_chacha20_poly1305_rounds0_three}
 .base64 "SInPSIPvQA=="
 call {vg_chacha20_poly1305_finish_open_three}
-233:
-jmp 231f
-230:
+229:
+jmp 227f
+226:
 call {vg_chacha20_poly1305_setup_two}
 .base64 "vwMAAAA="
 call {vg_chacha20_poly1305_rounds4_two}
@@ -110,10 +106,10 @@ call {vg_chacha20_poly1305_rounds4_two}
 call {vg_chacha20_poly1305_rounds0_two}
 .base64 "SInPSIPvQA=="
 call {vg_chacha20_poly1305_finish_open_two}
-231:
-229:
-jmp 226f
+227:
 225:
+jmp 222f
+221:
 call {vg_chacha20_poly1305_enter}
 call {vg_chacha20_poly1305_setup}
 .base64 "vwEAAAA="
@@ -123,265 +119,227 @@ call {vg_chacha20_poly1305_rounds3_avx2}
 .base64 "xf3+xMU978DEQj0Ax8RBHf7gxZ3v5MWNcvQMxd1y1BTFjevkxf3+xMU978DFfm+xoAAAAMRCPQDGxEEd/uDFne/kxY1y9AfF3XLUGcWN6+TF9f7NxTXvycRCNQDPxEEV/unFle/txY1y9QzF1XLVFMWN6+3F9f7NxTXvycV+b7GgAAAAxEI1AM7EQRX+6cWV7+3FjXL1B8XVctUZxY3r7cV+fyHFfn9pIMV+b2FAxX5vaWDF7f7WxS3v0sRCLQDXxEEd/uLFne/2xY1y9gzFzXLWFMWN6/bF7f7WxS3v0sV+b7GgAAAAxEItANbEQR3+4sWd7/bFjXL2B8XNctYZxY3r9sXl/t/FJe/bxEIlAN/EQRX+68WV7//FjXL3DMXFctcUxY3r/8Xl/t/FJe/bxX5vsaAAAADEQiUA3sRBFf7rxZXv/8WNcvcHxcVy1xnFjev/xf3+xcUl79jEQiUA38RBHf7jxZ3v7cWNcvUMxdVy1RTFjevtxf3+xcUl79jFfm+xoAAAAMRCJQDexEEd/uPFne/txY1y9QfF1XLVGcWN6+3F9f7OxT3vwcRCPQDHxEEV/ujFle/2xY1y9gzFzXLWFMWN6/bF9f7OxT3vwcV+b7GgAAAAxEI9AMbEQRX+6MWV7/bFjXL2B8XNctYZxY3r9sV+f2FAxX5/aWDFfm8hxX5vaSDF7f7XxTXvysRCNQDPxEEd/uHFne//xY1y9wzFxXLXFMWN6//F7f7XxTXvysV+b7GgAAAAxEI1AM7EQR3+4cWd7//FjXL3B8XFctcZxY3r/8Xl/tzFLe/TxEItANfEQRX+6sWV7+TFjXL0DMXdctQUxY3r5MXl/tzFLe/TxX5vsaAAAADEQi0A1sRBFf7qxZXv5MWNcvQHxd1y1BnFjevkSIHuwAEAAEiJz0iD70A="
 call {vg_chacha20_poly1305_finish_store}
 .base64 "TInYSIPABUiJ2kiD0gBJiexJg9QATYnlScHtAkG+AAAAAE0p7kmD5ANMMdhMIfBJMcNIMdpMIfJIMdNJMexNIfRMMeVMiZlAAQAASImZSAEAAEiJqVABAABIifNIgcPAAQAASIupoAEAAEiB7cABAABMi6GIAQAATIupkAEAAEyLsZgBAABJic9Jge+AAAAAxfh3"
-226:
+222:
 .base64 "uAAAAAC4AAAAALgAAAAASInATIn/SIHHwAEAAEiJ3kiJ6kjB6gQ="
-je 234f
+je 230f
 call {vg_poly1305_blocks_avx2}
 .base64 "SYn/SYHvwAEAAA=="
-jmp 235f
-234:
-235:
+230:
 .base64 "SInqSIPiDw=="
-jne 236f
+jne 231f
 .base64 "TIn/SIHHwAEAAEyJ/kiBxlACAAC6AQAAAA=="
 call {vg_poly1305_blocks_avx2}
 .base64 "SYn/SYHvwAEAAA=="
-237:
+232:
 .base64 "SYH9AAIAAA=="
-jb 244f
+jb 238f
 .base64 "TInoSCX/AQAASC3BAAAASIP4QA=="
-jb 246f
+jb 240f
 .base64 "TInoSCX/AQAASIPoAUg9/wEAAA=="
-jb 248f
+jb 242f
 .base64 "TIn/SIPHQEiJ3kiJ6kyJ+UiBwYAAAABNifNNKeNNidhJAfA="
 call {vg_chacha20_xor_avx2}
-jmp 249f
-248:
+jmp 243f
+242:
 .base64 "TInqSIHi/wEAAE2J8k0B6kkp0k2J400B60kp00yJ/kiBxuACAAC5AAAAAEiJ0EjB6AU="
-je 250f
-252:
+je 244f
+245:
 .base64 "xMF+bwQLxf5vDA7F/e/BxMF+fwQKSIPBIEiD6AE="
-jne 252b
+jne 245b
+244:
+.base64 "TInXSAHPSQHLSAHOSCnKuQAAAABIidBIwegD"
+je 246f
+247:
+.base64 "TYsEC0wzBA5MiQQPSIPBCEiD6AE="
+jne 247b
+246:
+.base64 "SDnR"
+je 248f
+249:
+.base64 "QQ+2BAtED7YEDkwxwIgED0iDwQFIOdE="
+jne 249b
+248:
+.base64 "TIn+SIHGgAAAAEyJ6Egl/wEAAEgtAQEAAEg9/wAAAA=="
+jb 250f
 jmp 251f
 250:
+.base64 "ukACAADF/e/AuQAAAAA="
+252:
+.base64 "xMF+f4QPoAIAAEiDwSBIOdE="
+jb 252b
+.base64 "xfh3SInA"
 251:
-.base64 "TInXSAHPSQHLSAHOSCnKuQAAAABIidBIwegD"
+243:
+jmp 241f
+240:
+.base64 "TInqSIHi/wEAAE2J8k0B6kkp0k2J400B60kp00yJ/kiBxoAAAAC5AAAAAEiJ0EjB6AU="
 je 253f
-255:
-.base64 "TYsEC0wzBA5MiQQPSIPBCEiD6AE="
-jne 255b
-jmp 254f
-253:
 254:
+.base64 "xMF+bwQLxf5vDA7F/e/BxMF+fwQKSIPBIEiD6AE="
+jne 254b
+253:
+.base64 "TInXSAHPSQHLSAHOSCnKuQAAAABIidBIwegD"
+je 255f
+256:
+.base64 "TYsEC0wzBA5MiQQPSIPBCEiD6AE="
+jne 256b
+255:
 .base64 "SDnR"
-je 256f
+je 257f
 258:
 .base64 "QQ+2BAtED7YEDkwxwIgED0iDwQFIOdE="
 jne 258b
-jmp 257f
-256:
 257:
-.base64 "TIn+SIHGgAAAAEyJ6Egl/wEAAEgtAQEAAEg9/wAAAA=="
-jb 259f
-jmp 260f
-259:
-.base64 "ukACAADF/e/AuQAAAAA="
-261:
-.base64 "xMF+f4QPoAIAAEiDwSBIOdE="
-jb 261b
-.base64 "xfh3SInA"
-260:
-249:
-jmp 247f
-246:
-.base64 "TInqSIHi/wEAAE2J8k0B6kkp0k2J400B60kp00yJ/kiBxoAAAAC5AAAAAEiJ0EjB6AU="
-je 262f
-264:
-.base64 "xMF+bwQLxf5vDA7F/e/BxMF+fwQKSIPBIEiD6AE="
-jne 264b
-jmp 263f
-262:
-263:
-.base64 "TInXSAHPSQHLSAHOSCnKuQAAAABIidBIwegD"
-je 265f
-267:
-.base64 "TYsEC0wzBA5MiQQPSIPBCEiD6AE="
-jne 267b
-jmp 266f
-265:
-266:
-.base64 "SDnR"
-je 268f
-270:
-.base64 "QQ+2BAtED7YEDkwxwIgED0iDwQFIOdE="
-jne 270b
-jmp 269f
-268:
-269:
 .base64 "TIn+SIHGgAAAAA=="
-247:
+241:
 .base64 "uAAAAAC4AAAAALgAAAAAuAAAAAC4AAAAALgAAAAASInASInA"
-jmp 245f
-244:
+jmp 239f
+238:
 .base64 "TInqSIHi/wEAAE2J8k0B6kkp0k2J400B60kp00yJ/kiBxuACAAC5AAAAAEiJ0EjB6AU="
-je 271f
-273:
+je 259f
+260:
 .base64 "xMF+bwQLxf5vDA7F/e/BxMF+fwQKSIPBIEiD6AE="
-jne 273b
-jmp 272f
-271:
-272:
+jne 260b
+259:
 .base64 "TInXSAHPSQHLSAHOSCnKuQAAAABIidBIwegD"
-je 274f
-276:
+je 261f
+262:
 .base64 "TYsEC0wzBA5MiQQPSIPBCEiD6AE="
-jne 276b
-jmp 275f
-274:
-275:
+jne 262b
+261:
 .base64 "SDnR"
-je 277f
-279:
+je 263f
+264:
 .base64 "QQ+2BAtED7YEDkwxwIgED0iDwQFIOdE="
-jne 279b
-jmp 278f
-277:
-278:
+jne 264b
+263:
 .base64 "TIn+SIHGgAAAALpAAgAAxf3vwLkAAAAA"
-280:
+265:
 .base64 "xMF+f4QPoAIAAEiDwSBIOdE="
-jb 280b
+jb 265b
 .base64 "xfh3"
-245:
-jmp 224f
-223:
+239:
+jmp 220f
+219:
 .base64 "TIn/SIHHwAEAAEyJ5kyJ6kjB6gQ="
-je 281f
+je 266f
 call {vg_poly1305_blocks_avx2}
 .base64 "SYn/SYHvwAEAAA=="
-jmp 282f
-281:
-282:
+266:
 .base64 "TInqSIPiDw=="
-jne 283f
+jne 267f
 .base64 "TIn/SIHHwAEAAEyJ/kiBxlACAAC6AQAAAA=="
 call {vg_poly1305_blocks_avx2}
 .base64 "SYn/SYHvwAEAAA=="
-284:
+268:
 .base64 "TIn+SIHG4AIAAEyJ6k2J4rkAAAAASInQSMHoBQ=="
-je 291f
-293:
+je 274f
+275:
 .base64 "xMF+bwQKxf5vDA7F/e/BxMF+fwQOSIPBIEiD6AE="
-jne 293b
-jmp 292f
-291:
-292:
+jne 275b
+274:
 .base64 "TIn3SAHPSQHKSAHOSCnKuQAAAABIidBIwegD"
-je 294f
-296:
+je 276f
+277:
 .base64 "TYsECkwzBA5MiQQPSIPBCEiD6AE="
-jne 296b
-jmp 295f
-294:
-295:
+jne 277b
+276:
 .base64 "SDnR"
-je 297f
-299:
+je 278f
+279:
 .base64 "QQ+2BApED7YEDkwxwIgED0iDwQFIOdE="
-jne 299b
-jmp 298f
-297:
-298:
+jne 279b
+278:
 .base64 "TIn+SIHGgAAAAA=="
-224:
+220:
 .base64 "SYn3SYHvgAAAAEmB/cEBAAA="
-jb 2100f
+jb 280f
 .base64 "ugACAAA="
-jmp 2101f
-2100:
+jmp 281f
+280:
 .base64 "TInq"
-2101:
+281:
 .base64 "SIPCQMX978C5AAAAAA=="
-2102:
+282:
 .base64 "xMF+f4QPoAIAAEiDwSBIOdE="
-jb 2102b
+jb 282b
 .base64 "xfh3TIn/SIHHwAEAAL4AAAAATIn6SIPCMA=="
 call {vg_poly1305_finalize_scratch}
 .base64 "TItkJAhIiwFJMwQkSItRCEkzVCQISAnQSIP4AbgAAAAAg9AAg/gA"
-je 2103f
-jmp 2104f
-2103:
+je 283f
+jmp 284f
+283:
 .base64 "TInyTInpSIP5AA=="
-je 2105f
-2107:
+je 285f
+286:
 .base64 "iAJIg8IBSIPpAQ=="
-jne 2107b
-jmp 2106f
-2105:
-2106:
-2104:
+jne 286b
+285:
+284:
 .base64 "SYn/SYHvwAEAAEmLH0mLbwhNi28QTYt3GE2LZyhNi38gww=="
-211:
-jne 215f
+210:
+jne 213f
 .base64 "SMfAAAAAAEjHwAAAAABIx8AAAAAASMfAAAAAAEjHwAAAAAC4AAAAAEiDwAE="
-jmp 216f
-215:
-216:
+213:
 .base64 "SInuSCnWSAHeRTHJSIP6CA=="
-jb 217f
+jb 214f
 .base64 "SIsGSIPGCEiD6gg="
-je 219f
-221:
-.base64 "ScHhCA+2TBb/SQnJSIPqAQ=="
-jne 221b
-jmp 220f
-219:
-220:
-jmp 218f
+je 216f
 217:
-222:
 .base64 "ScHhCA+2TBb/SQnJSIPqAQ=="
-jne 222b
-.base64 "TInIRTHJ"
+jne 217b
+216:
+jmp 215f
+214:
 218:
+.base64 "ScHhCA+2TBb/SQnJSIPqAQ=="
+jne 218b
+.base64 "TInIRTHJ"
+215:
 .base64 "TIn/SIHHwAEAAEyJ/kiBxkACAABIiQZMiU4IugEAAAA="
 call {vg_poly1305_blocks_avx2}
 .base64 "SYn/SYHvwAEAAA=="
-jmp 212b
-236:
+jmp 211b
+231:
 .base64 "SInuSCnWSAHeRTHJSIP6CA=="
-jb 238f
+jb 233f
 .base64 "SIsGSIPGCEiD6gg="
-je 240f
-242:
+je 235f
+236:
 .base64 "ScHhCA+2TBb/SQnJSIPqAQ=="
-jne 242b
-jmp 241f
-240:
-241:
-jmp 239f
-238:
-243:
+jne 236b
+235:
+jmp 234f
+233:
+237:
 .base64 "ScHhCA+2TBb/SQnJSIPqAQ=="
-jne 243b
+jne 237b
 .base64 "TInIRTHJ"
-239:
+234:
 .base64 "TIn/SIHHwAEAAEyJ/kiBxkACAABIiQZMiU4IugIAAAA="
 call {vg_poly1305_blocks_avx2}
 .base64 "SYn/SYHvwAEAAA=="
-jmp 237b
-283:
+jmp 232b
+267:
 .base64 "TInuSCnWTAHmRTHJSIP6CA=="
-jb 285f
+jb 269f
 .base64 "SIsGSIPGCEiD6gg="
-je 287f
-289:
+je 271f
+272:
 .base64 "ScHhCA+2TBb/SQnJSIPqAQ=="
-jne 289b
-jmp 288f
-287:
-288:
-jmp 286f
-285:
-290:
+jne 272b
+271:
+jmp 270f
+269:
+273:
 .base64 "ScHhCA+2TBb/SQnJSIPqAQ=="
-jne 290b
+jne 273b
 .base64 "TInIRTHJ"
-286:
+270:
 .base64 "TIn/SIHHwAEAAEyJ/kiBxkACAABIiQZMiU4IugIAAAA="
 call {vg_poly1305_blocks_avx2}
 .base64 "SYn/SYHvwAEAAA=="
-jmp 284b
+jmp 268b
 .p2align 6"#,
         vg_chacha20_xor_avx2 = sym crate::chacha20::vg_chacha20_xor_avx2::vg_chacha20_xor_avx2,
         vg_poly1305_init_core = sym crate::poly1305::vg_poly1305_init_core::vg_poly1305_init_core,

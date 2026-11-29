@@ -17,38 +17,30 @@ bl {vg_sha512_init}
 bl {vg_sha512_init}
 .base64 "NgCAOQAAIDsAADc5AABYOQAAKig="
 beq %cr0, 20f
-22:
-.base64 "AAAJiXhiCH0UynZ9QAALmQEAKTkBADk7//9KOQAAKig="
-bne %cr0, 22b
-b 21f
-20:
 21:
+.base64 "AAAJiXhiCH0UynZ9QAALmQEAKTkBADk7//9KOQAAKig="
+bne %cr0, 21b
+20:
 .base64 "gABAOVBQWX0AACoo"
-beq %cr0, 23f
-25:
-.base64 "FMp2fUAAi5kBADk7//9KOQAAKig="
-bne %cr0, 25b
-b 24f
+beq %cr0, 22f
 23:
-24:
+.base64 "FMp2fUAAi5kBADk7//9KOQAAKig="
+bne %cr0, 23b
+22:
 .base64 "AAB0OAAAgDhAALY4gADAOAAA9Tg="
 bl {vg_sha512_update_scratch}
 .base64 "XACAOQAAIDsAADc5AABYOQAAKig="
-beq %cr0, 26f
-28:
+beq %cr0, 24f
+25:
 .base64 "AAAJiXhiCH0UynR9QAALmQEAKTkBADk7//9KOQAAKig="
-bne %cr0, 28b
-b 27f
-26:
-27:
+bne %cr0, 25b
+24:
 .base64 "gABAOVBQWX0AACoo"
-beq %cr0, 29f
-211:
+beq %cr0, 26f
+27:
 .base64 "FMp0fUAAi5kBADk7//9KOQAAKig="
-bne %cr0, 211b
-b 210f
-29:
-210:
+bne %cr0, 27b
+26:
 .base64 "AAB2OAAAgDhAALQ4gADAOAAA9Tg="
 bl {vg_sha512_update_scratch}
 .base64 "4ACV6vAA1er4APXqAAEV6wgBNevoALXqIAAB6DAAITimAwh8IACATg==""#,

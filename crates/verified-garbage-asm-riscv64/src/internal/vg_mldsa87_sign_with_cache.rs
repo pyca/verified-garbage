@@ -567,18 +567,16 @@ call {vg_mldsa_add}
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgA="
 bnez s4, 230f
-j 231f
 230:
-231:
 229:
 227:
 225:
 223:
 221:
 219:
-bnez s4, 232f
-j 233f
-232:
+bnez s4, 231f
+j 232f
+231:
 .base64 "CWUTBQWAbpWFZZOFBUDulTFmEwYGwG6W"
 call {vg_mldsa_multiply_ntt}
 .base64 "CWUTBQWAbpWFZZOFBcDulQ=="
@@ -590,9 +588,9 @@ call {vg_mldsa_low_bits}
 .base64 "CWUTBQXAbpW3BQQAk4WF6A=="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgA="
-bnez s4, 234f
-j 235f
-234:
+bnez s4, 233f
+j 234f
+233:
 .base64 "CWUTBQWAbpWFZZOFBUDulTFmMoZulg=="
 call {vg_mldsa_multiply_ntt}
 .base64 "CWUTBQWAbpWFZZOFBcDulQ=="
@@ -604,9 +602,9 @@ call {vg_mldsa_low_bits}
 .base64 "CWUTBQXAbpW3BQQAk4WF6A=="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgA="
-bnez s4, 236f
-j 237f
-236:
+bnez s4, 235f
+j 236f
+235:
 .base64 "CWUTBQWAbpWFZZOFBUDulTFmEwYGQG6W"
 call {vg_mldsa_multiply_ntt}
 .base64 "CWUTBQWAbpWFZZOFBcDulQ=="
@@ -618,9 +616,9 @@ call {vg_mldsa_low_bits}
 .base64 "CWUTBQXAbpW3BQQAk4WF6A=="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgA="
-bnez s4, 238f
-j 239f
-238:
+bnez s4, 237f
+j 238f
+237:
 .base64 "CWUTBQWAbpWFZZOFBUDulTVmEwYGgG6W"
 call {vg_mldsa_multiply_ntt}
 .base64 "CWUTBQWAbpWFZZOFBcDulQ=="
@@ -632,9 +630,9 @@ call {vg_mldsa_low_bits}
 .base64 "CWUTBQXAbpW3BQQAk4WF6A=="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgA="
-bnez s4, 240f
-j 241f
-240:
+bnez s4, 239f
+j 240f
+239:
 .base64 "CWUTBQWAbpWFZZOFBUDulTVmEwYGwG6W"
 call {vg_mldsa_multiply_ntt}
 .base64 "CWUTBQWAbpWFZZOFBcDulQ=="
@@ -646,9 +644,9 @@ call {vg_mldsa_low_bits}
 .base64 "CWUTBQXAbpW3BQQAk4WF6A=="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgA="
-bnez s4, 242f
-j 243f
-242:
+bnez s4, 241f
+j 242f
+241:
 .base64 "CWUTBQWAbpWFZZOFBUDulTVmMoZulg=="
 call {vg_mldsa_multiply_ntt}
 .base64 "CWUTBQWAbpWFZZOFBcDulQ=="
@@ -660,9 +658,9 @@ call {vg_mldsa_low_bits}
 .base64 "CWUTBQXAbpW3BQQAk4WF6A=="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgA="
-bnez s4, 244f
-j 245f
-244:
+bnez s4, 243f
+j 244f
+243:
 .base64 "CWUTBQWAbpWFZZOFBUDulTVmEwYGQG6W"
 call {vg_mldsa_multiply_ntt}
 .base64 "CWUTBQWAbpWFZZOFBcDulQ=="
@@ -674,9 +672,9 @@ call {vg_mldsa_low_bits}
 .base64 "CWUTBQXAbpW3BQQAk4WF6A=="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgA="
-bnez s4, 246f
-j 247f
-246:
+bnez s4, 245f
+j 246f
+245:
 .base64 "CWUTBQWAbpWFZZOFBUDulTlmEwYGgG6W"
 call {vg_mldsa_multiply_ntt}
 .base64 "CWUTBQWAbpWFZZOFBcDulQ=="
@@ -688,20 +686,18 @@ call {vg_mldsa_low_bits}
 .base64 "CWUTBQXAbpW3BQQAk4WF6A=="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgA="
+bnez s4, 247f
+247:
+246:
+244:
+242:
+240:
+238:
+236:
+234:
 bnez s4, 248f
 j 249f
 248:
-249:
-247:
-245:
-243:
-241:
-239:
-237:
-235:
-bnez s4, 250f
-j 251f
-250:
 .base64 "CWUqhW6VhWWThQVA7pU5ZhMGBsBulg=="
 call {vg_mldsa_multiply_ntt}
 .base64 "CWUqhW6VhWWThQXA7pU="
@@ -709,9 +705,9 @@ call {vg_mldsa_inv_ntt}
 .base64 "CWUqhW6VtwUEAJOFBfA="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgAJZSqFbpWJZZOFBUDulRMGAEA="
-252:
+250:
 .base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 252b
+bnez a2, 250b
 .base64 "CWUTBQVAbpWJZa6F7pU="
 call {vg_mldsa_sub}
 .base64 "CWUTBQVAbpWJZa6F7pU="
@@ -727,9 +723,9 @@ call {vg_mldsa_inv_ntt}
 .base64 "CWUqhW6VtwUEAJOFBfA="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgAJZSqFbpWJZZOFBUDulRMGAEA="
-253:
+251:
 .base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 253b
+bnez a2, 251b
 .base64 "CWUTBQVAbpWJZa6F7pU="
 call {vg_mldsa_sub}
 .base64 "CWUTBQVAbpWJZa6F7pU="
@@ -745,9 +741,9 @@ call {vg_mldsa_inv_ntt}
 .base64 "CWUqhW6VtwUEAJOFBfA="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgAJZSqFbpWJZZOFBUDulRMGAEA="
-254:
+252:
 .base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 254b
+bnez a2, 252b
 .base64 "CWUTBQVAbpWJZa6F7pU="
 call {vg_mldsa_sub}
 .base64 "CWUTBQVAbpWJZa6F7pU="
@@ -763,9 +759,9 @@ call {vg_mldsa_inv_ntt}
 .base64 "CWUqhW6VtwUEAJOFBfA="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgAJZSqFbpWJZZOFBUDulRMGAEA="
-255:
+253:
 .base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 255b
+bnez a2, 253b
 .base64 "CWUTBQVAbpWJZa6F7pU="
 call {vg_mldsa_sub}
 .base64 "CWUTBQVAbpWJZa6F7pU="
@@ -781,9 +777,9 @@ call {vg_mldsa_inv_ntt}
 .base64 "CWUqhW6VtwUEAJOFBfA="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgAJZSqFbpWJZZOFBUDulRMGAEA="
-256:
+254:
 .base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 256b
+bnez a2, 254b
 .base64 "CWUTBQVAbpWJZa6F7pU="
 call {vg_mldsa_sub}
 .base64 "CWUTBQVAbpWJZa6F7pU="
@@ -799,9 +795,9 @@ call {vg_mldsa_inv_ntt}
 .base64 "CWUqhW6VtwUEAJOFBfA="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgAJZSqFbpWJZZOFBUDulRMGAEA="
-257:
+255:
 .base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 257b
+bnez a2, 255b
 .base64 "CWUTBQVAbpWJZa6F7pU="
 call {vg_mldsa_sub}
 .base64 "CWUTBQVAbpWJZa6F7pU="
@@ -817,9 +813,9 @@ call {vg_mldsa_inv_ntt}
 .base64 "CWUqhW6VtwUEAJOFBfA="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgAJZSqFbpWJZZOFBUDulRMGAEA="
-258:
+256:
 .base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 258b
+bnez a2, 256b
 .base64 "CWUTBQVAbpWJZa6F7pU="
 call {vg_mldsa_sub}
 .base64 "CWUTBQVAbpWJZa6F7pU="
@@ -835,9 +831,9 @@ call {vg_mldsa_inv_ntt}
 .base64 "CWUqhW6VtwUEAJOFBfA="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgAJZSqFbpWJZZOFBUDulRMGAEA="
-259:
+257:
 .base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 259b
+bnez a2, 257b
 .base64 "CWUTBQVAbpWJZa6F7pU="
 call {vg_mldsa_sub}
 .base64 "CWUTBQVAbpWJZa6F7pU="
@@ -847,24 +843,24 @@ call {vg_mldsa_add}
 .base64 "CWUTBQVAbpWpZZOFBcDulTcGBAATBgbwkWaThgZA7pY="
 call {vg_mldsa_make_hint}
 .base64 "AhUBkSqbEwVL+32RM3qqAA=="
-251:
-233:
-bnez s4, 260f
+249:
+232:
+bnez s4, 258f
 .base64 "nQs="
-j 261f
-260:
+j 259f
+258:
 .base64 "hUo="
-261:
+259:
 217:
 .base64 "/Ro="
 bnez s5, 28b
-bnez s4, 262f
-j 263f
-262:
+bnez s4, 260f
+j 261f
+260:
 .base64 "E4UNQeKFEwYABA=="
-264:
+262:
 .base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 264b
+bnez a2, 262b
 .base64 "FWUTBQWAbpW3BQgA/RU3BggAMoa3BgAAk4YGBOKWNwcAABMHByg="
 call {vg_mldsa_bit_pack}
 .base64 "FWUTBQXAbpW3BQgA/RU3BggAMoa3BgAAk4YGLOKWNwcAABMHByg="
@@ -881,7 +877,7 @@ call {vg_mldsa_bit_pack}
 call {vg_mldsa_bit_pack}
 .base64 "DWUTBQWAbpWFZZOFBYA3BgAAEwa2BIVmk4YGHOKWNwcAABMHNwU="
 call {vg_mldsa_hint_bit_pack}
-263:
+261:
 22:
 .base64 "UoWDsA1Vg7mNUAO6DVGDuo1RA7sNUoO7jVIDvA1Tg7yNUwO9DVSDvY1UgoA="
 .option pop"#,

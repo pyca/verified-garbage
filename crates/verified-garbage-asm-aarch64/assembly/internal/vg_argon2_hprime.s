@@ -23,9 +23,7 @@ vg_argon2_hprime:
 	lsr x9, x9, #63
 	cbnz x9, 20f
 	movz x1, #64, lsl #0
-	b 21f
 20:
-21:
 	add x0, x24, #0
 	add x2, x24, #0
 	add x2, x2, #832
@@ -56,22 +54,22 @@ vg_argon2_hprime:
 	bl {vg_blake2b_finalize_scratch}
 	sub x9, x23, #65
 	lsr x9, x9, #63
-	cbnz x9, 22f
+	cbnz x9, 21f
 	movz x8, #32, lsl #0
 	add x2, x24, #0
 	add x2, x2, #768
-24:
+22:
 	ldrb w3, [x2, #0]
 	strb w3, [x22, #0]
 	add x2, x2, #1
 	add x22, x22, #1
 	sub x8, x8, #1
-	cbnz x8, 24b
+	cbnz x8, 22b
 	sub x23, x23, #32
 	sub x9, x23, #65
 	lsr x9, x9, #63
-	cbnz x9, 25f
-27:
+	cbnz x9, 23f
+24:
 	movz x1, #64, lsl #0
 	add x0, x24, #0
 	add x2, x24, #0
@@ -96,20 +94,18 @@ vg_argon2_hprime:
 	movz x8, #32, lsl #0
 	add x2, x24, #0
 	add x2, x2, #768
-28:
+25:
 	ldrb w3, [x2, #0]
 	strb w3, [x22, #0]
 	add x2, x2, #1
 	add x22, x22, #1
 	sub x8, x8, #1
-	cbnz x8, 28b
+	cbnz x8, 25b
 	sub x23, x23, #32
 	sub x9, x23, #65
 	lsr x9, x9, #63
-	cbz x9, 27b
-	b 26f
-25:
-26:
+	cbz x9, 24b
+23:
 	add x1, x23, #0
 	add x0, x24, #0
 	add x2, x24, #0
@@ -131,19 +127,17 @@ vg_argon2_hprime:
 	add x3, x24, #0
 	add x3, x3, #192
 	bl {vg_blake2b_finalize_scratch}
-	b 23f
-22:
-23:
+21:
 	add x8, x23, #0
 	add x2, x24, #0
 	add x2, x2, #768
-29:
+26:
 	ldrb w3, [x2, #0]
 	strb w3, [x22, #0]
 	add x2, x2, #1
 	add x22, x22, #1
 	sub x8, x8, #1
-	cbnz x8, 29b
+	cbnz x8, 26b
 	ldr x19, [x24, #840]
 	ldr x20, [x24, #848]
 	ldr x21, [x24, #856]

@@ -81,7 +81,7 @@ vg_mldsa_sample_in_ball:
 	ldrb w6, [x2, #0]
 	sub x7, x10, x6
 	lsr x7, x7, #63
-	cbnz x7, 24f
+	cbnz x7, 23f
 	lsl x8, x6, #2
 	add x8, x26, x8
 	lsl x13, x10, #2
@@ -94,12 +94,8 @@ vg_mldsa_sample_in_ball:
 	lsr x9, x9, #1
 	add x10, x10, #1
 	sub x11, x11, #1
-	b 25f
-24:
-25:
-	b 23f
-22:
 23:
+22:
 	add x2, x2, #1
 	sub x5, x5, #1
 	cbnz x5, 21b

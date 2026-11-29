@@ -38,7 +38,7 @@ vg_sha1_compress_avx_bmi:
 	vpunpcklqdq xmm11, xmm11, xmm7
 	test rdx, rdx
 	je 20f
-22:
+21:
 	vmovdqu xmm0, XMMWORD PTR [rsi]
 	vpshufb xmm0, xmm0, xmm6
 	vpaddd xmm4, xmm0, xmm8
@@ -1032,10 +1032,8 @@ vg_sha1_compress_avx_bmi:
 	mov DWORD PTR [rdi+16], r9d
 	add rsi, 64
 	sub rdx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [rcx+64]
 	mov rbp, QWORD PTR [rcx+72]
 	mov r12, QWORD PTR [rcx+80]

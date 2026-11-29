@@ -138,18 +138,18 @@ bne 23b
 21:
 cmp r2, #0
 beq 24f
-26:
+25:
 lsr r10, r2, #3
 cmp r10, #0
-bne 27f
+bne 26f
 mov r3, r2
-b 28f
-27:
+b 27f
+26:
 mov r3, #8
-28:
+27:
 mov r0, r1
 add r12, r8, #256
-29:
+28:
 ldr r10, [r0, #0]
 str r10, [r12, #0]
 ldr r10, [r0, #4]
@@ -161,7 +161,7 @@ str r10, [r12, #12]
 add r0, r0, #16
 add r12, r12, #16
 subs r3, r3, #1
-bne 29b
+bne 28b
 str r1, [r8, #1444]
 str r2, [r8, #1448]
 bl {vg_sm4_crypt8}
@@ -169,15 +169,15 @@ ldr r1, [r8, #1444]
 ldr r2, [r8, #1448]
 lsr r10, r2, #3
 cmp r10, #0
-bne 210f
+bne 29f
 mov r3, r2
-b 211f
-210:
+b 210f
+29:
 mov r3, #8
-211:
+210:
 add r0, r8, #256
 mov r12, r1
-212:
+211:
 ldr r10, [r0, #0]
 str r10, [r12, #0]
 ldr r10, [r0, #4]
@@ -189,21 +189,19 @@ str r10, [r12, #12]
 add r0, r0, #16
 add r12, r12, #16
 subs r3, r3, #1
-bne 212b
+bne 211b
 lsr r10, r2, #3
 cmp r10, #0
-bne 213f
+bne 212f
 mov r3, r2
-b 214f
-213:
+b 213f
+212:
 mov r3, #8
-214:
+213:
 add r1, r1, #128
 subs r2, r2, r3
-bne 26b
-b 25f
+bne 25b
 24:
-25:
 mov r12, r8
 ldr r4, [r12, #1408]
 ldr r5, [r12, #1412]

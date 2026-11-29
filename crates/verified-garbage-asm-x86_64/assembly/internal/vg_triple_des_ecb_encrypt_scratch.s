@@ -10,49 +10,47 @@ vg_triple_des_ecb_encrypt_scratch:
 	mov QWORD PTR [rcx+1016], rbx
 	mov QWORD PTR [rcx+1008], r12
 	mov QWORD PTR [rcx+1000], r13
-22:
+21:
 	call {vg_triple_des_transpose_128}
 	mov rbx, -1
 	movq xmm15, rbx
 	punpcklqdq xmm15, xmm15
 	mov r11, 3
-23:
+22:
 	cmp r11, 3
-	je 24f
+	je 23f
 	cmp r11, 2
-	je 26f
+	je 25f
 	mov r8, rdi
 	add r8, 256
 	mov r9, 8
-	jmp 27f
-26:
+	jmp 26f
+25:
 	mov r8, rdi
 	add r8, 248
 	mov r9, -8
-27:
-	jmp 25f
-24:
+26:
+	jmp 24f
+23:
 	mov r8, rdi
 	add r8, 0
 	mov r9, 8
-25:
+24:
 	mov r10, 16
 	mov r12, rsi
 	add r12, 16
 	mov r13, rsi
 	call {vg_triple_des_rounds_128}
-	jne 23b
+	jne 22b
 	call {vg_triple_des_transpose_128}
 	add rsi, 1024
 	sub rdx, 128
 	cmp rdx, 128
-	jae 22b
+	jae 21b
 	mov rbx, QWORD PTR [rcx+1016]
 	mov r12, QWORD PTR [rcx+1008]
 	mov r13, QWORD PTR [rcx+1000]
-	jmp 21f
 20:
-21:
 	mov QWORD PTR [rcx+576], rbx
 	mov QWORD PTR [rcx+584], rbp
 	mov QWORD PTR [rcx+592], r12
@@ -63,15 +61,13 @@ vg_triple_des_ecb_encrypt_scratch:
 	mov QWORD PTR [rcx+632], rsi
 	mov QWORD PTR [rcx+640], rdx
 	cmp rdx, 0
-	je 28f
-210:
+	je 27f
+28:
 	mov rax, QWORD PTR [rcx+640]
 	cmp rax, 64
-	jb 211f
+	jb 29f
 	mov rax, 64
-	jmp 212f
-211:
-212:
+29:
 	mov QWORD PTR [rcx+648], rax
 	mov r8, QWORD PTR [rcx+624]
 	mov r9, QWORD PTR [rcx+632]
@@ -81,13 +77,13 @@ vg_triple_des_ecb_encrypt_scratch:
 	mov rdi, rcx
 	add rdi, 64
 	mov rdx, r11
-213:
+210:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
 	add rsi, 8
 	add rdi, 8
 	sub rdx, 1
-	jne 213b
+	jne 210b
 	mov QWORD PTR [rcx+624], r8
 	mov QWORD PTR [rcx+632], r9
 	mov QWORD PTR [rcx+640], r10
@@ -95,37 +91,37 @@ vg_triple_des_ecb_encrypt_scratch:
 	call {vg_triple_des_transpose_64}
 	mov rax, 3
 	mov QWORD PTR [rcx+680], rax
-214:
+211:
 	mov rax, QWORD PTR [rcx+680]
 	cmp rax, 3
-	je 215f
+	je 212f
 	cmp rax, 2
-	je 217f
+	je 214f
 	mov rdx, QWORD PTR [rcx+624]
 	add rdx, 256
 	mov QWORD PTR [rcx+656], rdx
 	mov rdx, 8
 	mov QWORD PTR [rcx+664], rdx
-	jmp 218f
-217:
+	jmp 215f
+214:
 	mov rdx, QWORD PTR [rcx+624]
 	add rdx, 248
 	mov QWORD PTR [rcx+656], rdx
 	mov rdx, -8
 	mov QWORD PTR [rcx+664], rdx
-218:
-	jmp 216f
 215:
+	jmp 213f
+212:
 	mov rdx, QWORD PTR [rcx+624]
 	add rdx, 0
 	mov QWORD PTR [rcx+656], rdx
 	mov rdx, 8
 	mov QWORD PTR [rcx+664], rdx
-216:
+213:
 	mov rax, 8
 	mov QWORD PTR [rcx+672], rax
 	call {vg_triple_des_rounds_64}
-	jne 214b
+	jne 211b
 	call {vg_triple_des_transpose_64}
 	mov r8, QWORD PTR [rcx+624]
 	mov r9, QWORD PTR [rcx+632]
@@ -135,22 +131,20 @@ vg_triple_des_ecb_encrypt_scratch:
 	mov rdi, rcx
 	add rdi, 64
 	mov rdx, r11
-219:
+216:
 	mov rax, QWORD PTR [rdi]
 	mov QWORD PTR [rsi], rax
 	add rsi, 8
 	add rdi, 8
 	sub rdx, 1
-	jne 219b
+	jne 216b
 	mov QWORD PTR [rcx+624], r8
 	mov QWORD PTR [rcx+632], rsi
 	mov rax, r10
 	sub rax, r11
 	mov QWORD PTR [rcx+640], rax
-	jne 210b
-	jmp 29f
-28:
-29:
+	jne 28b
+27:
 	mov rbx, QWORD PTR [rcx+576]
 	mov rbp, QWORD PTR [rcx+584]
 	mov r12, QWORD PTR [rcx+592]

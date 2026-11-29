@@ -80,7 +80,7 @@ vg_poly1305_blocks:
 	add %r11, %r17, %r0
 	cmpldi %cr0, %r5, 0
 	beq %cr0, 20f
-22:
+21:
 	ld %r18, 0(%r4)
 	ld %r19, 8(%r4)
 	and %r12, %r18, %r20
@@ -193,10 +193,8 @@ vg_poly1305_blocks:
 	addi %r4, %r4, 16
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	rldicl %r18, %r8, 38, 26
 	and %r8, %r8, %r20
 	add %r9, %r9, %r18

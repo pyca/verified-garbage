@@ -11,7 +11,7 @@ vg_sha1_compress:
 	std %r17, 88(%r6)
 	cmpldi %cr0, %r5, 0
 	beq %cr0, 20f
-22:
+21:
 	lwz %r7, 0(%r3)
 	lwz %r8, 4(%r3)
 	lwz %r9, 8(%r3)
@@ -1303,10 +1303,8 @@ vg_sha1_compress:
 	addi %r4, %r4, 64
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r14, 64(%r6)
 	ld %r15, 72(%r6)
 	ld %r16, 80(%r6)

@@ -121,12 +121,10 @@ vg_ghash_pclmul:
 	pxor xmm8, xmm11
 	movdqa xmm6, xmm10
 	pxor xmm6, xmm8
-	jmp 21f
 20:
-21:
 	cmp rcx, 4
-	jb 22f
-24:
+	jb 21f
+22:
 	pxor xmm8, xmm8
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
@@ -205,13 +203,11 @@ vg_ghash_pclmul:
 	add rdx, 64
 	sub rcx, 4
 	cmp rcx, 4
-	jae 24b
-	jmp 23f
-22:
-23:
+	jae 22b
+21:
 	test rcx, rcx
-	je 25f
-27:
+	je 23f
+24:
 	pxor xmm8, xmm8
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
@@ -247,10 +243,8 @@ vg_ghash_pclmul:
 	pxor xmm2, xmm8
 	add rdx, 16
 	sub rcx, 1
-	jne 27b
-	jmp 26f
-25:
-26:
+	jne 24b
+23:
 	pshufb xmm2, xmm0
 	movdqu XMMWORD PTR [rsi], xmm2
 	ret

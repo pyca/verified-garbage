@@ -520,7 +520,7 @@ vg_rsa_public_precompute_core:
 	add esi, esi
 	add esi, esi
 	je 212f
-214:
+213:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	shr edx, 3
@@ -547,7 +547,7 @@ vg_rsa_public_precompute_core:
 	add ebx, edx
 	add ebx, edx
 	mov ecx, 0
-215:
+214:
 	mov eax, DWORD PTR [ebx]
 	add ecx, ecx
 	adc eax, eax
@@ -556,7 +556,7 @@ vg_rsa_public_precompute_core:
 	add ebx, 4
 	add ebp, 4
 	sub edx, 4
-	jne 215b
+	jne 214b
 	mov eax, 0
 	sub eax, ecx
 	mov DWORD PTR [ebp], eax
@@ -595,7 +595,7 @@ vg_rsa_public_precompute_core:
 	add ebx, 256
 	mov edi, eax
 	mov ecx, 0
-216:
+215:
 	mov eax, DWORD PTR [ebp]
 	add ecx, ecx
 	sbb eax, DWORD PTR [ebx]
@@ -605,7 +605,7 @@ vg_rsa_public_precompute_core:
 	add ebx, 4
 	add edi, 4
 	sub edx, 4
-	jne 216b
+	jne 215b
 	mov eax, DWORD PTR [ebp]
 	add ecx, ecx
 	sbb eax, 0
@@ -638,7 +638,7 @@ vg_rsa_public_precompute_core:
 	add ebx, edx
 	add ebx, edx
 	mov edi, edx
-217:
+216:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -648,15 +648,13 @@ vg_rsa_public_precompute_core:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 217b
+	jne 216b
 	mov edi, DWORD PTR [esp+20]
 	sub esi, 1
-	jne 214b
-	jmp 213f
+	jne 213b
 212:
-213:
 	mov esi, 2
-218:
+217:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
@@ -702,7 +700,7 @@ vg_rsa_public_precompute_core:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	sub esi, 1
-	jne 218b
+	jne 217b
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
 	shr ecx, 3
@@ -712,13 +710,13 @@ vg_rsa_public_precompute_core:
 	mov esi, edi
 	add esi, 256
 	mov ebp, DWORD PTR [esp+4]
-219:
+218:
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [ebp], eax
 	add esi, 4
 	add ebp, 4
 	sub ecx, 4
-	jne 219b
+	jne 218b
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
 	shr ecx, 3
@@ -733,13 +731,13 @@ vg_rsa_public_precompute_core:
 	add esi, ecx
 	mov ebp, DWORD PTR [esp+4]
 	add ebp, ecx
-220:
+219:
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [ebp], eax
 	add esi, 4
 	add ebp, 4
 	sub ecx, 4
-	jne 220b
+	jne 219b
 	mov eax, 1
 21:
 	mov ebx, DWORD PTR [edi]

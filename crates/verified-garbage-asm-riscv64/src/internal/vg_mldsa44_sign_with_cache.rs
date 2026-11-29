@@ -279,15 +279,13 @@ call {vg_mldsa_add}
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgA="
 bnez s4, 221f
-j 222f
 221:
-222:
 220:
 218:
 216:
-bnez s4, 223f
-j 224f
-223:
+bnez s4, 222f
+j 223f
+222:
 .base64 "CWUTBQWAbpWFZZOFBUDulSFmEwYGgG6W"
 call {vg_mldsa_multiply_ntt}
 .base64 "CWUTBQWAbpWFZZOFBcDulQ=="
@@ -299,9 +297,9 @@ call {vg_mldsa_low_bits}
 .base64 "CWUTBQXAbpXdZZOFJTs="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgA="
-bnez s4, 225f
-j 226f
-225:
+bnez s4, 224f
+j 225f
+224:
 .base64 "CWUTBQWAbpWFZZOFBUDulSFmEwYGwG6W"
 call {vg_mldsa_multiply_ntt}
 .base64 "CWUTBQWAbpWFZZOFBcDulQ=="
@@ -313,9 +311,9 @@ call {vg_mldsa_low_bits}
 .base64 "CWUTBQXAbpXdZZOFJTs="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgA="
-bnez s4, 227f
-j 228f
-227:
+bnez s4, 226f
+j 227f
+226:
 .base64 "CWUTBQWAbpWFZZOFBUDulSFmMoZulg=="
 call {vg_mldsa_multiply_ntt}
 .base64 "CWUTBQWAbpWFZZOFBcDulQ=="
@@ -327,9 +325,9 @@ call {vg_mldsa_low_bits}
 .base64 "CWUTBQXAbpXdZZOFJTs="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgA="
-bnez s4, 229f
-j 230f
-229:
+bnez s4, 228f
+j 229f
+228:
 .base64 "CWUTBQWAbpWFZZOFBUDulSFmEwYGQG6W"
 call {vg_mldsa_multiply_ntt}
 .base64 "CWUTBQWAbpWFZZOFBcDulQ=="
@@ -341,16 +339,14 @@ call {vg_mldsa_low_bits}
 .base64 "CWUTBQXAbpXdZZOFJTs="
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgA="
+bnez s4, 230f
+230:
+229:
+227:
+225:
 bnez s4, 231f
 j 232f
 231:
-232:
-230:
-228:
-226:
-bnez s4, 233f
-j 234f
-233:
 .base64 "CWUqhW6VhWWThQVA7pUlZhMGBoBulg=="
 call {vg_mldsa_multiply_ntt}
 .base64 "CWUqhW6VhWWThQXA7pU="
@@ -358,9 +354,9 @@ call {vg_mldsa_inv_ntt}
 .base64 "CWUqhW6V3WWThQVA"
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgAJZSqFbpWJZZOFBUDulRMGAEA="
-235:
+233:
 .base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 235b
+bnez a2, 233b
 .base64 "CWUTBQVAbpWJZa6F7pU="
 call {vg_mldsa_sub}
 .base64 "CWUTBQVAbpWJZa6F7pU="
@@ -376,9 +372,9 @@ call {vg_mldsa_inv_ntt}
 .base64 "CWUqhW6V3WWThQVA"
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgAJZSqFbpWJZZOFBUDulRMGAEA="
-236:
+234:
 .base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 236b
+bnez a2, 234b
 .base64 "CWUTBQVAbpWJZa6F7pU="
 call {vg_mldsa_sub}
 .base64 "CWUTBQVAbpWJZa6F7pU="
@@ -394,9 +390,9 @@ call {vg_mldsa_inv_ntt}
 .base64 "CWUqhW6V3WWThQVA"
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgAJZSqFbpWJZZOFBUDulRMGAEA="
-237:
+235:
 .base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 237b
+bnez a2, 235b
 .base64 "CWUTBQVAbpWJZa6F7pU="
 call {vg_mldsa_sub}
 .base64 "CWUTBQVAbpWJZa6F7pU="
@@ -412,9 +408,9 @@ call {vg_mldsa_inv_ntt}
 .base64 "CWUqhW6V3WWThQVA"
 call {vg_mldsa_norm_lt}
 .base64 "AhUBkTN6qgAJZSqFbpWJZZOFBUDulRMGAEA="
-238:
+236:
 .base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 238b
+bnez a2, 236b
 .base64 "CWUTBQVAbpWJZa6F7pU="
 call {vg_mldsa_sub}
 .base64 "CWUTBQVAbpWJZa6F7pU="
@@ -424,24 +420,24 @@ call {vg_mldsa_add}
 .base64 "CWUTBQVAbpWZZZOFBUDulV1mEwYGQI1mk4YGQO6W"
 call {vg_mldsa_make_hint}
 .base64 "AhUBkSqbEwX7+n2RM3qqAA=="
-234:
-224:
-bnez s4, 239f
+232:
+223:
+bnez s4, 237f
 .base64 "kQs="
-j 240f
-239:
+j 238f
+237:
 .base64 "hUo="
-240:
+238:
 214:
 .base64 "/Ro="
 bnez s5, 28b
-bnez s4, 241f
-j 242f
-241:
+bnez s4, 239f
+j 240f
+239:
 .base64 "E4UNQeKFEwYAAg=="
-243:
+241:
 .base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 243b
+bnez a2, 241b
 .base64 "EWUTBQWAbpW3BQIA/RU3BgIAMoa3BgAAk4YGAuKWNwcAABMHByQ="
 call {vg_mldsa_bit_pack}
 .base64 "EWUTBQXAbpW3BQIA/RU3BgIAMoa3BgAAk4YGJuKWNwcAABMHByQ="
@@ -452,7 +448,7 @@ call {vg_mldsa_bit_pack}
 call {vg_mldsa_bit_pack}
 .base64 "DWUTBQWAbpW3BQAAk4UFQDcGAAATBgYFhWaThgaS4pY3BwAAEwdHBQ=="
 call {vg_mldsa_hint_bit_pack}
-242:
+240:
 22:
 .base64 "UoWDsA1Vg7mNUAO6DVGDuo1RA7sNUoO7jVIDvA1Tg7yNUwO9DVSDvY1UgoA="
 .option pop"#,

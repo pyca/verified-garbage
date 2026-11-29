@@ -75,7 +75,7 @@ vg_ghash_prepared:
 	lbu t0, 15(a1)
 	or s5, s5, t0
 	beqz a3, 20f
-22:
+21:
 	lbu s6, 0(a2)
 	slli s6, s6, 8
 	lbu t0, 1(a2)
@@ -574,10 +574,8 @@ vg_ghash_prepared:
 	xor s5, s9, t0
 	addi a2, a2, 16
 	addi a3, a3, -1
-	bnez a3, 22b
-	j 21f
+	bnez a3, 21b
 20:
-21:
 	addi t1, s4, 0
 	addi t2, s5, 0
 	addi t0, sp, 0

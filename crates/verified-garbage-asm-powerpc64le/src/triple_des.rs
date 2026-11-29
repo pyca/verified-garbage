@@ -116,18 +116,18 @@ pub(crate) unsafe extern "C" fn vg_triple_des_ecb_encrypt(schedule: *const [u8; 
         r#".base64 "4fsh+CAAwTgAACUo"
 beq %cr0, 20f
 .base64 "MAJG+DgCxvlAAub5SAIG+lACJvpYAkb6YAJm+mgChvpwAqb6eALG+oAC5vqIAgb7kAIm+5gCRvugAmb7qAKG+7ACpvu4Asb7wALm+3gzynx4G2d8eCuofP//YD3//2thAACAPQAAjGHGB4x5//+MZf//jGEAAor5AACAPf//jGHGB4x5AACMZf//jGEIAor5/wCAPf8AjGHGB4x5/wCMZf8AjGEQAor5Dw+APQ8PjGHGB4x5Dw+MZQ8PjGEYAor5MzOAPTMzjGHGB4x5MzOMZTMzjGEgAor5VVWAPVVVjGHGB4x5VVWMZVVVjGEoAor5pgIIfMgCCvg="
-22:
+21:
 .base64 "gtEMeQAALCg="
-beq %cr0, 23f
+beq %cr0, 22f
 .base64 "QACAOQ=="
-b 24f
-23:
+b 23f
+22:
 .base64 "eEMMfQ=="
-24:
+23:
 .base64 "eCODfHhTSX14Y4V9"
-25:
+24:
 .base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
-bne %cr0, 25b
+bne %cr0, 24b
 bl {vg_triple_des_transpose}
 .base64 "AABnOA=="
 bl {vg_triple_des_pass_encrypt}
@@ -137,22 +137,20 @@ bl {vg_triple_des_pass_decrypt}
 bl {vg_triple_des_pass_encrypt}
 bl {vg_triple_des_transpose}
 .base64 "gtEMeQAALCg="
-beq %cr0, 26f
+beq %cr0, 25f
 .base64 "QACAOQ=="
-b 27f
-26:
+b 26f
+25:
 .base64 "eEMMfQ=="
-27:
+26:
 .base64 "eFNDfXgjiXx4Y4V9"
-28:
+27:
 .base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
-bne %cr0, 28b
+bne %cr0, 27b
 .base64 "eEskfVBADH0AACgo"
-bne %cr0, 22b
+bne %cr0, 21b
 .base64 "MAJK6DgCyulAAurpSAIK6lACKupYAkrqYAJq6mgCiupwAqrqeALK6oAC6uqIAgrrkAIq65gCSuugAmrrqAKK67ACquu4AsrrwALq68gCCuimAwh8"
-b 21f
 20:
-21:
 .base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4IAQhOAAAADgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
         vg_triple_des_transpose = sym super::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
         vg_triple_des_pass_encrypt = sym super::triple_des::vg_triple_des_pass_encrypt::vg_triple_des_pass_encrypt,
@@ -178,18 +176,18 @@ pub(crate) unsafe extern "C" fn vg_triple_des_ecb_decrypt(schedule: *const [u8; 
         r#".base64 "4fsh+CAAwTgAACUo"
 beq %cr0, 20f
 .base64 "MAJG+DgCxvlAAub5SAIG+lACJvpYAkb6YAJm+mgChvpwAqb6eALG+oAC5vqIAgb7kAIm+5gCRvugAmb7qAKG+7ACpvu4Asb7wALm+3gzynx4G2d8eCuofP//YD3//2thAACAPQAAjGHGB4x5//+MZf//jGEAAor5AACAPf//jGHGB4x5AACMZf//jGEIAor5/wCAPf8AjGHGB4x5/wCMZf8AjGEQAor5Dw+APQ8PjGHGB4x5Dw+MZQ8PjGEYAor5MzOAPTMzjGHGB4x5MzOMZTMzjGEgAor5VVWAPVVVjGHGB4x5VVWMZVVVjGEoAor5pgIIfMgCCvg="
-22:
+21:
 .base64 "gtEMeQAALCg="
-beq %cr0, 23f
+beq %cr0, 22f
 .base64 "QACAOQ=="
-b 24f
-23:
+b 23f
+22:
 .base64 "eEMMfQ=="
-24:
+23:
 .base64 "eCODfHhTSX14Y4V9"
-25:
+24:
 .base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
-bne %cr0, 25b
+bne %cr0, 24b
 bl {vg_triple_des_transpose}
 .base64 "eAFnOA=="
 bl {vg_triple_des_pass_decrypt}
@@ -199,22 +197,20 @@ bl {vg_triple_des_pass_encrypt}
 bl {vg_triple_des_pass_decrypt}
 bl {vg_triple_des_transpose}
 .base64 "gtEMeQAALCg="
-beq %cr0, 26f
+beq %cr0, 25f
 .base64 "QACAOQ=="
-b 27f
-26:
+b 26f
+25:
 .base64 "eEMMfQ=="
-27:
+26:
 .base64 "eFNDfXgjiXx4Y4V9"
-28:
+27:
 .base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
-bne %cr0, 28b
+bne %cr0, 27b
 .base64 "eEskfVBADH0AACgo"
-bne %cr0, 22b
+bne %cr0, 21b
 .base64 "MAJK6DgCyulAAurpSAIK6lACKupYAkrqYAJq6mgCiupwAqrqeALK6oAC6uqIAgrrkAIq65gCSuugAmrrqAKK67ACquu4AsrrwALq68gCCuimAwh8"
-b 21f
 20:
-21:
 .base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4IAQhOAAAADgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
         vg_triple_des_transpose = sym super::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
         vg_triple_des_pass_decrypt = sym super::triple_des::vg_triple_des_pass_decrypt::vg_triple_des_pass_decrypt,

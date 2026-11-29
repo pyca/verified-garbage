@@ -57,101 +57,93 @@ bne %cr0, 20b
 bl {vg_aes_encrypt_blocks}
 .base64 "cAAAOCgEf3x4AAA4KASffORFZXggRoh4eEOlfHgapXwgAd/oAQAAODgAx3wAAAA5UEDnfKQPaHjgD4l4eEsIfXgaCH04OAh9eEJjfKQPiHjgD6l4eEsIfXgiCH04OAh9eEKEfKQPqHh4Kgh9ODgIfXhCpXxC+Md4AQAAODgA53wAAAA5UEDnfGQXaHigF4l4eEsIfXgaCH04OAh9eEJjfGQXiHigF6l4eEsIfXgiCH04OAh9eEKEfGQXqHh4Kgh9ODgIfXhCpXyC8Md4AQAAODgA53wAAAA5UEDnfOQmaHggJ4l4eEsIfXgaCH04OAh9eEJjfOQmiHggJ6l4eEsIfXgiCH04OAh9eEKEfOQmqHh4Kgh9ODgIfXhCpXzC6Md4AQAAODgA53wAAAA5UEDnfORFaHggRol4eEsIfXgaCH04OAh9eEJjfORFiHggRql4eEsIfXgiCH04OAh9eEKEfORFqHh4Kgh9ODgIfXhCpXwC4cd4AQAAODgA53wAAAA5UEDnfOSDaHgghIl4eEsIfXgaCH04OAh9eEJjfOSDiHgghKl4eEsIfXgiCH04OAh9eEKEfOSDqHh4Kgh9ODgIfXhCpXxC2cd4AQAAODgA53wAAAA5UEDnfMYHaHgiAIl4eEsIfXgaCH04OAh9eEJjfMYHiHgiAKl4eEsIfXgiCH04OAh9eEKEfMYHqHh4Kgh9ODgIfXhCpXwQAAA4KAV/fBgAADgoBZ98QAEAOCgFf3xIAQA4KAWffAAAADgwAB/4OAAf+AAAADgQAR/4GAEf+HiruH4C4cN6MAF/+AEAQDsAACMo"
 beq %cr0, 21f
-23:
+22:
 .base64 "MAF/6MLoZHgAACQo"
-beq %cr0, 24f
+beq %cr0, 23f
 .base64 "CAAgOw=="
-b 25f
-24:
+b 24f
+23:
 .base64 "eBt5fA=="
-25:
+24:
 .base64 "KAE/+zABf+hQGHl8MAF/+IABfzk="
-26:
+25:
 .base64 "UAB/6FgAn+hgAH/4aACf+HjTTH8BAAA4OACFfQAAJSg="
-beq %cr0, 27f
-b 28f
-27:
-29:
-.base64 "YAAAOCgEf3xoAAA4KASffOAPZXgAAMA4UDClfIcAwDg4MKV8pA9jeOAPhnh4M2N8pA+EeHgqhHxgAAA4KAV/fGgAADgoBZ98QviMeQEAADg4AIV9AAAlKA=="
-beq %cr0, 29b
+beq %cr0, 26f
+b 27f
+26:
 28:
+.base64 "YAAAOCgEf3xoAAA4KASffOAPZXgAAMA4UDClfIcAwDg4MKV8pA9jeOAPhnh4M2N8pA+EeHgqhHxgAAA4KAV/fGgAADgoBZ98QviMeQEAADg4AIV9AAAlKA=="
+beq %cr0, 28b
+27:
 .base64 "EAF/6GAAn+h4ImN8EAF/+BgBf+hoAJ/oeCJjfBgBf/gAAHjoEAGf6HgiY3wAAGv4CAB46BgBn+h4ImN8CABr+BAAazkQABg7AQBaO///OTsAADko"
-bne %cr0, 26b
+bne %cr0, 25b
 .base64 "eOujf3jjhH+AAb84KAHf6A=="
 bl {vg_aes_encrypt_blocks}
 .base64 "gAF/OSgBP+s="
-210:
+29:
 .base64 "MAB/6AAAi+h4ImN8MAB/+DgAf+gIAIvoeCJjfDgAf/gQAGs5//85OwAAOSg="
-bne %cr0, 210b
+bne %cr0, 29b
 .base64 "MAF/6AAAIyg="
-bne %cr0, 23b
-b 22f
+bne %cr0, 22b
 21:
-22:
 .base64 "DwAAODgA2X4AADko"
-beq %cr0, 211f
+beq %cr0, 210f
 .base64 "EAF/6PAAneh4ImN8EAF/+BgBf+j4AJ3oeCJjfBgBf/gAAAA4gAEf+IgBH/iAAZ84eMMDf3jLJX8="
-213:
+211:
 .base64 "AAADiAAABJgBAGM4AQCEOP//pTgAACUo"
-bne %cr0, 213b
+bne %cr0, 211b
 .base64 "gAAAOAAABJiAAX/oEAGf6HgiY3yAAX/4iAF/6BgBn+h4ImN8iAF/+Hjro39444R/gAG/OAEAwDg="
 bl {vg_aes_encrypt_blocks}
 .base64 "MAB/6IABn+h4ImN8MAB/+DgAf+iIAZ/oeCJjfDgAf/g="
-b 212f
-211:
-212:
+210:
 .base64 "AuHjegAAIyg="
-beq %cr0, 214f
+beq %cr0, 212f
 .base64 "eNt4fwLh+XoBAEA7"
-216:
+213:
 .base64 "UAB/6FgAn+hgAH/4aACf+HjTTH8BAAA4OACFfQAAJSg="
-beq %cr0, 217f
-b 218f
-217:
-219:
+beq %cr0, 214f
+b 215f
+214:
+216:
 .base64 "YAAAOCgEf3xoAAA4KASffOAPZXgAAMA4UDClfIcAwDg4MKV8pA9jeOAPhnh4M2N8pA+EeHgqhHxgAAA4KAV/fGgAADgoBZ98QviMeQEAADg4AIV9AAAlKA=="
-beq %cr0, 219b
-218:
+beq %cr0, 216b
+215:
 .base64 "EAB/6GAAn+h4ImN8EAB/+BgAf+hoAJ/oeCJjfBgAf/ggAH/oAACY6HgiY3wgAH/4KAB/6AgAmOh4ImN8KAB/+AAAeOgQAJ/oeCJjfAAAePgIAHjoGACf6HgiY3wIAHj4EAAYOwEAWjv//zk7AAA5KA=="
-bne %cr0, 216b
+bne %cr0, 213b
 .base64 "eOujf3jjhH9422V/AuHmeg=="
 bl {vg_aes_encrypt_blocks}
 .base64 "QAF/6EgBn+gQAH/4GACf+HjbeH8C4fl6AQBAOw=="
-220:
+217:
 .base64 "UAB/6FgAn+hgAH/4aACf+HjTTH8BAAA4OACFfQAAJSg="
-beq %cr0, 221f
-b 222f
-221:
-223:
+beq %cr0, 218f
+b 219f
+218:
+220:
 .base64 "YAAAOCgEf3xoAAA4KASffOAPZXgAAMA4UDClfIcAwDg4MKV8pA9jeOAPhnh4M2N8pA+EeHgqhHxgAAA4KAV/fGgAADgoBZ98QviMeQEAADg4AIV9AAAlKA=="
-beq %cr0, 223b
-222:
+beq %cr0, 220b
+219:
 .base64 "EAB/6GAAn+h4ImN8EAB/+BgAf+hoAJ/oeCJjfBgAf/gAAHjoEACf6HgiY3wAAHj4CAB46BgAn+h4ImN8CAB4+BAAGDsBAFo7//85OwAAOSg="
-bne %cr0, 220b
-b 215f
-214:
-215:
+bne %cr0, 217b
+212:
 .base64 "DwAAODgA+X5QuBl/FNoYfwAAOSg="
-beq %cr0, 224f
+beq %cr0, 221f
 .base64 "EAB/6PAAneh4ImN8EAB/+BgAf+j4AJ3oeCJjfBgAf/gQAH/oGACf6HAAf/h4AJ/4eOujf3jjhH9wAL84AQDAOA=="
 bl {vg_aes_encrypt_blocks}
 .base64 "AAAAOAABH/gIAR/4AAGfOHjDA394yyV/"
-226:
+222:
 .base64 "AAADiAAABJgBAGM4AQCEOP//pTgAACUo"
-bne %cr0, 226b
+bne %cr0, 222b
 .base64 "gAAAOAAABJggAH/oAAGf6HgiY3wgAH/4KAB/6AgBn+h4ImN8KAB/+HAAfzh4wwR/eMslfw=="
-227:
+223:
 .base64 "AAAEiAAAw4h4MgB8AAAEmAEAYzgBAIQ4//+lOAAAJSg="
-bne %cr0, 227b
-b 225f
-224:
-225:
+bne %cr0, 223b
+221:
 .base64 "IAB/6CgAn+hwAH/4eACf+HAAf+gQAJ/oeCJjfHAAf/h4AH/oGACf6HgiY3x4AH/4cAB/6EAAn+h4ImN8cAB/+HgAf+hIAJ/oeCJjfHgAf/h466N/eOOEf3AAvzgBAMA4"
 bl {vg_aes_encrypt_blocks}
 .base64 "cAB/6HgAn+gAAH/4CACf+AAAf+gwAJ/oeCJjfAAAf/gIAH/oOACf6HgiY3wIAH/4ePvjf3ijhH54m2V+"
-228:
+224:
 .base64 "AAADiAAABJgBAGM4AQCEOP//pTgAACUo"
-bne %cr0, 228b
+bne %cr0, 224b
 .base64 "ePvsf/AADOimAwh8gABM6ogAbOqQAIzqmACs6qAAzOqoAOzqsAAM67gALOvAAEzryABs69AAjOvYAKzr4ADM6+gA7OuAAiE4AAAAOIH9IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz40AAM+NgADPiAAiE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcSccxIgAIBO""#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
     )
@@ -185,114 +177,104 @@ bne %cr0, 20b
 bl {vg_aes_encrypt_blocks}
 .base64 "cAAAOCgEf3x4AAA4KASffORFZXggRoh4eEOlfHgapXwgAd/oAQAAODgAx3wAAAA5UEDnfKQPaHjgD4l4eEsIfXgaCH04OAh9eEJjfKQPiHjgD6l4eEsIfXgiCH04OAh9eEKEfKQPqHh4Kgh9ODgIfXhCpXxC+Md4AQAAODgA53wAAAA5UEDnfGQXaHigF4l4eEsIfXgaCH04OAh9eEJjfGQXiHigF6l4eEsIfXgiCH04OAh9eEKEfGQXqHh4Kgh9ODgIfXhCpXyC8Md4AQAAODgA53wAAAA5UEDnfOQmaHggJ4l4eEsIfXgaCH04OAh9eEJjfOQmiHggJ6l4eEsIfXgiCH04OAh9eEKEfOQmqHh4Kgh9ODgIfXhCpXzC6Md4AQAAODgA53wAAAA5UEDnfORFaHggRol4eEsIfXgaCH04OAh9eEJjfORFiHggRql4eEsIfXgiCH04OAh9eEKEfORFqHh4Kgh9ODgIfXhCpXwC4cd4AQAAODgA53wAAAA5UEDnfOSDaHgghIl4eEsIfXgaCH04OAh9eEJjfOSDiHgghKl4eEsIfXgiCH04OAh9eEKEfOSDqHh4Kgh9ODgIfXhCpXxC2cd4AQAAODgA53wAAAA5UEDnfMYHaHgiAIl4eEsIfXgaCH04OAh9eEJjfMYHiHgiAKl4eEsIfXgiCH04OAh9eEKEfMYHqHh4Kgh9ODgIfXhCpXwQAAA4KAV/fBgAADgoBZ98QAEAOCgFf3xIAQA4KAWffAAAADgwAB/4OAAf+AAAADgQAR/4GAEf+HiruH4C4cN6MAF/+AEAQDsAACMo"
 beq %cr0, 21f
-23:
+22:
 .base64 "MAF/6MLoZHgAACQo"
-beq %cr0, 24f
+beq %cr0, 23f
 .base64 "CAAgOw=="
-b 25f
-24:
+b 24f
+23:
 .base64 "eBt5fA=="
-25:
+24:
 .base64 "KAE/+zABf+hQGHl8MAF/+IABfzk="
-26:
+25:
 .base64 "UAB/6FgAn+hgAH/4aACf+HjTTH8BAAA4OACFfQAAJSg="
-beq %cr0, 27f
-b 28f
-27:
-29:
-.base64 "YAAAOCgEf3xoAAA4KASffOAPZXgAAMA4UDClfIcAwDg4MKV8pA9jeOAPhnh4M2N8pA+EeHgqhHxgAAA4KAV/fGgAADgoBZ98QviMeQEAADg4AIV9AAAlKA=="
-beq %cr0, 29b
+beq %cr0, 26f
+b 27f
+26:
 28:
+.base64 "YAAAOCgEf3xoAAA4KASffOAPZXgAAMA4UDClfIcAwDg4MKV8pA9jeOAPhnh4M2N8pA+EeHgqhHxgAAA4KAV/fGgAADgoBZ98QviMeQEAADg4AIV9AAAlKA=="
+beq %cr0, 28b
+27:
 .base64 "EAF/6GAAn+h4ImN8EAF/+BgBf+hoAJ/oeCJjfBgBf/gAAHjoEAGf6HgiY3wAAGv4CAB46BgBn+h4ImN8CABr+BAAazkQABg7AQBaO///OTsAADko"
-bne %cr0, 26b
+bne %cr0, 25b
 .base64 "eOujf3jjhH+AAb84KAHf6A=="
 bl {vg_aes_encrypt_blocks}
 .base64 "gAF/OSgBP+s="
-210:
+29:
 .base64 "MAB/6AAAi+h4ImN8MAB/+DgAf+gIAIvoeCJjfDgAf/gQAGs5//85OwAAOSg="
-bne %cr0, 210b
+bne %cr0, 29b
 .base64 "MAF/6AAAIyg="
-bne %cr0, 23b
-b 22f
+bne %cr0, 22b
 21:
-22:
 .base64 "DwAAODgA2X4AADko"
-beq %cr0, 211f
+beq %cr0, 210f
 .base64 "EAF/6PAAneh4ImN8EAF/+BgBf+j4AJ3oeCJjfBgBf/gAAAA4gAEf+IgBH/iAAZ84eMMDf3jLJX8="
-213:
+211:
 .base64 "AAADiAAABJgBAGM4AQCEOP//pTgAACUo"
-bne %cr0, 213b
+bne %cr0, 211b
 .base64 "gAAAOAAABJiAAX/oEAGf6HgiY3yAAX/4iAF/6BgBn+h4ImN8iAF/+Hjro39444R/gAG/OAEAwDg="
 bl {vg_aes_encrypt_blocks}
 .base64 "MAB/6IABn+h4ImN8MAB/+DgAf+iIAZ/oeCJjfDgAf/g="
-b 212f
-211:
-212:
+210:
 .base64 "AuHjegAAIyg="
-beq %cr0, 214f
+beq %cr0, 212f
 .base64 "eNt4fwLh+XoBAEA7"
-216:
+213:
 .base64 "UAB/6FgAn+hgAH/4aACf+HjTTH8BAAA4OACFfQAAJSg="
-beq %cr0, 217f
-b 218f
-217:
-219:
+beq %cr0, 214f
+b 215f
+214:
+216:
 .base64 "YAAAOCgEf3xoAAA4KASffOAPZXgAAMA4UDClfIcAwDg4MKV8pA9jeOAPhnh4M2N8pA+EeHgqhHxgAAA4KAV/fGgAADgoBZ98QviMeQEAADg4AIV9AAAlKA=="
-beq %cr0, 219b
-218:
+beq %cr0, 216b
+215:
 .base64 "EAB/6GAAn+h4ImN8EAB/+BgAf+hoAJ/oeCJjfBgAf/gAAHjoEACf6HgiY3wAAHj4CAB46BgAn+h4ImN8CAB4+BAAGDsBAFo7//85OwAAOSg="
-bne %cr0, 216b
+bne %cr0, 213b
 .base64 "eOujf3jjhH9422V/AuHmeg=="
 bl {vg_aes_decrypt_blocks}
 .base64 "QAF/6EgBn+gQAH/4GACf+HjbeH8C4fl6AQBAOw=="
-220:
+217:
 .base64 "UAB/6FgAn+hgAH/4aACf+HjTTH8BAAA4OACFfQAAJSg="
-beq %cr0, 221f
-b 222f
-221:
-223:
+beq %cr0, 218f
+b 219f
+218:
+220:
 .base64 "YAAAOCgEf3xoAAA4KASffOAPZXgAAMA4UDClfIcAwDg4MKV8pA9jeOAPhnh4M2N8pA+EeHgqhHxgAAA4KAV/fGgAADgoBZ98QviMeQEAADg4AIV9AAAlKA=="
-beq %cr0, 223b
-222:
+beq %cr0, 220b
+219:
 .base64 "EAB/6GAAn+h4ImN8EAB/+BgAf+hoAJ/oeCJjfBgAf/gAAHjoEACf6HgiY3wAAHj4CAB46BgAn+h4ImN8CAB4+CAAf+gAAJjoeCJjfCAAf/goAH/oCACY6HgiY3woAH/4EAAYOwEAWjv//zk7AAA5KA=="
-bne %cr0, 220b
-b 215f
-214:
-215:
+bne %cr0, 217b
+212:
 .base64 "DwAAODgA+X5QuBl/FNoYfwAAOSg="
-beq %cr0, 224f
+beq %cr0, 221f
 .base64 "EAB/6PAAneh4ImN8EAB/+BgAf+j4AJ3oeCJjfBgAf/gQAH/oGACf6HAAf/h4AJ/4eOujf3jjhH9wAL84AQDAOA=="
 bl {vg_aes_encrypt_blocks}
 .base64 "cAB/OHjDBH94yyV/"
-226:
+222:
 .base64 "AAAEiAAAw4h4MgB8AAAEmAEAYzgBAIQ4//+lOAAAJSg="
-bne %cr0, 226b
+bne %cr0, 222b
 .base64 "AAAAOAABH/gIAR/4AAGfOHjDA394yyV/"
-227:
+223:
 .base64 "AAADiAAABJgBAGM4AQCEOP//pTgAACUo"
-bne %cr0, 227b
+bne %cr0, 223b
 .base64 "gAAAOAAABJggAH/oAAGf6HgiY3wgAH/4KAB/6AgBn+h4ImN8KAB/+A=="
-b 225f
-224:
-225:
+221:
 .base64 "IAB/6CgAn+hwAH/4eACf+HAAf+gQAJ/oeCJjfHAAf/h4AH/oGACf6HgiY3x4AH/4cAB/6EAAn+h4ImN8cAB/+HgAf+hIAJ/oeCJjfHgAf/h466N/eOOEf3AAvzgBAMA4"
 bl {vg_aes_encrypt_blocks}
 .base64 "cAB/6HgAn+gAAX/4CAGf+AABf+gwAJ/oeCJjfAABf/gIAX/oOACf6HgiY3wIAX/4AAAAOAAAH/gIAB/4eKODfnj75H94m2V+"
-228:
+224:
 .base64 "AAADiAAABJgBAGM4AQCEOP//pTgAACUo"
-bne %cr0, 228b
+bne %cr0, 224b
 .base64 "AAAAOFABH/hYAR/4AAF/OFABnzh4m2V+"
-229:
+225:
 .base64 "AAADiAAABJgBAGM4AQCEOP//pTgAACUo"
-bne %cr0, 229b
+bne %cr0, 225b
 .base64 "AAB/6FABn+h4ImN8CACf6FgBv+h4KoR8eCNjfAAAgDhQIIN8eCNjfOAPY3gBAIA4UCBjfHjbeH94u/l+AACAOFAg43wAADko"
-beq %cr0, 230f
-232:
+beq %cr0, 226f
+227:
 .base64 "AACYiDg4hHwAAJiYAQAYO///OTsAADko"
-bne %cr0, 232b
-b 231f
-230:
-231:
+bne %cr0, 227b
+226:
 .base64 "ePvsf/AADOimAwh8gABM6ogAbOqQAIzqmACs6qAAzOqoAOzqsAAM67gALOvAAEzryABs69AAjOvYAKzr4ADM6+gA7OuAAiE4AAAAOIH9IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz40AAM+NgADPiAAiE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHEnHMSIACATg==""#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
         vg_aes_decrypt_blocks = sym super::aes::vg_aes_decrypt_blocks::vg_aes_decrypt_blocks,

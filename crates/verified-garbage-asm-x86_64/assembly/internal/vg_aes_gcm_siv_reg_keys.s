@@ -62,19 +62,15 @@ vg_aes_gcm_siv_reg_keys:
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
 	cmp rsi, 12
-	je 23f
+	je 22f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
 	aesenc xmm1, xmm8
-	jmp 24f
-23:
-24:
-	jmp 22f
-21:
 22:
+21:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	aesenclast xmm1, xmm8
@@ -114,9 +110,9 @@ vg_aes_gcm_siv_reg_keys:
 	movdqa xmm12, xmm11
 	paddd xmm12, xmm12
 	cmp rsi, 24
-	je 25f
+	je 23f
 	cmp rsi, 32
-	je 27f
+	je 25f
 	movdqa xmm13, xmm5
 	pxor xmm13, xmm6
 	pxor xmm13, xmm8
@@ -238,8 +234,8 @@ vg_aes_gcm_siv_reg_keys:
 	pxor xmm1, xmm4
 	pxor xmm1, xmm3
 	movdqu XMMWORD PTR [rdx+160], xmm1
-	jmp 28f
-27:
+	jmp 26f
+25:
 	movabs rax, 868928702305472013
 	movq xmm0, rax
 	punpcklqdq xmm0, xmm0
@@ -385,9 +381,9 @@ vg_aes_gcm_siv_reg_keys:
 	pxor xmm1, xmm4
 	pxor xmm1, xmm3
 	movdqu XMMWORD PTR [rdx+224], xmm1
-28:
-	jmp 26f
-25:
+26:
+	jmp 24f
+23:
 	movabs rax, 290207319600858629
 	movq xmm0, rax
 	punpcklqdq xmm0, xmm0
@@ -526,6 +522,6 @@ vg_aes_gcm_siv_reg_keys:
 	pxor xmm1, xmm4
 	pxor xmm1, xmm3
 	movdqu XMMWORD PTR [rdx+192], xmm1
-26:
+24:
 	ret
 	.p2align 6

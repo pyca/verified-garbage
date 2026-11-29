@@ -138,17 +138,15 @@ vg_cmac_triple_des_absorb:
 	or %r12, %r6, %r6
 	cmpldi %cr0, %r12, 0
 	beq %cr0, 24f
-26:
+25:
 	lbz %r0, 0(%r10)
 	stb %r0, 0(%r11)
 	addi %r10, %r10, 1
 	addi %r11, %r11, 1
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 26b
-	b 25f
+	bne %cr0, 25b
 24:
-25:
 	b 23f
 22:
 	addi %r11, %r3, 408
@@ -156,18 +154,16 @@ vg_cmac_triple_des_absorb:
 	or %r10, %r29, %r29
 	or %r12, %r9, %r9
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 27f
-29:
+	beq %cr0, 26f
+27:
 	lbz %r0, 0(%r10)
 	stb %r0, 0(%r11)
 	addi %r10, %r10, 1
 	addi %r11, %r11, 1
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 29b
-	b 28f
-27:
-28:
+	bne %cr0, 27b
+26:
 	or %r29, %r10, %r10
 	subf %r30, %r9, %r6
 	addi %r30, %r30, -1
@@ -182,8 +178,8 @@ vg_cmac_triple_des_absorb:
 	addi %r4, %r5, 512
 	bl {vg_triple_des_encrypt_block}
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 210f
-212:
+	beq %cr0, 28f
+29:
 	ld %r7, 512(%r5)
 	ld %r9, 0(%r29)
 	xor %r7, %r7, %r9
@@ -192,28 +188,24 @@ vg_cmac_triple_des_absorb:
 	addi %r30, %r30, -1
 	bl {vg_triple_des_encrypt_block}
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 212b
-	b 211f
-210:
-211:
+	bne %cr0, 29b
+28:
 	ld %r7, 512(%r5)
 	std %r7, 400(%r3)
 	addi %r11, %r3, 408
 	or %r10, %r29, %r29
 	or %r12, %r31, %r31
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 213f
-215:
+	beq %cr0, 210f
+211:
 	lbz %r0, 0(%r10)
 	stb %r0, 0(%r11)
 	addi %r10, %r10, 1
 	addi %r11, %r11, 1
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 215b
-	b 214f
-213:
-214:
+	bne %cr0, 211b
+210:
 23:
 	ld %r0, 528(%r5)
 	ld %r29, 536(%r5)
@@ -310,17 +302,15 @@ vg_cmac_triple_des_finish:
 	or %r12, %r8, %r8
 	cmpldi %cr0, %r12, 0
 	beq %cr0, 24f
-26:
+25:
 	lbz %r0, 0(%r10)
 	stb %r0, 0(%r11)
 	addi %r10, %r10, 1
 	addi %r11, %r11, 1
 	addi %r12, %r12, -1
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 26b
-	b 25f
+	bne %cr0, 25b
 24:
-25:
 	li %r9, 128
 	stb %r9, 0(%r11)
 	ld %r7, 520(%r5)

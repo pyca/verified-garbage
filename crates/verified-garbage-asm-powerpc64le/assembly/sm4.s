@@ -127,19 +127,19 @@ vg_sm4_ecb_encrypt:
 	or %r8, %r7, %r7
 	cmpldi %cr0, %r5, 0
 	beq %cr0, 20f
-22:
+21:
 	rldicl %r9, %r5, 60, 4
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 23f
+	bne %cr0, 22f
 	or %r12, %r5, %r5
-	b 24f
-23:
+	b 23f
+22:
 	li %r12, 16
-24:
+23:
 	or %r6, %r31, %r31
 	addi %r10, %r8, 768
 	or %r3, %r12, %r12
-25:
+24:
 	ld %r9, 0(%r6)
 	std %r9, 0(%r10)
 	ld %r9, 8(%r6)
@@ -148,23 +148,23 @@ vg_sm4_ecb_encrypt:
 	addi %r10, %r10, 16
 	addi %r3, %r3, -1
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 25b
+	bne %cr0, 24b
 	or %r3, %r7, %r7
 	li %r4, 402
 	bl {vg_sm4_crypt_prepared}
 	or %r8, %r7, %r7
 	rldicl %r9, %r5, 60, 4
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 26f
+	bne %cr0, 25f
 	or %r12, %r5, %r5
-	b 27f
-26:
+	b 26f
+25:
 	li %r12, 16
-27:
+26:
 	addi %r6, %r8, 768
 	or %r10, %r31, %r31
 	or %r3, %r12, %r12
-28:
+27:
 	ld %r9, 0(%r6)
 	std %r9, 0(%r10)
 	ld %r9, 8(%r6)
@@ -173,14 +173,12 @@ vg_sm4_ecb_encrypt:
 	addi %r10, %r10, 16
 	addi %r3, %r3, -1
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 28b
+	bne %cr0, 27b
 	subf %r5, %r12, %r5
 	addi %r31, %r31, 256
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r30, 3216(%r7)
 	ld %r0, 3232(%r7)
 	mtlr %r0
@@ -305,19 +303,19 @@ vg_sm4_ecb_decrypt:
 	or %r8, %r7, %r7
 	cmpldi %cr0, %r5, 0
 	beq %cr0, 20f
-22:
+21:
 	rldicl %r9, %r5, 60, 4
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 23f
+	bne %cr0, 22f
 	or %r12, %r5, %r5
-	b 24f
-23:
+	b 23f
+22:
 	li %r12, 16
-24:
+23:
 	or %r6, %r31, %r31
 	addi %r10, %r8, 768
 	or %r3, %r12, %r12
-25:
+24:
 	ld %r9, 0(%r6)
 	std %r9, 0(%r10)
 	ld %r9, 8(%r6)
@@ -326,23 +324,23 @@ vg_sm4_ecb_decrypt:
 	addi %r10, %r10, 16
 	addi %r3, %r3, -1
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 25b
+	bne %cr0, 24b
 	or %r3, %r7, %r7
 	li %r4, 402
 	bl {vg_sm4_crypt_prepared}
 	or %r8, %r7, %r7
 	rldicl %r9, %r5, 60, 4
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 26f
+	bne %cr0, 25f
 	or %r12, %r5, %r5
-	b 27f
-26:
+	b 26f
+25:
 	li %r12, 16
-27:
+26:
 	addi %r6, %r8, 768
 	or %r10, %r31, %r31
 	or %r3, %r12, %r12
-28:
+27:
 	ld %r9, 0(%r6)
 	std %r9, 0(%r10)
 	ld %r9, 8(%r6)
@@ -351,14 +349,12 @@ vg_sm4_ecb_decrypt:
 	addi %r10, %r10, 16
 	addi %r3, %r3, -1
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 28b
+	bne %cr0, 27b
 	subf %r5, %r12, %r5
 	addi %r31, %r31, 256
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r30, 3216(%r7)
 	ld %r0, 3232(%r7)
 	mtlr %r0

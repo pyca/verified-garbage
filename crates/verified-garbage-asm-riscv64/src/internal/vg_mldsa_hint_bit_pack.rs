@@ -24,9 +24,7 @@ bnez a6, 20b
 .base64 "g2cFAA=="
 beqz a5, 23f
 .base64 "s4dmACOAdwAFAw=="
-j 24f
 23:
-24:
 .base64 "EQWFA5OHA/A="
 bnez a5, 22b
 .base64 "I4BoAIUIfRg="

@@ -25,16 +25,14 @@ vg_cmac_aes_finalize_ssse3:
 	mov ecx, DWORD PTR [esp+20]
 	test ecx, ecx
 	je 22f
-24:
+23:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [edi], al
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	mov eax, 128
 	mov BYTE PTR [edi], al
 	mov edx, DWORD PTR [esp+4]

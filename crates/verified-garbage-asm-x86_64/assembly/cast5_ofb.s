@@ -24,17 +24,15 @@ vg_cast5_ofb:
 	mov QWORD PTR [r9+16], rbp
 	test r13, r13
 	je 20f
-22:
+21:
 	call {vg_cast5_mode_encrypt}
 	mov rax, QWORD PTR [r12]
 	xor rax, QWORD PTR [r9+16]
 	mov QWORD PTR [r12], rax
 	add r12, 8
 	sub r13, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+16]
 	mov QWORD PTR [rax], rbp
@@ -115,20 +113,20 @@ vg_cast5_ofb_final:
 	mov QWORD PTR [r9+16], rbp
 	test r13, r13
 	je 20f
-22:
+21:
 	call {vg_cast5_mode_encrypt}
 	cmp r13, 8
-	jb 23f
+	jb 22f
 	mov rax, QWORD PTR [r12]
 	xor rax, QWORD PTR [r9+16]
 	mov QWORD PTR [r12], rax
 	add r12, 8
 	sub r13, 8
-	jmp 24f
-23:
+	jmp 23f
+22:
 	mov rax, r9
 	add rax, 16
-25:
+24:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r12]
 	xor rcx, r10
@@ -136,12 +134,10 @@ vg_cast5_ofb_final:
 	add rax, 1
 	add r12, 1
 	sub r13, 1
-	jne 25b
-24:
-	jne 22b
-	jmp 21f
+	jne 24b
+23:
+	jne 21b
 20:
-21:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+16]
 	mov QWORD PTR [rax], rbp

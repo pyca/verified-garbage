@@ -13,14 +13,12 @@ pub(crate) unsafe extern "C" fn vg_aes_cfb128_encrypt_core() {
     core::arch::naked_asm!(
         r#".base64 "pgIIfEAICPgQCMj5GAjo+SAICPooCCj6MAhI+jgIaPp4G258eCOPfHgrsHx4M9F8eDvyfHhDE30AADIo"
 beq %cr0, 20f
-22:
+21:
 .base64 "eHPDfXh75H14gwV+AQDAOHibZ34="
 bl {vg_aes_encrypt_blocks}
 .base64 "AAAx6QAAUOl4Uil9AAAx+QgAMekIAFDpeFIpfQgAMfkAADHpAAAw+QgAMekIADD5EAAxOv//UjoAADIo"
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "QAgT6BAI0+kYCPPpIAgT6igIM+owCFPqOAhz6qYDCHwgAIBO""#,
         vg_aes_encrypt_blocks = sym crate::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
     )

@@ -36,7 +36,7 @@ vg_hmac_sha512_init_any_scratch:
 	addi %r10, %r24, 0
 	cmpldi %cr0, %r10, 0
 	beq %cr0, 22f
-24:
+23:
 	lbz %r8, 0(%r9)
 	xor %r8, %r8, %r12
 	add %r11, %r22, %r25
@@ -45,24 +45,20 @@ vg_hmac_sha512_init_any_scratch:
 	addi %r25, %r25, 1
 	addi %r10, %r10, -1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 24b
-	b 23f
+	bne %cr0, 23b
 22:
-23:
 	li %r10, 128
 	subf %r10, %r25, %r10
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 25f
-27:
+	beq %cr0, 24f
+25:
 	add %r11, %r22, %r25
 	stb %r12, 64(%r11)
 	addi %r25, %r25, 1
 	addi %r10, %r10, -1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 27b
-	b 26f
-25:
-26:
+	bne %cr0, 25b
+24:
 	addi %r3, %r20, 0
 	li %r4, 0
 	addi %r5, %r22, 64
@@ -74,8 +70,8 @@ vg_hmac_sha512_init_any_scratch:
 	addi %r9, %r23, 0
 	addi %r10, %r24, 0
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 28f
-210:
+	beq %cr0, 26f
+27:
 	lbz %r8, 0(%r9)
 	xor %r8, %r8, %r12
 	add %r11, %r20, %r25
@@ -84,24 +80,20 @@ vg_hmac_sha512_init_any_scratch:
 	addi %r25, %r25, 1
 	addi %r10, %r10, -1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 210b
-	b 29f
-28:
-29:
+	bne %cr0, 27b
+26:
 	li %r10, 128
 	subf %r10, %r25, %r10
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 211f
-213:
+	beq %cr0, 28f
+29:
 	add %r11, %r20, %r25
 	stb %r12, 64(%r11)
 	addi %r25, %r25, 1
 	addi %r10, %r10, -1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 213b
-	b 212f
-211:
-212:
+	bne %cr0, 29b
+28:
 	addi %r3, %r22, 0
 	li %r4, 0
 	addi %r5, %r20, 64

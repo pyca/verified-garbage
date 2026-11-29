@@ -17,22 +17,20 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_encrypt_precomputed() {
 jne 20b
 .base64 "uAAAAACIB4PHAYlcJCiJ+4u0JFwEAACLjCRgBAAAg/kA"
 je 21f
-23:
-.base64 "D7YGiAODwwGDxgGD6QGD+QA="
-jne 23b
-jmp 22f
-21:
 22:
+.base64 "D7YGiAODwwGDxgGD6QGD+QA="
+jne 22b
+21:
 .base64 "i4QkRAQAAIkEJIuEJFAEAACJRCQEi4QkdAQAAIlEJAiLhCR4BAAAiUQkDIuEJFQEAACJRCQQi4QkWAQAAIlEJBSJ4IPAMIlEJBiLhCRQBAAAiUQkHIuEJGwEAACJRCQgi4QkcAQAAIlEJCQ="
 call {vg_rsa_public_precomputed_checked}
 .base64 "i1wkKIPz/4nHId+LtCREBAAAi4wkUAQAAA=="
-24:
+23:
 .base64 "D7YWIdqIFoPGAYPpAQ=="
-jne 24b
+jne 23b
 .base64 "ieaDxjCLjCRQBAAAuAAAAAA="
-25:
+24:
 .base64 "iAaDxgGD6QE="
-jne 25b
+jne 24b
 .base64 "ifiNpCQwBAAAizwki3QkBItsJAhbW1tbww=="
 .p2align 6"#,
         vg_rsa_public_precomputed_checked = sym crate::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,

@@ -41,16 +41,14 @@ ldr r1, [sp, #1120]
 ldr lr, [sp, #1124]
 cmp lr, #0
 beq 21f
-23:
+22:
 ldrb r2, [r1, #0]
 strb r2, [r0, #0]
 add r0, r0, #1
 add r1, r1, #1
 subs lr, lr, #1
-bne 23b
-b 22f
+bne 22b
 21:
-22:
 add r12, sp, #0
 ldr r0, [sp, #1112]
 str r0, [r12, #0]
@@ -75,6 +73,17 @@ sub r2, r3, #1
 and r3, r0, r2
 ldr r0, [sp, #1056]
 ldr lr, [sp, #1068]
+23:
+ldrb r1, [r0, #0]
+and r1, r1, r2
+strb r1, [r0, #0]
+add r0, r0, #1
+subs lr, lr, #1
+bne 23b
+add r12, sp, #0
+add r0, r12, #32
+ldr lr, [sp, #1068]
+mov r2, #0
 24:
 ldrb r1, [r0, #0]
 and r1, r1, r2
@@ -82,17 +91,6 @@ strb r1, [r0, #0]
 add r0, r0, #1
 subs lr, lr, #1
 bne 24b
-add r12, sp, #0
-add r0, r12, #32
-ldr lr, [sp, #1068]
-mov r2, #0
-25:
-ldrb r1, [r0, #0]
-and r1, r1, r2
-strb r1, [r0, #0]
-add r0, r0, #1
-subs lr, lr, #1
-bne 25b
 mov r0, r3
 add sp, sp, #1056
 ldr r4, [sp, #16]

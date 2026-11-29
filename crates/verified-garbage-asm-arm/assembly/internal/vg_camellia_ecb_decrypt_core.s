@@ -479,18 +479,18 @@ vg_camellia_ecb_decrypt_core:
 	sub lr, r9, #128
 	cmp r2, #0
 	beq 23f
-25:
+24:
 	lsr r10, r2, #3
 	cmp r10, #0
-	bne 26f
+	bne 25f
 	mov r3, r2
-	b 27f
-26:
+	b 26f
+25:
 	mov r3, #8
-27:
+26:
 	mov r0, r1
 	add r12, r8, #2528
-28:
+27:
 	ldr r10, [r0, #0]
 	str r10, [r12, #0]
 	ldr r10, [r0, #4]
@@ -502,7 +502,7 @@ vg_camellia_ecb_decrypt_core:
 	add r0, r0, #16
 	add r12, r12, #16
 	subs r3, r3, #1
-	bne 28b
+	bne 27b
 	str r1, [r8, #2508]
 	str r2, [r8, #2512]
 	str lr, [r8, #2468]
@@ -512,15 +512,15 @@ vg_camellia_ecb_decrypt_core:
 	ldr lr, [r8, #2468]
 	lsr r10, r2, #3
 	cmp r10, #0
-	bne 29f
+	bne 28f
 	mov r3, r2
-	b 210f
-29:
+	b 29f
+28:
 	mov r3, #8
-210:
+29:
 	add r0, r8, #2528
 	mov r12, r1
-211:
+210:
 	ldr r10, [r0, #0]
 	str r10, [r12, #0]
 	ldr r10, [r0, #4]
@@ -532,21 +532,19 @@ vg_camellia_ecb_decrypt_core:
 	add r0, r0, #16
 	add r12, r12, #16
 	subs r3, r3, #1
-	bne 211b
+	bne 210b
 	lsr r10, r2, #3
 	cmp r10, #0
-	bne 212f
+	bne 211f
 	mov r3, r2
-	b 213f
-212:
+	b 212f
+211:
 	mov r3, #8
-213:
+212:
 	add r1, r1, #128
 	subs r2, r2, r3
-	bne 25b
-	b 24f
+	bne 24b
 23:
-24:
 	mov r12, r8
 	ldr r4, [r12, #2472]
 	ldr r5, [r12, #2476]

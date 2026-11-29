@@ -15,41 +15,37 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_to() {
 jb 20f
 .base64 "8w9vBvMPfwdBugAAAABJKfpJg+IPSYnISYPoIE050A=="
 jb 22f
-24:
-.base64 "80IPbwQW80IPb0wWEPNCD38EF/NCD39MFxBJg8IgTTnQ"
-jae 24b
-jmp 23f
-22:
 23:
+.base64 "80IPbwQW80IPb0wWEPNCD38EF/NCD39MFxBJg8IgTTnQ"
+jae 23b
+22:
 .base64 "8w9vRA7g8w9vTA7w8w9/RA/g8w9/TA/w"
 jmp 21f
 20:
 .base64 "SIP5EA=="
-jb 25f
+jb 24f
 .base64 "8w9vBvMPb0wO8PMPfwfzD39MD/A="
-jmp 26f
-25:
+jmp 25f
+24:
 .base64 "SIP5CA=="
-jb 27f
+jb 26f
 .base64 "SIsGTItEDvhIiQdMiUQP+A=="
-jmp 28f
-27:
-.base64 "SIP5BA=="
-jb 29f
-.base64 "iwZEi0QO/IkHRIlED/w="
-jmp 210f
-29:
-.base64 "QboAAAAASTnK"
-je 211f
-213:
-.base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
-jne 213b
-jmp 212f
-211:
-212:
-210:
-28:
+jmp 27f
 26:
+.base64 "SIP5BA=="
+jb 28f
+.base64 "iwZEi0QO/IkHRIlED/w="
+jmp 29f
+28:
+.base64 "QboAAAAASTnK"
+je 210f
+211:
+.base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
+jne 211b
+210:
+29:
+27:
+25:
 21:
 .base64 "SIn5SYs5SYtxCE2LQRA="
 call {vg_aes_xts_encrypt}

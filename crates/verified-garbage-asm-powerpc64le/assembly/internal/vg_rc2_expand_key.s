@@ -213,7 +213,7 @@ vg_rc2_expand_key:
 	subf %r0, %r0, %r8
 	cmpldi %cr0, %r0, 0
 	beq %cr0, 21f
-23:
+22:
 	add %r9, %r6, %r8
 	addi %r9, %r9, -1
 	lbz %r10, 0(%r9)
@@ -292,10 +292,8 @@ vg_rc2_expand_key:
 	li %r0, 128
 	subf %r0, %r0, %r8
 	cmpldi %cr0, %r0, 0
-	bne %cr0, 23b
-	b 22f
+	bne %cr0, 22b
 21:
-22:
 	addi %r14, %r5, 7
 	rldicl %r14, %r14, 61, 3
 	li %r8, 128
@@ -305,53 +303,53 @@ vg_rc2_expand_key:
 	li %r12, 255
 	addi %r10, %r9, -1
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 24f
-	b 25f
-24:
+	beq %cr0, 23f
+	b 24f
+23:
 	li %r12, 1
-25:
+24:
 	addi %r10, %r9, -2
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 26f
-	b 27f
-26:
+	beq %cr0, 25f
+	b 26f
+25:
 	li %r12, 3
-27:
+26:
 	addi %r10, %r9, -3
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 28f
-	b 29f
-28:
+	beq %cr0, 27f
+	b 28f
+27:
 	li %r12, 7
-29:
+28:
 	addi %r10, %r9, -4
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 210f
-	b 211f
-210:
+	beq %cr0, 29f
+	b 210f
+29:
 	li %r12, 15
-211:
+210:
 	addi %r10, %r9, -5
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 212f
-	b 213f
-212:
+	beq %cr0, 211f
+	b 212f
+211:
 	li %r12, 31
-213:
+212:
 	addi %r10, %r9, -6
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 214f
-	b 215f
-214:
+	beq %cr0, 213f
+	b 214f
+213:
 	li %r12, 63
-215:
+214:
 	addi %r10, %r9, -7
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 216f
-	b 217f
-216:
+	beq %cr0, 215f
+	b 216f
+215:
 	li %r12, 127
-217:
+216:
 	add %r9, %r6, %r8
 	lbz %r10, 0(%r9)
 	and %r10, %r10, %r12
@@ -421,8 +419,8 @@ vg_rc2_expand_key:
 	add %r9, %r6, %r8
 	stb %r11, 0(%r9)
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 218f
-220:
+	beq %cr0, 217f
+218:
 	addi %r8, %r8, -1
 	add %r9, %r6, %r8
 	lbz %r10, 1(%r9)
@@ -496,10 +494,8 @@ vg_rc2_expand_key:
 	add %r9, %r6, %r8
 	stb %r11, 0(%r9)
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 220b
-	b 219f
-218:
-219:
+	bne %cr0, 218b
+217:
 	ld %r14, 256(%r7)
 	ld %r15, 264(%r7)
 	blr

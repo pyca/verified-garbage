@@ -24,21 +24,17 @@ call {vg_keccak_squeeze}
 .base64 "A0cFAINHFQADSCUAk5jHA5PYSAO6mBPTRwCTE0gAHpOzg8hBk9PzAxMHBvB9k7Pz4wA="
 beqz t2, 21f
 .base64 "I6AVAZEFBQY="
-j 22f
 21:
-22:
 .base64 "swPDQZPT8wMTBwbwfZOz8+MA"
-beqz t2, 23f
+beqz t2, 22f
 .base64 "I6BlAJEFBQY="
-j 24f
-23:
-24:
+22:
 .base64 "DQX9Fg=="
 bnez a3, 20b
 .base64 "k1KGAA=="
-beqz t0, 25f
-j 26f
-25:
+beqz t0, 23f
+j 24f
+23:
 .base64 "gUIjsFwAI7RcACO4XAAjvFwAI7BcAiO0XAIjuFwCI7xcAiOwXAQjtFwEI7hcBCO8XAQjsFwGI7RcBiO4XAYjvFwGI7BcCCO0XAgjuFwII7xcCCOwXAojtFwKI7hcCiO8XAojsFwMZoWTBYAKAUbehhMHIAI="
 call {vg_keccak_absorb}
 .base64 "KoZmhZMFgAr9Rg=="
@@ -46,22 +42,18 @@ call {vg_keccak_pad}
 .base64 "ZoWTBYAKAUaThow0EweANA=="
 call {vg_keccak_squeeze}
 .base64 "E4WMNOKFAUaTBoARBW4TDh7Q"
-27:
+25:
 .base64 "A0cFAINHFQADSCUAk5jHA5PYSAO6mBPTRwCTE0gAHpOzg8hBk9PzAxMHBvB9k7Pz4wA="
-beqz t2, 28f
+beqz t2, 26f
 .base64 "I6AVAZEFBQY="
-j 29f
-28:
-29:
-.base64 "swPDQZPT8wMTBwbwfZOz8+MA"
-beqz t2, 210f
-.base64 "I6BlAJEFBQY="
-j 211f
-210:
-211:
-.base64 "DQX9Fg=="
-bnez a3, 27b
 26:
+.base64 "swPDQZPT8wMTBwbwfZOz8+MA"
+beqz t2, 27f
+.base64 "I6BlAJEFBQY="
+27:
+.base64 "DQX9Fg=="
+bnez a3, 25b
+24:
 .base64 "E1WGAIOwjGqDuwxpA7yMaYO8DGqCgA=="
 .option pop"#,
         vg_keccak_absorb = sym crate::ed448::vg_keccak_absorb::vg_keccak_absorb,

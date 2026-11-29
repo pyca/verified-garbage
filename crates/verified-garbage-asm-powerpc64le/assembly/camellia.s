@@ -2827,19 +2827,19 @@ vg_camellia_ecb_encrypt:
 	bne %cr0, 22b
 	cmpldi %cr0, %r6, 0
 	beq %cr0, 23f
-25:
+24:
 	rldicl %r22, %r6, 61, 3
 	cmpldi %cr0, %r22, 0
-	bne %cr0, 26f
+	bne %cr0, 25f
 	or %r12, %r6, %r6
-	b 27f
-26:
+	b 26f
+25:
 	li %r12, 8
-27:
+26:
 	or %r9, %r5, %r5
 	addi %r10, %r8, 3088
 	or %r11, %r12, %r12
-28:
+27:
 	ld %r22, 0(%r9)
 	std %r22, 0(%r10)
 	ld %r22, 8(%r9)
@@ -2848,7 +2848,7 @@ vg_camellia_ecb_encrypt:
 	addi %r10, %r10, 16
 	addi %r11, %r11, -1
 	cmpldi %cr0, %r11, 0
-	bne %cr0, 28b
+	bne %cr0, 27b
 	addi %r4, %r8, 768
 	ld %r14, 3096(%r8)
 	ld %r15, 3112(%r8)
@@ -3317,9 +3317,9 @@ vg_camellia_ecb_encrypt:
 	xor %r22, %r22, %r25
 	std %r22, 632(%r8)
 	addi %r4, %r4, 128
-29:
+28:
 	addi %r3, %r4, 384
-210:
+29:
 	ld %r22, 0(%r4)
 	xor %r14, %r14, %r22
 	ld %r22, 8(%r4)
@@ -4189,12 +4189,12 @@ vg_camellia_ecb_encrypt:
 	addi %r4, %r4, 128
 	subf %r22, %r3, %r4
 	cmpldi %cr0, %r22, 0
-	bne %cr0, 210b
+	bne %cr0, 29b
 	subf %r22, %r7, %r4
 	cmpldi %cr0, %r22, 0
-	bne %cr0, 211f
-	b 212f
-211:
+	bne %cr0, 210f
+	b 211f
+210:
 	ld %r14, 576(%r8)
 	ld %r15, 584(%r8)
 	ld %r16, 592(%r8)
@@ -4394,10 +4394,10 @@ vg_camellia_ecb_encrypt:
 	std %r20, 560(%r8)
 	std %r21, 568(%r8)
 	addi %r4, %r4, 128
-212:
+211:
 	subf %r22, %r7, %r4
 	cmpldi %cr0, %r22, 0
-	bne %cr0, 29b
+	bne %cr0, 28b
 	ld %r22, 64(%r4)
 	xor %r14, %r14, %r22
 	ld %r22, 72(%r4)
@@ -4842,16 +4842,16 @@ vg_camellia_ecb_encrypt:
 	std %r21, 3200(%r8)
 	rldicl %r22, %r6, 61, 3
 	cmpldi %cr0, %r22, 0
-	bne %cr0, 213f
+	bne %cr0, 212f
 	or %r12, %r6, %r6
-	b 214f
-213:
+	b 213f
+212:
 	li %r12, 8
-214:
+213:
 	addi %r9, %r8, 3088
 	or %r10, %r5, %r5
 	or %r11, %r12, %r12
-215:
+214:
 	ld %r22, 0(%r9)
 	std %r22, 0(%r10)
 	ld %r22, 8(%r9)
@@ -4860,14 +4860,12 @@ vg_camellia_ecb_encrypt:
 	addi %r10, %r10, 16
 	addi %r11, %r11, -1
 	cmpldi %cr0, %r11, 0
-	bne %cr0, 215b
+	bne %cr0, 214b
 	subf %r6, %r12, %r6
 	addi %r5, %r5, 128
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 25b
-	b 24f
+	bne %cr0, 24b
 23:
-24:
 	ld %r14, 2944(%r8)
 	ld %r15, 2952(%r8)
 	ld %r16, 2960(%r8)
@@ -6120,19 +6118,19 @@ vg_camellia_ecb_decrypt:
 	addi %r4, %r4, 64
 	cmpldi %cr0, %r6, 0
 	beq %cr0, 23f
-25:
+24:
 	rldicl %r22, %r6, 61, 3
 	cmpldi %cr0, %r22, 0
-	bne %cr0, 26f
+	bne %cr0, 25f
 	or %r12, %r6, %r6
-	b 27f
-26:
+	b 26f
+25:
 	li %r12, 8
-27:
+26:
 	or %r9, %r5, %r5
 	addi %r10, %r8, 3088
 	or %r11, %r12, %r12
-28:
+27:
 	ld %r22, 0(%r9)
 	std %r22, 0(%r10)
 	ld %r22, 8(%r9)
@@ -6141,7 +6139,7 @@ vg_camellia_ecb_decrypt:
 	addi %r10, %r10, 16
 	addi %r11, %r11, -1
 	cmpldi %cr0, %r11, 0
-	bne %cr0, 28b
+	bne %cr0, 27b
 	addi %r4, %r8, 768
 	ld %r14, 3096(%r8)
 	ld %r15, 3112(%r8)
@@ -6610,9 +6608,9 @@ vg_camellia_ecb_decrypt:
 	xor %r22, %r22, %r25
 	std %r22, 632(%r8)
 	addi %r4, %r4, 128
-29:
+28:
 	addi %r3, %r4, 384
-210:
+29:
 	ld %r22, 0(%r4)
 	xor %r14, %r14, %r22
 	ld %r22, 8(%r4)
@@ -7482,12 +7480,12 @@ vg_camellia_ecb_decrypt:
 	addi %r4, %r4, 128
 	subf %r22, %r3, %r4
 	cmpldi %cr0, %r22, 0
-	bne %cr0, 210b
+	bne %cr0, 29b
 	subf %r22, %r7, %r4
 	cmpldi %cr0, %r22, 0
-	bne %cr0, 211f
-	b 212f
-211:
+	bne %cr0, 210f
+	b 211f
+210:
 	ld %r14, 576(%r8)
 	ld %r15, 584(%r8)
 	ld %r16, 592(%r8)
@@ -7687,10 +7685,10 @@ vg_camellia_ecb_decrypt:
 	std %r20, 560(%r8)
 	std %r21, 568(%r8)
 	addi %r4, %r4, 128
-212:
+211:
 	subf %r22, %r7, %r4
 	cmpldi %cr0, %r22, 0
-	bne %cr0, 29b
+	bne %cr0, 28b
 	ld %r22, 64(%r4)
 	xor %r14, %r14, %r22
 	ld %r22, 72(%r4)
@@ -8135,16 +8133,16 @@ vg_camellia_ecb_decrypt:
 	std %r21, 3200(%r8)
 	rldicl %r22, %r6, 61, 3
 	cmpldi %cr0, %r22, 0
-	bne %cr0, 213f
+	bne %cr0, 212f
 	or %r12, %r6, %r6
-	b 214f
-213:
+	b 213f
+212:
 	li %r12, 8
-214:
+213:
 	addi %r9, %r8, 3088
 	or %r10, %r5, %r5
 	or %r11, %r12, %r12
-215:
+214:
 	ld %r22, 0(%r9)
 	std %r22, 0(%r10)
 	ld %r22, 8(%r9)
@@ -8153,14 +8151,12 @@ vg_camellia_ecb_decrypt:
 	addi %r10, %r10, 16
 	addi %r11, %r11, -1
 	cmpldi %cr0, %r11, 0
-	bne %cr0, 215b
+	bne %cr0, 214b
 	subf %r6, %r12, %r6
 	addi %r5, %r5, 128
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 25b
-	b 24f
+	bne %cr0, 24b
 23:
-24:
 	ld %r14, 2944(%r8)
 	ld %r15, 2952(%r8)
 	ld %r16, 2960(%r8)

@@ -24,12 +24,12 @@ vg_cmac_aes_update_aesni:
 	movdqu xmm13, XMMWORD PTR [rdi+192]
 	movdqu xmm14, XMMWORD PTR [rdi+208]
 	cmp rsi, 10
-	je 22f
+	je 21f
 	cmp rsi, 12
-	je 24f
+	je 23f
 	movdqu xmm15, XMMWORD PTR [rdi+224]
 	pxor xmm15, xmm1
-26:
+25:
 	movdqu xmm1, XMMWORD PTR [rcx]
 	pxor xmm0, xmm1
 	aesenc xmm0, xmm2
@@ -48,12 +48,12 @@ vg_cmac_aes_update_aesni:
 	aesenclast xmm0, xmm15
 	add rcx, 16
 	sub r8, 1
-	jne 26b
-	jmp 25f
-24:
+	jne 25b
+	jmp 24f
+23:
 	movdqu xmm15, XMMWORD PTR [rdi+192]
 	pxor xmm15, xmm1
-27:
+26:
 	movdqu xmm1, XMMWORD PTR [rcx]
 	pxor xmm0, xmm1
 	aesenc xmm0, xmm2
@@ -70,13 +70,13 @@ vg_cmac_aes_update_aesni:
 	aesenclast xmm0, xmm15
 	add rcx, 16
 	sub r8, 1
-	jne 27b
-25:
-	jmp 23f
-22:
+	jne 26b
+24:
+	jmp 22f
+21:
 	movdqu xmm15, XMMWORD PTR [rdi+160]
 	pxor xmm15, xmm1
-28:
+27:
 	movdqu xmm1, XMMWORD PTR [rcx]
 	pxor xmm0, xmm1
 	aesenc xmm0, xmm2
@@ -91,13 +91,11 @@ vg_cmac_aes_update_aesni:
 	aesenclast xmm0, xmm15
 	add rcx, 16
 	sub r8, 1
-	jne 28b
-23:
+	jne 27b
+22:
 	movdqu xmm1, XMMWORD PTR [rdi]
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [rdx], xmm0
-	jmp 21f
 20:
-21:
 	ret
 	.p2align 6

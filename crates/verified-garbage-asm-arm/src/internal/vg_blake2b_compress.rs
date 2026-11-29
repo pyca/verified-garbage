@@ -39,7 +39,7 @@ str r8, [r3, #184]
 str r8, [r3, #188]
 cmp r2, #0
 beq 20f
-22:
+21:
 ldr r4, [r0, #0]
 ldr r5, [r0, #4]
 str r4, [r3, #0]
@@ -5253,10 +5253,8 @@ str r5, [r3, #172]
 str r6, [r3, #176]
 add r1, r1, #128
 subs r2, r2, #1
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 ldr r4, [r3, #128]
 ldr r5, [r3, #132]
 ldr r6, [r3, #136]

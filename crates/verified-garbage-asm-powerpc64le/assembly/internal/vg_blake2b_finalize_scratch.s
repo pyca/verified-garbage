@@ -33,16 +33,14 @@ vg_blake2b_finalize_scratch:
 	subf %r11, %r30, %r11
 	cmpldi %cr0, %r11, 0
 	beq %cr0, 22f
-24:
+23:
 	add %r12, %r26, %r30
 	stb %r9, 64(%r12)
 	addi %r30, %r30, 1
 	addi %r11, %r11, -1
 	cmpldi %cr0, %r11, 0
-	bne %cr0, 24b
-	b 23f
+	bne %cr0, 23b
 22:
-23:
 	addi %r3, %r26, 0
 	addi %r4, %r26, 64
 	li %r5, 1

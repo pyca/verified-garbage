@@ -540,14 +540,12 @@ vg_ffdh_prime_check:
 	cmp rdx, 1025
 	jb 22f
 	mov eax, 256
-	jmp 23f
 22:
-23:
 	mov QWORD PTR [rdi+208], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+224], rax
 	xor r13d, r13d
-24:
+23:
 	mov rax, QWORD PTR [rdi+48]
 	add rax, 2
 	add rax, rax
@@ -617,7 +615,7 @@ vg_ffdh_prime_check:
 	mov r8, QWORD PTR [rdi+64]
 	xor ebp, ebp
 	xor r14d, r14d
-25:
+24:
 	mov rsi, QWORD PTR [r8+r14*8]
 	add rsi, rbp
 	sbb rcx, rcx
@@ -630,7 +628,7 @@ vg_ffdh_prime_check:
 	mov rbp, rdx
 	add r14, 1
 	cmp r14, r12
-	jne 25b
+	jne 24b
 	mov r8, rbp
 	mov rbx, QWORD PTR [rdi+216]
 	and rbx, 65535
@@ -917,7 +915,7 @@ vg_ffdh_prime_check:
 	mov rcx, QWORD PTR [rdi+224]
 	xor rcx, -1
 	and rax, rcx
-	jne 24b
+	jne 23b
 	mov rax, QWORD PTR [rdi+224]
 	test rax, rax
 21:

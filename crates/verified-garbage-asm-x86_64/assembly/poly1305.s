@@ -74,11 +74,11 @@ vg_poly1305_finalize:
 	je 20f
 	mov eax, 0
 	mov r12, rdx
-22:
+21:
 	mov BYTE PTR [rdi+r12*1+56], al
 	add r12, 1
 	cmp r12, 16
-	jne 22b
+	jne 21b
 	mov eax, 1
 	mov BYTE PTR [rdi+rdx*1+56], al
 	add r11, QWORD PTR [rdi+56]
@@ -117,9 +117,7 @@ vg_poly1305_finalize:
 	add r11, rax
 	adc rbx, 0
 	adc rbp, 0
-	jmp 21f
 20:
-21:
 	mov rax, r11
 	add rax, 5
 	mov rdx, rbx
@@ -201,29 +199,27 @@ vg_poly1305_update_ifma:
 	mov eax, 16
 	sub rax, r12
 	cmp rcx, rax
-	jb 22f
-	jmp 23f
-22:
+	jb 21f
+	jmp 22f
+21:
 	mov rax, rcx
-23:
+22:
 	sub rcx, rax
 	test rax, rax
-	je 24f
-26:
+	je 23f
+24:
 	and r12, 15
 	movzx r13d, BYTE PTR [rsi]
 	mov BYTE PTR [rdi+r12*1+56], r13b
 	add rsi, 1
 	add r12, 1
 	sub rax, 1
-	jne 26b
-	jmp 25f
-24:
-25:
+	jne 24b
+23:
 	cmp r12, 16
-	je 27f
-	jmp 28f
-27:
+	je 25f
+	jmp 26f
+25:
 	mov QWORD PTR [rdi+72], rsi
 	mov QWORD PTR [rdi+80], rcx
 	mov QWORD PTR [rdi+88], r8
@@ -301,10 +297,8 @@ vg_poly1305_update_ifma:
 	mov rsi, QWORD PTR [rdi+72]
 	mov rcx, QWORD PTR [rdi+80]
 	mov r8, QWORD PTR [rdi+88]
-28:
-	jmp 21f
+26:
 20:
-21:
 	mov r15, r8
 	mov rbx, rdi
 	mov rbp, rsi
@@ -312,11 +306,9 @@ vg_poly1305_update_ifma:
 	mov rdx, rcx
 	shr rdx, 4
 	cmp rcx, 16
-	jb 29f
+	jb 27f
 	call {vg_poly1305_blocks_ifma}
-	jmp 210f
-29:
-210:
+27:
 	mov rdi, rbx
 	mov rcx, r12
 	and rcx, 15
@@ -324,20 +316,18 @@ vg_poly1305_update_ifma:
 	sub rsi, rcx
 	add rsi, rbp
 	test rcx, rcx
-	je 211f
+	je 28f
 	mov r12d, 0
 	mov rax, rcx
-213:
+29:
 	and r12, 15
 	movzx r13d, BYTE PTR [rsi]
 	mov BYTE PTR [rdi+r12*1+56], r13b
 	add rsi, 1
 	add r12, 1
 	sub rax, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 29b
+28:
 	mov rbx, QWORD PTR [r15]
 	mov rbp, QWORD PTR [r15+8]
 	mov r12, QWORD PTR [r15+16]
@@ -395,29 +385,27 @@ vg_poly1305_update_avx512:
 	mov eax, 16
 	sub rax, r12
 	cmp rcx, rax
-	jb 22f
-	jmp 23f
-22:
+	jb 21f
+	jmp 22f
+21:
 	mov rax, rcx
-23:
+22:
 	sub rcx, rax
 	test rax, rax
-	je 24f
-26:
+	je 23f
+24:
 	and r12, 15
 	movzx r13d, BYTE PTR [rsi]
 	mov BYTE PTR [rdi+r12*1+56], r13b
 	add rsi, 1
 	add r12, 1
 	sub rax, 1
-	jne 26b
-	jmp 25f
-24:
-25:
+	jne 24b
+23:
 	cmp r12, 16
-	je 27f
-	jmp 28f
-27:
+	je 25f
+	jmp 26f
+25:
 	mov QWORD PTR [rdi+72], rsi
 	mov QWORD PTR [rdi+80], rcx
 	mov QWORD PTR [rdi+88], r8
@@ -495,10 +483,8 @@ vg_poly1305_update_avx512:
 	mov rsi, QWORD PTR [rdi+72]
 	mov rcx, QWORD PTR [rdi+80]
 	mov r8, QWORD PTR [rdi+88]
-28:
-	jmp 21f
+26:
 20:
-21:
 	mov r15, r8
 	mov rbx, rdi
 	mov rbp, rsi
@@ -506,11 +492,9 @@ vg_poly1305_update_avx512:
 	mov rdx, rcx
 	shr rdx, 4
 	cmp rcx, 16
-	jb 29f
+	jb 27f
 	call {vg_poly1305_blocks_avx512}
-	jmp 210f
-29:
-210:
+27:
 	mov rdi, rbx
 	mov rcx, r12
 	and rcx, 15
@@ -518,20 +502,18 @@ vg_poly1305_update_avx512:
 	sub rsi, rcx
 	add rsi, rbp
 	test rcx, rcx
-	je 211f
+	je 28f
 	mov r12d, 0
 	mov rax, rcx
-213:
+29:
 	and r12, 15
 	movzx r13d, BYTE PTR [rsi]
 	mov BYTE PTR [rdi+r12*1+56], r13b
 	add rsi, 1
 	add r12, 1
 	sub rax, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 29b
+28:
 	mov rbx, QWORD PTR [r15]
 	mov rbp, QWORD PTR [r15+8]
 	mov r12, QWORD PTR [r15+16]
@@ -589,29 +571,27 @@ vg_poly1305_update_avx2:
 	mov eax, 16
 	sub rax, r12
 	cmp rcx, rax
-	jb 22f
-	jmp 23f
-22:
+	jb 21f
+	jmp 22f
+21:
 	mov rax, rcx
-23:
+22:
 	sub rcx, rax
 	test rax, rax
-	je 24f
-26:
+	je 23f
+24:
 	and r12, 15
 	movzx r13d, BYTE PTR [rsi]
 	mov BYTE PTR [rdi+r12*1+56], r13b
 	add rsi, 1
 	add r12, 1
 	sub rax, 1
-	jne 26b
-	jmp 25f
-24:
-25:
+	jne 24b
+23:
 	cmp r12, 16
-	je 27f
-	jmp 28f
-27:
+	je 25f
+	jmp 26f
+25:
 	mov QWORD PTR [rdi+72], rsi
 	mov QWORD PTR [rdi+80], rcx
 	mov QWORD PTR [rdi+88], r8
@@ -689,10 +669,8 @@ vg_poly1305_update_avx2:
 	mov rsi, QWORD PTR [rdi+72]
 	mov rcx, QWORD PTR [rdi+80]
 	mov r8, QWORD PTR [rdi+88]
-28:
-	jmp 21f
+26:
 20:
-21:
 	mov r15, r8
 	mov rbx, rdi
 	mov rbp, rsi
@@ -700,11 +678,9 @@ vg_poly1305_update_avx2:
 	mov rdx, rcx
 	shr rdx, 4
 	cmp rcx, 16
-	jb 29f
+	jb 27f
 	call {vg_poly1305_blocks_avx2}
-	jmp 210f
-29:
-210:
+27:
 	mov rdi, rbx
 	mov rcx, r12
 	and rcx, 15
@@ -712,20 +688,18 @@ vg_poly1305_update_avx2:
 	sub rsi, rcx
 	add rsi, rbp
 	test rcx, rcx
-	je 211f
+	je 28f
 	mov r12d, 0
 	mov rax, rcx
-213:
+29:
 	and r12, 15
 	movzx r13d, BYTE PTR [rsi]
 	mov BYTE PTR [rdi+r12*1+56], r13b
 	add rsi, 1
 	add r12, 1
 	sub rax, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 29b
+28:
 	mov rbx, QWORD PTR [r15]
 	mov rbp, QWORD PTR [r15+8]
 	mov r12, QWORD PTR [r15+16]
@@ -783,29 +757,27 @@ vg_poly1305_update:
 	mov eax, 16
 	sub rax, r12
 	cmp rcx, rax
-	jb 22f
-	jmp 23f
-22:
+	jb 21f
+	jmp 22f
+21:
 	mov rax, rcx
-23:
+22:
 	sub rcx, rax
 	test rax, rax
-	je 24f
-26:
+	je 23f
+24:
 	and r12, 15
 	movzx r13d, BYTE PTR [rsi]
 	mov BYTE PTR [rdi+r12*1+56], r13b
 	add rsi, 1
 	add r12, 1
 	sub rax, 1
-	jne 26b
-	jmp 25f
-24:
-25:
+	jne 24b
+23:
 	cmp r12, 16
-	je 27f
-	jmp 28f
-27:
+	je 25f
+	jmp 26f
+25:
 	mov QWORD PTR [rdi+72], rsi
 	mov QWORD PTR [rdi+80], rcx
 	mov QWORD PTR [rdi+88], r8
@@ -883,10 +855,8 @@ vg_poly1305_update:
 	mov rsi, QWORD PTR [rdi+72]
 	mov rcx, QWORD PTR [rdi+80]
 	mov r8, QWORD PTR [rdi+88]
-28:
-	jmp 21f
+26:
 20:
-21:
 	mov r15, r8
 	mov rbx, rdi
 	mov rbp, rsi
@@ -894,11 +864,9 @@ vg_poly1305_update:
 	mov rdx, rcx
 	shr rdx, 4
 	cmp rcx, 16
-	jb 29f
+	jb 27f
 	call {vg_poly1305_blocks}
-	jmp 210f
-29:
-210:
+27:
 	mov rdi, rbx
 	mov rcx, r12
 	and rcx, 15
@@ -906,20 +874,18 @@ vg_poly1305_update:
 	sub rsi, rcx
 	add rsi, rbp
 	test rcx, rcx
-	je 211f
+	je 28f
 	mov r12d, 0
 	mov rax, rcx
-213:
+29:
 	and r12, 15
 	movzx r13d, BYTE PTR [rsi]
 	mov BYTE PTR [rdi+r12*1+56], r13b
 	add rsi, 1
 	add r12, 1
 	sub rax, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 29b
+28:
 	mov rbx, QWORD PTR [r15]
 	mov rbp, QWORD PTR [r15+8]
 	mov r12, QWORD PTR [r15+16]

@@ -1506,60 +1506,52 @@ vg_sm4_gcm_stream_init_aes:
 	add x13, x25, #0
 	cbz x13, 22f
 	lsr x14, x13, #2
-	cbz x14, 24f
+	cbz x14, 23f
 	lsr x14, x13, #3
-	cbz x14, 26f
-28:
+	cbz x14, 25f
+26:
 	ldr x14, [x12, #0]
 	str x14, [x11, #0]
 	add x12, x12, #8
 	add x11, x11, #8
 	sub x13, x13, #8
 	lsr x14, x13, #3
-	cbnz x14, 28b
-	b 27f
-26:
-27:
+	cbnz x14, 26b
+25:
 	lsr x14, x13, #2
-	cbz x14, 29f
+	cbz x14, 27f
 	ldr w14, [x12, #0]
 	str w14, [x11, #0]
 	add x12, x12, #4
 	add x11, x11, #4
 	sub x13, x13, #4
-	b 210f
+27:
+	cbz x13, 28f
 29:
-210:
-	cbz x13, 211f
-213:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 213b
+	cbnz x13, 29b
+28:
+	b 24f
+23:
+210:
+	ldrb w14, [x12, #0]
+	strb w14, [x11, #0]
+	add x12, x12, #1
+	add x11, x11, #1
+	sub x13, x13, #1
+	cbnz x13, 210b
+24:
+22:
+	cbz x25, 211f
+	movz x3, #1, lsl #0
 	b 212f
 211:
-212:
-	b 25f
-24:
-214:
-	ldrb w14, [x12, #0]
-	strb w14, [x11, #0]
-	add x12, x12, #1
-	add x11, x11, #1
-	sub x13, x13, #1
-	cbnz x13, 214b
-25:
-	b 23f
-22:
-23:
-	cbz x25, 215f
-	movz x3, #1, lsl #0
-	b 216f
-215:
 	movz x3, #0, lsl #0
-216:
+212:
 	add x0, x21, #240
 	add x1, x20, #0
 	add x4, x19, #512
@@ -1661,14 +1653,14 @@ vg_sm4_gcm_stream_init_aes:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #40, lsl #0
-217:
+213:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 217b
+	cbnz x10, 213b
 	add sp, sp, #2560
 	ret
 	.p2align 6
@@ -1715,26 +1707,24 @@ vg_sm4_gcm_stream_aad_aes:
 	add x12, x23, #0
 	add x13, x10, #0
 	cbz x13, 24f
-26:
+25:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 26b
-	b 25f
+	cbnz x13, 25b
 24:
-25:
 	add x23, x23, x10
 	sub x24, x24, x10
 	add x9, x25, x10
 	sub x9, x9, #16
-	cbz x9, 27f
+	cbz x9, 26f
 	movz x3, #0, lsl #0
-	b 28f
-27:
+	b 27f
+26:
 	movz x3, #1, lsl #0
-28:
+27:
 	add x0, x21, #240
 	add x1, x20, #16
 	add x4, x19, #512
@@ -1752,56 +1742,48 @@ vg_sm4_gcm_stream_aad_aes:
 	add x11, x20, #32
 	add x12, x23, #0
 	add x13, x24, #0
-	cbz x13, 29f
+	cbz x13, 28f
 	lsr x14, x13, #2
-	cbz x14, 211f
+	cbz x14, 29f
 	lsr x14, x13, #3
-	cbz x14, 213f
-215:
+	cbz x14, 211f
+212:
 	ldr x14, [x12, #0]
 	str x14, [x11, #0]
 	add x12, x12, #8
 	add x11, x11, #8
 	sub x13, x13, #8
 	lsr x14, x13, #3
-	cbnz x14, 215b
-	b 214f
-213:
-214:
+	cbnz x14, 212b
+211:
 	lsr x14, x13, #2
-	cbz x14, 216f
+	cbz x14, 213f
 	ldr w14, [x12, #0]
 	str w14, [x11, #0]
 	add x12, x12, #4
 	add x11, x11, #4
 	sub x13, x13, #4
-	b 217f
-216:
-217:
-	cbz x13, 218f
-220:
+213:
+	cbz x13, 214f
+215:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 220b
-	b 219f
-218:
-219:
-	b 212f
-211:
-221:
-	ldrb w14, [x12, #0]
-	strb w14, [x11, #0]
-	add x12, x12, #1
-	add x11, x11, #1
-	sub x13, x13, #1
-	cbnz x13, 221b
-212:
+	cbnz x13, 215b
+214:
 	b 210f
 29:
+216:
+	ldrb w14, [x12, #0]
+	strb w14, [x11, #0]
+	add x12, x12, #1
+	add x11, x11, #1
+	sub x13, x13, #1
+	cbnz x13, 216b
 210:
+28:
 	ldr x20, [x19, #136]
 	ldr x21, [x19, #144]
 	ldr x22, [x19, #152]
@@ -1861,14 +1843,14 @@ vg_sm4_gcm_stream_aad_aes:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #40, lsl #0
-222:
+217:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 222b
+	cbnz x10, 217b
 	add sp, sp, #2560
 	ret
 	.p2align 6
@@ -2465,60 +2447,52 @@ vg_sm4_gcm_stream_init:
 	add x13, x25, #0
 	cbz x13, 22f
 	lsr x14, x13, #2
-	cbz x14, 24f
+	cbz x14, 23f
 	lsr x14, x13, #3
-	cbz x14, 26f
-28:
+	cbz x14, 25f
+26:
 	ldr x14, [x12, #0]
 	str x14, [x11, #0]
 	add x12, x12, #8
 	add x11, x11, #8
 	sub x13, x13, #8
 	lsr x14, x13, #3
-	cbnz x14, 28b
-	b 27f
-26:
-27:
+	cbnz x14, 26b
+25:
 	lsr x14, x13, #2
-	cbz x14, 29f
+	cbz x14, 27f
 	ldr w14, [x12, #0]
 	str w14, [x11, #0]
 	add x12, x12, #4
 	add x11, x11, #4
 	sub x13, x13, #4
-	b 210f
+27:
+	cbz x13, 28f
 29:
-210:
-	cbz x13, 211f
-213:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 213b
+	cbnz x13, 29b
+28:
+	b 24f
+23:
+210:
+	ldrb w14, [x12, #0]
+	strb w14, [x11, #0]
+	add x12, x12, #1
+	add x11, x11, #1
+	sub x13, x13, #1
+	cbnz x13, 210b
+24:
+22:
+	cbz x25, 211f
+	movz x3, #1, lsl #0
 	b 212f
 211:
-212:
-	b 25f
-24:
-214:
-	ldrb w14, [x12, #0]
-	strb w14, [x11, #0]
-	add x12, x12, #1
-	add x11, x11, #1
-	sub x13, x13, #1
-	cbnz x13, 214b
-25:
-	b 23f
-22:
-23:
-	cbz x25, 215f
-	movz x3, #1, lsl #0
-	b 216f
-215:
 	movz x3, #0, lsl #0
-216:
+212:
 	add x0, x21, #240
 	add x1, x20, #0
 	add x4, x19, #512
@@ -2620,14 +2594,14 @@ vg_sm4_gcm_stream_init:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #40, lsl #0
-217:
+213:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 217b
+	cbnz x10, 213b
 	add sp, sp, #2560
 	ret
 	.p2align 6
@@ -2674,26 +2648,24 @@ vg_sm4_gcm_stream_aad:
 	add x12, x23, #0
 	add x13, x10, #0
 	cbz x13, 24f
-26:
+25:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 26b
-	b 25f
+	cbnz x13, 25b
 24:
-25:
 	add x23, x23, x10
 	sub x24, x24, x10
 	add x9, x25, x10
 	sub x9, x9, #16
-	cbz x9, 27f
+	cbz x9, 26f
 	movz x3, #0, lsl #0
-	b 28f
-27:
+	b 27f
+26:
 	movz x3, #1, lsl #0
-28:
+27:
 	add x0, x21, #240
 	add x1, x20, #16
 	add x4, x19, #512
@@ -2711,56 +2683,48 @@ vg_sm4_gcm_stream_aad:
 	add x11, x20, #32
 	add x12, x23, #0
 	add x13, x24, #0
-	cbz x13, 29f
+	cbz x13, 28f
 	lsr x14, x13, #2
-	cbz x14, 211f
+	cbz x14, 29f
 	lsr x14, x13, #3
-	cbz x14, 213f
-215:
+	cbz x14, 211f
+212:
 	ldr x14, [x12, #0]
 	str x14, [x11, #0]
 	add x12, x12, #8
 	add x11, x11, #8
 	sub x13, x13, #8
 	lsr x14, x13, #3
-	cbnz x14, 215b
-	b 214f
-213:
-214:
+	cbnz x14, 212b
+211:
 	lsr x14, x13, #2
-	cbz x14, 216f
+	cbz x14, 213f
 	ldr w14, [x12, #0]
 	str w14, [x11, #0]
 	add x12, x12, #4
 	add x11, x11, #4
 	sub x13, x13, #4
-	b 217f
-216:
-217:
-	cbz x13, 218f
-220:
+213:
+	cbz x13, 214f
+215:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 220b
-	b 219f
-218:
-219:
-	b 212f
-211:
-221:
-	ldrb w14, [x12, #0]
-	strb w14, [x11, #0]
-	add x12, x12, #1
-	add x11, x11, #1
-	sub x13, x13, #1
-	cbnz x13, 221b
-212:
+	cbnz x13, 215b
+214:
 	b 210f
 29:
+216:
+	ldrb w14, [x12, #0]
+	strb w14, [x11, #0]
+	add x12, x12, #1
+	add x11, x11, #1
+	sub x13, x13, #1
+	cbnz x13, 216b
 210:
+28:
 	ldr x20, [x19, #136]
 	ldr x21, [x19, #144]
 	ldr x22, [x19, #152]
@@ -2820,14 +2784,14 @@ vg_sm4_gcm_stream_aad:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #40, lsl #0
-222:
+217:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 222b
+	cbnz x10, 217b
 	add sp, sp, #2560
 	ret
 	.p2align 6

@@ -113,12 +113,12 @@ vg_mldsa_sample_in_ball:
 	mov DWORD PTR [edx], ebx
 	mov ebx, DWORD PTR [esp+24]
 	test ebx, 1
-	je 27f
+	je 26f
 	mov edx, 8380416
-	jmp 28f
-27:
+	jmp 27f
+26:
 	mov edx, 1
-28:
+27:
 	mov DWORD PTR [eax], edx
 	mov edx, DWORD PTR [esp+28]
 	mov eax, edx
@@ -130,9 +130,7 @@ vg_mldsa_sample_in_ball:
 	mov DWORD PTR [esp+24], ebx
 	mov DWORD PTR [esp+28], eax
 	add edi, 1
-	jmp 26f
 25:
-26:
 24:
 	add esi, 1
 	sub ecx, 1

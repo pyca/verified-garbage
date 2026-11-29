@@ -28,7 +28,7 @@ vg_sha1_compress_shani:
 	mov eax, DWORD PTR [esp+12]
 	test eax, eax
 	je 20f
-22:
+21:
 	movdqu XMMWORD PTR [edx], xmm0
 	movdqu XMMWORD PTR [edx+16], xmm1
 	movdqu xmm3, XMMWORD PTR [ecx]
@@ -173,10 +173,8 @@ vg_sha1_compress_shani:
 	sha1nexte xmm1, xmm2
 	add ecx, 64
 	sub eax, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov edx, DWORD PTR [esp+4]
 	pshufd xmm0, xmm0, 27
 	movdqa xmm2, xmm0

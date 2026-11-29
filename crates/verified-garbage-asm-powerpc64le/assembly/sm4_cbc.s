@@ -28,7 +28,7 @@ vg_sm4_cbc_encrypt_chained:
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
 	beq %cr0, 20f
-22:
+21:
 	lwz %r8, 0(%r31)
 	lwz %r9, 3248(%r5)
 	xor %r8, %r8, %r9
@@ -65,10 +65,8 @@ vg_sm4_cbc_encrypt_chained:
 	addi %r31, %r31, 16
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	or %r31, %r29, %r29
 	lwz %r8, 3248(%r5)
 	stw %r8, 0(%r31)
@@ -225,7 +223,7 @@ vg_sm4_cbc_decrypt_chained:
 	rldicl %r8, %r30, 60, 4
 	cmpldi %cr0, %r8, 0
 	beq %cr0, 22f
-24:
+23:
 	lwz %r8, 0(%r31)
 	stw %r8, 768(%r5)
 	lwz %r8, 4(%r31)
@@ -875,13 +873,11 @@ vg_sm4_cbc_decrypt_chained:
 	addi %r30, %r30, -16
 	rldicl %r8, %r30, 60, 4
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 24b
-	b 23f
+	bne %cr0, 23b
 22:
-23:
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 25f
-27:
+	beq %cr0, 24f
+25:
 	lwz %r8, 0(%r31)
 	stw %r8, 768(%r5)
 	lwz %r8, 4(%r31)
@@ -930,10 +926,8 @@ vg_sm4_cbc_decrypt_chained:
 	addi %r31, %r31, 16
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 27b
-	b 26f
-25:
-26:
+	bne %cr0, 25b
+24:
 	or %r31, %r29, %r29
 	lwz %r8, 3248(%r5)
 	stw %r8, 0(%r31)
@@ -970,8 +964,8 @@ vg_sm4_cbc_decrypt_chained:
 	stw %r8, 3260(%r5)
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 28f
-210:
+	beq %cr0, 26f
+27:
 	lwz %r8, 0(%r31)
 	stw %r8, 768(%r5)
 	lwz %r8, 4(%r31)
@@ -1016,10 +1010,8 @@ vg_sm4_cbc_decrypt_chained:
 	addi %r31, %r31, 16
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 210b
-	b 29f
-28:
-29:
+	bne %cr0, 27b
+26:
 	or %r31, %r29, %r29
 	lwz %r8, 3248(%r5)
 	stw %r8, 0(%r31)

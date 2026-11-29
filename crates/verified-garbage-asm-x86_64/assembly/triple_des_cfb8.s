@@ -116,7 +116,7 @@ vg_triple_des_cfb8_encrypt:
 	mov QWORD PTR [r9+896], rax
 	test r13, r13
 	je 20f
-22:
+21:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [rax]
 	mov QWORD PTR [r9+512], rbp
@@ -149,10 +149,8 @@ vg_triple_des_cfb8_encrypt:
 	mov BYTE PTR [rcx+7], al
 	add r12, 1
 	sub r13, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r9+904]
 	mov rbp, QWORD PTR [r9+912]
 	mov r12, QWORD PTR [r9+920]
@@ -368,7 +366,7 @@ vg_triple_des_cfb8_decrypt:
 	mov QWORD PTR [r9+896], rax
 	test r13, r13
 	je 20f
-22:
+21:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [rax]
 	mov QWORD PTR [r9+512], rbp
@@ -401,10 +399,8 @@ vg_triple_des_cfb8_decrypt:
 	mov BYTE PTR [rcx+7], al
 	add r12, 1
 	sub r13, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r9+904]
 	mov rbp, QWORD PTR [r9+912]
 	mov r12, QWORD PTR [r9+920]

@@ -57,7 +57,7 @@ vg_seed_cfb128_encrypt:
 	mov QWORD PTR [r9+1096], rbp
 	test r13, r13
 	je 20f
-22:
+21:
 	movq xmm12, r9
 	movq xmm13, r12
 	movq xmm14, r13
@@ -83,10 +83,8 @@ vg_seed_cfb128_encrypt:
 	mov QWORD PTR [r9+1096], rax
 	add r12, 16
 	sub r13, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+1088]
 	mov QWORD PTR [rax], rbp
@@ -255,9 +253,7 @@ vg_seed_cfb128_decrypt:
 	mov QWORD PTR [rsi], rbx
 	mov rbx, QWORD PTR [rax+8]
 	mov QWORD PTR [rsi+8], rbx
-	jmp 21f
 20:
-21:
 	mov r12, rdx
 	mov r13, rcx
 	mov rax, QWORD PTR [rdi]
@@ -293,15 +289,15 @@ vg_seed_cfb128_decrypt:
 	mov rax, QWORD PTR [rdi+120]
 	mov QWORD PTR [r9+1464], rax
 	test r13, r13
-	je 22f
-24:
+	je 21f
+22:
 	mov rcx, 16
 	cmp r13, 16
-	jb 25f
-	jmp 26f
-25:
+	jb 23f
+	jmp 24f
+23:
 	mov rcx, r13
-26:
+24:
 	mov rbp, QWORD PTR [r9+1520]
 	mov QWORD PTR [r9+1088], rbp
 	mov rbp, QWORD PTR [r9+1528]
@@ -310,8 +306,8 @@ vg_seed_cfb128_decrypt:
 	add rax, 1104
 	mov rbx, r12
 	sub rcx, 1
-	je 27f
-29:
+	je 25f
+26:
 	mov rbp, QWORD PTR [rbx]
 	mov QWORD PTR [rax], rbp
 	mov rbp, QWORD PTR [rbx+8]
@@ -319,10 +315,8 @@ vg_seed_cfb128_decrypt:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 29b
-	jmp 28f
-27:
-28:
+	jne 26b
+25:
 	mov rbp, QWORD PTR [rbx]
 	mov QWORD PTR [r9+1520], rbp
 	mov rbp, QWORD PTR [rbx+8]
@@ -342,16 +336,16 @@ vg_seed_cfb128_decrypt:
 	movq r13, xmm14
 	mov rcx, 16
 	cmp r13, 16
-	jb 210f
-	jmp 211f
-210:
+	jb 27f
+	jmp 28f
+27:
 	mov rcx, r13
-211:
+28:
 	mov rax, r9
 	add rax, 1088
 	mov rbx, r12
 	mov r10, rcx
-212:
+29:
 	mov rbp, QWORD PTR [rax]
 	xor rbp, QWORD PTR [rbx]
 	mov QWORD PTR [rbx], rbp
@@ -361,13 +355,11 @@ vg_seed_cfb128_decrypt:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 212b
+	jne 29b
 	mov r12, rbx
 	sub r13, r10
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rbx, QWORD PTR [r9+1472]
 	mov rbp, QWORD PTR [r9+1480]
 	mov r12, QWORD PTR [r9+1488]
@@ -559,7 +551,7 @@ vg_seed_cfb128_encrypt_final:
 	mov QWORD PTR [r9+1096], rbp
 	test r13, r13
 	je 20f
-22:
+21:
 	movq xmm12, r9
 	movq xmm13, r12
 	movq xmm14, r13
@@ -574,7 +566,7 @@ vg_seed_cfb128_encrypt_final:
 	movq r12, xmm13
 	movq r13, xmm14
 	cmp r13, 16
-	jb 23f
+	jb 22f
 	mov rax, QWORD PTR [r12]
 	xor rax, QWORD PTR [r9+1088]
 	mov QWORD PTR [r12], rax
@@ -587,11 +579,11 @@ vg_seed_cfb128_encrypt_final:
 	mov QWORD PTR [r9+1096], rax
 	add r12, 16
 	sub r13, 16
-	jmp 24f
-23:
+	jmp 23f
+22:
 	mov rax, r9
 	add rax, 1088
-25:
+24:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r12]
 	xor rcx, r10
@@ -599,12 +591,10 @@ vg_seed_cfb128_encrypt_final:
 	add rax, 1
 	add r12, 1
 	sub r13, 1
-	jne 25b
-24:
-	jne 22b
-	jmp 21f
+	jne 24b
+23:
+	jne 21b
 20:
-21:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+1088]
 	mov QWORD PTR [rax], rbp
@@ -801,7 +791,7 @@ vg_seed_cfb128_decrypt_final:
 	mov QWORD PTR [r9+1096], rbp
 	test r13, r13
 	je 20f
-22:
+21:
 	movq xmm12, r9
 	movq xmm13, r12
 	movq xmm14, r13
@@ -816,7 +806,7 @@ vg_seed_cfb128_decrypt_final:
 	movq r12, xmm13
 	movq r13, xmm14
 	cmp r13, 16
-	jb 23f
+	jb 22f
 	mov rax, QWORD PTR [r12]
 	xor rax, QWORD PTR [r9+1088]
 	mov QWORD PTR [r12], rax
@@ -831,11 +821,11 @@ vg_seed_cfb128_decrypt_final:
 	mov QWORD PTR [r9+1096], rax
 	add r12, 16
 	sub r13, 16
-	jmp 24f
-23:
+	jmp 23f
+22:
 	mov rax, r9
 	add rax, 1088
-25:
+24:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r12]
 	xor rcx, r10
@@ -843,12 +833,10 @@ vg_seed_cfb128_decrypt_final:
 	add rax, 1
 	add r12, 1
 	sub r13, 1
-	jne 25b
-24:
-	jne 22b
-	jmp 21f
+	jne 24b
+23:
+	jne 21b
 20:
-21:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+1088]
 	mov QWORD PTR [rax], rbp

@@ -22,14 +22,14 @@ vg_triple_des_ecb_encrypt_serial:
 	addi t0, s4, 560
 	addi t2, a0, 0
 	addi t4, zero, 384
-22:
+21:
 	lbu t1, 0(t2)
 	sb t1, 0(t0)
 	addi t2, t2, 1
 	addi t0, t0, 1
 	addi t4, t4, -1
-	bnez t4, 22b
-23:
+	bnez t4, 21b
+22:
 	sd s5, 56(s4)
 	sd s6, 64(s4)
 	sd s7, 72(s4)
@@ -703,27 +703,27 @@ vg_triple_des_ecb_encrypt_serial:
 	slli a2, t2, 32
 	srli a2, a2, 32
 	addi a6, zero, 3
-24:
+23:
 	addi t6, a6, -3
-	beqz t6, 25f
+	beqz t6, 24f
 	addi t6, a6, -2
-	beqz t6, 27f
+	beqz t6, 26f
 	addi a3, s4, 816
 	addi a4, zero, 16
 	addi a5, zero, 8
-	j 28f
-27:
+	j 27f
+26:
 	addi a3, s4, 808
 	addi a4, zero, 16
 	addi a5, zero, -8
-28:
-	j 26f
-25:
+27:
+	j 25f
+24:
 	addi a3, s4, 560
 	addi a4, zero, 16
 	addi a5, zero, 8
-26:
-29:
+25:
+28:
 	ld t4, 0(a3)
 	ld t0, 488(s4)
 	and t0, a2, t0
@@ -1006,12 +1006,12 @@ vg_triple_des_ecb_encrypt_serial:
 	addi a2, t0, 0
 	add a3, a3, a5
 	addi a4, a4, -1
-	bnez a4, 29b
+	bnez a4, 28b
 	addi t0, a1, 0
 	addi a1, a2, 0
 	addi a2, t0, 0
 	addi a6, a6, -1
-	bnez a6, 24b
+	bnez a6, 23b
 	slli t0, a1, 32
 	xor t0, t0, a2
 	andi t2, t0, 0
@@ -1294,7 +1294,7 @@ vg_triple_des_ecb_encrypt_serial:
 	ld s10, 96(s4)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 23b
+	bnez s3, 22b
 	addi t3, s4, 0
 	ld s1, 0(t3)
 	ld s2, 8(t3)
@@ -1303,14 +1303,12 @@ vg_triple_des_ecb_encrypt_serial:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 118
-210:
+29:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 210b
+	bnez t2, 29b
 	addi sp, sp, 944
-	j 21f
 20:
-21:
 	ret
 	.option pop

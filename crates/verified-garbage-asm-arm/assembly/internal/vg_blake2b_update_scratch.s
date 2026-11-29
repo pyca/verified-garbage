@@ -37,49 +37,41 @@ vg_blake2b_update_scratch:
 	sub r11, r11, r8
 	lsr r12, r7, #7
 	cmp r12, #0
-	beq 24f
-	b 25f
-24:
+	beq 23f
+	b 24f
+23:
 	add r12, r7, r8
 	lsr r12, r12, #7
 	cmp r12, #0
-	beq 26f
-	b 27f
-26:
-	mov r11, r7
-27:
+	beq 25f
+	b 26f
 25:
+	mov r11, r7
+26:
+24:
 	sub r7, r7, r11
 	adds r9, r9, r11
 	adc r10, r10, #0
 	cmp r11, #0
-	beq 28f
-210:
+	beq 27f
+28:
 	ldrb r12, [r6, #0]
 	add r1, r4, r8
 	strb r12, [r1, #64]
 	add r6, r6, #1
 	add r8, r8, #1
 	subs r11, r11, #1
-	bne 210b
-	b 29f
-28:
-29:
-	b 23f
+	bne 28b
+27:
 22:
-23:
 	mov r2, #0
 	cmp r7, #0
-	beq 211f
+	beq 29f
 	cmp r8, #0
-	beq 213f
+	beq 210f
 	mov r2, #1
-	b 214f
-213:
-214:
-	b 212f
-211:
-212:
+210:
+29:
 	mov r0, r4
 	mov r12, #0
 	mov lr, r5
@@ -90,16 +82,16 @@ vg_blake2b_update_scratch:
 	bl {vg_blake2b_compress}
 	ldr r3, [sp], #16
 	cmp r7, #0
-	beq 215f
+	beq 211f
 	mov r8, #0
 	sub r2, r7, #1
 	lsr r2, r2, #7
 	mov r1, r6
-	b 216f
-215:
+	b 212f
+211:
 	mov r2, #0
 	mov r1, r4
-216:
+212:
 	mov r0, r4
 	mov r12, #0
 	mov lr, r5
@@ -109,7 +101,7 @@ vg_blake2b_update_scratch:
 	bl {vg_blake2b_compress}
 	ldr r3, [sp], #16
 	cmp r7, #0
-	beq 217f
+	beq 213f
 	sub r11, r7, #1
 	and r11, r11, #127
 	add r11, r11, #1
@@ -122,21 +114,17 @@ vg_blake2b_update_scratch:
 	adds r9, r9, r11
 	adc r10, r10, #0
 	cmp r11, #0
-	beq 219f
-221:
+	beq 214f
+215:
 	ldrb r12, [r6, #0]
 	add r1, r4, r8
 	strb r12, [r1, #64]
 	add r6, r6, #1
 	add r8, r8, #1
 	subs r11, r11, #1
-	bne 221b
-	b 220f
-219:
-220:
-	b 218f
-217:
-218:
+	bne 215b
+214:
+213:
 	mov r3, r5
 	ldr r4, [r3, #200]
 	ldr r5, [r3, #204]

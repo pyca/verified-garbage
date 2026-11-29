@@ -1328,7 +1328,7 @@ vg_rsa_private_precompute_primes:
 	add ebx, ebx
 	sub esi, ebx
 	je 234f
-236:
+235:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	shr edx, 3
@@ -1376,9 +1376,9 @@ vg_rsa_private_precompute_primes:
 	add edx, edx
 	mov edi, eax
 	mov ecx, 0
-237:
+236:
 	cmp edx, 32
-	jae 238f
+	jae 237f
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	adc eax, DWORD PTR [ebx]
@@ -1388,8 +1388,8 @@ vg_rsa_private_precompute_primes:
 	add ebx, 4
 	add edi, 4
 	sub edx, 4
-	jmp 239f
-238:
+	jmp 238f
+237:
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	adc eax, DWORD PTR [ebx]
@@ -1420,9 +1420,9 @@ vg_rsa_private_precompute_primes:
 	add ebx, 32
 	add edi, 32
 	sub edx, 32
-239:
+238:
 	cmp edx, 0
-	jne 237b
+	jne 236b
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -1488,9 +1488,9 @@ vg_rsa_private_precompute_primes:
 	add edx, edx
 	mov edi, eax
 	mov ecx, 0
-240:
+239:
 	cmp edx, 32
-	jae 241f
+	jae 240f
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	sbb eax, DWORD PTR [ebx]
@@ -1500,8 +1500,8 @@ vg_rsa_private_precompute_primes:
 	add ebx, 4
 	add edi, 4
 	sub edx, 4
-	jmp 242f
-241:
+	jmp 241f
+240:
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	sbb eax, DWORD PTR [ebx]
@@ -1532,9 +1532,9 @@ vg_rsa_private_precompute_primes:
 	add ebx, 32
 	add edi, 32
 	sub edx, 32
-242:
+241:
 	cmp edx, 0
-	jne 240b
+	jne 239b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [ebp]
 	add ecx, ecx
@@ -1576,7 +1576,7 @@ vg_rsa_private_precompute_primes:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-243:
+242:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [ebp]
 	pxor xmm1, xmm0
@@ -1586,12 +1586,12 @@ vg_rsa_private_precompute_primes:
 	add ebp, 16
 	add ebx, 16
 	sub eax, 1
-	jne 243b
+	jne 242b
 	and edi, 15
-	jne 244f
-	jmp 245f
-244:
-246:
+	jne 243f
+	jmp 244f
+243:
+245:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -1601,14 +1601,12 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 246b
-245:
+	jne 245b
+244:
 	mov edi, DWORD PTR [esp+68]
 	sub esi, 1
-	jne 236b
-	jmp 235f
+	jne 235b
 234:
-235:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -1656,7 +1654,7 @@ vg_rsa_private_precompute_primes:
 	add edi, edi
 	add edi, edi
 	add edi, edi
-247:
+246:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -1666,7 +1664,7 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 247b
+	jne 246b
 	mov edi, DWORD PTR [esp+68]
 	jmp 223f
 222:
@@ -1719,7 +1717,7 @@ vg_rsa_private_precompute_primes:
 	add edi, edi
 	add edi, edi
 	add edi, edi
-248:
+247:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -1729,7 +1727,7 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 248b
+	jne 247b
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -1763,11 +1761,11 @@ vg_rsa_private_precompute_primes:
 	add ecx, ecx
 	add ecx, ecx
 	mov eax, 0
-249:
+248:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 249b
+	jne 248b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	shr edx, 3
@@ -1825,11 +1823,11 @@ vg_rsa_private_precompute_primes:
 	add ecx, ecx
 	add ecx, ecx
 	mov eax, 0
-250:
+249:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 250b
+	jne 249b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	shr edx, 3
@@ -1903,7 +1901,7 @@ vg_rsa_private_precompute_primes:
 	add edx, edx
 	add edx, edx
 	mov ecx, 0
-251:
+250:
 	mov eax, DWORD PTR [esi]
 	add ecx, ecx
 	sbb eax, DWORD PTR [ebp]
@@ -1911,7 +1909,7 @@ vg_rsa_private_precompute_primes:
 	add esi, 4
 	add ebp, 4
 	sub edx, 4
-	jne 251b
+	jne 250b
 	mov edx, DWORD PTR [edi+3336]
 	and edx, 1
 	mov eax, 0
@@ -1969,7 +1967,7 @@ vg_rsa_private_precompute_primes:
 	add edi, edi
 	add edi, edi
 	add edi, edi
-252:
+251:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -1979,7 +1977,7 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 252b
+	jne 251b
 	mov edi, DWORD PTR [esp+68]
 	mov ebx, DWORD PTR [edi+3336]
 	mov ecx, ebx
@@ -2076,7 +2074,7 @@ vg_rsa_private_precompute_primes:
 	add edi, edi
 	add edi, edi
 	add edi, edi
-253:
+252:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2086,7 +2084,7 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 253b
+	jne 252b
 	mov edi, DWORD PTR [esp+68]
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
@@ -2164,7 +2162,7 @@ vg_rsa_private_precompute_primes:
 	add edi, edi
 	add edi, edi
 	add edi, edi
-254:
+253:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2174,7 +2172,7 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 254b
+	jne 253b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
@@ -2393,9 +2391,9 @@ vg_rsa_private_precompute_primes:
 	add edx, edx
 	mov edi, eax
 	mov ecx, 0
-255:
+254:
 	cmp edx, 32
-	jae 256f
+	jae 255f
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	adc eax, DWORD PTR [ebx]
@@ -2405,8 +2403,8 @@ vg_rsa_private_precompute_primes:
 	add ebx, 4
 	add edi, 4
 	sub edx, 4
-	jmp 257f
-256:
+	jmp 256f
+255:
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	adc eax, DWORD PTR [ebx]
@@ -2437,9 +2435,9 @@ vg_rsa_private_precompute_primes:
 	add ebx, 32
 	add edi, 32
 	sub edx, 32
-257:
+256:
 	cmp edx, 0
-	jne 255b
+	jne 254b
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -2541,9 +2539,9 @@ vg_rsa_private_precompute_primes:
 	add edx, edx
 	mov edi, eax
 	mov ecx, 0
-258:
+257:
 	cmp edx, 32
-	jae 259f
+	jae 258f
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	sbb eax, DWORD PTR [ebx]
@@ -2553,8 +2551,8 @@ vg_rsa_private_precompute_primes:
 	add ebx, 4
 	add edi, 4
 	sub edx, 4
-	jmp 260f
-259:
+	jmp 259f
+258:
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	sbb eax, DWORD PTR [ebx]
@@ -2585,9 +2583,9 @@ vg_rsa_private_precompute_primes:
 	add ebx, 32
 	add edi, 32
 	sub edx, 32
-260:
+259:
 	cmp edx, 0
-	jne 258b
+	jne 257b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [ebp]
 	add ecx, ecx
@@ -2647,7 +2645,7 @@ vg_rsa_private_precompute_primes:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-261:
+260:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [ebp]
 	pxor xmm1, xmm0
@@ -2657,12 +2655,12 @@ vg_rsa_private_precompute_primes:
 	add ebp, 16
 	add ebx, 16
 	sub eax, 1
-	jne 261b
+	jne 260b
 	and edi, 15
-	jne 262f
-	jmp 263f
-262:
-264:
+	jne 261f
+	jmp 262f
+261:
+263:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2672,8 +2670,8 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 264b
-263:
+	jne 263b
+262:
 	mov edi, DWORD PTR [esp+68]
 	mov esi, DWORD PTR [esp+32]
 	add esi, 7
@@ -2717,9 +2715,9 @@ vg_rsa_private_precompute_primes:
 	add ebx, ebx
 	add ebx, ebx
 	cmp esi, ebx
-	jb 265f
-	jmp 266f
-265:
+	jb 264f
+	jmp 265f
+264:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
@@ -2794,85 +2792,85 @@ vg_rsa_private_precompute_primes:
 	add ebx, ebx
 	add ebx, ebx
 	cmp esi, ebx
-	jb 267f
-	jmp 268f
-267:
-	lea esp, [esp-36]
-	mov edx, DWORD PTR [esp+44]
-	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	shr edx, 3
-	add edx, 1
-	shr edx, 1
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	mov eax, DWORD PTR [esp+108]
-	mov DWORD PTR [esp+4], eax
-	mov DWORD PTR [esp], edi
-	mov eax, edx
-	shr eax, 3
-	mov DWORD PTR [esp+8], eax
-	add edx, edx
-	add edx, 32
-	mov eax, 3336
-	mov DWORD PTR [esp+12], eax
-	mov eax, 0
-	mov DWORD PTR [esp+16], eax
-	mov eax, 3336
-	add eax, edx
-	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	mov DWORD PTR [esp+32], eax
-	call {vg_rsa_mont_mul_at}
-	lea esp, [esp+36]
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	shr edx, 3
-	add edx, 1
-	shr edx, 1
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add esi, edx
-	mov ebx, DWORD PTR [esp+8]
-	add ebx, 7
-	shr ebx, 3
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	cmp esi, ebx
-268:
+	jb 266f
+	jmp 267f
 266:
+	lea esp, [esp-36]
+	mov edx, DWORD PTR [esp+44]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	shr edx, 3
+	add edx, 1
+	shr edx, 1
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	mov eax, DWORD PTR [esp+108]
+	mov DWORD PTR [esp+4], eax
+	mov DWORD PTR [esp], edi
+	mov eax, edx
+	shr eax, 3
+	mov DWORD PTR [esp+8], eax
+	add edx, edx
+	add edx, 32
+	mov eax, 3336
+	mov DWORD PTR [esp+12], eax
+	mov eax, 0
+	mov DWORD PTR [esp+16], eax
+	mov eax, 3336
+	add eax, edx
+	mov DWORD PTR [esp+20], eax
+	mov eax, 3336
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	mov DWORD PTR [esp+24], eax
+	mov eax, 3336
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	mov DWORD PTR [esp+28], eax
+	mov eax, 3336
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	mov DWORD PTR [esp+32], eax
+	call {vg_rsa_mont_mul_at}
+	lea esp, [esp+36]
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	shr edx, 3
+	add edx, 1
+	shr edx, 1
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add esi, edx
+	mov ebx, DWORD PTR [esp+8]
+	add ebx, 7
+	shr ebx, 3
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	cmp esi, ebx
+267:
+265:
 	mov ebx, DWORD PTR [esp+8]
 	add ebx, 7
 	shr ebx, 3
@@ -2884,8 +2882,8 @@ vg_rsa_private_precompute_primes:
 	add ebx, ebx
 	add ebx, ebx
 	sub esi, ebx
-	je 269f
-271:
+	je 268f
+269:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	shr edx, 3
@@ -2957,9 +2955,9 @@ vg_rsa_private_precompute_primes:
 	add edx, edx
 	mov edi, eax
 	mov ecx, 0
-272:
+270:
 	cmp edx, 32
-	jae 273f
+	jae 271f
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	adc eax, DWORD PTR [ebx]
@@ -2969,8 +2967,8 @@ vg_rsa_private_precompute_primes:
 	add ebx, 4
 	add edi, 4
 	sub edx, 4
-	jmp 274f
-273:
+	jmp 272f
+271:
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	adc eax, DWORD PTR [ebx]
@@ -3001,9 +2999,9 @@ vg_rsa_private_precompute_primes:
 	add ebx, 32
 	add edi, 32
 	sub edx, 32
-274:
+272:
 	cmp edx, 0
-	jne 272b
+	jne 270b
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -3105,9 +3103,9 @@ vg_rsa_private_precompute_primes:
 	add edx, edx
 	mov edi, eax
 	mov ecx, 0
-275:
+273:
 	cmp edx, 32
-	jae 276f
+	jae 274f
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	sbb eax, DWORD PTR [ebx]
@@ -3117,8 +3115,8 @@ vg_rsa_private_precompute_primes:
 	add ebx, 4
 	add edi, 4
 	sub edx, 4
-	jmp 277f
-276:
+	jmp 275f
+274:
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	sbb eax, DWORD PTR [ebx]
@@ -3149,9 +3147,9 @@ vg_rsa_private_precompute_primes:
 	add ebx, 32
 	add edi, 32
 	sub edx, 32
-277:
+275:
 	cmp edx, 0
-	jne 275b
+	jne 273b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [ebp]
 	add ecx, ecx
@@ -3211,7 +3209,7 @@ vg_rsa_private_precompute_primes:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-278:
+276:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [ebp]
 	pxor xmm1, xmm0
@@ -3221,12 +3219,12 @@ vg_rsa_private_precompute_primes:
 	add ebp, 16
 	add ebx, 16
 	sub eax, 1
-	jne 278b
+	jne 276b
 	and edi, 15
-	jne 279f
-	jmp 280f
+	jne 277f
+	jmp 278f
+277:
 279:
-281:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -3236,14 +3234,12 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 281b
-280:
+	jne 279b
+278:
 	mov edi, DWORD PTR [esp+68]
 	sub esi, 1
-	jne 271b
-	jmp 270f
-269:
-270:
+	jne 269b
+268:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -3303,7 +3299,7 @@ vg_rsa_private_precompute_primes:
 	add edi, edi
 	add edi, edi
 	add edi, edi
-282:
+280:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -3313,7 +3309,7 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 282b
+	jne 280b
 	mov edi, DWORD PTR [esp+68]
 223:
 	mov eax, DWORD PTR [esp+40]
@@ -3331,7 +3327,7 @@ vg_rsa_private_precompute_primes:
 	add edx, edx
 	add edx, 1
 	cmp eax, edx
-	jb 283f
+	jb 281f
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -3370,7 +3366,7 @@ vg_rsa_private_precompute_primes:
 	add edi, edi
 	add edi, edi
 	add edi, edi
-285:
+283:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -3380,7 +3376,7 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 285b
+	jne 283b
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -3402,11 +3398,11 @@ vg_rsa_private_precompute_primes:
 	add ecx, ecx
 	add ecx, ecx
 	mov eax, 0
-286:
+284:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 286b
+	jne 284b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	shr edx, 3
@@ -3446,11 +3442,11 @@ vg_rsa_private_precompute_primes:
 	add ecx, ecx
 	add ecx, ecx
 	mov eax, 0
-287:
+285:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 287b
+	jne 285b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	shr edx, 3
@@ -3500,7 +3496,7 @@ vg_rsa_private_precompute_primes:
 	add edx, edx
 	add edx, edx
 	mov ecx, 0
-288:
+286:
 	mov eax, DWORD PTR [esi]
 	add ecx, ecx
 	sbb eax, DWORD PTR [ebp]
@@ -3508,7 +3504,7 @@ vg_rsa_private_precompute_primes:
 	add esi, 4
 	add ebp, 4
 	sub edx, 4
-	jne 288b
+	jne 286b
 	mov edx, DWORD PTR [edi+3336]
 	and edx, 1
 	mov eax, 0
@@ -3548,7 +3544,7 @@ vg_rsa_private_precompute_primes:
 	add edi, edi
 	add edi, edi
 	add edi, edi
-289:
+287:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -3558,7 +3554,7 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 289b
+	jne 287b
 	mov edi, DWORD PTR [esp+68]
 	mov ebx, DWORD PTR [edi+3336]
 	mov ecx, ebx
@@ -3643,7 +3639,7 @@ vg_rsa_private_precompute_primes:
 	add edi, edi
 	add edi, edi
 	add edi, edi
-290:
+288:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -3653,7 +3649,7 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 290b
+	jne 288b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
@@ -3711,6 +3707,71 @@ vg_rsa_private_precompute_primes:
 	add esi, esi
 	add esi, esi
 	add esi, esi
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add esi, edx
+	mov ebx, DWORD PTR [esp+8]
+	add ebx, 7
+	shr ebx, 3
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	cmp esi, ebx
+	jb 289f
+	jmp 290f
+289:
+	lea esp, [esp-36]
+	mov edx, DWORD PTR [esp+44]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	mov eax, DWORD PTR [esp+108]
+	mov DWORD PTR [esp+4], eax
+	mov DWORD PTR [esp], edi
+	mov eax, edx
+	shr eax, 3
+	mov DWORD PTR [esp+8], eax
+	add edx, edx
+	add edx, 32
+	mov eax, 3336
+	mov DWORD PTR [esp+12], eax
+	mov eax, 0
+	mov DWORD PTR [esp+16], eax
+	mov eax, 3336
+	add eax, edx
+	mov DWORD PTR [esp+20], eax
+	mov eax, 3336
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	mov DWORD PTR [esp+24], eax
+	mov eax, 3336
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	mov DWORD PTR [esp+28], eax
+	mov eax, 3336
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	mov DWORD PTR [esp+32], eax
+	call {vg_rsa_mont_mul_at}
+	lea esp, [esp+36]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	shr edx, 3
@@ -3797,73 +3858,8 @@ vg_rsa_private_precompute_primes:
 	add ebx, ebx
 	add ebx, ebx
 	cmp esi, ebx
-	jb 293f
-	jmp 294f
-293:
-	lea esp, [esp-36]
-	mov edx, DWORD PTR [esp+44]
-	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	mov eax, DWORD PTR [esp+108]
-	mov DWORD PTR [esp+4], eax
-	mov DWORD PTR [esp], edi
-	mov eax, edx
-	shr eax, 3
-	mov DWORD PTR [esp+8], eax
-	add edx, edx
-	add edx, 32
-	mov eax, 3336
-	mov DWORD PTR [esp+12], eax
-	mov eax, 0
-	mov DWORD PTR [esp+16], eax
-	mov eax, 3336
-	add eax, edx
-	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	mov DWORD PTR [esp+32], eax
-	call {vg_rsa_mont_mul_at}
-	lea esp, [esp+36]
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add esi, edx
-	mov ebx, DWORD PTR [esp+8]
-	add ebx, 7
-	shr ebx, 3
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	cmp esi, ebx
-294:
 292:
+290:
 	mov ebx, DWORD PTR [esp+8]
 	add ebx, 7
 	shr ebx, 3
@@ -3875,8 +3871,8 @@ vg_rsa_private_precompute_primes:
 	add ebx, ebx
 	add ebx, ebx
 	sub esi, ebx
-	je 295f
-297:
+	je 293f
+294:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	shr edx, 3
@@ -3924,9 +3920,9 @@ vg_rsa_private_precompute_primes:
 	add edx, edx
 	mov edi, eax
 	mov ecx, 0
-298:
+295:
 	cmp edx, 32
-	jae 299f
+	jae 296f
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	adc eax, DWORD PTR [ebx]
@@ -3936,8 +3932,8 @@ vg_rsa_private_precompute_primes:
 	add ebx, 4
 	add edi, 4
 	sub edx, 4
-	jmp 2100f
-299:
+	jmp 297f
+296:
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	adc eax, DWORD PTR [ebx]
@@ -3968,9 +3964,9 @@ vg_rsa_private_precompute_primes:
 	add ebx, 32
 	add edi, 32
 	sub edx, 32
-2100:
+297:
 	cmp edx, 0
-	jne 298b
+	jne 295b
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -4036,9 +4032,9 @@ vg_rsa_private_precompute_primes:
 	add edx, edx
 	mov edi, eax
 	mov ecx, 0
-2101:
+298:
 	cmp edx, 32
-	jae 2102f
+	jae 299f
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	sbb eax, DWORD PTR [ebx]
@@ -4048,8 +4044,8 @@ vg_rsa_private_precompute_primes:
 	add ebx, 4
 	add edi, 4
 	sub edx, 4
-	jmp 2103f
-2102:
+	jmp 2100f
+299:
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	sbb eax, DWORD PTR [ebx]
@@ -4080,9 +4076,9 @@ vg_rsa_private_precompute_primes:
 	add ebx, 32
 	add edi, 32
 	sub edx, 32
-2103:
+2100:
 	cmp edx, 0
-	jne 2101b
+	jne 298b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [ebp]
 	add ecx, ecx
@@ -4124,7 +4120,7 @@ vg_rsa_private_precompute_primes:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-2104:
+2101:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [ebp]
 	pxor xmm1, xmm0
@@ -4134,12 +4130,12 @@ vg_rsa_private_precompute_primes:
 	add ebp, 16
 	add ebx, 16
 	sub eax, 1
-	jne 2104b
+	jne 2101b
 	and edi, 15
-	jne 2105f
-	jmp 2106f
-2105:
-2107:
+	jne 2102f
+	jmp 2103f
+2102:
+2104:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -4149,14 +4145,12 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2107b
-2106:
+	jne 2104b
+2103:
 	mov edi, DWORD PTR [esp+68]
 	sub esi, 1
-	jne 297b
-	jmp 296f
-295:
-296:
+	jne 294b
+293:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -4205,7 +4199,7 @@ vg_rsa_private_precompute_primes:
 	add edi, edi
 	add edi, edi
 	add edi, edi
-2108:
+2105:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -4215,10 +4209,10 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2108b
+	jne 2105b
 	mov edi, DWORD PTR [esp+68]
-	jmp 284f
-283:
+	jmp 282f
+281:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -4269,7 +4263,7 @@ vg_rsa_private_precompute_primes:
 	add edi, edi
 	add edi, edi
 	add edi, edi
-2109:
+2106:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -4279,7 +4273,7 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2109b
+	jne 2106b
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -4313,11 +4307,11 @@ vg_rsa_private_precompute_primes:
 	add ecx, ecx
 	add ecx, ecx
 	mov eax, 0
-2110:
+2107:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2110b
+	jne 2107b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	shr edx, 3
@@ -4375,11 +4369,11 @@ vg_rsa_private_precompute_primes:
 	add ecx, ecx
 	add ecx, ecx
 	mov eax, 0
-2111:
+2108:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2111b
+	jne 2108b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	shr edx, 3
@@ -4453,7 +4447,7 @@ vg_rsa_private_precompute_primes:
 	add edx, edx
 	add edx, edx
 	mov ecx, 0
-2112:
+2109:
 	mov eax, DWORD PTR [esi]
 	add ecx, ecx
 	sbb eax, DWORD PTR [ebp]
@@ -4461,7 +4455,7 @@ vg_rsa_private_precompute_primes:
 	add esi, 4
 	add ebp, 4
 	sub edx, 4
-	jne 2112b
+	jne 2109b
 	mov edx, DWORD PTR [edi+3336]
 	and edx, 1
 	mov eax, 0
@@ -4519,7 +4513,7 @@ vg_rsa_private_precompute_primes:
 	add edi, edi
 	add edi, edi
 	add edi, edi
-2113:
+2110:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -4529,7 +4523,7 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2113b
+	jne 2110b
 	mov edi, DWORD PTR [esp+68]
 	mov ebx, DWORD PTR [edi+3336]
 	mov ecx, ebx
@@ -4626,7 +4620,7 @@ vg_rsa_private_precompute_primes:
 	add edi, edi
 	add edi, edi
 	add edi, edi
-2114:
+2111:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -4636,7 +4630,7 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2114b
+	jne 2111b
 	mov edi, DWORD PTR [esp+68]
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
@@ -4714,7 +4708,7 @@ vg_rsa_private_precompute_primes:
 	add edi, edi
 	add edi, edi
 	add edi, edi
-2115:
+2112:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -4724,7 +4718,7 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2115b
+	jne 2112b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
@@ -4943,9 +4937,9 @@ vg_rsa_private_precompute_primes:
 	add edx, edx
 	mov edi, eax
 	mov ecx, 0
-2116:
+2113:
 	cmp edx, 32
-	jae 2117f
+	jae 2114f
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	adc eax, DWORD PTR [ebx]
@@ -4955,8 +4949,8 @@ vg_rsa_private_precompute_primes:
 	add ebx, 4
 	add edi, 4
 	sub edx, 4
-	jmp 2118f
-2117:
+	jmp 2115f
+2114:
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	adc eax, DWORD PTR [ebx]
@@ -4987,9 +4981,9 @@ vg_rsa_private_precompute_primes:
 	add ebx, 32
 	add edi, 32
 	sub edx, 32
-2118:
+2115:
 	cmp edx, 0
-	jne 2116b
+	jne 2113b
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -5091,9 +5085,9 @@ vg_rsa_private_precompute_primes:
 	add edx, edx
 	mov edi, eax
 	mov ecx, 0
-2119:
+2116:
 	cmp edx, 32
-	jae 2120f
+	jae 2117f
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	sbb eax, DWORD PTR [ebx]
@@ -5103,8 +5097,8 @@ vg_rsa_private_precompute_primes:
 	add ebx, 4
 	add edi, 4
 	sub edx, 4
-	jmp 2121f
-2120:
+	jmp 2118f
+2117:
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	sbb eax, DWORD PTR [ebx]
@@ -5135,9 +5129,9 @@ vg_rsa_private_precompute_primes:
 	add ebx, 32
 	add edi, 32
 	sub edx, 32
-2121:
+2118:
 	cmp edx, 0
-	jne 2119b
+	jne 2116b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [ebp]
 	add ecx, ecx
@@ -5197,7 +5191,7 @@ vg_rsa_private_precompute_primes:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-2122:
+2119:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [ebp]
 	pxor xmm1, xmm0
@@ -5207,12 +5201,12 @@ vg_rsa_private_precompute_primes:
 	add ebp, 16
 	add ebx, 16
 	sub eax, 1
-	jne 2122b
+	jne 2119b
 	and edi, 15
-	jne 2123f
-	jmp 2124f
-2123:
-2125:
+	jne 2120f
+	jmp 2121f
+2120:
+2122:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -5222,8 +5216,8 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2125b
-2124:
+	jne 2122b
+2121:
 	mov edi, DWORD PTR [esp+68]
 	mov esi, DWORD PTR [esp+40]
 	add esi, 7
@@ -5267,162 +5261,162 @@ vg_rsa_private_precompute_primes:
 	add ebx, ebx
 	add ebx, ebx
 	cmp esi, ebx
-	jb 2126f
-	jmp 2127f
+	jb 2123f
+	jmp 2124f
+2123:
+	lea esp, [esp-36]
+	mov edx, DWORD PTR [esp+44]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	shr edx, 3
+	add edx, 1
+	shr edx, 1
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	mov eax, DWORD PTR [esp+108]
+	mov DWORD PTR [esp+4], eax
+	mov DWORD PTR [esp], edi
+	mov eax, edx
+	shr eax, 3
+	mov DWORD PTR [esp+8], eax
+	add edx, edx
+	add edx, 32
+	mov eax, 3336
+	mov DWORD PTR [esp+12], eax
+	mov eax, 0
+	mov DWORD PTR [esp+16], eax
+	mov eax, 3336
+	add eax, edx
+	mov DWORD PTR [esp+20], eax
+	mov eax, 3336
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	mov DWORD PTR [esp+24], eax
+	mov eax, 3336
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	mov DWORD PTR [esp+28], eax
+	mov eax, 3336
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	mov DWORD PTR [esp+32], eax
+	call {vg_rsa_mont_mul_at}
+	lea esp, [esp+36]
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	shr edx, 3
+	add edx, 1
+	shr edx, 1
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add esi, edx
+	mov ebx, DWORD PTR [esp+8]
+	add ebx, 7
+	shr ebx, 3
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	cmp esi, ebx
+	jb 2125f
+	jmp 2126f
+2125:
+	lea esp, [esp-36]
+	mov edx, DWORD PTR [esp+44]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	shr edx, 3
+	add edx, 1
+	shr edx, 1
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	mov eax, DWORD PTR [esp+108]
+	mov DWORD PTR [esp+4], eax
+	mov DWORD PTR [esp], edi
+	mov eax, edx
+	shr eax, 3
+	mov DWORD PTR [esp+8], eax
+	add edx, edx
+	add edx, 32
+	mov eax, 3336
+	mov DWORD PTR [esp+12], eax
+	mov eax, 0
+	mov DWORD PTR [esp+16], eax
+	mov eax, 3336
+	add eax, edx
+	mov DWORD PTR [esp+20], eax
+	mov eax, 3336
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	mov DWORD PTR [esp+24], eax
+	mov eax, 3336
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	mov DWORD PTR [esp+28], eax
+	mov eax, 3336
+	add eax, edx
+	add eax, edx
+	add eax, edx
+	mov DWORD PTR [esp+32], eax
+	call {vg_rsa_mont_mul_at}
+	lea esp, [esp+36]
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	shr edx, 3
+	add edx, 1
+	shr edx, 1
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add esi, edx
+	mov ebx, DWORD PTR [esp+8]
+	add ebx, 7
+	shr ebx, 3
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	cmp esi, ebx
 2126:
-	lea esp, [esp-36]
-	mov edx, DWORD PTR [esp+44]
-	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	shr edx, 3
-	add edx, 1
-	shr edx, 1
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	mov eax, DWORD PTR [esp+108]
-	mov DWORD PTR [esp+4], eax
-	mov DWORD PTR [esp], edi
-	mov eax, edx
-	shr eax, 3
-	mov DWORD PTR [esp+8], eax
-	add edx, edx
-	add edx, 32
-	mov eax, 3336
-	mov DWORD PTR [esp+12], eax
-	mov eax, 0
-	mov DWORD PTR [esp+16], eax
-	mov eax, 3336
-	add eax, edx
-	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	mov DWORD PTR [esp+32], eax
-	call {vg_rsa_mont_mul_at}
-	lea esp, [esp+36]
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	shr edx, 3
-	add edx, 1
-	shr edx, 1
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add esi, edx
-	mov ebx, DWORD PTR [esp+8]
-	add ebx, 7
-	shr ebx, 3
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	cmp esi, ebx
-	jb 2128f
-	jmp 2129f
-2128:
-	lea esp, [esp-36]
-	mov edx, DWORD PTR [esp+44]
-	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	shr edx, 3
-	add edx, 1
-	shr edx, 1
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	mov eax, DWORD PTR [esp+108]
-	mov DWORD PTR [esp+4], eax
-	mov DWORD PTR [esp], edi
-	mov eax, edx
-	shr eax, 3
-	mov DWORD PTR [esp+8], eax
-	add edx, edx
-	add edx, 32
-	mov eax, 3336
-	mov DWORD PTR [esp+12], eax
-	mov eax, 0
-	mov DWORD PTR [esp+16], eax
-	mov eax, 3336
-	add eax, edx
-	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	mov DWORD PTR [esp+32], eax
-	call {vg_rsa_mont_mul_at}
-	lea esp, [esp+36]
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	shr edx, 3
-	add edx, 1
-	shr edx, 1
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	add esi, edx
-	mov ebx, DWORD PTR [esp+8]
-	add ebx, 7
-	shr ebx, 3
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	cmp esi, ebx
-2129:
-2127:
+2124:
 	mov ebx, DWORD PTR [esp+8]
 	add ebx, 7
 	shr ebx, 3
@@ -5434,8 +5428,8 @@ vg_rsa_private_precompute_primes:
 	add ebx, ebx
 	add ebx, ebx
 	sub esi, ebx
-	je 2130f
-2132:
+	je 2127f
+2128:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	shr edx, 3
@@ -5507,9 +5501,9 @@ vg_rsa_private_precompute_primes:
 	add edx, edx
 	mov edi, eax
 	mov ecx, 0
-2133:
+2129:
 	cmp edx, 32
-	jae 2134f
+	jae 2130f
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	adc eax, DWORD PTR [ebx]
@@ -5519,8 +5513,8 @@ vg_rsa_private_precompute_primes:
 	add ebx, 4
 	add edi, 4
 	sub edx, 4
-	jmp 2135f
-2134:
+	jmp 2131f
+2130:
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	adc eax, DWORD PTR [ebx]
@@ -5551,9 +5545,9 @@ vg_rsa_private_precompute_primes:
 	add ebx, 32
 	add edi, 32
 	sub edx, 32
-2135:
+2131:
 	cmp edx, 0
-	jne 2133b
+	jne 2129b
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -5655,9 +5649,9 @@ vg_rsa_private_precompute_primes:
 	add edx, edx
 	mov edi, eax
 	mov ecx, 0
-2136:
+2132:
 	cmp edx, 32
-	jae 2137f
+	jae 2133f
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	sbb eax, DWORD PTR [ebx]
@@ -5667,8 +5661,8 @@ vg_rsa_private_precompute_primes:
 	add ebx, 4
 	add edi, 4
 	sub edx, 4
-	jmp 2138f
-2137:
+	jmp 2134f
+2133:
 	add ecx, ecx
 	mov eax, DWORD PTR [ebp]
 	sbb eax, DWORD PTR [ebx]
@@ -5699,9 +5693,9 @@ vg_rsa_private_precompute_primes:
 	add ebx, 32
 	add edi, 32
 	sub edx, 32
-2138:
+2134:
 	cmp edx, 0
-	jne 2136b
+	jne 2132b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [ebp]
 	add ecx, ecx
@@ -5761,7 +5755,7 @@ vg_rsa_private_precompute_primes:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-2139:
+2135:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [ebp]
 	pxor xmm1, xmm0
@@ -5771,12 +5765,12 @@ vg_rsa_private_precompute_primes:
 	add ebp, 16
 	add ebx, 16
 	sub eax, 1
-	jne 2139b
+	jne 2135b
 	and edi, 15
-	jne 2140f
-	jmp 2141f
-2140:
-2142:
+	jne 2136f
+	jmp 2137f
+2136:
+2138:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -5786,14 +5780,12 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2142b
-2141:
+	jne 2138b
+2137:
 	mov edi, DWORD PTR [esp+68]
 	sub esi, 1
-	jne 2132b
-	jmp 2131f
-2130:
-2131:
+	jne 2128b
+2127:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -5854,7 +5846,7 @@ vg_rsa_private_precompute_primes:
 	add edi, edi
 	add edi, edi
 	add edi, edi
-2143:
+2139:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -5864,9 +5856,9 @@ vg_rsa_private_precompute_primes:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2143b
+	jne 2139b
 	mov edi, DWORD PTR [esp+68]
-284:
+282:
 	mov eax, DWORD PTR [edi+8]
 	and eax, 1
 	mov ebx, DWORD PTR [edi+32]

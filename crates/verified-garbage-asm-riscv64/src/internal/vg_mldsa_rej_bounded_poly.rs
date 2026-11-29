@@ -26,40 +26,32 @@ beqz a6, 20f
 .base64 "g0cFABOYxwMTWMgDkwN4/5PT8wMTAwbwE1PzA7PzYwCRSLOICEET0/gDMwPjApqY"
 beqz t2, 23f
 .base64 "I6AVAZEFBQY="
-j 24f
 23:
-24:
 .base64 "E9hHAJMDeP+T0/MDEwMG8BNT8wOz82MAkUiziAhBE9P4AzMD4wKamA=="
-beqz t2, 25f
+beqz t2, 24f
 .base64 "I6AVAZEFBQY="
-j 26f
-25:
-26:
+24:
 .base64 "BQX9Fg=="
 bnez a3, 22b
 j 21f
 20:
 .base64 "E4WNNOqFAUaTBgARN+d/AAUH"
-27:
+25:
 .base64 "g0cFABOYxwMTWMgDkwMY/5PT8wMTAwbwE1PzA7PzYwBZGBNT+AOTGDMARpiTGBMARphtGBNT+AOTGCMARpgamIlIs4gIQRPT+AMzA+MCmpg="
-beqz t2, 28f
+beqz t2, 26f
 .base64 "I6AVAZEFBQY="
-j 29f
-28:
-29:
+26:
 .base64 "E9hHAJMDGP+T0/MDEwMG8BNT8wOz82MAWRgTU/gDkxgzAEaYkxgTAEaYbRgTU/gDkxgjAEaYGpiJSLOICEET0/gDMwPjApqY"
-beqz t2, 210f
+beqz t2, 27f
 .base64 "I6AVAZEFBQY="
-j 211f
-210:
-211:
+27:
 .base64 "BQX9Fg=="
-bnez a3, 27b
+bnez a3, 25b
 21:
 .base64 "k1KGAA=="
-beqz t0, 212f
-j 213f
-212:
+beqz t0, 28f
+j 29f
+28:
 .base64 "gUIjsF0AI7RdACO4XQAjvF0AI7BdAiO0XQIjuF0CI7xdAiOwXQQjtF0EI7hdBCO8XQQjsF0GI7RdBiO4XQYjvF0GI7BdCCO0XQgjuF0II7xdCCOwXQojtF0KI7hdCiO8XQojsF0MboWTBYAIAUbmhmKH"
 call {vg_keccak_absorb}
 .base64 "KoZuhZMFgAj9Rg=="
@@ -67,43 +59,35 @@ call {vg_keccak_pad}
 .base64 "boWTBYAIAUaTho00EwcAIg=="
 call {vg_keccak_squeeze}
 .base64 "NwgAAAkIO4gLQQ=="
-beqz a6, 214f
+beqz a6, 210f
 .base64 "E4WNNOqFAUaTBgAiN+d/AAUH"
-216:
+212:
 .base64 "g0cFABOYxwMTWMgDkwN4/5PT8wMTAwbwE1PzA7PzYwCRSLOICEET0/gDMwPjApqY"
+beqz t2, 213f
+.base64 "I6AVAZEFBQY="
+213:
+.base64 "E9hHAJMDeP+T0/MDEwMG8BNT8wOz82MAkUiziAhBE9P4AzMD4wKamA=="
+beqz t2, 214f
+.base64 "I6AVAZEFBQY="
+214:
+.base64 "BQX9Fg=="
+bnez a3, 212b
+j 211f
+210:
+.base64 "E4WNNOqFAUaTBgAiN+d/AAUH"
+215:
+.base64 "g0cFABOYxwMTWMgDkwMY/5PT8wMTAwbwE1PzA7PzYwBZGBNT+AOTGDMARpiTGBMARphtGBNT+AOTGCMARpgamIlIs4gIQRPT+AMzA+MCmpg="
+beqz t2, 216f
+.base64 "I6AVAZEFBQY="
+216:
+.base64 "E9hHAJMDGP+T0/MDEwMG8BNT8wOz82MAWRgTU/gDkxgzAEaYkxgTAEaYbRgTU/gDkxgjAEaYGpiJSLOICEET0/gDMwPjApqY"
 beqz t2, 217f
 .base64 "I6AVAZEFBQY="
-j 218f
 217:
-218:
-.base64 "E9hHAJMDeP+T0/MDEwMG8BNT8wOz82MAkUiziAhBE9P4AzMD4wKamA=="
-beqz t2, 219f
-.base64 "I6AVAZEFBQY="
-j 220f
-219:
-220:
 .base64 "BQX9Fg=="
-bnez a3, 216b
-j 215f
-214:
-.base64 "E4WNNOqFAUaTBgAiN+d/AAUH"
-221:
-.base64 "g0cFABOYxwMTWMgDkwMY/5PT8wMTAwbwE1PzA7PzYwBZGBNT+AOTGDMARpiTGBMARphtGBNT+AOTGCMARpgamIlIs4gIQRPT+AMzA+MCmpg="
-beqz t2, 222f
-.base64 "I6AVAZEFBQY="
-j 223f
-222:
-223:
-.base64 "E9hHAJMDGP+T0/MDEwMG8BNT8wOz82MAWRgTU/gDkxgzAEaYkxgTAEaYbRgTU/gDkxgjAEaYGpiJSLOICEET0/gDMwPjApqY"
-beqz t2, 224f
-.base64 "I6AVAZEFBQY="
-j 225f
-224:
-225:
-.base64 "BQX9Fg=="
-bnez a3, 221b
-215:
-213:
+bnez a3, 215b
+211:
+29:
 .base64 "E1WGAIOwjX+Duw19A7yNfYO8DX4DvY1+g70Nf4KA"
 .option pop"#,
         vg_keccak_absorb = sym crate::ed448::vg_keccak_absorb::vg_keccak_absorb,

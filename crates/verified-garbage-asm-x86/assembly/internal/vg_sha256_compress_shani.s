@@ -37,7 +37,7 @@ vg_sha256_compress_shani:
 	punpckhqdq xmm2, xmm1
 	movdqa xmm1, xmm7
 	je 20f
-22:
+21:
 	movdqu XMMWORD PTR [esi+32], xmm1
 	movdqu XMMWORD PTR [esi+48], xmm2
 	movdqu xmm3, XMMWORD PTR [edi]
@@ -374,10 +374,8 @@ vg_sha256_compress_shani:
 	paddd xmm2, xmm7
 	add edi, 64
 	sub ebp, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	movdqa xmm7, xmm1
 	punpckhqdq xmm7, xmm2
 	punpcklqdq xmm1, xmm2

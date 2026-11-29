@@ -14,12 +14,10 @@ pub(crate) unsafe extern "sysv64" fn vg_blake2b_init_core() {
         r#".base64 "SLg7p8qEha5nu0iJRwhIuCv4lP5y8248SIlHEEi48TYdXzr1T6VIiUcYSLjRguatf1IOUUiJRyBIuB9sPiuMaAWbSIlHKEi4a71B+6vZgx9IiUcwSLh5IX4TGc3gW0iJRzhIuAjJvfJn5glqSYnIScHIOEwxwEgx8EiJB0iFyQ=="
 je 20f
 .base64 "uAAAAABIiUdASIlHSEiJR1BIiUdYSIlHYEiJR2hIiUdwSIlHeEiJh4AAAABIiYeIAAAASImHkAAAAEiJh5gAAABIiYegAAAASImHqAAAAEiJh7AAAABIiYe4AAAAQbgAAAAA"
-22:
-.base64 "Qg+2BAJCiEQHQEmDwAFIg+kB"
-jne 22b
-jmp 21f
-20:
 21:
+.base64 "Qg+2BAJCiEQHQEmDwAFIg+kB"
+jne 21b
+20:
 .base64 "ww=="
 .p2align 6"#,
     )

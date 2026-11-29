@@ -1210,7 +1210,7 @@ vg_cast5_ecb_encrypt:
 	str r1, [r12, #12]
 	cmp r3, #0
 	beq 20f
-22:
+21:
 	ldr r0, [r12, #0]
 	ldr r2, [r0, #0]
 	rev r2, r2
@@ -1221,24 +1221,24 @@ vg_cast5_ecb_encrypt:
 	str r1, [r12, #16]
 	mov r1, #1
 	str r1, [r12, #20]
-23:
+22:
 	ldr r0, [r12, #20]
 	cmp r0, #1
-	beq 24f
+	beq 23f
 	cmp r0, #2
-	beq 26f
+	beq 25f
 	ldr r1, [lr, #0]
 	sub r1, r1, r3
-	b 27f
-26:
+	b 26f
+25:
 	ldr r1, [lr, #0]
 	eor r1, r1, r3
-27:
-	b 25f
-24:
+26:
+	b 24f
+23:
 	ldr r1, [lr, #0]
 	add r1, r1, r3
-25:
+24:
 	ldr r0, [lr, #64]
 	and r4, r0, #1
 	sub r4, r4, #1
@@ -1289,7 +1289,7 @@ vg_cast5_ecb_encrypt:
 	str r4, [r12, #36]
 	mov r0, #0
 	str r0, [r12, #40]
-28:
+27:
 	ldr r0, [r12, #36]
 	and r0, r0, #255
 	mov r3, #1
@@ -1328,7 +1328,7 @@ vg_cast5_ecb_encrypt:
 	add lr, lr, r0
 	mov r0, #4
 	str r0, [r12, #44]
-29:
+28:
 	bic r1, r3, r2
 	sub r1, r1, #1
 	ldr r0, [lr, #0]
@@ -1510,7 +1510,7 @@ vg_cast5_ecb_encrypt:
 	ldr r0, [r12, #44]
 	subs r0, r0, #1
 	str r0, [r12, #44]
-	bne 29b
+	bne 28b
 	ldr r2, [r12, #36]
 	and lr, r2, #7
 	lsr r2, r2, #8
@@ -1561,7 +1561,7 @@ vg_cast5_ecb_encrypt:
 	add r0, r0, #4
 	str r0, [r12, #40]
 	cmp r0, #16
-	bne 28b
+	bne 27b
 	ldr r8, [r12, #60]
 	ldr r9, [r12, #56]
 	ldr r10, [r12, #52]
@@ -1571,41 +1571,41 @@ vg_cast5_ecb_encrypt:
 	ldr lr, [r12, #32]
 	ldr r0, [r12, #20]
 	cmp r0, #1
-	beq 210f
+	beq 29f
 	cmp r0, #2
-	beq 212f
+	beq 211f
 	add r1, r11, r10
 	eor r1, r1, r9
 	sub r1, r1, r8
-	b 213f
-212:
+	b 212f
+211:
 	sub r1, r11, r10
 	add r1, r1, r9
 	eor r1, r1, r8
-213:
-	b 211f
-210:
+212:
+	b 210f
+29:
 	eor r1, r11, r10
 	sub r1, r1, r9
 	add r1, r1, r8
-211:
+210:
 	eor r1, r1, r2
 	mov r2, r3
 	mov r3, r1
 	add lr, lr, #4
 	ldr r0, [r12, #20]
 	cmp r0, #3
-	beq 214f
+	beq 213f
 	add r0, r0, #1
-	b 215f
-214:
+	b 214f
+213:
 	mov r0, #1
-215:
+214:
 	str r0, [r12, #20]
 	ldr r0, [r12, #16]
 	subs r0, r0, #1
 	str r0, [r12, #16]
-	bne 23b
+	bne 22b
 	ldr r0, [r12, #0]
 	ldr r1, [r12, #4]
 	ldr r4, [r12, #8]
@@ -1624,10 +1624,8 @@ vg_cast5_ecb_encrypt:
 	ldr r0, [r12, #4]
 	subs r0, r0, #1
 	str r0, [r12, #4]
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	ldr r4, [r12, #64]
 	ldr r5, [r12, #68]
 	ldr r6, [r12, #72]
@@ -1662,7 +1660,7 @@ vg_cast5_ecb_decrypt:
 	str r1, [r12, #12]
 	cmp r3, #0
 	beq 20f
-22:
+21:
 	ldr r0, [r12, #0]
 	ldr r2, [r0, #0]
 	rev r2, r2
@@ -1677,24 +1675,24 @@ vg_cast5_ecb_decrypt:
 	movw r1, #9
 	sub r1, r1, r0
 	str r1, [r12, #20]
-23:
+22:
 	ldr r0, [r12, #20]
 	cmp r0, #1
-	beq 24f
+	beq 23f
 	cmp r0, #2
-	beq 26f
+	beq 25f
 	ldr r1, [lr, #0]
 	sub r1, r1, r3
-	b 27f
-26:
+	b 26f
+25:
 	ldr r1, [lr, #0]
 	eor r1, r1, r3
-27:
-	b 25f
-24:
+26:
+	b 24f
+23:
 	ldr r1, [lr, #0]
 	add r1, r1, r3
-25:
+24:
 	ldr r0, [lr, #64]
 	and r4, r0, #1
 	sub r4, r4, #1
@@ -1745,7 +1743,7 @@ vg_cast5_ecb_decrypt:
 	str r4, [r12, #36]
 	mov r0, #0
 	str r0, [r12, #40]
-28:
+27:
 	ldr r0, [r12, #36]
 	and r0, r0, #255
 	mov r3, #1
@@ -1784,7 +1782,7 @@ vg_cast5_ecb_decrypt:
 	add lr, lr, r0
 	mov r0, #4
 	str r0, [r12, #44]
-29:
+28:
 	bic r1, r3, r2
 	sub r1, r1, #1
 	ldr r0, [lr, #0]
@@ -1966,7 +1964,7 @@ vg_cast5_ecb_decrypt:
 	ldr r0, [r12, #44]
 	subs r0, r0, #1
 	str r0, [r12, #44]
-	bne 29b
+	bne 28b
 	ldr r2, [r12, #36]
 	and lr, r2, #7
 	lsr r2, r2, #8
@@ -2017,7 +2015,7 @@ vg_cast5_ecb_decrypt:
 	add r0, r0, #4
 	str r0, [r12, #40]
 	cmp r0, #16
-	bne 28b
+	bne 27b
 	ldr r8, [r12, #60]
 	ldr r9, [r12, #56]
 	ldr r10, [r12, #52]
@@ -2027,41 +2025,41 @@ vg_cast5_ecb_decrypt:
 	ldr lr, [r12, #32]
 	ldr r0, [r12, #20]
 	cmp r0, #1
-	beq 210f
+	beq 29f
 	cmp r0, #2
-	beq 212f
+	beq 211f
 	add r1, r11, r10
 	eor r1, r1, r9
 	sub r1, r1, r8
-	b 213f
-212:
+	b 212f
+211:
 	sub r1, r11, r10
 	add r1, r1, r9
 	eor r1, r1, r8
-213:
-	b 211f
-210:
+212:
+	b 210f
+29:
 	eor r1, r11, r10
 	sub r1, r1, r9
 	add r1, r1, r8
-211:
+210:
 	eor r1, r1, r2
 	mov r2, r3
 	mov r3, r1
 	sub lr, lr, #4
 	ldr r0, [r12, #20]
 	cmp r0, #1
-	beq 214f
+	beq 213f
 	sub r0, r0, #1
-	b 215f
-214:
+	b 214f
+213:
 	mov r0, #3
-215:
+214:
 	str r0, [r12, #20]
 	ldr r0, [r12, #16]
 	subs r0, r0, #1
 	str r0, [r12, #16]
-	bne 23b
+	bne 22b
 	ldr r0, [r12, #0]
 	ldr r1, [r12, #4]
 	ldr r4, [r12, #8]
@@ -2080,10 +2078,8 @@ vg_cast5_ecb_decrypt:
 	ldr r0, [r12, #4]
 	subs r0, r0, #1
 	str r0, [r12, #4]
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	ldr r4, [r12, #64]
 	ldr r5, [r12, #68]
 	ldr r6, [r12, #72]

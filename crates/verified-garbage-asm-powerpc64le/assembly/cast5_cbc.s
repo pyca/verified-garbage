@@ -32,7 +32,7 @@ vg_cast5_cbc_encrypt_chained:
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
 	beq %cr0, 22f
-24:
+23:
 	lwz %r8, 0(%r31)
 	lwz %r9, 160(%r5)
 	xor %r8, %r8, %r9
@@ -72,24 +72,24 @@ vg_cast5_cbc_encrypt_chained:
 	or %r10, %r3, %r3
 	or %r11, %r4, %r4
 	li %r12, 1
-25:
+24:
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 26f
+	beq %cr0, 25f
 	addi %r24, %r12, -1
 	cmpldi %cr0, %r24, 0
-	beq %cr0, 28f
+	beq %cr0, 27f
 	lwz %r28, 0(%r10)
 	xor %r28, %r28, %r9
-	b 29f
-28:
+	b 28f
+27:
 	lwz %r28, 0(%r10)
 	add %r28, %r28, %r9
-29:
-	b 27f
-26:
+28:
+	b 26f
+25:
 	lwz %r28, 0(%r10)
 	subf %r28, %r9, %r28
-27:
+26:
 	lwz %r29, 64(%r10)
 	rldicr %r30, %r29, 63, 0
 	rldicl %r30, %r30, 1, 63
@@ -213,7 +213,7 @@ vg_cast5_cbc_encrypt_chained:
 	li %r22, 16
 	li %r19, 32
 	li %r21, 48
-210:
+29:
 	vperm %v8, %v6, %v7, %v2
 	vsldoi %v7, %v6, %v7, 15
 	vsldoi %v6, %v0, %v6, 15
@@ -238,7 +238,7 @@ vg_cast5_cbc_encrypt_chained:
 	subf %r24, %r27, %r23
 	addi %r24, %r24, -4096
 	cmpldi %cr0, %r24, 0
-	bne %cr0, 210b
+	bne %cr0, 29b
 	mfvsrd %r18, 45
 	rldicl %r19, %r18, 32, 32
 	rldicr %r18, %r18, 32, 31
@@ -249,40 +249,40 @@ vg_cast5_cbc_encrypt_chained:
 	rldicr %r20, %r20, 32, 31
 	rldicl %r20, %r20, 32, 32
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 211f
+	beq %cr0, 210f
 	addi %r24, %r12, -1
 	cmpldi %cr0, %r24, 0
-	beq %cr0, 213f
+	beq %cr0, 212f
 	subf %r28, %r20, %r21
 	add %r28, %r28, %r19
 	xor %r28, %r28, %r18
-	b 214f
-213:
+	b 213f
+212:
 	xor %r28, %r21, %r20
 	subf %r28, %r19, %r28
 	add %r28, %r28, %r18
-214:
-	b 212f
-211:
+213:
+	b 211f
+210:
 	add %r28, %r21, %r20
 	xor %r28, %r28, %r19
 	subf %r28, %r18, %r28
-212:
+211:
 	xor %r28, %r28, %r8
 	or %r8, %r9, %r9
 	or %r9, %r28, %r28
 	addi %r10, %r10, 4
 	addi %r24, %r12, -2
 	cmpldi %cr0, %r24, 0
-	beq %cr0, 215f
+	beq %cr0, 214f
 	addi %r12, %r12, 1
-	b 216f
-215:
+	b 215f
+214:
 	li %r12, 0
-216:
+215:
 	addi %r11, %r11, -1
 	cmpldi %cr0, %r11, 0
-	bne %cr0, 25b
+	bne %cr0, 24b
 	stwbrx %r9, %r5, %r0
 	addi %r24, %r5, 4
 	stwbrx %r8, %r24, %r0
@@ -314,10 +314,8 @@ vg_cast5_cbc_encrypt_chained:
 	addi %r31, %r31, 8
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 24b
-	b 23f
+	bne %cr0, 23b
 22:
-23:
 	or %r31, %r29, %r29
 	lwz %r8, 160(%r5)
 	stw %r8, 0(%r31)
@@ -346,8 +344,8 @@ vg_cast5_cbc_encrypt_chained:
 	stw %r8, 164(%r5)
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 217f
-219:
+	beq %cr0, 216f
+217:
 	lwz %r8, 0(%r31)
 	lwz %r9, 160(%r5)
 	xor %r8, %r8, %r9
@@ -387,24 +385,24 @@ vg_cast5_cbc_encrypt_chained:
 	or %r10, %r3, %r3
 	or %r11, %r4, %r4
 	li %r12, 1
-220:
+218:
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 221f
+	beq %cr0, 219f
 	addi %r24, %r12, -1
 	cmpldi %cr0, %r24, 0
-	beq %cr0, 223f
+	beq %cr0, 221f
 	lwz %r28, 0(%r10)
 	xor %r28, %r28, %r9
-	b 224f
-223:
-	lwz %r28, 0(%r10)
-	add %r28, %r28, %r9
-224:
 	b 222f
 221:
 	lwz %r28, 0(%r10)
-	subf %r28, %r9, %r28
+	add %r28, %r28, %r9
 222:
+	b 220f
+219:
+	lwz %r28, 0(%r10)
+	subf %r28, %r9, %r28
+220:
 	lwz %r29, 64(%r10)
 	rldicr %r30, %r29, 63, 0
 	rldicl %r30, %r30, 1, 63
@@ -528,7 +526,7 @@ vg_cast5_cbc_encrypt_chained:
 	li %r22, 16
 	li %r19, 32
 	li %r21, 48
-225:
+223:
 	vperm %v8, %v6, %v7, %v2
 	vsldoi %v7, %v6, %v7, 15
 	vsldoi %v6, %v0, %v6, 15
@@ -553,7 +551,7 @@ vg_cast5_cbc_encrypt_chained:
 	subf %r24, %r27, %r23
 	addi %r24, %r24, -4096
 	cmpldi %cr0, %r24, 0
-	bne %cr0, 225b
+	bne %cr0, 223b
 	mfvsrd %r18, 45
 	rldicl %r19, %r18, 32, 32
 	rldicr %r18, %r18, 32, 31
@@ -564,40 +562,40 @@ vg_cast5_cbc_encrypt_chained:
 	rldicr %r20, %r20, 32, 31
 	rldicl %r20, %r20, 32, 32
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 226f
+	beq %cr0, 224f
 	addi %r24, %r12, -1
 	cmpldi %cr0, %r24, 0
-	beq %cr0, 228f
+	beq %cr0, 226f
 	subf %r28, %r20, %r21
 	add %r28, %r28, %r19
 	xor %r28, %r28, %r18
-	b 229f
-228:
+	b 227f
+226:
 	xor %r28, %r21, %r20
 	subf %r28, %r19, %r28
 	add %r28, %r28, %r18
-229:
-	b 227f
-226:
+227:
+	b 225f
+224:
 	add %r28, %r21, %r20
 	xor %r28, %r28, %r19
 	subf %r28, %r18, %r28
-227:
+225:
 	xor %r28, %r28, %r8
 	or %r8, %r9, %r9
 	or %r9, %r28, %r28
 	addi %r10, %r10, 4
 	addi %r24, %r12, -2
 	cmpldi %cr0, %r24, 0
-	beq %cr0, 230f
+	beq %cr0, 228f
 	addi %r12, %r12, 1
-	b 231f
-230:
+	b 229f
+228:
 	li %r12, 0
-231:
+229:
 	addi %r11, %r11, -1
 	cmpldi %cr0, %r11, 0
-	bne %cr0, 220b
+	bne %cr0, 218b
 	stwbrx %r9, %r5, %r0
 	addi %r24, %r5, 4
 	stwbrx %r8, %r24, %r0
@@ -629,10 +627,8 @@ vg_cast5_cbc_encrypt_chained:
 	addi %r31, %r31, 8
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 219b
-	b 218f
-217:
-218:
+	bne %cr0, 217b
+216:
 	or %r31, %r29, %r29
 	lwz %r8, 160(%r5)
 	stw %r8, 0(%r31)
@@ -726,7 +722,7 @@ vg_cast5_cbc_decrypt_chained:
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
 	beq %cr0, 22f
-24:
+23:
 	lwz %r8, 0(%r31)
 	stw %r8, 0(%r5)
 	lwz %r8, 4(%r31)
@@ -765,24 +761,24 @@ vg_cast5_cbc_decrypt_chained:
 	or %r11, %r4, %r4
 	rldicl %r24, %r4, 62, 2
 	addi %r12, %r24, -3
-25:
+24:
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 26f
+	beq %cr0, 25f
 	addi %r24, %r12, -1
 	cmpldi %cr0, %r24, 0
-	beq %cr0, 28f
+	beq %cr0, 27f
 	lwz %r28, 0(%r10)
 	xor %r28, %r28, %r9
-	b 29f
-28:
+	b 28f
+27:
 	lwz %r28, 0(%r10)
 	add %r28, %r28, %r9
-29:
-	b 27f
-26:
+28:
+	b 26f
+25:
 	lwz %r28, 0(%r10)
 	subf %r28, %r9, %r28
-27:
+26:
 	lwz %r29, 64(%r10)
 	rldicr %r30, %r29, 63, 0
 	rldicl %r30, %r30, 1, 63
@@ -906,7 +902,7 @@ vg_cast5_cbc_decrypt_chained:
 	li %r22, 16
 	li %r19, 32
 	li %r21, 48
-210:
+29:
 	vperm %v8, %v6, %v7, %v2
 	vsldoi %v7, %v6, %v7, 15
 	vsldoi %v6, %v0, %v6, 15
@@ -931,7 +927,7 @@ vg_cast5_cbc_decrypt_chained:
 	subf %r24, %r27, %r23
 	addi %r24, %r24, -4096
 	cmpldi %cr0, %r24, 0
-	bne %cr0, 210b
+	bne %cr0, 29b
 	mfvsrd %r18, 45
 	rldicl %r19, %r18, 32, 32
 	rldicr %r18, %r18, 32, 31
@@ -942,39 +938,39 @@ vg_cast5_cbc_decrypt_chained:
 	rldicr %r20, %r20, 32, 31
 	rldicl %r20, %r20, 32, 32
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 211f
+	beq %cr0, 210f
 	addi %r24, %r12, -1
 	cmpldi %cr0, %r24, 0
-	beq %cr0, 213f
+	beq %cr0, 212f
 	subf %r28, %r20, %r21
 	add %r28, %r28, %r19
 	xor %r28, %r28, %r18
-	b 214f
-213:
+	b 213f
+212:
 	xor %r28, %r21, %r20
 	subf %r28, %r19, %r28
 	add %r28, %r28, %r18
-214:
-	b 212f
-211:
+213:
+	b 211f
+210:
 	add %r28, %r21, %r20
 	xor %r28, %r28, %r19
 	subf %r28, %r18, %r28
-212:
+211:
 	xor %r28, %r28, %r8
 	or %r8, %r9, %r9
 	or %r9, %r28, %r28
 	addi %r10, %r10, -4
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 215f
+	beq %cr0, 214f
 	addi %r12, %r12, -1
-	b 216f
-215:
+	b 215f
+214:
 	li %r12, 2
-216:
+215:
 	addi %r11, %r11, -1
 	cmpldi %cr0, %r11, 0
-	bne %cr0, 25b
+	bne %cr0, 24b
 	stwbrx %r9, %r5, %r0
 	addi %r24, %r5, 4
 	stwbrx %r8, %r24, %r0
@@ -1014,10 +1010,8 @@ vg_cast5_cbc_decrypt_chained:
 	addi %r31, %r31, 8
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 24b
-	b 23f
+	bne %cr0, 23b
 22:
-23:
 	or %r31, %r29, %r29
 	lwz %r8, 160(%r5)
 	stw %r8, 0(%r31)
@@ -1046,8 +1040,8 @@ vg_cast5_cbc_decrypt_chained:
 	stw %r8, 164(%r5)
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 217f
-219:
+	beq %cr0, 216f
+217:
 	lwz %r8, 0(%r31)
 	stw %r8, 0(%r5)
 	lwz %r8, 4(%r31)
@@ -1086,24 +1080,24 @@ vg_cast5_cbc_decrypt_chained:
 	or %r11, %r4, %r4
 	rldicl %r24, %r4, 62, 2
 	addi %r12, %r24, -3
-220:
+218:
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 221f
+	beq %cr0, 219f
 	addi %r24, %r12, -1
 	cmpldi %cr0, %r24, 0
-	beq %cr0, 223f
+	beq %cr0, 221f
 	lwz %r28, 0(%r10)
 	xor %r28, %r28, %r9
-	b 224f
-223:
-	lwz %r28, 0(%r10)
-	add %r28, %r28, %r9
-224:
 	b 222f
 221:
 	lwz %r28, 0(%r10)
-	subf %r28, %r9, %r28
+	add %r28, %r28, %r9
 222:
+	b 220f
+219:
+	lwz %r28, 0(%r10)
+	subf %r28, %r9, %r28
+220:
 	lwz %r29, 64(%r10)
 	rldicr %r30, %r29, 63, 0
 	rldicl %r30, %r30, 1, 63
@@ -1227,7 +1221,7 @@ vg_cast5_cbc_decrypt_chained:
 	li %r22, 16
 	li %r19, 32
 	li %r21, 48
-225:
+223:
 	vperm %v8, %v6, %v7, %v2
 	vsldoi %v7, %v6, %v7, 15
 	vsldoi %v6, %v0, %v6, 15
@@ -1252,7 +1246,7 @@ vg_cast5_cbc_decrypt_chained:
 	subf %r24, %r27, %r23
 	addi %r24, %r24, -4096
 	cmpldi %cr0, %r24, 0
-	bne %cr0, 225b
+	bne %cr0, 223b
 	mfvsrd %r18, 45
 	rldicl %r19, %r18, 32, 32
 	rldicr %r18, %r18, 32, 31
@@ -1263,39 +1257,39 @@ vg_cast5_cbc_decrypt_chained:
 	rldicr %r20, %r20, 32, 31
 	rldicl %r20, %r20, 32, 32
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 226f
+	beq %cr0, 224f
 	addi %r24, %r12, -1
 	cmpldi %cr0, %r24, 0
-	beq %cr0, 228f
+	beq %cr0, 226f
 	subf %r28, %r20, %r21
 	add %r28, %r28, %r19
 	xor %r28, %r28, %r18
-	b 229f
-228:
+	b 227f
+226:
 	xor %r28, %r21, %r20
 	subf %r28, %r19, %r28
 	add %r28, %r28, %r18
-229:
-	b 227f
-226:
+227:
+	b 225f
+224:
 	add %r28, %r21, %r20
 	xor %r28, %r28, %r19
 	subf %r28, %r18, %r28
-227:
+225:
 	xor %r28, %r28, %r8
 	or %r8, %r9, %r9
 	or %r9, %r28, %r28
 	addi %r10, %r10, -4
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 230f
+	beq %cr0, 228f
 	addi %r12, %r12, -1
-	b 231f
-230:
+	b 229f
+228:
 	li %r12, 2
-231:
+229:
 	addi %r11, %r11, -1
 	cmpldi %cr0, %r11, 0
-	bne %cr0, 220b
+	bne %cr0, 218b
 	stwbrx %r9, %r5, %r0
 	addi %r24, %r5, 4
 	stwbrx %r8, %r24, %r0
@@ -1335,10 +1329,8 @@ vg_cast5_cbc_decrypt_chained:
 	addi %r31, %r31, 8
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 219b
-	b 218f
-217:
-218:
+	bne %cr0, 217b
+216:
 	or %r31, %r29, %r29
 	lwz %r8, 160(%r5)
 	stw %r8, 0(%r31)

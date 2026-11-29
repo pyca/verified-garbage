@@ -22,15 +22,11 @@ bl {vg_keccak_squeeze_scratch}
 .base64 "AADjiAEAA4kCACOJxuAKeSBlSnkUUkd9AuELeeQmLHkUYmt9//KKOeAPjHkA/+U44A/neDg4jH0AACwo"
 beq %cr0, 21f
 .base64 "AABEkQQAhDgBAKU4"
-b 22f
 21:
-22:
 .base64 "//KLOeAPjHkA/+U44A/neDg4jH0AACwo"
-beq %cr0, 23f
+beq %cr0, 22f
 .base64 "AABkkQQAhDgBAKU4"
-b 24f
-23:
-24:
+22:
 .base64 "AwBjOP//xjgAACYo"
 bne %cr0, 20b
 .base64 "AsKjeKgGH+imAwh8kAa/65gG3+ugBv/rIACATg==""#,

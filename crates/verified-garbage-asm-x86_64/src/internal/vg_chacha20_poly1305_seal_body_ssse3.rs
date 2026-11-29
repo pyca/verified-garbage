@@ -29,129 +29,109 @@ call {vg_poly1305_init_core}
 je 23f
 call {vg_poly1305_blocks}
 .base64 "SYn/SYHvwAEAAA=="
-jmp 24f
 23:
-24:
 .base64 "SInqSIPiDw=="
-je 25f
+je 24f
 .base64 "SInuSCnWSAHeuAAAAABJiYdAAgAASYmHSAIAALkAAAAA"
-27:
+25:
 .base64 "D7YEDkGIhA9AAgAASIPBAUg50Q=="
-jne 27b
+jne 25b
 .base64 "TIn/SIHHwAEAAEyJ/kiBxkACAAC6AQAAAA=="
 call {vg_poly1305_blocks}
 .base64 "SYn/SYHvwAEAAA=="
-jmp 26f
-25:
-26:
+24:
 .base64 "SYmvUAIAAE2Jr1gCAABJg/0B"
+jb 26f
+.base64 "ugAAAABJg/0B"
 jb 28f
-.base64 "ugAAAABJg/0B"
-jb 210f
-jmp 211f
-210:
-.base64 "TInq"
-211:
-.base64 "SIXS"
-je 212f
-.base64 "TIn+SIHG4AIAALkAAAAASInQSMHoBA=="
-je 214f
-216:
-.base64 "80EPbwQO8w9vDA5mD+/B80EPfwQOSIPBEEiD6AE="
-jne 216b
-jmp 215f
-214:
-215:
-.base64 "TIn3SAHPSAHOSCnKuQAAAABIidBIwegD"
-je 217f
-219:
-.base64 "TIsED0wzBA5MiQQPSIPBCEiD6AE="
-jne 219b
-jmp 218f
-217:
-218:
-.base64 "SDnR"
-je 220f
-222:
-.base64 "D7YED0QPtgQOTDHAiAQPSIPBAUg50Q=="
-jne 222b
-jmp 221f
-220:
-221:
-jmp 213f
-212:
-213:
-.base64 "ugAAAABJg/0B"
-jb 223f
-jmp 224f
-223:
-.base64 "TInq"
-224:
-.base64 "SInQSMHoBkiDwAFBiUdwTIn2SAHWTInoSCnQSInCTIn/SIPHQEyJ+UiBwYAAAABJifA="
-call {vg_chacha20_xor_ssse3}
 jmp 29f
 28:
-.base64 "TIn+SIHG4AIAAEyJ6rkAAAAASInQSMHoBA=="
-je 225f
-227:
+.base64 "TInq"
+29:
+.base64 "SIXS"
+je 210f
+.base64 "TIn+SIHG4AIAALkAAAAASInQSMHoBA=="
+je 211f
+212:
 .base64 "80EPbwQO8w9vDA5mD+/B80EPfwQOSIPBEEiD6AE="
-jne 227b
+jne 212b
+211:
+.base64 "TIn3SAHPSAHOSCnKuQAAAABIidBIwegD"
+je 213f
+214:
+.base64 "TIsED0wzBA5MiQQPSIPBCEiD6AE="
+jne 214b
+213:
+.base64 "SDnR"
+je 215f
+216:
+.base64 "D7YED0QPtgQOTDHAiAQPSIPBAUg50Q=="
+jne 216b
+215:
+210:
+.base64 "ugAAAABJg/0B"
+jb 217f
+jmp 218f
+217:
+.base64 "TInq"
+218:
+.base64 "SInQSMHoBkiDwAFBiUdwTIn2SAHWTInoSCnQSInCTIn/SIPHQEyJ+UiBwYAAAABJifA="
+call {vg_chacha20_xor_ssse3}
+jmp 27f
+26:
+.base64 "TIn+SIHG4AIAAEyJ6rkAAAAASInQSMHoBA=="
+je 219f
+220:
+.base64 "80EPbwQO8w9vDA5mD+/B80EPfwQOSIPBEEiD6AE="
+jne 220b
+219:
+.base64 "TIn3SAHPSAHOSCnKuQAAAABIidBIwegD"
+je 221f
+222:
+.base64 "TIsED0wzBA5MiQQPSIPBCEiD6AE="
+jne 222b
+221:
+.base64 "SDnR"
+je 223f
+224:
+.base64 "D7YED0QPtgQOTDHAiAQPSIPBAUg50Q=="
+jne 224b
+223:
+.base64 "TIn+SIHGgAAAAA=="
+27:
+.base64 "SYn3SYHvgAAAALoAAAAASYP9AQ=="
+jb 225f
 jmp 226f
 225:
-226:
-.base64 "TIn3SAHPSAHOSCnKuQAAAABIidBIwegD"
-je 228f
-230:
-.base64 "TIsED0wzBA5MiQQPSIPBCEiD6AE="
-jne 230b
-jmp 229f
-228:
-229:
-.base64 "SDnR"
-je 231f
-233:
-.base64 "D7YED0QPtgQOTDHAiAQPSIPBAUg50Q=="
-jne 233b
-jmp 232f
-231:
-232:
-.base64 "TIn+SIHGgAAAAA=="
-29:
-.base64 "SYn3SYHvgAAAALoAAAAASYP9AQ=="
-jb 234f
-jmp 235f
-234:
 .base64 "TInq"
-235:
+226:
 .base64 "SIPCQGYP78C5AAAAAA=="
-236:
+227:
 .base64 "80EPf4QPoAIAAEiDwRBIOdE="
-jb 236b
+jb 227b
 .base64 "TIn/SIHHwAEAAEyJ9kyJ6kjB6gQ="
-je 237f
+je 228f
 call {vg_poly1305_blocks}
 .base64 "SYn/SYHvwAEAAA=="
-jmp 238f
-237:
-238:
+228:
 .base64 "TInqSIPiDw=="
-jne 239f
+jne 229f
 .base64 "TIn/SIHHwAEAAEyJ/kiBxlACAAC6AQAAAA=="
 call {vg_poly1305_blocks}
 .base64 "SYn/SYHvwAEAAA=="
-240:
+230:
 .base64 "TIn/SIHHwAEAAL4AAAAATIni"
 call {vg_poly1305_finalize_scratch}
 .base64 "SYn/SYHvwAEAAEmLH0mLbwhNi28QTYt3GE2LZyhNi38gZg/vwPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAPMPf4QkuAAAAPMPf4QkyAAAAPMPf4Qk2AAAAPMPf4Qk6AAAAPMPf4Qk+AAAAPMPf4QkCAEAAPMPf4QkGAEAAPMPf4QkKAEAAPMPf4QkOAEAAPMPf4QkSAEAAPMPf4QkWAEAAPMPf4QkaAEAAPMPf4QkeAEAAPMPf4QkiAEAAPMPf4QkmAEAAPMPf4QkqAEAAPMPf4QkuAEAAPMPf4QkyAEAAPMPf4Qk2AEAAPMPf4Qk6AEAAPMPf4Qk+AEAAPMPf4QkCAIAAPMPf4QkGAIAAPMPf4QkKAIAAPMPf4QkOAIAAPMPf4QkSAIAAPMPf4QkWAIAAPMPf4QkaAIAAPMPf4QkeAIAAPMPf4QkiAIAAPMPf4QkmAIAAPMPf4QkqAIAAEiNpCTABgAAww=="
-239:
+229:
 .base64 "TInuSCnWTAH2uAAAAABJiYdAAgAASYmHSAIAALkAAAAA"
-241:
+231:
 .base64 "D7YEDkGIhA9AAgAASIPBAUg50Q=="
-jne 241b
+jne 231b
 .base64 "TIn/SIHHwAEAAEyJ/kiBxkACAAC6AgAAAA=="
 call {vg_poly1305_blocks}
 .base64 "SYn/SYHvwAEAAA=="
-jmp 240b
+jmp 230b
 .p2align 6"#,
         vg_chacha20_xor_ssse3 = sym crate::chacha20::vg_chacha20_xor_ssse3::vg_chacha20_xor_ssse3,
         vg_poly1305_init_core = sym crate::poly1305::vg_poly1305_init_core::vg_poly1305_init_core,

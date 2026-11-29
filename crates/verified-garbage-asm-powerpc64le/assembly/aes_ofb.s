@@ -21,7 +21,7 @@ vg_aes_ofb:
 	or %r19, %r8, %r8
 	cmpldi %cr0, %r18, 0
 	beq %cr0, 20f
-22:
+21:
 	or %r3, %r14, %r14
 	or %r4, %r15, %r15
 	or %r5, %r16, %r16
@@ -39,10 +39,8 @@ vg_aes_ofb:
 	addi %r17, %r17, 16
 	addi %r18, %r18, -1
 	cmpldi %cr0, %r18, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r0, 2112(%r19)
 	ld %r14, 2064(%r19)
 	ld %r15, 2072(%r19)
@@ -105,7 +103,7 @@ vg_aes_ofb_final:
 	or %r7, %r19, %r19
 	bl {vg_aes_encrypt_blocks}
 	or %r8, %r16, %r16
-22:
+21:
 	lbz %r9, 0(%r31)
 	lbz %r10, 0(%r8)
 	xor %r9, %r9, %r10
@@ -114,10 +112,8 @@ vg_aes_ofb_final:
 	addi %r31, %r31, 1
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r0, 0(%r20)
 	ld %r14, 8(%r20)
 	ld %r15, 16(%r20)

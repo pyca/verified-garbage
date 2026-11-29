@@ -144,10 +144,10 @@ vg_aes_cbc_encrypt_aesni:
 	je 20f
 	movdqu xmm0, XMMWORD PTR [rdx]
 	cmp rsi, 10
-	je 22f
+	je 21f
 	cmp rsi, 12
-	je 24f
-26:
+	je 23f
+25:
 	movdqu xmm1, XMMWORD PTR [rcx]
 	movdqu xmm2, XMMWORD PTR [rdi]
 	pxor xmm1, xmm2
@@ -183,10 +183,10 @@ vg_aes_cbc_encrypt_aesni:
 	movdqu XMMWORD PTR [rcx], xmm0
 	add rcx, 16
 	sub r8, 1
-	jne 26b
-	jmp 25f
-24:
-27:
+	jne 25b
+	jmp 24f
+23:
+26:
 	movdqu xmm1, XMMWORD PTR [rcx]
 	movdqu xmm2, XMMWORD PTR [rdi]
 	pxor xmm1, xmm2
@@ -218,11 +218,11 @@ vg_aes_cbc_encrypt_aesni:
 	movdqu XMMWORD PTR [rcx], xmm0
 	add rcx, 16
 	sub r8, 1
-	jne 27b
-25:
-	jmp 23f
-22:
-28:
+	jne 26b
+24:
+	jmp 22f
+21:
+27:
 	movdqu xmm1, XMMWORD PTR [rcx]
 	movdqu xmm2, XMMWORD PTR [rdi]
 	pxor xmm1, xmm2
@@ -250,12 +250,10 @@ vg_aes_cbc_encrypt_aesni:
 	movdqu XMMWORD PTR [rcx], xmm0
 	add rcx, 16
 	sub r8, 1
-	jne 28b
-23:
+	jne 27b
+22:
 	movdqu XMMWORD PTR [rdx], xmm0
-	jmp 21f
 20:
-21:
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

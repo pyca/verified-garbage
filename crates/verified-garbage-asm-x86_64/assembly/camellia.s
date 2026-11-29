@@ -2900,18 +2900,18 @@ vg_camellia_ecb_encrypt:
 21:
 	test r8, r8
 	je 22f
-24:
+23:
 	mov rcx, 8
 	cmp r8, 8
-	jb 25f
-	jmp 26f
-25:
+	jb 24f
+	jmp 25f
+24:
 	mov rcx, r8
-26:
+25:
 	mov rax, rdx
 	mov rbx, r9
 	add rbx, 3016
-27:
+26:
 	mov rbp, QWORD PTR [rax]
 	mov QWORD PTR [rbx], rbp
 	mov rbp, QWORD PTR [rax+8]
@@ -2919,7 +2919,7 @@ vg_camellia_ecb_encrypt:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 27b
+	jne 26b
 	mov QWORD PTR [r9+2952], rdx
 	mov QWORD PTR [r9+2960], r8
 	mov QWORD PTR [r9+2944], rdi
@@ -2931,15 +2931,15 @@ vg_camellia_ecb_encrypt:
 	mov rdi, QWORD PTR [r9+2944]
 	mov rcx, 8
 	cmp r8, 8
-	jb 28f
-	jmp 29f
-28:
+	jb 27f
+	jmp 28f
+27:
 	mov rcx, r8
-29:
+28:
 	mov rax, r9
 	add rax, 3016
 	mov rbx, rdx
-210:
+29:
 	mov rbp, QWORD PTR [rax]
 	mov QWORD PTR [rbx], rbp
 	mov rbp, QWORD PTR [rax+8]
@@ -2947,19 +2947,17 @@ vg_camellia_ecb_encrypt:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 210b
+	jne 29b
 	cmp r8, 8
-	jb 211f
+	jb 210f
 	add rdx, 128
 	sub r8, 8
-	jmp 212f
-211:
+	jmp 211f
+210:
 	sub r8, r8
-212:
-	jne 24b
-	jmp 23f
+211:
+	jne 23b
 22:
-23:
 	mov rbx, QWORD PTR [r9+2968]
 	mov rbp, QWORD PTR [r9+2976]
 	mov r12, QWORD PTR [r9+2984]
@@ -3234,18 +3232,18 @@ vg_camellia_ecb_decrypt:
 21:
 	test r8, r8
 	je 22f
-24:
+23:
 	mov rcx, 8
 	cmp r8, 8
-	jb 25f
-	jmp 26f
-25:
+	jb 24f
+	jmp 25f
+24:
 	mov rcx, r8
-26:
+25:
 	mov rax, rdx
 	mov rbx, r9
 	add rbx, 3016
-27:
+26:
 	mov rbp, QWORD PTR [rax]
 	mov QWORD PTR [rbx], rbp
 	mov rbp, QWORD PTR [rax+8]
@@ -3253,7 +3251,7 @@ vg_camellia_ecb_decrypt:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 27b
+	jne 26b
 	mov QWORD PTR [r9+2952], rdx
 	mov QWORD PTR [r9+2960], r8
 	mov QWORD PTR [r9+2944], rdi
@@ -3265,15 +3263,15 @@ vg_camellia_ecb_decrypt:
 	mov rdi, QWORD PTR [r9+2944]
 	mov rcx, 8
 	cmp r8, 8
-	jb 28f
-	jmp 29f
-28:
+	jb 27f
+	jmp 28f
+27:
 	mov rcx, r8
-29:
+28:
 	mov rax, r9
 	add rax, 3016
 	mov rbx, rdx
-210:
+29:
 	mov rbp, QWORD PTR [rax]
 	mov QWORD PTR [rbx], rbp
 	mov rbp, QWORD PTR [rax+8]
@@ -3281,19 +3279,17 @@ vg_camellia_ecb_decrypt:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 210b
+	jne 29b
 	cmp r8, 8
-	jb 211f
+	jb 210f
 	add rdx, 128
 	sub r8, 8
-	jmp 212f
-211:
+	jmp 211f
+210:
 	sub r8, r8
-212:
-	jne 24b
-	jmp 23f
+211:
+	jne 23b
 22:
-23:
 	mov rbx, QWORD PTR [r9+2968]
 	mov rbp, QWORD PTR [r9+2976]
 	mov r12, QWORD PTR [r9+2984]

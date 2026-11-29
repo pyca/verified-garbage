@@ -292,16 +292,14 @@ vg_ecdsa_p521_verify:
 	addi t2, a5, 66
 	sub t2, t2, a2
 	beqz a2, 22f
-24:
+23:
 	lbu t1, 0(a1)
 	sb t1, 0(t2)
 	addi a1, a1, 1
 	addi t2, t2, 1
 	addi a2, a2, -1
-	bnez a2, 24b
-	j 23f
+	bnez a2, 23b
 22:
-23:
 	lbu t1, 0(a5)
 	lbu t2, 1(a5)
 	slli t1, t1, 7

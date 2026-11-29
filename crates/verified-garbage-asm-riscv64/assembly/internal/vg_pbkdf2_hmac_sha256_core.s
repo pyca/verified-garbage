@@ -31,7 +31,7 @@ vg_pbkdf2_hmac_sha256_core:
 	call {vg_hmac_sha256_init_core}
 	addi s7, zero, 1
 	beqz s5, 20f
-22:
+21:
 	lbu t1, 64(s1)
 	sb t1, 256(s1)
 	lbu t1, 65(s1)
@@ -319,27 +319,23 @@ vg_pbkdf2_hmac_sha256_core:
 	addi t1, s5, -32
 	srli t1, t1, 63
 	addi t2, s5, 0
-	bnez t1, 23f
+	bnez t1, 22f
 	addi t2, zero, 32
-	j 24f
-23:
-24:
+22:
 	addi t3, zero, 0
-25:
+23:
 	add t4, s1, t3
 	lbu t1, 384(t4)
 	add t4, s4, t3
 	sb t1, 0(t4)
 	addi t3, t3, 1
 	addi t2, t2, -1
-	bnez t2, 25b
+	bnez t2, 23b
 	add s4, s4, t3
 	sub s5, s5, t3
 	addi s7, s7, 1
-	bnez s5, 22b
-	j 21f
+	bnez s5, 21b
 20:
-21:
 	ld ra, 0(s1)
 	ld s2, 16(s1)
 	ld s3, 24(s1)

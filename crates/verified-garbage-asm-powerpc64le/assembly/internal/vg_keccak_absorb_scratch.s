@@ -22,14 +22,14 @@ vg_keccak_absorb_scratch:
 	addi %r31, %r7, 0
 	cmpldi %cr0, %r31, 0
 	beq %cr0, 20f
-22:
+21:
 	li %r10, 7
 	and %r10, %r29, %r10
 	addi %r11, %r31, -8
 	rldicl %r11, %r11, 1, 63
 	or %r10, %r10, %r11
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 23f
+	beq %cr0, 22f
 	lbz %r9, 0(%r30)
 	add %r10, %r26, %r29
 	lbz %r11, 0(%r10)
@@ -39,8 +39,8 @@ vg_keccak_absorb_scratch:
 	addi %r29, %r29, 1
 	addi %r31, %r31, -1
 	subf %r9, %r28, %r29
-	b 24f
-23:
+	b 23f
+22:
 	ld %r9, 0(%r30)
 	add %r10, %r26, %r29
 	ld %r11, 0(%r10)
@@ -50,23 +50,21 @@ vg_keccak_absorb_scratch:
 	addi %r29, %r29, 8
 	addi %r31, %r31, -8
 	subf %r9, %r28, %r29
-24:
+23:
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 25f
-	b 26f
-25:
+	beq %cr0, 24f
+	b 25f
+24:
 	li %r29, 0
 	addi %r3, %r26, 0
 	addi %r4, %r27, 0
 	bl {vg_keccak_f1600}
 	addi %r26, %r3, 0
 	addi %r27, %r4, 0
-26:
+25:
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	addi %r3, %r29, 0
 	ld %r26, 512(%r27)
 	ld %r28, 528(%r27)

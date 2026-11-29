@@ -260,16 +260,14 @@ vg_aes_ctr32_to:
 	add eax, 16
 	add edx, 128
 	test ecx, ecx
-	jmp 22f
 21:
-22:
 	jne 20b
 	mov edx, DWORD PTR [esp+16]
 	mov ebx, DWORD PTR [esp+28]
 	mov ebp, DWORD PTR [esp+20]
 	test ebp, ebp
-	je 23f
-25:
+	je 22f
+23:
 	movdqu xmm1, XMMWORD PTR [edi+320]
 	pslldq xmm1, 4
 	psrldq xmm1, 4
@@ -547,7 +545,7 @@ vg_aes_ctr32_to:
 	shr ecx, 1
 	mov eax, edi
 	add eax, 384
-26:
+24:
 	movdqu xmm4, XMMWORD PTR [edi+80]
 	pxor xmm2, xmm4
 	movdqa xmm5, xmm2
@@ -859,7 +857,7 @@ vg_aes_ctr32_to:
 	pxor xmm0, xmm4
 	add eax, 128
 	sub ecx, 1
-	je 27f
+	je 25f
 	movdqu xmm4, XMMWORD PTR [edi+80]
 	pxor xmm2, xmm4
 	movdqa xmm5, xmm2
@@ -1138,10 +1136,8 @@ vg_aes_ctr32_to:
 	movdqa xmm2, xmm5
 	add eax, 128
 	test ecx, ecx
-	jmp 28f
-27:
-28:
-	jne 26b
+25:
+	jne 24b
 	movdqu xmm4, XMMWORD PTR [edi+80]
 	pxor xmm2, xmm4
 	movdqa xmm5, xmm2
@@ -1578,14 +1574,14 @@ vg_aes_ctr32_to:
 	movdqu XMMWORD PTR [edi+112], xmm3
 	mov esi, edi
 	cmp ebp, 8
-	jae 29f
+	jae 26f
 	mov ecx, ebp
-	jmp 210f
-29:
+	jmp 27f
+26:
 	mov ecx, 8
-210:
+27:
 	sub ebp, ecx
-211:
+28:
 	movdqu xmm0, XMMWORD PTR [esi]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm0, xmm1
@@ -1594,12 +1590,10 @@ vg_aes_ctr32_to:
 	add edx, 16
 	add ebx, 16
 	sub ecx, 1
-	jne 211b
+	jne 28b
 	test ebp, ebp
-	jne 25b
-	jmp 24f
-23:
-24:
+	jne 23b
+22:
 	mov ebx, DWORD PTR [edi+304]
 	mov esi, DWORD PTR [edi+308]
 	mov ebp, DWORD PTR [edi+316]

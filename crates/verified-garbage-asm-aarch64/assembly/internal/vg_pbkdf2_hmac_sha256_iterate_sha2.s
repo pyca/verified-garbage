@@ -50,7 +50,7 @@ vg_pbkdf2_hmac_sha256_iterate_sha2:
 	str x9, [x19, #88]
 	add x22, x0, #0
 	cbz x24, 20f
-22:
+21:
 	ldr w9, [x22, #0]
 	str w9, [x19, #0]
 	ldr w9, [x22, #4]
@@ -138,10 +138,8 @@ vg_pbkdf2_hmac_sha256_iterate_sha2:
 	eor x9, x9, x10
 	str w9, [x23, #28]
 	sub x24, x24, #1
-	cbnz x24, 22b
-	b 21f
+	cbnz x24, 21b
 20:
-21:
 	ldr x30, [x20, #160]
 	ldr x19, [x20, #112]
 	ldr x21, [x20, #128]

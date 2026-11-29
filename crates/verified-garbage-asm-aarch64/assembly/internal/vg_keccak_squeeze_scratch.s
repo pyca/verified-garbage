@@ -19,41 +19,39 @@ vg_keccak_squeeze_scratch:
 	add x23, x3, #0
 	add x24, x4, #0
 	cbz x24, 20f
-22:
+21:
 	sub x9, x22, x21
-	cbz x9, 23f
-	b 24f
-23:
+	cbz x9, 22f
+	b 23f
+22:
 	movz x22, #0, lsl #0
 	add x0, x19, #0
 	add x1, x20, #0
 	bl {vg_keccak_f1600}
-24:
+23:
 	movz x10, #7, lsl #0
 	and x10, x22, x10
 	sub x11, x24, #8
 	lsr x11, x11, #63
 	orr x10, x10, x11
-	cbz x10, 25f
+	cbz x10, 24f
 	add x10, x19, x22
 	ldrb w9, [x10, #0]
 	strb w9, [x23, #0]
 	add x23, x23, #1
 	add x22, x22, #1
 	sub x24, x24, #1
-	b 26f
-25:
+	b 25f
+24:
 	add x10, x19, x22
 	ldr x9, [x10, #0]
 	str x9, [x23, #0]
 	add x23, x23, #8
 	add x22, x22, #8
 	sub x24, x24, #8
-26:
-	cbnz x24, 22b
-	b 21f
+25:
+	cbnz x24, 21b
 20:
-21:
 	add x0, x22, #0
 	ldr x19, [x20, #512]
 	ldr x21, [x20, #528]

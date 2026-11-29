@@ -20,55 +20,43 @@ j 21f
 .base64 "gUg="
 21:
 beqz s10, 22f
-beqz a7, 24f
+beqz a7, 23f
 .base64 "Ew4ACDMOHkETU30A"
+beqz t1, 24f
+j 25f
+24:
+.base64 "MwMdARNTcwA="
 beqz t1, 26f
 j 27f
 26:
-.base64 "MwMdARNTcwA="
-beqz t1, 28f
-j 29f
-28:
 .base64 "ao4="
-29:
 27:
+25:
 .base64 "Mw3NQfKd"
-beqz t3, 210f
-212:
+beqz t3, 28f
+29:
 .base64 "A8MMALODGwEjgGMEhQyFCH0e"
-bnez t3, 212b
-j 211f
-210:
-211:
-beqz s10, 213f
+bnez t3, 29b
+28:
+beqz s10, 210f
 .base64 "XoWThQsEBUbuhgFH4oc="
 call {vg_blake2b_compress}
 .base64 "gUg="
-j 214f
-213:
-214:
-j 25f
-24:
-25:
-beqz s10, 215f
+210:
+23:
+beqz s10, 211f
 .base64 "EwP9/5NTcwA="
-beqz t2, 217f
+beqz t2, 212f
 .base64 "XoXmhR6Gk4YNCAFH4oc="
 call {vg_blake2b_compress}
 .base64 "EwP9/xNz8wcFA7MDbUCenJ6dGo2BSA=="
-j 218f
-217:
-218:
+212:
 .base64 "ao7qnQFN"
-219:
+213:
 .base64 "A8MMALODGwEjgGMEhQyFCH0e"
-bnez t3, 219b
-j 216f
-215:
-216:
-j 23f
+bnez t3, 213b
+211:
 22:
-23:
 .base64 "gzCMEYM7DBKDPIwSAz0ME4M9jBMDPAwUgoA="
 .option pop"#,
         vg_blake2b_compress = sym crate::blake2b::vg_blake2b_compress::vg_blake2b_compress,

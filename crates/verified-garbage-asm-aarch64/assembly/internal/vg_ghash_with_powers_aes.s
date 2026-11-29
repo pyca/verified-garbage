@@ -183,11 +183,9 @@ vg_ghash_with_powers_aes:
 	add x2, x2, #64
 	sub x3, x3, #4
 	lsr x5, x3, #3
-	b 24f
 23:
-24:
 	lsr x6, x3, #1
-	cbz x6, 25f
+	cbz x6, 24f
 	movi v3.2d, #0
 	movi v4.2d, #0
 	movi v5.2d, #0
@@ -224,10 +222,8 @@ vg_ghash_with_powers_aes:
 	add x2, x2, #32
 	sub x3, x3, #2
 	lsr x5, x3, #3
-	b 26f
-25:
-26:
-	cbz x3, 27f
+24:
+	cbz x3, 25f
 	movi v3.2d, #0
 	movi v4.2d, #0
 	movi v5.2d, #0
@@ -254,13 +250,11 @@ vg_ghash_with_powers_aes:
 	add x2, x2, #16
 	sub x3, x3, #1
 	lsr x5, x3, #3
-	b 28f
-27:
-28:
+25:
 	b 21f
 20:
 	lsr x6, x3, #2
-	cbz x6, 29f
+	cbz x6, 26f
 	movi v3.2d, #0
 	movi v4.2d, #0
 	movi v5.2d, #0
@@ -317,11 +311,9 @@ vg_ghash_with_powers_aes:
 	add x2, x2, #64
 	sub x3, x3, #4
 	lsr x5, x3, #3
-	b 210f
-29:
-210:
+26:
 	lsr x6, x3, #1
-	cbz x6, 211f
+	cbz x6, 27f
 	movi v3.2d, #0
 	movi v4.2d, #0
 	movi v5.2d, #0
@@ -358,10 +350,8 @@ vg_ghash_with_powers_aes:
 	add x2, x2, #32
 	sub x3, x3, #2
 	lsr x5, x3, #3
-	b 212f
-211:
-212:
-	cbz x3, 213f
+27:
+	cbz x3, 28f
 	movi v3.2d, #0
 	movi v4.2d, #0
 	movi v5.2d, #0
@@ -388,9 +378,7 @@ vg_ghash_with_powers_aes:
 	add x2, x2, #16
 	sub x3, x3, #1
 	lsr x5, x3, #3
-	b 214f
-213:
-214:
+28:
 21:
 	rev64 v0.16b, v0.16b
 	str q0, [x1, #0]

@@ -30,23 +30,17 @@ vg_rc2_cbc_init_ssse3:
 	mov ecx, DWORD PTR [esp+12]
 	sub ecx, 1
 	cmp ecx, 1024
-	jae 22f
+	jae 21f
 	mov eax, 3
 	mov ecx, DWORD PTR [esp+20]
 	cmp ecx, 8
-	jne 24f
+	jne 22f
 	mov eax, 0
-	jmp 25f
-24:
-25:
-	jmp 23f
 22:
-23:
-	jmp 21f
-20:
 21:
+20:
 	test eax, eax
-	jne 26f
+	jne 23f
 	mov eax, DWORD PTR [esp+16]
 	mov ecx, DWORD PTR [esp+24]
 	mov edx, DWORD PTR [eax]
@@ -75,9 +69,7 @@ vg_rc2_cbc_init_ssse3:
 	mov esi, DWORD PTR [ebx+516]
 	mov ebx, DWORD PTR [ebx+512]
 	mov eax, 0
-	jmp 27f
-26:
-27:
+23:
 	lea esp, [esp+608]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -164,23 +156,17 @@ vg_rc2_cbc_init:
 	mov ecx, DWORD PTR [esp+12]
 	sub ecx, 1
 	cmp ecx, 1024
-	jae 22f
+	jae 21f
 	mov eax, 3
 	mov ecx, DWORD PTR [esp+20]
 	cmp ecx, 8
-	jne 24f
+	jne 22f
 	mov eax, 0
-	jmp 25f
-24:
-25:
-	jmp 23f
 22:
-23:
-	jmp 21f
-20:
 21:
+20:
 	test eax, eax
-	jne 26f
+	jne 23f
 	mov eax, DWORD PTR [esp+16]
 	mov ecx, DWORD PTR [esp+24]
 	mov edx, DWORD PTR [eax]
@@ -209,9 +195,7 @@ vg_rc2_cbc_init:
 	mov esi, DWORD PTR [ebx+516]
 	mov ebx, DWORD PTR [ebx+512]
 	mov eax, 0
-	jmp 27f
-26:
-27:
+23:
 	lea esp, [esp+608]
 	pxor xmm0, xmm0
 	mov ecx, 0

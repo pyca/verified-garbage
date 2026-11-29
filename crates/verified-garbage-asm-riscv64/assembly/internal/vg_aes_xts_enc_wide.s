@@ -118,9 +118,9 @@ vg_aes_xts_enc_wide:
 	add a0, a0, t0
 	addi a2, a5, 1920
 	addi a1, a1, 1
-22:
+21:
 	andi t0, a1, 1
-	bnez t0, 23f
+	bnez t0, 22f
 	lbu s0, 0(a0)
 	lbu t0, 13(a0)
 	slli t0, t0, 8
@@ -165,53 +165,53 @@ vg_aes_xts_enc_wide:
 	lbu t0, 3(a0)
 	slli t0, t0, 56
 	or s4, s4, t0
-	j 24f
+	j 23f
+22:
+	lbu s0, 0(a0)
+	lbu t0, 1(a0)
+	slli t0, t0, 8
+	or s0, s0, t0
+	lbu t0, 2(a0)
+	slli t0, t0, 16
+	or s0, s0, t0
+	lbu t0, 3(a0)
+	slli t0, t0, 24
+	or s0, s0, t0
+	lbu t0, 4(a0)
+	slli t0, t0, 32
+	or s0, s0, t0
+	lbu t0, 5(a0)
+	slli t0, t0, 40
+	or s0, s0, t0
+	lbu t0, 6(a0)
+	slli t0, t0, 48
+	or s0, s0, t0
+	lbu t0, 7(a0)
+	slli t0, t0, 56
+	or s0, s0, t0
+	lbu s4, 8(a0)
+	lbu t0, 9(a0)
+	slli t0, t0, 8
+	or s4, s4, t0
+	lbu t0, 10(a0)
+	slli t0, t0, 16
+	or s4, s4, t0
+	lbu t0, 11(a0)
+	slli t0, t0, 24
+	or s4, s4, t0
+	lbu t0, 12(a0)
+	slli t0, t0, 32
+	or s4, s4, t0
+	lbu t0, 13(a0)
+	slli t0, t0, 40
+	or s4, s4, t0
+	lbu t0, 14(a0)
+	slli t0, t0, 48
+	or s4, s4, t0
+	lbu t0, 15(a0)
+	slli t0, t0, 56
+	or s4, s4, t0
 23:
-	lbu s0, 0(a0)
-	lbu t0, 1(a0)
-	slli t0, t0, 8
-	or s0, s0, t0
-	lbu t0, 2(a0)
-	slli t0, t0, 16
-	or s0, s0, t0
-	lbu t0, 3(a0)
-	slli t0, t0, 24
-	or s0, s0, t0
-	lbu t0, 4(a0)
-	slli t0, t0, 32
-	or s0, s0, t0
-	lbu t0, 5(a0)
-	slli t0, t0, 40
-	or s0, s0, t0
-	lbu t0, 6(a0)
-	slli t0, t0, 48
-	or s0, s0, t0
-	lbu t0, 7(a0)
-	slli t0, t0, 56
-	or s0, s0, t0
-	lbu s4, 8(a0)
-	lbu t0, 9(a0)
-	slli t0, t0, 8
-	or s4, s4, t0
-	lbu t0, 10(a0)
-	slli t0, t0, 16
-	or s4, s4, t0
-	lbu t0, 11(a0)
-	slli t0, t0, 24
-	or s4, s4, t0
-	lbu t0, 12(a0)
-	slli t0, t0, 32
-	or s4, s4, t0
-	lbu t0, 13(a0)
-	slli t0, t0, 40
-	or s4, s4, t0
-	lbu t0, 14(a0)
-	slli t0, t0, 48
-	or s4, s4, t0
-	lbu t0, 15(a0)
-	slli t0, t0, 56
-	or s4, s4, t0
-24:
 	ld t1, 440(a5)
 	srli t0, s0, 8
 	xor t0, t0, s4
@@ -279,14 +279,14 @@ vg_aes_xts_enc_wide:
 	slli t0, t0, 1
 	xor s6, s6, t0
 	addi t0, a1, -1
-	bnez t0, 25f
-	j 26f
-25:
+	bnez t0, 24f
+	j 25f
+24:
 	xori s0, s0, -1
 	xori s1, s1, -1
 	xori s5, s5, -1
 	xori s6, s6, -1
-26:
+25:
 	sd s0, 0(a2)
 	sd s1, 8(a2)
 	sd s2, 16(a2)
@@ -298,7 +298,7 @@ vg_aes_xts_enc_wide:
 	addi a0, a0, -16
 	addi a2, a2, -64
 	addi a1, a1, -1
-	bnez a1, 22b
+	bnez a1, 21b
 	addi a0, a2, 64
 	lbu s0, 0(ra)
 	lbu t0, 1(ra)
@@ -346,11 +346,11 @@ vg_aes_xts_enc_wide:
 	or s4, s4, t1
 	sd s0, 624(a5)
 	sd s4, 632(a5)
-27:
+26:
 	andi t0, a3, 7
-	beqz t0, 28f
+	beqz t0, 27f
 	srli t0, a4, 2
-	bnez t0, 210f
+	bnez t0, 29f
 	ld t2, 624(a5)
 	sd t2, 640(a5)
 	lbu s0, 0(a3)
@@ -416,9 +416,9 @@ vg_aes_xts_enc_wide:
 	sd t0, 624(a5)
 	sd t1, 632(a5)
 	addi t0, a4, -1
-	bnez t0, 212f
-	j 213f
-212:
+	bnez t0, 211f
+	j 212f
+211:
 	ld t2, 624(a5)
 	sd t2, 656(a5)
 	lbu s1, 16(a3)
@@ -484,9 +484,9 @@ vg_aes_xts_enc_wide:
 	sd t0, 624(a5)
 	sd t1, 632(a5)
 	addi t0, a4, -3
-	beqz t0, 214f
-	j 215f
-214:
+	beqz t0, 213f
+	j 214f
+213:
 	ld t2, 624(a5)
 	sd t2, 672(a5)
 	lbu s2, 32(a3)
@@ -551,10 +551,10 @@ vg_aes_xts_enc_wide:
 	or t1, t1, t3
 	sd t0, 624(a5)
 	sd t1, 632(a5)
-215:
-213:
-	j 211f
-210:
+214:
+212:
+	j 210f
+29:
 	ld t2, 624(a5)
 	sd t2, 640(a5)
 	lbu s0, 0(a3)
@@ -811,7 +811,7 @@ vg_aes_xts_enc_wide:
 	or t1, t1, t3
 	sd t0, 624(a5)
 	sd t1, 632(a5)
-211:
+210:
 	ld t1, 440(a5)
 	srli t0, s0, 8
 	xor t0, t0, s4
@@ -1273,7 +1273,7 @@ vg_aes_xts_enc_wide:
 	xor s6, s6, t0
 	ld t0, 56(a1)
 	xor s7, s7, t0
-216:
+215:
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -1831,7 +1831,7 @@ vg_aes_xts_enc_wide:
 	xor s7, s7, t0
 	sub t0, a1, a5
 	addi t0, t0, -1856
-	bnez t0, 216b
+	bnez t0, 215b
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -2169,7 +2169,7 @@ vg_aes_xts_enc_wide:
 	slli t0, t0, 8
 	xor s3, s3, t0
 	srli t0, a4, 2
-	bnez t0, 217f
+	bnez t0, 216f
 	ld t2, 640(a5)
 	xor t2, t2, s0
 	sb t2, 0(a3)
@@ -2205,9 +2205,9 @@ vg_aes_xts_enc_wide:
 	srli t0, t1, 24
 	sb t0, 15(a3)
 	addi t0, a4, -1
-	bnez t0, 219f
-	j 220f
-219:
+	bnez t0, 218f
+	j 219f
+218:
 	ld t2, 656(a5)
 	xor t2, t2, s1
 	sb t2, 16(a3)
@@ -2243,9 +2243,9 @@ vg_aes_xts_enc_wide:
 	srli t0, t1, 24
 	sb t0, 31(a3)
 	addi t0, a4, -3
-	beqz t0, 221f
-	j 222f
-221:
+	beqz t0, 220f
+	j 221f
+220:
 	ld t2, 672(a5)
 	xor t2, t2, s2
 	sb t2, 32(a3)
@@ -2280,11 +2280,11 @@ vg_aes_xts_enc_wide:
 	sb t0, 46(a3)
 	srli t0, t1, 24
 	sb t0, 47(a3)
-222:
-220:
+221:
+219:
 	addi a4, zero, 0
-	j 218f
-217:
+	j 217f
+216:
 	ld t2, 640(a5)
 	xor t2, t2, s0
 	sb t2, 0(a3)
@@ -2423,11 +2423,11 @@ vg_aes_xts_enc_wide:
 	sb t0, 63(a3)
 	addi a3, a3, 64
 	addi a4, a4, -4
-218:
-	j 29f
-28:
+217:
+	j 28f
+27:
 	srli t0, a4, 2
-	bnez t0, 223f
+	bnez t0, 222f
 	ld t2, 624(a5)
 	sd t2, 640(a5)
 	ld s0, 0(a3)
@@ -2451,9 +2451,9 @@ vg_aes_xts_enc_wide:
 	sd t0, 624(a5)
 	sd t1, 632(a5)
 	addi t0, a4, -1
-	bnez t0, 225f
-	j 226f
-225:
+	bnez t0, 224f
+	j 225f
+224:
 	ld t2, 624(a5)
 	sd t2, 656(a5)
 	ld s1, 16(a3)
@@ -2477,9 +2477,9 @@ vg_aes_xts_enc_wide:
 	sd t0, 624(a5)
 	sd t1, 632(a5)
 	addi t0, a4, -3
-	beqz t0, 227f
-	j 228f
-227:
+	beqz t0, 226f
+	j 227f
+226:
 	ld t2, 624(a5)
 	sd t2, 672(a5)
 	ld s2, 32(a3)
@@ -2502,10 +2502,10 @@ vg_aes_xts_enc_wide:
 	or t1, t1, t3
 	sd t0, 624(a5)
 	sd t1, 632(a5)
-228:
-226:
-	j 224f
-223:
+227:
+225:
+	j 223f
+222:
 	ld t2, 624(a5)
 	sd t2, 640(a5)
 	ld s0, 0(a3)
@@ -2594,7 +2594,7 @@ vg_aes_xts_enc_wide:
 	or t1, t1, t3
 	sd t0, 624(a5)
 	sd t1, 632(a5)
-224:
+223:
 	ld t1, 440(a5)
 	srli t0, s0, 8
 	xor t0, t0, s4
@@ -3056,7 +3056,7 @@ vg_aes_xts_enc_wide:
 	xor s6, s6, t0
 	ld t0, 56(a1)
 	xor s7, s7, t0
-229:
+228:
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -3614,7 +3614,7 @@ vg_aes_xts_enc_wide:
 	xor s7, s7, t0
 	sub t0, a1, a5
 	addi t0, t0, -1856
-	bnez t0, 229b
+	bnez t0, 228b
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -3952,7 +3952,7 @@ vg_aes_xts_enc_wide:
 	slli t0, t0, 8
 	xor s3, s3, t0
 	srli t0, a4, 2
-	bnez t0, 230f
+	bnez t0, 229f
 	ld t2, 640(a5)
 	xor t2, t2, s0
 	sd t2, 0(a3)
@@ -3960,9 +3960,9 @@ vg_aes_xts_enc_wide:
 	xor t2, t2, s4
 	sd t2, 8(a3)
 	addi t0, a4, -1
-	bnez t0, 232f
-	j 233f
-232:
+	bnez t0, 231f
+	j 232f
+231:
 	ld t2, 656(a5)
 	xor t2, t2, s1
 	sd t2, 16(a3)
@@ -3970,20 +3970,20 @@ vg_aes_xts_enc_wide:
 	xor t2, t2, s5
 	sd t2, 24(a3)
 	addi t0, a4, -3
-	beqz t0, 234f
-	j 235f
-234:
+	beqz t0, 233f
+	j 234f
+233:
 	ld t2, 672(a5)
 	xor t2, t2, s2
 	sd t2, 32(a3)
 	ld t2, 680(a5)
 	xor t2, t2, s6
 	sd t2, 40(a3)
-235:
-233:
+234:
+232:
 	addi a4, zero, 0
-	j 231f
-230:
+	j 230f
+229:
 	ld t2, 640(a5)
 	xor t2, t2, s0
 	sd t2, 0(a3)
@@ -4010,9 +4010,9 @@ vg_aes_xts_enc_wide:
 	sd t2, 56(a3)
 	addi a3, a3, 64
 	addi a4, a4, -4
-231:
-29:
-	bnez a4, 27b
+230:
+28:
+	bnez a4, 26b
 	ld s0, 624(a5)
 	ld s4, 632(a5)
 	sb s0, 0(ra)
@@ -4058,8 +4058,6 @@ vg_aes_xts_enc_wide:
 	ld s9, 392(a5)
 	ld s10, 400(a5)
 	ld s11, 408(a5)
-	j 21f
 20:
-21:
 	ret
 	.option pop

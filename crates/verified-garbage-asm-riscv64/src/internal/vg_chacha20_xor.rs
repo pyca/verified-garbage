@@ -15,30 +15,26 @@ pub(crate) unsafe extern "C" fn vg_chacha20_xor() {
 .option arch, +m, +c
 .base64 "k4J2EJPygv8jsFIBI7RiASO4EgAjvHIBrooyi7qLtoU="
 beqz s6, 20f
-22:
+21:
 call {vg_chacha20_block}
 .base64 "E1NrAFqG"
-beqz t1, 23f
+beqz t1, 22f
 .base64 "EwYABA=="
+22:
+.base64 "MwvLQK6DM+56ADNuzgAzbn4BE35+AA=="
+beqz t3, 23f
+25:
+.base64 "A84KAIPOAwAzTt4BI4DLAYUKhQuFA30W"
+bnez a2, 25b
 j 24f
 23:
-24:
-.base64 "MwvLQK6DM+56ADNuzgAzbn4BE35+AA=="
-beqz t3, 25f
-27:
-.base64 "A84KAIPOAwAzTt4BI4DLAYUKhQuFA30W"
-bnez a2, 27b
-j 26f
-25:
-28:
-.base64 "A74KAIO+AwAzTt4BI7DLAaEKoQuhA2EW"
-bnez a2, 28b
 26:
+.base64 "A74KAIO+AwAzTt4BI7DLAaEKoQuhA2EW"
+bnez a2, 26b
+24:
 .base64 "A2MFAwUDIyhlAg=="
-bnez s6, 22b
-j 21f
+bnez s6, 21b
 20:
-21:
 .base64 "k4J1EJPygv+DsAIBg7oCAAO7ggCDu4IBgoA="
 .option pop"#,
         vg_chacha20_block = sym crate::chacha20::vg_chacha20_block::vg_chacha20_block,

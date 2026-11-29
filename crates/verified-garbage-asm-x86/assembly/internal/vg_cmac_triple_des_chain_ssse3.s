@@ -1895,7 +1895,7 @@ vg_cmac_triple_des_chain_ssse3:
 	or ebx, ebp
 	or ebx, 1077952576
 	mov DWORD PTR [esi+428], ebx
-22:
+21:
 	mov ecx, DWORD PTR [edi+448]
 	mov esi, DWORD PTR [edi+452]
 	mov eax, DWORD PTR [ecx]
@@ -1952,9 +1952,9 @@ vg_cmac_triple_des_chain_ssse3:
 	mov ebp, edi
 	add ebp, 48
 	mov edx, 3
-23:
+22:
 	mov ecx, 8
-24:
+23:
 	movdqu XMMWORD PTR [edi+16], xmm7
 	pshufd xmm0, xmm7, 0
 	psrld xmm7, 2
@@ -2157,12 +2157,12 @@ vg_cmac_triple_des_chain_ssse3:
 	pxor xmm7, xmm5
 	add ebp, 16
 	sub ecx, 1
-	jne 24b
+	jne 23b
 	movdqu xmm0, XMMWORD PTR [edi+32]
 	movdqu XMMWORD PTR [edi+32], xmm7
 	movdqa xmm7, xmm0
 	sub edx, 1
-	jne 23b
+	jne 22b
 	movdqu XMMWORD PTR [edi+16], xmm7
 	mov esi, DWORD PTR [edi+32]
 	mov ecx, DWORD PTR [edi+16]
@@ -2221,12 +2221,10 @@ vg_cmac_triple_des_chain_ssse3:
 	mov DWORD PTR [edi+440], ebx
 	sub ebp, 1
 	mov DWORD PTR [edi+456], ebp
-	jne 22b
+	jne 21b
 	mov ebx, DWORD PTR [edi+432]
 	mov esi, DWORD PTR [edi+436]
 	mov ebp, DWORD PTR [edi+440]
-	jmp 21f
 20:
-21:
 	ret
 	.p2align 6

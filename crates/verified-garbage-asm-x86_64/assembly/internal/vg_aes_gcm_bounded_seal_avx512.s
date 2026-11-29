@@ -62,15 +62,13 @@ vg_aes_gcm_bounded_seal_avx512:
 	shl r8, 6
 	cmp r8, 0
 	je 20f
-22:
+21:
 	vmovdqu32 zmm4, ZMMWORD PTR [rsi+r10*1]
 	vmovdqu32 ZMMWORD PTR [rdi+r10*1], zmm4
 	add r10, 64
 	cmp r10, r8
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov eax, 1
 	shl rax, cl
 	sub rax, 1
@@ -110,7 +108,7 @@ vg_aes_gcm_bounded_seal_avx512:
 	mov r9, QWORD PTR [r15+280]
 	add r9, 4
 	shr r9, 2
-23:
+22:
 	vpshufb zmm3, zmm14, zmm0
 	vpaddd zmm14, zmm14, zmm15
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi]
@@ -134,29 +132,25 @@ vg_aes_gcm_bounded_seal_avx512:
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+144]
 	vaesenc zmm3, zmm3, zmm13
 	cmp rsi, 10
-	je 24f
+	je 23f
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+160]
 	vaesenc zmm3, zmm3, zmm13
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+176]
 	vaesenc zmm3, zmm3, zmm13
 	cmp rsi, 12
-	je 26f
+	je 24f
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+192]
 	vaesenc zmm3, zmm3, zmm13
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+208]
 	vaesenc zmm3, zmm3, zmm13
-	jmp 27f
-26:
-27:
-	jmp 25f
 24:
-25:
+23:
 	vbroadcasti32x4 zmm13, XMMWORD PTR [r10]
 	vaesenclast zmm3, zmm3, zmm13
 	vmovdqu32 ZMMWORD PTR [rdx], zmm3
 	add rdx, 64
 	sub r9, 1
-	jne 23b
+	jne 22b
 	mov rdi, QWORD PTR [r15+296]
 	add rdi, QWORD PTR [r15+272]
 	shl rdi, 4
@@ -173,74 +167,64 @@ vg_aes_gcm_bounded_seal_avx512:
 	shr r8, 4
 	shl r8, 4
 	cmp r8, 0
-	je 28f
-210:
+	je 25f
+26:
 	vmovdqu xmm4, XMMWORD PTR [rbx+r10*1]
 	vpxor xmm4, xmm4, XMMWORD PTR [rdx+r10*1]
 	vmovdqu XMMWORD PTR [rsi+r10*1], xmm4
 	vmovdqu XMMWORD PTR [rdi+r10*1], xmm4
 	add r10, 16
 	cmp r10, r8
-	jne 210b
-	jmp 29f
-28:
-29:
+	jne 26b
+25:
 	test rcx, 15
-	je 211f
+	je 27f
 	test rcx, 12
-	je 213f
+	je 28f
 	test rcx, 8
-	je 215f
+	je 210f
 	mov rax, QWORD PTR [rbx+r10*1]
 	xor rax, QWORD PTR [rdx+r10*1]
 	mov QWORD PTR [rsi+r10*1], rax
 	mov QWORD PTR [rdi+r10*1], rax
 	add r10, 8
-	jmp 216f
-215:
-216:
+210:
 	test rcx, 4
-	je 217f
+	je 211f
 	mov eax, DWORD PTR [rbx+r10*1]
 	xor eax, DWORD PTR [rdx+r10*1]
 	mov DWORD PTR [rsi+r10*1], eax
 	mov DWORD PTR [rdi+r10*1], eax
 	add r10, 4
-	jmp 218f
-217:
-218:
-	test rcx, 3
-	je 219f
-221:
-	movzx eax, BYTE PTR [rbx+r10*1]
-	movzx r9d, BYTE PTR [rdx+r10*1]
-	xor rax, r9
-	mov BYTE PTR [rsi+r10*1], al
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 221b
-	jmp 220f
-219:
-220:
-	jmp 214f
-213:
-222:
-	movzx eax, BYTE PTR [rbx+r10*1]
-	movzx r9d, BYTE PTR [rdx+r10*1]
-	xor rax, r9
-	mov BYTE PTR [rsi+r10*1], al
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 222b
-214:
-	jmp 212f
 211:
+	test rcx, 3
+	je 212f
+213:
+	movzx eax, BYTE PTR [rbx+r10*1]
+	movzx r9d, BYTE PTR [rdx+r10*1]
+	xor rax, r9
+	mov BYTE PTR [rsi+r10*1], al
+	mov BYTE PTR [rdi+r10*1], al
+	add r10, 1
+	cmp r10, rcx
+	jne 213b
 212:
+	jmp 29f
+28:
+214:
+	movzx eax, BYTE PTR [rbx+r10*1]
+	movzx r9d, BYTE PTR [rdx+r10*1]
+	xor rax, r9
+	mov BYTE PTR [rsi+r10*1], al
+	mov BYTE PTR [rdi+r10*1], al
+	add r10, 1
+	cmp r10, rcx
+	jne 214b
+29:
+27:
 	mov rcx, r11
 	sub rcx, rbp
-	je 223f
+	je 215f
 	mov rbx, r12
 	add rsi, rbp
 	add rdx, rbp
@@ -250,74 +234,62 @@ vg_aes_gcm_bounded_seal_avx512:
 	shr r8, 4
 	shl r8, 4
 	cmp r8, 0
-	je 225f
-227:
+	je 216f
+217:
 	vmovdqu xmm4, XMMWORD PTR [rbx+r10*1]
 	vpxor xmm4, xmm4, XMMWORD PTR [rdx+r10*1]
 	vmovdqu XMMWORD PTR [rsi+r10*1], xmm4
 	vmovdqu XMMWORD PTR [rdi+r10*1], xmm4
 	add r10, 16
 	cmp r10, r8
-	jne 227b
-	jmp 226f
-225:
-226:
+	jne 217b
+216:
 	test rcx, 15
-	je 228f
+	je 218f
 	test rcx, 12
-	je 230f
+	je 219f
 	test rcx, 8
-	je 232f
+	je 221f
 	mov rax, QWORD PTR [rbx+r10*1]
 	xor rax, QWORD PTR [rdx+r10*1]
 	mov QWORD PTR [rsi+r10*1], rax
 	mov QWORD PTR [rdi+r10*1], rax
 	add r10, 8
-	jmp 233f
-232:
-233:
+221:
 	test rcx, 4
-	je 234f
+	je 222f
 	mov eax, DWORD PTR [rbx+r10*1]
 	xor eax, DWORD PTR [rdx+r10*1]
 	mov DWORD PTR [rsi+r10*1], eax
 	mov DWORD PTR [rdi+r10*1], eax
 	add r10, 4
-	jmp 235f
-234:
-235:
+222:
 	test rcx, 3
-	je 236f
-238:
-	movzx eax, BYTE PTR [rbx+r10*1]
-	movzx r9d, BYTE PTR [rdx+r10*1]
-	xor rax, r9
-	mov BYTE PTR [rsi+r10*1], al
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 238b
-	jmp 237f
-236:
-237:
-	jmp 231f
-230:
-239:
-	movzx eax, BYTE PTR [rbx+r10*1]
-	movzx r9d, BYTE PTR [rdx+r10*1]
-	xor rax, r9
-	mov BYTE PTR [rsi+r10*1], al
-	mov BYTE PTR [rdi+r10*1], al
-	add r10, 1
-	cmp r10, rcx
-	jne 239b
-231:
-	jmp 229f
-228:
-229:
-	jmp 224f
-223:
+	je 223f
 224:
+	movzx eax, BYTE PTR [rbx+r10*1]
+	movzx r9d, BYTE PTR [rdx+r10*1]
+	xor rax, r9
+	mov BYTE PTR [rsi+r10*1], al
+	mov BYTE PTR [rdi+r10*1], al
+	add r10, 1
+	cmp r10, rcx
+	jne 224b
+223:
+	jmp 220f
+219:
+225:
+	movzx eax, BYTE PTR [rbx+r10*1]
+	movzx r9d, BYTE PTR [rdx+r10*1]
+	xor rax, r9
+	mov BYTE PTR [rsi+r10*1], al
+	mov BYTE PTR [rdi+r10*1], al
+	add r10, 1
+	cmp r10, rcx
+	jne 225b
+220:
+218:
+215:
 	mov rdi, QWORD PTR [r15+288]
 	shl rdi, 4
 	add rdi, r15
@@ -341,7 +313,7 @@ vg_aes_gcm_bounded_seal_avx512:
 	vpxord zmm8, zmm8, zmm8
 	vpxord zmm9, zmm9, zmm9
 	vpxord zmm10, zmm10, zmm10
-240:
+226:
 	vmovdqu32 zmm12, ZMMWORD PTR [r11+128]
 	vshufi32x4 zmm12, zmm12, zmm12, 78
 	vmovdqu32 zmm7, ZMMWORD PTR [rdx+128]
@@ -356,7 +328,7 @@ vg_aes_gcm_bounded_seal_avx512:
 	add rdx, 64
 	sub r11, 64
 	sub r9, 1
-	jne 240b
+	jne 226b
 	vpclmulqdq zmm11, zmm8, zmm1, 16
 	vpshufd zmm8, zmm8, 78
 	vpternlogd zmm9, zmm8, zmm11, 150

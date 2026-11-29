@@ -46,7 +46,7 @@ vg_aes_xts_encrypt_unit:
 	beq %cr0, 20f
 	add %r12, %r17, %r10
 	addi %r12, %r12, -16
-22:
+21:
 	lbz %r8, 0(%r12)
 	lbz %r9, 16(%r12)
 	stb %r9, 0(%r12)
@@ -54,7 +54,7 @@ vg_aes_xts_encrypt_unit:
 	addi %r12, %r12, 1
 	addi %r11, %r11, -1
 	cmpldi %cr0, %r11, 0
-	bne %cr0, 22b
+	bne %cr0, 21b
 	add %r6, %r17, %r10
 	addi %r6, %r6, -16
 	or %r3, %r14, %r14
@@ -63,9 +63,7 @@ vg_aes_xts_encrypt_unit:
 	li %r7, 1
 	or %r8, %r19, %r19
 	bl {vg_aes_xts_encrypt}
-	b 21f
 20:
-21:
 	ld %r0, 2256(%r19)
 	ld %r14, 2208(%r19)
 	ld %r15, 2216(%r19)

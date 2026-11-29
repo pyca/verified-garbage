@@ -26,28 +26,26 @@ je 27f
 .base64 "SYtEJGBIAchJiUQkYEmLRCRoSCnISYlEJGhJi4QkgAAAAEgByEmJhCSAAAAAuAQAAABJiYQkiAAAAEiD+gI="
 je 29f
 .base64 "SYsEJEiD6AFJiQQk"
-jmp 210f
 29:
-210:
 jmp 28f
 27:
 .base64 "McBJiQQkSYlEJBi4AwAAAEmJhCSIAAAATInnSIt3KEiLTzAxwA=="
-211:
+210:
 .base64 "iAZIg8YBSIPpAQ=="
-jne 211b
+jne 210b
 28:
 jmp 26f
 25:
 .base64 "SYtEJGhJO0QkEA=="
-jae 212f
+jae 211f
 .base64 "SYtMJAhIweEESDnISA9CwUjR4EmLTCQQSDnISA9DwUmJRCQYMcBJiYQkiAAAAA=="
-jmp 213f
-212:
+jmp 212f
+211:
 .base64 "McBJiQQkSYlEJBi4AwAAAEmJhCSIAAAATInnSIt3KEiLTzAxwA=="
-214:
-.base64 "iAZIg8YBSIPpAQ=="
-jne 214b
 213:
+.base64 "iAZIg8YBSIPpAQ=="
+jne 213b
+212:
 26:
 jmp 24f
 23:
@@ -56,9 +54,9 @@ jmp 24f
 jmp 22f
 21:
 .base64 "McBJiQQkSYlEJBi4AwAAAEmJhCSIAAAATInnSIt3KEiLTzAxwA=="
-215:
+214:
 .base64 "iAZIg8YBSIPpAQ=="
-jne 215b
+jne 214b
 22:
 .base64 "SYuEJIgAAABIg/gE"
 je 20b

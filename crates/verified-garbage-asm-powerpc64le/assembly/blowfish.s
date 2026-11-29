@@ -3833,12 +3833,12 @@ vg_blowfish_ecb_encrypt:
 	or %r17, %r5, %r5
 	cmpldi %cr0, %r17, 0
 	beq %cr0, 20f
-22:
+21:
 	lwbrx %r4, %r16, %r0
 	addi %r12, %r16, 4
 	lwbrx %r5, %r12, %r0
 	addi %r8, %r3, 4096
-23:
+22:
 	lwz %r12, 0(%r8)
 	xor %r4, %r4, %r12
 	rldicr %r9, %r4, 32, 31
@@ -3860,7 +3860,7 @@ vg_blowfish_ecb_encrypt:
 	li %r11, 16
 	li %r14, 256
 	li %r9, 272
-24:
+23:
 	vperm %v4, %v3, %v3, %v2
 	vsldoi %v3, %v0, %v3, 15
 	lxvd2x 37, %r15, %r0
@@ -3884,7 +3884,7 @@ vg_blowfish_ecb_encrypt:
 	subf %r12, %r3, %r15
 	addi %r12, %r12, -256
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 24b
+	bne %cr0, 23b
 	vperm %v14, %v6, %v7, %v1
 	vperm %v15, %v8, %v9, %v1
 	vperm %v16, %v10, %v11, %v1
@@ -3923,7 +3923,7 @@ vg_blowfish_ecb_encrypt:
 	li %r11, 16
 	li %r14, 256
 	li %r9, 272
-25:
+24:
 	vperm %v4, %v3, %v3, %v2
 	vsldoi %v3, %v0, %v3, 15
 	lxvd2x 37, %r15, %r0
@@ -3947,7 +3947,7 @@ vg_blowfish_ecb_encrypt:
 	subf %r12, %r3, %r15
 	addi %r12, %r12, -1280
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 25b
+	bne %cr0, 24b
 	vperm %v14, %v6, %v7, %v1
 	vperm %v15, %v8, %v9, %v1
 	vperm %v16, %v10, %v11, %v1
@@ -3986,7 +3986,7 @@ vg_blowfish_ecb_encrypt:
 	li %r11, 16
 	li %r14, 256
 	li %r9, 272
-26:
+25:
 	vperm %v4, %v3, %v3, %v2
 	vsldoi %v3, %v0, %v3, 15
 	lxvd2x 37, %r15, %r0
@@ -4010,7 +4010,7 @@ vg_blowfish_ecb_encrypt:
 	subf %r12, %r3, %r15
 	addi %r12, %r12, -2304
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 26b
+	bne %cr0, 25b
 	vperm %v14, %v6, %v7, %v1
 	vperm %v15, %v8, %v9, %v1
 	vperm %v16, %v10, %v11, %v1
@@ -4049,7 +4049,7 @@ vg_blowfish_ecb_encrypt:
 	li %r11, 16
 	li %r14, 256
 	li %r9, 272
-27:
+26:
 	vperm %v4, %v3, %v3, %v2
 	vsldoi %v3, %v0, %v3, 15
 	lxvd2x 37, %r15, %r0
@@ -4073,7 +4073,7 @@ vg_blowfish_ecb_encrypt:
 	subf %r12, %r3, %r15
 	addi %r12, %r12, -3328
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 27b
+	bne %cr0, 26b
 	vperm %v14, %v6, %v7, %v1
 	vperm %v15, %v8, %v9, %v1
 	vperm %v16, %v10, %v11, %v1
@@ -4101,7 +4101,7 @@ vg_blowfish_ecb_encrypt:
 	subf %r12, %r3, %r8
 	addi %r12, %r12, -4160
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 23b
+	bne %cr0, 22b
 	lwz %r12, 0(%r8)
 	xor %r12, %r4, %r12
 	lwz %r4, 4(%r8)
@@ -4113,10 +4113,8 @@ vg_blowfish_ecb_encrypt:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r14, 0(%r6)
 	ld %r15, 8(%r6)
 	ld %r16, 16(%r6)
@@ -4205,12 +4203,12 @@ vg_blowfish_ecb_decrypt:
 	or %r17, %r5, %r5
 	cmpldi %cr0, %r17, 0
 	beq %cr0, 20f
-22:
+21:
 	lwbrx %r4, %r16, %r0
 	addi %r12, %r16, 4
 	lwbrx %r5, %r12, %r0
 	addi %r8, %r3, 4160
-23:
+22:
 	lwz %r12, 4(%r8)
 	xor %r4, %r4, %r12
 	rldicr %r9, %r4, 32, 31
@@ -4232,7 +4230,7 @@ vg_blowfish_ecb_decrypt:
 	li %r11, 16
 	li %r14, 256
 	li %r9, 272
-24:
+23:
 	vperm %v4, %v3, %v3, %v2
 	vsldoi %v3, %v0, %v3, 15
 	lxvd2x 37, %r15, %r0
@@ -4256,7 +4254,7 @@ vg_blowfish_ecb_decrypt:
 	subf %r12, %r3, %r15
 	addi %r12, %r12, -256
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 24b
+	bne %cr0, 23b
 	vperm %v14, %v6, %v7, %v1
 	vperm %v15, %v8, %v9, %v1
 	vperm %v16, %v10, %v11, %v1
@@ -4295,7 +4293,7 @@ vg_blowfish_ecb_decrypt:
 	li %r11, 16
 	li %r14, 256
 	li %r9, 272
-25:
+24:
 	vperm %v4, %v3, %v3, %v2
 	vsldoi %v3, %v0, %v3, 15
 	lxvd2x 37, %r15, %r0
@@ -4319,7 +4317,7 @@ vg_blowfish_ecb_decrypt:
 	subf %r12, %r3, %r15
 	addi %r12, %r12, -1280
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 25b
+	bne %cr0, 24b
 	vperm %v14, %v6, %v7, %v1
 	vperm %v15, %v8, %v9, %v1
 	vperm %v16, %v10, %v11, %v1
@@ -4358,7 +4356,7 @@ vg_blowfish_ecb_decrypt:
 	li %r11, 16
 	li %r14, 256
 	li %r9, 272
-26:
+25:
 	vperm %v4, %v3, %v3, %v2
 	vsldoi %v3, %v0, %v3, 15
 	lxvd2x 37, %r15, %r0
@@ -4382,7 +4380,7 @@ vg_blowfish_ecb_decrypt:
 	subf %r12, %r3, %r15
 	addi %r12, %r12, -2304
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 26b
+	bne %cr0, 25b
 	vperm %v14, %v6, %v7, %v1
 	vperm %v15, %v8, %v9, %v1
 	vperm %v16, %v10, %v11, %v1
@@ -4421,7 +4419,7 @@ vg_blowfish_ecb_decrypt:
 	li %r11, 16
 	li %r14, 256
 	li %r9, 272
-27:
+26:
 	vperm %v4, %v3, %v3, %v2
 	vsldoi %v3, %v0, %v3, 15
 	lxvd2x 37, %r15, %r0
@@ -4445,7 +4443,7 @@ vg_blowfish_ecb_decrypt:
 	subf %r12, %r3, %r15
 	addi %r12, %r12, -3328
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 27b
+	bne %cr0, 26b
 	vperm %v14, %v6, %v7, %v1
 	vperm %v15, %v8, %v9, %v1
 	vperm %v16, %v10, %v11, %v1
@@ -4473,7 +4471,7 @@ vg_blowfish_ecb_decrypt:
 	subf %r12, %r3, %r8
 	addi %r12, %r12, -4096
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 23b
+	bne %cr0, 22b
 	lwz %r12, 4(%r8)
 	xor %r12, %r4, %r12
 	lwz %r4, 0(%r8)
@@ -4485,10 +4483,8 @@ vg_blowfish_ecb_decrypt:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r14, 0(%r6)
 	ld %r15, 8(%r6)
 	ld %r16, 16(%r6)

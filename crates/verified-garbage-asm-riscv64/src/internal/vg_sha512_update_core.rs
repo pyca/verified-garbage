@@ -28,70 +28,66 @@ j 23b
 20:
 .base64 "VXGKgiO4EggjvJIII7AiCyO0MgsjuEILI7xSCyOwYg2qhBaJsok2ipP69Qc="
 beqz s4, 25f
-27:
+26:
 .base64 "gUI="
-beqz s5, 28f
+beqz s5, 27f
 .base64 "kwMACLODU0ETU3oA"
-beqz t1, 210f
-j 211f
-210:
-.base64 "MwNaARNTcwA="
-beqz t1, 212f
-j 213f
-212:
-.base64 "0oM="
-213:
-211:
-.base64 "Mwp6QA=="
-214:
-.base64 "A8MJADOOVAEjAG4EhQmFCv0T"
-bnez t2, 214b
-.base64 "E4MK+A=="
-beqz t1, 215f
-j 216f
-215:
-.base64 "k4UEBIFKhUI="
-216:
-j 29f
-28:
-.base64 "E1N6AA=="
-beqz t1, 217f
-.base64 "zoWTiQkIEwoK+IVC"
-j 218f
-217:
-.base64 "kwMACLODU0ETU3oA"
-beqz t1, 219f
-j 220f
-219:
-.base64 "MwNaARNTcwA="
-beqz t1, 221f
-j 222f
-221:
-.base64 "0oM="
-222:
-220:
-.base64 "Mwp6QA=="
-223:
-.base64 "A8MJADOOVAEjAG4EhQmFCv0T"
-bnez t2, 223b
-.base64 "E4MK+A=="
-beqz t1, 224f
-j 225f
-224:
-.base64 "k4UEBIFKhUI="
-225:
-218:
+beqz t1, 29f
+j 210f
 29:
-beqz t0, 226f
+.base64 "MwNaARNTcwA="
+beqz t1, 211f
+j 212f
+211:
+.base64 "0oM="
+212:
+210:
+.base64 "Mwp6QA=="
+213:
+.base64 "A8MJADOOVAEjAG4EhQmFCv0T"
+bnez t2, 213b
+.base64 "E4MK+A=="
+beqz t1, 214f
+j 215f
+214:
+.base64 "k4UEBIFKhUI="
+215:
+j 28f
+27:
+.base64 "E1N6AA=="
+beqz t1, 216f
+.base64 "zoWTiQkIEwoK+IVC"
+j 217f
+216:
+.base64 "kwMACLODU0ETU3oA"
+beqz t1, 218f
+j 219f
+218:
+.base64 "MwNaARNTcwA="
+beqz t1, 220f
+j 221f
+220:
+.base64 "0oM="
+221:
+219:
+.base64 "Mwp6QA=="
+222:
+.base64 "A8MJADOOVAEjAG4EhQmFCv0T"
+bnez t2, 222b
+.base64 "E4MK+A=="
+beqz t1, 223f
+j 224f
+223:
+.base64 "k4UEBIFKhUI="
+224:
+217:
+28:
+beqz t0, 225f
 .base64 "JoUFRsqG"
 call {vg_sha512_compress}
-j 227f
-226:
-227:
-bnez s4, 27b
-j 26f
+225:
+bnez s4, 26b
 25:
-26:
 .base64 "gzAJCYM0iQmDOYkKAzoJC4M6iQsDOwkMAzkJCmlh"
 j 21b
 .option pop"#,

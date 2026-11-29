@@ -27,36 +27,34 @@ vg_blake2b_update_scratch:
 	movz x23, #0, lsl #0
 21:
 	cbz x22, 22f
-	cbz x23, 24f
+	cbz x23, 23f
 	movz x11, #128, lsl #0
 	sub x11, x11, x23
 	lsr x9, x22, #7
+	cbz x9, 24f
+	b 25f
+24:
+	add x9, x22, x23
+	lsr x9, x9, #7
 	cbz x9, 26f
 	b 27f
 26:
-	add x9, x22, x23
-	lsr x9, x9, #7
-	cbz x9, 28f
-	b 29f
-28:
 	add x11, x22, #0
-29:
 27:
+25:
 	sub x22, x22, x11
 	add x24, x24, x11
-	cbz x11, 210f
-212:
+	cbz x11, 28f
+29:
 	ldrb w9, [x21, #0]
 	add x12, x19, x23
 	strb w9, [x12, #64]
 	add x21, x21, #1
 	add x23, x23, #1
 	sub x11, x11, #1
-	cbnz x11, 212b
-	b 211f
-210:
-211:
-	cbz x22, 213f
+	cbnz x11, 29b
+28:
+	cbz x22, 210f
 	add x0, x19, #0
 	add x1, x19, #64
 	movz x2, #1, lsl #0
@@ -65,16 +63,12 @@ vg_blake2b_update_scratch:
 	add x5, x20, #0
 	bl {vg_blake2b_compress}
 	movz x23, #0, lsl #0
-	b 214f
-213:
-214:
-	b 25f
-24:
-25:
-	cbz x22, 215f
+210:
+23:
+	cbz x22, 211f
 	sub x9, x22, #1
 	lsr x10, x9, #7
-	cbz x10, 217f
+	cbz x10, 212f
 	add x0, x19, #0
 	add x1, x21, #0
 	add x2, x10, #0
@@ -90,26 +84,20 @@ vg_blake2b_update_scratch:
 	add x21, x21, x10
 	add x24, x24, x10
 	add x22, x9, #0
-	b 218f
-217:
-218:
+212:
 	add x11, x22, #0
 	add x24, x24, x22
 	movz x22, #0, lsl #0
-219:
+213:
 	ldrb w9, [x21, #0]
 	add x12, x19, x23
 	strb w9, [x12, #64]
 	add x21, x21, #1
 	add x23, x23, #1
 	sub x11, x11, #1
-	cbnz x11, 219b
-	b 216f
-215:
-216:
-	b 23f
+	cbnz x11, 213b
+211:
 22:
-23:
 	ldr x19, [x20, #56]
 	ldr x21, [x20, #72]
 	ldr x22, [x20, #80]

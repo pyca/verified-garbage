@@ -14,13 +14,11 @@ pub(crate) unsafe extern "sysv64" fn vg_mldsa_norm_lt_avx2() {
         r#".base64 "ifaB/gHgfwA="
 jb 20f
 .base64 "vgHgfwA="
-jmp 21f
 20:
-21:
 .base64 "ifDEYfluwMRCfVjAuAHgfwAp8MRh+W7IxEJ9WMm4/////8Rh+W7QxEJ9WNK5IAAAAA=="
-22:
+21:
 .base64 "xf5vB8TBffrIxbX60MX168rFLdvRSIPHIEiD6QE="
-jne 22b
+jne 21b
 .base64 "xMEtcuIfxMF918LF+HdIg8ABSMHoIMM="
 .p2align 6"#,
     )

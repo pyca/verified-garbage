@@ -433,7 +433,7 @@ vg_aes_siv_encrypt:
 	addi a4, zero, 16
 	call {vg_cmac_aes_finalize}
 	beqz s5, 20f
-22:
+21:
 	lbu s6, 0(s4)
 	lbu t0, 1(s4)
 	slli t0, t0, 8
@@ -482,13 +482,11 @@ vg_aes_siv_encrypt:
 	sd t0, 240(s1)
 	sd t0, 248(s1)
 	addi s8, zero, 0
-	beqz s7, 23f
+	beqz s7, 22f
 	addi s8, s7, -1
 	srli s8, s8, 4
 	slli s8, s8, 4
-	j 24f
-23:
-24:
+22:
 	addi a0, s2, 0
 	addi a1, s3, 0
 	addi a2, s1, 240
@@ -611,39 +609,35 @@ vg_aes_siv_encrypt:
 	sd t0, 264(s1)
 	addi s4, s4, 16
 	addi s5, s5, -1
-	bnez s5, 22b
-	j 21f
+	bnez s5, 21b
 20:
-21:
 	addi s6, s9, 0
 	addi s7, s10, 0
 	srli t0, s7, 4
-	beqz t0, 25f
+	beqz t0, 23f
 	addi t0, s7, -1
 	srli t0, t0, 4
 	addi s8, zero, 0
-	beqz t0, 27f
+	beqz t0, 25f
 	addi t0, t0, -1
 	slli s8, t0, 4
-	j 28f
-27:
-28:
+25:
 	add a0, s6, s8
 	addi a1, s1, 32
 	sub a2, s7, s8
-29:
+26:
 	lbu t0, 0(a0)
 	sb t0, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 29b
+	bnez a2, 26b
 	addi a0, s1, 256
 	sub a1, s7, s8
 	add a1, s1, a1
 	addi a1, a1, 16
 	addi a2, zero, 16
-210:
+27:
 	lbu t0, 0(a0)
 	lbu t1, 0(a1)
 	xor t0, t0, t1
@@ -651,7 +645,7 @@ vg_aes_siv_encrypt:
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 210b
+	bnez a2, 27b
 	addi t0, zero, 0
 	sd t0, 0(s1)
 	sd t0, 8(s1)
@@ -665,11 +659,9 @@ vg_aes_siv_encrypt:
 	addi t0, s7, -1
 	srli t0, t0, 4
 	addi s0, zero, 0
-	beqz t0, 211f
+	beqz t0, 28f
 	addi s0, zero, 1
-	j 212f
-211:
-212:
+28:
 	addi a0, s2, 0
 	addi a1, s3, 0
 	addi a2, s1, 0
@@ -687,25 +679,23 @@ vg_aes_siv_encrypt:
 	sub a4, s7, s8
 	sub a4, a4, t0
 	call {vg_cmac_aes_finalize}
-	j 26f
-25:
+	j 24f
+23:
 	addi t0, zero, 0
 	sd t0, 32(s1)
 	sd t0, 40(s1)
-	beqz s7, 213f
+	beqz s7, 29f
 	addi a0, s6, 0
 	addi a1, s1, 32
 	addi a2, s7, 0
-215:
+210:
 	lbu t0, 0(a0)
 	sb t0, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 215b
-	j 214f
-213:
-214:
+	bnez a2, 210b
+29:
 	add t0, s1, s7
 	addi t1, zero, 128
 	sb t1, 32(t0)
@@ -825,7 +815,7 @@ vg_aes_siv_encrypt:
 	addi a3, s1, 32
 	addi a4, zero, 16
 	call {vg_cmac_aes_finalize}
-26:
+24:
 	ld t0, 0(s1)
 	sd t0, 64(s1)
 	ld t0, 8(s1)
@@ -895,8 +885,8 @@ vg_aes_siv_encrypt:
 	slli t0, t0, 4
 	add s6, s6, t0
 	sub s7, s7, t0
-	beqz s7, 216f
-218:
+	beqz s7, 211f
+212:
 	addi t0, zero, 0
 	sd t0, 80(s1)
 	sd t0, 88(s1)
@@ -915,12 +905,10 @@ vg_aes_siv_encrypt:
 	addi a2, s7, 0
 	addi a0, s1, 80
 	addi a1, s6, 0
-	beqz t1, 219f
+	beqz t1, 213f
 	addi a2, zero, 16
-	j 220f
-219:
-220:
-221:
+213:
+214:
 	lbu t0, 0(a0)
 	lbu t1, 0(a1)
 	xor t0, t0, t1
@@ -928,7 +916,7 @@ vg_aes_siv_encrypt:
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 221b
+	bnez a2, 214b
 	lbu t1, 72(s1)
 	slli t1, t1, 8
 	lbu t2, 73(s1)
@@ -970,16 +958,14 @@ vg_aes_siv_encrypt:
 	sb t2, 79(s1)
 	addi s6, s6, 16
 	srli t0, s7, 4
-	beqz t0, 222f
+	beqz t0, 215f
 	addi s7, s7, -16
-	j 223f
-222:
+	j 216f
+215:
 	addi s7, zero, 0
-223:
-	bnez s7, 218b
-	j 217f
 216:
-217:
+	bnez s7, 212b
+211:
 	lbu t0, 0(s1)
 	sb t0, 0(s11)
 	lbu t0, 1(s1)
@@ -1417,7 +1403,7 @@ vg_aes_siv_decrypt:
 	addi a4, zero, 16
 	call {vg_cmac_aes_finalize}
 	beqz s5, 20f
-22:
+21:
 	lbu s6, 0(s4)
 	lbu t0, 1(s4)
 	slli t0, t0, 8
@@ -1466,13 +1452,11 @@ vg_aes_siv_decrypt:
 	sd t0, 240(s1)
 	sd t0, 248(s1)
 	addi s8, zero, 0
-	beqz s7, 23f
+	beqz s7, 22f
 	addi s8, s7, -1
 	srli s8, s8, 4
 	slli s8, s8, 4
-	j 24f
-23:
-24:
+22:
 	addi a0, s2, 0
 	addi a1, s3, 0
 	addi a2, s1, 240
@@ -1595,10 +1579,8 @@ vg_aes_siv_decrypt:
 	sd t0, 264(s1)
 	addi s4, s4, 16
 	addi s5, s5, -1
-	bnez s5, 22b
-	j 21f
+	bnez s5, 21b
 20:
-21:
 	addi s6, s9, 0
 	addi s7, s10, 0
 	lbu t0, 0(s11)
@@ -1702,8 +1684,8 @@ vg_aes_siv_decrypt:
 	slli t0, t0, 4
 	add s6, s6, t0
 	sub s7, s7, t0
-	beqz s7, 25f
-27:
+	beqz s7, 23f
+24:
 	addi t0, zero, 0
 	sd t0, 80(s1)
 	sd t0, 88(s1)
@@ -1722,12 +1704,10 @@ vg_aes_siv_decrypt:
 	addi a2, s7, 0
 	addi a0, s1, 80
 	addi a1, s6, 0
-	beqz t1, 28f
+	beqz t1, 25f
 	addi a2, zero, 16
-	j 29f
-28:
-29:
-210:
+25:
+26:
 	lbu t0, 0(a0)
 	lbu t1, 0(a1)
 	xor t0, t0, t1
@@ -1735,7 +1715,7 @@ vg_aes_siv_decrypt:
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 210b
+	bnez a2, 26b
 	lbu t1, 72(s1)
 	slli t1, t1, 8
 	lbu t2, 73(s1)
@@ -1777,45 +1757,41 @@ vg_aes_siv_decrypt:
 	sb t2, 79(s1)
 	addi s6, s6, 16
 	srli t0, s7, 4
-	beqz t0, 211f
+	beqz t0, 27f
 	addi s7, s7, -16
-	j 212f
-211:
+	j 28f
+27:
 	addi s7, zero, 0
-212:
-	bnez s7, 27b
-	j 26f
-25:
-26:
+28:
+	bnez s7, 24b
+23:
 	addi s6, s9, 0
 	addi s7, s10, 0
 	srli t0, s7, 4
-	beqz t0, 213f
+	beqz t0, 29f
 	addi t0, s7, -1
 	srli t0, t0, 4
 	addi s8, zero, 0
-	beqz t0, 215f
+	beqz t0, 211f
 	addi t0, t0, -1
 	slli s8, t0, 4
-	j 216f
-215:
-216:
+211:
 	add a0, s6, s8
 	addi a1, s1, 32
 	sub a2, s7, s8
-217:
+212:
 	lbu t0, 0(a0)
 	sb t0, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 217b
+	bnez a2, 212b
 	addi a0, s1, 256
 	sub a1, s7, s8
 	add a1, s1, a1
 	addi a1, a1, 16
 	addi a2, zero, 16
-218:
+213:
 	lbu t0, 0(a0)
 	lbu t1, 0(a1)
 	xor t0, t0, t1
@@ -1823,7 +1799,7 @@ vg_aes_siv_decrypt:
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 218b
+	bnez a2, 213b
 	addi t0, zero, 0
 	sd t0, 112(s1)
 	sd t0, 120(s1)
@@ -1837,11 +1813,9 @@ vg_aes_siv_decrypt:
 	addi t0, s7, -1
 	srli t0, t0, 4
 	addi s0, zero, 0
-	beqz t0, 219f
+	beqz t0, 214f
 	addi s0, zero, 1
-	j 220f
-219:
-220:
+214:
 	addi a0, s2, 0
 	addi a1, s3, 0
 	addi a2, s1, 112
@@ -1859,25 +1833,23 @@ vg_aes_siv_decrypt:
 	sub a4, s7, s8
 	sub a4, a4, t0
 	call {vg_cmac_aes_finalize}
-	j 214f
-213:
+	j 210f
+29:
 	addi t0, zero, 0
 	sd t0, 32(s1)
 	sd t0, 40(s1)
-	beqz s7, 221f
+	beqz s7, 215f
 	addi a0, s6, 0
 	addi a1, s1, 32
 	addi a2, s7, 0
-223:
+216:
 	lbu t0, 0(a0)
 	sb t0, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 223b
-	j 222f
-221:
-222:
+	bnez a2, 216b
+215:
 	add t0, s1, s7
 	addi t1, zero, 128
 	sb t1, 32(t0)
@@ -1997,7 +1969,7 @@ vg_aes_siv_decrypt:
 	addi a3, s1, 32
 	addi a4, zero, 16
 	call {vg_cmac_aes_finalize}
-214:
+210:
 	ld t0, 0(s1)
 	ld t1, 112(s1)
 	xor t0, t0, t1
@@ -2013,17 +1985,15 @@ vg_aes_siv_decrypt:
 	sub t1, t1, s0
 	addi a0, s9, 0
 	addi a2, s10, 0
-	beqz a2, 224f
-226:
+	beqz a2, 217f
+218:
 	lbu t0, 0(a0)
 	and t0, t0, t1
 	sb t0, 0(a0)
 	addi a0, a0, 1
 	addi a2, a2, -1
-	bnez a2, 226b
-	j 225f
-224:
-225:
+	bnez a2, 218b
+217:
 	addi a0, s0, 0
 	ld ra, 224(s1)
 	ld s2, 136(s1)

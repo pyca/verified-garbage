@@ -24,7 +24,7 @@ vg_aes_ctr_core:
 	addi s5, a4, 0
 	addi s6, a5, 0
 	beqz s5, 20f
-22:
+21:
 	lbu t1, 12(s3)
 	slli t1, t1, 24
 	lbu t2, 13(s3)
@@ -72,9 +72,9 @@ vg_aes_ctr_core:
 	or t1, t1, t2
 	lbu t2, 15(s3)
 	or t1, t1, t2
-	beqz t1, 23f
-	j 24f
-23:
+	beqz t1, 22f
+	j 23f
+22:
 	lbu t1, 8(s3)
 	slli t1, t1, 8
 	lbu t2, 9(s3)
@@ -156,11 +156,9 @@ vg_aes_ctr_core:
 	sb t2, 6(s3)
 	srli t2, t1, 0
 	sb t2, 7(s3)
-24:
-	bnez s5, 22b
-	j 21f
+23:
+	bnez s5, 21b
 20:
-21:
 	addi t0, s6, 2047
 	addi t0, t0, 8
 	andi t0, t0, -8

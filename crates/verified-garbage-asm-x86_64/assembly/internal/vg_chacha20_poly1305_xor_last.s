@@ -10,17 +10,15 @@ vg_chacha20_poly1305_xor_last:
 	mov rax, rdx
 	shr rax, 5
 	je 20f
-22:
+21:
 	vmovdqu ymm0, YMMWORD PTR [rbx+rcx*1]
 	vmovdqu ymm1, YMMWORD PTR [rsi+rcx*1]
 	vpxor ymm0, ymm0, ymm1
 	vmovdqu YMMWORD PTR [rbx+rcx*1], ymm0
 	add rcx, 32
 	sub rax, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rdi, rbx
 	add rdi, rcx
 	add rsi, rcx
@@ -28,30 +26,26 @@ vg_chacha20_poly1305_xor_last:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 3
-	je 23f
-25:
+	je 22f
+23:
 	mov r8, QWORD PTR [rdi+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [rdi+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 25b
-	jmp 24f
-23:
-24:
+	jne 23b
+22:
 	cmp rcx, rdx
-	je 26f
-28:
+	je 24f
+25:
 	movzx eax, BYTE PTR [rdi+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [rdi+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 28b
-	jmp 27f
-26:
-27:
+	jne 25b
+24:
 	vzeroupper
 	mov rcx, r9
 	mov edx, 0

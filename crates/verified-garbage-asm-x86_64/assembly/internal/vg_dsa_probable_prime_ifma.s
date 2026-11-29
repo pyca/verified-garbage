@@ -382,9 +382,7 @@ vg_dsa_probable_prime_ifma:
 	or rcx, rax
 	and rcx, 3
 	add rcx, 1
-	jmp 224f
 223:
-224:
 	mov QWORD PTR [rdi+232], rcx
 	jmp 28f
 27:

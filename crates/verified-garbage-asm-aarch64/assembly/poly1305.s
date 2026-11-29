@@ -49,37 +49,33 @@ vg_poly1305_update:
 	movz x10, #16, lsl #0
 	sub x10, x10, x9
 	lsr x11, x3, #4
-	cbz x11, 22f
-	b 23f
-22:
+	cbz x11, 21f
+	b 22f
+21:
 	sub x12, x3, x10
 	lsr x12, x12, #63
-	cbz x12, 24f
+	cbz x12, 23f
 	add x10, x3, #0
-	b 25f
-24:
-25:
 23:
+22:
 	sub x3, x3, x10
 	add x11, x0, x9
 	add x9, x9, x10
 	add x1, x2, #0
-	cbz x10, 26f
-28:
+	cbz x10, 24f
+25:
 	ldrb w12, [x1, #0]
 	strb w12, [x11, #56]
 	add x1, x1, #1
 	add x11, x11, #1
 	sub x10, x10, #1
-	cbnz x10, 28b
-	b 27f
-26:
-27:
+	cbnz x10, 25b
+24:
 	add x2, x1, #0
 	sub x12, x9, #16
-	cbz x12, 29f
-	b 210f
-29:
+	cbz x12, 26f
+	b 27f
+26:
 	add x1, x0, #56
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
@@ -117,14 +113,12 @@ vg_poly1305_update:
 	adds x4, x4, x13
 	adcs x5, x5, x14
 	adc x6, x6, x14
-210:
-	b 21f
+27:
 20:
-21:
 	add x1, x2, #0
 	lsr x2, x3, #4
-	cbz x2, 211f
-213:
+	cbz x2, 28f
+29:
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
 	movz x15, #1, lsl #0
@@ -164,23 +158,19 @@ vg_poly1305_update:
 	add x1, x1, #16
 	sub x3, x3, #16
 	lsr x2, x3, #4
-	cbnz x2, 213b
-	b 212f
-211:
-212:
-	cbz x3, 214f
+	cbnz x2, 29b
+28:
+	cbz x3, 210f
 	add x10, x3, #0
 	add x11, x0, #0
-216:
+211:
 	ldrb w12, [x1, #0]
 	strb w12, [x11, #56]
 	add x1, x1, #1
 	add x11, x11, #1
 	sub x10, x10, #1
-	cbnz x10, 216b
-	b 215f
-214:
-215:
+	cbnz x10, 211b
+210:
 	movz x13, #5, lsl #0
 	movz x14, #0, lsl #0
 	adds x9, x4, x13
@@ -264,37 +254,33 @@ vg_poly1305_update_neon:
 	movz x10, #16, lsl #0
 	sub x10, x10, x9
 	lsr x11, x3, #4
-	cbz x11, 22f
-	b 23f
-22:
+	cbz x11, 21f
+	b 22f
+21:
 	sub x12, x3, x10
 	lsr x12, x12, #63
-	cbz x12, 24f
+	cbz x12, 23f
 	add x10, x3, #0
-	b 25f
-24:
-25:
 23:
+22:
 	sub x3, x3, x10
 	add x11, x0, x9
 	add x9, x9, x10
 	add x1, x2, #0
-	cbz x10, 26f
-28:
+	cbz x10, 24f
+25:
 	ldrb w12, [x1, #0]
 	strb w12, [x11, #56]
 	add x1, x1, #1
 	add x11, x11, #1
 	sub x10, x10, #1
-	cbnz x10, 28b
-	b 27f
-26:
-27:
+	cbnz x10, 25b
+24:
 	add x2, x1, #0
 	sub x12, x9, #16
-	cbz x12, 29f
-	b 210f
-29:
+	cbz x12, 26f
+	b 27f
+26:
 	add x1, x0, #56
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
@@ -332,12 +318,10 @@ vg_poly1305_update_neon:
 	adds x4, x4, x13
 	adcs x5, x5, x14
 	adc x6, x6, x14
-210:
-	b 21f
+27:
 20:
-21:
 	lsr x9, x3, #7
-	cbz x9, 211f
+	cbz x9, 28f
 	movz x16, #65535, lsl #0
 	movk x16, #1023, lsl #16
 	umov x9, v8.d[0]
@@ -570,7 +554,7 @@ vg_poly1305_update_neon:
 	dup v27.2d, x9
 	lsr x9, x3, #6
 	sub x9, x9, #1
-213:
+29:
 	ldr q23, [x2, #32]
 	ldr q24, [x2, #48]
 	zip1 v21.2d, v23.2d, v24.2d
@@ -689,7 +673,7 @@ vg_poly1305_update_neon:
 	add v4.2d, v4.2d, v21.2d
 	add x2, x2, #64
 	sub x9, x9, #1
-	cbnz x9, 213b
+	cbnz x9, 29b
 	shl v13.4s, v29.4s, #2
 	add v13.4s, v13.4s, v29.4s
 	shl v14.4s, v30.4s, #2
@@ -867,13 +851,11 @@ vg_poly1305_update_neon:
 	mov v13.d[0], x9
 	ldr x9, [x0, #120]
 	mov v14.d[0], x9
-	b 212f
-211:
-212:
+28:
 	add x1, x2, #0
 	lsr x2, x3, #4
-	cbz x2, 214f
-216:
+	cbz x2, 210f
+211:
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
 	movz x15, #1, lsl #0
@@ -913,23 +895,19 @@ vg_poly1305_update_neon:
 	add x1, x1, #16
 	sub x3, x3, #16
 	lsr x2, x3, #4
-	cbnz x2, 216b
-	b 215f
-214:
-215:
-	cbz x3, 217f
+	cbnz x2, 211b
+210:
+	cbz x3, 212f
 	add x10, x3, #0
 	add x11, x0, #0
-219:
+213:
 	ldrb w12, [x1, #0]
 	strb w12, [x11, #56]
 	add x1, x1, #1
 	add x11, x11, #1
 	sub x10, x10, #1
-	cbnz x10, 219b
-	b 218f
-217:
-218:
+	cbnz x10, 213b
+212:
 	movz x13, #5, lsl #0
 	movz x14, #0, lsl #0
 	adds x9, x4, x13
@@ -1046,11 +1024,11 @@ vg_poly1305_finalize:
 	add x9, x0, x2
 	movz x10, #16, lsl #0
 	sub x10, x10, x2
-22:
+21:
 	strb w11, [x9, #56]
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 22b
+	cbnz x10, 21b
 	movz x11, #1, lsl #0
 	add x9, x0, x2
 	strb w11, [x9, #56]
@@ -1091,9 +1069,7 @@ vg_poly1305_finalize:
 	adds x4, x4, x13
 	adcs x5, x5, x14
 	adc x6, x6, x14
-	b 21f
 20:
-21:
 	movz x13, #5, lsl #0
 	movz x14, #0, lsl #0
 	adds x9, x4, x13

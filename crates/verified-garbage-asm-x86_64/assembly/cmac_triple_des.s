@@ -3059,23 +3059,19 @@ vg_cmac_triple_des_absorb:
 	xor r10d, r10d
 	test rcx, rcx
 	je 24f
-26:
+25:
 	movzx eax, BYTE PTR [r13+r10*1]
 	mov BYTE PTR [rdx+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 26b
-	jmp 25f
+	jne 25b
 24:
-25:
 	add r13, rcx
 	sub r14, rcx
 	mov ecx, 0
-	je 27f
+	je 26f
 	mov ecx, 1
-	jmp 28f
-27:
-28:
+26:
 	mov rdi, rbx
 	mov rsi, rbx
 	add rsi, 400
@@ -3094,8 +3090,8 @@ vg_cmac_triple_des_absorb:
 	mov QWORD PTR [r15+96], rdx
 	mov QWORD PTR [r15+104], rcx
 	test rcx, rcx
-	je 29f
-211:
+	je 27f
+28:
 	mov rcx, QWORD PTR [r15+96]
 	mov rax, QWORD PTR [rbp]
 	xor rax, QWORD PTR [rcx]
@@ -3109,10 +3105,8 @@ vg_cmac_triple_des_absorb:
 	mov rax, QWORD PTR [r15+104]
 	sub rax, 1
 	mov QWORD PTR [r15+104], rax
-	jne 211b
-	jmp 210f
-29:
-210:
+	jne 28b
+27:
 	mov rbx, QWORD PTR [r15+48]
 	mov rbp, QWORD PTR [r15+56]
 	mov r12, QWORD PTR [r15+64]
@@ -3121,15 +3115,13 @@ vg_cmac_triple_des_absorb:
 	mov r15, QWORD PTR [r15+88]
 	xor r12d, r12d
 	test r14, r14
-	je 212f
+	je 29f
 	mov r12, r14
 	sub r12, 1
 	mov rax, r12
 	and rax, 7
 	sub r12, rax
-	jmp 213f
-212:
-213:
+29:
 	mov rcx, r12
 	shr rcx, 3
 	mov rdi, rbx
@@ -3149,8 +3141,8 @@ vg_cmac_triple_des_absorb:
 	mov QWORD PTR [r15+96], rdx
 	mov QWORD PTR [r15+104], rcx
 	test rcx, rcx
-	je 214f
-216:
+	je 210f
+211:
 	mov rcx, QWORD PTR [r15+96]
 	mov rax, QWORD PTR [rbp]
 	xor rax, QWORD PTR [rcx]
@@ -3164,10 +3156,8 @@ vg_cmac_triple_des_absorb:
 	mov rax, QWORD PTR [r15+104]
 	sub rax, 1
 	mov QWORD PTR [r15+104], rax
-	jne 216b
-	jmp 215f
-214:
-215:
+	jne 211b
+210:
 	mov rbx, QWORD PTR [r15+48]
 	mov rbp, QWORD PTR [r15+56]
 	mov r12, QWORD PTR [r15+64]
@@ -3181,16 +3171,14 @@ vg_cmac_triple_des_absorb:
 	mov rcx, r14
 	xor r10d, r10d
 	test rcx, rcx
-	je 217f
-219:
+	je 212f
+213:
 	movzx eax, BYTE PTR [r13+r10*1]
 	mov BYTE PTR [rdx+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 219b
-	jmp 218f
-217:
-218:
+	jne 213b
+212:
 	mov rbx, QWORD PTR [r15+120]
 	mov r12, QWORD PTR [r15+128]
 	mov r13, QWORD PTR [r15+136]
@@ -3256,9 +3244,7 @@ vg_cmac_triple_des_finish:
 	sub rcx, 1
 	and rcx, 7
 	add rcx, 1
-	jmp 21f
 20:
-21:
 	mov QWORD PTR [r8+48], rbx
 	mov QWORD PTR [r8+56], rbp
 	mov QWORD PTR [r8+64], r12
@@ -3269,30 +3255,28 @@ vg_cmac_triple_des_finish:
 	mov r14, rdi
 	mov rbp, rsi
 	cmp rcx, 8
-	je 22f
+	je 21f
 	xor eax, eax
 	mov QWORD PTR [r15+96], rax
 	test rcx, rcx
-	je 24f
+	je 23f
 	xor r10d, r10d
-26:
+24:
 	movzx eax, BYTE PTR [rdx+r10*1]
 	mov BYTE PTR [r15+r10*1+96], al
 	add r10, 1
 	cmp r10, rcx
-	jne 26b
-	jmp 25f
-24:
-25:
+	jne 24b
+23:
 	mov eax, 128
 	mov BYTE PTR [r15+rcx*1+96], al
 	mov rax, QWORD PTR [r15+96]
 	xor rax, QWORD PTR [rdi+392]
-	jmp 23f
-22:
+	jmp 22f
+21:
 	mov rax, QWORD PTR [rdx]
 	xor rax, QWORD PTR [rdi+384]
-23:
+22:
 	xor rax, QWORD PTR [rbp]
 	bswap rax
 	call {vg_cmac_triple_des_block}

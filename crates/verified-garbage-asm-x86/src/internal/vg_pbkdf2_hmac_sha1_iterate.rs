@@ -13,16 +13,14 @@ pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha1_iterate() {
     core::arch::naked_asm!(
         r#".base64 "i0QkFImYoAAAAImwpAAAAIm4qAAAAImorAAAAInFi3QkBIt8JAyJ64HDsAAAAItUJAiLColLFItKBIlLGItKCIlLHItKDIlLIItKEIlLJLmAAAAAiUsouQAAAACJSyy5AAAAAIlLMLkAAAAAiUs0uQAAAACJSzi5AAAAAIlLPLkAAAAAiUtAuQAAAACJS0S5AAAAAIlLSLkAAAAAiUtMuQAAAqCJS1CF/w=="
 je 20f
-22:
+21:
 .base64 "iw6JC4tOBIlLBItOCIlLCItODIlLDItOEIlLEInYg8AUuQEAAABVUVBT"
 call {vg_sha1_compress}
 .base64 "WFhYWInYg8AUiwsPyYkIi0sED8mJSASLSwgPyYlICItLDA/JiUgMi0sQD8mJSBCLTlSJC4tOWIlLBItOXIlLCItOYIlLDItOZIlLEInYg8AUuQEAAABVUVBT"
 call {vg_sha1_compress}
 .base64 "WFhYWInYg8AUiwsPyYkIi0sED8mJSASLSwgPyYlICItLDA/JiUgMi0sQD8mJSBCLVCQQi0sUMwqJCotLGDNKBIlKBItLHDNKCIlKCItLIDNKDIlKDItLJDNKEIlKEIPvAQ=="
-jne 22b
-jmp 21f
+jne 21b
 20:
-21:
 .base64 "ieiLmKAAAACLsKQAAACLuKgAAACLqKwAAADD"
 .p2align 6"#,
         vg_sha1_compress = sym crate::sha1::vg_sha1_compress::vg_sha1_compress,

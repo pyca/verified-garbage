@@ -33,14 +33,12 @@ call {vg_aes_xts_encrypt}
 .base64 "E9NKABIDs4NqQA=="
 beqz t2, 20f
 .base64 "Mw5qAEEe"
-22:
+21:
 .base64 "g04OAANPDgEjAO4BIwjeAQUO/RM="
-bnez t2, 22b
+bnez t2, 21b
 .base64 "swZqAMEWJoXKhVqGBUeTBwsG"
 call {vg_aes_xts_encrypt}
-j 21f
 20:
-21:
 .base64 "kwJ7ApPygv+DsAIAg7SCAAO5AgGDuYIBA7oCAoO6ggIDuwIDgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
         vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,

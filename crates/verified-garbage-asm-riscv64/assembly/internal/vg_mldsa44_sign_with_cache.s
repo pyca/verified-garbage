@@ -1289,15 +1289,13 @@ vg_mldsa44_sign_with_cache:
 	srli a0, a0, 32
 	and s4, s4, a0
 	bnez s4, 221f
-	j 222f
 221:
-222:
 220:
 218:
 216:
-	bnez s4, 223f
-	j 224f
-223:
+	bnez s4, 222f
+	j 223f
+222:
 	lui a0, 2
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -1340,9 +1338,9 @@ vg_mldsa44_sign_with_cache:
 	slli a0, a0, 32
 	srli a0, a0, 32
 	and s4, s4, a0
-	bnez s4, 225f
-	j 226f
-225:
+	bnez s4, 224f
+	j 225f
+224:
 	lui a0, 2
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -1385,9 +1383,9 @@ vg_mldsa44_sign_with_cache:
 	slli a0, a0, 32
 	srli a0, a0, 32
 	and s4, s4, a0
-	bnez s4, 227f
-	j 228f
-227:
+	bnez s4, 226f
+	j 227f
+226:
 	lui a0, 2
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -1430,9 +1428,9 @@ vg_mldsa44_sign_with_cache:
 	slli a0, a0, 32
 	srli a0, a0, 32
 	and s4, s4, a0
-	bnez s4, 229f
-	j 230f
-229:
+	bnez s4, 228f
+	j 229f
+228:
 	lui a0, 2
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -1475,16 +1473,14 @@ vg_mldsa44_sign_with_cache:
 	slli a0, a0, 32
 	srli a0, a0, 32
 	and s4, s4, a0
+	bnez s4, 230f
+230:
+229:
+227:
+225:
 	bnez s4, 231f
 	j 232f
 231:
-232:
-230:
-228:
-226:
-	bnez s4, 233f
-	j 234f
-233:
 	lui a0, 2
 	addi a0, a0, 0
 	add a0, s11, a0
@@ -1518,13 +1514,13 @@ vg_mldsa44_sign_with_cache:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 1024
-235:
+233:
 	lbu a3, 0(a0)
 	sb a3, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 235b
+	bnez a2, 233b
 	lui a0, 2
 	addi a0, a0, 1024
 	add a0, s11, a0
@@ -1594,13 +1590,13 @@ vg_mldsa44_sign_with_cache:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 1024
-236:
+234:
 	lbu a3, 0(a0)
 	sb a3, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 236b
+	bnez a2, 234b
 	lui a0, 2
 	addi a0, a0, 1024
 	add a0, s11, a0
@@ -1670,13 +1666,13 @@ vg_mldsa44_sign_with_cache:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 1024
-237:
+235:
 	lbu a3, 0(a0)
 	sb a3, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 237b
+	bnez a2, 235b
 	lui a0, 2
 	addi a0, a0, 1024
 	add a0, s11, a0
@@ -1746,13 +1742,13 @@ vg_mldsa44_sign_with_cache:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 1024
-238:
+236:
 	lbu a3, 0(a0)
 	sb a3, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 238b
+	bnez a2, 236b
 	lui a0, 2
 	addi a0, a0, 1024
 	add a0, s11, a0
@@ -1792,30 +1788,30 @@ vg_mldsa44_sign_with_cache:
 	addi a0, s6, -81
 	srli a0, a0, 63
 	and s4, s4, a0
-234:
-224:
-	bnez s4, 239f
+232:
+223:
+	bnez s4, 237f
 	addi s7, s7, 4
-	j 240f
-239:
+	j 238f
+237:
 	addi s5, zero, 1
-240:
+238:
 214:
 	addi s5, s5, -1
 	bnez s5, 28b
-	bnez s4, 241f
-	j 242f
-241:
+	bnez s4, 239f
+	j 240f
+239:
 	addi a0, s11, 1040
 	addi a1, s8, 0
 	addi a2, zero, 32
-243:
+241:
 	lbu a3, 0(a0)
 	sb a3, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 243b
+	bnez a2, 241b
 	lui a0, 4
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -1881,7 +1877,7 @@ vg_mldsa44_sign_with_cache:
 	lui a4, 0
 	addi a4, a4, 84
 	call {vg_mldsa_hint_bit_pack}
-242:
+240:
 22:
 	addi a0, s4, 0
 	ld ra, 1360(s11)

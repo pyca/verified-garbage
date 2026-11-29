@@ -57,17 +57,15 @@ vg_hmac_md5_init:
 	add edx, 16
 	test ecx, ecx
 	je 22f
-24:
+23:
 	movzx eax, BYTE PTR [edi]
 	xor eax, 54
 	mov BYTE PTR [edx], al
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	mov eax, DWORD PTR [ebx+16]
 	xor eax, 1785358954
 	mov DWORD PTR [esi+16], eax
@@ -256,10 +254,10 @@ vg_hmac_md5_init:
 	mov ebp, eax
 	mov ecx, DWORD PTR [esp+16]
 	cmp ecx, 65
-	jae 25f
+	jae 24f
 	mov edx, DWORD PTR [esp+12]
-	jmp 26f
-25:
+	jmp 25f
+24:
 	mov edi, ebp
 	add edi, 640
 	push edi
@@ -300,7 +298,7 @@ vg_hmac_md5_init:
 	mov edx, ebp
 	add edx, 752
 	mov ecx, 16
-26:
+25:
 	mov edi, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
 	push ebp

@@ -29,14 +29,12 @@ vg_blake2b_finalize_scratch:
 	sub ecx, eax
 	mov eax, 0
 	je 22f
-24:
+23:
 	mov BYTE PTR [edx+64], al
 	add edx, 1
 	sub ecx, 1
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	mov esi, ebx
 	add esi, 64
 	mov edi, 1

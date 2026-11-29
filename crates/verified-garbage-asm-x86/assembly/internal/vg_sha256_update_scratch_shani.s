@@ -30,66 +30,62 @@ vg_sha256_update_scratch_shani:
 	add edi, ebx
 	test eax, eax
 	je 25f
-27:
+26:
 	movzx ecx, BYTE PTR [ebp]
 	mov BYTE PTR [edi+32], cl
 	add ebp, 1
 	add edi, 1
 	sub eax, 1
-	jne 27b
-	jmp 26f
+	jne 26b
 25:
-26:
 	sub edi, ebx
 	mov ecx, 0
 	cmp edi, 64
-	je 28f
-	jmp 29f
-28:
+	je 27f
+	jmp 28f
+27:
 	mov eax, ebx
 	add eax, 32
 	mov edi, 0
 	mov ecx, 1
-29:
+28:
 	jmp 22f
 21:
 	cmp esi, 64
-	jae 210f
+	jae 29f
 	mov eax, 64
 	sub eax, edi
 	cmp esi, eax
-	jb 212f
-	jmp 213f
-212:
+	jb 211f
+	jmp 212f
+211:
 	mov eax, esi
-213:
+212:
 	sub esi, eax
 	add edi, ebx
 	test eax, eax
-	je 214f
-216:
+	je 213f
+214:
 	movzx ecx, BYTE PTR [ebp]
 	mov BYTE PTR [edi+32], cl
 	add ebp, 1
 	add edi, 1
 	sub eax, 1
-	jne 216b
-	jmp 215f
-214:
-215:
+	jne 214b
+213:
 	sub edi, ebx
 	mov ecx, 0
 	cmp edi, 64
-	je 217f
-	jmp 218f
-217:
+	je 215f
+	jmp 216f
+215:
 	mov eax, ebx
 	add eax, 32
 	mov edi, 0
 	mov ecx, 1
-218:
-	jmp 211f
-210:
+216:
+	jmp 210f
+29:
 	mov eax, ebp
 	mov ecx, esi
 	and ecx, 63
@@ -99,12 +95,12 @@ vg_sha256_update_scratch_shani:
 	mov esi, ecx
 	mov ecx, edx
 	shr ecx, 6
-211:
+210:
 22:
 	test ecx, ecx
-	jne 219f
-	jmp 220f
-219:
+	jne 217f
+	jmp 218f
+217:
 	mov edx, DWORD PTR [esp+24]
 	push edx
 	push ecx
@@ -117,7 +113,7 @@ vg_sha256_update_scratch_shani:
 	pop eax
 	mov ecx, 1
 	test ecx, ecx
-220:
+218:
 	jne 20b
 	mov eax, DWORD PTR [esp+24]
 	mov ebx, DWORD PTR [eax+112]

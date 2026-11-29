@@ -415,16 +415,14 @@ vg_cmac_triple_des_absorb:
 	addi t4, s3, 0
 	addi t5, a3, 0
 	beqz t5, 24f
-26:
+25:
 	lbu t6, 0(t4)
 	sb t6, 0(t3)
 	addi t4, t4, 1
 	addi t3, t3, 1
 	addi t5, t5, -1
-	bnez t5, 26b
-	j 25f
+	bnez t5, 25b
 24:
-25:
 	j 23f
 22:
 	sub s4, a3, t1
@@ -432,17 +430,15 @@ vg_cmac_triple_des_absorb:
 	add t3, t3, t0
 	addi t4, s3, 0
 	addi t5, t1, 0
-	beqz t5, 27f
-29:
+	beqz t5, 26f
+27:
 	lbu t6, 0(t4)
 	sb t6, 0(t3)
 	addi t4, t4, 1
 	addi t3, t3, 1
 	addi t5, t5, -1
-	bnez t5, 29b
-	j 28f
-27:
-28:
+	bnez t5, 27b
+26:
 	add s3, s3, t1
 	addi t2, s4, -1
 	srli s5, t2, 3
@@ -486,8 +482,8 @@ vg_cmac_triple_des_absorb:
 	addi a1, s1, 400
 	addi a2, zero, 1
 	call {vg_triple_des_ecb_encrypt_serial}
-	beqz s5, 210f
-212:
+	beqz s5, 28f
+29:
 	addi t3, s1, 400
 	lbu t0, 0(t3)
 	lbu t1, 0(s3)
@@ -527,24 +523,20 @@ vg_cmac_triple_des_absorb:
 	addi a1, s1, 400
 	addi a2, zero, 1
 	call {vg_triple_des_ecb_encrypt_serial}
-	bnez s5, 212b
-	j 211f
-210:
-211:
+	bnez s5, 29b
+28:
 	addi t3, s1, 408
 	addi t4, s3, 0
 	addi t5, s4, 0
-	beqz t5, 213f
-215:
+	beqz t5, 210f
+211:
 	lbu t6, 0(t4)
 	sb t6, 0(t3)
 	addi t4, t4, 1
 	addi t3, t3, 1
 	addi t5, t5, -1
-	bnez t5, 215b
-	j 214f
-213:
-214:
+	bnez t5, 211b
+210:
 23:
 	addi t0, s2, 7
 	andi t0, t0, -8
@@ -825,16 +817,14 @@ vg_cmac_triple_des_finish:
 	addi t4, s1, 408
 	addi t5, t0, 0
 	beqz t5, 24f
-26:
+25:
 	lbu t6, 0(t4)
 	sb t6, 0(t3)
 	addi t4, t4, 1
 	addi t3, t3, 1
 	addi t5, t5, -1
-	bnez t5, 26b
-	j 25f
+	bnez t5, 25b
 24:
-25:
 	addi t3, s2, 64
 	add t3, t3, t0
 	addi t2, zero, 128

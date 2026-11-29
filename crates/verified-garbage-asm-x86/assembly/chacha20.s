@@ -130,20 +130,18 @@ vg_chacha20_apply_ssse3:
 	sub ebp, ecx
 	test ecx, ecx
 	je 24f
-26:
+25:
 	movzx eax, BYTE PTR [esi]
 	xor eax, DWORD PTR [edx]
 	mov BYTE PTR [esi], al
 	add esi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 26b
-	jmp 25f
+	jne 25b
 24:
-25:
 	mov ecx, ebp
 	and ecx, -64
-	je 27f
+	je 26f
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [ebx+16]
 	movdqu xmm2, XMMWORD PTR [ebx+32]
@@ -172,11 +170,9 @@ vg_chacha20_apply_ssse3:
 	pop eax
 	add esi, edi
 	sub ebp, edi
-	jmp 28f
-27:
-28:
+26:
 	test ebp, ebp
-	je 29f
+	je 27f
 	mov eax, ebx
 	add eax, 64
 	push eax
@@ -191,21 +187,17 @@ vg_chacha20_apply_ssse3:
 	add edx, 64
 	mov ecx, ebp
 	test ecx, ecx
-	je 211f
-213:
+	je 28f
+29:
 	movzx eax, BYTE PTR [esi]
 	xor eax, DWORD PTR [edx]
 	mov BYTE PTR [esi], al
 	add esi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 213b
-	jmp 212f
-211:
-212:
-	jmp 210f
-29:
-210:
+	jne 29b
+28:
+27:
 	mov eax, DWORD PTR [ebx+600]
 	mov DWORD PTR [ebx+128], eax
 	mov eax, DWORD PTR [ebx+604]
@@ -268,20 +260,18 @@ vg_chacha20_apply:
 	sub ebp, ecx
 	test ecx, ecx
 	je 24f
-26:
+25:
 	movzx eax, BYTE PTR [esi]
 	xor eax, DWORD PTR [edx]
 	mov BYTE PTR [esi], al
 	add esi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 26b
-	jmp 25f
+	jne 25b
 24:
-25:
 	mov ecx, ebp
 	and ecx, -64
-	je 27f
+	je 26f
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [ebx+16]
 	movdqu xmm2, XMMWORD PTR [ebx+32]
@@ -310,11 +300,9 @@ vg_chacha20_apply:
 	pop eax
 	add esi, edi
 	sub ebp, edi
-	jmp 28f
-27:
-28:
+26:
 	test ebp, ebp
-	je 29f
+	je 27f
 	mov eax, ebx
 	add eax, 64
 	push eax
@@ -329,21 +317,17 @@ vg_chacha20_apply:
 	add edx, 64
 	mov ecx, ebp
 	test ecx, ecx
-	je 211f
-213:
+	je 28f
+29:
 	movzx eax, BYTE PTR [esi]
 	xor eax, DWORD PTR [edx]
 	mov BYTE PTR [esi], al
 	add esi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 213b
-	jmp 212f
-211:
-212:
-	jmp 210f
-29:
-210:
+	jne 29b
+28:
+27:
 	mov eax, DWORD PTR [ebx+600]
 	mov DWORD PTR [ebx+128], eax
 	mov eax, DWORD PTR [ebx+604]

@@ -21,36 +21,30 @@ vg_blowfish_cbc_encrypt_chained:
 	mov rax, QWORD PTR [rdx]
 	xor rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdx], rax
-	jmp 21f
 20:
-21:
 	mov r12, rdx
 	mov r13, rcx
 	test r13, r13
-	je 22f
-24:
+	je 21f
+22:
 	mov rax, QWORD PTR [r12]
 	mov QWORD PTR [r9], rax
 	call {vg_blowfish_mode_encrypt}
 	mov rax, QWORD PTR [r9]
 	mov QWORD PTR [r12], rax
 	sub r13, 1
-	je 25f
+	je 23f
 	mov rax, QWORD PTR [r12+8]
 	xor rax, QWORD PTR [r9]
 	mov QWORD PTR [r12+8], rax
-	jmp 26f
-25:
-26:
+23:
 	add r12, 8
 	test r13, r13
-	jne 24b
+	jne 22b
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9]
 	mov QWORD PTR [rax], rbp
-	jmp 23f
-22:
-23:
+21:
 	mov rbx, QWORD PTR [r9+24]
 	mov rbp, QWORD PTR [r9+32]
 	mov r12, QWORD PTR [r9+40]
@@ -120,45 +114,43 @@ vg_blowfish_cbc_decrypt_chained:
 	add rax, rdx
 	mov rbx, QWORD PTR [rax]
 	mov QWORD PTR [rsi], rbx
-	jmp 21f
 20:
-21:
 	mov r12, rdx
 	mov r13, rcx
 	test r13, r13
-	je 22f
-24:
+	je 21f
+22:
 	mov rcx, 1
 	cmp r13, 1
-	jb 25f
-	jmp 26f
-25:
+	jb 23f
+	jmp 24f
+23:
 	mov rcx, r13
-26:
+24:
 	mov rax, r9
 	add rax, 0
 	mov rbx, r12
 	mov r10, rcx
-27:
+25:
 	mov rbp, QWORD PTR [rbx]
 	mov QWORD PTR [rax], rbp
 	add rax, 8
 	add rbx, 8
 	sub rcx, 1
-	jne 27b
+	jne 25b
 	call {vg_blowfish_mode_decrypt}
 	mov rcx, 1
 	cmp r13, 1
-	jb 28f
-	jmp 29f
-28:
+	jb 26f
+	jmp 27f
+26:
 	mov rcx, r13
-29:
+27:
 	mov rax, r9
 	add rax, 0
 	mov rbx, r12
 	mov r10, rcx
-210:
+28:
 	mov rbp, QWORD PTR [rax]
 	xor rbp, QWORD PTR [r9+72]
 	mov QWORD PTR [rax], rbp
@@ -169,13 +161,11 @@ vg_blowfish_cbc_decrypt_chained:
 	add rax, 8
 	add rbx, 8
 	sub rcx, 1
-	jne 210b
+	jne 28b
 	mov r12, rbx
 	sub r13, r10
-	jne 24b
-	jmp 23f
-22:
-23:
+	jne 22b
+21:
 	mov rbx, QWORD PTR [r9+24]
 	mov rbp, QWORD PTR [r9+32]
 	mov r12, QWORD PTR [r9+40]

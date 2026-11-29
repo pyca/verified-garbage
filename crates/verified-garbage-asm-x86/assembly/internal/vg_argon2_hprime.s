@@ -19,9 +19,7 @@ vg_argon2_hprime:
 	cmp edx, 65
 	jb 20f
 	mov edx, 64
-	jmp 21f
 20:
-21:
 	mov eax, 0
 	mov ecx, ebx
 	push eax
@@ -93,26 +91,26 @@ vg_argon2_hprime:
 	pop eax
 	mov eax, DWORD PTR [ebx+860]
 	cmp eax, 65
-	jb 22f
+	jb 21f
 	mov esi, 32
 	mov edx, ebx
 	add edx, 768
 	mov edi, DWORD PTR [ebx+856]
-24:
+22:
 	movzx eax, BYTE PTR [edx]
 	mov BYTE PTR [edi], al
 	add edx, 1
 	add edi, 1
 	sub esi, 1
-	jne 24b
+	jne 22b
 	mov DWORD PTR [ebx+856], edi
 	mov eax, DWORD PTR [ebx+860]
 	sub eax, 32
 	mov DWORD PTR [ebx+860], eax
 	mov eax, DWORD PTR [ebx+860]
 	cmp eax, 65
-	jb 25f
-27:
+	jb 23f
+24:
 	mov edx, 64
 	mov eax, 0
 	mov ecx, ebx
@@ -166,23 +164,21 @@ vg_argon2_hprime:
 	mov edx, ebx
 	add edx, 768
 	mov edi, DWORD PTR [ebx+856]
-28:
+25:
 	movzx eax, BYTE PTR [edx]
 	mov BYTE PTR [edi], al
 	add edx, 1
 	add edi, 1
 	sub esi, 1
-	jne 28b
+	jne 25b
 	mov DWORD PTR [ebx+856], edi
 	mov eax, DWORD PTR [ebx+860]
 	sub eax, 32
 	mov DWORD PTR [ebx+860], eax
 	mov eax, DWORD PTR [ebx+860]
 	cmp eax, 65
-	jae 27b
-	jmp 26f
-25:
-26:
+	jae 24b
+23:
 	mov edx, DWORD PTR [ebx+860]
 	mov eax, 0
 	mov ecx, ebx
@@ -232,20 +228,18 @@ vg_argon2_hprime:
 	pop eax
 	pop eax
 	pop eax
-	jmp 23f
-22:
-23:
+21:
 	mov esi, DWORD PTR [ebx+860]
 	mov edx, ebx
 	add edx, 768
 	mov edi, DWORD PTR [ebx+856]
-29:
+26:
 	movzx eax, BYTE PTR [edx]
 	mov BYTE PTR [edi], al
 	add edx, 1
 	add edi, 1
 	sub esi, 1
-	jne 29b
+	jne 26b
 	mov DWORD PTR [ebx+856], edi
 	mov edi, DWORD PTR [ebx+848]
 	mov esi, DWORD PTR [ebx+844]

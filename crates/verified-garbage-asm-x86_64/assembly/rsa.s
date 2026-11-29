@@ -156,33 +156,31 @@ vg_rsa_public_precompute:
 	mov ecx, 64
 	cmp rax, 1
 	je 210f
-212:
+211:
 	shr rax, 1
 	add rdx, rdx
 	sub rcx, 1
 	cmp rax, 1
-	jne 212b
-	jmp 211f
+	jne 211b
 210:
-211:
 	mov QWORD PTR [rdi+208], rcx
 	mov rcx, r12
 	sub rcx, 1
 	mov r8, QWORD PTR [rdi+96]
 	xor eax, eax
 	xor r14d, r14d
-213:
+212:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 213b
+	jne 212b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov QWORD PTR [r8+rcx*8], rdx
 	mov rcx, QWORD PTR [rdi+208]
 	add rcx, QWORD PTR [rdi+48]
 	mov QWORD PTR [rdi+208], rcx
-214:
+213:
 	mov rbx, QWORD PTR [rdi+96]
 	mov r10, QWORD PTR [rdi+64]
 	mov r8, QWORD PTR [rdi+80]
@@ -190,7 +188,7 @@ vg_rsa_public_precompute:
 	mov rsi, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-215:
+214:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, rax
@@ -198,14 +196,14 @@ vg_rsa_public_precompute:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 215b
+	jne 214b
 	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	xor ebp, ebp
 	xor r14d, r14d
-216:
+215:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -213,13 +211,13 @@ vg_rsa_public_precompute:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 216b
+	jne 215b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-217:
+216:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -228,14 +226,14 @@ vg_rsa_public_precompute:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 217b
+	jne 216b
 	mov rcx, QWORD PTR [rdi+208]
 	sub rcx, 1
 	mov QWORD PTR [rdi+208], rcx
-	jne 214b
+	jne 213b
 	mov eax, 6
 	mov QWORD PTR [rdi+208], rax
-218:
+217:
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
@@ -243,7 +241,7 @@ vg_rsa_public_precompute:
 	mov rax, QWORD PTR [rdi+208]
 	sub rax, 1
 	mov QWORD PTR [rdi+208], rax
-	jne 218b
+	jne 217b
 	jmp 29f
 28:
 	mov rbx, QWORD PTR [rdi+96]
@@ -252,7 +250,7 @@ vg_rsa_public_precompute:
 	mov r8, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-219:
+218:
 	xor eax, eax
 	add rbp, rbp
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -260,14 +258,14 @@ vg_rsa_public_precompute:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 219b
+	jne 218b
 	mov rsi, QWORD PTR [r10+r12*8-8]
 	mov rdx, rsi
 	xor rdx, -1
 	mov rax, -1
 	xor ecx, ecx
 	mov r13d, 64
-220:
+219:
 	add rax, rax
 	adc rdx, rdx
 	sbb r11, r11
@@ -281,12 +279,12 @@ vg_rsa_public_precompute:
 	add rcx, rcx
 	sub rcx, r15
 	sub r13, 1
-	jne 220b
+	jne 219b
 	mov QWORD PTR [r8], rcx
 	mov rcx, QWORD PTR [rdi+48]
 	shr rcx, 2
 	mov QWORD PTR [rdi+208], rcx
-221:
+220:
 	mov rbx, QWORD PTR [rdi+96]
 	mov r10, QWORD PTR [rdi+64]
 	mov r8, QWORD PTR [rdi+80]
@@ -368,7 +366,7 @@ vg_rsa_public_precompute:
 	mov QWORD PTR [r8], rdx
 	sbb rbp, rbp
 	mov r14d, 1
-222:
+221:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
 	add rax, r9
@@ -381,7 +379,7 @@ vg_rsa_public_precompute:
 	mov QWORD PTR [r8+r14*8], rdx
 	add r14, 1
 	cmp r14, r12
-	jne 222b
+	jne 221b
 	mov rdx, QWORD PTR [rbx+r12*8-8]
 	add rbp, rbp
 	sbb rdx, r9
@@ -391,7 +389,7 @@ vg_rsa_public_precompute:
 	sbb r11, r11
 	xor ebp, ebp
 	xor r14d, r14d
-223:
+222:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r11
 	add rbp, rbp
@@ -400,26 +398,26 @@ vg_rsa_public_precompute:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 223b
+	jne 222b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	mov rsi, r8
 	xor r14d, r14d
-224:
+223:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 224b
+	jne 223b
 	mov rcx, QWORD PTR [rdi+208]
 	sub rcx, 1
 	mov QWORD PTR [rdi+208], rcx
-	jne 221b
+	jne 220b
 	mov eax, 2
 	mov QWORD PTR [rdi+208], rax
-225:
+224:
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
@@ -427,18 +425,18 @@ vg_rsa_public_precompute:
 	mov rax, QWORD PTR [rdi+208]
 	sub rax, 1
 	mov QWORD PTR [rdi+208], rax
-	jne 225b
+	jne 224b
 29:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+64]
 	mov rbx, QWORD PTR [rdi+128]
 	xor r14d, r14d
-226:
+225:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 226b
+	jne 225b
 	mov rax, r12
 	add rax, rax
 	add rax, rax
@@ -446,12 +444,12 @@ vg_rsa_public_precompute:
 	add rbx, rax
 	mov rsi, QWORD PTR [rdi+96]
 	xor r14d, r14d
-227:
+226:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 227b
+	jne 226b
 	mov eax, 1
 	mov rbx, QWORD PTR [rdi]
 	mov rbp, QWORD PTR [rdi+8]
@@ -470,11 +468,11 @@ vg_rsa_public_precompute:
 	add rcx, rcx
 	add rcx, rcx
 	xor eax, eax
-228:
+227:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
-	jne 228b
+	jne 227b
 	mov rbx, QWORD PTR [rdi]
 	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
@@ -665,33 +663,31 @@ vg_rsa_public_precompute_adx:
 	mov ecx, 64
 	cmp rax, 1
 	je 210f
-212:
+211:
 	shr rax, 1
 	add rdx, rdx
 	sub rcx, 1
 	cmp rax, 1
-	jne 212b
-	jmp 211f
+	jne 211b
 210:
-211:
 	mov QWORD PTR [rdi+208], rcx
 	mov rcx, r12
 	sub rcx, 1
 	mov r8, QWORD PTR [rdi+96]
 	xor eax, eax
 	xor r14d, r14d
-213:
+212:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 213b
+	jne 212b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov QWORD PTR [r8+rcx*8], rdx
 	mov rcx, QWORD PTR [rdi+208]
 	add rcx, QWORD PTR [rdi+48]
 	mov QWORD PTR [rdi+208], rcx
-214:
+213:
 	mov rbx, QWORD PTR [rdi+96]
 	mov r10, QWORD PTR [rdi+64]
 	mov r8, QWORD PTR [rdi+80]
@@ -699,7 +695,7 @@ vg_rsa_public_precompute_adx:
 	mov rsi, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-215:
+214:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, rax
@@ -707,14 +703,14 @@ vg_rsa_public_precompute_adx:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 215b
+	jne 214b
 	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	xor ebp, ebp
 	xor r14d, r14d
-216:
+215:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -722,13 +718,13 @@ vg_rsa_public_precompute_adx:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 216b
+	jne 215b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-217:
+216:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -737,14 +733,14 @@ vg_rsa_public_precompute_adx:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 217b
+	jne 216b
 	mov rcx, QWORD PTR [rdi+208]
 	sub rcx, 1
 	mov QWORD PTR [rdi+208], rcx
-	jne 214b
+	jne 213b
 	mov eax, 6
 	mov QWORD PTR [rdi+208], rax
-218:
+217:
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
@@ -752,7 +748,7 @@ vg_rsa_public_precompute_adx:
 	mov rax, QWORD PTR [rdi+208]
 	sub rax, 1
 	mov QWORD PTR [rdi+208], rax
-	jne 218b
+	jne 217b
 	jmp 29f
 28:
 	mov rbx, QWORD PTR [rdi+96]
@@ -761,7 +757,7 @@ vg_rsa_public_precompute_adx:
 	mov r8, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-219:
+218:
 	xor eax, eax
 	add rbp, rbp
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -769,17 +765,17 @@ vg_rsa_public_precompute_adx:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 219b
+	jne 218b
 	mov r8, rbx
 	mov rbx, QWORD PTR [rdi+80]
 	mov rsi, r8
 	xor r14d, r14d
-220:
+219:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 220b
+	jne 219b
 	mov rbx, QWORD PTR [rdi+96]
 	mov r8, QWORD PTR [rdi+88]
 	mov rsi, QWORD PTR [r10+r12*8-8]
@@ -833,15 +829,15 @@ vg_rsa_public_precompute_adx:
 	mulx r11, rax, rcx
 	add r14, r11
 	add rcx, r14
-221:
+220:
 	mov rdx, rcx
 	mulx r14, rax, rsi
 	add r14, rsi
 	sbb rax, rax
 	add rcx, rax
 	test rax, rax
-	jne 221b
-222:
+	jne 220b
+221:
 	mov rdx, rcx
 	add rdx, 1
 	sbb r11, r11
@@ -852,11 +848,11 @@ vg_rsa_public_precompute_adx:
 	xor rax, -1
 	sub rcx, rax
 	test rax, rax
-	jne 222b
+	jne 221b
 	mov QWORD PTR [r8], rcx
 	mov rcx, QWORD PTR [rdi+48]
 	mov QWORD PTR [rdi+208], rcx
-223:
+222:
 	mov rbx, QWORD PTR [rdi+96]
 	mov r10, QWORD PTR [rdi+64]
 	mov r8, QWORD PTR [rdi+80]
@@ -910,24 +906,24 @@ vg_rsa_public_precompute_adx:
 	sbb r15, rdx
 	mov r11, r15
 	add r11, r11
-	jb 224f
-	jmp 225f
-224:
+	jb 223f
+	jmp 224f
+223:
 	sub rcx, 1
 	add r13, QWORD PTR [r10+r12*8-16]
 	adc r14, QWORD PTR [r10+r12*8-8]
 	adc r15, 0
-225:
+224:
 	mov r11, r15
 	add r11, r11
-	jb 226f
-	jmp 227f
-226:
+	jb 225f
+	jmp 226f
+225:
 	sub rcx, 1
 	add r13, QWORD PTR [r10+r12*8-16]
 	adc r14, QWORD PTR [r10+r12*8-8]
 	adc r15, 0
-227:
+226:
 	mov rdx, rcx
 	mov rsi, QWORD PTR [rdi+80]
 	xor r8d, r8d
@@ -936,11 +932,11 @@ vg_rsa_public_precompute_adx:
 	xor r15d, r15d
 	mov rax, r12
 	and rax, 31
-	je 228f
+	je 227f
 	mov rax, r12
 	and rax, 15
-	je 230f
-232:
+	je 229f
+231:
 	xor rcx, rcx
 	add r14, r14
 	mulx rax, r11, QWORD PTR [rsi+r15*8]
@@ -967,10 +963,10 @@ vg_rsa_public_precompute_adx:
 	sbb r14, r14
 	add r15, 4
 	cmp r15, r12
-	jne 232b
-	jmp 231f
-230:
-233:
+	jne 231b
+	jmp 230f
+229:
+232:
 	xor rcx, rcx
 	add r14, r14
 	mulx rax, r11, QWORD PTR [rsi+r15*8]
@@ -1057,11 +1053,11 @@ vg_rsa_public_precompute_adx:
 	sbb r14, r14
 	add r15, 16
 	cmp r15, r12
-	jne 233b
-231:
-	jmp 229f
-228:
-234:
+	jne 232b
+230:
+	jmp 228f
+227:
+233:
 	xor rcx, rcx
 	add r14, r14
 	mulx rax, r11, QWORD PTR [rsi+r15*8]
@@ -1228,8 +1224,8 @@ vg_rsa_public_precompute_adx:
 	sbb r14, r14
 	add r15, 32
 	cmp r15, r12
-	jne 234b
-229:
+	jne 233b
+228:
 	xor rcx, rcx
 	add r14, r14
 	adcx r8, r9
@@ -1237,16 +1233,16 @@ vg_rsa_public_precompute_adx:
 	mov QWORD PTR [rbx+r12*8], r8
 	mov rax, QWORD PTR [rbx+r12*8]
 	add rax, rax
-	jb 235f
-	jmp 236f
-235:
+	jb 234f
+	jmp 235f
+234:
 	mov r8, rbx
 	mov rax, QWORD PTR [r8+r12*8]
 	add rax, rax
 	sbb r11, r11
 	xor ebp, ebp
 	xor r14d, r14d
-237:
+236:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r11
 	add rbp, rbp
@@ -1255,27 +1251,27 @@ vg_rsa_public_precompute_adx:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 237b
+	jne 236b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-236:
+235:
 	mov rcx, QWORD PTR [rdi+208]
 	sub rcx, 1
 	mov QWORD PTR [rdi+208], rcx
-	jne 223b
+	jne 222b
 29:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+64]
 	mov rbx, QWORD PTR [rdi+128]
 	xor r14d, r14d
-238:
+237:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 238b
+	jne 237b
 	mov rax, r12
 	add rax, rax
 	add rax, rax
@@ -1283,12 +1279,12 @@ vg_rsa_public_precompute_adx:
 	add rbx, rax
 	mov rsi, QWORD PTR [rdi+96]
 	xor r14d, r14d
-239:
+238:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 239b
+	jne 238b
 	mov eax, 1
 	mov rbx, QWORD PTR [rdi]
 	mov rbp, QWORD PTR [rdi+8]
@@ -1307,11 +1303,11 @@ vg_rsa_public_precompute_adx:
 	add rcx, rcx
 	add rcx, rcx
 	xor eax, eax
-240:
+239:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
-	jne 240b
+	jne 239b
 	mov rbx, QWORD PTR [rdi]
 	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
@@ -1557,33 +1553,31 @@ vg_rsa_private_precompute:
 	mov ecx, 64
 	cmp rax, 1
 	je 213f
-215:
+214:
 	shr rax, 1
 	add rdx, rdx
 	sub rcx, 1
 	cmp rax, 1
-	jne 215b
-	jmp 214f
+	jne 214b
 213:
-214:
 	mov QWORD PTR [rdi+208], rcx
 	mov rcx, r12
 	sub rcx, 1
 	mov r8, QWORD PTR [rdi+96]
 	xor eax, eax
 	xor r14d, r14d
-216:
+215:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 216b
+	jne 215b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov QWORD PTR [r8+rcx*8], rdx
 	mov rcx, QWORD PTR [rdi+208]
 	add rcx, QWORD PTR [rdi+48]
 	mov QWORD PTR [rdi+208], rcx
-217:
+216:
 	mov rbx, QWORD PTR [rdi+96]
 	mov r10, QWORD PTR [rdi+64]
 	mov r8, QWORD PTR [rdi+80]
@@ -1591,7 +1585,7 @@ vg_rsa_private_precompute:
 	mov rsi, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-218:
+217:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, rax
@@ -1599,14 +1593,14 @@ vg_rsa_private_precompute:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 218b
+	jne 217b
 	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	xor ebp, ebp
 	xor r14d, r14d
-219:
+218:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -1614,13 +1608,13 @@ vg_rsa_private_precompute:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 219b
+	jne 218b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-220:
+219:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -1629,14 +1623,14 @@ vg_rsa_private_precompute:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 220b
+	jne 219b
 	mov rcx, QWORD PTR [rdi+208]
 	sub rcx, 1
 	mov QWORD PTR [rdi+208], rcx
-	jne 217b
+	jne 216b
 	mov eax, 6
 	mov QWORD PTR [rdi+208], rax
-221:
+220:
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
@@ -1644,7 +1638,7 @@ vg_rsa_private_precompute:
 	mov rax, QWORD PTR [rdi+208]
 	sub rax, 1
 	mov QWORD PTR [rdi+208], rax
-	jne 221b
+	jne 220b
 	jmp 212f
 211:
 	mov rbx, QWORD PTR [rdi+96]
@@ -1653,7 +1647,7 @@ vg_rsa_private_precompute:
 	mov r8, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-222:
+221:
 	xor eax, eax
 	add rbp, rbp
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -1661,14 +1655,14 @@ vg_rsa_private_precompute:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 222b
+	jne 221b
 	mov rsi, QWORD PTR [r10+r12*8-8]
 	mov rdx, rsi
 	xor rdx, -1
 	mov rax, -1
 	xor ecx, ecx
 	mov r13d, 64
-223:
+222:
 	add rax, rax
 	adc rdx, rdx
 	sbb r11, r11
@@ -1682,12 +1676,12 @@ vg_rsa_private_precompute:
 	add rcx, rcx
 	sub rcx, r15
 	sub r13, 1
-	jne 223b
+	jne 222b
 	mov QWORD PTR [r8], rcx
 	mov rcx, QWORD PTR [rdi+48]
 	shr rcx, 2
 	mov QWORD PTR [rdi+208], rcx
-224:
+223:
 	mov rbx, QWORD PTR [rdi+96]
 	mov r10, QWORD PTR [rdi+64]
 	mov r8, QWORD PTR [rdi+80]
@@ -1769,7 +1763,7 @@ vg_rsa_private_precompute:
 	mov QWORD PTR [r8], rdx
 	sbb rbp, rbp
 	mov r14d, 1
-225:
+224:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
 	add rax, r9
@@ -1782,7 +1776,7 @@ vg_rsa_private_precompute:
 	mov QWORD PTR [r8+r14*8], rdx
 	add r14, 1
 	cmp r14, r12
-	jne 225b
+	jne 224b
 	mov rdx, QWORD PTR [rbx+r12*8-8]
 	add rbp, rbp
 	sbb rdx, r9
@@ -1792,7 +1786,7 @@ vg_rsa_private_precompute:
 	sbb r11, r11
 	xor ebp, ebp
 	xor r14d, r14d
-226:
+225:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r11
 	add rbp, rbp
@@ -1801,26 +1795,26 @@ vg_rsa_private_precompute:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 226b
+	jne 225b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	mov rsi, r8
 	xor r14d, r14d
-227:
+226:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 227b
+	jne 226b
 	mov rcx, QWORD PTR [rdi+208]
 	sub rcx, 1
 	mov QWORD PTR [rdi+208], rcx
-	jne 224b
+	jne 223b
 	mov eax, 2
 	mov QWORD PTR [rdi+208], rax
-228:
+227:
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
@@ -1828,7 +1822,7 @@ vg_rsa_private_precompute:
 	mov rax, QWORD PTR [rdi+208]
 	sub rax, 1
 	mov QWORD PTR [rdi+208], rax
-	jne 228b
+	jne 227b
 212:
 	mov edx, 5
 	mov ecx, 1
@@ -1847,11 +1841,11 @@ vg_rsa_private_precompute:
 	add r12, 7
 	shr r12, 3
 	cmp r12, 2
-	jb 229f
-	jmp 230f
-229:
+	jb 228f
+	jmp 229f
+228:
 	mov r12d, 2
-230:
+229:
 	mov rsi, rdi
 	mov rdi, rax
 	mov QWORD PTR [rdi+128], rsi
@@ -1899,11 +1893,11 @@ vg_rsa_private_precompute:
 	add r12, 7
 	shr r12, 3
 	cmp r12, 2
-	jb 231f
-	jmp 232f
-231:
+	jb 230f
+	jmp 231f
+230:
 	mov r12d, 2
-232:
+231:
 	mov rsi, rdi
 	mov rdi, rax
 	mov QWORD PTR [rdi+128], rsi
@@ -1937,11 +1931,11 @@ vg_rsa_private_precompute:
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
 	xor r14d, r14d
-233:
+232:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 233b
+	jne 232b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov rax, QWORD PTR [rdi+128]
@@ -1951,7 +1945,7 @@ vg_rsa_private_precompute:
 	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
-234:
+233:
 	sub rdx, 1
 	ror rax, 56
 	movzx ebp, BYTE PTR [r14]
@@ -1959,25 +1953,25 @@ vg_rsa_private_precompute:
 	add r14, 1
 	mov rbp, rdx
 	and rbp, 7
-	je 235f
-	jmp 236f
-235:
+	je 234f
+	jmp 235f
+234:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
 	xor eax, eax
-236:
+235:
 	test rdx, rdx
-	jne 234b
+	jne 233b
 	mov r8, QWORD PTR [rdi+72]
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
 	xor r14d, r14d
-237:
+236:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 237b
+	jne 236b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov rax, QWORD PTR [rdi+128]
@@ -1987,7 +1981,7 @@ vg_rsa_private_precompute:
 	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
-238:
+237:
 	sub rdx, 1
 	ror rax, 56
 	movzx ebp, BYTE PTR [r14]
@@ -1995,27 +1989,27 @@ vg_rsa_private_precompute:
 	add r14, 1
 	mov rbp, rdx
 	and rbp, 7
-	je 239f
-	jmp 240f
-239:
+	je 238f
+	jmp 239f
+238:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
 	xor eax, eax
-240:
+239:
 	test rdx, rdx
-	jne 238b
+	jne 237b
 	mov rdi, QWORD PTR [rdi+128]
 	mov rdi, QWORD PTR [rdi+240]
 	mov r8, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
 	xor r14d, r14d
-241:
+240:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 241b
+	jne 240b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov rax, QWORD PTR [rdi+128]
@@ -2025,7 +2019,7 @@ vg_rsa_private_precompute:
 	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
-242:
+241:
 	sub rdx, 1
 	ror rax, 56
 	movzx ebp, BYTE PTR [r14]
@@ -2033,16 +2027,16 @@ vg_rsa_private_precompute:
 	add r14, 1
 	mov rbp, rdx
 	and rbp, 7
-	je 243f
-	jmp 244f
-243:
+	je 242f
+	jmp 243f
+242:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
 	xor eax, eax
-244:
+243:
 	test rdx, rdx
-	jne 242b
+	jne 241b
 	mov rdi, QWORD PTR [rdi+128]
 	mov r8, QWORD PTR [rdi+80]
 	mov rbx, QWORD PTR [rdi+48]
@@ -2051,11 +2045,11 @@ vg_rsa_private_precompute:
 	add rcx, rcx
 	add rcx, 2
 	xor r14d, r14d
-245:
+244:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, rcx
-	jne 245b
+	jne 244b
 	mov rax, QWORD PTR [rdi+232]
 	mov r11, QWORD PTR [rax+64]
 	mov r10, QWORD PTR [rax+48]
@@ -2064,11 +2058,11 @@ vg_rsa_private_precompute:
 	mov r12, QWORD PTR [rax+48]
 	mov r8, QWORD PTR [rdi+80]
 	xor r13d, r13d
-246:
+245:
 	mov rcx, QWORD PTR [r11+r13*8]
 	xor ebp, ebp
 	xor r14d, r14d
-247:
+246:
 	mov rax, QWORD PTR [r9+r14*8]
 	mul rcx
 	add rax, QWORD PTR [r8+r14*8]
@@ -2079,7 +2073,7 @@ vg_rsa_private_precompute:
 	mov rbp, rdx
 	add r14, 1
 	cmp r14, r12
-	jne 247b
+	jne 246b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rax, rbp
 	mov QWORD PTR [r8+r12*8], rax
@@ -2089,19 +2083,19 @@ vg_rsa_private_precompute:
 	add r8, 8
 	add r13, 1
 	cmp r13, r10
-	jne 246b
+	jne 245b
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+80]
 	mov r10, QWORD PTR [rdi+64]
 	xor ebp, ebp
 	xor r14d, r14d
-248:
+247:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 248b
+	jne 247b
 	mov rax, r12
 	add rax, rax
 	add rax, rax
@@ -2109,12 +2103,12 @@ vg_rsa_private_precompute:
 	add rbx, rax
 	add r12, 2
 	xor r14d, r14d
-249:
+248:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 249b
+	jne 248b
 	cmp rbp, 1
 	sbb rbp, rbp
 	and rbp, QWORD PTR [rdi+176]
@@ -2125,14 +2119,14 @@ vg_rsa_private_precompute:
 	mov r10, QWORD PTR [rdi+64]
 	xor ebp, ebp
 	xor r14d, r14d
-250:
+249:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 250b
+	jne 249b
 	mov rax, QWORD PTR [rdi+128]
 	and rbp, QWORD PTR [rax+176]
 	mov QWORD PTR [rax+176], rbp
@@ -2143,13 +2137,13 @@ vg_rsa_private_precompute:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+64]
 	xor r14d, r14d
-251:
+250:
 	mov rax, QWORD PTR [rbx+r14*8]
 	and rax, r15
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 251b
+	jne 250b
 	mov rax, r15
 	xor rax, -1
 	and rax, 3
@@ -2200,11 +2194,11 @@ vg_rsa_private_precompute:
 	mov r8, QWORD PTR [rdi+120]
 	xor eax, eax
 	xor r14d, r14d
-252:
+251:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 252b
+	jne 251b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov QWORD PTR [r8+rcx*8], rdx
@@ -2217,13 +2211,13 @@ vg_rsa_private_precompute:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+64]
 	xor r14d, r14d
-253:
+252:
 	mov rax, QWORD PTR [rbx+r14*8]
 	and rax, r15
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 253b
+	jne 252b
 	mov rax, r15
 	xor rax, -1
 	and rax, 3
@@ -2274,11 +2268,11 @@ vg_rsa_private_precompute:
 	mov r8, QWORD PTR [rdi+120]
 	xor eax, eax
 	xor r14d, r14d
-254:
+253:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 254b
+	jne 253b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov QWORD PTR [r8+rcx*8], rdx
@@ -2288,11 +2282,11 @@ vg_rsa_private_precompute:
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
 	xor r14d, r14d
-255:
+254:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 255b
+	jne 254b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov rax, QWORD PTR [rdi+128]
@@ -2300,34 +2294,32 @@ vg_rsa_private_precompute:
 	mov QWORD PTR [rdi+184], rdx
 	mov rdx, QWORD PTR [rax+48]
 	mov QWORD PTR [rdi+176], rdx
-256:
+255:
 	mov r8, QWORD PTR [rdi+72]
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
 	xor r14d, r14d
-257:
+256:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 257b
+	jne 256b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+176]
 	cmp r12, QWORD PTR [rdi+48]
-	jb 258f
+	jb 257f
 	mov r12, QWORD PTR [rdi+48]
-	jmp 259f
-258:
-259:
+257:
 	mov rsi, QWORD PTR [rdi+184]
 	mov rbx, QWORD PTR [rdi+72]
 	xor r14d, r14d
-260:
+258:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 260b
+	jne 258b
 	mov rax, QWORD PTR [rdi+176]
 	sub rax, r12
 	mov QWORD PTR [rdi+176], rax
@@ -2352,7 +2344,7 @@ vg_rsa_private_precompute:
 	mov rsi, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-261:
+259:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, QWORD PTR [r9+r14*8]
@@ -2360,7 +2352,7 @@ vg_rsa_private_precompute:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 261b
+	jne 259b
 	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
@@ -2368,7 +2360,7 @@ vg_rsa_private_precompute:
 	mov rbx, QWORD PTR [rdi+96]
 	xor ebp, ebp
 	xor r14d, r14d
-262:
+260:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -2376,13 +2368,13 @@ vg_rsa_private_precompute:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 262b
+	jne 260b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-263:
+261:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -2391,28 +2383,28 @@ vg_rsa_private_precompute:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 263b
+	jne 261b
 	mov rax, QWORD PTR [rdi+176]
 	test rax, rax
-	jne 256b
+	jne 255b
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+96]
 	mov rbx, QWORD PTR [rdi+112]
 	xor r14d, r14d
-264:
+262:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 264b
+	jne 262b
 	mov rax, QWORD PTR [rdi+48]
 	mov r12, QWORD PTR [rdi+128]
 	mov r12, QWORD PTR [r12+48]
 	xor ecx, ecx
-265:
+263:
 	add rcx, rax
 	cmp rcx, r12
-	jb 265b
+	jb 263b
 	add rcx, rcx
 	add rcx, rcx
 	add rcx, rcx
@@ -2438,10 +2430,10 @@ vg_rsa_private_precompute:
 	add r12, r12
 	mov QWORD PTR [rdi+248], rcx
 	cmp rcx, r12
-	jb 266f
-	jmp 267f
+	jb 264f
+	jmp 265f
+264:
 266:
-268:
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 7
@@ -2465,8 +2457,8 @@ vg_rsa_private_precompute:
 	add rcx, QWORD PTR [rdi+248]
 	mov QWORD PTR [rdi+248], rcx
 	cmp rcx, r12
-	jb 268b
-267:
+	jb 266b
+265:
 	mov rcx, QWORD PTR [rdi+248]
 	mov r12, QWORD PTR [rdi+128]
 	mov r12, QWORD PTR [r12+48]
@@ -2478,9 +2470,9 @@ vg_rsa_private_precompute:
 	add r12, r12
 	add r12, r12
 	sub rcx, r12
-	je 269f
+	je 267f
 	mov QWORD PTR [rdi+176], rcx
-271:
+268:
 	mov rbx, QWORD PTR [rdi+112]
 	mov r10, QWORD PTR [rdi+64]
 	mov r8, QWORD PTR [rdi+80]
@@ -2488,7 +2480,7 @@ vg_rsa_private_precompute:
 	mov rsi, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-272:
+269:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, rax
@@ -2496,14 +2488,14 @@ vg_rsa_private_precompute:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 272b
+	jne 269b
 	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	xor ebp, ebp
 	xor r14d, r14d
-273:
+270:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -2511,13 +2503,13 @@ vg_rsa_private_precompute:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 273b
+	jne 270b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-274:
+271:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -2526,25 +2518,23 @@ vg_rsa_private_precompute:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 274b
+	jne 271b
 	mov rcx, QWORD PTR [rdi+176]
 	sub rcx, 1
 	mov QWORD PTR [rdi+176], rcx
-	jne 271b
-	jmp 270f
-269:
-270:
+	jne 268b
+267:
 	mov rdi, QWORD PTR [rdi+128]
 	mov rdi, QWORD PTR [rdi+240]
 	mov r8, QWORD PTR [rdi+96]
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
 	xor r14d, r14d
-275:
+272:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 275b
+	jne 272b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov rax, QWORD PTR [rdi+128]
@@ -2552,27 +2542,102 @@ vg_rsa_private_precompute:
 	mov QWORD PTR [rdi+184], rdx
 	mov rdx, QWORD PTR [rax+48]
 	mov QWORD PTR [rdi+176], rdx
-276:
+273:
 	mov r8, QWORD PTR [rdi+72]
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
 	xor r14d, r14d
-277:
+274:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 277b
+	jne 274b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+176]
 	cmp r12, QWORD PTR [rdi+48]
-	jb 278f
+	jb 275f
 	mov r12, QWORD PTR [rdi+48]
-	jmp 279f
-278:
-279:
+275:
 	mov rsi, QWORD PTR [rdi+184]
 	mov rbx, QWORD PTR [rdi+72]
+	xor r14d, r14d
+276:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 276b
+	mov rax, QWORD PTR [rdi+176]
+	sub rax, r12
+	mov QWORD PTR [rdi+176], rax
+	add r12, r12
+	add r12, r12
+	add r12, r12
+	add r12, QWORD PTR [rdi+184]
+	mov QWORD PTR [rdi+184], r12
+	mov edx, 4
+	mov ecx, 4
+	mov r8d, 7
+	call {vg_rsa_mont_mul}
+	mov edx, 5
+	mov ecx, 1
+	mov r8d, 7
+	call {vg_rsa_mont_mul}
+	mov rbx, QWORD PTR [rdi+96]
+	mov r9, QWORD PTR [rdi+104]
+	mov r10, QWORD PTR [rdi+64]
+	mov r8, QWORD PTR [rdi+80]
+	mov r12, QWORD PTR [rdi+48]
+	mov rsi, QWORD PTR [rdi+88]
+	xor ebp, ebp
+	xor r14d, r14d
+277:
+	add rbp, rbp
+	mov rax, QWORD PTR [rbx+r14*8]
+	adc rax, QWORD PTR [r9+r14*8]
+	mov QWORD PTR [r8+r14*8], rax
+	sbb rbp, rbp
+	add r14, 1
+	cmp r14, r12
+	jne 277b
+	xor eax, eax
+	add rbp, rbp
+	adc rax, 0
+	mov QWORD PTR [r8+r12*8], rax
+	mov rbx, QWORD PTR [rdi+96]
+	xor ebp, ebp
+	xor r14d, r14d
+278:
+	add rbp, rbp
+	mov rax, QWORD PTR [r8+r14*8]
+	sbb rax, QWORD PTR [r10+r14*8]
+	mov QWORD PTR [rsi+r14*8], rax
+	sbb rbp, rbp
+	add r14, 1
+	cmp r14, r12
+	jne 278b
+	mov rax, QWORD PTR [r8+r12*8]
+	add rbp, rbp
+	sbb rax, 0
+	sbb rbp, rbp
+	xor r14d, r14d
+279:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 279b
+	mov rax, QWORD PTR [rdi+176]
+	test rax, rax
+	jne 273b
+	mov r12, QWORD PTR [rdi+48]
+	mov rsi, QWORD PTR [rdi+96]
+	mov rbx, QWORD PTR [rdi+112]
 	xor r14d, r14d
 280:
 	mov rax, QWORD PTR [rsi+r14*8]
@@ -2580,91 +2645,14 @@ vg_rsa_private_precompute:
 	add r14, 1
 	cmp r14, r12
 	jne 280b
-	mov rax, QWORD PTR [rdi+176]
-	sub rax, r12
-	mov QWORD PTR [rdi+176], rax
-	add r12, r12
-	add r12, r12
-	add r12, r12
-	add r12, QWORD PTR [rdi+184]
-	mov QWORD PTR [rdi+184], r12
-	mov edx, 4
-	mov ecx, 4
-	mov r8d, 7
-	call {vg_rsa_mont_mul}
-	mov edx, 5
-	mov ecx, 1
-	mov r8d, 7
-	call {vg_rsa_mont_mul}
-	mov rbx, QWORD PTR [rdi+96]
-	mov r9, QWORD PTR [rdi+104]
-	mov r10, QWORD PTR [rdi+64]
-	mov r8, QWORD PTR [rdi+80]
-	mov r12, QWORD PTR [rdi+48]
-	mov rsi, QWORD PTR [rdi+88]
-	xor ebp, ebp
-	xor r14d, r14d
-281:
-	add rbp, rbp
-	mov rax, QWORD PTR [rbx+r14*8]
-	adc rax, QWORD PTR [r9+r14*8]
-	mov QWORD PTR [r8+r14*8], rax
-	sbb rbp, rbp
-	add r14, 1
-	cmp r14, r12
-	jne 281b
-	xor eax, eax
-	add rbp, rbp
-	adc rax, 0
-	mov QWORD PTR [r8+r12*8], rax
-	mov rbx, QWORD PTR [rdi+96]
-	xor ebp, ebp
-	xor r14d, r14d
-282:
-	add rbp, rbp
-	mov rax, QWORD PTR [r8+r14*8]
-	sbb rax, QWORD PTR [r10+r14*8]
-	mov QWORD PTR [rsi+r14*8], rax
-	sbb rbp, rbp
-	add r14, 1
-	cmp r14, r12
-	jne 282b
-	mov rax, QWORD PTR [r8+r12*8]
-	add rbp, rbp
-	sbb rax, 0
-	sbb rbp, rbp
-	xor r14d, r14d
-283:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 283b
-	mov rax, QWORD PTR [rdi+176]
-	test rax, rax
-	jne 276b
-	mov r12, QWORD PTR [rdi+48]
-	mov rsi, QWORD PTR [rdi+96]
-	mov rbx, QWORD PTR [rdi+112]
-	xor r14d, r14d
-284:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 284b
 	mov rax, QWORD PTR [rdi+48]
 	mov r12, QWORD PTR [rdi+128]
 	mov r12, QWORD PTR [r12+48]
 	xor ecx, ecx
-285:
+281:
 	add rcx, rax
 	cmp rcx, r12
-	jb 285b
+	jb 281b
 	add rcx, rcx
 	add rcx, rcx
 	add rcx, rcx
@@ -2690,10 +2678,10 @@ vg_rsa_private_precompute:
 	add r12, r12
 	mov QWORD PTR [rdi+248], rcx
 	cmp rcx, r12
-	jb 286f
-	jmp 287f
-286:
-288:
+	jb 282f
+	jmp 283f
+282:
+284:
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 7
@@ -2717,8 +2705,8 @@ vg_rsa_private_precompute:
 	add rcx, QWORD PTR [rdi+248]
 	mov QWORD PTR [rdi+248], rcx
 	cmp rcx, r12
-	jb 288b
-287:
+	jb 284b
+283:
 	mov rcx, QWORD PTR [rdi+248]
 	mov r12, QWORD PTR [rdi+128]
 	mov r12, QWORD PTR [r12+48]
@@ -2730,9 +2718,9 @@ vg_rsa_private_precompute:
 	add r12, r12
 	add r12, r12
 	sub rcx, r12
-	je 289f
+	je 285f
 	mov QWORD PTR [rdi+176], rcx
-291:
+286:
 	mov rbx, QWORD PTR [rdi+112]
 	mov r10, QWORD PTR [rdi+64]
 	mov r8, QWORD PTR [rdi+80]
@@ -2740,7 +2728,7 @@ vg_rsa_private_precompute:
 	mov rsi, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-292:
+287:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, rax
@@ -2748,14 +2736,14 @@ vg_rsa_private_precompute:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 292b
+	jne 287b
 	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	xor ebp, ebp
 	xor r14d, r14d
-293:
+288:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -2763,13 +2751,13 @@ vg_rsa_private_precompute:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 293b
+	jne 288b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-294:
+289:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -2778,27 +2766,25 @@ vg_rsa_private_precompute:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 294b
+	jne 289b
 	mov rcx, QWORD PTR [rdi+176]
 	sub rcx, 1
 	mov QWORD PTR [rdi+176], rcx
-	jne 291b
-	jmp 290f
-289:
-290:
+	jne 286b
+285:
 	mov rdi, QWORD PTR [rdi+128]
 	mov rbx, QWORD PTR [rdi+128]
 	mov r15, QWORD PTR [rdi+176]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+64]
 	xor r14d, r14d
-295:
+290:
 	mov rax, QWORD PTR [rsi+r14*8]
 	and rax, r15
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 295b
+	jne 290b
 	mov rax, r12
 	add rax, rax
 	add rax, rax
@@ -2807,13 +2793,13 @@ vg_rsa_private_precompute:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+96]
 	xor r14d, r14d
-296:
+291:
 	mov rax, QWORD PTR [rsi+r14*8]
 	and rax, r15
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 296b
+	jne 291b
 	mov rax, r12
 	add rax, rax
 	add rax, rax
@@ -2823,13 +2809,13 @@ vg_rsa_private_precompute:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+112]
 	xor r14d, r14d
-297:
+292:
 	mov rax, QWORD PTR [rsi+r14*8]
 	and rax, r15
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 297b
+	jne 292b
 	mov rax, r12
 	add rax, rax
 	add rax, rax
@@ -2840,13 +2826,13 @@ vg_rsa_private_precompute:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+112]
 	xor r14d, r14d
-298:
+293:
 	mov rax, QWORD PTR [rsi+r14*8]
 	and rax, r15
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 298b
+	jne 293b
 	mov rax, r12
 	add rax, rax
 	add rax, rax
@@ -2866,11 +2852,11 @@ vg_rsa_private_precompute:
 	mov rsi, QWORD PTR [rdi+128]
 	mov rcx, QWORD PTR [rdi+144]
 	xor eax, eax
-299:
+294:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
-	jne 299b
+	jne 294b
 	mov rbx, QWORD PTR [rdi]
 	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
@@ -3116,33 +3102,31 @@ vg_rsa_private_precompute_adx:
 	mov ecx, 64
 	cmp rax, 1
 	je 213f
-215:
+214:
 	shr rax, 1
 	add rdx, rdx
 	sub rcx, 1
 	cmp rax, 1
-	jne 215b
-	jmp 214f
+	jne 214b
 213:
-214:
 	mov QWORD PTR [rdi+208], rcx
 	mov rcx, r12
 	sub rcx, 1
 	mov r8, QWORD PTR [rdi+96]
 	xor eax, eax
 	xor r14d, r14d
-216:
+215:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 216b
+	jne 215b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov QWORD PTR [r8+rcx*8], rdx
 	mov rcx, QWORD PTR [rdi+208]
 	add rcx, QWORD PTR [rdi+48]
 	mov QWORD PTR [rdi+208], rcx
-217:
+216:
 	mov rbx, QWORD PTR [rdi+96]
 	mov r10, QWORD PTR [rdi+64]
 	mov r8, QWORD PTR [rdi+80]
@@ -3150,7 +3134,7 @@ vg_rsa_private_precompute_adx:
 	mov rsi, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-218:
+217:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, rax
@@ -3158,14 +3142,14 @@ vg_rsa_private_precompute_adx:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 218b
+	jne 217b
 	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	xor ebp, ebp
 	xor r14d, r14d
-219:
+218:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -3173,13 +3157,13 @@ vg_rsa_private_precompute_adx:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 219b
+	jne 218b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-220:
+219:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -3188,14 +3172,14 @@ vg_rsa_private_precompute_adx:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 220b
+	jne 219b
 	mov rcx, QWORD PTR [rdi+208]
 	sub rcx, 1
 	mov QWORD PTR [rdi+208], rcx
-	jne 217b
+	jne 216b
 	mov eax, 6
 	mov QWORD PTR [rdi+208], rax
-221:
+220:
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
@@ -3203,7 +3187,7 @@ vg_rsa_private_precompute_adx:
 	mov rax, QWORD PTR [rdi+208]
 	sub rax, 1
 	mov QWORD PTR [rdi+208], rax
-	jne 221b
+	jne 220b
 	jmp 212f
 211:
 	mov rbx, QWORD PTR [rdi+96]
@@ -3212,7 +3196,7 @@ vg_rsa_private_precompute_adx:
 	mov r8, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-222:
+221:
 	xor eax, eax
 	add rbp, rbp
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -3220,14 +3204,14 @@ vg_rsa_private_precompute_adx:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 222b
+	jne 221b
 	mov rsi, QWORD PTR [r10+r12*8-8]
 	mov rdx, rsi
 	xor rdx, -1
 	mov rax, -1
 	xor ecx, ecx
 	mov r13d, 64
-223:
+222:
 	add rax, rax
 	adc rdx, rdx
 	sbb r11, r11
@@ -3241,12 +3225,12 @@ vg_rsa_private_precompute_adx:
 	add rcx, rcx
 	sub rcx, r15
 	sub r13, 1
-	jne 223b
+	jne 222b
 	mov QWORD PTR [r8], rcx
 	mov rcx, QWORD PTR [rdi+48]
 	shr rcx, 2
 	mov QWORD PTR [rdi+208], rcx
-224:
+223:
 	mov rbx, QWORD PTR [rdi+96]
 	mov r10, QWORD PTR [rdi+64]
 	mov r8, QWORD PTR [rdi+80]
@@ -3328,7 +3312,7 @@ vg_rsa_private_precompute_adx:
 	mov QWORD PTR [r8], rdx
 	sbb rbp, rbp
 	mov r14d, 1
-225:
+224:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
 	add rax, r9
@@ -3341,7 +3325,7 @@ vg_rsa_private_precompute_adx:
 	mov QWORD PTR [r8+r14*8], rdx
 	add r14, 1
 	cmp r14, r12
-	jne 225b
+	jne 224b
 	mov rdx, QWORD PTR [rbx+r12*8-8]
 	add rbp, rbp
 	sbb rdx, r9
@@ -3351,7 +3335,7 @@ vg_rsa_private_precompute_adx:
 	sbb r11, r11
 	xor ebp, ebp
 	xor r14d, r14d
-226:
+225:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r11
 	add rbp, rbp
@@ -3360,26 +3344,26 @@ vg_rsa_private_precompute_adx:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 226b
+	jne 225b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	mov rsi, r8
 	xor r14d, r14d
-227:
+226:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 227b
+	jne 226b
 	mov rcx, QWORD PTR [rdi+208]
 	sub rcx, 1
 	mov QWORD PTR [rdi+208], rcx
-	jne 224b
+	jne 223b
 	mov eax, 2
 	mov QWORD PTR [rdi+208], rax
-228:
+227:
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
@@ -3387,7 +3371,7 @@ vg_rsa_private_precompute_adx:
 	mov rax, QWORD PTR [rdi+208]
 	sub rax, 1
 	mov QWORD PTR [rdi+208], rax
-	jne 228b
+	jne 227b
 212:
 	mov edx, 5
 	mov ecx, 1
@@ -3406,11 +3390,11 @@ vg_rsa_private_precompute_adx:
 	add r12, 7
 	shr r12, 3
 	cmp r12, 2
-	jb 229f
-	jmp 230f
-229:
+	jb 228f
+	jmp 229f
+228:
 	mov r12d, 2
-230:
+229:
 	mov rsi, rdi
 	mov rdi, rax
 	mov QWORD PTR [rdi+128], rsi
@@ -3458,11 +3442,11 @@ vg_rsa_private_precompute_adx:
 	add r12, 7
 	shr r12, 3
 	cmp r12, 2
-	jb 231f
-	jmp 232f
-231:
+	jb 230f
+	jmp 231f
+230:
 	mov r12d, 2
-232:
+231:
 	mov rsi, rdi
 	mov rdi, rax
 	mov QWORD PTR [rdi+128], rsi
@@ -3496,11 +3480,11 @@ vg_rsa_private_precompute_adx:
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
 	xor r14d, r14d
-233:
+232:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 233b
+	jne 232b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov rax, QWORD PTR [rdi+128]
@@ -3510,7 +3494,7 @@ vg_rsa_private_precompute_adx:
 	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
-234:
+233:
 	sub rdx, 1
 	ror rax, 56
 	movzx ebp, BYTE PTR [r14]
@@ -3518,25 +3502,25 @@ vg_rsa_private_precompute_adx:
 	add r14, 1
 	mov rbp, rdx
 	and rbp, 7
-	je 235f
-	jmp 236f
-235:
+	je 234f
+	jmp 235f
+234:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
 	xor eax, eax
-236:
+235:
 	test rdx, rdx
-	jne 234b
+	jne 233b
 	mov r8, QWORD PTR [rdi+72]
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
 	xor r14d, r14d
-237:
+236:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 237b
+	jne 236b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov rax, QWORD PTR [rdi+128]
@@ -3546,7 +3530,7 @@ vg_rsa_private_precompute_adx:
 	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
-238:
+237:
 	sub rdx, 1
 	ror rax, 56
 	movzx ebp, BYTE PTR [r14]
@@ -3554,27 +3538,27 @@ vg_rsa_private_precompute_adx:
 	add r14, 1
 	mov rbp, rdx
 	and rbp, 7
-	je 239f
-	jmp 240f
-239:
+	je 238f
+	jmp 239f
+238:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
 	xor eax, eax
-240:
+239:
 	test rdx, rdx
-	jne 238b
+	jne 237b
 	mov rdi, QWORD PTR [rdi+128]
 	mov rdi, QWORD PTR [rdi+240]
 	mov r8, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
 	xor r14d, r14d
-241:
+240:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 241b
+	jne 240b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov rax, QWORD PTR [rdi+128]
@@ -3584,7 +3568,7 @@ vg_rsa_private_precompute_adx:
 	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
-242:
+241:
 	sub rdx, 1
 	ror rax, 56
 	movzx ebp, BYTE PTR [r14]
@@ -3592,16 +3576,16 @@ vg_rsa_private_precompute_adx:
 	add r14, 1
 	mov rbp, rdx
 	and rbp, 7
-	je 243f
-	jmp 244f
-243:
+	je 242f
+	jmp 243f
+242:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
 	xor eax, eax
-244:
+243:
 	test rdx, rdx
-	jne 242b
+	jne 241b
 	mov rdi, QWORD PTR [rdi+128]
 	mov r8, QWORD PTR [rdi+80]
 	mov rbx, QWORD PTR [rdi+48]
@@ -3610,11 +3594,11 @@ vg_rsa_private_precompute_adx:
 	add rcx, rcx
 	add rcx, 2
 	xor r14d, r14d
-245:
+244:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, rcx
-	jne 245b
+	jne 244b
 	mov rax, QWORD PTR [rdi+232]
 	mov r11, QWORD PTR [rax+64]
 	mov r10, QWORD PTR [rax+48]
@@ -3623,11 +3607,11 @@ vg_rsa_private_precompute_adx:
 	mov r12, QWORD PTR [rax+48]
 	mov r8, QWORD PTR [rdi+80]
 	xor r13d, r13d
-246:
+245:
 	mov rcx, QWORD PTR [r11+r13*8]
 	xor ebp, ebp
 	xor r14d, r14d
-247:
+246:
 	mov rax, QWORD PTR [r9+r14*8]
 	mul rcx
 	add rax, QWORD PTR [r8+r14*8]
@@ -3638,7 +3622,7 @@ vg_rsa_private_precompute_adx:
 	mov rbp, rdx
 	add r14, 1
 	cmp r14, r12
-	jne 247b
+	jne 246b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rax, rbp
 	mov QWORD PTR [r8+r12*8], rax
@@ -3648,19 +3632,19 @@ vg_rsa_private_precompute_adx:
 	add r8, 8
 	add r13, 1
 	cmp r13, r10
-	jne 246b
+	jne 245b
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+80]
 	mov r10, QWORD PTR [rdi+64]
 	xor ebp, ebp
 	xor r14d, r14d
-248:
+247:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 248b
+	jne 247b
 	mov rax, r12
 	add rax, rax
 	add rax, rax
@@ -3668,12 +3652,12 @@ vg_rsa_private_precompute_adx:
 	add rbx, rax
 	add r12, 2
 	xor r14d, r14d
-249:
+248:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 249b
+	jne 248b
 	cmp rbp, 1
 	sbb rbp, rbp
 	and rbp, QWORD PTR [rdi+176]
@@ -3684,14 +3668,14 @@ vg_rsa_private_precompute_adx:
 	mov r10, QWORD PTR [rdi+64]
 	xor ebp, ebp
 	xor r14d, r14d
-250:
+249:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 250b
+	jne 249b
 	mov rax, QWORD PTR [rdi+128]
 	and rbp, QWORD PTR [rax+176]
 	mov QWORD PTR [rax+176], rbp
@@ -3702,13 +3686,13 @@ vg_rsa_private_precompute_adx:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+64]
 	xor r14d, r14d
-251:
+250:
 	mov rax, QWORD PTR [rbx+r14*8]
 	and rax, r15
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 251b
+	jne 250b
 	mov rax, r15
 	xor rax, -1
 	and rax, 3
@@ -3759,11 +3743,11 @@ vg_rsa_private_precompute_adx:
 	mov r8, QWORD PTR [rdi+120]
 	xor eax, eax
 	xor r14d, r14d
-252:
+251:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 252b
+	jne 251b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov QWORD PTR [r8+rcx*8], rdx
@@ -3776,13 +3760,13 @@ vg_rsa_private_precompute_adx:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+64]
 	xor r14d, r14d
-253:
+252:
 	mov rax, QWORD PTR [rbx+r14*8]
 	and rax, r15
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 253b
+	jne 252b
 	mov rax, r15
 	xor rax, -1
 	and rax, 3
@@ -3833,11 +3817,11 @@ vg_rsa_private_precompute_adx:
 	mov r8, QWORD PTR [rdi+120]
 	xor eax, eax
 	xor r14d, r14d
-254:
+253:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 254b
+	jne 253b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov QWORD PTR [r8+rcx*8], rdx
@@ -3847,11 +3831,11 @@ vg_rsa_private_precompute_adx:
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
 	xor r14d, r14d
-255:
+254:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 255b
+	jne 254b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov rax, QWORD PTR [rdi+128]
@@ -3859,34 +3843,32 @@ vg_rsa_private_precompute_adx:
 	mov QWORD PTR [rdi+184], rdx
 	mov rdx, QWORD PTR [rax+48]
 	mov QWORD PTR [rdi+176], rdx
-256:
+255:
 	mov r8, QWORD PTR [rdi+72]
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
 	xor r14d, r14d
-257:
+256:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 257b
+	jne 256b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+176]
 	cmp r12, QWORD PTR [rdi+48]
-	jb 258f
+	jb 257f
 	mov r12, QWORD PTR [rdi+48]
-	jmp 259f
-258:
-259:
+257:
 	mov rsi, QWORD PTR [rdi+184]
 	mov rbx, QWORD PTR [rdi+72]
 	xor r14d, r14d
-260:
+258:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 260b
+	jne 258b
 	mov rax, QWORD PTR [rdi+176]
 	sub rax, r12
 	mov QWORD PTR [rdi+176], rax
@@ -3911,7 +3893,7 @@ vg_rsa_private_precompute_adx:
 	mov rsi, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-261:
+259:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, QWORD PTR [r9+r14*8]
@@ -3919,7 +3901,7 @@ vg_rsa_private_precompute_adx:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 261b
+	jne 259b
 	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
@@ -3927,7 +3909,7 @@ vg_rsa_private_precompute_adx:
 	mov rbx, QWORD PTR [rdi+96]
 	xor ebp, ebp
 	xor r14d, r14d
-262:
+260:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -3935,13 +3917,13 @@ vg_rsa_private_precompute_adx:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 262b
+	jne 260b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-263:
+261:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -3950,28 +3932,28 @@ vg_rsa_private_precompute_adx:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 263b
+	jne 261b
 	mov rax, QWORD PTR [rdi+176]
 	test rax, rax
-	jne 256b
+	jne 255b
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+96]
 	mov rbx, QWORD PTR [rdi+112]
 	xor r14d, r14d
-264:
+262:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 264b
+	jne 262b
 	mov rax, QWORD PTR [rdi+48]
 	mov r12, QWORD PTR [rdi+128]
 	mov r12, QWORD PTR [r12+48]
 	xor ecx, ecx
-265:
+263:
 	add rcx, rax
 	cmp rcx, r12
-	jb 265b
+	jb 263b
 	add rcx, rcx
 	add rcx, rcx
 	add rcx, rcx
@@ -3997,10 +3979,10 @@ vg_rsa_private_precompute_adx:
 	add r12, r12
 	mov QWORD PTR [rdi+248], rcx
 	cmp rcx, r12
-	jb 266f
-	jmp 267f
+	jb 264f
+	jmp 265f
+264:
 266:
-268:
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 7
@@ -4024,8 +4006,8 @@ vg_rsa_private_precompute_adx:
 	add rcx, QWORD PTR [rdi+248]
 	mov QWORD PTR [rdi+248], rcx
 	cmp rcx, r12
-	jb 268b
-267:
+	jb 266b
+265:
 	mov rcx, QWORD PTR [rdi+248]
 	mov r12, QWORD PTR [rdi+128]
 	mov r12, QWORD PTR [r12+48]
@@ -4037,9 +4019,9 @@ vg_rsa_private_precompute_adx:
 	add r12, r12
 	add r12, r12
 	sub rcx, r12
-	je 269f
+	je 267f
 	mov QWORD PTR [rdi+176], rcx
-271:
+268:
 	mov rbx, QWORD PTR [rdi+112]
 	mov r10, QWORD PTR [rdi+64]
 	mov r8, QWORD PTR [rdi+80]
@@ -4047,7 +4029,7 @@ vg_rsa_private_precompute_adx:
 	mov rsi, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-272:
+269:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, rax
@@ -4055,14 +4037,14 @@ vg_rsa_private_precompute_adx:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 272b
+	jne 269b
 	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	xor ebp, ebp
 	xor r14d, r14d
-273:
+270:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -4070,13 +4052,13 @@ vg_rsa_private_precompute_adx:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 273b
+	jne 270b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-274:
+271:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -4085,25 +4067,23 @@ vg_rsa_private_precompute_adx:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 274b
+	jne 271b
 	mov rcx, QWORD PTR [rdi+176]
 	sub rcx, 1
 	mov QWORD PTR [rdi+176], rcx
-	jne 271b
-	jmp 270f
-269:
-270:
+	jne 268b
+267:
 	mov rdi, QWORD PTR [rdi+128]
 	mov rdi, QWORD PTR [rdi+240]
 	mov r8, QWORD PTR [rdi+96]
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
 	xor r14d, r14d
-275:
+272:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 275b
+	jne 272b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov rax, QWORD PTR [rdi+128]
@@ -4111,27 +4091,102 @@ vg_rsa_private_precompute_adx:
 	mov QWORD PTR [rdi+184], rdx
 	mov rdx, QWORD PTR [rax+48]
 	mov QWORD PTR [rdi+176], rdx
-276:
+273:
 	mov r8, QWORD PTR [rdi+72]
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
 	xor r14d, r14d
-277:
+274:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 277b
+	jne 274b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+176]
 	cmp r12, QWORD PTR [rdi+48]
-	jb 278f
+	jb 275f
 	mov r12, QWORD PTR [rdi+48]
-	jmp 279f
-278:
-279:
+275:
 	mov rsi, QWORD PTR [rdi+184]
 	mov rbx, QWORD PTR [rdi+72]
+	xor r14d, r14d
+276:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 276b
+	mov rax, QWORD PTR [rdi+176]
+	sub rax, r12
+	mov QWORD PTR [rdi+176], rax
+	add r12, r12
+	add r12, r12
+	add r12, r12
+	add r12, QWORD PTR [rdi+184]
+	mov QWORD PTR [rdi+184], r12
+	mov edx, 4
+	mov ecx, 4
+	mov r8d, 7
+	call {vg_rsa_mont_mul_adx}
+	mov edx, 5
+	mov ecx, 1
+	mov r8d, 7
+	call {vg_rsa_mont_mul_adx}
+	mov rbx, QWORD PTR [rdi+96]
+	mov r9, QWORD PTR [rdi+104]
+	mov r10, QWORD PTR [rdi+64]
+	mov r8, QWORD PTR [rdi+80]
+	mov r12, QWORD PTR [rdi+48]
+	mov rsi, QWORD PTR [rdi+88]
+	xor ebp, ebp
+	xor r14d, r14d
+277:
+	add rbp, rbp
+	mov rax, QWORD PTR [rbx+r14*8]
+	adc rax, QWORD PTR [r9+r14*8]
+	mov QWORD PTR [r8+r14*8], rax
+	sbb rbp, rbp
+	add r14, 1
+	cmp r14, r12
+	jne 277b
+	xor eax, eax
+	add rbp, rbp
+	adc rax, 0
+	mov QWORD PTR [r8+r12*8], rax
+	mov rbx, QWORD PTR [rdi+96]
+	xor ebp, ebp
+	xor r14d, r14d
+278:
+	add rbp, rbp
+	mov rax, QWORD PTR [r8+r14*8]
+	sbb rax, QWORD PTR [r10+r14*8]
+	mov QWORD PTR [rsi+r14*8], rax
+	sbb rbp, rbp
+	add r14, 1
+	cmp r14, r12
+	jne 278b
+	mov rax, QWORD PTR [r8+r12*8]
+	add rbp, rbp
+	sbb rax, 0
+	sbb rbp, rbp
+	xor r14d, r14d
+279:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 279b
+	mov rax, QWORD PTR [rdi+176]
+	test rax, rax
+	jne 273b
+	mov r12, QWORD PTR [rdi+48]
+	mov rsi, QWORD PTR [rdi+96]
+	mov rbx, QWORD PTR [rdi+112]
 	xor r14d, r14d
 280:
 	mov rax, QWORD PTR [rsi+r14*8]
@@ -4139,91 +4194,14 @@ vg_rsa_private_precompute_adx:
 	add r14, 1
 	cmp r14, r12
 	jne 280b
-	mov rax, QWORD PTR [rdi+176]
-	sub rax, r12
-	mov QWORD PTR [rdi+176], rax
-	add r12, r12
-	add r12, r12
-	add r12, r12
-	add r12, QWORD PTR [rdi+184]
-	mov QWORD PTR [rdi+184], r12
-	mov edx, 4
-	mov ecx, 4
-	mov r8d, 7
-	call {vg_rsa_mont_mul_adx}
-	mov edx, 5
-	mov ecx, 1
-	mov r8d, 7
-	call {vg_rsa_mont_mul_adx}
-	mov rbx, QWORD PTR [rdi+96]
-	mov r9, QWORD PTR [rdi+104]
-	mov r10, QWORD PTR [rdi+64]
-	mov r8, QWORD PTR [rdi+80]
-	mov r12, QWORD PTR [rdi+48]
-	mov rsi, QWORD PTR [rdi+88]
-	xor ebp, ebp
-	xor r14d, r14d
-281:
-	add rbp, rbp
-	mov rax, QWORD PTR [rbx+r14*8]
-	adc rax, QWORD PTR [r9+r14*8]
-	mov QWORD PTR [r8+r14*8], rax
-	sbb rbp, rbp
-	add r14, 1
-	cmp r14, r12
-	jne 281b
-	xor eax, eax
-	add rbp, rbp
-	adc rax, 0
-	mov QWORD PTR [r8+r12*8], rax
-	mov rbx, QWORD PTR [rdi+96]
-	xor ebp, ebp
-	xor r14d, r14d
-282:
-	add rbp, rbp
-	mov rax, QWORD PTR [r8+r14*8]
-	sbb rax, QWORD PTR [r10+r14*8]
-	mov QWORD PTR [rsi+r14*8], rax
-	sbb rbp, rbp
-	add r14, 1
-	cmp r14, r12
-	jne 282b
-	mov rax, QWORD PTR [r8+r12*8]
-	add rbp, rbp
-	sbb rax, 0
-	sbb rbp, rbp
-	xor r14d, r14d
-283:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 283b
-	mov rax, QWORD PTR [rdi+176]
-	test rax, rax
-	jne 276b
-	mov r12, QWORD PTR [rdi+48]
-	mov rsi, QWORD PTR [rdi+96]
-	mov rbx, QWORD PTR [rdi+112]
-	xor r14d, r14d
-284:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 284b
 	mov rax, QWORD PTR [rdi+48]
 	mov r12, QWORD PTR [rdi+128]
 	mov r12, QWORD PTR [r12+48]
 	xor ecx, ecx
-285:
+281:
 	add rcx, rax
 	cmp rcx, r12
-	jb 285b
+	jb 281b
 	add rcx, rcx
 	add rcx, rcx
 	add rcx, rcx
@@ -4249,10 +4227,10 @@ vg_rsa_private_precompute_adx:
 	add r12, r12
 	mov QWORD PTR [rdi+248], rcx
 	cmp rcx, r12
-	jb 286f
-	jmp 287f
-286:
-288:
+	jb 282f
+	jmp 283f
+282:
+284:
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 7
@@ -4276,8 +4254,8 @@ vg_rsa_private_precompute_adx:
 	add rcx, QWORD PTR [rdi+248]
 	mov QWORD PTR [rdi+248], rcx
 	cmp rcx, r12
-	jb 288b
-287:
+	jb 284b
+283:
 	mov rcx, QWORD PTR [rdi+248]
 	mov r12, QWORD PTR [rdi+128]
 	mov r12, QWORD PTR [r12+48]
@@ -4289,9 +4267,9 @@ vg_rsa_private_precompute_adx:
 	add r12, r12
 	add r12, r12
 	sub rcx, r12
-	je 289f
+	je 285f
 	mov QWORD PTR [rdi+176], rcx
-291:
+286:
 	mov rbx, QWORD PTR [rdi+112]
 	mov r10, QWORD PTR [rdi+64]
 	mov r8, QWORD PTR [rdi+80]
@@ -4299,7 +4277,7 @@ vg_rsa_private_precompute_adx:
 	mov rsi, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-292:
+287:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, rax
@@ -4307,14 +4285,14 @@ vg_rsa_private_precompute_adx:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 292b
+	jne 287b
 	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	xor ebp, ebp
 	xor r14d, r14d
-293:
+288:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -4322,13 +4300,13 @@ vg_rsa_private_precompute_adx:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 293b
+	jne 288b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-294:
+289:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -4337,27 +4315,25 @@ vg_rsa_private_precompute_adx:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 294b
+	jne 289b
 	mov rcx, QWORD PTR [rdi+176]
 	sub rcx, 1
 	mov QWORD PTR [rdi+176], rcx
-	jne 291b
-	jmp 290f
-289:
-290:
+	jne 286b
+285:
 	mov rdi, QWORD PTR [rdi+128]
 	mov rbx, QWORD PTR [rdi+128]
 	mov r15, QWORD PTR [rdi+176]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+64]
 	xor r14d, r14d
-295:
+290:
 	mov rax, QWORD PTR [rsi+r14*8]
 	and rax, r15
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 295b
+	jne 290b
 	mov rax, r12
 	add rax, rax
 	add rax, rax
@@ -4366,13 +4342,13 @@ vg_rsa_private_precompute_adx:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+96]
 	xor r14d, r14d
-296:
+291:
 	mov rax, QWORD PTR [rsi+r14*8]
 	and rax, r15
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 296b
+	jne 291b
 	mov rax, r12
 	add rax, rax
 	add rax, rax
@@ -4382,13 +4358,13 @@ vg_rsa_private_precompute_adx:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+112]
 	xor r14d, r14d
-297:
+292:
 	mov rax, QWORD PTR [rsi+r14*8]
 	and rax, r15
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 297b
+	jne 292b
 	mov rax, r12
 	add rax, rax
 	add rax, rax
@@ -4399,13 +4375,13 @@ vg_rsa_private_precompute_adx:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+112]
 	xor r14d, r14d
-298:
+293:
 	mov rax, QWORD PTR [rsi+r14*8]
 	and rax, r15
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 298b
+	jne 293b
 	mov rax, r12
 	add rax, rax
 	add rax, rax
@@ -4425,11 +4401,11 @@ vg_rsa_private_precompute_adx:
 	mov rsi, QWORD PTR [rdi+128]
 	mov rcx, QWORD PTR [rdi+144]
 	xor eax, eax
-299:
+294:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
-	jne 299b
+	jne 294b
 	mov rbx, QWORD PTR [rdi]
 	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
@@ -8799,13 +8775,13 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 64
 	xor r14d, r14d
-230:
+229:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rax, QWORD PTR [r10+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 230b
+	jne 229b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
@@ -8822,11 +8798,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-231:
+230:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 231b
+	jne 230b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -8849,9 +8825,38 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-232:
+231:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 231b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
+232:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
 	jne 232b
@@ -8862,45 +8867,16 @@ vg_rsa_recover_primes_det:
 	add r8, r9
 	add r8, r8
 	add r8, r9
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-233:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 233b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
 	add r8, r8
 	add r8, rdi
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-234:
+233:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 234b
+	jne 233b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -8922,12 +8898,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-235:
+234:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 235b
+	jne 234b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -8946,7 +8922,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-236:
+235:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -8955,7 +8931,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 236b
+	jne 235b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -8968,11 +8944,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-237:
+236:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 237b
+	jne 236b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -8988,11 +8964,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-238:
+237:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 238b
+	jne 237b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -9015,12 +8991,12 @@ vg_rsa_recover_primes_det:
 	add rbx, 256
 	add rbx, 512
 	xor r14d, r14d
-239:
+238:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 239b
+	jne 238b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12
@@ -9040,7 +9016,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-240:
+239:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -9049,14 +9025,12 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 240b
-	jmp 229f
+	jne 239b
 228:
-229:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 34
-	jb 241f
+	jb 240f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -9075,13 +9049,13 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 32
 	xor r14d, r14d
-243:
+241:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rax, QWORD PTR [r10+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 243b
+	jne 241b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
@@ -9098,11 +9072,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-244:
+242:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 244b
+	jne 242b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -9125,12 +9099,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-245:
+243:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 245b
+	jne 243b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -9150,13 +9124,57 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-246:
+244:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
 	and rax, rbp
 	xor rax, rdx
 	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 244b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+245:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 245b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	sub r12, 32
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	add rsi, 256
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, rdi
+	add rbx, 256
+	xor r14d, r14d
+246:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
 	jne 246b
@@ -9166,109 +9184,65 @@ vg_rsa_recover_primes_det:
 	add r8, r8
 	add r8, r9
 	add r8, r8
-	add r8, r9
-	add r8, r8
 	add r8, rdi
 	add r8, 256
-	xor eax, eax
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
 247:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
 	jne 247b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	sub r12, 32
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	add rsi, 256
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, rdi
-	add rbx, 256
-	xor r14d, r14d
-248:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 248b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
 	add r8, r8
 	add r8, r9
 	add r8, r8
+	add r8, r9
+	add r8, r8
 	add r8, rdi
 	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
+	xor eax, eax
+	xor r14d, r14d
+248:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 248b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
 	xor r14d, r14d
 249:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
 	jne 249b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-250:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 250b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-251:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 251b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -9291,12 +9265,12 @@ vg_rsa_recover_primes_det:
 	add rbx, 256
 	add rbx, 256
 	xor r14d, r14d
-252:
+250:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 252b
+	jne 250b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12
@@ -9316,7 +9290,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-253:
+251:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -9325,14 +9299,12 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 253b
-	jmp 242f
-241:
-242:
+	jne 251b
+240:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 18
-	jb 254f
+	jb 252f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -9351,17 +9323,91 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 16
 	xor r14d, r14d
-256:
+253:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rax, QWORD PTR [r10+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 256b
+	jne 253b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
 	mov QWORD PTR [rdi+216], rbp
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+254:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 254b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	sub r12, 16
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	add rsi, 128
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, rdi
+	add rbx, 256
+	xor r14d, r14d
+255:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 255b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
+256:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 256b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -9388,7 +9434,6 @@ vg_rsa_recover_primes_det:
 	add rsi, rsi
 	add rsi, r9
 	add rsi, rsi
-	add rsi, r9
 	add rsi, rdi
 	add rsi, 256
 	add rsi, 128
@@ -9413,7 +9458,6 @@ vg_rsa_recover_primes_det:
 	add r8, r8
 	add r8, r9
 	add r8, r8
-	add r8, r9
 	add r8, rdi
 	add r8, 256
 	mov rsi, r9
@@ -9457,94 +9501,22 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
-	sub r12, 16
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	add rsi, 128
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, rdi
-	add rbx, 256
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
 	xor r14d, r14d
 261:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
+	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
 	jne 261b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-262:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 262b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-263:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 263b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-264:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 264b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -9567,12 +9539,12 @@ vg_rsa_recover_primes_det:
 	add rbx, 256
 	add rbx, 128
 	xor r14d, r14d
-265:
+262:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 265b
+	jne 262b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12
@@ -9592,7 +9564,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-266:
+263:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -9601,14 +9573,12 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 266b
-	jmp 255f
-254:
-255:
+	jne 263b
+252:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 10
-	jb 267f
+	jb 264f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -9627,13 +9597,13 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 8
 	xor r14d, r14d
-269:
+265:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rax, QWORD PTR [r10+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 269b
+	jne 265b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
@@ -9650,11 +9620,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-270:
+266:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 270b
+	jne 266b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -9677,12 +9647,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-271:
+267:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 271b
+	jne 267b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -9702,7 +9672,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-272:
+268:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -9711,7 +9681,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 272b
+	jne 268b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -9724,11 +9694,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-273:
+269:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 273b
+	jne 269b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -9750,6 +9720,99 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
+270:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 270b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
+271:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 271b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+272:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 272b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+273:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 273b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	add r12, r12
+	add r12, 2
+	sub r12, 8
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, rdi
+	add rbx, 256
+	add rbx, 64
+	xor r14d, r14d
 274:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -9758,9 +9821,10 @@ vg_rsa_recover_primes_det:
 	jne 274b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
+	add r12, r12
+	add r12, 2
 	mov r8, r9
 	add r8, r8
-	add r8, r9
 	add r8, r8
 	add r8, rdi
 	add r8, 256
@@ -9784,107 +9848,11 @@ vg_rsa_recover_primes_det:
 	add r14, 1
 	cmp r14, r12
 	jne 275b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-276:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 276b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-277:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 277b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	add r12, r12
-	add r12, 2
-	sub r12, 8
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, rdi
-	add rbx, 256
-	add rbx, 64
-	xor r14d, r14d
-278:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 278b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	add r12, r12
-	add r12, 2
-	mov r8, r9
-	add r8, r8
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-279:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 279b
-	jmp 268f
-267:
-268:
+264:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 6
-	jb 280f
+	jb 276f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -9903,13 +9871,13 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 4
 	xor r14d, r14d
-282:
+277:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rax, QWORD PTR [r10+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 282b
+	jne 277b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
@@ -9926,39 +9894,140 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
+278:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 278b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	sub r12, 4
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	add rsi, 32
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, rdi
+	add rbx, 256
+	xor r14d, r14d
+279:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 279b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
+280:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 280b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+281:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 281b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	sub r12, 4
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	add rsi, 32
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, rdi
+	add rbx, 256
+	xor r14d, r14d
+282:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 282b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
 283:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
 	jne 283b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	sub r12, 4
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	add rsi, 32
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, rdi
-	add rbx, 256
-	xor r14d, r14d
-284:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 284b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -9966,137 +10035,36 @@ vg_rsa_recover_primes_det:
 	add r8, r9
 	add r8, r8
 	add r8, r9
+	add r8, r8
 	add r8, rdi
 	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
+	xor eax, eax
+	xor r14d, r14d
+284:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 284b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
 	xor r14d, r14d
 285:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
 	jne 285b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-286:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 286b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	sub r12, 4
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	add rsi, 32
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, rdi
-	add rbx, 256
-	xor r14d, r14d
-287:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 287b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-288:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 288b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-289:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 289b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-290:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 290b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -10119,6 +10087,114 @@ vg_rsa_recover_primes_det:
 	add rbx, 256
 	add rbx, 32
 	xor r14d, r14d
+286:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 286b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	add r12, r12
+	add r12, 2
+	mov r8, r9
+	add r8, r8
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
+287:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 287b
+276:
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	cmp r12, 4
+	jb 288f
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rdi
+	add rbx, 256
+	mov r10, r9
+	add r10, r10
+	add r10, r9
+	add r10, r10
+	add r10, rdi
+	add r10, 256
+	xor ebp, ebp
+	mov r12d, 2
+	xor r14d, r14d
+289:
+	mov rax, QWORD PTR [rbx+r14*8]
+	or rax, QWORD PTR [r10+r14*8]
+	or rbp, rax
+	add r14, 1
+	cmp r14, r12
+	jne 289b
+	cmp rbp, 1
+	sbb rbp, rbp
+	xor rbp, -1
+	mov QWORD PTR [rdi+216], rbp
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+290:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 290b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	sub r12, 2
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	add rsi, 16
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, rdi
+	add rbx, 256
+	xor r14d, r14d
 291:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -10127,11 +10203,11 @@ vg_rsa_recover_primes_det:
 	jne 291b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
-	add r12, r12
-	add r12, 2
 	mov r8, r9
 	add r8, r8
+	add r8, r9
 	add r8, r8
+	add r8, r9
 	add r8, rdi
 	add r8, 256
 	mov rsi, r9
@@ -10154,42 +10230,78 @@ vg_rsa_recover_primes_det:
 	add r14, 1
 	cmp r14, r12
 	jne 292b
-	jmp 281f
-280:
-281:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
-	cmp r12, 4
-	jb 293f
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+293:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 293b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
+	sub r12, 2
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	add rsi, 16
 	mov rbx, r9
 	add rbx, rbx
 	add rbx, r9
 	add rbx, rbx
 	add rbx, r9
+	add rbx, rbx
 	add rbx, rdi
 	add rbx, 256
-	mov r10, r9
-	add r10, r10
-	add r10, r9
-	add r10, r10
-	add r10, rdi
-	add r10, 256
-	xor ebp, ebp
-	mov r12d, 2
+	xor r14d, r14d
+294:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 294b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
 295:
-	mov rax, QWORD PTR [rbx+r14*8]
-	or rax, QWORD PTR [r10+r14*8]
-	or rbp, rax
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
 	jne 295b
-	cmp rbp, 1
-	sbb rbp, rbp
-	xor rbp, -1
-	mov QWORD PTR [rdi+216], rbp
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -10211,168 +10323,22 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
-	sub r12, 2
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	add rsi, 16
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, rdi
-	add rbx, 256
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
 	xor r14d, r14d
 297:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
+	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
 	jne 297b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-298:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 298b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-299:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 299b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	sub r12, 2
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	add rsi, 16
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, rdi
-	add rbx, 256
-	xor r14d, r14d
-2100:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2100b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-2101:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2101b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-2102:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2102b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-2103:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2103b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -10395,12 +10361,12 @@ vg_rsa_recover_primes_det:
 	add rbx, 256
 	add rbx, 16
 	xor r14d, r14d
-2104:
+298:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2104b
+	jne 298b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12
@@ -10420,7 +10386,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2105:
+299:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -10429,14 +10395,12 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2105b
-	jmp 294f
-293:
-294:
+	jne 299b
+288:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 3
-	jb 2106f
+	jb 2100f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -10455,13 +10419,13 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 1
 	xor r14d, r14d
-2108:
+2101:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rax, QWORD PTR [r10+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 2108b
+	jne 2101b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
@@ -10478,177 +10442,177 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
+2102:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2102b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	sub r12, 1
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	add rsi, 8
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, rdi
+	add rbx, 256
+	xor r14d, r14d
+2103:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2103b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
+2104:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2104b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+2105:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2105b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	sub r12, 1
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	add rsi, 8
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, rdi
+	add rbx, 256
+	xor r14d, r14d
+2106:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2106b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
+2107:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2107b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+2108:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2108b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
 2109:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
 	jne 2109b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	sub r12, 1
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	add rsi, 8
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, rdi
-	add rbx, 256
-	xor r14d, r14d
-2110:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2110b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-2111:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2111b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-2112:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2112b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	sub r12, 1
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	add rsi, 8
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, rdi
-	add rbx, 256
-	xor r14d, r14d
-2113:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2113b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-2114:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2114b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-2115:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2115b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-2116:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2116b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -10671,12 +10635,12 @@ vg_rsa_recover_primes_det:
 	add rbx, 256
 	add rbx, 8
 	xor r14d, r14d
-2117:
+2110:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2117b
+	jne 2110b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12
@@ -10696,7 +10660,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2118:
+2111:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -10705,10 +10669,8 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2118b
-	jmp 2107f
-2106:
-2107:
+	jne 2111b
+2100:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -10751,7 +10713,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov ecx, 32
 	xor r14d, r14d
-2119:
+2112:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -10763,7 +10725,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2119b
+	jne 2112b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -10783,7 +10745,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2120:
+2113:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -10792,7 +10754,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2120b
+	jne 2113b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -10811,7 +10773,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov ecx, 32
 	xor r14d, r14d
-2121:
+2114:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -10823,7 +10785,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2121b
+	jne 2114b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -10842,7 +10804,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2122:
+2115:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -10851,7 +10813,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2122b
+	jne 2115b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12
@@ -10874,7 +10836,7 @@ vg_rsa_recover_primes_det:
 	shl rax, cl
 	mov QWORD PTR [rsi], rax
 	mov r14d, 1
-2123:
+2116:
 	mov rax, QWORD PTR [r8+r14*8]
 	shl rax, cl
 	mov rdx, QWORD PTR [r8+r14*8-8]
@@ -10886,7 +10848,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2123b
+	jne 2116b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12
@@ -10906,7 +10868,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2124:
+2117:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -10915,7 +10877,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2124b
+	jne 2117b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -10958,7 +10920,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov ecx, 16
 	xor r14d, r14d
-2125:
+2118:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -10970,7 +10932,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2125b
+	jne 2118b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -10990,7 +10952,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2126:
+2119:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -10999,7 +10961,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2126b
+	jne 2119b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -11018,7 +10980,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov ecx, 16
 	xor r14d, r14d
-2127:
+2120:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -11030,7 +10992,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2127b
+	jne 2120b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -11049,7 +11011,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2128:
+2121:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -11058,7 +11020,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2128b
+	jne 2121b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12
@@ -11081,7 +11043,7 @@ vg_rsa_recover_primes_det:
 	shl rax, cl
 	mov QWORD PTR [rsi], rax
 	mov r14d, 1
-2129:
+2122:
 	mov rax, QWORD PTR [r8+r14*8]
 	shl rax, cl
 	mov rdx, QWORD PTR [r8+r14*8-8]
@@ -11093,7 +11055,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2129b
+	jne 2122b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12
@@ -11113,7 +11075,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2130:
+2123:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -11122,7 +11084,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2130b
+	jne 2123b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -11165,7 +11127,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov ecx, 8
 	xor r14d, r14d
-2131:
+2124:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -11177,7 +11139,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2131b
+	jne 2124b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -11197,7 +11159,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2132:
+2125:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -11206,7 +11168,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2132b
+	jne 2125b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -11225,7 +11187,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov ecx, 8
 	xor r14d, r14d
-2133:
+2126:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -11237,7 +11199,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2133b
+	jne 2126b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -11256,7 +11218,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2134:
+2127:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -11265,7 +11227,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2134b
+	jne 2127b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12
@@ -11288,7 +11250,7 @@ vg_rsa_recover_primes_det:
 	shl rax, cl
 	mov QWORD PTR [rsi], rax
 	mov r14d, 1
-2135:
+2128:
 	mov rax, QWORD PTR [r8+r14*8]
 	shl rax, cl
 	mov rdx, QWORD PTR [r8+r14*8-8]
@@ -11300,7 +11262,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2135b
+	jne 2128b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12
@@ -11320,7 +11282,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2136:
+2129:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -11329,7 +11291,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2136b
+	jne 2129b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -11372,7 +11334,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov ecx, 4
 	xor r14d, r14d
-2137:
+2130:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -11384,7 +11346,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2137b
+	jne 2130b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -11404,7 +11366,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2138:
+2131:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -11413,7 +11375,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2138b
+	jne 2131b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -11432,7 +11394,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov ecx, 4
 	xor r14d, r14d
-2139:
+2132:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -11444,7 +11406,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2139b
+	jne 2132b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -11463,7 +11425,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2140:
+2133:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -11472,7 +11434,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2140b
+	jne 2133b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12
@@ -11495,7 +11457,7 @@ vg_rsa_recover_primes_det:
 	shl rax, cl
 	mov QWORD PTR [rsi], rax
 	mov r14d, 1
-2141:
+2134:
 	mov rax, QWORD PTR [r8+r14*8]
 	shl rax, cl
 	mov rdx, QWORD PTR [r8+r14*8-8]
@@ -11507,7 +11469,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2141b
+	jne 2134b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12
@@ -11527,7 +11489,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2142:
+2135:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -11536,7 +11498,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2142b
+	jne 2135b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -11579,7 +11541,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov ecx, 2
 	xor r14d, r14d
-2143:
+2136:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -11591,7 +11553,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2143b
+	jne 2136b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -11611,7 +11573,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2144:
+2137:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -11620,7 +11582,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2144b
+	jne 2137b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -11639,7 +11601,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov ecx, 2
 	xor r14d, r14d
-2145:
+2138:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -11651,7 +11613,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2145b
+	jne 2138b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -11670,7 +11632,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2146:
+2139:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -11679,7 +11641,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2146b
+	jne 2139b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12
@@ -11702,7 +11664,7 @@ vg_rsa_recover_primes_det:
 	shl rax, cl
 	mov QWORD PTR [rsi], rax
 	mov r14d, 1
-2147:
+2140:
 	mov rax, QWORD PTR [r8+r14*8]
 	shl rax, cl
 	mov rdx, QWORD PTR [r8+r14*8-8]
@@ -11714,7 +11676,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2147b
+	jne 2140b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12
@@ -11734,7 +11696,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2148:
+2141:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -11743,7 +11705,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2148b
+	jne 2141b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -11786,7 +11748,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov ecx, 1
 	xor r14d, r14d
-2149:
+2142:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -11798,7 +11760,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2149b
+	jne 2142b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -11818,7 +11780,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2150:
+2143:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -11827,7 +11789,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2150b
+	jne 2143b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -11846,7 +11808,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov ecx, 1
 	xor r14d, r14d
-2151:
+2144:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -11858,7 +11820,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2151b
+	jne 2144b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -11877,7 +11839,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2152:
+2145:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -11886,7 +11848,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2152b
+	jne 2145b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12
@@ -11909,7 +11871,7 @@ vg_rsa_recover_primes_det:
 	shl rax, cl
 	mov QWORD PTR [rsi], rax
 	mov r14d, 1
-2153:
+2146:
 	mov rax, QWORD PTR [r8+r14*8]
 	shl rax, cl
 	mov rdx, QWORD PTR [r8+r14*8-8]
@@ -11921,7 +11883,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2153b
+	jne 2146b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12
@@ -11941,7 +11903,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2154:
+2147:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -11950,11 +11912,11 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2154b
+	jne 2147b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 66
-	jb 2155f
+	jb 2148f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -11973,12 +11935,12 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 64
 	xor r14d, r14d
-2157:
+2149:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 2157b
+	jne 2149b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
@@ -11995,11 +11957,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2158:
+2150:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2158b
+	jne 2150b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -12022,12 +11984,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2159:
+2151:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2159b
+	jne 2151b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -12047,7 +12009,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2160:
+2152:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -12056,14 +12018,12 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2160b
-	jmp 2156f
-2155:
-2156:
+	jne 2152b
+2148:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 34
-	jb 2161f
+	jb 2153f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -12082,12 +12042,12 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 32
 	xor r14d, r14d
-2163:
+2154:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 2163b
+	jne 2154b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
@@ -12104,11 +12064,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2164:
+2155:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2164b
+	jne 2155b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -12131,12 +12091,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2165:
+2156:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2165b
+	jne 2156b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -12156,7 +12116,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2166:
+2157:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -12165,14 +12125,12 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2166b
-	jmp 2162f
-2161:
-2162:
+	jne 2157b
+2153:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 18
-	jb 2167f
+	jb 2158f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -12190,6 +12148,220 @@ vg_rsa_recover_primes_det:
 	add r10, 256
 	xor ebp, ebp
 	mov r12d, 16
+	xor r14d, r14d
+2159:
+	mov rax, QWORD PTR [rbx+r14*8]
+	or rbp, rax
+	add r14, 1
+	cmp r14, r12
+	jne 2159b
+	cmp rbp, 1
+	sbb rbp, rbp
+	xor rbp, -1
+	mov QWORD PTR [rdi+216], rbp
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+2160:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2160b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	sub r12, 16
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	add rsi, 128
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, rdi
+	add rbx, 256
+	xor r14d, r14d
+2161:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2161b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
+2162:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2162b
+2158:
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	cmp r12, 10
+	jb 2163f
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rdi
+	add rbx, 256
+	mov r10, r9
+	add r10, r10
+	add r10, r9
+	add r10, r10
+	add r10, rdi
+	add r10, 256
+	xor ebp, ebp
+	mov r12d, 8
+	xor r14d, r14d
+2164:
+	mov rax, QWORD PTR [rbx+r14*8]
+	or rbp, rax
+	add r14, 1
+	cmp r14, r12
+	jne 2164b
+	cmp rbp, 1
+	sbb rbp, rbp
+	xor rbp, -1
+	mov QWORD PTR [rdi+216], rbp
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+2165:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2165b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	sub r12, 8
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	add rsi, 64
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, rdi
+	add rbx, 256
+	xor r14d, r14d
+2166:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2166b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
+2167:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2167b
+2163:
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	cmp r12, 6
+	jb 2168f
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rdi
+	add rbx, 256
+	mov r10, r9
+	add r10, r10
+	add r10, r9
+	add r10, r10
+	add r10, rdi
+	add r10, 256
+	xor ebp, ebp
+	mov r12d, 4
 	xor r14d, r14d
 2169:
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -12222,7 +12394,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
-	sub r12, 16
+	sub r12, 4
 	mov rsi, r9
 	add rsi, rsi
 	add rsi, r9
@@ -12230,7 +12402,7 @@ vg_rsa_recover_primes_det:
 	add rsi, r9
 	add rsi, rdi
 	add rsi, 256
-	add rsi, 128
+	add rsi, 32
 	mov rbx, r9
 	add rbx, rbx
 	add rbx, r9
@@ -12275,231 +12447,11 @@ vg_rsa_recover_primes_det:
 	add r14, 1
 	cmp r14, r12
 	jne 2172b
-	jmp 2168f
-2167:
 2168:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
-	cmp r12, 10
-	jb 2173f
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rdi
-	add rbx, 256
-	mov r10, r9
-	add r10, r10
-	add r10, r9
-	add r10, r10
-	add r10, rdi
-	add r10, 256
-	xor ebp, ebp
-	mov r12d, 8
-	xor r14d, r14d
-2175:
-	mov rax, QWORD PTR [rbx+r14*8]
-	or rbp, rax
-	add r14, 1
-	cmp r14, r12
-	jne 2175b
-	cmp rbp, 1
-	sbb rbp, rbp
-	xor rbp, -1
-	mov QWORD PTR [rdi+216], rbp
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-2176:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2176b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	sub r12, 8
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	add rsi, 64
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, rdi
-	add rbx, 256
-	xor r14d, r14d
-2177:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2177b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-2178:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2178b
-	jmp 2174f
-2173:
-2174:
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	cmp r12, 6
-	jb 2179f
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rdi
-	add rbx, 256
-	mov r10, r9
-	add r10, r10
-	add r10, r9
-	add r10, r10
-	add r10, rdi
-	add r10, 256
-	xor ebp, ebp
-	mov r12d, 4
-	xor r14d, r14d
-2181:
-	mov rax, QWORD PTR [rbx+r14*8]
-	or rbp, rax
-	add r14, 1
-	cmp r14, r12
-	jne 2181b
-	cmp rbp, 1
-	sbb rbp, rbp
-	xor rbp, -1
-	mov QWORD PTR [rdi+216], rbp
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-2182:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2182b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	sub r12, 4
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	add rsi, 32
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rbx
-	add rbx, rdi
-	add rbx, 256
-	xor r14d, r14d
-2183:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2183b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-2184:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2184b
-	jmp 2180f
-2179:
-2180:
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 4
-	jb 2185f
+	jb 2173f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -12518,12 +12470,12 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 2
 	xor r14d, r14d
-2187:
+2174:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 2187b
+	jne 2174b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
@@ -12540,11 +12492,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2188:
+2175:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2188b
+	jne 2175b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -12567,12 +12519,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2189:
+2176:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2189b
+	jne 2176b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -12592,7 +12544,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2190:
+2177:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -12601,14 +12553,12 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2190b
-	jmp 2186f
-2185:
-2186:
+	jne 2177b
+2173:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 3
-	jb 2191f
+	jb 2178f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -12627,12 +12577,12 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 1
 	xor r14d, r14d
-2193:
+2179:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 2193b
+	jne 2179b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
@@ -12649,11 +12599,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2194:
+2180:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2194b
+	jne 2180b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -12676,12 +12626,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2195:
+2181:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2195b
+	jne 2181b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -12701,7 +12651,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2196:
+2182:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -12710,10 +12660,8 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2196b
-	jmp 2192f
-2191:
-2192:
+	jne 2182b
+2178:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -12755,7 +12703,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov ecx, 32
 	xor r14d, r14d
-2197:
+2183:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -12767,7 +12715,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2197b
+	jne 2183b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -12787,7 +12735,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2198:
+2184:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -12796,7 +12744,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2198b
+	jne 2184b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -12838,7 +12786,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov ecx, 16
 	xor r14d, r14d
-2199:
+2185:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -12850,7 +12798,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2199b
+	jne 2185b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -12870,7 +12818,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2200:
+2186:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -12879,7 +12827,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2200b
+	jne 2186b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -12921,7 +12869,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov ecx, 8
 	xor r14d, r14d
-2201:
+2187:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -12933,7 +12881,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2201b
+	jne 2187b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -12953,7 +12901,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2202:
+2188:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -12962,7 +12910,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2202b
+	jne 2188b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -13004,7 +12952,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov ecx, 4
 	xor r14d, r14d
-2203:
+2189:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -13016,7 +12964,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2203b
+	jne 2189b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -13036,7 +12984,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2204:
+2190:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -13045,7 +12993,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2204b
+	jne 2190b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -13087,7 +13035,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov ecx, 2
 	xor r14d, r14d
-2205:
+2191:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -13099,7 +13047,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2205b
+	jne 2191b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -13119,7 +13067,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2206:
+2192:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -13128,7 +13076,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2206b
+	jne 2192b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -13170,7 +13118,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov ecx, 1
 	xor r14d, r14d
-2207:
+2193:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -13182,7 +13130,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2207b
+	jne 2193b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -13202,7 +13150,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2208:
+2194:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -13211,7 +13159,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2208b
+	jne 2194b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r13, r12
@@ -13229,11 +13177,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2209:
+2195:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2209b
+	jne 2195b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, r9
@@ -13249,11 +13197,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2210:
+2196:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2210b
+	jne 2196b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, r9
@@ -13270,11 +13218,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2211:
+2197:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2211b
+	jne 2197b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, r9
@@ -13291,11 +13239,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2212:
+2198:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2212b
+	jne 2198b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, r9
@@ -13313,11 +13261,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2213:
+2199:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2213b
+	jne 2199b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, r9
@@ -13333,11 +13281,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2214:
+2200:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2214b
+	jne 2200b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, r9
@@ -13354,11 +13302,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2215:
+2201:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2215b
+	jne 2201b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, r13
@@ -13379,12 +13327,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2216:
+2202:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2216b
+	jne 2202b
 	mov r12, r9
 	shr r12, 3
 	sub r12, 2
@@ -13424,12 +13372,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2217:
+2203:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2217b
+	jne 2203b
 	mov r12, r13
 	mov rsi, r9
 	add rsi, rsi
@@ -13448,12 +13396,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2218:
+2204:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2218b
+	jne 2204b
 	mov r12, r9
 	shr r12, 3
 	sub r12, 2
@@ -13491,7 +13439,7 @@ vg_rsa_recover_primes_det:
 	add r10, rdi
 	add r10, 256
 	xor r14d, r14d
-2219:
+2205:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r15
 	add rbp, rbp
@@ -13500,7 +13448,7 @@ vg_rsa_recover_primes_det:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 2219b
+	jne 2205b
 	mov r12, r9
 	shr r12, 3
 	sub r12, 2
@@ -13599,7 +13547,7 @@ vg_rsa_recover_primes_det:
 	add rdi, r9
 	add rdi, r9
 	add rdi, r9
-2220:
+2206:
 	call {vg_rsa_divsteps}
 	mov r8, rdi
 	add r8, r9
@@ -13651,7 +13599,7 @@ vg_rsa_recover_primes_det:
 	mov r12, r13
 	xor r13d, r13d
 	add r8, 8
-2221:
+2207:
 	mov rax, QWORD PTR [r8]
 	xor rax, QWORD PTR [rdi+64]
 	mul rcx
@@ -13692,7 +13640,7 @@ vg_rsa_recover_primes_det:
 	xor r13d, r13d
 	add r8, 8
 	cmp r8, r15
-	jne 2221b
+	jne 2207b
 	mov rax, rbx
 	shr rax, 63
 	xor edx, edx
@@ -13719,7 +13667,7 @@ vg_rsa_recover_primes_det:
 	shr r15, 3
 	sub r15, 1
 	sub rsi, 1
-	jne 2220b
+	jne 2206b
 	sub rdi, 256
 	sub rdi, r9
 	sub rdi, r9
@@ -13752,11 +13700,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2222:
+2208:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2222b
+	jne 2208b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, r13
@@ -13789,7 +13737,7 @@ vg_rsa_recover_primes_det:
 	add rsi, rdi
 	add rsi, 256
 	xor r14d, r14d
-2223:
+2209:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -13797,7 +13745,7 @@ vg_rsa_recover_primes_det:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 2223b
+	jne 2209b
 	mov rbx, r9
 	add rbx, rbx
 	add rbx, rbx
@@ -13830,7 +13778,7 @@ vg_rsa_recover_primes_det:
 	add rsi, rdi
 	add rsi, 256
 	xor r14d, r14d
-2224:
+2210:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -13839,7 +13787,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2224b
+	jne 2210b
 	mov rbx, r9
 	add rbx, rbx
 	add rbx, rbx
@@ -13871,7 +13819,7 @@ vg_rsa_recover_primes_det:
 	add rsi, rdi
 	add rsi, 256
 	xor r14d, r14d
-2225:
+2211:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -13880,7 +13828,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2225b
+	jne 2211b
 	mov r12, r9
 	shr r12, 3
 	sub r12, 2
@@ -13901,12 +13849,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2226:
+2212:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2226b
+	jne 2212b
 	mov r12, QWORD PTR [rdi+144]
 	add r12, 7
 	shr r12, 3
@@ -13965,12 +13913,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2227:
+2213:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2227b
+	jne 2213b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rsi, r9
@@ -13985,12 +13933,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2228:
+2214:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2228b
+	jne 2214b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -14002,11 +13950,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2229:
+2215:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2229b
+	jne 2215b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -14021,11 +13969,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2230:
+2216:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2230b
+	jne 2216b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -14054,7 +14002,7 @@ vg_rsa_recover_primes_det:
 	add r11, 7
 	shr r11, 3
 	xor r13d, r13d
-2231:
+2217:
 	mov rcx, QWORD PTR [rbx+r13*8]
 	mov r8, r13
 	add r8, r8
@@ -14064,7 +14012,7 @@ vg_rsa_recover_primes_det:
 	mov r9, r15
 	xor ebp, ebp
 	xor r14d, r14d
-2232:
+2218:
 	mov rax, QWORD PTR [r9+r14*8]
 	mul rcx
 	add rax, QWORD PTR [r8+r14*8]
@@ -14075,7 +14023,7 @@ vg_rsa_recover_primes_det:
 	mov rbp, rdx
 	add r14, 1
 	cmp r14, r12
-	jne 2232b
+	jne 2218b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rax, rbp
 	mov QWORD PTR [r8+r12*8], rax
@@ -14084,7 +14032,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r12*8+8], rax
 	add r13, 1
 	cmp r13, r11
-	jne 2231b
+	jne 2217b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, rdi
@@ -14158,11 +14106,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2233:
+2219:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2233b
+	jne 2219b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -14180,7 +14128,7 @@ vg_rsa_recover_primes_det:
 	shl rax, cl
 	mov QWORD PTR [rsi], rax
 	mov r14d, 1
-2234:
+2220:
 	mov rax, QWORD PTR [r8+r14*8]
 	shl rax, cl
 	mov rdx, QWORD PTR [r8+r14*8-8]
@@ -14192,7 +14140,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2234b
+	jne 2220b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -14204,11 +14152,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2235:
+2221:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2235b
+	jne 2221b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -14232,7 +14180,7 @@ vg_rsa_recover_primes_det:
 	shl rax, cl
 	mov QWORD PTR [rsi], rax
 	mov r14d, 1
-2236:
+2222:
 	mov rax, QWORD PTR [r8+r14*8]
 	shl rax, cl
 	mov rdx, QWORD PTR [r8+r14*8-8]
@@ -14244,7 +14192,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2236b
+	jne 2222b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -14257,11 +14205,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2237:
+2223:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2237b
+	jne 2223b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -14275,11 +14223,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2238:
+2224:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2238b
+	jne 2224b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -14294,11 +14242,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2239:
+2225:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2239b
+	jne 2225b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -14313,11 +14261,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2240:
+2226:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2240b
+	jne 2226b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -14344,12 +14292,12 @@ vg_rsa_recover_primes_det:
 	add rsi, rax
 	sub r12, 1
 	xor r14d, r14d
-2241:
+2227:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2241b
+	jne 2227b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r10, r9
@@ -14374,7 +14322,7 @@ vg_rsa_recover_primes_det:
 	mov rax, -1
 	xor ecx, ecx
 	mov r13d, 64
-2242:
+2228:
 	add rax, rax
 	adc rdx, rdx
 	sbb r11, r11
@@ -14388,7 +14336,7 @@ vg_rsa_recover_primes_det:
 	add rcx, rcx
 	sub rcx, r15
 	sub r13, 1
-	jne 2242b
+	jne 2228b
 	mov QWORD PTR [r8], rcx
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
@@ -14397,7 +14345,7 @@ vg_rsa_recover_primes_det:
 	mov rax, r12
 	add rax, 3
 	mov QWORD PTR [rdi+200], rax
-2243:
+2229:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbp, r9
@@ -14518,7 +14466,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8], rdx
 	sbb rbp, rbp
 	mov r14d, 1
-2244:
+2230:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
 	add rax, r9
@@ -14531,7 +14479,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rdx
 	add r14, 1
 	cmp r14, r12
-	jne 2244b
+	jne 2230b
 	mov rdx, QWORD PTR [rbx+r12*8-8]
 	add rbp, rbp
 	sbb rdx, r9
@@ -14541,7 +14489,7 @@ vg_rsa_recover_primes_det:
 	sbb r11, r11
 	xor ebp, ebp
 	xor r14d, r14d
-2245:
+2231:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r11
 	add rbp, rbp
@@ -14550,19 +14498,19 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2245b
+	jne 2231b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	mov rsi, r8
 	xor r14d, r14d
-2246:
+2232:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2246b
+	jne 2232b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -14578,7 +14526,7 @@ vg_rsa_recover_primes_det:
 	sub rax, 1
 	mov QWORD PTR [rbx+rax*8], rcx
 	mov QWORD PTR [rdi+200], rax
-	jne 2243b
+	jne 2229b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -14589,11 +14537,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2247:
+2233:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2247b
+	jne 2233b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -14613,7 +14561,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rcx, QWORD PTR [rdi+240]
 	xor r14d, r14d
-2248:
+2234:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -14625,7 +14573,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2248b
+	jne 2234b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	xor ebp, ebp
@@ -14648,7 +14596,7 @@ vg_rsa_recover_primes_det:
 	add rsi, rdi
 	add rsi, 256
 	xor r14d, r14d
-2249:
+2235:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -14656,7 +14604,7 @@ vg_rsa_recover_primes_det:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 2249b
+	jne 2235b
 	and rbp, QWORD PTR [rdi+176]
 	mov QWORD PTR [rdi+176], rbp
 	mov r12, QWORD PTR [rdi+48]
@@ -14677,12 +14625,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2250:
+2236:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2250b
+	jne 2236b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -14693,11 +14641,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2251:
+2237:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2251b
+	jne 2237b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -14718,7 +14666,7 @@ vg_rsa_recover_primes_det:
 	add rsi, rdi
 	add rsi, 256
 	xor r14d, r14d
-2252:
+2238:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -14726,7 +14674,7 @@ vg_rsa_recover_primes_det:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 2252b
+	jne 2238b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -14735,11 +14683,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2253:
+2239:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2253b
+	jne 2239b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -14761,7 +14709,7 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2254:
+2240:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r15
 	add rbp, rbp
@@ -14770,13 +14718,13 @@ vg_rsa_recover_primes_det:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 2254b
+	jne 2240b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	shr r12, 1
 	sub r12, 2
 	cmp r12, 65
-	jb 2255f
+	jb 2241f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -14791,12 +14739,12 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 64
 	xor r14d, r14d
-2257:
+2242:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 2257b
+	jne 2242b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
@@ -14810,11 +14758,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2258:
+2243:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2258b
+	jne 2243b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -14831,12 +14779,12 @@ vg_rsa_recover_primes_det:
 	add rbx, 256
 	add rbx, 512
 	xor r14d, r14d
-2259:
+2244:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2259b
+	jne 2244b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -14850,7 +14798,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2260:
+2245:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -14859,7 +14807,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2260b
+	jne 2245b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -14869,11 +14817,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2261:
+2246:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2261b
+	jne 2246b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -14892,12 +14840,12 @@ vg_rsa_recover_primes_det:
 	add rbx, 256
 	add rbx, 512
 	xor r14d, r14d
-2262:
+2247:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2262b
+	jne 2247b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -14913,7 +14861,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2263:
+2248:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -14922,16 +14870,14 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2263b
-	jmp 2256f
-2255:
-2256:
+	jne 2248b
+2241:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	shr r12, 1
 	sub r12, 2
 	cmp r12, 33
-	jb 2264f
+	jb 2249f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -14945,6 +14891,312 @@ vg_rsa_recover_primes_det:
 	add rbx, r12
 	xor ebp, ebp
 	mov r12d, 32
+	xor r14d, r14d
+2250:
+	mov rax, QWORD PTR [rbx+r14*8]
+	or rbp, rax
+	add r14, 1
+	cmp r14, r12
+	jne 2250b
+	cmp rbp, 1
+	sbb rbp, rbp
+	xor rbp, -1
+	mov QWORD PTR [rdi+216], rbp
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+2251:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2251b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	sub r12, 32
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rdi
+	add rbx, 256
+	add rbx, 256
+	xor r14d, r14d
+2252:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2252b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
+2253:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2253b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+2254:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2254b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	sub r12, 32
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rdi
+	add rbx, 256
+	add rbx, 256
+	xor r14d, r14d
+2255:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2255b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
+2256:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2256b
+2249:
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	shr r12, 1
+	sub r12, 2
+	cmp r12, 17
+	jb 2257f
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, rdi
+	add rbx, 256
+	shr r12, 1
+	sub r12, 2
+	sub r12, 16
+	shl r12, 3
+	add rbx, r12
+	xor ebp, ebp
+	mov r12d, 16
+	xor r14d, r14d
+2258:
+	mov rax, QWORD PTR [rbx+r14*8]
+	or rbp, rax
+	add r14, 1
+	cmp r14, r12
+	jne 2258b
+	cmp rbp, 1
+	sbb rbp, rbp
+	xor rbp, -1
+	mov QWORD PTR [rdi+216], rbp
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+2259:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2259b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	sub r12, 16
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rdi
+	add rbx, 256
+	add rbx, 128
+	xor r14d, r14d
+2260:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2260b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
+2261:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2261b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+2262:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2262b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	sub r12, 16
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rdi
+	add rbx, 256
+	add rbx, 128
+	xor r14d, r14d
+2263:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2263b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
+2264:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2264b
+2257:
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	shr r12, 1
+	sub r12, 2
+	cmp r12, 9
+	jb 2265f
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, rdi
+	add rbx, 256
+	shr r12, 1
+	sub r12, 2
+	sub r12, 8
+	shl r12, 3
+	add rbx, r12
+	xor ebp, ebp
+	mov r12d, 8
 	xor r14d, r14d
 2266:
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -14974,7 +15226,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
-	sub r12, 32
+	sub r12, 8
 	mov rsi, r9
 	add rsi, rsi
 	add rsi, rdi
@@ -14984,7 +15236,7 @@ vg_rsa_recover_primes_det:
 	add rbx, r9
 	add rbx, rdi
 	add rbx, 256
-	add rbx, 256
+	add rbx, 64
 	xor r14d, r14d
 2268:
 	mov rax, QWORD PTR [rsi+r14*8]
@@ -15033,7 +15285,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
-	sub r12, 32
+	sub r12, 8
 	mov rsi, r9
 	add rsi, rsi
 	add rsi, rsi
@@ -15045,7 +15297,7 @@ vg_rsa_recover_primes_det:
 	add rbx, r9
 	add rbx, rdi
 	add rbx, 256
-	add rbx, 256
+	add rbx, 64
 	xor r14d, r14d
 2271:
 	mov rax, QWORD PTR [rsi+r14*8]
@@ -15078,325 +15330,13 @@ vg_rsa_recover_primes_det:
 	add r14, 1
 	cmp r14, r12
 	jne 2272b
-	jmp 2265f
-2264:
 2265:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	shr r12, 1
 	sub r12, 2
-	cmp r12, 17
-	jb 2273f
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, rdi
-	add rbx, 256
-	shr r12, 1
-	sub r12, 2
-	sub r12, 16
-	shl r12, 3
-	add rbx, r12
-	xor ebp, ebp
-	mov r12d, 16
-	xor r14d, r14d
-2275:
-	mov rax, QWORD PTR [rbx+r14*8]
-	or rbp, rax
-	add r14, 1
-	cmp r14, r12
-	jne 2275b
-	cmp rbp, 1
-	sbb rbp, rbp
-	xor rbp, -1
-	mov QWORD PTR [rdi+216], rbp
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-2276:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2276b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	sub r12, 16
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rdi
-	add rbx, 256
-	add rbx, 128
-	xor r14d, r14d
-2277:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2277b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-2278:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2278b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-2279:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2279b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	sub r12, 16
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rdi
-	add rbx, 256
-	add rbx, 128
-	xor r14d, r14d
-2280:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2280b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-2281:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2281b
-	jmp 2274f
-2273:
-2274:
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	shr r12, 1
-	sub r12, 2
-	cmp r12, 9
-	jb 2282f
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, rdi
-	add rbx, 256
-	shr r12, 1
-	sub r12, 2
-	sub r12, 8
-	shl r12, 3
-	add rbx, r12
-	xor ebp, ebp
-	mov r12d, 8
-	xor r14d, r14d
-2284:
-	mov rax, QWORD PTR [rbx+r14*8]
-	or rbp, rax
-	add r14, 1
-	cmp r14, r12
-	jne 2284b
-	cmp rbp, 1
-	sbb rbp, rbp
-	xor rbp, -1
-	mov QWORD PTR [rdi+216], rbp
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-2285:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2285b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	sub r12, 8
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rdi
-	add rbx, 256
-	add rbx, 64
-	xor r14d, r14d
-2286:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2286b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-2287:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2287b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-2288:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2288b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	sub r12, 8
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rdi
-	add rbx, 256
-	add rbx, 64
-	xor r14d, r14d
-2289:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2289b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-2290:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2290b
-	jmp 2283f
-2282:
-2283:
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	shr r12, 1
-	sub r12, 2
 	cmp r12, 5
-	jb 2291f
+	jb 2273f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -15411,16 +15351,381 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 4
 	xor r14d, r14d
-2293:
+2274:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 2293b
+	jne 2274b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
 	mov QWORD PTR [rdi+216], rbp
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+2275:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2275b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	sub r12, 4
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rdi
+	add rbx, 256
+	add rbx, 32
+	xor r14d, r14d
+2276:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2276b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
+2277:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2277b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+2278:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2278b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	sub r12, 4
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rdi
+	add rbx, 256
+	add rbx, 32
+	xor r14d, r14d
+2279:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2279b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
+2280:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2280b
+2273:
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	shr r12, 1
+	sub r12, 2
+	cmp r12, 3
+	jb 2281f
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, rdi
+	add rbx, 256
+	shr r12, 1
+	sub r12, 2
+	sub r12, 2
+	shl r12, 3
+	add rbx, r12
+	xor ebp, ebp
+	mov r12d, 2
+	xor r14d, r14d
+2282:
+	mov rax, QWORD PTR [rbx+r14*8]
+	or rbp, rax
+	add r14, 1
+	cmp r14, r12
+	jne 2282b
+	cmp rbp, 1
+	sbb rbp, rbp
+	xor rbp, -1
+	mov QWORD PTR [rdi+216], rbp
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+2283:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2283b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	sub r12, 2
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rdi
+	add rbx, 256
+	add rbx, 16
+	xor r14d, r14d
+2284:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2284b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
+2285:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2285b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+2286:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2286b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	sub r12, 2
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rdi
+	add rbx, 256
+	add rbx, 16
+	xor r14d, r14d
+2287:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2287b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
+2288:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2288b
+2281:
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	shr r12, 1
+	sub r12, 2
+	cmp r12, 2
+	jb 2289f
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, rdi
+	add rbx, 256
+	shr r12, 1
+	sub r12, 2
+	sub r12, 1
+	shl r12, 3
+	add rbx, r12
+	xor ebp, ebp
+	mov r12d, 1
+	xor r14d, r14d
+2290:
+	mov rax, QWORD PTR [rbx+r14*8]
+	or rbp, rax
+	add r14, 1
+	cmp r14, r12
+	jne 2290b
+	cmp rbp, 1
+	sbb rbp, rbp
+	xor rbp, -1
+	mov QWORD PTR [rdi+216], rbp
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, r9
+	add r8, rdi
+	add r8, 256
+	xor eax, eax
+	xor r14d, r14d
+2291:
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2291b
+	mov QWORD PTR [r8+r12*8], rax
+	mov QWORD PTR [r8+r12*8+8], rax
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	sub r12, 1
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, rdi
+	add rsi, 256
+	mov rbx, r9
+	add rbx, rbx
+	add rbx, r9
+	add rbx, rdi
+	add rbx, 256
+	add rbx, 8
+	xor r14d, r14d
+2292:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2292b
+	mov r12, QWORD PTR [rdi+48]
+	mov r9, QWORD PTR [rdi+224]
+	mov r8, r9
+	add r8, r8
+	add r8, rdi
+	add r8, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
+	mov rbp, QWORD PTR [rdi+216]
+	xor r14d, r14d
+2293:
+	mov rax, QWORD PTR [r8+r14*8]
+	mov rdx, QWORD PTR [rsi+r14*8]
+	xor rax, rdx
+	and rax, rbp
+	xor rax, rdx
+	mov QWORD PTR [r8+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 2293b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -15439,9 +15744,11 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
-	sub r12, 4
+	sub r12, 1
 	mov rsi, r9
 	add rsi, rsi
+	add rsi, rsi
+	add rsi, r9
 	add rsi, rdi
 	add rsi, 256
 	mov rbx, r9
@@ -15449,7 +15756,7 @@ vg_rsa_recover_primes_det:
 	add rbx, r9
 	add rbx, rdi
 	add rbx, 256
-	add rbx, 32
+	add rbx, 8
 	xor r14d, r14d
 2295:
 	mov rax, QWORD PTR [rsi+r14*8]
@@ -15461,6 +15768,8 @@ vg_rsa_recover_primes_det:
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
 	add r8, r8
+	add r8, r8
+	add r8, r9
 	add r8, rdi
 	add r8, 256
 	mov rsi, r9
@@ -15480,382 +15789,7 @@ vg_rsa_recover_primes_det:
 	add r14, 1
 	cmp r14, r12
 	jne 2296b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-2297:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2297b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	sub r12, 4
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rdi
-	add rbx, 256
-	add rbx, 32
-	xor r14d, r14d
-2298:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2298b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-2299:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2299b
-	jmp 2292f
-2291:
-2292:
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	shr r12, 1
-	sub r12, 2
-	cmp r12, 3
-	jb 2300f
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, rdi
-	add rbx, 256
-	shr r12, 1
-	sub r12, 2
-	sub r12, 2
-	shl r12, 3
-	add rbx, r12
-	xor ebp, ebp
-	mov r12d, 2
-	xor r14d, r14d
-2302:
-	mov rax, QWORD PTR [rbx+r14*8]
-	or rbp, rax
-	add r14, 1
-	cmp r14, r12
-	jne 2302b
-	cmp rbp, 1
-	sbb rbp, rbp
-	xor rbp, -1
-	mov QWORD PTR [rdi+216], rbp
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-2303:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2303b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	sub r12, 2
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rdi
-	add rbx, 256
-	add rbx, 16
-	xor r14d, r14d
-2304:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2304b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-2305:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2305b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-2306:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2306b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	sub r12, 2
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rdi
-	add rbx, 256
-	add rbx, 16
-	xor r14d, r14d
-2307:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2307b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-2308:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2308b
-	jmp 2301f
-2300:
-2301:
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	shr r12, 1
-	sub r12, 2
-	cmp r12, 2
-	jb 2309f
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, rdi
-	add rbx, 256
-	shr r12, 1
-	sub r12, 2
-	sub r12, 1
-	shl r12, 3
-	add rbx, r12
-	xor ebp, ebp
-	mov r12d, 1
-	xor r14d, r14d
-2311:
-	mov rax, QWORD PTR [rbx+r14*8]
-	or rbp, rax
-	add r14, 1
-	cmp r14, r12
-	jne 2311b
-	cmp rbp, 1
-	sbb rbp, rbp
-	xor rbp, -1
-	mov QWORD PTR [rdi+216], rbp
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-2312:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2312b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	sub r12, 1
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, rdi
-	add rsi, 256
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rdi
-	add rbx, 256
-	add rbx, 8
-	xor r14d, r14d
-2313:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2313b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-2314:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2314b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	xor eax, eax
-	xor r14d, r14d
-2315:
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2315b
-	mov QWORD PTR [r8+r12*8], rax
-	mov QWORD PTR [r8+r12*8+8], rax
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	sub r12, 1
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	mov rbx, r9
-	add rbx, rbx
-	add rbx, r9
-	add rbx, rdi
-	add rbx, 256
-	add rbx, 8
-	xor r14d, r14d
-2316:
-	mov rax, QWORD PTR [rsi+r14*8]
-	mov QWORD PTR [rbx+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2316b
-	mov r12, QWORD PTR [rdi+48]
-	mov r9, QWORD PTR [rdi+224]
-	mov r8, r9
-	add r8, r8
-	add r8, r8
-	add r8, r9
-	add r8, rdi
-	add r8, 256
-	mov rsi, r9
-	add rsi, rsi
-	add rsi, r9
-	add rsi, rdi
-	add rsi, 256
-	mov rbp, QWORD PTR [rdi+216]
-	xor r14d, r14d
-2317:
-	mov rax, QWORD PTR [r8+r14*8]
-	mov rdx, QWORD PTR [rsi+r14*8]
-	xor rax, rdx
-	and rax, rbp
-	xor rax, rdx
-	mov QWORD PTR [r8+r14*8], rax
-	add r14, 1
-	cmp r14, r12
-	jne 2317b
-	jmp 2310f
-2309:
-2310:
+2289:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -15931,11 +15865,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2318:
+2297:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2318b
+	jne 2297b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -15955,7 +15889,7 @@ vg_rsa_recover_primes_det:
 	shl rax, cl
 	mov QWORD PTR [rsi], rax
 	mov r14d, 1
-2319:
+2298:
 	mov rax, QWORD PTR [r8+r14*8]
 	shl rax, cl
 	mov rdx, QWORD PTR [r8+r14*8-8]
@@ -15967,7 +15901,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2319b
+	jne 2298b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -15979,11 +15913,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2320:
+2299:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2320b
+	jne 2299b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -16006,7 +15940,7 @@ vg_rsa_recover_primes_det:
 	shl rax, cl
 	mov QWORD PTR [rsi], rax
 	mov r14d, 1
-2321:
+2300:
 	mov rax, QWORD PTR [r8+r14*8]
 	shl rax, cl
 	mov rdx, QWORD PTR [r8+r14*8-8]
@@ -16018,7 +15952,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2321b
+	jne 2300b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r10, r9
@@ -16045,11 +15979,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2322:
+2301:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2322b
+	jne 2301b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -16063,11 +15997,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2323:
+2302:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2323b
+	jne 2302b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -16082,11 +16016,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2324:
+2303:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2324b
+	jne 2303b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -16101,11 +16035,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2325:
+2304:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2325b
+	jne 2304b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -16132,12 +16066,12 @@ vg_rsa_recover_primes_det:
 	add rsi, rax
 	sub r12, 1
 	xor r14d, r14d
-2326:
+2305:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2326b
+	jne 2305b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r10, r9
@@ -16162,7 +16096,7 @@ vg_rsa_recover_primes_det:
 	mov rax, -1
 	xor ecx, ecx
 	mov r13d, 64
-2327:
+2306:
 	add rax, rax
 	adc rdx, rdx
 	sbb r11, r11
@@ -16176,7 +16110,7 @@ vg_rsa_recover_primes_det:
 	add rcx, rcx
 	sub rcx, r15
 	sub r13, 1
-	jne 2327b
+	jne 2306b
 	mov QWORD PTR [r8], rcx
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
@@ -16185,7 +16119,7 @@ vg_rsa_recover_primes_det:
 	mov rax, r12
 	add rax, 1
 	mov QWORD PTR [rdi+200], rax
-2328:
+2307:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbp, r9
@@ -16306,7 +16240,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8], rdx
 	sbb rbp, rbp
 	mov r14d, 1
-2329:
+2308:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
 	add rax, r9
@@ -16319,7 +16253,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rdx
 	add r14, 1
 	cmp r14, r12
-	jne 2329b
+	jne 2308b
 	mov rdx, QWORD PTR [rbx+r12*8-8]
 	add rbp, rbp
 	sbb rdx, r9
@@ -16329,7 +16263,7 @@ vg_rsa_recover_primes_det:
 	sbb r11, r11
 	xor ebp, ebp
 	xor r14d, r14d
-2330:
+2309:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r11
 	add rbp, rbp
@@ -16338,19 +16272,19 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2330b
+	jne 2309b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	mov rsi, r8
 	xor r14d, r14d
-2331:
+2310:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2331b
+	jne 2310b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -16366,7 +16300,7 @@ vg_rsa_recover_primes_det:
 	sub rax, 1
 	mov QWORD PTR [rbx+rax*8], rcx
 	mov QWORD PTR [rdi+200], rax
-	jne 2328b
+	jne 2307b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -16376,11 +16310,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2332:
+2311:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2332b
+	jne 2311b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -16399,13 +16333,13 @@ vg_rsa_recover_primes_det:
 	add r10, 256
 	xor ebp, ebp
 	xor r14d, r14d
-2333:
+2312:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 2333b
+	jne 2312b
 	cmp rbp, 1
 	sbb rbp, rbp
 	and rbp, QWORD PTR [rdi+176]
@@ -16419,11 +16353,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2334:
+2313:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2334b
+	jne 2313b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -16447,7 +16381,7 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2335:
+2314:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r15
 	add rbp, rbp
@@ -16456,7 +16390,7 @@ vg_rsa_recover_primes_det:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 2335b
+	jne 2314b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rsi, r9
@@ -16471,12 +16405,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2336:
+2315:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2336b
+	jne 2315b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rsi, r9
@@ -16492,12 +16426,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2337:
+2316:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2337b
+	jne 2316b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -16509,11 +16443,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2338:
+2317:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2338b
+	jne 2317b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -16528,11 +16462,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2339:
+2318:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2339b
+	jne 2318b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -16563,7 +16497,7 @@ vg_rsa_recover_primes_det:
 	xor r13d, r13d
 	shr r12, 1
 	sub r12, 1
-2340:
+2319:
 	mov rcx, QWORD PTR [rbx+r13*8]
 	mov r8, r13
 	add r8, r8
@@ -16573,7 +16507,7 @@ vg_rsa_recover_primes_det:
 	mov r9, r15
 	xor ebp, ebp
 	xor r14d, r14d
-2341:
+2320:
 	mov rax, QWORD PTR [r9+r14*8]
 	mul rcx
 	add rax, QWORD PTR [r8+r14*8]
@@ -16584,7 +16518,7 @@ vg_rsa_recover_primes_det:
 	mov rbp, rdx
 	add r14, 1
 	cmp r14, r12
-	jne 2341b
+	jne 2320b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rax, rbp
 	mov QWORD PTR [r8+r12*8], rax
@@ -16593,14 +16527,14 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r12*8+8], rax
 	add r13, 1
 	cmp r13, r11
-	jne 2340b
+	jne 2319b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, rdi
 	add rbx, 256
 	xor ebp, ebp
 	xor r14d, r14d
-2342:
+2321:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, rax
@@ -16608,14 +16542,14 @@ vg_rsa_recover_primes_det:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 2342b
+	jne 2321b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, rdi
 	add rbx, 256
 	xor ebp, ebp
 	xor r14d, r14d
-2343:
+2322:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, rax
@@ -16623,7 +16557,7 @@ vg_rsa_recover_primes_det:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 2343b
+	jne 2322b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	xor ebp, ebp
@@ -16644,7 +16578,7 @@ vg_rsa_recover_primes_det:
 	add rsi, rdi
 	add rsi, 256
 	xor r14d, r14d
-2344:
+2323:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -16652,7 +16586,7 @@ vg_rsa_recover_primes_det:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 2344b
+	jne 2323b
 	cmp rbp, 1
 	sbb rbp, rbp
 	and rbp, QWORD PTR [rdi+176]
@@ -16679,7 +16613,7 @@ vg_rsa_recover_primes_det:
 	add rsi, rdi
 	add rsi, 256
 	xor r14d, r14d
-2345:
+2324:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -16687,7 +16621,7 @@ vg_rsa_recover_primes_det:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 2345b
+	jne 2324b
 	cmp rbp, 1
 	sbb rbp, rbp
 	and rbp, QWORD PTR [rdi+176]
@@ -16709,12 +16643,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2346:
+2325:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2346b
+	jne 2325b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -16740,12 +16674,12 @@ vg_rsa_recover_primes_det:
 	add rbx, 256
 	xor ebp, ebp
 	xor r14d, r14d
-2347:
+2326:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 2347b
+	jne 2326b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -16767,7 +16701,7 @@ vg_rsa_recover_primes_det:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 133
-	jb 2348f
+	jb 2327f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -16784,12 +16718,12 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 128
 	xor r14d, r14d
-2350:
+2328:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 2350b
+	jne 2328b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
@@ -16804,11 +16738,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2351:
+2329:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2351b
+	jne 2329b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -16829,12 +16763,12 @@ vg_rsa_recover_primes_det:
 	add rbx, 256
 	add rbx, 1024
 	xor r14d, r14d
-2352:
+2330:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2352b
+	jne 2330b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -16852,7 +16786,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2353:
+2331:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -16861,19 +16795,17 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2353b
+	jne 2331b
 	mov rax, QWORD PTR [rdi+216]
 	xor rax, -1
 	and rax, 128
 	add rax, QWORD PTR [rdi+248]
 	mov QWORD PTR [rdi+248], rax
-	jmp 2349f
-2348:
-2349:
+2327:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 69
-	jb 2354f
+	jb 2332f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -16890,12 +16822,12 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 64
 	xor r14d, r14d
-2356:
+2333:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 2356b
+	jne 2333b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
@@ -16910,11 +16842,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2357:
+2334:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2357b
+	jne 2334b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -16935,12 +16867,12 @@ vg_rsa_recover_primes_det:
 	add rbx, 256
 	add rbx, 512
 	xor r14d, r14d
-2358:
+2335:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2358b
+	jne 2335b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -16958,7 +16890,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2359:
+2336:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -16967,19 +16899,17 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2359b
+	jne 2336b
 	mov rax, QWORD PTR [rdi+216]
 	xor rax, -1
 	and rax, 64
 	add rax, QWORD PTR [rdi+248]
 	mov QWORD PTR [rdi+248], rax
-	jmp 2355f
-2354:
-2355:
+2332:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 37
-	jb 2360f
+	jb 2337f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -16996,12 +16926,12 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 32
 	xor r14d, r14d
-2362:
+2338:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 2362b
+	jne 2338b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
@@ -17016,11 +16946,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2363:
+2339:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2363b
+	jne 2339b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -17041,12 +16971,12 @@ vg_rsa_recover_primes_det:
 	add rbx, 256
 	add rbx, 256
 	xor r14d, r14d
-2364:
+2340:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2364b
+	jne 2340b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -17064,7 +16994,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2365:
+2341:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -17073,19 +17003,17 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2365b
+	jne 2341b
 	mov rax, QWORD PTR [rdi+216]
 	xor rax, -1
 	and rax, 32
 	add rax, QWORD PTR [rdi+248]
 	mov QWORD PTR [rdi+248], rax
-	jmp 2361f
-2360:
-2361:
+2337:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 21
-	jb 2366f
+	jb 2342f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -17102,12 +17030,12 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 16
 	xor r14d, r14d
-2368:
+2343:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 2368b
+	jne 2343b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
@@ -17122,11 +17050,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2369:
+2344:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2369b
+	jne 2344b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -17147,12 +17075,12 @@ vg_rsa_recover_primes_det:
 	add rbx, 256
 	add rbx, 128
 	xor r14d, r14d
-2370:
+2345:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2370b
+	jne 2345b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -17170,7 +17098,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2371:
+2346:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -17179,19 +17107,17 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2371b
+	jne 2346b
 	mov rax, QWORD PTR [rdi+216]
 	xor rax, -1
 	and rax, 16
 	add rax, QWORD PTR [rdi+248]
 	mov QWORD PTR [rdi+248], rax
-	jmp 2367f
-2366:
-2367:
+2342:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 13
-	jb 2372f
+	jb 2347f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -17208,12 +17134,12 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 8
 	xor r14d, r14d
-2374:
+2348:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 2374b
+	jne 2348b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
@@ -17228,11 +17154,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2375:
+2349:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2375b
+	jne 2349b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -17253,12 +17179,12 @@ vg_rsa_recover_primes_det:
 	add rbx, 256
 	add rbx, 64
 	xor r14d, r14d
-2376:
+2350:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2376b
+	jne 2350b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -17276,7 +17202,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2377:
+2351:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -17285,19 +17211,17 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2377b
+	jne 2351b
 	mov rax, QWORD PTR [rdi+216]
 	xor rax, -1
 	and rax, 8
 	add rax, QWORD PTR [rdi+248]
 	mov QWORD PTR [rdi+248], rax
-	jmp 2373f
-2372:
-2373:
+2347:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 9
-	jb 2378f
+	jb 2352f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -17314,12 +17238,12 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 4
 	xor r14d, r14d
-2380:
+2353:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 2380b
+	jne 2353b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
@@ -17334,11 +17258,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2381:
+2354:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2381b
+	jne 2354b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -17359,12 +17283,12 @@ vg_rsa_recover_primes_det:
 	add rbx, 256
 	add rbx, 32
 	xor r14d, r14d
-2382:
+2355:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2382b
+	jne 2355b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -17382,7 +17306,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2383:
+2356:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -17391,19 +17315,17 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2383b
+	jne 2356b
 	mov rax, QWORD PTR [rdi+216]
 	xor rax, -1
 	and rax, 4
 	add rax, QWORD PTR [rdi+248]
 	mov QWORD PTR [rdi+248], rax
-	jmp 2379f
-2378:
-2379:
+2352:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 7
-	jb 2384f
+	jb 2357f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -17420,12 +17342,12 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 2
 	xor r14d, r14d
-2386:
+2358:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 2386b
+	jne 2358b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
@@ -17440,11 +17362,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2387:
+2359:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2387b
+	jne 2359b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -17465,12 +17387,12 @@ vg_rsa_recover_primes_det:
 	add rbx, 256
 	add rbx, 16
 	xor r14d, r14d
-2388:
+2360:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2388b
+	jne 2360b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -17488,7 +17410,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2389:
+2361:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -17497,19 +17419,17 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2389b
+	jne 2361b
 	mov rax, QWORD PTR [rdi+216]
 	xor rax, -1
 	and rax, 2
 	add rax, QWORD PTR [rdi+248]
 	mov QWORD PTR [rdi+248], rax
-	jmp 2385f
-2384:
-2385:
+2357:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 6
-	jb 2390f
+	jb 2362f
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -17526,12 +17446,12 @@ vg_rsa_recover_primes_det:
 	xor ebp, ebp
 	mov r12d, 1
 	xor r14d, r14d
-2392:
+2363:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 2392b
+	jne 2363b
 	cmp rbp, 1
 	sbb rbp, rbp
 	xor rbp, -1
@@ -17546,11 +17466,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2393:
+2364:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2393b
+	jne 2364b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -17571,12 +17491,12 @@ vg_rsa_recover_primes_det:
 	add rbx, 256
 	add rbx, 8
 	xor r14d, r14d
-2394:
+2365:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2394b
+	jne 2365b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -17594,7 +17514,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2395:
+2366:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -17603,15 +17523,13 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2395b
+	jne 2366b
 	mov rax, QWORD PTR [rdi+216]
 	xor rax, -1
 	and rax, 1
 	add rax, QWORD PTR [rdi+248]
 	mov QWORD PTR [rdi+248], rax
-	jmp 2391f
-2390:
-2391:
+2362:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -17699,7 +17617,7 @@ vg_rsa_recover_primes_det:
 	shl rax, cl
 	mov QWORD PTR [rsi], rax
 	mov r14d, 1
-2396:
+2367:
 	mov rax, QWORD PTR [r8+r14*8]
 	shl rax, cl
 	mov rdx, QWORD PTR [r8+r14*8-8]
@@ -17711,7 +17629,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2396b
+	jne 2367b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rsi, r9
@@ -17728,12 +17646,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2397:
+2368:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2397b
+	jne 2368b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -17743,11 +17661,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2398:
+2369:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2398b
+	jne 2369b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -17757,11 +17675,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2399:
+2370:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2399b
+	jne 2370b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -17774,11 +17692,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2400:
+2371:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2400b
+	jne 2371b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -17796,7 +17714,7 @@ vg_rsa_recover_primes_det:
 	xor r11d, r11d
 	xor r13d, r13d
 	mov ecx, 64
-2401:
+2372:
 	shld r11, r13, 2
 	shld r13, r8, 2
 	shld r8, r9, 2
@@ -17817,7 +17735,7 @@ vg_rsa_recover_primes_det:
 	add r10, 1
 	add r10, rbx
 	sub rcx, 1
-	jne 2401b
+	jne 2372b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -17861,7 +17779,7 @@ vg_rsa_recover_primes_det:
 	mov rax, -1
 	xor ecx, ecx
 	mov r13d, 64
-2402:
+2373:
 	add rax, rax
 	adc rdx, rdx
 	sbb r11, r11
@@ -17875,7 +17793,7 @@ vg_rsa_recover_primes_det:
 	add rcx, rcx
 	sub rcx, r15
 	sub r13, 1
-	jne 2402b
+	jne 2373b
 	mov QWORD PTR [r8], rcx
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
@@ -17883,7 +17801,7 @@ vg_rsa_recover_primes_det:
 	sub r12, 2
 	sub r12, 1
 	mov QWORD PTR [rdi+200], r12
-2403:
+2374:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rsi, r9
@@ -18043,7 +17961,7 @@ vg_rsa_recover_primes_det:
 	xor r9d, r9d
 	xor ebp, ebp
 	xor r14d, r14d
-2404:
+2375:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
 	add rax, r9
@@ -18056,7 +17974,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rbx+r14*8], rdx
 	add r14, 1
 	cmp r14, r12
-	jne 2404b
+	jne 2375b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -18120,7 +18038,7 @@ vg_rsa_recover_primes_det:
 	sbb r15, r15
 	xor ebp, ebp
 	xor r14d, r14d
-2405:
+2376:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r15
 	add rbp, rbp
@@ -18129,7 +18047,7 @@ vg_rsa_recover_primes_det:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 2405b
+	jne 2376b
 	mov r11, r15
 	and r11, 2
 	mov rax, QWORD PTR [r10]
@@ -18168,7 +18086,7 @@ vg_rsa_recover_primes_det:
 	sbb r15, r15
 	xor ebp, ebp
 	xor r14d, r14d
-2406:
+2377:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r15
 	add rbp, rbp
@@ -18177,7 +18095,7 @@ vg_rsa_recover_primes_det:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 2406b
+	jne 2377b
 	mov r11, r15
 	and r11, 2
 	mov rax, QWORD PTR [r10]
@@ -18216,7 +18134,7 @@ vg_rsa_recover_primes_det:
 	sbb r15, r15
 	xor ebp, ebp
 	xor r14d, r14d
-2407:
+2378:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r15
 	add rbp, rbp
@@ -18225,7 +18143,7 @@ vg_rsa_recover_primes_det:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 2407b
+	jne 2378b
 	mov r11, r15
 	and r11, 2
 	mov rax, QWORD PTR [r10]
@@ -18268,7 +18186,7 @@ vg_rsa_recover_primes_det:
 	mov rax, QWORD PTR [rdi+200]
 	sub rax, 1
 	mov QWORD PTR [rdi+200], rax
-	jne 2403b
+	jne 2374b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -18280,12 +18198,12 @@ vg_rsa_recover_primes_det:
 	add rbx, 256
 	xor ebp, ebp
 	xor r14d, r14d
-2408:
+2379:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rbp, rax
 	add r14, 1
 	cmp r14, r12
-	jne 2408b
+	jne 2379b
 	cmp rbp, 1
 	sbb rbp, rbp
 	and rbp, QWORD PTR [rdi+176]
@@ -18298,11 +18216,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2409:
+2380:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2409b
+	jne 2380b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -18317,7 +18235,7 @@ vg_rsa_recover_primes_det:
 	add rsi, rdi
 	add rsi, 256
 	xor r14d, r14d
-2410:
+2381:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, 1
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -18327,7 +18245,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2410b
+	jne 2381b
 	mov rax, QWORD PTR [rdi+248]
 	mov rdx, rax
 	shr rax, 1
@@ -18341,7 +18259,7 @@ vg_rsa_recover_primes_det:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 68
-	jb 2411f
+	jb 2382f
 	mov rax, QWORD PTR [rdi+248]
 	and rax, 64
 	cmp rax, 1
@@ -18357,11 +18275,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2413:
+2383:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2413b
+	jne 2383b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -18379,12 +18297,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2414:
+2384:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2414b
+	jne 2384b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -18399,7 +18317,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2415:
+2385:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -18408,14 +18326,12 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2415b
-	jmp 2412f
-2411:
-2412:
+	jne 2385b
+2382:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 36
-	jb 2416f
+	jb 2386f
 	mov rax, QWORD PTR [rdi+248]
 	and rax, 32
 	cmp rax, 1
@@ -18431,11 +18347,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2418:
+2387:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2418b
+	jne 2387b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -18453,12 +18369,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2419:
+2388:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2419b
+	jne 2388b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -18473,7 +18389,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2420:
+2389:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -18482,14 +18398,12 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2420b
-	jmp 2417f
-2416:
-2417:
+	jne 2389b
+2386:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 20
-	jb 2421f
+	jb 2390f
 	mov rax, QWORD PTR [rdi+248]
 	and rax, 16
 	cmp rax, 1
@@ -18505,11 +18419,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2423:
+2391:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2423b
+	jne 2391b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -18527,12 +18441,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2424:
+2392:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2424b
+	jne 2392b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -18547,7 +18461,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2425:
+2393:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -18556,14 +18470,12 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2425b
-	jmp 2422f
-2421:
-2422:
+	jne 2393b
+2390:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 12
-	jb 2426f
+	jb 2394f
 	mov rax, QWORD PTR [rdi+248]
 	and rax, 8
 	cmp rax, 1
@@ -18579,11 +18491,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2428:
+2395:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2428b
+	jne 2395b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -18601,12 +18513,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2429:
+2396:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2429b
+	jne 2396b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -18621,7 +18533,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2430:
+2397:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -18630,14 +18542,12 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2430b
-	jmp 2427f
-2426:
-2427:
+	jne 2397b
+2394:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 8
-	jb 2431f
+	jb 2398f
 	mov rax, QWORD PTR [rdi+248]
 	and rax, 4
 	cmp rax, 1
@@ -18653,11 +18563,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2433:
+2399:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2433b
+	jne 2399b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -18675,12 +18585,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2434:
+2400:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2434b
+	jne 2400b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -18695,7 +18605,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2435:
+2401:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -18704,14 +18614,12 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2435b
-	jmp 2432f
-2431:
-2432:
+	jne 2401b
+2398:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 6
-	jb 2436f
+	jb 2402f
 	mov rax, QWORD PTR [rdi+248]
 	and rax, 2
 	cmp rax, 1
@@ -18727,11 +18635,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2438:
+2403:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2438b
+	jne 2403b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -18749,12 +18657,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2439:
+2404:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2439b
+	jne 2404b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -18769,7 +18677,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2440:
+2405:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -18778,14 +18686,12 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2440b
-	jmp 2437f
-2436:
-2437:
+	jne 2405b
+2402:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	cmp r12, 5
-	jb 2441f
+	jb 2406f
 	mov rax, QWORD PTR [rdi+248]
 	and rax, 1
 	cmp rax, 1
@@ -18801,11 +18707,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2443:
+2407:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2443b
+	jne 2407b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -18823,12 +18729,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2444:
+2408:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2444b
+	jne 2408b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -18843,7 +18749,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rbp, QWORD PTR [rdi+216]
 	xor r14d, r14d
-2445:
+2409:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -18852,10 +18758,8 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2445b
-	jmp 2442f
-2441:
-2442:
+	jne 2409b
+2406:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -18870,7 +18774,7 @@ vg_rsa_recover_primes_det:
 	add rsi, 256
 	mov rcx, QWORD PTR [rdi+240]
 	xor r14d, r14d
-2446:
+2410:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, cl
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -18882,7 +18786,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2446b
+	jne 2410b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rsi, r9
@@ -18896,12 +18800,12 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2447:
+2411:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2447b
+	jne 2411b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -18958,11 +18862,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2448:
+2412:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2448b
+	jne 2412b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -18988,7 +18892,7 @@ vg_rsa_recover_primes_det:
 	add rbx, rdi
 	add rbx, 256
 	xor r14d, r14d
-2449:
+2413:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r15
 	add rbp, rbp
@@ -18997,7 +18901,7 @@ vg_rsa_recover_primes_det:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 2449b
+	jne 2413b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -19015,7 +18919,7 @@ vg_rsa_recover_primes_det:
 	add rsi, rdi
 	add rsi, 256
 	xor r14d, r14d
-2450:
+2414:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, 1
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -19025,7 +18929,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2450b
+	jne 2414b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -19038,11 +18942,11 @@ vg_rsa_recover_primes_det:
 	add r8, 256
 	xor eax, eax
 	xor r14d, r14d
-2451:
+2415:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2451b
+	jne 2415b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -19068,7 +18972,7 @@ vg_rsa_recover_primes_det:
 	add rsi, rdi
 	add rsi, 256
 	xor r14d, r14d
-2452:
+2416:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -19076,7 +18980,7 @@ vg_rsa_recover_primes_det:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 2452b
+	jne 2416b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r8, r9
@@ -19096,7 +19000,7 @@ vg_rsa_recover_primes_det:
 	add rsi, rdi
 	add rsi, 256
 	xor r14d, r14d
-2453:
+2417:
 	mov rax, QWORD PTR [r8+r14*8]
 	shr rax, 1
 	mov rdx, QWORD PTR [r8+r14*8+8]
@@ -19106,7 +19010,7 @@ vg_rsa_recover_primes_det:
 	mov QWORD PTR [rsi+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 2453b
+	jne 2417b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -19122,23 +19026,23 @@ vg_rsa_recover_primes_det:
 	xor edx, edx
 	mov r14, rsi
 	add r14, rcx
-2454:
+2418:
 	mov rbp, rdx
 	and rbp, 7
-	je 2455f
-	jmp 2456f
-2455:
+	je 2419f
+	jmp 2420f
+2419:
 	mov rbp, rdx
 	shr rbp, 3
 	mov rax, QWORD PTR [rbx+rbp*8]
 	and rax, r15
-2456:
+2420:
 	sub r14, 1
 	mov BYTE PTR [r14], al
 	shr rax, 8
 	add rdx, 1
 	cmp rdx, rcx
-	jne 2454b
+	jne 2418b
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -19155,23 +19059,23 @@ vg_rsa_recover_primes_det:
 	xor edx, edx
 	mov r14, rsi
 	add r14, rcx
-2457:
+2421:
 	mov rbp, rdx
 	and rbp, 7
-	je 2458f
-	jmp 2459f
-2458:
+	je 2422f
+	jmp 2423f
+2422:
 	mov rbp, rdx
 	shr rbp, 3
 	mov rax, QWORD PTR [rbx+rbp*8]
 	and rax, r15
-2459:
+2423:
 	sub r14, 1
 	mov BYTE PTR [r14], al
 	shr rax, 8
 	add rdx, 1
 	cmp rdx, rcx
-	jne 2457b
+	jne 2421b
 	mov rax, QWORD PTR [rdi+176]
 	and rax, 1
 	mov rbx, QWORD PTR [rdi]
@@ -19185,19 +19089,19 @@ vg_rsa_recover_primes_det:
 	mov rsi, QWORD PTR [rdi+128]
 	mov rcx, QWORD PTR [rdi+144]
 	xor eax, eax
-2460:
+2424:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
-	jne 2460b
+	jne 2424b
 	mov rsi, QWORD PTR [rdi+168]
 	mov rcx, QWORD PTR [rdi+144]
 	xor eax, eax
-2461:
+2425:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
-	jne 2461b
+	jne 2425b
 	xor eax, eax
 	mov rbx, QWORD PTR [rdi]
 	mov rbp, QWORD PTR [rdi+8]

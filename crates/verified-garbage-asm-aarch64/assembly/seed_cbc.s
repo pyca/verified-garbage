@@ -28,9 +28,7 @@ vg_seed_cbc_encrypt_chained:
 	ldr x7, [x1, #8]
 	eor x6, x6, x7
 	str x6, [x2, #8]
-	b 21f
 20:
-21:
 	add x23, x2, #0
 	add x24, x3, #0
 	ldr x6, [x0, #0]
@@ -65,8 +63,8 @@ vg_seed_cbc_encrypt_chained:
 	str x6, [x5, #1344]
 	ldr x6, [x0, #120]
 	str x6, [x5, #1352]
-	cbz x24, 22f
-24:
+	cbz x24, 21f
+22:
 	ldr x6, [x23, #0]
 	str x6, [x5, #976]
 	ldr x6, [x23, #8]
@@ -79,7 +77,7 @@ vg_seed_cbc_encrypt_chained:
 	ldr x6, [x5, #984]
 	str x6, [x23, #8]
 	sub x24, x24, #1
-	cbz x24, 25f
+	cbz x24, 23f
 	ldr x6, [x23, #16]
 	ldr x7, [x5, #976]
 	eor x6, x6, x7
@@ -88,18 +86,14 @@ vg_seed_cbc_encrypt_chained:
 	ldr x7, [x5, #984]
 	eor x6, x6, x7
 	str x6, [x23, #24]
-	b 26f
-25:
-26:
+23:
 	add x23, x23, #16
-	cbnz x24, 24b
+	cbnz x24, 22b
 	ldr x6, [x5, #976]
 	str x6, [x25, #0]
 	ldr x6, [x5, #984]
 	str x6, [x25, #8]
-	b 23f
-22:
-23:
+21:
 	ldr x19, [x5, #1360]
 	ldr x20, [x5, #1368]
 	ldr x21, [x5, #1376]
@@ -253,9 +247,7 @@ vg_seed_cbc_decrypt_chained:
 	str x6, [x1, #0]
 	ldr x6, [x7, #8]
 	str x6, [x1, #8]
-	b 23f
 22:
-23:
 	add x23, x2, #0
 	add x24, x3, #0
 	ldr x6, [x0, #0]
@@ -290,20 +282,20 @@ vg_seed_cbc_decrypt_chained:
 	str x6, [x5, #1344]
 	ldr x6, [x0, #120]
 	str x6, [x5, #1352]
-	cbz x24, 24f
-26:
+	cbz x24, 23f
+24:
 	lsr x13, x24, #4
-	cbnz x13, 27f
+	cbnz x13, 25f
 	add x16, x24, #0
-	b 28f
-27:
+	b 26f
+25:
 	movz x16, #16, lsl #0
-28:
+26:
 	add x14, x5, #0
 	add x14, x14, #976
 	add x15, x23, #0
 	add x17, x16, #0
-29:
+27:
 	ldr x8, [x15, #0]
 	str x8, [x14, #0]
 	ldr x8, [x15, #8]
@@ -311,7 +303,7 @@ vg_seed_cbc_decrypt_chained:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 29b
+	cbnz x17, 27b
 	dup v28.2d, x30
 	dup v27.2d, x5
 	dup v29.2d, x23
@@ -326,17 +318,17 @@ vg_seed_cbc_decrypt_chained:
 	umov x23, v29.d[0]
 	umov x24, v30.d[0]
 	lsr x13, x24, #4
-	cbnz x13, 210f
+	cbnz x13, 28f
 	add x16, x24, #0
-	b 211f
-210:
+	b 29f
+28:
 	movz x16, #16, lsl #0
-211:
+29:
 	add x14, x5, #0
 	add x14, x14, #976
 	add x15, x23, #0
 	add x17, x16, #0
-212:
+210:
 	ldr x8, [x14, #0]
 	ldr x9, [x5, #1440]
 	eor x8, x8, x9
@@ -356,13 +348,11 @@ vg_seed_cbc_decrypt_chained:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 212b
+	cbnz x17, 210b
 	add x23, x15, #0
 	sub x24, x24, x16
-	cbnz x24, 26b
-	b 25f
-24:
-25:
+	cbnz x24, 24b
+23:
 	ldr x19, [x5, #1360]
 	ldr x20, [x5, #1368]
 	ldr x21, [x5, #1376]
@@ -390,7 +380,7 @@ vg_seed_cbc_decrypt_chained:
 	str x6, [x5, #1440]
 	ldr x6, [x1, #8]
 	str x6, [x5, #1448]
-	cbz x3, 213f
+	cbz x3, 211f
 	sub x7, x3, #1
 	lsl x7, x7, #4
 	add x7, x7, x2
@@ -398,9 +388,7 @@ vg_seed_cbc_decrypt_chained:
 	str x6, [x1, #0]
 	ldr x6, [x7, #8]
 	str x6, [x1, #8]
-	b 214f
-213:
-214:
+211:
 	add x23, x2, #0
 	add x24, x3, #0
 	ldr x6, [x0, #0]
@@ -435,20 +423,20 @@ vg_seed_cbc_decrypt_chained:
 	str x6, [x5, #1344]
 	ldr x6, [x0, #120]
 	str x6, [x5, #1352]
-	cbz x24, 215f
-217:
+	cbz x24, 212f
+213:
 	lsr x13, x24, #0
-	cbnz x13, 218f
+	cbnz x13, 214f
 	add x16, x24, #0
-	b 219f
-218:
+	b 215f
+214:
 	movz x16, #1, lsl #0
-219:
+215:
 	add x14, x5, #0
 	add x14, x14, #976
 	add x15, x23, #0
 	add x17, x16, #0
-220:
+216:
 	ldr x8, [x15, #0]
 	str x8, [x14, #0]
 	ldr x8, [x15, #8]
@@ -456,7 +444,7 @@ vg_seed_cbc_decrypt_chained:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 220b
+	cbnz x17, 216b
 	movz x6, #34217, lsl #0
 	movk x6, #54230, lsl #16
 	movk x6, #7508, lsl #32
@@ -2208,17 +2196,17 @@ vg_seed_cbc_decrypt_chained:
 	rev w1, w1
 	str w1, [x5, #988]
 	lsr x13, x24, #0
-	cbnz x13, 221f
+	cbnz x13, 217f
 	add x16, x24, #0
-	b 222f
-221:
+	b 218f
+217:
 	movz x16, #1, lsl #0
-222:
+218:
 	add x14, x5, #0
 	add x14, x14, #976
 	add x15, x23, #0
 	add x17, x16, #0
-223:
+219:
 	ldr x8, [x14, #0]
 	ldr x9, [x5, #1440]
 	eor x8, x8, x9
@@ -2238,13 +2226,11 @@ vg_seed_cbc_decrypt_chained:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 223b
+	cbnz x17, 219b
 	add x23, x15, #0
 	sub x24, x24, x16
-	cbnz x24, 217b
-	b 216f
-215:
-216:
+	cbnz x24, 213b
+212:
 	ldr x19, [x5, #1360]
 	ldr x20, [x5, #1368]
 	ldr x21, [x5, #1376]

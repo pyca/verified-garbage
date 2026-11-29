@@ -82,7 +82,7 @@ vg_pbkdf2_hmac_sha512_iterate:
 	mov DWORD PTR [ebx+188], ecx
 	test edi, edi
 	je 20f
-22:
+21:
 	mov ecx, DWORD PTR [esi]
 	mov DWORD PTR [ebx], ecx
 	mov ecx, DWORD PTR [esi+4]
@@ -321,10 +321,8 @@ vg_pbkdf2_hmac_sha512_iterate:
 	xor ecx, DWORD PTR [edx+60]
 	mov DWORD PTR [edx+60], ecx
 	sub edi, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov eax, ebp
 	mov ebx, DWORD PTR [eax+272]
 	mov esi, DWORD PTR [eax+276]

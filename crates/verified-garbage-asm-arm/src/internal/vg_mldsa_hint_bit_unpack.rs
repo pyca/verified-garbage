@@ -59,8 +59,8 @@ add r1, r1, #1
 sub r7, r1, r4
 lsr r7, r7, #31
 cmp r7, #0
-beq 210f
-212:
+beq 29f
+210:
 add r12, r0, r1
 ldrb r7, [r12, #0]
 sub r12, r12, #1
@@ -68,27 +68,23 @@ ldrb r12, [r12, #0]
 sub r7, r12, r7
 lsr r7, r7, #31
 cmp r7, #0
-beq 213f
+beq 211f
 add r12, r0, r1
 ldrb r12, [r12, #0]
 add r12, r3, r12, lsl #2
 mov r7, #1
 str r7, [r12, #0]
 add r1, r1, #1
-b 214f
-213:
+b 212f
+211:
 mov r1, #256
-214:
+212:
 sub r7, r1, r4
 lsr r7, r7, #31
 cmp r7, #0
-bne 212b
-b 211f
-210:
-211:
-b 29f
-28:
+bne 210b
 29:
+28:
 27:
 25:
 23:
@@ -99,24 +95,22 @@ bne 21b
 sub r7, r1, r2
 lsr r7, r7, #31
 cmp r7, #0
-beq 215f
-217:
+beq 213f
+214:
 add r12, r0, r1
 ldrb r12, [r12, #0]
 cmp r12, #0
-beq 218f
+beq 215f
 mov r1, #256
-b 219f
-218:
+b 216f
+215:
 add r1, r1, #1
-219:
+216:
 sub r7, r1, r2
 lsr r7, r7, #31
 cmp r7, #0
-bne 217b
-b 216f
-215:
-216:
+bne 214b
+213:
 sub r7, r2, r1
 lsr r7, r7, #31
 mov r0, #1

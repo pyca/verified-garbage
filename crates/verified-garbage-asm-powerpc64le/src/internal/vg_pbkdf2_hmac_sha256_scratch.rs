@@ -15,7 +15,7 @@ pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha256_scratch() {
 bl {vg_hmac_sha256_init_core}
 .base64 "AQCAOdAEYDksXZV9AAA4KA=="
 beq %cr0, 20f
-22:
+21:
 .base64 "cAMVgTAEFZF0AxWBNAQVkXgDFYE4BBWRfAMVgTwEFZGAAxWBQAQVkYQDFYFEBBWRiAMVgUgEFZGMAxWBTAQVkZADFYFQBBWRlAMVgVQEFZGYAxWBWAQVkZwDFYFcBBWRoAMVgWAEFZGkAxWBZAQVkagDFYFoBBWRrAMVgWwEFZGwAxWBcAQVkbQDFYF0BBWRuAMVgXgEFZG8AxWBfAQVkcADFYGABBWRxAMVgYQEFZHIAxWBiAQVkcwDFYGMBBWRMAR1OEAAgDgAALk4AADUODAA9Tg="
 bl {vg_sha256_update_scratch}
 .base64 "MAR1OEAAlDjQBLU4BADAODAA9Tg="
@@ -25,20 +25,16 @@ bl {vg_hmac_sha256_finalize_scratch}
 .base64 "kAQVgbAEFZGUBBWBtAQVkZgEFYG4BBWRnAQVgbwEFZGgBBWBwAQVkaQEFYHEBBWRqAQVgcgEFZGsBBWBzAQVkXADdTiQBJU4//+2OLAE1TgwAPU4"
 bl {vg_pbkdf2_hmac_sha256_iterate}
 .base64 "4P+YOeAPjHkAADg5AAAsKA=="
-bne %cr0, 23f
+bne %cr0, 22f
 .base64 "IAAgOQ=="
-b 24f
-23:
-24:
+22:
 .base64 "AAAAOQ=="
-25:
+23:
 .base64 "FEJ1fbAEi4kUQnd9AACLmQEACDn//yk5AAApKA=="
-bne %cr0, 25b
+bne %cr0, 23b
 .base64 "FEL3flDACH/QBGA5LFyVfQEAjDksXZV9AAA4KA=="
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "AACV6hAA1eoYAPXqIAAV6ygANesIALXqIAAB6DAAITimAwh8IACATg==""#,
         vg_hmac_sha256_init_core = sym crate::hmac_sha256::vg_hmac_sha256_init_core::vg_hmac_sha256_init_core,
         vg_sha256_update_scratch = sym crate::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,

@@ -152,23 +152,19 @@ add r2, r2, #288
 sub r7, r7, r1
 cmp r1, #0
 beq 26f
-28:
+27:
 ldrb r12, [r6, #0]
 strb r12, [r2, #0]
 add r6, r6, #1
 add r2, r2, #1
 subs r1, r1, #1
-bne 28b
-b 27f
+bne 27b
 26:
-27:
 mov r9, #0
 cmp r7, #0
-beq 29f
+beq 28f
 mov r9, #1
-b 210f
-29:
-210:
+28:
 mov r0, r4
 mov r1, r5
 add r2, r4, #272
@@ -177,17 +173,17 @@ push {{r9, r10}}
 bl {vg_cmac_aes_update}
 ldr r9, [sp], #8
 cmp r7, #0
-beq 211f
+beq 29f
 sub r9, r7, #1
 lsr r9, r9, #4
 lsl r8, r9, #4
 mov r3, r6
-b 212f
-211:
+b 210f
+29:
 mov r9, #0
 mov r8, #0
 mov r3, r4
-212:
+210:
 mov r0, r4
 mov r1, r5
 add r2, r4, #272
@@ -200,17 +196,15 @@ mov r1, r7
 add r2, r4, #288
 sub r7, r7, r1
 cmp r1, #0
-beq 213f
-215:
+beq 211f
+212:
 ldrb r12, [r6, #0]
 strb r12, [r2, #0]
 add r6, r6, #1
 add r2, r2, #1
 subs r1, r1, #1
-bne 215b
-b 214f
-213:
-214:
+bne 212b
+211:
 ldr r4, [r10, #2176]
 ldr r5, [r10, #2180]
 ldr r6, [r10, #2184]
@@ -224,7 +218,7 @@ sub sp, sp, #2336
 add r12, sp, #0
 mov r2, #0
 mov r3, #73
-216:
+213:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -235,7 +229,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 216b
+bne 213b
 add sp, sp, #2336
 mov r0, #0
 mov r1, #0

@@ -13,28 +13,22 @@ pub(crate) unsafe extern "sysv64" fn vg_zeroize_core() {
     core::arch::naked_asm!(
         r#".base64 "SMfAAAAAAEiJ8kjB6gVIg/oA"
 je 20f
-22:
-.base64 "SIkHSIlHCEiJRxBIiUcYSIPHIEiD6gE="
-jne 22b
-jmp 21f
-20:
 21:
+.base64 "SIkHSIlHCEiJRxBIiUcYSIPHIEiD6gE="
+jne 21b
+20:
 .base64 "SInySMHqA0iD4gNIg/oA"
-je 23f
-25:
-.base64 "SIkHSIPHCEiD6gE="
-jne 25b
-jmp 24f
+je 22f
 23:
-24:
+.base64 "SIkHSIPHCEiD6gE="
+jne 23b
+22:
 .base64 "SInySIPiB0iD+gA="
-je 26f
-28:
+je 24f
+25:
 .base64 "iAdIg8cBSIPqAQ=="
-jne 28b
-jmp 27f
-26:
-27:
+jne 25b
+24:
 .base64 "ww=="
 .p2align 6"#,
     )

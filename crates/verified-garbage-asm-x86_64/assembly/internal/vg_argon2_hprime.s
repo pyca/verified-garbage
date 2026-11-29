@@ -21,9 +21,7 @@ vg_argon2_hprime:
 	cmp rsi, 65
 	jb 20f
 	mov esi, 64
-	jmp 21f
 20:
-21:
 	mov rdi, rbx
 	mov rdx, rbx
 	add rdx, 832
@@ -53,21 +51,21 @@ vg_argon2_hprime:
 	add rcx, 192
 	call {vg_blake2b_finalize_scratch}
 	cmp r15, 65
-	jb 22f
+	jb 21f
 	mov eax, 32
 	mov rdx, rbx
 	add rdx, 768
-24:
+22:
 	movzx ecx, BYTE PTR [rdx]
 	mov BYTE PTR [r14], cl
 	add rdx, 1
 	add r14, 1
 	sub rax, 1
-	jne 24b
+	jne 22b
 	sub r15, 32
 	cmp r15, 65
-	jb 25f
-27:
+	jb 23f
+24:
 	mov esi, 64
 	mov rdi, rbx
 	mov rdx, rbx
@@ -92,19 +90,17 @@ vg_argon2_hprime:
 	mov eax, 32
 	mov rdx, rbx
 	add rdx, 768
-28:
+25:
 	movzx ecx, BYTE PTR [rdx]
 	mov BYTE PTR [r14], cl
 	add rdx, 1
 	add r14, 1
 	sub rax, 1
-	jne 28b
+	jne 25b
 	sub r15, 32
 	cmp r15, 65
-	jae 27b
-	jmp 26f
-25:
-26:
+	jae 24b
+23:
 	mov rsi, r15
 	mov rdi, rbx
 	mov rdx, rbx
@@ -126,19 +122,17 @@ vg_argon2_hprime:
 	mov rcx, rbx
 	add rcx, 192
 	call {vg_blake2b_finalize_scratch}
-	jmp 23f
-22:
-23:
+21:
 	mov rax, r15
 	mov rdx, rbx
 	add rdx, 768
-29:
+26:
 	movzx ecx, BYTE PTR [rdx]
 	mov BYTE PTR [r14], cl
 	add rdx, 1
 	add r14, 1
 	sub rax, 1
-	jne 29b
+	jne 26b
 	mov rbp, QWORD PTR [rbx+840]
 	mov r12, QWORD PTR [rbx+848]
 	mov r13, QWORD PTR [rbx+856]

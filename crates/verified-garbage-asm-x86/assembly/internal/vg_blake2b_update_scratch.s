@@ -30,15 +30,15 @@ vg_blake2b_update_scratch:
 	test edi, edi
 	je 22f
 	test eax, eax
-	je 24f
+	je 23f
 	mov ecx, 128
 	sub ecx, eax
 	cmp edi, ecx
-	jb 26f
-	jmp 27f
-26:
+	jb 24f
+	jmp 25f
+24:
 	mov ecx, edi
-27:
+25:
 	sub edi, ecx
 	mov edx, ebx
 	add edx, eax
@@ -49,19 +49,17 @@ vg_blake2b_update_scratch:
 	adc eax, 0
 	mov DWORD PTR [ebp+532], eax
 	test ecx, ecx
-	je 28f
-210:
+	je 26f
+27:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [edx+64], al
 	add esi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 210b
-	jmp 29f
-28:
-29:
+	jne 27b
+26:
 	test edi, edi
-	je 211f
+	je 28f
 	mov DWORD PTR [ebp+536], esi
 	mov DWORD PTR [ebp+540], edi
 	mov esi, ebx
@@ -87,20 +85,16 @@ vg_blake2b_update_scratch:
 	pop eax
 	mov esi, DWORD PTR [ebp+536]
 	mov edi, DWORD PTR [ebp+540]
-	jmp 212f
-211:
-212:
-	jmp 25f
-24:
-25:
+28:
+23:
 	test edi, edi
-	je 213f
+	je 29f
 	mov eax, edi
 	sub eax, 1
 	mov ecx, eax
 	and ecx, 127
 	sub eax, ecx
-	je 215f
+	je 210f
 	mov DWORD PTR [ebp+540], edi
 	mov DWORD PTR [ebp+544], eax
 	mov edi, eax
@@ -129,24 +123,18 @@ vg_blake2b_update_scratch:
 	add esi, eax
 	mov edi, DWORD PTR [ebp+540]
 	sub edi, eax
-	jmp 216f
-215:
-216:
+210:
 	mov ecx, edi
 	mov edx, ebx
-217:
+211:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [edx+64], al
 	add esi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 217b
-	jmp 214f
-213:
-214:
-	jmp 23f
+	jne 211b
+29:
 22:
-23:
 	mov eax, ebp
 	mov ebx, DWORD PTR [eax+512]
 	mov esi, DWORD PTR [eax+516]

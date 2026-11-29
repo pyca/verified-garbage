@@ -1443,17 +1443,17 @@ vg_seed_ecb_encrypt:
 	addi a3, a5, 832
 	addi a0, a0, 0
 	beqz a2, 20f
-22:
+21:
 	srli t2, a2, 4
-	bnez t2, 23f
+	bnez t2, 22f
 	addi t2, a2, 0
-	j 24f
-23:
+	j 23f
+22:
 	addi t2, zero, 16
-24:
+23:
 	addi t3, a1, 0
 	addi t4, a5, 0
-25:
+24:
 	lbu t0, 0(t3)
 	slli t0, t0, 24
 	lbu t1, 1(t3)
@@ -1501,9 +1501,9 @@ vg_seed_ecb_encrypt:
 	addi t3, t3, 16
 	addi t4, t4, 4
 	addi t2, t2, -1
-	bnez t2, 25b
+	bnez t2, 24b
 	addi a4, zero, 16
-26:
+25:
 	lbu t5, 0(a0)
 	lbu t0, 1(a0)
 	slli t0, t0, 8
@@ -3737,18 +3737,18 @@ vg_seed_ecb_encrypt:
 	sd t0, 824(a5)
 	addi a0, a0, 8
 	addi a4, a4, -1
-	bnez a4, 26b
+	bnez a4, 25b
 	addi a0, a0, -128
 	srli t2, a2, 4
-	bnez t2, 27f
+	bnez t2, 26f
 	addi t2, a2, 0
-	j 28f
-27:
+	j 27f
+26:
 	addi t2, zero, 16
-28:
+27:
 	addi t3, a1, 0
 	addi t4, a5, 0
-29:
+28:
 	lwu t0, 704(t4)
 	srli t1, t0, 24
 	sb t1, 0(t3)
@@ -3788,20 +3788,18 @@ vg_seed_ecb_encrypt:
 	addi t3, t3, 16
 	addi t4, t4, 4
 	addi t2, t2, -1
-	bnez t2, 29b
+	bnez t2, 28b
 	srli t2, a2, 4
-	bnez t2, 210f
+	bnez t2, 29f
 	addi t2, a2, 0
-	j 211f
-210:
+	j 210f
+29:
 	addi t2, zero, 16
-211:
+210:
 	addi a1, t3, 0
 	sub a2, a2, t2
-	bnez a2, 22b
-	j 21f
+	bnez a2, 21b
 20:
-21:
 	ld s0, 936(a5)
 	ld s1, 944(a5)
 	ld s2, 952(a5)
@@ -4107,17 +4105,17 @@ vg_seed_ecb_decrypt:
 	addi a3, a5, 832
 	addi a0, a0, 120
 	beqz a2, 20f
-22:
+21:
 	srli t2, a2, 4
-	bnez t2, 23f
+	bnez t2, 22f
 	addi t2, a2, 0
-	j 24f
-23:
+	j 23f
+22:
 	addi t2, zero, 16
-24:
+23:
 	addi t3, a1, 0
 	addi t4, a5, 0
-25:
+24:
 	lbu t0, 0(t3)
 	slli t0, t0, 24
 	lbu t1, 1(t3)
@@ -4165,9 +4163,9 @@ vg_seed_ecb_decrypt:
 	addi t3, t3, 16
 	addi t4, t4, 4
 	addi t2, t2, -1
-	bnez t2, 25b
+	bnez t2, 24b
 	addi a4, zero, 16
-26:
+25:
 	lbu t5, 0(a0)
 	lbu t0, 1(a0)
 	slli t0, t0, 8
@@ -6401,18 +6399,18 @@ vg_seed_ecb_decrypt:
 	sd t0, 824(a5)
 	addi a0, a0, -8
 	addi a4, a4, -1
-	bnez a4, 26b
+	bnez a4, 25b
 	addi a0, a0, 128
 	srli t2, a2, 4
-	bnez t2, 27f
+	bnez t2, 26f
 	addi t2, a2, 0
-	j 28f
-27:
+	j 27f
+26:
 	addi t2, zero, 16
-28:
+27:
 	addi t3, a1, 0
 	addi t4, a5, 0
-29:
+28:
 	lwu t0, 704(t4)
 	srli t1, t0, 24
 	sb t1, 0(t3)
@@ -6452,20 +6450,18 @@ vg_seed_ecb_decrypt:
 	addi t3, t3, 16
 	addi t4, t4, 4
 	addi t2, t2, -1
-	bnez t2, 29b
+	bnez t2, 28b
 	srli t2, a2, 4
-	bnez t2, 210f
+	bnez t2, 29f
 	addi t2, a2, 0
-	j 211f
-210:
+	j 210f
+29:
 	addi t2, zero, 16
-211:
+210:
 	addi a1, t3, 0
 	sub a2, a2, t2
-	bnez a2, 22b
-	j 21f
+	bnez a2, 21b
 20:
-21:
 	ld s0, 936(a5)
 	ld s1, 944(a5)
 	ld s2, 952(a5)

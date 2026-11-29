@@ -24,7 +24,7 @@ vg_blowfish_ofb:
 	ldr x6, [x25, #0]
 	str x6, [x5, #0]
 	cbz x24, 20f
-22:
+21:
 	umov x8, v8.d[0]
 	umov x9, v9.d[0]
 	umov x10, v10.d[0]
@@ -65,7 +65,7 @@ vg_blowfish_ofb:
 	uzp2 v11.4s, v20.4s, v21.4s
 	add x5, x0, #0
 	movz x7, #8, lsl #0
-23:
+22:
 	ldr w6, [x5, #4096]
 	dup v0.4s, w6
 	eor v4.16b, v4.16b, v0.16b
@@ -865,7 +865,7 @@ vg_blowfish_ofb:
 	eor v7.16b, v7.16b, v15.16b
 	add x5, x5, #4
 	sub x7, x7, #1
-	cbnz x7, 23b
+	cbnz x7, 22b
 	ldr w6, [x0, #4160]
 	dup v0.4s, w6
 	eor v4.16b, v4.16b, v0.16b
@@ -917,10 +917,8 @@ vg_blowfish_ofb:
 	str x6, [x23, #0]
 	add x23, x23, #8
 	sub x24, x24, #1
-	cbnz x24, 22b
-	b 21f
+	cbnz x24, 21b
 20:
-21:
 	ldr x6, [x5, #0]
 	str x6, [x25, #0]
 	ldr x19, [x5, #128]
@@ -996,7 +994,7 @@ vg_blowfish_ofb_final:
 	ldr x6, [x25, #0]
 	str x6, [x5, #0]
 	cbz x24, 20f
-22:
+21:
 	umov x8, v8.d[0]
 	umov x9, v9.d[0]
 	umov x10, v10.d[0]
@@ -1037,7 +1035,7 @@ vg_blowfish_ofb_final:
 	uzp2 v11.4s, v20.4s, v21.4s
 	add x5, x0, #0
 	movz x7, #8, lsl #0
-23:
+22:
 	ldr w6, [x5, #4096]
 	dup v0.4s, w6
 	eor v4.16b, v4.16b, v0.16b
@@ -1837,7 +1835,7 @@ vg_blowfish_ofb_final:
 	eor v7.16b, v7.16b, v15.16b
 	add x5, x5, #4
 	sub x7, x7, #1
-	cbnz x7, 23b
+	cbnz x7, 22b
 	ldr w6, [x0, #4160]
 	dup v0.4s, w6
 	eor v4.16b, v4.16b, v0.16b
@@ -1884,17 +1882,17 @@ vg_blowfish_ofb_final:
 	dup v15.2d, x15
 	add x5, x16, #0
 	lsr x8, x24, #3
-	cbz x8, 24f
+	cbz x8, 23f
 	ldr x6, [x23, #0]
 	ldr x7, [x5, #0]
 	eor x6, x6, x7
 	str x6, [x23, #0]
 	add x23, x23, #8
 	sub x24, x24, #8
-	b 25f
-24:
+	b 24f
+23:
 	add x9, x5, #0
-26:
+25:
 	ldrb w6, [x9, #0]
 	ldrb w7, [x23, #0]
 	eor x7, x7, x6
@@ -1902,12 +1900,10 @@ vg_blowfish_ofb_final:
 	add x9, x9, #1
 	add x23, x23, #1
 	sub x24, x24, #1
-	cbnz x24, 26b
-25:
-	cbnz x24, 22b
-	b 21f
+	cbnz x24, 25b
+24:
+	cbnz x24, 21b
 20:
-21:
 	ldr x6, [x5, #0]
 	str x6, [x25, #0]
 	ldr x19, [x5, #128]

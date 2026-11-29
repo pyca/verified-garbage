@@ -13,16 +13,14 @@ pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha1_iterate() {
     core::arch::naked_asm!(
         r#".base64 "pgIIfMYHpXgiAKV4cABH+3gAZ/uAAIf7iACn+5AAx/uYAOf7oAAH+KgARzsAAGc7vACHOwAAxjsAAOU7AAAEgQAAHJEEAASBBAAckQgABIEIAByRDAAEgQwAHJEQAASBEAAckYAAADkUAByRAAAAORgAHJEcAByRIAAckSQAHJEoAByRLAAckTAAHJE0AByRVACgOxTqHX0UQgh9FEIIfUwAYDkoXRp9AACjOwAAPyg="
 beq %cr0, 20f
-22:
+21:
 .base64 "AAAdgQAAGpEEAB2BBAAakQgAHYEIABqRDAAdgQwAGpEQAB2BEAAakQAAnDgAAHo4AQCgOAAA2zg="
 bl {vg_sha1_compress}
 .base64 "AAAagQAAYDksXRx9BAAagQQAYDksXRx9CAAagQgAYDksXRx9DAAagQwAYDksXRx9EAAagRAAYDksXRx9VAAdgQAAGpFYAB2BBAAakVwAHYEIABqRYAAdgQwAGpFkAB2BEAAakQAAnDgAAHo4AQCgOAAA2zg="
 bl {vg_sha1_compress}
 .base64 "AAAagQAAYDksXRx9BAAagQQAYDksXRx9CAAagQgAYDksXRx9DAAagQwAYDksXRx9EAAagRAAYDksXRx9AAAcgQAAPoF4Sgh9AAAekQQAHIEEAD6BeEoIfQQAHpEIAByBCAA+gXhKCH0IAB6RDAAcgQwAPoF4Sgh9DAAekRAAHIEQAD6BeEoIfRAAHpH///87AAA/KA=="
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "oAAb6HAAW+uAAJvriAC765AA2+uYAPvreAB766YDCHwgAIBO""#,
         vg_sha1_compress = sym crate::sha1::vg_sha1_compress::vg_sha1_compress,
     )

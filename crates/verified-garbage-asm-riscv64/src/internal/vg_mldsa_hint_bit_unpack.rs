@@ -36,43 +36,37 @@ j 27f
 .base64 "swLzQJPS8gM="
 beqz t0, 28f
 .base64 "MwhlAANICAAKCDaYhUIjIFgABQOzAvNAk9LyAw=="
-beqz t0, 210f
-212:
-.base64 "MwhlAINCCAB9GANICACzAlhAk9LyAw=="
-beqz t0, 213f
-.base64 "MwhlAANICAAKCDaYhUIjIFgABQM="
-j 214f
-213:
-.base64 "EwMAEA=="
-214:
-.base64 "swLzQJPS8gM="
-bnez t0, 212b
-j 211f
+beqz t0, 29f
 210:
+.base64 "MwhlAINCCAB9GANICACzAlhAk9LyAw=="
+beqz t0, 211f
+.base64 "MwhlAANICAAKCDaYhUIjIFgABQM="
+j 212f
 211:
-j 29f
-28:
+.base64 "EwMAEA=="
+212:
+.base64 "swLzQJPS8gM="
+bnez t0, 210b
 29:
+28:
 27:
 25:
 23:
 .base64 "hQiThgZA/RM="
 bnez t2, 21b
 .base64 "swLDQJPS8gM="
-beqz t0, 215f
-217:
+beqz t0, 213f
+214:
 .base64 "MwhlAANICAA="
-beqz a6, 218f
+beqz a6, 215f
 .base64 "EwMAEA=="
-j 219f
-218:
-.base64 "BQM="
-219:
-.base64 "swLDQJPS8gM="
-bnez t0, 217b
 j 216f
 215:
+.base64 "BQM="
 216:
+.base64 "swLDQJPS8gM="
+bnez t0, 214b
+213:
 .base64 "swJmQJPS8gMFRTMFVUCCgA=="
 .option pop"#,
     )

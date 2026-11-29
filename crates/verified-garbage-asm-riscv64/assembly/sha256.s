@@ -131,18 +131,16 @@ vg_sha224_finalize:
 	addi t1, zero, 0
 	sub t2, t2, s5
 	beqz t2, 23f
-25:
+24:
 	add t3, s1, s5
 	sb t1, 32(t3)
 	addi s5, s5, 1
 	addi t2, t2, -1
-	bnez t2, 25b
-	j 24f
+	bnez t2, 24b
 23:
-24:
-	beqz s6, 26f
-	j 27f
-26:
+	beqz s6, 25f
+	j 26f
+25:
 	slli t1, s4, 3
 	srli t3, t1, 56
 	sb t3, 88(s1)
@@ -160,7 +158,7 @@ vg_sha224_finalize:
 	sb t3, 94(s1)
 	srli t3, t1, 0
 	sb t3, 95(s1)
-27:
+26:
 	addi a1, s1, 32
 	addi a0, s1, 0
 	addi a2, zero, 1
@@ -547,95 +545,91 @@ vg_sha256_update:
 	addi s4, a3, 0
 	andi s5, a1, 63
 	beqz s4, 20f
-22:
+21:
 	addi t0, zero, 0
-	beqz s5, 23f
+	beqz s5, 22f
 	addi t2, zero, 64
 	sub t2, t2, s5
 	srli t1, s4, 6
-	beqz t1, 25f
-	j 26f
-25:
+	beqz t1, 24f
+	j 25f
+24:
 	add t1, s4, s5
 	srli t1, t1, 6
-	beqz t1, 27f
-	j 28f
-27:
-	addi t2, s4, 0
-28:
+	beqz t1, 26f
+	j 27f
 26:
+	addi t2, s4, 0
+27:
+25:
 	sub s4, s4, t2
-29:
+28:
 	lbu t1, 0(s3)
 	add t3, s1, s5
 	sb t1, 32(t3)
 	addi s3, s3, 1
 	addi s5, s5, 1
 	addi t2, t2, -1
-	bnez t2, 29b
+	bnez t2, 28b
 	addi t1, s5, -64
-	beqz t1, 210f
-	j 211f
-210:
+	beqz t1, 29f
+	j 210f
+29:
 	addi a1, s1, 32
 	addi s5, zero, 0
 	addi t0, zero, 1
-211:
-	j 24f
-23:
+210:
+	j 23f
+22:
 	srli t1, s4, 6
-	beqz t1, 212f
+	beqz t1, 211f
 	addi a1, s3, 0
 	addi s3, s3, 64
 	addi s4, s4, -64
 	addi t0, zero, 1
-	j 213f
-212:
+	j 212f
+211:
 	addi t2, zero, 64
 	sub t2, t2, s5
 	srli t1, s4, 6
-	beqz t1, 214f
-	j 215f
-214:
+	beqz t1, 213f
+	j 214f
+213:
 	add t1, s4, s5
 	srli t1, t1, 6
-	beqz t1, 216f
-	j 217f
-216:
-	addi t2, s4, 0
-217:
+	beqz t1, 215f
+	j 216f
 215:
+	addi t2, s4, 0
+216:
+214:
 	sub s4, s4, t2
-218:
+217:
 	lbu t1, 0(s3)
 	add t3, s1, s5
 	sb t1, 32(t3)
 	addi s3, s3, 1
 	addi s5, s5, 1
 	addi t2, t2, -1
-	bnez t2, 218b
+	bnez t2, 217b
 	addi t1, s5, -64
-	beqz t1, 219f
-	j 220f
-219:
+	beqz t1, 218f
+	j 219f
+218:
 	addi a1, s1, 32
 	addi s5, zero, 0
 	addi t0, zero, 1
-220:
-213:
-24:
-	beqz t0, 221f
+219:
+212:
+23:
+	beqz t0, 220f
 	addi a0, s1, 0
 	addi a2, zero, 1
 	addi a3, s2, 0
 	call {vg_sha256_compress}
-	j 222f
-221:
-222:
-	bnez s4, 22b
-	j 21f
+220:
+	bnez s4, 21b
 20:
-21:
 	ld ra, 80(s2)
 	ld s1, 88(s2)
 	ld s3, 104(s2)
@@ -717,18 +711,16 @@ vg_sha256_finalize:
 	addi t1, zero, 0
 	sub t2, t2, s5
 	beqz t2, 23f
-25:
+24:
 	add t3, s1, s5
 	sb t1, 32(t3)
 	addi s5, s5, 1
 	addi t2, t2, -1
-	bnez t2, 25b
-	j 24f
+	bnez t2, 24b
 23:
-24:
-	beqz s6, 26f
-	j 27f
-26:
+	beqz s6, 25f
+	j 26f
+25:
 	slli t1, s4, 3
 	srli t3, t1, 56
 	sb t3, 88(s1)
@@ -746,7 +738,7 @@ vg_sha256_finalize:
 	sb t3, 94(s1)
 	srli t3, t1, 0
 	sb t3, 95(s1)
-27:
+26:
 	addi a1, s1, 32
 	addi a0, s1, 0
 	addi a2, zero, 1

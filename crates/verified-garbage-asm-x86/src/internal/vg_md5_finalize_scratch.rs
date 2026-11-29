@@ -26,18 +26,16 @@ jmp 24f
 24:
 .base64 "uQAAAAAp+A=="
 je 25f
-27:
-.base64 "idoB+ohKEIPHAYPoAQ=="
-jne 27b
-jmp 26f
-25:
 26:
+.base64 "idoB+ohKEIPHAYPoAQ=="
+jne 26b
+25:
 .base64 "hfY="
-je 28f
-jmp 29f
-28:
+je 27f
+jmp 28f
+27:
 .base64 "i0VQi01UAckByQHJicLB6h0J0QHAAcABwIlDSIlLTA=="
-29:
+28:
 .base64 "idiDwBC5AQAAAFVRUFM="
 call {vg_md5_compress}
 .base64 "WFhYWL8AAAAAg+4B"

@@ -468,7 +468,7 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	subs x16, x16, x17
 	csel x16, x17, x0, hs
 	cbz x16, 23f
-25:
+24:
 	dup v20.2d, x12
 	add x6, x2, #0
 	ldr q0, [x6, #0]
@@ -502,7 +502,7 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	umov x7, v20.d[1]
 	and x6, x6, x7
 	eor x6, x6, x12
-	cbz x6, 26f
+	cbz x6, 25f
 	umov w11, v16.s[0]
 	sub x13, x11, x9
 	lsr x14, x13, #63
@@ -615,25 +615,23 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	lsl x15, x14, #2
 	add x3, x3, x15
 	sub x4, x4, x14
-	b 27f
-26:
+	b 26f
+25:
 	str q16, [x3, #0]
 	str q17, [x3, #16]
 	str q18, [x3, #32]
 	str q19, [x3, #48]
 	add x3, x3, #64
 	sub x4, x4, #16
-27:
+26:
 	add x2, x2, #48
 	sub x5, x5, #16
 	subs x16, x4, x17
 	csel x16, x5, x0, hs
 	subs x16, x16, x17
 	csel x16, x17, x0, hs
-	cbnz x16, 25b
-	b 24f
+	cbnz x16, 24b
 23:
-24:
 	movz x6, #256, lsl #0
 	movk x6, #65282, lsl #16
 	movk x6, #1027, lsl #32
@@ -654,8 +652,8 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	movz x0, #0, lsl #0
 	subs x16, x4, x17
 	csel x16, x5, x0, hs
-	cbz x16, 28f
-210:
+	cbz x16, 27f
+28:
 	ldr q0, [x2, #0]
 	tbl v1.16b, {v0.16b}, v3.16b
 	and v1.16b, v1.16b, v4.16b
@@ -665,7 +663,7 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	umov x7, v2.d[1]
 	and x6, x6, x7
 	eor x6, x6, x12
-	cbz x6, 211f
+	cbz x6, 29f
 	umov w11, v1.s[0]
 	sub x13, x11, x9
 	lsr x14, x13, #63
@@ -694,23 +692,21 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	lsl x15, x14, #2
 	add x3, x3, x15
 	sub x4, x4, x14
-	b 212f
-211:
+	b 210f
+29:
 	str q1, [x3, #0]
 	add x3, x3, #16
 	sub x4, x4, #4
-212:
+210:
 	add x2, x2, #12
 	sub x5, x5, #4
 	subs x16, x4, x17
 	csel x16, x5, x0, hs
-	cbnz x16, 210b
-	b 29f
-28:
-29:
+	cbnz x16, 28b
+27:
 	mul x16, x4, x5
-	cbz x16, 213f
-215:
+	cbz x16, 211f
+212:
 	ldr w11, [x2, #0]
 	and x11, x11, x10
 	add x2, x2, #3
@@ -722,10 +718,8 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	add x3, x3, x15
 	sub x4, x4, x14
 	mul x16, x4, x5
-	cbnz x16, 215b
-	b 214f
-213:
-214:
+	cbnz x16, 212b
+211:
 	str x4, [x26, #0]
 	add x24, x24, #1008
 	add x25, x25, #1024
@@ -737,7 +731,7 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	add x26, x19, #3952
 	add x26, x26, #3952
 	movz x27, #2, lsl #0
-216:
+213:
 	add x2, x24, #0
 	add x3, x25, #0
 	ldr x4, [x26, #0]
@@ -772,8 +766,8 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	csel x16, x5, x0, hs
 	subs x16, x16, x17
 	csel x16, x17, x0, hs
-	cbz x16, 217f
-219:
+	cbz x16, 214f
+215:
 	dup v20.2d, x12
 	add x6, x2, #0
 	ldr q0, [x6, #0]
@@ -807,7 +801,7 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	umov x7, v20.d[1]
 	and x6, x6, x7
 	eor x6, x6, x12
-	cbz x6, 220f
+	cbz x6, 216f
 	umov w11, v16.s[0]
 	sub x13, x11, x9
 	lsr x14, x13, #63
@@ -920,25 +914,23 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	lsl x15, x14, #2
 	add x3, x3, x15
 	sub x4, x4, x14
-	b 221f
-220:
+	b 217f
+216:
 	str q16, [x3, #0]
 	str q17, [x3, #16]
 	str q18, [x3, #32]
 	str q19, [x3, #48]
 	add x3, x3, #64
 	sub x4, x4, #16
-221:
+217:
 	add x2, x2, #48
 	sub x5, x5, #16
 	subs x16, x4, x17
 	csel x16, x5, x0, hs
 	subs x16, x16, x17
 	csel x16, x17, x0, hs
-	cbnz x16, 219b
-	b 218f
-217:
-218:
+	cbnz x16, 215b
+214:
 	movz x6, #256, lsl #0
 	movk x6, #65282, lsl #16
 	movk x6, #1027, lsl #32
@@ -959,8 +951,8 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	movz x0, #0, lsl #0
 	subs x16, x4, x17
 	csel x16, x5, x0, hs
-	cbz x16, 222f
-224:
+	cbz x16, 218f
+219:
 	ldr q0, [x2, #0]
 	tbl v1.16b, {v0.16b}, v3.16b
 	and v1.16b, v1.16b, v4.16b
@@ -970,7 +962,7 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	umov x7, v2.d[1]
 	and x6, x6, x7
 	eor x6, x6, x12
-	cbz x6, 225f
+	cbz x6, 220f
 	umov w11, v1.s[0]
 	sub x13, x11, x9
 	lsr x14, x13, #63
@@ -999,23 +991,21 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	lsl x15, x14, #2
 	add x3, x3, x15
 	sub x4, x4, x14
-	b 226f
-225:
+	b 221f
+220:
 	str q1, [x3, #0]
 	add x3, x3, #16
 	sub x4, x4, #4
-226:
+221:
 	add x2, x2, #12
 	sub x5, x5, #4
 	subs x16, x4, x17
 	csel x16, x5, x0, hs
-	cbnz x16, 224b
-	b 223f
-222:
-223:
+	cbnz x16, 219b
+218:
 	mul x16, x4, x5
-	cbz x16, 227f
-229:
+	cbz x16, 222f
+223:
 	ldr w11, [x2, #0]
 	and x11, x11, x10
 	add x2, x2, #3
@@ -1027,20 +1017,18 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	add x3, x3, x15
 	sub x4, x4, x14
 	mul x16, x4, x5
-	cbnz x16, 229b
-	b 228f
-227:
-228:
+	cbnz x16, 223b
+222:
 	str x4, [x26, #0]
 	add x24, x24, #1008
 	add x25, x25, #1024
 	add x26, x26, #8
 	sub x27, x27, #1
-	cbnz x27, 216b
+	cbnz x27, 213b
 	ldr x27, [x19, #7904]
 	ldr x6, [x19, #7912]
 	orr x27, x27, x6
-	cbz x27, 230f
+	cbz x27, 224f
 	add x22, x19, #0
 	add x23, x19, #400
 	add x24, x19, #840
@@ -1052,7 +1040,7 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	add x26, x26, #840
 	add x27, x27, #840
 	movz x28, #1, lsl #0
-232:
+225:
 	add x1, x19, #2440
 	add x1, x1, #2440
 	str x30, [x1, #128]
@@ -1133,13 +1121,13 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	add x26, x26, #168
 	add x27, x27, #168
 	sub x28, x28, #1
-	cbnz x28, 232b
+	cbnz x28, 225b
 	add x24, x19, #1680
 	add x25, x21, #0
 	add x26, x19, #3952
 	add x26, x26, #3952
 	movz x27, #2, lsl #0
-233:
+226:
 	add x2, x24, #0
 	add x3, x25, #0
 	ldr x4, [x26, #0]
@@ -1174,8 +1162,8 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	csel x16, x5, x0, hs
 	subs x16, x16, x17
 	csel x16, x17, x0, hs
-	cbz x16, 234f
-236:
+	cbz x16, 227f
+228:
 	dup v20.2d, x12
 	add x6, x2, #0
 	ldr q0, [x6, #0]
@@ -1209,7 +1197,7 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	umov x7, v20.d[1]
 	and x6, x6, x7
 	eor x6, x6, x12
-	cbz x6, 237f
+	cbz x6, 229f
 	umov w11, v16.s[0]
 	sub x13, x11, x9
 	lsr x14, x13, #63
@@ -1322,25 +1310,23 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	lsl x15, x14, #2
 	add x3, x3, x15
 	sub x4, x4, x14
-	b 238f
-237:
+	b 230f
+229:
 	str q16, [x3, #0]
 	str q17, [x3, #16]
 	str q18, [x3, #32]
 	str q19, [x3, #48]
 	add x3, x3, #64
 	sub x4, x4, #16
-238:
+230:
 	add x2, x2, #48
 	sub x5, x5, #16
 	subs x16, x4, x17
 	csel x16, x5, x0, hs
 	subs x16, x16, x17
 	csel x16, x17, x0, hs
-	cbnz x16, 236b
-	b 235f
-234:
-235:
+	cbnz x16, 228b
+227:
 	movz x6, #256, lsl #0
 	movk x6, #65282, lsl #16
 	movk x6, #1027, lsl #32
@@ -1361,8 +1347,8 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	movz x0, #0, lsl #0
 	subs x16, x4, x17
 	csel x16, x5, x0, hs
-	cbz x16, 239f
-241:
+	cbz x16, 231f
+232:
 	ldr q0, [x2, #0]
 	tbl v1.16b, {v0.16b}, v3.16b
 	and v1.16b, v1.16b, v4.16b
@@ -1372,7 +1358,7 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	umov x7, v2.d[1]
 	and x6, x6, x7
 	eor x6, x6, x12
-	cbz x6, 242f
+	cbz x6, 233f
 	umov w11, v1.s[0]
 	sub x13, x11, x9
 	lsr x14, x13, #63
@@ -1401,23 +1387,21 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	lsl x15, x14, #2
 	add x3, x3, x15
 	sub x4, x4, x14
-	b 243f
-242:
+	b 234f
+233:
 	str q1, [x3, #0]
 	add x3, x3, #16
 	sub x4, x4, #4
-243:
+234:
 	add x2, x2, #12
 	sub x5, x5, #4
 	subs x16, x4, x17
 	csel x16, x5, x0, hs
-	cbnz x16, 241b
-	b 240f
-239:
-240:
+	cbnz x16, 232b
+231:
 	mul x16, x4, x5
-	cbz x16, 244f
-246:
+	cbz x16, 235f
+236:
 	ldr w11, [x2, #0]
 	and x11, x11, x10
 	add x2, x2, #3
@@ -1429,25 +1413,21 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	add x3, x3, x15
 	sub x4, x4, x14
 	mul x16, x4, x5
-	cbnz x16, 246b
-	b 245f
-244:
-245:
+	cbnz x16, 236b
+235:
 	str x4, [x26, #0]
 	add x24, x24, #1008
 	add x25, x25, #1024
 	add x26, x26, #8
 	sub x27, x27, #1
-	cbnz x27, 233b
+	cbnz x27, 226b
 	ldr x27, [x19, #7904]
 	ldr x6, [x19, #7912]
 	orr x27, x27, x6
-	b 231f
-230:
-231:
-	cbz x27, 247f
+224:
+	cbz x27, 237f
 	ldr x4, [x19, #7904]
-	cbz x4, 249f
+	cbz x4, 238f
 	add x3, x21, #0
 	movz x6, #256, lsl #0
 	sub x6, x6, x4
@@ -1469,20 +1449,16 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	lsl x6, x6, #2
 	add x3, x3, x6
 	movz x9, #0, lsl #0
-	cbz x4, 251f
-253:
+	cbz x4, 239f
+240:
 	str w9, [x3, #0]
 	add x3, x3, #4
 	sub x4, x4, #1
-	cbnz x4, 253b
-	b 252f
-251:
-252:
-	b 250f
-249:
-250:
+	cbnz x4, 240b
+239:
+238:
 	ldr x4, [x19, #7912]
-	cbz x4, 254f
+	cbz x4, 241f
 	add x3, x21, #1024
 	movz x6, #256, lsl #0
 	sub x6, x6, x4
@@ -1504,21 +1480,15 @@ vg_mldsa_rej_ntt_poly2_sha3:
 	lsl x6, x6, #2
 	add x3, x3, x6
 	movz x9, #0, lsl #0
-	cbz x4, 256f
-258:
+	cbz x4, 242f
+243:
 	str w9, [x3, #0]
 	add x3, x3, #4
 	sub x4, x4, #1
-	cbnz x4, 258b
-	b 257f
-256:
-257:
-	b 255f
-254:
-255:
-	b 248f
-247:
-248:
+	cbnz x4, 243b
+242:
+241:
+237:
 	sub x27, x27, #1
 	lsr x27, x27, #63
 	add x0, x27, #0

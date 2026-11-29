@@ -30,16 +30,14 @@ jmp 23f
 .base64 "D7YGSDnH"
 jb 24f
 .base64 "i1SFAIlUvQBJ98EBAAAA"
-je 26f
+je 25f
 .base64 "ugDgfwA="
-jmp 27f
-26:
-.base64 "ugEAAAA="
-27:
-.base64 "iVSFAEnR6UiDxwE="
-jmp 25f
-24:
+jmp 26f
 25:
+.base64 "ugEAAAA="
+26:
+.base64 "iVSFAEnR6UiDxwE="
+24:
 23:
 .base64 "SIPGAUiD6QE="
 jne 21b

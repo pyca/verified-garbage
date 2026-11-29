@@ -14,17 +14,15 @@ vg_ct_eq:
 	mov r8, 0
 	cmp r8, rsi
 	je 22f
-24:
+23:
 	movzx r9d, BYTE PTR [rdi+r8*1]
 	movzx r10d, BYTE PTR [rdx+r8*1]
 	xor r9, r10
 	or rax, r9
 	add r8, 1
 	cmp r8, rsi
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	sub rax, 1
 	shr rax, 63
 21:

@@ -76,7 +76,7 @@ vg_camellia_ctr_core:
 	mov eax, DWORD PTR [edi+1524]
 	cmp eax, 16
 	jb 23f
-25:
+24:
 	mov esi, DWORD PTR [edi+1520]
 	mov ebp, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+1528]
@@ -733,14 +733,12 @@ vg_camellia_ctr_core:
 	mov DWORD PTR [edi+1520], esi
 	mov DWORD PTR [edi+1524], ebp
 	cmp ebp, 16
-	jae 25b
-	jmp 24f
+	jae 24b
 23:
-24:
 	mov eax, DWORD PTR [edi+1524]
 	cmp eax, 8
-	jb 26f
-28:
+	jb 25f
+26:
 	mov esi, DWORD PTR [edi+1520]
 	mov ebp, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+1528]
@@ -1077,14 +1075,12 @@ vg_camellia_ctr_core:
 	mov DWORD PTR [edi+1520], esi
 	mov DWORD PTR [edi+1524], ebp
 	cmp ebp, 8
-	jae 28b
-	jmp 27f
-26:
-27:
+	jae 26b
+25:
 	mov eax, DWORD PTR [edi+1524]
 	cmp eax, 4
-	jb 29f
-211:
+	jb 27f
+28:
 	mov esi, DWORD PTR [edi+1520]
 	mov ebp, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+1528]
@@ -1261,14 +1257,12 @@ vg_camellia_ctr_core:
 	mov DWORD PTR [edi+1520], esi
 	mov DWORD PTR [edi+1524], ebp
 	cmp ebp, 4
-	jae 211b
-	jmp 210f
-29:
-210:
+	jae 28b
+27:
 	mov eax, DWORD PTR [edi+1524]
 	cmp eax, 2
-	jb 212f
-214:
+	jb 29f
+210:
 	mov esi, DWORD PTR [edi+1520]
 	mov ebp, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+1528]
@@ -1365,14 +1359,12 @@ vg_camellia_ctr_core:
 	mov DWORD PTR [edi+1520], esi
 	mov DWORD PTR [edi+1524], ebp
 	cmp ebp, 2
-	jae 214b
-	jmp 213f
-212:
-213:
+	jae 210b
+29:
 	mov eax, DWORD PTR [edi+1524]
 	test eax, eax
-	je 215f
-217:
+	je 211f
+212:
 	mov esi, DWORD PTR [edi+1520]
 	mov ebp, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+1528]
@@ -1428,10 +1420,8 @@ vg_camellia_ctr_core:
 	sub ebp, 1
 	mov DWORD PTR [edi+1520], esi
 	mov DWORD PTR [edi+1524], ebp
-	jne 217b
-	jmp 216f
-215:
-216:
+	jne 212b
+211:
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [edi+1528]
 	mov DWORD PTR [esi], eax

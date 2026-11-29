@@ -265,11 +265,9 @@ vg_ghash_aes:
 	add x2, x2, #64
 	sub x3, x3, #4
 	lsr x5, x3, #3
-	b 24f
 23:
-24:
 	lsr x6, x3, #1
-	cbz x6, 25f
+	cbz x6, 24f
 	movi v3.2d, #0
 	movi v4.2d, #0
 	movi v5.2d, #0
@@ -306,10 +304,8 @@ vg_ghash_aes:
 	add x2, x2, #32
 	sub x3, x3, #2
 	lsr x5, x3, #3
-	b 26f
-25:
-26:
-	cbz x3, 27f
+24:
+	cbz x3, 25f
 	movi v3.2d, #0
 	movi v4.2d, #0
 	movi v5.2d, #0
@@ -336,13 +332,11 @@ vg_ghash_aes:
 	add x2, x2, #16
 	sub x3, x3, #1
 	lsr x5, x3, #3
-	b 28f
-27:
-28:
+25:
 	b 21f
 20:
-	cbz x3, 29f
-211:
+	cbz x3, 26f
+27:
 	movi v3.2d, #0
 	movi v4.2d, #0
 	movi v5.2d, #0
@@ -369,10 +363,8 @@ vg_ghash_aes:
 	add x2, x2, #16
 	sub x3, x3, #1
 	lsr x5, x3, #3
-	cbnz x3, 211b
-	b 210f
-29:
-210:
+	cbnz x3, 27b
+26:
 21:
 	rev64 v0.16b, v0.16b
 	str q0, [x1, #0]

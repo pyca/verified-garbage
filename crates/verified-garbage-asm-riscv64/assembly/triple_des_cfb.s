@@ -50,7 +50,7 @@ vg_triple_des_cfb64_encrypt:
 	andi t0, s2, 3
 	beqz t0, 20f
 	beqz s3, 22f
-24:
+23:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -124,14 +124,12 @@ vg_triple_des_cfb64_encrypt:
 	sw t0, 36(s4)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 24b
-	j 23f
+	bnez s3, 23b
 22:
-23:
 	j 21f
 20:
-	beqz s3, 25f
-27:
+	beqz s3, 24f
+25:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -157,10 +155,8 @@ vg_triple_des_cfb64_encrypt:
 	sw t0, 36(s4)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 27b
-	j 26f
-25:
-26:
+	bnez s3, 25b
+24:
 21:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
@@ -187,11 +183,11 @@ vg_triple_des_cfb64_encrypt:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 120
-28:
+26:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 28b
+	bnez t2, 26b
 	addi sp, sp, 960
 	addi t0, zero, 0
 	addi sp, sp, -960
@@ -382,15 +378,52 @@ vg_triple_des_cfb64_decrypt:
 	beqz t0, 20f
 	srli t0, s3, 6
 	beqz t0, 22f
+23:
+	addi t3, s4, 48
+	addi t4, s2, 0
+	addi t5, zero, 64
 24:
+	lwu t0, 32(s4)
+	sw t0, 0(t3)
+	lwu t0, 36(s4)
+	sw t0, 4(t3)
+	lbu t0, 0(t4)
+	lbu t2, 1(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 2(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 3(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 32(s4)
+	lbu t0, 4(t4)
+	lbu t2, 5(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 6(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 7(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 36(s4)
+	addi t3, t3, 8
+	addi t4, t4, 8
+	addi t5, t5, -1
+	bnez t5, 24b
+	addi t6, s4, 2032
+	addi t6, t6, -928
+	sd ra, 0(t6)
+	call {vg_triple_des_modes_crypt_encrypt}
+	addi t6, s4, 2032
+	addi t6, t6, -928
+	ld ra, 0(t6)
 	addi t3, s4, 48
 	addi t4, s2, 0
 	addi t5, zero, 64
 25:
-	lwu t0, 32(s4)
-	sw t0, 0(t3)
-	lwu t0, 36(s4)
-	sw t0, 4(t3)
 	lbu t0, 0(t4)
 	lbu t2, 1(t4)
 	slli t2, t2, 8
@@ -401,7 +434,15 @@ vg_triple_des_cfb64_decrypt:
 	lbu t2, 3(t4)
 	slli t2, t2, 24
 	or t0, t0, t2
-	sw t0, 32(s4)
+	lwu t1, 0(t3)
+	xor t0, t0, t1
+	sb t0, 0(t4)
+	srli t2, t0, 8
+	sb t2, 1(t4)
+	srli t2, t0, 16
+	sb t2, 2(t4)
+	srli t2, t0, 24
+	sb t2, 3(t4)
 	lbu t0, 4(t4)
 	lbu t2, 5(t4)
 	slli t2, t2, 8
@@ -412,78 +453,31 @@ vg_triple_des_cfb64_decrypt:
 	lbu t2, 7(t4)
 	slli t2, t2, 24
 	or t0, t0, t2
-	sw t0, 36(s4)
+	lwu t1, 4(t3)
+	xor t0, t0, t1
+	sb t0, 4(t4)
+	srli t2, t0, 8
+	sb t2, 5(t4)
+	srli t2, t0, 16
+	sb t2, 6(t4)
+	srli t2, t0, 24
+	sb t2, 7(t4)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
 	bnez t5, 25b
-	addi t6, s4, 2032
-	addi t6, t6, -928
-	sd ra, 0(t6)
-	call {vg_triple_des_modes_crypt_encrypt}
-	addi t6, s4, 2032
-	addi t6, t6, -928
-	ld ra, 0(t6)
-	addi t3, s4, 48
-	addi t4, s2, 0
-	addi t5, zero, 64
-26:
-	lbu t0, 0(t4)
-	lbu t2, 1(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 2(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 3(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	lwu t1, 0(t3)
-	xor t0, t0, t1
-	sb t0, 0(t4)
-	srli t2, t0, 8
-	sb t2, 1(t4)
-	srli t2, t0, 16
-	sb t2, 2(t4)
-	srli t2, t0, 24
-	sb t2, 3(t4)
-	lbu t0, 4(t4)
-	lbu t2, 5(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 6(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 7(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	lwu t1, 4(t3)
-	xor t0, t0, t1
-	sb t0, 4(t4)
-	srli t2, t0, 8
-	sb t2, 5(t4)
-	srli t2, t0, 16
-	sb t2, 6(t4)
-	srli t2, t0, 24
-	sb t2, 7(t4)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi t5, t5, -1
-	bnez t5, 26b
 	addi s2, s2, 512
 	addi s3, s3, -64
 	srli t0, s3, 6
-	bnez t0, 24b
-	j 23f
+	bnez t0, 23b
 22:
-23:
 	srli t0, s3, 5
-	beqz t0, 27f
-29:
+	beqz t0, 26f
+27:
 	addi t3, s4, 48
 	addi t4, s2, 0
 	addi t5, zero, 32
-210:
+28:
 	lwu t0, 32(s4)
 	sw t0, 0(t3)
 	lwu t0, 36(s4)
@@ -513,7 +507,7 @@ vg_triple_des_cfb64_decrypt:
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 210b
+	bnez t5, 28b
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	sd ra, 0(t6)
@@ -524,7 +518,7 @@ vg_triple_des_cfb64_decrypt:
 	addi t3, s4, 48
 	addi t4, s2, 0
 	addi t5, zero, 32
-211:
+29:
 	lbu t0, 0(t4)
 	lbu t2, 1(t4)
 	slli t2, t2, 8
@@ -566,21 +560,19 @@ vg_triple_des_cfb64_decrypt:
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 211b
+	bnez t5, 29b
 	addi s2, s2, 256
 	addi s3, s3, -32
 	srli t0, s3, 5
-	bnez t0, 29b
-	j 28f
-27:
-28:
+	bnez t0, 27b
+26:
 	srli t0, s3, 4
-	beqz t0, 212f
-214:
+	beqz t0, 210f
+211:
 	addi t3, s4, 48
 	addi t4, s2, 0
 	addi t5, zero, 16
-215:
+212:
 	lwu t0, 32(s4)
 	sw t0, 0(t3)
 	lwu t0, 36(s4)
@@ -610,7 +602,7 @@ vg_triple_des_cfb64_decrypt:
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 215b
+	bnez t5, 212b
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	sd ra, 0(t6)
@@ -621,7 +613,7 @@ vg_triple_des_cfb64_decrypt:
 	addi t3, s4, 48
 	addi t4, s2, 0
 	addi t5, zero, 16
-216:
+213:
 	lbu t0, 0(t4)
 	lbu t2, 1(t4)
 	slli t2, t2, 8
@@ -660,23 +652,116 @@ vg_triple_des_cfb64_decrypt:
 	sb t2, 6(t4)
 	srli t2, t0, 24
 	sb t2, 7(t4)
+	addi t3, t3, 8
+	addi t4, t4, 8
+	addi t5, t5, -1
+	bnez t5, 213b
+	addi s2, s2, 128
+	addi s3, s3, -16
+	srli t0, s3, 4
+	bnez t0, 211b
+210:
+	srli t0, s3, 3
+	beqz t0, 214f
+215:
+	addi t3, s4, 48
+	addi t4, s2, 0
+	addi t5, zero, 8
+216:
+	lwu t0, 32(s4)
+	sw t0, 0(t3)
+	lwu t0, 36(s4)
+	sw t0, 4(t3)
+	lbu t0, 0(t4)
+	lbu t2, 1(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 2(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 3(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 32(s4)
+	lbu t0, 4(t4)
+	lbu t2, 5(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 6(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 7(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 36(s4)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
 	bnez t5, 216b
-	addi s2, s2, 128
-	addi s3, s3, -16
-	srli t0, s3, 4
-	bnez t0, 214b
-	j 213f
-212:
-213:
-	srli t0, s3, 3
-	beqz t0, 217f
-219:
+	addi t6, s4, 2032
+	addi t6, t6, -928
+	sd ra, 0(t6)
+	call {vg_triple_des_modes_crypt_encrypt}
+	addi t6, s4, 2032
+	addi t6, t6, -928
+	ld ra, 0(t6)
 	addi t3, s4, 48
 	addi t4, s2, 0
 	addi t5, zero, 8
+217:
+	lbu t0, 0(t4)
+	lbu t2, 1(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 2(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 3(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	lwu t1, 0(t3)
+	xor t0, t0, t1
+	sb t0, 0(t4)
+	srli t2, t0, 8
+	sb t2, 1(t4)
+	srli t2, t0, 16
+	sb t2, 2(t4)
+	srli t2, t0, 24
+	sb t2, 3(t4)
+	lbu t0, 4(t4)
+	lbu t2, 5(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 6(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 7(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	lwu t1, 4(t3)
+	xor t0, t0, t1
+	sb t0, 4(t4)
+	srli t2, t0, 8
+	sb t2, 5(t4)
+	srli t2, t0, 16
+	sb t2, 6(t4)
+	srli t2, t0, 24
+	sb t2, 7(t4)
+	addi t3, t3, 8
+	addi t4, t4, 8
+	addi t5, t5, -1
+	bnez t5, 217b
+	addi s2, s2, 64
+	addi s3, s3, -8
+	srli t0, s3, 3
+	bnez t0, 215b
+214:
+	srli t0, s3, 2
+	beqz t0, 218f
+219:
+	addi t3, s4, 48
+	addi t4, s2, 0
+	addi t5, zero, 4
 220:
 	lwu t0, 32(s4)
 	sw t0, 0(t3)
@@ -717,7 +802,7 @@ vg_triple_des_cfb64_decrypt:
 	ld ra, 0(t6)
 	addi t3, s4, 48
 	addi t4, s2, 0
-	addi t5, zero, 8
+	addi t5, zero, 4
 221:
 	lbu t0, 0(t4)
 	lbu t2, 1(t4)
@@ -761,112 +846,13 @@ vg_triple_des_cfb64_decrypt:
 	addi t4, t4, 8
 	addi t5, t5, -1
 	bnez t5, 221b
-	addi s2, s2, 64
-	addi s3, s3, -8
-	srli t0, s3, 3
-	bnez t0, 219b
-	j 218f
-217:
-218:
-	srli t0, s3, 2
-	beqz t0, 222f
-224:
-	addi t3, s4, 48
-	addi t4, s2, 0
-	addi t5, zero, 4
-225:
-	lwu t0, 32(s4)
-	sw t0, 0(t3)
-	lwu t0, 36(s4)
-	sw t0, 4(t3)
-	lbu t0, 0(t4)
-	lbu t2, 1(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 2(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 3(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 32(s4)
-	lbu t0, 4(t4)
-	lbu t2, 5(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 6(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 7(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 36(s4)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi t5, t5, -1
-	bnez t5, 225b
-	addi t6, s4, 2032
-	addi t6, t6, -928
-	sd ra, 0(t6)
-	call {vg_triple_des_modes_crypt_encrypt}
-	addi t6, s4, 2032
-	addi t6, t6, -928
-	ld ra, 0(t6)
-	addi t3, s4, 48
-	addi t4, s2, 0
-	addi t5, zero, 4
-226:
-	lbu t0, 0(t4)
-	lbu t2, 1(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 2(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 3(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	lwu t1, 0(t3)
-	xor t0, t0, t1
-	sb t0, 0(t4)
-	srli t2, t0, 8
-	sb t2, 1(t4)
-	srli t2, t0, 16
-	sb t2, 2(t4)
-	srli t2, t0, 24
-	sb t2, 3(t4)
-	lbu t0, 4(t4)
-	lbu t2, 5(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 6(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 7(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	lwu t1, 4(t3)
-	xor t0, t0, t1
-	sb t0, 4(t4)
-	srli t2, t0, 8
-	sb t2, 5(t4)
-	srli t2, t0, 16
-	sb t2, 6(t4)
-	srli t2, t0, 24
-	sb t2, 7(t4)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi t5, t5, -1
-	bnez t5, 226b
 	addi s2, s2, 32
 	addi s3, s3, -4
 	srli t0, s3, 2
-	bnez t0, 224b
-	j 223f
-222:
+	bnez t0, 219b
+218:
+	beqz s3, 222f
 223:
-	beqz s3, 227f
-229:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -940,19 +926,17 @@ vg_triple_des_cfb64_decrypt:
 	sb t2, 7(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 229b
-	j 228f
-227:
-228:
+	bnez s3, 223b
+222:
 	j 21f
 20:
 	srli t0, s3, 6
-	beqz t0, 230f
-232:
+	beqz t0, 224f
+225:
 	addi t3, s4, 48
 	addi t4, s2, 0
 	addi t5, zero, 64
-233:
+226:
 	lwu t0, 32(s4)
 	sw t0, 0(t3)
 	lwu t0, 36(s4)
@@ -964,7 +948,7 @@ vg_triple_des_cfb64_decrypt:
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 233b
+	bnez t5, 226b
 	addi t6, s4, 2032
 	addi t6, t6, -928
 	sd ra, 0(t6)
@@ -975,7 +959,7 @@ vg_triple_des_cfb64_decrypt:
 	addi t3, s4, 48
 	addi t4, s2, 0
 	addi t5, zero, 64
-234:
+227:
 	lwu t0, 0(t4)
 	lwu t1, 0(t3)
 	xor t0, t0, t1
@@ -987,20 +971,112 @@ vg_triple_des_cfb64_decrypt:
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 234b
+	bnez t5, 227b
 	addi s2, s2, 512
 	addi s3, s3, -64
 	srli t0, s3, 6
-	bnez t0, 232b
-	j 231f
-230:
-231:
+	bnez t0, 225b
+224:
 	srli t0, s3, 5
-	beqz t0, 235f
-237:
+	beqz t0, 228f
+229:
 	addi t3, s4, 48
 	addi t4, s2, 0
 	addi t5, zero, 32
+230:
+	lwu t0, 32(s4)
+	sw t0, 0(t3)
+	lwu t0, 36(s4)
+	sw t0, 4(t3)
+	lwu t0, 0(t4)
+	sw t0, 32(s4)
+	lwu t0, 4(t4)
+	sw t0, 36(s4)
+	addi t3, t3, 8
+	addi t4, t4, 8
+	addi t5, t5, -1
+	bnez t5, 230b
+	addi t6, s4, 2032
+	addi t6, t6, -928
+	sd ra, 0(t6)
+	call {vg_triple_des_modes_crypt_encrypt}
+	addi t6, s4, 2032
+	addi t6, t6, -928
+	ld ra, 0(t6)
+	addi t3, s4, 48
+	addi t4, s2, 0
+	addi t5, zero, 32
+231:
+	lwu t0, 0(t4)
+	lwu t1, 0(t3)
+	xor t0, t0, t1
+	sw t0, 0(t4)
+	lwu t0, 4(t4)
+	lwu t1, 4(t3)
+	xor t0, t0, t1
+	sw t0, 4(t4)
+	addi t3, t3, 8
+	addi t4, t4, 8
+	addi t5, t5, -1
+	bnez t5, 231b
+	addi s2, s2, 256
+	addi s3, s3, -32
+	srli t0, s3, 5
+	bnez t0, 229b
+228:
+	srli t0, s3, 4
+	beqz t0, 232f
+233:
+	addi t3, s4, 48
+	addi t4, s2, 0
+	addi t5, zero, 16
+234:
+	lwu t0, 32(s4)
+	sw t0, 0(t3)
+	lwu t0, 36(s4)
+	sw t0, 4(t3)
+	lwu t0, 0(t4)
+	sw t0, 32(s4)
+	lwu t0, 4(t4)
+	sw t0, 36(s4)
+	addi t3, t3, 8
+	addi t4, t4, 8
+	addi t5, t5, -1
+	bnez t5, 234b
+	addi t6, s4, 2032
+	addi t6, t6, -928
+	sd ra, 0(t6)
+	call {vg_triple_des_modes_crypt_encrypt}
+	addi t6, s4, 2032
+	addi t6, t6, -928
+	ld ra, 0(t6)
+	addi t3, s4, 48
+	addi t4, s2, 0
+	addi t5, zero, 16
+235:
+	lwu t0, 0(t4)
+	lwu t1, 0(t3)
+	xor t0, t0, t1
+	sw t0, 0(t4)
+	lwu t0, 4(t4)
+	lwu t1, 4(t3)
+	xor t0, t0, t1
+	sw t0, 4(t4)
+	addi t3, t3, 8
+	addi t4, t4, 8
+	addi t5, t5, -1
+	bnez t5, 235b
+	addi s2, s2, 128
+	addi s3, s3, -16
+	srli t0, s3, 4
+	bnez t0, 233b
+232:
+	srli t0, s3, 3
+	beqz t0, 236f
+237:
+	addi t3, s4, 48
+	addi t4, s2, 0
+	addi t5, zero, 8
 238:
 	lwu t0, 32(s4)
 	sw t0, 0(t3)
@@ -1023,7 +1099,7 @@ vg_triple_des_cfb64_decrypt:
 	ld ra, 0(t6)
 	addi t3, s4, 48
 	addi t4, s2, 0
-	addi t5, zero, 32
+	addi t5, zero, 8
 239:
 	lwu t0, 0(t4)
 	lwu t1, 0(t3)
@@ -1037,20 +1113,18 @@ vg_triple_des_cfb64_decrypt:
 	addi t4, t4, 8
 	addi t5, t5, -1
 	bnez t5, 239b
-	addi s2, s2, 256
-	addi s3, s3, -32
-	srli t0, s3, 5
+	addi s2, s2, 64
+	addi s3, s3, -8
+	srli t0, s3, 3
 	bnez t0, 237b
-	j 236f
-235:
 236:
-	srli t0, s3, 4
+	srli t0, s3, 2
 	beqz t0, 240f
-242:
+241:
 	addi t3, s4, 48
 	addi t4, s2, 0
-	addi t5, zero, 16
-243:
+	addi t5, zero, 4
+242:
 	lwu t0, 32(s4)
 	sw t0, 0(t3)
 	lwu t0, 36(s4)
@@ -1059,140 +1133,40 @@ vg_triple_des_cfb64_decrypt:
 	sw t0, 32(s4)
 	lwu t0, 4(t4)
 	sw t0, 36(s4)
+	addi t3, t3, 8
+	addi t4, t4, 8
+	addi t5, t5, -1
+	bnez t5, 242b
+	addi t6, s4, 2032
+	addi t6, t6, -928
+	sd ra, 0(t6)
+	call {vg_triple_des_modes_crypt_encrypt}
+	addi t6, s4, 2032
+	addi t6, t6, -928
+	ld ra, 0(t6)
+	addi t3, s4, 48
+	addi t4, s2, 0
+	addi t5, zero, 4
+243:
+	lwu t0, 0(t4)
+	lwu t1, 0(t3)
+	xor t0, t0, t1
+	sw t0, 0(t4)
+	lwu t0, 4(t4)
+	lwu t1, 4(t3)
+	xor t0, t0, t1
+	sw t0, 4(t4)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
 	bnez t5, 243b
-	addi t6, s4, 2032
-	addi t6, t6, -928
-	sd ra, 0(t6)
-	call {vg_triple_des_modes_crypt_encrypt}
-	addi t6, s4, 2032
-	addi t6, t6, -928
-	ld ra, 0(t6)
-	addi t3, s4, 48
-	addi t4, s2, 0
-	addi t5, zero, 16
-244:
-	lwu t0, 0(t4)
-	lwu t1, 0(t3)
-	xor t0, t0, t1
-	sw t0, 0(t4)
-	lwu t0, 4(t4)
-	lwu t1, 4(t3)
-	xor t0, t0, t1
-	sw t0, 4(t4)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi t5, t5, -1
-	bnez t5, 244b
-	addi s2, s2, 128
-	addi s3, s3, -16
-	srli t0, s3, 4
-	bnez t0, 242b
-	j 241f
-240:
-241:
-	srli t0, s3, 3
-	beqz t0, 245f
-247:
-	addi t3, s4, 48
-	addi t4, s2, 0
-	addi t5, zero, 8
-248:
-	lwu t0, 32(s4)
-	sw t0, 0(t3)
-	lwu t0, 36(s4)
-	sw t0, 4(t3)
-	lwu t0, 0(t4)
-	sw t0, 32(s4)
-	lwu t0, 4(t4)
-	sw t0, 36(s4)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi t5, t5, -1
-	bnez t5, 248b
-	addi t6, s4, 2032
-	addi t6, t6, -928
-	sd ra, 0(t6)
-	call {vg_triple_des_modes_crypt_encrypt}
-	addi t6, s4, 2032
-	addi t6, t6, -928
-	ld ra, 0(t6)
-	addi t3, s4, 48
-	addi t4, s2, 0
-	addi t5, zero, 8
-249:
-	lwu t0, 0(t4)
-	lwu t1, 0(t3)
-	xor t0, t0, t1
-	sw t0, 0(t4)
-	lwu t0, 4(t4)
-	lwu t1, 4(t3)
-	xor t0, t0, t1
-	sw t0, 4(t4)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi t5, t5, -1
-	bnez t5, 249b
-	addi s2, s2, 64
-	addi s3, s3, -8
-	srli t0, s3, 3
-	bnez t0, 247b
-	j 246f
-245:
-246:
-	srli t0, s3, 2
-	beqz t0, 250f
-252:
-	addi t3, s4, 48
-	addi t4, s2, 0
-	addi t5, zero, 4
-253:
-	lwu t0, 32(s4)
-	sw t0, 0(t3)
-	lwu t0, 36(s4)
-	sw t0, 4(t3)
-	lwu t0, 0(t4)
-	sw t0, 32(s4)
-	lwu t0, 4(t4)
-	sw t0, 36(s4)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi t5, t5, -1
-	bnez t5, 253b
-	addi t6, s4, 2032
-	addi t6, t6, -928
-	sd ra, 0(t6)
-	call {vg_triple_des_modes_crypt_encrypt}
-	addi t6, s4, 2032
-	addi t6, t6, -928
-	ld ra, 0(t6)
-	addi t3, s4, 48
-	addi t4, s2, 0
-	addi t5, zero, 4
-254:
-	lwu t0, 0(t4)
-	lwu t1, 0(t3)
-	xor t0, t0, t1
-	sw t0, 0(t4)
-	lwu t0, 4(t4)
-	lwu t1, 4(t3)
-	xor t0, t0, t1
-	sw t0, 4(t4)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi t5, t5, -1
-	bnez t5, 254b
 	addi s2, s2, 32
 	addi s3, s3, -4
 	srli t0, s3, 2
-	bnez t0, 252b
-	j 251f
-250:
-251:
-	beqz s3, 255f
-257:
+	bnez t0, 241b
+240:
+	beqz s3, 244f
+245:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -1218,10 +1192,8 @@ vg_triple_des_cfb64_decrypt:
 	sw t0, 4(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 257b
-	j 256f
-255:
-256:
+	bnez s3, 245b
+244:
 21:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
@@ -1248,11 +1220,11 @@ vg_triple_des_cfb64_decrypt:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 140
-258:
+246:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 258b
+	bnez t2, 246b
 	addi sp, sp, 1120
 	addi t0, zero, 0
 	addi sp, sp, -1120
@@ -1462,7 +1434,7 @@ vg_triple_des_cfb64_encrypt_final:
 	andi t0, s2, 3
 	beqz t0, 20f
 	beqz s3, 22f
-24:
+23:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -1475,7 +1447,7 @@ vg_triple_des_cfb64_encrypt_final:
 	addi t6, t6, -1088
 	ld ra, 0(t6)
 	addi t0, zero, 8
-	bltu s3, t0, 25f
+	bltu s3, t0, 24f
 	lbu t0, 0(s2)
 	lbu t2, 1(s2)
 	slli t2, t2, 8
@@ -1538,14 +1510,14 @@ vg_triple_des_cfb64_encrypt_final:
 	sw t0, 36(s4)
 	addi s2, s2, 8
 	addi s3, s3, -8
-	j 26f
-25:
+	j 25f
+24:
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
 	sw t0, 36(s4)
 	addi t2, s4, 48
-27:
+26:
 	lbu t0, 0(s2)
 	lbu t1, 0(t2)
 	xor t0, t0, t1
@@ -1553,16 +1525,14 @@ vg_triple_des_cfb64_encrypt_final:
 	addi s2, s2, 1
 	addi t2, t2, 1
 	addi s3, s3, -1
-	bnez s3, 27b
-26:
-	bnez s3, 24b
-	j 23f
+	bnez s3, 26b
+25:
+	bnez s3, 23b
 22:
-23:
 	j 21f
 20:
-	beqz s3, 28f
-210:
+	beqz s3, 27f
+28:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -1575,7 +1545,7 @@ vg_triple_des_cfb64_encrypt_final:
 	addi t6, t6, -1088
 	ld ra, 0(t6)
 	addi t0, zero, 8
-	bltu s3, t0, 211f
+	bltu s3, t0, 29f
 	lwu t0, 0(s2)
 	lwu t1, 48(s4)
 	xor t0, t0, t1
@@ -1590,14 +1560,14 @@ vg_triple_des_cfb64_encrypt_final:
 	sw t0, 36(s4)
 	addi s2, s2, 8
 	addi s3, s3, -8
-	j 212f
-211:
+	j 210f
+29:
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
 	sw t0, 36(s4)
 	addi t2, s4, 48
-213:
+211:
 	lbu t0, 0(s2)
 	lbu t1, 0(t2)
 	xor t0, t0, t1
@@ -1605,12 +1575,10 @@ vg_triple_des_cfb64_encrypt_final:
 	addi s2, s2, 1
 	addi t2, t2, 1
 	addi s3, s3, -1
-	bnez s3, 213b
-212:
-	bnez s3, 210b
-	j 29f
-28:
-29:
+	bnez s3, 211b
+210:
+	bnez s3, 28b
+27:
 21:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
@@ -1637,11 +1605,11 @@ vg_triple_des_cfb64_encrypt_final:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 120
-214:
+212:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 214b
+	bnez t2, 212b
 	addi sp, sp, 960
 	addi t0, zero, 0
 	addi sp, sp, -960
@@ -1831,7 +1799,7 @@ vg_triple_des_cfb64_decrypt_final:
 	andi t0, s2, 3
 	beqz t0, 20f
 	beqz s3, 22f
-24:
+23:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -1844,7 +1812,7 @@ vg_triple_des_cfb64_decrypt_final:
 	addi t6, t6, -1088
 	ld ra, 0(t6)
 	addi t0, zero, 8
-	bltu s3, t0, 25f
+	bltu s3, t0, 24f
 	lbu t0, 0(s2)
 	lbu t2, 1(s2)
 	slli t2, t2, 8
@@ -1907,14 +1875,14 @@ vg_triple_des_cfb64_decrypt_final:
 	sb t2, 7(s2)
 	addi s2, s2, 8
 	addi s3, s3, -8
-	j 26f
-25:
+	j 25f
+24:
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
 	sw t0, 36(s4)
 	addi t2, s4, 48
-27:
+26:
 	lbu t0, 0(s2)
 	lbu t1, 0(t2)
 	xor t0, t0, t1
@@ -1922,16 +1890,14 @@ vg_triple_des_cfb64_decrypt_final:
 	addi s2, s2, 1
 	addi t2, t2, 1
 	addi s3, s3, -1
-	bnez s3, 27b
-26:
-	bnez s3, 24b
-	j 23f
+	bnez s3, 26b
+25:
+	bnez s3, 23b
 22:
-23:
 	j 21f
 20:
-	beqz s3, 28f
-210:
+	beqz s3, 27f
+28:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -1944,7 +1910,7 @@ vg_triple_des_cfb64_decrypt_final:
 	addi t6, t6, -1088
 	ld ra, 0(t6)
 	addi t0, zero, 8
-	bltu s3, t0, 211f
+	bltu s3, t0, 29f
 	lwu t0, 0(s2)
 	sw t0, 32(s4)
 	lwu t0, 4(s2)
@@ -1959,14 +1925,14 @@ vg_triple_des_cfb64_decrypt_final:
 	sw t0, 4(s2)
 	addi s2, s2, 8
 	addi s3, s3, -8
-	j 212f
-211:
+	j 210f
+29:
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
 	sw t0, 36(s4)
 	addi t2, s4, 48
-213:
+211:
 	lbu t0, 0(s2)
 	lbu t1, 0(t2)
 	xor t0, t0, t1
@@ -1974,12 +1940,10 @@ vg_triple_des_cfb64_decrypt_final:
 	addi s2, s2, 1
 	addi t2, t2, 1
 	addi s3, s3, -1
-	bnez s3, 213b
-212:
-	bnez s3, 210b
-	j 29f
-28:
-29:
+	bnez s3, 211b
+210:
+	bnez s3, 28b
+27:
 21:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
@@ -2006,11 +1970,11 @@ vg_triple_des_cfb64_decrypt_final:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 120
-214:
+212:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 214b
+	bnez t2, 212b
 	addi sp, sp, 960
 	addi t0, zero, 0
 	addi sp, sp, -960

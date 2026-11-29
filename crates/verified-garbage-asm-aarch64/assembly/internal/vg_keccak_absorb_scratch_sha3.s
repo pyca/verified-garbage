@@ -21,7 +21,7 @@ vg_keccak_absorb_scratch_sha3:
 	cbnz x22, 20f
 	sub x9, x24, x21
 	lsr x9, x9, #63
-	cbnz x9, 22f
+	cbnz x9, 21f
 	add x0, x19, #0
 	add x1, x21, #0
 	add x2, x23, #0
@@ -31,20 +31,16 @@ vg_keccak_absorb_scratch_sha3:
 	sub x9, x24, x0
 	add x23, x23, x9
 	add x24, x0, #0
-	b 23f
-22:
-23:
-	b 21f
-20:
 21:
-	cbz x24, 24f
-26:
+20:
+	cbz x24, 22f
+23:
 	movz x10, #7, lsl #0
 	and x10, x22, x10
 	sub x11, x24, #8
 	lsr x11, x11, #63
 	orr x10, x10, x11
-	cbz x10, 27f
+	cbz x10, 24f
 	ldrb w9, [x23, #0]
 	add x10, x19, x22
 	ldrb w11, [x10, #0]
@@ -54,8 +50,8 @@ vg_keccak_absorb_scratch_sha3:
 	add x22, x22, #1
 	sub x24, x24, #1
 	sub x9, x22, x21
-	b 28f
-27:
+	b 25f
+24:
 	ldr x9, [x23, #0]
 	add x10, x19, x22
 	ldr x11, [x10, #0]
@@ -65,19 +61,19 @@ vg_keccak_absorb_scratch_sha3:
 	add x22, x22, #8
 	sub x24, x24, #8
 	sub x9, x22, x21
-28:
-	cbz x9, 29f
-	b 210f
-29:
+25:
+	cbz x9, 26f
+	b 27f
+26:
 	movz x22, #0, lsl #0
 	add x0, x19, #0
 	add x1, x20, #0
 	bl {vg_keccak_f1600_sha3}
-210:
-	cbnz x22, 211f
+27:
+	cbnz x22, 28f
 	sub x9, x24, x21
 	lsr x9, x9, #63
-	cbnz x9, 213f
+	cbnz x9, 29f
 	add x0, x19, #0
 	add x1, x21, #0
 	add x2, x23, #0
@@ -87,16 +83,10 @@ vg_keccak_absorb_scratch_sha3:
 	sub x9, x24, x0
 	add x23, x23, x9
 	add x24, x0, #0
-	b 214f
-213:
-214:
-	b 212f
-211:
-212:
-	cbnz x24, 26b
-	b 25f
-24:
-25:
+29:
+28:
+	cbnz x24, 23b
+22:
 	add x0, x22, #0
 	ldr x19, [x20, #512]
 	ldr x21, [x20, #528]

@@ -21,14 +21,12 @@ pub(crate) unsafe extern "C" fn vg_triple_des_ofb(schedule: *const [u8; 384], iv
     core::arch::naked_asm!(
         r#".base64 "of0h+CAA4TimAgh8IAIH+AgCp/sQAsf7GALn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgSgCBZEEAB+BLAIFkXgz33wAAD4o"
 beq %cr0, 20f
-22:
+21:
 .base64 "KAIFgQACBZEsAgWBBAIFkQAChTg="
 bl {vg_triple_des_encrypt_block}
 .base64 "AAIFgSgCBZEEAgWBLAIFkQAAH4EAAiWBeEoIfQAAH5EEAB+BBAIlgXhKCH0EAB+RCAD/O///3jsAAD4o"
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "eOu/fygCBYEAAB+RLAIFgQQAH5EIAqXrEALF6xgC5esgAgXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+GACITgAAAA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
         vg_triple_des_encrypt_block = sym super::triple_des::vg_triple_des_encrypt_block::vg_triple_des_encrypt_block,
     )
@@ -52,24 +50,22 @@ pub(crate) unsafe extern "C" fn vg_triple_des_ofb_final(schedule: *const [u8; 38
     core::arch::naked_asm!(
         r#".base64 "of0h+CAA4TimAgh8IAIH+AgCp/sQAsf7GALn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgSgCBZEEAB+BLAIFkXgz33wAAD4o"
 beq %cr0, 20f
-22:
+21:
 .base64 "KAIFgQACBZEsAgWBBAIFkQAChTg="
 bl {vg_triple_des_encrypt_block}
 .base64 "wujIewAAKCg="
-beq %cr0, 23f
+beq %cr0, 22f
 .base64 "AAIFgSgCBZEEAgWBLAIFkQAAH4EAAiWBeEoIfQAAH5EEAB+BBAIlgXhKCH0EAB+RCAD/O/j/3js="
-b 24f
-23:
+b 23f
+22:
 .base64 "AAIFgSgCBZEEAgWBLAIFkQACBTk="
-25:
-.base64 "AAA/iQAASIl4Uil9AAA/mQEACDkBAP87///eOwAAPig="
-bne %cr0, 25b
 24:
+.base64 "AAA/iQAASIl4Uil9AAA/mQEACDkBAP87///eOwAAPig="
+bne %cr0, 24b
+23:
 .base64 "AAA+KA=="
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "eOu/fygCBYEAAB+RLAIFgQQAH5EIAqXrEALF6xgC5esgAgXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+GACITgAAAA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
         vg_triple_des_encrypt_block = sym super::triple_des::vg_triple_des_encrypt_block::vg_triple_des_encrypt_block,
     )

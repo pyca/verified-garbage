@@ -91,9 +91,9 @@ vg_mldsa_sample_in_ball:
 	subf %r11, %r8, %r5
 	rldicl %r11, %r11, 1, 63
 	cmpldi %cr0, %r11, 0
-	beq %cr0, 24f
-	b 25f
-24:
+	beq %cr0, 23f
+	b 24f
+23:
 	rldicr %r10, %r8, 2, 61
 	add %r10, %r30, %r10
 	lwz %r11, 0(%r10)
@@ -106,10 +106,8 @@ vg_mldsa_sample_in_ball:
 	rldicl %r9, %r9, 63, 1
 	addi %r4, %r4, 4
 	addi %r5, %r5, 1
-25:
-	b 23f
+24:
 22:
-23:
 	addi %r3, %r3, 1
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0

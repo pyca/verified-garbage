@@ -6,7 +6,7 @@
 
 vg_md5_compress:
 	cbz x2, 20f
-22:
+21:
 	ldr w4, [x0, #0]
 	ldr w5, [x0, #4]
 	ldr w6, [x0, #8]
@@ -731,9 +731,7 @@ vg_md5_compress:
 	str w7, [x0, #12]
 	add x1, x1, #64
 	sub x2, x2, #1
-	cbnz x2, 22b
-	b 21f
+	cbnz x2, 21b
 20:
-21:
 	ret
 	.p2align 6

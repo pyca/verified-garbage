@@ -39,7 +39,7 @@ vg_triple_des_cbc_encrypt_chained:
 	add x6, x14, #0
 	add x7, x15, #0
 	movz x16, #24, lsl #0
-22:
+21:
 	ldr q0, [x6, #0]
 	ushr v1.2d, v0.2d, #2
 	ushr v2.2d, v0.2d, #4
@@ -51,7 +51,7 @@ vg_triple_des_cbc_encrypt_chained:
 	add x6, x6, #16
 	add x7, x7, #16
 	sub x16, x16, #1
-	cbnz x16, 22b
+	cbnz x16, 21b
 	movz x6, #43207, lsl #0
 	movk x6, #32516, lsl #16
 	movk x6, #5620, lsl #32
@@ -253,7 +253,7 @@ vg_triple_des_cbc_encrypt_chained:
 	movz x8, #8, lsl #0
 	movk x8, #8194, lsl #32
 	movk x8, #16, lsl #48
-23:
+22:
 	ldr x5, [x1, #0]
 	ldr x6, [x2, #0]
 	eor x5, x5, x6
@@ -617,7 +617,7 @@ vg_triple_des_cbc_encrypt_chained:
 	eor x12, x12, x6
 	add x10, x15, #0
 	movz x16, #8, lsl #0
-24:
+23:
 	ldr x5, [x10, #0]
 	add x10, x10, #8
 	eor x5, x5, x12
@@ -668,6 +668,110 @@ vg_triple_des_cbc_encrypt_chained:
 	eor x11, x11, x9
 	ldr x5, [x10, #0]
 	add x10, x10, #8
+	eor x5, x5, x11
+	mov v0.d[0], x5
+	eor v1.16b, v0.16b, v4.16b
+	eor v2.16b, v0.16b, v5.16b
+	eor v3.16b, v0.16b, v6.16b
+	tbl v0.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v0.16b
+	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
+	tbl v2.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v2.16b
+	tbl v3.16b, {v28.16b, v29.16b, v30.16b, v31.16b}, v3.16b
+	orr v2.16b, v2.16b, v3.16b
+	orr v0.16b, v0.16b, v1.16b
+	orr v0.16b, v0.16b, v2.16b
+	umov x5, v0.d[0]
+	ror x6, x5, #6
+	and x6, x6, x19
+	ror x7, x5, #10
+	and x7, x7, x20
+	eor x6, x6, x7
+	ror x7, x5, #18
+	and x7, x7, x21
+	eor x6, x6, x7
+	ror x7, x5, #22
+	and x7, x7, x22
+	eor x6, x6, x7
+	ror x9, x5, #23
+	and x9, x9, x23
+	ror x13, x5, #29
+	and x13, x13, x24
+	eor x9, x9, x13
+	ror x13, x5, #34
+	and x13, x13, x25
+	eor x9, x9, x13
+	ror x13, x5, #38
+	and x13, x13, x26
+	eor x9, x9, x13
+	ror x17, x5, #46
+	and x17, x17, x27
+	ror x7, x5, #50
+	and x7, x7, x0
+	eor x17, x17, x7
+	ror x7, x5, #58
+	and x7, x7, x8
+	eor x17, x17, x7
+	eor x12, x12, x6
+	eor x9, x9, x17
+	eor x12, x12, x9
+	sub x16, x16, #1
+	cbnz x16, 23b
+	add x10, x10, #120
+	add x5, x11, #0
+	add x11, x12, #0
+	add x12, x5, #0
+	movz x16, #8, lsl #0
+24:
+	ldr x5, [x10, #0]
+	sub x10, x10, #8
+	eor x5, x5, x12
+	mov v0.d[0], x5
+	eor v1.16b, v0.16b, v4.16b
+	eor v2.16b, v0.16b, v5.16b
+	eor v3.16b, v0.16b, v6.16b
+	tbl v0.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v0.16b
+	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
+	tbl v2.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v2.16b
+	tbl v3.16b, {v28.16b, v29.16b, v30.16b, v31.16b}, v3.16b
+	orr v2.16b, v2.16b, v3.16b
+	orr v0.16b, v0.16b, v1.16b
+	orr v0.16b, v0.16b, v2.16b
+	umov x5, v0.d[0]
+	ror x6, x5, #6
+	and x6, x6, x19
+	ror x7, x5, #10
+	and x7, x7, x20
+	eor x6, x6, x7
+	ror x7, x5, #18
+	and x7, x7, x21
+	eor x6, x6, x7
+	ror x7, x5, #22
+	and x7, x7, x22
+	eor x6, x6, x7
+	ror x9, x5, #23
+	and x9, x9, x23
+	ror x13, x5, #29
+	and x13, x13, x24
+	eor x9, x9, x13
+	ror x13, x5, #34
+	and x13, x13, x25
+	eor x9, x9, x13
+	ror x13, x5, #38
+	and x13, x13, x26
+	eor x9, x9, x13
+	ror x17, x5, #46
+	and x17, x17, x27
+	ror x7, x5, #50
+	and x7, x7, x0
+	eor x17, x17, x7
+	ror x7, x5, #58
+	and x7, x7, x8
+	eor x17, x17, x7
+	eor x11, x11, x6
+	eor x9, x9, x17
+	eor x11, x11, x9
+	ldr x5, [x10, #0]
+	sub x10, x10, #8
 	eor x5, x5, x11
 	mov v0.d[0], x5
 	eor v1.16b, v0.16b, v4.16b
@@ -716,14 +820,14 @@ vg_triple_des_cbc_encrypt_chained:
 	eor x12, x12, x9
 	sub x16, x16, #1
 	cbnz x16, 24b
-	add x10, x10, #120
+	add x10, x10, #136
 	add x5, x11, #0
 	add x11, x12, #0
 	add x12, x5, #0
 	movz x16, #8, lsl #0
 25:
 	ldr x5, [x10, #0]
-	sub x10, x10, #8
+	add x10, x10, #8
 	eor x5, x5, x12
 	mov v0.d[0], x5
 	eor v1.16b, v0.16b, v4.16b
@@ -771,7 +875,7 @@ vg_triple_des_cbc_encrypt_chained:
 	eor x9, x9, x17
 	eor x11, x11, x9
 	ldr x5, [x10, #0]
-	sub x10, x10, #8
+	add x10, x10, #8
 	eor x5, x5, x11
 	mov v0.d[0], x5
 	eor v1.16b, v0.16b, v4.16b
@@ -820,110 +924,6 @@ vg_triple_des_cbc_encrypt_chained:
 	eor x12, x12, x9
 	sub x16, x16, #1
 	cbnz x16, 25b
-	add x10, x10, #136
-	add x5, x11, #0
-	add x11, x12, #0
-	add x12, x5, #0
-	movz x16, #8, lsl #0
-26:
-	ldr x5, [x10, #0]
-	add x10, x10, #8
-	eor x5, x5, x12
-	mov v0.d[0], x5
-	eor v1.16b, v0.16b, v4.16b
-	eor v2.16b, v0.16b, v5.16b
-	eor v3.16b, v0.16b, v6.16b
-	tbl v0.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v0.16b
-	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
-	tbl v2.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v2.16b
-	tbl v3.16b, {v28.16b, v29.16b, v30.16b, v31.16b}, v3.16b
-	orr v2.16b, v2.16b, v3.16b
-	orr v0.16b, v0.16b, v1.16b
-	orr v0.16b, v0.16b, v2.16b
-	umov x5, v0.d[0]
-	ror x6, x5, #6
-	and x6, x6, x19
-	ror x7, x5, #10
-	and x7, x7, x20
-	eor x6, x6, x7
-	ror x7, x5, #18
-	and x7, x7, x21
-	eor x6, x6, x7
-	ror x7, x5, #22
-	and x7, x7, x22
-	eor x6, x6, x7
-	ror x9, x5, #23
-	and x9, x9, x23
-	ror x13, x5, #29
-	and x13, x13, x24
-	eor x9, x9, x13
-	ror x13, x5, #34
-	and x13, x13, x25
-	eor x9, x9, x13
-	ror x13, x5, #38
-	and x13, x13, x26
-	eor x9, x9, x13
-	ror x17, x5, #46
-	and x17, x17, x27
-	ror x7, x5, #50
-	and x7, x7, x0
-	eor x17, x17, x7
-	ror x7, x5, #58
-	and x7, x7, x8
-	eor x17, x17, x7
-	eor x11, x11, x6
-	eor x9, x9, x17
-	eor x11, x11, x9
-	ldr x5, [x10, #0]
-	add x10, x10, #8
-	eor x5, x5, x11
-	mov v0.d[0], x5
-	eor v1.16b, v0.16b, v4.16b
-	eor v2.16b, v0.16b, v5.16b
-	eor v3.16b, v0.16b, v6.16b
-	tbl v0.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v0.16b
-	tbl v1.16b, {v20.16b, v21.16b, v22.16b, v23.16b}, v1.16b
-	tbl v2.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v2.16b
-	tbl v3.16b, {v28.16b, v29.16b, v30.16b, v31.16b}, v3.16b
-	orr v2.16b, v2.16b, v3.16b
-	orr v0.16b, v0.16b, v1.16b
-	orr v0.16b, v0.16b, v2.16b
-	umov x5, v0.d[0]
-	ror x6, x5, #6
-	and x6, x6, x19
-	ror x7, x5, #10
-	and x7, x7, x20
-	eor x6, x6, x7
-	ror x7, x5, #18
-	and x7, x7, x21
-	eor x6, x6, x7
-	ror x7, x5, #22
-	and x7, x7, x22
-	eor x6, x6, x7
-	ror x9, x5, #23
-	and x9, x9, x23
-	ror x13, x5, #29
-	and x13, x13, x24
-	eor x9, x9, x13
-	ror x13, x5, #34
-	and x13, x13, x25
-	eor x9, x9, x13
-	ror x13, x5, #38
-	and x13, x13, x26
-	eor x9, x9, x13
-	ror x17, x5, #46
-	and x17, x17, x27
-	ror x7, x5, #50
-	and x7, x7, x0
-	eor x17, x17, x7
-	ror x7, x5, #58
-	and x7, x7, x8
-	eor x17, x17, x7
-	eor x12, x12, x6
-	eor x9, x9, x17
-	eor x12, x12, x9
-	sub x16, x16, #1
-	cbnz x16, 26b
 	movz x7, #16, lsl #0
 	movk x7, #4, lsl #48
 	and x5, x12, x7
@@ -1215,7 +1215,7 @@ vg_triple_des_cbc_encrypt_chained:
 	str x5, [x1, #0]
 	add x2, x2, #8
 	sub x3, x3, #1
-	cbnz x3, 23b
+	cbnz x3, 22b
 	ldr x19, [x15, #384]
 	ldr x20, [x15, #392]
 	ldr x21, [x15, #400]
@@ -1225,9 +1225,7 @@ vg_triple_des_cbc_encrypt_chained:
 	ldr x25, [x15, #432]
 	ldr x26, [x15, #440]
 	ldr x27, [x15, #448]
-	b 21f
 20:
-21:
 	movz x17, #0, lsl #0
 	add x16, sp, #0
 	stp x17, x17, [x16, #0]
@@ -1298,31 +1296,29 @@ vg_triple_des_cbc_decrypt_chained:
 	add x7, x7, x2
 	ldr x6, [x7, #0]
 	str x6, [x1, #0]
-	b 23f
 22:
-23:
 	add x23, x2, #0
 	add x24, x3, #0
-	cbz x24, 24f
-26:
+	cbz x24, 23f
+24:
 	lsr x13, x24, #7
-	cbnz x13, 27f
+	cbnz x13, 25f
 	add x16, x24, #0
-	b 28f
-27:
+	b 26f
+25:
 	movz x16, #128, lsl #0
-28:
+26:
 	add x14, x5, #0
 	add x14, x14, #0
 	add x15, x23, #0
 	add x17, x16, #0
-29:
+27:
 	ldr x8, [x15, #0]
 	str x8, [x14, #0]
 	add x14, x14, #8
 	add x15, x15, #8
 	sub x17, x17, #1
-	cbnz x17, 29b
+	cbnz x17, 27b
 	add x15, x5, #0
 	add x4, x5, #0
 	add x14, x30, #0
@@ -1330,17 +1326,17 @@ vg_triple_des_cbc_decrypt_chained:
 	add x30, x14, #0
 	add x5, x15, #0
 	lsr x13, x24, #7
-	cbnz x13, 210f
+	cbnz x13, 28f
 	add x16, x24, #0
-	b 211f
-210:
+	b 29f
+28:
 	movz x16, #128, lsl #0
-211:
+29:
 	add x14, x5, #0
 	add x14, x14, #0
 	add x15, x23, #0
 	add x17, x16, #0
-212:
+210:
 	ldr x8, [x14, #0]
 	ldr x9, [x5, #1104]
 	eor x8, x8, x9
@@ -1352,13 +1348,11 @@ vg_triple_des_cbc_decrypt_chained:
 	add x14, x14, #8
 	add x15, x15, #8
 	sub x17, x17, #1
-	cbnz x17, 212b
+	cbnz x17, 210b
 	add x23, x15, #0
 	sub x24, x24, x16
-	cbnz x24, 26b
-	b 25f
-24:
-25:
+	cbnz x24, 24b
+23:
 	ldr x19, [x5, #1024]
 	ldr x20, [x5, #1032]
 	ldr x21, [x5, #1040]
@@ -1373,7 +1367,7 @@ vg_triple_des_cbc_decrypt_chained:
 20:
 	add x14, x0, #0
 	add x15, x4, #0
-	cbz x3, 213f
+	cbz x3, 211f
 	str x19, [x15, #384]
 	str x20, [x15, #392]
 	str x21, [x15, #400]
@@ -1403,7 +1397,7 @@ vg_triple_des_cbc_decrypt_chained:
 	add x6, x14, #0
 	add x7, x15, #0
 	movz x16, #24, lsl #0
-215:
+212:
 	ldr q0, [x6, #0]
 	ushr v1.2d, v0.2d, #2
 	ushr v2.2d, v0.2d, #4
@@ -1415,7 +1409,7 @@ vg_triple_des_cbc_decrypt_chained:
 	add x6, x6, #16
 	add x7, x7, #16
 	sub x16, x16, #1
-	cbnz x16, 215b
+	cbnz x16, 212b
 	movz x6, #43207, lsl #0
 	movk x6, #32516, lsl #16
 	movk x6, #5620, lsl #32
@@ -1617,7 +1611,7 @@ vg_triple_des_cbc_decrypt_chained:
 	movz x8, #8, lsl #0
 	movk x8, #8194, lsl #32
 	movk x8, #16, lsl #48
-216:
+213:
 	ldr x5, [x2, #0]
 	rev x5, x5
 	movz x7, #16, lsl #0
@@ -1979,7 +1973,7 @@ vg_triple_des_cbc_decrypt_chained:
 	eor x12, x12, x6
 	add x10, x15, #376
 	movz x16, #8, lsl #0
-217:
+214:
 	ldr x5, [x10, #0]
 	sub x10, x10, #8
 	eor x5, x5, x12
@@ -2077,13 +2071,13 @@ vg_triple_des_cbc_decrypt_chained:
 	eor x9, x9, x17
 	eor x12, x12, x9
 	sub x16, x16, #1
-	cbnz x16, 217b
+	cbnz x16, 214b
 	sub x10, x10, #120
 	add x5, x11, #0
 	add x11, x12, #0
 	add x12, x5, #0
 	movz x16, #8, lsl #0
-218:
+215:
 	ldr x5, [x10, #0]
 	add x10, x10, #8
 	eor x5, x5, x12
@@ -2181,13 +2175,13 @@ vg_triple_des_cbc_decrypt_chained:
 	eor x9, x9, x17
 	eor x12, x12, x9
 	sub x16, x16, #1
-	cbnz x16, 218b
+	cbnz x16, 215b
 	sub x10, x10, #136
 	add x5, x11, #0
 	add x11, x12, #0
 	add x12, x5, #0
 	movz x16, #8, lsl #0
-219:
+216:
 	ldr x5, [x10, #0]
 	sub x10, x10, #8
 	eor x5, x5, x12
@@ -2285,7 +2279,7 @@ vg_triple_des_cbc_decrypt_chained:
 	eor x9, x9, x17
 	eor x12, x12, x9
 	sub x16, x16, #1
-	cbnz x16, 219b
+	cbnz x16, 216b
 	movz x7, #16, lsl #0
 	movk x7, #4, lsl #48
 	and x5, x12, x7
@@ -2580,7 +2574,7 @@ vg_triple_des_cbc_decrypt_chained:
 	str x5, [x2, #0]
 	add x2, x2, #8
 	sub x3, x3, #1
-	cbnz x3, 216b
+	cbnz x3, 213b
 	ldr x19, [x15, #384]
 	ldr x20, [x15, #392]
 	ldr x21, [x15, #400]
@@ -2590,9 +2584,7 @@ vg_triple_des_cbc_decrypt_chained:
 	ldr x25, [x15, #432]
 	ldr x26, [x15, #440]
 	ldr x27, [x15, #448]
-	b 214f
-213:
-214:
+211:
 21:
 	movz x17, #0, lsl #0
 	add x16, sp, #0

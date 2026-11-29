@@ -32,27 +32,23 @@ bl {vg_poly1305_blocks}
 .base64 "DwCAOThgTH8AACwo"
 beq %cr0, 20f
 .base64 "UNCMfBQimXwAAGA5oAF4+agBePmgAdg4"
-22:
+21:
 .base64 "AABkiQAAZpkBAIQ4AQDGOP//jDkAACwo"
-bne %cr0, 22b
+bne %cr0, 21b
 .base64 "oAGYOAEAoDgAAHg4"
 bl {vg_poly1305_blocks}
-b 21f
 20:
-21:
 .base64 "AACbOALhhXsAAHg4"
 bl {vg_poly1305_blocks}
 .base64 "DwCAOThgjH8AACwo"
-beq %cr0, 23f
+beq %cr0, 22f
 .base64 "UOCMfBQim3wAAGA5oAF4+agBePmgAdg4"
-25:
+23:
 .base64 "AABkiQAAZpkBAIQ4AQDGOP//jDkAACwo"
-bne %cr0, 25b
+bne %cr0, 23b
 .base64 "oAGYOAEAoDgAAHg4"
 bl {vg_poly1305_blocks}
-b 24f
-23:
-24:
+22:
 .base64 "sAFY+7gBmPuwAZg4AQCgOAAAeDg="
 bl {vg_poly1305_blocks}
 .base64 "AuFEew8AgDk4YEx/DwCMOQLhjHkUYoR8AuGFew8AgDk4YIx/DwCMOQLhjHkUYqV8FCqEfAEAhDjkJoR4AAB4OAAAvTgQAtg4"
@@ -93,27 +89,23 @@ bl {vg_poly1305_blocks}
 .base64 "DwCAOThgTH8AACwo"
 beq %cr0, 20f
 .base64 "UNCMfBQimXwAAGA5oAF4+agBePmgAdg4"
-22:
+21:
 .base64 "AABkiQAAZpkBAIQ4AQDGOP//jDkAACwo"
-bne %cr0, 22b
+bne %cr0, 21b
 .base64 "oAGYOAEAoDgAAHg4"
 bl {vg_poly1305_blocks}
-b 21f
 20:
-21:
 .base64 "AACbOALhhXsAAHg4"
 bl {vg_poly1305_blocks}
 .base64 "DwCAOThgjH8AACwo"
-beq %cr0, 23f
+beq %cr0, 22f
 .base64 "UOCMfBQim3wAAGA5oAF4+agBePmgAdg4"
-25:
+23:
 .base64 "AABkiQAAZpkBAIQ4AQDGOP//jDkAACwo"
-bne %cr0, 25b
+bne %cr0, 23b
 .base64 "oAGYOAEAoDgAAHg4"
 bl {vg_poly1305_blocks}
-b 24f
-23:
-24:
+22:
 .base64 "sAFY+7gBmPuwAZg4AQCgOAAAeDg="
 bl {vg_poly1305_blocks}
 .base64 "AuFEew8AgDk4YEx/DwCMOQLhjHkUYoR8AuGFew8AgDk4YIx/DwCMOQLhjHkUYqV8FCqEfAEAhDjkJoR4AAB4OMABuDgQAtg4"
@@ -121,18 +113,16 @@ bl {vg_poly1305_finalize_scratch}
 .base64 "AQCAOXABmJFAAXg4AACbOAAAvDgAANg4AAD/OA=="
 bl {vg_chacha20_xor}
 .base64 "wAF46AAAneh4ImN8yAGY6AgAveh4KoR8eCNjfAAAgDhQIIN8eCNjfOAPY3gBAIA4UCBjfAAAIyg="
-beq %cr0, 26f
-b 27f
-26:
+beq %cr0, 24f
+b 25f
+24:
 .base64 "AACfOAAAvDgAACUo"
-beq %cr0, 28f
-210:
-.base64 "AABkmAEAhDj//6U4AAAlKA=="
-bne %cr0, 210b
-b 29f
-28:
-29:
+beq %cr0, 26f
 27:
+.base64 "AABkmAEAhDj//6U4AAAlKA=="
+bne %cr0, 27b
+26:
+25:
 .base64 "AACYOQgCDOimAwh80AEM69gBLOvgAUzr6AFs6/ABjOv4AazrAALs6yAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4sAIhOAAAADix/CH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+FADITjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIACATg==""#,
         vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
         vg_poly1305_init_core = sym super::poly1305::vg_poly1305_init_core::vg_poly1305_init_core,
@@ -172,27 +162,23 @@ bl {vg_poly1305_blocks}
 .base64 "DwCAOThgTH8AACwo"
 beq %cr0, 20f
 .base64 "UNCMfBQimXwAAGA5oAF4+agBePmgAdg4"
-22:
+21:
 .base64 "AABkiQAAZpkBAIQ4AQDGOP//jDkAACwo"
-bne %cr0, 22b
+bne %cr0, 21b
 .base64 "oAGYOAEAoDgAAHg4"
 bl {vg_poly1305_blocks}
-b 21f
 20:
-21:
 .base64 "AACbOALhhXsAAHg4"
 bl {vg_poly1305_blocks}
 .base64 "DwCAOThgjH8AACwo"
-beq %cr0, 23f
+beq %cr0, 22f
 .base64 "UOCMfBQim3wAAGA5oAF4+agBePmgAdg4"
-25:
+23:
 .base64 "AABkiQAAZpkBAIQ4AQDGOP//jDkAACwo"
-bne %cr0, 25b
+bne %cr0, 23b
 .base64 "oAGYOAEAoDgAAHg4"
 bl {vg_poly1305_blocks}
-b 24f
-23:
-24:
+22:
 .base64 "sAFY+7gBmPuwAZg4AQCgOAAAeDg="
 bl {vg_poly1305_blocks}
 .base64 "AuFEew8AgDk4YEx/DwCMOQLhjHkUYoR8AuGFew8AgDk4YIx/DwCMOQLhjHkUYqV8FCqEfAEAhDjkJoR4AAB4OMABuDgQAtg4"
@@ -200,18 +186,16 @@ bl {vg_poly1305_finalize_scratch}
 .base64 "AQCAOXABmJFAAXg4AACbOAAAvDgAANg4AAD/OA=="
 bl {vg_chacha20_xor}
 .base64 "wAF46AAAneh4ImN8yAGY6AgAveh4KoR8eCNjfAAAgDhQIIN8eCNjfOAPY3gBAIA4UCBjfAAAIyg="
-beq %cr0, 26f
-b 27f
-26:
+beq %cr0, 24f
+b 25f
+24:
 .base64 "AACfOAAAvDgAACUo"
-beq %cr0, 28f
-210:
-.base64 "AABkmAEAhDj//6U4AAAlKA=="
-bne %cr0, 210b
-b 29f
-28:
-29:
+beq %cr0, 26f
 27:
+.base64 "AABkmAEAhDj//6U4AAAlKA=="
+bne %cr0, 27b
+26:
+25:
 .base64 "AACYOQgCDOimAwh80AEM69gBLOvgAUzr6AFs6/ABjOv4AazrAALs63AAgTkAAGA5AABs+QgAbPkQAGz5GABs+SAAbPkoAGz5MABs+TgAbPlAAGz5SABs+VAAbPlYAGz5YABs+WgAbPlwAGz5eABs+YAAbPmIAGz5kABs+ZgAbPmgAGz5qABs+bAAbPm4AGz5wABs+cgAbPnQAGz52ABs+eAAbPnoAGz58ABs+fgAbPkAAWz5CAFs+RABbPkYAWz5IAFs+SgBbPkwAWz5OAFs+UABbPlIAWz5UAFs+VgBbPlgAWz5aAFs+XABbPl4AWz5gAFs+YgBbPmQAWz5mAFs+aABbPmoAWz5sAFs+bgBbPnAAWz5yAFs+dABbPnYAWz54AFs+egBbPnwAWz5+AFs+QACbPkIAmz5EAJs+RgCbPkgAmz5KAJs+TACbPk4Amz5QAJs+UgCbPlQAmz5WAJs+WACbPloAmz5cAJs+XgCbPmAAmz5iAJs+QADITgAAAA4Yfwh+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+KADITjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIACATg==""#,
         vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
         vg_poly1305_init_core = sym super::poly1305::vg_poly1305_init_core::vg_poly1305_init_core,
@@ -244,28 +228,22 @@ pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_seal_gather(key: *const [u8
     core::arch::naked_asm!(
         r#".base64 "sf8h+AAAgTkgAGz4KACM+DAArPg4AMz4QAAs+aYCCHxIAAz4sABs6QAAKCg="
 beq %cr0, 20f
-22:
-.base64 "AABn6AgAh+gQAOc4wuiFeAAAJSg="
-beq %cr0, 23f
-25:
-.base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
-bne %cr0, 25b
-b 24f
-23:
-24:
-.base64 "BwDAODgwhHwAACQo"
-beq %cr0, 26f
-28:
-.base64 "AAADiAAACZgBAGM4AQApOf//hDgAACQo"
-bne %cr0, 28b
-b 27f
-26:
-27:
-.base64 "//8IOQAAKCg="
-bne %cr0, 22b
-b 21f
-20:
 21:
+.base64 "AABn6AgAh+gQAOc4wuiFeAAAJSg="
+beq %cr0, 22f
+23:
+.base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
+bne %cr0, 23b
+22:
+.base64 "BwDAODgwhHwAACQo"
+beq %cr0, 24f
+25:
+.base64 "AAADiAAACZgBAGM4AQApOf//hDgAACQo"
+bne %cr0, 25b
+24:
+.base64 "//8IOQAAKCg="
+bne %cr0, 21b
+20:
 .base64 "IABs6CgAjOgwAKzoOADM6EAA7OgAAAo5AAArOQ=="
 bl {vg_chacha20_poly1305_seal_core}
 .base64 "AACBOUgADOimAwh8UAAhOAAAADhh/CH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4oAMhOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEiAAgE4=""#,

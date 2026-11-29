@@ -149,9 +149,7 @@ beq %cr0, 219b
 .base64 "oAB/6JgAv+jY/T85gAEJ6KYDCHyIAcnpkAHp6ZgBCeqgASnqqAFJ6rABaeq4AYnqwAGp6sgByerQAenq2AEJ6+ABKevoAUnr8AFp6/gBiesAAqnrCALJ6xAC6esYAunoIAJJ6AAAIyg="
 beq %cr0, 233f
 .base64 "AACn+A=="
-b 234f
 233:
-234:
 .base64 "IACATg==""#,
         vg_rsa_mont_kernel = sym crate::rsa::vg_rsa_mont_kernel::vg_rsa_mont_kernel,
         vg_miller_rabin_round = sym crate::dsa::vg_miller_rabin_round::vg_miller_rabin_round,

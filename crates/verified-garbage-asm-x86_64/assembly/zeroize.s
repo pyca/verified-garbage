@@ -10,42 +10,36 @@ vg_zeroize:
 	shr rdx, 5
 	cmp rdx, 0
 	je 20f
-22:
+21:
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rax
 	mov QWORD PTR [rdi+16], rax
 	mov QWORD PTR [rdi+24], rax
 	add rdi, 32
 	sub rdx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rdx, rsi
 	shr rdx, 3
 	and rdx, 3
 	cmp rdx, 0
-	je 23f
-25:
+	je 22f
+23:
 	mov QWORD PTR [rdi], rax
 	add rdi, 8
 	sub rdx, 1
-	jne 25b
-	jmp 24f
-23:
-24:
+	jne 23b
+22:
 	mov rdx, rsi
 	and rdx, 7
 	cmp rdx, 0
-	je 26f
-28:
+	je 24f
+25:
 	mov BYTE PTR [rdi], al
 	add rdi, 1
 	sub rdx, 1
-	jne 28b
-	jmp 27f
-26:
-27:
+	jne 25b
+24:
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -81,40 +75,34 @@ vg_zeroize_avx:
 	shr rdx, 6
 	cmp rdx, 0
 	je 20f
-22:
+21:
 	vmovdqu YMMWORD PTR [rdi], ymm0
 	vmovdqu YMMWORD PTR [rdi+32], ymm0
 	add rdi, 64
 	sub rdx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rdx, rsi
 	shr rdx, 3
 	and rdx, 7
 	cmp rdx, 0
-	je 23f
-25:
+	je 22f
+23:
 	mov QWORD PTR [rdi], rax
 	add rdi, 8
 	sub rdx, 1
-	jne 25b
-	jmp 24f
-23:
-24:
+	jne 23b
+22:
 	mov rdx, rsi
 	and rdx, 7
 	cmp rdx, 0
-	je 26f
-28:
+	je 24f
+25:
 	mov BYTE PTR [rdi], al
 	add rdi, 1
 	sub rdx, 1
-	jne 28b
-	jmp 27f
-26:
-27:
+	jne 25b
+24:
 	vzeroupper
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1

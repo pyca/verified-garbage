@@ -10233,9 +10233,7 @@ vg_ed25519_verify_equation:
 	mov eax, DWORD PTR [edi+64]
 	sbb eax, ecx
 	mov DWORD PTR [edi+64], eax
-	jmp 217f
 216:
-217:
 	mov eax, 1
 	mov DWORD PTR [edi+128], eax
 	mov eax, 0
@@ -10888,10 +10886,10 @@ vg_ed25519_verify_equation:
 	jne 22b
 	mov eax, DWORD PTR [edi+7948]
 	test eax, eax
-	jne 218f
+	jne 217f
 	mov eax, 0
-	jmp 219f
-218:
+	jmp 218f
+217:
 	call 2f
 2:
 	mov eax, DWORD PTR [esp]
@@ -10902,13 +10900,13 @@ vg_ed25519_verify_equation:
 	mov edx, edi
 	add edx, 3072
 	mov ecx, 480
-220:
+219:
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edx], eax
 	add esi, 4
 	add edx, 4
 	sub ecx, 1
-	jne 220b
+	jne 219b
 	mov eax, 324630691
 	mov DWORD PTR [edi+576], eax
 	mov eax, 1978355146
@@ -11058,7 +11056,7 @@ vg_ed25519_verify_equation:
 	mov eax, DWORD PTR [edi+188]
 	mov DWORD PTR [edx+124], eax
 	mov esi, 1
-221:
+220:
 	mov edx, edi
 	add edx, 7680
 	mov eax, DWORD PTR [edx]
@@ -11200,7 +11198,7 @@ vg_ed25519_verify_equation:
 	mov DWORD PTR [edx+124], eax
 	add esi, 1
 	cmp esi, 15
-	jne 221b
+	jne 220b
 	mov eax, 0
 	mov DWORD PTR [edi+64], eax
 	mov eax, 0
@@ -11266,25 +11264,25 @@ vg_ed25519_verify_equation:
 	mov eax, 0
 	mov DWORD PTR [edi+188], eax
 	mov esi, 64
-222:
+221:
 	mov edx, esi
 	sub edx, 1
 	mov eax, DWORD PTR [esp+12]
 	add eax, edx
 	movzx eax, BYTE PTR [eax]
 	test eax, eax
-	jne 223f
+	jne 222f
 	mov esi, edx
 	cmp esi, 32
-	jmp 224f
-223:
+	jmp 223f
+222:
 	cmp esi, esi
-224:
-	jne 222b
+223:
+	jne 221b
 	add esi, esi
-225:
+224:
 	sub esi, 1
-226:
+225:
 	mov ebx, 0
 	mov ecx, 0
 	mov ebp, 0
@@ -15714,22 +15712,22 @@ vg_ed25519_verify_equation:
 	adc eax, ecx
 	mov DWORD PTR [edi+160], eax
 	add esi, 1073741824
-	jae 226b
+	jae 225b
 	mov eax, esi
 	shr eax, 1
 	add eax, DWORD PTR [esp+12]
 	movzx eax, BYTE PTR [eax]
 	test esi, 1
-	jne 227f
+	jne 226f
 	and eax, 15
-	jmp 228f
-227:
+	jmp 227f
+226:
 	shr eax, 4
-228:
+227:
 	test eax, eax
-	jne 229f
-	jmp 230f
-229:
+	jne 228f
+	jmp 229f
+228:
 	sub eax, 1
 	mov edx, 128
 	mul edx
@@ -15803,26 +15801,26 @@ vg_ed25519_verify_equation:
 	push edi
 	call {vg_ed25519_r32_point_add}
 	pop eax
-230:
+229:
 	cmp esi, 64
-	jb 231f
-	jmp 232f
-231:
+	jb 230f
+	jmp 231f
+230:
 	mov eax, esi
 	shr eax, 1
 	add eax, DWORD PTR [esp+8]
 	movzx eax, BYTE PTR [eax+32]
 	test esi, 1
-	jne 233f
+	jne 232f
 	and eax, 15
-	jmp 234f
-233:
+	jmp 233f
+232:
 	shr eax, 4
-234:
+233:
 	test eax, eax
-	jne 235f
-	jmp 236f
-235:
+	jne 234f
+	jmp 235f
+234:
 	sub eax, 1
 	mov edx, 128
 	mul edx
@@ -15896,10 +15894,10 @@ vg_ed25519_verify_equation:
 	push edi
 	call {vg_ed25519_r32_point_add}
 	pop eax
-236:
-232:
+235:
+231:
 	test esi, esi
-	jne 225b
+	jne 224b
 	mov edx, edi
 	add edx, 7808
 	mov eax, DWORD PTR [edx]
@@ -18295,7 +18293,7 @@ vg_ed25519_verify_equation:
 	adc eax, ecx
 	mov DWORD PTR [edi+416], eax
 	mov esi, 2
-237:
+236:
 	xor ecx, ecx
 	mov eax, DWORD PTR [edi+320]
 	sbb eax, DWORD PTR [edi+352]
@@ -18550,12 +18548,12 @@ vg_ed25519_verify_equation:
 	mov edx, DWORD PTR [edi+764]
 	or eax, edx
 	test eax, eax
-	je 238f
+	je 237f
 	mov eax, 0
 	mov esi, 0
 	test esi, esi
-	jmp 239f
-238:
+	jmp 238f
+237:
 	mov eax, DWORD PTR [edi+384]
 	mov DWORD PTR [edi+320], eax
 	mov eax, DWORD PTR [edi+388]
@@ -18590,9 +18588,9 @@ vg_ed25519_verify_equation:
 	mov DWORD PTR [edi+380], eax
 	mov eax, 1
 	sub esi, 1
-239:
-	jne 237b
-219:
+238:
+	jne 236b
+218:
 21:
 	mov edx, eax
 	mov eax, edi

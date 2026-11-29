@@ -32,52 +32,42 @@ bl {vg_keccak_squeeze_scratch_sha3}
 .inst 0x3d80ff40,0xf941a729,0xd280200a,0xcb1b014a,0x9100036b,0x910d4322,0xd2802105,0xd29c002c
 .inst 0xf2a00fec,0xd100098c,0xd280002f,0xd2801005
 cbz x11, 20f
-22:
+21:
 .inst 0x39400046,0xcb060147,0xd37ffce7
-cbnz x7, 23f
+cbnz x7, 22f
 .inst 0xd37ef4c8,0x8b080348,0xd37ef54d,0x8b0d034d,0xb940010e,0xb90001ae,0x8a0f012e,0x9b0c3dce
 .inst 0xb900010e,0xd341fd29,0x9100054a,0xd100056b
+22:
+.inst 0x91000442,0xd10004a5
+cbz x11, 23f
 b 24f
 23:
-24:
-.inst 0x91000442,0xd10004a5
-cbz x11, 25f
-b 26f
-25:
 .inst 0xd2800005
-26:
-cbnz x5, 22b
-b 21f
+24:
+cbnz x5, 21b
 20:
-21:
-cbz x11, 27f
+cbz x11, 25f
 .inst 0xf9038729,0xf9038b2a,0xf9038f2b,0x91000002,0x91000320,0xd2801101,0x910d2323,0xd2801104
 .inst 0x91032325
 bl {vg_keccak_squeeze_scratch_sha3}
 .inst 0xf9438729,0xf9438b2a,0xf9438f2b,0x910d2322,0xd2801105,0xd29c002c,0xf2a00fec,0xd100098c
 .inst 0xd280002f
-cbz x11, 29f
-211:
+cbz x11, 26f
+27:
 .inst 0x39400046,0xcb060147,0xd37ffce7
-cbnz x7, 212f
+cbnz x7, 28f
 .inst 0xd37ef4c8,0x8b080348,0xd37ef54d,0x8b0d034d,0xb940010e,0xb90001ae,0x8a0f012e,0x9b0c3dce
 .inst 0xb900010e,0xd341fd29,0x9100054a,0xd100056b
-b 213f
-212:
-213:
+28:
 .inst 0x91000442,0xd10004a5
-cbz x11, 214f
-b 215f
-214:
-.inst 0xd2800005
-215:
-cbnz x5, 211b
+cbz x11, 29f
 b 210f
 29:
+.inst 0xd2800005
 210:
-b 28f
-27:
-28:
+cbnz x5, 27b
+26:
+25:
 .inst 0xd348fd40,0xf943ff3e,0xf943f73a,0xf943fb3b,0xf943f339,0xd65f03c0
 .p2align 6",
         vg_keccak_absorb_scratch_sha3 = sym crate::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,

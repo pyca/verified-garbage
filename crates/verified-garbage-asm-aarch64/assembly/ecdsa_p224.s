@@ -90,16 +90,14 @@ vg_ecdsa_p224_verify:
 	add x13, x5, #28
 	sub x13, x13, x2
 	cbz x2, 22f
-24:
+23:
 	ldrb w9, [x1, #0]
 	strb w9, [x13, #0]
 	add x1, x1, #1
 	add x13, x13, #1
 	sub x2, x2, #1
-	cbnz x2, 24b
-	b 23f
+	cbnz x2, 23b
 22:
-23:
 	b 21f
 20:
 	ldrb w9, [x1, #0]
@@ -512,7 +510,7 @@ vg_ecdsa_p224_verify:
 	str x1, [x0, #1472]
 	movz x19, #32, lsl #0
 	movz x5, #1, lsl #0
-25:
+24:
 	sub x19, x19, #1
 	add x16, x0, x19
 	ldrb w1, [x16, #1056]
@@ -541,7 +539,7 @@ vg_ecdsa_p224_verify:
 	lsr x2, x1, #7
 	and x2, x2, x5
 	strb w2, [x17, #1511]
-	cbnz x19, 25b
+	cbnz x19, 24b
 	add x17, x8, #20
 	ldr x5, [x17, #0]
 	rev x5, x5
@@ -2140,7 +2138,7 @@ vg_ecdsa_p224_verify:
 	str x9, [x0, #1208]
 	movz x19, #32, lsl #0
 	movz x5, #1, lsl #0
-26:
+25:
 	sub x19, x19, #1
 	add x16, x0, x19
 	ldrb w1, [x16, #1152]
@@ -2169,7 +2167,7 @@ vg_ecdsa_p224_verify:
 	lsr x2, x1, #7
 	and x2, x2, x5
 	strb w2, [x17, #1511]
-	cbnz x19, 26b
+	cbnz x19, 25b
 	movz x1, #62856, lsl #0
 	movk x1, #27387, lsl #16
 	movk x1, #58071, lsl #32
@@ -2233,7 +2231,7 @@ vg_ecdsa_p224_verify:
 	movz x7, #0, lsl #0
 	str x7, [x0, #1760]
 	movz x19, #37, lsl #0
-27:
+26:
 	sub x19, x19, #1
 	movz x16, #7, lsl #0
 	mul x16, x19, x16
@@ -6231,7 +6229,7 @@ vg_ecdsa_p224_verify:
 	str x1, [x0, #592]
 	ldr x1, [x0, #696]
 	str x1, [x0, #600]
-	cbnz x19, 27b
+	cbnz x19, 26b
 	ldr x1, [x0, #512]
 	str x1, [x0, #1376]
 	ldr x1, [x0, #520]
@@ -6371,7 +6369,7 @@ vg_ecdsa_p224_verify:
 	str x12, [x0, #1792]
 	movz x19, #40, lsl #0
 	movz x5, #1, lsl #0
-28:
+27:
 	sub x19, x19, #1
 	add x16, x0, x19
 	ldrb w1, [x16, #1760]
@@ -6400,7 +6398,7 @@ vg_ecdsa_p224_verify:
 	lsr x2, x1, #7
 	and x2, x2, x5
 	strb w2, [x17, #1831]
-	cbnz x19, 28b
+	cbnz x19, 27b
 	mov v29.d[1], x30
 	bl {vg_p224_window}
 	umov x30, v29.d[1]

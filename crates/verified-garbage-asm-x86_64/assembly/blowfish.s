@@ -2060,7 +2060,7 @@ vg_blowfish_ecb_encrypt:
 	punpcklqdq xmm15, xmm12
 	test rdx, rdx
 	je 20f
-22:
+21:
 	mov r11d, DWORD PTR [rsi]
 	bswap r11d
 	movq xmm0, r11
@@ -2069,7 +2069,7 @@ vg_blowfish_ecb_encrypt:
 	movq xmm1, r11
 	mov eax, 0
 	mov r10d, 16
-23:
+22:
 	mov r11d, DWORD PTR [rdi+rax*1+4096]
 	movq xmm12, r11
 	pxor xmm0, xmm12
@@ -2089,7 +2089,7 @@ vg_blowfish_ecb_encrypt:
 	pxor xmm11, xmm11
 	xor r8d, r8d
 	mov r9d, 16
-24:
+23:
 	movdqa xmm6, xmm4
 	pxor xmm6, xmm3
 	psubw xmm6, xmm13
@@ -2117,7 +2117,7 @@ vg_blowfish_ecb_encrypt:
 	paddw xmm4, xmm14
 	add r8, 16
 	sub r9, 1
-	jne 24b
+	jne 23b
 	pshufd xmm12, xmm8, 78
 	por xmm8, xmm12
 	pshufd xmm12, xmm8, 177
@@ -2189,7 +2189,7 @@ vg_blowfish_ecb_encrypt:
 	pxor xmm11, xmm11
 	xor r8d, r8d
 	mov r9d, 16
-25:
+24:
 	movdqa xmm6, xmm4
 	pxor xmm6, xmm3
 	psubw xmm6, xmm13
@@ -2217,7 +2217,7 @@ vg_blowfish_ecb_encrypt:
 	paddw xmm4, xmm14
 	add r8, 16
 	sub r9, 1
-	jne 25b
+	jne 24b
 	pshufd xmm12, xmm8, 78
 	por xmm8, xmm12
 	pshufd xmm12, xmm8, 177
@@ -2289,7 +2289,7 @@ vg_blowfish_ecb_encrypt:
 	pxor xmm11, xmm11
 	xor r8d, r8d
 	mov r9d, 16
-26:
+25:
 	movdqa xmm6, xmm4
 	pxor xmm6, xmm3
 	psubw xmm6, xmm13
@@ -2317,7 +2317,7 @@ vg_blowfish_ecb_encrypt:
 	paddw xmm4, xmm14
 	add r8, 16
 	sub r9, 1
-	jne 26b
+	jne 25b
 	pshufd xmm12, xmm8, 78
 	por xmm8, xmm12
 	pshufd xmm12, xmm8, 177
@@ -2389,7 +2389,7 @@ vg_blowfish_ecb_encrypt:
 	pxor xmm11, xmm11
 	xor r8d, r8d
 	mov r9d, 16
-27:
+26:
 	movdqa xmm6, xmm4
 	pxor xmm6, xmm3
 	psubw xmm6, xmm13
@@ -2417,7 +2417,7 @@ vg_blowfish_ecb_encrypt:
 	paddw xmm4, xmm14
 	add r8, 16
 	sub r9, 1
-	jne 27b
+	jne 26b
 	pshufd xmm12, xmm8, 78
 	por xmm8, xmm12
 	pshufd xmm12, xmm8, 177
@@ -2479,7 +2479,7 @@ vg_blowfish_ecb_encrypt:
 	movdqa xmm1, xmm12
 	add rax, 4
 	sub r10, 1
-	jne 23b
+	jne 22b
 	mov r11d, DWORD PTR [rdi+4160]
 	movq xmm12, r11
 	pxor xmm0, xmm12
@@ -2496,10 +2496,8 @@ vg_blowfish_ecb_encrypt:
 	mov DWORD PTR [rsi+4], r11d
 	add rsi, 8
 	sub rdx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	pxor xmm0, xmm0
 	mov r11d, 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
@@ -2574,7 +2572,7 @@ vg_blowfish_ecb_decrypt:
 	punpcklqdq xmm15, xmm12
 	test rdx, rdx
 	je 20f
-22:
+21:
 	mov r11d, DWORD PTR [rsi]
 	bswap r11d
 	movq xmm0, r11
@@ -2583,7 +2581,7 @@ vg_blowfish_ecb_decrypt:
 	movq xmm1, r11
 	mov eax, 68
 	mov r10d, 16
-23:
+22:
 	mov r11d, DWORD PTR [rdi+rax*1+4096]
 	movq xmm12, r11
 	pxor xmm0, xmm12
@@ -2603,7 +2601,7 @@ vg_blowfish_ecb_decrypt:
 	pxor xmm11, xmm11
 	xor r8d, r8d
 	mov r9d, 16
-24:
+23:
 	movdqa xmm6, xmm4
 	pxor xmm6, xmm3
 	psubw xmm6, xmm13
@@ -2631,7 +2629,7 @@ vg_blowfish_ecb_decrypt:
 	paddw xmm4, xmm14
 	add r8, 16
 	sub r9, 1
-	jne 24b
+	jne 23b
 	pshufd xmm12, xmm8, 78
 	por xmm8, xmm12
 	pshufd xmm12, xmm8, 177
@@ -2703,7 +2701,7 @@ vg_blowfish_ecb_decrypt:
 	pxor xmm11, xmm11
 	xor r8d, r8d
 	mov r9d, 16
-25:
+24:
 	movdqa xmm6, xmm4
 	pxor xmm6, xmm3
 	psubw xmm6, xmm13
@@ -2731,7 +2729,7 @@ vg_blowfish_ecb_decrypt:
 	paddw xmm4, xmm14
 	add r8, 16
 	sub r9, 1
-	jne 25b
+	jne 24b
 	pshufd xmm12, xmm8, 78
 	por xmm8, xmm12
 	pshufd xmm12, xmm8, 177
@@ -2803,7 +2801,7 @@ vg_blowfish_ecb_decrypt:
 	pxor xmm11, xmm11
 	xor r8d, r8d
 	mov r9d, 16
-26:
+25:
 	movdqa xmm6, xmm4
 	pxor xmm6, xmm3
 	psubw xmm6, xmm13
@@ -2831,7 +2829,7 @@ vg_blowfish_ecb_decrypt:
 	paddw xmm4, xmm14
 	add r8, 16
 	sub r9, 1
-	jne 26b
+	jne 25b
 	pshufd xmm12, xmm8, 78
 	por xmm8, xmm12
 	pshufd xmm12, xmm8, 177
@@ -2903,7 +2901,7 @@ vg_blowfish_ecb_decrypt:
 	pxor xmm11, xmm11
 	xor r8d, r8d
 	mov r9d, 16
-27:
+26:
 	movdqa xmm6, xmm4
 	pxor xmm6, xmm3
 	psubw xmm6, xmm13
@@ -2931,7 +2929,7 @@ vg_blowfish_ecb_decrypt:
 	paddw xmm4, xmm14
 	add r8, 16
 	sub r9, 1
-	jne 27b
+	jne 26b
 	pshufd xmm12, xmm8, 78
 	por xmm8, xmm12
 	pshufd xmm12, xmm8, 177
@@ -2993,7 +2991,7 @@ vg_blowfish_ecb_decrypt:
 	movdqa xmm1, xmm12
 	sub rax, 4
 	sub r10, 1
-	jne 23b
+	jne 22b
 	mov r11d, DWORD PTR [rdi+4100]
 	movq xmm12, r11
 	pxor xmm0, xmm12
@@ -3010,10 +3008,8 @@ vg_blowfish_ecb_decrypt:
 	mov DWORD PTR [rsi+4], r11d
 	add rsi, 8
 	sub rdx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	pxor xmm0, xmm0
 	mov r11d, 0
 	movdqu XMMWORD PTR [rsp+8], xmm0

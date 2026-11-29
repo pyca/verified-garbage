@@ -15,7 +15,7 @@ vg_ct_eq:
 20:
 	addi a5, zero, 0
 	beqz a1, 22f
-24:
+23:
 	add t0, a0, a5
 	lbu t1, 0(t0)
 	add t0, a2, a5
@@ -24,10 +24,8 @@ vg_ct_eq:
 	or a4, a4, t1
 	addi a5, a5, 1
 	sub a7, a5, a1
-	bnez a7, 24b
-	j 23f
+	bnez a7, 23b
 22:
-23:
 	addi a4, a4, -1
 	srli a0, a4, 63
 21:

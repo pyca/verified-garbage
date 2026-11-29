@@ -46,26 +46,24 @@ vg_aes_gcm_stream_aad_core:
 	add x12, x23, #0
 	add x13, x10, #0
 	cbz x13, 24f
-26:
+25:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 26b
-	b 25f
+	cbnz x13, 25b
 24:
-25:
 	add x23, x23, x10
 	sub x24, x24, x10
 	add x9, x25, x10
 	sub x9, x9, #16
-	cbz x9, 27f
+	cbz x9, 26f
 	movz x3, #0, lsl #0
-	b 28f
-27:
+	b 27f
+26:
 	movz x3, #1, lsl #0
-28:
+27:
 	add x0, x21, #240
 	add x1, x20, #16
 	add x4, x19, #512
@@ -85,56 +83,48 @@ vg_aes_gcm_stream_aad_core:
 	add x11, x20, #32
 	add x12, x23, #0
 	add x13, x24, #0
-	cbz x13, 29f
+	cbz x13, 28f
 	lsr x14, x13, #2
-	cbz x14, 211f
+	cbz x14, 29f
 	lsr x14, x13, #3
-	cbz x14, 213f
-215:
+	cbz x14, 211f
+212:
 	ldr x14, [x12, #0]
 	str x14, [x11, #0]
 	add x12, x12, #8
 	add x11, x11, #8
 	sub x13, x13, #8
 	lsr x14, x13, #3
-	cbnz x14, 215b
-	b 214f
-213:
-214:
+	cbnz x14, 212b
+211:
 	lsr x14, x13, #2
-	cbz x14, 216f
+	cbz x14, 213f
 	ldr w14, [x12, #0]
 	str w14, [x11, #0]
 	add x12, x12, #4
 	add x11, x11, #4
 	sub x13, x13, #4
-	b 217f
-216:
-217:
-	cbz x13, 218f
-220:
+213:
+	cbz x13, 214f
+215:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 220b
-	b 219f
-218:
-219:
-	b 212f
-211:
-221:
-	ldrb w14, [x12, #0]
-	strb w14, [x11, #0]
-	add x12, x12, #1
-	add x11, x11, #1
-	sub x13, x13, #1
-	cbnz x13, 221b
-212:
+	cbnz x13, 215b
+214:
 	b 210f
 29:
+216:
+	ldrb w14, [x12, #0]
+	strb w14, [x11, #0]
+	add x12, x12, #1
+	add x11, x11, #1
+	sub x13, x13, #1
+	cbnz x13, 216b
 210:
+28:
 	ldr x20, [x19, #136]
 	ldr x21, [x19, #144]
 	ldr x22, [x19, #152]

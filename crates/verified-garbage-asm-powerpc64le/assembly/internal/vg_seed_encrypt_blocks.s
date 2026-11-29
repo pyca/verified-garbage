@@ -9,18 +9,18 @@ vg_seed_encrypt_blocks:
 	addi %r3, %r3, 0
 	cmpldi %cr0, %r5, 0
 	beq %cr0, 20f
-22:
+21:
 	rldicl %r10, %r5, 60, 4
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 23f
+	bne %cr0, 22f
 	or %r10, %r5, %r5
-	b 24f
-23:
+	b 23f
+22:
 	li %r10, 16
-24:
+23:
 	or %r6, %r4, %r4
 	or %r7, %r8, %r8
-25:
+24:
 	li %r9, 0
 	lwbrx %r9, %r6, %r9
 	stw %r9, 640(%r7)
@@ -37,7 +37,7 @@ vg_seed_encrypt_blocks:
 	addi %r7, %r7, 4
 	addi %r10, %r10, -1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 25b
+	bne %cr0, 24b
 	std %r14, 896(%r8)
 	std %r15, 904(%r8)
 	std %r16, 912(%r8)
@@ -57,7 +57,7 @@ vg_seed_encrypt_blocks:
 	std %r30, 1024(%r8)
 	std %r31, 1032(%r8)
 	li %r7, 16
-26:
+25:
 	lwz %r11, 0(%r3)
 	lwz %r12, 4(%r3)
 	lwz %r9, 768(%r8)
@@ -2505,7 +2505,7 @@ vg_seed_encrypt_blocks:
 	addi %r3, %r3, 8
 	addi %r7, %r7, -1
 	cmpldi %cr0, %r7, 0
-	bne %cr0, 26b
+	bne %cr0, 25b
 	addi %r3, %r3, -128
 	ld %r14, 896(%r8)
 	ld %r15, 904(%r8)
@@ -2527,15 +2527,15 @@ vg_seed_encrypt_blocks:
 	ld %r31, 1032(%r8)
 	rldicl %r10, %r5, 60, 4
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 27f
+	bne %cr0, 26f
 	or %r10, %r5, %r5
-	b 28f
-27:
+	b 27f
+26:
 	li %r10, 16
-28:
+27:
 	or %r6, %r4, %r4
 	or %r7, %r8, %r8
-29:
+28:
 	li %r9, 768
 	lwbrx %r9, %r7, %r9
 	stw %r9, 0(%r6)
@@ -2552,20 +2552,18 @@ vg_seed_encrypt_blocks:
 	addi %r7, %r7, 4
 	addi %r10, %r10, -1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 29b
+	bne %cr0, 28b
 	rldicl %r10, %r5, 60, 4
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 210f
+	bne %cr0, 29f
 	or %r10, %r5, %r5
-	b 211f
-210:
+	b 210f
+29:
 	li %r10, 16
-211:
+210:
 	or %r4, %r6, %r6
 	subf %r5, %r10, %r5
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	blr

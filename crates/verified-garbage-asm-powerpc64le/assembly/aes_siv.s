@@ -117,7 +117,7 @@ vg_aes_siv_encrypt:
 	bl {vg_cmac_aes_finalize}
 	cmpldi %cr0, %r18, 0
 	beq %cr0, 20f
-22:
+21:
 	ld %r19, 0(%r17)
 	ld %r20, 8(%r17)
 	li %r0, 0
@@ -125,13 +125,11 @@ vg_aes_siv_encrypt:
 	std %r0, 248(%r14)
 	li %r21, 0
 	cmpldi %cr0, %r20, 0
-	beq %cr0, 23f
+	beq %cr0, 22f
 	addi %r21, %r20, -1
 	rldicl %r21, %r21, 60, 4
 	rldicr %r21, %r21, 4, 59
-	b 24f
-23:
-24:
+22:
 	or %r3, %r15, %r15
 	or %r4, %r16, %r16
 	addi %r5, %r14, 240
@@ -175,36 +173,32 @@ vg_aes_siv_encrypt:
 	addi %r17, %r17, 16
 	addi %r18, %r18, -1
 	cmpldi %cr0, %r18, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	or %r19, %r22, %r22
 	or %r20, %r23, %r23
 	rldicl %r9, %r20, 60, 4
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 25f
+	beq %cr0, 23f
 	addi %r9, %r20, -1
 	rldicl %r9, %r9, 60, 4
 	li %r21, 0
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 27f
+	beq %cr0, 25f
 	addi %r9, %r9, -1
 	rldicr %r21, %r9, 4, 59
-	b 28f
-27:
-28:
+25:
 	add %r3, %r19, %r21
 	addi %r9, %r14, 32
 	subf %r4, %r21, %r20
-29:
+26:
 	lbz %r0, 0(%r3)
 	stb %r0, 0(%r9)
 	addi %r3, %r3, 1
 	addi %r9, %r9, 1
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 29b
+	bne %cr0, 26b
 	subf %r11, %r21, %r20
 	add %r11, %r14, %r11
 	ld %r9, 16(%r11)
@@ -229,11 +223,9 @@ vg_aes_siv_encrypt:
 	rldicl %r9, %r9, 60, 4
 	li %r25, 0
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 210f
+	beq %cr0, 27f
 	li %r25, 1
-	b 211f
-210:
-211:
+27:
 	or %r3, %r15, %r15
 	or %r4, %r16, %r16
 	addi %r5, %r14, 0
@@ -251,27 +243,25 @@ vg_aes_siv_encrypt:
 	subf %r7, %r21, %r20
 	subf %r7, %r9, %r7
 	bl {vg_cmac_aes_finalize}
-	b 26f
-25:
+	b 24f
+23:
 	li %r0, 0
 	std %r0, 32(%r14)
 	std %r0, 40(%r14)
 	cmpldi %cr0, %r20, 0
-	beq %cr0, 212f
+	beq %cr0, 28f
 	or %r3, %r19, %r19
 	addi %r9, %r14, 32
 	or %r4, %r20, %r20
-214:
+29:
 	lbz %r0, 0(%r3)
 	stb %r0, 0(%r9)
 	addi %r3, %r3, 1
 	addi %r9, %r9, 1
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 214b
-	b 213f
-212:
-213:
+	bne %cr0, 29b
+28:
 	add %r9, %r14, %r20
 	li %r0, 128
 	stb %r0, 32(%r9)
@@ -311,7 +301,7 @@ vg_aes_siv_encrypt:
 	addi %r6, %r14, 32
 	li %r7, 16
 	bl {vg_cmac_aes_finalize}
-26:
+24:
 	ld %r9, 0(%r14)
 	std %r9, 64(%r14)
 	ld %r9, 8(%r14)
@@ -346,8 +336,8 @@ vg_aes_siv_encrypt:
 	add %r19, %r19, %r9
 	subf %r20, %r9, %r20
 	cmpldi %cr0, %r20, 0
-	beq %cr0, 215f
-217:
+	beq %cr0, 210f
+211:
 	li %r0, 0
 	std %r0, 80(%r14)
 	std %r0, 88(%r14)
@@ -366,12 +356,10 @@ vg_aes_siv_encrypt:
 	addi %r3, %r14, 80
 	or %r9, %r19, %r19
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 218f
+	beq %cr0, 212f
 	li %r4, 16
-	b 219f
-218:
-219:
-220:
+212:
+213:
 	lbz %r0, 0(%r3)
 	lbz %r5, 0(%r9)
 	xor %r0, %r0, %r5
@@ -380,7 +368,7 @@ vg_aes_siv_encrypt:
 	addi %r9, %r9, 1
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 220b
+	bne %cr0, 213b
 	li %r11, 72
 	ldbrx %r10, %r14, %r11
 	addi %r10, %r10, 1
@@ -388,17 +376,15 @@ vg_aes_siv_encrypt:
 	addi %r19, %r19, 16
 	rldicl %r9, %r20, 60, 4
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 221f
+	beq %cr0, 214f
 	addi %r20, %r20, -16
-	b 222f
-221:
+	b 215f
+214:
 	li %r20, 0
-222:
-	cmpldi %cr0, %r20, 0
-	bne %cr0, 217b
-	b 216f
 215:
-216:
+	cmpldi %cr0, %r20, 0
+	bne %cr0, 211b
+210:
 	ld %r9, 0(%r14)
 	std %r9, 0(%r24)
 	ld %r9, 8(%r14)
@@ -543,7 +529,7 @@ vg_aes_siv_decrypt:
 	bl {vg_cmac_aes_finalize}
 	cmpldi %cr0, %r18, 0
 	beq %cr0, 20f
-22:
+21:
 	ld %r19, 0(%r17)
 	ld %r20, 8(%r17)
 	li %r0, 0
@@ -551,13 +537,11 @@ vg_aes_siv_decrypt:
 	std %r0, 248(%r14)
 	li %r21, 0
 	cmpldi %cr0, %r20, 0
-	beq %cr0, 23f
+	beq %cr0, 22f
 	addi %r21, %r20, -1
 	rldicl %r21, %r21, 60, 4
 	rldicr %r21, %r21, 4, 59
-	b 24f
-23:
-24:
+22:
 	or %r3, %r15, %r15
 	or %r4, %r16, %r16
 	addi %r5, %r14, 240
@@ -601,10 +585,8 @@ vg_aes_siv_decrypt:
 	addi %r17, %r17, 16
 	addi %r18, %r18, -1
 	cmpldi %cr0, %r18, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	or %r19, %r22, %r22
 	or %r20, %r23, %r23
 	ld %r9, 0(%r24)
@@ -645,8 +627,8 @@ vg_aes_siv_decrypt:
 	add %r19, %r19, %r9
 	subf %r20, %r9, %r20
 	cmpldi %cr0, %r20, 0
-	beq %cr0, 25f
-27:
+	beq %cr0, 23f
+24:
 	li %r0, 0
 	std %r0, 80(%r14)
 	std %r0, 88(%r14)
@@ -665,12 +647,10 @@ vg_aes_siv_decrypt:
 	addi %r3, %r14, 80
 	or %r9, %r19, %r19
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 28f
+	beq %cr0, 25f
 	li %r4, 16
-	b 29f
-28:
-29:
-210:
+25:
+26:
 	lbz %r0, 0(%r3)
 	lbz %r5, 0(%r9)
 	xor %r0, %r0, %r5
@@ -679,7 +659,7 @@ vg_aes_siv_decrypt:
 	addi %r9, %r9, 1
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 210b
+	bne %cr0, 26b
 	li %r11, 72
 	ldbrx %r10, %r14, %r11
 	addi %r10, %r10, 1
@@ -687,43 +667,39 @@ vg_aes_siv_decrypt:
 	addi %r19, %r19, 16
 	rldicl %r9, %r20, 60, 4
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 211f
+	beq %cr0, 27f
 	addi %r20, %r20, -16
-	b 212f
-211:
+	b 28f
+27:
 	li %r20, 0
-212:
+28:
 	cmpldi %cr0, %r20, 0
-	bne %cr0, 27b
-	b 26f
-25:
-26:
+	bne %cr0, 24b
+23:
 	or %r19, %r22, %r22
 	or %r20, %r23, %r23
 	rldicl %r9, %r20, 60, 4
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 213f
+	beq %cr0, 29f
 	addi %r9, %r20, -1
 	rldicl %r9, %r9, 60, 4
 	li %r21, 0
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 215f
+	beq %cr0, 211f
 	addi %r9, %r9, -1
 	rldicr %r21, %r9, 4, 59
-	b 216f
-215:
-216:
+211:
 	add %r3, %r19, %r21
 	addi %r9, %r14, 32
 	subf %r4, %r21, %r20
-217:
+212:
 	lbz %r0, 0(%r3)
 	stb %r0, 0(%r9)
 	addi %r3, %r3, 1
 	addi %r9, %r9, 1
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 217b
+	bne %cr0, 212b
 	subf %r11, %r21, %r20
 	add %r11, %r14, %r11
 	ld %r9, 16(%r11)
@@ -748,11 +724,9 @@ vg_aes_siv_decrypt:
 	rldicl %r9, %r9, 60, 4
 	li %r25, 0
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 218f
+	beq %cr0, 213f
 	li %r25, 1
-	b 219f
-218:
-219:
+213:
 	or %r3, %r15, %r15
 	or %r4, %r16, %r16
 	addi %r5, %r14, 112
@@ -770,27 +744,25 @@ vg_aes_siv_decrypt:
 	subf %r7, %r21, %r20
 	subf %r7, %r9, %r7
 	bl {vg_cmac_aes_finalize}
-	b 214f
-213:
+	b 210f
+29:
 	li %r0, 0
 	std %r0, 32(%r14)
 	std %r0, 40(%r14)
 	cmpldi %cr0, %r20, 0
-	beq %cr0, 220f
+	beq %cr0, 214f
 	or %r3, %r19, %r19
 	addi %r9, %r14, 32
 	or %r4, %r20, %r20
-222:
+215:
 	lbz %r0, 0(%r3)
 	stb %r0, 0(%r9)
 	addi %r3, %r3, 1
 	addi %r9, %r9, 1
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 222b
-	b 221f
-220:
-221:
+	bne %cr0, 215b
+214:
 	add %r9, %r14, %r20
 	li %r0, 128
 	stb %r0, 32(%r9)
@@ -830,7 +802,7 @@ vg_aes_siv_decrypt:
 	addi %r6, %r14, 32
 	li %r7, 16
 	bl {vg_cmac_aes_finalize}
-214:
+210:
 	ld %r3, 0(%r14)
 	ld %r4, 112(%r14)
 	xor %r3, %r3, %r4
@@ -849,18 +821,16 @@ vg_aes_siv_decrypt:
 	or %r3, %r22, %r22
 	or %r4, %r23, %r23
 	cmpldi %cr0, %r4, 0
-	beq %cr0, 223f
-225:
+	beq %cr0, 216f
+217:
 	lbz %r0, 0(%r3)
 	and %r0, %r0, %r9
 	stb %r0, 0(%r3)
 	addi %r3, %r3, 1
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 225b
-	b 224f
-223:
-224:
+	bne %cr0, 217b
+216:
 	or %r3, %r25, %r25
 	ld %r0, 224(%r14)
 	mtlr %r0

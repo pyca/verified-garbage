@@ -21,7 +21,7 @@ ldr r4, [r0, #0]
 ldr r5, [r0, #4]
 ldr r6, [r0, #8]
 ldr r7, [r0, #12]
-22:
+21:
 ldr r12, [r1, #0]
 add r4, r4, r12
 movw r12, #42104
@@ -644,10 +644,8 @@ add r7, r7, r12
 str r7, [r0, #12]
 add r1, r1, #64
 subs r2, r2, #1
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 ldr r4, [r3, #0]
 ldr r5, [r3, #4]
 ldr r6, [r3, #8]

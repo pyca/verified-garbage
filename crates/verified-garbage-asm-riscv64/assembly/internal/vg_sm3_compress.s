@@ -11,7 +11,7 @@ vg_sm3_compress:
 	andi a3, a3, -8
 	sd s0, 64(a3)
 	beqz a2, 20f
-22:
+21:
 	lbu t0, 0(a0)
 	lbu a5, 1(a0)
 	slli a5, a5, 8
@@ -4238,10 +4238,8 @@ vg_sm3_compress:
 	sb a5, 31(a0)
 	addi a1, a1, 64
 	addi a2, a2, -1
-	bnez a2, 22b
-	j 21f
+	bnez a2, 21b
 20:
-21:
 	ld s0, 64(a3)
 	ret
 	.option pop

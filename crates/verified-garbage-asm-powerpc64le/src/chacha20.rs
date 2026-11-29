@@ -67,34 +67,26 @@ b 23f
 23:
 .base64 "gACYOFAgh3wAACUo"
 beq %cr0, 24f
-26:
-.base64 "AAA5iQAARIl4Uil9AAA5mQEAOTsBAIQ4//+lOP//WjsAACUo"
-bne %cr0, 26b
-b 25f
-24:
 25:
+.base64 "AAA5iQAARIl4Uil9AAA5mQEAOTsBAIQ4//+lOP//WjsAACUo"
+bne %cr0, 25b
+24:
 .base64 "gtFFe2Q2pXgAACUo"
-beq %cr0, 27f
+beq %cr0, 26f
 .base64 "AAA46QgAWOkQAHjpGACY6cAAOPnIAFj50AB4+dgAmPkgADjpKABY6TAAeOk4AJjp4AA4+egAWPnwAHj5+ACY+YLRqXgwAFiBFEpKfTAAWJHAAHg4AACZOAAB2DgUKjl/UNBFfwAA5Dg="
 bl {vg_chacha20_xor}
-b 28f
-27:
-28:
+26:
 .base64 "AAA6KA=="
-beq %cr0, 29f
+beq %cr0, 27f
 .base64 "AAB4OEAAmDg="
 bl {vg_chacha20_block}
 .base64 "MAA4gQEAKTkwADiRQACYOAAAujgAACUo"
-beq %cr0, 211f
-213:
-.base64 "AAA5iQAARIl4Uil9AAA5mQEAOTsBAIQ4//+lOP//WjsAACUo"
-bne %cr0, 213b
-b 212f
-211:
-212:
-b 210f
+beq %cr0, 28f
 29:
-210:
+.base64 "AAA5iQAARIl4Uil9AAA5mQEAOTsBAIQ4//+lOP//WjsAACUo"
+bne %cr0, 29b
+28:
+27:
 .base64 "YAI46YAAOPlYAhjopgMIfEgCOOtQAljrQAIY6wEAYDg="
 b 21f
 20:

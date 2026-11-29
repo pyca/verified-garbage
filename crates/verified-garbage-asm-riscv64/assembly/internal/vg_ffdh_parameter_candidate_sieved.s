@@ -591,7 +591,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t5, t0, -1
 	andi t5, t5, 3
 	beqz t5, 234f
-236:
+235:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
 	mul s4, t2, a7
@@ -616,14 +616,12 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 236b
-	j 235f
+	bnez t5, 235b
 234:
-235:
 	addi t5, t0, -1
 	srli t5, t5, 2
-	beqz t5, 237f
-239:
+	beqz t5, 236f
+237:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
 	mul s4, t2, a7
@@ -708,10 +706,8 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 32
 	addi a0, a0, 32
 	addi t5, t5, -1
-	bnez t5, 239b
-	j 238f
-237:
-238:
+	bnez t5, 237b
+236:
 	ld s2, 8(t3)
 	add s0, s0, s2
 	sltu s4, s0, s2
@@ -735,7 +731,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-240:
+238:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -748,7 +744,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 240b
+	bnez t5, 238b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
@@ -757,7 +753,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, a6, 0
 	addi a0, a2, 0
 	addi t5, t0, 0
-241:
+239:
 	ld s2, 0(t4)
 	ld s3, 0(t3)
 	xor s3, s3, s2
@@ -768,7 +764,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 241b
+	bnez t5, 239b
 	addi a5, a7, 0
 	addi a6, a7, 0
 	add a6, a6, s5
@@ -794,7 +790,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-242:
+240:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -807,7 +803,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 242b
+	bnez t5, 240b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
@@ -842,7 +838,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, a6, 0
 	addi a0, a2, 0
 	addi t5, t0, 0
-243:
+241:
 	ld s2, 0(t4)
 	ld s3, 0(t3)
 	xor s3, s3, s2
@@ -853,12 +849,12 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 243b
+	bnez t5, 241b
 	addi t3, a7, 0
 	addi t5, t0, 0
 	addi s0, zero, 0
 	addi s1, zero, 1
-244:
+242:
 	ld s2, 0(t3)
 	xor s2, s2, s1
 	addi s1, zero, 0
@@ -869,7 +865,7 @@ vg_ffdh_parameter_candidate_sieved:
 	or s0, s0, s2
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 244b
+	bnez t5, 242b
 	addi t2, zero, 0
 	sub t2, t2, s0
 	and s0, s0, t2
@@ -906,6 +902,244 @@ vg_ffdh_parameter_candidate_sieved:
 	sd s0, 0(t3)
 	addi s3, zero, -1
 	addi t3, a7, 0
+	addi t4, a7, 0
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	ld s0, 0(t3)
+	addi t3, t3, 8
+	addi t5, t0, -1
+243:
+	ld s1, 0(t3)
+	slli s2, s1, 63
+	srli s4, s0, 1
+	or s4, s4, s2
+	xor s4, s4, s0
+	and s4, s4, s3
+	xor s4, s4, s0
+	sd s4, 0(t4)
+	addi t3, t3, 8
+	addi t4, t4, 8
+	addi s0, s1, 0
+	addi t5, t5, -1
+	bnez t5, 243b
+	srli s4, s0, 1
+	xor s4, s4, s0
+	and s4, s4, s3
+	xor s4, s4, s0
+	sd s4, 0(t4)
+	addi t3, a7, 0
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	slli t2, t0, 3
+	add t3, t3, t2
+	ld t3, 0(t3)
+	lui t4, 14
+	addi t4, t4, -547
+	slli t5, t4, 16
+	or t4, t4, t5
+	slli t5, t4, 32
+	or t4, t4, t5
+	and t3, t3, t4
+	addi t2, zero, 0
+	sltu s3, t2, t3
+	sub s3, t2, s3
+	addi t3, a7, 0
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	addi t4, a7, 0
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	add t4, t4, s5
+	ld s0, 0(t3)
+	addi t3, t3, 8
+	addi t5, t0, -1
+244:
+	ld s1, 0(t3)
+	slli s2, s1, 63
+	srli s4, s0, 1
+	or s4, s4, s2
+	xor s4, s4, s0
+	and s4, s4, s3
+	xor s4, s4, s0
+	sd s4, 0(t4)
+	addi t3, t3, 8
+	addi t4, t4, 8
+	addi s0, s1, 0
+	addi t5, t5, -1
+	bnez t5, 244b
+	srli s4, s0, 1
+	xor s4, s4, s0
+	and s4, s4, s3
+	xor s4, s4, s0
+	sd s4, 0(t4)
+	addi t3, a7, 0
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	slli t2, t0, 3
+	add t3, t3, t2
+	ld t3, 0(t3)
+	lui t4, 10
+	addi t4, t4, -1639
+	slli t5, t4, 16
+	or t4, t4, t5
+	slli t5, t4, 32
+	or t4, t4, t5
+	and t3, t3, t4
+	addi t2, zero, 0
+	sltu s3, t2, t3
+	sub s3, t2, s3
+	addi t3, a7, 0
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
+	add t3, t3, s5
 	addi t4, a7, 0
 	add t4, t4, s5
 	add t4, t4, s5
@@ -987,8 +1221,8 @@ vg_ffdh_parameter_candidate_sieved:
 	slli t2, t0, 3
 	add t3, t3, t2
 	ld t3, 0(t3)
-	lui t4, 14
-	addi t4, t4, -547
+	lui t4, 1
+	addi t4, t4, 273
 	slli t5, t4, 16
 	or t4, t4, t5
 	slli t5, t4, 32
@@ -1075,255 +1309,17 @@ vg_ffdh_parameter_candidate_sieved:
 	and s4, s4, s3
 	xor s4, s4, s0
 	sd s4, 0(t4)
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	slli t2, t0, 3
-	add t3, t3, t2
-	ld t3, 0(t3)
-	lui t4, 10
-	addi t4, t4, -1639
-	slli t5, t4, 16
-	or t4, t4, t5
-	slli t5, t4, 32
-	or t4, t4, t5
-	and t3, t3, t4
-	addi t2, zero, 0
-	sltu s3, t2, t3
-	sub s3, t2, s3
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	addi t4, a7, 0
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	ld s0, 0(t3)
-	addi t3, t3, 8
-	addi t5, t0, -1
-247:
-	ld s1, 0(t3)
-	slli s2, s1, 63
-	srli s4, s0, 1
-	or s4, s4, s2
-	xor s4, s4, s0
-	and s4, s4, s3
-	xor s4, s4, s0
-	sd s4, 0(t4)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi s0, s1, 0
-	addi t5, t5, -1
-	bnez t5, 247b
-	srli s4, s0, 1
-	xor s4, s4, s0
-	and s4, s4, s3
-	xor s4, s4, s0
-	sd s4, 0(t4)
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	slli t2, t0, 3
-	add t3, t3, t2
-	ld t3, 0(t3)
-	lui t4, 1
-	addi t4, t4, 273
-	slli t5, t4, 16
-	or t4, t4, t5
-	slli t5, t4, 32
-	or t4, t4, t5
-	and t3, t3, t4
-	addi t2, zero, 0
-	sltu s3, t2, t3
-	sub s3, t2, s3
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	addi t4, a7, 0
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	ld s0, 0(t3)
-	addi t3, t3, 8
-	addi t5, t0, -1
-248:
-	ld s1, 0(t3)
-	slli s2, s1, 63
-	srli s4, s0, 1
-	or s4, s4, s2
-	xor s4, s4, s0
-	and s4, s4, s3
-	xor s4, s4, s0
-	sd s4, 0(t4)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi s0, s1, 0
-	addi t5, t5, -1
-	bnez t5, 248b
-	srli s4, s0, 1
-	xor s4, s4, s0
-	and s4, s4, s3
-	xor s4, s4, s0
-	sd s4, 0(t4)
 	addi t2, zero, 0
 	sd t2, 176(s6)
 	addi t2, zero, 4
 	sd t2, 160(s6)
-249:
+247:
 	ld t2, 144(s6)
 	ld t3, 152(s6)
 	sub t2, t2, t3
 	ld t3, 216(s6)
 	sltu t4, t2, t3
-	bnez t4, 250f
+	bnez t4, 248f
 	ld s7, 136(s6)
 	ld t2, 152(s6)
 	add s7, s7, t2
@@ -1338,22 +1334,22 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t3, a7, 0
 	addi t5, t0, 0
 	addi s0, zero, 0
-252:
+250:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 252b
+	bnez t5, 250b
 	add t4, a7, s8
 	addi t4, t4, -1
 	addi a0, s7, 0
 	addi t5, s8, 0
-253:
+251:
 	lbu s0, 0(a0)
 	sb s0, 0(t4)
 	addi a0, a0, 1
 	addi t4, t4, -1
 	addi t5, t5, -1
-	bnez t5, 253b
+	bnez t5, 251b
 	addi a7, s6, 256
 	addi t3, a7, 0
 	add t3, t3, s5
@@ -1376,12 +1372,12 @@ vg_ffdh_parameter_candidate_sieved:
 	srli a3, a3, 1
 	addi t3, t3, 8
 	addi t5, t0, -1
-254:
+252:
 	ld t2, 0(t3)
 	or a3, a3, t2
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 254b
+	bnez t5, 252b
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -1392,13 +1388,13 @@ vg_ffdh_parameter_candidate_sieved:
 	add t4, t4, s5
 	add t4, t4, s5
 	addi t5, t0, 0
-255:
+253:
 	ld s0, 0(t4)
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 255b
+	bnez t5, 253b
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -1426,7 +1422,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-256:
+254:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -1439,13 +1435,13 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 256b
+	bnez t5, 254b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
 	sub s4, s1, s0
-	beqz a3, 257f
-	beqz s4, 259f
+	beqz a3, 255f
+	beqz s4, 256f
 	addi a2, a7, 0
 	add a2, a2, s5
 	add a2, a2, s5
@@ -1471,12 +1467,12 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t5, t0, 1
 	addi s0, zero, 0
 	addi a0, a7, 0
-261:
+257:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 261b
-262:
+	bnez t5, 257b
+258:
 	ld t6, 0(a3)
 	addi a3, a3, 8
 	ld s3, 0(a4)
@@ -1499,8 +1495,8 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, a4, 0
 	addi t5, t0, -1
 	andi t5, t5, 3
-	beqz t5, 263f
-265:
+	beqz t5, 259f
+260:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
 	mul s4, t2, a7
@@ -1525,14 +1521,12 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 265b
-	j 264f
-263:
-264:
+	bnez t5, 260b
+259:
 	addi t5, t0, -1
 	srli t5, t5, 2
-	beqz t5, 266f
-268:
+	beqz t5, 261f
+262:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
 	mul s4, t2, a7
@@ -1617,10 +1611,8 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 32
 	addi a0, a0, 32
 	addi t5, t5, -1
-	bnez t5, 268b
-	j 267f
-266:
-267:
+	bnez t5, 262b
+261:
 	ld s2, 8(t3)
 	add s0, s0, s2
 	sltu s4, s0, s2
@@ -1633,7 +1625,7 @@ vg_ffdh_parameter_candidate_sieved:
 	sub a0, a0, s2
 	addi a0, a0, 8
 	addi a1, a1, -1
-	bnez a1, 262b
+	bnez a1, 258b
 	slli s2, t0, 3
 	addi s2, s2, 16
 	add a6, a5, s2
@@ -1644,7 +1636,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-269:
+263:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -1657,7 +1649,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 269b
+	bnez t5, 263b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
@@ -1666,7 +1658,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, a6, 0
 	addi a0, a2, 0
 	addi t5, t0, 0
-270:
+264:
 	ld s2, 0(t4)
 	ld s3, 0(t3)
 	xor s3, s3, s2
@@ -1677,7 +1669,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 270b
+	bnez t5, 264b
 	addi a0, s6, 0
 	ld a1, 0(s6)
 	call {vg_miller_rabin_round}
@@ -1686,7 +1678,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi a7, s6, 256
 	ld t0, 48(s6)
 	ld t1, 56(s6)
-	beqz a0, 271f
+	beqz a0, 265f
 	ld t2, 176(s6)
 	ld t3, 168(s6)
 	addi t2, t2, 1
@@ -1698,46 +1690,42 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, zero, 4
 	sub t3, t4, t3
 	sd t3, 160(s6)
-	j 272f
-271:
+	j 266f
+265:
 	addi t2, zero, 2
 	sd t2, 160(s6)
-272:
-	j 260f
-259:
-260:
-	j 258f
-257:
-258:
-	j 251f
-250:
+266:
+256:
+255:
+	j 249f
+248:
 	addi t2, zero, 0
 	sd t2, 160(s6)
-251:
+249:
 	ld t2, 160(s6)
 	addi t2, t2, -4
-	beqz t2, 249b
+	beqz t2, 247b
 	ld t3, 160(s6)
 	addi t3, t3, -1
-	beqz t3, 273f
+	beqz t3, 267f
 	ld t3, 160(s6)
-	beqz t3, 275f
+	beqz t3, 269f
 	ld t3, 32(s6)
 	ld t4, 152(s6)
 	sd t4, 0(t3)
 	addi a0, zero, 2
-	j 276f
-275:
+	j 270f
+269:
 	ld t3, 32(s6)
 	addi t4, zero, 0
 	sd t4, 0(t3)
 	addi a0, zero, 0
-276:
-	j 274f
-273:
+270:
+	j 268f
+267:
 	addi t3, a7, 0
 	addi t4, t0, -1
-277:
+271:
 	ld t5, 0(t3)
 	ld t6, 8(t3)
 	srli t5, t5, 1
@@ -1746,7 +1734,7 @@ vg_ffdh_parameter_candidate_sieved:
 	sd t5, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, -1
-	bnez t4, 277b
+	bnez t4, 271b
 	ld t5, 0(t3)
 	srli t5, t5, 1
 	sd t5, 0(t3)
@@ -1800,11 +1788,11 @@ vg_ffdh_parameter_candidate_sieved:
 	sub t3, t3, t4
 	addi t3, t3, 64
 	addi t5, zero, 0
-278:
+272:
 	add t5, t5, t5
 	addi t5, t5, 1
 	addi t3, t3, -1
-	bnez t3, 278b
+	bnez t3, 272b
 	sd t5, 192(s6)
 	addi a2, a7, 0
 	add a2, a2, s5
@@ -1818,20 +1806,20 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t3, a2, 0
 	addi t5, t0, 0
 	addi s0, zero, 0
-279:
+273:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 279b
+	bnez t5, 273b
 	addi s0, zero, 1
 	sd s0, 0(a2)
 	slli a1, t0, 7
-280:
+274:
 	addi t3, a5, 0
 	addi t4, a2, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-281:
+275:
 	ld s2, 0(t4)
 	slli s3, s2, 1
 	add s3, s3, s4
@@ -1840,14 +1828,14 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 281b
+	bnez t5, 275b
 	sd s4, 0(t3)
 	addi t3, a5, 0
 	addi t4, a6, 0
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-282:
+276:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -1860,7 +1848,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 282b
+	bnez t5, 276b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
@@ -1869,7 +1857,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, a6, 0
 	addi a0, a2, 0
 	addi t5, t0, 0
-283:
+277:
 	ld s2, 0(t4)
 	ld s3, 0(t3)
 	xor s3, s3, s2
@@ -1880,9 +1868,9 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 283b
+	bnez t5, 277b
 	addi a1, a1, -1
-	bnez a1, 280b
+	bnez a1, 274b
 	ld s3, 0(a7)
 	addi s0, s3, 0
 	mul s1, s3, s0
@@ -1918,11 +1906,11 @@ vg_ffdh_parameter_candidate_sieved:
 	add t3, t3, s5
 	addi t5, t0, 0
 	addi s0, zero, 0
-284:
+278:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 284b
+	bnez t5, 278b
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -1962,12 +1950,12 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t5, t0, 1
 	addi s0, zero, 0
 	addi a0, a7, 0
-285:
+279:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 285b
-286:
+	bnez t5, 279b
+280:
 	ld t6, 0(a3)
 	addi a3, a3, 8
 	ld s3, 0(a4)
@@ -1990,8 +1978,8 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, a4, 0
 	addi t5, t0, -1
 	andi t5, t5, 3
-	beqz t5, 287f
-289:
+	beqz t5, 281f
+282:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
 	mul s4, t2, a7
@@ -2016,14 +2004,12 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 289b
-	j 288f
-287:
-288:
+	bnez t5, 282b
+281:
 	addi t5, t0, -1
 	srli t5, t5, 2
-	beqz t5, 290f
-292:
+	beqz t5, 283f
+284:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
 	mul s4, t2, a7
@@ -2108,10 +2094,8 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 32
 	addi a0, a0, 32
 	addi t5, t5, -1
-	bnez t5, 292b
-	j 291f
-290:
-291:
+	bnez t5, 284b
+283:
 	ld s2, 8(t3)
 	add s0, s0, s2
 	sltu s4, s0, s2
@@ -2124,7 +2108,7 @@ vg_ffdh_parameter_candidate_sieved:
 	sub a0, a0, s2
 	addi a0, a0, 8
 	addi a1, a1, -1
-	bnez a1, 286b
+	bnez a1, 280b
 	slli s2, t0, 3
 	addi s2, s2, 16
 	add a6, a5, s2
@@ -2135,7 +2119,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-293:
+285:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -2148,7 +2132,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 293b
+	bnez t5, 285b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
@@ -2157,7 +2141,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, a6, 0
 	addi a0, a2, 0
 	addi t5, t0, 0
-294:
+286:
 	ld s2, 0(t4)
 	ld s3, 0(t3)
 	xor s3, s3, s2
@@ -2168,7 +2152,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 294b
+	bnez t5, 286b
 	addi a5, a7, 0
 	addi a6, a7, 0
 	add a6, a6, s5
@@ -2194,7 +2178,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-295:
+287:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -2207,7 +2191,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 295b
+	bnez t5, 287b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
@@ -2242,7 +2226,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, a6, 0
 	addi a0, a2, 0
 	addi t5, t0, 0
-296:
+288:
 	ld s2, 0(t4)
 	ld s3, 0(t3)
 	xor s3, s3, s2
@@ -2253,12 +2237,12 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 296b
+	bnez t5, 288b
 	addi t3, a7, 0
 	addi t5, t0, 0
 	addi s0, zero, 0
 	addi s1, zero, 1
-297:
+289:
 	ld s2, 0(t3)
 	xor s2, s2, s1
 	addi s1, zero, 0
@@ -2269,7 +2253,7 @@ vg_ffdh_parameter_candidate_sieved:
 	or s0, s0, s2
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 297b
+	bnez t5, 289b
 	addi t2, zero, 0
 	sub t2, t2, s0
 	and s0, s0, t2
@@ -2337,7 +2321,7 @@ vg_ffdh_parameter_candidate_sieved:
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
-298:
+290:
 	ld s1, 0(t3)
 	slli s2, s1, 63
 	srli s4, s0, 1
@@ -2350,7 +2334,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi s0, s1, 0
 	addi t5, t5, -1
-	bnez t5, 298b
+	bnez t5, 290b
 	srli s4, s0, 1
 	xor s4, s4, s0
 	and s4, s4, s3
@@ -2456,7 +2440,7 @@ vg_ffdh_parameter_candidate_sieved:
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
-299:
+291:
 	ld s1, 0(t3)
 	slli s2, s1, 63
 	srli s4, s0, 1
@@ -2469,7 +2453,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi s0, s1, 0
 	addi t5, t5, -1
-	bnez t5, 299b
+	bnez t5, 291b
 	srli s4, s0, 1
 	xor s4, s4, s0
 	and s4, s4, s3
@@ -2575,7 +2559,7 @@ vg_ffdh_parameter_candidate_sieved:
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
-2100:
+292:
 	ld s1, 0(t3)
 	slli s2, s1, 63
 	srli s4, s0, 1
@@ -2588,7 +2572,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi s0, s1, 0
 	addi t5, t5, -1
-	bnez t5, 2100b
+	bnez t5, 292b
 	srli s4, s0, 1
 	xor s4, s4, s0
 	and s4, s4, s3
@@ -2694,7 +2678,7 @@ vg_ffdh_parameter_candidate_sieved:
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
-2101:
+293:
 	ld s1, 0(t3)
 	slli s2, s1, 63
 	srli s4, s0, 1
@@ -2707,7 +2691,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi s0, s1, 0
 	addi t5, t5, -1
-	bnez t5, 2101b
+	bnez t5, 293b
 	srli s4, s0, 1
 	xor s4, s4, s0
 	and s4, s4, s3
@@ -2717,13 +2701,13 @@ vg_ffdh_parameter_candidate_sieved:
 	sd t2, 176(s6)
 	addi t2, zero, 4
 	sd t2, 160(s6)
-2102:
+294:
 	ld t2, 144(s6)
 	ld t3, 152(s6)
 	sub t2, t2, t3
 	ld t3, 216(s6)
 	sltu t4, t2, t3
-	bnez t4, 2103f
+	bnez t4, 295f
 	ld s7, 136(s6)
 	ld t2, 152(s6)
 	add s7, s7, t2
@@ -2738,22 +2722,22 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t3, a7, 0
 	addi t5, t0, 0
 	addi s0, zero, 0
-2105:
+297:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 2105b
+	bnez t5, 297b
 	add t4, a7, s8
 	addi t4, t4, -1
 	addi a0, s7, 0
 	addi t5, s8, 0
-2106:
+298:
 	lbu s0, 0(a0)
 	sb s0, 0(t4)
 	addi a0, a0, 1
 	addi t4, t4, -1
 	addi t5, t5, -1
-	bnez t5, 2106b
+	bnez t5, 298b
 	addi a7, s6, 256
 	addi t3, a7, 0
 	add t3, t3, s5
@@ -2776,12 +2760,12 @@ vg_ffdh_parameter_candidate_sieved:
 	srli a3, a3, 1
 	addi t3, t3, 8
 	addi t5, t0, -1
-2107:
+299:
 	ld t2, 0(t3)
 	or a3, a3, t2
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 2107b
+	bnez t5, 299b
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -2792,13 +2776,13 @@ vg_ffdh_parameter_candidate_sieved:
 	add t4, t4, s5
 	add t4, t4, s5
 	addi t5, t0, 0
-2108:
+2100:
 	ld s0, 0(t4)
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 2108b
+	bnez t5, 2100b
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -2826,7 +2810,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-2109:
+2101:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -2839,13 +2823,13 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 2109b
+	bnez t5, 2101b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
 	sub s4, s1, s0
-	beqz a3, 2110f
-	beqz s4, 2112f
+	beqz a3, 2102f
+	beqz s4, 2103f
 	addi a2, a7, 0
 	add a2, a2, s5
 	add a2, a2, s5
@@ -2871,12 +2855,12 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t5, t0, 1
 	addi s0, zero, 0
 	addi a0, a7, 0
-2114:
+2104:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 2114b
-2115:
+	bnez t5, 2104b
+2105:
 	ld t6, 0(a3)
 	addi a3, a3, 8
 	ld s3, 0(a4)
@@ -2899,8 +2883,8 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, a4, 0
 	addi t5, t0, -1
 	andi t5, t5, 3
-	beqz t5, 2116f
-2118:
+	beqz t5, 2106f
+2107:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
 	mul s4, t2, a7
@@ -2925,14 +2909,12 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 2118b
-	j 2117f
-2116:
-2117:
+	bnez t5, 2107b
+2106:
 	addi t5, t0, -1
 	srli t5, t5, 2
-	beqz t5, 2119f
-2121:
+	beqz t5, 2108f
+2109:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
 	mul s4, t2, a7
@@ -3017,10 +2999,8 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 32
 	addi a0, a0, 32
 	addi t5, t5, -1
-	bnez t5, 2121b
-	j 2120f
-2119:
-2120:
+	bnez t5, 2109b
+2108:
 	ld s2, 8(t3)
 	add s0, s0, s2
 	sltu s4, s0, s2
@@ -3033,7 +3013,7 @@ vg_ffdh_parameter_candidate_sieved:
 	sub a0, a0, s2
 	addi a0, a0, 8
 	addi a1, a1, -1
-	bnez a1, 2115b
+	bnez a1, 2105b
 	slli s2, t0, 3
 	addi s2, s2, 16
 	add a6, a5, s2
@@ -3044,7 +3024,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-2122:
+2110:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -3057,7 +3037,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 2122b
+	bnez t5, 2110b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
@@ -3066,7 +3046,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, a6, 0
 	addi a0, a2, 0
 	addi t5, t0, 0
-2123:
+2111:
 	ld s2, 0(t4)
 	ld s3, 0(t3)
 	xor s3, s3, s2
@@ -3077,7 +3057,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 2123b
+	bnez t5, 2111b
 	addi a0, s6, 0
 	ld a1, 0(s6)
 	call {vg_miller_rabin_round}
@@ -3086,7 +3066,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi a7, s6, 256
 	ld t0, 48(s6)
 	ld t1, 56(s6)
-	beqz a0, 2124f
+	beqz a0, 2112f
 	ld t2, 176(s6)
 	ld t3, 168(s6)
 	addi t2, t2, 1
@@ -3098,43 +3078,39 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, zero, 4
 	sub t3, t4, t3
 	sd t3, 160(s6)
-	j 2125f
-2124:
-	addi t2, zero, 2
-	sd t2, 160(s6)
-2125:
 	j 2113f
 2112:
+	addi t2, zero, 2
+	sd t2, 160(s6)
 2113:
-	j 2111f
-2110:
-2111:
-	j 2104f
 2103:
+2102:
+	j 296f
+295:
 	addi t2, zero, 0
 	sd t2, 160(s6)
-2104:
+296:
 	ld t2, 160(s6)
 	addi t2, t2, -4
-	beqz t2, 2102b
+	beqz t2, 294b
 	ld t3, 160(s6)
 	addi t3, t3, -1
-	beqz t3, 2126f
+	beqz t3, 2114f
 	ld t3, 160(s6)
-	beqz t3, 2128f
+	beqz t3, 2116f
 	ld t3, 32(s6)
 	ld t4, 152(s6)
 	sd t4, 0(t3)
 	addi a0, zero, 2
-	j 2129f
-2128:
+	j 2117f
+2116:
 	ld t3, 32(s6)
 	addi t4, zero, 0
 	sd t4, 0(t3)
 	addi a0, zero, 0
-2129:
-	j 2127f
-2126:
+2117:
+	j 2115f
+2114:
 	ld t3, 40(s6)
 	sd t3, 248(s6)
 	addi t4, t3, 7
@@ -3178,33 +3154,33 @@ vg_ffdh_parameter_candidate_sieved:
 	sub t3, t3, t4
 	addi t3, t3, 64
 	addi t5, zero, 0
-2130:
+2118:
 	add t5, t5, t5
 	addi t5, t5, 1
 	addi t3, t3, -1
-	bnez t3, 2130b
+	bnez t3, 2118b
 	sd t5, 192(s6)
 	ld s7, 136(s6)
 	ld s8, 24(s6)
 	addi t3, a7, 0
 	addi t5, t0, 0
 	addi s0, zero, 0
-2131:
+2119:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 2131b
+	bnez t5, 2119b
 	add t4, a7, s8
 	addi t4, t4, -1
 	addi a0, s7, 0
 	addi t5, s8, 0
-2132:
+2120:
 	lbu s0, 0(a0)
 	sb s0, 0(t4)
 	addi a0, a0, 1
 	addi t4, t4, -1
 	addi t5, t5, -1
-	bnez t5, 2132b
+	bnez t5, 2120b
 	slli t3, t0, 3
 	add t3, a7, t3
 	addi t3, t3, -8
@@ -3233,20 +3209,20 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t3, a2, 0
 	addi t5, t0, 0
 	addi s0, zero, 0
-2133:
+2121:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 2133b
+	bnez t5, 2121b
 	addi s0, zero, 1
 	sd s0, 0(a2)
 	slli a1, t0, 7
-2134:
+2122:
 	addi t3, a5, 0
 	addi t4, a2, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-2135:
+2123:
 	ld s2, 0(t4)
 	slli s3, s2, 1
 	add s3, s3, s4
@@ -3255,14 +3231,14 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 2135b
+	bnez t5, 2123b
 	sd s4, 0(t3)
 	addi t3, a5, 0
 	addi t4, a6, 0
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-2136:
+2124:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -3275,7 +3251,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 2136b
+	bnez t5, 2124b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
@@ -3284,7 +3260,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, a6, 0
 	addi a0, a2, 0
 	addi t5, t0, 0
-2137:
+2125:
 	ld s2, 0(t4)
 	ld s3, 0(t3)
 	xor s3, s3, s2
@@ -3295,9 +3271,9 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 2137b
+	bnez t5, 2125b
 	addi a1, a1, -1
-	bnez a1, 2134b
+	bnez a1, 2122b
 	ld s3, 0(a7)
 	addi s0, s3, 0
 	mul s1, s3, s0
@@ -3333,11 +3309,11 @@ vg_ffdh_parameter_candidate_sieved:
 	add t3, t3, s5
 	addi t5, t0, 0
 	addi s0, zero, 0
-2138:
+2126:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 2138b
+	bnez t5, 2126b
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -3377,12 +3353,12 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t5, t0, 1
 	addi s0, zero, 0
 	addi a0, a7, 0
-2139:
+2127:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 2139b
-2140:
+	bnez t5, 2127b
+2128:
 	ld t6, 0(a3)
 	addi a3, a3, 8
 	ld s3, 0(a4)
@@ -3405,8 +3381,8 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, a4, 0
 	addi t5, t0, -1
 	andi t5, t5, 3
-	beqz t5, 2141f
-2143:
+	beqz t5, 2129f
+2130:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
 	mul s4, t2, a7
@@ -3431,14 +3407,12 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 2143b
-	j 2142f
-2141:
-2142:
+	bnez t5, 2130b
+2129:
 	addi t5, t0, -1
 	srli t5, t5, 2
-	beqz t5, 2144f
-2146:
+	beqz t5, 2131f
+2132:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
 	mul s4, t2, a7
@@ -3523,10 +3497,8 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 32
 	addi a0, a0, 32
 	addi t5, t5, -1
-	bnez t5, 2146b
-	j 2145f
-2144:
-2145:
+	bnez t5, 2132b
+2131:
 	ld s2, 8(t3)
 	add s0, s0, s2
 	sltu s4, s0, s2
@@ -3539,7 +3511,7 @@ vg_ffdh_parameter_candidate_sieved:
 	sub a0, a0, s2
 	addi a0, a0, 8
 	addi a1, a1, -1
-	bnez a1, 2140b
+	bnez a1, 2128b
 	slli s2, t0, 3
 	addi s2, s2, 16
 	add a6, a5, s2
@@ -3550,7 +3522,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-2147:
+2133:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -3563,7 +3535,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 2147b
+	bnez t5, 2133b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
@@ -3572,7 +3544,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, a6, 0
 	addi a0, a2, 0
 	addi t5, t0, 0
-2148:
+2134:
 	ld s2, 0(t4)
 	ld s3, 0(t3)
 	xor s3, s3, s2
@@ -3583,7 +3555,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 2148b
+	bnez t5, 2134b
 	addi a5, a7, 0
 	addi a6, a7, 0
 	add a6, a6, s5
@@ -3609,7 +3581,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-2149:
+2135:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -3622,7 +3594,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 2149b
+	bnez t5, 2135b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
@@ -3657,7 +3629,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, a6, 0
 	addi a0, a2, 0
 	addi t5, t0, 0
-2150:
+2136:
 	ld s2, 0(t4)
 	ld s3, 0(t3)
 	xor s3, s3, s2
@@ -3668,12 +3640,12 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 2150b
+	bnez t5, 2136b
 	addi t3, a7, 0
 	addi t5, t0, 0
 	addi s0, zero, 0
 	addi s1, zero, 1
-2151:
+2137:
 	ld s2, 0(t3)
 	xor s2, s2, s1
 	addi s1, zero, 0
@@ -3684,7 +3656,7 @@ vg_ffdh_parameter_candidate_sieved:
 	or s0, s0, s2
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 2151b
+	bnez t5, 2137b
 	addi t2, zero, 0
 	sub t2, t2, s0
 	and s0, s0, t2
@@ -3752,7 +3724,7 @@ vg_ffdh_parameter_candidate_sieved:
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
-2152:
+2138:
 	ld s1, 0(t3)
 	slli s2, s1, 63
 	srli s4, s0, 1
@@ -3765,7 +3737,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi s0, s1, 0
 	addi t5, t5, -1
-	bnez t5, 2152b
+	bnez t5, 2138b
 	srli s4, s0, 1
 	xor s4, s4, s0
 	and s4, s4, s3
@@ -3871,7 +3843,7 @@ vg_ffdh_parameter_candidate_sieved:
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
-2153:
+2139:
 	ld s1, 0(t3)
 	slli s2, s1, 63
 	srli s4, s0, 1
@@ -3884,7 +3856,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi s0, s1, 0
 	addi t5, t5, -1
-	bnez t5, 2153b
+	bnez t5, 2139b
 	srli s4, s0, 1
 	xor s4, s4, s0
 	and s4, s4, s3
@@ -3990,7 +3962,7 @@ vg_ffdh_parameter_candidate_sieved:
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
-2154:
+2140:
 	ld s1, 0(t3)
 	slli s2, s1, 63
 	srli s4, s0, 1
@@ -4003,7 +3975,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi s0, s1, 0
 	addi t5, t5, -1
-	bnez t5, 2154b
+	bnez t5, 2140b
 	srli s4, s0, 1
 	xor s4, s4, s0
 	and s4, s4, s3
@@ -4109,7 +4081,7 @@ vg_ffdh_parameter_candidate_sieved:
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
-2155:
+2141:
 	ld s1, 0(t3)
 	slli s2, s1, 63
 	srli s4, s0, 1
@@ -4122,7 +4094,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi s0, s1, 0
 	addi t5, t5, -1
-	bnez t5, 2155b
+	bnez t5, 2141b
 	srli s4, s0, 1
 	xor s4, s4, s0
 	and s4, s4, s3
@@ -4132,13 +4104,13 @@ vg_ffdh_parameter_candidate_sieved:
 	sd t2, 176(s6)
 	addi t2, zero, 4
 	sd t2, 160(s6)
-2156:
+2142:
 	ld t2, 144(s6)
 	ld t3, 152(s6)
 	sub t2, t2, t3
 	ld t3, 216(s6)
 	sltu t4, t2, t3
-	bnez t4, 2157f
+	bnez t4, 2143f
 	ld s7, 136(s6)
 	ld t2, 152(s6)
 	add s7, s7, t2
@@ -4153,22 +4125,22 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t3, a7, 0
 	addi t5, t0, 0
 	addi s0, zero, 0
-2159:
+2145:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 2159b
+	bnez t5, 2145b
 	add t4, a7, s8
 	addi t4, t4, -1
 	addi a0, s7, 0
 	addi t5, s8, 0
-2160:
+2146:
 	lbu s0, 0(a0)
 	sb s0, 0(t4)
 	addi a0, a0, 1
 	addi t4, t4, -1
 	addi t5, t5, -1
-	bnez t5, 2160b
+	bnez t5, 2146b
 	addi a7, s6, 256
 	addi t3, a7, 0
 	add t3, t3, s5
@@ -4191,12 +4163,12 @@ vg_ffdh_parameter_candidate_sieved:
 	srli a3, a3, 1
 	addi t3, t3, 8
 	addi t5, t0, -1
-2161:
+2147:
 	ld t2, 0(t3)
 	or a3, a3, t2
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 2161b
+	bnez t5, 2147b
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -4207,13 +4179,13 @@ vg_ffdh_parameter_candidate_sieved:
 	add t4, t4, s5
 	add t4, t4, s5
 	addi t5, t0, 0
-2162:
+2148:
 	ld s0, 0(t4)
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 2162b
+	bnez t5, 2148b
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -4241,7 +4213,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-2163:
+2149:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -4254,13 +4226,13 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 2163b
+	bnez t5, 2149b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
 	sub s4, s1, s0
-	beqz a3, 2164f
-	beqz s4, 2166f
+	beqz a3, 2150f
+	beqz s4, 2151f
 	addi a2, a7, 0
 	add a2, a2, s5
 	add a2, a2, s5
@@ -4286,12 +4258,12 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t5, t0, 1
 	addi s0, zero, 0
 	addi a0, a7, 0
-2168:
+2152:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 2168b
-2169:
+	bnez t5, 2152b
+2153:
 	ld t6, 0(a3)
 	addi a3, a3, 8
 	ld s3, 0(a4)
@@ -4314,8 +4286,8 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, a4, 0
 	addi t5, t0, -1
 	andi t5, t5, 3
-	beqz t5, 2170f
-2172:
+	beqz t5, 2154f
+2155:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
 	mul s4, t2, a7
@@ -4340,14 +4312,12 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 2172b
-	j 2171f
-2170:
-2171:
+	bnez t5, 2155b
+2154:
 	addi t5, t0, -1
 	srli t5, t5, 2
-	beqz t5, 2173f
-2175:
+	beqz t5, 2156f
+2157:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
 	mul s4, t2, a7
@@ -4432,10 +4402,8 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 32
 	addi a0, a0, 32
 	addi t5, t5, -1
-	bnez t5, 2175b
-	j 2174f
-2173:
-2174:
+	bnez t5, 2157b
+2156:
 	ld s2, 8(t3)
 	add s0, s0, s2
 	sltu s4, s0, s2
@@ -4448,7 +4416,7 @@ vg_ffdh_parameter_candidate_sieved:
 	sub a0, a0, s2
 	addi a0, a0, 8
 	addi a1, a1, -1
-	bnez a1, 2169b
+	bnez a1, 2153b
 	slli s2, t0, 3
 	addi s2, s2, 16
 	add a6, a5, s2
@@ -4459,7 +4427,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-2176:
+2158:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -4472,7 +4440,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 2176b
+	bnez t5, 2158b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
@@ -4481,7 +4449,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, a6, 0
 	addi a0, a2, 0
 	addi t5, t0, 0
-2177:
+2159:
 	ld s2, 0(t4)
 	ld s3, 0(t3)
 	xor s3, s3, s2
@@ -4492,7 +4460,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 2177b
+	bnez t5, 2159b
 	addi a0, s6, 0
 	ld a1, 0(s6)
 	call {vg_miller_rabin_round}
@@ -4501,7 +4469,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi a7, s6, 256
 	ld t0, 48(s6)
 	ld t1, 56(s6)
-	beqz a0, 2178f
+	beqz a0, 2160f
 	ld t2, 176(s6)
 	ld t3, 168(s6)
 	addi t2, t2, 1
@@ -4513,60 +4481,56 @@ vg_ffdh_parameter_candidate_sieved:
 	addi t4, zero, 4
 	sub t3, t4, t3
 	sd t3, 160(s6)
-	j 2179f
-2178:
+	j 2161f
+2160:
 	addi t2, zero, 2
 	sd t2, 160(s6)
-2179:
-	j 2167f
-2166:
-2167:
-	j 2165f
-2164:
-2165:
-	j 2158f
-2157:
+2161:
+2151:
+2150:
+	j 2144f
+2143:
 	addi t2, zero, 0
 	sd t2, 160(s6)
-2158:
+2144:
 	ld t2, 160(s6)
 	addi t2, t2, -4
-	beqz t2, 2156b
+	beqz t2, 2142b
 	ld t3, 160(s6)
-	beqz t3, 2180f
+	beqz t3, 2162f
 	addi t3, t3, -1
-	beqz t3, 2182f
+	beqz t3, 2164f
 	ld t3, 32(s6)
 	ld t4, 152(s6)
 	sd t4, 0(t3)
 	addi a0, zero, 2
-	j 2183f
-2182:
+	j 2165f
+2164:
 	ld t3, 16(s6)
 	ld t4, 24(s6)
 	add t5, a7, t4
 	addi t5, t5, -1
-2184:
+2166:
 	lbu t6, 0(t5)
 	sb t6, 0(t3)
 	addi t3, t3, 1
 	addi t5, t5, -1
 	addi t4, t4, -1
-	bnez t4, 2184b
+	bnez t4, 2166b
 	ld t3, 32(s6)
 	ld t4, 152(s6)
 	sd t4, 0(t3)
 	addi a0, zero, 1
-2183:
-	j 2181f
-2180:
+2165:
+	j 2163f
+2162:
 	ld t3, 32(s6)
 	addi t4, zero, 0
 	sd t4, 0(t3)
 	addi a0, zero, 0
-2181:
-2127:
-274:
+2163:
+2115:
+268:
 222:
 217:
 213:

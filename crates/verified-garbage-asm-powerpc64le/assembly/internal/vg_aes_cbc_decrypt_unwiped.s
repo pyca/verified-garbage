@@ -23,8 +23,8 @@ vg_aes_cbc_decrypt_unwiped:
 	beq %cr0, 20f
 	rldicl %r9, %r18, 61, 3
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 22f
-24:
+	beq %cr0, 21f
+22:
 	ld %r9, 0(%r16)
 	std %r9, 0(%r19)
 	ld %r9, 8(%r16)
@@ -119,7 +119,7 @@ vg_aes_cbc_decrypt_unwiped:
 	vxor %v7, %v7, %v8
 	addi %r9, %r9, -16
 	addi %r10, %r4, -1
-25:
+23:
 	lxvd2x 40, %r9, %r0
 	vperm %v8, %v8, %v8, %v19
 	vncipher %v0, %v0, %v8
@@ -133,7 +133,7 @@ vg_aes_cbc_decrypt_unwiped:
 	addi %r9, %r9, -16
 	addi %r10, %r10, -1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 25b
+	bne %cr0, 23b
 	lxvd2x 40, %r9, %r0
 	vperm %v8, %v8, %v8, %v19
 	vncipherlast %v0, %v0, %v8
@@ -208,13 +208,11 @@ vg_aes_cbc_decrypt_unwiped:
 	addi %r18, %r18, -8
 	rldicl %r9, %r18, 61, 3
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 24b
-	b 23f
-22:
-23:
+	bne %cr0, 22b
+21:
 	cmpldi %cr0, %r18, 0
-	beq %cr0, 26f
-28:
+	beq %cr0, 24f
+25:
 	ld %r9, 0(%r17)
 	std %r9, 2048(%r19)
 	ld %r9, 8(%r17)
@@ -240,13 +238,9 @@ vg_aes_cbc_decrypt_unwiped:
 	addi %r17, %r17, 16
 	addi %r18, %r18, -1
 	cmpldi %cr0, %r18, 0
-	bne %cr0, 28b
-	b 27f
-26:
-27:
-	b 21f
+	bne %cr0, 25b
+24:
 20:
-21:
 	ld %r0, 2112(%r19)
 	ld %r14, 2064(%r19)
 	ld %r15, 2072(%r19)

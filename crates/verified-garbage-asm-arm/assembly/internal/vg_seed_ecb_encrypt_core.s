@@ -83,18 +83,18 @@ vg_seed_ecb_encrypt_core:
 	str r10, [r8, #700]
 	cmp r2, #0
 	beq 20f
-22:
+21:
 	lsr r10, r2, #3
 	cmp r10, #0
-	bne 23f
+	bne 22f
 	mov r3, r2
-	b 24f
-23:
+	b 23f
+22:
 	mov r3, #8
-24:
+23:
 	mov r0, r1
 	add r12, r8, #448
-25:
+24:
 	ldr r10, [r0, #0]
 	str r10, [r12, #0]
 	ldr r10, [r0, #4]
@@ -106,7 +106,7 @@ vg_seed_ecb_encrypt_core:
 	add r0, r0, #16
 	add r12, r12, #16
 	subs r3, r3, #1
-	bne 25b
+	bne 24b
 	str r1, [r8, #740]
 	str r2, [r8, #744]
 	ldr r10, [r8, #448]
@@ -206,7 +206,7 @@ vg_seed_ecb_encrypt_core:
 	rev r10, r10
 	str r10, [r8, #444]
 	add r9, r8, #576
-26:
+25:
 	ldr r12, [r9, #0]
 	ldr lr, [r9, #4]
 	ldr r10, [r8, #384]
@@ -637,7 +637,7 @@ vg_seed_ecb_encrypt_core:
 	add r9, r9, #8
 	sub r10, r9, r8
 	cmp r10, #704
-	bne 26b
+	bne 25b
 	ldr r10, [r8, #384]
 	rev r10, r10
 	str r10, [r8, #448]
@@ -738,15 +738,15 @@ vg_seed_ecb_encrypt_core:
 	ldr r2, [r8, #744]
 	lsr r10, r2, #3
 	cmp r10, #0
-	bne 27f
+	bne 26f
 	mov r3, r2
-	b 28f
-27:
+	b 27f
+26:
 	mov r3, #8
-28:
+27:
 	add r0, r8, #448
 	mov r12, r1
-29:
+28:
 	ldr r10, [r0, #0]
 	str r10, [r12, #0]
 	ldr r10, [r0, #4]
@@ -758,21 +758,19 @@ vg_seed_ecb_encrypt_core:
 	add r0, r0, #16
 	add r12, r12, #16
 	subs r3, r3, #1
-	bne 29b
+	bne 28b
 	lsr r10, r2, #3
 	cmp r10, #0
-	bne 210f
+	bne 29f
 	mov r3, r2
-	b 211f
-210:
+	b 210f
+29:
 	mov r3, #8
-211:
+210:
 	add r1, r1, #128
 	subs r2, r2, r3
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	mov r12, r8
 	ldr r4, [r12, #704]
 	ldr r5, [r12, #708]

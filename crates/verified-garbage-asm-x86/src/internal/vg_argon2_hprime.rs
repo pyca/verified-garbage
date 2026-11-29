@@ -14,9 +14,7 @@ pub(crate) unsafe extern "C" fn vg_argon2_hprime() {
         r#".base64 "i0QkFImYSAMAAImwTAMAAIm4UAMAAInDi0QkDImDWAMAAItEJBCJg1wDAACJg0ADAACLk1wDAACD+kE="
 jb 20f
 .base64 "ukAAAAA="
-jmp 21f
 20:
-21:
 .base64 "uAAAAACJ2VBRUlM="
 call {vg_blake2b_init_core}
 .base64 "WFhYWLkAAAAAugAAAACJ3oHGQAMAAL8EAAAAidgFwAAAAFBXVlJRUw=="
@@ -26,14 +24,14 @@ call {vg_blake2b_update_scratch}
 .base64 "WFhYWFhYi0wkCLoAAAAAg8EEg9IAidgFwAAAAInegcYAAwAAUFZSUVM="
 call {vg_blake2b_finalize_scratch}
 .base64 "WFhYWFiLg1wDAACD+EE="
-jb 22f
+jb 21f
 .base64 "viAAAACJ2oHCAAMAAIu7WAMAAA=="
-24:
+22:
 .base64 "D7YCiAeDwgGDxwGD7gE="
-jne 24b
+jne 22b
 .base64 "ibtYAwAAi4NcAwAAg+ggiYNcAwAAi4NcAwAAg/hB"
-jb 25f
-27:
+jb 23f
+24:
 .base64 "ukAAAAC4AAAAAInZUFFSUw=="
 call {vg_blake2b_init_core}
 .base64 "WFhYWLkAAAAAugAAAACJ3oHGAAMAAL9AAAAAidgFwAAAAFBXVlJRUw=="
@@ -41,14 +39,12 @@ call {vg_blake2b_update_scratch}
 .base64 "WFhYWFhYuUAAAAC6AAAAAInYBcAAAACJ3oHGAAMAAFBWUlFT"
 call {vg_blake2b_finalize_scratch}
 .base64 "WFhYWFi+IAAAAInagcIAAwAAi7tYAwAA"
-28:
-.base64 "D7YCiAeDwgGDxwGD7gE="
-jne 28b
-.base64 "ibtYAwAAi4NcAwAAg+ggiYNcAwAAi4NcAwAAg/hB"
-jae 27b
-jmp 26f
 25:
-26:
+.base64 "D7YCiAeDwgGDxwGD7gE="
+jne 25b
+.base64 "ibtYAwAAi4NcAwAAg+ggiYNcAwAAi4NcAwAAg/hB"
+jae 24b
+23:
 .base64 "i5NcAwAAuAAAAACJ2VBRUlM="
 call {vg_blake2b_init_core}
 .base64 "WFhYWLkAAAAAugAAAACJ3oHGAAMAAL9AAAAAidgFwAAAAFBXVlJRUw=="
@@ -56,13 +52,11 @@ call {vg_blake2b_update_scratch}
 .base64 "WFhYWFhYuUAAAAC6AAAAAInYBcAAAACJ3oHGAAMAAFBWUlFT"
 call {vg_blake2b_finalize_scratch}
 .base64 "WFhYWFg="
-jmp 23f
-22:
-23:
+21:
 .base64 "i7NcAwAAidqBwgADAACLu1gDAAA="
-29:
+26:
 .base64 "D7YCiAeDwgGDxwGD7gE="
-jne 29b
+jne 26b
 .base64 "ibtYAwAAi7tQAwAAi7NMAwAAi5tIAwAAww=="
 .p2align 6"#,
         vg_blake2b_init_core = sym crate::blake2b::vg_blake2b_init_core::vg_blake2b_init_core,
