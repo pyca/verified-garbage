@@ -1,6 +1,9 @@
 module
 
 import VerifiedGarbage.Proof.Modes.X86_64.Fb
+public import VerifiedGarbage.Proof.Idea.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Idea.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Idea.FbScratch
 import VerifiedGarbage.Proof.Idea.X86_64.ModesLit
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
@@ -415,33 +418,36 @@ theorem cfbDecrypt_verified :
 
 /-- OFB with its working space on the stack. -/
 theorem ofb_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 ofb)
-      (Spec.Idea.ofbContract X86_64.abi 184) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Idea.ofbSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Shared.ofb)
+      (Spec.Idea.ofbContract X86_64.abi 192) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Idea.ofbSig) (nm := "scratch") (e := .u64)
     (n := 22) (post := Proof.Idea.ofbPost X86_64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 184) ofb_verified (by decide) (by decide) (by decide)
+    (bytes := 184) (old := ofb)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.ofb_inlineAll ofb_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Idea.ofbPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 /-- CFB64 encryption with its working space on the stack. -/
 theorem cfbEncrypt_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 cfbEncrypt)
-      (Spec.Idea.cfbEncryptContract X86_64.abi 184) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Idea.cfbSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Shared.cfbEncrypt)
+      (Spec.Idea.cfbEncryptContract X86_64.abi 192) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Idea.cfbSig) (nm := "scratch") (e := .u64)
     (n := 22) (post := Proof.Idea.cfbEncPost X86_64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 184) cfbEncrypt_verified (by decide) (by decide) (by decide)
+    (bytes := 184) (old := cfbEncrypt)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cfbEncrypt_inlineAll cfbEncrypt_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Idea.cfbEncPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 /-- CFB64 decryption with its working space on the stack. -/
 theorem cfbDecrypt_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 cfbDecrypt)
-      (Spec.Idea.cfbDecryptContract X86_64.abi 184) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Idea.cfbSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Shared.cfbDecrypt)
+      (Spec.Idea.cfbDecryptContract X86_64.abi 192) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Idea.cfbSig) (nm := "scratch") (e := .u64)
     (n := 22) (post := Proof.Idea.cfbDecPost X86_64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 184) cfbDecrypt_verified (by decide) (by decide) (by decide)
+    (bytes := 184) (old := cfbDecrypt)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cfbDecrypt_inlineAll cfbDecrypt_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Idea.cfbDecPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))

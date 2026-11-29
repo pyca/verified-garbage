@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Idea.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Idea.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Idea.X86_64.FbVerified
 import VerifiedGarbage.Proof.Modes.X86_64.FbFinal
 import VerifiedGarbage.Proof.Idea.X86_64.FbFinalLit
@@ -159,22 +162,24 @@ theorem cfbDecryptFinal_verified :
 
 /-- The final CFB64 encryption with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 cfbEncryptFinal)
-      (Spec.Idea.cfbEncryptFinalContract X86_64.abi 184) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Idea.cfbFinalSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Shared.cfbEncryptFinal)
+      (Spec.Idea.cfbEncryptFinalContract X86_64.abi 192) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Idea.cfbFinalSig) (nm := "scratch") (e := .u64)
     (n := 22) (post := Proof.Modes.encFinalPost ciphAt 8 X86_64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 184) cfbEncryptFinal_verified (by decide) (by decide) (by decide)
+    (bytes := 184) (old := cfbEncryptFinal)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cfbEncryptFinal_inlineAll cfbEncryptFinal_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Modes.encFinalPost_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 /-- The final CFB64 decryption with its working space on the stack. -/
 theorem cfbDecryptFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 cfbDecryptFinal)
-      (Spec.Idea.cfbDecryptFinalContract X86_64.abi 184) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Idea.cfbFinalSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Shared.cfbDecryptFinal)
+      (Spec.Idea.cfbDecryptFinalContract X86_64.abi 192) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Idea.cfbFinalSig) (nm := "scratch") (e := .u64)
     (n := 22) (post := Proof.Modes.decFinalPost ciphAt 8 X86_64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 184) cfbDecryptFinal_verified (by decide) (by decide) (by decide)
+    (bytes := 184) (old := cfbDecryptFinal)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cfbDecryptFinal_inlineAll cfbDecryptFinal_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Modes.decFinalPost_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
@@ -207,11 +212,12 @@ theorem ofbFinal_verified :
 
 /-- The final OFB function with its working space on the stack. -/
 theorem ofbFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 ofbFinal)
-      (Spec.Idea.ofbFinalContract X86_64.abi 184) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Idea.ofbFinalSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Shared.ofbFinal)
+      (Spec.Idea.ofbFinalContract X86_64.abi 192) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Idea.ofbFinalSig) (nm := "scratch") (e := .u64)
     (n := 22) (post := Proof.Modes.ofbFinalPost ciphAt 8 X86_64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 184) ofbFinal_verified (by decide) (by decide) (by decide)
+    (bytes := 184) (old := ofbFinal)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.ofbFinal_inlineAll ofbFinal_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Modes.ofbFinalPost_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))

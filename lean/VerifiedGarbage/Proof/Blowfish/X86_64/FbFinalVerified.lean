@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Blowfish.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Blowfish.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Blowfish.X86_64.FbVerified
 import VerifiedGarbage.Proof.Modes.X86_64.FbFinal
 import VerifiedGarbage.Proof.Blowfish.X86_64.FbFinalLit
@@ -187,33 +190,36 @@ theorem ofbFinal_verified :
 
 /-- The final CFB64 encryption with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 cfbEncryptFinal)
-      (Spec.Blowfish.cfbEncryptFinalContract X86_64.abi 96) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Blowfish.cfbFinalSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 Shared.cfbEncryptFinal)
+      (Spec.Blowfish.cfbEncryptFinalContract X86_64.abi 104) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Blowfish.cfbFinalSig) (nm := "scratch") (e := .u64)
     (n := 11) (post := Proof.Modes.encFinalPost ciphAt 8 X86_64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 96) cfbEncryptFinal_verified (by decide) (by decide) (by decide)
+    (bytes := 96) (old := cfbEncryptFinal)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cfbEncryptFinal_inlineAll cfbEncryptFinal_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Modes.encFinalPost_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 /-- The final CFB64 decryption with its working space on the stack. -/
 theorem cfbDecryptFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 cfbDecryptFinal)
-      (Spec.Blowfish.cfbDecryptFinalContract X86_64.abi 96) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Blowfish.cfbFinalSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 Shared.cfbDecryptFinal)
+      (Spec.Blowfish.cfbDecryptFinalContract X86_64.abi 104) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Blowfish.cfbFinalSig) (nm := "scratch") (e := .u64)
     (n := 11) (post := Proof.Modes.decFinalPost ciphAt 8 X86_64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 96) cfbDecryptFinal_verified (by decide) (by decide) (by decide)
+    (bytes := 96) (old := cfbDecryptFinal)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cfbDecryptFinal_inlineAll cfbDecryptFinal_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Modes.decFinalPost_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 /-- The final OFB function with its working space on the stack. -/
 theorem ofbFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 ofbFinal)
-      (Spec.Blowfish.ofbFinalContract X86_64.abi 96) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Blowfish.ofbFinalSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 Shared.ofbFinal)
+      (Spec.Blowfish.ofbFinalContract X86_64.abi 104) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Blowfish.ofbFinalSig) (nm := "scratch") (e := .u64)
     (n := 11) (post := Proof.Modes.ofbFinalPost ciphAt 8 X86_64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 96) ofbFinal_verified (by decide) (by decide) (by decide)
+    (bytes := 96) (old := ofbFinal)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.ofbFinal_inlineAll ofbFinal_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Modes.ofbFinalPost_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))

@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Idea.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Idea.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Idea.X86_64.FbVerified
 import VerifiedGarbage.Proof.Modes.X86_64.CbcDecChained
 import VerifiedGarbage.Proof.Modes.X86_64.CbcEncChained
@@ -99,11 +102,12 @@ theorem cbcDecryptChained_verified :
 
 /-- CBC decryption with its working space on the stack. -/
 theorem cbcDecryptChained_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 cbcDecryptChained)
-      (Spec.Idea.cbcDecryptChainedContract X86_64.abi 184) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Idea.cbcChainedSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Shared.cbcDecryptChained)
+      (Spec.Idea.cbcDecryptChainedContract X86_64.abi 192) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Idea.cbcChainedSig) (nm := "scratch") (e := .u64)
     (n := 22) (post := Proof.Idea.cbcDecChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 184) cbcDecryptChained_verified (by decide) (by decide) (by decide)
+    (bytes := 184) (old := cbcDecryptChained)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cbcDecryptChained_inlineAll cbcDecryptChained_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Idea.cbcDecChainedPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
@@ -151,11 +155,12 @@ theorem cbcEncryptChained_verified :
 
 /-- CBC encryption with its working space on the stack. -/
 theorem cbcEncryptChained_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 cbcEncryptChained)
-      (Spec.Idea.cbcEncryptChainedContract X86_64.abi 184) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Idea.cbcChainedSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 184 .r8 22 Shared.cbcEncryptChained)
+      (Spec.Idea.cbcEncryptChainedContract X86_64.abi 192) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Idea.cbcChainedSig) (nm := "scratch") (e := .u64)
     (n := 22) (post := Proof.Idea.cbcEncChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 184) cbcEncryptChained_verified (by decide) (by decide) (by decide)
+    (bytes := 184) (old := cbcEncryptChained)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cbcEncryptChained_inlineAll cbcEncryptChained_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Idea.cbcEncChainedPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))

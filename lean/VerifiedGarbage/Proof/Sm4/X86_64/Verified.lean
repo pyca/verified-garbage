@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Sm4.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Sm4.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Impl.Sm4.X86_64.Prepared
 public import VerifiedGarbage.Proof.Sm4.X86_64.Ecb
 import VerifiedGarbage.Proof.Sm4.X86_64.PreparedVerified
@@ -241,12 +244,14 @@ theorem ecbShared_verified (dir : Dir) :
 /-- The smaller frame leaves room for the return address within the existing
 3144-byte public stack contract. -/
 theorem ecbShared_framed (dir : Dir) :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3128 .rcx 390 (ecbShared dir))
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3128 .rcx 390 (Shared.ecb dir))
       (Spec.Sm4.ecbContract X86_64.abi (specDir dir) 3144) := by
   apply X86_64.Verified.stack_mono (n := 3136) (by decide)
-  · exact X86_64.Verified.stackScratchWiped (sig := Spec.Sm4.ecbSig) (nm := "scratch") (e := .u64)
+  · exact X86_64.Verified.stackScratchWipedRecut (sig := Spec.Sm4.ecbSig) (nm := "scratch") (e := .u64)
       (n := 390) (post := Spec.Sm4.ecbPost (specDir dir) X86_64.abi.ptrBits) (wa := true) (stack := 8)
-      (bytes := 3128) (ecbShared_verified dir) (by decide) (by decide) (by decide)
+      (bytes := 3128) (old := ecbShared dir) (d := 0)
+      (by cases dir <;> lit_decide) (by cases dir <;> lit_decide) (Shared.ecb_inlineAll dir) (ecbShared_verified dir)
+      (by decide) (by decide) (by decide) (by decide)
       (Code.all_of_spTest (by cases dir <;> lit_decide)) (by cases dir <;> lit_decide) (by decide)
       (Proof.Sm4.ecbPostOut_local _ _)
       (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))

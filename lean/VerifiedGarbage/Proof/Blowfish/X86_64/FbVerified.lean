@@ -1,6 +1,9 @@
 module
 
 import VerifiedGarbage.Proof.Modes.X86_64.Fb
+public import VerifiedGarbage.Proof.Blowfish.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Blowfish.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Blowfish.FbScratch
 import VerifiedGarbage.Proof.Blowfish.X86_64.ModesLit
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
@@ -676,33 +679,36 @@ theorem cfbDecrypt_verified :
 
 /-- OFB with its working space on the stack. -/
 theorem ofb_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 ofb)
-      (Spec.Blowfish.ofbContract X86_64.abi 96) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Blowfish.ofbSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 Shared.ofb)
+      (Spec.Blowfish.ofbContract X86_64.abi 104) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Blowfish.ofbSig) (nm := "scratch") (e := .u64)
     (n := 11) (post := Proof.Blowfish.ofbPost X86_64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 96) ofb_verified (by decide) (by decide) (by decide)
+    (bytes := 96) (old := ofb)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.ofb_inlineAll ofb_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Blowfish.ofbPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 /-- CFB64 encryption with its working space on the stack. -/
 theorem cfbEncrypt_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 cfbEncrypt)
-      (Spec.Blowfish.cfbEncryptContract X86_64.abi 96) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Blowfish.cfbSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 Shared.cfbEncrypt)
+      (Spec.Blowfish.cfbEncryptContract X86_64.abi 104) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Blowfish.cfbSig) (nm := "scratch") (e := .u64)
     (n := 11) (post := Proof.Blowfish.cfbEncPost X86_64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 96) cfbEncrypt_verified (by decide) (by decide) (by decide)
+    (bytes := 96) (old := cfbEncrypt)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cfbEncrypt_inlineAll cfbEncrypt_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Blowfish.cfbEncPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 /-- CFB64 decryption with its working space on the stack. -/
 theorem cfbDecrypt_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 cfbDecrypt)
-      (Spec.Blowfish.cfbDecryptContract X86_64.abi 96) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Blowfish.cfbSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 96 .r8 11 Shared.cfbDecrypt)
+      (Spec.Blowfish.cfbDecryptContract X86_64.abi 104) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Blowfish.cfbSig) (nm := "scratch") (e := .u64)
     (n := 11) (post := Proof.Blowfish.cfbDecPost X86_64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 96) cfbDecrypt_verified (by decide) (by decide) (by decide)
+    (bytes := 96) (old := cfbDecrypt)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cfbDecrypt_inlineAll cfbDecrypt_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Blowfish.cfbDecPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
