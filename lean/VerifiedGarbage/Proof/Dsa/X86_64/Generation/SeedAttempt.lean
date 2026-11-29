@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Arith
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SeedOutcome
 public import VerifiedGarbage.Impl.Dsa.X86_64.Generation.SeedSearch
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Hashes

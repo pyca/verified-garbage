@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Arith
 public import VerifiedGarbage.Proof.Bignum.X86_64.MontSq
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SeedSearchPlanCT
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.ParameterInvariant
@@ -1605,8 +1606,8 @@ structure ValidatePublic where
   base : input.base = off B domainCheck
   frame : (⟨F, frameBytes⟩ : Region).Disjoint ⟨input.base, Impl.Dsa.Layout.usedBytes⟩
   hash : (⟨S, oRsa⟩ : Region).Disjoint ⟨input.base, Impl.Dsa.Layout.usedBytes⟩
-  stack : (below F 192).Disjoint ⟨input.base, Impl.Dsa.Layout.usedBytes⟩
-  paramsStack : (below F 192).Disjoint ⟨off B packed, input.params.length⟩
+  stack : (below F 16).Disjoint ⟨input.base, Impl.Dsa.Layout.usedBytes⟩
+  paramsStack : (below F 16).Disjoint ⟨off B packed, input.params.length⟩
 
 def ValidatePublic.call (p : ValidatePublic) : DomainCallPublic := ⟨p.input, off p.B packed⟩
 
@@ -2024,7 +2025,7 @@ def ValidationContext.plan (p : ValidationContext) : ValidatePublic where
   stack := (p.context.geo.stack_part p.context.geo.validationRoom).sub_left
     (below_sub (by decide) (by decide))
   paramsStack := by
-    change (below p.context.geo.F 192).Disjoint ⟨off p.context.geo.B packed, p.params.length⟩
+    change (below p.context.geo.F 16).Disjoint ⟨off p.context.geo.B packed, p.params.length⟩
     rw [p.length]
     have pn : p.context.geo.pLen ≤ 384 := by rcases p.context.geo.width with h | h | h <;> omega_using [h]
     have qn : p.context.geo.qLen ≤ 32 := by rcases p.context.geo.qWidth with h | h <;> omega_using [h]

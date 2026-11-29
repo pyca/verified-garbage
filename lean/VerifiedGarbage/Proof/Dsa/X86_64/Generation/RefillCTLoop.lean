@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Arith
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.RefillLoop
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.RefillABI
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.ContextSlice

@@ -2,6 +2,8 @@ module
 
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 
+import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Arith
 public import VerifiedGarbage.Proof.Dsa.ParameterPublic
 public import VerifiedGarbage.Impl.Dsa.X86_64.ParameterSearch
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.RefillContract
@@ -683,8 +685,7 @@ open VG.Impl.Rsa.X86_64
 theorem generatorPowerFresh_depth (power : Prog isa)
     (hw : generationDepth (.call "vg_dsa_generator_power" power)) (len : Nat) :
     generationDepth (generatorPowerFresh power len) :=
-  (show generationDepth (generatorModulus len) by exact (show 0 ≤ 128 by decide)).seq
-    (Nat.le_trans (Nat.add_le_add_right (generatorPower_depth power hw) 8) (by decide))
+  (show generationDepth (generatorModulus len) by exact (show 0 ≤ 128 by decide)).seq hw
 
 theorem generatorStep_depth (power : Prog isa)
     (hw : generationDepth (.call "vg_dsa_generator_power" power)) (len : Nat) :
@@ -865,7 +866,7 @@ open VG.Impl.Rsa.X86_64
 theorem generatorPowerFresh_safe (power : Prog isa)
     (hw : generationSafe power) (len : Nat) :
     generationSafe (generatorPowerFresh power len) :=
-  (show generationSafe (generatorModulus len) from rfl).seq ((generatorPower_safe power hw).call _)
+  (show generationSafe (generatorModulus len) from rfl).seq (hw.call _)
 
 theorem generatorStep_safe (power : Prog isa)
     (hw : generationSafe power) (len : Nat) :

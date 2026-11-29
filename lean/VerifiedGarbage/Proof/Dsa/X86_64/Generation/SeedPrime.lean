@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Arith
 public import VerifiedGarbage.Impl.Dsa.X86_64.Generation.PAttempt
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Context
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SearchPlan
@@ -265,25 +266,25 @@ theorem validate_ok (A : SearchArith) {s : State} {F S : Addr}
     (src : Src s p.base Impl.Dsa.Layout.usedBytes (off (W 5) packed) p.params)
     (hF : (⟨F, frameBytes⟩ : Region).Disjoint ⟨p.base, Impl.Dsa.Layout.usedBytes⟩)
     (hS : (⟨S, oRsa⟩ : Region).Disjoint ⟨p.base, Impl.Dsa.Layout.usedBytes⟩)
-    (hstack : (below F 192).Disjoint ⟨p.base, Impl.Dsa.Layout.usedBytes⟩)
-    (hparams : (below F 192).Disjoint ⟨off (W 5) packed, p.params.length⟩) :
+    (hstack : (below F 16).Disjoint ⟨p.base, Impl.Dsa.Layout.usedBytes⟩)
+    (hparams : (below F 16).Disjoint ⟨off (W 5) packed, p.params.length⟩) :
     WP isa (Impl.Dsa.X86_64.Generation.validate A.check p.pLen p.qLen) s fun t =>
       Lay t F S ∧ Rep t.mem F S V
         (upd W 19 (BitVec.ofNat 64 (if Spec.Dsa.checkParametersBytes p.pLen p.qLen p.params then 1 else 3))) ∧
-      Frame [⟨p.base, Impl.Dsa.Layout.usedBytes⟩, below F 192, ⟨F, frameBytes⟩] s.mem t.mem ∧ Keep coreRegs s t := by
+      Frame [⟨p.base, Impl.Dsa.Layout.usedBytes⟩, below F 16, ⟨F, frameBytes⟩] s.mem t.mem ∧ Keep coreRegs s t := by
   unfold Impl.Dsa.X86_64.Generation.validate
   refine WP.seq (WP.mono (validateCore_ok A p L R hbase hp hq hs src hF hS hstack hparams)
     fun u ⟨hr, Lu, Ru, fu, ku⟩ => ?_)
   refine WP.seq (WP.mono (validateTest_ok hr) fun v ⟨hz, hm, kv⟩ => ?_)
   have Rv : Rep v.mem F S V W := hm ▸ Ru
   have Lv := lay_of_rep Lu Ru Rv rfl (kv.gpr (by decide)) kv.2.2
-  have fv : Frame [⟨p.base, Impl.Dsa.Layout.usedBytes⟩, below F 192, ⟨F, frameBytes⟩] s.mem v.mem := by
+  have fv : Frame [⟨p.base, Impl.Dsa.Layout.usedBytes⟩, below F 16, ⟨F, frameBytes⟩] s.mem v.mem := by
     rw [hm]
     exact fu.mono (by intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> simp)
   have finish (status : Nat) (hstatus : status < 2 ^ 32) :
       WP isa (.block (Impl.Dsa.X86_64.Generation.stackStatus status)) v fun t =>
         Lay t F S ∧ Rep t.mem F S V (upd W 19 (BitVec.ofNat 64 status)) ∧
-        Frame [⟨p.base, Impl.Dsa.Layout.usedBytes⟩, below F 192, ⟨F, frameBytes⟩] s.mem t.mem ∧ Keep coreRegs s t := by
+        Frame [⟨p.base, Impl.Dsa.Layout.usedBytes⟩, below F 16, ⟨F, frameBytes⟩] s.mem t.mem ∧ Keep coreRegs s t := by
     refine WP.mono (stackStatus_ok Lv Rv status hstatus) fun t ⟨Lt, Rt, ft, kt⟩ => ?_
     refine ⟨Lt, Rt, fv.trans ?_, ((ku.trans kv).trans kt).mono (by decide)⟩
     intro a ha
@@ -351,14 +352,14 @@ theorem seedValidate_ok (A : SearchArith)
   rw [h5] at call
   refine WP.mono (call source (p.geo.frame_part arena) (p.geo.parts_disjoint hh arena (Or.inl (by decide)))
     ((p.geo.stack_part arena).sub_left (below_sub (by decide) (by decide)))
-    (by change (below p.geo.F 192).Disjoint ⟨off p.geo.B packed, params.length⟩
+    (by change (below p.geo.F 16).Disjoint ⟨off p.geo.B packed, params.length⟩
         rw [hlen]
         exact (p.geo.stack_part packedBound).sub_left (below_sub (by decide) (by decide))))
     fun t ⟨Lt, Rt, ft, kt⟩ => ?_
   have ff : Frame p.changed s.mem t.mem := by
     apply GenerationContext.frame_parts ft
     intro r hr
-    change r ∈ [⟨off p.geo.B domainCheck, Impl.Dsa.Layout.usedBytes⟩, below p.geo.F 192, ⟨p.geo.F, frameBytes⟩] at hr
+    change r ∈ [⟨off p.geo.B domainCheck, Impl.Dsa.Layout.usedBytes⟩, below p.geo.F 16, ⟨p.geo.F, frameBytes⟩] at hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact ⟨⟨p.geo.B, usedBytes p.geo.pLen⟩, by simp [GenerationContext.changed], p.geo.part_sub arena⟩
@@ -370,7 +371,7 @@ theorem seedValidate_ok (A : SearchArith)
     simp [upd, hn]
   · rw [VG.Proof.Dsa.Generation.frame_bytesAt ft (by
       intro r hr
-      change r ∈ [⟨off p.geo.B domainCheck, Impl.Dsa.Layout.usedBytes⟩, below p.geo.F 192, ⟨p.geo.F, frameBytes⟩] at hr
+      change r ∈ [⟨off p.geo.B domainCheck, Impl.Dsa.Layout.usedBytes⟩, below p.geo.F 16, ⟨p.geo.F, frameBytes⟩] at hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
       · exact sep

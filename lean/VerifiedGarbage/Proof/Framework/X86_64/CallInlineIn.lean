@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Proof.Framework.X86_64.Inline
 public import VerifiedGarbage.Proof.Framework.X86_64.CallBody
+import VerifiedGarbage.Proof.Framework.Offset
 
 /-!
 # Calls as inlined code, within some of the regions
@@ -77,7 +78,7 @@ theorem Exec.of_inline_rdwr {c : Prog isa} (hc : c.InlineOk = true) {s b : State
 
 /-- The return address of a call that the called code makes. -/
 theorem hole_callee {sp x : Addr} (hx : (hole (sp - 8)).Contains x 1) : (below sp 16).Contains x 1 := by
-  simp only [hole, Region.Contains, below] at hx ⊢
+  simp only [hole, Region.Contains] at hx ⊢
   bv_omega
 
 /-- A call of code whose own calls can be inlined does what its inlined form
@@ -109,12 +110,12 @@ theorem WP.call_inline_in {c : Prog isa} (hc : c.InlineOk = true) {name : String
         bv_omega
       rw [State.withRegions_mem, State.patch_mem hn]
       apply hm
-      simp only [below, Region.Contains]
+      simp only [Region.Contains]
       bv_omega
     rw [hr, State.callEntry_mem, Mem.readW_writeW_self64]
   · simp only [State.setReg, hr, ite_false, State.withRegions_gpr, State.patch_gpr]
   · simp [State.setReg]
-  · exact State.patch_mem fun hx' => hx (hh x hx')
+  · exact State.patch_mem (u := u) fun hx' => hx (hh x hx')
 
 /-- A call of code whose own calls can be inlined leaks what its inlined form
 leaks from the narrowed states. -/
