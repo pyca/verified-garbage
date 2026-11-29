@@ -80,7 +80,8 @@ theorem bdigit_scal (K : TCombCfg) (c : Bool) : (K.bdigit c).all scalarI = true 
   cases c <;> simp only [List.all_append, hornerBits_scal, Bool.and_true, ite_true,
     Bool.false_eq_true, ite_false] <;> rfl
 
-theorem eqMask_scal (v : Nat) : (eqMask v).all scalarI = true := rfl
+theorem eqMask_scal (v : Nat) : (eqMask v).all scalarI = true := by
+  unfold eqMask; split <;> rfl
 
 /-- The negation of the selected entry `i` (`bnegY`), from a state `s₂` whose
 `E` holds what the selection leaves (`SelPostM`'s values, of the tables in

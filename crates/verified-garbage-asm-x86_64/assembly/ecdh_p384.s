@@ -4315,6 +4315,7 @@ vg_ecdh_p384:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4322,7 +4323,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -4334,6 +4334,7 @@ vg_ecdh_p384:
 	mov rcx, r14
 	shl rcx, 32
 	add rcx, r14
+	xor r14d, r14d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4341,7 +4342,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r14d, 0
 	adc r14, 0
 	sub r15, rbp
 	sbb r10, rdx
@@ -4353,6 +4353,7 @@ vg_ecdh_p384:
 	mov rcx, r15
 	shl rcx, 32
 	add rcx, r15
+	xor r15d, r15d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4360,7 +4361,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r15d, 0
 	adc r15, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -4372,6 +4372,7 @@ vg_ecdh_p384:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4379,7 +4380,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -4391,6 +4391,7 @@ vg_ecdh_p384:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4398,7 +4399,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -4410,6 +4410,7 @@ vg_ecdh_p384:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4417,7 +4418,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -4516,6 +4516,7 @@ vg_ecdh_p384:
 	mov rcx, r8
 	shl rcx, 32
 	add rcx, r8
+	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4523,7 +4524,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r8d, 0
 	adc r8, 0
 	sub r9, rbp
 	sbb r10, rdx
@@ -4583,6 +4583,7 @@ vg_ecdh_p384:
 	mov rcx, r9
 	shl rcx, 32
 	add rcx, r9
+	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4590,7 +4591,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r9d, 0
 	adc r9, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -4650,6 +4650,7 @@ vg_ecdh_p384:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4657,7 +4658,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -4717,6 +4717,7 @@ vg_ecdh_p384:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4724,7 +4725,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -4784,6 +4784,7 @@ vg_ecdh_p384:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4791,7 +4792,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -4851,6 +4851,7 @@ vg_ecdh_p384:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4858,7 +4859,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -4951,6 +4951,7 @@ vg_ecdh_p384:
 	mov rcx, r8
 	shl rcx, 32
 	add rcx, r8
+	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4958,7 +4959,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r8d, 0
 	adc r8, 0
 	sub r9, rbp
 	sbb r10, rdx
@@ -5018,6 +5018,7 @@ vg_ecdh_p384:
 	mov rcx, r9
 	shl rcx, 32
 	add rcx, r9
+	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5025,7 +5026,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r9d, 0
 	adc r9, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -5085,6 +5085,7 @@ vg_ecdh_p384:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5092,7 +5093,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -5152,6 +5152,7 @@ vg_ecdh_p384:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5159,7 +5160,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -5219,6 +5219,7 @@ vg_ecdh_p384:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5226,7 +5227,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -5286,6 +5286,7 @@ vg_ecdh_p384:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5293,7 +5294,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -5386,6 +5386,7 @@ vg_ecdh_p384:
 	mov rcx, r8
 	shl rcx, 32
 	add rcx, r8
+	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5393,7 +5394,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r8d, 0
 	adc r8, 0
 	sub r9, rbp
 	sbb r10, rdx
@@ -5453,6 +5453,7 @@ vg_ecdh_p384:
 	mov rcx, r9
 	shl rcx, 32
 	add rcx, r9
+	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5460,7 +5461,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r9d, 0
 	adc r9, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -5520,6 +5520,7 @@ vg_ecdh_p384:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5527,7 +5528,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -5587,6 +5587,7 @@ vg_ecdh_p384:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5594,7 +5595,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -5654,6 +5654,7 @@ vg_ecdh_p384:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5661,7 +5662,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -5721,6 +5721,7 @@ vg_ecdh_p384:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5728,7 +5729,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -6027,6 +6027,7 @@ vg_ecdh_p384:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6034,7 +6035,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -6046,6 +6046,7 @@ vg_ecdh_p384:
 	mov rcx, r14
 	shl rcx, 32
 	add rcx, r14
+	xor r14d, r14d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6053,7 +6054,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r14d, 0
 	adc r14, 0
 	sub r15, rbp
 	sbb r10, rdx
@@ -6065,6 +6065,7 @@ vg_ecdh_p384:
 	mov rcx, r15
 	shl rcx, 32
 	add rcx, r15
+	xor r15d, r15d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6072,7 +6073,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r15d, 0
 	adc r15, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -6084,6 +6084,7 @@ vg_ecdh_p384:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6091,7 +6092,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -6103,6 +6103,7 @@ vg_ecdh_p384:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6110,7 +6111,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -6122,6 +6122,7 @@ vg_ecdh_p384:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6129,7 +6130,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -6228,6 +6228,7 @@ vg_ecdh_p384:
 	mov rcx, r8
 	shl rcx, 32
 	add rcx, r8
+	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6235,7 +6236,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r8d, 0
 	adc r8, 0
 	sub r9, rbp
 	sbb r10, rdx
@@ -6295,6 +6295,7 @@ vg_ecdh_p384:
 	mov rcx, r9
 	shl rcx, 32
 	add rcx, r9
+	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6302,7 +6303,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r9d, 0
 	adc r9, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -6362,6 +6362,7 @@ vg_ecdh_p384:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6369,7 +6370,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -6429,6 +6429,7 @@ vg_ecdh_p384:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6436,7 +6437,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -6496,6 +6496,7 @@ vg_ecdh_p384:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6503,7 +6504,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -6563,6 +6563,7 @@ vg_ecdh_p384:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6570,7 +6571,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -6663,6 +6663,7 @@ vg_ecdh_p384:
 	mov rcx, r8
 	shl rcx, 32
 	add rcx, r8
+	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6670,7 +6671,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r8d, 0
 	adc r8, 0
 	sub r9, rbp
 	sbb r10, rdx
@@ -6730,6 +6730,7 @@ vg_ecdh_p384:
 	mov rcx, r9
 	shl rcx, 32
 	add rcx, r9
+	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6737,7 +6738,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r9d, 0
 	adc r9, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -6797,6 +6797,7 @@ vg_ecdh_p384:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6804,7 +6805,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -6864,6 +6864,7 @@ vg_ecdh_p384:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6871,7 +6872,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -6931,6 +6931,7 @@ vg_ecdh_p384:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6938,7 +6939,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -6998,6 +6998,7 @@ vg_ecdh_p384:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -7005,7 +7006,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -7244,6 +7244,7 @@ vg_ecdh_p384:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -7251,7 +7252,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -7263,6 +7263,7 @@ vg_ecdh_p384:
 	mov rcx, r14
 	shl rcx, 32
 	add rcx, r14
+	xor r14d, r14d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -7270,7 +7271,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r14d, 0
 	adc r14, 0
 	sub r15, rbp
 	sbb r10, rdx
@@ -7282,6 +7282,7 @@ vg_ecdh_p384:
 	mov rcx, r15
 	shl rcx, 32
 	add rcx, r15
+	xor r15d, r15d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -7289,7 +7290,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r15d, 0
 	adc r15, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -7301,6 +7301,7 @@ vg_ecdh_p384:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -7308,7 +7309,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -7320,6 +7320,7 @@ vg_ecdh_p384:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -7327,7 +7328,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -7339,6 +7339,7 @@ vg_ecdh_p384:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -7346,7 +7347,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -7574,6 +7574,7 @@ vg_ecdh_p384:
 	mov rcx, r8
 	shl rcx, 32
 	add rcx, r8
+	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -7581,7 +7582,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r8d, 0
 	adc r8, 0
 	sub r9, rbp
 	sbb r10, rdx
@@ -7641,6 +7641,7 @@ vg_ecdh_p384:
 	mov rcx, r9
 	shl rcx, 32
 	add rcx, r9
+	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -7648,7 +7649,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r9d, 0
 	adc r9, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -7708,6 +7708,7 @@ vg_ecdh_p384:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -7715,7 +7716,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -7775,6 +7775,7 @@ vg_ecdh_p384:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -7782,7 +7783,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -7842,6 +7842,7 @@ vg_ecdh_p384:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -7849,7 +7850,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -7909,6 +7909,7 @@ vg_ecdh_p384:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -7916,7 +7917,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -8009,6 +8009,7 @@ vg_ecdh_p384:
 	mov rcx, r8
 	shl rcx, 32
 	add rcx, r8
+	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -8016,7 +8017,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r8d, 0
 	adc r8, 0
 	sub r9, rbp
 	sbb r10, rdx
@@ -8076,6 +8076,7 @@ vg_ecdh_p384:
 	mov rcx, r9
 	shl rcx, 32
 	add rcx, r9
+	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -8083,7 +8084,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r9d, 0
 	adc r9, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -8143,6 +8143,7 @@ vg_ecdh_p384:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -8150,7 +8151,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -8210,6 +8210,7 @@ vg_ecdh_p384:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -8217,7 +8218,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -8277,6 +8277,7 @@ vg_ecdh_p384:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -8284,7 +8285,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -8344,6 +8344,7 @@ vg_ecdh_p384:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -8351,7 +8352,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -8474,6 +8474,7 @@ vg_ecdh_p384:
 	mov rcx, r8
 	shl rcx, 32
 	add rcx, r8
+	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -8481,7 +8482,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r8d, 0
 	adc r8, 0
 	sub r9, rbp
 	sbb r10, rdx
@@ -8541,6 +8541,7 @@ vg_ecdh_p384:
 	mov rcx, r9
 	shl rcx, 32
 	add rcx, r9
+	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -8548,7 +8549,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r9d, 0
 	adc r9, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -8608,6 +8608,7 @@ vg_ecdh_p384:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -8615,7 +8616,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -8675,6 +8675,7 @@ vg_ecdh_p384:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -8682,7 +8683,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -8742,6 +8742,7 @@ vg_ecdh_p384:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -8749,7 +8750,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -8809,6 +8809,7 @@ vg_ecdh_p384:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -8816,7 +8817,6 @@ vg_ecdh_p384:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -8997,8 +8997,7 @@ vg_ecdh_p384:
 	xor rax, r8
 	sub rax, r8
 	mov r8, rax
-	mov ecx, 0
-	xor rcx, r8
+	mov rcx, r8
 	cmp rcx, 1
 	sbb rcx, rcx
 	mov rax, QWORD PTR [rdi+880]
@@ -12665,9 +12664,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
+	xor ebp, ebp
 	add rax, r13
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r14, rax
 	sbb r15, rcx
@@ -12682,9 +12681,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r14, rcx
+	xor ebp, ebp
 	add rax, r14
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r15, rax
 	sbb r10, rcx
@@ -12699,9 +12698,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r15, rcx
+	xor ebp, ebp
 	add rax, r15
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r10, rax
 	sbb r11, rcx
@@ -12716,9 +12715,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
+	xor ebp, ebp
 	add rax, r10
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r11, rax
 	sbb r12, rcx
@@ -12733,9 +12732,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
+	xor ebp, ebp
 	add rax, r11
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r12, rax
 	sbb r13, rcx
@@ -12750,9 +12749,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
+	xor ebp, ebp
 	add rax, r12
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r13, rax
 	sbb r14, rcx
@@ -12808,16 +12807,16 @@ vg_ecdh_p384_adx:
 	mulx r14, rax, QWORD PTR [rdi+1208]
 	adcx r13, rax
 	adcx r14, rbp
-	mov r15d, 0
+	xor r15d, r15d
 	movabs rdx, 4294967297
 	imul rdx, r8
 	movabs rax, -4294967295
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r8, rcx
+	xor ebp, ebp
 	add rax, r8
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r9, rax
 	sbb r10, rcx
@@ -12827,7 +12826,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r14, rdx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rdx, QWORD PTR [rdi+7944]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1168]
@@ -12857,9 +12856,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r9, rcx
+	xor ebp, ebp
 	add rax, r9
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r10, rax
 	sbb r11, rcx
@@ -12869,7 +12868,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r15, rdx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rdx, QWORD PTR [rdi+7952]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1168]
@@ -12899,9 +12898,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
+	xor ebp, ebp
 	add rax, r10
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r11, rax
 	sbb r12, rcx
@@ -12911,7 +12910,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r8, rdx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rdx, QWORD PTR [rdi+7960]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1168]
@@ -12941,9 +12940,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
+	xor ebp, ebp
 	add rax, r11
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r12, rax
 	sbb r13, rcx
@@ -12953,7 +12952,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r9, rdx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rdx, QWORD PTR [rdi+7968]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1168]
@@ -12983,9 +12982,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
+	xor ebp, ebp
 	add rax, r12
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r13, rax
 	sbb r14, rcx
@@ -12995,7 +12994,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r10, rdx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdx, QWORD PTR [rdi+7976]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1168]
@@ -13025,9 +13024,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
+	xor ebp, ebp
 	add rax, r13
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r14, rax
 	sbb r15, rcx
@@ -13037,7 +13036,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r11, rdx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -13077,16 +13076,16 @@ vg_ecdh_p384_adx:
 	mulx r14, rax, QWORD PTR [rdi+1208]
 	adcx r13, rax
 	adcx r14, rbp
-	mov r15d, 0
+	xor r15d, r15d
 	movabs rdx, 4294967297
 	imul rdx, r8
 	movabs rax, -4294967295
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r8, rcx
+	xor ebp, ebp
 	add rax, r8
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r9, rax
 	sbb r10, rcx
@@ -13096,7 +13095,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r14, rdx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rdx, QWORD PTR [rdi+840]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1168]
@@ -13126,9 +13125,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r9, rcx
+	xor ebp, ebp
 	add rax, r9
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r10, rax
 	sbb r11, rcx
@@ -13138,7 +13137,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r15, rdx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rdx, QWORD PTR [rdi+848]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1168]
@@ -13168,9 +13167,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
+	xor ebp, ebp
 	add rax, r10
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r11, rax
 	sbb r12, rcx
@@ -13180,7 +13179,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r8, rdx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rdx, QWORD PTR [rdi+856]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1168]
@@ -13210,9 +13209,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
+	xor ebp, ebp
 	add rax, r11
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r12, rax
 	sbb r13, rcx
@@ -13222,7 +13221,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r9, rdx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rdx, QWORD PTR [rdi+864]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1168]
@@ -13252,9 +13251,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
+	xor ebp, ebp
 	add rax, r12
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r13, rax
 	sbb r14, rcx
@@ -13264,7 +13263,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r10, rdx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdx, QWORD PTR [rdi+872]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1168]
@@ -13294,9 +13293,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
+	xor ebp, ebp
 	add rax, r13
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r14, rax
 	sbb r15, rcx
@@ -13306,7 +13305,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r11, rdx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -13346,16 +13345,16 @@ vg_ecdh_p384_adx:
 	mulx r14, rax, QWORD PTR [rdi+1304]
 	adcx r13, rax
 	adcx r14, rbp
-	mov r15d, 0
+	xor r15d, r15d
 	movabs rdx, 4294967297
 	imul rdx, r8
 	movabs rax, -4294967295
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r8, rcx
+	xor ebp, ebp
 	add rax, r8
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r9, rax
 	sbb r10, rcx
@@ -13365,7 +13364,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r14, rdx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rdx, QWORD PTR [rdi+7992]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1264]
@@ -13395,9 +13394,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r9, rcx
+	xor ebp, ebp
 	add rax, r9
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r10, rax
 	sbb r11, rcx
@@ -13407,7 +13406,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r15, rdx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rdx, QWORD PTR [rdi+8000]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1264]
@@ -13437,9 +13436,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
+	xor ebp, ebp
 	add rax, r10
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r11, rax
 	sbb r12, rcx
@@ -13449,7 +13448,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r8, rdx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rdx, QWORD PTR [rdi+8008]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1264]
@@ -13479,9 +13478,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
+	xor ebp, ebp
 	add rax, r11
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r12, rax
 	sbb r13, rcx
@@ -13491,7 +13490,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r9, rdx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rdx, QWORD PTR [rdi+8016]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1264]
@@ -13521,9 +13520,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
+	xor ebp, ebp
 	add rax, r12
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r13, rax
 	sbb r14, rcx
@@ -13533,7 +13532,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r10, rdx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdx, QWORD PTR [rdi+8024]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1264]
@@ -13563,9 +13562,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
+	xor ebp, ebp
 	add rax, r13
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r14, rax
 	sbb r15, rcx
@@ -13575,7 +13574,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r11, rdx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -13775,9 +13774,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
+	xor ebp, ebp
 	add rax, r13
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r14, rax
 	sbb r15, rcx
@@ -13792,9 +13791,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r14, rcx
+	xor ebp, ebp
 	add rax, r14
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r15, rax
 	sbb r10, rcx
@@ -13809,9 +13808,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r15, rcx
+	xor ebp, ebp
 	add rax, r15
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r10, rax
 	sbb r11, rcx
@@ -13826,9 +13825,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
+	xor ebp, ebp
 	add rax, r10
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r11, rax
 	sbb r12, rcx
@@ -13843,9 +13842,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
+	xor ebp, ebp
 	add rax, r11
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r12, rax
 	sbb r13, rcx
@@ -13860,9 +13859,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
+	xor ebp, ebp
 	add rax, r12
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r13, rax
 	sbb r14, rcx
@@ -13918,16 +13917,16 @@ vg_ecdh_p384_adx:
 	mulx r14, rax, QWORD PTR [rdi+1352]
 	adcx r13, rax
 	adcx r14, rbp
-	mov r15d, 0
+	xor r15d, r15d
 	movabs rdx, 4294967297
 	imul rdx, r8
 	movabs rax, -4294967295
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r8, rcx
+	xor ebp, ebp
 	add rax, r8
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r9, rax
 	sbb r10, rcx
@@ -13937,7 +13936,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r14, rdx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rdx, QWORD PTR [rdi+1224]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1312]
@@ -13967,9 +13966,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r9, rcx
+	xor ebp, ebp
 	add rax, r9
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r10, rax
 	sbb r11, rcx
@@ -13979,7 +13978,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r15, rdx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rdx, QWORD PTR [rdi+1232]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1312]
@@ -14009,9 +14008,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
+	xor ebp, ebp
 	add rax, r10
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r11, rax
 	sbb r12, rcx
@@ -14021,7 +14020,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r8, rdx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rdx, QWORD PTR [rdi+1240]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1312]
@@ -14051,9 +14050,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
+	xor ebp, ebp
 	add rax, r11
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r12, rax
 	sbb r13, rcx
@@ -14063,7 +14062,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r9, rdx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rdx, QWORD PTR [rdi+1248]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1312]
@@ -14093,9 +14092,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
+	xor ebp, ebp
 	add rax, r12
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r13, rax
 	sbb r14, rcx
@@ -14105,7 +14104,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r10, rdx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdx, QWORD PTR [rdi+1256]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1312]
@@ -14135,9 +14134,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
+	xor ebp, ebp
 	add rax, r13
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r14, rax
 	sbb r15, rcx
@@ -14147,7 +14146,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r11, rdx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -14187,16 +14186,16 @@ vg_ecdh_p384_adx:
 	mulx r14, rax, QWORD PTR [rdi+1352]
 	adcx r13, rax
 	adcx r14, rbp
-	mov r15d, 0
+	xor r15d, r15d
 	movabs rdx, 4294967297
 	imul rdx, r8
 	movabs rax, -4294967295
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r8, rcx
+	xor ebp, ebp
 	add rax, r8
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r9, rax
 	sbb r10, rcx
@@ -14206,7 +14205,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r14, rdx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rdx, QWORD PTR [rdi+744]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1312]
@@ -14236,9 +14235,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r9, rcx
+	xor ebp, ebp
 	add rax, r9
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r10, rax
 	sbb r11, rcx
@@ -14248,7 +14247,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r15, rdx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rdx, QWORD PTR [rdi+752]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1312]
@@ -14278,9 +14277,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
+	xor ebp, ebp
 	add rax, r10
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r11, rax
 	sbb r12, rcx
@@ -14290,7 +14289,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r8, rdx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rdx, QWORD PTR [rdi+760]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1312]
@@ -14320,9 +14319,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
+	xor ebp, ebp
 	add rax, r11
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r12, rax
 	sbb r13, rcx
@@ -14332,7 +14331,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r9, rdx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rdx, QWORD PTR [rdi+768]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1312]
@@ -14362,9 +14361,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
+	xor ebp, ebp
 	add rax, r12
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r13, rax
 	sbb r14, rcx
@@ -14374,7 +14373,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r10, rdx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdx, QWORD PTR [rdi+776]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1312]
@@ -14404,9 +14403,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
+	xor ebp, ebp
 	add rax, r13
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r14, rax
 	sbb r15, rcx
@@ -14416,7 +14415,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r11, rdx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -14556,9 +14555,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
+	xor ebp, ebp
 	add rax, r13
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r14, rax
 	sbb r15, rcx
@@ -14573,9 +14572,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r14, rcx
+	xor ebp, ebp
 	add rax, r14
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r15, rax
 	sbb r10, rcx
@@ -14590,9 +14589,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r15, rcx
+	xor ebp, ebp
 	add rax, r15
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r10, rax
 	sbb r11, rcx
@@ -14607,9 +14606,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
+	xor ebp, ebp
 	add rax, r10
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r11, rax
 	sbb r12, rcx
@@ -14624,9 +14623,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
+	xor ebp, ebp
 	add rax, r11
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r12, rax
 	sbb r13, rcx
@@ -14641,9 +14640,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
+	xor ebp, ebp
 	add rax, r12
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r13, rax
 	sbb r14, rcx
@@ -14828,16 +14827,16 @@ vg_ecdh_p384_adx:
 	mulx r14, rax, QWORD PTR [rdi+1352]
 	adcx r13, rax
 	adcx r14, rbp
-	mov r15d, 0
+	xor r15d, r15d
 	movabs rdx, 4294967297
 	imul rdx, r8
 	movabs rax, -4294967295
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r8, rcx
+	xor ebp, ebp
 	add rax, r8
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r9, rax
 	sbb r10, rcx
@@ -14847,7 +14846,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r14, rdx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rdx, QWORD PTR [rdi+1272]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1312]
@@ -14877,9 +14876,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r9, rcx
+	xor ebp, ebp
 	add rax, r9
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r10, rax
 	sbb r11, rcx
@@ -14889,7 +14888,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r15, rdx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rdx, QWORD PTR [rdi+1280]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1312]
@@ -14919,9 +14918,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
+	xor ebp, ebp
 	add rax, r10
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r11, rax
 	sbb r12, rcx
@@ -14931,7 +14930,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r8, rdx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rdx, QWORD PTR [rdi+1288]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1312]
@@ -14961,9 +14960,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
+	xor ebp, ebp
 	add rax, r11
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r12, rax
 	sbb r13, rcx
@@ -14973,7 +14972,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r9, rdx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rdx, QWORD PTR [rdi+1296]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1312]
@@ -15003,9 +15002,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
+	xor ebp, ebp
 	add rax, r12
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r13, rax
 	sbb r14, rcx
@@ -15015,7 +15014,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r10, rdx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdx, QWORD PTR [rdi+1304]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1312]
@@ -15045,9 +15044,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
+	xor ebp, ebp
 	add rax, r13
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r14, rax
 	sbb r15, rcx
@@ -15057,7 +15056,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r11, rdx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -15097,16 +15096,16 @@ vg_ecdh_p384_adx:
 	mulx r14, rax, QWORD PTR [rdi+1400]
 	adcx r13, rax
 	adcx r14, rbp
-	mov r15d, 0
+	xor r15d, r15d
 	movabs rdx, 4294967297
 	imul rdx, r8
 	movabs rax, -4294967295
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r8, rcx
+	xor ebp, ebp
 	add rax, r8
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r9, rax
 	sbb r10, rcx
@@ -15116,7 +15115,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r14, rdx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rdx, QWORD PTR [rdi+792]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1360]
@@ -15146,9 +15145,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r9, rcx
+	xor ebp, ebp
 	add rax, r9
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r10, rax
 	sbb r11, rcx
@@ -15158,7 +15157,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r15, rdx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rdx, QWORD PTR [rdi+800]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1360]
@@ -15188,9 +15187,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
+	xor ebp, ebp
 	add rax, r10
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r11, rax
 	sbb r12, rcx
@@ -15200,7 +15199,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r8, rdx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rdx, QWORD PTR [rdi+808]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1360]
@@ -15230,9 +15229,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
+	xor ebp, ebp
 	add rax, r11
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r12, rax
 	sbb r13, rcx
@@ -15242,7 +15241,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r9, rdx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rdx, QWORD PTR [rdi+816]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1360]
@@ -15272,9 +15271,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
+	xor ebp, ebp
 	add rax, r12
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r13, rax
 	sbb r14, rcx
@@ -15284,7 +15283,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r10, rdx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdx, QWORD PTR [rdi+824]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1360]
@@ -15314,9 +15313,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
+	xor ebp, ebp
 	add rax, r13
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r14, rax
 	sbb r15, rcx
@@ -15326,7 +15325,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r11, rdx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -15396,16 +15395,16 @@ vg_ecdh_p384_adx:
 	mulx r14, rax, QWORD PTR [rdi+1256]
 	adcx r13, rax
 	adcx r14, rbp
-	mov r15d, 0
+	xor r15d, r15d
 	movabs rdx, 4294967297
 	imul rdx, r8
 	movabs rax, -4294967295
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r8, rcx
+	xor ebp, ebp
 	add rax, r8
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r9, rax
 	sbb r10, rcx
@@ -15415,7 +15414,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r14, rdx
 	adc r15, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rdx, QWORD PTR [rdi+840]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1216]
@@ -15445,9 +15444,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r9, rcx
+	xor ebp, ebp
 	add rax, r9
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r10, rax
 	sbb r11, rcx
@@ -15457,7 +15456,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r15, rdx
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rdx, QWORD PTR [rdi+848]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1216]
@@ -15487,9 +15486,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r10, rcx
+	xor ebp, ebp
 	add rax, r10
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r11, rax
 	sbb r12, rcx
@@ -15499,7 +15498,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r8, rdx
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rdx, QWORD PTR [rdi+856]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1216]
@@ -15529,9 +15528,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r11, rcx
+	xor ebp, ebp
 	add rax, r11
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r12, rax
 	sbb r13, rcx
@@ -15541,7 +15540,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r9, rdx
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rdx, QWORD PTR [rdi+864]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1216]
@@ -15571,9 +15570,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r12, rcx
+	xor ebp, ebp
 	add rax, r12
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r13, rax
 	sbb r14, rcx
@@ -15583,7 +15582,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r10, rdx
 	adc r11, 0
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdx, QWORD PTR [rdi+872]
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+1216]
@@ -15613,9 +15612,9 @@ vg_ecdh_p384_adx:
 	mulx rax, rcx, rax
 	mov ecx, -1
 	mulx rcx, r13, rcx
+	xor ebp, ebp
 	add rax, r13
 	adc rcx, rdx
-	mov ebp, 0
 	adc rbp, rbp
 	sub r14, rax
 	sbb r15, rcx
@@ -15625,7 +15624,7 @@ vg_ecdh_p384_adx:
 	sbb rdx, 0
 	add r11, rdx
 	adc r12, 0
-	mov r13d, 0
+	xor r13d, r13d
 	sub r14, QWORD PTR [rdi+64]
 	sbb r15, QWORD PTR [rdi+72]
 	sbb r8, QWORD PTR [rdi+80]
@@ -15796,8 +15795,7 @@ vg_ecdh_p384_adx:
 	xor rax, r8
 	sub rax, r8
 	mov r8, rax
-	mov ecx, 0
-	xor rcx, r8
+	mov rcx, r8
 	cmp rcx, 1
 	sbb rcx, rcx
 	mov rax, QWORD PTR [rdi+880]
