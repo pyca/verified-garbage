@@ -653,8 +653,8 @@ def toDst : List Instr :=
 
 /-- A chunk of `open` up to its keystream: the 512 bytes of ciphertext at
 `rsi` absorbed during the rounds, then `toDst`. -/
-def chunkAO (vl : Bool) : Prog isa :=
-  .seq (.block ChaCha20.X86_64.Avx2.setup) (.seq (sroundsFor vl false) (.block toDst))
+def chunkAO (vl : Bool) (k : Bool := false) : Prog isa :=
+  .seq (lf k "setup" (.block ChaCha20.X86_64.Avx2.setup)) (.seq (sroundsFor vl false k) (.block toDst))
 
 /-- The rest of a chunk of `open`: the keystream XORed with the ciphertext
 at `rsi` into the destination (`rsi + r11`), the accumulator restored, `rsi`
@@ -662,7 +662,7 @@ advanced past the chunk, and `next`. -/
 def chunkBO : List Instr :=
   ChaCha20.X86_64.Avx2.finishTo true ++ ([.mov .r11 (.reg .r12), .alu .add .rsi (.imm 512)] : List Instr) ++ next
 
-def chunkO (vl : Bool) : Prog isa := .seq (chunkAO vl) (.block chunkBO)
+def chunkO (vl : Bool) (k : Bool := false) : Prog isa := .seq (chunkAO vl k) (lf k "finish_open" (.block chunkBO))
 
 /-- As `leave`, with the rest of the data both the ciphertext not yet
 absorbed (`rbx`, `rbp`) and the data not yet decrypted (`rsi`, `rdx`). -/
@@ -706,27 +706,29 @@ def tailBO (two : Bool) (k : Nat) : List Instr :=
 /-- Ten double rounds absorbing the first `k` blocks at `rsi` (`k / 4` rounds
 `r4` of four blocks each, then `10 - k / 4` rounds `r0`), with `rsi` back at
 them and `rdi` at the state (`buf - 64`) after. -/
-def roundsL (r4 r0 : Prog isa) (k : Nat) : Prog isa :=
+def roundsL (r4 r0 : Prog isa) (k : Nat) (c : Bool := false) (nm : String := "") : Prog isa :=
   .seq (.block [.mov32 .rdi (.imm (BitVec.ofNat 32 (k / 4)))])
-  (.seq (cntLoop r4 [.alu .add .rsi (.imm 64)])
+  (.seq (lf c ("rounds4_" ++ nm) (cntLoop r4 [.alu .add .rsi (.imm 64)]))
   (.seq (.block [.alu .sub .rsi (.imm (BitVec.ofNat 32 (16 * k))),
     .mov32 .rdi (.imm (BitVec.ofNat 32 (10 - k / 4)))])
-  (.seq (cntLoop r0 [])
+  (.seq (lf c ("rounds0_" ++ nm) (cntLoop r0 []))
     (.block [.mov .rdi (.reg .rcx), .alu .sub .rdi (.imm 64)]))))
 
 /-- The keystream of the bytes left (at most 128, or 256 with `two`)
 computed into `buf` while their first `k` blocks are absorbed, and the
 registers restored. -/
-def tailO (two : Bool) (k : Nat) : Prog isa :=
-  .seq (.block (tailA two)) (.seq (roundsL (.block (tround two 4)) (.block (tround two 0)) k) (.block (tailBO two k)))
+def tailO (two : Bool) (k : Nat) (c : Bool := false) : Prog isa :=
+  .seq (lf c ("setup_" ++ setName two) (.block (tailA two)))
+    (.seq (roundsL (.block (tround two 4)) (.block (tround two 0)) k c (setName two))
+      (lf c ("finish_open_" ++ setName two) (.block (tailBO two k))))
 
 /-- More than `fold` (448) bytes but no whole chunk (449 to 511): the
 kernel's eight blocks of keystream stored at `buf + kOff` (`ctx + 736`) while
 the first 448 bytes of ciphertext, at `rsi`, are absorbed (`tailKMain` with
 `pre`), then `leaveTO`, `rbx`, `rbp` at the rest, which `cryptO` absorbs with
 the lengths block before `decRest` decrypts the data from that keystream. -/
-def wholeO (vl : Bool) : Prog isa :=
-  .seq (.block enter) (.seq (tailKMain vl true) (.block (leaveTO 28 ++ ([.vop .vzeroupper] : List Instr))))
+def wholeO (vl : Bool) (k : Bool := false) : Prog isa :=
+  .seq (lf k "enter" (.block enter)) (.seq (tailKMain vl true k) (.block (leaveTO 28 ++ ([.vop .vzeroupper] : List Instr))))
 
 /-! With 257 to 511 bytes left after the whole chunks, their keystream is
 stored at `buf + kOff` (`ctx + 736`), where `decRest` decrypts them from and
@@ -769,19 +771,20 @@ def tailBO3 (k : Nat) : List Instr :=
 
 /-- The keystream of the bytes left (at most 384) stored at `buf + kOff`
 while their first `k` blocks are absorbed, and the registers restored. -/
-def tail3O (k : Nat) : Prog isa :=
-  .seq (.block tailA3) (.seq (roundsL (.block (tround3 4)) (.block (tround3 0)) k) (.block (tailBO3 k)))
+def tail3O (k : Nat) (c : Bool := false) : Prog isa :=
+  .seq (lf c "setup_three" (.block tailA3))
+    (.seq (roundsL (.block (tround3 4)) (.block (tround3 0)) k c "three") (lf c "finish_open_three" (.block (tailBO3 k))))
 
 /-- `roundsL` of the kernel's double rounds, with `vprold` if `vl`. -/
-def roundsLK (vl : Bool) (k : Nat) : Prog isa :=
-  if vl then inV (roundsL (sround4V 0) ChaCha20.X86_64.Avx2.doubleRoundV k)
-  else roundsL (sround4 0) ChaCha20.X86_64.Avx2.doubleRound k
+def roundsLK (vl : Bool) (k : Nat) (c : Bool := false) : Prog isa :=
+  if vl then inV (roundsL (sround4V 0) ChaCha20.X86_64.Avx2.doubleRoundV k c "avx512vl")
+  else roundsL (sround4 0) ChaCha20.X86_64.Avx2.doubleRound k c "avx2"
 
 /-- The kernel's eight blocks of keystream stored at `buf + kOff` while the
 first `k` blocks of the bytes left are absorbed, then `leaveTO`. -/
-def tailKO (vl : Bool) (k : Nat) : Prog isa :=
-  .seq (.seq (.block ChaCha20.X86_64.Avx2.setup)
-    (.seq (roundsLK vl k) (.block (ChaCha20.X86_64.Avx2.finishWith (storeRow kOff)))))
+def tailKO (vl : Bool) (k : Nat) (c : Bool := false) : Prog isa :=
+  .seq (.seq (lf c "setup" (.block ChaCha20.X86_64.Avx2.setup))
+    (.seq (roundsLK vl k c) (lf c "finish_store" (.block (ChaCha20.X86_64.Avx2.finishWith (storeRow kOff))))))
   (.block (leaveTO k ++ ([.vop .vzeroupper] : List Instr)))
 
 /-- After the whole chunks, with `rdx` the bytes left less 193: with 193 to
@@ -796,21 +799,21 @@ code up to 2% slower when it moved). The padding before the tests is 44 bytes
 longer than it was when each chunk decrypted in place, 84 bytes shorter
 (`toDst`, and `finishTo`'s stores through `r11`), so that what follows the
 chunks keeps its offset modulo 64. -/
-def restO (vl : Bool) : Prog isa :=
+def restO (vl : Bool) (k : Bool := false) : Prog isa :=
   .seq (.block (padIns .rdx 49 ++
     ([.mov .rdx (.mem (at_ .rcx lenOff)), .alu .sub .rdx (.imm 193), .alu .cmp .rdx (.imm 319)] : List Instr)))
   (.ite .b
     (.seq (.block [.alu .cmp .rdx (.imm 64)])
-      (.ite .b (tailO true 12)
+      (.ite .b (tailO true 12 k)
         (.seq (.block [.alu .cmp .rdx (.imm 192)])
-          (.ite .b (tail3O 16) (.seq (tailKO vl 24) (.block (padIns .rax (if vl then 35 else 19))))))))
+          (.ite .b (tail3O 16 k) (.seq (tailKO vl 24 k) (.block (padIns .rax (if vl then 35 else 19))))))))
     (.block leaveO))
 
 /-- The whole chunks of at least 512 bytes of data, decrypted and absorbed,
 and of 193 to 511 bytes after them the first blocks absorbed and the
 keystream computed. -/
-def bulkO (vl : Bool) : Prog isa :=
-  .seq (.block enter) (.seq (.loop (chunkO vl) .ae) (restO vl))
+def bulkO (vl : Bool) (k : Bool := false) : Prog isa :=
+  .seq (lf k "enter" (.block enter)) (.seq (.loop (chunkO vl k) .ae) (restO vl k))
 
 /-- The arguments of the call on the rest of the data (`rbx`, `rbp`), from
 the counter the chunks left, to the destination (`r11` its distance from the
@@ -875,7 +878,7 @@ def cryptO (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) : Prog isa 
       (.seq (.block (ptr .rsi .r15 736 ++ [.mov .rdx (.reg .r13)]))
         (.seq (xorKs x.wide true) (.block (ptr .rsi .r15 128)))))
     (.seq (.block (cryptArgsO ++ [.alu .cmp .rdx (.imm 512)]))
-      (.seq (.ite .b (wholeO x.vl) (bulkO x.vl))
+      (.seq (.ite .b (wholeO x.vl true) (bulkO x.vl true))
       (.seq (.block (padIns .rax 18))
       (.seq (macPadLengths b .rbx .rbp)
       (decRest x))))))

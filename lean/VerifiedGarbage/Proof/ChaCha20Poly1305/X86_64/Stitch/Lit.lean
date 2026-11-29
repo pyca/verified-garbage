@@ -79,6 +79,10 @@ materialize_code bulkOF := bulkO false
 materialize_code bulkOT := bulkO true
 materialize_code wholeOF := wholeO false
 materialize_code wholeOT := wholeO true
+materialize_code bulkOCF := bulkO false true
+materialize_code bulkOCT := bulkO true true
+materialize_code wholeOCF := wholeO false true
+materialize_code wholeOCT := wholeO true true
 materialize_code bigSF := bigS false
 materialize_code bigST := bigS true
 
