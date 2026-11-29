@@ -474,60 +474,59 @@ pub unsafe fn vg_aes_gcm_seal_gather_auto(_dit: verified_garbage_cpu::Dit<'_>, c
     unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(ctx, rounds, nonce, nonce_len, aad, aad_len, src, src_count, dst, len, tag) }
 }
 
-/// `vg_aes_gcm_seal_contiguous` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_seal_contiguous`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealContiguousWithPowersContract`.
+/// `vg_aes_gcm_seal_contiguous` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealContiguousPreparedContract`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_seal_contiguous_with_powers_aes_sha3` if the CPU supports its features (`VG_AES_GCM_SEAL_CONTIGUOUS_WITH_POWERS_AES_SHA3_FEATURES`); `vg_aes_gcm_seal_contiguous_with_powers_aes` if the CPU supports its features (`VG_AES_GCM_SEAL_CONTIGUOUS_WITH_POWERS_AES_FEATURES`); `vg_aes_gcm_seal_contiguous_with_powers_neon` if detection reports some CPU feature; or else `vg_aes_gcm_seal_contiguous_with_powers`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_seal_contiguous_prepared_aes_sha3` if the CPU supports its features (`VG_AES_GCM_SEAL_CONTIGUOUS_PREPARED_AES_SHA3_FEATURES`); `vg_aes_gcm_seal_contiguous_prepared_aes` if the CPU supports its features (`VG_AES_GCM_SEAL_CONTIGUOUS_PREPARED_AES_FEATURES`); `vg_aes_gcm_seal_contiguous_prepared_neon` if detection reports some CPU feature; or else `vg_aes_gcm_seal_contiguous_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `ctx` must be valid for reads of 256 bytes.
+/// * `ctx` must be valid for reads of 392 bytes.
 /// * `nonce` must be valid for reads of `nonce_len` bytes.
 /// * `aad` must be valid for reads of `aad_len` bytes.
 /// * `src` must be valid for reads of `len` bytes, and `dst` for reads and writes of `len` bytes. The two pointers must be identical or their regions disjoint.
 /// * `tag` must be valid for reads and writes of 16 bytes.
-/// * `pw` must be valid for reads of 128 bytes.
 /// * `rounds` must be 10, 12 or 14.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst`, `tag` and `pw` may overlap the 2640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
+/// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src` when distinct from `dst` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst` and `tag` may overlap the 2672 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_aes_gcm_seal_contiguous_with_powers_auto(_dit: verified_garbage_cpu::Dit<'_>, ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16], pw: *const [u64; 16]) {
+pub unsafe fn vg_aes_gcm_seal_contiguous_prepared_auto(_dit: verified_garbage_cpu::Dit<'_>, ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
     /// The type of the implementations.
-    type Impl = unsafe extern "C" fn(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16], pw: *const [u64; 16]);
+    type Impl = unsafe extern "C" fn(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16]);
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::gcm::VG_AES_GCM_SEAL_CONTIGUOUS_WITH_POWERS_AES_SHA3_FEATURES) }
-            || cpu.contains(crate::gcm::VG_AES_GCM_SEAL_CONTIGUOUS_WITH_POWERS_AES_SHA3_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::gcm::VG_AES_GCM_SEAL_CONTIGUOUS_PREPARED_AES_SHA3_FEATURES) }
+            || cpu.contains(crate::gcm::VG_AES_GCM_SEAL_CONTIGUOUS_PREPARED_AES_SHA3_FEATURES)
         {
-            return crate::gcm::vg_aes_gcm_seal_contiguous_with_powers_aes_sha3;
+            return crate::gcm::vg_aes_gcm_seal_contiguous_prepared_aes_sha3;
         }
-        if const { verified_garbage_cpu::target_contains(crate::gcm::VG_AES_GCM_SEAL_CONTIGUOUS_WITH_POWERS_AES_FEATURES) }
-            || cpu.contains(crate::gcm::VG_AES_GCM_SEAL_CONTIGUOUS_WITH_POWERS_AES_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::gcm::VG_AES_GCM_SEAL_CONTIGUOUS_PREPARED_AES_FEATURES) }
+            || cpu.contains(crate::gcm::VG_AES_GCM_SEAL_CONTIGUOUS_PREPARED_AES_FEATURES)
         {
-            return crate::gcm::vg_aes_gcm_seal_contiguous_with_powers_aes;
+            return crate::gcm::vg_aes_gcm_seal_contiguous_prepared_aes;
         }
         if const { verified_garbage_cpu::COMPILED.0 != 0 }
             || cpu.0 != 0
         {
-            return crate::gcm::vg_aes_gcm_seal_contiguous_with_powers_neon;
+            return crate::gcm::vg_aes_gcm_seal_contiguous_prepared_neon;
         }
-        crate::gcm::vg_aes_gcm_seal_contiguous_with_powers
+        crate::gcm::vg_aes_gcm_seal_contiguous_prepared
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "C" fn first(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16], pw: *const [u64; 16]) {
+    unsafe extern "C" fn first(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`
         // among them, and the CPU has the features `f` needs.
-        unsafe { f(ctx, rounds, nonce, nonce_len, aad, aad_len, src, dst, len, tag, pw) }
+        unsafe { f(ctx, rounds, nonce, nonce_len, aad, aad_len, src, dst, len, tag) }
     }
     /// The function to call: `first`, until it records the implementation it chose.
     static CHOSEN: core::sync::atomic::AtomicPtr<()> =
@@ -535,127 +534,62 @@ pub unsafe fn vg_aes_gcm_seal_contiguous_with_powers_auto(_dit: verified_garbage
     // SAFETY: `CHOSEN` only ever holds a pointer to a function of the type `Impl`: `first`,
     // or an implementation `select` returned, which needs only features the CPU has. Calling
     // either carries the caller's obligations, which are those of every implementation.
-    unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(ctx, rounds, nonce, nonce_len, aad, aad_len, src, dst, len, tag, pw) }
+    unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(ctx, rounds, nonce, nonce_len, aad, aad_len, src, dst, len, tag) }
 }
 
-/// `vg_aes_gcm_seal` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_seal`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealWithPowersContract`.
+/// `vg_aes_gcm_open` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openPreparedContract`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_seal_with_powers_aes_sha3` if the CPU supports its features (`VG_AES_GCM_SEAL_WITH_POWERS_AES_SHA3_FEATURES`); `vg_aes_gcm_seal_with_powers_aes` if the CPU supports its features (`VG_AES_GCM_SEAL_WITH_POWERS_AES_FEATURES`); `vg_aes_gcm_seal_with_powers_neon` if detection reports some CPU feature; or else `vg_aes_gcm_seal_with_powers`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_open_prepared_aes_sha3` if the CPU supports its features (`VG_AES_GCM_OPEN_PREPARED_AES_SHA3_FEATURES`); `vg_aes_gcm_open_prepared_aes` if the CPU supports its features (`VG_AES_GCM_OPEN_PREPARED_AES_FEATURES`); `vg_aes_gcm_open_prepared_neon` if detection reports some CPU feature; or else `vg_aes_gcm_open_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `ctx` must be valid for reads of 256 bytes.
-/// * `nonce` must be valid for reads of `nonce_len` bytes.
-/// * `aad` must be valid for reads of `aad_len` bytes.
-/// * `data` must be valid for reads and writes of `len` bytes.
-/// * `tag` must be valid for reads and writes of 16 bytes.
-/// * `pw` must be valid for reads of 128 bytes.
-/// * `rounds` must be 10, 12 or 14.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `data` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data`, `tag` and `pw` may overlap the 2576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
-#[allow(clippy::too_many_arguments)]
-#[inline]
-pub unsafe fn vg_aes_gcm_seal_with_powers_auto(_dit: verified_garbage_cpu::Dit<'_>, ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16], pw: *const [u64; 16]) {
-    /// The type of the implementations.
-    type Impl = unsafe extern "C" fn(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16], pw: *const [u64; 16]);
-    /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
-    /// features the CPU has.
-    #[cold]
-    fn select() -> Impl {
-        let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::gcm::VG_AES_GCM_SEAL_WITH_POWERS_AES_SHA3_FEATURES) }
-            || cpu.contains(crate::gcm::VG_AES_GCM_SEAL_WITH_POWERS_AES_SHA3_FEATURES)
-        {
-            return crate::gcm::vg_aes_gcm_seal_with_powers_aes_sha3;
-        }
-        if const { verified_garbage_cpu::target_contains(crate::gcm::VG_AES_GCM_SEAL_WITH_POWERS_AES_FEATURES) }
-            || cpu.contains(crate::gcm::VG_AES_GCM_SEAL_WITH_POWERS_AES_FEATURES)
-        {
-            return crate::gcm::vg_aes_gcm_seal_with_powers_aes;
-        }
-        if const { verified_garbage_cpu::COMPILED.0 != 0 }
-            || cpu.0 != 0
-        {
-            return crate::gcm::vg_aes_gcm_seal_with_powers_neon;
-        }
-        crate::gcm::vg_aes_gcm_seal_with_powers
-    }
-    /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
-    /// after it, and runs it.
-    #[cold]
-    unsafe extern "C" fn first(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16], pw: *const [u64; 16]) {
-        let f = select();
-        CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
-        // SAFETY: the caller's obligations, which are those of every implementation, `f`
-        // among them, and the CPU has the features `f` needs.
-        unsafe { f(ctx, rounds, nonce, nonce_len, aad, aad_len, data, len, tag, pw) }
-    }
-    /// The function to call: `first`, until it records the implementation it chose.
-    static CHOSEN: core::sync::atomic::AtomicPtr<()> =
-        core::sync::atomic::AtomicPtr::new(first as Impl as *mut ());
-    // SAFETY: `CHOSEN` only ever holds a pointer to a function of the type `Impl`: `first`,
-    // or an implementation `select` returned, which needs only features the CPU has. Calling
-    // either carries the caller's obligations, which are those of every implementation.
-    unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(ctx, rounds, nonce, nonce_len, aad, aad_len, data, len, tag, pw) }
-}
-
-/// `vg_aes_gcm_open` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_open`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openWithPowersContract`.
-///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_open_with_powers_aes_sha3` if the CPU supports its features (`VG_AES_GCM_OPEN_WITH_POWERS_AES_SHA3_FEATURES`); `vg_aes_gcm_open_with_powers_aes` if the CPU supports its features (`VG_AES_GCM_OPEN_WITH_POWERS_AES_FEATURES`); `vg_aes_gcm_open_with_powers_neon` if detection reports some CPU feature; or else `vg_aes_gcm_open_with_powers`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `ctx` must be valid for reads of 256 bytes.
+/// * `ctx` must be valid for reads of 392 bytes.
 /// * `nonce` must be valid for reads of `nonce_len` bytes.
 /// * `aad` must be valid for reads of `aad_len` bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads of `tag_len` bytes.
-/// * `pw` must be valid for reads of 128 bytes.
 /// * `rounds` must be 10, 12 or 14.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data`, `tag` and `pw` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
+/// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 2624 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_aes_gcm_open_with_powers_auto(_dit: verified_garbage_cpu::Dit<'_>, ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize, pw: *const [u64; 16]) -> u32 {
+pub unsafe fn vg_aes_gcm_open_prepared_auto(_dit: verified_garbage_cpu::Dit<'_>, ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     /// The type of the implementations.
-    type Impl = unsafe extern "C" fn(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize, pw: *const [u64; 16]) -> u32;
+    type Impl = unsafe extern "C" fn(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32;
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::gcm::VG_AES_GCM_OPEN_WITH_POWERS_AES_SHA3_FEATURES) }
-            || cpu.contains(crate::gcm::VG_AES_GCM_OPEN_WITH_POWERS_AES_SHA3_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::gcm::VG_AES_GCM_OPEN_PREPARED_AES_SHA3_FEATURES) }
+            || cpu.contains(crate::gcm::VG_AES_GCM_OPEN_PREPARED_AES_SHA3_FEATURES)
         {
-            return crate::gcm::vg_aes_gcm_open_with_powers_aes_sha3;
+            return crate::gcm::vg_aes_gcm_open_prepared_aes_sha3;
         }
-        if const { verified_garbage_cpu::target_contains(crate::gcm::VG_AES_GCM_OPEN_WITH_POWERS_AES_FEATURES) }
-            || cpu.contains(crate::gcm::VG_AES_GCM_OPEN_WITH_POWERS_AES_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::gcm::VG_AES_GCM_OPEN_PREPARED_AES_FEATURES) }
+            || cpu.contains(crate::gcm::VG_AES_GCM_OPEN_PREPARED_AES_FEATURES)
         {
-            return crate::gcm::vg_aes_gcm_open_with_powers_aes;
+            return crate::gcm::vg_aes_gcm_open_prepared_aes;
         }
         if const { verified_garbage_cpu::COMPILED.0 != 0 }
             || cpu.0 != 0
         {
-            return crate::gcm::vg_aes_gcm_open_with_powers_neon;
+            return crate::gcm::vg_aes_gcm_open_prepared_neon;
         }
-        crate::gcm::vg_aes_gcm_open_with_powers
+        crate::gcm::vg_aes_gcm_open_prepared
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "C" fn first(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize, pw: *const [u64; 16]) -> u32 {
+    unsafe extern "C" fn first(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`
         // among them, and the CPU has the features `f` needs.
-        unsafe { f(ctx, rounds, nonce, nonce_len, aad, aad_len, data, len, tag, tag_len, pw) }
+        unsafe { f(ctx, rounds, nonce, nonce_len, aad, aad_len, data, len, tag, tag_len) }
     }
     /// The function to call: `first`, until it records the implementation it chose.
     static CHOSEN: core::sync::atomic::AtomicPtr<()> =
@@ -663,65 +597,64 @@ pub unsafe fn vg_aes_gcm_open_with_powers_auto(_dit: verified_garbage_cpu::Dit<'
     // SAFETY: `CHOSEN` only ever holds a pointer to a function of the type `Impl`: `first`,
     // or an implementation `select` returned, which needs only features the CPU has. Calling
     // either carries the caller's obligations, which are those of every implementation.
-    unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(ctx, rounds, nonce, nonce_len, aad, aad_len, data, len, tag, tag_len, pw) }
+    unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(ctx, rounds, nonce, nonce_len, aad, aad_len, data, len, tag, tag_len) }
 }
 
-/// `vg_aes_gcm_open_to` with the 8 prepared powers of the hash subkey of the key context at `*pw` (`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same result as `vg_aes_gcm_open_to`. The powers are secret, as the key context is: they may not affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openToWithPowersContract`.
+/// `vg_aes_gcm_open_to` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openToPreparedContract`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_open_to_with_powers_aes_sha3` if the CPU supports its features (`VG_AES_GCM_OPEN_TO_WITH_POWERS_AES_SHA3_FEATURES`); `vg_aes_gcm_open_to_with_powers_aes` if the CPU supports its features (`VG_AES_GCM_OPEN_TO_WITH_POWERS_AES_FEATURES`); `vg_aes_gcm_open_to_with_powers_neon` if detection reports some CPU feature; or else `vg_aes_gcm_open_to_with_powers`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_open_to_prepared_aes_sha3` if the CPU supports its features (`VG_AES_GCM_OPEN_TO_PREPARED_AES_SHA3_FEATURES`); `vg_aes_gcm_open_to_prepared_aes` if the CPU supports its features (`VG_AES_GCM_OPEN_TO_PREPARED_AES_FEATURES`); `vg_aes_gcm_open_to_prepared_neon` if detection reports some CPU feature; or else `vg_aes_gcm_open_to_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `ctx` must be valid for reads of 256 bytes.
+/// * `ctx` must be valid for reads of 392 bytes.
 /// * `nonce` must be valid for reads of `nonce_len` bytes.
 /// * `aad` must be valid for reads of `aad_len` bytes.
 /// * `src` must be valid for reads of `len` bytes.
 /// * `dst` must be valid for reads and writes of `dst_len` bytes.
 /// * `tag` must be valid for reads of `tag_len` bytes.
-/// * `pw` must be valid for reads of 128 bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `dst_len` must equal `len`.
-/// * `*pw` must be what a `*_store_powers` function wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey).
-/// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag`, `pw` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, `dst`, `tag` and `pw` may overlap the 2608 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
+/// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 2656 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_aes_gcm_open_to_with_powers_auto(_dit: verified_garbage_cpu::Dit<'_>, ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize, pw: *const [u64; 16]) -> u32 {
+pub unsafe fn vg_aes_gcm_open_to_prepared_auto(_dit: verified_garbage_cpu::Dit<'_>, ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize) -> u32 {
     /// The type of the implementations.
-    type Impl = unsafe extern "C" fn(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize, pw: *const [u64; 16]) -> u32;
+    type Impl = unsafe extern "C" fn(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize) -> u32;
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::gcm::VG_AES_GCM_OPEN_TO_WITH_POWERS_AES_SHA3_FEATURES) }
-            || cpu.contains(crate::gcm::VG_AES_GCM_OPEN_TO_WITH_POWERS_AES_SHA3_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::gcm::VG_AES_GCM_OPEN_TO_PREPARED_AES_SHA3_FEATURES) }
+            || cpu.contains(crate::gcm::VG_AES_GCM_OPEN_TO_PREPARED_AES_SHA3_FEATURES)
         {
-            return crate::gcm::vg_aes_gcm_open_to_with_powers_aes_sha3;
+            return crate::gcm::vg_aes_gcm_open_to_prepared_aes_sha3;
         }
-        if const { verified_garbage_cpu::target_contains(crate::gcm::VG_AES_GCM_OPEN_TO_WITH_POWERS_AES_FEATURES) }
-            || cpu.contains(crate::gcm::VG_AES_GCM_OPEN_TO_WITH_POWERS_AES_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::gcm::VG_AES_GCM_OPEN_TO_PREPARED_AES_FEATURES) }
+            || cpu.contains(crate::gcm::VG_AES_GCM_OPEN_TO_PREPARED_AES_FEATURES)
         {
-            return crate::gcm::vg_aes_gcm_open_to_with_powers_aes;
+            return crate::gcm::vg_aes_gcm_open_to_prepared_aes;
         }
         if const { verified_garbage_cpu::COMPILED.0 != 0 }
             || cpu.0 != 0
         {
-            return crate::gcm::vg_aes_gcm_open_to_with_powers_neon;
+            return crate::gcm::vg_aes_gcm_open_to_prepared_neon;
         }
-        crate::gcm::vg_aes_gcm_open_to_with_powers
+        crate::gcm::vg_aes_gcm_open_to_prepared
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "C" fn first(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize, pw: *const [u64; 16]) -> u32 {
+    unsafe extern "C" fn first(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize) -> u32 {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`
         // among them, and the CPU has the features `f` needs.
-        unsafe { f(ctx, rounds, nonce, nonce_len, aad, aad_len, src, len, dst, dst_len, tag, tag_len, pw) }
+        unsafe { f(ctx, rounds, nonce, nonce_len, aad, aad_len, src, len, dst, dst_len, tag, tag_len) }
     }
     /// The function to call: `first`, until it records the implementation it chose.
     static CHOSEN: core::sync::atomic::AtomicPtr<()> =
@@ -729,49 +662,45 @@ pub unsafe fn vg_aes_gcm_open_to_with_powers_auto(_dit: verified_garbage_cpu::Di
     // SAFETY: `CHOSEN` only ever holds a pointer to a function of the type `Impl`: `first`,
     // or an implementation `select` returned, which needs only features the CPU has. Calling
     // either carries the caller's obligations, which are those of every implementation.
-    unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(ctx, rounds, nonce, nonce_len, aad, aad_len, src, len, dst, dst_len, tag, tag_len, pw) }
+    unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(ctx, rounds, nonce, nonce_len, aad, aad_len, src, len, dst, dst_len, tag, tag_len) }
 }
 
-/// Writes to `*pw` the 8 prepared powers of the hash subkey `H` of the key context `*ctx` of `vg_aes_gcm_init` (its bytes 240 to 255, `VG.Spec.Gcm.ctxH`): at byte `32*k`, for `k` from 0 to 3, `preparedPower(H^(2*k+2))` then `preparedPower(H^(2*k+1))`, as two little-endian 128-bit words (`VG.Spec.Gcm.Powers8Repr`, `VG.Spec.Gcm.preparedPower`), as the `*_with_powers` functions require for that key context. It reads only `*ctx` and writes only `*pw`. The key context and the powers are secret: only the pointers may affect timing.
+/// Makes the 392-byte `*ctx`, whose first 256 bytes are a key context of `vg_aes_gcm_init`, the prepared key context of the same key, in place: keeps its first 256 bytes, at byte `256 + 32*k`, for `k` from 0 to `n/2 - 1`, stores `preparedPower(H^(2*k+2))` and then `preparedPower(H^(2*k+1))`, as two little-endian 128-bit words, `H` being the hash subkey in its bytes 240–255, and stores `n` in the 64-bit word at byte 384, `n` being 8, as the implementation's other functions read; it writes nothing else. Use only the `*_prepared` APIs, or APIs that read the first 256 bytes, with this format. Contract: `VG.Spec.Gcm.prepareContract`: the first 256 bytes are kept, the context satisfies `PreparedRepr`, and the bytes between its powers and their count are unchanged. Constant time: only the pointer may affect timing, not the hash subkey.
 ///
-/// Contract: `VG.Spec.Gcm.storePowersContract`.
-///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_store_powers_aes` if the CPU supports its features (`VG_AES_GCM_STORE_POWERS_AES_FEATURES`); or else `vg_aes_gcm_store_powers`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_prepare_aes` if the CPU supports its features (`VG_AES_GCM_PREPARE_AES_FEATURES`); or else `vg_aes_gcm_prepare`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `ctx` must be valid for reads of 256 bytes.
-/// * `pw` must be valid for reads and writes of 128 bytes.
-/// * `pw` must not overlap `ctx` (distinct Rust objects never do).
-/// * Neither `ctx` nor `pw` may wrap around the end of the address space (no Rust object does).
+/// * `ctx` must be valid for reads and writes of 392 bytes.
+/// * `ctx` must not wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_aes_gcm_store_powers_auto(_dit: verified_garbage_cpu::Dit<'_>, ctx: *const [u64; 32], pw: *mut [u64; 16]) {
+pub unsafe fn vg_aes_gcm_prepare_auto(_dit: verified_garbage_cpu::Dit<'_>, ctx: *mut [u64; 49]) {
     /// The type of the implementations.
-    type Impl = unsafe extern "C" fn(ctx: *const [u64; 32], pw: *mut [u64; 16]);
+    type Impl = unsafe extern "C" fn(ctx: *mut [u64; 49]);
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::gcm::VG_AES_GCM_STORE_POWERS_AES_FEATURES) }
-            || cpu.contains(crate::gcm::VG_AES_GCM_STORE_POWERS_AES_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::gcm::VG_AES_GCM_PREPARE_AES_FEATURES) }
+            || cpu.contains(crate::gcm::VG_AES_GCM_PREPARE_AES_FEATURES)
         {
-            return crate::gcm::vg_aes_gcm_store_powers_aes;
+            return crate::gcm::vg_aes_gcm_prepare_aes;
         }
-        crate::gcm::vg_aes_gcm_store_powers
+        crate::gcm::vg_aes_gcm_prepare
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "C" fn first(ctx: *const [u64; 32], pw: *mut [u64; 16]) {
+    unsafe extern "C" fn first(ctx: *mut [u64; 49]) {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`
         // among them, and the CPU has the features `f` needs.
-        unsafe { f(ctx, pw) }
+        unsafe { f(ctx) }
     }
     /// The function to call: `first`, until it records the implementation it chose.
     static CHOSEN: core::sync::atomic::AtomicPtr<()> =
@@ -779,5 +708,5 @@ pub unsafe fn vg_aes_gcm_store_powers_auto(_dit: verified_garbage_cpu::Dit<'_>, 
     // SAFETY: `CHOSEN` only ever holds a pointer to a function of the type `Impl`: `first`,
     // or an implementation `select` returned, which needs only features the CPU has. Calling
     // either carries the caller's obligations, which are those of every implementation.
-    unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(ctx, pw) }
+    unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(ctx) }
 }
