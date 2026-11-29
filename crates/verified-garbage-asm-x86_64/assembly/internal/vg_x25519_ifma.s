@@ -27,7 +27,7 @@ vg_x25519_ifma:
 	mov QWORD PTR [rdi+168], r9
 	mov QWORD PTR [rdi+176], r10
 	mov QWORD PTR [rdi+184], r11
-	mov eax, 0
+	xor eax, eax
 	mov edx, 1
 	mov QWORD PTR [rdi+96], rdx
 	mov QWORD PTR [rdi+104], rax
@@ -42,7 +42,7 @@ vg_x25519_ifma:
 	mov QWORD PTR [rdi+208], rax
 	mov QWORD PTR [rdi+216], rax
 	mov QWORD PTR [rdi+640], rax
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rsi+rbx*1]
 	mov rdx, rax
@@ -79,7 +79,7 @@ vg_x25519_ifma:
 	add rbx, 1
 	cmp rbx, 32
 	jne 20b
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rdi+768], al
 	mov BYTE PTR [rdi+769], al
 	mov BYTE PTR [rdi+770], al
@@ -190,7 +190,7 @@ vg_x25519_ifma:
 	mov rdx, QWORD PTR [rdi+640]
 	xor rdx, rax
 	mov QWORD PTR [rdi+640], rax
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	vmovq xmm15, rcx
 	vpbroadcastq ymm15, xmm15
@@ -777,7 +777,7 @@ vg_x25519_ifma:
 	vmovdqu YMMWORD PTR [rdi+192], ymm8
 	vzeroupper
 	mov rdx, QWORD PTR [rdi+640]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	mov r8, QWORD PTR [rdi+96]
 	mov r9, QWORD PTR [rdi+104]
@@ -942,7 +942,7 @@ vg_x25519_ifma:
 	shr rax, 63
 	movabs rdx, 9223372036854775807
 	and r11, rdx
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	and rcx, 19
 	add r8, rcx
@@ -960,7 +960,7 @@ vg_x25519_ifma:
 	mov rax, r15
 	shr rax, 63
 	and r15, rdx
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	xor r12, r8
 	and r12, rcx

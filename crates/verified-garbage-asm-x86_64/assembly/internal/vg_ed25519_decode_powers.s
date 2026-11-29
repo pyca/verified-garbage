@@ -25,9 +25,9 @@ vg_ed25519_decode_powers:
 	mov QWORD PTR [rdi+592], r10
 	mov QWORD PTR [rdi+600], r11
 	mov r8, 1
-	mov r9, 0
-	mov r10, 0
-	mov r11, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov QWORD PTR [rdi+192], r8
 	mov QWORD PTR [rdi+200], r9
 	mov QWORD PTR [rdi+208], r10
@@ -1000,9 +1000,9 @@ vg_ed25519_decode_powers:
 	mov QWORD PTR [rdi+592], r10
 	mov QWORD PTR [rdi+600], r11
 	mov r8, 1
-	mov r9, 0
-	mov r10, 0
-	mov r11, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov QWORD PTR [rdi+192], r8
 	mov QWORD PTR [rdi+200], r9
 	mov QWORD PTR [rdi+208], r10

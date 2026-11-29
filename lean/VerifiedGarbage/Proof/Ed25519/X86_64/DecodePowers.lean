@@ -455,12 +455,8 @@ open VG VG.X86_64 VG.Impl.Ed25519.X86_64
 open VG.Proof.X25519.X86_64 (Keeps clob)
 
 theorem tableIndexZero_ok (s : State) :
-    WP isa (.block [.movImm64 .rbx 0]) s fun t => t.gpr .rbx = 0 ∧ Keeps [.rbx] s t := by
-  apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, RegUpd.gpr_setReg_self,
-    Option.some.injEq, exists_eq_left']
-  refine ⟨trivial, fun r hr => ?_, rfl, rfl, rfl⟩
-  exact RegUpd.gpr_setReg_of_ne _ _ (by simpa only [List.mem_singleton] using hr)
+    WP isa (.block [.alu32 .xor .rbx (.reg .rbx)]) s fun t => t.gpr .rbx = 0 ∧ Keeps [.rbx] s t :=
+  VG.Proof.X25519.X86_64.movZero_ok s .rbx
 
 theorem pointTableWrite_ok {s : State} {base : Addr} (hs : Scratch s base)
     (o : Nat) (hlo : 768 ≤ o) (ho : o + 128 ≤ 8192) :

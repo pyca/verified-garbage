@@ -13,7 +13,7 @@ vg_ed25519_scalar_base:
 	mov QWORD PTR [rdx+40], r15
 	mov QWORD PTR [rdx+48], rdi
 	mov rdi, rdx
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rsi+rbx*1]
 	mov rdx, rax
@@ -76,9 +76,9 @@ vg_ed25519_scalar_base:
 	mov QWORD PTR [rdi+112], r10
 	mov QWORD PTR [rdi+120], r11
 	mov r8, 1
-	mov r9, 0
-	mov r10, 0
-	mov r11, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov QWORD PTR [rdi+128], r8
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10
@@ -108,7 +108,7 @@ vg_ed25519_scalar_base:
 	mov QWORD PTR [rdi+112], r10
 	mov QWORD PTR [rdi+120], r11
 	movzx eax, BYTE PTR [rdi+1023]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	movq xmm15, rcx
 	punpcklqdq xmm15, xmm15
@@ -147,7 +147,7 @@ vg_ed25519_scalar_base:
 	mov QWORD PTR [rdi+144], r10
 	mov QWORD PTR [rdi+152], r11
 	movzx eax, BYTE PTR [rdi+1023]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	movq xmm15, rcx
 	punpcklqdq xmm15, xmm15
@@ -170,23 +170,23 @@ vg_ed25519_scalar_base:
 	movdqu XMMWORD PTR [rdi+112], xmm0
 	movdqu XMMWORD PTR [rdi+144], xmm1
 	mov r8, 1
-	mov r9, 0
-	mov r10, 0
-	mov r11, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov QWORD PTR [rdi+128], r8
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10
 	mov QWORD PTR [rdi+152], r11
 	mov r8, 1
-	mov r9, 0
-	mov r10, 0
-	mov r11, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov QWORD PTR [rdi+160], r8
 	mov QWORD PTR [rdi+168], r9
 	mov QWORD PTR [rdi+176], r10
 	mov QWORD PTR [rdi+184], r11
 	movzx eax, BYTE PTR [rdi+1023]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	movq xmm15, rcx
 	punpcklqdq xmm15, xmm15
@@ -225,7 +225,7 @@ vg_ed25519_scalar_base:
 	mov QWORD PTR [rdi+208], r10
 	mov QWORD PTR [rdi+216], r11
 	movzx eax, BYTE PTR [rdi+1023]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	movq xmm15, rcx
 	punpcklqdq xmm15, xmm15
@@ -247,7 +247,7 @@ vg_ed25519_scalar_base:
 	pxor xmm1, xmm2
 	movdqu XMMWORD PTR [rdi+176], xmm0
 	movdqu XMMWORD PTR [rdi+208], xmm1
-	mov ebx, 0
+	xor ebx, ebx
 21:
 	cmp rbx, 26
 	je 22f
@@ -1013,7 +1013,7 @@ vg_ed25519_scalar_base:
 	shr rax, 63
 	movabs rdx, 9223372036854775807
 	and r11, rdx
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	and rcx, 19
 	add r8, rcx
@@ -1031,7 +1031,7 @@ vg_ed25519_scalar_base:
 	mov rax, r15
 	shr rax, 63
 	and r15, rdx
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	xor r12, r8
 	and r12, rcx
@@ -1056,7 +1056,7 @@ vg_ed25519_scalar_base:
 	shr rax, 63
 	movabs rdx, 9223372036854775807
 	and r11, rdx
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	and rcx, 19
 	add r8, rcx
@@ -1074,7 +1074,7 @@ vg_ed25519_scalar_base:
 	mov rax, r15
 	shr rax, 63
 	and r15, rdx
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	xor r12, r8
 	and r12, rcx
