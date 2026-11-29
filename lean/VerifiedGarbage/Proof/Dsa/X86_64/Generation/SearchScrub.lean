@@ -107,8 +107,8 @@ noncomputable def stubOk (h : MdHash) (a : Prog isa) : Bool :=
 /-- The search for width `p` with the hash `h`, over a stub of the code of
 the prime test it calls indirectly. -/
 def bodyStub (h : MdHash) (p : Nat) : Prog isa :=
-  Impl.Dsa.X86_64.Generation.Refill.code (checkName := Proof.Dsa.X86_64.Generation.SharedChecker.name)
-    h.H.stream h.H.stream RefillBackend.arith.inlineMont.toS.mm RefillBackend.arith.inlineMont.mm
+  Impl.Dsa.X86_64.Generation.Refill.code
+    h.H.stream h.H.stream RefillBackend.searchArith.check RefillBackend.searchArith.power
     (Impl.Dsa.X86_64.Generation.viaSlot Impl.Dsa.X86_64.Generation.primeSlot "pt" (.block [])) p
     (Spec.Dsa.generationQLen p)
 
