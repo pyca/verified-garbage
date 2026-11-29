@@ -13,7 +13,7 @@ vg_ed25519_scalar_base_ifma:
 	mov QWORD PTR [rdx+40], r15
 	mov QWORD PTR [rdx+48], rdi
 	mov rdi, rdx
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rsi+rbx*1]
 	mov rdx, rax
@@ -76,9 +76,9 @@ vg_ed25519_scalar_base_ifma:
 	mov QWORD PTR [rdi+112], r10
 	mov QWORD PTR [rdi+120], r11
 	mov r8, 1
-	mov r9, 0
-	mov r10, 0
-	mov r11, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov QWORD PTR [rdi+128], r8
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10
@@ -108,9 +108,9 @@ vg_ed25519_scalar_base_ifma:
 	mov QWORD PTR [rdi+112], r10
 	mov QWORD PTR [rdi+120], r11
 	mov r8, 1
-	mov r9, 0
-	mov r10, 0
-	mov r11, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov QWORD PTR [rdi+128], r8
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10
@@ -124,17 +124,17 @@ vg_ed25519_scalar_base_ifma:
 	mov QWORD PTR [rdi+176], r10
 	mov QWORD PTR [rdi+184], r11
 	mov r8, 1
-	mov r9, 0
-	mov r10, 0
-	mov r11, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov QWORD PTR [rdi+448], r8
 	mov QWORD PTR [rdi+456], r9
 	mov QWORD PTR [rdi+464], r10
 	mov QWORD PTR [rdi+472], r11
 	mov r8, 1
-	mov r9, 0
-	mov r10, 0
-	mov r11, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov QWORD PTR [rdi+480], r8
 	mov QWORD PTR [rdi+488], r9
 	mov QWORD PTR [rdi+496], r10
@@ -148,9 +148,9 @@ vg_ed25519_scalar_base_ifma:
 	mov QWORD PTR [rdi+528], r10
 	mov QWORD PTR [rdi+536], r11
 	mov r8, 2
-	mov r9, 0
-	mov r10, 0
-	mov r11, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov QWORD PTR [rdi+544], r8
 	mov QWORD PTR [rdi+552], r9
 	mov QWORD PTR [rdi+560], r10
@@ -248,7 +248,7 @@ vg_ed25519_scalar_base_ifma:
 	vshufi32x4 zmm2, zmm2, zmm2, 68
 	vshufi32x4 zmm3, zmm3, zmm3, 68
 	vshufi32x4 zmm4, zmm4, zmm4, 68
-	mov ebx, 0
+	xor ebx, ebx
 21:
 	add rbx, 26
 	mov rcx, rbx
@@ -3099,7 +3099,7 @@ vg_ed25519_scalar_base_ifma:
 	shr rax, 63
 	movabs rdx, 9223372036854775807
 	and r11, rdx
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	and rcx, 19
 	add r8, rcx
@@ -3117,7 +3117,7 @@ vg_ed25519_scalar_base_ifma:
 	mov rax, r15
 	shr rax, 63
 	and r15, rdx
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	xor r12, r8
 	and r12, rcx
@@ -3142,7 +3142,7 @@ vg_ed25519_scalar_base_ifma:
 	shr rax, 63
 	movabs rdx, 9223372036854775807
 	and r11, rdx
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	and rcx, 19
 	add r8, rcx
@@ -3160,7 +3160,7 @@ vg_ed25519_scalar_base_ifma:
 	mov rax, r15
 	shr rax, 63
 	and r15, rdx
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	xor r12, r8
 	and r12, rcx

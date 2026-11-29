@@ -34,7 +34,7 @@ vg_ed25519_scalar_mul_add:
 	mov r10, QWORD PTR [rsi+16]
 	mov r11, QWORD PTR [rsi+24]
 	mov rcx, QWORD PTR [rdi+64]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+96]
 	mul rcx
 	add rax, rbp
@@ -65,7 +65,7 @@ vg_ed25519_scalar_mul_add:
 	mov rbp, rdx
 	mov r12, rbp
 	mov rcx, QWORD PTR [rdi+72]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+96]
 	mul rcx
 	add rax, rbp
@@ -96,7 +96,7 @@ vg_ed25519_scalar_mul_add:
 	mov rbp, rdx
 	mov r13, rbp
 	mov rcx, QWORD PTR [rdi+80]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+96]
 	mul rcx
 	add rax, rbp
@@ -127,7 +127,7 @@ vg_ed25519_scalar_mul_add:
 	mov rbp, rdx
 	mov r14, rbp
 	mov rcx, QWORD PTR [rdi+88]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+96]
 	mul rcx
 	add rax, rbp
@@ -168,10 +168,10 @@ vg_ed25519_scalar_mul_add:
 	mov rsi, rdi
 	add rsi, 128
 	mov QWORD PTR [rdi+48], rbx
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov ebx, 64
 20:
 	sub rbx, 8
@@ -203,7 +203,7 @@ vg_ed25519_scalar_mul_add:
 	add r14, rax
 	adc rdx, 0
 	mov r15, rdx
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, r12
 	movabs rax, 6346243789798364141
 	and rax, rcx

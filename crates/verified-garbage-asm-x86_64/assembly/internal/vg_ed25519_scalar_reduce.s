@@ -13,10 +13,10 @@ vg_ed25519_scalar_reduce:
 	mov QWORD PTR [rdx+40], r15
 	mov QWORD PTR [rdx+48], rdi
 	mov rdi, rdx
-	mov r8d, 0
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
 	mov ebx, 64
 20:
 	sub rbx, 8
@@ -48,7 +48,7 @@ vg_ed25519_scalar_reduce:
 	add r14, rax
 	adc rdx, 0
 	mov r15, rdx
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, r12
 	movabs rax, 6346243789798364141
 	and rax, rcx
