@@ -216,10 +216,6 @@ theorem dS (h : Env Nw s₀ C D P W R L) {d n : Nat} (hs : d + n ≤ dOff ∨ dO
   rw [h.hD]; exact Offset.disjoint W (by simp only [dOff] at hs ⊢; omega) (by simp only [dOff]; omega)
     (by omega)
 
-/-- `D` is in the working space. -/
-theorem dIn (h : Env Nw s₀ C D P W R L) : Covers [⟨D, 16⟩] (s₀.rd ++ s₀.wr) := by
-  rw [h.hD]; exact Covers.right (cov_off h.workIn (by have := h.big; simp only [dOff]; omega))
-
 /-- A message for the CMAC functions: `n` bytes at `Q`, which miss the state at
 `W + o` and the working space of the functions called. -/
 structure Src (Nw : Nat) (s₀ : State) (W : Addr) (o : Nat) (Q : Addr) (n : Nat) : Prop where

@@ -985,9 +985,6 @@ theorem stkG_eq (s : State) {n : Nat} (h : n ≤ (s.gpr .esp).toNat) :
   show _ = (⟨(s.gpr .esp - BitVec.ofNat 32 n).setWidth 64, n⟩ : Region)
   rw [VG.X86.Taint.sub_setWidth h]
 
-theorem stk_eq (s : State) (h : 4 ≤ (s.gpr .esp).toNat) :
-    (⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ : Region) = stkA s := stkG_eq s h
-
 theorem τG_wf {tab : Bool} {b n : Nat} {s : State} (h : GPre tab b n true s) : VG.X86.Taint.Wf (τG b n) s := by
   have hw := h.wrEq
   simp only [wrG] at hw
@@ -1014,8 +1011,6 @@ theorem τG_wf {tab : Bool} {b n : Nat} {s : State} (h : GPre tab b n true s) : 
     simp only [τG]
     rw [stkG_eq s h.sp]
     exact h.dSw r hr
-
-theorem τFb_wf {s : State} (h : MPre true s) : VG.X86.Taint.Wf τFb s := τG_wf h.gen
 
 theorem argBytes_agree {τ : VG.X86.Taint.T} (hl : τ.argLen = 28) (hstk : τ.stk = []) {s₁ s₂ : State}
     (f₁ : (s₁.gpr .esp).toNat + 28 ≤ 2 ^ 32) (f₂ : (s₂.gpr .esp).toNat + 28 ≤ 2 ^ 32)

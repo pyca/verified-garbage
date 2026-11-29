@@ -69,8 +69,6 @@ theorem lane_lt (v : BitVec 128) (l : Nat) : lane v l < 2 ^ 64 := (qword v l).is
 theorem lane_append (x y : BitVec 64) : lane (x ++ y) 0 = y.toNat ∧ lane (x ++ y) 1 = x.toNat := by
   simp only [lane, Proof.Mont.X86.Sse2.qword_append_0, Proof.Mont.X86.Sse2.qword_append_1, and_self]
 
-theorem lane_movdqa (a b : BitVec 128) (l : Nat) : lane (XBinOp.eval .movdqa a b) l = lane b l := rfl
-
 theorem lane_paddq (a b : BitVec 128) {l : Nat} (hl : l < 2) :
     lane (XBinOp.eval .paddq a b) l = (lane a l + lane b l) % 2 ^ 64 := by
   simp only [lane, Proof.Mont.X86.Sse2.qword_paddq a b hl, BitVec.toNat_add]
@@ -547,8 +545,6 @@ theorem slot_other {B : BitVec 32} (hB : Fit B) (m : Mem) (v : BitVec 128) {d e 
 theorem fr_in {B : BitVec 32} (hB : Fit B) {rs : List Region} (hr : Proof.Aes.X86.reg32 B 512 ∈ rs) {d n : Nat}
     (hd : d + n ≤ 512) (hn : 0 < n) : InRegions rs (addr B d) n :=
   Proof.Aes.X86.in_reg hr hB hd hn
-
-theorem mcdt_setXmm (s : State) (r : XReg) (v : BitVec 128) : (s.setXmm r v).mcdt = s.mcdt := rfl
 
 /-- A slot of the frame into a register. -/
 theorem loadSlot_ok (x : XReg) {o : Nat} {B : BitVec 32} (d : Nat) (s : State)

@@ -1454,9 +1454,6 @@ variable {e : Bool}
 /-- The data after the first 256 bytes. -/
 abbrev restR (s₀ : State) : Region := ⟨dp s₀ + BitVec.ofNat 64 256, L s₀ - 256⟩
 
-theorem restR_sub {s₀ : State} (hL : 256 ≤ L s₀) : Region.Sub (restR s₀) (dR s₀) :=
-  Offset.sub_base _ (by omega_using [hL])
-
 /-- The output after its first 256 bytes, at `Q`. -/
 abbrev restQ (s₀ : State) (Q : Addr) : Region := ⟨Q + BitVec.ofNat 64 256, L s₀ - 256⟩
 
@@ -1594,14 +1591,6 @@ theorem rest_ok (v : Proof.ChaCha20.AArch64.XorImpl) {s₀ s : State} (hp : APre
   rw [data₂, m₁, hst]
 
 /-! ## The data encrypted -/
-
-/-- Byte `i` of the data is in its region. -/
-theorem dR_byte {s₀ : State} (hp : APre e s₀) {i : Nat} (hi : i < L s₀) :
-    (dR s₀).Contains (dp s₀ + BitVec.ofNat 64 i) 1 := by
-  have := hp.wrap_d
-  obtain h := Offset.contains (dp s₀) (d := i) (n := 1) (e := 0) (k := L s₀) (by omega_using []) (by omega_using [hi])
-    (by simp only [L, dp] at this hi ⊢; omega_using [])
-  simpa only [BitVec.add_zero] using h
 
 /-- Byte `i < 256` of the output is outside what the stream writes. -/
 theorem first_out {s₀ : State} {Q : Addr} (hq : DstR s₀ Q) (hL : 256 ≤ L s₀) {i : Nat} (hi : i < 256) :

@@ -95,33 +95,6 @@ theorem lo_ext (x : BitVec 32) : lo (x.setWidth 64) = x := lo32_ext x
 
 /-! ## The scan's mask -/
 
-/-- The mask of a lookup: all ones iff the index `x` is `j`. -/
-theorem mask_eq {x : BitVec 64} (hx : x.toNat < 256) {j : Nat} (hj : j < 256) :
-    0#64 - ((x ^^^ BitVec.ofNat 64 j) - 1#64) >>> 63 =
-      if x = BitVec.ofNat 64 j then BitVec.allOnes 64 else 0 := by
-  by_cases h : x = BitVec.ofNat 64 j
-  · rw [ite_eq_left h, h, BitVec.xor_self]
-    decide
-  · rw [ite_eq_right h]
-    obtain ⟨z, hz⟩ : ∃ z, x ^^^ BitVec.ofNat 64 j = z := ⟨_, rfl⟩
-    have hzl : z.toNat < 256 := by
-      rw [← hz, BitVec.toNat_xor, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hj])]
-      exact Nat.xor_lt_two_pow (n := 8) hx hj
-    have hz0 : z ≠ 0 := fun e => h (by
-      rw [e] at hz
-      have := congrArg (· ^^^ BitVec.ofNat 64 j) hz
-      simp only [BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero] at this
-      rw [this]; exact BitVec.eq_of_getLsbD_eq (by simp))
-    have hz1 : z.toNat ≠ 0 := fun e => hz0 (BitVec.eq_of_toNat_eq (by rw [e]; rfl))
-    rw [hz]
-    have hs : (z - 1#64) >>> 63 = 0 := by
-      apply BitVec.eq_of_toNat_eq
-      rw [BitVec.toNat_ushiftRight, BitVec.toNat_sub, Nat.shiftRight_eq_div_pow,
-        show (1#64).toNat = 1 from rfl, show (0 : BitVec 64).toNat = 0 from rfl]
-      omega_using [hzl, hz1]
-    rw [hs]
-    rfl
-
 end VG.Proof.Cast5.PPC64LE
 
 end

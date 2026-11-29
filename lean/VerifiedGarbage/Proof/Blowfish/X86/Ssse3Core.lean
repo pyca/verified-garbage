@@ -109,8 +109,6 @@ theorem ea_at {b : Reg} {B : BitVec 32} {o : Nat} (hB : s.gpr b = B) (h : B.toNa
 
 theorem xr_mod (k : Nat) : xr (k % 8) = xr k := by simp only [xr, Nat.mod_mod]
 
-theorem xr_add8 (k : Nat) : xr (k + 8) = xr k := by simp only [xr, Nat.add_mod_right]
-
 theorem xr_ne {a b : Nat} (h : a % 8 ≠ b % 8) : xr a ≠ xr b := fun e => by
   have inj : ∀ a < 8, ∀ b < 8, xr a = xr b → a = b := by decide
   exact h (inj _ (Nat.mod_lt _ (by decide)) _ (Nat.mod_lt _ (by decide)) (by rw [xr_mod, xr_mod]; exact e))

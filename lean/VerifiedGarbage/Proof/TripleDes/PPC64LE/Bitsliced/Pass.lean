@@ -115,8 +115,6 @@ theorem inputAt_bit (s : State) (p k : Nat) (hk : k < 6) :
 theorem sboxCfg_ok (s : State) : Ok sboxCfg s := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [sboxCfg]
 
-theorem inReg_ne_r11 : ∀ k < 6, inReg k ≠ .r11 := by decide
-
 /-- Every S-box output bit, for arbitrary input words, with all ones in
 `r11`; only the circuit's registers change. -/
 theorem sbox_ok (j : Nat) (hj : j < 8) (s : State) (hones : s.gpr .r11 = BitVec.allOnes 64) :
