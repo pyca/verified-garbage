@@ -32,8 +32,8 @@ def finish (c : Cfg) : List Instr :=
 /-- Validate the entire uncompressed encoding. -/
 def validate (c : Cfg) : Prog isa :=
   .seq (.block args) <|
-  .seq (.block (c.setupWith none)) <|
-  .seq (.block (Impl.Ecdh.X86_64.Cfg.peer c)) <|
+  .seq (c.setupC none) <|
+  .seq (Impl.Ecdh.X86_64.Cfg.peerC c) <|
   .seq (Impl.Ecdh.X86_64.Cfg.check c) (.block (finish c))
 
 end VG.Impl.EcKey.Validate.X86_64

@@ -36,9 +36,9 @@ def shareV (c : Impl.Ecdsa.X86_64.Cfg) (part : String) (b : Prog isa) : Prog isa
 /-- Verification by the public joint method, with `pts` for the code of `R = [u]G + [v]Q`;
 the parts that do not depend on `pts` and call nothing by `shareV`. -/
 def jointVerifyWith (c : Impl.Ecdsa.X86_64.Cfg) (pts : Prog isa) : Prog isa :=
-  .seq (.block (args c)) <| .seq (shareV c "setup" (Impl.Ecdh.X86_64.Cfg.prefix' c (some D))) <|
+  .seq (.block (args c)) <| .seq (Impl.Ecdh.X86_64.Cfg.prefixC c (some D)) <|
   .seq (.block (loadS c)) <|
-  .seq (shareV c "peer" (.block (Impl.Ecdh.X86_64.Cfg.peer c))) <| .seq (Impl.Ecdh.X86_64.Cfg.check c) <|
+  .seq (Impl.Ecdh.X86_64.Cfg.peerC c) <| .seq (Impl.Ecdh.X86_64.Cfg.check c) <|
   .seq (shareV c "scalars" (scalars c)) <| .seq c.nPow <| .seq (shareV c "uv" (uv c)) <|
   .seq pts (shareV c "tail" (jointTail c))
 

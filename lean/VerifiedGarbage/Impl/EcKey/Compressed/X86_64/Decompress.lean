@@ -141,7 +141,7 @@ def recoverCoordinate (c : Cfg) : Prog isa :=
   .seq (rootCandidate c) (.seq (selectRoot c) (checkRoot c))
 
 def decompress (c : Cfg) : Prog isa :=
-  progs [.block args, .block (c.setupWith none), .block (decompressPeer c),
+  progs [.block args, c.setupC none, .block (decompressPeer c),
     fprogB c.MP' (rhsOps c), recoverCoordinate c,
     .block (decompressFinish c)]
 
