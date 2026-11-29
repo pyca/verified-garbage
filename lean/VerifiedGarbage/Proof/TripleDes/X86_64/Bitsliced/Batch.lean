@@ -826,9 +826,11 @@ theorem batch_ok (d : Direction) {s : State} (h : BatchPre s) :
   obtain hu₃ : Room u₃ := ht₃.congr (by simp [u₃, gpr_setReg]) (by simp [u₃, wr_setReg])
   obtain e₃ := exec_st (r := Reg.rax) hu₃ (by decide : passSlot < 128)
   let s₃ : State := { u₃ with mem := stMem u₃ passSlot (u₃.gpr .rax) }
-  refine WP.of_runBlock ⟨s₃, runBlock_cat_some run₃ (by
+  refine WP.of_runBlock ⟨t₃, run₃, ?_⟩
+  apply WP.seq
+  refine WP.of_runBlock ⟨s₃, by
     rw [passesStart, runBlock_cons, exec_movImm, runStep_some, runBlock_cons, e₃, runStep_some,
-      runBlock_nil]), ?_⟩
+      runBlock_nil], ?_⟩
   obtain uc₃ : u₃.gpr .rcx = t₃.gpr .rcx := by simp [u₃, gpr_setReg]
   obtain c₃' : s₃.gpr .rcx = s₂.gpr .rcx := uc₃.trans c₃
   obtain slu₃ : ∀ x < 128, sl s₃ x = if x = passSlot then (3 : BitVec 32).signExtend 64 else sl t₃ x := by

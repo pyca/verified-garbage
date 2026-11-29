@@ -30,7 +30,7 @@ An `EcbImpl` is an implementation of `vg_triple_des_ecb_encrypt` and
 `vg_triple_des_ecb_decrypt` (the baseline one, or a variant: `sse`, `avx2`,
 `avx512`), as registered (`Artifacts/TripleDes/X86_64.lean`): its code with its
 working space in a frame of its own, proven against the shared contract with
-1040 bytes of stack. It is a variant of the interface `TripleDesEcb` on x86-64
+1048 bytes of stack. It is a variant of the interface `TripleDesEcb` on x86-64
 (`Variants/TripleDesEcb/X86_64/`), over which the batched modes are generic
 (`Generic/TripleDesEcb/X86_64/`).
 
@@ -58,15 +58,15 @@ structure EcbImpl where
   features : List String
   /-- The function of each direction, in its frame. -/
   code : Direction → Prog isa
-  verified : ∀ d, Verified X86_64.target (code d) (Spec.TripleDes.ecbContract X86_64.abi d 1040)
+  verified : ∀ d, Verified X86_64.target (code d) (Spec.TripleDes.ecbContract X86_64.abi d 1048)
   spSafe : ∀ d, SpSafe (code d)
-  depth : ∀ d, (code d).x86_64Depth ≤ 1040
+  depth : ∀ d, (code d).x86_64Depth ≤ 1048
   noMxcsr : ∀ d, (code d).allInstrs (fun i => !loadsMxcsr i) = true
   /-- The level of its vector instructions, the one its callers clear at. -/
   level : Impl.Scrub.X86_64.VecLevel
   /-- What the cleanup of a caller needs of its code (`Scrub.Fill`), proved
   here, of each direction, so that no caller evaluates it. -/
-  side : ∀ d, X86_64.Scrub.calleeSide (code d) level.level 1040 = true
+  side : ∀ d, X86_64.Scrub.calleeSide (code d) level.level 1048 = true
 
 /-- The name the modes call the function of the direction `d` by: its code
 as registered before the clearing of what it leaves
@@ -80,7 +80,7 @@ def EcbImpl.name (v : EcbImpl) : Direction → String
 /-- The registered code around the ECB code `c` of either direction. -/
 abbrev framed (c : Prog isa) : Prog isa := Impl.StackScratch.X86_64.withStackScratchWiped 1032 .rcx 128 c
 
-theorem framed_depth {c : Prog isa} (h : c.x86_64Depth ≤ 8) : (framed c).x86_64Depth ≤ 1040 := by
+theorem framed_depth {c : Prog isa} (h : c.x86_64Depth ≤ 16) : (framed c).x86_64Depth ≤ 1048 := by
   simp only [framed, Impl.StackScratch.X86_64.withStackScratchWiped, Impl.StackScratch.X86_64.withStackScratch,
     Code.x86_64Depth, Instr.frameBytes, Nat.zero_max, Nat.max_zero]
   exact Nat.add_le_add_right h 1032
@@ -158,8 +158,8 @@ def avx512 : EcbImpl where
   side d := by cases d <;> lit_decide
 
 /-- The stack below the stack pointer that a call uses: its return address
-and the callee's 1040 bytes. -/
-abbrev stkN : Nat := 1048
+and the callee's 1048 bytes. -/
+abbrev stkN : Nat := 1056
 
 /-- The cipher of the direction `d` on blocks as lists of 8 bytes: `CIPH_K` or
 `CIPH⁻¹_K`. -/
@@ -183,9 +183,9 @@ theorem toNat_ofNat_lt {n : Nat} (h : n < 2 ^ 64) : (BitVec.ofNat 64 n).toNat = 
 from the state after the call stored its return address: within `stkN`
 bytes below the caller's stack pointer. -/
 theorem reserved_stk (sp : Addr) :
-    Region.Sub ⟨sp - 8, 8⟩ (below sp stkN) ∧ Region.Sub ⟨sp - 8 - BitVec.ofNat 64 1040, 1040⟩ (below sp stkN) := by
+    Region.Sub ⟨sp - 8, 8⟩ (below sp stkN) ∧ Region.Sub ⟨sp - 8 - BitVec.ofNat 64 1048, 1048⟩ (below sp stkN) := by
   refine ⟨Offset.sub_below sp (a := 8) (by decide) (by decide), ?_⟩
-  rw [show sp - 8 - BitVec.ofNat 64 1040 = sp - BitVec.ofNat 64 1048 by
+  rw [show sp - 8 - BitVec.ofNat 64 1048 = sp - BitVec.ofNat 64 1056 by
     rw [BitVec.sub_sub]; rfl]
   exact Offset.sub_below sp (by decide) (by decide)
 
@@ -219,14 +219,14 @@ structure EcbCallPost (d : Direction) (s : State) (K D : Addr) (n : Nat) (s' : S
   mx : s'.mxcsr = s.mxcsr
 
 theorem EcbCallPre.pre {d : Direction} {s : State} {K D : Addr} {n : Nat} (h : EcbCallPre s K D n) :
-    (Spec.TripleDes.ecbContract X86_64.abi d 1040).pre
+    (Spec.TripleDes.ecbContract X86_64.abi d 1048).pre
       (s.callEntry.withRegions [⟨K, 384⟩] [⟨D, 8 * n⟩]) := by
   have hn := toNat_ofNat_lt (show n < 2 ^ 64 by have := h.wrap; omega_using [this])
   have ⟨rR, rS⟩ := reserved_stk (s.gpr .rsp)
   sig_pre [Spec.TripleDes.ecbContract, Spec.TripleDes.ecbSig, X86_64.abi, X86_64.argRegs]
   simp only [h.rdi, h.rsi, h.rdx, hn, Nat.mul_comm n 8]
   have hsp := h.sp
-  have hN : stkN = 1048 := rfl
+  have hN : stkN = 1056 := rfl
   refine ⟨?_, trivial, trivial, h.kd, (h.stkK.sub_left rR), (h.stkD.sub_left rR),
     (h.stkK.sub_left rS), (h.stkD.sub_left rS), h.kw, h.wrap⟩
   rw [BitVec.toNat_sub, show (8 : Addr).toNat = 8 from rfl]; omega_using [hsp, hN]
@@ -279,7 +279,7 @@ theorem ecb_call (v : EcbImpl) (d : Direction) {s : State} {K D : Addr} {n : Nat
     WP isa (.call (v.name d) (v.code d)) s (EcbCallPost d s K D n) := by
   have hn := toNat_ofNat_lt (show n < 2 ^ 64 by have := h.wrap; omega_using [this])
   refine WP.of_mx (c := .call _ (v.code d)) (v.noMxcsr d) ?_
-  refine WP.callF (k := Spec.TripleDes.ecbContract X86_64.abi d 1040) (v.verified d).1 (v.spSafe d)
+  refine WP.callF (k := Spec.TripleDes.ecbContract X86_64.abi d 1048) (v.verified d).1 (v.spSafe d)
     (Nat.lt_of_le_of_lt (Nat.add_le_add_right (v.depth d) 16) (by decide))
     (rd := [⟨K, 384⟩]) (wr := [⟨D, 8 * n⟩]) h.pre h.reads h.writes ?_
   intro s' hrd hwr hcs hf ⟨s₂, hm₂, _, hpost⟩ _
@@ -290,7 +290,7 @@ theorem ecb_call (v : EcbImpl) (d : Direction) {s : State} {K D : Addr} {n : Nat
   have fE := callEntry_frame s
   rw [State.callEntry_mem] at fE
   have s8 := below8_stk (s.gpr .rsp)
-  have hN : stkN = 1048 := rfl
+  have hN : stkN = 1056 := rfl
   have eK := scheduleAt_congr (m := s.mem) (m' := s.mem.writeW (s.gpr .rsp - 8) (s.unknowns 0)) (p := K)
     fun i hi => fE.bytes (R := ⟨K, 384⟩) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact (h.stkK.sub_left s8).symm) (by show 384 ≤ 2 ^ 64; decide) hi
