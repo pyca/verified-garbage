@@ -1139,9 +1139,8 @@ theorem enc_depth (v : PublicImpl) : (encCode v).x86_64Depth ≤ encStack := by
     show Code.x86_64Depth Impl.RsaPkcs1Enc.X86_64.Encrypt.msgCopy = 0 from rfl,
     show Code.x86_64Depth Impl.RsaPkcs1Enc.X86_64.Encrypt.maskLoop = 0 from rfl]
   have h := v.x86_64Depth_le
-  generalize v.code.x86_64Depth = d at h ⊢
-  refine Nat.le_trans (Nat.add_le_add_right (m := 16) ?_ _) (by decide)
-  omega
+  simp only [Nat.zero_max, Nat.max_zero]
+  exact Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right h 8) _) (by decide)
 
 /-- After the call. -/
 structure AfterCall (s u : State) (i : Nat) (ps : List Byte) : Prop where

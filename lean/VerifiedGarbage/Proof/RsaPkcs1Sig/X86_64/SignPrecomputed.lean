@@ -72,8 +72,8 @@ theorem privCodeP_depth (v : CrtImpl) : (privCodeP v).x86_64Depth = 3256 := by
     Impl.Bignum.X86_64.seqs, Code.x86_64Depth, x86_64Depth_noSp v.nospP, v.depthP, X86_64.Instr.frameBytes, Impl.Rsa.X86_64.PrivChecked.frameBytes,
     Impl.Rsa.X86_64.PrivChecked.cmpLoop, Impl.Rsa.X86_64.PrivChecked.releaseLoop]
   have h := v.pubOp.x86_64Depth_le
-  generalize v.pubOp.code.x86_64Depth = d at h ⊢
-  omega
+  simp only [Nat.zero_max, Nat.max_zero, Nat.max_eq_left (show v.pubOp.code.x86_64Depth + 8 ≤ 8 * 1 + 8 from
+    Nat.add_le_add_right h 8)]
 
 /-! ## The precondition -/
 
