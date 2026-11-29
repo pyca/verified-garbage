@@ -908,9 +908,10 @@ def anySizes : Prog isa :=
 /-- The complete conversion, exponentiation and result for a large key. -/
 def widePhase (_name : String) (l : Lay) : Prog isa := seqs (ifma l)
 
-/-- Share each large-key phase between the IFMA implementations. -/
+/-- Share each large-key phase between the IFMA implementations, and its
+multiplications. -/
 def wideCall (name : String) (l : Lay) : Prog isa :=
-  .call name (widePhase name l)
+  .call name (seqs (ifma l (.call (name ++ "_amm") (ammMul l))))
 
 /-- `ammMul` and `ammCore`, by calls of functions named after the layout: they use no stack, so that
 calls of them run as their code inlined would. -/

@@ -39,8 +39,8 @@ def privStub : Prog isa := Impl.Rsa.X86_64.PrivChecked.codeP "crt" (.block []) "
 def privSigma (c : CrtImpl) (f : String) : Option (String × Prog isa) :=
   if f = "crt" then some (c.nameP, c.codeP) else if f = "pub" then some (c.pubOp.name, c.pubOp.code) else none
 
-/-- The stack the CRT operation and the public operation (called, 8 bytes each) need. -/
-def privStack : String → Nat := fun _ => 16
+/-- The stack the CRT operation and the public operation (called, 16 and 8 bytes) need. -/
+def privStack : String → Nat := fun s => if s = "crt" then 24 else 16
 
 theorem privCodeP_eq (c : CrtImpl) : Proof.RsaPkcs1Enc.X86_64.privCodeP c = fillCallsG (privSigma c) privStub := by
   unfold Proof.RsaPkcs1Enc.X86_64.privCodeP privStub; kernel_rfl
@@ -62,7 +62,7 @@ theorem priv_side (c : CrtImpl) {k : Nat} (hk : (level c).level ≤ k) :
   split at h
   · rename_i hf; subst hf
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h)
-    rw [show privStack "crt" = 8 + 8 from rfl]
+    rw [show privStack "crt" = 16 + 8 from rfl]
     exact FillG.calleeSide_call _
       (calleeSide_mono (Nat.le_trans (level_join_left _ _) hk) (Nat.le_refl _) c.sideP)
   split at h
@@ -84,7 +84,7 @@ theorem priv_up (c : CrtImpl) (hl : level c = .sse) :
   split at h
   · rename_i hf; subst hf
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h)
-    rw [show privStack "crt" = 8 + 8 from rfl]; exact upCallee_call _ (c.upP h1)
+    rw [show privStack "crt" = 16 + 8 from rfl]; exact upCallee_call _ (c.upP h1)
   split at h
   · rename_i hf; subst hf
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h)

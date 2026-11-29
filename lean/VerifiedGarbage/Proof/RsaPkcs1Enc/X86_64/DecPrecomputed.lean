@@ -76,13 +76,14 @@ def privCodeP (c : CrtImpl) : Prog isa :=
 theorem privCodeP_depth (c : CrtImpl) : (privCodeP c).x86_64Depth ≤ privStack := by
   simp only [privCodeP, Impl.Rsa.X86_64.PrivChecked.codeP, Impl.Rsa.X86_64.PrivChecked.bodyP,
     Impl.Rsa.X86_64.PrivChecked.checkP, Impl.Rsa.X86_64.PrivChecked.tail, List.cons_append, List.nil_append,
-    Impl.Bignum.X86_64.seqs, Code.x86_64Depth, x86_64Depth_noSp c.nospP, c.depthP,
+    Impl.Bignum.X86_64.seqs, Code.x86_64Depth, x86_64Depth_noSp c.nospP,
     X86_64.Instr.frameBytes, Impl.Rsa.X86_64.PrivChecked.frameBytes,
     Impl.Rsa.X86_64.PrivChecked.cmpLoop, Impl.Rsa.X86_64.PrivChecked.releaseLoop, privStack]
   have h := c.pubOp.x86_64Depth_le
-  simp only [Nat.zero_max, Nat.max_zero, Nat.max_eq_left (show c.pubOp.code.x86_64Depth + 8 ≤ 8 * 1 + 8 from
-    Nat.add_le_add_right h 8)]
-  decide
+  have h' := c.depthP
+  simp only [Nat.zero_max, Nat.max_zero]
+  exact Nat.le_trans (Nat.add_le_add_right (Nat.max_le.mpr ⟨Nat.add_le_add_right (Nat.mul_le_mul_left 8 h') 8,
+    Nat.le_trans (Nat.add_le_add_right h 8) (by decide)⟩) _) (by decide)
 
 /-! ## The precondition -/
 

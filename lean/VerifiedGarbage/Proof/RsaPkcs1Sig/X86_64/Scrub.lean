@@ -30,9 +30,9 @@ namespace VG.Proof.RsaPkcs1Sig.X86_64.Scrub
 
 open VG.X86_64 VG.X86_64.Scrub VG.Impl.Scrub.X86_64 VG.Proof.Rsa.X86_64
 
-/-- The stack the implementations the signing function calls need: 8
-bytes for each. -/
-def signStack : String → Nat := fun s => if s = "crt" ∨ s = "pub" then 8 else 0
+/-- The stack the implementations the signing function calls need: 16
+bytes for the CRT operation, 8 for the public one. -/
+def signStack : String → Nat := fun s => if s = "crt" then 16 else if s = "pub" then 8 else 0
 
 /-- The signing function over stubs of the CRT and public operations. -/
 def signStub : Prog isa :=
@@ -41,7 +41,7 @@ def signStub : Prog isa :=
 /-- The level of the signing function's cleanup over `v`. -/
 def signLevel (v : CrtImpl) : VecLevel := v.level.join v.pubOp.level
 
-theorem sign_fill (v : CrtImpl) {k : Nat} (hc : calleeSide v.codeP k 8 = true)
+theorem sign_fill (v : CrtImpl) {k : Nat} (hc : calleeSide v.codeP k 16 = true)
     (hp : calleeSide v.pubOp.code k 8 = true) :
     Fill k signStack signStub
       (Impl.RsaPkcs1Sig.X86_64.Sign.codeP (Sgn.privNameP v) (Sgn.privCodeP v)) := by

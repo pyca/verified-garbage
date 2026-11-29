@@ -939,17 +939,24 @@ its postcondition), given what it reads (`rds`, `privRd` and more). -/
 theorem privWith_call {name : String} {code : Prog isa} {k : Contract isa}
     (hcorr : ∀ s, k.pre s → ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ k.post s s')
     (hk : ∀ a b, k.post a b → chkContract.post a b) (hsp : code.all (fun i => !isa.writesSp i) = true)
-    (hd : code.x86_64Depth = 3256) {s t : State} (hp : PreS s) (he : EnvC s t) {rds : List Region}
+    (hd : code.x86_64Depth ≤ 3256) {s t : State} (hp : PreS s) (he : EnvC s t) {rds : List Region}
     (hw : ∀ i < 14, word t.mem (fb s) (8 * i) = callArg s i)
     (hdi : t.gpr .rdi = s.gpr .rdi) (hdx : t.gpr .rdx = s.gpr .rdx)
     (hcx : t.gpr .rcx = s.gpr .rcx) (h8 : t.gpr .r8 = s.gpr .r8) (h9 : t.gpr .r9 = s.gpr .r9)
     (hpre : k.pre (t.callEntry.withRegions rds (privWr s)))
     (hc : Covers (rds ++ privWr s) (t.rd ++ t.wr)) (hcw : Covers (privWr s) t.wr) :
     WP isa (.call name code) t (PrivPost s t) := by
-  refine WP.call_sp_mx (k := k) hcorr (SpSafe.of_all hsp) (by rw [hd]; decide) hpre hc hcw ?_
+  refine WP.call_sp_mx (k := k) hcorr (SpSafe.of_all hsp)
+    (Nat.lt_of_le_of_lt (Nat.add_le_add_right hd 16) (by decide)) hpre hc hcw ?_
   intro s' hrd hwr hcs hf _ ⟨s₂, hm₂, hg₂, hpost⟩ hmx
   replace hpost := hk _ _ hpost
-  rw [hd, he.rsp] at hf
+  replace hf : Frame (privWr s ++ [below (t.gpr .rsp) (3256 + 8)]) t.mem s'.mem := hf.sub fun r hr => by
+    rcases List.mem_append.mp hr with hr | hr
+    · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
+    · rw [List.mem_singleton.mp hr]
+      exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
+        X86_64.below_sub (Nat.add_le_add_right hd 8) (by decide)⟩
+  rw [he.rsp] at hf
   have hE : ∀ i, i < 14 → stackArg (t.callEntry.withRegions rds (privWr s)) i = callArg s i :=
     fun i hi => (stackArg_entry he.rsp _ _ (by omega_using [hi])).trans (hw i hi)
   have hE2 : ∀ j, j < 12 → stackArg (t.callEntry.withRegions rds (privWr s)) (j + 2) = stackArg s (j + 3) :=

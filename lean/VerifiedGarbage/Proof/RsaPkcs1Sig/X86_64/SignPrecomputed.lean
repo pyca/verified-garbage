@@ -66,14 +66,16 @@ def privNameP (v : CrtImpl) : String := "vg_rsa_private_checked_precomputed" ++ 
 def privCodeP (v : CrtImpl) : Prog isa :=
   Impl.Rsa.X86_64.PrivChecked.codeP v.nameP v.codeP (pdName v) v.pubOp.code
 
-theorem privCodeP_depth (v : CrtImpl) : (privCodeP v).x86_64Depth = 3256 := by
+theorem privCodeP_depth (v : CrtImpl) : (privCodeP v).x86_64Depth ≤ 3256 := by
   simp only [privCodeP, Impl.Rsa.X86_64.PrivChecked.codeP, Impl.Rsa.X86_64.PrivChecked.bodyP,
     Impl.Rsa.X86_64.PrivChecked.checkP, Impl.Rsa.X86_64.PrivChecked.tail, List.cons_append, List.nil_append,
-    Impl.Bignum.X86_64.seqs, Code.x86_64Depth, x86_64Depth_noSp v.nospP, v.depthP, X86_64.Instr.frameBytes, Impl.Rsa.X86_64.PrivChecked.frameBytes,
+    Impl.Bignum.X86_64.seqs, Code.x86_64Depth, x86_64Depth_noSp v.nospP, X86_64.Instr.frameBytes, Impl.Rsa.X86_64.PrivChecked.frameBytes,
     Impl.Rsa.X86_64.PrivChecked.cmpLoop, Impl.Rsa.X86_64.PrivChecked.releaseLoop]
   have h := v.pubOp.x86_64Depth_le
-  simp only [Nat.zero_max, Nat.max_zero, Nat.max_eq_left (show v.pubOp.code.x86_64Depth + 8 ≤ 8 * 1 + 8 from
-    Nat.add_le_add_right h 8)]
+  have h' := v.depthP
+  simp only [Nat.zero_max, Nat.max_zero]
+  exact Nat.le_trans (Nat.add_le_add_right (Nat.max_le.mpr ⟨Nat.add_le_add_right (Nat.mul_le_mul_left 8 h') 8,
+    Nat.le_trans (Nat.add_le_add_right h 8) (by decide)⟩) _) (by decide)
 
 /-! ## The precondition -/
 
