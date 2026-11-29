@@ -479,7 +479,6 @@ theorem tR_sub : Region.Sub (tR w s₀) (frR s₀) :=
   Offset.sub_base _ (by have := w.hH.hD64; have : eFr = 368 := rfl; simp only [eT]; omega_arith)
 
 omit hp in
-omit hp in
 theorem w_t : (wR w s₀).Disjoint (tR w s₀) :=
   Offset.disjoint _ (.inl (by have := S_le w; simp only [eW, eT]; omega_arith))
     (by have := S_le w; simp only [eW]; omega_arith) (by have := w.hH.hD64; simp only [eT]; omega_arith)

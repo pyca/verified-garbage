@@ -182,7 +182,6 @@ theorem sub {d n e k : Nat} (h₁ : e ≤ d) (h₂ : d + n ≤ e + k) :
     Region.Sub ⟨L.B + BitVec.ofNat 64 d, n⟩ ⟨L.B + BitVec.ofNat 64 e, k⟩ := Offset.sub _ h₁ h₂
 
 omit h in
-omit h in
 /-- The calls' bytes, the frame, and the stack used. -/
 theorem calls_stk : Region.Sub L.CALLS L.STK := Region.sub_prefix (by have := S.N_eq; omega_arith)
 
