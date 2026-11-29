@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Camellia.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Camellia.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Camellia.X86_64.ModeCore
 import VerifiedGarbage.Proof.Modes.X86_64.Ctr
 public import VerifiedGarbage.Proof.Camellia.CtrScratch
@@ -215,14 +218,15 @@ theorem ctrFrameSat_pre : ∃ s, (Proof.Camellia.ctrContractSk X86_64.abi 3288).
 
 /-- CTR with its working space on the stack. -/
 theorem ctr_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 ctr)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 Shared.ctr)
       (Spec.Camellia.ctrContract X86_64.abi 3288) :=
   Proof.Camellia.ctr_of_sk <|
-  X86_64.Verified.stackScratchWiped (sig := Spec.Camellia.ctrSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Camellia.ctrSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.ctrPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.ctrPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) (by rw [← Proof.Camellia.ctrScratchContract_eq]; exact ctr_verified)
-    (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
+    (bytes := 3280) (old := ctr) (d := 0)
+    (by lit_decide) (by lit_decide) Shared.ctr_inlineAll (by rw [← Proof.Camellia.ctrScratchContract_eq]; exact ctr_verified)
+    (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (by decide) (Proof.Camellia.ctrPostOut_local _) ctrFrameSat_pre
 
 end VG.Proof.Camellia.X86_64

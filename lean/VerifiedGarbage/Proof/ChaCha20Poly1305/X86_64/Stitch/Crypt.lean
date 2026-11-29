@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Poly1305.X86_64.Avx2.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.KernelRfl
-public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 
 /-!
 # ChaCha20 and Poly1305 together (x86-64): `cryptS`
@@ -372,18 +372,21 @@ theorem bulk_covers' {s₀ : State} (hp : APre e s₀) : Covers (bulkWr (cx s₀
   · exact ⟨ctxR s₀, hp.ctx_wr, 736, by simp only [kA, bfA, Offset.add_add]; try rfl,
       by show 736 + 512 ≤ 1696; omega_arith⟩
 
-/-! ## `rest` called -/
+/-! ## The functions called -/
 
-theorem bulkC_ok (vl : Bool) : (bulkC vl).InlineOk = true := by cases vl <;> lit_decide
-theorem bulkPC_ok (vl : Bool) : (bulkPC vl).InlineOk = true := by cases vl <;> lit_decide
-theorem bulkC_inline (vl : Bool) : (bulkC vl).inline = bulk vl := by cases vl <;> kernel_rfl
-theorem bulkPC_inline (vl : Bool) : (bulkPC vl).inline = bulkP vl := by cases vl <;> kernel_rfl
+theorem bulkC_ok (vl : Bool) : (bulkC vl).InlineOkN 2 = true := by cases vl <;> lit_decide
+theorem bulkPC_ok (vl : Bool) : (bulkPC vl).InlineOkN 2 = true := by cases vl <;> lit_decide
+theorem tailPC_ok (vl : Bool) : (tailPC vl).InlineOkN 2 = true := by cases vl <;> lit_decide
+theorem bulkC_inline (vl : Bool) : (bulkC vl).inlineAll = bulk vl := by cases vl <;> kernel_rfl
+theorem bulkPC_inline (vl : Bool) : (bulkPC vl).inlineAll = bulkP vl := by cases vl <;> kernel_rfl
+theorem tailPC_inline (vl : Bool) : (tailPC vl).inlineAll = .seq (.block enter) (tailP vl) := by
+  cases vl <;> kernel_rfl
 
-/-- The regions of the chunks are apart from the return address of a call. -/
+/-- The regions of the chunks are apart from the return addresses of calls. -/
 theorem bulk_clear {e : Bool} {s₀ : State} (hp : APre e s₀) :
-    ∀ r ∈ bulkWr (cx s₀) (dp s₀) (L s₀), r.Disjoint (hole (s₀.gpr .rsp)) := by
-  obtain hh : Region.Sub (hole (s₀.gpr .rsp)) (stkR s₀) := below_sub (a := 8) (b := 24) (by decide) (by decide)
-  obtain hc : ∀ (a n : Nat), a + n ≤ 1696 → (sub s₀ a n).Disjoint (hole (s₀.gpr .rsp)) := fun _ _ h =>
+    ∀ r ∈ bulkWr (cx s₀) (dp s₀) (L s₀), r.Disjoint (holeN (s₀.gpr .rsp) 2) := by
+  obtain hh : Region.Sub (holeN (s₀.gpr .rsp) 2) (stkR s₀) := below_sub (a := 16) (b := 24) (by decide) (by decide)
+  obtain hc : ∀ (a n : Nat), a + n ≤ 1696 → (sub s₀ a n).Disjoint (holeN (s₀.gpr .rsp) 2) := fun _ _ h =>
     (hp.stk_c.sub_left hh).symm.sub_left (sub_ctx s₀ h)
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -396,18 +399,18 @@ theorem bulk_clear {e : Bool} {s₀ : State} (hp : APre e s₀) :
     exact hc 736 512 (by decide)
 
 /-- Code that calls runs as its inlined form does, whose run on the regions
-`W` is known, but for the return address. -/
-theorem wp_called {c c' : Prog isa} (hc : c.InlineOk = true) (he : c.inline = c') {s : State} {W : List Region}
-    (hw : Covers W s.wr) (hd : ∀ r ∈ W, r.Disjoint (hole (s.gpr .rsp))) {F Q : State → Prop}
+`W` is known, but for the return addresses. -/
+theorem wp_called {c c' : Prog isa} (hc : c.InlineOkN 2 = true) (he : c.inlineAll = c') {s : State} {W : List Region}
+    (hw : Covers W s.wr) (hd : ∀ r ∈ W, r.Disjoint (holeN (s.gpr .rsp) 2)) {F Q : State → Prop}
     (hn : WP isa c' (s.withRegions [] W) F) (h : WP isa c' s Q) :
     WP isa c s fun s' => ∃ b, Q b ∧ s'.gpr = b.gpr ∧ s'.rd = b.rd ∧ s'.wr = b.wr ∧
-      Frame [hole (s.gpr .rsp)] b.mem s'.mem := by
+      Frame [holeN (s.gpr .rsp) 2] b.mem s'.mem := by
   subst he
   obtain ⟨t, b, e, hq⟩ := h
   obtain ⟨t', n, en, -⟩ := hn
   obtain ⟨x, -⟩ := regionModel.inline (s := s) (r := []) (w := W) en (Covers.right hw) hw
   obtain ⟨-, rfl⟩ := Exec.det e x
-  obtain ⟨hv, u, ta, ea, hr, -⟩ := Exec.of_inline hc en (by
+  obtain ⟨hv, u, ta, ea, hr, -⟩ := Exec.of_inlineAll hc (by decide) en (by
     rw [State.withRegions_gpr]
     intro r hr
     rw [State.withRegions_rd, State.withRegions_wr, List.nil_append] at hr
@@ -416,17 +419,17 @@ theorem wp_called {c c' : Prog isa} (hc : c.InlineOk = true) (he : c.inline = c'
   exact ⟨ta, _, y, _, hq, rfl, rfl, rfl, fun x hx => State.patch_mem (u := u) (hx _ (List.mem_singleton_self _))⟩
 
 /-- A byte of the context or of the data is apart from the stack of a call. -/
-theorem hole_stk {s₀ : State} {m m' : Mem} (f : Frame [hole (s₀.gpr .rsp)] m m') : Frame [stkR s₀] m m' :=
+theorem hole_stk {s₀ : State} {m m' : Mem} (f : Frame [holeN (s₀.gpr .rsp) 2] m m') : Frame [stkR s₀] m m' :=
   f.sub fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
-    exact ⟨_, List.mem_singleton_self _, below_sub (a := 8) (b := 24) (by decide) (by decide)⟩
+    exact ⟨_, List.mem_singleton_self _, below_sub (a := 16) (b := 24) (by decide) (by decide)⟩
 
 theorem stk_mem {a b c s : Region} : ∀ r ∈ [s], r ∈ [a, b, c, s] := fun r hr => by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; exact .inr (.inr (.inr hr))
 
 theorem Mid.called {e : Bool} {fold : Nat} {s₀ : State} (hp : APre e s₀) {s : State} {key msg : List Byte} {E a : Nat}
     {b s' : State} (h : Mid fold s₀ s key msg E a b) (g : s'.gpr = b.gpr) (rd : s'.rd = b.rd) (wr : s'.wr = b.wr)
-    (f : Frame [hole (s₀.gpr .rsp)] b.mem s'.mem) : Mid fold s₀ s key msg E a s' := by
+    (f : Frame [holeN (s₀.gpr .rsp) 2] b.mem s'.mem) : Mid fold s₀ s key msg E a s' := by
   have hL9 : L s₀ < 2 ^ 64 := (s₀.gpr .r9).isLt
   have f' := hole_stk f
   have hd := hp.stk_d
@@ -453,7 +456,7 @@ theorem Mid.called {e : Bool} {fold : Nat} {s₀ : State} (hp : APre e s₀) {s 
 
 theorem DoneT.called {e : Bool} {fold : Nat} {s₀ : State} (hp : APre e s₀) {s : State} {key msg : List Byte}
     {b s' : State} (h : DoneT fold s₀ s key msg b) (g : s'.gpr = b.gpr) (rd : s'.rd = b.rd) (wr : s'.wr = b.wr)
-    (f : Frame [hole (s₀.gpr .rsp)] b.mem s'.mem) : DoneT fold s₀ s key msg s' := by
+    (f : Frame [holeN (s₀.gpr .rsp) 2] b.mem s'.mem) : DoneT fold s₀ s key msg s' := by
   have hL9 : L s₀ < 2 ^ 64 := (s₀.gpr .r9).isLt
   have f' := hole_stk f
   have hd := hp.stk_d
@@ -471,7 +474,7 @@ theorem DoneT.called {e : Bool} {fold : Nat} {s₀ : State} (hp : APre e s₀) {
     simp only [List.mem_singleton] at hr; subst hr
     exact (hc.sub_right (sub_ctx s₀ (k := 448) (n := 128) (by lit_omega))).symm) hR
 
-/-- `bulk_mid`, with `rest` called. -/
+/-- `bulk_mid`, with its functions called. -/
 theorem bulkC_mid (vl : Bool) {fold : Nat} {s₀ : State} (hp : APre e s₀) {s s₂ : State} (hwr : s.wr = s₀.wr)
     (hsp : s.gpr .rsp = s₀.gpr .rsp) (ha : Args s₀ s s₂)
     (hf : fold < L s₀) (hnp : ¬ PreLen fold (L s₀)) (hge : 512 ≤ L s₀)
@@ -637,15 +640,18 @@ theorem preS_mid (v : Proof.ChaCha20.X86_64.XorImpl) (hf448 : v.callee.fold = 44
     refine ⟨rfl, r14₂, by rw [State.withRegions_gpr, g₂ _ (by decide), a₁.rdx],
       by rw [State.withRegions_gpr, g₂ _ (by decide), a₁.rcx, off_eq], ?_⟩
     rw [State.withRegions_mem, m₂, show psA (cx s₀) = off (cx s₀) 448 by rw [off_eq]]; exact rep₁
+  have sp₂ : s₂.gpr .rsp = s₀.gpr .rsp := (cs₂ _ calleeSaved_rsp).trans h.rsp
   refine WP.ite (decide (L s₀ - 448 < 513)) (by simp [eval, c₂]) (fun hc => ?_) (fun hc => ?_)
   · simp only [decide_eq_true_eq] at hc
     obtain ⟨w₁, r₁, d₁, c₁, R₁⟩ := bp rfl
-    exact fin (by generalize v.callee.vl = vl; cases vl <;> decide +kernel)
-      (tailPS_ok _ hl (by omega_arith) (by omega_arith) w₁ r₁ d₁ c₁ R₁)
+    have hb := tailPS_ok v.callee.vl hl (by omega_arith) (by omega_arith) w₁ r₁ d₁ c₁ R₁
+    refine WP.mono (wp_called (tailPC_ok v.callee.vl) (tailPC_inline _) hw (by rw [sp₂]; exact bulk_clear hp) hb
+      (fin (by generalize v.callee.vl = vl; cases vl <;> decide +kernel) hb)) fun s' ⟨b, hb, g, rd, wr, f⟩ => ?_
+    rw [sp₂] at f
+    exact hb.called hp g rd wr f
   · simp only [decide_eq_false_iff_not] at hc
     obtain ⟨w₁, r₁, d₁, c₁, R₁⟩ := bp rfl
     have hb := bulkP_ok v.callee.vl hl (by omega_using [hc]) (by omega) w₁ r₁ d₁ c₁ R₁
-    have sp₂ : s₂.gpr .rsp = s₀.gpr .rsp := (cs₂ _ calleeSaved_rsp).trans h.rsp
     refine WP.mono (wp_called (bulkPC_ok v.callee.vl) (bulkPC_inline _) hw (by rw [sp₂]; exact bulk_clear hp) hb
       (fin (by generalize v.callee.vl = vl; cases vl <;> decide +kernel) hb)) fun s' ⟨b, hb, g, rd, wr, f⟩ => ?_
     rw [sp₂] at f

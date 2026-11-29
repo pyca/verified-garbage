@@ -2,6 +2,9 @@ module
 
 import VerifiedGarbage.Proof.Seed.X86_64.ModeCore
 import VerifiedGarbage.Proof.Modes.X86_64.FbFinal
+public import VerifiedGarbage.Proof.Seed.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Seed.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Seed.X86_64.FbVerified
 import VerifiedGarbage.Proof.Seed.X86_64.FbFinalLit
 import VerifiedGarbage.Proof.Seed.X86_64.ModesLit
@@ -173,22 +176,24 @@ theorem cfbDecryptFinal_verified :
 
 /-- The final CFB128 encryption with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 cfbEncryptFinal)
-      (Spec.Seed.cfbEncryptFinalContract X86_64.abi 1552) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Seed.cfbFinalSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 (Shared.cfbEncryptFinal Impl.Seed.X86_64.Shared.roundCall))
+      (Spec.Seed.cfbEncryptFinalContract X86_64.abi 1560) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Seed.cfbFinalSig) (nm := "scratch") (e := .u64)
     (n := 192) (post := Proof.Modes.encFinalPost ciphAt 16 X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 1544) cfbEncryptFinal_verified (by decide) (by decide) (by decide)
+    (bytes := 1544) (old := Shared.cfbEncryptFinal id) (d := 1)
+    (by lit_decide) (by lit_decide) Shared.cfbEncryptFinal_inlineAll (Verified.of_merge Shared.cfbEncryptFinal_merge cfbEncryptFinal_verified) (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Modes.encFinalPost_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 /-- The final CFB128 decryption with its working space on the stack. -/
 theorem cfbDecryptFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 cfbDecryptFinal)
-      (Spec.Seed.cfbDecryptFinalContract X86_64.abi 1552) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Seed.cfbFinalSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 (Shared.cfbDecryptFinal Impl.Seed.X86_64.Shared.roundCall))
+      (Spec.Seed.cfbDecryptFinalContract X86_64.abi 1560) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Seed.cfbFinalSig) (nm := "scratch") (e := .u64)
     (n := 192) (post := Proof.Modes.decFinalPost ciphAt 16 X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 1544) cfbDecryptFinal_verified (by decide) (by decide) (by decide)
+    (bytes := 1544) (old := Shared.cfbDecryptFinal id) (d := 1)
+    (by lit_decide) (by lit_decide) Shared.cfbDecryptFinal_inlineAll (Verified.of_merge Shared.cfbDecryptFinal_merge cfbDecryptFinal_verified) (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Modes.decFinalPost_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
@@ -225,11 +230,12 @@ theorem ofbFinal_verified :
 
 /-- The final OFB function with its working space on the stack. -/
 theorem ofbFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 ofbFinal)
-      (Spec.Seed.ofbFinalContract X86_64.abi 1552) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Seed.ofbFinalSig) (nm := "scratch") (e := .u64)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 (Shared.ofbFinal Impl.Seed.X86_64.Shared.roundCall))
+      (Spec.Seed.ofbFinalContract X86_64.abi 1560) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Seed.ofbFinalSig) (nm := "scratch") (e := .u64)
     (n := 192) (post := Proof.Modes.ofbFinalPost ciphAt 16 X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 1544) ofbFinal_verified (by decide) (by decide) (by decide)
+    (bytes := 1544) (old := Shared.ofbFinal id) (d := 1)
+    (by lit_decide) (by lit_decide) Shared.ofbFinal_inlineAll (Verified.of_merge Shared.ofbFinal_merge ofbFinal_verified) (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Modes.ofbFinalPost_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))

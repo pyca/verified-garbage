@@ -460,6 +460,14 @@ theorem frame_bytes {s : State} {d n : Nat} (hp : PreS s) (h : d + n ≤ frameBy
   rw [show off (fb s) d + BitVec.ofNat 64 i = off (fb s) (d + i) from off_off _ _ _]
   exact Offset.contains_base _ (by omega_arith) (by unfold frameBytes at *; omega_arith)
 
+theorem frame_words {s : State} {d n : Nat} (hp : PreS s) (h : d + n ≤ frameBytes) :
+    ∀ i, i + 8 ≤ n → InRegions (⟨fb s, frameBytes⟩ :: s.wr) (off (fb s) d + BitVec.ofNat 64 i) 8 := by
+  have := fb_toNat hp
+  intro i hi
+  refine ⟨_, List.mem_cons_self .., ?_⟩
+  rw [show off (fb s) d + BitVec.ofNat 64 i = off (fb s) (d + i) from off_off _ _ _]
+  exact Offset.contains_base _ (by omega_arith) (by unfold frameBytes at *; omega_arith)
+
 /-! ## The head -/
 
 /-- The frame's push, the slots and the arguments of `encode`. -/
@@ -530,6 +538,7 @@ theorem encPre {s t : State} (hp : PreS s) (he : Env s t) (h8 : t.gpr .r8 = off 
     hk := by rw [hcx]
     kle := hk2
     buf := fun i hi => by rw [h8, he.wr]; exact frame_bytes hp (by unfold oEM frameBytes; omega_arith) i hi
+    buf8 := fun i hi => by rw [h8, he.wr]; exact frame_words hp (by unfold oEM frameBytes; omega_arith) i hi
     rd := fun j hj => by
       rw [hsi, he.rd, he.wr]
       rw [h9] at hj
