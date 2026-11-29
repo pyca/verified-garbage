@@ -41,7 +41,7 @@ of the lengths, so only the pointers and the lengths can affect timing.
 namespace VG.Impl.ChaCha20.X86_64.Avx512
 
 open VG.X86_64
-open VG.Impl.ChaCha20.X86_64 (at_)
+open VG.Impl.ChaCha20.X86_64 (at_ tenTimes)
 
 /-- XOR the 64 bytes of keystream in `x` into the block of the input at
 offset `off` (through `t`), written to the data at `rsi + off`: the input
@@ -110,7 +110,7 @@ def subSat (n : Nat) : List Instr :=
 def nextSel : List Instr := [.alu .add .r8 (.imm 1024)] ++ subSat 1024 ++ next
 
 /-- Sixteen blocks. -/
-def bodySel : Prog isa := .seq (.block setup) (.seq (rounds 10) (.seq (pieces finishSel) (.block nextSel)))
+def bodySel : Prog isa := .seq (.block setup) (.seq (tenTimes (.block doubleRound)) (.seq (pieces finishSel) (.block nextSel)))
 
 /-! ## The last pass, of 513 to 1023 bytes -/
 
@@ -155,7 +155,7 @@ def condsSel : Nat → Prog isa
 
 /-- As `last16`, each block by `selXor`. -/
 def last16Sel : Prog isa :=
-  .seq (.block (.mov .r9 (.reg .rcx) :: setupB .r9)) (.seq (rounds 10) (.seq (pieces finishPSel)
+  .seq (.block (.mov .r9 (.reg .rcx) :: setupB .r9)) (.seq (tenTimes (.block doubleRound)) (.seq (pieces finishPSel)
     (.seq (.block adv512Sel) (.seq (condsSel 8) (.seq (.block adv) (.seq (XorBuf.xorBuf .rsi .r9)
       (.block [.vop .vzeroupper, .mov .rsi (.reg .r9)])))))))
 

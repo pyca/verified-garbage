@@ -484,7 +484,7 @@ with `buf` for `Avx2Tail`'s code at `ctx + 672` (its constants past the
 keystream); then `rsi` at `buf`, as the call of `vg_chacha20_xor` leaves it. -/
 def twoKsB (vl : Bool) : Prog isa :=
   .seq (.block (ptr .rcx .r15 672 ++ twoConsts ++ ([.mov .r9 (.reg .rcx)] : List Instr)))
-  (.seq (.seq (.block ChaCha20.X86_64.Avx2Tail.setup1) (.seq (ChaCha20.X86_64.Avx2Tail.roundsS vl 1 10)
+  (.seq (.seq (.block ChaCha20.X86_64.Avx2Tail.setup1) (.seq (ChaCha20.X86_64.Avx2Tail.roundsS vl 1)
       (.block (ChaCha20.X86_64.Avx2Tail.addIn1 ++ ChaCha20.X86_64.Avx2Tail.storeSet .xmm0 .xmm1 .xmm2 .xmm3 0))))
     (.block (([.vop .vzeroupper] : List Instr) ++ ptr .rsi .r15 128)))
 
@@ -499,7 +499,7 @@ def twoKs (vl : Bool) : Prog isa :=
 of the last 65 to 192 bytes into `ctx[672, 928)`. -/
 def fourKs (vl : Bool) : Prog isa :=
   .seq (.block (ptr .rcx .r15 672 ++ fourConsts ++ ([.mov .r9 (.reg .rcx)] : List Instr)))
-  (.seq (.seq (.block ChaCha20.X86_64.Avx2Tail.setup) (.seq (ChaCha20.X86_64.Avx2Tail.roundsS vl 2 10)
+  (.seq (.seq (.block ChaCha20.X86_64.Avx2Tail.setup) (.seq (ChaCha20.X86_64.Avx2Tail.roundsS vl 2)
       (.block (ChaCha20.X86_64.Avx2Tail.addIn ++ ChaCha20.X86_64.Avx2Tail.storeSet .xmm0 .xmm1 .xmm2 .xmm3 0 ++
         ChaCha20.X86_64.Avx2Tail.storeSet .xmm4 .xmm5 .xmm6 .xmm7 128))))
     (.block (([.vop .vzeroupper] : List Instr) ++ ptr .rsi .r15 128)))
