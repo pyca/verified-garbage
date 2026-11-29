@@ -64,12 +64,12 @@ theorem returned_next {q : Bool} {c : Checks} (d : CandidatePublic) (s : State)
   rw [← hcount]
   exact ht
 
-theorem phaseTest_ct (M : Mont) (R : Preparation M) (K : Kernel) {Φ : CandidatePublic → State → Prop}
+theorem phaseTest_ct (U : Muls) (R : Preparation) (K : Kernel) {Φ : CandidatePublic → State → Prop}
     {prep next : Prog isa} (q : Bool) (c : Checks) (I : CandidateP → Prop)
     (hodd : ∀ d s, OuterValue q d s → I d.p → d.p.phaseValue q % 2 = 1)
     (hprep : RelCT isa (Two Φ) prep (Two fun d s => OuterValue q d s ∧ I d.p))
     (hnext : RelCT isa (Two fun d s => OuterState d s ∧ I d.p) next fun _ _ => True) :
-    RelCT isa (Two Φ) (phaseTest M.mm R.code K.run prep q c next) fun _ _ => True := by
+    RelCT isa (Two Φ) (phaseTest U.mm R.code K.run prep q c next) fun _ _ => True := by
   unfold phaseTest
   simp only [VG.Impl.Bignum.X86_64.seqs]
   refine RelCT.seq hprep ?_
@@ -80,8 +80,8 @@ theorem phaseTest_ct (M : Mont) (R : Preparation M) (K : Kernel) {Φ : Candidate
     (two_map (fun d : CandidatePublic => d) (fun _ _ h => h.1) (loadOutput_ct q c))
     (fun d s h => WP.mono (load_phase q c d s h.1) fun _ ht => ⟨ht, h.2⟩)) ?_
   refine RelCT.seq (R := Two fun d s => PhaseDone q c d s ∧ I d.p) (two_post
-    (two_map (fun d : CandidatePublic => d) (fun _ _ h => ⟨h.1, h.2.1⟩) (modulusPolicy_ct M R K q c))
-    (fun d s h => WP.mono (modulusPolicy_done M R K q c d s ⟨h.1, h.2.1⟩) fun _ ht => ⟨ht, h.2.2⟩)) ?_
+    (two_map (fun d : CandidatePublic => d) (fun _ _ h => ⟨h.1, h.2.1⟩) (modulusPolicy_ct U R K q c))
+    (fun d s h => WP.mono (modulusPolicy_done U R K q c d s ⟨h.1, h.2.1⟩) fun _ ht => ⟨ht, h.2.2⟩)) ?_
   refine RelCT.seq (R := Two fun d s => PhaseReturned q c d s ∧ I d.p) (two_post
     (two_map (fun d : CandidatePublic => (⟨d.p.B, d.wr⟩ : LinkPublic)) (fun _ _ h => h.1.link) leaveStatus_ct)
     (fun d s h => WP.mono (phaseReturned q c d s h.1) fun _ ht => ⟨ht, h.2⟩)) ?_
@@ -89,10 +89,10 @@ theorem phaseTest_ct (M : Mont) (R : Preparation M) (K : Kernel) {Φ : Candidate
     (two_taint [] (pins_nil _) (by taint_decide))
   exact two_map (fun d : CandidatePublic => d.after q c) (fun d s h => ⟨returned_next d s ⟨h.1.1, h.2⟩, h.1.2⟩) hnext
 
-theorem testP_ct (M : Mont) (R : Preparation M) (K : Kernel) :
-    RelCT isa (Two OuterState) (testP M.mm R.code K.run) fun _ _ => True := by
+theorem testP_ct (U : Muls) (R : Preparation) (K : Kernel) :
+    RelCT isa (Two OuterState) (testP U.mm R.code K.run) fun _ _ => True := by
   unfold testP
-  refine (phaseTest_ct M R K false .rest (fun _ => True)
+  refine (phaseTest_ct U R K false .rest (fun _ => True)
     (fun d _ h _ => (VG.Proof.Ffdh.ParameterCandidate.candidate_shape (bits := d.p.bits)
       (by omega_using [h.1.1.1.base.bits1]) _).1) ?_ ?_)
   · exact two_post (two_map CandidatePublic.outer (fun _ _ h => h.header) shapeOriginal_ct)

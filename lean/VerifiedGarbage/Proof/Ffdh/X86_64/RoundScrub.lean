@@ -85,8 +85,8 @@ theorem key_spSafe (v : RoundImpl) :
       (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe (Cached.SearchProof.keyCode_sp v)
 
-/-- The stack the round (called) and the multiplication (inline) need. -/
-def searchStack : String → Nat := fun s => if s = "r" then 128 else if s = "prep" then 8 else 0
+/-- The stack the round and the multiplication (both called) need. -/
+def searchStack : String → Nat := fun s => if s = "r" then 128 else if s = "prep" then 16 else 8
 
 theorem search_stub :
     stubSideG (Impl.Ffdh.X86_64.Generation.Search.code (Impl.Ffdh.X86_64.ParameterCandidate.code stubMM
@@ -96,7 +96,7 @@ theorem search_stub :
 /-- `Proof.Ffdh.sievedParameterSearchAskedApi`'s function as emitted over `v`
 meets its contract in constant time and returns without secret residue. -/
 theorem search_asked (v : RoundImpl) :
-    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.sievedParameterSearch v.level v.mont.mm ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) v.name v.code)
+    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.sievedParameterSearch v.level v.mm ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) v.name v.code)
       (Proof.Ffdh.sievedParameterSearchAskedApi.contract X86_64.abi 160) 32 :=
   verifiedScrubbedAllFillG (api := Proof.Ffdh.sievedParameterSearchAskedApi)
     { code := Generation.searchCode v
@@ -104,24 +104,24 @@ theorem search_asked (v : RoundImpl) :
       spSafe := Generation.searchCode_sp v } _
     (Proof.Ffdh.X86_64.Scrub.sievedParameterSearchOut _)
     (by
-      have hm := v.montSide
+      have hm := v.mmSide
       have hr := calleeSide_call v.side
       unfold Generation.searchCode ParameterCandidate.candidateCode
       fill_gen)
     (Nat.zero_le _) (Nat.le_refl _) (ha := search_stub)
 
 theorem search_scrubbed (v : RoundImpl) :
-    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.sievedParameterSearch v.level v.mont.mm ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) v.name v.code)
+    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.sievedParameterSearch v.level v.mm ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) v.name v.code)
       (Spec.Ffdh.sievedParameterSearchContract X86_64.abi 160) 32 :=
   Proof.Ffdh.sievedParameterSearch_imp (search_asked v) id
 
 theorem search_public (v : RoundImpl) :
-    Spec.Ffdh.sievedParameterSearchOut.Of X86_64.abi (Impl.Ffdh.X86_64.Fn.sievedParameterSearch v.level v.mont.mm ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) v.name v.code)
+    Spec.Ffdh.sievedParameterSearchOut.Of X86_64.abi (Impl.Ffdh.X86_64.Fn.sievedParameterSearch v.level v.mm ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) v.name v.code)
       (Spec.Ffdh.sievedParameterSearchContract X86_64.abi 160) :=
   Proof.Ffdh.sievedParameterSearch_public (search_asked v)
 
 theorem search_spSafe (v : RoundImpl) :
-    (Impl.Ffdh.X86_64.Fn.sievedParameterSearch v.level v.mont.mm ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) v.name v.code).all
+    (Impl.Ffdh.X86_64.Fn.sievedParameterSearch v.level v.mm ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) v.name v.code).all
       (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe (Generation.searchCode_sp v)
 

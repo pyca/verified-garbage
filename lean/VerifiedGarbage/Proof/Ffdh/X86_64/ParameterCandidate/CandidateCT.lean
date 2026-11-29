@@ -142,8 +142,8 @@ open VG VG.X86_64 VG.Proof.Bignum.X86_64
 open VG.Impl.Ffdh.X86_64.ParameterCandidate
 open VG.Proof.MlKem.X86_64 VG.Proof.MillerRabin.X86_64
 
-theorem candidateFilter_ct (M : Mont) (R : Preparation M) (K : Kernel) :
-    RelCT isa (Two (OuterValue false)) (candidateFilter M.mm R.code K.run) fun _ _ => True := by
+theorem candidateFilter_ct (U : Muls) (R : Preparation) (K : Kernel) :
+    RelCT isa (Two (OuterValue false)) (candidateFilter U.mm R.code K.run) fun _ _ => True := by
   unfold candidateFilter
   simp only [VG.Impl.Bignum.X86_64.seqs]
   refine RelCT.seq (two_post
@@ -158,7 +158,7 @@ theorem candidateFilter_ct (M : Mont) (R : Preparation M) (K : Kernel) :
     refine two_ite (fun _ _ _ h₁ h₂ => by simp [eval, h₁.2, h₂.2]) ?_ ?_
     · exact RelCT.seq (two_post
         (two_map (fun d : CandidatePublic => (⟨d.p.B, d.wr⟩ : LinkPublic)) (fun _ _ h => h.1.1.1.link) leave_ct)
-        (fun d s h => leave_initial d s h.1.1)) (sieveQ_ct M R K)
+        (fun d s h => leave_initial d s h.1.1)) (sieveQ_ct U R K)
     · exact two_map (fun d : CandidatePublic => (⟨d.p.B, d.wr⟩ : LinkPublic)) (fun _ _ h => h.1.1.1.link) innerReject_ct
   · exact two_map (fun d : CandidatePublic => (⟨d.p.B, d.wr⟩ : LinkPublic)) (fun _ _ h => h.1.1.1.link) innerReject_ct
 
@@ -197,8 +197,8 @@ private theorem shape_initial (d : CandidatePublic) (s : State) (h : OuterState 
     WP isa shapeOriginal s (fun t => OuterValue false d t ∧ d.used = 0) :=
   WP.mono (shape_outer d s h.1) fun _ ht => ⟨ht, h.2⟩
 
-theorem testCandidate_ct (M : Mont) (R : Preparation M) (K : Kernel) :
-    RelCT isa (Two fun d s => OuterState d s ∧ d.used = 0) (testCandidate M.mm R.code K.run) fun _ _ => True := by
+theorem testCandidate_ct (U : Muls) (R : Preparation) (K : Kernel) :
+    RelCT isa (Two fun d s => OuterState d s ∧ d.used = 0) (testCandidate U.mm R.code K.run) fun _ _ => True := by
   unfold testCandidate
   simp only [VG.Impl.Bignum.X86_64.seqs]
   refine RelCT.seq (two_post
@@ -209,7 +209,7 @@ theorem testCandidate_ct (M : Mont) (R : Preparation M) (K : Kernel) :
   refine two_map CandidatePublic.afterCandidate (fun _ _ h => h) ?_
   refine RelCT.seq (two_post outerScreen_ct screen_value) ?_
   refine two_ite (fun _ _ _ h₁ h₂ => by simp [eval, h₁.2, h₂.2]) ?_ ?_
-  · exact two_map id (fun _ _ h => h.1.1) (candidateFilter_ct M R K)
+  · exact two_map id (fun _ _ h => h.1.1) (candidateFilter_ct U R K)
   · exact two_map CandidatePublic.outer (fun _ _ h => h.1.1.1.header) screenReject_ct
 
 end VG.Proof.Ffdh.X86_64.ParameterCandidate

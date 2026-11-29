@@ -358,17 +358,17 @@ private theorem live_before {d : RunPublic} {s : State} (h : LiveRun d s) :
   change slot d.p.w 28 ≤ d.p.Z - 256
   omega_using [d.p.room]
 
-private theorem live_round (M : Mont) (K : Kernel) (d : RunPublic) (s : State) (h : LiveRun d s) :
-    WP isa (witnessRound M.mm K.run) s (FlagBefore d) := by
+private theorem live_round (U : Muls) (K : Kernel) (d : RunPublic) (s : State) (h : LiveRun d s) :
+    WP isa (witnessRound U.mm K.run) s (FlagBefore d) := by
   obtain ⟨rp, used, bs, ht, hroom, hsp, hw, hk, hi, hc, hi32, hc32⟩ := h.1.1
-  refine WP.mono (witnessRound_state_ok M K ht hroom (live_witness h))
+  refine WP.mono (witnessRound_state_ok U K ht hroom (live_witness h))
     fun t ⟨ht', hflag, hwords, _, k⟩ => ?_
   have hst : t.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
   exact ⟨⟨rp, used, bs, ht', hroom.congr hst, hst.trans hsp, k.2.2.trans hw, hk,
     (hwords _ (by decide)).trans hi, (hwords _ (by decide)).trans hc, hi32, hc32⟩, hflag⟩
 
-theorem roundRun_ct (M : Mont) (K : Kernel) :
-    RelCT isa (Two RunBefore) (roundRun M.mm K.run)
+theorem roundRun_ct (U : Muls) (K : Kernel) :
+    RelCT isa (Two RunBefore) (roundRun U.mm K.run)
       (Two fun (d : RunPublic) s => LinkHeader ⟨d.p.O, d.wr⟩ s) := by
   unfold roundRun
   refine RelCT.seq (two_post
@@ -377,11 +377,11 @@ theorem roundRun_ct (M : Mont) (K : Kernel) :
   refine two_ite (fun _ _ _ h₁ h₂ => by simp [eval, h₁.2, h₂.2])
     (two_piece [] (VG.Proof.RsaKeyGen.X86_64.pins_nil _) (by taint_decide)
       (fun _ _ h => WP.block_nil h.1.1.1.link)) ?_
-  have hc : RelCT isa (Two LiveRun) (.seq (witnessRound M.mm K.run) roundResult)
+  have hc : RelCT isa (Two LiveRun) (.seq (witnessRound U.mm K.run) roundResult)
       (Two fun (d : RunPublic) s => LinkHeader ⟨d.p.O, d.wr⟩ s) :=
     RelCT.seq (two_post
       (two_map (fun d : RunPublic => (⟨⟨d.p.I, d.p.IZ, d.p.w⟩, d.p.N, d.sample.getD 0, d.sp⟩ : RoundPublic))
-        (fun _ _ h => live_before h) (witnessRound_ct M K)) (live_round M K)) (two_post roundResult_ct roundResult_link)
+        (fun _ _ h => live_before h) (witnessRound_ct U K)) (live_round U K)) (two_post roundResult_ct roundResult_link)
   refine hc.mono ?_ (fun _ _ h => h)
   rintro s₁ s₂ ⟨d, h₁, h₂⟩
   have hs : d.sample.isSome = true := by
@@ -791,13 +791,13 @@ private theorem witness_run (d : PolicyPublic) (s : State) (h : PolicyBefore d s
     simp only [he] at hresult
     simpa only [SampleAt, PolicyPublic.run, he, Option.map_some] using And.intro hresult.1 hresult.2.2
 
-theorem roundBody_ct (M : Mont) (K : Kernel) :
-    RelCT isa (Two PolicyBefore) (roundBody M.mm K.run) fun _ _ => True := by
+theorem roundBody_ct (U : Muls) (K : Kernel) :
+    RelCT isa (Two PolicyBefore) (roundBody U.mm K.run) fun _ _ => True := by
   unfold roundBody
   simp only [VG.Impl.Bignum.X86_64.seqs]
   refine RelCT.seq (two_post
     (two_map PolicyPublic.toDrawPublic (fun _ _ h => h.1) drawWitness_ct) witness_run) ?_
-  refine RelCT.seq (two_map PolicyPublic.run (fun _ _ h => h) (roundRun_ct M K)) ?_
+  refine RelCT.seq (two_map PolicyPublic.run (fun _ _ h => h) (roundRun_ct U K)) ?_
   exact two_map (fun d : RunPublic => (⟨d.p.O, d.wr⟩ : LinkPublic)) (fun _ _ h => h) statusMore_ct
 
 end VG.Proof.Ffdh.X86_64.ParameterCandidate

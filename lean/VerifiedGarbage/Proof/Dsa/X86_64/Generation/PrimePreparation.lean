@@ -5,6 +5,8 @@ public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.PrimeFrame
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Backend
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SourceFrame
 import VerifiedGarbage.Proof.Bignum.X86_64.PcCT
+import VerifiedGarbage.Proof.Bignum.X86_64.Template
+public import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.WitnessMont
 import VerifiedGarbage.Proof.Framework.X86_64.CallBody
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
@@ -57,19 +59,14 @@ theorem PrimeParams.callEntry_root (P : PrimeParams) {s : State} (hsp : s.gpr .r
     intro r hr; simp only [List.mem_singleton] at hr; subst r
     exact P.stackSeparate x (by change ofs P.B x + 1 ≤ P.Z; omega_using [hx]))
 
-private theorem root_word {B : Addr} {Z d : Nat} {m m' : Mem}
-    (hZ : Z ≤ 2 ^ 64) (he : ∀ x, ofs B x < Z → m' x = m x) (hd : d + 8 ≤ Z) :
-    word m' B d = word m B d := by
-  apply Mem.readW_congr
-  intro i hi
-  apply he
-  rw [ofs_off B (d := d) (i := i) (by omega_using [hd, hZ, hi])]
-  omega_using [hd, hi]
-
 private theorem root_wv {B : Addr} {Z d w : Nat} {m m' : Mem}
     (hZ : Z ≤ 2 ^ 64) (he : ∀ x, ofs B x < Z → m' x = m x) (hd : d + 8 * w ≤ Z) :
     wv m' B d w = wv m B d w :=
-  wv_congr fun i hi => root_word hZ he (by omega_using [hd, hi])
+  wv_congr fun i hi => call_root_word hZ he (by omega_using [hd, hi])
+
+/-- The workspace is clear of a nested call's return address. -/
+theorem PrimeParams.callee_hole (P : PrimeParams) : Region.Disjoint ⟨P.B, P.Z⟩ (hole (P.sp - 8)) :=
+  fun x hx hc => P.stackSeparate x hx (callee_below x hc)
 
 /-- The workspace header is not changed by a call's return address. -/
 theorem PrimeParams.callEntry_good (P : PrimeParams) {s : State} {mi : BitVec 64}
@@ -91,17 +88,25 @@ theorem PrimeParams.callEntry_value (P : PrimeParams) {s : State} {mi : BitVec 6
 
 /-- Calling preparation preserves the input's immutable headers and random
 tape, and stores its return address only in the existing stack allowance. -/
-theorem primeSetup_call_ok (name : String) (M : Mont)
+theorem primeSetup_call_ok (name : String) (M : Mont) {c₀ : Prog isa} (hc : c₀.InlineOk = true)
+    (hi₀ : c₀.inline = Impl.Dsa.X86_64.Generation.primeSetup M.mm)
     {P : PrimeParams} {mi : BitVec 64} {used : Nat} {s : State}
     (h : PrimeInput P mi used s) (hw : P.w ≤ 48) :
-    WP isa (.call name (Impl.Dsa.X86_64.Generation.primeSetup M.mm)) s fun t =>
+    WP isa (.call name c₀) s fun t =>
       ∃ mi', PrimeState P mi' used t ∧
         WorkFrame P.B (modulusRanges P.w) (primeExtras P) s.mem t.mem ∧ Keep mmRegs s t := by
   have hg := P.callEntry_good h.good h.stack
   have hn := P.callEntry_value h.good h.stack h.n
   apply WP.callBody
-  refine WP.mono (primeSetup_ok M hg P.dims hn P.odd (by omega_using [P.n3]) hw)
-    fun u ⟨mi', hu, hf, ku⟩ => ?_
+  have hdis : Region.Disjoint ⟨P.B, P.Z⟩ (hole (s.callEntry.gpr .rsp)) := by
+    rw [State.callEntry_rsp, h.stack]; exact P.callee_hole
+  refine WP.mono (WP.of_inline_scr hc hg.scr (dims_pos P.dims) hdis (by
+    rw [hi₀]
+    exact primeSetup_ok M (good_narrow hg) P.dims hn P.odd (by omega_using [P.n3]) hw)) ?_
+  rintro u ⟨b, ⟨mi', hb, hf, kb⟩, hgu, hrdu, hwru, hmu, hin⟩
+  have ku : Keep mmRegs s.callEntry u := keep_widen kb hgu hrdu hwru
+  have hu : ModulusReady u P.B P.Z P.w mi' P.N :=
+    hb.widen P.dims hg.scr hin hwru (by rw [hgu]; exact hb.good.rdi)
   let t := u.setReg .rsp (s.gpr .rsp)
   have kt : Keep mmRegs s t := by
     refine ⟨fun r hr => ?_, ku.2.1, ku.2.2⟩
@@ -111,9 +116,12 @@ theorem primeSetup_call_ok (name : String) (M : Mont)
         ku.gpr hr, State.callEntry_gpr _ hrs]
   have ft : WorkFrame P.B (modulusRanges P.w) (primeExtras P) s.mem t.mem := by
     intro x hx hr
-    exact (hf x hr).trans (entry_frame P h.stack x (by
+    have hst : ¬(below P.sp 128).Contains x 1 := hx _ (by simp [primeExtras])
+    refine ((hmu x fun hc => hst ?_).trans (hf x hr)).trans (entry_frame P h.stack x (by
       intro r hmem; simp only [List.mem_singleton] at hmem; subst r
-      exact hx _ (by simp [primeExtras])))
+      exact hst))
+    rw [State.callEntry_rsp, h.stack] at hc
+    exact callee_below x hc
   have ready : ModulusReady t P.B P.Z P.w mi' P.N :=
     hu.of_words P.dims (fun _ _ => rfl) rfl (by
       simpa [t, State.setReg] using hu.good.rdi)
@@ -137,6 +145,7 @@ theorem primeSetup_call_ok (name : String) (M : Mont)
   have fret : u.mem.readW (s.gpr .rsp - 8) 64 = s.callEntry.mem.readW (s.gpr .rsp - 8) 64 := by
     apply Mem.readW_congr
     intro i hi
+    rw [hmu _ (by rw [State.callEntry_rsp]; exact hole_byte (by omega_using [hi]))]
     apply fm
     by_contra hout
     have hs : (below P.sp 128).Contains (s.gpr .rsp - 8 + BitVec.ofNat 64 i) 1 :=
@@ -147,26 +156,37 @@ theorem primeSetup_call_ok (name : String) (M : Mont)
   rw [fret, State.callEntry_mem, Mem.readW_writeW_self64]
 
 /-- A preparation implementation with the same candidate, tape and memory
-contract whether its code is inline or shared. -/
-structure Preparation (M : Mont) where
+contract whatever its code. -/
+structure Preparation where
   code : Prog isa
   ok : ∀ {P : PrimeParams} {mi : BitVec 64} {used : Nat} {s : State},
     PrimeInput P mi used s → P.w ≤ 48 → WP isa code s fun t =>
       ∃ mi', PrimeState P mi' used t ∧
         WorkFrame P.B (modulusRanges P.w) (primeExtras P) s.mem t.mem ∧ Keep mmRegs s t
 
-def Preparation.inlined (M : Mont) : Preparation M where
-  code := Impl.Dsa.X86_64.Generation.primeSetup M.mm
-  ok h hw := WP.mono (primeInputSetup_ok M h hw) fun _ ⟨mi', ht, hf, hk⟩ =>
-    ⟨mi', ht, hf.work, hk⟩
+theorem primeSetup_inlineOk (mul : Nat → Nat → Nat → Prog isa) (hm : ∀ o a b, (mul o a b).InlineOk = true) :
+    (Impl.Dsa.X86_64.Generation.primeSetup mul).InlineOk = true := by
+  have hp : (Impl.Dsa.X86_64.Generation.primeSetup fun _ _ _ => .block []).InlineOk = true := by decide +kernel
+  unfold Impl.Dsa.X86_64.Generation.primeSetup Impl.Dsa.X86_64.Generation.primeR2 Impl.Dsa.X86_64.Arithmetic.constants
+    Impl.Ffdh.X86_64.ParameterCandidate.prepareConstants Impl.Bignum.X86_64.R2Words.choice
+    Impl.Bignum.X86_64.R2Words.fast Impl.Bignum.X86_64.R2Words.old R2Squares.run at hp ⊢
+  simp only [inlineOk_seqs, Code.InlineOk, List.all_cons, hm] at hp ⊢
+  exact hp
 
-def Preparation.called (name : String) (M : Mont) : Preparation M where
-  code := .call name (Impl.Dsa.X86_64.Generation.primeSetup M.mm)
-  ok := primeSetup_call_ok name M
+theorem primeSetup_inline (U : Muls) : (Impl.Dsa.X86_64.Generation.primeSetup U.mm).inline =
+    Impl.Dsa.X86_64.Generation.primeSetup U.mont.mm := by
+  unfold Impl.Dsa.X86_64.Generation.primeSetup Impl.Dsa.X86_64.Generation.primeR2 Impl.Dsa.X86_64.Arithmetic.constants
+    Impl.Ffdh.X86_64.ParameterCandidate.prepareConstants Impl.Bignum.X86_64.R2Words.choice
+    Impl.Bignum.X86_64.R2Words.fast Impl.Bignum.X86_64.R2Words.old R2Squares.run
+  simp only [Code.inline, inline_seqs, List.map_cons, List.map_nil, U.inline]
+  simp (disch := decide) only [inline_of_noCalls, map_inline_of_noCalls]
 
-/-- Share preparation by arithmetic identity, keeping the baseline inline. -/
-def Preparation.forRound (v : RoundImpl) : Preparation v.inlineMont :=
-  if v.arithSuffix = "" then .inlined v.inlineMont
-  else .called ("vg_dsa_prime_setup" ++ v.arithSuffix) v.inlineMont
+def Preparation.called (name : String) (U : Muls) : Preparation where
+  code := .call name (Impl.Dsa.X86_64.Generation.primeSetup U.mm)
+  ok := primeSetup_call_ok name U.mont (primeSetup_inlineOk U.mm U.ok) (primeSetup_inline U)
+
+/-- Share preparation by arithmetic identity. -/
+def Preparation.forRound (v : RoundImpl) : Preparation :=
+  .called ("vg_dsa_prime_setup" ++ v.arithSuffix) (.of v)
 
 end VG.Proof.Dsa.X86_64.Generation

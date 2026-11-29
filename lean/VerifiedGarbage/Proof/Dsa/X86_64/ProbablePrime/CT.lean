@@ -794,9 +794,9 @@ structure Tested {bits : Nat} (hb : Supported bits) {s : State} (A : PrimeABI bi
   rd : u.rd = s.rd
   wr : u.wr = (allocState 56 s).wr
 
-theorem test_ok (M : Mont) (K : Kernel) (S : VG.Proof.Dsa.X86_64.Generation.Preparation M) {bits : Nat} (hb : Supported bits) {s : State}
+theorem test_ok (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) (S : VG.Proof.Dsa.X86_64.Generation.Preparation) {bits : Nat} (hb : Supported bits) {s : State}
     (A : PrimeABI bits s) {u4 : State} (R : Ready hb A u4) :
-    WP isa (Impl.Dsa.X86_64.Generation.primeBytes M.mm K.run S.code) u4 (Tested hb A) := by
+    WP isa (Impl.Dsa.X86_64.Generation.primeBytes U.mm K.run S.code) u4 (Tested hb A) := by
   obtain fws : ∀ {d n e k : Nat}, d + n ≤ 56 → e + k ≤ domainCheck →
       Region.Disjoint ⟨off (frameSp s) d, n⟩ ⟨off (s.gpr .rdi) e, k⟩ := fun h h' =>
     (A.stackWs.sub_left (frame_stack_sub s h)).sub_right (ws_sub A h')
@@ -807,7 +807,7 @@ theorem test_ok (M : Mont) (K : Kernel) (S : VG.Proof.Dsa.X86_64.Generation.Prep
   obtain hw : words bits ≤ 48 := by rcases hb with rfl | rfl | rfl | rfl | rfl <;> decide
   -- The test.
   obtain hlow := ((bitLength_iff_bounds (by have := hb.le; omega_using [this])).mp A.bits).1
-  refine WP.mono (VG.Proof.Dsa.X86_64.Generation.primeBytes_ok M K S R.args R.ptr
+  refine WP.mono (VG.Proof.Dsa.X86_64.Generation.primeBytes_ok U K S R.args R.ptr
     (bytesAt_length _ _ _) rfl R.src (Nat.zero_le _) hw
     (by change Bignum.slot (words bits) aTab + 2048 ≤ arithmeticBytes
         rcases hb with rfl | rfl | rfl | rfl | rfl <;> decide)
@@ -936,13 +936,13 @@ theorem finish_ok {bits : Nat} (hb : Supported bits) {s : State}
       exact ⟨_, by simp [changed], fun _ h => h⟩
 
 
-theorem body_ok (M : Mont) (K : Kernel) (S : VG.Proof.Dsa.X86_64.Generation.Preparation M) {bits : Nat} (hb : Supported bits) {s : State}
+theorem body_ok (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) (S : VG.Proof.Dsa.X86_64.Generation.Preparation) {bits : Nat} (hb : Supported bits) {s : State}
     (A : PrimeABI bits s) :
-    WP isa (body M.mm K.run S.code) (allocState 56 s) fun t =>
+    WP isa (body U.mm K.run S.code) (allocState 56 s) fun t =>
       t.gpr .rsp = (allocState 56 s).gpr .rsp ∧ t.wr = (allocState 56 s).wr ∧ t.rd = s.rd ∧
       BodyPost bits s t :=
   WP.seq (WP.mono (prep_ok hb A) fun _ R =>
-    WP.seq (WP.mono (test_ok M K S hb A R) fun _ T => finish_ok hb A T))
+    WP.seq (WP.mono (test_ok U K S hb A R) fun _ T => finish_ok hb A T))
 
 end VG.Proof.Dsa.X86_64.ProbablePrime
 
@@ -1329,36 +1329,40 @@ private theorem setup_callEntry {P : PrimeParams} {s : State}
   exact ⟨⟨mi, P.callEntry_good hg h.2⟩, P.callEntry_value hg h.2 hn, hw⟩
 
 /-- A call adds only the public return-address accesses to preparation. -/
-theorem primeSetup_call_ct (name : String) (M : Mont) :
-    RelCT isa (Two PrimeSetupCallBefore)
-      (.call name (Impl.Dsa.X86_64.Generation.primeSetup M.mm)) (fun _ _ => True) := by
-  apply RelCT.callBody (primeSetup_ct M)
+theorem primeSetup_call_ct (name : String) (M : Mont) {c₀ : Prog isa} (hc : c₀.InlineOk = true)
+    (hi₀ : c₀.inline = Impl.Dsa.X86_64.Generation.primeSetup M.mm) :
+    RelCT isa (Two PrimeSetupCallBefore) (.call name c₀) (fun _ _ => True) := by
+  have hin : ∀ {P : PrimeParams} {s : State}, PrimeSetupCallBefore P s →
+      Covers [⟨P.B, P.Z⟩] s.callEntry.wr ∧
+      (∀ r ∈ [(⟨P.B, P.Z⟩ : Region)], r.Disjoint (hole (s.callEntry.gpr .rsp))) ∧
+      (∃ t s', Exec isa c₀.inline (s.callEntry.withRegions [] [⟨P.B, P.Z⟩]) t s') ∧
+      PrimeSetupBefore P (s.callEntry.withRegions [] [⟨P.B, P.Z⟩]) := by
+    intro P s h
+    obtain ⟨⟨mi, hg⟩, hn, hw⟩ := setup_callEntry h
+    refine ⟨covers_scr hg.scr (dims_pos P.dims), List.forall_mem_singleton.mpr ?_, ?_, ⟨mi, good_narrow hg⟩, hn, hw⟩
+    · rw [State.callEntry_rsp, h.2]; exact P.callee_hole
+    · rw [hi₀]
+      obtain ⟨t, s', he, -⟩ := primeSetup_ok M (good_narrow hg) P.dims hn P.odd (by have := P.n3; omega_using [this]) hw
+      exact ⟨t, s', he⟩
+  have hct : RelCT isa (Two fun P s => ∃ s₀, PrimeSetupCallBefore P s₀ ∧ s = s₀.callEntry) c₀ fun _ _ => True := by
+    refine RelCT.of_inline_in (N := Two PrimeSetupBefore) hc ?_ (by rw [hi₀]; exact primeSetup_ct M)
+    rintro _ _ ⟨P, ⟨s₁, h₁, rfl⟩, ⟨s₂, h₂, rfl⟩⟩
+    obtain ⟨c₁, d₁, e₁, p₁⟩ := hin h₁
+    obtain ⟨c₂, d₂, e₂, p₂⟩ := hin h₂
+    refine ⟨_, _, c₁, c₂, d₁, d₂, e₁, e₂, ?_, P, p₁, p₂⟩
+    rw [State.callEntry_rsp, State.callEntry_rsp, h₁.2, h₂.2]
+  apply RelCT.callBody hct
   · rintro s t ⟨P, hs, ht⟩
-    exact ⟨P, setup_callEntry hs, setup_callEntry ht⟩
+    exact ⟨P, ⟨s, hs, rfl⟩, ⟨t, ht, rfl⟩⟩
   · rintro s t ⟨P, hs, ht⟩
     exact hs.2.trans ht.2.symm
 
-structure TimedPreparation (M : Mont) extends Preparation M where
+structure TimedPreparation extends Preparation where
   ct : RelCT isa (Two PrimeSetupCallBefore) code (fun _ _ => True)
 
-def TimedPreparation.inlined (M : Mont) : TimedPreparation M where
-  toPreparation := Preparation.inlined M
-  ct := (primeSetup_ct M).mono
-    (fun _ _ ⟨P, hs, ht⟩ => ⟨P, hs.1, ht.1⟩) (fun _ _ h => h)
-
-def TimedPreparation.called (name : String) (M : Mont) : TimedPreparation M where
-  toPreparation := Preparation.called name M
-  ct := primeSetup_call_ct name M
-
-def TimedPreparation.forRound (v : VG.Proof.MillerRabin.X86_64.RoundImpl) : TimedPreparation v.inlineMont where
+def TimedPreparation.forRound (v : VG.Proof.MillerRabin.X86_64.RoundImpl) : TimedPreparation where
   toPreparation := Preparation.forRound v
-  ct := by
-    by_cases h : v.arithSuffix = ""
-    · simp only [Preparation.forRound, h, ite_true, Preparation.inlined]
-      exact (primeSetup_ct v.inlineMont).mono
-        (fun _ _ ⟨P, hs, ht⟩ => ⟨P, hs.1, ht.1⟩) (fun _ _ h => h)
-    · simpa only [Preparation.forRound, h, ite_false, Preparation.called] using
-        primeSetup_call_ct ("vg_dsa_prime_setup" ++ v.arithSuffix) v.inlineMont
+  ct := primeSetup_call_ct _ v.mont (primeSetup_inlineOk v.mm v.mmOk) (primeSetup_inline (.of v))
 
 end VG.Proof.Dsa.X86_64.Generation
 
@@ -1820,23 +1824,23 @@ def roundTailPublic (p : RoundPublic) : RoundTailPublic :=
   ⟨p.ws.B, p.ws.Z, p.ws.w, Spec.RsaKeyGen.mrIteration p.N
     (Spec.Rsa.splitTwos (p.N - 1)).1 (Spec.Rsa.splitTwos (p.N - 1)).2 p.a⟩
 
-theorem roundTail_ready (M : Mont) (K : Kernel) {p : RoundPublic} {s : State}
+theorem roundTail_ready (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) {p : RoundPublic} {s : State}
     (h : BeforeRound p s) :
-    WP isa (Impl.Ffdh.X86_64.ParameterCandidate.witnessRound M.mm K.run) s
+    WP isa (Impl.Ffdh.X86_64.ParameterCandidate.witnessRound U.mm K.run) s
       (RoundTailState (roundTailPublic p)) := by
   obtain ⟨mi, h, hd, hz, hr, _, ho, hn, ha⟩ := h
-  exact WP.mono (round_ok M K h hd hz hr ho hn ha) fun _ ht =>
+  exact WP.mono (round_ok U K h hd hz hr ho hn ha) fun _ ht =>
     ⟨⟨mi, ht.1.good⟩, hd.z, ht.2.1⟩
 
-theorem sampleRound_ct (M : Mont) (K : Kernel) (len : Nat) :
+theorem sampleRound_ct (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) (len : Nat) :
     RelCT isa (Two (SampleRoundBefore len))
-      (Impl.Dsa.X86_64.Generation.sampleRound M.mm K.run) (fun _ _ => True) := by
+      (Impl.Dsa.X86_64.Generation.sampleRound U.mm K.run) (fun _ _ => True) := by
   unfold Impl.Dsa.X86_64.Generation.sampleRound
   refine RelCT.seq (two_post (two_map id (fun _ _ h => h.1) (sampleWitness_ct len))
     (fun _ _ h => sampleRound_ready h)) ?_
   refine RelCT.seq (two_post
-    (two_map SamplePublic.round (fun _ _ h => h) (witnessRound_ct M K))
-    (fun _ _ h => roundTail_ready M K h)) ?_
+    (two_map SamplePublic.round (fun _ _ h => h) (witnessRound_ct U K))
+    (fun _ _ h => roundTail_ready U K h)) ?_
   exact two_map (fun p : SamplePublic => roundTailPublic p.round) (fun _ _ h => h) roundTail_ct
 
 end VG.Proof.Dsa.X86_64.Generation
@@ -1866,14 +1870,14 @@ theorem drawSample_state {len drawBytes : Nat} {p : DrawPublic} {s : State}
   exact WP.mono hw fun _ ht =>
     ⟨⟨⟨mi, ht.2.1⟩, (p.prime.slice_length h.2).trans h.1.2.1⟩, ht.1.stack⟩
 
-theorem drawRound_ct (M : Mont) (K : Kernel) (len drawBytes : Nat) :
+theorem drawRound_ct (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) (len drawBytes : Nat) :
     RelCT isa (Two (DrawSized len drawBytes))
-      (Impl.Dsa.X86_64.Generation.drawRound M.mm K.run) (fun _ _ => True) := by
+      (Impl.Dsa.X86_64.Generation.drawRound U.mm K.run) (fun _ _ => True) := by
   unfold Impl.Dsa.X86_64.Generation.drawRound
   refine RelCT.seq (two_post (Ψ := fun p s => ∃ h, SampleRoundBefore len (p.sample h) s)
     (two_map id (fun _ _ h => h.1) (drawCopy_ct len drawBytes))
     (fun _ _ h => WP.mono (drawSample_state h) fun _ ht => ⟨h.2, ht⟩)) ?_
-  apply (sampleRound_ct M K len).mono
+  apply (sampleRound_ct U K len).mono
   · rintro s t ⟨p, ⟨hs, h⟩, ⟨ht, h'⟩⟩
     exact ⟨p.sample hs, h, h'⟩
   · exact fun _ _ h => h
@@ -1916,19 +1920,19 @@ theorem iterationCheck_state {len drawBytes : Nat} {p : PrimeIterationPublic} {s
   exact ⟨⟨⟨⟨mi, hs.of_mem hm (hk.mono (by decide))⟩, h.1.2⟩, h.2.1,
     by rw [hm]; exact h.2.2.1, by rw [hm]; exact h.2.2.2.1, h.2.2.2.2⟩, hcf⟩
 
-theorem iterationDraw_state (M : Mont) (K : Kernel) {len drawBytes : Nat}
+theorem iterationDraw_state (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) {len drawBytes : Nat}
     {p : PrimeIterationPublic} {s : State} (h : IterationBefore len drawBytes p s)
     (hr : p.draw.used + p.draw.prime.drawBytes ≤ p.draw.prime.rand.length) :
-    WP isa (Impl.Dsa.X86_64.Generation.drawRound M.mm K.run) s
+    WP isa (Impl.Dsa.X86_64.Generation.drawRound U.mm K.run) s
       (fun t => t.gpr .rdi = p.draw.prime.B) := by
   obtain ⟨mi, hs⟩ := h.1.1
-  have hw := drawRound_ok M K hs hr h.2.2.1 h.2.2.2.1 h.2.2.2.2.1 h.2.2.2.2.2
+  have hw := drawRound_ok U K hs hr h.2.2.1 h.2.2.2.1 h.2.2.2.2.1 h.2.2.2.2.2
   exact WP.mono hw fun _ ht => ht.1.ready.good.rdi
 
-theorem primeIteration_ct (M : Mont) (K : Kernel) (len drawBytes : Nat) :
+theorem primeIteration_ct (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) (len drawBytes : Nat) :
     RelCT isa (Two (IterationBefore len drawBytes))
       (Impl.Dsa.X86_64.Generation.primeIteration
-        (Impl.Dsa.X86_64.Generation.drawRound M.mm K.run)) (fun _ _ => True) := by
+        (Impl.Dsa.X86_64.Generation.drawRound U.mm K.run)) (fun _ _ => True) := by
   unfold Impl.Dsa.X86_64.Generation.primeIteration
   simp only [seqs]
   refine RelCT.seq (two_post (two_taint [.rdi] ?_ (by taint_decide))
@@ -1953,8 +1957,8 @@ theorem primeIteration_ct (M : Mont) (K : Kernel) (len drawBytes : Nat) :
         simpa only [eval, h.1.2, Option.some.injEq, decide_eq_false_iff_not, Nat.not_lt] using h.2
       refine RelCT.seq (two_post
         (two_map PrimeIterationPublic.draw (fun p s h => ⟨h.1.1.1, room p s h⟩)
-          (drawRound_ct M K len drawBytes))
-        (fun p s h => iterationDraw_state M K h.1.1 (room p s h))) ?_
+          (drawRound_ct U K len drawBytes))
+        (fun p s h => iterationDraw_state U K h.1.1 (room p s h))) ?_
       exact two_taint [.rdi] (by
         intro p s t hs ht r hr
         simp only [List.mem_singleton] at hr
@@ -1992,11 +1996,11 @@ def PrimeIterationPublic.continues (p : PrimeIterationPublic) : Bool :=
     Proof.MillerRabin.Round.round p.draw.prime.N p.witness.1 &&
     decide (p.i + 1 < 17 ∨ p.nextUniform < p.draw.prime.checks)
 
-theorem iteration_public (M : Mont) (K : Kernel) {p : PrimeIterationPublic} {mi : BitVec 64}
+theorem iteration_public (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) {p : PrimeIterationPublic} {mi : BitVec 64}
     {s₀ s : State} {res : Option (Bool × List Byte)}
     (h : PrimeLoopState p.draw.prime mi s₀ res p.i p.uni p.draw.used s) :
     WP isa (Impl.Dsa.X86_64.Generation.primeIteration
-      (Impl.Dsa.X86_64.Generation.drawRound M.mm K.run)) s
+      (Impl.Dsa.X86_64.Generation.drawRound U.mm K.run)) s
       (fun t => isa.eval .e t = some p.continues ∧
         (p.continues = true → word t.mem p.draw.prime.B (8 * kUni) = BitVec.ofNat 64 p.nextUniform)) := by
   unfold Impl.Dsa.X86_64.Generation.primeIteration
@@ -2013,7 +2017,7 @@ theorem iteration_public (M : Mont) (K : Kernel) {p : PrimeIterationPublic} {mi 
   · have hr : p.draw.used + p.draw.prime.drawBytes ≤ p.draw.prime.rand.length := by
       simpa only [decide_eq_false_iff_not, Nat.not_lt] using hroom
     apply WP.seq_iff.mp
-    refine WP.seq (WP.mono (drawRound_ok M K hu.state hr hu.ki hu.kuni
+    refine WP.seq (WP.mono (drawRound_ok U K hu.state hr hu.ki hu.kuni
       hu.counter_bound.1 hu.counter_bound.2) fun v ⟨hv, hstat, hcount, _, _⟩ => ?_)
     change word v.mem p.draw.prime.B (8 * kStat) = BitVec.ofNat 64
       (if Proof.MillerRabin.Round.round p.draw.prime.N p.witness.1 then
@@ -2058,12 +2062,12 @@ theorem LoopBefore.iteration {len drawBytes : Nat} {p : PrimeIterationPublic} {s
 def LoopAfter (len drawBytes : Nat) (p : PrimeIterationPublic) (s : State) : Prop :=
   isa.eval .e s = some p.continues ∧ (p.continues = true → LoopBefore len drawBytes p.next s)
 
-theorem primeIteration_transition (M : Mont) (K : Kernel) {len drawBytes : Nat}
+theorem primeIteration_transition (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) {len drawBytes : Nat}
     {p : PrimeIterationPublic} {s : State} (h : LoopBefore len drawBytes p s) :
     WP isa (Impl.Dsa.X86_64.Generation.primeIteration
-      (Impl.Dsa.X86_64.Generation.drawRound M.mm K.run)) s (LoopAfter len drawBytes p) := by
+      (Impl.Dsa.X86_64.Generation.drawRound U.mm K.run)) s (LoopAfter len drawBytes p) := by
   obtain ⟨mi, s₀, res, hs⟩ := h.1
-  have hw := (primeIteration_ok M K hs).and (iteration_public M K hs)
+  have hw := (primeIteration_ok U K hs).and (iteration_public U K hs)
   refine WP.mono hw fun t ⟨ht, hz, huni⟩ => ⟨hz, fun hgo => ?_⟩
   rcases ht with ⟨he, _⟩ | ⟨_, uni', hn⟩
   · rw [hz, hgo] at he
@@ -2097,21 +2101,21 @@ private def loopInv (len drawBytes n : Nat) : State → State → Prop :=
   Two fun p s => p.draw.prime.rand.length - p.draw.used = n ∧ LoopBefore len drawBytes p s
 
 section
-variable (M : Mont) (K : Kernel) (len drawBytes : Nat)
+variable (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) (len drawBytes : Nat)
 
 private theorem loop_step (n : Nat) :
     RelCT isa (loopInv len drawBytes n)
       (Impl.Dsa.X86_64.Generation.primeIteration
-        (Impl.Dsa.X86_64.Generation.drawRound M.mm K.run))
+        (Impl.Dsa.X86_64.Generation.drawRound U.mm K.run))
       (fun s t => isa.eval .e s = isa.eval .e t ∧
         (isa.eval .e s = some false → True) ∧
         (isa.eval .e s = some true → ∃ m < n, loopInv len drawBytes m s t)) := by
   have hw : RelCT isa (loopInv len drawBytes n)
       (Impl.Dsa.X86_64.Generation.primeIteration
-        (Impl.Dsa.X86_64.Generation.drawRound M.mm K.run))
+        (Impl.Dsa.X86_64.Generation.drawRound U.mm K.run))
       (Two fun p s => p.draw.prime.rand.length - p.draw.used = n ∧ LoopAfter len drawBytes p s) :=
-    two_post (two_map id (fun _ _ h => h.2.iteration) (primeIteration_ct M K len drawBytes))
-      (fun _ _ h => WP.mono (primeIteration_transition M K h.2) fun _ ht => ⟨h.1, ht⟩)
+    two_post (two_map id (fun _ _ h => h.2.iteration) (primeIteration_ct U K len drawBytes))
+      (fun _ _ h => WP.mono (primeIteration_transition U K h.2) fun _ ht => ⟨h.1, ht⟩)
   refine hw.mono (fun _ _ h => h) ?_
   rintro s t ⟨p, ⟨hn, hs⟩, ⟨_, ht⟩⟩
   refine ⟨hs.1.trans ht.1.symm, fun _ => True.intro, fun he => ?_⟩
@@ -2125,14 +2129,14 @@ private theorem loop_step (n : Nat) :
 
 theorem primeLoop_ct : RelCT isa (Two (LoopBefore len drawBytes))
     (.loop (Impl.Dsa.X86_64.Generation.primeIteration
-      (Impl.Dsa.X86_64.Generation.drawRound M.mm K.run)) .e) (fun _ _ => True) := by
+      (Impl.Dsa.X86_64.Generation.drawRound U.mm K.run)) .e) (fun _ _ => True) := by
   rintro s t tr₁ tr₂ u v ⟨p, hs, ht⟩ e₁ e₂
-  exact RelCT.loop (loopInv len drawBytes) (loop_step M K len drawBytes)
+  exact RelCT.loop (loopInv len drawBytes) (loop_step U K len drawBytes)
     (p.draw.prime.rand.length - p.draw.used) s t tr₁ tr₂ u v ⟨p, ⟨rfl, hs⟩, rfl, ht⟩ e₁ e₂
 
 theorem millerRabin_ct :
     RelCT isa (Two fun p s => DrawBefore len drawBytes p s ∧ p.used ≤ p.prime.rand.length)
-      (Impl.Dsa.X86_64.Generation.millerRabin M.mm K.run) (fun _ _ => True) := by
+      (Impl.Dsa.X86_64.Generation.millerRabin U.mm K.run) (fun _ _ => True) := by
   unfold Impl.Dsa.X86_64.Generation.millerRabin
   refine RelCT.seq (two_post (Ψ := fun p s => LoopBefore len drawBytes ⟨p, 1, 0⟩ s)
     (two_taint [.rdi] ?_ (by taint_decide)) ?_) ?_
@@ -2147,7 +2151,7 @@ theorem millerRabin_ct :
     exact WP.mono (primeLoopInit_ok hs h.2) fun _ ht =>
       ⟨⟨mi, s, primeRest p.prime 1 0 p.used, ht⟩, h.1.2⟩
   · exact two_map (fun p : DrawPublic => (⟨p, 1, 0⟩ : PrimeIterationPublic))
-      (fun _ _ h => h) (primeLoop_ct M K len drawBytes)
+      (fun _ _ h => h) (primeLoop_ct U K len drawBytes)
 
 end
 end VG.Proof.Dsa.X86_64.Generation
@@ -2167,7 +2171,7 @@ theorem primeCall_setup {len drawBytes : Nat} {p : PrimeCallPublic} {s : State}
   obtain ⟨mi, hs⟩ := h.1
   exact ⟨⟨mi, hs.good⟩, hs.n, p.width⟩
 
-theorem primeCall_ready (M : Mont) (S : Preparation M) {len drawBytes : Nat} {p : PrimeCallPublic} {s : State}
+theorem primeCall_ready (S : Preparation) {len drawBytes : Nat} {p : PrimeCallPublic} {s : State}
     (h : PrimeCallBefore len drawBytes p s) :
     WP isa S.code s
       (fun t => DrawBefore len drawBytes p.draw t ∧ p.draw.used ≤ p.draw.prime.rand.length) := by
@@ -2175,16 +2179,16 @@ theorem primeCall_ready (M : Mont) (S : Preparation M) {len drawBytes : Nat} {p 
   exact WP.mono (S.ok hs p.width) fun _ ⟨mi', ht, _, _⟩ =>
     ⟨⟨⟨mi', ht⟩, h.2.2.2⟩, h.2.2.1⟩
 
-theorem probablePrime_ct (M : Mont) (K : Kernel) (S : TimedPreparation M) (len drawBytes : Nat) :
+theorem probablePrime_ct (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) (S : TimedPreparation) (len drawBytes : Nat) :
     RelCT isa (Two (PrimeCallBefore len drawBytes))
-      (Impl.Dsa.X86_64.Generation.probablePrime M.mm K.run S.code) (fun _ _ => True) := by
+      (Impl.Dsa.X86_64.Generation.probablePrime U.mm K.run S.code) (fun _ _ => True) := by
   unfold Impl.Dsa.X86_64.Generation.probablePrime
   refine RelCT.seq (two_post (primeTrial_ct len drawBytes) (fun _ _ h => primeTrial_tested h)) ?_
   refine two_ite (fun _ _ _ hs ht => by simp only [eval, hs.2, ht.2]) ?_ ?_
   · refine RelCT.seq (two_post
       (two_map (fun p : PrimeCallPublic => p.draw.prime) (fun _ _ h =>
-        ⟨primeCall_setup h.1.1, by obtain ⟨_, hi⟩ := h.1.1.1; exact hi.stack⟩) S.ct) (fun _ _ h => primeCall_ready M S.toPreparation h.1.1)) ?_
-    exact two_map PrimeCallPublic.draw (fun _ _ h => h) (millerRabin_ct M K len drawBytes)
+        ⟨primeCall_setup h.1.1, by obtain ⟨_, hi⟩ := h.1.1.1; exact hi.stack⟩) S.ct) (fun _ _ h => primeCall_ready S.toPreparation h.1.1)) ?_
+    exact two_map PrimeCallPublic.draw (fun _ _ h => h) (millerRabin_ct U K len drawBytes)
   · exact two_taint [.rdi] (by
       intro p s t hs ht r hr
       simp only [List.mem_singleton] at hr
@@ -2238,12 +2242,12 @@ theorem primeBytesLoad_ready {len drawBytes : Nat} {p : PrimeBytesPublic} {s : S
   exact WP.mono (loadPrimeBytes_ok hs h.2.1 p.length p.value h.2.2.1) fun _ ⟨ht, _, hk⟩ =>
     ⟨⟨mi, ht⟩, hk.2.2.trans h.2.2.2.1, h.2.2.2.2⟩
 
-theorem primeBytes_ct (M : Mont) (K : Kernel) (S : TimedPreparation M) (len drawBytes : Nat) :
+theorem primeBytes_ct (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) (S : TimedPreparation) (len drawBytes : Nat) :
     RelCT isa (Two (PrimeBytesBefore len drawBytes))
-      (Impl.Dsa.X86_64.Generation.primeBytes M.mm K.run S.code) (fun _ _ => True) := by
+      (Impl.Dsa.X86_64.Generation.primeBytes U.mm K.run S.code) (fun _ _ => True) := by
   unfold Impl.Dsa.X86_64.Generation.primeBytes
   exact RelCT.seq (two_post (primeBytesLoad_ct len drawBytes) (fun _ _ h => primeBytesLoad_ready h))
-    (two_map PrimeBytesPublic.call (fun _ _ h => h) (probablePrime_ct M K S len drawBytes))
+    (two_map PrimeBytesPublic.call (fun _ _ h => h) (probablePrime_ct U K S len drawBytes))
 
 end VG.Proof.Dsa.X86_64.Generation
 
@@ -2440,15 +2444,15 @@ theorem setup_ct : RelCT isa (Two Entered) setup (Two ReadyAt) := by
   refine two_post (two_taint [.rdi, .rsp, .r9] pins (by taint_decide))
     fun v u ⟨s, hb, A, hv, hu⟩ => hu ▸ WP.mono (prep_ok hb A) fun t R => ⟨s, hb, A, hv, R⟩
 
-theorem test_ct (M : Mont) (K : Kernel) (S : VG.Proof.Dsa.X86_64.Generation.TimedPreparation M) :
-    RelCT isa (Two ReadyAt) (Impl.Dsa.X86_64.Generation.primeBytes M.mm K.run S.code) (Two TestedAt) := by
+theorem test_ct (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) (S : VG.Proof.Dsa.X86_64.Generation.TimedPreparation) :
+    RelCT isa (Two ReadyAt) (Impl.Dsa.X86_64.Generation.primeBytes U.mm K.run S.code) (Two TestedAt) := by
   rintro u₁ u₂ t₁ t₂ u₁' u₂' ⟨v, ⟨s₁, hb, A₁, hv₁, R₁⟩, ⟨s₂, _, A₂, hv₂, R₂⟩⟩ e₁ e₂
-  have hct := VG.Proof.Dsa.X86_64.Generation.primeBytes_ct M K S (len v.r9.toNat) (draw v.r9.toNat)
+  have hct := VG.Proof.Dsa.X86_64.Generation.primeBytes_ct U K S (len v.r9.toNat) (draw v.r9.toNat)
   have hp₂ : PrimeBytesBefore (len v.r9.toNat) (draw v.r9.toNat) (bytesPublic hb A₁) u₂ := by
     rw [bytesPublic_eq hb A₁ A₂ (hv₁.trans hv₂.symm)]; exact before_of_ready hb A₂ R₂
   exact ⟨(hct _ _ _ _ _ _ ⟨_, before_of_ready hb A₁ R₁, hp₂⟩ e₁ e₂).1, v,
-    ⟨s₁, hb, A₁, hv₁, post_of_exec (test_ok M K S.toPreparation hb A₁ R₁) e₁⟩,
-    ⟨s₂, hb, A₂, hv₂, post_of_exec (test_ok M K S.toPreparation hb A₂ R₂) e₂⟩⟩
+    ⟨s₁, hb, A₁, hv₁, post_of_exec (test_ok U K S.toPreparation hb A₁ R₁) e₁⟩,
+    ⟨s₂, hb, A₂, hv₂, post_of_exec (test_ok U K S.toPreparation hb A₂ R₂) e₂⟩⟩
 
 /-- The exit's loads of the workspace's word and of `used`. -/
 abbrev exitLoad : List Instr :=
@@ -2505,10 +2509,10 @@ theorem finish_ct :
   · exact RelCT.mono (RelCT.taintRegs (τ := Taint.ofRegs [.rsp]) (fun x y h => Taint.agree_ofRegs h) []
       (by taint_decide)) (fun _ _ h => h) fun _ _ _ => trivial
 
-theorem code_ct (M : Mont) (K : Kernel) (S : VG.Proof.Dsa.X86_64.Generation.TimedPreparation M) :
-    ConstantTime isa contract.pre contract.pub (code M.mm K.run S.code) := by
+theorem code_ct (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) (S : VG.Proof.Dsa.X86_64.Generation.TimedPreparation) :
+    ConstantTime isa contract.pre contract.pub (code U.mm K.run S.code) := by
   refine RelCT.constantTime (Q := fun _ _ => True) (RelCT.alloc (R := fun _ _ => True) ?_)
-  refine RelCT.mono (RelCT.seq setup_ct (RelCT.seq (test_ct M K S) finish_ct)) ?_ fun _ _ h => h
+  refine RelCT.mono (RelCT.seq setup_ct (RelCT.seq (test_ct U K S) finish_ct)) ?_ fun _ _ h => h
   rintro a b ⟨s₁, s₂, ⟨h₁, h₂, hp⟩, rfl, rfl⟩
   have hv := view_of_pub hp
   have h9 : s₂.gpr .r9 = s₁.gpr .r9 := by

@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Backend
 public import VerifiedGarbage.Impl.MillerRabin.X86_64.Caller
 public import VerifiedGarbage.Impl.Ffdh.X86_64.ParameterCandidate.Core
+import VerifiedGarbage.Proof.Bignum.X86_64.Template
 import VerifiedGarbage.Proof.Framework.Omega
 
 /-! # FFDH parameter generation on x86-64: instruction safety and stack depth -/
@@ -82,7 +83,7 @@ private theorem template_all (p : Instr → Bool) (name : String) (mul : Nat →
   exact hp
 
 def candidateCode (v : RoundImpl) : Prog isa :=
-  VG.Impl.Ffdh.X86_64.ParameterCandidate.code v.mont.mm (prepareCall ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) v.mont.mm)
+  VG.Impl.Ffdh.X86_64.ParameterCandidate.code v.mm (prepareCall ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) v.mm)
     (VG.Impl.MillerRabin.X86_64.Caller.call v.name v.code)
 
 private theorem all_call (p : Instr → Bool) (name : String) (c : Prog isa) :
@@ -113,6 +114,7 @@ theorem candidateCode_ctlC (v : RoundImpl) : ctlC (candidateCode v) = true := by
   intro o a b
   apply ctlC_of_noLoad
   have h := v.arithSafe o a b
+  rw [← v.mmInline, Bignum.X86_64.allInstrs_inline] at h
   rw [Code.allInstrs_eq] at h ⊢
   exact List.all_eq_true.mpr fun i hi => ((Bool.and_eq_true _ _).mp (List.all_eq_true.mp h i hi)).1
 
@@ -126,6 +128,7 @@ theorem candidateCode_sp (v : RoundImpl) : (candidateCode v).all (fun i => !isa.
   intro o a b
   apply Code.all_of_allInstrs
   have h := v.arithSafe o a b
+  rw [← v.mmInline, Bignum.X86_64.allInstrs_inline] at h
   rw [Code.allInstrs_eq] at h ⊢
   exact List.all_eq_true.mpr fun i hi => ((Bool.and_eq_true _ _).mp (List.all_eq_true.mp h i hi)).2
 

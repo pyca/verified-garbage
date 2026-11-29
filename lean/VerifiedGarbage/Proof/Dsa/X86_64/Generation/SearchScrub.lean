@@ -67,38 +67,25 @@ open VG.Proof.Dsa.X86_64.Generation.RefillBackend (Hashes body name addrs fns)
 
 /-! ## The prime test -/
 
-/-- The stack the round (called) and the multiplication (inline) need. -/
-def primeStack : String → Nat := fun s => if s = "r" then 128 else 0
+/-- The stack the round and the multiplication (both called) need. -/
+def primeStack : String → Nat := fun s => if s = "r" then 128 else if s = "prep" then 16 else 8
 
 /-- The prime test's code over stubs of the multiplication and the round. -/
-def primeStub (shared : Bool := false) : Prog isa :=
+def primeStub : Prog isa :=
   Impl.Dsa.X86_64.ProbablePrime.code (fun _ _ _ => .call "mm" (.block []))
     (Impl.MillerRabin.X86_64.Caller.call "r" (.block []))
-    (let prepare := Impl.Dsa.X86_64.Generation.primeSetup (fun _ _ _ => .call "mm" (.block []))
-     if shared then .call "prep" prepare else prepare)
+    (.call "prep" (Impl.Dsa.X86_64.Generation.primeSetup (fun _ _ _ => .call "mm" (.block []))))
 
-theorem prime_stub : stubCalleeG (primeStub false) VecLevel.sse.level primeStack 184 = true := by lit_decide
-
-theorem prime_call_stub : stubCalleeG (primeStub true) VecLevel.sse.level primeStack 184 = true := by
-  lit_decide
+theorem prime_stub : stubCalleeG primeStub VecLevel.sse.level primeStack 184 = true := by lit_decide
 
 theorem prime_side (v : RoundImpl) :
     calleeSide (ProbablePrime.testCode v) v.level.level 184 = true := by
-  have hm := v.inlineSide
+  have hm := v.mmSide
   have hr := calleeSide_call v.side
-  by_cases h : v.arithSuffix = ""
-  · refine calleeSide_of_fillG (n := primeStack) ?_ (Nat.zero_le _) prime_stub
-    unfold primeStub ProbablePrime.testCode VG.Proof.MillerRabin.X86_64.Kernel.called
-      Preparation.forRound
-    simp only [h, ↓reduceIte, Bool.false_eq_true]
-    unfold Preparation.inlined
-    fill_gen
-  · refine calleeSide_of_fillG (n := primeStack) ?_ (Nat.zero_le _) prime_call_stub
-    unfold primeStub ProbablePrime.testCode VG.Proof.MillerRabin.X86_64.Kernel.called
-      Preparation.forRound
-    simp only [h, ↓reduceIte]
-    unfold Preparation.called
-    fill_gen
+  refine calleeSide_of_fillG (n := primeStack) ?_ (Nat.zero_le _) prime_stub
+  unfold primeStub ProbablePrime.testCode VG.Proof.MillerRabin.X86_64.Kernel.called
+    Preparation.forRound Preparation.called
+  fill_gen
 
 /-! ## The search for one width -/
 
