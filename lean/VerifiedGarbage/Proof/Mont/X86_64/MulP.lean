@@ -426,57 +426,72 @@ theorem fresh_top_low {n : Nat} (hn : n < 7) : Fresh (top n :: low n) :=
     have h' := low_regs_lt' n hn t ht
     ⟨h.1, h.2.1, h.2.2, h'.1, h'.2⟩⟩
 
-theorem low_ne_nil {n : Nat} (hn : n < 7) (h0 : 0 < n) : ∃ t ts, low n = t :: ts := by
-  have := low_len_lt n hn
+theorem low_len : ∀ n ≤ 8, (low n).length = n := by decide
+
+theorem top_not_low : ∀ n ≤ 8, top n ∉ low n ∧ top n ≠ .rdi := by decide
+
+theorem low_regs : ∀ n ≤ 8, (low n).Nodup ∧ ∀ t ∈ low n, t ≠ .rax ∧ t ≠ .rcx ∧ t ≠ .rdx ∧ t ≠ .rbp ∧ t ≠ .rdi := by
+  decide
+
+theorem low_fresh {n : Nat} (hn : n ≤ 8) : Fresh (low n) := low_regs n hn
+
+theorem top_low_clob : ∀ n ≤ 8, ∀ t ∈ top n :: low n, t ∈ clob n := by decide
+
+theorem low_ne_nil {n : Nat} (hn : n ≤ 8) (h0 : 0 < n) : ∃ t ts, low n = t :: ts := by
+  have := low_len n hn
   cases h : low n with
   | nil => rw [h] at this; simp at this; omega_arith
   | cons t ts => exact ⟨t, ts, rfl⟩
 
 /-- `[o] = [a] + [b] mod m`. -/
 theorem addR_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
-    (hM : ModOk M size m s.mem base) {o a b : Nat} (ho : o + 8 * M.n ≤ size)
+    (hM : ModOkW M size m s.mem base) (hn8 : M.n ≤ 8) {o a b : Nat} (ho : o + 8 * M.n ≤ size)
     (ha : a + 8 * M.n ≤ size) (hb : b + 8 * M.n ≤ size)
     (hAB : wordsVal s.mem base a M.n + wordsVal s.mem base b M.n < 2 * m) :
     WP isa (.block (addR M o a b)) s fun s' => OpKeep M base o s s' ∧
       wordsVal s'.mem base o M.n = (wordsVal s.mem base a M.n + wordsVal s.mem base b M.n) % m := by
   have hn := hs.nowrap
-  have hf := fresh_top_low hM.n7
-  have hl := low_len_lt M.n hM.n7
-  obtain ⟨t, ts, hts⟩ := low_ne_nil hM.n7 hM.n0
-  have hsub : ∀ r ∈ top M.n :: low M.n, r ∈ clob M.n := fun r hr => by
-    exact mem_clob (by
-      simp only [List.mem_cons]; exact Or.inr (Or.inr (Or.inr (Or.inr (low_sub_acc_lt _ hM.n7 r hr)))))
+  have hf := low_fresh hn8
+  obtain ⟨htop, htop'⟩ := top_not_low M.n hn8
+  have hl := low_len M.n hn8
+  obtain ⟨t, ts, hts⟩ := low_ne_nil hn8 hM.n0
+  have hsub := top_low_clob M.n hn8
   rw [addR, List.append_assoc, List.append_assoc, List.append_assoc,
     List.append_assoc, WP.block_append_iff]
-  refine WP.mono (loads_ok (low M.n) hs (a := a) (by omega_arith) hf.tail) fun s₁ ⟨e₁, k₁⟩ => ?_
-  have hs₁ := hs.of_keeps k₁ (fun h => (hf.tail.2 _ h).2.2.2.2 rfl)
+  refine WP.mono (loads_ok (low M.n) hs (a := a) (by omega_arith) hf) fun s₁ ⟨e₁, k₁⟩ => ?_
+  have hs₁ := hs.of_keeps k₁ (fun h => (hf.2 _ h).2.2.2.2 rfl)
   rw [WP.block_append_iff]
   refine WP.mono (mov32zero_ok s₁ (top M.n)) fun s₂ ⟨z₂, _, k₂⟩ => ?_
-  have hs₂ := hs₁.of_keeps k₂ (by simp [(hf.2 _ (List.mem_cons_self ..)).2.2.2.2.symm])
+  have hs₂ := hs₁.of_keeps k₂ (by simp [Ne.symm htop'])
   rw [WP.block_append_iff, hts]
-  refine WP.mono (chainAdd_ok hs₂ (b := b) (by rw [← hts]; omega_arith) (hts ▸ hf.tail))
+  refine WP.mono (chainAdd_ok hs₂ (b := b) (by rw [← hts]; omega_arith) (hts ▸ hf))
     fun s₃ ⟨c, c₃, e₃, k₃⟩ => ?_
   rw [← hts] at e₃ k₃ ⊢
-  have hs₃ := hs₂.of_keeps k₃ (fun h => (hf.tail.2 _ h).2.2.2.2 rfl)
+  have hs₃ := hs₂.of_keeps k₃ (fun h => (hf.2 _ h).2.2.2.2 rfl)
   have ht₃ : s₃.gpr (top M.n) = 0 := by
-    rw [k₃.1 _ (List.nodup_cons.mp hf.1).1, z₂]
+    rw [k₃.1 _ htop, z₂]
   rw [WP.block_append_iff]
   refine WP.mono (adcZero_ok s₃ (top M.n) c₃ ht₃) fun s₄ ⟨e₄, k₄⟩ => ?_
-  have hs₄ := hs₃.of_keeps k₄ (by simp [(hf.2 _ (List.mem_cons_self ..)).2.2.2.2.symm])
+  have hs₄ := hs₃.of_keeps k₄ (by simp [Ne.symm htop'])
   have hR₄ : regsVal s₄ (low M.n) = regsVal s₃ (low M.n) :=
     regsVal_congr fun q hq => k₄.1 q (by
       simp only [List.mem_cons, List.not_mem_nil, or_false]
-      exact fun h => (List.nodup_cons.mp hf.1).1 (h ▸ hq))
+      exact fun h => htop (h ▸ hq))
   have hR₂ : regsVal s₂ (low M.n) = regsVal s₁ (low M.n) :=
     regsVal_congr fun q hq => k₂.1 q (by
       simp only [List.mem_cons, List.not_mem_nil, or_false]
-      exact fun h => (List.nodup_cons.mp hf.1).1 (h ▸ hq))
+      exact fun h => htop (h ▸ hq))
   have hmem₄ : s₄.mem = s.mem := by rw [k₄.2.1, k₃.2.1, k₂.2.1, k₁.2.1]
   rw [hl, hR₂, e₁, k₂.2.1, k₁.2.1] at e₃
   have hV : regsVal s₄ (low M.n) + 2 ^ (64 * M.n) * (s₄.gpr (top M.n)).toNat =
       wordsVal s.mem base a M.n + wordsVal s.mem base b M.n := by rw [hR₄, e₄, e₃, hl]
   rw [WP.block_append_iff]
-  refine WP.mono (csub_ok hs₄ (M := M) (m := m) hl hM.n0 hf hM.mo hM.tmp hM.sep
+  refine WP.mono (csub_ok' hs₄ (M := M) (m := m) hl hM.n0 hf htop htop' (fun h => by
+      have h7 : M.n < 7 := by
+        rcases h with h | h
+        · omega_arith
+        · have := (Mod.ok_sparse hM.red h).1; omega_arith
+      exact fresh_top_low h7) hM.mo hM.tmp hM.sep
     (Mod.ok_sparse hM.red)
     (by rw [hmem₄]; exact hM.val) (by rw [hV]; exact hAB)) fun s₅ ⟨e₅, k₅, O₅⟩ => ?_
   have hs₅ := hs₄.of_keepRegs k₅ (by
@@ -487,9 +502,9 @@ theorem addR_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M
     · exact absurd h (by decide)
     · exact absurd h (by decide)
     · exact absurd h (by decide)
-    · exact hf.head.2.2.2.2.2 h.symm
-    · exact (hf.tail.2 _ h).2.2.2.2 rfl)
-  refine WP.mono (stores_ok _ hs₅ (o := o) (by rw [hl]; omega_arith) hf.tail.1) fun s₆ ⟨e₆, k₆, O₆⟩ => ?_
+    · exact htop' h.symm
+    · exact (hf.2 _ h).2.2.2.2 rfl)
+  refine WP.mono (stores_ok _ hs₅ (o := o) (by rw [hl]; omega_arith) hf.1) fun s₆ ⟨e₆, k₆, O₆⟩ => ?_
   rw [hl] at e₆ O₆
   refine ⟨⟨fun r hr => ?_, ?_, ?_, fun x hx hx' => ?_⟩, ?_⟩
   · have hr' : r ∉ top M.n :: low M.n := fun h => hr (hsub r h)
@@ -546,30 +561,27 @@ theorem masked_ok {size : Nat} : ∀ (k : Nat) {s : State} {base : Addr} {mo tmp
 
 /-- `[o] = [a] - [b] mod m`. -/
 theorem subR_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
-    (hM : ModOk M size m s.mem base) {o a b : Nat} (ho : o + 8 * M.n ≤ size)
+    (hM : ModOkW M size m s.mem base) (hn8 : M.n ≤ 8) {o a b : Nat} (ho : o + 8 * M.n ≤ size)
     (ha : a + 8 * M.n ≤ size) (hb : b + 8 * M.n ≤ size)
     (hA : wordsVal s.mem base a M.n < m) (hB : wordsVal s.mem base b M.n < m) :
     WP isa (.block (subR M o a b)) s fun s' => OpKeep M base o s s' ∧
       wordsVal s'.mem base o M.n = (wordsVal s.mem base a M.n + m - wordsVal s.mem base b M.n) % m := by
   have hn := hs.nowrap
-  have hf := fresh_top_low hM.n7
-  have hl := low_len_lt M.n hM.n7
+  have hf := low_fresh hn8
+  have hl := low_len M.n hn8
   have hmX : m < 2 ^ (64 * M.n) := hM.val ▸ wordsVal_lt _ _ _ _
   have htmp := hM.tmp
-  obtain ⟨t, ts, hts⟩ := low_ne_nil hM.n7 hM.n0
-  have hsub : ∀ r ∈ low M.n, r ∈ clob M.n := fun r hr => by
-    refine mem_clob ?_
-    simp only [List.mem_cons]
-    exact Or.inr (Or.inr (Or.inr (Or.inr (low_sub_acc_lt _ hM.n7 r (List.mem_cons_of_mem _ hr)))))
+  obtain ⟨t, ts, hts⟩ := low_ne_nil hn8 hM.n0
+  have hsub : ∀ r ∈ low M.n, r ∈ clob M.n := fun r hr => top_low_clob M.n hn8 r (List.mem_cons_of_mem _ hr)
   rw [subR, List.append_assoc, List.append_assoc, List.append_assoc,
     List.append_assoc, WP.block_append_iff]
-  refine WP.mono (loads_ok (low M.n) hs (a := a) (by omega_arith) hf.tail) fun s₁ ⟨e₁, k₁⟩ => ?_
-  have hs₁ := hs.of_keeps k₁ (fun h => (hf.tail.2 _ h).2.2.2.2 rfl)
+  refine WP.mono (loads_ok (low M.n) hs (a := a) (by omega_arith) hf) fun s₁ ⟨e₁, k₁⟩ => ?_
+  have hs₁ := hs.of_keeps k₁ (fun h => (hf.2 _ h).2.2.2.2 rfl)
   rw [WP.block_append_iff, hts]
-  refine WP.mono (chainSub_ok hs₁ (b := b) (by rw [← hts]; omega_arith) (hts ▸ hf.tail))
+  refine WP.mono (chainSub_ok hs₁ (b := b) (by rw [← hts]; omega_arith) (hts ▸ hf))
     fun s₂ ⟨c, c₂, e₂, k₂⟩ => ?_
   rw [← hts] at e₂ k₂ ⊢
-  have hs₂ := hs₁.of_keeps k₂ (fun h => (hf.tail.2 _ h).2.2.2.2 rfl)
+  have hs₂ := hs₁.of_keeps k₂ (fun h => (hf.2 _ h).2.2.2.2 rfl)
   rw [WP.block_append_iff]
   refine WP.mono (sbbMask_ok s₂ c₂) fun s₃ ⟨x₃, k₃⟩ => ?_
   have hs₃ := hs₂.of_keeps k₃ (by decide)
@@ -578,16 +590,16 @@ theorem subR_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M
     fun s₄ ⟨e₄, k₄, O₄⟩ => ?_
   have hs₄ := hs₃.of_keepRegs k₄ (by decide)
   rw [WP.block_append_iff, hts]
-  refine WP.mono (chainAdd_ok hs₄ (b := M.tmp) (by rw [← hts]; omega_arith) (hts ▸ hf.tail))
+  refine WP.mono (chainAdd_ok hs₄ (b := M.tmp) (by rw [← hts]; omega_arith) (hts ▸ hf))
     fun s₅ ⟨c', _, e₅, k₅⟩ => ?_
   rw [← hts] at e₅ k₅ ⊢
-  have hs₅ := hs₄.of_keeps k₅ (fun h => (hf.tail.2 _ h).2.2.2.2 rfl)
-  refine WP.mono (stores_ok _ hs₅ (o := o) (by rw [hl]; omega_arith) hf.tail.1) fun s₆ ⟨e₆, k₆, O₆⟩ => ?_
+  have hs₅ := hs₄.of_keeps k₅ (fun h => (hf.2 _ h).2.2.2.2 rfl)
+  refine WP.mono (stores_ok _ hs₅ (o := o) (by rw [hl]; omega_arith) hf.1) fun s₆ ⟨e₆, k₆, O₆⟩ => ?_
   rw [hl] at e₁ e₂ e₅ e₆ O₆
   have hmem₃ : s₃.mem = s.mem := by rw [k₃.2.1, k₂.2.1, k₁.2.1]
   have hR₄ : regsVal s₄ (low M.n) = regsVal s₂ (low M.n) := by
-    rw [regsVal_congr fun q hq => k₄.gpr q (by simp [(hf.tail.2 q hq).2.2.1]),
-      regsVal_congr fun q hq => k₃.1 q (by simp [(hf.tail.2 q hq).1])]
+    rw [regsVal_congr fun q hq => k₄.gpr q (by simp [(hf.2 q hq).2.2.1]),
+      regsVal_congr fun q hq => k₃.1 q (by simp [(hf.2 q hq).1])]
   rw [hR₄, e₄, hmem₃, hM.val] at e₅
   rw [e₁, k₁.2.1] at e₂
   have hmem₄ : ∀ x, (ofs base x < M.tmp ∨ M.tmp + 8 * M.n ≤ ofs base x) → s₄.mem x = s.mem x :=

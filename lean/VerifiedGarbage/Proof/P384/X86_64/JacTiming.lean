@@ -66,7 +66,7 @@ end
 
 theorem add_eq {M : Impl.Mont.Mod} (hn : M.n = 6) (o a b : Nat) :
     Impl.Mont.X86_64.add M o a b = Impl.Mont.X86_64.addR M o a b := by
-  simp only [Impl.Mont.X86_64.add, hn, show 6 < 7 from by decide, ite_true]
+  simp only [Impl.Mont.X86_64.add, hn, show 6 ≤ 8 from by decide, ite_true]
 
 theorem sub_eq {M : Impl.Mont.Mod} (hn : M.n = 6) (hs : M.sparse = true)
     (hr : (M.adx = true ∧ M.red = .friendly Impl.Mont.X86_64.p256Ws) = False) (o a b : Nat) :
