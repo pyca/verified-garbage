@@ -42,6 +42,9 @@ import VerifiedGarbage.Proof.Dsa.X86_64.Parent
 public import VerifiedGarbage.Proof.Bignum.X86_64.Mont
 public import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 import VerifiedGarbage.Proof.RsaOaep.X86_64.Mgf
+import VerifiedGarbage.Proof.Framework.X86_64.CallBody
+public import VerifiedGarbage.Proof.Framework.X86_64.Call
+import VerifiedGarbage.Proof.Bignum.X86_64.PcCT
 
 /-! ### `Dsa.X86_64.Generation.GeneratorStages`, which this module and modules that import it used -/
 
@@ -602,22 +605,36 @@ structure GeneratorPlan where
   pOdd : Spec.Dsa.decodeBE pb % 2 = 1
   frameHeaders : ∀ k < 37, ∀ j < 32, Mem.Sep (off F (8 * k)) 8 (off A (8 * j)) 8
   frameOutside : ∀ k < 37, ∀ i < 8, Z ≤ ofs A (off (off F (8 * k)) i)
-  frameSeparate : ∀ r ∈ [⟨A, Z⟩, ⟨B, Impl.Dsa.Layout.activeBytes⟩, ⟨off B g, len⟩],
+  frameSeparate : ∀ r ∈ [⟨A, Z⟩, ⟨B, Impl.Dsa.Layout.activeBytes⟩, ⟨off B g, len⟩, below F 192],
     (⟨F, frameBytes⟩ : Region).Disjoint r
-  hashSeparate : ∀ r ∈ [⟨A, Z⟩, ⟨B, Impl.Dsa.Layout.activeBytes⟩, ⟨off B g, len⟩],
+  hashSeparate : ∀ r ∈ [⟨A, Z⟩, ⟨B, Impl.Dsa.Layout.activeBytes⟩, ⟨off B g, len⟩, below F 192],
     (⟨S, oRsa⟩ : Region).Disjoint r
-  pSeparate : ∀ r ∈ [⟨A, Z⟩, ⟨B, Impl.Dsa.Layout.activeBytes⟩, ⟨off B g, len⟩, ⟨F, frameBytes⟩],
+  pSeparate : ∀ r ∈ [⟨A, Z⟩, ⟨B, Impl.Dsa.Layout.activeBytes⟩, ⟨off B g, len⟩, below F 192, ⟨F, frameBytes⟩],
     (⟨off B p, len⟩ : Region).Disjoint r
-  hSeparate : ∀ r ∈ [⟨A, Z⟩, ⟨B, Impl.Dsa.Layout.activeBytes⟩, ⟨off B g, len⟩, ⟨F, frameBytes⟩],
+  hSeparate : ∀ r ∈ [⟨A, Z⟩, ⟨B, Impl.Dsa.Layout.activeBytes⟩, ⟨off B g, len⟩, below F 192, ⟨F, frameBytes⟩],
     (⟨hp, len⟩ : Region).Disjoint r
-  eSeparate : ∀ r ∈ [⟨A, Z⟩, ⟨B, Impl.Dsa.Layout.activeBytes⟩, ⟨off B g, len⟩, ⟨F, frameBytes⟩],
+  eSeparate : ∀ r ∈ [⟨A, Z⟩, ⟨B, Impl.Dsa.Layout.activeBytes⟩, ⟨off B g, len⟩, below F 192, ⟨F, frameBytes⟩],
     (⟨off B exponent, len⟩ : Region).Disjoint r
+  stackSeparate : ∀ r ∈ [⟨B, Impl.Dsa.Layout.activeBytes⟩, ⟨off B g, len⟩],
+    (below F 192).Disjoint r
   gArithmeticSeparate : (⟨off B g, len⟩ : Region).Disjoint ⟨A, Z⟩
   gParentOutside : ∀ i < len, Impl.Dsa.Layout.activeBytes ≤ ofs B (off (off B g) i)
   gArithmeticOutside : ∀ i < len, Z ≤ ofs A (off (off B g) i)
 
 def GeneratorPlan.changed (p : GeneratorPlan) : List Region :=
-  [⟨p.A, p.Z⟩, ⟨p.B, Impl.Dsa.Layout.activeBytes⟩, ⟨off p.B g, p.len⟩, ⟨p.F, frameBytes⟩]
+  [⟨p.A, p.Z⟩, ⟨p.B, Impl.Dsa.Layout.activeBytes⟩, ⟨off p.B g, p.len⟩, below p.F 192, ⟨p.F, frameBytes⟩]
+
+/-- What the exponentiation reads and writes is apart from the stack below the frame. -/
+theorem GeneratorPlan.powerStack (p : GeneratorPlan) :
+    ∀ r ∈ [⟨p.B, Impl.Dsa.Layout.activeBytes⟩, ⟨off p.B g, p.len⟩, ⟨p.hp, p.len⟩, ⟨off p.B exponent, p.len⟩],
+      (below p.F 192).Disjoint r := by
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl
+  · exact p.stackSeparate _ (by simp)
+  · exact p.stackSeparate _ (by simp)
+  · exact (p.hSeparate _ (by simp)).symm
+  · exact (p.eSeparate _ (by simp)).symm
 
 def GeneratorPlan.value (p : GeneratorPlan) : Nat :=
   Spec.Dsa.powMod (Spec.Dsa.decodeBE p.hb) (Spec.Dsa.decodeBE p.eb) (Spec.Dsa.decodeBE p.pb)
@@ -853,6 +870,112 @@ theorem generatorPower_ok (M : Mont) (Sq : MontS) {s : State} {B : Addr}
     has hes (by omega) (by rw [hhl, ← hlen.2.2.2.2.1]) (by omega) (by omega)
     (by simpa only [hhl] using has.length) hlen.1 (by omega) hlen.2.2.2.2.1 hout houtside
 
+/-- The return address of the call of the exponentiation is below the stack
+pointer: the workspace and the operands, which are apart from it, are as
+before the call. -/
+theorem generatorPower_entry {s : State} {B : Addr} {len modulus : Nat} {mi : BitVec 64} {hb eb : List Byte}
+    (h : Good s B activeBytes outerWords 0)
+    (child : ChildReady s.mem B pWorkspace (len / 8) modulus mi)
+    (hl : len = 128 ∨ len = 256 ∨ len = 384)
+    (has : OperandBytes s B activeBytes ⟨.input .g, .pLen⟩ hb)
+    (hes : OperandBytes s B activeBytes ⟨.input .x, .pLen⟩ eb)
+    (hhl : hb.length = len) (hel : eb.length = len)
+    (hB : (below (s.gpr .rsp) 192).Disjoint ⟨B, activeBytes⟩)
+    (hh : (below (s.gpr .rsp) 192).Disjoint ⟨word s.mem B 272, len⟩)
+    (he : (below (s.gpr .rsp) 192).Disjoint ⟨word s.mem B 288, len⟩) :
+    Good s.callEntry B activeBytes outerWords 0 ∧
+      ChildReady s.callEntry.mem B pWorkspace (len / 8) modulus mi ∧
+      OperandBytes s.callEntry B activeBytes ⟨.input .g, .pLen⟩ hb ∧
+      OperandBytes s.callEntry B activeBytes ⟨.input .x, .pLen⟩ eb ∧
+      word s.callEntry.mem B 272 = word s.mem B 272 ∧ word s.callEntry.mem B 288 = word s.mem B 288 ∧
+      word s.callEntry.mem B 328 = word s.mem B 328 := by
+  have hn : len < 2 ^ 64 := by rcases hl with hh | hh | hh <;> omega_using [hh]
+  have fr : Frame [below (s.gpr .rsp) 192] s.mem s.callEntry.mem :=
+    (Frame.refl _ _).writeW (r := below (s.gpr .rsp) 192) (by simp) _ (below_call _ (by decide) (by decide))
+  have out {R : Region} (hd : (below (s.gpr .rsp) 192).Disjoint R) (x : Addr) (hx : R.Contains x 1) :
+      s.callEntry.mem x = s.mem x :=
+    fr x fun r hr hc => by obtain rfl := List.mem_singleton.mp hr; exact hd x hc hx
+  have inner : ∀ x, ofs B x < activeBytes → s.callEntry.mem x = s.mem x := fun x hx =>
+    out hB x (by change ofs B x + 1 ≤ activeBytes; omega_using [hx])
+  have hZ : activeBytes ≤ 2 ^ 64 := by decide
+  have words {d : Nat} (hd : d + 8 ≤ activeBytes) : word s.callEntry.mem B d = word s.mem B d :=
+    Mem.readW_congr fun i hi => inner _ (by
+      rw [ofs_off B (d := d) (i := i) (by omega_using [hd, hZ, hi])]; omega_using [hd, hi])
+  have room : pWorkspace + slot (len / 8) 8 ≤ activeBytes := by rcases hl with hh | hh | hh <;> rw [hh] <;> decide
+  have cwords {d : Nat} (hd : d + 8 ≤ slot (len / 8) 8) :
+      word s.callEntry.mem (off B pWorkspace) d = word s.mem (off B pWorkspace) d := by
+    rw [word_off, word_off]; exact words (by omega_using [hd, room])
+  have hN := slot_le (w := len / 8) (show aN < 8 by decide)
+  have positive : 0 < len / 8 := by rcases hl with hh | hh | hh <;> omega_using [hh]
+  have src {p : Addr} {bs : List Byte} (hlen : bs.length = len)
+      (hd : (below (s.gpr .rsp) 192).Disjoint ⟨p, len⟩) (hs : Src s B activeBytes p bs) :
+      Src s.callEntry B activeBytes p bs := by
+    refine ⟨hs.rd, fun i hi => ?_, hs.out⟩
+    rw [out hd _ (Offset.contains_base _ (by omega_using [hi, hlen]) (by omega_using [hi, hlen, hn]))]
+    exact hs.val i hi
+  have g272 : word s.callEntry.mem B 272 = word s.mem B 272 := words (by decide)
+  have g288 : word s.callEntry.mem B 288 = word s.mem B 288 := words (by decide)
+  have g328 : word s.callEntry.mem B 328 = word s.mem B 328 := words (by decide)
+  refine ⟨Good.of_inScr h (by decide) inner rfl
+      (by rw [State.callEntry_gpr _ (by decide)]; exact h.rdi),
+    ⟨child.header.of_words fun i hi => ?_, ?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, g272, g288, g328⟩
+  · have hd : 136 ≤ slot (len / 8) 8 := by unfold slot hdrBytes; omega_using []
+    exact cwords (by omega_using [hd, hi])
+  · rw [wv_congr fun i hi => cwords (by omega_using [hN, hi])]; exact child.modulus
+  · rw [cwords (by omega_using [hN, positive])]; exact child.inverse
+  · exact g328.trans has.length
+  · change Src _ _ _ (word s.callEntry.mem B 272) _
+    rw [g272]; exact src hhl hh has.source
+  · exact g328.trans hes.length
+  · change Src _ _ _ (word s.callEntry.mem B 288) _
+    rw [g288]; exact src hel he hes.source
+
+/-- `generatorPower`, called. -/
+theorem generatorPower_called_ok (M : Mont) (Sq : MontS) {name : String} {s : State} {B : Addr}
+    {len modulus : Nat} {mi : BitVec 64} {hb eb : List Byte}
+    (h : Good s B activeBytes outerWords 0)
+    (child : ChildReady s.mem B pWorkspace (len / 8) modulus mi)
+    (hl : len = 128 ∨ len = 256 ∨ len = 384)
+    (hm : 1 < modulus) (hodd : modulus % 2 = 1)
+    (has : OperandBytes s B activeBytes ⟨.input .g, .pLen⟩ hb)
+    (hes : OperandBytes s B activeBytes ⟨.input .x, .pLen⟩ eb)
+    (hhl : hb.length = len) (hel : eb.length = len)
+    (hout : ∀ i < len, InRegions s.wr (off (off B VG.Impl.Dsa.Generation.Layout.g) i) 1)
+    (houtside : ∀ i < len, activeBytes ≤ ofs B (off (off B VG.Impl.Dsa.Generation.Layout.g) i))
+    (hB : (below (s.gpr .rsp) 192).Disjoint ⟨B, activeBytes⟩)
+    (hg : (below (s.gpr .rsp) 192).Disjoint ⟨off B VG.Impl.Dsa.Generation.Layout.g, len⟩)
+    (hh : (below (s.gpr .rsp) 192).Disjoint ⟨word s.mem B 272, len⟩)
+    (he : (below (s.gpr .rsp) 192).Disjoint ⟨word s.mem B 288, len⟩) :
+    WP isa (.call name (Impl.Dsa.X86_64.Generation.generatorPower Sq.mm M.mm)) s fun t =>
+      Spec.Rsa.bytesAt t.mem (off B VG.Impl.Dsa.Generation.Layout.g) len =
+        Spec.Dsa.encodeBE len (Spec.Dsa.powMod (Spec.Dsa.decodeBE hb) (Spec.Dsa.decodeBE eb) modulus) ∧
+      Frame [⟨B, activeBytes⟩, ⟨off B VG.Impl.Dsa.Generation.Layout.g, len⟩, below (s.gpr .rsp) 192] s.mem t.mem ∧
+      Keep coreRegs s t := by
+  obtain ⟨gh, gc, ga, ge, -⟩ := generatorPower_entry h child hl has hes hhl hel hB hh he
+  apply WP.callBody
+  refine WP.mono (generatorPower_ok M Sq gh gc hl hm hodd ga ge hhl hel hout houtside) ?_
+  intro u ⟨_, _, result, frame, keep⟩
+  have hsp := keep.gpr (r := .rsp) (by decide)
+  have fr := generator_power_frame hl frame
+  have fe : Frame [below (s.gpr .rsp) 192] s.mem s.callEntry.mem :=
+    (Frame.refl _ _).writeW (r := below (s.gpr .rsp) 192) (by simp) _ (below_call _ (by decide) (by decide))
+  have hr : u.mem.readW (s.gpr .rsp - 8) 64 = s.unknowns 0 := by
+    rw [fr.readW (r := below (s.gpr .rsp) 192) (below_call _ (by decide) (by decide))
+      (by
+        intro r h
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+        rcases h with rfl | rfl
+        · exact hB
+        · exact hg) (by decide),
+      State.callEntry_mem, Mem.readW_writeW_self64]
+  refine ⟨hsp, hr, result, (fe.mono (by simp)).trans (fr.mono (by
+    intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with h | h <;> simp [h])), ?_, keep.2.1, keep.2.2⟩
+  intro r hr
+  by_cases h : r = .rsp
+  · subst r; simp [State.setReg]
+  · simp only [State.setReg, h, ite_false]
+    exact (keep.gpr hr).trans (State.callEntry_gpr s h)
+
 end VG.Proof.Dsa.X86_64.Generation
 end
 
@@ -879,11 +1002,13 @@ theorem generatorPowerFresh_ok (M : Mont) (Sq : MontS) {s : State} {B hp : Addr}
     (sh : Src s B activeBytes hp hb)
     (se : Src s B activeBytes (off B VG.Impl.Dsa.Generation.Layout.exponent) eb)
     (hout : ∀ i < len, InRegions s.wr (off (off B VG.Impl.Dsa.Generation.Layout.g) i) 1)
-    (houtside : ∀ i < len, activeBytes ≤ ofs B (off (off B VG.Impl.Dsa.Generation.Layout.g) i)) :
+    (houtside : ∀ i < len, activeBytes ≤ ofs B (off (off B VG.Impl.Dsa.Generation.Layout.g) i))
+    (hst : ∀ r ∈ [⟨B, activeBytes⟩, ⟨off B VG.Impl.Dsa.Generation.Layout.g, len⟩, ⟨hp, len⟩,
+      ⟨off B VG.Impl.Dsa.Generation.Layout.exponent, len⟩], (below (s.gpr .rsp) 192).Disjoint r) :
     WP isa (Impl.Dsa.X86_64.Generation.generatorPowerFresh Sq.mm M.mm len) s fun t =>
       Spec.Rsa.bytesAt t.mem (off B VG.Impl.Dsa.Generation.Layout.g) len =
         Spec.Dsa.encodeBE len (Spec.Dsa.powMod (Spec.Dsa.decodeBE hb) (Spec.Dsa.decodeBE eb) (Spec.Dsa.decodeBE pb)) ∧
-      Frame [⟨B, activeBytes⟩, ⟨off B VG.Impl.Dsa.Generation.Layout.g, len⟩] s.mem t.mem ∧
+      Frame [⟨B, activeBytes⟩, ⟨off B VG.Impl.Dsa.Generation.Layout.g, len⟩, below (s.gpr .rsp) 192] s.mem t.mem ∧
       Keep coreRegs s t := by
   unfold Impl.Dsa.X86_64.Generation.generatorPowerFresh
   refine WP.seq (WP.mono (generatorModulus_ok hs hdi hl hpl sp hodd)
@@ -910,10 +1035,14 @@ theorem generatorPowerFresh_ok (M : Mont) (Sq : MontS) {s : State} {B hp : Addr}
       rw [hel]; exact plen
     · change Src u B activeBytes (word u.mem B 288) eb
       rw [ep]; exact seu
-  refine WP.mono (generatorPower_ok M Sq gu child hl hm hodd has hes hhl hel
-    (fun i hi => by rw [ku.2.2]; exact hout i hi) houtside)
-    fun t ⟨_, _, result, ft, kt⟩ => ?_
-  have ff : Frame [⟨B, activeBytes⟩, ⟨off B VG.Impl.Dsa.Generation.Layout.g, len⟩] s.mem u.mem := by
+  have hsp := ku.gpr (r := .rsp) (by decide)
+  refine WP.mono (generatorPower_called_ok M Sq gu child hl hm hodd has hes hhl hel
+    (fun i hi => by rw [ku.2.2]; exact hout i hi) houtside
+    (by rw [hsp]; exact hst _ (by simp)) (by rw [hsp]; exact hst _ (by simp))
+    (by rw [hsp, gh, hptr]; exact hst _ (by simp)) (by rw [hsp, ep]; exact hst _ (by simp)))
+    fun t ⟨result, ft, kt⟩ => ?_
+  rw [hsp] at ft
+  have ff : Frame [⟨B, activeBytes⟩, ⟨off B VG.Impl.Dsa.Generation.Layout.g, len⟩, below (s.gpr .rsp) 192] s.mem u.mem := by
     intro a ha
     apply fu a
     intro r hr
@@ -921,7 +1050,7 @@ theorem generatorPowerFresh_ok (M : Mont) (Sq : MontS) {s : State} {B hp : Addr}
     have hn := ha ⟨B, activeBytes⟩ (by simp)
     change ¬ ofs B a < activeBytes at hn
     exact Nat.le_trans (bounds r hr) (by omega)
-  exact ⟨result, ff.trans (generator_power_frame hl ft), (ku.trans kt).mono (by decide)⟩
+  exact ⟨result, ff.trans ft, (ku.trans kt).mono (by decide)⟩
 
 end VG.Proof.Dsa.X86_64.Generation
 end
@@ -949,13 +1078,16 @@ theorem generatorEvaluate_ok (M : Mont) (Sq : MontS) {s : State} {B F S hp : Add
     (se : Src s B activeBytes (off B VG.Impl.Dsa.Generation.Layout.exponent) eb)
     (hout : ∀ i < len, InRegions s.wr (off (off B VG.Impl.Dsa.Generation.Layout.g) i) 1)
     (houtside : ∀ i < len, activeBytes ≤ ofs B (off (off B VG.Impl.Dsa.Generation.Layout.g) i))
-    (hF : ∀ r ∈ [⟨B, activeBytes⟩, ⟨off B VG.Impl.Dsa.Generation.Layout.g, len⟩], (⟨F, frameBytes⟩ : Region).Disjoint r)
-    (hS : ∀ r ∈ [⟨B, activeBytes⟩, ⟨off B VG.Impl.Dsa.Generation.Layout.g, len⟩], (⟨S, oRsa⟩ : Region).Disjoint r) :
+    (hF : ∀ r ∈ [⟨B, activeBytes⟩, ⟨off B VG.Impl.Dsa.Generation.Layout.g, len⟩, below F 192], (⟨F, frameBytes⟩ : Region).Disjoint r)
+    (hS : ∀ r ∈ [⟨B, activeBytes⟩, ⟨off B VG.Impl.Dsa.Generation.Layout.g, len⟩, below F 192],
+      (⟨S, oRsa⟩ : Region).Disjoint r)
+    (hst : ∀ r ∈ [⟨B, activeBytes⟩, ⟨off B VG.Impl.Dsa.Generation.Layout.g, len⟩, ⟨hp, len⟩,
+      ⟨off B VG.Impl.Dsa.Generation.Layout.exponent, len⟩], (below F 192).Disjoint r) :
     WP isa (Impl.Dsa.X86_64.Generation.generatorEvaluate Sq.mm M.mm len) s fun t =>
       Spec.Rsa.bytesAt t.mem (off B VG.Impl.Dsa.Generation.Layout.g) len =
         Spec.Dsa.encodeBE len (Spec.Dsa.powMod (Spec.Dsa.decodeBE hb) (Spec.Dsa.decodeBE eb) (Spec.Dsa.decodeBE pb)) ∧
       Lay t F S ∧ Rep t.mem F S V W ∧
-      Frame [⟨B, activeBytes⟩, ⟨off B VG.Impl.Dsa.Generation.Layout.g, len⟩] s.mem t.mem ∧
+      Frame [⟨B, activeBytes⟩, ⟨off B VG.Impl.Dsa.Generation.Layout.g, len⟩, below F 192] s.mem t.mem ∧
       Keep (.rdi :: coreRegs) s t := by
   unfold Impl.Dsa.X86_64.Generation.generatorEvaluate
   refine WP.seq (WP.mono (generatorInput_ok L R hB hhp (hs.st (by decide)))
@@ -966,8 +1098,10 @@ theorem generatorEvaluate_ok (M : Mont) (Sq : MontS) {s : State} {B F S hp : Add
   refine WP.mono (generatorPowerFresh_ok M Sq (hs.congr ku.2.2) hdi hl hpl hhl hel hm hodd hptr
     (sp.congrK (InScr.of_frm ff bounds) ku) (sh.congrK (InScr.of_frm ff bounds) ku)
     (se.congrK (InScr.of_frm ff bounds) ku)
-    (fun i hi => by rw [ku.2.2]; exact hout i hi) houtside) fun t ⟨result, ft, kt⟩ => ?_
-  have fg : Frame [⟨B, activeBytes⟩, ⟨off B VG.Impl.Dsa.Generation.Layout.g, len⟩] s.mem u.mem := by
+    (fun i hi => by rw [ku.2.2]; exact hout i hi) houtside
+    (by rw [ku.gpr (by decide), L.rsp]; exact hst)) fun t ⟨result, ft, kt⟩ => ?_
+  rw [ku.gpr (by decide), L.rsp] at ft
+  have fg : Frame [⟨B, activeBytes⟩, ⟨off B VG.Impl.Dsa.Generation.Layout.g, len⟩, below F 192] s.mem u.mem := by
     intro a ha
     apply fu a
     right
@@ -1016,11 +1150,12 @@ theorem generatorEvaluateStage_ok (M : Mont) (Sq : MontS)
     p.width p.pLength p.hLength p.eLength p.pPositive p.pOdd
     h.pParent h.hParent h.eParent h.gWrite p.gParentOutside
     (by intro r hr; exact p.frameSeparate r (by simp only [List.mem_cons] at hr ⊢; exact Or.inr hr))
-    (by intro r hr; exact p.hashSeparate r (by simp only [List.mem_cons] at hr ⊢; exact Or.inr hr)))
+    (by intro r hr; exact p.hashSeparate r (by simp only [List.mem_cons] at hr ⊢; exact Or.inr hr))
+    p.powerStack)
     fun t ⟨result, Lt, Rt, ft, kt⟩ => ?_
   have frame : Frame p.changed s.mem t.mem := ft.mono (by
     intro r hr; simp only [GeneratorPlan.changed, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
-    rcases hr with h | h <;> simp [h])
+    rcases hr with h | h | h <;> simp [h])
   exact ⟨result, h.frame Lt ⟨V, Rt⟩ h.base h.input frame kt.2.1 kt.2.2, frame, kt⟩
 
 end VG.Proof.Dsa.X86_64.Generation

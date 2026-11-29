@@ -486,10 +486,11 @@ theorem GenerationContext.generator_frame {p : GenerationContext} {m m' : Mem}
     ⟨⟨p.geo.B, usedBytes p.geo.pLen⟩, by simp [GenerationContext.changed], p.geo.part_sub bound⟩
   intro r hr
   simp only [GenerationGeometry.gWork, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl
   · exact part arithmetic arithmeticBytes (p.geo.small_bound (by decide) (by rfl))
   · simpa [GenerationGeometry.part, off] using part 0 Impl.Dsa.Layout.activeBytes (by simpa using p.geo.parentRoom)
   · exact part g p.geo.pLen (p.geo.small_bound (by decide) (by unfold arithmeticBytes; omega))
+  · exact ⟨below p.geo.F 192, by simp [GenerationContext.changed], fun _ h => h⟩
   · exact ⟨⟨p.geo.F, frameBytes⟩, by simp [GenerationContext.changed], fun _ h => h⟩
 
 theorem GenerationGeometry.generator_q {p : GenerationGeometry} {m m' : Mem}

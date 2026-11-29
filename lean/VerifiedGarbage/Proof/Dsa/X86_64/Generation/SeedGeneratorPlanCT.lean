@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SeedSearchPlanCT
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.ContextGenerator
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.X86_64.CallBody
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallBody
 public import VerifiedGarbage.Impl.Dsa.X86_64.Generation.GeneratorSearch
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.TapeIteration
 import VerifiedGarbage.Proof.Framework.Offset
@@ -496,6 +498,27 @@ theorem generatorPower_call {p : GeneratorPlan} {mi : BitVec 64} {s : State}
 
 def GeneratorPowerBefore (p : GeneratorPlan) (s : State) : Prop := ∃ mi, GeneratorPowerReady p mi s
 
+/-- Before the call of the exponentiation. -/
+def GeneratorPowerCall (p : GeneratorPlan) (s : State) : Prop := GeneratorPowerBefore p s ∧ s.gpr .rsp = p.F
+
+theorem generatorPower_callEntry {p : GeneratorPlan} {s : State} (h : GeneratorPowerCall p s) :
+    GeneratorPowerBefore p s.callEntry := by
+  obtain ⟨⟨mi, h⟩, hsp⟩ := h
+  have hb : OperandBytes s p.B activeBytes ⟨.input .g, .pLen⟩ p.hb :=
+    ⟨by change word s.mem p.B 328 = _; rw [p.hLength]; exact h.length,
+      by change Src s p.B activeBytes (word s.mem p.B 272) p.hb; rw [h.base]; exact h.hSource⟩
+  have he : OperandBytes s p.B activeBytes ⟨.input .x, .pLen⟩ p.eb :=
+    ⟨by change word s.mem p.B 328 = _; rw [p.eLength]; exact h.length,
+      by change Src s p.B activeBytes (word s.mem p.B 288) p.eb; rw [h.exponent]; exact h.eSource⟩
+  obtain ⟨gg, gc, gb, ge, g1, g2, g3⟩ := generatorPower_entry h.parent h.child p.width hb he p.hLength p.eLength
+    (by rw [hsp]; exact p.powerStack _ (by simp)) (by rw [hsp, h.base]; exact p.powerStack _ (by simp))
+    (by rw [hsp, h.exponent]; exact p.powerStack _ (by simp))
+  have sh : Src s.callEntry p.B activeBytes (word s.callEntry.mem p.B 272) p.hb := gb.source
+  have se : Src s.callEntry p.B activeBytes (word s.callEntry.mem p.B 288) p.eb := ge.source
+  rw [g1, h.base] at sh
+  rw [g2, h.exponent] at se
+  exact ⟨mi, gg, gc, g1.trans h.base, g2.trans h.exponent, g3.trans h.length, sh, se, h.output⟩
+
 theorem generatorPower_inverse {p : GeneratorPlan} {s t : State} {mi mj : BitVec 64}
     (hs : GeneratorPowerReady p mi s) (ht : GeneratorPowerReady p mj t) : mi = mj := by
   have positive : 0 < p.len / 8 := by rcases p.width with h | h | h <;> omega_using [h]
@@ -617,10 +640,11 @@ structure GeneratorFreshBefore (len : Nat) (p : GeneratorPlan) (s : State) : Pro
   hSource : Src s p.B activeBytes p.hp p.hb
   eSource : Src s p.B activeBytes (off p.B VG.Impl.Dsa.Generation.Layout.exponent) p.eb
   output : ∀ i < p.len, InRegions s.wr (off (off p.B VG.Impl.Dsa.Generation.Layout.g) i) 1
+  stack : s.gpr .rsp = p.F
 
 theorem generatorFresh_ready {len : Nat} {p : GeneratorPlan} {s : State}
     (h : GeneratorFreshBefore len p s) :
-    WP isa (generatorModulus len) s (GeneratorPowerBefore p) := by
+    WP isa (generatorModulus len) s (GeneratorPowerCall p) := by
   have step := generatorModulus_ok h.modulus.1 h.modulus.2.1 p.width p.pLength
     h.modulus.2.2.1 p.pOdd
   rw [h.modulus.2.2.2] at step
@@ -639,10 +663,10 @@ theorem generatorFresh_ready {len : Nat} {p : GeneratorPlan} {s : State}
     rw [h.modulus.2.2.2]; exact child
   have plen' : word t.mem p.B 328 = BitVec.ofNat 64 p.len := by
     rw [h.modulus.2.2.2]; exact plen
-  exact ⟨mi, hg, child', gh.trans h.base, ep, plen',
+  exact ⟨⟨mi, hg, child', gh.trans h.base, ep, plen',
     h.hSource.congrK (InScr.of_frm ff bounds) hk,
     h.eSource.congrK (InScr.of_frm ff bounds) hk,
-    fun i hi => by rw [hk.2.2]; exact h.output i hi⟩
+    fun i hi => by rw [hk.2.2]; exact h.output i hi⟩, (hk.gpr (by decide)).trans h.stack⟩
 
 theorem generatorPowerFresh_ct (M : Mont) (Sq : MontS) (len : Nat)
     (hl : len = 128 ∨ len = 256 ∨ len = 384) :
@@ -651,7 +675,9 @@ theorem generatorPowerFresh_ct (M : Mont) (Sq : MontS) (len : Nat)
   unfold generatorPowerFresh
   exact RelCT.seq (two_post
     (two_map (fun p : GeneratorPlan => p) (fun _ _ h => h.modulus) (generatorModulus_ct len hl))
-    (fun _ _ h => generatorFresh_ready h)) (generatorPower_ct M Sq)
+    (fun _ _ h => generatorFresh_ready h)) (RelCT.callBody (generatorPower_ct M Sq)
+      (fun _ _ ⟨p, hs, ht⟩ => ⟨p, generatorPower_callEntry hs, generatorPower_callEntry ht⟩)
+      (fun _ _ ⟨_, hs, ht⟩ => hs.2.trans ht.2.symm))
 
 end VG.Proof.Dsa.X86_64.Generation
 
@@ -684,7 +710,7 @@ theorem generatorInput_ready {len : Nat} {p : GeneratorPlan} {s : State}
       hm.pParent.congrK (InScr.of_frm ff bound) hk, h.2⟩, hp,
     hm.hParent.congrK (InScr.of_frm ff bound) hk,
     hm.eParent.congrK (InScr.of_frm ff bound) hk,
-    fun i hi => by rw [hk.2.2]; exact hm.gWrite i hi⟩
+    fun i hi => by rw [hk.2.2]; exact hm.gWrite i hi, (hk.gpr (by decide)).trans hm.layout.rsp⟩
 
 theorem generatorInput_ct (len : Nat) :
     RelCT isa (Two (GeneratorBefore len)) (.block generatorInput)
