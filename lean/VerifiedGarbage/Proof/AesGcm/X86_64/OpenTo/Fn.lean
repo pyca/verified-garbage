@@ -279,7 +279,7 @@ theorem openSpecF_pre {t : Nat} {s : State} (h : openPreK (CtxMode.flaggedT t) s
     Spec.Gcm.openPreparedPre, X86_64.abi, X86_64.argRegs, Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.ret,
     X86_64.stackArg, X86_64.stackArgAddr, List.getD, List.range, List.range.loop, VG.X86_64.below]
   simp only [Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.ret, X86_64.stackArg,
-    X86_64.stackArgAddr, VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.flaggedT, Spec.Gcm.PreparedRepr,
+    X86_64.stackArgAddr, VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.flaggedT, Spec.Gcm.PreparedRepr, Proof.Gcm.wide_fixed, reduceCtorEq, false_implies, implies_true, and_true,
     Proof.Gcm.powerCount_wide, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr,
     Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr] at *
   sig_and_intros
@@ -287,6 +287,7 @@ theorem openSpecF_pre {t : Nat} {s : State} (h : openPreK (CtxMode.flaggedT t) s
     | with_reducible assumption
     | omega
     | exact ⟨by assumption, by assumption, by assumption⟩
+    | exact Proof.Gcm.wide_unfixed
 theorem openSpecF_post {t : Nat} {s s' : State} (hR : rounds s)
     (h : (Proof.AesGcm.Flag.openRoundsContractB t X86_64.abi 2632).post s s') :
     Proof.AesGcm.openX86_64.post s s' := by

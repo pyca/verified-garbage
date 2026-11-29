@@ -726,7 +726,7 @@ theorem toPre_flaggedS {t : Nat} {s : State} (h : (Proof.AesGcm.Flag.openToFlagg
     bk, bn, ba, bs, bd, bt, bw, barg, wk, wn, wa, ws, wd, wt, ww, ro, dl, hpw⟩ := h
   rw [dl] at wr kd nd ad sd dt da dw rdd bd wd
   exact ⟨rd, wr, kd, nd, ad, sd, dt, da, kw, nw, aw, sw, tw, dw, wa', rk, rn, ra, rs, rdd, rt, rw, bk, bn, ba, bs,
-    bd, bt, bw, barg, wk, wn, wa, ws, wd, wt, ww, w₁, w₂, ro, dl, hpw⟩
+    bd, bt, bw, barg, wk, wn, wa, ws, wd, wt, ww, w₁, w₂, ro, dl, ⟨hpw.1, hpw.2.1, hpw.2.2.1, hpw.2.2.2.1⟩⟩
 
 theorem toPost_flaggedS {t : Nat} {s s' : State} (h : OpenTo.toPost s s') :
     (Proof.AesGcm.Flag.openToFlaggedScratchContract t X86_64.abi 152).post s s' := by
@@ -842,7 +842,7 @@ theorem toPre2776_flagged {t : Nat} {s : State} (h : (Proof.AesGcm.Flag.openToFl
   have sb := Offset.sub_below (s.gpr .rsp) (a := 2728) (n := 2728) (b := 2776) (m := 2776) (by omega_using []) (by omega_using [])
   exact ⟨rd, wr, kd, nd, ad, sd, dt, da, rk, rn, ra, rs, rdd, rt, rarg, bk.sub_left sb, bn.sub_left sb,
     ba.sub_left sb, bs.sub_left sb, bd.sub_left sb, bt.sub_left sb, barg.sub_left sb, wk, wn, wa, ws, wd, wt,
-    by omega_using [w₁], w₂, ro, dl, hpw⟩
+    by omega_using [w₁], w₂, ro, dl, ⟨hpw.1, hpw.2.1, hpw.2.2.1, hpw.2.2.2.1⟩⟩
 
 theorem toPub2776_flagged {t : Nat} {s₁ s₂ : State}
     (hp : (Proof.AesGcm.Flag.openToFlaggedRoundsContract t X86_64.abi 2776).pub s₁ s₂) : OpenTo.toPub s₁ s₂ := by

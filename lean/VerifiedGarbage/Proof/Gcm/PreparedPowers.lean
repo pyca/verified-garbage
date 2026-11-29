@@ -30,6 +30,12 @@ theorem wide_words : Layout.wide.words = 129 := rfl
 theorem wide_countAt : Layout.wide.countAt = 1024 := rfl
 theorem wide_room : Layout.wide.room = 48 := rfl
 
+theorem wide_fixed : Layout.wide.fixed = none := rfl
+
+/-- x86-64's layout fixes no count. -/
+theorem wide_unfixed {m : Mem} {p : Addr} : ∀ n, Layout.wide.fixed = some n → powerCount m p = n :=
+  fun _ h => by cases h
+
 theorem powerCount_wide (m : Mem) (p : Addr) :
     powerCount m p = (m.readW (p + 1024) 64).toNat := rfl
 

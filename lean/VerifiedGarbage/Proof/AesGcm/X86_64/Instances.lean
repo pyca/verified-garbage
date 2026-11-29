@@ -2836,7 +2836,7 @@ def splitFnF (v : GcmVariant) : Gather.SplitFn Proof.Gcm.X86_64.Stitch.CtxMode.f
         (Impl.AesGcm.X86_64.SealSplit.«seal» (v.impl.splitMidR (v.impl.withBlk (blkR v)) (blkToR v).fn))⟩
     (VG.X86_64.Verified.widenFirstArray (n := 128) (n' := 129) (by decide)
       (Split.sealSplitPrepared_framed v.impl (blkR v) (blkToR v) Short.shortFacts)
-      (fun _ _ _ _ _ _ _ _ _ _ _ _ h => ⟨h.1, h.2.1, h.2.2.2.2.2 h.2.2.1⟩) (splitFrameSatF_pre (by decide)))
+      (fun _ _ _ _ _ _ _ _ _ _ _ _ h => ⟨h.1, h.2.1, h.2.2.2.2.2.1 h.2.2.1⟩) (splitFrameSatF_pre (by decide)))
     (X86_64.withStackArgScratch_spSafe (Split.sealSplitR_spSafe v.impl (blkR v) (blkToR v)))
     (StreamTo.framed_xdepth (Split.sealSplitR_xdepth v.impl (blkR v) (blkToR v)))
     (StreamTo.framed_mx (Split.sealSplitR_mx v.impl (blkR v) (blkToR v)))
