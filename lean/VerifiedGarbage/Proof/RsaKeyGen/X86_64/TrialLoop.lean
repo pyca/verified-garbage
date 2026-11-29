@@ -123,7 +123,7 @@ structure TLInv (s₀ : State) (B : Addr) (Z w T N : Nat) (minv : BitVec 64) (k 
   good : Good t B Z w minv
   r13 : t.gpr .r13 = BitVec.ofNat 64 k
   n : word t.mem B (8 * kT0) = BitVec.ofNat 64 N
-  tab : ∀ i < 256, word t.mem B (T + 8 * i) = BitVec.ofNat 64 (tabWord i)
+  tab : ∀ i < 256, i < N → word t.mem B (T + 8 * i) = BitVec.ofNat 64 (tabWord i)
   c : wv t.mem B (slot w aN) w = wv s₀.mem B (slot w aN) w
   frm : Frm B [(8 * kT1, 8), (8 * kT2, 8)] s₀.mem t.mem
   keep : Keep [.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8, .r12, .r13, .r14, .r15] s₀ t
@@ -152,7 +152,7 @@ theorem tlEntry_ok {s₀ : State} {B : Addr} {Z w T N : Nat} {minv : BitVec 64} 
 
 /-- Word `k` of the table into `kT1`. -/
 theorem tlLoad_ok {s₀ : State} {B : Addr} {Z w N : Nat} {minv : BitVec 64} (hZ : slot w 8 ≤ Z)
-    (hw' : w < 2 ^ 31) (hTZ : slot w aTab + 2048 ≤ Z) {k : Nat} (hk : k < 256) {t : State}
+    (hw' : w < 2 ^ 31) (hTZ : slot w aTab + 2048 ≤ Z) {k : Nat} (hk : k < 256) (hkN : k < N) {t : State}
     (hI : TLInv s₀ B Z w (slot w aTab) N minv k t) :
     WP isa (.block (extBase aTab .rbx ++ ([.mov .rax (.mem (ix .rbx .r13)), .store (hdr kT1) .rax] : List Instr))) t fun t' =>
       TLInv s₀ B Z w (slot w aTab) N minv k t' ∧ word t'.mem B (8 * kT1) = BitVec.ofNat 64 (tabWord k) ∧
@@ -169,7 +169,7 @@ theorem tlLoad_ok {s₀ : State} {B : Addr} {Z w N : Nat} {minv : BitVec 64} (hZ
   obtain hld : InRegions (t₁.rd ++ t₁.wr) (off B (slot w aTab + 8 * k)) 8 := hs₁.ld (by omega_arith)
   obtain h13 : t₁.gpr .r13 = BitVec.ofNat 64 k := (k₁.gpr (by decide)).trans hI.r13
   obtain hdi : t₁.gpr .rdi = B := (k₁.gpr (by decide)).trans hI.good.rdi
-  obtain hv : word t₁.mem B (slot w aTab + 8 * k) = BitVec.ofNat 64 (tabWord k) := by rw [hm₁]; exact hI.tab k hk
+  obtain hv : word t₁.mem B (slot w aTab + 8 * k) = BitVec.ofNat 64 (tabWord k) := by rw [hm₁]; exact hI.tab k hk hkN
   refine WP.mono (WP.keep [.rax] (Q := fun t' => t'.mem = t₁.mem.writeW (off B (8 * kT1)) (BitVec.ofNat 64 (tabWord k)))
     (by xrun [State.ea, ix, addr0 hbx h13, hld, hv, hdr, hdi, hdrOff, hst]) rfl) fun t' ⟨hm, k'⟩ => ?_
   obtain ho : Outside B (8 * kT1) 8 t.mem t'.mem := by
@@ -194,7 +194,7 @@ theorem tlIter_ok {s₀ : State} {B : Addr} {Z w N : Nat} {minv : BitVec 64} (hZ
       word t'.mem B (8 * kT2) = mask (anyPre (wv s₀.mem B (slot w aN) w) (4 * (k + 1))) := by
   obtain hT : 8 * kT2 + 8 ≤ slot w aTab := hdr_lt_slot w aTab (by decide)
   simp only [List.append_assoc, List.cons_append]
-  refine WP.seq (WP.mono (tlLoad_ok hZ hw' hTZ (by omega_arith) hI) fun t₁ ⟨hI₁, hT1₁, hf₁⟩ => ?_)
+  refine WP.seq (WP.mono (tlLoad_ok hZ hw' hTZ (by omega_arith) hk hI) fun t₁ ⟨hI₁, hT1₁, hf₁⟩ => ?_)
   rw [hf] at hf₁
   obtain e := fun j (hj : j < 4) t (hI : TLInv s₀ B Z w (slot w aTab) N minv k t) hf hT1 =>
     tlEntry_ok (j := j) hZ hw hw' hT hTZ (by omega_arith) hj hI hf hT1
@@ -298,7 +298,7 @@ theorem trial_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : Goo
         word t'.mem B (8 * kT2) = mask (anyPre (wv t₄.mem B (slot w aN) w) (4 * k)))
       (fun k _ hk t' ⟨hI, hf⟩ => WP.mono (tlIter_ok hZ hw (by omega_arith) hTZ hN.1 hk hI hf)
         fun t'' ⟨hz, hI', hf'⟩ => ⟨hz, hI', hf'⟩) (fun t' h => h)
-      ⟨⟨hg₄, h13₄, hN₄, htab₄, rfl, Frm.refl _ _ _, Keep.refl _ _⟩, hf₄⟩) fun t₅ ⟨hI₅, hf₅⟩ => ?_)
+      ⟨⟨hg₄, h13₄, hN₄, fun i hi _ => htab₄ i hi, rfl, Frm.refl _ _ _, Keep.refl _ _⟩, hf₄⟩) fun t₅ ⟨hI₅, hf₅⟩ => ?_)
     obtain hl₅ : InRegions (t₅.rd ++ t₅.wr) (off B (8 * kT2)) 8 :=
       hI₅.good.scr.ld (by have := hdr_lt_slot w 8 (show kT2 < 32 by decide); omega_arith)
     refine WP.mono (WP.keep [.rax] (Q := fun t' => t'.zf = some (!trialAny N (wv s.mem B (slot w aN) w)) ∧

@@ -404,7 +404,7 @@ theorem eeIter_ok {s₀ : State} {B : Addr} {Z w N : Nat} {minv : BitVec 64} (hZ
   obtain hT : 8 * kT2 + 8 ≤ slot w aTab := hdr_lt_slot w aTab (by decide)
   unfold sieveWord sieveLoad
   simp only [List.append_assoc, List.cons_append]
-  refine WP.seq (WP.mono (tlLoad_ok hZ hw' hTZ (by omega_arith) hI) fun t₁ ⟨hI₁, hT1₁, hf₁⟩ => ?_)
+  refine WP.seq (WP.mono (tlLoad_ok hZ hw' hTZ (by omega_arith) hk hI) fun t₁ ⟨hI₁, hT1₁, hf₁⟩ => ?_)
   rw [hf] at hf₁
   refine wp_seqs_append (a := productReduce) (by simp [productReduce]) (by simp)
     (WP.mono (productReduce_ok hI₁.good hZ hw hw' (by omega_arith) hT1₁) fun t₂ ⟨hacc₂, hval₂, hm₂, hg₂, k₂⟩ => ?_)
@@ -461,7 +461,7 @@ theorem sieveStart_ok {s s₃ t : State} {B : Addr} {Z w N : Nat} {minv : BitVec
     (hTZ : slot w aTab + 2048 ≤ Z) (hg₃ : Good s₃ B Z w minv)
     (hc₃ : wv s₃.mem B (slot w aN) w = wv s.mem B (slot w aN) w)
     (ho₃ : Outside B (slot w aTab) 2048 s.mem s₃.mem)
-    (htab₃ : ∀ i < 256, word s₃.mem B (slot w aTab + 8 * i) = BitVec.ofNat 64 (tabWord i))
+    (htab₃ : ∀ i < 256, i < N → word s₃.mem B (slot w aTab + 8 * i) = BitVec.ofNat 64 (tabWord i))
     (k₀ : Keep [.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8, .r12, .r13, .r14, .r15] s s₃)
     (hax : t.gpr .rax = BitVec.ofNat 64 N) (hmt : t.mem = s₃.mem) (kt : Keep [.rax] s₃ t) :
     WP isa (.block sieveStart) t (SieveStart s B Z w N minv) := by
@@ -488,10 +488,10 @@ theorem sieveStart_ok {s s₃ t : State} {B : Addr} {Z w N : Nat} {minv : BitVec
   obtain hN₄ : word t₄.mem B (8 * kT0) = BitVec.ofNat 64 N := by
     rw [hm₄, (hoB _).word (Or.inl (by unfold kT0 kT2 sFn; omega_arith)) (by unfold kT0 sFn; omega_arith),
       word_writeW_self]
-  obtain htab₄ : ∀ i < 256, word t₄.mem B (slot w aTab + 8 * i) = BitVec.ofNat 64 (tabWord i) := fun i hi => by
+  obtain htab₄ : ∀ i < 256, i < N → word t₄.mem B (slot w aTab + 8 * i) = BitVec.ofNat 64 (tabWord i) := fun i hi hiN => by
     rw [hm₄, (hoB _).word (Or.inr (by omega_arith)) (by omega_arith),
       hoA.word (Or.inr (by have := hdr_lt_slot w aTab (show kT0 < 32 by decide); omega_arith)) (by omega_arith),
-      hmt]; exact htab₃ i hi
+      hmt]; exact htab₃ i hi hiN
   obtain hf₄ : word t₄.mem B (8 * kT2) = mask (anyPre (wv t₄.mem B (slot w aN) w) (4 * 0)) := by
     rw [hm₄, word_writeW_self]; unfold anyPre
     rw [Nat.mul_zero, show List.range 0 = [] from rfl, List.any_nil, mask_false]
@@ -544,7 +544,7 @@ theorem sievePrefix_ok {s : State} {B : Addr} {Z w bits : Nat} {minv : BitVec 64
     ((k₁.trans k₂).trans k₃).mono (by decide)
   obtain cont : ∀ t : State, t.gpr .rax = BitVec.ofNat 64 N → t.mem = s₃.mem → Keep [.rax] s₃ t →
       WP isa (.block sieveStart) t (SieveStart s B Z w N minv) := fun t hax hmt kt =>
-    sieveStart_ok hTZ hg₃ hc₃ ho₃ htab₃ k₀ hax hmt kt
+    sieveStart_ok hTZ hg₃ hc₃ ho₃ (fun i hi _ => htab₃ i hi) k₀ hax hmt kt
   refine WP.seq (WP.ite (decide (bits < 1025)) (by simp [eval, hcf₃])
     (fun h => WP.block_nil (cont s₃ ?_ rfl (Keep.refl _ _)))
     (fun h => WP.mono (WP.keep [.rax] (Q := fun t => t.gpr .rax = BitVec.ofNat 64 N ∧ t.mem = s₃.mem) (by
@@ -598,17 +598,18 @@ theorem sieve_ok {s : State} {B : Addr} {Z w bits : Nat} {minv : BitVec 64} (hg 
   unfold sieve
   exact WP.seq (WP.mono (sievePrefix_ok hg hZ hTZ hw' hb hdx) fun t₄ hS => sieveRest_ok hZ hTZ hw hw' hN hS)
 
-/-- `sievePrefixN n`: the table, the count `n`, and the flag. -/
+/-- `sievePrefixN n`: the table's first words, the count `n`, and the flag. -/
 theorem sievePrefixN_ok {s : State} {B : Addr} {Z w n : Nat} {minv : BitVec 64} (hg : Good s B Z w minv)
-    (hZ : slot w 8 ≤ Z) (hTZ : slot w aTab + 2048 ≤ Z) (hw' : w < 2 ^ 31) (hn : n < 2 ^ 31) :
+    (hZ : slot w 8 ≤ Z) (hTZ : slot w aTab + 2048 ≤ Z) (hw' : w < 2 ^ 31) (hn : n ≤ 256) :
     WP isa (sievePrefixN n) s (SieveStart s B Z w n minv) := by
   obtain hTa : slot w aN + 8 * (w + 2) ≤ slot w aTab := by unfold slot aN aTab; omega_arith
   unfold sievePrefixN
   rw [WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
   refine WP.mono (extBase_ok hg hZ hw' (j := aTab) (by decide) (r := .rbx) (by decide) rfl rfl)
     fun s₁ ⟨hbx₁, hm₁, k₁⟩ => ?_
-  refine WP.mono (tabWrites_ok (hg.scr.congr k₁.2.2) hTZ hbx₁ 256 (Nat.le_refl _)) fun s₂ ⟨htab₂, ho₂, k₂⟩ => ?_
-  have hn := hg.scr.nowrap
+  refine WP.mono (tabWrites_ok (hg.scr.congr k₁.2.2) hTZ hbx₁ n hn) fun s₂ ⟨htab₂, ho₂, k₂⟩ => ?_
+  have hnw := hg.scr.nowrap
+  replace ho₂ : Outside B (slot w aTab) 2048 s₁.mem s₂.mem := fun x hx => ho₂ x (by omega_arith)
   obtain hm₂ : ∀ i < 32, word s₂.mem B (8 * i) = word s.mem B (8 * i) := fun i hi => by
     rw [ho₂.word (Or.inl (by have := hdr_lt_slot w aTab hi; omega_arith)) (by omega_arith), hm₁]
   obtain hg₂ : Good s₂ B Z w minv := ⟨hg.scr.congr (k₂.2.2.trans k₁.2.2),
@@ -620,7 +621,7 @@ theorem sievePrefixN_ok {s : State} {B : Addr} {Z w n : Nat} {minv : BitVec 64} 
   obtain ho₂' : Outside B (slot w aTab) 2048 s.mem s₂.mem := by rw [← hm₁]; exact ho₂
   refine WP.mono (WP.keep [.rax] (Q := fun t => t.gpr .rax = BitVec.ofNat 64 n ∧ t.mem = s₂.mem)
     (by xrun; apply BitVec.eq_of_toNat_eq; simp; omega_arith) rfl)
-    fun t ⟨⟨hax, hmt⟩, kt⟩ => sieveStart_ok hTZ hg₂ hc₂ ho₂' htab₂ ((k₁.trans k₂).mono (by decide)) hax hmt kt
+    fun t ⟨⟨hax, hmt⟩, kt⟩ => sieveStart_ok hTZ hg₂ hc₂ ho₂' (fun i _ hi => htab₂ i hi) ((k₁.trans k₂).mono (by decide)) hax hmt kt
 
 /-- `sieveFirst`: ZF set iff none of the table's first `4 firstWords` entries
 divides the candidate in `aN`. -/
