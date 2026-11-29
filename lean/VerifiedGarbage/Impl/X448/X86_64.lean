@@ -279,21 +279,29 @@ def baseline : Field where
 
 /-! ## The ladder -/
 
+/-- The registers the ladder's multiplications and squarings may write besides
+those of `Field`, in the registers that keep them over an iteration's
+arithmetic. -/
+def keepIn : List Instr := [.xop (.movq .xmm6 .rbx), .xop (.movq .xmm7 .rsi)]
+
+def keepOut : List Instr := [.movqR .rbx .xmm6, .movqR .rsi .xmm7]
+
 /-- One iteration of the ladder, for the bit `t = rbx - 1`: `k_t` from
 `BITS`, `swap ^= k_t` into the mask `rcx = -swap`, the swaps, `swap = k_t`,
 and the formulas of RFC 7748 §5, ordered by their dependencies rather than
 as the RFC lists them, so that independent multiplications are next to each
-other and the processor overlaps them. -/
+other and the processor overlaps them. `F`'s multiplications and squarings may
+also write `rbx` and `rsi`. -/
 def step (F : Field) : List Instr :=
   [.alu .sub .rbx (.imm 1), .movzx8 .rax { base := .rdi, index := some .rbx, disp := BITS },
     .mov .rdx (.mem (sc SWAP)), .alu .xor .rdx (.reg .rax), .store (sc SWAP) .rax,
-    .alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg .rdx)] ++
+    .alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg .rdx)] ++ keepIn ++
   cswap X2 X3 ++ cswap Z2 Z3 ++
   add A X2 Z2 ++ sub B X2 Z2 ++ add C X3 Z3 ++ sub D X3 Z3 ++
   F.sqr AA A ++ F.sqr BB B ++ F.mul DA D A ++ F.mul CB C B ++
   sub E AA BB ++ sub Z3 DA CB ++ add X3 DA CB ++ F.a24 Z2 E ++
   F.sqr Z3 Z3 ++ F.sqr X3 X3 ++ add Z2 AA Z2 ++ F.mul Z3 X1 Z3 ++
-  F.mul X2 AA BB ++ F.mul Z2 E Z2 ++
+  F.mul X2 AA BB ++ F.mul Z2 E Z2 ++ keepOut ++
   [.alu .test .rbx (.reg .rbx)]
 
 /-- The 448 iterations, for `t` from 447 down to 0. -/
@@ -489,9 +497,5 @@ point, whose setup writes its u-coordinate, 5, instead of reading one
 def x448BaseOf (F : Field) (lad : Prog isa) (inv : Prog isa) : Prog isa :=
   .seq (.block setupBase) <| .seq bits <| .seq (.block [.mov .rsi (.reg .r15)]) <| .seq lad <|
     .seq (.block lastSwap) <| .seq inv (.block (finish F))
-
-def x448 : Prog isa := x448Of baseline (ladderCall baseline "vg_x448_ladder") (invertCall baseline "vg_gf448_r64_sqn_mul")
-
-def x448Base : Prog isa := x448BaseOf baseline (ladderCall baseline "vg_x448_ladder") (invertCall baseline "vg_gf448_r64_sqn_mul")
 
 end VG.Impl.X448.X86_64
