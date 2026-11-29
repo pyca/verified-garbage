@@ -55,8 +55,7 @@ def_literal p224T := FieldTmpl.ofMod p224v.MH
 theorem p224_callOf : Mont.callOf p224v.MH = none := by
   unfold Mont.callOf
   rw [ite_eq_right_of_eq_false _ _ (by decide +kernel), ite_eq_right_of_eq_false _ _ (by decide +kernel),
-    ite_eq_right_of_eq_false _ _ (by decide +kernel), ite_eq_right_of_eq_false _ _ (by decide +kernel),
-    ite_eq_right_of_eq_false _ _ (by decide +kernel)]
+    ite_eq_right_of_eq_false _ _ (by decide +kernel), ite_eq_right_of_eq_false _ _ (by decide +kernel)]
 
 theorem p224T_ok : p224T.Ok p224v.MH where
   mul _ _ _ _ := by kernel_rfl
