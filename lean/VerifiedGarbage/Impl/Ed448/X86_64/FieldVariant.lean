@@ -20,8 +20,8 @@ inductive FieldVariant where
 
 namespace Point64
 
-def doubleAdxFn : Prog isa := doubleFnWith Impl.X448.X86_64.adx
-def addAdxFn : Prog isa := addFnWith Impl.X448.X86_64.adx
+def doubleAdxFn : Prog isa := (doubleFnWith Impl.X448.X86_64.adxCall).outline Impl.X448.X86_64.adxFns
+def addAdxFn : Prog isa := (addFnWith Impl.X448.X86_64.adxCall).outline Impl.X448.X86_64.adxFns
 
 end Point64
 
@@ -49,7 +49,10 @@ def calls (v : FieldVariant) : Point64.Ops :=
   ⟨.call ("vg_ed448_r64_point_double" ++ v.suffix) v.doubleFn,
    .call ("vg_ed448_r64_point_add_affine" ++ v.suffix) v.addFn⟩
 
-def bodies (v : FieldVariant) : Point64.Ops := ⟨v.doubleFn, v.addFn⟩
+/-- The field arithmetic by functions, which the point functions call. -/
+def callField : FieldVariant → Impl.X448.X86_64.Field
+  | .scalar => Impl.X448.X86_64.baselineCall
+  | .adx => Impl.X448.X86_64.adxCall
 
 end FieldVariant
 end VG.Impl.Ed448.X86_64

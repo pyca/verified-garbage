@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Ed448.X86_64.FieldVariant
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintMono
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
@@ -42,7 +44,6 @@ meta import VerifiedGarbage.Proof.Ed448.X86_64.Window.Table
 meta import VerifiedGarbage.Proof.Ed448.X86_64.Wnaf.Coords
 meta import VerifiedGarbage.Proof.Ed448.Wnaf.Recoding
 import Mathlib.FieldTheory.Finite.Basic
-import VerifiedGarbage.Proof.Ed448.X86_64.FieldVariant
 import VerifiedGarbage.Proof.Ed448.X86_64.Point64.Lit
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.X448.X86_64.Lit
@@ -243,7 +244,8 @@ theorem addBase_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) (S K n : N
     (Proof.Ed448.Wnaf.digit_bounds _) (fun _ h => h.bs n hn)
   · exact RelCT.taint (A := taint) (Taint.ofRegs [.rdi, .rbx]) (fun _ _ h => ctx_agree h) (by taint_decide)
   cases v <;> exact relCT_sum (Taint.ofRegs [.rdi, .rbx, .r15])
-    (fun _ _ h => picked_agree h) (by taint_decide_sum [dblSum, addSum, dblAdxSum, addAdxSum])
+    (fun _ _ h => picked_agree h) (by taint_decide_sum [dblRbxSum, addRbxSum, dblAdxRbxSum, addAdxRbxSum, dblSum, addSum,
+      dblAdxSum, addAdxSum])
 
 theorem addKey_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) (S K n : Nat) (hn : n < 461) :
     RelCT isa (fun s u => Ctx base S K n s ∧ Ctx base S K n u) (addKey v.field v.bodies) (fun _ _ => True) := by
@@ -251,7 +253,8 @@ theorem addKey_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) (S K n : Na
     (Proof.Ed448.Wnaf.digit_bounds _) (fun _ h => h.bk n hn)
   · exact RelCT.taint (A := taint) (Taint.ofRegs [.rdi, .rbx]) (fun _ _ h => ctx_agree h) (by taint_decide)
   cases v <;> exact relCT_sum (Taint.ofRegs [.rdi, .rbx, .r15])
-    (fun _ _ h => picked_agree h) (by taint_decide_sum [dblSum, addSum, dblAdxSum, addAdxSum])
+    (fun _ _ h => picked_agree h) (by taint_decide_sum [dblRbxSum, addRbxSum, dblAdxRbxSum, addAdxRbxSum, dblSum, addSum,
+      dblAdxSum, addAdxSum])
 
 theorem dbl_ctx (v : Impl.Ed448.X86_64.FieldVariant) {base : Addr} {S K n : Nat} {s : State}
     (h : Ctx base S K n s) : WP isa v.bodies.dbl s (Ctx base S K n) := by
@@ -290,7 +293,8 @@ theorem step_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) (S K n : Nat)
       (step v.field v.bodies) (fun _ _ => True) := by
   have dbl : RelCT isa (fun s u => Ctx base S K n s ∧ Ctx base S K n u) v.bodies.dbl (fun _ _ => True) := by
     cases v <;> exact relCT_sum (Taint.ofRegs [.rdi, .rbx])
-      (fun _ _ h => ctx_agree h) (by taint_decide_sum [dblSum, addSum, dblAdxSum, addAdxSum])
+      (fun _ _ h => ctx_agree h) (by taint_decide_sum [dblRbxSum, addRbxSum, dblAdxRbxSum, addAdxRbxSum, dblSum, addSum,
+      dblAdxSum, addAdxSum])
   have test : RelCT isa (fun s u => Ctx base S K n s ∧ Ctx base S K n u)
       (.block [.alu .test .rbx (.reg .rbx)]) (fun _ _ => True) :=
     RelCT.taint (A := taint) (Taint.ofRegs [.rdi, .rbx]) (fun _ _ h => ctx_agree h) (by taint_decide)
@@ -364,7 +368,8 @@ theorem joint_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) (S K : Nat)
       (joint v.field v.bodies KBITS) (fun _ _ => True) := by
   have head : RelCT isa (fun s u => JointTimingCtx base S K s ∧ JointTimingCtx base S K u)
       (jointHead v) (fun _ _ => True) := by
-    cases v <;> apply relCT_sum (Taint.ofRegs [.rdi]) _ (by taint_decide_sum [dblSum, addSum, dblAdxSum, addAdxSum])
+    cases v <;> apply relCT_sum (Taint.ofRegs [.rdi]) _ (by taint_decide_sum [dblRbxSum, addRbxSum, dblAdxRbxSum, addAdxRbxSum, dblSum, addSum,
+      dblAdxSum, addAdxSum])
     all_goals
       intro s u h
       apply Taint.agree_ofRegs
@@ -422,8 +427,8 @@ theorem verifyEquation_agree {s₁ s₂ : State} (h₁ : verifyEquationLocal.pre
 
 /-- The postcondition reads registers only. -/
 theorem verifyEquation_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (_ : verifyEquationLocal.pre s)
-    (_ : Clear (hole (s.gpr .rsp)) s) (hp : verifyEquationLocal.post s b) :
-    verifyEquationLocal.post s (b.patch (hole (s.gpr .rsp)) hv u) := hp
+    (_ : Clear (holeN (s.gpr .rsp) 2) s) (hp : verifyEquationLocal.post s b) :
+    verifyEquationLocal.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := hp
 
 /-! ## Public-input timing, with decoding summaries -/
 
@@ -460,7 +465,8 @@ theorem verifyPrefix_ct (v : Impl.Ed448.X86_64.FieldVariant) :
 theorem verifyFinish_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) :
     RelCT isa (fun s u => s.gpr .rdi = base ∧ u.gpr .rdi = base)
       (vfinish v.field v.bodies) (fun _ _ => True) := by
-  cases v <;> apply relCT_sum (Taint.ofRegs [.rdi]) _ (by taint_decide_sum [dblSum, addSum, dblAdxSum, addAdxSum])
+  cases v <;> apply relCT_sum (Taint.ofRegs [.rdi]) _ (by taint_decide_sum [dblRbxSum, addRbxSum, dblAdxRbxSum, addAdxRbxSum, dblSum, addSum,
+      dblAdxSum, addAdxSum])
   all_goals
     intro s u h
     apply Taint.agree_ofRegs
@@ -485,7 +491,7 @@ theorem challengeScalar_below (s : State) : challengeScalar s < 2 ^ 456 := by
   exact decodeLE_below (bytesAt57_len s.mem (s.gpr .rdx))
 
 theorem verifyEquationFor_ctI (v : Impl.Ed448.X86_64.FieldVariant) (hR : Proof.Ed448.RecoverOk) :
-    ConstantTime isa verifyEquationLocal.pre verifyEquationLocal.pub (verifyEquationFor v).inline := by
+    ConstantTime isa verifyEquationLocal.pre verifyEquationLocal.pub (verifyEquationFor v).inlineAll := by
   let P (s u : State) := verifyEquationLocal.pre s ∧ verifyEquationLocal.pre u ∧ verifyEquationLocal.pub s u
   have head : RelCT isa P (verifyPrefix v.field (rootCallFor v).inline) (fun _ _ => True) :=
     fun s u t1 t2 s' u' h e1 e2 => ⟨verifyPrefix_ct v s u t1 t2 s' u' h.1 h.2.1 h.2.2 e1 e2, trivial⟩
@@ -503,7 +509,7 @@ theorem verifyEquationFor_ctI (v : Impl.Ed448.X86_64.FieldVariant) (hR : Proof.E
     exact verifyRest_ct v (a.gpr .rcx) (signatureScalar a) (challengeScalar a) hS hK
       s u t1 t2 s' u' ⟨ha, hb⟩ e1 e2)
   have result := hh.assoc.assoc.assoc.assoc
-  rw [verifyEquationFor_inline]
+  rw [verifyEquationFor_inlineAll]
   exact result.constantTime
 
 end VG.Proof.Ed448.X86_64

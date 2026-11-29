@@ -187,7 +187,7 @@ theorem kabsArgs {L : Lay} (hL : L.Ok) {g mx m₀} {t t1 : State} (hc : Ctx L g 
     {src len pos : Arg} (hm : Moved (absArgs src len pos) t t1) {dp : Addr} {n q : Nat}
     (hdp : src.val t = dp) (hn : len.val t = BitVec.ofNat 64 n) (hq : pos.val t = BitVec.ofNat 64 q)
     (hql : q < 136) (hnl : n < 2 ^ 64) (dS : Region.Disjoint ⟨dp, n⟩ ⟨L.ST, 200⟩)
-    (dK : Region.Disjoint ⟨dp, n⟩ ⟨L.KS, 640⟩) (kD : Region.Disjoint ⟨L.B, 16⟩ ⟨dp, n⟩) :
+    (dK : Region.Disjoint ⟨dp, n⟩ ⟨L.KS, 640⟩) (kD : Region.Disjoint ⟨L.B, 24⟩ ⟨dp, n⟩) :
     AbsorbArgs t1 L.ST dp L.KS 136 q n := by
   have hc1 : Ctx L g mx m₀ t1 := hc.regs hm.2.2.1 hm.2.2.2 hm.1.2.1 hm.1.2.2 fun r hr => hm.2.gpr (argRegs_cs r hr)
   obtain ⟨e1, e2, e3, e4, e5, e6⟩ := argsIn6 hm.1.1
@@ -210,7 +210,7 @@ theorem kabs_tr {Φ : Lay → Mem → State → Prop} {src len pos : Arg}
       src.val t = dp L ∧ len.val t = BitVec.ofNat 64 (n L) ∧ pos.val t = BitVec.ofNat 64 (q L))
     (hs : ∀ L : Lay, L.Ok → q L < 136 ∧ n L < 2 ^ 64 ∧ (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨dp L, n L⟩ R) ∧
       Region.Disjoint ⟨dp L, n L⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨dp L, n L⟩ ⟨L.KS, 640⟩ ∧
-      Region.Disjoint ⟨L.B, 16⟩ ⟨dp L, n L⟩) :
+      Region.Disjoint ⟨L.B, 24⟩ ⟨dp L, n L⟩) :
     RelCT isa (Two I Φ) (kabs src len pos) fun _ _ => True := by
   have args : ∀ (L : Lay) g mx m₀ (t t1 : State), L.Ok → Ctx L g mx m₀ t → Φ L m₀ t →
       Moved (absArgs src len pos) t t1 → AbsorbArgs t1 L.ST (dp L) L.KS 136 (q L) (n L) :=
@@ -247,7 +247,7 @@ theorem kabs_two {Φ : Lay → Mem → State → Prop} {src len pos : Arg}
       src.val t = dp L ∧ len.val t = BitVec.ofNat 64 (n L) ∧ pos.val t = BitVec.ofNat 64 (q L))
     (hs : ∀ L : Lay, L.Ok → q L < 136 ∧ n L < 2 ^ 64 ∧ (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨dp L, n L⟩ R) ∧
       Region.Disjoint ⟨dp L, n L⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨dp L, n L⟩ ⟨L.KS, 640⟩ ∧
-      Region.Disjoint ⟨L.B, 16⟩ ⟨dp L, n L⟩) :
+      Region.Disjoint ⟨L.B, 24⟩ ⟨dp L, n L⟩) :
     RelCT isa (Two I Φ) (kabs src len pos) (Two I (Pos fun L => (q L + n L) % 136)) :=
   two_wp (kabs_tr hok dp n q hv hs) fun L g mx m₀ t hL hc hφ => by
     obtain ⟨h1, h2, h3⟩ := hv L g mx m₀ t hL hc hφ
@@ -325,10 +325,10 @@ abbrev q4' (L : Lay) : Nat := (q3 L + 57) % 136
 /-- Where the pieces are, as `kabs_tr` needs them. -/
 theorem side {L : Lay} (_hL : L.Ok) {q : Nat} (hq : q < 136) {r : Region} (hn : r.len < 2 ^ 64)
     (h : (∃ R ∈ L.rd ++ L.FR :: L.wr, Within r R) ∧ Region.Disjoint r ⟨L.ST, 200⟩ ∧
-      Region.Disjoint r ⟨L.KS, 640⟩ ∧ Region.Disjoint ⟨L.B, 16⟩ r) :
+      Region.Disjoint r ⟨L.KS, 640⟩ ∧ Region.Disjoint ⟨L.B, 24⟩ r) :
     q < 136 ∧ r.len < 2 ^ 64 ∧ (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨r.base, r.len⟩ R) ∧
       Region.Disjoint ⟨r.base, r.len⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨r.base, r.len⟩ ⟨L.KS, 640⟩ ∧
-      Region.Disjoint ⟨L.B, 16⟩ ⟨r.base, r.len⟩ :=
+      Region.Disjoint ⟨L.B, 24⟩ ⟨r.base, r.len⟩ :=
   ⟨hq, hn, h.1, h.2.1, h.2.2.1, h.2.2.2⟩
 
 theorem zero_two {Φ : Lay → Mem → State → Prop} : RelCT isa (Two I Φ) zeroSt (Two I fun _ _ _ => True) :=

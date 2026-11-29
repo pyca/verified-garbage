@@ -1,7 +1,8 @@
 module
 
-import VerifiedGarbage.Proof.Ed448.X86_64.FieldVariant
 import VerifiedGarbage.Proof.Ed448.X86_64.VerifyLoop
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+public import VerifiedGarbage.Proof.Ed448.X86_64.FieldVariant
 public import VerifiedGarbage.Proof.Ed448.Comb
 public import VerifiedGarbage.Impl.Ed448.X86_64.ScalarBase
 public import VerifiedGarbage.Proof.X448.X86_64.Env
@@ -559,14 +560,17 @@ theorem scalarBase_correct_of (_hL : BaseLadderOk) {inv : Prog isa}
     rw [encodePoint_rep r₆]
     exact (encodePoint_rep (pointMul_rep K basePoint_rep)).symm
 
-theorem scalarBaseFor_inline (v : Impl.Ed448.X86_64.FieldVariant) :
-    (scalarBaseFor v).inline = scalarBaseWith v.field v.bodies
-      (Impl.X448.X86_64.invertCall v.field v.powName [OUT]).inline := by cases v <;> rfl
+theorem scalarBaseWith_inlineAll (F : Impl.X448.X86_64.Field) (P : Impl.Ed448.X86_64.Point64.Ops) (inv : Prog isa) :
+    (scalarBaseWith F P inv).inlineAll = scalarBaseWith F ⟨P.dbl.inlineAll, P.add.inlineAll⟩ inv.inlineAll := rfl
+
+theorem scalarBaseFor_inlineAll (v : Impl.Ed448.X86_64.FieldVariant) :
+    (scalarBaseFor v).inlineAll = scalarBaseWith v.field v.bodies
+      (Impl.X448.X86_64.invertCall v.field v.powName [OUT]).inline := scalarBaseWith_inlineAll v.field v.calls _
 
 theorem scalarBaseFor_correct_inline (v : Impl.Ed448.X86_64.FieldVariant)
     (hL : BaseLadderOk) {s : State} (hp : scalarBaseLocal.pre s) :
-    WP isa (scalarBaseFor v).inline s fun t => gprPreserved s t ∧ scalarBaseLocal.post s t := by
-  rw [scalarBaseFor_inline]
+    WP isa (scalarBaseFor v).inlineAll s fun t => gprPreserved s t ∧ scalarBaseLocal.post s t := by
+  rw [scalarBaseFor_inlineAll]
   exact scalarBase_correct_of (FieldVariant.field_ok v) (FieldVariant.bodies_ok v) hL
     (fun hs => Proof.X448.X86_64.invertCall_post (FieldVariant.field_ok v) v.powName (keep := [OUT]) (by simp [OUT]) hs) hp
 

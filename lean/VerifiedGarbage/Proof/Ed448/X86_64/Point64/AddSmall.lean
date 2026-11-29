@@ -12,7 +12,7 @@ import VerifiedGarbage.Proof.Framework.PlainSimp
 namespace VG.Proof.Ed448.X86_64.Point64
 
 open VG VG.X86_64 VG.Impl.Ed448 VG.Impl.Ed448.X86_64 VG.Impl.Ed448.X86_64.Point64 VG.Proof.Ed448
-open VG.Proof.X448.X86_64 (Scr Index Env E Keep clob ofs Outside E_update slot_lt)
+open VG.Proof.X448.X86_64 (Scr Index Env E Keep clob wclob wclob_sub ofs Outside E_update slot_lt)
 open VG.Impl.X448.X86_64 (slot ACC)
 
 set_option exponentiation.threshold 1024
@@ -59,20 +59,21 @@ theorem mulD_ok {s : State} {base : Addr} (hs : Scr s base)
   · rw [kt.mem x hx ha, f₂ x hx ha, f₁ x hx ha]
 
 /-- Specializing `d` preserves every field slot, including the intermediates. -/
-theorem addCodeWith_ok {F : Impl.X448.X86_64.Field} (hf : Proof.X448.X86_64.FieldOk F) {s : State} {base : Addr} (hs : Scr s base)
+theorem addCodeWith_ok {F : Impl.X448.X86_64.Field} (hf : Proof.X448.X86_64.FieldOk F wclob) {s : State} {base : Addr} (hs : Scr s base)
     (hd : E s.mem base 11 = Spec.Ed448.d) :
     WP isa (.block (addCodeWith F)) s fun t =>
-      Keep base s t ∧ E t.mem base = evalOps addAffineOps (E s.mem base) ∧
+      Keep base s t wclob ∧ E t.mem base = evalOps addAffineOps (E s.mem base) ∧
       ∀ x, (∀ op ∈ addAffineOps, OutOf base x op) →
         (ofs base x < ACC ∨ ACC + 112 ≤ ofs base x) → t.mem x = s.mem x := by
   rw [addCodeWith, List.append_assoc, WP.block_append_iff]
   refine WP.mono (fieldCode_frame hf (addAffineOps.take 3)
-    (by decide) hs) fun s₁ ⟨k₁, e₁, f₁⟩ => ?_
+    (by decide) hs wclob_sub) fun s₁ ⟨k₁, e₁, f₁⟩ => ?_
   have hd₁ : E s₁.mem base 11 = Spec.Ed448.d := by rw [e₁]; exact hd
   rw [WP.block_append_iff]
-  refine WP.mono (mulD_ok (k₁.scr hs) hd₁) fun s₂ ⟨k₂, e₂, f₂⟩ => ?_
+  refine WP.mono (mulD_ok (k₁.scr hs (by decide)) hd₁) fun s₂ ⟨k₂', e₂, f₂⟩ => ?_
+  have k₂ := k₂'.mono wclob_sub
   refine WP.mono (fieldCode_frame hf (addAffineOps.drop 4)
-    (by decide) (k₂.scr (k₁.scr hs))) fun t ⟨kt, et, ft⟩ => ?_
+    (by decide) (k₂.scr (k₁.scr hs (by decide)) (by decide)) wclob_sub) fun t ⟨kt, et, ft⟩ => ?_
   refine ⟨(k₁.trans k₂).trans kt, ?_, fun x hx ha => ?_⟩
   · rw [et, e₂, e₁]
     conv => rhs; rw [show addAffineOps = addAffineOps.take 3 ++ [.mul 16 11 14] ++
@@ -83,27 +84,16 @@ theorem addCodeWith_ok {F : Impl.X448.X86_64.Field} (hf : Proof.X448.X86_64.Fiel
       f₁ x (fun op hop => hx op (List.mem_of_mem_take hop)) ha]
 
 /-- The specialized addition between the same register saves and restores. -/
-theorem addFnWith_ok {F : Impl.X448.X86_64.Field} (hf : Proof.X448.X86_64.FieldOk F) {s : State} {base : Addr} (hs : Scr s base)
+theorem addFnWith_ok {F : Impl.X448.X86_64.Field} (hf : Proof.X448.X86_64.FieldOk F wclob)
+    (hx : scalCode (.block (addCodeWith F)) = true) {s : State} {base : Addr} (hs : Scr s base)
     (hd : E s.mem base 11 = Spec.Ed448.d) :
     WP isa (addFnWith F) s fun t =>
       Keep base s t ∧ E t.mem base = evalOps addAffineOps (E s.mem base) ∧
       ∀ x, (∀ op ∈ addAffineOps, OutOf base x op) →
         (ofs base x < ACC ∨ ACC + 112 ≤ ofs base x) → t.mem x = s.mem x := by
-  simp only [addFnWith, List.append_assoc]
-  rw [WP.block_append_iff]
-  refine WP.mono (saves_ok s) fun s₁ ⟨g₁, m₁, rd₁, wr₁⟩ => ?_
-  have hs₁ : Scr s₁ base := ⟨by rw [g₁]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hs.nowrap⟩
-  rw [WP.block_append_iff]
-  refine WP.mono (addCodeWith_ok hf hs₁ (by rw [m₁]; exact hd)) fun s₂ ⟨k₂, e₂, f₂⟩ => ?_
-  refine WP.mono (restores_ok s₂) fun s₃ ⟨g₃, m₃, rd₃, wr₃⟩ => ?_
-  refine ⟨⟨fun r hr => ?_, by rw [rd₃, k₂.rd, rd₁], by rw [wr₃, k₂.wr, wr₁], ?_⟩,
-    by rw [m₃, e₂, m₁], fun x hx ha => by rw [m₃, f₂ x hx ha, m₁]⟩
-  · have hk : r ∉ keptRegs := fun h => hr (by
-      revert h; simp only [keptRegs, kept, clob, List.map_cons, List.map_nil, List.mem_cons,
-        List.not_mem_nil, or_false]
-      rintro (rfl | rfl | rfl | rfl | rfl) <;> simp)
-    rw [g₃ r hk, k₂.gpr r hr, g₁]
-  · intro x hx
-    rw [m₃, k₂.mem x hx, m₁]
+  exact fn_ok (Q := fun m => E m base = evalOps addAffineOps (E s.mem base) ∧
+      ∀ x, (∀ op ∈ addAffineOps, OutOf base x op) → (ofs base x < ACC ∨ ACC + 112 ≤ ofs base x) → m x = s.mem x)
+    hx hs fun {u} hu hm => by
+      rw [← hm]; exact addCodeWith_ok hf hu (by rw [hm]; exact hd)
 
 end VG.Proof.Ed448.X86_64.Point64

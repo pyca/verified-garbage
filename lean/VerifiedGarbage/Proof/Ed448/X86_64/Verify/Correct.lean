@@ -42,7 +42,7 @@ section
 /-!
 # Ed448 verification on x86-64: the precondition and the layout
 
-The precondition of `verifyContract X86_64.abi 272`, spelled out (`VPre`),
+The precondition of `verifyContract X86_64.abi 280`, spelled out (`VPre`),
 and the layout of a run from a state satisfying it (`vlay`), which is `Ok`
 if the context is shorter than 256 bytes (`vlay_ok`).
 -/
@@ -63,13 +63,13 @@ abbrev vSig : Region := ⟨s.gpr .r9, 114⟩
 abbrev vArgs : Region := ⟨stackArgAddr s 0, 8⟩
 abbrev vScr : Region := ⟨stackArg s 0, 8192⟩
 abbrev vRet : Region := ⟨s.gpr .rsp, 8⟩
-abbrev vStk : Region := ⟨s.gpr .rsp - BitVec.ofNat 64 272, 272⟩
+abbrev vStk : Region := ⟨s.gpr .rsp - BitVec.ofNat 64 280, 280⟩
 
 end
 
-/-- The precondition of `verifyContract X86_64.abi 272`. -/
+/-- The precondition of `verifyContract X86_64.abi 280`. -/
 structure VPre (s : State) : Prop where
-  sp : 272 ≤ (s.gpr .rsp).toNat
+  sp : 280 ≤ (s.gpr .rsp).toNat
   sp2 : (s.gpr .rsp).toNat + 16 ≤ 2 ^ 64
   rd : s.rd = [vPk s, vCtx s, vMsg s, vSig s, vArgs s]
   wr : s.wr = [vScr s]
@@ -96,7 +96,7 @@ structure VPre (s : State) : Prop where
   nSig : (s.gpr .r9).toNat + 114 ≤ 2 ^ 64
   nScr : (stackArg s 0).toNat + 8192 ≤ 2 ^ 64
 
-theorem vPre_of {s : State} (h : (Spec.Ed448.verifyContract X86_64.abi 272).pre s) : VPre s := by
+theorem vPre_of {s : State} (h : (Spec.Ed448.verifyContract X86_64.abi 280).pre s) : VPre s := by
   sig_pre [Spec.Ed448.verifyContract, Spec.Ed448.verifySig, Spec.Ed448.scratchWords, X86_64.abi, X86_64.argRegs,
     List.range, List.range.loop] at h
   obtain ⟨sp, sp2, rd, wr, pkScr, ctxScr, msgScr, sigScr, scrArgs, retPk, retCtx, retMsg, retSig, retScr,
@@ -106,7 +106,7 @@ theorem vPre_of {s : State} (h : (Spec.Ed448.verifyContract X86_64.abi 272).pre 
 
 /-- The layout of a run of `verify` from `s`. -/
 def vlay (s : State) : Lay where
-  B := s.gpr .rsp - BitVec.ofNat 64 272
+  B := s.gpr .rsp - BitVec.ofNat 64 280
   pk := s.gpr .rdi
   ctx := s.gpr .rsi
   ctxLen := s.gpr .rdx
@@ -117,11 +117,11 @@ def vlay (s : State) : Lay where
   rd := s.rd
   wr := s.wr
 
-theorem vlay_B (s : State) : (vlay s).B + BitVec.ofNat 64 272 = s.gpr .rsp := BitVec.sub_add_cancel _ _
+theorem vlay_B (s : State) : (vlay s).B + BitVec.ofNat 64 280 = s.gpr .rsp := BitVec.sub_add_cancel _ _
 
 theorem vlay_ok {s : State} (h : VPre s) (h8 : (s.gpr .rdx).toNat < 256) : (vlay s).Ok := by
   have eR : (vlay s).RET = vRet s := by
-    show (⟨(vlay s).B + BitVec.ofNat 64 272, 8⟩ : Region) = _
+    show (⟨(vlay s).B + BitVec.ofNat 64 280, 8⟩ : Region) = _
     rw [vlay_B]
   refine ⟨h8, ?_, h.wr, by simp [vlay, h.rd], by simp [vlay, h.rd], by simp [vlay, h.rd], by simp [vlay, h.rd],
     h.pkScr.symm, h.sigScr.symm, h.msgScr.symm, h.ctxScr.symm, h.stkScr, h.stkPk, h.stkSig, h.stkMsg, h.stkCtx,
@@ -143,7 +143,7 @@ end
 The frame's body leaves the result of the equation on the hash of the
 signature's `R`, the public key and the message, with the context's `dom4`
 prefix, in `rax` (`body_ok`); the frame's push gives `Ctx` (`entry_ctx`).
-From a state satisfying `verifyContract X86_64.abi 272`, `verify` returns 0
+From a state satisfying `verifyContract X86_64.abi 280`, `verify` returns 0
 if the context is longer than 255 bytes and otherwise that result, which is
 `Spec.Ed448.verify`'s (`verify_wp`), for any proof of `vg_ed448_verify_equation`
 (`EqOk`).
@@ -200,19 +200,19 @@ end
 
 /-- The registers pushed, at their slots. -/
 theorem push_slot (B : Addr) (j : Nat) (hj : j < 32) :
-    B + BitVec.ofNat 64 272 - BitVec.ofNat 64 (8 * (j + 1)) =
-      B + BitVec.ofNat 64 16 + BitVec.ofNat 64 (248 - 8 * j) := by
-  rw [add_add, Offset.sub_ofNat_eq _ (a := 8 * (j + 1)) (b := 272) (by omega_using [hj]), BitVec.add_sub_cancel]
+    B + BitVec.ofNat 64 280 - BitVec.ofNat 64 (8 * (j + 1)) =
+      B + BitVec.ofNat 64 24 + BitVec.ofNat 64 (248 - 8 * j) := by
+  rw [add_add, Offset.sub_ofNat_eq _ (a := 8 * (j + 1)) (b := 280) (by omega_using [hj]), BitVec.add_sub_cancel]
   congr 2; omega_using [hj]
 
-theorem push_base (B : Addr) : B + BitVec.ofNat 64 272 - BitVec.ofNat 64 (8 * 32) = B + BitVec.ofNat 64 16 := by
+theorem push_base (B : Addr) : B + BitVec.ofNat 64 280 - BitVec.ofNat 64 (8 * 32) = B + BitVec.ofNat 64 24 := by
   have := push_slot B 31 (by omega_using []); simpa using this
 
 theorem regs_length : regs.length = 32 := rfl
 
 /-- After the push of the registers holding `scratch`, `sig`, `len`, `msg`,
 `ctx_len`, `ctx`, `pk` and 0: `Ctx`. -/
-theorem entry_ctx {L : Lay} (hL : L.Ok) {s : State} (hsp : s.gpr .rsp = L.B + BitVec.ofNat 64 272)
+theorem entry_ctx {L : Lay} (hL : L.Ok) {s : State} (hsp : s.gpr .rsp = L.B + BitVec.ofNat 64 280)
     (hrd : s.rd = L.rd) (hwr : s.wr = L.wr) (h11 : s.gpr .r11 = L.scr) (h9 : s.gpr .r9 = L.sig)
     (h8 : s.gpr .r8 = L.len) (hcx : s.gpr .rcx = L.msg) (hdx : s.gpr .rdx = L.ctxLen)
     (hsi : s.gpr .rsi = L.ctx) (hdi : s.gpr .rdi = L.pk) :
@@ -220,7 +220,7 @@ theorem entry_ctx {L : Lay} (hL : L.Ok) {s : State} (hsp : s.gpr .rsp = L.B + Bi
   have hn : 8 * regs.length ≤ (s.gpr .rsp).toNat := by
     rw [hsp, regs_length, BitVec.toNat_add, BitVec.toNat_ofNat]
     have := hL.nB
-    rw [Nat.mod_eq_of_lt (a := 272) (by omega_using []), Nat.mod_eq_of_lt (by omega_using [this])]; omega_using []
+    rw [Nat.mod_eq_of_lt (a := 280) (by omega_using []), Nat.mod_eq_of_lt (by omega_using [this])]; omega_using []
   obtain ⟨hf, hw⟩ := pushRegs_mem s regs (by decide) hn
   have slot : ∀ j (hj : j < 32), (pushed regs s).mem.readW (L.SP + BitVec.ofNat 64 (248 - 8 * j)) 64 =
       s.gpr (regs[j]'(by rw [regs_length]; omega_using [hj])) := fun j hj => by
@@ -282,8 +282,8 @@ theorem cs_tmp : ∀ r ∈ calleeSaved, r ∉ [Reg.r11, .rax] := by decide
 
 /-! ## The function -/
 
-theorem verify_wp (hv : EqOk v) {s : State} (hpre : (Spec.Ed448.verifyContract X86_64.abi 272).pre s) :
-    WP isa (verifyFor v) s fun s' => abiPreserved s s' ∧ (Spec.Ed448.verifyContract X86_64.abi 272).post s s' := by
+theorem verify_wp (hv : EqOk v) {s : State} (hpre : (Spec.Ed448.verifyContract X86_64.abi 280).pre s) :
+    WP isa (verifyFor v) s fun s' => abiPreserved s s' ∧ (Spec.Ed448.verifyContract X86_64.abi 280).post s s' := by
   have h := vPre_of hpre
   unfold verifyFor
   refine WP.seq (WP.mono (cmp_ok s) fun s1 ⟨hg1, hm1, hrd1, hwr1, hx1, hc1⟩ => ?_)
@@ -292,7 +292,7 @@ theorem verify_wp (hv : EqOk v) {s : State} (hpre : (Spec.Ed448.verifyContract X
     refine wp_ite_t hc1 (WP.seq (WP.mono (verifyMov_ok h hg1 hm1 hrd1) fun s2 ⟨⟨h11, hax, hm2, hx2⟩, k2⟩ => ?_))
     have hL := vlay_ok h h8
     have hg2 : ∀ r, r ∉ [Reg.r11, .rax] → s2.gpr r = s.gpr r := fun r hr => (k2.gpr hr).trans (by rw [hg1])
-    have hsp2 : s2.gpr .rsp = (vlay s).B + BitVec.ofNat 64 272 := by
+    have hsp2 : s2.gpr .rsp = (vlay s).B + BitVec.ofNat 64 280 := by
       rw [hg2 _ (by decide), vlay_B]
     have hn : 8 * regs.length ≤ (s2.gpr .rsp).toNat := by
       rw [hg2 _ (by decide), regs_length]; have := h.sp; omega_using [this]
@@ -312,7 +312,7 @@ theorem verify_wp (hv : EqOk v) {s : State} (hpre : (Spec.Ed448.verifyContract X
         · subst hr'
           rw [popped_rsp, hc'.rsp, Lay.SP, add_add, regs_length, vlay_B]
         · rw [popped_gpr _ _ _ hr' (cs_r11 r hr), hc'.cs r hr hr', hg2 r (cs_tmp r hr)]
-      · have eR : vRet s = ⟨(vlay s).B + BitVec.ofNat 64 272, 8⟩ := by rw [vlay_B]
+      · have eR : vRet s = ⟨(vlay s).B + BitVec.ofNat 64 280, 8⟩ := by rw [vlay_B]
         rw [fm.readW (r := vRet s) (Region.contains_self _ _) (fun r hr => by
             rw [List.mem_singleton.mp hr, regs_length]
             exact Offset.base_disjoint_below (s.gpr .rsp) (by omega_using [])) (by decide),

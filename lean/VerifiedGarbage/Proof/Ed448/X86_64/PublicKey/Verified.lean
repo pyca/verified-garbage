@@ -77,25 +77,25 @@ variable {L : Lay} {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem}
 /-- Code that writes only caller-saved registers and the frame's scalar. -/
 theorem Ctx.store {t t' : State} (hc : Ctx L g mx m₀ t) (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr)
     (hmx : t'.mxcsr = t.mxcsr) (hg : ∀ r ∈ calleeSaved, t'.gpr r = t.gpr r)
-    (hf : Frame [⟨L.B + BitVec.ofNat 64 16, 64⟩] t.mem t'.mem) : Ctx L g mx m₀ t' := by
-  have keep : ∀ d, 80 ≤ d → d + 8 ≤ 104 →
+    (hf : Frame [⟨L.B + BitVec.ofNat 64 24, 64⟩] t.mem t'.mem) : Ctx L g mx m₀ t' := by
+  have keep : ∀ d, 88 ≤ d → d + 8 ≤ 112 →
       t'.mem.readW (L.B + BitVec.ofNat 64 d) 64 = t.mem.readW (L.B + BitVec.ofNat 64 d) 64 :=
     fun d h₁ h₂ => hf.readW (Region.contains_self _ _) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)) (by decide)
   exact ⟨hrd.trans hc.rd, hwr.trans hc.wr, (hg .rsp (by decide)).trans hc.rsp,
     fun r hr hr' => (hg r hr).trans (hc.cs r hr hr'), by rw [hmx]; exact hc.mx,
-    (keep 80 (by omega_arith) (by omega_arith)).trans hc.pScr, (keep 88 (by omega_arith) (by omega_arith)).trans hc.pSeed,
-    (keep 96 (by omega_arith) (by omega_arith)).trans hc.pOut,
+    (keep 88 (by omega_arith) (by omega_arith)).trans hc.pScr, (keep 96 (by omega_arith) (by omega_arith)).trans hc.pSeed,
+    (keep 104 (by omega_arith) (by omega_arith)).trans hc.pOut,
     hc.frame.trans (Frame.sub hf fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨L.STK, by simp, Offset.sub_base _ (by omega_arith)⟩)⟩
 
 theorem st_ok {t : State} (hc : Ctx L g mx m₀ t) {k : Nat} (hk : k < 8) (r : Reg) :
     WP isa (.block [Instr.store (stk (8 * k)) r]) t fun t' =>
-      t'.mem = t.mem.writeW (L.B + BitVec.ofNat 64 (16 + 8 * k)) (t.gpr r) ∧ t'.gpr = t.gpr ∧
+      t'.mem = t.mem.writeW (L.B + BitVec.ofNat 64 (24 + 8 * k)) (t.gpr r) ∧ t'.gpr = t.gpr ∧
         t'.rd = t.rd ∧ t'.wr = t.wr ∧ t'.mxcsr = t.mxcsr := by
-  have w := hc.inFrW (d := 16 + 8 * k) (by omega_arith) (by omega_arith)
+  have w := hc.inFrW (d := 24 + 8 * k) (by omega_arith) (by omega_arith)
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.store64, ea_stk, hc.rsp, add_add, w,
     ite_true, Option.some.injEq, exists_eq_left']
@@ -106,14 +106,14 @@ abbrev storesN (n : Nat) : List Instr := (List.range n).map fun k => .store (stk
 
 theorem stores_ok : ∀ n ≤ 8, ∀ t : State, Ctx L g mx m₀ t →
     WP isa (.block (storesN n)) t fun t' => Ctx L g mx m₀ t' ∧ t'.gpr = t.gpr ∧
-      Frame [⟨L.B + BitVec.ofNat 64 16, 64⟩] t.mem t'.mem ∧
-      ∀ j < n, t'.mem.readW (L.B + BitVec.ofNat 64 (16 + 8 * j)) 64 = t.gpr (pkRegs.getD j .r8)
+      Frame [⟨L.B + BitVec.ofNat 64 24, 64⟩] t.mem t'.mem ∧
+      ∀ j < n, t'.mem.readW (L.B + BitVec.ofNat 64 (24 + 8 * j)) 64 = t.gpr (pkRegs.getD j .r8)
   | 0, _, _, hc => WP.block_nil ⟨hc, rfl, Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩
   | n + 1, hn, t, hc => by
     rw [storesN, List.range_succ, List.map_append, WP.block_append_iff]
     refine WP.mono (stores_ok n (by omega_arith) t hc) fun u ⟨hu, ug, uf, uw⟩ => ?_
     refine WP.mono (st_ok hu (k := n) (by omega_arith) _) fun v ⟨vm, vg, vrd, vwr, vmx⟩ => ?_
-    have hf1 : Frame [⟨L.B + BitVec.ofNat 64 16, 64⟩] u.mem v.mem := by
+    have hf1 : Frame [⟨L.B + BitVec.ofNat 64 24, 64⟩] u.mem v.mem := by
       rw [vm]
       exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Offset.contains _ (by omega_arith) (by omega_arith)
         (by omega_arith))
@@ -133,7 +133,7 @@ abbrev hw (t : State) (L : Lay) (k : Nat) : BitVec 64 :=
 theorem rdx_ok {t : State} (hc : Ctx L g mx m₀ t) :
     WP isa (.block [Instr.mov .rdx (.mem (stk fScratch))]) t fun t' => Ctx L g mx m₀ t' ∧ t'.mem = t.mem ∧
       t'.gpr .rdx = L.scr := by
-  have h80 := hc.inFr (d := 80) (by omega_arith) (by omega_arith)
+  have h80 := hc.inFr (d := 88) (by omega_arith) (by omega_arith)
   apply WP.of_runBlock
   simp only [fScratch, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, State.load64, ea_stk,
     RegUpd.gpr_setReg, RegUpd.mem_setReg, Option.map_some, ite_true, hc.rsp, add_add, Nat.reduceAdd, h80,
@@ -178,20 +178,20 @@ theorem mods_ok {t : State} (hc : Ctx L g mx m₀ t) :
 theorem pruneRest_ok {t₀ : State} (hc₀ : Ctx L g mx m₀ t₀) (hd₀ : t₀.gpr .rdx = L.scr) {h : List Byte}
     (hh : Spec.Sha3.bytesAt t₀.mem (L.scr + BitVec.ofNat 64 1024) 114 = h) :
     WP isa (.block (pkLoads ++ (pkMods ++ pkStores))) t₀ fun t' => Ctx L g mx m₀ t' ∧
-      Spec.Ed448.decodeLE (Spec.Ed448.bytesAt t'.mem (L.B + BitVec.ofNat 64 16) 57) = Spec.Ed448.prune h := by
+      Spec.Ed448.decodeLE (Spec.Ed448.bytesAt t'.mem (L.B + BitVec.ofNat 64 24) 57) = Spec.Ed448.prune h := by
   rw [WP.block_append_iff]
   refine WP.mono (loads_ok hc₀ hd₀) fun u ⟨hu, hmu, u8, u9, u10, u11, uax, ucx, usi⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (mods_ok hu) fun v ⟨hv, hmv, v8, v9, v10, v11, vax, vcx, vsi, vdi⟩ => ?_
   refine WP.mono (stores_ok 8 (by omega_arith) v hv) fun w ⟨hw', _, _, ww⟩ => ⟨hw', ?_⟩
-  have f0 : w.mem.readW (L.B + BitVec.ofNat 64 16) 64 = v.gpr .r8 := ww 0 (by omega_arith)
-  have f1 : w.mem.readW (L.B + BitVec.ofNat 64 24) 64 = v.gpr .r9 := ww 1 (by omega_arith)
-  have f2 : w.mem.readW (L.B + BitVec.ofNat 64 32) 64 = v.gpr .r10 := ww 2 (by omega_arith)
-  have f3 : w.mem.readW (L.B + BitVec.ofNat 64 40) 64 = v.gpr .r11 := ww 3 (by omega_arith)
-  have f4 : w.mem.readW (L.B + BitVec.ofNat 64 48) 64 = v.gpr .rax := ww 4 (by omega_arith)
-  have f5 : w.mem.readW (L.B + BitVec.ofNat 64 56) 64 = v.gpr .rcx := ww 5 (by omega_arith)
-  have f6 : w.mem.readW (L.B + BitVec.ofNat 64 64) 64 = v.gpr .rsi := ww 6 (by omega_arith)
-  have f7 : w.mem.readW (L.B + BitVec.ofNat 64 72) 64 = v.gpr .rdi := ww 7 (by omega_arith)
+  have f0 : w.mem.readW (L.B + BitVec.ofNat 64 24) 64 = v.gpr .r8 := ww 0 (by omega_arith)
+  have f1 : w.mem.readW (L.B + BitVec.ofNat 64 32) 64 = v.gpr .r9 := ww 1 (by omega_arith)
+  have f2 : w.mem.readW (L.B + BitVec.ofNat 64 40) 64 = v.gpr .r10 := ww 2 (by omega_arith)
+  have f3 : w.mem.readW (L.B + BitVec.ofNat 64 48) 64 = v.gpr .r11 := ww 3 (by omega_arith)
+  have f4 : w.mem.readW (L.B + BitVec.ofNat 64 56) 64 = v.gpr .rax := ww 4 (by omega_arith)
+  have f5 : w.mem.readW (L.B + BitVec.ofNat 64 64) 64 = v.gpr .rcx := ww 5 (by omega_arith)
+  have f6 : w.mem.readW (L.B + BitVec.ofNat 64 72) 64 = v.gpr .rsi := ww 6 (by omega_arith)
+  have f7 : w.mem.readW (L.B + BitVec.ofNat 64 80) 64 = v.gpr .rdi := ww 7 (by omega_arith)
   rw [decode57]
   simp only [add_add, Nat.reduceAdd]
   rw [f0, f1, f2, f3, f4, f5, f6, byte_of_zero _ _ (f7.trans vdi), v8, v9, v10, v11, vax, vcx, vsi, u8, u9,
@@ -206,19 +206,19 @@ theorem pruneRest_ok {t₀ : State} (hc₀ : Ctx L g mx m₀ t₀) (hd₀ : t₀
 theorem prune_ok {t : State} (hc : Ctx L g mx m₀ t) {h : List Byte}
     (hh : Spec.Sha3.bytesAt t.mem (L.scr + BitVec.ofNat 64 1024) 114 = h) :
     WP isa pkPrune t fun t' => Ctx L g mx m₀ t' ∧
-      Spec.Ed448.decodeLE (Spec.Ed448.bytesAt t'.mem (L.B + BitVec.ofNat 64 16) 57) = Spec.Ed448.prune h :=
+      Spec.Ed448.decodeLE (Spec.Ed448.bytesAt t'.mem (L.B + BitVec.ofNat 64 24) 57) = Spec.Ed448.prune h :=
   WP.seq (WP.mono (rdx_ok hc) fun _ ⟨hc₀, hm₀, hd₀⟩ => pruneRest_ok hc₀ hd₀ (hm₀ ▸ hh))
 
 /-! ## The base point -/
 
 /-- The arguments of `vg_ed448_scalar_base`. -/
 def BaseArgs (L : Lay) (t : State) : Prop :=
-  t.gpr .rdi = L.out ∧ t.gpr .rsi = L.B + BitVec.ofNat 64 16 ∧ t.gpr .rdx = L.scr
+  t.gpr .rdi = L.out ∧ t.gpr .rsi = L.B + BitVec.ofNat 64 24 ∧ t.gpr .rdx = L.scr
 
 theorem baseArgs_ok {t : State} (hc : Ctx L g mx m₀ t) :
     WP isa (.block pkBaseArgs) t fun t' => Ctx L g mx m₀ t' ∧ t'.mem = t.mem ∧ BaseArgs L t' := by
-  have l80 := hc.inFr (d := 80) (by omega_arith) (by omega_arith)
-  have l96 := hc.inFr (d := 96) (by omega_arith) (by omega_arith)
+  have l80 := hc.inFr (d := 88) (by omega_arith) (by omega_arith)
+  have l96 := hc.inFr (d := 104) (by omega_arith) (by omega_arith)
   apply WP.of_runBlock
   simp only [pkBaseArgs, fOut, fScratch, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
     State.load64, ea_stk, RegUpd.gpr_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.mem_setReg,
@@ -228,14 +228,14 @@ theorem baseArgs_ok {t : State} (hc : Ctx L g mx m₀ t) :
 
 theorem base_nosp : NoSp (scalarBaseFor v) := scalarBaseFor_nosp v
 
-theorem base_depth : (scalarBaseFor v).depth ≤ 1 := scalarBaseFor_depth v
+theorem base_depth : (scalarBaseFor v).depth ≤ 2 := scalarBaseFor_depth v
 
-abbrev baseRd (L : Lay) : List Region := [⟨L.B + BitVec.ofNat 64 16, 57⟩]
+abbrev baseRd (L : Lay) : List Region := [⟨L.B + BitVec.ofNat 64 24, 57⟩]
 abbrev baseWr (L : Lay) : List Region := [L.OUT, L.SCR]
 
 theorem base_regs {t : State} (ha : BaseArgs L t) (rd wr : List Region) :
     (t.callEntry.withRegions rd wr).gpr .rdi = L.out ∧
-      (t.callEntry.withRegions rd wr).gpr .rsi = L.B + BitVec.ofNat 64 16 ∧
+      (t.callEntry.withRegions rd wr).gpr .rsi = L.B + BitVec.ofNat 64 24 ∧
       (t.callEntry.withRegions rd wr).gpr .rdx = L.scr :=
   ⟨(gpr_ce _ _ _ (by decide)).trans ha.1, (gpr_ce _ _ _ (by decide)).trans ha.2.1,
     (gpr_ce _ _ _ (by decide)).trans ha.2.2⟩
@@ -247,18 +247,18 @@ theorem base_pre (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) (ha : BaseArgs
     State.withRegions_rd, State.withRegions_wr]
   exact ⟨trivial, trivial, hL.stk_SCR (by omega_arith), hL.stk_OUT (by omega_arith), hL.stk_SCR (by omega_arith), hL.oc, hL.nc⟩
 
-/-- The callee's buffers are apart from the 8 bytes below its `rsp`, the frame's lowest. -/
+/-- The callee's buffers are apart from the 16 bytes below its `rsp`, the frame's lowest. -/
 theorem base_clear (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) :
-    Clear (hole ((t.callEntry.withRegions (baseRd L) (baseWr L)).gpr .rsp))
+    Clear (holeN ((t.callEntry.withRegions (baseRd L) (baseWr L)).gpr .rsp) 2)
       (t.callEntry.withRegions (baseRd L) (baseWr L)) := by
-  rw [rsp_ce, hc.rsp, sub8, Proof.Ed448.X86_64.hole_add8]
+  rw [rsp_ce, hc.rsp, sub8, Proof.Ed448.X86_64.holeN_add16]
   intro r hr
   simp only [State.withRegions_rd, State.withRegions_wr, List.cons_append, List.nil_append,
     List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
   · exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
-  · simpa using (hL.stk_OUT (d := 0) (n := 8) (by omega_arith)).symm
-  · simpa using (hL.stk_SCR (d := 0) (n := 8) (by omega_arith)).symm
+  · simpa using (hL.stk_OUT (d := 0) (n := 16) (by omega_arith)).symm
+  · simpa using (hL.stk_SCR (d := 0) (n := 16) (by omega_arith)).symm
 
 theorem base_sub : ∀ r ∈ baseRd L ++ baseWr L, ∃ R ∈ [L.SEED, L.FR, L.OUT, L.SCR], Within r R := by
   simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
@@ -275,7 +275,7 @@ theorem base_wsub : ∀ r ∈ baseWr L, Within r L.OUT ∨ Within r L.SCR := by
 
 theorem base_ok (hb : Proof.Ed448.BaseLadderOk) (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t)
     (ha : BaseArgs L t) {s : Nat}
-    (hs : Spec.Ed448.decodeLE (Spec.Ed448.bytesAt t.mem (L.B + BitVec.ofNat 64 16) 57) = s) :
+    (hs : Spec.Ed448.decodeLE (Spec.Ed448.bytesAt t.mem (L.B + BitVec.ofNat 64 24) 57) = s) :
     WP isa (.call ("vg_ed448_scalar_base" ++ v.suffix) (scalarBaseFor v)) t fun t' => Ctx L g mx m₀ t' ∧
       Spec.Ed448.bytesAt t'.mem L.out 57 =
         Spec.Ed448.encodePoint (Spec.Ed448.pointMul s Spec.Ed448.basePoint) := by
@@ -283,12 +283,12 @@ theorem base_ok (hb : Proof.Ed448.BaseLadderOk) (hL : L.Ok) {t : State} (hc : Ct
     ⟨base_pre hL hc ha, base_clear hL hc⟩ base_sub base_wsub fun s' hc' _ _ ⟨s₂, hm, _, hpost⟩ => ⟨hc', ?_⟩
   obtain ⟨g1, g2, -⟩ := base_regs ha (baseRd L) (baseWr L)
   have h := hpost
-  simp only [Contract.clear, Proof.Ed448.X86_64.scalarBaseLocal, g1, g2, State.withRegions_mem, hm] at h
-  have e : Spec.Ed448.bytesAt t.callEntry.mem (L.B + BitVec.ofNat 64 16) 57 =
-      Spec.Ed448.bytesAt t.mem (L.B + BitVec.ofNat 64 16) 57 := by
+  simp only [Contract.clearN, Proof.Ed448.X86_64.scalarBaseLocal, g1, g2, State.withRegions_mem, hm] at h
+  have e : Spec.Ed448.bytesAt t.callEntry.mem (L.B + BitVec.ofNat 64 24) 57 =
+      Spec.Ed448.bytesAt t.mem (L.B + BitVec.ofNat 64 24) 57 := by
     simp only [Spec.Ed448.bytesAt]
     refine List.map_congr_left fun i hi => ?_
-    exact ce_byte t (R := ⟨L.B + BitVec.ofNat 64 16, 57⟩) (by
+    exact ce_byte t (R := ⟨L.B + BitVec.ofNat 64 24, 57⟩) (by
       rw [hc.ret]; exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith))
       (by show (57 : Nat) ≤ 2 ^ 64; decide) (List.mem_range.mp hi)
   rw [h, e, Spec.Ed448.scalarBase, hs]
@@ -305,7 +305,7 @@ theorem zero_regs_ok {t : State} (hc : Ctx L g mx m₀ t) :
 
 theorem wipe_ok {t : State} (hc : Ctx L g mx m₀ t) :
     WP isa (.block pkWipe) t fun t' => Ctx L g mx m₀ t' ∧
-      Frame [⟨L.B + BitVec.ofNat 64 16, 64⟩] t.mem t'.mem := by
+      Frame [⟨L.B + BitVec.ofNat 64 24, 64⟩] t.mem t'.mem := by
   rw [pkWipe, WP.block_append_iff]
   refine WP.mono (zero_regs_ok hc) fun u ⟨hu, hm⟩ => ?_
   exact WP.mono (stores_ok 8 (by omega_arith) u hu) fun u' ⟨hu', _, hf, _⟩ => ⟨hu', hm ▸ hf⟩
@@ -358,12 +358,12 @@ theorem body_ok (hb : Proof.Ed448.BaseLadderOk) (hL : L.Ok) {t : State} (hc : Ct
     refine List.map_congr_left fun i hi => ?_
     exact Frame.bytes (R := L.OUT) hf₅ (by
       intro r hr; simp only [List.mem_singleton] at hr; subst hr
-      exact (hL.stk_OUT (d := 16) (n := 64) (by omega_using [])).symm) (by show (57 : Nat) ≤ 2 ^ 64; decide)
+      exact (hL.stk_OUT (d := 24) (n := 64) (by omega_using [])).symm) (by show (57 : Nat) ≤ 2 ^ 64; decide)
       (List.mem_range.mp hi)
   rw [e, ho₄]
   rfl
 
-theorem pop_rsp (B : Addr) : B + BitVec.ofNat 64 16 + BitVec.ofNat 64 (8 * 11) = B + BitVec.ofNat 64 104 := by
+theorem pop_rsp (B : Addr) : B + BitVec.ofNat 64 24 + BitVec.ofNat 64 (8 * 11) = B + BitVec.ofNat 64 112 := by
   rw [add_add]
 
 /-- The bytes of a region apart from a frame are what they were once the
@@ -394,7 +394,7 @@ theorem publicKey_ok (hb : Proof.Ed448.BaseLadderOk) {s : State} (h : pkLocal.pr
       · rw [popped_gpr _ _ _ hr' (ne_cs hr (by decide)), hu.cs r hr hr']
     · rw [fm.readW (r := (lay s).RET) (by rw [Lay.RET, lay_ret]; exact Region.contains_self _ _) (fun r hr => by
         rw [List.mem_singleton.mp hr, Lay.RET, lay_ret]
-        exact (Offset.base_disjoint_below (s.gpr .rsp) (n := 104) (k := 8) (by decide)).sub_right hF) (by decide)]
+        exact (Offset.base_disjoint_below (s.gpr .rsp) (n := 112) (k := 8) (by decide)).sub_right hF) (by decide)]
       refine hu.frame.readW (r := (lay s).RET) ?_ ?_ (by decide)
       · rw [Lay.RET, lay_ret]; exact Region.contains_self _ _
       · intro r hr
@@ -486,7 +486,7 @@ theorem two_blk {is : List Instr} {Φ Ψ : Lay → State → Prop} (rs : List Re
 /-- A call of verified code, after which `Ctx` holds again. -/
 theorem two_callP {n : String} {c : Prog isa} {k : Contract isa} {Φ : Lay → State → Prop}
     (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
-    (hct : ConstantTime isa k.pre k.pub c) (hsp : NoSp c) (hd : c.depth ≤ 1) (rd wr : Lay → List Region)
+    (hct : ConstantTime isa k.pre k.pub c) (hsp : NoSp c) (hd : c.depth ≤ 2) (rd wr : Lay → List Region)
     (hpre : ∀ (L : Lay) g mx m₀ (t : State), L.Ok → Ctx L g mx m₀ t → Φ L t →
       k.pre (t.callEntry.withRegions (rd L) (wr L)))
     (hpub : ∀ L t₁ t₂ g₁ g₂ mx₁ mx₂ m₁ m₂, Ctx L g₁ mx₁ m₁ t₁ → Ctx L g₂ mx₂ m₂ t₂ → Φ L t₁ → Φ L t₂ →
@@ -598,13 +598,13 @@ theorem publicKey_ct (hb : Proof.Ed448.BaseLadderOk) : ConstantTime isa pkLocal.
 
 /-! ## The shared contract -/
 
-theorem implies : pkLocal.Implies (Spec.Ed448.publicKeyContract X86_64.abi 104) := by
+theorem implies : pkLocal.Implies (Spec.Ed448.publicKeyContract X86_64.abi 112) := by
   sig_implies [Spec.Ed448.publicKeyContract, Spec.Ed448.publicKeySig, Spec.Ed448.scratchWords,
     X86_64.abi, X86_64.argRegs, pkLocal] [Proof.Ed448.X86_64.scalarBaseSat]
     using Proof.Ed448.X86_64.scalarBaseSat
 
 theorem publicKey_verified (hb : Proof.Ed448.BaseLadderOk) :
-    Verified X86_64.target (publicKeyFor v) (Spec.Ed448.publicKeyContract X86_64.abi 104) :=
+    Verified X86_64.target (publicKeyFor v) (Spec.Ed448.publicKeyContract X86_64.abi 112) :=
   Verified.of_correct (fun _ h => publicKey_ok hb h) (publicKey_ct hb) implies
 
 end VG.Proof.Ed448.X86_64.PublicKey

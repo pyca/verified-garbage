@@ -9,10 +9,10 @@ import VerifiedGarbage.Proof.Sha3.X86_64.Round
 /-!
 # Ed448 signing with a cached public key on x86-64: where everything is
 
-The function's buffers and the 464 bytes of stack below its return address,
-from `B` up (`Lay`): the frame (448 bytes, from `SP = B + 16`, `rsp` between
+The function's buffers and the 472 bytes of stack below its return address,
+from `B` up (`Lay`): the frame (448 bytes, from `SP = B + 24`, `rsp` between
 its push and pop), whose first 136 bytes (`DAT₁`: the header of `dom4` and
-the hash) and last 192 (`DAT₂`: `k`, `s` and `r`) the code writes, and the 16
+the hash) and last 192 (`DAT₂`: `k`, `s` and `r`) the code writes, and the 24
 bytes below it that the calls use. `Ctx` is what holds between the frame's
 push and pop: the permissions, `rsp`, the callee-saved registers, the
 arguments in the frame, and that memory changed only in `scratch`, `out` and
@@ -32,7 +32,7 @@ open VG.Spec.Sha3 (bytesAt)
 
 /-! ## The layout -/
 
-/-- The buffers, the lowest byte of the stack used (`rsp - 464` on entry),
+/-- The buffers, the lowest byte of the stack used (`rsp - 472` on entry),
 and the permissions on entry. -/
 structure Lay where
   B : Addr
@@ -52,16 +52,16 @@ namespace Lay
 variable (L : Lay)
 
 /-- `rsp` between the frame's push and pop. -/
-abbrev SP : Addr := L.B + BitVec.ofNat 64 16
+abbrev SP : Addr := L.B + BitVec.ofNat 64 24
 /-- The frame. -/
 abbrev FR : Region := ⟨L.SP, 448⟩
 /-- What the code writes in the frame: the header and the hash; `k`, `s` and `r`. -/
 abbrev DAT₁ : Region := ⟨L.SP, 136⟩
 abbrev DAT₂ : Region := ⟨L.SP + BitVec.ofNat 64 256, 192⟩
-/-- The stack used: the frame and the 16 bytes below it. -/
-abbrev STK : Region := ⟨L.B, 464⟩
+/-- The stack used: the frame and the 24 bytes below it. -/
+abbrev STK : Region := ⟨L.B, 472⟩
 /-- The return address. -/
-abbrev RET : Region := ⟨L.B + BitVec.ofNat 64 464, 8⟩
+abbrev RET : Region := ⟨L.B + BitVec.ofNat 64 472, 8⟩
 /-- The Keccak state, the sponge functions' working space. -/
 abbrev ST : Addr := L.scr
 abbrev KS : Addr := L.scr + BitVec.ofNat 64 256
@@ -80,7 +80,7 @@ abbrev R : Addr := L.SP + BitVec.ofNat 64 384
 /-- What the contract says of where everything is. -/
 structure Ok : Prop where
   ctxLt : L.ctxLen.toNat < 256
-  nB : L.B.toNat + 472 < 2 ^ 64
+  nB : L.B.toNat + 480 < 2 ^ 64
   wr : L.wr = [L.OUT, L.SCR]
   inSeed : L.SEED ∈ L.rd
   inPk : L.PK ∈ L.rd
@@ -116,11 +116,11 @@ namespace Lay.Ok
 
 variable {L : Lay}
 
-theorem stk_x (h : L.Ok) {d n e k : Nat} (h₁ : d + n ≤ 464) (h₂ : e + k ≤ 8192) :
+theorem stk_x (h : L.Ok) {d n e k : Nat} (h₁ : d + n ≤ 472) (h₂ : e + k ≤ 8192) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ ⟨L.scr + BitVec.ofNat 64 e, k⟩ :=
   (h.kScr.sub_left (Offset.sub_base _ h₁)).sub_right (Offset.sub_base _ h₂)
 
-theorem stk_r (_h : L.Ok) {r : Region} (hr : L.STK.Disjoint r) {d n : Nat} (h₁ : d + n ≤ 464) :
+theorem stk_r (_h : L.Ok) {r : Region} (hr : L.STK.Disjoint r) {d n : Nat} (h₁ : d + n ≤ 472) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ r :=
   hr.sub_left (Offset.sub_base _ h₁)
 
@@ -184,9 +184,9 @@ theorem inFrW (hc : Ctx L g mx m₀ t) {d n : Nat} (h₂ : d + n ≤ 448) :
   ⟨L.FR, by rw [hc.wr]; simp, Offset.contains_base _ h₂ (by omega_using [h₂])⟩
 
 /-- The return address of a call from the frame. -/
-theorem ret (hc : Ctx L g mx m₀ t) : below (t.gpr .rsp) 8 = ⟨L.B + BitVec.ofNat 64 8, 8⟩ := by
+theorem ret (hc : Ctx L g mx m₀ t) : below (t.gpr .rsp) 8 = ⟨L.B + BitVec.ofNat 64 16, 8⟩ := by
   rw [hc.rsp]
-  show (⟨L.B + BitVec.ofNat 64 16 - BitVec.ofNat 64 8, 8⟩ : Region) = _
+  show (⟨L.B + BitVec.ofNat 64 24 - BitVec.ofNat 64 8, 8⟩ : Region) = _
   rw [sp_sub8']
 
 /-- A byte of a region apart from `scratch`, `out` and the stack, as on entry. -/
@@ -207,7 +207,7 @@ theorem bytesAt_eq (hc : Ctx L g mx m₀ t) {p : Addr} {n : Nat} (hx : L.SCR.Dis
   bytesAt_congr fun _ hi => hc.byte (R := ⟨p, n⟩) hx ho hk hn hi
 
 theorem ce_bytesAt (hc : Ctx L g mx m₀ t) {p : Addr} {n : Nat}
-    (hd : Region.Disjoint ⟨L.B + BitVec.ofNat 64 8, 8⟩ ⟨p, n⟩) (hn : n ≤ 2 ^ 64) :
+    (hd : Region.Disjoint ⟨L.B + BitVec.ofNat 64 16, 8⟩ ⟨p, n⟩) (hn : n ≤ 2 ^ 64) :
     bytesAt t.callEntry.mem p n = bytesAt t.mem p n :=
   bytesAt_congr fun _ hi => Verify.Ctx.ce_byte t (R := ⟨p, n⟩) (by rw [hc.ret]; exact hd) hn hi
 
@@ -219,24 +219,24 @@ def WOk (L : Lay) (r : Region) : Prop := Within r L.SCR ∨ Within r L.OUT ∨ W
 /-- The slots of the frame's arguments are apart from where the code writes
 and from the stack below the frame. -/
 theorem slot_disj {L : Lay} (hL : L.Ok) {d : Nat} (h₁ : 136 ≤ d) (h₂ : d + 8 ≤ 256) {r : Region}
-    (hr : WOk L r ∨ r = ⟨L.B, 16⟩) : Region.Disjoint ⟨L.SP + BitVec.ofNat 64 d, 8⟩ r := by
+    (hr : WOk L r ∨ r = ⟨L.B, 24⟩) : Region.Disjoint ⟨L.SP + BitVec.ofNat 64 d, 8⟩ r := by
   rw [Lay.SP, add_add]
   rcases hr with (hr | hr | hr | hr) | rfl
-  · exact (hL.stk_r hL.kScr (d := 16 + d) (n := 8) (by omega_using [h₂])).sub_right hr.sub
-  · exact (hL.stk_r hL.kOut (d := 16 + d) (n := 8) (by omega_using [h₂])).sub_right hr.sub
-  · have := Offset.disjoint L.B (d := 16 + d) (n := 8) (e := 16) (k := 136) (by omega_using [h₁]) (by omega_using [h₂]) (by omega_using [])
+  · exact (hL.stk_r hL.kScr (d := 24 + d) (n := 8) (by omega_using [h₂])).sub_right hr.sub
+  · exact (hL.stk_r hL.kOut (d := 24 + d) (n := 8) (by omega_using [h₂])).sub_right hr.sub
+  · have := Offset.disjoint L.B (d := 24 + d) (n := 8) (e := 24) (k := 136) (by omega_using [h₁]) (by omega_using [h₂]) (by omega_using [])
     exact this.sub_right (by simpa [Lay.DAT₁, Lay.SP] using hr.sub)
-  · have := Offset.disjoint L.B (d := 16 + d) (n := 8) (e := 272) (k := 192) (by omega_using [h₂]) (by omega_using [h₂]) (by omega_using [])
+  · have := Offset.disjoint L.B (d := 24 + d) (n := 8) (e := 280) (k := 192) (by omega_using [h₂]) (by omega_using [h₂]) (by omega_using [])
     exact this.sub_right (by simpa [Lay.DAT₂, Lay.SP, add_add] using hr.sub)
   · exact Offset.disjoint_base _ (by omega_using []) (by omega_using [h₂])
 
 /-- A state whose memory differs from that of a `Ctx` state only where the
-code writes and in the 16 bytes below the frame. -/
+code writes and in the 24 bytes below the frame. -/
 theorem Ctx.of_frame {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {t t' : State}
     (hc : Ctx L g mx m₀ t) (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr)
     (hcs : ∀ r ∈ calleeSaved, t'.gpr r = t.gpr r)
     (hmx : t'.mxcsr.extractLsb' 6 10 = t.mxcsr.extractLsb' 6 10) {rs : List Region}
-    (hf : Frame (rs ++ [⟨L.B, 16⟩]) t.mem t'.mem) (hrs : ∀ r ∈ rs, WOk L r) :
+    (hf : Frame (rs ++ [⟨L.B, 24⟩]) t.mem t'.mem) (hrs : ∀ r ∈ rs, WOk L r) :
     Ctx L g mx m₀ t' := by
   have keep : ∀ d, 136 ≤ d → d + 8 ≤ 256 →
       t'.mem.readW (L.SP + BitVec.ofNat 64 d) 64 = t.mem.readW (L.SP + BitVec.ofNat 64 d) 64 :=
@@ -245,10 +245,10 @@ theorem Ctx.of_frame {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 
       · exact .inl (hrs r hr)
       · simp only [List.mem_singleton] at hr; exact .inr hr)) (by decide)
   have hd₁ : Region.Sub L.DAT₁ L.STK := by
-    have := Offset.sub_base L.B (d := 16) (n := 136) (k := 464) (by omega_using [])
+    have := Offset.sub_base L.B (d := 24) (n := 136) (k := 472) (by omega_using [])
     simpa [Lay.DAT₁, Lay.SP] using this
   have hd₂ : Region.Sub L.DAT₂ L.STK := by
-    have := Offset.sub_base L.B (d := 272) (n := 192) (k := 464) (by omega_using [])
+    have := Offset.sub_base L.B (d := 280) (n := 192) (k := 472) (by omega_using [])
     simpa [Lay.DAT₂, Lay.SP, add_add] using this
   refine ⟨hrd.trans hc.rd, hwr.trans hc.wr, (hcs .rsp (by decide)).trans hc.rsp,
     fun r hr hr' => (hcs r hr).trans (hc.cs r hr hr'), hmx.trans hc.mx,
@@ -265,7 +265,7 @@ theorem Ctx.of_frame {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 
     · exact ⟨L.STK, by simp, fun a ha => hd₂ a (h.sub a ha)⟩
   · simp only [List.mem_singleton] at hr; subst hr
     refine ⟨L.STK, by simp, ?_⟩
-    have := Offset.sub_base L.B (d := 0) (n := 16) (k := 464) (by omega_using [])
+    have := Offset.sub_base L.B (d := 0) (n := 24) (k := 472) (by omega_using [])
     simpa using this
 
 /-! ## Calls -/
@@ -276,11 +276,11 @@ may, keeps `Ctx`. -/
 theorem call_ok {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem}
     {n : String} {c : Prog isa} {k : Contract isa}
     (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
-    (hsp : NoSp c) (hd : c.depth ≤ 1) {t : State} (hc : Ctx L g mx m₀ t)
+    (hsp : NoSp c) (hd : c.depth ≤ 2) {t : State} (hc : Ctx L g mx m₀ t)
     {rd wr : List Region} (hpre : k.pre (t.callEntry.withRegions rd wr))
     (hsub : ∀ r ∈ rd, ∃ R ∈ L.rd ++ L.FR :: L.wr, Within r R)
     (hwsub : ∀ r ∈ wr, WOk L r) {Q : State → Prop}
-    (hQ : ∀ s', Ctx L g mx m₀ s' → Frame (wr ++ [⟨L.B, 16⟩]) t.mem s'.mem →
+    (hQ : ∀ s', Ctx L g mx m₀ s' → Frame (wr ++ [⟨L.B, 24⟩]) t.mem s'.mem →
       (∀ r, (∀ i ∈ instrs c, Taint.clobbers i r = false) → s'.gpr r = t.gpr r) →
       (∃ s₂ : State, s₂.mem = s'.mem ∧ (∀ r, r ≠ .rsp → s₂.gpr r = s'.gpr r) ∧
         k.post (t.callEntry.withRegions rd wr) s₂) → Q s') :
@@ -302,7 +302,7 @@ theorem call_ok {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 32} {
     rw [hc.wr]
     exact covers_of_within hwX
   refine WP.call_mx hv hsp (by omega_using [hd]) hpre hcov hcovw fun s' hrd hwr hcs hf hg hpost hmx => ?_
-  have hf' : Frame (wr ++ [⟨L.B, 16⟩]) t.mem s'.mem := by
+  have hf' : Frame (wr ++ [⟨L.B, 24⟩]) t.mem s'.mem := by
     refine Frame.sub hf fun r hr => ?_
     rcases List.mem_append.mp hr with hr | hr
     · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩

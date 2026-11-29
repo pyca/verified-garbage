@@ -96,7 +96,7 @@ call {vg_gf448_r64_mul_adx}
 .p2align 6"#,
         vg_x448_ladder_adx = sym super::x448::vg_x448_ladder_adx::vg_x448_ladder_adx,
         vg_gf448_r64_sqn_mul_adx = sym super::ed448::vg_gf448_r64_sqn_mul_adx::vg_gf448_r64_sqn_mul_adx,
-        vg_gf448_r64_mul_adx = sym super::x448::vg_gf448_r64_mul_adx::vg_gf448_r64_mul_adx,
+        vg_gf448_r64_mul_adx = sym super::ed448::vg_gf448_r64_mul_adx::vg_gf448_r64_mul_adx,
     )
 }
 
@@ -185,25 +185,9 @@ call {vg_gf448_r64_mul}
 .p2align 6"#,
         vg_x448_ladder = sym super::x448::vg_x448_ladder::vg_x448_ladder,
         vg_gf448_r64_sqn_mul = sym super::ed448::vg_gf448_r64_sqn_mul::vg_gf448_r64_sqn_mul,
-        vg_gf448_r64_mul = sym super::x448::vg_gf448_r64_mul::vg_gf448_r64_mul,
+        vg_gf448_r64_mul = sym super::ed448::vg_gf448_r64_mul::vg_gf448_r64_mul,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf448_r64_mul.rs"]
-pub(crate) mod vg_gf448_r64_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf448_r64_mul_adx.rs"]
-pub(crate) mod vg_gf448_r64_mul_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf448_r64_sqr.rs"]
-pub(crate) mod vg_gf448_r64_sqr;
-
-#[rustfmt::skip]
-#[path = "internal/vg_gf448_r64_sqr_adx.rs"]
-pub(crate) mod vg_gf448_r64_sqr_adx;
 
 #[rustfmt::skip]
 #[path = "internal/vg_x448.rs"]

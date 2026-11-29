@@ -27,28 +27,28 @@ open VG.Spec.Sha3 (stateAt)
 
 variable {L : Lay} {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem}
 
-theorem sub88 (B : Addr) : B + BitVec.ofNat 64 8 - 8 = B := by bv_omega
+theorem sub88 (B : Addr) : B + BitVec.ofNat 64 16 - 8 = B + BitVec.ofNat 64 8 := by bv_omega
 
 /-- Code that writes only caller-saved registers and within `scratch`. -/
 theorem Ctx.scrw (hL : L.Ok) {t t' : State} (hc : Ctx L g mx m₀ t) (hrd : t'.rd = t.rd)
     (hwr : t'.wr = t.wr) (hmx : t'.mxcsr = t.mxcsr) (hg : ∀ r ∈ calleeSaved, t'.gpr r = t.gpr r)
     {rs : List Region} (hrs : ∀ r ∈ rs, Within r L.SCR) (hf : Frame rs t.mem t'.mem) :
     Ctx L g mx m₀ t' := by
-  have keep : ∀ d, 80 ≤ d → d + 8 ≤ 104 →
+  have keep : ∀ d, 88 ≤ d → d + 8 ≤ 112 →
       t'.mem.readW (L.B + BitVec.ofNat 64 d) 64 = t.mem.readW (L.B + BitVec.ofNat 64 d) 64 :=
     fun d h₁ h₂ => hf.readW (Region.contains_self _ _)
       (fun r hr => (hL.kc.sub_left (Offset.sub_base _ (by omega_using [h₂]))).sub_right (hrs r hr).sub) (by decide)
   exact ⟨hrd.trans hc.rd, hwr.trans hc.wr, (hg .rsp (by decide)).trans hc.rsp,
     fun r hr hr' => (hg r hr).trans (hc.cs r hr hr'), by rw [hmx]; exact hc.mx,
-    (keep 80 (by omega_using []) (by omega_using [])).trans hc.pScr, (keep 88 (by omega_using []) (by omega_using [])).trans hc.pSeed,
-    (keep 96 (by omega_using []) (by omega_using [])).trans hc.pOut,
+    (keep 88 (by omega_using []) (by omega_using [])).trans hc.pScr, (keep 96 (by omega_using []) (by omega_using [])).trans hc.pSeed,
+    (keep 104 (by omega_using []) (by omega_using [])).trans hc.pOut,
     hc.frame.trans (Frame.sub hf fun r hr => ⟨L.SCR, by simp, (hrs r hr).sub⟩)⟩
 
 /-- The Keccak state at `scratch`, on entry to a call from the frame. -/
 theorem Ctx.ce_state (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) :
     stateAt t.callEntry.mem L.scr = stateAt t.mem L.scr :=
   Proof.Sha3.stateAt_congr fun _ hi => ce_byte t (R := ⟨L.scr, 200⟩)
-    (by rw [hc.ret]; simpa using hL.stk_scr (d := 8) (n := 8) (e := 0) (k := 200) (by omega_using []) (by omega_using []))
+    (by rw [hc.ret]; simpa using hL.stk_scr (d := 16) (n := 8) (e := 0) (k := 200) (by omega_using []) (by omega_using []))
     (by show (200 : Nat) ≤ 2 ^ 64; decide) hi
 
 /-- The seed on entry to a call from the frame. -/
@@ -66,7 +66,7 @@ theorem Ctx.ce_seed (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) :
 theorem zeroHead_ok {t : State} (hc : Ctx L g mx m₀ t) :
     WP isa (.block pkZeroHead) t fun t' =>
       Ctx L g mx m₀ t' ∧ t'.mem = t.mem ∧ t'.gpr .rdi = L.scr ∧ t'.gpr .rax = 0 := by
-  have h80 := hc.inFr (d := 80) (by omega_using []) (by omega_using [])
+  have h80 := hc.inFr (d := 88) (by omega_using []) (by omega_using [])
   apply WP.of_runBlock
   simp only [pkZeroHead, fScratch, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, RegUpd.execAlu32_xor_self, State.load64,
     State.setReg32, ea_stk, RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.gpr_arithFlags, RegUpd.mem_arithFlags,
@@ -138,9 +138,9 @@ theorem squeeze_nosp : NoSp Impl.Sha3.X86_64.Stream.squeeze := by
     rw [← Code.allInstrs_eq]; decide +kernel
   intro i hi; simpa using List.all_eq_true.mp this i hi
 
-theorem absorb_depth : Impl.Sha3.X86_64.Stream.absorb.depth ≤ 1 := by decide +kernel
-theorem pad_depth : Impl.Sha3.X86_64.Stream.pad.depth ≤ 1 := by decide +kernel
-theorem squeeze_depth : Impl.Sha3.X86_64.Stream.squeeze.depth ≤ 1 := by decide +kernel
+theorem absorb_depth : Impl.Sha3.X86_64.Stream.absorb.depth ≤ 2 := by decide +kernel
+theorem pad_depth : Impl.Sha3.X86_64.Stream.pad.depth ≤ 2 := by decide +kernel
+theorem squeeze_depth : Impl.Sha3.X86_64.Stream.squeeze.depth ≤ 2 := by decide +kernel
 
 /-! ## `absorb` -/
 
@@ -151,8 +151,8 @@ def AbsArgs (L : Lay) (t : State) : Prop :=
 
 theorem absArgs_ok {t : State} (hc : Ctx L g mx m₀ t) :
     WP isa (.block pkAbsorbArgs) t fun t' => Ctx L g mx m₀ t' ∧ t'.mem = t.mem ∧ AbsArgs L t' := by
-  have h80 := hc.inFr (d := 80) (by omega_using []) (by omega_using [])
-  have h88 := hc.inFr (d := 88) (by omega_using []) (by omega_using [])
+  have h80 := hc.inFr (d := 88) (by omega_using []) (by omega_using [])
+  have h88 := hc.inFr (d := 96) (by omega_using []) (by omega_using [])
   apply WP.of_runBlock
   simp only [pkAbsorbArgs, scrPtr, keccakScratch, fScratch, fSeed, List.cons_append, List.nil_append,
     runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, RegUpd.execAlu32_xor_self, readSrc, readSrc32, State.load64,
@@ -184,11 +184,11 @@ theorem abs_pre (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) (ha : AbsArgs L
     State.withRegions_rd, State.withRegions_wr]
   exact ⟨by first | trivial | rfl, by first | trivial | rfl, Offset.base_disjoint _ (by omega_using []) (by omega_using []),
     by simpa using hL.seed_scr (e := 0) (k := 200) (by omega_using []), hL.seed_scr (by omega_using []),
+    by simpa using hL.stk_scr (d := 16) (n := 8) (e := 0) (k := 200) (by omega_using []) (by omega_using []),
+    hL.stk_scr (d := 16) (n := 8) (by omega_using []) (by omega_using []),
     by simpa using hL.stk_scr (d := 8) (n := 8) (e := 0) (k := 200) (by omega_using []) (by omega_using []),
-    hL.stk_scr (d := 8) (n := 8) (by omega_using []) (by omega_using []),
-    by simpa using hL.stk_scr (d := 0) (n := 8) (e := 0) (k := 200) (by omega_using []) (by omega_using []),
-    by simpa using hL.stk_SEED (d := 0) (n := 8) (by omega_using []),
-    by simpa using hL.stk_scr (d := 0) (n := 8) (e := 256) (k := 640) (by omega_using []) (by omega_using []),
+    by simpa using hL.stk_SEED (d := 8) (n := 8) (by omega_using []),
+    by simpa using hL.stk_scr (d := 8) (n := 8) (e := 256) (k := 640) (by omega_using []) (by omega_using []),
     by decide, by decide⟩
 
 theorem abs_sub : ∀ r ∈ absRd L ++ absWr L, ∃ R ∈ [L.SEED, L.FR, L.OUT, L.SCR], Within r R := by
@@ -235,7 +235,7 @@ def PadArgs (L : Lay) (t : State) : Prop :=
 
 theorem padArgs_ok {t : State} (hc : Ctx L g mx m₀ t) :
     WP isa (.block pkPadArgs) t fun t' => Ctx L g mx m₀ t' ∧ t'.mem = t.mem ∧ PadArgs L t' := by
-  have h80 := hc.inFr (d := 80) (by omega_using []) (by omega_using [])
+  have h80 := hc.inFr (d := 88) (by omega_using []) (by omega_using [])
   apply WP.of_runBlock
   simp only [pkPadArgs, scrPtr, keccakScratch, fScratch, List.cons_append, List.nil_append,
     runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, readSrc32, State.load64,
@@ -265,10 +265,10 @@ theorem pad_pre (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) (ha : PadArgs L
   simp only [Proof.Sha3.padX86_64, rsp_ce, hdi, hsi, hdx, h8, hc.rsp, sub8, sub88,
     State.withRegions_rd, State.withRegions_wr]
   exact ⟨by first | trivial | rfl, by first | trivial | rfl, Offset.base_disjoint _ (by omega_using []) (by omega_using []),
+    by simpa using hL.stk_scr (d := 16) (n := 8) (e := 0) (k := 200) (by omega_using []) (by omega_using []),
+    hL.stk_scr (d := 16) (n := 8) (by omega_using []) (by omega_using []),
     by simpa using hL.stk_scr (d := 8) (n := 8) (e := 0) (k := 200) (by omega_using []) (by omega_using []),
-    hL.stk_scr (d := 8) (n := 8) (by omega_using []) (by omega_using []),
-    by simpa using hL.stk_scr (d := 0) (n := 8) (e := 0) (k := 200) (by omega_using []) (by omega_using []),
-    by simpa using hL.stk_scr (d := 0) (n := 8) (e := 256) (k := 640) (by omega_using []) (by omega_using []),
+    by simpa using hL.stk_scr (d := 8) (n := 8) (e := 256) (k := 640) (by omega_using []) (by omega_using []),
     by decide, by decide⟩
 
 theorem pad_sub : ∀ r ∈ padRd ++ padWr L, ∃ R ∈ [L.SEED, L.FR, L.OUT, L.SCR], Within r R := by
@@ -309,7 +309,7 @@ def SqzArgs (L : Lay) (t : State) : Prop :=
 
 theorem sqzArgs_ok {t : State} (hc : Ctx L g mx m₀ t) :
     WP isa (.block pkSqueezeArgs) t fun t' => Ctx L g mx m₀ t' ∧ t'.mem = t.mem ∧ SqzArgs L t' := by
-  have h80 := hc.inFr (d := 80) (by omega_using []) (by omega_using [])
+  have h80 := hc.inFr (d := 88) (by omega_using []) (by omega_using [])
   apply WP.of_runBlock
   simp only [pkSqueezeArgs, scrPtr, keccakScratch, hashAt, fScratch, List.cons_append, List.nil_append,
     runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, RegUpd.execAlu32_xor_self, readSrc, readSrc32,
@@ -341,12 +341,12 @@ theorem sqz_pre (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) (ha : SqzArgs L
     State.withRegions_rd, State.withRegions_wr, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]
   exact ⟨by first | trivial | rfl, by first | trivial | rfl, Offset.base_disjoint _ (by omega_using []) (by omega_using []),
     Offset.base_disjoint _ (by omega_using []) (by omega_using []), Offset.disjoint _ (by omega_using []) (by omega_using []) (by omega_using []),
+    by simpa using hL.stk_scr (d := 16) (n := 8) (e := 0) (k := 200) (by omega_using []) (by omega_using []),
+    hL.stk_scr (d := 16) (n := 8) (by omega_using []) (by omega_using []),
+    hL.stk_scr (d := 16) (n := 8) (by omega_using []) (by omega_using []),
     by simpa using hL.stk_scr (d := 8) (n := 8) (e := 0) (k := 200) (by omega_using []) (by omega_using []),
-    hL.stk_scr (d := 8) (n := 8) (by omega_using []) (by omega_using []),
-    hL.stk_scr (d := 8) (n := 8) (by omega_using []) (by omega_using []),
-    by simpa using hL.stk_scr (d := 0) (n := 8) (e := 0) (k := 200) (by omega_using []) (by omega_using []),
-    by simpa using hL.stk_scr (d := 0) (n := 8) (e := 1024) (k := 114) (by omega_using []) (by omega_using []),
-    by simpa using hL.stk_scr (d := 0) (n := 8) (e := 256) (k := 640) (by omega_using []) (by omega_using []),
+    by simpa using hL.stk_scr (d := 8) (n := 8) (e := 1024) (k := 114) (by omega_using []) (by omega_using []),
+    by simpa using hL.stk_scr (d := 8) (n := 8) (e := 256) (k := 640) (by omega_using []) (by omega_using []),
     by decide, by decide⟩
 
 theorem sqz_sub : ∀ r ∈ sqzRd ++ sqzWr L, ∃ R ∈ [L.SEED, L.FR, L.OUT, L.SCR], Within r R := by

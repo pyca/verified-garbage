@@ -35,7 +35,7 @@ call {vg_gf448_r64_mul}
 jne 20b
 .base64 "ww=="
 .p2align 6"#,
-        vg_gf448_r64_sqr = sym crate::x448::vg_gf448_r64_sqr::vg_gf448_r64_sqr,
-        vg_gf448_r64_mul = sym crate::x448::vg_gf448_r64_mul::vg_gf448_r64_mul,
+        vg_gf448_r64_sqr = sym crate::ed448::vg_gf448_r64_sqr::vg_gf448_r64_sqr,
+        vg_gf448_r64_mul = sym crate::ed448::vg_gf448_r64_mul::vg_gf448_r64_mul,
     )
 }
