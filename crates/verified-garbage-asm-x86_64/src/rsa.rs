@@ -4343,6 +4343,18 @@ jmp 22f
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_rsa_amm_core_ifma512.rs"]
+pub(crate) mod vg_rsa_amm_core_ifma512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_amm_ifma.rs"]
+pub(crate) mod vg_rsa_amm_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_amm_ifma512.rs"]
+pub(crate) mod vg_rsa_amm_ifma512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_rsa_crt_ifma_3072.rs"]
 pub(crate) mod vg_rsa_crt_ifma_3072;
 
