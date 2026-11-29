@@ -385,8 +385,6 @@ theorem finish_ok {s₀ s : State} {base : Addr} {size A B : Nat} (hs : Scr s₀
 
 /-! ## The combinations -/
 
-theorem b_le {B' B : Nat} (h : B' + B = p384) : B' ≤ p384 := by omega_using [h]
-
 /-- `[o] = 9 [a] - 8 [b]`, `8 (p - [b])` in place of `-8 [b]`. -/
 theorem lin98_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hM : ModOkA M size p384 s.mem base)
     (hMA : ModA M) {o a b : Nat} (ho : o + 48 ≤ size) (ha : a + 48 ≤ size) (hb : b + 48 ≤ size) (ho8 : o % 8 = 0)

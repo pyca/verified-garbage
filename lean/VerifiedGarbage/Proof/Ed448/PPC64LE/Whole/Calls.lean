@@ -374,8 +374,6 @@ theorem saveList_regs : saveList.map Prod.fst = savedRegs := by decide
 theorem SAVE_eq : SAVE = 1064 := rfl
 theorem SR_eq : SR = 0 := rfl
 
-theorem rem_SR : Rem SR := ⟨by decide, by decide⟩
-
 /-- A byte of a region disjoint from the working space is in none of its parts. -/
 theorem not_in_ws {x b : Addr} {d n : Nat} (hd : d + n ≤ 8192)
     (h : ¬ (⟨b, 8192⟩ : Region).Contains x 1) : ¬ (⟨b + BitVec.ofNat 64 d, n⟩ : Region).Contains x 1 :=

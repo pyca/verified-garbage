@@ -37,8 +37,6 @@ open VG.Proof.X25519.X86_64 (Keeps Keeps.trans Keeps.mono add_carry adc_carry)
 
 theorem fresh : FreshX regs := xWin_fresh 9
 
-theorem regs_sub : ∀ r ∈ regs, r ∈ xRegs := xWin_sub 9
-
 theorem regs_len : regs.length = 9 := rfl
 
 theorem rdi_not_regs : Reg.rdi ∉ regs := by decide
