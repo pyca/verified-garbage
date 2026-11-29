@@ -353,31 +353,60 @@ theorem Step.xr {s t t' : State} {v : Block} (S : Step B s v t) (k : Keep t t') 
   rw [← working_get, ← working_get, S.working] at st
   exact S.trans st
 
-theorem gbAt_ok {s : State} (h0 : s.gpr .esi = B) (hA : Acc s.wr B 4096) (a b c d : Fin 128) :
-    WP isa (gbAt a.val b.val c.val d.val) s (Step B s (gbV (working s.mem B) a b c d)) := by
-  have o : ∀ i : Fin 128, wOff i.val + 8 ≤ 4096 := fun i => by
-    have := i.isLt; simp only [wOff]; omega_using []
+theorem gbAt_ok {s : State} {offset : Nat} (hoff : offset ≤ 1024)
+    (h0 : s.gpr .esi = B + BitVec.ofNat 32 offset) (hA : Acc s.wr B 4096) (a b c d : Fin 128) :
+    WP isa (gbAt a.val b.val c.val d.val offset) s (Step B s (gbV (working s.mem B) a b c d)) := by
+  have addr_shift (i : Nat) :
+      addr (B + BitVec.ofNat 32 offset) i = addr B (offset + i) := by
+    simp only [addr, BitVec.add_assoc, ← BitVec.ofNat_add]
+  have o : ∀ i : Fin 128, wOff i.val - offset + 8 ≤ 4096 - offset := fun i => by
+    have := i.isLt; simp only [wOff]; omega_using [hoff]
+  have aw (i : Fin 128) (inc : Nat) :
+      addr (B + BitVec.ofNat 32 offset) (wOff i.val - offset + inc) = addr B (wOff i.val + inc) := by
+    have hsub : offset + (wOff i.val - offset + inc) = wOff i.val + inc := by
+      simp only [wOff]; omega_using [hoff]
+    rw [addr_shift, hsub]
+  have ar (i : Fin 128) : addr (B + BitVec.ofNat 32 offset) (wOff i.val - offset) = addr B (wOff i.val) := by
+    simpa only [Nat.add_zero] using aw i 0
+  have rr (m : Mem) (i : Fin 128) :
+      rd64 m (B + BitVec.ofNat 32 offset) (wOff i.val - offset) = rd64 m B (wOff i.val) := by
+    simp only [rd64, aw i 4, ar]
+  have ww (m : Mem) (i : Fin 128) (v : Word) :
+      write64 m (B + BitVec.ofNat 32 offset) (wOff i.val - offset) v = write64 m B (wOff i.val) v := by
+    simp only [write64, aw i 4, ar]
   have S₀ : Step B s (working s.mem B) s := ⟨.refl s, rfl, Frame.refl _ _⟩
-  have e : ∀ {t : State} {v : Block}, Step B s v t → t.gpr .esi = B := fun S => S.keep.esi.trans h0
-  have A : ∀ {t : State} {v : Block}, Step B s v t → Acc t.wr B 4096 := fun S => S.keep.wr ▸ hA
+  have e : ∀ {t : State} {v : Block}, Step B s v t → t.gpr .esi = B + BitVec.ofNat 32 offset := fun S => S.keep.esi.trans h0
+  have A : ∀ {t : State} {v : Block}, Step B s v t → Acc t.wr (B + BitVec.ofNat 32 offset) (4096 - offset) := by
+    intro t v S j hj
+    rw [S.keep.wr, addr_shift j]
+    exact hA (offset + j) (by omega_using [hj])
   unfold gbAt gb
   refine WP.block_append ((addMul_ok (o a) (o b) (e S₀) (A S₀)).mono fun s₁ ⟨k₁, m₁⟩ => ?_)
+  simp only [rr, ww] at m₁
   have S₁ := S₀.am hfit k₁ m₁
   refine WP.block_append ((xorRot32_ok (o d) (o a) (e S₁) (A S₁)).mono fun s₂ ⟨k₂, m₂⟩ => ?_)
+  simp only [rr, ww] at m₂
   have S₂ := S₁.xr hfit k₂ m₂
   refine WP.block_append ((addMul_ok (o c) (o d) (e S₂) (A S₂)).mono fun s₃ ⟨k₃, m₃⟩ => ?_)
+  simp only [rr, ww] at m₃
   have S₃ := S₂.am hfit k₃ m₃
   refine WP.block_append ((xorRot_ok (by decide) (by decide) (o b) (o c) (e S₃) (A S₃)).mono
     fun s₄ ⟨k₄, m₄⟩ => ?_)
+  simp only [rr, ww] at m₄
   have S₄ := S₃.xr hfit k₄ m₄
   refine WP.block_append ((addMul_ok (o a) (o b) (e S₄) (A S₄)).mono fun s₅ ⟨k₅, m₅⟩ => ?_)
+  simp only [rr, ww] at m₅
   have S₅ := S₄.am hfit k₅ m₅
   refine WP.block_append ((xorRot_ok (by decide) (by decide) (o d) (o a) (e S₅) (A S₅)).mono
     fun s₆ ⟨k₆, m₆⟩ => ?_)
+  simp only [rr, ww] at m₆
   have S₆ := S₅.xr hfit k₆ m₆
   refine WP.block_append ((addMul_ok (o c) (o d) (e S₆) (A S₆)).mono fun s₇ ⟨k₇, m₇⟩ => ?_)
+  simp only [rr, ww] at m₇
   have S₇ := S₆.am hfit k₇ m₇
-  exact (xorRot63_ok (o b) (o c) (e S₇) (A S₇)).mono fun s₈ ⟨k₈, m₈⟩ => S₇.xr hfit k₈ m₈
+  exact (xorRot63_ok (o b) (o c) (e S₇) (A S₇)).mono fun s₈ ⟨k₈, m₈⟩ => by
+    simp only [rr, ww] at m₈
+    exact S₇.xr hfit k₈ m₈
 
 end
 
@@ -417,27 +446,28 @@ def Holds (index : Fin 16 → Fin 128) (b : Block) (v : Vector Word 16) (m : Mem
   gather index (working m B) = v ∧ ∀ k : Fin 128, (∀ j, index j ≠ k) → (working m B)[k] = b[k]
 
 /-- The base and the permissions of `scratch`, and the rest of a `Step`. -/
-def At (B : BitVec 32) (s : State) : Prop := s.gpr .esi = B ∧ Acc s.wr B 4096
+def At (B : BitVec 32) (offset : Nat) (s : State) : Prop :=
+  s.gpr .esi = B + BitVec.ofNat 32 offset ∧ Acc s.wr B 4096
 
-theorem At.of_step {B : BitVec 32} {s t : State} {v : Block} (h : At B s) (st : Step B s v t) : At B t :=
+theorem At.of_step {B : BitVec 32} {offset : Nat} {s t : State} {v : Block} (h : At B offset s) (st : Step B s v t) : At B offset t :=
   ⟨st.keep.esi.trans h.1, st.keep.wr ▸ h.2⟩
 
 section
-variable {B : BitVec 32} (hfit : B.toNat + 4096 ≤ 2 ^ 32)
+variable {B : BitVec 32} {offset : Nat} (hfit : B.toNat + 4096 ≤ 2 ^ 32) (hoff : offset ≤ 1024)
 
-include hfit
+include hfit hoff
 
 /-- One GB advances the selected row or column and preserves its complement. -/
 theorem step_ok (index : Fin 16 → Fin 128) (hi : Function.Injective index) {s : State}
-    (hs : At B s) (base : Block) (v : Vector Word 16) (hv : Holds index base v s.mem B)
+    (hs : At B offset s) (base : Block) (v : Vector Word 16) (hv : Holds index base v s.mem B)
     (a b c d : Fin 16) (hab : a.val ≠ b.val) (hac : a.val ≠ c.val) (had : a.val ≠ d.val)
     (hbc : b.val ≠ c.val) (hbd : b.val ≠ d.val) (hcd : c.val ≠ d.val) :
-    WP isa (Impl.Argon2.X86.gbAt (index a).val (index b).val (index c).val (index d).val) s
+    WP isa (Impl.Argon2.X86.gbAt (index a).val (index b).val (index c).val (index d).val offset) s
       fun t => Holds index base (GB v a b c d) t.mem B ∧
         ∃ w, Step B s w t := by
   have ne : ∀ {x y : Fin 16}, x.val ≠ y.val → (index x).val ≠ (index y).val :=
     fun h e => h (congrArg Fin.val (hi (Fin.ext e)))
-  refine (gbAt_ok hfit hs.1 hs.2 (index a) (index b) (index c) (index d)).mono fun t st => ?_
+  refine (gbAt_ok hfit hoff hs.1 hs.2 (index a) (index b) (index c) (index d)).mono fun t st => ?_
   rw [gbV_eq _ (ne hab) (ne hac) (ne had) (ne hbc) (ne hbd) (ne hcd)] at st
   refine ⟨⟨?_, ?_⟩, _, st⟩
   · rw [st.working, gather_mixWords index hi, hv.1, GB_eq_mixWords v hab hac had hbc hbd hcd]
@@ -449,18 +479,18 @@ theorem step_ok (index : Fin 16 → Fin 128) (hi : Function.Injective index) {s 
 
 /-- P on any injectively selected row or column. -/
 theorem permuteAt_holds (index : Fin 16 → Fin 128) (hi : Function.Injective index) {s : State}
-    (hs : At B s) (base : Block) (v : Vector Word 16) (hv : Holds index base v s.mem B) :
-    WP isa (Impl.Argon2.X86.permuteAt index) s fun t =>
+    (hs : At B offset s) (base : Block) (v : Vector Word 16) (hv : Holds index base v s.mem B) :
+    WP isa (Impl.Argon2.X86.permuteAt index offset) s fun t =>
       Holds index base (permute v) t.mem B ∧ ∃ w, Step B s w t := by
   have advance (t : State) (v' : Vector Word 16)
       (h : Holds index base v' t.mem B ∧ ∃ w, Step B s w t)
       (a b c d : Fin 16)
       (hab : a.val ≠ b.val) (hac : a.val ≠ c.val) (had : a.val ≠ d.val)
       (hbc : b.val ≠ c.val) (hbd : b.val ≠ d.val) (hcd : c.val ≠ d.val) :
-      WP isa (Impl.Argon2.X86.gbAt (index a).val (index b).val (index c).val (index d).val)
+      WP isa (Impl.Argon2.X86.gbAt (index a).val (index b).val (index c).val (index d).val offset)
         t fun u => Holds index base (GB v' a b c d) u.mem B ∧ ∃ w, Step B s w u := by
     obtain ⟨hh, w, st⟩ := h
-    refine (step_ok hfit index hi (hs.of_step st) base v' hh a b c d
+    refine (step_ok hfit hoff index hi (hs.of_step st) base v' hh a b c d
       hab hac had hbc hbd hcd).mono ?_
     rintro u ⟨hu, w', st'⟩
     exact ⟨hu, w', st.trans st'⟩
@@ -498,31 +528,14 @@ theorem permuteAt_holds (index : Fin 16 → Fin 128) (hi : Function.Injective in
 
 /-- The row/column code meets the specification's gather, P, scatter definition. -/
 theorem permuteAt_ok (index : Fin 16 → Fin 128) (hi : Function.Injective index) {s : State}
-    (hs : At B s) :
-    WP isa (Impl.Argon2.X86.permuteAt index) s
+    (hs : At B offset s) :
+    WP isa (Impl.Argon2.X86.permuteAt index offset) s
       (Step B s (Spec.Argon2.permuteAt index (working s.mem B))) := by
-  refine (permuteAt_holds hfit index hi hs (working s.mem B)
+  refine (permuteAt_holds hfit hoff index hi hs (working s.mem B)
     (gather index (working s.mem B)) ⟨rfl, fun _ _ => rfl⟩).mono ?_
   rintro t ⟨ht, w, st⟩
   exact ⟨st.keep, eq_scatter index hi _ _ _ ht.1 ht.2, st.frame⟩
 
-/-- A list of row or column permutations. -/
-theorem rounds_ok (index : Fin 8 → Fin 16 → Fin 128)
-    (hi : ∀ i, Function.Injective (index i)) (is : List (Fin 8)) {s : State} (hs : At B s) :
-    WP isa (is.foldr (fun i rest => .seq (Impl.Argon2.X86.permuteAt (index i)) rest)
-      (.block [])) s
-      (Step B s (is.foldl (fun b i => Spec.Argon2.permuteAt (index i) b) (working s.mem B))) := by
-  induction is generalizing s with
-  | nil => exact WP.block_nil ⟨.refl s, rfl, Frame.refl _ _⟩
-  | cons i is ih =>
-    apply WP.seq
-    refine (permuteAt_ok hfit (index i) (hi i) hs).mono ?_
-    intro t st
-    refine (ih (hs.of_step st)).mono ?_
-    intro u st'
-    refine st.trans ?_
-    rw [List.foldl_cons, ← st.working]
-    exact st'
 
 end
 
