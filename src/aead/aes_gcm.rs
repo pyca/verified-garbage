@@ -762,6 +762,17 @@ impl AesGcm {
     ) -> Block {
         let dst = out.as_mut_ptr().cast();
         let len = out.len();
+        // BENCH PROTOTYPE: copy the pieces into dst with a 16-byte loop, then seal in place.
+        #[cfg(target_arch = "aarch64")]
+        if len < 2048 && nonce.len() == 12 && aad.len() <= 16 {
+            let mut o = 0;
+            for i in 0..count {
+                let [p, n] = unsafe { *src.add(i) };
+                unsafe { bench_qcopy(p as *const u8, (dst as *mut u8).add(o), n) };
+                o += n;
+            }
+            return unsafe { self.seal_contiguous(dit, nonce, aad, dst, dst, len) };
+        }
         let mut tag: Block = [0; 16];
         // SAFETY: the caller checked the inputs and supplies the descriptors
         // above. `out` is writable for `len` bytes, `tag` is a disjoint local,
@@ -1771,5 +1782,23 @@ mod tests {
         assert_eq!(d.update(&mut buf), Err(Error::InvalidTextLength));
         d.stream.aad_len = MAX_AAD;
         assert_eq!(d.update_aad(&[1]), Err(Error::InvalidAadLength));
+    }
+}
+
+/// BENCH PROTOTYPE: the copy loop of `SealGather.copyBlocks`, then bytes.
+#[cfg(target_arch = "aarch64")]
+#[inline(never)]
+unsafe fn bench_qcopy(mut s: *const u8, mut d: *mut u8, n: usize) {
+    let mut b = n >> 4;
+    if b != 0 {
+        unsafe {
+            core::arch::asm!("2:", "ldr q0, [{s}]", "str q0, [{d}]", "add {s}, {s}, #16", "add {d}, {d}, #16",
+                "subs {b}, {b}, #1", "b.ne 2b", s = inout(reg) s, d = inout(reg) d, b = inout(reg) b, out("v0") _)
+        };
+    }
+    let mut r = n & 15;
+    while r != 0 {
+        unsafe { *d = *s; s = s.add(1); d = d.add(1); }
+        r -= 1;
     }
 }
