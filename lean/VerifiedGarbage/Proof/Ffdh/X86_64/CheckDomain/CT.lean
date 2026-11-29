@@ -51,7 +51,7 @@ private theorem checked_optional_ct :
       fun _ _ h => h.1.1.choose_spec.2.1) (by taint_decide) checked_leave)
     (two_piece [.rdi] (pins_rdiB CdP.B fun _ _ h => h.1) (by taint_decide) fun _ _ h => h.2))
 
-theorem main_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp sEl) :
+theorem main_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sX sXl) :
     RelCT isa (Two fun p s => CE p s ∧ isa.eval .ne s = some false)
       (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.main M.mm E.code (.seq (.block r2Head) R.code))
       fun _ _ => True := by
@@ -69,7 +69,7 @@ theorem main_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp sEl
     simp only [eval, hz₁, hz₂])
     (two_taint [] (pins_nil _) (by taint_decide)) (optional_ct M E R hE)
 
-theorem body_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp sEl) :
+theorem body_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sX sXl) :
     RelCT isa (Two CR) (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.body M.mm E.code (.seq (.block r2Head) R.code))
       fun _ _ => True := by
   unfold VG.Impl.Ffdh.X86_64.Domain.CheckDomain.body
@@ -78,7 +78,7 @@ theorem body_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp sEl
   exact two_ite (fun p s₁ s₂ h₁ h₂ => by simp only [eval, h₁.2.1, h₂.2.1])
     (two_taint [] (pins_nil _) (by taint_decide)) (main_ct M E R hE)
 
-theorem code_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp sEl) :
+theorem code_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sX sXl) :
     RelCT isa (Two CR) (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.code M.mm E.code (.seq (.block r2Head) R.code))
       fun _ _ => True := by
   unfold VG.Impl.Ffdh.X86_64.Domain.CheckDomain.code
@@ -87,7 +87,7 @@ theorem code_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp sEl
       WP.mono (cd_body_ok M E R (cdCtx_of h.1)) fun _ ⟨_, hd, _⟩ => by rw [h.2] at hd; exact hd)
     (two_taint [.rdi] (pins_rdiB CdP.B fun _ _ h => h) (by taint_decide))
 
-theorem cd_constantTime (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp sEl) :
+theorem cd_constantTime (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sX sXl) :
     ConstantTime isa cdContract.pre cdContract.pub
       (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.code M.mm E.code (.seq (.block r2Head) R.code)) := by
   refine RelCT.constantTime ((code_ct M E R hE).mono
