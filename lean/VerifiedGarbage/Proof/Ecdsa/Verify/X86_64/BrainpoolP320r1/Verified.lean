@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86_64.Outline
 public import VerifiedGarbage.Spec.Ecdsa.Verify.BrainpoolP320r1
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
@@ -275,12 +276,13 @@ def verifyBrainpoolP320r1Erased : Prog isa := Code.erase verifyBrainpoolP320r1
 materialize_shared verifyBrainpoolP320r1Erased
 
 /-- `InlineOkN`, calls nested two deep (`vg_brainpoolp320r1_comb_g` calls
-`vg_brainpoolp320r1_add_complete`). -/
+`vg_brainpoolp320r1_mul_p`). -/
 theorem verify_inlineOk : verifyBrainpoolP320r1.InlineOkN 2 = true := by lit_decide
 
 /-- The verification inlined at every depth is `verifyGW` with the comb
-inline, the code the proofs run. -/
-theorem verify_inlineAll : verifyBrainpoolP320r1.inlineAll =
+inline, the code the proofs run, but for its products in functions
+(`Runs.outline`). -/
+theorem verify_inlineAll : (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW brainpoolp320r1S brainpoolp320r1CombG).inlineAll =
     (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW brainpoolp320r1S (brainpoolp320r1S.gMulG brainpoolp320r1Comb)).inline := by kernel_rfl
 
 theorem verify_x86 (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : verifyX86_64.pre s) :
@@ -288,6 +290,7 @@ theorem verify_x86 (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (hI : Weier
   obtain ⟨t, s', he, hsv, hpost⟩ := verifyG_ok (brainpoolp320r1S_ok hI) hL (by decide) brainpoolp320r1S_comb
     (Proof.BrainpoolP320r1.combOk7 hL) rfl (pre_of hs) (by decide) (by decide)
   rw [← verify_inlineAll] at he
+  obtain ⟨t, he⟩ := Runs.outline brainpoolp320r1Fns _ _ _ _ he
   have hok := verify_inlineOk
   have hsp := Code.clobbers_rsp_of_inlineOkN hok
   have hmx : verifyBrainpoolP320r1.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
@@ -340,7 +343,7 @@ theorem sat_spec16 :
   all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
 
 /-- The contract with 16 bytes of stack, for the calls' return addresses
-(`vg_brainpoolp320r1_comb_g` calls `vg_brainpoolp320r1_add_complete`). -/
+(`vg_brainpoolp320r1_comb_g` calls `vg_brainpoolp320r1_mul_p`). -/
 theorem implies16 : verifyX86_64.Implies
     (Proof.Ecdsa.verifyContract Spec.Ecdsa.BrainpoolP320r1.inst (X86_64.abi.withConsts brainpoolp320r1S.combConsts) 16) :=
   implies.stack16 ⟨satState, sat_spec16⟩
