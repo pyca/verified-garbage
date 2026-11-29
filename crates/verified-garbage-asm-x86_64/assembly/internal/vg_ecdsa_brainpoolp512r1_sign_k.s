@@ -184,30 +184,22 @@ vg_ecdsa_brainpoolp512r1_sign_k:
 	and rax, rdx
 	mov QWORD PTR [rdi+2880], rax
 	call {vg_brainpoolp512r1_inv_mod_n}
-	mov r12, rsi
-	mov esi, 2496
-	mov edx, 2368
-	mov ecx, 704
-	call {vg_brainpoolp512r1_mul_mod_n}
-	mov rsi, r12
-	mov r12, rsi
-	mov esi, 2560
-	mov edx, 2112
-	mov ecx, 704
-	call {vg_brainpoolp512r1_mul_mod_n}
-	mov rsi, r12
-	mov r12, rsi
-	mov esi, 2624
-	mov edx, 2176
-	mov ecx, 704
-	call {vg_brainpoolp512r1_mul_mod_n}
-	mov rsi, r12
-	mov r12, rsi
-	mov esi, 2688
-	mov edx, 2496
-	mov ecx, 2560
-	call {vg_brainpoolp512r1_mul_mod_n}
-	mov rsi, r12
+	mov r12, 2368
+	mov r13, 704
+	mov r14, 2496
+	call {vg_brainpoolp512r1_mul_n}
+	mov r12, 2112
+	mov r13, 704
+	mov r14, 2560
+	call {vg_brainpoolp512r1_mul_n}
+	mov r12, 2176
+	mov r13, 704
+	mov r14, 2624
+	call {vg_brainpoolp512r1_mul_n}
+	mov r12, 2496
+	mov r13, 2560
+	mov r14, 2688
+	call {vg_brainpoolp512r1_mul_n}
 	mov r8, QWORD PTR [rdi+2688]
 	mov r9, QWORD PTR [rdi+2696]
 	mov r10, QWORD PTR [rdi+2704]
@@ -259,18 +251,14 @@ vg_ecdsa_brainpoolp512r1_sign_k:
 	mov QWORD PTR [rdi+2728], r13
 	mov QWORD PTR [rdi+2736], r14
 	mov QWORD PTR [rdi+2744], r15
-	mov r12, rsi
-	mov esi, 2752
-	mov edx, 1920
-	mov ecx, 2688
-	call {vg_brainpoolp512r1_mul_mod_n}
-	mov rsi, r12
-	mov r12, rsi
-	mov esi, 2816
-	mov edx, 2752
-	mov ecx, 320
-	call {vg_brainpoolp512r1_mul_mod_n}
-	mov rsi, r12
+	mov r12, 1920
+	mov r13, 2688
+	mov r14, 2752
+	call {vg_brainpoolp512r1_mul_n}
+	mov r12, 2752
+	mov r13, 320
+	mov r14, 2816
+	call {vg_brainpoolp512r1_mul_n}
 	mov rdx, QWORD PTR [rdi+2816]
 	or rdx, QWORD PTR [rdi+2824]
 	or rdx, QWORD PTR [rdi+2832]

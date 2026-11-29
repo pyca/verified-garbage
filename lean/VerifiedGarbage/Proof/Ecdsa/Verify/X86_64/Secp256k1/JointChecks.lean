@@ -200,8 +200,7 @@ def_literal secp256k1T := FieldTmpl.ofMod secp256k1v.MH
 theorem secp256k1_callOf : Mont.callOf secp256k1v.MH = none := by
   unfold Mont.callOf
   rw [ite_eq_right_of_eq_false _ _ (by decide +kernel), ite_eq_right_of_eq_false _ _ (by decide +kernel),
-    ite_eq_right_of_eq_false _ _ (by decide +kernel), ite_eq_right_of_eq_false _ _ (by decide +kernel),
-    ite_eq_right_of_eq_false _ _ (by decide +kernel)]
+    ite_eq_right_of_eq_false _ _ (by decide +kernel), ite_eq_right_of_eq_false _ _ (by decide +kernel)]
 
 theorem secp256k1T_ok : secp256k1T.Ok secp256k1v.MH where
   mul _ _ _ _ := by kernel_rfl

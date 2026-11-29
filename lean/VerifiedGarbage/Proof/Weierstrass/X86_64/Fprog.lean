@@ -211,9 +211,7 @@ theorem callOf_some {M : Mod} {f : String} {body : Prog isa} (h : Mont.callOf M 
     (M.n = 9 ∧ M.red = .friendly p521Ws ∧ M.tmp = Mont.fnTmp ∧ (body = Mont.mulFn ∨ body = Mont.mulFnX)) ∨
     (M.n = 6 ∧ M.sparse ∧ M.tmp = Mont.fnTmp6 ∧ (body = Mont.mulFn6 false ∨ body = Mont.mulFn6 true)) ∨
     (M.n = 9 ∧ M.fnN ∧ M.tmp = Mont.fnTmp ∧ body = Mont.mulFnN) ∨
-    (M.n = 6 ∧ M.fnN ∧ M.tmp = Mont.fnTmp6 ∧ (body = Mont.mulFnN6 false ∨ body = Mont.mulFnN6 true)) ∨
-    (M.n = 8 ∧ M.tmp = Mont.Wide8.tmp ∧ M.fnMod = some (Mont.Wide8.modulus false) ∧ body = Mont.Wide8.fn false) ∨
-    (M.n = 8 ∧ M.tmp = Mont.Wide8.tmp ∧ M.fnMod = some (Mont.Wide8.modulus true) ∧ body = Mont.Wide8.fn true) := by
+    (M.n = 6 ∧ M.fnN ∧ M.tmp = Mont.fnTmp6 ∧ (body = Mont.mulFnN6 false ∨ body = Mont.mulFnN6 true)) := by
   unfold Mont.callOf at h
   split at h
   · rename_i hc
@@ -227,18 +225,7 @@ theorem callOf_some {M : Mod} {f : String} {body : Prog isa} (h : Mont.callOf M 
     exact .inr (.inr (.inl ⟨hc.1, hc.2.1, hc.2.2, rfl⟩))
   split at h
   · rename_i hc
-    exact .inr (.inr (.inr (.inl ⟨hc.1, hc.2.1, hc.2.2, by split at h <;> (cases h; simp)⟩)))
-  split at h
-  · rename_i hc
-    split at h
-    · rename_i hm
-      cases h
-      exact .inr (.inr (.inr (.inr (.inl ⟨hc.1, hc.2, hm, rfl⟩))))
-    split at h
-    · rename_i hm
-      cases h
-      exact .inr (.inr (.inr (.inr (.inr ⟨hc.1, hc.2, hm, rfl⟩))))
-    · cases h
+    exact .inr (.inr (.inr ⟨hc.1, hc.2.1, hc.2.2, by split at h <;> (cases h; simp)⟩))
   · cases h
 
 /-- One operation, a call for a product modulo P-521's or P-384's `p` with the
@@ -268,7 +255,7 @@ theorem opProg_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat �
           simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false,
             forall_eq_or_imp, forall_eq] at hS hR
           rcases callOf_some hcall with ⟨hn9, hred, ht, hbody⟩ | ⟨hn6, hsp, ht, hbody⟩ | ⟨hn9, hf, ht, rfl⟩ |
-              ⟨hn6, hf, ht, hbody⟩ | ⟨hn8, ht, hf, rfl⟩ | ⟨hn8, ht, hf, rfl⟩
+              ⟨hn6, hf, ht, hbody⟩
           · refine WP.mono (Mont.mulCall_ok hbody hI.scr hI.mod hred ht (hn9 ▸ hlow) (hL.le o hS.1)
               (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
               fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
@@ -283,12 +270,6 @@ theorem opProg_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat �
             rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
           · refine WP.mono (Mont.mulCallN6_ok hbody hI.scr hI.mod hf hn6 ht (hn6 ▸ hlow) (hL.le o hS.1)
               (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
-              fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
-            rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
-          · refine WP.mono (Mont.mulCall8_ok false hI.scr hI.mod hf hn8 ht (hn8 ▸ hlow) (hI.lt b hR.2))
-              fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
-            rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
-          · refine WP.mono (Mont.mulCall8_ok true hI.scr hI.mod hf hn8 ht (hn8 ▸ hlow) (hI.lt b hR.2))
               fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
             rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
         · cases hc
@@ -313,14 +294,11 @@ theorem opMulN_ok {M : Mod} {base : Addr} {Z m : Nat} {s : State} (hs : Scr s ba
     simp only
     split
     · rename_i hlow
-      rcases callOf_some hcall with ⟨-, h, -⟩ | ⟨-, h, -⟩ | ⟨hn9, hf, ht, rfl⟩ | ⟨hn6, hf, ht, hbody⟩ |
-          ⟨hn8, ht, hm, rfl⟩ | ⟨hn8, ht, hm, rfl⟩
+      rcases callOf_some hcall with ⟨-, h, -⟩ | ⟨-, h, -⟩ | ⟨hn9, hf, ht, rfl⟩ | ⟨hn6, hf, ht, hbody⟩
       · rw [hred] at h; exact absurd h (by simp)
       · rw [hsp] at h; exact absurd h (by simp)
       · exact Mont.mulCallN_ok hs hM hf hn9 ht (hn9 ▸ hlow) hoZ haZ hbZ hB
       · exact Mont.mulCallN6_ok hbody hs hM hf hn6 ht (hn6 ▸ hlow) hoZ haZ hbZ hB
-      · exact Mont.mulCall8_ok false hs hM hm hn8 ht (hn8 ▸ hlow) hB
-      · exact Mont.mulCall8_ok true hs hM hm hn8 ht (hn8 ▸ hlow) hB
     · exact hin
 
 /-- A product modulo P-521's or P-384's `p` (`opProg`), a call of its function
@@ -342,14 +320,11 @@ theorem opMulP_ok {M : Mod} {base : Addr} {Z m : Nat} {s : State} (hs : Scr s ba
     simp only
     split
     · rename_i hlow
-      rcases callOf_some hcall with ⟨hn9, hred, ht, hbody⟩ | ⟨hn6, hsp, ht, hbody⟩ | ⟨-, h, -⟩ | ⟨-, h, -⟩ |
-          ⟨hn8, ht, hm, rfl⟩ | ⟨hn8, ht, hm, rfl⟩
+      rcases callOf_some hcall with ⟨hn9, hred, ht, hbody⟩ | ⟨hn6, hsp, ht, hbody⟩ | ⟨-, h, -⟩ | ⟨-, h, -⟩
       · exact Mont.mulCall_ok hbody hs hM hred ht (hn9 ▸ hlow) hoZ haZ hbZ hB
       · exact Mont.mulCall6_ok hbody hs hM hsp ht (hn6 ▸ hlow) hoZ haZ hbZ hB
       · rw [hfn] at h; exact absurd h (by simp)
       · rw [hfn] at h; exact absurd h (by simp)
-      · exact Mont.mulCall8_ok false hs hM hm hn8 ht (hn8 ▸ hlow) hB
-      · exact Mont.mulCall8_ok true hs hM hm hn8 ht (hn8 ▸ hlow) hB
     · exact hin
 
 /-- A field program, its products calls where `opProg` makes them, inlined. -/

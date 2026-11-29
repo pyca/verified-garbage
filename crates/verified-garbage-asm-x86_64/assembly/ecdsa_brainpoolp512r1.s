@@ -376,42 +376,30 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r14, 2432
 	call {vg_brainpoolp512r1_mul_n}
 	call {vg_brainpoolp512r1_inv_mod_n}
-	mov r12, rsi
-	mov esi, 2624
-	mov edx, 2112
-	mov ecx, 704
-	call {vg_brainpoolp512r1_mul_mod_n}
-	mov rsi, r12
-	mov r12, rsi
-	mov esi, 2560
-	mov edx, 2048
-	mov ecx, 704
-	call {vg_brainpoolp512r1_mul_mod_n}
-	mov rsi, r12
-	mov r12, rsi
-	mov esi, 2688
-	mov edx, 2624
-	mov ecx, 1920
-	call {vg_brainpoolp512r1_mul_mod_n}
-	mov rsi, r12
-	mov r12, rsi
-	mov esi, 2752
-	mov edx, 2560
-	mov ecx, 1920
-	call {vg_brainpoolp512r1_mul_mod_n}
-	mov rsi, r12
-	mov r12, rsi
-	mov esi, 2240
-	mov edx, 2688
-	mov ecx, 320
-	call {vg_brainpoolp512r1_mul_mod_n}
-	mov rsi, r12
-	mov r12, rsi
-	mov esi, 2304
-	mov edx, 2752
-	mov ecx, 320
-	call {vg_brainpoolp512r1_mul_mod_n}
-	mov rsi, r12
+	mov r12, 2112
+	mov r13, 704
+	mov r14, 2624
+	call {vg_brainpoolp512r1_mul_n}
+	mov r12, 2048
+	mov r13, 704
+	mov r14, 2560
+	call {vg_brainpoolp512r1_mul_n}
+	mov r12, 2624
+	mov r13, 1920
+	mov r14, 2688
+	call {vg_brainpoolp512r1_mul_n}
+	mov r12, 2560
+	mov r13, 1920
+	mov r14, 2752
+	call {vg_brainpoolp512r1_mul_n}
+	mov r12, 2688
+	mov r13, 320
+	mov r14, 2240
+	call {vg_brainpoolp512r1_mul_n}
+	mov r12, 2752
+	mov r13, 320
+	mov r14, 2304
+	call {vg_brainpoolp512r1_mul_n}
 	mov ebx, 0
 26:
 	movzx eax, BYTE PTR [rdi+rbx*1+2240]
@@ -3845,24 +3833,18 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov rax, QWORD PTR [rdi+1336]
 	mov QWORD PTR [rdi+1144], rax
 	call {vg_brainpoolp512r1_inv_mod_p}
-	mov r12, rsi
-	mov esi, 2240
-	mov edx, 960
-	mov ecx, 1920
-	call {vg_brainpoolp512r1_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
-	mov esi, 2304
-	mov edx, 2240
-	mov ecx, 320
-	call {vg_brainpoolp512r1_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
-	mov esi, 2496
-	mov edx, 2304
-	mov ecx, 704
-	call {vg_brainpoolp512r1_mul_mod_n}
-	mov rsi, r12
+	mov r12, 960
+	mov r13, 1920
+	mov r14, 2240
+	call {vg_brainpoolp512r1_mul_p}
+	mov r12, 2240
+	mov r13, 320
+	mov r14, 2304
+	call {vg_brainpoolp512r1_mul_p}
+	mov r12, 2304
+	mov r13, 704
+	mov r14, 2496
+	call {vg_brainpoolp512r1_mul_n}
 	mov r8, QWORD PTR [rdi+2496]
 	mov r9, QWORD PTR [rdi+2504]
 	mov r10, QWORD PTR [rdi+2512]
