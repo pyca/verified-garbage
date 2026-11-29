@@ -53,6 +53,9 @@ def withVzu (c : Prog isa) : Prog isa := .seq c (.block [.vop .vzeroupper])
 (which it does not write, so that the loop's count is a register's). -/
 def vec : Prog isa := withVzu (seqs (expLoop l [.mov .r13 (.reg .rbp)]))
 
+/-- `vec`, with calls of the layout's multiplication (`PubIfma.ammCall`). -/
+def vecC : Prog isa := withVzu (seqs (expLoop l [.mov .r13 (.reg .rbp)] (PubIfma.ammCall l)))
+
 /-- The area's base into `rbx`, the first digit into `rbp`. -/
 def bases : List Instr := [.mov .rbx (.mem (hdr sIfma)), .mov .rbp (.mem (at_ .rbx (oSt l)))]
 
@@ -92,19 +95,19 @@ def conversionCall (code : Prog isa) : Prog isa :=
   else if code = (result l 0).headD (.block []) then .call s!"vg_ffdh_ifma_to64_{l.W * 64}" code
   else code
 
-/-- `exp`, with shared conversion kernels and the vector code called as
-`name`. Every domain operation shares these leaf functions. -/
-def expC (name : String) (sp sl : Nat) : List (Prog isa) :=
+/-- `exp`, with calls of the conversion kernels and the multiplication, which
+every domain operation shares. -/
+def expC (sp sl : Nat) : List (Prog isa) :=
   [.block (head l sl)] ++ (region l 0 sp sl).map (conversionCall l) ++
-    [.block (bases l), .call name (vec l)] ++ (result l 0).map (conversionCall l) ++
+    [.block (bases l), vecC l] ++ (result l 0).map (conversionCall l) ++
     [.block (tail l)]
 
-/-- `code` as emitted: each layout's conversion and vector kernels are
+/-- `code` as emitted: each layout's conversions and multiplications are
 calls (`expC`), which inline to `code`. -/
 def codeC (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) : List (Prog isa) :=
-  [.seq (.block (fits PubIfma.pay2048 sl)) (.ite .e (seqs (expC PubIfma.pay2048 "vg_ffdh_exp_ifma_2048" sp sl))
-    (.seq (.block (fits PubIfma.pay3072 sl)) (.ite .e (seqs (expC PubIfma.pay3072 "vg_ffdh_exp_ifma_3072" sp sl))
-      (.seq (.block (fits PubIfma.pay4096 sl)) (.ite .e (seqs (expC PubIfma.pay4096 "vg_ffdh_exp_ifma_4096" sp sl))
+  [.seq (.block (fits PubIfma.pay2048 sl)) (.ite .e (seqs (expC PubIfma.pay2048 sp sl))
+    (.seq (.block (fits PubIfma.pay3072 sl)) (.ite .e (seqs (expC PubIfma.pay3072 sp sl))
+      (.seq (.block (fits PubIfma.pay4096 sl)) (.ite .e (seqs (expC PubIfma.pay4096 sp sl))
         (seqs (Crt.expLoop mul tabSelect sp sl)))))))]
 
 end VG.Impl.Ffdh.X86_64.Ifma
