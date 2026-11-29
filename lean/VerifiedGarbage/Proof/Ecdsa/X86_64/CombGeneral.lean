@@ -297,7 +297,7 @@ theorem generalStep_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
   refine WP.of_syms ?_
   unfold TCombCfg.generalStep
   simp only [Code.inline]
-  rw [← Code.inline_of_noCalls (VG.Proof.Ecdsa.X86_64.fprogB_noCalls hnc (rcb K.generalS K.A K.E K.D))]
+  rw [← Code.inline_of_noCalls (VG.Proof.Weierstrass.X86_64.fprogB_noCalls hnc (rcb K.generalS K.A K.E K.D))]
   rw [show (if publicLookup then Code.block K.selectPublic else K.selectL : Prog isa).inline =
     (if publicLookup then Code.block K.selectPublic else K.selectL) by cases publicLookup <;> rfl]
   refine WP.seq ?_

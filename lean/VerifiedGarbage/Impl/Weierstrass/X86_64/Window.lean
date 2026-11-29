@@ -67,6 +67,25 @@ def build : Prog isa :=
   .seq (.block (copyPt K.M.n (K.tblPt 1) K.P ++ copyPt K.M.n K.E K.P ++ [.mov32 .rbx (.imm 7)]))
     (.loop (buildStep K) .ne)
 
+/-- `D = R + E` by the complete addition, the addition of `window` and of its
+table: a call of the function `fn` where its products are not calls
+themselves, so that the two share its code, else inline. -/
+def addRE (fn : String) : Prog isa :=
+  if (Mont.callOf K.M).isNone then .call fn (fprogB K.M (rcb3 K.S K.R K.E K.D))
+  else fprogB K.M (rcb3 K.S K.R K.E K.D)
+
+/-- An entry of `window`'s table, as `buildStep`, by `addRE`, with `P` copied to
+`R`, which the table does not use. -/
+def buildStepF (fn : String) : Prog isa :=
+  .seq (.block [.alu .sub .rbx (.imm 1)]) <| .seq (.block (copyPt K.M.n K.R K.P)) <|
+  .seq (addRE K fn) <|
+  .seq (.block (copyPt K.M.n K.E K.D)) <| .seq (storeEntry K 6) (.block [.alu .test .rbx (.reg .rbx)])
+
+/-- `window`'s table, as `build`, by `buildStepF`. -/
+def buildF (fn : String) : Prog isa :=
+  .seq (.block (copyPt K.M.n (K.tblPt 1) K.P ++ copyPt K.M.n K.E K.P ++ [.mov32 .rbx (.imm 7)]))
+    (.loop (buildStepF K fn) .ne)
+
 /-- The window method as the comb sees it, for the digits and their
 negation: windows of 4 bits at `bits`. -/
 def tc : TCombCfg where
@@ -166,12 +185,12 @@ def quad : Prog isa := .seq (jac K) (.block (ySel K))
 
 /-- Iteration `j = rbx - 1` (with `rbx` counting down from `J`):
 `R = 16 R + [d_j]P`. -/
-def step : Prog isa :=
+def step (fn : String) : Prog isa :=
   .seq (.block [.alu .sub .rbx (.imm 1)]) <|
   .seq (quad K) <|
   .seq (.block ((tc K).digit ++ select K)) <|
   .seq (.block (tc K).negY) <|
-  .seq (.seq (fprogB K.M (rcb3 K.S K.R K.E K.D)) (.block (copyPt K.M.n K.R K.D))) <|
+  .seq (.seq (addRE K fn) (.block (copyPt K.M.n K.R K.D))) <|
   .block [.alu .test .rbx (.reg .rbx)]
 
 /-- `R = O` and the counter. -/
@@ -179,8 +198,9 @@ def init : List Instr :=
   setConst K.M.n K.R.x 0 ++ setConst K.M.n K.R.y K.one ++ setConst K.M.n K.R.z 0 ++
     [.mov32 .rbx (.imm (BitVec.ofNat 32 K.J))]
 
-/-- `[k]P` into `R`, for the table of the bits of `k + offset J` at `K.bits`. -/
-def window : Prog isa := .seq (build K) (.seq (.block (init K)) (.loop (step K) .ne))
+/-- `[k]P` into `R`, for the table of the bits of `k + offset J` at `K.bits`, its
+additions calls of `fn` (`addRE`). -/
+def window (fn : String) : Prog isa := .seq (buildF K fn) (.seq (.block (init K)) (.loop (step K fn) .ne))
 
 end WinCfg
 
