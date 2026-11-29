@@ -116,10 +116,6 @@ theorem keyLenV_ge {p : Params} (hp : p ∈ params) (prep : Bool) :
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl <;> cases prep <;> decide
 
-theorem pkLen_ge {p : Params} (hp : p ∈ params) : 128 ≤ p.pkLen ∧ p.pkLen < 2 ^ 31 := by
-  simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl <;> decide
-
 /-- The layout of a run of `verify_message` from `s`. -/
 def vlay (p : Params) (prep : Bool) (s : State) : Lay where
   B := s.gpr .rsp - BitVec.ofNat 64 224

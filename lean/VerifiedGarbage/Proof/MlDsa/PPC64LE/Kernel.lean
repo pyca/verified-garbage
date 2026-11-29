@@ -166,7 +166,6 @@ theorem kSt_r15 {a b : Reg} (σ₀ : State) : (kSt a b σ₀).gpr .r15 = σ₀.g
 theorem kSt_sp {a b : Reg} (σ₀ : State) : (kSt a b σ₀).sp = σ₀.sp - 96 := Arith.body_state.sp
 theorem kSt_rd {a b : Reg} (σ₀ : State) : (kSt a b σ₀).rd = σ₀.rd := rfl
 theorem kSt_wr {a b : Reg} (σ₀ : State) : (kSt a b σ₀).wr = σ₀.wr := rfl
-theorem kSt_lr {a b : Reg} (σ₀ : State) : (kSt a b σ₀).lr = σ₀.lr := rfl
 theorem kSt_mem {a b : Reg} (σ₀ : State) : Frame [below σ₀.sp 96] σ₀.mem (kSt a b σ₀).mem :=
   Arith.body_state.frame
 
@@ -401,9 +400,6 @@ def f3St (s₀ : State) : State := framed .r31 (framed .r30 (eSt s₀))
 
 theorem f3St_gpr (s₀ : State) {r : Reg} (h : r ≠ .r0) : (f3St s₀).gpr r = s₀.gpr r := eSt_gpr s₀ h
 theorem f3St_sp (s₀ : State) : (f3St s₀).sp = s₀.sp - 48 - 48 - 48 := rfl
-theorem f3St_rd (s₀ : State) : (f3St s₀).rd = s₀.rd := rfl
-theorem f3St_wr (s₀ : State) : (f3St s₀).wr = s₀.wr := rfl
-
 theorem f3St_mem (s₀ : State) (_h : 144 ≤ s₀.sp.toNat) : Frame [below s₀.sp 144] s₀.mem (f3St s₀).mem := by
   have c : ∀ d : Nat, d + 8 ≤ 144 → (below s₀.sp 144).Contains (s₀.sp - 144 + BitVec.ofNat 64 d) 8 := fun d hd =>
     Offset.contains_base _ hd (by omega_using [hd])

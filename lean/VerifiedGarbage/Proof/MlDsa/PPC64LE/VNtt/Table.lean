@@ -216,12 +216,6 @@ theorem coeffAt_store (m : Mem) (p : Addr) {j : Nat} (hj : j + 4 ≤ 256) (v : B
 theorem vector_contains (p : Addr) {j : Nat} (hj : j + 4 ≤ 256) :
     (polyRegion p).Contains (coeffAddr p j) 16 := Offset.contains_base p (by omega_using [hj]) (by omega_using [hj])
 
-theorem frame_store2 {m m' : Mem} {p : Addr} (hf : Frame [polyRegion p] m m') {j j' : Nat}
-    (hj : j + 4 ≤ 256) (hj' : j' + 4 ≤ 256) (x y : BitVec 128) :
-    Frame [polyRegion p] m ((m'.write (coeffAddr p j) 16 x).write (coeffAddr p j') 16 y) :=
-  (hf.write (List.mem_singleton_self _) x (vector_contains p hj)).write
-    (List.mem_singleton_self _) y (vector_contains p hj')
-
 /-- Two stores of vectors of coefficients, at `j` and at `j'`. -/
 theorem polyIs_store2 {m : Mem} {p : Addr} {P R : Poly} (hP : PolyIs m p P)
     {j j' : Nat} (hj : j + 4 ≤ 256) (hj' : j' + 4 ≤ 256)
@@ -383,10 +377,6 @@ theorem scrK_odd {g r : Nat} (hg : g < 16) (hr : r < 4) :
   rw [ite_eq_right (by split <;> omega_using []), ite_eq_right (by split <;> omega_using []), ite_eq_right (by split <;> omega_arith)]
   split <;> split <;> omega_arith
 
-theorem scrK_lt {p : Nat} (hp : p < 256) : scrK p < 256 := by
-  unfold scrK swap1; repeat' split
-  all_goals omega_arith
-
 /-! ## Storing the table -/
 
 theorem loadImm_lo_bits (a b : BitVec 16) :
@@ -407,8 +397,6 @@ theorem loadImm_lo {v : Nat} (hv : v < 2 ^ 32) :
   rw [BitVec.toNat_append, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
     ← Nat.shiftLeft_add_eq_or_of_lt (Nat.mod_lt _ (by decide)), Nat.shiftLeft_eq]
   omega
-
-theorem scrV_lt (p : Nat) : scrV p < 2 ^ 32 := shoup_lt (zeta_lt _)
 
 /-- After positions `1 … k` of the table at `r4`. -/
 structure FillInv (K : Nat → Nat) (s₀ : State) (k : Nat) (s : State) : Prop where
