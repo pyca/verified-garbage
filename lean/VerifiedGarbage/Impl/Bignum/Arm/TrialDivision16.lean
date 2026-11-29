@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.TCB.Arm.Isa
 
-/-! Small-divisor reduction shared by RSA and FFDH parameter generation.
+/-! Small-divisor reduction shared by RSA, DSA, and FFDH parameter generation.
 The caller supplies an odd divisor in r3 and its negative inverse modulo
 2^16 in r4. Digits are consumed least significant first. -/
 
@@ -20,11 +20,10 @@ For divisor s and accumulator below 2s, the new accumulator is below 2s
 and satisfies new * 2^16 ≡ digit + old (mod s). -/
 def redcAt (acc digit : Reg) : List Instr :=
   [.dp .add digit digit (.reg acc), .mul .r6 digit .r4, .mov .r6 (.shifted .r6 .lsl 16),
-    .mov .r6 (.shifted .r6 .lsr 16), .mul .r6 .r6 .r3,
-    .dp .add .r6 .r6 (.reg digit), .mov acc (.shifted .r6 .lsr 16)]
+    .mov .r6 (.shifted .r6 .lsr 16), .mla .r6 .r6 .r3 digit, .mov acc (.shifted .r6 .lsr 16)]
 
 
-/-- The shared RSA/FFDH single-accumulator assignment. -/
+/-- The shared single-accumulator assignment. -/
 def redc : List Instr := redcAt .r2 .r5
 
 end VG.Impl.Bignum.Arm.TrialDivision16
