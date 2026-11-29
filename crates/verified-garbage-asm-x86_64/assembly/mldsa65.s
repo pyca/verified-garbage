@@ -182,20 +182,10 @@ vg_mldsa65_keygen_avx512:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4_avx512}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 4096
 	mov ecx, 256
-26:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 26b
+	call {vg_mldsa_mask}
 	mov eax, 4
 	mov BYTE PTR [rbx+1440], al
 	xor eax, eax
@@ -220,20 +210,10 @@ vg_mldsa65_keygen_avx512:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4_avx512}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 8192
 	mov ecx, 256
-27:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 27b
+	call {vg_mldsa_mask}
 	mov eax, 3
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 1
@@ -258,20 +238,10 @@ vg_mldsa65_keygen_avx512:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4_avx512}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 12288
 	mov ecx, 256
-28:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 28b
+	call {vg_mldsa_mask}
 	mov eax, 2
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 2
@@ -296,20 +266,10 @@ vg_mldsa65_keygen_avx512:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4_avx512}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 16384
 	mov ecx, 256
-29:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 29b
+	call {vg_mldsa_mask}
 	mov eax, 1
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 3
@@ -334,20 +294,10 @@ vg_mldsa65_keygen_avx512:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4_avx512}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 20480
 	mov ecx, 256
-210:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 210b
+	call {vg_mldsa_mask}
 	xor eax, eax
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 4
@@ -372,20 +322,10 @@ vg_mldsa65_keygen_avx512:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4_avx512}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 24576
 	mov ecx, 256
-211:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 211b
+	call {vg_mldsa_mask}
 	mov eax, 4
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 4
@@ -410,20 +350,10 @@ vg_mldsa65_keygen_avx512:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4_avx512}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 28672
 	mov ecx, 256
-212:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 212b
+	call {vg_mldsa_mask}
 	mov eax, 3
 	mov BYTE PTR [rbx+1184], al
 	mov eax, 5
@@ -436,20 +366,10 @@ vg_mldsa65_keygen_avx512:
 	add rdx, 2048
 	call {vg_mldsa_rej_ntt_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 32768
 	mov ecx, 64
-213:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 213b
+	call {vg_mldsa_mask}
 	mov eax, 4
 	mov BYTE PTR [rbx+1184], al
 	mov eax, 5
@@ -462,20 +382,10 @@ vg_mldsa65_keygen_avx512:
 	add rdx, 2048
 	call {vg_mldsa_rej_ntt_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 33792
 	mov ecx, 64
-214:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 214b
+	call {vg_mldsa_mask}
 	xor eax, eax
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -487,20 +397,10 @@ vg_mldsa65_keygen_avx512:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 34816
 	mov ecx, 64
-215:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 215b
+	call {vg_mldsa_mask}
 	mov eax, 1
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -512,20 +412,10 @@ vg_mldsa65_keygen_avx512:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 35840
 	mov ecx, 64
-216:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 216b
+	call {vg_mldsa_mask}
 	mov eax, 2
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -537,20 +427,10 @@ vg_mldsa65_keygen_avx512:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 36864
 	mov ecx, 64
-217:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 217b
+	call {vg_mldsa_mask}
 	mov eax, 3
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -562,20 +442,10 @@ vg_mldsa65_keygen_avx512:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 37888
 	mov ecx, 64
-218:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 218b
+	call {vg_mldsa_mask}
 	mov eax, 4
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -587,20 +457,10 @@ vg_mldsa65_keygen_avx512:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 38912
 	mov ecx, 64
-219:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 219b
+	call {vg_mldsa_mask}
 	mov eax, 5
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -612,20 +472,10 @@ vg_mldsa65_keygen_avx512:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 39936
 	mov ecx, 64
-220:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 220b
+	call {vg_mldsa_mask}
 	mov eax, 6
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -637,20 +487,10 @@ vg_mldsa65_keygen_avx512:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 40960
 	mov ecx, 64
-221:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 221b
+	call {vg_mldsa_mask}
 	mov eax, 7
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -662,20 +502,10 @@ vg_mldsa65_keygen_avx512:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 41984
 	mov ecx, 64
-222:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 222b
+	call {vg_mldsa_mask}
 	mov eax, 8
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -687,20 +517,10 @@ vg_mldsa65_keygen_avx512:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 43008
 	mov ecx, 64
-223:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 223b
+	call {vg_mldsa_mask}
 	mov eax, 9
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -712,20 +532,10 @@ vg_mldsa65_keygen_avx512:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 44032
 	mov ecx, 64
-224:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 224b
+	call {vg_mldsa_mask}
 	mov eax, 10
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -737,56 +547,46 @@ vg_mldsa65_keygen_avx512:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 45056
 	mov ecx, 64
-225:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 225b
+	call {vg_mldsa_mask}
 	mov rdi, r12
 	add rdi, 0
 	mov rsi, rbx
 	add rsi, 1024
 	mov ecx, 4
-226:
+26:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
 	add rdi, 8
 	add rsi, 8
 	sub rcx, 1
-	jne 226b
+	jne 26b
 	mov rdi, r13
 	add rdi, 0
 	mov rsi, rbx
 	add rsi, 1024
 	mov ecx, 4
-227:
+27:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
 	add rdi, 8
 	add rsi, 8
 	sub rcx, 1
-	jne 227b
+	jne 27b
 	mov rdi, r13
 	add rdi, 32
 	mov rsi, rbx
 	add rsi, 1120
 	mov ecx, 4
-228:
+28:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
 	add rdi, 8
 	add rsi, 8
 	sub rcx, 1
-	jne 228b
+	jne 28b
 	mov rdi, rbx
 	add rdi, 34816
 	mov esi, 4
@@ -1406,20 +1206,10 @@ vg_mldsa65_keygen_avx2:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4_avx2}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 4096
 	mov ecx, 256
-26:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 26b
+	call {vg_mldsa_mask}
 	mov eax, 4
 	mov BYTE PTR [rbx+1440], al
 	xor eax, eax
@@ -1444,20 +1234,10 @@ vg_mldsa65_keygen_avx2:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4_avx2}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 8192
 	mov ecx, 256
-27:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 27b
+	call {vg_mldsa_mask}
 	mov eax, 3
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 1
@@ -1482,20 +1262,10 @@ vg_mldsa65_keygen_avx2:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4_avx2}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 12288
 	mov ecx, 256
-28:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 28b
+	call {vg_mldsa_mask}
 	mov eax, 2
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 2
@@ -1520,20 +1290,10 @@ vg_mldsa65_keygen_avx2:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4_avx2}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 16384
 	mov ecx, 256
-29:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 29b
+	call {vg_mldsa_mask}
 	mov eax, 1
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 3
@@ -1558,20 +1318,10 @@ vg_mldsa65_keygen_avx2:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4_avx2}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 20480
 	mov ecx, 256
-210:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 210b
+	call {vg_mldsa_mask}
 	xor eax, eax
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 4
@@ -1596,20 +1346,10 @@ vg_mldsa65_keygen_avx2:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4_avx2}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 24576
 	mov ecx, 256
-211:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 211b
+	call {vg_mldsa_mask}
 	mov eax, 4
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 4
@@ -1634,20 +1374,10 @@ vg_mldsa65_keygen_avx2:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4_avx2}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 28672
 	mov ecx, 256
-212:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 212b
+	call {vg_mldsa_mask}
 	mov eax, 3
 	mov BYTE PTR [rbx+1184], al
 	mov eax, 5
@@ -1660,20 +1390,10 @@ vg_mldsa65_keygen_avx2:
 	add rdx, 2048
 	call {vg_mldsa_rej_ntt_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 32768
 	mov ecx, 64
-213:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 213b
+	call {vg_mldsa_mask}
 	mov eax, 4
 	mov BYTE PTR [rbx+1184], al
 	mov eax, 5
@@ -1686,20 +1406,10 @@ vg_mldsa65_keygen_avx2:
 	add rdx, 2048
 	call {vg_mldsa_rej_ntt_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 33792
 	mov ecx, 64
-214:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 214b
+	call {vg_mldsa_mask}
 	xor eax, eax
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -1711,20 +1421,10 @@ vg_mldsa65_keygen_avx2:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 34816
 	mov ecx, 64
-215:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 215b
+	call {vg_mldsa_mask}
 	mov eax, 1
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -1736,20 +1436,10 @@ vg_mldsa65_keygen_avx2:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 35840
 	mov ecx, 64
-216:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 216b
+	call {vg_mldsa_mask}
 	mov eax, 2
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -1761,20 +1451,10 @@ vg_mldsa65_keygen_avx2:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 36864
 	mov ecx, 64
-217:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 217b
+	call {vg_mldsa_mask}
 	mov eax, 3
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -1786,20 +1466,10 @@ vg_mldsa65_keygen_avx2:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 37888
 	mov ecx, 64
-218:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 218b
+	call {vg_mldsa_mask}
 	mov eax, 4
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -1811,20 +1481,10 @@ vg_mldsa65_keygen_avx2:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 38912
 	mov ecx, 64
-219:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 219b
+	call {vg_mldsa_mask}
 	mov eax, 5
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -1836,20 +1496,10 @@ vg_mldsa65_keygen_avx2:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 39936
 	mov ecx, 64
-220:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 220b
+	call {vg_mldsa_mask}
 	mov eax, 6
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -1861,20 +1511,10 @@ vg_mldsa65_keygen_avx2:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 40960
 	mov ecx, 64
-221:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 221b
+	call {vg_mldsa_mask}
 	mov eax, 7
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -1886,20 +1526,10 @@ vg_mldsa65_keygen_avx2:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 41984
 	mov ecx, 64
-222:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 222b
+	call {vg_mldsa_mask}
 	mov eax, 8
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -1911,20 +1541,10 @@ vg_mldsa65_keygen_avx2:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 43008
 	mov ecx, 64
-223:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 223b
+	call {vg_mldsa_mask}
 	mov eax, 9
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -1936,20 +1556,10 @@ vg_mldsa65_keygen_avx2:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 44032
 	mov ecx, 64
-224:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 224b
+	call {vg_mldsa_mask}
 	mov eax, 10
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -1961,56 +1571,46 @@ vg_mldsa65_keygen_avx2:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 45056
 	mov ecx, 64
-225:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 225b
+	call {vg_mldsa_mask}
 	mov rdi, r12
 	add rdi, 0
 	mov rsi, rbx
 	add rsi, 1024
 	mov ecx, 4
-226:
+26:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
 	add rdi, 8
 	add rsi, 8
 	sub rcx, 1
-	jne 226b
+	jne 26b
 	mov rdi, r13
 	add rdi, 0
 	mov rsi, rbx
 	add rsi, 1024
 	mov ecx, 4
-227:
+27:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
 	add rdi, 8
 	add rsi, 8
 	sub rcx, 1
-	jne 227b
+	jne 27b
 	mov rdi, r13
 	add rdi, 32
 	mov rsi, rbx
 	add rsi, 1120
 	mov ecx, 4
-228:
+28:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
 	add rdi, 8
 	add rsi, 8
 	sub rcx, 1
-	jne 228b
+	jne 28b
 	mov rdi, rbx
 	add rdi, 34816
 	mov esi, 4
@@ -2614,20 +2214,10 @@ vg_mldsa65_keygen:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 4096
 	mov ecx, 256
-26:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 26b
+	call {vg_mldsa_mask}
 	mov eax, 4
 	mov BYTE PTR [rbx+1440], al
 	xor eax, eax
@@ -2652,20 +2242,10 @@ vg_mldsa65_keygen:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 8192
 	mov ecx, 256
-27:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 27b
+	call {vg_mldsa_mask}
 	mov eax, 3
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 1
@@ -2690,20 +2270,10 @@ vg_mldsa65_keygen:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 12288
 	mov ecx, 256
-28:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 28b
+	call {vg_mldsa_mask}
 	mov eax, 2
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 2
@@ -2728,20 +2298,10 @@ vg_mldsa65_keygen:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 16384
 	mov ecx, 256
-29:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 29b
+	call {vg_mldsa_mask}
 	mov eax, 1
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 3
@@ -2766,20 +2326,10 @@ vg_mldsa65_keygen:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 20480
 	mov ecx, 256
-210:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 210b
+	call {vg_mldsa_mask}
 	xor eax, eax
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 4
@@ -2804,20 +2354,10 @@ vg_mldsa65_keygen:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 24576
 	mov ecx, 256
-211:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 211b
+	call {vg_mldsa_mask}
 	mov eax, 4
 	mov BYTE PTR [rbx+1440], al
 	mov eax, 4
@@ -2842,20 +2382,10 @@ vg_mldsa65_keygen:
 	add rdx, 49152
 	call {vg_mldsa_rej_ntt_poly4}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 28672
 	mov ecx, 256
-212:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 212b
+	call {vg_mldsa_mask}
 	mov eax, 3
 	mov BYTE PTR [rbx+1184], al
 	mov eax, 5
@@ -2868,20 +2398,10 @@ vg_mldsa65_keygen:
 	add rdx, 2048
 	call {vg_mldsa_rej_ntt_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 32768
 	mov ecx, 64
-213:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 213b
+	call {vg_mldsa_mask}
 	mov eax, 4
 	mov BYTE PTR [rbx+1184], al
 	mov eax, 5
@@ -2894,20 +2414,10 @@ vg_mldsa65_keygen:
 	add rdx, 2048
 	call {vg_mldsa_rej_ntt_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 33792
 	mov ecx, 64
-214:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 214b
+	call {vg_mldsa_mask}
 	xor eax, eax
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -2919,20 +2429,10 @@ vg_mldsa65_keygen:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 34816
 	mov ecx, 64
-215:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 215b
+	call {vg_mldsa_mask}
 	mov eax, 1
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -2944,20 +2444,10 @@ vg_mldsa65_keygen:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 35840
 	mov ecx, 64
-216:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 216b
+	call {vg_mldsa_mask}
 	mov eax, 2
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -2969,20 +2459,10 @@ vg_mldsa65_keygen:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 36864
 	mov ecx, 64
-217:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 217b
+	call {vg_mldsa_mask}
 	mov eax, 3
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -2994,20 +2474,10 @@ vg_mldsa65_keygen:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 37888
 	mov ecx, 64
-218:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 218b
+	call {vg_mldsa_mask}
 	mov eax, 4
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -3019,20 +2489,10 @@ vg_mldsa65_keygen:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 38912
 	mov ecx, 64
-219:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 219b
+	call {vg_mldsa_mask}
 	mov eax, 5
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -3044,20 +2504,10 @@ vg_mldsa65_keygen:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 39936
 	mov ecx, 64
-220:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 220b
+	call {vg_mldsa_mask}
 	mov eax, 6
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -3069,20 +2519,10 @@ vg_mldsa65_keygen:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 40960
 	mov ecx, 64
-221:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 221b
+	call {vg_mldsa_mask}
 	mov eax, 7
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -3094,20 +2534,10 @@ vg_mldsa65_keygen:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 41984
 	mov ecx, 64
-222:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 222b
+	call {vg_mldsa_mask}
 	mov eax, 8
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -3119,20 +2549,10 @@ vg_mldsa65_keygen:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 43008
 	mov ecx, 64
-223:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 223b
+	call {vg_mldsa_mask}
 	mov eax, 9
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -3144,20 +2564,10 @@ vg_mldsa65_keygen:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 44032
 	mov ecx, 64
-224:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 224b
+	call {vg_mldsa_mask}
 	mov eax, 10
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -3169,56 +2579,46 @@ vg_mldsa65_keygen:
 	add rcx, 2048
 	call {vg_mldsa_rej_bounded_poly}
 	and r15d, eax
-	xor r8d, r8d
-	sub r8d, eax
-	movq xmm0, r8
-	pshufd xmm0, xmm0, 0
 	mov rdi, rbx
 	add rdi, 45056
 	mov ecx, 64
-225:
-	movdqu xmm1, XMMWORD PTR [rdi]
-	pand xmm1, xmm0
-	movdqu XMMWORD PTR [rdi], xmm1
-	add rdi, 16
-	sub rcx, 1
-	jne 225b
+	call {vg_mldsa_mask}
 	mov rdi, r12
 	add rdi, 0
 	mov rsi, rbx
 	add rsi, 1024
 	mov ecx, 4
-226:
+26:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
 	add rdi, 8
 	add rsi, 8
 	sub rcx, 1
-	jne 226b
+	jne 26b
 	mov rdi, r13
 	add rdi, 0
 	mov rsi, rbx
 	add rsi, 1024
 	mov ecx, 4
-227:
+27:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
 	add rdi, 8
 	add rsi, 8
 	sub rcx, 1
-	jne 227b
+	jne 27b
 	mov rdi, r13
 	add rdi, 32
 	mov rsi, rbx
 	add rsi, 1120
 	mov ecx, 4
-228:
+28:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdi], rax
 	add rdi, 8
 	add rsi, 8
 	sub rcx, 1
-	jne 228b
+	jne 28b
 	mov rdi, rbx
 	add rdi, 34816
 	mov esi, 4
