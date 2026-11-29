@@ -1,0 +1,17 @@
+// The functions of `src/internal/vg_rsa_or2_words.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
+// Each instruction the printer encodes is here as its text, and in
+// `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
+// gives.
+
+vg_rsa_or2_words:
+	xor r14d, r14d
+20:
+	mov rax, QWORD PTR [rbx+r14*8]
+	or rax, QWORD PTR [r10+r14*8]
+	or rbp, rax
+	add r14, 1
+	cmp r14, r12
+	jne 20b
+	ret
+	.p2align 6
