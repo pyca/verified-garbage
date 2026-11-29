@@ -243,14 +243,14 @@ vg_chacha20_poly1305_seal_split_avx512vl:
 	and rdx, 15
 	jne 225f
 	je 227f
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
 	add rax, 1
 	add rax, 1
 	jmp 228f
@@ -493,37 +493,37 @@ vg_chacha20_poly1305_seal_split_avx512vl:
 	mov rbx, rax
 	mov rdi, r11
 	mov rcx, r9
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+256], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+264], rax
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rcx+272], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+280], rax
-	movabs rax, 2
+	mov rax, 2
 	mov QWORD PTR [rcx+288], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+296], rax
-	movabs rax, 3
+	mov rax, 3
 	mov QWORD PTR [rcx+304], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+312], rax
-	movabs rax, 4
+	mov rax, 4
 	mov QWORD PTR [rcx+192], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+200], rax
-	movabs rax, 5
+	mov rax, 5
 	mov QWORD PTR [rcx+208], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+216], rax
-	movabs rax, 6
+	mov rax, 6
 	mov QWORD PTR [rcx+224], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+232], rax
-	movabs rax, 7
+	mov rax, 7
 	mov QWORD PTR [rcx+240], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+248], rax
 	movabs rax, 4294967296
 	mov QWORD PTR [rcx+128], rax
@@ -3315,11 +3315,11 @@ vg_chacha20_poly1305_seal_split_avx512vl:
 	ret
 225:
 	jne 229f
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
 	mov eax, 0
 	add rax, 1
 	jmp 230f

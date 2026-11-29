@@ -142,7 +142,7 @@ vg_aes_xts_decrypt_aesni_pclmul:
 23:
 	cmp r9, 8
 	jb 26f
-	movabs rax, 135
+	mov rax, 135
 	movq xmm11, rax
 	mov rax, r8
 	add rax, 256

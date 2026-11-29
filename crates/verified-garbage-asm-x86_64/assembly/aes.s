@@ -513,7 +513,7 @@ vg_aes_expand_key:
 	shr r12, 6
 	mov r13, rax
 	shr r13, 7
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	xor rcx, r11
 	mov r14, rcx
@@ -742,7 +742,7 @@ vg_aes_expand_key:
 	shr r12, 6
 	mov r13, rax
 	shr r13, 7
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	xor rcx, r11
 	mov r14, rcx

@@ -3192,7 +3192,7 @@ vg_aes_gcm_seal_contiguous_prepared_vaes_vpclmul_avx512:
 	pshufb xmm7, xmm0
 	lea rax, {VG_GCM_CONSTS}
 	movdqu xmm13, XMMWORD PTR [rax+32]
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -4471,7 +4471,7 @@ vg_aes_gcm_seal_prepared_vaes_vpclmul_avx512:
 	pshufb xmm7, xmm0
 	lea rax, {VG_GCM_CONSTS}
 	movdqu xmm13, XMMWORD PTR [rax+32]
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -4740,13 +4740,13 @@ vg_aes_gcm_seal_prepared_vaes_vpclmul_avx512:
 	add r8, 1024
 	vmovdqu xmm2, XMMWORD PTR [rcx]
 	vpshufb xmm2, xmm2, xmm0
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm15, rax
 	vmovdqu xmm14, XMMWORD PTR [rdx]
 	vpshufb xmm14, xmm14, xmm0
 	vpaddd xmm13, xmm14, xmm15
 	vinserti128 ymm14, ymm14, xmm13, 1
-	movabs rax, 2
+	mov rax, 2
 	vmovq xmm15, rax
 	vinserti128 ymm15, ymm15, xmm15, 1
 	mov r10, rsi
@@ -5136,7 +5136,7 @@ vg_aes_gcm_seal_prepared_vaes_vpclmul_avx512:
 	pshufb xmm7, xmm0
 	lea rax, {VG_GCM_CONSTS}
 	movdqu xmm13, XMMWORD PTR [rax+32]
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -6317,7 +6317,7 @@ vg_aes_gcm_seal_prepared_vaes_vpclmul_avx512:
 	pshufb xmm7, xmm0
 	lea rax, {VG_GCM_CONSTS}
 	movdqu xmm13, XMMWORD PTR [rax+32]
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -6749,7 +6749,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512:
 	pshufb xmm7, xmm0
 	lea rax, {VG_GCM_CONSTS}
 	movdqu xmm13, XMMWORD PTR [rax+32]
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -7018,13 +7018,13 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512:
 	add r8, 1024
 	vmovdqu xmm2, XMMWORD PTR [rcx]
 	vpshufb xmm2, xmm2, xmm0
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm15, rax
 	vmovdqu xmm14, XMMWORD PTR [rdx]
 	vpshufb xmm14, xmm14, xmm0
 	vpaddd xmm13, xmm14, xmm15
 	vinserti128 ymm14, ymm14, xmm13, 1
-	movabs rax, 2
+	mov rax, 2
 	vmovq xmm15, rax
 	vinserti128 ymm15, ymm15, xmm15, 1
 	mov r10, rsi
@@ -8105,13 +8105,13 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512:
 	add r8, 1024
 	vmovdqu xmm2, XMMWORD PTR [rcx]
 	vpshufb xmm2, xmm2, xmm0
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm15, rax
 	vmovdqu xmm14, XMMWORD PTR [rdx]
 	vpshufb xmm14, xmm14, xmm0
 	vpaddd xmm13, xmm14, xmm15
 	vinserti128 ymm14, ymm14, xmm13, 1
-	movabs rax, 2
+	mov rax, 2
 	vmovq xmm15, rax
 	vinserti128 ymm15, ymm15, xmm15, 1
 	mov r10, rsi
@@ -13614,7 +13614,7 @@ vg_aes_gcm_seal_contiguous_prepared_vaes_vpclmul:
 	pshufb xmm7, xmm0
 	lea rax, {VG_GCM_CONSTS}
 	movdqu xmm13, XMMWORD PTR [rax+32]
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -21174,7 +21174,7 @@ vg_aes_gcm_seal_contiguous_prepared_aesni_pclmul_avx:
 	pshufb xmm7, xmm0
 	lea rax, {VG_GCM_CONSTS}
 	movdqu xmm13, XMMWORD PTR [rax+32]
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -22528,7 +22528,7 @@ vg_aes_gcm_seal_prepared_aesni_pclmul_avx:
 	pshufb xmm7, xmm0
 	lea rax, {VG_GCM_CONSTS}
 	movdqu xmm13, XMMWORD PTR [rax+32]
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -23670,7 +23670,7 @@ vg_aes_gcm_seal_prepared_aesni_pclmul_avx:
 	pshufb xmm7, xmm0
 	lea rax, {VG_GCM_CONSTS}
 	movdqu xmm13, XMMWORD PTR [rax+32]
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -45947,7 +45947,7 @@ vg_aes_gcm_prepare_vpclmul_avx512:
 	pshufb xmm7, xmm0
 	lea rax, {VG_GCM_CONSTS}
 	movdqu xmm13, XMMWORD PTR [rax+32]
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -46310,7 +46310,7 @@ vg_aes_gcm_prepare_vpclmul:
 	pshufb xmm7, xmm0
 	lea rax, {VG_GCM_CONSTS}
 	movdqu xmm13, XMMWORD PTR [rax+32]
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -46490,19 +46490,19 @@ vg_aes_gcm_prepare_pclmul_avx:
 	movabs rax, 283686952306183
 	vmovq xmm12, rax
 	vpunpcklqdq xmm0, xmm0, xmm12
-	movabs rax, 0
+	mov rax, 0
 	vmovq xmm1, rax
 	movabs rax, -4467570830351532032
 	vmovq xmm12, rax
 	vpunpcklqdq xmm1, xmm1, xmm12
 	vmovdqu xmm7, XMMWORD PTR [rdi+240]
 	vpshufb xmm7, xmm7, xmm0
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm13, rax
 	movabs rax, -4467570830351532032
 	vmovq xmm12, rax
 	vpunpcklqdq xmm13, xmm13, xmm12
-	movabs rax, -1
+	mov rax, -1
 	vmovq xmm14, rax
 	vpunpcklqdq xmm14, xmm14, xmm14
 	vpsllq xmm3, xmm7, 1

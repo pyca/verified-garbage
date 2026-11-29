@@ -26,7 +26,7 @@ vg_sm4_ofb:
 	mov QWORD PTR [r9+400], r14
 	mov rsi, r9
 	add rsi, 1024
-	movabs r15, 16
+	mov r15, 16
 20:
 	mov rax, QWORD PTR [rdi]
 	movabs r14, 4294901760
@@ -488,7 +488,7 @@ vg_sm4_ofb:
 	je 21f
 23:
 	mov rdi, r9
-	movabs rsi, 390
+	mov rsi, 390
 	call {vg_sm4_crypt_prepared}
 	mov rax, QWORD PTR [rdx]
 	xor rax, QWORD PTR [r9+768]
@@ -771,7 +771,7 @@ vg_sm4_ofb_final:
 	mov QWORD PTR [r9+400], r14
 	mov rsi, r9
 	add rsi, 1024
-	movabs r15, 16
+	mov r15, 16
 20:
 	mov rax, QWORD PTR [rdi]
 	movabs r14, 4294901760
@@ -1233,7 +1233,7 @@ vg_sm4_ofb_final:
 	je 21f
 23:
 	mov rdi, r9
-	movabs rsi, 390
+	mov rsi, 390
 	call {vg_sm4_crypt_prepared}
 	cmp r8, 16
 	jb 24f

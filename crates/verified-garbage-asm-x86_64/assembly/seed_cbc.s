@@ -75,7 +75,7 @@ vg_seed_cbc_encrypt_chained:
 	add rdi, 1344
 	mov rsi, r9
 	add rsi, 1088
-	movabs rdx, 16
+	mov rdx, 16
 	mov rcx, r9
 	call {vg_seed_encrypt_blocks}
 	movq r9, xmm12
@@ -310,7 +310,7 @@ vg_seed_cbc_decrypt_chained:
 	test r13, r13
 	je 22f
 24:
-	movabs rcx, 16
+	mov rcx, 16
 	cmp r13, 16
 	jb 25f
 	jmp 26f
@@ -337,13 +337,13 @@ vg_seed_cbc_decrypt_chained:
 	add rdi, 1344
 	mov rsi, r9
 	add rsi, 1088
-	movabs rdx, 16
+	mov rdx, 16
 	mov rcx, r9
 	call {vg_seed_decrypt_blocks}
 	movq r9, xmm12
 	movq r12, xmm13
 	movq r13, xmm14
-	movabs rcx, 16
+	mov rcx, 16
 	cmp r13, 16
 	jb 28f
 	jmp 29f

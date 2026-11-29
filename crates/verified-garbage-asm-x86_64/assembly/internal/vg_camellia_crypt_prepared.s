@@ -548,7 +548,7 @@ vg_camellia_crypt_prepared:
 	xor r14, r15
 	and r14, QWORD PTR [r9+400]
 	xor rax, r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	mov r14, r13
 	xor r14, rbx
@@ -1122,7 +1122,7 @@ vg_camellia_crypt_prepared:
 	xor r14, r15
 	and r14, QWORD PTR [r9+400]
 	xor rax, r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	mov r14, r13
 	xor r14, rbx

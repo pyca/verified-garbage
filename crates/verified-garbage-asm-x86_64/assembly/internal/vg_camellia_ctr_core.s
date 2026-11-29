@@ -35,7 +35,7 @@ vg_camellia_ctr_core:
 	mov QWORD PTR [r9+392], r14
 	movabs r14, 72056494526300160
 	mov QWORD PTR [r9+400], r14
-	movabs r14, 16776960
+	mov r14, 16776960
 	mov QWORD PTR [r9+408], r14
 	movabs r14, 1099494850560
 	mov QWORD PTR [r9+416], r14
@@ -43,7 +43,7 @@ vg_camellia_ctr_core:
 	je 20f
 	mov rsi, r9
 	add rsi, 768
-	movabs r15, 34
+	mov r15, 34
 22:
 	mov rax, QWORD PTR [rdi]
 	mov rbx, rax
@@ -273,12 +273,12 @@ vg_camellia_ctr_core:
 	jne 22b
 	mov rdi, r9
 	add rdi, 2816
-	movabs rdi, 24
+	mov rdi, 24
 	jmp 21f
 20:
 	mov rsi, r9
 	add rsi, 768
-	movabs r15, 26
+	mov r15, 26
 23:
 	mov rax, QWORD PTR [rdi]
 	mov rbx, rax
@@ -508,7 +508,7 @@ vg_camellia_ctr_core:
 	jne 23b
 	mov rdi, r9
 	add rdi, 2304
-	movabs rdi, 18
+	mov rdi, 18
 21:
 	test r8, r8
 	je 24f
@@ -585,12 +585,12 @@ vg_camellia_ctr_core:
 	mov r13, r8
 	mov r14, rdi
 	mov rsi, r9
-	movabs rdx, 401
+	mov rdx, 401
 	call {vg_camellia_crypt_prepared}
 	mov rdx, r12
 	mov r8, r13
 	mov rdi, r14
-	movabs rcx, 8
+	mov rcx, 8
 	cmp r8, 8
 	jb 27f
 	jmp 28f

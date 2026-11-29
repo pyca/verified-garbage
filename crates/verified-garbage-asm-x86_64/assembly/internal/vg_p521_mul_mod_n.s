@@ -46,15 +46,15 @@ vg_p521_mul_mod_n:
 	mov QWORD PTR [rdi+3968], rax
 	movabs rax, 5874531763869423211
 	mov QWORD PTR [rdi+3976], rax
-	movabs rax, -6
+	mov rax, -6
 	mov QWORD PTR [rdi+3984], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+3992], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+4000], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+4008], rax
-	movabs rax, 511
+	mov rax, 511
 	mov QWORD PTR [rdi+4016], rax
 	mov r9d, 0
 	mov r10d, 0

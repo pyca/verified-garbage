@@ -1033,14 +1033,14 @@ vg_chacha20_poly1305_seal_avx512vl:
 	and rdx, 15
 	jne 29f
 	je 211f
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
 	add rax, 1
 	add rax, 1
 	jmp 212f
@@ -1405,11 +1405,11 @@ vg_chacha20_poly1305_seal_avx512vl:
 	ret
 29:
 	jne 213f
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
-	movabs rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
+	mov rax, 0
 	mov eax, 0
 	add rax, 1
 	jmp 214f

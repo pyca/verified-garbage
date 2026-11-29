@@ -93,7 +93,7 @@ vg_aes_xts_encrypt_vaes_vpclmul:
 	add r10, rdi
 	cmp r9, 8
 	jb 22f
-	movabs rax, 135
+	mov rax, 135
 	vmovq xmm11, rax
 	vinserti128 ymm11, ymm11, xmm11, 1
 	vmovdqu ymm4, YMMWORD PTR [r8+256]

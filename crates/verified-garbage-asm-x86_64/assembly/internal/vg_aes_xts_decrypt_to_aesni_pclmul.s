@@ -146,7 +146,7 @@ vg_aes_xts_decrypt_to_aesni_pclmul:
 	mov rcx, QWORD PTR [r8+248]
 	cmp r9, 8
 	jb 26f
-	movabs rax, 135
+	mov rax, 135
 	movq xmm11, rax
 	mov rax, r8
 	add rax, 256

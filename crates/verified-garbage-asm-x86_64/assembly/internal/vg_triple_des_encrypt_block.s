@@ -316,7 +316,7 @@ vg_triple_des_encrypt_block:
 	shr rbp, 47
 	xor r11, rbp
 	and r11, 1
-	movabs rbx, -1
+	mov rbx, -1
 	mov QWORD PTR [rdx+64], rbx
 	mov rbx, rax
 	xor rbx, rax
@@ -530,7 +530,7 @@ vg_triple_des_encrypt_block:
 	shr rbp, 41
 	xor r11, rbp
 	and r11, 1
-	movabs rbx, -1
+	mov rbx, -1
 	mov QWORD PTR [rdx+64], rbx
 	mov rbx, rax
 	xor rbx, rax
@@ -725,7 +725,7 @@ vg_triple_des_encrypt_block:
 	shr rbp, 35
 	xor r11, rbp
 	and r11, 1
-	movabs rbx, -1
+	mov rbx, -1
 	mov QWORD PTR [rdx+64], rbx
 	mov rbx, rax
 	xor rbx, rax
@@ -937,7 +937,7 @@ vg_triple_des_encrypt_block:
 	shr rbp, 29
 	xor r11, rbp
 	and r11, 1
-	movabs rbx, -1
+	mov rbx, -1
 	mov QWORD PTR [rdx+64], rbx
 	mov rbx, rax
 	xor rbx, rax
@@ -1133,7 +1133,7 @@ vg_triple_des_encrypt_block:
 	shr rbp, 23
 	xor r11, rbp
 	and r11, 1
-	movabs rbx, -1
+	mov rbx, -1
 	mov QWORD PTR [rdx+64], rbx
 	mov rbx, rax
 	xor rbx, rax
@@ -1350,7 +1350,7 @@ vg_triple_des_encrypt_block:
 	shr rbp, 17
 	xor r11, rbp
 	and r11, 1
-	movabs rbx, -1
+	mov rbx, -1
 	mov QWORD PTR [rdx+64], rbx
 	mov rbx, rax
 	xor rbx, rax
@@ -1555,7 +1555,7 @@ vg_triple_des_encrypt_block:
 	shr rbp, 11
 	xor r11, rbp
 	and r11, 1
-	movabs rbx, -1
+	mov rbx, -1
 	mov QWORD PTR [rdx+64], rbx
 	mov rbx, rax
 	xor rbx, rax
@@ -1751,7 +1751,7 @@ vg_triple_des_encrypt_block:
 	shr rbp, 5
 	xor r11, rbp
 	and r11, 1
-	movabs rbx, -1
+	mov rbx, -1
 	mov QWORD PTR [rdx+64], rbx
 	mov rbx, rax
 	xor rbx, rax

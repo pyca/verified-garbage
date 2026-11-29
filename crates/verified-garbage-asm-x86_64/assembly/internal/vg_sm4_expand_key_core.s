@@ -26,39 +26,39 @@ vg_sm4_expand_key_core:
 	mov QWORD PTR [r9+1024], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+1032], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+1040], r14
 	movabs r14, 281470681743360
 	mov QWORD PTR [r9+1048], r14
 	movabs r14, -281474976710656
 	mov QWORD PTR [r9+1056], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+1064], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+1072], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+1080], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+1088], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+1096], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+1104], r14
 	movabs r14, 281470681808895
 	mov QWORD PTR [r9+1112], r14
 	movabs r14, -281474976645121
 	mov QWORD PTR [r9+1120], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+1128], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+1136], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+1144], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+1152], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+1160], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+1168], r14
 	movabs r14, -281470681743361
 	mov QWORD PTR [r9+1176], r14
@@ -68,13 +68,13 @@ vg_sm4_expand_key_core:
 	mov QWORD PTR [r9+1192], r14
 	movabs r14, -4294967296
 	mov QWORD PTR [r9+1200], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+1208], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+1216], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+1224], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+1232], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+1240], r14
@@ -82,15 +82,15 @@ vg_sm4_expand_key_core:
 	mov QWORD PTR [r9+1248], r14
 	movabs r14, -4294967296
 	mov QWORD PTR [r9+1256], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+1264], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+1272], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+1280], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+1288], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+1296], r14
 	movabs r14, 281470681743360
 	mov QWORD PTR [r9+1304], r14
@@ -106,7 +106,7 @@ vg_sm4_expand_key_core:
 	mov QWORD PTR [r9+1344], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+1352], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+1360], r14
 	movabs r14, 281470681808895
 	mov QWORD PTR [r9+1368], r14
@@ -114,79 +114,79 @@ vg_sm4_expand_key_core:
 	mov QWORD PTR [r9+1376], r14
 	movabs r14, -281474976710656
 	mov QWORD PTR [r9+1384], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+1392], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+1400], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+1408], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+1416], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+1424], r14
 	movabs r14, -281470681743361
 	mov QWORD PTR [r9+1432], r14
 	movabs r14, -4294967296
 	mov QWORD PTR [r9+1440], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+1448], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+1456], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+1464], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+1472], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+1480], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+1488], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+1496], r14
 	movabs r14, -4294967296
 	mov QWORD PTR [r9+1504], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+1512], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+1520], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+1528], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+1536], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+1544], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+1552], r14
 	movabs r14, 281470681743360
 	mov QWORD PTR [r9+1560], r14
 	movabs r14, -281474976710656
 	mov QWORD PTR [r9+1568], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+1576], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+1584], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+1592], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+1600], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+1608], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+1616], r14
 	movabs r14, 281470681808895
 	mov QWORD PTR [r9+1624], r14
 	movabs r14, -281474976645121
 	mov QWORD PTR [r9+1632], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+1640], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+1648], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+1656], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+1664], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+1672], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+1680], r14
 	movabs r14, -281470681743361
 	mov QWORD PTR [r9+1688], r14
@@ -194,15 +194,15 @@ vg_sm4_expand_key_core:
 	mov QWORD PTR [r9+1696], r14
 	movabs r14, -4294967296
 	mov QWORD PTR [r9+1704], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+1712], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+1720], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+1728], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+1736], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+1744], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+1752], r14
@@ -212,13 +212,13 @@ vg_sm4_expand_key_core:
 	mov QWORD PTR [r9+1768], r14
 	movabs r14, -4294967296
 	mov QWORD PTR [r9+1776], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+1784], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+1792], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+1800], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+1808], r14
 	movabs r14, 281470681743360
 	mov QWORD PTR [r9+1816], r14
@@ -226,15 +226,15 @@ vg_sm4_expand_key_core:
 	mov QWORD PTR [r9+1824], r14
 	movabs r14, -281474976710656
 	mov QWORD PTR [r9+1832], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+1840], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+1848], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+1856], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+1864], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+1872], r14
 	movabs r14, 281470681808895
 	mov QWORD PTR [r9+1880], r14
@@ -250,71 +250,71 @@ vg_sm4_expand_key_core:
 	mov QWORD PTR [r9+1920], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+1928], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+1936], r14
 	movabs r14, -281470681743361
 	mov QWORD PTR [r9+1944], r14
 	movabs r14, -4294967296
 	mov QWORD PTR [r9+1952], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+1960], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+1968], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+1976], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+1984], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+1992], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+2000], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+2008], r14
 	movabs r14, -4294967296
 	mov QWORD PTR [r9+2016], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+2024], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+2032], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+2040], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+2048], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+2056], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+2064], r14
 	movabs r14, 281470681743360
 	mov QWORD PTR [r9+2072], r14
 	movabs r14, -281474976710656
 	mov QWORD PTR [r9+2080], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+2088], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+2096], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+2104], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+2112], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+2120], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+2128], r14
 	movabs r14, 281470681808895
 	mov QWORD PTR [r9+2136], r14
 	movabs r14, -281474976645121
 	mov QWORD PTR [r9+2144], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+2152], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+2160], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+2168], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+2176], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+2184], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+2192], r14
 	movabs r14, -281470681743361
 	mov QWORD PTR [r9+2200], r14
@@ -330,7 +330,7 @@ vg_sm4_expand_key_core:
 	mov QWORD PTR [r9+2240], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+2248], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+2256], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+2264], r14
@@ -338,15 +338,15 @@ vg_sm4_expand_key_core:
 	mov QWORD PTR [r9+2272], r14
 	movabs r14, -4294967296
 	mov QWORD PTR [r9+2280], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+2288], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+2296], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+2304], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+2312], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+2320], r14
 	movabs r14, 281470681743360
 	mov QWORD PTR [r9+2328], r14
@@ -356,13 +356,13 @@ vg_sm4_expand_key_core:
 	mov QWORD PTR [r9+2344], r14
 	movabs r14, -281474976710656
 	mov QWORD PTR [r9+2352], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+2360], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+2368], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+2376], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+2384], r14
 	movabs r14, 281470681808895
 	mov QWORD PTR [r9+2392], r14
@@ -370,79 +370,79 @@ vg_sm4_expand_key_core:
 	mov QWORD PTR [r9+2400], r14
 	movabs r14, -281474976710656
 	mov QWORD PTR [r9+2408], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+2416], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+2424], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+2432], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+2440], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+2448], r14
 	movabs r14, -281470681743361
 	mov QWORD PTR [r9+2456], r14
 	movabs r14, -4294967296
 	mov QWORD PTR [r9+2464], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+2472], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+2480], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+2488], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+2496], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+2504], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+2512], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+2520], r14
 	movabs r14, -4294967296
 	mov QWORD PTR [r9+2528], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+2536], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+2544], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+2552], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+2560], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+2568], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+2576], r14
 	movabs r14, 281470681743360
 	mov QWORD PTR [r9+2584], r14
 	movabs r14, -281474976710656
 	mov QWORD PTR [r9+2592], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+2600], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+2608], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+2616], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+2624], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+2632], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+2640], r14
 	movabs r14, 281470681808895
 	mov QWORD PTR [r9+2648], r14
 	movabs r14, -281474976645121
 	mov QWORD PTR [r9+2656], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+2664], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+2672], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+2680], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+2688], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+2696], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+2704], r14
 	movabs r14, -281470681743361
 	mov QWORD PTR [r9+2712], r14
@@ -450,15 +450,15 @@ vg_sm4_expand_key_core:
 	mov QWORD PTR [r9+2720], r14
 	movabs r14, -4294967296
 	mov QWORD PTR [r9+2728], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+2736], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+2744], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+2752], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+2760], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+2768], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+2776], r14
@@ -474,7 +474,7 @@ vg_sm4_expand_key_core:
 	mov QWORD PTR [r9+2816], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+2824], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+2832], r14
 	movabs r14, 281470681743360
 	mov QWORD PTR [r9+2840], r14
@@ -482,15 +482,15 @@ vg_sm4_expand_key_core:
 	mov QWORD PTR [r9+2848], r14
 	movabs r14, -281474976710656
 	mov QWORD PTR [r9+2856], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+2864], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+2872], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+2880], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+2888], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+2896], r14
 	movabs r14, 281470681808895
 	mov QWORD PTR [r9+2904], r14
@@ -500,39 +500,39 @@ vg_sm4_expand_key_core:
 	mov QWORD PTR [r9+2920], r14
 	movabs r14, -281474976710656
 	mov QWORD PTR [r9+2928], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+2936], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+2944], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+2952], r14
-	movabs r14, -65536
+	mov r14, -65536
 	mov QWORD PTR [r9+2960], r14
 	movabs r14, -281470681743361
 	mov QWORD PTR [r9+2968], r14
 	movabs r14, -4294967296
 	mov QWORD PTR [r9+2976], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+2984], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+2992], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+3000], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+3008], r14
 	movabs r14, 281474976645120
 	mov QWORD PTR [r9+3016], r14
-	movabs r14, 65535
+	mov r14, 65535
 	mov QWORD PTR [r9+3024], r14
 	movabs r14, -281470681808896
 	mov QWORD PTR [r9+3032], r14
 	movabs r14, -4294967296
 	mov QWORD PTR [r9+3040], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+3048], r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9+3056], r14
-	movabs r14, 0
+	mov r14, 0
 	mov QWORD PTR [r9+3064], r14
 	mov r14, QWORD PTR [rdi]
 	movabs r15, 5779150036524511651
@@ -1645,7 +1645,7 @@ vg_sm4_expand_key_core:
 	xor r13, QWORD PTR [r9+696]
 	xor r13, QWORD PTR [r9+760]
 	xor r13, QWORD PTR [rsi+56]
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	mov r14, r10
 	xor r14, rcx
@@ -2002,7 +2002,7 @@ vg_sm4_expand_key_core:
 	xor r13, QWORD PTR [r9+760]
 	xor r13, QWORD PTR [r9+568]
 	xor r13, QWORD PTR [rsi+120]
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	mov r14, r10
 	xor r14, rcx
@@ -2359,7 +2359,7 @@ vg_sm4_expand_key_core:
 	xor r13, QWORD PTR [r9+568]
 	xor r13, QWORD PTR [r9+632]
 	xor r13, QWORD PTR [rsi+184]
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	mov r14, r10
 	xor r14, rcx
@@ -2716,7 +2716,7 @@ vg_sm4_expand_key_core:
 	xor r13, QWORD PTR [r9+632]
 	xor r13, QWORD PTR [r9+696]
 	xor r13, QWORD PTR [rsi+248]
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	mov r14, r10
 	xor r14, rcx

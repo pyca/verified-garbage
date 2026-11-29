@@ -19,11 +19,11 @@ vg_sha256_compress_avx2:
 	vinserti128 ymm10, ymm10, xmm10, 1
 	movabs rax, 795458214199165184
 	vmovq xmm8, rax
-	movabs rax, -1
+	mov rax, -1
 	vmovq xmm11, rax
 	vpunpcklqdq xmm8, xmm8, xmm11
 	vinserti128 ymm8, ymm8, xmm8, 1
-	movabs rax, -1
+	mov rax, -1
 	vmovq xmm9, rax
 	movabs rax, 795458214199165184
 	vmovq xmm11, rax

@@ -684,7 +684,7 @@ vg_cast5_cbc_decrypt_chained:
 	test r13, r13
 	je 22f
 24:
-	movabs rcx, 1
+	mov rcx, 1
 	cmp r13, 1
 	jb 25f
 	jmp 26f
@@ -1188,7 +1188,7 @@ vg_cast5_cbc_decrypt_chained:
 	mov r9, r8
 	add rcx, 1
 	movq xmm15, rcx
-	movabs rcx, 1
+	mov rcx, 1
 	cmp r13, 1
 	jb 215f
 	jmp 216f
