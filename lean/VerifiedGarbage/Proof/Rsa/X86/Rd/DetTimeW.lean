@@ -83,9 +83,6 @@ theorem zN_le (hw1 : 1 ≤ wq a) (hn0 : 2 ^ (32 * (wq a - 1)) ≤ n) : zN n a �
   have := (Nat.le_log2 n0).2 hn0
   unfold zN; omega
 
-theorem zN_top (n0 : n ≠ 0) (hn' : n < 2 ^ (32 * wq a)) : 2 ^ (32 * wq a - 1) ≤ n * 2 ^ zN n a :=
-  Nat.le_of_not_lt fun h => Nat.lt_irrefl _ ((zN_lt n0 hn' _).1 h)
-
 theorem zN_lt' (n0 : n ≠ 0) (hn' : n < 2 ^ (32 * wq a)) : n * 2 ^ zN n a < 2 ^ (32 * wq a) := by
   have hl : Nat.log2 n < 32 * wq a := (Nat.log2_lt n0).2 hn'
   have h1 := Nat.mul_lt_mul_of_pos_right (Nat.lt_log2_self (n := n)) (Nat.two_pow_pos (zN n a))

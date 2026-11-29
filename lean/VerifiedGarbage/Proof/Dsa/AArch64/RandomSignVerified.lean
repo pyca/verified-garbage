@@ -707,13 +707,6 @@ def Backend.signer (v : Backend) : Signer where
   stackBound := v.stackBound
   noDit := v.signNoDit
 
-theorem random_sign_verified (v : Backend) :
-    Verified target (RandomSign.code (randomSignerName v) (SignVerify.sign v.mul))
-      (randomSignCheckedContract abi (v.stack + 256)) :=
-  ⟨fun s h => random_sign_correct v.signer s h rfl,
-    fun s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ => random_sign_constantTime v.signer s₁ s₂ t₁ t₂ u₁ u₂ ⟨h₁, rfl⟩ ⟨h₂, rfl⟩,
-    random_sign_satisfiable v⟩
-
 def prevalidatedSignerName (v : Backend) : String := "vg_dsa_sign_prevalidated" ++ v.suffix
 
 /-- A backend's signer for a validated private key. -/

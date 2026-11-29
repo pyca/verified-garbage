@@ -811,10 +811,6 @@ theorem src_reg (ok : p.Ok σ Z N) {r : Reg} (hr : r ∈ p.srcs) : r ∉ tClob �
   simp only [List.mem_cons, List.not_mem_nil, or_false] at this
   rcases this with rfl | rfl | rfl <;> decide
 
-theorem out_reg (row : Bool) : (if row then Reg.r1 else Reg.r0) ∉ ([.r6, rlo row, rhi row] : List Reg) ∧
-    (if row then Reg.r1 else Reg.r0) ∉ ([.r6, rlo (!row), rhi (!row)] : List Reg) := by
-  cases row <;> decide
-
 /-- The pass's first word: the terms at word 0 and the outputs' words 0. -/
 theorem word0 {um : Bool} (ok : p.Ok σ Z N) {is : List Instr} {Q : State → Prop}
     (k : ∀ s, p.Inv σ 1 s → WP isa (.block is) s Q) :
@@ -1464,9 +1460,6 @@ theorem scr_store (h : SG s B Z W k N) (m : Mem) {d d' : Nat} (hd : d + 4 ≤ 12
     scr (m.writeW (off (State.addr B) (arr W bT1 + d')) v) B W d = scr m B W d := by
   have := h.fit hd; have := h.fit hd'; have := h.g.nowrap
   exact Mem.readW_writeW_sep (Offset.sep _ (by omega_using [hsep]) (by omega_arith) (by omega_arith)) (by decide)
-
-theorem scr_self (m : Mem) (d : Nat) (v : BitVec 32) :
-    scr (m.writeW (off (State.addr B) (arr W bT1 + d)) v) B W d = v := Mem.readW_writeW_self32 _ _ _
 
 /-- `scr_store` for aligned offsets. -/
 theorem scr_ne (h : SG s B Z W k N) (m : Mem) {d d' : Nat} (hd : d + 4 ≤ 120) (hd' : d' + 4 ≤ 120)

@@ -567,14 +567,6 @@ theorem tail_bytes (h : GenInput p s) {m m' : Mem} (hf : Frame (callChanges s) m
   exact hf.bytes (R := ⟨p.stp + 48, 8⟩) (fun r hr => (h.tail_disjoint r hr).sub_left hsub)
     (by show 8 ≤ 2 ^ 64; decide) hi
 
-/-- The push of `x30` writes only below the frame. -/
-theorem push_frame (h : GenInput p s) (m : Mem) (v : BitVec 64) :
-    Frame (callChanges s) m (m.write (p.F - 16) 8 v) := by
-  refine Frame.write (Frame.refl _ _) (r := ⟨s.sp - BitVec.ofNat 64 stackUse, 256⟩)
-    (by simp [callChanges]) _ ?_
-  rw [show p.F - 16 = p.sp - BitVec.ofNat 64 176 by rw [GenPublic.F, BitVec.sub_sub]; rfl, h.sp_eq]
-  exact Offset.contains_below s.sp (a := 176) (b := 416) (by decide) (by decide) (by decide)
-
 end GenInput
 
 /-- The state the body of the frame saving `x30` starts in (`WP.frameReg`). -/

@@ -345,10 +345,6 @@ theorem satisfiablePre : ∃ s, (Proof.RsaPkcs1Enc.decryptPrecomputedBodyContrac
 theorem codeP_noSp (v : Backend) (c : CrtImpl) (w : CrtPImpl) : NoSp (decryptCodeP v c w) :=
   noSp_frame rfl rfl (noSp_seq (noSp_frame rfl rfl (bodyP_noSp v c w)) restore_noSp)
 
-theorem codeP_sp (v : Backend) (c : CrtImpl) (w : CrtPImpl) :
-    (decryptCodeP v c w).all (fun i => !isa.writesSp i) = true :=
-  Proof.Rsa.X86.PrivChecked.noSp_allStack (codeP_noSp v c w)
-
 /-- `vg_rsa_pkcs1_decrypt_precomputed_body` with the backend `v`, calling
 `vg_rsa_private_checked_precomputed` over `c` and `vg_rsa_private_crt_precomputed`. -/
 theorem decryptPrecomputed_verified (v : Backend) (c : CrtImpl) :

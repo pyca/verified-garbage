@@ -154,10 +154,6 @@ open VG.Spec.Rsa (isqrt)
 open VG.Proof.Rsa.RecoverDet (isqrt_sq_le)
 open VG.Impl.Rsa.Arm.KeyDiv (sD sD1 sV)
 
-theorem sub32_le {w a b : Nat} (ha : a < 2 ^ (32 * w)) (hb : b ≤ a) : sub32 w a b = a - b := by
-  unfold sub32
-  rw [show a + 2 ^ (32 * w) - b = (a - b) + 2 ^ (32 * w) by omega_using [ha, hb], Nat.add_mod_right, Nat.mod_eq_of_lt (by omega_using [ha])]
-
 /-- The root, to `w` words, and the remainder. -/
 abbrev yV (P : RP) (f g : Nat × Nat × Nat → Nat × Nat × Nat) (σ : State) : Nat :=
   isqrt (xRV P f g σ) % 2 ^ (32 * P.w)

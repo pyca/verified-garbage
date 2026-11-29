@@ -81,9 +81,6 @@ theorem bytesAt_add (m : Mem) (a : Addr) (x y : Nat) :
   intro i _
   simp only [Function.comp, Offset.add_add]
 
-theorem slot_add (p : GenPublic) (j n : Nat) : p.slot j + BitVec.ofNat 64 (n * p.L) = p.slot (j + n) := by
-  rw [GenPublic.slot, GenPublic.slot, Offset.add_add, Nat.add_mul]
-
 theorem outOf_zero (p : GenPublic) : outOf p 0 = p.slot 4 := by
   simp only [outOf, pLenOf, ↓reduceIte, Nat.add_zero]
 
@@ -780,15 +777,6 @@ theorem measure_lt (p : GenPublic) {used n : Nat} {st st' : KeyProgress} (h0 : 0
 theorem drop_lt {rest : List Byte} {n : Nat} (h0 : 0 < n) (hn : n ≤ rest.length) :
     (rest.drop n).length < rest.length := by
   rw [List.length_drop]; omega_using [h0, hn]
-
-theorem high_parts {p : GenPublic} {m : Mem}
-    (h5 : Spec.Rsa.bytesAt m (p.slot 5) p.L = List.replicate p.L 0)
-    (h6 : Spec.Rsa.bytesAt m (p.slot 6) (3 * p.L) = List.replicate (3 * p.L) 0) :
-    Spec.Rsa.bytesAt m (p.slot 5) (4 * p.L) = List.replicate (4 * p.L) 0 := by
-  rw [show 4 * p.L = p.L + 3 * p.L by omega_using [], bytesAt_add,
-    show p.slot 5 + BitVec.ofNat 64 p.L = p.slot 6 by
-      rw [GenPublic.slot, GenPublic.slot, Offset.add_add]; congr 2; omega_using [], h5, h6,
-    ← List.replicate_append_replicate]
 
 /-- The key's buffer apart from stores to the state's words. -/
 theorem kb_keep {p : GenPublic} {o : State} (hi : GenInput p o) {m m' : Mem} {d n : Nat} (hd : d + n ≤ 56)

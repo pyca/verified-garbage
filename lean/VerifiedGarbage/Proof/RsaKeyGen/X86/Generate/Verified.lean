@@ -1149,11 +1149,6 @@ theorem AtPoint.prime (h : AtPoint q original st) : (rOf q.inputs original q.use
   obtain ⟨rest, hr⟩ := h.entry
   rw [hr, (primeEntry_facts _ rest).2.2.2.1]
 
-theorem AtPoint.entryLen (h : AtPoint q original st) :
-    (primeEntry (rOf q.inputs original q.used st)).length = traceEntry q.trace := by
-  obtain ⟨rest, hr⟩ := h.entry
-  rw [hr, (primeEntry_facts _ rest).2.2.2.2]
-
 /-- After `q`'s search accepted a prime, the key's status. -/
 theorem AtPoint.keyStatus (h : AtPoint q original st)
     (hle : q.used + (rOf q.inputs original q.used st).used ≤ q.inputs.randLen)
@@ -1296,11 +1291,6 @@ theorem ev_false {c : Cond} {s : State} {b : Prop} [Decidable b] (he : eval c s 
     (hf : isa.eval c s = some false) : ¬b := fun h => by
   obtain hx : some (decide b) = some false := he.symm.trans hf
   simp [h] at hx
-
-theorem ev_true {c : Cond} {s : State} {b : Prop} [Decidable b] (he : eval c s = some (decide b))
-    (ht : isa.eval c s = some true) : b := by
-  obtain hx : some (decide b) = some true := he.symm.trans ht
-  simpa using hx
 
 end VG.Proof.RsaKeyGen.X86.Generate
 
