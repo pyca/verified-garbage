@@ -69,7 +69,7 @@ def encodedPower (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sp sl
 def powerCore (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) : Prog isa :=
   .seq (Arithmetic.encodePower mul) (encodedPower sq mul sp sl)
 
-def power (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (bp bl sp sl : Nat) : Prog isa :=
-  .seq (Arithmetic.constants mul) (.seq (Arithmetic.load aX bp bl) (powerCore sq mul sp sl))
+def power (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (bp bl sp sl : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (Arithmetic.constants mul sh) (.seq (Arithmetic.load aX bp bl sh) (powerCore sq mul sp sl))
 
 end VG.Impl.Dsa.X86_64.PublicPower

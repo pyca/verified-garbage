@@ -29,9 +29,9 @@ def windowIndex : List Instr := [
   .shift .shr .rcx 6, .alu .and .rcx (.imm 3),
   .alu .add .rdx (.reg .rcx), .store (hdr Crt.sNib) .rdx]
 
-def window (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
+def window (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
   sq, sq, .block windowIndex,
-  seqs Crt.tabSelect, mul aY aY Crt.aT,
+  seqs (Crt.tabSelectS sh), mul aY aY Crt.aT,
   .block [.mov .rax (.mem (hdr Crt.sBit)), .alu .sub .rax (.imm 1), .store (hdr Crt.sBit) .rax]]
 
 def bytePointers : List Instr := [
@@ -45,8 +45,8 @@ def byteValues : List Instr := [
 
 def byteHead : List Instr := bytePointers ++ byteValues
 
-def bytes (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  .loop (seqs [.block byteHead, .loop (window sq mul) .ne,
+def bytes (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .loop (seqs [.block byteHead, .loop (window sq mul sh) .ne,
     .block [.mov .rax (.mem (hdr Crt.sI)), .alu .add .rax (.imm 1), .store (hdr Crt.sI) .rax,
       .alu .cmp .rax (.mem (hdr Crt.sExpLen))]]) .ne
 
@@ -69,9 +69,9 @@ def tableInit : List Instr := [.mov .rax (.mem (hdr (sArr aOne))), .mov .rdx (.m
     .alu .add .rdx (.reg .rdx), .alu .add .rdx (.reg .rdx), .alu .add .rdx (.reg .rdx),
     .alu .add .rax (.reg .rdx), .store (hdr Crt.sTab) .rax, .store (hdr Crt.sEnt) .rax]
 
-def build (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
+def build (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
   .block tableInit,
-  buildSteps mul 0 16, seqs (Crt.copyArr aY aOne), Arithmetic.small aOne 1]
+  buildSteps mul 0 16, seqs (Crt.copyArr aY aOne), Arithmetic.small aOne 1 sh]
 
 /-- Encode both ordinary bases before reusing R²'s array for gR. -/
 def encode (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
@@ -89,18 +89,18 @@ def expInit : List Instr := [
   .store (hdr Crt.sExpLen) .rcx, .alu32 .xor .rdx (.reg .rdx), .store (hdr Crt.sI) .rdx]
 
 /-- Load and encode both bases, then construct the joint table. -/
-def prepare (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
-  Arithmetic.constants mul,
-  Arithmetic.load aX VG.Impl.Dsa.Layout.arg VG.Impl.Dsa.Layout.argLen,
-  Arithmetic.load aXm VG.Impl.Dsa.Layout.arg2 VG.Impl.Dsa.Layout.arg2Len,
-  encode mul, build mul]
+def prepare (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
+  Arithmetic.constants mul sh,
+  Arithmetic.load aX VG.Impl.Dsa.Layout.arg VG.Impl.Dsa.Layout.argLen sh,
+  Arithmetic.load aXm VG.Impl.Dsa.Layout.arg2 VG.Impl.Dsa.Layout.arg2Len sh,
+  encode mul, build mul sh]
 
 /-- Consume the two scalar buffers and decode the result. -/
-def run (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  seqs [.block expInit, bytes sq mul, mul aY aY aOne]
+def run (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  seqs [.block expInit, bytes sq mul sh, mul aY aY aOne]
 
 /-- Two bases in the parent call header, and verification's u/v scalars. -/
-def power (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  .seq (prepare mul) (run sq mul)
+def power (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (prepare mul sh) (run sq mul sh)
 
 end VG.Impl.Dsa.X86_64.Joint

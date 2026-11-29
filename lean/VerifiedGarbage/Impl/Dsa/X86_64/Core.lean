@@ -40,39 +40,39 @@ def operand (slot lenSlot : Nat) (value : Operand) : List Instr :=
 def enter (offset : Nat) : List Instr := [.alu .add .rdi (.imm (BitVec.ofNat 32 offset))]
 
 /-- Return to the outer workspace after writing an arithmetic result. -/
-def finish : List (Prog isa) := [Arithmetic.store aY result resultLen, .block [Crt.leave]]
+def finish (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) := [Arithmetic.store aY result resultLen sh, .block [Crt.leave]]
 
-def pow (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (ws : Nat) (base exponent output : Operand) : Prog isa :=
+def pow (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (ws : Nat) (base exponent output : Operand) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   seqs ([.block (operand arg argLen base ++ operand arg2 arg2Len exponent ++
     operand result resultLen output ++ enter ws),
-    Arithmetic.power sq mul arg argLen arg2 arg2Len] ++ finish)
+    Arithmetic.power sq mul arg argLen arg2 arg2Len sh] ++ finish sh)
 
 /-- Only for exponents declared public by the caller's contract. -/
-def publicPow (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (ws : Nat) (base exponent output : Operand) : Prog isa :=
+def publicPow (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (ws : Nat) (base exponent output : Operand) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   seqs ([.block (operand arg argLen base ++ operand arg2 arg2Len exponent ++
     operand result resultLen output ++ enter ws),
-    PublicPower.power sq mul arg argLen arg2 arg2Len] ++ finish)
+    PublicPower.power sq mul arg argLen arg2 arg2Len sh] ++ finish sh)
 
 /-- Joint exponentiation uses the verification scalars u/v. -/
-def joint (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (ws : Nat) (a b output : Operand) : Prog isa :=
+def joint (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (ws : Nat) (a b output : Operand) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   seqs ([.block (operand arg argLen a ++ operand arg2 arg2Len b ++
-    operand result resultLen output ++ enter ws), Joint.power sq mul] ++ finish)
+    operand result resultLen output ++ enter ws), Joint.power sq mul sh] ++ finish sh)
 
-def product (mul : Nat → Nat → Nat → Prog isa) (ws : Nat) (a b output : Operand) : Prog isa :=
+def product (mul : Nat → Nat → Nat → Prog isa) (ws : Nat) (a b output : Operand) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   seqs ([.block (operand arg argLen a ++ operand arg2 arg2Len b ++
     operand result resultLen output ++ enter ws),
-    Arithmetic.product mul arg argLen arg2 arg2Len] ++ finish)
+    Arithmetic.product mul arg argLen arg2 arg2Len sh] ++ finish sh)
 
-def reduce (mul : Nat → Nat → Nat → Prog isa) (input output : Operand) : Prog isa :=
+def reduce (mul : Nat → Nat → Nat → Prog isa) (input output : Operand) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   seqs ([.block (operand arg argLen input ++ operand result resultLen output ++ enter qWorkspace),
-    Arithmetic.reduce mul arg argLen] ++ finish)
+    Arithmetic.reduce mul arg argLen sh] ++ finish sh)
 
 /-- Addition of two ordinary, already reduced scalar operands. -/
-def add (a b output : Operand) : Prog isa :=
+def add (a b output : Operand) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   seqs ([.block (operand arg argLen a ++ operand arg2 arg2Len b ++
     operand result resultLen output ++ enter qWorkspace),
-    Arithmetic.load aX arg argLen, Arithmetic.load aXm arg2 arg2Len,
-    Crt.addMod aY aX aXm] ++ finish)
+    Arithmetic.load aX arg argLen sh, Arithmetic.load aXm arg2 arg2Len sh,
+    Crt.addMod aY aX aXm] ++ finish sh)
 
 def scalar (offset : Nat) : Operand := ⟨.local offset, .qLen⟩
 def element (offset : Nat) : Operand := ⟨.local offset, .pLen⟩
@@ -86,23 +86,23 @@ def digest : Operand := ⟨.input .digest, .digestPrefixLen⟩
 
 /-- Compute the signature into r and s. Rejected scalar inputs are still
 processed; the caller combines their range masks with r/s nonzero masks. -/
-def sign (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
-  pow sq mul pWorkspace generator nonce (element t),
-  reduce mul (element t) (scalar r),
-  pow sq mul qWorkspace nonce (scalar qMinusTwo) (scalar inverse),
-  product mul qWorkspace privateScalar (scalar r) (scalar u),
-  reduce mul digest (scalar z),
-  add (scalar z) (scalar u) (scalar v),
-  product mul qWorkspace (scalar inverse) (scalar v) (scalar s)]
+def sign (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
+  pow sq mul pWorkspace generator nonce (element t) sh,
+  reduce mul (element t) (scalar r) sh,
+  pow sq mul qWorkspace nonce (scalar qMinusTwo) (scalar inverse) sh,
+  product mul qWorkspace privateScalar (scalar r) (scalar u) sh,
+  reduce mul digest (scalar z) sh,
+  add (scalar z) (scalar u) (scalar v) sh,
+  product mul qWorkspace (scalar inverse) (scalar v) (scalar s) sh]
 
 /-- Compute the verification value into u; the caller compares it with r
 and combines that equality with parameter, key and scalar-range checks. -/
-def verify (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
-  pow sq mul qWorkspace signatureS (scalar qMinusTwo) (scalar inverse),
-  reduce mul digest (scalar z),
-  product mul qWorkspace (scalar z) (scalar inverse) (scalar u),
-  product mul qWorkspace signatureR (scalar inverse) (scalar v),
-  joint sq mul pWorkspace generator publicValue (element t),
-  reduce mul (element t) (scalar u)]
+def verify (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
+  pow sq mul qWorkspace signatureS (scalar qMinusTwo) (scalar inverse) sh,
+  reduce mul digest (scalar z) sh,
+  product mul qWorkspace (scalar z) (scalar inverse) (scalar u) sh,
+  product mul qWorkspace signatureR (scalar inverse) (scalar v) sh,
+  joint sq mul pWorkspace generator publicValue (element t) sh,
+  reduce mul (element t) (scalar u) sh]
 
 end VG.Impl.Dsa.X86_64.Core

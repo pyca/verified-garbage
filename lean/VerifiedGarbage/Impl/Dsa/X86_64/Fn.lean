@@ -39,7 +39,9 @@ def parameterSearch (v : VecLevel) (f₁₂₈ f₂₅₆ f₃₈₄ : List Inst
 A function over the arithmetic is emitted once, as an internal function that
 calls the multiplication and the squaring indirectly, through the words
 above its `m` stack arguments (`mulS`, `sqS`). Each implementation's
-function stores its callees' addresses there and calls it (`slotted`). -/
+function stores its callees' addresses there and calls it (`slotted`). The
+code without multiplications that several have is a function that they call
+(`sh := .call`). -/
 
 /-- `[o] = [a] [b] R⁻¹ mod m` by an indirect call, through `[rsp + disp]`, of
 the function `name`, whose code is `body`. -/
@@ -68,32 +70,32 @@ def slotted (bytes m : Nat) (name : String) (entry : Prog isa → (Nat → Nat �
 /-- `Spec.Dsa.validatePrivateKeyApi`'s function as emitted, calling the
 multiplication `nm` and the squaring `ns`. -/
 def validatePrivateKeyS (v : VecLevel) (nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 40 (slotted 24 0 "vg_dsa_validate_private_key_shared" PrevalidatedSign.validate nm ns bm bs)
+  scrubAll v 32 40 (slotted 24 0 "vg_dsa_validate_private_key_shared" (PrevalidatedSign.validate (sh := .call)) nm ns bm bs)
 
 /-- `Spec.Dsa.validatePublicKeyApi`'s function as emitted, as `validatePrivateKeyS`. -/
 def validatePublicKeyS (v : VecLevel) (nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 40 (slotted 24 0 "vg_dsa_validate_public_key_shared" Prevalidated.validate nm ns bm bs)
+  scrubAll v 32 40 (slotted 24 0 "vg_dsa_validate_public_key_shared" (Prevalidated.validate (sh := .call)) nm ns bm bs)
 
 /-- `Spec.Dsa.verifyPrevalidatedApi`'s function as emitted, as `validatePrivateKeyS`. -/
 def verifyPrevalidatedS (v : VecLevel) (nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 72 (slotted 56 4 "vg_dsa_verify_prevalidated_shared" Prevalidated.verify nm ns bm bs)
+  scrubAll v 32 72 (slotted 56 4 "vg_dsa_verify_prevalidated_shared" (Prevalidated.verify (sh := .call)) nm ns bm bs)
 
 /-- `Spec.Dsa.deriveKeyApi`'s function as emitted, as `validatePrivateKeyS`. -/
 def deriveKeyS (v : VecLevel) (nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 56 (slotted 40 3 "vg_dsa_derive_key_shared" Generate.deriveKey nm ns bm bs)
+  scrubAll v 32 56 (slotted 40 3 "vg_dsa_derive_key_shared" (Generate.deriveKey (sh := .call)) nm ns bm bs)
 
 /-- The signer for a validated private key over the multiplication `nm` and
 the squaring `ns`, as an internal function that `randomSignPrevalidatedS` calls. -/
 def signerS (nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  slotted 56 5 "vg_dsa_sign_prevalidated_shared" PrevalidatedSign.sign nm ns bm bs
+  slotted 56 5 "vg_dsa_sign_prevalidated_shared" (PrevalidatedSign.sign (sh := .call)) nm ns bm bs
 
 /-- The checks of the parameters, as `signerS`, called by `generateKeyS`. -/
 def checkS (nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  slotted 56 0 "vg_dsa_check_parameters_shared" Generate.checkParameters nm ns bm bs
+  slotted 56 0 "vg_dsa_check_parameters_shared" (Generate.checkParameters (sh := .call)) nm ns bm bs
 
 /-- The derivation from checked parameters, as `signerS`, called by `generateKeyS`. -/
 def deriveCheckedS (nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  slotted 56 3 "vg_dsa_derive_key_checked_shared" Generate.deriveChecked nm ns bm bs
+  slotted 56 3 "vg_dsa_derive_key_checked_shared" (Generate.deriveChecked (sh := .call)) nm ns bm bs
 
 /-- `Spec.Dsa.randomSignPrevalidatedApi`'s function as emitted, calling its
 signer (`signerS`) as `name`, its cleanup at the level `v`. -/

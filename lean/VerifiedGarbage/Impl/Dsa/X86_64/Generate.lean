@@ -87,30 +87,30 @@ def deriveFailure : Prog isa := seqs [
   .loop (.block [.store8 (at0 .rsi) .rax, .alu .add .rsi (.imm 1), .alu .sub .rcx (.imm 1)]) .ne,
   .block exit]
 
-def checkParameters (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
+def checkParameters (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
   .block checkEntry,
-  Checks.domainShape,
+  Checks.domainShape sh,
   .ite .e (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ exit)) (seqs [
-    workspaces, Checks.signingKey sq mul, .block result])]
+    sh "vg_dsa_workspaces" workspaces, Checks.signingKey sq mul sh, .block result])]
 
-def deriveKey (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
+def deriveKey (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
   .block deriveEntry,
-  Checks.domainShape,
+  Checks.domainShape sh,
   .ite .e deriveFailure (seqs [
-    workspaces, Checks.range qWorkspace Core.privateScalar,
-    Core.pow sq mul pWorkspace Core.generator Core.privateScalar (Core.element t2),
-    copyY, Checks.signingKey sq mul, writeKey, .block result])]
+    sh "vg_dsa_workspaces" workspaces, Checks.range qWorkspace Core.privateScalar (sh := sh),
+    Core.pow sq mul pWorkspace Core.generator Core.privateScalar (Core.element t2) sh,
+    copyY, Checks.signingKey sq mul sh, writeKey, .block result])]
 
 /-- Key derivation for a domain whose check (`checkParameters`) has
 succeeded: `deriveKey` with the signer's checks of g and y but the
 exponentiation `g^q mod p = 1`, which that check established. Key
 generation calls it once the domain check has passed. -/
-def deriveChecked (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
+def deriveChecked (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
   .block deriveEntry,
-  Checks.domainShape,
+  Checks.domainShape sh,
   .ite .e deriveFailure (seqs [
-    workspaces, Checks.range qWorkspace Core.privateScalar,
-    Core.pow sq mul pWorkspace Core.generator Core.privateScalar (Core.element t2),
-    copyY, seqs (Checks.publicPrefix mul), writeKey, .block result])]
+    sh "vg_dsa_workspaces" workspaces, Checks.range qWorkspace Core.privateScalar (sh := sh),
+    Core.pow sq mul pWorkspace Core.generator Core.privateScalar (Core.element t2) sh,
+    copyY, seqs (Checks.publicPrefix mul sh), writeKey, .block result])]
 
 end VG.Impl.Dsa.X86_64.Generate

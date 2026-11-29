@@ -171,26 +171,29 @@ def negBody : List Instr :=
 
 variable (mul : Nat → Nat → Nat → Prog isa)
 
+/-! `sh name c` is how code `c`, which others use too, is included: in place
+(the default), or by a call of the function `name` (`Code.call`). -/
+
 /-- `x := R - m`, `v`, `w / 4` steps, and two squarings. -/
-def fast : Prog isa := seqs [
+def fast (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
   .block [.mov .rbx (.mem (hdr (sArr aR2))), .mov .r10 (.mem (hdr (sArr aN))), .mov .r12 (.mem (hdr sW)),
     .mov .r8 (.mem (hdr (sArr aTmp))), .alu32 .xor .rbp (.reg .rbp)],
   wordLoop 0 negBody,
-  recip,
+  sh "vg_bignum_recip" recip,
   .block [.mov .rcx (.mem (hdr sW)), .shift .shr .rcx 2],
-  steps,
+  sh "vg_bignum_r2_steps" steps,
   R2Squares.run mul 1]
 
 /-- `vg_rsa_public`'s computation of `R² mod m`: `2^(b - 1)` for the bit
 length `b` of `m`, doubled `64 - j + w` times (for the top bit `j` of its top
 word), and squared six times. -/
-def old : List (Prog isa) := [
+def old (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) := [
   .block [.mov .rax (.mem (ix .r10 .r12 (-8)))],
   topBit,
   .block [.store (hdr sCnt) .rcx, .mov .rcx (.reg .r12), .alu .sub .rcx (.imm 1)],
   setWord aR2 .rcx,
   .block [.mov .rcx (.mem (hdr sCnt)), .alu .add .rcx (.mem (hdr sW))],
-  doubles aN aAcc aTmp aR2 sCnt,
+  sh "vg_bignum_doubles_r2" (doubles aN aAcc aTmp aR2 sCnt),
   R2Squares.run mul 5]
 
 /-- ZF set iff the top bit of `m`'s top word is set and `w` (`r12`) is a
@@ -200,6 +203,7 @@ def fastTest : List Instr :=
     .alu .and .rcx (.imm 3), .alu .or .rax (.reg .rcx)]
 
 /-- `R² mod m` by `fast` when it applies, by `old` otherwise. -/
-def choice : Prog isa := .seq (.block fastTest) (.ite .e (fast mul) (seqs (old mul)))
+def choice (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  .seq (.block fastTest) (.ite .e (fast mul sh) (seqs (old mul sh)))
 
 end VG.Impl.Bignum.X86_64.R2Words

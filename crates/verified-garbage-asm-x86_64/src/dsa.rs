@@ -1357,6 +1357,22 @@ jmp 21b
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_bignum_doubles_r2.rs"]
+pub(crate) mod vg_bignum_doubles_r2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_bignum_r2_steps.rs"]
+pub(crate) mod vg_bignum_r2_steps;
+
+#[rustfmt::skip]
+#[path = "internal/vg_bignum_recip.rs"]
+pub(crate) mod vg_bignum_recip;
+
+#[rustfmt::skip]
+#[path = "internal/vg_bignum_tab_select.rs"]
+pub(crate) mod vg_bignum_tab_select;
+
+#[rustfmt::skip]
 #[path = "internal/vg_dsa_check_parameters.rs"]
 pub(crate) mod vg_dsa_check_parameters;
 
@@ -1385,8 +1401,24 @@ pub(crate) mod vg_dsa_derive_key_checked_shared;
 pub(crate) mod vg_dsa_derive_key_shared;
 
 #[rustfmt::skip]
+#[path = "internal/vg_dsa_domain_shape.rs"]
+pub(crate) mod vg_dsa_domain_shape;
+
+#[rustfmt::skip]
+#[path = "internal/vg_dsa_doubling_r2.rs"]
+pub(crate) mod vg_dsa_doubling_r2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_dsa_generation_check_parameters.rs"]
 pub(crate) mod vg_dsa_generation_check_parameters;
+
+#[rustfmt::skip]
+#[path = "internal/vg_dsa_load_1_16_17.rs"]
+pub(crate) mod vg_dsa_load_1_16_17;
+
+#[rustfmt::skip]
+#[path = "internal/vg_dsa_load_5_18_19.rs"]
+pub(crate) mod vg_dsa_load_5_18_19;
 
 #[rustfmt::skip]
 #[path = "internal/vg_dsa_parameter_search_1024.rs"]
@@ -1421,6 +1453,14 @@ pub(crate) mod vg_dsa_probable_prime_adx;
 pub(crate) mod vg_dsa_probable_prime_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_dsa_range_mask.rs"]
+pub(crate) mod vg_dsa_range_mask;
+
+#[rustfmt::skip]
+#[path = "internal/vg_dsa_range_mask_above_one.rs"]
+pub(crate) mod vg_dsa_range_mask_above_one;
+
+#[rustfmt::skip]
 #[path = "internal/vg_dsa_sign_prevalidated.rs"]
 pub(crate) mod vg_dsa_sign_prevalidated;
 
@@ -1433,6 +1473,14 @@ pub(crate) mod vg_dsa_sign_prevalidated_adx;
 pub(crate) mod vg_dsa_sign_prevalidated_shared;
 
 #[rustfmt::skip]
+#[path = "internal/vg_dsa_small_7_1.rs"]
+pub(crate) mod vg_dsa_small_7_1;
+
+#[rustfmt::skip]
+#[path = "internal/vg_dsa_store_6_20_21.rs"]
+pub(crate) mod vg_dsa_store_6_20_21;
+
+#[rustfmt::skip]
 #[path = "internal/vg_dsa_validate_private_key_shared.rs"]
 pub(crate) mod vg_dsa_validate_private_key_shared;
 
@@ -1443,6 +1491,10 @@ pub(crate) mod vg_dsa_validate_public_key_shared;
 #[rustfmt::skip]
 #[path = "internal/vg_dsa_verify_prevalidated_shared.rs"]
 pub(crate) mod vg_dsa_verify_prevalidated_shared;
+
+#[rustfmt::skip]
+#[path = "internal/vg_dsa_workspaces.rs"]
+pub(crate) mod vg_dsa_workspaces;
 
 #[rustfmt::skip]
 #[path = "internal/vg_ifma_mont_mul_1024.rs"]
