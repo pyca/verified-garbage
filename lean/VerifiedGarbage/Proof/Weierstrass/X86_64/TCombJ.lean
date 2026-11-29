@@ -723,7 +723,7 @@ theorem tailJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Ad
 /-- Window `j`'s addition and selections by `stepJ`'s code, from `s₃`, where
 `E` holds Booth's entry `j` (`TEntryPostJ` from `s`), then `rbx = j + 1`
 and `ZF` for `j + 1 = J`. -/
-theorem stepJTail_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
+theorem stepJTail_ok (b : Bool) {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hM3 : AM3 C)
     (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl)
     (hb1 : 1 ≤ K.bits) {kmax : Nat} (hB : BoothOk C K.w K.J kmax) (hk : k < kmax) {s₀ : State}
@@ -731,7 +731,7 @@ theorem stepJTail_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T 
     {j : Nat} {s s₃ : State} (hj : 1 ≤ j) (hjn : j < K.J)
     (hI : TCombJInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s j)
     (E₃ : TEntryPostJ K C base size k j s s₃) (hsy : s₃.syms = s.syms) :
-    WP isa (K.tailJ (fprogB K.M (maddJ K.S K.A K.E K.D)) (TCombCfg.incCmp K.J)).inline s₃ fun s' =>
+    WP isa (K.tailJ (fprogB { K.M with inl := b } (maddJ K.S K.A K.E K.D)) (TCombCfg.incCmp K.J)).inline s₃ fun s' =>
       TCombJInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s' (j + 1) ∧
         s'.zf = some (decide (j + 1 = K.J)) := by
   have hJ := hL.comb.J
@@ -743,8 +743,8 @@ theorem stepJTail_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T 
     · simp only [rcbR, List.mem_cons, List.not_mem_nil, or_false] at hx
       rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> tcomb_mem
   refine tailJ_ok hL hC hM3 hG hV hb1 hB hk hF hj hjn hI E₃ hsy (X := fun _ => True)
-    (fun hI₃ hV₃ => WP.mono (maddJ_ok hL.comb.lay hV.unit hL.comb.add hSl hI₃ hV₃) fun s' ⟨P, I, t⟩ =>
-      ⟨P, I, t, trivial⟩)
+    (fun hI₃ hV₃ => WP.mono (maddJ_ok (hL.comb.lay.inl b) hV.unit hL.comb.add hSl (hI₃.inl b) hV₃) fun s' ⟨P, I, t⟩ =>
+      ⟨P.of_inl, I.of_inl, t, trivial⟩)
     (fun _ _ _ _ _ _ _ => trivial) fun s₉ I₉ _ => ?_
   refine WP.mono_syms (incCmpRbx_ok s₉ (j := j) (J := K.J) (by omega_using [hjn]) (by omega_using [hJ]) I₉.rbx)
     fun s₁₀ ⟨b₁₀, z₁₀, k₁₀⟩ sy₁₀ => ⟨⟨I₉.scr.of_keeps k₁₀ (by decide), b₁₀,
@@ -777,7 +777,7 @@ theorem stepJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Ad
       (by have := hle K.zero (by tcomb_mem); omega_using [hn, this]), hF.zero]
   exact WP.mono_syms (tentryJ_ok hL hC hV hpn hI.scr hI.mod hjn hI.rbx hb1 (c := true) (Or.inl ⟨rfl, hj⟩)
     hI.bits hz hI.tsym hI.tbl) fun s₂ h₂ sy₂ => WP.seq (WP.mono_syms h₂ fun s₃ E₃ sy₃ =>
-      stepJTail_ok hL hC hM3 hG hV hb1 hB hk hF hj hjn hI E₃ (by rw [sy₃, sy₂]))
+      stepJTail_ok K.M.inl hL hC hM3 hG hV hb1 hB hk hF hj hjn hI E₃ (by rw [sy₃, sy₂]))
 
 /-- Window `0`: the table of bits cleared past the scalar, and `A` its entry. -/
 theorem firstJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
@@ -925,7 +925,7 @@ theorem outJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Add
     (hs : Scr s base size) (hM : ModOkW K.M size C.p s.mem base)
     (hF : TCombFixed K C base size s k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (I₂ : TCombJInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s s₂ K.J) :
-    WP isa (Code.seq (.block K.outFix) (fprogB K.M K.outOps).inline) s₂ fun s' => KeepRegs (powClob K.M.n) s s' ∧ Unch base (tcombW K) s.mem s'.mem ∧
+    WP isa (Code.seq (.block K.outFix) (fprogB K.cold K.outOps).inline) s₂ fun s' => KeepRegs (powClob K.M.n) s s' ∧ Unch base (tcombW K) s.mem s'.mem ∧
       ModOkW K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
       Rep C (tmv C K.M.n base s' K.A.x) (tmv C K.M.n base s' K.A.y) (tmv C K.M.n base s' K.A.z)
@@ -993,8 +993,10 @@ theorem outJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Add
       rcases hx with rfl | rfl | rfl <;> tcomb_mem
   obtain hR : readsOk K.outOps [K.A.x, K.A.y, K.A.z] = true := by
     simp [readsOk, TCombCfg.outOps, FOp.ins, FOp.out]
-  refine (WP.mono (fprogB_ok hL.comb.lay hV.unit K.outOps I₃ hS hR)
-    fun s₄ ⟨P₄, I₄⟩ => ?_)
+  refine (WP.mono (fprogB_ok (hL.comb.lay.inl false) hV.unit K.outOps (I₃.inl false) hS hR)
+    fun s₄ ⟨P₄', I₄'⟩ => ?_)
+  obtain P₄ := ProgKeep.of_inl P₄'
+  obtain I₄ := Inv.of_inl I₄'
   obtain hval : ∀ x ∈ [K.A.x, K.A.y, K.A.z], toM C.p (2 ^ (64 * K.M.n)) (wordsVal s₄.mem base x K.M.n) =
       runOps K.outOps (tmv C K.M.n base s₃) x ∧ wordsVal s₄.mem base x K.M.n < C.p := fun x hx => by
     obtain hm : x ∈ validAfter K.outOps [K.A.x, K.A.y, K.A.z] := (mem_validAfter _ _).mpr (Or.inl hx)
