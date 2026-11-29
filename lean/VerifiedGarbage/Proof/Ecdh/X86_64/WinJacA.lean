@@ -86,8 +86,8 @@ theorem invSpecJA (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) {base : Addr} :
   · simp only [invW, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl | rfl
     · exact Or.inl rfl
-    · refine Or.inr (Or.inr ⟨Or.inl (show c.sl MP + 8 * c.n ≤ bitsAt c.n 2 by
-        have := sl_below_bits c (i := MP) (by decide) 2 0; omega_arith), fun x hx => ?_⟩)
+    · refine Or.inr (Or.inr (Or.inl ⟨Or.inl (show c.sl MP + 8 * c.n ≤ bitsAt c.n 2 by
+        have := sl_below_bits c (i := MP) (by decide) 2 0; omega_arith), fun x hx => ?_⟩))
       rw [jwSlots_eq] at hx
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
       obtain key : ∀ i ∈ roJ ++ otherJ ++ gridJ, i < 45 ∨ WT ≤ i := by decide
@@ -138,21 +138,22 @@ bits of `n - 2`, the temporary area, `ACC`, and the function's working area
 below the window's table of bits. -/
 def invJACallW (c : Cfg) : List (Nat × Nat) :=
   [((jwQ c).E.x, 8 * c.n), (bitsAt c.n 2, invTbl c.n), (c.sl TMP, 8 * c.n), (c.sl ACC, 8 * c.n),
-    (bitsAt c.n 3, c.sl WB - bitsAt c.n 3)]
+    (bitsAt c.n 3, c.sl WB - bitsAt c.n 3), (c.sl DX, 8 * c.n), (c.sl DY, 8 * c.n)]
 
 /-- The places, for six words. -/
 private theorem callLay (h6 : c.n = 6) :
     c.sl WB = 3568 ∧ bitsAt c.n 2 = 3008 ∧ bitsAt c.n 3 = 3400 ∧
     Impl.Ecdh.X86_64.Cfg.invJAWords c = 35 ∧ Impl.Ecdh.X86_64.Cfg.invJAPt c = 3288 ∧
     c.sl PT = 1504 ∧ c.sl ACC = 1456 ∧ c.sl RZ = 832 ∧ (jwQ c).E.x = 7936 ∧ c.sl TMP = 4048 ∧
-    c.sl MP = 64 ∧ invTbl c.n = 448 ∧ (∀ i, i ≠ TMP → i ≠ 55 → i ≠ 83 → c.sl i = 64 + 48 * i) := by
+    c.sl DX = 880 ∧ c.sl DY = 928 ∧ c.sl MP = 64 ∧ invTbl c.n = 448 ∧ (∀ i, i ≠ TMP → i ≠ 55 → i ≠ 83 → c.sl i = 64 + 48 * i) := by
   obtain hE : (jwQ c).E.x = c.sl (WT + 80) := invJA_acc c
   obtain hs : ∀ i, i ≠ TMP → i ≠ 55 → i ≠ 83 → c.sl i = 64 + 48 * i := fun i h1 h2 h3 => by
     rw [sl_eq c i ⟨h1, h2, h3⟩, h6]
   refine ⟨hs _ (by decide) (by decide) (by decide), by rw [bitsAt_eq, h6], by rw [bitsAt_eq, h6], ?_, ?_,
     hs _ (by decide) (by decide) (by decide), hs _ (by decide) (by decide) (by decide),
     hs _ (by decide) (by decide) (by decide), by rw [hE, hs _ (by decide) (by decide) (by decide)]; rfl,
-    by rw [sl_tmp6 c h6, h6], hs _ (by decide) (by decide) (by decide), by simp only [invTbl, h6], hs⟩
+    by rw [sl_tmp6 c h6, h6], hs _ (by decide) (by decide) (by decide),
+    hs _ (by decide) (by decide) (by decide), hs _ (by decide) (by decide) (by decide), by simp only [invTbl, h6], hs⟩
   · unfold Impl.Ecdh.X86_64.Cfg.invJAWords
     rw [hs _ (by decide) (by decide) (by decide), bitsAt_eq, h6]; rfl
   · unfold Impl.Ecdh.X86_64.Cfg.invJAPt Impl.Ecdh.X86_64.Cfg.invJAWords
@@ -162,7 +163,7 @@ private theorem callLay (h6 : c.n = 6) :
 `invJACallW`. -/
 theorem invSpecJACall (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) {base : Addr} :
     InvSpecJ (jwQ c) c.C base size (Impl.Ecdh.X86_64.Cfg.invJACall c) (invJACallW c) := by
-  obtain ⟨eWB, eB2, eB3, eW, ePt, ePT, eACC, eRZ, eEx, eTMP, eMP, eT, hs⟩ := callLay h6
+  obtain ⟨eWB, eB2, eB3, eW, ePt, ePT, eACC, eRZ, eEx, eTMP, eDX, eDY, eMP, eT, hs⟩ := callLay h6
   obtain hJle := jwinJ_le hc
   have hb : (jwQ c).bits = c.sl WB := rfl
   have hJ : (jwQ c).J = Impl.Ecdh.X86_64.Cfg.jwinJ c := rfl
@@ -212,11 +213,12 @@ theorem invSpecJACall (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) {b
       fun t₃ ⟨K₃, U₃, lt₃, v₃⟩ => ?_)
     obtain ht₃ := ht₂.of_keepRegs K₃ (rdi_not_invClob _)
     obtain p₃ : ∀ x, (ofs base x < 1456 ∨ 1552 ≤ ofs base x) → (ofs base x < 3400 ∨ 3848 ≤ ofs base x) →
-        (ofs base x < 4048 ∨ 4096 ≤ ofs base x) → t₃.mem x = t₂.mem x := fun x h1 h2 h3 =>
+        (ofs base x < 4048 ∨ 4096 ≤ ofs base x) →
+        (ofs base x < 880 ∨ 976 ≤ ofs base x) → t₃.mem x = t₂.mem x := fun x h1 h2 h3 h5 =>
       U₃ x fun w hw => by
         simp only [pwW, slW, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
           List.mem_cons, List.not_mem_nil, or_false] at hw
-        rcases hw with rfl | rfl | rfl | rfl <;> dsimp only <;> omega_arith
+        rcases hw with rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_arith
     rw [WP.block_append_iff, WP.block_append_iff]
     refine WP.mono (copy_ok c.n ht₃ (o := (jwQ c).E.x) (a := c.sl ACC) (by omega_arith) (by omega_arith) (by omega_arith))
       fun t₄ ⟨e₄, k₄, O₄⟩ => ?_
@@ -231,16 +233,16 @@ theorem invSpecJACall (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) {b
     -- What the call and the copies after it keep.
     obtain far : ∀ x, (ofs base x < 1456 ∨ 1552 ≤ ofs base x) → (ofs base x < 3400 ∨ 3848 ≤ ofs base x) →
         (ofs base x < 4048 ∨ 4096 ≤ ofs base x) → (ofs base x < 7936 ∨ 7984 ≤ ofs base x) →
-        t₄.mem x = t₂.mem x := fun x h1 h2 h3 h4 => by
-      rw [O₄ x (by omega_arith), p₃ x h1 h2 h3]
-    obtain U₄ : Unch base [(1456, 96), (3400, 448), (4048, 48), (7936, 48)] t₂.mem t₄.mem := fun x hx => by
+        (ofs base x < 880 ∨ 976 ≤ ofs base x) → t₄.mem x = t₂.mem x := fun x h1 h2 h3 h4 h5 => by
+      rw [O₄ x (by omega_arith), p₃ x h1 h2 h3 h5]
+    obtain U₄ : Unch base [(1456, 96), (3400, 448), (4048, 48), (7936, 48), (880, 96)] t₂.mem t₄.mem := fun x hx => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hx
-      exact far x (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
+      exact far x (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
     obtain W4 : ∀ {d k : Nat}, 3008 ≤ d → d + 8 * k ≤ 3400 →
         wordsVal t₄.mem base d k = wordsVal t₂.mem base d k := fun h1 h2 =>
       U₄.wordsVal (fun w hw => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-        rcases hw with rfl | rfl | rfl | rfl <;> dsimp only <;> omega_arith) (by omega_arith)
+        rcases hw with rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_arith) (by omega_arith)
     obtain B : wordsVal t₅.mem base (bitsAt c.n 2) 35 = wordsVal t.mem base (c.sl WB) 35 := by
       rw [O₅.wordsVal (by omega_arith) (by omega_arith), W4 (by omega_arith) (by omega_arith), O₂.wordsVal (by omega_arith) (by omega_arith),
         ← eW, e₁]
@@ -251,7 +253,7 @@ theorem invSpecJACall (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) {b
     refine ⟨((((k₁.mono hrax).trans (k₂.mono hrax)).trans K₃).trans ((k₄.mono hrax).trans
       ((k₅.mono hrax).trans (k₆.mono hrax)))), fun x hx => ?_, by rw [hMn, X]; exact lt₃, ?_⟩
     · simp only [invJACallW, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hx
-      rw [eEx, eB2, eT, eTMP, eACC, eB3, eWB, hn6] at hx
+      rw [eEx, eB2, eT, eTMP, eACC, eB3, eWB, eDX, eDY, hn6] at hx
       by_cases hb' : 3568 ≤ ofs base x ∧ ofs base x < 3848
       · -- The window's bits, put back.
         refine byte_of_wordsVal (base := base) (d := c.sl WB) (k := 35) (x := x) ?_ (by omega_arith) (by omega_arith)
@@ -261,27 +263,30 @@ theorem invSpecJACall (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) {b
           rw [O₆ x (by omega_arith)]
           refine byte_of_wordsVal (base := base) (d := c.sl PT) (k := c.n) (x := x) ?_ (by omega_arith) (by omega_arith)
           rw [e₅, P]
-        · rw [O₆ x (by omega_arith), O₅ x (by omega_arith), far x (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith),
+        · rw [O₆ x (by omega_arith), O₅ x (by omega_arith), far x (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
+            (by omega_arith),
             O₂ x (by omega_arith), O₁ x (by omega_arith)]
     · show toM _ _ _ = toM _ _ _ ^ _
       rw [hMn, X, v₃, z₂]; rfl
   · simp only [invJACallW, List.mem_cons, List.not_mem_nil, or_false] at hw
     rw [hMn, hMmo, hMtmp]
-    rcases hw with rfl | rfl | rfl | rfl | rfl
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact Or.inl rfl
-    · refine Or.inr (Or.inr ⟨Or.inl (by dsimp only; omega_arith), fun x hx => ?_⟩)
+    · refine Or.inr (Or.inr (Or.inl ⟨Or.inl (by dsimp only; omega_arith), fun x hx => ?_⟩))
       obtain ⟨i, rfl, hi⟩ := key x hx
       dsimp only; unfold WT ACC PT at hi; omega_arith
     · exact Or.inr (Or.inl rfl)
-    · refine Or.inr (Or.inr ⟨Or.inl (by dsimp only; omega_arith), fun x hx => ?_⟩)
+    · refine Or.inr (Or.inr (Or.inl ⟨Or.inl (by dsimp only; omega_arith), fun x hx => ?_⟩))
       obtain ⟨i, rfl, hi⟩ := key x hx
       dsimp only; unfold WT ACC PT at hi; omega_arith
-    · refine Or.inr (Or.inr ⟨Or.inl (by dsimp only; omega_arith), fun x hx => ?_⟩)
+    · refine Or.inr (Or.inr (Or.inl ⟨Or.inl (by dsimp only; omega_arith), fun x hx => ?_⟩))
       obtain ⟨i, rfl, hi⟩ := key x hx
       dsimp only; unfold WT ACC PT at hi; omega_arith
+    · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr rfl)))
   · simp only [invJACallW, List.mem_cons, List.not_mem_nil, or_false] at hw
     rw [hb, hJ]
-    rcases hw with rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_arith
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_arith
 
 /-- What the inversion of `mulQJA`'s table writes, a call or written out. -/
 def invJAW (c : Cfg) : List (Nat × Nat) :=
@@ -305,7 +310,7 @@ theorem invJAP_w (h46 : c.n = 4 ∨ c.n = 6) :
   · unfold invJAW at hw
     split at hw
     · simp only [invJACallW, List.mem_cons, List.not_mem_nil, or_false] at hw
-      rcases hw with rfl | rfl | rfl | rfl | rfl
+      rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · refine ⟨_, List.mem_append_left _ (List.mem_append_right _ (List.mem_map.mpr ⟨WT + 80, by decide, ?_⟩)),
           Nat.le_refl _, Nat.le_refl _⟩
         show (c.sl (WT + 80), 8 * c.n) = ((jwQ c).E.x, 8 * c.n)
@@ -321,6 +326,10 @@ theorem invJAP_w (h46 : c.n = 4 ∨ c.n = 6) :
         dsimp only
         rw [bitsAt_eq]; simp (disch := sl_ne) only [sl_eq]; unfold WB
         rcases h46 with h | h <;> rw [h] <;> omega_arith
+      · exact ⟨_, List.mem_append_right _ (List.mem_append_left _ (List.mem_map.mpr ⟨DX, by decide, rfl⟩)),
+          Nat.le_refl _, Nat.le_refl _⟩
+      · exact ⟨_, List.mem_append_right _ (List.mem_append_left _ (List.mem_map.mpr ⟨DY, by decide, rfl⟩)),
+          Nat.le_refl _, Nat.le_refl _⟩
     · exact ⟨w, List.mem_append_left _ (invJA_w w (List.mem_append_right _ hw)), Nat.le_refl _, Nat.le_refl _⟩
 
 /-! ## `[d]P` and `Z^(p-2)` -/
@@ -422,7 +431,7 @@ theorem mulQJA_ok (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (hO 
     L₄ _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))
   refine WP.seq (WP.mono (pPow_ok hc hs₄ M₄ rz₄ F₄.onep (fun h9 => absurd (by omega_arith) h9))
     fun s₅ ⟨K₅, U₅, lt₅, v₅⟩ => h s₅ ?_)
-  obtain r₅ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP] → sv c base s₅ i = sv c base s₄ i := fun hi h₁ =>
+  obtain r₅ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c base s₅ i = sv c base s₄ i := fun hi h₁ =>
     sv_unch U₅ h7 hn hi (apart_pwW hi h₁)
   obtain c₂ : ∀ r ∈ [Reg.rax, .r8], r ∈ invClob c.n := by
     intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

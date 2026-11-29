@@ -183,9 +183,9 @@ structure Cfg where
   else they run them inline. -/
   inverse : Option Impl.Weierstrass.Inverse.Curve := none
   /-- With `inverse`, for four, six or nine words: whether the inversions are calls of
-  the functions that every such curve of as many words shares, `vg_inv4_mod_p` and
-  `vg_inv4_mod_n` (`invSharedName`; `InvCfg.seed`), which read their modulus's constants
-  where the call stores them (`invConsts`), rather than of the curve's own. -/
+  the one function that every such curve of as many words shares, `vg_inv4`
+  (`invSharedName`; `InvCfg.seed`), which reads its modulus, input and constants
+  where the call stores them (`invArgs`, `invConsts`), rather than of the curve's own. -/
   invShared : Bool := false
   /-- The curve whose function `vg_<curve>_check_point`
   (`Proof/Weierstrass/CheckPointContract.lean`) checks the public point and selects
@@ -344,11 +344,16 @@ def powN : PowCfg := ⟨c.MN', c.sl ACC, c.sl PT, c.sl KM, c.sl ONEN, bitsAt c.n
 def invP : InvCfg := .ofMod c.MPI (c.sl ACC) (c.sl RZ) (bitsAt c.n 3) c.C.p
 def invN : InvCfg := .ofMod c.MN' (c.sl ACC) (c.sl KM) (bitsAt c.n 3) c.C.n
 
-/-- The inversions that curves of as many words share (`invShared`): their constants, the
-seed and `-m⁻¹ mod 2⁶⁴`, in `PT`'s and `TMP`'s slots, which they do not
+/-- The inversion that curves of as many words share (`invShared`), for `p` and
+for `n`: the modulus in `DX`'s slot, the input in `DY`'s, and its constants,
+the seed and `-m⁻¹ mod 2⁶⁴`, in `PT`'s and `TMP`'s slots, which it does not
 otherwise use. -/
-def invPS : InvCfg := .ofModS c.MP' (c.sl ACC) (c.sl RZ) (bitsAt c.n 3) c.C.p (c.sl PT) (c.sl TMP)
-def invNS : InvCfg := .ofModS c.MN' (c.sl ACC) (c.sl KM) (bitsAt c.n 3) c.C.n (c.sl PT) (c.sl TMP)
+def invCfgS (M : Mod) (m : Nat) : InvCfg :=
+  .ofModS { M with mo := c.sl DX } (c.sl ACC) (c.sl DY) (bitsAt c.n 3) m (c.sl PT) (c.sl TMP)
+
+/-- A shared inversion's modulus and input, from `M`'s and slot `base`. -/
+def invArgs (M : Mod) (base : Nat) : List Instr :=
+  copy c.n (c.sl DX) M.mo ++ copy c.n (c.sl DY) (c.sl base)
 
 /-- The stores of a shared inversion's constants: `-m⁻¹ mod 2⁶⁴` of `M` in
 `TMP`'s slot and the `n` words of `seed` in `PT`'s, through `rax`. -/
@@ -438,25 +443,27 @@ words, whose inversion multiplies without BMI2 and ADX (`MPI`), so that both
 configurations call the one function. -/
 def pSuffix : String := if c.n = 9 then "" else c.fnSuffix
 
-/-- The name of the inversion modulo `p` or `n` that curves of as many words share
-(`invShared`). -/
-def invSharedName (m : String) : String :=
-  (if c.n = 4 then "vg_inv4_mod_" else if c.n = 6 then "vg_inv6_mod_" else "vg_inv9_mod_") ++ m
+/-- The name of the inversion that curves of as many words share (`invShared`). -/
+def invSharedName : String :=
+  if c.n = 4 then "vg_inv4" else if c.n = 6 then "vg_inv6" else "vg_inv9"
+
+/-- `[ACC] = [base]^(m-2)` modulo `M`'s modulus `m`, by a call of the shared inversion. -/
+def invCallS (M : Mod) (m base : Nat) : Prog isa :=
+  .seq (.block (c.invArgs M base ++ c.invConsts M ((c.invCfgS M m).seedOf m)))
+    (.call c.invSharedName (invFnX (InvCfg.inv (c.invCfgS M m))))
 
 /-- `Z^(p-2)` and `k^(n-2)` into `ACC`: calls of `vg_<curve>_inv_mod_p` and
 `_n` (`invFn`), else inline (`pPowI`, `nPowI`). -/
 def pPow : Prog isa :=
   match c.inverse with
   | some C =>
-    if c.invShared then
-      .seq (.block (c.invConsts c.MP' (c.invPS.seedOf c.C.p))) (.call (c.invSharedName "p") (invFnX (InvCfg.inv c.invPS)))
+    if c.invShared then c.invCallS c.MP' c.C.p RZ
     else .call (s!"vg_{C.curve}_inv_mod_p" ++ c.pSuffix) (c.invFn c.pPowI)
   | none => c.pPowI
 def nPow : Prog isa :=
   match c.inverse with
   | some C =>
-    if c.invShared then
-      .seq (.block (c.invConsts c.MN' (c.invNS.seedOf c.C.n))) (.call (c.invSharedName "n") (invFnX (InvCfg.inv c.invNS)))
+    if c.invShared then c.invCallS c.MN' c.C.n KM
     else .call (s!"vg_{C.curve}_inv_mod_n" ++ c.nSuffix) (c.invFn c.nPowI)
   | none => c.nPowI
 
