@@ -784,7 +784,9 @@ pub unsafe fn vg_aes_gcm_store_powers_auto(_dit: verified_garbage_cpu::Dit<'_>, 
 
 #[inline]
 pub unsafe fn bench_cached_gather_auto(_dit: verified_garbage_cpu::Dit<'_>, ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const [usize; 2], src_count: usize, dst: *mut u8, len: usize, tag: *mut [u8; 16], pw: *const [u64; 16]) {
-    let f = unsafe {core::mem::transmute::<*mut (), BenchImpl>(BENCH_SELECTED.load(core::sync::atomic::Ordering::Relaxed))};
+    let mut p = BENCH_SELECTED.load(core::sync::atomic::Ordering::Relaxed);
+    if p == crate::gcm::bench_old_gather as *mut () { bench_select_gather(true); p = BENCH_SELECTED.load(core::sync::atomic::Ordering::Relaxed); }
+    let f = unsafe {core::mem::transmute::<*mut (), BenchImpl>(p)};
     unsafe {f(ctx, rounds, nonce, nonce_len, aad, aad_len, src, src_count, dst, len, tag, pw)}
 }
 type BenchImpl = unsafe extern "C" fn(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const [usize; 2], src_count: usize, dst: *mut u8, len: usize, tag: *mut [u8; 16], pw: *const [u64; 16]);
