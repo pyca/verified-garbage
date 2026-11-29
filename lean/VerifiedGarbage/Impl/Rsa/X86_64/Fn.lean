@@ -50,6 +50,6 @@ def crtValues : Prog isa := scrubAll .sse 32 16 Keys.CrtValues.codeCall
 def recoverPrimesDet : Prog isa := scrubAll .sse 32 8 Keys.RecoverDet.codeCall
 
 /-- `Spec.Rsa.checkKeyApi`'s function as emitted. -/
-def checkKey : Prog isa := scrubAll .sse 32 0 CheckKey.code
+def checkKey : Prog isa := scrubAll .sse 32 8 CheckKey.codeCall
 
 end VG.Impl.Rsa.X86_64.Fn
