@@ -373,9 +373,6 @@ structure TO (B tabBase : BitVec 32) (Z W : Nat) (m : Mem) (u₀ : State) (k : N
   lr : u.gpr .lr = BitVec.ofNat 32 (nT W - k)
   r11 : u.gpr .r11 = BitVec.ofNat 32 (b2n (tr (2 * k) (val32 m (State.addr B) (arr W aC) (W - 2))))
 
-theorem w32_ofNat {m : Mem} {a : Addr} {x : Nat} (h : (m.readW a 32).toNat = x) : m.readW a 32 = BitVec.ofNat 32 x :=
-  BitVec.eq_of_toNat_eq (by rw [h, BitVec.toNat_ofNat, ← h, Nat.mod_eq_of_lt (m.readW a 32).isLt])
-
 /-- Word `k` of the table: its two primes. -/
 theorem trialStep_ok {B tabBase : BitVec 32} {Z W : Nat} {m : Mem} {u₀ u : State} {k : Nat}
     (h : TO B tabBase Z W m u₀ k u) (hk : k < nT W) (hW : 10 ≤ W) (hWe : W % 2 = 0) (hZ : arr W nArr ≤ Z)

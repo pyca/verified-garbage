@@ -448,26 +448,6 @@ theorem Stg.divW_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
     · exact hr
     · exact h.live_lt j hj'
 
-/-- A number of `k + 1` words below `2^(32 (k + 1))` from its top word and the rest. -/
-theorem val32_top_word {mem : Mem} {base : Addr} {d k n : Nat} (hkn : k + 1 ≤ n)
-    (hl : val32 mem base d n < 2 ^ (32 * (k + 1))) :
-    val32 mem base d n = val32 mem base d k + 2 ^ (32 * k) * w32 mem base (d + 4 * k) := by
-  obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le hkn
-  rw [Nat.add_assoc, val32_append, Nat.add_comm 1 e, val32] at hl ⊢
-  obtain hL := val32_lt mem base d k
-  obtain hw := (mem.readW (off base (d + 4 * k)) 32).isLt
-  obtain hP : (2 : Nat) ^ (32 * (k + 1)) = 2 ^ (32 * k) * 2 ^ 32 := by rw [Nat.mul_succ, Nat.pow_add]
-  rw [hP] at hl
-  generalize val32 mem base (d + 4 * k + 4) e = R at hl ⊢
-  generalize val32 mem base d k = L at hl hL ⊢
-  generalize w32 mem base (d + 4 * k) = W at hl hw ⊢
-  generalize (2 : Nat) ^ (32 * k) = P at hl hL ⊢
-  rcases Nat.eq_zero_or_pos R with r0 | r0
-  · subst r0; simp only [Nat.mul_zero, Nat.add_zero]
-  · have := Nat.mul_le_mul_left (P * 2 ^ 32) r0
-    rw [Nat.mul_one, Nat.mul_add, ← Nat.mul_assoc] at *
-    omega_using [hl, this]
-
 end VG.Proof.Rsa.Arm.KeyCheck
 
 namespace VG.Proof.Rsa.Arm.KeyDiv

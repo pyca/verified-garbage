@@ -618,15 +618,6 @@ theorem checked {c : Prog isa} (H : NoSp c) : c.allInstrs (fun i => !Taint.clobb
 theorem nosp_seq {a b : Prog isa} (A : NoSp a) (B : NoSp b) : NoSp (.seq a b) := fun i hi =>
   (List.mem_append.mp hi).elim (A i) (B i)
 
-theorem nosp_seqs {l : List (Prog isa)} (h : ∀ p ∈ l, NoSp p) : NoSp (seqs l) := by
-  induction l with
-  | nil => exact NoSp.of_all rfl
-  | cons p ps ih =>
-    cases ps with
-    | nil => exact h p List.mem_cons_self
-    | cons q qs =>
-      exact nosp_seq (h p List.mem_cons_self) (ih fun r hr => h r (List.mem_cons_of_mem _ hr))
-
 theorem storeW_mem {dst : Reg} {o : Nat} {xs : List Byte} {n : Nat} {i : Instr}
     (h : i ∈ Impl.Pbkdf2.Md.X86.storeW dst o xs n) : Taint.clobbers i .esp = false := by
   obtain ⟨k, _, hk⟩ := List.mem_flatMap.mp h

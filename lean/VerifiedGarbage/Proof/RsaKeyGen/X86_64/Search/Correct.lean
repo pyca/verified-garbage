@@ -223,13 +223,6 @@ private theorem controller_all (p : Instr → Bool) (c : Prog isa)
   simp only [VG.Impl.Bignum.X86_64.seqs, Code.all, List.all_nil, hc, Bool.and_true] at hp ⊢
   exact hp
 
-private theorem controller_instrs (p : Instr → Bool) (c : Prog isa)
-    (hp : (code (.block [])).allInstrs p = true) (hc : c.allInstrs p = true) :
-    (code c).allInstrs p = true := by
-  unfold Impl.RsaKeyGen.X86_64.Search.code iteration candidateRun at hp ⊢
-  simp only [VG.Impl.Bignum.X86_64.seqs, Code.allInstrs, hc, Bool.and_true] at hp ⊢
-  exact hp
-
 private theorem controller_ctlC (c : Prog isa) (hp : ctlC (code (.block [])) = true) (hc : ctlC c = true) :
     ctlC (code c) = true := by
   unfold Impl.RsaKeyGen.X86_64.Search.code iteration candidateRun at hp ⊢

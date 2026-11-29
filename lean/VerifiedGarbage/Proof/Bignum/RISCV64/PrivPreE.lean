@@ -39,9 +39,6 @@ theorem pres_saved : ∀ r ∈ preserved, ∃ i < 13, r = Crt.saved i := by deci
 
 theorem a0_not_saved : ∀ i < 13, Reg.a0 ≠ Crt.saved i := by decide
 
-theorem toWords_r2 (w P : Nat) :
-    Spec.Rsa.toWords (2 ^ (128 * w) % P) w = (List.range w).map (r2Word true w P) := rfl
-
 theorem r2Word_false (w P n : Nat) : (List.range n).map (r2Word false w P) = List.replicate n 0 := by
   rw [show r2Word false w P = fun _ => 0 from rfl, List.map_const', List.length_range]
 

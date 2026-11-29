@@ -58,39 +58,6 @@ abbrev st2Regs : List Reg :=
 
 /-! ## Helpers -/
 
-/-- `sub3`, and only the first `w` words of `o` change. -/
-theorem sub3o_ok {s : State} {B : Addr} {Z w N o a b : Nat} (h : Ws s B Z w N)
-    (ho : o < N) (ha : a < N) (hb : b < N) (hN : N ≤ 2048)
-    (aA : Ahead (arr w o) (arr w a) w) (aB : Ahead (arr w o) (arr w b) w) :
-    WP isa (sub3 o a b) s fun t => Ws t B Z w N ∧ Frame B w [o] [] s.mem t.mem ∧
-      Outside B (arr w o) (8 * w) s.mem t.mem ∧
-      num t.mem B w o + num s.mem B w b = num s.mem B w a + 2 ^ (64 * w) * (t.gpr .t4).toNat ∧
-      (t.gpr .t4).toNat ≤ 1 ∧ Keep opRegs s t := by
-  obtain fo := h.arr_fit ho
-  obtain fa := h.arr_fit ha
-  obtain fb := h.arr_fit hb
-  have hS : S w = 8 * (w + 2) := rfl
-  have := h.wle
-  have := h.wpos
-  rw [VG.Impl.Rsa.RISCV64.Keys.sub3, subN, WP.seq_iff]
-  refine ptrs_ok h (by omega_arith) (by omega_arith) (by omega_arith) fun t p0 p1 p2 kt mt => ?_
-  obtain hb' : WP isa (.block [.addi .t3 .s9 ((0 : Nat) : Int), .li .t4 0]) t fun u =>
-      (u.gpr .t0 = off B (arr w o) ∧ u.gpr .t1 = off B (arr w a) ∧ u.gpr .t2 = off B (arr w b) ∧
-        u.gpr .t3 = BitVec.ofNat 64 w ∧ u.gpr .t4 = 0 ∧ u.mem = t.mem) ∧ Keep [.t3, .t4] t u := by
-    refine WP.keep _ ?_ (by rfl) (by rfl)
-    brun [exec_addi_nat (show (0 : Nat) < 2048 by omega_arith), fin64_exec_li_zero, p0, p1, p2,
-      (h.of_keep kt).s9, add_ofNat_zero']
-  refine WP.mono hb' fun u ⟨⟨u0, u1, u2, u3, u4, um⟩, ku⟩ => ?_
-  obtain k₁ : Keep opRegs s u := (kt.trans ku).mono (by decide)
-  obtain hu : Ws u B Z w N := h.of_keep k₁
-  refine WP.mono (subLoop_ok hu.scr u0 u1 u2 u3 (by rw [u4]; decide) (by omega_arith) (by omega_arith)
-    (arr_al _ _) (arr_al _ _) (arr_al _ _) (by omega_arith) (by omega_arith) (by omega_arith) aA aB) ?_
-  intro t' ⟨b4, veq, out, kt'⟩
-  rw [u4, um, mt] at veq
-  rw [um, mt] at out
-  exact ⟨hu.of_keep kt', Frame.of_arr (d := 0) (by simpa only [Nat.add_zero] using out)
-    (by omega_arith) (by simp), out, by simpa using veq, b4, Keep.trans' k₁ kt'⟩
-
 /-- A subtraction modulo `2^b` as the code leaves it, and its borrow. -/
 theorem wsub_of_sub {b x a c β : Nat} (hv : x + c = a + 2 ^ b * β) (hx : x < 2 ^ b)
     (hc : c < 2 ^ b) (hβ : β ≤ 1) : x = wsub b a c ∧ (β = 1 ↔ a < c) := by

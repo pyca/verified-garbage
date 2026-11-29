@@ -63,8 +63,6 @@ theorem pZ_ok {L : Nat} (hl : L = 128 ∨ L = 256 ∨ L = 384) :
 
 theorem slot_eq (w j : Nat) : slot w j = 256 + j * (8 * (w + 2)) := rfl
 
-theorem lui_pB : sext32 (BitVec.ofNat 20 (pB / 4096) ++ (0 : BitVec 12)) = BitVec.ofNat 64 pB := by decide
-
 /-- The registers `powA` writes. -/
 def powARegs : List Reg :=
   [.a7, .t0, .s5, .s7, .s8] ++ loadRegs ++ [.s0, .s1, .s2, .s3, .t1] ++ rrAnyRegs

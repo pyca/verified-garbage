@@ -96,11 +96,6 @@ theorem countN {s : State} (hb : Bx L s B Z len N) : CountSpec (nBytes .ecx 1) .
     (by decide) (by have := kw_eq len; omega_using [this])
   rwa [show kw len / 2 + 1 = nw len + 1 by have := kw_eq len; omega_using [this]] at this
 
-/-- `nBytes .ecx 1` counts `n + 1` words, for rows of any `n` words. -/
-theorem countN_of {s : State} (hb : Bx L s B Z len N n) (hn : 4 * n + 16 < 2 ^ 32) :
-    CountSpec (nBytes .ecx 1) .ecx B Z (kw len) (n + 1) n :=
-  nBytesN_spec hb.halfZ hn (by decide)
-
 /-- `wBytes .ecx` counts `w` words. -/
 theorem countW {s : State} (hb : Bx L s B Z len N) : CountSpec (wBytes .ecx) .ecx B Z (kw len) (kw len) :=
   wBytes_spec hb.halfZ (by have := kw_bound hb.ws.lenLe; omega_using [this]) (by have := kw_eq len; omega_using [this])
@@ -366,39 +361,6 @@ theorem relInverse (hG : Stable [.eax, .ebx, .ecx, .edx, .ebp] G)
   exact ⟨hb.keepLow (K₁₀'.trans (V₁₁.keeps _)) (by decide) (by decide) O₁₁ (by decide), K₁₀'.trans (V₁₁.keeps _),
     O₁₁.unch, trivial⟩
 
-/-- The batch count, `3 (n + 1)`. -/
-theorem relBatches (hG : Stable [.eax, .ecx] G) (hn4 : 4 * n + 16 < 2 ^ 32) {hc : VG.Taint.Hint VG.X86.Taint.T}
-    (h : (VG.Taint.check sseTaint (τS L) (.block batches) hc).isSome = true) :
-    RelCT isa (Both L B Z len N n args sp C fun g => G g ∧ True) (.block batches)
-      (Both L B Z len N n args sp (· = 3 * (n + 1)) fun g => G g ∧ True) :=
-  leafU (fun s ps => by
-    have hb := ps.1
-    have hn := hb.nowrap
-    have hZ := hb.halfZ
-    have hf16 := hb.fits16
-    unfold batches
-    refine nBytes_ok hb.ws.ws.workspace hb.slots hZ hn4 (e := 1) (by decide) fun u₁₂ K₁₂ m₁₂ c₁₂ => ?_
-    refine VG.Proof.Bignum.X86.PublicRt.wp_shr (by decide) fun u₁₃ V₁₃ => ?_
-    refine wp_movS rfl fun u₁₄ V₁₄ _ => wp_addS rfl fun u₁₅ V₁₅ _ => wp_addS rfl fun u₁₆ V₁₆ _ => ?_
-    have K₁₆ : Keeps [.eax, .ecx] s u₁₆ :=
-      ((((K₁₂.mono (by decide)).trans (V₁₃.keeps.mono (by decide))).trans (V₁₄.keeps.mono (by decide))).trans
-        (V₁₅.keeps.mono (by decide))).trans (V₁₆.keeps.mono (by decide))
-    have hs₁₆ := hb.ws.ws.workspace.of_keeps K₁₆ (by decide)
-    refine wp_storeS (hs₁₆.ea (by omega_using [hf16])) (hs₁₆.write (d := 100) (n := 4) (by omega_using [hf16])) fun z Vz => WP.block_nil ?_
-    have m₁₆ : u₁₆.mem = s.mem := by rw [V₁₆.mem, V₁₅.mem, V₁₄.mem, V₁₃.mem, m₁₂]
-    have Oz : Outside B 100 4 s.mem z.mem := by rw [Vz.mem, m₁₆]; exact writeW32_outside _ _ _ (by omega_using [])
-    have Kz := K₁₆.trans (Vz.keeps _)
-    refine ⟨hb.keepHigh Kz (by decide) (by decide) Oz (by decide) (by omega_using [hf16]),
-      ps.2.1.keep Kz (by decide) (Oz.mono (Nat.zero_le _) (by omega_using [hf16])), ?_, hG _ _ Kz.1 ps.2.2.2.1, trivial⟩
-    show w32 z.mem B 100 = 3 * (n + 1)
-    rw [Vz.mem, w32_write_self, V₁₆.gpr, V₁₅.gpr, V₁₅.other .ecx (by decide), V₁₄.gpr, V₁₄.other _ (by decide),
-      V₁₃.gpr]
-    have e₁₂ : (u₁₂.gpr .eax).toNat = 4 * (n + 1) := by rw [c₁₂]; omega_using []
-    have e₁₃ : (u₁₂.gpr .eax >>> 2).toNat = n + 1 := by
-      rw [BitVec.toNat_ushiftRight, e₁₂, Nat.shiftRight_eq_div_pow]; omega_using []
-    simp only [BitVec.toNat_add, e₁₃]
-    omega_using [hn4]) h
-
 theorem relStart (hG : Stable wordClob G) (hfit : 160 + 16 * (8 * nw len + 8) ≤ Z) {hc : VG.Taint.Hint VG.X86.Taint.T}
     (h : (VG.Taint.check sseTaint (τS L) (.block (start L)) hc).isSome = true) :
     RelCT isa (Both L B Z len N (nw len) args sp C fun g => G g ∧ True) (.block (start L))
@@ -493,32 +455,6 @@ theorem relCorrection {c i : Nat} (F : Room Z len) (hc4 : c + 4 ≤ 160) (hi : i
       (by simp only [Nat.add_zero]; omega_using [F1, r12, rt]) (by simp only [Nat.add_zero]; omega_using [F1, r11, e4]) (by simp only [Nat.add_zero]; omega_using [F1, ri, hiS])
       (by simp only [Nat.add_zero]; omega_using [r11, r12, e4, rt]) (by simp only [Nat.add_zero]; omega_using [ri, r12, rt, hiS]) h₁)
     (relMaskOfSel (stable_true _) hc4 (by omega_using [F1, r11]) (by omega_using [F1, r12, rt]) (by omega_using [r11, r12, rt]) h₂)
-
-theorem relLinear {u v i j e : Nat} (F : Room Z len) (hu : u + 4 ≤ 160) (hv : v + 4 ≤ 160)
-    (he : e ≤ 1) (hi : i < 11) (hj : j < 11)
-    (h₁ : Ok L (rowAdd L true u (a 11) (a i) (nBytes .esi e)))
-    (h₂ : Ok L (rowAdd L false v (a 11) (a j) (nBytes .esi e)))
-    (h₃ : Ok L (chain L .sbb tmp { (a 11) with byte := (a 11).byte + 4 } (a i) (nBytes .edx 0)))
-    (h₄ : Ok L (.seq (.block (VG.Impl.Weierstrass.X86.Inv.maskOf u))
-      (selIn L { (a 11) with byte := (a 11).byte + 4 } tmp (nBytes .edi 0))))
-    (h₅ : Ok L (chain L .sbb tmp { (a 11) with byte := (a 11).byte + 4 } (a j) (nBytes .edx 0)))
-    (h₆ : Ok L (.seq (.block (VG.Impl.Weierstrass.X86.Inv.maskOf v))
-      (selIn L { (a 11) with byte := (a 11).byte + 4 } tmp (nBytes .edi 0)))) :
-    RelCT isa (Both L B Z len N (nw len) args sp C T2) (linear L u v (a 11) (a i) (a j) tmp e)
-      (Both L B Z len N (nw len) args sp C T2) := by
-  have F1 := F.fit
-  have F2 := F.two
-  have r11 := rv_a len 11; have ri := rv_a len i; have rj := rv_a len j
-  have hiS : i * (8 * nw len + 8) + (8 * nw len + 8) ≤ 11 * (8 * nw len + 8) :=
-    by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hi
-  have hjS : j * (8 * nw len + 8) + (8 * nw len + 8) ≤ 11 * (8 * nw len + 8) :=
-    by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hj
-  obtain ⟨_, h₁⟩ := h₁; obtain ⟨_, h₂⟩ := h₂
-  unfold linear linearUnsigned
-  exact RelCT.seq (RelCT.seq
-      (relRowAdd (stable_true _) hu (by omega_using [he]) rfl (by omega_using [he, F1, r11]) (by omega_using [he, F1, ri, hiS]) (by omega_using [he, r11, ri, hiS]) h₁)
-      (relRowAdd (stable_true _) hv (by omega_using [he]) rfl (by omega_using [he, F1, r11]) (by omega_using [he, F1, rj, hjS]) (by omega_using [he, r11, rj, hjS]) h₂))
-    (RelCT.seq (relCorrection F hu hi h₃ h₄) (relCorrection F hv hj h₅ h₆))
 
 /-- `csub src o` with any register facts that it keeps (`esi`'s, in the doublings). -/
 theorem relCsub {G : (Reg → BitVec 32) → Prop} {src o : Ref}

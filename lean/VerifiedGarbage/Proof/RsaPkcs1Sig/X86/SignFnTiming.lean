@@ -49,19 +49,4 @@ theorem allocation_relCT (v : CrtImpl) {g : Geometry} {bs1 bs2 : Fin 8 → List 
       rw [eq.1]
       rfl
 
-theorem signFn_relCT (v : CrtImpl) {g : Geometry} {bs1 bs2 : Fin 8 → List Byte}
-    (nb : bs1 0 = bs2 0) (eb : bs1 1 = bs2 1) :
-    RelCT isa (fun s t => FnInput g bs1 s ∧ FnInput g bs2 t)
-      (code (privName v) (privCode v)) (fun _ _ => True) := by
-  unfold code
-  refine RelCT.frame (R := fun _ _ => True) ?_ ?_
-  · intro s t h
-    have eq := h.1.savedSp.trans h.2.savedSp.symm
-    rw [pushed_esp, pushed_esp] at eq
-    have same := congrArg (fun x => x + BitVec.ofNat 32 (4 * savedRegisters.length)) eq
-    simpa only [BitVec.sub_add_cancel] using same
-  · refine VG.RelCT.seq ((allocation_relCT v (g := g) nb eb).mono ?_ (fun _ _ h => h))
-      (restore_relCT.mono (fun _ _ h => sp_agree h) (fun _ _ _ => trivial))
-    rintro a b ⟨s, t, h, rfl, rfl⟩
-    exact ⟨s, t, h.1, h.2, rfl, rfl⟩
 end VG.Proof.RsaPkcs1Sig.X86.Sgn

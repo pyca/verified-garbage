@@ -2065,15 +2065,11 @@ def hiKs : List (Reg × VReg × Nat) :=
   [(.x19, .v20, 0), (.x20, .v20, 1), (.x21, .v21, 0), (.x22, .v21, 1), (.x23, .v22, 0), (.x24, .v22, 1),
     (.x25, .v23, 0), (.x26, .v23, 1), (.x27, .v24, 0), (.x28, .v24, 1)]
 
-theorem saveHi_eq : saveHi = insOf hiKs := rfl
-
 /-- The lanes `hiKs` leaves alone. -/
 theorem hiKs_other (v : VReg) (l : Nat) (hl : l < 2) (hv : v ∉ [VReg.v20, .v21, .v22, .v23, .v24]) :
     (v, l) ∉ hiKs.map (fun k => (k.2.1, k.2.2)) := by
   revert hv
   rcases (show l = 0 ∨ l = 1 by omega_using [hl]) with rfl | rfl <;> cases v <;> decide
-theorem restoreHi_eq : restoreHi = umovOf hiKs := rfl
-
 /-- `hiKs`' lanes are below 2 and none of the batch's own. -/
 theorem hiKs_lane : ∀ k ∈ hiKs, k.2.2 < 2 ∧ k.2.1 ≠ .v16 ∧ k.2.1 ≠ .v17 ∧ k.2.1 ≠ .v18 ∧ k.2.1 ≠ .v25 ∧
     k.2.1 ≠ .v26 := by decide

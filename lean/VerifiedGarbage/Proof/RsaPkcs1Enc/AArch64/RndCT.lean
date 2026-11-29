@@ -1836,8 +1836,6 @@ theorem post_congr {s x y : State}
   generalize Spec.RsaPkcs1Enc.encrypt (nB s) (eB s) (msgB s) _ = C
   cases C <;> simp only [Spec.RsaPkcs1Enc.writtenRandom, hb, imp_self]
 
-theorem popped_mem' (x : State) : (popped .x30 x).mem = x.mem := rfl
-
 theorem freed_mem' (b : Nat) (x : State) : (freed b x).mem = x.mem := rfl
 
 theorem rd8 (m : Mem) (a : Addr) : m.read a 8 = m.readW a 64 := by

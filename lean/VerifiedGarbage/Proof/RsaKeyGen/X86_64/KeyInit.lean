@@ -446,9 +446,6 @@ theorem plen_eq {bits : Nat} (hb : bits < 2 ^ 64) : plenBV bits = BitVec.ofNat 6
   rw [BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
     Nat.mod_eq_of_lt hb, Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq, Nat.mod_eq_of_lt (by omega_using [hb])]
 
-theorem setWidth32_toNat {n : Nat} (hn : n < 2 ^ 32) : ((BitVec.ofNat 64 n).setWidth 32).toNat = n := by
-  rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat]; omega_using [hn]
-
 theorem result_post {s t : State} {E : Nat}
     (hE : E = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (s.gpr .rdx) (s.gpr .rcx).toNat))
     (hax : t.gpr .rax = BitVec.ofNat 64 (initStatus (s.gpr .rsi).toNat E))

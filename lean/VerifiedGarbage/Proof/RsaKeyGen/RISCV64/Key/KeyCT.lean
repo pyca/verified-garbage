@@ -215,24 +215,6 @@ theorem RelCT.of_exec {P Q : State → State → Prop} {c c' : Prog isa}
     (hc : ∀ s t s', Exec isa c' s t s' → Exec isa c s t s') (h : RelCT isa P c Q) : RelCT isa P c' Q :=
   fun _ _ _ _ _ _ hp e₁ e₂ => h _ _ _ _ _ _ hp (hc _ _ _ e₁) (hc _ _ _ e₂)
 
-/-- A branch followed by `r`, as each branch followed by `r`. -/
-theorem RelCT.ite_seq' {P Q : State → State → Prop} {c : Cond} {t e r : Prog isa}
-    (h : RelCT isa P (.ite c (.seq t r) (.seq e r)) Q) : RelCT isa P (.seq (.ite c t e) r) Q := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
-  cases e₁ with
-  | seq a₁ b₁ =>
-    cases e₂ with
-    | seq a₂ b₂ =>
-      cases a₁ with
-      | iteT c₁ x₁ =>
-        cases a₂ with
-        | iteT c₂ x₂ => exact h _ _ _ _ _ _ hp (.iteT c₁ (.seq x₁ b₁)) (.iteT c₂ (.seq x₂ b₂))
-        | iteF c₂ x₂ => exact h _ _ _ _ _ _ hp (.iteT c₁ (.seq x₁ b₁)) (.iteF c₂ (.seq x₂ b₂))
-      | iteF c₁ x₁ =>
-        cases a₂ with
-        | iteT c₂ x₂ => exact h _ _ _ _ _ _ hp (.iteF c₁ (.seq x₁ b₁)) (.iteT c₂ (.seq x₂ b₂))
-        | iteF c₂ x₂ => exact h _ _ _ _ _ _ hp (.iteF c₁ (.seq x₁ b₁)) (.iteF c₂ (.seq x₂ b₂))
-
 /-! ## The states at the cuts -/
 
 /-- After `save`'s load: the working space's address in `t0`. -/
