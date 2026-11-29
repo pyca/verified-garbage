@@ -151,7 +151,7 @@ on), the step negated, `L` and `R` exchanged, and the pass counter
 decremented. -/
 def passTail : List Instr :=
   [.mov32 .rax (.imm 128), .alu .sub .rax (.reg .rbx), .alu .add .r14 (.reg .rax),
-   .mov32 .rax (.imm 0), .alu .sub .rax (.reg .rbx), .mov .rbx (.reg .rax),
+   .alu32 .xor .rax (.reg .rax), .alu .sub .rax (.reg .rbx), .mov .rbx (.reg .rax),
    .mov .rax (.reg .r12), .mov .r12 (.reg .r13), .mov .r13 (.reg .rax),
    .alu .sub .r10 (.imm 1)]
 

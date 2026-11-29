@@ -13,22 +13,22 @@ vg_rc4_init:
 	mov rdi, rdx
 	mov rdx, rsi
 	mov rsi, rax
-	mov rcx, 0
+	xor ecx, ecx
 22:
 	mov BYTE PTR [rdi+rcx*1], cl
 	add rcx, 1
 	cmp rcx, 256
 	jne 22b
-	mov rcx, 0
-	mov r8, 0
-	mov r9, 0
+	xor ecx, ecx
+	xor r8d, r8d
+	xor r9d, r9d
 23:
 	movzx r10d, BYTE PTR [rdi+rcx*1]
 	add r9, r10
 	movzx r10d, BYTE PTR [rsi+r8*1]
 	add r9, r10
 	and r9, 255
-	mov r11, 0
+	xor r11d, r11d
 	mov r10, r9
 	xor r10, 0
 	sub r10, 8
@@ -221,7 +221,7 @@ vg_rc4_init:
 	sbb r10, r10
 	and r10, QWORD PTR [rdi+248]
 	or r11, r10
-	mov rax, 0
+	xor eax, eax
 	mov r10, r9
 	and r10, 7
 	xor r10, 0
@@ -289,7 +289,7 @@ vg_rc4_init:
 	and rax, 255
 	movzx r11d, BYTE PTR [rdi+rcx*1]
 	xor rax, r11
-	mov r11, 0
+	xor r11d, r11d
 	mov r10, r9
 	and r10, 7
 	xor r10, 7
@@ -582,14 +582,14 @@ vg_rc4_init:
 	mov QWORD PTR [rdi+248], r10
 	mov BYTE PTR [rdi+rcx*1], al
 	add r8, 1
-	mov r10, 0
+	xor r10d, r10d
 	cmp r8, rdx
 	sbb r10, r10
 	and r8, r10
 	add rcx, 1
 	cmp rcx, 256
 	jne 23b
-	mov rax, 0
+	xor eax, eax
 	mov BYTE PTR [rdi+256], al
 	mov BYTE PTR [rdi+257], al
 	jmp 21f
@@ -636,7 +636,7 @@ vg_rc4_apply:
 	add r8, r10
 	and r8, 255
 	mov r9, r8
-	mov r11, 0
+	xor r11d, r11d
 	mov r10, r9
 	xor r10, 0
 	sub r10, 8
@@ -829,7 +829,7 @@ vg_rc4_apply:
 	sbb r10, r10
 	and r10, QWORD PTR [rdi+248]
 	or r11, r10
-	mov rax, 0
+	xor eax, eax
 	mov r10, r9
 	and r10, 7
 	xor r10, 0
@@ -897,7 +897,7 @@ vg_rc4_apply:
 	and rax, 255
 	movzx r11d, BYTE PTR [rdi+rcx*1]
 	xor rax, r11
-	mov r11, 0
+	xor r11d, r11d
 	mov r10, r9
 	and r10, 7
 	xor r10, 7
@@ -1193,7 +1193,7 @@ vg_rc4_apply:
 	add rax, r10
 	and rax, 255
 	mov r9, rax
-	mov r11, 0
+	xor r11d, r11d
 	mov r10, r9
 	xor r10, 0
 	sub r10, 8
@@ -1386,7 +1386,7 @@ vg_rc4_apply:
 	sbb r10, r10
 	and r10, QWORD PTR [rdi+248]
 	or r11, r10
-	mov rax, 0
+	xor eax, eax
 	mov r10, r9
 	and r10, 7
 	xor r10, 0

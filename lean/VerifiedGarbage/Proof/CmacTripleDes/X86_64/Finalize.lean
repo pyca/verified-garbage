@@ -146,9 +146,9 @@ theorem copy_ok (s : State) {P C : Addr} {L : Nat} (hL₀ : 0 < L) (hL : L < 8) 
     (hdis : (⟨P, L⟩ : Region).Disjoint ⟨C, 8⟩) :
     WP isa copy s fun s' => s'.mem = writeBytes s.mem C (Spec.Aes.bytesAt s.mem P L) ∧
       (∀ r, r ≠ .rax → r ≠ .r10 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  obtain ⟨s₁, run₁, r10₁, g₁⟩ : ∃ s₁, runBlock isa [.mov32 .r10 (.imm 0)] s = some s₁ ∧
-      s₁.gpr .r10 = BitVec.ofNat 64 0 ∧ s₁ = s.setReg .r10 (BitVec.setWidth 64 (0 : BitVec 32)) :=
-    ⟨_, by simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, Option.map_some,
+  obtain ⟨s₁, run₁, r10₁, g₁⟩ : ∃ s₁, runBlock isa [.alu32 .xor .r10 (.reg .r10)] s = some s₁ ∧
+      s₁.gpr .r10 = BitVec.ofNat 64 0 ∧ s₁ = (arithFlags s (0#32) false false).setReg .r10 (BitVec.setWidth 64 0#32) :=
+    ⟨_, by simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu32_xor_self,
       State.setReg32], by simp [gpr_setReg], rfl⟩
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   subst g₁
@@ -156,7 +156,7 @@ theorem copy_ok (s : State) {P C : Addr} {L : Nat} (hL₀ : 0 < L) (hL : L < 8) 
     (fun (n : Nat) (t : State) => ∃ i, n = L - i ∧ i < L ∧ t.gpr .r10 = BitVec.ofNat 64 i ∧
       t.mem = writeBytes s.mem C (Spec.Aes.bytesAt s.mem P i) ∧
       (∀ r, r ≠ .rax → r ≠ .r10 → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr) ?_ (L - 0) _
-    ⟨0, rfl, hL₀, r10₁, by simp [Spec.Aes.bytesAt, writeBytes_nil, mem_setReg],
+    ⟨0, rfl, hL₀, r10₁, by simp [Spec.Aes.bytesAt, writeBytes_nil, mem_setReg, mem_arithFlags],
       fun r h₁ h₂ => by simp [gpr_setReg, h₂], rfl, rfl⟩
   rintro n t ⟨i, rfl, hi, r10, mem, g, rd, wr⟩
   have td : t.gpr .rdx = P := by rw [g _ (by decide) (by decide), hd]
@@ -236,8 +236,8 @@ theorem zero_ok (s : State) {C : Addr} {L : Nat} (hc : s.gpr .r15 + BitVec.ofNat
       (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   refine ⟨_, by
     simp only [reduceCtorEq, ↓reduceIte, zero, runBlock_cons, runStep_some, runBlock_nil, at_, exec,
-      readSrc, readSrc32, execAlu, State.store64, State.ea, State.setReg32, offset_nat, Option.bind_some,
-      Option.map_some, gpr_setReg, mem_setReg, rd_setReg, wr_setReg, hc, wc]
+      readSrc, execAlu32_xor_self, execAlu, State.store64, State.ea, State.setReg32, offset_nat, Option.bind_some,
+      gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags, rd_setReg, rd_arithFlags, wr_setReg, wr_arithFlags, hc, wc]
     rfl, ?_⟩
   refine ⟨?_, rfl, ?_, rfl, rfl⟩
   · rw [zf_arithFlags]

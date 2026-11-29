@@ -81,7 +81,7 @@ macro_rules
   | `(tactic| rrun) => `(tactic| rrun [])
   | `(tactic| rrun [$ls,*]) => `(tactic| (
       try unfold imm at *
-      xrun [eaAt, eaIdx, sx 0, sx 1, sx 7, sx 8, sx 255, sx 256, List.cons_append,
+      xrun [BitVec.xor_self, BitVec.setWidth_zero, eaAt, eaIdx, sx 0, sx 1, sx 7, sx 8, sx 255, sx 256, List.cons_append,
         List.nil_append, $ls,*]))
 
 /-! ## Visiting the quadwords -/
@@ -217,7 +217,7 @@ theorem lookup_core (s : State) (idx : Byte) (h9 : s.gpr .r9 = idx.setWidth 64)
   have hn := idx.isLt
   simp only [lookup, List.append_assoc]
   rw [WP.block_append_iff]
-  have h0 : WP isa (.block [.mov .r11 (imm 0)]) s (GInv s idx 0) := by
+  have h0 : WP isa (.block [.alu32 .xor .r11 (.reg .r11)]) s (GInv s idx 0) := by
     rrun [GInv, gather, Nat.not_lt_zero]
   refine WP.mono h0 fun t ht => ?_
   rw [WP.block_append_iff]
@@ -227,7 +227,7 @@ theorem lookup_core (s : State) (idx : Byte) (h9 : s.gpr .r9 = idx.setWidth 64)
   have hq : u.gpr .r11 = q := by
     rw [u11]; unfold gather; rw [ite_eq_left (by omega_using [])]
   rw [WP.block_append_iff]
-  have h1 : WP isa (.block [.mov .rax (imm 0)]) u (PInv s q (idx.toNat % 8) 0) := by
+  have h1 : WP isa (.block [.alu32 .xor .rax (.reg .rax)]) u (PInv s q (idx.toNat % 8) 0) := by
     rrun [PInv, pick, hq, u9, udi, um, urd, uwr, Nat.mul_zero, BitVec.ushiftRight_zero,
       Nat.not_lt_zero]
   refine WP.mono h1 fun v hv => ?_
@@ -408,7 +408,7 @@ theorem replace_core (s : State) (idx ii : Byte) (h9 : s.gpr .r9 = idx.setWidth 
     rw [hcx, byte_addr]; exact hi
   rw [WP.block_append_iff]
   have h1 : WP isa (.block [.movzx8 .r11 (atIdx .rdi .rcx), .alu .xor .rax (.reg .r11),
-      .mov .r11 (imm 0)]) t fun u =>
+      .alu32 .xor .r11 (.reg .r11)]) t fun u =>
       u.gpr .rax = (b ^^^ v).setWidth 64 ∧ u.gpr .r11 = 0 ∧ u.gpr .r9 = s.gpr .r9 ∧
         u.gpr .rdi = s.gpr .rdi ∧ u.gpr .rcx = s.gpr .rcx ∧ u.mem = s.mem ∧ u.rd = s.rd ∧
         u.wr = s.wr := by
@@ -558,7 +558,7 @@ theorem schedule_after (s : State) (i b : Byte)
     (hcx : s.gpr .rcx = i.setWidth 64) (hax : s.gpr .rax = b.setWidth 64)
     (hw : InRegions s.wr (s.gpr .rdi + BitVec.ofNat 64 i.toNat) 1) :
     WP isa (.block [.store8 (atIdx .rdi .rcx) .rax,
-      .alu .add .r8 (imm 1), .mov .r10 (imm 0), .alu .cmp .r8 (.reg .rdx),
+      .alu .add .r8 (imm 1), .alu32 .xor .r10 (.reg .r10), .alu .cmp .r8 (.reg .rdx),
       .alu .sbb .r10 (.reg .r10),
       .alu .and .r8 (.reg .r10),
       .alu .add .rcx (imm 1), .alu .cmp .rcx (imm 256)]) s fun t =>
@@ -734,13 +734,12 @@ open VG.Proof.MlKem.X86_64 (Keep WP.keep writesOnly)
 def CtxFrame (p : Addr) (m m' : Mem) : Prop := ∀ x, ¬ (x - p).toNat < 258 → m' x = m x
 
 theorem init_finish (s : State) (hp : InRegions s.wr (s.gpr .rdi) 258) :
-    WP isa (.block [.mov .rax (imm 0), .store8 (at_ .rdi 256) .rax,
+    WP isa (.block [.alu32 .xor .rax (.reg .rax), .store8 (at_ .rdi 256) .rax,
       .store8 (at_ .rdi 257) .rax]) s fun t => t.gpr .rax = 0#64 ∧
       t.mem = (s.mem.write (s.gpr .rdi + 256#64) 1 0#8).write (s.gpr .rdi + 257#64) 1 0#8 := by
   have h256 := region_offset _ _ _ 256 1 (by decide) (by decide) hp
   have h257 := region_offset _ _ _ 257 1 (by decide) (by decide) hp
   rrun [h256, h257, writeW_byte8]
-  rfl
 
 theorem ctx_frame_finish (m m' : Mem) (p : Addr) (h : TableFrame p m m') (a b : Byte) :
     CtxFrame p m ((m'.write (p + 256#64) 1 a).write (p + 257#64) 1 b) := by
@@ -762,7 +761,7 @@ theorem init_valid (s : State)
         { table := keySchedule (bytesAt s.mem (s.gpr .rdi) (s.gpr .rsi).toNat), i := 0, j := 0 } ∧
       CtxFrame (s.gpr .rdx) s.mem t.mem := by
   have hstart : WP isa (.block [.mov .rax (.reg .rdi), .mov .rdi (.reg .rdx), .mov .rdx (.reg .rsi),
-      .mov .rsi (.reg .rax), .mov .rcx (imm 0)]) s fun a =>
+      .mov .rsi (.reg .rax), .alu32 .xor .rcx (.reg .rcx)]) s fun a =>
       a.mem = s.mem ∧ a.rd = s.rd ∧ a.wr = s.wr ∧ a.gpr .rdi = s.gpr .rdx ∧
       a.gpr .rdx = s.gpr .rsi ∧ a.gpr .rsi = s.gpr .rdi ∧ a.gpr .rcx = 0#64 := by
     rrun
@@ -777,7 +776,7 @@ theorem init_valid (s : State)
     ⟨by rw [identityMem_zero], rfl, rfl, rfl, rfl, rfl, by rw [hacx]⟩
   refine WP.seq (WP.mono (identity_loop a a (by decide) hpa hia) fun b hb => ?_)
   obtain ⟨hbm, hbr, hbw, hbdi, hbsi, hbdx, _⟩ := hb
-  have hreset : WP isa (.block [.mov .rcx (imm 0), .mov .r8 (imm 0), .mov .r9 (imm 0)]) b
+  have hreset : WP isa (.block [.alu32 .xor .rcx (.reg .rcx), .alu32 .xor .r8 (.reg .r8), .alu32 .xor .r9 (.reg .r9)]) b
       fun c => c.mem = b.mem ∧ c.rd = b.rd ∧ c.wr = b.wr ∧ c.gpr .rdi = b.gpr .rdi ∧
         c.gpr .rsi = b.gpr .rsi ∧ c.gpr .rdx = b.gpr .rdx ∧ c.gpr .rcx = 0#64 ∧
         c.gpr .r8 = 0#64 ∧ c.gpr .r9 = 0#64 := by

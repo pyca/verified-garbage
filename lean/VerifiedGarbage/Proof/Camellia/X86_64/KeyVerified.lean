@@ -1155,13 +1155,13 @@ theorem ldAt_ok (s : State) (d r : Reg) (k : Nat) (hr : InRegions (s.rd ++ s.wr)
   simp only [at_, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, State.load64, State.ea, ofInt_nat,
     hr, ite_true, Option.map_some]
 
-/-- `mov32 rax, 0`. -/
+/-- `xor eax, eax`. -/
 theorem zeroRax_ok (s : State) :
-    ∃ s', runBlock isa [.mov32 .rax (.imm 0)] s = some s' ∧ s'.gpr .rax = 0 ∧
+    ∃ s', runBlock isa [.alu32 .xor .rax (.reg .rax)] s = some s' ∧ s'.gpr .rax = 0 ∧
       (∀ r', r' ≠ .rax → s'.gpr r' = s.gpr r') ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  refine ⟨s.setReg .rax ((0 : BitVec 32).setWidth 64), by
-    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, Option.map_some, State.setReg32],
-    by simp only [RegUpd.gpr_setReg_self]; rfl, fun r' h => by simp only [RegUpd.gpr_setReg_of_ne _ _ h],
+  refine ⟨(arithFlags s (0#32) false false).setReg .rax (BitVec.setWidth 64 0#32), by
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, RegUpd.execAlu32_xor_self, State.setReg32],
+    by simp only [RegUpd.gpr_setReg_self]; rfl, fun r' h => by simp only [RegUpd.gpr_setReg_of_ne _ _ h, RegUpd.gpr_arithFlags],
     rfl, rfl, rfl⟩
 
 /-- `xor rax, 0xFFFFFFFF`: all its bits flipped. -/
@@ -1414,8 +1414,8 @@ theorem loadKey_wp {s : State} {len : Nat} (hscr : (⟨s.gpr sb, 8 * slots⟩ : 
     obtain ⟨s₈, e₈, h₈⟩ := stOk (k := krSlot + 1)
       (hscrOf (by rw [h₇.gpr, o₆ _ (by decide), hb₅]) (by rw [h₇.wr, wr₆, wr₅'])) (by omega_arith)
     refine WP.of_runBlock ⟨s₈, by
-      rw [show ([.mov32 .rax (.imm 0), st krSlot .rax, st (krSlot + 1) .rax] : List Instr) =
-          [.mov32 .rax (.imm 0)] ++ ([st krSlot .rax] ++ [st (krSlot + 1) .rax]) from rfl,
+      rw [show ([.alu32 .xor .rax (.reg .rax), st krSlot .rax, st (krSlot + 1) .rax] : List Instr) =
+          [.alu32 .xor .rax (.reg .rax)] ++ ([st krSlot .rax] ++ [st (krSlot + 1) .rax]) from rfl,
         runBlock_append', e₆, Option.bind_some, runBlock_append', e₇, Option.bind_some, e₈],
       krPost_of p₆ h₇ (Pure.refl _) h₈ (by rw [a₆, hK2, ite_eq_left h16]; exact WordOf.zero)
         (by rw [h₇.gpr, a₆, hK3, ite_eq_left h16]; exact WordOf.zero)⟩

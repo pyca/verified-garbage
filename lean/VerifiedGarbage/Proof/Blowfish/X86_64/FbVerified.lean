@@ -92,7 +92,7 @@ open VG VG.X86_64 VG.X86_64.RegUpd
 than `r`. -/
 def gprSafeI (r : Reg) : Instr → Bool
   | .xop _ | .movdquLoad .. | .movdquStore .. | .store .. | .store32 .. => true
-  | .mov d _ | .mov32 d _ | .alu _ d _ | .movImm64 d _ | .bswap32 d | .movqR d _ => d != r
+  | .mov d _ | .mov32 d _ | .alu _ d _ | .alu32 _ d _ | .movImm64 d _ | .bswap32 d | .movqR d _ => d != r
   | _ => false
 
 theorem xop_exec_gpr (op : XOp) (s : State) : (op.exec s).gpr = s.gpr := by
@@ -107,6 +107,15 @@ theorem execAlu_gpr {op : AluOp} {d : Reg} {src : Src} {s t : State} (h : execAl
     | (subst h; simp only [gpr_setReg_of_ne _ _ hr, gpr_arithFlags])
     | (obtain ⟨c, -, rfl⟩ := h; simp only [gpr_setReg_of_ne _ _ hr, gpr_arithFlags])
 
+theorem execAlu32_gpr {op : AluOp} {d : Reg} {src : Src} {s t : State} (h : execAlu32 op d src s = some t)
+    {r : Reg} (hr : r ≠ d) : t.gpr r = s.gpr r := by
+  simp only [execAlu32, Option.bind_eq_some_iff] at h
+  obtain ⟨b, -, h⟩ := h
+  cases op <;> simp only [Option.some.injEq, Option.map_eq_some_iff] at h
+  all_goals first
+    | (subst h; simp only [State.setReg32, gpr_setReg_of_ne _ _ hr, gpr_arithFlags])
+    | (obtain ⟨c, -, rfl⟩ := h; simp only [State.setReg32, gpr_setReg_of_ne _ _ hr, gpr_arithFlags])
+
 theorem exec_gprSafe {r : Reg} {i : Instr} (hi : gprSafeI r i = true) {s t : State} (h : exec i s = some t) :
     t.gpr r = s.gpr r := by
   cases i <;> simp only [gprSafeI, bne_iff_ne, ne_eq, Bool.false_eq_true] at hi
@@ -116,6 +125,7 @@ theorem exec_gprSafe {r : Reg} {i : Instr} (hi : gprSafeI r i = true) {s t : Sta
         simp only [State.setReg32, gpr_setReg_of_ne _ _ (Ne.symm hi)])
     | (obtain ⟨v, -, rfl⟩ := h; first | rfl | simp only [State.setReg32, gpr_setReg_of_ne _ _ (Ne.symm hi)])
     | exact execAlu_gpr h (Ne.symm hi)
+    | exact execAlu32_gpr h (Ne.symm hi)
     | (simp only [State.store64, State.store32, State.store128] at h
        split at h
        · cases h; rfl

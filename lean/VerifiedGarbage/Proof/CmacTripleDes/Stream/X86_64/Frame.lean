@@ -102,11 +102,13 @@ theorem initPre_ok {s₀ : State} {St Kp S : Addr} {KL : Nat} (hp : IPre s₀ St
   obtain w : InRegions s₀.wr (St + BitVec.ofNat 64 400) 8 := by
     rw [hp.wr]; exact ⟨⟨St, 416⟩, by simp, Offset.contains_base _ (by decide) (by have := hp.wSt; omega_using [])⟩
   refine ⟨_, by
-    simp only [initPre, runBlock_cons, runStep_some, runBlock_nil, at_, exec, readSrc, readSrc32,
-      State.setReg32, State.store64, State.ea, offset_nat, Option.map_some, gpr_setReg, wr_setReg,
+    simp only [initPre, runBlock_cons, runStep_some, runBlock_nil, at_, exec, readSrc, execAlu32_xor_self,
+      State.setReg32, State.store64, State.ea, offset_nat, Option.map_some, gpr_setReg, gpr_arithFlags, wr_setReg,
+      wr_arithFlags,
       reduceCtorEq, ↓reduceIte, hp.rdi, w]
     rfl, ?_⟩
-  simp only [gpr_setReg, mem_setReg, rd_setReg, wr_setReg, reduceCtorEq, ↓reduceIte, hp.rsi, hKL]
+  simp only [gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags, rd_setReg, rd_arithFlags, wr_setReg,
+    reduceCtorEq, ↓reduceIte, hp.rsi, hKL]
   refine ⟨trivial, trivial, trivial, hp.rcx, fun r hr => ?_, rfl, trivial, trivial⟩
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
@@ -557,9 +559,10 @@ theorem held_wp {s : State} {c : Nat} (hc : c < 2 ^ 64) (hd : s.gpr .rsi = BitVe
   · subst h0
     refine WP.ite true (by show s.zf = _; rw [hz, hd]; rfl) (fun _ => ?_) (fun h => by cases h)
     refine WP.of_runBlock ⟨_, by
-      simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, State.setReg32, Option.map_some]
+      simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu32_xor_self, State.setReg32]
       rfl, ?_⟩
-    simp only [gpr_setReg, mem_setReg, rd_setReg, wr_setReg, ite_true]
+    simp only [gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags, rd_setReg, rd_arithFlags, wr_setReg,
+      wr_arithFlags, ite_true]
     exact ⟨rfl, fun r h => by simp [h], trivial, trivial, trivial⟩
   · have hne : BitVec.ofNat 64 c ≠ 0 := fun e => h0 (by
       have := congrArg BitVec.toNat e; rwa [toNat_ofNat hc] at this)
@@ -679,13 +682,13 @@ theorem chain2_wp {s : State} {x : Nat} (hx : x < 2 ^ 64) (h14 : s.gpr .r14 = Bi
       s'.gpr .rsi = s.gpr .rbx + BitVec.ofNat 64 400 ∧ s'.gpr .rdx = s.gpr .r13 ∧ s'.gpr .r8 = s.gpr .r15 ∧
       (∀ r ∈ calleeSaved, r ≠ .r12 → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  obtain ⟨s₁, run₁, r12₁, zf₁, g₁, m₁, rd₁, wr₁⟩ : ∃ s₁, runBlock isa [.mov32 .r12 (.imm 0),
+  obtain ⟨s₁, run₁, r12₁, zf₁, g₁, m₁, rd₁, wr₁⟩ : ∃ s₁, runBlock isa [.alu32 .xor .r12 (.reg .r12),
       .alu .test .r14 (.reg .r14)] s = some s₁ ∧ s₁.gpr .r12 = BitVec.ofNat 64 0 ∧
       s₁.zf = some (decide (x = 0)) ∧ (∀ r, r ≠ .r12 → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧
       s₁.rd = s.rd ∧ s₁.wr = s.wr := by
     refine ⟨_, by
-      simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, readSrc32, execAlu,
-        State.setReg32, Option.map_some, Option.bind_some]
+      simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu32_xor_self, execAlu,
+        State.setReg32, Option.bind_some]
       rfl, ?_⟩
     simp only [gpr_setReg, gpr_arithFlags, zf_arithFlags, mem_setReg, mem_arithFlags, rd_setReg,
       rd_arithFlags, wr_setReg, wr_arithFlags, ite_true, reduceCtorEq, ite_false, h14, BitVec.and_self,
