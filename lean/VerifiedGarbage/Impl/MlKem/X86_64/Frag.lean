@@ -63,7 +63,7 @@ abbrev sc (off : Nat) : Ptr := (.rbx, off)
 def lea (d : Reg) (p : Ptr) : List Instr := [.mov d (.reg p.1), .alu .add d (.imm (BitVec.ofNat 32 p.2))]
 
 /-- The byte `v` to `p`. -/
-def setB (p : Ptr) (v : Nat) : List Instr := [.mov32 .rax (.imm (BitVec.ofNat 32 v)), .store8 (at_ p.1 p.2) .rax]
+def setB (p : Ptr) (v : Nat) : List Instr := [loadImm .rax (BitVec.ofNat 32 v), .store8 (at_ p.1 p.2) .rax]
 
 /-- Copy `n` bytes (a multiple of 8) from `src` to `dst`, eight at a time. -/
 def copy (dst src : Ptr) (n : Nat) : Prog isa :=
@@ -74,11 +74,11 @@ def copy (dst src : Ptr) (n : Nat) : Prog isa :=
 /-! ## The sponge -/
 
 /-- Zero the Keccak state. -/
-def kzero : List Instr := .mov32 .rax (.imm 0) :: zeroSt .rbx 0
+def kzero : List Instr := .alu32 .xor .rax (.reg .rax) :: zeroSt .rbx 0
 
 /-- Absorb the `len` bytes at `src`, at position `pos` of the block of `rate` bytes. -/
 def kabs (src : Ptr) (len rate pos : Nat) : Prog isa :=
-  .seq (.block (lea .rdi (sc 0) ++ [.mov32 .rsi (.imm (BitVec.ofNat 32 rate)), .mov32 .rdx (.imm (BitVec.ofNat 32 pos))] ++
+  .seq (.block (lea .rdi (sc 0) ++ [.mov32 .rsi (.imm (BitVec.ofNat 32 rate)), loadImm .rdx (BitVec.ofNat 32 pos)] ++
       lea .rcx src ++ [.mov32 .r8 (.imm (BitVec.ofNat 32 len))] ++ lea .r9 (sc 200)))
     (.call "vg_keccak_absorb_scratch" Impl.Sha3.X86_64.Stream.absorb)
 
@@ -90,7 +90,7 @@ def kpad (rate pos suffix : Nat) : Prog isa :=
 
 /-- Squeeze `len` bytes from position 0 to `dst`. -/
 def ksqz (rate : Nat) (dst : Ptr) (len : Nat) : Prog isa :=
-  .seq (.block (lea .rdi (sc 0) ++ [.mov32 .rsi (.imm (BitVec.ofNat 32 rate)), .mov32 .rdx (.imm 0)] ++
+  .seq (.block (lea .rdi (sc 0) ++ [.mov32 .rsi (.imm (BitVec.ofNat 32 rate)), .alu32 .xor .rdx (.reg .rdx)] ++
       lea .rcx dst ++ [.mov32 .r8 (.imm (BitVec.ofNat 32 len))] ++ lea .r9 (sc 200)))
     (.call "vg_keccak_squeeze_scratch" Impl.Sha3.X86_64.Stream.squeeze)
 

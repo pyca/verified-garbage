@@ -79,7 +79,7 @@ structure LVW (w16 : Bool) (σ s₀ : State) (K b t : Nat) (s : State) : Prop wh
   vc : w16 = true → (Lt σ K (b + t)).length < 241 → VC s
 
 theorem setup_eq (K : Nat) (w16 : Bool) (n : Nat) : setup K w16 n = [.mov .rsi (.reg .rbx),
-    .alu .add .rsi (.imm (BitVec.ofNat 32 (oBuf + 504 * K))), .mov32 .rdi (.imm 0), .mov .rbp (.reg .r13),
+    .alu .add .rsi (.imm (BitVec.ofNat 32 (oBuf + 504 * K))), .alu32 .xor .rdi (.reg .rdi), .mov .rbp (.reg .r13),
     .alu .add .rbp (.imm (BitVec.ofNat 32 (pBytes w16 * K))), .mov32 .r10 (.imm (BitVec.ofNat 32 n))] := rfl
 
 theorem contSetup_eq (K : Nat) (w16 : Bool) (n : Nat) : contSetup K w16 n = [.mov .rsi (.reg .rbx),

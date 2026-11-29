@@ -81,6 +81,12 @@ theorem callE_ok' {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ :
   · rw [← hs]; exact hout
   · rw [← hs]; exact hmax
 
+private theorem setB2_blockOk (o o' v w : Nat) :
+    blockOk [.rbx] (setB (sc o) v ++ setB (sc o') w) = true := by
+  unfold setB
+  rcases VG.Proof.MlKem.X86_64.loadImm_cases .rax (BitVec.ofNat 32 v) with h | ⟨_, h⟩ <;>
+    rcases VG.Proof.MlKem.X86_64.loadImm_cases .rax (BitVec.ofNat 32 w) with h' | ⟨_, h'⟩ <;> rw [h, h'] <;> rfl
+
 theorem sampleE_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {e : Nat} (he : eChk p e = true) :
     RelCT isa (RA p D SL e) (sampleE P p e) (RA p D SL (e + 1)) := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, hc, _, _⟩ := eChk_spec he
@@ -89,7 +95,7 @@ theorem sampleE_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {e :
     fun x y => x.gpr .r15 = y.gpr .r15) ?_ (RelCT.seq (R := RR p D SL (JE p D SL e)
       fun x y => x.gpr .r15 = y.gpr .r15 ∧ (x.gpr .rax).setWidth 32 = (y.gpr .rax).setWidth 32) ?_ ?_)
   · refine stepRR (F := fun s s' => s'.gpr .r15 = s.gpr .r15) (fun σ s _ h => blkE_ok he h)
-      (block_tr (rs := [.rbx]) rfl fun x y h r hr => ?_) fun x y x' y' h fx fy _ => by rw [fx, fy, h.2]
+      (block_tr (rs := [.rbx]) (setB2_blockOk _ _ _ _) fun x y h r hr => ?_) fun x y x' y' h fx fy _ => by rw [fx, fy, h.2]
     simp only [List.mem_singleton] at hr; subst hr
     exact (h.lrel fun _ _ h => h.st).regs (.rbx, scrLen p) (by simp [sgR, sgW])
   · refine stepRR (F := fun s s' => s'.gpr .r15 = s.gpr .r15) (fun σ s _ h => callE_ok' hP he h.1 h.2)
@@ -112,7 +118,7 @@ abbrev RG (p : Params) (D : Nat) (SL : List String) (e j : Nat) : State → Stat
 theorem slot_tr {p : Params} {D e j : Nat} (hj4 : j < 4) (hc : slotChk p e j = true) :
     RelCT isa (RG p D SL e j) (.block (setSR p e j)) (RG p D SL e (j + 1)) :=
   stepRR (F := fun s s' => s'.gpr .r15 = s.gpr .r15) (fun σ s _ h => slot_ok hj4 hc h)
-    (block_tr (rs := [.rbx]) rfl fun x y h r hr => by
+    (block_tr (rs := [.rbx]) (setB2_blockOk _ _ _ _) fun x y h r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact (h.lrel fun _ _ h => h.ia4.ia.st).regs (.rbx, scrLen p) (by simp [sgR, sgW]))
     fun x y x' y' h fx fy _ => by rw [fx, fy, h.2]

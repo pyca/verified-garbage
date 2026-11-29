@@ -892,7 +892,7 @@ vg_mlkem16_sample_ntt4_avx2:
 	lea r11, {VG_MLKEM_SAMPLE_TBL}
 	mov rsi, rbx
 	add rsi, 2368
-	mov edi, 0
+	xor edi, edi
 	mov rbp, r13
 	add rbp, 0
 	mov r10d, 21
@@ -971,7 +971,7 @@ vg_mlkem16_sample_ntt4_avx2:
 	mov QWORD PTR [rbx+4424], rdi
 	mov rsi, rbx
 	add rsi, 2872
-	mov edi, 0
+	xor edi, edi
 	mov rbp, r13
 	add rbp, 512
 	mov r10d, 21
@@ -1050,7 +1050,7 @@ vg_mlkem16_sample_ntt4_avx2:
 	mov QWORD PTR [rbx+4432], rdi
 	mov rsi, rbx
 	add rsi, 3376
-	mov edi, 0
+	xor edi, edi
 	mov rbp, r13
 	add rbp, 1024
 	mov r10d, 21
@@ -1129,7 +1129,7 @@ vg_mlkem16_sample_ntt4_avx2:
 	mov QWORD PTR [rbx+4440], rdi
 	mov rsi, rbx
 	add rsi, 3880
-	mov edi, 0
+	xor edi, edi
 	mov rbp, r13
 	add rbp, 1536
 	mov r10d, 21

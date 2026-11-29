@@ -209,45 +209,45 @@ vg_mlkem16_sample_prf_avx2:
 	mov rax, QWORD PTR [rbx+6944]
 	mov QWORD PTR [rbx+120], rax
 	mov QWORD PTR [rbx+152], r9
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+184], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+216], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+248], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+280], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+312], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+344], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+376], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+408], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+440], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+472], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+504], rax
 	movabs rax, -9223372036854775808
 	mov QWORD PTR [rbx+536], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+568], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+600], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+632], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+664], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+696], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+728], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+760], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx+792], rax
 	mov rdi, rbx
 	mov rsi, rbx
@@ -977,7 +977,7 @@ vg_mlkem16_sample_prf_avx2:
 	lea r11, {VG_MLKEM_SAMPLE_TBL}
 	mov rsi, rbx
 	add rsi, 2368
-	mov edi, 0
+	xor edi, edi
 	mov rbp, r13
 	add rbp, 0
 	mov r10d, 21
@@ -1056,7 +1056,7 @@ vg_mlkem16_sample_prf_avx2:
 	mov QWORD PTR [rbx+4424], rdi
 	mov rsi, rbx
 	add rsi, 2872
-	mov edi, 0
+	xor edi, edi
 	mov rbp, r13
 	add rbp, 512
 	mov r10d, 21
@@ -1135,7 +1135,7 @@ vg_mlkem16_sample_prf_avx2:
 	mov QWORD PTR [rbx+4432], rdi
 	mov rsi, rbx
 	add rsi, 3376
-	mov edi, 0
+	xor edi, edi
 	mov rbp, r13
 	add rbp, 1024
 	mov r10d, 21

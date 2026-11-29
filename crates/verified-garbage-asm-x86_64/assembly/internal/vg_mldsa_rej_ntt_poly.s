@@ -12,7 +12,7 @@ vg_mldsa_rej_ntt_poly:
 	mov rbp, rsi
 	mov rcx, rdi
 	mov r8d, 34
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
 	mov QWORD PTR [rbx+16], rax
@@ -40,7 +40,7 @@ vg_mldsa_rej_ntt_poly:
 	mov QWORD PTR [rbx+192], rax
 	mov rdi, rbx
 	mov esi, 168
-	mov edx, 0
+	xor edx, edx
 	mov r9, rbx
 	add r9, 200
 	call {vg_keccak_absorb_scratch}
@@ -53,7 +53,7 @@ vg_mldsa_rej_ntt_poly:
 	call {vg_keccak_pad_scratch}
 	mov rdi, rbx
 	mov esi, 168
-	mov edx, 0
+	xor edx, edx
 	mov rcx, rbx
 	add rcx, 840
 	mov r8d, 780

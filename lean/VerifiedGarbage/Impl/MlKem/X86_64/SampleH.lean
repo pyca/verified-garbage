@@ -133,7 +133,7 @@ def plane (j : Nat) : List Instr :=
   if j < 4 then [.mov .rax (.mem (at_ .rbx (oPS + 8 * j))), .store (at_ .rbx (32 * j + 24)) .rax]
   else if j = 4 then [.store (at_ .rbx (32 * 4 + 24)) .r9]
   else if j = 16 then [.movImm64 .rax 0x8000000000000000#64, .store (at_ .rbx (32 * 16 + 24)) .rax]
-  else [.mov32 .rax (.imm 0), .store (at_ .rbx (32 * j + 24)) .rax]
+  else [.alu32 .xor .rax (.reg .rax), .store (at_ .rbx (32 * j + 24)) .rax]
 
 /-- The fourth state: the padded block of `σ ‖ N`. -/
 def pload : List Instr := (List.range 25).flatMap plane

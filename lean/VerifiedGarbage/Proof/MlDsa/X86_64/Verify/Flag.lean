@@ -50,11 +50,13 @@ theorem setB_ok (p : Ptr) (v : Nat) (hr : p.1 ≠ .rax) (hv : v < 256) (s : Stat
     (hw : InRegions s.wr (pa s p) 1) :
     WP isa (.block (setB p v)) s fun s' =>
       s'.mem = s.mem.writeW (pa s p) (BitVec.ofNat 8 v) ∧ Keep [.rax] s s' := by
-  refine WP.mono (WP.keep [.rax] (Q := fun s' => s'.mem = s.mem.writeW (pa s p) (BitVec.ofNat 8 v)) ?_ (by rfl))
-    fun s' ⟨h, k⟩ => ⟨h, k⟩
   unfold setB
   have e : s.ea (at_ p.1 p.2) = pa s p := ea_at s p.1 p.2
-  xrun [hw, hr, b8_ofNat hv, e]
+  rcases VG.Proof.MlKem.X86_64.loadImm_cases .rax (BitVec.ofNat 32 v) with h | ⟨z, h⟩ <;> rw [h] <;>
+    refine WP.keep [.rax] ?_ (by rfl)
+  · xrun [hw, hr, b8_ofNat hv, e]
+  · rw [← b8_ofNat hv, z]
+    xrun [hw, hr, BitVec.xor_self, e]
 
 /-! ## A copy -/
 
@@ -126,7 +128,7 @@ theorem copy_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {d
 /-! ## The mask -/
 
 theorem maskPre_ok (s : State) :
-    WP isa (.block [.mov32 .rdx (.imm 0), .alu32 .sub .rdx (.reg .rax), .xop (.movq .xmm0 .rdx),
+    WP isa (.block [.alu32 .xor .rdx (.reg .rdx), .alu32 .sub .rdx (.reg .rax), .xop (.movq .xmm0 .rdx),
       .xop (.pshufd .xmm0 .xmm0 0)]) s fun s' =>
       (s'.mem = s.mem ∧ ∀ j < 4, dword (s'.xmm .xmm0) j = 0 - (s.gpr .rax).setWidth 32) ∧ Keep [.rdx] s s' := by
   refine WP.keep _ ?_ (Proof.MlKem.X86_64.writesOnly_of (by decide))

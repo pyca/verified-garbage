@@ -328,7 +328,7 @@ def zbody : Prog isa := .seq zgrp (.block [.alu .sub .r10 (.imm 1)])
 /-- The setup of the loop of seed `k`. -/
 def setup (k : Nat) (w16 : Bool := false) (n : Nat := 21) : List Instr :=
   [.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 (oBuf + 504 * k))),
-    .mov32 .rdi (.imm 0), .mov .rbp (.reg .r13), .alu .add .rbp (.imm (BitVec.ofNat 32 (pBytes w16 * k))),
+    .alu32 .xor .rdi (.reg .rdi), .mov .rbp (.reg .r13), .alu .add .rbp (.imm (BitVec.ofNat 32 (pBytes w16 * k))),
     .mov32 .r10 (.imm (BitVec.ofNat 32 n))]
 
 /-- Return `r14`, and restore the callee-saved registers (`rbx` last). -/
