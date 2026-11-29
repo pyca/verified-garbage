@@ -5,13 +5,13 @@
 // gives.
 
 vg_p192_peer:
-	mov rax, 2
+	mov eax, 2
 	mov QWORD PTR [rdi+1312], rax
-	mov rax, 3
+	mov eax, 3
 	mov QWORD PTR [rdi+1320], rax
-	mov rax, 2
+	mov eax, 2
 	mov QWORD PTR [rdi+1328], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1336], rax
 	movabs rax, 8343180841052057905
 	mov QWORD PTR [rdi+1344], rax
@@ -19,7 +19,7 @@ vg_p192_peer:
 	mov QWORD PTR [rdi+1352], rax
 	movabs rax, 8251102157127248610
 	mov QWORD PTR [rdi+1360], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1368], rax
 	mov rdx, r9
 	add rdx, 25

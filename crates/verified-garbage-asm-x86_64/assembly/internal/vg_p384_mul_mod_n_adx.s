@@ -40,9 +40,7 @@ vg_p384_mul_mod_n_adx:
 	mov QWORD PTR [rdi+4016], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+4024], rax
-	mov rax, -1
 	mov QWORD PTR [rdi+4032], rax
-	mov rax, -1
 	mov QWORD PTR [rdi+4040], rax
 	xor r8d, r8d
 	xor r9d, r9d

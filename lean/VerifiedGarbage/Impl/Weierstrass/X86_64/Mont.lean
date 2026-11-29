@@ -229,7 +229,7 @@ def fnModN : Mod where
 /-- `n`'s words into `[fnMoN]`, through `rax` (`setConst`). -/
 def storeN : List Instr :=
   (List.range 9).flatMap fun j =>
-    [.movImm64 .rax (BitVec.ofNat 64 (n521 >>> (64 * j))), .store (sc (fnMoN + 8 * j)) .rax]
+    constLoad n521 j ++ ([.store (sc (fnMoN + 8 * j)) .rax] : List Instr)
 
 /-- Where the function keeps word `j` of the bytes it stores `n` over. -/
 def keepX (j : Nat) : XReg :=
@@ -288,7 +288,7 @@ def fnModN6 (adx : Bool) : Mod where
 /-- `n`'s words into `[fnMoN6]`, through `rax` (`setConst`). -/
 def storeN6 : List Instr :=
   (List.range 6).flatMap fun j =>
-    [.movImm64 .rax (BitVec.ofNat 64 (n384 >>> (64 * j))), .store (sc (fnMoN6 + 8 * j)) .rax]
+    constLoad n384 j ++ ([.store (sc (fnMoN6 + 8 * j)) .rax] : List Instr)
 
 /-- Where the function keeps word `j` of the bytes it stores `n` over. -/
 def keepX6 (j : Nat) : XReg :=

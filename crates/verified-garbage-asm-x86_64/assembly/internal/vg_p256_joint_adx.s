@@ -2321,29 +2321,23 @@ vg_p256_joint_adx:
 	add rbx, 1
 	cmp rbx, 8
 	jb 21b
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+512], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+520], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+528], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+536], rax
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+544], rax
 	movabs rax, -4294967296
 	mov QWORD PTR [rdi+552], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+560], rax
-	movabs rax, 4294967294
+	mov eax, -2
 	mov QWORD PTR [rdi+568], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+576], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+584], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+592], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+600], rax
 	mov ebx, 257
 22:
@@ -3452,13 +3446,13 @@ vg_p256_joint_adx:
 	movdqu XMMWORD PTR [rdi+736], xmm2
 	movdqu xmm3, XMMWORD PTR [rdx+48]
 	movdqu XMMWORD PTR [rdi+752], xmm3
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+768], rax
 	movabs rax, -4294967296
 	mov QWORD PTR [rdi+776], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+784], rax
-	movabs rax, 4294967294
+	mov eax, -2
 	mov QWORD PTR [rdi+792], rax
 	mov r8, QWORD PTR [rdi+160]
 	mov r9, QWORD PTR [rdi+168]
@@ -3495,13 +3489,13 @@ vg_p256_joint_adx:
 	movdqu XMMWORD PTR [rdi+736], xmm2
 	movdqu xmm3, XMMWORD PTR [rdx+48]
 	movdqu XMMWORD PTR [rdi+752], xmm3
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+768], rax
 	movabs rax, -4294967296
 	mov QWORD PTR [rdi+776], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+784], rax
-	movabs rax, 4294967294
+	mov eax, -2
 	mov QWORD PTR [rdi+792], rax
 216:
 	mov rdx, QWORD PTR [rdi+576]

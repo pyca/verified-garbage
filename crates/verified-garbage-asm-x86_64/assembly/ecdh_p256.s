@@ -100,13 +100,10 @@ vg_ecdh_p256_ifma:
 	mov QWORD PTR [rdi+1080], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+2336], rax
-	mov rax, -1
 	mov QWORD PTR [rdi+2344], rax
-	mov rax, -1
 	mov QWORD PTR [rdi+2352], rax
-	mov rax, -1
 	mov QWORD PTR [rdi+2360], rax
-	mov rax, 15
+	mov eax, 15
 	mov QWORD PTR [rdi+2368], rax
 	mov r8, QWORD PTR [rdi+2336]
 	add r8, QWORD PTR [rdi+1056]
@@ -4436,13 +4433,10 @@ vg_ecdh_p256:
 	mov QWORD PTR [rdi+1080], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+2336], rax
-	mov rax, -1
 	mov QWORD PTR [rdi+2344], rax
-	mov rax, -1
 	mov QWORD PTR [rdi+2352], rax
-	mov rax, -1
 	mov QWORD PTR [rdi+2360], rax
-	mov rax, 15
+	mov eax, 15
 	mov QWORD PTR [rdi+2368], rax
 	mov r8, QWORD PTR [rdi+2336]
 	add r8, QWORD PTR [rdi+1056]
@@ -17690,13 +17684,10 @@ vg_ecdh_p256_adx:
 	mov QWORD PTR [rdi+1080], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+2336], rax
-	mov rax, -1
 	mov QWORD PTR [rdi+2344], rax
-	mov rax, -1
 	mov QWORD PTR [rdi+2352], rax
-	mov rax, -1
 	mov QWORD PTR [rdi+2360], rax
-	mov rax, 15
+	mov eax, 15
 	mov QWORD PTR [rdi+2368], rax
 	mov r8, QWORD PTR [rdi+2336]
 	add r8, QWORD PTR [rdi+1056]

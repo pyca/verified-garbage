@@ -98,7 +98,7 @@ vg_ec_p224_decompress_public_key:
 	mov QWORD PTR [rdi+1320], rax
 	movabs rax, -8589934592
 	mov QWORD PTR [rdi+1328], rax
-	movabs rax, 4294967295
+	mov eax, -1
 	mov QWORD PTR [rdi+1336], rax
 	movabs rax, -1771939995251090995
 	mov QWORD PTR [rdi+1344], rax
@@ -106,7 +106,7 @@ vg_ec_p224_decompress_public_key:
 	mov QWORD PTR [rdi+1352], rax
 	movabs rax, 4453702246874644817
 	mov QWORD PTR [rdi+1360], rax
-	mov rax, 2143301523
+	mov eax, 2143301523
 	mov QWORD PTR [rdi+1368], rax
 	movzx edx, BYTE PTR [r9]
 	mov QWORD PTR [rdi+1088], rdx
@@ -1220,13 +1220,12 @@ vg_ec_p224_decompress_public_key:
 	mov QWORD PTR [rdi+1416], r9
 	mov QWORD PTR [rdi+1424], r10
 	mov QWORD PTR [rdi+1432], r11
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+448], rax
 	movabs rax, -9223372036854775808
 	mov QWORD PTR [rdi+456], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+464], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+472], rax
 	mov ebx, 0
 20:
@@ -1833,11 +1832,9 @@ vg_ec_p224_decompress_public_key:
 	mov QWORD PTR [rdi+984], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+448], rax
-	mov rax, -1
 	mov QWORD PTR [rdi+456], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+464], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+472], rax
 	mov ebx, 0
 22:
@@ -2456,9 +2453,9 @@ vg_ec_p224_decompress_public_key:
 	mov QWORD PTR [rdi+840], rax
 	movabs rax, 7871776412688014923
 	mov QWORD PTR [rdi+848], rax
-	movabs rax, 2736463268
+	mov eax, -1558504028
 	mov QWORD PTR [rdi+856], rax
-	mov rax, 95
+	mov eax, 95
 	mov QWORD PTR [rdi+864], rax
 24:
 	mov rax, QWORD PTR [rdi+800]

@@ -13,9 +13,9 @@ vg_p384_peer:
 	mov QWORD PTR [rdi+1952], rax
 	movabs rax, 8589934592
 	mov QWORD PTR [rdi+1960], rax
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+1968], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1976], rax
 	movabs rax, 581395848458481100
 	mov QWORD PTR [rdi+1984], rax

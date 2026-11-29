@@ -54,7 +54,7 @@ vg_p224_mul_base:
 	mov QWORD PTR [rdi+1352], rax
 	movabs rax, 4453702246874644817
 	mov QWORD PTR [rdi+1360], rax
-	mov rax, 2143301523
+	mov eax, 2143301523
 	mov QWORD PTR [rdi+1368], rax
 	movabs rax, -1223322308920478328
 	mov QWORD PTR [rdi+512], rax
@@ -62,7 +62,7 @@ vg_p224_mul_base:
 	mov QWORD PTR [rdi+520], rax
 	movabs rax, -1603292984549130701
 	mov QWORD PTR [rdi+528], rax
-	movabs rax, 3373702983
+	mov eax, -921264313
 	mov QWORD PTR [rdi+536], rax
 	movabs rax, -6902527434280440706
 	mov QWORD PTR [rdi+544], rax
@@ -70,15 +70,14 @@ vg_p224_mul_base:
 	mov QWORD PTR [rdi+552], rax
 	movabs rax, 4800753049108559414
 	mov QWORD PTR [rdi+560], rax
-	mov rax, 1149341378
+	mov eax, 1149341378
 	mov QWORD PTR [rdi+568], rax
 	movabs rax, -4294967296
 	mov QWORD PTR [rdi+576], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+584], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+592], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+600], rax
 	mov eax, 0
 	mov QWORD PTR [rdi+1760], rax

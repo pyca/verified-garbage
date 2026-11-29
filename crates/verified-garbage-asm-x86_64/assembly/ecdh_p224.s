@@ -53,13 +53,11 @@ vg_ecdh_p224:
 	call {vg_p224_check_point}
 	movabs rax, -8608480567731124088
 	mov QWORD PTR [rdi+2336], rax
-	movabs rax, -8608480567731124088
 	mov QWORD PTR [rdi+2344], rax
-	movabs rax, -8608480567731124088
 	mov QWORD PTR [rdi+2352], rax
 	movabs rax, 36650387592
 	mov QWORD PTR [rdi+2360], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2368], rax
 	mov r8, QWORD PTR [rdi+2336]
 	add r8, QWORD PTR [rdi+1056]
@@ -4815,29 +4813,22 @@ vg_ecdh_p224:
 24:
 	test rbx, rbx
 	jne 22b
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+512], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+520], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+528], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+536], rax
 	movabs rax, -4294967296
 	mov QWORD PTR [rdi+544], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+552], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+560], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+568], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+576], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+584], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+592], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+600], rax
 	mov ebx, 57
 215:

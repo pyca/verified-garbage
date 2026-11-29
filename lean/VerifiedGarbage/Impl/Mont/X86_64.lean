@@ -97,6 +97,17 @@ open VG.X86_64
 /-- `[rdi + d]`: byte `d` of the working space. -/
 def sc (d : Nat) : MemOp := { base := .rdi, disp := d }
 
+/-- `rax = w`, for a word `w`, in the shortest way. -/
+def wordLoad (w : Nat) : Instr :=
+  if w = 0 then .alu32 .xor .rax (.reg .rax)
+  else if w < 2 ^ 32 then .mov32 .rax (.imm (BitVec.ofNat 32 w))
+  else .movImm64 .rax (BitVec.ofNat 64 w)
+
+/-- `rax`, which holds word `j - 1` of `x` if there is one, is word `j`. -/
+def constLoad (x j : Nat) : List Instr :=
+  let w := x >>> (64 * j) % 2 ^ 64
+  if j ≠ 0 ∧ w = x >>> (64 * (j - 1)) % 2 ^ 64 then [] else [wordLoad w]
+
 /-- The accumulator's registers: `n + 2` of `r8`–`r15`. -/
 def acc (n : Nat) : List Reg := [.r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15].take (n + 2)
 

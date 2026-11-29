@@ -421,15 +421,11 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov QWORD PTR [rdi+1568], rax
 	mov rax, QWORD PTR [rdi+736]
 	mov QWORD PTR [rdi+1576], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+624], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+632], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+640], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+648], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+656], rax
 	movabs rax, 228537125615489497
 	mov QWORD PTR [rdi+664], rax
@@ -441,27 +437,19 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov QWORD PTR [rdi+688], rax
 	movabs rax, 3216054880213119048
 	mov QWORD PTR [rdi+696], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+704], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+712], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+720], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+728], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+736], rax
 	movabs rax, -8608480567731124088
 	mov QWORD PTR [rdi+2904], rax
-	movabs rax, -8608480567731124088
 	mov QWORD PTR [rdi+2912], rax
-	movabs rax, -8608480567731124088
 	mov QWORD PTR [rdi+2920], rax
-	movabs rax, -8608480567731124088
 	mov QWORD PTR [rdi+2928], rax
-	movabs rax, -8608480567731124088
 	mov QWORD PTR [rdi+2936], rax
-	mov rax, 8
+	mov eax, 8
 	mov QWORD PTR [rdi+2944], rax
 	mov r8, QWORD PTR [rdi+2904]
 	add r8, QWORD PTR [rdi+1464]
@@ -894,15 +882,11 @@ vg_ecdsa_brainpoolp320r1_verify:
 210:
 	test rbx, rbx
 	jne 28b
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+624], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+632], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+640], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+648], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+656], rax
 	movabs rax, 228537125615489497
 	mov QWORD PTR [rdi+664], rax
@@ -914,15 +898,11 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov QWORD PTR [rdi+688], rax
 	movabs rax, 3216054880213119048
 	mov QWORD PTR [rdi+696], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+704], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+712], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+720], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+728], rax
-	mov rax, 0
 	mov QWORD PTR [rdi+736], rax
 	mov ebx, 81
 221:
