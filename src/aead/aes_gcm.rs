@@ -48,6 +48,8 @@ use crate::arch::dispatch::gcm::vg_aes_gcm_open_auto;
     target_arch = "riscv64"
 )))]
 use crate::arch::dispatch::gcm::vg_aes_gcm_open_to_auto;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+use crate::arch::dispatch::gcm::vg_aes_gcm_prepare_auto;
 #[cfg(any(
     target_arch = "x86",
     target_arch = "arm",
@@ -56,18 +58,15 @@ use crate::arch::dispatch::gcm::vg_aes_gcm_open_to_auto;
 use crate::arch::dispatch::gcm::vg_aes_gcm_seal_contiguous_auto as seal_contiguous_kernel;
 #[cfg(not(any(target_arch = "x86_64", target_arch = "riscv64")))]
 use crate::arch::dispatch::gcm::vg_aes_gcm_seal_gather_auto;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+use crate::arch::dispatch::gcm::{
+    vg_aes_gcm_open_prepared_auto, vg_aes_gcm_open_to_prepared_auto,
+    vg_aes_gcm_seal_contiguous_prepared_auto as seal_contiguous_kernel,
+};
 #[cfg(target_arch = "x86_64")]
 use crate::arch::dispatch::gcm::{
-    vg_aes_gcm_open_prepared_auto, vg_aes_gcm_open_to_prepared_auto, vg_aes_gcm_prepare_auto,
-    vg_aes_gcm_seal_contiguous_prepared_auto as seal_contiguous_kernel,
     vg_aes_gcm_seal_gather_prepared_auto, vg_aes_gcm_stream_decrypt_prepared_auto,
     vg_aes_gcm_stream_encrypt_prepared_auto, vg_aes_gcm_wipe_prepared_auto,
-};
-#[cfg(target_arch = "aarch64")]
-use crate::arch::dispatch::gcm::{
-    vg_aes_gcm_open_to_with_powers_auto, vg_aes_gcm_open_with_powers_auto,
-    vg_aes_gcm_seal_contiguous_with_powers_auto as seal_contiguous_kernel,
-    vg_aes_gcm_store_powers_auto,
 };
 #[cfg(not(any(target_arch = "x86_64", target_arch = "riscv64")))]
 use crate::arch::dispatch::gcm::{vg_aes_gcm_stream_decrypt_auto, vg_aes_gcm_stream_encrypt_auto};
@@ -92,20 +91,19 @@ use core::mem::MaybeUninit;
 /// A 16-byte block.
 type Block = [u8; 16];
 
-/// What a key keeps of its key context: on x86-64, the 1032-byte prepared key
-/// context of `vg_aes_gcm_prepare` (`VG.Spec.Gcm.PreparedRepr`), whose first
-/// 256 bytes are the key context of `vg_aes_gcm_init` (`AesGcm::key`),
-/// followed by the powers of its hash subkey and a word saying whether they
-/// are there; elsewhere, the key context of `vg_aes_gcm_init` alone.
+/// What a key keeps of its key context: on x86-64 and AArch64, the prepared
+/// key context of `vg_aes_gcm_prepare` (`VG.Spec.Gcm.PreparedRepr`), whose
+/// first 256 bytes are the key context of `vg_aes_gcm_init` (`AesGcm::key`),
+/// followed by the powers of its hash subkey and, in its last word, how many
+/// there are: room for 48 powers on x86-64 (`VG.Spec.Gcm.Layout.wide`, 1032
+/// bytes) and for the 8 its functions read on AArch64 (`Layout.narrow`, 392
+/// bytes); elsewhere, the key context of `vg_aes_gcm_init` alone.
 #[cfg(target_arch = "x86_64")]
 type KeyCtx = [u64; 129];
-#[cfg(not(target_arch = "x86_64"))]
-type KeyCtx = [u64; 32];
-
-/// On AArch64, the powers of the hash subkey that the `_with_powers`
-/// functions read next to the key context (`VG.Spec.Gcm.Powers8Repr`).
 #[cfg(target_arch = "aarch64")]
-type Powers = [u64; 16];
+type KeyCtx = [u64; 49];
+#[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
+type KeyCtx = [u64; 32];
 
 /// On RISC-V, the bitsliced form of the key context that the `_bitsliced`
 /// functions read next to it (`VG.Spec.Gcm.CtxSlicedRepr`).
@@ -192,24 +190,23 @@ macro_rules! assert_tag_length {
 /// one-shot AEAD; [`encryptor`](Self::encryptor) and
 /// [`decryptor`](Self::decryptor) start incremental ones.
 #[derive(Clone)]
-// The key context, with the powers on x86-64, is the first field, aligned
-// to a cache line, so that the implementations' reads of it (the prepared
-// functions' of the powers) do not cross cache lines, as some would at 8
-// bytes' alignment. After a pointer, on x86 its offset in a 4-byte-aligned
+// The key context, with the powers on x86-64 and AArch64, is the first
+// field of a value aligned to a cache line, so that the implementations'
+// reads of it (the prepared functions' of the powers) do not cross cache
+// lines, as some would at 8 bytes' alignment. The value, not the field, is
+// aligned, so that `rounds` fills the field's last line rather than a line of
+// its own, which a key would copy when it moves (on AArch64, 448 bytes rather
+// than 512, 3% of `new`). After a pointer, on x86 its offset in a 4-byte-aligned
 // value also left the compiler unable to clear it with aligned 16-byte
 // stores in `new`, and it called `memset` instead (4–5% slower `new` on
 // Zen 3).
-#[repr(C)]
+#[repr(C, align(64))]
 pub struct AesGcm {
     /// The key context `vg_aes_gcm_init` writes (`VG.Spec.Gcm.KeyRepr`),
-    /// with the powers `vg_aes_gcm_prepare` writes after it on x86-64
-    /// (`KeyCtx`), all of which `new` writes.
-    ctx: CacheAligned<MaybeUninit<KeyCtx>>,
+    /// with the powers and their count `vg_aes_gcm_prepare` writes after it
+    /// on x86-64 and AArch64 (`KeyCtx`).
+    ctx: MaybeUninit<KeyCtx>,
     rounds: usize,
-    /// On AArch64, the powers of the hash subkey that `new` stores
-    /// (`VG.Spec.Gcm.Powers8Repr`).
-    #[cfg(target_arch = "aarch64")]
-    powers: CacheAligned<Powers>,
     /// On RISC-V, the bitsliced form of the key context that `new` stores
     /// (`VG.Spec.Gcm.CtxSlicedRepr`).
     #[cfg(target_arch = "riscv64")]
@@ -222,18 +219,18 @@ impl Drop for AesGcm {
         // SAFETY: `self.ctx` is a prepared key context (`new`), valid for
         // reads and writes of 1032 bytes, and overlaps nothing on the stack;
         // `vg_aes_gcm_wipe_prepared` zeroes all of it that `new` wrote but the
-        // flag word (`VG.Spec.Gcm.wipePreparedContract`).
+        // flag word (`VG.Spec.Gcm.wipePreparedContract`). Elsewhere the
+        // context is wiped whole: on AArch64, its 392 bytes, the count with
+        // them.
         #[cfg(target_arch = "x86_64")]
         unsafe {
             vg_aes_gcm_wipe_prepared_auto(
                 crate::dit::public(crate::dit::Why::Wipe),
-                self.ctx.0.as_mut_ptr(),
+                self.ctx.as_mut_ptr(),
             )
         };
         #[cfg(not(target_arch = "x86_64"))]
         zeroize(core::slice::from_mut(&mut self.ctx));
-        #[cfg(target_arch = "aarch64")]
-        zeroize(&mut self.powers.0);
         #[cfg(target_arch = "riscv64")]
         zeroize(&mut self.bk.0);
     }
@@ -251,40 +248,30 @@ impl AesGcm {
             return Err(InvalidKeyLength);
         }
         let mut k = AesGcm {
-            ctx: CacheAligned(MaybeUninit::uninit()),
+            ctx: MaybeUninit::uninit(),
             rounds: key.len() / 4 + 6,
-            #[cfg(target_arch = "aarch64")]
-            powers: CacheAligned([0; size_of::<Powers>() / 8]),
             #[cfg(target_arch = "riscv64")]
             bk: CacheAligned([0; size_of::<Bitsliced>() / 8]),
         };
         // Only the key context of `vg_aes_gcm_init` is cleared first (`init`
-        // reads it); on x86-64 `prepare` writes the rest.
+        // reads it); on x86-64 and AArch64 `prepare` writes the rest that
+        // anything reads.
         // SAFETY: `k.ctx` is valid for writes of at least 256 bytes.
-        unsafe { k.ctx.0.as_mut_ptr().cast::<[u64; 32]>().write([0; 32]) };
+        unsafe { k.ctx.as_mut_ptr().cast::<[u64; 32]>().write([0; 32]) };
         // SAFETY: `key` is valid for reads of `key.len()` bytes, which is 16,
         // 24 or 32; `k.ctx` is valid for reads and writes of 256 bytes. They
         // are distinct objects, so they do not overlap each other or anything
         // on the stack, or wrap around the end of the address space.
-        unsafe { vg_aes_gcm_init_auto(dit, key.as_ptr(), key.len(), k.ctx.0.as_mut_ptr().cast()) };
-        // SAFETY: `k.ctx` is valid for reads and writes of 1032 bytes, and
-        // overlaps nothing on the stack; its first 256 bytes are the key
-        // context of `vg_aes_gcm_init` (`VG.Spec.Gcm.KeyRepr`), which
-        // `vg_aes_gcm_prepare` keeps, making the rest a prepared key context
-        // (`PreparedRepr`), which the `_prepared` functions require.
-        #[cfg(target_arch = "x86_64")]
+        unsafe { vg_aes_gcm_init_auto(dit, key.as_ptr(), key.len(), k.ctx.as_mut_ptr().cast()) };
+        // SAFETY: `k.ctx` is valid for reads and writes of its target's
+        // prepared key context (`KeyCtx`), and overlaps nothing on the stack;
+        // its first 256 bytes are the key context of `vg_aes_gcm_init`
+        // (`VG.Spec.Gcm.KeyRepr`), which `vg_aes_gcm_prepare` keeps, making
+        // the rest a prepared key context (`PreparedRepr`), which the
+        // `_prepared` functions require.
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
         unsafe {
-            vg_aes_gcm_prepare_auto(dit, k.ctx.0.as_mut_ptr())
-        };
-        // SAFETY: the key context, valid for reads of 256 bytes (written
-        // above), and `k.powers`, for writes of 128, are distinct fields, so
-        // they do not overlap each other or anything on the stack, or wrap
-        // around the end of the address space. `vg_aes_gcm_store_powers`
-        // writes the powers of the context's hash subkey (`Powers8Repr`),
-        // which the `_with_powers` functions require.
-        #[cfg(target_arch = "aarch64")]
-        unsafe {
-            vg_aes_gcm_store_powers_auto(dit, k.ctx.0.as_ptr().cast(), &mut k.powers.0)
+            vg_aes_gcm_prepare_auto(dit, k.ctx.as_mut_ptr())
         };
         // SAFETY: the key context, valid for reads of 256 bytes (written
         // above), and `k.bk`, for writes of 1248, are distinct fields, so they
@@ -294,7 +281,7 @@ impl AesGcm {
         // `_bitsliced` functions require.
         #[cfg(target_arch = "riscv64")]
         unsafe {
-            vg_aes_gcm_bitslice_auto(dit, k.ctx.0.as_ptr().cast(), &mut k.bk.0)
+            vg_aes_gcm_bitslice_auto(dit, k.ctx.as_ptr().cast(), &mut k.bk.0)
         };
         Ok(k)
     }
@@ -304,7 +291,7 @@ impl AesGcm {
     #[inline(always)]
     fn key(&self) -> &[u64; 32] {
         // SAFETY: `new` writes the first 256 bytes of `self.ctx`.
-        unsafe { &*self.ctx.0.as_ptr().cast::<[u64; 32]>() }
+        unsafe { &*self.ctx.as_ptr().cast::<[u64; 32]>() }
     }
 
     /// GCM-AE (§7.1): encrypts `data` in place under `nonce`, and returns
@@ -360,9 +347,9 @@ impl AesGcm {
         unsafe {
             seal_contiguous_kernel(
                 dit,
-                #[cfg(target_arch = "x86_64")]
-                self.ctx.0.as_ptr(),
-                #[cfg(not(target_arch = "x86_64"))]
+                #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+                self.ctx.as_ptr(),
+                #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
                 self.key(),
                 self.rounds,
                 nonce.as_ptr(),
@@ -373,8 +360,6 @@ impl AesGcm {
                 dst,
                 len,
                 &mut tag,
-                #[cfg(target_arch = "aarch64")]
-                &self.powers.0,
                 #[cfg(target_arch = "riscv64")]
                 &self.bk.0,
             );
@@ -446,10 +431,10 @@ impl AesGcm {
         // SAFETY: as in `seal`, with the received tag `tag` valid for reads
         // of its length.
         let ok = unsafe {
-            #[cfg(target_arch = "x86_64")]
+            #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
             let ok = vg_aes_gcm_open_prepared_auto(
                 dit,
-                self.ctx.0.as_ptr(),
+                self.ctx.as_ptr(),
                 self.rounds,
                 nonce.as_ptr(),
                 nonce.len(),
@@ -459,21 +444,6 @@ impl AesGcm {
                 data.len(),
                 tag.as_ptr(),
                 tag.len(),
-            );
-            #[cfg(target_arch = "aarch64")]
-            let ok = vg_aes_gcm_open_with_powers_auto(
-                dit,
-                self.key(),
-                self.rounds,
-                nonce.as_ptr(),
-                nonce.len(),
-                aad.as_ptr(),
-                aad.len(),
-                data.as_mut_ptr(),
-                data.len(),
-                tag.as_ptr(),
-                tag.len(),
-                &self.powers.0,
             );
             #[cfg(target_arch = "riscv64")]
             let ok = vg_aes_gcm_open_bitsliced_auto(
@@ -561,10 +531,10 @@ impl AesGcm {
         // `out` as long as `ciphertext`. `out` is a unique borrow, so it
         // overlaps neither `ciphertext` nor any other argument.
         let ok = unsafe {
-            #[cfg(target_arch = "x86_64")]
+            #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
             let ok = vg_aes_gcm_open_to_prepared_auto(
                 dit,
-                self.ctx.0.as_ptr(),
+                self.ctx.as_ptr(),
                 self.rounds,
                 nonce.as_ptr(),
                 nonce.len(),
@@ -576,23 +546,6 @@ impl AesGcm {
                 out.len(),
                 tag.as_ptr(),
                 tag.len(),
-            );
-            #[cfg(target_arch = "aarch64")]
-            let ok = vg_aes_gcm_open_to_with_powers_auto(
-                dit,
-                self.key(),
-                self.rounds,
-                nonce.as_ptr(),
-                nonce.len(),
-                aad.as_ptr(),
-                aad.len(),
-                ciphertext.as_ptr(),
-                ciphertext.len(),
-                out.as_mut_ptr(),
-                out.len(),
-                tag.as_ptr(),
-                tag.len(),
-                &self.powers.0,
             );
             #[cfg(target_arch = "riscv64")]
             let ok = vg_aes_gcm_open_to_bitsliced_auto(
@@ -817,7 +770,7 @@ impl AesGcm {
             #[cfg(target_arch = "x86_64")]
             vg_aes_gcm_seal_gather_prepared_auto(
                 dit,
-                self.ctx.0.as_ptr(),
+                self.ctx.as_ptr(),
                 self.rounds,
                 nonce.as_ptr(),
                 nonce.len(),
@@ -961,7 +914,7 @@ impl<'a, const DECRYPT: bool> Stream<'a, DECRYPT> {
         self.in_text = true;
         #[cfg(target_arch = "x86_64")]
         let (ctx, encrypt, decrypt) = (
-            self.key.ctx.0.as_ptr(),
+            self.key.ctx.as_ptr(),
             vg_aes_gcm_stream_encrypt_prepared_auto,
             vg_aes_gcm_stream_decrypt_prepared_auto,
         );

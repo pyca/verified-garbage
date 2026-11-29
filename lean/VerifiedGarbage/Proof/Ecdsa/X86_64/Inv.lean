@@ -370,27 +370,27 @@ theorem restoresX_ok (s : State) :
     RegUpd.gpr_setReg_of_ne _ _ hr.2.2.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2.1,
     RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2.2.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2.2.2]
 
-/-- The inversion of four or five words may write every callee-saved
+/-- The inversion of four to nine words may write every callee-saved
 register. -/
-theorem invKeptX_clob {n : Nat} (h : n = 4 ∨ n = 5) : ∀ r ∈ Cfg.invKeptX.map Prod.fst, r ∈ invClob n := by
-  rcases h with rfl | rfl <;> decide
+theorem invKeptX_clob {n : Nat} (h4 : 4 ≤ n) (h9 : n ≤ 9) :
+    ∀ r ∈ Cfg.invKeptX.map Prod.fst, r ∈ invClob n := by
+  have h : ∀ n < 10, 4 ≤ n → ∀ r ∈ Cfg.invKeptX.map Prod.fst, r ∈ invClob n := by decide
+  exact h n (by omega_arith) h4
 
-/-- `vg_<curve>_inv_mod_p` or `_n` for fewer than six words (four or five): its body
-from a state of the same memory and registers, the callee-saved registers
+/-- A function keeping the callee-saved registers in `xmm` registers (`Cfg.invFnX`), for four to
+nine words: its body from a state of the same memory and registers, the callee-saved registers
 copied to `xmm` registers and back, which `invClob` allows. -/
-theorem invFnX_ok (hc : BaseCfgOk c) (h6 : c.n < 6) {body : Prog isa} {base : Addr} {s : State}
+theorem invFnXB_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) {body : Prog isa} {base : Addr} {s : State}
     (hs : Scr s base size) {Q : Mem → Prop}
     (hb : ∀ s₁ : State, Scr s₁ base size → s₁.mem = s.mem → (∀ r, s₁.gpr r = s.gpr r) →
       WP isa body s₁ fun s' => KeepRegs (invClob c.n) s₁ s' ∧ Unch base (pwI c) s₁.mem s'.mem ∧ Q s'.mem) :
-    WP isa (c.invFn body) s fun s' => KeepRegs (invClob c.n) s s' ∧ Unch base (pwW c) s.mem s'.mem ∧
+    WP isa (Cfg.invFnX body) s fun s' => KeepRegs (invClob c.n) s s' ∧ Unch base (pwW c) s.mem s'.mem ∧
       Q s'.mem := by
-  have h4 : c.n = 4 ∨ c.n = 5 := by have := (hc.inv (by omega_arith)).1; omega_arith
-  rw [show c.invFn body = Cfg.invFnX body from ite_eq_left_of_eq_true _ _ (eq_true h6)]
   refine WP.seq (WP.mono (savesX_ok s) fun s₁ ⟨g₁, m₁, rd₁, wr₁⟩ => ?_)
   have hs₁ : Scr s₁ base size := ⟨by rw [g₁]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hs.nowrap⟩
   refine WP.seq (WP.mono (hb s₁ hs₁ m₁ (fun r => by rw [g₁])) fun s₂ ⟨K₂, U₂, Q₂⟩ => ?_)
   refine WP.mono (restoresX_ok s₂) fun s' ⟨g', m', rd', wr'⟩ => ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_, ?_⟩
-  · rw [g' r (fun h => hr (invKeptX_clob h4 r h)), K₂.gpr r hr, g₁]
+  · rw [g' r (fun h => hr (invKeptX_clob (hc.inv h9).1 h9 r h)), K₂.gpr r hr, g₁]
   · rw [rd', K₂.rd, rd₁]
   · rw [wr', K₂.wr, wr₁]
   · rw [m', ← m₁]
@@ -399,6 +399,16 @@ theorem invFnX_ok (hc : BaseCfgOk c) (h6 : c.n < 6) {body : Prog isa} {base : Ad
       List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
     rcases hw with rfl | rfl | rfl <;> simp
   · rw [m']; exact Q₂
+
+/-- `vg_<curve>_inv_mod_p` or `_n` for fewer than six words: `invFnXB_ok`. -/
+theorem invFnX_ok (hc : BaseCfgOk c) (h6 : c.n < 6) {body : Prog isa} {base : Addr} {s : State}
+    (hs : Scr s base size) {Q : Mem → Prop}
+    (hb : ∀ s₁ : State, Scr s₁ base size → s₁.mem = s.mem → (∀ r, s₁.gpr r = s.gpr r) →
+      WP isa body s₁ fun s' => KeepRegs (invClob c.n) s₁ s' ∧ Unch base (pwI c) s₁.mem s'.mem ∧ Q s'.mem) :
+    WP isa (c.invFn body) s fun s' => KeepRegs (invClob c.n) s s' ∧ Unch base (pwW c) s.mem s'.mem ∧
+      Q s'.mem := by
+  rw [show c.invFn body = Cfg.invFnX body from ite_eq_left_of_eq_true _ _ (eq_true h6)]
+  exact invFnXB_ok hc (by omega_arith) hs hb
 
 /-- `vg_<curve>_inv_mod_p`'s body run as a function, for six to nine words:
 `[ACC] = [RZ]^(p-2)`, the callee-saved registers restored. -/
@@ -538,7 +548,7 @@ theorem invConsts_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s ba
 /-- A shared inversion's body from the stores of its constants: `[ACC] =
 [base]^(m - 2)`, for `P` the configuration modulo `m` with the seed in
 `PT`'s slot and `-m⁻¹ mod 2^64` in `TMP`'s. -/
-theorem invS_ok (hc : BaseCfgOk c) (h6 : c.n < 6) (h9 : c.n ≤ 9) (h4 : 4 ≤ c.n) {M : Mod} {m : Nat} [NeZero m]
+theorem invS_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (h4 : 4 ≤ c.n) {M : Mod} {m : Nat} [NeZero m]
     (hMn : M.n = c.n) {jm : Nat} (hmo : M.mo = c.sl jm) (hjm : jm = MP ∨ jm = MN) (htmp : M.tmp = c.sl TMP)
     {bs : Nat} (hb : bs = RZ ∨ bs = KM) (hS : InvSound m) (hOk : InvOk (InvCfg.ofMod M (c.sl ACC) (c.sl bs)
       (bitsAt c.n 3) m) m) (hm2 : 2 < m) (hR : UnitMod m (2 ^ (64 * c.n)))
@@ -546,7 +556,7 @@ theorem invS_ok (hc : BaseCfgOk c) (h6 : c.n < 6) (h9 : c.n ≤ 9) (h4 : 4 ≤ c
     (hM : ModOkW M size m s.mem base) (hB : wordsVal s.mem base (c.sl bs) c.n < m) :
     WP isa (.seq (.block (c.invConsts M ((InvCfg.ofModS M (c.sl ACC) (c.sl bs) (bitsAt c.n 3) m (c.sl PT)
         (c.sl TMP)).seedOf m)))
-      (c.invFn (InvCfg.inv (InvCfg.ofModS M (c.sl ACC) (c.sl bs) (bitsAt c.n 3) m (c.sl PT) (c.sl TMP))))) s
+      (Cfg.invFnX (InvCfg.inv (InvCfg.ofModS M (c.sl ACC) (c.sl bs) (bitsAt c.n 3) m (c.sl PT) (c.sl TMP))))) s
       fun s' => KeepRegs (invClob c.n) s s' ∧ Unch base (pwW c) s.mem s'.mem ∧
         wordsVal s'.mem base (c.sl ACC) c.n < m ∧
         toM m (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
@@ -562,7 +572,7 @@ theorem invS_ok (hc : BaseCfgOk c) (h6 : c.n < 6) (h9 : c.n ≤ 9) (h4 : 4 ≤ c
   obtain hrz : wordsVal s₁.mem base (c.sl bs) c.n = wordsVal s.mem base (c.sl bs) c.n :=
     sv_unch U₁ h7 hn hb45 (apart_slW hbP)
   obtain hM₁ : ModOkW M size m s₁.mem base := hM.unch U₁ (by rw [hmo, hMn]; exact apart_slW hjP) hn
-  refine WP.mono (invFnX_ok hc h6 hs₁ (Q := fun mm => wordsVal mm base (c.sl ACC) c.n < m ∧
+  refine WP.mono (invFnXB_ok hc h9 hs₁ (Q := fun mm => wordsVal mm base (c.sl ACC) c.n < m ∧
     toM m (2 ^ (64 * c.n)) (wordsVal mm base (c.sl ACC) c.n) =
       toM m (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl bs) c.n) ^ (m - 2)) fun s₂ hs₂ m₂ _ => ?_)
     fun s' ⟨K, U, Q⟩ => ⟨(K₁.mono fun r h => by
@@ -602,8 +612,31 @@ theorem invS_ok (hc : BaseCfgOk c) (h6 : c.n < 6) (h9 : c.n ≤ 9) (h4 : 4 ≤ c
       rw [hMn] at K' lt' v'
       exact ⟨K', Unch.cover U (invW_pwI hMn htmp (base := bs) (m := m)), lt', by rw [v', hrz]⟩
 
-/-- `[ACC] = [RZ]^(p-2)` in Montgomery form: a call of
-`vg_<curve>_inv_mod_p` (`invPFn_ok`, `invPFnX_ok`), or inline (`pPowI_ok`). -/
+/-- `[ACC] = [RZ]^(p-2)` in Montgomery form by a call of `vg_<curve>_inv_mod_p`
+(`invPFn_ok`, `invPFnX_ok`) or of the inversion that curves share (`invS_ok`). -/
+theorem pPowFn_ok (hc : BaseCfgOk c) (hi : c.inverse ≠ none) {base : Addr} {s : State} (hs : Scr s base size)
+    (hM : ModOkW c.MP' size c.C.p s.mem base) (hB : wordsVal s.mem base (c.sl RZ) c.n < c.C.p) :
+    WP isa c.pPow.inline s fun s' => KeepRegs (invClob c.n) s s' ∧ Unch base (pwW c) s.mem s'.mem ∧
+      wordsVal s'.mem base (c.sl ACC) c.n < c.C.p ∧
+      toM c.C.p (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
+        toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl RZ) c.n) ^ (c.C.p - 2) := by
+  unfold Cfg.pPow
+  cases hi' : c.inverse with
+  | none => exact absurd hi' hi
+  | some C =>
+    obtain ⟨h9, -⟩ := hc.inverse (by rw [hi']; rfl)
+    dsimp only
+    by_cases hv : c.invShared = true
+    · obtain ⟨h4, sp, ip⟩ := hc.inv h9
+      rw [ite_eq_left_of_eq_true _ _ (eq_true hv)]
+      exact invS_ok hc h9 h4 (M := c.MP') rfl (jm := MP) rfl (Or.inl rfl) rfl
+        (bs := RZ) (Or.inl rfl) sp ⟨ip.B1, ip.B16, ip.C, ip.Cpos, ip.Cn, ip.bound⟩ (by have := hc.p_ge; omega_arith) (unitMod_pow_two hc.p_odd (64 * c.n)) hs hM hB
+    rw [ite_eq_right_of_eq_false _ _ (eq_false hv)]
+    by_cases h6 : 6 ≤ c.n
+    · exact WP.mono (invPFn_ok hc h6 h9 hs hM hB) fun _ h => h.2
+    · exact invPFnX_ok hc (by omega_arith) h9 hs hM hB
+
+/-- `[ACC] = [RZ]^(p-2)` in Montgomery form: a call (`pPowFn_ok`), or inline (`pPowI_ok`). -/
 theorem pPow_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
     (hM : ModOkW c.MP' size c.C.p s.mem base) (hB : wordsVal s.mem base (c.sl RZ) c.n < c.C.p)
     (hO : wordsVal s.mem base (c.sl ONEP) c.n = 2 ^ (64 * c.n) % c.C.p)
@@ -613,21 +646,10 @@ theorem pPow_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base si
       wordsVal s'.mem base (c.sl ACC) c.n < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
         toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl RZ) c.n) ^ (c.C.p - 2) := by
-  unfold Cfg.pPow
-  cases hi : c.inverse with
-  | none => rw [pPowI_inline]; exact pPowI_ok hc hs hM hB hO hbits
-  | some C =>
-    obtain ⟨h9, -⟩ := hc.inverse (by rw [hi]; rfl)
-    dsimp only
-    by_cases hv : c.inv4 = true
-    · obtain ⟨h4, sp, ip⟩ := hc.inv h9
-      rw [ite_eq_left_of_eq_true _ _ (eq_true hv)]
-      exact invS_ok hc (by have := hc.inv4_n hv; omega_arith) h9 h4 (M := c.MP') rfl (jm := MP) rfl (Or.inl rfl) rfl
-        (bs := RZ) (Or.inl rfl) sp ⟨ip.B1, ip.B16, ip.C, ip.Cpos, ip.Cn, ip.bound⟩ (by have := hc.p_ge; omega_arith) (unitMod_pow_two hc.p_odd (64 * c.n)) hs hM hB
-    rw [ite_eq_right_of_eq_false _ _ (eq_false hv)]
-    by_cases h6 : 6 ≤ c.n
-    · exact WP.mono (invPFn_ok hc h6 h9 hs hM hB) fun _ h => h.2
-    · exact invPFnX_ok hc (by omega_arith) h9 hs hM hB
+  by_cases hi : c.inverse = none
+  · unfold Cfg.pPow
+    rw [hi, pPowI_inline]; exact pPowI_ok hc hs hM hB hO hbits
+  · exact pPowFn_ok hc hi hs hM hB
 
 /-- `[ACC] = [KM]^(n-2)` in Montgomery form: a call of
 `vg_<curve>_inv_mod_n` (`invNFn_ok`, `invNFnX_ok`), or inline (`nPowI_ok`). -/
@@ -645,11 +667,11 @@ theorem nPow_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base si
   | some C =>
     obtain ⟨h9, hf⟩ := hc.inverse (by rw [hi]; rfl)
     dsimp only
-    by_cases hv : c.inv4 = true
+    by_cases hv : c.invShared = true
     · obtain ⟨h4, -, -⟩ := hc.inv h9
       obtain ⟨sn, iN⟩ := hc.inv_n hf h9
       rw [ite_eq_left_of_eq_true _ _ (eq_true hv)]
-      exact invS_ok hc (by have := hc.inv4_n hv; omega_arith) h9 h4 (M := c.MN') rfl (jm := MN) rfl (Or.inr rfl) rfl
+      exact invS_ok hc h9 h4 (M := c.MN') rfl (jm := MN) rfl (Or.inr rfl) rfl
         (bs := KM) (Or.inr rfl) sn iN (by have := hc.n_ge; omega_arith) (unitMod_pow_two hc.n_odd (64 * c.n)) hs hM hB
     rw [ite_eq_right_of_eq_false _ _ (eq_false hv)]
     by_cases h6 : 6 ≤ c.n

@@ -207,15 +207,8 @@ theorem invSpecJACall (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) {b
     refine WP.seq (WP.mono (show WP isa c.pPow.inline t₂ fun s' => KeepRegs (invClob c.n) t₂ s' ∧
         Unch base (pwW c) t₂.mem s'.mem ∧ wordsVal s'.mem base (c.sl ACC) c.n < c.C.p ∧
         toM c.C.p (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
-          toM c.C.p (2 ^ (64 * c.n)) (wordsVal t₂.mem base (c.sl RZ) c.n) ^ (c.C.p - 2) by
-      unfold Cfg.pPow
-      cases hi' : c.inverse with
-      | none => exact absurd hi' hi
-      | some C =>
-        obtain ⟨h9, -⟩ := hc.inverse (by rw [hi']; rfl)
-        dsimp only
-        rw [ite_eq_right_of_eq_false _ _ (eq_false fun hv => by have := hc.inv4_n hv; omega_arith)]
-        exact WP.mono (invPFn_ok hc (by omega_arith) h9 ht₂ hM₂ (by rw [z₂]; exact hz)) fun _ h => h.2)
+          toM c.C.p (2 ^ (64 * c.n)) (wordsVal t₂.mem base (c.sl RZ) c.n) ^ (c.C.p - 2) from
+      pPowFn_ok hc.toBaseCfgOk hi ht₂ hM₂ (by rw [z₂]; exact hz))
       fun t₃ ⟨K₃, U₃, lt₃, v₃⟩ => ?_)
     obtain ht₃ := ht₂.of_keepRegs K₃ (rdi_not_invClob _)
     obtain p₃ : ∀ x, (ofs base x < 1456 ∨ 1552 ≤ ofs base x) → (ofs base x < 3400 ∨ 3848 ≤ ofs base x) →

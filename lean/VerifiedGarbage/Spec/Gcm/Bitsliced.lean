@@ -30,8 +30,7 @@ postconditions, whatever the layout is.
 key is set up. The `*_bitsliced` functions are `vg_aes_gcm_seal`,
 `vg_aes_gcm_open`, `vg_aes_gcm_open_to`, `vg_aes_gcm_seal_gather` and the
 streaming functions that also read the buffer, the key context and the
-buffer through two pointers, as the `*_with_powers` functions do
-(`Spec/Gcm/Powers8.lean`). They keep the existing GCM postconditions, memory
+buffer through two pointers. They keep the existing GCM postconditions, memory
 bounds, disjointness, leakage (`openLeak`, `openToLeak`) and secrecy
 guarantees. The buffer is secret, as the key context is. They require the
 buffer of the key context passed with them (`SlicedRepr`), so they have
@@ -131,8 +130,7 @@ def bitsliceSig : Sig where
 def bitslicePost (pb : Nat) : bitsliceSig.Post pb := fun ctx bk m m' _ =>
   SlicedRepr m' bk (Aes.bytesAt m ctx 240) (ctxH m ctx)
 
-/-- No precondition: the buffer is that of whatever the context holds, as
-for `storePowersContract`. -/
+/-- No precondition: the buffer is that of whatever the context holds. -/
 def bitsliceContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   bitsliceSig.contract A (post := bitslicePost A.ptrBits) (stack := stack)
 

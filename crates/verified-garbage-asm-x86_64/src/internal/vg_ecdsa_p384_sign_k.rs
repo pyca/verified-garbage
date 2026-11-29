@@ -15,15 +15,16 @@ pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_sign_k() {
 call {vg_p384_bits_p}
 call {vg_p384_bits_n}
 call {vg_p384_mul_base}
-call {vg_p384_inv_mod_p}
+.base64 "SLgBAAAAAQAAAEiJh9APAABIx8AAAAAASImH4AUAAEi4AAgAAADw//9IiYfoBQAASLj/BwAAABAAAEiJh/AFAABIuAAAAAAA8P//SImH+AUAAEi4/wcAAAAQAABIiYcABgAASMfAAAgAAEiJhwgGAAA="
+call {vg_inv6_mod_p}
 .base64 "SYn0vqAGAAC64AIAALmwBQAA"
 call {vg_p384_mul_mod_p}
 .base64 "TInmSYn0vtAGAAC6oAYAALkAAQAA"
 call {vg_p384_mul_mod_p}
 .base64 "TInmTIuH0AYAAEyLj9gGAABMi5fgBgAATIuf6AYAAEyLp/AGAABMi6/4BgAAQb4AAAAATAOH0AAAAEwTj9gAAABME5fgAAAATBOf6AAAAEwTp/AAAABME6/4AAAASYPWAEyJh9APAABMiY/YDwAATImX4A8AAEyJn+gPAABMiafwDwAATImv+A8AAEwrR3BMG094TBuXgAAAAEwbn4gAAABMG6eQAAAATBuvmAAAAEmD3gBMD0KH0A8AAEwPQo/YDwAATA9Cl+APAABMD0Kf6A8AAEwPQqfwDwAATA9Cr/gPAABMiYcABwAATImPCAcAAEyJlxAHAABMiZ8YBwAATImnIAcAAEyJrygHAABJifS+MAcAALoQBgAAuSACAAA="
 call {vg_p384_mul_mod_n}
-.base64 "TInmSIuXQAYAAEgrV3BIi5dIBgAASBtXeEiLl1AGAABIG5eAAAAASIuXWAYAAEgbl4gAAABIi5dgBgAASBuXkAAAAEiLl2gGAABIG5eYAAAASBnASInFSIuXQAYAAEgLl0gGAABIC5dQBgAASAuXWAYAAEgLl2AGAABIC5doBgAAuQAAAABIKdFIGdJIIepIi4eACAAASCHQSImHgAgAAEiLlxAGAABIK1dwSIuXGAYAAEgbV3hIi5cgBgAASBuXgAAAAEiLlygGAABIG5eIAAAASIuXMAYAAEgbl5AAAABIi5c4BgAASBuXmAAAAEgZwEiJxUiLlxAGAABIC5cYBgAASAuXIAYAAEgLlygGAABIC5cwBgAASAuXOAYAALkAAAAASCnRSBnSSCHqSIuHgAgAAEgh0EiJh4AIAABIi5cABwAASAuXCAcAAEgLlxAHAABIC5cYBwAASAuXIAcAAEgLlygHAAC5AAAAAEgp0UgZ0kiLh4AIAABIIdBIiYeACAAA"
-call {vg_p384_inv_mod_n}
+.base64 "TInmSIuXQAYAAEgrV3BIi5dIBgAASBtXeEiLl1AGAABIG5eAAAAASIuXWAYAAEgbl4gAAABIi5dgBgAASBuXkAAAAEiLl2gGAABIG5eYAAAASBnASInFSIuXQAYAAEgLl0gGAABIC5dQBgAASAuXWAYAAEgLl2AGAABIC5doBgAAuQAAAABIKdFIGdJIIepIi4eACAAASCHQSImHgAgAAEiLlxAGAABIK1dwSIuXGAYAAEgbV3hIi5cgBgAASBuXgAAAAEiLlygGAABIG5eIAAAASIuXMAYAAEgbl5AAAABIi5c4BgAASBuXmAAAAEgZwEiJxUiLlxAGAABIC5cYBgAASAuXIAYAAEgLlygGAABIC5cwBgAASAuXOAYAALkAAAAASCnRSBnSSCHqSIuHgAgAAEgh0EiJh4AIAABIi5cABwAASAuXCAcAAEgLlxAHAABIC5cYBwAASAuXIAcAAEgLlygHAAC5AAAAAEgp0UgZ0kiLh4AIAABIIdBIiYeACAAASLhF3I/oiWDUbkiJh9APAABIuFn+1UpPnpqISImH4AUAAEi4XYehMSoQmXJIiYfoBQAASLjs4JP6raAfk0iJh/AFAABIuGQe+gTzNjAYSImH+AUAAEi4+C3mWFW6SGpIiYcABgAASLigrkQzQdHbgkiJhwgGAAA="
+call {vg_inv6_mod_n}
 .base64 "SYn0vmAHAAC6AAcAALkgAgAA"
 call {vg_p384_mul_mod_n}
 .base64 "TInmSYn0vpAHAAC6QAYAALkgAgAA"
@@ -42,9 +43,9 @@ call {vg_p384_mul_mod_n}
         vg_p384_bits_p = sym crate::ec_p384::vg_p384_bits_p::vg_p384_bits_p,
         vg_p384_bits_n = sym crate::ec_p384::vg_p384_bits_n::vg_p384_bits_n,
         vg_p384_mul_base = sym crate::ec_p384::vg_p384_mul_base::vg_p384_mul_base,
-        vg_p384_inv_mod_p = sym crate::ec_p384::vg_p384_inv_mod_p::vg_p384_inv_mod_p,
+        vg_inv6_mod_p = sym crate::ec_p384::vg_inv6_mod_p::vg_inv6_mod_p,
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_mul_mod_n = sym crate::ecdsa_p384::vg_p384_mul_mod_n::vg_p384_mul_mod_n,
-        vg_p384_inv_mod_n = sym crate::ecdsa_p384::vg_p384_inv_mod_n::vg_p384_inv_mod_n,
+        vg_inv6_mod_n = sym crate::ecdsa_p384::vg_inv6_mod_n::vg_inv6_mod_n,
     )
 }

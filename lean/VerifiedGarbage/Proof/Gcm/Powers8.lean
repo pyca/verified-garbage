@@ -2,35 +2,31 @@ module
 
 public import VerifiedGarbage.Spec.Gcm.OutOfPlace
 public import VerifiedGarbage.Spec.Gcm.Prepared
+public import VerifiedGarbage.Spec.Gcm.Contiguous
 
 /-!
 # AES-GCM with eight GHASH powers kept apart from the key context
 
-**Trusted.** A 128-byte buffer holding the first eight prepared powers of a
-key's hash subkey, kept apart from its 256-byte key context (`KeyRepr`): pair
-`k`, at byte `32 k`, is `preparedPower(H^(2k+2))` then
-`preparedPower(H^(2k+1))`, each stored little-endian. This is the layout of
-bytes 256 through 383 of `PreparedPowersRepr`'s 1024-byte format, in a buffer
-of its own. It is a storage convention, not a change to GCM's field
-arithmetic (NIST SP 800-38D §6.3).
-
-`vg_aes_gcm_store_powers` computes the buffer from a key context alone, when
-the key is set up. The `*_with_powers` functions, `vg_aes_gcm_seal`,
-`vg_aes_gcm_open` and `vg_aes_gcm_open_to` that also read the buffer, take
-the key context and the powers through two pointers, so that nothing copies
-the key context.
+Not trusted: the contracts of the `*_with_powers` functions on AArch64, which
+only verified code calls (the `_prepared` functions, `Proof/AesGcm/AArch64/PreparedPw.lean`,
+pass them the powers at byte 256 of the prepared key context), and of
+`store_powers`, whose code `vg_aes_gcm_prepare` runs. A 128-byte buffer holds
+the first eight prepared powers of a key's hash subkey, kept apart from its
+256-byte key context (`KeyRepr`): pair `k`, at byte `32 k`, is
+`preparedPower(H^(2k+2))` then `preparedPower(H^(2k+1))`, each stored
+little-endian, the layout of bytes 256 through 383 of `PreparedPowersRepr`.
 
 They keep the existing GCM postconditions, memory bounds, disjointness,
-leakage (`openLeak`, `openToLeak`) and secrecy guarantees. The powers are secret, as the
-key context is. The `*_with_powers` functions require the
-powers of the hash subkey of the key context passed with them
-(`Powers8Repr m pw (ctxH m ctx)`), so they have names of their own.
-Existing specifications and contracts are unchanged.
+leakage (`openLeak`, `openToLeak`) and secrecy guarantees. The powers are
+secret, as the key context is. The `Api`s are those `verifiedScrubbedAll`
+takes; nothing registers them.
 -/
 
 @[expose] public section
 
-namespace VG.Spec.Gcm
+namespace VG.Proof.Gcm
+
+open VG.Spec VG.Spec.Gcm
 
 /-- The 8 prepared powers of `H` at `pw`: pair `k`, at byte `32 k`, holds the
 encoded `H^(2k+2)` then `H^(2k+1)`, each as a little-endian 128-bit word. The
@@ -49,15 +45,15 @@ def withPowersParam : String × Param := ("pw", .array false .u64 16)
 /-- Documentation shared by the `*_with_powers` functions. -/
 def withPowersSummary (name contract : String) : String :=
   "`" ++ name ++ "` with the 8 prepared powers of the hash subkey of the key context at `*pw` " ++
-  "(`VG.Spec.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same " ++
+  "(`VG.Proof.Gcm.Powers8Repr`), which it may read instead of computing them. Computes the same " ++
   "result as `" ++ name ++ "`. The powers are secret, as the key context is: they may not " ++
   "affect timing; all other memory, aliasing and constant-time requirements are unchanged. " ++
-  "Contract: `VG.Spec.Gcm." ++ contract ++ "`."
+  "Contract: `VG.Proof.Gcm." ++ contract ++ "`."
 
 /-- What `*pw` must hold for the `*_with_powers` functions. -/
 def withPowersSafety : String :=
   "`*pw` must be what a `*_store_powers` function wrote for the same key context (the \
-    contract's precondition: `VG.Spec.Gcm.Powers8Repr` of `pw` and its hash subkey)."
+    contract's precondition: `VG.Proof.Gcm.Powers8Repr` of `pw` and its hash subkey)."
 
 /-! ## Writing the powers -/
 
@@ -85,7 +81,7 @@ def storePowersApi : Api where
   summary := "Writes to `*pw` the 8 prepared powers of the hash subkey `H` of the key context \
     `*ctx` of `vg_aes_gcm_init` (its bytes 240 to 255, `VG.Spec.Gcm.ctxH`): at byte `32*k`, \
     for `k` from 0 to 3, `preparedPower(H^(2*k+2))` then `preparedPower(H^(2*k+1))`, as two \
-    little-endian 128-bit words (`VG.Spec.Gcm.Powers8Repr`, `VG.Spec.Gcm.preparedPower`), \
+    little-endian 128-bit words (`VG.Proof.Gcm.Powers8Repr`, `VG.Spec.Gcm.preparedPower`), \
     as the `*_with_powers` functions require for that key context. It reads only `*ctx` \
     and writes only `*pw`. The key context and the powers are secret: only the pointers may \
     affect timing.\n\n\
@@ -203,4 +199,23 @@ def openToWithPowersApi : Api where
   summary := withPowersSummary "vg_aes_gcm_open_to" "openToWithPowersContract"
   safety := openToApi.safety ++ [withPowersSafety]
 
-end VG.Spec.Gcm
+/-! ## `seal_contiguous` -/
+
+def sealContiguousWithPowersContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
+  (sealContiguousAuxSig withPowersParam).contract A
+    (pre := fun ctx rounds nonce nl aad al _src dst len tag =>
+      sealWithPowersPre A.ptrBits ctx rounds nonce nl aad al dst len tag)
+    (post := fun ctx rounds nonce nl aad al src dst len tag _pw =>
+      sealContiguousPost A.ptrBits ctx rounds nonce nl aad al src dst len tag)
+    (writeArgs := true) (stack := stack)
+
+def sealContiguousWithPowersApi : Api where
+  module := "gcm"
+  name := "vg_aes_gcm_seal_contiguous_with_powers"
+  sig := sealContiguousAuxSig withPowersParam
+  writeArgs := true
+  contracts := some fun A stack => sealContiguousWithPowersContract A stack
+  summary := withPowersSummary sealContiguousApi.name "sealContiguousWithPowersContract"
+  safety := sealContiguousApi.safety ++ [withPowersSafety]
+
+end VG.Proof.Gcm

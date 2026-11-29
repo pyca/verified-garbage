@@ -19,7 +19,7 @@ def p256 : Cfg where
   fastN := true
   pubVerify := true
   inverse := some Impl.Weierstrass.Inverse.p256
-  inv4 := true
+  invShared := true
   checkPoint := some Impl.Weierstrass.CheckPoint.p256
   mulBase := some Impl.Weierstrass.MulBase.p256
 

@@ -1364,10 +1364,10 @@ theorem keyPowers_ct : ConstantTime isa keyPowersAArch64.pre keyPowersAArch64.pu
   · exact h2
 
 theorem keyPowers_verified :
-    Verified AArch64.target Impl.Gcm.AArch64.Neon.keyPowers (Spec.Gcm.storePowersContract AArch64.abi) :=
+    Verified AArch64.target Impl.Gcm.AArch64.Neon.keyPowers (Proof.Gcm.storePowersContract AArch64.abi) :=
   Verified.of_correct keyPowers_correct keyPowers_ct (by
-    sig_implies [Spec.Gcm.storePowersContract, Spec.Gcm.storePowersSig, Spec.Gcm.storePowersParam,
-      Spec.Gcm.storePowersPost, keyPowersAArch64, AArch64.abi, AArch64.argRegs]
+    sig_implies [Proof.Gcm.storePowersContract, Proof.Gcm.storePowersSig, Proof.Gcm.storePowersParam,
+      Proof.Gcm.storePowersPost, keyPowersAArch64, AArch64.abi, AArch64.argRegs]
       [satStateK, Proof.Gcm.AArch64.satState] using satStateK)
 
 end VG.Proof.Gcm.AArch64.Neon
@@ -1861,74 +1861,74 @@ theorem init_scrubbed (g : GcmVariant) :
 /-- `vg_aes_gcm_seal_with_powers` calling `w`, as emitted, cleanup included. -/
 theorem sealWithPowers_scrubbed (g : GcmVariant) (w : GhashWithImpl) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Fn.sealWithPowers g.calls w.fn)
-      (Spec.Gcm.sealWithPowersContract AArch64.abi (g.calls.pwWn + 32)) 0 := by
+      (Proof.Gcm.sealWithPowersContract AArch64.abi (g.calls.pwWn + 32)) 0 := by
   have hv : Verified AArch64.target (withStackArgScratch (g.impl.calls.pwWn + 32) 2 (Impl.AesGcm.AArch64.Fn.sealPwCode g.impl.calls w.fn))
       (Proof.AesGcm.sealWithPowersRoundsContract AArch64.abi (g.impl.calls.pwWn + 32)) := by
     rw [pwWn_eq]; exact sealPwCode_framedW g.impl Proof.Gcm.AArch64.Pmull.mulV_keyV Proof.Gcm.AArch64.Stitch.gh8Ok w
-  exact verifiedScrubbedAll (api := Spec.Gcm.sealWithPowersApi) { code := _, verified := Proof.AesGcm.sealWithPowers_keyed hv } own
+  exact verifiedScrubbedAll (api := Proof.Gcm.sealWithPowersApi) { code := _, verified := Proof.AesGcm.sealWithPowers_keyed hv } own
     (Scrub.sealWithPowersOk _) (sealWithPowers_side g.impl.callsOk w)
 
 /-- `vg_aes_gcm_open_with_powers` calling `w`, as emitted, cleanup included. -/
 theorem openWithPowers_scrubbed (g : GcmVariant) (w : GhashWithImpl) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Fn.openWithPowers g.calls w.fn)
-      (Spec.Gcm.openWithPowersContract AArch64.abi (g.calls.pwWn + 32)) 32 := by
+      (Proof.Gcm.openWithPowersContract AArch64.abi (g.calls.pwWn + 32)) 32 := by
   have hv : Verified AArch64.target (withStackArgScratch (g.impl.calls.pwWn + 32) 3 (Impl.AesGcm.AArch64.Fn.openPwCode g.impl.calls w.fn))
       (Proof.AesGcm.openWithPowersRoundsContract AArch64.abi (g.impl.calls.pwWn + 32)) := by
     rw [pwWn_eq]; exact openPwCode_framedW g.impl Proof.Gcm.AArch64.Pmull.mulV_keyV Proof.Gcm.AArch64.Stitch.gh8Ok w
-  exact verifiedScrubbedAll (api := Spec.Gcm.openWithPowersApi) { code := _, verified := Proof.AesGcm.openWithPowers_keyed hv } own
+  exact verifiedScrubbedAll (api := Proof.Gcm.openWithPowersApi) { code := _, verified := Proof.AesGcm.openWithPowers_keyed hv } own
     (Scrub.openWithPowersOk _) (openWithPowers_side g.impl.callsOk w)
 
 /-- `vg_aes_gcm_open_to_with_powers` calling `w`, as emitted, cleanup included. -/
 theorem openToWithPowers_scrubbed (g : GcmVariant) (w : GhashWithImpl) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Fn.openToWithPowers g.calls w.fn)
-      (Spec.Gcm.openToWithPowersContract AArch64.abi (g.calls.pwWn + 48)) 32 := by
+      (Proof.Gcm.openToWithPowersContract AArch64.abi (g.calls.pwWn + 48)) 32 := by
   have hv : Verified AArch64.target (withStackArgScratch (g.impl.calls.pwWn + 48) 5 (Impl.AesGcm.AArch64.Fn.openToPwCode g.impl.calls w.fn))
       (Proof.AesGcm.openToWithPowersRoundsContract AArch64.abi (g.impl.calls.pwWn + 48)) := by
     rw [pwWn_eq]; exact openToPwCode_framedW g.impl Proof.Gcm.AArch64.Pmull.mulV_keyV Proof.Gcm.AArch64.Stitch.gh8Ok w
-  exact verifiedScrubbedAll (api := Spec.Gcm.openToWithPowersApi) { code := _, verified := Proof.AesGcm.openToWithPowers_keyed hv } own
+  exact verifiedScrubbedAll (api := Proof.Gcm.openToWithPowersApi) { code := _, verified := Proof.AesGcm.openToWithPowers_keyed hv } own
     (Scrub.openToWithPowersOk _) (openToWithPowers_side g.impl.callsOk w)
 
 /-- `vg_aes_gcm_seal_with_powers` of implementations without code that reads the powers, as emitted, cleanup included. -/
 theorem sealWithPowersBase_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Fn.sealWithPowersBase g.calls)
-      (Spec.Gcm.sealWithPowersContract AArch64.abi 2576) 0 := by
+      (Proof.Gcm.sealWithPowersContract AArch64.abi 2576) 0 := by
   have hv : Verified AArch64.target (withStackArgScratch 2576 1 (Impl.AesGcm.AArch64.Fn.sealCode g.impl.calls))
-      (Spec.Gcm.sealWithPowersContract AArch64.abi 2576) := by
+      (Proof.Gcm.sealWithPowersContract AArch64.abi 2576) := by
     exact sealBasePw_verified g.impl Proof.Gcm.AArch64.Pmull.mulV_keyV
-  exact verifiedScrubbedAll (api := Spec.Gcm.sealWithPowersApi) { code := _, verified := hv } own
+  exact verifiedScrubbedAll (api := Proof.Gcm.sealWithPowersApi) { code := _, verified := hv } own
     (Scrub.sealWithPowersOk _) (sealWithPowersBase_side g.impl.callsOk)
 
 /-- `vg_aes_gcm_open_with_powers` of implementations without code that reads the powers, as emitted, cleanup included. -/
 theorem openWithPowersBase_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Fn.openWithPowersBase g.calls)
-      (Spec.Gcm.openWithPowersContract AArch64.abi 2592) 32 := by
+      (Proof.Gcm.openWithPowersContract AArch64.abi 2592) 32 := by
   have hv : Verified AArch64.target (withStackArgScratch 2592 2 (Impl.AesGcm.AArch64.Fn.openCode g.impl.calls))
-      (Spec.Gcm.openWithPowersContract AArch64.abi 2592) := by
+      (Proof.Gcm.openWithPowersContract AArch64.abi 2592) := by
     exact openBasePw_verified g.impl Proof.Gcm.AArch64.Pmull.mulV_keyV
-  exact verifiedScrubbedAll (api := Spec.Gcm.openWithPowersApi) { code := _, verified := hv } own
+  exact verifiedScrubbedAll (api := Proof.Gcm.openWithPowersApi) { code := _, verified := hv } own
     (Scrub.openWithPowersOk _) (openWithPowersBase_side g.impl.callsOk)
 
 /-- `vg_aes_gcm_open_to_with_powers` of implementations without code that reads the powers, as emitted, cleanup included. -/
 theorem openToWithPowersBase_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Fn.openToWithPowersBase g.calls)
-      (Spec.Gcm.openToWithPowersContract AArch64.abi 2608) 32 := by
+      (Proof.Gcm.openToWithPowersContract AArch64.abi 2608) 32 := by
   have hv : Verified AArch64.target (withStackArgScratch 2608 4 (Impl.AesGcm.AArch64.Fn.openToCode g.impl.calls))
-      (Spec.Gcm.openToWithPowersContract AArch64.abi 2608) := by
+      (Proof.Gcm.openToWithPowersContract AArch64.abi 2608) := by
     exact openToBasePw_verified g.impl Proof.Gcm.AArch64.Pmull.mulV_keyV
-  exact verifiedScrubbedAll (api := Spec.Gcm.openToWithPowersApi) { code := _, verified := hv } own
+  exact verifiedScrubbedAll (api := Proof.Gcm.openToWithPowersApi) { code := _, verified := hv } own
     (Scrub.openToWithPowersOk _) (openToWithPowersBase_side g.impl.callsOk)
 
 /-- `vg_aes_gcm_store_powers` in the baseline ISA, as emitted: its code, then
 the key and the powers it leaves in vector registers cleared. -/
 theorem storePowers_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.AesGcm.AArch64.Fn.storePowers (Spec.Gcm.storePowersContract AArch64.abi) 0 :=
+    VerifiedScrubbed AArch64.target Impl.AesGcm.AArch64.Fn.storePowers (Proof.Gcm.storePowersContract AArch64.abi) 0 :=
   ⟨VG.AArch64.Clears.Verified.withClears Proof.Gcm.AArch64.Neon.keyPowers_verified (by decide),
     VG.AArch64.RTaint.noResidue_of_check ⟨_, by taint_decide⟩ _, fun ty _ h => by cases ty <;> cases h⟩
 
 /-- `vg_aes_gcm_store_powers_aes`, with PMULL, as emitted: its code, then the
 powers of the hash key it leaves in vector registers cleared. -/
 theorem storePowersAes_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Gcm.AArch64.Fn.keyPowers (Spec.Gcm.storePowersContract AArch64.abi) 0 :=
+    VerifiedScrubbed AArch64.target Impl.Gcm.AArch64.Fn.keyPowers (Proof.Gcm.storePowersContract AArch64.abi) 0 :=
   ⟨Proof.Gcm.AArch64.Pmull.keyPowersCleared_verified, Proof.Gcm.AArch64.Pmull.keyPowersCleared_noResidue _, fun ty _ h => by cases ty <;> cases h⟩
 
 end VG.Proof.AesGcm.AArch64
@@ -2817,7 +2817,7 @@ private theorem belowThreshold {s : State} {addr : Addr} (z : TrimZeros s addr) 
 theorem trimmedHash_at (s : State) (hn : nb s=16) (z : TrimZeros s (dp s)) (init : Y₀ s = 0)
     (hc : Covers ([hR s,Proof.Gcm.AArch64.dR s,⟨s.gpr .x5,128⟩] ++ [yR s]) (s.rd ++ s.wr))
     (hw : Covers [yR s] s.wr) (hd : (yR s).Disjoint (Proof.Gcm.AArch64.dR s))
-    (repr : Spec.Gcm.Powers8Repr s.mem (s.gpr .x5) (H₀ s)) :
+    (repr : Proof.Gcm.Powers8Repr s.mem (s.gpr .x5) (H₀ s)) :
     WP isa hashTrimmed s fun t =>
       t.v .v16 = VRevOp.eval .rev64b (ext8 (Ys s 16) (Ys s 16)) ∧ t.mem = s.mem ∧
       t.sp = s.sp ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.gpr .x19 = s.gpr .x19 := by
