@@ -102,6 +102,7 @@ jobs:
             echo "build-key=lean-build-${MATCHED#lean-manifest-}" >> "$GITHUB_OUTPUT"
           fi
       - uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: lean-plan
           path: ${{ runner.temp }}/lean-plan.json
@@ -147,6 +148,18 @@ jobs:
           cache-key: ${{ steps.prepare.outputs.cache-primary-key }}
           manifest-cache: ${{ steps.keys.outputs.manifest-cache }}
           manifest-cache-prefix: ${{ steps.keys.outputs.manifest-cache-prefix }}
+      # What `lean-assemble` built, for the push to main to reuse.
+      - if: ${{ steps.here.outputs.build == 'true' && github.event_name == 'merge_group' }}
+        uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
+        with:
+          name: lean-build-final-lean
+          path: |
+            ${{ runner.temp }}/lean-build-final-lean.tar.zst
+            ${{ runner.temp }}/lean-times-final-lean.json
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
 
   # Each shard uploads its outputs, then lists the run's artifacts; one that
   # finds every shard's assembles them (`lean-assemble`), on the runner it
@@ -234,6 +247,7 @@ jobs:
             | python3 ../../../ci/lean_shards.py outputs "$RUNNER_TEMP/lean-plan.json" "$SHARD" \
             | tar --zstd -cf "$RUNNER_TEMP/lean-build-$SHARD.tar.zst" -T -
       - uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: lean-build-${{ matrix.shard }}
           path: |
@@ -294,6 +308,18 @@ jobs:
           cache-key: ${{ steps.prepare.outputs.cache-primary-key }}
           manifest-cache: ${{ needs.lean.outputs.manifest-cache }}
           manifest-cache-prefix: ${{ needs.lean.outputs.manifest-cache-prefix }}
+      # What `lean-assemble` built, for the push to main to reuse.
+      - if: ${{ steps.all-uploaded.outputs.all == 'true' && github.event_name == 'merge_group' }}
+        uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
+        with:
+          name: lean-build-final-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/lean-build-final-${{ matrix.shard }}.tar.zst
+            ${{ runner.temp }}/lean-times-final-${{ matrix.shard }}.json
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
       # Last: only once every check of the whole build has passed.
       - name: Record that this shard assembled the build
         if: ${{ steps.all-uploaded.outputs.all == 'true' }}
@@ -302,6 +328,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
       - if: ${{ steps.all-uploaded.outputs.all == 'true' }}
         uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: lean-assembled-${{ matrix.shard }}
           path: ${{ runner.temp }}/lean-assembled
@@ -628,6 +655,7 @@ jobs:
           python3 ci/export_rust_coverage.py .rust-cov-no-std --no-default-features --features alloc --lib
       - if: ${{ env.TESTS == 'true' }}
         uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: coverage-data-${{ strategy.job-index }}
           path: "*.lcov"
@@ -1097,6 +1125,7 @@ jobs:
       # For `cpu-features-times-save`, from the merge queue's run.
       - if: ${{ env.TESTS == 'true' }}
         uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: cpu-features-times-${{ strategy.job-index }}
           path: cpu-features-times-${{ strategy.job-index }}.json
@@ -1105,6 +1134,7 @@ jobs:
       # For `coverage`'s check of ci/cpu_tests.py's groups.
       - if: ${{ env.TESTS == 'true' }}
         uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: cpu-tests-${{ strategy.job-index }}
           path: cpu-tests-${{ strategy.job-index }}.json
@@ -1115,6 +1145,7 @@ jobs:
         run: python3 ci/export_rust_coverage.py .rust-cov --features cpu-features-env
       - if: ${{ env.TESTS == 'true' }}
         uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: coverage-data-cpu-features-${{ strategy.job-index }}
           path: "*.lcov"
@@ -1245,6 +1276,7 @@ jobs:
       - name: Upload HTML report
         if: ${{ failure() && steps.combinecoverage.outcome == 'failure' }}
         uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
         with:
           name: _html-coverage-report
           path: htmlcov
@@ -1408,6 +1440,18 @@ jobs:
           cache-key: ${{ steps.prepare.outputs.cache-primary-key }}
           manifest-cache: ${{ needs.lean.outputs.manifest-cache }}
           manifest-cache-prefix: ${{ needs.lean.outputs.manifest-cache-prefix }}
+      # What `lean-assemble` built, for the push to main to reuse.
+      - if: ${{ steps.check.outputs.assemble == 'true' && github.event_name == 'merge_group' }}
+        uses: ./.github/actions/upload-artifact
+        timeout-minutes: 10
+        with:
+          name: lean-build-final-all-green
+          path: |
+            ${{ runner.temp }}/lean-build-final-all-green.tar.zst
+            ${{ runner.temp }}/lean-times-final-all-green.json
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
       # Last, whatever the run's outcome, and never failing or holding it up
       # (each bounded, and a failure or timeout of either is ignored): what
       # the run did and how long it took, kept for later analysis
