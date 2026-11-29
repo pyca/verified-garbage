@@ -1441,6 +1441,26 @@ pub(crate) mod vg_dsa_validate_public_key_shared;
 pub(crate) mod vg_dsa_verify_prevalidated_shared;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ifma_mont_mul_1024.rs"]
+pub(crate) mod vg_ifma_mont_mul_1024;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ifma_mont_mul_1536.rs"]
+pub(crate) mod vg_ifma_mont_mul_1536;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ifma_mont_mul_2048.rs"]
+pub(crate) mod vg_ifma_mont_mul_2048;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ifma_mont_mul_3072.rs"]
+pub(crate) mod vg_ifma_mont_mul_3072;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ifma_mont_mul_4096.rs"]
+pub(crate) mod vg_ifma_mont_mul_4096;
+
+#[rustfmt::skip]
 #[path = "internal/vg_miller_rabin_round.rs"]
 pub(crate) mod vg_miller_rabin_round;
 

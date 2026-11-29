@@ -40,7 +40,7 @@ namespace VG.Impl.MillerRabin.X86_64.Ifma
 
 open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public VG.Impl.Rsa.X86_64
   VG.Impl.Rsa.X86_64.CrtIfma VG.Impl.RsaKeyGen.X86_64.Candidate
-open VG.Impl.Rsa.X86_64.PubIfma (arr base ld52 setOps)
+open VG.Impl.Rsa.X86_64.PubIfma (arr base ld52 setOps ammCall)
 
 variable (l : Lay)
 
@@ -118,12 +118,12 @@ def setup : List (Prog isa) :=
 
 /-- The table, by one multiplication in a loop (`r13` counting from 3):
 `T_1 := T_1 K`, `T_2 := T_1 T_1`, `T_3 := T_2 T_1`. -/
-def table : Prog isa :=
+def table (mul : Prog isa := ammMul l) : Prog isa :=
   .seq (.block [.mov32 .r13 (.imm 3)])
     (.loop (.seq (.seq (.block [.alu .cmp .r13 (.imm 3)]) (.ite .e (.block (setOps (oT l 1) (oT l 1) (oS l)))
         (.seq (.block [.alu .cmp .r13 (.imm 2)]) (.ite .e (.block (setOps (oT l 2) (oT l 1) (oT l 1)))
           (.block (setOps (oT l 3) (oT l 2) (oT l 1)))))))
-      (.seq (ammMul l) (.block [.alu .sub .r13 (.imm 1)]))) .ne)
+      (.seq mul (.block [.alu .sub .r13 (.imm 1)]))) .ne)
 
 /-- `[o] := [a]`, a number, through `vreg 0`. -/
 def copyN (o a : Nat) : List Instr :=
@@ -186,11 +186,11 @@ def isLast : List Instr := [.alu .test .r15 (.reg .r15)]
 /-- A multiplication of a window (`r13` of them left): `S := T_d` and
 `Y := Y S` for the last of a window's three, `Y := Y Y` otherwise; then the
 flag. -/
-def mult : Prog isa :=
+def mult (mul : Prog isa := ammMul l) : Prog isa :=
   .seq (.seq (.block isLast) (.ite .e (.block (setOps (oY l) (oY l) (oY l)))
       (.seq (.block [.alu .cmp .r13 (.imm 1)]) (.ite .e (.block (select l ++ setOps (oY l) (oY l) (oS l)))
         (.block (setOps (oY l) (oY l) (oY l)))))))
-    (.seq (ammMul l)
+    (.seq mul
       (.seq (.seq (.block isLast) (.ite .e
           (.seq (.block [.alu .cmp .r13 (.imm 3)]) (.ite .e (.block (afterLast l 1))
             (.seq (.block [.alu .cmp .r13 (.imm 2)]) (.ite .e (.block (afterLast l 2)) (.block (afterLast l 3))))))
@@ -198,27 +198,27 @@ def mult : Prog isa :=
         (.block [.alu .sub .r13 (.imm 1)])))
 
 /-- A window: three multiplications; then the next digit. -/
-def window : Prog isa :=
+def window (mul : Prog isa := ammMul l) : Prog isa :=
   .seq (.block [.mov32 .r13 (.imm 3)])
-    (.seq (.loop (mult l) .ne)
+    (.seq (.loop (mult l mul) .ne)
       (.block [.mov .rax (.mem (at_ .rbx (oV l))), .shift .shl .rax 2, .store (at_ .rbx (oV l)) .rax,
         .alu .sub .r14 (.imm 1)]))
 
 /-- A pass over a word of `E`: with `r15` words left, word `r15 − 1` into
 `oV` and its 32 windows; with none left, one pass of three squarings. -/
-def word : Prog isa :=
+def word (mul : Prog isa := ammMul l) : Prog isa :=
   .seq (.seq (.block isLast) (.ite .e (.block [.mov32 .r14 (.imm 1)])
       (.block [.mov .rax (.reg .r15), .alu .sub .rax (.imm 1),
         .mov .rcx (.mem { base := .rdi, index := some .rax, scale := 8, disp := ((arr l aE : Nat) : Int) }),
         .store (at_ .rbx (oV l)) .rcx, .mov32 .r14 (.imm 32)])))
-    (.loop (window l) .ne)
+    (.loop (window l mul) .ne)
 
 /-- The windows: `y := T_0`, the flag clear, `r15 := w`; a pass of `word` for
 each word and one more, each taking one off `r15`, to `−1`. -/
-def windows : List (Prog isa) :=
+def windows (mul : Prog isa := ammMul l) : List (Prog isa) :=
   [.block (copyN l (oY l) (oT l 0) ++ ([.mov32 .rax (.imm 0), .store (at_ .rbx (oF l)) .rax,
       .mov32 .r15 (.imm (BitVec.ofNat 32 l.W))] : List Instr)),
-    .loop (.seq (word l) (.block [.alu .sub .r15 (.imm 1), .alu .cmp .r15 (.imm (BitVec.ofInt 32 (-1)))])) .ne]
+    .loop (.seq (word l mul) (.block [.alu .sub .r15 (.imm 1), .alu .cmp .r15 (.imm (BitVec.ofInt 32 (-1)))])) .ne]
 
 /-- `c`, then `vzeroupper`. The vector code sets no MXCSR of its own: the
 dispatcher of every function that runs it runs `vg_mcdt_enter` first, which
@@ -226,8 +226,9 @@ leaves MXCSR `0x1FBF` for the whole call, as MCDT asks of its multiplies
 (see "MCDT" in `TCB/X86_64/Isa.lean`). -/
 def withVzu (c : Prog isa) : Prog isa := .seq c (.block [.vop .vzeroupper])
 
-/-- The vector code: the table, then the windows. -/
-def vec : Prog isa := withVzu (seqs (table l :: windows l))
+/-- The vector code: the table, then the windows, with the multiplication
+`mul` (`ammMul`, or the call of it). -/
+def vec (mul : Prog isa := ammMul l) : Prog isa := withVzu (seqs (table l mul :: windows l mul))
 
 /-- The passing flag into `rax`, and the callee-saved registers back from
 the frame (`rbx` pushed first). -/
@@ -237,9 +238,12 @@ def finish : List Instr :=
     .mov .r13 (.mem { base := .rsp, disp := 16 }), .mov .r12 (.mem { base := .rsp, disp := 24 }),
     .mov .rbp (.mem { base := .rsp, disp := 32 }), .mov .rbx (.mem { base := .rsp, disp := 40 })]
 
+/-- The frame's body: its multiplications are calls of `ammCall`'s function. -/
+def bodyC : Prog isa := seqs (setup l ++ [vec l (ammCall l), .block (finish l)])
+
 /-- The round of a layout, in a frame of the six callee-saved registers. -/
 def ifma : Prog isa :=
-  .frame (.push [.rbx, .rbp, .r12, .r13, .r14, .r15]) (seqs (setup l ++ [vec l, .block (finish l)])) (.pop .r11 6)
+  .frame (.push [.rbx, .rbp, .r12, .r13, .r14, .r15]) (bodyC l) (.pop .r11 6)
 
 end VG.Impl.MillerRabin.X86_64.Ifma
 

@@ -236,6 +236,12 @@ theorem mid_ok (hl : MrOk l) {s : State} {H : Addr} {n c b : Nat}
 
 /-! ## The frame -/
 
+theorem bodyC_inline (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) :
+    (bodyC l).inline = VG.Impl.Bignum.X86_64.seqs (setup l ++ [vec l, .block (finish l)]) := rfl
+
+theorem bodyC_ok (hl : MrOk l) : (bodyC l).InlineOk = true := by
+  rcases hl with rfl | rfl | rfl | rfl | rfl <;> lit_decide
+
 /-- A change of the table arrays is within the workspace. -/
 theorem frm_ws {H : Addr} {N : Nat} {m m' : Mem} (h : Frm H [(arr l aT0, 16 * (8 * (l.W + 2)))] m m')
     (hN : arr l (aT0 + 16) ≤ N) : Frame [⟨H, N⟩] m m' := fun x hx => h x fun r hr => by
@@ -276,7 +282,7 @@ theorem ifma_ok (hl : MrOk l) {s : State} (h : roundPre s)
     (hw : Proof.Rsa.Mont.wOf s.mem (s.gpr .rdi) = l.W) :
     WP isa (ifma l) s fun t =>
       (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧ roundPost s t ∧
-      Frame [⟨s.gpr .rsp - 48#64, 48⟩, ⟨s.gpr .rdi, (s.gpr .rsi).toNat * 8⟩] s.mem t.mem := by
+      Frame [⟨s.gpr .rsp - 56#64, 56⟩, ⟨s.gpr .rdi, (s.gpr .rsi).toNat * 8⟩] s.mem t.mem := by
   obtain ⟨hdim, bm, hctx, hE, hodd, h3, hx⟩ := initial_ctx h
   obtain ⟨hrd, hwr, hn, hsp, hret, hstack, -, -⟩ := h
   rw [hw] at hdim hctx hE hodd h3 hx
@@ -333,13 +339,32 @@ theorem ifma_ok (hl : MrOk l) {s : State} (h : roundPre s)
   obtain hE₁ := hE.of_frm F0 (fun r hr => .inl (F0s r hr _ (by
     simp only [arr, VG.Proof.Bignum.slot, aE] at hsz ⊢; omega_arith))) (by
     simp only [arr, VG.Proof.Bignum.slot, aE] at hsz ⊢; omega_arith)
-  unfold ifma
-  refine WP.frame (by decide) (by decide) (by decide) h48 ?_
-  refine WP.mono (mid_ok hl (pushed_gpr _ _ (by decide)) (by rw [wr₁]; simp [Nat.mul_comm]) hn8 hsz hc₁ h3 hodd
+  obtain hst56 : Region.Disjoint ⟨s.gpr .rsp - 56#64, 8⟩ ⟨s.gpr .rdi, (s.gpr .rsi).toNat * 8⟩ :=
+    hstack.sub_left (VG.Offset.sub_below _ (by decide) (by decide))
+  obtain hhole : hole ((pushed [.rbx, .rbp, .r12, .r13, .r14, .r15] s).gpr .rsp) = ⟨s.gpr .rsp - 56#64, 8⟩ := by
+    rw [sp₁, hole, BitVec.sub_sub]; rfl
+  obtain hclear : Clear (hole ((pushed [.rbx, .rbp, .r12, .r13, .r14, .r15] s).gpr .rsp))
+      (pushed [.rbx, .rbp, .r12, .r13, .r14, .r15] s) := by
+    intro r hr
+    rw [rd₁, wr₁, List.nil_append] at hr
+    rw [hhole]
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · rw [show s.gpr .rsp - 48#64 = s.gpr .rsp - 56#64 + BitVec.ofNat 64 8 from
+        VG.Offset.sub_ofNat_eq (s.gpr .rsp) (by decide : 48 ≤ 56)]
+      exact VG.Offset.disjoint_base _ (by decide) (by decide)
+    · exact hst56.symm
+  obtain hmid := mid_ok hl (pushed_gpr _ _ (by decide)) (by rw [wr₁]; simp [Nat.mul_comm]) hn8 hsz hc₁ h3 hodd
     hinv₁ hr1₁ hx₁ hE₁ (by rw [sp₁, rd₁, wr₁]; exact frame_head) (by rw [sp₁, rd₁, wr₁]; exact frame_at 8 (by decide))
     (by rw [sp₁, rd₁, wr₁]; exact frame_at 16 (by decide)) (by rw [sp₁, rd₁, wr₁]; exact frame_at 24 (by decide))
-    (by rw [sp₁, rd₁, wr₁]; exact frame_at 32 (by decide)) (by rw [sp₁, rd₁, wr₁]; exact frame_at 40 (by decide)))
-    fun t ⟨ax, r15, r14, r13, r12, bp, bx, spt, wrt, Ft⟩ => ⟨spt, wrt, fun m u fm => ?_⟩
+    (by rw [sp₁, rd₁, wr₁]; exact frame_at 32 (by decide)) (by rw [sp₁, rd₁, wr₁]; exact frame_at 40 (by decide))
+  rw [← bodyC_inline] at hmid
+  unfold ifma
+  refine WP.frame (by decide) (by decide) (by decide) h48 ?_
+  refine WP.mono (WP.of_inline (bodyC_ok hl) hclear hmid)
+    fun _ ⟨t, hv, unk, ht, _, ax, r15, r14, r13, r12, bp, bx, spt, wrt, Ft⟩ => ?_
+  subst ht
+  refine ⟨spt, wrt, fun m u fm => ?_⟩
   obtain F : Frame [⟨s.gpr .rdi, (s.gpr .rsi).toNat * 8⟩] (pushed [.rbx, .rbp, .r12, .r13, .r14, .r15] s).mem
       t.mem := frm_ws Ft hz27
   obtain sv : ∀ j (hj : j < 6), t.mem.readW (s.gpr .rsp - BitVec.ofNat 64 (8 * (j + 1))) 64 =
@@ -361,13 +386,13 @@ theorem ifma_ok (hl : MrOk l) {s : State} (h : roundPre s)
   refine ⟨fun r hr => ?_, ?_, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · rw [popped_gpr _ _ _ (by decide) (by decide), bx]; exact st 0 (by decide)
-    · rw [popped_gpr _ _ _ (by decide) (by decide), bp]; exact st 1 (by decide)
-    · rw [popped_rsp, spt, sp₁]; exact BitVec.sub_add_cancel _ _
-    · rw [popped_gpr _ _ _ (by decide) (by decide), r12]; exact st 2 (by decide)
-    · rw [popped_gpr _ _ _ (by decide) (by decide), r13]; exact st 3 (by decide)
-    · rw [popped_gpr _ _ _ (by decide) (by decide), r14]; exact st 4 (by decide)
-    · rw [popped_gpr _ _ _ (by decide) (by decide), r15]; exact sv 5 (by decide)
+    · rw [popped_gpr _ _ _ (by decide) (by decide), State.patch_gpr, bx]; exact st 0 (by decide)
+    · rw [popped_gpr _ _ _ (by decide) (by decide), State.patch_gpr, bp]; exact st 1 (by decide)
+    · rw [popped_rsp, State.patch_gpr, spt, sp₁]; exact BitVec.sub_add_cancel _ _
+    · rw [popped_gpr _ _ _ (by decide) (by decide), State.patch_gpr, r12]; exact st 2 (by decide)
+    · rw [popped_gpr _ _ _ (by decide) (by decide), State.patch_gpr, r13]; exact st 3 (by decide)
+    · rw [popped_gpr _ _ _ (by decide) (by decide), State.patch_gpr, r14]; exact st 4 (by decide)
+    · rw [popped_gpr _ _ _ (by decide) (by decide), State.patch_gpr, r15]; exact sv 5 (by decide)
   · dsimp only [roundPost]
     rw [hw, hc]
     refine ⟨fun b' hb' => ?_, fun i hi _ _ ht => ?_⟩
@@ -375,13 +400,16 @@ theorem ifma_ok (hl : MrOk l) {s : State} (h : roundPre s)
         apply VG.Proof.MillerRabin.round_eq_of_mont (by omega_arith) hR
         rw [← hb, ← hb']
         exact (numAt_eq s.mem _ l.W aXm).symm
-      rw [popped_gpr _ _ _ (by decide) (by decide), ax, hflag, res32]
+      rw [popped_gpr _ _ _ (by decide) (by decide), State.patch_gpr, ax, hflag, res32]
       exact congrArg (fun p : Bool => if p then 1 else 0) heq
     · have hi64 : i < 2 ^ 64 := by omega_arith
       obtain ho : (s.gpr .rdi + BitVec.ofNat 64 i - s.gpr .rdi).toNat = i := by
         rw [VG.Offset.add_sub_cancel_left, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hi64]
       refine (fm _ fun r hr hc => hF _ (by rw [List.mem_singleton.mp hr] at hc; exact hc)
-        (by simp only [Region.Contains, ho]; omega_arith)).trans ((Ft _ fun r hr => ?_).trans (hws _ ?_))
+        (by simp only [Region.Contains, ho]; omega_arith)).trans ((State.patch_mem (by
+          rw [hhole]
+          exact fun hc' => hst56 _ hc' (by simp only [Region.Contains, ho]; omega_arith))).trans
+          ((Ft _ fun r hr => ?_).trans (hws _ ?_)))
       · rw [List.mem_singleton.mp hr]
         simp only [ofs, ho]
         simp only [Proof.MillerRabin.Round.extended, Proof.Rsa.Mont.arrAt, Proof.Rsa.Mont.hdrBytes] at ht
@@ -389,11 +417,17 @@ theorem ifma_ok (hl : MrOk l) {s : State} (h : roundPre s)
         omega_arith
       · simp only [Region.Contains, ho]; omega_arith
   · intro x hx
+    obtain hx56 := hx _ (List.mem_cons_self ..)
+    obtain hx48 : ¬ (⟨s.gpr .rsp - 48#64, 48⟩ : Region).Contains x 1 := fun hc =>
+      hx56 (VG.Offset.sub_below _ (by decide : 48 ≤ 56) (by decide : 56 - 48 + 48 ≤ 56) x hc)
     refine (fm x fun r hr => by
-      rw [List.mem_singleton.mp hr]; exact hx _ (List.mem_cons_self ..)).trans ?_
+      rw [List.mem_singleton.mp hr]; exact hx48).trans ?_
+    refine (State.patch_mem (by
+      rw [hhole]
+      exact fun hc => hx56 (VG.Offset.sub_below _ (by decide : 56 ≤ 56) (by decide : 56 - 56 + 8 ≤ 56) x hc))).trans ?_
     exact (F x fun r hr => by
         rw [List.mem_singleton.mp hr]; exact hx _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))).trans
-      (mf x fun r hr => by rw [List.mem_singleton.mp hr]; exact hx _ (List.mem_cons_self ..))
+      (mf x fun r hr => by rw [List.mem_singleton.mp hr]; exact hx48)
 
 /-! ## The dispatch -/
 
@@ -447,10 +481,10 @@ theorem ifma_out (hl : MrOk l) {s u : State} (h : roundPre s) (hm : u.mem = s.me
   refine hf.readW (r := ⟨u.gpr .rsp, 8⟩) (Region.contains_self _ _) (fun r hr' => ?_) (by decide)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
   rcases hr' with rfl | rfl
-  · have ha : (⟨u.gpr .rsp, 8⟩ : Region) = ⟨(u.gpr .rsp - 48#64) + BitVec.ofNat 64 48, 8⟩ := by
-      rw [show BitVec.ofNat 64 48 = 48#64 from rfl, BitVec.sub_add_cancel]
+  · have ha : (⟨u.gpr .rsp, 8⟩ : Region) = ⟨(u.gpr .rsp - 56#64) + BitVec.ofNat 64 56, 8⟩ := by
+      rw [show BitVec.ofNat 64 56 = 56#64 from rfl, BitVec.sub_add_cancel]
     rw [ha]
-    exact VG.Offset.disjoint_base (u.gpr .rsp - 48#64) (by decide : 48 ≤ 48) (by decide : 48 + 8 ≤ 2 ^ 64)
+    exact VG.Offset.disjoint_base (u.gpr .rsp - 56#64) (by decide : 56 ≤ 56) (by decide : 56 + 8 ≤ 2 ^ 64)
   · exact hu.2.2.2.2.1
 
 /-- The fallback, from a state of the dispatch. -/
@@ -563,7 +597,7 @@ theorem code_spSafe (v : RoundArith)
       (all_seq (by decide) (all_ite (ifma_sp (.inr (.inr (.inr (.inl rfl)))))
         (all_seq (by decide) (all_ite (ifma_sp (.inr (.inr (.inr (.inr rfl))))) hr)))))))))
 
-theorem ifma_depth (hl : MrOk l) : (ifma l).x86_64Depth = 48 := by
+theorem ifma_depth (hl : MrOk l) : (ifma l).x86_64Depth = 56 := by
   rcases hl with rfl | rfl | rfl | rfl | rfl <;> lit_decide
 
 theorem code_depth (v : RoundArith) (hd : (VG.Impl.MillerRabin.X86_64.round v.mm).x86_64Depth ≤ 120) :
@@ -610,15 +644,15 @@ the same taint, and the limb arithmetic the same instructions at every
 limb, whose steps the kernel evaluates once (`Taint.check_of_norm`). -/
 
 def body1024N : Prog isa :=
-  Code.mapBlocks Instr.norm (VG.Impl.Bignum.X86_64.seqs (setup pay1024 ++ [vec pay1024, .block (finish pay1024)]))
+  Code.mapBlocks Instr.norm (bodyC pay1024)
 def body1536N : Prog isa :=
-  Code.mapBlocks Instr.norm (VG.Impl.Bignum.X86_64.seqs (setup pay1536 ++ [vec pay1536, .block (finish pay1536)]))
+  Code.mapBlocks Instr.norm (bodyC pay1536)
 def body2048N : Prog isa :=
-  Code.mapBlocks Instr.norm (VG.Impl.Bignum.X86_64.seqs (setup pay2048 ++ [vec pay2048, .block (finish pay2048)]))
+  Code.mapBlocks Instr.norm (bodyC pay2048)
 def body3072N : Prog isa :=
-  Code.mapBlocks Instr.norm (VG.Impl.Bignum.X86_64.seqs (setup pay3072 ++ [vec pay3072, .block (finish pay3072)]))
+  Code.mapBlocks Instr.norm (bodyC pay3072)
 def body4096N : Prog isa :=
-  Code.mapBlocks Instr.norm (VG.Impl.Bignum.X86_64.seqs (setup pay4096 ++ [vec pay4096, .block (finish pay4096)]))
+  Code.mapBlocks Instr.norm (bodyC pay4096)
 
 materialize_shared body1024N
 materialize_shared body1536N
@@ -628,7 +662,7 @@ materialize_shared body4096N
 
 /-- The frame's body passes the taint analysis from `rdi` and `rsp`. -/
 theorem body_t (hl : MrOk l) :
-    TOk [.rdi, .rsp] (VG.Impl.Bignum.X86_64.seqs (setup l ++ [vec l, .block (finish l)])) := by
+    TOk [.rdi, .rsp] (bodyC l) := by
   rcases hl with rfl | rfl | rfl | rfl | rfl
   · exact ⟨_, Taint.check_of_norm ⟨rfl, rfl⟩ (c' := body1024N) rfl (by taint_decide)⟩
   · exact ⟨_, Taint.check_of_norm ⟨rfl, rfl⟩ (c' := body1536N) rfl (by taint_decide)⟩
