@@ -168,6 +168,260 @@ theorem sqn_ok {o x n : Nat} {qs : List Nat} {v : Nat → Fe} (hn1 : 1 ≤ n) (h
       · exact .inl ⟨by rw [eval_nonzero, hz]; simp [hm], by rw [hm] at hl'; exact hl'⟩
       · exact .inr ⟨by rw [eval_nonzero, hz]; simp [hm], m - 1, by omega_using [hm1], by omega_using [hm], by omega_using [hm2], hl'⟩
 
+/-- Instantiate the offsets of the pointer-relative square at a fixed slot. -/
+private def placeSquare (o : Nat) : Instr → Instr
+  | .load width rd .a3 off => .load width rd .a3 (if off < 56 then o + off else off)
+  | .store width rs .a3 off => .store width rs .a3 (if off < 56 then o + off else off)
+  | instr => instr
+
+private theorem squareAddr {o off : Nat} (ho : o + 56 ≤ 2048) (hd : off < 56)
+    {s : State} (h : s.gpr .t2 = s.gpr .a3 + BitVec.ofNat 64 o) (bytes : Nat) :
+    addr s bytes .t2 off = addr s bytes .a3 (o + off) := by
+  have e : s.gpr .t2 + BitVec.ofNat 64 off = s.gpr .a3 + BitVec.ofNat 64 (o + off) := by
+    rw [h, BitVec.ofNat_add, BitVec.add_assoc]
+  simp [addr, show off < 2048 by omega, show o + off < 2048 by omega, e]
+
+private theorem exec_pointSquare {o : Nat} (ho : o + 56 ≤ 2048) {s : State}
+    (h : s.gpr .t2 = s.gpr .a3 + BitVec.ofNat 64 o) (i : Instr) :
+    exec (pointSquare i) s = exec (placeSquare o i) s := by
+  cases i with
+  | load width rd base off =>
+    cases base <;> simp only [pointSquare, placeSquare]
+    by_cases hd : off < 56
+    · simp [hd, exec, squareAddr ho hd h]
+    · simp [hd]
+  | store width rs base off =>
+    cases base <;> simp only [pointSquare, placeSquare]
+    by_cases hd : off < 56
+    · simp [hd, exec, squareAddr ho hd h]
+    · simp [hd]
+  | _ => rfl
+
+private theorem wp_pointSquare {o : Nat} (ho : o + 56 ≤ 2048) (is : List Instr)
+    (keep : ∀ i ∈ is, dstOf (placeSquare o i) ≠ some .t2 ∧ dstOf (placeSquare o i) ≠ some .a3)
+    {s : State} {Q : State → Prop} (h : s.gpr .t2 = s.gpr .a3 + BitVec.ofNat 64 o)
+    (wp : WP isa (.block (is.map (placeSquare o))) s Q) :
+    WP isa (.block (is.map pointSquare)) s Q := by
+  induction is generalizing s with
+  | nil => exact wp
+  | cons i is ih =>
+    obtain ⟨t, step, rest⟩ := WP.block_cons_iff.mp wp
+    have k := keep i List.mem_cons_self
+    refine WP.block_cons_iff.mpr ⟨t, (exec_pointSquare ho h i).trans step, ?_⟩
+    exact ih (fun j hj => keep j (List.mem_cons_of_mem _ hj))
+      (by rw [exec_gpr k.1 step, exec_gpr k.2 step, h]) rest
+
+/-- The repeated squares in the common addition chain write these temporaries. -/
+private abbrev runSlots : List Nat := [T1, T2, T3, T4, T5, T6]
+
+private theorem squareAt (o : Nat) (ho : o ∈ runSlots) :
+    (square 0 ++ reduce 0).map (placeSquare o) = square o ++ reduce o ∧
+    ((square o ++ reduce o).all fun i => dstOf i != some .t2 && dstOf i != some .a3) = true := by
+  simp only [runSlots, List.mem_cons, List.not_mem_nil, or_false] at ho
+  rcases ho with rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
+
+private theorem wp_squareAt {o : Nat} (ho : o ∈ runSlots) (ob : o + 56 ≤ ACC)
+    {s : State} {Q : State → Prop} (hp : s.gpr .t2 = s.gpr .a3 + BitVec.ofNat 64 o)
+    (wp : WP isa (mul o o o) s Q) :
+    WP isa (.block ((square 0 ++ reduce 0).map pointSquare)) s Q := by
+  obtain ⟨eq, keep⟩ := squareAt o ho
+  apply wp_pointSquare (o := o) (by omega_using [ob, show ACC = 952 by rfl])
+  · intro i hi
+    have hi' : placeSquare o i ∈ square o ++ reduce o := eq ▸ List.mem_map.mpr ⟨i, hi, rfl⟩
+    simpa using List.all_eq_true.mp keep _ hi'
+  · exact hp
+  · rw [eq]
+    simpa only [mul, ↓reduceIte] using wp
+
+private abbrev squareFrame (b : Addr) (o : Nat) : List Region :=
+  [⟨b + BitVec.ofNat 64 o, 56⟩, ⟨b + BitVec.ofNat 64 ACC, 112⟩]
+
+private theorem sharedStep_ok {o n : Nat} {qs : List Nat} {v : Nat → Fe} {y : Fe}
+    (slot : o ∈ runSlots) (hq : Sep8 o qs = true) (ho : o + 56 ≤ ACC)
+    {m : Nat} (hm : 1 ≤ m) (hmn : m ≤ n) (hn : n < 2048) {s : State}
+    (h : SqInv b s0 a o n qs v y m s) (hp : s.gpr .t2 = b + BitVec.ofNat 64 o) :
+    WP isa (.block (.addi .t1 .t1 (-1) :: ((square 0 ++ reduce 0).map pointSquare))) s fun t =>
+      SqInv b s0 a o n qs v y (m - 1) t ∧ Frame (squareFrame b o) s.mem t.mem := by
+  refine wp_subi (by decide) fun s1 u1 => ?_
+  have h1 : Cur b s0 a (BitVec.ofNat 64 (m - 1)) (o :: qs) (upd v o (VG.Proof.X448.sqn y (n - m))) s1 := by
+    have rest := u1.rest (ws := [.t1]) (by decide)
+    have count : s1.gpr .t1 = BitVec.ofNat 64 (m - 1) := by
+      rw [u1.gpr, h.t1, ofNat_sub_one hm (by omega_using [hmn, hn])]
+    exact ⟨h.ctx.of_rest rest (by decide), h.stp.trans (Stp.of_rest rest (by decide) u1.mem),
+      (u1.other _ (by decide)).trans h.t2, count, u1.mem ▸ h.slots⟩
+  refine wp_squareAt slot ho (by rw [u1.other _ (by decide), hp, h1.ctx.a3]) ?_
+  refine WP.mono (mulSF (sep8_self hq ho) ho List.mem_cons_self List.mem_cons_self h1.ctx h1.slots)
+    fun t ⟨keep, frame, slots⟩ => ⟨?_, u1.mem ▸ frame⟩
+  refine (h1.next keep (frame_FA ho frame) slots).congr (fun _ hq => List.mem_cons_of_mem _ hq) fun _ _ => ?_
+  rw [upd_upd, upd_self, show n - (m - 1) = n - m + 1 by omega_using [hm, hmn]]
+  rfl
+
+private theorem sharedSquareRun_ok {o n : Nat} {qs : List Nat} {v : Nat → Fe}
+    (slot : o ∈ runSlots) (hq : Sep8 o qs = true) (ho : o + 56 ≤ ACC) (hx : o ∈ qs)
+    (n1 : 1 ≤ n) (nmax : n < 2048) {s : State} (h : CurE b s0 a qs v s)
+    (hp : s.gpr .a4 = b + BitVec.ofNat 64 o) (count : s.gpr .a5 = BitVec.ofNat 64 n) :
+    WP isa sharedSquareRun s fun t => Frame (squareFrame b o) s.mem t.mem ∧
+      CurE b s0 (b + BitVec.ofNat 64 o) (o :: qs) (upd v o (VG.Proof.X448.sqn (v o) n)) t := by
+  obtain ⟨c, h⟩ := h
+  unfold sharedSquareRun
+  refine WP.seq (wp_mv fun sT uT => wp_mv fun s1 u1 => WP.block_nil ?_)
+  have first := uT.rest (ws := [.t2]) (by decide)
+  have keep := u1.rest (ws := [.t1]) (by decide)
+  have hi : SqInv b s0 (b + BitVec.ofNat 64 o) o n qs v (v o) n s1 := by
+    refine ⟨(h.ctx.of_rest first (by decide)).of_rest keep (by decide),
+      h.stp.trans ((Stp.of_rest first (by decide) uT.mem).trans (Stp.of_rest keep (by decide) u1.mem)),
+      by rw [u1.other _ (by decide), uT.gpr, hp],
+      by rw [u1.gpr, uT.other _ (by decide), count], ?_⟩
+    rw [u1.mem, uT.mem, Nat.sub_self]
+    refine (h.slots.mono (fun q hq => (List.mem_cons.mp hq).elim (· ▸ hx) id)).congr fun q _ => ?_
+    by_cases he : q = o
+    · subst q; rw [upd_self]; rfl
+    · rw [upd_of_ne _ _ he]
+  let Inv := fun m t => SqInv b s0 (b + BitVec.ofNat 64 o) o n qs v (v o) m t ∧ Frame (squareFrame b o) s.mem t.mem
+  have fi : Frame (squareFrame b o) s.mem s1.mem := by rw [u1.mem, uT.mem]; exact Frame.refl _ _
+  refine WP.mono (Q := Inv 0) (WP.loop (M := isa)
+    (fun m t => 1 ≤ m ∧ m ≤ n ∧ Inv m t) ?_ n s1 ⟨n1, Nat.le_refl n, hi, fi⟩) fun t ⟨cur, fr⟩ =>
+      ⟨fr, _, by simpa only [SqInv, Nat.sub_zero] using cur⟩
+  rintro m t ⟨hm, hmn, cur, fr⟩
+  refine WP.mono (sharedStep_ok slot hq ho hm hmn nmax cur
+    cur.t2) fun u ⟨next, step⟩ => ?_
+  have eval := VG.RISCV64.Steps.eval_nonzero_ofNat u .t1 (by omega_using [hmn, nmax]) next.t1
+  by_cases done : m - 1 = 0
+  · exact .inl ⟨by rw [eval, done]; rfl, done ▸ next, fr.trans step⟩
+  · exact .inr ⟨by rw [eval, decide_eq_true done], m - 1, by omega_using [hm], by omega_using [done],
+      by omega_using [hmn], next, fr.trans step⟩
+
+private theorem spillFrame {b : Addr} {s : State} {d : Nat}
+    (lo : R ≤ d) (hi : d + 8 ≤ R + 56) (v : BitVec 64) :
+    Frame (squareFrame b R) s.mem (s.mem.writeW (b + BitVec.ofNat 64 d) v) :=
+  (Frame.refl _ _).writeW (by simp [squareFrame]) _ (Offset.contains b lo hi (by decide))
+
+private theorem read_spill {b : Addr} {o d : Nat} {m m' : Mem}
+    (sep : o + 56 ≤ R ∨ R + 56 ≤ o) (ob : o + 56 ≤ ACC)
+    (lo : R ≤ d) (hi : d + 8 ≤ R + 56) (fr : Frame (squareFrame b o) m m') :
+    m'.readW (b + BitVec.ofNat 64 d) 64 = m.readW (b + BitVec.ofNat 64 d) 64 := by
+  refine fr.readW (r := ⟨b + BitVec.ofNat 64 R, 56⟩)
+    (Offset.contains b lo hi (by decide)) ?_ (by decide)
+  intro r hr
+  simp only [squareFrame, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact Offset.disjoint b (sep.elim Or.inr Or.inl) (by decide)
+      (by omega_using [ob, show ACC = 952 by rfl])
+  · exact Offset.disjoint b (.inl (by decide)) (by decide) (by decide)
+
+private theorem squareLoop_ok {o n : Nat} {qs : List Nat} {v : Nat → Fe}
+    (slot : o ∈ runSlots) (hq : Sep8 o qs = true) (ob : o + 56 ≤ ACC) (hx : o ∈ qs)
+    (hR : Sep8 R qs = true) (noR : R ∉ qs) (n1 : 1 ≤ n) (nmax : n < 2048)
+    {s : State} (h : CurE b s0 a qs v s) :
+    WP isa (squareLoop o n) s (CurE b s0 a (o :: qs) (upd v o (VG.Proof.X448.sqn (v o) n))) := by
+  obtain ⟨c, h⟩ := h
+  have sep : o + 56 ≤ R ∨ R + 56 ≤ o := by
+    rcases (sep1_get (sep8_sep1 hR) hx).1 with e | e | e
+    · exact (noR (e ▸ hx)).elim
+    · exact .inl e
+    · exact .inr e
+  unfold squareLoop
+  refine WP.seq (sd_ok h.ctx (by decide) (by decide) fun s2 u2 => ?_)
+  have c2 := h.ctx.of_rest (u2.rest []) (by decide)
+  refine sd_ok c2 (by decide) (by decide) fun s3 u3 => ?_
+  have c3 := c2.of_rest (u3.rest []) (by decide)
+  refine wp_addi (by omega_using [ob, show ACC = 952 by rfl]) fun s4 u4 => ?_
+  refine wp_li nmax fun s5 u5 => WP.block_nil ?_
+  have c5 := (c3.of_rest (u4.rest (ws := [.a4]) (by decide)) (by decide)).of_rest
+    (u5.rest (ws := [.a5]) (by decide)) (by decide)
+  have fr2 : Frame (squareFrame b R) s.mem s2.mem := u2.mem ▸ spillFrame (by decide) (by decide) _
+  have fr3 : Frame (squareFrame b R) s2.mem s3.mem := u3.mem ▸ spillFrame (by decide) (by decide) _
+  have fs := fr2.trans fr3
+  have h5 : Frame (squareFrame b R) s.mem s5.mem := by rw [u5.mem, u4.mem]; exact fs
+  have f5 : Frame [VG.Proof.X448.RISCV64.FA b] s.mem s5.mem := frame_FA (o := R) (by decide) h5
+  have slots : SlotsOk s5.callEntry.mem b qs v := fun q hq =>
+    slots_after (sep8_sep1 hR) (by decide : R + 56 ≤ ACC) h5 h.slots hq (fun e => noR (e ▸ hq))
+  have cE : Ctx b s5.callEntry := ⟨c5.a3, c5.al, c5.wr⟩
+  have ptr : s5.callEntry.gpr .a4 = b + BitVec.ofNat 64 o := by
+    rw [State.callEntry_gpr _ (by decide), u5.other _ (by decide), u4.gpr, c3.a3]
+  have count : s5.callEntry.gpr .a5 = BitVec.ofNat 64 n := by
+    rw [State.callEntry_gpr _ (by decide), u5.gpr]
+  obtain ⟨trace, t, run, fr, tCount, cur⟩ := sharedSquareRun_ok slot hq ob hx n1 nmax
+    ⟨_, cE, Stp.refl _ _, rfl, rfl, slots⟩ ptr count
+  have ra := cur.stp.rest.gpr .ra (by decide)
+  have ret : isa.ret s5.callEntry t = some t := by simp only [isa, VG.RISCV64.ret, ra, ↓reduceIte]
+  refine WP.seq ⟨_, t, Exec.call (call_callEntry s5) run ret, ?_⟩
+  have loadRA : t.mem.readW (b + BitVec.ofNat 64 (R + 16)) 64 = s.gpr .ra := by
+    rw [read_spill sep ob (by decide) (by decide) fr, State.callEntry_mem, u5.mem, u4.mem,
+      u3.mem, Mem.readW_writeW_self64, u2.gpr]
+  have loadT2 : t.mem.readW (b + BitVec.ofNat 64 (R + 8)) 64 = a := by
+    rw [read_spill sep ob (by decide) (by decide) fr, State.callEntry_mem, u5.mem, u4.mem, u3.mem,
+      Mem.readW_writeW_sep (Offset.sep b (.inl (by decide)) (by decide) (by decide)) (by decide),
+      u2.mem, Mem.readW_writeW_self64, h.t2]
+  refine ld_ok cur.ctx (by decide) (by decide) fun t1 l1 => ?_
+  have ct1 := cur.ctx.of_rest (l1.rest (ws := [.ra]) (by decide)) (by decide)
+  refine ld_ok ct1 (by decide) (by decide) fun t2 l2 => WP.block_nil ?_
+  refine ⟨tCount, ct1.of_rest (l2.rest (ws := [.t2]) (by decide)) (by decide), h.stp.trans ⟨?_, ?_⟩,
+    ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_⟩
+    · intro r hr
+      by_cases er : r = .ra
+      · subst r; rw [l2.other _ (by decide), l1.gpr, loadRA]
+      have hlink : r ∉ linkRegs := by cases r <;> simp_all [linkRegs, work]
+      have ht2 : r ≠ .t2 := fun e => hr (e ▸ by decide)
+      have ha4 : r ≠ .a4 := fun e => hr (e ▸ by decide)
+      have ha5 : r ≠ .a5 := fun e => hr (e ▸ by decide)
+      rw [l2.other _ ht2, l1.other _ er, cur.stp.rest.gpr _ hr,
+        State.callEntry_gpr _ hlink, u5.other _ ha5, u4.other _ ha4, u3.gpr, u2.gpr]
+    · rw [l2.rd, l1.rd, cur.stp.rest.rd, State.callEntry_rd, u5.rd, u4.rd, u3.rd, u2.rd]
+    · rw [l2.wr, l1.wr, cur.stp.rest.wr, State.callEntry_wr, u5.wr, u4.wr, u3.wr, u2.wr]
+    · rw [l2.sp, l1.sp, cur.stp.rest.sp, State.callEntry_sp, u5.sp, u4.sp, u3.sp, u2.sp]
+  · rw [l2.mem, l1.mem]; exact f5.trans cur.stp.frame
+  · rw [l2.gpr, l1.mem, loadT2]
+  · rw [l2.other _ (by decide), l1.other _ (by decide), cur.t1]
+  · rw [l2.mem, l1.mem]; exact cur.slots
+
+private theorem sqn_one_add (y : Fe) (m : Nat) :
+    VG.Proof.X448.sqn (VG.Proof.X448.sqn y 1) m = VG.Proof.X448.sqn y (m + 1) := by
+  induction m with
+  | zero => rfl
+  | succ m ih => rw [VG.Proof.X448.sqn, ih]; rfl
+
+private theorem squareRun_ok {o x n : Nat} {qs : List Nat} {v : Nat → Fe}
+    (n1 : 1 ≤ n) (nmax : n < 2048) (slot : n ≠ 1 → o ∈ runSlots)
+    (hq : Sep8 o qs = true) (ob : o + 56 ≤ ACC) (hx : x ∈ qs)
+    (hR : Sep8 R qs = true) (noR : R ∉ qs) {s : State} (h : CurE b s0 a qs v s) :
+    WP isa (squareRun o x n) s (CurE b s0 a (o :: qs) (upd v o (VG.Proof.X448.sqn (v x) n))) := by
+  unfold squareRun
+  by_cases one : n = 1
+  · subst n
+    exact opMulE hq ob hx hx h
+  simp only [one, ↓reduceIte]
+  by_cases ox : o = x
+  · subst x
+    simp only [↓reduceIte]
+    exact squareLoop_ok (slot one) hq ob hx hR noR n1 nmax h
+  simp only [ox, ↓reduceIte]
+  have rn : o ≠ R := by
+    have h := slot one
+    simp only [runSlots, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+  have sep : Sep8 R (o :: qs) = true := by
+    obtain hr := slot one
+    simp only [runSlots, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> exact sep8_cons (by decide) hR
+  refine WP.seq (WP.mono (opMulE hq ob hx hx h) fun t after => ?_)
+  refine WP.mono (squareLoop_ok (slot one) (sep8_self hq ob) ob List.mem_cons_self sep
+    (by simp [rn.symm, noR]) (by omega_using [n1, one]) (by omega_using [nmax]) after)
+    fun u ⟨c, result⟩ => ⟨c, result.congr (fun _ hq => List.mem_cons_of_mem _ hq) fun _ _ => ?_⟩
+  rw [upd_upd, upd_self, ← show VG.Proof.X448.sqn (v x) 1 = v x * v x from rfl, sqn_one_add,
+    show n - 1 + 1 = n by omega_using [n1]]
+
+private theorem squareRunP {o x n : Nat} {qs : List Nat} {F : Nat → Fe} {z : Fe} {ea : Nat}
+    (n1 : 1 ≤ n) (nmax : n < 2048) (slot : n ≠ 1 → o ∈ runSlots)
+    (hq : Sep8 o qs = true) (ob : o + 56 ≤ ACC) (hx : x ∈ qs)
+    (hR : Sep8 R qs = true) (noR : R ∉ qs) (hFx : F x = VG.Proof.X448.pw z ea)
+    {s : State} (h : CurE b s0 a qs F s) :
+    WP isa (squareRun o x n) s
+      (CurE b s0 a (o :: qs) (upd F o (VG.Proof.X448.pw z (ea * 2 ^ n)))) :=
+  WP.mono (squareRun_ok n1 nmax slot hq ob hx hR noR h) fun _ ⟨c, h'⟩ =>
+    ⟨c, h'.congr (fun _ hq => hq) fun _ _ => by rw [hFx, VG.Proof.X448.sqn_pw]⟩
+
 /-! ## The chain
 
 Each slot of the chain holds a power `pw z e` of `z`, its exponent a closed
@@ -200,7 +454,15 @@ def chainV (v : Nat → Fe) : Nat → Fe :=
 /-- A slot's element, read through the updates of literal slots. -/
 macro "look" : tactic => `(tactic| simp (disch := decide) only [chainV, upd_self, upd_of_ne])
 
-theorem chain223_ok {qs : List Nat} {v : Nat → Fe} (hR : Sep8 R qs = true) (hZ : Z2 ∈ qs)
+private theorem noSpillAtCons {q : Nat} {qs : List Nat}
+    (ne : R ≠ q) (rest : R ∉ qs) : R ∉ q :: qs := by
+  simp [ne, rest]
+
+/-- The fixed temporary slots in front of `qs` exclude the spill slot. -/
+macro "noSpill" : tactic =>
+  `(tactic| repeat (first | with_reducible assumption | refine noSpillAtCons (by decide) ?_))
+
+theorem chain223_ok {qs : List Nat} {v : Nat → Fe} (hR : Sep8 R qs = true) (noR : R ∉ qs) (hZ : Z2 ∈ qs)
     (hT : TempsOk qs = true) {s : State} (h : CurE b s0 a qs v s) :
     WP isa (chain223 Z2) s (CurE b s0 a (R :: T6 :: qs) (chainV v)) := by
   obtain ⟨q0, n0⟩ := temps_get hT (t := T0) (by decide)
@@ -230,43 +492,56 @@ theorem chain223_ok {qs : List Nat} {v : Nat → Fe} (hR : Sep8 R qs = true) (hZ
   obtain g5 : Sep8 T5 (Z2 :: qs) = true := sep8_cons (by decide) q5
   obtain g6 : Sep8 T6 (Z2 :: qs) = true := sep8_cons (by decide) q6
   unfold chain223
-  refine WP.seq (WP.mono (sqnP (z := v Z2) (ea := 1) (by decide) (by decide) (by sep8) (by decide) hZ0 (by look) h0) fun s1 h1 => ?_)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 1) (by decide) (by decide) (by decide)
+    (by sep8) (by decide) hZ0 (by sep8) (by noSpill) (by look) h0) fun s1 h1 => ?_)
   refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := 1 * 2 ^ 1) (eb := 1) (ee := 2 ^ 2 - 1) (by sep8) (by decide) (by simp) (by simp [hZ0])
     (by look) (by look) (by decide) h1) fun s2 h2 => ?_)
-  refine WP.seq (WP.mono (sqnP (z := v Z2) (ea := 2 ^ 2 - 1) (by decide) (by decide) (by sep8) (by decide) (by simp) (by look) h2) fun s3 h3 => ?_)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 2 - 1) (by decide) (by decide) (by decide)
+    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h2) fun s3 h3 => ?_)
   refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 2 - 1) * 2 ^ 2) (eb := 2 ^ 2 - 1) (ee := 2 ^ 4 - 1) (by sep8) (by decide) (by simp) (by simp)
     (by look) (by look) (by decide) h3) fun s4 h4 => ?_)
-  refine WP.seq (WP.mono (sqnP (z := v Z2) (ea := 2 ^ 4 - 1) (by decide) (by decide) (by sep8) (by decide) (by simp) (by look) h4) fun s5 h5 => ?_)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 4 - 1) (by decide) (by decide) (by decide)
+    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h4) fun s5 h5 => ?_)
   refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 4 - 1) * 2 ^ 4) (eb := 2 ^ 4 - 1) (ee := 2 ^ 8 - 1) (by sep8) (by decide) (by simp) (by simp)
     (by look) (by look) (by decide) h5) fun s6 h6 => ?_)
-  refine WP.seq (WP.mono (sqnP (z := v Z2) (ea := 2 ^ 8 - 1) (by decide) (by decide) (by sep8) (by decide) (by simp) (by look) h6) fun s7 h7 => ?_)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 8 - 1) (by decide) (by decide) (by decide)
+    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h6) fun s7 h7 => ?_)
   refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 8 - 1) * 2 ^ 8) (eb := 2 ^ 8 - 1) (ee := 2 ^ 16 - 1) (by sep8) (by decide) (by simp) (by simp)
     (by look) (by look) (by decide) h7) fun s8 h8 => ?_)
-  refine WP.seq (WP.mono (sqnP (z := v Z2) (ea := 2 ^ 16 - 1) (by decide) (by decide) (by sep8) (by decide) (by simp) (by look) h8) fun s9 h9 => ?_)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 16 - 1) (by decide) (by decide) (by decide)
+    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h8) fun s9 h9 => ?_)
   refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 16 - 1) * 2 ^ 16) (eb := 2 ^ 16 - 1) (ee := 2 ^ 32 - 1) (by sep8) (by decide) (by simp) (by simp)
     (by look) (by look) (by decide) h9) fun s10 h10 => ?_)
-  refine WP.seq (WP.mono (sqnP (z := v Z2) (ea := 2 ^ 32 - 1) (by decide) (by decide) (by sep8) (by decide) (by simp) (by look) h10) fun s11 h11 => ?_)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 32 - 1) (by decide) (by decide) (by decide)
+    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h10) fun s11 h11 => ?_)
   refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 32 - 1) * 2 ^ 32) (eb := 2 ^ 32 - 1) (ee := 2 ^ 64 - 1) (by sep8) (by decide) (by simp) (by simp)
     (by look) (by look) (by decide) h11) fun s12 h12 => ?_)
-  refine WP.seq (WP.mono (sqnP (z := v Z2) (ea := 2 ^ 64 - 1) (by decide) (by decide) (by sep8) (by decide) (by simp) (by look) h12) fun s13 h13 => ?_)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 64 - 1) (by decide) (by decide) (by decide)
+    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h12) fun s13 h13 => ?_)
   refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 64 - 1) * 2 ^ 64) (eb := 2 ^ 64 - 1) (ee := 2 ^ 128 - 1) (by sep8) (by decide) (by simp) (by simp)
     (by look) (by look) (by decide) h13) fun s14 h14 => ?_)
-  refine WP.seq (WP.mono (sqnP (z := v Z2) (ea := 2 ^ 128 - 1) (by decide) (by decide) (by sep8) (by decide) (by simp) (by look) h14) fun s15 h15 => ?_)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 128 - 1) (by decide) (by decide) (by decide)
+    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h14) fun s15 h15 => ?_)
   refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 128 - 1) * 2 ^ 64) (eb := 2 ^ 64 - 1) (ee := 2 ^ 192 - 1) (by sep8) (by decide) (by simp) (by simp)
     (by look) (by look) (by decide) h15) fun s16 h16 => ?_)
-  refine WP.seq (WP.mono (sqnP (z := v Z2) (ea := 2 ^ 192 - 1) (by decide) (by decide) (by sep8) (by decide) (by simp) (by look) h16) fun s17 h17 => ?_)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 192 - 1) (by decide) (by decide) (by decide)
+    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h16) fun s17 h17 => ?_)
   refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 192 - 1) * 2 ^ 16) (eb := 2 ^ 16 - 1) (ee := 2 ^ 208 - 1) (by sep8) (by decide) (by simp) (by simp)
     (by look) (by look) (by decide) h17) fun s18 h18 => ?_)
-  refine WP.seq (WP.mono (sqnP (z := v Z2) (ea := 2 ^ 208 - 1) (by decide) (by decide) (by sep8) (by decide) (by simp) (by look) h18) fun s19 h19 => ?_)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 208 - 1) (by decide) (by decide) (by decide)
+    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h18) fun s19 h19 => ?_)
   refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 208 - 1) * 2 ^ 8) (eb := 2 ^ 8 - 1) (ee := 2 ^ 216 - 1) (by sep8) (by decide) (by simp) (by simp)
     (by look) (by look) (by decide) h19) fun s20 h20 => ?_)
-  refine WP.seq (WP.mono (sqnP (z := v Z2) (ea := 2 ^ 216 - 1) (by decide) (by decide) (by sep8) (by decide) (by simp) (by look) h20) fun s21 h21 => ?_)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 216 - 1) (by decide) (by decide) (by decide)
+    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h20) fun s21 h21 => ?_)
   refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 216 - 1) * 2 ^ 4) (eb := 2 ^ 4 - 1) (ee := 2 ^ 220 - 1) (by sep8) (by decide) (by simp) (by simp)
     (by look) (by look) (by decide) h21) fun s22 h22 => ?_)
-  refine WP.seq (WP.mono (sqnP (z := v Z2) (ea := 2 ^ 220 - 1) (by decide) (by decide) (by sep8) (by decide) (by simp) (by look) h22) fun s23 h23 => ?_)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 220 - 1) (by decide) (by decide) (by decide)
+    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h22) fun s23 h23 => ?_)
   refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 220 - 1) * 2 ^ 2) (eb := 2 ^ 2 - 1) (ee := 2 ^ 222 - 1) (by sep8) (by decide) (by simp) (by simp)
     (by look) (by look) (by decide) h23) fun s24 h24 => ?_)
-  refine WP.seq (WP.mono (sqnP (z := v Z2) (ea := 2 ^ 222 - 1) (by decide) (by decide) (by sep8) (by decide) (by simp) (by look) h24) fun s25 h25 => ?_)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 222 - 1) (by decide) (by decide) (by decide)
+    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h24) fun s25 h25 => ?_)
   refine WP.mono (opMulP (z := v Z2) (ea := (2 ^ 222 - 1) * 2 ^ 1) (eb := 1) (ee := 2 ^ 223 - 1) (by sep8) (by decide) (by simp) (by simp [hZ0])
     (by look) (by look) (by decide) h25) fun s26 ⟨c26, h26⟩ => ⟨c26,
     h26.congr (fun q hq => ?_) fun q hq => ?_⟩
@@ -298,7 +573,7 @@ theorem chain223_ok {qs : List Nat} {v : Nat → Fe} (hR : Sep8 R qs = true) (hZ
 /-- The shared chain restores `ra`, keeps the field frame, and carries the
 saved return address in the caller-saved register `t2`. -/
 theorem chain223Call_ok {qs : List Nat} {v : Nat → Fe} {s : State}
-    (hR : Sep8 R qs = true) (hZ : Z2 ∈ qs) (hT : TempsOk qs = true)
+    (hR : Sep8 R qs = true) (noR : R ∉ qs) (hZ : Z2 ∈ qs) (hT : TempsOk qs = true)
     (h : CurE b s0 a qs v s) :
     WP isa chain223Call s (CurE b s0 (s.gpr .ra) (R :: T6 :: qs) (chainV v)) := by
   obtain ⟨c, h⟩ := h
@@ -330,7 +605,7 @@ theorem chain223Call_ok {qs : List Nat} {v : Nat → Fe} {s : State}
     obtain ht2 : s2.gpr .t2 = s.gpr .ra := by
       rw [u2.gpr, State.callEntry_mem, u1.mem, Mem.readW_writeW_self64]
     obtain hc2 := hcE.of_rest (u2.rest (ws := [.t2]) (by decide)) (by decide)
-    exact chain223_ok hR hZ hT ⟨_, hc2,
+    exact chain223_ok hR noR hZ hT ⟨_, hc2,
       Stp.of_rest (u2.rest (ws := [.t2]) (by decide)) (by decide) u2.mem,
       ht2, rfl, by rw [u2.mem, State.callEntry_mem]; exact sl1⟩
   obtain ⟨tr, s3, he, c3, h3⟩ := body
@@ -396,7 +671,7 @@ theorem invertQ_ok {qs : List Nat} (hq : Sep8 R qs = true) (hZ : Z2 ∈ qs)
   obtain hZf : Z2 ∈ qs.filter (· ≠ R) := by simp [hZ, hZR]
   obtain ⟨f6, _⟩ := temps_get hfT (t := T6) (by decide)
   unfold Impl.X448.RISCV64.R64.invert invTail
-  refine WP.seq (WP.mono (chain223Call_ok hfR hZf hfT hC) fun s1 h1 => ?_)
+  refine WP.seq (WP.mono (chain223Call_ok hfR (by simp) hZf hfT hC) fun s1 h1 => ?_)
   refine WP.seq (WP.mono (sqnP (z := v Z2) (ea := 2 ^ 223 - 1) (by decide) (by decide) (by sep8)
     (by decide) (by simp) (by look) h1) fun s2 h2 => ?_)
   refine WP.seq (WP.mono (sqnP (z := v Z2) (ea := 2 ^ 222 - 1) (by decide) (by decide) (by sep8)
