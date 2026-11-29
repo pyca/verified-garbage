@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Spec.Gcm.Bitsliced
-public import VerifiedGarbage.Spec.Gcm.Powers8
+public import VerifiedGarbage.Spec.Gcm.Prepared
 
 /-!
 # AES-GCM seal from contiguous plaintext
@@ -72,23 +72,6 @@ def sealContiguousPreparedApi (L : Layout := .wide) : Api where
 /-- The separate key-dependent buffers use the existing powers or bitsliced layout. -/
 def sealContiguousAuxSig (param : String × Param) : Sig where
   params := (sealContiguousSig 32).params ++ [param]
-
-def sealContiguousWithPowersContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  (sealContiguousAuxSig withPowersParam).contract A
-    (pre := fun ctx rounds nonce nl aad al _src dst len tag =>
-      sealWithPowersPre A.ptrBits ctx rounds nonce nl aad al dst len tag)
-    (post := fun ctx rounds nonce nl aad al src dst len tag _pw =>
-      sealContiguousPost A.ptrBits ctx rounds nonce nl aad al src dst len tag)
-    (writeArgs := true) (stack := stack)
-
-def sealContiguousWithPowersApi : Api where
-  module := "gcm"
-  name := "vg_aes_gcm_seal_contiguous_with_powers"
-  sig := sealContiguousAuxSig withPowersParam
-  writeArgs := true
-  contracts := some fun A stack => sealContiguousWithPowersContract A stack
-  summary := withPowersSummary sealContiguousApi.name "sealContiguousWithPowersContract"
-  safety := sealContiguousApi.safety ++ [withPowersSafety]
 
 def sealContiguousBitslicedContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   (sealContiguousAuxSig bitslicedParam).contract A

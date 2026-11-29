@@ -123,7 +123,7 @@ abbrev HashEightOk := ∀ (s : State), nb s = 8 →
 
 abbrev HashEightWithOk := ∀ (s : State), nb s = 8 →
     Covers ([hR s,dR s,⟨s.gpr .x5,128⟩]++[yR s]) (s.rd++s.wr) → Covers [yR s] s.wr →
-    (yR s).Disjoint (dR s) → Spec.Gcm.Powers8Repr s.mem (s.gpr .x5) (VG.Proof.Gcm.AArch64.H₀ s) →
+    (yR s).Disjoint (dR s) → Proof.Gcm.Powers8Repr s.mem (s.gpr .x5) (VG.Proof.Gcm.AArch64.H₀ s) →
     WP isa (.block hashEightWith) s fun t =>
       let y := ghashFrom (VG.Proof.Gcm.AArch64.H₀ s) (VG.Proof.Gcm.AArch64.Y₀ s)
         (blocksAt s.mem (VG.Proof.Gcm.AArch64.dp s) 8)
@@ -135,7 +135,7 @@ abbrev CoreOk (cached : Bool) : Prop := if cached then HashEightWithOk else Hash
 structure ShortPowers (s : State) (W K : Addr) (size : Nat := shortWork) : Prop where
   read : Covers [⟨s.gpr .x5,128⟩] (s.rd ++ s.wr)
   apart : (⟨s.gpr .x5,128⟩ : Region).Disjoint ⟨W,size⟩
-  repr : Spec.Gcm.Powers8Repr s.mem (s.gpr .x5) (blockAt s.mem (K+240#64))
+  repr : Proof.Gcm.Powers8Repr s.mem (s.gpr .x5) (blockAt s.mem (K+240#64))
 
 theorem ShortPowers.frame {s t : State} {W K : Addr} {r : Region} {size : Nat} (p : ShortPowers s W K size)
     (fr : Frame [r] s.mem t.mem) (sub : r.Sub ⟨W,size⟩)
@@ -205,8 +205,8 @@ theorem shortHashWith_ok {cached : Bool} (hash : CoreOk cached) (s : State) (W K
     | false => exact hash u un (Covers.append_left (Covers.cons hc (Covers.right dc)) (Covers.right yc)) yc sep
     | true =>
       have pc := (powers rfl).frame fr (Offset.sub_base _ (by decide)) hsep u5 urd uwr
-      have repr : Spec.Gcm.Powers8Repr u.mem (u.gpr .x5) (VG.Proof.Gcm.AArch64.H₀ u) := by
-        change Spec.Gcm.Powers8Repr u.mem (u.gpr .x5) (blockAt u.mem (u.gpr .x0)); rw [u0]; exact pc.repr
+      have repr : Proof.Gcm.Powers8Repr u.mem (u.gpr .x5) (VG.Proof.Gcm.AArch64.H₀ u) := by
+        change Proof.Gcm.Powers8Repr u.mem (u.gpr .x5) (blockAt u.mem (u.gpr .x0)); rw [u0]; exact pc.repr
       exact hash u un (Covers.append_left (Covers.cons hc (Covers.cons (Covers.right dc) pc.read)) (Covers.right yc)) yc sep repr
   refine folded.mono ?_
   intro v hv
