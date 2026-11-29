@@ -151,15 +151,6 @@ theorem wp_ldr {t n : Reg} {off : Nat} {a : Addr} (ho : off < 4096)
   subst ha
   exact WP.cons (exec_ldr ho hin) (k _ (Upd.setReg _ _ _))
 
-/-- `ldr t, [sp, #off]`. -/
-theorem wp_ldrSp {t : Reg} {off : Nat} {a : Addr} (ho : off < 4096)
-    (ha : State.addr (s.sp + BitVec.ofNat 32 off) = a) (hin : InRegions (s.rd ++ s.wr) a 4)
-    (k : ∀ s', Upd s s' t (s.mem.readW a 32) → WP isa (.block is) s' Q) :
-    WP isa (.block (.ldrSp t off :: is)) s Q := by
-  subst ha
-  exact WP.cons (s' := s.setReg t (s.mem.readW _ 32))
-    (by simp only [exec, ho, ↓reduceIte, State.load32, hin, Option.map_some]) (k _ (Upd.setReg _ _ _))
-
 /-- `str t, [n, #off]`. -/
 theorem wp_str {t n : Reg} {off : Nat} {a : Addr} (ho : off < 4096)
     (ha : State.addr (s.gpr n + BitVec.ofNat 32 off) = a) (hout : InRegions s.wr a 4)
