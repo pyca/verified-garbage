@@ -29,7 +29,7 @@ vg_pbkdf2_hmac_md5_iterate:
 	mov DWORD PTR [rbp+12], eax
 	mov eax, 128
 	mov DWORD PTR [rbp+16], eax
-	mov eax, 0
+	xor eax, eax
 	mov DWORD PTR [rbp+20], eax
 	mov DWORD PTR [rbp+24], eax
 	mov DWORD PTR [rbp+28], eax

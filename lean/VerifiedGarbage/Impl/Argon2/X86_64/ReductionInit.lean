@@ -11,7 +11,7 @@ namespace VG.Impl.Argon2.X86_64.ReductionInit
 open VG.X86_64
 open VG.Impl.Argon2.X86_64 (at_)
 
-def setup : List Instr := [.mov .rdi (.mem (at_ .rbp 232)), .mov .rbx (.imm 0)]
+def setup : List Instr := [.mov .rdi (.mem (at_ .rbp 232)), .alu32 .xor .rbx (.reg .rbx)]
 
 def code : Prog isa := .seq (.block setup) ClearBlock.code
 

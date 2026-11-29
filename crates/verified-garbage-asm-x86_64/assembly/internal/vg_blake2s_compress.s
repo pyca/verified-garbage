@@ -15,7 +15,7 @@ vg_blake2s_compress:
 	mov QWORD PTR [r9+256], rsi
 	mov QWORD PTR [r9+264], rdx
 	mov QWORD PTR [r9+272], rcx
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r9+280], rax
 	test r8, r8
 	je 20f

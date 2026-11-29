@@ -32,7 +32,7 @@ vg_hmac_sha1_init_shani:
 	movdqu XMMWORD PTR [rbx+36], xmm0
 	movdqu XMMWORD PTR [rbx+52], xmm0
 	movdqu XMMWORD PTR [rbx+68], xmm0
-	mov r14d, 0
+	xor r14d, r14d
 	mov rcx, r13
 	shr rcx, 4
 	test rcx, rcx
@@ -163,7 +163,7 @@ vg_hmac_sha1_init_shani:
 	call {vg_sha1_init_core}
 	mov rdi, r15
 	add rdi, 452
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15
@@ -356,7 +356,7 @@ vg_hmac_sha1_init_avx_bmi:
 	movdqu XMMWORD PTR [rbx+36], xmm0
 	movdqu XMMWORD PTR [rbx+52], xmm0
 	movdqu XMMWORD PTR [rbx+68], xmm0
-	mov r14d, 0
+	xor r14d, r14d
 	mov rcx, r13
 	shr rcx, 4
 	test rcx, rcx
@@ -487,7 +487,7 @@ vg_hmac_sha1_init_avx_bmi:
 	call {vg_sha1_init_core}
 	mov rdi, r15
 	add rdi, 564
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15
@@ -665,7 +665,7 @@ vg_hmac_sha1_init:
 	movdqu XMMWORD PTR [rbx+36], xmm0
 	movdqu XMMWORD PTR [rbx+52], xmm0
 	movdqu XMMWORD PTR [rbx+68], xmm0
-	mov r14d, 0
+	xor r14d, r14d
 	mov rcx, r13
 	shr rcx, 4
 	test rcx, rcx
@@ -803,7 +803,7 @@ vg_hmac_sha1_init:
 	call {vg_sha1_init_core}
 	mov rdi, r15
 	add rdi, 564
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15
@@ -1025,7 +1025,7 @@ vg_hmac_sha1_finalize_shani:
 	add rbp, 20
 	mov eax, 128
 	mov DWORD PTR [rbp+20], eax
-	mov eax, 0
+	xor eax, eax
 	mov DWORD PTR [rbp+24], eax
 	mov DWORD PTR [rbp+28], eax
 	mov DWORD PTR [rbp+32], eax
@@ -1148,7 +1148,7 @@ vg_hmac_sha1_finalize_avx_bmi:
 	add rbp, 20
 	mov eax, 128
 	mov DWORD PTR [rbp+20], eax
-	mov eax, 0
+	xor eax, eax
 	mov DWORD PTR [rbp+24], eax
 	mov DWORD PTR [rbp+28], eax
 	mov DWORD PTR [rbp+32], eax
@@ -1272,7 +1272,7 @@ vg_hmac_sha1_finalize:
 	add rbp, 20
 	mov eax, 128
 	mov DWORD PTR [rbp+20], eax
-	mov eax, 0
+	xor eax, eax
 	mov DWORD PTR [rbp+24], eax
 	mov DWORD PTR [rbp+28], eax
 	mov DWORD PTR [rbp+32], eax

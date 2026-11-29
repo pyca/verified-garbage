@@ -27,7 +27,7 @@ vg_hmac_sha1_init_any_scratch_avx_bmi:
 	call {vg_sha1_init_core}
 	mov rdi, r15
 	add rdi, 564
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15

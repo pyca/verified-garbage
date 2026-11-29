@@ -36,7 +36,7 @@ vg_hmac_sha384_init_shani:
 	movdqu XMMWORD PTR [rbx+144], xmm0
 	movdqu XMMWORD PTR [rbx+160], xmm0
 	movdqu XMMWORD PTR [rbx+176], xmm0
-	mov r14d, 0
+	xor r14d, r14d
 	mov rcx, r13
 	shr rcx, 4
 	test rcx, rcx
@@ -176,7 +176,7 @@ vg_hmac_sha384_init_shani:
 	call {vg_sha384_init_core}
 	mov rdi, r15
 	add rdi, 880
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15
@@ -438,7 +438,7 @@ vg_hmac_sha384_init_avx512:
 	movdqu XMMWORD PTR [rbx+144], xmm0
 	movdqu XMMWORD PTR [rbx+160], xmm0
 	movdqu XMMWORD PTR [rbx+176], xmm0
-	mov r14d, 0
+	xor r14d, r14d
 	mov rcx, r13
 	shr rcx, 4
 	test rcx, rcx
@@ -610,7 +610,7 @@ vg_hmac_sha384_init_avx512:
 	call {vg_sha384_init_core}
 	mov rdi, r15
 	add rdi, 2208
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15
@@ -997,7 +997,7 @@ vg_hmac_sha384_init_avx2:
 	movdqu XMMWORD PTR [rbx+144], xmm0
 	movdqu XMMWORD PTR [rbx+160], xmm0
 	movdqu XMMWORD PTR [rbx+176], xmm0
-	mov r14d, 0
+	xor r14d, r14d
 	mov rcx, r13
 	shr rcx, 4
 	test rcx, rcx
@@ -1178,7 +1178,7 @@ vg_hmac_sha384_init_avx2:
 	call {vg_sha384_init_core}
 	mov rdi, r15
 	add rdi, 2208
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15
@@ -1565,7 +1565,7 @@ vg_hmac_sha384_init:
 	movdqu XMMWORD PTR [rbx+144], xmm0
 	movdqu XMMWORD PTR [rbx+160], xmm0
 	movdqu XMMWORD PTR [rbx+176], xmm0
-	mov r14d, 0
+	xor r14d, r14d
 	mov rcx, r13
 	shr rcx, 4
 	test rcx, rcx
@@ -1720,7 +1720,7 @@ vg_hmac_sha384_init:
 	call {vg_sha384_init_core}
 	mov rdi, r15
 	add rdi, 1072
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15

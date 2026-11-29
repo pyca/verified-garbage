@@ -152,7 +152,7 @@ def expandPro : List Instr :=
   [.store (sp 0) .rbx, .store (sp 8) .rbp, .store (sp 16) .r12, .store (sp 24) .r13, .store (sp 32) .r14,
     .store (sp 40) .r15, .store (sp eInfo) .rsi, .store (sp eInfoLen) .rdx, .mov .rbx (.reg .rdi),
     .mov .rbp (.reg .rcx), .mov .r12 (.reg .r8), .mov .r13 (.reg .r9), .mov32 .r14 (.imm 1),
-    .mov32 .r15 (.imm 0), .alu .test .r12 (.reg .r12)]
+    .alu32 .xor .r15 (.reg .r15), .alu .test .r12 (.reg .r12)]
 
 /-- The inner state's first 64 bytes at `key` to the working state, a word at
 a time through `rax`. -/
@@ -192,7 +192,7 @@ def outLen : Prog isa :=
 
 /-- `rax` bytes of `T(i)` to `out`, a byte at a time (`r8` counting). -/
 def outCopy : Prog isa :=
-  .seq (.block [.mov32 .r8 (.imm 0)])
+  .seq (.block [.alu32 .xor .r8 (.reg .r8)])
     (byteLoop [.movzx8 .rdx (ix .rsp .r8 eT), .store8 (ix .rbp .r8) .rdx] (.reg .rax))
 
 /-- After the copy: `out` past the bytes written, `rem` less them, `T(i)`'s

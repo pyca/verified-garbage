@@ -40,7 +40,7 @@ vg_blake2b_compress_avx2:
 	vmovq xmm13, rax
 	vpunpcklqdq xmm10, xmm10, xmm13
 	vinserti128 ymm12, ymm12, xmm10, 1
-	mov eax, 0
+	xor eax, eax
 	test r8, r8
 	je 20f
 	mov r8, -1

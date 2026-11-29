@@ -58,11 +58,11 @@ je 27f
 .base64 "RA+2TQBBuj8AAABNOdVND0LVRohMEyBIg8UBSYPFAUiD6AE="
 jne 28b
 27:
-.base64 "Qb4AAAAASYP9QA=="
+.base64 "RTH2SYP9QA=="
 je 29f
 jmp 210f
 29:
-.base64 "SIneSIPGIEG9AAAAAEG+AQAAAA=="
+.base64 "SIneSIPGIEUx7UG+AQAAAA=="
 210:
 jmp 22f
 21:
@@ -86,11 +86,11 @@ je 217f
 .base64 "RA+2TQBBuj8AAABNOdVND0LVRohMEyBIg8UBSYPFAUiD6AE="
 jne 218b
 217:
-.base64 "Qb4AAAAASYP9QA=="
+.base64 "RTH2SYP9QA=="
 je 219f
 jmp 220f
 219:
-.base64 "SIneSIPGIEG9AAAAAEG+AQAAAA=="
+.base64 "SIneSIPGIEUx7UG+AQAAAA=="
 220:
 jmp 212f
 211:
@@ -129,7 +129,7 @@ jne 20b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm3_finalize(state: *mut [u8; 96], count: u64, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJFj///9IieFIg8EISIlZcEiJaXhMiaGAAAAATImpiAAAAEyJsZAAAABMibmYAAAASIn7SYnPSInVSYn0SYn1SYPlP0G5gAAAAEG+AAAAAEmD/Tg="
+        r#".base64 "SI2kJFj///9IieFIg8EISIlZcEiJaXhMiaGAAAAATImpiAAAAEyJsZAAAABMibmYAAAASIn7SYnPSInVSYn0SYn1SYPlP0G5gAAAAEUx9kmD/Tg="
 jae 20f
 jmp 21f
 20:
@@ -144,7 +144,7 @@ jmp 26f
 25:
 .base64 "uDgAAAA="
 26:
-.base64 "QbkAAAAATCnoSIP4CA=="
+.base64 "RTHJTCnoSIP4CA=="
 jb 27f
 28:
 .base64 "Qbo4AAAATTnVTQ9C1U6JTBMgSYPFCEiD6AhIg/gI"
@@ -180,7 +180,7 @@ jmp 216f
 24:
 .base64 "SIneSIPGIEiJ37oBAAAATIn5"
 call {vg_sm3_compress}
-.base64 "SIn7SYnPQb0AAAAAQbkAAAAASYPuAQ=="
+.base64 "SIn7SYnPRTHtRTHJSYPuAQ=="
 je 22b
 .base64 "iwMPyIlFAItDBA/IiUUEi0MID8iJRQiLQwwPyIlFDItDEA/IiUUQi0MUD8iJRRSLQxgPyIlFGItDHA/IiUUcSYtfcEmLb3hNi6eAAAAATYuviAAAAE2Lt5AAAABNi7+YAAAASI2kJKgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EiNpCRY////8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISI2kJKgAAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,

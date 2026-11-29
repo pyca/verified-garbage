@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha512_finalize_scratch_shani() {
     core::arch::naked_asm!(
-        r#".base64 "SIkZSIlpCEyJYRBMiWkYTIlxIEyJeShIiftJic9IidVJifRJifVJg+V/QbmAAAAAQb4AAAAASYP9cA=="
+        r#".base64 "SIkZSIlpCEyJYRBMiWkYTIlxIEyJeShIiftJic9IidVJifRJifVJg+V/QbmAAAAARTH2SYP9cA=="
 jae 20f
 jmp 21f
 20:
@@ -26,7 +26,7 @@ jmp 26f
 25:
 .base64 "uHAAAAA="
 26:
-.base64 "QbkAAAAATCnoSIP4CA=="
+.base64 "RTHJTCnoSIP4CA=="
 jb 27f
 28:
 .base64 "Qbp4AAAATTnVTQ9C1U6JTBNASYPFCEiD6AhIg/gI"
@@ -62,7 +62,7 @@ jmp 216f
 24:
 .base64 "SIneSIPGQEiJ37oBAAAATIn5"
 call {vg_sha512_compress_shani}
-.base64 "SIn7SYnPQb0AAAAAQbkAAAAASYPuAQ=="
+.base64 "SIn7SYnPRTHtRTHJSYPuAQ=="
 je 22b
 .base64 "SIsDSA/ISIlFAEiLQwhID8hIiUUISItDEEgPyEiJRRBIi0MYSA/ISIlFGEiLQyBID8hIiUUgSItDKEgPyEiJRShIi0MwSA/ISIlFMEiLQzhID8hIiUU4SYsfSYtvCE2LZxBNi28YTYt3IE2LfyjD"
 .p2align 6"#,

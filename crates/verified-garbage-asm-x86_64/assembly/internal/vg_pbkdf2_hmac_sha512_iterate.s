@@ -53,7 +53,7 @@ vg_pbkdf2_hmac_sha512_iterate:
 	mov DWORD PTR [rbp+60], eax
 	mov eax, 128
 	mov DWORD PTR [rbp+64], eax
-	mov eax, 0
+	xor eax, eax
 	mov DWORD PTR [rbp+68], eax
 	mov DWORD PTR [rbp+72], eax
 	mov DWORD PTR [rbp+76], eax

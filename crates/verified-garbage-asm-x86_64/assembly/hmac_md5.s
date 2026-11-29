@@ -32,7 +32,7 @@ vg_hmac_md5_init:
 	movdqu XMMWORD PTR [rbx+32], xmm0
 	movdqu XMMWORD PTR [rbx+48], xmm0
 	movdqu XMMWORD PTR [rbx+64], xmm0
-	mov r14d, 0
+	xor r14d, r14d
 	mov rcx, r13
 	shr rcx, 4
 	test rcx, rcx
@@ -163,7 +163,7 @@ vg_hmac_md5_init:
 	call {vg_md5_init_core}
 	mov rdi, r15
 	add rdi, 432
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15
@@ -362,7 +362,7 @@ vg_hmac_md5_finalize:
 	add rbp, 16
 	mov eax, 128
 	mov DWORD PTR [rbp+16], eax
-	mov eax, 0
+	xor eax, eax
 	mov DWORD PTR [rbp+20], eax
 	mov DWORD PTR [rbp+24], eax
 	mov DWORD PTR [rbp+28], eax

@@ -831,7 +831,7 @@ theorem Consts.of_regs {s t : State} (h : Consts s) (hx : t.xmm = s.xmm) (hy : t
 theorem setup_eq : setup = ([.mov32 .r8 (.reg .r8)] : List Instr) ++
     (Impl.Argon2.X86_64.Avx2.masks ++ (quad .xmm11 (ivAt 0) (ivAt 1) (ivAt 2) (ivAt 3) ++
       (quad .xmm12 (ivAt 4) (ivAt 5) (ivAt 6) (ivAt 7) ++
-        ([.mov32 .rax (.imm 0), .alu .test .r8 (.reg .r8)] : List Instr)))) := by
+        ([.alu32 .xor .rax (.reg .rax), .alu .test .r8 (.reg .r8)] : List Instr)))) := by
   simp only [setup, List.append_assoc]; rfl
 
 theorem setup_ok (s : State) :
@@ -871,8 +871,8 @@ theorem setup_ok (s : State) :
   have g3 : ∀ r, r ≠ .rax → u3.gpr r = s0.gpr r := fun r hr =>
     (f3.gpr r hr).trans ((f2.gpr r hr).trans (g1 r hr))
   apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, readSrc32,
-    State.setReg32, Option.bind_some, Option.map_some, Option.some.injEq, exists_eq_left']
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, execAlu32, readSrc, readSrc32,
+    State.setReg32, Option.bind_some, BitVec.xor_self, Option.some.injEq, exists_eq_left']
   have e8 : u3.gpr .r8 = ((s.gpr .r8).setWidth 32).setWidth 64 := (g3 _ (by decide)).trans r80
   have m3 : u3.mem = s.mem := f3.mem.trans (f2.mem.trans (mem1.trans mem0))
   have rd3 : u3.rd = s.rd := f3.rd.trans (f2.rd.trans (rd1.trans rd0))

@@ -38,7 +38,7 @@ vg_hmac_sha512_224_finalize_scratch_avx2:
 	add rbp, 64
 	mov eax, 128
 	mov DWORD PTR [rbp+28], eax
-	mov eax, 0
+	xor eax, eax
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [rbp+32], xmm0
 	movdqu XMMWORD PTR [rbp+48], xmm0

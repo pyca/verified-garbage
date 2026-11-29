@@ -58,7 +58,7 @@ vg_sha3_224_update:
 	je 24f
 	jmp 25f
 24:
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdi, rbx
 	mov rsi, r15
 	call {vg_keccak_f1600}
@@ -301,7 +301,7 @@ vg_sha3_256_update:
 	je 24f
 	jmp 25f
 24:
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdi, rbx
 	mov rsi, r15
 	call {vg_keccak_f1600}
@@ -544,7 +544,7 @@ vg_sha3_384_update:
 	je 24f
 	jmp 25f
 24:
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdi, rbx
 	mov rsi, r15
 	call {vg_keccak_f1600}
@@ -791,7 +791,7 @@ vg_sha3_512_update:
 	je 24f
 	jmp 25f
 24:
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdi, rbx
 	mov rsi, r15
 	call {vg_keccak_f1600}
@@ -1042,7 +1042,7 @@ vg_shake128_update:
 	je 24f
 	jmp 25f
 24:
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdi, rbx
 	mov rsi, r15
 	call {vg_keccak_f1600}
@@ -1235,7 +1235,7 @@ vg_shake128_squeeze:
 	je 22f
 	jmp 23f
 22:
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdi, rbx
 	mov rsi, r15
 	call {vg_keccak_f1600}
@@ -1449,7 +1449,7 @@ vg_shake256_squeeze:
 	je 22f
 	jmp 23f
 22:
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdi, rbx
 	mov rsi, r15
 	call {vg_keccak_f1600}

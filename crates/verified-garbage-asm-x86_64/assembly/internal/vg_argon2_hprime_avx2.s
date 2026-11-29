@@ -25,9 +25,9 @@ vg_argon2_hprime_avx2:
 	mov rdi, rbx
 	mov rdx, rbx
 	add rdx, 832
-	mov ecx, 0
+	xor ecx, ecx
 	call {vg_blake2b_init_core}
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	add rdx, 832
 	mov ecx, 4
@@ -70,9 +70,9 @@ vg_argon2_hprime_avx2:
 	mov rdi, rbx
 	mov rdx, rbx
 	add rdx, 832
-	mov ecx, 0
+	xor ecx, ecx
 	call {vg_blake2b_init_core}
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	add rdx, 768
 	mov ecx, 64
@@ -105,9 +105,9 @@ vg_argon2_hprime_avx2:
 	mov rdi, rbx
 	mov rdx, rbx
 	add rdx, 832
-	mov ecx, 0
+	xor ecx, ecx
 	call {vg_blake2b_init_core}
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	add rdx, 768
 	mov ecx, 64

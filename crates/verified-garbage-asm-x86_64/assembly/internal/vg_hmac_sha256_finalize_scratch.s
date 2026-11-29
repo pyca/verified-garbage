@@ -56,7 +56,7 @@ vg_hmac_sha256_finalize_scratch:
 	add rbp, 32
 	mov eax, 128
 	mov DWORD PTR [rbp+32], eax
-	mov eax, 0
+	xor eax, eax
 	mov DWORD PTR [rbp+36], eax
 	mov DWORD PTR [rbp+40], eax
 	mov DWORD PTR [rbp+44], eax

@@ -18,7 +18,7 @@ je 20f
 je 22f
 jmp 23f
 22:
-.base64 "QbwAAAAASInfTIn+"
+.base64 "RTHkSInfTIn+"
 call {vg_keccak_f1600}
 .base64 "SIn7SYn3"
 23:

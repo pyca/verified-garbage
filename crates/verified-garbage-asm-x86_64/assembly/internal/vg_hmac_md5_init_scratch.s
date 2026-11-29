@@ -27,7 +27,7 @@ vg_hmac_md5_init_scratch:
 	movdqu XMMWORD PTR [rbx+32], xmm0
 	movdqu XMMWORD PTR [rbx+48], xmm0
 	movdqu XMMWORD PTR [rbx+64], xmm0
-	mov r14d, 0
+	xor r14d, r14d
 	mov rcx, r13
 	shr rcx, 4
 	test rcx, rcx

@@ -18,7 +18,7 @@ jmp 21f
 20:
 .base64 "TIn/SIHHcAMAAA=="
 call {vg_sha512_224_init_core}
-.base64 "TIn/SIHHcAMAAL4AAAAASInaSInpTYn4"
+.base64 "TIn/SIHHcAMAADH2SInaSInpTYn4"
 call {vg_sha512_update_scratch_shani}
 .base64 "TIn/SIHHcAMAAEiJ7kyJ+kiBwmgEAABMifk="
 call {vg_sha512_finalize_scratch_shani}
