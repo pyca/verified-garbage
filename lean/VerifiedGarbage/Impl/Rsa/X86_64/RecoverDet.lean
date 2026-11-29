@@ -587,14 +587,17 @@ def factors : List (Prog isa) := [zeroA 10, addA 10 8 4, shrA 10, zeroA 11, subA
 /-! ## The function -/
 
 /-- The computation, once `n` is known valid. -/
-def main : Prog isa := seqs ([.block head] ++ loadA aN sN sK ++ [zeroA 1] ++ loadA aE sE sElen ++ loadA aD sD sDl ++
+def main (g : Prog isa := gcdW 6 12 7) : Prog isa := seqs ([.block head] ++ loadA aN sN sK ++ [zeroA 1] ++ loadA aE sE sElen ++ loadA aD sD sDl ++
   prod ++ [.block (width true)] ++ deMinus ++
-  [.block (width false)] ++ twosInit ++ twos ++ [gcdW 6 12 7] ++
+  [.block (width false)] ++ twosInit ++ twos ++ [g] ++
   [.block (width true)] ++ divA ++ divB ++ minus4n ++ sqrt ++ [.block (width false)] ++ factors)
 
-/-- `vg_rsa_recover_primes_det`. -/
-def code : Prog isa :=
+/-- `vg_rsa_recover_primes_det`, its GCD (`g`) inlined. -/
+def code (g : Prog isa := gcdW 6 12 7) : Prog isa :=
   .seq (.block (Recover.entry ++ ([.mov .rdx (.mem (hdr sN)), .mov .rcx (.mem (hdr sK))] : List Instr) ++ invalid))
-    (.ite .ne Recover.fail main)
+    (.ite .ne Recover.fail (main g))
+
+/-- `vg_rsa_recover_primes_det`, its GCD's divsteps by calls. -/
+def codeCall : Prog isa := code (gcdW 6 12 7 Inv.divsCall)
 
 end VG.Impl.Rsa.X86_64.Keys.RecoverDet

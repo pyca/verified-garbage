@@ -206,7 +206,7 @@ def twos : List (Prog isa) := [.block (divInit aT), .loop twoStep .ne]
 /-- `[aV] := gcd(u, v)`, or 1 for `v ≤ 1`, after the halving: `v` made odd
 by a swap, the inverse modulo `v` (3 for `v ≤ 1`), and the result 1 for
 `v ≤ 1` (its mask kept in `kOk` across `inverse`). -/
-def gcdUV : List (Prog isa) :=
+def gcdUV (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN) : List (Prog isa) :=
   ([.block (oddMask aV ++ ([.mov .r15 (.reg .rax), .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))] : List Instr) ++
     base aU .rbx ++
       base aV .r10),
@@ -214,13 +214,13 @@ def gcdUV : List (Prog isa) :=
   constA 2 ++ ltA aV aC ++ ([.block [.store (hdr kOk) .rbp,
       .alu .xor .rbp (.imm (BitVec.ofInt 32 (-1)))]] : List (Prog isa)) ++
   constA 3 ++ selC aV ++
-  [zeroA aM, copyA aM aV, inverseK kHalf aU aV aX₂ aM] ++
+  [zeroA aM, copyA aM aV, inverseK kHalf aU aV aX₂ aM inv] ++
   constA 1 ++ ([.block [.mov .rbp (.mem (hdr kOk)),
       .alu .xor .rbp (.imm (BitVec.ofInt 32 (-1)))]] : List (Prog isa)) ++ selC aV
 
 /-- `[aL] := lcm(p − 1, q − 1)`. -/
-def lcmPart : List (Prog isa) :=
-  phi ++ [zeroA aU, copyA aU aPm, zeroA aV, copyA aV aQm] ++ twos ++ gcdUV ++ [divmod aL aR aV aT]
+def lcmPart (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN) : List (Prog isa) :=
+  phi ++ [zeroA aU, copyA aU aPm, zeroA aV, copyA aV aQm] ++ twos ++ gcdUV inv ++ [divmod aL aR aV aT]
 
 /-! ## `d = e⁻¹ mod L` -/
 
@@ -247,9 +247,9 @@ def gcdIsOne : List (Prog isa) :=
 
 /-- `e` odd, at least 3: `L = e Q + R`, `x = R⁻¹ mod e`, `t = e − x`, then
 `d = Q t + c` with `c = (1 + R t) e⁻¹ mod 2⁶⁴`. -/
-def dOdd : List (Prog isa) :=
+def dOdd (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN) : List (Prog isa) :=
   loadEv ++ [zeroA aQt, copyA aQt aL, divmod aQt aR aE aT, zeroA aU, copyA aU aR] ++
-  [inverseK kOne aU aV aX₂ aE] ++ lGe2 ++ gcdIsOne ++
+  [inverseK kOne aU aV aX₂ aE inv] ++ lGe2 ++ gcdIsOne ++
   ([.block (([.mov .rbx (.mem (hdr kEv))] : List Instr) ++ minv),
     .block (ws ++ base aX₂ .rbx ++ base aR .r10 ++
       ([.mov .rsi (.mem (hdr kEv)), .alu .sub .rsi (.mem (at0 .rbx)), .mov .rax (.mem (at0 .r10)), .mul .rsi,
@@ -260,7 +260,7 @@ def dOdd : List (Prog isa) :=
     mulAddRow] : List (Prog isa))
 
 /-- `e` even: `d = (e mod L)⁻¹ mod L` for an odd `L ≥ 3`. -/
-def dEven : List (Prog isa) :=
+def dEven (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN) : List (Prog isa) :=
   loadEv ++
   -- `[aM] := L`, or 1 for `L = 0`.
   [zeroA aM, copyA aM aL] ++ constA 0 ++ eqMask aL aC ++ ([.block [.mov .r15 (.reg .rbp)]] : List (Prog isa)) ++
@@ -273,16 +273,16 @@ def dEven : List (Prog isa) :=
   ([.block (([.mov .rcx (.reg .rbp), .alu .xor .rcx (.imm (BitVec.ofInt 32 (-1)))] : List Instr) ++ oddMask aL ++
       ([.alu .and .rax (.reg .rcx), .store (hdr kOk) .rax, .mov .rbp (.reg .rax)] : List Instr)),
     zeroA aM, copyA aM aL] : List (Prog isa)) ++ selC aM ++
-  [inverse aU aV aX₂ aM] ++ gcdIsOne ++
+  [inverse aU aV aX₂ aM inv] ++ gcdIsOne ++
   [zeroA aDd, copyA aDd aX₂]
 
 /-- `d` and `kOk`, by `e`. -/
-def dPart : Prog isa :=
+def dPart (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN) : Prog isa :=
   .seq (.block [.mov .rax (.mem (hdr kEv)), .alu .cmp .rax (.imm 1)])
     (.ite .b (.block dZero)
       (.ite .e (seqs dOne)
         (.seq (.block [.mov .rax (.mem (hdr kEv)), .alu .and .rax (.imm 1)])
-          (.ite .ne (seqs dOdd) (seqs dEven)))))
+          (.ite .ne (seqs (dOdd inv)) (seqs (dEven inv))))))
 
 /-! ## The key -/
 
@@ -295,11 +295,11 @@ def smallMask : List (Prog isa) :=
 
 /-- `qInv` into `aX₂` (modulo `p`, or 3 for a `p` not odd and at least 3)
 and `kOk &= ` the mask of `gcd(q, p) = 1`. -/
-def qinvPart : List (Prog isa) :=
+def qinvPart (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN) : List (Prog isa) :=
   [zeroA aU, copyA aU aQa] ++ constA 3 ++ ltA aPa aC ++
   ([.block (([.mov .rcx (.reg .rbp), .alu .xor .rcx (.imm (BitVec.ofInt 32 (-1)))] : List Instr) ++ oddMask aPa ++
       ([.alu .and .rax (.reg .rcx), .mov .rbp (.reg .rax)] : List Instr)),
-    zeroA aM, copyA aM aPa] : List (Prog isa)) ++ selC aM ++ [inverseK kHalf aU aV aX₂ aM] ++
+    zeroA aM, copyA aM aPa] : List (Prog isa)) ++ selC aM ++ [inverseK kHalf aU aV aX₂ aM inv] ++
   constA 1 ++ eqMask aV aC ++ ([.block [.alu .and .rbp (.mem (hdr kOk)), .store (hdr kOk) .rbp]] : List (Prog isa))
 
 /-- `[aM] := [j]`, or 1 for `[j] = 0`. -/
@@ -341,14 +341,17 @@ def outputs : List (Prog isa) :=
   ([.block (([.mov .rax (.mem (hdr kOk)), .alu .and .rax (.imm 1)] : List Instr) ++ exit)] : List (Prog isa))
 
 /-- Once `d` is not too small, or does not exist. -/
-def keyPart : Prog isa :=
-  seqs (qinvPart ++ crtPart ++ nPart ++ ([.block finalMask] : List (Prog isa)) ++ outputs)
+def keyPart (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN) : Prog isa :=
+  seqs (qinvPart inv ++ crtPart ++ nPart ++ ([.block finalMask] : List (Prog isa)) ++ outputs)
 
-/-- `vg_rsa_keygen_key`. -/
-def code : Prog isa :=
+/-- `vg_rsa_keygen_key`, its inverses (`inv`) inlined. -/
+def code (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN) : Prog isa :=
   seqs (([.block (entry ++ head)] : List (Prog isa)) ++ loadA aPa kPp kPl ++ loadA aQa kQp kPl ++ loadE ++
-    ([.block [.store (hdr kEv) .rbx]] : List (Prog isa)) ++ order ++ decTo aPm aPa ++ decTo aQm aQa ++ lcmPart ++
-      [dPart] ++
-    smallMask ++ ([.ite .ne (zeros 2) keyPart] : List (Prog isa)))
+    ([.block [.store (hdr kEv) .rbx]] : List (Prog isa)) ++ order ++ decTo aPm aPa ++ decTo aQm aQa ++ lcmPart inv ++
+      [dPart inv] ++
+    smallMask ++ ([.ite .ne (zeros 2) (keyPart inv)] : List (Prog isa)))
+
+/-- `vg_rsa_keygen_key`, its inverses by calls. -/
+def codeCall : Prog isa := code inverseCall
 
 end VG.Impl.RsaKeyGen.X86_64.Key

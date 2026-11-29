@@ -440,14 +440,16 @@ def abRow : List (Prog isa) := [
     signX (py (-8)) ++ termR oV oMv .r10 .r11 .r12 ++ signX (py (-8)) ++ termR oR oMr .r13 .r14 .rbx ++
     ([.store (px (-8)) .r10, .store (py (-8)) .r13] : List Instr) ++ rowEnd 5)]
 
-/-- A batch: the divsteps, the coefficients' magnitudes and signs, `(f, g)` and `(a, b)` a row
-each, and the count less one. -/
-def batch : Prog isa := seqs ([.block (bStart ++ bWords ++ bSave ++ absS oU oMu ++ absS oV oMv ++ absS oQ oMq ++
-  absS oR oMr)] ++ fgRow ++ abRow ++ [.block [.alu .sub .rsi (.imm 1)]])
+/-- A batch's divsteps and the coefficients' magnitudes and signs. -/
+def divs : List Instr := bStart ++ bWords ++ bSave ++ absS oU oMu ++ absS oV oMv ++ absS oQ oMq ++
+  absS oR oMr
+
+/-- A batch: the divsteps and the coefficients' magnitudes and signs (`dv`), `(f, g)` and `(a, b)` a
+row each, and the count less one. -/
+def batch (dv : Prog isa := .block divs) : Prog isa := seqs ([dv] ++ fgRow ++ abRow ++ [.block [.alu .sub .rsi (.imm 1)]])
 
 /-- A batch of the GCD alone: `batch` without `(a, b)`. -/
-def batchG : Prog isa := seqs ([.block (bStart ++ bWords ++ bSave ++ absS oU oMu ++ absS oV oMv ++ absS oQ oMq ++
-  absS oR oMr)] ++ fgRow ++ [.block [.alu .sub .rsi (.imm 1)]])
+def batchG (dv : Prog isa := .block divs) : Prog isa := seqs ([dv] ++ fgRow ++ [.block [.alu .sub .rsi (.imm 1)]])
 
 /-! ### The end (`rdi` the working space's base again) -/
 
@@ -526,6 +528,24 @@ def finishG (iV : Nat) : List (Prog isa) := [
   .block (nonNeg aF ++ base aA .r8 ++ base aS .rsi), wordLoop 0 selBody,
   copyI iV aA]
 
+/-! ### The functions
+
+`vg_rsa_divsteps` is a batch's divsteps, and `vg_rsa_inverse` the inverse once
+its operands are loaded (`load`), calling it: they use no stack, so that calls
+of them run as their code inlined would (`Proof/Framework/X86_64/CallInlineN.lean`). -/
+
+/-- A batch's divsteps, by a call. -/
+def divsCall : Prog isa := .call "vg_rsa_divsteps" (.block divs)
+
+/-- `start`, up to the operands' load, all that depends on their arrays. -/
+def load (iU iM : Nat) : List (Prog isa) :=
+  [zeroI aF, zeroI aG, zeroI aA, zeroI aB, zeroI aT, zeroI aS, zeroI aP, copyN aP iM, .block setOdd, copyI aF aP,
+    copyN aT iU]
+
+/-- `vg_rsa_inverse`: the inverse from `load` on. -/
+def rest (iV iX₂ : Nat) : Prog isa :=
+  seqs (gInit ++ [.block (setOneI aB), .block setup] ++ [.loop (batch divsCall) .ne] ++ finish iV iX₂)
+
 end Inv
 
 /-- The inverse at the width `n` in `r13`. -/
@@ -534,25 +554,32 @@ def inverseN (iU iV iX₂ iM : Nat) : Prog isa :=
 
 /-- `inverseN` without the final doublings (`Inv.finishS`): `[x₂] ≤ m` with
 `[x₂] 2^(5 B) a ≡ [v] (mod m)`, `B = 3 n + 2`. -/
-def inverseNS (iU iV iX₂ iM : Nat) : Prog isa :=
-  seqs (Inv.start iU iM ++ [.loop Inv.batch .ne] ++ Inv.finishS iV iX₂)
+def inverseNS (iU iV iX₂ iM : Nat) (dv : Prog isa := .block Inv.divs) : Prog isa :=
+  seqs (Inv.start iU iM ++ [.loop (Inv.batch dv) .ne] ++ Inv.finishS iV iX₂)
 
-/-- The inverse at the width `w`. -/
-def inverse (iU iV iX₂ iM : Nat) : Prog isa :=
-  .seq (.block (ws ++ ([.mov .r13 (.reg .r12)] : List Instr))) (inverseN iU iV iX₂ iM)
+/-- `inverseN`, by a call of `vg_rsa_inverse` (for the one `iV` and `iX₂` that its callers have). -/
+def inverseCall (iU iV iX₂ iM : Nat) : Prog isa :=
+  seqs (Inv.load iU iM ++ [.call "vg_rsa_inverse" (Inv.rest iV iX₂)])
+
+/-- `inverseNS`, its divsteps by calls. -/
+def inverseSCall (iU iV iX₂ iM : Nat) : Prog isa := inverseNS iU iV iX₂ iM Inv.divsCall
+
+/-- The inverse (`inv`, `inverseN` or its call) at the width `w`. -/
+def inverse (iU iV iX₂ iM : Nat) (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN) : Prog isa :=
+  .seq (.block (ws ++ ([.mov .r13 (.reg .r12)] : List Instr))) (inv iU iV iX₂ iM)
 
 /-- The inverse at the width that `k` puts into `r13` after `ws`. -/
-def inverseK (k : List Instr) (iU iV iX₂ iM : Nat) : Prog isa :=
-  .seq (.block (ws ++ k)) (inverseN iU iV iX₂ iM)
+def inverseK (k : List Instr) (iU iV iX₂ iM : Nat) (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN) : Prog isa :=
+  .seq (.block (ws ++ k)) (inv iU iV iX₂ iM)
 
 /-- `[v] = gcd(u, m)` alone, at the width `n` in `r13`: the inverse's batches without `(a, b)`
 (`Inv.batchG`), and no `[x₂]`. -/
-def gcdN (iU iV iM : Nat) : Prog isa :=
-  seqs (Inv.start iU iM ++ [.loop Inv.batchG .ne] ++ Inv.finishG iV)
+def gcdN (iU iV iM : Nat) (dv : Prog isa := .block Inv.divs) : Prog isa :=
+  seqs (Inv.start iU iM ++ [.loop (Inv.batchG dv) .ne] ++ Inv.finishG iV)
 
 /-- `gcdN` at the width `w`. -/
-def gcdW (iU iV iM : Nat) : Prog isa :=
-  .seq (.block (ws ++ ([.mov .r13 (.reg .r12)] : List Instr))) (gcdN iU iV iM)
+def gcdW (iU iV iM : Nat) (dv : Prog isa := .block Inv.divs) : Prog isa :=
+  .seq (.block (ws ++ ([.mov .r13 (.reg .r12)] : List Instr))) (gcdN iU iV iM dv)
 
 /-- `r13 := w / 2`. -/
 def kHalf : List Instr := [.mov .r13 (.reg .r12), .shift .shr .r13 1]
@@ -809,21 +836,29 @@ def gcdPart : List (Prog isa) := [zeroA aC, .block (setOneA aC)] ++ (eqA aV aC +
 /-- `qInv = q⁻¹ mod p` by the inverse at the primes' width, and the mask of
 `gcd(q, p) = 1`: where the public guard holds, by `inverseNS` and `qTail`
 (the inverse's `2^K` by `WordDivide`), else by `inverseN`. -/
-def invPart : List (Prog isa) :=
-  [guarded (.seq (.block (ws ++ nPQ)) (inverseNS aQ aV aX₂ aP)) (.seq (.block (ws ++ nPQ)) (inverseN aQ aV aX₂ aP))] ++
+def invPart (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN)
+    (invS : Nat → Nat → Nat → Nat → Prog isa := (inverseNS · · · ·)) : List (Prog isa) :=
+  [guarded (.seq (.block (ws ++ nPQ)) (invS aQ aV aX₂ aP)) (.seq (.block (ws ++ nPQ)) (inv aQ aV aX₂ aP))] ++
     gcdPart ++ [guarded (seqs qTail) (.block [])]
 
 /-- The computation, once `n` is known valid. -/
-def main : Prog isa := seqs ([
-  .block head] ++ loadA aN sN sK ++ loadA aP sP sPl ++ loadA aQ sQ sQl ++ loadA aD sD sDl ++ pqCheck ++ invPart ++
+def main (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN)
+    (invS : Nat → Nat → Nat → Nat → Prog isa := (inverseNS · · · ·)) : Prog isa := seqs ([
+  .block head] ++ loadA aN sN sK ++ loadA aP sP sPl ++ loadA aQ sQ sQl ++ loadA aD sD sDl ++ pqCheck ++
+  invPart inv invS ++
   -- `dP = d mod (p - 1)` into `aX₁` and `dQ = d mod (q - 1)` in `aV`.
   [wordChoice aP, zeroA aX₁, copyA aX₁ aV, wordChoice aQ] ++
   storeA aX₂ sQi sPl sMask ++ storeA aX₁ sDp sPl sMask ++ storeA aV sDq sQl sMask ++
   [.block retMask])
 
-/-- `vg_rsa_crt_values`. -/
-def code : Prog isa :=
-  .seq (.block (entry ++ ([.mov .rdx (.mem (hdr sN)), .mov .rcx (.mem (hdr sK))] : List Instr) ++ invalid)) (.ite .ne fail main)
+/-- `vg_rsa_crt_values`, its inverses inlined. -/
+def code (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN)
+    (invS : Nat → Nat → Nat → Nat → Prog isa := (inverseNS · · · ·)) : Prog isa :=
+  .seq (.block (entry ++ ([.mov .rdx (.mem (hdr sN)), .mov .rcx (.mem (hdr sK))] : List Instr) ++ invalid))
+    (.ite .ne fail (main inv invS))
+
+/-- `vg_rsa_crt_values`, its inverses by calls. -/
+def codeCall : Prog isa := code inverseCall inverseSCall
 
 end CrtValues
 

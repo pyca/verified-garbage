@@ -633,7 +633,7 @@ def CallKCT (q : GenPoint) (u : State) : Prop :=
     Keep [.rax, .rdi, .rsi, .rdx, .rcx, .r8, .r9] (allocated 96 s) u
 
 theorem key_call_ct [Key.KeyProof] : RelCT isa (Two CallKCT) keyCall (fun _ _ => True) := by
-  refine RelCT.callEx (k := Key.keyCtr) (Key.KeyProof.correct keyCode_mx) Key.KeyProof.ct
+  refine RelCT.callEx (k := Key.keyCtr.clearN 2) (Key.KeyProof.correct keyCode_mx) Key.KeyProof.ct
     fun u₁ u₂ ⟨q, h₁, h₂⟩ => ?_
   obtain ⟨s₁, c₁, r₁, m₁, k₁⟩ := h₁
   obtain ⟨s₂, c₂, r₂, m₂, k₂⟩ := h₂
@@ -652,7 +652,8 @@ theorem key_call_ct [Key.KeyProof] : RelCT isa (Two CallKCT) keyCall (fun _ _ =>
   obtain ⟨di₁, si₁, dx₁, cx₁, r8₁, r9₁⟩ := r₁
   obtain ⟨di₂, si₂, dx₂, cx₂, r8₂, r9₂⟩ := r₂
   refine ⟨kReads q.inputs, kWrites q.inputs, kReads q.inputs, kWrites q.inputs,
-    callK_pre g₁ hu₁ ⟨di₁, si₁, dx₁, cx₁, r8₁, r9₁⟩ m₁, callK_pre g₂ hu₂ ⟨di₂, si₂, dx₂, cx₂, r8₂, r9₂⟩ m₂, ?_,
+    ⟨callK_pre g₁ hu₁ ⟨di₁, si₁, dx₁, cx₁, r8₁, r9₁⟩ m₁, callK_clear g₁ hu₁⟩,
+    ⟨callK_pre g₂ hu₂ ⟨di₂, si₂, dx₂, cx₂, r8₂, r9₂⟩ m₂, callK_clear g₂ hu₂⟩, ?_,
     key_covers_reads g₁ k₁.2.1 k₁.2.2, key_covers_writes g₁ k₁.2.2,
     key_covers_reads g₂ k₂.2.1 k₂.2.2, key_covers_writes g₂ k₂.2.2, hu₁.trans hu₂.symm⟩
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, by rw [callK_rsp hu₁, callK_rsp hu₂], fun i hi => ?_, ?_⟩
@@ -1128,7 +1129,7 @@ private theorem code_ctlC (a b : Prog isa) (hp : ctlC (code (.block []) (.block 
   simp only [VG.Impl.Bignum.X86_64.seqs, ctlC, ha, hb, Bool.and_true] at hp ⊢
   exact hp
 
-theorem keyCode_sp : VG.Impl.RsaKeyGen.X86_64.Key.code.all (fun i => !isa.writesSp i) = true := by
+theorem keyCode_sp : VG.Impl.RsaKeyGen.X86_64.Key.codeCall.all (fun i => !isa.writesSp i) = true := by
   decide +kernel
 
 theorem genCode_sp (v : RoundImpl) : (genCode v).all (fun i => !isa.writesSp i) = true :=
@@ -1138,8 +1139,8 @@ theorem genCode_sp (v : RoundImpl) : (genCode v).all (fun i => !isa.writesSp i) 
 theorem genCode_ctlC (v : RoundImpl) : ctlC (genCode v) = true :=
   code_ctlC _ _ (by decide +kernel) (ctlOk_of_ctlC (Search.searchCode_ctlC v)) (ctlOk_of_noLoad keyCode_mx)
 
-theorem keyCode_x86_64Depth : VG.Impl.RsaKeyGen.X86_64.Key.code.x86_64Depth = 0 :=
-  x86_64Depth_zero keyCode_noSp keyCode_depth
+theorem keyCode_x86_64Depth : VG.Impl.RsaKeyGen.X86_64.Key.codeCall.x86_64Depth = 16 := by
+  decide +kernel
 
 theorem genCode_depth (v : RoundImpl) : (genCode v).x86_64Depth ≤ stackUse := by
   have hs := Search.searchCode_depth v
@@ -1150,7 +1151,7 @@ theorem genCode_depth (v : RoundImpl) : (genCode v).x86_64Depth ≤ stackUse := 
   have ha : afterKey.x86_64Depth = 0 := rfl
   unfold genCode Impl.RsaKeyGen.X86_64.Generate.code iteration searchRun classify accepted keyRun searchCall keyCall
   simp only [VG.Impl.Bignum.X86_64.seqs, Code.x86_64Depth, Instr.frameBytes, frameBytes, hk, hc, he, hf, ha,
-    Nat.zero_max, Nat.max_zero, Nat.zero_add]
+    Nat.zero_max]
   have hs' : (Search.searchCode v).x86_64Depth ≤ 336 := hs
   exact Nat.add_le_of_le_sub (by decide) (Nat.max_le.mpr ⟨by show _ ≤ 392; omega_using [hs'], by decide⟩)
 
