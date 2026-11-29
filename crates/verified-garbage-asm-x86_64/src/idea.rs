@@ -144,3 +144,11 @@ jmp 21f
 .p2align 6"#,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_idea_mode_crypt.rs"]
+pub(crate) mod vg_idea_mode_crypt;
+
+#[rustfmt::skip]
+#[path = "internal/vg_idea_mode_prepare.rs"]
+pub(crate) mod vg_idea_mode_prepare;

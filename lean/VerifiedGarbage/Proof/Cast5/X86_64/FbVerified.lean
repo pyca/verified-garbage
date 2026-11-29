@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Cast5.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Cast5.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Cast5.Rounds
 public import VerifiedGarbage.Proof.Cast5.X86_64.EcbVerified
 public import VerifiedGarbage.Proof.Cast5.ModeScratch
@@ -887,7 +890,7 @@ def fbFrameSat : State where
 
 theorem fbFrame_sat (post : Spec.Cast5.ofbSig.Post X86_64.abi.ptrBits) :
     ∃ s, (Spec.Cast5.ofbSig.contract (X86_64.abi.withConsts ecbConsts) (Spec.Cast5.ofbPre X86_64.abi.ptrBits) post
-      true (0 + 240)).pre s := by
+      true (8 + 240)).pre s := by
   refine ⟨fbFrameSat, ?_⟩
   generalize e : fbFrameSat = s
   sig_pre [Spec.Cast5.ofbSig, Spec.Cast5.ofbPre, X86_64.abi, X86_64.argRegs, ecbConsts_eq, Abi.withConsts,
@@ -903,32 +906,35 @@ theorem fbFrame_sat (post : Spec.Cast5.ofbSig.Post X86_64.abi.ptrBits) :
 
 /-- OFB with its working space on the stack. -/
 theorem ofb_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 ofb)
-      (Proof.Cast5.ofbRoundsContract (X86_64.abi.withConsts ecbConsts) 240) :=
-  X86_64.Verified.stackScratchWipedC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.ofbSig)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Shared.ofb)
+      (Proof.Cast5.ofbRoundsContract (X86_64.abi.withConsts ecbConsts) 248) :=
+  X86_64.Verified.stackScratchWipedRecutC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.ofbSig)
     (nm := "scratch") (e := .u64) (n := 29) (pre := Spec.Cast5.ofbPre X86_64.abi.ptrBits)
     (post := Proof.Cast5.ofbPost X86_64.abi.ptrBits) (wa := true) (stack := 0) (bytes := 240)
-    ofb_verified (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
+    (old := ofb)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.ofb_inlineAll ofb_verified (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (by decide) (Proof.Cast5.ofbPostOut_local _) (fbFrame_sat _)
 
 /-- CFB64 encryption with its working space on the stack. -/
 theorem cfbEncrypt_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 cfbEncrypt)
-      (Proof.Cast5.cfbEncryptRoundsContract (X86_64.abi.withConsts ecbConsts) 240) :=
-  X86_64.Verified.stackScratchWipedC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.cfbSig)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Shared.cfbEncrypt)
+      (Proof.Cast5.cfbEncryptRoundsContract (X86_64.abi.withConsts ecbConsts) 248) :=
+  X86_64.Verified.stackScratchWipedRecutC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.cfbSig)
     (nm := "scratch") (e := .u64) (n := 29) (pre := Spec.Cast5.cfbPre X86_64.abi.ptrBits)
     (post := Proof.Cast5.cfbEncPost X86_64.abi.ptrBits) (wa := true) (stack := 0) (bytes := 240)
-    cfbEncrypt_verified (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
+    (old := cfbEncrypt)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cfbEncrypt_inlineAll cfbEncrypt_verified (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (by decide) (Proof.Cast5.cfbEncPostOut_local _) (fbFrame_sat _)
 
 /-- CFB64 decryption with its working space on the stack. -/
 theorem cfbDecrypt_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 cfbDecrypt)
-      (Proof.Cast5.cfbDecryptRoundsContract (X86_64.abi.withConsts ecbConsts) 240) :=
-  X86_64.Verified.stackScratchWipedC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.cfbSig)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Shared.cfbDecrypt)
+      (Proof.Cast5.cfbDecryptRoundsContract (X86_64.abi.withConsts ecbConsts) 248) :=
+  X86_64.Verified.stackScratchWipedRecutC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.cfbSig)
     (nm := "scratch") (e := .u64) (n := 29) (pre := Spec.Cast5.cfbPre X86_64.abi.ptrBits)
     (post := Proof.Cast5.cfbDecPost X86_64.abi.ptrBits) (wa := true) (stack := 0) (bytes := 240)
-    cfbDecrypt_verified (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
+    (old := cfbDecrypt)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cfbDecrypt_inlineAll cfbDecrypt_verified (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (by decide) (Proof.Cast5.cfbDecPostOut_local _) (fbFrame_sat _)
 
 end VG.Proof.Cast5.X86_64
