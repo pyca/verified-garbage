@@ -1661,7 +1661,7 @@ theorem loops_ok : LoopsOk loops where
 
 set_option linter.unusedSimpArgs false in
 theorem loops_code : LoopsCode loops := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by lit_decide, by lit_decide, by lit_decide⟩ <;>
   simp only [loops, Impl.AesGcmSiv.X86_64StitchAvx.dec, setup, setupG, stores, storeOne, loadY, setupC, first,
     batch, ctrs, ctrsR, body, q, ghA, red, lastG, hash8, storeY, Impl.AesGcmSiv.X86_64StitchAvx.hash, hbody,
     Impl.AesGcmSiv.X86_64StitchAvx.ctr, cbody, Code.allInstrs, Code.all, Code.x86_64Depth] <;>
