@@ -2001,6 +2001,26 @@ provider built on it.
 
 <tr>
 
+<td>ECDH brainpoolP224r1</td>
+
+<td>✅</td>
+
+<td>❌</td>
+
+<td>❌</td>
+
+<td>❌</td>
+
+<td>❌</td>
+
+<td>❌</td>
+
+<td>❌</td>
+
+</tr>
+
+<tr>
+
 <td>ECDH brainpoolP256r1</td>
 
 <td>✅</td>
@@ -2282,6 +2302,26 @@ provider built on it.
 <th>PPC64LE</th>
 
 <th>RISC-V</th>
+
+</tr>
+
+<tr>
+
+<td>ECDSA brainpoolP224r1</td>
+
+<td>✅</td>
+
+<td>❌</td>
+
+<td>❌</td>
+
+<td>❌</td>
+
+<td>❌</td>
+
+<td>❌</td>
+
+<td>❌</td>
 
 </tr>
 
