@@ -355,8 +355,8 @@ theorem lowByte_ok {s : State} {op : Addr} {n : Nat} {b : Bool} (k : Nat) (hk : 
       intro he; apply h; rw [← hand, he]; rfl
   unfold lowByte
   cases b <;> by_cases h : x.toNat % 2 ^ k = 3 <;>
-    xrun [State.ea, hp, hea, hrd, hx, hax, sx_ofNat (show 3 < 2 ^ 31 by decide), hlow, h, execCmov, eval,
-      Bool.not_true, Bool.not_false]
+    xrun [State.ea, hp, hea, hrd, hx, hax, sx_ofNat (show 3 < 2 ^ 31 by decide), hlow, h, execCmov, eval, BitVec.xor_self,
+      BitVec.setWidth_zero, Bool.not_true, Bool.not_false]
 
 /-- p's octets in the output buffer: `outerScreen` decides `screen` from them. -/
 abbrev outP (p : CandidateP) (m : Mem) : Nat := Spec.Rsa.os2ip (Spec.Rsa.bytesAt m p.op p.k)
@@ -377,7 +377,8 @@ theorem byteScreen_ok {p : CandidateP} {used : Nat} {s : State} {vals : List Nat
   unfold byteScreen
   refine WP.seq (WP.mono (WP.keep [.r10, .rcx, .rsi] (Q := fun u =>
     u.gpr .r10 = p.op ∧ u.gpr .rcx = BitVec.ofNat 64 p.k ∧ u.gpr .rsi = 0 ∧ u.mem = s.mem)
-    (by xrun [State.ea, hdr, hdi, hdrOff, hOut, hLen, hrdh oOut (by decide), hrdh oLen (by decide)]) rfl)
+    (by xrun [State.ea, hdr, hdi, hdrOff, hOut, hLen, hrdh oOut (by decide), hrdh oLen (by decide),
+      BitVec.xor_self, BitVec.setWidth_zero]) rfl)
     fun u ⟨⟨hp, hc, hsi, hm⟩, k₁⟩ => ?_)
   have hout' : ∀ i < p.k, InRegions (u.rd ++ u.wr) (off p.op i) 1 := fun i hi => by
     rw [k₁.2.1, k₁.2.2]; exact hout i hi

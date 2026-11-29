@@ -86,9 +86,9 @@ def sieveTail : List Instr := [.mov .rax (.mem (hdr kT2)), .alu .test .rax (.reg
 
 def sieve : Prog isa := .seq sievePrefix (.seq (.loop (seqs sieveWord) .ne) (.block sieveTail))
 
-/-- The table, and a count of `n` of its words. -/
+/-- The table's first `n` words, and their count. -/
 def sievePrefixN (n : Nat) : Prog isa :=
-  .block (extBase aTab .rbx ++ tabWrite ++ [.mov32 .rax (.imm (BitVec.ofNat 32 n))] ++ sieveStart)
+  .block (extBase aTab .rbx ++ (List.range n).flatMap tabStore ++ [.mov32 .rax (.imm (BitVec.ofNat 32 n))] ++ sieveStart)
 
 /-- The words of the table `sieveFirst` divides by: its first 64 primes. -/
 def firstWords : Nat := 16

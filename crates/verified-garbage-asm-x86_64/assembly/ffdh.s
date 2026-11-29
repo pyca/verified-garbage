@@ -28880,7 +28880,7 @@ vg_ffdh_generate_parameters_ifma:
 	je 26f
 	mov r10, QWORD PTR [rdi+48]
 	mov rcx, QWORD PTR [rdi+56]
-	mov esi, 0
+	xor esi, esi
 28:
 	movzx eax, BYTE PTR [r10]
 	add rsi, rax
@@ -28974,7 +28974,7 @@ vg_ffdh_generate_parameters_ifma:
 	cmove rax, rcx
 	movzx edx, BYTE PTR [r10-1]
 	and rdx, 3
-	mov ecx, 0
+	xor ecx, ecx
 	cmp rdx, 3
 	cmovne rax, rcx
 	cmp rax, 1
@@ -28982,7 +28982,7 @@ vg_ffdh_generate_parameters_ifma:
 26:
 	mov r10, QWORD PTR [rdi+48]
 	mov rcx, QWORD PTR [rdi+56]
-	mov esi, 0
+	xor esi, esi
 29:
 	movzx eax, BYTE PTR [r10]
 	add rsi, rax
@@ -29106,7 +29106,7 @@ vg_ffdh_generate_parameters_ifma:
 	cmove rax, rcx
 	movzx edx, BYTE PTR [r10-1]
 	and rdx, 7
-	mov ecx, 0
+	xor ecx, ecx
 	cmp rdx, 3
 	cmovne rax, rcx
 	cmp rax, 1
@@ -31231,7 +31231,7 @@ vg_ffdh_generate_parameters_adx:
 	je 26f
 	mov r10, QWORD PTR [rdi+48]
 	mov rcx, QWORD PTR [rdi+56]
-	mov esi, 0
+	xor esi, esi
 28:
 	movzx eax, BYTE PTR [r10]
 	add rsi, rax
@@ -31325,7 +31325,7 @@ vg_ffdh_generate_parameters_adx:
 	cmove rax, rcx
 	movzx edx, BYTE PTR [r10-1]
 	and rdx, 3
-	mov ecx, 0
+	xor ecx, ecx
 	cmp rdx, 3
 	cmovne rax, rcx
 	cmp rax, 1
@@ -31333,7 +31333,7 @@ vg_ffdh_generate_parameters_adx:
 26:
 	mov r10, QWORD PTR [rdi+48]
 	mov rcx, QWORD PTR [rdi+56]
-	mov esi, 0
+	xor esi, esi
 29:
 	movzx eax, BYTE PTR [r10]
 	add rsi, rax
@@ -31457,7 +31457,7 @@ vg_ffdh_generate_parameters_adx:
 	cmove rax, rcx
 	movzx edx, BYTE PTR [r10-1]
 	and rdx, 7
-	mov ecx, 0
+	xor ecx, ecx
 	cmp rdx, 3
 	cmovne rax, rcx
 	cmp rax, 1
@@ -33570,7 +33570,7 @@ vg_ffdh_generate_parameters:
 	je 26f
 	mov r10, QWORD PTR [rdi+48]
 	mov rcx, QWORD PTR [rdi+56]
-	mov esi, 0
+	xor esi, esi
 28:
 	movzx eax, BYTE PTR [r10]
 	add rsi, rax
@@ -33664,7 +33664,7 @@ vg_ffdh_generate_parameters:
 	cmove rax, rcx
 	movzx edx, BYTE PTR [r10-1]
 	and rdx, 3
-	mov ecx, 0
+	xor ecx, ecx
 	cmp rdx, 3
 	cmovne rax, rcx
 	cmp rax, 1
@@ -33672,7 +33672,7 @@ vg_ffdh_generate_parameters:
 26:
 	mov r10, QWORD PTR [rdi+48]
 	mov rcx, QWORD PTR [rdi+56]
-	mov esi, 0
+	xor esi, esi
 29:
 	movzx eax, BYTE PTR [r10]
 	add rsi, rax
@@ -33796,7 +33796,7 @@ vg_ffdh_generate_parameters:
 	cmove rax, rcx
 	movzx edx, BYTE PTR [r10-1]
 	and rdx, 7
-	mov ecx, 0
+	xor ecx, ecx
 	cmp rdx, 3
 	cmovne rax, rcx
 	cmp rax, 1
