@@ -30,473 +30,11 @@ vg_camellia_cfb128_encrypt:
 	mov QWORD PTR [r9+416], r14
 	cmp rsi, 18
 	je 20f
-	mov rsi, r9
-	add rsi, 768
-	mov r15, 34
-22:
-	mov rax, QWORD PTR [rdi]
-	mov rbx, rax
-	mov rcx, rax
-	mov rbp, rax
-	mov r10, rax
-	mov r11, rax
-	mov r12, rax
-	mov r13, rax
-	movabs r14, 4294901760
-	mov QWORD PTR [r9+8], r14
-	movabs r14, 280375465148160
-	mov QWORD PTR [r9+16], r14
-	movabs r14, 6148914691236517205
-	mov QWORD PTR [r9+32], r14
-	movabs r14, 3689348814741910323
-	mov QWORD PTR [r9+40], r14
-	movabs r14, 1085102592571150095
-	mov QWORD PTR [r9+48], r14
-	mov r14, rax
-	shr r14, 16
-	xor r14, rax
-	and r14, QWORD PTR [r9+8]
-	xor rax, r14
-	ror r14, 48
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 16
-	xor r14, rbx
-	and r14, QWORD PTR [r9+8]
-	xor rbx, r14
-	ror r14, 48
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 16
-	xor r14, rcx
-	and r14, QWORD PTR [r9+8]
-	xor rcx, r14
-	ror r14, 48
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 16
-	xor r14, rbp
-	and r14, QWORD PTR [r9+8]
-	xor rbp, r14
-	ror r14, 48
-	xor rbp, r14
-	mov r14, r10
-	shr r14, 16
-	xor r14, r10
-	and r14, QWORD PTR [r9+8]
-	xor r10, r14
-	ror r14, 48
-	xor r10, r14
-	mov r14, r11
-	shr r14, 16
-	xor r14, r11
-	and r14, QWORD PTR [r9+8]
-	xor r11, r14
-	ror r14, 48
-	xor r11, r14
-	mov r14, r12
-	shr r14, 16
-	xor r14, r12
-	and r14, QWORD PTR [r9+8]
-	xor r12, r14
-	ror r14, 48
-	xor r12, r14
-	mov r14, r13
-	shr r14, 16
-	xor r14, r13
-	and r14, QWORD PTR [r9+8]
-	xor r13, r14
-	ror r14, 48
-	xor r13, r14
-	mov r14, rax
-	shr r14, 8
-	xor r14, rax
-	and r14, QWORD PTR [r9+16]
-	xor rax, r14
-	ror r14, 56
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 8
-	xor r14, rbx
-	and r14, QWORD PTR [r9+16]
-	xor rbx, r14
-	ror r14, 56
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 8
-	xor r14, rcx
-	and r14, QWORD PTR [r9+16]
-	xor rcx, r14
-	ror r14, 56
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 8
-	xor r14, rbp
-	and r14, QWORD PTR [r9+16]
-	xor rbp, r14
-	ror r14, 56
-	xor rbp, r14
-	mov r14, r10
-	shr r14, 8
-	xor r14, r10
-	and r14, QWORD PTR [r9+16]
-	xor r10, r14
-	ror r14, 56
-	xor r10, r14
-	mov r14, r11
-	shr r14, 8
-	xor r14, r11
-	and r14, QWORD PTR [r9+16]
-	xor r11, r14
-	ror r14, 56
-	xor r11, r14
-	mov r14, r12
-	shr r14, 8
-	xor r14, r12
-	and r14, QWORD PTR [r9+16]
-	xor r12, r14
-	ror r14, 56
-	xor r12, r14
-	mov r14, r13
-	shr r14, 8
-	xor r14, r13
-	and r14, QWORD PTR [r9+16]
-	xor r13, r14
-	ror r14, 56
-	xor r13, r14
-	mov r14, rax
-	shr r14, 4
-	xor r14, r10
-	and r14, QWORD PTR [r9+48]
-	xor r10, r14
-	ror r14, 60
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 4
-	xor r14, r11
-	and r14, QWORD PTR [r9+48]
-	xor r11, r14
-	ror r14, 60
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 4
-	xor r14, r12
-	and r14, QWORD PTR [r9+48]
-	xor r12, r14
-	ror r14, 60
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 4
-	xor r14, r13
-	and r14, QWORD PTR [r9+48]
-	xor r13, r14
-	ror r14, 60
-	xor rbp, r14
-	mov r14, rax
-	shr r14, 2
-	xor r14, rcx
-	and r14, QWORD PTR [r9+40]
-	xor rcx, r14
-	ror r14, 62
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 2
-	xor r14, rbp
-	and r14, QWORD PTR [r9+40]
-	xor rbp, r14
-	ror r14, 62
-	xor rbx, r14
-	mov r14, r10
-	shr r14, 2
-	xor r14, r12
-	and r14, QWORD PTR [r9+40]
-	xor r12, r14
-	ror r14, 62
-	xor r10, r14
-	mov r14, r11
-	shr r14, 2
-	xor r14, r13
-	and r14, QWORD PTR [r9+40]
-	xor r13, r14
-	ror r14, 62
-	xor r11, r14
-	mov r14, rax
-	shr r14, 1
-	xor r14, rbx
-	and r14, QWORD PTR [r9+32]
-	xor rbx, r14
-	ror r14, 63
-	xor rax, r14
-	mov r14, rcx
-	shr r14, 1
-	xor r14, rbp
-	and r14, QWORD PTR [r9+32]
-	xor rbp, r14
-	ror r14, 63
-	xor rcx, r14
-	mov r14, r10
-	shr r14, 1
-	xor r14, r11
-	and r14, QWORD PTR [r9+32]
-	xor r11, r14
-	ror r14, 63
-	xor r10, r14
-	mov r14, r12
-	shr r14, 1
-	xor r14, r13
-	and r14, QWORD PTR [r9+32]
-	xor r13, r14
-	ror r14, 63
-	xor r12, r14
-	mov QWORD PTR [rsi], rax
-	mov QWORD PTR [rsi+8], rbx
-	mov QWORD PTR [rsi+16], rcx
-	mov QWORD PTR [rsi+24], rbp
-	mov QWORD PTR [rsi+32], r10
-	mov QWORD PTR [rsi+40], r11
-	mov QWORD PTR [rsi+48], r12
-	mov QWORD PTR [rsi+56], r13
-	add rsi, 64
-	add rdi, 8
-	sub r15, 1
-	jne 22b
-	mov rdi, r9
-	add rdi, 2816
+	call {vg_camellia_table_encrypt_24}
 	mov rdi, 24
 	jmp 21f
 20:
-	mov rsi, r9
-	add rsi, 768
-	mov r15, 26
-23:
-	mov rax, QWORD PTR [rdi]
-	mov rbx, rax
-	mov rcx, rax
-	mov rbp, rax
-	mov r10, rax
-	mov r11, rax
-	mov r12, rax
-	mov r13, rax
-	movabs r14, 4294901760
-	mov QWORD PTR [r9+8], r14
-	movabs r14, 280375465148160
-	mov QWORD PTR [r9+16], r14
-	movabs r14, 6148914691236517205
-	mov QWORD PTR [r9+32], r14
-	movabs r14, 3689348814741910323
-	mov QWORD PTR [r9+40], r14
-	movabs r14, 1085102592571150095
-	mov QWORD PTR [r9+48], r14
-	mov r14, rax
-	shr r14, 16
-	xor r14, rax
-	and r14, QWORD PTR [r9+8]
-	xor rax, r14
-	ror r14, 48
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 16
-	xor r14, rbx
-	and r14, QWORD PTR [r9+8]
-	xor rbx, r14
-	ror r14, 48
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 16
-	xor r14, rcx
-	and r14, QWORD PTR [r9+8]
-	xor rcx, r14
-	ror r14, 48
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 16
-	xor r14, rbp
-	and r14, QWORD PTR [r9+8]
-	xor rbp, r14
-	ror r14, 48
-	xor rbp, r14
-	mov r14, r10
-	shr r14, 16
-	xor r14, r10
-	and r14, QWORD PTR [r9+8]
-	xor r10, r14
-	ror r14, 48
-	xor r10, r14
-	mov r14, r11
-	shr r14, 16
-	xor r14, r11
-	and r14, QWORD PTR [r9+8]
-	xor r11, r14
-	ror r14, 48
-	xor r11, r14
-	mov r14, r12
-	shr r14, 16
-	xor r14, r12
-	and r14, QWORD PTR [r9+8]
-	xor r12, r14
-	ror r14, 48
-	xor r12, r14
-	mov r14, r13
-	shr r14, 16
-	xor r14, r13
-	and r14, QWORD PTR [r9+8]
-	xor r13, r14
-	ror r14, 48
-	xor r13, r14
-	mov r14, rax
-	shr r14, 8
-	xor r14, rax
-	and r14, QWORD PTR [r9+16]
-	xor rax, r14
-	ror r14, 56
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 8
-	xor r14, rbx
-	and r14, QWORD PTR [r9+16]
-	xor rbx, r14
-	ror r14, 56
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 8
-	xor r14, rcx
-	and r14, QWORD PTR [r9+16]
-	xor rcx, r14
-	ror r14, 56
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 8
-	xor r14, rbp
-	and r14, QWORD PTR [r9+16]
-	xor rbp, r14
-	ror r14, 56
-	xor rbp, r14
-	mov r14, r10
-	shr r14, 8
-	xor r14, r10
-	and r14, QWORD PTR [r9+16]
-	xor r10, r14
-	ror r14, 56
-	xor r10, r14
-	mov r14, r11
-	shr r14, 8
-	xor r14, r11
-	and r14, QWORD PTR [r9+16]
-	xor r11, r14
-	ror r14, 56
-	xor r11, r14
-	mov r14, r12
-	shr r14, 8
-	xor r14, r12
-	and r14, QWORD PTR [r9+16]
-	xor r12, r14
-	ror r14, 56
-	xor r12, r14
-	mov r14, r13
-	shr r14, 8
-	xor r14, r13
-	and r14, QWORD PTR [r9+16]
-	xor r13, r14
-	ror r14, 56
-	xor r13, r14
-	mov r14, rax
-	shr r14, 4
-	xor r14, r10
-	and r14, QWORD PTR [r9+48]
-	xor r10, r14
-	ror r14, 60
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 4
-	xor r14, r11
-	and r14, QWORD PTR [r9+48]
-	xor r11, r14
-	ror r14, 60
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 4
-	xor r14, r12
-	and r14, QWORD PTR [r9+48]
-	xor r12, r14
-	ror r14, 60
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 4
-	xor r14, r13
-	and r14, QWORD PTR [r9+48]
-	xor r13, r14
-	ror r14, 60
-	xor rbp, r14
-	mov r14, rax
-	shr r14, 2
-	xor r14, rcx
-	and r14, QWORD PTR [r9+40]
-	xor rcx, r14
-	ror r14, 62
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 2
-	xor r14, rbp
-	and r14, QWORD PTR [r9+40]
-	xor rbp, r14
-	ror r14, 62
-	xor rbx, r14
-	mov r14, r10
-	shr r14, 2
-	xor r14, r12
-	and r14, QWORD PTR [r9+40]
-	xor r12, r14
-	ror r14, 62
-	xor r10, r14
-	mov r14, r11
-	shr r14, 2
-	xor r14, r13
-	and r14, QWORD PTR [r9+40]
-	xor r13, r14
-	ror r14, 62
-	xor r11, r14
-	mov r14, rax
-	shr r14, 1
-	xor r14, rbx
-	and r14, QWORD PTR [r9+32]
-	xor rbx, r14
-	ror r14, 63
-	xor rax, r14
-	mov r14, rcx
-	shr r14, 1
-	xor r14, rbp
-	and r14, QWORD PTR [r9+32]
-	xor rbp, r14
-	ror r14, 63
-	xor rcx, r14
-	mov r14, r10
-	shr r14, 1
-	xor r14, r11
-	and r14, QWORD PTR [r9+32]
-	xor r11, r14
-	ror r14, 63
-	xor r10, r14
-	mov r14, r12
-	shr r14, 1
-	xor r14, r13
-	and r14, QWORD PTR [r9+32]
-	xor r13, r14
-	ror r14, 63
-	xor r12, r14
-	mov QWORD PTR [rsi], rax
-	mov QWORD PTR [rsi+8], rbx
-	mov QWORD PTR [rsi+16], rcx
-	mov QWORD PTR [rsi+24], rbp
-	mov QWORD PTR [rsi+32], r10
-	mov QWORD PTR [rsi+40], r11
-	mov QWORD PTR [rsi+48], r12
-	mov QWORD PTR [rsi+56], r13
-	add rsi, 64
-	add rdi, 8
-	sub r15, 1
-	jne 23b
-	mov rdi, r9
-	add rdi, 2304
+	call {vg_camellia_table_encrypt_18}
 	mov rdi, 18
 21:
 	movq rax, xmm15
@@ -505,8 +43,8 @@ vg_camellia_cfb128_encrypt:
 	mov rbp, QWORD PTR [rax+8]
 	mov QWORD PTR [r9+3024], rbp
 	test r8, r8
-	je 24f
-26:
+	je 22f
+24:
 	mov r12, rdx
 	mov r13, r8
 	mov r14, rdi
@@ -528,10 +66,10 @@ vg_camellia_cfb128_encrypt:
 	mov QWORD PTR [r9+3024], rax
 	add rdx, 16
 	sub r8, 1
-	jne 26b
-	jmp 25f
-24:
-25:
+	jne 24b
+	jmp 23f
+22:
+23:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+3016]
 	mov QWORD PTR [rax], rbp
@@ -826,485 +364,23 @@ vg_camellia_cfb128_decrypt:
 	mov QWORD PTR [r9+416], r14
 	cmp rsi, 18
 	je 22f
-	mov rsi, r9
-	add rsi, 768
-	mov r15, 34
-24:
-	mov rax, QWORD PTR [rdi]
-	mov rbx, rax
-	mov rcx, rax
-	mov rbp, rax
-	mov r10, rax
-	mov r11, rax
-	mov r12, rax
-	mov r13, rax
-	movabs r14, 4294901760
-	mov QWORD PTR [r9+8], r14
-	movabs r14, 280375465148160
-	mov QWORD PTR [r9+16], r14
-	movabs r14, 6148914691236517205
-	mov QWORD PTR [r9+32], r14
-	movabs r14, 3689348814741910323
-	mov QWORD PTR [r9+40], r14
-	movabs r14, 1085102592571150095
-	mov QWORD PTR [r9+48], r14
-	mov r14, rax
-	shr r14, 16
-	xor r14, rax
-	and r14, QWORD PTR [r9+8]
-	xor rax, r14
-	ror r14, 48
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 16
-	xor r14, rbx
-	and r14, QWORD PTR [r9+8]
-	xor rbx, r14
-	ror r14, 48
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 16
-	xor r14, rcx
-	and r14, QWORD PTR [r9+8]
-	xor rcx, r14
-	ror r14, 48
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 16
-	xor r14, rbp
-	and r14, QWORD PTR [r9+8]
-	xor rbp, r14
-	ror r14, 48
-	xor rbp, r14
-	mov r14, r10
-	shr r14, 16
-	xor r14, r10
-	and r14, QWORD PTR [r9+8]
-	xor r10, r14
-	ror r14, 48
-	xor r10, r14
-	mov r14, r11
-	shr r14, 16
-	xor r14, r11
-	and r14, QWORD PTR [r9+8]
-	xor r11, r14
-	ror r14, 48
-	xor r11, r14
-	mov r14, r12
-	shr r14, 16
-	xor r14, r12
-	and r14, QWORD PTR [r9+8]
-	xor r12, r14
-	ror r14, 48
-	xor r12, r14
-	mov r14, r13
-	shr r14, 16
-	xor r14, r13
-	and r14, QWORD PTR [r9+8]
-	xor r13, r14
-	ror r14, 48
-	xor r13, r14
-	mov r14, rax
-	shr r14, 8
-	xor r14, rax
-	and r14, QWORD PTR [r9+16]
-	xor rax, r14
-	ror r14, 56
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 8
-	xor r14, rbx
-	and r14, QWORD PTR [r9+16]
-	xor rbx, r14
-	ror r14, 56
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 8
-	xor r14, rcx
-	and r14, QWORD PTR [r9+16]
-	xor rcx, r14
-	ror r14, 56
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 8
-	xor r14, rbp
-	and r14, QWORD PTR [r9+16]
-	xor rbp, r14
-	ror r14, 56
-	xor rbp, r14
-	mov r14, r10
-	shr r14, 8
-	xor r14, r10
-	and r14, QWORD PTR [r9+16]
-	xor r10, r14
-	ror r14, 56
-	xor r10, r14
-	mov r14, r11
-	shr r14, 8
-	xor r14, r11
-	and r14, QWORD PTR [r9+16]
-	xor r11, r14
-	ror r14, 56
-	xor r11, r14
-	mov r14, r12
-	shr r14, 8
-	xor r14, r12
-	and r14, QWORD PTR [r9+16]
-	xor r12, r14
-	ror r14, 56
-	xor r12, r14
-	mov r14, r13
-	shr r14, 8
-	xor r14, r13
-	and r14, QWORD PTR [r9+16]
-	xor r13, r14
-	ror r14, 56
-	xor r13, r14
-	mov r14, rax
-	shr r14, 4
-	xor r14, r10
-	and r14, QWORD PTR [r9+48]
-	xor r10, r14
-	ror r14, 60
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 4
-	xor r14, r11
-	and r14, QWORD PTR [r9+48]
-	xor r11, r14
-	ror r14, 60
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 4
-	xor r14, r12
-	and r14, QWORD PTR [r9+48]
-	xor r12, r14
-	ror r14, 60
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 4
-	xor r14, r13
-	and r14, QWORD PTR [r9+48]
-	xor r13, r14
-	ror r14, 60
-	xor rbp, r14
-	mov r14, rax
-	shr r14, 2
-	xor r14, rcx
-	and r14, QWORD PTR [r9+40]
-	xor rcx, r14
-	ror r14, 62
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 2
-	xor r14, rbp
-	and r14, QWORD PTR [r9+40]
-	xor rbp, r14
-	ror r14, 62
-	xor rbx, r14
-	mov r14, r10
-	shr r14, 2
-	xor r14, r12
-	and r14, QWORD PTR [r9+40]
-	xor r12, r14
-	ror r14, 62
-	xor r10, r14
-	mov r14, r11
-	shr r14, 2
-	xor r14, r13
-	and r14, QWORD PTR [r9+40]
-	xor r13, r14
-	ror r14, 62
-	xor r11, r14
-	mov r14, rax
-	shr r14, 1
-	xor r14, rbx
-	and r14, QWORD PTR [r9+32]
-	xor rbx, r14
-	ror r14, 63
-	xor rax, r14
-	mov r14, rcx
-	shr r14, 1
-	xor r14, rbp
-	and r14, QWORD PTR [r9+32]
-	xor rbp, r14
-	ror r14, 63
-	xor rcx, r14
-	mov r14, r10
-	shr r14, 1
-	xor r14, r11
-	and r14, QWORD PTR [r9+32]
-	xor r11, r14
-	ror r14, 63
-	xor r10, r14
-	mov r14, r12
-	shr r14, 1
-	xor r14, r13
-	and r14, QWORD PTR [r9+32]
-	xor r13, r14
-	ror r14, 63
-	xor r12, r14
-	mov QWORD PTR [rsi], rax
-	mov QWORD PTR [rsi+8], rbx
-	mov QWORD PTR [rsi+16], rcx
-	mov QWORD PTR [rsi+24], rbp
-	mov QWORD PTR [rsi+32], r10
-	mov QWORD PTR [rsi+40], r11
-	mov QWORD PTR [rsi+48], r12
-	mov QWORD PTR [rsi+56], r13
-	add rsi, 64
-	add rdi, 8
-	sub r15, 1
-	jne 24b
-	mov rdi, r9
-	add rdi, 2816
+	call {vg_camellia_table_encrypt_24}
 	mov rdi, 24
 	jmp 23f
 22:
-	mov rsi, r9
-	add rsi, 768
-	mov r15, 26
-25:
-	mov rax, QWORD PTR [rdi]
-	mov rbx, rax
-	mov rcx, rax
-	mov rbp, rax
-	mov r10, rax
-	mov r11, rax
-	mov r12, rax
-	mov r13, rax
-	movabs r14, 4294901760
-	mov QWORD PTR [r9+8], r14
-	movabs r14, 280375465148160
-	mov QWORD PTR [r9+16], r14
-	movabs r14, 6148914691236517205
-	mov QWORD PTR [r9+32], r14
-	movabs r14, 3689348814741910323
-	mov QWORD PTR [r9+40], r14
-	movabs r14, 1085102592571150095
-	mov QWORD PTR [r9+48], r14
-	mov r14, rax
-	shr r14, 16
-	xor r14, rax
-	and r14, QWORD PTR [r9+8]
-	xor rax, r14
-	ror r14, 48
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 16
-	xor r14, rbx
-	and r14, QWORD PTR [r9+8]
-	xor rbx, r14
-	ror r14, 48
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 16
-	xor r14, rcx
-	and r14, QWORD PTR [r9+8]
-	xor rcx, r14
-	ror r14, 48
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 16
-	xor r14, rbp
-	and r14, QWORD PTR [r9+8]
-	xor rbp, r14
-	ror r14, 48
-	xor rbp, r14
-	mov r14, r10
-	shr r14, 16
-	xor r14, r10
-	and r14, QWORD PTR [r9+8]
-	xor r10, r14
-	ror r14, 48
-	xor r10, r14
-	mov r14, r11
-	shr r14, 16
-	xor r14, r11
-	and r14, QWORD PTR [r9+8]
-	xor r11, r14
-	ror r14, 48
-	xor r11, r14
-	mov r14, r12
-	shr r14, 16
-	xor r14, r12
-	and r14, QWORD PTR [r9+8]
-	xor r12, r14
-	ror r14, 48
-	xor r12, r14
-	mov r14, r13
-	shr r14, 16
-	xor r14, r13
-	and r14, QWORD PTR [r9+8]
-	xor r13, r14
-	ror r14, 48
-	xor r13, r14
-	mov r14, rax
-	shr r14, 8
-	xor r14, rax
-	and r14, QWORD PTR [r9+16]
-	xor rax, r14
-	ror r14, 56
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 8
-	xor r14, rbx
-	and r14, QWORD PTR [r9+16]
-	xor rbx, r14
-	ror r14, 56
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 8
-	xor r14, rcx
-	and r14, QWORD PTR [r9+16]
-	xor rcx, r14
-	ror r14, 56
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 8
-	xor r14, rbp
-	and r14, QWORD PTR [r9+16]
-	xor rbp, r14
-	ror r14, 56
-	xor rbp, r14
-	mov r14, r10
-	shr r14, 8
-	xor r14, r10
-	and r14, QWORD PTR [r9+16]
-	xor r10, r14
-	ror r14, 56
-	xor r10, r14
-	mov r14, r11
-	shr r14, 8
-	xor r14, r11
-	and r14, QWORD PTR [r9+16]
-	xor r11, r14
-	ror r14, 56
-	xor r11, r14
-	mov r14, r12
-	shr r14, 8
-	xor r14, r12
-	and r14, QWORD PTR [r9+16]
-	xor r12, r14
-	ror r14, 56
-	xor r12, r14
-	mov r14, r13
-	shr r14, 8
-	xor r14, r13
-	and r14, QWORD PTR [r9+16]
-	xor r13, r14
-	ror r14, 56
-	xor r13, r14
-	mov r14, rax
-	shr r14, 4
-	xor r14, r10
-	and r14, QWORD PTR [r9+48]
-	xor r10, r14
-	ror r14, 60
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 4
-	xor r14, r11
-	and r14, QWORD PTR [r9+48]
-	xor r11, r14
-	ror r14, 60
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 4
-	xor r14, r12
-	and r14, QWORD PTR [r9+48]
-	xor r12, r14
-	ror r14, 60
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 4
-	xor r14, r13
-	and r14, QWORD PTR [r9+48]
-	xor r13, r14
-	ror r14, 60
-	xor rbp, r14
-	mov r14, rax
-	shr r14, 2
-	xor r14, rcx
-	and r14, QWORD PTR [r9+40]
-	xor rcx, r14
-	ror r14, 62
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 2
-	xor r14, rbp
-	and r14, QWORD PTR [r9+40]
-	xor rbp, r14
-	ror r14, 62
-	xor rbx, r14
-	mov r14, r10
-	shr r14, 2
-	xor r14, r12
-	and r14, QWORD PTR [r9+40]
-	xor r12, r14
-	ror r14, 62
-	xor r10, r14
-	mov r14, r11
-	shr r14, 2
-	xor r14, r13
-	and r14, QWORD PTR [r9+40]
-	xor r13, r14
-	ror r14, 62
-	xor r11, r14
-	mov r14, rax
-	shr r14, 1
-	xor r14, rbx
-	and r14, QWORD PTR [r9+32]
-	xor rbx, r14
-	ror r14, 63
-	xor rax, r14
-	mov r14, rcx
-	shr r14, 1
-	xor r14, rbp
-	and r14, QWORD PTR [r9+32]
-	xor rbp, r14
-	ror r14, 63
-	xor rcx, r14
-	mov r14, r10
-	shr r14, 1
-	xor r14, r11
-	and r14, QWORD PTR [r9+32]
-	xor r11, r14
-	ror r14, 63
-	xor r10, r14
-	mov r14, r12
-	shr r14, 1
-	xor r14, r13
-	and r14, QWORD PTR [r9+32]
-	xor r13, r14
-	ror r14, 63
-	xor r12, r14
-	mov QWORD PTR [rsi], rax
-	mov QWORD PTR [rsi+8], rbx
-	mov QWORD PTR [rsi+16], rcx
-	mov QWORD PTR [rsi+24], rbp
-	mov QWORD PTR [rsi+32], r10
-	mov QWORD PTR [rsi+40], r11
-	mov QWORD PTR [rsi+48], r12
-	mov QWORD PTR [rsi+56], r13
-	add rsi, 64
-	add rdi, 8
-	sub r15, 1
-	jne 25b
-	mov rdi, r9
-	add rdi, 2304
+	call {vg_camellia_table_encrypt_18}
 	mov rdi, 18
 23:
 	test r8, r8
-	je 26f
-28:
+	je 24f
+26:
 	mov rcx, 8
 	cmp r8, 8
-	jb 29f
-	jmp 210f
-29:
+	jb 27f
+	jmp 28f
+27:
 	mov rcx, r8
-210:
+28:
 	mov rbp, QWORD PTR [r9+3256]
 	mov QWORD PTR [r9+3016], rbp
 	mov rbp, QWORD PTR [r9+3264]
@@ -1313,8 +389,8 @@ vg_camellia_cfb128_decrypt:
 	add rax, 3032
 	mov rbx, rdx
 	sub rcx, 1
-	je 211f
-213:
+	je 29f
+211:
 	mov rbp, QWORD PTR [rbx]
 	mov QWORD PTR [rax], rbp
 	mov rbp, QWORD PTR [rbx+8]
@@ -1322,10 +398,10 @@ vg_camellia_cfb128_decrypt:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 211b
+	jmp 210f
+29:
+210:
 	mov rbp, QWORD PTR [rbx]
 	mov QWORD PTR [r9+3256], rbp
 	mov rbp, QWORD PTR [rbx+8]
@@ -1341,16 +417,16 @@ vg_camellia_cfb128_decrypt:
 	mov rdi, r14
 	mov rcx, 8
 	cmp r8, 8
-	jb 214f
-	jmp 215f
-214:
+	jb 212f
+	jmp 213f
+212:
 	mov rcx, r8
-215:
+213:
 	mov rax, r9
 	add rax, 3016
 	mov rbx, rdx
 	mov r10, rcx
-216:
+214:
 	mov rbp, QWORD PTR [rax]
 	xor rbp, QWORD PTR [rbx]
 	mov QWORD PTR [rbx], rbp
@@ -1360,13 +436,13 @@ vg_camellia_cfb128_decrypt:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 216b
+	jne 214b
 	mov rdx, rbx
 	sub r8, r10
-	jne 28b
-	jmp 27f
-26:
-27:
+	jne 26b
+	jmp 25f
+24:
+25:
 	mov rbx, QWORD PTR [r9+3208]
 	mov rbp, QWORD PTR [r9+3216]
 	mov r12, QWORD PTR [r9+3224]
@@ -1640,473 +716,11 @@ vg_camellia_cfb128_encrypt_final:
 	mov QWORD PTR [r9+416], r14
 	cmp rsi, 18
 	je 20f
-	mov rsi, r9
-	add rsi, 768
-	mov r15, 34
-22:
-	mov rax, QWORD PTR [rdi]
-	mov rbx, rax
-	mov rcx, rax
-	mov rbp, rax
-	mov r10, rax
-	mov r11, rax
-	mov r12, rax
-	mov r13, rax
-	movabs r14, 4294901760
-	mov QWORD PTR [r9+8], r14
-	movabs r14, 280375465148160
-	mov QWORD PTR [r9+16], r14
-	movabs r14, 6148914691236517205
-	mov QWORD PTR [r9+32], r14
-	movabs r14, 3689348814741910323
-	mov QWORD PTR [r9+40], r14
-	movabs r14, 1085102592571150095
-	mov QWORD PTR [r9+48], r14
-	mov r14, rax
-	shr r14, 16
-	xor r14, rax
-	and r14, QWORD PTR [r9+8]
-	xor rax, r14
-	ror r14, 48
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 16
-	xor r14, rbx
-	and r14, QWORD PTR [r9+8]
-	xor rbx, r14
-	ror r14, 48
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 16
-	xor r14, rcx
-	and r14, QWORD PTR [r9+8]
-	xor rcx, r14
-	ror r14, 48
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 16
-	xor r14, rbp
-	and r14, QWORD PTR [r9+8]
-	xor rbp, r14
-	ror r14, 48
-	xor rbp, r14
-	mov r14, r10
-	shr r14, 16
-	xor r14, r10
-	and r14, QWORD PTR [r9+8]
-	xor r10, r14
-	ror r14, 48
-	xor r10, r14
-	mov r14, r11
-	shr r14, 16
-	xor r14, r11
-	and r14, QWORD PTR [r9+8]
-	xor r11, r14
-	ror r14, 48
-	xor r11, r14
-	mov r14, r12
-	shr r14, 16
-	xor r14, r12
-	and r14, QWORD PTR [r9+8]
-	xor r12, r14
-	ror r14, 48
-	xor r12, r14
-	mov r14, r13
-	shr r14, 16
-	xor r14, r13
-	and r14, QWORD PTR [r9+8]
-	xor r13, r14
-	ror r14, 48
-	xor r13, r14
-	mov r14, rax
-	shr r14, 8
-	xor r14, rax
-	and r14, QWORD PTR [r9+16]
-	xor rax, r14
-	ror r14, 56
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 8
-	xor r14, rbx
-	and r14, QWORD PTR [r9+16]
-	xor rbx, r14
-	ror r14, 56
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 8
-	xor r14, rcx
-	and r14, QWORD PTR [r9+16]
-	xor rcx, r14
-	ror r14, 56
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 8
-	xor r14, rbp
-	and r14, QWORD PTR [r9+16]
-	xor rbp, r14
-	ror r14, 56
-	xor rbp, r14
-	mov r14, r10
-	shr r14, 8
-	xor r14, r10
-	and r14, QWORD PTR [r9+16]
-	xor r10, r14
-	ror r14, 56
-	xor r10, r14
-	mov r14, r11
-	shr r14, 8
-	xor r14, r11
-	and r14, QWORD PTR [r9+16]
-	xor r11, r14
-	ror r14, 56
-	xor r11, r14
-	mov r14, r12
-	shr r14, 8
-	xor r14, r12
-	and r14, QWORD PTR [r9+16]
-	xor r12, r14
-	ror r14, 56
-	xor r12, r14
-	mov r14, r13
-	shr r14, 8
-	xor r14, r13
-	and r14, QWORD PTR [r9+16]
-	xor r13, r14
-	ror r14, 56
-	xor r13, r14
-	mov r14, rax
-	shr r14, 4
-	xor r14, r10
-	and r14, QWORD PTR [r9+48]
-	xor r10, r14
-	ror r14, 60
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 4
-	xor r14, r11
-	and r14, QWORD PTR [r9+48]
-	xor r11, r14
-	ror r14, 60
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 4
-	xor r14, r12
-	and r14, QWORD PTR [r9+48]
-	xor r12, r14
-	ror r14, 60
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 4
-	xor r14, r13
-	and r14, QWORD PTR [r9+48]
-	xor r13, r14
-	ror r14, 60
-	xor rbp, r14
-	mov r14, rax
-	shr r14, 2
-	xor r14, rcx
-	and r14, QWORD PTR [r9+40]
-	xor rcx, r14
-	ror r14, 62
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 2
-	xor r14, rbp
-	and r14, QWORD PTR [r9+40]
-	xor rbp, r14
-	ror r14, 62
-	xor rbx, r14
-	mov r14, r10
-	shr r14, 2
-	xor r14, r12
-	and r14, QWORD PTR [r9+40]
-	xor r12, r14
-	ror r14, 62
-	xor r10, r14
-	mov r14, r11
-	shr r14, 2
-	xor r14, r13
-	and r14, QWORD PTR [r9+40]
-	xor r13, r14
-	ror r14, 62
-	xor r11, r14
-	mov r14, rax
-	shr r14, 1
-	xor r14, rbx
-	and r14, QWORD PTR [r9+32]
-	xor rbx, r14
-	ror r14, 63
-	xor rax, r14
-	mov r14, rcx
-	shr r14, 1
-	xor r14, rbp
-	and r14, QWORD PTR [r9+32]
-	xor rbp, r14
-	ror r14, 63
-	xor rcx, r14
-	mov r14, r10
-	shr r14, 1
-	xor r14, r11
-	and r14, QWORD PTR [r9+32]
-	xor r11, r14
-	ror r14, 63
-	xor r10, r14
-	mov r14, r12
-	shr r14, 1
-	xor r14, r13
-	and r14, QWORD PTR [r9+32]
-	xor r13, r14
-	ror r14, 63
-	xor r12, r14
-	mov QWORD PTR [rsi], rax
-	mov QWORD PTR [rsi+8], rbx
-	mov QWORD PTR [rsi+16], rcx
-	mov QWORD PTR [rsi+24], rbp
-	mov QWORD PTR [rsi+32], r10
-	mov QWORD PTR [rsi+40], r11
-	mov QWORD PTR [rsi+48], r12
-	mov QWORD PTR [rsi+56], r13
-	add rsi, 64
-	add rdi, 8
-	sub r15, 1
-	jne 22b
-	mov rdi, r9
-	add rdi, 2816
+	call {vg_camellia_table_encrypt_24}
 	mov rdi, 24
 	jmp 21f
 20:
-	mov rsi, r9
-	add rsi, 768
-	mov r15, 26
-23:
-	mov rax, QWORD PTR [rdi]
-	mov rbx, rax
-	mov rcx, rax
-	mov rbp, rax
-	mov r10, rax
-	mov r11, rax
-	mov r12, rax
-	mov r13, rax
-	movabs r14, 4294901760
-	mov QWORD PTR [r9+8], r14
-	movabs r14, 280375465148160
-	mov QWORD PTR [r9+16], r14
-	movabs r14, 6148914691236517205
-	mov QWORD PTR [r9+32], r14
-	movabs r14, 3689348814741910323
-	mov QWORD PTR [r9+40], r14
-	movabs r14, 1085102592571150095
-	mov QWORD PTR [r9+48], r14
-	mov r14, rax
-	shr r14, 16
-	xor r14, rax
-	and r14, QWORD PTR [r9+8]
-	xor rax, r14
-	ror r14, 48
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 16
-	xor r14, rbx
-	and r14, QWORD PTR [r9+8]
-	xor rbx, r14
-	ror r14, 48
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 16
-	xor r14, rcx
-	and r14, QWORD PTR [r9+8]
-	xor rcx, r14
-	ror r14, 48
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 16
-	xor r14, rbp
-	and r14, QWORD PTR [r9+8]
-	xor rbp, r14
-	ror r14, 48
-	xor rbp, r14
-	mov r14, r10
-	shr r14, 16
-	xor r14, r10
-	and r14, QWORD PTR [r9+8]
-	xor r10, r14
-	ror r14, 48
-	xor r10, r14
-	mov r14, r11
-	shr r14, 16
-	xor r14, r11
-	and r14, QWORD PTR [r9+8]
-	xor r11, r14
-	ror r14, 48
-	xor r11, r14
-	mov r14, r12
-	shr r14, 16
-	xor r14, r12
-	and r14, QWORD PTR [r9+8]
-	xor r12, r14
-	ror r14, 48
-	xor r12, r14
-	mov r14, r13
-	shr r14, 16
-	xor r14, r13
-	and r14, QWORD PTR [r9+8]
-	xor r13, r14
-	ror r14, 48
-	xor r13, r14
-	mov r14, rax
-	shr r14, 8
-	xor r14, rax
-	and r14, QWORD PTR [r9+16]
-	xor rax, r14
-	ror r14, 56
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 8
-	xor r14, rbx
-	and r14, QWORD PTR [r9+16]
-	xor rbx, r14
-	ror r14, 56
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 8
-	xor r14, rcx
-	and r14, QWORD PTR [r9+16]
-	xor rcx, r14
-	ror r14, 56
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 8
-	xor r14, rbp
-	and r14, QWORD PTR [r9+16]
-	xor rbp, r14
-	ror r14, 56
-	xor rbp, r14
-	mov r14, r10
-	shr r14, 8
-	xor r14, r10
-	and r14, QWORD PTR [r9+16]
-	xor r10, r14
-	ror r14, 56
-	xor r10, r14
-	mov r14, r11
-	shr r14, 8
-	xor r14, r11
-	and r14, QWORD PTR [r9+16]
-	xor r11, r14
-	ror r14, 56
-	xor r11, r14
-	mov r14, r12
-	shr r14, 8
-	xor r14, r12
-	and r14, QWORD PTR [r9+16]
-	xor r12, r14
-	ror r14, 56
-	xor r12, r14
-	mov r14, r13
-	shr r14, 8
-	xor r14, r13
-	and r14, QWORD PTR [r9+16]
-	xor r13, r14
-	ror r14, 56
-	xor r13, r14
-	mov r14, rax
-	shr r14, 4
-	xor r14, r10
-	and r14, QWORD PTR [r9+48]
-	xor r10, r14
-	ror r14, 60
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 4
-	xor r14, r11
-	and r14, QWORD PTR [r9+48]
-	xor r11, r14
-	ror r14, 60
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 4
-	xor r14, r12
-	and r14, QWORD PTR [r9+48]
-	xor r12, r14
-	ror r14, 60
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 4
-	xor r14, r13
-	and r14, QWORD PTR [r9+48]
-	xor r13, r14
-	ror r14, 60
-	xor rbp, r14
-	mov r14, rax
-	shr r14, 2
-	xor r14, rcx
-	and r14, QWORD PTR [r9+40]
-	xor rcx, r14
-	ror r14, 62
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 2
-	xor r14, rbp
-	and r14, QWORD PTR [r9+40]
-	xor rbp, r14
-	ror r14, 62
-	xor rbx, r14
-	mov r14, r10
-	shr r14, 2
-	xor r14, r12
-	and r14, QWORD PTR [r9+40]
-	xor r12, r14
-	ror r14, 62
-	xor r10, r14
-	mov r14, r11
-	shr r14, 2
-	xor r14, r13
-	and r14, QWORD PTR [r9+40]
-	xor r13, r14
-	ror r14, 62
-	xor r11, r14
-	mov r14, rax
-	shr r14, 1
-	xor r14, rbx
-	and r14, QWORD PTR [r9+32]
-	xor rbx, r14
-	ror r14, 63
-	xor rax, r14
-	mov r14, rcx
-	shr r14, 1
-	xor r14, rbp
-	and r14, QWORD PTR [r9+32]
-	xor rbp, r14
-	ror r14, 63
-	xor rcx, r14
-	mov r14, r10
-	shr r14, 1
-	xor r14, r11
-	and r14, QWORD PTR [r9+32]
-	xor r11, r14
-	ror r14, 63
-	xor r10, r14
-	mov r14, r12
-	shr r14, 1
-	xor r14, r13
-	and r14, QWORD PTR [r9+32]
-	xor r13, r14
-	ror r14, 63
-	xor r12, r14
-	mov QWORD PTR [rsi], rax
-	mov QWORD PTR [rsi+8], rbx
-	mov QWORD PTR [rsi+16], rcx
-	mov QWORD PTR [rsi+24], rbp
-	mov QWORD PTR [rsi+32], r10
-	mov QWORD PTR [rsi+40], r11
-	mov QWORD PTR [rsi+48], r12
-	mov QWORD PTR [rsi+56], r13
-	add rsi, 64
-	add rdi, 8
-	sub r15, 1
-	jne 23b
-	mov rdi, r9
-	add rdi, 2304
+	call {vg_camellia_table_encrypt_18}
 	mov rdi, 18
 21:
 	movq rax, xmm15
@@ -2115,8 +729,8 @@ vg_camellia_cfb128_encrypt_final:
 	mov rbp, QWORD PTR [rax+8]
 	mov QWORD PTR [r9+3024], rbp
 	test r8, r8
-	je 24f
-26:
+	je 22f
+24:
 	mov r12, rdx
 	mov r13, r8
 	mov r14, rdi
@@ -2127,7 +741,7 @@ vg_camellia_cfb128_encrypt_final:
 	mov r8, r13
 	mov rdi, r14
 	cmp r8, 16
-	jb 27f
+	jb 25f
 	mov rax, QWORD PTR [rdx]
 	xor rax, QWORD PTR [r9+3016]
 	mov QWORD PTR [rdx], rax
@@ -2140,11 +754,11 @@ vg_camellia_cfb128_encrypt_final:
 	mov QWORD PTR [r9+3024], rax
 	add rdx, 16
 	sub r8, 16
-	jmp 28f
-27:
+	jmp 26f
+25:
 	mov rax, r9
 	add rax, 3016
-29:
+27:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [rdx]
 	xor rcx, r10
@@ -2152,12 +766,12 @@ vg_camellia_cfb128_encrypt_final:
 	add rax, 1
 	add rdx, 1
 	sub r8, 1
-	jne 29b
-28:
-	jne 26b
-	jmp 25f
-24:
-25:
+	jne 27b
+26:
+	jne 24b
+	jmp 23f
+22:
+23:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+3016]
 	mov QWORD PTR [rax], rbp
@@ -2436,473 +1050,11 @@ vg_camellia_cfb128_decrypt_final:
 	mov QWORD PTR [r9+416], r14
 	cmp rsi, 18
 	je 20f
-	mov rsi, r9
-	add rsi, 768
-	mov r15, 34
-22:
-	mov rax, QWORD PTR [rdi]
-	mov rbx, rax
-	mov rcx, rax
-	mov rbp, rax
-	mov r10, rax
-	mov r11, rax
-	mov r12, rax
-	mov r13, rax
-	movabs r14, 4294901760
-	mov QWORD PTR [r9+8], r14
-	movabs r14, 280375465148160
-	mov QWORD PTR [r9+16], r14
-	movabs r14, 6148914691236517205
-	mov QWORD PTR [r9+32], r14
-	movabs r14, 3689348814741910323
-	mov QWORD PTR [r9+40], r14
-	movabs r14, 1085102592571150095
-	mov QWORD PTR [r9+48], r14
-	mov r14, rax
-	shr r14, 16
-	xor r14, rax
-	and r14, QWORD PTR [r9+8]
-	xor rax, r14
-	ror r14, 48
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 16
-	xor r14, rbx
-	and r14, QWORD PTR [r9+8]
-	xor rbx, r14
-	ror r14, 48
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 16
-	xor r14, rcx
-	and r14, QWORD PTR [r9+8]
-	xor rcx, r14
-	ror r14, 48
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 16
-	xor r14, rbp
-	and r14, QWORD PTR [r9+8]
-	xor rbp, r14
-	ror r14, 48
-	xor rbp, r14
-	mov r14, r10
-	shr r14, 16
-	xor r14, r10
-	and r14, QWORD PTR [r9+8]
-	xor r10, r14
-	ror r14, 48
-	xor r10, r14
-	mov r14, r11
-	shr r14, 16
-	xor r14, r11
-	and r14, QWORD PTR [r9+8]
-	xor r11, r14
-	ror r14, 48
-	xor r11, r14
-	mov r14, r12
-	shr r14, 16
-	xor r14, r12
-	and r14, QWORD PTR [r9+8]
-	xor r12, r14
-	ror r14, 48
-	xor r12, r14
-	mov r14, r13
-	shr r14, 16
-	xor r14, r13
-	and r14, QWORD PTR [r9+8]
-	xor r13, r14
-	ror r14, 48
-	xor r13, r14
-	mov r14, rax
-	shr r14, 8
-	xor r14, rax
-	and r14, QWORD PTR [r9+16]
-	xor rax, r14
-	ror r14, 56
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 8
-	xor r14, rbx
-	and r14, QWORD PTR [r9+16]
-	xor rbx, r14
-	ror r14, 56
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 8
-	xor r14, rcx
-	and r14, QWORD PTR [r9+16]
-	xor rcx, r14
-	ror r14, 56
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 8
-	xor r14, rbp
-	and r14, QWORD PTR [r9+16]
-	xor rbp, r14
-	ror r14, 56
-	xor rbp, r14
-	mov r14, r10
-	shr r14, 8
-	xor r14, r10
-	and r14, QWORD PTR [r9+16]
-	xor r10, r14
-	ror r14, 56
-	xor r10, r14
-	mov r14, r11
-	shr r14, 8
-	xor r14, r11
-	and r14, QWORD PTR [r9+16]
-	xor r11, r14
-	ror r14, 56
-	xor r11, r14
-	mov r14, r12
-	shr r14, 8
-	xor r14, r12
-	and r14, QWORD PTR [r9+16]
-	xor r12, r14
-	ror r14, 56
-	xor r12, r14
-	mov r14, r13
-	shr r14, 8
-	xor r14, r13
-	and r14, QWORD PTR [r9+16]
-	xor r13, r14
-	ror r14, 56
-	xor r13, r14
-	mov r14, rax
-	shr r14, 4
-	xor r14, r10
-	and r14, QWORD PTR [r9+48]
-	xor r10, r14
-	ror r14, 60
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 4
-	xor r14, r11
-	and r14, QWORD PTR [r9+48]
-	xor r11, r14
-	ror r14, 60
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 4
-	xor r14, r12
-	and r14, QWORD PTR [r9+48]
-	xor r12, r14
-	ror r14, 60
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 4
-	xor r14, r13
-	and r14, QWORD PTR [r9+48]
-	xor r13, r14
-	ror r14, 60
-	xor rbp, r14
-	mov r14, rax
-	shr r14, 2
-	xor r14, rcx
-	and r14, QWORD PTR [r9+40]
-	xor rcx, r14
-	ror r14, 62
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 2
-	xor r14, rbp
-	and r14, QWORD PTR [r9+40]
-	xor rbp, r14
-	ror r14, 62
-	xor rbx, r14
-	mov r14, r10
-	shr r14, 2
-	xor r14, r12
-	and r14, QWORD PTR [r9+40]
-	xor r12, r14
-	ror r14, 62
-	xor r10, r14
-	mov r14, r11
-	shr r14, 2
-	xor r14, r13
-	and r14, QWORD PTR [r9+40]
-	xor r13, r14
-	ror r14, 62
-	xor r11, r14
-	mov r14, rax
-	shr r14, 1
-	xor r14, rbx
-	and r14, QWORD PTR [r9+32]
-	xor rbx, r14
-	ror r14, 63
-	xor rax, r14
-	mov r14, rcx
-	shr r14, 1
-	xor r14, rbp
-	and r14, QWORD PTR [r9+32]
-	xor rbp, r14
-	ror r14, 63
-	xor rcx, r14
-	mov r14, r10
-	shr r14, 1
-	xor r14, r11
-	and r14, QWORD PTR [r9+32]
-	xor r11, r14
-	ror r14, 63
-	xor r10, r14
-	mov r14, r12
-	shr r14, 1
-	xor r14, r13
-	and r14, QWORD PTR [r9+32]
-	xor r13, r14
-	ror r14, 63
-	xor r12, r14
-	mov QWORD PTR [rsi], rax
-	mov QWORD PTR [rsi+8], rbx
-	mov QWORD PTR [rsi+16], rcx
-	mov QWORD PTR [rsi+24], rbp
-	mov QWORD PTR [rsi+32], r10
-	mov QWORD PTR [rsi+40], r11
-	mov QWORD PTR [rsi+48], r12
-	mov QWORD PTR [rsi+56], r13
-	add rsi, 64
-	add rdi, 8
-	sub r15, 1
-	jne 22b
-	mov rdi, r9
-	add rdi, 2816
+	call {vg_camellia_table_encrypt_24}
 	mov rdi, 24
 	jmp 21f
 20:
-	mov rsi, r9
-	add rsi, 768
-	mov r15, 26
-23:
-	mov rax, QWORD PTR [rdi]
-	mov rbx, rax
-	mov rcx, rax
-	mov rbp, rax
-	mov r10, rax
-	mov r11, rax
-	mov r12, rax
-	mov r13, rax
-	movabs r14, 4294901760
-	mov QWORD PTR [r9+8], r14
-	movabs r14, 280375465148160
-	mov QWORD PTR [r9+16], r14
-	movabs r14, 6148914691236517205
-	mov QWORD PTR [r9+32], r14
-	movabs r14, 3689348814741910323
-	mov QWORD PTR [r9+40], r14
-	movabs r14, 1085102592571150095
-	mov QWORD PTR [r9+48], r14
-	mov r14, rax
-	shr r14, 16
-	xor r14, rax
-	and r14, QWORD PTR [r9+8]
-	xor rax, r14
-	ror r14, 48
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 16
-	xor r14, rbx
-	and r14, QWORD PTR [r9+8]
-	xor rbx, r14
-	ror r14, 48
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 16
-	xor r14, rcx
-	and r14, QWORD PTR [r9+8]
-	xor rcx, r14
-	ror r14, 48
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 16
-	xor r14, rbp
-	and r14, QWORD PTR [r9+8]
-	xor rbp, r14
-	ror r14, 48
-	xor rbp, r14
-	mov r14, r10
-	shr r14, 16
-	xor r14, r10
-	and r14, QWORD PTR [r9+8]
-	xor r10, r14
-	ror r14, 48
-	xor r10, r14
-	mov r14, r11
-	shr r14, 16
-	xor r14, r11
-	and r14, QWORD PTR [r9+8]
-	xor r11, r14
-	ror r14, 48
-	xor r11, r14
-	mov r14, r12
-	shr r14, 16
-	xor r14, r12
-	and r14, QWORD PTR [r9+8]
-	xor r12, r14
-	ror r14, 48
-	xor r12, r14
-	mov r14, r13
-	shr r14, 16
-	xor r14, r13
-	and r14, QWORD PTR [r9+8]
-	xor r13, r14
-	ror r14, 48
-	xor r13, r14
-	mov r14, rax
-	shr r14, 8
-	xor r14, rax
-	and r14, QWORD PTR [r9+16]
-	xor rax, r14
-	ror r14, 56
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 8
-	xor r14, rbx
-	and r14, QWORD PTR [r9+16]
-	xor rbx, r14
-	ror r14, 56
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 8
-	xor r14, rcx
-	and r14, QWORD PTR [r9+16]
-	xor rcx, r14
-	ror r14, 56
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 8
-	xor r14, rbp
-	and r14, QWORD PTR [r9+16]
-	xor rbp, r14
-	ror r14, 56
-	xor rbp, r14
-	mov r14, r10
-	shr r14, 8
-	xor r14, r10
-	and r14, QWORD PTR [r9+16]
-	xor r10, r14
-	ror r14, 56
-	xor r10, r14
-	mov r14, r11
-	shr r14, 8
-	xor r14, r11
-	and r14, QWORD PTR [r9+16]
-	xor r11, r14
-	ror r14, 56
-	xor r11, r14
-	mov r14, r12
-	shr r14, 8
-	xor r14, r12
-	and r14, QWORD PTR [r9+16]
-	xor r12, r14
-	ror r14, 56
-	xor r12, r14
-	mov r14, r13
-	shr r14, 8
-	xor r14, r13
-	and r14, QWORD PTR [r9+16]
-	xor r13, r14
-	ror r14, 56
-	xor r13, r14
-	mov r14, rax
-	shr r14, 4
-	xor r14, r10
-	and r14, QWORD PTR [r9+48]
-	xor r10, r14
-	ror r14, 60
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 4
-	xor r14, r11
-	and r14, QWORD PTR [r9+48]
-	xor r11, r14
-	ror r14, 60
-	xor rbx, r14
-	mov r14, rcx
-	shr r14, 4
-	xor r14, r12
-	and r14, QWORD PTR [r9+48]
-	xor r12, r14
-	ror r14, 60
-	xor rcx, r14
-	mov r14, rbp
-	shr r14, 4
-	xor r14, r13
-	and r14, QWORD PTR [r9+48]
-	xor r13, r14
-	ror r14, 60
-	xor rbp, r14
-	mov r14, rax
-	shr r14, 2
-	xor r14, rcx
-	and r14, QWORD PTR [r9+40]
-	xor rcx, r14
-	ror r14, 62
-	xor rax, r14
-	mov r14, rbx
-	shr r14, 2
-	xor r14, rbp
-	and r14, QWORD PTR [r9+40]
-	xor rbp, r14
-	ror r14, 62
-	xor rbx, r14
-	mov r14, r10
-	shr r14, 2
-	xor r14, r12
-	and r14, QWORD PTR [r9+40]
-	xor r12, r14
-	ror r14, 62
-	xor r10, r14
-	mov r14, r11
-	shr r14, 2
-	xor r14, r13
-	and r14, QWORD PTR [r9+40]
-	xor r13, r14
-	ror r14, 62
-	xor r11, r14
-	mov r14, rax
-	shr r14, 1
-	xor r14, rbx
-	and r14, QWORD PTR [r9+32]
-	xor rbx, r14
-	ror r14, 63
-	xor rax, r14
-	mov r14, rcx
-	shr r14, 1
-	xor r14, rbp
-	and r14, QWORD PTR [r9+32]
-	xor rbp, r14
-	ror r14, 63
-	xor rcx, r14
-	mov r14, r10
-	shr r14, 1
-	xor r14, r11
-	and r14, QWORD PTR [r9+32]
-	xor r11, r14
-	ror r14, 63
-	xor r10, r14
-	mov r14, r12
-	shr r14, 1
-	xor r14, r13
-	and r14, QWORD PTR [r9+32]
-	xor r13, r14
-	ror r14, 63
-	xor r12, r14
-	mov QWORD PTR [rsi], rax
-	mov QWORD PTR [rsi+8], rbx
-	mov QWORD PTR [rsi+16], rcx
-	mov QWORD PTR [rsi+24], rbp
-	mov QWORD PTR [rsi+32], r10
-	mov QWORD PTR [rsi+40], r11
-	mov QWORD PTR [rsi+48], r12
-	mov QWORD PTR [rsi+56], r13
-	add rsi, 64
-	add rdi, 8
-	sub r15, 1
-	jne 23b
-	mov rdi, r9
-	add rdi, 2304
+	call {vg_camellia_table_encrypt_18}
 	mov rdi, 18
 21:
 	movq rax, xmm15
@@ -2911,8 +1063,8 @@ vg_camellia_cfb128_decrypt_final:
 	mov rbp, QWORD PTR [rax+8]
 	mov QWORD PTR [r9+3024], rbp
 	test r8, r8
-	je 24f
-26:
+	je 22f
+24:
 	mov r12, rdx
 	mov r13, r8
 	mov r14, rdi
@@ -2923,7 +1075,7 @@ vg_camellia_cfb128_decrypt_final:
 	mov r8, r13
 	mov rdi, r14
 	cmp r8, 16
-	jb 27f
+	jb 25f
 	mov rax, QWORD PTR [rdx]
 	xor rax, QWORD PTR [r9+3016]
 	mov QWORD PTR [rdx], rax
@@ -2938,11 +1090,11 @@ vg_camellia_cfb128_decrypt_final:
 	mov QWORD PTR [r9+3024], rax
 	add rdx, 16
 	sub r8, 16
-	jmp 28f
-27:
+	jmp 26f
+25:
 	mov rax, r9
 	add rax, 3016
-29:
+27:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [rdx]
 	xor rcx, r10
@@ -2950,12 +1102,12 @@ vg_camellia_cfb128_decrypt_final:
 	add rax, 1
 	add rdx, 1
 	sub r8, 1
-	jne 29b
-28:
-	jne 26b
-	jmp 25f
-24:
-25:
+	jne 27b
+26:
+	jne 24b
+	jmp 23f
+22:
+23:
 	movq rax, xmm15
 	mov rbp, QWORD PTR [r9+3016]
 	mov QWORD PTR [rax], rbp
