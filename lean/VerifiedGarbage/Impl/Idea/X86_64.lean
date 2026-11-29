@@ -99,7 +99,7 @@ def invWord (n : Nat) : Prog isa :=
   match invOp n with
   | (.copy, k) => .block (loadKey .rdx k ++ ([.alu .and .rdx (.imm 0xffff)] : List Instr))
   | (.neg, k) => .block (loadKey .r11 k ++
-      ([.mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .r11), .alu .and .rdx (.imm 0xffff)] : List Instr))
+      ([.alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .r11), .alu .and .rdx (.imm 0xffff)] : List Instr))
   | (.inv, k) => .seq (.block (loadKey .r8 k ++ ([.mov .r9 (.reg .r8), .mov32 .rcx (.imm 15)] : List Instr)))
       (.seq (.loop (.block invStep) .ne) (.block [.mov .rdx (.reg .r9)]))
 

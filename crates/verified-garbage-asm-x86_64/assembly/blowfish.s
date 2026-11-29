@@ -1140,7 +1140,7 @@ vg_blowfish_expand_key:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 211:
 	movdqa xmm6, xmm4
@@ -1240,7 +1240,7 @@ vg_blowfish_expand_key:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 212:
 	movdqa xmm6, xmm4
@@ -1340,7 +1340,7 @@ vg_blowfish_expand_key:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 213:
 	movdqa xmm6, xmm4
@@ -1440,7 +1440,7 @@ vg_blowfish_expand_key:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 214:
 	movdqa xmm6, xmm4
@@ -1573,7 +1573,7 @@ vg_blowfish_expand_key:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 217:
 	movdqa xmm6, xmm4
@@ -1673,7 +1673,7 @@ vg_blowfish_expand_key:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 218:
 	movdqa xmm6, xmm4
@@ -1773,7 +1773,7 @@ vg_blowfish_expand_key:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 219:
 	movdqa xmm6, xmm4
@@ -1873,7 +1873,7 @@ vg_blowfish_expand_key:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 220:
 	movdqa xmm6, xmm4
@@ -2087,7 +2087,7 @@ vg_blowfish_ecb_encrypt:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 24:
 	movdqa xmm6, xmm4
@@ -2187,7 +2187,7 @@ vg_blowfish_ecb_encrypt:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 25:
 	movdqa xmm6, xmm4
@@ -2287,7 +2287,7 @@ vg_blowfish_ecb_encrypt:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 26:
 	movdqa xmm6, xmm4
@@ -2387,7 +2387,7 @@ vg_blowfish_ecb_encrypt:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 27:
 	movdqa xmm6, xmm4
@@ -2601,7 +2601,7 @@ vg_blowfish_ecb_decrypt:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 24:
 	movdqa xmm6, xmm4
@@ -2701,7 +2701,7 @@ vg_blowfish_ecb_decrypt:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 25:
 	movdqa xmm6, xmm4
@@ -2801,7 +2801,7 @@ vg_blowfish_ecb_decrypt:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 26:
 	movdqa xmm6, xmm4
@@ -2901,7 +2901,7 @@ vg_blowfish_ecb_decrypt:
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
 	pxor xmm11, xmm11
-	mov r8d, 0
+	xor r8d, r8d
 	mov r9d, 16
 27:
 	movdqa xmm6, xmm4

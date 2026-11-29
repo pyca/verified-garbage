@@ -71,13 +71,13 @@ def keysBody : List Instr :=
 /-- The block in `rax`, doubled (`VG.Spec.Cmac.dbl 8`), and stored at
 `[rbp + d]` (as bytes). -/
 def dbl (d : Nat) : List Instr :=
-  [.mov .rcx (.reg .rax), .shift .shr .rcx 63, .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rcx),
+  [.mov .rcx (.reg .rax), .shift .shr .rcx 63, .alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .rcx),
    .alu .and .rdx (.imm 0x1b), .alu .add .rax (.reg .rax), .alu .xor .rax (.reg .rdx),
    .mov .rcx (.reg .rax), .bswap .rcx, .store (at_ .rbp d) .rcx]
 
 def init : Prog isa :=
   .seq initPre (.seq (.loop (.block keysBody) .ne)
-    (.seq (.block [.mov .r14 (.reg .rbp), .alu .sub .r14 (.imm 384), .mov32 .rax (.imm 0)])
+    (.seq (.block [.mov .r14 (.reg .rbp), .alu .sub .r14 (.imm 384), .alu32 .xor .rax (.reg .rax)])
       (.seq block (.block (dbl 0 ++ dbl 8 ++ restore)))))
 
 /-! ## `vg_cmac_triple_des_update` -/
@@ -114,11 +114,11 @@ def lastByte : MemOp := { base := .rdx, index := some .r10 }
 def padByte : MemOp := { base := .r15, index := some .r10, disp := 96 }
 
 /-- Slot 12 zeroed; ZF is set if `last_len` is 0. -/
-def zero : List Instr := [.mov32 .rax (.imm 0), .store (at_ .r15 96) .rax, .alu .test .rcx (.reg .rcx)]
+def zero : List Instr := [.alu32 .xor .rax (.reg .rax), .store (at_ .r15 96) .rax, .alu .test .rcx (.reg .rcx)]
 
 /-- The `last_len` (1 to 7) bytes at `rdx` copied to slot 12. -/
 def copy : Prog isa :=
-  .seq (.block [.mov32 .r10 (.imm 0)])
+  .seq (.block [.alu32 .xor .r10 (.reg .r10)])
     (.loop (.block [.movzx8 .rax lastByte, .store8 padByte .rax, .alu .add .r10 (.imm 1),
       .alu .cmp .r10 (.reg .rcx)]) .ne)
 
@@ -150,7 +150,7 @@ def blockCall : Prog isa := .call "vg_cmac_triple_des_block" block
 /-- `init`, calling the block function. -/
 def initCall : Prog isa :=
   .seq initPre (.seq (.loop (.block keysBody) .ne)
-    (.seq (.block [.mov .r14 (.reg .rbp), .alu .sub .r14 (.imm 384), .mov32 .rax (.imm 0)])
+    (.seq (.block [.mov .r14 (.reg .rbp), .alu .sub .r14 (.imm 384), .alu32 .xor .rax (.reg .rax)])
       (.seq blockCall (.block (dbl 0 ++ dbl 8 ++ restore)))))
 
 /-- `update`, calling the block function. -/

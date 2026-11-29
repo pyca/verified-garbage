@@ -26,7 +26,7 @@ jae 20f
 jae 22f
 .base64 "uAMAAABJg/gI"
 jne 24f
-.base64 "uAAAAAA="
+.base64 "McA="
 jmp 25f
 24:
 25:
@@ -40,7 +40,7 @@ jmp 21f
 jne 26f
 .base64 "SIsBSYmBgAAAAEyJyUyLRCQI"
 call {vg_rc2_expand_key}
-.base64 "uAAAAAA="
+.base64 "McA="
 jmp 27f
 26:
 27:

@@ -60,8 +60,8 @@ def pickStep (j : Nat) : List Instr :=
 /-- The byte of the table at `rdi` indexed by the low byte `r9`, into `rax`.
 Clobbers `r10`, `r11` and the flags. -/
 def lookup : List Instr :=
-  ([.mov .r11 (imm 0)] : List Instr) ++ (List.range 32).flatMap gatherStep ++
-    ([.mov .rax (imm 0)] : List Instr) ++ (List.range 8).flatMap pickStep ++
+  ([.alu32 .xor .r11 (.reg .r11)] : List Instr) ++ (List.range 32).flatMap gatherStep ++
+    ([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ (List.range 8).flatMap pickStep ++
     ([.alu .and .rax (imm 255)] : List Instr)
 
 /-- Shift the difference in `r11` up a byte and add the byte in `rax` if `j`
@@ -85,7 +85,7 @@ with the byte at the public index `rcx`, returning its original value in
 `rax`. Clobbers `r10`, `r11` and the flags. -/
 def replace : List Instr :=
   lookup ++
-    ([.movzx8 .r11 (atIdx .rdi .rcx), .alu .xor .rax (.reg .r11), .mov .r11 (imm 0)] :
+    ([.movzx8 .r11 (atIdx .rdi .rcx), .alu .xor .rax (.reg .r11), .alu32 .xor .r11 (.reg .r11)] :
       List Instr) ++
     lanesDown.flatMap spreadStep ++
     ([.movzx8 .r10 (atIdx .rdi .rcx), .alu .xor .rax (.reg .r10)] : List Instr) ++
@@ -103,7 +103,7 @@ def scheduleStep : List Instr :=
     .movzx8 .r10 (atIdx .rsi .r8), .alu .add .r9 (.reg .r10), .alu .and .r9 (imm 255)] :
       List Instr) ++ replace ++
     ([.store8 (atIdx .rdi .rcx) .rax,
-      .alu .add .r8 (imm 1), .mov .r10 (imm 0), .alu .cmp .r8 (.reg .rdx),
+      .alu .add .r8 (imm 1), .alu32 .xor .r10 (.reg .r10), .alu .cmp .r8 (.reg .rdx),
       .alu .sbb .r10 (.reg .r10),
       .alu .and .r8 (.reg .r10),
       .alu .add .rcx (imm 1), .alu .cmp .rcx (imm 256)] : List Instr)
@@ -112,11 +112,11 @@ def scheduleStep : List Instr :=
 to `rsi` and its length to `rdx`. -/
 def initValid : Prog isa :=
   .seq (.block [.mov .rax (.reg .rdi), .mov .rdi (.reg .rdx), .mov .rdx (.reg .rsi),
-      .mov .rsi (.reg .rax), .mov .rcx (imm 0)])
+      .mov .rsi (.reg .rax), .alu32 .xor .rcx (.reg .rcx)])
     (.seq (.loop (.block identityStep) .ne)
-      (.seq (.block [.mov .rcx (imm 0), .mov .r8 (imm 0), .mov .r9 (imm 0)])
+      (.seq (.block [.alu32 .xor .rcx (.reg .rcx), .alu32 .xor .r8 (.reg .r8), .alu32 .xor .r9 (.reg .r9)])
         (.seq (.loop (.block scheduleStep) .ne)
-          (.block [.mov .rax (imm 0), .store8 (at_ .rdi 256) .rax,
+          (.block [.alu32 .xor .rax (.reg .rax), .store8 (at_ .rdi 256) .rax,
             .store8 (at_ .rdi 257) .rax]))))
 
 /-- Checked key scheduling: CF is set by `key_len - 1 < 256`; invalid

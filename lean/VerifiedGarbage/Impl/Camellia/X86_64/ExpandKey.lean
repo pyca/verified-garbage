@@ -48,7 +48,7 @@ def sigmaOne (x : BitVec 64) : List Instr :=
 def loadKey : Prog isa :=
   .seq (.block [.mov .rax (.mem (at_ .rdi 0)), st klSlot .rax, .mov .rax (.mem (at_ .rdi 8)),
       st (klSlot + 1) .rax, .alu .cmp .rsi (.imm 16)])
-    (.ite .e (.block [.mov32 .rax (.imm 0), st krSlot .rax, st (krSlot + 1) .rax])
+    (.ite .e (.block [.alu32 .xor .rax (.reg .rax), st krSlot .rax, st (krSlot + 1) .rax])
       (.seq (.block [.mov .rax (.mem (at_ .rdi 16)), st krSlot .rax, .alu .cmp .rsi (.imm 24)])
         (.ite .e (.block [.alu .xor .rax (.imm 0xFFFFFFFF), st (krSlot + 1) .rax])
           (.block [.mov .rax (.mem (at_ .rdi 24)), st (krSlot + 1) .rax]))))

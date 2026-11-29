@@ -22,7 +22,7 @@ vg_rc2_cbc_init:
 	mov eax, 3
 	cmp r8, 8
 	jne 24f
-	mov eax, 0
+	xor eax, eax
 	jmp 25f
 24:
 25:
@@ -39,7 +39,7 @@ vg_rc2_cbc_init:
 	mov rcx, r9
 	mov r8, QWORD PTR [rsp+8]
 	call {vg_rc2_expand_key}
-	mov eax, 0
+	xor eax, eax
 	jmp 27f
 26:
 27:

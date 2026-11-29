@@ -117,7 +117,7 @@ def reduce (b : Nat) : List Instr :=
 def lookup (sch : Reg) (j : Nat) : Prog isa :=
   .seq (.block (index (3 - j) ++ loadConst kReg evenStart ++
       (List.range 4).map (fun b => bin .pxor (accReg b) (accReg b)) ++
-      ([.mov32 .r8 (.imm 0), .mov32 .r9 (.imm 16)] : List Instr)))
+      ([.alu32 .xor .r8 (.reg .r8), .mov32 .r9 (.imm 16)] : List Instr)))
     (.seq (.loop (.block (row sch j)) .ne)
       (.block ((List.range 4).flatMap reduce ++
         [shift .pslld (accReg 1) 8, shift .pslld (accReg 2) 16, shift .pslld (accReg 3) 24,

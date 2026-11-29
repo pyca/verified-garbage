@@ -356,11 +356,11 @@ theorem keys_ok {s₀ : State} (hp : IPre s₀) {s : State} (h : KInv s₀ 0 s) 
 /-! ## The subkeys -/
 
 theorem initD_ok (s : State) :
-    ∃ s', runBlock isa [.mov .r14 (.reg .rbp), .alu .sub .r14 (.imm 384), .mov32 .rax (.imm 0)] s = some s' ∧
+    ∃ s', runBlock isa [.mov .r14 (.reg .rbp), .alu .sub .r14 (.imm 384), .alu32 .xor .rax (.reg .rax)] s = some s' ∧
       s'.gpr .r14 = s.gpr .rbp - BitVec.ofNat 64 384 ∧ s'.gpr .rax = 0 ∧
       (∀ r, r ∉ [Reg.r14, .rax] → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   refine ⟨_, by
-    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, readSrc32, Option.bind_some,
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, execAlu32_xor_self, Option.bind_some,
       Option.map_some, State.setReg32]
     rfl, ?_⟩
   refine ⟨?_, by simp [gpr_setReg], fun r hr => ?_, rfl, rfl, rfl⟩
@@ -375,7 +375,7 @@ theorem dbl_ok (s : State) (d : Nat) (w : InRegions s.wr (s.gpr .rbp + BitVec.of
       (∀ r, r ∉ [Reg.rax, .rcx, .rdx] → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   refine ⟨_, by
     simp (config := {decide := true}) only [dbl, runBlock_cons, runStep_some, runBlock_nil, at_, exec, readSrc,
-      readSrc32, execAlu, execShift, State.store64, State.ea, State.setReg32, offset_nat, Option.bind_some,
+      execAlu32_xor_self, execAlu, execShift, State.store64, State.ea, State.setReg32, offset_nat, Option.bind_some,
       Option.map_some, gpr_setReg, gpr_arithFlags, gpr_setFlags, rd_setReg, wr_setReg, rd_arithFlags,
       wr_arithFlags, rd_setFlags, wr_setFlags, ite_true, ite_false, w]
     rfl, ?_⟩
