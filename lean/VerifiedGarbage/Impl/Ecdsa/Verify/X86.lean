@@ -122,10 +122,10 @@ key and the points. -/
 def sSlots : List Nat := [EXPP, EXPN, T0, T1, T2, T3, T4, T5, DX]
 
 /-- `w = s^(n-2)` modulo `n`, in `ACC`: the signature's inversion by
-divsteps for 256-bit scalars, else the power by `scalarOps`, whose
+divsteps where the curve has it (`divsteps`), else the power by `scalarOps`, whose
 multiplications the exponent places, since it is public (as `s` is, here). -/
 def sPow : Prog isa :=
-  if c.n = 4 ∧ c.C.len = 32 then c.nPow
+  if c.n = 4 ∧ c.divsteps = true then c.nPow
   else tabPower c.powN c.SN (sSlots.map c.sl) (scalarOps c.C.n (64 * c.n))
 
 /-- `u` and `v`, from `w R mod n` in `ACC`. -/

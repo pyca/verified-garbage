@@ -16,6 +16,7 @@ def p256 : Cfg where
   C := Spec.P256.curve
   SP := Impl.Weierstrass.Mont.p256p
   SN := Impl.Weierstrass.Mont.p256n
+  divsteps := true
 
 /-- `vg_ecdsa_p256_sign`. -/
 def signP256 : Prog isa := p256.sign
