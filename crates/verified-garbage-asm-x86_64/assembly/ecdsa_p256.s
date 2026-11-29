@@ -230,7 +230,17 @@ vg_ecdsa_p256_verify_ifma:
 	call {vg_p256_peer}
 	call {vg_p256_check_point_adx}
 	call {vg_ecdsa_p256_verify_scalars_adx}
-	call {vg_p256_inv_mod_n_adx}
+	movabs rax, -3687945983376704433
+	mov QWORD PTR [rdi+128], rax
+	movabs rax, -4428345696021161482
+	mov QWORD PTR [rdi+1024], rax
+	movabs rax, -6085333675109618463
+	mov QWORD PTR [rdi+1032], rax
+	movabs rax, -5663973338948745403
+	mov QWORD PTR [rdi+1040], rax
+	movabs rax, 1068602689783284421
+	mov QWORD PTR [rdi+1048], rax
+	call {vg_inv4_mod_n}
 	call {vg_ecdsa_p256_verify_uv_adx}
 	mov r8, QWORD PTR [rdi+1152]
 	mov r9, QWORD PTR [rdi+1160]
@@ -4597,7 +4607,17 @@ vg_ecdsa_p256_verify:
 	mov QWORD PTR [rdi+1256], r13
 	mov QWORD PTR [rdi+1264], r8
 	mov QWORD PTR [rdi+1272], r9
-	call {vg_p256_inv_mod_n}
+	movabs rax, -3687945983376704433
+	mov QWORD PTR [rdi+128], rax
+	movabs rax, -4428345696021161482
+	mov QWORD PTR [rdi+1024], rax
+	movabs rax, -6085333675109618463
+	mov QWORD PTR [rdi+1032], rax
+	movabs rax, -5663973338948745403
+	mov QWORD PTR [rdi+1040], rax
+	movabs rax, 1068602689783284421
+	mov QWORD PTR [rdi+1048], rax
+	call {vg_inv4_mod_n}
 	mov r8d, 0
 	mov r9d, 0
 	mov r10d, 0
@@ -16247,7 +16267,17 @@ vg_ecdsa_p256_verify_adx:
 	call {vg_p256_peer}
 	call {vg_p256_check_point_adx}
 	call {vg_ecdsa_p256_verify_scalars_adx}
-	call {vg_p256_inv_mod_n_adx}
+	movabs rax, -3687945983376704433
+	mov QWORD PTR [rdi+128], rax
+	movabs rax, -4428345696021161482
+	mov QWORD PTR [rdi+1024], rax
+	movabs rax, -6085333675109618463
+	mov QWORD PTR [rdi+1032], rax
+	movabs rax, -5663973338948745403
+	mov QWORD PTR [rdi+1040], rax
+	movabs rax, 1068602689783284421
+	mov QWORD PTR [rdi+1048], rax
+	call {vg_inv4_mod_n}
 	call {vg_ecdsa_p256_verify_uv_adx}
 	mov r8, QWORD PTR [rdi+1152]
 	mov r9, QWORD PTR [rdi+1160]
