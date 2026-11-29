@@ -25,7 +25,7 @@ vg_p521_win_sqr_adx:
 	adcx r15, rax
 	adc rbp, 0
 	mov QWORD PTR [rdi+4032], r8
-	mov r8d, 0
+	xor r8d, r8d
 	mov rdx, QWORD PTR [rbx+8]
 	xor eax, eax
 	mulx rcx, rax, QWORD PTR [rbx+16]
@@ -52,7 +52,7 @@ vg_p521_win_sqr_adx:
 	mov eax, 0
 	adox r8, rax
 	mov QWORD PTR [rdi+4040], r9
-	mov r9d, 0
+	xor r9d, r9d
 	mov rdx, QWORD PTR [rbx+16]
 	xor eax, eax
 	mulx rcx, rax, QWORD PTR [rbx+24]
@@ -76,7 +76,7 @@ vg_p521_win_sqr_adx:
 	mov eax, 0
 	adox r9, rax
 	mov QWORD PTR [rdi+4048], r10
-	mov r10d, 0
+	xor r10d, r10d
 	mov rdx, QWORD PTR [rbx+24]
 	xor eax, eax
 	mulx rcx, rax, QWORD PTR [rbx+32]
@@ -97,7 +97,7 @@ vg_p521_win_sqr_adx:
 	mov eax, 0
 	adox r10, rax
 	mov QWORD PTR [rdi+4056], r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rdx, QWORD PTR [rbx+32]
 	xor eax, eax
 	mulx rcx, rax, QWORD PTR [rbx+40]
@@ -115,7 +115,7 @@ vg_p521_win_sqr_adx:
 	mov eax, 0
 	adox r11, rax
 	mov QWORD PTR [rdi+4064], r12
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdx, QWORD PTR [rbx+40]
 	xor eax, eax
 	mulx rcx, rax, QWORD PTR [rbx+48]
@@ -130,7 +130,7 @@ vg_p521_win_sqr_adx:
 	mov eax, 0
 	adox r12, rax
 	mov QWORD PTR [rdi+4072], r13
-	mov r13d, 0
+	xor r13d, r13d
 	mov rdx, QWORD PTR [rbx+48]
 	xor eax, eax
 	mulx rcx, rax, QWORD PTR [rbx+56]
@@ -142,7 +142,7 @@ vg_p521_win_sqr_adx:
 	mov eax, 0
 	adox r13, rax
 	mov QWORD PTR [rdi+4080], r14
-	mov r14d, 0
+	xor r14d, r14d
 	mov rdx, QWORD PTR [rbx+56]
 	xor eax, eax
 	mulx rcx, rax, QWORD PTR [rbx+64]
@@ -151,7 +151,7 @@ vg_p521_win_sqr_adx:
 	mov eax, 0
 	adox r14, rax
 	mov QWORD PTR [rdi+4088], r15
-	mov r15d, 0
+	xor r15d, r15d
 	xor eax, eax
 	mov rdx, QWORD PTR [rbx]
 	mulx rcx, rax, rdx

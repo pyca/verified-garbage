@@ -20,6 +20,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.Depth
 meta import VerifiedGarbage.Proof.Framework.X86_64.Taint
 meta import VerifiedGarbage.Impl.Ecdsa.X86_64.VerifyHash
 import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -73,6 +74,10 @@ theorem wp_mov {d r : Reg} (k : ∀ s', Upd s s' d (s.gpr r) → WP isa (.block 
 theorem wp_mov32i {d : Reg} {v : BitVec 32} (k : ∀ s', Upd s s' d (v.setWidth 64) → WP isa (.block is) s' Q) :
     WP isa (.block (.mov32 d (.imm v) :: is)) s Q :=
   WP.cons rfl (k _ (Upd.setReg _ _ _))
+
+theorem wp_xor0 {d : Reg} (k : ∀ s', Upd s s' d 0 → WP isa (.block is) s' Q) :
+    WP isa (.block (.alu32 .xor d (.reg d) :: is)) s Q :=
+  WP.cons (RegUpd.execAlu32_xor_self s d) (k _ (Upd.flags _ _ _ _ _ _))
 
 theorem wp_addi {d : Reg} {v : BitVec 32}
     (k : ∀ s', Upd s s' d (s.gpr d + v.signExtend 64) → WP isa (.block is) s' Q) :
@@ -410,10 +415,10 @@ theorem zeros_ok (hp : CPre len s) {s₁ : State} (hg : s₁.gpr = s.gpr) (hm : 
     (hrd : s₁.rd = s.rd) (hwr : s₁.wr = s.wr) : WP isa (.block zeros) s₁ (ZsInv s 72) := by
   have hB := hp.fitB
   unfold zeros
-  refine wp_mov32i fun s₂ g₂ => ?_
+  refine wp_xor0 fun s₂ g₂ => ?_
   refine wp_range_flatMap (M := isa) (ZsInv s) (fun k u hk h => ?_) 72 (Nat.le_refl _) s₂
     ⟨fun _ h => absurd h (by omega_using []), by rw [g₂.mem, hm]; exact Frame.refl _ _,
-      fun r hr => by rw [g₂.other r hr, hg], by rw [g₂.gpr]; rfl, by rw [g₂.rd, hrd], by rw [g₂.wr, hwr]⟩
+      fun r hr => by rw [g₂.other r hr, hg], by rw [g₂.gpr], by rw [g₂.rd, hrd], by rw [g₂.wr, hwr]⟩
   refine wp_store8 (a := s.gpr .r9 + BitVec.ofNat 64 k) (by rw [ea_at, h.gpr _ (by decide)])
     (by rw [h.wr]; exact hp.wr k (by omega_using [hk])) fun u₂ e₂ m₂ rd₂ wr₂ => WP.block_nil ?_
   obtain hm₂ : u₂.mem = u.mem.writeW (s.gpr .r9 + BitVec.ofNat 64 k) (0 : Byte) := by rw [m₂, h.r10]; rfl

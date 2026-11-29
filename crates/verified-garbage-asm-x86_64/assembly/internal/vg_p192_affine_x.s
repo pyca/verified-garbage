@@ -56,7 +56,7 @@ vg_p192_affine_x:
 	adc r11, rdx
 	adc r12, 0
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+520]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+992]
@@ -102,7 +102,7 @@ vg_p192_affine_x:
 	adc r12, rdx
 	adc r13, 0
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+528]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+992]
@@ -148,7 +148,7 @@ vg_p192_affine_x:
 	adc r13, rdx
 	adc r8, 0
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+536]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+992]
@@ -194,7 +194,7 @@ vg_p192_affine_x:
 	adc r8, rdx
 	adc r9, 0
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -263,7 +263,7 @@ vg_p192_affine_x:
 	adc r11, rdx
 	adc r12, 0
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1160]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
@@ -309,7 +309,7 @@ vg_p192_affine_x:
 	adc r12, rdx
 	adc r13, 0
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1168]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
@@ -355,7 +355,7 @@ vg_p192_affine_x:
 	adc r13, rdx
 	adc r8, 0
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1176]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
@@ -401,7 +401,7 @@ vg_p192_affine_x:
 	adc r8, rdx
 	adc r9, 0
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13

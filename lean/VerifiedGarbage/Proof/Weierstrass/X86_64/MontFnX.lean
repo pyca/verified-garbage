@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Mont.X86_64.Blocks
 import VerifiedGarbage.Proof.Mont.X86_64.SqrPX
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Mont
 public import VerifiedGarbage.Proof.Framework.X86_64.VecKeep
@@ -201,7 +202,7 @@ theorem sqrRows_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) (hZ :
   obtain hs₃ : ScrC s₃ base Z 0 := ⟨by rw [g₃]; exact hs₂.rdi, by rw [wr₃]; exact hs₂.wr, hs₂.nowrap⟩
   obtain hp₃ : PtrC s₃ .rbx (off base a) 72 0 := hp₂.of_store (by rw [g₃]) rd₃ wr₃
   rw [← List.singleton_append, WP.block_append_iff]
-  refine WP.mono (movZero_ok s₃ (xAcc 17)) fun s₄ ⟨z₄, _, _, k₄⟩ => ?_
+  refine WP.mono (xorzero_ok s₃ (xAcc 17)) fun s₄ ⟨z₄, k₄⟩ => ?_
   obtain hs₄ := hs₃.of_keeps k₄ (by simpa using (xAcc_ne 17).2.2.2.1.symm)
   obtain hp₄ := hp₃.of_keeps k₄ (fun t ht => by
     simp only [List.mem_singleton] at ht; exact ht ▸ mem_rowRegs_x (xAcc_ne _).2.2.2.2)
