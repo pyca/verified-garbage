@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.X86_64.CombGeneral
+public import VerifiedGarbage.Impl.Mont.X86_64.PtrFn
 public import VerifiedGarbage.Impl.BrainpoolP320r1.CombTable7
 
 /-! # brainpoolP320r1 on x86-64
@@ -38,7 +39,16 @@ def brainpoolp320r1Comb : CombData :=
 declared (`gtab`, which `Cfg.combConsts` lists). -/
 def brainpoolp320r1S : Cfg := { brainpoolp320r1 with gtab := some brainpoolp320r1Comb }
 
-/-- `vg_ecdsa_brainpoolp320r1_sign`, its `[k]G` by the comb (`Cfg.signG`). -/
-def signBrainpoolP320r1 : Prog isa := brainpoolp320r1S.signG brainpoolp320r1Comb
+/-- The functions of the products modulo `p` and `n` (`Code.outline`). -/
+def brainpoolp320r1Fns : List OutFn :=
+  [Impl.Mont.X86_64.ptrFn "vg_brainpoolp320r1_mul_p" 5 (BitVec.ofNat 64 4404128606415658601),
+    Impl.Mont.X86_64.ptrFn "vg_brainpoolp320r1_mul_n" 5 (BitVec.ofNat 64 7873107118627373583)]
+
+/-- `vg_brainpoolp320r1_comb_g`'s call, its additions inline. -/
+def brainpoolp320r1CombG : Prog isa := .call brainpoolp320r1S.combGFn (brainpoolp320r1S.gMulG brainpoolp320r1Comb).flatCalls
+
+/-- `vg_ecdsa_brainpoolp320r1_sign`, its `[k]G` by the comb (`Cfg.signG`), with its
+products in functions. -/
+def signBrainpoolP320r1 : Prog isa := (brainpoolp320r1S.signGW brainpoolp320r1CombG).outline brainpoolp320r1Fns
 
 end VG.Impl.Ecdsa.X86_64

@@ -2,6 +2,8 @@ module
 
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.X86_64.Outline
+public import VerifiedGarbage.Proof.Framework.X86_64.Outline
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 meta import VerifiedGarbage.Spec.EcKey.BrainpoolP512r1
 public import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
@@ -43,21 +45,29 @@ open VG VG.X86_64 VG.Impl.Ecdsa.X86_64
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
 open VG.Proof.Ecdsa.X86_64.BrainpoolP512r1
 
-abbrev code (_adx : Bool) : Prog isa := Impl.EcKey.Compressed.X86_64.decompress Inverse.cfg
+/-- The code the shared proof runs, its products inline. -/
+abbrev base : Prog isa := Impl.EcKey.Compressed.X86_64.decompress Inverse.cfg
 
-materialize_shared baseline := code false
+abbrev code (_adx : Bool) : Prog isa := base.outlineOut brainpoolp512r1Fns
 
-theorem inlineOk (adx : Bool) : (code adx).InlineOk = true := by
-  rw [show code adx = code false from rfl]
-  lit_decide
+materialize_shared baseline := base
 
-theorem hmx (adx : Bool) : (code adx).allInstrs (fun i => !loadsMxcsr i) = true := by
-  rw [show code adx = code false from rfl]
+materialize_shared outlined := code false
+
+/-! `code adx` is the same code for both `adx` (`code false`, whose literal
+is `outlined`): each fact is checked once, of that code. -/
+
+theorem base_inlineOk : base.InlineOk = true := by lit_decide
+
+theorem base_hmx : base.allInstrs (fun i => !loadsMxcsr i) = true := by lit_decide
+
+theorem inlineOk (adx : Bool) : (code adx).InlineOkN 1 = true := by
+  show (code false).InlineOkN 1 = true
   lit_decide
 
 theorem ct (adx : Bool) : ConstantTime isa (decompressContract Spec.BrainpoolP512r1.curve Impl.EcKey.Compressed.rootThreeModFour).pre
     (decompressContract Spec.BrainpoolP512r1.curve Impl.EcKey.Compressed.rootThreeModFour).pub (code adx) := by
-  rw [show code adx = code false from rfl]
+  show ConstantTime isa _ _ (code false)
   apply VG.Taint.constantTime (A := X86_64.taint) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp])
   all_goals first
     | (intro s₁ s₂ _ _ hp
@@ -80,27 +90,26 @@ theorem sat : ∃ s, (Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyContrac
 theorem verified (hL : Law Spec.BrainpoolP512r1.curve) (hI : InvSounds) (adx : Bool) :
     Verified target (code adx) (Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyContract abi 8) := by
   have hc := Inverse.cfg_ok hI
-  have hp : Inverse.cfg.C.p % 4 = 3 := by cases adx <;> decide +kernel
+  have hp : Inverse.cfg.C.p % 4 = 3 := by decide +kernel
   have hf := rootFacts_three_mod_four hL (show Spec.BrainpoolP512r1.curve.p % 4 = 3 by decide +kernel)
   have himp := decompress_implies Spec.EcKey.BrainpoolP512r1.inst _ hf sat
-  refine Verified.of_inline_ct (inlineOk adx)
+  refine Verified.of_runs_ct (b := base) (Runs.outlineOut _ _) (inlineOk adx) (by decide)
     (by
-      cases adx
-      · exact decompress_correct _ hc _ (candidateThree_correct hc hp) (inlineOk false) (hmx false)
-      · exact decompress_correct _ hc _ (candidateThree_correct hc hp) (inlineOk true) (hmx true))
-    (ct adx) himp (fun _ hs => Sig.clear_of_pre hs) ?_
+      rw [(Code.inlineOkN_of_inlineOk base_inlineOk).2]
+      exact decompress_correct _ hc _ (candidateThree_correct hc hp) base_inlineOk base_hmx)
+    (ct adx) himp (fun _ hs => Sig.clearN_of_pre (d := 0) hs) ?_
   intro s b hv u hs hp
-  exact decompress_post_patch _ _ s b hv u (himp.pre s hs) (Sig.clear_of_pre hs) hp
+  exact decompress_post_patch _ _ s b hv u (himp.pre s hs) (Sig.clearN_of_pre (d := 0) hs) hp
 
 /-! ## Without secret residue -/
 
 theorem codeSp : (code false).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
-/-- `vg_ec_brainpoolp512r1_decompress_public_key` as emitted (`Impl.EcKey.Compressed.X86_64.Fn.decompress`), its cleanup included, meets its
+/-- `vg_ec_brainpoolp512r1_decompress_public_key` as emitted (`Impl.EcKey.Compressed.X86_64.Fn.decompressO`), its cleanup included, meets its
 contract in constant time and returns without secret residue. -/
 theorem scrubbed (hL : Law Spec.BrainpoolP512r1.curve) (hI : InvSounds) :
-    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.decompress Inverse.cfg)
+    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.decompressO brainpoolp512r1Fns Inverse.cfg)
       (Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyApi.contract abi 8) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyApi)
     { code := code false
@@ -108,7 +117,7 @@ theorem scrubbed (hL : Law Spec.BrainpoolP512r1.curve) (hI : InvSounds) :
       stack := 8
       spSafe := codeSp } .sse (EcKey.X86_64.Scrub.decompressOut _ _)
 
-theorem spSafe : (Impl.EcKey.Compressed.X86_64.Fn.decompress Inverse.cfg).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+theorem spSafe : (Impl.EcKey.Compressed.X86_64.Fn.decompressO brainpoolp512r1Fns Inverse.cfg).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe codeSp
 
 end VG.Proof.EcKey.Compressed.X86_64.BrainpoolP512r1Decompress

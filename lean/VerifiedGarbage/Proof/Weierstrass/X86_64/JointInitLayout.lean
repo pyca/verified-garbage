@@ -56,7 +56,7 @@ theorem nafCacheMul_fields_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
   rw [Naf.cacheMul]
   split
   · rw [ForwardField.program_inline]
-    exact WP.mono (ForwardField.program_ok (by assumption : M.adx ∧ M.n=4).2 hL hm _ hI hS hR
+    exact WP.mono (ForwardField.program_ok (by assumption : M.adx ∧ M.n=4).2 (by assumption : M.adx ∧ M.n=4).1 hL hm _ hI hS hR
       (fun _ h => by cases h))
       (fun _ h => ⟨h.1,h.2.1⟩)
   · exact (fprogB_ok hL hm _ hI hS hR)
@@ -595,7 +595,7 @@ theorem nafCachePair_fields_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
   rw [Naf.cachePair]
   split
   · rw [ForwardField.program_inline]
-    exact WP.mono (ForwardField.program_ok (by assumption : M.adx ∧ M.n=4).2 hL hm _ hI hS hR
+    exact WP.mono (ForwardField.program_ok (by assumption : M.adx ∧ M.n=4).2 (by assumption : M.adx ∧ M.n=4).1 hL hm _ hI hS hR
       (fun _ h => by cases h))
       (fun _ h => ⟨h.1,h.2.1⟩)
   · exact (fprogB_ok hL hm _ hI hS hR)
