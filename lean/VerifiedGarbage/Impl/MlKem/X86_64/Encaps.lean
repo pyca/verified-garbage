@@ -40,6 +40,14 @@ def nb : Nat := (L.ekLen / 136 + 1) / 3
 def sampleHAt (b : Prog isa) (a scr : Ptr) (callName : Option String := none) : Prog isa :=
   .seq (.block (lea .rdi (sc 0) ++ lea .rsi a ++ lea .rdx scr)) (.seq (match callName with | none => b | some n => .call n b) (.block [.alu32 .and .r15 (.reg .rax)]))
 
+/-- A call of `p` (`Sample4.sampleP`, named `n`) on the four seeds at `scratch` and
+the polynomials from `a`, with the working space `scr`, for the outputs of `PRF₂` from
+`N₀`, and `r15 ← r15 ∧ result`. -/
+def samplePAt (n : String) (p : Prog isa) (N₀ : Nat) (a scr : Ptr) : Prog isa :=
+  .seq (.block ((lea .rdi (sc 0) ++ lea .rsi a ++ lea .rdx scr) ++
+    ([.mov32 .r9 (.imm (BitVec.ofNat 32 (0x1f00 + N₀)))] : List Instr)))
+    (.seq (.call n p) (.block [.alu32 .and .r15 (.reg .rax)]))
+
 end Encaps
 
 open Encaps in

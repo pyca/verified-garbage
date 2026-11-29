@@ -8,16 +8,16 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.Encaps
 
 `kemEncapsHP16 K c p` is `kemEncapsH16` (`Kem16.lean`) with the outputs of
 `PRF₂(r, N)` computed in the fourth Keccak state of the matrix's samplers
-(the fragment `p`, an implementation's `Callee4.batchP16`, as key
+(the function `p`, an implementation's `Callee4.batchP16`, as key
 generation's first row does), rather than four at a time after the matrix:
 
 1. the prologue, `H(ek)` to `H`, `m` to `M` and `(K, r) = G(m ‖ H(ek))` to
    `G` (`EncapsH.hashes`);
 2. `ρ` to `SB`, from the key;
 3. for each row `i < k`: `r` to the samplers' working space, and its
-   `k = 3` entries of `Â` with `p (pf i) (pn i)`, which computes
-   `PRF₂(r, pf i)`, …, `PRF₂(r, pf i + pn i - 1)` in the squeezes of the
-   three, and the polynomials of `y ‖ e₁ ‖ e₂` sampled from them with
+   `k = 3` entries of `Â` with `p` from `N₀ = pf i`, which computes
+   `PRF₂(r, pf i)`, …, `PRF₂(r, pf i + 2)` in the squeezes of the
+   three (of which the last row uses the first), and the polynomials of `y ‖ e₁ ‖ e₂` sampled from them with
    `SamplePolyCBD₂` (`frag`): the `2k + 1 = 7` outputs, `N` = 1 to 3 in the
    first row, 4 to 6 in the second and 0 in the last. (The fragment may
    write a fourth polynomial after its three, which for the last row is
@@ -46,8 +46,8 @@ variable (K : Kem16)
 `k = 3`): 1 and 4 in the first two rows, and 0 in the last. -/
 def pf (i : Nat) : Nat := if i < 2 then 3 * i + 1 else 0
 
-/-- How many outputs of `PRF₂` the fragment of row `i` computes: three in the
-first two rows, one in the last. -/
+/-- How many outputs of `PRF₂` of row `i` are used: three in the first two rows, one in
+the last. -/
 def pn (i : Nat) : Nat := if i < 2 then 3 else 1
 
 /-- `SamplePolyCBD₂(PRF₂(r, pf i + j))` to polynomial `pf i + j`, from output
@@ -57,28 +57,28 @@ def cbdP (A : Arith) (i j : Nat) : Prog isa :=
 
 /-- Row `i` of `Â`: `r` to the samplers' working space (which the fragment
 before may have overwritten), the seeds of entries `3i` to `3i + 3`, and
-`p (pf i) (pn i)`, which samples the first three and computes `pn i` outputs
-of `PRF₂`, and the polynomials sampled from them. -/
-def frag (A : Arith) (p : Nat → Nat → Prog isa) (i : Nat) : Prog isa :=
+`p`, which samples the first three and computes outputs of `PRF₂`, and the
+polynomials sampled from `pn i` of them. -/
+def frag (A : Arith) (n : String) (p : Prog isa) (i : Nat) : Prog isa :=
   .seq (copy (sc (K.oW + Sample4.oPS)) (sc (oG + 32)) 32)
     (.seq (seedAt 0 i 0) (.seq (seedAt 1 i 1) (.seq (seedAt 2 i 2) (.seq (seedAt 3 (i + 1) 0)
-      (.seq (Encaps.sampleHAt (p (pf i) (pn i)) (Top16.aP K (3 * i)) (sc K.oW))
+      (.seq (Encaps.samplePAt n p (pf i) (Top16.aP K (3 * i)) (sc K.oW))
         (seqR (cbdP K A i) 0 (pn i)))))))
 
 /-- K-PKE.Encrypt of the key at `E` and the message at `M`, with the
 randomness at `G + 32`, to `Cp`: `ρ` to `SB`, the rows of `Â` with the
 noise, and the rest if every `SampleNTT` succeeded. -/
-def encrypt (c : Callee4) (p : Nat → Nat → Prog isa) (E Cp : Ptr) : Prog isa :=
+def encrypt (c : Callee4) (p : Prog isa) (E Cp : Ptr) : Prog isa :=
   .seq (copy (sc oSB) (E.1, E.2 + 384 * K.L.k) 32)
-    (.seq (seqR (frag K c.arith p) 0 K.L.k) (ifOk (K.L.kpkeEncAt Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ))))
+    (.seq (seqR (frag K c.arith c.prfName p) 0 K.L.k) (ifOk (K.L.kpkeEncAt Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ))))
 
 end EncapsHP16
 
 open EncapsH in
 /-- ML-KEM-768's encapsulation with `H(ek)` given, with 16-bit polynomials,
-computing the outputs of `PRF₂` with the matrix's fragments `p` of the
+computing the outputs of `PRF₂` with the matrix's samples `p` of the
 implementation `c`: the ciphertext straight to `ct`. -/
-def kemEncapsHP16 (K : Kem16) (c : Callee4) (p : Nat → Nat → Prog isa) : Prog isa :=
+def kemEncapsHP16 (K : Kem16) (c : Callee4) (p : Prog isa) : Prog isa :=
   .seq (.block pro) (.seq hCopy (.seq hashes (.seq (EncapsHP16.encrypt K c p (.r14, 0) (.r13, 0))
     (.seq (copy (.r12, 0) (sc oG) 32) (.block topEpi)))))
 

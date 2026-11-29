@@ -108,20 +108,21 @@ def sampleHM (fast : Bool) (m : Nat) : Prog isa :=
   .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4)) (.seq (.block hload) (.seq (squeezesHM fast m)
     (.seq (.block tabAddr) (.seq (run1 0 true fast) (.seq (run1 1 true fast) (.seq (run1 2 true fast) (tail3 fast true)))))))
 
-/-! ## Two outputs of `PRF₂` in the fourth state
+/-! ## Outputs of `PRF₂` in the fourth state
 
 `sampleP` runs `SampleNTT` on the first three seeds as `sampleHM fast 0`
-does, while the fourth state computes `PRF₂(σ, 0)` and `PRF₂(σ, 1)`
-(SHAKE256 of `σ ‖ N`, 128 bytes): before each of the first two squeezes it
+does, while the fourth state computes `PRF₂(σ, N₀)` to `PRF₂(σ, N₀ + 2)`
+(SHAKE256 of `σ ‖ N`, 128 bytes): before each of the three squeezes it
 is overwritten with the padded block of `σ ‖ N` (`σ` at `scratch + oPS`,
 `r9` holding lane 4: `N` and SHAKE's suffix), and after it the first 128
-bytes of its output go to `scratch + oPO + 128 N` (`r8`, which the
+bytes of its output go to `scratch + oPO + 128 i` (`r8`, which the
 permutation keeps, as it keeps `r9`). The input of `PRF₂` is one block of
 SHAKE256 (rate 136) and its output fewer bytes than the rate, so each is
 one permutation. The stores have fixed addresses, so `σ` does not affect
-timing. -/
+timing. It is a function (`Callee4.prfName`), called with `0x1f00 + N₀` in
+`r9`, which key generation and encapsulation share. -/
 
-/-- `σ` (32 bytes) and the two outputs of `PRF₂` (256 bytes), in the
+/-- `σ` (32 bytes) and the three outputs of `PRF₂` (384 bytes), in the
 scratch space, past what the sampling and the sponge of `H` use. -/
 def oPS : Nat := 6920
 def oPO : Nat := 7424
@@ -147,19 +148,12 @@ def pext : List Instr :=
 def squeezeP (fast : Bool := false) : Prog isa := .seq (.block pload) (.seq (squeeze fast) (.block pext))
 
 /-- Three entries of the matrix, with 16-bit coefficients, and `PRF₂(σ, N₀)`,
-…, `PRF₂(σ, N₀ + m - 1)`, for `m ≤ 3`: one in each of the first `m`
-squeezes, to `scratch + oPO + 128 i` (the loops of the squeezes run at
-least once, so a count of none is no loop). -/
-def samplePN (fast : Bool) (N₀ m : Nat) : Prog isa :=
+`PRF₂(σ, N₀ + 1)` and `PRF₂(σ, N₀ + 2)`, one in each of the three squeezes, to
+`scratch + oPO + 128 i`, from `0x1f00 + N₀` in `r9`. -/
+def sampleP (fast : Bool) : Prog isa :=
   .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4 ++
-      [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm (BitVec.ofNat 32 oPO)), .mov32 .r9 (.imm (BitVec.ofNat 32 (0x1f00 + N₀)))]))
-    (.seq (if m = 0 then .block [] else blocks oBuf 168 m (squeezeP fast))
-      (.seq (if m = 3 then .block [] else squeezes m (3 - m) fast)
-      (.seq (.block tabAddr) (.seq (run1 0 true fast) (.seq (run1 1 true fast) (.seq (run1 2 true fast) (tail3 fast true)))))))
-
-/-- The first output `N₀` and the count `m` of each `samplePN fast N₀ m` its
-callers inline: key generation's `PRF₂(σ, 0)` and `PRF₂(σ, 1)`, and
-encapsulation's seven (`EncapsHP16.lean`). -/
-def pnUses : List (Nat × Nat) := [(0, 2), (1, 3), (4, 3), (0, 1)]
+      [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm (BitVec.ofNat 32 oPO))]))
+    (.seq (blocks oBuf 168 3 (squeezeP fast))
+      (.seq (.block tabAddr) (.seq (run1 0 true fast) (.seq (run1 1 true fast) (.seq (run1 2 true fast) (tail3 fast true))))))
 
 end VG.Impl.MlKem.X86_64.Sample4

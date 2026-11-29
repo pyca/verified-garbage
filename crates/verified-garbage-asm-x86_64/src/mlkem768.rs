@@ -608,6 +608,14 @@ call {vg_zeroize_core}
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem16_sample_prf_avx2.rs"]
+pub(crate) mod vg_mlkem16_sample_prf_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem16_sample_prf_avx512.rs"]
+pub(crate) mod vg_mlkem16_sample_prf_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem768_decaps_body.rs"]
 pub(crate) mod vg_mlkem768_decaps_body;
 
