@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Aes.RISCV64.Ctr32
+public import VerifiedGarbage.Impl.Aes.RISCV64.Chain
 
 /-!
 # AES encryption and decryption of whole blocks, bitsliced, on RISC-V
@@ -105,7 +105,11 @@ def decrypt4 : Prog isa :=
     (.seq (.loop (.block (invRoundA ++ invRoundB ++ [.sub t0 kp .a0, .addi t0 t0 (-128)])) (.nonzero t0))
       (.block (invRoundA ++ invLastFx ++ fromBs)))
 
-def encryptBlocks : Prog isa := blocks encrypt4
+/-- Preserve the caller's link in the scratch slot across a call to the shared cipher. -/
+def encrypt4Blocks : Prog isa :=
+  .seq (.block [stS raSlot .ra]) (.seq encrypt4Call (.block [ldS .ra raSlot]))
+
+def encryptBlocks : Prog isa := blocks encrypt4Blocks
 def decryptBlocks : Prog isa := blocks decrypt4
 
 end VG.Impl.Aes.RISCV64

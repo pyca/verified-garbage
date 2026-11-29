@@ -17,7 +17,7 @@ public import VerifiedGarbage.Proof.Aes.RISCV64.Common
 As on PPC64LE (`Proof/Aes/PPC64LE/Blocks.lean`): `vg_aes_encrypt_blocks`
 and `vg_aes_decrypt_blocks` are `blocks` around `encrypt4` and `decrypt4`,
 and are proven at once, for any transformation of four blocks with
-`CryptOk`: the prologue moves the scratch buffer, the count and the data,
+`BlockCryptOk`: the prologue moves the scratch buffer, the count and the data,
 rounds the scratch buffer up, saves the callee-saved registers, builds the
 masks (`Prologue.lean`) and bitslices the round keys (`Keys.lean`); the
 groups (`Ecb.lean`) do the rest; the epilogue restores the registers.
@@ -93,7 +93,7 @@ and the key loop's. -/
 theorem notKeyWrites : ∀ r ∈ [Reg.ra, .a3, .a4, .a5], r ∉ keyWrites := by decide
 
 theorem correct_blocks {crypt4 : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
-    (hcr : CryptOk crypt4 f) {s₀ : State}
+    (hcr : BlockCryptOk crypt4 f) {s₀ : State}
     (hp : (Proof.Aes.blocksRISCV64 f).pre s₀) :
     WP isa (blocks crypt4) s₀ fun s' =>
       (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
@@ -266,11 +266,12 @@ theorem correct_blocks {crypt4 : Prog isa} {f : Nat → List Byte → Spec.Aes.S
       rcases hr with rfl | rfl
       · exact Offset.disjoint_base b (by omega_using []) (by omega_using [])
       · exact Offset.disjoint b (by omega_using []) (by omega_using []) (by omega_using [])
-    obtain dE : ∀ r ∈ eRegions b D n, Region.Disjoint ⟨b + BitVec.ofNat 64 320, 96⟩ r := fun r hr => by
-      simp only [eRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact Offset.disjoint_base b (by omega_using []) (by omega_using [])
+    obtain dE : ∀ r ∈ blockRegions b D n, Region.Disjoint ⟨b + BitVec.ofNat 64 320, 96⟩ r := fun r hr => by
+      simp only [blockRegions, blockCryptRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl
       · exact (dDS.sub_right (scr_part X (by omega_using []))).symm
+      · exact Offset.disjoint_base b (by decide) (by decide)
+      · exact Offset.disjoint b (by decide) (by decide) (by decide)
     obtain fK' : Frame (kRegions b) s₃'.mem s₅.mem := fun x hx => (fK x hx).trans (congrFun m₃ x)
     exact ((sv₂.frame_in savedOffs_range fm₃ dS).frame_in savedOffs_range fK' dK').frame_in
       savedOffs_range gd.frame dE

@@ -265,6 +265,26 @@ def CryptOk (crypt4 : Prog isa) (f : Nat → List Byte → Spec.Aes.State → Sp
 theorem encrypt4_cryptOk : CryptOk encrypt4 Spec.Aes.cipher := fun hp hin => encrypt4_ok hp hin
 theorem decrypt4_cryptOk : CryptOk decrypt4 Spec.Aes.invCipher := fun hp hin => decrypt4_ok hp hin
 
+/-- Scratch written by the block cipher, including the slot for the link across a call. -/
+abbrev blockCryptRegions (b : Addr) : List Region :=
+  [⟨b, 320⟩, ⟨wordAddr b raSlot, 8⟩]
+
+structure BlockCryptCtx (s₀ s : State) : Prop where
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+  sp : s.sp = s₀.sp
+  keep : ∀ r, r ∉ sboxWrites → r ≠ kp → s.gpr r = s₀.gpr r
+  frame : Frame (blockCryptRegions (s₀.gpr sb)) s₀.mem s.mem
+
+/-- The same cipher result, with room in the frame for the saved link. -/
+def BlockCryptOk (crypt4 : Prog isa) (f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State) : Prop :=
+  ∀ {s₀ : State} {X : Addr} {R : Nat} {w : List Byte} {S : Nat → Spec.Aes.State}, EncPre s₀ X R w →
+    InRel (Q s₀) S → WP isa crypt4 s₀ fun s => BlockCryptCtx s₀ s ∧ InRel (Q s) (fun b => f R w (S b))
+
+theorem decrypt4_blocksOk : BlockCryptOk decrypt4 Spec.Aes.invCipher := fun hp hin =>
+  WP.mono (decrypt4_ok hp hin) fun _ ⟨h, out⟩ =>
+    ⟨⟨h.rd, h.wr, h.sp, h.keep, h.frame.mono (by simp [blockCryptRegions])⟩, out⟩
+
 /-! ## Loading -/
 
 theorem regBlock_load {Q : Nat → BitVec 64} {m : Mem} {a : Addr} {c : Nat}
@@ -699,8 +719,11 @@ structure ESetup (s₂ : State) (X b D : Addr) (n R : Nat) (w : List Byte) : Pro
   rounds : R = 10 ∨ R = 12 ∨ R = 14
   keys : KeysAtF s₂.mem (b + BitVec.ofNat 64 (1920 - 64 * R)) R w
 
-/-- The memory a group writes: slots 0–39 and the data. -/
+/-- The inline cipher's scratch and data, as used by the chaining loops. -/
 abbrev eRegions (b D : Addr) (n : Nat) : List Region := [⟨b, 320⟩, ⟨D, 16 * n⟩]
+
+/-- The memory a group writes: the cipher scratch and the data. -/
+abbrev blockRegions (b D : Addr) (n : Nat) : List Region := ⟨D, 16 * n⟩ :: blockCryptRegions b
 
 /-- The results: `f R w` of each block of `m₀`'s data. -/
 def ecbOut (f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State) (m₀ : Mem) (D : Addr) (R : Nat)
@@ -719,7 +742,7 @@ structure EInv (f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State) (m�
   rd : s.rd = s₂.rd
   wr : s.wr = s₂.wr
   sp : s.sp = s₂.sp
-  frame : Frame (eRegions b D n) s₂.mem s.mem
+  frame : Frame (blockRegions b D n) s₂.mem s.mem
   data : EcbInv m₀ s.mem D n (4 * g) (ecbOut f m₀ D R w)
 
 /-- After the last group. -/
@@ -730,36 +753,45 @@ structure EDone (f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State) (m
   rd : s.rd = s₂.rd
   wr : s.wr = s₂.wr
   sp : s.sp = s₂.sp
-  frame : Frame (eRegions b D n) s₂.mem s.mem
+  frame : Frame (blockRegions b D n) s₂.mem s.mem
   data : EcbInv m₀ s.mem D n n (ecbOut f m₀ D R w)
 
-theorem ESetup.d320 {s₂ : State} {X b D : Addr} {n R : Nat} {w : List Byte}
-    (hs : ESetup s₂ X b D n R w) : Region.Disjoint ⟨D, 16 * n⟩ ⟨b, 320⟩ := by
-  refine hs.sep.sub_right ?_
-  rw [← hs.base, hs.scr.base]
-  exact Offset.sub_base X (by have := Align.pad_lt X; omega_using [this])
+theorem ESetup.scratchDisjoint {s₂ : State} {X b D : Addr} {n R : Nat} {w : List Byte}
+    (hs : ESetup s₂ X b D n R w) : ∀ r ∈ blockCryptRegions b, Region.Disjoint ⟨D, 16 * n⟩ r := by
+  intro r hr
+  simp only [blockCryptRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  all_goals
+    apply hs.sep.sub_right
+    rw [← hs.base]
+  · simpa using hs.scr.sub (d := 0) (n := 320) (by decide)
+  · exact hs.scr.sub (d := 8 * raSlot) (n := 8) (by decide)
 
 theorem ESetup.keys_disj {s₂ : State} {X b D : Addr} {n R : Nat} {w : List Byte}
-    (hs : ESetup s₂ X b D n R w) : ∀ r ∈ eRegions b D n, Region.Disjoint ⟨b + 1024, 960⟩ r := by
+    (hs : ESetup s₂ X b D n R w) : ∀ r ∈ blockRegions b D n, Region.Disjoint ⟨b + 1024, 960⟩ r := by
   intro r hr
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl
-  · exact keys_disjoint b
+  simp only [blockRegions, blockCryptRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
   · refine (hs.sep.sub_right ?_).symm
     rw [← hs.base]
-    exact hs.scr.sub (d := 1024) (n := 960) (by omega_using [])
+    exact hs.scr.sub (d := 1024) (n := 960) (by decide)
+  · exact keys_disjoint b
+  · exact (Offset.disjoint b (by decide) (by decide) (by decide) :
+      Region.Disjoint ⟨b + BitVec.ofNat 64 1024, 960⟩ ⟨b + BitVec.ofNat 64 (8 * raSlot), 8⟩)
 
 theorem ESetup.masks_disj {s₂ : State} {X b D : Addr} {n R : Nat} {w : List Byte}
-    (hs : ESetup s₂ X b D n R w) : ∀ r ∈ eRegions b D n,
+    (hs : ESetup s₂ X b D n R w) : ∀ r ∈ blockRegions b D n,
       Region.Disjoint ⟨b + BitVec.ofNat 64 416, 48⟩ r ∧
       Region.Disjoint ⟨b + BitVec.ofNat 64 512, 96⟩ r := by
   intro r hr
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl
-  · exact ⟨Offset.disjoint_base b (by omega_using []) (by omega_using []), Offset.disjoint_base b (by omega_using []) (by omega_using [])⟩
+  simp only [blockRegions, blockCryptRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
   · rw [← hs.base]
     exact ⟨(hs.sep.sub_right (hs.scr.sub (by omega_using []))).symm,
       (hs.sep.sub_right (hs.scr.sub (by omega_using []))).symm⟩
+  · exact ⟨Offset.disjoint_base b (by decide) (by decide), Offset.disjoint_base b (by decide) (by decide)⟩
+  · exact ⟨Offset.disjoint b (by decide) (by decide) (by decide),
+      Offset.disjoint b (by decide) (by decide) (by decide)⟩
 
 section Group
 
@@ -775,7 +807,7 @@ theorem EInv.of_t0 {g : Nat} {s s' : State} {v : BitVec 64} (h : EInv f m₀ s�
 
 /-- One group: from before group `g`, to after the last group (`a4 = 0`) or
 before group `g + 1`. -/
-theorem ecbGroup_ok (hcr : CryptOk crypt4 f) (hs : ESetup s₂ X b D n R w) {wd : Bool}
+theorem ecbGroup_ok (hcr : BlockCryptOk crypt4 f) (hs : ESetup s₂ X b D n R w) {wd : Bool}
     (hal : wd = true → D.toNat % 8 = 0) {g : Nat} {s : State} (hi : EInv f m₀ s₂ b D n R w g s) :
     WP isa (blockGroup wd crypt4) s fun s' =>
       (isa.eval (.nonzero .a4) s' = some false ∧ EDone f m₀ s₂ b D n R w s') ∨
@@ -802,7 +834,7 @@ theorem ecbGroup_ok (hcr : CryptOk crypt4 f) (hs : ESetup s₂ X b D n R w) {wd 
     { hg := hg, hn := hn, al := hal, dat := by rw [hc₄.wr, l.wr, hi.wr]; exact hs.dat
       a3 := by rw [hc₄.keep .a3 (by decide) (by decide), l.keep .a3 (by decide), hi.a3]
       a4 := by rw [hc₄.keep .a4 (by decide) (by decide), l.keep .a4 (by decide), hi.a4]
-      data := ecbInv_frame fr₄ (by simpa using hs.d320) hn (by rw [l.mem]; exact hi.data)
+      data := ecbInv_frame fr₄ hs.scratchDisjoint hn (by rw [l.mem]; exact hi.data)
       out := fun c hc hcn t ht => by
         rw [byte_of_inRel hin₄ hc ht]
         simp only [ecbOut]
@@ -817,11 +849,11 @@ theorem ecbGroup_ok (hcr : CryptOk crypt4 f) (hs : ESetup s₂ X b D n R w) {wd 
   obtain rd'' : s'.rd = s₂.rd := by rw [rd', hc₄.rd, l.rd, hi.rd]
   obtain wr'' : s'.wr = s₂.wr := by rw [wr', hc₄.wr, l.wr, hi.wr]
   obtain sp'' : s'.sp = s₂.sp := by rw [sp', hc₄.sp, l.sp, hi.sp]
-  obtain frame' : Frame (eRegions b D n) s₂.mem s'.mem :=
+  obtain frame' : Frame (blockRegions b D n) s₂.mem s'.mem :=
     hi.frame.trans (by
       rw [← l.mem]
-      exact (fr₄.mono fun r hr => by simp at hr; simp [hr]).trans
-        (f'.mono fun r hr => by simp at hr; simp [hr]))
+      exact (fr₄.mono fun r hr => List.mem_cons_of_mem _ hr).trans
+        (f'.mono fun r hr => by simp only [List.mem_singleton] at hr; subst r; exact List.mem_cons_self))
   rcases hz with ⟨z, d⟩ | ⟨h4, d, r6', r7'⟩
   · exact .inl ⟨by rw [eval_nonzero, z]; rfl, base', ra', rd'', wr'', sp'', frame', d⟩
   · refine .inr ⟨by rw [Steps.eval_nonzero_ofNat s' .a4 (by omega_arith) r7']; simp; omega_arith,
@@ -829,7 +861,7 @@ theorem ecbGroup_ok (hcr : CryptOk crypt4 f) (hs : ESetup s₂ X b D n R w) {wd 
     rw [keep .a0 (by decide) (by decide) (by decide) (by decide), hi.a0]
 
 /-- The loop over the groups. -/
-theorem ecbGroups_ok (hcr : CryptOk crypt4 f) (hs : ESetup s₂ X b D n R w) {wd : Bool}
+theorem ecbGroups_ok (hcr : BlockCryptOk crypt4 f) (hs : ESetup s₂ X b D n R w) {wd : Bool}
     (hal : wd = true → D.toNat % 8 = 0) {s : State} (hi : EInv f m₀ s₂ b D n R w 0 s) :
     WP isa (.loop (blockGroup wd crypt4) (.nonzero .a4)) s (EDone f m₀ s₂ b D n R w) := by
   refine WP.loop (M := isa) (fun k s => ∃ g, k = n - 4 * g ∧ EInv f m₀ s₂ b D n R w g s)
