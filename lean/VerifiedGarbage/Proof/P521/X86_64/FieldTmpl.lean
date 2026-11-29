@@ -24,10 +24,15 @@ open VG.Proof.Weierstrass.X86_64
 /-- The templates modulo `p`. -/
 def_literal p521T := FieldTmpl.ofMod p521.MP'
 
+theorem p521_ptr : Impl.Mont.X86_64.ptrOf p521.MP' = none := by
+  unfold Impl.Mont.X86_64.ptrOf
+  rw [ite_eq_right_of_eq_false _ _ (by decide +kernel)]
+
 theorem p521_mul (o a b : Nat) :
     Impl.Mont.X86_64.mul p521.MP' o a b =
       if a = b then Impl.Mont.X86_64.sqrP p521.MP' o a else Impl.Mont.X86_64.mulP p521.MP' o a b := by
   unfold Impl.Mont.X86_64.mul
+  simp only [p521_ptr]
   rw [ite_eq_right_of_eq_false _ _ (by decide +kernel), ite_eq_left_of_eq_true _ _ (by decide +kernel),
     ite_eq_right_of_eq_false _ _ (by decide +kernel)]
 
@@ -60,10 +65,15 @@ theorem p521T_ok : p521T.Ok p521.MP' where
 /-- The templates modulo `p`, with BMI2 and ADX. -/
 def_literal p521XT := FieldTmpl.ofMod p521x.MP'
 
+theorem p521x_ptr : Impl.Mont.X86_64.ptrOf p521x.MP' = none := by
+  unfold Impl.Mont.X86_64.ptrOf
+  rw [ite_eq_right_of_eq_false _ _ (by decide +kernel)]
+
 theorem p521x_mul (o a b : Nat) :
     Impl.Mont.X86_64.mul p521x.MP' o a b =
       if a = b then Impl.Mont.X86_64.sqrPX p521x.MP' o a else Impl.Mont.X86_64.mulPX p521x.MP' o a b := by
   unfold Impl.Mont.X86_64.mul
+  simp only [p521x_ptr]
   rw [ite_eq_right_of_eq_false _ _ (by decide +kernel), ite_eq_left_of_eq_true _ _ (by decide +kernel),
     ite_eq_left_of_eq_true _ _ (by decide +kernel)]
 

@@ -19,8 +19,7 @@ passes: each check ORs into it a word that is 0 if and only if it passes.
   the seven words of `y`, which must be below `p` (they are equal to their
   full reduction) with bits 448–454 of the encoding 0; `u = y² - 1`,
   `v = d y² - 1`, the candidate root `x = u³v (u⁵v³)^((p-3)/4)` (by
-  `root`, X448's addition chain until `2^223 - 1`, then 223 squarings), the
-  check `v x² = u`, the check that `x = 0` comes with the sign bit 0, and `x`
+  `rootCallFor`, X448's inversion but for its end), the check `v x² = u`, the check that `x = 0` comes with the sign bit 0, and `x`
   negated (swapped with `-x` by a mask) if its low bit is not the sign bit.
 * `R` and then `A` are decoded into slots 6–7 by one loop (`vdecode`), `R`
   kept at `RX` and `RY` (`Z = 1` in slot 10). `A` is negated, and
@@ -44,7 +43,7 @@ The result is 1 if `BAD` is 0. Addresses and branches depend only on public veri
 namespace VG.Impl.Ed448.X86_64
 
 open VG.X86_64
-open VG.Impl.X448.X86_64 (at_ sc W w loads stores slot Field add sub cswap freeze sqn BITS chain chain223 pow223Keep copyOut)
+open VG.Impl.X448.X86_64 (at_ sc W w loads stores slot Field add sub cswap freeze BITS chain copyOut)
 
 /-! ## The working space -/
 
@@ -100,21 +99,10 @@ def sCheck : List Instr :=
 
 /-! ## Decoding a point -/
 
-/-- `[T7] = [z]^((p-3)/4)` from `chain223` of `z`: `(z^(2^223 - 1))^(2^223) · z^(2^222 - 1)`. -/
-def rootTail (F : Field) : Prog isa :=
-  .seq (sqn F (slot 21) (slot 21) 223) (.block (F.mul (slot 21) (slot 21) (slot 20)))
-
-/-- `[T7] = [z]^((p-3)/4)`: X448's addition chain (`invert`) as far as
-`z^(2^223 - 1)` in `T7` and `z^(2^222 - 1)` in `T6` (`chain223`), then
-`rootTail`. -/
-def root (F : Field) (z : Nat) : Prog isa := .seq (chain223 F (slot z)) (rootTail F)
-
-/-- `root F 12`, the chain by a call of `vg_gf448_r64_pow223`, keeping the decoding loop's
-public words, `PPK` and `CNT`. -/
-def rootCall (F : Field) : Prog isa := .seq (pow223Keep [PPK, CNT]) (rootTail F)
-
+/-- `[T7] = [slot 12]^((p-3)/4)` (`rootChain`), with the field arithmetic `v`, by calls of
+`vg_gf448_r64_sqn_mul`, keeping the decoding loop's public words, `PPK` and `CNT`. -/
 def rootCallFor (v : FieldVariant) : Prog isa :=
-  .seq (Impl.X448.X86_64.pow223KeepWith v.field v.powName [PPK, CNT]) (rootTail v.field)
+  Impl.X448.X86_64.powCall v.field v.powName 12 (Impl.X448.X86_64.rootChain 12) [PPK, CNT]
 
 /-- The 57 bytes at `rsi`: `y`'s seven words into slot `yo`, the sign bit
 into `SIGN`, and `BAD |= 0` exactly when bits 448–454 are 0 and `y < p`. -/
@@ -141,8 +129,8 @@ def decodeSign (F : Field) (xo : Nat) : List Instr :=
     cswap (slot xo) (slot 12))))))))
 
 /-- Decode the 57 bytes at `rsi` into slots `xo` and `yo`, with the square root's power
-`rt` (`root F 12`, or `rootCall F`). -/
-def decode (F : Field) (xo yo : Nat) (rt : Prog isa := root F 12) : Prog isa :=
+`rt` (`rootCallFor`). -/
+def decode (F : Field) (xo yo : Nat) (rt : Prog isa) : Prog isa :=
   .seq (.block (decodeY yo ++ fieldCode F (decodeUV yo xo))) <| .seq rt <|
     .block (decodeX F xo ++ decodeSign F xo)
 
@@ -213,7 +201,7 @@ def vstart : List Instr :=
 
 /-- One decoding: slots 6–7 kept at `RX` and `RY`, the constants, and the point at `PCUR`
 decoded into slots 6–7; then `PCUR` at `A`, and `CNT` moved down (ZF set at 0). -/
-def vdecodeBody (F : Field) (rt : Prog isa := root F 12) : Prog isa :=
+def vdecodeBody (F : Field) (rt : Prog isa) : Prog isa :=
   .seq (.block (copyOut RX (slot 6) ++ copyOut RY (slot 7) ++ consts ++ [.mov .rsi (.mem (sc PCUR))])) <|
   .seq (decode F 6 7 rt) <|
     .block [.mov .rsi (.mem (sc PPK)), .store (sc PCUR) .rsi, .mov .rbx (.mem (sc CNT)),
@@ -221,7 +209,7 @@ def vdecodeBody (F : Field) (rt : Prog isa := root F 12) : Prog isa :=
 
 /-- `R` (the signature's first half) decoded, then `A`: a loop of two iterations, counted by
 `CNT`. `A` ends in slots 6–7 and `R` at `RX` and `RY`. -/
-def vdecode (F : Field) (rt : Prog isa := root F 12) : Prog isa :=
+def vdecode (F : Field) (rt : Prog isa) : Prog isa :=
   .seq (.block [.mov .rsi (.mem (sc PSIG)), .store (sc PCUR) .rsi, .mov32 .rbx (.imm 2),
     .store (sc CNT) .rbx]) (.loop (vdecodeBody F rt) .ne)
 
@@ -249,7 +237,7 @@ def vfinish (F : Field) (P : Point64.Ops) : Prog isa :=
 
 /-- `vg_ed448_verify_equation` with the field multiplications `F`, the point operations `P`
 and the square root's power `rt`. -/
-def verifyEquationWith (F : Field) (P : Point64.Ops) (rt : Prog isa := root F 12) : Prog isa :=
+def verifyEquationWith (F : Field) (P : Point64.Ops) (rt : Prog isa) : Prog isa :=
   .seq (.block ventry) <| .seq vbits <| .seq (.block vstart) <| .seq (vdecode F rt) <|
     .seq (.block (vnegA F)) <| .seq (Wnaf.joint F P KBITS) (vfinish F P)
 

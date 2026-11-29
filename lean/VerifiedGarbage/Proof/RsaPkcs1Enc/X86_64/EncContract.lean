@@ -26,7 +26,7 @@ open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 
 /-- The stack below the stack pointer the function uses: its frame, and the
 return address of its call. -/
-def encStack : Nat := Impl.RsaPkcs1Enc.X86_64.Encrypt.frameBytes + 8
+def encStack : Nat := Impl.RsaPkcs1Enc.X86_64.Encrypt.frameBytes + 16
 
 theorem stackArgs_six (s : State) :
     List.map (stackArg s) (List.range 6) = [stackArg s 0, stackArg s 1, stackArg s 2, stackArg s 3,

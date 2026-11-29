@@ -42,22 +42,28 @@ def keyContract (C : Spec.Weierstrass.Curve) : Contract isa where
 /-- The exported contract requires all of these facts and nothing about
 initial workspace contents or caller-provided curve constants. -/
 theorem implies (I : Spec.EcKey.Instance)
-    (hsat : ∃ s, (I.validatePublicKeyContract abi 8).pre s) :
-    (keyContract I.curve).Implies (I.validatePublicKeyContract abi 8) where
+    {st : Nat} (hsat : ∃ s, (I.validatePublicKeyContract abi st).pre s) (hst : st = 8 ∨ st = 16 := by decide) :
+    (keyContract I.curve).Implies (I.validatePublicKeyContract abi st) where
   pre := by
-    sig_implies_pre [Spec.EcKey.Instance.validatePublicKeyContract,
-      Spec.EcKey.Instance.validatePublicKeySig, Spec.EcKey.scratchWords,
-      abi, argRegs, keyContract]
+    rcases hst with rfl | rfl
+    all_goals
+      sig_implies_pre [Spec.EcKey.Instance.validatePublicKeyContract,
+        Spec.EcKey.Instance.validatePublicKeySig, Spec.EcKey.scratchWords,
+        abi, argRegs, keyContract]
   post := by
-    intro s s' _ h
-    sig_post [Spec.EcKey.Instance.validatePublicKeyContract,
-      Spec.EcKey.Instance.validatePublicKeySig, Spec.EcKey.scratchWords,
-      abi, argRegs, keyContract]
-    exact h
+    rcases hst with rfl | rfl
+    all_goals
+      intro s s' _ h
+      sig_post [Spec.EcKey.Instance.validatePublicKeyContract,
+        Spec.EcKey.Instance.validatePublicKeySig, Spec.EcKey.scratchWords,
+        abi, argRegs, keyContract]
+      exact h
   pub := by
-    sig_implies_pub [Spec.EcKey.Instance.validatePublicKeyContract,
-      Spec.EcKey.Instance.validatePublicKeySig, Spec.EcKey.scratchWords,
-      abi, argRegs, keyContract]
+    rcases hst with rfl | rfl
+    all_goals
+      sig_implies_pub [Spec.EcKey.Instance.validatePublicKeyContract,
+        Spec.EcKey.Instance.validatePublicKeySig, Spec.EcKey.scratchWords,
+        abi, argRegs, keyContract]
   sat := hsat
 
 /-- A witness used to check each curve's exported precondition. -/

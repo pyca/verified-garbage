@@ -15,6 +15,6 @@ namespace VG.Impl.Ecdsa.Verify.X86_64
 open VG.X86_64
 
 def verifyBrainpoolP256r1 : Prog isa :=
-  Cfg.verifyG Ecdsa.X86_64.brainpoolp256r1S Ecdsa.X86_64.brainpoolp256r1Comb
+  (Cfg.verifyGW Ecdsa.X86_64.brainpoolp256r1S Ecdsa.X86_64.brainpoolp256r1CombG).outlineBut Ecdsa.X86_64.brainpoolp256r1Keep Ecdsa.X86_64.brainpoolp256r1Fns
 
 end VG.Impl.Ecdsa.Verify.X86_64

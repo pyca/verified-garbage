@@ -22,8 +22,8 @@ open VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X86_64
 def variant : PublicImpl where
   name := "vg_rsa_public_precomputed_checked"
   code := Impl.Rsa.X86_64.Folded.checked Mont.base.mm
-  ok := FoldedPublic.checked_correct _ (by decide +kernel)
-  ct := FoldedPublic.checked_ct _ FoldedPublic.base_final_ct
+  ok := fun s h => FoldedPublic.checked_correct _ (by decide +kernel) s h.1
+  ct := fun _ _ _ _ _ _ h₁ h₂ => FoldedPublic.checked_ct _ FoldedPublic.base_final_ct _ _ _ _ _ _ h₁.1 h₂.1
   nosp := noSp_of (by decide +kernel)
   depth := by decide +kernel
   spSafe := Code.all_of_spTest (by decide +kernel)

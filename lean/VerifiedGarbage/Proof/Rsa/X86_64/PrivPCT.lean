@@ -570,6 +570,25 @@ theorem pdP_covers {s t : State} (hp : PreF (xP s) s) (hf : PFacts s) (he : Env 
     · exact ⟨_, List.mem_append_right _ hfr, 0, z _, by dsimp only; unfold frameBytes; omega_arith⟩
   exact ⟨cr, cw⟩
 
+/-- The public operation's buffers are apart from the return address of its
+calls. -/
+theorem pdP_clear {s t : State} (hp : PreF (xP s) s) (hf : PFacts s) (he : Env s t) :
+    Clear (hole (t.gpr .rsp - 8)) (t.callEntry.withRegions (pdRdP s) (pdWr s)) := by
+  rw [he.rsp, fb_sub8]
+  obtain sH := hole_sub s
+  have hsi' := hp.hsi
+  have hk2 := hp.k2
+  intro r hr
+  simp only [State.withRegions_rd, State.withRegions_wr, pdRdP, pdWr, List.cons_append, List.nil_append,
+    List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact ((hf.dKp.sub_right (preRp_sub hf)).sub_left sH).symm
+  · exact (hp.dKe.sub_left sH).symm
+  · rw [mR, fb_off]; exact frame_hole hp (by unfold oM frameBytes; omega_arith)
+  · rw [fb_kb]; exact frame_hole hp (d := 0) (by decide)
+  · rw [← hsi']; exact (hp.dKo.sub_left sH).symm
+  · exact (hp.dKs.sub_left sH).symm
+
 /-- The call of `vg_rsa_public_precomputed_checked`: `M^e mod n` to `out`,
 for whatever modulus `n`'s values in the frame are of. `M` and the slots of
 `r₁` and `r₃` are kept. -/
@@ -595,17 +614,11 @@ theorem pdP_call (P : PublicImpl) (name : String)
   have hk2 := hp.k2
   have hsi' := hp.hsi
   obtain ⟨cr, cw⟩ := pdP_covers hp hq he
-  have hv := P.ok
   obtain hpre := pdP_pre hp hq he hw0 hw1 hw2 hw3 hdi hsi hdx hcx h8 h9
-  obtain hdd : 8 * (P.code).depth + 16 < 2 ^ 64 := by rw [P.depth]; decide
-  have hpre' : (⟨pdContract.pre, pdChkContract.post, pdContract.pub, none⟩ : Contract isa).pre
-      (t.callEntry.withRegions (pdRdP s) (pdWr s)) := hpre
   obtain hcov := Covers.append_left cr cw.right
-  refine WP.call_mx (k := ⟨pdContract.pre, pdChkContract.post, pdContract.pub, none⟩) (rd := pdRdP s) (wr := pdWr s)
-    hv P.nosp hdd
-    hpre' hcov cw ?_
-  intro s' hrd hwr hcs hf _ ⟨s₂, hm₂, hg₂, hpost⟩ hmx
-  rw [P.depth, he.rsp] at hf
+  refine P.call_mx hpre (pdP_clear hp hq he) hcov cw ?_
+  intro s' hrd hwr hcs hf ⟨s₂, hm₂, hg₂, hpost⟩ hmx
+  rw [he.rsp] at hf
   obtain hfE : Frame [stkR s, outR s, scrR s] s.mem t.callEntry.mem :=
     frame_call he.mem (callEntry_frame he.rsp) fun r hr => by
       rw [List.mem_singleton.mp hr]; exact .inl (below_sub s)
@@ -619,20 +632,20 @@ theorem pdP_call (P : PublicImpl) (name : String)
     Nat.mul_zero, hw0, entry_bytes he.rsp (show oM + (s.gpr .rcx).toNat ≤ frameBytes by unfold oM frameBytes; omega_arith),
     entry_wordsP he.rsp hq,
     bytes_of_frame hfE hp.dKe hp.dOe (hp.des.symm) (by have := hp.wE; omega_arith)] at hpost
-  obtain hapart : ∀ {d n : Nat}, d + n ≤ frameBytes → 32 ≤ d → ∀ r ∈ pdWr s ++ [below (fb s) 8],
+  obtain hapart : ∀ {d n : Nat}, d + n ≤ frameBytes → 32 ≤ d → ∀ r ∈ pdWr s ++ [below (fb s) 16],
       (⟨off (fb s) d, n⟩ : Region).Disjoint r := fun {d n} hdn h32 r hr => by
     simp only [pdWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · rw [← hsi']; exact (hp.dKo.sub_left (frame_sub s hdn))
     · exact hp.dKs.sub_left (frame_sub s hdn)
-    · exact (ret_disjoint s hdn).symm
+    · exact (ret2_disjoint s hdn).symm
   refine ⟨⟨(hcs .rsp (by decide)).trans he.rsp, hrd.trans he.rd, hwr.trans he.wr,
     frame_call he.mem hf fun r hr => ?_, ?_, ?_, ?_, ?_, ?_⟩, hpost, ?_, ?_, ?_, hcs, hmx⟩
   · simp only [pdWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact .inr (.inl (by rw [← hsi']; exact sub_refl _))
     · exact .inr (.inr (sub_refl _))
-    · exact .inl (below_sub s)
+    · exact .inl (ret2_sub s)
   · rw [slot_keep hf (hapart (by decide) (by decide))]; exact he.sOut
   · rw [slot_keep hf (hapart (by decide) (by decide))]; exact he.sN
   · rw [slot_keep hf (hapart (by decide) (by decide))]; exact he.sK
@@ -985,11 +998,8 @@ theorem pdP_view {a s t : State} (S : SibP a s) (h : J5P s t) :
 
 theorem pdP_ct (P : PublicImpl) (name : String) :
     RelCT isa (Two (AtP J5P)) (.call name (P.code)) fun _ _ => True := by
-  have hct : ConstantTime isa (⟨pdContract.pre, pdChkContract.post, pdContract.pub, none⟩ : Contract isa).pre
-      (⟨pdContract.pre, pdChkContract.post, pdContract.pub, none⟩ : Contract isa).pub (P.code) :=
-    P.ct
-  refine RelCT.callEx (k := ⟨pdContract.pre, pdChkContract.post, pdContract.pub, none⟩)
-    P.ok hct fun t₁ t₂ ⟨a, ⟨s₁, S₁, j₁⟩, ⟨s₂, S₂, j₂⟩⟩ => ?_
+  refine RelCT.callEx (k := ⟨pdContract.clear.pre, pdChkContract.post, pdContract.pub, none⟩)
+    P.ok P.ct fun t₁ t₂ ⟨a, ⟨s₁, S₁, j₁⟩, ⟨s₂, S₂, j₂⟩⟩ => ?_
   obtain ⟨r₁, a0₁, a1₁, a2₁, a3₁, w₁', e₁⟩ := pdP_view S₁ j₁
   obtain ⟨r₂, a0₂, a1₂, a2₂, a3₂, w₂', e₂⟩ := pdP_view S₂ j₂
   obtain ⟨hp₁, hf₁⟩ := preFP_of S₁.1
@@ -998,10 +1008,12 @@ theorem pdP_ct (P : PublicImpl) (name : String) :
   obtain ⟨c₂, w₂⟩ := pdP_covers hp₂ hf₂ j₂.1
   obtain ⟨he₁, hw0₁, hw1₁, hw2₁, hw3₁, hdi₁, hsi₁, hdx₁, hcx₁, h8₁, h9₁⟩ := j₁
   obtain ⟨he₂, hw0₂, hw1₂, hw2₂, hw3₂, hdi₂, hsi₂, hdx₂, hcx₂, h8₂, h9₂⟩ := j₂
-  have p₁ : pdContract.pre (t₁.callEntry.withRegions (pdRdP s₁) (pdWr s₁)) :=
-    pdP_pre hp₁ hf₁ he₁ hw0₁ hw1₁ hw2₁ hw3₁ hdi₁ hsi₁ hdx₁ hcx₁ h8₁ h9₁
-  have p₂ : pdContract.pre (t₂.callEntry.withRegions (pdRdP s₂) (pdWr s₂)) :=
-    pdP_pre hp₂ hf₂ he₂ hw0₂ hw1₂ hw2₂ hw3₂ hdi₂ hsi₂ hdx₂ hcx₂ h8₂ h9₂
+  have p₁ : pdContract.clear.pre (t₁.callEntry.withRegions (pdRdP s₁) (pdWr s₁)) :=
+    ⟨pdP_pre hp₁ hf₁ he₁ hw0₁ hw1₁ hw2₁ hw3₁ hdi₁ hsi₁ hdx₁ hcx₁ h8₁ h9₁,
+      by rw [State.withRegions_gpr, State.callEntry_rsp]; exact pdP_clear hp₁ hf₁ he₁⟩
+  have p₂ : pdContract.clear.pre (t₂.callEntry.withRegions (pdRdP s₂) (pdWr s₂)) :=
+    ⟨pdP_pre hp₂ hf₂ he₂ hw0₂ hw1₂ hw2₂ hw3₂ hdi₂ hsi₂ hdx₂ hcx₂ h8₂ h9₂,
+      by rw [State.withRegions_gpr, State.callEntry_rsp]; exact pdP_clear hp₂ hf₂ he₂⟩
   have hpub : pdContract.pub (t₁.callEntry.withRegions (pdRdP s₁) (pdWr s₁))
       (t₂.callEntry.withRegions (pdRdP s₂) (pdWr s₂)) :=
     ⟨regs_eq (r₁.trans r₂.symm), a0₁.trans a0₂.symm, a1₁.trans a1₂.symm, a2₁.trans a2₂.symm,

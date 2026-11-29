@@ -22,6 +22,6 @@ open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 /-- `Spec.RsaPkcs1Enc.encryptRandomApi`'s function as emitted, over the
 encryption `enc` named `encName`. -/
 def encryptRandom (v : VecLevel) (encName : String) (enc : Prog isa) : Prog isa :=
-  scrubAll v 32 2288 (Random.code encName enc)
+  scrubAll v 32 2296 (Random.code encName enc)
 
 end VG.Impl.RsaPkcs1Enc.X86_64.Fn

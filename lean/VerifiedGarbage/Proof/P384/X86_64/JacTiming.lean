@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Weierstrass.X86_64.CachedJacTiming
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.JacMixedTiming
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Mont.X86_64.MulP
 import VerifiedGarbage.Proof.Mont.X86_64.MulPX
 import VerifiedGarbage.Proof.Mont.X86_64.Wide
 meta import VerifiedGarbage.Impl.P384.X86_64.Joint
@@ -12,7 +13,8 @@ meta import VerifiedGarbage.Proof.Weierstrass.X86_64.CachedJacTiming
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.JacMixedTiming
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.Mont.X86_64.MulPX
+meta import VerifiedGarbage.Proof.Mont.X86_64.MulP
+import VerifiedGarbage.Proof.Mont.X86_64.MulPX
 meta import VerifiedGarbage.Proof.Mont.X86_64.Wide
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldErase
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldErase
@@ -55,11 +57,11 @@ theorem mul_ne {o a b : Nat} (h : a ≠ b) :
         Impl.Mont.X86_64.csub M ((List.range M.n).map (Impl.Mont.X86_64.win M.n M.n))
           (Impl.Mont.X86_64.win M.n M.n M.n) ++
         Impl.Mont.X86_64.stores ((List.range M.n).map (Impl.Mont.X86_64.win M.n M.n)) o := by
-  simp only [Impl.Mont.X86_64.mul, Impl.Mont.X86_64.mulR, Impl.Mont.X86_64.mulG, hn, hs, hk, h]
+  simp only [Impl.Mont.X86_64.mul, Proof.Mont.X86_64.ptrOf_sparse hs, Impl.Mont.X86_64.mulR, Impl.Mont.X86_64.mulG, hn, hs, hk, h]
   rfl
 
 theorem mul_eq (o a : Nat) : Impl.Mont.X86_64.mul M o a a = Impl.Mont.X86_64.sqrS M o a := by
-  simp only [Impl.Mont.X86_64.mul, Impl.Mont.X86_64.mulR, hn, hs, hk]
+  simp only [Impl.Mont.X86_64.mul, Proof.Mont.X86_64.ptrOf_sparse hs, Impl.Mont.X86_64.mulR, hn, hs, hk]
   rfl
 
 end

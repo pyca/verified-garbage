@@ -15,7 +15,7 @@ X448's addition chain for the inversion as far as `x^(2²²³ - 1)`, and
 namespace VG.Proof.Ed448
 
 open VG.Spec.X448
-open VG.Proof.X448 (sqn pw pw_one pw_mul sqn_pw pow_pw)
+open VG.Proof.X448 (invert invert_eq sqn pw pw_one pw_mul sqn_pw pow_pw)
 
 /-- An addition chain for `z^((P - 3) / 4)`. -/
 def rootPow (z : Fe) : Fe :=
@@ -38,5 +38,17 @@ theorem rootPow_eq (z : Fe) : rootPow z = pow z ((P - 3) / 4) := by
   rw [pow_pw, ← congrArg rootPow (pw_one z)]
   simp only [rootPow, pw_mul, sqn_pw]
   exact congrArg (pw z) (by decide +kernel)
+
+/-- `z^(p-2)` is `(z^((p-3)/4))^4 z`. -/
+theorem invert_rootPow (z : Fe) :
+    sqn (rootPow z) 2 * z = invert z := by
+  have e : (P - 3) / 4 * 2 ^ 2 + 1 = P - 2 := by decide +kernel
+  calc sqn (rootPow z) 2 * z
+      = sqn (pw z ((P - 3) / 4)) 2 * pw z 1 := by
+        rw [rootPow_eq, pow_pw, pw_one]
+    _ = pw z ((P - 3) / 4 * 2 ^ 2 + 1) := by
+        rw [sqn_pw, pw_mul]
+    _ = pw z (P - 2) := congrArg (pw z) e
+    _ = invert z := by rw [invert_eq, pow_pw]
 
 end VG.Proof.Ed448

@@ -30,9 +30,9 @@ namespace VG.Proof.RsaPkcs1Sig.X86_64.Scrub
 
 open VG.X86_64 VG.X86_64.Scrub VG.Impl.Scrub.X86_64 VG.Proof.Rsa.X86_64
 
-/-- The stack the implementations the signing function calls need: the CRT
-operation's 8 bytes, the public operation's none. -/
-def signStack : String → Nat := fun s => if s = "crt" then 8 else 0
+/-- The stack the implementations the signing function calls need: 8
+bytes for each. -/
+def signStack : String → Nat := fun s => if s = "crt" ∨ s = "pub" then 8 else 0
 
 /-- The signing function over stubs of the CRT and public operations. -/
 def signStub : Prog isa :=
@@ -42,7 +42,7 @@ def signStub : Prog isa :=
 def signLevel (v : CrtImpl) : VecLevel := v.level.join v.pubOp.level
 
 theorem sign_fill (v : CrtImpl) {k : Nat} (hc : calleeSide v.codeP k 8 = true)
-    (hp : calleeSide v.pubOp.code k 0 = true) :
+    (hp : calleeSide v.pubOp.code k 8 = true) :
     Fill k signStack signStub
       (Impl.RsaPkcs1Sig.X86_64.Sign.codeP (Sgn.privNameP v) (Sgn.privCodeP v)) := by
   unfold signStub Sgn.privCodeP Sgn.pdName
@@ -72,18 +72,18 @@ theorem sign_spSafe (v : CrtImpl) :
       (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe (Sgn.codeP_spSafe v)
 
-/-- The stack the public operation needs: none. -/
-def pubStack : String → Nat := fun _ => 0
+/-- The stack the public operation needs. -/
+def pubStack : String → Nat := fun _ => 8
 
 theorem verify_stub :
-    stubSide (Impl.RsaPkcs1Sig.X86_64.Precomputed.code "pub" (.block [])) VecLevel.sse.level pubStack 2144 [] =
+    stubSide (Impl.RsaPkcs1Sig.X86_64.Precomputed.code "pub" (.block [])) VecLevel.sse.level pubStack 2152 [] =
       true := by lit_decide
 
 /-- `Spec.RsaPkcs1Sig.verifyPrecomputedApi`'s function as emitted over `v`
 meets its contract in constant time and returns without secret residue. -/
 theorem verify_scrubbed (v : PublicImpl) :
     VerifiedScrubbed target (Impl.RsaPkcs1Sig.X86_64.Fn.verifyPrecomputed v.level v.name v.code)
-      (Spec.RsaPkcs1Sig.verifyPrecomputedApi.contract X86_64.abi 2144) 32 :=
+      (Spec.RsaPkcs1Sig.verifyPrecomputedApi.contract X86_64.abi 2152) 32 :=
   verifiedScrubbedAllFill (api := Spec.RsaPkcs1Sig.verifyPrecomputedApi)
     { code := Impl.RsaPkcs1Sig.X86_64.Precomputed.code v.name v.code
       verified := PcCT.code_verified v
@@ -96,14 +96,14 @@ theorem verify_spSafe (v : PublicImpl) :
   scrubKs_spSafe (PcCT.code_spSafe v)
 
 theorem recover_stub :
-    stubSide (Impl.RsaPkcs1Sig.X86_64.RecoverPrecomputed.code "pub" (.block [])) VecLevel.sse.level pubStack 2144
+    stubSide (Impl.RsaPkcs1Sig.X86_64.RecoverPrecomputed.code "pub" (.block [])) VecLevel.sse.level pubStack 2152
       [] = true := by lit_decide
 
 /-- `Spec.RsaPkcs1Sig.recoverPrecomputedApi`'s function as emitted over `v`
 meets its contract in constant time and returns without secret residue. -/
 theorem recover_scrubbed (v : PublicImpl) :
     VerifiedScrubbed target (Impl.RsaPkcs1Sig.X86_64.Fn.recoverPrecomputed v.level v.name v.code)
-      (Spec.RsaPkcs1Sig.recoverPrecomputedApi.contract X86_64.abi 2144) 32 :=
+      (Spec.RsaPkcs1Sig.recoverPrecomputedApi.contract X86_64.abi 2152) 32 :=
   verifiedScrubbedAllFill (api := Spec.RsaPkcs1Sig.recoverPrecomputedApi)
     { code := Impl.RsaPkcs1Sig.X86_64.RecoverPrecomputed.code v.name v.code
       verified := RecPcCT.code_verified v

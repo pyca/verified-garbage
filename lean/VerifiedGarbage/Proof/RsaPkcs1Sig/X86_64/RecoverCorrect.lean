@@ -135,6 +135,7 @@ namespace VG.Proof.RsaPkcs1Sig.X86_64.Rec
 open VG VG.X86_64 VG.Impl.RsaPkcs1Sig.X86_64.Recover
 open VG.Impl.RsaPkcs1Sig.X86_64.Verify (frameBytes oEM1 oEM2 sp arg arg0 lea)
 open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.RsaPkcs1Sig.X86_64
+open VG.Proof.RsaPkcs1Sig.X86_64.Ver (ret2_disjoint below2_sub kb_sub)
 open VG.Proof.RsaPkcs1Sig.X86_64.Ver (fb kb stkR scrR fb_eq fb_sub8 toNat_off frame_sub below_sub
   ret_disjoint outside_frame stackArgAddr_fb stackArgAddr_eq ea_sp word_wo allocState_gpr arg_ea)
 
@@ -187,16 +188,16 @@ theorem PreR.ol {s : State} (hp : PreR s) : 16 ≤ (s.gpr .rsi).toNat ∧ (s.gpr
 
 def outR (s : State) : Region := ⟨s.gpr .rdi, (s.gpr .rsi).toNat⟩
 
-theorem kb_toNat {s : State} (hp : PreR s) : (kb s).toNat + verStack + 48 ≤ 2 ^ 64 ∧
-    (kb s).toNat + verStack = (s.gpr .rsp).toNat := by
+theorem kb_toNat {s : State} (hp : PreR s) : (kb s).toNat + verTop + 48 ≤ 2 ^ 64 ∧
+    (kb s).toNat + verTop = (s.gpr .rsp).toNat := by
   have := hp.sp1; have := hp.sp2
-  simp only [kb, BitVec.toNat_sub, BitVec.toNat_ofNat]; unfold verStack at *; omega_arith
+  simp only [kb, BitVec.toNat_sub, BitVec.toNat_ofNat]; unfold verStack at *; unfold verTop; omega_arith
 
 theorem fb_toNat {s : State} (hp : PreR s) : (fb s).toNat + frameBytes + 8 + 40 ≤ 2 ^ 64 ∧
     (fb s).toNat = (kb s).toNat + 8 := by
   have ⟨h1, h2⟩ := kb_toNat hp
-  rw [fb_eq, toNat_off (by unfold verStack at *; omega_using [h1])]
-  unfold frameBytes verStack at *; omega_using [h1]
+  rw [fb_eq, toNat_off (by unfold verTop at *; omega_using [h1])]
+  unfold frameBytes verTop at *; omega_using [h1]
 
 /-- In the frame, from the entry state `s`: with the arguments kept in
 their slots, memory changed only where the function may write. -/
@@ -280,6 +281,7 @@ namespace VG.Proof.RsaPkcs1Sig.X86_64.Rec
 open VG VG.X86_64 VG.Impl.RsaPkcs1Sig.X86_64.Recover
 open VG.Impl.RsaPkcs1Sig.X86_64.Verify (frameBytes oEM1 oEM2 sp arg arg0 lea)
 open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.RsaPkcs1Sig.X86_64
+open VG.Proof.RsaPkcs1Sig.X86_64.Ver (ret2_disjoint below2_sub kb_sub)
 open VG.Proof.RsaPkcs1Sig.X86_64.Ver (fb kb stkR scrR fb_eq fb_sub8 toNat_off frame_sub below_sub
   ret_disjoint outside_frame stackArgAddr_fb stackArgAddr_eq ea_sp word_wo allocState_gpr arg_ea
   stackArg_entry stackArgAddr_entry callEntry_frame sub_refl slot_keep)
@@ -387,14 +389,14 @@ theorem frame_call {s : State} {m₁ m₂ m₃ : Mem} (h₁ : Frame [stkR s, out
 
 /-- The slots are apart from `EM₁`, the working space and the return address. -/
 theorem slot_apart {s : State} (hp : PreR s) {d : Nat} (hd : 32 ≤ d) (hd' : d + 8 ≤ oEM1) :
-    ∀ r ∈ pubWr s ++ [below (fb s) 8], (⟨off (fb s) d, 8⟩ : Region).Disjoint r := by
+    ∀ r ∈ pubWr s ++ [below (fb s) 16], (⟨off (fb s) d, 8⟩ : Region).Disjoint r := by
   have hk2 := hp.k2
   intro r hr
   simp only [pubWr, em1R, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
   · exact Offset.disjoint _ (.inl (by omega_arith)) (by unfold oEM1 at *; omega_arith) (by unfold oEM1 at *; omega_arith)
   · exact (hp.dKs.sub_left (frame_sub s (by unfold oEM1 frameBytes at *; omega_arith)))
-  · exact (ret_disjoint s (by unfold oEM1 frameBytes at *; omega_arith)).symm
+  · exact (ret2_disjoint s (by unfold oEM1 frameBytes at *; omega_arith)).symm
 
 theorem pub_covers {s t : State} (hp : PreR s) (hsig : stackArg s 2 = s.gpr .rcx) (he : Env s t) :
     Covers (pubRd s ++ pubWr s) (t.rd ++ t.wr) ∧ Covers (pubWr s) t.wr := by
@@ -447,6 +449,7 @@ namespace VG.Proof.RsaPkcs1Sig.X86_64.Rec
 open VG VG.X86_64 VG.Impl.RsaPkcs1Sig.X86_64 VG.Impl.RsaPkcs1Sig.X86_64.Recover
 open VG.Impl.RsaPkcs1Sig.X86_64.Verify (frameBytes oEM1 oEM2 sp arg arg0 lea test0 ret0 cmpArgs)
 open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.RsaPkcs1Sig.X86_64 VG.WriteBytes
+open VG.Proof.RsaPkcs1Sig.X86_64.Ver (ret2_disjoint below2_sub kb_sub)
 open VG.Proof.RsaPkcs1Sig.X86_64.Ver (fb kb stkR scrR fb_eq fb_sub8 toNat_off frame_sub below_sub
   ret_disjoint outside_frame stackArgAddr_fb stackArgAddr_eq ea_sp word_wo allocState_gpr arg_ea
   stackArg_entry stackArgAddr_entry callEntry_frame sub_refl slot_keep test0_ok result_ok bytesAt_eq_iff setWidth_byte_eq_zero word_wo0 word_self0 freed wp_alloc arg0_ea)

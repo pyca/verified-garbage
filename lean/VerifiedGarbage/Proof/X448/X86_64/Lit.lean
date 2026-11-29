@@ -37,11 +37,13 @@ materialize_template cswapT := cswap
 /- The ladder, which `x448` and `x448Base` both contain, checked once. -/
 materialize_code ladderB := ladder baseline
 
+/- The step of the inversion, which every call of it contains. -/
+materialize_code sqnMulB := (sqnMulFn baseline : Prog X86_64.isa)
+
 end VG.Proof.X448.X86_64.Lit
 
 namespace VG
 
-materialize_code Impl.X448.X86_64.pow223Fn
 materialize_code Impl.X448.X86_64.x448
 materialize_code Impl.X448.X86_64.x448Base
 
