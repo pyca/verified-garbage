@@ -694,21 +694,6 @@ theorem step_ok {C : Curve} {base : Addr} {P G : Point C} {s₀ s : State} {u v 
  rw [jointPoint_step hC hG hP u v j 9] at ht
  exact ht
 
-/-- The public NAF's iteration with the straight-line doubling also works on a joint accumulator. -/
-theorem peerStepD_ok {C : Curve} {base : Addr} {P A : Point C} {s₀ s : State} {v j : Nat}
- (hL : NafLay P384Joint.K 8192) (hp : UnitMod C.p (2^(64*P384Joint.K.M.n))) (hC : Law C)
- (hM3 : AM3 C) (hone : P384Joint.K.one<C.p) (hP : onCurve C P=true) (hA : onCurve C A=true)
- (hD : DblSpec P384Joint.K C base 8192 P384Joint.double P384Joint.K.R P384Joint.K.D (dblVR P384Joint.K))
- (hF : NafFixed P384Joint.K C base s₀ P v) (hj : j<384)
- (h : JointDigitPost P384Joint.K C base 8192 P s₀ s (j+1) A) :
- WP isa (PubNaf.stepD P384Joint.K P384Joint.double) s fun t=>
-  JointDigitPost P384Joint.K C base 8192 P s₀ t j (add (add A A) (Naf5.point C P v j)) := by
- rw [PubNaf.stepD]
- apply WP.assoc
- refine WP.seq (WP.mono (jointDoubleD_ok hL hC hM3 hF hA hD (by change j<385; omega_using [hj]) h) fun a ha=>?_)
- exact jointDigit_ok hL hp hC hM3 hone hP (hC.onCurve_add hA hA) ha.st hF ha.cache
-  (by change j<385; omega_using [hj]) ha.x19 ha.dlt ha.d
-
 theorem loop_ok {C : Curve} {base : Addr} {P G : Point C} {s₀ s : State} {u v : Nat}
  (hL : NafLay P384Joint.K 8192) (hp : UnitMod C.p (2^(64*P384Joint.K.M.n))) (hC : Law C)
  (hM3 : AM3 C) (hone : P384Joint.K.one<C.p) (hP : onCurve C P=true) (hG : onCurve C G=true)
