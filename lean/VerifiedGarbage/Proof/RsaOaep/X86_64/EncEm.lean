@@ -58,7 +58,7 @@ theorem copyFrom_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} 
   rw [hm] at Rw; exact Rw
 
 theorem copySeed_ok {H : Stream} {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
-    (R : Rep u.mem F S V W) {p : Addr} (hp : W 31 = p) (h37 : W 37 = BitVec.ofNat 64 H.D) (hD : 0 < H.D) (hD64 : H.D ≤ 64)
+    (R : Rep u.mem F S V W) {p : Addr} (hp : W 31 = p) (h13 : W 13 = BitVec.ofNat 64 H.D) (hD : 0 < H.D) (hD64 : H.D ≤ 64)
     (hsrc : ∀ i < H.D, InRegions (u.rd ++ u.wr) (p + BitVec.ofNat 64 i) 1)
     (hdis : ∀ i < H.D, ∀ j < H.D, p + BitVec.ofNat 64 i ≠ off S (oEm + (oEm + 1) + j)) :
     WP isa copySeed u fun u' => Lay u' F S ∧ Keep [.rsi, .rcx, .r10, .rax, .r8] u u' ∧
@@ -69,12 +69,12 @@ theorem copySeed_ok {H : Stream} {u : State} {F S : Addr} (L : Lay u F S) {V : N
   refine WP.mono (WP.keep [.rsi, .rcx, .r10, .r8] (Q := fun v => v.gpr .rsi = p ∧ v.gpr .rcx = off S oEm ∧
     v.gpr .r10 = BitVec.ofNat 64 H.D ∧ v.gpr .r8 = BitVec.ofNat 64 0 ∧ v.mem = u.mem) ?_ rfl)
     fun v ⟨⟨a, b, c, d, e⟩, k⟩ => ⟨a, b, c, d, e, k⟩
-  xrun [L.ld (d := sHl) (by decide), R.slot (d := sHl) (k := 37) rfl (by decide) h37, hl, scr, Impl.Mgf1.X86_64.scr, lay, List.cons_append, List.nil_append, ea_sp, L.rsp,
+  xrun [L.ld (d := sHl) (by decide), R.slot (d := sHl) (k := 13) rfl (by decide) h13, hl, scr, Impl.Mgf1.X86_64.scr, lay, List.cons_append, List.nil_append, ea_sp, L.rsp,
     L.ld (d := sScr) (by decide), L.ld (d := sSeed) (by decide), hs,
     R.slot (d := sSeed) (k := 31) rfl (by decide) hp, VG.Proof.MlKem.X86_64.sx_ofNat (show oEm < 2 ^ 31 by decide)]
 
 theorem copyLh_ok {H : Stream} {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
-    (R : Rep u.mem F S V W) (h37 : W 37 = BitVec.ofNat 64 H.D) (hD : 0 < H.D) (hD64 : H.D ≤ 64) :
+    (R : Rep u.mem F S V W) (h13 : W 13 = BitVec.ofNat 64 H.D) (hD : 0 < H.D) (hD64 : H.D ≤ 64) :
     WP isa copyLh u fun u' => Lay u' F S ∧ Keep [.rsi, .rcx, .r10, .rax, .r8] u u' ∧
       Rep u'.mem F S (cpV V (fun i => V (oDig + i)) (oEm + (oEm + 1 + H.D)) H.D) W := by
   have hs := L.slot
@@ -88,7 +88,7 @@ theorem copyLh_ok {H : Stream} {u : State} {F S : Addr} (L : Lay u F S) {V : Nat
   · refine WP.mono (WP.keep [.rsi, .rcx, .r10, .r8] (Q := fun v => v.gpr .rsi = off S oDig ∧
       v.gpr .rcx = off S (oEm + 1 + H.D) ∧ v.gpr .r10 = BitVec.ofNat 64 H.D ∧ v.gpr .r8 = BitVec.ofNat 64 0 ∧
       v.mem = u.mem) ?_ rfl) fun v ⟨⟨a, b, c, d, e⟩, k⟩ => ⟨a, b, c, d, e, k⟩
-    xrun [L.ld (d := sHl) (by decide), R.slot (d := sHl) (k := 37) rfl (by decide) h37, hl, off_plus, copyLh, scr, Impl.Mgf1.X86_64.scr, lay, List.cons_append, List.nil_append, ea_sp, L.rsp,
+    xrun [L.ld (d := sHl) (by decide), R.slot (d := sHl) (k := 13) rfl (by decide) h13, hl, off_plus, copyLh, scr, Impl.Mgf1.X86_64.scr, lay, List.cons_append, List.nil_append, ea_sp, L.rsp,
       L.ld (d := sScr) (by decide), hs, VG.Proof.MlKem.X86_64.sx_ofNat (show oEm + 1 < 2 ^ 31 by decide),
       VG.Proof.MlKem.X86_64.sx_ofNat (show oDig < 2 ^ 31 by decide)]
   · refine (congrArg (fun V' => Rep w.mem F S V' W) (funext fun x => ?_)).mp Rw
@@ -182,7 +182,7 @@ theorem mW_other {W : Nat → BitVec 64} {S : Addr} {src srcLen dst dstLen k : N
   simp only [mW, upd]; rw [ifn (by omega_arith), ifn (by omega_arith), ifn (by omega_arith), ifn (by omega_arith)]
 
 theorem dbArgs_ok {H : Stream} {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
-    (R : Rep u.mem F S V W) {k : Nat} (hk : W 23 = BitVec.ofNat 64 k) (h37 : W 37 = BitVec.ofNat 64 H.D) (hkD : H.D + 1 ≤ k) :
+    (R : Rep u.mem F S V W) {k : Nat} (hk : W 23 = BitVec.ofNat 64 k) (h13 : W 13 = BitVec.ofNat 64 H.D) (hkD : H.D + 1 ≤ k) :
     WP isa (.block dbArgs) u fun u' => Lay u' F S ∧ Keep [.rax, .rdx, .rcx, .r9] u u' ∧
       Rep u'.mem F S V (mW W S (oEm + 1) H.D (oEm + 1 + H.D) (k - (H.D + 1))) := by
   have hs := L.slot
@@ -195,7 +195,7 @@ theorem dbArgs_ok {H : Stream} {u : State} {F S : Addr} (L : Lay u F S) {V : Nat
       (((u.mem.writeW (off F (8 * 17)) (off S (oEm + 1 + H.D))).writeW (off F (8 * 18))
         (BitVec.ofNat 64 (k - (H.D + 1)))).writeW (off F (8 * 15)) (off S (oEm + 1))).writeW (off F (8 * 16))
         (BitVec.ofNat 64 H.D)) ?_ rfl) fun u' ⟨hm, kk⟩ => ⟨?_, kk, by rw [hm]; exact R1⟩
-  · xrun [L.ld (d := sHl) (by decide), R.slot (d := sHl) (k := 37) rfl (by decide) h37, hl, off_plus, ofNat_sub1c hkD, dbArgs, scr, Impl.Mgf1.X86_64.scr, lay, im, List.cons_append, List.nil_append, ea_sp, L.rsp,
+  · xrun [L.ld (d := sHl) (by decide), R.slot (d := sHl) (k := 13) rfl (by decide) h13, hl, off_plus, ofNat_sub1c hkD, dbArgs, scr, Impl.Mgf1.X86_64.scr, lay, im, List.cons_append, List.nil_append, ea_sp, L.rsp,
       L.ld (d := sScr) (by decide), L.ld (d := sK) (by decide), hs, R.slot (d := sK) (k := 23) rfl (by decide) hk,
       L.st (d := sDst) (by decide), L.st (d := sDstLen) (by decide), L.st (d := sSrc) (by decide),
       L.st (d := sSrcLen) (by decide),
@@ -204,7 +204,7 @@ theorem dbArgs_ok {H : Stream} {u : State} {F S : Addr} (L : Lay u F S) {V : Nat
   · exact L.of_rep' R (by rw [hm]; exact R1) (by simp [upd]) (kk.gpr (by decide)) kk.2.2
 
 theorem seedArgs_ok {H : Stream} {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
-    (R : Rep u.mem F S V W) {k : Nat} (hk : W 23 = BitVec.ofNat 64 k) (h37 : W 37 = BitVec.ofNat 64 H.D) (hkD : H.D + 1 ≤ k) :
+    (R : Rep u.mem F S V W) {k : Nat} (hk : W 23 = BitVec.ofNat 64 k) (h13 : W 13 = BitVec.ofNat 64 H.D) (hkD : H.D + 1 ≤ k) :
     WP isa (.block seedArgs) u fun u' => Lay u' F S ∧ Keep [.rax, .rdx, .rcx, .r9] u u' ∧
       Rep u'.mem F S V (mW W S (oEm + 1 + H.D) (k - (H.D + 1)) (oEm + 1) H.D) := by
   have hs := L.slot
@@ -217,7 +217,7 @@ theorem seedArgs_ok {H : Stream} {u : State} {F S : Addr} (L : Lay u F S) {V : N
       (((u.mem.writeW (off F (8 * 17)) (off S (oEm + 1))).writeW (off F (8 * 18))
         (BitVec.ofNat 64 H.D)).writeW (off F (8 * 15)) (off S (oEm + 1 + H.D))).writeW (off F (8 * 16))
         (BitVec.ofNat 64 (k - (H.D + 1)))) ?_ rfl) fun u' ⟨hm, kk⟩ => ⟨?_, kk, by rw [hm]; exact R1⟩
-  · xrun [L.ld (d := sHl) (by decide), R.slot (d := sHl) (k := 37) rfl (by decide) h37, hl, off_plus, ofNat_sub1c hkD, seedArgs, scr, Impl.Mgf1.X86_64.scr, lay, im, List.cons_append, List.nil_append, ea_sp, L.rsp,
+  · xrun [L.ld (d := sHl) (by decide), R.slot (d := sHl) (k := 13) rfl (by decide) h13, hl, off_plus, ofNat_sub1c hkD, seedArgs, scr, Impl.Mgf1.X86_64.scr, lay, im, List.cons_append, List.nil_append, ea_sp, L.rsp,
       L.ld (d := sScr) (by decide), L.ld (d := sK) (by decide), hs, R.slot (d := sK) (k := 23) rfl (by decide) hk,
       L.st (d := sDst) (by decide), L.st (d := sDstLen) (by decide), L.st (d := sSrc) (by decide),
       L.st (d := sSrcLen) (by decide),

@@ -26,7 +26,7 @@ namespace VG.Proof.RsaOaep.X86_64
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 open VG.Proof.RsaPkcs1Enc.X86_64 (privStack)
 
-/-- The stack below the stack pointer: the frame of 312 bytes, a return
+/-- The stack below the stack pointer: the frame of 296 bytes, a return
 address and what `vg_rsa_private_checked` uses (more than the streaming
 hash functions' 16 bytes). -/
 def decStack : Nat := Impl.RsaOaep.X86_64.frameBytes + 8 + privStack

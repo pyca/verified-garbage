@@ -72,7 +72,7 @@ open VG.Impl.Mgf1.X86_64.Table (Fns tcall)
 /-- The frame: the RSA operation's stack arguments (14 words for the
 private operation, 4 for the public one) at `rsp`, then the slots. It is
 `≡ 8 (mod 16)`, so that `rsp` is a multiple of 16 at the calls. -/
-def frameBytes : Nat := 312
+def frameBytes : Nat := 296
 
 /-- MGF1's slots. -/
 def sScr : Nat := 112
@@ -106,8 +106,9 @@ def sA : Nat := 272
 /-- MGF1's table's address and its digest length. -/
 def sTab : Nat := 280
 def sD : Nat := 288
-/-- The label's hash function's digest length, `hLen`. -/
-def sHl : Nat := 296
+/-- The label's hash function's digest length, `hLen`: over the last of the
+private operation's stack arguments, once it has returned. -/
+def sHl : Nat := 104
 
 /-! ## Our part of `scratch` -/
 

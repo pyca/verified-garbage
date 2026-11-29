@@ -70,10 +70,10 @@ theorem lenSlot_ok {u : State} {F S p : Addr} (L : Lay u F S) {V : Nat → Byte}
     (R : Rep u.mem F S V W) (h35 : W 35 = p) (hrd : InRegions (u.rd ++ u.wr) (off p 48) 8) {D : Nat}
     (hD : u.mem.readW (off p 48) 64 = BitVec.ofNat 64 D) :
     WP isa (.block lenSlot) u fun u' => Keep [.r11] u u' ∧ Lay u' F S ∧
-      Rep u'.mem F S V (upd W 37 (BitVec.ofNat 64 D)) ∧ u'.syms = u.syms := by
+      Rep u'.mem F S V (upd W 13 (BitVec.ofNat 64 D)) ∧ u'.syms = u.syms := by
   have G' := L.geo
-  have R1 := R.wf G' (k := 37) (by decide) (BitVec.ofNat 64 D)
-  rw [show off F (8 * 37) = off F sHl from rfl] at R1
+  have R1 := R.wf G' (k := 13) (by decide) (BitVec.ofNat 64 D)
+  rw [show off F (8 * 13) = off F sHl from rfl] at R1
   refine WP.mono (WP.keep [.r11] (Q := fun u' => u'.mem = u.mem.writeW (off F sHl) (BitVec.ofNat 64 D) ∧
       u'.syms = u.syms) ?_ rfl) fun u' ⟨⟨hm, hs⟩, k⟩ => ⟨k, ?_, hm ▸ R1, hs⟩
   · xrun [lenSlot, ea_sp, VG.Proof.RsaOaep.X86_64.ea_at, L.rsp, L.ld (d := sTab) (by decide),
@@ -276,7 +276,7 @@ theorem encEm_ok {f : Impl.Mgf1.X86_64.Table.Fns} (hgi : Table.FnsGood f.init) (
     (hTL : ∀ t, EnvE s t → t.syms = s.syms → Table.Tab Hl.stream f (fb s) (stackArg s 10) (frameBytes + 8 + 8 * 10) t)
     (L : Lay t (fb s) (stackArg s 6))
     {V : Nat → Byte} {W : Nat → BitVec 64} (R : Rep t.mem (fb s) (stackArg s 6) V W) (hW : ArgsW s W)
-    (h37 : W 37 = BitVec.ofNat 64 Hl.D) (hk : 2 * Hl.D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat) :
+    (h13 : W 13 = BitVec.ofNat 64 Hl.D) (hk : 2 * Hl.D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat) :
     WP isa (encEm f) t fun t' => EnvE s t' ∧ Lay t' (fb s) (stackArg s 6) ∧
       ∃ V', Rep t'.mem (fb s) (stackArg s 6) V' (upd W 35 (stackArg s 10)) ∧
         EmAt V' (s.gpr .rcx).toNat Hl.D (Spec.Rsa.bytesAt s.mem (stackArg s 4) mH.G.len)
@@ -299,7 +299,7 @@ theorem encEm_ok {f : Impl.Mgf1.X86_64.Table.Fns} (hgi : Table.FnsGood f.init) (
   refine WP.seq (WP.mono_syms (wp_good clearEm_good (clearEm_ok L R)) fun t1 ⟨⟨L1, k1, R1⟩, sp1, mx1, f1⟩ sy1 => ?_)
   obtain he1 : EnvE s t1 := he.step k1.2.1 k1.2.2 sp1 (keep_cs3 k1 (by decide)) mx1 f1
   -- The seed.
-  refine WP.seq (WP.mono_syms (wp_good (copySeed_good) (copySeed_ok (H := Hl.stream) L1 R1 w31 h37 hD (by omega_using [hDN, hN, hsD])
+  refine WP.seq (WP.mono_syms (wp_good (copySeed_good) (copySeed_ok (H := Hl.stream) L1 R1 w31 h13 hD (by omega_using [hDN, hN, hsD])
     (fun i hi => hp.rd_in he1.rd (by simp [rdL]) (Offset.contains_base (stackArg s 4) (d := i) (n := 1)
       (k := mH.G.len) (by omega_using [hlen, hsD, hi]) (by omega_using [hDN, hN, hsD, hi])))
     (fun i hi j hj => ne_of_disjoint hp.d_sd_scr (Offset.contains_base (stackArg s 4) (d := i) (n := 1)
@@ -333,7 +333,7 @@ theorem encEm_ok {f : Impl.Mgf1.X86_64.Table.Fns} (hgi : Table.FnsGood f.init) (
     FrE.bytes he2'.fr hp.d_stk_lb hp.d_out_lb hp.d_lb_scr.symm (by have := hp.wL; omega_using [])
   rw [hlab] at hV3'
   -- `lHash` after the seed.
-  refine WP.seq (WP.mono (wp_good (copyLh_good) (copyLh_ok (H := Hl.stream) L3 R3 (by simp only [upd]; exact h37) hD (by omega_using [hDN, hN, hsD])))
+  refine WP.seq (WP.mono (wp_good (copyLh_good) (copyLh_ok (H := Hl.stream) L3 R3 (by simp only [upd]; exact h13) hD (by omega_using [hDN, hN, hsD])))
     fun t4 ⟨⟨L4, k4, R4⟩, sp4, mx4, f4⟩ => ?_)
   obtain he4 : EnvE s t4 := he3.step k4.2.1 k4.2.2 sp4 (keep_cs3 k4 (by decide)) mx4 f4
   -- `0x01` and the message.
@@ -389,7 +389,7 @@ theorem encMask_ok {f : Impl.Mgf1.X86_64.Table.Fns} (hgi : Table.FnsGood f.init)
     (hTL : ∀ t, EnvE s t → t.syms = s.syms → Table.Tab Hl.stream f (fb s) (stackArg s 10) (frameBytes + 8 + 8 * 10) t)
     (L : Lay t (fb s) (stackArg s 6))
     {V : Nat → Byte} {W : Nat → BitVec 64} (R : Rep t.mem (fb s) (stackArg s 6) V W) (hW : ArgsW s W)
-    (h37 : W 37 = BitVec.ofNat 64 Hl.D) (hk : 2 * Hl.D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat) {rest : Prog isa} {Q : State → Prop}
+    (h13 : W 13 = BitVec.ofNat 64 Hl.D) (hk : 2 * Hl.D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat) {rest : Prog isa} {Q : State → Prop}
     (hrest : ∀ t9 V9 W9, EnvE s t9 → Lay t9 (fb s) (stackArg s 6) → Rep t9.mem (fb s) (stackArg s 6) V9 W9 →
       (∀ k, 21 ≤ k → k ≤ 26 → W9 k = encW s k) →
       (List.range (s.gpr .rcx).toNat).map (fun i => V9 (oEm + i)) =
@@ -407,7 +407,7 @@ theorem encMask_ok {f : Impl.Mgf1.X86_64.Table.Fns} (hgi : Table.FnsGood f.init)
   have cS : oSt = 3072 := rfl
   obtain w23' : W 23 = BitVec.ofNat 64 (s.gpr .rcx).toNat := by rw [w23, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   -- `EM` before masking.
-  refine WP.seq (WP.mono_syms (encEm_ok hH mH hgi hgu hgf hp he hsy hTL L R hW h37 hk)
+  refine WP.seq (WP.mono_syms (encEm_ok hH mH hgi hgu hgf hp he hsy hTL L R hW h13 hk)
     fun t5 ⟨he5, L5, V5, R5, E⟩ sy5 => ?_)
   obtain hW5 : ArgsW s (upd W 35 (stackArg s 10)) := fun k hk => by
     simp only [upd]; rw [ifn (by omega_using [hk])]; exact hW k hk
@@ -415,7 +415,7 @@ theorem encMask_ok {f : Impl.Mgf1.X86_64.Table.Fns} (hgi : Table.FnsGood f.init)
     simp only [upd]; exact w23'
   -- `DB` masked.
   refine WP.seq (WP.mono_syms (wp_good (dbArgs_good) (dbArgs_ok (H := Hl.stream) L5 R5 w23''
-      (by simp only [upd]; exact h37) (by omega_using [hk, hsD])))
+      (by simp only [upd]; exact h13) (by omega_using [hk, hsD])))
     fun t6 ⟨⟨L6, k6, R6⟩, sp6, mx6, f6⟩ sy6 => ?_)
   obtain he6 : EnvE s t6 := he5.step k6.2.1 k6.2.2 sp6 (keep_cs3 k6 (by decide)) mx6 f6
   refine WP.seq (WP.mono_syms (wp_good (Table.mgfT_good hgi hgu hgf _) (Table.mgfXorT_ok hG.stream hgi hgu hgf
@@ -428,7 +428,7 @@ theorem encMask_ok {f : Impl.Mgf1.X86_64.Table.Fns} (hgi : Table.FnsGood f.init)
   -- The seed masked.
   refine WP.seq (WP.mono_syms (wp_good (seedArgs_good) (seedArgs_ok (H := Hl.stream) L7 R7
     ((W7e 23 (by omega_using []) (by decide) (by omega_using []) (by omega_using [])).trans w23'')
-    ((W7e 37 (by omega_using []) (by decide) (by omega_using []) (by omega_using [])).trans (by simp only [upd]; exact h37))
+    ((W7e 13 (by omega_using []) (by decide) (by omega_using []) (by omega_using [])).trans (by simp only [upd]; exact h13))
     (by omega_using [hk, hsD])))
     fun t8 ⟨⟨L8, k8, R8⟩, sp8, mx8, f8⟩ sy8 => ?_)
   obtain he8 : EnvE s t8 := he7.step k8.2.1 k8.2.2 sp8 (keep_cs3 k8 (by decide)) mx8 f8

@@ -115,27 +115,27 @@ theorem encFail_ok {H : Spec.Mgf1.Hash} {s t : State} (hp : EPre H s) (he : EnvE
 
 /-- `k` against `2 hLen + 2`. -/
 theorem chkK_ok {Hm : Impl.Pbkdf2.Md.X86_64.Stream} {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte}
-    {W : Nat → BitVec 64} (R : Rep u.mem F S V W) {k : Nat} (hk : W 23 = BitVec.ofNat 64 k) (h37 : W 37 = BitVec.ofNat 64 Hm.D)
+    {W : Nat → BitVec 64} (R : Rep u.mem F S V W) {k : Nat} (hk : W 23 = BitVec.ofNat 64 k) (h13 : W 13 = BitVec.ofNat 64 Hm.D)
     (hk1 : k < 2 ^ 32) (hD : Hm.D < 2 ^ 20) :
     WP isa (.block chkK) u fun u' => Keep [.rax, .rcx] u u' ∧ u'.mem = u.mem ∧ u'.gpr .rax = BitVec.ofNat 64 k ∧
       u'.cf = some (decide (k < 2 * Hm.D + 2)) := by
   refine WP.mono (WP.keep [.rax, .rcx] (Q := fun u' => u'.mem = u.mem ∧ u'.gpr .rax = BitVec.ofNat 64 k ∧
     u'.cf = some (decide (k < 2 * Hm.D + 2))) ?_ rfl) fun u' ⟨⟨a, b, c⟩, kk⟩ => ⟨kk, a, b, c⟩
   xrun [chkK, len2, hl, List.cons_append, List.nil_append, ea_sp, L.rsp, L.ld (d := sHl) (by decide),
-    R.slot (d := sHl) (k := 37) rfl (by decide) h37, ofNat_dbl2, L.ld (d := sK) (by decide),
+    R.slot (d := sHl) (k := 13) rfl (by decide) h13, ofNat_dbl2, L.ld (d := sK) (by decide),
     R.slot (d := sK) (k := 23) rfl (by decide) hk]
   rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hk1]), Nat.mod_eq_of_lt (by omega_using [hD])]
 
 /-- `msg_len` against `k - 2 hLen - 2`, from `rax = k`. -/
 theorem chkMsg_ok {Hm : Impl.Pbkdf2.Md.X86_64.Stream} {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte}
-    {W : Nat → BitVec 64} (R : Rep u.mem F S V W) {k mLen : Nat} (h37 : W 37 = BitVec.ofNat 64 Hm.D) (hml : W 30 = BitVec.ofNat 64 mLen)
+    {W : Nat → BitVec 64} (R : Rep u.mem F S V W) {k mLen : Nat} (h13 : W 13 = BitVec.ofNat 64 Hm.D) (hml : W 30 = BitVec.ofNat 64 mLen)
     (hax : u.gpr .rax = BitVec.ofNat 64 k) (hk1 : k < 2 ^ 32) (hD : 2 * Hm.D + 2 ≤ k) (hm : mLen < 2 ^ 64) :
     WP isa (.block chkMsg) u fun u' => Keep [.rax, .rcx] u u' ∧ u'.mem = u.mem ∧
       u'.cf = some (decide (k - (2 * Hm.D + 2) < mLen)) := by
   refine WP.mono (WP.keep [.rax, .rcx] (Q := fun u' => u'.mem = u.mem ∧
     u'.cf = some (decide (k - (2 * Hm.D + 2) < mLen))) ?_ rfl) fun u' ⟨⟨a, b⟩, kk⟩ => ⟨kk, a, b⟩
   xrun [chkMsg, len2, hl, List.cons_append, List.nil_append, ea_sp, L.rsp, L.ld (d := sHl) (by decide),
-    R.slot (d := sHl) (k := 37) rfl (by decide) h37, ofNat_dbl2, L.ld (d := sMsgLen) (by decide), R.slot (d := sMsgLen) (k := 30) rfl (by decide) hml,
+    R.slot (d := sHl) (k := 13) rfl (by decide) h13, ofNat_dbl2, L.ld (d := sMsgLen) (by decide), R.slot (d := sMsgLen) (k := 30) rfl (by decide) hml,
     hax, VG.Offset.ofNat_sub_ofNat (show 2 * Hm.D + 2 ≤ k by omega_using [hD])]
   rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hk1]), Nat.mod_eq_of_lt (by omega_using [hm])]
 
@@ -158,7 +158,7 @@ theorem encHead_ok {H : Spec.Mgf1.Hash} {s : State} (hp : EPre H s) :
         rw [List.mem_singleton.mp hr]; exact ⟨_, List.mem_cons_self .., frame_sub s⟩ }
   exact ⟨he1, L1, R1⟩
 
-theorem ArgsW_len {s : State} {p x : Addr} : ArgsW s (upd (upd (encW s) 35 p) 37 x) := fun k hk => by
+theorem ArgsW_len {s : State} {p x : Addr} : ArgsW s (upd (upd (encW s) 35 p) 13 x) := fun k hk => by
   simp only [upd]; rw [ifn (by omega_using [hk]), ifn (by omega_using [hk])]
 
 variable {Hl Gm : Hash} (hH : HashOK Hl) (KH : Callees Hl) (hG : HashOK Gm) (KG : Callees Gm)
@@ -175,15 +175,15 @@ theorem encBodyWith_ok {Hs : Spec.Mgf1.Hash} {f : Impl.Mgf1.X86_64.Table.Fns} {m
     (hfail : ∀ t', EnvE s t' → Spec.Rsa.written t'.mem (s.gpr .rdi) (s.gpr .rcx).toNat ((t'.gpr .rax).setWidth 32)
       none → ¬ 2 * Hl.D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat → Q t')
     (hmain : ∀ t, EnvE s t → t.syms = s.syms → Lay t (fb s) (stackArg s 6) →
-      Rep t.mem (fb s) (stackArg s 6) (fun o => s.mem (off (stackArg s 6) o)) (upd (upd (encW s) 35 (stackArg s 10)) 37 (BitVec.ofNat 64 Hl.D)) →
+      Rep t.mem (fb s) (stackArg s 6) (fun o => s.mem (off (stackArg s 6) o)) (upd (upd (encW s) 35 (stackArg s 10)) 13 (BitVec.ofNat 64 Hl.D)) →
       2 * Hl.D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat → WP isa main t Q) :
     WP isa (encBodyWith main) (allocState frameBytes s) Q := by
   have hk1 := hp.k1; have hk2 := hp.k2
   have hD := hH.hD0; have hDN := hH.hDN; have hN := hH.N_le
   have hsD : Hl.stream.D = Hl.D := rfl
   unfold encBodyWith seqs seqs seqs
-  have hW : ArgsW s (upd (upd (encW s) 35 (stackArg s 10)) 37 (BitVec.ofNat 64 Hl.D)) := ArgsW_len
-  have h37 : upd (upd (encW s) 35 (stackArg s 10)) 37 (BitVec.ofNat 64 Hl.D) 37 = BitVec.ofNat 64 Hl.stream.D := by
+  have hW : ArgsW s (upd (upd (encW s) 35 (stackArg s 10)) 13 (BitVec.ofNat 64 Hl.D)) := ArgsW_len
+  have h13 : upd (upd (encW s) 35 (stackArg s 10)) 13 (BitVec.ofNat 64 Hl.D) 13 = BitVec.ofNat 64 Hl.stream.D := by
     simp [upd, hsD]
   obtain ⟨w14, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31⟩ := hW.w
   refine WP.seq (WP.mono_syms (encHead_ok hp) fun t1 ⟨he1, L1, R1⟩ sy1 => ?_)
@@ -199,9 +199,9 @@ theorem encBodyWith_ok {Hs : Spec.Mgf1.Hash} {f : Impl.Mgf1.X86_64.Table.Fns} {m
   have he1' : EnvE s t1' := hea.step kb.2.1 kb.2.2 spb (keep_cs3 kb (by decide)) mxb fb'
   have sy1' : t1'.syms = s.syms := syb.trans (sya.trans sy1)
   unfold encChecks seqs seqs seqs
-  have w23' : upd (upd (encW s) 35 (stackArg s 10)) 37 (BitVec.ofNat 64 Hl.D) 23 = BitVec.ofNat 64 (s.gpr .rcx).toNat := by
+  have w23' : upd (upd (encW s) 35 (stackArg s 10)) 13 (BitVec.ofNat 64 Hl.D) 23 = BitVec.ofNat 64 (s.gpr .rcx).toNat := by
     rw [w23, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  refine WP.seq (WP.mono_syms (wp_good (block_good _ rfl) (chkK_ok (Hm := Hl.stream) L1' R1' w23' h37 (by omega_using [hk2])
+  refine WP.seq (WP.mono_syms (wp_good (block_good _ rfl) (chkK_ok (Hm := Hl.stream) L1' R1' w23' h13 (by omega_using [hk2])
       (by omega_using [hDN, hN, hsD])))
     fun t2 ⟨⟨k2, hm2, hax2, hcf2⟩, sp2, mx2, f2⟩ sy2 => ?_)
   have he2 : EnvE s t2 := he1'.step k2.2.1 k2.2.2 sp2 (keep_cs3 k2 (by decide)) mx2 f2
@@ -212,7 +212,7 @@ theorem encBodyWith_ok {Hs : Spec.Mgf1.Hash} {f : Impl.Mgf1.X86_64.Table.Fns} {m
     exact WP.mono (encFail_ok hp he2 L2 R2 hW) fun t' ⟨he', hw'⟩ => hfail t' he' hw' (by omega_using [hsD, hb])
   · rw [decide_eq_false_iff_not] at hb
     refine WP.seq (WP.mono_syms (wp_good (block_good _ rfl) (chkMsg_ok (Hm := Hl.stream) L2 R2 (k := (s.gpr .rcx).toNat)
-      (mLen := (stackArg s 3).toNat) h37 (w30.trans (by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq])) hax2 (by omega_using [hk2])
+      (mLen := (stackArg s 3).toNat) h13 (w30.trans (by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq])) hax2 (by omega_using [hk2])
       (by omega_using [hb]) (stackArg s 3).isLt))
       fun t3 ⟨⟨k3, hm3, hcf3⟩, sp3, mx3, f3⟩ sy3 => ?_)
     have he3 : EnvE s t3 := he2.step k3.2.1 k3.2.2 sp3 (keep_cs3 k3 (by decide)) mx3 f3

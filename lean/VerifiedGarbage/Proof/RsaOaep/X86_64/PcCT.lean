@@ -560,7 +560,7 @@ theorem encMain_ok (v : PublicImpl) {f : Fns} (hgi : Table.FnsGood f.init) (hgu 
     (hDm : s.mem.readW (off (stackArg s 11) 48) 64 = BitVec.ofNat 64 Gm.D)
     (L : Lay t (fb s) (stackArg s 6)) {V : Nat → Byte} {W : Nat → BitVec 64}
     (R : Rep t.mem (fb s) (stackArg s 6) V W) (hW : ArgsW s W)
-    (h37 : W 37 = BitVec.ofNat 64 Hl.D) (hk : 2 * Hl.D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat) :
+    (h13 : W 13 = BitVec.ofNat 64 Hl.D) (hk : 2 * Hl.D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat) :
     WP isa (Impl.RsaOaep.X86_64.Precomputed.encMain f v.name v.code) t fun t' => EnvE s t' ∧
       (Consistent s → Spec.Rsa.written t'.mem (s.gpr .rdi) (s.gpr .rcx).toNat ((t'.gpr .rax).setWidth 32)
         (Spec.Rsa.publicOpChecked (Spec.Rsa.bytesAt s.mem (s.gpr .rdx) (s.gpr .rcx).toNat)
@@ -570,7 +570,7 @@ theorem encMain_ok (v : PublicImpl) {f : Fns} (hgi : Table.FnsGood f.init) (hgu 
             (Spec.Rsa.bytesAt s.mem (stackArg s 2) (stackArg s 3).toNat)))) := by
   unfold Impl.RsaOaep.X86_64.Precomputed.encMain seqs seqs seqs seqs seqs seqs
   refine encMask_ok hH hG mH mG hgi hgu hgf hp.toEPre he hsy (fun t he' sy => etab hp he' sy ok hm hDm)
-    (fun t he' sy => etabL hp he' sy okL hmL hDmL) L R hW h37 hk fun t9 V9 W9 he9 L9 R9 W9e hlist => ?_
+    (fun t he' sy => etabL hp he' sy okL hmL hDmL) L R hW h13 hk fun t9 V9 W9 he9 L9 R9 W9e hlist => ?_
   refine WP.seq ?_
   rw [Impl.RsaOaep.X86_64.Precomputed.pubArgs, WP.block_append_iff]
   refine WP.mono (wp_good pubArgs_good (pubArgs_ok L9 R9 W9e))
