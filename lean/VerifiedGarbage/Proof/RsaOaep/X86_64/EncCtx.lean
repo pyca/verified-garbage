@@ -27,10 +27,10 @@ namespace VG.Proof.RsaOaep.X86_64
 
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 
-/-- The stack below the stack pointer: the frame of 296 bytes, and the 16
+/-- The stack below the stack pointer: the frame of 312 bytes, and the 16
 bytes below it that the calls of the streaming hash functions use (the
 public operation only its return address). -/
-def encStack : Nat := 296 + 16
+def encStack : Nat := 312 + 16
 
 theorem stackArgs_eight (s : State) :
     List.map (stackArg s) (List.range 8) = [stackArg s 0, stackArg s 1, stackArg s 2, stackArg s 3,

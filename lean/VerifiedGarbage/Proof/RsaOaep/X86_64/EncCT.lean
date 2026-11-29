@@ -534,58 +534,6 @@ theorem hashLabelT_ct (hgi : FnsGood f.init) (hgu : FnsGood f.upd) (hn : n = 2 �
       fun q t ⟨t₀, h, k, hm, _⟩ => ⟨lay_keep11 h.1.lw.L k hm, Or.inr hoo, (k.gpr (by decide)).trans h.2.1,
         (k.gpr (by decide)).trans h.2.2.1, (k.gpr (by decide)).trans h.2.2.2.1, (k.gpr (by decide)).trans h.2.2.2.2⟩)
 
-/-! ## The branch on the digest length -/
-
-/-- After a comparison, from a point of `Φ`: the flags but for which nothing
-changed. -/
-def AfterCmp {α : Type} (Φ : α → State → Prop) (a : α) (t : State) : Prop :=
-  ∃ t₀, Φ a t₀ ∧ Keep [] t₀ t ∧ t.mem = t₀.mem ∧ t.syms = t₀.syms ∧ t.mxcsr = t₀.mxcsr
-
-/-- `byLen` in two runs with the same digest length `D a` in `r11`: both take
-the branch of `D a`. -/
-theorem byLen_ct {α : Type} {b : Nat → Prog isa} {Q : State → State → Prop} (D : α → Nat) :
-    ∀ {ds : List Nat} {Φ : α → State → Prop}, (∀ x ∈ ds, x < 2 ^ 31 ∧
-      ∃ hc, (taint.check (Taint.ofRegs []) (.block [.alu .cmp .r11 (im x)]) hc).isSome = true) →
-    (∀ a t, Φ a t → t.gpr .r11 = BitVec.ofNat 64 (D a) ∧ D a ∈ ds ∧ D a < 2 ^ 31) →
-    (∀ d ∈ ds, RelCT isa (Two fun a t => AfterCmp Φ a t ∧ D a = d) (b d) Q) →
-    RelCT isa (Two Φ) (byLen b ds) Q
-  | [], _, _, hv, _ => RelCT.of_false fun s₁ _ ⟨a, h₁, _⟩ => absurd (hv a s₁ h₁).2.1 List.not_mem_nil
-  | [x], _, _, hv, hb => (hb x (List.mem_singleton_self _)).mono (fun _ _ ⟨a, h₁, h₂⟩ =>
-      ⟨a, ⟨⟨_, h₁, ⟨fun _ _ => rfl, rfl, rfl⟩, rfl, rfl, rfl⟩, List.mem_singleton.mp (hv a _ h₁).2.1⟩,
-        ⟨⟨_, h₂, ⟨fun _ _ => rfl, rfl, rfl⟩, rfl, rfl, rfl⟩, List.mem_singleton.mp (hv a _ h₂).2.1⟩⟩)
-      fun _ _ h => h
-  | x :: y :: ds, Φ, hx, hv, hb => by
-    obtain ⟨hx0, htx⟩ := hx x (List.mem_cons_self ..)
-    obtain ⟨hc, htx⟩ := htx
-    refine RelCT.seq (two_post (Ψ := fun a t => AfterCmp Φ a t ∧ t.zf = some (decide (D a = x)))
-      (two_taint [] (fun _ _ _ _ _ r hr => absurd hr List.not_mem_nil) htx) fun a t h => ?_) ?_
-    · obtain ⟨h11, -, hd⟩ := hv a t h
-      exact WP.mono (cmpLen_ok h11 hd hx0) fun t' ⟨hz, k, hm, hs, hmx⟩ => ⟨⟨t, h, k, hm, hs, hmx⟩, hz⟩
-    refine two_ite (fun a s₁ s₂ h₁ h₂ => by simp only [eval, h₁.2, h₂.2]) ?_ ?_
-    · refine (hb x (List.mem_cons_self ..)).mono (fun _ _ ⟨a, ⟨⟨c₁, z₁⟩, e₁⟩, ⟨⟨c₂, _⟩, _⟩⟩ => ?_) fun _ _ h => h
-      have hDx : D a = x := by
-        simpa only [eval, z₁, Option.some.injEq, decide_eq_true_eq] using e₁
-      exact ⟨a, ⟨c₁, hDx⟩, ⟨c₂, hDx⟩⟩
-    · refine byLen_ct D (Φ := fun a t => (AfterCmp Φ a t ∧ t.zf = some (decide (D a = x))) ∧
-          isa.eval .e t = some false) (fun z hz => hx z (List.mem_cons_of_mem _ hz))
-        (fun a t ⟨⟨⟨t₀, h₀, k, _⟩, z⟩, e⟩ => ?_) (fun d hd => (hb d (List.mem_cons_of_mem _ hd)).mono
-          (fun _ _ ⟨a, ⟨⟨t₁, ⟨⟨⟨u₁, h₁, k₁, m₁, s₁, x₁⟩, _⟩, _⟩, k₁', m₁', s₁', x₁'⟩, d₁⟩,
-            ⟨⟨t₂, ⟨⟨⟨u₂, h₂, k₂, m₂, s₂, x₂⟩, _⟩, _⟩, k₂', m₂', s₂', x₂'⟩, d₂⟩⟩ =>
-            ⟨a, ⟨⟨u₁, h₁, ⟨fun _ hr => (k₁'.gpr hr).trans (k₁.gpr hr), k₁'.2.1.trans k₁.2.1, k₁'.2.2.trans k₁.2.2⟩,
-                m₁'.trans m₁, s₁'.trans s₁, x₁'.trans x₁⟩, d₁⟩,
-              ⟨⟨u₂, h₂, ⟨fun _ hr => (k₂'.gpr hr).trans (k₂.gpr hr), k₂'.2.1.trans k₂.2.1, k₂'.2.2.trans k₂.2.2⟩,
-                m₂'.trans m₂, s₂'.trans s₂, x₂'.trans x₂⟩, d₂⟩⟩) fun _ _ h => h)
-      obtain ⟨h11, hm, hd⟩ := hv a t₀ h₀
-      have hne : D a ≠ x := by
-        simpa only [eval, z, Option.map_some, Option.some.injEq, Bool.not_eq_false', decide_eq_false_iff_not] using e
-      exact ⟨(k.gpr (by simp)).trans h11, (List.mem_cons.mp hm).resolve_left hne, hd⟩
-
-theorem cmpLens_taint : ∀ x ∈ lens, x < 2 ^ 31 ∧
-    ∃ hc, (taint.check (Taint.ofRegs []) (.block [.alu .cmp .r11 (im x)]) hc).isSome = true := by
-  intro x hx
-  simp only [lens, List.mem_cons, List.not_mem_nil, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, _, by taint_decide⟩
-
 end VG.Proof.RsaOaep.X86_64
 
 end
@@ -616,17 +564,18 @@ open VG.Proof.MlKem.X86_64 (Keep)
 open VG.Impl.Pbkdf2.Md.X86_64 (Hash Stream)
 open VG.Proof.Pbkdf2.Md.X86_64 (HashOK Callees MgfLink)
 
-/-- In the frame, with the argument slots as the prologue stored them. -/
-structure EW (s t : State) : Prop where
+/-- In the frame, with the argument slots as the prologue stored them, and
+the digest length `D` in its slot. -/
+structure EW (D : Nat) (s t : State) : Prop where
   he : EnvE s t
   L : Lay t (fb s) (stackArg s 6)
-  rep : ∃ V W, Rep t.mem (fb s) (stackArg s 6) V W ∧ ArgsW s W
+  rep : ∃ V W, Rep t.mem (fb s) (stackArg s 6) V W ∧ ArgsW s W ∧ W 37 = BitVec.ofNat 64 D
 
 /-- Before MGF1, with its slots set. -/
-structure EWM (s t : State) (src srcLen dst dstLen : Nat) : Prop where
+structure EWM (D : Nat) (s t : State) (src srcLen dst dstLen : Nat) : Prop where
   he : EnvE s t
   L : Lay t (fb s) (stackArg s 6)
-  rep : ∃ V W, Rep t.mem (fb s) (stackArg s 6) V W ∧ ArgsW s W ∧ MArgs W (stackArg s 6) src srcLen dst dstLen
+  rep : ∃ V W, Rep t.mem (fb s) (stackArg s 6) V W ∧ ArgsW s W ∧ W 37 = BitVec.ofNat 64 D ∧ MArgs W (stackArg s 6) src srcLen dst dstLen
 
 /-- The words of `vg_rsa_public_checked`'s stack arguments. -/
 def pw (s : State) : Nat → BitVec 64
@@ -656,7 +605,7 @@ theorem encKs_iff {k : Nat} (h : k ∈ encKs) : k = 14 ∨ (21 ≤ k ∧ k ≤ 3
   simp only [encKs, List.mem_cons, List.not_mem_nil, or_false] at h; omega_using [h]
 
 section
-variable {H : Spec.Mgf1.Hash} {s t : State} (hp : EPre H s)
+variable {H : Spec.Mgf1.Hash} {D : Nat} {s t : State} (hp : EPre H s)
 include hp
 
 /-- The frame and the other writable regions. -/
@@ -681,8 +630,13 @@ theorem EnvE.frv (he : EnvE s t) : FrV 2 (fb s) [outR s, scrR s] t where
     · have := hp.wS; simp only [scrR]; omega_using [this]
 
 omit hp in
-theorem EW.words (h : EW s t) : ∀ k ∈ encKs, word t.mem (fb s) (8 * k) = encW s k := by
-  obtain ⟨V, W, R, hW⟩ := h.rep
+theorem EW.len (h : EW D s t) : word t.mem (fb s) (8 * 37) = BitVec.ofNat 64 D := by
+  obtain ⟨V, W, R, -, h37⟩ := h.rep
+  rw [R.fr 37 (by decide), h37]
+
+omit hp in
+theorem EW.words (h : EW D s t) : ∀ k ∈ encKs, word t.mem (fb s) (8 * k) = encW s k := by
+  obtain ⟨V, W, R, hW, -⟩ := h.rep
   intro k hk
   rw [R.fr k (encKs_lt k hk)]
   exact hW k (encKs_iff hk)
@@ -696,27 +650,27 @@ variable {Hs : Spec.Mgf1.Hash} {s : State} (hp : EPre Hs s)
 include hp
 
 omit hp in
-theorem ew_clearEm {t : State} (h : EW s t) : WP isa clearEm t (EW s) := by
-  obtain ⟨V, W, R, hW⟩ := h.rep
+theorem ew_clearEm {D : Nat} {t : State} (h : EW D s t) : WP isa clearEm t (EW D s) := by
+  obtain ⟨V, W, R, hW, h37⟩ := h.rep
   exact WP.mono (wp_good clearEm_good (clearEm_ok h.L R)) fun t1 ⟨⟨L1, k1, R1⟩, sp1, mx1, f1⟩ =>
-    ⟨h.he.step k1.2.1 k1.2.2 sp1 (keep_cs3 k1 (by decide)) mx1 f1, L1, _, W, R1, hW⟩
+    ⟨h.he.step k1.2.1 k1.2.2 sp1 (keep_cs3 k1 (by decide)) mx1 f1, L1, _, W, R1, hW, h37⟩
 
 theorem ew_copySeed {Hm : Stream} (hl : Hs.len = Hm.D) (hD : 0 < Hm.D) (hD64 : Hm.D ≤ 64) {t : State}
-    (h : EW s t) : WP isa (copySeed Hm) t (EW s) := by
-  obtain ⟨V, W, R, hW⟩ := h.rep
+    (h : EW Hm.D s t) : WP isa copySeed t (EW Hm.D s) := by
+  obtain ⟨V, W, R, hW, h37⟩ := h.rep
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, w31⟩ := hW.w
   have hsl := hp.hsl; have hk2 := hp.k2; have wSd := hp.wSd
   have hc : ∀ i < Hm.D, (⟨stackArg s 4, Hs.len⟩ : Region).Contains (stackArg s 4 + BitVec.ofNat 64 i) 1 :=
     fun i hi => Offset.contains_base (stackArg s 4) (d := i) (n := 1) (k := Hs.len) (by omega_using [hl, hi]) (by omega_using [hD64, hi])
-  exact WP.mono (wp_good (copySeed_good _) (copySeed_ok (H := Hm) h.L R w31 hD hD64
+  exact WP.mono (wp_good (copySeed_good) (copySeed_ok (H := Hm) h.L R w31 h37 hD hD64
     (fun i hi => hp.rd_in h.he.rd (by simp [rdL]) (hc i hi))
     (fun i hi j hj => ne_of_disjoint hp.d_sd_scr (hc i hi) (Offset.contains_base _
       (by unfold oEm at *; omega_using [hD64, hsl, hj]) (by unfold oEm at *; omega_using [hD64, hj])))))
     fun t1 ⟨⟨L1, k1, R1⟩, sp1, mx1, f1⟩ =>
-      ⟨h.he.step k1.2.1 k1.2.2 sp1 (keep_cs3 k1 (by decide)) mx1 f1, L1, _, W, R1, hW⟩
+      ⟨h.he.step k1.2.1 k1.2.2 sp1 (keep_cs3 k1 (by decide)) mx1 f1, L1, _, W, R1, hW, h37⟩
 
 /-- The label, where `hashLabel` finds it. -/
-theorem EW.lab {t : State} (h : EW s t) {W : Nat → BitVec 64} (hW : ArgsW s W) :
+theorem EW.lab {D : Nat} {t : State} (h : EW D s t) {W : Nat → BitVec 64} (hW : ArgsW s W) :
     LabAt t (fb s) (stackArg s 6) W (stackArg s 0) (stackArg s 1).toNat := by
   obtain ⟨-, -, -, -, -, -, -, w27, w28, -⟩ := hW.w
   have hsl := hp.hsl
@@ -727,27 +681,27 @@ theorem EW.lab {t : State} (h : EW s t) {W : Nat → BitVec 64} (hW : ArgsW s W)
 
 theorem ew_hashLabelT {Hm : Hash} (hH : HashOK Hm) (mH : MgfLink Hm hH) {f : Impl.Mgf1.X86_64.Table.Fns}
     (hgi : Table.FnsGood f.init) (hgu : Table.FnsGood f.upd) (hgf : Table.FnsGood f.fin) {t : State}
-    (h : EW s t) (h35 : word t.mem (fb s) (8 * 35) = stackArg s 10)
+    (h : EW Hm.D s t) (h35 : word t.mem (fb s) (8 * 35) = stackArg s 10)
     (T : Table.Tab Hm.stream f (fb s) (stackArg s 10) (frameBytes + 8 + 8 * 10) t) :
-    WP isa (hashLabelT f oDig) t (EW s) := by
-  obtain ⟨V, W, R, hW⟩ := h.rep
+    WP isa (hashLabelT f oDig) t (EW Hm.D s) := by
+  obtain ⟨V, W, R, hW, h37⟩ := h.rep
   exact WP.mono (wp_good (hashLabelT_good hgi hgu hgf oDig)
     (hashLabelT_ok hH.stream hgi hgu (Hs := mH.G) mH.hash T (Table.TJ.refl t _) rfl rfl h.L R
       ((R.fr 35 (by decide)).symm.trans h35) (h.lab hp hW) (Or.inl rfl)))
     fun t3 ⟨⟨L3, rd3, wr3, cs3, V3, R3, _, _⟩, sp3, mx3, f3⟩ =>
-      ⟨h.he.step rd3 wr3 sp3 (fun r hr _ => cs3 r hr) mx3 f3, L3, V3, W, R3, hW⟩
+      ⟨h.he.step rd3 wr3 sp3 (fun r hr _ => cs3 r hr) mx3 f3, L3, V3, W, R3, hW, h37⟩
 
 omit hp in
-theorem ew_copyLh {Hm : Stream} (hD : 0 < Hm.D) (hD64 : Hm.D ≤ 64) {t : State} (h : EW s t) :
-    WP isa (copyLh Hm) t (EW s) := by
-  obtain ⟨V, W, R, hW⟩ := h.rep
-  exact WP.mono (wp_good (copyLh_good _) (copyLh_ok (H := Hm) h.L R hD hD64))
+theorem ew_copyLh {Hm : Stream} (hD : 0 < Hm.D) (hD64 : Hm.D ≤ 64) {t : State} (h : EW Hm.D s t) :
+    WP isa copyLh t (EW Hm.D s) := by
+  obtain ⟨V, W, R, hW, h37⟩ := h.rep
+  exact WP.mono (wp_good (copyLh_good) (copyLh_ok (H := Hm) h.L R h37 hD hD64))
     fun t1 ⟨⟨L1, k1, R1⟩, sp1, mx1, f1⟩ =>
-      ⟨h.he.step k1.2.1 k1.2.2 sp1 (keep_cs3 k1 (by decide)) mx1 f1, L1, _, W, R1, hW⟩
+      ⟨h.he.step k1.2.1 k1.2.2 sp1 (keep_cs3 k1 (by decide)) mx1 f1, L1, _, W, R1, hW, h37⟩
 
-theorem ew_putMsg {D : Nat} (hk : 2 * D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat) {t : State} (h : EW s t) :
-    WP isa putMsg t (EW s) := by
-  obtain ⟨V, W, R, hW⟩ := h.rep
+theorem ew_putMsg {D : Nat} (hk : 2 * D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat) {t : State} (h : EW D s t) :
+    WP isa putMsg t (EW D s) := by
+  obtain ⟨V, W, R, hW, h37⟩ := h.rep
   obtain ⟨-, -, -, w23, -, -, -, -, -, w29, w30, -⟩ := hW.w
   have hk2 := hp.k2; have hsl := hp.hsl; have wM := hp.wM
   have hmA : ∀ i < (stackArg s 3).toNat, (⟨stackArg s 2, (stackArg s 3).toNat⟩ : Region).Contains
@@ -757,51 +711,54 @@ theorem ew_putMsg {D : Nat} (hk : 2 * D + 2 + (stackArg s 3).toNat ≤ (s.gpr .r
     (by omega_using [hk]) hk2 (fun i hi => hp.rd_in h.he.rd (by simp [rdL]) (hmA i hi))
     (fun i hi j hj => ne_of_disjoint hp.d_ms_scr (hmA i hi) (Offset.contains_base _ (by omega_using [hk, hsl, hj]) (by omega_using [hj])))))
     fun t1 ⟨⟨L1, k1, R1⟩, sp1, mx1, f1⟩ =>
-      ⟨h.he.step k1.2.1 k1.2.2 sp1 (keep_cs3 k1 (by decide)) mx1 f1, L1, _, W, R1, hW⟩
+      ⟨h.he.step k1.2.1 k1.2.2 sp1 (keep_cs3 k1 (by decide)) mx1 f1, L1, _, W, R1, hW, h37⟩
 
 omit hp in
-theorem ew_dbArgs {Hm : Stream} (hD : Hm.D < 2 ^ 30) (hkD : Hm.D + 1 ≤ (s.gpr .rcx).toNat) {t : State}
-    (h : EW s t) : WP isa (.block (dbArgs Hm)) t fun t' =>
-      EWM s t' (oEm + 1) Hm.D (oEm + 1 + Hm.D) ((s.gpr .rcx).toNat - (Hm.D + 1)) := by
-  obtain ⟨V, W, R, hW⟩ := h.rep
+theorem ew_dbArgs {Hm : Stream} (hkD : Hm.D + 1 ≤ (s.gpr .rcx).toNat) {t : State}
+    (h : EW Hm.D s t) : WP isa (.block dbArgs) t fun t' =>
+      EWM Hm.D s t' (oEm + 1) Hm.D (oEm + 1 + Hm.D) ((s.gpr .rcx).toNat - (Hm.D + 1)) := by
+  obtain ⟨V, W, R, hW, h37⟩ := h.rep
   obtain ⟨-, -, -, w23, -⟩ := hW.w
-  exact WP.mono (wp_good (dbArgs_good _) (dbArgs_ok (H := Hm) h.L R
-    (by rw [w23, BitVec.ofNat_toNat, BitVec.setWidth_eq]) hD hkD))
+  exact WP.mono (wp_good (dbArgs_good) (dbArgs_ok (H := Hm) h.L R
+    (by rw [w23, BitVec.ofNat_toNat, BitVec.setWidth_eq]) h37 hkD))
     fun t1 ⟨⟨L1, k1, R1⟩, sp1, mx1, f1⟩ =>
       ⟨h.he.step k1.2.1 k1.2.2 sp1 (keep_cs3 k1 (by decide)) mx1 f1, L1, _, _, R1,
-        fun k hk => (mW_other (by omega_using [hk])).trans (hW k hk), mW_args _ _ _ _ _ _⟩
+        fun k hk => (mW_other (by omega_using [hk])).trans (hW k hk),
+        (mW_other (by omega_using [])).trans h37, mW_args _ _ _ _ _ _⟩
 
 omit hp in
-theorem ew_seedArgs {Hm : Stream} (hD : Hm.D < 2 ^ 30) (hkD : Hm.D + 1 ≤ (s.gpr .rcx).toNat) {t : State}
-    (h : EW s t) : WP isa (.block (seedArgs Hm)) t fun t' =>
-      EWM s t' (oEm + 1 + Hm.D) ((s.gpr .rcx).toNat - (Hm.D + 1)) (oEm + 1) Hm.D := by
-  obtain ⟨V, W, R, hW⟩ := h.rep
+theorem ew_seedArgs {Hm : Stream} (hkD : Hm.D + 1 ≤ (s.gpr .rcx).toNat) {t : State}
+    (h : EW Hm.D s t) : WP isa (.block seedArgs) t fun t' =>
+      EWM Hm.D s t' (oEm + 1 + Hm.D) ((s.gpr .rcx).toNat - (Hm.D + 1)) (oEm + 1) Hm.D := by
+  obtain ⟨V, W, R, hW, h37⟩ := h.rep
   obtain ⟨-, -, -, w23, -⟩ := hW.w
-  exact WP.mono (wp_good (seedArgs_good _) (seedArgs_ok (H := Hm) h.L R
-    (by rw [w23, BitVec.ofNat_toNat, BitVec.setWidth_eq]) hD hkD))
+  exact WP.mono (wp_good (seedArgs_good) (seedArgs_ok (H := Hm) h.L R
+    (by rw [w23, BitVec.ofNat_toNat, BitVec.setWidth_eq]) h37 hkD))
     fun t1 ⟨⟨L1, k1, R1⟩, sp1, mx1, f1⟩ =>
       ⟨h.he.step k1.2.1 k1.2.2 sp1 (keep_cs3 k1 (by decide)) mx1 f1, L1, _, _, R1,
-        fun k hk => (mW_other (by omega_using [hk])).trans (hW k hk), mW_args _ _ _ _ _ _⟩
+        fun k hk => (mW_other (by omega_using [hk])).trans (hW k hk),
+        (mW_other (by omega_using [])).trans h37, mW_args _ _ _ _ _ _⟩
 
 omit hp in
 theorem ew_mgfT {Gm : Hash} (hG : HashOK Gm) (mG : MgfLink Gm hG) {f : Impl.Mgf1.X86_64.Table.Fns}
     (hgi : Table.FnsGood f.init) (hgu : Table.FnsGood f.upd) (hgf : Table.FnsGood f.fin)
-    {src srcLen dst dstLen : Nat} (hf : MFit src srcLen dst dstLen) {t : State}
-    (h : EWM s t src srcLen dst dstLen)
+    {D src srcLen dst dstLen : Nat} (hf : MFit src srcLen dst dstLen) {t : State}
+    (h : EWM D s t src srcLen dst dstLen)
     (T : Table.Tab Gm.stream f (fb s) (stackArg s 11) (frameBytes + 8 + 8 * 11) t) :
-    WP isa (mgfT f 11) t (EW s) := by
-  obtain ⟨V, W, R, hW, A⟩ := h.rep
+    WP isa (mgfT f 11) t (EW D s) := by
+  obtain ⟨V, W, R, hW, h37, A⟩ := h.rep
   exact WP.mono (wp_good (Table.mgfT_good hgi hgu hgf _) (Table.mgfXorT_ok hG.stream hgi hgu hgf mG.hash mG.len
     (valid_of_link hG mG) T h.L R hf A))
     fun t1 ⟨⟨L1, rd1, wr1, cs1, V1, W1, R1, hW1, _⟩, sp1, mx1, f1⟩ =>
       ⟨h.he.step rd1 wr1 sp1 (fun r hr _ => cs1 r hr) mx1 f1, L1, V1, W1, R1, fun k hk => by
         rw [hW1 k (by rcases hk with rfl | hk <;> unfold nW frameBytes <;> omega_arith) (by omega_using [hk]) (by omega_using [hk]) (by omega_using [hk])
           (by omega_using [hk])]
-        exact hW k hk⟩
+        exact hW k hk,
+        (hW1 37 (by decide) (by omega_using []) (by omega_using []) (by omega_using []) (by omega_using [])).trans h37⟩
 
 omit hp in
-theorem ew_pubArgs {t : State} (h : EW s t) : WP isa (.block pubArgs) t (EWP s) := by
-  obtain ⟨V, W, R, hW⟩ := h.rep
+theorem ew_pubArgs {D : Nat} {t : State} (h : EW D s t) : WP isa (.block pubArgs) t (EWP s) := by
+  obtain ⟨V, W, R, hW, -⟩ := h.rep
   exact WP.mono (wp_good pubArgs_good (pubArgs_ok h.L R fun k h1 h2 => hW k (.inr ⟨h1, by omega_using [h2]⟩)))
     fun t1 ⟨⟨L1, k1, R1, hdi, hsi, hdx, hcx, h8, h9⟩, sp1, mx1, f1⟩ =>
       ⟨h.he.step k1.2.1 k1.2.2 sp1 (keep_cs3 k1 (by decide)) mx1 f1, L1, fun i hi => by
@@ -832,7 +789,6 @@ public; MGF1 and the label's hash (`hashLabel_ct`) are constant time for the
 same public data in both runs; and the call of
 `vg_rsa_public_checked` is constant time for its contract, whose public data
 (its registers, its stack arguments, `n` and `e`) are the same in both runs.
-The code with `hLen` as an immediate is checked for every `hLen` up to 64.
 -/
 
 @[expose] public section
@@ -846,41 +802,37 @@ open VG.Impl.Pbkdf2.Md.X86_64 (Hash Stream)
 open VG.Proof.Pbkdf2.Md.X86_64 (HashOK Callees MgfLink)
 open VG.Proof.RsaPkcs1Sig.X86_64 (pubChecked pubChk)
 
-/-! ## The taint checks of the code with `hLen` as an immediate -/
+/-! ## The taint checks -/
 
 theorem pro_taint : (taint.check (Taint.ofRegs [.rsp]) (.block encPrologue)
     (taint.hintOf (Taint.ofRegs [.rsp]) (.block encPrologue))).isSome = true := by
   taint_decide
 
-theorem chkK_taint : ∀ d < 65, (taint.check (Taint.ofRegs [.rsp]) (.block (chkK (gD d)))
-    (taint.hintOf (Taint.ofRegs [.rsp]) (.block (chkK (gD 0))))).isSome = true := by
-  decide +kernel
+theorem chkK_taint : (taint.check (Taint.ofRegs [.rsp]) (.block chkK)
+    (taint.hintOf (Taint.ofRegs [.rsp]) (.block chkK))).isSome = true := by
+  taint_decide
 
 theorem etabSlot_taint : ∃ hc, (taint.check (frT [] [] 2) (.block (tabSlot 10)) hc).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem elenLoad_taint : ∃ hc, (taint.check (frT [] [35] 2) (.block lenLoad) hc).isSome = true :=
+theorem elenSlot_taint : ∃ hc, (taint.check (frT [] [35] 2) (.block lenSlot) hc).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem chkMsg_taint : ∀ d < 65, (taint.check (Taint.ofRegs [.rsp]) (.block (chkMsg (gD d)))
-    (taint.hintOf (Taint.ofRegs [.rsp]) (.block (chkMsg (gD 0))))).isSome = true := by
-  decide +kernel
+theorem chkMsg_taint : (taint.check (Taint.ofRegs [.rsp]) (.block chkMsg)
+    (taint.hintOf (Taint.ofRegs [.rsp]) (.block chkMsg))).isSome = true := by
+  taint_decide
 
-theorem copySeed_taint : ∀ d < 65, (taint.check (frT [] [14, 31] 2) (copySeed (gD d))
-    (taint.hintOf (frT [] [14, 31] 2) (copySeed (gD 0)))).isSome = true := by
-  decide +kernel
+theorem copySeed_taint : ∃ hc, (taint.check (frT [] [14, 31, 37] 2) copySeed hc).isSome = true :=
+  ⟨_, by taint_decide⟩
 
-theorem copyLh_taint : ∀ d < 65, (taint.check (frT [] [14] 2) (copyLh (gD d))
-    (taint.hintOf (frT [] [14] 2) (copyLh (gD 0)))).isSome = true := by
-  decide +kernel
+theorem copyLh_taint : ∃ hc, (taint.check (frT [] [14, 37] 2) copyLh hc).isSome = true :=
+  ⟨_, by taint_decide⟩
 
-theorem dbArgs_taint : ∀ d < 65, (taint.check (frT [] [] 2) (.block (dbArgs (gD d)))
-    (taint.hintOf (frT [] [] 2) (.block (dbArgs (gD 0))))).isSome = true := by
-  decide +kernel
+theorem dbArgs_taint : ∃ hc, (taint.check (frT [] [] 2) (.block dbArgs) hc).isSome = true :=
+  ⟨_, by taint_decide⟩
 
-theorem seedArgs_taint : ∀ d < 65, (taint.check (frT [] [] 2) (.block (seedArgs (gD d)))
-    (taint.hintOf (frT [] [] 2) (.block (seedArgs (gD 0))))).isSome = true := by
-  decide +kernel
+theorem seedArgs_taint : ∃ hc, (taint.check (frT [] [] 2) (.block seedArgs) hc).isSome = true :=
+  ⟨_, by taint_decide⟩
 
 /-! ## Entry states and the anchor -/
 
@@ -940,16 +892,22 @@ theorem ESib.w_eq {a s : State} (h : ESib H G P a s) {k : Nat} (hk : k ∈ encKs
 
 /-! ## The pieces -/
 
-/-- Code the taint analysis checks from the frame's argument slots `ks`. -/
-theorem e_taintF {J : State → State → Prop} (hJ : ∀ s t, EPre H s → J s t → EW s t)
-    (rs : List Reg) (ks : List Nat) (hks : ∀ k ∈ ks, k ∈ encKs) (hpin : Pins (EAt H G P J) rs) {c : Prog isa}
+/-- Code the taint analysis checks from the slots `ks` of the frame, the
+arguments' and the digest length's. -/
+theorem e_taintF {D : Nat} {J : State → State → Prop} (hJ : ∀ s t, EPre H s → J s t → EW D s t)
+    (rs : List Reg) (ks : List Nat) (hks : ∀ k ∈ ks, k ∈ encKs ∨ k = 37) (hpin : Pins (EAt H G P J) rs) {c : Prog isa}
     (h : ∃ hc, (taint.check (frT rs ks 2) c hc).isSome = true) :
     RelCT isa (Two (EAt H G P J)) c fun _ _ => True :=
-  two_taintF rs ks fb (fun a => [outR a, scrR a]) encW (fun a t ⟨s, S, j⟩ => by
+  two_taintF rs ks fb (fun a => [outR a, scrR a]) (fun a => upd (encW a) 37 (BitVec.ofNat 64 D)) (fun a t ⟨s, S, j⟩ => by
       have e := hJ s t S.1 j
       rw [← S.fb, ← S.out_eq, ← S.scr_eq]
-      exact ⟨e.he.frv S.1, fun k hk => (e.words k (hks k hk)).trans (S.w_eq (hks k hk))⟩)
-    hpin (fun k hk => encKs_lt k (hks k hk)) h
+      refine ⟨e.he.frv S.1, fun k hk => ?_⟩
+      rcases hks k hk with h | rfl
+      · have := encKs_iff h
+        simp only [upd]; rw [ifn (by omega_using [this])]
+        exact (e.words k h).trans (S.w_eq h)
+      · simp only [upd, ite_true]; exact e.len)
+    hpin (fun k hk => by rcases hks k hk with h | rfl <;> [exact encKs_lt k h; decide]) h
 
 /-- What correctness says after a piece, from what the entry state's
 relation to the anchor says too. -/
@@ -1025,7 +983,7 @@ variable {Hl Gm : Hash} (hH : HashOK Hl) (KH : Callees Hl) (hG : HashOK Gm) (KG 
 /-- In the frame, after the checks, with the entry state's addresses of
 statics. -/
 def EK (D : Nat) (s t : State) : Prop :=
-  EW s t ∧ 2 * D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat ∧ t.syms = s.syms
+  EW D s t ∧ 2 * D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat ∧ t.syms = s.syms
 
 /-- The label's hash's public data. -/
 def lq (a : State) : LQ := ⟨fb a, stackArg a 6, [outR a, scrR a], stackArg a 0, (stackArg a 1).toNat⟩
@@ -1035,23 +993,15 @@ def lqtE (Hm : Hash) (a : State) : LQT :=
   ⟨lq a, stackArg a 10, a.syms Hm.initN, a.syms Hm.updN, a.syms Hm.finN⟩
 
 omit hH KH hG KG mH mG in
-/-- `EW` in a state with the flags of another. -/
-theorem EW.after {s t t' : State} (h : EW s t) (k : Keep [] t t') (hm : t'.mem = t.mem)
-    (hmx : t'.mxcsr = t.mxcsr) : EW s t' :=
-  let ⟨V, W, R, hW⟩ := h.rep
-  ⟨h.he.step k.2.1 k.2.2 (k.gpr (by simp)) (keep_cs3 k rfl) hmx (by rw [hm]; exact Frame.refl _ _),
-    h.L.congr (k.gpr (by simp)) k.2.2 (by rw [hm]), V, W, hm ▸ R, hW⟩
-
-omit hH KH hG KG mH mG in
 /-- The table's address to its slot, from a state in the frame. -/
-theorem ew_tabSlot {s t : State} {G' : Stream} {f : Impl.Mgf1.X86_64.Table.Fns} (h : EW s t)
+theorem ew_tabSlot {D : Nat} {s t : State} {G' : Stream} {f : Impl.Mgf1.X86_64.Table.Fns} (h : EW D s t)
     (T : Table.Tab G' f (fb s) (stackArg s 10) (frameBytes + 8 + 8 * 10) t) :
-    WP isa (.block (tabSlot 10)) t fun t' => (EW s t' ∧ word t'.mem (fb s) (8 * 35) = stackArg s 10) ∧
+    WP isa (.block (tabSlot 10)) t fun t' => (EW D s t' ∧ word t'.mem (fb s) (8 * 35) = stackArg s 10) ∧
       t'.syms = t.syms := by
-  obtain ⟨V, W, R, hW⟩ := h.rep
+  obtain ⟨V, W, R, hW, h37⟩ := h.rep
   exact WP.mono (wp_good (block_good _ rfl) (tabSlot_ok h.L R T)) fun t' ⟨⟨k, L', R', sy⟩, sp, mx, f'⟩ =>
     ⟨⟨⟨h.he.step k.2.1 k.2.2 sp (keep_cs3 k (by decide)) mx f', L', V, _, R', fun k hk => by
-      simp only [upd]; rw [ifn (by omega_using [hk])]; exact hW k hk⟩, by rw [R'.fr 35 (by decide)]; simp [upd]⟩, sy⟩
+      simp only [upd]; rw [ifn (by omega_using [hk])]; exact hW k hk, by simp only [upd]; exact h37⟩, by rw [R'.fr 35 (by decide)]; simp [upd]⟩, sy⟩
 
 include hH mH in
 /-- `EM` before masking, with the label's hash function that of the table at
@@ -1064,15 +1014,14 @@ theorem encEm_ct {f : Impl.Mgf1.X86_64.Table.Fns} (hgi : Table.FnsGood f.init) (
     (harg : ∀ a s, ESib mH.G mG.G P a s → stackArg s 10 = stackArg a 10)
     (hsym : ∀ a s, ESib mH.G mG.G P a s →
       s.syms Hl.initN = a.syms Hl.initN ∧ s.syms Hl.updN = a.syms Hl.updN ∧ s.syms Hl.finN = a.syms Hl.finN) :
-    RelCT isa (Two (EAt mH.G mG.G P (EK Hl.D))) (encEm Hl.stream f) (Two (EAt mH.G mG.G P (EK Hl.D))) := by
+    RelCT isa (Two (EAt mH.G mG.G P (EK Hl.D))) (encEm f) (Two (EAt mH.G mG.G P (EK Hl.D))) := by
   have hz := sizes hH.stream
   have hsD : Hl.stream.D = Hl.D := rfl
-  have hD65 : Hl.D < 65 := by omega
   unfold encEm seqs seqs seqs seqs seqs
   refine RelCT.seq (e_post (J' := EK Hl.D) (e_taintF (fun _ _ _ h => h.1) [] [14] (by decide) nopin ⟨_, by taint_decide⟩)
     fun s t hs h => WP.mono_syms (ew_clearEm h.1) fun _ e sy => ⟨e, h.2.1, sy.trans h.2.2⟩) ?_
-  refine RelCT.seq (e_post (J' := EK Hl.D) (e_taintF (fun _ _ _ h => h.1) [] [14, 31] (by decide) nopin
-      ⟨_, copySeed_taint Hl.D hD65⟩)
+  refine RelCT.seq (e_post (J' := EK Hl.D) (e_taintF (fun _ _ _ h => h.1) [] [14, 31, 37] (by decide) nopin
+      copySeed_taint)
     fun s t hs h => WP.mono_syms (ew_copySeed hs (Hm := Hl.stream) mH.len (by omega_using [hz]) (by omega_using [hz]) h.1)
       fun _ e sy => ⟨e, h.2.1, sy.trans h.2.2⟩) ?_
   -- The table's address to its slot.
@@ -1083,7 +1032,7 @@ theorem encEm_ct {f : Impl.Mgf1.X86_64.Table.Fns} (hgi : Table.FnsGood f.init) (
   -- The label's hash.
   refine RelCT.seq (e_postS (J' := EK Hl.D) (two_map (lqtE Hl) (fun a t ⟨s, S, ⟨e, _, sy⟩, h35⟩ => by
       have hp := S.1
-      obtain ⟨V, W, R, hW⟩ := e.rep
+      obtain ⟨V, W, R, hW, -⟩ := e.rep
       have := (⟨⟨e.he.frv hp, e.L, V, W, R, e.lab hp hW⟩, h35, ⟨t, _, hT a s t S e.he sy, Table.TJ.refl t _, rfl, rfl⟩,
         by rw [sy]; rfl, by rw [sy]; rfl, by rw [sy]; rfl⟩ : LWT Hl.stream f 2 (lqtE Hl s) t)
       obtain ⟨y1, y2, y3⟩ := hsym a s S
@@ -1093,8 +1042,8 @@ theorem encEm_ct {f : Impl.Mgf1.X86_64.Table.Fns} (hgi : Table.FnsGood f.init) (
       (hashLabelT_ct hH.stream hgi hgu (.inl rfl) (Or.inl rfl)))
     fun a s t S h => WP.mono_syms (ew_hashLabelT S.1 hH mH hgi hgu hgf h.1.1 h.2 (hT a s t S h.1.1.he h.1.2.2))
       fun _ e sy => ⟨e, h.1.2.1, sy.trans h.1.2.2⟩) ?_
-  refine RelCT.seq (e_post (J' := EK Hl.D) (e_taintF (fun _ _ _ h => h.1) [] [14] (by decide) nopin
-      ⟨_, copyLh_taint Hl.D hD65⟩)
+  refine RelCT.seq (e_post (J' := EK Hl.D) (e_taintF (fun _ _ _ h => h.1) [] [14, 37] (by decide) nopin
+      copyLh_taint)
     fun s t hs h => WP.mono_syms (ew_copyLh (Hm := Hl.stream) (by omega_using [hz]) (by omega_using [hz]) h.1)
       fun _ e sy => ⟨e, h.2.1, sy.trans h.2.2⟩) ?_
   exact e_post (J' := EK Hl.D) (e_taintF (fun _ _ _ h => h.1) [] [14, 23, 29, 30] (by decide) nopin ⟨_, by taint_decide⟩)
@@ -1114,15 +1063,15 @@ theorem fit_seed {D : Nat} {s : State} {Hs : Spec.Mgf1.Hash} (hp : EPre Hs s)
   exact ⟨by unfold oEm oSt; omega_using [hk, this], by unfold oEm oSt; omega_using [hk, this], by omega_using [], by omega_using [hD], by omega_using [hk, this]⟩
 
 /-- Where MGF1 starts, for the anchor's public data. -/
-theorem me_of {src srcLen dst dstLen : Nat → Nat} {a s t : State} (S : ESib H G P a s)
-    (h : EWM s t (src (s.gpr .rcx).toNat) (srcLen (s.gpr .rcx).toNat) (dst (s.gpr .rcx).toNat)
+theorem me_of {D : Nat} {src srcLen dst dstLen : Nat → Nat} {a s t : State} (S : ESib H G P a s)
+    (h : EWM D s t (src (s.gpr .rcx).toNat) (srcLen (s.gpr .rcx).toNat) (dst (s.gpr .rcx).toNat)
       (dstLen (s.gpr .rcx).toNat))
     (hf : MFit (src (s.gpr .rcx).toNat) (srcLen (s.gpr .rcx).toNat) (dst (s.gpr .rcx).toNat)
       (dstLen (s.gpr .rcx).toNat)) :
     ME 2 ⟨fb a, stackArg a 6, [outR a, scrR a], src (a.gpr .rcx).toNat, srcLen (a.gpr .rcx).toNat,
       dst (a.gpr .rcx).toNat, dstLen (a.gpr .rcx).toNat⟩ t := by
   have hp := S.1
-  obtain ⟨V, W, R, _, A⟩ := h.rep
+  obtain ⟨V, W, R, _, _, A⟩ := h.rep
   have := (⟨h.he.frv hp, h.L, hf, V, W, R, A⟩ : ME 2 ⟨fb s, stackArg s 6, [outR s, scrR s],
     src (s.gpr .rcx).toNat, srcLen (s.gpr .rcx).toNat, dst (s.gpr .rcx).toNat, dstLen (s.gpr .rcx).toNat⟩ t)
   rwa [S.fb, S.out_eq, S.scr_eq, S.arg (i := 6) (by decide), S.k] at this
@@ -1130,21 +1079,21 @@ theorem me_of {src srcLen dst dstLen : Nat → Nat} {a s t : State} (S : ESib H 
 /-! ## The checks -/
 
 omit hH KH hG KG mH mG in
-theorem zeroOut_ct : RelCT isa (Two (EAt H G P EW)) zeroOut fun _ _ => True :=
+theorem zeroOut_ct {D : Nat} : RelCT isa (Two (EAt H G P (EW D))) zeroOut fun _ _ => True :=
   e_taintF (fun _ _ _ h => h) [] [21, 23] (by decide) nopin ⟨_, by taint_decide⟩
 
 /-- After the check of `k`. -/
 def J2 (D : Nat) (s t : State) : Prop :=
-  EW s t ∧ t.gpr .rax = BitVec.ofNat 64 (s.gpr .rcx).toNat ∧ t.cf = some (decide ((s.gpr .rcx).toNat < 2 * D + 2)) ∧
+  EW D s t ∧ t.gpr .rax = BitVec.ofNat 64 (s.gpr .rcx).toNat ∧ t.cf = some (decide ((s.gpr .rcx).toNat < 2 * D + 2)) ∧
     t.syms = s.syms
 
 /-- After the check of `k`, which passed. -/
 def J2' (D : Nat) (s t : State) : Prop :=
-  EW s t ∧ t.gpr .rax = BitVec.ofNat 64 (s.gpr .rcx).toNat ∧ 2 * D + 2 ≤ (s.gpr .rcx).toNat ∧ t.syms = s.syms
+  EW D s t ∧ t.gpr .rax = BitVec.ofNat 64 (s.gpr .rcx).toNat ∧ 2 * D + 2 ≤ (s.gpr .rcx).toNat ∧ t.syms = s.syms
 
 /-- After the check of the message's length. -/
 def J3 (D : Nat) (s t : State) : Prop :=
-  EW s t ∧ 2 * D + 2 ≤ (s.gpr .rcx).toNat ∧
+  EW D s t ∧ 2 * D + 2 ≤ (s.gpr .rcx).toNat ∧
     t.cf = some (decide ((s.gpr .rcx).toNat - (2 * D + 2) < (stackArg s 3).toNat)) ∧ t.syms = s.syms
 
 theorem cf_false {t : State} {p : Prop} [Decidable p] (h : t.cf = some (decide p))
@@ -1155,19 +1104,19 @@ theorem cf_false {t : State} {p : Prop} [Decidable p] (h : t.cf = some (decide p
 
 omit KH KG in
 theorem chkMsg_step {s t : State} (hs : EPre mH.G s) (h : J2' Hl.D s t) :
-    WP isa (.block (chkMsg Hl.stream)) t (J3 Hl.D s) := by
+    WP isa (.block chkMsg) t (J3 Hl.D s) := by
   have hp := hs
   have hk1 := hp.k1; have hk2 := hp.k2
   have hz := sizes hH.stream
   have hsD : Hl.stream.D = Hl.D := rfl
   obtain ⟨e, hax, hk, hsy⟩ := h
-  obtain ⟨V, W, R, hW⟩ := e.rep
+  obtain ⟨V, W, R, hW, h37⟩ := e.rep
   obtain ⟨-, -, -, -, -, -, -, -, -, -, w30, -⟩ := hW.w
   refine WP.mono_syms (wp_good (block_good _ rfl) (chkMsg_ok (Hm := Hl.stream) e.L R (k := (s.gpr .rcx).toNat)
-    (mLen := (stackArg s 3).toNat) (by rw [w30, BitVec.ofNat_toNat, BitVec.setWidth_eq]) hax (by omega_using [hk2])
-    (by omega_using [hsD, hk]) (stackArg s 3).isLt (by omega_using [hz])))
+    (mLen := (stackArg s 3).toNat) h37 (by rw [w30, BitVec.ofNat_toNat, BitVec.setWidth_eq]) hax (by omega_using [hk2])
+    (by omega_using [hsD, hk]) (stackArg s 3).isLt))
     fun t3 ⟨⟨k3, hm3, hcf3⟩, sp3, mx3, f3⟩ sy => ⟨⟨e.he.step k3.2.1 k3.2.2 sp3 (keep_cs3 k3 (by decide)) mx3 f3,
-      e.L.congr (k3.gpr (by decide)) k3.2.2 (by rw [hm3]), V, W, hm3 ▸ R, hW⟩, hk, by rw [hcf3, hsD], sy.trans hsy⟩
+      e.L.congr (k3.gpr (by decide)) k3.2.2 (by rw [hm3]), V, W, hm3 ▸ R, hW, h37⟩, hk, by rw [hcf3, hsD], sy.trans hsy⟩
 
 /-- After the prologue. -/
 def JA (s t : State) : Prop := t = allocState frameBytes s
@@ -1176,78 +1125,71 @@ include hH mH mG in
 /-- The prologue, the branch on the digest length of the table at the stack
 argument 10 (`hT`, `harg`) and the checks, then `main`, constant time if
 `main` is. -/
-theorem encBodyWith_ct {f : Impl.Mgf1.X86_64.Table.Fns} {main : Nat → Prog isa}
+theorem encBodyWith_ct {f : Impl.Mgf1.X86_64.Table.Fns} {main : Prog isa}
     (hT : ∀ a s t, ESib mH.G mG.G P a s → EnvE s t → t.syms = s.syms →
       Table.Tab Hl.stream f (fb s) (stackArg s 10) (frameBytes + 8 + 8 * 10) t)
     (harg : ∀ a s, ESib mH.G mG.G P a s → stackArg s 10 = stackArg a 10)
-    (hmain : RelCT isa (Two (EAt mH.G mG.G P (EK Hl.D))) (main Hl.D) fun _ _ => True) :
+    (hmain : RelCT isa (Two (EAt mH.G mG.G P (EK Hl.D))) main fun _ _ => True) :
     RelCT isa (Two (EAt mH.G mG.G P JA)) (encBodyWith main) fun _ _ => True := by
   have hz := sizes hH.stream
   have hsD : Hl.stream.D = Hl.D := rfl
-  have hD65 : Hl.D < 65 := by omega
-  have hDl : Hl.D ∈ lens := by rw [← mH.len]; exact mem_lens mH.mem
   unfold encBodyWith seqs seqs seqs
   -- The prologue.
-  refine RelCT.seq (e_post (J' := fun s t => EW s t ∧ t.syms = s.syms)
+  refine RelCT.seq (e_post (J' := fun s t => (∃ D, EW D s t) ∧ t.syms = s.syms)
     (two_taint [.rsp] (e_pins_rsp fun s t _ h => by rw [h]; rfl) pro_taint)
     fun s t hs h => by
       subst h
-      exact WP.mono_syms (encHead_ok hs) fun t1 ⟨he1, L1, R1⟩ sy => ⟨⟨he1, L1, _, _, R1, fun _ _ => rfl⟩, sy⟩) ?_
-  -- The table's address to its slot, and its digest length to `r11`.
-  refine RelCT.seq (e_postS (J' := fun s t => (EW s t ∧ word t.mem (fb s) (8 * 35) = stackArg s 10) ∧
+      exact WP.mono_syms (encHead_ok hs) fun t1 ⟨he1, L1, R1⟩ sy => ⟨⟨(encW s 37).toNat, he1, L1, _, _, R1, fun _ _ => rfl, by
+        rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]⟩, sy⟩) ?_
+  -- The table's address to its slot, and its digest length to its slot.
+  refine RelCT.seq (e_postS (J' := fun s t => ((∃ D, EW D s t) ∧ word t.mem (fb s) (8 * 35) = stackArg s 10) ∧
       t.syms = s.syms)
-    (e_taintF (fun _ _ _ h => h.1) [] [] (by decide) nopin etabSlot_taint)
-    fun a s t S h => WP.mono (ew_tabSlot h.1 (hT a s t S h.1.he h.2)) fun _ ⟨e, sy⟩ => ⟨e, sy.trans h.2⟩) ?_
-  refine RelCT.seq (e_postS (J' := fun s t => EW s t ∧ t.syms = s.syms ∧ t.gpr .r11 = BitVec.ofNat 64 Hl.D)
+    (two_taintF [] [] fb (fun a => [outR a, scrR a]) (fun _ _ => 0)
+      (fun a t ⟨s, S, ⟨_, e⟩, _⟩ => by
+        rw [← S.fb, ← S.out_eq, ← S.scr_eq]
+        exact ⟨e.he.frv S.1, fun k hk => by cases hk⟩)
+      nopin (by decide) etabSlot_taint)
+    fun a s t S ⟨⟨_, e⟩, sy'⟩ => WP.mono (ew_tabSlot e (hT a s t S e.he sy')) fun _ ⟨e, sy⟩ =>
+      ⟨⟨⟨_, e.1⟩, e.2⟩, sy.trans sy'⟩) ?_
+  refine RelCT.seq (e_postS (J' := fun s t => EW Hl.D s t ∧ t.syms = s.syms)
     (two_taintF [] [35] fb (fun a => [outR a, scrR a]) (fun a _ => stackArg a 10)
-      (fun a t ⟨s, S, ⟨⟨e, h35⟩, _⟩⟩ => by
+      (fun a t ⟨s, S, ⟨⟨_, e⟩, h35⟩, _⟩ => by
         rw [← S.fb, ← S.out_eq, ← S.scr_eq, ← harg a s S]
         refine ⟨e.he.frv S.1, fun k hk => ?_⟩
         simp only [List.mem_singleton] at hk; subst hk
         exact h35)
-      nopin (by decide) elenLoad_taint)
+      nopin (by decide) elenSlot_taint)
     fun a s t S h => by
-      obtain ⟨⟨e, h35⟩, sy⟩ := h
-      obtain ⟨V, W, R, hW⟩ := e.rep
+      obtain ⟨⟨⟨_, e⟩, h35⟩, sy⟩ := h
+      obtain ⟨V, W, R, hW, -⟩ := e.rep
       have T := hT a s t S e.he sy
-      exact WP.mono (wp_good (block_good _ rfl) (lenLoad_ok e.L R ((R.fr 35 (by decide)).symm.trans h35) T.rdD
+      exact WP.mono (wp_good (block_good _ rfl) (lenSlot_ok e.L R ((R.fr 35 (by decide)).symm.trans h35) T.rdD
           (T.mem _ (Frame.refl _ _)).2.1))
-        fun t' ⟨⟨k, h11, hm, sy'⟩, sp, mx, f'⟩ => ⟨⟨e.he.step k.2.1 k.2.2 sp (keep_cs3 k (by decide)) mx f',
-          e.L.congr (k.gpr (by decide)) k.2.2 (by rw [hm]), V, W, hm ▸ R, hW⟩, sy'.trans sy, h11⟩) ?_
-  -- The checks for that length.
-  refine byLen_ct (fun _ => Hl.D) cmpLens_taint (fun a t ⟨_, _, ⟨_, _, h11⟩⟩ => ⟨h11, hDl, mem_lens_lt hDl⟩)
-    fun d _ => ?_
-  by_cases hdd : Hl.D = d
-  swap
-  · exact RelCT.of_false fun _ _ ⟨_, ⟨_, e⟩, _⟩ => hdd e
-  subst hdd
-  rw [encChecks_D (G := ofLen Hl.D) (G' := Hl.stream) rfl]
-  refine (?_ : RelCT isa (Two (EAt mH.G mG.G P fun s t => EW s t ∧ t.syms = s.syms))
-    (encChecks Hl.stream (main Hl.D)) _).mono (fun _ _ ⟨a, ⟨⟨t₁, ⟨s₁, S₁, j₁⟩, k₁, m₁, y₁, x₁⟩, _⟩,
-      ⟨⟨t₂, ⟨s₂, S₂, j₂⟩, k₂, m₂, y₂, x₂⟩, _⟩⟩ =>
-    ⟨a, ⟨s₁, S₁, j₁.1.after k₁ m₁ x₁, y₁.trans j₁.2.1⟩, ⟨s₂, S₂, j₂.1.after k₂ m₂ x₂, y₂.trans j₂.2.1⟩⟩)
-    fun _ _ h => h
+        fun t' ⟨⟨k, L', R', sy'⟩, sp, mx, f'⟩ => ⟨⟨e.he.step k.2.1 k.2.2 sp (keep_cs3 k (by decide)) mx f',
+          L', V, _, R', fun k hk => by simp only [upd]; rw [ifn (by omega_using [hk])]; exact hW k hk,
+          by simp only [upd, ite_true]; rfl⟩, sy'.trans sy⟩) ?_
+  -- The checks.
   unfold encChecks seqs seqs seqs
   refine RelCT.seq (e_post (J' := J2 Hl.D) (two_taint [.rsp] (e_pins_rsp fun s t _ h => h.1.he.rsp)
-      (chkK_taint Hl.D hD65))
+      chkK_taint)
     fun s t hs h => by
       obtain ⟨e, sy⟩ := h
-      obtain ⟨V, W, R, hW⟩ := e.rep
+      obtain ⟨V, W, R, hW, h37⟩ := e.rep
       obtain ⟨-, -, -, w23, -⟩ := hW.w
       have hk1 := hs.k1; have hk2 := hs.k2
       exact WP.mono_syms (wp_good (block_good _ rfl) (chkK_ok (Hm := Hl.stream) e.L R
-          (by rw [w23, BitVec.ofNat_toNat, BitVec.setWidth_eq]) (by omega_using [hk2]) (by omega_using [hz])))
+          (by rw [w23, BitVec.ofNat_toNat, BitVec.setWidth_eq]) h37 (by omega_using [hk2]) (by omega_using [hz])))
         fun t2 ⟨⟨k2, hm2, hax2, hcf2⟩, sp2, mx2, f2⟩ sy2 => ⟨⟨e.he.step k2.2.1 k2.2.2 sp2 (keep_cs3 k2 (by decide))
-          mx2 f2, e.L.congr (k2.gpr (by decide)) k2.2.2 (by rw [hm2]), V, W, hm2 ▸ R, hW⟩, hax2,
+          mx2 f2, e.L.congr (k2.gpr (by decide)) k2.2.2 (by rw [hm2]), V, W, hm2 ▸ R, hW, h37⟩, hax2,
           by rw [hcf2, hsD], sy2.trans sy⟩) ?_
   refine e_ite (fun s => some (decide ((s.gpr .rcx).toNat < 2 * Hl.D + 2))) (fun s t h => h.2.2.1)
-    (fun a s S => by rw [S.k]) (e_branch (J' := EW) (fun _ _ _ h _ => h.1) zeroOut_ct)
+    (fun a s S => by rw [S.k]) (e_branch (J' := EW Hl.D) (fun _ _ _ h _ => h.1) zeroOut_ct)
     (e_branch (J' := J2' Hl.D) (fun s t _ h e => ⟨h.1, h.2.1, by have := cf_false h.2.2.1 e; omega_using [this], h.2.2.2⟩) ?_)
   refine RelCT.seq (e_post (J' := J3 Hl.D) (two_taint [.rsp] (e_pins_rsp fun s t _ h => h.1.he.rsp)
-      (chkMsg_taint Hl.D hD65)) fun s t hs h => chkMsg_step (hH := hH) (mH := mH) hs h) ?_
+      chkMsg_taint) fun s t hs h => chkMsg_step (hH := hH) (mH := mH) hs h) ?_
   refine e_ite (fun s => some (decide ((s.gpr .rcx).toNat - (2 * Hl.D + 2) < (stackArg s 3).toNat)))
     (fun s t h => h.2.2.1) (fun a s S => by rw [S.k, S.arg (i := 3) (by decide)])
-    (e_branch (J' := EW) (fun _ _ _ h _ => h.1) zeroOut_ct)
+    (e_branch (J' := EW Hl.D) (fun _ _ _ h _ => h.1) zeroOut_ct)
     (e_branch (J' := EK Hl.D) (fun s t _ h e => ⟨h.1, by have := cf_false h.2.2.1 e; have := h.2.1; omega_arith,
       h.2.2.2⟩) hmain)
 

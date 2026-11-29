@@ -560,8 +560,8 @@ theorem encMain_ok (v : PublicImpl) {f : Fns} (hgi : Table.FnsGood f.init) (hgu 
     (hDm : s.mem.readW (off (stackArg s 11) 48) 64 = BitVec.ofNat 64 Gm.D)
     (L : Lay t (fb s) (stackArg s 6)) {V : Nat → Byte} {W : Nat → BitVec 64}
     (R : Rep t.mem (fb s) (stackArg s 6) V W) (hW : ArgsW s W)
-    (hk : 2 * Hl.D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat) :
-    WP isa (Impl.RsaOaep.X86_64.Precomputed.encMain Hl.stream f v.name v.code) t fun t' => EnvE s t' ∧
+    (h37 : W 37 = BitVec.ofNat 64 Hl.D) (hk : 2 * Hl.D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat) :
+    WP isa (Impl.RsaOaep.X86_64.Precomputed.encMain f v.name v.code) t fun t' => EnvE s t' ∧
       (Consistent s → Spec.Rsa.written t'.mem (s.gpr .rdi) (s.gpr .rcx).toNat ((t'.gpr .rax).setWidth 32)
         (Spec.Rsa.publicOpChecked (Spec.Rsa.bytesAt s.mem (s.gpr .rdx) (s.gpr .rcx).toNat)
           (Spec.Rsa.bytesAt s.mem (s.gpr .r8) (s.gpr .r9).toNat)
@@ -570,7 +570,7 @@ theorem encMain_ok (v : PublicImpl) {f : Fns} (hgi : Table.FnsGood f.init) (hgu 
             (Spec.Rsa.bytesAt s.mem (stackArg s 2) (stackArg s 3).toNat)))) := by
   unfold Impl.RsaOaep.X86_64.Precomputed.encMain seqs seqs seqs seqs seqs seqs
   refine encMask_ok hH hG mH mG hgi hgu hgf hp.toEPre he hsy (fun t he' sy => etab hp he' sy ok hm hDm)
-    (fun t he' sy => etabL hp he' sy okL hmL hDmL) L R hW hk fun t9 V9 W9 he9 L9 R9 W9e hlist => ?_
+    (fun t he' sy => etabL hp he' sy okL hmL hDmL) L R hW h37 hk fun t9 V9 W9 he9 L9 R9 W9e hlist => ?_
   refine WP.seq ?_
   rw [Impl.RsaOaep.X86_64.Precomputed.pubArgs, WP.block_append_iff]
   refine WP.mono (wp_good pubArgs_good (pubArgs_ok L9 R9 W9e))
@@ -589,12 +589,6 @@ theorem encMain_ok (v : PublicImpl) {f : Fns} (hgi : Table.FnsGood f.init) (hgu 
   have := hout hq
   rw [hlist] at this
   exact this
-
-/-- The code after the checks, for a digest length, which is all it uses of
-the streaming functions' shape. -/
-theorem encMain_D {G G' : Impl.Pbkdf2.Md.X86_64.Stream} (h : G.D = G'.D) (f : Fns) (n : String) (c : Prog isa) :
-    Impl.RsaOaep.X86_64.Precomputed.encMain G f n c = Impl.RsaOaep.X86_64.Precomputed.encMain G' f n c := by
-  simp only [Impl.RsaOaep.X86_64.Precomputed.encMain, encEm, copySeed, copyLh, dbArgs, seedArgs, h]
 
 variable {vs : List MdHash} (hc : Coh vs)
 
@@ -631,7 +625,7 @@ theorem code_correct (v : PublicImpl) (s : State) (h : (encC (tables vs)).pre s)
     obtain rfl := Option.some.inj hG'
     exact hpo
   refine wp_alloc (by have := hp.sp1; unfold encStack at this; unfold frameBytes; omega_using [this]) ?_
-  refine encBodyWith_ok w₁.ok w₁.mgf hp.toEPre (fun t he sy => etabL hp he sy okL hmL hDmL)
+  refine encBodyWith_ok w₁.ok hp.toEPre (fun t he sy => etabL hp he sy okL hmL hDmL)
     (fun t' he' hw' hb => ?_) fun t he hsy L R hk => ?_
   · obtain ⟨h1, h2, h3⟩ := encEnd_ok hp.toEPre he' hw'
     refine ⟨h1, h2, fun m u fm => ?_⟩
@@ -639,10 +633,8 @@ theorem code_correct (v : PublicImpl) (s : State) (h : (encC (tables vs)).pre s)
     refine ⟨h3, fun _ => ?_⟩
     show Spec.Rsa.written _ _ _ _ _
     rw [encrypt_none (by rw [hnl, hlen, hml]; omega_using [hb])]; exact h4
-  · dsimp only
-    rw [encMain_D (G := ofLen w₁.H.D) (G' := w₁.H.stream) rfl]
-    refine WP.mono (encMain_ok w₁.ok w.ok w₁.mgf w.mgf v hgi hgu hgf hp he hsy okL hmL hDmL ok hm hDm L R
-        ArgsW_35 hk)
+  · refine WP.mono (encMain_ok w₁.ok w.ok w₁.mgf w.mgf v hgi hgu hgf hp he hsy okL hmL hDmL ok hm hDm L R
+        ArgsW_len (by simp [upd]) hk)
       fun t' ⟨he', hw'⟩ => ?_
     refine ⟨he'.rsp, by rw [he'.wr, EPre.wr hp.toEPre], fun m u fm => ?_⟩
     obtain ⟨-, -, h3⟩ := encEnd_abi hp.toEPre (he'.lost (u := u) fm)
@@ -774,7 +766,7 @@ structure EWPP (s t : State) : Prop where
 
 variable {H G : Spec.Mgf1.Hash} {ts : List FnTable} {T₁ T : FnTable}
 
-theorem ew_pubArgs' {s t : State} (hp : PPre H s) (h : EW s t) :
+theorem ew_pubArgs' {D : Nat} {s t : State} (hp : PPre H s) (h : EW D s t) :
     WP isa (.block Impl.RsaOaep.X86_64.Precomputed.pubArgs) t (EWPP s) := by
   rw [Impl.RsaOaep.X86_64.Precomputed.pubArgs, WP.block_append_iff]
   refine WP.mono (ew_pubArgs h) fun t₁ e => ?_
@@ -849,9 +841,9 @@ def mqtE (w : MdHash) (q : MQ) (a : State) : Table.MQT :=
 
 include hc in
 /-- Where MGF1 starts, with its table, for the anchor's public data. -/
-theorem met_of {w : MdHash} (hw : w ∈ vs) {src srcLen dst dstLen : Nat → Nat} {a s t : State}
+theorem met_of {w : MdHash} (hw : w ∈ vs) {D : Nat} {src srcLen dst dstLen : Nat → Nat} {a s t : State}
     (S : ESib H G (PP H (tables vs) T₁ (tableOf w)) a s) (hsy : t.syms = s.syms)
-    (h : EWM s t (src (s.gpr .rcx).toNat) (srcLen (s.gpr .rcx).toNat) (dst (s.gpr .rcx).toNat)
+    (h : EWM D s t (src (s.gpr .rcx).toNat) (srcLen (s.gpr .rcx).toNat) (dst (s.gpr .rcx).toNat)
       (dstLen (s.gpr .rcx).toNat))
     (hf : MFit (src (s.gpr .rcx).toNat) (srcLen (s.gpr .rcx).toNat) (dst (s.gpr .rcx).toNat)
       (dstLen (s.gpr .rcx).toNat)) :
@@ -878,11 +870,10 @@ constant time if `rest` is. -/
 theorem encMask_ct {w₁ w : MdHash} (hw₁ : w₁ ∈ vs) (hw : w ∈ vs) {rest : Prog isa}
     (hrest : RelCT isa (Two (EAt w₁.mgf.G w₁.mgf.G (PP w₁.mgf.G (tables vs) (tableOf w₁) (tableOf w)) (EK w₁.H.D))) rest fun _ _ => True) :
     RelCT isa (Two (EAt w₁.mgf.G w₁.mgf.G (PP w₁.mgf.G (tables vs) (tableOf w₁) (tableOf w)) (EK w₁.H.D)))
-      (.seq (encEm w₁.H.stream (fnsOf vs)) (.seq (.block (dbArgs w₁.H.stream)) (.seq (mgfT (fnsOf vs) 11)
-        (.seq (.block (seedArgs w₁.H.stream)) (.seq (mgfT (fnsOf vs) 11) rest))))) fun _ _ => True := by
+      (.seq (encEm (fnsOf vs)) (.seq (.block dbArgs) (.seq (mgfT (fnsOf vs) 11)
+        (.seq (.block seedArgs) (.seq (mgfT (fnsOf vs) 11) rest))))) fun _ _ => True := by
   have hz := sizes w₁.ok.stream
   have hsD : w₁.H.stream.D = w₁.H.D := rfl
-  have hD65 : w₁.H.D < 65 := by omega
   have hD0 := w₁.ok.hD0
   obtain ⟨hgi, hgu, hgf⟩ := fnsGood_of vs
   refine RelCT.seq (encEm_ct (hH := w₁.ok) (hG := w₁.ok) (mH := w₁.mgf) (mG := w₁.mgf) hgi hgu hgf
@@ -896,11 +887,11 @@ theorem encMask_ct {w₁ w : MdHash} (hw₁ : w₁ ∈ vs) (hw : w ∈ vs) {rest
       have hsy' := S.2.2.2.2.2.2.2.1
       exact ⟨(hsy' _ hn.1).symm, (hsy' _ hn.2.1).symm, (hsy' _ hn.2.2).symm⟩)) ?_
   -- `DB` masked.
-  refine RelCT.seq (e_post (J' := fun s t => EWM s t (oEm + 1) w₁.H.D (oEm + 1 + w₁.H.D)
+  refine RelCT.seq (e_post (J' := fun s t => EWM w₁.H.D s t (oEm + 1) w₁.H.D (oEm + 1 + w₁.H.D)
       ((s.gpr .rcx).toNat - (w₁.H.D + 1)) ∧ 2 * w₁.H.D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat ∧
       t.syms = s.syms)
-    (e_taintF (fun _ _ _ h => h.1) [] [] (by decide) nopin ⟨_, dbArgs_taint w₁.H.D hD65⟩)
-    fun s t hs h => WP.mono_syms (ew_dbArgs (Hm := w₁.H.stream) (by omega_using [hz]) (by have := h.2.1; omega_using [hsD, this]) h.1)
+    (e_taintF (fun _ _ _ h => h.1) [] [] (by decide) nopin dbArgs_taint)
+    fun s t hs h => WP.mono_syms (ew_dbArgs (Hm := w₁.H.stream) (by have := h.2.1; omega_using [hsD, this]) h.1)
       fun _ e sy => ⟨e, h.2.1, sy.trans h.2.2⟩) ?_
   refine RelCT.seq (e_postS (J' := EK w₁.H.D) (two_map (fun a => mqtE w ⟨fb a, stackArg a 6, [outR a, scrR a],
       oEm + 1, w₁.H.D, oEm + 1 + w₁.H.D, (a.gpr .rcx).toNat - (w₁.H.D + 1)⟩ a)
@@ -914,10 +905,10 @@ theorem encMask_ct {w₁ w : MdHash} (hw₁ : w₁ ∈ vs) (hw : w ∈ vs) {rest
       exact WP.mono_syms (ew_mgfT w.ok w.mgf hgi hgu hgf (fit_db S.1 h.2.1) h.1
         (etab hp h.1.he h.2.2 (tabOK_of hc hd hw) hm hDm)) fun _ e sy => ⟨e, h.2.1, sy.trans h.2.2⟩) ?_
   -- The seed masked.
-  refine RelCT.seq (e_post (J' := fun s t => EWM s t (oEm + 1 + w₁.H.D) ((s.gpr .rcx).toNat - (w₁.H.D + 1)) (oEm + 1)
+  refine RelCT.seq (e_post (J' := fun s t => EWM w₁.H.D s t (oEm + 1 + w₁.H.D) ((s.gpr .rcx).toNat - (w₁.H.D + 1)) (oEm + 1)
       w₁.H.D ∧ 2 * w₁.H.D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat ∧ t.syms = s.syms)
-    (e_taintF (fun _ _ _ h => h.1) [] [] (by decide) nopin ⟨_, seedArgs_taint w₁.H.D hD65⟩)
-    fun s t hs h => WP.mono_syms (ew_seedArgs (Hm := w₁.H.stream) (by omega_using [hz]) (by have := h.2.1; omega_using [hsD, this]) h.1)
+    (e_taintF (fun _ _ _ h => h.1) [] [] (by decide) nopin seedArgs_taint)
+    fun s t hs h => WP.mono_syms (ew_seedArgs (Hm := w₁.H.stream) (by have := h.2.1; omega_using [hsD, this]) h.1)
       fun _ e sy => ⟨e, h.2.1, sy.trans h.2.2⟩) ?_
   refine RelCT.seq (e_postS (J' := EK w₁.H.D) (two_map (fun a => mqtE w ⟨fb a, stackArg a 6, [outR a, scrR a],
       oEm + 1 + w₁.H.D, (a.gpr .rcx).toNat - (w₁.H.D + 1), oEm + 1, w₁.H.D⟩ a)
@@ -935,7 +926,7 @@ theorem encMask_ct {w₁ w : MdHash} (hw₁ : w₁ ∈ vs) (hw : w ∈ vs) {rest
 include hc in
 theorem encMain_ct (v : PublicImpl) {w₁ w : MdHash} (hw₁ : w₁ ∈ vs) (hw : w ∈ vs) :
     RelCT isa (Two (EAt w₁.mgf.G w₁.mgf.G (PP w₁.mgf.G (tables vs) (tableOf w₁) (tableOf w)) (EK w₁.H.D)))
-      (Impl.RsaOaep.X86_64.Precomputed.encMain w₁.H.stream (fnsOf vs) v.name v.code) fun _ _ => True := by
+      (Impl.RsaOaep.X86_64.Precomputed.encMain (fnsOf vs) v.name v.code) fun _ _ => True := by
   unfold Impl.RsaOaep.X86_64.Precomputed.encMain seqs seqs seqs seqs seqs seqs
   refine encMask_ct hc hw₁ hw ?_
   refine RelCT.seq (two_post (Ψ := EAt w₁.mgf.G w₁.mgf.G (PP w₁.mgf.G (tables vs) (tableOf w₁) (tableOf w)) EWPP)
@@ -951,19 +942,14 @@ theorem code_constantTime (v : PublicImpl) :
   obtain ⟨⟨T₁, hT₁, hheld₁⟩, ⟨T, hT, hheld⟩, -⟩ := tabs_of h₁
   obtain ⟨w₁, hw₁, rfl⟩ := List.mem_map.mp hT₁
   obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
-  have hm : RelCT isa (Two (EAt w₁.mgf.G w₁.mgf.G (PP w₁.mgf.G (tables vs) (tableOf w₁) (tableOf w)) (EK w₁.H.D)))
-      ((fun d => Impl.RsaOaep.X86_64.Precomputed.encMain (ofLen d) (fnsOf vs) v.name v.code) w₁.H.D)
-      fun _ _ => True := by
-    dsimp only
-    rw [encMain_D (G := ofLen w₁.H.D) (G' := w₁.H.stream) rfl]
-    exact encMain_ct hc v hw₁ hw
+  have hm := encMain_ct hc v hw₁ hw
   have key := relCT_alloc (P := fun x y => (contract (tables vs)).pre x ∧ (contract (tables vs)).pre y ∧
       (contract (tables vs)).pub x y ∧
       Abi.tableHeld 64 x.mem (stackArg x 10) (FnTable.words isa x (tableOf w₁)) ∧
       Abi.tableHeld 64 x.mem (stackArg x 11) (FnTable.words isa x (tableOf w)))
     ((encBodyWith_ct (P := PP w₁.mgf.G (tables vs) (tableOf w₁) (tableOf w)) (hH := w₁.ok) (hG := w₁.ok)
       (mH := w₁.mgf) (mG := w₁.mgf) (f := fnsOf vs)
-      (main := fun d => Impl.RsaOaep.X86_64.Precomputed.encMain (ofLen d) (fnsOf vs) v.name v.code)
+      (main := Impl.RsaOaep.X86_64.Precomputed.encMain (fnsOf vs) v.name v.code)
       (fun a s t S he sy => by
         obtain ⟨hp, -, -, -, -, -, -, hd, -, hheld₁⟩ := S.2.2
         obtain ⟨hmL, -, hDmL⟩ := held_tableOf hheld₁

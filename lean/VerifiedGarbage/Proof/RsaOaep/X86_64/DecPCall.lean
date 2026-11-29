@@ -252,9 +252,9 @@ theorem privDP_pre {s t : State} (hp : DPre s) (hq : PreP s) (h : DCall s (privW
   have hk2 := hp.lv.2
   have ⟨hK1, hK2⟩ := kbD_toNat hp
   have hfb : fb s = off (kbD s) (8 + privStack) := fb_eqD s
-  have e5' : decStack = 3560 := rfl
+  have e5' : decStack = 3576 := rfl
   have e6 : privStack = 3256 := rfl
-  have e7 : frameBytes = 296 := rfl
+  have e7 : frameBytes = 312 := rfl
   have sA2 : Region.Sub ⟨off (fb s) 112, 16⟩ (stkD s) :=
     fun a h => frame_subD s a (Offset.sub_base (fb s) (d := 112) (n := 16) (k := frameBytes) (by decide) a h)
   have sK : Region.Sub ⟨fb s - 8 - BitVec.ofNat 64 privStack, privStack⟩ (stkD s) := by
