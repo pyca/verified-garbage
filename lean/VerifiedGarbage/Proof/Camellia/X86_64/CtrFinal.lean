@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Camellia.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Camellia.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Impl.Camellia.X86_64.CtrFinal
 public import VerifiedGarbage.Proof.Camellia.CtrFinal
 public import VerifiedGarbage.Proof.Camellia.CtrScratch
@@ -146,11 +149,12 @@ theorem ctrFinal_implies : ctrFinalX86_64.Implies ctrFinalScratchContract := by
 
 /-- `vg_camellia_ctr` meets its contract on the subkeys. -/
 theorem ctrFramed_sk : Verified X86_64.target ctrFramed (Proof.Camellia.ctrContractSk X86_64.abi 3288) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Camellia.ctrSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Camellia.ctrSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.ctrPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.ctrPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) (by rw [← Proof.Camellia.ctrScratchContract_eq]; exact ctr_verified)
-    (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
+    (bytes := 3280) (old := Impl.Camellia.X86_64.ctr) (d := 0)
+    (by lit_decide) (by lit_decide) Shared.ctr_inlineAll (by rw [← Proof.Camellia.ctrScratchContract_eq]; exact ctr_verified)
+    (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (by decide) (Proof.Camellia.ctrPostOut_local _) ctrFrameSat_pre
 
 theorem ctrFramed_spSafe : SpSafe ctrFramed := SpSafe.of_all (Code.all_of_spTest (by lit_decide))
