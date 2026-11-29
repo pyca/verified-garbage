@@ -68,13 +68,13 @@ structure Mid (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64) (s 
 
 /-- A product modulo `n` on numbered slots: a call of P-521's `n`'s function
 or inline (`opProg`). -/
-abbrev mulN (c : Cfg) (o a b : Nat) : Prog isa := (opProg c.MN' (.mul (c.sl o) (c.sl a) (c.sl b))).inline
+abbrev mulN (c : Cfg) (o a b : Nat) : Prog isa := (opProgN c.MN' (.mul (c.sl o) (c.sl a) (c.sl b))).inline
 
 theorem scalars_eq (c : Cfg) : (Impl.Ecdsa.Verify.X86_64.Cfg.scalars c).inline =
     .seq (.block (c.checkRange (c.sl K) ++ c.checkRange (c.sl PT))) (mulN c SM' PT R2N) := rfl
 
 /-- A shared product, after the scalar inversion has consumed its exponent table. -/
-abbrev mulNS (c : Cfg) (o a b : Nat) : Prog isa := (opProg c.MN' (.mul (c.sl o) (c.sl a) (c.sl b))).inline
+abbrev mulNS (c : Cfg) (o a b : Nat) : Prog isa := (opProgN c.MN' (.mul (c.sl o) (c.sl a) (c.sl b))).inline
 
 theorem uv_eq (c : Cfg) : (Impl.Ecdsa.Verify.X86_64.Cfg.uv c).inline =
     .seq (mulNS c EM' D R2N) (.seq (mulNS c RM' K R2N) (.seq (mulNS c UM EM' ACC)
@@ -94,7 +94,7 @@ theorem mulN_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base si
       sv c base s' o * 2 ^ (64 * c.n) % c.C.n = sv c base s a * sv c base s b % c.C.n := by
   have h7 := hc.n10
   have hn := hs.nowrap
-  exact WP.mono (opMulN_ok hs hMN rfl rfl (sl_le c h7 ho) (sl_le c h7 ha) (sl_le c h7 hb) hB (slMul_ok (MN'_n c) (MN'_tmp c) (MN'_mo c) h7 hs hMN ho ha hb hS hB))
+  exact WP.mono (opMulNF_ok hs hMN rfl rfl (sl_le c h7 ho) (sl_le c h7 ha) (sl_le c h7 hb) hB (slMul_ok (MN'_n c) (MN'_tmp c) (MN'_mo c) h7 hs hMN ho ha hb hS hB))
     fun s' ⟨k, lt, e⟩ =>
     ⟨k.scr hs, hMN.keep (j := MN) (by decide) rfl rfl rfl rfl h7 hn k (Ne.symm hoN) (by decide),
       k.gpr, k.rd, k.wr, unch_slots (MN'_n c) rfl k.unch (l := [o, TMP]) (by simp) (by simp),

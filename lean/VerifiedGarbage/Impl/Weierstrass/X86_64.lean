@@ -61,6 +61,30 @@ def opCall? (M : Mod) : FOp → Option (Prog isa)
 /-- A field operation: a call (`opCall?`), else its code as a block. -/
 def opProg (M : Mod) (op : FOp) : Prog isa := (opCall? M op).getD (.block (opCode M op))
 
+/-- The function of the products of `M`, if it is one of the orders whose
+products are calls of a function of four words (`mulPtr`), and the modulus as
+that function has it. -/
+def ptrFnOf (M : Mod) : Option (String × Mod) :=
+  (ptrOf M).bind fun P =>
+    if P.minv = minvP192 then some ("vg_p192_mul_n", P)
+    else if P.minv = minvP224 then some ("vg_p224_mul_n", P)
+    else if P.minv = minvP256 then some ("vg_p256_mul_n", P)
+    else if P.minv = minvSecp256k1 then some ("vg_secp256k1_mul_n", P)
+    else none
+
+/-- `mulPtr`, its product a call of the function `f`. -/
+def ptrCall (f : String) (M : Mod) (o a b : Nat) : Prog isa :=
+  .seq (.block (ptrArgs M.n o a b)) <| .seq (.call f (.block (ptrBody M))) <|
+  .block (if M.n = 8 then [] else stores ((List.range M.n).map (win M.n M.n)) o)
+
+/-- An operation modulo a curve's order: a product by a call of `ptrFnOf`'s
+function, if any, else as `opProg`. -/
+def opProgN (M : Mod) : FOp → Prog isa
+  | .mul o a b => match ptrFnOf M with
+    | some (f, P) => ptrCall f P o a b
+    | none => opProg M (.mul o a b)
+  | op => opProg M op
+
 /-- Programs one after the other. -/
 def progs : List (Prog isa) → Prog isa
   | [] => .block []

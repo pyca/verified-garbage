@@ -1252,11 +1252,22 @@ def ptrBody (M : Mod) : List Instr := if M.n = 8 then ptrBody8 M else if M.n = 4
 def mulPtr (M : Mod) (o a b : Nat) : List Instr :=
   ptrArgs M.n o a b ++ ptrBody M ++ if M.n = 8 then [] else stores ((List.range M.n).map (win M.n M.n)) o
 
+/-- `-n⁻¹ mod 2⁶⁴` for the orders `n` of P-192, P-224, P-256 and secp256k1. -/
+def minvP192 : BitVec 64 := BitVec.ofNat 64 9810654212896050991
+def minvP224 : BitVec 64 := BitVec.ofNat 64 15484011519437423339
+def minvP256 : BitVec 64 := BitVec.ofNat 64 14758798090332847183
+def minvSecp256k1 : BitVec 64 := BitVec.ofNat 64 5408259542528602431
+
 /-- The moduli whose products are by `mulPtr`, at the addresses that code has
-them: the Brainpool curves' field primes, then their orders. -/
+them: the Brainpool curves' field primes and orders, and the other four-word
+curves' orders. -/
 def ptrMods : List Mod :=
   [{ n := 4, mo := 64, tmp := 128, minv := BitVec.ofNat 64 14314504021056784825 },
     { n := 4, mo := 96, tmp := 128, minv := BitVec.ofNat 64 18158441944956800745 },
+    { n := 4, mo := 96, tmp := 128, minv := minvP192 },
+    { n := 4, mo := 96, tmp := 128, minv := minvP224 },
+    { n := 4, mo := 96, tmp := 128, minv := minvP256 },
+    { n := 4, mo := 96, tmp := 128, minv := minvSecp256k1 },
     { n := 5, mo := 64, tmp := 144, minv := BitVec.ofNat 64 4404128606415658601 },
     { n := 5, mo := 104, tmp := 144, minv := BitVec.ofNat 64 7873107118627373583 },
     { n := 6, mo := 64, tmp := 4048, minv := BitVec.ofNat 64 11128018014536910885 },

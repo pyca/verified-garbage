@@ -35,7 +35,7 @@ def Cfg.middleP521 (c : Cfg) : Prog isa :=
     c.mulPF (c.sl X) (c.sl XM) (c.sl ONE),
     .call "vg_ecdsa_p521_sign_r" (progs [
       .block (Mont.X86_64.add c.MN' (c.sl RR) (c.sl X) (c.sl ZERO)),
-      opProg c.MN' (.mul (c.sl KM) (c.sl K) (c.sl R2N)),
+      opProgN c.MN' (.mul (c.sl KM) (c.sl K) (c.sl R2N)),
       .block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR))])]
 
 /-- `Cfg.sign` for P-521, but its steps modulo `n` (`middleP521`)

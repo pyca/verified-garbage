@@ -85,16 +85,16 @@ def loadS : List Instr := loadBytes c.C.len c.n (c.sl PT) .r10
 /-- The checks of `r` and `s`, and `s R mod n`. -/
 def scalars : Prog isa :=
   progs [.block (c.checkRange (c.sl K) ++ c.checkRange (c.sl PT)),
-    opProg c.MN' (.mul (c.sl SM') (c.sl PT) (c.sl R2N))]
+    opProgN c.MN' (.mul (c.sl SM') (c.sl PT) (c.sl R2N))]
 
 /-- `u` and `v`, from `w R mod n` in `ACC`. -/
 def uv : Prog isa :=
-  progs [opProg c.MN' (.mul (c.sl EM') (c.sl D) (c.sl R2N)),
-    opProg c.MN' (.mul (c.sl RM') (c.sl K) (c.sl R2N)),
-    opProg c.MN' (.mul (c.sl UM) (c.sl EM') (c.sl ACC)),
-    opProg c.MN' (.mul (c.sl VM) (c.sl RM') (c.sl ACC)),
-    opProg c.MN' (.mul (c.sl U) (c.sl UM) (c.sl ONE)),
-    opProg c.MN' (.mul (c.sl V) (c.sl VM) (c.sl ONE))]
+  progs [opProgN c.MN' (.mul (c.sl EM') (c.sl D) (c.sl R2N)),
+    opProgN c.MN' (.mul (c.sl RM') (c.sl K) (c.sl R2N)),
+    opProgN c.MN' (.mul (c.sl UM) (c.sl EM') (c.sl ACC)),
+    opProgN c.MN' (.mul (c.sl VM) (c.sl RM') (c.sl ACC)),
+    opProgN c.MN' (.mul (c.sl U) (c.sl UM) (c.sl ONE)),
+    opProgN c.MN' (.mul (c.sl V) (c.sl VM) (c.sl ONE))]
 
 /-- `U = R`, then `R = O = (0 : 1 : 0)`. -/
 def save : List Instr :=
@@ -117,7 +117,7 @@ and `x R - r R mod n`, the checks of `Z` and of `x ≡ r`, and the result. -/
 def final : Prog isa :=
   progs [c.mulPS (c.sl XM) (c.sl RX) (c.sl ACC),
     c.mulPS (c.sl X) (c.sl XM) (c.sl ONE),
-    opProg c.MN' (.mul (c.sl XN) (c.sl X) (c.sl R2N)),
+    opProgN c.MN' (.mul (c.sl XN) (c.sl X) (c.sl R2N)),
     .block (Mont.X86_64.sub c.MN' (c.sl W) (c.sl XN) (c.sl RM')),
     .block (c.checkNonzero (c.sl RZ) ++ Impl.Ecdh.X86_64.Cfg.checkZero c (c.sl W) ++ finish c)]
 

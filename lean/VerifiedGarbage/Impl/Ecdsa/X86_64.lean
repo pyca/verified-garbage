@@ -208,7 +208,7 @@ structure Cfg where
   which the curve's ECDH functions with the same layout share. -/
   ecdhTable : Bool := false
   /-- Whether the parts of joint verification (`Verify.X86_64.Cfg.jointVerifyWith`) that
-  call nothing and are the same for every way of computing the points are calls of
+  are the same for every way of computing the points are calls of
   functions, `vg_ecdsa_<curve>_verify_<part>` (with `fnSuffix`, `Verify.X86_64.Cfg.shareV`),
   which the curve's verification functions with the same configuration share. -/
   verifyShared : Bool := false
@@ -258,8 +258,10 @@ both configurations call one function (`pSuffix`). -/
 def MPI : Mod := { c.MP' with adx := c.adx && c.n != 9 }
 /-- `MP'`, but written out in the loops that run the most products (`hot`). -/
 def MH : Mod := { c.MP' with inl := c.hot }
+/-- The order: for four words, whose products are calls of a function
+(`opProgN`), without BMI2 and ADX, so that both configurations call it. -/
 def MN' : Mod :=
-  { n := c.n, mo := c.sl MN, tmp := c.sl TMP, minv := BitVec.ofNat 64 (minv c.C.n), adx := c.adx,
+  { n := c.n, mo := c.sl MN, tmp := c.sl TMP, minv := BitVec.ofNat 64 (minv c.C.n), adx := c.adx && c.n != 4,
     fnN := fnNOk c.n c.C.n }
 
 
@@ -567,13 +569,13 @@ def middle : Prog isa :=
   if c.affineOn then
     progs [c.affineX,
       .block (Mont.X86_64.add c.MN' (c.sl RR) (c.sl X) (c.sl ZERO)),
-      opProg c.MN' (.mul (c.sl KM) (c.sl K) (c.sl R2N)),
+      opProgN c.MN' (.mul (c.sl KM) (c.sl K) (c.sl R2N)),
       .block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR))]
   else
   progs [c.mulPF (c.sl XM) (c.sl RX) (c.sl ACC),
     c.mulPF (c.sl X) (c.sl XM) (c.sl ONE),
     .block (Mont.X86_64.add c.MN' (c.sl RR) (c.sl X) (c.sl ZERO)),
-    opProg c.MN' (.mul (c.sl KM) (c.sl K) (c.sl R2N)),
+    opProgN c.MN' (.mul (c.sl KM) (c.sl K) (c.sl R2N)),
     .block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR))]
 
 /-- `r ‖ s` (or zeros) to `out`, the flag's low bit to `rax`, and the
@@ -586,13 +588,13 @@ def finish : List Instr :=
 
 /-- `s = k⁻¹ (e + r d) mod n`, with `k⁻¹ R` in `ACC`, and its check. -/
 def scalar : Prog isa :=
-  progs [opProg c.MN' (.mul (c.sl RM) (c.sl RR) (c.sl R2N)),
-    opProg c.MN' (.mul (c.sl DM) (c.sl D) (c.sl R2N)),
-    opProg c.MN' (.mul (c.sl EM) (c.sl E) (c.sl R2N)),
-    opProg c.MN' (.mul (c.sl TT) (c.sl RM) (c.sl DM)),
+  progs [opProgN c.MN' (.mul (c.sl RM) (c.sl RR) (c.sl R2N)),
+    opProgN c.MN' (.mul (c.sl DM) (c.sl D) (c.sl R2N)),
+    opProgN c.MN' (.mul (c.sl EM) (c.sl E) (c.sl R2N)),
+    opProgN c.MN' (.mul (c.sl TT) (c.sl RM) (c.sl DM)),
     .block (Mont.X86_64.add c.MN' (c.sl TT) (c.sl TT) (c.sl EM)),
-    opProg c.MN' (.mul (c.sl SM) (c.sl ACC) (c.sl TT)),
-    opProg c.MN' (.mul (c.sl SS) (c.sl SM) (c.sl ONE)),
+    opProgN c.MN' (.mul (c.sl SM) (c.sl ACC) (c.sl TT)),
+    opProgN c.MN' (.mul (c.sl SS) (c.sl SM) (c.sl ONE)),
     .block (c.checkNonzero (c.sl SS) ++ c.finish)]
 
 /-- `vg_<curve>_mul_base`'s body: the table of `k`'s bits, then `[k]G` into
