@@ -1222,14 +1222,6 @@ def CallWipeOk (A : Abi isa) : Prop :=
 theorem zeroize_depth : 16 * Impl.Zeroize.AArch64.zeroizeWide.aarch64Depth ≤ 0 := by
   rw [Proof.Sha3.AArch64.fdepth_of_noFrames (by decide)]
 
-/-- `Verified.callWipeC'`, under `abi.withConsts`. -/
-theorem callWipeOk_consts {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))} :
-    CallWipeOk (abi.withConsts (c₀ :: cs)) :=
-  fun h hk hl hps hi hn hn16 hd hpre hpost hpostOut hwiped hsat hleak =>
-    Verified.callWipeC' h Proof.Zeroize.AArch64.wideVerified hk hl hps hi hn hn16 hd Proof.Zeroize.AArch64.wide_noDit
-      zeroize_depth
-      (Nat.zero_le _) hpre hpost hpostOut hwiped hsat hleak
-
 /-- Under the calling convention `A`, `callWipe` of `entryD8 p` of code
 verified against `Contract.d8 p` of a contract, with `vg_zeroize`, is
 verified against the contract under `A.withFns [p]` whose postcondition

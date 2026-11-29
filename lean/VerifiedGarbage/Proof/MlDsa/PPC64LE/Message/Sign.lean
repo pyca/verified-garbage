@@ -607,10 +607,6 @@ theorem MFacts.kls {p : Params} (hF : MFacts p) (pr : Bool) : 128 ≤ kLS p pr �
   have := hF.sk; have := hF.skl; have := hF.psk
   cases pr <;> simp only [kLS, Bool.false_eq_true, ↓reduceIte] <;> simp only [preparedSecretKeyBytes] at * <;> omega_arith
 
-theorem MFacts.klv {p : Params} (hF : MFacts p) (pr : Bool) : p.pkLen ≤ kLV p pr ∧ kLV p pr < 2 ^ 15 := by
-  have := hF.pk; have := hF.ppk
-  cases pr <;> simp only [kLV, Bool.false_eq_true, ↓reduceIte] <;> simp only [preparedPublicKeyBytes] at * <;> omega_arith
-
 /-- A prepared private key, kept by a change of memory apart from it. -/
 theorem preparedSecretKey_frame {p : Params} {m m' : Mem} {key : Addr} {rs : List Region} (hf : Frame rs m m')
     (hd : ∀ r ∈ rs, (⟨key, preparedSecretKeyBytes p⟩ : Region).Disjoint r)

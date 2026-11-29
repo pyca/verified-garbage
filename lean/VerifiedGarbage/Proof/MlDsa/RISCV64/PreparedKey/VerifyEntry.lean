@@ -287,13 +287,6 @@ theorem cov_of {rs rs' : List Region}
     (h : ∀ r ∈ rs, ∃ r' ∈ rs', ∃ off, r.base = r'.base + BitVec.ofNat 64 off ∧ off + r.len ≤ r'.len) :
     Covers rs rs' := Covers.of_sub h
 
-theorem sub_off {X Y : Region} (h : X.len = 0 ∨ Region.Sub X Y) (hX : X = ⟨Y.base, 0⟩ ∨
-    ∃ off, X.base = Y.base + BitVec.ofNat 64 off ∧ off + X.len ≤ Y.len) :
-    ∃ off, X.base = Y.base + BitVec.ofNat 64 off ∧ off + X.len ≤ Y.len := by
-  rcases hX with e | e
-  · subst e; exact ⟨0, by simp, by simp⟩
-  · exact e
-
 /-- The cache at an offset of the entry's key. -/
 theorem cache_off {p : Params} (hF : EFacts p) (q : Bool) (s : State) :
     ∃ off, cpVal s p.skLen q = s.gpr .a0 + BitVec.ofNat 64 off ∧
