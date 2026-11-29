@@ -181,14 +181,8 @@ jmp 247f
 246:
 .base64 "SYnAScHoA02Jyk0pwkIPtlQW/0iJwUiD4QdI0+pIg+IB"
 247:
-.base64 "SMHiBEkJ1THASImHsAAAAA=="
-248:
-.base64 "SIuHsAAAAEiJwkwx6kiD+gFIGdJIg8ACTItnMEiJw0kPr9xIweMDSAOfiAAAAEiDwxhIid5Ii19oRTH2"
-249:
-.base64 "SosE9kgh0EoLBPNKiQTzSYPGAU055g=="
-jne 249b
-.base64 "SIuHsAAAAEiDwAFIiYewAAAASIP4IA=="
-jne 248b
+.base64 "SMHiBEkJ1Q=="
+call {vg_ffdh_comb_select}
 .base64 "ugYAAAC5BgAAAEG4BQAAAA=="
 call {vg_rsa_mont_mul_adx}
 .base64 "SIuHqAAAAEiD6AFIiYeoAAAA"
@@ -196,38 +190,38 @@ jne 236b
 .base64 "ugYAAAC5BgAAAEG4BwAAAA=="
 call {vg_rsa_mont_mul_adx}
 .base64 "SIuHgAAAAEiLkJgAAABIiZCwAAAASIuQ2AAAAEiJkJgAAABMi2cwSItfeEyLV3Ax7UUx9g=="
+248:
+.base64 "SAHtSosE80sbBPJIGe1Jg8YBTTnm"
+jne 248b
+.base64 "SInoSIPgAUiJh/AAAABMi2cwSIt3cEiLX1hFMfY="
+249:
+.base64 "SosE9kqJBPNJg8YBTTnm"
+jne 249b
+.base64 "SItfWEiLA0iDyAFIiQNMi2cwSItfWEyLV0Ax7UUx9g=="
 250:
 .base64 "SAHtSosE80sbBPJIGe1Jg8YBTTnm"
 jne 250b
-.base64 "SInoSIPgAUiJh/AAAABMi2cwSIt3cEiLX1hFMfY="
-251:
-.base64 "SosE9kqJBPNJg8YBTTnm"
-jne 251b
-.base64 "SItfWEiLA0iDyAFIiQNMi2cwSItfWEyLV0Ax7UUx9g=="
-252:
-.base64 "SAHtSosE80sbBPJIGe1Jg8YBTTnm"
-jne 252b
 .base64 "SInoSIPgAUgjh/AAAABIiYfwAAAARTH/SSnHSItfcEiLh4AAAABIi7CwAAAASIuIkAAAADHSSYn2SQHO"
-253:
+251:
 .base64 "SInVSIPlBw=="
-je 254f
-jmp 255f
-254:
+je 252f
+jmp 253f
+252:
 .base64 "SInVSMHtA0iLBOtMIfg="
-255:
+253:
 .base64 "SYPuAUGIBkjB6AhIg8IBSDnK"
-jne 253b
+jne 251b
 .base64 "SIuH8AAAAEiLv4AAAABIiYfwAAAARTH/SSnHTIufoAAAAEiLl5AAAABIK5eoAAAASSnTSIuPkAAAAA=="
-256:
+254:
 .base64 "QQ+2A0wh+EGIA0mDwwFIg+kB"
-jne 256b
+jne 254b
 .base64 "SIuH8AAAAEjR4LoDAAAASCnCSInQ"
 jmp 226f
 225:
 .base64 "SIu/gAAAAEiJh/AAAABFMf9JKcdMi5+gAAAASIuXkAAAAEgrl6gAAABJKdNIi4+QAAAA"
-257:
+255:
 .base64 "QQ+2A0wh+EGIA0mDwwFIg+kB"
-jne 257b
+jne 255b
 .base64 "uAIAAAA="
 226:
 jmp 21f
@@ -240,5 +234,6 @@ jmp 21f
         vg_rsa_mont_mul_adx = sym crate::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
         vg_bignum_recip = sym crate::dsa::vg_bignum_recip::vg_bignum_recip,
         vg_bignum_r2_steps = sym crate::dsa::vg_bignum_r2_steps::vg_bignum_r2_steps,
+        vg_ffdh_comb_select = sym crate::ffdh::vg_ffdh_comb_select::vg_ffdh_comb_select,
     )
 }

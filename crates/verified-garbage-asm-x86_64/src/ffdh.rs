@@ -8086,6 +8086,10 @@ je 20b
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_ffdh_comb_select.rs"]
+pub(crate) mod vg_ffdh_comb_select;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ffdh_early_check.rs"]
 pub(crate) mod vg_ffdh_early_check;
 

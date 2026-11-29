@@ -48,7 +48,7 @@ def generationPrecompute (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa)
 Montgomery multiplication `mul`, calling its attempt as `name`. -/
 def cachedKeySearch (v : VecLevel) (name : String) (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
   scrubAll v 32 72
-    (Cached.Search.code (.call name (Cached.Generate.code mul (r2 mul .call))))
+    (Cached.Search.code (.call name (Cached.Generate.code mul (r2 mul .call) .call)))
 
 /-- `Spec.Ffdh.sievedParameterSearchApi`'s function as emitted, over the
 Montgomery multiplication `mul` and the Miller–Rabin round `round` named

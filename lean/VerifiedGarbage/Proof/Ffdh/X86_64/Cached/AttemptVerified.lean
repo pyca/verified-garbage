@@ -1872,7 +1872,7 @@ open VG.Proof.Bignum.X86_64 (inlineOk_seqs inline_seqs inline_of_noCalls map_inl
 
 def attemptWith (mul : Nat → Nat → Nat → Prog isa)
     (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
-  VG.Impl.Ffdh.X86_64.Cached.Generate.code mul (.seq (.block r2Head) (R2Words.choice mul sh))
+  VG.Impl.Ffdh.X86_64.Cached.Generate.code mul (.seq (.block r2Head) (R2Words.choice mul sh)) sh
 
 private theorem all_seqs (p : Instr → Bool) (l : List (Prog isa)) :
     (seqs l).allInstrs p = l.all (fun c => c.allInstrs p) := by
