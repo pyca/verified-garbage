@@ -34,8 +34,6 @@ open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Dsa.X86_64.Generation
 open VG.Impl.Mgf1.X86_64 (sp)
 open VG.Impl.Pbkdf2.Md.X86_64 (Stream)
 
-variable {checkName : String}
-
 /-- The attempts' frame. -/
 def frameBytes : Nat := 296
 
@@ -69,12 +67,12 @@ def windowShort (pLen : Nat) : Prog isa :=
 
 /-- One seed, at `W 1`, with its witnesses and its generator's candidates
 read from `rand` from `W 16` on. -/
-def refillAttempt (G1 G256 : Stream) (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
+def refillAttempt (G1 G256 : Stream) (check power : Prog isa)
     (prime : Prog isa) (pLen qLen : Nat) : Prog isa :=
   .seq (.seq (.block (seedArguments qLen)) (subgroup G1 G256 prime qLen))
     (onSuccess (.seq (primeSearch G1 G256 prime pLen qLen)
-      (onSuccess (seqs [window pLen, generatorSearch sq mul pLen, .block windowConsumed, windowShort pLen,
-        onSuccess (finishDomain (checkName := checkName) sq mul pLen qLen)]))))
+      (onSuccess (seqs [window pLen, generatorSearch power pLen, .block windowConsumed, windowShort pLen,
+        onSuccess (finishDomain check pLen qLen)]))))
 
 /-- The next seed: its start, `W 16`, saved; the seed's octets at
 `W 1 = rand + start`; and its witnesses after them. -/
@@ -142,9 +140,9 @@ def returnStatus : Prog isa :=
 def finish (pLen : Nat) : Prog isa := seqs [results pLen, finishOutput, returnStatus]
 
 /-- The controller: seeds until one is not rejected. -/
-def controller (G1 G256 : Stream) (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
+def controller (G1 G256 : Stream) (check power : Prog isa)
     (prime : Prog isa) (pLen qLen : Nat) : Prog isa :=
-  .loop (iteration (refillAttempt (checkName := checkName) G1 G256 sq mul prime pLen qLen) qLen) .e
+  .loop (iteration (refillAttempt G1 G256 check power prime pLen qLen) qLen) .e
 
 /-- `vg_dsa_parameter_search(out, out_len, used, rand, rand_len, scratch,
 scratch_len, state)` for one width, all frames allocated: the attempts'
@@ -164,20 +162,20 @@ def entryHeader (pLen qLen : Nat) : List Instr :=
    .mov .rax (.mem (sp (frameBytes + 32 + 48 + 16))), .store (ctl 1) .rax,
    .mov .rax (.mem (at0 .rax)), .store (ctl 2) .rax]
 
-def body (G1 G256 : Stream) (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
+def body (G1 G256 : Stream) (check power : Prog isa)
     (prime : Prog isa) (pLen qLen : Nat) : Prog isa := seqs [
   .block (entryHeader pLen qLen ++ entryDerived),
-  controller (checkName := checkName) G1 G256 sq mul prime pLen qLen,
+  controller G1 G256 check power prime pLen qLen,
   finish pLen]
 
 /-- The function for one width: the callee-saved registers, the
 controller's frame and the attempts'. -/
-def code (G1 G256 : Stream) (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
+def code (G1 G256 : Stream) (check power : Prog isa)
     (prime : Prog isa) (pLen qLen : Nat) : Prog isa :=
   .frame (.alloc 48)
     (.seq (.block saveRegisters)
       (.seq (.frame (.alloc 32) (.frame (.alloc frameBytes)
-          (body (checkName := checkName) G1 G256 sq mul prime pLen qLen) (.free frameBytes)) (.free 32))
+          (body G1 G256 check power prime pLen qLen) (.free frameBytes)) (.free 32))
         (.block restoreRegisters))) (.free 48)
 
 end VG.Impl.Dsa.X86_64.Generation.Refill

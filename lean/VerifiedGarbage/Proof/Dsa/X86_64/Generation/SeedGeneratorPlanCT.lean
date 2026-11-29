@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Arith
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SeedSearchPlanCT
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.ContextGenerator
 import VerifiedGarbage.Proof.Framework.Omega
@@ -501,24 +502,6 @@ def GeneratorPowerBefore (p : GeneratorPlan) (s : State) : Prop := ∃ mi, Gener
 /-- Before the call of the exponentiation. -/
 def GeneratorPowerCall (p : GeneratorPlan) (s : State) : Prop := GeneratorPowerBefore p s ∧ s.gpr .rsp = p.F
 
-theorem generatorPower_callEntry {p : GeneratorPlan} {s : State} (h : GeneratorPowerCall p s) :
-    GeneratorPowerBefore p s.callEntry := by
-  obtain ⟨⟨mi, h⟩, hsp⟩ := h
-  have hb : OperandBytes s p.B activeBytes ⟨.input .g, .pLen⟩ p.hb :=
-    ⟨by change word s.mem p.B 328 = _; rw [p.hLength]; exact h.length,
-      by change Src s p.B activeBytes (word s.mem p.B 272) p.hb; rw [h.base]; exact h.hSource⟩
-  have he : OperandBytes s p.B activeBytes ⟨.input .x, .pLen⟩ p.eb :=
-    ⟨by change word s.mem p.B 328 = _; rw [p.eLength]; exact h.length,
-      by change Src s p.B activeBytes (word s.mem p.B 288) p.eb; rw [h.exponent]; exact h.eSource⟩
-  obtain ⟨gg, gc, gb, ge, g1, g2, g3⟩ := generatorPower_entry h.parent h.child p.width hb he p.hLength p.eLength
-    (by rw [hsp]; exact p.powerStack _ (by simp)) (by rw [hsp, h.base]; exact p.powerStack _ (by simp))
-    (by rw [hsp, h.exponent]; exact p.powerStack _ (by simp))
-  have sh : Src s.callEntry p.B activeBytes (word s.callEntry.mem p.B 272) p.hb := gb.source
-  have se : Src s.callEntry p.B activeBytes (word s.callEntry.mem p.B 288) p.eb := ge.source
-  rw [g1, h.base] at sh
-  rw [g2, h.exponent] at se
-  exact ⟨mi, gg, gc, g1.trans h.base, g2.trans h.exponent, g3.trans h.length, sh, se, h.output⟩
-
 theorem generatorPower_inverse {p : GeneratorPlan} {s t : State} {mi mj : BitVec 64}
     (hs : GeneratorPowerReady p mi s) (ht : GeneratorPowerReady p mj t) : mi = mj := by
   have positive : 0 < p.len / 8 := by rcases p.width with h | h | h <;> omega_using [h]
@@ -545,6 +528,51 @@ theorem generatorPower_ct (M : Mont) (Sq : MontS) :
     subst mj
     exact ⟨(p.powerCall mi, p.eb), ⟨generatorPower_call hs, rfl⟩, ⟨generatorPower_call ht, rfl⟩⟩
   · exact fun _ _ h => h
+
+/-- The exponentiation's start, within the memory it needs. -/
+theorem generatorPower_callEntry {p : GeneratorPlan} {s : State} (h : GeneratorPowerCall p s) :
+    GeneratorPowerBefore p (s.callEntry.withRegions (powerRd s p.B p.len) (powerWr p.B p.len)) ∧
+      Covers (powerRd s p.B p.len ++ powerWr p.B p.len) (s.rd ++ s.wr) ∧ Covers (powerWr p.B p.len) s.wr ∧
+      ∀ r ∈ powerRd s p.B p.len ++ powerWr p.B p.len, (below (s.gpr .rsp) 16).Disjoint r := by
+  obtain ⟨⟨mi, h⟩, hsp⟩ := h
+  have hb : OperandBytes s p.B activeBytes ⟨.input .g, .pLen⟩ p.hb :=
+    ⟨by change word s.mem p.B 328 = _; rw [p.hLength]; exact h.length,
+      by change Src s p.B activeBytes (word s.mem p.B 272) p.hb; rw [h.base]; exact h.hSource⟩
+  have he : OperandBytes s p.B activeBytes ⟨.input .x, .pLen⟩ p.eb :=
+    ⟨by change word s.mem p.B 328 = _; rw [p.eLength]; exact h.length,
+      by change Src s p.B activeBytes (word s.mem p.B 288) p.eb; rw [h.exponent]; exact h.eSource⟩
+  obtain ⟨⟨gg, gc, gb, ge, go, g1, g2, g3⟩, hr⟩ := generatorPower_entry h.parent h.child p.width hb he
+    p.hLength p.eLength h.output
+    (by rw [hsp]; exact p.powerStack _ (by simp)) (by rw [hsp]; exact p.powerStack _ (by simp))
+    (by rw [hsp, h.base]; exact p.powerStack _ (by simp))
+    (by rw [hsp, h.exponent]; exact p.powerStack _ (by simp))
+  have sh := gb.source
+  have se := ge.source
+  change Src _ _ _ (word _ p.B 272) _ at sh
+  change Src _ _ _ (word _ p.B 288) _ at se
+  rw [g1, h.base] at sh
+  rw [g2, h.exponent] at se
+  exact ⟨⟨mi, gg, gc, g1.trans h.base, g2.trans h.exponent, g3.trans h.length, sh, se, go⟩, hr⟩
+
+theorem generatorPower_run (M : Mont) (Sq : MontS) {p : GeneratorPlan} {s : State} (h : GeneratorPowerBefore p s) :
+    WP isa (Impl.Dsa.X86_64.Generation.generatorPower Sq.mm M.mm) s fun _ => True := by
+  obtain ⟨mi, h⟩ := h
+  exact WP.mono (generatorPower_ok M Sq h.parent h.child p.width p.pPositive p.pOdd
+    ⟨by change word s.mem p.B 328 = _; rw [p.hLength]; exact h.length,
+      by change Src s p.B activeBytes (word s.mem p.B 272) p.hb; rw [h.base]; exact h.hSource⟩
+    ⟨by change word s.mem p.B 328 = _; rw [p.eLength]; exact h.length,
+      by change Src s p.B activeBytes (word s.mem p.B 288) p.eb; rw [h.exponent]; exact h.eSource⟩
+    p.hLength p.eLength h.output p.gParentOutside) fun _ _ => trivial
+
+theorem generatorPower_called_ct (A : SearchArith) {name : String} :
+    RelCT isa (Two GeneratorPowerCall) (.call name A.power) (fun _ _ => True) := by
+  refine RelCT.call_inline_in A.powerOk (N := Two GeneratorPowerBefore) ?_ (A.powerIn ▸ generatorPower_ct A.M A.Sq)
+  rintro s t ⟨p, hs, ht⟩
+  obtain ⟨ns, ws⟩ := generatorPower_callEntry hs
+  obtain ⟨nt, wt⟩ := generatorPower_callEntry ht
+  refine ⟨hs.2.trans ht.2.symm, _, _, _, _, ⟨p, ns, nt⟩, ⟨ws.1, ws.2.1, ws.2.2, ?_⟩, ⟨wt.1, wt.2.1, wt.2.2, ?_⟩⟩
+  · rw [A.powerIn]; exact generatorPower_run A.M A.Sq ns
+  · rw [A.powerIn]; exact generatorPower_run A.M A.Sq nt
 
 end VG.Proof.Dsa.X86_64.Generation
 
@@ -668,16 +696,14 @@ theorem generatorFresh_ready {len : Nat} {p : GeneratorPlan} {s : State}
     h.eSource.congrK (InScr.of_frm ff bounds) hk,
     fun i hi => by rw [hk.2.2]; exact h.output i hi⟩, (hk.gpr (by decide)).trans h.stack⟩
 
-theorem generatorPowerFresh_ct (M : Mont) (Sq : MontS) (len : Nat)
+theorem generatorPowerFresh_ct (A : SearchArith) (len : Nat)
     (hl : len = 128 ∨ len = 256 ∨ len = 384) :
-    RelCT isa (Two (GeneratorFreshBefore len)) (generatorPowerFresh Sq.mm M.mm len)
+    RelCT isa (Two (GeneratorFreshBefore len)) (generatorPowerFresh A.power len)
       (fun _ _ => True) := by
   unfold generatorPowerFresh
   exact RelCT.seq (two_post
     (two_map (fun p : GeneratorPlan => p) (fun _ _ h => h.modulus) (generatorModulus_ct len hl))
-    (fun _ _ h => generatorFresh_ready h)) (RelCT.callBody (generatorPower_ct M Sq)
-      (fun _ _ ⟨p, hs, ht⟩ => ⟨p, generatorPower_callEntry hs, generatorPower_callEntry ht⟩)
-      (fun _ _ ⟨_, hs, ht⟩ => hs.2.trans ht.2.symm))
+    (fun _ _ h => generatorFresh_ready h)) (generatorPower_called_ct A)
 
 end VG.Proof.Dsa.X86_64.Generation
 
@@ -742,12 +768,12 @@ theorem generatorInput_ct (len : Nat) :
       (l₁ := [.mov .rdi (.mem (Impl.Mgf1.X86_64.sp 40)), .mov .rax (.mem (Impl.Mgf1.X86_64.sp 168))])
       (l₂ := [.store (Core.field .g) .rax])).mp (generatorInput_ready h)
 
-theorem generatorEvaluate_ct (M : Mont) (Sq : MontS) (len : Nat)
+theorem generatorEvaluate_ct (A : SearchArith) (len : Nat)
     (hl : len = 128 ∨ len = 256 ∨ len = 384) :
-    RelCT isa (Two (GeneratorBefore len)) (generatorEvaluate Sq.mm M.mm len)
+    RelCT isa (Two (GeneratorBefore len)) (generatorEvaluate A.power len)
       (fun _ _ => True) := by
   unfold generatorEvaluate
-  exact RelCT.seq (generatorInput_ct len) (generatorPowerFresh_ct M Sq len hl)
+  exact RelCT.seq (generatorInput_ct len) (generatorPowerFresh_ct A len hl)
 
 end VG.Proof.Dsa.X86_64.Generation
 
@@ -882,11 +908,11 @@ theorem generatorOutputRange_mask {len : Nat} {p : GeneratorPlan} {s : State}
   rw [he] at step
   exact WP.mono step fun t ⟨hr, ht, _, _, _⟩ => ⟨⟨⟨W, ht⟩, he⟩, hr⟩
 
-theorem generatorEvaluate_ready (M : Mont) (Sq : MontS) {len : Nat} {p : GeneratorPlan} {s : State}
+theorem generatorEvaluate_ready (A : SearchArith) {len : Nat} {p : GeneratorPlan} {s : State}
     (h : GeneratorBefore len p s) :
-    WP isa (generatorEvaluate Sq.mm M.mm len) s (GeneratorOutputBefore len p) := by
+    WP isa (generatorEvaluate A.power len) s (GeneratorOutputBefore len p) := by
   obtain ⟨⟨W, h⟩, he⟩ := h
-  have step := generatorEvaluateStage_ok M Sq h
+  have step := generatorEvaluateStage_ok A h
   rw [he] at step
   exact WP.mono step fun t ⟨hg, ht, _, _⟩ => ⟨⟨⟨W, ht⟩, he⟩, by simpa only [he] using hg⟩
 
@@ -984,9 +1010,9 @@ namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 open VG.Impl.Dsa.X86_64.Generation VG.Impl.Bignum.X86_64
 
-theorem generatorStep_ct (M : Mont) (Sq : MontS) (len : Nat)
+theorem generatorStep_ct (A : SearchArith) (len : Nat)
     (hl : len = 128 ∨ len = 256 ∨ len = 384) :
-    RelCT isa (Two (GeneratorBefore len)) (generatorStep Sq.mm M.mm len) (fun _ _ => True) := by
+    RelCT isa (Two (GeneratorBefore len)) (generatorStep A.power len) (fun _ _ => True) := by
   unfold generatorStep
   refine RelCT.seq (two_post (generatorInputRange_ct len hl)
     (fun _ _ h => generatorInputRange_mask h))
@@ -995,12 +1021,12 @@ theorem generatorStep_ct (M : Mont) (Sq : MontS) (len : Nat)
   · exact two_map (fun p : GeneratorPlan => p) (fun _ _ h => h.1.1)
       (generatorStatus_ct len 3 (Or.inr rfl))
   · have body : RelCT isa (Two (GeneratorBefore len))
-        (seqs [generatorEvaluate Sq.mm M.mm len, generatorRangeFromFrame len true,
+        (seqs [generatorEvaluate A.power len, generatorRangeFromFrame len true,
           .block [.alu .test .rax (.reg .rax)],
           .ite .e (.block (stackStatus 3)) (.block (stackStatus 1))]) (fun _ _ => True) := by
       simp only [seqs]
-      refine RelCT.seq (two_post (generatorEvaluate_ct M Sq len hl)
-        (fun _ _ h => generatorEvaluate_ready M Sq h))
+      refine RelCT.seq (two_post (generatorEvaluate_ct A len hl)
+        (fun _ _ h => generatorEvaluate_ready A h))
         (RelCT.seq (two_post (generatorOutputRange_ct len hl)
           (fun _ _ h => generatorOutputRange_mask h))
           (RelCT.seq (generatorTest_ct len GeneratorPlan.outputValid) ?_))
@@ -1034,21 +1060,21 @@ def GeneratorSearchBodyAfter (len : Nat) (p : GeneratorSearchPublic) (s : State)
     W 20 = BitVec.ofNat 64 (p.used + p.plan.core.len) ∧ W 19 = if p.accepted then 1 else 3) ∧
     p.plan.core.len = len ∧ p.used + p.plan.core.len ≤ p.plan.tape.length
 
-theorem generatorSearch_body_ct (M : Mont) (Sq : MontS) (len : Nat)
+theorem generatorSearch_body_ct (A : SearchArith) (len : Nat)
     (hl : len = 128 ∨ len = 256 ∨ len = 384) :
-    RelCT isa (Two (GeneratorSearchTaken len)) (generatorStep Sq.mm M.mm len) (fun _ _ => True) := by
-  apply (generatorStep_ct M Sq len hl).mono
+    RelCT isa (Two (GeneratorSearchTaken len)) (generatorStep A.power len) (fun _ _ => True) := by
+  apply (generatorStep_ct A len hl).mono
   · rintro s t ⟨p, ⟨⟨Ws, hs, _, ps⟩, he, room⟩, ⟨⟨Wt, ht, _, pt⟩, _, _⟩⟩
     exact ⟨p.plan.chunk p.used room, ⟨⟨Ws, hs.chunk room ps⟩, he⟩, ⟨⟨Wt, ht.chunk room pt⟩, he⟩⟩
   · exact fun _ _ h => h
 
-theorem generatorSearch_body_ready (M : Mont) (Sq : MontS) {len : Nat}
+theorem generatorSearch_body_ready (A : SearchArith) {len : Nat}
     {p : GeneratorSearchPublic} {s : State} (h : GeneratorSearchTaken len p s) :
-    WP isa (generatorStep Sq.mm M.mm len) s (GeneratorSearchBodyAfter len p) := by
+    WP isa (generatorStep A.power len) s (GeneratorSearchBodyAfter len p) := by
   obtain ⟨⟨W, hm, hu, hp⟩, he, room⟩ := h
   have hc := hm.chunk room hp
-  have step := generatorStep_ok M Sq hc
-  change WP isa (generatorStep Sq.mm M.mm p.plan.core.len) s _ at step
+  have step := generatorStep_ok A hc
+  change WP isa (generatorStep A.power p.plan.core.len) s _ at step
   rw [he] at step
   refine WP.mono step fun t ⟨ht, _, ff, hk⟩ => ?_
   have memory := hm.frame ht.layout ht.rep (by
@@ -1128,13 +1154,13 @@ theorem generatorSearch_before_pins (len : Nat) : Pins (GeneratorSearchBefore le
   obtain rfl := List.mem_singleton.mp hr
   exact hs.layout.rsp.trans ht.layout.rsp.symm
 
-theorem generatorIteration_ct_of (M : Mont) (Sq : MontS) (len : Nat)
+theorem generatorIteration_ct_of (A : SearchArith) (len : Nat)
     (hl : len = 128 ∨ len = 256 ∨ len = 384)
     {hc₁ hc₂ : VG.Taint.Hint VG.X86_64.Taint.T}
     (ht₁ : (taint.check (Taint.ofRegs [.rsp]) (.block (chunkCheck generatorTape len)) hc₁).isSome = true)
     (ht₂ : (taint.check (Taint.ofRegs [.rsp]) (.block (tapeTake generatorTape len)) hc₂).isSome = true) :
     RelCT isa (Two (GeneratorSearchBefore len))
-      (tapeIteration generatorTape len (generatorStep Sq.mm M.mm len))
+      (tapeIteration generatorTape len (generatorStep A.power len))
       (Two (GeneratorSearchIterationAfter len)) := by
   unfold tapeIteration
   refine RelCT.seq (two_piece [.rsp] (generatorSearch_before_pins len) ht₁
@@ -1145,11 +1171,11 @@ theorem generatorIteration_ct_of (M : Mont) (Sq : MontS) (len : Nat)
     exact generatorSearch_before_pins len p s t hs.1.1 ht.1.1 r hr
   · have tail : RelCT isa (Two (GeneratorSearchAvailable len))
         (.seq (.block (tapeTake generatorTape len))
-          (.seq (generatorStep Sq.mm M.mm len) (.block tapeStatus)))
+          (.seq (generatorStep A.power len) (.block tapeStatus)))
         (Two (GeneratorSearchIterationAfter len)) := by
       refine RelCT.seq (two_piece [.rsp] ?_ ht₂ (fun _ _ h => generatorSearch_take h))
-        (RelCT.seq (two_post (generatorSearch_body_ct M Sq len hl)
-          (fun _ _ h => generatorSearch_body_ready M Sq h)) ?_)
+        (RelCT.seq (two_post (generatorSearch_body_ct A len hl)
+          (fun _ _ h => generatorSearch_body_ready A h)) ?_)
       · intro p s t hs ht r hr
         exact generatorSearch_before_pins len p s t hs.1 ht.1 r hr
       · refine two_piece [.rsp] ?_ (by taint_decide) (fun _ _ h => generatorSearch_status h)
@@ -1159,14 +1185,14 @@ theorem generatorIteration_ct_of (M : Mont) (Sq : MontS) (len : Nat)
     exact two_map (fun p : GeneratorSearchPublic => p)
       (fun _ _ h => generatorSearch_available h.1 h.2) tail
 
-theorem generatorIteration_ct (M : Mont) (Sq : MontS) (len : Nat)
+theorem generatorIteration_ct (A : SearchArith) (len : Nat)
     (hl : len = 128 ∨ len = 256 ∨ len = 384) :
     RelCT isa (Two (GeneratorSearchBefore len))
-      (tapeIteration generatorTape len (generatorStep Sq.mm M.mm len))
+      (tapeIteration generatorTape len (generatorStep A.power len))
       (Two (GeneratorSearchIterationAfter len)) := by
   rcases hl with rfl | rfl | rfl
   all_goals
-    exact generatorIteration_ct_of M Sq _ (by omega_using []) (by taint_decide) (by taint_decide)
+    exact generatorIteration_ct_of A _ (by omega_using []) (by taint_decide) (by taint_decide)
 
 end VG.Proof.Dsa.X86_64.Generation
 
@@ -1181,9 +1207,9 @@ namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 open VG.Impl.Dsa.X86_64.Generation
 
-theorem generatorIteration_ready (M : Mont) (Sq : MontS) {len : Nat}
+theorem generatorIteration_ready (A : SearchArith) {len : Nat}
     {p : GeneratorSearchPublic} {s : State} (h : GeneratorSearchBefore len p s) :
-    WP isa (tapeIteration generatorTape len (generatorStep Sq.mm M.mm len)) s
+    WP isa (tapeIteration generatorTape len (generatorStep A.power len)) s
       (GeneratorSearchIterationAfter len p) := by
   unfold tapeIteration
   refine WP.seq (WP.mono (generatorSearch_check h) fun t ht => ?_)
@@ -1191,24 +1217,24 @@ theorem generatorIteration_ready (M : Mont) (Sq : MontS) {len : Nat}
   intro he
   have available := generatorSearch_available ht (ht.2.trans (congrArg some he))
   exact WP.seq (WP.mono (generatorSearch_take available) fun _ hv =>
-    WP.seq (WP.mono (generatorSearch_body_ready M Sq hv) fun _ hw => generatorSearch_status hw))
+    WP.seq (WP.mono (generatorSearch_body_ready A hv) fun _ hw => generatorSearch_status hw))
 
 private def generatorLoopInv (len remaining : Nat) : State → State → Prop :=
   Two fun p s => p.plan.tape.length - p.used + 1 = remaining ∧ GeneratorSearchBefore len p s
 
-private theorem generatorLoop_step (M : Mont) (Sq : MontS) (len : Nat)
+private theorem generatorLoop_step (A : SearchArith) (len : Nat)
     (hl : len = 128 ∨ len = 256 ∨ len = 384) (remaining : Nat) :
     RelCT isa (generatorLoopInv len remaining)
-      (tapeIteration generatorTape len (generatorStep Sq.mm M.mm len))
+      (tapeIteration generatorTape len (generatorStep A.power len))
       (fun s t => isa.eval .e s = isa.eval .e t ∧ (isa.eval .e s = some false → True) ∧
         (isa.eval .e s = some true → ∃ next < remaining, generatorLoopInv len next s t)) := by
   have step : RelCT isa (generatorLoopInv len remaining)
-      (tapeIteration generatorTape len (generatorStep Sq.mm M.mm len))
+      (tapeIteration generatorTape len (generatorStep A.power len))
       (Two fun p s => p.plan.tape.length - p.used + 1 = remaining ∧ GeneratorSearchIterationAfter len p s) := by
-    refine two_post ((generatorIteration_ct M Sq len hl).mono
+    refine two_post ((generatorIteration_ct A len hl).mono
       (fun _ _ => two_mono fun _ _ h => h.2) (fun _ _ _ => True.intro)) ?_
     intro p s h
-    exact WP.mono (generatorIteration_ready M Sq h.2) fun _ ht => ⟨h.1, ht⟩
+    exact WP.mono (generatorIteration_ready A h.2) fun _ ht => ⟨h.1, ht⟩
   refine step.mono (fun _ _ h => h) ?_
   rintro s t ⟨p, ⟨hr, hs⟩, ⟨_, ht⟩⟩
   refine ⟨hs.1.trans ht.1.symm, fun _ => True.intro, fun he => ?_⟩
@@ -1220,12 +1246,12 @@ private theorem generatorLoop_step (M : Mont) (Sq : MontS) (len : Nat)
   change p.used + p.plan.core.len ≤ p.plan.tape.length at room
   omega_using [hr, positive, room]
 
-theorem generatorLoop_ct (M : Mont) (Sq : MontS) (len : Nat)
+theorem generatorLoop_ct (A : SearchArith) (len : Nat)
     (hl : len = 128 ∨ len = 256 ∨ len = 384) :
     RelCT isa (Two (GeneratorSearchBefore len))
-      (.loop (tapeIteration generatorTape len (generatorStep Sq.mm M.mm len)) .e) (fun _ _ => True) := by
+      (.loop (tapeIteration generatorTape len (generatorStep A.power len)) .e) (fun _ _ => True) := by
   rintro s t a b s' t' ⟨p, hs, ht⟩ es et
-  exact RelCT.loop (generatorLoopInv len) (generatorLoop_step M Sq len hl)
+  exact RelCT.loop (generatorLoopInv len) (generatorLoop_step A len hl)
     (p.plan.tape.length - p.used + 1) s t a b s' t' ⟨p, ⟨rfl, hs⟩, rfl, ht⟩ es et
 
 end VG.Proof.Dsa.X86_64.Generation
@@ -1267,16 +1293,16 @@ theorem generatorSearch_reset {len : Nat} {p : GeneratorSearchPlan} {s : State}
   simp only [generatorSlots, List.mem_cons, List.not_mem_nil, or_false] at hk
   rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
-theorem nativeGenerator_ct (M : Mont) (Sq : MontS) (len : Nat)
+theorem nativeGenerator_ct (A : SearchArith) (len : Nat)
     (hl : len = 128 ∨ len = 256 ∨ len = 384) :
-    RelCT isa (Two (GeneratorSearchStart len)) (generatorSearch Sq.mm M.mm len) (fun _ _ => True) := by
+    RelCT isa (Two (GeneratorSearchStart len)) (generatorSearch A.power len) (fun _ _ => True) := by
   unfold generatorSearch tapeLoop
   refine RelCT.seq (two_piece [.rsp] ?_ (by taint_decide)
     (fun _ _ h => generatorSearch_reset h)) ?_
   · intro p s t ⟨⟨Ws, hs⟩, _⟩ ⟨⟨Wt, ht⟩, _⟩ r hr
     obtain rfl := List.mem_singleton.mp hr
     exact hs.layout.rsp.trans ht.layout.rsp.symm
-  · exact two_map GeneratorSearchPlan.start (fun _ _ h => h) (generatorLoop_ct M Sq len hl)
+  · exact two_map GeneratorSearchPlan.start (fun _ _ h => h) (generatorLoop_ct A len hl)
 
 end VG.Proof.Dsa.X86_64.Generation
 

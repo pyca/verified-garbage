@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Arith
 public import VerifiedGarbage.Impl.Dsa.X86_64.Generation.Refill
 public import VerifiedGarbage.Proof.Dsa.Generation.RefillSeed
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.RefillOutcome
@@ -35,8 +36,6 @@ namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 open VG.Proof.RsaOaep.X86_64 VG.Impl.RsaOaep.X86_64 VG.Impl.Dsa.Generation.Layout
 open VG.Impl.Mgf1.X86_64 (sp)
-
-variable {checkName : String}
 
 /-- Without a generator, `generator` reads every candidate. -/
 theorem generatorCount_of_none {p q : Nat} :
@@ -304,7 +303,7 @@ theorem refillSlots_cases {k : Nat} (h : k ∈ refillSlots) :
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp [generatorSlots]
 
-theorem refillGeneratorFinish_ok (M : Mont) (Sq : MontS)
+theorem refillGeneratorFinish_ok (A : SearchArith)
     {p : GenerationContext} {W : Nat → BitVec 64} {s : State}
     (h : GenerationMemory p W s) (value qval : Nat)
     (domain : VG.Proof.Dsa.Generation.PDomain p.geo.pLen value) (qfit : qval < 256 ^ p.geo.qLen)
@@ -323,11 +322,11 @@ theorem refillGeneratorFinish_ok (M : Mont) (Sq : MontS)
         (p.rand.bytes.drop used).drop (p.geo.pLen * VG.Proof.Dsa.Generation.generatorCount value qval
           (VG.Proof.Dsa.Generation.windowCandidates p.geo.pLen Spec.Dsa.generatorAttempts (p.rand.bytes.drop used))))) :
     WP isa (VG.Impl.Bignum.X86_64.seqs [Impl.Dsa.X86_64.Generation.Refill.window p.geo.pLen,
-      Impl.Dsa.X86_64.Generation.generatorSearch Sq.mm M.mm p.geo.pLen,
+      Impl.Dsa.X86_64.Generation.generatorSearch A.power p.geo.pLen,
       .block Impl.Dsa.X86_64.Generation.Refill.windowConsumed,
       Impl.Dsa.X86_64.Generation.Refill.windowShort p.geo.pLen,
       Impl.Dsa.X86_64.Generation.onSuccess
-        (Impl.Dsa.X86_64.Generation.finishDomain (checkName := checkName) Sq.mm M.mm p.geo.pLen p.geo.qLen)]) s
+        (Impl.Dsa.X86_64.Generation.finishDomain A.check p.geo.pLen p.geo.qLen)]) s
       (RefillFinished p W res s) := by
   obtain pn : p.geo.pLen ≤ 384 := by rcases p.geo.width with hh | hh | hh <;> omega_using [hh]
   obtain p0 : 0 < p.geo.pLen := by rcases p.geo.width with hh | hh | hh <;> omega_using [hh]
@@ -367,7 +366,7 @@ theorem refillGeneratorFinish_ok (M : Mont) (Sq : MontS)
       List.take_eq_take_iff.mpr (by rw [rlen]; unfold Spec.Dsa.generatorAttempts; omega_using [hn])
     unfold VG.Proof.Dsa.Generation.windowCandidates
     rw [ht]
-  refine WP.seq (WP.mono (seedGenerator_ok M Sq mu value qval domain
+  refine WP.seq (WP.mono (seedGenerator_ok A mu value qval domain
       ((p.geo.frame_bytes fu hp_b).trans bp) ((p.geo.frame_bytes fu he_b).trans be)
       ((p.geo.frame_bytes fu hq_b).trans bq))
     fun v ⟨Wv, mv, slots, h20, bpv, bqv, result, fv, rv, wv⟩ => ?_)
@@ -443,7 +442,7 @@ theorem refillGeneratorFinish_ok (M : Mont) (Sq : MontS)
         rw [hm, p.geo.frame_bytes fx hq_b, p.geo.frame_bytes fw hq_b]; exact bqv
       obtain gbytes : Spec.Rsa.bytesAt y.mem (off p.geo.B g) p.geo.pLen = Spec.Dsa.encodeBE p.geo.pLen gv := by
         rw [hm, p.geo.frame_bytes fx hg_b, p.geo.frame_bytes fw hg_b]; exact bgv
-      refine WP.mono (finishDomain_ok (checkName := checkName) M Sq my ⟨value, qval, gv⟩ pfit qfit
+      refine WP.mono (finishDomain_ok A my ⟨value, qval, gv⟩ pfit qfit
         (Nat.lt_trans upper pfit) pbytes qbytes gbytes) fun t ⟨mt, bytes, ft, rt, wt⟩ => ?_
       refine ⟨p.rand.window used n hwin, _, _, hsub, mt, hbound, by simpa [upd] using w16, fun k hk => ?_, ?_,
         (show Frame p.changed s.mem y.mem by rw [hm]; exact fsx).trans ft,
@@ -458,7 +457,7 @@ theorem refillGeneratorFinish_ok (M : Mont) (Sq : MontS)
 
 /-! ## The seed -/
 
-theorem refillPrimeFinish_ok (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : PrimeTest)
+theorem refillPrimeFinish_ok (H : GenerationHashes) (A : SearchArith) (T : PrimeTest)
     {p : GenerationContext} {W : Nat → BitVec 64} {s : State}
     (h : GenerationMemory p W s)
     (hhs : Region.Sub ⟨p.hs.ptr, p.hs.bytes.length⟩ ⟨p.rand.ptr, p.rand.bytes.length⟩)
@@ -473,11 +472,11 @@ theorem refillPrimeFinish_ok (H : GenerationHashes) (M : Mont) (Sq : MontS) (T :
     WP isa (.seq (Impl.Dsa.X86_64.Generation.primeSearch H.sha1 H.sha256 T.run p.geo.pLen p.geo.qLen)
       (Impl.Dsa.X86_64.Generation.onSuccess (VG.Impl.Bignum.X86_64.seqs [
         Impl.Dsa.X86_64.Generation.Refill.window p.geo.pLen,
-        Impl.Dsa.X86_64.Generation.generatorSearch Sq.mm M.mm p.geo.pLen,
+        Impl.Dsa.X86_64.Generation.generatorSearch A.power p.geo.pLen,
         .block Impl.Dsa.X86_64.Generation.Refill.windowConsumed,
         Impl.Dsa.X86_64.Generation.Refill.windowShort p.geo.pLen,
         Impl.Dsa.X86_64.Generation.onSuccess
-          (Impl.Dsa.X86_64.Generation.finishDomain (checkName := checkName) Sq.mm M.mm p.geo.pLen p.geo.qLen)]))) s
+          (Impl.Dsa.X86_64.Generation.finishDomain A.check p.geo.pLen p.geo.qLen)]))) s
       (RefillFinished p W (VG.Proof.Dsa.Generation.refillAttempt p.geo.pLen p.geo.qLen seed.bytes rest) s) := by
   obtain qfit : Spec.Dsa.qCandidate (8 * p.geo.qLen) seed.bytes < 256 ^ p.geo.qLen := by
     have shape := VG.Proof.Dsa.Generation.qCandidate_shape
@@ -502,7 +501,7 @@ theorem refillPrimeFinish_ok (H : GenerationHashes) (M : Mont) (Sq : MontS) (T :
           ((value - 1) / Spec.Dsa.qCandidate (8 * p.geo.qLen) seed.bytes) := hm ▸ be
       obtain qv : Spec.Rsa.bytesAt v.mem (off p.geo.B q) p.geo.qLen = Spec.Dsa.encodeBE p.geo.qLen
           (Spec.Dsa.qCandidate (8 * p.geo.qLen) seed.bytes) := hm ▸ bqu
-      obtain call := refillGeneratorFinish_ok (checkName := checkName) M Sq mv value
+      obtain call := refillGeneratorFinish_ok A mv value
         (Spec.Dsa.qCandidate (8 * p.geo.qLen) seed.bytes) domain qfit bv ev qv u16 huu
         (res := VG.Proof.Dsa.Generation.refillAttempt p.geo.pLen p.geo.qLen seed.bytes rest)
         (fun hg => by simp only [VG.Proof.Dsa.Generation.refillAttempt, hprime, hr, hg])
@@ -522,7 +521,7 @@ theorem refillPrimeFinish_ok (H : GenerationHashes) (M : Mont) (Sq : MontS) (T :
 /-- One seed of the refillable-tape search, at `W 1`, with its witnesses
 and its generator's candidates read from `rand` after its first `used`
 octets. -/
-theorem refillAttempt_ok (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : PrimeTest)
+theorem refillAttempt_ok (H : GenerationHashes) (A : SearchArith) (T : PrimeTest)
     {p : GenerationContext} {W : Nat → BitVec 64} {s : State}
     (h : GenerationMemory p W s)
     (hhs : Region.Sub ⟨p.hs.ptr, p.hs.bytes.length⟩ ⟨p.rand.ptr, p.rand.bytes.length⟩)
@@ -530,7 +529,7 @@ theorem refillAttempt_ok (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : Pri
     (hseed : GenerationTapeMemory seed s) (h1 : W 1 = seed.ptr)
     {used : Nat} (h16 : W 16 = BitVec.ofNat 64 used) (hu : used ≤ p.rand.bytes.length)
     (hy : FnSyms (fnNames H.sha1 H.sha256 T p.geo.qLen) p s) :
-    WP isa (Impl.Dsa.X86_64.Generation.Refill.refillAttempt (checkName := checkName) H.sha1 H.sha256 Sq.mm M.mm
+    WP isa (Impl.Dsa.X86_64.Generation.Refill.refillAttempt H.sha1 H.sha256 A.check A.power
         T.run p.geo.pLen p.geo.qLen) s
       (RefillFinished p W (VG.Proof.Dsa.Generation.refillAttempt p.geo.pLen p.geo.qLen seed.bytes
         (p.rand.bytes.drop used)) s) := by
@@ -584,7 +583,7 @@ theorem refillAttempt_ok (H : GenerationHashes) (M : Mont) (Sq : MontS) (T : Pri
         obtain seedv := seedu.frame (p := p) (by rw [hm]; exact Frame.refl _ _) kv.2.1 kv.2.2
         obtain qv : Spec.Rsa.bytesAt v.mem (off p.geo.B q) p.geo.qLen =
             Spec.Dsa.encodeBE p.geo.qLen (Spec.Dsa.qCandidate (8 * p.geo.qLen) seed.bytes) := hm ▸ bqu
-        obtain call := refillPrimeFinish_ok (checkName := checkName) H M Sq T mv hhs seed hlen seedv u1 qv u16 huu
+        obtain call := refillPrimeFinish_ok H A T mv hhs seed hlen seedv u1 qv u16 huu
           (by rw [qr, suffix]) (hy.congr (vy.trans uy))
         exact WP.mono call fun t ht => ht.prepend slots (by rw [hm]; exact fu) (kv.2.1.trans ru) (kv.2.2.trans wu)
       · intro _ _ _ _ hn
