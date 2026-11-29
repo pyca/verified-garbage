@@ -1493,6 +1493,10 @@ pub(crate) mod vg_dsa_validate_public_key_shared;
 pub(crate) mod vg_dsa_verify_prevalidated_shared;
 
 #[rustfmt::skip]
+#[path = "internal/vg_dsa_workspaces.rs"]
+pub(crate) mod vg_dsa_workspaces;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ifma_mont_mul_1024.rs"]
 pub(crate) mod vg_ifma_mont_mul_1024;
 
