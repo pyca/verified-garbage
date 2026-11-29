@@ -48,10 +48,10 @@ def args : List Instr := [.mov .r8 (.reg .rdx), .mov .rcx (.reg .rsi), .mov .rdx
 
 /-- The signature's code up to `Z^(p-2)`. -/
 def upToPow : Prog isa :=
-  .seq (.block (c.setupWith none)) <|
+  .seq (c.setupC none) <|
   .seq c.kBits <|
-  .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|
-  .seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) <|
+  .seq c.bitsP <|
+  .seq c.bitsN <|
   .seq c.gMulKC <|
   .seq c.pPow (.block [])
 

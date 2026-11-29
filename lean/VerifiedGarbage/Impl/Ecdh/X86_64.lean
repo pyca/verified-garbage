@@ -83,6 +83,12 @@ def prefix' (hs : Option Nat) : Prog isa :=
   .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|
   .seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.block [])
 
+/-- `prefix'`, its setup and the tables of the bits of `p - 2` and `n - 2` calls of the
+functions that the curve's functions share. Inlined, it is `prefix'`. -/
+def prefixC (hs : Option Nat) : Prog isa :=
+  .seq (c.setupC hs) <|
+  .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <| .seq c.bitsP <| .seq c.bitsN (.block [])
+
 /-- The constants ECDH adds to the signature's. -/
 def consts : List (Nat × Nat) := [(R2P, c.R * c.R % c.C.p), (BP, c.mont c.C.b)]
 
@@ -113,6 +119,10 @@ def peer : List Instr :=
   (consts c).flatMap (fun (i, x) => setConst c.n (c.sl i) x) ++
   ([.mov .rdx (.reg .r9), .alu .add .rdx (.imm (BitVec.ofNat 32 (1 + c.C.len)))] : List Instr) ++
   loadBytes c.C.len c.n (c.sl QY) .rdx ++ checkLead c
+
+/-- `peer`, as a call of its function, which ECDH, verification and the key's
+compression and validation share. -/
+def peerC : Prog isa := .call (c.partName "peer") (.block (peer c))
 
 /-- `y² - (x³ + a x + b)`, from `x R` and `y R`, to `W1`. -/
 def curveOps : List FOp :=
@@ -310,7 +320,7 @@ def mulQJ4 : Prog isa :=
 
 /-- `vg_ecdh_<curve>`, with `mq` computing `[d]P` into `R`. -/
 def exchangeWith (mq : Prog isa) : Prog isa :=
-  .seq (.block (args)) <| .seq (prefix' c none) <| .seq (.block (peer c)) <| .seq (check c) <|
+  .seq (.block (args)) <| .seq (prefixC c none) <| .seq (peerC c) <| .seq (check c) <|
   .seq mq <| .seq c.pPow (middle c)
 
 /-- `vg_ecdh_<curve>` by odd windows in Jacobian coordinates (`mulQJO`), for

@@ -495,6 +495,29 @@ def setupWith (hs : Option Nat) : List Instr :=
 /-- The signature's setup: the hash, `e`, in slot `E`. -/
 def setup : List Instr := c.setupWith (some E)
 
+/-- The name of the function of a part, `vg_<curve>_<part>`, that the curve's
+functions share whatever their products modulo `p` and `n` (the curve named by
+`checkPoint`). -/
+def partName (part : String) : String :=
+  match c.checkPoint with
+  | some C => s!"vg_{C.curve}_{part}"
+  | none => s!"vg_ec_{part}"
+
+/-- The function of `setupWith hs`: one for each slot it shifts, where it shifts. -/
+def setupName (hs : Option Nat) : String :=
+  c.partName (if c.sh = 0 then "setup" else match hs with
+    | none => "setup"
+    | some i => if i = E then "setup_e" else "setup_d")
+
+/-- `setupWith hs`, as a call of its function. -/
+def setupC (hs : Option Nat) : Prog isa := .call (c.setupName hs) (.block (c.setupWith hs))
+
+/-- The table of the bits of `p - 2`, as a call of its function. -/
+def bitsP : Prog isa := .call (c.partName "bits_p") (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
+
+/-- The table of the bits of `n - 2`, as a call of its function. -/
+def bitsN : Prog isa := .call (c.partName "bits_n") (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n))
+
 /-- The mask `rdx` of `[a] ≠ 0` (all ones if it is not zero). -/
 def nonzero (a : Nat) : List Instr :=
   ([.mov .rdx (.mem (sc a))] : List Instr) ++ ((List.range (c.n - 1)).map fun j => .alu .or .rdx (.mem (sc (a + 8 * (j + 1))))) ++
@@ -680,10 +703,10 @@ def gMulKC : Prog isa :=
 
 /-- `vg_ecdsa_<curve>_sign`. -/
 def sign : Prog isa :=
-  .seq (.block c.setup) <|
+  .seq (c.setupC (some E)) <|
   .seq c.kBits <|
-  .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|
-  .seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) <|
+  .seq c.bitsP <|
+  .seq c.bitsN <|
   .seq c.gMulKC <|
   .seq c.pPow <|
   .seq c.middle <|

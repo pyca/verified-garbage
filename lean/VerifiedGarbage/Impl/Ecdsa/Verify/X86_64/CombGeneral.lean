@@ -69,8 +69,8 @@ def backGW (gm : Prog isa) : Prog isa :=
 
 /-- `vg_ecdsa_<curve>_verify`, `[u]G` by `gm`. -/
 def verifyGW (gm : Prog isa) : Prog isa :=
-  .seq (.block (args c)) <| .seq (Impl.Ecdh.X86_64.Cfg.prefix' c (some D)) <| .seq (.block (loadS c)) <|
-  .seq (.block (Impl.Ecdh.X86_64.Cfg.peer c)) <| .seq (Impl.Ecdh.X86_64.Cfg.check c) (backGW c gm)
+  .seq (.block (args c)) <| .seq (Impl.Ecdh.X86_64.Cfg.prefixC c (some D)) <| .seq (.block (loadS c)) <|
+  .seq (Impl.Ecdh.X86_64.Cfg.peerC c) <| .seq (Impl.Ecdh.X86_64.Cfg.check c) (backGW c gm)
 
 /-- `vg_ecdsa_<curve>_verify`, `[u]G` by a call of the signature's comb of
 `d`, `vg_<curve>_comb_g` (`Cfg.gMulGC`). -/

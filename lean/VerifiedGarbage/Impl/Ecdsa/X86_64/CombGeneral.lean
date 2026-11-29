@@ -54,10 +54,10 @@ def gMulGC (d : CombData) : Prog isa := .call c.combGFn (c.gMulG d)
 
 /-- `vg_ecdsa_<curve>_sign` with `[k]G` by `gm`. -/
 def signGW (gm : Prog isa) : Prog isa :=
-  .seq (.block c.setup) <|
+  .seq (c.setupC (some E)) <|
   .seq (c.kBitsIf false) <|
-  .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|
-  .seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) <|
+  .seq c.bitsP <|
+  .seq c.bitsN <|
   .seq gm <|
   .seq c.pPow <|
   .seq c.middle <|

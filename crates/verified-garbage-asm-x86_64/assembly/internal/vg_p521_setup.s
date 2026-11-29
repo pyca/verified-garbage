@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_ecdsa_p521_sign_setup.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_p521_setup.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_ecdsa_p521_sign_setup:
+vg_p521_setup:
 	mov QWORD PTR [r8], rbx
 	mov QWORD PTR [r8+8], rbp
 	mov QWORD PTR [r8+16], r12
@@ -96,65 +96,6 @@ vg_ecdsa_p521_sign_setup:
 	mov rax, QWORD PTR [rdx]
 	bswap rax
 	shr rax, 48
-	mov QWORD PTR [rdi+2504], rax
-	mov rax, QWORD PTR [rdi+2440]
-	shr rax, 7
-	mov rdx, QWORD PTR [rdi+2448]
-	and rdx, 127
-	ror rdx, 7
-	or rax, rdx
-	mov QWORD PTR [rdi+2440], rax
-	mov rax, QWORD PTR [rdi+2448]
-	shr rax, 7
-	mov rdx, QWORD PTR [rdi+2456]
-	and rdx, 127
-	ror rdx, 7
-	or rax, rdx
-	mov QWORD PTR [rdi+2448], rax
-	mov rax, QWORD PTR [rdi+2456]
-	shr rax, 7
-	mov rdx, QWORD PTR [rdi+2464]
-	and rdx, 127
-	ror rdx, 7
-	or rax, rdx
-	mov QWORD PTR [rdi+2456], rax
-	mov rax, QWORD PTR [rdi+2464]
-	shr rax, 7
-	mov rdx, QWORD PTR [rdi+2472]
-	and rdx, 127
-	ror rdx, 7
-	or rax, rdx
-	mov QWORD PTR [rdi+2464], rax
-	mov rax, QWORD PTR [rdi+2472]
-	shr rax, 7
-	mov rdx, QWORD PTR [rdi+2480]
-	and rdx, 127
-	ror rdx, 7
-	or rax, rdx
-	mov QWORD PTR [rdi+2472], rax
-	mov rax, QWORD PTR [rdi+2480]
-	shr rax, 7
-	mov rdx, QWORD PTR [rdi+2488]
-	and rdx, 127
-	ror rdx, 7
-	or rax, rdx
-	mov QWORD PTR [rdi+2480], rax
-	mov rax, QWORD PTR [rdi+2488]
-	shr rax, 7
-	mov rdx, QWORD PTR [rdi+2496]
-	and rdx, 127
-	ror rdx, 7
-	or rax, rdx
-	mov QWORD PTR [rdi+2488], rax
-	mov rax, QWORD PTR [rdi+2496]
-	shr rax, 7
-	mov rdx, QWORD PTR [rdi+2504]
-	and rdx, 127
-	ror rdx, 7
-	or rax, rdx
-	mov QWORD PTR [rdi+2496], rax
-	mov rax, QWORD PTR [rdi+2504]
-	shr rax, 7
 	mov QWORD PTR [rdi+2504], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+64], rax
