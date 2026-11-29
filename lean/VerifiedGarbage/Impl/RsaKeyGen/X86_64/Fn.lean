@@ -25,6 +25,6 @@ def keyInit : Prog isa := scrubAll .sse 32 0 KeyInit.init
 /-- `Spec.RsaKeyGen.keySearchApi`'s function as emitted, over the call of the
 prime search `search`, its cleanup at the level `v`. -/
 def keySearch (v : VecLevel) (search : Prog isa) : Prog isa :=
-  scrubAll v 32 552 (Generate.code search (.call "vg_rsa_keygen_key" Key.code))
+  scrubAll v 32 552 (Generate.code search (.call "vg_rsa_keygen_key" Key.codeCall))
 
 end VG.Impl.RsaKeyGen.X86_64.Fn
