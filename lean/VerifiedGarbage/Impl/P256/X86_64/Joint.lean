@@ -45,6 +45,6 @@ def publicJointAdx : Joint.Cfg :=
     recodeB := true }
 
 /-- The joint loop's doubler: in place, with a modular halving. -/
-def jointDouble (K : WinCfg) : Prog isa := doubleHalfPublic K.M K.S K.R
+def jointDouble (K : WinCfg) : Prog isa := doubleHalfCall K.M K.S K.R
 
 end VG.Impl.P256.X86_64

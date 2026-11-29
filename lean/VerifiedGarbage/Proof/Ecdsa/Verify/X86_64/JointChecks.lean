@@ -101,7 +101,8 @@ open Spec.Weierstrass
 theorem p256_doubler {c : Joint.Cfg} {size : Nat}
     (hL : JointLayout c size) (hn : c.K.M.n=4) (hm : UnitMod Spec.P256.p (2^(64*c.K.M.n)))
     (hC : Law Spec.P256.curve) (ha : AM3 Spec.P256.curve)
-    (hd : (doubleSlots c.K.S c.K.R).Nodup) (hct : ScratchCT (jointDouble c.K).inline) :
+    (hd : (doubleSlots c.K.S c.K.R).Nodup) (hct : ScratchCT (jointDouble c.K).inline)
+    (hi : (doubleHalfPublic c.K.M c.K.S c.K.R).inline = doubleHalfPublic c.K.M c.K.S c.K.R) :
     JointDoubler c Spec.P256.curve size (jointDouble c.K) := by
   have hw : ∀ x∈doubleSlots c.K.S c.K.R,x∈jointWork c := by
     intro x hx
@@ -112,13 +113,17 @@ theorem p256_doubler {c : Joint.Cfg} {size : Nat}
     have h := hw x hx
     simp only [jointWork,jointSlots,nafSlots,List.mem_append] at h ⊢
     grind
+  have hj : (jointDouble c.K).inline = (doubleHalfPublic c.K.M c.K.S c.K.R).inline := hi.symm
+  rw [hj] at hct
   constructor
   · intro base u v Q A External s hExt hA h
+    rw [hj]
     refine WP.mono_syms (doubleHalfPublic_ok hn hL.lay hm hC ha hd hs h.field (jointLive_R c) hA h.point)
       fun t ⟨kt,it,pt⟩ st => ?_
     have kw := kt.mono hw
     exact ⟨kw,h.next hL kw (it.sub (fun _ hx => List.mem_append_right _ hx)) pt (hExt s t kw st h.external)⟩
   · intro base E
+    rw [hj]
     exact (doubleHalfPublic_relCT hn hL.lay hm hs (jointLive_R c) hct).mono (fun _ _ h => h)
       (fun _ _ h => ⟨_,h.sub (fun _ hx => List.mem_append_right _ hx)⟩)
 
@@ -427,12 +432,12 @@ theorem joint_adx_mul_checks : JointMulChecks p256vx publicJointAdx :=
 theorem joint_doubler (hc : CfgOk p256v) (hC : Weierstrass.Law p256.C) :
     JointDoubler publicJoint p256.C size (jointDouble publicJoint.K) :=
   p256_doubler joint_layout rfl (Weierstrass.unitMod_pow_two hc.p_odd _) hC hc.am3 joint_double_nodup
-    doubleHalfPublic_ct
+    doubleHalfPublic_ct (by kernel_rfl)
 
 theorem joint_adx_doubler (hc : CfgOk p256vx) (hC : Weierstrass.Law p256vx.C) :
     JointDoubler publicJointAdx p256vx.C size (jointDouble publicJointAdx.K) :=
   p256_doubler joint_adx_layout rfl (Weierstrass.unitMod_pow_two hc.p_odd _) hC hc.am3 joint_adx_double_nodup
-    doubleHalfPublic_adx_ct
+    doubleHalfPublic_adx_ct (by kernel_rfl)
 
 /-- `jointPrefix p256v` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its constant-time check analyses

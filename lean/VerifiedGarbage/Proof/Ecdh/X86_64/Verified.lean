@@ -32,6 +32,7 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
 meta import VerifiedGarbage.Proof.Ecdh.X86_64.Lit
 meta import VerifiedGarbage.Impl.Ecdh.P256.X86_64
 meta import VerifiedGarbage.Proof.Framework.LitShare
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
@@ -226,10 +227,10 @@ theorem ecdh_x86_of {c : Cfg} {mq code : Prog isa} {W : List (Nat × Nat)} (hc :
 on P-256, which has prime order. -/
 theorem mulQJP256_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Weierstrass.Law Spec.P256.curve)
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) :
-    MulOk p256 (Impl.Ecdh.X86_64.Cfg.mulQJO p256 (Impl.P256.X86_64.doubleHalfPublic p256.MP' p256.rcbSlots))
+    MulOk p256 (Impl.Ecdh.X86_64.Cfg.mulQJO p256 (Impl.P256.X86_64.doubleHalfCall p256.MP' p256.rcbSlots))
       (mulQJW p256) :=
-  mulQJO_ok (p256_ok hI) (Or.inl rfl) hL hO hK (Proof.P256.X86_64.doubleHalfPublic_dblOk rfl
-    (Weierstrass.unitMod_pow_two (p256_ok hI).p_odd _) hL (p256_ok hI).am3) (by decide) (by decide) (by decide)
+  mulQJO_ok (p256_ok hI) (Or.inl rfl) hL hO hK (Proof.P256.X86_64.doubleHalfCall_dblOk rfl
+    (Weierstrass.unitMod_pow_two (p256_ok hI).p_odd _) hL (p256_ok hI).am3 (fun _ => by kernel_rfl)) (by decide) (by decide) (by decide)
     (by decide)
 
 theorem ecdh_x86 (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
