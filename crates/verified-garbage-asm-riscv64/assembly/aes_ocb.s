@@ -1251,10 +1251,12 @@ vg_aes_ocb_seal:
 	ld t2, 264(s0)
 	xor t1, t1, t2
 	sd t1, 40(s0)
+	andi t0, s4, 7
+	beqz t0, 222f
 	addi a0, s0, 16
 	addi a1, s4, 0
 	addi a2, zero, 16
-222:
+224:
 	lbu t0, 0(a1)
 	lbu a3, 0(a0)
 	xor t0, t0, a3
@@ -1262,7 +1264,18 @@ vg_aes_ocb_seal:
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 222b
+	bnez a2, 224b
+	j 223f
+222:
+	ld t1, 0(s4)
+	ld t2, 16(s0)
+	xor t1, t1, t2
+	sd t1, 0(s4)
+	ld t1, 8(s4)
+	ld t2, 24(s0)
+	xor t1, t1, t2
+	sd t1, 8(s4)
+223:
 	addi s4, s4, 16
 	addi s6, s6, 1
 	addi s5, s5, -1
@@ -1280,17 +1293,17 @@ vg_aes_ocb_seal:
 	ld s4, 240(s0)
 	srli s5, s11, 4
 	addi s6, zero, 1
-223:
+225:
 	ld t1, 80(s0)
 	ld t2, 88(s0)
 	sd t1, 96(s0)
 	sd t2, 104(s0)
 	addi a5, s6, 0
 	andi t3, a5, 1
-	beqz t3, 224f
-	j 225f
-224:
+	beqz t3, 226f
+	j 227f
 226:
+228:
 	lbu t1, 96(s0)
 	slli t1, t1, 8
 	lbu t0, 97(s0)
@@ -1379,8 +1392,8 @@ vg_aes_ocb_seal:
 	sb t0, 111(s0)
 	srli a5, a5, 1
 	andi t3, a5, 1
-	beqz t3, 226b
-225:
+	beqz t3, 228b
+227:
 	ld t1, 16(s0)
 	ld t2, 96(s0)
 	xor t1, t1, t2
@@ -1389,10 +1402,12 @@ vg_aes_ocb_seal:
 	ld t2, 104(s0)
 	xor t1, t1, t2
 	sd t1, 24(s0)
+	andi t0, s4, 7
+	beqz t0, 229f
 	addi a0, s0, 16
 	addi a1, s4, 0
 	addi a2, zero, 16
-227:
+231:
 	lbu t0, 0(a1)
 	lbu a3, 0(a0)
 	xor t0, t0, a3
@@ -1400,11 +1415,22 @@ vg_aes_ocb_seal:
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 227b
+	bnez a2, 231b
+	j 230f
+229:
+	ld t1, 0(s4)
+	ld t2, 16(s0)
+	xor t1, t1, t2
+	sd t1, 0(s4)
+	ld t1, 8(s4)
+	ld t2, 24(s0)
+	xor t1, t1, t2
+	sd t1, 8(s4)
+230:
 	addi s4, s4, 16
 	addi s6, s6, 1
 	addi s5, s5, -1
-	bnez s5, 223b
+	bnez s5, 225b
 	j 216f
 215:
 216:
@@ -1412,7 +1438,7 @@ vg_aes_ocb_seal:
 	sub s4, s11, s5
 	ld t1, 240(s0)
 	add s4, s4, t1
-	beqz s5, 228f
+	beqz s5, 232f
 	ld t1, 16(s0)
 	ld t2, 240(s2)
 	xor t1, t1, t2
@@ -1437,13 +1463,13 @@ vg_aes_ocb_seal:
 	addi a1, s0, 256
 	addi a0, s4, 0
 	addi a2, s5, 0
-230:
+234:
 	lbu t0, 0(a0)
 	sb t0, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 230b
+	bnez a2, 234b
 	addi t1, zero, 128
 	sb t1, 0(a1)
 	ld t1, 32(s0)
@@ -1457,7 +1483,7 @@ vg_aes_ocb_seal:
 	addi a0, s0, 112
 	addi a1, s4, 0
 	addi a2, s5, 0
-231:
+235:
 	lbu t0, 0(a1)
 	lbu a3, 0(a0)
 	xor t0, t0, a3
@@ -1465,10 +1491,10 @@ vg_aes_ocb_seal:
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 231b
-	j 229f
-228:
-229:
+	bnez a2, 235b
+	j 233f
+232:
+233:
 	ld t1, 32(s0)
 	ld t2, 40(s0)
 	sd t1, 112(s0)
@@ -1510,13 +1536,13 @@ vg_aes_ocb_seal:
 	addi a0, s0, 0
 	addi a1, s9, 0
 	addi a2, s8, 0
-232:
+236:
 	lbu t0, 0(a0)
 	sb t0, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 232b
+	bnez a2, 236b
 	addi t1, s0, 0
 	ld s0, 128(t1)
 	ld s1, 136(t1)
@@ -2713,10 +2739,12 @@ vg_aes_ocb_open:
 	ld t2, 104(s0)
 	xor t1, t1, t2
 	sd t1, 24(s0)
+	andi t0, s4, 7
+	beqz t0, 221f
 	addi a0, s0, 16
 	addi a1, s4, 0
 	addi a2, zero, 16
-221:
+223:
 	lbu t0, 0(a1)
 	lbu a3, 0(a0)
 	xor t0, t0, a3
@@ -2724,7 +2752,18 @@ vg_aes_ocb_open:
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 221b
+	bnez a2, 223b
+	j 222f
+221:
+	ld t1, 0(s4)
+	ld t2, 16(s0)
+	xor t1, t1, t2
+	sd t1, 0(s4)
+	ld t1, 8(s4)
+	ld t2, 24(s0)
+	xor t1, t1, t2
+	sd t1, 8(s4)
+222:
 	addi s4, s4, 16
 	addi s6, s6, 1
 	addi s5, s5, -1
@@ -2742,17 +2781,17 @@ vg_aes_ocb_open:
 	ld s4, 240(s0)
 	srli s5, s11, 4
 	addi s6, zero, 1
-222:
+224:
 	ld t1, 80(s0)
 	ld t2, 88(s0)
 	sd t1, 96(s0)
 	sd t2, 104(s0)
 	addi a5, s6, 0
 	andi t3, a5, 1
-	beqz t3, 223f
-	j 224f
-223:
+	beqz t3, 225f
+	j 226f
 225:
+227:
 	lbu t1, 96(s0)
 	slli t1, t1, 8
 	lbu t0, 97(s0)
@@ -2841,8 +2880,8 @@ vg_aes_ocb_open:
 	sb t0, 111(s0)
 	srli a5, a5, 1
 	andi t3, a5, 1
-	beqz t3, 225b
-224:
+	beqz t3, 227b
+226:
 	ld t1, 16(s0)
 	ld t2, 96(s0)
 	xor t1, t1, t2
@@ -2851,10 +2890,12 @@ vg_aes_ocb_open:
 	ld t2, 104(s0)
 	xor t1, t1, t2
 	sd t1, 24(s0)
+	andi t0, s4, 7
+	beqz t0, 228f
 	addi a0, s0, 16
 	addi a1, s4, 0
 	addi a2, zero, 16
-226:
+230:
 	lbu t0, 0(a1)
 	lbu a3, 0(a0)
 	xor t0, t0, a3
@@ -2862,17 +2903,28 @@ vg_aes_ocb_open:
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 226b
+	bnez a2, 230b
+	j 229f
+228:
+	ld t1, 0(s4)
+	ld t2, 16(s0)
+	xor t1, t1, t2
+	sd t1, 0(s4)
+	ld t1, 8(s4)
+	ld t2, 24(s0)
+	xor t1, t1, t2
+	sd t1, 8(s4)
+229:
 	addi a0, s4, 0
 	addi a1, s0, 256
 	addi a2, zero, 16
-227:
+231:
 	lbu t0, 0(a0)
 	sb t0, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 227b
+	bnez a2, 231b
 	ld t1, 32(s0)
 	ld t2, 256(s0)
 	xor t1, t1, t2
@@ -2884,7 +2936,7 @@ vg_aes_ocb_open:
 	addi s4, s4, 16
 	addi s6, s6, 1
 	addi s5, s5, -1
-	bnez s5, 222b
+	bnez s5, 224b
 	j 216f
 215:
 216:
@@ -2892,7 +2944,7 @@ vg_aes_ocb_open:
 	sub s4, s11, s5
 	ld t1, 240(s0)
 	add s4, s4, t1
-	beqz s5, 228f
+	beqz s5, 232f
 	ld t1, 16(s0)
 	ld t2, 240(s2)
 	xor t1, t1, t2
@@ -2914,7 +2966,7 @@ vg_aes_ocb_open:
 	addi a0, s0, 112
 	addi a1, s4, 0
 	addi a2, s5, 0
-230:
+234:
 	lbu t0, 0(a1)
 	lbu a3, 0(a0)
 	xor t0, t0, a3
@@ -2922,20 +2974,20 @@ vg_aes_ocb_open:
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 230b
+	bnez a2, 234b
 	addi t0, zero, 0
 	sd t0, 256(s0)
 	sd t0, 264(s0)
 	addi a1, s0, 256
 	addi a0, s4, 0
 	addi a2, s5, 0
-231:
+235:
 	lbu t0, 0(a0)
 	sb t0, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 231b
+	bnez a2, 235b
 	addi t1, zero, 128
 	sb t1, 0(a1)
 	ld t1, 32(s0)
@@ -2946,9 +2998,9 @@ vg_aes_ocb_open:
 	ld t2, 264(s0)
 	xor t1, t1, t2
 	sd t1, 40(s0)
-	j 229f
-228:
-229:
+	j 233f
+232:
+233:
 	ld t1, 32(s0)
 	ld t2, 40(s0)
 	sd t1, 112(s0)
@@ -2993,26 +3045,26 @@ vg_aes_ocb_open:
 	addi a0, s9, 0
 	addi a1, s0, 0
 	addi a2, s8, 0
-232:
+236:
 	lbu t0, 0(a0)
 	sb t0, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 232b
+	bnez a2, 236b
 	addi t0, zero, 0
 	sd t0, 336(s0)
 	sd t0, 344(s0)
 	addi a0, s0, 256
 	addi a1, s0, 336
 	addi a2, s8, 0
-233:
+237:
 	lbu t0, 0(a0)
 	sb t0, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 233b
+	bnez a2, 237b
 	ld t1, 0(s0)
 	ld t2, 336(s0)
 	xor t1, t1, t2
@@ -3028,17 +3080,17 @@ vg_aes_ocb_open:
 	addi s5, s11, 0
 	addi t2, zero, 0
 	sub t5, t2, a0
-	beqz s5, 234f
-236:
+	beqz s5, 238f
+240:
 	lbu t2, 0(s4)
 	and t2, t2, t5
 	sb t2, 0(s4)
 	addi s4, s4, 1
 	addi s5, s5, -1
-	bnez s5, 236b
-	j 235f
-234:
-235:
+	bnez s5, 240b
+	j 239f
+238:
+239:
 	addi t1, s0, 0
 	ld s0, 128(t1)
 	ld s1, 136(t1)

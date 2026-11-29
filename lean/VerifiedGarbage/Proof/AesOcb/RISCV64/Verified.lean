@@ -725,7 +725,7 @@ theorem wholeEnv_seal {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s
   WP.mono (wholeIte_ok (O0 := O0) (l := ctxLstar s.mem (V .s2))
     (ckF1 := ckOf fun i => blockAtMem s.mem (D + BitVec.ofNat 64 (16 * i)))
     (ckF2 := fun _ => ckOf (fun i => blockAtMem s.mem (D + BitVec.ofNat 64 (16 * i))) (n / 16))
-    Proof.Aes.RISCV64.encryptBlocks_correct encryptBlocks_noFrames hcall_enc (sealPre_ok L.wal) xorOfs_ok L E hR hs3
+    Proof.Aes.RISCV64.encryptBlocks_correct encryptBlocks_noFrames hcall_enc (sealPre_ok L.wal) (xorOfs_ok L.wal) L E hR hs3
     h11 hS hD hofs ho0 hck hl0 (fun _ => rfl) rfl (fun _ => rfl)) fun _ P =>
     ⟨P.env, P.rd, P.wr, by rw [slot_kept L (hD.take' (Nat.mul_div_le n 16)).w P.frame, hS]⟩
 
@@ -744,7 +744,7 @@ theorem wholeEnv_open {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s
     (ckF2 := ckOf fun i => decG (bytesAt s.mem (V .s2) (16 * (R + 1)))
       (blockAtMem s.mem (D + BitVec.ofNat 64 (16 * i)) ^^^ offAt O0 (ctxLstar s.mem (V .s2)) (i + 1)) ^^^
         offAt O0 (ctxLstar s.mem (V .s2)) (i + 1))
-    Proof.Aes.RISCV64.decryptBlocks_correct decryptBlocks_noFrames hcall_dec xorOfs_ok (openPost_ok L.wal) L E hR
+    Proof.Aes.RISCV64.decryptBlocks_correct decryptBlocks_noFrames hcall_dec (xorOfs_ok L.wal) (openPost_ok L.wal) L E hR
     hs3 h11 hS hD hofs ho0 hck hl0 (fun _ => rfl) rfl (fun _ => rfl)) fun _ P =>
     ⟨P.env, P.rd, P.wr, by rw [slot_kept L (hD.take' (Nat.mul_div_le n 16)).w P.frame, hS]⟩
 
@@ -783,7 +783,7 @@ theorem body_rel (enc : Bool) {σ₁ σ₂ : State} (E₁ : Env V₁ sp σ₁) (
     have l₂' : blockAtMem u₂.mem (V₂ .s0 + BitVec.ofNat 64 l0O) = lAt l₂ 0 := by rw [k₂.mem, hl0₂]
     cases enc <;> simp only [Bool.false_eq_true, ↓reduceIte]
     · exact whole_rel L hV hR hs3 Proof.Aes.RISCV64.decryptBlocks_correct Proof.Aes.RISCV64.decryptBlocks_ct
-        decryptBlocks_noFrames (fun _ => xorOfs_ok) ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩ U₁ U₂ h11 hu₁ hu₂
+        decryptBlocks_noFrames xorOfs_ok ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩ U₁ U₂ h11 hu₁ hu₂
         (hD₁.of_eq k₁.rd k₁.wr) (hD₂.of_eq k₂.rd k₂.wr) hm0 l₁' l₂'
     · exact whole_rel L hV hR hs3 Proof.Aes.RISCV64.encryptBlocks_correct Proof.Aes.RISCV64.encryptBlocks_ct
         encryptBlocks_noFrames sealPre_ok ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩ U₁ U₂ h11 hu₁ hu₂

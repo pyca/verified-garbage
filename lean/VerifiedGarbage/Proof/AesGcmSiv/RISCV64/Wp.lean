@@ -231,12 +231,9 @@ end
 
 Untrusted: everything here is checked by Lean. As on PPC64LE
 (`Proof/AesGcmSiv/PPC64LE/Wp.lean`): shifts and differences of small
-numbers as 64-bit words; and the arguments of `vg_aes_ctr32` from the
-environment (`cargs`): the encryption key's schedule at `W + 256` or the
-key-generating key's at `K`, the counter block at `W + 112`, `k` blocks at
-`Q` and the working space at `W + 1792`; and those of
-`vg_aes_encrypt_blocks` (`bargs`): a schedule, `k` blocks at `W + 496` and
-the same working space.
+numbers as 64-bit words; and the arguments of `vg_aes_encrypt_blocks`
+(`bargs`): a schedule, `k` blocks at `W + 496` and working space at
+`W + 1792`.
 -/
 
 @[expose] public section
@@ -244,7 +241,7 @@ the same working space.
 namespace VG.Proof.AesGcmSiv.RISCV64
 
 open VG VG.RISCV64
-open VG.Proof.AesGcm.RISCV64 (CtrCall LoopOut)
+open VG.Proof.AesGcm.RISCV64 (LoopOut)
 
 theorem wp_and {s : State} {is : List Instr} {Q : State → Prop} {d n m : Reg}
     (k : ∀ s', Steps.Upd s s' d (s.gpr n &&& s.gpr m) → WP isa (.block is) s' Q) :
@@ -295,39 +292,6 @@ theorem blocksAt_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p :
 
 theorem setWidth_32_64 (x : BitVec 32) : (x.setWidth 64).setWidth 32 = x := by
   rw [BitVec.setWidth_setWidth_of_le _ (by decide), BitVec.setWidth_eq]
-
-/-- The arguments of `vg_aes_ctr32`: the schedule of `R` rounds at `K'`, the
-counter block at `W + 112`, `k` blocks at `Q`, which it may write, and the
-working space at `W + 1792`. -/
-theorem cargs {c : Cx} (L : Lay c) {s : State} (E : Env c s) {K' : Addr}
-    (hK : Covers [⟨K', 240⟩] (s.rd ++ s.wr)) (hKw : (⟨K', 240⟩ : Region).Disjoint ⟨c.W + BitVec.ofNat 64 112, 16⟩)
-    (hKs : (⟨K', 240⟩ : Region).Disjoint ⟨c.W + BitVec.ofNat 64 1792, 2048⟩)
-    {Q : Addr} {k : Nat} (hqk : (⟨K', 240⟩ : Region).Disjoint ⟨Q, 16 * k⟩)
-    (hqc : (⟨c.W + BitVec.ofNat 64 112, 16⟩ : Region).Disjoint ⟨Q, 16 * k⟩)
-    (hqs : (⟨Q, 16 * k⟩ : Region).Disjoint ⟨c.W + BitVec.ofNat 64 1792, 2048⟩)
-    (hqw : Covers [⟨Q, 16 * k⟩] s.wr) (hfit : Q.toNat + 16 * k ≤ 2 ^ 64) (hk : k < 2 ^ 64)
-    (a0 : s.gpr .a0 = K') (a1 : s.gpr .a1 = BitVec.ofNat 64 c.R) (a2 : s.gpr .a2 = c.W + BitVec.ofNat 64 112)
-    (a3 : s.gpr .a3 = Q) (a4 : s.gpr .a4 = BitVec.ofNat 64 k) (a5 : s.gpr .a5 = c.W + BitVec.ofNat 64 1792) :
-    CtrCall s K' (c.W + BitVec.ofNat 64 112) Q (c.W + BitVec.ofNat 64 1792) c.R k where
-  a0 := a0
-  a1 := a1
-  a2 := a2
-  a3 := a3
-  a4 := a4
-  a5 := a5
-  rounds := by rcases L.rounds with h | h <;> simp [h]
-  n_lt := hk
-  kc := hKw
-  kd := hqk
-  ks := hKs
-  cd := hqc
-  cs := L.w_w (.inl (by decide)) (by decide) (by decide)
-  ds := hqs
-  fit := hfit
-  reads := Covers.append_left (Covers.cons hK Covers.nil)
-    (Covers.cons (E.perm.wCR (by decide)) (Covers.cons (Covers.right hqw) (Covers.cons (E.perm.wCR (by decide))
-      Covers.nil)))
-  writes := Covers.cons (E.perm.wC (by decide)) (Covers.cons hqw (Covers.cons (E.perm.wC (by decide)) Covers.nil))
 
 /-- The arguments of `vg_aes_encrypt_blocks`: the schedule of `R` rounds at
 `K'`, `k` blocks at `W + 496` and the working space at `W + 1792`. -/

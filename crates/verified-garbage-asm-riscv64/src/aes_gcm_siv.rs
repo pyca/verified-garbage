@@ -137,8 +137,8 @@ j 227f
 bnez a0, 228b
 .base64 "E5ZNADMNzUATBQQEkwUEBRMGBB/uhhMHBGA="
 call {vg_ghash}
-.base64 "k1hNAANFhAUiBYNClAUzZVUAIgWDQqQFM2VVACIFg0K0BTNlVQAiBYNCxAUzZVUAIgWDQtQFM2VVACIFg0LkBTNlVQAiBYNC9AUzZVUAg0UEBaIFg0IUBbPlVQCiBYNCJAWz5VUAogWDQjQFs+VVAKIFg0JEBbPlVQCiBYNCVAWz5VUAogWDQmQFs+VVAKIFg0J0BbPlVQADNgRfMY0DZoRfsY2GBYWBKPAs9ChwLHQo+Cz8gUIjMFQAIzRUABMFBBDOhRMGBAeTBwRwooYFRw=="
-call {vg_aes_ctr32}
+.base64 "k1hNAANFhAUiBYNClAUzZVUAIgWDQqQFM2VVACIFg0K0BTNlVQAiBYNCxAUzZVUAIgWDQtQFM2VVACIFg0LkBTNlVQAiBYNC9AUzZVUAg0UEBaIFg0IUBbPlVQCiBYNCJAWz5VUAogWDQjQFs+VVAKIFg0JEBbPlVQCiBYNCVAWz5VUAogWDQmQFs+VVAKIFg0J0BbPlVQADNgRfMY0DZoRfsY2GBYWBKPAs9ChwLHQI4AzkEwUEEM6FIoaFRhMHBHA="
+call {vg_aes_encrypt_blocks}
 .base64 "2oxejQhgDGQFRn4W0Y0o8Cz0k1hNAA=="
 beqz a7, 229f
 231:
@@ -165,8 +165,8 @@ j 230f
 229:
 230:
 beqz s10, 236f
-.base64 "KHAsdCj4LPyBQiM4VA4jPFQOEwUEEM6FEwYEB5MHBHCTBgQPBUc="
-call {vg_aes_ctr32}
+.base64 "KHAsdGj4bPwTBQQQzoUTBgQPhUYTBwRw"
+call {vg_aes_encrypt_blocks}
 .base64 "EwUED+aFaoY="
 238:
 .base64 "g8IFAINGBQCzwtIAI4BVAAUFhQV9Fg=="
@@ -179,7 +179,6 @@ j 237f
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
     )
 }
 
@@ -244,8 +243,8 @@ j 23f
 22:
 23:
 beqz s10, 29f
-.base64 "KHAsdCj4LPyBQiM4VA4jPFQOEwUEEM6FEwYEB5MHBHCTBgQPBUc="
-call {vg_aes_ctr32}
+.base64 "KHAsdGj4bPwTBQQQzoUTBgQPhUYTBwRw"
+call {vg_aes_encrypt_blocks}
 .base64 "EwUED+aFaoY="
 211:
 .base64 "g8IFAINGBQCzwtIAI4BVAAUFhQV9Fg=="
@@ -352,8 +351,8 @@ j 237f
 bnez a0, 238b
 .base64 "E5ZNADMNzUATBQQEkwUEBRMGBB/uhhMHBGA="
 call {vg_ghash}
-.base64 "k1hNAANFhAUiBYNClAUzZVUAIgWDQqQFM2VVACIFg0K0BTNlVQAiBYNCxAUzZVUAIgWDQtQFM2VVACIFg0LkBTNlVQAiBYNC9AUzZVUAg0UEBaIFg0IUBbPlVQCiBYNCJAWz5VUAogWDQjQFs+VVAKIFg0JEBbPlVQCiBYNCVAWz5VUAogWDQmQFs+VVAKIFg0J0BbPlVQADNgRfMY0DZoRfsY2GBYWBKPAs9ChwLHQo+Cz8gUIjOFQOIzxUDhMFBBDOhRMGBAeTBwRwkwYEDwVH"
-call {vg_aes_ctr32}
+.base64 "k1hNAANFhAUiBYNClAUzZVUAIgWDQqQFM2VVACIFg0K0BTNlVQAiBYNCxAUzZVUAIgWDQtQFM2VVACIFg0LkBTNlVQAiBYNC9AUzZVUAg0UEBaIFg0IUBbPlVQCiBYNCJAWz5VUAogWDQjQFs+VVAKIFg0JEBbPlVQCiBYNCVAWz5VUAogWDQmQFs+VVAKIFg0J0BbPlVQADNgRfMY0DZoRfsY2GBYWBKPAs9ChwLHRo+Gz8EwUEEM6FEwYED4VGEwcEcA=="
+call {vg_aes_encrypt_blocks}
 .base64 "CGBseC2NDGRwfLGNTY2BRYmNTY19kYVNs42tQAFGMwa2QVqF3oU="
 beqz a1, 239f
 241:
@@ -366,7 +365,6 @@ j 240f
 .option pop"#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
     )
 }

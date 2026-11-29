@@ -67,25 +67,33 @@ def storeTail (w : Bool) : Prog isa :=
       (.block []))
     (.block [.li .a4 0]))
 
-/-- One group of (up to) four blocks, through `crypt4`, by doublewords if `w`. -/
-def blockGroup (w : Bool) (crypt4 : Prog isa) : Prog isa :=
-  .seq (.block [shrI t0 .a4 2])
-    (.seq (.ite (.nonzero t0) (.block (loadFull w)) (loadTail w))
-      (.seq crypt4
-        (.seq (.block [shrI t0 .a4 2]) (.ite (.nonzero t0) (.block (storeFull w)) (storeTail w)))))
+/-- Select doubleword or byte I/O. With a fixed mode the enclosing loop
+already checked alignment. -/
+def blockIo (mode : Option Bool) (io : Bool → Prog isa) : Prog isa :=
+  match mode with
+  | some aligned => io aligned
+  | none => .seq (.block [.logicImm .and t1 .a3 7]) (.ite (.nonzero t1) (io false) (io true))
 
-/-- The groups: by doublewords if the data's address is a multiple of 8
-(`t0 = a3 ∧ 7`, of a public address), else a byte at a time. -/
-def groups (crypt4 : Prog isa) : Prog isa :=
-  .seq (.block [.logicImm .and t0 .a3 7])
-    (.ite (.zero t0) (.loop (blockGroup true crypt4) (.nonzero .a4)) (.loop (blockGroup false crypt4) (.nonzero .a4)))
+/-- Load, transform and store one group of up to four blocks. -/
+def blockGroup (mode : Option Bool) (crypt4 : Prog isa) : Prog isa :=
+  .seq (.block [shrI t0 .a4 2])
+    (.seq (blockIo mode (fun w => .ite (.nonzero t0) (.block (loadFull w)) (loadTail w)))
+      (.seq crypt4 (.seq (.block [shrI t0 .a4 2])
+        (blockIo mode (fun w => .ite (.nonzero t0) (.block (storeFull w)) (storeTail w))))))
+
+/-- Share the cipher between both I/O paths when using a single loop. -/
+def groups (unified : Bool) (crypt4 : Prog isa) : Prog isa :=
+  if unified then .loop (blockGroup none crypt4) (.nonzero .a4) else
+    .seq (.block [.logicImm .and t0 .a3 7])
+      (.ite (.zero t0) (.loop (blockGroup (some true) crypt4) (.nonzero .a4))
+        (.loop (blockGroup (some false) crypt4) (.nonzero .a4)))
 
 /-- The whole function, around `crypt4`. -/
-def blocks (crypt4 : Prog isa) : Prog isa :=
+def blocks (unified : Bool) (crypt4 : Prog isa) : Prog isa :=
   .seq (.block (blocksSetup ++ roundSb ++ saveRegs ++ maskInit ++ keySetup))
-    (.seq (.loop fkBody (.nonzero .a1))
+    (.seq (.loop (fkBodyWith unified) (.nonzero .a1))
       (.seq (.block keyDone)
-        (.seq (.ite (.zero .a4) (.block []) (groups crypt4))
+        (.seq (.ite (.zero .a4) (.block []) (groups unified crypt4))
           (.block restoreRegs))))
 
 /-- An odd round of the inverse cipher, from form 0 to form 1, and an even
@@ -105,7 +113,7 @@ def decrypt4 : Prog isa :=
     (.seq (.loop (.block (invRoundA ++ invRoundB ++ [.sub t0 kp .a0, .addi t0 t0 (-128)])) (.nonzero t0))
       (.block (invRoundA ++ invLastFx ++ fromBs)))
 
-def encryptBlocks : Prog isa := blocks encrypt4
-def decryptBlocks : Prog isa := blocks decrypt4
+def encryptBlocks : Prog isa := blocks true encrypt4
+def decryptBlocks : Prog isa := blocks false decrypt4
 
 end VG.Impl.Aes.RISCV64
