@@ -970,19 +970,19 @@ vg_sm4_ecb:
 	add x3, x3, #3072
 21:
 	cbz x2, 24f
-26:
+25:
 	lsr x21, x2, #4
-	cbnz x21, 27f
+	cbnz x21, 26f
 	add x16, x2, #0
-	b 28f
-27:
+	b 27f
+26:
 	movz x16, #16, lsl #0
-28:
+27:
 	add x14, x1, #0
 	add x15, x5, #0
 	add x15, x15, #768
 	add x17, x16, #0
-29:
+28:
 	ldr x21, [x14, #0]
 	str x21, [x15, #0]
 	ldr x21, [x14, #8]
@@ -990,7 +990,7 @@ vg_sm4_ecb:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 29b
+	cbnz x17, 28b
 	movz x14, #0, lsl #0
 	movk x14, #65535, lsl #16
 	movz x15, #65280, lsl #0
@@ -1653,7 +1653,7 @@ vg_sm4_ecb:
 	str x13, [x5, #760]
 	add x4, x5, #0
 	add x4, x4, #1024
-210:
+29:
 	ldr x6, [x5, #576]
 	ldr x21, [x5, #640]
 	eor x6, x6, x21
@@ -2864,7 +2864,7 @@ vg_sm4_ecb:
 	str x21, [x5, #760]
 	add x4, x4, #256
 	sub x21, x4, x3
-	cbnz x21, 210b
+	cbnz x21, 29b
 	movz x14, #0, lsl #0
 	movk x14, #65535, lsl #16
 	movz x15, #65280, lsl #0
@@ -3526,17 +3526,17 @@ vg_sm4_ecb:
 	str x9, [x5, #888]
 	str x13, [x5, #1016]
 	lsr x21, x2, #4
-	cbnz x21, 211f
+	cbnz x21, 210f
 	add x16, x2, #0
-	b 212f
-211:
+	b 211f
+210:
 	movz x16, #16, lsl #0
-212:
+211:
 	add x14, x5, #0
 	add x14, x14, #768
 	add x15, x1, #0
 	add x17, x16, #0
-213:
+212:
 	ldr x21, [x14, #0]
 	str x21, [x15, #0]
 	ldr x21, [x14, #8]
@@ -3544,13 +3544,11 @@ vg_sm4_ecb:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 213b
+	cbnz x17, 212b
 	sub x2, x2, x16
 	add x1, x1, #256
-	cbnz x2, 26b
-	b 25f
+	cbnz x2, 25b
 24:
-25:
 	ldr x19, [x5, #3072]
 	ldr x20, [x5, #3080]
 	ldr x21, [x5, #3088]

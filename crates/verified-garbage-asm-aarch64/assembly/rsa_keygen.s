@@ -8,7 +8,7 @@ vg_rsa_generate_init:
 	movz x9, #0, lsl #0
 	movz x10, #0, lsl #0
 	cbz x3, 20f
-22:
+21:
 	ldrb w11, [x2, #0]
 	lsl x9, x9, #8
 	add x9, x9, x11
@@ -17,10 +17,8 @@ vg_rsa_generate_init:
 	add w9, w9, #0
 	add x2, x2, #1
 	sub x3, x3, #1
-	cbnz x3, 22b
-	b 21f
+	cbnz x3, 21b
 20:
-21:
 	movz x13, #1, lsl #0
 	movz x14, #2, lsl #0
 	movz x17, #0, lsl #0

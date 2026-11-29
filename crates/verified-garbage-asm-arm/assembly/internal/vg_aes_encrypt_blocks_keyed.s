@@ -22,20 +22,20 @@ vg_aes_encrypt_blocks_keyed:
 	mov r11, r3
 	cmp r11, #0
 	beq 20f
-22:
+21:
 	str r10, [r8, #180]
 	str r11, [r8, #184]
 	str r12, [r8, #188]
 	mov r9, r12
 	lsr lr, r11, #1
 	cmp lr, #0
-	bne 23f
+	bne 22f
 	ldr r0, [r10, #0]
 	ldr r2, [r10, #4]
 	ldr r4, [r10, #8]
 	ldr r6, [r10, #12]
-	b 24f
-23:
+	b 23f
+22:
 	ldr r0, [r10, #0]
 	ldr r2, [r10, #4]
 	ldr r4, [r10, #8]
@@ -44,7 +44,7 @@ vg_aes_encrypt_blocks_keyed:
 	ldr r3, [r10, #20]
 	ldr r5, [r10, #24]
 	ldr r7, [r10, #28]
-24:
+23:
 	movw r11, #3855
 	movt r11, #3855
 	eor r10, r4, r0, lsr #4
@@ -116,7 +116,7 @@ vg_aes_encrypt_blocks_keyed:
 	eor r6, r6, r10
 	ldr r10, [r9, #28]
 	eor r7, r7, r10
-25:
+24:
 	eor lr, r5, r2
 	eor r3, r6, r3
 	eor r3, r3, r7
@@ -480,7 +480,7 @@ vg_aes_encrypt_blocks_keyed:
 	ldr r9, [r8, #124]
 	sub r10, r9, r8
 	cmp r10, #608
-	beq 26f
+	beq 25f
 	movw r10, #3855
 	movt r10, #3855
 	and r11, lr, r10
@@ -914,7 +914,7 @@ vg_aes_encrypt_blocks_keyed:
 	ldr r9, [r8, #124]
 	sub r10, r9, r8
 	cmp r10, #544
-	beq 28f
+	beq 27f
 	ror r12, lr, #8
 	eor lr, lr, r12
 	eor r12, r12, lr, ror #16
@@ -961,8 +961,8 @@ vg_aes_encrypt_blocks_keyed:
 	eor r7, r7, r10
 	add r9, r9, #128
 	str r9, [r8, #124]
-	b 29f
-28:
+	b 28f
+27:
 	ldr r10, [r9, #128]
 	eor r0, r1, r10
 	ldr r10, [r9, #132]
@@ -1033,9 +1033,9 @@ vg_aes_encrypt_blocks_keyed:
 	and r10, r10, r11
 	eor r7, r7, r10
 	eor r6, r6, r10, ror #31
-29:
-	b 27f
-26:
+28:
+	b 26f
+25:
 	ldr r10, [r9, #64]
 	eor r0, r1, r10
 	ldr r10, [r9, #68]
@@ -1124,21 +1124,21 @@ vg_aes_encrypt_blocks_keyed:
 	and r10, r10, r11
 	eor r3, r3, r10
 	eor r7, r7, r10
-27:
-	bne 25b
+26:
+	bne 24b
 	ldr r10, [r8, #180]
 	ldr r11, [r8, #184]
 	ldr r12, [r8, #188]
 	lsr r9, r11, #1
 	cmp r9, #0
-	bne 210f
+	bne 29f
 	str r0, [r10, #0]
 	str r2, [r10, #4]
 	str r4, [r10, #8]
 	str r6, [r10, #12]
 	mov r11, #0
-	b 211f
-210:
+	b 210f
+29:
 	str r0, [r10, #0]
 	str r2, [r10, #4]
 	str r4, [r10, #8]
@@ -1149,12 +1149,10 @@ vg_aes_encrypt_blocks_keyed:
 	str r7, [r10, #28]
 	add r10, r10, #32
 	sub r11, r11, #2
-211:
+210:
 	cmp r11, #0
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	ldr r12, [sp, #0]
 	ldr r4, [r12, #128]
 	ldr r5, [r12, #132]

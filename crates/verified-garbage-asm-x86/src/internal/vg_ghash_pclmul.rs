@@ -32,12 +32,10 @@ jmp 21f
 20:
 .base64 "hcA="
 je 26f
-28:
-.base64 "8w9vOmYPOAD4Zg/v12YPb+JmDzpE4wBmD2/yZg86RPMRZg9v6mYPOkTrAWYPOkTTEGYP7+pmD2/9Zg9z3whmD+/3Zg9z/QhmD+/lZg9v/GYPOkT5EGYPcOROZg/v52YPb/xmDzpE+RBmD3DkTmYP7+dmD2/WZg/v1IPCEIPoAQ=="
-jne 28b
-jmp 27f
-26:
 27:
+.base64 "8w9vOmYPOAD4Zg/v12YPb+JmDzpE4wBmD2/yZg86RPMRZg9v6mYPOkTrAWYPOkTTEGYP7+pmD2/9Zg9z3whmD+/3Zg9z/QhmD+/lZg9v/GYPOkT5EGYPcOROZg/v52YPb/xmDzpE+RBmD3DkTmYP7+dmD2/WZg/v1IPCEIPoAQ=="
+jne 27b
+26:
 21:
 .base64 "Zg84ANDzD38Rww=="
 .p2align 6"#,

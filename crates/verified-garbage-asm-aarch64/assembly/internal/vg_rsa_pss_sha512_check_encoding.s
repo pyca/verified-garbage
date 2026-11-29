@@ -472,16 +472,14 @@ vg_rsa_pss_sha512_check_encoding:
 	sub x11, x11, x12
 	add x14, x20, #3656
 	cbz x12, 227f
-229:
+228:
 	ldrb w15, [x11, #0]
 	strb w15, [x14, #0]
 	add x11, x11, #1
 	add x14, x14, #1
 	sub x12, x12, #1
-	cbnz x12, 229b
-	b 228f
+	cbnz x12, 228b
 227:
-228:
 	ldr x9, [sp, #232]
 	add x22, x9, #72
 	add x9, x22, #16
@@ -496,7 +494,7 @@ vg_rsa_pss_sha512_check_encoding:
 	movz x11, #0, lsl #0
 	ldr x12, [sp, #280]
 	lsl x12, x12, #7
-230:
+229:
 	ldrb w13, [x10, #0]
 	eor x14, x11, x22
 	sub x14, x14, #1
@@ -507,7 +505,7 @@ vg_rsa_pss_sha512_check_encoding:
 	add x10, x10, #1
 	add x11, x11, #1
 	sub x12, x12, #1
-	cbnz x12, 230b
+	cbnz x12, 229b
 	add x19, x20, #2192
 	lsr x9, x22, #61
 	rev x9, x9
@@ -523,7 +521,7 @@ vg_rsa_pss_sha512_check_encoding:
 	ldr x12, [sp, #280]
 	add x15, x22, #16
 	lsr x15, x15, #7
-231:
+230:
 	eor x13, x11, x15
 	sub x13, x13, #1
 	lsr x13, x13, #63
@@ -532,7 +530,7 @@ vg_rsa_pss_sha512_check_encoding:
 	add x14, x20, #2368
 	add x16, x10, #0
 	movz x17, #16, lsl #0
-232:
+231:
 	ldrb w9, [x14, #0]
 	and x9, x9, x13
 	ldrb w8, [x16, #0]
@@ -541,13 +539,13 @@ vg_rsa_pss_sha512_check_encoding:
 	add x14, x14, #1
 	add x16, x16, #1
 	sub x17, x17, #1
-	cbnz x17, 232b
+	cbnz x17, 231b
 	add x10, x10, #128
 	add x11, x11, #1
 	sub x12, x12, #1
-	cbnz x12, 231b
+	cbnz x12, 230b
 	movz x27, #0, lsl #0
-233:
+232:
 	lsl x1, x27, #7
 	add x1, x1, x20
 	add x1, x1, #3584
@@ -566,7 +564,7 @@ vg_rsa_pss_sha512_check_encoding:
 	add x10, x20, #2048
 	add x11, x20, #2240
 	movz x12, #64, lsl #0
-234:
+233:
 	ldrb w14, [x10, #0]
 	ldrb w15, [x11, #0]
 	eor x14, x14, x15
@@ -576,11 +574,11 @@ vg_rsa_pss_sha512_check_encoding:
 	add x10, x10, #1
 	add x11, x11, #1
 	sub x12, x12, #1
-	cbnz x12, 234b
+	cbnz x12, 233b
 	add x27, x27, #1
 	ldr x9, [sp, #280]
 	sub x9, x9, x27
-	cbnz x9, 233b
+	cbnz x9, 232b
 	add x0, x20, #2240
 	add x1, x21, #0
 	ldr x16, [sp, #320]
@@ -588,7 +586,7 @@ vg_rsa_pss_sha512_check_encoding:
 	add x11, x21, #0
 	add x10, x24, x25
 	movz x12, #64, lsl #0
-235:
+234:
 	ldrb w9, [x11, #0]
 	ldrb w15, [x10, #0]
 	eor x9, x9, x15
@@ -596,7 +594,7 @@ vg_rsa_pss_sha512_check_encoding:
 	add x11, x11, #1
 	add x10, x10, #1
 	sub x12, x12, #1
-	cbnz x12, 235b
+	cbnz x12, 234b
 	sub x0, x26, #1
 	lsr x0, x0, #63
 213:

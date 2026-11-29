@@ -17,9 +17,7 @@ je 20f
 call {vg_ghash}
 .base64 "TItcJBhJiztJi3MISYtTEEmLSyBNi0MoTYnZSYPBQE2LWzA="
 call {vg_aes_ctr32_to}
-jmp 21f
 20:
-21:
 .base64 "ww=="
 .p2align 6"#,
         vg_ghash = sym crate::aes_gcm_siv::vg_ghash::vg_ghash,

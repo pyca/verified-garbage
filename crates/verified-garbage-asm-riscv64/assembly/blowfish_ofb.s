@@ -54,7 +54,7 @@ vg_blowfish_ofb:
 	andi t0, s2, 3
 	beqz t0, 20f
 	beqz s3, 22f
-24:
+23:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -112,14 +112,12 @@ vg_blowfish_ofb:
 	sb t2, 7(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 24b
-	j 23f
+	bnez s3, 23b
 22:
-23:
 	j 21f
 20:
-	beqz s3, 25f
-27:
+	beqz s3, 24f
+25:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -147,10 +145,8 @@ vg_blowfish_ofb:
 	sw t0, 4(s2)
 	addi s2, s2, 8
 	addi s3, s3, -1
-	bnez s3, 27b
-	j 26f
-25:
-26:
+	bnez s3, 25b
+24:
 21:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
@@ -177,11 +173,11 @@ vg_blowfish_ofb:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 530
-28:
+26:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 28b
+	bnez t2, 26b
 	addi sp, sp, 2032
 	addi sp, sp, 2032
 	addi sp, sp, 176
@@ -797,7 +793,7 @@ vg_blowfish_ofb_final:
 	andi t0, s2, 3
 	beqz t0, 20f
 	beqz s3, 22f
-24:
+23:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -812,7 +808,7 @@ vg_blowfish_ofb_final:
 	addi t6, t6, 160
 	ld ra, 0(t6)
 	addi t0, zero, 8
-	bltu s3, t0, 25f
+	bltu s3, t0, 24f
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
@@ -857,14 +853,14 @@ vg_blowfish_ofb_final:
 	sb t2, 7(s2)
 	addi s2, s2, 8
 	addi s3, s3, -8
-	j 26f
-25:
+	j 25f
+24:
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
 	sw t0, 36(s4)
 	addi t2, s4, 48
-27:
+26:
 	lbu t0, 0(s2)
 	lbu t1, 0(t2)
 	xor t0, t0, t1
@@ -872,16 +868,14 @@ vg_blowfish_ofb_final:
 	addi s2, s2, 1
 	addi t2, t2, 1
 	addi s3, s3, -1
-	bnez s3, 27b
-26:
-	bnez s3, 24b
-	j 23f
+	bnez s3, 26b
+25:
+	bnez s3, 23b
 22:
-23:
 	j 21f
 20:
-	beqz s3, 28f
-210:
+	beqz s3, 27f
+28:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
@@ -896,7 +890,7 @@ vg_blowfish_ofb_final:
 	addi t6, t6, 160
 	ld ra, 0(t6)
 	addi t0, zero, 8
-	bltu s3, t0, 211f
+	bltu s3, t0, 29f
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
@@ -911,14 +905,14 @@ vg_blowfish_ofb_final:
 	sw t0, 4(s2)
 	addi s2, s2, 8
 	addi s3, s3, -8
-	j 212f
-211:
+	j 210f
+29:
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
 	sw t0, 36(s4)
 	addi t2, s4, 48
-213:
+211:
 	lbu t0, 0(s2)
 	lbu t1, 0(t2)
 	xor t0, t0, t1
@@ -926,12 +920,10 @@ vg_blowfish_ofb_final:
 	addi s2, s2, 1
 	addi t2, t2, 1
 	addi s3, s3, -1
-	bnez s3, 213b
-212:
-	bnez s3, 210b
-	j 29f
-28:
-29:
+	bnez s3, 211b
+210:
+	bnez s3, 28b
+27:
 21:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
@@ -958,11 +950,11 @@ vg_blowfish_ofb_final:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 530
-214:
+212:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 214b
+	bnez t2, 212b
 	addi sp, sp, 2032
 	addi sp, sp, 2032
 	addi sp, sp, 176

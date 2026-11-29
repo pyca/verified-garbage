@@ -3909,43 +3909,37 @@ vg_cmac_triple_des_absorb_ssse3:
 	sub eax, 1
 	and eax, 7
 	add eax, 1
-	jmp 21f
 20:
-21:
 	mov ecx, 8
 	sub ecx, eax
 	mov edx, DWORD PTR [esp+20]
 	cmp edx, ecx
-	jb 22f
-	jmp 23f
-22:
+	jb 21f
+	jmp 22f
+21:
 	mov ecx, edx
-23:
+22:
 	mov ebp, ecx
 	mov esi, DWORD PTR [esp+16]
 	mov edi, DWORD PTR [esp+4]
 	add edi, 408
 	add edi, eax
 	test ecx, ecx
-	je 24f
-26:
+	je 23f
+24:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [edi], al
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 26b
-	jmp 25f
-24:
-25:
+	jne 24b
+23:
 	mov esi, 0
 	mov edx, DWORD PTR [esp+20]
 	sub edx, ebp
-	je 27f
+	je 25f
 	mov esi, 1
-	jmp 28f
-27:
-28:
+25:
 	mov eax, DWORD PTR [esp+4]
 	mov edx, eax
 	add edx, 400
@@ -3958,7 +3952,7 @@ vg_cmac_triple_des_absorb_ssse3:
 	add ebx, 408
 	mov edx, DWORD PTR [esp+20]
 	sub edx, ebp
-	je 29f
+	je 26f
 	mov ecx, edx
 	sub ecx, 1
 	mov eax, ecx
@@ -3966,9 +3960,7 @@ vg_cmac_triple_des_absorb_ssse3:
 	sub ecx, eax
 	mov ebx, DWORD PTR [esp+16]
 	add ebx, ebp
-	jmp 210f
-29:
-210:
+26:
 	mov esi, ecx
 	shr esi, 3
 	add ebp, ecx
@@ -3984,17 +3976,15 @@ vg_cmac_triple_des_absorb_ssse3:
 	mov ecx, DWORD PTR [esp+20]
 	sub ecx, ebp
 	test ecx, ecx
-	je 211f
-213:
+	je 27f
+28:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [edi], al
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 28b
+27:
 	mov eax, DWORD PTR [esp+24]
 	mov ebx, DWORD PTR [eax+640]
 	mov esi, DWORD PTR [eax+644]
@@ -4092,43 +4082,37 @@ vg_cmac_triple_des_absorb:
 	sub eax, 1
 	and eax, 7
 	add eax, 1
-	jmp 21f
 20:
-21:
 	mov ecx, 8
 	sub ecx, eax
 	mov edx, DWORD PTR [esp+20]
 	cmp edx, ecx
-	jb 22f
-	jmp 23f
-22:
+	jb 21f
+	jmp 22f
+21:
 	mov ecx, edx
-23:
+22:
 	mov ebp, ecx
 	mov esi, DWORD PTR [esp+16]
 	mov edi, DWORD PTR [esp+4]
 	add edi, 408
 	add edi, eax
 	test ecx, ecx
-	je 24f
-26:
+	je 23f
+24:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [edi], al
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 26b
-	jmp 25f
-24:
-25:
+	jne 24b
+23:
 	mov esi, 0
 	mov edx, DWORD PTR [esp+20]
 	sub edx, ebp
-	je 27f
+	je 25f
 	mov esi, 1
-	jmp 28f
-27:
-28:
+25:
 	mov eax, DWORD PTR [esp+4]
 	mov edx, eax
 	add edx, 400
@@ -4153,8 +4137,8 @@ vg_cmac_triple_des_absorb:
 	mov eax, DWORD PTR [esp+16]
 	mov DWORD PTR [ebp+132], eax
 	cmp eax, 0
-	je 29f
-211:
+	je 26f
+27:
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebp+128]
 	mov eax, DWORD PTR [ecx]
@@ -4391,10 +4375,10 @@ vg_cmac_triple_des_absorb:
 	mov DWORD PTR [ebp+76], eax
 	mov eax, 8
 	mov DWORD PTR [ebp+80], eax
-212:
+28:
 	mov eax, 16
 	mov DWORD PTR [ebp+72], eax
-213:
+29:
 	mov eax, DWORD PTR [ebp+68]
 	ror eax, 25
 	and eax, 16515072
@@ -5012,7 +4996,7 @@ vg_cmac_triple_des_absorb:
 	mov eax, DWORD PTR [ebp+72]
 	sub eax, 1
 	mov DWORD PTR [ebp+72], eax
-	jne 213b
+	jne 29b
 	mov ecx, DWORD PTR [ebp+80]
 	mov eax, 128
 	sub eax, ecx
@@ -5027,7 +5011,7 @@ vg_cmac_triple_des_absorb:
 	mov eax, DWORD PTR [ebp+76]
 	sub eax, 1
 	mov DWORD PTR [ebp+76], eax
-	jne 212b
+	jne 28b
 	sub esi, 504
 	mov ecx, DWORD PTR [ebp+64]
 	and ecx, 1024
@@ -5265,10 +5249,8 @@ vg_cmac_triple_des_absorb:
 	mov DWORD PTR [ebp+128], edi
 	mov DWORD PTR [ebp+132], ebx
 	cmp ebx, 0
-	jne 211b
-	jmp 210f
-29:
-210:
+	jne 27b
+26:
 	mov ebx, DWORD PTR [ebp+84]
 	mov esi, DWORD PTR [ebp+88]
 	mov edi, DWORD PTR [ebp+92]
@@ -5284,7 +5266,7 @@ vg_cmac_triple_des_absorb:
 	add ebx, 408
 	mov edx, DWORD PTR [esp+20]
 	sub edx, ebp
-	je 214f
+	je 210f
 	mov ecx, edx
 	sub ecx, 1
 	mov eax, ecx
@@ -5292,9 +5274,7 @@ vg_cmac_triple_des_absorb:
 	sub ecx, eax
 	mov ebx, DWORD PTR [esp+16]
 	add ebx, ebp
-	jmp 215f
-214:
-215:
+210:
 	mov esi, ecx
 	shr esi, 3
 	add ebp, ecx
@@ -5320,8 +5300,8 @@ vg_cmac_triple_des_absorb:
 	mov eax, DWORD PTR [esp+16]
 	mov DWORD PTR [ebp+132], eax
 	cmp eax, 0
-	je 216f
-218:
+	je 211f
+212:
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebp+128]
 	mov eax, DWORD PTR [ecx]
@@ -5558,10 +5538,10 @@ vg_cmac_triple_des_absorb:
 	mov DWORD PTR [ebp+76], eax
 	mov eax, 8
 	mov DWORD PTR [ebp+80], eax
-219:
+213:
 	mov eax, 16
 	mov DWORD PTR [ebp+72], eax
-220:
+214:
 	mov eax, DWORD PTR [ebp+68]
 	ror eax, 25
 	and eax, 16515072
@@ -6179,7 +6159,7 @@ vg_cmac_triple_des_absorb:
 	mov eax, DWORD PTR [ebp+72]
 	sub eax, 1
 	mov DWORD PTR [ebp+72], eax
-	jne 220b
+	jne 214b
 	mov ecx, DWORD PTR [ebp+80]
 	mov eax, 128
 	sub eax, ecx
@@ -6194,7 +6174,7 @@ vg_cmac_triple_des_absorb:
 	mov eax, DWORD PTR [ebp+76]
 	sub eax, 1
 	mov DWORD PTR [ebp+76], eax
-	jne 219b
+	jne 213b
 	sub esi, 504
 	mov ecx, DWORD PTR [ebp+64]
 	and ecx, 1024
@@ -6432,10 +6412,8 @@ vg_cmac_triple_des_absorb:
 	mov DWORD PTR [ebp+128], edi
 	mov DWORD PTR [ebp+132], ebx
 	cmp ebx, 0
-	jne 218b
-	jmp 217f
-216:
-217:
+	jne 212b
+211:
 	mov ebx, DWORD PTR [ebp+84]
 	mov esi, DWORD PTR [ebp+88]
 	mov edi, DWORD PTR [ebp+92]
@@ -6453,17 +6431,15 @@ vg_cmac_triple_des_absorb:
 	mov ecx, DWORD PTR [esp+20]
 	sub ecx, ebp
 	test ecx, ecx
-	je 221f
-223:
+	je 215f
+216:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [edi], al
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 223b
-	jmp 222f
-221:
-222:
+	jne 216b
+215:
 	mov eax, DWORD PTR [esp+24]
 	mov ebx, DWORD PTR [eax+640]
 	mov esi, DWORD PTR [eax+644]
@@ -6559,26 +6535,22 @@ vg_cmac_triple_des_finish_ssse3:
 	mov ecx, 8
 	test ecx, ecx
 	je 20f
-22:
+21:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [edi], al
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov esi, DWORD PTR [esp+8]
 	mov ecx, DWORD PTR [esp+12]
 	or ecx, esi
-	je 23f
+	je 22f
 	sub esi, 1
 	and esi, 7
 	add esi, 1
-	jmp 24f
-23:
-24:
+22:
 	mov eax, DWORD PTR [esp+4]
 	mov edx, DWORD PTR [esp+16]
 	mov ebx, eax
@@ -6589,59 +6561,45 @@ vg_cmac_triple_des_finish_ssse3:
 	mov DWORD PTR [edi+480], eax
 	mov DWORD PTR [edi+484], edx
 	cmp esi, 8
-	je 25f
+	je 23f
 	mov eax, 0
 	mov DWORD PTR [edi+464], eax
 	mov DWORD PTR [edi+468], eax
 	cmp esi, 1
-	jb 27f
+	jb 25f
 	movzx eax, BYTE PTR [ebx]
 	mov BYTE PTR [edi+464], al
-	jmp 28f
-27:
-28:
+25:
 	cmp esi, 2
-	jb 29f
+	jb 26f
 	movzx eax, BYTE PTR [ebx+1]
 	mov BYTE PTR [edi+465], al
-	jmp 210f
-29:
-210:
+26:
 	cmp esi, 3
-	jb 211f
+	jb 27f
 	movzx eax, BYTE PTR [ebx+2]
 	mov BYTE PTR [edi+466], al
-	jmp 212f
-211:
-212:
+27:
 	cmp esi, 4
-	jb 213f
+	jb 28f
 	movzx eax, BYTE PTR [ebx+3]
 	mov BYTE PTR [edi+467], al
-	jmp 214f
-213:
-214:
+28:
 	cmp esi, 5
-	jb 215f
+	jb 29f
 	movzx eax, BYTE PTR [ebx+4]
 	mov BYTE PTR [edi+468], al
-	jmp 216f
-215:
-216:
+29:
 	cmp esi, 6
-	jb 217f
+	jb 210f
 	movzx eax, BYTE PTR [ebx+5]
 	mov BYTE PTR [edi+469], al
-	jmp 218f
-217:
-218:
+210:
 	cmp esi, 7
-	jb 219f
+	jb 211f
 	movzx eax, BYTE PTR [ebx+6]
 	mov BYTE PTR [edi+470], al
-	jmp 220f
-219:
-220:
+211:
 	mov ecx, edi
 	add ecx, esi
 	mov eax, 128
@@ -6651,14 +6609,14 @@ vg_cmac_triple_des_finish_ssse3:
 	mov ecx, DWORD PTR [edi+480]
 	xor eax, DWORD PTR [ecx+392]
 	xor edx, DWORD PTR [ecx+396]
-	jmp 26f
-25:
+	jmp 24f
+23:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebx+4]
 	mov ecx, DWORD PTR [edi+480]
 	xor eax, DWORD PTR [ecx+384]
 	xor edx, DWORD PTR [ecx+388]
-26:
+24:
 	mov DWORD PTR [edi+464], eax
 	mov DWORD PTR [edi+468], edx
 	mov eax, DWORD PTR [edi+480]
@@ -6766,26 +6724,22 @@ vg_cmac_triple_des_finish:
 	mov ecx, 8
 	test ecx, ecx
 	je 20f
-22:
+21:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [edi], al
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov esi, DWORD PTR [esp+8]
 	mov ecx, DWORD PTR [esp+12]
 	or ecx, esi
-	je 23f
+	je 22f
 	sub esi, 1
 	and esi, 7
 	add esi, 1
-	jmp 24f
-23:
-24:
+22:
 	mov eax, DWORD PTR [esp+4]
 	mov edx, DWORD PTR [esp+16]
 	mov ebx, eax
@@ -6806,7 +6760,7 @@ vg_cmac_triple_des_finish:
 	mov esi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+16]
 	cmp eax, 8
-	je 25f
+	je 23f
 	mov eax, 0
 	mov DWORD PTR [ebp+136], eax
 	mov DWORD PTR [ebp+140], eax
@@ -6815,31 +6769,29 @@ vg_cmac_triple_des_finish:
 	mov ecx, DWORD PTR [esp+12]
 	mov edx, DWORD PTR [esp+16]
 	cmp edx, 0
-	je 27f
-29:
+	je 25f
+26:
 	movzx eax, BYTE PTR [ecx]
 	mov BYTE PTR [edi], al
 	add ecx, 1
 	add edi, 1
 	sub edx, 1
-	jne 29b
-	jmp 28f
-27:
-28:
+	jne 26b
+25:
 	mov eax, 128
 	mov BYTE PTR [edi], al
 	mov eax, DWORD PTR [ebp+136]
 	mov edx, DWORD PTR [ebp+140]
 	xor eax, DWORD PTR [esi+392]
 	xor edx, DWORD PTR [esi+396]
-	jmp 26f
-25:
+	jmp 24f
+23:
 	mov ecx, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [ecx]
 	mov edx, DWORD PTR [ecx+4]
 	xor eax, DWORD PTR [esi+384]
 	xor edx, DWORD PTR [esi+388]
-26:
+24:
 	mov ecx, DWORD PTR [esp+8]
 	xor eax, DWORD PTR [ecx]
 	xor edx, DWORD PTR [ecx+4]
@@ -7073,10 +7025,10 @@ vg_cmac_triple_des_finish:
 	mov DWORD PTR [ebp+76], eax
 	mov eax, 8
 	mov DWORD PTR [ebp+80], eax
-210:
+27:
 	mov eax, 16
 	mov DWORD PTR [ebp+72], eax
-211:
+28:
 	mov eax, DWORD PTR [ebp+68]
 	ror eax, 25
 	and eax, 16515072
@@ -7694,7 +7646,7 @@ vg_cmac_triple_des_finish:
 	mov eax, DWORD PTR [ebp+72]
 	sub eax, 1
 	mov DWORD PTR [ebp+72], eax
-	jne 211b
+	jne 28b
 	mov ecx, DWORD PTR [ebp+80]
 	mov eax, 128
 	sub eax, ecx
@@ -7709,7 +7661,7 @@ vg_cmac_triple_des_finish:
 	mov eax, DWORD PTR [ebp+76]
 	sub eax, 1
 	mov DWORD PTR [ebp+76], eax
-	jne 210b
+	jne 27b
 	sub esi, 504
 	mov ecx, DWORD PTR [ebp+64]
 	and ecx, 1024

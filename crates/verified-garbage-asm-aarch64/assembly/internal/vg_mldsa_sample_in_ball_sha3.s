@@ -135,11 +135,11 @@ vg_mldsa_sample_in_ball_sha3:
 	movz x15, #1, lsl #0
 	movz x5, #128, lsl #0
 	cbz x11, 20f
-22:
+21:
 	ldrb w6, [x2, #0]
 	sub x7, x10, x6
 	lsr x7, x7, #63
-	cbnz x7, 23f
+	cbnz x7, 22f
 	lsl x8, x6, #2
 	add x8, x26, x8
 	lsl x13, x10, #2
@@ -152,21 +152,17 @@ vg_mldsa_sample_in_ball_sha3:
 	lsr x9, x9, #1
 	add x10, x10, #1
 	sub x11, x11, #1
-	b 24f
-23:
-24:
+22:
 	add x2, x2, #1
 	sub x5, x5, #1
-	cbz x11, 25f
-	b 26f
-25:
+	cbz x11, 23f
+	b 24f
+23:
 	movz x5, #0, lsl #0
-26:
-	cbnz x5, 22b
-	b 21f
+24:
+	cbnz x5, 21b
 20:
-21:
-	cbz x11, 27f
+	cbz x11, 25f
 	str x9, [x25, #1800]
 	str x10, [x25, #1808]
 	str x11, [x25, #1816]
@@ -186,12 +182,12 @@ vg_mldsa_sample_in_ball_sha3:
 	movk x12, #127, lsl #16
 	sub x12, x12, #2
 	movz x15, #1, lsl #0
-	cbz x11, 29f
-211:
+	cbz x11, 26f
+27:
 	ldrb w6, [x2, #0]
 	sub x7, x10, x6
 	lsr x7, x7, #63
-	cbnz x7, 212f
+	cbnz x7, 28f
 	lsl x8, x6, #2
 	add x8, x26, x8
 	lsl x13, x10, #2
@@ -204,23 +200,17 @@ vg_mldsa_sample_in_ball_sha3:
 	lsr x9, x9, #1
 	add x10, x10, #1
 	sub x11, x11, #1
-	b 213f
-212:
-213:
+28:
 	add x2, x2, #1
 	sub x5, x5, #1
-	cbz x11, 214f
-	b 215f
-214:
-	movz x5, #0, lsl #0
-215:
-	cbnz x5, 211b
+	cbz x11, 29f
 	b 210f
 29:
+	movz x5, #0, lsl #0
 210:
-	b 28f
-27:
-28:
+	cbnz x5, 27b
+26:
+25:
 	lsr x0, x10, #8
 	ldr x30, [x25, #2040]
 	ldr x26, [x25, #2024]

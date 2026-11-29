@@ -96,7 +96,7 @@ vg_aes_xts_encrypt_to_vaes_vpclmul:
 	add r10, rdi
 	mov rcx, QWORD PTR [r8+248]
 	cmp r9, 8
-	jb 22f
+	jb 21f
 	mov rax, 135
 	vmovq xmm11, rax
 	vinserti128 ymm11, ymm11, xmm11, 1
@@ -104,7 +104,7 @@ vg_aes_xts_encrypt_to_vaes_vpclmul:
 	vmovdqu ymm5, YMMWORD PTR [r8+288]
 	vmovdqu ymm6, YMMWORD PTR [r8+320]
 	vmovdqu ymm7, YMMWORD PTR [r8+352]
-24:
+22:
 	vmovdqu ymm0, YMMWORD PTR [r11+rcx*1]
 	vpxor ymm0, ymm0, ymm4
 	vmovdqu ymm1, YMMWORD PTR [r11+rcx*1+32]
@@ -164,7 +164,7 @@ vg_aes_xts_encrypt_to_vaes_vpclmul:
 	vaesenc ymm2, ymm2, ymm8
 	vaesenc ymm3, ymm3, ymm8
 	cmp rsi, 10
-	je 25f
+	je 23f
 	vbroadcasti128 ymm8, XMMWORD PTR [rdi+160]
 	vaesenc ymm0, ymm0, ymm8
 	vaesenc ymm1, ymm1, ymm8
@@ -176,7 +176,7 @@ vg_aes_xts_encrypt_to_vaes_vpclmul:
 	vaesenc ymm2, ymm2, ymm8
 	vaesenc ymm3, ymm3, ymm8
 	cmp rsi, 12
-	je 27f
+	je 24f
 	vbroadcasti128 ymm8, XMMWORD PTR [rdi+192]
 	vaesenc ymm0, ymm0, ymm8
 	vaesenc ymm1, ymm1, ymm8
@@ -187,12 +187,8 @@ vg_aes_xts_encrypt_to_vaes_vpclmul:
 	vaesenc ymm1, ymm1, ymm8
 	vaesenc ymm2, ymm2, ymm8
 	vaesenc ymm3, ymm3, ymm8
-	jmp 28f
-27:
-28:
-	jmp 26f
-25:
-26:
+24:
+23:
 	vbroadcasti128 ymm8, XMMWORD PTR [r10]
 	vaesenclast ymm0, ymm0, ymm8
 	vaesenclast ymm1, ymm1, ymm8
@@ -225,20 +221,18 @@ vg_aes_xts_encrypt_to_vaes_vpclmul:
 	add r11, 128
 	sub r9, 8
 	cmp r9, 8
-	jae 24b
+	jae 22b
 	vmovdqu YMMWORD PTR [r8+256], ymm4
 	vmovdqu YMMWORD PTR [r8+288], ymm5
 	vmovdqu YMMWORD PTR [r8+320], ymm6
 	vmovdqu YMMWORD PTR [r8+352], ymm7
 	vzeroupper
-	jmp 23f
-22:
-23:
+21:
 	mov rax, r8
 	add rax, 256
 	test r9, r9
-	je 29f
-211:
+	je 25f
+26:
 	movdqu xmm0, XMMWORD PTR [r11+rcx*1]
 	movdqu xmm9, XMMWORD PTR [rax]
 	pxor xmm0, xmm9
@@ -263,23 +257,19 @@ vg_aes_xts_encrypt_to_vaes_vpclmul:
 	movdqu xmm8, XMMWORD PTR [rdi+144]
 	aesenc xmm0, xmm8
 	cmp rsi, 10
-	je 212f
+	je 27f
 	movdqu xmm8, XMMWORD PTR [rdi+160]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+176]
 	aesenc xmm0, xmm8
 	cmp rsi, 12
-	je 214f
+	je 28f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
-	jmp 215f
-214:
-215:
-	jmp 213f
-212:
-213:
+28:
+27:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	movdqu xmm9, XMMWORD PTR [rax]
@@ -288,16 +278,12 @@ vg_aes_xts_encrypt_to_vaes_vpclmul:
 	add r11, 16
 	add rax, 16
 	sub r9, 1
-	jne 211b
-	jmp 210f
-29:
-210:
+	jne 26b
+25:
 	mov rcx, QWORD PTR [rax]
 	mov QWORD PTR [rdx], rcx
 	mov rcx, QWORD PTR [rax+8]
 	mov QWORD PTR [rdx+8], rcx
-	jmp 21f
 20:
-21:
 	ret
 	.p2align 6

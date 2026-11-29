@@ -21,27 +21,25 @@ pub(crate) unsafe extern "C" fn vg_sha3_224_update(state: *mut [u64; 25], pos: u
     core::arch::naked_asm!(
         r#".base64 "Yf0h+CAA4TgAAAc5AADmOAAAxTgAAKQ4kACAOKYCCHzR/yH4IAAB+AACSPsIAmj7EAKI+xgCqPsgAsj7KALo+wAAQzsAAGg7AACEOwAApTsAAMY7AADnOwAAPyg="
 beq %cr0, 20f
-22:
+21:
 .base64 "BwBAOThQqn/4/3854A9reXhbSn0AACoo"
-beq %cr0, 23f
+beq %cr0, 22f
 .base64 "AAA+iRTqWn0AAGqJeFopfQAAKpkBAN47AQC9O////ztQ6Dx9"
-b 24f
-23:
+b 23f
+22:
 .base64 "AAA+6RTqWn0AAGrpeFopfQAAKvkIAN47CAC9O/j//ztQ6Dx9"
-24:
+23:
 .base64 "AAApKA=="
-beq %cr0, 25f
-b 26f
-25:
+beq %cr0, 24f
+b 25f
+24:
 .base64 "AACgOwAAejgAAJs4"
 bl {vg_keccak_f1600}
 .base64 "AABDOwAAZDs="
-26:
+25:
 .base64 "AAA/KA=="
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "AAB9OAACW+sQApvrGAK76yAC2+soAvvrCAJ76yAAAegwACE4pgMIfKACITgAAAA4Mf0h+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz40AIhOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAgE4=""#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )
@@ -92,27 +90,25 @@ pub(crate) unsafe extern "C" fn vg_sha3_256_update(state: *mut [u64; 25], pos: u
     core::arch::naked_asm!(
         r#".base64 "Yf0h+CAA4TgAAAc5AADmOAAAxTgAAKQ4iACAOKYCCHzR/yH4IAAB+AACSPsIAmj7EAKI+xgCqPsgAsj7KALo+wAAQzsAAGg7AACEOwAApTsAAMY7AADnOwAAPyg="
 beq %cr0, 20f
-22:
+21:
 .base64 "BwBAOThQqn/4/3854A9reXhbSn0AACoo"
-beq %cr0, 23f
+beq %cr0, 22f
 .base64 "AAA+iRTqWn0AAGqJeFopfQAAKpkBAN47AQC9O////ztQ6Dx9"
-b 24f
-23:
+b 23f
+22:
 .base64 "AAA+6RTqWn0AAGrpeFopfQAAKvkIAN47CAC9O/j//ztQ6Dx9"
-24:
+23:
 .base64 "AAApKA=="
-beq %cr0, 25f
-b 26f
-25:
+beq %cr0, 24f
+b 25f
+24:
 .base64 "AACgOwAAejgAAJs4"
 bl {vg_keccak_f1600}
 .base64 "AABDOwAAZDs="
-26:
+25:
 .base64 "AAA/KA=="
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "AAB9OAACW+sQApvrGAK76yAC2+soAvvrCAJ76yAAAegwACE4pgMIfKACITgAAAA4Mf0h+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz40AIhOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAgE4=""#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )
@@ -163,27 +159,25 @@ pub(crate) unsafe extern "C" fn vg_sha3_384_update(state: *mut [u64; 25], pos: u
     core::arch::naked_asm!(
         r#".base64 "Yf0h+CAA4TgAAAc5AADmOAAAxTgAAKQ4aACAOKYCCHzR/yH4IAAB+AACSPsIAmj7EAKI+xgCqPsgAsj7KALo+wAAQzsAAGg7AACEOwAApTsAAMY7AADnOwAAPyg="
 beq %cr0, 20f
-22:
+21:
 .base64 "BwBAOThQqn/4/3854A9reXhbSn0AACoo"
-beq %cr0, 23f
+beq %cr0, 22f
 .base64 "AAA+iRTqWn0AAGqJeFopfQAAKpkBAN47AQC9O////ztQ6Dx9"
-b 24f
-23:
+b 23f
+22:
 .base64 "AAA+6RTqWn0AAGrpeFopfQAAKvkIAN47CAC9O/j//ztQ6Dx9"
-24:
+23:
 .base64 "AAApKA=="
-beq %cr0, 25f
-b 26f
-25:
+beq %cr0, 24f
+b 25f
+24:
 .base64 "AACgOwAAejgAAJs4"
 bl {vg_keccak_f1600}
 .base64 "AABDOwAAZDs="
-26:
+25:
 .base64 "AAA/KA=="
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "AAB9OAACW+sQApvrGAK76yAC2+soAvvrCAJ76yAAAegwACE4pgMIfKACITgAAAA4Mf0h+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz40AIhOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAgE4=""#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )
@@ -234,27 +228,25 @@ pub(crate) unsafe extern "C" fn vg_sha3_512_update(state: *mut [u64; 25], pos: u
     core::arch::naked_asm!(
         r#".base64 "Yf0h+CAA4TgAAAc5AADmOAAAxTgAAKQ4SACAOKYCCHzR/yH4IAAB+AACSPsIAmj7EAKI+xgCqPsgAsj7KALo+wAAQzsAAGg7AACEOwAApTsAAMY7AADnOwAAPyg="
 beq %cr0, 20f
-22:
+21:
 .base64 "BwBAOThQqn/4/3854A9reXhbSn0AACoo"
-beq %cr0, 23f
+beq %cr0, 22f
 .base64 "AAA+iRTqWn0AAGqJeFopfQAAKpkBAN47AQC9O////ztQ6Dx9"
-b 24f
-23:
+b 23f
+22:
 .base64 "AAA+6RTqWn0AAGrpeFopfQAAKvkIAN47CAC9O/j//ztQ6Dx9"
-24:
+23:
 .base64 "AAApKA=="
-beq %cr0, 25f
-b 26f
-25:
+beq %cr0, 24f
+b 25f
+24:
 .base64 "AACgOwAAejgAAJs4"
 bl {vg_keccak_f1600}
 .base64 "AABDOwAAZDs="
-26:
+25:
 .base64 "AAA/KA=="
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "AAB9OAACW+sQApvrGAK76yAC2+soAvvrCAJ76yAAAegwACE4pgMIfKACITgAAAA4Mf0h+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz40AIhOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAgE4=""#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )
@@ -305,27 +297,25 @@ pub(crate) unsafe extern "C" fn vg_shake128_update(state: *mut [u64; 25], pos: u
     core::arch::naked_asm!(
         r#".base64 "Yf0h+CAA4TgAAAc5AADmOAAAxTgAAKQ4qACAOKYCCHzR/yH4IAAB+AACSPsIAmj7EAKI+xgCqPsgAsj7KALo+wAAQzsAAGg7AACEOwAApTsAAMY7AADnOwAAPyg="
 beq %cr0, 20f
-22:
+21:
 .base64 "BwBAOThQqn/4/3854A9reXhbSn0AACoo"
-beq %cr0, 23f
+beq %cr0, 22f
 .base64 "AAA+iRTqWn0AAGqJeFopfQAAKpkBAN47AQC9O////ztQ6Dx9"
-b 24f
-23:
+b 23f
+22:
 .base64 "AAA+6RTqWn0AAGrpeFopfQAAKvkIAN47CAC9O/j//ztQ6Dx9"
-24:
+23:
 .base64 "AAApKA=="
-beq %cr0, 25f
-b 26f
-25:
+beq %cr0, 24f
+b 25f
+24:
 .base64 "AACgOwAAejgAAJs4"
 bl {vg_keccak_f1600}
 .base64 "AABDOwAAZDs="
-26:
+25:
 .base64 "AAA/KA=="
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "AAB9OAACW+sQApvrGAK76yAC2+soAvvrCAJ76yAAAegwACE4pgMIfKACITgAAAA4Mf0h+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz40AIhOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAgE4=""#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )
@@ -370,27 +360,25 @@ pub(crate) unsafe extern "C" fn vg_shake128_squeeze(state: *mut [u64; 25], pos: 
     core::arch::naked_asm!(
         r#".base64 "Yf0h+CAA4TgAAAc5AADmOAAAxTgAAKQ4qACAOKYCCHzR/yH4IAAB+AACSPsIAmj7EAKI+xgCqPsgAsj7KALo+wAAQzsAAGg7AACEOwAApTsAAMY7AADnOwAAPyg="
 beq %cr0, 20f
-22:
+21:
 .base64 "UOg8fQAAKSg="
-beq %cr0, 23f
-b 24f
-23:
+beq %cr0, 22f
+b 23f
+22:
 .base64 "AACgOwAAejgAAJs4"
 bl {vg_keccak_f1600}
 .base64 "AABDOwAAZDs="
-24:
+23:
 .base64 "BwBAOThQqn/4/3854A9reXhbSn0AACoo"
-beq %cr0, 25f
+beq %cr0, 24f
 .base64 "FOpafQAAKokAAD6ZAQDeOwEAvTv///87"
-b 26f
-25:
+b 25f
+24:
 .base64 "FOpafQAAKukAAD75CADeOwgAvTv4//87"
-26:
+25:
 .base64 "AAA/KA=="
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "AAB9OAACW+sQApvrGAK76yAC2+soAvvrCAJ76yAAAegwACE4pgMIfKACITgAAAA4Mf0h+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz40AIhOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAgE4=""#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )
@@ -435,27 +423,25 @@ pub(crate) unsafe extern "C" fn vg_shake256_squeeze(state: *mut [u64; 25], pos: 
     core::arch::naked_asm!(
         r#".base64 "Yf0h+CAA4TgAAAc5AADmOAAAxTgAAKQ4iACAOKYCCHzR/yH4IAAB+AACSPsIAmj7EAKI+xgCqPsgAsj7KALo+wAAQzsAAGg7AACEOwAApTsAAMY7AADnOwAAPyg="
 beq %cr0, 20f
-22:
+21:
 .base64 "UOg8fQAAKSg="
-beq %cr0, 23f
-b 24f
-23:
+beq %cr0, 22f
+b 23f
+22:
 .base64 "AACgOwAAejgAAJs4"
 bl {vg_keccak_f1600}
 .base64 "AABDOwAAZDs="
-24:
+23:
 .base64 "BwBAOThQqn/4/3854A9reXhbSn0AACoo"
-beq %cr0, 25f
+beq %cr0, 24f
 .base64 "FOpafQAAKokAAD6ZAQDeOwEAvTv///87"
-b 26f
-25:
+b 25f
+24:
 .base64 "FOpafQAAKukAAD75CADeOwgAvTv4//87"
-26:
+25:
 .base64 "AAA/KA=="
-bne %cr0, 22b
-b 21f
+bne %cr0, 21b
 20:
-21:
 .base64 "AAB9OAACW+sQApvrGAK76yAC2+soAvvrCAJ76yAAAegwACE4pgMIfKACITgAAAA4Mf0h+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz40AIhOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAgE4=""#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )

@@ -755,38 +755,38 @@ vg_sm4_ecb_encrypt:
 	addi a0, a5, 2040
 	addi a0, a0, 1032
 	beqz a2, 25f
-27:
+26:
 	srli t0, a2, 4
-	bnez t0, 28f
+	bnez t0, 27f
 	addi a4, a2, 0
-	j 29f
-28:
+	j 28f
+27:
 	addi a4, zero, 16
-29:
+28:
 	addi t1, a1, 0
 	addi t2, a5, 768
 	slli t3, a4, 4
 	or t4, t1, t2
 	andi t4, t4, 7
-	beqz t4, 210f
-212:
+	beqz t4, 29f
+211:
 	lbu t4, 0(t1)
 	sb t4, 0(t2)
 	addi t1, t1, 1
 	addi t2, t2, 1
 	addi t3, t3, -1
-	bnez t3, 212b
-	j 211f
-210:
+	bnez t3, 211b
+	j 210f
+29:
 	srli t3, t3, 3
-213:
+212:
 	ld t4, 0(t1)
 	sd t4, 0(t2)
 	addi t1, t1, 8
 	addi t2, t2, 8
 	addi t3, t3, -1
-	bnez t3, 213b
-211:
+	bnez t3, 212b
+210:
 	ld t3, 360(a5)
 	ld t4, 368(a5)
 	ld t5, 376(a5)
@@ -1498,7 +1498,7 @@ vg_sm4_ecb_encrypt:
 	sd s6, 752(a5)
 	sd s7, 760(a5)
 	addi a3, a5, 1024
-214:
+213:
 	ld s0, 576(a5)
 	ld t0, 640(a5)
 	xor s0, s0, t0
@@ -2677,7 +2677,7 @@ vg_sm4_ecb_encrypt:
 	sd s0, 712(a5)
 	addi a3, a3, 256
 	sub t0, a3, a0
-	bnez t0, 214b
+	bnez t0, 213b
 	ld t3, 360(a5)
 	ld t4, 368(a5)
 	ld t5, 376(a5)
@@ -3389,42 +3389,40 @@ vg_sm4_ecb_encrypt:
 	sd s3, 888(a5)
 	sd s7, 1016(a5)
 	srli t0, a2, 4
-	bnez t0, 215f
+	bnez t0, 214f
 	addi a4, a2, 0
-	j 216f
-215:
+	j 215f
+214:
 	addi a4, zero, 16
-216:
+215:
 	addi t1, a5, 768
 	addi t2, a1, 0
 	slli t3, a4, 4
 	or t4, t1, t2
 	andi t4, t4, 7
-	beqz t4, 217f
-219:
+	beqz t4, 216f
+218:
 	lbu t4, 0(t1)
 	sb t4, 0(t2)
 	addi t1, t1, 1
 	addi t2, t2, 1
 	addi t3, t3, -1
-	bnez t3, 219b
-	j 218f
-217:
+	bnez t3, 218b
+	j 217f
+216:
 	srli t3, t3, 3
-220:
+219:
 	ld t4, 0(t1)
 	sd t4, 0(t2)
 	addi t1, t1, 8
 	addi t2, t2, 8
 	addi t3, t3, -1
-	bnez t3, 220b
-218:
+	bnez t3, 219b
+217:
 	sub a2, a2, a4
 	addi a1, a1, 256
-	bnez a2, 27b
-	j 26f
+	bnez a2, 26b
 25:
-26:
 	addi t0, a5, 2040
 	addi t0, t0, 1032
 	ld s0, 0(t0)
@@ -4063,38 +4061,38 @@ vg_sm4_ecb_decrypt:
 	addi a0, a5, 2040
 	addi a0, a0, 1032
 	beqz a2, 25f
-27:
+26:
 	srli t0, a2, 4
-	bnez t0, 28f
+	bnez t0, 27f
 	addi a4, a2, 0
-	j 29f
-28:
+	j 28f
+27:
 	addi a4, zero, 16
-29:
+28:
 	addi t1, a1, 0
 	addi t2, a5, 768
 	slli t3, a4, 4
 	or t4, t1, t2
 	andi t4, t4, 7
-	beqz t4, 210f
-212:
+	beqz t4, 29f
+211:
 	lbu t4, 0(t1)
 	sb t4, 0(t2)
 	addi t1, t1, 1
 	addi t2, t2, 1
 	addi t3, t3, -1
-	bnez t3, 212b
-	j 211f
-210:
+	bnez t3, 211b
+	j 210f
+29:
 	srli t3, t3, 3
-213:
+212:
 	ld t4, 0(t1)
 	sd t4, 0(t2)
 	addi t1, t1, 8
 	addi t2, t2, 8
 	addi t3, t3, -1
-	bnez t3, 213b
-211:
+	bnez t3, 212b
+210:
 	ld t3, 360(a5)
 	ld t4, 368(a5)
 	ld t5, 376(a5)
@@ -4806,7 +4804,7 @@ vg_sm4_ecb_decrypt:
 	sd s6, 752(a5)
 	sd s7, 760(a5)
 	addi a3, a5, 1024
-214:
+213:
 	ld s0, 576(a5)
 	ld t0, 640(a5)
 	xor s0, s0, t0
@@ -5985,7 +5983,7 @@ vg_sm4_ecb_decrypt:
 	sd s0, 712(a5)
 	addi a3, a3, 256
 	sub t0, a3, a0
-	bnez t0, 214b
+	bnez t0, 213b
 	ld t3, 360(a5)
 	ld t4, 368(a5)
 	ld t5, 376(a5)
@@ -6697,42 +6695,40 @@ vg_sm4_ecb_decrypt:
 	sd s3, 888(a5)
 	sd s7, 1016(a5)
 	srli t0, a2, 4
-	bnez t0, 215f
+	bnez t0, 214f
 	addi a4, a2, 0
-	j 216f
-215:
+	j 215f
+214:
 	addi a4, zero, 16
-216:
+215:
 	addi t1, a5, 768
 	addi t2, a1, 0
 	slli t3, a4, 4
 	or t4, t1, t2
 	andi t4, t4, 7
-	beqz t4, 217f
-219:
+	beqz t4, 216f
+218:
 	lbu t4, 0(t1)
 	sb t4, 0(t2)
 	addi t1, t1, 1
 	addi t2, t2, 1
 	addi t3, t3, -1
-	bnez t3, 219b
-	j 218f
-217:
+	bnez t3, 218b
+	j 217f
+216:
 	srli t3, t3, 3
-220:
+219:
 	ld t4, 0(t1)
 	sd t4, 0(t2)
 	addi t1, t1, 8
 	addi t2, t2, 8
 	addi t3, t3, -1
-	bnez t3, 220b
-218:
+	bnez t3, 219b
+217:
 	sub a2, a2, a4
 	addi a1, a1, 256
-	bnez a2, 27b
-	j 26f
+	bnez a2, 26b
 25:
-26:
 	addi t0, a5, 2040
 	addi t0, t0, 1032
 	ld s0, 0(t0)

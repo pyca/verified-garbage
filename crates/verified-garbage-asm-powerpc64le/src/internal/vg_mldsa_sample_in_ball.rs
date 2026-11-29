@@ -26,14 +26,12 @@ bne %cr0, 20b
 .base64 "AP+FOeAPjHkAACwo"
 beq %cr0, 22f
 .base64 "AAADiVAoaH3gD2t5AAArKA=="
-beq %cr0, 24f
-b 25f
-24:
-.base64 "ZBcKeRRSXn0AAGqBAABkkQb4LHngD4x50jmMfQEAjDkAAIqRQvgpeQQAhDgBAKU4"
-25:
-b 23f
-22:
+beq %cr0, 23f
+b 24f
 23:
+.base64 "ZBcKeRRSXn0AAGqBAABkkQb4LHngD4x50jmMfQEAjDkAAIqRQvgpeQQAhDgBAKU4"
+24:
+22:
 .base64 "AQBjOP//xjgAACYo"
 bne %cr0, 21b
 .base64 "AsKjePgHH+imAwh80Ad/69gHn+vgB7/r6Aff6/AH/+sgAIBO""#,

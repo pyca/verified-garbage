@@ -10,7 +10,7 @@ vg_aes_gcm_siv_reg_absorb:
 	test rbx, rbx
 	je 20f
 	cmp rbx, 4
-	jb 22f
+	jb 21f
 	pxor xmm8, xmm8
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
@@ -101,7 +101,7 @@ vg_aes_gcm_siv_reg_absorb:
 	pxor xmm8, xmm11
 	movdqa xmm6, xmm10
 	pxor xmm6, xmm8
-24:
+22:
 	pxor xmm8, xmm8
 	pxor xmm9, xmm9
 	pxor xmm10, xmm10
@@ -176,13 +176,11 @@ vg_aes_gcm_siv_reg_absorb:
 	add r12, 64
 	sub rbx, 4
 	cmp rbx, 4
-	jae 24b
-	jmp 23f
-22:
-23:
+	jae 22b
+21:
 	test rbx, rbx
-	je 25f
-27:
+	je 23f
+24:
 	movdqu xmm7, XMMWORD PTR [r12]
 	pxor xmm8, xmm8
 	pxor xmm9, xmm9
@@ -217,29 +215,25 @@ vg_aes_gcm_siv_reg_absorb:
 	pxor xmm2, xmm8
 	add r12, 16
 	sub rbx, 1
-	jne 27b
-	jmp 26f
-25:
-26:
-	jmp 21f
+	jne 24b
+23:
 20:
-21:
 	mov rsi, r12
 	mov rcx, rbp
 	and rcx, 15
 	test rcx, rcx
-	je 28f
+	je 25f
 	mov rdi, r15
 	add rdi, 128
 	pxor xmm7, xmm7
 	movdqu XMMWORD PTR [rdi], xmm7
 	xor r10d, r10d
-210:
+26:
 	movzx eax, BYTE PTR [rsi+r10*1]
 	mov BYTE PTR [rdi+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 210b
+	jne 26b
 	movdqu xmm7, XMMWORD PTR [rdi]
 	pxor xmm8, xmm8
 	pxor xmm9, xmm9
@@ -272,8 +266,6 @@ vg_aes_gcm_siv_reg_absorb:
 	pxor xmm8, xmm11
 	movdqa xmm2, xmm10
 	pxor xmm2, xmm8
-	jmp 29f
-28:
-29:
+25:
 	ret
 	.p2align 6

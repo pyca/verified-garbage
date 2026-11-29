@@ -78,7 +78,7 @@ vg_sm4_ctr32_aesni:
 	mov eax, DWORD PTR [edi+708]
 	cmp eax, 4
 	jb 21f
-23:
+22:
 	mov esi, DWORD PTR [edi+704]
 	mov ebp, DWORD PTR [edi+708]
 	mov eax, DWORD PTR [edi+712]
@@ -203,7 +203,7 @@ vg_sm4_ctr32_aesni:
 	movdqu XMMWORD PTR [edi+80], xmm1
 	movdqu xmm0, XMMWORD PTR [esi]
 	pxor xmm0, xmm2
-24:
+23:
 	movdqu xmm2, XMMWORD PTR [esi+16]
 	movdqu xmm6, XMMWORD PTR [edi+64]
 	pxor xmm2, xmm6
@@ -358,7 +358,7 @@ vg_sm4_ctr32_aesni:
 	movdqu XMMWORD PTR [edi+80], xmm1
 	add esi, 64
 	sub eax, 1
-	jne 24b
+	jne 23b
 	movdqu xmm4, XMMWORD PTR [edi+80]
 	movdqa xmm5, xmm4
 	psrld xmm5, 4
@@ -474,14 +474,12 @@ vg_sm4_ctr32_aesni:
 	mov DWORD PTR [edi+704], esi
 	mov DWORD PTR [edi+708], ebp
 	cmp ebp, 4
-	jae 23b
-	jmp 22f
+	jae 22b
 21:
-22:
 	mov eax, DWORD PTR [edi+708]
 	cmp eax, 2
-	jb 25f
-27:
+	jb 24f
+25:
 	mov esi, DWORD PTR [edi+704]
 	mov ebp, DWORD PTR [edi+708]
 	mov eax, DWORD PTR [edi+712]
@@ -580,7 +578,7 @@ vg_sm4_ctr32_aesni:
 	movdqu XMMWORD PTR [edi+80], xmm1
 	movdqu xmm0, XMMWORD PTR [esi]
 	pxor xmm0, xmm2
-28:
+26:
 	movdqu xmm2, XMMWORD PTR [esi+16]
 	movdqu xmm6, XMMWORD PTR [edi+64]
 	pxor xmm2, xmm6
@@ -735,7 +733,7 @@ vg_sm4_ctr32_aesni:
 	movdqu XMMWORD PTR [edi+80], xmm1
 	add esi, 64
 	sub eax, 1
-	jne 28b
+	jne 26b
 	movdqu xmm4, XMMWORD PTR [edi+80]
 	movdqa xmm5, xmm4
 	psrld xmm5, 4
@@ -827,14 +825,12 @@ vg_sm4_ctr32_aesni:
 	mov DWORD PTR [edi+704], esi
 	mov DWORD PTR [edi+708], ebp
 	cmp ebp, 2
-	jae 27b
-	jmp 26f
-25:
-26:
+	jae 25b
+24:
 	mov eax, DWORD PTR [edi+708]
 	test eax, eax
-	je 29f
-211:
+	je 27f
+28:
 	mov esi, DWORD PTR [edi+704]
 	mov ebp, DWORD PTR [edi+708]
 	mov eax, DWORD PTR [edi+712]
@@ -920,7 +916,7 @@ vg_sm4_ctr32_aesni:
 	movdqu XMMWORD PTR [edi+80], xmm1
 	movdqu xmm0, XMMWORD PTR [esi]
 	pxor xmm0, xmm2
-212:
+29:
 	movdqu xmm2, XMMWORD PTR [esi+16]
 	movdqu xmm6, XMMWORD PTR [edi+64]
 	pxor xmm2, xmm6
@@ -1075,7 +1071,7 @@ vg_sm4_ctr32_aesni:
 	movdqu XMMWORD PTR [edi+80], xmm1
 	add esi, 64
 	sub eax, 1
-	jne 212b
+	jne 29b
 	movdqu xmm4, XMMWORD PTR [edi+80]
 	movdqa xmm5, xmm4
 	psrld xmm5, 4
@@ -1154,10 +1150,8 @@ vg_sm4_ctr32_aesni:
 	sub ebp, 1
 	mov DWORD PTR [edi+704], esi
 	mov DWORD PTR [edi+708], ebp
-	jne 211b
-	jmp 210f
-29:
-210:
+	jne 28b
+27:
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [edi+712]
 	mov DWORD PTR [esi], eax

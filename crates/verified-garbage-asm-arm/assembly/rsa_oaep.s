@@ -3498,16 +3498,14 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	add r0, r0, #1
 	cmp lr, #0
 	beq 215f
-217:
+216:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 217b
-	b 216f
+	bne 216b
 215:
-216:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #65
@@ -3532,7 +3530,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-218:
+217:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -3622,7 +3620,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-219:
+218:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -3630,7 +3628,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 219b
+	bne 218b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -3643,7 +3641,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 218b
+	bne 217b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
@@ -3668,7 +3666,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-220:
+219:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -3758,7 +3756,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-221:
+220:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -3766,7 +3764,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 221b
+	bne 220b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -3779,7 +3777,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 220b
+	bne 219b
 	add r12, sp, #0
 	ldr r0, [sp, #184]
 	str r0, [r12, #0]
@@ -3810,13 +3808,13 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	ldr r0, [sp, #128]
 	ldr lr, [sp, #140]
 	movw r2, #0
-222:
+221:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 222b
+	bne 221b
 	movw r0, #0
 211:
 	b 29f
@@ -3833,33 +3831,33 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	sub r3, r0, r2
 	orr r1, r1, r3, lsr #31
 	cmp r1, #0
-	bne 223f
+	bne 222f
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
 	add r0, r0, lr
 	movw r2, #0
 	ldr lr, [sp, #140]
-225:
+224:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 225b
+	bne 224b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
 	add r0, r0, lr
 	ldr r1, [sp, #208]
 	movw lr, #48
-226:
+225:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 226b
+	bne 225b
 	add r12, sp, #0
 	ldr r0, [sp, #232]
 	str r0, [r12, #120]
@@ -3912,13 +3910,13 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	movw lr, #3328
 	add r1, r1, lr
 	movw lr, #48
-227:
+226:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 227b
+	bne 226b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
@@ -3933,17 +3931,15 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	cmp lr, #0
-	beq 228f
-230:
+	beq 227f
+228:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 230b
-	b 229f
-228:
-229:
+	bne 228b
+227:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #49
@@ -3955,6 +3951,142 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	movw lr, #1
 	add r2, r2, lr
 	movw r3, #48
+	str r0, [r12, #76]
+	str r1, [r12, #80]
+	str r2, [r12, #68]
+	str r3, [r12, #72]
+	add r12, sp, #0
+	ldr r0, [sp, #236]
+	str r0, [r12, #120]
+	ldr r0, [r0, #24]
+	str r0, [r12, #124]
+	add r12, sp, #0
+	movw r0, #0
+	str r0, [r12, #92]
+	str r0, [r12, #96]
+229:
+	add r12, sp, #0
+	ldr r0, [sp, #64]
+	movw lr, #3072
+	add r0, r0, lr
+	ldr r4, [sp, #120]
+	ldr r4, [r4, #0]
+	blx r4
+	add r12, sp, #0
+	ldr r0, [sp, #64]
+	movw lr, #3072
+	add r0, r0, lr
+	ldr r1, [sp, #68]
+	ldr r7, [sp, #72]
+	ldr r10, [sp, #64]
+	movw lr, #3520
+	add r10, r10, lr
+	movw r2, #0
+	movw r3, #0
+	ldr r4, [sp, #120]
+	ldr r4, [r4, #4]
+	push {r1, r7, r10, r12}
+	blx r4
+	ldr r1, [sp], #16
+	add r12, sp, #0
+	ldr r0, [sp, #64]
+	movw lr, #3456
+	add r0, r0, lr
+	ldr r1, [sp, #92]
+	lsr r2, r1, #24
+	strb r2, [r0, #0]
+	lsr r2, r1, #16
+	strb r2, [r0, #1]
+	lsr r2, r1, #8
+	strb r2, [r0, #2]
+	strb r1, [r0, #3]
+	add r12, sp, #0
+	ldr r0, [sp, #64]
+	movw lr, #3072
+	add r0, r0, lr
+	ldr r1, [sp, #64]
+	movw lr, #3456
+	add r1, r1, lr
+	movw r7, #4
+	ldr r10, [sp, #64]
+	movw lr, #3520
+	add r10, r10, lr
+	ldr r2, [sp, #72]
+	movw r3, #0
+	ldr r4, [sp, #120]
+	ldr r4, [r4, #4]
+	push {r1, r7, r10, r12}
+	blx r4
+	ldr r1, [sp], #16
+	add r12, sp, #0
+	ldr r0, [sp, #64]
+	movw lr, #3072
+	add r0, r0, lr
+	ldr r1, [sp, #64]
+	movw lr, #3328
+	add r1, r1, lr
+	ldr r10, [sp, #64]
+	movw lr, #3520
+	add r10, r10, lr
+	ldr r2, [sp, #72]
+	add r2, r2, #4
+	movw r3, #0
+	mov r12, r10
+	ldr r4, [sp, #120]
+	ldr r4, [r4, #8]
+	push {r1, r12}
+	blx r4
+	ldr r1, [sp], #8
+	add r12, sp, #0
+	ldr r0, [sp, #76]
+	ldr r2, [sp, #96]
+	add r0, r0, r2
+	ldr r1, [sp, #64]
+	movw lr, #3328
+	add r1, r1, lr
+	ldr r3, [sp, #80]
+	sub r3, r3, r2
+	ldr r4, [sp, #124]
+	sub r5, r3, r4
+	lsr r5, r5, #31
+	movw r6, #0
+	sub r5, r6, r5
+	eor r6, r3, r4
+	and r6, r6, r5
+	eor lr, r4, r6
+230:
+	ldrb r2, [r0, #0]
+	ldrb r3, [r1, #0]
+	eor r2, r2, r3
+	strb r2, [r0, #0]
+	add r0, r0, #1
+	add r1, r1, #1
+	subs lr, lr, #1
+	bne 230b
+	add r12, sp, #0
+	ldr r0, [sp, #92]
+	add r0, r0, #1
+	str r0, [r12, #92]
+	ldr r0, [sp, #96]
+	ldr r1, [sp, #124]
+	add r0, r0, r1
+	str r0, [r12, #96]
+	ldr r1, [sp, #80]
+	sub r0, r0, r1
+	lsr r0, r0, #31
+	cmp r0, #0
+	bne 229b
+	add r12, sp, #0
+	ldr r0, [sp, #64]
+	movw lr, #1
+	add r0, r0, lr
+	movw r1, #48
+	ldr r2, [sp, #64]
+	movw lr, #49
+	add r2, r2, lr
+	ldr r3, [sp, #140]
+	movw r4, #49
+	sub r3, r3, r4
 	str r0, [r12, #76]
 	str r1, [r12, #80]
 	str r2, [r12, #68]
@@ -4081,142 +4213,6 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	cmp r0, #0
 	bne 231b
 	add r12, sp, #0
-	ldr r0, [sp, #64]
-	movw lr, #1
-	add r0, r0, lr
-	movw r1, #48
-	ldr r2, [sp, #64]
-	movw lr, #49
-	add r2, r2, lr
-	ldr r3, [sp, #140]
-	movw r4, #49
-	sub r3, r3, r4
-	str r0, [r12, #76]
-	str r1, [r12, #80]
-	str r2, [r12, #68]
-	str r3, [r12, #72]
-	add r12, sp, #0
-	ldr r0, [sp, #236]
-	str r0, [r12, #120]
-	ldr r0, [r0, #24]
-	str r0, [r12, #124]
-	add r12, sp, #0
-	movw r0, #0
-	str r0, [r12, #92]
-	str r0, [r12, #96]
-233:
-	add r12, sp, #0
-	ldr r0, [sp, #64]
-	movw lr, #3072
-	add r0, r0, lr
-	ldr r4, [sp, #120]
-	ldr r4, [r4, #0]
-	blx r4
-	add r12, sp, #0
-	ldr r0, [sp, #64]
-	movw lr, #3072
-	add r0, r0, lr
-	ldr r1, [sp, #68]
-	ldr r7, [sp, #72]
-	ldr r10, [sp, #64]
-	movw lr, #3520
-	add r10, r10, lr
-	movw r2, #0
-	movw r3, #0
-	ldr r4, [sp, #120]
-	ldr r4, [r4, #4]
-	push {r1, r7, r10, r12}
-	blx r4
-	ldr r1, [sp], #16
-	add r12, sp, #0
-	ldr r0, [sp, #64]
-	movw lr, #3456
-	add r0, r0, lr
-	ldr r1, [sp, #92]
-	lsr r2, r1, #24
-	strb r2, [r0, #0]
-	lsr r2, r1, #16
-	strb r2, [r0, #1]
-	lsr r2, r1, #8
-	strb r2, [r0, #2]
-	strb r1, [r0, #3]
-	add r12, sp, #0
-	ldr r0, [sp, #64]
-	movw lr, #3072
-	add r0, r0, lr
-	ldr r1, [sp, #64]
-	movw lr, #3456
-	add r1, r1, lr
-	movw r7, #4
-	ldr r10, [sp, #64]
-	movw lr, #3520
-	add r10, r10, lr
-	ldr r2, [sp, #72]
-	movw r3, #0
-	ldr r4, [sp, #120]
-	ldr r4, [r4, #4]
-	push {r1, r7, r10, r12}
-	blx r4
-	ldr r1, [sp], #16
-	add r12, sp, #0
-	ldr r0, [sp, #64]
-	movw lr, #3072
-	add r0, r0, lr
-	ldr r1, [sp, #64]
-	movw lr, #3328
-	add r1, r1, lr
-	ldr r10, [sp, #64]
-	movw lr, #3520
-	add r10, r10, lr
-	ldr r2, [sp, #72]
-	add r2, r2, #4
-	movw r3, #0
-	mov r12, r10
-	ldr r4, [sp, #120]
-	ldr r4, [r4, #8]
-	push {r1, r12}
-	blx r4
-	ldr r1, [sp], #8
-	add r12, sp, #0
-	ldr r0, [sp, #76]
-	ldr r2, [sp, #96]
-	add r0, r0, r2
-	ldr r1, [sp, #64]
-	movw lr, #3328
-	add r1, r1, lr
-	ldr r3, [sp, #80]
-	sub r3, r3, r2
-	ldr r4, [sp, #124]
-	sub r5, r3, r4
-	lsr r5, r5, #31
-	movw r6, #0
-	sub r5, r6, r5
-	eor r6, r3, r4
-	and r6, r6, r5
-	eor lr, r4, r6
-234:
-	ldrb r2, [r0, #0]
-	ldrb r3, [r1, #0]
-	eor r2, r2, r3
-	strb r2, [r0, #0]
-	add r0, r0, #1
-	add r1, r1, #1
-	subs lr, lr, #1
-	bne 234b
-	add r12, sp, #0
-	ldr r0, [sp, #92]
-	add r0, r0, #1
-	str r0, [r12, #92]
-	ldr r0, [sp, #96]
-	ldr r1, [sp, #124]
-	add r0, r0, r1
-	str r0, [r12, #96]
-	ldr r1, [sp, #80]
-	sub r0, r0, r1
-	lsr r0, r0, #31
-	cmp r0, #0
-	bne 233b
-	add r12, sp, #0
 	ldr r0, [sp, #184]
 	str r0, [r12, #0]
 	ldr r0, [sp, #188]
@@ -4240,21 +4236,21 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	ldr r2, [sp, #224]
 	ldr r3, [sp, #228]
 	bl {vg_rsa_public_precomputed_checked_umaal}
-	b 224f
-223:
+	b 223f
+222:
 	add r12, sp, #0
 	ldr r0, [sp, #128]
 	ldr lr, [sp, #140]
 	movw r2, #0
-235:
+233:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 235b
+	bne 233b
 	movw r0, #0
-224:
+223:
 29:
 	b 27f
 26:
@@ -4270,33 +4266,33 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	sub r3, r0, r2
 	orr r1, r1, r3, lsr #31
 	cmp r1, #0
-	bne 236f
+	bne 234f
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
 	add r0, r0, lr
 	movw r2, #0
 	ldr lr, [sp, #140]
-238:
+236:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 238b
+	bne 236b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
 	add r0, r0, lr
 	ldr r1, [sp, #208]
 	movw lr, #32
-239:
+237:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 239b
+	bne 237b
 	add r12, sp, #0
 	ldr r0, [sp, #232]
 	str r0, [r12, #120]
@@ -4349,13 +4345,13 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	movw lr, #3328
 	add r1, r1, lr
 	movw lr, #32
-240:
+238:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 240b
+	bne 238b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
@@ -4370,17 +4366,15 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	cmp lr, #0
-	beq 241f
-243:
+	beq 239f
+240:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 243b
-	b 242f
-241:
-242:
+	bne 240b
+239:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #33
@@ -4405,7 +4399,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-244:
+241:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -4495,7 +4489,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-245:
+242:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -4503,7 +4497,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 245b
+	bne 242b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -4516,7 +4510,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 244b
+	bne 241b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
@@ -4541,7 +4535,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-246:
+243:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -4631,7 +4625,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-247:
+244:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -4639,7 +4633,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 247b
+	bne 244b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -4652,7 +4646,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 246b
+	bne 243b
 	add r12, sp, #0
 	ldr r0, [sp, #184]
 	str r0, [r12, #0]
@@ -4677,21 +4671,21 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	ldr r2, [sp, #224]
 	ldr r3, [sp, #228]
 	bl {vg_rsa_public_precomputed_checked_umaal}
-	b 237f
-236:
+	b 235f
+234:
 	add r12, sp, #0
 	ldr r0, [sp, #128]
 	ldr lr, [sp, #140]
 	movw r2, #0
-248:
+245:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 248b
+	bne 245b
 	movw r0, #0
-237:
+235:
 27:
 	b 25f
 24:
@@ -4707,33 +4701,33 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	sub r3, r0, r2
 	orr r1, r1, r3, lsr #31
 	cmp r1, #0
-	bne 249f
+	bne 246f
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
 	add r0, r0, lr
 	movw r2, #0
 	ldr lr, [sp, #140]
-251:
+248:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 251b
+	bne 248b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
 	add r0, r0, lr
 	ldr r1, [sp, #208]
 	movw lr, #28
-252:
+249:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 252b
+	bne 249b
 	add r12, sp, #0
 	ldr r0, [sp, #232]
 	str r0, [r12, #120]
@@ -4786,13 +4780,13 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	movw lr, #3328
 	add r1, r1, lr
 	movw lr, #28
-253:
+250:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 253b
+	bne 250b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
@@ -4807,17 +4801,15 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	cmp lr, #0
-	beq 254f
-256:
+	beq 251f
+252:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 256b
-	b 255f
-254:
-255:
+	bne 252b
+251:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #29
@@ -4842,7 +4834,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-257:
+253:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -4932,7 +4924,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-258:
+254:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -4940,7 +4932,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 258b
+	bne 254b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -4953,7 +4945,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 257b
+	bne 253b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
@@ -4978,7 +4970,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-259:
+255:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -5068,7 +5060,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-260:
+256:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -5076,7 +5068,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 260b
+	bne 256b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -5089,7 +5081,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 259b
+	bne 255b
 	add r12, sp, #0
 	ldr r0, [sp, #184]
 	str r0, [r12, #0]
@@ -5114,21 +5106,21 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	ldr r2, [sp, #224]
 	ldr r3, [sp, #228]
 	bl {vg_rsa_public_precomputed_checked_umaal}
-	b 250f
-249:
+	b 247f
+246:
 	add r12, sp, #0
 	ldr r0, [sp, #128]
 	ldr lr, [sp, #140]
 	movw r2, #0
-261:
+257:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 261b
+	bne 257b
 	movw r0, #0
-250:
+247:
 25:
 	b 23f
 22:
@@ -5144,33 +5136,33 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	sub r3, r0, r2
 	orr r1, r1, r3, lsr #31
 	cmp r1, #0
-	bne 262f
+	bne 258f
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
 	add r0, r0, lr
 	movw r2, #0
 	ldr lr, [sp, #140]
-264:
+260:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 264b
+	bne 260b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
 	add r0, r0, lr
 	ldr r1, [sp, #208]
 	movw lr, #20
-265:
+261:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 265b
+	bne 261b
 	add r12, sp, #0
 	ldr r0, [sp, #232]
 	str r0, [r12, #120]
@@ -5223,13 +5215,13 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	movw lr, #3328
 	add r1, r1, lr
 	movw lr, #20
-266:
+262:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 266b
+	bne 262b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
@@ -5244,17 +5236,15 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	cmp lr, #0
-	beq 267f
-269:
+	beq 263f
+264:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 269b
-	b 268f
-267:
-268:
+	bne 264b
+263:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #21
@@ -5279,7 +5269,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-270:
+265:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -5369,7 +5359,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-271:
+266:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -5377,7 +5367,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 271b
+	bne 266b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -5390,7 +5380,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 270b
+	bne 265b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
@@ -5415,7 +5405,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-272:
+267:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -5505,7 +5495,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-273:
+268:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -5513,7 +5503,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 273b
+	bne 268b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -5526,7 +5516,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 272b
+	bne 267b
 	add r12, sp, #0
 	ldr r0, [sp, #184]
 	str r0, [r12, #0]
@@ -5551,21 +5541,21 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	ldr r2, [sp, #224]
 	ldr r3, [sp, #228]
 	bl {vg_rsa_public_precomputed_checked_umaal}
-	b 263f
-262:
+	b 259f
+258:
 	add r12, sp, #0
 	ldr r0, [sp, #128]
 	ldr lr, [sp, #140]
 	movw r2, #0
-274:
+269:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 274b
+	bne 269b
 	movw r0, #0
-263:
+259:
 23:
 	b 21f
 20:
@@ -5581,33 +5571,33 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	sub r3, r0, r2
 	orr r1, r1, r3, lsr #31
 	cmp r1, #0
-	bne 275f
+	bne 270f
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
 	add r0, r0, lr
 	movw r2, #0
 	ldr lr, [sp, #140]
-277:
+272:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 277b
+	bne 272b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
 	add r0, r0, lr
 	ldr r1, [sp, #208]
 	movw lr, #16
-278:
+273:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 278b
+	bne 273b
 	add r12, sp, #0
 	ldr r0, [sp, #232]
 	str r0, [r12, #120]
@@ -5660,13 +5650,13 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	movw lr, #3328
 	add r1, r1, lr
 	movw lr, #16
-279:
+274:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 279b
+	bne 274b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
@@ -5681,17 +5671,15 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	cmp lr, #0
-	beq 280f
-282:
+	beq 275f
+276:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 282b
-	b 281f
-280:
-281:
+	bne 276b
+275:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #17
@@ -5716,7 +5704,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-283:
+277:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -5806,7 +5794,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-284:
+278:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -5814,7 +5802,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 284b
+	bne 278b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -5827,7 +5815,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 283b
+	bne 277b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
@@ -5852,7 +5840,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-285:
+279:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -5942,7 +5930,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-286:
+280:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -5950,7 +5938,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 286b
+	bne 280b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -5963,7 +5951,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 285b
+	bne 279b
 	add r12, sp, #0
 	ldr r0, [sp, #184]
 	str r0, [r12, #0]
@@ -5988,21 +5976,21 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	ldr r2, [sp, #224]
 	ldr r3, [sp, #228]
 	bl {vg_rsa_public_precomputed_checked_umaal}
-	b 276f
-275:
+	b 271f
+270:
 	add r12, sp, #0
 	ldr r0, [sp, #128]
 	ldr lr, [sp, #140]
 	movw r2, #0
-287:
+281:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 287b
+	bne 281b
 	movw r0, #0
-276:
+271:
 21:
 	add sp, sp, #128
 	ldr r4, [sp, #16]
@@ -6019,7 +6007,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #9
-288:
+282:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -6030,7 +6018,7 @@ vg_rsa_oaep_encrypt_precomputed_umaal:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 288b
+	bne 282b
 	add sp, sp, #288
 	mov r1, #0
 	mov r2, #0
@@ -9533,16 +9521,14 @@ vg_rsa_oaep_encrypt_precomputed:
 	add r0, r0, #1
 	cmp lr, #0
 	beq 215f
-217:
+216:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 217b
-	b 216f
+	bne 216b
 215:
-216:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #65
@@ -9567,7 +9553,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-218:
+217:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -9657,7 +9643,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-219:
+218:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -9665,7 +9651,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 219b
+	bne 218b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -9678,7 +9664,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 218b
+	bne 217b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
@@ -9703,7 +9689,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-220:
+219:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -9793,7 +9779,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-221:
+220:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -9801,7 +9787,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 221b
+	bne 220b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -9814,7 +9800,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 220b
+	bne 219b
 	add r12, sp, #0
 	ldr r0, [sp, #184]
 	str r0, [r12, #0]
@@ -9845,13 +9831,13 @@ vg_rsa_oaep_encrypt_precomputed:
 	ldr r0, [sp, #128]
 	ldr lr, [sp, #140]
 	movw r2, #0
-222:
+221:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 222b
+	bne 221b
 	movw r0, #0
 211:
 	b 29f
@@ -9868,33 +9854,33 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub r3, r0, r2
 	orr r1, r1, r3, lsr #31
 	cmp r1, #0
-	bne 223f
+	bne 222f
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
 	add r0, r0, lr
 	movw r2, #0
 	ldr lr, [sp, #140]
-225:
+224:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 225b
+	bne 224b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
 	add r0, r0, lr
 	ldr r1, [sp, #208]
 	movw lr, #48
-226:
+225:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 226b
+	bne 225b
 	add r12, sp, #0
 	ldr r0, [sp, #232]
 	str r0, [r12, #120]
@@ -9947,13 +9933,13 @@ vg_rsa_oaep_encrypt_precomputed:
 	movw lr, #3328
 	add r1, r1, lr
 	movw lr, #48
-227:
+226:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 227b
+	bne 226b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
@@ -9968,17 +9954,15 @@ vg_rsa_oaep_encrypt_precomputed:
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	cmp lr, #0
-	beq 228f
-230:
+	beq 227f
+228:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 230b
-	b 229f
-228:
-229:
+	bne 228b
+227:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #49
@@ -9990,6 +9974,142 @@ vg_rsa_oaep_encrypt_precomputed:
 	movw lr, #1
 	add r2, r2, lr
 	movw r3, #48
+	str r0, [r12, #76]
+	str r1, [r12, #80]
+	str r2, [r12, #68]
+	str r3, [r12, #72]
+	add r12, sp, #0
+	ldr r0, [sp, #236]
+	str r0, [r12, #120]
+	ldr r0, [r0, #24]
+	str r0, [r12, #124]
+	add r12, sp, #0
+	movw r0, #0
+	str r0, [r12, #92]
+	str r0, [r12, #96]
+229:
+	add r12, sp, #0
+	ldr r0, [sp, #64]
+	movw lr, #3072
+	add r0, r0, lr
+	ldr r4, [sp, #120]
+	ldr r4, [r4, #0]
+	blx r4
+	add r12, sp, #0
+	ldr r0, [sp, #64]
+	movw lr, #3072
+	add r0, r0, lr
+	ldr r1, [sp, #68]
+	ldr r7, [sp, #72]
+	ldr r10, [sp, #64]
+	movw lr, #3520
+	add r10, r10, lr
+	movw r2, #0
+	movw r3, #0
+	ldr r4, [sp, #120]
+	ldr r4, [r4, #4]
+	push {r1, r7, r10, r12}
+	blx r4
+	ldr r1, [sp], #16
+	add r12, sp, #0
+	ldr r0, [sp, #64]
+	movw lr, #3456
+	add r0, r0, lr
+	ldr r1, [sp, #92]
+	lsr r2, r1, #24
+	strb r2, [r0, #0]
+	lsr r2, r1, #16
+	strb r2, [r0, #1]
+	lsr r2, r1, #8
+	strb r2, [r0, #2]
+	strb r1, [r0, #3]
+	add r12, sp, #0
+	ldr r0, [sp, #64]
+	movw lr, #3072
+	add r0, r0, lr
+	ldr r1, [sp, #64]
+	movw lr, #3456
+	add r1, r1, lr
+	movw r7, #4
+	ldr r10, [sp, #64]
+	movw lr, #3520
+	add r10, r10, lr
+	ldr r2, [sp, #72]
+	movw r3, #0
+	ldr r4, [sp, #120]
+	ldr r4, [r4, #4]
+	push {r1, r7, r10, r12}
+	blx r4
+	ldr r1, [sp], #16
+	add r12, sp, #0
+	ldr r0, [sp, #64]
+	movw lr, #3072
+	add r0, r0, lr
+	ldr r1, [sp, #64]
+	movw lr, #3328
+	add r1, r1, lr
+	ldr r10, [sp, #64]
+	movw lr, #3520
+	add r10, r10, lr
+	ldr r2, [sp, #72]
+	add r2, r2, #4
+	movw r3, #0
+	mov r12, r10
+	ldr r4, [sp, #120]
+	ldr r4, [r4, #8]
+	push {r1, r12}
+	blx r4
+	ldr r1, [sp], #8
+	add r12, sp, #0
+	ldr r0, [sp, #76]
+	ldr r2, [sp, #96]
+	add r0, r0, r2
+	ldr r1, [sp, #64]
+	movw lr, #3328
+	add r1, r1, lr
+	ldr r3, [sp, #80]
+	sub r3, r3, r2
+	ldr r4, [sp, #124]
+	sub r5, r3, r4
+	lsr r5, r5, #31
+	movw r6, #0
+	sub r5, r6, r5
+	eor r6, r3, r4
+	and r6, r6, r5
+	eor lr, r4, r6
+230:
+	ldrb r2, [r0, #0]
+	ldrb r3, [r1, #0]
+	eor r2, r2, r3
+	strb r2, [r0, #0]
+	add r0, r0, #1
+	add r1, r1, #1
+	subs lr, lr, #1
+	bne 230b
+	add r12, sp, #0
+	ldr r0, [sp, #92]
+	add r0, r0, #1
+	str r0, [r12, #92]
+	ldr r0, [sp, #96]
+	ldr r1, [sp, #124]
+	add r0, r0, r1
+	str r0, [r12, #96]
+	ldr r1, [sp, #80]
+	sub r0, r0, r1
+	lsr r0, r0, #31
+	cmp r0, #0
+	bne 229b
+	add r12, sp, #0
+	ldr r0, [sp, #64]
+	movw lr, #1
+	add r0, r0, lr
+	movw r1, #48
+	ldr r2, [sp, #64]
+	movw lr, #49
+	add r2, r2, lr
+	ldr r3, [sp, #140]
+	movw r4, #49
+	sub r3, r3, r4
 	str r0, [r12, #76]
 	str r1, [r12, #80]
 	str r2, [r12, #68]
@@ -10116,142 +10236,6 @@ vg_rsa_oaep_encrypt_precomputed:
 	cmp r0, #0
 	bne 231b
 	add r12, sp, #0
-	ldr r0, [sp, #64]
-	movw lr, #1
-	add r0, r0, lr
-	movw r1, #48
-	ldr r2, [sp, #64]
-	movw lr, #49
-	add r2, r2, lr
-	ldr r3, [sp, #140]
-	movw r4, #49
-	sub r3, r3, r4
-	str r0, [r12, #76]
-	str r1, [r12, #80]
-	str r2, [r12, #68]
-	str r3, [r12, #72]
-	add r12, sp, #0
-	ldr r0, [sp, #236]
-	str r0, [r12, #120]
-	ldr r0, [r0, #24]
-	str r0, [r12, #124]
-	add r12, sp, #0
-	movw r0, #0
-	str r0, [r12, #92]
-	str r0, [r12, #96]
-233:
-	add r12, sp, #0
-	ldr r0, [sp, #64]
-	movw lr, #3072
-	add r0, r0, lr
-	ldr r4, [sp, #120]
-	ldr r4, [r4, #0]
-	blx r4
-	add r12, sp, #0
-	ldr r0, [sp, #64]
-	movw lr, #3072
-	add r0, r0, lr
-	ldr r1, [sp, #68]
-	ldr r7, [sp, #72]
-	ldr r10, [sp, #64]
-	movw lr, #3520
-	add r10, r10, lr
-	movw r2, #0
-	movw r3, #0
-	ldr r4, [sp, #120]
-	ldr r4, [r4, #4]
-	push {r1, r7, r10, r12}
-	blx r4
-	ldr r1, [sp], #16
-	add r12, sp, #0
-	ldr r0, [sp, #64]
-	movw lr, #3456
-	add r0, r0, lr
-	ldr r1, [sp, #92]
-	lsr r2, r1, #24
-	strb r2, [r0, #0]
-	lsr r2, r1, #16
-	strb r2, [r0, #1]
-	lsr r2, r1, #8
-	strb r2, [r0, #2]
-	strb r1, [r0, #3]
-	add r12, sp, #0
-	ldr r0, [sp, #64]
-	movw lr, #3072
-	add r0, r0, lr
-	ldr r1, [sp, #64]
-	movw lr, #3456
-	add r1, r1, lr
-	movw r7, #4
-	ldr r10, [sp, #64]
-	movw lr, #3520
-	add r10, r10, lr
-	ldr r2, [sp, #72]
-	movw r3, #0
-	ldr r4, [sp, #120]
-	ldr r4, [r4, #4]
-	push {r1, r7, r10, r12}
-	blx r4
-	ldr r1, [sp], #16
-	add r12, sp, #0
-	ldr r0, [sp, #64]
-	movw lr, #3072
-	add r0, r0, lr
-	ldr r1, [sp, #64]
-	movw lr, #3328
-	add r1, r1, lr
-	ldr r10, [sp, #64]
-	movw lr, #3520
-	add r10, r10, lr
-	ldr r2, [sp, #72]
-	add r2, r2, #4
-	movw r3, #0
-	mov r12, r10
-	ldr r4, [sp, #120]
-	ldr r4, [r4, #8]
-	push {r1, r12}
-	blx r4
-	ldr r1, [sp], #8
-	add r12, sp, #0
-	ldr r0, [sp, #76]
-	ldr r2, [sp, #96]
-	add r0, r0, r2
-	ldr r1, [sp, #64]
-	movw lr, #3328
-	add r1, r1, lr
-	ldr r3, [sp, #80]
-	sub r3, r3, r2
-	ldr r4, [sp, #124]
-	sub r5, r3, r4
-	lsr r5, r5, #31
-	movw r6, #0
-	sub r5, r6, r5
-	eor r6, r3, r4
-	and r6, r6, r5
-	eor lr, r4, r6
-234:
-	ldrb r2, [r0, #0]
-	ldrb r3, [r1, #0]
-	eor r2, r2, r3
-	strb r2, [r0, #0]
-	add r0, r0, #1
-	add r1, r1, #1
-	subs lr, lr, #1
-	bne 234b
-	add r12, sp, #0
-	ldr r0, [sp, #92]
-	add r0, r0, #1
-	str r0, [r12, #92]
-	ldr r0, [sp, #96]
-	ldr r1, [sp, #124]
-	add r0, r0, r1
-	str r0, [r12, #96]
-	ldr r1, [sp, #80]
-	sub r0, r0, r1
-	lsr r0, r0, #31
-	cmp r0, #0
-	bne 233b
-	add r12, sp, #0
 	ldr r0, [sp, #184]
 	str r0, [r12, #0]
 	ldr r0, [sp, #188]
@@ -10275,21 +10259,21 @@ vg_rsa_oaep_encrypt_precomputed:
 	ldr r2, [sp, #224]
 	ldr r3, [sp, #228]
 	bl {vg_rsa_public_precomputed_checked}
-	b 224f
-223:
+	b 223f
+222:
 	add r12, sp, #0
 	ldr r0, [sp, #128]
 	ldr lr, [sp, #140]
 	movw r2, #0
-235:
+233:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 235b
+	bne 233b
 	movw r0, #0
-224:
+223:
 29:
 	b 27f
 26:
@@ -10305,33 +10289,33 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub r3, r0, r2
 	orr r1, r1, r3, lsr #31
 	cmp r1, #0
-	bne 236f
+	bne 234f
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
 	add r0, r0, lr
 	movw r2, #0
 	ldr lr, [sp, #140]
-238:
+236:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 238b
+	bne 236b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
 	add r0, r0, lr
 	ldr r1, [sp, #208]
 	movw lr, #32
-239:
+237:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 239b
+	bne 237b
 	add r12, sp, #0
 	ldr r0, [sp, #232]
 	str r0, [r12, #120]
@@ -10384,13 +10368,13 @@ vg_rsa_oaep_encrypt_precomputed:
 	movw lr, #3328
 	add r1, r1, lr
 	movw lr, #32
-240:
+238:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 240b
+	bne 238b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
@@ -10405,17 +10389,15 @@ vg_rsa_oaep_encrypt_precomputed:
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	cmp lr, #0
-	beq 241f
-243:
+	beq 239f
+240:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 243b
-	b 242f
-241:
-242:
+	bne 240b
+239:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #33
@@ -10440,7 +10422,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-244:
+241:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -10530,7 +10512,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-245:
+242:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -10538,7 +10520,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 245b
+	bne 242b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -10551,7 +10533,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 244b
+	bne 241b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
@@ -10576,7 +10558,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-246:
+243:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -10666,7 +10648,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-247:
+244:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -10674,7 +10656,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 247b
+	bne 244b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -10687,7 +10669,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 246b
+	bne 243b
 	add r12, sp, #0
 	ldr r0, [sp, #184]
 	str r0, [r12, #0]
@@ -10712,21 +10694,21 @@ vg_rsa_oaep_encrypt_precomputed:
 	ldr r2, [sp, #224]
 	ldr r3, [sp, #228]
 	bl {vg_rsa_public_precomputed_checked}
-	b 237f
-236:
+	b 235f
+234:
 	add r12, sp, #0
 	ldr r0, [sp, #128]
 	ldr lr, [sp, #140]
 	movw r2, #0
-248:
+245:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 248b
+	bne 245b
 	movw r0, #0
-237:
+235:
 27:
 	b 25f
 24:
@@ -10742,33 +10724,33 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub r3, r0, r2
 	orr r1, r1, r3, lsr #31
 	cmp r1, #0
-	bne 249f
+	bne 246f
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
 	add r0, r0, lr
 	movw r2, #0
 	ldr lr, [sp, #140]
-251:
+248:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 251b
+	bne 248b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
 	add r0, r0, lr
 	ldr r1, [sp, #208]
 	movw lr, #28
-252:
+249:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 252b
+	bne 249b
 	add r12, sp, #0
 	ldr r0, [sp, #232]
 	str r0, [r12, #120]
@@ -10821,13 +10803,13 @@ vg_rsa_oaep_encrypt_precomputed:
 	movw lr, #3328
 	add r1, r1, lr
 	movw lr, #28
-253:
+250:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 253b
+	bne 250b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
@@ -10842,17 +10824,15 @@ vg_rsa_oaep_encrypt_precomputed:
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	cmp lr, #0
-	beq 254f
-256:
+	beq 251f
+252:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 256b
-	b 255f
-254:
-255:
+	bne 252b
+251:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #29
@@ -10877,7 +10857,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-257:
+253:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -10967,7 +10947,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-258:
+254:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -10975,7 +10955,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 258b
+	bne 254b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -10988,7 +10968,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 257b
+	bne 253b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
@@ -11013,7 +10993,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-259:
+255:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -11103,7 +11083,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-260:
+256:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -11111,7 +11091,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 260b
+	bne 256b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -11124,7 +11104,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 259b
+	bne 255b
 	add r12, sp, #0
 	ldr r0, [sp, #184]
 	str r0, [r12, #0]
@@ -11149,21 +11129,21 @@ vg_rsa_oaep_encrypt_precomputed:
 	ldr r2, [sp, #224]
 	ldr r3, [sp, #228]
 	bl {vg_rsa_public_precomputed_checked}
-	b 250f
-249:
+	b 247f
+246:
 	add r12, sp, #0
 	ldr r0, [sp, #128]
 	ldr lr, [sp, #140]
 	movw r2, #0
-261:
+257:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 261b
+	bne 257b
 	movw r0, #0
-250:
+247:
 25:
 	b 23f
 22:
@@ -11179,33 +11159,33 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub r3, r0, r2
 	orr r1, r1, r3, lsr #31
 	cmp r1, #0
-	bne 262f
+	bne 258f
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
 	add r0, r0, lr
 	movw r2, #0
 	ldr lr, [sp, #140]
-264:
+260:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 264b
+	bne 260b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
 	add r0, r0, lr
 	ldr r1, [sp, #208]
 	movw lr, #20
-265:
+261:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 265b
+	bne 261b
 	add r12, sp, #0
 	ldr r0, [sp, #232]
 	str r0, [r12, #120]
@@ -11258,13 +11238,13 @@ vg_rsa_oaep_encrypt_precomputed:
 	movw lr, #3328
 	add r1, r1, lr
 	movw lr, #20
-266:
+262:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 266b
+	bne 262b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
@@ -11279,17 +11259,15 @@ vg_rsa_oaep_encrypt_precomputed:
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	cmp lr, #0
-	beq 267f
-269:
+	beq 263f
+264:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 269b
-	b 268f
-267:
-268:
+	bne 264b
+263:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #21
@@ -11314,7 +11292,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-270:
+265:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -11404,7 +11382,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-271:
+266:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -11412,7 +11390,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 271b
+	bne 266b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -11425,7 +11403,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 270b
+	bne 265b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
@@ -11450,7 +11428,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-272:
+267:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -11540,7 +11518,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-273:
+268:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -11548,7 +11526,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 273b
+	bne 268b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -11561,7 +11539,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 272b
+	bne 267b
 	add r12, sp, #0
 	ldr r0, [sp, #184]
 	str r0, [r12, #0]
@@ -11586,21 +11564,21 @@ vg_rsa_oaep_encrypt_precomputed:
 	ldr r2, [sp, #224]
 	ldr r3, [sp, #228]
 	bl {vg_rsa_public_precomputed_checked}
-	b 263f
-262:
+	b 259f
+258:
 	add r12, sp, #0
 	ldr r0, [sp, #128]
 	ldr lr, [sp, #140]
 	movw r2, #0
-274:
+269:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 274b
+	bne 269b
 	movw r0, #0
-263:
+259:
 23:
 	b 21f
 20:
@@ -11616,33 +11594,33 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub r3, r0, r2
 	orr r1, r1, r3, lsr #31
 	cmp r1, #0
-	bne 275f
+	bne 270f
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
 	add r0, r0, lr
 	movw r2, #0
 	ldr lr, [sp, #140]
-277:
+272:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 277b
+	bne 272b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
 	add r0, r0, lr
 	ldr r1, [sp, #208]
 	movw lr, #16
-278:
+273:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 278b
+	bne 273b
 	add r12, sp, #0
 	ldr r0, [sp, #232]
 	str r0, [r12, #120]
@@ -11695,13 +11673,13 @@ vg_rsa_oaep_encrypt_precomputed:
 	movw lr, #3328
 	add r1, r1, lr
 	movw lr, #16
-279:
+274:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 279b
+	bne 274b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #0
@@ -11716,17 +11694,15 @@ vg_rsa_oaep_encrypt_precomputed:
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	cmp lr, #0
-	beq 280f
-282:
+	beq 275f
+276:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 282b
-	b 281f
-280:
-281:
+	bne 276b
+275:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #17
@@ -11751,7 +11727,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-283:
+277:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -11841,7 +11817,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-284:
+278:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -11849,7 +11825,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 284b
+	bne 278b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -11862,7 +11838,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 283b
+	bne 277b
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #1
@@ -11887,7 +11863,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	movw r0, #0
 	str r0, [r12, #92]
 	str r0, [r12, #96]
-285:
+279:
 	add r12, sp, #0
 	ldr r0, [sp, #64]
 	movw lr, #3072
@@ -11977,7 +11953,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	eor r6, r3, r4
 	and r6, r6, r5
 	eor lr, r4, r6
-286:
+280:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -11985,7 +11961,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs lr, lr, #1
-	bne 286b
+	bne 280b
 	add r12, sp, #0
 	ldr r0, [sp, #92]
 	add r0, r0, #1
@@ -11998,7 +11974,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	sub r0, r0, r1
 	lsr r0, r0, #31
 	cmp r0, #0
-	bne 285b
+	bne 279b
 	add r12, sp, #0
 	ldr r0, [sp, #184]
 	str r0, [r12, #0]
@@ -12023,21 +11999,21 @@ vg_rsa_oaep_encrypt_precomputed:
 	ldr r2, [sp, #224]
 	ldr r3, [sp, #228]
 	bl {vg_rsa_public_precomputed_checked}
-	b 276f
-275:
+	b 271f
+270:
 	add r12, sp, #0
 	ldr r0, [sp, #128]
 	ldr lr, [sp, #140]
 	movw r2, #0
-287:
+281:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
 	strb r1, [r0, #0]
 	add r0, r0, #1
 	subs lr, lr, #1
-	bne 287b
+	bne 281b
 	movw r0, #0
-276:
+271:
 21:
 	add sp, sp, #128
 	ldr r4, [sp, #16]
@@ -12054,7 +12030,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #9
-288:
+282:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -12065,7 +12041,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 288b
+	bne 282b
 	add sp, sp, #288
 	mov r1, #0
 	mov r2, #0

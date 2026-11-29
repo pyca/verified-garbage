@@ -1569,7 +1569,7 @@ vg_idea_ecb:
 	ori %r0, %r0, 65535
 	cmpldi %cr0, %r5, 0
 	beq %cr0, 20f
-22:
+21:
 	lbz %r6, 0(%r4)
 	rldicr %r6, %r6, 8, 55
 	lbz %r11, 1(%r4)
@@ -2340,10 +2340,8 @@ vg_idea_ecb:
 	addi %r4, %r4, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	li %r0, 0
 	li %r4, 0
 	li %r5, 0

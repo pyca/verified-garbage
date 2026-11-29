@@ -50,7 +50,7 @@ vg_camellia_ctr:
 21:
 	test r8, r8
 	je 22f
-24:
+23:
 	mov rax, QWORD PTR [r9+3256]
 	mov rbx, QWORD PTR [r9+3264]
 	mov rcx, rax
@@ -130,16 +130,16 @@ vg_camellia_ctr:
 	mov rdi, r14
 	mov rcx, 8
 	cmp r8, 8
-	jb 25f
-	jmp 26f
-25:
+	jb 24f
+	jmp 25f
+24:
 	mov rcx, r8
-26:
+25:
 	mov rax, r9
 	add rax, 3016
 	mov rbx, rdx
 	mov r10, rcx
-27:
+26:
 	mov rbp, QWORD PTR [rax]
 	xor rbp, QWORD PTR [rbx]
 	mov QWORD PTR [rbx], rbp
@@ -149,13 +149,11 @@ vg_camellia_ctr:
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
-	jne 27b
+	jne 26b
 	mov rdx, rbx
 	sub r8, r10
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	mov rbx, QWORD PTR [r9+3208]
 	mov rbp, QWORD PTR [r9+3216]
 	mov r12, QWORD PTR [r9+3224]
@@ -440,7 +438,7 @@ vg_camellia_ctr_final:
 	call {vg_camellia_ctr_core}
 	mov rax, r15
 	add rax, 48
-22:
+21:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r13]
 	xor rcx, r10
@@ -448,10 +446,8 @@ vg_camellia_ctr_final:
 	add rax, 1
 	add r13, 1
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rax, r15
 	mov rbx, QWORD PTR [rax]
 	mov rbp, QWORD PTR [rax+8]

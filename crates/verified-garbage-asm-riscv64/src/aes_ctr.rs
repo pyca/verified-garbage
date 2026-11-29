@@ -26,19 +26,17 @@ pub(crate) unsafe extern "C" fn vg_aes_ctr(schedule: *const [u8; 240], rounds: u
 .option arch, +m, +c
 .base64 "k4L3f6ECk/KC/yO4EgAjvJIAI7AiAyO0MgMjuEIDI7xSAyOwYgWqhC6Jsok2irqKPos="
 beqz s5, 20f
-22:
+21:
 .base64 "A8PJAGIDg8PZAMIDM2NzAIPD6QCiAzNjcwCDw/kAM2NzAIVDghOzg2NAM756AIFOM47OQbPOegCz/s4Bs8PTAZMC+3+hApPygv8jsHIAJoXKhU6G0oYeh9qH"
 call {vg_aes_ctr32}
 .base64 "kwL7f6ECk/KC/wOzAgCzimpAEgMamgPDyQBiA4PD2QDCAzNjcwCDw+kAogMzY3MAg8P5ADNjcwA="
-beqz t1, 23f
-j 24f
-23:
+beqz t1, 22f
+j 23f
+22:
 .base64 "A8OJACIDg8OZADNjcwAiA4PDqQAzY3MAIgODw7kAM2NzACIDg8PJADNjcwAiA4PD2QAzY3MAIgODw+kAM2NzACIDg8P5ADNjcwCFQ4ITHpMTXoMDI4TJARNeAwOjhMkBE16DAiOFyQETXgMCo4XJARNegwEjhskBE14DAaOGyQETXoMAI4fJARNeAwCjh8kBMz5zAAPDCQAiA4PDGQAzY3MAIgODwykAM2NzACIDg8M5ADNjcwAiA4PDSQAzY3MAIgODw1kAM2NzACIDg8NpADNjcwAiA4PDeQAzY3MAcpOTU4MDI4B5AJNTAwOjgHkAk1ODAiOBeQCTUwMCo4F5AJNTgwEjgnkAk1MDAaOCeQCTU4MAI4N5AJNTAwCjg3kA"
-24:
-bnez s5, 22b
-j 21f
+23:
+bnez s5, 21b
 20:
-21:
 .base64 "kwL7f6ECk/KC/4OwAgGDtIIBA7kCAoO5ggIDugIDg7qCAwO7AgSBQgFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
         vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
@@ -72,12 +70,10 @@ beqz s3, 20f
 .base64 "gUIjsFsEI7RbBCaF0oVWhpOGCwQFR9qH"
 call {vg_aes_ctr_core}
 .base64 "k4MLBA=="
-22:
-.base64 "g0IJAAPDAwCzwmIAIwBZAAUJhQP9GQ=="
-bnez s3, 22b
-j 21f
-20:
 21:
+.base64 "g0IJAAPDAwCzwmIAIwBZAAUJhQP9GQ=="
+bnez s3, 21b
+20:
 .base64 "g7ALAIO0iwADuQsBg7mLAQO6CwKDuosCA7sLA4O7iwMKj4FPIzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMjMP8FIzT/BWFhgUKBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAUWCgA=="
 .option pop"#,
         vg_aes_ctr_core = sym super::aes_ctr::vg_aes_ctr_core::vg_aes_ctr_core,

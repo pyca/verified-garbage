@@ -13,14 +13,12 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_cbc_encrypt_unwiped() {
     core::arch::naked_asm!(
         r#".base64 "SYmZEAgAAEmJqRgIAABNiaEgCAAATYmpKAgAAE2JsTAIAABNibk4CAAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
 je 20f
-22:
+21:
 .base64 "SYtFAEkzBCRJiUUASYtFCEkzRCQISYlFCEiJ30iJ7kyJ6rkBAAAATYn4"
 call {vg_aes_encrypt_blocks}
 .base64 "SYtFAEmJBCRJi0UISYlEJAhJg8UQSYPuAQ=="
-jne 22b
-jmp 21f
+jne 21b
 20:
-21:
 .base64 "SYufEAgAAEmLrxgIAABNi6cgCAAATYuvKAgAAE2LtzAIAABNi784CAAAww=="
 .p2align 6"#,
         vg_aes_encrypt_blocks = sym crate::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,

@@ -58,7 +58,7 @@ vg_hmac_sha512_256_init_scratch_sha512:
 	str w14, [x19, #188]
 	movz x10, #0, lsl #0
 	cbz x24, 20f
-22:
+21:
 	add x13, x22, x10
 	ldrb w9, [x13, #0]
 	eor x9, x9, x14
@@ -66,10 +66,8 @@ vg_hmac_sha512_256_init_scratch_sha512:
 	strb w9, [x12, #64]
 	add x10, x10, #1
 	sub x11, x24, x10
-	cbnz x11, 22b
-	b 21f
+	cbnz x11, 21b
 20:
-21:
 	movz w15, #27242, lsl #0
 	movk w15, #27242, lsl #16
 	ldr w9, [x19, #64]

@@ -159,13 +159,13 @@ vg_chacha20_poly1305_seal_core:
 	mov DWORD PTR [edi+60], eax
 	mov ecx, edi
 	add ecx, 48
-24:
+23:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ecx], al
 	add esi, 1
 	add ecx, 1
 	sub edx, 1
-	jne 24b
+	jne 23b
 	mov eax, 1
 	mov ecx, edi
 	add ecx, 48
@@ -178,9 +178,7 @@ vg_chacha20_poly1305_seal_core:
 	pop eax
 	pop eax
 	pop eax
-	jmp 23f
 22:
-23:
 	mov eax, DWORD PTR [esp+16]
 	mov DWORD PTR [edi+32], eax
 	mov eax, DWORD PTR [esp+24]
@@ -191,7 +189,7 @@ vg_chacha20_poly1305_seal_core:
 	mov eax, DWORD PTR [esp+24]
 	sub eax, 1
 	cmp eax, 192
-	jb 25f
+	jb 24f
 	mov eax, 1
 	mov DWORD PTR [edi+112], eax
 	mov eax, edi
@@ -210,16 +208,16 @@ vg_chacha20_poly1305_seal_core:
 	pop eax
 	pop eax
 	pop eax
-	jmp 26f
-25:
+	jmp 25f
+24:
 	mov esi, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+32]
 	mov ecx, DWORD PTR [esp+24]
 	mov ebp, edi
 	add ebp, 640
 	cmp ecx, 16
-	jb 27f
-29:
+	jb 26f
+27:
 	movdqu xmm4, XMMWORD PTR [esi]
 	movdqu xmm5, XMMWORD PTR [ebp]
 	pxor xmm4, xmm5
@@ -229,13 +227,11 @@ vg_chacha20_poly1305_seal_core:
 	add ebp, 16
 	sub ecx, 16
 	cmp ecx, 16
-	jae 29b
-	jmp 28f
-27:
-28:
+	jae 27b
+26:
 	test ecx, ecx
-	je 210f
-212:
+	je 28f
+29:
 	movzx eax, BYTE PTR [esi]
 	xor eax, DWORD PTR [ebp]
 	mov BYTE PTR [edx], al
@@ -243,11 +239,9 @@ vg_chacha20_poly1305_seal_core:
 	add edx, 1
 	add ebp, 1
 	sub ecx, 1
-	jne 212b
-	jmp 211f
-210:
-211:
-26:
+	jne 29b
+28:
+25:
 	mov ebx, DWORD PTR [esp+20]
 	mov ebp, DWORD PTR [esp+24]
 	mov eax, ebp
@@ -263,7 +257,7 @@ vg_chacha20_poly1305_seal_core:
 	pop eax
 	mov edx, ebp
 	and edx, 15
-	je 213f
+	je 210f
 	mov esi, ebp
 	sub esi, edx
 	add esi, ebx
@@ -274,13 +268,13 @@ vg_chacha20_poly1305_seal_core:
 	mov DWORD PTR [edi+60], eax
 	mov ecx, edi
 	add ecx, 48
-215:
+211:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ecx], al
 	add esi, 1
 	add ecx, 1
 	sub edx, 1
-	jne 215b
+	jne 211b
 	mov eax, 1
 	mov ecx, edi
 	add ecx, 48
@@ -293,9 +287,7 @@ vg_chacha20_poly1305_seal_core:
 	pop eax
 	pop eax
 	pop eax
-	jmp 214f
-213:
-214:
+210:
 	mov eax, 1
 	mov ecx, edi
 	add ecx, 32

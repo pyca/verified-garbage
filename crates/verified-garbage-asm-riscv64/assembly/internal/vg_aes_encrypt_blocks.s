@@ -308,29 +308,29 @@ vg_aes_encrypt_blocks:
 	bnez a1, 20b
 	addi a0, a2, 64
 	beqz a4, 27f
-29:
+28:
 	srli t0, a4, 2
 	andi t1, a3, 7
-	bnez t1, 210f
-	bnez t0, 212f
+	bnez t1, 29f
+	bnez t0, 211f
 	ld s0, 0(a3)
 	ld s4, 8(a3)
 	addi t0, a4, -1
-	bnez t0, 214f
-	j 215f
-214:
+	bnez t0, 213f
+	j 214f
+213:
 	ld s1, 16(a3)
 	ld s5, 24(a3)
 	addi t0, a4, -3
-	beqz t0, 216f
-	j 217f
-216:
+	beqz t0, 215f
+	j 216f
+215:
 	ld s2, 32(a3)
 	ld s6, 40(a3)
-217:
-215:
-	j 213f
-212:
+216:
+214:
+	j 212f
+211:
 	ld s0, 0(a3)
 	ld s4, 8(a3)
 	ld s1, 16(a3)
@@ -339,10 +339,10 @@ vg_aes_encrypt_blocks:
 	ld s6, 40(a3)
 	ld s3, 48(a3)
 	ld s7, 56(a3)
-213:
-	j 211f
-210:
-	bnez t0, 218f
+212:
+	j 210f
+29:
+	bnez t0, 217f
 	lbu s0, 0(a3)
 	lbu t0, 1(a3)
 	slli t0, t0, 8
@@ -388,9 +388,9 @@ vg_aes_encrypt_blocks:
 	slli t1, t1, 32
 	or s4, s4, t1
 	addi t0, a4, -1
-	bnez t0, 220f
-	j 221f
-220:
+	bnez t0, 219f
+	j 220f
+219:
 	lbu s1, 16(a3)
 	lbu t0, 17(a3)
 	slli t0, t0, 8
@@ -436,9 +436,9 @@ vg_aes_encrypt_blocks:
 	slli t1, t1, 32
 	or s5, s5, t1
 	addi t0, a4, -3
-	beqz t0, 222f
-	j 223f
-222:
+	beqz t0, 221f
+	j 222f
+221:
 	lbu s2, 32(a3)
 	lbu t0, 33(a3)
 	slli t0, t0, 8
@@ -483,10 +483,10 @@ vg_aes_encrypt_blocks:
 	or t1, t1, t0
 	slli t1, t1, 32
 	or s6, s6, t1
-223:
-221:
-	j 219f
-218:
+222:
+220:
+	j 218f
+217:
 	lbu s0, 0(a3)
 	lbu t0, 1(a3)
 	slli t0, t0, 8
@@ -663,8 +663,8 @@ vg_aes_encrypt_blocks:
 	or t1, t1, t0
 	slli t1, t1, 32
 	or s7, s7, t1
-219:
-211:
+218:
+210:
 	ld t1, 440(a5)
 	srli t0, s0, 8
 	xor t0, t0, s4
@@ -1126,7 +1126,7 @@ vg_aes_encrypt_blocks:
 	xor s6, s6, t0
 	ld t0, 56(a1)
 	xor s7, s7, t0
-224:
+223:
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -1684,7 +1684,7 @@ vg_aes_encrypt_blocks:
 	xor s7, s7, t0
 	sub t0, a1, a5
 	addi t0, t0, -1856
-	bnez t0, 224b
+	bnez t0, 223b
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -2023,27 +2023,27 @@ vg_aes_encrypt_blocks:
 	xor s3, s3, t0
 	srli t0, a4, 2
 	andi t1, a3, 7
-	bnez t1, 225f
-	bnez t0, 227f
+	bnez t1, 224f
+	bnez t0, 226f
 	sd s0, 0(a3)
 	sd s4, 8(a3)
 	addi t0, a4, -1
-	bnez t0, 229f
-	j 230f
-229:
+	bnez t0, 228f
+	j 229f
+228:
 	sd s1, 16(a3)
 	sd s5, 24(a3)
 	addi t0, a4, -3
-	beqz t0, 231f
-	j 232f
-231:
+	beqz t0, 230f
+	j 231f
+230:
 	sd s2, 32(a3)
 	sd s6, 40(a3)
-232:
-230:
+231:
+229:
 	addi a4, zero, 0
-	j 228f
-227:
+	j 227f
+226:
 	sd s0, 0(a3)
 	sd s4, 8(a3)
 	sd s1, 16(a3)
@@ -2054,10 +2054,10 @@ vg_aes_encrypt_blocks:
 	sd s7, 56(a3)
 	addi a3, a3, 64
 	addi a4, a4, -4
-228:
-	j 226f
-225:
-	bnez t0, 233f
+227:
+	j 225f
+224:
+	bnez t0, 232f
 	sb s0, 0(a3)
 	srli t0, s0, 8
 	sb t0, 1(a3)
@@ -2089,9 +2089,9 @@ vg_aes_encrypt_blocks:
 	srli t0, t1, 24
 	sb t0, 15(a3)
 	addi t0, a4, -1
-	bnez t0, 235f
-	j 236f
-235:
+	bnez t0, 234f
+	j 235f
+234:
 	sb s1, 16(a3)
 	srli t0, s1, 8
 	sb t0, 17(a3)
@@ -2123,9 +2123,9 @@ vg_aes_encrypt_blocks:
 	srli t0, t1, 24
 	sb t0, 31(a3)
 	addi t0, a4, -3
-	beqz t0, 237f
-	j 238f
-237:
+	beqz t0, 236f
+	j 237f
+236:
 	sb s2, 32(a3)
 	srli t0, s2, 8
 	sb t0, 33(a3)
@@ -2156,11 +2156,11 @@ vg_aes_encrypt_blocks:
 	sb t0, 46(a3)
 	srli t0, t1, 24
 	sb t0, 47(a3)
-238:
-236:
+237:
+235:
 	addi a4, zero, 0
-	j 234f
-233:
+	j 233f
+232:
 	sb s0, 0(a3)
 	srli t0, s0, 8
 	sb t0, 1(a3)
@@ -2283,12 +2283,10 @@ vg_aes_encrypt_blocks:
 	sb t0, 63(a3)
 	addi a3, a3, 64
 	addi a4, a4, -4
-234:
-226:
-	bnez a4, 29b
-	j 28f
+233:
+225:
+	bnez a4, 28b
 27:
-28:
 	ld s0, 320(a5)
 	ld s1, 328(a5)
 	ld s2, 336(a5)

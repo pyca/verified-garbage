@@ -26,9 +26,7 @@ vg_rsa_public_precomputed_checked_umaal:
 	subs r5, r5, #0
 	beq 21f
 	mov r4, #2
-	b 22f
 21:
-22:
 	add r1, r1, #1
 	subs lr, lr, #1
 	bne 20b
@@ -37,22 +35,22 @@ vg_rsa_public_precomputed_checked_umaal:
 	eor r7, r7, #1
 	orr r5, r5, r7
 	subs r5, r5, #0
-	beq 23f
+	beq 22f
 	mov r7, #0
-	b 24f
-23:
+	b 23f
+22:
 	eor r5, r3, #1
 	orr r5, r5, r4
 	subs r5, r5, #0
-	beq 25f
+	beq 24f
 	mov r7, #1
-	b 26f
-25:
-	mov r7, #0
-26:
+	b 25f
 24:
+	mov r7, #0
+25:
+23:
 	subs r7, r7, #0
-	beq 27f
+	beq 26f
 	ldr r4, [sp, #8]
 	ldr r6, [sp, #12]
 	add r7, r6, #7
@@ -66,17 +64,38 @@ vg_rsa_public_precomputed_checked_umaal:
 	add r4, r0, #256
 	add r0, r0, #64
 	mov lr, #8
-29:
+28:
 	str r4, [r0, #0]
 	str r3, [r0, #4]
 	add r0, r0, #8
 	add r4, r4, r5
 	subs lr, lr, #1
-	bne 29b
+	bne 28b
 	mov r0, r8
 	ldr r4, [sp, #8]
 	ldr r6, [sp, #12]
 	mov r2, #0
+	add r2, r0, r2, lsl #3
+	ldr r1, [r2, #64]
+	mov r5, r0
+	ldr lr, [r0, #48]
+	lsl lr, lr, #3
+	mov r0, r4
+	mov r2, r0
+	mov r0, r1
+	mov r1, r2
+29:
+	ldrb r2, [r1, #0]
+	strb r2, [r0, #0]
+	add r0, r0, #1
+	add r1, r1, #1
+	subs lr, lr, #1
+	bne 29b
+	mov r0, r5
+	ldr r1, [r0, #48]
+	lsl r1, r1, #3
+	add r4, r4, r1
+	mov r2, #4
 	add r2, r0, r2, lsl #3
 	ldr r1, [r2, #64]
 	mov r5, r0
@@ -94,27 +113,6 @@ vg_rsa_public_precomputed_checked_umaal:
 	subs lr, lr, #1
 	bne 210b
 	mov r0, r5
-	ldr r1, [r0, #48]
-	lsl r1, r1, #3
-	add r4, r4, r1
-	mov r2, #4
-	add r2, r0, r2, lsl #3
-	ldr r1, [r2, #64]
-	mov r5, r0
-	ldr lr, [r0, #48]
-	lsl lr, lr, #3
-	mov r0, r4
-	mov r2, r0
-	mov r0, r1
-	mov r1, r2
-211:
-	ldrb r2, [r1, #0]
-	strb r2, [r0, #0]
-	add r0, r0, #1
-	add r1, r1, #1
-	subs lr, lr, #1
-	bne 211b
-	mov r0, r5
 	mov r2, #7
 	mov r5, #1
 	add r2, r0, r2, lsl #3
@@ -123,14 +121,38 @@ vg_rsa_public_precomputed_checked_umaal:
 	add lr, lr, lr
 	mov r3, #0
 	mov r0, r4
-212:
+211:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 212b
+	bne 211b
 	str r5, [r4, #0]
 	ldr r0, [sp, #0]
 	ldr r10, [r0, #120]
+	ldr r12, [r0, #64]
+	ldr lr, [r0, #48]
+	add lr, lr, lr
+	ldr r0, [r0, #88]
+	mov r11, #0
+212:
+	ldr r1, [r10, #0]
+	ldr r2, [r12, #0]
+	subs r3, r1, r2
+	mov r4, #1
+	adc r4, r4, #0
+	subs r3, r3, r11
+	adc r4, r4, #0
+	eor r11, r4, #3
+	str r3, [r0, #0]
+	add r10, r10, #4
+	add r0, r0, #4
+	add r12, r12, #4
+	subs lr, lr, #1
+	bne 212b
+	ldr r0, [sp, #0]
+	add r12, sp, #48
+	str r11, [r12, #0]
+	ldr r10, [r0, #96]
 	ldr r12, [r0, #64]
 	ldr lr, [r0, #48]
 	add lr, lr, lr
@@ -153,30 +175,6 @@ vg_rsa_public_precomputed_checked_umaal:
 	bne 213b
 	ldr r0, [sp, #0]
 	add r12, sp, #48
-	str r11, [r12, #0]
-	ldr r10, [r0, #96]
-	ldr r12, [r0, #64]
-	ldr lr, [r0, #48]
-	add lr, lr, lr
-	ldr r0, [r0, #88]
-	mov r11, #0
-214:
-	ldr r1, [r10, #0]
-	ldr r2, [r12, #0]
-	subs r3, r1, r2
-	mov r4, #1
-	adc r4, r4, #0
-	subs r3, r3, r11
-	adc r4, r4, #0
-	eor r11, r4, #3
-	str r3, [r0, #0]
-	add r10, r10, #4
-	add r0, r0, #4
-	add r12, r12, #4
-	subs lr, lr, #1
-	bne 214b
-	ldr r0, [sp, #0]
-	add r12, sp, #48
 	ldr r1, [r12, #0]
 	and r11, r11, r1
 	str r11, [r12, #0]
@@ -186,7 +184,7 @@ vg_rsa_public_precomputed_checked_umaal:
 	and r1, r1, #1
 	and r11, r11, r1
 	subs r11, r11, #0
-	beq 215f
+	beq 214f
 	mov r12, r0
 	ldr r0, [r0, #64]
 	ldr r2, [r0, #0]
@@ -475,22 +473,22 @@ vg_rsa_public_precomputed_checked_umaal:
 	add lr, lr, lr
 	mov r3, #0
 	mov r0, r5
-217:
+216:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 217b
+	bne 216b
 	mov r0, r5
 	add r1, r4, r6
 	sub r1, r1, #1
 	mov lr, r6
-218:
+217:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	sub r1, r1, #1
 	subs lr, lr, #1
-	bne 218b
+	bne 217b
 	ldr r0, [sp, #0]
 	ldr r10, [r0, #72]
 	ldr r12, [r0, #64]
@@ -498,7 +496,7 @@ vg_rsa_public_precomputed_checked_umaal:
 	add lr, lr, lr
 	ldr r0, [r0, #88]
 	mov r11, #0
-219:
+218:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
@@ -512,7 +510,7 @@ vg_rsa_public_precomputed_checked_umaal:
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
-	bne 219b
+	bne 218b
 	ldr r0, [sp, #0]
 	add r12, sp, #48
 	str r11, [r12, #0]
@@ -528,11 +526,11 @@ vg_rsa_public_precomputed_checked_umaal:
 	add lr, lr, lr
 	mov r3, #0
 	mov r0, r4
-220:
+219:
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
-	bne 220b
+	bne 219b
 	str r5, [r4, #0]
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
@@ -559,13 +557,13 @@ vg_rsa_public_precomputed_checked_umaal:
 	bl {vg_rsa_mont_mul_umaal}
 	add sp, sp, #8
 	ldr r0, [sp, #0]
-221:
+220:
 	ldr r2, [r0, #128]
 	ldrb r1, [r2, #0]
 	str r1, [r0, #200]
 	mov r1, #8
 	str r1, [r0, #192]
-222:
+221:
 	sub sp, sp, #8
 	mov r2, #6
 	mov r3, #6
@@ -582,9 +580,9 @@ vg_rsa_public_precomputed_checked_umaal:
 	lsr r1, r1, #7
 	and r1, r1, #1
 	subs r1, r1, #0
-	bne 223f
-	b 224f
-223:
+	bne 222f
+	b 223f
+222:
 	sub sp, sp, #8
 	mov r2, #6
 	mov r3, #6
@@ -597,21 +595,21 @@ vg_rsa_public_precomputed_checked_umaal:
 	bl {vg_rsa_mont_mul_umaal}
 	add sp, sp, #8
 	ldr r0, [sp, #0]
-224:
+223:
 	ldr r1, [r0, #200]
 	add r1, r1, r1
 	str r1, [r0, #200]
 	ldr r1, [r0, #192]
 	subs r1, r1, #1
 	str r1, [r0, #192]
-	bne 222b
+	bne 221b
 	ldr r1, [r0, #128]
 	add r1, r1, #1
 	str r1, [r0, #128]
 	ldr r1, [r0, #132]
 	subs r1, r1, #1
 	str r1, [r0, #132]
-	bne 221b
+	bne 220b
 	sub sp, sp, #8
 	mov r2, #6
 	mov r3, #6
@@ -634,19 +632,32 @@ vg_rsa_public_precomputed_checked_umaal:
 	add r1, r1, r6
 	sub r1, r1, #1
 	mov r0, r4
-225:
+224:
 	ldrb r2, [r1, #0]
 	strb r2, [r0, #0]
 	add r0, r0, #1
 	sub r1, r1, #1
 	subs lr, lr, #1
-	bne 225b
+	bne 224b
 	mov r0, r5
 	mov r0, r4
 	mov lr, r6
 	ldr r4, [sp, #48]
 	mov r2, #0
 	sub r2, r2, r4
+225:
+	ldrb r1, [r0, #0]
+	and r1, r1, r2
+	strb r1, [r0, #0]
+	add r0, r0, #1
+	subs lr, lr, #1
+	bne 225b
+	mov r0, r4
+	b 215f
+214:
+	ldr r0, [sp, #4]
+	ldr lr, [sp, #12]
+	mov r2, #0
 226:
 	ldrb r1, [r0, #0]
 	and r1, r1, r2
@@ -654,9 +665,10 @@ vg_rsa_public_precomputed_checked_umaal:
 	add r0, r0, #1
 	subs lr, lr, #1
 	bne 226b
-	mov r0, r4
-	b 216f
+	mov r0, #0
 215:
+	b 27f
+26:
 	ldr r0, [sp, #4]
 	ldr lr, [sp, #12]
 	mov r2, #0
@@ -668,21 +680,7 @@ vg_rsa_public_precomputed_checked_umaal:
 	subs lr, lr, #1
 	bne 227b
 	mov r0, #0
-216:
-	b 28f
 27:
-	ldr r0, [sp, #4]
-	ldr lr, [sp, #12]
-	mov r2, #0
-228:
-	ldrb r1, [r0, #0]
-	and r1, r1, r2
-	strb r1, [r0, #0]
-	add r0, r0, #1
-	subs lr, lr, #1
-	bne 228b
-	mov r0, #0
-28:
 	ldr r4, [sp, #16]
 	ldr r5, [sp, #20]
 	ldr r6, [sp, #24]

@@ -715,6 +715,18 @@ vg_argon2_blake2b_avx512_g_avx512:
 	add rdi, 5120
 	pxor xmm0, xmm0
 	mov eax, 0
+214:
+	movdqu XMMWORD PTR [rdi+rax*1], xmm0
+	movdqu XMMWORD PTR [rdi+rax*1+16], xmm0
+	movdqu XMMWORD PTR [rdi+rax*1+32], xmm0
+	movdqu XMMWORD PTR [rdi+rax*1+48], xmm0
+	add rax, 64
+	cmp rax, 1024
+	jne 214b
+	mov rdi, QWORD PTR [rbp+248]
+	add rdi, 7168
+	pxor xmm0, xmm0
+	mov eax, 0
 215:
 	movdqu XMMWORD PTR [rdi+rax*1], xmm0
 	movdqu XMMWORD PTR [rdi+rax*1+16], xmm0
@@ -723,18 +735,6 @@ vg_argon2_blake2b_avx512_g_avx512:
 	add rax, 64
 	cmp rax, 1024
 	jne 215b
-	mov rdi, QWORD PTR [rbp+248]
-	add rdi, 7168
-	pxor xmm0, xmm0
-	mov eax, 0
-216:
-	movdqu XMMWORD PTR [rdi+rax*1], xmm0
-	movdqu XMMWORD PTR [rdi+rax*1+16], xmm0
-	movdqu XMMWORD PTR [rdi+rax*1+32], xmm0
-	movdqu XMMWORD PTR [rdi+rax*1+48], xmm0
-	add rax, 64
-	cmp rax, 1024
-	jne 216b
 	mov rdi, QWORD PTR [rbp+248]
 	add rdi, 5120
 	mov rax, QWORD PTR [rbp]
@@ -765,9 +765,7 @@ vg_argon2_blake2b_avx512_g_avx512:
 	mov rdx, rcx
 	add rdx, 6144
 	call {vg_argon2_compress_avx512}
-	jmp 214f
 213:
-214:
 	mov rcx, QWORD PTR [rbp+248]
 	mov rax, r15
 	and rax, 127
@@ -780,12 +778,12 @@ vg_argon2_blake2b_avx512_g_avx512:
 	mov rcx, rax
 	add rcx, r15
 	cmp rcx, 0
-	je 217f
+	je 216f
 	mov rdi, rcx
-	jmp 218f
-217:
+	jmp 217f
+216:
 	mov rdi, r12
-218:
+217:
 	sub rdi, 1
 	mov rcx, rdi
 	mov rax, rbx
@@ -1198,46 +1196,46 @@ vg_argon2_blake2b_avx512_g_avx512:
 	mov r9, QWORD PTR [rbp]
 	mov rax, r9
 	or rax, r14
-	je 219f
-	jmp 220f
-219:
+	je 218f
+	jmp 219f
+218:
 	mov r8, rbx
-220:
+219:
 	mov rdi, r8
 	mov rsi, rbx
 	cmp r9, 0
-	je 221f
+	je 220f
 	mov rax, r14
 	add rax, 1
 	mul r13
 	mov r10, rax
 	cmp r14, 3
-	je 223f
-	jmp 224f
-223:
-	mov r10, 0
-224:
-	jmp 222f
-221:
-	mov r10, 0
+	je 222f
+	jmp 223f
 222:
+	mov r10, 0
+223:
+	jmp 221f
+220:
+	mov r10, 0
+221:
 	cmp r9, 0
-	je 225f
+	je 224f
 	mov rax, r12
 	sub rax, r13
 	mov rcx, rax
 	mov rdx, rax
 	add rdx, r15
 	sub rdx, 1
-	jmp 226f
-225:
+	jmp 225f
+224:
 	mov rax, r13
 	mul r14
 	mov rcx, rax
 	mov rdx, rax
 	add rdx, r15
 	sub rdx, 1
-226:
+225:
 	mov r8, r15
 	sub r8, 1
 	sbb r9, r9
@@ -1278,12 +1276,12 @@ vg_argon2_blake2b_avx512_g_avx512:
 	mov rcx, rax
 	add rcx, r15
 	cmp rcx, 0
-	je 227f
+	je 226f
 	mov rdi, rcx
-	jmp 228f
-227:
+	jmp 227f
+226:
 	mov rdi, r12
-228:
+227:
 	sub rdi, 1
 	mov rax, rbx
 	mul r12
@@ -1343,9 +1341,9 @@ vg_argon2_blake2b_avx512_g_avx512:
 	add rsi, 4096
 	mov r9, QWORD PTR [rbp]
 	cmp r9, 0
-	je 229f
+	je 228f
 	mov eax, 0
-231:
+230:
 	movdqu xmm0, XMMWORD PTR [rsi+rax*1]
 	movdqu xmm4, XMMWORD PTR [rdi+rax*1]
 	pxor xmm0, xmm4
@@ -1364,11 +1362,11 @@ vg_argon2_blake2b_avx512_g_avx512:
 	movdqu XMMWORD PTR [rdi+rax*1+48], xmm3
 	add rax, 64
 	cmp rax, 1024
-	jne 231b
-	jmp 230f
-229:
+	jne 230b
+	jmp 229f
+228:
 	mov eax, 0
-232:
+231:
 	movdqu xmm0, XMMWORD PTR [rsi+rax*1]
 	movdqu XMMWORD PTR [rdi+rax*1], xmm0
 	movdqu xmm1, XMMWORD PTR [rsi+rax*1+16]
@@ -1379,8 +1377,8 @@ vg_argon2_blake2b_avx512_g_avx512:
 	movdqu XMMWORD PTR [rdi+rax*1+48], xmm3
 	add rax, 64
 	cmp rax, 1024
-	jne 232b
-230:
+	jne 231b
+229:
 	add r15, 1
 	cmp r15, r13
 	jb 210b
@@ -1400,15 +1398,15 @@ vg_argon2_blake2b_avx512_g_avx512:
 	mov rbx, 0
 	pxor xmm0, xmm0
 	mov eax, 0
-233:
+232:
 	movdqu XMMWORD PTR [rdi+rax*1], xmm0
 	movdqu XMMWORD PTR [rdi+rax*1+16], xmm0
 	movdqu XMMWORD PTR [rdi+rax*1+32], xmm0
 	movdqu XMMWORD PTR [rdi+rax*1+48], xmm0
 	add rax, 64
 	cmp rax, 1024
-	jne 233b
-234:
+	jne 232b
+233:
 	mov r8, QWORD PTR [rbp+232]
 	mov rax, rbx
 	mov rcx, r12
@@ -1429,7 +1427,7 @@ vg_argon2_blake2b_avx512_g_avx512:
 	mov rsi, rax
 	mov rdi, r8
 	mov eax, 0
-235:
+234:
 	movdqu xmm0, XMMWORD PTR [rsi+rax*1]
 	movdqu xmm4, XMMWORD PTR [rdi+rax*1]
 	pxor xmm0, xmm4
@@ -1448,10 +1446,10 @@ vg_argon2_blake2b_avx512_g_avx512:
 	movdqu XMMWORD PTR [rdi+rax*1+48], xmm3
 	add rax, 64
 	cmp rax, 1024
-	jne 235b
+	jne 234b
 	add rbx, 1
 	cmp rbx, QWORD PTR [rbp+184]
-	jb 234b
+	jb 233b
 	mov rdi, QWORD PTR [rbp+232]
 	mov rsi, 1024
 	mov rdx, QWORD PTR [rbp+256]
@@ -2253,6 +2251,18 @@ vg_argon2_blake2b_avx2_g_avx512:
 	add rdi, 5120
 	pxor xmm0, xmm0
 	mov eax, 0
+214:
+	movdqu XMMWORD PTR [rdi+rax*1], xmm0
+	movdqu XMMWORD PTR [rdi+rax*1+16], xmm0
+	movdqu XMMWORD PTR [rdi+rax*1+32], xmm0
+	movdqu XMMWORD PTR [rdi+rax*1+48], xmm0
+	add rax, 64
+	cmp rax, 1024
+	jne 214b
+	mov rdi, QWORD PTR [rbp+248]
+	add rdi, 7168
+	pxor xmm0, xmm0
+	mov eax, 0
 215:
 	movdqu XMMWORD PTR [rdi+rax*1], xmm0
 	movdqu XMMWORD PTR [rdi+rax*1+16], xmm0
@@ -2261,18 +2271,6 @@ vg_argon2_blake2b_avx2_g_avx512:
 	add rax, 64
 	cmp rax, 1024
 	jne 215b
-	mov rdi, QWORD PTR [rbp+248]
-	add rdi, 7168
-	pxor xmm0, xmm0
-	mov eax, 0
-216:
-	movdqu XMMWORD PTR [rdi+rax*1], xmm0
-	movdqu XMMWORD PTR [rdi+rax*1+16], xmm0
-	movdqu XMMWORD PTR [rdi+rax*1+32], xmm0
-	movdqu XMMWORD PTR [rdi+rax*1+48], xmm0
-	add rax, 64
-	cmp rax, 1024
-	jne 216b
 	mov rdi, QWORD PTR [rbp+248]
 	add rdi, 5120
 	mov rax, QWORD PTR [rbp]
@@ -2303,9 +2301,7 @@ vg_argon2_blake2b_avx2_g_avx512:
 	mov rdx, rcx
 	add rdx, 6144
 	call {vg_argon2_compress_avx512}
-	jmp 214f
 213:
-214:
 	mov rcx, QWORD PTR [rbp+248]
 	mov rax, r15
 	and rax, 127
@@ -2318,12 +2314,12 @@ vg_argon2_blake2b_avx2_g_avx512:
 	mov rcx, rax
 	add rcx, r15
 	cmp rcx, 0
-	je 217f
+	je 216f
 	mov rdi, rcx
-	jmp 218f
-217:
+	jmp 217f
+216:
 	mov rdi, r12
-218:
+217:
 	sub rdi, 1
 	mov rcx, rdi
 	mov rax, rbx
@@ -2736,46 +2732,46 @@ vg_argon2_blake2b_avx2_g_avx512:
 	mov r9, QWORD PTR [rbp]
 	mov rax, r9
 	or rax, r14
-	je 219f
-	jmp 220f
-219:
+	je 218f
+	jmp 219f
+218:
 	mov r8, rbx
-220:
+219:
 	mov rdi, r8
 	mov rsi, rbx
 	cmp r9, 0
-	je 221f
+	je 220f
 	mov rax, r14
 	add rax, 1
 	mul r13
 	mov r10, rax
 	cmp r14, 3
-	je 223f
-	jmp 224f
-223:
-	mov r10, 0
-224:
-	jmp 222f
-221:
-	mov r10, 0
+	je 222f
+	jmp 223f
 222:
+	mov r10, 0
+223:
+	jmp 221f
+220:
+	mov r10, 0
+221:
 	cmp r9, 0
-	je 225f
+	je 224f
 	mov rax, r12
 	sub rax, r13
 	mov rcx, rax
 	mov rdx, rax
 	add rdx, r15
 	sub rdx, 1
-	jmp 226f
-225:
+	jmp 225f
+224:
 	mov rax, r13
 	mul r14
 	mov rcx, rax
 	mov rdx, rax
 	add rdx, r15
 	sub rdx, 1
-226:
+225:
 	mov r8, r15
 	sub r8, 1
 	sbb r9, r9
@@ -2816,12 +2812,12 @@ vg_argon2_blake2b_avx2_g_avx512:
 	mov rcx, rax
 	add rcx, r15
 	cmp rcx, 0
-	je 227f
+	je 226f
 	mov rdi, rcx
-	jmp 228f
-227:
+	jmp 227f
+226:
 	mov rdi, r12
-228:
+227:
 	sub rdi, 1
 	mov rax, rbx
 	mul r12
@@ -2881,9 +2877,9 @@ vg_argon2_blake2b_avx2_g_avx512:
 	add rsi, 4096
 	mov r9, QWORD PTR [rbp]
 	cmp r9, 0
-	je 229f
+	je 228f
 	mov eax, 0
-231:
+230:
 	movdqu xmm0, XMMWORD PTR [rsi+rax*1]
 	movdqu xmm4, XMMWORD PTR [rdi+rax*1]
 	pxor xmm0, xmm4
@@ -2902,11 +2898,11 @@ vg_argon2_blake2b_avx2_g_avx512:
 	movdqu XMMWORD PTR [rdi+rax*1+48], xmm3
 	add rax, 64
 	cmp rax, 1024
-	jne 231b
-	jmp 230f
-229:
+	jne 230b
+	jmp 229f
+228:
 	mov eax, 0
-232:
+231:
 	movdqu xmm0, XMMWORD PTR [rsi+rax*1]
 	movdqu XMMWORD PTR [rdi+rax*1], xmm0
 	movdqu xmm1, XMMWORD PTR [rsi+rax*1+16]
@@ -2917,8 +2913,8 @@ vg_argon2_blake2b_avx2_g_avx512:
 	movdqu XMMWORD PTR [rdi+rax*1+48], xmm3
 	add rax, 64
 	cmp rax, 1024
-	jne 232b
-230:
+	jne 231b
+229:
 	add r15, 1
 	cmp r15, r13
 	jb 210b
@@ -2938,15 +2934,15 @@ vg_argon2_blake2b_avx2_g_avx512:
 	mov rbx, 0
 	pxor xmm0, xmm0
 	mov eax, 0
-233:
+232:
 	movdqu XMMWORD PTR [rdi+rax*1], xmm0
 	movdqu XMMWORD PTR [rdi+rax*1+16], xmm0
 	movdqu XMMWORD PTR [rdi+rax*1+32], xmm0
 	movdqu XMMWORD PTR [rdi+rax*1+48], xmm0
 	add rax, 64
 	cmp rax, 1024
-	jne 233b
-234:
+	jne 232b
+233:
 	mov r8, QWORD PTR [rbp+232]
 	mov rax, rbx
 	mov rcx, r12
@@ -2967,7 +2963,7 @@ vg_argon2_blake2b_avx2_g_avx512:
 	mov rsi, rax
 	mov rdi, r8
 	mov eax, 0
-235:
+234:
 	movdqu xmm0, XMMWORD PTR [rsi+rax*1]
 	movdqu xmm4, XMMWORD PTR [rdi+rax*1]
 	pxor xmm0, xmm4
@@ -2986,10 +2982,10 @@ vg_argon2_blake2b_avx2_g_avx512:
 	movdqu XMMWORD PTR [rdi+rax*1+48], xmm3
 	add rax, 64
 	cmp rax, 1024
-	jne 235b
+	jne 234b
 	add rbx, 1
 	cmp rbx, QWORD PTR [rbp+184]
-	jb 234b
+	jb 233b
 	mov rdi, QWORD PTR [rbp+232]
 	mov rsi, 1024
 	mov rdx, QWORD PTR [rbp+256]
@@ -3791,6 +3787,18 @@ vg_argon2_blake2b_avx2_g_avx2:
 	add rdi, 5120
 	pxor xmm0, xmm0
 	mov eax, 0
+214:
+	movdqu XMMWORD PTR [rdi+rax*1], xmm0
+	movdqu XMMWORD PTR [rdi+rax*1+16], xmm0
+	movdqu XMMWORD PTR [rdi+rax*1+32], xmm0
+	movdqu XMMWORD PTR [rdi+rax*1+48], xmm0
+	add rax, 64
+	cmp rax, 1024
+	jne 214b
+	mov rdi, QWORD PTR [rbp+248]
+	add rdi, 7168
+	pxor xmm0, xmm0
+	mov eax, 0
 215:
 	movdqu XMMWORD PTR [rdi+rax*1], xmm0
 	movdqu XMMWORD PTR [rdi+rax*1+16], xmm0
@@ -3799,18 +3807,6 @@ vg_argon2_blake2b_avx2_g_avx2:
 	add rax, 64
 	cmp rax, 1024
 	jne 215b
-	mov rdi, QWORD PTR [rbp+248]
-	add rdi, 7168
-	pxor xmm0, xmm0
-	mov eax, 0
-216:
-	movdqu XMMWORD PTR [rdi+rax*1], xmm0
-	movdqu XMMWORD PTR [rdi+rax*1+16], xmm0
-	movdqu XMMWORD PTR [rdi+rax*1+32], xmm0
-	movdqu XMMWORD PTR [rdi+rax*1+48], xmm0
-	add rax, 64
-	cmp rax, 1024
-	jne 216b
 	mov rdi, QWORD PTR [rbp+248]
 	add rdi, 5120
 	mov rax, QWORD PTR [rbp]
@@ -3841,9 +3837,7 @@ vg_argon2_blake2b_avx2_g_avx2:
 	mov rdx, rcx
 	add rdx, 6144
 	call {vg_argon2_compress_avx2}
-	jmp 214f
 213:
-214:
 	mov rcx, QWORD PTR [rbp+248]
 	mov rax, r15
 	and rax, 127
@@ -3856,12 +3850,12 @@ vg_argon2_blake2b_avx2_g_avx2:
 	mov rcx, rax
 	add rcx, r15
 	cmp rcx, 0
-	je 217f
+	je 216f
 	mov rdi, rcx
-	jmp 218f
-217:
+	jmp 217f
+216:
 	mov rdi, r12
-218:
+217:
 	sub rdi, 1
 	mov rcx, rdi
 	mov rax, rbx
@@ -4274,46 +4268,46 @@ vg_argon2_blake2b_avx2_g_avx2:
 	mov r9, QWORD PTR [rbp]
 	mov rax, r9
 	or rax, r14
-	je 219f
-	jmp 220f
-219:
+	je 218f
+	jmp 219f
+218:
 	mov r8, rbx
-220:
+219:
 	mov rdi, r8
 	mov rsi, rbx
 	cmp r9, 0
-	je 221f
+	je 220f
 	mov rax, r14
 	add rax, 1
 	mul r13
 	mov r10, rax
 	cmp r14, 3
-	je 223f
-	jmp 224f
-223:
-	mov r10, 0
-224:
-	jmp 222f
-221:
-	mov r10, 0
+	je 222f
+	jmp 223f
 222:
+	mov r10, 0
+223:
+	jmp 221f
+220:
+	mov r10, 0
+221:
 	cmp r9, 0
-	je 225f
+	je 224f
 	mov rax, r12
 	sub rax, r13
 	mov rcx, rax
 	mov rdx, rax
 	add rdx, r15
 	sub rdx, 1
-	jmp 226f
-225:
+	jmp 225f
+224:
 	mov rax, r13
 	mul r14
 	mov rcx, rax
 	mov rdx, rax
 	add rdx, r15
 	sub rdx, 1
-226:
+225:
 	mov r8, r15
 	sub r8, 1
 	sbb r9, r9
@@ -4354,12 +4348,12 @@ vg_argon2_blake2b_avx2_g_avx2:
 	mov rcx, rax
 	add rcx, r15
 	cmp rcx, 0
-	je 227f
+	je 226f
 	mov rdi, rcx
-	jmp 228f
-227:
+	jmp 227f
+226:
 	mov rdi, r12
-228:
+227:
 	sub rdi, 1
 	mov rax, rbx
 	mul r12
@@ -4419,9 +4413,9 @@ vg_argon2_blake2b_avx2_g_avx2:
 	add rsi, 4096
 	mov r9, QWORD PTR [rbp]
 	cmp r9, 0
-	je 229f
+	je 228f
 	mov eax, 0
-231:
+230:
 	movdqu xmm0, XMMWORD PTR [rsi+rax*1]
 	movdqu xmm4, XMMWORD PTR [rdi+rax*1]
 	pxor xmm0, xmm4
@@ -4440,11 +4434,11 @@ vg_argon2_blake2b_avx2_g_avx2:
 	movdqu XMMWORD PTR [rdi+rax*1+48], xmm3
 	add rax, 64
 	cmp rax, 1024
-	jne 231b
-	jmp 230f
-229:
+	jne 230b
+	jmp 229f
+228:
 	mov eax, 0
-232:
+231:
 	movdqu xmm0, XMMWORD PTR [rsi+rax*1]
 	movdqu XMMWORD PTR [rdi+rax*1], xmm0
 	movdqu xmm1, XMMWORD PTR [rsi+rax*1+16]
@@ -4455,8 +4449,8 @@ vg_argon2_blake2b_avx2_g_avx2:
 	movdqu XMMWORD PTR [rdi+rax*1+48], xmm3
 	add rax, 64
 	cmp rax, 1024
-	jne 232b
-230:
+	jne 231b
+229:
 	add r15, 1
 	cmp r15, r13
 	jb 210b
@@ -4476,15 +4470,15 @@ vg_argon2_blake2b_avx2_g_avx2:
 	mov rbx, 0
 	pxor xmm0, xmm0
 	mov eax, 0
-233:
+232:
 	movdqu XMMWORD PTR [rdi+rax*1], xmm0
 	movdqu XMMWORD PTR [rdi+rax*1+16], xmm0
 	movdqu XMMWORD PTR [rdi+rax*1+32], xmm0
 	movdqu XMMWORD PTR [rdi+rax*1+48], xmm0
 	add rax, 64
 	cmp rax, 1024
-	jne 233b
-234:
+	jne 232b
+233:
 	mov r8, QWORD PTR [rbp+232]
 	mov rax, rbx
 	mov rcx, r12
@@ -4505,7 +4499,7 @@ vg_argon2_blake2b_avx2_g_avx2:
 	mov rsi, rax
 	mov rdi, r8
 	mov eax, 0
-235:
+234:
 	movdqu xmm0, XMMWORD PTR [rsi+rax*1]
 	movdqu xmm4, XMMWORD PTR [rdi+rax*1]
 	pxor xmm0, xmm4
@@ -4524,10 +4518,10 @@ vg_argon2_blake2b_avx2_g_avx2:
 	movdqu XMMWORD PTR [rdi+rax*1+48], xmm3
 	add rax, 64
 	cmp rax, 1024
-	jne 235b
+	jne 234b
 	add rbx, 1
 	cmp rbx, QWORD PTR [rbp+184]
-	jb 234b
+	jb 233b
 	mov rdi, QWORD PTR [rbp+232]
 	mov rsi, 1024
 	mov rdx, QWORD PTR [rbp+256]
@@ -5329,6 +5323,18 @@ vg_argon2:
 	add rdi, 5120
 	pxor xmm0, xmm0
 	mov eax, 0
+214:
+	movdqu XMMWORD PTR [rdi+rax*1], xmm0
+	movdqu XMMWORD PTR [rdi+rax*1+16], xmm0
+	movdqu XMMWORD PTR [rdi+rax*1+32], xmm0
+	movdqu XMMWORD PTR [rdi+rax*1+48], xmm0
+	add rax, 64
+	cmp rax, 1024
+	jne 214b
+	mov rdi, QWORD PTR [rbp+248]
+	add rdi, 7168
+	pxor xmm0, xmm0
+	mov eax, 0
 215:
 	movdqu XMMWORD PTR [rdi+rax*1], xmm0
 	movdqu XMMWORD PTR [rdi+rax*1+16], xmm0
@@ -5337,18 +5343,6 @@ vg_argon2:
 	add rax, 64
 	cmp rax, 1024
 	jne 215b
-	mov rdi, QWORD PTR [rbp+248]
-	add rdi, 7168
-	pxor xmm0, xmm0
-	mov eax, 0
-216:
-	movdqu XMMWORD PTR [rdi+rax*1], xmm0
-	movdqu XMMWORD PTR [rdi+rax*1+16], xmm0
-	movdqu XMMWORD PTR [rdi+rax*1+32], xmm0
-	movdqu XMMWORD PTR [rdi+rax*1+48], xmm0
-	add rax, 64
-	cmp rax, 1024
-	jne 216b
 	mov rdi, QWORD PTR [rbp+248]
 	add rdi, 5120
 	mov rax, QWORD PTR [rbp]
@@ -5379,9 +5373,7 @@ vg_argon2:
 	mov rdx, rcx
 	add rdx, 6144
 	call {vg_argon2_compress}
-	jmp 214f
 213:
-214:
 	mov rcx, QWORD PTR [rbp+248]
 	mov rax, r15
 	and rax, 127
@@ -5394,12 +5386,12 @@ vg_argon2:
 	mov rcx, rax
 	add rcx, r15
 	cmp rcx, 0
-	je 217f
+	je 216f
 	mov rdi, rcx
-	jmp 218f
-217:
+	jmp 217f
+216:
 	mov rdi, r12
-218:
+217:
 	sub rdi, 1
 	mov rcx, rdi
 	mov rax, rbx
@@ -5812,46 +5804,46 @@ vg_argon2:
 	mov r9, QWORD PTR [rbp]
 	mov rax, r9
 	or rax, r14
-	je 219f
-	jmp 220f
-219:
+	je 218f
+	jmp 219f
+218:
 	mov r8, rbx
-220:
+219:
 	mov rdi, r8
 	mov rsi, rbx
 	cmp r9, 0
-	je 221f
+	je 220f
 	mov rax, r14
 	add rax, 1
 	mul r13
 	mov r10, rax
 	cmp r14, 3
-	je 223f
-	jmp 224f
-223:
-	mov r10, 0
-224:
-	jmp 222f
-221:
-	mov r10, 0
+	je 222f
+	jmp 223f
 222:
+	mov r10, 0
+223:
+	jmp 221f
+220:
+	mov r10, 0
+221:
 	cmp r9, 0
-	je 225f
+	je 224f
 	mov rax, r12
 	sub rax, r13
 	mov rcx, rax
 	mov rdx, rax
 	add rdx, r15
 	sub rdx, 1
-	jmp 226f
-225:
+	jmp 225f
+224:
 	mov rax, r13
 	mul r14
 	mov rcx, rax
 	mov rdx, rax
 	add rdx, r15
 	sub rdx, 1
-226:
+225:
 	mov r8, r15
 	sub r8, 1
 	sbb r9, r9
@@ -5892,12 +5884,12 @@ vg_argon2:
 	mov rcx, rax
 	add rcx, r15
 	cmp rcx, 0
-	je 227f
+	je 226f
 	mov rdi, rcx
-	jmp 228f
-227:
+	jmp 227f
+226:
 	mov rdi, r12
-228:
+227:
 	sub rdi, 1
 	mov rax, rbx
 	mul r12
@@ -5957,9 +5949,9 @@ vg_argon2:
 	add rsi, 4096
 	mov r9, QWORD PTR [rbp]
 	cmp r9, 0
-	je 229f
+	je 228f
 	mov eax, 0
-231:
+230:
 	movdqu xmm0, XMMWORD PTR [rsi+rax*1]
 	movdqu xmm4, XMMWORD PTR [rdi+rax*1]
 	pxor xmm0, xmm4
@@ -5978,11 +5970,11 @@ vg_argon2:
 	movdqu XMMWORD PTR [rdi+rax*1+48], xmm3
 	add rax, 64
 	cmp rax, 1024
-	jne 231b
-	jmp 230f
-229:
+	jne 230b
+	jmp 229f
+228:
 	mov eax, 0
-232:
+231:
 	movdqu xmm0, XMMWORD PTR [rsi+rax*1]
 	movdqu XMMWORD PTR [rdi+rax*1], xmm0
 	movdqu xmm1, XMMWORD PTR [rsi+rax*1+16]
@@ -5993,8 +5985,8 @@ vg_argon2:
 	movdqu XMMWORD PTR [rdi+rax*1+48], xmm3
 	add rax, 64
 	cmp rax, 1024
-	jne 232b
-230:
+	jne 231b
+229:
 	add r15, 1
 	cmp r15, r13
 	jb 210b
@@ -6014,15 +6006,15 @@ vg_argon2:
 	mov rbx, 0
 	pxor xmm0, xmm0
 	mov eax, 0
-233:
+232:
 	movdqu XMMWORD PTR [rdi+rax*1], xmm0
 	movdqu XMMWORD PTR [rdi+rax*1+16], xmm0
 	movdqu XMMWORD PTR [rdi+rax*1+32], xmm0
 	movdqu XMMWORD PTR [rdi+rax*1+48], xmm0
 	add rax, 64
 	cmp rax, 1024
-	jne 233b
-234:
+	jne 232b
+233:
 	mov r8, QWORD PTR [rbp+232]
 	mov rax, rbx
 	mov rcx, r12
@@ -6043,7 +6035,7 @@ vg_argon2:
 	mov rsi, rax
 	mov rdi, r8
 	mov eax, 0
-235:
+234:
 	movdqu xmm0, XMMWORD PTR [rsi+rax*1]
 	movdqu xmm4, XMMWORD PTR [rdi+rax*1]
 	pxor xmm0, xmm4
@@ -6062,10 +6054,10 @@ vg_argon2:
 	movdqu XMMWORD PTR [rdi+rax*1+48], xmm3
 	add rax, 64
 	cmp rax, 1024
-	jne 235b
+	jne 234b
 	add rbx, 1
 	cmp rbx, QWORD PTR [rbp+184]
-	jb 234b
+	jb 233b
 	mov rdi, QWORD PTR [rbp+232]
 	mov rsi, 1024
 	mov rdx, QWORD PTR [rbp+256]

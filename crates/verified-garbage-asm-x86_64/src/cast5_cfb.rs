@@ -24,13 +24,11 @@ pub(crate) unsafe extern "sysv64" fn vg_cast5_cfb64_encrypt(schedule: *const [u8
 call {vg_cast5_mode_prepare}
 .base64 "ZkwPfvhIiyhJiWkQTYXt"
 je 20f
-22:
+21:
 call {vg_cast5_mode_encrypt}
 .base64 "SYsEJEkzQRBJiQQkSYsEJEmJQRBJg8QISYPtAQ=="
-jne 22b
-jmp 21f
+jne 21b
 20:
-21:
 .base64 "ZkwPfvhJi2kQSIkoSYuZqAAAAEmLqbAAAABNi6G4AAAATYupwAAAAE2LscgAAABNi7nQAAAAZg/vwEG7AAAAAEiNpCTwAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSI1kJPhMiRwkSI2kJBD////zD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiNpCTwAAAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_cast5_mode_prepare = sym super::cast5::vg_cast5_mode_prepare::vg_cast5_mode_prepare,
@@ -59,13 +57,11 @@ pub(crate) unsafe extern "sysv64" fn vg_cast5_cfb64_decrypt(schedule: *const [u8
 call {vg_cast5_mode_prepare}
 .base64 "ZkwPfvhIiyhJiWkQTYXt"
 je 20f
-22:
+21:
 call {vg_cast5_mode_encrypt}
 .base64 "SYsEJEkzQRBJiQQkSYtBEEkzBCRJiUEQSYPECEmD7QE="
-jne 22b
-jmp 21f
+jne 21b
 20:
-21:
 .base64 "ZkwPfvhJi2kQSIkoSYuZqAAAAEmLqbAAAABNi6G4AAAATYupwAAAAE2LscgAAABNi7nQAAAAZg/vwEG7AAAAAEiNpCTwAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSI1kJPhMiRwkSI2kJBD////zD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiNpCTwAAAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_cast5_mode_prepare = sym super::cast5::vg_cast5_mode_prepare::vg_cast5_mode_prepare,
@@ -94,22 +90,20 @@ pub(crate) unsafe extern "sysv64" fn vg_cast5_cfb64_encrypt_final(schedule: *con
 call {vg_cast5_mode_prepare}
 .base64 "ZkwPfvhIiyhJiWkQTYXt"
 je 20f
-22:
+21:
 call {vg_cast5_mode_encrypt}
 .base64 "SYP9CA=="
-jb 23f
+jb 22f
 .base64 "SYsEJEkzQRBJiQQkSYsEJEmJQRBJg8QISYPtCA=="
-jmp 24f
-23:
+jmp 23f
+22:
 .base64 "TInISIPAEA=="
-25:
-.base64 "RA+2EEEPtgwkTDHRQYgMJEiDwAFJg8QBSYPtAQ=="
-jne 25b
 24:
-jne 22b
-jmp 21f
+.base64 "RA+2EEEPtgwkTDHRQYgMJEiDwAFJg8QBSYPtAQ=="
+jne 24b
+23:
+jne 21b
 20:
-21:
 .base64 "ZkwPfvhJi2kQSIkoSYuZqAAAAEmLqbAAAABNi6G4AAAATYupwAAAAE2LscgAAABNi7nQAAAAZg/vwEG7AAAAAEiNpCTwAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSI1kJPhMiRwkSI2kJBD////zD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiNpCTwAAAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_cast5_mode_prepare = sym super::cast5::vg_cast5_mode_prepare::vg_cast5_mode_prepare,
@@ -138,22 +132,20 @@ pub(crate) unsafe extern "sysv64" fn vg_cast5_cfb64_decrypt_final(schedule: *con
 call {vg_cast5_mode_prepare}
 .base64 "ZkwPfvhIiyhJiWkQTYXt"
 je 20f
-22:
+21:
 call {vg_cast5_mode_encrypt}
 .base64 "SYP9CA=="
-jb 23f
+jb 22f
 .base64 "SYsEJEkzQRBJiQQkSYtBEEkzBCRJiUEQSYPECEmD7Qg="
-jmp 24f
-23:
+jmp 23f
+22:
 .base64 "TInISIPAEA=="
-25:
-.base64 "RA+2EEEPtgwkTDHRQYgMJEiDwAFJg8QBSYPtAQ=="
-jne 25b
 24:
-jne 22b
-jmp 21f
+.base64 "RA+2EEEPtgwkTDHRQYgMJEiDwAFJg8QBSYPtAQ=="
+jne 24b
+23:
+jne 21b
 20:
-21:
 .base64 "ZkwPfvhJi2kQSIkoSYuZqAAAAEmLqbAAAABNi6G4AAAATYupwAAAAE2LscgAAABNi7nQAAAAZg/vwEG7AAAAAEiNpCTwAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSI1kJPhMiRwkSI2kJBD////zD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiNpCTwAAAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_cast5_mode_prepare = sym super::cast5::vg_cast5_mode_prepare::vg_cast5_mode_prepare,

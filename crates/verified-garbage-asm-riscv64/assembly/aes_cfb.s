@@ -104,7 +104,7 @@ vg_aes_cfb128_encrypt_final:
 	addi a4, s6, 0
 	call {vg_aes_encrypt_blocks}
 	addi t2, s5, 0
-22:
+21:
 	lbu t0, 0(s2)
 	lbu t1, 0(t2)
 	xor t0, t0, t1
@@ -112,10 +112,8 @@ vg_aes_cfb128_encrypt_final:
 	addi s2, s2, 1
 	addi t2, t2, 1
 	addi s3, s3, -1
-	bnez s3, 22b
-	j 21f
+	bnez s3, 21b
 20:
-21:
 	ld ra, 0(s7)
 	ld s1, 8(s7)
 	ld s2, 16(s7)
@@ -186,7 +184,7 @@ vg_aes_cfb128_decrypt_final:
 	addi a4, s6, 0
 	call {vg_aes_encrypt_blocks}
 	addi t2, s5, 0
-22:
+21:
 	lbu t0, 0(s2)
 	lbu t1, 0(t2)
 	xor t0, t0, t1
@@ -194,10 +192,8 @@ vg_aes_cfb128_decrypt_final:
 	addi s2, s2, 1
 	addi t2, t2, 1
 	addi s3, s3, -1
-	bnez s3, 22b
-	j 21f
+	bnez s3, 21b
 20:
-21:
 	ld ra, 0(s7)
 	ld s1, 8(s7)
 	ld s2, 16(s7)

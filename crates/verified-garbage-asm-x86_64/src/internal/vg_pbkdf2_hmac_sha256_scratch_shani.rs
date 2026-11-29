@@ -34,36 +34,34 @@ jne 22b
 call {vg_sha256_update_scratch_shani}
 .base64 "TIntTYuvwAAAAEyLZCQIuwEAAABNheQ="
 je 23f
-25:
+24:
 .base64 "Qb4AAAAA"
-26:
+25:
 .base64 "Qw+2hDeQAQAAQ4iEN/ABAABJg8YBSYP+YA=="
-jne 26b
+jne 25b
 .base64 "idgPyEGJh7ACAABMif9IgcfwAQAASInuSIPGQEyJ+kiBwrACAAC5BAAAAE2J+A=="
 call {vg_sha256_update_scratch_shani}
 .base64 "TIn/SIHH8AEAAEyJ/kiBxjABAABIiepIg8JETIn5SIHBUAIAAE2J+A=="
 call {vg_hmac_sha256_finalize_scratch_shani}
 .base64 "Qb4AAAAA"
-27:
+26:
 .base64 "Qw+2hDdQAgAAQ4iEN3ACAABJg8YBSYP+IA=="
-jne 27b
+jne 26b
 .base64 "TIn/SIHH0AAAAEyJ/kiBxlACAABJi5fIAAAATIn5SIHBcAIAAE2J+A=="
 call {vg_pbkdf2_hmac_sha256_iterate_shani}
 .base64 "uSAAAABJOcw="
-jb 28f
-jmp 29f
-28:
+jb 27f
+jmp 28f
+27:
 .base64 "TInh"
-29:
+28:
 .base64 "Qb4AAAAA"
-210:
+29:
 .base64 "Qw+2hDdwAgAAQ4hENQBJg8YBSTnO"
-jne 210b
+jne 29b
 .base64 "SQHNSIPDAUkpzA=="
-jne 25b
-jmp 24f
+jne 24b
 23:
-24:
 .base64 "SYufkAAAAEmLr5gAAABNi6egAAAATYuvqAAAAE2Lt7AAAABNi7+4AAAAww=="
 .p2align 6"#,
         vg_sha256_init_core = sym crate::sha256::vg_sha256_init_core::vg_sha256_init_core,

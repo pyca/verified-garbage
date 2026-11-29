@@ -115,16 +115,12 @@ vg_mldsa_rej_ntt_poly:
 	sub r11, r10, r7
 	lsr r11, r11, #31
 	cmp r11, #0
-	beq 23f
+	beq 22f
 	add r11, r5, r2, lsl #2
 	str r10, [r11, #0]
 	add r2, r2, #1
-	b 24f
-23:
-24:
-	b 22f
-21:
 22:
+21:
 	add r0, r0, #3
 	subs r3, r3, #1
 	bne 20b

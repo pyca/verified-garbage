@@ -37,8 +37,6 @@ vg_aes_gcm_decrypt_blocks_to_vaes_vpclmul:
 	add r9, 64
 	mov r11, QWORD PTR [r11+48]
 	call {vg_aes_ctr32_to_vaes}
-	jmp 21f
 20:
-21:
 	ret
 	.p2align 6

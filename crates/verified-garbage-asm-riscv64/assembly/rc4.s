@@ -1506,7 +1506,7 @@ vg_rc4_apply:
 	sb t0, 254(a7)
 	lbu t0, 255(a0)
 	sb t0, 255(a7)
-22:
+21:
 	addi a3, a3, 1
 	slli a3, a3, 56
 	srli a3, a3, 56
@@ -2060,7 +2060,7 @@ vg_rc4_apply:
 	sb t0, 0(a1)
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 22b
+	bnez a2, 21b
 	lbu t0, 0(a7)
 	sb t0, 0(a0)
 	lbu t0, 1(a7)
@@ -2608,9 +2608,7 @@ vg_rc4_apply:
 	sd t6, 240(a7)
 	sd t6, 248(a7)
 	addi sp, sp, 256
-	j 21f
 20:
-21:
 	addi t0, zero, 0
 	addi a1, zero, 0
 	addi a2, zero, 0

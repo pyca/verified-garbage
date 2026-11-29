@@ -23,7 +23,7 @@ vg_aes_xts_decrypt:
 	beq %cr0, 20f
 	rldicl %r9, %r18, 61, 3
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 22f
+	beq %cr0, 21f
 	li %r0, 0
 	vxor %v0, %v0, %v0
 	lis %r11, 1798
@@ -67,7 +67,7 @@ vg_aes_xts_decrypt:
 	addi %r9, %r14, 144
 	lxvd2x 50, %r9, %r0
 	vperm %v18, %v18, %v18, %v19
-24:
+22:
 	ld %r9, 0(%r16)
 	ld %r10, 8(%r16)
 	std %r9, 0(%r19)
@@ -260,10 +260,10 @@ vg_aes_xts_decrypt:
 	addi %r10, %r4, -1
 	addi %r12, %r4, -10
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 25f
+	beq %cr0, 23f
 	addi %r12, %r4, -12
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 27f
+	beq %cr0, 24f
 	addi %r9, %r3, 208
 	lxvd2x 40, %r9, %r0
 	vperm %v8, %v8, %v8, %v19
@@ -286,9 +286,7 @@ vg_aes_xts_decrypt:
 	vncipher %v5, %v5, %v8
 	vncipher %v6, %v6, %v8
 	vncipher %v7, %v7, %v8
-	b 28f
-27:
-28:
+24:
 	addi %r9, %r3, 176
 	lxvd2x 40, %r9, %r0
 	vperm %v8, %v8, %v8, %v19
@@ -311,9 +309,7 @@ vg_aes_xts_decrypt:
 	vncipher %v5, %v5, %v8
 	vncipher %v6, %v6, %v8
 	vncipher %v7, %v7, %v8
-	b 26f
-25:
-26:
+23:
 	vncipher %v0, %v0, %v18
 	vncipher %v1, %v1, %v18
 	vncipher %v2, %v2, %v18
@@ -457,13 +453,11 @@ vg_aes_xts_decrypt:
 	addi %r18, %r18, -8
 	rldicl %r9, %r18, 61, 3
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 24b
-	b 23f
-22:
-23:
+	bne %cr0, 22b
+21:
 	cmpldi %cr0, %r18, 0
-	beq %cr0, 29f
-211:
+	beq %cr0, 25f
+26:
 	ld %r9, 0(%r17)
 	ld %r10, 0(%r16)
 	xor %r9, %r9, %r10
@@ -503,13 +497,9 @@ vg_aes_xts_decrypt:
 	addi %r17, %r17, 16
 	addi %r18, %r18, -1
 	cmpldi %cr0, %r18, 0
-	bne %cr0, 211b
-	b 210f
-29:
-210:
-	b 21f
+	bne %cr0, 26b
+25:
 20:
-21:
 	ld %r0, 2112(%r19)
 	ld %r14, 2064(%r19)
 	ld %r15, 2072(%r19)

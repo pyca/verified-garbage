@@ -41,87 +41,77 @@ vg_sm4_gcm_stream_verify_core_ctr32_sm4:
 	add x11, x19, #0
 	add x13, x28, #0
 	cbz x13, 24f
-26:
+25:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 26b
-	b 25f
+	cbnz x13, 25b
 24:
-25:
 23:
-	cbz x27, 27f
+	cbz x27, 26f
 	movz x9, #15, lsl #0
 	and x25, x27, x9
-	b 28f
-27:
+	b 27f
+26:
 	movz x9, #15, lsl #0
 	and x25, x26, x9
-28:
+27:
 	add x12, x20, #32
 	movz x9, #0, lsl #0
 	str x9, [x19, #96]
 	str x9, [x19, #104]
 	add x11, x19, #96
 	add x13, x25, #0
-	cbz x13, 29f
+	cbz x13, 28f
 	lsr x14, x13, #2
-	cbz x14, 211f
+	cbz x14, 29f
 	lsr x14, x13, #3
-	cbz x14, 213f
-215:
+	cbz x14, 211f
+212:
 	ldr x14, [x12, #0]
 	str x14, [x11, #0]
 	add x12, x12, #8
 	add x11, x11, #8
 	sub x13, x13, #8
 	lsr x14, x13, #3
-	cbnz x14, 215b
-	b 214f
-213:
-214:
+	cbnz x14, 212b
+211:
 	lsr x14, x13, #2
-	cbz x14, 216f
+	cbz x14, 213f
 	ldr w14, [x12, #0]
 	str w14, [x11, #0]
 	add x12, x12, #4
 	add x11, x11, #4
 	sub x13, x13, #4
-	b 217f
-216:
-217:
-	cbz x13, 218f
-220:
+213:
+	cbz x13, 214f
+215:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 220b
-	b 219f
-218:
-219:
-	b 212f
-211:
-221:
-	ldrb w14, [x12, #0]
-	strb w14, [x11, #0]
-	add x12, x12, #1
-	add x11, x11, #1
-	sub x13, x13, #1
-	cbnz x13, 221b
-212:
+	cbnz x13, 215b
+214:
 	b 210f
 29:
+216:
+	ldrb w14, [x12, #0]
+	strb w14, [x11, #0]
+	add x12, x12, #1
+	add x11, x11, #1
+	sub x13, x13, #1
+	cbnz x13, 216b
 210:
-	cbz x25, 222f
+28:
+	cbz x25, 217f
 	movz x3, #1, lsl #0
-	b 223f
-222:
+	b 218f
+217:
 	movz x3, #0, lsl #0
-223:
+218:
 	add x0, x21, #240
 	add x1, x20, #16
 	add x4, x19, #512
@@ -151,7 +141,7 @@ vg_sm4_gcm_stream_verify_core_ctr32_sm4:
 	movz x3, #1, lsl #0
 	bl {vg_sm4_ctr32_sm4}
 	lsr x9, x28, #4
-	cbz x9, 224f
+	cbz x9, 219f
 	ldr x9, [x19, #112]
 	ldr x10, [x19, #0]
 	eor x9, x9, x10
@@ -163,8 +153,8 @@ vg_sm4_gcm_stream_verify_core_ctr32_sm4:
 	sub x12, x11, #1
 	adds x9, x9, x12
 	adcs x10, x11, x11
-	b 225f
-224:
+	b 220f
+219:
 	movz x9, #0, lsl #0
 	str x9, [x19, #256]
 	str x9, [x19, #264]
@@ -173,31 +163,27 @@ vg_sm4_gcm_stream_verify_core_ctr32_sm4:
 	add x11, x19, #272
 	add x12, x19, #0
 	add x13, x28, #0
-	cbz x13, 226f
-228:
+	cbz x13, 221f
+222:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 228b
-	b 227f
-226:
-227:
+	cbnz x13, 222b
+221:
 	add x11, x19, #256
 	add x12, x19, #112
 	add x13, x28, #0
-	cbz x13, 229f
-231:
+	cbz x13, 223f
+224:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 231b
-	b 230f
-229:
-230:
+	cbnz x13, 224b
+223:
 	ldr x9, [x19, #256]
 	ldr x10, [x19, #272]
 	eor x9, x9, x10
@@ -209,7 +195,7 @@ vg_sm4_gcm_stream_verify_core_ctr32_sm4:
 	sub x12, x11, #1
 	adds x9, x9, x12
 	adcs x10, x11, x11
-225:
+220:
 	movz x0, #1, lsl #0
 	sub x0, x0, x10
 	b 21f

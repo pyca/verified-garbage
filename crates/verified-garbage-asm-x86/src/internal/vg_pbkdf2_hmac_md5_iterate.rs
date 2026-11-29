@@ -13,16 +13,14 @@ pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_md5_iterate() {
     core::arch::naked_asm!(
         r#".base64 "i0QkFIlYcIlwdIl4eIlofInFi3QkBIt8JAyJ64HDgAAAAItUJAiLColLEItKBIlLFItKCIlLGItKDIlLHLmAAAAAiUsguQAAAACJSyS5AAAAAIlLKLkAAAAAiUssuQAAAACJSzC5AAAAAIlLNLkAAAAAiUs4uQAAAACJSzy5AAAAAIlLQLkAAAAAiUtEuYACAACJS0i5AAAAAIlLTIX/"
 je 20f
-22:
+21:
 .base64 "iw6JC4tOBIlLBItOCIlLCItODIlLDInYg8AQuQEAAABVUVBT"
 call {vg_md5_compress}
 .base64 "WFhYWInYg8AQiwuJCItLBIlIBItLCIlICItLDIlIDItOUIkLi05UiUsEi05YiUsIi05ciUsMidiDwBC5AQAAAFVRUFM="
 call {vg_md5_compress}
 .base64 "WFhYWInYg8AQiwuJCItLBIlIBItLCIlICItLDIlIDItUJBCLSxAzCokKi0sUM0oEiUoEi0sYM0oIiUoIi0scM0oMiUoMg+8B"
-jne 22b
-jmp 21f
+jne 21b
 20:
-21:
 .base64 "ieiLWHCLcHSLeHiLaHzD"
 .p2align 6"#,
         vg_md5_compress = sym crate::md5::vg_md5_compress::vg_md5_compress,

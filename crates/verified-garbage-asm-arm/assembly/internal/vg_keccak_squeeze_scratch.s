@@ -18,16 +18,16 @@ vg_keccak_squeeze_scratch:
 	ldr r7, [sp, #0]
 	cmp r7, #0
 	beq 20f
-22:
+21:
 	cmp r5, r4
-	beq 23f
-	b 24f
-23:
+	beq 22f
+	b 23f
+22:
 	mvn r3, #0
 	subs r2, r4, r7
 	adc r3, r3, #0
 	cmp r3, #0
-	beq 25f
+	beq 24f
 	str r8, [r1, #544]
 	str r9, [r1, #548]
 	str r10, [r1, #552]
@@ -36,7 +36,7 @@ vg_keccak_squeeze_scratch:
 	str r6, [r1, #536]
 	str r7, [r1, #540]
 	bl {vg_keccak_f1600_enter}
-27:
+26:
 	bl {vg_keccak_f1600_rounds}
 	movw r4, #65535
 	movw r5, #255
@@ -283,7 +283,7 @@ vg_keccak_squeeze_scratch:
 	str r3, [r9, #68]
 	add r9, r9, #72
 	cmp r10, #72
-	beq 28f
+	beq 27f
 	ldr r2, [r1, #72]
 	ldr r3, [r1, #76]
 	ror r2, r2, #11
@@ -389,7 +389,7 @@ vg_keccak_squeeze_scratch:
 	str r3, [r9, #28]
 	add r9, r9, #32
 	cmp r10, #104
-	beq 210f
+	beq 28f
 	ldr r2, [r1, #104]
 	ldr r3, [r1, #108]
 	ror r2, r2, #5
@@ -496,7 +496,7 @@ vg_keccak_squeeze_scratch:
 	str r3, [r9, #28]
 	add r9, r9, #32
 	cmp r10, #136
-	beq 212f
+	beq 29f
 	ldr r2, [r1, #136]
 	ldr r3, [r1, #140]
 	ror r2, r2, #27
@@ -525,7 +525,7 @@ vg_keccak_squeeze_scratch:
 	str r3, [r9, #4]
 	add r9, r9, #8
 	cmp r10, #144
-	beq 214f
+	beq 210f
 	ldr r2, [r1, #144]
 	ldr r3, [r1, #148]
 	ror r2, r2, #2
@@ -605,18 +605,10 @@ vg_keccak_squeeze_scratch:
 	str r2, [r9, #16]
 	str r3, [r9, #20]
 	add r9, r9, #24
-	b 215f
-214:
-215:
-	b 213f
-212:
-213:
-	b 211f
 210:
-211:
-	b 29f
-28:
 29:
+28:
+27:
 	sub r11, r11, r10
 	str r9, [r1, #536]
 	str r10, [r1, #532]
@@ -625,7 +617,7 @@ vg_keccak_squeeze_scratch:
 	subs r2, r10, r11
 	adc r12, r12, #0
 	cmp r12, #0
-	bne 27b
+	bne 26b
 	bl {vg_keccak_f1600_rounds}
 	bl {vg_keccak_f1600_leave}
 	ldr r4, [r1, #532]
@@ -636,12 +628,12 @@ vg_keccak_squeeze_scratch:
 	ldr r9, [r1, #548]
 	ldr r10, [r1, #552]
 	ldr r11, [r1, #556]
-	b 26f
-25:
+	b 25f
+24:
 	mov r5, #0
 	bl {vg_keccak_f1600}
-26:
-24:
+25:
+23:
 	sub r12, r4, r5
 	mvn r3, #0
 	subs r2, r7, r12
@@ -650,31 +642,29 @@ vg_keccak_squeeze_scratch:
 	add r2, r12, r2
 	lsr lr, r2, #2
 	cmp lr, #0
-	beq 216f
+	beq 211f
 	sub r7, r7, lr, lsl #2
 	add r3, r0, r5
 	add r5, r5, lr, lsl #2
-218:
+213:
 	ldr r2, [r3, #0]
 	str r2, [r6, #0]
 	add r6, r6, #4
 	add r3, r3, #4
 	subs lr, lr, #1
-	bne 218b
-	b 217f
-216:
+	bne 213b
+	b 212f
+211:
 	add r3, r0, r5
 	ldrb r2, [r3, #0]
 	strb r2, [r6, #0]
 	add r6, r6, #1
 	add r5, r5, #1
 	sub r7, r7, #1
-217:
+212:
 	cmp r7, #0
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	mov r0, r5
 	ldr r4, [r1, #512]
 	ldr r5, [r1, #516]

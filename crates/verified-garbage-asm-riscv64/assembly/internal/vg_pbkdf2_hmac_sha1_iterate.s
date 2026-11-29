@@ -240,7 +240,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	lbu a5, 19(a1)
 	or s5, s5, a5
 	beqz a2, 20f
-22:
+21:
 	lwu s6, 104(a4)
 	lwu s7, 108(a4)
 	lwu s8, 112(a4)
@@ -2889,10 +2889,8 @@ vg_pbkdf2_hmac_sha1_iterate:
 	xor a6, a6, s5
 	sw a6, 160(a4)
 	addi a2, a2, -1
-	bnez a2, 22b
-	j 21f
+	bnez a2, 21b
 20:
-21:
 	lwu a6, 144(a4)
 	srli a5, a6, 24
 	sb a5, 0(a3)

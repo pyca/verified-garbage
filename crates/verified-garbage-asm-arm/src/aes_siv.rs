@@ -148,7 +148,7 @@ bl {vg_cmac_aes_finalize}
 ldr r12, [sp], #8
 cmp r7, #0
 beq 20f
-22:
+21:
 ldr r6, [r8, #0]
 ldr r5, [r8, #4]
 mov r12, #0
@@ -158,13 +158,11 @@ str r12, [r11, #184]
 str r12, [r11, #188]
 mov r4, #0
 cmp r5, #0
-beq 23f
+beq 22f
 sub r4, r5, #1
 lsr r4, r4, #4
 lsl r4, r4, #4
-b 24f
-23:
-24:
+22:
 mov r0, r10
 mov r1, r9
 add r2, r11, #176
@@ -230,35 +228,31 @@ eor r12, r12, lr
 str r12, [r11, #2572]
 add r8, r8, #8
 subs r7, r7, #1
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 ldr r6, [sp, #0]
 ldr r5, [sp, #4]
 lsr r12, r5, #4
 cmp r12, #0
-beq 25f
+beq 23f
 sub r12, r5, #1
 lsr r12, r12, #4
 mov r4, #0
 cmp r12, #0
-beq 27f
+beq 25f
 sub r12, r12, #1
 lsl r4, r12, #4
-b 28f
-27:
-28:
+25:
 add r1, r6, r4
 add r2, r11, #32
 sub r3, r5, r4
-29:
+26:
 ldrb r12, [r1, #0]
 strb r12, [r2, #0]
 add r1, r1, #1
 add r2, r2, #1
 subs r3, r3, #1
-bne 29b
+bne 26b
 sub r0, r5, r4
 add r0, r11, r0
 ldr r12, [r0, #16]
@@ -295,11 +289,9 @@ sub r12, r5, #1
 lsr r12, r12, #4
 mov r7, #0
 cmp r12, #0
-beq 210f
+beq 27f
 mov r7, #1
-b 211f
-210:
-211:
+27:
 mov r0, r10
 mov r1, r9
 add r2, r11, #0
@@ -320,8 +312,8 @@ sub r12, r12, r7, lsl #4
 push {{r12, lr}}
 bl {vg_cmac_aes_finalize}
 ldr r12, [sp], #8
-b 26f
-25:
+b 24f
+23:
 mov r12, #0
 str r12, [r11, #32]
 str r12, [r11, #36]
@@ -331,17 +323,15 @@ mov r1, r6
 add r2, r11, #32
 mov r3, r5
 cmp r5, #0
-beq 212f
-214:
+beq 28f
+29:
 ldrb r12, [r1, #0]
 strb r12, [r2, #0]
 add r1, r1, #1
 add r2, r2, #1
 subs r3, r3, #1
-bne 214b
-b 213f
-212:
-213:
+bne 29b
+28:
 add r2, r11, r5
 mov r12, #128
 strb r12, [r2, #32]
@@ -404,7 +394,7 @@ mov r12, #16
 push {{r12, lr}}
 bl {vg_cmac_aes_finalize}
 ldr r12, [sp], #8
-26:
+24:
 ldr r0, [r11, #0]
 str r0, [r11, #96]
 ldr r0, [r11, #4]
@@ -421,7 +411,7 @@ ldr r6, [sp, #0]
 ldr r5, [sp, #4]
 lsr r12, r5, #4
 cmp r12, #0
-beq 215f
+beq 210f
 add r0, r10, #272
 mov r1, r9
 add r2, r11, #96
@@ -430,12 +420,10 @@ mov r3, r6
 push {{r12, lr}}
 bl {vg_aes_ctr32}
 ldr r12, [sp], #8
-b 216f
-215:
-216:
+210:
 and r4, r5, #15
 cmp r4, #0
-beq 217f
+beq 211f
 mov r12, #0
 str r12, [r11, #80]
 str r12, [r11, #84]
@@ -454,7 +442,7 @@ add r1, r11, #80
 sub r2, r5, r4
 add r2, r2, r6
 mov r3, r4
-219:
+212:
 ldrb r12, [r2, #0]
 ldrb r0, [r1, #0]
 eor r12, r12, r0
@@ -462,10 +450,8 @@ strb r12, [r2, #0]
 add r1, r1, #1
 add r2, r2, #1
 subs r3, r3, #1
-bne 219b
-b 218f
-217:
-218:
+bne 212b
+211:
 ldr r1, [sp, #8]
 ldr r0, [r11, #0]
 str r0, [r1, #0]
@@ -489,7 +475,7 @@ sub sp, sp, #2624
 add r12, sp, #0
 mov r2, #0
 mov r3, #82
-220:
+213:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -500,7 +486,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 220b
+bne 213b
 add sp, sp, #2624
 mov r0, #0
 mov r1, #0
@@ -581,7 +567,7 @@ bl {vg_cmac_aes_finalize}
 ldr r12, [sp], #8
 cmp r7, #0
 beq 20f
-22:
+21:
 ldr r6, [r8, #0]
 ldr r5, [r8, #4]
 mov r12, #0
@@ -591,13 +577,11 @@ str r12, [r11, #184]
 str r12, [r11, #188]
 mov r4, #0
 cmp r5, #0
-beq 23f
+beq 22f
 sub r4, r5, #1
 lsr r4, r4, #4
 lsl r4, r4, #4
-b 24f
-23:
-24:
+22:
 mov r0, r10
 mov r1, r9
 add r2, r11, #176
@@ -663,10 +647,8 @@ eor r12, r12, lr
 str r12, [r11, #2572]
 add r8, r8, #8
 subs r7, r7, #1
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 ldr r6, [sp, #0]
 ldr r5, [sp, #4]
 ldr r1, [sp, #8]
@@ -694,7 +676,7 @@ ldr r6, [sp, #0]
 ldr r5, [sp, #4]
 lsr r12, r5, #4
 cmp r12, #0
-beq 25f
+beq 23f
 add r0, r10, #272
 mov r1, r9
 add r2, r11, #96
@@ -703,12 +685,10 @@ mov r3, r6
 push {{r12, lr}}
 bl {vg_aes_ctr32}
 ldr r12, [sp], #8
-b 26f
-25:
-26:
+23:
 and r4, r5, #15
 cmp r4, #0
-beq 27f
+beq 24f
 mov r12, #0
 str r12, [r11, #80]
 str r12, [r11, #84]
@@ -727,7 +707,7 @@ add r1, r11, #80
 sub r2, r5, r4
 add r2, r2, r6
 mov r3, r4
-29:
+25:
 ldrb r12, [r2, #0]
 ldrb r0, [r1, #0]
 eor r12, r12, r0
@@ -735,35 +715,31 @@ strb r12, [r2, #0]
 add r1, r1, #1
 add r2, r2, #1
 subs r3, r3, #1
-bne 29b
-b 28f
-27:
-28:
+bne 25b
+24:
 ldr r6, [sp, #0]
 ldr r5, [sp, #4]
 lsr r12, r5, #4
 cmp r12, #0
-beq 210f
+beq 26f
 sub r12, r5, #1
 lsr r12, r12, #4
 mov r4, #0
 cmp r12, #0
-beq 212f
+beq 28f
 sub r12, r12, #1
 lsl r4, r12, #4
-b 213f
-212:
-213:
+28:
 add r1, r6, r4
 add r2, r11, #32
 sub r3, r5, r4
-214:
+29:
 ldrb r12, [r1, #0]
 strb r12, [r2, #0]
 add r1, r1, #1
 add r2, r2, #1
 subs r3, r3, #1
-bne 214b
+bne 29b
 sub r0, r5, r4
 add r0, r11, r0
 ldr r12, [r0, #16]
@@ -800,11 +776,9 @@ sub r12, r5, #1
 lsr r12, r12, #4
 mov r7, #0
 cmp r12, #0
-beq 215f
+beq 210f
 mov r7, #1
-b 216f
-215:
-216:
+210:
 mov r0, r10
 mov r1, r9
 add r2, r11, #112
@@ -825,8 +799,8 @@ sub r12, r12, r7, lsl #4
 push {{r12, lr}}
 bl {vg_cmac_aes_finalize}
 ldr r12, [sp], #8
-b 211f
-210:
+b 27f
+26:
 mov r12, #0
 str r12, [r11, #32]
 str r12, [r11, #36]
@@ -836,17 +810,15 @@ mov r1, r6
 add r2, r11, #32
 mov r3, r5
 cmp r5, #0
-beq 217f
-219:
+beq 211f
+212:
 ldrb r12, [r1, #0]
 strb r12, [r2, #0]
 add r1, r1, #1
 add r2, r2, #1
 subs r3, r3, #1
-bne 219b
-b 218f
-217:
-218:
+bne 212b
+211:
 add r2, r11, r5
 mov r12, #128
 strb r12, [r2, #32]
@@ -909,7 +881,7 @@ mov r12, #16
 push {{r12, lr}}
 bl {vg_cmac_aes_finalize}
 ldr r12, [sp], #8
-211:
+27:
 ldr r0, [r11, #0]
 ldr r2, [r11, #112]
 eor r0, r0, r2
@@ -936,17 +908,15 @@ ldr r5, [sp, #4]
 mov r1, #0
 sub r1, r1, r0
 cmp r5, #0
-beq 220f
-222:
+beq 213f
+214:
 ldrb r12, [r6, #0]
 and r12, r12, r1
 strb r12, [r6, #0]
 add r6, r6, #1
 subs r5, r5, #1
-bne 222b
-b 221f
-220:
-221:
+bne 214b
+213:
 ldr r4, [r11, #128]
 ldr r5, [r11, #132]
 ldr r6, [r11, #136]
@@ -961,7 +931,7 @@ sub sp, sp, #2624
 add r12, sp, #0
 mov r2, #0
 mov r3, #82
-223:
+215:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -972,7 +942,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 223b
+bne 215b
 add sp, sp, #2624
 mov r1, #0
 mov r2, #0

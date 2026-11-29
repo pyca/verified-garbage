@@ -126,7 +126,7 @@ str r1, [r0, #16]
 ldr r1, [r0, #20]
 cmp r1, #0
 beq 20f
-22:
+21:
 ldr r1, [r0, #124]
 add r2, r1, #16
 str r2, [r0, #124]
@@ -541,10 +541,8 @@ str r12, [r0, #16]
 ldr r1, [r0, #20]
 subs r1, r1, #1
 str r1, [r0, #20]
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 ldr r1, [r0, #16]
 movw r2, #8191
 add r4, r4, r3, lsr #13

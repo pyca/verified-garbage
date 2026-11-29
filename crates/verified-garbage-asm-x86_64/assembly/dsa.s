@@ -570,23 +570,23 @@ vg_dsa_generate_key_adx:
 	mov rcx, r11
 	xor r8d, r8d
 	xor r9d, r9d
-22:
+21:
 	movzx eax, BYTE PTR [rsi]
 	test r8, r8
-	je 23f
-	jmp 24f
-23:
+	je 22f
+	jmp 23f
+22:
 	test rax, rax
-	jne 25f
-	jmp 26f
-25:
+	jne 24f
+	jmp 25f
+24:
 	mov r8, rcx
 	mov r9, rax
-26:
-24:
+25:
+23:
 	add rsi, 1
 	sub rcx, 1
-	jne 22b
+	jne 21b
 	sub r11, r8
 	add r10, r11
 	mov r11, r8
@@ -624,16 +624,16 @@ vg_dsa_generate_key_adx:
 	cmp r9, 2
 	cmovae rax, rcx
 	cmp rax, 0
-	je 27f
+	je 26f
 	mov rax, 128
 	mov QWORD PTR [rsp+160], rax
 	mov rax, 4
 	mov QWORD PTR [rsp+192], rax
-29:
+28:
 	mov rax, QWORD PTR [rsp+120]
 	sub rax, QWORD PTR [rsp+144]
 	cmp rax, QWORD PTR [rsp+176]
-	jb 210f
+	jb 29f
 	mov r10, QWORD PTR [rsp+112]
 	add r10, QWORD PTR [rsp+144]
 	mov r11, QWORD PTR [rsp+176]
@@ -647,17 +647,17 @@ vg_dsa_generate_key_adx:
 	add r10, 1
 	add rdx, 1
 	sub r11, 1
-	jne 212f
-	jmp 213f
-212:
-214:
+	jne 211f
+	jmp 212f
+211:
+213:
 	movzx eax, BYTE PTR [r10]
 	mov BYTE PTR [rdx], al
 	add r10, 1
 	add rdx, 1
 	sub r11, 1
-	jne 214b
-213:
+	jne 213b
+212:
 	mov rax, QWORD PTR [rsp+144]
 	add rax, QWORD PTR [rsp+176]
 	mov QWORD PTR [rsp+144], rax
@@ -669,7 +669,7 @@ vg_dsa_generate_key_adx:
 	add r10, r11
 	xor r8d, r8d
 	xor r9d, r9d
-215:
+214:
 	sub rdx, 1
 	sub r10, 1
 	movzx eax, BYTE PTR [rdx]
@@ -680,39 +680,39 @@ vg_dsa_generate_key_adx:
 	shr rax, 63
 	mov r8, rax
 	sub r11, 1
-	jne 215b
+	jne 214b
 	xor eax, eax
 	test r9, r9
 	cmove r8, rax
 	test r8, r8
-	jne 216f
+	jne 215f
 	mov rax, QWORD PTR [rsp+160]
 	sub rax, 1
 	mov QWORD PTR [rsp+160], rax
-	je 218f
-	jmp 219f
-218:
+	je 217f
+	jmp 218f
+217:
 	mov QWORD PTR [rsp+192], rax
-219:
-	jmp 217f
-216:
+218:
+	jmp 216f
+215:
 	mov rax, 1
 	mov QWORD PTR [rsp+192], rax
-217:
-	jmp 211f
-210:
+216:
+	jmp 210f
+29:
 	mov rax, 2
 	mov QWORD PTR [rsp+192], rax
-211:
+210:
 	mov rax, QWORD PTR [rsp+192]
 	cmp rax, 4
-	je 29b
+	je 28b
 	mov rax, QWORD PTR [rsp+192]
 	mov QWORD PTR [rsp+192], rax
 	cmp rax, 1
-	je 220f
-	jmp 221f
-220:
+	je 219f
+	jmp 220f
+219:
 	mov rdi, QWORD PTR [rsp+40]
 	mov rsi, QWORD PTR [rsp+48]
 	mov rdx, QWORD PTR [rsp+64]
@@ -729,28 +729,26 @@ vg_dsa_generate_key_adx:
 	call {vg_dsa_derive_key_checked_adx}
 	mov eax, eax
 	mov QWORD PTR [rsp+192], rax
-221:
-	jmp 28f
-27:
+220:
+	jmp 27f
+26:
 	mov QWORD PTR [rsp+192], rax
-28:
-	jmp 21f
+27:
 20:
-21:
 	mov rax, QWORD PTR [rsp+192]
 	cmp rax, 1
-	jne 222f
-	jmp 223f
-222:
+	jne 221f
+	jmp 222f
+221:
 	mov r10, QWORD PTR [rsp+40]
 	mov r11, QWORD PTR [rsp+48]
 	xor eax, eax
-224:
+223:
 	mov BYTE PTR [r10], al
 	add r10, 1
 	sub r11, 1
-	jne 224b
-223:
+	jne 223b
+222:
 	xor eax, eax
 	mov QWORD PTR [rsp+200], rax
 	mov QWORD PTR [rsp+208], rax
@@ -1348,23 +1346,23 @@ vg_dsa_generate_key:
 	mov rcx, r11
 	xor r8d, r8d
 	xor r9d, r9d
-22:
+21:
 	movzx eax, BYTE PTR [rsi]
 	test r8, r8
-	je 23f
-	jmp 24f
-23:
+	je 22f
+	jmp 23f
+22:
 	test rax, rax
-	jne 25f
-	jmp 26f
-25:
+	jne 24f
+	jmp 25f
+24:
 	mov r8, rcx
 	mov r9, rax
-26:
-24:
+25:
+23:
 	add rsi, 1
 	sub rcx, 1
-	jne 22b
+	jne 21b
 	sub r11, r8
 	add r10, r11
 	mov r11, r8
@@ -1402,16 +1400,16 @@ vg_dsa_generate_key:
 	cmp r9, 2
 	cmovae rax, rcx
 	cmp rax, 0
-	je 27f
+	je 26f
 	mov rax, 128
 	mov QWORD PTR [rsp+160], rax
 	mov rax, 4
 	mov QWORD PTR [rsp+192], rax
-29:
+28:
 	mov rax, QWORD PTR [rsp+120]
 	sub rax, QWORD PTR [rsp+144]
 	cmp rax, QWORD PTR [rsp+176]
-	jb 210f
+	jb 29f
 	mov r10, QWORD PTR [rsp+112]
 	add r10, QWORD PTR [rsp+144]
 	mov r11, QWORD PTR [rsp+176]
@@ -1425,17 +1423,17 @@ vg_dsa_generate_key:
 	add r10, 1
 	add rdx, 1
 	sub r11, 1
-	jne 212f
-	jmp 213f
-212:
-214:
+	jne 211f
+	jmp 212f
+211:
+213:
 	movzx eax, BYTE PTR [r10]
 	mov BYTE PTR [rdx], al
 	add r10, 1
 	add rdx, 1
 	sub r11, 1
-	jne 214b
-213:
+	jne 213b
+212:
 	mov rax, QWORD PTR [rsp+144]
 	add rax, QWORD PTR [rsp+176]
 	mov QWORD PTR [rsp+144], rax
@@ -1447,7 +1445,7 @@ vg_dsa_generate_key:
 	add r10, r11
 	xor r8d, r8d
 	xor r9d, r9d
-215:
+214:
 	sub rdx, 1
 	sub r10, 1
 	movzx eax, BYTE PTR [rdx]
@@ -1458,39 +1456,39 @@ vg_dsa_generate_key:
 	shr rax, 63
 	mov r8, rax
 	sub r11, 1
-	jne 215b
+	jne 214b
 	xor eax, eax
 	test r9, r9
 	cmove r8, rax
 	test r8, r8
-	jne 216f
+	jne 215f
 	mov rax, QWORD PTR [rsp+160]
 	sub rax, 1
 	mov QWORD PTR [rsp+160], rax
-	je 218f
-	jmp 219f
-218:
+	je 217f
+	jmp 218f
+217:
 	mov QWORD PTR [rsp+192], rax
-219:
-	jmp 217f
-216:
+218:
+	jmp 216f
+215:
 	mov rax, 1
 	mov QWORD PTR [rsp+192], rax
-217:
-	jmp 211f
-210:
+216:
+	jmp 210f
+29:
 	mov rax, 2
 	mov QWORD PTR [rsp+192], rax
-211:
+210:
 	mov rax, QWORD PTR [rsp+192]
 	cmp rax, 4
-	je 29b
+	je 28b
 	mov rax, QWORD PTR [rsp+192]
 	mov QWORD PTR [rsp+192], rax
 	cmp rax, 1
-	je 220f
-	jmp 221f
-220:
+	je 219f
+	jmp 220f
+219:
 	mov rdi, QWORD PTR [rsp+40]
 	mov rsi, QWORD PTR [rsp+48]
 	mov rdx, QWORD PTR [rsp+64]
@@ -1507,28 +1505,26 @@ vg_dsa_generate_key:
 	call {vg_dsa_derive_key_checked}
 	mov eax, eax
 	mov QWORD PTR [rsp+192], rax
-221:
-	jmp 28f
-27:
+220:
+	jmp 27f
+26:
 	mov QWORD PTR [rsp+192], rax
-28:
-	jmp 21f
+27:
 20:
-21:
 	mov rax, QWORD PTR [rsp+192]
 	cmp rax, 1
-	jne 222f
-	jmp 223f
-222:
+	jne 221f
+	jmp 222f
+221:
 	mov r10, QWORD PTR [rsp+40]
 	mov r11, QWORD PTR [rsp+48]
 	xor eax, eax
-224:
+223:
 	mov BYTE PTR [r10], al
 	add r10, 1
 	sub r11, 1
-	jne 224b
-223:
+	jne 223b
+222:
 	xor eax, eax
 	mov QWORD PTR [rsp+200], rax
 	mov QWORD PTR [rsp+208], rax

@@ -79,9 +79,7 @@ vg_rsa_prime_search:
 	ldr x11, [x19, #0]
 	sub x11, x11, #1
 	str x11, [x19, #0]
-	b 210f
 29:
-210:
 	b 28f
 27:
 	movz x10, #0, lsl #0
@@ -92,11 +90,11 @@ vg_rsa_prime_search:
 	ldr x1, [x19, #40]
 	ldr x2, [x19, #48]
 	movz x3, #0, lsl #0
-211:
+210:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 211b
+	cbnz x2, 210b
 28:
 	b 26f
 25:
@@ -106,7 +104,7 @@ vg_rsa_prime_search:
 	movz x13, #0, lsl #0
 	movz x14, #1, lsl #0
 	csel x12, x14, x13, hs
-	cbz x12, 212f
+	cbz x12, 211f
 	movz x10, #0, lsl #0
 	movz x11, #3, lsl #0
 	str x10, [x19, #0]
@@ -115,13 +113,13 @@ vg_rsa_prime_search:
 	ldr x1, [x19, #40]
 	ldr x2, [x19, #48]
 	movz x3, #0, lsl #0
-214:
+213:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 214b
-	b 213f
-212:
+	cbnz x2, 213b
+	b 212f
+211:
 	ldr x12, [x19, #8]
 	lsl x12, x12, #4
 	subs x13, x10, x12
@@ -132,7 +130,7 @@ vg_rsa_prime_search:
 	movz x12, #0, lsl #0
 	str x10, [x19, #24]
 	str x12, [x19, #136]
-213:
+212:
 26:
 	b 24f
 23:
@@ -155,11 +153,11 @@ vg_rsa_prime_search:
 	ldr x1, [x19, #40]
 	ldr x2, [x19, #48]
 	movz x3, #0, lsl #0
-215:
+214:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 215b
+	cbnz x2, 214b
 22:
 	ldr x9, [x19, #136]
 	sub x9, x9, #4

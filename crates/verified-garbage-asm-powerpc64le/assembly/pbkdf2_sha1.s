@@ -32,7 +32,7 @@ vg_pbkdf2_hmac_sha1:
 	stwbrx %r12, %r21, %r11
 	cmpldi %cr0, %r24, 0
 	beq %cr0, 20f
-22:
+21:
 	lwz %r8, 496(%r21)
 	stw %r8, 664(%r21)
 	lwz %r8, 500(%r21)
@@ -113,13 +113,11 @@ vg_pbkdf2_hmac_sha1:
 	rldicl %r12, %r12, 1, 63
 	addi %r9, %r24, 0
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 23f
+	bne %cr0, 22f
 	li %r9, 20
-	b 24f
-23:
-24:
+22:
 	li %r8, 0
-25:
+23:
 	add %r11, %r21, %r8
 	lbz %r12, 768(%r11)
 	add %r11, %r23, %r8
@@ -127,7 +125,7 @@ vg_pbkdf2_hmac_sha1:
 	addi %r8, %r8, 1
 	addi %r9, %r9, -1
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 25b
+	bne %cr0, 23b
 	add %r23, %r23, %r8
 	subf %r24, %r8, %r24
 	li %r11, 788
@@ -135,10 +133,8 @@ vg_pbkdf2_hmac_sha1:
 	addi %r12, %r12, 1
 	stwbrx %r12, %r21, %r11
 	cmpldi %cr0, %r24, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r20, 0(%r21)
 	ld %r22, 16(%r21)
 	ld %r23, 24(%r21)

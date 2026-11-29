@@ -146,16 +146,14 @@ vg_ecdsa_p224_verify:
 	sub r11, rdx
 	test rdx, rdx
 	je 22f
-24:
+23:
 	movzx r10d, BYTE PTR [rsi]
 	mov BYTE PTR [r11], r10b
 	add rsi, 1
 	add r11, 1
 	sub rdx, 1
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 21:
 	mov rsi, r9
 	mov rdx, rcx
@@ -169,7 +167,7 @@ vg_ecdsa_p224_verify:
 	add rdx, 1
 	call {vg_p224_setup}
 	xor ebx, ebx
-25:
+24:
 	movzx eax, BYTE PTR [rdi+rbx*1+1056]
 	mov rdx, rax
 	and rdx, 1
@@ -204,7 +202,7 @@ vg_ecdsa_p224_verify:
 	mov BYTE PTR [rdi+rbx*8+1511], dl
 	add rbx, 1
 	cmp rbx, 32
-	jne 25b
+	jne 24b
 	call {vg_p224_bits_p}
 	call {vg_p224_bits_n}
 	mov rax, QWORD PTR [r10+20]
@@ -2128,19 +2126,17 @@ vg_ecdsa_p224_verify:
 	mov QWORD PTR [rdi+6240], rax
 	mov QWORD PTR [rdi+6248], rax
 	mov QWORD PTR [rdi+6256], rax
-26:
+25:
 	mov rcx, r8
 	and rcx, 1
 	test rcx, rcx
-	je 27f
+	je 26f
 	mov rcx, r8
 	and rcx, 127
 	cmp rcx, 64
-	jb 29f
+	jb 28f
 	sub rcx, 128
-	jmp 210f
-29:
-210:
+28:
 	mov rax, rcx
 	shr rax, 63
 	xor edx, edx
@@ -2169,8 +2165,8 @@ vg_ecdsa_p224_verify:
 	or r11, rax
 	shr r12, 7
 	add rbx, 7
-	jmp 28f
-27:
+	jmp 27f
+26:
 	shr r8, 1
 	mov rax, r9
 	shl rax, 63
@@ -2189,9 +2185,9 @@ vg_ecdsa_p224_verify:
 	or r11, rax
 	shr r12, 1
 	add rbx, 1
-28:
+27:
 	cmp rbx, 257
-	jb 26b
+	jb 25b
 	mov r8, QWORD PTR [rdi+1184]
 	mov r9, QWORD PTR [rdi+1192]
 	mov r10, QWORD PTR [rdi+1200]
@@ -2232,19 +2228,17 @@ vg_ecdsa_p224_verify:
 	mov QWORD PTR [rdi+2640], rax
 	mov QWORD PTR [rdi+2648], rax
 	mov QWORD PTR [rdi+2656], rax
-211:
+29:
 	mov rcx, r8
 	and rcx, 1
 	test rcx, rcx
-	je 212f
+	je 210f
 	mov rcx, r8
 	and rcx, 31
 	cmp rcx, 16
-	jb 214f
+	jb 212f
 	sub rcx, 32
-	jmp 215f
-214:
-215:
+212:
 	mov rax, rcx
 	shr rax, 63
 	xor edx, edx
@@ -2273,8 +2267,8 @@ vg_ecdsa_p224_verify:
 	or r11, rax
 	shr r12, 5
 	add rbx, 5
-	jmp 213f
-212:
+	jmp 211f
+210:
 	shr r8, 1
 	mov rax, r9
 	shl rax, 63
@@ -2293,9 +2287,9 @@ vg_ecdsa_p224_verify:
 	or r11, rax
 	shr r12, 1
 	add rbx, 1
-213:
+211:
 	cmp rbx, 257
-	jb 211b
+	jb 29b
 	mov rax, QWORD PTR [rdi+1280]
 	mov QWORD PTR [rdi+512], rax
 	mov rax, QWORD PTR [rdi+1288]
@@ -2936,7 +2930,7 @@ vg_ecdsa_p224_verify:
 	mov rax, QWORD PTR [rdi+248]
 	mov QWORD PTR [rdi+600], rax
 	mov ebx, 1
-216:
+213:
 	call {vg_p224_jac_add_cached}
 	mov rax, rbx
 	mov ecx, 96
@@ -2958,9 +2952,9 @@ vg_ecdsa_p224_verify:
 	movdqu XMMWORD PTR [rdx+80], xmm5
 	add rbx, 1
 	cmp rbx, 8
-	jb 216b
+	jb 213b
 	xor ebx, ebx
-217:
+214:
 	mov rax, rbx
 	mov ecx, 96
 	mul rcx
@@ -3505,7 +3499,7 @@ vg_ecdsa_p224_verify:
 	movdqu XMMWORD PTR [rdx+48], xmm3
 	add rbx, 1
 	cmp rbx, 8
-	jb 217b
+	jb 214b
 	xor eax, eax
 	mov QWORD PTR [rdi+512], rax
 	mov QWORD PTR [rdi+520], rax
@@ -3524,19 +3518,17 @@ vg_ecdsa_p224_verify:
 	mov QWORD PTR [rdi+592], rax
 	mov QWORD PTR [rdi+600], rax
 	mov ebx, 257
-218:
+215:
 	sub rbx, 1
 	cmp rbx, 256
-	je 219f
+	je 216f
 	call {vg_p224_jac_double}
-	jmp 220f
-219:
-220:
+216:
 	movzx r8d, BYTE PTR [rdi+rbx*1+2400]
 	test r8, r8
-	je 221f
+	je 217f
 	cmp r8, 128
-	jb 223f
+	jb 218f
 	mov eax, 256
 	sub rax, r8
 	mov r8, rax
@@ -3603,8 +3595,8 @@ vg_ecdsa_p224_verify:
 	mov QWORD PTR [rdi+744], r9
 	mov QWORD PTR [rdi+752], r10
 	mov QWORD PTR [rdi+760], r11
-	jmp 224f
-223:
+	jmp 219f
+218:
 	mov rax, r8
 	sub rax, 1
 	shr rax, 1
@@ -3639,16 +3631,14 @@ vg_ecdsa_p224_verify:
 	movdqu XMMWORD PTR [rdi+5440], xmm2
 	movdqu xmm3, XMMWORD PTR [rdx+48]
 	movdqu XMMWORD PTR [rdi+5456], xmm3
-224:
+219:
 	call {vg_p224_jac_add_cached}
-	jmp 222f
-221:
-222:
+217:
 	movzx r8d, BYTE PTR [rdi+rbx*1+6000]
 	test r8, r8
-	je 225f
+	je 220f
 	cmp r8, 128
-	jb 227f
+	jb 221f
 	mov eax, 256
 	sub rax, r8
 	mov r8, rax
@@ -3701,8 +3691,8 @@ vg_ecdsa_p224_verify:
 	mov QWORD PTR [rdi+744], r9
 	mov QWORD PTR [rdi+752], r10
 	mov QWORD PTR [rdi+760], r11
-	jmp 228f
-227:
+	jmp 222f
+221:
 	mov rax, r8
 	sub rax, 1
 	shl rax, 6
@@ -3723,13 +3713,11 @@ vg_ecdsa_p224_verify:
 	xor eax, eax
 	mov QWORD PTR [rdi+784], rax
 	mov QWORD PTR [rdi+792], rax
-228:
+222:
 	call {vg_p224_jac_add_affine}
-	jmp 226f
-225:
-226:
+220:
 	test rbx, rbx
-	jne 218b
+	jne 215b
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d

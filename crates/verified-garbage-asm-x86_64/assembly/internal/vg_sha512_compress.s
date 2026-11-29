@@ -13,7 +13,7 @@ vg_sha512_compress:
 	mov QWORD PTR [rcx+168], r15
 	test rdx, rdx
 	je 20f
-22:
+21:
 	mov rax, QWORD PTR [rdi]
 	mov rbx, QWORD PTR [rdi+8]
 	mov rbp, QWORD PTR [rdi+16]
@@ -571,7 +571,7 @@ vg_sha512_compress:
 	or r14, r15
 	add rax, r14
 	mov rdx, 128
-23:
+22:
 	mov r14, QWORD PTR [rcx+112]
 	mov r13, r14
 	ror r13, 42
@@ -1358,7 +1358,7 @@ vg_sha512_compress:
 	add rax, r14
 	add rdx, 128
 	cmp rdx, 640
-	jne 23b
+	jne 22b
 	mov rsi, QWORD PTR [rcx+176]
 	mov rdx, QWORD PTR [rcx+184]
 	add rax, QWORD PTR [rdi]
@@ -1379,10 +1379,8 @@ vg_sha512_compress:
 	mov QWORD PTR [rdi+56], r12
 	add rsi, 128
 	sub rdx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [rcx+128]
 	mov rbp, QWORD PTR [rcx+136]
 	mov r12, QWORD PTR [rcx+144]

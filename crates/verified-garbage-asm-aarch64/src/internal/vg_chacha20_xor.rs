@@ -13,23 +13,19 @@ pub(crate) unsafe extern "C" fn vg_chacha20_xor() {
     core::arch::naked_asm!(
         r".inst 0xf9008073,0xf9008474,0xf900887e,0xf9008c7b,0x91000033,0x91000054,0x9100009b,0x91000061
 cbz x20, 20f
-22:
+21:
 bl {vg_chacha20_block}
 .inst 0xd346fe89,0x91000282
-cbz x9, 23f
+cbz x9, 22f
 .inst 0xd2800802
-b 24f
-23:
-24:
+22:
 .inst 0xcb020294,0x91000027
-25:
+23:
 .inst 0x39400266,0x394000e8,0x4a0800c6,0x39000366,0x91000673,0x9100077b,0x910004e7,0xd1000442
-cbnz x2, 25b
+cbnz x2, 23b
 .inst 0xb9403003,0x11000463,0xb9003003
-cbnz x20, 22b
-b 21f
+cbnz x20, 21b
 20:
-21:
 .inst 0xf9408033,0xf9408434,0xf940883e,0xf9408c3b,0xd65f03c0
 .p2align 6",
         vg_chacha20_block = sym crate::chacha20::vg_chacha20_block::vg_chacha20_block,

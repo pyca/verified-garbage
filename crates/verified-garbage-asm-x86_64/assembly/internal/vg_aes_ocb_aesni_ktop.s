@@ -75,17 +75,13 @@ vg_aes_ocb_aesni_ktop:
 	movdqu xmm8, XMMWORD PTR [rdi+176]
 	aesenc xmm0, xmm8
 	cmp rsi, 12
-	je 23f
+	je 22f
 	movdqu xmm8, XMMWORD PTR [rdi+192]
 	aesenc xmm0, xmm8
 	movdqu xmm8, XMMWORD PTR [rdi+208]
 	aesenc xmm0, xmm8
-	jmp 24f
-23:
-24:
-	jmp 22f
-21:
 22:
+21:
 	movdqu xmm8, XMMWORD PTR [r10]
 	aesenclast xmm0, xmm8
 	movdqu XMMWORD PTR [r15+112], xmm0

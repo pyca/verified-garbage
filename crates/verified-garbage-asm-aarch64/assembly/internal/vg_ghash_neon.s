@@ -36,7 +36,7 @@ vg_ghash_neon:
 	ushr v31.2d, v27.2d, #32
 	ldr q0, [x1, #0]
 	rev64 v0.16b, v0.16b
-22:
+21:
 	ldr q1, [x2, #0]
 	rev64 v1.16b, v1.16b
 	eor v1.16b, v1.16b, v0.16b
@@ -172,11 +172,9 @@ vg_ghash_neon:
 	ext v0.16b, v4.16b, v4.16b, #8
 	add x2, x2, #16
 	sub x3, x3, #1
-	cbnz x3, 22b
+	cbnz x3, 21b
 	rev64 v0.16b, v0.16b
 	str q0, [x1, #0]
-	b 21f
 20:
-21:
 	ret
 	.p2align 6

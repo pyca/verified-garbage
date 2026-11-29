@@ -183,7 +183,7 @@ vg_ecdsa_p521_verify:
 	sub edx, eax
 	test eax, eax
 	je 22f
-24:
+23:
 	movzx eax, BYTE PTR [ecx]
 	mov BYTE PTR [edx], al
 	add ecx, 1
@@ -191,10 +191,8 @@ vg_ecdsa_p521_verify:
 	mov eax, edx
 	sub eax, esp
 	cmp eax, 94
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	movzx eax, BYTE PTR [esp+28]
 	movzx ecx, BYTE PTR [esp+29]
 	add eax, eax
@@ -1874,7 +1872,7 @@ vg_ecdsa_p521_verify:
 	mov eax, -1
 	mov DWORD PTR [edi+3232], eax
 	mov esi, 72
-25:
+24:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -1916,9 +1914,9 @@ vg_ecdsa_p521_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
-	jne 25b
+	jne 24b
 	mov esi, 72
-26:
+25:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -1960,9 +1958,9 @@ vg_ecdsa_p521_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4683], dl
 	test esi, esi
-	jne 26b
+	jne 25b
 	mov esi, 72
-27:
+26:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -2004,7 +2002,7 @@ vg_ecdsa_p521_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+5263], dl
 	test esi, esi
-	jne 27b
+	jne 26b
 	mov ebx, DWORD PTR [esp+12]
 	add ebx, 66
 	mov eax, DWORD PTR [ebx+62]
@@ -2931,7 +2929,7 @@ vg_ecdsa_p521_verify:
 	mov eax, DWORD PTR [edi+2220]
 	mov DWORD PTR [edi+996], eax
 	mov esi, 1
-28:
+27:
 	sub esi, 1
 	mov eax, 2152
 	mov ecx, 2152
@@ -2946,7 +2944,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	test esi, esi
-	jne 28b
+	jne 27b
 	mov eax, DWORD PTR [edi+2152]
 	mov DWORD PTR [edi+1288], eax
 	mov eax, DWORD PTR [edi+2156]
@@ -3320,7 +3318,7 @@ vg_ecdsa_p521_verify:
 	mov eax, DWORD PTR [edi+2220]
 	mov DWORD PTR [edi+2148], eax
 	mov esi, 4
-29:
+28:
 	sub esi, 1
 	mov eax, 2152
 	mov ecx, 2152
@@ -3335,7 +3333,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	test esi, esi
-	jne 29b
+	jne 28b
 	mov eax, 2080
 	mov ecx, 2152
 	mov edx, 2152
@@ -3385,6 +3383,71 @@ vg_ecdsa_p521_verify:
 	mov eax, DWORD PTR [edi+2220]
 	mov DWORD PTR [edi+1356], eax
 	mov esi, 8
+29:
+	sub esi, 1
+	mov eax, 2152
+	mov ecx, 2152
+	mov edx, 2152
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p521_mul_mod_n}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	test esi, esi
+	jne 29b
+	mov eax, 1288
+	mov ecx, 2152
+	mov edx, 2152
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p521_mul_mod_n}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, DWORD PTR [edi+2152]
+	mov DWORD PTR [edi+1288], eax
+	mov eax, DWORD PTR [edi+2156]
+	mov DWORD PTR [edi+1292], eax
+	mov eax, DWORD PTR [edi+2160]
+	mov DWORD PTR [edi+1296], eax
+	mov eax, DWORD PTR [edi+2164]
+	mov DWORD PTR [edi+1300], eax
+	mov eax, DWORD PTR [edi+2168]
+	mov DWORD PTR [edi+1304], eax
+	mov eax, DWORD PTR [edi+2172]
+	mov DWORD PTR [edi+1308], eax
+	mov eax, DWORD PTR [edi+2176]
+	mov DWORD PTR [edi+1312], eax
+	mov eax, DWORD PTR [edi+2180]
+	mov DWORD PTR [edi+1316], eax
+	mov eax, DWORD PTR [edi+2184]
+	mov DWORD PTR [edi+1320], eax
+	mov eax, DWORD PTR [edi+2188]
+	mov DWORD PTR [edi+1324], eax
+	mov eax, DWORD PTR [edi+2192]
+	mov DWORD PTR [edi+1328], eax
+	mov eax, DWORD PTR [edi+2196]
+	mov DWORD PTR [edi+1332], eax
+	mov eax, DWORD PTR [edi+2200]
+	mov DWORD PTR [edi+1336], eax
+	mov eax, DWORD PTR [edi+2204]
+	mov DWORD PTR [edi+1340], eax
+	mov eax, DWORD PTR [edi+2208]
+	mov DWORD PTR [edi+1344], eax
+	mov eax, DWORD PTR [edi+2212]
+	mov DWORD PTR [edi+1348], eax
+	mov eax, DWORD PTR [edi+2216]
+	mov DWORD PTR [edi+1352], eax
+	mov eax, DWORD PTR [edi+2220]
+	mov DWORD PTR [edi+1356], eax
+	mov esi, 16
 210:
 	sub esi, 1
 	mov eax, 2152
@@ -3449,7 +3512,7 @@ vg_ecdsa_p521_verify:
 	mov DWORD PTR [edi+1352], eax
 	mov eax, DWORD PTR [edi+2220]
 	mov DWORD PTR [edi+1356], eax
-	mov esi, 16
+	mov esi, 32
 211:
 	sub esi, 1
 	mov eax, 2152
@@ -3514,7 +3577,7 @@ vg_ecdsa_p521_verify:
 	mov DWORD PTR [edi+1352], eax
 	mov eax, DWORD PTR [edi+2220]
 	mov DWORD PTR [edi+1356], eax
-	mov esi, 32
+	mov esi, 64
 212:
 	sub esi, 1
 	mov eax, 2152
@@ -3579,7 +3642,7 @@ vg_ecdsa_p521_verify:
 	mov DWORD PTR [edi+1352], eax
 	mov eax, DWORD PTR [edi+2220]
 	mov DWORD PTR [edi+1356], eax
-	mov esi, 64
+	mov esi, 128
 213:
 	sub esi, 1
 	mov eax, 2152
@@ -3608,43 +3671,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, DWORD PTR [edi+2152]
-	mov DWORD PTR [edi+1288], eax
-	mov eax, DWORD PTR [edi+2156]
-	mov DWORD PTR [edi+1292], eax
-	mov eax, DWORD PTR [edi+2160]
-	mov DWORD PTR [edi+1296], eax
-	mov eax, DWORD PTR [edi+2164]
-	mov DWORD PTR [edi+1300], eax
-	mov eax, DWORD PTR [edi+2168]
-	mov DWORD PTR [edi+1304], eax
-	mov eax, DWORD PTR [edi+2172]
-	mov DWORD PTR [edi+1308], eax
-	mov eax, DWORD PTR [edi+2176]
-	mov DWORD PTR [edi+1312], eax
-	mov eax, DWORD PTR [edi+2180]
-	mov DWORD PTR [edi+1316], eax
-	mov eax, DWORD PTR [edi+2184]
-	mov DWORD PTR [edi+1320], eax
-	mov eax, DWORD PTR [edi+2188]
-	mov DWORD PTR [edi+1324], eax
-	mov eax, DWORD PTR [edi+2192]
-	mov DWORD PTR [edi+1328], eax
-	mov eax, DWORD PTR [edi+2196]
-	mov DWORD PTR [edi+1332], eax
-	mov eax, DWORD PTR [edi+2200]
-	mov DWORD PTR [edi+1336], eax
-	mov eax, DWORD PTR [edi+2204]
-	mov DWORD PTR [edi+1340], eax
-	mov eax, DWORD PTR [edi+2208]
-	mov DWORD PTR [edi+1344], eax
-	mov eax, DWORD PTR [edi+2212]
-	mov DWORD PTR [edi+1348], eax
-	mov eax, DWORD PTR [edi+2216]
-	mov DWORD PTR [edi+1352], eax
-	mov eax, DWORD PTR [edi+2220]
-	mov DWORD PTR [edi+1356], eax
-	mov esi, 128
+	mov esi, 4
 214:
 	sub esi, 1
 	mov eax, 2152
@@ -3661,7 +3688,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 214b
-	mov eax, 1288
+	mov eax, 2080
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -3673,7 +3700,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 2
 215:
 	sub esi, 1
 	mov eax, 2152
@@ -3690,7 +3717,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 215b
-	mov eax, 2080
+	mov eax, 1000
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -3719,7 +3746,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 216b
-	mov eax, 1000
+	mov eax, 928
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -3731,7 +3758,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 2
+	mov esi, 5
 217:
 	sub esi, 1
 	mov eax, 2152
@@ -3748,7 +3775,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 217b
-	mov eax, 928
+	mov eax, 1720
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -3777,7 +3804,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 218b
-	mov eax, 1720
+	mov eax, 1000
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -3789,7 +3816,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 8
 219:
 	sub esi, 1
 	mov eax, 2152
@@ -3806,7 +3833,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 219b
-	mov eax, 1000
+	mov eax, 2008
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -3835,7 +3862,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 220b
-	mov eax, 2008
+	mov eax, 2080
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -3847,7 +3874,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 8
+	mov esi, 7
 221:
 	sub esi, 1
 	mov eax, 2152
@@ -3864,7 +3891,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 221b
-	mov eax, 2080
+	mov eax, 1000
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -3876,7 +3903,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 7
+	mov esi, 4
 222:
 	sub esi, 1
 	mov eax, 2152
@@ -3893,7 +3920,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 222b
-	mov eax, 1000
+	mov eax, 1936
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -3922,7 +3949,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 223b
-	mov eax, 1936
+	mov eax, 2080
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -3934,7 +3961,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 224:
 	sub esi, 1
 	mov eax, 2152
@@ -3951,7 +3978,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 224b
-	mov eax, 2080
+	mov eax, 1720
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -3963,7 +3990,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 225:
 	sub esi, 1
 	mov eax, 2152
@@ -3980,7 +4007,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 225b
-	mov eax, 1720
+	mov eax, 2080
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -3992,7 +4019,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 6
 226:
 	sub esi, 1
 	mov eax, 2152
@@ -4009,7 +4036,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 226b
-	mov eax, 2080
+	mov eax, 1936
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4038,7 +4065,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 227b
-	mov eax, 1936
+	mov eax, 2008
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4050,7 +4077,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 6
+	mov esi, 5
 228:
 	sub esi, 1
 	mov eax, 2152
@@ -4079,7 +4106,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 229:
 	sub esi, 1
 	mov eax, 2152
@@ -4096,7 +4123,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 229b
-	mov eax, 2008
+	mov eax, 2080
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4154,7 +4181,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 231b
-	mov eax, 2080
+	mov eax, 1000
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4166,7 +4193,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 10
 232:
 	sub esi, 1
 	mov eax, 2152
@@ -4183,7 +4210,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 232b
-	mov eax, 1000
+	mov eax, 928
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4195,7 +4222,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 10
+	mov esi, 5
 233:
 	sub esi, 1
 	mov eax, 2152
@@ -4212,7 +4239,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 233b
-	mov eax, 928
+	mov eax, 1864
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4224,7 +4251,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 7
 234:
 	sub esi, 1
 	mov eax, 2152
@@ -4241,7 +4268,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 234b
-	mov eax, 1864
+	mov eax, 2080
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4253,7 +4280,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 7
+	mov esi, 4
 235:
 	sub esi, 1
 	mov eax, 2152
@@ -4270,7 +4297,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 235b
-	mov eax, 2080
+	mov eax, 1792
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4282,7 +4309,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 236:
 	sub esi, 1
 	mov eax, 2152
@@ -4299,7 +4326,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 236b
-	mov eax, 1792
+	mov eax, 928
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4311,7 +4338,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 6
 237:
 	sub esi, 1
 	mov eax, 2152
@@ -4328,7 +4355,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 237b
-	mov eax, 928
+	mov eax, 2008
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4340,7 +4367,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 6
+	mov esi, 5
 238:
 	sub esi, 1
 	mov eax, 2152
@@ -4357,7 +4384,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 238b
-	mov eax, 2008
+	mov eax, 1720
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4369,7 +4396,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 239:
 	sub esi, 1
 	mov eax, 2152
@@ -4386,7 +4413,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 239b
-	mov eax, 1720
+	mov eax, 2008
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4398,7 +4425,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 8
 240:
 	sub esi, 1
 	mov eax, 2152
@@ -4415,7 +4442,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 240b
-	mov eax, 2008
+	mov eax, 1000
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4427,7 +4454,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 8
+	mov esi, 4
 241:
 	sub esi, 1
 	mov eax, 2152
@@ -4444,7 +4471,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 241b
-	mov eax, 1000
+	mov eax, 1936
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4485,7 +4512,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 243:
 	sub esi, 1
 	mov eax, 2152
@@ -4514,7 +4541,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 244:
 	sub esi, 1
 	mov eax, 2152
@@ -4531,7 +4558,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 244b
-	mov eax, 1936
+	mov eax, 1864
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4560,7 +4587,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 245b
-	mov eax, 1864
+	mov eax, 1000
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4589,7 +4616,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 246b
-	mov eax, 1000
+	mov eax, 1792
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4618,7 +4645,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 247b
-	mov eax, 1792
+	mov eax, 928
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4676,7 +4703,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 249b
-	mov eax, 928
+	mov eax, 1000
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4688,7 +4715,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 250:
 	sub esi, 1
 	mov eax, 2152
@@ -4705,7 +4732,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 250b
-	mov eax, 1000
+	mov eax, 1792
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4717,7 +4744,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 251:
 	sub esi, 1
 	mov eax, 2152
@@ -4734,7 +4761,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 251b
-	mov eax, 1792
+	mov eax, 928
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4746,7 +4773,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 252:
 	sub esi, 1
 	mov eax, 2152
@@ -4763,7 +4790,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 252b
-	mov eax, 928
+	mov eax, 1000
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4775,7 +4802,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 253:
 	sub esi, 1
 	mov eax, 2152
@@ -4792,7 +4819,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 253b
-	mov eax, 1000
+	mov eax, 2008
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4821,7 +4848,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 254b
-	mov eax, 2008
+	mov eax, 1792
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4850,7 +4877,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 255b
-	mov eax, 1792
+	mov eax, 1720
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4879,7 +4906,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 256b
-	mov eax, 1720
+	mov eax, 2008
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4908,7 +4935,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 257b
-	mov eax, 2008
+	mov eax, 1936
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4920,7 +4947,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 258:
 	sub esi, 1
 	mov eax, 2152
@@ -4937,7 +4964,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 258b
-	mov eax, 1936
+	mov eax, 2080
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4949,7 +4976,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 259:
 	sub esi, 1
 	mov eax, 2152
@@ -4966,7 +4993,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 259b
-	mov eax, 2080
+	mov eax, 1936
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -4995,7 +5022,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 260b
-	mov eax, 1936
+	mov eax, 1792
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -5007,7 +5034,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 7
 261:
 	sub esi, 1
 	mov eax, 2152
@@ -5024,7 +5051,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 261b
-	mov eax, 1792
+	mov eax, 2080
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -5036,7 +5063,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 7
+	mov esi, 5
 262:
 	sub esi, 1
 	mov eax, 2152
@@ -5053,7 +5080,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 262b
-	mov eax, 2080
+	mov eax, 1864
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -5065,7 +5092,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 263:
 	sub esi, 1
 	mov eax, 2152
@@ -5082,7 +5109,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 263b
-	mov eax, 1864
+	mov eax, 928
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -5094,7 +5121,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 5
 264:
 	sub esi, 1
 	mov eax, 2152
@@ -5111,7 +5138,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 264b
-	mov eax, 928
+	mov eax, 1792
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -5140,7 +5167,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 265b
-	mov eax, 1792
+	mov eax, 928
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -5152,7 +5179,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 5
+	mov esi, 4
 266:
 	sub esi, 1
 	mov eax, 2152
@@ -5169,7 +5196,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 266b
-	mov eax, 928
+	mov eax, 1864
 	mov ecx, 2152
 	mov edx, 2152
 	push eax
@@ -5181,7 +5208,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, 4
+	mov esi, 10
 267:
 	sub esi, 1
 	mov eax, 2152
@@ -5198,35 +5225,6 @@ vg_ecdsa_p521_verify:
 	pop eax
 	test esi, esi
 	jne 267b
-	mov eax, 1864
-	mov ecx, 2152
-	mov edx, 2152
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p521_mul_mod_n}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov esi, 10
-268:
-	sub esi, 1
-	mov eax, 2152
-	mov ecx, 2152
-	mov edx, 2152
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p521_mul_mod_n}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	test esi, esi
-	jne 268b
 	mov eax, 1792
 	mov ecx, 2152
 	mov edx, 2152
@@ -5312,7 +5310,7 @@ vg_ecdsa_p521_verify:
 	pop eax
 	pop eax
 	mov esi, 72
-269:
+268:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -5354,7 +5352,7 @@ vg_ecdsa_p521_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
-	jne 269b
+	jne 268b
 	call {vg_p521_comb}
 	mov eax, DWORD PTR [edi+1072]
 	mov DWORD PTR [edi+3016], eax
@@ -5573,7 +5571,7 @@ vg_ecdsa_p521_verify:
 	mov eax, 0
 	mov DWORD PTR [edi+1284], eax
 	mov esi, 72
-270:
+269:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -5615,7 +5613,7 @@ vg_ecdsa_p521_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
-	jne 270b
+	jne 269b
 	call {vg_p521_window}
 	mov eax, 1072
 	mov ecx, 3016

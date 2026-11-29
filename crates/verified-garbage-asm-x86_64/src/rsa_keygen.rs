@@ -20,12 +20,10 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_generate_init(state: *mut [u64; 7], 
     core::arch::naked_asm!(
         r#".base64 "RTHJRTHSSIXJ"
 je 20f
-22:
-.base64 "D7YCScHhCEkBwUyJyEjB6CBJCcJFiclIg8IBSIPpAQ=="
-jne 22b
-jmp 21f
-20:
 21:
+.base64 "D7YCScHhCEkBwUyJyEjB6CBJCcJFiclIg8IBSIPpAQ=="
+jne 21b
+20:
 .base64 "uAEAAABBuAIAAABIgf4AAgAASQ9CwEiB/gEgAABJD0PARTHATYXSSQ9FwE2Jy0mD4wFJD0TASYP5AUkPRMBIifFIwekHSMHhA0iJykjB4gNJidNIweICTAHaSYnLScHjBkmD+QNJD0TTSInOSMHmD0gBzkmJyEnB4AVBugQAAABJD8lFMdtIg/gBSQ9Fy0kPRdNJD0XzTQ9Fw00PRdNND0XLSIkXSIlPCEiJdxBMiUcYTIlfIEyJVyhMiU8wZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//icAxyTHSMfYx/0UxwEUxyUUx0kUx28M="
 .p2align 6"#,
     )

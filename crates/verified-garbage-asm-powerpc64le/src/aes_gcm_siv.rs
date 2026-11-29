@@ -38,143 +38,131 @@ bne %cr0, 21b
 bl {vg_aes_expand_key_scratch}
 .base64 "EABu6BgAjugBAKA4OChlfAAAwDhQMKV8QvhjeAb4hnh4M2N8QviEeADhwDzGB8Z4ODClfHgqhHxAAOA4KD2OfEgA4DgoPW58AAAAOFAADvhYAA74eJNXfnibeH4C4Qt7AAArKA=="
 beq %cr0, 22f
-24:
+23:
 .base64 "grIZewAAOSg="
-beq %cr0, 25f
+beq %cr0, 24f
 .base64 "QAAgOw=="
-b 26f
-25:
+b 25f
+24:
 .base64 "AuEZew=="
-26:
+25:
 .base64 "8AGOOHjLI38IACA5AABAOQ=="
-27:
+26:
 .base64 "KEy3fChU13wAAKT4CADE+BAA9zoQAIQ4//9jOAAAIyg="
-bne %cr0, 27b
+bne %cr0, 26b
 .base64 "5CYle1DABX9AAG44UACOOPABrjh4yyZ/"
 bl {vg_ghash}
 .base64 "AuELewAAKyg="
-bne %cr0, 24b
-b 23f
+bne %cr0, 23b
 22:
-23:
 .base64 "AAA4KA=="
-beq %cr0, 28f
+beq %cr0, 27f
 .base64 "AAAAOPAADvj4AA74eLvjfvAAjjh4wwV/"
-210:
+28:
 .base64 "AAADiAAABJgBAGM4AQCEOP//pTgAACUo"
-bne %cr0, 210b
+bne %cr0, 28b
 .base64 "8ADuOhAAADuCshl7AAA5KA=="
-beq %cr0, 211f
+beq %cr0, 29f
 .base64 "QAAgOw=="
-b 212f
-211:
+b 210f
+29:
 .base64 "AuEZew=="
-212:
+210:
 .base64 "8AGOOHjLI38IACA5AABAOQ=="
-213:
+211:
 .base64 "KEy3fChU13wAAKT4CADE+BAA9zoQAIQ4//9jOAAAIyg="
-bne %cr0, 213b
+bne %cr0, 211b
 .base64 "5CYle1DABX9AAG44UACOOPABrjh4yyZ/"
 bl {vg_ghash}
 .base64 "AuELew=="
-b 29f
-28:
-29:
+27:
 .base64 "eKOXfniruH4C4Qt7AAArKA=="
-beq %cr0, 214f
-216:
+beq %cr0, 212f
+213:
 .base64 "grIZewAAOSg="
-beq %cr0, 217f
+beq %cr0, 214f
 .base64 "QAAgOw=="
-b 218f
-217:
-.base64 "AuEZew=="
-218:
-.base64 "8AGOOHjLI38IACA5AABAOQ=="
-219:
-.base64 "KEy3fChU13wAAKT4CADE+BAA9zoQAIQ4//9jOAAAIyg="
-bne %cr0, 219b
-.base64 "5CYle1DABX9AAG44UACOOPABrjh4yyZ/"
-bl {vg_ghash}
-.base64 "AuELewAAKyg="
-bne %cr0, 216b
 b 215f
 214:
-215:
-.base64 "AAA4KA=="
-beq %cr0, 220f
-.base64 "AAAAOPAADvj4AA74eLvjfvAAjjh4wwV/"
-222:
-.base64 "AAADiAAABJgBAGM4AQCEOP//pTgAACUo"
-bne %cr0, 222b
-.base64 "8ADuOhAAADuCshl7AAA5KA=="
-beq %cr0, 223f
-.base64 "QAAgOw=="
-b 224f
-223:
 .base64 "AuEZew=="
-224:
+215:
 .base64 "8AGOOHjLI38IACA5AABAOQ=="
-225:
+216:
 .base64 "KEy3fChU13wAAKT4CADE+BAA9zoQAIQ4//9jOAAAIyg="
-bne %cr0, 225b
+bne %cr0, 216b
+.base64 "5CYle1DABX9AAG44UACOOPABrjh4yyZ/"
+bl {vg_ghash}
+.base64 "AuELewAAKyg="
+bne %cr0, 213b
+212:
+.base64 "AAA4KA=="
+beq %cr0, 217f
+.base64 "AAAAOPAADvj4AA74eLvjfvAAjjh4wwV/"
+218:
+.base64 "AAADiAAABJgBAGM4AQCEOP//pTgAACUo"
+bne %cr0, 218b
+.base64 "8ADuOhAAADuCshl7AAA5KA=="
+beq %cr0, 219f
+.base64 "QAAgOw=="
+b 220f
+219:
+.base64 "AuEZew=="
+220:
+.base64 "8AGOOHjLI38IACA5AABAOQ=="
+221:
+.base64 "KEy3fChU13wAAKT4CADE+BAA9zoQAIQ4//9jOAAAIyg="
+bne %cr0, 221b
 .base64 "5CYle1DABX9AAG44UACOOPABrjh4yyZ/"
 bl {vg_ghash}
 .base64 "AuELew=="
-b 221f
-220:
-221:
+217:
 .base64 "JB9jevAAbvgkH6N6+ABu+PAA7joQAAA7grIZewAAOSg="
-beq %cr0, 226f
+beq %cr0, 222f
 .base64 "QAAgOw=="
-b 227f
-226:
+b 223f
+222:
 .base64 "AuEZew=="
-227:
+223:
 .base64 "8AGOOHjLI38IACA5AABAOQ=="
-228:
+224:
 .base64 "KEy3fChU13wAAKT4CADE+BAA9zoQAIQ4//9jOAAAIyg="
-bne %cr0, 228b
+bne %cr0, 224b
 .base64 "5CYle1DABX9AAG44UACOOPABrjh4yyZ/"
 bl {vg_ghash}
 .base64 "AuELe1gAIDkoTG58UAAgOShMjnwAAK/oeCpjfAgAr4B4KoR8pA+EeEL4hHhgAG74aACO+GAAbuhoAI7ocABu+HgAjvgAAAA4AAAO+AgADvgAAW44eIskfnAArjgAAM44AQDgOA=="
 bl {vg_aes_ctr32}
 .base64 "eKOXfniruH4AAG7oCACO6AEAoDgG+KV4eCuEfGAAbvhoAI74AuELewAAKyg="
-beq %cr0, 229f
-231:
+beq %cr0, 225f
+226:
 .base64 "grIZewAAOSg="
-beq %cr0, 232f
+beq %cr0, 227f
 .base64 "QAAgOw=="
-b 233f
-232:
+b 228f
+227:
 .base64 "AuEZew=="
-233:
+228:
 .base64 "8AGOOHjLI38="
-234:
+229:
 .base64 "YACu6GgAzugAAKT4CADE+GAAroABAKU4YACukBAAhDj//2M4AAAjKA=="
-bne %cr0, 234b
+bne %cr0, 229b
 .base64 "AAFuOHiLJH7wAa44eMsmfw=="
 bl {vg_aes_encrypt_blocks}
 .base64 "8AFuOHi75H6kDyV7"
-235:
-.base64 "AAAE6AAAw+h4MgB8AAAE+AgAYzgIAIQ4//+lOAAAJSg="
-bne %cr0, 235b
-.base64 "eCOXfOQmJXtQwAV/AuELewAAKyg="
-bne %cr0, 231b
-b 230f
-229:
 230:
+.base64 "AAAE6AAAw+h4MgB8AAAE+AgAYzgIAIQ4//+lOAAAJSg="
+bne %cr0, 230b
+.base64 "eCOXfOQmJXtQwAV/AuELewAAKyg="
+bne %cr0, 226b
+225:
 .base64 "AAA4KA=="
-beq %cr0, 236f
+beq %cr0, 231f
 .base64 "YABu6GgAjuhwAG74eACO+AAAADjwAA74+AAO+AABbjh4iyR+cACuOPAAzjgBAOA4"
 bl {vg_aes_ctr32}
 .base64 "8ABuOHi75H54wwV/"
-238:
+232:
 .base64 "AAAEiAAAw4h4MgB8AAAEmAEAYzgBAIQ4//+lOAAAJSg="
-bne %cr0, 238b
-b 237f
-236:
-237:
+bne %cr0, 232b
+231:
 .base64 "AABu6AgAjugAAHb4CACW+OAADuimAwh8iADu6ZAADuqYAC7qoABO6qgAbuqwAI7quACu6sAAzurIAO7q0AAO69gALuuAAM7pYAYhOAAAADih+SH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4YAYhOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEiAAgE4=""#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
@@ -218,88 +206,102 @@ bne %cr0, 21b
 bl {vg_aes_expand_key_scratch}
 .base64 "EABu6BgAjugBAKA4OChlfAAAwDhQMKV8QvhjeAb4hnh4M2N8QviEeADhwDzGB8Z4ODClfHgqhHxAAOA4KD2OfEgA4DgoPW58AAAAOFAADvhYAA74eKOXfniruH4AAG7oCACO6AEAoDgG+KV4eCuEfGAAbvhoAI74AuELewAAKyg="
 beq %cr0, 22f
-24:
+23:
 .base64 "grIZewAAOSg="
-beq %cr0, 25f
+beq %cr0, 24f
 .base64 "QAAgOw=="
-b 26f
-25:
+b 25f
+24:
 .base64 "AuEZew=="
-26:
+25:
 .base64 "8AGOOHjLI38="
-27:
+26:
 .base64 "YACu6GgAzugAAKT4CADE+GAAroABAKU4YACukBAAhDj//2M4AAAjKA=="
-bne %cr0, 27b
+bne %cr0, 26b
 .base64 "AAFuOHiLJH7wAa44eMsmfw=="
 bl {vg_aes_encrypt_blocks}
 .base64 "8AFuOHi75H6kDyV7"
-28:
+27:
 .base64 "AAAE6AAAw+h4MgB8AAAE+AgAYzgIAIQ4//+lOAAAJSg="
-bne %cr0, 28b
+bne %cr0, 27b
 .base64 "eCOXfOQmJXtQwAV/AuELewAAKyg="
-bne %cr0, 24b
-b 23f
+bne %cr0, 23b
 22:
-23:
 .base64 "AAA4KA=="
-beq %cr0, 29f
+beq %cr0, 28f
 .base64 "YABu6GgAjuhwAG74eACO+AAAADjwAA74+AAO+AABbjh4iyR+cACuOPAAzjgBAOA4"
 bl {vg_aes_ctr32}
 .base64 "8ABuOHi75H54wwV/"
-211:
-.base64 "AAAEiAAAw4h4MgB8AAAEmAEAYzgBAIQ4//+lOAAAJSg="
-bne %cr0, 211b
-b 210f
 29:
-210:
+.base64 "AAAEiAAAw4h4MgB8AAAEmAEAYzgBAIQ4//+lOAAAJSg="
+bne %cr0, 29b
+28:
 .base64 "eJNXfnibeH4C4Qt7AAArKA=="
-beq %cr0, 212f
-214:
+beq %cr0, 210f
+211:
 .base64 "grIZewAAOSg="
-beq %cr0, 215f
+beq %cr0, 212f
 .base64 "QAAgOw=="
-b 216f
-215:
+b 213f
+212:
 .base64 "AuEZew=="
-216:
+213:
 .base64 "8AGOOHjLI38IACA5AABAOQ=="
-217:
+214:
 .base64 "KEy3fChU13wAAKT4CADE+BAA9zoQAIQ4//9jOAAAIyg="
-bne %cr0, 217b
+bne %cr0, 214b
 .base64 "5CYle1DABX9AAG44UACOOPABrjh4yyZ/"
 bl {vg_ghash}
 .base64 "AuELewAAKyg="
-bne %cr0, 214b
-b 213f
-212:
-213:
+bne %cr0, 211b
+210:
 .base64 "AAA4KA=="
-beq %cr0, 218f
+beq %cr0, 215f
 .base64 "AAAAOPAADvj4AA74eLvjfvAAjjh4wwV/"
-220:
+216:
 .base64 "AAADiAAABJgBAGM4AQCEOP//pTgAACUo"
-bne %cr0, 220b
+bne %cr0, 216b
 .base64 "8ADuOhAAADuCshl7AAA5KA=="
-beq %cr0, 221f
+beq %cr0, 217f
 .base64 "QAAgOw=="
-b 222f
-221:
+b 218f
+217:
 .base64 "AuEZew=="
-222:
+218:
 .base64 "8AGOOHjLI38IACA5AABAOQ=="
-223:
+219:
 .base64 "KEy3fChU13wAAKT4CADE+BAA9zoQAIQ4//9jOAAAIyg="
-bne %cr0, 223b
+bne %cr0, 219b
 .base64 "5CYle1DABX9AAG44UACOOPABrjh4yyZ/"
 bl {vg_ghash}
 .base64 "AuELew=="
-b 219f
-218:
-219:
+215:
 .base64 "eKOXfniruH4C4Qt7AAArKA=="
-beq %cr0, 224f
-226:
+beq %cr0, 220f
+221:
 .base64 "grIZewAAOSg="
+beq %cr0, 222f
+.base64 "QAAgOw=="
+b 223f
+222:
+.base64 "AuEZew=="
+223:
+.base64 "8AGOOHjLI38IACA5AABAOQ=="
+224:
+.base64 "KEy3fChU13wAAKT4CADE+BAA9zoQAIQ4//9jOAAAIyg="
+bne %cr0, 224b
+.base64 "5CYle1DABX9AAG44UACOOPABrjh4yyZ/"
+bl {vg_ghash}
+.base64 "AuELewAAKyg="
+bne %cr0, 221b
+220:
+.base64 "AAA4KA=="
+beq %cr0, 225f
+.base64 "AAAAOPAADvj4AA74eLvjfvAAjjh4wwV/"
+226:
+.base64 "AAADiAAABJgBAGM4AQCEOP//pTgAACUo"
+bne %cr0, 226b
+.base64 "8ADuOhAAADuCshl7AAA5KA=="
 beq %cr0, 227f
 .base64 "QAAgOw=="
 b 228f
@@ -312,65 +314,35 @@ b 228f
 bne %cr0, 229b
 .base64 "5CYle1DABX9AAG44UACOOPABrjh4yyZ/"
 bl {vg_ghash}
-.base64 "AuELewAAKyg="
-bne %cr0, 226b
-b 225f
-224:
-225:
-.base64 "AAA4KA=="
-beq %cr0, 230f
-.base64 "AAAAOPAADvj4AA74eLvjfvAAjjh4wwV/"
-232:
-.base64 "AAADiAAABJgBAGM4AQCEOP//pTgAACUo"
-bne %cr0, 232b
-.base64 "8ADuOhAAADuCshl7AAA5KA=="
-beq %cr0, 233f
-.base64 "QAAgOw=="
-b 234f
-233:
-.base64 "AuEZew=="
-234:
-.base64 "8AGOOHjLI38IACA5AABAOQ=="
-235:
-.base64 "KEy3fChU13wAAKT4CADE+BAA9zoQAIQ4//9jOAAAIyg="
-bne %cr0, 235b
-.base64 "5CYle1DABX9AAG44UACOOPABrjh4yyZ/"
-bl {vg_ghash}
 .base64 "AuELew=="
+225:
+.base64 "JB9jevAAbvgkH6N6+ABu+PAA7joQAAA7grIZewAAOSg="
+beq %cr0, 230f
+.base64 "QAAgOw=="
 b 231f
 230:
-231:
-.base64 "JB9jevAAbvgkH6N6+ABu+PAA7joQAAA7grIZewAAOSg="
-beq %cr0, 236f
-.base64 "QAAgOw=="
-b 237f
-236:
 .base64 "AuEZew=="
-237:
+231:
 .base64 "8AGOOHjLI38IACA5AABAOQ=="
-238:
+232:
 .base64 "KEy3fChU13wAAKT4CADE+BAA9zoQAIQ4//9jOAAAIyg="
-bne %cr0, 238b
+bne %cr0, 232b
 .base64 "5CYle1DABX9AAG44UACOOPABrjh4yyZ/"
 bl {vg_ghash}
 .base64 "AuELe1gAIDkoTG58UAAgOShMjnwAAK/oeCpjfAgAr4B4KoR8pA+EeEL4hHhgAG74aACO+GAAbuhoAI7ocABu+HgAjvgAAAA48AAO+PgADvgAAW44eIskfnAArjjwAM44AQDgOA=="
 bl {vg_aes_ctr32}
 .base64 "AABu6PAAjuh4ImN8CACO6PgAruh4KoR8eCNjfAAAgDhQIIN8eCNjfOAPY3gBACA7UMgjfwAAIDlQSDl9eKODfsLopHokH4V4UKilfAAAJCg="
-beq %cr0, 239f
-241:
+beq %cr0, 233f
+234:
 .base64 "AAAD6DhIAHwAAAP4CABjOP//hDgAACQo"
-bne %cr0, 241b
-b 240f
-239:
-240:
+bne %cr0, 234b
+233:
 .base64 "AAAlKA=="
-beq %cr0, 242f
-244:
+beq %cr0, 235f
+236:
 .base64 "AAADiDhIAHwAAAOYAQBjOP//pTgAACUo"
-bne %cr0, 244b
-b 243f
-242:
-243:
+bne %cr0, 236b
+235:
 .base64 "eMsjf+AADuimAwh8iADu6ZAADuqYAC7qoABO6qgAbuqwAI7quACu6sAAzurIAO7q0AAO69gALuuAAM7pYAYhOAAAADih+SH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4YAYhOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxIgAIBO""#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,

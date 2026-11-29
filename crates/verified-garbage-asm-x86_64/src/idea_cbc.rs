@@ -22,28 +22,22 @@ pub(crate) unsafe extern "sysv64" fn vg_idea_cbc_encrypt_chained(schedule: *cons
         r#".base64 "SI2kJEj///9JieBJg8AITYnBSYlZcEmJaXhNiaGAAAAATYmpiAAAAE2JsZAAAABNibmYAAAAZkwPbv5Ihck="
 je 20f
 .base64 "SIsCSDMGSIkC"
-jmp 21f
 20:
-21:
 .base64 "SYnUSYnN"
 call {vg_idea_mode_prepare}
 .base64 "TYXt"
-je 22f
-24:
+je 21f
+22:
 .base64 "SYsEJEmJAQ=="
 call {vg_idea_mode_crypt}
 .base64 "SYsBSYkEJEmD7QE="
-je 25f
+je 23f
 .base64 "SYtEJAhJMwFJiUQkCA=="
-jmp 26f
-25:
-26:
-.base64 "SYPECE2F7Q=="
-jne 24b
-.base64 "ZkwPfvhJiylIiSg="
-jmp 23f
-22:
 23:
+.base64 "SYPECE2F7Q=="
+jne 22b
+.base64 "ZkwPfvhJiylIiSg="
+21:
 .base64 "SYtZcEmLaXhNi6GAAAAATYupiAAAAE2LsZAAAABNi7mYAAAAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAEiNpCS4AAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSI1kJPhIjaQkSP////MPf0QkCEiNpCS4AAAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_idea_mode_prepare = sym super::idea::vg_idea_mode_prepare::vg_idea_mode_prepare,
@@ -70,40 +64,36 @@ pub(crate) unsafe extern "sysv64" fn vg_idea_cbc_decrypt_chained(schedule: *cons
         r#".base64 "SI2kJEj///9JieBJg8AITYnBSYlZcEmJaXhNiaGAAAAATYmpiAAAAE2JsZAAAABNibmYAAAASIsGSYmBoAAAAEiFyQ=="
 je 20f
 .base64 "SInISIPoAUjB4ANIAdBIixhIiR4="
-jmp 21f
 20:
-21:
 .base64 "SYnUSYnN"
 call {vg_idea_mode_prepare}
 .base64 "TYXt"
-je 22f
-24:
+je 21f
+22:
 .base64 "SMfBAQAAAEmD/QE="
-jb 25f
-jmp 26f
-25:
+jb 23f
+jmp 24f
+23:
 .base64 "TInp"
-26:
+24:
 .base64 "TInISIPAAEyJ40mJyg=="
-27:
+25:
 .base64 "SIsrSIkoSIPACEiDwwhIg+kB"
-jne 27b
+jne 25b
 call {vg_idea_mode_crypt}
 .base64 "SMfBAQAAAEmD/QE="
-jb 28f
-jmp 29f
-28:
+jb 26f
+jmp 27f
+26:
 .base64 "TInp"
-29:
+27:
 .base64 "TInISIPAAEyJ40mJyg=="
-210:
+28:
 .base64 "SIsoSTOpoAAAAEiJKEiLK0mJqaAAAABIiyhIiStIg8AISIPDCEiD6QE="
-jne 210b
+jne 28b
 .base64 "SYncTSnV"
-jne 24b
-jmp 23f
-22:
-23:
+jne 22b
+21:
 .base64 "SYtZcEmLaXhNi6GAAAAATYupiAAAAE2LsZAAAABNi7mYAAAAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAEiNpCS4AAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSI1kJPhIjaQkSP////MPf0QkCEiNpCS4AAAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_idea_mode_prepare = sym super::idea::vg_idea_mode_prepare::vg_idea_mode_prepare,

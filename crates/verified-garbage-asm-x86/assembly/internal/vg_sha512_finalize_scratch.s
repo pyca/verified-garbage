@@ -43,20 +43,18 @@ vg_sha512_finalize_scratch:
 	mov ecx, 0
 	sub eax, edi
 	je 25f
-27:
+26:
 	mov edx, ebx
 	add edx, edi
 	mov BYTE PTR [edx+64], cl
 	add edi, 1
 	sub eax, 1
-	jne 27b
-	jmp 26f
+	jne 26b
 25:
-26:
 	test esi, esi
-	je 28f
-	jmp 29f
-28:
+	je 27f
+	jmp 28f
+27:
 	mov eax, DWORD PTR [ebp+240]
 	mov ecx, DWORD PTR [ebp+244]
 	mov edx, 0
@@ -78,7 +76,7 @@ vg_sha512_finalize_scratch:
 	mov DWORD PTR [ebx+184], ecx
 	bswap eax
 	mov DWORD PTR [ebx+188], eax
-29:
+28:
 	mov eax, ebx
 	add eax, 64
 	mov ecx, 1

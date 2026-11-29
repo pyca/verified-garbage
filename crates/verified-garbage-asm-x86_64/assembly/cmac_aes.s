@@ -44,23 +44,19 @@ vg_cmac_aes_absorb_aesni:
 	xor r10d, r10d
 	test rcx, rcx
 	je 24f
-26:
+25:
 	movzx eax, BYTE PTR [r13+r10*1]
 	mov BYTE PTR [rdx+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 26b
-	jmp 25f
+	jne 25b
 24:
-25:
 	add r13, rcx
 	xor r8d, r8d
 	sub r14, rcx
-	je 27f
+	je 26f
 	mov r8d, 1
-	jmp 28f
-27:
-28:
+26:
 	mov rdi, rbx
 	mov rsi, rbp
 	mov rdx, rbx
@@ -71,15 +67,13 @@ vg_cmac_aes_absorb_aesni:
 	call {vg_cmac_aes_update_aesni}
 	xor r12d, r12d
 	test r14, r14
-	je 29f
+	je 27f
 	mov r12, r14
 	sub r12, 1
 	mov rax, r12
 	and rax, 15
 	sub r12, rax
-	jmp 210f
-29:
-210:
+27:
 	mov r8, r12
 	shr r8, 4
 	mov rdi, rbx
@@ -96,16 +90,14 @@ vg_cmac_aes_absorb_aesni:
 	mov rcx, r14
 	xor r10d, r10d
 	test rcx, rcx
-	je 211f
-213:
+	je 28f
+29:
 	movzx eax, BYTE PTR [r13+r10*1]
 	mov BYTE PTR [rdx+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 29b
+28:
 	mov rbx, QWORD PTR [r15+2176]
 	mov rbp, QWORD PTR [r15+2184]
 	mov r12, QWORD PTR [r15+2192]
@@ -190,23 +182,19 @@ vg_cmac_aes_absorb:
 	xor r10d, r10d
 	test rcx, rcx
 	je 24f
-26:
+25:
 	movzx eax, BYTE PTR [r13+r10*1]
 	mov BYTE PTR [rdx+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 26b
-	jmp 25f
+	jne 25b
 24:
-25:
 	add r13, rcx
 	xor r8d, r8d
 	sub r14, rcx
-	je 27f
+	je 26f
 	mov r8d, 1
-	jmp 28f
-27:
-28:
+26:
 	mov rdi, rbx
 	mov rsi, rbp
 	mov rdx, rbx
@@ -217,15 +205,13 @@ vg_cmac_aes_absorb:
 	call {vg_cmac_aes_update}
 	xor r12d, r12d
 	test r14, r14
-	je 29f
+	je 27f
 	mov r12, r14
 	sub r12, 1
 	mov rax, r12
 	and rax, 15
 	sub r12, rax
-	jmp 210f
-29:
-210:
+27:
 	mov r8, r12
 	shr r8, 4
 	mov rdi, rbx
@@ -242,16 +228,14 @@ vg_cmac_aes_absorb:
 	mov rcx, r14
 	xor r10d, r10d
 	test rcx, rcx
-	je 211f
-213:
+	je 28f
+29:
 	movzx eax, BYTE PTR [r13+r10*1]
 	mov BYTE PTR [rdx+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 213b
-	jmp 212f
-211:
-212:
+	jne 29b
+28:
 	mov rbx, QWORD PTR [r15+2176]
 	mov rbp, QWORD PTR [r15+2184]
 	mov r12, QWORD PTR [r15+2192]
@@ -493,9 +477,7 @@ vg_cmac_aes_finish_vaes:
 	sub r8, 1
 	and r8, 15
 	add r8, 1
-	jmp 21f
 20:
-21:
 	call {vg_cmac_aes_finalize_vaes}
 	lea rsp, [rsp+24]
 	vpxor xmm0, xmm0, xmm0
@@ -625,9 +607,7 @@ vg_cmac_aes_finish_aesni:
 	sub r8, 1
 	and r8, 15
 	add r8, 1
-	jmp 21f
 20:
-21:
 	call {vg_cmac_aes_finalize_aesni}
 	lea rsp, [rsp+24]
 	pxor xmm0, xmm0
@@ -861,9 +841,7 @@ vg_cmac_aes_finish:
 	sub r8, 1
 	and r8, 15
 	add r8, 1
-	jmp 21f
 20:
-21:
 	call {vg_cmac_aes_finalize}
 	lea rsp, [rsp+1800]
 	pxor xmm0, xmm0

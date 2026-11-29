@@ -37,15 +37,13 @@ vg_blake2s_init:
 	mov QWORD PTR [rdi+80], rax
 	mov QWORD PTR [rdi+88], rax
 	mov r8d, 0
-22:
+21:
 	movzx eax, BYTE PTR [rdx+r8*1]
 	mov BYTE PTR [rdi+r8*1+32], al
 	add r8, 1
 	sub rcx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -102,31 +100,29 @@ vg_blake2s_update_avx:
 	test r12, r12
 	je 22f
 	test r13, r13
-	je 24f
+	je 23f
 	mov eax, 64
 	sub rax, r13
 	cmp r12, rax
-	jb 26f
-	jmp 27f
-26:
+	jb 24f
+	jmp 25f
+24:
 	mov rax, r12
-27:
+25:
 	sub r12, rax
 	add r14, rax
 	test rax, rax
-	je 28f
-210:
+	je 26f
+27:
 	movzx r9d, BYTE PTR [rbp]
 	mov BYTE PTR [rbx+r13*1+32], r9b
 	add rbp, 1
 	add r13, 1
 	sub rax, 1
-	jne 210b
-	jmp 29f
-28:
-29:
+	jne 27b
+26:
 	test r12, r12
-	je 211f
+	je 28f
 	mov rdi, rbx
 	mov rsi, rbx
 	add rsi, 32
@@ -138,19 +134,15 @@ vg_blake2s_update_avx:
 	mov rbx, rdi
 	mov r15, r9
 	mov r13d, 0
-	jmp 212f
-211:
-212:
-	jmp 25f
-24:
-25:
+28:
+23:
 	test r12, r12
-	je 213f
+	je 29f
 	mov rax, r12
 	sub rax, 1
 	shr rax, 6
 	test rax, rax
-	je 215f
+	je 210f
 	mov rdi, rbx
 	mov rsi, rbp
 	mov rdx, rax
@@ -169,25 +161,19 @@ vg_blake2s_update_avx:
 	add rbp, r12
 	add r14, r12
 	mov r12, rax
-	jmp 216f
-215:
-216:
+210:
 	mov rax, r12
 	add r14, rax
 	mov r12d, 0
-217:
+211:
 	movzx r9d, BYTE PTR [rbp]
 	mov BYTE PTR [rbx+r13*1+32], r9b
 	add rbp, 1
 	add r13, 1
 	sub rax, 1
-	jne 217b
-	jmp 214f
-213:
-214:
-	jmp 23f
+	jne 211b
+29:
 22:
-23:
 	mov rbx, QWORD PTR [r15+512]
 	mov rbp, QWORD PTR [r15+520]
 	mov r12, QWORD PTR [r15+528]
@@ -274,14 +260,12 @@ vg_blake2s_finalize_avx:
 	mov eax, 64
 	sub rax, r13
 	je 22f
-24:
+23:
 	mov BYTE PTR [rbx+r13*1+32], r9b
 	add r13, 1
 	sub rax, 1
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	mov rdi, rbx
 	mov rsi, rbx
 	add rsi, 32
@@ -367,31 +351,29 @@ vg_blake2s_update:
 	test r12, r12
 	je 22f
 	test r13, r13
-	je 24f
+	je 23f
 	mov eax, 64
 	sub rax, r13
 	cmp r12, rax
-	jb 26f
-	jmp 27f
-26:
+	jb 24f
+	jmp 25f
+24:
 	mov rax, r12
-27:
+25:
 	sub r12, rax
 	add r14, rax
 	test rax, rax
-	je 28f
-210:
+	je 26f
+27:
 	movzx r9d, BYTE PTR [rbp]
 	mov BYTE PTR [rbx+r13*1+32], r9b
 	add rbp, 1
 	add r13, 1
 	sub rax, 1
-	jne 210b
-	jmp 29f
-28:
-29:
+	jne 27b
+26:
 	test r12, r12
-	je 211f
+	je 28f
 	mov rdi, rbx
 	mov rsi, rbx
 	add rsi, 32
@@ -403,19 +385,15 @@ vg_blake2s_update:
 	mov rbx, rdi
 	mov r15, r9
 	mov r13d, 0
-	jmp 212f
-211:
-212:
-	jmp 25f
-24:
-25:
+28:
+23:
 	test r12, r12
-	je 213f
+	je 29f
 	mov rax, r12
 	sub rax, 1
 	shr rax, 6
 	test rax, rax
-	je 215f
+	je 210f
 	mov rdi, rbx
 	mov rsi, rbp
 	mov rdx, rax
@@ -434,25 +412,19 @@ vg_blake2s_update:
 	add rbp, r12
 	add r14, r12
 	mov r12, rax
-	jmp 216f
-215:
-216:
+210:
 	mov rax, r12
 	add r14, rax
 	mov r12d, 0
-217:
+211:
 	movzx r9d, BYTE PTR [rbp]
 	mov BYTE PTR [rbx+r13*1+32], r9b
 	add rbp, 1
 	add r13, 1
 	sub rax, 1
-	jne 217b
-	jmp 214f
-213:
-214:
-	jmp 23f
+	jne 211b
+29:
 22:
-23:
 	mov rbx, QWORD PTR [r15+512]
 	mov rbp, QWORD PTR [r15+520]
 	mov r12, QWORD PTR [r15+528]
@@ -557,14 +529,12 @@ vg_blake2s_finalize:
 	mov eax, 64
 	sub rax, r13
 	je 22f
-24:
+23:
 	mov BYTE PTR [rbx+r13*1+32], r9b
 	add r13, 1
 	sub rax, 1
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	mov rdi, rbx
 	mov rsi, rbx
 	add rsi, 32

@@ -19,55 +19,43 @@ b 21f
 .inst 0xd2800017
 21:
 cbz x22, 22f
-cbz x23, 24f
+cbz x23, 23f
 .inst 0xd280100b,0xcb17016b,0xd347fec9
+cbz x9, 24f
+b 25f
+24:
+.inst 0x8b1702c9,0xd347fd29
 cbz x9, 26f
 b 27f
 26:
-.inst 0x8b1702c9,0xd347fd29
-cbz x9, 28f
-b 29f
-28:
 .inst 0x910002cb
-29:
 27:
+25:
 .inst 0xcb0b02d6,0x8b0b0318
-cbz x11, 210f
-212:
+cbz x11, 28f
+29:
 .inst 0x394002a9,0x8b17026c,0x39010189,0x910006b5,0x910006f7,0xd100056b
-cbnz x11, 212b
-b 211f
-210:
-211:
-cbz x22, 213f
+cbnz x11, 29b
+28:
+cbz x22, 210f
 .inst 0x91000260,0x91010261,0xd2800022,0x91000303,0xd2800004,0x91000285
 bl {vg_blake2b_compress}
 .inst 0xd2800017
-b 214f
-213:
-214:
-b 25f
-24:
-25:
-cbz x22, 215f
+210:
+23:
+cbz x22, 211f
 .inst 0xd10006c9,0xd347fd2a
-cbz x10, 217f
+cbz x10, 212f
 .inst 0x91000260,0x910002a1,0x91000142,0x91020303,0xd2800004,0x91000285
 bl {vg_blake2b_compress}
 .inst 0xd10006c9,0xd2800fea,0x8a0a0129,0x91000529,0xcb0902ca,0x8b0a02b5,0x8b0a0318,0x91000136
-b 218f
-217:
-218:
+212:
 .inst 0x910002cb,0x8b160318,0xd2800016
-219:
+213:
 .inst 0x394002a9,0x8b17026c,0x39010189,0x910006b5,0x910006f7,0xd100056b
-cbnz x11, 219b
-b 216f
-215:
-216:
-b 23f
+cbnz x11, 213b
+211:
 22:
-23:
 .inst 0xf9401e93,0xf9402695,0xf9402a96,0xf9402e97,0xf9403298,0xf9402294,0xf84107fe,0xd65f03c0
 .p2align 6",
         vg_blake2b_compress = sym crate::blake2b::vg_blake2b_compress::vg_blake2b_compress,

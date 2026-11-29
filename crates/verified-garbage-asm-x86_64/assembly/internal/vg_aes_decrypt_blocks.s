@@ -51,7 +51,7 @@ vg_aes_decrypt_blocks:
 	add rax, 416
 	mov rdi, rsi
 	shr rdi, 1
-22:
+21:
 	movdqu xmm0, XMMWORD PTR [r10]
 	movdqu xmm1, XMMWORD PTR [r10+16]
 	movdqa xmm4, xmm0
@@ -200,7 +200,7 @@ vg_aes_decrypt_blocks:
 	add r10, 32
 	add rax, 128
 	sub rdi, 1
-	jne 22b
+	jne 21b
 	movdqu xmm0, XMMWORD PTR [r10]
 	movdqa xmm4, xmm0
 	punpcklqdq xmm0, xmm0
@@ -340,7 +340,7 @@ vg_aes_decrypt_blocks:
 	mov rax, r9
 	add rax, 480
 	mov rdi, rsi
-23:
+22:
 	mov r10, QWORD PTR [rax]
 	xor r10, -1
 	mov QWORD PTR [rax], r10
@@ -355,8 +355,8 @@ vg_aes_decrypt_blocks:
 	mov QWORD PTR [rax+48], r10
 	add rax, 64
 	sub rdi, 1
-	jne 23b
-24:
+	jne 22b
+23:
 	mov rdi, 8
 	cmp r8, 8
 	cmovb rdi, r8
@@ -364,13 +364,13 @@ vg_aes_decrypt_blocks:
 	mov rax, r9
 	add rax, 288
 	mov r11, rcx
-25:
+24:
 	movdqu xmm0, XMMWORD PTR [r11]
 	movdqu XMMWORD PTR [rax], xmm0
 	add r11, 16
 	add rax, 16
 	sub r10, 1
-	jne 25b
+	jne 24b
 	movdqu xmm0, XMMWORD PTR [r9+288]
 	movdqu xmm8, XMMWORD PTR [r9+352]
 	movdqa xmm4, xmm0
@@ -593,7 +593,7 @@ vg_aes_decrypt_blocks:
 	pxor xmm6, xmm9
 	pxor xmm7, xmm8
 	sub rax, 64
-26:
+25:
 	movdqu xmm9, XMMWORD PTR [r9+240]
 	movdqa xmm8, xmm0
 	psrlw xmm8, 8
@@ -1332,7 +1332,7 @@ vg_aes_decrypt_blocks:
 	pxor xmm7, xmm14
 	sub rax, 64
 	sub r10, 1
-	jne 26b
+	jne 25b
 	movdqu xmm9, XMMWORD PTR [r9+240]
 	movdqa xmm8, xmm0
 	psrlw xmm8, 8
@@ -2172,17 +2172,15 @@ vg_aes_decrypt_blocks:
 	mov r10, rdi
 	mov rax, r9
 	add rax, 288
-27:
+26:
 	movdqu xmm0, XMMWORD PTR [rax]
 	movdqu XMMWORD PTR [rcx], xmm0
 	add rcx, 16
 	add rax, 16
 	sub r10, 1
-	jne 27b
+	jne 26b
 	sub r8, rdi
-	jne 24b
-	jmp 21f
+	jne 23b
 20:
-21:
 	ret
 	.p2align 6

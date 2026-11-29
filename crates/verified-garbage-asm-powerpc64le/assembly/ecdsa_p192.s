@@ -141,17 +141,15 @@ vg_ecdsa_p192_verify:
 	subf %r10, %r5, %r10
 	cmpldi %cr0, %r5, 0
 	beq %cr0, 22f
-24:
+23:
 	lbz %r9, 0(%r4)
 	stb %r9, 0(%r10)
 	addi %r4, %r4, 1
 	addi %r10, %r10, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 24b
-	b 23f
+	bne %cr0, 23b
 22:
-23:
 21:
 	or %r4, %r8, %r8
 	or %r5, %r6, %r6
@@ -198,7 +196,7 @@ vg_ecdsa_p192_verify:
 	mtlr %r11
 	li %r31, 17
 	addi %r9, %r3, 0
-25:
+24:
 	addi %r31, %r31, -1
 	ld %r11, 0(%r4)
 	std %r11, 64(%r9)
@@ -209,13 +207,13 @@ vg_ecdsa_p192_verify:
 	addi %r4, %r4, 24
 	addi %r9, %r9, 24
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 25b
+	bne %cr0, 24b
 	li %r4, 0
 	addi %r4, %r4, -1
 	std %r4, 1120(%r3)
 	or %r12, %r5, %r5
 	li %r31, 24
-26:
+25:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 808(%r4)
@@ -246,9 +244,9 @@ vg_ecdsa_p192_verify:
 	and %r6, %r6, %r7
 	stb %r6, 4103(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 26b
+	bne %cr0, 25b
 	li %r31, 24
-27:
+26:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 352(%r4)
@@ -279,9 +277,9 @@ vg_ecdsa_p192_verify:
 	and %r6, %r6, %r7
 	stb %r6, 4295(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 27b
+	bne %cr0, 26b
 	li %r31, 24
-28:
+27:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 376(%r4)
@@ -312,7 +310,7 @@ vg_ecdsa_p192_verify:
 	and %r6, %r6, %r7
 	stb %r6, 4487(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 28b
+	bne %cr0, 27b
 	addi %r6, %r12, 24
 	li %r9, 16
 	ldbrx %r8, %r6, %r9
@@ -622,7 +620,7 @@ vg_ecdsa_p192_verify:
 	li %r6, 160
 	bl {vg_p192_mul_mod_n}
 	li %r31, 24
-29:
+28:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 880(%r4)
@@ -653,9 +651,9 @@ vg_ecdsa_p192_verify:
 	and %r6, %r6, %r7
 	stb %r6, 4103(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 29b
+	bne %cr0, 28b
 	li %r31, 24
-210:
+29:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 904(%r4)
@@ -686,7 +684,7 @@ vg_ecdsa_p192_verify:
 	and %r6, %r6, %r7
 	stb %r6, 4679(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 210b
+	bne %cr0, 29b
 	ld %r4, 208(%r3)
 	std %r4, 3648(%r3)
 	ld %r4, 216(%r3)
@@ -809,7 +807,7 @@ vg_ecdsa_p192_verify:
 	ori %r11, %r11, 0
 	stw %r11, 468(%r3)
 	li %r31, 192
-211:
+210:
 	addi %r31, %r31, -1
 	ld %r4, 400(%r3)
 	std %r4, 3504(%r3)
@@ -1038,7 +1036,7 @@ vg_ecdsa_p192_verify:
 	ld %r4, 3496(%r3)
 	std %r4, 464(%r3)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 211b
+	bne %cr0, 210b
 	bl {vg_p192_inv_mod_p}
 	li %r4, 880
 	li %r5, 400

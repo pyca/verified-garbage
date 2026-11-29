@@ -25,7 +25,7 @@ vg_aes_ctr32_to_aesni:
 	cmp edi, 6
 	mov edx, DWORD PTR [esp+28]
 	jb 20f
-22:
+21:
 	movdqu xmm7, XMMWORD PTR [ebp+16]
 	mov eax, ebx
 	bswap eax
@@ -135,7 +135,7 @@ vg_aes_ctr32_to_aesni:
 	aesenc xmm4, xmm6
 	aesenc xmm5, xmm6
 	cmp ecx, 10
-	je 23f
+	je 22f
 	movdqu xmm6, XMMWORD PTR [eax+160]
 	aesenc xmm0, xmm6
 	aesenc xmm1, xmm6
@@ -151,7 +151,7 @@ vg_aes_ctr32_to_aesni:
 	aesenc xmm4, xmm6
 	aesenc xmm5, xmm6
 	cmp ecx, 12
-	je 25f
+	je 24f
 	movdqu xmm6, XMMWORD PTR [eax+192]
 	aesenc xmm0, xmm6
 	aesenc xmm1, xmm6
@@ -173,8 +173,8 @@ vg_aes_ctr32_to_aesni:
 	aesenclast xmm3, xmm6
 	aesenclast xmm4, xmm6
 	aesenclast xmm5, xmm6
-	jmp 26f
-25:
+	jmp 25f
+24:
 	movdqu xmm6, XMMWORD PTR [eax+192]
 	aesenclast xmm0, xmm6
 	aesenclast xmm1, xmm6
@@ -182,9 +182,9 @@ vg_aes_ctr32_to_aesni:
 	aesenclast xmm3, xmm6
 	aesenclast xmm4, xmm6
 	aesenclast xmm5, xmm6
-26:
-	jmp 24f
-23:
+25:
+	jmp 23f
+22:
 	movdqu xmm6, XMMWORD PTR [eax+160]
 	aesenclast xmm0, xmm6
 	aesenclast xmm1, xmm6
@@ -192,7 +192,7 @@ vg_aes_ctr32_to_aesni:
 	aesenclast xmm3, xmm6
 	aesenclast xmm4, xmm6
 	aesenclast xmm5, xmm6
-24:
+23:
 	movdqu xmm7, XMMWORD PTR [esi]
 	pxor xmm0, xmm7
 	movdqu XMMWORD PTR [edx], xmm0
@@ -215,13 +215,11 @@ vg_aes_ctr32_to_aesni:
 	add edx, 96
 	sub edi, 6
 	cmp edi, 6
-	jae 22b
-	jmp 21f
+	jae 21b
 20:
-21:
 	test edi, edi
-	je 27f
-29:
+	je 26f
+27:
 	movdqu xmm7, XMMWORD PTR [ebp+16]
 	mov eax, ebx
 	bswap eax
@@ -251,39 +249,37 @@ vg_aes_ctr32_to_aesni:
 	movdqu xmm6, XMMWORD PTR [eax+144]
 	aesenc xmm0, xmm6
 	cmp ecx, 10
-	je 210f
+	je 28f
 	movdqu xmm6, XMMWORD PTR [eax+160]
 	aesenc xmm0, xmm6
 	movdqu xmm6, XMMWORD PTR [eax+176]
 	aesenc xmm0, xmm6
 	cmp ecx, 12
-	je 212f
+	je 210f
 	movdqu xmm6, XMMWORD PTR [eax+192]
 	aesenc xmm0, xmm6
 	movdqu xmm6, XMMWORD PTR [eax+208]
 	aesenc xmm0, xmm6
 	movdqu xmm6, XMMWORD PTR [eax+224]
 	aesenclast xmm0, xmm6
-	jmp 213f
-212:
-	movdqu xmm6, XMMWORD PTR [eax+192]
-	aesenclast xmm0, xmm6
-213:
 	jmp 211f
 210:
-	movdqu xmm6, XMMWORD PTR [eax+160]
+	movdqu xmm6, XMMWORD PTR [eax+192]
 	aesenclast xmm0, xmm6
 211:
+	jmp 29f
+28:
+	movdqu xmm6, XMMWORD PTR [eax+160]
+	aesenclast xmm0, xmm6
+29:
 	movdqu xmm7, XMMWORD PTR [esi]
 	pxor xmm0, xmm7
 	movdqu XMMWORD PTR [edx], xmm0
 	add esi, 16
 	add edx, 16
 	sub edi, 1
-	jne 29b
-	jmp 28f
-27:
-28:
+	jne 27b
+26:
 	mov edx, DWORD PTR [esp+12]
 	mov eax, ebx
 	bswap eax

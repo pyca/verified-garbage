@@ -89,18 +89,18 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	add x28, x24, #0
 	lsr x9, x28, #4
 	cbz x9, 21f
-23:
+22:
 	lsr x10, x28, #10
-	cbz x10, 24f
+	cbz x10, 23f
 	movz x10, #64, lsl #0
-	b 25f
-24:
+	b 24f
+23:
 	lsr x10, x28, #4
-25:
+24:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-26:
+25:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -110,7 +110,7 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 26b
+	cbnz x15, 25b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -121,37 +121,35 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	add x3, x10, #0
 	bl {vg_ghash_aes}
 	lsr x9, x28, #4
-	cbnz x9, 23b
-	b 22f
+	cbnz x9, 22b
 21:
-22:
-	cbz x28, 27f
+	cbz x28, 26f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-29:
+27:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 29b
+	cbnz x13, 27b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 210f
+	cbz x10, 28f
 	movz x10, #64, lsl #0
-	b 211f
-210:
+	b 29f
+28:
 	lsr x10, x28, #4
-211:
+29:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-212:
+210:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -161,7 +159,7 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 212b
+	cbnz x15, 210b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -172,11 +170,9 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	add x3, x10, #0
 	bl {vg_ghash_aes}
 	lsr x9, x28, #4
-	b 28f
-27:
-28:
+26:
 	lsr x9, x26, #7
-	cbz x9, 213f
+	cbz x9, 211f
 	ldr q6, [x19, #64]
 	rev64 v6.16b, v6.16b
 	movz x5, #49664, lsl #48
@@ -385,7 +381,7 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	dup v17.2d, x12
 	ldr q16, [x19, #80]
 	rev64 v16.16b, v16.16b
-215:
+212:
 	ldr q21, [x9, #16]
 	ext v21.16b, v21.16b, v21.16b, #8
 	ldr q22, [x9, #32]
@@ -473,30 +469,28 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	eor3 v16.16b, v18.16b, v20.16b, v26.16b
 	add x9, x9, #128
 	sub x11, x11, #1
-	cbnz x11, 215b
+	cbnz x11, 212b
 	rev64 v16.16b, v16.16b
 	str q16, [x19, #80]
-	b 214f
-213:
-214:
+211:
 	lsr x9, x26, #7
 	lsl x9, x9, #7
 	add x27, x25, x9
 	sub x28, x26, x9
 	lsr x9, x28, #4
-	cbz x9, 216f
-218:
+	cbz x9, 213f
+214:
 	lsr x10, x28, #10
-	cbz x10, 219f
+	cbz x10, 215f
 	movz x10, #64, lsl #0
-	b 220f
-219:
+	b 216f
+215:
 	lsr x10, x28, #4
-220:
+216:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-221:
+217:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -506,7 +500,7 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 221b
+	cbnz x15, 217b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -517,37 +511,35 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	add x3, x10, #0
 	bl {vg_ghash_aes}
 	lsr x9, x28, #4
-	cbnz x9, 218b
-	b 217f
-216:
-217:
-	cbz x28, 222f
+	cbnz x9, 214b
+213:
+	cbz x28, 218f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-224:
+219:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 224b
+	cbnz x13, 219b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 225f
+	cbz x10, 220f
 	movz x10, #64, lsl #0
-	b 226f
-225:
+	b 221f
+220:
 	lsr x10, x28, #4
-226:
+221:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-227:
+222:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -557,7 +549,7 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 227b
+	cbnz x15, 222b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -568,9 +560,7 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	add x3, x10, #0
 	bl {vg_ghash_aes}
 	lsr x9, x28, #4
-	b 223f
-222:
-223:
+218:
 	lsl x9, x24, #3
 	str x9, [x19, #224]
 	lsl x9, x26, #3
@@ -578,16 +568,16 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 228f
+	cbz x10, 223f
 	movz x10, #64, lsl #0
-	b 229f
-228:
+	b 224f
+223:
 	lsr x10, x28, #4
-229:
+224:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-230:
+225:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -597,7 +587,7 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 230b
+	cbnz x15, 225b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -644,16 +634,16 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	add x28, x26, #0
 	lsr x9, x28, #4
 	lsr x9, x26, #7
-	cbz x9, 231f
+	cbz x9, 226f
 	ldr w10, [x19, #96]
 	add x15, x19, #240
 	add x9, x25, #0
 	lsr x11, x26, #7
 	sub x13, x22, #10
 	sub x14, x22, #12
-	cbz x13, 233f
-	cbz x14, 235f
-237:
+	cbz x13, 227f
+	cbz x14, 229f
+231:
 	add w12, w10, #0
 	ldr q0, [x19, #96]
 	mov v0.s[0], w12
@@ -936,10 +926,10 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	str q7, [x9, #112]
 	add x9, x9, #128
 	sub x11, x11, #1
-	cbnz x11, 237b
-	b 236f
-235:
-238:
+	cbnz x11, 231b
+	b 230f
+229:
+232:
 	add w12, w10, #0
 	ldr q0, [x19, #96]
 	mov v0.s[0], w12
@@ -1188,11 +1178,11 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	str q7, [x9, #112]
 	add x9, x9, #128
 	sub x11, x11, #1
-	cbnz x11, 238b
-236:
-	b 234f
+	cbnz x11, 232b
+230:
+	b 228f
+227:
 233:
-239:
 	add w12, w10, #0
 	ldr q0, [x19, #96]
 	mov v0.s[0], w12
@@ -1407,19 +1397,17 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	str q7, [x9, #112]
 	add x9, x9, #128
 	sub x11, x11, #1
-	cbnz x11, 239b
-234:
+	cbnz x11, 233b
+228:
 	str w10, [x19, #96]
-	b 232f
-231:
-232:
+226:
 	lsr x9, x26, #7
 	lsl x9, x9, #7
 	add x27, x25, x9
 	sub x28, x26, x9
 	lsr x9, x28, #4
-	cbz x9, 240f
-242:
+	cbz x9, 234f
+235:
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -1437,11 +1425,9 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	add x27, x27, #16
 	sub x28, x28, #16
 	lsr x9, x28, #4
-	cbnz x9, 242b
-	b 241f
-240:
-241:
-	cbz x28, 243f
+	cbnz x9, 235b
+234:
+	cbz x28, 236f
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -1459,7 +1445,7 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-245:
+237:
 	ldrb w14, [x12, #0]
 	ldrb w15, [x11, #0]
 	eor w14, w14, w15
@@ -1467,10 +1453,8 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 245b
-	b 244f
-243:
-244:
+	cbnz x13, 237b
+236:
 	ldr x9, [x19, #216]
 	ldr x10, [x19, #0]
 	str x10, [x9, #0]
@@ -1535,14 +1519,14 @@ vg_aes_gcm_siv_seal_aes_sha3:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #35, lsl #0
-246:
+238:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 246b
+	cbnz x10, 238b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
@@ -1640,18 +1624,18 @@ vg_aes_gcm_siv_open_aes_sha3:
 	add x28, x24, #0
 	lsr x9, x28, #4
 	cbz x9, 21f
-23:
+22:
 	lsr x10, x28, #10
-	cbz x10, 24f
+	cbz x10, 23f
 	movz x10, #64, lsl #0
-	b 25f
-24:
+	b 24f
+23:
 	lsr x10, x28, #4
-25:
+24:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-26:
+25:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -1661,7 +1645,7 @@ vg_aes_gcm_siv_open_aes_sha3:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 26b
+	cbnz x15, 25b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -1672,37 +1656,35 @@ vg_aes_gcm_siv_open_aes_sha3:
 	add x3, x10, #0
 	bl {vg_ghash_aes}
 	lsr x9, x28, #4
-	cbnz x9, 23b
-	b 22f
+	cbnz x9, 22b
 21:
-22:
-	cbz x28, 27f
+	cbz x28, 26f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-29:
+27:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 29b
+	cbnz x13, 27b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 210f
+	cbz x10, 28f
 	movz x10, #64, lsl #0
-	b 211f
-210:
+	b 29f
+28:
 	lsr x10, x28, #4
-211:
+29:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-212:
+210:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -1712,7 +1694,7 @@ vg_aes_gcm_siv_open_aes_sha3:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 212b
+	cbnz x15, 210b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -1723,9 +1705,7 @@ vg_aes_gcm_siv_open_aes_sha3:
 	add x3, x10, #0
 	bl {vg_ghash_aes}
 	lsr x9, x28, #4
-	b 28f
-27:
-28:
+26:
 	ldr x9, [x19, #0]
 	str x9, [x19, #96]
 	ldr x9, [x19, #8]
@@ -1736,7 +1716,7 @@ vg_aes_gcm_siv_open_aes_sha3:
 	add x28, x26, #0
 	lsr x9, x28, #4
 	lsr x9, x26, #7
-	cbz x9, 213f
+	cbz x9, 211f
 	ldr q6, [x19, #64]
 	rev64 v6.16b, v6.16b
 	movz x5, #49664, lsl #48
@@ -1949,8 +1929,8 @@ vg_aes_gcm_siv_open_aes_sha3:
 	rev64 v16.16b, v16.16b
 	sub x13, x22, #10
 	sub x14, x22, #12
-	cbz x13, 215f
-	cbz x14, 217f
+	cbz x13, 212f
+	cbz x14, 214f
 	add w12, w10, #0
 	ldr q0, [x19, #96]
 	mov v0.s[0], w12
@@ -2232,8 +2212,8 @@ vg_aes_gcm_siv_open_aes_sha3:
 	str q6, [x9, #96]
 	str q7, [x9, #112]
 	sub x11, x11, #1
-	cbz x11, 219f
-221:
+	cbz x11, 216f
+217:
 	add w12, w10, #0
 	ldr q21, [x9, #16]
 	ldr q0, [x19, #96]
@@ -2601,9 +2581,1284 @@ vg_aes_gcm_siv_open_aes_sha3:
 	str q7, [x9, #240]
 	add x9, x9, #128
 	sub x11, x11, #1
-	cbnz x11, 221b
-	b 220f
+	cbnz x11, 217b
+216:
+	ldr q21, [x9, #16]
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q22, [x9, #32]
+	ext v22.16b, v22.16b, v22.16b, #8
+	ldr q23, [x19, #576]
+	ldr q24, [x19, #560]
+	ldr q25, [x19, #608]
+	trn1 v26.2d, v21.2d, v22.2d
+	trn2 v27.2d, v21.2d, v22.2d
+	eor v26.16b, v26.16b, v27.16b
+	pmull v28.1q, v21.1d, v23.1d
+	pmull2 v21.1q, v21.2d, v23.2d
+	pmull v29.1q, v22.1d, v24.1d
+	pmull2 v22.1q, v22.2d, v24.2d
+	pmull v27.1q, v26.1d, v25.1d
+	pmull2 v26.1q, v26.2d, v25.2d
+	eor v18.16b, v28.16b, v29.16b
+	eor v19.16b, v21.16b, v22.16b
+	eor v20.16b, v27.16b, v26.16b
+	ldr q21, [x9, #48]
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q22, [x9, #64]
+	ext v22.16b, v22.16b, v22.16b, #8
+	ldr q23, [x19, #544]
+	ldr q24, [x19, #528]
+	ldr q25, [x19, #624]
+	trn1 v26.2d, v21.2d, v22.2d
+	trn2 v27.2d, v21.2d, v22.2d
+	eor v26.16b, v26.16b, v27.16b
+	pmull v28.1q, v21.1d, v23.1d
+	pmull2 v21.1q, v21.2d, v23.2d
+	pmull v29.1q, v22.1d, v24.1d
+	pmull2 v22.1q, v22.2d, v24.2d
+	pmull v27.1q, v26.1d, v25.1d
+	pmull2 v26.1q, v26.2d, v25.2d
+	eor3 v18.16b, v18.16b, v28.16b, v29.16b
+	eor3 v19.16b, v19.16b, v21.16b, v22.16b
+	eor3 v20.16b, v20.16b, v27.16b, v26.16b
+	ldr q21, [x9, #80]
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q22, [x9, #96]
+	ext v22.16b, v22.16b, v22.16b, #8
+	ldr q23, [x19, #512]
+	ldr q24, [x19, #496]
+	ldr q25, [x19, #640]
+	trn1 v26.2d, v21.2d, v22.2d
+	trn2 v27.2d, v21.2d, v22.2d
+	eor v26.16b, v26.16b, v27.16b
+	pmull v28.1q, v21.1d, v23.1d
+	pmull2 v21.1q, v21.2d, v23.2d
+	pmull v29.1q, v22.1d, v24.1d
+	pmull2 v22.1q, v22.2d, v24.2d
+	pmull v27.1q, v26.1d, v25.1d
+	pmull2 v26.1q, v26.2d, v25.2d
+	eor3 v18.16b, v18.16b, v28.16b, v29.16b
+	eor3 v19.16b, v19.16b, v21.16b, v22.16b
+	eor3 v20.16b, v20.16b, v27.16b, v26.16b
+	ldr q21, [x9, #112]
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q22, [x9, #0]
+	ext v22.16b, v22.16b, v22.16b, #8
+	eor v22.16b, v22.16b, v16.16b
+	ldr q23, [x19, #480]
+	ldr q24, [x19, #592]
+	ldr q25, [x19, #656]
+	trn1 v26.2d, v21.2d, v22.2d
+	trn2 v27.2d, v21.2d, v22.2d
+	eor v26.16b, v26.16b, v27.16b
+	pmull v28.1q, v21.1d, v23.1d
+	pmull2 v21.1q, v21.2d, v23.2d
+	pmull v29.1q, v22.1d, v24.1d
+	pmull2 v22.1q, v22.2d, v24.2d
+	pmull v27.1q, v26.1d, v25.1d
+	pmull2 v26.1q, v26.2d, v25.2d
+	eor3 v18.16b, v18.16b, v28.16b, v29.16b
+	eor3 v19.16b, v19.16b, v21.16b, v22.16b
+	eor3 v20.16b, v20.16b, v27.16b, v26.16b
+	pmull v26.1q, v19.1d, v17.1d
+	ext v27.16b, v19.16b, v19.16b, #8
+	eor3 v27.16b, v27.16b, v19.16b, v18.16b
+	eor3 v20.16b, v20.16b, v27.16b, v26.16b
+	pmull v26.1q, v20.1d, v17.1d
+	ext v18.16b, v18.16b, v18.16b, #8
+	ext v26.16b, v26.16b, v26.16b, #8
+	eor3 v16.16b, v18.16b, v20.16b, v26.16b
+	add x9, x9, #128
+	b 215f
+214:
+	add w12, w10, #0
+	ldr q0, [x19, #96]
+	mov v0.s[0], w12
+	add w12, w10, #1
+	ldr q1, [x19, #96]
+	mov v1.s[0], w12
+	add w12, w10, #2
+	ldr q2, [x19, #96]
+	mov v2.s[0], w12
+	add w12, w10, #3
+	ldr q3, [x19, #96]
+	mov v3.s[0], w12
+	add w12, w10, #4
+	ldr q4, [x19, #96]
+	mov v4.s[0], w12
+	add w12, w10, #5
+	ldr q5, [x19, #96]
+	mov v5.s[0], w12
+	add w12, w10, #6
+	ldr q6, [x19, #96]
+	mov v6.s[0], w12
+	add w12, w10, #7
+	ldr q7, [x19, #96]
+	mov v7.s[0], w12
+	ldr q30, [x15, #0]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #16]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #32]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #48]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #64]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #80]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #96]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #112]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #128]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #144]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #160]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #176]
+	aese v0.16b, v30.16b
+	aese v1.16b, v30.16b
+	aese v2.16b, v30.16b
+	aese v3.16b, v30.16b
+	aese v4.16b, v30.16b
+	aese v5.16b, v30.16b
+	aese v6.16b, v30.16b
+	aese v7.16b, v30.16b
+	ldr q30, [x15, #192]
+	ldr q31, [x9, #0]
+	eor3 v0.16b, v0.16b, v31.16b, v30.16b
+	ldr q31, [x9, #16]
+	eor3 v1.16b, v1.16b, v31.16b, v30.16b
+	ldr q31, [x9, #32]
+	eor3 v2.16b, v2.16b, v31.16b, v30.16b
+	ldr q31, [x9, #48]
+	eor3 v3.16b, v3.16b, v31.16b, v30.16b
+	ldr q31, [x9, #64]
+	eor3 v4.16b, v4.16b, v31.16b, v30.16b
+	ldr q31, [x9, #80]
+	eor3 v5.16b, v5.16b, v31.16b, v30.16b
+	ldr q31, [x9, #96]
+	eor3 v6.16b, v6.16b, v31.16b, v30.16b
+	ldr q31, [x9, #112]
+	eor3 v7.16b, v7.16b, v31.16b, v30.16b
+	add w10, w10, #8
+	str q0, [x9, #0]
+	str q1, [x9, #16]
+	str q2, [x9, #32]
+	str q3, [x9, #48]
+	str q4, [x9, #64]
+	str q5, [x9, #80]
+	str q6, [x9, #96]
+	str q7, [x9, #112]
+	sub x11, x11, #1
+	cbz x11, 218f
 219:
+	add w12, w10, #0
+	ldr q21, [x9, #16]
+	ldr q0, [x19, #96]
+	ext v21.16b, v21.16b, v21.16b, #8
+	mov v0.s[0], w12
+	add w12, w10, #1
+	ldr q22, [x9, #32]
+	ldr q1, [x19, #96]
+	mov v1.s[0], w12
+	ext v22.16b, v22.16b, v22.16b, #8
+	add w12, w10, #2
+	ldr q2, [x19, #96]
+	ldr q23, [x19, #576]
+	mov v2.s[0], w12
+	ldr q24, [x19, #560]
+	add w12, w10, #3
+	ldr q3, [x19, #96]
+	ldr q25, [x19, #608]
+	mov v3.s[0], w12
+	add w12, w10, #4
+	trn1 v26.2d, v21.2d, v22.2d
+	ldr q4, [x19, #96]
+	mov v4.s[0], w12
+	trn2 v27.2d, v21.2d, v22.2d
+	add w12, w10, #5
+	eor v26.16b, v26.16b, v27.16b
+	ldr q5, [x19, #96]
+	mov v5.s[0], w12
+	pmull v28.1q, v21.1d, v23.1d
+	add w12, w10, #6
+	ldr q6, [x19, #96]
+	pmull2 v21.1q, v21.2d, v23.2d
+	mov v6.s[0], w12
+	add w12, w10, #7
+	pmull v29.1q, v22.1d, v24.1d
+	ldr q7, [x19, #96]
+	pmull2 v22.1q, v22.2d, v24.2d
+	mov v7.s[0], w12
+	ldr q30, [x15, #0]
+	pmull v27.1q, v26.1d, v25.1d
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	pmull2 v26.1q, v26.2d, v25.2d
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	eor v18.16b, v28.16b, v29.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	eor v19.16b, v21.16b, v22.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	eor v20.16b, v27.16b, v26.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #16]
+	ldr q21, [x9, #48]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	ext v21.16b, v21.16b, v21.16b, #8
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	ldr q22, [x9, #64]
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	ext v22.16b, v22.16b, v22.16b, #8
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	ldr q23, [x19, #544]
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #32]
+	ldr q24, [x19, #528]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	ldr q25, [x19, #624]
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	trn1 v26.2d, v21.2d, v22.2d
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	trn2 v27.2d, v21.2d, v22.2d
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	eor v26.16b, v26.16b, v27.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #48]
+	pmull v28.1q, v21.1d, v23.1d
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	pmull2 v21.1q, v21.2d, v23.2d
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	pmull v29.1q, v22.1d, v24.1d
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	pmull2 v22.1q, v22.2d, v24.2d
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	pmull v27.1q, v26.1d, v25.1d
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #64]
+	pmull2 v26.1q, v26.2d, v25.2d
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	eor3 v18.16b, v18.16b, v28.16b, v29.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	eor3 v19.16b, v19.16b, v21.16b, v22.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	eor3 v20.16b, v20.16b, v27.16b, v26.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	ldr q21, [x9, #80]
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q30, [x15, #80]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	ldr q22, [x9, #96]
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	ext v22.16b, v22.16b, v22.16b, #8
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	ldr q23, [x19, #512]
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	ldr q24, [x19, #496]
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q25, [x19, #640]
+	ldr q30, [x15, #96]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	trn1 v26.2d, v21.2d, v22.2d
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	trn2 v27.2d, v21.2d, v22.2d
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	eor v26.16b, v26.16b, v27.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	pmull v28.1q, v21.1d, v23.1d
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	pmull2 v21.1q, v21.2d, v23.2d
+	ldr q30, [x15, #112]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	pmull v29.1q, v22.1d, v24.1d
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	pmull2 v22.1q, v22.2d, v24.2d
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	pmull v27.1q, v26.1d, v25.1d
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	pmull2 v26.1q, v26.2d, v25.2d
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	eor3 v18.16b, v18.16b, v28.16b, v29.16b
+	ldr q30, [x15, #128]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	eor3 v19.16b, v19.16b, v21.16b, v22.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	eor3 v20.16b, v20.16b, v27.16b, v26.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	ldr q21, [x9, #112]
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	ext v21.16b, v21.16b, v21.16b, #8
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q22, [x9, #0]
+	ldr q30, [x15, #144]
+	ext v22.16b, v22.16b, v22.16b, #8
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	eor v22.16b, v22.16b, v16.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	ldr q23, [x19, #480]
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	ldr q24, [x19, #592]
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	ldr q25, [x19, #656]
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #160]
+	trn1 v26.2d, v21.2d, v22.2d
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	trn2 v27.2d, v21.2d, v22.2d
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	eor v26.16b, v26.16b, v27.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	pmull v28.1q, v21.1d, v23.1d
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	pmull2 v21.1q, v21.2d, v23.2d
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #176]
+	pmull v29.1q, v22.1d, v24.1d
+	aese v0.16b, v30.16b
+	aese v1.16b, v30.16b
+	pmull2 v22.1q, v22.2d, v24.2d
+	aese v2.16b, v30.16b
+	aese v3.16b, v30.16b
+	pmull v27.1q, v26.1d, v25.1d
+	aese v4.16b, v30.16b
+	pmull2 v26.1q, v26.2d, v25.2d
+	aese v5.16b, v30.16b
+	aese v6.16b, v30.16b
+	eor3 v18.16b, v18.16b, v28.16b, v29.16b
+	aese v7.16b, v30.16b
+	ldr q30, [x15, #192]
+	eor3 v19.16b, v19.16b, v21.16b, v22.16b
+	ldr q31, [x9, #128]
+	eor3 v0.16b, v0.16b, v31.16b, v30.16b
+	eor3 v20.16b, v20.16b, v27.16b, v26.16b
+	ldr q31, [x9, #144]
+	pmull v26.1q, v19.1d, v17.1d
+	eor3 v1.16b, v1.16b, v31.16b, v30.16b
+	ldr q31, [x9, #160]
+	ext v27.16b, v19.16b, v19.16b, #8
+	eor3 v2.16b, v2.16b, v31.16b, v30.16b
+	ldr q31, [x9, #176]
+	eor3 v27.16b, v27.16b, v19.16b, v18.16b
+	eor3 v3.16b, v3.16b, v31.16b, v30.16b
+	ldr q31, [x9, #192]
+	eor3 v20.16b, v20.16b, v27.16b, v26.16b
+	eor3 v4.16b, v4.16b, v31.16b, v30.16b
+	pmull v26.1q, v20.1d, v17.1d
+	ldr q31, [x9, #208]
+	eor3 v5.16b, v5.16b, v31.16b, v30.16b
+	ext v18.16b, v18.16b, v18.16b, #8
+	ldr q31, [x9, #224]
+	eor3 v6.16b, v6.16b, v31.16b, v30.16b
+	ext v26.16b, v26.16b, v26.16b, #8
+	ldr q31, [x9, #240]
+	eor3 v7.16b, v7.16b, v31.16b, v30.16b
+	eor3 v16.16b, v18.16b, v20.16b, v26.16b
+	add w10, w10, #8
+	str q0, [x9, #128]
+	str q1, [x9, #144]
+	str q2, [x9, #160]
+	str q3, [x9, #176]
+	str q4, [x9, #192]
+	str q5, [x9, #208]
+	str q6, [x9, #224]
+	str q7, [x9, #240]
+	add x9, x9, #128
+	sub x11, x11, #1
+	cbnz x11, 219b
+218:
+	ldr q21, [x9, #16]
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q22, [x9, #32]
+	ext v22.16b, v22.16b, v22.16b, #8
+	ldr q23, [x19, #576]
+	ldr q24, [x19, #560]
+	ldr q25, [x19, #608]
+	trn1 v26.2d, v21.2d, v22.2d
+	trn2 v27.2d, v21.2d, v22.2d
+	eor v26.16b, v26.16b, v27.16b
+	pmull v28.1q, v21.1d, v23.1d
+	pmull2 v21.1q, v21.2d, v23.2d
+	pmull v29.1q, v22.1d, v24.1d
+	pmull2 v22.1q, v22.2d, v24.2d
+	pmull v27.1q, v26.1d, v25.1d
+	pmull2 v26.1q, v26.2d, v25.2d
+	eor v18.16b, v28.16b, v29.16b
+	eor v19.16b, v21.16b, v22.16b
+	eor v20.16b, v27.16b, v26.16b
+	ldr q21, [x9, #48]
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q22, [x9, #64]
+	ext v22.16b, v22.16b, v22.16b, #8
+	ldr q23, [x19, #544]
+	ldr q24, [x19, #528]
+	ldr q25, [x19, #624]
+	trn1 v26.2d, v21.2d, v22.2d
+	trn2 v27.2d, v21.2d, v22.2d
+	eor v26.16b, v26.16b, v27.16b
+	pmull v28.1q, v21.1d, v23.1d
+	pmull2 v21.1q, v21.2d, v23.2d
+	pmull v29.1q, v22.1d, v24.1d
+	pmull2 v22.1q, v22.2d, v24.2d
+	pmull v27.1q, v26.1d, v25.1d
+	pmull2 v26.1q, v26.2d, v25.2d
+	eor3 v18.16b, v18.16b, v28.16b, v29.16b
+	eor3 v19.16b, v19.16b, v21.16b, v22.16b
+	eor3 v20.16b, v20.16b, v27.16b, v26.16b
+	ldr q21, [x9, #80]
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q22, [x9, #96]
+	ext v22.16b, v22.16b, v22.16b, #8
+	ldr q23, [x19, #512]
+	ldr q24, [x19, #496]
+	ldr q25, [x19, #640]
+	trn1 v26.2d, v21.2d, v22.2d
+	trn2 v27.2d, v21.2d, v22.2d
+	eor v26.16b, v26.16b, v27.16b
+	pmull v28.1q, v21.1d, v23.1d
+	pmull2 v21.1q, v21.2d, v23.2d
+	pmull v29.1q, v22.1d, v24.1d
+	pmull2 v22.1q, v22.2d, v24.2d
+	pmull v27.1q, v26.1d, v25.1d
+	pmull2 v26.1q, v26.2d, v25.2d
+	eor3 v18.16b, v18.16b, v28.16b, v29.16b
+	eor3 v19.16b, v19.16b, v21.16b, v22.16b
+	eor3 v20.16b, v20.16b, v27.16b, v26.16b
+	ldr q21, [x9, #112]
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q22, [x9, #0]
+	ext v22.16b, v22.16b, v22.16b, #8
+	eor v22.16b, v22.16b, v16.16b
+	ldr q23, [x19, #480]
+	ldr q24, [x19, #592]
+	ldr q25, [x19, #656]
+	trn1 v26.2d, v21.2d, v22.2d
+	trn2 v27.2d, v21.2d, v22.2d
+	eor v26.16b, v26.16b, v27.16b
+	pmull v28.1q, v21.1d, v23.1d
+	pmull2 v21.1q, v21.2d, v23.2d
+	pmull v29.1q, v22.1d, v24.1d
+	pmull2 v22.1q, v22.2d, v24.2d
+	pmull v27.1q, v26.1d, v25.1d
+	pmull2 v26.1q, v26.2d, v25.2d
+	eor3 v18.16b, v18.16b, v28.16b, v29.16b
+	eor3 v19.16b, v19.16b, v21.16b, v22.16b
+	eor3 v20.16b, v20.16b, v27.16b, v26.16b
+	pmull v26.1q, v19.1d, v17.1d
+	ext v27.16b, v19.16b, v19.16b, #8
+	eor3 v27.16b, v27.16b, v19.16b, v18.16b
+	eor3 v20.16b, v20.16b, v27.16b, v26.16b
+	pmull v26.1q, v20.1d, v17.1d
+	ext v18.16b, v18.16b, v18.16b, #8
+	ext v26.16b, v26.16b, v26.16b, #8
+	eor3 v16.16b, v18.16b, v20.16b, v26.16b
+	add x9, x9, #128
+215:
+	b 213f
+212:
+	add w12, w10, #0
+	ldr q0, [x19, #96]
+	mov v0.s[0], w12
+	add w12, w10, #1
+	ldr q1, [x19, #96]
+	mov v1.s[0], w12
+	add w12, w10, #2
+	ldr q2, [x19, #96]
+	mov v2.s[0], w12
+	add w12, w10, #3
+	ldr q3, [x19, #96]
+	mov v3.s[0], w12
+	add w12, w10, #4
+	ldr q4, [x19, #96]
+	mov v4.s[0], w12
+	add w12, w10, #5
+	ldr q5, [x19, #96]
+	mov v5.s[0], w12
+	add w12, w10, #6
+	ldr q6, [x19, #96]
+	mov v6.s[0], w12
+	add w12, w10, #7
+	ldr q7, [x19, #96]
+	mov v7.s[0], w12
+	ldr q30, [x15, #0]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #16]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #32]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #48]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #64]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #80]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #96]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #112]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #128]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #144]
+	aese v0.16b, v30.16b
+	aese v1.16b, v30.16b
+	aese v2.16b, v30.16b
+	aese v3.16b, v30.16b
+	aese v4.16b, v30.16b
+	aese v5.16b, v30.16b
+	aese v6.16b, v30.16b
+	aese v7.16b, v30.16b
+	ldr q30, [x15, #160]
+	ldr q31, [x9, #0]
+	eor3 v0.16b, v0.16b, v31.16b, v30.16b
+	ldr q31, [x9, #16]
+	eor3 v1.16b, v1.16b, v31.16b, v30.16b
+	ldr q31, [x9, #32]
+	eor3 v2.16b, v2.16b, v31.16b, v30.16b
+	ldr q31, [x9, #48]
+	eor3 v3.16b, v3.16b, v31.16b, v30.16b
+	ldr q31, [x9, #64]
+	eor3 v4.16b, v4.16b, v31.16b, v30.16b
+	ldr q31, [x9, #80]
+	eor3 v5.16b, v5.16b, v31.16b, v30.16b
+	ldr q31, [x9, #96]
+	eor3 v6.16b, v6.16b, v31.16b, v30.16b
+	ldr q31, [x9, #112]
+	eor3 v7.16b, v7.16b, v31.16b, v30.16b
+	add w10, w10, #8
+	str q0, [x9, #0]
+	str q1, [x9, #16]
+	str q2, [x9, #32]
+	str q3, [x9, #48]
+	str q4, [x9, #64]
+	str q5, [x9, #80]
+	str q6, [x9, #96]
+	str q7, [x9, #112]
+	sub x11, x11, #1
+	cbz x11, 220f
+221:
+	add w12, w10, #0
+	ldr q21, [x9, #16]
+	ldr q0, [x19, #96]
+	ext v21.16b, v21.16b, v21.16b, #8
+	mov v0.s[0], w12
+	add w12, w10, #1
+	ldr q22, [x9, #32]
+	ldr q1, [x19, #96]
+	ext v22.16b, v22.16b, v22.16b, #8
+	mov v1.s[0], w12
+	add w12, w10, #2
+	ldr q23, [x19, #576]
+	ldr q2, [x19, #96]
+	ldr q24, [x19, #560]
+	mov v2.s[0], w12
+	add w12, w10, #3
+	ldr q25, [x19, #608]
+	ldr q3, [x19, #96]
+	trn1 v26.2d, v21.2d, v22.2d
+	mov v3.s[0], w12
+	add w12, w10, #4
+	trn2 v27.2d, v21.2d, v22.2d
+	ldr q4, [x19, #96]
+	eor v26.16b, v26.16b, v27.16b
+	mov v4.s[0], w12
+	add w12, w10, #5
+	pmull v28.1q, v21.1d, v23.1d
+	ldr q5, [x19, #96]
+	mov v5.s[0], w12
+	pmull2 v21.1q, v21.2d, v23.2d
+	add w12, w10, #6
+	pmull v29.1q, v22.1d, v24.1d
+	ldr q6, [x19, #96]
+	mov v6.s[0], w12
+	pmull2 v22.1q, v22.2d, v24.2d
+	add w12, w10, #7
+	pmull v27.1q, v26.1d, v25.1d
+	ldr q7, [x19, #96]
+	mov v7.s[0], w12
+	pmull2 v26.1q, v26.2d, v25.2d
+	ldr q30, [x15, #0]
+	eor v18.16b, v28.16b, v29.16b
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	eor v19.16b, v21.16b, v22.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	eor v20.16b, v27.16b, v26.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	ldr q21, [x9, #48]
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	ext v21.16b, v21.16b, v21.16b, #8
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q22, [x9, #64]
+	ldr q30, [x15, #16]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	ext v22.16b, v22.16b, v22.16b, #8
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	ldr q23, [x19, #544]
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	ldr q24, [x19, #528]
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	ldr q25, [x19, #624]
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	trn1 v26.2d, v21.2d, v22.2d
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	trn2 v27.2d, v21.2d, v22.2d
+	ldr q30, [x15, #32]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	eor v26.16b, v26.16b, v27.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	pmull v28.1q, v21.1d, v23.1d
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	pmull2 v21.1q, v21.2d, v23.2d
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	pmull v29.1q, v22.1d, v24.1d
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	pmull2 v22.1q, v22.2d, v24.2d
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #48]
+	pmull v27.1q, v26.1d, v25.1d
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	pmull2 v26.1q, v26.2d, v25.2d
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	eor3 v18.16b, v18.16b, v28.16b, v29.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	eor3 v19.16b, v19.16b, v21.16b, v22.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	eor3 v20.16b, v20.16b, v27.16b, v26.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q21, [x9, #80]
+	ldr q30, [x15, #64]
+	ext v21.16b, v21.16b, v21.16b, #8
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	ldr q22, [x9, #96]
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	ext v22.16b, v22.16b, v22.16b, #8
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	ldr q23, [x19, #512]
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	ldr q24, [x19, #496]
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q25, [x19, #640]
+	ldr q30, [x15, #80]
+	trn1 v26.2d, v21.2d, v22.2d
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	trn2 v27.2d, v21.2d, v22.2d
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	eor v26.16b, v26.16b, v27.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	pmull v28.1q, v21.1d, v23.1d
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	pmull2 v21.1q, v21.2d, v23.2d
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	pmull v29.1q, v22.1d, v24.1d
+	ldr q30, [x15, #96]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	pmull2 v22.1q, v22.2d, v24.2d
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	pmull v27.1q, v26.1d, v25.1d
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	pmull2 v26.1q, v26.2d, v25.2d
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	eor3 v18.16b, v18.16b, v28.16b, v29.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	eor3 v19.16b, v19.16b, v21.16b, v22.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	eor3 v20.16b, v20.16b, v27.16b, v26.16b
+	ldr q30, [x15, #112]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	ldr q21, [x9, #112]
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	ext v21.16b, v21.16b, v21.16b, #8
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	ldr q22, [x9, #0]
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	ext v22.16b, v22.16b, v22.16b, #8
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	eor v22.16b, v22.16b, v16.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #128]
+	ldr q23, [x19, #480]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	ldr q24, [x19, #592]
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	ldr q25, [x19, #656]
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	trn1 v26.2d, v21.2d, v22.2d
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	trn2 v27.2d, v21.2d, v22.2d
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	eor v26.16b, v26.16b, v27.16b
+	ldr q30, [x15, #144]
+	pmull v28.1q, v21.1d, v23.1d
+	aese v0.16b, v30.16b
+	aese v1.16b, v30.16b
+	pmull2 v21.1q, v21.2d, v23.2d
+	aese v2.16b, v30.16b
+	pmull v29.1q, v22.1d, v24.1d
+	aese v3.16b, v30.16b
+	aese v4.16b, v30.16b
+	pmull2 v22.1q, v22.2d, v24.2d
+	aese v5.16b, v30.16b
+	pmull v27.1q, v26.1d, v25.1d
+	aese v6.16b, v30.16b
+	aese v7.16b, v30.16b
+	pmull2 v26.1q, v26.2d, v25.2d
+	ldr q30, [x15, #160]
+	eor3 v18.16b, v18.16b, v28.16b, v29.16b
+	ldr q31, [x9, #128]
+	eor3 v0.16b, v0.16b, v31.16b, v30.16b
+	eor3 v19.16b, v19.16b, v21.16b, v22.16b
+	ldr q31, [x9, #144]
+	eor3 v1.16b, v1.16b, v31.16b, v30.16b
+	eor3 v20.16b, v20.16b, v27.16b, v26.16b
+	ldr q31, [x9, #160]
+	pmull v26.1q, v19.1d, v17.1d
+	eor3 v2.16b, v2.16b, v31.16b, v30.16b
+	ldr q31, [x9, #176]
+	ext v27.16b, v19.16b, v19.16b, #8
+	eor3 v3.16b, v3.16b, v31.16b, v30.16b
+	eor3 v27.16b, v27.16b, v19.16b, v18.16b
+	ldr q31, [x9, #192]
+	eor3 v4.16b, v4.16b, v31.16b, v30.16b
+	eor3 v20.16b, v20.16b, v27.16b, v26.16b
+	ldr q31, [x9, #208]
+	pmull v26.1q, v20.1d, v17.1d
+	eor3 v5.16b, v5.16b, v31.16b, v30.16b
+	ldr q31, [x9, #224]
+	ext v18.16b, v18.16b, v18.16b, #8
+	eor3 v6.16b, v6.16b, v31.16b, v30.16b
+	ext v26.16b, v26.16b, v26.16b, #8
+	ldr q31, [x9, #240]
+	eor3 v7.16b, v7.16b, v31.16b, v30.16b
+	eor3 v16.16b, v18.16b, v20.16b, v26.16b
+	add w10, w10, #8
+	str q0, [x9, #128]
+	str q1, [x9, #144]
+	str q2, [x9, #160]
+	str q3, [x9, #176]
+	str q4, [x9, #192]
+	str q5, [x9, #208]
+	str q6, [x9, #224]
+	str q7, [x9, #240]
+	add x9, x9, #128
+	sub x11, x11, #1
+	cbnz x11, 221b
 220:
 	ldr q21, [x9, #16]
 	ext v21.16b, v21.16b, v21.16b, #8
@@ -2691,1301 +3946,18 @@ vg_aes_gcm_siv_open_aes_sha3:
 	ext v26.16b, v26.16b, v26.16b, #8
 	eor3 v16.16b, v18.16b, v20.16b, v26.16b
 	add x9, x9, #128
-	b 218f
-217:
-	add w12, w10, #0
-	ldr q0, [x19, #96]
-	mov v0.s[0], w12
-	add w12, w10, #1
-	ldr q1, [x19, #96]
-	mov v1.s[0], w12
-	add w12, w10, #2
-	ldr q2, [x19, #96]
-	mov v2.s[0], w12
-	add w12, w10, #3
-	ldr q3, [x19, #96]
-	mov v3.s[0], w12
-	add w12, w10, #4
-	ldr q4, [x19, #96]
-	mov v4.s[0], w12
-	add w12, w10, #5
-	ldr q5, [x19, #96]
-	mov v5.s[0], w12
-	add w12, w10, #6
-	ldr q6, [x19, #96]
-	mov v6.s[0], w12
-	add w12, w10, #7
-	ldr q7, [x19, #96]
-	mov v7.s[0], w12
-	ldr q30, [x15, #0]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #16]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #32]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #48]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #64]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #80]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #96]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #112]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #128]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #144]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #160]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #176]
-	aese v0.16b, v30.16b
-	aese v1.16b, v30.16b
-	aese v2.16b, v30.16b
-	aese v3.16b, v30.16b
-	aese v4.16b, v30.16b
-	aese v5.16b, v30.16b
-	aese v6.16b, v30.16b
-	aese v7.16b, v30.16b
-	ldr q30, [x15, #192]
-	ldr q31, [x9, #0]
-	eor3 v0.16b, v0.16b, v31.16b, v30.16b
-	ldr q31, [x9, #16]
-	eor3 v1.16b, v1.16b, v31.16b, v30.16b
-	ldr q31, [x9, #32]
-	eor3 v2.16b, v2.16b, v31.16b, v30.16b
-	ldr q31, [x9, #48]
-	eor3 v3.16b, v3.16b, v31.16b, v30.16b
-	ldr q31, [x9, #64]
-	eor3 v4.16b, v4.16b, v31.16b, v30.16b
-	ldr q31, [x9, #80]
-	eor3 v5.16b, v5.16b, v31.16b, v30.16b
-	ldr q31, [x9, #96]
-	eor3 v6.16b, v6.16b, v31.16b, v30.16b
-	ldr q31, [x9, #112]
-	eor3 v7.16b, v7.16b, v31.16b, v30.16b
-	add w10, w10, #8
-	str q0, [x9, #0]
-	str q1, [x9, #16]
-	str q2, [x9, #32]
-	str q3, [x9, #48]
-	str q4, [x9, #64]
-	str q5, [x9, #80]
-	str q6, [x9, #96]
-	str q7, [x9, #112]
-	sub x11, x11, #1
-	cbz x11, 222f
-224:
-	add w12, w10, #0
-	ldr q21, [x9, #16]
-	ldr q0, [x19, #96]
-	ext v21.16b, v21.16b, v21.16b, #8
-	mov v0.s[0], w12
-	add w12, w10, #1
-	ldr q22, [x9, #32]
-	ldr q1, [x19, #96]
-	mov v1.s[0], w12
-	ext v22.16b, v22.16b, v22.16b, #8
-	add w12, w10, #2
-	ldr q2, [x19, #96]
-	ldr q23, [x19, #576]
-	mov v2.s[0], w12
-	ldr q24, [x19, #560]
-	add w12, w10, #3
-	ldr q3, [x19, #96]
-	ldr q25, [x19, #608]
-	mov v3.s[0], w12
-	add w12, w10, #4
-	trn1 v26.2d, v21.2d, v22.2d
-	ldr q4, [x19, #96]
-	mov v4.s[0], w12
-	trn2 v27.2d, v21.2d, v22.2d
-	add w12, w10, #5
-	eor v26.16b, v26.16b, v27.16b
-	ldr q5, [x19, #96]
-	mov v5.s[0], w12
-	pmull v28.1q, v21.1d, v23.1d
-	add w12, w10, #6
-	ldr q6, [x19, #96]
-	pmull2 v21.1q, v21.2d, v23.2d
-	mov v6.s[0], w12
-	add w12, w10, #7
-	pmull v29.1q, v22.1d, v24.1d
-	ldr q7, [x19, #96]
-	pmull2 v22.1q, v22.2d, v24.2d
-	mov v7.s[0], w12
-	ldr q30, [x15, #0]
-	pmull v27.1q, v26.1d, v25.1d
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	pmull2 v26.1q, v26.2d, v25.2d
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	eor v18.16b, v28.16b, v29.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	eor v19.16b, v21.16b, v22.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	eor v20.16b, v27.16b, v26.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #16]
-	ldr q21, [x9, #48]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	ext v21.16b, v21.16b, v21.16b, #8
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	ldr q22, [x9, #64]
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	ext v22.16b, v22.16b, v22.16b, #8
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	ldr q23, [x19, #544]
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #32]
-	ldr q24, [x19, #528]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	ldr q25, [x19, #624]
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	trn1 v26.2d, v21.2d, v22.2d
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	trn2 v27.2d, v21.2d, v22.2d
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	eor v26.16b, v26.16b, v27.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #48]
-	pmull v28.1q, v21.1d, v23.1d
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	pmull2 v21.1q, v21.2d, v23.2d
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	pmull v29.1q, v22.1d, v24.1d
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	pmull2 v22.1q, v22.2d, v24.2d
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	pmull v27.1q, v26.1d, v25.1d
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #64]
-	pmull2 v26.1q, v26.2d, v25.2d
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	eor3 v18.16b, v18.16b, v28.16b, v29.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	eor3 v19.16b, v19.16b, v21.16b, v22.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	eor3 v20.16b, v20.16b, v27.16b, v26.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	ldr q21, [x9, #80]
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q30, [x15, #80]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	ldr q22, [x9, #96]
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	ext v22.16b, v22.16b, v22.16b, #8
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	ldr q23, [x19, #512]
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	ldr q24, [x19, #496]
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q25, [x19, #640]
-	ldr q30, [x15, #96]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	trn1 v26.2d, v21.2d, v22.2d
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	trn2 v27.2d, v21.2d, v22.2d
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	eor v26.16b, v26.16b, v27.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	pmull v28.1q, v21.1d, v23.1d
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	pmull2 v21.1q, v21.2d, v23.2d
-	ldr q30, [x15, #112]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	pmull v29.1q, v22.1d, v24.1d
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	pmull2 v22.1q, v22.2d, v24.2d
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	pmull v27.1q, v26.1d, v25.1d
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	pmull2 v26.1q, v26.2d, v25.2d
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	eor3 v18.16b, v18.16b, v28.16b, v29.16b
-	ldr q30, [x15, #128]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	eor3 v19.16b, v19.16b, v21.16b, v22.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	eor3 v20.16b, v20.16b, v27.16b, v26.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	ldr q21, [x9, #112]
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	ext v21.16b, v21.16b, v21.16b, #8
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q22, [x9, #0]
-	ldr q30, [x15, #144]
-	ext v22.16b, v22.16b, v22.16b, #8
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	eor v22.16b, v22.16b, v16.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	ldr q23, [x19, #480]
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	ldr q24, [x19, #592]
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	ldr q25, [x19, #656]
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #160]
-	trn1 v26.2d, v21.2d, v22.2d
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	trn2 v27.2d, v21.2d, v22.2d
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	eor v26.16b, v26.16b, v27.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	pmull v28.1q, v21.1d, v23.1d
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	pmull2 v21.1q, v21.2d, v23.2d
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #176]
-	pmull v29.1q, v22.1d, v24.1d
-	aese v0.16b, v30.16b
-	aese v1.16b, v30.16b
-	pmull2 v22.1q, v22.2d, v24.2d
-	aese v2.16b, v30.16b
-	aese v3.16b, v30.16b
-	pmull v27.1q, v26.1d, v25.1d
-	aese v4.16b, v30.16b
-	pmull2 v26.1q, v26.2d, v25.2d
-	aese v5.16b, v30.16b
-	aese v6.16b, v30.16b
-	eor3 v18.16b, v18.16b, v28.16b, v29.16b
-	aese v7.16b, v30.16b
-	ldr q30, [x15, #192]
-	eor3 v19.16b, v19.16b, v21.16b, v22.16b
-	ldr q31, [x9, #128]
-	eor3 v0.16b, v0.16b, v31.16b, v30.16b
-	eor3 v20.16b, v20.16b, v27.16b, v26.16b
-	ldr q31, [x9, #144]
-	pmull v26.1q, v19.1d, v17.1d
-	eor3 v1.16b, v1.16b, v31.16b, v30.16b
-	ldr q31, [x9, #160]
-	ext v27.16b, v19.16b, v19.16b, #8
-	eor3 v2.16b, v2.16b, v31.16b, v30.16b
-	ldr q31, [x9, #176]
-	eor3 v27.16b, v27.16b, v19.16b, v18.16b
-	eor3 v3.16b, v3.16b, v31.16b, v30.16b
-	ldr q31, [x9, #192]
-	eor3 v20.16b, v20.16b, v27.16b, v26.16b
-	eor3 v4.16b, v4.16b, v31.16b, v30.16b
-	pmull v26.1q, v20.1d, v17.1d
-	ldr q31, [x9, #208]
-	eor3 v5.16b, v5.16b, v31.16b, v30.16b
-	ext v18.16b, v18.16b, v18.16b, #8
-	ldr q31, [x9, #224]
-	eor3 v6.16b, v6.16b, v31.16b, v30.16b
-	ext v26.16b, v26.16b, v26.16b, #8
-	ldr q31, [x9, #240]
-	eor3 v7.16b, v7.16b, v31.16b, v30.16b
-	eor3 v16.16b, v18.16b, v20.16b, v26.16b
-	add w10, w10, #8
-	str q0, [x9, #128]
-	str q1, [x9, #144]
-	str q2, [x9, #160]
-	str q3, [x9, #176]
-	str q4, [x9, #192]
-	str q5, [x9, #208]
-	str q6, [x9, #224]
-	str q7, [x9, #240]
-	add x9, x9, #128
-	sub x11, x11, #1
-	cbnz x11, 224b
-	b 223f
-222:
-223:
-	ldr q21, [x9, #16]
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q22, [x9, #32]
-	ext v22.16b, v22.16b, v22.16b, #8
-	ldr q23, [x19, #576]
-	ldr q24, [x19, #560]
-	ldr q25, [x19, #608]
-	trn1 v26.2d, v21.2d, v22.2d
-	trn2 v27.2d, v21.2d, v22.2d
-	eor v26.16b, v26.16b, v27.16b
-	pmull v28.1q, v21.1d, v23.1d
-	pmull2 v21.1q, v21.2d, v23.2d
-	pmull v29.1q, v22.1d, v24.1d
-	pmull2 v22.1q, v22.2d, v24.2d
-	pmull v27.1q, v26.1d, v25.1d
-	pmull2 v26.1q, v26.2d, v25.2d
-	eor v18.16b, v28.16b, v29.16b
-	eor v19.16b, v21.16b, v22.16b
-	eor v20.16b, v27.16b, v26.16b
-	ldr q21, [x9, #48]
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q22, [x9, #64]
-	ext v22.16b, v22.16b, v22.16b, #8
-	ldr q23, [x19, #544]
-	ldr q24, [x19, #528]
-	ldr q25, [x19, #624]
-	trn1 v26.2d, v21.2d, v22.2d
-	trn2 v27.2d, v21.2d, v22.2d
-	eor v26.16b, v26.16b, v27.16b
-	pmull v28.1q, v21.1d, v23.1d
-	pmull2 v21.1q, v21.2d, v23.2d
-	pmull v29.1q, v22.1d, v24.1d
-	pmull2 v22.1q, v22.2d, v24.2d
-	pmull v27.1q, v26.1d, v25.1d
-	pmull2 v26.1q, v26.2d, v25.2d
-	eor3 v18.16b, v18.16b, v28.16b, v29.16b
-	eor3 v19.16b, v19.16b, v21.16b, v22.16b
-	eor3 v20.16b, v20.16b, v27.16b, v26.16b
-	ldr q21, [x9, #80]
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q22, [x9, #96]
-	ext v22.16b, v22.16b, v22.16b, #8
-	ldr q23, [x19, #512]
-	ldr q24, [x19, #496]
-	ldr q25, [x19, #640]
-	trn1 v26.2d, v21.2d, v22.2d
-	trn2 v27.2d, v21.2d, v22.2d
-	eor v26.16b, v26.16b, v27.16b
-	pmull v28.1q, v21.1d, v23.1d
-	pmull2 v21.1q, v21.2d, v23.2d
-	pmull v29.1q, v22.1d, v24.1d
-	pmull2 v22.1q, v22.2d, v24.2d
-	pmull v27.1q, v26.1d, v25.1d
-	pmull2 v26.1q, v26.2d, v25.2d
-	eor3 v18.16b, v18.16b, v28.16b, v29.16b
-	eor3 v19.16b, v19.16b, v21.16b, v22.16b
-	eor3 v20.16b, v20.16b, v27.16b, v26.16b
-	ldr q21, [x9, #112]
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q22, [x9, #0]
-	ext v22.16b, v22.16b, v22.16b, #8
-	eor v22.16b, v22.16b, v16.16b
-	ldr q23, [x19, #480]
-	ldr q24, [x19, #592]
-	ldr q25, [x19, #656]
-	trn1 v26.2d, v21.2d, v22.2d
-	trn2 v27.2d, v21.2d, v22.2d
-	eor v26.16b, v26.16b, v27.16b
-	pmull v28.1q, v21.1d, v23.1d
-	pmull2 v21.1q, v21.2d, v23.2d
-	pmull v29.1q, v22.1d, v24.1d
-	pmull2 v22.1q, v22.2d, v24.2d
-	pmull v27.1q, v26.1d, v25.1d
-	pmull2 v26.1q, v26.2d, v25.2d
-	eor3 v18.16b, v18.16b, v28.16b, v29.16b
-	eor3 v19.16b, v19.16b, v21.16b, v22.16b
-	eor3 v20.16b, v20.16b, v27.16b, v26.16b
-	pmull v26.1q, v19.1d, v17.1d
-	ext v27.16b, v19.16b, v19.16b, #8
-	eor3 v27.16b, v27.16b, v19.16b, v18.16b
-	eor3 v20.16b, v20.16b, v27.16b, v26.16b
-	pmull v26.1q, v20.1d, v17.1d
-	ext v18.16b, v18.16b, v18.16b, #8
-	ext v26.16b, v26.16b, v26.16b, #8
-	eor3 v16.16b, v18.16b, v20.16b, v26.16b
-	add x9, x9, #128
-218:
-	b 216f
-215:
-	add w12, w10, #0
-	ldr q0, [x19, #96]
-	mov v0.s[0], w12
-	add w12, w10, #1
-	ldr q1, [x19, #96]
-	mov v1.s[0], w12
-	add w12, w10, #2
-	ldr q2, [x19, #96]
-	mov v2.s[0], w12
-	add w12, w10, #3
-	ldr q3, [x19, #96]
-	mov v3.s[0], w12
-	add w12, w10, #4
-	ldr q4, [x19, #96]
-	mov v4.s[0], w12
-	add w12, w10, #5
-	ldr q5, [x19, #96]
-	mov v5.s[0], w12
-	add w12, w10, #6
-	ldr q6, [x19, #96]
-	mov v6.s[0], w12
-	add w12, w10, #7
-	ldr q7, [x19, #96]
-	mov v7.s[0], w12
-	ldr q30, [x15, #0]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #16]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #32]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #48]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #64]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #80]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #96]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #112]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #128]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #144]
-	aese v0.16b, v30.16b
-	aese v1.16b, v30.16b
-	aese v2.16b, v30.16b
-	aese v3.16b, v30.16b
-	aese v4.16b, v30.16b
-	aese v5.16b, v30.16b
-	aese v6.16b, v30.16b
-	aese v7.16b, v30.16b
-	ldr q30, [x15, #160]
-	ldr q31, [x9, #0]
-	eor3 v0.16b, v0.16b, v31.16b, v30.16b
-	ldr q31, [x9, #16]
-	eor3 v1.16b, v1.16b, v31.16b, v30.16b
-	ldr q31, [x9, #32]
-	eor3 v2.16b, v2.16b, v31.16b, v30.16b
-	ldr q31, [x9, #48]
-	eor3 v3.16b, v3.16b, v31.16b, v30.16b
-	ldr q31, [x9, #64]
-	eor3 v4.16b, v4.16b, v31.16b, v30.16b
-	ldr q31, [x9, #80]
-	eor3 v5.16b, v5.16b, v31.16b, v30.16b
-	ldr q31, [x9, #96]
-	eor3 v6.16b, v6.16b, v31.16b, v30.16b
-	ldr q31, [x9, #112]
-	eor3 v7.16b, v7.16b, v31.16b, v30.16b
-	add w10, w10, #8
-	str q0, [x9, #0]
-	str q1, [x9, #16]
-	str q2, [x9, #32]
-	str q3, [x9, #48]
-	str q4, [x9, #64]
-	str q5, [x9, #80]
-	str q6, [x9, #96]
-	str q7, [x9, #112]
-	sub x11, x11, #1
-	cbz x11, 225f
-227:
-	add w12, w10, #0
-	ldr q21, [x9, #16]
-	ldr q0, [x19, #96]
-	ext v21.16b, v21.16b, v21.16b, #8
-	mov v0.s[0], w12
-	add w12, w10, #1
-	ldr q22, [x9, #32]
-	ldr q1, [x19, #96]
-	ext v22.16b, v22.16b, v22.16b, #8
-	mov v1.s[0], w12
-	add w12, w10, #2
-	ldr q23, [x19, #576]
-	ldr q2, [x19, #96]
-	ldr q24, [x19, #560]
-	mov v2.s[0], w12
-	add w12, w10, #3
-	ldr q25, [x19, #608]
-	ldr q3, [x19, #96]
-	trn1 v26.2d, v21.2d, v22.2d
-	mov v3.s[0], w12
-	add w12, w10, #4
-	trn2 v27.2d, v21.2d, v22.2d
-	ldr q4, [x19, #96]
-	eor v26.16b, v26.16b, v27.16b
-	mov v4.s[0], w12
-	add w12, w10, #5
-	pmull v28.1q, v21.1d, v23.1d
-	ldr q5, [x19, #96]
-	mov v5.s[0], w12
-	pmull2 v21.1q, v21.2d, v23.2d
-	add w12, w10, #6
-	pmull v29.1q, v22.1d, v24.1d
-	ldr q6, [x19, #96]
-	mov v6.s[0], w12
-	pmull2 v22.1q, v22.2d, v24.2d
-	add w12, w10, #7
-	pmull v27.1q, v26.1d, v25.1d
-	ldr q7, [x19, #96]
-	mov v7.s[0], w12
-	pmull2 v26.1q, v26.2d, v25.2d
-	ldr q30, [x15, #0]
-	eor v18.16b, v28.16b, v29.16b
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	eor v19.16b, v21.16b, v22.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	eor v20.16b, v27.16b, v26.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	ldr q21, [x9, #48]
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	ext v21.16b, v21.16b, v21.16b, #8
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q22, [x9, #64]
-	ldr q30, [x15, #16]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	ext v22.16b, v22.16b, v22.16b, #8
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	ldr q23, [x19, #544]
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	ldr q24, [x19, #528]
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	ldr q25, [x19, #624]
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	trn1 v26.2d, v21.2d, v22.2d
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	trn2 v27.2d, v21.2d, v22.2d
-	ldr q30, [x15, #32]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	eor v26.16b, v26.16b, v27.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	pmull v28.1q, v21.1d, v23.1d
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	pmull2 v21.1q, v21.2d, v23.2d
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	pmull v29.1q, v22.1d, v24.1d
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	pmull2 v22.1q, v22.2d, v24.2d
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #48]
-	pmull v27.1q, v26.1d, v25.1d
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	pmull2 v26.1q, v26.2d, v25.2d
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	eor3 v18.16b, v18.16b, v28.16b, v29.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	eor3 v19.16b, v19.16b, v21.16b, v22.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	eor3 v20.16b, v20.16b, v27.16b, v26.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q21, [x9, #80]
-	ldr q30, [x15, #64]
-	ext v21.16b, v21.16b, v21.16b, #8
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	ldr q22, [x9, #96]
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	ext v22.16b, v22.16b, v22.16b, #8
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	ldr q23, [x19, #512]
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	ldr q24, [x19, #496]
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q25, [x19, #640]
-	ldr q30, [x15, #80]
-	trn1 v26.2d, v21.2d, v22.2d
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	trn2 v27.2d, v21.2d, v22.2d
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	eor v26.16b, v26.16b, v27.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	pmull v28.1q, v21.1d, v23.1d
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	pmull2 v21.1q, v21.2d, v23.2d
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	pmull v29.1q, v22.1d, v24.1d
-	ldr q30, [x15, #96]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	pmull2 v22.1q, v22.2d, v24.2d
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	pmull v27.1q, v26.1d, v25.1d
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	pmull2 v26.1q, v26.2d, v25.2d
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	eor3 v18.16b, v18.16b, v28.16b, v29.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	eor3 v19.16b, v19.16b, v21.16b, v22.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	eor3 v20.16b, v20.16b, v27.16b, v26.16b
-	ldr q30, [x15, #112]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	ldr q21, [x9, #112]
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	ext v21.16b, v21.16b, v21.16b, #8
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	ldr q22, [x9, #0]
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	ext v22.16b, v22.16b, v22.16b, #8
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	eor v22.16b, v22.16b, v16.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #128]
-	ldr q23, [x19, #480]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	ldr q24, [x19, #592]
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	ldr q25, [x19, #656]
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	trn1 v26.2d, v21.2d, v22.2d
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	trn2 v27.2d, v21.2d, v22.2d
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	eor v26.16b, v26.16b, v27.16b
-	ldr q30, [x15, #144]
-	pmull v28.1q, v21.1d, v23.1d
-	aese v0.16b, v30.16b
-	aese v1.16b, v30.16b
-	pmull2 v21.1q, v21.2d, v23.2d
-	aese v2.16b, v30.16b
-	pmull v29.1q, v22.1d, v24.1d
-	aese v3.16b, v30.16b
-	aese v4.16b, v30.16b
-	pmull2 v22.1q, v22.2d, v24.2d
-	aese v5.16b, v30.16b
-	pmull v27.1q, v26.1d, v25.1d
-	aese v6.16b, v30.16b
-	aese v7.16b, v30.16b
-	pmull2 v26.1q, v26.2d, v25.2d
-	ldr q30, [x15, #160]
-	eor3 v18.16b, v18.16b, v28.16b, v29.16b
-	ldr q31, [x9, #128]
-	eor3 v0.16b, v0.16b, v31.16b, v30.16b
-	eor3 v19.16b, v19.16b, v21.16b, v22.16b
-	ldr q31, [x9, #144]
-	eor3 v1.16b, v1.16b, v31.16b, v30.16b
-	eor3 v20.16b, v20.16b, v27.16b, v26.16b
-	ldr q31, [x9, #160]
-	pmull v26.1q, v19.1d, v17.1d
-	eor3 v2.16b, v2.16b, v31.16b, v30.16b
-	ldr q31, [x9, #176]
-	ext v27.16b, v19.16b, v19.16b, #8
-	eor3 v3.16b, v3.16b, v31.16b, v30.16b
-	eor3 v27.16b, v27.16b, v19.16b, v18.16b
-	ldr q31, [x9, #192]
-	eor3 v4.16b, v4.16b, v31.16b, v30.16b
-	eor3 v20.16b, v20.16b, v27.16b, v26.16b
-	ldr q31, [x9, #208]
-	pmull v26.1q, v20.1d, v17.1d
-	eor3 v5.16b, v5.16b, v31.16b, v30.16b
-	ldr q31, [x9, #224]
-	ext v18.16b, v18.16b, v18.16b, #8
-	eor3 v6.16b, v6.16b, v31.16b, v30.16b
-	ext v26.16b, v26.16b, v26.16b, #8
-	ldr q31, [x9, #240]
-	eor3 v7.16b, v7.16b, v31.16b, v30.16b
-	eor3 v16.16b, v18.16b, v20.16b, v26.16b
-	add w10, w10, #8
-	str q0, [x9, #128]
-	str q1, [x9, #144]
-	str q2, [x9, #160]
-	str q3, [x9, #176]
-	str q4, [x9, #192]
-	str q5, [x9, #208]
-	str q6, [x9, #224]
-	str q7, [x9, #240]
-	add x9, x9, #128
-	sub x11, x11, #1
-	cbnz x11, 227b
-	b 226f
-225:
-226:
-	ldr q21, [x9, #16]
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q22, [x9, #32]
-	ext v22.16b, v22.16b, v22.16b, #8
-	ldr q23, [x19, #576]
-	ldr q24, [x19, #560]
-	ldr q25, [x19, #608]
-	trn1 v26.2d, v21.2d, v22.2d
-	trn2 v27.2d, v21.2d, v22.2d
-	eor v26.16b, v26.16b, v27.16b
-	pmull v28.1q, v21.1d, v23.1d
-	pmull2 v21.1q, v21.2d, v23.2d
-	pmull v29.1q, v22.1d, v24.1d
-	pmull2 v22.1q, v22.2d, v24.2d
-	pmull v27.1q, v26.1d, v25.1d
-	pmull2 v26.1q, v26.2d, v25.2d
-	eor v18.16b, v28.16b, v29.16b
-	eor v19.16b, v21.16b, v22.16b
-	eor v20.16b, v27.16b, v26.16b
-	ldr q21, [x9, #48]
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q22, [x9, #64]
-	ext v22.16b, v22.16b, v22.16b, #8
-	ldr q23, [x19, #544]
-	ldr q24, [x19, #528]
-	ldr q25, [x19, #624]
-	trn1 v26.2d, v21.2d, v22.2d
-	trn2 v27.2d, v21.2d, v22.2d
-	eor v26.16b, v26.16b, v27.16b
-	pmull v28.1q, v21.1d, v23.1d
-	pmull2 v21.1q, v21.2d, v23.2d
-	pmull v29.1q, v22.1d, v24.1d
-	pmull2 v22.1q, v22.2d, v24.2d
-	pmull v27.1q, v26.1d, v25.1d
-	pmull2 v26.1q, v26.2d, v25.2d
-	eor3 v18.16b, v18.16b, v28.16b, v29.16b
-	eor3 v19.16b, v19.16b, v21.16b, v22.16b
-	eor3 v20.16b, v20.16b, v27.16b, v26.16b
-	ldr q21, [x9, #80]
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q22, [x9, #96]
-	ext v22.16b, v22.16b, v22.16b, #8
-	ldr q23, [x19, #512]
-	ldr q24, [x19, #496]
-	ldr q25, [x19, #640]
-	trn1 v26.2d, v21.2d, v22.2d
-	trn2 v27.2d, v21.2d, v22.2d
-	eor v26.16b, v26.16b, v27.16b
-	pmull v28.1q, v21.1d, v23.1d
-	pmull2 v21.1q, v21.2d, v23.2d
-	pmull v29.1q, v22.1d, v24.1d
-	pmull2 v22.1q, v22.2d, v24.2d
-	pmull v27.1q, v26.1d, v25.1d
-	pmull2 v26.1q, v26.2d, v25.2d
-	eor3 v18.16b, v18.16b, v28.16b, v29.16b
-	eor3 v19.16b, v19.16b, v21.16b, v22.16b
-	eor3 v20.16b, v20.16b, v27.16b, v26.16b
-	ldr q21, [x9, #112]
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q22, [x9, #0]
-	ext v22.16b, v22.16b, v22.16b, #8
-	eor v22.16b, v22.16b, v16.16b
-	ldr q23, [x19, #480]
-	ldr q24, [x19, #592]
-	ldr q25, [x19, #656]
-	trn1 v26.2d, v21.2d, v22.2d
-	trn2 v27.2d, v21.2d, v22.2d
-	eor v26.16b, v26.16b, v27.16b
-	pmull v28.1q, v21.1d, v23.1d
-	pmull2 v21.1q, v21.2d, v23.2d
-	pmull v29.1q, v22.1d, v24.1d
-	pmull2 v22.1q, v22.2d, v24.2d
-	pmull v27.1q, v26.1d, v25.1d
-	pmull2 v26.1q, v26.2d, v25.2d
-	eor3 v18.16b, v18.16b, v28.16b, v29.16b
-	eor3 v19.16b, v19.16b, v21.16b, v22.16b
-	eor3 v20.16b, v20.16b, v27.16b, v26.16b
-	pmull v26.1q, v19.1d, v17.1d
-	ext v27.16b, v19.16b, v19.16b, #8
-	eor3 v27.16b, v27.16b, v19.16b, v18.16b
-	eor3 v20.16b, v20.16b, v27.16b, v26.16b
-	pmull v26.1q, v20.1d, v17.1d
-	ext v18.16b, v18.16b, v18.16b, #8
-	ext v26.16b, v26.16b, v26.16b, #8
-	eor3 v16.16b, v18.16b, v20.16b, v26.16b
-	add x9, x9, #128
-216:
+213:
 	str w10, [x19, #96]
 	rev64 v16.16b, v16.16b
 	str q16, [x19, #80]
-	b 214f
-213:
-214:
+211:
 	lsr x9, x26, #7
 	lsl x9, x9, #7
 	add x27, x25, x9
 	sub x28, x26, x9
 	lsr x9, x28, #4
-	cbz x9, 228f
-230:
+	cbz x9, 222f
+223:
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -4003,11 +3975,9 @@ vg_aes_gcm_siv_open_aes_sha3:
 	add x27, x27, #16
 	sub x28, x28, #16
 	lsr x9, x28, #4
-	cbnz x9, 230b
-	b 229f
-228:
-229:
-	cbz x28, 231f
+	cbnz x9, 223b
+222:
+	cbz x28, 224f
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -4025,7 +3995,7 @@ vg_aes_gcm_siv_open_aes_sha3:
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-233:
+225:
 	ldrb w14, [x12, #0]
 	ldrb w15, [x11, #0]
 	eor w14, w14, w15
@@ -4033,28 +4003,26 @@ vg_aes_gcm_siv_open_aes_sha3:
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 233b
-	b 232f
-231:
-232:
+	cbnz x13, 225b
+224:
 	lsr x9, x26, #7
 	lsl x9, x9, #7
 	add x27, x25, x9
 	sub x28, x26, x9
 	lsr x9, x28, #4
-	cbz x9, 234f
-236:
+	cbz x9, 226f
+227:
 	lsr x10, x28, #10
-	cbz x10, 237f
+	cbz x10, 228f
 	movz x10, #64, lsl #0
-	b 238f
-237:
+	b 229f
+228:
 	lsr x10, x28, #4
-238:
+229:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-239:
+230:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -4064,7 +4032,7 @@ vg_aes_gcm_siv_open_aes_sha3:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 239b
+	cbnz x15, 230b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -4075,37 +4043,35 @@ vg_aes_gcm_siv_open_aes_sha3:
 	add x3, x10, #0
 	bl {vg_ghash_aes}
 	lsr x9, x28, #4
-	cbnz x9, 236b
-	b 235f
-234:
-235:
-	cbz x28, 240f
+	cbnz x9, 227b
+226:
+	cbz x28, 231f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-242:
+232:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 242b
+	cbnz x13, 232b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 243f
+	cbz x10, 233f
 	movz x10, #64, lsl #0
-	b 244f
-243:
+	b 234f
+233:
 	lsr x10, x28, #4
-244:
+234:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-245:
+235:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -4115,7 +4081,7 @@ vg_aes_gcm_siv_open_aes_sha3:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 245b
+	cbnz x15, 235b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -4126,9 +4092,7 @@ vg_aes_gcm_siv_open_aes_sha3:
 	add x3, x10, #0
 	bl {vg_ghash_aes}
 	lsr x9, x28, #4
-	b 241f
-240:
-241:
+231:
 	lsl x9, x24, #3
 	str x9, [x19, #224]
 	lsl x9, x26, #3
@@ -4136,16 +4100,16 @@ vg_aes_gcm_siv_open_aes_sha3:
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 246f
+	cbz x10, 236f
 	movz x10, #64, lsl #0
-	b 247f
-246:
+	b 237f
+236:
 	lsr x10, x28, #4
-247:
+237:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-248:
+238:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -4155,7 +4119,7 @@ vg_aes_gcm_siv_open_aes_sha3:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 248b
+	cbnz x15, 238b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -4212,28 +4176,24 @@ vg_aes_gcm_siv_open_aes_sha3:
 	lsr x14, x26, #4
 	lsl x9, x14, #4
 	sub x13, x26, x9
-	cbz x14, 249f
-251:
+	cbz x14, 239f
+240:
 	ldr q17, [x12, #0]
 	and v17.16b, v17.16b, v16.16b
 	str q17, [x12, #0]
 	add x12, x12, #16
 	sub x14, x14, #1
-	cbnz x14, 251b
-	b 250f
-249:
-250:
-	cbz x13, 252f
-254:
+	cbnz x14, 240b
+239:
+	cbz x13, 241f
+242:
 	ldrb w14, [x12, #0]
 	and w14, w14, w11
 	strb w14, [x12, #0]
 	add x12, x12, #1
 	sub x13, x13, #1
-	cbnz x13, 254b
-	b 253f
-252:
-253:
+	cbnz x13, 242b
+241:
 	add x0, x27, #0
 	ldr x20, [x19, #136]
 	ldr x21, [x19, #144]
@@ -4294,14 +4254,14 @@ vg_aes_gcm_siv_open_aes_sha3:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #35, lsl #0
-255:
+243:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 255b
+	cbnz x10, 243b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
@@ -4394,18 +4354,18 @@ vg_aes_gcm_siv_seal_aes:
 	add x28, x24, #0
 	lsr x9, x28, #4
 	cbz x9, 21f
-23:
+22:
 	lsr x10, x28, #10
-	cbz x10, 24f
+	cbz x10, 23f
 	movz x10, #64, lsl #0
-	b 25f
-24:
+	b 24f
+23:
 	lsr x10, x28, #4
-25:
+24:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-26:
+25:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -4415,7 +4375,7 @@ vg_aes_gcm_siv_seal_aes:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 26b
+	cbnz x15, 25b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -4426,37 +4386,35 @@ vg_aes_gcm_siv_seal_aes:
 	add x3, x10, #0
 	bl {vg_ghash_aes}
 	lsr x9, x28, #4
-	cbnz x9, 23b
-	b 22f
+	cbnz x9, 22b
 21:
-22:
-	cbz x28, 27f
+	cbz x28, 26f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-29:
+27:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 29b
+	cbnz x13, 27b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 210f
+	cbz x10, 28f
 	movz x10, #64, lsl #0
-	b 211f
-210:
+	b 29f
+28:
 	lsr x10, x28, #4
-211:
+29:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-212:
+210:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -4466,7 +4424,7 @@ vg_aes_gcm_siv_seal_aes:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 212b
+	cbnz x15, 210b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -4477,11 +4435,9 @@ vg_aes_gcm_siv_seal_aes:
 	add x3, x10, #0
 	bl {vg_ghash_aes}
 	lsr x9, x28, #4
-	b 28f
-27:
-28:
+26:
 	lsr x9, x26, #7
-	cbz x9, 213f
+	cbz x9, 211f
 	ldr q6, [x19, #64]
 	rev64 v6.16b, v6.16b
 	movz x5, #49664, lsl #48
@@ -4690,7 +4646,7 @@ vg_aes_gcm_siv_seal_aes:
 	dup v17.2d, x12
 	ldr q16, [x19, #80]
 	rev64 v16.16b, v16.16b
-215:
+212:
 	ldr q21, [x9, #16]
 	ext v21.16b, v21.16b, v21.16b, #8
 	ldr q22, [x9, #32]
@@ -4790,30 +4746,28 @@ vg_aes_gcm_siv_seal_aes:
 	eor v16.16b, v16.16b, v26.16b
 	add x9, x9, #128
 	sub x11, x11, #1
-	cbnz x11, 215b
+	cbnz x11, 212b
 	rev64 v16.16b, v16.16b
 	str q16, [x19, #80]
-	b 214f
-213:
-214:
+211:
 	lsr x9, x26, #7
 	lsl x9, x9, #7
 	add x27, x25, x9
 	sub x28, x26, x9
 	lsr x9, x28, #4
-	cbz x9, 216f
-218:
+	cbz x9, 213f
+214:
 	lsr x10, x28, #10
-	cbz x10, 219f
+	cbz x10, 215f
 	movz x10, #64, lsl #0
-	b 220f
-219:
+	b 216f
+215:
 	lsr x10, x28, #4
-220:
+216:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-221:
+217:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -4823,7 +4777,7 @@ vg_aes_gcm_siv_seal_aes:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 221b
+	cbnz x15, 217b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -4834,37 +4788,35 @@ vg_aes_gcm_siv_seal_aes:
 	add x3, x10, #0
 	bl {vg_ghash_aes}
 	lsr x9, x28, #4
-	cbnz x9, 218b
-	b 217f
-216:
-217:
-	cbz x28, 222f
+	cbnz x9, 214b
+213:
+	cbz x28, 218f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-224:
+219:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 224b
+	cbnz x13, 219b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 225f
+	cbz x10, 220f
 	movz x10, #64, lsl #0
-	b 226f
-225:
+	b 221f
+220:
 	lsr x10, x28, #4
-226:
+221:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-227:
+222:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -4874,7 +4826,7 @@ vg_aes_gcm_siv_seal_aes:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 227b
+	cbnz x15, 222b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -4885,9 +4837,7 @@ vg_aes_gcm_siv_seal_aes:
 	add x3, x10, #0
 	bl {vg_ghash_aes}
 	lsr x9, x28, #4
-	b 223f
-222:
-223:
+218:
 	lsl x9, x24, #3
 	str x9, [x19, #224]
 	lsl x9, x26, #3
@@ -4895,16 +4845,16 @@ vg_aes_gcm_siv_seal_aes:
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 228f
+	cbz x10, 223f
 	movz x10, #64, lsl #0
-	b 229f
-228:
+	b 224f
+223:
 	lsr x10, x28, #4
-229:
+224:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-230:
+225:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -4914,7 +4864,7 @@ vg_aes_gcm_siv_seal_aes:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 230b
+	cbnz x15, 225b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -4961,16 +4911,16 @@ vg_aes_gcm_siv_seal_aes:
 	add x28, x26, #0
 	lsr x9, x28, #4
 	lsr x9, x26, #7
-	cbz x9, 231f
+	cbz x9, 226f
 	ldr w10, [x19, #96]
 	add x15, x19, #240
 	add x9, x25, #0
 	lsr x11, x26, #7
 	sub x13, x22, #10
 	sub x14, x22, #12
-	cbz x13, 233f
-	cbz x14, 235f
-237:
+	cbz x13, 227f
+	cbz x14, 229f
+231:
 	add w12, w10, #0
 	ldr q0, [x19, #96]
 	mov v0.s[0], w12
@@ -5261,10 +5211,10 @@ vg_aes_gcm_siv_seal_aes:
 	str q7, [x9, #112]
 	add x9, x9, #128
 	sub x11, x11, #1
-	cbnz x11, 237b
-	b 236f
-235:
-238:
+	cbnz x11, 231b
+	b 230f
+229:
+232:
 	add w12, w10, #0
 	ldr q0, [x19, #96]
 	mov v0.s[0], w12
@@ -5521,11 +5471,11 @@ vg_aes_gcm_siv_seal_aes:
 	str q7, [x9, #112]
 	add x9, x9, #128
 	sub x11, x11, #1
-	cbnz x11, 238b
-236:
-	b 234f
+	cbnz x11, 232b
+230:
+	b 228f
+227:
 233:
-239:
 	add w12, w10, #0
 	ldr q0, [x19, #96]
 	mov v0.s[0], w12
@@ -5748,19 +5698,17 @@ vg_aes_gcm_siv_seal_aes:
 	str q7, [x9, #112]
 	add x9, x9, #128
 	sub x11, x11, #1
-	cbnz x11, 239b
-234:
+	cbnz x11, 233b
+228:
 	str w10, [x19, #96]
-	b 232f
-231:
-232:
+226:
 	lsr x9, x26, #7
 	lsl x9, x9, #7
 	add x27, x25, x9
 	sub x28, x26, x9
 	lsr x9, x28, #4
-	cbz x9, 240f
-242:
+	cbz x9, 234f
+235:
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -5778,11 +5726,9 @@ vg_aes_gcm_siv_seal_aes:
 	add x27, x27, #16
 	sub x28, x28, #16
 	lsr x9, x28, #4
-	cbnz x9, 242b
-	b 241f
-240:
-241:
-	cbz x28, 243f
+	cbnz x9, 235b
+234:
+	cbz x28, 236f
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -5800,7 +5746,7 @@ vg_aes_gcm_siv_seal_aes:
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-245:
+237:
 	ldrb w14, [x12, #0]
 	ldrb w15, [x11, #0]
 	eor w14, w14, w15
@@ -5808,10 +5754,8 @@ vg_aes_gcm_siv_seal_aes:
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 245b
-	b 244f
-243:
-244:
+	cbnz x13, 237b
+236:
 	ldr x9, [x19, #216]
 	ldr x10, [x19, #0]
 	str x10, [x9, #0]
@@ -5876,14 +5820,14 @@ vg_aes_gcm_siv_seal_aes:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #35, lsl #0
-246:
+238:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 246b
+	cbnz x10, 238b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
@@ -5981,18 +5925,18 @@ vg_aes_gcm_siv_open_aes:
 	add x28, x24, #0
 	lsr x9, x28, #4
 	cbz x9, 21f
-23:
+22:
 	lsr x10, x28, #10
-	cbz x10, 24f
+	cbz x10, 23f
 	movz x10, #64, lsl #0
-	b 25f
-24:
+	b 24f
+23:
 	lsr x10, x28, #4
-25:
+24:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-26:
+25:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -6002,7 +5946,7 @@ vg_aes_gcm_siv_open_aes:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 26b
+	cbnz x15, 25b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -6013,37 +5957,35 @@ vg_aes_gcm_siv_open_aes:
 	add x3, x10, #0
 	bl {vg_ghash_aes}
 	lsr x9, x28, #4
-	cbnz x9, 23b
-	b 22f
+	cbnz x9, 22b
 21:
-22:
-	cbz x28, 27f
+	cbz x28, 26f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-29:
+27:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 29b
+	cbnz x13, 27b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 210f
+	cbz x10, 28f
 	movz x10, #64, lsl #0
-	b 211f
-210:
+	b 29f
+28:
 	lsr x10, x28, #4
-211:
+29:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-212:
+210:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -6053,7 +5995,7 @@ vg_aes_gcm_siv_open_aes:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 212b
+	cbnz x15, 210b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -6064,9 +6006,7 @@ vg_aes_gcm_siv_open_aes:
 	add x3, x10, #0
 	bl {vg_ghash_aes}
 	lsr x9, x28, #4
-	b 28f
-27:
-28:
+26:
 	ldr x9, [x19, #0]
 	str x9, [x19, #96]
 	ldr x9, [x19, #8]
@@ -6077,7 +6017,7 @@ vg_aes_gcm_siv_open_aes:
 	add x28, x26, #0
 	lsr x9, x28, #4
 	lsr x9, x26, #7
-	cbz x9, 213f
+	cbz x9, 211f
 	ldr q6, [x19, #64]
 	rev64 v6.16b, v6.16b
 	movz x5, #49664, lsl #48
@@ -6290,8 +6230,8 @@ vg_aes_gcm_siv_open_aes:
 	rev64 v16.16b, v16.16b
 	sub x13, x22, #10
 	sub x14, x22, #12
-	cbz x13, 215f
-	cbz x14, 217f
+	cbz x13, 212f
+	cbz x14, 214f
 	add w12, w10, #0
 	ldr q0, [x19, #96]
 	mov v0.s[0], w12
@@ -6581,8 +6521,8 @@ vg_aes_gcm_siv_open_aes:
 	str q6, [x9, #96]
 	str q7, [x9, #112]
 	sub x11, x11, #1
-	cbz x11, 219f
-221:
+	cbz x11, 216f
+217:
 	add w12, w10, #0
 	ldr q21, [x9, #16]
 	ldr q0, [x19, #96]
@@ -6970,9 +6910,1364 @@ vg_aes_gcm_siv_open_aes:
 	str q7, [x9, #240]
 	add x9, x9, #128
 	sub x11, x11, #1
-	cbnz x11, 221b
-	b 220f
+	cbnz x11, 217b
+216:
+	ldr q21, [x9, #16]
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q22, [x9, #32]
+	ext v22.16b, v22.16b, v22.16b, #8
+	ldr q23, [x19, #576]
+	ldr q24, [x19, #560]
+	ldr q25, [x19, #608]
+	trn1 v26.2d, v21.2d, v22.2d
+	trn2 v27.2d, v21.2d, v22.2d
+	eor v26.16b, v26.16b, v27.16b
+	pmull v28.1q, v21.1d, v23.1d
+	pmull2 v21.1q, v21.2d, v23.2d
+	pmull v29.1q, v22.1d, v24.1d
+	pmull2 v22.1q, v22.2d, v24.2d
+	pmull v27.1q, v26.1d, v25.1d
+	pmull2 v26.1q, v26.2d, v25.2d
+	eor v18.16b, v28.16b, v29.16b
+	eor v19.16b, v21.16b, v22.16b
+	eor v20.16b, v27.16b, v26.16b
+	ldr q21, [x9, #48]
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q22, [x9, #64]
+	ext v22.16b, v22.16b, v22.16b, #8
+	ldr q23, [x19, #544]
+	ldr q24, [x19, #528]
+	ldr q25, [x19, #624]
+	trn1 v26.2d, v21.2d, v22.2d
+	trn2 v27.2d, v21.2d, v22.2d
+	eor v26.16b, v26.16b, v27.16b
+	pmull v28.1q, v21.1d, v23.1d
+	pmull2 v21.1q, v21.2d, v23.2d
+	pmull v29.1q, v22.1d, v24.1d
+	pmull2 v22.1q, v22.2d, v24.2d
+	pmull v27.1q, v26.1d, v25.1d
+	pmull2 v26.1q, v26.2d, v25.2d
+	eor v18.16b, v18.16b, v28.16b
+	eor v18.16b, v18.16b, v29.16b
+	eor v19.16b, v19.16b, v21.16b
+	eor v19.16b, v19.16b, v22.16b
+	eor v20.16b, v20.16b, v27.16b
+	eor v20.16b, v20.16b, v26.16b
+	ldr q21, [x9, #80]
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q22, [x9, #96]
+	ext v22.16b, v22.16b, v22.16b, #8
+	ldr q23, [x19, #512]
+	ldr q24, [x19, #496]
+	ldr q25, [x19, #640]
+	trn1 v26.2d, v21.2d, v22.2d
+	trn2 v27.2d, v21.2d, v22.2d
+	eor v26.16b, v26.16b, v27.16b
+	pmull v28.1q, v21.1d, v23.1d
+	pmull2 v21.1q, v21.2d, v23.2d
+	pmull v29.1q, v22.1d, v24.1d
+	pmull2 v22.1q, v22.2d, v24.2d
+	pmull v27.1q, v26.1d, v25.1d
+	pmull2 v26.1q, v26.2d, v25.2d
+	eor v18.16b, v18.16b, v28.16b
+	eor v18.16b, v18.16b, v29.16b
+	eor v19.16b, v19.16b, v21.16b
+	eor v19.16b, v19.16b, v22.16b
+	eor v20.16b, v20.16b, v27.16b
+	eor v20.16b, v20.16b, v26.16b
+	ldr q21, [x9, #112]
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q22, [x9, #0]
+	ext v22.16b, v22.16b, v22.16b, #8
+	eor v22.16b, v22.16b, v16.16b
+	ldr q23, [x19, #480]
+	ldr q24, [x19, #592]
+	ldr q25, [x19, #656]
+	trn1 v26.2d, v21.2d, v22.2d
+	trn2 v27.2d, v21.2d, v22.2d
+	eor v26.16b, v26.16b, v27.16b
+	pmull v28.1q, v21.1d, v23.1d
+	pmull2 v21.1q, v21.2d, v23.2d
+	pmull v29.1q, v22.1d, v24.1d
+	pmull2 v22.1q, v22.2d, v24.2d
+	pmull v27.1q, v26.1d, v25.1d
+	pmull2 v26.1q, v26.2d, v25.2d
+	eor v18.16b, v18.16b, v28.16b
+	eor v18.16b, v18.16b, v29.16b
+	eor v19.16b, v19.16b, v21.16b
+	eor v19.16b, v19.16b, v22.16b
+	eor v20.16b, v20.16b, v27.16b
+	eor v20.16b, v20.16b, v26.16b
+	pmull v26.1q, v19.1d, v17.1d
+	ext v27.16b, v19.16b, v19.16b, #8
+	eor v27.16b, v27.16b, v19.16b
+	eor v27.16b, v27.16b, v18.16b
+	eor v20.16b, v20.16b, v27.16b
+	eor v20.16b, v20.16b, v26.16b
+	pmull v26.1q, v20.1d, v17.1d
+	ext v18.16b, v18.16b, v18.16b, #8
+	ext v26.16b, v26.16b, v26.16b, #8
+	eor v16.16b, v18.16b, v20.16b
+	eor v16.16b, v16.16b, v26.16b
+	add x9, x9, #128
+	b 215f
+214:
+	add w12, w10, #0
+	ldr q0, [x19, #96]
+	mov v0.s[0], w12
+	add w12, w10, #1
+	ldr q1, [x19, #96]
+	mov v1.s[0], w12
+	add w12, w10, #2
+	ldr q2, [x19, #96]
+	mov v2.s[0], w12
+	add w12, w10, #3
+	ldr q3, [x19, #96]
+	mov v3.s[0], w12
+	add w12, w10, #4
+	ldr q4, [x19, #96]
+	mov v4.s[0], w12
+	add w12, w10, #5
+	ldr q5, [x19, #96]
+	mov v5.s[0], w12
+	add w12, w10, #6
+	ldr q6, [x19, #96]
+	mov v6.s[0], w12
+	add w12, w10, #7
+	ldr q7, [x19, #96]
+	mov v7.s[0], w12
+	ldr q30, [x15, #0]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #16]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #32]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #48]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #64]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #80]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #96]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #112]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #128]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #144]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #160]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #176]
+	aese v0.16b, v30.16b
+	aese v1.16b, v30.16b
+	aese v2.16b, v30.16b
+	aese v3.16b, v30.16b
+	aese v4.16b, v30.16b
+	aese v5.16b, v30.16b
+	aese v6.16b, v30.16b
+	aese v7.16b, v30.16b
+	ldr q30, [x15, #192]
+	ldr q31, [x9, #0]
+	eor v0.16b, v0.16b, v31.16b
+	eor v0.16b, v0.16b, v30.16b
+	ldr q31, [x9, #16]
+	eor v1.16b, v1.16b, v31.16b
+	eor v1.16b, v1.16b, v30.16b
+	ldr q31, [x9, #32]
+	eor v2.16b, v2.16b, v31.16b
+	eor v2.16b, v2.16b, v30.16b
+	ldr q31, [x9, #48]
+	eor v3.16b, v3.16b, v31.16b
+	eor v3.16b, v3.16b, v30.16b
+	ldr q31, [x9, #64]
+	eor v4.16b, v4.16b, v31.16b
+	eor v4.16b, v4.16b, v30.16b
+	ldr q31, [x9, #80]
+	eor v5.16b, v5.16b, v31.16b
+	eor v5.16b, v5.16b, v30.16b
+	ldr q31, [x9, #96]
+	eor v6.16b, v6.16b, v31.16b
+	eor v6.16b, v6.16b, v30.16b
+	ldr q31, [x9, #112]
+	eor v7.16b, v7.16b, v31.16b
+	eor v7.16b, v7.16b, v30.16b
+	add w10, w10, #8
+	str q0, [x9, #0]
+	str q1, [x9, #16]
+	str q2, [x9, #32]
+	str q3, [x9, #48]
+	str q4, [x9, #64]
+	str q5, [x9, #80]
+	str q6, [x9, #96]
+	str q7, [x9, #112]
+	sub x11, x11, #1
+	cbz x11, 218f
 219:
+	add w12, w10, #0
+	ldr q21, [x9, #16]
+	ldr q0, [x19, #96]
+	ext v21.16b, v21.16b, v21.16b, #8
+	mov v0.s[0], w12
+	add w12, w10, #1
+	ldr q22, [x9, #32]
+	ldr q1, [x19, #96]
+	ext v22.16b, v22.16b, v22.16b, #8
+	mov v1.s[0], w12
+	add w12, w10, #2
+	ldr q23, [x19, #576]
+	ldr q2, [x19, #96]
+	mov v2.s[0], w12
+	ldr q24, [x19, #560]
+	add w12, w10, #3
+	ldr q25, [x19, #608]
+	ldr q3, [x19, #96]
+	mov v3.s[0], w12
+	trn1 v26.2d, v21.2d, v22.2d
+	add w12, w10, #4
+	ldr q4, [x19, #96]
+	trn2 v27.2d, v21.2d, v22.2d
+	mov v4.s[0], w12
+	eor v26.16b, v26.16b, v27.16b
+	add w12, w10, #5
+	ldr q5, [x19, #96]
+	pmull v28.1q, v21.1d, v23.1d
+	mov v5.s[0], w12
+	pmull2 v21.1q, v21.2d, v23.2d
+	add w12, w10, #6
+	ldr q6, [x19, #96]
+	pmull v29.1q, v22.1d, v24.1d
+	mov v6.s[0], w12
+	add w12, w10, #7
+	pmull2 v22.1q, v22.2d, v24.2d
+	ldr q7, [x19, #96]
+	pmull v27.1q, v26.1d, v25.1d
+	mov v7.s[0], w12
+	ldr q30, [x15, #0]
+	pmull2 v26.1q, v26.2d, v25.2d
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	eor v18.16b, v28.16b, v29.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	eor v19.16b, v21.16b, v22.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	eor v20.16b, v27.16b, v26.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	ldr q21, [x9, #48]
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q30, [x15, #16]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	ldr q22, [x9, #64]
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	ext v22.16b, v22.16b, v22.16b, #8
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	ldr q23, [x19, #544]
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	ldr q24, [x19, #528]
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	ldr q25, [x19, #624]
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #32]
+	trn1 v26.2d, v21.2d, v22.2d
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	trn2 v27.2d, v21.2d, v22.2d
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	eor v26.16b, v26.16b, v27.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	pmull v28.1q, v21.1d, v23.1d
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	pmull2 v21.1q, v21.2d, v23.2d
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	pmull v29.1q, v22.1d, v24.1d
+	ldr q30, [x15, #48]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	pmull2 v22.1q, v22.2d, v24.2d
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	pmull v27.1q, v26.1d, v25.1d
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	pmull2 v26.1q, v26.2d, v25.2d
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	eor v18.16b, v18.16b, v28.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	eor v18.16b, v18.16b, v29.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #64]
+	eor v19.16b, v19.16b, v21.16b
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	eor v19.16b, v19.16b, v22.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	eor v20.16b, v20.16b, v27.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	eor v20.16b, v20.16b, v26.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	ldr q21, [x9, #80]
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q30, [x15, #80]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	ldr q22, [x9, #96]
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	ext v22.16b, v22.16b, v22.16b, #8
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	ldr q23, [x19, #512]
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	ldr q24, [x19, #496]
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	ldr q25, [x19, #640]
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #96]
+	trn1 v26.2d, v21.2d, v22.2d
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	trn2 v27.2d, v21.2d, v22.2d
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	eor v26.16b, v26.16b, v27.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	pmull v28.1q, v21.1d, v23.1d
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	pmull2 v21.1q, v21.2d, v23.2d
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	pmull v29.1q, v22.1d, v24.1d
+	ldr q30, [x15, #112]
+	pmull2 v22.1q, v22.2d, v24.2d
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	pmull v27.1q, v26.1d, v25.1d
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	pmull2 v26.1q, v26.2d, v25.2d
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	eor v18.16b, v18.16b, v28.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	eor v18.16b, v18.16b, v29.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #128]
+	eor v19.16b, v19.16b, v21.16b
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	eor v19.16b, v19.16b, v22.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	eor v20.16b, v20.16b, v27.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	eor v20.16b, v20.16b, v26.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	ldr q21, [x9, #112]
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q30, [x15, #144]
+	ldr q22, [x9, #0]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	ext v22.16b, v22.16b, v22.16b, #8
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	eor v22.16b, v22.16b, v16.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	ldr q23, [x19, #480]
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	ldr q24, [x19, #592]
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #160]
+	ldr q25, [x19, #656]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	trn1 v26.2d, v21.2d, v22.2d
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	trn2 v27.2d, v21.2d, v22.2d
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	eor v26.16b, v26.16b, v27.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	pmull v28.1q, v21.1d, v23.1d
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	pmull2 v21.1q, v21.2d, v23.2d
+	ldr q30, [x15, #176]
+	pmull v29.1q, v22.1d, v24.1d
+	aese v0.16b, v30.16b
+	aese v1.16b, v30.16b
+	pmull2 v22.1q, v22.2d, v24.2d
+	aese v2.16b, v30.16b
+	aese v3.16b, v30.16b
+	pmull v27.1q, v26.1d, v25.1d
+	aese v4.16b, v30.16b
+	pmull2 v26.1q, v26.2d, v25.2d
+	aese v5.16b, v30.16b
+	aese v6.16b, v30.16b
+	eor v18.16b, v18.16b, v28.16b
+	aese v7.16b, v30.16b
+	eor v18.16b, v18.16b, v29.16b
+	ldr q30, [x15, #192]
+	ldr q31, [x9, #128]
+	eor v19.16b, v19.16b, v21.16b
+	eor v0.16b, v0.16b, v31.16b
+	eor v0.16b, v0.16b, v30.16b
+	eor v19.16b, v19.16b, v22.16b
+	ldr q31, [x9, #144]
+	eor v20.16b, v20.16b, v27.16b
+	eor v1.16b, v1.16b, v31.16b
+	eor v1.16b, v1.16b, v30.16b
+	eor v20.16b, v20.16b, v26.16b
+	ldr q31, [x9, #160]
+	eor v2.16b, v2.16b, v31.16b
+	pmull v26.1q, v19.1d, v17.1d
+	eor v2.16b, v2.16b, v30.16b
+	ext v27.16b, v19.16b, v19.16b, #8
+	ldr q31, [x9, #176]
+	eor v3.16b, v3.16b, v31.16b
+	eor v27.16b, v27.16b, v19.16b
+	eor v3.16b, v3.16b, v30.16b
+	eor v27.16b, v27.16b, v18.16b
+	ldr q31, [x9, #192]
+	eor v4.16b, v4.16b, v31.16b
+	eor v20.16b, v20.16b, v27.16b
+	eor v4.16b, v4.16b, v30.16b
+	ldr q31, [x9, #208]
+	eor v20.16b, v20.16b, v26.16b
+	eor v5.16b, v5.16b, v31.16b
+	pmull v26.1q, v20.1d, v17.1d
+	eor v5.16b, v5.16b, v30.16b
+	ldr q31, [x9, #224]
+	ext v18.16b, v18.16b, v18.16b, #8
+	eor v6.16b, v6.16b, v31.16b
+	eor v6.16b, v6.16b, v30.16b
+	ext v26.16b, v26.16b, v26.16b, #8
+	ldr q31, [x9, #240]
+	eor v16.16b, v18.16b, v20.16b
+	eor v7.16b, v7.16b, v31.16b
+	eor v7.16b, v7.16b, v30.16b
+	eor v16.16b, v16.16b, v26.16b
+	add w10, w10, #8
+	str q0, [x9, #128]
+	str q1, [x9, #144]
+	str q2, [x9, #160]
+	str q3, [x9, #176]
+	str q4, [x9, #192]
+	str q5, [x9, #208]
+	str q6, [x9, #224]
+	str q7, [x9, #240]
+	add x9, x9, #128
+	sub x11, x11, #1
+	cbnz x11, 219b
+218:
+	ldr q21, [x9, #16]
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q22, [x9, #32]
+	ext v22.16b, v22.16b, v22.16b, #8
+	ldr q23, [x19, #576]
+	ldr q24, [x19, #560]
+	ldr q25, [x19, #608]
+	trn1 v26.2d, v21.2d, v22.2d
+	trn2 v27.2d, v21.2d, v22.2d
+	eor v26.16b, v26.16b, v27.16b
+	pmull v28.1q, v21.1d, v23.1d
+	pmull2 v21.1q, v21.2d, v23.2d
+	pmull v29.1q, v22.1d, v24.1d
+	pmull2 v22.1q, v22.2d, v24.2d
+	pmull v27.1q, v26.1d, v25.1d
+	pmull2 v26.1q, v26.2d, v25.2d
+	eor v18.16b, v28.16b, v29.16b
+	eor v19.16b, v21.16b, v22.16b
+	eor v20.16b, v27.16b, v26.16b
+	ldr q21, [x9, #48]
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q22, [x9, #64]
+	ext v22.16b, v22.16b, v22.16b, #8
+	ldr q23, [x19, #544]
+	ldr q24, [x19, #528]
+	ldr q25, [x19, #624]
+	trn1 v26.2d, v21.2d, v22.2d
+	trn2 v27.2d, v21.2d, v22.2d
+	eor v26.16b, v26.16b, v27.16b
+	pmull v28.1q, v21.1d, v23.1d
+	pmull2 v21.1q, v21.2d, v23.2d
+	pmull v29.1q, v22.1d, v24.1d
+	pmull2 v22.1q, v22.2d, v24.2d
+	pmull v27.1q, v26.1d, v25.1d
+	pmull2 v26.1q, v26.2d, v25.2d
+	eor v18.16b, v18.16b, v28.16b
+	eor v18.16b, v18.16b, v29.16b
+	eor v19.16b, v19.16b, v21.16b
+	eor v19.16b, v19.16b, v22.16b
+	eor v20.16b, v20.16b, v27.16b
+	eor v20.16b, v20.16b, v26.16b
+	ldr q21, [x9, #80]
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q22, [x9, #96]
+	ext v22.16b, v22.16b, v22.16b, #8
+	ldr q23, [x19, #512]
+	ldr q24, [x19, #496]
+	ldr q25, [x19, #640]
+	trn1 v26.2d, v21.2d, v22.2d
+	trn2 v27.2d, v21.2d, v22.2d
+	eor v26.16b, v26.16b, v27.16b
+	pmull v28.1q, v21.1d, v23.1d
+	pmull2 v21.1q, v21.2d, v23.2d
+	pmull v29.1q, v22.1d, v24.1d
+	pmull2 v22.1q, v22.2d, v24.2d
+	pmull v27.1q, v26.1d, v25.1d
+	pmull2 v26.1q, v26.2d, v25.2d
+	eor v18.16b, v18.16b, v28.16b
+	eor v18.16b, v18.16b, v29.16b
+	eor v19.16b, v19.16b, v21.16b
+	eor v19.16b, v19.16b, v22.16b
+	eor v20.16b, v20.16b, v27.16b
+	eor v20.16b, v20.16b, v26.16b
+	ldr q21, [x9, #112]
+	ext v21.16b, v21.16b, v21.16b, #8
+	ldr q22, [x9, #0]
+	ext v22.16b, v22.16b, v22.16b, #8
+	eor v22.16b, v22.16b, v16.16b
+	ldr q23, [x19, #480]
+	ldr q24, [x19, #592]
+	ldr q25, [x19, #656]
+	trn1 v26.2d, v21.2d, v22.2d
+	trn2 v27.2d, v21.2d, v22.2d
+	eor v26.16b, v26.16b, v27.16b
+	pmull v28.1q, v21.1d, v23.1d
+	pmull2 v21.1q, v21.2d, v23.2d
+	pmull v29.1q, v22.1d, v24.1d
+	pmull2 v22.1q, v22.2d, v24.2d
+	pmull v27.1q, v26.1d, v25.1d
+	pmull2 v26.1q, v26.2d, v25.2d
+	eor v18.16b, v18.16b, v28.16b
+	eor v18.16b, v18.16b, v29.16b
+	eor v19.16b, v19.16b, v21.16b
+	eor v19.16b, v19.16b, v22.16b
+	eor v20.16b, v20.16b, v27.16b
+	eor v20.16b, v20.16b, v26.16b
+	pmull v26.1q, v19.1d, v17.1d
+	ext v27.16b, v19.16b, v19.16b, #8
+	eor v27.16b, v27.16b, v19.16b
+	eor v27.16b, v27.16b, v18.16b
+	eor v20.16b, v20.16b, v27.16b
+	eor v20.16b, v20.16b, v26.16b
+	pmull v26.1q, v20.1d, v17.1d
+	ext v18.16b, v18.16b, v18.16b, #8
+	ext v26.16b, v26.16b, v26.16b, #8
+	eor v16.16b, v18.16b, v20.16b
+	eor v16.16b, v16.16b, v26.16b
+	add x9, x9, #128
+215:
+	b 213f
+212:
+	add w12, w10, #0
+	ldr q0, [x19, #96]
+	mov v0.s[0], w12
+	add w12, w10, #1
+	ldr q1, [x19, #96]
+	mov v1.s[0], w12
+	add w12, w10, #2
+	ldr q2, [x19, #96]
+	mov v2.s[0], w12
+	add w12, w10, #3
+	ldr q3, [x19, #96]
+	mov v3.s[0], w12
+	add w12, w10, #4
+	ldr q4, [x19, #96]
+	mov v4.s[0], w12
+	add w12, w10, #5
+	ldr q5, [x19, #96]
+	mov v5.s[0], w12
+	add w12, w10, #6
+	ldr q6, [x19, #96]
+	mov v6.s[0], w12
+	add w12, w10, #7
+	ldr q7, [x19, #96]
+	mov v7.s[0], w12
+	ldr q30, [x15, #0]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #16]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #32]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #48]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #64]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #80]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #96]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #112]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #128]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #144]
+	aese v0.16b, v30.16b
+	aese v1.16b, v30.16b
+	aese v2.16b, v30.16b
+	aese v3.16b, v30.16b
+	aese v4.16b, v30.16b
+	aese v5.16b, v30.16b
+	aese v6.16b, v30.16b
+	aese v7.16b, v30.16b
+	ldr q30, [x15, #160]
+	ldr q31, [x9, #0]
+	eor v0.16b, v0.16b, v31.16b
+	eor v0.16b, v0.16b, v30.16b
+	ldr q31, [x9, #16]
+	eor v1.16b, v1.16b, v31.16b
+	eor v1.16b, v1.16b, v30.16b
+	ldr q31, [x9, #32]
+	eor v2.16b, v2.16b, v31.16b
+	eor v2.16b, v2.16b, v30.16b
+	ldr q31, [x9, #48]
+	eor v3.16b, v3.16b, v31.16b
+	eor v3.16b, v3.16b, v30.16b
+	ldr q31, [x9, #64]
+	eor v4.16b, v4.16b, v31.16b
+	eor v4.16b, v4.16b, v30.16b
+	ldr q31, [x9, #80]
+	eor v5.16b, v5.16b, v31.16b
+	eor v5.16b, v5.16b, v30.16b
+	ldr q31, [x9, #96]
+	eor v6.16b, v6.16b, v31.16b
+	eor v6.16b, v6.16b, v30.16b
+	ldr q31, [x9, #112]
+	eor v7.16b, v7.16b, v31.16b
+	eor v7.16b, v7.16b, v30.16b
+	add w10, w10, #8
+	str q0, [x9, #0]
+	str q1, [x9, #16]
+	str q2, [x9, #32]
+	str q3, [x9, #48]
+	str q4, [x9, #64]
+	str q5, [x9, #80]
+	str q6, [x9, #96]
+	str q7, [x9, #112]
+	sub x11, x11, #1
+	cbz x11, 220f
+221:
+	add w12, w10, #0
+	ldr q21, [x9, #16]
+	ldr q0, [x19, #96]
+	ext v21.16b, v21.16b, v21.16b, #8
+	mov v0.s[0], w12
+	ldr q22, [x9, #32]
+	add w12, w10, #1
+	ldr q1, [x19, #96]
+	ext v22.16b, v22.16b, v22.16b, #8
+	mov v1.s[0], w12
+	ldr q23, [x19, #576]
+	add w12, w10, #2
+	ldr q2, [x19, #96]
+	ldr q24, [x19, #560]
+	mov v2.s[0], w12
+	ldr q25, [x19, #608]
+	add w12, w10, #3
+	ldr q3, [x19, #96]
+	trn1 v26.2d, v21.2d, v22.2d
+	mov v3.s[0], w12
+	trn2 v27.2d, v21.2d, v22.2d
+	add w12, w10, #4
+	eor v26.16b, v26.16b, v27.16b
+	ldr q4, [x19, #96]
+	mov v4.s[0], w12
+	pmull v28.1q, v21.1d, v23.1d
+	add w12, w10, #5
+	pmull2 v21.1q, v21.2d, v23.2d
+	ldr q5, [x19, #96]
+	mov v5.s[0], w12
+	pmull v29.1q, v22.1d, v24.1d
+	add w12, w10, #6
+	pmull2 v22.1q, v22.2d, v24.2d
+	ldr q6, [x19, #96]
+	mov v6.s[0], w12
+	pmull v27.1q, v26.1d, v25.1d
+	add w12, w10, #7
+	pmull2 v26.1q, v26.2d, v25.2d
+	ldr q7, [x19, #96]
+	mov v7.s[0], w12
+	eor v18.16b, v28.16b, v29.16b
+	ldr q30, [x15, #0]
+	eor v19.16b, v21.16b, v22.16b
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	eor v20.16b, v27.16b, v26.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	ldr q21, [x9, #48]
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	ext v21.16b, v21.16b, v21.16b, #8
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	ldr q22, [x9, #64]
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	ext v22.16b, v22.16b, v22.16b, #8
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #16]
+	ldr q23, [x19, #544]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	ldr q24, [x19, #528]
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	ldr q25, [x19, #624]
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	trn1 v26.2d, v21.2d, v22.2d
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	trn2 v27.2d, v21.2d, v22.2d
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	eor v26.16b, v26.16b, v27.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	pmull v28.1q, v21.1d, v23.1d
+	ldr q30, [x15, #32]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	pmull2 v21.1q, v21.2d, v23.2d
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	pmull v29.1q, v22.1d, v24.1d
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	pmull2 v22.1q, v22.2d, v24.2d
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	pmull v27.1q, v26.1d, v25.1d
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	pmull2 v26.1q, v26.2d, v25.2d
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	eor v18.16b, v18.16b, v28.16b
+	ldr q30, [x15, #48]
+	eor v18.16b, v18.16b, v29.16b
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	eor v19.16b, v19.16b, v21.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	eor v19.16b, v19.16b, v22.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	eor v20.16b, v20.16b, v27.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	eor v20.16b, v20.16b, v26.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q21, [x9, #80]
+	ldr q30, [x15, #64]
+	ext v21.16b, v21.16b, v21.16b, #8
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	ldr q22, [x9, #96]
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	ext v22.16b, v22.16b, v22.16b, #8
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	ldr q23, [x19, #512]
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	ldr q24, [x19, #496]
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	ldr q25, [x19, #640]
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #80]
+	trn1 v26.2d, v21.2d, v22.2d
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	trn2 v27.2d, v21.2d, v22.2d
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	eor v26.16b, v26.16b, v27.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	pmull v28.1q, v21.1d, v23.1d
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	pmull2 v21.1q, v21.2d, v23.2d
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	pmull v29.1q, v22.1d, v24.1d
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	pmull2 v22.1q, v22.2d, v24.2d
+	ldr q30, [x15, #96]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	pmull v27.1q, v26.1d, v25.1d
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	pmull2 v26.1q, v26.2d, v25.2d
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	eor v18.16b, v18.16b, v28.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	eor v18.16b, v18.16b, v29.16b
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	eor v19.16b, v19.16b, v21.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	eor v19.16b, v19.16b, v22.16b
+	ldr q30, [x15, #112]
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	eor v20.16b, v20.16b, v27.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	eor v20.16b, v20.16b, v26.16b
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	ldr q21, [x9, #112]
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	ext v21.16b, v21.16b, v21.16b, #8
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	ldr q22, [x9, #0]
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ext v22.16b, v22.16b, v22.16b, #8
+	ldr q30, [x15, #128]
+	eor v22.16b, v22.16b, v16.16b
+	aese v0.16b, v30.16b
+	aesmc v0.16b, v0.16b
+	aese v1.16b, v30.16b
+	aesmc v1.16b, v1.16b
+	ldr q23, [x19, #480]
+	aese v2.16b, v30.16b
+	aesmc v2.16b, v2.16b
+	ldr q24, [x19, #592]
+	aese v3.16b, v30.16b
+	aesmc v3.16b, v3.16b
+	aese v4.16b, v30.16b
+	aesmc v4.16b, v4.16b
+	ldr q25, [x19, #656]
+	aese v5.16b, v30.16b
+	aesmc v5.16b, v5.16b
+	trn1 v26.2d, v21.2d, v22.2d
+	aese v6.16b, v30.16b
+	aesmc v6.16b, v6.16b
+	trn2 v27.2d, v21.2d, v22.2d
+	aese v7.16b, v30.16b
+	aesmc v7.16b, v7.16b
+	ldr q30, [x15, #144]
+	eor v26.16b, v26.16b, v27.16b
+	aese v0.16b, v30.16b
+	pmull v28.1q, v21.1d, v23.1d
+	aese v1.16b, v30.16b
+	aese v2.16b, v30.16b
+	pmull2 v21.1q, v21.2d, v23.2d
+	aese v3.16b, v30.16b
+	pmull v29.1q, v22.1d, v24.1d
+	aese v4.16b, v30.16b
+	aese v5.16b, v30.16b
+	pmull2 v22.1q, v22.2d, v24.2d
+	aese v6.16b, v30.16b
+	pmull v27.1q, v26.1d, v25.1d
+	aese v7.16b, v30.16b
+	ldr q30, [x15, #160]
+	pmull2 v26.1q, v26.2d, v25.2d
+	ldr q31, [x9, #128]
+	eor v18.16b, v18.16b, v28.16b
+	eor v0.16b, v0.16b, v31.16b
+	eor v18.16b, v18.16b, v29.16b
+	eor v0.16b, v0.16b, v30.16b
+	ldr q31, [x9, #144]
+	eor v19.16b, v19.16b, v21.16b
+	eor v1.16b, v1.16b, v31.16b
+	eor v19.16b, v19.16b, v22.16b
+	eor v1.16b, v1.16b, v30.16b
+	ldr q31, [x9, #160]
+	eor v20.16b, v20.16b, v27.16b
+	eor v2.16b, v2.16b, v31.16b
+	eor v20.16b, v20.16b, v26.16b
+	eor v2.16b, v2.16b, v30.16b
+	ldr q31, [x9, #176]
+	pmull v26.1q, v19.1d, v17.1d
+	eor v3.16b, v3.16b, v31.16b
+	ext v27.16b, v19.16b, v19.16b, #8
+	eor v3.16b, v3.16b, v30.16b
+	ldr q31, [x9, #192]
+	eor v27.16b, v27.16b, v19.16b
+	eor v4.16b, v4.16b, v31.16b
+	eor v27.16b, v27.16b, v18.16b
+	eor v4.16b, v4.16b, v30.16b
+	eor v20.16b, v20.16b, v27.16b
+	ldr q31, [x9, #208]
+	eor v5.16b, v5.16b, v31.16b
+	eor v20.16b, v20.16b, v26.16b
+	eor v5.16b, v5.16b, v30.16b
+	pmull v26.1q, v20.1d, v17.1d
+	ldr q31, [x9, #224]
+	eor v6.16b, v6.16b, v31.16b
+	ext v18.16b, v18.16b, v18.16b, #8
+	eor v6.16b, v6.16b, v30.16b
+	ext v26.16b, v26.16b, v26.16b, #8
+	ldr q31, [x9, #240]
+	eor v7.16b, v7.16b, v31.16b
+	eor v16.16b, v18.16b, v20.16b
+	eor v7.16b, v7.16b, v30.16b
+	eor v16.16b, v16.16b, v26.16b
+	add w10, w10, #8
+	str q0, [x9, #128]
+	str q1, [x9, #144]
+	str q2, [x9, #160]
+	str q3, [x9, #176]
+	str q4, [x9, #192]
+	str q5, [x9, #208]
+	str q6, [x9, #224]
+	str q7, [x9, #240]
+	add x9, x9, #128
+	sub x11, x11, #1
+	cbnz x11, 221b
 220:
 	ldr q21, [x9, #16]
 	ext v21.16b, v21.16b, v21.16b, #8
@@ -7072,1381 +8367,18 @@ vg_aes_gcm_siv_open_aes:
 	eor v16.16b, v18.16b, v20.16b
 	eor v16.16b, v16.16b, v26.16b
 	add x9, x9, #128
-	b 218f
-217:
-	add w12, w10, #0
-	ldr q0, [x19, #96]
-	mov v0.s[0], w12
-	add w12, w10, #1
-	ldr q1, [x19, #96]
-	mov v1.s[0], w12
-	add w12, w10, #2
-	ldr q2, [x19, #96]
-	mov v2.s[0], w12
-	add w12, w10, #3
-	ldr q3, [x19, #96]
-	mov v3.s[0], w12
-	add w12, w10, #4
-	ldr q4, [x19, #96]
-	mov v4.s[0], w12
-	add w12, w10, #5
-	ldr q5, [x19, #96]
-	mov v5.s[0], w12
-	add w12, w10, #6
-	ldr q6, [x19, #96]
-	mov v6.s[0], w12
-	add w12, w10, #7
-	ldr q7, [x19, #96]
-	mov v7.s[0], w12
-	ldr q30, [x15, #0]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #16]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #32]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #48]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #64]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #80]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #96]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #112]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #128]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #144]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #160]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #176]
-	aese v0.16b, v30.16b
-	aese v1.16b, v30.16b
-	aese v2.16b, v30.16b
-	aese v3.16b, v30.16b
-	aese v4.16b, v30.16b
-	aese v5.16b, v30.16b
-	aese v6.16b, v30.16b
-	aese v7.16b, v30.16b
-	ldr q30, [x15, #192]
-	ldr q31, [x9, #0]
-	eor v0.16b, v0.16b, v31.16b
-	eor v0.16b, v0.16b, v30.16b
-	ldr q31, [x9, #16]
-	eor v1.16b, v1.16b, v31.16b
-	eor v1.16b, v1.16b, v30.16b
-	ldr q31, [x9, #32]
-	eor v2.16b, v2.16b, v31.16b
-	eor v2.16b, v2.16b, v30.16b
-	ldr q31, [x9, #48]
-	eor v3.16b, v3.16b, v31.16b
-	eor v3.16b, v3.16b, v30.16b
-	ldr q31, [x9, #64]
-	eor v4.16b, v4.16b, v31.16b
-	eor v4.16b, v4.16b, v30.16b
-	ldr q31, [x9, #80]
-	eor v5.16b, v5.16b, v31.16b
-	eor v5.16b, v5.16b, v30.16b
-	ldr q31, [x9, #96]
-	eor v6.16b, v6.16b, v31.16b
-	eor v6.16b, v6.16b, v30.16b
-	ldr q31, [x9, #112]
-	eor v7.16b, v7.16b, v31.16b
-	eor v7.16b, v7.16b, v30.16b
-	add w10, w10, #8
-	str q0, [x9, #0]
-	str q1, [x9, #16]
-	str q2, [x9, #32]
-	str q3, [x9, #48]
-	str q4, [x9, #64]
-	str q5, [x9, #80]
-	str q6, [x9, #96]
-	str q7, [x9, #112]
-	sub x11, x11, #1
-	cbz x11, 222f
-224:
-	add w12, w10, #0
-	ldr q21, [x9, #16]
-	ldr q0, [x19, #96]
-	ext v21.16b, v21.16b, v21.16b, #8
-	mov v0.s[0], w12
-	add w12, w10, #1
-	ldr q22, [x9, #32]
-	ldr q1, [x19, #96]
-	ext v22.16b, v22.16b, v22.16b, #8
-	mov v1.s[0], w12
-	add w12, w10, #2
-	ldr q23, [x19, #576]
-	ldr q2, [x19, #96]
-	mov v2.s[0], w12
-	ldr q24, [x19, #560]
-	add w12, w10, #3
-	ldr q25, [x19, #608]
-	ldr q3, [x19, #96]
-	mov v3.s[0], w12
-	trn1 v26.2d, v21.2d, v22.2d
-	add w12, w10, #4
-	ldr q4, [x19, #96]
-	trn2 v27.2d, v21.2d, v22.2d
-	mov v4.s[0], w12
-	eor v26.16b, v26.16b, v27.16b
-	add w12, w10, #5
-	ldr q5, [x19, #96]
-	pmull v28.1q, v21.1d, v23.1d
-	mov v5.s[0], w12
-	pmull2 v21.1q, v21.2d, v23.2d
-	add w12, w10, #6
-	ldr q6, [x19, #96]
-	pmull v29.1q, v22.1d, v24.1d
-	mov v6.s[0], w12
-	add w12, w10, #7
-	pmull2 v22.1q, v22.2d, v24.2d
-	ldr q7, [x19, #96]
-	pmull v27.1q, v26.1d, v25.1d
-	mov v7.s[0], w12
-	ldr q30, [x15, #0]
-	pmull2 v26.1q, v26.2d, v25.2d
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	eor v18.16b, v28.16b, v29.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	eor v19.16b, v21.16b, v22.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	eor v20.16b, v27.16b, v26.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	ldr q21, [x9, #48]
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q30, [x15, #16]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	ldr q22, [x9, #64]
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	ext v22.16b, v22.16b, v22.16b, #8
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	ldr q23, [x19, #544]
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	ldr q24, [x19, #528]
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	ldr q25, [x19, #624]
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #32]
-	trn1 v26.2d, v21.2d, v22.2d
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	trn2 v27.2d, v21.2d, v22.2d
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	eor v26.16b, v26.16b, v27.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	pmull v28.1q, v21.1d, v23.1d
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	pmull2 v21.1q, v21.2d, v23.2d
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	pmull v29.1q, v22.1d, v24.1d
-	ldr q30, [x15, #48]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	pmull2 v22.1q, v22.2d, v24.2d
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	pmull v27.1q, v26.1d, v25.1d
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	pmull2 v26.1q, v26.2d, v25.2d
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	eor v18.16b, v18.16b, v28.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	eor v18.16b, v18.16b, v29.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #64]
-	eor v19.16b, v19.16b, v21.16b
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	eor v19.16b, v19.16b, v22.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	eor v20.16b, v20.16b, v27.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	eor v20.16b, v20.16b, v26.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	ldr q21, [x9, #80]
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q30, [x15, #80]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	ldr q22, [x9, #96]
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	ext v22.16b, v22.16b, v22.16b, #8
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	ldr q23, [x19, #512]
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	ldr q24, [x19, #496]
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	ldr q25, [x19, #640]
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #96]
-	trn1 v26.2d, v21.2d, v22.2d
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	trn2 v27.2d, v21.2d, v22.2d
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	eor v26.16b, v26.16b, v27.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	pmull v28.1q, v21.1d, v23.1d
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	pmull2 v21.1q, v21.2d, v23.2d
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	pmull v29.1q, v22.1d, v24.1d
-	ldr q30, [x15, #112]
-	pmull2 v22.1q, v22.2d, v24.2d
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	pmull v27.1q, v26.1d, v25.1d
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	pmull2 v26.1q, v26.2d, v25.2d
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	eor v18.16b, v18.16b, v28.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	eor v18.16b, v18.16b, v29.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #128]
-	eor v19.16b, v19.16b, v21.16b
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	eor v19.16b, v19.16b, v22.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	eor v20.16b, v20.16b, v27.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	eor v20.16b, v20.16b, v26.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	ldr q21, [x9, #112]
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q30, [x15, #144]
-	ldr q22, [x9, #0]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	ext v22.16b, v22.16b, v22.16b, #8
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	eor v22.16b, v22.16b, v16.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	ldr q23, [x19, #480]
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	ldr q24, [x19, #592]
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #160]
-	ldr q25, [x19, #656]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	trn1 v26.2d, v21.2d, v22.2d
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	trn2 v27.2d, v21.2d, v22.2d
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	eor v26.16b, v26.16b, v27.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	pmull v28.1q, v21.1d, v23.1d
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	pmull2 v21.1q, v21.2d, v23.2d
-	ldr q30, [x15, #176]
-	pmull v29.1q, v22.1d, v24.1d
-	aese v0.16b, v30.16b
-	aese v1.16b, v30.16b
-	pmull2 v22.1q, v22.2d, v24.2d
-	aese v2.16b, v30.16b
-	aese v3.16b, v30.16b
-	pmull v27.1q, v26.1d, v25.1d
-	aese v4.16b, v30.16b
-	pmull2 v26.1q, v26.2d, v25.2d
-	aese v5.16b, v30.16b
-	aese v6.16b, v30.16b
-	eor v18.16b, v18.16b, v28.16b
-	aese v7.16b, v30.16b
-	eor v18.16b, v18.16b, v29.16b
-	ldr q30, [x15, #192]
-	ldr q31, [x9, #128]
-	eor v19.16b, v19.16b, v21.16b
-	eor v0.16b, v0.16b, v31.16b
-	eor v0.16b, v0.16b, v30.16b
-	eor v19.16b, v19.16b, v22.16b
-	ldr q31, [x9, #144]
-	eor v20.16b, v20.16b, v27.16b
-	eor v1.16b, v1.16b, v31.16b
-	eor v1.16b, v1.16b, v30.16b
-	eor v20.16b, v20.16b, v26.16b
-	ldr q31, [x9, #160]
-	eor v2.16b, v2.16b, v31.16b
-	pmull v26.1q, v19.1d, v17.1d
-	eor v2.16b, v2.16b, v30.16b
-	ext v27.16b, v19.16b, v19.16b, #8
-	ldr q31, [x9, #176]
-	eor v3.16b, v3.16b, v31.16b
-	eor v27.16b, v27.16b, v19.16b
-	eor v3.16b, v3.16b, v30.16b
-	eor v27.16b, v27.16b, v18.16b
-	ldr q31, [x9, #192]
-	eor v4.16b, v4.16b, v31.16b
-	eor v20.16b, v20.16b, v27.16b
-	eor v4.16b, v4.16b, v30.16b
-	ldr q31, [x9, #208]
-	eor v20.16b, v20.16b, v26.16b
-	eor v5.16b, v5.16b, v31.16b
-	pmull v26.1q, v20.1d, v17.1d
-	eor v5.16b, v5.16b, v30.16b
-	ldr q31, [x9, #224]
-	ext v18.16b, v18.16b, v18.16b, #8
-	eor v6.16b, v6.16b, v31.16b
-	eor v6.16b, v6.16b, v30.16b
-	ext v26.16b, v26.16b, v26.16b, #8
-	ldr q31, [x9, #240]
-	eor v16.16b, v18.16b, v20.16b
-	eor v7.16b, v7.16b, v31.16b
-	eor v7.16b, v7.16b, v30.16b
-	eor v16.16b, v16.16b, v26.16b
-	add w10, w10, #8
-	str q0, [x9, #128]
-	str q1, [x9, #144]
-	str q2, [x9, #160]
-	str q3, [x9, #176]
-	str q4, [x9, #192]
-	str q5, [x9, #208]
-	str q6, [x9, #224]
-	str q7, [x9, #240]
-	add x9, x9, #128
-	sub x11, x11, #1
-	cbnz x11, 224b
-	b 223f
-222:
-223:
-	ldr q21, [x9, #16]
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q22, [x9, #32]
-	ext v22.16b, v22.16b, v22.16b, #8
-	ldr q23, [x19, #576]
-	ldr q24, [x19, #560]
-	ldr q25, [x19, #608]
-	trn1 v26.2d, v21.2d, v22.2d
-	trn2 v27.2d, v21.2d, v22.2d
-	eor v26.16b, v26.16b, v27.16b
-	pmull v28.1q, v21.1d, v23.1d
-	pmull2 v21.1q, v21.2d, v23.2d
-	pmull v29.1q, v22.1d, v24.1d
-	pmull2 v22.1q, v22.2d, v24.2d
-	pmull v27.1q, v26.1d, v25.1d
-	pmull2 v26.1q, v26.2d, v25.2d
-	eor v18.16b, v28.16b, v29.16b
-	eor v19.16b, v21.16b, v22.16b
-	eor v20.16b, v27.16b, v26.16b
-	ldr q21, [x9, #48]
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q22, [x9, #64]
-	ext v22.16b, v22.16b, v22.16b, #8
-	ldr q23, [x19, #544]
-	ldr q24, [x19, #528]
-	ldr q25, [x19, #624]
-	trn1 v26.2d, v21.2d, v22.2d
-	trn2 v27.2d, v21.2d, v22.2d
-	eor v26.16b, v26.16b, v27.16b
-	pmull v28.1q, v21.1d, v23.1d
-	pmull2 v21.1q, v21.2d, v23.2d
-	pmull v29.1q, v22.1d, v24.1d
-	pmull2 v22.1q, v22.2d, v24.2d
-	pmull v27.1q, v26.1d, v25.1d
-	pmull2 v26.1q, v26.2d, v25.2d
-	eor v18.16b, v18.16b, v28.16b
-	eor v18.16b, v18.16b, v29.16b
-	eor v19.16b, v19.16b, v21.16b
-	eor v19.16b, v19.16b, v22.16b
-	eor v20.16b, v20.16b, v27.16b
-	eor v20.16b, v20.16b, v26.16b
-	ldr q21, [x9, #80]
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q22, [x9, #96]
-	ext v22.16b, v22.16b, v22.16b, #8
-	ldr q23, [x19, #512]
-	ldr q24, [x19, #496]
-	ldr q25, [x19, #640]
-	trn1 v26.2d, v21.2d, v22.2d
-	trn2 v27.2d, v21.2d, v22.2d
-	eor v26.16b, v26.16b, v27.16b
-	pmull v28.1q, v21.1d, v23.1d
-	pmull2 v21.1q, v21.2d, v23.2d
-	pmull v29.1q, v22.1d, v24.1d
-	pmull2 v22.1q, v22.2d, v24.2d
-	pmull v27.1q, v26.1d, v25.1d
-	pmull2 v26.1q, v26.2d, v25.2d
-	eor v18.16b, v18.16b, v28.16b
-	eor v18.16b, v18.16b, v29.16b
-	eor v19.16b, v19.16b, v21.16b
-	eor v19.16b, v19.16b, v22.16b
-	eor v20.16b, v20.16b, v27.16b
-	eor v20.16b, v20.16b, v26.16b
-	ldr q21, [x9, #112]
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q22, [x9, #0]
-	ext v22.16b, v22.16b, v22.16b, #8
-	eor v22.16b, v22.16b, v16.16b
-	ldr q23, [x19, #480]
-	ldr q24, [x19, #592]
-	ldr q25, [x19, #656]
-	trn1 v26.2d, v21.2d, v22.2d
-	trn2 v27.2d, v21.2d, v22.2d
-	eor v26.16b, v26.16b, v27.16b
-	pmull v28.1q, v21.1d, v23.1d
-	pmull2 v21.1q, v21.2d, v23.2d
-	pmull v29.1q, v22.1d, v24.1d
-	pmull2 v22.1q, v22.2d, v24.2d
-	pmull v27.1q, v26.1d, v25.1d
-	pmull2 v26.1q, v26.2d, v25.2d
-	eor v18.16b, v18.16b, v28.16b
-	eor v18.16b, v18.16b, v29.16b
-	eor v19.16b, v19.16b, v21.16b
-	eor v19.16b, v19.16b, v22.16b
-	eor v20.16b, v20.16b, v27.16b
-	eor v20.16b, v20.16b, v26.16b
-	pmull v26.1q, v19.1d, v17.1d
-	ext v27.16b, v19.16b, v19.16b, #8
-	eor v27.16b, v27.16b, v19.16b
-	eor v27.16b, v27.16b, v18.16b
-	eor v20.16b, v20.16b, v27.16b
-	eor v20.16b, v20.16b, v26.16b
-	pmull v26.1q, v20.1d, v17.1d
-	ext v18.16b, v18.16b, v18.16b, #8
-	ext v26.16b, v26.16b, v26.16b, #8
-	eor v16.16b, v18.16b, v20.16b
-	eor v16.16b, v16.16b, v26.16b
-	add x9, x9, #128
-218:
-	b 216f
-215:
-	add w12, w10, #0
-	ldr q0, [x19, #96]
-	mov v0.s[0], w12
-	add w12, w10, #1
-	ldr q1, [x19, #96]
-	mov v1.s[0], w12
-	add w12, w10, #2
-	ldr q2, [x19, #96]
-	mov v2.s[0], w12
-	add w12, w10, #3
-	ldr q3, [x19, #96]
-	mov v3.s[0], w12
-	add w12, w10, #4
-	ldr q4, [x19, #96]
-	mov v4.s[0], w12
-	add w12, w10, #5
-	ldr q5, [x19, #96]
-	mov v5.s[0], w12
-	add w12, w10, #6
-	ldr q6, [x19, #96]
-	mov v6.s[0], w12
-	add w12, w10, #7
-	ldr q7, [x19, #96]
-	mov v7.s[0], w12
-	ldr q30, [x15, #0]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #16]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #32]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #48]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #64]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #80]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #96]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #112]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #128]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #144]
-	aese v0.16b, v30.16b
-	aese v1.16b, v30.16b
-	aese v2.16b, v30.16b
-	aese v3.16b, v30.16b
-	aese v4.16b, v30.16b
-	aese v5.16b, v30.16b
-	aese v6.16b, v30.16b
-	aese v7.16b, v30.16b
-	ldr q30, [x15, #160]
-	ldr q31, [x9, #0]
-	eor v0.16b, v0.16b, v31.16b
-	eor v0.16b, v0.16b, v30.16b
-	ldr q31, [x9, #16]
-	eor v1.16b, v1.16b, v31.16b
-	eor v1.16b, v1.16b, v30.16b
-	ldr q31, [x9, #32]
-	eor v2.16b, v2.16b, v31.16b
-	eor v2.16b, v2.16b, v30.16b
-	ldr q31, [x9, #48]
-	eor v3.16b, v3.16b, v31.16b
-	eor v3.16b, v3.16b, v30.16b
-	ldr q31, [x9, #64]
-	eor v4.16b, v4.16b, v31.16b
-	eor v4.16b, v4.16b, v30.16b
-	ldr q31, [x9, #80]
-	eor v5.16b, v5.16b, v31.16b
-	eor v5.16b, v5.16b, v30.16b
-	ldr q31, [x9, #96]
-	eor v6.16b, v6.16b, v31.16b
-	eor v6.16b, v6.16b, v30.16b
-	ldr q31, [x9, #112]
-	eor v7.16b, v7.16b, v31.16b
-	eor v7.16b, v7.16b, v30.16b
-	add w10, w10, #8
-	str q0, [x9, #0]
-	str q1, [x9, #16]
-	str q2, [x9, #32]
-	str q3, [x9, #48]
-	str q4, [x9, #64]
-	str q5, [x9, #80]
-	str q6, [x9, #96]
-	str q7, [x9, #112]
-	sub x11, x11, #1
-	cbz x11, 225f
-227:
-	add w12, w10, #0
-	ldr q21, [x9, #16]
-	ldr q0, [x19, #96]
-	ext v21.16b, v21.16b, v21.16b, #8
-	mov v0.s[0], w12
-	ldr q22, [x9, #32]
-	add w12, w10, #1
-	ldr q1, [x19, #96]
-	ext v22.16b, v22.16b, v22.16b, #8
-	mov v1.s[0], w12
-	ldr q23, [x19, #576]
-	add w12, w10, #2
-	ldr q2, [x19, #96]
-	ldr q24, [x19, #560]
-	mov v2.s[0], w12
-	ldr q25, [x19, #608]
-	add w12, w10, #3
-	ldr q3, [x19, #96]
-	trn1 v26.2d, v21.2d, v22.2d
-	mov v3.s[0], w12
-	trn2 v27.2d, v21.2d, v22.2d
-	add w12, w10, #4
-	eor v26.16b, v26.16b, v27.16b
-	ldr q4, [x19, #96]
-	mov v4.s[0], w12
-	pmull v28.1q, v21.1d, v23.1d
-	add w12, w10, #5
-	pmull2 v21.1q, v21.2d, v23.2d
-	ldr q5, [x19, #96]
-	mov v5.s[0], w12
-	pmull v29.1q, v22.1d, v24.1d
-	add w12, w10, #6
-	pmull2 v22.1q, v22.2d, v24.2d
-	ldr q6, [x19, #96]
-	mov v6.s[0], w12
-	pmull v27.1q, v26.1d, v25.1d
-	add w12, w10, #7
-	pmull2 v26.1q, v26.2d, v25.2d
-	ldr q7, [x19, #96]
-	mov v7.s[0], w12
-	eor v18.16b, v28.16b, v29.16b
-	ldr q30, [x15, #0]
-	eor v19.16b, v21.16b, v22.16b
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	eor v20.16b, v27.16b, v26.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	ldr q21, [x9, #48]
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	ext v21.16b, v21.16b, v21.16b, #8
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	ldr q22, [x9, #64]
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	ext v22.16b, v22.16b, v22.16b, #8
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #16]
-	ldr q23, [x19, #544]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	ldr q24, [x19, #528]
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	ldr q25, [x19, #624]
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	trn1 v26.2d, v21.2d, v22.2d
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	trn2 v27.2d, v21.2d, v22.2d
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	eor v26.16b, v26.16b, v27.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	pmull v28.1q, v21.1d, v23.1d
-	ldr q30, [x15, #32]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	pmull2 v21.1q, v21.2d, v23.2d
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	pmull v29.1q, v22.1d, v24.1d
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	pmull2 v22.1q, v22.2d, v24.2d
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	pmull v27.1q, v26.1d, v25.1d
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	pmull2 v26.1q, v26.2d, v25.2d
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	eor v18.16b, v18.16b, v28.16b
-	ldr q30, [x15, #48]
-	eor v18.16b, v18.16b, v29.16b
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	eor v19.16b, v19.16b, v21.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	eor v19.16b, v19.16b, v22.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	eor v20.16b, v20.16b, v27.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	eor v20.16b, v20.16b, v26.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q21, [x9, #80]
-	ldr q30, [x15, #64]
-	ext v21.16b, v21.16b, v21.16b, #8
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	ldr q22, [x9, #96]
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	ext v22.16b, v22.16b, v22.16b, #8
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	ldr q23, [x19, #512]
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	ldr q24, [x19, #496]
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	ldr q25, [x19, #640]
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #80]
-	trn1 v26.2d, v21.2d, v22.2d
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	trn2 v27.2d, v21.2d, v22.2d
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	eor v26.16b, v26.16b, v27.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	pmull v28.1q, v21.1d, v23.1d
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	pmull2 v21.1q, v21.2d, v23.2d
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	pmull v29.1q, v22.1d, v24.1d
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	pmull2 v22.1q, v22.2d, v24.2d
-	ldr q30, [x15, #96]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	pmull v27.1q, v26.1d, v25.1d
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	pmull2 v26.1q, v26.2d, v25.2d
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	eor v18.16b, v18.16b, v28.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	eor v18.16b, v18.16b, v29.16b
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	eor v19.16b, v19.16b, v21.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	eor v19.16b, v19.16b, v22.16b
-	ldr q30, [x15, #112]
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	eor v20.16b, v20.16b, v27.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	eor v20.16b, v20.16b, v26.16b
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	ldr q21, [x9, #112]
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	ext v21.16b, v21.16b, v21.16b, #8
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	ldr q22, [x9, #0]
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ext v22.16b, v22.16b, v22.16b, #8
-	ldr q30, [x15, #128]
-	eor v22.16b, v22.16b, v16.16b
-	aese v0.16b, v30.16b
-	aesmc v0.16b, v0.16b
-	aese v1.16b, v30.16b
-	aesmc v1.16b, v1.16b
-	ldr q23, [x19, #480]
-	aese v2.16b, v30.16b
-	aesmc v2.16b, v2.16b
-	ldr q24, [x19, #592]
-	aese v3.16b, v30.16b
-	aesmc v3.16b, v3.16b
-	aese v4.16b, v30.16b
-	aesmc v4.16b, v4.16b
-	ldr q25, [x19, #656]
-	aese v5.16b, v30.16b
-	aesmc v5.16b, v5.16b
-	trn1 v26.2d, v21.2d, v22.2d
-	aese v6.16b, v30.16b
-	aesmc v6.16b, v6.16b
-	trn2 v27.2d, v21.2d, v22.2d
-	aese v7.16b, v30.16b
-	aesmc v7.16b, v7.16b
-	ldr q30, [x15, #144]
-	eor v26.16b, v26.16b, v27.16b
-	aese v0.16b, v30.16b
-	pmull v28.1q, v21.1d, v23.1d
-	aese v1.16b, v30.16b
-	aese v2.16b, v30.16b
-	pmull2 v21.1q, v21.2d, v23.2d
-	aese v3.16b, v30.16b
-	pmull v29.1q, v22.1d, v24.1d
-	aese v4.16b, v30.16b
-	aese v5.16b, v30.16b
-	pmull2 v22.1q, v22.2d, v24.2d
-	aese v6.16b, v30.16b
-	pmull v27.1q, v26.1d, v25.1d
-	aese v7.16b, v30.16b
-	ldr q30, [x15, #160]
-	pmull2 v26.1q, v26.2d, v25.2d
-	ldr q31, [x9, #128]
-	eor v18.16b, v18.16b, v28.16b
-	eor v0.16b, v0.16b, v31.16b
-	eor v18.16b, v18.16b, v29.16b
-	eor v0.16b, v0.16b, v30.16b
-	ldr q31, [x9, #144]
-	eor v19.16b, v19.16b, v21.16b
-	eor v1.16b, v1.16b, v31.16b
-	eor v19.16b, v19.16b, v22.16b
-	eor v1.16b, v1.16b, v30.16b
-	ldr q31, [x9, #160]
-	eor v20.16b, v20.16b, v27.16b
-	eor v2.16b, v2.16b, v31.16b
-	eor v20.16b, v20.16b, v26.16b
-	eor v2.16b, v2.16b, v30.16b
-	ldr q31, [x9, #176]
-	pmull v26.1q, v19.1d, v17.1d
-	eor v3.16b, v3.16b, v31.16b
-	ext v27.16b, v19.16b, v19.16b, #8
-	eor v3.16b, v3.16b, v30.16b
-	ldr q31, [x9, #192]
-	eor v27.16b, v27.16b, v19.16b
-	eor v4.16b, v4.16b, v31.16b
-	eor v27.16b, v27.16b, v18.16b
-	eor v4.16b, v4.16b, v30.16b
-	eor v20.16b, v20.16b, v27.16b
-	ldr q31, [x9, #208]
-	eor v5.16b, v5.16b, v31.16b
-	eor v20.16b, v20.16b, v26.16b
-	eor v5.16b, v5.16b, v30.16b
-	pmull v26.1q, v20.1d, v17.1d
-	ldr q31, [x9, #224]
-	eor v6.16b, v6.16b, v31.16b
-	ext v18.16b, v18.16b, v18.16b, #8
-	eor v6.16b, v6.16b, v30.16b
-	ext v26.16b, v26.16b, v26.16b, #8
-	ldr q31, [x9, #240]
-	eor v7.16b, v7.16b, v31.16b
-	eor v16.16b, v18.16b, v20.16b
-	eor v7.16b, v7.16b, v30.16b
-	eor v16.16b, v16.16b, v26.16b
-	add w10, w10, #8
-	str q0, [x9, #128]
-	str q1, [x9, #144]
-	str q2, [x9, #160]
-	str q3, [x9, #176]
-	str q4, [x9, #192]
-	str q5, [x9, #208]
-	str q6, [x9, #224]
-	str q7, [x9, #240]
-	add x9, x9, #128
-	sub x11, x11, #1
-	cbnz x11, 227b
-	b 226f
-225:
-226:
-	ldr q21, [x9, #16]
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q22, [x9, #32]
-	ext v22.16b, v22.16b, v22.16b, #8
-	ldr q23, [x19, #576]
-	ldr q24, [x19, #560]
-	ldr q25, [x19, #608]
-	trn1 v26.2d, v21.2d, v22.2d
-	trn2 v27.2d, v21.2d, v22.2d
-	eor v26.16b, v26.16b, v27.16b
-	pmull v28.1q, v21.1d, v23.1d
-	pmull2 v21.1q, v21.2d, v23.2d
-	pmull v29.1q, v22.1d, v24.1d
-	pmull2 v22.1q, v22.2d, v24.2d
-	pmull v27.1q, v26.1d, v25.1d
-	pmull2 v26.1q, v26.2d, v25.2d
-	eor v18.16b, v28.16b, v29.16b
-	eor v19.16b, v21.16b, v22.16b
-	eor v20.16b, v27.16b, v26.16b
-	ldr q21, [x9, #48]
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q22, [x9, #64]
-	ext v22.16b, v22.16b, v22.16b, #8
-	ldr q23, [x19, #544]
-	ldr q24, [x19, #528]
-	ldr q25, [x19, #624]
-	trn1 v26.2d, v21.2d, v22.2d
-	trn2 v27.2d, v21.2d, v22.2d
-	eor v26.16b, v26.16b, v27.16b
-	pmull v28.1q, v21.1d, v23.1d
-	pmull2 v21.1q, v21.2d, v23.2d
-	pmull v29.1q, v22.1d, v24.1d
-	pmull2 v22.1q, v22.2d, v24.2d
-	pmull v27.1q, v26.1d, v25.1d
-	pmull2 v26.1q, v26.2d, v25.2d
-	eor v18.16b, v18.16b, v28.16b
-	eor v18.16b, v18.16b, v29.16b
-	eor v19.16b, v19.16b, v21.16b
-	eor v19.16b, v19.16b, v22.16b
-	eor v20.16b, v20.16b, v27.16b
-	eor v20.16b, v20.16b, v26.16b
-	ldr q21, [x9, #80]
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q22, [x9, #96]
-	ext v22.16b, v22.16b, v22.16b, #8
-	ldr q23, [x19, #512]
-	ldr q24, [x19, #496]
-	ldr q25, [x19, #640]
-	trn1 v26.2d, v21.2d, v22.2d
-	trn2 v27.2d, v21.2d, v22.2d
-	eor v26.16b, v26.16b, v27.16b
-	pmull v28.1q, v21.1d, v23.1d
-	pmull2 v21.1q, v21.2d, v23.2d
-	pmull v29.1q, v22.1d, v24.1d
-	pmull2 v22.1q, v22.2d, v24.2d
-	pmull v27.1q, v26.1d, v25.1d
-	pmull2 v26.1q, v26.2d, v25.2d
-	eor v18.16b, v18.16b, v28.16b
-	eor v18.16b, v18.16b, v29.16b
-	eor v19.16b, v19.16b, v21.16b
-	eor v19.16b, v19.16b, v22.16b
-	eor v20.16b, v20.16b, v27.16b
-	eor v20.16b, v20.16b, v26.16b
-	ldr q21, [x9, #112]
-	ext v21.16b, v21.16b, v21.16b, #8
-	ldr q22, [x9, #0]
-	ext v22.16b, v22.16b, v22.16b, #8
-	eor v22.16b, v22.16b, v16.16b
-	ldr q23, [x19, #480]
-	ldr q24, [x19, #592]
-	ldr q25, [x19, #656]
-	trn1 v26.2d, v21.2d, v22.2d
-	trn2 v27.2d, v21.2d, v22.2d
-	eor v26.16b, v26.16b, v27.16b
-	pmull v28.1q, v21.1d, v23.1d
-	pmull2 v21.1q, v21.2d, v23.2d
-	pmull v29.1q, v22.1d, v24.1d
-	pmull2 v22.1q, v22.2d, v24.2d
-	pmull v27.1q, v26.1d, v25.1d
-	pmull2 v26.1q, v26.2d, v25.2d
-	eor v18.16b, v18.16b, v28.16b
-	eor v18.16b, v18.16b, v29.16b
-	eor v19.16b, v19.16b, v21.16b
-	eor v19.16b, v19.16b, v22.16b
-	eor v20.16b, v20.16b, v27.16b
-	eor v20.16b, v20.16b, v26.16b
-	pmull v26.1q, v19.1d, v17.1d
-	ext v27.16b, v19.16b, v19.16b, #8
-	eor v27.16b, v27.16b, v19.16b
-	eor v27.16b, v27.16b, v18.16b
-	eor v20.16b, v20.16b, v27.16b
-	eor v20.16b, v20.16b, v26.16b
-	pmull v26.1q, v20.1d, v17.1d
-	ext v18.16b, v18.16b, v18.16b, #8
-	ext v26.16b, v26.16b, v26.16b, #8
-	eor v16.16b, v18.16b, v20.16b
-	eor v16.16b, v16.16b, v26.16b
-	add x9, x9, #128
-216:
+213:
 	str w10, [x19, #96]
 	rev64 v16.16b, v16.16b
 	str q16, [x19, #80]
-	b 214f
-213:
-214:
+211:
 	lsr x9, x26, #7
 	lsl x9, x9, #7
 	add x27, x25, x9
 	sub x28, x26, x9
 	lsr x9, x28, #4
-	cbz x9, 228f
-230:
+	cbz x9, 222f
+223:
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -8464,11 +8396,9 @@ vg_aes_gcm_siv_open_aes:
 	add x27, x27, #16
 	sub x28, x28, #16
 	lsr x9, x28, #4
-	cbnz x9, 230b
-	b 229f
-228:
-229:
-	cbz x28, 231f
+	cbnz x9, 223b
+222:
+	cbz x28, 224f
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -8486,7 +8416,7 @@ vg_aes_gcm_siv_open_aes:
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-233:
+225:
 	ldrb w14, [x12, #0]
 	ldrb w15, [x11, #0]
 	eor w14, w14, w15
@@ -8494,28 +8424,26 @@ vg_aes_gcm_siv_open_aes:
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 233b
-	b 232f
-231:
-232:
+	cbnz x13, 225b
+224:
 	lsr x9, x26, #7
 	lsl x9, x9, #7
 	add x27, x25, x9
 	sub x28, x26, x9
 	lsr x9, x28, #4
-	cbz x9, 234f
-236:
+	cbz x9, 226f
+227:
 	lsr x10, x28, #10
-	cbz x10, 237f
+	cbz x10, 228f
 	movz x10, #64, lsl #0
-	b 238f
-237:
+	b 229f
+228:
 	lsr x10, x28, #4
-238:
+229:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-239:
+230:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -8525,7 +8453,7 @@ vg_aes_gcm_siv_open_aes:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 239b
+	cbnz x15, 230b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -8536,37 +8464,35 @@ vg_aes_gcm_siv_open_aes:
 	add x3, x10, #0
 	bl {vg_ghash_aes}
 	lsr x9, x28, #4
-	cbnz x9, 236b
-	b 235f
-234:
-235:
-	cbz x28, 240f
+	cbnz x9, 227b
+226:
+	cbz x28, 231f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-242:
+232:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 242b
+	cbnz x13, 232b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 243f
+	cbz x10, 233f
 	movz x10, #64, lsl #0
-	b 244f
-243:
+	b 234f
+233:
 	lsr x10, x28, #4
-244:
+234:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-245:
+235:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -8576,7 +8502,7 @@ vg_aes_gcm_siv_open_aes:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 245b
+	cbnz x15, 235b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -8587,9 +8513,7 @@ vg_aes_gcm_siv_open_aes:
 	add x3, x10, #0
 	bl {vg_ghash_aes}
 	lsr x9, x28, #4
-	b 241f
-240:
-241:
+231:
 	lsl x9, x24, #3
 	str x9, [x19, #224]
 	lsl x9, x26, #3
@@ -8597,16 +8521,16 @@ vg_aes_gcm_siv_open_aes:
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 246f
+	cbz x10, 236f
 	movz x10, #64, lsl #0
-	b 247f
-246:
+	b 237f
+236:
 	lsr x10, x28, #4
-247:
+237:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-248:
+238:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -8616,7 +8540,7 @@ vg_aes_gcm_siv_open_aes:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 248b
+	cbnz x15, 238b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -8673,28 +8597,24 @@ vg_aes_gcm_siv_open_aes:
 	lsr x14, x26, #4
 	lsl x9, x14, #4
 	sub x13, x26, x9
-	cbz x14, 249f
-251:
+	cbz x14, 239f
+240:
 	ldr q17, [x12, #0]
 	and v17.16b, v17.16b, v16.16b
 	str q17, [x12, #0]
 	add x12, x12, #16
 	sub x14, x14, #1
-	cbnz x14, 251b
-	b 250f
-249:
-250:
-	cbz x13, 252f
-254:
+	cbnz x14, 240b
+239:
+	cbz x13, 241f
+242:
 	ldrb w14, [x12, #0]
 	and w14, w14, w11
 	strb w14, [x12, #0]
 	add x12, x12, #1
 	sub x13, x13, #1
-	cbnz x13, 254b
-	b 253f
-252:
-253:
+	cbnz x13, 242b
+241:
 	add x0, x27, #0
 	ldr x20, [x19, #136]
 	ldr x21, [x19, #144]
@@ -8755,14 +8675,14 @@ vg_aes_gcm_siv_open_aes:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #35, lsl #0
-255:
+243:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 255b
+	cbnz x10, 243b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
@@ -8855,18 +8775,18 @@ vg_aes_gcm_siv_seal_neon:
 	add x28, x24, #0
 	lsr x9, x28, #4
 	cbz x9, 21f
-23:
+22:
 	lsr x10, x28, #10
-	cbz x10, 24f
+	cbz x10, 23f
 	movz x10, #64, lsl #0
-	b 25f
-24:
+	b 24f
+23:
 	lsr x10, x28, #4
-25:
+24:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-26:
+25:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -8876,7 +8796,7 @@ vg_aes_gcm_siv_seal_neon:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 26b
+	cbnz x15, 25b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -8887,37 +8807,35 @@ vg_aes_gcm_siv_seal_neon:
 	add x3, x10, #0
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-	cbnz x9, 23b
-	b 22f
+	cbnz x9, 22b
 21:
-22:
-	cbz x28, 27f
+	cbz x28, 26f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-29:
+27:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 29b
+	cbnz x13, 27b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 210f
+	cbz x10, 28f
 	movz x10, #64, lsl #0
-	b 211f
-210:
+	b 29f
+28:
 	lsr x10, x28, #4
-211:
+29:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-212:
+210:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -8927,7 +8845,7 @@ vg_aes_gcm_siv_seal_neon:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 212b
+	cbnz x15, 210b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -8938,25 +8856,23 @@ vg_aes_gcm_siv_seal_neon:
 	add x3, x10, #0
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-	b 28f
-27:
-28:
+26:
 	add x27, x25, #0
 	add x28, x26, #0
 	lsr x9, x28, #4
-	cbz x9, 213f
-215:
+	cbz x9, 211f
+212:
 	lsr x10, x28, #10
-	cbz x10, 216f
+	cbz x10, 213f
 	movz x10, #64, lsl #0
-	b 217f
-216:
+	b 214f
+213:
 	lsr x10, x28, #4
-217:
+214:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-218:
+215:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -8966,7 +8882,7 @@ vg_aes_gcm_siv_seal_neon:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 218b
+	cbnz x15, 215b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -8977,37 +8893,35 @@ vg_aes_gcm_siv_seal_neon:
 	add x3, x10, #0
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-	cbnz x9, 215b
-	b 214f
-213:
-214:
-	cbz x28, 219f
+	cbnz x9, 212b
+211:
+	cbz x28, 216f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-221:
+217:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 221b
+	cbnz x13, 217b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 222f
+	cbz x10, 218f
 	movz x10, #64, lsl #0
-	b 223f
-222:
+	b 219f
+218:
 	lsr x10, x28, #4
-223:
+219:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-224:
+220:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -9017,7 +8931,7 @@ vg_aes_gcm_siv_seal_neon:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 224b
+	cbnz x15, 220b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -9028,9 +8942,7 @@ vg_aes_gcm_siv_seal_neon:
 	add x3, x10, #0
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-	b 220f
-219:
-220:
+216:
 	lsl x9, x24, #3
 	str x9, [x19, #224]
 	lsl x9, x26, #3
@@ -9038,16 +8950,16 @@ vg_aes_gcm_siv_seal_neon:
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 225f
+	cbz x10, 221f
 	movz x10, #64, lsl #0
-	b 226f
-225:
+	b 222f
+221:
 	lsr x10, x28, #4
-226:
+222:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-227:
+223:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -9057,7 +8969,7 @@ vg_aes_gcm_siv_seal_neon:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 227b
+	cbnz x15, 223b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -9103,8 +9015,8 @@ vg_aes_gcm_siv_seal_neon:
 	add x27, x25, #0
 	add x28, x26, #0
 	lsr x9, x28, #4
-	cbz x9, 228f
-230:
+	cbz x9, 224f
+225:
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -9122,11 +9034,9 @@ vg_aes_gcm_siv_seal_neon:
 	add x27, x27, #16
 	sub x28, x28, #16
 	lsr x9, x28, #4
-	cbnz x9, 230b
-	b 229f
-228:
-229:
-	cbz x28, 231f
+	cbnz x9, 225b
+224:
+	cbz x28, 226f
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -9144,7 +9054,7 @@ vg_aes_gcm_siv_seal_neon:
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-233:
+227:
 	ldrb w14, [x12, #0]
 	ldrb w15, [x11, #0]
 	eor w14, w14, w15
@@ -9152,10 +9062,8 @@ vg_aes_gcm_siv_seal_neon:
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 233b
-	b 232f
-231:
-232:
+	cbnz x13, 227b
+226:
 	ldr x9, [x19, #216]
 	ldr x10, [x19, #0]
 	str x10, [x9, #0]
@@ -9220,14 +9128,14 @@ vg_aes_gcm_siv_seal_neon:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #59, lsl #0
-234:
+228:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 234b
+	cbnz x10, 228b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
@@ -9331,7 +9239,7 @@ vg_aes_gcm_siv_open_neon:
 	add x28, x26, #0
 	lsr x9, x28, #4
 	cbz x9, 21f
-23:
+22:
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -9349,11 +9257,9 @@ vg_aes_gcm_siv_open_neon:
 	add x27, x27, #16
 	sub x28, x28, #16
 	lsr x9, x28, #4
-	cbnz x9, 23b
-	b 22f
+	cbnz x9, 22b
 21:
-22:
-	cbz x28, 24f
+	cbz x28, 23f
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -9371,7 +9277,7 @@ vg_aes_gcm_siv_open_neon:
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-26:
+24:
 	ldrb w14, [x12, #0]
 	ldrb w15, [x11, #0]
 	eor w14, w14, w15
@@ -9379,26 +9285,24 @@ vg_aes_gcm_siv_open_neon:
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 26b
-	b 25f
-24:
-25:
+	cbnz x13, 24b
+23:
 	add x27, x23, #0
 	add x28, x24, #0
 	lsr x9, x28, #4
-	cbz x9, 27f
-29:
+	cbz x9, 25f
+26:
 	lsr x10, x28, #10
-	cbz x10, 210f
+	cbz x10, 27f
 	movz x10, #64, lsl #0
-	b 211f
-210:
+	b 28f
+27:
 	lsr x10, x28, #4
-211:
+28:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-212:
+29:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -9408,7 +9312,7 @@ vg_aes_gcm_siv_open_neon:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 212b
+	cbnz x15, 29b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -9419,37 +9323,35 @@ vg_aes_gcm_siv_open_neon:
 	add x3, x10, #0
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-	cbnz x9, 29b
-	b 28f
-27:
-28:
-	cbz x28, 213f
+	cbnz x9, 26b
+25:
+	cbz x28, 210f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-215:
+211:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 215b
+	cbnz x13, 211b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 216f
+	cbz x10, 212f
 	movz x10, #64, lsl #0
-	b 217f
-216:
+	b 213f
+212:
 	lsr x10, x28, #4
-217:
+213:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-218:
+214:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -9459,7 +9361,7 @@ vg_aes_gcm_siv_open_neon:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 218b
+	cbnz x15, 214b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -9470,14 +9372,61 @@ vg_aes_gcm_siv_open_neon:
 	add x3, x10, #0
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-	b 214f
-213:
-214:
+210:
 	add x27, x25, #0
 	add x28, x26, #0
 	lsr x9, x28, #4
-	cbz x9, 219f
+	cbz x9, 215f
+216:
+	lsr x10, x28, #10
+	cbz x10, 217f
+	movz x10, #64, lsl #0
+	b 218f
+217:
+	lsr x10, x28, #4
+218:
+	add x11, x27, #0
+	add x14, x19, #480
+	add x15, x10, #0
+219:
+	ldr x12, [x11, #0]
+	ldr x13, [x11, #8]
+	rev x12, x12
+	rev x13, x13
+	str x13, [x14, #0]
+	str x12, [x14, #8]
+	add x11, x11, #16
+	add x14, x14, #16
+	sub x15, x15, #1
+	cbnz x15, 219b
+	lsl x9, x10, #4
+	add x27, x27, x9
+	sub x28, x28, x9
+	add x0, x19, #64
+	add x1, x19, #80
+	add x4, x19, #1504
+	add x2, x19, #480
+	add x3, x10, #0
+	bl {vg_ghash_neon}
+	lsr x9, x28, #4
+	cbnz x9, 216b
+215:
+	cbz x28, 220f
+	movz x9, #0, lsl #0
+	str x9, [x19, #224]
+	str x9, [x19, #232]
+	add x11, x19, #224
+	add x12, x27, #0
+	add x13, x28, #0
 221:
+	ldrb w14, [x12, #0]
+	strb w14, [x11, #0]
+	add x12, x12, #1
+	add x11, x11, #1
+	sub x13, x13, #1
+	cbnz x13, 221b
+	add x27, x19, #224
+	movz x28, #16, lsl #0
 	lsr x10, x28, #10
 	cbz x10, 222f
 	movz x10, #64, lsl #0
@@ -9509,60 +9458,7 @@ vg_aes_gcm_siv_open_neon:
 	add x3, x10, #0
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-	cbnz x9, 221b
-	b 220f
-219:
 220:
-	cbz x28, 225f
-	movz x9, #0, lsl #0
-	str x9, [x19, #224]
-	str x9, [x19, #232]
-	add x11, x19, #224
-	add x12, x27, #0
-	add x13, x28, #0
-227:
-	ldrb w14, [x12, #0]
-	strb w14, [x11, #0]
-	add x12, x12, #1
-	add x11, x11, #1
-	sub x13, x13, #1
-	cbnz x13, 227b
-	add x27, x19, #224
-	movz x28, #16, lsl #0
-	lsr x10, x28, #10
-	cbz x10, 228f
-	movz x10, #64, lsl #0
-	b 229f
-228:
-	lsr x10, x28, #4
-229:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-230:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 230b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
-	bl {vg_ghash_neon}
-	lsr x9, x28, #4
-	b 226f
-225:
-226:
 	lsl x9, x24, #3
 	str x9, [x19, #224]
 	lsl x9, x26, #3
@@ -9570,16 +9466,16 @@ vg_aes_gcm_siv_open_neon:
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 231f
+	cbz x10, 225f
 	movz x10, #64, lsl #0
-	b 232f
-231:
+	b 226f
+225:
 	lsr x10, x28, #4
-232:
+226:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-233:
+227:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -9589,7 +9485,7 @@ vg_aes_gcm_siv_open_neon:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 233b
+	cbnz x15, 227b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -9646,28 +9542,24 @@ vg_aes_gcm_siv_open_neon:
 	lsr x14, x26, #4
 	lsl x9, x14, #4
 	sub x13, x26, x9
-	cbz x14, 234f
-236:
+	cbz x14, 228f
+229:
 	ldr q17, [x12, #0]
 	and v17.16b, v17.16b, v16.16b
 	str q17, [x12, #0]
 	add x12, x12, #16
 	sub x14, x14, #1
-	cbnz x14, 236b
-	b 235f
-234:
-235:
-	cbz x13, 237f
-239:
+	cbnz x14, 229b
+228:
+	cbz x13, 230f
+231:
 	ldrb w14, [x12, #0]
 	and w14, w14, w11
 	strb w14, [x12, #0]
 	add x12, x12, #1
 	sub x13, x13, #1
-	cbnz x13, 239b
-	b 238f
-237:
-238:
+	cbnz x13, 231b
+230:
 	add x0, x27, #0
 	ldr x20, [x19, #136]
 	ldr x21, [x19, #144]
@@ -9728,14 +9620,14 @@ vg_aes_gcm_siv_open_neon:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #59, lsl #0
-240:
+232:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 240b
+	cbnz x10, 232b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
@@ -9828,18 +9720,18 @@ vg_aes_gcm_siv_seal:
 	add x28, x24, #0
 	lsr x9, x28, #4
 	cbz x9, 21f
-23:
+22:
 	lsr x10, x28, #10
-	cbz x10, 24f
+	cbz x10, 23f
 	movz x10, #64, lsl #0
-	b 25f
-24:
+	b 24f
+23:
 	lsr x10, x28, #4
-25:
+24:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-26:
+25:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -9849,7 +9741,7 @@ vg_aes_gcm_siv_seal:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 26b
+	cbnz x15, 25b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -9860,37 +9752,35 @@ vg_aes_gcm_siv_seal:
 	add x3, x10, #0
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-	cbnz x9, 23b
-	b 22f
+	cbnz x9, 22b
 21:
-22:
-	cbz x28, 27f
+	cbz x28, 26f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-29:
+27:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 29b
+	cbnz x13, 27b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 210f
+	cbz x10, 28f
 	movz x10, #64, lsl #0
-	b 211f
-210:
+	b 29f
+28:
 	lsr x10, x28, #4
-211:
+29:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-212:
+210:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -9900,7 +9790,7 @@ vg_aes_gcm_siv_seal:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 212b
+	cbnz x15, 210b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -9911,25 +9801,23 @@ vg_aes_gcm_siv_seal:
 	add x3, x10, #0
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-	b 28f
-27:
-28:
+26:
 	add x27, x25, #0
 	add x28, x26, #0
 	lsr x9, x28, #4
-	cbz x9, 213f
-215:
+	cbz x9, 211f
+212:
 	lsr x10, x28, #10
-	cbz x10, 216f
+	cbz x10, 213f
 	movz x10, #64, lsl #0
-	b 217f
-216:
+	b 214f
+213:
 	lsr x10, x28, #4
-217:
+214:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-218:
+215:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -9939,7 +9827,7 @@ vg_aes_gcm_siv_seal:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 218b
+	cbnz x15, 215b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -9950,37 +9838,35 @@ vg_aes_gcm_siv_seal:
 	add x3, x10, #0
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-	cbnz x9, 215b
-	b 214f
-213:
-214:
-	cbz x28, 219f
+	cbnz x9, 212b
+211:
+	cbz x28, 216f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-221:
+217:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 221b
+	cbnz x13, 217b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 222f
+	cbz x10, 218f
 	movz x10, #64, lsl #0
-	b 223f
-222:
+	b 219f
+218:
 	lsr x10, x28, #4
-223:
+219:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-224:
+220:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -9990,7 +9876,7 @@ vg_aes_gcm_siv_seal:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 224b
+	cbnz x15, 220b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -10001,9 +9887,7 @@ vg_aes_gcm_siv_seal:
 	add x3, x10, #0
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-	b 220f
-219:
-220:
+216:
 	lsl x9, x24, #3
 	str x9, [x19, #224]
 	lsl x9, x26, #3
@@ -10011,16 +9895,16 @@ vg_aes_gcm_siv_seal:
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 225f
+	cbz x10, 221f
 	movz x10, #64, lsl #0
-	b 226f
-225:
+	b 222f
+221:
 	lsr x10, x28, #4
-226:
+222:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-227:
+223:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -10030,7 +9914,7 @@ vg_aes_gcm_siv_seal:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 227b
+	cbnz x15, 223b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -10076,8 +9960,8 @@ vg_aes_gcm_siv_seal:
 	add x27, x25, #0
 	add x28, x26, #0
 	lsr x9, x28, #4
-	cbz x9, 228f
-230:
+	cbz x9, 224f
+225:
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -10095,11 +9979,9 @@ vg_aes_gcm_siv_seal:
 	add x27, x27, #16
 	sub x28, x28, #16
 	lsr x9, x28, #4
-	cbnz x9, 230b
-	b 229f
-228:
-229:
-	cbz x28, 231f
+	cbnz x9, 225b
+224:
+	cbz x28, 226f
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -10117,7 +9999,7 @@ vg_aes_gcm_siv_seal:
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-233:
+227:
 	ldrb w14, [x12, #0]
 	ldrb w15, [x11, #0]
 	eor w14, w14, w15
@@ -10125,10 +10007,8 @@ vg_aes_gcm_siv_seal:
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 233b
-	b 232f
-231:
-232:
+	cbnz x13, 227b
+226:
 	ldr x9, [x19, #216]
 	ldr x10, [x19, #0]
 	str x10, [x9, #0]
@@ -10193,14 +10073,14 @@ vg_aes_gcm_siv_seal:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #59, lsl #0
-234:
+228:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 234b
+	cbnz x10, 228b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
@@ -10304,7 +10184,7 @@ vg_aes_gcm_siv_open:
 	add x28, x26, #0
 	lsr x9, x28, #4
 	cbz x9, 21f
-23:
+22:
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -10322,11 +10202,9 @@ vg_aes_gcm_siv_open:
 	add x27, x27, #16
 	sub x28, x28, #16
 	lsr x9, x28, #4
-	cbnz x9, 23b
-	b 22f
+	cbnz x9, 22b
 21:
-22:
-	cbz x28, 24f
+	cbz x28, 23f
 	ldr x9, [x19, #96]
 	str x9, [x19, #112]
 	ldr x9, [x19, #104]
@@ -10344,7 +10222,7 @@ vg_aes_gcm_siv_open:
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-26:
+24:
 	ldrb w14, [x12, #0]
 	ldrb w15, [x11, #0]
 	eor w14, w14, w15
@@ -10352,26 +10230,24 @@ vg_aes_gcm_siv_open:
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 26b
-	b 25f
-24:
-25:
+	cbnz x13, 24b
+23:
 	add x27, x23, #0
 	add x28, x24, #0
 	lsr x9, x28, #4
-	cbz x9, 27f
-29:
+	cbz x9, 25f
+26:
 	lsr x10, x28, #10
-	cbz x10, 210f
+	cbz x10, 27f
 	movz x10, #64, lsl #0
-	b 211f
-210:
+	b 28f
+27:
 	lsr x10, x28, #4
-211:
+28:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-212:
+29:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -10381,7 +10257,7 @@ vg_aes_gcm_siv_open:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 212b
+	cbnz x15, 29b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -10392,37 +10268,35 @@ vg_aes_gcm_siv_open:
 	add x3, x10, #0
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-	cbnz x9, 29b
-	b 28f
-27:
-28:
-	cbz x28, 213f
+	cbnz x9, 26b
+25:
+	cbz x28, 210f
 	movz x9, #0, lsl #0
 	str x9, [x19, #224]
 	str x9, [x19, #232]
 	add x11, x19, #224
 	add x12, x27, #0
 	add x13, x28, #0
-215:
+211:
 	ldrb w14, [x12, #0]
 	strb w14, [x11, #0]
 	add x12, x12, #1
 	add x11, x11, #1
 	sub x13, x13, #1
-	cbnz x13, 215b
+	cbnz x13, 211b
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 216f
+	cbz x10, 212f
 	movz x10, #64, lsl #0
-	b 217f
-216:
+	b 213f
+212:
 	lsr x10, x28, #4
-217:
+213:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-218:
+214:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -10432,7 +10306,7 @@ vg_aes_gcm_siv_open:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 218b
+	cbnz x15, 214b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -10443,14 +10317,61 @@ vg_aes_gcm_siv_open:
 	add x3, x10, #0
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-	b 214f
-213:
-214:
+210:
 	add x27, x25, #0
 	add x28, x26, #0
 	lsr x9, x28, #4
-	cbz x9, 219f
+	cbz x9, 215f
+216:
+	lsr x10, x28, #10
+	cbz x10, 217f
+	movz x10, #64, lsl #0
+	b 218f
+217:
+	lsr x10, x28, #4
+218:
+	add x11, x27, #0
+	add x14, x19, #480
+	add x15, x10, #0
+219:
+	ldr x12, [x11, #0]
+	ldr x13, [x11, #8]
+	rev x12, x12
+	rev x13, x13
+	str x13, [x14, #0]
+	str x12, [x14, #8]
+	add x11, x11, #16
+	add x14, x14, #16
+	sub x15, x15, #1
+	cbnz x15, 219b
+	lsl x9, x10, #4
+	add x27, x27, x9
+	sub x28, x28, x9
+	add x0, x19, #64
+	add x1, x19, #80
+	add x4, x19, #1504
+	add x2, x19, #480
+	add x3, x10, #0
+	bl {vg_ghash_neon}
+	lsr x9, x28, #4
+	cbnz x9, 216b
+215:
+	cbz x28, 220f
+	movz x9, #0, lsl #0
+	str x9, [x19, #224]
+	str x9, [x19, #232]
+	add x11, x19, #224
+	add x12, x27, #0
+	add x13, x28, #0
 221:
+	ldrb w14, [x12, #0]
+	strb w14, [x11, #0]
+	add x12, x12, #1
+	add x11, x11, #1
+	sub x13, x13, #1
+	cbnz x13, 221b
+	add x27, x19, #224
+	movz x28, #16, lsl #0
 	lsr x10, x28, #10
 	cbz x10, 222f
 	movz x10, #64, lsl #0
@@ -10482,60 +10403,7 @@ vg_aes_gcm_siv_open:
 	add x3, x10, #0
 	bl {vg_ghash_neon}
 	lsr x9, x28, #4
-	cbnz x9, 221b
-	b 220f
-219:
 220:
-	cbz x28, 225f
-	movz x9, #0, lsl #0
-	str x9, [x19, #224]
-	str x9, [x19, #232]
-	add x11, x19, #224
-	add x12, x27, #0
-	add x13, x28, #0
-227:
-	ldrb w14, [x12, #0]
-	strb w14, [x11, #0]
-	add x12, x12, #1
-	add x11, x11, #1
-	sub x13, x13, #1
-	cbnz x13, 227b
-	add x27, x19, #224
-	movz x28, #16, lsl #0
-	lsr x10, x28, #10
-	cbz x10, 228f
-	movz x10, #64, lsl #0
-	b 229f
-228:
-	lsr x10, x28, #4
-229:
-	add x11, x27, #0
-	add x14, x19, #480
-	add x15, x10, #0
-230:
-	ldr x12, [x11, #0]
-	ldr x13, [x11, #8]
-	rev x12, x12
-	rev x13, x13
-	str x13, [x14, #0]
-	str x12, [x14, #8]
-	add x11, x11, #16
-	add x14, x14, #16
-	sub x15, x15, #1
-	cbnz x15, 230b
-	lsl x9, x10, #4
-	add x27, x27, x9
-	sub x28, x28, x9
-	add x0, x19, #64
-	add x1, x19, #80
-	add x4, x19, #1504
-	add x2, x19, #480
-	add x3, x10, #0
-	bl {vg_ghash_neon}
-	lsr x9, x28, #4
-	b 226f
-225:
-226:
 	lsl x9, x24, #3
 	str x9, [x19, #224]
 	lsl x9, x26, #3
@@ -10543,16 +10411,16 @@ vg_aes_gcm_siv_open:
 	add x27, x19, #224
 	movz x28, #16, lsl #0
 	lsr x10, x28, #10
-	cbz x10, 231f
+	cbz x10, 225f
 	movz x10, #64, lsl #0
-	b 232f
-231:
+	b 226f
+225:
 	lsr x10, x28, #4
-232:
+226:
 	add x11, x27, #0
 	add x14, x19, #480
 	add x15, x10, #0
-233:
+227:
 	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
 	rev x12, x12
@@ -10562,7 +10430,7 @@ vg_aes_gcm_siv_open:
 	add x11, x11, #16
 	add x14, x14, #16
 	sub x15, x15, #1
-	cbnz x15, 233b
+	cbnz x15, 227b
 	lsl x9, x10, #4
 	add x27, x27, x9
 	sub x28, x28, x9
@@ -10619,28 +10487,24 @@ vg_aes_gcm_siv_open:
 	lsr x14, x26, #4
 	lsl x9, x14, #4
 	sub x13, x26, x9
-	cbz x14, 234f
-236:
+	cbz x14, 228f
+229:
 	ldr q17, [x12, #0]
 	and v17.16b, v17.16b, v16.16b
 	str q17, [x12, #0]
 	add x12, x12, #16
 	sub x14, x14, #1
-	cbnz x14, 236b
-	b 235f
-234:
-235:
-	cbz x13, 237f
-239:
+	cbnz x14, 229b
+228:
+	cbz x13, 230f
+231:
 	ldrb w14, [x12, #0]
 	and w14, w14, w11
 	strb w14, [x12, #0]
 	add x12, x12, #1
 	sub x13, x13, #1
-	cbnz x13, 239b
-	b 238f
-237:
-238:
+	cbnz x13, 231b
+230:
 	add x0, x27, #0
 	ldr x20, [x19, #136]
 	ldr x21, [x19, #144]
@@ -10701,14 +10565,14 @@ vg_aes_gcm_siv_open:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #59, lsl #0
-240:
+232:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 240b
+	cbnz x10, 232b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]

@@ -32,11 +32,11 @@ vg_poly1305_finalize_core:
 	add t4, t4, t6
 	addi t3, zero, 16
 	sub t3, t3, t6
-22:
+21:
 	sb t5, 0(t4)
 	addi t4, t4, 1
 	addi t3, t3, -1
-	bnez t3, 22b
+	bnez t3, 21b
 	addi t5, zero, 1
 	addi t4, a0, 56
 	add t4, t4, t6
@@ -127,9 +127,7 @@ vg_poly1305_finalize_core:
 	add t1, t5, a4
 	sltu a4, t1, a4
 	add t2, t2, a4
-	j 21f
 20:
-21:
 	addi a4, zero, 5
 	add t3, t0, a4
 	sltu a4, t3, a4

@@ -39,38 +39,34 @@ vg_md5_finalize_scratch:
 	rldicl %r12, %r10, 61, 3
 	cmpldi %cr0, %r12, 0
 	beq %cr0, 23f
-25:
+24:
 	add %r11, %r26, %r30
 	std %r8, 16(%r11)
 	addi %r30, %r30, 8
 	addi %r10, %r10, -8
 	rldicl %r12, %r10, 61, 3
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 25b
-	b 24f
+	bne %cr0, 24b
 23:
-24:
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 26f
-28:
+	beq %cr0, 25f
+26:
 	add %r11, %r26, %r30
 	stb %r8, 16(%r11)
 	addi %r30, %r30, 1
 	addi %r10, %r10, -1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 28b
-	b 27f
-26:
-27:
+	bne %cr0, 26b
+25:
 	cmpldi %cr0, %r31, 0
-	beq %cr0, 29f
-	b 210f
-29:
+	beq %cr0, 27f
+	b 28f
+27:
 	add %r8, %r29, %r29
 	add %r8, %r8, %r8
 	add %r8, %r8, %r8
 	std %r8, 72(%r26)
-210:
+28:
 	addi %r4, %r26, 16
 	addi %r3, %r26, 0
 	li %r5, 1

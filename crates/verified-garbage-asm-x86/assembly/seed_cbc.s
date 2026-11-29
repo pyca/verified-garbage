@@ -64,7 +64,7 @@ vg_seed_cbc_encrypt_chained_aesni:
 	mov DWORD PTR [edi+628], eax
 	test eax, eax
 	je 21f
-23:
+22:
 	mov esi, DWORD PTR [edi+624]
 	mov ebp, DWORD PTR [edi+628]
 	mov eax, DWORD PTR [esi]
@@ -93,7 +93,7 @@ vg_seed_cbc_encrypt_chained_aesni:
 	movdqu XMMWORD PTR [edi+48], xmm1
 	pshufd xmm5, xmm0, 170
 	pshufd xmm0, xmm0, 255
-24:
+23:
 	movdqu XMMWORD PTR [edi+64], xmm5
 	movdqu XMMWORD PTR [edi+80], xmm0
 	movdqu xmm1, XMMWORD PTR [esi]
@@ -350,7 +350,7 @@ vg_seed_cbc_encrypt_chained_aesni:
 	pxor xmm0, xmm1
 	add esi, 64
 	sub eax, 1
-	jne 24b
+	jne 23b
 	punpcklqdq xmm5, xmm0
 	pshufd xmm5, xmm5, 136
 	movdqu xmm1, XMMWORD PTR [edi+32]
@@ -383,10 +383,8 @@ vg_seed_cbc_encrypt_chained_aesni:
 	sub ebp, 1
 	mov DWORD PTR [edi+624], esi
 	mov DWORD PTR [edi+628], ebp
-	jne 23b
-	jmp 22f
+	jne 22b
 21:
-22:
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [edi+632]
 	mov DWORD PTR [esi], eax
@@ -526,7 +524,7 @@ vg_seed_cbc_encrypt_chained:
 	mov DWORD PTR [edi+1812], eax
 	test eax, eax
 	je 21f
-23:
+22:
 	mov esi, DWORD PTR [edi+1808]
 	mov ebp, DWORD PTR [edi+1812]
 	mov eax, DWORD PTR [esi]
@@ -568,10 +566,8 @@ vg_seed_cbc_encrypt_chained:
 	sub ebp, 1
 	mov DWORD PTR [edi+1808], esi
 	mov DWORD PTR [edi+1812], ebp
-	jne 23b
-	jmp 22f
+	jne 22b
 21:
-22:
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [edi+1816]
 	mov DWORD PTR [esi], eax
@@ -792,7 +788,7 @@ vg_seed_cbc_decrypt_chained_aesni:
 	mov eax, DWORD PTR [edi+692]
 	cmp eax, 4
 	jb 21f
-23:
+22:
 	mov esi, DWORD PTR [edi+688]
 	mov ebp, DWORD PTR [edi+692]
 	mov eax, DWORD PTR [esi]
@@ -861,7 +857,7 @@ vg_seed_cbc_decrypt_chained_aesni:
 	movdqu XMMWORD PTR [edi+32], xmm3
 	movdqa xmm5, xmm4
 	movdqa xmm0, xmm1
-24:
+23:
 	movdqu XMMWORD PTR [edi+48], xmm5
 	movdqu XMMWORD PTR [edi+64], xmm0
 	movdqu xmm1, XMMWORD PTR [esi]
@@ -1174,7 +1170,7 @@ vg_seed_cbc_decrypt_chained_aesni:
 	pxor xmm0, xmm1
 	add esi, 64
 	sub eax, 1
-	jne 24b
+	jne 23b
 	movdqa xmm1, xmm0
 	movdqa xmm0, xmm5
 	movdqu xmm2, XMMWORD PTR [edi+16]
@@ -1323,14 +1319,12 @@ vg_seed_cbc_decrypt_chained_aesni:
 	mov DWORD PTR [edi+688], esi
 	mov DWORD PTR [edi+692], ebp
 	cmp ebp, 4
-	jae 23b
-	jmp 22f
+	jae 22b
 21:
-22:
 	mov eax, DWORD PTR [edi+692]
 	cmp eax, 2
-	jb 25f
-27:
+	jb 24f
+25:
 	mov esi, DWORD PTR [edi+688]
 	mov ebp, DWORD PTR [edi+692]
 	mov eax, DWORD PTR [esi]
@@ -1383,7 +1377,7 @@ vg_seed_cbc_decrypt_chained_aesni:
 	movdqu XMMWORD PTR [edi+32], xmm3
 	movdqa xmm5, xmm4
 	movdqa xmm0, xmm1
-28:
+26:
 	movdqu XMMWORD PTR [edi+48], xmm5
 	movdqu XMMWORD PTR [edi+64], xmm0
 	movdqu xmm1, XMMWORD PTR [esi]
@@ -1696,7 +1690,7 @@ vg_seed_cbc_decrypt_chained_aesni:
 	pxor xmm0, xmm1
 	add esi, 64
 	sub eax, 1
-	jne 28b
+	jne 26b
 	movdqa xmm1, xmm0
 	movdqa xmm0, xmm5
 	movdqu xmm2, XMMWORD PTR [edi+16]
@@ -1789,14 +1783,12 @@ vg_seed_cbc_decrypt_chained_aesni:
 	mov DWORD PTR [edi+688], esi
 	mov DWORD PTR [edi+692], ebp
 	cmp ebp, 2
-	jae 27b
-	jmp 26f
-25:
-26:
+	jae 25b
+24:
 	mov eax, DWORD PTR [edi+692]
 	test eax, eax
-	je 29f
-211:
+	je 27f
+28:
 	mov esi, DWORD PTR [edi+688]
 	mov ebp, DWORD PTR [edi+692]
 	mov eax, DWORD PTR [esi]
@@ -1841,7 +1833,7 @@ vg_seed_cbc_decrypt_chained_aesni:
 	movdqu XMMWORD PTR [edi+32], xmm3
 	movdqa xmm5, xmm4
 	movdqa xmm0, xmm1
-212:
+29:
 	movdqu XMMWORD PTR [edi+48], xmm5
 	movdqu XMMWORD PTR [edi+64], xmm0
 	movdqu xmm1, XMMWORD PTR [esi]
@@ -2154,7 +2146,7 @@ vg_seed_cbc_decrypt_chained_aesni:
 	pxor xmm0, xmm1
 	add esi, 64
 	sub eax, 1
-	jne 212b
+	jne 29b
 	movdqa xmm1, xmm0
 	movdqa xmm0, xmm5
 	movdqu xmm2, XMMWORD PTR [edi+16]
@@ -2218,10 +2210,8 @@ vg_seed_cbc_decrypt_chained_aesni:
 	sub ebp, 1
 	mov DWORD PTR [edi+688], esi
 	mov DWORD PTR [edi+692], ebp
-	jne 211b
-	jmp 210f
-29:
-210:
+	jne 28b
+27:
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [edi+696]
 	mov DWORD PTR [esi], eax
@@ -2367,7 +2357,7 @@ vg_seed_cbc_decrypt_chained:
 	mov eax, DWORD PTR [edi+1812]
 	cmp eax, 16
 	jb 21f
-23:
+22:
 	mov esi, DWORD PTR [edi+1808]
 	mov ebp, DWORD PTR [edi+1812]
 	mov eax, DWORD PTR [esi]
@@ -2958,14 +2948,12 @@ vg_seed_cbc_decrypt_chained:
 	mov DWORD PTR [edi+1808], esi
 	mov DWORD PTR [edi+1812], ebp
 	cmp ebp, 16
-	jae 23b
-	jmp 22f
+	jae 22b
 21:
-22:
 	mov eax, DWORD PTR [edi+1812]
 	cmp eax, 8
-	jb 24f
-26:
+	jb 23f
+24:
 	mov esi, DWORD PTR [edi+1808]
 	mov ebp, DWORD PTR [edi+1812]
 	mov eax, DWORD PTR [esi]
@@ -3268,14 +3256,12 @@ vg_seed_cbc_decrypt_chained:
 	mov DWORD PTR [edi+1808], esi
 	mov DWORD PTR [edi+1812], ebp
 	cmp ebp, 8
-	jae 26b
-	jmp 25f
-24:
-25:
+	jae 24b
+23:
 	mov eax, DWORD PTR [edi+1812]
 	cmp eax, 4
-	jb 27f
-29:
+	jb 25f
+26:
 	mov esi, DWORD PTR [edi+1808]
 	mov ebp, DWORD PTR [edi+1812]
 	mov eax, DWORD PTR [esi]
@@ -3434,14 +3420,12 @@ vg_seed_cbc_decrypt_chained:
 	mov DWORD PTR [edi+1808], esi
 	mov DWORD PTR [edi+1812], ebp
 	cmp ebp, 4
-	jae 29b
-	jmp 28f
-27:
-28:
+	jae 26b
+25:
 	mov eax, DWORD PTR [edi+1812]
 	cmp eax, 2
-	jb 210f
-212:
+	jb 27f
+28:
 	mov esi, DWORD PTR [edi+1808]
 	mov ebp, DWORD PTR [edi+1812]
 	mov eax, DWORD PTR [esi]
@@ -3528,14 +3512,12 @@ vg_seed_cbc_decrypt_chained:
 	mov DWORD PTR [edi+1808], esi
 	mov DWORD PTR [edi+1812], ebp
 	cmp ebp, 2
-	jae 212b
-	jmp 211f
-210:
-211:
+	jae 28b
+27:
 	mov eax, DWORD PTR [edi+1812]
 	test eax, eax
-	je 213f
-215:
+	je 29f
+210:
 	mov esi, DWORD PTR [edi+1808]
 	mov ebp, DWORD PTR [edi+1812]
 	mov eax, DWORD PTR [esi]
@@ -3585,10 +3567,8 @@ vg_seed_cbc_decrypt_chained:
 	sub ebp, 1
 	mov DWORD PTR [edi+1808], esi
 	mov DWORD PTR [edi+1812], ebp
-	jne 215b
-	jmp 214f
-213:
-214:
+	jne 210b
+29:
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [edi+1816]
 	mov DWORD PTR [esi], eax

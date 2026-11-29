@@ -23,7 +23,7 @@ vg_poly1305_blocks:
 	ldr x5, [x0, #8]
 	ldr x6, [x0, #16]
 	cbz x2, 20f
-22:
+21:
 	ldr x13, [x1, #0]
 	ldr x14, [x1, #8]
 	movz x15, #1, lsl #0
@@ -62,10 +62,8 @@ vg_poly1305_blocks:
 	adc x6, x6, x14
 	add x1, x1, #16
 	sub x2, x2, #1
-	cbnz x2, 22b
-	b 21f
+	cbnz x2, 21b
 20:
-21:
 	movz x13, #5, lsl #0
 	movz x14, #0, lsl #0
 	adds x9, x4, x13

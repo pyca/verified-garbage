@@ -35,29 +35,25 @@ vg_sha512_finalize_scratch:
 	sub x11, x11, x23
 	lsr x13, x11, #3
 	cbz x13, 23f
-25:
+24:
 	add x12, x19, x23
 	str x9, [x12, #64]
 	add x23, x23, #8
 	sub x11, x11, #8
 	lsr x13, x11, #3
-	cbnz x13, 25b
-	b 24f
+	cbnz x13, 24b
 23:
-24:
-	cbz x11, 26f
-28:
+	cbz x11, 25f
+26:
 	add x12, x19, x23
 	strb w9, [x12, #64]
 	add x23, x23, #1
 	sub x11, x11, #1
-	cbnz x11, 28b
-	b 27f
-26:
+	cbnz x11, 26b
+25:
+	cbz x24, 27f
+	b 28f
 27:
-	cbz x24, 29f
-	b 210f
-29:
 	lsr x9, x22, #61
 	rev x9, x9
 	str x9, [x19, #176]
@@ -66,7 +62,7 @@ vg_sha512_finalize_scratch:
 	add x9, x9, x9
 	rev x9, x9
 	str x9, [x19, #184]
-210:
+28:
 	add x1, x19, #64
 	add x0, x19, #0
 	movz x2, #1, lsl #0

@@ -50,7 +50,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	addi %r29, %r3, 0
 	cmpldi %cr0, %r31, 0
 	beq %cr0, 20f
-22:
+21:
 	lwz %r8, 0(%r29)
 	stw %r8, 0(%r26)
 	lwz %r8, 4(%r29)
@@ -133,10 +133,8 @@ vg_pbkdf2_hmac_sha1_iterate:
 	stw %r8, 16(%r30)
 	addi %r31, %r31, -1
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	ld %r0, 160(%r27)
 	ld %r26, 112(%r27)
 	ld %r28, 128(%r27)

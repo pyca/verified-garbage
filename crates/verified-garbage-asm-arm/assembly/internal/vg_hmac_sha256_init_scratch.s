@@ -45,17 +45,15 @@ vg_hmac_sha256_init_scratch:
 	mov r8, r4
 	cmp r7, #0
 	beq 20f
-22:
+21:
 	ldrb r12, [r6, #0]
 	eor r12, r12, #54
 	strb r12, [r8, #32]
 	add r6, r6, #1
 	add r8, r8, #1
 	subs r7, r7, #1
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	movw r1, #27242
 	movt r1, #27242
 	ldr r12, [r4, #32]

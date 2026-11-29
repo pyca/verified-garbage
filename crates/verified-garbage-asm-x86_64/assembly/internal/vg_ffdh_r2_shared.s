@@ -19,33 +19,31 @@ vg_ffdh_r2_shared:
 	mov ecx, 64
 	cmp rax, 1
 	je 22f
-24:
+23:
 	shr rax, 1
 	add rdx, rdx
 	sub rcx, 1
 	cmp rax, 1
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	mov QWORD PTR [rdi+208], rcx
 	mov rcx, r12
 	sub rcx, 1
 	mov r8, QWORD PTR [rdi+96]
 	xor eax, eax
 	xor r14d, r14d
-25:
+24:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 25b
+	jne 24b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov QWORD PTR [r8+rcx*8], rdx
 	mov rcx, QWORD PTR [rdi+208]
 	add rcx, QWORD PTR [rdi+48]
 	mov QWORD PTR [rdi+208], rcx
-26:
+25:
 	mov rbx, QWORD PTR [rdi+96]
 	mov r10, QWORD PTR [rdi+64]
 	mov r8, QWORD PTR [rdi+80]
@@ -53,7 +51,7 @@ vg_ffdh_r2_shared:
 	mov rsi, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-27:
+26:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, rax
@@ -61,14 +59,14 @@ vg_ffdh_r2_shared:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 27b
+	jne 26b
 	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	xor ebp, ebp
 	xor r14d, r14d
-28:
+27:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -76,13 +74,13 @@ vg_ffdh_r2_shared:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 28b
+	jne 27b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-29:
+28:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -91,14 +89,14 @@ vg_ffdh_r2_shared:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 29b
+	jne 28b
 	mov rcx, QWORD PTR [rdi+208]
 	sub rcx, 1
 	mov QWORD PTR [rdi+208], rcx
-	jne 26b
+	jne 25b
 	mov eax, 6
 	mov QWORD PTR [rdi+208], rax
-210:
+29:
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
@@ -120,22 +118,22 @@ vg_ffdh_r2_shared:
 	mov r15, QWORD PTR [rdi+56]
 	mov rsi, QWORD PTR [rdi+88]
 	cmp r11, r9
-	je 211f
+	je 210f
 	xor eax, eax
 	xor r14d, r14d
-213:
+212:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 213b
+	jne 212b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	xor r13d, r13d
-214:
+213:
 	mov rcx, QWORD PTR [r11+r13*8]
 	xor ebp, ebp
 	xor r14d, r14d
-215:
+214:
 	mov rax, QWORD PTR [r9+r14*8]
 	mul rcx
 	add rax, QWORD PTR [r8+r14*8]
@@ -146,7 +144,7 @@ vg_ffdh_r2_shared:
 	mov rbp, rdx
 	add r14, 1
 	cmp r14, r12
-	jne 215b
+	jne 214b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rax, rbp
 	mov QWORD PTR [r8+r12*8], rax
@@ -162,7 +160,7 @@ vg_ffdh_r2_shared:
 	adc rdx, 0
 	mov rbp, rdx
 	mov r14d, 1
-216:
+215:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
 	add rax, QWORD PTR [r8+r14*8]
@@ -173,7 +171,7 @@ vg_ffdh_r2_shared:
 	mov rbp, rdx
 	add r14, 1
 	cmp r14, r12
-	jne 216b
+	jne 215b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rax, rbp
 	mov QWORD PTR [r8+r12*8-8], rax
@@ -184,10 +182,10 @@ vg_ffdh_r2_shared:
 	mov QWORD PTR [r8+r12*8+8], rax
 	add r13, 1
 	cmp r13, r12
-	jne 214b
+	jne 213b
 	xor ebp, ebp
 	xor r14d, r14d
-217:
+216:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -195,13 +193,13 @@ vg_ffdh_r2_shared:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 217b
+	jne 216b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-218:
+217:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -210,9 +208,9 @@ vg_ffdh_r2_shared:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 218b
-	jmp 212f
-211:
+	jne 217b
+	jmp 211f
+210:
 	movq xmm14, rbx
 	movq xmm15, r15
 	movq xmm0, r12
@@ -226,20 +224,20 @@ vg_ffdh_r2_shared:
 	add rcx, rcx
 	add rcx, 2
 	xor r14d, r14d
-219:
+218:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, rcx
-	jne 219b
+	jne 218b
 	mov r10, rbx
 	mov ebp, 1
 	add r8, 8
-220:
+219:
 	mov rdx, QWORD PTR [r9+rbp*8]
 	mov r13, rdx
 	xor ecx, ecx
 	xor r14d, r14d
-221:
+220:
 	mov rax, QWORD PTR [r9+r14*8]
 	mul r13
 	add rax, QWORD PTR [r8+r14*8]
@@ -250,20 +248,20 @@ vg_ffdh_r2_shared:
 	mov rcx, rdx
 	add r14, 1
 	cmp r14, rbp
-	jne 221b
+	jne 220b
 	mov rdx, r13
 	mov QWORD PTR [r8+r14*8], rcx
 	add r8, 8
 	add rbp, 1
 	cmp rbp, r10
-	jne 220b
+	jne 219b
 	movq r8, xmm1
 	add r8, 16
 	movq r10, xmm0
 	xor r15d, r15d
 	xor ebp, ebp
 	xor r14d, r14d
-222:
+221:
 	mov rdx, QWORD PTR [r9+rbp*8]
 	mov r11, QWORD PTR [r8+r14*8]
 	mov r12, QWORD PTR [r8+r14*8+8]
@@ -287,18 +285,18 @@ vg_ffdh_r2_shared:
 	add rbp, 1
 	add r14, 2
 	cmp rbp, r10
-	jne 222b
+	jne 221b
 	movq r9, xmm2
 	movq rbp, xmm0
 	xor r10d, r10d
-223:
+222:
 	movq rax, xmm15
 	mov rdx, QWORD PTR [r8]
 	imul rdx, rax
 	mov r13, rdx
 	xor ecx, ecx
 	xor r14d, r14d
-224:
+223:
 	mov rax, QWORD PTR [r9+r14*8]
 	mul r13
 	add rax, QWORD PTR [r8+r14*8]
@@ -309,7 +307,7 @@ vg_ffdh_r2_shared:
 	mov rcx, rdx
 	add r14, 1
 	cmp r14, rbp
-	jne 224b
+	jne 223b
 	mov rdx, r13
 	mov rax, QWORD PTR [r8+r14*8]
 	xor esi, esi
@@ -322,7 +320,7 @@ vg_ffdh_r2_shared:
 	add r8, 8
 	movq rax, xmm3
 	cmp r8, rax
-	jne 223b
+	jne 222b
 	mov QWORD PTR [r8+rbp*8], r10
 	xor eax, eax
 	mov QWORD PTR [r8+rbp*8+8], rax
@@ -332,7 +330,7 @@ vg_ffdh_r2_shared:
 	movq rbx, xmm14
 	xor ebp, ebp
 	xor r14d, r14d
-225:
+224:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -340,13 +338,13 @@ vg_ffdh_r2_shared:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 225b
+	jne 224b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-226:
+225:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -355,8 +353,8 @@ vg_ffdh_r2_shared:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 226b
-212:
+	jne 225b
+211:
 	movq rbx, xmm8
 	movq rbp, xmm9
 	movq r12, xmm10
@@ -366,7 +364,7 @@ vg_ffdh_r2_shared:
 	mov rax, QWORD PTR [rdi+208]
 	sub rax, 1
 	mov QWORD PTR [rdi+208], rax
-	jne 210b
+	jne 29b
 	jmp 21f
 20:
 	mov rbx, QWORD PTR [rdi+96]
@@ -375,7 +373,7 @@ vg_ffdh_r2_shared:
 	mov r8, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-227:
+226:
 	xor eax, eax
 	add rbp, rbp
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -383,14 +381,14 @@ vg_ffdh_r2_shared:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 227b
+	jne 226b
 	mov rsi, QWORD PTR [r10+r12*8-8]
 	mov rdx, rsi
 	xor rdx, -1
 	mov rax, -1
 	xor ecx, ecx
 	mov r13d, 64
-228:
+227:
 	add rax, rax
 	adc rdx, rdx
 	sbb r11, r11
@@ -404,12 +402,12 @@ vg_ffdh_r2_shared:
 	add rcx, rcx
 	sub rcx, r15
 	sub r13, 1
-	jne 228b
+	jne 227b
 	mov QWORD PTR [r8], rcx
 	mov rcx, QWORD PTR [rdi+48]
 	shr rcx, 2
 	mov QWORD PTR [rdi+208], rcx
-229:
+228:
 	mov rbx, QWORD PTR [rdi+96]
 	mov r10, QWORD PTR [rdi+64]
 	mov r8, QWORD PTR [rdi+80]
@@ -491,7 +489,7 @@ vg_ffdh_r2_shared:
 	mov QWORD PTR [r8], rdx
 	sbb rbp, rbp
 	mov r14d, 1
-230:
+229:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
 	add rax, r9
@@ -504,7 +502,7 @@ vg_ffdh_r2_shared:
 	mov QWORD PTR [r8+r14*8], rdx
 	add r14, 1
 	cmp r14, r12
-	jne 230b
+	jne 229b
 	mov rdx, QWORD PTR [rbx+r12*8-8]
 	add rbp, rbp
 	sbb rdx, r9
@@ -514,7 +512,7 @@ vg_ffdh_r2_shared:
 	sbb r11, r11
 	xor ebp, ebp
 	xor r14d, r14d
-231:
+230:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r11
 	add rbp, rbp
@@ -523,26 +521,26 @@ vg_ffdh_r2_shared:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 231b
+	jne 230b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	mov rsi, r8
 	xor r14d, r14d
-232:
+231:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 232b
+	jne 231b
 	mov rcx, QWORD PTR [rdi+208]
 	sub rcx, 1
 	mov QWORD PTR [rdi+208], rcx
-	jne 229b
+	jne 228b
 	mov eax, 2
 	mov QWORD PTR [rdi+208], rax
-233:
+232:
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
@@ -564,22 +562,22 @@ vg_ffdh_r2_shared:
 	mov r15, QWORD PTR [rdi+56]
 	mov rsi, QWORD PTR [rdi+88]
 	cmp r11, r9
-	je 234f
+	je 233f
 	xor eax, eax
 	xor r14d, r14d
-236:
+235:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 236b
+	jne 235b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	xor r13d, r13d
-237:
+236:
 	mov rcx, QWORD PTR [r11+r13*8]
 	xor ebp, ebp
 	xor r14d, r14d
-238:
+237:
 	mov rax, QWORD PTR [r9+r14*8]
 	mul rcx
 	add rax, QWORD PTR [r8+r14*8]
@@ -590,7 +588,7 @@ vg_ffdh_r2_shared:
 	mov rbp, rdx
 	add r14, 1
 	cmp r14, r12
-	jne 238b
+	jne 237b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rax, rbp
 	mov QWORD PTR [r8+r12*8], rax
@@ -606,7 +604,7 @@ vg_ffdh_r2_shared:
 	adc rdx, 0
 	mov rbp, rdx
 	mov r14d, 1
-239:
+238:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
 	add rax, QWORD PTR [r8+r14*8]
@@ -617,7 +615,7 @@ vg_ffdh_r2_shared:
 	mov rbp, rdx
 	add r14, 1
 	cmp r14, r12
-	jne 239b
+	jne 238b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rax, rbp
 	mov QWORD PTR [r8+r12*8-8], rax
@@ -628,10 +626,10 @@ vg_ffdh_r2_shared:
 	mov QWORD PTR [r8+r12*8+8], rax
 	add r13, 1
 	cmp r13, r12
-	jne 237b
+	jne 236b
 	xor ebp, ebp
 	xor r14d, r14d
-240:
+239:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -639,13 +637,13 @@ vg_ffdh_r2_shared:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 240b
+	jne 239b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-241:
+240:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -654,9 +652,9 @@ vg_ffdh_r2_shared:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 241b
-	jmp 235f
-234:
+	jne 240b
+	jmp 234f
+233:
 	movq xmm14, rbx
 	movq xmm15, r15
 	movq xmm0, r12
@@ -670,20 +668,20 @@ vg_ffdh_r2_shared:
 	add rcx, rcx
 	add rcx, 2
 	xor r14d, r14d
-242:
+241:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, rcx
-	jne 242b
+	jne 241b
 	mov r10, rbx
 	mov ebp, 1
 	add r8, 8
-243:
+242:
 	mov rdx, QWORD PTR [r9+rbp*8]
 	mov r13, rdx
 	xor ecx, ecx
 	xor r14d, r14d
-244:
+243:
 	mov rax, QWORD PTR [r9+r14*8]
 	mul r13
 	add rax, QWORD PTR [r8+r14*8]
@@ -694,20 +692,20 @@ vg_ffdh_r2_shared:
 	mov rcx, rdx
 	add r14, 1
 	cmp r14, rbp
-	jne 244b
+	jne 243b
 	mov rdx, r13
 	mov QWORD PTR [r8+r14*8], rcx
 	add r8, 8
 	add rbp, 1
 	cmp rbp, r10
-	jne 243b
+	jne 242b
 	movq r8, xmm1
 	add r8, 16
 	movq r10, xmm0
 	xor r15d, r15d
 	xor ebp, ebp
 	xor r14d, r14d
-245:
+244:
 	mov rdx, QWORD PTR [r9+rbp*8]
 	mov r11, QWORD PTR [r8+r14*8]
 	mov r12, QWORD PTR [r8+r14*8+8]
@@ -731,18 +729,18 @@ vg_ffdh_r2_shared:
 	add rbp, 1
 	add r14, 2
 	cmp rbp, r10
-	jne 245b
+	jne 244b
 	movq r9, xmm2
 	movq rbp, xmm0
 	xor r10d, r10d
-246:
+245:
 	movq rax, xmm15
 	mov rdx, QWORD PTR [r8]
 	imul rdx, rax
 	mov r13, rdx
 	xor ecx, ecx
 	xor r14d, r14d
-247:
+246:
 	mov rax, QWORD PTR [r9+r14*8]
 	mul r13
 	add rax, QWORD PTR [r8+r14*8]
@@ -753,7 +751,7 @@ vg_ffdh_r2_shared:
 	mov rcx, rdx
 	add r14, 1
 	cmp r14, rbp
-	jne 247b
+	jne 246b
 	mov rdx, r13
 	mov rax, QWORD PTR [r8+r14*8]
 	xor esi, esi
@@ -766,7 +764,7 @@ vg_ffdh_r2_shared:
 	add r8, 8
 	movq rax, xmm3
 	cmp r8, rax
-	jne 246b
+	jne 245b
 	mov QWORD PTR [r8+rbp*8], r10
 	xor eax, eax
 	mov QWORD PTR [r8+rbp*8+8], rax
@@ -776,7 +774,7 @@ vg_ffdh_r2_shared:
 	movq rbx, xmm14
 	xor ebp, ebp
 	xor r14d, r14d
-248:
+247:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -784,13 +782,13 @@ vg_ffdh_r2_shared:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 248b
+	jne 247b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-249:
+248:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -799,8 +797,8 @@ vg_ffdh_r2_shared:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 249b
-235:
+	jne 248b
+234:
 	movq rbx, xmm8
 	movq rbp, xmm9
 	movq r12, xmm10
@@ -810,7 +808,7 @@ vg_ffdh_r2_shared:
 	mov rax, QWORD PTR [rdi+208]
 	sub rax, 1
 	mov QWORD PTR [rdi+208], rax
-	jne 233b
+	jne 232b
 21:
 	ret
 	.p2align 6

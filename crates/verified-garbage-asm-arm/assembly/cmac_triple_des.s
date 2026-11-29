@@ -3635,23 +3635,19 @@ vg_cmac_triple_des_absorb:
 	sub r7, r7, r1
 	cmp r1, #0
 	beq 26f
-28:
+27:
 	ldrb r12, [r6, #0]
 	strb r12, [r2, #0]
 	add r6, r6, #1
 	add r2, r2, #1
 	subs r1, r1, #1
-	bne 28b
-	b 27f
+	bne 27b
 26:
-27:
 	mov r3, #0
 	cmp r7, #0
-	beq 29f
+	beq 28f
 	mov r3, #1
-	b 210f
-29:
-210:
+28:
 	mov r0, r4
 	add r1, r4, #400
 	add r2, r4, #408
@@ -3672,8 +3668,8 @@ vg_cmac_triple_des_absorb:
 	str r2, [r10, #116]
 	str r3, [r10, #120]
 	cmp r3, #0
-	beq 211f
-213:
+	beq 29f
+210:
 	ldr r4, [r10, #112]
 	ldr r5, [r10, #116]
 	ldr r0, [r4, #0]
@@ -3884,9 +3880,9 @@ vg_cmac_triple_des_absorb:
 	eor r8, r8, r2
 	mov r12, #3
 	mov lr, #8
-214:
+211:
 	mov r11, #16
-215:
+212:
 	movw r6, #0
 	movt r6, #252
 	and r0, r6, r8, ror #25
@@ -4731,7 +4727,7 @@ vg_cmac_triple_des_absorb:
 	mov r7, r0
 	add r9, r9, lr
 	subs r11, r11, #1
-	bne 215b
+	bne 212b
 	mov r0, #128
 	sub r0, r0, lr
 	add r9, r9, r0
@@ -4741,7 +4737,7 @@ vg_cmac_triple_des_absorb:
 	mov r7, r8
 	mov r8, r0
 	subs r12, r12, #1
-	bne 214b
+	bne 211b
 	sub r9, r9, #504
 	movw r6, #1024
 	and r0, r6, r7
@@ -4954,10 +4950,8 @@ vg_cmac_triple_des_absorb:
 	str r5, [r10, #116]
 	str r6, [r10, #120]
 	cmp r6, #0
-	bne 213b
-	b 212f
-211:
-212:
+	bne 210b
+29:
 	ldr r4, [r10, #52]
 	ldr r5, [r10, #56]
 	ldr r6, [r10, #60]
@@ -4969,17 +4963,17 @@ vg_cmac_triple_des_absorb:
 	ldr r10, [r10, #84]
 	ldr r10, [sp], #4
 	cmp r7, #0
-	beq 216f
+	beq 213f
 	sub r3, r7, #1
 	lsr r3, r3, #3
 	lsl r8, r3, #3
 	mov r2, r6
-	b 217f
-216:
+	b 214f
+213:
 	mov r3, #0
 	mov r8, #0
 	mov r2, r4
-217:
+214:
 	mov r0, r4
 	add r1, r4, #400
 	push {r10}
@@ -4999,8 +4993,8 @@ vg_cmac_triple_des_absorb:
 	str r2, [r10, #116]
 	str r3, [r10, #120]
 	cmp r3, #0
-	beq 218f
-220:
+	beq 215f
+216:
 	ldr r4, [r10, #112]
 	ldr r5, [r10, #116]
 	ldr r0, [r4, #0]
@@ -5211,9 +5205,9 @@ vg_cmac_triple_des_absorb:
 	eor r8, r8, r2
 	mov r12, #3
 	mov lr, #8
-221:
+217:
 	mov r11, #16
-222:
+218:
 	movw r6, #0
 	movt r6, #252
 	and r0, r6, r8, ror #25
@@ -6058,7 +6052,7 @@ vg_cmac_triple_des_absorb:
 	mov r7, r0
 	add r9, r9, lr
 	subs r11, r11, #1
-	bne 222b
+	bne 218b
 	mov r0, #128
 	sub r0, r0, lr
 	add r9, r9, r0
@@ -6068,7 +6062,7 @@ vg_cmac_triple_des_absorb:
 	mov r7, r8
 	mov r8, r0
 	subs r12, r12, #1
-	bne 221b
+	bne 217b
 	sub r9, r9, #504
 	movw r6, #1024
 	and r0, r6, r7
@@ -6281,10 +6275,8 @@ vg_cmac_triple_des_absorb:
 	str r5, [r10, #116]
 	str r6, [r10, #120]
 	cmp r6, #0
-	bne 220b
-	b 219f
-218:
-219:
+	bne 216b
+215:
 	ldr r4, [r10, #52]
 	ldr r5, [r10, #56]
 	ldr r6, [r10, #60]
@@ -6301,17 +6293,15 @@ vg_cmac_triple_des_absorb:
 	add r2, r4, #408
 	sub r7, r7, r1
 	cmp r1, #0
-	beq 223f
-225:
+	beq 219f
+220:
 	ldrb r12, [r6, #0]
 	strb r12, [r2, #0]
 	add r6, r6, #1
 	add r2, r2, #1
 	subs r1, r1, #1
-	bne 225b
-	b 224f
-223:
-224:
+	bne 220b
+219:
 	ldr r4, [r10, #640]
 	ldr r6, [r10, #644]
 	ldr r7, [r10, #648]
@@ -6322,7 +6312,7 @@ vg_cmac_triple_des_absorb:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #22
-226:
+221:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -6333,7 +6323,7 @@ vg_cmac_triple_des_absorb:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 226b
+	bne 221b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	add sp, sp, #712
@@ -6394,16 +6384,14 @@ vg_cmac_triple_des_finish:
 	mov r8, r3
 	cmp r3, #0
 	beq 24f
-26:
+25:
 	ldrb r4, [r7, #0]
 	strb r4, [r6, #0]
 	add r7, r7, #1
 	add r6, r6, #1
 	subs r8, r8, #1
-	bne 26b
-	b 25f
+	bne 25b
 24:
-25:
 	mov r4, #128
 	strb r4, [r6, #0]
 	ldr r4, [r10, #124]
@@ -6628,9 +6616,9 @@ vg_cmac_triple_des_finish:
 	eor r8, r8, r2
 	mov r12, #3
 	mov lr, #8
-27:
+26:
 	mov r11, #16
-28:
+27:
 	movw r6, #0
 	movt r6, #252
 	and r0, r6, r8, ror #25
@@ -7475,7 +7463,7 @@ vg_cmac_triple_des_finish:
 	mov r7, r0
 	add r9, r9, lr
 	subs r11, r11, #1
-	bne 28b
+	bne 27b
 	mov r0, #128
 	sub r0, r0, lr
 	add r9, r9, r0
@@ -7485,7 +7473,7 @@ vg_cmac_triple_des_finish:
 	mov r7, r8
 	mov r8, r0
 	subs r12, r12, #1
-	bne 27b
+	bne 26b
 	sub r9, r9, #504
 	movw r6, #1024
 	and r0, r6, r7
@@ -7705,7 +7693,7 @@ vg_cmac_triple_des_finish:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #20
-29:
+28:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -7716,7 +7704,7 @@ vg_cmac_triple_des_finish:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 29b
+	bne 28b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]

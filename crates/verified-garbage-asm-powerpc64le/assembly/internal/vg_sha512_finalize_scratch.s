@@ -35,20 +35,18 @@ vg_sha512_finalize_scratch:
 	subf %r10, %r30, %r10
 	cmpldi %cr0, %r10, 0
 	beq %cr0, 23f
-25:
+24:
 	add %r11, %r26, %r30
 	stb %r8, 64(%r11)
 	addi %r30, %r30, 1
 	addi %r10, %r10, -1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 25b
-	b 24f
+	bne %cr0, 24b
 23:
-24:
 	cmpldi %cr0, %r31, 0
-	beq %cr0, 26f
-	b 27f
-26:
+	beq %cr0, 25f
+	b 26f
+25:
 	rldicl %r8, %r29, 3, 61
 	li %r11, 176
 	stdbrx %r8, %r26, %r11
@@ -57,7 +55,7 @@ vg_sha512_finalize_scratch:
 	add %r8, %r8, %r8
 	li %r11, 184
 	stdbrx %r8, %r26, %r11
-27:
+26:
 	addi %r4, %r26, 64
 	addi %r3, %r26, 0
 	li %r5, 1
@@ -76,8 +74,8 @@ vg_sha512_finalize_scratch:
 	std %r17, 152(%r6)
 	std %r19, 160(%r6)
 	cmpldi %cr0, %r5, 0
-	beq %cr0, 28f
-210:
+	beq %cr0, 27f
+28:
 	ld %r17, 0(%r3)
 	mtvsrd 36, %r17
 	ld %r17, 8(%r3)
@@ -407,7 +405,7 @@ vg_sha512_finalize_scratch:
 	vaddudm %v14, %v14, %v12
 	vaddudm %v4, %v15, %v14
 	li %r14, 4
-211:
+29:
 	vshasigmad %v12, %v19, 0, 10
 	vsldoi %v13, %v0, %v1, 8
 	vshasigmad %v13, %v13, 0, 0
@@ -706,7 +704,7 @@ vg_sha512_finalize_scratch:
 	vaddudm %v4, %v15, %v14
 	addi %r14, %r14, -1
 	cmpldi %cr0, %r14, 0
-	bne %cr0, 211b
+	bne %cr0, 29b
 	mfvsrd %r7, 36
 	mfvsrd %r8, 37
 	mfvsrd %r9, 38
@@ -742,10 +740,8 @@ vg_sha512_finalize_scratch:
 	addi %r4, %r4, 128
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 210b
-	b 29f
-28:
-29:
+	bne %cr0, 28b
+27:
 	ld %r14, 128(%r6)
 	ld %r15, 136(%r6)
 	ld %r16, 144(%r6)

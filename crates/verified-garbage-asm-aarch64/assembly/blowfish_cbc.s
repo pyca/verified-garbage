@@ -24,13 +24,11 @@ vg_blowfish_cbc_encrypt_chained:
 	ldr x7, [x1, #0]
 	eor x6, x6, x7
 	str x6, [x2, #0]
-	b 21f
 20:
-21:
 	add x23, x2, #0
 	add x24, x3, #0
-	cbz x24, 22f
-24:
+	cbz x24, 21f
+22:
 	ldr x6, [x23, #0]
 	str x6, [x5, #0]
 	umov x8, v8.d[0]
@@ -73,7 +71,7 @@ vg_blowfish_cbc_encrypt_chained:
 	uzp2 v11.4s, v20.4s, v21.4s
 	add x5, x0, #0
 	movz x7, #8, lsl #0
-25:
+23:
 	ldr w6, [x5, #4096]
 	dup v0.4s, w6
 	eor v4.16b, v4.16b, v0.16b
@@ -873,7 +871,7 @@ vg_blowfish_cbc_encrypt_chained:
 	eor v7.16b, v7.16b, v15.16b
 	add x5, x5, #4
 	sub x7, x7, #1
-	cbnz x7, 25b
+	cbnz x7, 23b
 	ldr w6, [x0, #4160]
 	dup v0.4s, w6
 	eor v4.16b, v4.16b, v0.16b
@@ -922,21 +920,17 @@ vg_blowfish_cbc_encrypt_chained:
 	ldr x6, [x5, #0]
 	str x6, [x23, #0]
 	sub x24, x24, #1
-	cbz x24, 26f
+	cbz x24, 24f
 	ldr x6, [x23, #8]
 	ldr x7, [x5, #0]
 	eor x6, x6, x7
 	str x6, [x23, #8]
-	b 27f
-26:
-27:
+24:
 	add x23, x23, #8
-	cbnz x24, 24b
+	cbnz x24, 22b
 	ldr x6, [x5, #0]
 	str x6, [x25, #0]
-	b 23f
-22:
-23:
+21:
 	ldr x19, [x5, #128]
 	ldr x20, [x5, #136]
 	ldr x21, [x5, #144]
@@ -1012,31 +1006,29 @@ vg_blowfish_cbc_decrypt_chained:
 	add x7, x7, x2
 	ldr x6, [x7, #0]
 	str x6, [x1, #0]
-	b 21f
 20:
-21:
 	add x23, x2, #0
 	add x24, x3, #0
-	cbz x24, 22f
-24:
+	cbz x24, 21f
+22:
 	lsr x13, x24, #4
-	cbnz x13, 25f
+	cbnz x13, 23f
 	add x16, x24, #0
-	b 26f
-25:
+	b 24f
+23:
 	movz x16, #16, lsl #0
-26:
+24:
 	add x14, x5, #0
 	add x14, x14, #0
 	add x15, x23, #0
 	add x17, x16, #0
-27:
+25:
 	ldr x8, [x15, #0]
 	str x8, [x14, #0]
 	add x14, x14, #8
 	add x15, x15, #8
 	sub x17, x17, #1
-	cbnz x17, 27b
+	cbnz x17, 25b
 	umov x8, v8.d[0]
 	umov x9, v9.d[0]
 	umov x10, v10.d[0]
@@ -1077,7 +1069,7 @@ vg_blowfish_cbc_decrypt_chained:
 	uzp2 v11.4s, v20.4s, v21.4s
 	add x5, x0, #68
 	movz x7, #8, lsl #0
-28:
+26:
 	ldr w6, [x5, #4096]
 	dup v0.4s, w6
 	eor v4.16b, v4.16b, v0.16b
@@ -1877,7 +1869,7 @@ vg_blowfish_cbc_decrypt_chained:
 	eor v7.16b, v7.16b, v15.16b
 	sub x5, x5, #4
 	sub x7, x7, #1
-	cbnz x7, 28b
+	cbnz x7, 26b
 	ldr w6, [x0, #4100]
 	dup v0.4s, w6
 	eor v4.16b, v4.16b, v0.16b
@@ -1924,17 +1916,17 @@ vg_blowfish_cbc_decrypt_chained:
 	dup v15.2d, x15
 	add x5, x16, #0
 	lsr x13, x24, #4
-	cbnz x13, 29f
+	cbnz x13, 27f
 	add x16, x24, #0
-	b 210f
-29:
+	b 28f
+27:
 	movz x16, #16, lsl #0
-210:
+28:
 	add x14, x5, #0
 	add x14, x14, #0
 	add x15, x23, #0
 	add x17, x16, #0
-211:
+29:
 	ldr x8, [x14, #0]
 	ldr x9, [x5, #208]
 	eor x8, x8, x9
@@ -1946,13 +1938,11 @@ vg_blowfish_cbc_decrypt_chained:
 	add x14, x14, #8
 	add x15, x15, #8
 	sub x17, x17, #1
-	cbnz x17, 211b
+	cbnz x17, 29b
 	add x23, x15, #0
 	sub x24, x24, x16
-	cbnz x24, 24b
-	b 23f
-22:
-23:
+	cbnz x24, 22b
+21:
 	ldr x19, [x5, #128]
 	ldr x20, [x5, #136]
 	ldr x21, [x5, #144]

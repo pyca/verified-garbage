@@ -4499,18 +4499,18 @@ vg_camellia_ecb_encrypt:
 	addi t1, t1, -1
 	bnez t1, 22b
 	beqz a3, 23f
-25:
+24:
 	srli t0, a3, 3
-	bnez t0, 26f
+	bnez t0, 25f
 	addi t6, a3, 0
-	j 27f
-26:
+	j 26f
+25:
 	addi t6, zero, 8
-27:
+26:
 	addi t3, a2, 0
 	addi t4, a5, 768
 	addi t5, t6, 0
-28:
+27:
 	lbu t0, 0(t3)
 	lbu t1, 1(t3)
 	slli t1, t1, 8
@@ -4560,21 +4560,21 @@ vg_camellia_ecb_encrypt:
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
-	bnez t5, 28b
+	bnez t5, 27b
 	addi a0, ra, 0
 	call {vg_camellia_crypt8}
 	addi ra, a0, 0
 	srli t0, a3, 3
-	bnez t0, 29f
+	bnez t0, 28f
 	addi t6, a3, 0
-	j 210f
-29:
+	j 29f
+28:
 	addi t6, zero, 8
-210:
+29:
 	addi t3, a5, 768
 	addi t4, a2, 0
 	addi t5, t6, 0
-211:
+210:
 	ld t0, 0(t3)
 	sb t0, 0(t4)
 	srli t1, t0, 8
@@ -4610,13 +4610,11 @@ vg_camellia_ecb_encrypt:
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
-	bnez t5, 211b
+	bnez t5, 210b
 	sub a3, a3, t6
 	addi a2, a2, 128
-	bnez a3, 25b
-	j 24f
+	bnez a3, 24b
 23:
-24:
 	ld s0, 640(a5)
 	ld s1, 648(a5)
 	ld s2, 656(a5)
@@ -6239,18 +6237,18 @@ vg_camellia_ecb_decrypt:
 	sd s7, 56(a1)
 	addi a1, a1, 64
 	beqz a3, 23f
-25:
+24:
 	srli t0, a3, 3
-	bnez t0, 26f
+	bnez t0, 25f
 	addi t6, a3, 0
-	j 27f
-26:
+	j 26f
+25:
 	addi t6, zero, 8
-27:
+26:
 	addi t3, a2, 0
 	addi t4, a5, 768
 	addi t5, t6, 0
-28:
+27:
 	lbu t0, 0(t3)
 	lbu t1, 1(t3)
 	slli t1, t1, 8
@@ -6300,21 +6298,21 @@ vg_camellia_ecb_decrypt:
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
-	bnez t5, 28b
+	bnez t5, 27b
 	addi a0, ra, 0
 	call {vg_camellia_crypt8}
 	addi ra, a0, 0
 	srli t0, a3, 3
-	bnez t0, 29f
+	bnez t0, 28f
 	addi t6, a3, 0
-	j 210f
-29:
+	j 29f
+28:
 	addi t6, zero, 8
-210:
+29:
 	addi t3, a5, 768
 	addi t4, a2, 0
 	addi t5, t6, 0
-211:
+210:
 	ld t0, 0(t3)
 	sb t0, 0(t4)
 	srli t1, t0, 8
@@ -6350,13 +6348,11 @@ vg_camellia_ecb_decrypt:
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
-	bnez t5, 211b
+	bnez t5, 210b
 	sub a3, a3, t6
 	addi a2, a2, 128
-	bnez a3, 25b
-	j 24f
+	bnez a3, 24b
 23:
-24:
 	ld s0, 640(a5)
 	ld s1, 648(a5)
 	ld s2, 656(a5)

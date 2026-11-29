@@ -34,8 +34,6 @@ vg_aes_gcm_decrypt_blocks_aesni:
 	mov r9, r11
 	add r9, 64
 	call {vg_aes_ctr32_aesni}
-	jmp 21f
 20:
-21:
 	ret
 	.p2align 6

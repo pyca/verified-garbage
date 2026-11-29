@@ -134,34 +134,30 @@ vg_chacha20_apply_avx512vl:
 	mov rax, rdx
 	shr rax, 3
 	je 24f
-26:
+25:
 	mov r8, QWORD PTR [r14+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [r14+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 26b
-	jmp 25f
+	jne 25b
 24:
-25:
 	cmp rcx, rdx
-	je 27f
-29:
+	je 26f
+27:
 	movzx eax, BYTE PTR [r14+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [r14+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 29b
-	jmp 28f
-27:
-28:
+	jne 27b
+26:
 	add r14, rdx
 	sub r15, rdx
 	mov rdx, r15
 	and rdx, -64
-	je 210f
+	je 28f
 	mov rax, QWORD PTR [rbx]
 	mov rcx, QWORD PTR [rbx+8]
 	mov rsi, QWORD PTR [rbx+16]
@@ -194,11 +190,9 @@ vg_chacha20_apply_avx512vl:
 	call {vg_chacha20_xor_avx512vl}
 	mov rbx, rsi
 	sub rbx, 256
-	jmp 211f
-210:
-211:
+28:
 	test r15, r15
-	je 212f
+	je 29f
 	mov rdi, rbx
 	mov rsi, rbx
 	add rsi, 64
@@ -212,35 +206,29 @@ vg_chacha20_apply_avx512vl:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 3
-	je 214f
-216:
+	je 210f
+211:
 	mov r8, QWORD PTR [r14+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [r14+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 216b
-	jmp 215f
-214:
-215:
+	jne 211b
+210:
 	cmp rcx, rdx
-	je 217f
-219:
+	je 212f
+213:
 	movzx eax, BYTE PTR [r14+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [r14+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 219b
-	jmp 218f
-217:
-218:
+	jne 213b
+212:
 	add r14, rdx
 	sub r15, rdx
-	jmp 213f
-212:
-213:
+29:
 	mov rax, QWORD PTR [rbx+600]
 	mov QWORD PTR [rbx+128], rax
 	mov r14, QWORD PTR [rbx+584]
@@ -312,34 +300,30 @@ vg_chacha20_apply_avx512:
 	mov rax, rdx
 	shr rax, 3
 	je 24f
-26:
+25:
 	mov r8, QWORD PTR [r14+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [r14+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 26b
-	jmp 25f
+	jne 25b
 24:
-25:
 	cmp rcx, rdx
-	je 27f
-29:
+	je 26f
+27:
 	movzx eax, BYTE PTR [r14+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [r14+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 29b
-	jmp 28f
-27:
-28:
+	jne 27b
+26:
 	add r14, rdx
 	sub r15, rdx
 	mov rdx, r15
 	and rdx, -64
-	je 210f
+	je 28f
 	mov rax, QWORD PTR [rbx]
 	mov rcx, QWORD PTR [rbx+8]
 	mov rsi, QWORD PTR [rbx+16]
@@ -372,11 +356,9 @@ vg_chacha20_apply_avx512:
 	call {vg_chacha20_xor_avx512}
 	mov rbx, rsi
 	sub rbx, 256
-	jmp 211f
-210:
-211:
+28:
 	test r15, r15
-	je 212f
+	je 29f
 	mov rdi, rbx
 	mov rsi, rbx
 	add rsi, 64
@@ -390,35 +372,29 @@ vg_chacha20_apply_avx512:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 3
-	je 214f
-216:
+	je 210f
+211:
 	mov r8, QWORD PTR [r14+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [r14+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 216b
-	jmp 215f
-214:
-215:
+	jne 211b
+210:
 	cmp rcx, rdx
-	je 217f
-219:
+	je 212f
+213:
 	movzx eax, BYTE PTR [r14+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [r14+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 219b
-	jmp 218f
-217:
-218:
+	jne 213b
+212:
 	add r14, rdx
 	sub r15, rdx
-	jmp 213f
-212:
-213:
+29:
 	mov rax, QWORD PTR [rbx+600]
 	mov QWORD PTR [rbx+128], rax
 	mov r14, QWORD PTR [rbx+584]
@@ -490,34 +466,30 @@ vg_chacha20_apply_avx2:
 	mov rax, rdx
 	shr rax, 3
 	je 24f
-26:
+25:
 	mov r8, QWORD PTR [r14+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [r14+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 26b
-	jmp 25f
+	jne 25b
 24:
-25:
 	cmp rcx, rdx
-	je 27f
-29:
+	je 26f
+27:
 	movzx eax, BYTE PTR [r14+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [r14+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 29b
-	jmp 28f
-27:
-28:
+	jne 27b
+26:
 	add r14, rdx
 	sub r15, rdx
 	mov rdx, r15
 	and rdx, -64
-	je 210f
+	je 28f
 	mov rax, QWORD PTR [rbx]
 	mov rcx, QWORD PTR [rbx+8]
 	mov rsi, QWORD PTR [rbx+16]
@@ -550,11 +522,9 @@ vg_chacha20_apply_avx2:
 	call {vg_chacha20_xor_avx2}
 	mov rbx, rsi
 	sub rbx, 256
-	jmp 211f
-210:
-211:
+28:
 	test r15, r15
-	je 212f
+	je 29f
 	mov rdi, rbx
 	mov rsi, rbx
 	add rsi, 64
@@ -568,35 +538,29 @@ vg_chacha20_apply_avx2:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 3
-	je 214f
-216:
+	je 210f
+211:
 	mov r8, QWORD PTR [r14+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [r14+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 216b
-	jmp 215f
-214:
-215:
+	jne 211b
+210:
 	cmp rcx, rdx
-	je 217f
-219:
+	je 212f
+213:
 	movzx eax, BYTE PTR [r14+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [r14+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 219b
-	jmp 218f
-217:
-218:
+	jne 213b
+212:
 	add r14, rdx
 	sub r15, rdx
-	jmp 213f
-212:
-213:
+29:
 	mov rax, QWORD PTR [rbx+600]
 	mov QWORD PTR [rbx+128], rax
 	mov r14, QWORD PTR [rbx+584]
@@ -668,34 +632,30 @@ vg_chacha20_apply_ssse3:
 	mov rax, rdx
 	shr rax, 3
 	je 24f
-26:
+25:
 	mov r8, QWORD PTR [r14+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [r14+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 26b
-	jmp 25f
+	jne 25b
 24:
-25:
 	cmp rcx, rdx
-	je 27f
-29:
+	je 26f
+27:
 	movzx eax, BYTE PTR [r14+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [r14+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 29b
-	jmp 28f
-27:
-28:
+	jne 27b
+26:
 	add r14, rdx
 	sub r15, rdx
 	mov rdx, r15
 	and rdx, -64
-	je 210f
+	je 28f
 	mov rax, QWORD PTR [rbx]
 	mov rcx, QWORD PTR [rbx+8]
 	mov rsi, QWORD PTR [rbx+16]
@@ -728,11 +688,9 @@ vg_chacha20_apply_ssse3:
 	call {vg_chacha20_xor_ssse3}
 	mov rbx, rsi
 	sub rbx, 256
-	jmp 211f
-210:
-211:
+28:
 	test r15, r15
-	je 212f
+	je 29f
 	mov rdi, rbx
 	mov rsi, rbx
 	add rsi, 64
@@ -746,35 +704,29 @@ vg_chacha20_apply_ssse3:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 3
-	je 214f
-216:
+	je 210f
+211:
 	mov r8, QWORD PTR [r14+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [r14+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 216b
-	jmp 215f
-214:
-215:
+	jne 211b
+210:
 	cmp rcx, rdx
-	je 217f
-219:
+	je 212f
+213:
 	movzx eax, BYTE PTR [r14+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [r14+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 219b
-	jmp 218f
-217:
-218:
+	jne 213b
+212:
 	add r14, rdx
 	sub r15, rdx
-	jmp 213f
-212:
-213:
+29:
 	mov rax, QWORD PTR [rbx+600]
 	mov QWORD PTR [rbx+128], rax
 	mov r14, QWORD PTR [rbx+584]
@@ -846,34 +798,30 @@ vg_chacha20_apply:
 	mov rax, rdx
 	shr rax, 3
 	je 24f
-26:
+25:
 	mov r8, QWORD PTR [r14+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [r14+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 26b
-	jmp 25f
+	jne 25b
 24:
-25:
 	cmp rcx, rdx
-	je 27f
-29:
+	je 26f
+27:
 	movzx eax, BYTE PTR [r14+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [r14+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 29b
-	jmp 28f
-27:
-28:
+	jne 27b
+26:
 	add r14, rdx
 	sub r15, rdx
 	mov rdx, r15
 	and rdx, -64
-	je 210f
+	je 28f
 	mov rax, QWORD PTR [rbx]
 	mov rcx, QWORD PTR [rbx+8]
 	mov rsi, QWORD PTR [rbx+16]
@@ -906,11 +854,9 @@ vg_chacha20_apply:
 	call {vg_chacha20_xor}
 	mov rbx, rsi
 	sub rbx, 256
-	jmp 211f
-210:
-211:
+28:
 	test r15, r15
-	je 212f
+	je 29f
 	mov rdi, rbx
 	mov rsi, rbx
 	add rsi, 64
@@ -924,35 +870,29 @@ vg_chacha20_apply:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 3
-	je 214f
-216:
+	je 210f
+211:
 	mov r8, QWORD PTR [r14+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [r14+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 216b
-	jmp 215f
-214:
-215:
+	jne 211b
+210:
 	cmp rcx, rdx
-	je 217f
-219:
+	je 212f
+213:
 	movzx eax, BYTE PTR [r14+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [r14+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 219b
-	jmp 218f
-217:
-218:
+	jne 213b
+212:
 	add r14, rdx
 	sub r15, rdx
-	jmp 213f
-212:
-213:
+29:
 	mov rax, QWORD PTR [rbx+600]
 	mov QWORD PTR [rbx+128], rax
 	mov r14, QWORD PTR [rbx+584]

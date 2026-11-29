@@ -65,36 +65,32 @@ vg_poly1305_update_umaal:
 	sub r8, r8, r4
 	lsr r12, r6, #4
 	cmp r12, #0
-	beq 22f
-	b 23f
-22:
+	beq 21f
+	b 22f
+21:
 	add r12, r6, r4
 	lsr r12, r12, #4
 	cmp r12, #0
-	beq 24f
-	b 25f
-24:
-	mov r8, r6
-25:
+	beq 23f
+	b 24f
 23:
+	mov r8, r6
+24:
+22:
 	sub r6, r6, r8
 	add r1, r0, r4
 	add r4, r4, r8
 	cmp r8, #0
-	beq 26f
-28:
+	beq 25f
+26:
 	ldrb r12, [r5, #0]
 	strb r12, [r1, #56]
 	add r5, r5, #1
 	add r1, r1, #1
 	subs r8, r8, #1
-	bne 28b
-	b 27f
-26:
-27:
-	b 21f
+	bne 26b
+25:
 20:
-21:
 	lsr r1, r6, #4
 	str r5, [r0, #124]
 	str r6, [r0, #76]
@@ -133,9 +129,9 @@ vg_poly1305_update_umaal:
 	and r11, r11, #3
 	ldr r1, [r0, #72]
 	cmp r1, #16
-	beq 29f
-	b 210f
-29:
+	beq 27f
+	b 28f
+27:
 	add r1, r0, #56
 	ldr r4, [r1, #0]
 	ldr r6, [r1, #4]
@@ -189,11 +185,11 @@ vg_poly1305_update_umaal:
 	ldr r2, [r0, #100]
 	umaal r10, r1, r4, r2
 	add r11, r11, r1
-210:
+28:
 	ldr r1, [r0, #20]
 	cmp r1, #0
-	beq 211f
-213:
+	beq 29f
+210:
 	ldr r1, [r0, #124]
 	add r2, r1, #16
 	str r2, [r0, #124]
@@ -252,10 +248,8 @@ vg_poly1305_update_umaal:
 	ldr r1, [r0, #20]
 	subs r1, r1, #1
 	str r1, [r0, #20]
-	bne 213b
-	b 212f
-211:
-212:
+	bne 210b
+29:
 	lsr r1, r11, #2
 	add r1, r1, r1, lsl #2
 	and r11, r11, #3
@@ -295,17 +289,15 @@ vg_poly1305_update_umaal:
 	ldr r5, [r0, #124]
 	mov r1, r0
 	cmp r8, #0
-	beq 214f
-216:
+	beq 211f
+212:
 	ldrb r12, [r5, #0]
 	strb r12, [r1, #56]
 	add r5, r5, #1
 	add r1, r1, #1
 	subs r8, r8, #1
-	bne 216b
-	b 215f
-214:
-215:
+	bne 212b
+211:
 	ldr r12, [sp, #8]
 	ldr r4, [r12, #0]
 	ldr r5, [r12, #4]
@@ -320,7 +312,7 @@ vg_poly1305_update_umaal:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #4
-217:
+213:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -331,7 +323,7 @@ vg_poly1305_update_umaal:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 217b
+	bne 213b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -370,17 +362,15 @@ vg_poly1305_finalize_umaal:
 	add r1, r0, r4
 	mov r5, #16
 	sub r5, r5, r4
-22:
+21:
 	strb r12, [r1, #56]
 	add r1, r1, #1
 	subs r5, r5, #1
-	bne 22b
+	bne 21b
 	mov r12, #1
 	add r1, r0, r4
 	strb r12, [r1, #56]
-	b 21f
 20:
-21:
 	str r4, [r0, #124]
 	movw r2, #65535
 	movt r2, #4095
@@ -415,7 +405,7 @@ vg_poly1305_finalize_umaal:
 	and r11, r11, #3
 	ldr r1, [r0, #124]
 	cmp r1, #0
-	beq 23f
+	beq 22f
 	add r1, r0, #56
 	ldr r4, [r1, #0]
 	ldr r6, [r1, #4]
@@ -468,9 +458,7 @@ vg_poly1305_finalize_umaal:
 	ldr r2, [r0, #100]
 	umaal r10, r1, r4, r2
 	add r11, r11, r1
-	b 24f
-23:
-24:
+22:
 	lsr r1, r11, #2
 	add r1, r1, r1, lsl #2
 	and r11, r11, #3
@@ -527,7 +515,7 @@ vg_poly1305_finalize_umaal:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #4
-25:
+23:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -538,7 +526,7 @@ vg_poly1305_finalize_umaal:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 25b
+	bne 23b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -581,36 +569,32 @@ vg_poly1305_update:
 	sub r8, r8, r4
 	lsr r12, r6, #4
 	cmp r12, #0
-	beq 22f
-	b 23f
-22:
+	beq 21f
+	b 22f
+21:
 	add r12, r6, r4
 	lsr r12, r12, #4
 	cmp r12, #0
-	beq 24f
-	b 25f
-24:
-	mov r8, r6
-25:
+	beq 23f
+	b 24f
 23:
+	mov r8, r6
+24:
+22:
 	sub r6, r6, r8
 	add r1, r0, r4
 	add r4, r4, r8
 	cmp r8, #0
-	beq 26f
-28:
+	beq 25f
+26:
 	ldrb r12, [r5, #0]
 	strb r12, [r1, #56]
 	add r5, r5, #1
 	add r1, r1, #1
 	subs r8, r8, #1
-	bne 28b
-	b 27f
-26:
-27:
-	b 21f
+	bne 26b
+25:
 20:
-21:
 	lsr r1, r6, #4
 	str r5, [r0, #124]
 	str r6, [r0, #76]
@@ -720,9 +704,9 @@ vg_poly1305_update:
 	str r1, [r0, #16]
 	ldr r1, [r0, #72]
 	cmp r1, #16
-	beq 29f
-	b 210f
-29:
+	beq 27f
+	b 28f
+27:
 	add r1, r0, #56
 	ldr r2, [r1, #0]
 	lsl r12, r2, #19
@@ -1132,11 +1116,11 @@ vg_poly1305_update:
 	mul r2, r1, r2
 	add r11, r11, r2
 	str r12, [r0, #16]
-210:
+28:
 	ldr r1, [r0, #20]
 	cmp r1, #0
-	beq 211f
-213:
+	beq 29f
+210:
 	ldr r1, [r0, #124]
 	add r2, r1, #16
 	str r2, [r0, #124]
@@ -1551,10 +1535,8 @@ vg_poly1305_update:
 	ldr r1, [r0, #20]
 	subs r1, r1, #1
 	str r1, [r0, #20]
-	bne 213b
-	b 212f
-211:
-212:
+	bne 210b
+29:
 	ldr r1, [r0, #16]
 	movw r2, #8191
 	add r4, r4, r3, lsr #13
@@ -1654,17 +1636,15 @@ vg_poly1305_update:
 	ldr r5, [r0, #124]
 	mov r1, r0
 	cmp r8, #0
-	beq 214f
-216:
+	beq 211f
+212:
 	ldrb r12, [r5, #0]
 	strb r12, [r1, #56]
 	add r5, r5, #1
 	add r1, r1, #1
 	subs r8, r8, #1
-	bne 216b
-	b 215f
-214:
-215:
+	bne 212b
+211:
 	ldr r12, [sp, #8]
 	ldr r4, [r12, #0]
 	ldr r5, [r12, #4]
@@ -1679,7 +1659,7 @@ vg_poly1305_update:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #4
-217:
+213:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -1690,7 +1670,7 @@ vg_poly1305_update:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 217b
+	bne 213b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -1729,17 +1709,15 @@ vg_poly1305_finalize:
 	add r1, r0, r4
 	mov r5, #16
 	sub r5, r5, r4
-22:
+21:
 	strb r12, [r1, #56]
 	add r1, r1, #1
 	subs r5, r5, #1
-	bne 22b
+	bne 21b
 	mov r12, #1
 	add r1, r0, r4
 	strb r12, [r1, #56]
-	b 21f
 20:
-21:
 	str r4, [r0, #124]
 	movw r2, #65535
 	movt r2, #4095
@@ -1845,7 +1823,7 @@ vg_poly1305_finalize:
 	str r1, [r0, #16]
 	ldr r1, [r0, #124]
 	cmp r1, #0
-	beq 23f
+	beq 22f
 	add r1, r0, #56
 	ldr r2, [r1, #0]
 	lsl r12, r2, #19
@@ -2254,9 +2232,7 @@ vg_poly1305_finalize:
 	mul r2, r1, r2
 	add r11, r11, r2
 	str r12, [r0, #16]
-	b 24f
-23:
-24:
+22:
 	ldr r1, [r0, #16]
 	movw r2, #8191
 	add r4, r4, r3, lsr #13
@@ -2411,7 +2387,7 @@ vg_poly1305_finalize:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #4
-25:
+23:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -2422,7 +2398,7 @@ vg_poly1305_finalize:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 25b
+	bne 23b
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]

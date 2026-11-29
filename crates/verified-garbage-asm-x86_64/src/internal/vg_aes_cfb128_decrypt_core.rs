@@ -14,28 +14,22 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_cfb128_decrypt_core() {
         r#".base64 "SYmZEAgAAEmJqRgIAABNiaEgCAAATYmpKAgAAE2JsTAIAABNibk4CAAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
 je 20f
 .base64 "SYP+BA=="
-jb 22f
-24:
+jb 21f
+22:
 .base64 "SYsEJEmJh0AIAABJi0QkCEmJh0gIAABJi0UASYmHUAgAAEmLRQhJiYdYCAAASYtFEEmJh2AIAABJi0UYSYmHaAgAAEmLRSBJiYdwCAAASYtFKEmJh3gIAABIid9Iie5MifpIgcJACAAAuQQAAABNifg="
 call {vg_aes_encrypt_blocks}
 .base64 "SYtFMEmJBCRJi0U4SYlEJAhJi0UASTOHQAgAAEmJRQBJi0UISTOHSAgAAEmJRQhJi0UQSTOHUAgAAEmJRRBJi0UYSTOHWAgAAEmJRRhJi0UgSTOHYAgAAEmJRSBJi0UoSTOHaAgAAEmJRShJi0UwSTOHcAgAAEmJRTBJi0U4STOHeAgAAEmJRThJg8VASYPuBEmD/gQ="
-jae 24b
-jmp 23f
-22:
-23:
+jae 22b
+21:
 .base64 "TYX2"
-je 25f
-27:
+je 23f
+24:
 .base64 "SInfSInuTIniuQEAAABNifg="
 call {vg_aes_encrypt_blocks}
 .base64 "SYtFAEkzBCRJiUUASYtFCEkzRCQISYlFCEmLBCRJM0UASYkEJEmLRCQISTNFCEmJRCQISYPFEEmD7gE="
-jne 27b
-jmp 26f
-25:
-26:
-jmp 21f
+jne 24b
+23:
 20:
-21:
 .base64 "SYufEAgAAEmLrxgIAABNi6cgCAAATYuvKAgAAE2LtzAIAABNi784CAAAww=="
 .p2align 6"#,
         vg_aes_encrypt_blocks = sym crate::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,

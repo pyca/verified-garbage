@@ -21,7 +21,7 @@ vg_sha1_compress:
 	ldr r6, [r0, #8]
 	ldr r7, [r0, #12]
 	ldr r8, [r0, #16]
-22:
+21:
 	ror r6, r6, #30
 	ror r7, r7, #30
 	ror r8, r8, #30
@@ -1150,10 +1150,8 @@ vg_sha1_compress:
 	str r8, [r0, #16]
 	add r1, r1, #64
 	subs r2, r2, #1
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	ldr r4, [r3, #64]
 	ldr r5, [r3, #68]
 	ldr r6, [r3, #72]

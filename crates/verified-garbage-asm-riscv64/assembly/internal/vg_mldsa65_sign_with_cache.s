@@ -1894,16 +1894,14 @@ vg_mldsa65_sign_with_cache:
 	srli a0, a0, 32
 	and s4, s4, a0
 	bnez s4, 224f
-	j 225f
 224:
-225:
 223:
 221:
 219:
 217:
-	bnez s4, 226f
-	j 227f
-226:
+	bnez s4, 225f
+	j 226f
+225:
 	lui a0, 2
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -1946,9 +1944,9 @@ vg_mldsa65_sign_with_cache:
 	slli a0, a0, 32
 	srli a0, a0, 32
 	and s4, s4, a0
-	bnez s4, 228f
-	j 229f
-228:
+	bnez s4, 227f
+	j 228f
+227:
 	lui a0, 2
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -1991,9 +1989,9 @@ vg_mldsa65_sign_with_cache:
 	slli a0, a0, 32
 	srli a0, a0, 32
 	and s4, s4, a0
-	bnez s4, 230f
-	j 231f
-230:
+	bnez s4, 229f
+	j 230f
+229:
 	lui a0, 2
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -2036,9 +2034,9 @@ vg_mldsa65_sign_with_cache:
 	slli a0, a0, 32
 	srli a0, a0, 32
 	and s4, s4, a0
-	bnez s4, 232f
-	j 233f
-232:
+	bnez s4, 231f
+	j 232f
+231:
 	lui a0, 2
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -2081,9 +2079,9 @@ vg_mldsa65_sign_with_cache:
 	slli a0, a0, 32
 	srli a0, a0, 32
 	and s4, s4, a0
-	bnez s4, 234f
-	j 235f
-234:
+	bnez s4, 233f
+	j 234f
+233:
 	lui a0, 2
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -2126,9 +2124,9 @@ vg_mldsa65_sign_with_cache:
 	slli a0, a0, 32
 	srli a0, a0, 32
 	and s4, s4, a0
-	bnez s4, 236f
-	j 237f
-236:
+	bnez s4, 235f
+	j 236f
+235:
 	lui a0, 2
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -2171,18 +2169,16 @@ vg_mldsa65_sign_with_cache:
 	slli a0, a0, 32
 	srli a0, a0, 32
 	and s4, s4, a0
+	bnez s4, 237f
+237:
+236:
+234:
+232:
+230:
+228:
 	bnez s4, 238f
 	j 239f
 238:
-239:
-237:
-235:
-233:
-231:
-229:
-	bnez s4, 240f
-	j 241f
-240:
 	lui a0, 2
 	addi a0, a0, 0
 	add a0, s11, a0
@@ -2216,13 +2212,13 @@ vg_mldsa65_sign_with_cache:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 1024
-242:
+240:
 	lbu a3, 0(a0)
 	sb a3, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 242b
+	bnez a2, 240b
 	lui a0, 2
 	addi a0, a0, 1024
 	add a0, s11, a0
@@ -2292,13 +2288,13 @@ vg_mldsa65_sign_with_cache:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 1024
-243:
+241:
 	lbu a3, 0(a0)
 	sb a3, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 243b
+	bnez a2, 241b
 	lui a0, 2
 	addi a0, a0, 1024
 	add a0, s11, a0
@@ -2368,13 +2364,13 @@ vg_mldsa65_sign_with_cache:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 1024
-244:
+242:
 	lbu a3, 0(a0)
 	sb a3, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 244b
+	bnez a2, 242b
 	lui a0, 2
 	addi a0, a0, 1024
 	add a0, s11, a0
@@ -2444,13 +2440,13 @@ vg_mldsa65_sign_with_cache:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 1024
-245:
+243:
 	lbu a3, 0(a0)
 	sb a3, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 245b
+	bnez a2, 243b
 	lui a0, 2
 	addi a0, a0, 1024
 	add a0, s11, a0
@@ -2520,13 +2516,13 @@ vg_mldsa65_sign_with_cache:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 1024
-246:
+244:
 	lbu a3, 0(a0)
 	sb a3, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 246b
+	bnez a2, 244b
 	lui a0, 2
 	addi a0, a0, 1024
 	add a0, s11, a0
@@ -2596,13 +2592,13 @@ vg_mldsa65_sign_with_cache:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 1024
-247:
+245:
 	lbu a3, 0(a0)
 	sb a3, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 247b
+	bnez a2, 245b
 	lui a0, 2
 	addi a0, a0, 1024
 	add a0, s11, a0
@@ -2642,30 +2638,30 @@ vg_mldsa65_sign_with_cache:
 	addi a0, s6, -56
 	srli a0, a0, 63
 	and s4, s4, a0
-241:
-227:
-	bnez s4, 248f
+239:
+226:
+	bnez s4, 246f
 	addi s7, s7, 5
-	j 249f
-248:
+	j 247f
+246:
 	addi s5, zero, 1
-249:
+247:
 215:
 	addi s5, s5, -1
 	bnez s5, 28b
-	bnez s4, 250f
-	j 251f
-250:
+	bnez s4, 248f
+	j 249f
+248:
 	addi a0, s11, 1040
 	addi a1, s8, 0
 	addi a2, zero, 48
-252:
+250:
 	lbu a3, 0(a0)
 	sb a3, 0(a1)
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi a2, a2, -1
-	bnez a2, 252b
+	bnez a2, 250b
 	lui a0, 4
 	addi a0, a0, 0
 	add a0, s11, a0
@@ -2744,7 +2740,7 @@ vg_mldsa65_sign_with_cache:
 	lui a4, 0
 	addi a4, a4, 61
 	call {vg_mldsa_hint_bit_pack}
-251:
+249:
 22:
 	addi a0, s4, 0
 	ld ra, 1360(s11)

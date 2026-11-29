@@ -17,7 +17,7 @@ vg_sha256_compress_shani:
 	movdqa xmm1, xmm7
 	test rdx, rdx
 	je 20f
-22:
+21:
 	movdqa xmm9, xmm1
 	movdqa xmm10, xmm2
 	movdqu xmm3, XMMWORD PTR [rsi]
@@ -172,10 +172,8 @@ vg_sha256_compress_shani:
 	paddd xmm2, xmm10
 	add rsi, 64
 	sub rdx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	movdqa xmm7, xmm1
 	punpckhqdq xmm7, xmm2
 	punpcklqdq xmm1, xmm2

@@ -83,22 +83,18 @@ vg_mlkem_sample_ntt:
 	stw %r10, 0(%r4)
 	addi %r4, %r4, 4
 	addi %r5, %r5, 1
-	b 22f
 21:
-22:
 	addi %r12, %r11, -3329
 	rldicl %r12, %r12, 1, 63
 	addi %r7, %r5, -256
 	rldicl %r7, %r7, 1, 63
 	and %r12, %r12, %r7
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 23f
+	beq %cr0, 22f
 	stw %r11, 0(%r4)
 	addi %r4, %r4, 4
 	addi %r5, %r5, 1
-	b 24f
-23:
-24:
+22:
 	addi %r3, %r3, 3
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0

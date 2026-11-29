@@ -37,18 +37,16 @@ vg_sha512_256_finalize_core:
 	addi t1, zero, 0
 	sub t2, t2, s5
 	beqz t2, 23f
-25:
+24:
 	add t3, s1, s5
 	sb t1, 64(t3)
 	addi s5, s5, 1
 	addi t2, t2, -1
-	bnez t2, 25b
-	j 24f
+	bnez t2, 24b
 23:
-24:
-	beqz s6, 26f
-	j 27f
-26:
+	beqz s6, 25f
+	j 26f
+25:
 	srli t1, s4, 61
 	srli t3, t1, 56
 	sb t3, 176(s1)
@@ -83,7 +81,7 @@ vg_sha512_256_finalize_core:
 	sb t3, 190(s1)
 	srli t3, t1, 0
 	sb t3, 191(s1)
-27:
+26:
 	addi a1, s1, 64
 	addi a0, s1, 0
 	addi a2, zero, 1

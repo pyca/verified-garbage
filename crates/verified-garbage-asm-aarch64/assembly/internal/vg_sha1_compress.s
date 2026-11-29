@@ -16,7 +16,7 @@ vg_sha1_compress:
 	mov v21.d[1], x26
 	mov v22.d[0], x27
 	mov v22.d[1], x28
-22:
+21:
 	ldr x13, [x1, #0]
 	rev x13, x13
 	lsr x12, x13, #32
@@ -1027,7 +1027,7 @@ vg_sha1_compress:
 	str w8, [x0, #16]
 	add x1, x1, #64
 	sub x2, x2, #1
-	cbnz x2, 22b
+	cbnz x2, 21b
 	umov x19, v18.d[0]
 	umov x20, v18.d[1]
 	umov x21, v19.d[0]
@@ -1038,8 +1038,6 @@ vg_sha1_compress:
 	umov x26, v21.d[1]
 	umov x27, v22.d[0]
 	umov x28, v22.d[1]
-	b 21f
 20:
-21:
 	ret
 	.p2align 6

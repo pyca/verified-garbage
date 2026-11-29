@@ -34,7 +34,7 @@ vg_camellia_cfb128_encrypt:
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
 	beq %cr0, 20f
-22:
+21:
 	lwz %r8, 3344(%r5)
 	stw %r8, 3088(%r5)
 	lwz %r8, 3348(%r5)
@@ -71,10 +71,8 @@ vg_camellia_cfb128_encrypt:
 	addi %r31, %r31, 16
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	or %r31, %r29, %r29
 	lwz %r8, 3344(%r5)
 	stw %r8, 0(%r31)
@@ -1625,7 +1623,7 @@ vg_camellia_cfb128_decrypt:
 	rldicl %r8, %r30, 61, 3
 	cmpldi %cr0, %r8, 0
 	beq %cr0, 210f
-212:
+211:
 	lwz %r8, 3344(%r5)
 	stw %r8, 3088(%r5)
 	lwz %r8, 3348(%r5)
@@ -1894,13 +1892,11 @@ vg_camellia_cfb128_decrypt:
 	addi %r30, %r30, -8
 	rldicl %r8, %r30, 61, 3
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 212b
-	b 211f
+	bne %cr0, 211b
 210:
-211:
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 213f
-215:
+	beq %cr0, 212f
+213:
 	lwz %r8, 3344(%r5)
 	stw %r8, 3088(%r5)
 	lwz %r8, 3348(%r5)
@@ -1944,10 +1940,8 @@ vg_camellia_cfb128_decrypt:
 	addi %r31, %r31, 16
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 215b
-	b 214f
-213:
-214:
+	bne %cr0, 213b
+212:
 	or %r31, %r29, %r29
 	lwz %r8, 3344(%r5)
 	stw %r8, 0(%r31)
@@ -1984,8 +1978,8 @@ vg_camellia_cfb128_decrypt:
 	stw %r8, 3356(%r5)
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 216f
-218:
+	beq %cr0, 214f
+215:
 	lwz %r8, 3344(%r5)
 	stw %r8, 3088(%r5)
 	lwz %r8, 3348(%r5)
@@ -2022,10 +2016,8 @@ vg_camellia_cfb128_decrypt:
 	addi %r31, %r31, 16
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 218b
-	b 217f
-216:
-217:
+	bne %cr0, 215b
+214:
 	or %r31, %r29, %r29
 	lwz %r8, 3344(%r5)
 	stw %r8, 0(%r31)
@@ -2193,7 +2185,7 @@ vg_camellia_cfb128_encrypt_final:
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
 	beq %cr0, 20f
-22:
+21:
 	lwz %r8, 3344(%r5)
 	stw %r8, 3088(%r5)
 	lwz %r8, 3348(%r5)
@@ -2205,7 +2197,7 @@ vg_camellia_cfb128_encrypt_final:
 	bl {vg_camellia_serial_crypt}
 	rldicl %r8, %r30, 60, 4
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 23f
+	beq %cr0, 22f
 	lwz %r8, 0(%r31)
 	lwz %r9, 3088(%r5)
 	xor %r8, %r8, %r9
@@ -2232,8 +2224,8 @@ vg_camellia_cfb128_encrypt_final:
 	stw %r8, 3356(%r5)
 	addi %r31, %r31, 16
 	addi %r30, %r30, -16
-	b 24f
-23:
+	b 23f
+22:
 	lwz %r8, 3088(%r5)
 	stw %r8, 3344(%r5)
 	lwz %r8, 3092(%r5)
@@ -2243,7 +2235,7 @@ vg_camellia_cfb128_encrypt_final:
 	lwz %r8, 3100(%r5)
 	stw %r8, 3356(%r5)
 	addi %r8, %r5, 3088
-25:
+24:
 	lbz %r9, 0(%r31)
 	lbz %r10, 0(%r8)
 	xor %r9, %r9, %r10
@@ -2252,13 +2244,11 @@ vg_camellia_cfb128_encrypt_final:
 	addi %r31, %r31, 1
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 25b
-24:
+	bne %cr0, 24b
+23:
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	or %r31, %r29, %r29
 	lwz %r8, 3344(%r5)
 	stw %r8, 0(%r31)
@@ -2424,7 +2414,7 @@ vg_camellia_cfb128_decrypt_final:
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
 	beq %cr0, 20f
-22:
+21:
 	lwz %r8, 3344(%r5)
 	stw %r8, 3088(%r5)
 	lwz %r8, 3348(%r5)
@@ -2436,7 +2426,7 @@ vg_camellia_cfb128_decrypt_final:
 	bl {vg_camellia_serial_crypt}
 	rldicl %r8, %r30, 60, 4
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 23f
+	beq %cr0, 22f
 	lwz %r8, 0(%r31)
 	stw %r8, 3344(%r5)
 	lwz %r8, 4(%r31)
@@ -2463,8 +2453,8 @@ vg_camellia_cfb128_decrypt_final:
 	stw %r8, 12(%r31)
 	addi %r31, %r31, 16
 	addi %r30, %r30, -16
-	b 24f
-23:
+	b 23f
+22:
 	lwz %r8, 3088(%r5)
 	stw %r8, 3344(%r5)
 	lwz %r8, 3092(%r5)
@@ -2474,7 +2464,7 @@ vg_camellia_cfb128_decrypt_final:
 	lwz %r8, 3100(%r5)
 	stw %r8, 3356(%r5)
 	addi %r8, %r5, 3088
-25:
+24:
 	lbz %r9, 0(%r31)
 	lbz %r10, 0(%r8)
 	xor %r9, %r9, %r10
@@ -2483,13 +2473,11 @@ vg_camellia_cfb128_decrypt_final:
 	addi %r31, %r31, 1
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 25b
-24:
+	bne %cr0, 24b
+23:
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 22b
-	b 21f
+	bne %cr0, 21b
 20:
-21:
 	or %r31, %r29, %r29
 	lwz %r8, 3344(%r5)
 	stw %r8, 0(%r31)

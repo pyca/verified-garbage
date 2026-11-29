@@ -159,13 +159,13 @@ vg_chacha20_poly1305_seal_ssse3:
 	mov DWORD PTR [edi+60], eax
 	mov ecx, edi
 	add ecx, 48
-24:
+23:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ecx], al
 	add esi, 1
 	add ecx, 1
 	sub edx, 1
-	jne 24b
+	jne 23b
 	mov eax, 1
 	mov ecx, edi
 	add ecx, 48
@@ -178,9 +178,7 @@ vg_chacha20_poly1305_seal_ssse3:
 	pop eax
 	pop eax
 	pop eax
-	jmp 23f
 22:
-23:
 	mov eax, DWORD PTR [esp+16]
 	mov DWORD PTR [edi+32], eax
 	mov eax, DWORD PTR [esp+24]
@@ -191,7 +189,7 @@ vg_chacha20_poly1305_seal_ssse3:
 	mov eax, DWORD PTR [esp+24]
 	sub eax, 1
 	cmp eax, 192
-	jb 25f
+	jb 24f
 	mov eax, 1
 	mov DWORD PTR [edi+112], eax
 	mov eax, edi
@@ -210,16 +208,16 @@ vg_chacha20_poly1305_seal_ssse3:
 	pop eax
 	pop eax
 	pop eax
-	jmp 26f
-25:
+	jmp 25f
+24:
 	mov esi, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+32]
 	mov ecx, DWORD PTR [esp+24]
 	mov ebp, edi
 	add ebp, 640
 	cmp ecx, 16
-	jb 27f
-29:
+	jb 26f
+27:
 	movdqu xmm4, XMMWORD PTR [esi]
 	movdqu xmm5, XMMWORD PTR [ebp]
 	pxor xmm4, xmm5
@@ -229,13 +227,11 @@ vg_chacha20_poly1305_seal_ssse3:
 	add ebp, 16
 	sub ecx, 16
 	cmp ecx, 16
-	jae 29b
-	jmp 28f
-27:
-28:
+	jae 27b
+26:
 	test ecx, ecx
-	je 210f
-212:
+	je 28f
+29:
 	movzx eax, BYTE PTR [esi]
 	xor eax, DWORD PTR [ebp]
 	mov BYTE PTR [edx], al
@@ -243,11 +239,9 @@ vg_chacha20_poly1305_seal_ssse3:
 	add edx, 1
 	add ebp, 1
 	sub ecx, 1
-	jne 212b
-	jmp 211f
-210:
-211:
-26:
+	jne 29b
+28:
+25:
 	mov ebx, DWORD PTR [esp+20]
 	mov ebp, DWORD PTR [esp+24]
 	mov eax, ebp
@@ -263,7 +257,7 @@ vg_chacha20_poly1305_seal_ssse3:
 	pop eax
 	mov edx, ebp
 	and edx, 15
-	je 213f
+	je 210f
 	mov esi, ebp
 	sub esi, edx
 	add esi, ebx
@@ -274,13 +268,13 @@ vg_chacha20_poly1305_seal_ssse3:
 	mov DWORD PTR [edi+60], eax
 	mov ecx, edi
 	add ecx, 48
-215:
+211:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ecx], al
 	add esi, 1
 	add ecx, 1
 	sub edx, 1
-	jne 215b
+	jne 211b
 	mov eax, 1
 	mov ecx, edi
 	add ecx, 48
@@ -293,9 +287,7 @@ vg_chacha20_poly1305_seal_ssse3:
 	pop eax
 	pop eax
 	pop eax
-	jmp 214f
-213:
-214:
+210:
 	mov eax, 1
 	mov ecx, edi
 	add ecx, 32
@@ -591,13 +583,13 @@ vg_chacha20_poly1305_open_ssse3:
 	mov DWORD PTR [edi+60], eax
 	mov ecx, edi
 	add ecx, 48
-24:
+23:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ecx], al
 	add esi, 1
 	add ecx, 1
 	sub edx, 1
-	jne 24b
+	jne 23b
 	mov eax, 1
 	mov ecx, edi
 	add ecx, 48
@@ -610,9 +602,7 @@ vg_chacha20_poly1305_open_ssse3:
 	pop eax
 	pop eax
 	pop eax
-	jmp 23f
 22:
-23:
 	mov ebx, DWORD PTR [esp+20]
 	mov ebp, DWORD PTR [esp+24]
 	mov eax, ebp
@@ -628,7 +618,7 @@ vg_chacha20_poly1305_open_ssse3:
 	pop eax
 	mov edx, ebp
 	and edx, 15
-	je 25f
+	je 24f
 	mov esi, ebp
 	sub esi, edx
 	add esi, ebx
@@ -639,13 +629,13 @@ vg_chacha20_poly1305_open_ssse3:
 	mov DWORD PTR [edi+60], eax
 	mov ecx, edi
 	add ecx, 48
-27:
+25:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ecx], al
 	add esi, 1
 	add ecx, 1
 	sub edx, 1
-	jne 27b
+	jne 25b
 	mov eax, 1
 	mov ecx, edi
 	add ecx, 48
@@ -658,9 +648,7 @@ vg_chacha20_poly1305_open_ssse3:
 	pop eax
 	pop eax
 	pop eax
-	jmp 26f
-25:
-26:
+24:
 	mov eax, DWORD PTR [esp+16]
 	mov DWORD PTR [edi+32], eax
 	mov eax, DWORD PTR [esp+24]
@@ -683,7 +671,7 @@ vg_chacha20_poly1305_open_ssse3:
 	mov eax, DWORD PTR [esp+24]
 	sub eax, 1
 	cmp eax, 192
-	jb 28f
+	jb 26f
 	mov eax, 1
 	mov DWORD PTR [edi+112], eax
 	mov eax, edi
@@ -702,16 +690,16 @@ vg_chacha20_poly1305_open_ssse3:
 	pop eax
 	pop eax
 	pop eax
-	jmp 29f
-28:
+	jmp 27f
+26:
 	mov esi, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+32]
 	mov ecx, DWORD PTR [esp+24]
 	mov ebp, edi
 	add ebp, 640
 	cmp ecx, 16
-	jb 210f
-212:
+	jb 28f
+29:
 	movdqu xmm4, XMMWORD PTR [esi]
 	movdqu xmm5, XMMWORD PTR [ebp]
 	pxor xmm4, xmm5
@@ -721,13 +709,11 @@ vg_chacha20_poly1305_open_ssse3:
 	add ebp, 16
 	sub ecx, 16
 	cmp ecx, 16
-	jae 212b
-	jmp 211f
-210:
-211:
+	jae 29b
+28:
 	test ecx, ecx
-	je 213f
-215:
+	je 210f
+211:
 	movzx eax, BYTE PTR [esi]
 	xor eax, DWORD PTR [ebp]
 	mov BYTE PTR [edx], al
@@ -735,11 +721,9 @@ vg_chacha20_poly1305_open_ssse3:
 	add edx, 1
 	add ebp, 1
 	sub ecx, 1
-	jne 215b
-	jmp 214f
-213:
-214:
-29:
+	jne 211b
+210:
+27:
 	mov ebx, edi
 	add ebx, 576
 	mov ecx, edi
@@ -774,22 +758,20 @@ vg_chacha20_poly1305_open_ssse3:
 	mov eax, 0
 	adc eax, 0
 	cmp eax, 0
-	je 216f
-	jmp 217f
-216:
+	je 212f
+	jmp 213f
+212:
 	mov ecx, DWORD PTR [esp+32]
 	mov edx, DWORD PTR [esp+24]
 	cmp edx, 0
-	je 218f
-220:
+	je 214f
+215:
 	mov BYTE PTR [ecx], al
 	add ecx, 1
 	sub edx, 1
-	jne 220b
-	jmp 219f
-218:
-219:
-217:
+	jne 215b
+214:
+213:
 	mov ebx, DWORD PTR [edi]
 	mov esi, DWORD PTR [edi+4]
 	mov ebp, DWORD PTR [edi+12]
@@ -1061,13 +1043,13 @@ vg_chacha20_poly1305_open_to_ssse3:
 	mov DWORD PTR [edi+60], eax
 	mov ecx, edi
 	add ecx, 48
-24:
+23:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ecx], al
 	add esi, 1
 	add ecx, 1
 	sub edx, 1
-	jne 24b
+	jne 23b
 	mov eax, 1
 	mov ecx, edi
 	add ecx, 48
@@ -1080,9 +1062,7 @@ vg_chacha20_poly1305_open_to_ssse3:
 	pop eax
 	pop eax
 	pop eax
-	jmp 23f
 22:
-23:
 	mov ebx, DWORD PTR [esp+20]
 	mov ebp, DWORD PTR [esp+24]
 	mov eax, ebp
@@ -1098,7 +1078,7 @@ vg_chacha20_poly1305_open_to_ssse3:
 	pop eax
 	mov edx, ebp
 	and edx, 15
-	je 25f
+	je 24f
 	mov esi, ebp
 	sub esi, edx
 	add esi, ebx
@@ -1109,13 +1089,13 @@ vg_chacha20_poly1305_open_to_ssse3:
 	mov DWORD PTR [edi+60], eax
 	mov ecx, edi
 	add ecx, 48
-27:
+25:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ecx], al
 	add esi, 1
 	add ecx, 1
 	sub edx, 1
-	jne 27b
+	jne 25b
 	mov eax, 1
 	mov ecx, edi
 	add ecx, 48
@@ -1128,9 +1108,7 @@ vg_chacha20_poly1305_open_to_ssse3:
 	pop eax
 	pop eax
 	pop eax
-	jmp 26f
-25:
-26:
+24:
 	mov eax, DWORD PTR [esp+16]
 	mov DWORD PTR [edi+32], eax
 	mov eax, DWORD PTR [esp+24]
@@ -1153,7 +1131,7 @@ vg_chacha20_poly1305_open_to_ssse3:
 	mov eax, DWORD PTR [esp+24]
 	sub eax, 1
 	cmp eax, 192
-	jb 28f
+	jb 26f
 	mov eax, 1
 	mov DWORD PTR [edi+112], eax
 	mov eax, edi
@@ -1172,16 +1150,16 @@ vg_chacha20_poly1305_open_to_ssse3:
 	pop eax
 	pop eax
 	pop eax
-	jmp 29f
-28:
+	jmp 27f
+26:
 	mov esi, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+32]
 	mov ecx, DWORD PTR [esp+24]
 	mov ebp, edi
 	add ebp, 640
 	cmp ecx, 16
-	jb 210f
-212:
+	jb 28f
+29:
 	movdqu xmm4, XMMWORD PTR [esi]
 	movdqu xmm5, XMMWORD PTR [ebp]
 	pxor xmm4, xmm5
@@ -1191,13 +1169,11 @@ vg_chacha20_poly1305_open_to_ssse3:
 	add ebp, 16
 	sub ecx, 16
 	cmp ecx, 16
-	jae 212b
-	jmp 211f
-210:
-211:
+	jae 29b
+28:
 	test ecx, ecx
-	je 213f
-215:
+	je 210f
+211:
 	movzx eax, BYTE PTR [esi]
 	xor eax, DWORD PTR [ebp]
 	mov BYTE PTR [edx], al
@@ -1205,11 +1181,9 @@ vg_chacha20_poly1305_open_to_ssse3:
 	add edx, 1
 	add ebp, 1
 	sub ecx, 1
-	jne 215b
-	jmp 214f
-213:
-214:
-29:
+	jne 211b
+210:
+27:
 	mov ebx, edi
 	add ebx, 576
 	mov ecx, edi
@@ -1244,22 +1218,20 @@ vg_chacha20_poly1305_open_to_ssse3:
 	mov eax, 0
 	adc eax, 0
 	cmp eax, 0
-	je 216f
-	jmp 217f
-216:
+	je 212f
+	jmp 213f
+212:
 	mov ecx, DWORD PTR [esp+32]
 	mov edx, DWORD PTR [esp+24]
 	cmp edx, 0
-	je 218f
-220:
+	je 214f
+215:
 	mov BYTE PTR [ecx], al
 	add ecx, 1
 	sub edx, 1
-	jne 220b
-	jmp 219f
-218:
-219:
-217:
+	jne 215b
+214:
+213:
 	mov ebx, DWORD PTR [edi]
 	mov esi, DWORD PTR [edi+4]
 	mov ebp, DWORD PTR [edi+12]
@@ -1397,55 +1369,47 @@ vg_chacha20_poly1305_seal_gather_ssse3:
 	mov edx, DWORD PTR [esp+76]
 	cmp ebx, 0
 	je 20f
-22:
+21:
 	mov edi, DWORD PTR [esi]
 	mov ecx, DWORD PTR [esi+4]
 	shr ecx, 4
 	cmp ecx, 0
-	je 23f
-25:
+	je 22f
+23:
 	movdqu xmm0, XMMWORD PTR [edi]
 	movdqu XMMWORD PTR [edx], xmm0
 	add edi, 16
 	add edx, 16
 	sub ecx, 1
-	jne 25b
-	jmp 24f
-23:
-24:
+	jne 23b
+22:
 	mov ecx, DWORD PTR [esi+4]
 	shr ecx, 2
 	and ecx, 3
-	je 26f
-28:
+	je 24f
+25:
 	mov eax, DWORD PTR [edi]
 	mov DWORD PTR [edx], eax
 	add edi, 4
 	add edx, 4
 	sub ecx, 1
-	jne 28b
-	jmp 27f
-26:
-27:
+	jne 25b
+24:
 	mov ecx, DWORD PTR [esi+4]
 	and ecx, 3
-	je 29f
-211:
+	je 26f
+27:
 	movzx eax, BYTE PTR [edi]
 	mov BYTE PTR [edx], al
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 211b
-	jmp 210f
-29:
-210:
+	jne 27b
+26:
 	add esi, 8
 	sub ebx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	call {vg_chacha20_poly1305_seal_core_ssse3}
 	mov ebx, DWORD PTR [esp+36]
 	mov esi, DWORD PTR [esp+40]
@@ -1717,13 +1681,13 @@ vg_chacha20_poly1305_seal:
 	mov DWORD PTR [edi+60], eax
 	mov ecx, edi
 	add ecx, 48
-24:
+23:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ecx], al
 	add esi, 1
 	add ecx, 1
 	sub edx, 1
-	jne 24b
+	jne 23b
 	mov eax, 1
 	mov ecx, edi
 	add ecx, 48
@@ -1736,9 +1700,7 @@ vg_chacha20_poly1305_seal:
 	pop eax
 	pop eax
 	pop eax
-	jmp 23f
 22:
-23:
 	mov eax, DWORD PTR [esp+16]
 	mov DWORD PTR [edi+32], eax
 	mov eax, DWORD PTR [esp+24]
@@ -1749,7 +1711,7 @@ vg_chacha20_poly1305_seal:
 	mov eax, DWORD PTR [esp+24]
 	sub eax, 1
 	cmp eax, 192
-	jb 25f
+	jb 24f
 	mov eax, 1
 	mov DWORD PTR [edi+112], eax
 	mov eax, edi
@@ -1768,16 +1730,16 @@ vg_chacha20_poly1305_seal:
 	pop eax
 	pop eax
 	pop eax
-	jmp 26f
-25:
+	jmp 25f
+24:
 	mov esi, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+32]
 	mov ecx, DWORD PTR [esp+24]
 	mov ebp, edi
 	add ebp, 640
 	cmp ecx, 16
-	jb 27f
-29:
+	jb 26f
+27:
 	movdqu xmm4, XMMWORD PTR [esi]
 	movdqu xmm5, XMMWORD PTR [ebp]
 	pxor xmm4, xmm5
@@ -1787,13 +1749,11 @@ vg_chacha20_poly1305_seal:
 	add ebp, 16
 	sub ecx, 16
 	cmp ecx, 16
-	jae 29b
-	jmp 28f
-27:
-28:
+	jae 27b
+26:
 	test ecx, ecx
-	je 210f
-212:
+	je 28f
+29:
 	movzx eax, BYTE PTR [esi]
 	xor eax, DWORD PTR [ebp]
 	mov BYTE PTR [edx], al
@@ -1801,11 +1761,9 @@ vg_chacha20_poly1305_seal:
 	add edx, 1
 	add ebp, 1
 	sub ecx, 1
-	jne 212b
-	jmp 211f
-210:
-211:
-26:
+	jne 29b
+28:
+25:
 	mov ebx, DWORD PTR [esp+20]
 	mov ebp, DWORD PTR [esp+24]
 	mov eax, ebp
@@ -1821,7 +1779,7 @@ vg_chacha20_poly1305_seal:
 	pop eax
 	mov edx, ebp
 	and edx, 15
-	je 213f
+	je 210f
 	mov esi, ebp
 	sub esi, edx
 	add esi, ebx
@@ -1832,13 +1790,13 @@ vg_chacha20_poly1305_seal:
 	mov DWORD PTR [edi+60], eax
 	mov ecx, edi
 	add ecx, 48
-215:
+211:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ecx], al
 	add esi, 1
 	add ecx, 1
 	sub edx, 1
-	jne 215b
+	jne 211b
 	mov eax, 1
 	mov ecx, edi
 	add ecx, 48
@@ -1851,9 +1809,7 @@ vg_chacha20_poly1305_seal:
 	pop eax
 	pop eax
 	pop eax
-	jmp 214f
-213:
-214:
+210:
 	mov eax, 1
 	mov ecx, edi
 	add ecx, 32
@@ -2149,13 +2105,13 @@ vg_chacha20_poly1305_open:
 	mov DWORD PTR [edi+60], eax
 	mov ecx, edi
 	add ecx, 48
-24:
+23:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ecx], al
 	add esi, 1
 	add ecx, 1
 	sub edx, 1
-	jne 24b
+	jne 23b
 	mov eax, 1
 	mov ecx, edi
 	add ecx, 48
@@ -2168,9 +2124,7 @@ vg_chacha20_poly1305_open:
 	pop eax
 	pop eax
 	pop eax
-	jmp 23f
 22:
-23:
 	mov ebx, DWORD PTR [esp+20]
 	mov ebp, DWORD PTR [esp+24]
 	mov eax, ebp
@@ -2186,7 +2140,7 @@ vg_chacha20_poly1305_open:
 	pop eax
 	mov edx, ebp
 	and edx, 15
-	je 25f
+	je 24f
 	mov esi, ebp
 	sub esi, edx
 	add esi, ebx
@@ -2197,13 +2151,13 @@ vg_chacha20_poly1305_open:
 	mov DWORD PTR [edi+60], eax
 	mov ecx, edi
 	add ecx, 48
-27:
+25:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ecx], al
 	add esi, 1
 	add ecx, 1
 	sub edx, 1
-	jne 27b
+	jne 25b
 	mov eax, 1
 	mov ecx, edi
 	add ecx, 48
@@ -2216,9 +2170,7 @@ vg_chacha20_poly1305_open:
 	pop eax
 	pop eax
 	pop eax
-	jmp 26f
-25:
-26:
+24:
 	mov eax, DWORD PTR [esp+16]
 	mov DWORD PTR [edi+32], eax
 	mov eax, DWORD PTR [esp+24]
@@ -2241,7 +2193,7 @@ vg_chacha20_poly1305_open:
 	mov eax, DWORD PTR [esp+24]
 	sub eax, 1
 	cmp eax, 192
-	jb 28f
+	jb 26f
 	mov eax, 1
 	mov DWORD PTR [edi+112], eax
 	mov eax, edi
@@ -2260,16 +2212,16 @@ vg_chacha20_poly1305_open:
 	pop eax
 	pop eax
 	pop eax
-	jmp 29f
-28:
+	jmp 27f
+26:
 	mov esi, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+32]
 	mov ecx, DWORD PTR [esp+24]
 	mov ebp, edi
 	add ebp, 640
 	cmp ecx, 16
-	jb 210f
-212:
+	jb 28f
+29:
 	movdqu xmm4, XMMWORD PTR [esi]
 	movdqu xmm5, XMMWORD PTR [ebp]
 	pxor xmm4, xmm5
@@ -2279,13 +2231,11 @@ vg_chacha20_poly1305_open:
 	add ebp, 16
 	sub ecx, 16
 	cmp ecx, 16
-	jae 212b
-	jmp 211f
-210:
-211:
+	jae 29b
+28:
 	test ecx, ecx
-	je 213f
-215:
+	je 210f
+211:
 	movzx eax, BYTE PTR [esi]
 	xor eax, DWORD PTR [ebp]
 	mov BYTE PTR [edx], al
@@ -2293,11 +2243,9 @@ vg_chacha20_poly1305_open:
 	add edx, 1
 	add ebp, 1
 	sub ecx, 1
-	jne 215b
-	jmp 214f
-213:
-214:
-29:
+	jne 211b
+210:
+27:
 	mov ebx, edi
 	add ebx, 576
 	mov ecx, edi
@@ -2332,22 +2280,20 @@ vg_chacha20_poly1305_open:
 	mov eax, 0
 	adc eax, 0
 	cmp eax, 0
-	je 216f
-	jmp 217f
-216:
+	je 212f
+	jmp 213f
+212:
 	mov ecx, DWORD PTR [esp+32]
 	mov edx, DWORD PTR [esp+24]
 	cmp edx, 0
-	je 218f
-220:
+	je 214f
+215:
 	mov BYTE PTR [ecx], al
 	add ecx, 1
 	sub edx, 1
-	jne 220b
-	jmp 219f
-218:
-219:
-217:
+	jne 215b
+214:
+213:
 	mov ebx, DWORD PTR [edi]
 	mov esi, DWORD PTR [edi+4]
 	mov ebp, DWORD PTR [edi+12]
@@ -2619,13 +2565,13 @@ vg_chacha20_poly1305_open_to:
 	mov DWORD PTR [edi+60], eax
 	mov ecx, edi
 	add ecx, 48
-24:
+23:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ecx], al
 	add esi, 1
 	add ecx, 1
 	sub edx, 1
-	jne 24b
+	jne 23b
 	mov eax, 1
 	mov ecx, edi
 	add ecx, 48
@@ -2638,9 +2584,7 @@ vg_chacha20_poly1305_open_to:
 	pop eax
 	pop eax
 	pop eax
-	jmp 23f
 22:
-23:
 	mov ebx, DWORD PTR [esp+20]
 	mov ebp, DWORD PTR [esp+24]
 	mov eax, ebp
@@ -2656,7 +2600,7 @@ vg_chacha20_poly1305_open_to:
 	pop eax
 	mov edx, ebp
 	and edx, 15
-	je 25f
+	je 24f
 	mov esi, ebp
 	sub esi, edx
 	add esi, ebx
@@ -2667,13 +2611,13 @@ vg_chacha20_poly1305_open_to:
 	mov DWORD PTR [edi+60], eax
 	mov ecx, edi
 	add ecx, 48
-27:
+25:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ecx], al
 	add esi, 1
 	add ecx, 1
 	sub edx, 1
-	jne 27b
+	jne 25b
 	mov eax, 1
 	mov ecx, edi
 	add ecx, 48
@@ -2686,9 +2630,7 @@ vg_chacha20_poly1305_open_to:
 	pop eax
 	pop eax
 	pop eax
-	jmp 26f
-25:
-26:
+24:
 	mov eax, DWORD PTR [esp+16]
 	mov DWORD PTR [edi+32], eax
 	mov eax, DWORD PTR [esp+24]
@@ -2711,7 +2653,7 @@ vg_chacha20_poly1305_open_to:
 	mov eax, DWORD PTR [esp+24]
 	sub eax, 1
 	cmp eax, 192
-	jb 28f
+	jb 26f
 	mov eax, 1
 	mov DWORD PTR [edi+112], eax
 	mov eax, edi
@@ -2730,16 +2672,16 @@ vg_chacha20_poly1305_open_to:
 	pop eax
 	pop eax
 	pop eax
-	jmp 29f
-28:
+	jmp 27f
+26:
 	mov esi, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+32]
 	mov ecx, DWORD PTR [esp+24]
 	mov ebp, edi
 	add ebp, 640
 	cmp ecx, 16
-	jb 210f
-212:
+	jb 28f
+29:
 	movdqu xmm4, XMMWORD PTR [esi]
 	movdqu xmm5, XMMWORD PTR [ebp]
 	pxor xmm4, xmm5
@@ -2749,13 +2691,11 @@ vg_chacha20_poly1305_open_to:
 	add ebp, 16
 	sub ecx, 16
 	cmp ecx, 16
-	jae 212b
-	jmp 211f
-210:
-211:
+	jae 29b
+28:
 	test ecx, ecx
-	je 213f
-215:
+	je 210f
+211:
 	movzx eax, BYTE PTR [esi]
 	xor eax, DWORD PTR [ebp]
 	mov BYTE PTR [edx], al
@@ -2763,11 +2703,9 @@ vg_chacha20_poly1305_open_to:
 	add edx, 1
 	add ebp, 1
 	sub ecx, 1
-	jne 215b
-	jmp 214f
-213:
-214:
-29:
+	jne 211b
+210:
+27:
 	mov ebx, edi
 	add ebx, 576
 	mov ecx, edi
@@ -2802,22 +2740,20 @@ vg_chacha20_poly1305_open_to:
 	mov eax, 0
 	adc eax, 0
 	cmp eax, 0
-	je 216f
-	jmp 217f
-216:
+	je 212f
+	jmp 213f
+212:
 	mov ecx, DWORD PTR [esp+32]
 	mov edx, DWORD PTR [esp+24]
 	cmp edx, 0
-	je 218f
-220:
+	je 214f
+215:
 	mov BYTE PTR [ecx], al
 	add ecx, 1
 	sub edx, 1
-	jne 220b
-	jmp 219f
-218:
-219:
-217:
+	jne 215b
+214:
+213:
 	mov ebx, DWORD PTR [edi]
 	mov esi, DWORD PTR [edi+4]
 	mov ebp, DWORD PTR [edi+12]
@@ -2955,55 +2891,47 @@ vg_chacha20_poly1305_seal_gather:
 	mov edx, DWORD PTR [esp+76]
 	cmp ebx, 0
 	je 20f
-22:
+21:
 	mov edi, DWORD PTR [esi]
 	mov ecx, DWORD PTR [esi+4]
 	shr ecx, 4
 	cmp ecx, 0
-	je 23f
-25:
+	je 22f
+23:
 	movdqu xmm0, XMMWORD PTR [edi]
 	movdqu XMMWORD PTR [edx], xmm0
 	add edi, 16
 	add edx, 16
 	sub ecx, 1
-	jne 25b
-	jmp 24f
-23:
-24:
+	jne 23b
+22:
 	mov ecx, DWORD PTR [esi+4]
 	shr ecx, 2
 	and ecx, 3
-	je 26f
-28:
+	je 24f
+25:
 	mov eax, DWORD PTR [edi]
 	mov DWORD PTR [edx], eax
 	add edi, 4
 	add edx, 4
 	sub ecx, 1
-	jne 28b
-	jmp 27f
-26:
-27:
+	jne 25b
+24:
 	mov ecx, DWORD PTR [esi+4]
 	and ecx, 3
-	je 29f
-211:
+	je 26f
+27:
 	movzx eax, BYTE PTR [edi]
 	mov BYTE PTR [edx], al
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 211b
-	jmp 210f
-29:
-210:
+	jne 27b
+26:
 	add esi, 8
 	sub ebx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	call {vg_chacha20_poly1305_seal_core}
 	mov ebx, DWORD PTR [esp+36]
 	mov esi, DWORD PTR [esp+40]

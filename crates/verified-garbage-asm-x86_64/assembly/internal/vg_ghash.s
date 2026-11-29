@@ -86,7 +86,7 @@ vg_ghash:
 	mov QWORD PTR [r8+208], r10
 	test rdi, rdi
 	je 20f
-22:
+21:
 	mov r9, QWORD PTR [r15]
 	mov r10, QWORD PTR [r15+8]
 	bswap r9
@@ -601,10 +601,8 @@ vg_ghash:
 	mov QWORD PTR [r8+208], r14
 	add r15, 16
 	sub rdi, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov r9, QWORD PTR [r8+200]
 	mov r10, QWORD PTR [r8+208]
 	bswap r9

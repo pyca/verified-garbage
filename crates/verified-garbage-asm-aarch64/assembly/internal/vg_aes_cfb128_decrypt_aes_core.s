@@ -35,7 +35,7 @@ vg_aes_cfb128_decrypt_aes_core:
 	lsr x13, x9, #63
 	cbnz x13, 20f
 	.p2align 4
-22:
+21:
 	orr v0.16b, v31.16b, v31.16b
 	ldr q1, [x2, #0]
 	ldr q2, [x2, #16]
@@ -188,7 +188,7 @@ vg_aes_cfb128_decrypt_aes_core:
 	aesmc v6.16b, v6.16b
 	aese v7.16b, v24.16b
 	aesmc v7.16b, v7.16b
-	cbz x6, 23f
+	cbz x6, 22f
 	aese v0.16b, v25.16b
 	aesmc v0.16b, v0.16b
 	aese v1.16b, v25.16b
@@ -221,7 +221,7 @@ vg_aes_cfb128_decrypt_aes_core:
 	aesmc v6.16b, v6.16b
 	aese v7.16b, v26.16b
 	aesmc v7.16b, v7.16b
-	cbz x7, 25f
+	cbz x7, 23f
 	aese v0.16b, v27.16b
 	aesmc v0.16b, v0.16b
 	aese v1.16b, v27.16b
@@ -254,12 +254,8 @@ vg_aes_cfb128_decrypt_aes_core:
 	aesmc v6.16b, v6.16b
 	aese v7.16b, v28.16b
 	aesmc v7.16b, v7.16b
-	b 26f
-25:
-26:
-	b 24f
 23:
-24:
+22:
 	aese v0.16b, v29.16b
 	eor v0.16b, v0.16b, v30.16b
 	aese v1.16b, v29.16b
@@ -304,13 +300,11 @@ vg_aes_cfb128_decrypt_aes_core:
 	sub x3, x3, #8
 	sub x9, x3, #8
 	lsr x13, x9, #63
-	cbz x13, 22b
-	b 21f
+	cbz x13, 21b
 20:
-21:
 	sub x9, x3, #4
 	lsr x13, x9, #63
-	cbnz x13, 27f
+	cbnz x13, 24f
 	orr v0.16b, v31.16b, v31.16b
 	ldr q1, [x2, #0]
 	ldr q2, [x2, #16]
@@ -387,7 +381,7 @@ vg_aes_cfb128_decrypt_aes_core:
 	aesmc v2.16b, v2.16b
 	aese v3.16b, v24.16b
 	aesmc v3.16b, v3.16b
-	cbz x6, 29f
+	cbz x6, 25f
 	aese v0.16b, v25.16b
 	aesmc v0.16b, v0.16b
 	aese v1.16b, v25.16b
@@ -404,7 +398,7 @@ vg_aes_cfb128_decrypt_aes_core:
 	aesmc v2.16b, v2.16b
 	aese v3.16b, v26.16b
 	aesmc v3.16b, v3.16b
-	cbz x7, 211f
+	cbz x7, 26f
 	aese v0.16b, v27.16b
 	aesmc v0.16b, v0.16b
 	aese v1.16b, v27.16b
@@ -421,12 +415,8 @@ vg_aes_cfb128_decrypt_aes_core:
 	aesmc v2.16b, v2.16b
 	aese v3.16b, v28.16b
 	aesmc v3.16b, v3.16b
-	b 212f
-211:
-212:
-	b 210f
-29:
-210:
+26:
+25:
 	aese v0.16b, v29.16b
 	eor v0.16b, v0.16b, v30.16b
 	aese v1.16b, v29.16b
@@ -449,11 +439,9 @@ vg_aes_cfb128_decrypt_aes_core:
 	str q3, [x2, #48]
 	add x2, x2, #64
 	sub x3, x3, #4
-	b 28f
-27:
+24:
+	cbz x3, 27f
 28:
-	cbz x3, 213f
-215:
 	orr v0.16b, v31.16b, v31.16b
 	aese v0.16b, v16.16b
 	aesmc v0.16b, v0.16b
@@ -473,22 +461,18 @@ vg_aes_cfb128_decrypt_aes_core:
 	aesmc v0.16b, v0.16b
 	aese v0.16b, v24.16b
 	aesmc v0.16b, v0.16b
-	cbz x6, 216f
+	cbz x6, 29f
 	aese v0.16b, v25.16b
 	aesmc v0.16b, v0.16b
 	aese v0.16b, v26.16b
 	aesmc v0.16b, v0.16b
-	cbz x7, 218f
+	cbz x7, 210f
 	aese v0.16b, v27.16b
 	aesmc v0.16b, v0.16b
 	aese v0.16b, v28.16b
 	aesmc v0.16b, v0.16b
-	b 219f
-218:
-219:
-	b 217f
-216:
-217:
+210:
+29:
 	aese v0.16b, v29.16b
 	eor v0.16b, v0.16b, v30.16b
 	ldr q31, [x2, #0]
@@ -496,10 +480,8 @@ vg_aes_cfb128_decrypt_aes_core:
 	str q0, [x2, #0]
 	add x2, x2, #16
 	sub x3, x3, #1
-	cbnz x3, 215b
-	b 214f
-213:
-214:
+	cbnz x3, 28b
+27:
 	str q31, [x11, #0]
 	ret
 	.p2align 6

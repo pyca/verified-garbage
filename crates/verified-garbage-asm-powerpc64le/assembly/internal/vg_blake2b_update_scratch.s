@@ -32,28 +32,28 @@ vg_blake2b_update_scratch:
 	cmpldi %cr0, %r29, 0
 	beq %cr0, 22f
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 24f
+	beq %cr0, 23f
 	li %r11, 128
 	subf %r11, %r30, %r11
 	rldicl %r9, %r29, 57, 7
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 26f
-	b 27f
-26:
+	beq %cr0, 24f
+	b 25f
+24:
 	add %r9, %r29, %r30
 	rldicl %r9, %r9, 57, 7
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 28f
-	b 29f
-28:
+	beq %cr0, 26f
+	b 27f
+26:
 	addi %r11, %r29, 0
-29:
 27:
+25:
 	subf %r29, %r11, %r29
 	add %r31, %r31, %r11
 	cmpldi %cr0, %r11, 0
-	beq %cr0, 210f
-212:
+	beq %cr0, 28f
+29:
 	lbz %r9, 0(%r28)
 	add %r12, %r26, %r30
 	stb %r9, 64(%r12)
@@ -61,12 +61,10 @@ vg_blake2b_update_scratch:
 	addi %r30, %r30, 1
 	addi %r11, %r11, -1
 	cmpldi %cr0, %r11, 0
-	bne %cr0, 212b
-	b 211f
-210:
-211:
+	bne %cr0, 29b
+28:
 	cmpldi %cr0, %r29, 0
-	beq %cr0, 213f
+	beq %cr0, 210f
 	addi %r3, %r26, 0
 	addi %r4, %r26, 64
 	li %r5, 1
@@ -75,18 +73,14 @@ vg_blake2b_update_scratch:
 	addi %r8, %r27, 0
 	bl {vg_blake2b_compress}
 	li %r30, 0
-	b 214f
-213:
-214:
-	b 25f
-24:
-25:
+210:
+23:
 	cmpldi %cr0, %r29, 0
-	beq %cr0, 215f
+	beq %cr0, 211f
 	addi %r9, %r29, -1
 	rldicl %r10, %r9, 57, 7
 	cmpldi %cr0, %r10, 0
-	beq %cr0, 217f
+	beq %cr0, 212f
 	addi %r3, %r26, 0
 	addi %r4, %r28, 0
 	addi %r5, %r10, 0
@@ -102,13 +96,11 @@ vg_blake2b_update_scratch:
 	add %r28, %r28, %r10
 	add %r31, %r31, %r10
 	addi %r29, %r9, 0
-	b 218f
-217:
-218:
+212:
 	addi %r11, %r29, 0
 	add %r31, %r31, %r29
 	li %r29, 0
-219:
+213:
 	lbz %r9, 0(%r28)
 	add %r12, %r26, %r30
 	stb %r9, 64(%r12)
@@ -116,13 +108,9 @@ vg_blake2b_update_scratch:
 	addi %r30, %r30, 1
 	addi %r11, %r11, -1
 	cmpldi %cr0, %r11, 0
-	bne %cr0, 219b
-	b 216f
-215:
-216:
-	b 23f
+	bne %cr0, 213b
+211:
 22:
-23:
 	ld %r26, 104(%r27)
 	ld %r28, 120(%r27)
 	ld %r29, 128(%r27)

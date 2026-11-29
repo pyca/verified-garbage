@@ -173,8 +173,8 @@ vg_aes_ctr32_bs:
 	addi ra, ra, -1920
 	beqz a4, 22f
 	andi t0, a3, 7
-	beqz t0, 24f
-26:
+	beqz t0, 23f
+25:
 	ld s0, 472(a5)
 	ld t0, 488(a5)
 	addi t0, t0, 0
@@ -393,7 +393,7 @@ vg_aes_ctr32_bs:
 	xor s6, s6, t0
 	ld t0, 56(a1)
 	xor s7, s7, t0
-27:
+26:
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -718,7 +718,7 @@ vg_aes_ctr32_bs:
 	xor s7, s7, t0
 	sub t0, a1, ra
 	addi t0, t0, -1856
-	bnez t0, 27b
+	bnez t0, 26b
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -1117,7 +1117,7 @@ vg_aes_ctr32_bs:
 	slli t0, t0, 8
 	xor s3, s3, t0
 	srli t0, a4, 2
-	bnez t0, 28f
+	bnez t0, 27f
 	lbu t0, 0(a3)
 	lbu t1, 1(a3)
 	slli t1, t1, 8
@@ -1195,9 +1195,9 @@ vg_aes_ctr32_bs:
 	srli t1, t2, 24
 	sb t1, 15(a3)
 	addi t0, a4, -1
-	bnez t0, 210f
-	j 211f
-210:
+	bnez t0, 29f
+	j 210f
+29:
 	lbu t0, 16(a3)
 	lbu t1, 17(a3)
 	slli t1, t1, 8
@@ -1275,9 +1275,9 @@ vg_aes_ctr32_bs:
 	srli t1, t2, 24
 	sb t1, 31(a3)
 	addi t0, a4, -3
-	beqz t0, 212f
-	j 213f
-212:
+	beqz t0, 211f
+	j 212f
+211:
 	lbu t0, 32(a3)
 	lbu t1, 33(a3)
 	slli t1, t1, 8
@@ -1354,11 +1354,11 @@ vg_aes_ctr32_bs:
 	sb t1, 46(a3)
 	srli t1, t2, 24
 	sb t1, 47(a3)
-213:
-211:
+212:
+210:
 	addi a4, zero, 0
-	j 29f
-28:
+	j 28f
+27:
 	lbu t0, 0(a3)
 	lbu t1, 1(a3)
 	slli t1, t1, 8
@@ -1665,11 +1665,11 @@ vg_aes_ctr32_bs:
 	sb t1, 63(a3)
 	addi a3, a3, 64
 	addi a4, a4, -4
-29:
-	bnez a4, 26b
-	j 25f
-24:
-214:
+28:
+	bnez a4, 25b
+	j 24f
+23:
+213:
 	ld s0, 472(a5)
 	ld t0, 488(a5)
 	addi t0, t0, 0
@@ -1888,7 +1888,7 @@ vg_aes_ctr32_bs:
 	xor s6, s6, t0
 	ld t0, 56(a1)
 	xor s7, s7, t0
-215:
+214:
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -2213,7 +2213,7 @@ vg_aes_ctr32_bs:
 	xor s7, s7, t0
 	sub t0, a1, ra
 	addi t0, t0, -1856
-	bnez t0, 215b
+	bnez t0, 214b
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -2612,7 +2612,7 @@ vg_aes_ctr32_bs:
 	slli t0, t0, 8
 	xor s3, s3, t0
 	srli t0, a4, 2
-	bnez t0, 216f
+	bnez t0, 215f
 	ld t0, 0(a3)
 	xor t0, t0, s0
 	sd t0, 0(a3)
@@ -2620,9 +2620,9 @@ vg_aes_ctr32_bs:
 	xor t0, t0, s4
 	sd t0, 8(a3)
 	addi t0, a4, -1
-	bnez t0, 218f
-	j 219f
-218:
+	bnez t0, 217f
+	j 218f
+217:
 	ld t0, 16(a3)
 	xor t0, t0, s1
 	sd t0, 16(a3)
@@ -2630,20 +2630,20 @@ vg_aes_ctr32_bs:
 	xor t0, t0, s5
 	sd t0, 24(a3)
 	addi t0, a4, -3
-	beqz t0, 220f
-	j 221f
-220:
+	beqz t0, 219f
+	j 220f
+219:
 	ld t0, 32(a3)
 	xor t0, t0, s2
 	sd t0, 32(a3)
 	ld t0, 40(a3)
 	xor t0, t0, s6
 	sd t0, 40(a3)
-221:
-219:
+220:
+218:
 	addi a4, zero, 0
-	j 217f
-216:
+	j 216f
+215:
 	ld t0, 0(a3)
 	xor t0, t0, s0
 	sd t0, 0(a3)
@@ -2670,19 +2670,17 @@ vg_aes_ctr32_bs:
 	sd t0, 56(a3)
 	addi a3, a3, 64
 	addi a4, a4, -4
-217:
-	bnez a4, 214b
-25:
-	j 23f
+216:
+	bnez a4, 213b
+24:
 22:
-23:
 	j 21f
 20:
 	slli t0, a1, 6
 	add a0, a0, t0
 	addi a2, a5, 1920
 	addi a1, a1, 1
-222:
+221:
 	ld s0, 0(a0)
 	ld s1, 8(a0)
 	ld s2, 16(a0)
@@ -2692,7 +2690,7 @@ vg_aes_ctr32_bs:
 	ld s6, 48(a0)
 	ld s7, 56(a0)
 	andi t0, a1, 1
-	bnez t0, 223f
+	bnez t0, 222f
 	ld t3, 512(a5)
 	ld t4, 520(a5)
 	srli t0, s0, 8
@@ -2799,18 +2797,16 @@ vg_aes_ctr32_bs:
 	xor t0, t0, t1
 	and t0, t0, t4
 	xor s7, s7, t0
+222:
+	addi t0, a1, -1
+	bnez t0, 223f
 	j 224f
 223:
-224:
-	addi t0, a1, -1
-	bnez t0, 225f
-	j 226f
-225:
 	xori s0, s0, -1
 	xori s1, s1, -1
 	xori s5, s5, -1
 	xori s6, s6, -1
-226:
+224:
 	sd s0, 0(a2)
 	sd s1, 8(a2)
 	sd s2, 16(a2)
@@ -2822,11 +2818,11 @@ vg_aes_ctr32_bs:
 	addi a0, a0, -64
 	addi a2, a2, -64
 	addi a1, a1, -1
-	bnez a1, 222b
+	bnez a1, 221b
 	addi a0, a2, 64
 	andi t0, a3, 7
-	beqz t0, 227f
-229:
+	beqz t0, 225f
+227:
 	ld s0, 472(a5)
 	ld t0, 488(a5)
 	addi t0, t0, 0
@@ -3339,7 +3335,7 @@ vg_aes_ctr32_bs:
 	xor s6, s6, t0
 	ld t0, 56(a1)
 	xor s7, s7, t0
-230:
+228:
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -3897,7 +3893,7 @@ vg_aes_ctr32_bs:
 	xor s7, s7, t0
 	sub t0, a1, a5
 	addi t0, t0, -1856
-	bnez t0, 230b
+	bnez t0, 228b
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -4235,7 +4231,7 @@ vg_aes_ctr32_bs:
 	slli t0, t0, 8
 	xor s3, s3, t0
 	srli t0, a4, 2
-	bnez t0, 231f
+	bnez t0, 229f
 	lbu t0, 0(a3)
 	lbu t1, 1(a3)
 	slli t1, t1, 8
@@ -4313,9 +4309,9 @@ vg_aes_ctr32_bs:
 	srli t1, t2, 24
 	sb t1, 15(a3)
 	addi t0, a4, -1
-	bnez t0, 233f
-	j 234f
-233:
+	bnez t0, 231f
+	j 232f
+231:
 	lbu t0, 16(a3)
 	lbu t1, 17(a3)
 	slli t1, t1, 8
@@ -4393,9 +4389,9 @@ vg_aes_ctr32_bs:
 	srli t1, t2, 24
 	sb t1, 31(a3)
 	addi t0, a4, -3
-	beqz t0, 235f
-	j 236f
-235:
+	beqz t0, 233f
+	j 234f
+233:
 	lbu t0, 32(a3)
 	lbu t1, 33(a3)
 	slli t1, t1, 8
@@ -4472,11 +4468,11 @@ vg_aes_ctr32_bs:
 	sb t1, 46(a3)
 	srli t1, t2, 24
 	sb t1, 47(a3)
-236:
 234:
+232:
 	addi a4, zero, 0
-	j 232f
-231:
+	j 230f
+229:
 	lbu t0, 0(a3)
 	lbu t1, 1(a3)
 	slli t1, t1, 8
@@ -4783,11 +4779,11 @@ vg_aes_ctr32_bs:
 	sb t1, 63(a3)
 	addi a3, a3, 64
 	addi a4, a4, -4
-232:
-	bnez a4, 229b
-	j 228f
-227:
-237:
+230:
+	bnez a4, 227b
+	j 226f
+225:
+235:
 	ld s0, 472(a5)
 	ld t0, 488(a5)
 	addi t0, t0, 0
@@ -5300,7 +5296,7 @@ vg_aes_ctr32_bs:
 	xor s6, s6, t0
 	ld t0, 56(a1)
 	xor s7, s7, t0
-238:
+236:
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -5858,7 +5854,7 @@ vg_aes_ctr32_bs:
 	xor s7, s7, t0
 	sub t0, a1, a5
 	addi t0, t0, -1856
-	bnez t0, 238b
+	bnez t0, 236b
 	addi a1, a1, 64
 	xor s11, s5, s2
 	xor t0, s11, s1
@@ -6196,7 +6192,7 @@ vg_aes_ctr32_bs:
 	slli t0, t0, 8
 	xor s3, s3, t0
 	srli t0, a4, 2
-	bnez t0, 239f
+	bnez t0, 237f
 	ld t0, 0(a3)
 	xor t0, t0, s0
 	sd t0, 0(a3)
@@ -6204,9 +6200,9 @@ vg_aes_ctr32_bs:
 	xor t0, t0, s4
 	sd t0, 8(a3)
 	addi t0, a4, -1
-	bnez t0, 241f
-	j 242f
-241:
+	bnez t0, 239f
+	j 240f
+239:
 	ld t0, 16(a3)
 	xor t0, t0, s1
 	sd t0, 16(a3)
@@ -6214,20 +6210,20 @@ vg_aes_ctr32_bs:
 	xor t0, t0, s5
 	sd t0, 24(a3)
 	addi t0, a4, -3
-	beqz t0, 243f
-	j 244f
-243:
+	beqz t0, 241f
+	j 242f
+241:
 	ld t0, 32(a3)
 	xor t0, t0, s2
 	sd t0, 32(a3)
 	ld t0, 40(a3)
 	xor t0, t0, s6
 	sd t0, 40(a3)
-244:
 242:
+240:
 	addi a4, zero, 0
-	j 240f
-239:
+	j 238f
+237:
 	ld t0, 0(a3)
 	xor t0, t0, s0
 	sd t0, 0(a3)
@@ -6254,9 +6250,9 @@ vg_aes_ctr32_bs:
 	sd t0, 56(a3)
 	addi a3, a3, 64
 	addi a4, a4, -4
-240:
-	bnez a4, 237b
-228:
+238:
+	bnez a4, 235b
+226:
 21:
 	ld s0, 320(a5)
 	ld s1, 328(a5)

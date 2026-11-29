@@ -19,7 +19,7 @@ vg_aes_ofb_aes:
 	add x23, x4, #0
 	add x24, x5, #0
 	cbz x23, 20f
-22:
+21:
 	add x0, x19, #0
 	add x1, x20, #0
 	add x2, x21, #0
@@ -36,10 +36,8 @@ vg_aes_ofb_aes:
 	str x9, [x22, #8]
 	add x22, x22, #16
 	sub x23, x23, #1
-	cbnz x23, 22b
-	b 21f
+	cbnz x23, 21b
 20:
-21:
 	ldr x19, [x24, #2064]
 	ldr x20, [x24, #2072]
 	ldr x21, [x24, #2080]
@@ -116,7 +114,7 @@ vg_aes_ofb_final_aes:
 	add x4, x24, #0
 	bl {vg_aes_encrypt_blocks_aes}
 	add x9, x21, #0
-22:
+21:
 	ldrb w6, [x9, #0]
 	ldrb w7, [x22, #0]
 	eor x7, x7, x6
@@ -124,10 +122,8 @@ vg_aes_ofb_final_aes:
 	add x9, x9, #1
 	add x22, x22, #1
 	sub x23, x23, #1
-	cbnz x23, 22b
-	b 21f
+	cbnz x23, 21b
 20:
-21:
 	ldr x19, [x25, #0]
 	ldr x20, [x25, #8]
 	ldr x21, [x25, #16]
@@ -205,7 +201,7 @@ vg_aes_ofb_neon:
 	add x23, x4, #0
 	add x24, x5, #0
 	cbz x23, 20f
-22:
+21:
 	add x0, x19, #0
 	add x1, x20, #0
 	add x2, x21, #0
@@ -222,10 +218,8 @@ vg_aes_ofb_neon:
 	str x9, [x22, #8]
 	add x22, x22, #16
 	sub x23, x23, #1
-	cbnz x23, 22b
-	b 21f
+	cbnz x23, 21b
 20:
-21:
 	ldr x19, [x24, #2064]
 	ldr x20, [x24, #2072]
 	ldr x21, [x24, #2080]
@@ -304,7 +298,7 @@ vg_aes_ofb_final_neon:
 	add x4, x24, #0
 	bl {vg_aes_encrypt_blocks_neon}
 	add x9, x21, #0
-22:
+21:
 	ldrb w6, [x9, #0]
 	ldrb w7, [x22, #0]
 	eor x7, x7, x6
@@ -312,10 +306,8 @@ vg_aes_ofb_final_neon:
 	add x9, x9, #1
 	add x22, x22, #1
 	sub x23, x23, #1
-	cbnz x23, 22b
-	b 21f
+	cbnz x23, 21b
 20:
-21:
 	ldr x19, [x25, #0]
 	ldr x20, [x25, #8]
 	ldr x21, [x25, #16]
@@ -395,7 +387,7 @@ vg_aes_ofb:
 	add x23, x4, #0
 	add x24, x5, #0
 	cbz x23, 20f
-22:
+21:
 	add x0, x19, #0
 	add x1, x20, #0
 	add x2, x21, #0
@@ -412,10 +404,8 @@ vg_aes_ofb:
 	str x9, [x22, #8]
 	add x22, x22, #16
 	sub x23, x23, #1
-	cbnz x23, 22b
-	b 21f
+	cbnz x23, 21b
 20:
-21:
 	ldr x19, [x24, #2064]
 	ldr x20, [x24, #2072]
 	ldr x21, [x24, #2080]
@@ -490,7 +480,7 @@ vg_aes_ofb_final:
 	add x4, x24, #0
 	bl {vg_aes_encrypt_blocks}
 	add x9, x21, #0
-22:
+21:
 	ldrb w6, [x9, #0]
 	ldrb w7, [x22, #0]
 	eor x7, x7, x6
@@ -498,10 +488,8 @@ vg_aes_ofb_final:
 	add x9, x9, #1
 	add x22, x22, #1
 	sub x23, x23, #1
-	cbnz x23, 22b
-	b 21f
+	cbnz x23, 21b
 20:
-21:
 	ldr x19, [x25, #0]
 	ldr x20, [x25, #8]
 	ldr x21, [x25, #16]

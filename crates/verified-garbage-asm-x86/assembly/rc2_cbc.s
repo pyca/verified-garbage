@@ -29,7 +29,7 @@ vg_rc2_cbc_encrypt_chained:
 	mov edi, DWORD PTR [esp+16]
 	cmp edi, 0
 	je 20f
-22:
+21:
 	mov eax, DWORD PTR [esi]
 	mov edx, DWORD PTR [esi+4]
 	xor eax, DWORD PTR [ecx]
@@ -49,10 +49,8 @@ vg_rc2_cbc_encrypt_chained:
 	mov DWORD PTR [ecx+4], edx
 	add esi, 8
 	sub edi, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov eax, ebp
 	mov ebp, DWORD PTR [eax+264]
 	mov ebx, DWORD PTR [eax+268]
@@ -136,7 +134,7 @@ vg_rc2_cbc_decrypt_chained:
 	mov edi, DWORD PTR [esp+16]
 	cmp edi, 0
 	je 20f
-22:
+21:
 	mov eax, DWORD PTR [esi]
 	mov edx, DWORD PTR [esi+4]
 	mov DWORD PTR [ebp+256], eax
@@ -160,10 +158,8 @@ vg_rc2_cbc_decrypt_chained:
 	mov DWORD PTR [ecx+4], edx
 	add esi, 8
 	sub edi, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov eax, ebp
 	mov ebp, DWORD PTR [eax+264]
 	mov ebx, DWORD PTR [eax+268]

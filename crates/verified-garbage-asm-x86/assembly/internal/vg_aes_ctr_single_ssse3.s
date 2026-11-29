@@ -14,7 +14,7 @@ vg_aes_ctr_single_ssse3:
 	mov eax, DWORD PTR [esp+20]
 	test eax, eax
 	je 20f
-22:
+21:
 	mov ebp, DWORD PTR [esp+24]
 	mov ebx, DWORD PTR [esp+12]
 	mov eax, 0
@@ -100,10 +100,8 @@ vg_aes_ctr_single_ssse3:
 	add eax, eax
 	add eax, DWORD PTR [esp+16]
 	cmp esi, eax
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov eax, DWORD PTR [esp+24]
 	mov ebx, DWORD PTR [eax+2064]
 	mov esi, DWORD PTR [eax+2068]

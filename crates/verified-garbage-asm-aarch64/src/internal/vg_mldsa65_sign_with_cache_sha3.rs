@@ -384,15 +384,13 @@ b 236f
 bl {vg_mldsa_fused_pair_r0}
 .inst 0x0a000318
 cbnz w24, 237f
-b 238f
 237:
-238:
 236:
 234:
-cbnz w24, 239f
+cbnz w24, 238f
 .inst 0xf941c789,0x91001529,0xf901c789
-b 240f
-239:
+b 239f
+238:
 .inst 0xd2828000,0x8b000380,0xd2958001,0x8b010381,0xd2850002,0x8b020382,0xd28d0003,0x8b030383
 .inst 0xd2830004,0x8b040384,0xd29fe005,0xf2a00065,0xf2c00005,0xf2e00005,0xd29fe006,0xf2a00066
 .inst 0xf2c00006,0xf2e00006
@@ -407,20 +405,20 @@ bl {vg_mldsa_fused_pair_h}
 bl {vg_mldsa_fused_pair_h}
 .inst 0xf941cb89,0x0b000129,0xf901cb89,0xd360fc00,0x0a000318,0xf941cb89,0xd100e129,0xd37ffd29
 .inst 0x0a090318
-cbnz w24, 241f
+cbnz w24, 240f
 .inst 0xf941c789,0x91001529,0xf901c789
-b 242f
-241:
-.inst 0xd2800029,0xf901c389
-242:
+b 241f
 240:
+.inst 0xd2800029,0xf901c389
+241:
+239:
 232:
 226:
 .inst 0xf941c389,0xd1000529,0xf901c389
 cbnz x9, 221b
-cbnz w24, 243f
-b 244f
-243:
+cbnz w24, 242f
+b 243f
+242:
 .inst 0xd2880000,0x8b000380
 bl {vg_mldsa_canonicalize_signed}
 .inst 0xd2888000,0x8b000380
@@ -432,9 +430,9 @@ bl {vg_mldsa_canonicalize_signed}
 .inst 0xd28a0000,0x8b000380
 bl {vg_mldsa_canonicalize_signed}
 .inst 0x910002e0,0x91104381,0xd2800602
-245:
+244:
 .inst 0x39400029,0x39000009,0x91000400,0x91000421,0xd1000442
-cbnz x2, 245b
+cbnz x2, 244b
 .inst 0xd2880000,0x8b000380,0xd29fffe1,0xf2a000e1,0xf2c00001,0xf2e00001,0xd2800002,0xf2a00102
 .inst 0xf2c00002,0xf2e00002,0x9100c2e3,0xd2805004
 bl {vg_mldsa_bit_pack}
@@ -452,7 +450,7 @@ bl {vg_mldsa_bit_pack}
 bl {vg_mldsa_bit_pack}
 .inst 0xd2850000,0x8b000380,0xd280c001,0xd28006e2,0x9132c2e3,0xd28007a4
 bl {vg_mldsa_hint_bit_pack}
-244:
+243:
 21:
 .inst 0x91000300,0xf941a797,0xf941ab98,0xf941af99,0xf941b39a,0xf941b79b,0xf941bb9e,0xf941bf9c
 .inst 0xf84107f6,0xf84107f5,0xd65f03c0

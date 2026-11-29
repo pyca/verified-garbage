@@ -85,9 +85,9 @@ vg_mldsa_sample_in_ball:
 	lbu a5, 0(a0)
 	sub t1, a2, a5
 	srli t1, t1, 63
-	beqz t1, 24f
-	j 25f
-24:
+	beqz t1, 23f
+	j 24f
+23:
 	slli a7, a5, 2
 	add a7, s10, a7
 	lwu t1, 0(a7)
@@ -100,10 +100,8 @@ vg_mldsa_sample_in_ball:
 	srli a6, a6, 1
 	addi a1, a1, 4
 	addi a2, a2, 1
-25:
-	j 23f
+24:
 22:
-23:
 	addi a0, a0, 1
 	addi a3, a3, -1
 	bnez a3, 21b

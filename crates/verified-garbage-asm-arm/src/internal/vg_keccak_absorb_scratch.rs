@@ -24,13 +24,13 @@ mov r6, r3
 ldr r7, [sp, #0]
 cmp r7, #0
 beq 20f
-22:
+21:
 mvn r3, #0
 subs r2, r7, r4, lsl #1
 adc r3, r3, #0
 orr r3, r3, r5
 cmp r3, #0
-beq 23f
+beq 22f
 sub r12, r4, r5
 mvn r3, #0
 subs r2, r7, r12
@@ -39,11 +39,11 @@ and r2, r2, r3
 add r2, r12, r2
 lsr lr, r2, #2
 cmp lr, #0
-beq 25f
+beq 24f
 sub r7, r7, lr, lsl #2
 add r3, r0, r5
 add r5, r5, lr, lsl #2
-27:
+26:
 ldr r2, [r6, #0]
 ldr r12, [r3, #0]
 eor r2, r2, r12
@@ -51,10 +51,10 @@ str r2, [r3, #0]
 add r6, r6, #4
 add r3, r3, #4
 subs lr, lr, #1
-bne 27b
+bne 26b
 cmp r5, r4
-b 26f
-25:
+b 25f
+24:
 ldrb r2, [r6, #0]
 add r3, r0, r5
 ldrb r12, [r3, #0]
@@ -64,15 +64,15 @@ add r6, r6, #1
 add r5, r5, #1
 sub r7, r7, #1
 cmp r5, r4
-26:
-beq 28f
-b 29f
-28:
+25:
+beq 27f
+b 28f
+27:
 mov r5, #0
 bl {vg_keccak_f1600}
-29:
-b 24f
-23:
+28:
+b 23f
+22:
 str r8, [r1, #544]
 str r9, [r1, #548]
 str r10, [r1, #552]
@@ -81,7 +81,7 @@ str r4, [r1, #532]
 str r6, [r1, #536]
 str r7, [r1, #540]
 bl {vg_keccak_f1600_enter}
-210:
+29:
 movw r4, #65535
 movw r5, #255
 movt r5, #255
@@ -348,7 +348,7 @@ eor r12, r12, r3, ror #22
 str r12, [r1, #68]
 add r9, r9, #72
 cmp r10, #72
-beq 211f
+beq 210f
 ldr r2, [r9, #0]
 ldr r3, [r9, #4]
 eor r12, r3, r2, lsr #16
@@ -463,7 +463,7 @@ eor r12, r12, r3, ror #17
 str r12, [r1, #100]
 add r9, r9, #32
 cmp r10, #104
-beq 213f
+beq 211f
 ldr r2, [r9, #0]
 ldr r3, [r9, #4]
 eor r12, r3, r2, lsr #16
@@ -578,7 +578,7 @@ eor r12, r12, r3, ror #19
 str r12, [r1, #132]
 add r9, r9, #32
 cmp r10, #136
-beq 215f
+beq 212f
 ldr r2, [r9, #0]
 ldr r3, [r9, #4]
 eor r12, r3, r2, lsr #16
@@ -609,7 +609,7 @@ eor r12, r12, r3, ror #5
 str r12, [r1, #140]
 add r9, r9, #8
 cmp r10, #144
-beq 217f
+beq 213f
 ldr r2, [r9, #0]
 ldr r3, [r9, #4]
 eor r12, r3, r2, lsr #16
@@ -695,18 +695,10 @@ ldr r12, [r1, #164]
 eor r12, r12, r3, ror #21
 str r12, [r1, #164]
 add r9, r9, #24
-b 218f
-217:
-218:
-b 216f
-215:
-216:
-b 214f
 213:
-214:
-b 212f
-211:
 212:
+211:
+210:
 sub r11, r11, r10
 str r9, [r1, #536]
 str r10, [r1, #532]
@@ -718,7 +710,7 @@ mvn r12, #0
 subs r2, r2, r3
 adc r12, r12, #0
 cmp r12, #0
-beq 210b
+beq 29b
 bl {vg_keccak_f1600_leave}
 ldr r4, [r1, #532]
 ldr r6, [r1, #536]
@@ -728,12 +720,10 @@ ldr r8, [r1, #544]
 ldr r9, [r1, #548]
 ldr r10, [r1, #552]
 ldr r11, [r1, #556]
-24:
+23:
 cmp r7, #0
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 mov r0, r5
 ldr r4, [r1, #512]
 ldr r5, [r1, #516]

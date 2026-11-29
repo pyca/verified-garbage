@@ -1599,26 +1599,26 @@ vg_triple_des_ecb_encrypt:
 	std %r12, 552(%r10)
 	mflr %r0
 	std %r0, 712(%r10)
-22:
+21:
 	rldicl %r12, %r8, 58, 6
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 23f
+	beq %cr0, 22f
 	li %r12, 64
-	b 24f
-23:
+	b 23f
+22:
 	or %r12, %r8, %r8
-24:
+23:
 	or %r3, %r4, %r4
 	or %r9, %r10, %r10
 	or %r5, %r12, %r12
-25:
+24:
 	ld %r0, 0(%r3)
 	std %r0, 0(%r9)
 	addi %r3, %r3, 8
 	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 25b
+	bne %cr0, 24b
 	bl {vg_triple_des_transpose}
 	addi %r3, %r7, 0
 	bl {vg_triple_des_pass_encrypt}
@@ -1629,27 +1629,27 @@ vg_triple_des_ecb_encrypt:
 	bl {vg_triple_des_transpose}
 	rldicl %r12, %r8, 58, 6
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 26f
+	beq %cr0, 25f
 	li %r12, 64
-	b 27f
-26:
+	b 26f
+25:
 	or %r12, %r8, %r8
-27:
+26:
 	or %r3, %r10, %r10
 	or %r9, %r4, %r4
 	or %r5, %r12, %r12
-28:
+27:
 	ld %r0, 0(%r3)
 	std %r0, 0(%r9)
 	addi %r3, %r3, 8
 	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 28b
+	bne %cr0, 27b
 	or %r4, %r9, %r9
 	subf %r8, %r12, %r8
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 22b
+	bne %cr0, 21b
 	ld %r2, 560(%r10)
 	ld %r14, 568(%r10)
 	ld %r15, 576(%r10)
@@ -1671,9 +1671,7 @@ vg_triple_des_ecb_encrypt:
 	ld %r31, 704(%r10)
 	ld %r0, 712(%r10)
 	mtlr %r0
-	b 21f
 20:
-21:
 	addi %r12, %r1, 32
 	li %r0, 0
 	std %r0, 0(%r12)
@@ -1803,26 +1801,26 @@ vg_triple_des_ecb_decrypt:
 	std %r12, 552(%r10)
 	mflr %r0
 	std %r0, 712(%r10)
-22:
+21:
 	rldicl %r12, %r8, 58, 6
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 23f
+	beq %cr0, 22f
 	li %r12, 64
-	b 24f
-23:
+	b 23f
+22:
 	or %r12, %r8, %r8
-24:
+23:
 	or %r3, %r4, %r4
 	or %r9, %r10, %r10
 	or %r5, %r12, %r12
-25:
+24:
 	ld %r0, 0(%r3)
 	std %r0, 0(%r9)
 	addi %r3, %r3, 8
 	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 25b
+	bne %cr0, 24b
 	bl {vg_triple_des_transpose}
 	addi %r3, %r7, 376
 	bl {vg_triple_des_pass_decrypt}
@@ -1833,27 +1831,27 @@ vg_triple_des_ecb_decrypt:
 	bl {vg_triple_des_transpose}
 	rldicl %r12, %r8, 58, 6
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 26f
+	beq %cr0, 25f
 	li %r12, 64
-	b 27f
-26:
+	b 26f
+25:
 	or %r12, %r8, %r8
-27:
+26:
 	or %r3, %r10, %r10
 	or %r9, %r4, %r4
 	or %r5, %r12, %r12
-28:
+27:
 	ld %r0, 0(%r3)
 	std %r0, 0(%r9)
 	addi %r3, %r3, 8
 	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 28b
+	bne %cr0, 27b
 	or %r4, %r9, %r9
 	subf %r8, %r12, %r8
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 22b
+	bne %cr0, 21b
 	ld %r2, 560(%r10)
 	ld %r14, 568(%r10)
 	ld %r15, 576(%r10)
@@ -1875,9 +1873,7 @@ vg_triple_des_ecb_decrypt:
 	ld %r31, 704(%r10)
 	ld %r0, 712(%r10)
 	mtlr %r0
-	b 21f
 20:
-21:
 	addi %r12, %r1, 32
 	li %r0, 0
 	std %r0, 0(%r12)

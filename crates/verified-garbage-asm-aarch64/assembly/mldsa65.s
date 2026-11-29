@@ -1729,9 +1729,7 @@ vg_mldsa65_keygen:
 	lsl x15, x14, #2
 	add x3, x3, x15
 	sub x4, x4, x14
-	b 210f
 29:
-210:
 	cbnz x5, 28b
 	sub x0, x4, #1
 	lsr x0, x0, #63
@@ -1745,13 +1743,13 @@ vg_mldsa65_keygen:
 	movz x1, #32768, lsl #0
 	add x1, x28, x1
 	movz x2, #256, lsl #0
-211:
+210:
 	ldr w9, [x1, #0]
 	and w9, w9, w8
 	str w9, [x1, #0]
 	add x1, x1, #4
 	sub x2, x2, #1
-	cbnz x2, 211b
+	cbnz x2, 210b
 	movz x9, #4, lsl #0
 	strb w9, [x28, #1184]
 	movz x9, #5, lsl #0
@@ -1816,11 +1814,11 @@ vg_mldsa65_keygen:
 	movz x9, #0, lsl #0
 	add x3, x26, #0
 	movz x4, #256, lsl #0
-212:
+211:
 	str w9, [x3, #0]
 	add x3, x3, #4
 	sub x4, x4, #1
-	cbnz x4, 212b
+	cbnz x4, 211b
 	add x2, x25, #840
 	add x3, x26, #0
 	movz x4, #256, lsl #0
@@ -1828,7 +1826,7 @@ vg_mldsa65_keygen:
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
 	movz x10, #127, lsl #0
-213:
+212:
 	ldrb w6, [x2, #0]
 	ldrb w7, [x2, #1]
 	ldrb w8, [x2, #2]
@@ -1839,17 +1837,15 @@ vg_mldsa65_keygen:
 	lsl x7, x7, #8
 	add x11, x6, x7
 	add x11, x11, x8
-	cbz x4, 214f
+	cbz x4, 213f
 	sub x13, x11, x9
 	lsr x14, x13, #63
 	str w11, [x3, #0]
 	lsl x15, x14, #2
 	add x3, x3, x15
 	sub x4, x4, x14
-	b 215f
-214:
-215:
-	cbnz x5, 213b
+213:
+	cbnz x5, 212b
 	sub x0, x4, #1
 	lsr x0, x0, #63
 	ldr x30, [x25, #2040]
@@ -1862,13 +1858,13 @@ vg_mldsa65_keygen:
 	movz x1, #33792, lsl #0
 	add x1, x28, x1
 	movz x2, #256, lsl #0
-216:
+214:
 	ldr w9, [x1, #0]
 	and w9, w9, w8
 	str w9, [x1, #0]
 	add x1, x1, #4
 	sub x2, x2, #1
-	cbnz x2, 216b
+	cbnz x2, 214b
 	add x10, x28, #1408
 	ldr x9, [x28, #1216]
 	str x9, [x10, #0]

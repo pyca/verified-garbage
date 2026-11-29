@@ -17,7 +17,7 @@ vg_sha1_compress_shani:
 	pslldq xmm1, 12
 	test rdx, rdx
 	je 20f
-22:
+21:
 	movdqa xmm8, xmm0
 	movdqa xmm9, xmm1
 	movdqu xmm3, XMMWORD PTR [rsi]
@@ -160,10 +160,8 @@ vg_sha1_compress_shani:
 	sha1nexte xmm1, xmm9
 	add rsi, 64
 	sub rdx, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	pshufd xmm0, xmm0, 27
 	movdqa xmm2, xmm0
 	psrldq xmm2, 4

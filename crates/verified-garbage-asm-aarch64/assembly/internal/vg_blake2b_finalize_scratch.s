@@ -29,15 +29,13 @@ vg_blake2b_finalize_scratch:
 	movz x11, #128, lsl #0
 	sub x11, x11, x23
 	cbz x11, 22f
-24:
+23:
 	add x12, x19, x23
 	strb w9, [x12, #64]
 	add x23, x23, #1
 	sub x11, x11, #1
-	cbnz x11, 24b
-	b 23f
+	cbnz x11, 23b
 22:
-23:
 	add x0, x19, #0
 	add x1, x19, #64
 	movz x2, #1, lsl #0

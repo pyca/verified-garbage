@@ -86,18 +86,16 @@ vg_mldsa_sample_in_ball:
 	mov edx, DWORD PTR [rbp+rax*4]
 	mov DWORD PTR [rbp+rdi*4], edx
 	test r9, 1
-	je 26f
+	je 25f
 	mov edx, 8380416
-	jmp 27f
-26:
+	jmp 26f
+25:
 	mov edx, 1
-27:
+26:
 	mov DWORD PTR [rbp+rax*4], edx
 	shr r9, 1
 	add rdi, 1
-	jmp 25f
 24:
-25:
 23:
 	add rsi, 1
 	sub rcx, 1

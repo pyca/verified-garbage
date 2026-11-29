@@ -69,13 +69,13 @@ cmp r10, r9
 bne 21b
 cmp r11, lr
 beq 22f
-24:
+23:
 ldrb r4, [r11, #0]
 movw r10, #576
 add r10, r12, r10
 str r4, [r10, #0]
 movw r0, #8
-25:
+24:
 mov r1, r0
 movw r6, #65535
 mov r3, #0
@@ -87,7 +87,7 @@ movw r8, #320
 add r8, r12, r8
 movw r9, #568
 add r9, r12, r9
-26:
+25:
 ldr r7, [r10, #0]
 ldr r2, [r0, #0]
 and r4, r7, r6
@@ -108,7 +108,7 @@ add r10, r10, #4
 add r0, r0, #4
 add r8, r8, #8
 cmp r10, r9
-bne 26b
+bne 25b
 str r3, [r8, #0]
 mov r0, r1
 movw r6, #65535
@@ -121,7 +121,7 @@ movw r8, #288
 add r8, r12, r8
 movw r9, #280
 add r9, r12, r9
-27:
+26:
 ldr r7, [r1, #0]
 ldr r5, [r10, #0]
 and r4, r7, r6
@@ -142,7 +142,7 @@ add r10, r10, #8
 add r1, r1, #4
 add r8, r8, #4
 cmp r1, r9
-bne 27b
+bne 26b
 ldr r5, [r10, #0]
 add r3, r3, r5
 mov r4, #0
@@ -155,7 +155,7 @@ movw r1, #544
 add r1, r12, r1
 movw r9, #312
 add r9, r12, r9
-28:
+27:
 ldr r5, [r10, #0]
 ldr r7, [r10, #4]
 orr r5, r5, r7, lsl #16
@@ -168,9 +168,9 @@ add r10, r10, #8
 add r8, r8, #4
 add r1, r1, #4
 cmp r8, r9
-bne 28b
+bne 27b
 subs r0, r0, #1
-bne 25b
+bne 24b
 movw r6, #65535
 mov r3, #0
 movw r10, #544
@@ -181,7 +181,7 @@ movw r8, #320
 add r8, r12, r8
 movw r9, #568
 add r9, r12, r9
-29:
+28:
 ldr r7, [r10, #0]
 ldr r2, [r0, #0]
 and r4, r7, r6
@@ -202,7 +202,7 @@ add r10, r10, #4
 add r0, r0, #4
 add r8, r8, #8
 cmp r10, r9
-bne 29b
+bne 28b
 str r3, [r8, #0]
 movw r6, #65535
 mov r3, #1
@@ -214,7 +214,7 @@ movw r8, #288
 add r8, r12, r8
 movw r9, #280
 add r9, r12, r9
-210:
+29:
 ldr r7, [r1, #0]
 ldr r5, [r10, #0]
 and r4, r7, r6
@@ -235,7 +235,7 @@ add r10, r10, #8
 add r1, r1, #4
 add r8, r8, #4
 cmp r1, r9
-bne 210b
+bne 29b
 ldr r5, [r10, #0]
 add r3, r3, r5
 mov r4, #0
@@ -248,7 +248,7 @@ movw r1, #544
 add r1, r12, r1
 movw r9, #312
 add r9, r12, r9
-211:
+210:
 ldr r5, [r10, #0]
 ldr r7, [r10, #4]
 orr r5, r5, r7, lsl #16
@@ -261,13 +261,11 @@ add r10, r10, #8
 add r8, r8, #4
 add r1, r1, #4
 cmp r8, r9
-bne 211b
+bne 210b
 add r11, r11, #1
 cmp r11, lr
-bne 24b
-b 23f
+bne 23b
 22:
-23:
 ldr r4, [r12, #8]
 ldr r5, [r12, #12]
 ldr r6, [r12, #16]

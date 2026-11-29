@@ -21,7 +21,7 @@ vg_sha256_compress:
 	mov v17.d[0], x2
 	adrp x3, {VG_SHA256_K}
 	add x3, x3, {VG_SHA256_K}
-22:
+21:
 	umov x0, v16.d[1]
 	ldr x13, [x0, #0]
 	rev x13, x13
@@ -1799,7 +1799,7 @@ vg_sha256_compress:
 	umov x0, v17.d[0]
 	sub x0, x0, #1
 	mov v17.d[0], x0
-	cbnz x0, 22b
+	cbnz x0, 21b
 	umov x19, v18.d[0]
 	umov x20, v18.d[1]
 	umov x21, v19.d[0]
@@ -1811,8 +1811,6 @@ vg_sha256_compress:
 	umov x27, v22.d[0]
 	umov x28, v22.d[1]
 	umov x1, v16.d[1]
-	b 21f
 20:
-21:
 	ret
 	.p2align 6

@@ -17,12 +17,10 @@ call {vg_md5_init_core}
 call {vg_md5_init_core}
 .base64 "WLk2NjY2iUsQiUsUiUsYiUsciUsgiUskiUsoiUssiUswiUs0iUs4iUs8iUtAiUtEiUtIiUtMi3wkDItMJBCJ2oPCEIXJ"
 je 20f
-22:
-.base64 "D7YHg/A2iAKDxwGDwgGD6QE="
-jne 22b
-jmp 21f
-20:
 21:
+.base64 "D7YHg/A2iAKDxwGDwgGD6QE="
+jne 21b
+20:
 .base64 "i0MQNWpqamqJRhCLQxQ1ampqaolGFItDGDVqampqiUYYi0McNWpqamqJRhyLQyA1ampqaolGIItDJDVqampqiUYki0MoNWpqamqJRiiLQyw1ampqaolGLItDMDVqampqiUYwi0M0NWpqamqJRjSLQzg1ampqaolGOItDPDVqampqiUY8i0NANWpqamqJRkCLQ0Q1ampqaolGRItDSDVqampqiUZIi0NMNWpqamqJRkyJ2IPAELkBAAAAVVFQUw=="
 call {vg_md5_compress}
 .base64 "WFhYWInzidiDwBC5AQAAAFVRUFM="

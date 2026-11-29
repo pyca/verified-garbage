@@ -19,7 +19,7 @@ vg_aes_ofb_vaes:
 	mov r15, r9
 	test r14, r14
 	je 20f
-22:
+21:
 	mov rdi, rbx
 	mov rsi, rbp
 	mov rdx, r12
@@ -34,10 +34,8 @@ vg_aes_ofb_vaes:
 	mov QWORD PTR [r13+8], rax
 	add r13, 16
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r15+2064]
 	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
@@ -107,7 +105,7 @@ vg_aes_ofb_final_vaes:
 	mov r8, r15
 	call {vg_aes_encrypt_blocks_vaes}
 	mov rax, r12
-22:
+21:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r13]
 	xor rcx, r10
@@ -115,10 +113,8 @@ vg_aes_ofb_final_vaes:
 	add rax, 1
 	add r13, 1
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rax, QWORD PTR [rsp+8]
 	mov rbx, QWORD PTR [rax]
 	mov rbp, QWORD PTR [rax+8]
@@ -178,7 +174,7 @@ vg_aes_ofb_aesni:
 	mov r15, r9
 	test r14, r14
 	je 20f
-22:
+21:
 	mov rdi, rbx
 	mov rsi, rbp
 	mov rdx, r12
@@ -193,10 +189,8 @@ vg_aes_ofb_aesni:
 	mov QWORD PTR [r13+8], rax
 	add r13, 16
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r15+2064]
 	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
@@ -266,7 +260,7 @@ vg_aes_ofb_final_aesni:
 	mov r8, r15
 	call {vg_aes_encrypt_blocks_aesni}
 	mov rax, r12
-22:
+21:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r13]
 	xor rcx, r10
@@ -274,10 +268,8 @@ vg_aes_ofb_final_aesni:
 	add rax, 1
 	add r13, 1
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rax, QWORD PTR [rsp+8]
 	mov rbx, QWORD PTR [rax]
 	mov rbp, QWORD PTR [rax+8]
@@ -339,7 +331,7 @@ vg_aes_ofb:
 	mov r15, r9
 	test r14, r14
 	je 20f
-22:
+21:
 	mov rdi, rbx
 	mov rsi, rbp
 	mov rdx, r12
@@ -354,10 +346,8 @@ vg_aes_ofb:
 	mov QWORD PTR [r13+8], rax
 	add r13, 16
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r15+2064]
 	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
@@ -427,7 +417,7 @@ vg_aes_ofb_final:
 	mov r8, r15
 	call {vg_aes_encrypt_blocks}
 	mov rax, r12
-22:
+21:
 	movzx r10d, BYTE PTR [rax]
 	movzx ecx, BYTE PTR [r13]
 	xor rcx, r10
@@ -435,10 +425,8 @@ vg_aes_ofb_final:
 	add rax, 1
 	add r13, 1
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rax, QWORD PTR [rsp+8]
 	mov rbx, QWORD PTR [rax]
 	mov rbp, QWORD PTR [rax+8]

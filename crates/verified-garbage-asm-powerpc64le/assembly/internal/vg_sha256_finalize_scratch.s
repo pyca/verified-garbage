@@ -38,26 +38,24 @@ vg_sha256_finalize_scratch:
 	subf %r10, %r30, %r10
 	cmpldi %cr0, %r10, 0
 	beq %cr0, 23f
-25:
+24:
 	add %r11, %r26, %r30
 	stb %r8, 32(%r11)
 	addi %r30, %r30, 1
 	addi %r10, %r10, -1
 	cmpldi %cr0, %r10, 0
-	bne %cr0, 25b
-	b 24f
+	bne %cr0, 24b
 23:
-24:
 	cmpldi %cr0, %r31, 0
-	beq %cr0, 26f
-	b 27f
-26:
+	beq %cr0, 25f
+	b 26f
+25:
 	add %r8, %r29, %r29
 	add %r8, %r8, %r8
 	add %r8, %r8, %r8
 	li %r11, 88
 	stdbrx %r8, %r26, %r11
-27:
+26:
 	addi %r4, %r26, 32
 	addi %r3, %r26, 0
 	li %r5, 1

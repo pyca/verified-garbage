@@ -55,7 +55,7 @@ ldr r9, [r5, #12]
 str r9, [r8, #1504]
 cmp r7, #0
 beq 20f
-22:
+21:
 mov r11, #1
 ldr r9, [r8, #1492]
 str r9, [r8, #256]
@@ -66,7 +66,7 @@ str r9, [r8, #264]
 ldr r9, [r8, #1504]
 str r9, [r8, #268]
 cmp r11, #1
-beq 23f
+beq 22f
 ldr r9, [r6, #0]
 str r9, [r8, #272]
 ldr r9, [r6, #4]
@@ -76,7 +76,7 @@ str r9, [r8, #280]
 ldr r9, [r6, #12]
 str r9, [r8, #284]
 cmp r11, #2
-beq 25f
+beq 24f
 ldr r9, [r6, #16]
 str r9, [r8, #288]
 ldr r9, [r6, #20]
@@ -86,7 +86,7 @@ str r9, [r8, #296]
 ldr r9, [r6, #28]
 str r9, [r8, #300]
 cmp r11, #3
-beq 27f
+beq 26f
 ldr r9, [r6, #32]
 str r9, [r8, #304]
 ldr r9, [r6, #36]
@@ -96,7 +96,7 @@ str r9, [r8, #312]
 ldr r9, [r6, #44]
 str r9, [r8, #316]
 cmp r11, #4
-beq 29f
+beq 28f
 ldr r9, [r6, #48]
 str r9, [r8, #320]
 ldr r9, [r6, #52]
@@ -106,7 +106,7 @@ str r9, [r8, #328]
 ldr r9, [r6, #60]
 str r9, [r8, #332]
 cmp r11, #5
-beq 211f
+beq 210f
 ldr r9, [r6, #64]
 str r9, [r8, #336]
 ldr r9, [r6, #68]
@@ -116,7 +116,7 @@ str r9, [r8, #344]
 ldr r9, [r6, #76]
 str r9, [r8, #348]
 cmp r11, #6
-beq 213f
+beq 212f
 ldr r9, [r6, #80]
 str r9, [r8, #352]
 ldr r9, [r6, #84]
@@ -126,7 +126,7 @@ str r9, [r8, #360]
 ldr r9, [r6, #92]
 str r9, [r8, #364]
 cmp r11, #7
-beq 215f
+beq 214f
 ldr r9, [r6, #96]
 str r9, [r8, #368]
 ldr r9, [r6, #100]
@@ -136,7 +136,7 @@ str r9, [r8, #376]
 ldr r9, [r6, #108]
 str r9, [r8, #380]
 cmp r11, #8
-beq 217f
+beq 216f
 ldr r9, [r6, #112]
 str r9, [r8, #384]
 ldr r9, [r6, #116]
@@ -145,8 +145,8 @@ ldr r9, [r6, #120]
 str r9, [r8, #392]
 ldr r9, [r6, #124]
 str r9, [r8, #396]
-b 218f
-217:
+b 217f
+216:
 ldr r9, [r6, #112]
 str r9, [r8, #1492]
 ldr r9, [r6, #116]
@@ -155,9 +155,9 @@ ldr r9, [r6, #120]
 str r9, [r8, #1500]
 ldr r9, [r6, #124]
 str r9, [r8, #1504]
-218:
-b 216f
-215:
+217:
+b 215f
+214:
 ldr r9, [r6, #96]
 str r9, [r8, #1492]
 ldr r9, [r6, #100]
@@ -166,9 +166,9 @@ ldr r9, [r6, #104]
 str r9, [r8, #1500]
 ldr r9, [r6, #108]
 str r9, [r8, #1504]
-216:
-b 214f
-213:
+215:
+b 213f
+212:
 ldr r9, [r6, #80]
 str r9, [r8, #1492]
 ldr r9, [r6, #84]
@@ -177,9 +177,9 @@ ldr r9, [r6, #88]
 str r9, [r8, #1500]
 ldr r9, [r6, #92]
 str r9, [r8, #1504]
-214:
-b 212f
-211:
+213:
+b 211f
+210:
 ldr r9, [r6, #64]
 str r9, [r8, #1492]
 ldr r9, [r6, #68]
@@ -188,9 +188,9 @@ ldr r9, [r6, #72]
 str r9, [r8, #1500]
 ldr r9, [r6, #76]
 str r9, [r8, #1504]
-212:
-b 210f
-29:
+211:
+b 29f
+28:
 ldr r9, [r6, #48]
 str r9, [r8, #1492]
 ldr r9, [r6, #52]
@@ -199,9 +199,9 @@ ldr r9, [r6, #56]
 str r9, [r8, #1500]
 ldr r9, [r6, #60]
 str r9, [r8, #1504]
-210:
-b 28f
-27:
+29:
+b 27f
+26:
 ldr r9, [r6, #32]
 str r9, [r8, #1492]
 ldr r9, [r6, #36]
@@ -210,9 +210,9 @@ ldr r9, [r6, #40]
 str r9, [r8, #1500]
 ldr r9, [r6, #44]
 str r9, [r8, #1504]
-28:
-b 26f
-25:
+27:
+b 25f
+24:
 ldr r9, [r6, #16]
 str r9, [r8, #1492]
 ldr r9, [r6, #20]
@@ -221,9 +221,9 @@ ldr r9, [r6, #24]
 str r9, [r8, #1500]
 ldr r9, [r6, #28]
 str r9, [r8, #1504]
-26:
-b 24f
-23:
+25:
+b 23f
+22:
 ldr r9, [r6, #0]
 str r9, [r8, #1492]
 ldr r9, [r6, #4]
@@ -232,7 +232,7 @@ ldr r9, [r6, #8]
 str r9, [r8, #1500]
 ldr r9, [r6, #12]
 str r9, [r8, #1504]
-24:
+23:
 mov r0, r8
 mov r1, #182
 str r4, [r0, #1408]
@@ -258,7 +258,7 @@ ldr r11, [r12, #1436]
 ldr lr, [r12, #1440]
 add r0, r8, #256
 mov r1, r11
-219:
+218:
 ldr r9, [r6, #0]
 ldr r10, [r0, #0]
 eor r9, r9, r10
@@ -278,7 +278,7 @@ str r9, [r6, #12]
 add r0, r0, #16
 add r6, r6, #16
 subs r1, r1, #1
-bne 219b
+bne 218b
 sub r0, r6, #16
 ldr r9, [r0, #0]
 str r9, [r8, #1492]
@@ -289,10 +289,8 @@ str r9, [r8, #1500]
 ldr r9, [r0, #12]
 str r9, [r8, #1504]
 subs r7, r7, r11
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 ldr r9, [r8, #1492]
 str r9, [r5, #0]
 ldr r9, [r8, #1496]
@@ -316,7 +314,7 @@ sub sp, sp, #1520
 add r12, sp, #0
 mov r2, #0
 mov r3, #47
-220:
+219:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -327,7 +325,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 220b
+bne 219b
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -397,15 +395,15 @@ ldr r9, [r5, #12]
 str r9, [r8, #1504]
 cmp r7, #0
 beq 20f
-22:
+21:
 lsr r10, r7, #3
 cmp r10, #0
-bne 23f
+bne 22f
 mov r11, r7
-b 24f
-23:
+b 23f
+22:
 mov r11, #8
-24:
+23:
 ldr r9, [r8, #1492]
 str r9, [r8, #256]
 ldr r9, [r8, #1496]
@@ -415,7 +413,7 @@ str r9, [r8, #264]
 ldr r9, [r8, #1504]
 str r9, [r8, #268]
 cmp r11, #1
-beq 25f
+beq 24f
 ldr r9, [r6, #0]
 str r9, [r8, #272]
 ldr r9, [r6, #4]
@@ -425,7 +423,7 @@ str r9, [r8, #280]
 ldr r9, [r6, #12]
 str r9, [r8, #284]
 cmp r11, #2
-beq 27f
+beq 26f
 ldr r9, [r6, #16]
 str r9, [r8, #288]
 ldr r9, [r6, #20]
@@ -435,7 +433,7 @@ str r9, [r8, #296]
 ldr r9, [r6, #28]
 str r9, [r8, #300]
 cmp r11, #3
-beq 29f
+beq 28f
 ldr r9, [r6, #32]
 str r9, [r8, #304]
 ldr r9, [r6, #36]
@@ -445,7 +443,7 @@ str r9, [r8, #312]
 ldr r9, [r6, #44]
 str r9, [r8, #316]
 cmp r11, #4
-beq 211f
+beq 210f
 ldr r9, [r6, #48]
 str r9, [r8, #320]
 ldr r9, [r6, #52]
@@ -455,7 +453,7 @@ str r9, [r8, #328]
 ldr r9, [r6, #60]
 str r9, [r8, #332]
 cmp r11, #5
-beq 213f
+beq 212f
 ldr r9, [r6, #64]
 str r9, [r8, #336]
 ldr r9, [r6, #68]
@@ -465,7 +463,7 @@ str r9, [r8, #344]
 ldr r9, [r6, #76]
 str r9, [r8, #348]
 cmp r11, #6
-beq 215f
+beq 214f
 ldr r9, [r6, #80]
 str r9, [r8, #352]
 ldr r9, [r6, #84]
@@ -475,7 +473,7 @@ str r9, [r8, #360]
 ldr r9, [r6, #92]
 str r9, [r8, #364]
 cmp r11, #7
-beq 217f
+beq 216f
 ldr r9, [r6, #96]
 str r9, [r8, #368]
 ldr r9, [r6, #100]
@@ -485,7 +483,7 @@ str r9, [r8, #376]
 ldr r9, [r6, #108]
 str r9, [r8, #380]
 cmp r11, #8
-beq 219f
+beq 218f
 ldr r9, [r6, #112]
 str r9, [r8, #384]
 ldr r9, [r6, #116]
@@ -494,8 +492,8 @@ ldr r9, [r6, #120]
 str r9, [r8, #392]
 ldr r9, [r6, #124]
 str r9, [r8, #396]
-b 220f
-219:
+b 219f
+218:
 ldr r9, [r6, #112]
 str r9, [r8, #1492]
 ldr r9, [r6, #116]
@@ -504,9 +502,9 @@ ldr r9, [r6, #120]
 str r9, [r8, #1500]
 ldr r9, [r6, #124]
 str r9, [r8, #1504]
-220:
-b 218f
-217:
+219:
+b 217f
+216:
 ldr r9, [r6, #96]
 str r9, [r8, #1492]
 ldr r9, [r6, #100]
@@ -515,9 +513,9 @@ ldr r9, [r6, #104]
 str r9, [r8, #1500]
 ldr r9, [r6, #108]
 str r9, [r8, #1504]
-218:
-b 216f
-215:
+217:
+b 215f
+214:
 ldr r9, [r6, #80]
 str r9, [r8, #1492]
 ldr r9, [r6, #84]
@@ -526,9 +524,9 @@ ldr r9, [r6, #88]
 str r9, [r8, #1500]
 ldr r9, [r6, #92]
 str r9, [r8, #1504]
-216:
-b 214f
-213:
+215:
+b 213f
+212:
 ldr r9, [r6, #64]
 str r9, [r8, #1492]
 ldr r9, [r6, #68]
@@ -537,9 +535,9 @@ ldr r9, [r6, #72]
 str r9, [r8, #1500]
 ldr r9, [r6, #76]
 str r9, [r8, #1504]
-214:
-b 212f
-211:
+213:
+b 211f
+210:
 ldr r9, [r6, #48]
 str r9, [r8, #1492]
 ldr r9, [r6, #52]
@@ -548,9 +546,9 @@ ldr r9, [r6, #56]
 str r9, [r8, #1500]
 ldr r9, [r6, #60]
 str r9, [r8, #1504]
-212:
-b 210f
-29:
+211:
+b 29f
+28:
 ldr r9, [r6, #32]
 str r9, [r8, #1492]
 ldr r9, [r6, #36]
@@ -559,9 +557,9 @@ ldr r9, [r6, #40]
 str r9, [r8, #1500]
 ldr r9, [r6, #44]
 str r9, [r8, #1504]
-210:
-b 28f
-27:
+29:
+b 27f
+26:
 ldr r9, [r6, #16]
 str r9, [r8, #1492]
 ldr r9, [r6, #20]
@@ -570,9 +568,9 @@ ldr r9, [r6, #24]
 str r9, [r8, #1500]
 ldr r9, [r6, #28]
 str r9, [r8, #1504]
-28:
-b 26f
-25:
+27:
+b 25f
+24:
 ldr r9, [r6, #0]
 str r9, [r8, #1492]
 ldr r9, [r6, #4]
@@ -581,7 +579,7 @@ ldr r9, [r6, #8]
 str r9, [r8, #1500]
 ldr r9, [r6, #12]
 str r9, [r8, #1504]
-26:
+25:
 mov r0, r8
 mov r1, #182
 str r4, [r0, #1408]
@@ -607,7 +605,7 @@ ldr r11, [r12, #1436]
 ldr lr, [r12, #1440]
 add r0, r8, #256
 mov r1, r11
-221:
+220:
 ldr r9, [r6, #0]
 ldr r10, [r0, #0]
 eor r9, r9, r10
@@ -627,12 +625,10 @@ str r9, [r6, #12]
 add r0, r0, #16
 add r6, r6, #16
 subs r1, r1, #1
-bne 221b
+bne 220b
 subs r7, r7, r11
-bne 22b
-b 21f
+bne 21b
 20:
-21:
 ldr r9, [r8, #1492]
 str r9, [r5, #0]
 ldr r9, [r8, #1496]
@@ -656,7 +652,7 @@ sub sp, sp, #1520
 add r12, sp, #0
 mov r2, #0
 mov r3, #47
-222:
+221:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -667,7 +663,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 222b
+bne 221b
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -732,14 +728,14 @@ ldr r9, [r5, #12]
 str r9, [r8, #52]
 cmp r7, #0
 beq 20f
-22:
+21:
 mov r0, r4
 add r1, r8, #40
 mov r2, #1
 bl {vg_sm4_ecb_encrypt_core}
 lsr r9, r7, #4
 cmp r9, #0
-beq 23f
+beq 22f
 ldr r9, [r6, #0]
 ldr r10, [r8, #40]
 eor r9, r9, r10
@@ -766,10 +762,10 @@ ldr r9, [r6, #12]
 str r9, [r8, #52]
 add r6, r6, #16
 subs r7, r7, #16
-b 24f
-23:
+b 23f
+22:
 add r0, r8, #40
-25:
+24:
 ldrb r9, [r6, #0]
 ldrb r10, [r0, #0]
 eor r9, r9, r10
@@ -777,12 +773,10 @@ strb r9, [r6, #0]
 add r0, r0, #1
 add r6, r6, #1
 subs r7, r7, #1
-bne 25b
-24:
-bne 22b
-b 21f
+bne 24b
+23:
+bne 21b
 20:
-21:
 ldr r9, [r8, #40]
 str r9, [r5, #0]
 ldr r9, [r8, #44]
@@ -805,7 +799,7 @@ sub sp, sp, #1568
 add r12, sp, #0
 mov r2, #0
 mov r3, #49
-26:
+25:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -816,7 +810,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 26b
+bne 25b
 add sp, sp, #1568
 mov r0, #0
 mov r1, #0
@@ -876,14 +870,14 @@ ldr r9, [r5, #12]
 str r9, [r8, #52]
 cmp r7, #0
 beq 20f
-22:
+21:
 mov r0, r4
 add r1, r8, #40
 mov r2, #1
 bl {vg_sm4_ecb_encrypt_core}
 lsr r9, r7, #4
 cmp r9, #0
-beq 23f
+beq 22f
 ldr r9, [r6, #0]
 str r9, [r8, #56]
 ldr r9, [r6, #4]
@@ -918,10 +912,10 @@ ldr r9, [r8, #68]
 str r9, [r8, #52]
 add r6, r6, #16
 subs r7, r7, #16
-b 24f
-23:
+b 23f
+22:
 add r0, r8, #40
-25:
+24:
 ldrb r9, [r6, #0]
 ldrb r10, [r0, #0]
 eor r9, r9, r10
@@ -929,12 +923,10 @@ strb r9, [r6, #0]
 add r0, r0, #1
 add r6, r6, #1
 subs r7, r7, #1
-bne 25b
-24:
-bne 22b
-b 21f
+bne 24b
+23:
+bne 21b
 20:
-21:
 ldr r9, [r8, #40]
 str r9, [r5, #0]
 ldr r9, [r8, #44]
@@ -957,7 +949,7 @@ sub sp, sp, #1568
 add r12, sp, #0
 mov r2, #0
 mov r3, #49
-26:
+25:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -968,7 +960,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 26b
+bne 25b
 add sp, sp, #1568
 mov r0, #0
 mov r1, #0

@@ -37,7 +37,7 @@ vg_hmac_sha1_init_shani:
 	shr rcx, 4
 	test rcx, rcx
 	je 22f
-24:
+23:
 	movdqu xmm1, XMMWORD PTR [rbp+r14*1]
 	pxor xmm1, xmm0
 	mov r10, r14
@@ -45,13 +45,11 @@ vg_hmac_sha1_init_shani:
 	movdqu XMMWORD PTR [rbx+r10*1+20], xmm1
 	add r14, 16
 	sub rcx, 1
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	cmp r14, r13
-	je 25f
-27:
+	je 24f
+25:
 	movzx eax, BYTE PTR [rbp+r14*1]
 	xor eax, 54
 	mov r10, r14
@@ -59,10 +57,8 @@ vg_hmac_sha1_init_shani:
 	mov BYTE PTR [rbx+r10*1+20], al
 	add r14, 1
 	cmp r14, r13
-	jne 27b
-	jmp 26f
-25:
-26:
+	jne 25b
+24:
 	movabs rax, 7668058320836127338
 	movq xmm1, rax
 	punpcklqdq xmm1, xmm1
@@ -157,11 +153,11 @@ vg_hmac_sha1_init_shani:
 	mov r12, rdi
 	mov r13, rsi
 	cmp rbp, 65
-	jae 28f
+	jae 26f
 	mov rdx, rbx
 	mov rcx, rbp
-	jmp 29f
-28:
+	jmp 27f
+26:
 	mov rdi, r15
 	add rdi, 452
 	call {vg_sha1_init_core}
@@ -182,7 +178,7 @@ vg_hmac_sha1_init_shani:
 	mov rdx, r15
 	add rdx, 576
 	mov ecx, 20
-29:
+27:
 	mov rdi, r12
 	mov rsi, r13
 	mov r8, r15
@@ -365,7 +361,7 @@ vg_hmac_sha1_init_avx_bmi:
 	shr rcx, 4
 	test rcx, rcx
 	je 22f
-24:
+23:
 	movdqu xmm1, XMMWORD PTR [rbp+r14*1]
 	pxor xmm1, xmm0
 	mov r10, r14
@@ -373,13 +369,11 @@ vg_hmac_sha1_init_avx_bmi:
 	movdqu XMMWORD PTR [rbx+r10*1+20], xmm1
 	add r14, 16
 	sub rcx, 1
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	cmp r14, r13
-	je 25f
-27:
+	je 24f
+25:
 	movzx eax, BYTE PTR [rbp+r14*1]
 	xor eax, 54
 	mov r10, r14
@@ -387,10 +381,8 @@ vg_hmac_sha1_init_avx_bmi:
 	mov BYTE PTR [rbx+r10*1+20], al
 	add r14, 1
 	cmp r14, r13
-	jne 27b
-	jmp 26f
-25:
-26:
+	jne 25b
+24:
 	movabs rax, 7668058320836127338
 	movq xmm1, rax
 	punpcklqdq xmm1, xmm1
@@ -485,11 +477,11 @@ vg_hmac_sha1_init_avx_bmi:
 	mov r12, rdi
 	mov r13, rsi
 	cmp rbp, 65
-	jae 28f
+	jae 26f
 	mov rdx, rbx
 	mov rcx, rbp
-	jmp 29f
-28:
+	jmp 27f
+26:
 	mov rdi, r15
 	add rdi, 564
 	call {vg_sha1_init_core}
@@ -510,7 +502,7 @@ vg_hmac_sha1_init_avx_bmi:
 	mov rdx, r15
 	add rdx, 688
 	mov ecx, 20
-29:
+27:
 	mov rdi, r12
 	mov rsi, r13
 	mov r8, r15
@@ -678,7 +670,7 @@ vg_hmac_sha1_init:
 	shr rcx, 4
 	test rcx, rcx
 	je 22f
-24:
+23:
 	movdqu xmm1, XMMWORD PTR [rbp+r14*1]
 	pxor xmm1, xmm0
 	mov r10, r14
@@ -686,13 +678,11 @@ vg_hmac_sha1_init:
 	movdqu XMMWORD PTR [rbx+r10*1+20], xmm1
 	add r14, 16
 	sub rcx, 1
-	jne 24b
-	jmp 23f
+	jne 23b
 22:
-23:
 	cmp r14, r13
-	je 25f
-27:
+	je 24f
+25:
 	movzx eax, BYTE PTR [rbp+r14*1]
 	xor eax, 54
 	mov r10, r14
@@ -700,10 +690,8 @@ vg_hmac_sha1_init:
 	mov BYTE PTR [rbx+r10*1+20], al
 	add r14, 1
 	cmp r14, r13
-	jne 27b
-	jmp 26f
-25:
-26:
+	jne 25b
+24:
 	movabs rax, 7668058320836127338
 	movq xmm1, rax
 	punpcklqdq xmm1, xmm1
@@ -805,11 +793,11 @@ vg_hmac_sha1_init:
 	mov r12, rdi
 	mov r13, rsi
 	cmp rbp, 65
-	jae 28f
+	jae 26f
 	mov rdx, rbx
 	mov rcx, rbp
-	jmp 29f
-28:
+	jmp 27f
+26:
 	mov rdi, r15
 	add rdi, 564
 	call {vg_sha1_init_core}
@@ -830,7 +818,7 @@ vg_hmac_sha1_init:
 	mov rdx, r15
 	add rdx, 688
 	mov ecx, 20
-29:
+27:
 	mov rdi, r12
 	mov rsi, r13
 	mov r8, r15

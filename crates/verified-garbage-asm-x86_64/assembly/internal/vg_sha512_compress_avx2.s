@@ -695,7 +695,7 @@ vg_sha512_compress_avx2:
 21:
 	test rdx, rdx
 	je 23f
-25:
+24:
 	mov r15, rsi
 	add r15, 128
 	vmovdqu xmm0, XMMWORD PTR [r15]
@@ -752,7 +752,7 @@ vg_sha512_compress_avx2:
 	mov QWORD PTR [rcx+1320], rdx
 	lea rsi, {VG_SHA512_K}
 	mov rdx, 0
-26:
+25:
 	mov r14, 512
 	cmp rdx, r14
 	cmovb r14, rdx
@@ -1358,7 +1358,7 @@ vg_sha512_compress_avx2:
 	vmovdqu YMMWORD PTR [rcx+224], ymm7
 	add rdx, 128
 	cmp rdx, 640
-	jne 26b
+	jne 25b
 	mov rsi, QWORD PTR [rcx+1312]
 	mov rdx, QWORD PTR [rcx+1320]
 	add rax, QWORD PTR [rdi]
@@ -1383,7 +1383,7 @@ vg_sha512_compress_avx2:
 	mov QWORD PTR [rcx+1320], rdx
 	lea rsi, {VG_SHA512_K}
 	mov rdx, 0
-27:
+26:
 	add r12, QWORD PTR [rsi+rdx*1]
 	add r12, QWORD PTR [rcx+rdx*1+256]
 	mov r14, r9
@@ -1786,7 +1786,7 @@ vg_sha512_compress_avx2:
 	add rax, r14
 	add rdx, 128
 	cmp rdx, 640
-	jne 27b
+	jne 26b
 	mov rsi, QWORD PTR [rcx+1312]
 	mov rdx, QWORD PTR [rcx+1320]
 	add rax, QWORD PTR [rdi]
@@ -1807,7 +1807,7 @@ vg_sha512_compress_avx2:
 	mov QWORD PTR [rdi+56], r12
 	add rsi, 256
 	sub rdx, 2
-	jne 25b
+	jne 24b
 	vzeroupper
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [rcx+256], xmm0
@@ -1850,9 +1850,7 @@ vg_sha512_compress_avx2:
 	movdqu XMMWORD PTR [rcx+848], xmm0
 	movdqu XMMWORD PTR [rcx+864], xmm0
 	movdqu XMMWORD PTR [rcx+880], xmm0
-	jmp 24f
 23:
-24:
 	mov rbx, QWORD PTR [rcx+1280]
 	mov rbp, QWORD PTR [rcx+1288]
 	mov r12, QWORD PTR [rcx+1296]

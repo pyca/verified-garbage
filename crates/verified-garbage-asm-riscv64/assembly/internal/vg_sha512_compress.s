@@ -11,9 +11,9 @@ vg_sha512_compress:
 	andi a3, a3, -8
 	sd s0, 128(a3)
 	beqz a2, 20f
-22:
+21:
 	andi a5, a0, 7
-	beqz a5, 23f
+	beqz a5, 22f
 	lbu t0, 0(a0)
 	lbu a5, 1(a0)
 	slli a5, a5, 8
@@ -190,8 +190,8 @@ vg_sha512_compress:
 	or a6, a6, a5
 	slli a6, a6, 32
 	or a4, a4, a6
-	j 24f
-23:
+	j 23f
+22:
 	ld t0, 0(a0)
 	ld t1, 8(a0)
 	ld t2, 16(a0)
@@ -200,7 +200,7 @@ vg_sha512_compress:
 	ld t5, 40(a0)
 	ld t6, 48(a0)
 	ld a4, 56(a0)
-24:
+23:
 	lbu a5, 0(a1)
 	slli a5, a5, 8
 	lbu a6, 1(a1)
@@ -5594,7 +5594,7 @@ vg_sha512_compress:
 	or a6, a6, a7
 	add t0, t0, a6
 	andi a6, a0, 7
-	beqz a6, 25f
+	beqz a6, 24f
 	lbu a5, 0(a0)
 	lbu a6, 1(a0)
 	slli a6, a6, 8
@@ -5899,8 +5899,8 @@ vg_sha512_compress:
 	sb a6, 62(a0)
 	srli a6, a5, 24
 	sb a6, 63(a0)
-	j 26f
-25:
+	j 25f
+24:
 	ld a5, 0(a0)
 	add t0, t0, a5
 	sd t0, 0(a0)
@@ -5925,13 +5925,11 @@ vg_sha512_compress:
 	ld a5, 56(a0)
 	add a4, a4, a5
 	sd a4, 56(a0)
-26:
+25:
 	addi a1, a1, 128
 	addi a2, a2, -1
-	bnez a2, 22b
-	j 21f
+	bnez a2, 21b
 20:
-21:
 	ld s0, 128(a3)
 	ret
 	.option pop

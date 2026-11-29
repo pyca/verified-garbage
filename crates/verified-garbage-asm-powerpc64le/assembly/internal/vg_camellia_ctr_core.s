@@ -1419,7 +1419,7 @@ vg_camellia_ctr_core:
 	rldicl %r8, %r30, 61, 3
 	cmpldi %cr0, %r8, 0
 	beq %cr0, 210f
-212:
+211:
 	lwz %r8, 3344(%r5)
 	stw %r8, 3088(%r5)
 	lwz %r8, 3348(%r5)
@@ -1736,13 +1736,11 @@ vg_camellia_ctr_core:
 	addi %r30, %r30, -8
 	rldicl %r8, %r30, 61, 3
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 212b
-	b 211f
+	bne %cr0, 211b
 210:
-211:
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 213f
-215:
+	beq %cr0, 212f
+213:
 	lwz %r8, 3344(%r5)
 	stw %r8, 3088(%r5)
 	lwz %r8, 3348(%r5)
@@ -1792,10 +1790,8 @@ vg_camellia_ctr_core:
 	addi %r31, %r31, 16
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 215b
-	b 214f
-213:
-214:
+	bne %cr0, 213b
+212:
 	or %r31, %r29, %r29
 	lwz %r8, 3344(%r5)
 	stw %r8, 0(%r31)
@@ -1832,8 +1828,8 @@ vg_camellia_ctr_core:
 	stw %r8, 3356(%r5)
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 216f
-218:
+	beq %cr0, 214f
+215:
 	lwz %r8, 3344(%r5)
 	stw %r8, 3088(%r5)
 	lwz %r8, 3348(%r5)
@@ -1876,10 +1872,8 @@ vg_camellia_ctr_core:
 	addi %r31, %r31, 16
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 218b
-	b 217f
-216:
-217:
+	bne %cr0, 215b
+214:
 	or %r31, %r29, %r29
 	lwz %r8, 3344(%r5)
 	stw %r8, 0(%r31)

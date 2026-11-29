@@ -22,27 +22,23 @@ bl {vg_poly1305_blocks}
 .base64 "DwCAOThgTH8AACwo"
 beq %cr0, 20f
 .base64 "UNCMfBQimXwAAGA5oAF4+agBePmgAdg4"
-22:
+21:
 .base64 "AABkiQAAZpkBAIQ4AQDGOP//jDkAACwo"
-bne %cr0, 22b
+bne %cr0, 21b
 .base64 "oAGYOAEAoDgAAHg4"
 bl {vg_poly1305_blocks}
-b 21f
 20:
-21:
 .base64 "AACbOALhhXsAAHg4"
 bl {vg_poly1305_blocks}
 .base64 "DwCAOThgjH8AACwo"
-beq %cr0, 23f
+beq %cr0, 22f
 .base64 "UOCMfBQim3wAAGA5oAF4+agBePmgAdg4"
-25:
+23:
 .base64 "AABkiQAAZpkBAIQ4AQDGOP//jDkAACwo"
-bne %cr0, 25b
+bne %cr0, 23b
 .base64 "oAGYOAEAoDgAAHg4"
 bl {vg_poly1305_blocks}
-b 24f
-23:
-24:
+22:
 .base64 "sAFY+7gBmPuwAZg4AQCgOAAAeDg="
 bl {vg_poly1305_blocks}
 .base64 "AuFEew8AgDk4YEx/DwCMOQLhjHkUYoR8AuGFew8AgDk4YIx/DwCMOQLhjHkUYqV8FCqEfAEAhDjkJoR4AAB4OAAAvTgQAtg4"

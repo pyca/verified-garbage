@@ -19,7 +19,7 @@ vg_aes_ofb_aesni_core:
 	mov r15, r9
 	test r14, r14
 	je 20f
-22:
+21:
 	mov rdi, rbx
 	mov rsi, rbp
 	mov rdx, r12
@@ -34,10 +34,8 @@ vg_aes_ofb_aesni_core:
 	mov QWORD PTR [r13+8], rax
 	add r13, 16
 	sub r14, 1
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov rbx, QWORD PTR [r15+2064]
 	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]

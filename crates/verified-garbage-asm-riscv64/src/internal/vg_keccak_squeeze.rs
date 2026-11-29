@@ -15,31 +15,29 @@ pub(crate) unsafe extern "C" fn vg_keccak_squeeze() {
 .option arch, +m, +c
 .base64 "eXGKgiOwEgAjtCIBI7gyASO8QgEjsFIDI7RiAyqJrokyiraKOos="
 beqz s6, 20f
-22:
+21:
 .base64 "MwM6QQ=="
-beqz t1, 23f
-j 24f
-23:
+beqz t1, 22f
+j 23f
+22:
 .base64 "AUoBcUqFioU="
 call {vg_keccak_f1600}
 .base64 "EwEBIA=="
-24:
+23:
 .base64 "swNJATPjQwETc3MAoU4zPtsBM2PDAZP+egA="
-beqz t1, 25f
+beqz t1, 24f
 .base64 "swNJAQPDAwAjgGoAhQoFCn0b"
-j 26f
-25:
-beqz t4, 27f
+j 25f
+24:
+beqz t4, 26f
 .base64 "A7MDACOAagATXoMAo4DKARNeAwEjgcoBE16DAaOBygETXgMCI4LKAZNejgCjgtoBk14OASOD2gGTXo4Bo4PaAaEKIQphGw=="
-j 28f
-27:
-.base64 "A7MDACOwagChCiEKYRs="
-28:
+j 27f
 26:
-bnez s6, 22b
-j 21f
+.base64 "A7MDACOwagChCiEKYRs="
+27:
+25:
+bnez s6, 21b
 20:
-21:
 .base64 "UoWKgoOwAgADuYIAg7kCAQO6ggGDugICA7uCAkVhgoA="
 .option pop"#,
         vg_keccak_f1600 = sym crate::ed448::vg_keccak_f1600::vg_keccak_f1600,

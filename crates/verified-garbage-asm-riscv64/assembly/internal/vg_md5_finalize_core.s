@@ -37,18 +37,16 @@ vg_md5_finalize_core:
 	addi t1, zero, 0
 	sub t2, t2, s5
 	beqz t2, 23f
-25:
+24:
 	add t3, s1, s5
 	sb t1, 16(t3)
 	addi s5, s5, 1
 	addi t2, t2, -1
-	bnez t2, 25b
-	j 24f
+	bnez t2, 24b
 23:
-24:
-	beqz s6, 26f
-	j 27f
-26:
+	beqz s6, 25f
+	j 26f
+25:
 	slli t1, s4, 3
 	sb t1, 72(s1)
 	srli t3, t1, 8
@@ -65,7 +63,7 @@ vg_md5_finalize_core:
 	sb t3, 78(s1)
 	srli t3, t1, 24
 	sb t3, 79(s1)
-27:
+26:
 	addi a1, s1, 16
 	addi a0, s1, 0
 	addi a2, zero, 1

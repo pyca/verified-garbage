@@ -127,7 +127,7 @@ vg_ghash:
 	ldr r4, [r12, #244]
 	cmp r4, #0
 	beq 20f
-22:
+21:
 	ldr r8, [r12, #240]
 	ldr r4, [r8, #0]
 	ldr r5, [r8, #4]
@@ -1065,10 +1065,8 @@ vg_ghash:
 	sub r4, r4, #1
 	str r4, [r12, #244]
 	cmp r4, #0
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	rev r3, r0
 	rev r2, lr
 	rev r1, r10

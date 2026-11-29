@@ -307,7 +307,7 @@ vg_aes_gcm_seal_batches_aes_sha3:
 	str q7, [x9, #112]
 	sub x11, x11, #1
 	cbz x11, 24f
-26:
+25:
 	add w12, w10, #0
 	ldr q21, [x9, #16]
 	rev w12, w12
@@ -684,10 +684,8 @@ vg_aes_gcm_seal_batches_aes_sha3:
 	add x15, x15, #128
 	add x9, x9, #128
 	sub x11, x11, #1
-	cbnz x11, 26b
-	b 25f
+	cbnz x11, 25b
 24:
-25:
 	ldr q21, [x9, #16]
 	rev64 v21.16b, v21.16b
 	ldr q22, [x9, #32]
@@ -1032,8 +1030,8 @@ vg_aes_gcm_seal_batches_aes_sha3:
 	str q6, [x9, #96]
 	str q7, [x9, #112]
 	sub x11, x11, #1
-	cbz x11, 27f
-29:
+	cbz x11, 26f
+27:
 	add w12, w10, #0
 	ldr q21, [x9, #16]
 	rev w12, w12
@@ -1376,10 +1374,8 @@ vg_aes_gcm_seal_batches_aes_sha3:
 	add x15, x15, #128
 	add x9, x9, #128
 	sub x11, x11, #1
-	cbnz x11, 29b
-	b 28f
-27:
-28:
+	cbnz x11, 27b
+26:
 	ldr q21, [x9, #16]
 	rev64 v21.16b, v21.16b
 	ldr q22, [x9, #32]
@@ -1691,8 +1687,8 @@ vg_aes_gcm_seal_batches_aes_sha3:
 	str q6, [x9, #96]
 	str q7, [x9, #112]
 	sub x11, x11, #1
-	cbz x11, 210f
-212:
+	cbz x11, 28f
+29:
 	add w12, w10, #0
 	ldr q21, [x9, #16]
 	rev w12, w12
@@ -2001,10 +1997,8 @@ vg_aes_gcm_seal_batches_aes_sha3:
 	add x15, x15, #128
 	add x9, x9, #128
 	sub x11, x11, #1
-	cbnz x11, 212b
-	b 211f
-210:
-211:
+	cbnz x11, 29b
+28:
 	ldr q21, [x9, #16]
 	rev64 v21.16b, v21.16b
 	ldr q22, [x9, #32]

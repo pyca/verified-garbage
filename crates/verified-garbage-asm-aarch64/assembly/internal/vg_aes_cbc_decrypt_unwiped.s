@@ -21,8 +21,8 @@ vg_aes_cbc_decrypt_unwiped:
 	cbz x23, 20f
 	sub x9, x23, #4
 	lsr x9, x9, #63
-	cbnz x9, 22f
-24:
+	cbnz x9, 21f
+22:
 	ldr x9, [x22, #0]
 	str x9, [x24, #2120]
 	ldr x9, [x22, #8]
@@ -85,12 +85,10 @@ vg_aes_cbc_decrypt_unwiped:
 	sub x23, x23, #4
 	sub x9, x23, #4
 	lsr x9, x9, #63
-	cbz x9, 24b
-	b 23f
-22:
-23:
-	cbz x23, 25f
-27:
+	cbz x9, 22b
+21:
+	cbz x23, 23f
+24:
 	ldr x9, [x22, #0]
 	str x9, [x24, #2048]
 	ldr x9, [x22, #8]
@@ -115,13 +113,9 @@ vg_aes_cbc_decrypt_unwiped:
 	str x9, [x21, #8]
 	add x22, x22, #16
 	sub x23, x23, #1
-	cbnz x23, 27b
-	b 26f
-25:
-26:
-	b 21f
+	cbnz x23, 24b
+23:
 20:
-21:
 	ldr x19, [x24, #2064]
 	ldr x20, [x24, #2072]
 	ldr x21, [x24, #2080]

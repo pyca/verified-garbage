@@ -28,9 +28,7 @@ vg_mldsa_hint_bit_pack:
 	add r2, r3, r1
 	strb r12, [r2, #0]
 	add r1, r1, #1
-	b 24f
 23:
-24:
 	add r0, r0, #4
 	add r12, r12, #1
 	cmp r12, #256

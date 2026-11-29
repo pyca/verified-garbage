@@ -19,7 +19,7 @@ vg_aes_cfb8_encrypt_aes:
 	add x23, x4, #0
 	add x24, x5, #0
 	cbz x23, 20f
-22:
+21:
 	ldr x9, [x21, #0]
 	str x9, [x24, #2048]
 	ldr x9, [x21, #8]
@@ -42,10 +42,8 @@ vg_aes_cfb8_encrypt_aes:
 	str x13, [x21, #8]
 	add x22, x22, #1
 	sub x23, x23, #1
-	cbnz x23, 22b
-	b 21f
+	cbnz x23, 21b
 20:
-21:
 	ldr x19, [x24, #2064]
 	ldr x20, [x24, #2072]
 	ldr x21, [x24, #2080]
@@ -109,7 +107,7 @@ vg_aes_cfb8_decrypt_aes:
 	add x23, x4, #0
 	add x24, x5, #0
 	cbz x23, 20f
-22:
+21:
 	ldr x9, [x21, #0]
 	str x9, [x24, #2048]
 	ldr x9, [x21, #8]
@@ -132,10 +130,8 @@ vg_aes_cfb8_decrypt_aes:
 	str x13, [x21, #8]
 	add x22, x22, #1
 	sub x23, x23, #1
-	cbnz x23, 22b
-	b 21f
+	cbnz x23, 21b
 20:
-21:
 	ldr x19, [x24, #2064]
 	ldr x20, [x24, #2072]
 	ldr x21, [x24, #2080]
@@ -199,7 +195,7 @@ vg_aes_cfb8_encrypt_neon:
 	add x23, x4, #0
 	add x24, x5, #0
 	cbz x23, 20f
-22:
+21:
 	ldr x9, [x21, #0]
 	str x9, [x24, #2048]
 	ldr x9, [x21, #8]
@@ -222,10 +218,8 @@ vg_aes_cfb8_encrypt_neon:
 	str x13, [x21, #8]
 	add x22, x22, #1
 	sub x23, x23, #1
-	cbnz x23, 22b
-	b 21f
+	cbnz x23, 21b
 20:
-21:
 	ldr x19, [x24, #2064]
 	ldr x20, [x24, #2072]
 	ldr x21, [x24, #2080]
@@ -292,7 +286,7 @@ vg_aes_cfb8_decrypt_neon:
 	add x23, x4, #0
 	add x24, x5, #0
 	cbz x23, 20f
-22:
+21:
 	ldr x9, [x21, #0]
 	str x9, [x24, #2048]
 	ldr x9, [x21, #8]
@@ -315,10 +309,8 @@ vg_aes_cfb8_decrypt_neon:
 	str x13, [x21, #8]
 	add x22, x22, #1
 	sub x23, x23, #1
-	cbnz x23, 22b
-	b 21f
+	cbnz x23, 21b
 20:
-21:
 	ldr x19, [x24, #2064]
 	ldr x20, [x24, #2072]
 	ldr x21, [x24, #2080]
@@ -385,7 +377,7 @@ vg_aes_cfb8_encrypt:
 	add x23, x4, #0
 	add x24, x5, #0
 	cbz x23, 20f
-22:
+21:
 	ldr x9, [x21, #0]
 	str x9, [x24, #2048]
 	ldr x9, [x21, #8]
@@ -408,10 +400,8 @@ vg_aes_cfb8_encrypt:
 	str x13, [x21, #8]
 	add x22, x22, #1
 	sub x23, x23, #1
-	cbnz x23, 22b
-	b 21f
+	cbnz x23, 21b
 20:
-21:
 	ldr x19, [x24, #2064]
 	ldr x20, [x24, #2072]
 	ldr x21, [x24, #2080]
@@ -474,7 +464,7 @@ vg_aes_cfb8_decrypt:
 	add x23, x4, #0
 	add x24, x5, #0
 	cbz x23, 20f
-22:
+21:
 	ldr x9, [x21, #0]
 	str x9, [x24, #2048]
 	ldr x9, [x21, #8]
@@ -497,10 +487,8 @@ vg_aes_cfb8_decrypt:
 	str x13, [x21, #8]
 	add x22, x22, #1
 	sub x23, x23, #1
-	cbnz x23, 22b
-	b 21f
+	cbnz x23, 21b
 20:
-21:
 	ldr x19, [x24, #2064]
 	ldr x20, [x24, #2072]
 	ldr x21, [x24, #2080]

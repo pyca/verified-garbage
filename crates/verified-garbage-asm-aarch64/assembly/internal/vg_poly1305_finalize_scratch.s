@@ -30,11 +30,11 @@ vg_poly1305_finalize_scratch:
 	add x9, x0, x2
 	movz x10, #16, lsl #0
 	sub x10, x10, x2
-22:
+21:
 	strb w11, [x9, #56]
 	add x9, x9, #1
 	sub x10, x10, #1
-	cbnz x10, 22b
+	cbnz x10, 21b
 	movz x11, #1, lsl #0
 	add x9, x0, x2
 	strb w11, [x9, #56]
@@ -75,9 +75,7 @@ vg_poly1305_finalize_scratch:
 	adds x4, x4, x13
 	adcs x5, x5, x14
 	adc x6, x6, x14
-	b 21f
 20:
-21:
 	movz x13, #5, lsl #0
 	movz x14, #0, lsl #0
 	adds x9, x4, x13

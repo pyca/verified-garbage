@@ -15,12 +15,10 @@ pub(crate) unsafe extern "C" fn vg_cmac_aes_finalize() {
 beq %cr0, 20f
 .base64 "AAAgOQAAKPkIACj5AABIOXgzy3x4O+x8AAAnKA=="
 beq %cr0, 22f
-24:
-.base64 "AAAriQAAKpkBAGs5AQBKOf//jDkAACwo"
-bne %cr0, 24b
-b 23f
-22:
 23:
+.base64 "AAAriQAAKpkBAGs5AQBKOf//jDkAACwo"
+bne %cr0, 23b
+22:
 .base64 "gAAgOQAAKpkAACjpAAFD6XhSKX0AACj5CAAo6QgBQ+l4Uil9CAAo+Q=="
 b 21f
 20:

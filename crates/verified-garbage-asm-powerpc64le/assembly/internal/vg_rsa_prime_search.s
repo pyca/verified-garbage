@@ -86,9 +86,7 @@ vg_rsa_prime_search:
 	ld %r11, 0(%r31)
 	addi %r11, %r11, -1
 	std %r11, 0(%r31)
-	b 210f
 29:
-210:
 	b 28f
 27:
 	li %r10, 0
@@ -99,12 +97,12 @@ vg_rsa_prime_search:
 	ld %r3, 40(%r31)
 	ld %r4, 48(%r31)
 	li %r5, 0
-211:
+210:
 	stb %r5, 0(%r3)
 	addi %r3, %r3, 1
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 211b
+	bne %cr0, 210b
 28:
 	b 26f
 25:
@@ -113,7 +111,7 @@ vg_rsa_prime_search:
 	subf %r12, %r11, %r10
 	rldicl %r12, %r12, 1, 63
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 212f
+	beq %cr0, 211f
 	ld %r12, 8(%r31)
 	rldicr %r12, %r12, 4, 59
 	subf %r0, %r12, %r10
@@ -134,8 +132,8 @@ vg_rsa_prime_search:
 	li %r8, 0
 	std %r7, 24(%r31)
 	std %r8, 136(%r31)
-	b 213f
-212:
+	b 212f
+211:
 	li %r10, 0
 	li %r11, 3
 	std %r10, 0(%r31)
@@ -144,13 +142,13 @@ vg_rsa_prime_search:
 	ld %r3, 40(%r31)
 	ld %r4, 48(%r31)
 	li %r5, 0
-214:
+213:
 	stb %r5, 0(%r3)
 	addi %r3, %r3, 1
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 214b
-213:
+	bne %cr0, 213b
+212:
 26:
 	b 24f
 23:
@@ -173,12 +171,12 @@ vg_rsa_prime_search:
 	ld %r3, 40(%r31)
 	ld %r4, 48(%r31)
 	li %r5, 0
-215:
+214:
 	stb %r5, 0(%r3)
 	addi %r3, %r3, 1
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 215b
+	bne %cr0, 214b
 22:
 	ld %r9, 136(%r31)
 	addi %r9, %r9, -4

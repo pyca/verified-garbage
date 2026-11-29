@@ -115,7 +115,7 @@ vg_blake2s_compress:
 	or t6, t6, a3
 	sw t6, 108(a5)
 	beqz a2, 20f
-22:
+21:
 	lbu t6, 0(a1)
 	lbu a3, 1(a1)
 	slli a3, a3, 8
@@ -2286,10 +2286,8 @@ vg_blake2s_compress:
 	add a6, a6, a4
 	sd a6, 64(a5)
 	addi a2, a2, -1
-	bnez a2, 22b
-	j 21f
+	bnez a2, 21b
 20:
-21:
 	lwu t6, 80(a5)
 	sb t6, 0(a0)
 	srli a3, t6, 8

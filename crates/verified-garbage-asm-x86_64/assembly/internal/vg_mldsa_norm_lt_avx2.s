@@ -9,9 +9,7 @@ vg_mldsa_norm_lt_avx2:
 	cmp esi, 8380417
 	jb 20f
 	mov esi, 8380417
-	jmp 21f
 20:
-21:
 	mov eax, esi
 	vmovq xmm8, rax
 	vpbroadcastd ymm8, xmm8
@@ -23,7 +21,7 @@ vg_mldsa_norm_lt_avx2:
 	vmovq xmm10, rax
 	vpbroadcastd ymm10, xmm10
 	mov ecx, 32
-22:
+21:
 	vmovdqu ymm0, YMMWORD PTR [rdi]
 	vpsubd ymm1, ymm0, ymm8
 	vpsubd ymm2, ymm9, ymm0
@@ -31,7 +29,7 @@ vg_mldsa_norm_lt_avx2:
 	vpand ymm10, ymm10, ymm1
 	add rdi, 32
 	sub rcx, 1
-	jne 22b
+	jne 21b
 	vpsrad ymm10, ymm10, 31
 	vpmovmskb eax, ymm10
 	vzeroupper

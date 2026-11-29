@@ -325,7 +325,7 @@ vg_ffdh_generate_key_precompute:
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x3, x7, x7
-223:
+222:
 	ldr x4, [x17, #0]
 	and x4, x4, x15
 	ldr x3, [x16, #0]
@@ -334,13 +334,11 @@ vg_ffdh_generate_key_precompute:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 223b
+	cbnz x14, 222b
 	ldr x3, [x16, #0]
 	adc x3, x3, x7
 	str x3, [x16, #0]
-	b 222f
 221:
-222:
 	ldr x13, [x0, #208]
 	sub x13, x13, #1
 	str x13, [x0, #208]
@@ -349,7 +347,7 @@ vg_ffdh_generate_key_precompute:
 215:
 	ldr x12, [x0, #48]
 	sub x13, x12, #2
-	cbz x13, 224f
+	cbz x13, 223f
 	ldr x11, [x0, #96]
 	ldr x9, [x0, #64]
 	ldr x6, [x0, #88]
@@ -363,14 +361,14 @@ vg_ffdh_generate_key_precompute:
 	ldr x4, [x13, #0]
 	movz x10, #1, lsl #0
 	movz x13, #63, lsl #0
-226:
+225:
 	add x16, x15, x15
 	add x17, x10, x10
 	tst x15, x15
 	csel x15, x16, x15, pl
 	csel x10, x17, x10, pl
 	sub x13, x13, #1
-	cbnz x13, 226b
+	cbnz x13, 225b
 	mul x16, x3, x10
 	umulh x4, x4, x10
 	add x16, x16, x4
@@ -385,7 +383,7 @@ vg_ffdh_generate_key_precompute:
 	movz x10, #0, lsl #0
 	movz x4, #1, lsl #0
 	movz x13, #64, lsl #0
-227:
+226:
 	lsr x3, x2, #63
 	lsl x2, x2, #1
 	orr x2, x2, x4
@@ -397,24 +395,24 @@ vg_ffdh_generate_key_precompute:
 	add x10, x10, x10
 	add x10, x10, x16
 	sub x13, x13, #1
-	cbnz x13, 227b
+	cbnz x13, 226b
 	str x10, [x6, #0]
 	add x8, x11, #0
 	movz x9, #1, lsl #0
 	sub x13, x12, #1
 	add x16, x8, #0
 	add x14, x12, #2
-228:
+227:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 228b
+	cbnz x14, 227b
 	lsl x16, x13, #3
 	add x16, x8, x16
 	str x9, [x16, #0]
 	add x13, x12, #1
 	str x13, [x0, #208]
-229:
+228:
 	ldr x9, [x0, #64]
 	ldr x11, [x0, #96]
 	ldr x6, [x0, #88]
@@ -497,7 +495,7 @@ vg_ffdh_generate_key_precompute:
 	sub x15, x15, #1
 	add x13, x15, #0
 	adds x3, x7, x7
-230:
+229:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -511,7 +509,7 @@ vg_ffdh_generate_key_precompute:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 230b
+	cbnz x14, 229b
 	adc x4, x13, x2
 	eor x4, x4, x15
 	str x4, [x16, #0]
@@ -519,7 +517,7 @@ vg_ffdh_generate_key_precompute:
 	add x13, x11, x13
 	ldr x3, [x13, #0]
 	lsr x3, x3, #63
-	cbz x3, 231f
+	cbz x3, 230f
 	lsl x13, x12, #3
 	add x13, x11, x13
 	ldr x3, [x13, #0]
@@ -529,7 +527,7 @@ vg_ffdh_generate_key_precompute:
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x3, x7, x7
-233:
+231:
 	ldr x4, [x17, #0]
 	and x4, x4, x15
 	ldr x3, [x16, #0]
@@ -538,19 +536,17 @@ vg_ffdh_generate_key_precompute:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 233b
+	cbnz x14, 231b
 	ldr x3, [x16, #0]
 	adc x3, x3, x7
 	str x3, [x16, #0]
-	b 232f
-231:
-232:
+230:
 	ldr x13, [x0, #208]
 	sub x13, x13, #1
 	str x13, [x0, #208]
-	cbnz x13, 229b
-	b 225f
-224:
+	cbnz x13, 228b
+	b 224f
+223:
 	ldr x12, [x0, #48]
 	ldr x8, [x0, #64]
 	sub x4, x12, #1
@@ -560,27 +556,25 @@ vg_ffdh_generate_key_precompute:
 	movz x9, #1, lsl #0
 	movz x13, #64, lsl #0
 	sub x6, x3, #1
-	cbz x6, 234f
-236:
+	cbz x6, 232f
+233:
 	lsr x3, x3, #1
 	add x9, x9, x9
 	sub x13, x13, #1
 	sub x6, x3, #1
-	cbnz x6, 236b
-	b 235f
-234:
-235:
+	cbnz x6, 233b
+232:
 	str x13, [x0, #208]
 	sub x13, x12, #1
 	ldr x8, [x0, #96]
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-237:
+234:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 237b
+	cbnz x14, 234b
 	lsl x16, x13, #3
 	add x16, x8, x16
 	str x9, [x16, #0]
@@ -588,7 +582,7 @@ vg_ffdh_generate_key_precompute:
 	ldr x12, [x0, #48]
 	add x13, x13, x12
 	str x13, [x0, #208]
-238:
+235:
 	ldr x5, [x0, #96]
 	ldr x10, [x0, #64]
 	ldr x8, [x0, #80]
@@ -599,14 +593,14 @@ vg_ffdh_generate_key_precompute:
 	add x16, x8, #0
 	add x14, x12, #0
 	adds x3, x7, x7
-239:
+236:
 	ldr x3, [x17, #0]
 	adcs x3, x3, x3
 	str x3, [x16, #0]
 	add x17, x17, #8
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 239b
+	cbnz x14, 236b
 	adc x3, x7, x7
 	str x3, [x16, #0]
 	add x16, x8, #0
@@ -614,7 +608,7 @@ vg_ffdh_generate_key_precompute:
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-240:
+237:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -623,12 +617,12 @@ vg_ffdh_generate_key_precompute:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 240b
+	cbnz x14, 237b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-241:
+238:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -637,49 +631,73 @@ vg_ffdh_generate_key_precompute:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 241b
+	cbnz x14, 238b
 	ldr x13, [x0, #208]
 	sub x13, x13, #1
 	str x13, [x0, #208]
-	cbnz x13, 238b
+	cbnz x13, 235b
 	movz x13, #6, lsl #0
 	str x13, [x0, #208]
-242:
+239:
 	mov v31.d[0], x30
 	bl {vg_rsa_square_4_4}
 	umov x30, v31.d[0]
 	ldr x13, [x0, #208]
 	sub x13, x13, #1
 	str x13, [x0, #208]
-	cbnz x13, 242b
-225:
+	cbnz x13, 239b
+224:
 216:
 	ldr x17, [x0, #128]
 	add x17, x17, #24
 	ldr x16, [x0, #64]
 	ldr x12, [x0, #48]
 	add x14, x12, #0
-243:
+240:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 243b
+	cbnz x14, 240b
 	ldr x16, [x0, #96]
 	ldr x12, [x0, #48]
 	add x14, x12, #0
-244:
+241:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 244b
+	cbnz x14, 241b
 	ldr x12, [x0, #48]
 	movz x9, #1, lsl #0
 	movz x13, #0, lsl #0
 	ldr x8, [x0, #120]
+	movz x7, #0, lsl #0
+	add x16, x8, #0
+	add x14, x12, #2
+242:
+	str x7, [x16, #0]
+	add x16, x16, #8
+	sub x14, x14, #1
+	cbnz x14, 242b
+	lsl x16, x13, #3
+	add x16, x8, x16
+	str x9, [x16, #0]
+	ldr x12, [x0, #48]
+	lsr x3, x12, #4
+	movz x4, #7, lsl #0
+	and x4, x12, x4
+	cbnz x3, 243f
+	ldr x8, [x0, #80]
+	ldr x9, [x0, #120]
+	ldr x10, [x0, #64]
+	ldr x11, [x0, #96]
+	ldr x5, [x0, #112]
+	ldr x6, [x0, #88]
+	ldr x12, [x0, #48]
+	ldr x15, [x0, #56]
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
@@ -688,82 +706,58 @@ vg_ffdh_generate_key_precompute:
 	add x16, x16, #8
 	sub x14, x14, #1
 	cbnz x14, 245b
-	lsl x16, x13, #3
-	add x16, x8, x16
-	str x9, [x16, #0]
-	ldr x12, [x0, #48]
-	lsr x3, x12, #4
-	movz x4, #7, lsl #0
-	and x4, x12, x4
-	cbnz x3, 246f
-	ldr x8, [x0, #80]
-	ldr x9, [x0, #120]
-	ldr x10, [x0, #64]
-	ldr x11, [x0, #96]
-	ldr x5, [x0, #112]
-	ldr x6, [x0, #88]
-	ldr x12, [x0, #48]
-	ldr x15, [x0, #56]
-	movz x7, #0, lsl #0
+	add x13, x12, #0
+246:
+	ldr x1, [x11, #0]
+	add x11, x11, #8
 	add x16, x8, #0
-	add x14, x12, #2
-248:
-	str x7, [x16, #0]
+	add x17, x9, #0
+	add x14, x12, #0
+	adds x2, x7, x7
+247:
+	ldr x3, [x17, #0]
+	mul x4, x1, x3
+	umulh x3, x1, x3
+	adcs x4, x4, x2
+	adc x2, x3, x7
+	ldr x3, [x16, #0]
+	adds x4, x4, x3
+	str x4, [x16, #0]
 	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 247b
+	adc x2, x2, x7
+	ldr x3, [x16, #0]
+	adds x3, x3, x2
+	str x3, [x16, #0]
+	ldr x3, [x16, #8]
+	adc x3, x3, x7
+	str x3, [x16, #8]
+	ldr x3, [x8, #0]
+	mul x1, x3, x15
+	ldr x4, [x10, #0]
+	mul x2, x1, x4
+	umulh x4, x1, x4
+	adds x2, x2, x3
+	adc x2, x4, x7
+	add x16, x8, #0
+	add x17, x10, #8
+	sub x14, x12, #1
+	adds x3, x7, x7
+248:
+	ldr x3, [x17, #0]
+	mul x4, x1, x3
+	umulh x3, x1, x3
+	adcs x4, x4, x2
+	adc x2, x3, x7
+	ldr x3, [x16, #8]
+	adds x4, x4, x3
+	str x4, [x16, #0]
+	add x16, x16, #8
+	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 248b
-	add x13, x12, #0
-249:
-	ldr x1, [x11, #0]
-	add x11, x11, #8
-	add x16, x8, #0
-	add x17, x9, #0
-	add x14, x12, #0
-	adds x2, x7, x7
-250:
-	ldr x3, [x17, #0]
-	mul x4, x1, x3
-	umulh x3, x1, x3
-	adcs x4, x4, x2
-	adc x2, x3, x7
-	ldr x3, [x16, #0]
-	adds x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 250b
-	adc x2, x2, x7
-	ldr x3, [x16, #0]
-	adds x3, x3, x2
-	str x3, [x16, #0]
-	ldr x3, [x16, #8]
-	adc x3, x3, x7
-	str x3, [x16, #8]
-	ldr x3, [x8, #0]
-	mul x1, x3, x15
-	ldr x4, [x10, #0]
-	mul x2, x1, x4
-	umulh x4, x1, x4
-	adds x2, x2, x3
-	adc x2, x4, x7
-	add x16, x8, #0
-	add x17, x10, #8
-	sub x14, x12, #1
-	adds x3, x7, x7
-251:
-	ldr x3, [x17, #0]
-	mul x4, x1, x3
-	umulh x3, x1, x3
-	adcs x4, x4, x2
-	adc x2, x3, x7
-	ldr x3, [x16, #8]
-	adds x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 251b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -773,13 +767,13 @@ vg_ffdh_generate_key_precompute:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 249b
+	cbnz x13, 246b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-252:
+249:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -788,12 +782,12 @@ vg_ffdh_generate_key_precompute:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 252b
+	cbnz x14, 249b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-253:
+250:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -802,10 +796,10 @@ vg_ffdh_generate_key_precompute:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 253b
-	b 247f
-246:
-	cbz x4, 254f
+	cbnz x14, 250b
+	b 244f
+243:
+	cbz x4, 251f
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #120]
 	ldr x10, [x0, #64]
@@ -817,20 +811,20 @@ vg_ffdh_generate_key_precompute:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-256:
+253:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 256b
+	cbnz x14, 253b
 	add x13, x12, #0
-257:
+254:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-258:
+255:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -842,7 +836,7 @@ vg_ffdh_generate_key_precompute:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 258b
+	cbnz x14, 255b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -861,7 +855,7 @@ vg_ffdh_generate_key_precompute:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-259:
+256:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -873,7 +867,7 @@ vg_ffdh_generate_key_precompute:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 259b
+	cbnz x14, 256b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -883,13 +877,13 @@ vg_ffdh_generate_key_precompute:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 257b
+	cbnz x13, 254b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-260:
+257:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -898,12 +892,12 @@ vg_ffdh_generate_key_precompute:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 260b
+	cbnz x14, 257b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-261:
+258:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -912,9 +906,9 @@ vg_ffdh_generate_key_precompute:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 261b
-	b 255f
-254:
+	cbnz x14, 258b
+	b 252f
+251:
 	ldr x8, [x0, #80]
 	add x8, x8, #16
 	ldr x9, [x0, #96]
@@ -925,7 +919,7 @@ vg_ffdh_generate_key_precompute:
 	add x16, x8, #0
 	add x14, x12, x12
 	lsr x14, x14, #3
-262:
+259:
 	str x7, [x16, #0]
 	str x7, [x16, #8]
 	str x7, [x16, #16]
@@ -936,7 +930,7 @@ vg_ffdh_generate_key_precompute:
 	str x7, [x16, #56]
 	add x16, x16, #64
 	sub x14, x14, #1
-	cbnz x14, 262b
+	cbnz x14, 259b
 	str x7, [x16, #0]
 	str x7, [x16, #8]
 	mov v16.d[0], x19
@@ -952,7 +946,7 @@ vg_ffdh_generate_key_precompute:
 	mov v26.d[0], x30
 	ldr x8, [x0, #96]
 	lsr x12, x12, #3
-263:
+260:
 	ldr x17, [x0, #96]
 	sub x16, x8, x17
 	ldr x13, [x0, #80]
@@ -962,7 +956,7 @@ vg_ffdh_generate_key_precompute:
 	ldr x15, [x0, #48]
 	lsr x15, x15, #3
 	movz x10, #0, lsl #0
-264:
+261:
 	ldr x19, [x16, #0]
 	ldr x20, [x16, #8]
 	ldr x21, [x16, #16]
@@ -1320,10 +1314,10 @@ vg_ffdh_generate_key_precompute:
 	str x26, [x16, #56]
 	add x17, x17, #64
 	sub x15, x15, #1
-	cbnz x15, 264b
+	cbnz x15, 261b
 	add x8, x8, #64
 	sub x12, x12, #1
-	cbnz x12, 263b
+	cbnz x12, 260b
 	umov x19, v16.d[0]
 	umov x20, v17.d[0]
 	umov x21, v18.d[0]
@@ -1356,7 +1350,7 @@ vg_ffdh_generate_key_precompute:
 	str x30, [x16, #80]
 	lsr x12, x12, #3
 	movz x10, #0, lsl #0
-265:
+262:
 	ldr x19, [x8, #0]
 	ldr x20, [x8, #8]
 	ldr x21, [x8, #16]
@@ -1675,7 +1669,7 @@ vg_ffdh_generate_key_precompute:
 	ldr x15, [x0, #48]
 	lsr x15, x15, #3
 	sub x15, x15, #1
-266:
+263:
 	ldr x13, [x16, #0]
 	adds x19, x19, x13
 	ldr x13, [x16, #8]
@@ -2013,7 +2007,7 @@ vg_ffdh_generate_key_precompute:
 	adcs x26, x1, x30
 	add x17, x17, #64
 	sub x15, x15, #1
-	cbnz x15, 266b
+	cbnz x15, 263b
 	movz x1, #1, lsl #0
 	subs x1, x10, x1
 	ldr x13, [x16, #0]
@@ -2043,7 +2037,7 @@ vg_ffdh_generate_key_precompute:
 	str x26, [x16, #56]
 	add x8, x8, #64
 	sub x12, x12, #1
-	cbnz x12, 265b
+	cbnz x12, 262b
 	ldr x12, [x0, #48]
 	lsl x16, x12, #3
 	add x16, x8, x16
@@ -2069,7 +2063,7 @@ vg_ffdh_generate_key_precompute:
 	add x13, x6, #0
 	lsr x14, x12, #2
 	subs x3, x7, x7
-267:
+264:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -2090,12 +2084,12 @@ vg_ffdh_generate_key_precompute:
 	add x17, x17, #32
 	add x13, x13, #32
 	sub x14, x14, #1
-	cbnz x14, 267b
+	cbnz x14, 264b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	lsr x14, x12, #2
-268:
+265:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -2116,9 +2110,9 @@ vg_ffdh_generate_key_precompute:
 	add x6, x6, #32
 	add x5, x5, #32
 	sub x14, x14, #1
-	cbnz x14, 268b
-255:
-247:
+	cbnz x14, 265b
+252:
+244:
 	movz x3, #0, lsl #0
 	ldr x17, [x0, #128]
 	ldr x12, [x0, #48]
@@ -2129,13 +2123,13 @@ vg_ffdh_generate_key_precompute:
 	add x17, x17, #24
 	ldr x16, [x0, #112]
 	add x14, x12, #0
-269:
+266:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 269b
+	cbnz x14, 266b
 	ldr x1, [x0, #136]
 	ldr x2, [x0, #144]
 	add x1, x1, x2
@@ -2143,26 +2137,26 @@ vg_ffdh_generate_key_precompute:
 	ldr x12, [x0, #48]
 	movz x3, #0, lsl #0
 	movz x6, #7, lsl #0
-270:
+267:
 	sub x2, x2, #1
 	lsl x3, x3, #8
 	ldrb w4, [x1, #0]
 	add x3, x3, x4
 	add x1, x1, #1
 	and x5, x2, x6
-	cbz x5, 271f
-	b 272f
-271:
+	cbz x5, 268f
+	b 269f
+268:
 	add x5, x8, x2
 	str x3, [x5, #0]
 	movz x3, #0, lsl #0
-272:
-	cbnz x2, 270b
+269:
+	cbnz x2, 267b
 	ldr x12, [x0, #48]
 	lsr x3, x12, #4
 	movz x4, #7, lsl #0
 	and x4, x12, x4
-	cbnz x3, 273f
+	cbnz x3, 270f
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #96]
 	ldr x10, [x0, #64]
@@ -2174,63 +2168,63 @@ vg_ffdh_generate_key_precompute:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-275:
+272:
 	str x7, [x16, #0]
 	add x16, x16, #8
+	sub x14, x14, #1
+	cbnz x14, 272b
+	add x13, x12, #0
+273:
+	ldr x1, [x11, #0]
+	add x11, x11, #8
+	add x16, x8, #0
+	add x17, x9, #0
+	add x14, x12, #0
+	adds x2, x7, x7
+274:
+	ldr x3, [x17, #0]
+	mul x4, x1, x3
+	umulh x3, x1, x3
+	adcs x4, x4, x2
+	adc x2, x3, x7
+	ldr x3, [x16, #0]
+	adds x4, x4, x3
+	str x4, [x16, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 274b
+	adc x2, x2, x7
+	ldr x3, [x16, #0]
+	adds x3, x3, x2
+	str x3, [x16, #0]
+	ldr x3, [x16, #8]
+	adc x3, x3, x7
+	str x3, [x16, #8]
+	ldr x3, [x8, #0]
+	mul x1, x3, x15
+	ldr x4, [x10, #0]
+	mul x2, x1, x4
+	umulh x4, x1, x4
+	adds x2, x2, x3
+	adc x2, x4, x7
+	add x16, x8, #0
+	add x17, x10, #8
+	sub x14, x12, #1
+	adds x3, x7, x7
+275:
+	ldr x3, [x17, #0]
+	mul x4, x1, x3
+	umulh x3, x1, x3
+	adcs x4, x4, x2
+	adc x2, x3, x7
+	ldr x3, [x16, #8]
+	adds x4, x4, x3
+	str x4, [x16, #0]
+	add x16, x16, #8
+	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 275b
-	add x13, x12, #0
-276:
-	ldr x1, [x11, #0]
-	add x11, x11, #8
-	add x16, x8, #0
-	add x17, x9, #0
-	add x14, x12, #0
-	adds x2, x7, x7
-277:
-	ldr x3, [x17, #0]
-	mul x4, x1, x3
-	umulh x3, x1, x3
-	adcs x4, x4, x2
-	adc x2, x3, x7
-	ldr x3, [x16, #0]
-	adds x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 277b
-	adc x2, x2, x7
-	ldr x3, [x16, #0]
-	adds x3, x3, x2
-	str x3, [x16, #0]
-	ldr x3, [x16, #8]
-	adc x3, x3, x7
-	str x3, [x16, #8]
-	ldr x3, [x8, #0]
-	mul x1, x3, x15
-	ldr x4, [x10, #0]
-	mul x2, x1, x4
-	umulh x4, x1, x4
-	adds x2, x2, x3
-	adc x2, x4, x7
-	add x16, x8, #0
-	add x17, x10, #8
-	sub x14, x12, #1
-	adds x3, x7, x7
-278:
-	ldr x3, [x17, #0]
-	mul x4, x1, x3
-	umulh x3, x1, x3
-	adcs x4, x4, x2
-	adc x2, x3, x7
-	ldr x3, [x16, #8]
-	adds x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 278b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -2240,13 +2234,13 @@ vg_ffdh_generate_key_precompute:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 276b
+	cbnz x13, 273b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-279:
+276:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -2255,12 +2249,12 @@ vg_ffdh_generate_key_precompute:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 279b
+	cbnz x14, 276b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-280:
+277:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -2269,10 +2263,10 @@ vg_ffdh_generate_key_precompute:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 280b
-	b 274f
-273:
-	cbz x4, 281f
+	cbnz x14, 277b
+	b 271f
+270:
+	cbz x4, 278f
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #96]
 	ldr x10, [x0, #64]
@@ -2284,20 +2278,20 @@ vg_ffdh_generate_key_precompute:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-283:
+280:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 283b
+	cbnz x14, 280b
 	add x13, x12, #0
-284:
+281:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-285:
+282:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -2309,7 +2303,7 @@ vg_ffdh_generate_key_precompute:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 285b
+	cbnz x14, 282b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -2328,7 +2322,7 @@ vg_ffdh_generate_key_precompute:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-286:
+283:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -2340,7 +2334,7 @@ vg_ffdh_generate_key_precompute:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 286b
+	cbnz x14, 283b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -2350,13 +2344,13 @@ vg_ffdh_generate_key_precompute:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 284b
+	cbnz x13, 281b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-287:
+284:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -2365,12 +2359,12 @@ vg_ffdh_generate_key_precompute:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 287b
+	cbnz x14, 284b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-288:
+285:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -2379,9 +2373,9 @@ vg_ffdh_generate_key_precompute:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 288b
-	b 282f
-281:
+	cbnz x14, 285b
+	b 279f
+278:
 	ldr x8, [x0, #80]
 	add x8, x8, #16
 	ldr x9, [x0, #72]
@@ -2392,7 +2386,7 @@ vg_ffdh_generate_key_precompute:
 	add x16, x8, #0
 	add x14, x12, x12
 	lsr x14, x14, #3
-289:
+286:
 	str x7, [x16, #0]
 	str x7, [x16, #8]
 	str x7, [x16, #16]
@@ -2403,7 +2397,7 @@ vg_ffdh_generate_key_precompute:
 	str x7, [x16, #56]
 	add x16, x16, #64
 	sub x14, x14, #1
-	cbnz x14, 289b
+	cbnz x14, 286b
 	str x7, [x16, #0]
 	str x7, [x16, #8]
 	mov v16.d[0], x19
@@ -2419,7 +2413,7 @@ vg_ffdh_generate_key_precompute:
 	mov v26.d[0], x30
 	ldr x8, [x0, #72]
 	lsr x12, x12, #3
-290:
+287:
 	ldr x17, [x0, #72]
 	sub x16, x8, x17
 	ldr x13, [x0, #80]
@@ -2429,7 +2423,7 @@ vg_ffdh_generate_key_precompute:
 	ldr x15, [x0, #48]
 	lsr x15, x15, #3
 	movz x10, #0, lsl #0
-291:
+288:
 	ldr x19, [x16, #0]
 	ldr x20, [x16, #8]
 	ldr x21, [x16, #16]
@@ -2787,10 +2781,10 @@ vg_ffdh_generate_key_precompute:
 	str x26, [x16, #56]
 	add x17, x17, #64
 	sub x15, x15, #1
-	cbnz x15, 291b
+	cbnz x15, 288b
 	add x8, x8, #64
 	sub x12, x12, #1
-	cbnz x12, 290b
+	cbnz x12, 287b
 	umov x19, v16.d[0]
 	umov x20, v17.d[0]
 	umov x21, v18.d[0]
@@ -2823,7 +2817,7 @@ vg_ffdh_generate_key_precompute:
 	str x30, [x16, #80]
 	lsr x12, x12, #3
 	movz x10, #0, lsl #0
-292:
+289:
 	ldr x19, [x8, #0]
 	ldr x20, [x8, #8]
 	ldr x21, [x8, #16]
@@ -3142,7 +3136,7 @@ vg_ffdh_generate_key_precompute:
 	ldr x15, [x0, #48]
 	lsr x15, x15, #3
 	sub x15, x15, #1
-293:
+290:
 	ldr x13, [x16, #0]
 	adds x19, x19, x13
 	ldr x13, [x16, #8]
@@ -3480,7 +3474,7 @@ vg_ffdh_generate_key_precompute:
 	adcs x26, x1, x30
 	add x17, x17, #64
 	sub x15, x15, #1
-	cbnz x15, 293b
+	cbnz x15, 290b
 	movz x1, #1, lsl #0
 	subs x1, x10, x1
 	ldr x13, [x16, #0]
@@ -3510,7 +3504,7 @@ vg_ffdh_generate_key_precompute:
 	str x26, [x16, #56]
 	add x8, x8, #64
 	sub x12, x12, #1
-	cbnz x12, 292b
+	cbnz x12, 289b
 	ldr x12, [x0, #48]
 	lsl x16, x12, #3
 	add x16, x8, x16
@@ -3536,7 +3530,7 @@ vg_ffdh_generate_key_precompute:
 	add x13, x6, #0
 	lsr x14, x12, #2
 	subs x3, x7, x7
-294:
+291:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -3557,12 +3551,12 @@ vg_ffdh_generate_key_precompute:
 	add x17, x17, #32
 	add x13, x13, #32
 	sub x14, x14, #1
-	cbnz x14, 294b
+	cbnz x14, 291b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	lsr x14, x12, #2
-295:
+292:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -3583,9 +3577,9 @@ vg_ffdh_generate_key_precompute:
 	add x6, x6, #32
 	add x5, x5, #32
 	sub x14, x14, #1
-	cbnz x14, 295b
-282:
-274:
+	cbnz x14, 292b
+279:
+271:
 	movz x3, #1, lsl #0
 	ldr x17, [x0, #128]
 	ldr x12, [x0, #48]
@@ -3596,48 +3590,48 @@ vg_ffdh_generate_key_precompute:
 	add x17, x17, #24
 	ldr x16, [x0, #104]
 	add x14, x12, #0
-296:
+293:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 296b
+	cbnz x14, 293b
 	movz x3, #2, lsl #0
 	str x3, [x0, #216]
-297:
+294:
 	ldr x12, [x0, #48]
 	ldr x16, [x0, #104]
 	ldr x17, [x0, #112]
 	add x14, x12, #0
-298:
+295:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 298b
+	cbnz x14, 295b
 	ldr x3, [x0, #176]
 	str x3, [x0, #208]
-299:
+296:
 	mov v31.d[0], x30
 	bl {vg_rsa_square_6_6}
 	umov x30, v31.d[0]
 	ldr x3, [x0, #208]
 	sub x3, x3, #1
 	str x3, [x0, #208]
-	cbnz x3, 299b
+	cbnz x3, 296b
 	ldr x12, [x0, #48]
 	ldr x16, [x0, #112]
 	ldr x17, [x0, #104]
 	add x14, x12, #0
-2100:
+297:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2100b
+	cbnz x14, 297b
 	ldr x3, [x0, #216]
 	ldr x17, [x0, #128]
 	ldr x12, [x0, #48]
@@ -3648,16 +3642,16 @@ vg_ffdh_generate_key_precompute:
 	add x17, x17, #24
 	ldr x16, [x0, #104]
 	add x14, x12, #0
-2101:
+298:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2101b
+	cbnz x14, 298b
 	movz x3, #1, lsl #0
 	str x3, [x0, #232]
-2102:
+299:
 	ldr x3, [x0, #232]
 	ldr x17, [x0, #128]
 	ldr x12, [x0, #48]
@@ -3669,18 +3663,18 @@ vg_ffdh_generate_key_precompute:
 	add x16, x17, #0
 	ldr x17, [x0, #72]
 	add x14, x12, #0
-2103:
+2100:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2103b
+	cbnz x14, 2100b
 	ldr x12, [x0, #48]
 	lsr x3, x12, #4
 	movz x4, #7, lsl #0
 	and x4, x12, x4
-	cbnz x3, 2104f
+	cbnz x3, 2101f
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #72]
 	ldr x10, [x0, #64]
@@ -3692,63 +3686,63 @@ vg_ffdh_generate_key_precompute:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2106:
+2103:
 	str x7, [x16, #0]
 	add x16, x16, #8
+	sub x14, x14, #1
+	cbnz x14, 2103b
+	add x13, x12, #0
+2104:
+	ldr x1, [x11, #0]
+	add x11, x11, #8
+	add x16, x8, #0
+	add x17, x9, #0
+	add x14, x12, #0
+	adds x2, x7, x7
+2105:
+	ldr x3, [x17, #0]
+	mul x4, x1, x3
+	umulh x3, x1, x3
+	adcs x4, x4, x2
+	adc x2, x3, x7
+	ldr x3, [x16, #0]
+	adds x4, x4, x3
+	str x4, [x16, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 2105b
+	adc x2, x2, x7
+	ldr x3, [x16, #0]
+	adds x3, x3, x2
+	str x3, [x16, #0]
+	ldr x3, [x16, #8]
+	adc x3, x3, x7
+	str x3, [x16, #8]
+	ldr x3, [x8, #0]
+	mul x1, x3, x15
+	ldr x4, [x10, #0]
+	mul x2, x1, x4
+	umulh x4, x1, x4
+	adds x2, x2, x3
+	adc x2, x4, x7
+	add x16, x8, #0
+	add x17, x10, #8
+	sub x14, x12, #1
+	adds x3, x7, x7
+2106:
+	ldr x3, [x17, #0]
+	mul x4, x1, x3
+	umulh x3, x1, x3
+	adcs x4, x4, x2
+	adc x2, x3, x7
+	ldr x3, [x16, #8]
+	adds x4, x4, x3
+	str x4, [x16, #0]
+	add x16, x16, #8
+	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 2106b
-	add x13, x12, #0
-2107:
-	ldr x1, [x11, #0]
-	add x11, x11, #8
-	add x16, x8, #0
-	add x17, x9, #0
-	add x14, x12, #0
-	adds x2, x7, x7
-2108:
-	ldr x3, [x17, #0]
-	mul x4, x1, x3
-	umulh x3, x1, x3
-	adcs x4, x4, x2
-	adc x2, x3, x7
-	ldr x3, [x16, #0]
-	adds x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2108b
-	adc x2, x2, x7
-	ldr x3, [x16, #0]
-	adds x3, x3, x2
-	str x3, [x16, #0]
-	ldr x3, [x16, #8]
-	adc x3, x3, x7
-	str x3, [x16, #8]
-	ldr x3, [x8, #0]
-	mul x1, x3, x15
-	ldr x4, [x10, #0]
-	mul x2, x1, x4
-	umulh x4, x1, x4
-	adds x2, x2, x3
-	adc x2, x4, x7
-	add x16, x8, #0
-	add x17, x10, #8
-	sub x14, x12, #1
-	adds x3, x7, x7
-2109:
-	ldr x3, [x17, #0]
-	mul x4, x1, x3
-	umulh x3, x1, x3
-	adcs x4, x4, x2
-	adc x2, x3, x7
-	ldr x3, [x16, #8]
-	adds x4, x4, x3
-	str x4, [x16, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2109b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -3758,13 +3752,13 @@ vg_ffdh_generate_key_precompute:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 2107b
+	cbnz x13, 2104b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-2110:
+2107:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -3773,12 +3767,12 @@ vg_ffdh_generate_key_precompute:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 2110b
+	cbnz x14, 2107b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-2111:
+2108:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -3787,10 +3781,10 @@ vg_ffdh_generate_key_precompute:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2111b
-	b 2105f
-2104:
-	cbz x4, 2112f
+	cbnz x14, 2108b
+	b 2102f
+2101:
+	cbz x4, 2109f
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #72]
 	ldr x10, [x0, #64]
@@ -3802,20 +3796,20 @@ vg_ffdh_generate_key_precompute:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2114:
+2111:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2114b
+	cbnz x14, 2111b
 	add x13, x12, #0
-2115:
+2112:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-2116:
+2113:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -3827,7 +3821,7 @@ vg_ffdh_generate_key_precompute:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2116b
+	cbnz x14, 2113b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -3846,7 +3840,7 @@ vg_ffdh_generate_key_precompute:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-2117:
+2114:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -3858,7 +3852,7 @@ vg_ffdh_generate_key_precompute:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2117b
+	cbnz x14, 2114b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -3868,13 +3862,13 @@ vg_ffdh_generate_key_precompute:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 2115b
+	cbnz x13, 2112b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-2118:
+2115:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -3883,12 +3877,12 @@ vg_ffdh_generate_key_precompute:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 2118b
+	cbnz x14, 2115b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-2119:
+2116:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -3897,9 +3891,9 @@ vg_ffdh_generate_key_precompute:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2119b
-	b 2113f
-2112:
+	cbnz x14, 2116b
+	b 2110f
+2109:
 	ldr x8, [x0, #80]
 	add x8, x8, #16
 	ldr x9, [x0, #104]
@@ -3910,7 +3904,7 @@ vg_ffdh_generate_key_precompute:
 	add x16, x8, #0
 	add x14, x12, x12
 	lsr x14, x14, #3
-2120:
+2117:
 	str x7, [x16, #0]
 	str x7, [x16, #8]
 	str x7, [x16, #16]
@@ -3921,7 +3915,7 @@ vg_ffdh_generate_key_precompute:
 	str x7, [x16, #56]
 	add x16, x16, #64
 	sub x14, x14, #1
-	cbnz x14, 2120b
+	cbnz x14, 2117b
 	str x7, [x16, #0]
 	str x7, [x16, #8]
 	mov v16.d[0], x19
@@ -3937,7 +3931,7 @@ vg_ffdh_generate_key_precompute:
 	mov v26.d[0], x30
 	ldr x8, [x0, #104]
 	lsr x12, x12, #3
-2121:
+2118:
 	ldr x17, [x0, #104]
 	sub x16, x8, x17
 	ldr x13, [x0, #80]
@@ -3947,7 +3941,7 @@ vg_ffdh_generate_key_precompute:
 	ldr x15, [x0, #48]
 	lsr x15, x15, #3
 	movz x10, #0, lsl #0
-2122:
+2119:
 	ldr x19, [x16, #0]
 	ldr x20, [x16, #8]
 	ldr x21, [x16, #16]
@@ -4305,10 +4299,10 @@ vg_ffdh_generate_key_precompute:
 	str x26, [x16, #56]
 	add x17, x17, #64
 	sub x15, x15, #1
-	cbnz x15, 2122b
+	cbnz x15, 2119b
 	add x8, x8, #64
 	sub x12, x12, #1
-	cbnz x12, 2121b
+	cbnz x12, 2118b
 	umov x19, v16.d[0]
 	umov x20, v17.d[0]
 	umov x21, v18.d[0]
@@ -4341,7 +4335,7 @@ vg_ffdh_generate_key_precompute:
 	str x30, [x16, #80]
 	lsr x12, x12, #3
 	movz x10, #0, lsl #0
-2123:
+2120:
 	ldr x19, [x8, #0]
 	ldr x20, [x8, #8]
 	ldr x21, [x8, #16]
@@ -4660,7 +4654,7 @@ vg_ffdh_generate_key_precompute:
 	ldr x15, [x0, #48]
 	lsr x15, x15, #3
 	sub x15, x15, #1
-2124:
+2121:
 	ldr x13, [x16, #0]
 	adds x19, x19, x13
 	ldr x13, [x16, #8]
@@ -4998,7 +4992,7 @@ vg_ffdh_generate_key_precompute:
 	adcs x26, x1, x30
 	add x17, x17, #64
 	sub x15, x15, #1
-	cbnz x15, 2124b
+	cbnz x15, 2121b
 	movz x1, #1, lsl #0
 	subs x1, x10, x1
 	ldr x13, [x16, #0]
@@ -5028,7 +5022,7 @@ vg_ffdh_generate_key_precompute:
 	str x26, [x16, #56]
 	add x8, x8, #64
 	sub x12, x12, #1
-	cbnz x12, 2123b
+	cbnz x12, 2120b
 	ldr x12, [x0, #48]
 	lsl x16, x12, #3
 	add x16, x8, x16
@@ -5054,7 +5048,7 @@ vg_ffdh_generate_key_precompute:
 	add x13, x6, #0
 	lsr x14, x12, #2
 	subs x3, x7, x7
-2125:
+2122:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -5075,12 +5069,12 @@ vg_ffdh_generate_key_precompute:
 	add x17, x17, #32
 	add x13, x13, #32
 	sub x14, x14, #1
-	cbnz x14, 2125b
+	cbnz x14, 2122b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	lsr x14, x12, #2
-2126:
+2123:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -5101,9 +5095,9 @@ vg_ffdh_generate_key_precompute:
 	add x6, x6, #32
 	add x5, x5, #32
 	sub x14, x14, #1
-	cbnz x14, 2126b
-2113:
-2105:
+	cbnz x14, 2123b
+2110:
+2102:
 	ldr x3, [x0, #232]
 	ldr x4, [x0, #216]
 	add x3, x3, x4
@@ -5116,24 +5110,24 @@ vg_ffdh_generate_key_precompute:
 	add x17, x17, #24
 	ldr x16, [x0, #112]
 	add x14, x12, #0
-2127:
+2124:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2127b
+	cbnz x14, 2124b
 	ldr x3, [x0, #232]
 	add x3, x3, #1
 	str x3, [x0, #232]
 	ldr x4, [x0, #216]
 	sub x3, x3, x4
-	cbnz x3, 2102b
+	cbnz x3, 299b
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	str x3, [x0, #216]
 	sub x3, x3, #32
-	cbnz x3, 297b
+	cbnz x3, 294b
 	movz x0, #1, lsl #0
 	movz x1, #0, lsl #0
 	movz x2, #0, lsl #0
@@ -5863,26 +5857,24 @@ vg_ffdh_check_public:
 	movz x13, #64, lsl #0
 	sub x6, x3, #1
 	cbz x6, 226f
-228:
+227:
 	lsr x3, x3, #1
 	add x9, x9, x9
 	sub x13, x13, #1
 	sub x6, x3, #1
-	cbnz x6, 228b
-	b 227f
+	cbnz x6, 227b
 226:
-227:
 	str x13, [x0, #208]
 	sub x13, x12, #1
 	ldr x8, [x0, #96]
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-229:
+228:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 229b
+	cbnz x14, 228b
 	lsl x16, x13, #3
 	add x16, x8, x16
 	str x9, [x16, #0]
@@ -5890,7 +5882,7 @@ vg_ffdh_check_public:
 	ldr x12, [x0, #48]
 	add x13, x13, x12
 	str x13, [x0, #208]
-230:
+229:
 	ldr x5, [x0, #96]
 	ldr x10, [x0, #64]
 	ldr x8, [x0, #80]
@@ -5901,14 +5893,14 @@ vg_ffdh_check_public:
 	add x16, x8, #0
 	add x14, x12, #0
 	adds x3, x7, x7
-231:
+230:
 	ldr x3, [x17, #0]
 	adcs x3, x3, x3
 	str x3, [x16, #0]
 	add x17, x17, #8
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 231b
+	cbnz x14, 230b
 	adc x3, x7, x7
 	str x3, [x16, #0]
 	add x16, x8, #0
@@ -5916,7 +5908,7 @@ vg_ffdh_check_public:
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-232:
+231:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -5925,12 +5917,12 @@ vg_ffdh_check_public:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 232b
+	cbnz x14, 231b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-233:
+232:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -5939,53 +5931,53 @@ vg_ffdh_check_public:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 233b
+	cbnz x14, 232b
 	ldr x13, [x0, #208]
 	sub x13, x13, #1
 	str x13, [x0, #208]
-	cbnz x13, 230b
+	cbnz x13, 229b
 	movz x13, #6, lsl #0
 	str x13, [x0, #208]
-234:
+233:
 	mov v31.d[0], x30
 	bl {vg_rsa_square_4_4}
 	umov x30, v31.d[0]
 	ldr x13, [x0, #208]
 	sub x13, x13, #1
 	str x13, [x0, #208]
-	cbnz x13, 234b
+	cbnz x13, 233b
 220:
 	ldr x8, [x0, #104]
 	ldr x12, [x0, #48]
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-235:
+234:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 235b
+	cbnz x14, 234b
 	ldr x5, [x0, #128]
 	ldr x1, [x5, #152]
 	ldr x2, [x5, #144]
 	ldr x8, [x0, #104]
 	movz x3, #0, lsl #0
 	movz x6, #7, lsl #0
-236:
+235:
 	sub x2, x2, #1
 	lsl x3, x3, #8
 	ldrb w4, [x1, #0]
 	add x3, x3, x4
 	add x1, x1, #1
 	and x5, x2, x6
-	cbz x5, 237f
-	b 238f
-237:
+	cbz x5, 236f
+	b 237f
+236:
 	add x5, x8, x2
 	str x3, [x5, #0]
 	movz x3, #0, lsl #0
-238:
-	cbnz x2, 236b
+237:
+	cbnz x2, 235b
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #120]
 	ldr x10, [x0, #64]
@@ -5997,20 +5989,20 @@ vg_ffdh_check_public:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-239:
+238:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 239b
+	cbnz x14, 238b
 	add x13, x12, #0
-240:
+239:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-241:
+240:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -6022,7 +6014,7 @@ vg_ffdh_check_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 241b
+	cbnz x14, 240b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -6041,7 +6033,7 @@ vg_ffdh_check_public:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-242:
+241:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -6053,7 +6045,7 @@ vg_ffdh_check_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 242b
+	cbnz x14, 241b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -6063,13 +6055,13 @@ vg_ffdh_check_public:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 240b
+	cbnz x13, 239b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-243:
+242:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -6078,12 +6070,12 @@ vg_ffdh_check_public:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 243b
+	cbnz x14, 242b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-244:
+243:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -6092,7 +6084,7 @@ vg_ffdh_check_public:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 244b
+	cbnz x14, 243b
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #96]
 	ldr x10, [x0, #64]
@@ -6104,20 +6096,20 @@ vg_ffdh_check_public:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-245:
+244:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 245b
+	cbnz x14, 244b
 	add x13, x12, #0
-246:
+245:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-247:
+246:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -6129,7 +6121,7 @@ vg_ffdh_check_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 247b
+	cbnz x14, 246b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -6148,7 +6140,7 @@ vg_ffdh_check_public:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-248:
+247:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -6160,7 +6152,7 @@ vg_ffdh_check_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 248b
+	cbnz x14, 247b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -6170,13 +6162,13 @@ vg_ffdh_check_public:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 246b
+	cbnz x13, 245b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-249:
+248:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -6185,12 +6177,12 @@ vg_ffdh_check_public:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 249b
+	cbnz x14, 248b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-250:
+249:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -6199,10 +6191,21 @@ vg_ffdh_check_public:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 250b
+	cbnz x14, 249b
 	ldr x12, [x0, #48]
 	ldr x16, [x0, #96]
 	ldr x17, [x0, #72]
+	add x14, x12, #0
+250:
+	ldr x3, [x16, #0]
+	str x3, [x17, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 250b
+	ldr x12, [x0, #48]
+	ldr x16, [x0, #104]
+	ldr x17, [x0, #96]
 	add x14, x12, #0
 251:
 	ldr x3, [x16, #0]
@@ -6211,17 +6214,6 @@ vg_ffdh_check_public:
 	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 251b
-	ldr x12, [x0, #48]
-	ldr x16, [x0, #104]
-	ldr x17, [x0, #96]
-	add x14, x12, #0
-252:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 252b
 	ldr x5, [x0, #128]
 	ldr x3, [x5, #184]
 	str x3, [x0, #136]
@@ -6240,13 +6232,13 @@ vg_ffdh_check_public:
 	ldr x16, [x0, #112]
 	ldr x17, [x0, #208]
 	add x14, x12, #0
-253:
+252:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 253b
+	cbnz x14, 252b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -6257,6 +6249,17 @@ vg_ffdh_check_public:
 	ldr x16, [x0, #96]
 	ldr x17, [x0, #208]
 	add x14, x12, #0
+253:
+	ldr x3, [x16, #0]
+	str x3, [x17, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 253b
+	ldr x12, [x0, #48]
+	ldr x16, [x0, #96]
+	ldr x17, [x0, #104]
+	add x14, x12, #0
 254:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
@@ -6264,20 +6267,9 @@ vg_ffdh_check_public:
 	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 254b
-	ldr x12, [x0, #48]
-	ldr x16, [x0, #96]
-	ldr x17, [x0, #104]
-	add x14, x12, #0
-255:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 255b
 	movz x3, #30, lsl #0
 	str x3, [x0, #160]
-256:
+255:
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #96]
 	ldr x10, [x0, #64]
@@ -6289,20 +6281,20 @@ vg_ffdh_check_public:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-257:
+256:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 257b
+	cbnz x14, 256b
 	add x13, x12, #0
-258:
+257:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-259:
+258:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -6314,7 +6306,7 @@ vg_ffdh_check_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 259b
+	cbnz x14, 258b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -6333,7 +6325,7 @@ vg_ffdh_check_public:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-260:
+259:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -6345,7 +6337,7 @@ vg_ffdh_check_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 260b
+	cbnz x14, 259b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -6355,13 +6347,13 @@ vg_ffdh_check_public:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 258b
+	cbnz x13, 257b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-261:
+260:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -6370,12 +6362,12 @@ vg_ffdh_check_public:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 261b
+	cbnz x14, 260b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-262:
+261:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -6384,7 +6376,7 @@ vg_ffdh_check_public:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 262b
+	cbnz x14, 261b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -6395,17 +6387,17 @@ vg_ffdh_check_public:
 	ldr x16, [x0, #104]
 	ldr x17, [x0, #208]
 	add x14, x12, #0
-263:
+262:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 263b
+	cbnz x14, 262b
 	ldr x3, [x0, #160]
 	sub x3, x3, #1
 	str x3, [x0, #160]
-	cbnz x3, 256b
+	cbnz x3, 255b
 	movz x3, #0, lsl #0
 	str x3, [x0, #216]
 	str x3, [x0, #160]
@@ -6417,10 +6409,10 @@ vg_ffdh_check_public:
 	movz x4, #1, lsl #0
 	movz x5, #0, lsl #0
 	csel x9, x4, x5, hs
-	cbnz x9, 264f
-	b 265f
-264:
-266:
+	cbnz x9, 263f
+	b 264f
+263:
+265:
 	ldr x3, [x0, #136]
 	ldr x4, [x0, #152]
 	add x3, x3, x4
@@ -6516,15 +6508,15 @@ vg_ffdh_check_public:
 	movz x4, #1, lsl #0
 	movz x5, #0, lsl #0
 	csel x9, x4, x5, hs
-	cbnz x9, 266b
-265:
+	cbnz x9, 265b
+264:
 	ldr x3, [x0, #144]
 	ldr x4, [x0, #152]
 	sub x3, x3, x4
-	cbnz x3, 267f
-	b 268f
-267:
-269:
+	cbnz x3, 266f
+	b 267f
+266:
+268:
 	ldr x3, [x0, #136]
 	ldr x4, [x0, #152]
 	add x3, x3, x4
@@ -6542,13 +6534,13 @@ vg_ffdh_check_public:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 270f
-	b 271f
-270:
+	cbz x3, 269f
+	b 270f
+269:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-271:
+270:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -6561,13 +6553,13 @@ vg_ffdh_check_public:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 272f
-	b 273f
-272:
+	cbz x3, 271f
+	b 272f
+271:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-273:
+272:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -6580,13 +6572,13 @@ vg_ffdh_check_public:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 274f
-	b 275f
-274:
+	cbz x3, 273f
+	b 274f
+273:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-275:
+274:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -6599,13 +6591,13 @@ vg_ffdh_check_public:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 276f
-	b 277f
-276:
+	cbz x3, 275f
+	b 276f
+275:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-277:
+276:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -6618,13 +6610,13 @@ vg_ffdh_check_public:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 278f
-	b 279f
-278:
+	cbz x3, 277f
+	b 278f
+277:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-279:
+278:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -6637,13 +6629,13 @@ vg_ffdh_check_public:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 280f
-	b 281f
-280:
+	cbz x3, 279f
+	b 280f
+279:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-281:
+280:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -6656,13 +6648,13 @@ vg_ffdh_check_public:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 282f
-	b 283f
-282:
+	cbz x3, 281f
+	b 282f
+281:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-283:
+282:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -6675,56 +6667,56 @@ vg_ffdh_check_public:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 284f
-	b 285f
-284:
+	cbz x3, 283f
+	b 284f
+283:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-285:
+284:
 	ldr x3, [x0, #152]
 	add x3, x3, #1
 	str x3, [x0, #152]
 	ldr x3, [x0, #144]
 	ldr x4, [x0, #152]
 	sub x3, x3, x4
-	cbnz x3, 269b
-268:
+	cbnz x3, 268b
+267:
 	ldr x3, [x0, #160]
-	cbnz x3, 286f
-	b 287f
-286:
-288:
+	cbnz x3, 285f
+	b 286f
+285:
+287:
 	mov v31.d[0], x30
 	bl {vg_rsa_square_6_6}
 	umov x30, v31.d[0]
 	ldr x3, [x0, #160]
 	sub x3, x3, #1
 	str x3, [x0, #160]
-	cbnz x3, 288b
+	cbnz x3, 287b
 	ldr x12, [x0, #48]
 	lsr x3, x12, #3
 	movz x4, #7, lsl #0
 	and x4, x12, x4
-	cbnz x3, 289f
+	cbnz x3, 288f
 	ldr x3, [x0, #200]
 	str x3, [x0, #208]
 	movz x3, #0, lsl #0
 	str x3, [x0, #224]
+290:
+	ldr x3, [x0, #224]
+	ldr x4, [x0, #216]
+	eor x3, x3, x4
+	movz x4, #1, lsl #0
+	subs x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x4, x7, #1
+	csel x15, x7, x4, hs
+	ldr x12, [x0, #48]
+	ldr x16, [x0, #208]
+	ldr x17, [x0, #104]
+	add x14, x12, #0
 291:
-	ldr x3, [x0, #224]
-	ldr x4, [x0, #216]
-	eor x3, x3, x4
-	movz x4, #1, lsl #0
-	subs x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x4, x7, #1
-	csel x15, x7, x4, hs
-	ldr x12, [x0, #48]
-	ldr x16, [x0, #208]
-	ldr x17, [x0, #104]
-	add x14, x12, #0
-292:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -6734,7 +6726,7 @@ vg_ffdh_check_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 292b
+	cbnz x14, 291b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -6745,15 +6737,15 @@ vg_ffdh_check_public:
 	add x3, x3, #1
 	str x3, [x0, #224]
 	sub x4, x3, #32
-	cbnz x4, 291b
-	b 290f
-289:
-	cbz x4, 293f
+	cbnz x4, 290b
+	b 289f
+288:
+	cbz x4, 292f
 	ldr x3, [x0, #200]
 	str x3, [x0, #208]
 	movz x3, #0, lsl #0
 	str x3, [x0, #224]
-295:
+294:
 	ldr x3, [x0, #224]
 	ldr x4, [x0, #216]
 	eor x3, x3, x4
@@ -6766,7 +6758,7 @@ vg_ffdh_check_public:
 	ldr x16, [x0, #208]
 	ldr x17, [x0, #104]
 	add x14, x12, #0
-296:
+295:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -6776,7 +6768,7 @@ vg_ffdh_check_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 296b
+	cbnz x14, 295b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -6787,9 +6779,9 @@ vg_ffdh_check_public:
 	add x3, x3, #1
 	str x3, [x0, #224]
 	sub x4, x3, #32
-	cbnz x4, 295b
-	b 294f
-293:
+	cbnz x4, 294b
+	b 293f
+292:
 	ldr x12, [x0, #48]
 	add x6, x12, #2
 	lsl x6, x6, #3
@@ -6799,7 +6791,7 @@ vg_ffdh_check_public:
 	movz x2, #1, lsl #0
 	dup v24.2d, x2
 	ldr x17, [x0, #104]
-297:
+296:
 	ldr x16, [x0, #104]
 	sub x16, x17, x16
 	ldr x3, [x0, #200]
@@ -6810,7 +6802,7 @@ vg_ffdh_check_public:
 	movi v17.2d, #0
 	movi v18.2d, #0
 	movi v19.2d, #0
-298:
+297:
 	cmeq v20.2d, v23.2d, v22.2d
 	ldr q21, [x16, #0]
 	bit v16.16b, v21.16b, v20.16b
@@ -6823,22 +6815,22 @@ vg_ffdh_check_public:
 	add x16, x16, x6
 	add v23.2d, v23.2d, v24.2d
 	sub x14, x14, #1
-	cbnz x14, 298b
+	cbnz x14, 297b
 	str q16, [x17, #0]
 	str q17, [x17, #16]
 	str q18, [x17, #32]
 	str q19, [x17, #48]
 	add x17, x17, #64
 	sub x13, x13, #1
-	cbnz x13, 297b
+	cbnz x13, 296b
 	ldr x3, [x0, #200]
 	lsl x4, x6, #5
 	add x3, x3, x4
 	str x3, [x0, #208]
 	movz x3, #32, lsl #0
 	str x3, [x0, #224]
-294:
-290:
+293:
+289:
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #104]
 	ldr x10, [x0, #64]
@@ -6850,20 +6842,20 @@ vg_ffdh_check_public:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-299:
+298:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 299b
+	cbnz x14, 298b
 	add x13, x12, #0
-2100:
+299:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-2101:
+2100:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -6875,7 +6867,7 @@ vg_ffdh_check_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2101b
+	cbnz x14, 2100b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -6894,7 +6886,7 @@ vg_ffdh_check_public:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-2102:
+2101:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -6906,7 +6898,7 @@ vg_ffdh_check_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2102b
+	cbnz x14, 2101b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -6916,13 +6908,13 @@ vg_ffdh_check_public:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 2100b
+	cbnz x13, 299b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-2103:
+2102:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -6931,12 +6923,12 @@ vg_ffdh_check_public:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 2103b
+	cbnz x14, 2102b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-2104:
+2103:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -6945,8 +6937,8 @@ vg_ffdh_check_public:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2104b
-287:
+	cbnz x14, 2103b
+286:
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #120]
 	ldr x10, [x0, #64]
@@ -6958,20 +6950,20 @@ vg_ffdh_check_public:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2105:
+2104:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2105b
+	cbnz x14, 2104b
 	add x13, x12, #0
-2106:
+2105:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-2107:
+2106:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -6983,7 +6975,7 @@ vg_ffdh_check_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2107b
+	cbnz x14, 2106b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -7002,7 +6994,7 @@ vg_ffdh_check_public:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-2108:
+2107:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -7014,7 +7006,7 @@ vg_ffdh_check_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2108b
+	cbnz x14, 2107b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -7024,13 +7016,13 @@ vg_ffdh_check_public:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 2106b
+	cbnz x13, 2105b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-2109:
+2108:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -7039,12 +7031,12 @@ vg_ffdh_check_public:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 2109b
+	cbnz x14, 2108b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-2110:
+2109:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -7053,24 +7045,24 @@ vg_ffdh_check_public:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2110b
+	cbnz x14, 2109b
 	ldr x12, [x0, #48]
 	ldr x16, [x0, #72]
 	ldr x17, [x0, #96]
 	add x14, x12, #0
-2111:
+2110:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2111b
+	cbnz x14, 2110b
 	ldr x12, [x0, #48]
 	ldr x16, [x0, #112]
 	ldr x17, [x0, #120]
 	movz x9, #0, lsl #0
 	add x14, x12, #0
-2112:
+2111:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -7078,7 +7070,7 @@ vg_ffdh_check_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2112b
+	cbnz x14, 2111b
 	movz x7, #0, lsl #0
 	movz x8, #1, lsl #0
 	subs x3, x9, x8
@@ -8326,26 +8318,24 @@ vg_ffdh_check_domain:
 	movz x13, #64, lsl #0
 	sub x6, x3, #1
 	cbz x6, 279f
-281:
+280:
 	lsr x3, x3, #1
 	add x9, x9, x9
 	sub x13, x13, #1
 	sub x6, x3, #1
-	cbnz x6, 281b
-	b 280f
+	cbnz x6, 280b
 279:
-280:
 	str x13, [x0, #208]
 	sub x13, x12, #1
 	ldr x8, [x0, #96]
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-282:
+281:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 282b
+	cbnz x14, 281b
 	lsl x16, x13, #3
 	add x16, x8, x16
 	str x9, [x16, #0]
@@ -8353,7 +8343,7 @@ vg_ffdh_check_domain:
 	ldr x12, [x0, #48]
 	add x13, x13, x12
 	str x13, [x0, #208]
-283:
+282:
 	ldr x5, [x0, #96]
 	ldr x10, [x0, #64]
 	ldr x8, [x0, #80]
@@ -8364,14 +8354,14 @@ vg_ffdh_check_domain:
 	add x16, x8, #0
 	add x14, x12, #0
 	adds x3, x7, x7
-284:
+283:
 	ldr x3, [x17, #0]
 	adcs x3, x3, x3
 	str x3, [x16, #0]
 	add x17, x17, #8
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 284b
+	cbnz x14, 283b
 	adc x3, x7, x7
 	str x3, [x16, #0]
 	add x16, x8, #0
@@ -8379,7 +8369,7 @@ vg_ffdh_check_domain:
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-285:
+284:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -8388,12 +8378,12 @@ vg_ffdh_check_domain:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 285b
+	cbnz x14, 284b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-286:
+285:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -8402,53 +8392,53 @@ vg_ffdh_check_domain:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 286b
+	cbnz x14, 285b
 	ldr x13, [x0, #208]
 	sub x13, x13, #1
 	str x13, [x0, #208]
-	cbnz x13, 283b
+	cbnz x13, 282b
 	movz x13, #6, lsl #0
 	str x13, [x0, #208]
-287:
+286:
 	mov v31.d[0], x30
 	bl {vg_rsa_square_4_4}
 	umov x30, v31.d[0]
 	ldr x13, [x0, #208]
 	sub x13, x13, #1
 	str x13, [x0, #208]
-	cbnz x13, 287b
+	cbnz x13, 286b
 273:
 	ldr x8, [x0, #104]
 	ldr x12, [x0, #48]
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-288:
+287:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 288b
+	cbnz x14, 287b
 	ldr x5, [x0, #128]
 	ldr x1, [x5, #216]
 	ldr x2, [x5, #144]
 	ldr x8, [x0, #104]
 	movz x3, #0, lsl #0
 	movz x6, #7, lsl #0
-289:
+288:
 	sub x2, x2, #1
 	lsl x3, x3, #8
 	ldrb w4, [x1, #0]
 	add x3, x3, x4
 	add x1, x1, #1
 	and x5, x2, x6
-	cbz x5, 290f
-	b 291f
-290:
+	cbz x5, 289f
+	b 290f
+289:
 	add x5, x8, x2
 	str x3, [x5, #0]
 	movz x3, #0, lsl #0
-291:
-	cbnz x2, 289b
+290:
+	cbnz x2, 288b
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #120]
 	ldr x10, [x0, #64]
@@ -8460,20 +8450,20 @@ vg_ffdh_check_domain:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-292:
+291:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 292b
+	cbnz x14, 291b
 	add x13, x12, #0
-293:
+292:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-294:
+293:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -8485,7 +8475,7 @@ vg_ffdh_check_domain:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 294b
+	cbnz x14, 293b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -8504,7 +8494,7 @@ vg_ffdh_check_domain:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-295:
+294:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -8516,7 +8506,7 @@ vg_ffdh_check_domain:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 295b
+	cbnz x14, 294b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -8526,13 +8516,13 @@ vg_ffdh_check_domain:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 293b
+	cbnz x13, 292b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-296:
+295:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -8541,12 +8531,12 @@ vg_ffdh_check_domain:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 296b
+	cbnz x14, 295b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-297:
+296:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -8555,7 +8545,7 @@ vg_ffdh_check_domain:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 297b
+	cbnz x14, 296b
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #96]
 	ldr x10, [x0, #64]
@@ -8567,20 +8557,20 @@ vg_ffdh_check_domain:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-298:
+297:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 298b
+	cbnz x14, 297b
 	add x13, x12, #0
-299:
+298:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-2100:
+299:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -8592,7 +8582,7 @@ vg_ffdh_check_domain:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2100b
+	cbnz x14, 299b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -8611,7 +8601,7 @@ vg_ffdh_check_domain:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-2101:
+2100:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -8623,7 +8613,7 @@ vg_ffdh_check_domain:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2101b
+	cbnz x14, 2100b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -8633,13 +8623,13 @@ vg_ffdh_check_domain:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 299b
+	cbnz x13, 298b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-2102:
+2101:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -8648,12 +8638,12 @@ vg_ffdh_check_domain:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 2102b
+	cbnz x14, 2101b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-2103:
+2102:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -8662,10 +8652,21 @@ vg_ffdh_check_domain:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2103b
+	cbnz x14, 2102b
 	ldr x12, [x0, #48]
 	ldr x16, [x0, #96]
 	ldr x17, [x0, #72]
+	add x14, x12, #0
+2103:
+	ldr x3, [x16, #0]
+	str x3, [x17, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 2103b
+	ldr x12, [x0, #48]
+	ldr x16, [x0, #104]
+	ldr x17, [x0, #96]
 	add x14, x12, #0
 2104:
 	ldr x3, [x16, #0]
@@ -8674,17 +8675,6 @@ vg_ffdh_check_domain:
 	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 2104b
-	ldr x12, [x0, #48]
-	ldr x16, [x0, #104]
-	ldr x17, [x0, #96]
-	add x14, x12, #0
-2105:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2105b
 	ldr x5, [x0, #128]
 	ldr x3, [x5, #184]
 	str x3, [x0, #136]
@@ -8703,13 +8693,13 @@ vg_ffdh_check_domain:
 	ldr x16, [x0, #112]
 	ldr x17, [x0, #208]
 	add x14, x12, #0
-2106:
+2105:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2106b
+	cbnz x14, 2105b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -8720,6 +8710,17 @@ vg_ffdh_check_domain:
 	ldr x16, [x0, #96]
 	ldr x17, [x0, #208]
 	add x14, x12, #0
+2106:
+	ldr x3, [x16, #0]
+	str x3, [x17, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 2106b
+	ldr x12, [x0, #48]
+	ldr x16, [x0, #96]
+	ldr x17, [x0, #104]
+	add x14, x12, #0
 2107:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
@@ -8727,20 +8728,9 @@ vg_ffdh_check_domain:
 	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 2107b
-	ldr x12, [x0, #48]
-	ldr x16, [x0, #96]
-	ldr x17, [x0, #104]
-	add x14, x12, #0
-2108:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 2108b
 	movz x3, #30, lsl #0
 	str x3, [x0, #160]
-2109:
+2108:
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #96]
 	ldr x10, [x0, #64]
@@ -8752,20 +8742,20 @@ vg_ffdh_check_domain:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2110:
+2109:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2110b
+	cbnz x14, 2109b
 	add x13, x12, #0
-2111:
+2110:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-2112:
+2111:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -8777,7 +8767,7 @@ vg_ffdh_check_domain:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2112b
+	cbnz x14, 2111b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -8796,7 +8786,7 @@ vg_ffdh_check_domain:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-2113:
+2112:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -8808,7 +8798,7 @@ vg_ffdh_check_domain:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2113b
+	cbnz x14, 2112b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -8818,13 +8808,13 @@ vg_ffdh_check_domain:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 2111b
+	cbnz x13, 2110b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-2114:
+2113:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -8833,12 +8823,12 @@ vg_ffdh_check_domain:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 2114b
+	cbnz x14, 2113b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-2115:
+2114:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -8847,7 +8837,7 @@ vg_ffdh_check_domain:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2115b
+	cbnz x14, 2114b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -8858,17 +8848,17 @@ vg_ffdh_check_domain:
 	ldr x16, [x0, #104]
 	ldr x17, [x0, #208]
 	add x14, x12, #0
-2116:
+2115:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2116b
+	cbnz x14, 2115b
 	ldr x3, [x0, #160]
 	sub x3, x3, #1
 	str x3, [x0, #160]
-	cbnz x3, 2109b
+	cbnz x3, 2108b
 	movz x3, #0, lsl #0
 	str x3, [x0, #216]
 	str x3, [x0, #160]
@@ -8880,10 +8870,10 @@ vg_ffdh_check_domain:
 	movz x4, #1, lsl #0
 	movz x5, #0, lsl #0
 	csel x9, x4, x5, hs
-	cbnz x9, 2117f
-	b 2118f
-2117:
-2119:
+	cbnz x9, 2116f
+	b 2117f
+2116:
+2118:
 	ldr x3, [x0, #136]
 	ldr x4, [x0, #152]
 	add x3, x3, x4
@@ -8979,15 +8969,15 @@ vg_ffdh_check_domain:
 	movz x4, #1, lsl #0
 	movz x5, #0, lsl #0
 	csel x9, x4, x5, hs
-	cbnz x9, 2119b
-2118:
+	cbnz x9, 2118b
+2117:
 	ldr x3, [x0, #144]
 	ldr x4, [x0, #152]
 	sub x3, x3, x4
-	cbnz x3, 2120f
-	b 2121f
-2120:
-2122:
+	cbnz x3, 2119f
+	b 2120f
+2119:
+2121:
 	ldr x3, [x0, #136]
 	ldr x4, [x0, #152]
 	add x3, x3, x4
@@ -9005,13 +8995,13 @@ vg_ffdh_check_domain:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 2123f
-	b 2124f
-2123:
+	cbz x3, 2122f
+	b 2123f
+2122:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-2124:
+2123:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -9024,13 +9014,13 @@ vg_ffdh_check_domain:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 2125f
-	b 2126f
-2125:
+	cbz x3, 2124f
+	b 2125f
+2124:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-2126:
+2125:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -9043,13 +9033,13 @@ vg_ffdh_check_domain:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 2127f
-	b 2128f
-2127:
+	cbz x3, 2126f
+	b 2127f
+2126:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-2128:
+2127:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -9062,13 +9052,13 @@ vg_ffdh_check_domain:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 2129f
-	b 2130f
-2129:
+	cbz x3, 2128f
+	b 2129f
+2128:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-2130:
+2129:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -9081,13 +9071,13 @@ vg_ffdh_check_domain:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 2131f
-	b 2132f
-2131:
+	cbz x3, 2130f
+	b 2131f
+2130:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-2132:
+2131:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -9100,13 +9090,13 @@ vg_ffdh_check_domain:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 2133f
-	b 2134f
-2133:
+	cbz x3, 2132f
+	b 2133f
+2132:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-2134:
+2133:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -9119,13 +9109,13 @@ vg_ffdh_check_domain:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 2135f
-	b 2136f
-2135:
+	cbz x3, 2134f
+	b 2135f
+2134:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-2136:
+2135:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -9138,56 +9128,56 @@ vg_ffdh_check_domain:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 2137f
-	b 2138f
-2137:
+	cbz x3, 2136f
+	b 2137f
+2136:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-2138:
+2137:
 	ldr x3, [x0, #152]
 	add x3, x3, #1
 	str x3, [x0, #152]
 	ldr x3, [x0, #144]
 	ldr x4, [x0, #152]
 	sub x3, x3, x4
-	cbnz x3, 2122b
-2121:
+	cbnz x3, 2121b
+2120:
 	ldr x3, [x0, #160]
-	cbnz x3, 2139f
-	b 2140f
-2139:
-2141:
+	cbnz x3, 2138f
+	b 2139f
+2138:
+2140:
 	mov v31.d[0], x30
 	bl {vg_rsa_square_6_6}
 	umov x30, v31.d[0]
 	ldr x3, [x0, #160]
 	sub x3, x3, #1
 	str x3, [x0, #160]
-	cbnz x3, 2141b
+	cbnz x3, 2140b
 	ldr x12, [x0, #48]
 	lsr x3, x12, #3
 	movz x4, #7, lsl #0
 	and x4, x12, x4
-	cbnz x3, 2142f
+	cbnz x3, 2141f
 	ldr x3, [x0, #200]
 	str x3, [x0, #208]
 	movz x3, #0, lsl #0
 	str x3, [x0, #224]
+2143:
+	ldr x3, [x0, #224]
+	ldr x4, [x0, #216]
+	eor x3, x3, x4
+	movz x4, #1, lsl #0
+	subs x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x4, x7, #1
+	csel x15, x7, x4, hs
+	ldr x12, [x0, #48]
+	ldr x16, [x0, #208]
+	ldr x17, [x0, #104]
+	add x14, x12, #0
 2144:
-	ldr x3, [x0, #224]
-	ldr x4, [x0, #216]
-	eor x3, x3, x4
-	movz x4, #1, lsl #0
-	subs x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x4, x7, #1
-	csel x15, x7, x4, hs
-	ldr x12, [x0, #48]
-	ldr x16, [x0, #208]
-	ldr x17, [x0, #104]
-	add x14, x12, #0
-2145:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -9197,7 +9187,7 @@ vg_ffdh_check_domain:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2145b
+	cbnz x14, 2144b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -9208,15 +9198,15 @@ vg_ffdh_check_domain:
 	add x3, x3, #1
 	str x3, [x0, #224]
 	sub x4, x3, #32
-	cbnz x4, 2144b
-	b 2143f
-2142:
-	cbz x4, 2146f
+	cbnz x4, 2143b
+	b 2142f
+2141:
+	cbz x4, 2145f
 	ldr x3, [x0, #200]
 	str x3, [x0, #208]
 	movz x3, #0, lsl #0
 	str x3, [x0, #224]
-2148:
+2147:
 	ldr x3, [x0, #224]
 	ldr x4, [x0, #216]
 	eor x3, x3, x4
@@ -9229,7 +9219,7 @@ vg_ffdh_check_domain:
 	ldr x16, [x0, #208]
 	ldr x17, [x0, #104]
 	add x14, x12, #0
-2149:
+2148:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -9239,7 +9229,7 @@ vg_ffdh_check_domain:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2149b
+	cbnz x14, 2148b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -9250,9 +9240,9 @@ vg_ffdh_check_domain:
 	add x3, x3, #1
 	str x3, [x0, #224]
 	sub x4, x3, #32
-	cbnz x4, 2148b
-	b 2147f
-2146:
+	cbnz x4, 2147b
+	b 2146f
+2145:
 	ldr x12, [x0, #48]
 	add x6, x12, #2
 	lsl x6, x6, #3
@@ -9262,7 +9252,7 @@ vg_ffdh_check_domain:
 	movz x2, #1, lsl #0
 	dup v24.2d, x2
 	ldr x17, [x0, #104]
-2150:
+2149:
 	ldr x16, [x0, #104]
 	sub x16, x17, x16
 	ldr x3, [x0, #200]
@@ -9273,7 +9263,7 @@ vg_ffdh_check_domain:
 	movi v17.2d, #0
 	movi v18.2d, #0
 	movi v19.2d, #0
-2151:
+2150:
 	cmeq v20.2d, v23.2d, v22.2d
 	ldr q21, [x16, #0]
 	bit v16.16b, v21.16b, v20.16b
@@ -9286,22 +9276,22 @@ vg_ffdh_check_domain:
 	add x16, x16, x6
 	add v23.2d, v23.2d, v24.2d
 	sub x14, x14, #1
-	cbnz x14, 2151b
+	cbnz x14, 2150b
 	str q16, [x17, #0]
 	str q17, [x17, #16]
 	str q18, [x17, #32]
 	str q19, [x17, #48]
 	add x17, x17, #64
 	sub x13, x13, #1
-	cbnz x13, 2150b
+	cbnz x13, 2149b
 	ldr x3, [x0, #200]
 	lsl x4, x6, #5
 	add x3, x3, x4
 	str x3, [x0, #208]
 	movz x3, #32, lsl #0
 	str x3, [x0, #224]
-2147:
-2143:
+2146:
+2142:
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #104]
 	ldr x10, [x0, #64]
@@ -9313,20 +9303,20 @@ vg_ffdh_check_domain:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2152:
+2151:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2152b
+	cbnz x14, 2151b
 	add x13, x12, #0
-2153:
+2152:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-2154:
+2153:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -9338,7 +9328,7 @@ vg_ffdh_check_domain:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2154b
+	cbnz x14, 2153b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -9357,7 +9347,7 @@ vg_ffdh_check_domain:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-2155:
+2154:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -9369,7 +9359,7 @@ vg_ffdh_check_domain:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2155b
+	cbnz x14, 2154b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -9379,13 +9369,13 @@ vg_ffdh_check_domain:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 2153b
+	cbnz x13, 2152b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-2156:
+2155:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -9394,12 +9384,12 @@ vg_ffdh_check_domain:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 2156b
+	cbnz x14, 2155b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-2157:
+2156:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -9408,8 +9398,8 @@ vg_ffdh_check_domain:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2157b
-2140:
+	cbnz x14, 2156b
+2139:
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #120]
 	ldr x10, [x0, #64]
@@ -9421,20 +9411,20 @@ vg_ffdh_check_domain:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2158:
+2157:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2158b
+	cbnz x14, 2157b
 	add x13, x12, #0
-2159:
+2158:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-2160:
+2159:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -9446,7 +9436,7 @@ vg_ffdh_check_domain:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2160b
+	cbnz x14, 2159b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -9465,7 +9455,7 @@ vg_ffdh_check_domain:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-2161:
+2160:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -9477,7 +9467,7 @@ vg_ffdh_check_domain:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2161b
+	cbnz x14, 2160b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -9487,13 +9477,13 @@ vg_ffdh_check_domain:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 2159b
+	cbnz x13, 2158b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-2162:
+2161:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -9502,12 +9492,12 @@ vg_ffdh_check_domain:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 2162b
+	cbnz x14, 2161b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-2163:
+2162:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -9516,24 +9506,24 @@ vg_ffdh_check_domain:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2163b
+	cbnz x14, 2162b
 	ldr x12, [x0, #48]
 	ldr x16, [x0, #72]
 	ldr x17, [x0, #96]
 	add x14, x12, #0
-2164:
+2163:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2164b
+	cbnz x14, 2163b
 	ldr x12, [x0, #48]
 	ldr x16, [x0, #112]
 	ldr x17, [x0, #120]
 	movz x9, #0, lsl #0
 	add x14, x12, #0
-2165:
+2164:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -9541,7 +9531,7 @@ vg_ffdh_check_domain:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2165b
+	cbnz x14, 2164b
 	movz x7, #0, lsl #0
 	movz x8, #1, lsl #0
 	subs x3, x9, x8
@@ -9960,26 +9950,24 @@ vg_ffdh_exchange:
 	movz x13, #64, lsl #0
 	sub x6, x3, #1
 	cbz x6, 214f
-216:
+215:
 	lsr x3, x3, #1
 	add x9, x9, x9
 	sub x13, x13, #1
 	sub x6, x3, #1
-	cbnz x6, 216b
-	b 215f
+	cbnz x6, 215b
 214:
-215:
 	str x13, [x0, #208]
 	sub x13, x12, #1
 	ldr x8, [x0, #96]
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-217:
+216:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 217b
+	cbnz x14, 216b
 	lsl x16, x13, #3
 	add x16, x8, x16
 	str x9, [x16, #0]
@@ -9987,7 +9975,7 @@ vg_ffdh_exchange:
 	ldr x12, [x0, #48]
 	add x13, x13, x12
 	str x13, [x0, #208]
-218:
+217:
 	ldr x5, [x0, #96]
 	ldr x10, [x0, #64]
 	ldr x8, [x0, #80]
@@ -9998,14 +9986,14 @@ vg_ffdh_exchange:
 	add x16, x8, #0
 	add x14, x12, #0
 	adds x3, x7, x7
-219:
+218:
 	ldr x3, [x17, #0]
 	adcs x3, x3, x3
 	str x3, [x16, #0]
 	add x17, x17, #8
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 219b
+	cbnz x14, 218b
 	adc x3, x7, x7
 	str x3, [x16, #0]
 	add x16, x8, #0
@@ -10013,7 +10001,7 @@ vg_ffdh_exchange:
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-220:
+219:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -10022,12 +10010,12 @@ vg_ffdh_exchange:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 220b
+	cbnz x14, 219b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-221:
+220:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -10036,53 +10024,53 @@ vg_ffdh_exchange:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 221b
+	cbnz x14, 220b
 	ldr x13, [x0, #208]
 	sub x13, x13, #1
 	str x13, [x0, #208]
-	cbnz x13, 218b
+	cbnz x13, 217b
 	movz x13, #6, lsl #0
 	str x13, [x0, #208]
-222:
+221:
 	mov v31.d[0], x30
 	bl {vg_rsa_square_4_4}
 	umov x30, v31.d[0]
 	ldr x13, [x0, #208]
 	sub x13, x13, #1
 	str x13, [x0, #208]
-	cbnz x13, 222b
+	cbnz x13, 221b
 28:
 	ldr x8, [x0, #104]
 	ldr x12, [x0, #48]
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-223:
+222:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 223b
+	cbnz x14, 222b
 	ldr x5, [x0, #128]
 	ldr x1, [x5, #152]
 	ldr x2, [x5, #144]
 	ldr x8, [x0, #104]
 	movz x3, #0, lsl #0
 	movz x6, #7, lsl #0
-224:
+223:
 	sub x2, x2, #1
 	lsl x3, x3, #8
 	ldrb w4, [x1, #0]
 	add x3, x3, x4
 	add x1, x1, #1
 	and x5, x2, x6
-	cbz x5, 225f
-	b 226f
-225:
+	cbz x5, 224f
+	b 225f
+224:
 	add x5, x8, x2
 	str x3, [x5, #0]
 	movz x3, #0, lsl #0
-226:
-	cbnz x2, 224b
+225:
+	cbnz x2, 223b
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #120]
 	ldr x10, [x0, #64]
@@ -10094,20 +10082,20 @@ vg_ffdh_exchange:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-227:
+226:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 227b
+	cbnz x14, 226b
 	add x13, x12, #0
-228:
+227:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-229:
+228:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -10119,7 +10107,7 @@ vg_ffdh_exchange:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 229b
+	cbnz x14, 228b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -10138,7 +10126,7 @@ vg_ffdh_exchange:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-230:
+229:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -10150,7 +10138,7 @@ vg_ffdh_exchange:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 230b
+	cbnz x14, 229b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -10160,13 +10148,13 @@ vg_ffdh_exchange:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 228b
+	cbnz x13, 227b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-231:
+230:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -10175,12 +10163,12 @@ vg_ffdh_exchange:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 231b
+	cbnz x14, 230b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-232:
+231:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -10189,7 +10177,7 @@ vg_ffdh_exchange:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 232b
+	cbnz x14, 231b
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #96]
 	ldr x10, [x0, #64]
@@ -10201,20 +10189,20 @@ vg_ffdh_exchange:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-233:
+232:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 233b
+	cbnz x14, 232b
 	add x13, x12, #0
-234:
+233:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-235:
+234:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -10226,7 +10214,7 @@ vg_ffdh_exchange:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 235b
+	cbnz x14, 234b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -10245,7 +10233,7 @@ vg_ffdh_exchange:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-236:
+235:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -10257,7 +10245,7 @@ vg_ffdh_exchange:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 236b
+	cbnz x14, 235b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -10267,13 +10255,13 @@ vg_ffdh_exchange:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 234b
+	cbnz x13, 233b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-237:
+236:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -10282,12 +10270,12 @@ vg_ffdh_exchange:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 237b
+	cbnz x14, 236b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-238:
+237:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -10296,10 +10284,21 @@ vg_ffdh_exchange:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 238b
+	cbnz x14, 237b
 	ldr x12, [x0, #48]
 	ldr x16, [x0, #96]
 	ldr x17, [x0, #72]
+	add x14, x12, #0
+238:
+	ldr x3, [x16, #0]
+	str x3, [x17, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 238b
+	ldr x12, [x0, #48]
+	ldr x16, [x0, #104]
+	ldr x17, [x0, #96]
 	add x14, x12, #0
 239:
 	ldr x3, [x16, #0]
@@ -10308,17 +10307,6 @@ vg_ffdh_exchange:
 	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 239b
-	ldr x12, [x0, #48]
-	ldr x16, [x0, #104]
-	ldr x17, [x0, #96]
-	add x14, x12, #0
-240:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 240b
 	ldr x5, [x0, #128]
 	ldr x3, [x5, #160]
 	str x3, [x0, #136]
@@ -10337,13 +10325,13 @@ vg_ffdh_exchange:
 	ldr x16, [x0, #112]
 	ldr x17, [x0, #208]
 	add x14, x12, #0
-241:
+240:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 241b
+	cbnz x14, 240b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -10354,6 +10342,17 @@ vg_ffdh_exchange:
 	ldr x16, [x0, #96]
 	ldr x17, [x0, #208]
 	add x14, x12, #0
+241:
+	ldr x3, [x16, #0]
+	str x3, [x17, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 241b
+	ldr x12, [x0, #48]
+	ldr x16, [x0, #96]
+	ldr x17, [x0, #104]
+	add x14, x12, #0
 242:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
@@ -10361,20 +10360,9 @@ vg_ffdh_exchange:
 	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 242b
-	ldr x12, [x0, #48]
-	ldr x16, [x0, #96]
-	ldr x17, [x0, #104]
-	add x14, x12, #0
-243:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 243b
 	movz x3, #30, lsl #0
 	str x3, [x0, #160]
-244:
+243:
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #96]
 	ldr x10, [x0, #64]
@@ -10386,20 +10374,20 @@ vg_ffdh_exchange:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-245:
+244:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 245b
+	cbnz x14, 244b
 	add x13, x12, #0
-246:
+245:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-247:
+246:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -10411,7 +10399,7 @@ vg_ffdh_exchange:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 247b
+	cbnz x14, 246b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -10430,7 +10418,7 @@ vg_ffdh_exchange:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-248:
+247:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -10442,7 +10430,7 @@ vg_ffdh_exchange:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 248b
+	cbnz x14, 247b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -10452,13 +10440,13 @@ vg_ffdh_exchange:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 246b
+	cbnz x13, 245b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-249:
+248:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -10467,12 +10455,12 @@ vg_ffdh_exchange:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 249b
+	cbnz x14, 248b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-250:
+249:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -10481,7 +10469,7 @@ vg_ffdh_exchange:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 250b
+	cbnz x14, 249b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -10492,17 +10480,17 @@ vg_ffdh_exchange:
 	ldr x16, [x0, #104]
 	ldr x17, [x0, #208]
 	add x14, x12, #0
-251:
+250:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 251b
+	cbnz x14, 250b
 	ldr x3, [x0, #160]
 	sub x3, x3, #1
 	str x3, [x0, #160]
-	cbnz x3, 244b
+	cbnz x3, 243b
 	movz x3, #0, lsl #0
 	str x3, [x0, #216]
 	str x3, [x0, #160]
@@ -10514,10 +10502,10 @@ vg_ffdh_exchange:
 	movz x4, #1, lsl #0
 	movz x5, #0, lsl #0
 	csel x9, x4, x5, hs
-	cbnz x9, 252f
-	b 253f
-252:
-254:
+	cbnz x9, 251f
+	b 252f
+251:
+253:
 	ldr x3, [x0, #136]
 	ldr x4, [x0, #152]
 	add x3, x3, x4
@@ -10613,15 +10601,15 @@ vg_ffdh_exchange:
 	movz x4, #1, lsl #0
 	movz x5, #0, lsl #0
 	csel x9, x4, x5, hs
-	cbnz x9, 254b
-253:
+	cbnz x9, 253b
+252:
 	ldr x3, [x0, #144]
 	ldr x4, [x0, #152]
 	sub x3, x3, x4
-	cbnz x3, 255f
-	b 256f
-255:
-257:
+	cbnz x3, 254f
+	b 255f
+254:
+256:
 	ldr x3, [x0, #136]
 	ldr x4, [x0, #152]
 	add x3, x3, x4
@@ -10639,13 +10627,13 @@ vg_ffdh_exchange:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 258f
-	b 259f
-258:
+	cbz x3, 257f
+	b 258f
+257:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-259:
+258:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -10658,13 +10646,13 @@ vg_ffdh_exchange:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 260f
-	b 261f
-260:
+	cbz x3, 259f
+	b 260f
+259:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-261:
+260:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -10677,13 +10665,13 @@ vg_ffdh_exchange:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 262f
-	b 263f
-262:
+	cbz x3, 261f
+	b 262f
+261:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-263:
+262:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -10696,13 +10684,13 @@ vg_ffdh_exchange:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 264f
-	b 265f
-264:
+	cbz x3, 263f
+	b 264f
+263:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-265:
+264:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -10715,13 +10703,13 @@ vg_ffdh_exchange:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 266f
-	b 267f
-266:
+	cbz x3, 265f
+	b 266f
+265:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-267:
+266:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -10734,13 +10722,13 @@ vg_ffdh_exchange:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 268f
-	b 269f
-268:
+	cbz x3, 267f
+	b 268f
+267:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-269:
+268:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -10753,13 +10741,13 @@ vg_ffdh_exchange:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 270f
-	b 271f
-270:
+	cbz x3, 269f
+	b 270f
+269:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-271:
+270:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -10772,56 +10760,56 @@ vg_ffdh_exchange:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 272f
-	b 273f
-272:
+	cbz x3, 271f
+	b 272f
+271:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-273:
+272:
 	ldr x3, [x0, #152]
 	add x3, x3, #1
 	str x3, [x0, #152]
 	ldr x3, [x0, #144]
 	ldr x4, [x0, #152]
 	sub x3, x3, x4
-	cbnz x3, 257b
-256:
+	cbnz x3, 256b
+255:
 	ldr x3, [x0, #160]
-	cbnz x3, 274f
-	b 275f
-274:
-276:
+	cbnz x3, 273f
+	b 274f
+273:
+275:
 	mov v31.d[0], x30
 	bl {vg_rsa_square_6_6}
 	umov x30, v31.d[0]
 	ldr x3, [x0, #160]
 	sub x3, x3, #1
 	str x3, [x0, #160]
-	cbnz x3, 276b
+	cbnz x3, 275b
 	ldr x12, [x0, #48]
 	lsr x3, x12, #3
 	movz x4, #7, lsl #0
 	and x4, x12, x4
-	cbnz x3, 277f
+	cbnz x3, 276f
 	ldr x3, [x0, #200]
 	str x3, [x0, #208]
 	movz x3, #0, lsl #0
 	str x3, [x0, #224]
+278:
+	ldr x3, [x0, #224]
+	ldr x4, [x0, #216]
+	eor x3, x3, x4
+	movz x4, #1, lsl #0
+	subs x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x4, x7, #1
+	csel x15, x7, x4, hs
+	ldr x12, [x0, #48]
+	ldr x16, [x0, #208]
+	ldr x17, [x0, #104]
+	add x14, x12, #0
 279:
-	ldr x3, [x0, #224]
-	ldr x4, [x0, #216]
-	eor x3, x3, x4
-	movz x4, #1, lsl #0
-	subs x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x4, x7, #1
-	csel x15, x7, x4, hs
-	ldr x12, [x0, #48]
-	ldr x16, [x0, #208]
-	ldr x17, [x0, #104]
-	add x14, x12, #0
-280:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -10831,7 +10819,7 @@ vg_ffdh_exchange:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 280b
+	cbnz x14, 279b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -10842,15 +10830,15 @@ vg_ffdh_exchange:
 	add x3, x3, #1
 	str x3, [x0, #224]
 	sub x4, x3, #32
-	cbnz x4, 279b
-	b 278f
-277:
-	cbz x4, 281f
+	cbnz x4, 278b
+	b 277f
+276:
+	cbz x4, 280f
 	ldr x3, [x0, #200]
 	str x3, [x0, #208]
 	movz x3, #0, lsl #0
 	str x3, [x0, #224]
-283:
+282:
 	ldr x3, [x0, #224]
 	ldr x4, [x0, #216]
 	eor x3, x3, x4
@@ -10863,7 +10851,7 @@ vg_ffdh_exchange:
 	ldr x16, [x0, #208]
 	ldr x17, [x0, #104]
 	add x14, x12, #0
-284:
+283:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -10873,7 +10861,7 @@ vg_ffdh_exchange:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 284b
+	cbnz x14, 283b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -10884,9 +10872,9 @@ vg_ffdh_exchange:
 	add x3, x3, #1
 	str x3, [x0, #224]
 	sub x4, x3, #32
-	cbnz x4, 283b
-	b 282f
-281:
+	cbnz x4, 282b
+	b 281f
+280:
 	ldr x12, [x0, #48]
 	add x6, x12, #2
 	lsl x6, x6, #3
@@ -10896,7 +10884,7 @@ vg_ffdh_exchange:
 	movz x2, #1, lsl #0
 	dup v24.2d, x2
 	ldr x17, [x0, #104]
-285:
+284:
 	ldr x16, [x0, #104]
 	sub x16, x17, x16
 	ldr x3, [x0, #200]
@@ -10907,7 +10895,7 @@ vg_ffdh_exchange:
 	movi v17.2d, #0
 	movi v18.2d, #0
 	movi v19.2d, #0
-286:
+285:
 	cmeq v20.2d, v23.2d, v22.2d
 	ldr q21, [x16, #0]
 	bit v16.16b, v21.16b, v20.16b
@@ -10920,22 +10908,22 @@ vg_ffdh_exchange:
 	add x16, x16, x6
 	add v23.2d, v23.2d, v24.2d
 	sub x14, x14, #1
-	cbnz x14, 286b
+	cbnz x14, 285b
 	str q16, [x17, #0]
 	str q17, [x17, #16]
 	str q18, [x17, #32]
 	str q19, [x17, #48]
 	add x17, x17, #64
 	sub x13, x13, #1
-	cbnz x13, 285b
+	cbnz x13, 284b
 	ldr x3, [x0, #200]
 	lsl x4, x6, #5
 	add x3, x3, x4
 	str x3, [x0, #208]
 	movz x3, #32, lsl #0
 	str x3, [x0, #224]
-282:
-278:
+281:
+277:
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #104]
 	ldr x10, [x0, #64]
@@ -10947,20 +10935,20 @@ vg_ffdh_exchange:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-287:
+286:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 287b
+	cbnz x14, 286b
 	add x13, x12, #0
-288:
+287:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-289:
+288:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -10972,7 +10960,7 @@ vg_ffdh_exchange:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 289b
+	cbnz x14, 288b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -10991,7 +10979,7 @@ vg_ffdh_exchange:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-290:
+289:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -11003,7 +10991,7 @@ vg_ffdh_exchange:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 290b
+	cbnz x14, 289b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -11013,13 +11001,13 @@ vg_ffdh_exchange:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 288b
+	cbnz x13, 287b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-291:
+290:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -11028,12 +11016,12 @@ vg_ffdh_exchange:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 291b
+	cbnz x14, 290b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-292:
+291:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -11042,8 +11030,8 @@ vg_ffdh_exchange:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 292b
-275:
+	cbnz x14, 291b
+274:
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #120]
 	ldr x10, [x0, #64]
@@ -11055,20 +11043,20 @@ vg_ffdh_exchange:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-293:
+292:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 293b
+	cbnz x14, 292b
 	add x13, x12, #0
-294:
+293:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-295:
+294:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -11080,7 +11068,7 @@ vg_ffdh_exchange:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 295b
+	cbnz x14, 294b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -11099,7 +11087,7 @@ vg_ffdh_exchange:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-296:
+295:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -11111,7 +11099,7 @@ vg_ffdh_exchange:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 296b
+	cbnz x14, 295b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -11121,13 +11109,13 @@ vg_ffdh_exchange:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 294b
+	cbnz x13, 293b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-297:
+296:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -11136,12 +11124,12 @@ vg_ffdh_exchange:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 297b
+	cbnz x14, 296b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-298:
+297:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -11150,32 +11138,32 @@ vg_ffdh_exchange:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 298b
+	cbnz x14, 297b
 	ldr x12, [x0, #48]
 	ldr x16, [x0, #72]
 	ldr x17, [x0, #96]
 	add x14, x12, #0
-299:
+298:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 299b
+	cbnz x14, 298b
 	ldr x12, [x0, #48]
 	ldr x16, [x0, #120]
 	ldr x17, [x0, #112]
 	movz x7, #0, lsl #0
 	add x14, x12, #0
 	subs x3, x7, x7
-2100:
+299:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2100b
+	cbnz x14, 299b
 	movz x7, #0, lsl #0
 	movz x8, #1, lsl #0
 	csel x9, x7, x8, hs
@@ -11184,13 +11172,13 @@ vg_ffdh_exchange:
 	ldr x16, [x0, #112]
 	ldr x17, [x0, #88]
 	add x14, x12, #0
-2101:
+2100:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2101b
+	cbnz x14, 2100b
 	ldr x16, [x0, #88]
 	ldr x3, [x16, #0]
 	movz x4, #1, lsl #0
@@ -11202,14 +11190,14 @@ vg_ffdh_exchange:
 	movz x7, #0, lsl #0
 	add x14, x12, #0
 	subs x3, x7, x7
-2102:
+2101:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2102b
+	cbnz x14, 2101b
 	movz x7, #0, lsl #0
 	movz x8, #1, lsl #0
 	csel x9, x7, x8, hs
@@ -11227,21 +11215,21 @@ vg_ffdh_exchange:
 	sub x15, x7, x3
 	movz x2, #0, lsl #0
 	movz x6, #7, lsl #0
-2103:
+2102:
 	and x5, x2, x6
-	cbz x5, 2104f
-	b 2105f
-2104:
+	cbz x5, 2103f
+	b 2104f
+2103:
 	add x5, x8, x2
 	ldr x3, [x5, #0]
 	and x3, x3, x15
-2105:
+2104:
 	sub x1, x1, #1
 	strb w3, [x1, #0]
 	lsr x3, x3, #8
 	add x2, x2, #1
 	sub x9, x9, #1
-	cbnz x9, 2103b
+	cbnz x9, 2102b
 	ldr x0, [x0, #240]
 	b 21f
 20:
@@ -11865,26 +11853,24 @@ vg_ffdh_check_private:
 	movz x13, #64, lsl #0
 	sub x6, x3, #1
 	cbz x6, 239f
-241:
+240:
 	lsr x3, x3, #1
 	add x9, x9, x9
 	sub x13, x13, #1
 	sub x6, x3, #1
-	cbnz x6, 241b
-	b 240f
+	cbnz x6, 240b
 239:
-240:
 	str x13, [x0, #208]
 	sub x13, x12, #1
 	ldr x8, [x0, #96]
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-242:
+241:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 242b
+	cbnz x14, 241b
 	lsl x16, x13, #3
 	add x16, x8, x16
 	str x9, [x16, #0]
@@ -11892,7 +11878,7 @@ vg_ffdh_check_private:
 	ldr x12, [x0, #48]
 	add x13, x13, x12
 	str x13, [x0, #208]
-243:
+242:
 	ldr x5, [x0, #96]
 	ldr x10, [x0, #64]
 	ldr x8, [x0, #80]
@@ -11903,14 +11889,14 @@ vg_ffdh_check_private:
 	add x16, x8, #0
 	add x14, x12, #0
 	adds x3, x7, x7
-244:
+243:
 	ldr x3, [x17, #0]
 	adcs x3, x3, x3
 	str x3, [x16, #0]
 	add x17, x17, #8
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 244b
+	cbnz x14, 243b
 	adc x3, x7, x7
 	str x3, [x16, #0]
 	add x16, x8, #0
@@ -11918,7 +11904,7 @@ vg_ffdh_check_private:
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-245:
+244:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -11927,12 +11913,12 @@ vg_ffdh_check_private:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 245b
+	cbnz x14, 244b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-246:
+245:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -11941,53 +11927,53 @@ vg_ffdh_check_private:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 246b
+	cbnz x14, 245b
 	ldr x13, [x0, #208]
 	sub x13, x13, #1
 	str x13, [x0, #208]
-	cbnz x13, 243b
+	cbnz x13, 242b
 	movz x13, #6, lsl #0
 	str x13, [x0, #208]
-247:
+246:
 	mov v31.d[0], x30
 	bl {vg_rsa_square_4_4}
 	umov x30, v31.d[0]
 	ldr x13, [x0, #208]
 	sub x13, x13, #1
 	str x13, [x0, #208]
-	cbnz x13, 247b
+	cbnz x13, 246b
 233:
 	ldr x8, [x0, #104]
 	ldr x12, [x0, #48]
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-248:
+247:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 248b
+	cbnz x14, 247b
 	ldr x5, [x0, #128]
 	ldr x1, [x5, #216]
 	ldr x2, [x5, #144]
 	ldr x8, [x0, #104]
 	movz x3, #0, lsl #0
 	movz x6, #7, lsl #0
-249:
+248:
 	sub x2, x2, #1
 	lsl x3, x3, #8
 	ldrb w4, [x1, #0]
 	add x3, x3, x4
 	add x1, x1, #1
 	and x5, x2, x6
-	cbz x5, 250f
-	b 251f
-250:
+	cbz x5, 249f
+	b 250f
+249:
 	add x5, x8, x2
 	str x3, [x5, #0]
 	movz x3, #0, lsl #0
-251:
-	cbnz x2, 249b
+250:
+	cbnz x2, 248b
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #120]
 	ldr x10, [x0, #64]
@@ -11999,20 +11985,20 @@ vg_ffdh_check_private:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-252:
+251:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 252b
+	cbnz x14, 251b
 	add x13, x12, #0
-253:
+252:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-254:
+253:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -12024,7 +12010,7 @@ vg_ffdh_check_private:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 254b
+	cbnz x14, 253b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -12043,7 +12029,7 @@ vg_ffdh_check_private:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-255:
+254:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -12055,7 +12041,7 @@ vg_ffdh_check_private:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 255b
+	cbnz x14, 254b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -12065,13 +12051,13 @@ vg_ffdh_check_private:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 253b
+	cbnz x13, 252b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-256:
+255:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -12080,12 +12066,12 @@ vg_ffdh_check_private:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 256b
+	cbnz x14, 255b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-257:
+256:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -12094,7 +12080,7 @@ vg_ffdh_check_private:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 257b
+	cbnz x14, 256b
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #96]
 	ldr x10, [x0, #64]
@@ -12106,20 +12092,20 @@ vg_ffdh_check_private:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-258:
+257:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 258b
+	cbnz x14, 257b
 	add x13, x12, #0
-259:
+258:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-260:
+259:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -12131,7 +12117,7 @@ vg_ffdh_check_private:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 260b
+	cbnz x14, 259b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -12150,7 +12136,7 @@ vg_ffdh_check_private:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-261:
+260:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -12162,7 +12148,7 @@ vg_ffdh_check_private:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 261b
+	cbnz x14, 260b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -12172,13 +12158,13 @@ vg_ffdh_check_private:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 259b
+	cbnz x13, 258b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-262:
+261:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -12187,12 +12173,12 @@ vg_ffdh_check_private:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 262b
+	cbnz x14, 261b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-263:
+262:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -12201,10 +12187,21 @@ vg_ffdh_check_private:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 263b
+	cbnz x14, 262b
 	ldr x12, [x0, #48]
 	ldr x16, [x0, #96]
 	ldr x17, [x0, #72]
+	add x14, x12, #0
+263:
+	ldr x3, [x16, #0]
+	str x3, [x17, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 263b
+	ldr x12, [x0, #48]
+	ldr x16, [x0, #104]
+	ldr x17, [x0, #96]
 	add x14, x12, #0
 264:
 	ldr x3, [x16, #0]
@@ -12213,17 +12210,6 @@ vg_ffdh_check_private:
 	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 264b
-	ldr x12, [x0, #48]
-	ldr x16, [x0, #104]
-	ldr x17, [x0, #96]
-	add x14, x12, #0
-265:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 265b
 	ldr x5, [x0, #128]
 	ldr x3, [x5, #160]
 	str x3, [x0, #136]
@@ -12242,13 +12228,13 @@ vg_ffdh_check_private:
 	ldr x16, [x0, #112]
 	ldr x17, [x0, #208]
 	add x14, x12, #0
-266:
+265:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 266b
+	cbnz x14, 265b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -12259,6 +12245,17 @@ vg_ffdh_check_private:
 	ldr x16, [x0, #96]
 	ldr x17, [x0, #208]
 	add x14, x12, #0
+266:
+	ldr x3, [x16, #0]
+	str x3, [x17, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 266b
+	ldr x12, [x0, #48]
+	ldr x16, [x0, #96]
+	ldr x17, [x0, #104]
+	add x14, x12, #0
 267:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
@@ -12266,20 +12263,9 @@ vg_ffdh_check_private:
 	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 267b
-	ldr x12, [x0, #48]
-	ldr x16, [x0, #96]
-	ldr x17, [x0, #104]
-	add x14, x12, #0
-268:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 268b
 	movz x3, #30, lsl #0
 	str x3, [x0, #160]
-269:
+268:
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #96]
 	ldr x10, [x0, #64]
@@ -12291,20 +12277,20 @@ vg_ffdh_check_private:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-270:
+269:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 270b
+	cbnz x14, 269b
 	add x13, x12, #0
-271:
+270:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-272:
+271:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -12316,7 +12302,7 @@ vg_ffdh_check_private:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 272b
+	cbnz x14, 271b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -12335,7 +12321,7 @@ vg_ffdh_check_private:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-273:
+272:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -12347,7 +12333,7 @@ vg_ffdh_check_private:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 273b
+	cbnz x14, 272b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -12357,13 +12343,13 @@ vg_ffdh_check_private:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 271b
+	cbnz x13, 270b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-274:
+273:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -12372,12 +12358,12 @@ vg_ffdh_check_private:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 274b
+	cbnz x14, 273b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-275:
+274:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -12386,7 +12372,7 @@ vg_ffdh_check_private:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 275b
+	cbnz x14, 274b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -12397,17 +12383,17 @@ vg_ffdh_check_private:
 	ldr x16, [x0, #104]
 	ldr x17, [x0, #208]
 	add x14, x12, #0
-276:
+275:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 276b
+	cbnz x14, 275b
 	ldr x3, [x0, #160]
 	sub x3, x3, #1
 	str x3, [x0, #160]
-	cbnz x3, 269b
+	cbnz x3, 268b
 	movz x3, #0, lsl #0
 	str x3, [x0, #216]
 	str x3, [x0, #160]
@@ -12419,10 +12405,10 @@ vg_ffdh_check_private:
 	movz x4, #1, lsl #0
 	movz x5, #0, lsl #0
 	csel x9, x4, x5, hs
-	cbnz x9, 277f
-	b 278f
-277:
-279:
+	cbnz x9, 276f
+	b 277f
+276:
+278:
 	ldr x3, [x0, #136]
 	ldr x4, [x0, #152]
 	add x3, x3, x4
@@ -12518,15 +12504,15 @@ vg_ffdh_check_private:
 	movz x4, #1, lsl #0
 	movz x5, #0, lsl #0
 	csel x9, x4, x5, hs
-	cbnz x9, 279b
-278:
+	cbnz x9, 278b
+277:
 	ldr x3, [x0, #144]
 	ldr x4, [x0, #152]
 	sub x3, x3, x4
-	cbnz x3, 280f
-	b 281f
-280:
-282:
+	cbnz x3, 279f
+	b 280f
+279:
+281:
 	ldr x3, [x0, #136]
 	ldr x4, [x0, #152]
 	add x3, x3, x4
@@ -12544,13 +12530,13 @@ vg_ffdh_check_private:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 283f
-	b 284f
-283:
+	cbz x3, 282f
+	b 283f
+282:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-284:
+283:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -12563,13 +12549,13 @@ vg_ffdh_check_private:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 285f
-	b 286f
-285:
+	cbz x3, 284f
+	b 285f
+284:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-286:
+285:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -12582,13 +12568,13 @@ vg_ffdh_check_private:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 287f
-	b 288f
-287:
+	cbz x3, 286f
+	b 287f
+286:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-288:
+287:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -12601,13 +12587,13 @@ vg_ffdh_check_private:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 289f
-	b 290f
-289:
+	cbz x3, 288f
+	b 289f
+288:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-290:
+289:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -12620,13 +12606,13 @@ vg_ffdh_check_private:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 291f
-	b 292f
-291:
+	cbz x3, 290f
+	b 291f
+290:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-292:
+291:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -12639,13 +12625,13 @@ vg_ffdh_check_private:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 293f
-	b 294f
-293:
+	cbz x3, 292f
+	b 293f
+292:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-294:
+293:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -12658,13 +12644,13 @@ vg_ffdh_check_private:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 295f
-	b 296f
-295:
+	cbz x3, 294f
+	b 295f
+294:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-296:
+295:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -12677,56 +12663,56 @@ vg_ffdh_check_private:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 297f
-	b 298f
-297:
+	cbz x3, 296f
+	b 297f
+296:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-298:
+297:
 	ldr x3, [x0, #152]
 	add x3, x3, #1
 	str x3, [x0, #152]
 	ldr x3, [x0, #144]
 	ldr x4, [x0, #152]
 	sub x3, x3, x4
-	cbnz x3, 282b
-281:
+	cbnz x3, 281b
+280:
 	ldr x3, [x0, #160]
-	cbnz x3, 299f
-	b 2100f
-299:
-2101:
+	cbnz x3, 298f
+	b 299f
+298:
+2100:
 	mov v31.d[0], x30
 	bl {vg_rsa_square_6_6}
 	umov x30, v31.d[0]
 	ldr x3, [x0, #160]
 	sub x3, x3, #1
 	str x3, [x0, #160]
-	cbnz x3, 2101b
+	cbnz x3, 2100b
 	ldr x12, [x0, #48]
 	lsr x3, x12, #3
 	movz x4, #7, lsl #0
 	and x4, x12, x4
-	cbnz x3, 2102f
+	cbnz x3, 2101f
 	ldr x3, [x0, #200]
 	str x3, [x0, #208]
 	movz x3, #0, lsl #0
 	str x3, [x0, #224]
+2103:
+	ldr x3, [x0, #224]
+	ldr x4, [x0, #216]
+	eor x3, x3, x4
+	movz x4, #1, lsl #0
+	subs x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x4, x7, #1
+	csel x15, x7, x4, hs
+	ldr x12, [x0, #48]
+	ldr x16, [x0, #208]
+	ldr x17, [x0, #104]
+	add x14, x12, #0
 2104:
-	ldr x3, [x0, #224]
-	ldr x4, [x0, #216]
-	eor x3, x3, x4
-	movz x4, #1, lsl #0
-	subs x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x4, x7, #1
-	csel x15, x7, x4, hs
-	ldr x12, [x0, #48]
-	ldr x16, [x0, #208]
-	ldr x17, [x0, #104]
-	add x14, x12, #0
-2105:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -12736,7 +12722,7 @@ vg_ffdh_check_private:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2105b
+	cbnz x14, 2104b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -12747,15 +12733,15 @@ vg_ffdh_check_private:
 	add x3, x3, #1
 	str x3, [x0, #224]
 	sub x4, x3, #32
-	cbnz x4, 2104b
-	b 2103f
-2102:
-	cbz x4, 2106f
+	cbnz x4, 2103b
+	b 2102f
+2101:
+	cbz x4, 2105f
 	ldr x3, [x0, #200]
 	str x3, [x0, #208]
 	movz x3, #0, lsl #0
 	str x3, [x0, #224]
-2108:
+2107:
 	ldr x3, [x0, #224]
 	ldr x4, [x0, #216]
 	eor x3, x3, x4
@@ -12768,7 +12754,7 @@ vg_ffdh_check_private:
 	ldr x16, [x0, #208]
 	ldr x17, [x0, #104]
 	add x14, x12, #0
-2109:
+2108:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -12778,7 +12764,7 @@ vg_ffdh_check_private:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2109b
+	cbnz x14, 2108b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -12789,9 +12775,9 @@ vg_ffdh_check_private:
 	add x3, x3, #1
 	str x3, [x0, #224]
 	sub x4, x3, #32
-	cbnz x4, 2108b
-	b 2107f
-2106:
+	cbnz x4, 2107b
+	b 2106f
+2105:
 	ldr x12, [x0, #48]
 	add x6, x12, #2
 	lsl x6, x6, #3
@@ -12801,7 +12787,7 @@ vg_ffdh_check_private:
 	movz x2, #1, lsl #0
 	dup v24.2d, x2
 	ldr x17, [x0, #104]
-2110:
+2109:
 	ldr x16, [x0, #104]
 	sub x16, x17, x16
 	ldr x3, [x0, #200]
@@ -12812,7 +12798,7 @@ vg_ffdh_check_private:
 	movi v17.2d, #0
 	movi v18.2d, #0
 	movi v19.2d, #0
-2111:
+2110:
 	cmeq v20.2d, v23.2d, v22.2d
 	ldr q21, [x16, #0]
 	bit v16.16b, v21.16b, v20.16b
@@ -12825,22 +12811,22 @@ vg_ffdh_check_private:
 	add x16, x16, x6
 	add v23.2d, v23.2d, v24.2d
 	sub x14, x14, #1
-	cbnz x14, 2111b
+	cbnz x14, 2110b
 	str q16, [x17, #0]
 	str q17, [x17, #16]
 	str q18, [x17, #32]
 	str q19, [x17, #48]
 	add x17, x17, #64
 	sub x13, x13, #1
-	cbnz x13, 2110b
+	cbnz x13, 2109b
 	ldr x3, [x0, #200]
 	lsl x4, x6, #5
 	add x3, x3, x4
 	str x3, [x0, #208]
 	movz x3, #32, lsl #0
 	str x3, [x0, #224]
-2107:
-2103:
+2106:
+2102:
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #104]
 	ldr x10, [x0, #64]
@@ -12852,20 +12838,20 @@ vg_ffdh_check_private:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2112:
+2111:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2112b
+	cbnz x14, 2111b
 	add x13, x12, #0
-2113:
+2112:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-2114:
+2113:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -12877,7 +12863,7 @@ vg_ffdh_check_private:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2114b
+	cbnz x14, 2113b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -12896,7 +12882,7 @@ vg_ffdh_check_private:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-2115:
+2114:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -12908,7 +12894,7 @@ vg_ffdh_check_private:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2115b
+	cbnz x14, 2114b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -12918,13 +12904,13 @@ vg_ffdh_check_private:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 2113b
+	cbnz x13, 2112b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-2116:
+2115:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -12933,12 +12919,12 @@ vg_ffdh_check_private:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 2116b
+	cbnz x14, 2115b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-2117:
+2116:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -12947,8 +12933,8 @@ vg_ffdh_check_private:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2117b
-2100:
+	cbnz x14, 2116b
+299:
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #120]
 	ldr x10, [x0, #64]
@@ -12960,20 +12946,20 @@ vg_ffdh_check_private:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2118:
+2117:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2118b
+	cbnz x14, 2117b
 	add x13, x12, #0
-2119:
+2118:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-2120:
+2119:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -12985,7 +12971,7 @@ vg_ffdh_check_private:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2120b
+	cbnz x14, 2119b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -13004,7 +12990,7 @@ vg_ffdh_check_private:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-2121:
+2120:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -13016,7 +13002,7 @@ vg_ffdh_check_private:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2121b
+	cbnz x14, 2120b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -13026,13 +13012,13 @@ vg_ffdh_check_private:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 2119b
+	cbnz x13, 2118b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-2122:
+2121:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -13041,12 +13027,12 @@ vg_ffdh_check_private:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 2122b
+	cbnz x14, 2121b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-2123:
+2122:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -13055,55 +13041,55 @@ vg_ffdh_check_private:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2123b
+	cbnz x14, 2122b
 	ldr x12, [x0, #48]
 	ldr x16, [x0, #72]
 	ldr x17, [x0, #96]
 	add x14, x12, #0
-2124:
+2123:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2124b
+	cbnz x14, 2123b
 	ldr x8, [x0, #104]
 	ldr x12, [x0, #48]
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2125:
+2124:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2125b
+	cbnz x14, 2124b
 	ldr x5, [x0, #128]
 	ldr x1, [x5, #152]
 	ldr x2, [x5, #144]
 	ldr x8, [x0, #104]
 	movz x3, #0, lsl #0
 	movz x6, #7, lsl #0
-2126:
+2125:
 	sub x2, x2, #1
 	lsl x3, x3, #8
 	ldrb w4, [x1, #0]
 	add x3, x3, x4
 	add x1, x1, #1
 	and x5, x2, x6
-	cbz x5, 2127f
-	b 2128f
-2127:
+	cbz x5, 2126f
+	b 2127f
+2126:
 	add x5, x8, x2
 	str x3, [x5, #0]
 	movz x3, #0, lsl #0
-2128:
-	cbnz x2, 2126b
+2127:
+	cbnz x2, 2125b
 	ldr x12, [x0, #48]
 	ldr x16, [x0, #112]
 	ldr x17, [x0, #104]
 	movz x9, #0, lsl #0
 	add x14, x12, #0
-2129:
+2128:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -13111,7 +13097,7 @@ vg_ffdh_check_private:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2129b
+	cbnz x14, 2128b
 	movz x7, #0, lsl #0
 	movz x8, #1, lsl #0
 	subs x3, x9, x8
@@ -13661,26 +13647,24 @@ vg_ffdh_derive_public:
 	movz x13, #64, lsl #0
 	sub x6, x3, #1
 	cbz x6, 230f
-232:
+231:
 	lsr x3, x3, #1
 	add x9, x9, x9
 	sub x13, x13, #1
 	sub x6, x3, #1
-	cbnz x6, 232b
-	b 231f
+	cbnz x6, 231b
 230:
-231:
 	str x13, [x0, #208]
 	sub x13, x12, #1
 	ldr x8, [x0, #96]
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-233:
+232:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 233b
+	cbnz x14, 232b
 	lsl x16, x13, #3
 	add x16, x8, x16
 	str x9, [x16, #0]
@@ -13688,7 +13672,7 @@ vg_ffdh_derive_public:
 	ldr x12, [x0, #48]
 	add x13, x13, x12
 	str x13, [x0, #208]
-234:
+233:
 	ldr x5, [x0, #96]
 	ldr x10, [x0, #64]
 	ldr x8, [x0, #80]
@@ -13699,14 +13683,14 @@ vg_ffdh_derive_public:
 	add x16, x8, #0
 	add x14, x12, #0
 	adds x3, x7, x7
-235:
+234:
 	ldr x3, [x17, #0]
 	adcs x3, x3, x3
 	str x3, [x16, #0]
 	add x17, x17, #8
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 235b
+	cbnz x14, 234b
 	adc x3, x7, x7
 	str x3, [x16, #0]
 	add x16, x8, #0
@@ -13714,7 +13698,7 @@ vg_ffdh_derive_public:
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-236:
+235:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -13723,12 +13707,12 @@ vg_ffdh_derive_public:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 236b
+	cbnz x14, 235b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-237:
+236:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -13737,53 +13721,53 @@ vg_ffdh_derive_public:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 237b
+	cbnz x14, 236b
 	ldr x13, [x0, #208]
 	sub x13, x13, #1
 	str x13, [x0, #208]
-	cbnz x13, 234b
+	cbnz x13, 233b
 	movz x13, #6, lsl #0
 	str x13, [x0, #208]
-238:
+237:
 	mov v31.d[0], x30
 	bl {vg_rsa_square_4_4}
 	umov x30, v31.d[0]
 	ldr x13, [x0, #208]
 	sub x13, x13, #1
 	str x13, [x0, #208]
-	cbnz x13, 238b
+	cbnz x13, 237b
 224:
 	ldr x8, [x0, #104]
 	ldr x12, [x0, #48]
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-239:
+238:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 239b
+	cbnz x14, 238b
 	ldr x5, [x0, #128]
 	ldr x1, [x5, #216]
 	ldr x2, [x5, #144]
 	ldr x8, [x0, #104]
 	movz x3, #0, lsl #0
 	movz x6, #7, lsl #0
-240:
+239:
 	sub x2, x2, #1
 	lsl x3, x3, #8
 	ldrb w4, [x1, #0]
 	add x3, x3, x4
 	add x1, x1, #1
 	and x5, x2, x6
-	cbz x5, 241f
-	b 242f
-241:
+	cbz x5, 240f
+	b 241f
+240:
 	add x5, x8, x2
 	str x3, [x5, #0]
 	movz x3, #0, lsl #0
-242:
-	cbnz x2, 240b
+241:
+	cbnz x2, 239b
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #120]
 	ldr x10, [x0, #64]
@@ -13795,20 +13779,20 @@ vg_ffdh_derive_public:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-243:
+242:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 243b
+	cbnz x14, 242b
 	add x13, x12, #0
-244:
+243:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-245:
+244:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -13820,7 +13804,7 @@ vg_ffdh_derive_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 245b
+	cbnz x14, 244b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -13839,7 +13823,7 @@ vg_ffdh_derive_public:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-246:
+245:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -13851,7 +13835,7 @@ vg_ffdh_derive_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 246b
+	cbnz x14, 245b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -13861,13 +13845,13 @@ vg_ffdh_derive_public:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 244b
+	cbnz x13, 243b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-247:
+246:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -13876,12 +13860,12 @@ vg_ffdh_derive_public:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 247b
+	cbnz x14, 246b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-248:
+247:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -13890,7 +13874,7 @@ vg_ffdh_derive_public:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 248b
+	cbnz x14, 247b
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #96]
 	ldr x10, [x0, #64]
@@ -13902,20 +13886,20 @@ vg_ffdh_derive_public:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-249:
+248:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 249b
+	cbnz x14, 248b
 	add x13, x12, #0
-250:
+249:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-251:
+250:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -13927,7 +13911,7 @@ vg_ffdh_derive_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 251b
+	cbnz x14, 250b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -13946,7 +13930,7 @@ vg_ffdh_derive_public:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-252:
+251:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -13958,7 +13942,7 @@ vg_ffdh_derive_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 252b
+	cbnz x14, 251b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -13968,13 +13952,13 @@ vg_ffdh_derive_public:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 250b
+	cbnz x13, 249b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-253:
+252:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -13983,12 +13967,12 @@ vg_ffdh_derive_public:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 253b
+	cbnz x14, 252b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-254:
+253:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -13997,10 +13981,21 @@ vg_ffdh_derive_public:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 254b
+	cbnz x14, 253b
 	ldr x12, [x0, #48]
 	ldr x16, [x0, #96]
 	ldr x17, [x0, #72]
+	add x14, x12, #0
+254:
+	ldr x3, [x16, #0]
+	str x3, [x17, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 254b
+	ldr x12, [x0, #48]
+	ldr x16, [x0, #104]
+	ldr x17, [x0, #96]
 	add x14, x12, #0
 255:
 	ldr x3, [x16, #0]
@@ -14009,17 +14004,6 @@ vg_ffdh_derive_public:
 	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 255b
-	ldr x12, [x0, #48]
-	ldr x16, [x0, #104]
-	ldr x17, [x0, #96]
-	add x14, x12, #0
-256:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 256b
 	ldr x5, [x0, #128]
 	ldr x3, [x5, #160]
 	str x3, [x0, #136]
@@ -14038,13 +14022,13 @@ vg_ffdh_derive_public:
 	ldr x16, [x0, #112]
 	ldr x17, [x0, #208]
 	add x14, x12, #0
-257:
+256:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 257b
+	cbnz x14, 256b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -14055,6 +14039,17 @@ vg_ffdh_derive_public:
 	ldr x16, [x0, #96]
 	ldr x17, [x0, #208]
 	add x14, x12, #0
+257:
+	ldr x3, [x16, #0]
+	str x3, [x17, #0]
+	add x16, x16, #8
+	add x17, x17, #8
+	sub x14, x14, #1
+	cbnz x14, 257b
+	ldr x12, [x0, #48]
+	ldr x16, [x0, #96]
+	ldr x17, [x0, #104]
+	add x14, x12, #0
 258:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
@@ -14062,20 +14057,9 @@ vg_ffdh_derive_public:
 	add x17, x17, #8
 	sub x14, x14, #1
 	cbnz x14, 258b
-	ldr x12, [x0, #48]
-	ldr x16, [x0, #96]
-	ldr x17, [x0, #104]
-	add x14, x12, #0
-259:
-	ldr x3, [x16, #0]
-	str x3, [x17, #0]
-	add x16, x16, #8
-	add x17, x17, #8
-	sub x14, x14, #1
-	cbnz x14, 259b
 	movz x3, #30, lsl #0
 	str x3, [x0, #160]
-260:
+259:
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #96]
 	ldr x10, [x0, #64]
@@ -14087,20 +14071,20 @@ vg_ffdh_derive_public:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-261:
+260:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 261b
+	cbnz x14, 260b
 	add x13, x12, #0
-262:
+261:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-263:
+262:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -14112,7 +14096,7 @@ vg_ffdh_derive_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 263b
+	cbnz x14, 262b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -14131,7 +14115,7 @@ vg_ffdh_derive_public:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-264:
+263:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -14143,7 +14127,7 @@ vg_ffdh_derive_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 264b
+	cbnz x14, 263b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -14153,13 +14137,13 @@ vg_ffdh_derive_public:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 262b
+	cbnz x13, 261b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-265:
+264:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -14168,12 +14152,12 @@ vg_ffdh_derive_public:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 265b
+	cbnz x14, 264b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-266:
+265:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -14182,7 +14166,7 @@ vg_ffdh_derive_public:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 266b
+	cbnz x14, 265b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -14193,17 +14177,17 @@ vg_ffdh_derive_public:
 	ldr x16, [x0, #104]
 	ldr x17, [x0, #208]
 	add x14, x12, #0
-267:
+266:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 267b
+	cbnz x14, 266b
 	ldr x3, [x0, #160]
 	sub x3, x3, #1
 	str x3, [x0, #160]
-	cbnz x3, 260b
+	cbnz x3, 259b
 	movz x3, #0, lsl #0
 	str x3, [x0, #216]
 	str x3, [x0, #160]
@@ -14215,10 +14199,10 @@ vg_ffdh_derive_public:
 	movz x4, #1, lsl #0
 	movz x5, #0, lsl #0
 	csel x9, x4, x5, hs
-	cbnz x9, 268f
-	b 269f
-268:
-270:
+	cbnz x9, 267f
+	b 268f
+267:
+269:
 	ldr x3, [x0, #136]
 	ldr x4, [x0, #152]
 	add x3, x3, x4
@@ -14314,15 +14298,15 @@ vg_ffdh_derive_public:
 	movz x4, #1, lsl #0
 	movz x5, #0, lsl #0
 	csel x9, x4, x5, hs
-	cbnz x9, 270b
-269:
+	cbnz x9, 269b
+268:
 	ldr x3, [x0, #144]
 	ldr x4, [x0, #152]
 	sub x3, x3, x4
-	cbnz x3, 271f
-	b 272f
-271:
-273:
+	cbnz x3, 270f
+	b 271f
+270:
+272:
 	ldr x3, [x0, #136]
 	ldr x4, [x0, #152]
 	add x3, x3, x4
@@ -14340,13 +14324,13 @@ vg_ffdh_derive_public:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 274f
-	b 275f
-274:
+	cbz x3, 273f
+	b 274f
+273:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-275:
+274:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -14359,13 +14343,13 @@ vg_ffdh_derive_public:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 276f
-	b 277f
-276:
+	cbz x3, 275f
+	b 276f
+275:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-277:
+276:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -14378,13 +14362,13 @@ vg_ffdh_derive_public:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 278f
-	b 279f
-278:
+	cbz x3, 277f
+	b 278f
+277:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-279:
+278:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -14397,13 +14381,13 @@ vg_ffdh_derive_public:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 280f
-	b 281f
-280:
+	cbz x3, 279f
+	b 280f
+279:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-281:
+280:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -14416,13 +14400,13 @@ vg_ffdh_derive_public:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 282f
-	b 283f
-282:
+	cbz x3, 281f
+	b 282f
+281:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-283:
+282:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -14435,13 +14419,13 @@ vg_ffdh_derive_public:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 284f
-	b 285f
-284:
+	cbz x3, 283f
+	b 284f
+283:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-285:
+284:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -14454,13 +14438,13 @@ vg_ffdh_derive_public:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 286f
-	b 287f
-286:
+	cbz x3, 285f
+	b 286f
+285:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-287:
+286:
 	ldr x3, [x0, #216]
 	lsl x3, x3, #1
 	ldr x4, [x0, #168]
@@ -14473,56 +14457,56 @@ vg_ffdh_derive_public:
 	add x3, x3, #1
 	str x3, [x0, #160]
 	sub x3, x3, #5
-	cbz x3, 288f
-	b 289f
-288:
+	cbz x3, 287f
+	b 288f
+287:
 	mov v7.d[0], x30
 	bl {vg_rsa_square_window5}
 	umov x30, v7.d[0]
-289:
+288:
 	ldr x3, [x0, #152]
 	add x3, x3, #1
 	str x3, [x0, #152]
 	ldr x3, [x0, #144]
 	ldr x4, [x0, #152]
 	sub x3, x3, x4
-	cbnz x3, 273b
-272:
+	cbnz x3, 272b
+271:
 	ldr x3, [x0, #160]
-	cbnz x3, 290f
-	b 291f
-290:
-292:
+	cbnz x3, 289f
+	b 290f
+289:
+291:
 	mov v31.d[0], x30
 	bl {vg_rsa_square_6_6}
 	umov x30, v31.d[0]
 	ldr x3, [x0, #160]
 	sub x3, x3, #1
 	str x3, [x0, #160]
-	cbnz x3, 292b
+	cbnz x3, 291b
 	ldr x12, [x0, #48]
 	lsr x3, x12, #3
 	movz x4, #7, lsl #0
 	and x4, x12, x4
-	cbnz x3, 293f
+	cbnz x3, 292f
 	ldr x3, [x0, #200]
 	str x3, [x0, #208]
 	movz x3, #0, lsl #0
 	str x3, [x0, #224]
+294:
+	ldr x3, [x0, #224]
+	ldr x4, [x0, #216]
+	eor x3, x3, x4
+	movz x4, #1, lsl #0
+	subs x3, x3, x4
+	movz x7, #0, lsl #0
+	sub x4, x7, #1
+	csel x15, x7, x4, hs
+	ldr x12, [x0, #48]
+	ldr x16, [x0, #208]
+	ldr x17, [x0, #104]
+	add x14, x12, #0
 295:
-	ldr x3, [x0, #224]
-	ldr x4, [x0, #216]
-	eor x3, x3, x4
-	movz x4, #1, lsl #0
-	subs x3, x3, x4
-	movz x7, #0, lsl #0
-	sub x4, x7, #1
-	csel x15, x7, x4, hs
-	ldr x12, [x0, #48]
-	ldr x16, [x0, #208]
-	ldr x17, [x0, #104]
-	add x14, x12, #0
-296:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -14532,7 +14516,7 @@ vg_ffdh_derive_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 296b
+	cbnz x14, 295b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -14543,15 +14527,15 @@ vg_ffdh_derive_public:
 	add x3, x3, #1
 	str x3, [x0, #224]
 	sub x4, x3, #32
-	cbnz x4, 295b
-	b 294f
-293:
-	cbz x4, 297f
+	cbnz x4, 294b
+	b 293f
+292:
+	cbz x4, 296f
 	ldr x3, [x0, #200]
 	str x3, [x0, #208]
 	movz x3, #0, lsl #0
 	str x3, [x0, #224]
-299:
+298:
 	ldr x3, [x0, #224]
 	ldr x4, [x0, #216]
 	eor x3, x3, x4
@@ -14564,7 +14548,7 @@ vg_ffdh_derive_public:
 	ldr x16, [x0, #208]
 	ldr x17, [x0, #104]
 	add x14, x12, #0
-2100:
+299:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	eor x3, x3, x4
@@ -14574,7 +14558,7 @@ vg_ffdh_derive_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2100b
+	cbnz x14, 299b
 	ldr x3, [x0, #208]
 	ldr x4, [x0, #48]
 	add x4, x4, #2
@@ -14585,9 +14569,9 @@ vg_ffdh_derive_public:
 	add x3, x3, #1
 	str x3, [x0, #224]
 	sub x4, x3, #32
-	cbnz x4, 299b
-	b 298f
-297:
+	cbnz x4, 298b
+	b 297f
+296:
 	ldr x12, [x0, #48]
 	add x6, x12, #2
 	lsl x6, x6, #3
@@ -14597,7 +14581,7 @@ vg_ffdh_derive_public:
 	movz x2, #1, lsl #0
 	dup v24.2d, x2
 	ldr x17, [x0, #104]
-2101:
+2100:
 	ldr x16, [x0, #104]
 	sub x16, x17, x16
 	ldr x3, [x0, #200]
@@ -14608,7 +14592,7 @@ vg_ffdh_derive_public:
 	movi v17.2d, #0
 	movi v18.2d, #0
 	movi v19.2d, #0
-2102:
+2101:
 	cmeq v20.2d, v23.2d, v22.2d
 	ldr q21, [x16, #0]
 	bit v16.16b, v21.16b, v20.16b
@@ -14621,22 +14605,22 @@ vg_ffdh_derive_public:
 	add x16, x16, x6
 	add v23.2d, v23.2d, v24.2d
 	sub x14, x14, #1
-	cbnz x14, 2102b
+	cbnz x14, 2101b
 	str q16, [x17, #0]
 	str q17, [x17, #16]
 	str q18, [x17, #32]
 	str q19, [x17, #48]
 	add x17, x17, #64
 	sub x13, x13, #1
-	cbnz x13, 2101b
+	cbnz x13, 2100b
 	ldr x3, [x0, #200]
 	lsl x4, x6, #5
 	add x3, x3, x4
 	str x3, [x0, #208]
 	movz x3, #32, lsl #0
 	str x3, [x0, #224]
-298:
-294:
+297:
+293:
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #104]
 	ldr x10, [x0, #64]
@@ -14648,20 +14632,20 @@ vg_ffdh_derive_public:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2103:
+2102:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2103b
+	cbnz x14, 2102b
 	add x13, x12, #0
-2104:
+2103:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-2105:
+2104:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -14673,7 +14657,7 @@ vg_ffdh_derive_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2105b
+	cbnz x14, 2104b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -14692,7 +14676,7 @@ vg_ffdh_derive_public:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-2106:
+2105:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -14704,7 +14688,7 @@ vg_ffdh_derive_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2106b
+	cbnz x14, 2105b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -14714,13 +14698,13 @@ vg_ffdh_derive_public:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 2104b
+	cbnz x13, 2103b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-2107:
+2106:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -14729,12 +14713,12 @@ vg_ffdh_derive_public:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 2107b
+	cbnz x14, 2106b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-2108:
+2107:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -14743,8 +14727,8 @@ vg_ffdh_derive_public:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2108b
-291:
+	cbnz x14, 2107b
+290:
 	ldr x8, [x0, #80]
 	ldr x9, [x0, #120]
 	ldr x10, [x0, #64]
@@ -14756,20 +14740,20 @@ vg_ffdh_derive_public:
 	movz x7, #0, lsl #0
 	add x16, x8, #0
 	add x14, x12, #2
-2109:
+2108:
 	str x7, [x16, #0]
 	add x16, x16, #8
 	sub x14, x14, #1
-	cbnz x14, 2109b
+	cbnz x14, 2108b
 	add x13, x12, #0
-2110:
+2109:
 	ldr x1, [x11, #0]
 	add x11, x11, #8
 	add x16, x8, #0
 	add x17, x9, #0
 	add x14, x12, #0
 	adds x2, x7, x7
-2111:
+2110:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -14781,7 +14765,7 @@ vg_ffdh_derive_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2111b
+	cbnz x14, 2110b
 	adc x2, x2, x7
 	ldr x3, [x16, #0]
 	adds x3, x3, x2
@@ -14800,7 +14784,7 @@ vg_ffdh_derive_public:
 	add x17, x10, #8
 	sub x14, x12, #1
 	adds x3, x7, x7
-2112:
+2111:
 	ldr x3, [x17, #0]
 	mul x4, x1, x3
 	umulh x3, x1, x3
@@ -14812,7 +14796,7 @@ vg_ffdh_derive_public:
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2112b
+	cbnz x14, 2111b
 	adc x2, x2, x7
 	ldr x3, [x16, #8]
 	adds x3, x3, x2
@@ -14822,13 +14806,13 @@ vg_ffdh_derive_public:
 	str x3, [x16, #8]
 	str x7, [x16, #16]
 	sub x13, x13, #1
-	cbnz x13, 2110b
+	cbnz x13, 2109b
 	add x16, x8, #0
 	add x17, x10, #0
 	add x13, x6, #0
 	add x14, x12, #0
 	subs x3, x7, x7
-2113:
+2112:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
@@ -14837,12 +14821,12 @@ vg_ffdh_derive_public:
 	add x17, x17, #8
 	add x13, x13, #8
 	sub x14, x14, #1
-	cbnz x14, 2113b
+	cbnz x14, 2112b
 	ldr x3, [x16, #0]
 	sbcs x3, x3, x7
 	add x16, x8, #0
 	add x14, x12, #0
-2114:
+2113:
 	ldr x3, [x16, #0]
 	ldr x4, [x6, #0]
 	csel x3, x4, x3, hs
@@ -14851,32 +14835,32 @@ vg_ffdh_derive_public:
 	add x6, x6, #8
 	add x5, x5, #8
 	sub x14, x14, #1
-	cbnz x14, 2114b
+	cbnz x14, 2113b
 	ldr x12, [x0, #48]
 	ldr x16, [x0, #72]
 	ldr x17, [x0, #96]
 	add x14, x12, #0
-2115:
+2114:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2115b
+	cbnz x14, 2114b
 	ldr x12, [x0, #48]
 	ldr x16, [x0, #120]
 	ldr x17, [x0, #112]
 	movz x7, #0, lsl #0
 	add x14, x12, #0
 	subs x3, x7, x7
-2116:
+2115:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2116b
+	cbnz x14, 2115b
 	movz x7, #0, lsl #0
 	movz x8, #1, lsl #0
 	csel x9, x7, x8, hs
@@ -14885,13 +14869,13 @@ vg_ffdh_derive_public:
 	ldr x16, [x0, #112]
 	ldr x17, [x0, #88]
 	add x14, x12, #0
-2117:
+2116:
 	ldr x3, [x16, #0]
 	str x3, [x17, #0]
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2117b
+	cbnz x14, 2116b
 	ldr x16, [x0, #88]
 	ldr x3, [x16, #0]
 	movz x4, #1, lsl #0
@@ -14903,14 +14887,14 @@ vg_ffdh_derive_public:
 	movz x7, #0, lsl #0
 	add x14, x12, #0
 	subs x3, x7, x7
-2118:
+2117:
 	ldr x3, [x16, #0]
 	ldr x4, [x17, #0]
 	sbcs x3, x3, x4
 	add x16, x16, #8
 	add x17, x17, #8
 	sub x14, x14, #1
-	cbnz x14, 2118b
+	cbnz x14, 2117b
 	movz x7, #0, lsl #0
 	movz x8, #1, lsl #0
 	csel x9, x7, x8, hs
@@ -14928,21 +14912,21 @@ vg_ffdh_derive_public:
 	sub x15, x7, x3
 	movz x2, #0, lsl #0
 	movz x6, #7, lsl #0
-2119:
+2118:
 	and x5, x2, x6
-	cbz x5, 2120f
-	b 2121f
-2120:
+	cbz x5, 2119f
+	b 2120f
+2119:
 	add x5, x8, x2
 	ldr x3, [x5, #0]
 	and x3, x3, x15
-2121:
+2120:
 	sub x1, x1, #1
 	strb w3, [x1, #0]
 	lsr x3, x3, #8
 	add x2, x2, #1
 	sub x9, x9, #1
-	cbnz x9, 2119b
+	cbnz x9, 2118b
 	ldr x9, [x0, #240]
 	movz x0, #3, lsl #0
 	lsl x9, x9, #1
@@ -14953,11 +14937,11 @@ vg_ffdh_derive_public:
 	ldr x1, [x0, #176]
 	ldr x2, [x0, #144]
 	movz x3, #0, lsl #0
-2122:
+2121:
 	strb w3, [x1, #0]
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 2122b
+	cbnz x2, 2121b
 	movz x0, #2, lsl #0
 222:
 	b 21f

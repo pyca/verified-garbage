@@ -21,102 +21,98 @@ vg_sha1_update_scratch:
 	ldr r6, [sp, #4]
 	cmp r6, #0
 	beq 20f
-22:
+21:
 	mov r7, #0
 	cmp r4, #0
-	beq 23f
+	beq 22f
 	mov r8, #64
 	sub r8, r8, r4
 	lsr r12, r6, #6
 	cmp r12, #0
-	beq 25f
-	b 26f
-25:
+	beq 24f
+	b 25f
+24:
 	add r12, r6, r4
 	lsr r12, r12, #6
 	cmp r12, #0
-	beq 27f
-	b 28f
-27:
-	mov r8, r6
-28:
+	beq 26f
+	b 27f
 26:
+	mov r8, r6
+27:
+25:
 	sub r6, r6, r8
-29:
+28:
 	ldrb r12, [r5, #0]
 	add r1, r0, r4
 	strb r12, [r1, #20]
 	add r5, r5, #1
 	add r4, r4, #1
 	subs r8, r8, #1
-	bne 29b
+	bne 28b
 	cmp r4, #64
-	beq 210f
-	b 211f
-210:
+	beq 29f
+	b 210f
+29:
 	add r1, r0, #20
 	mov r4, #0
 	mov r7, #1
-211:
-	b 24f
-23:
+210:
+	b 23f
+22:
 	lsr r12, r6, #6
 	cmp r12, #0
-	beq 212f
+	beq 211f
 	mov r1, r5
 	lsr r7, r6, #6
 	lsl r12, r7, #6
 	add r5, r5, r12
 	sub r6, r6, r12
-	b 213f
-212:
+	b 212f
+211:
 	mov r8, #64
 	sub r8, r8, r4
 	lsr r12, r6, #6
 	cmp r12, #0
-	beq 214f
-	b 215f
-214:
+	beq 213f
+	b 214f
+213:
 	add r12, r6, r4
 	lsr r12, r12, #6
 	cmp r12, #0
-	beq 216f
-	b 217f
-216:
-	mov r8, r6
-217:
+	beq 215f
+	b 216f
 215:
+	mov r8, r6
+216:
+214:
 	sub r6, r6, r8
-218:
+217:
 	ldrb r12, [r5, #0]
 	add r1, r0, r4
 	strb r12, [r1, #20]
 	add r5, r5, #1
 	add r4, r4, #1
 	subs r8, r8, #1
-	bne 218b
+	bne 217b
 	cmp r4, #64
-	beq 219f
-	b 220f
-219:
+	beq 218f
+	b 219f
+218:
 	add r1, r0, #20
 	mov r4, #0
 	mov r7, #1
-220:
-213:
-24:
+219:
+212:
+23:
 	cmp r7, #0
-	beq 221f
+	beq 220f
 	mov r2, r7
 	bl {vg_sha1_compress}
-	b 222f
-221:
-222:
+220:
 	cmp r6, #0
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	ldr r4, [r3, #112]
 	ldr r5, [r3, #116]
 	ldr r6, [r3, #120]

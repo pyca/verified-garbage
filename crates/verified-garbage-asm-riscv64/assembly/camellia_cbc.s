@@ -79,7 +79,7 @@ vg_camellia_cbc_encrypt_chained:
 	andi t0, s2, 3
 	beqz t0, 22f
 	beqz s3, 24f
-26:
+25:
 	lbu t0, 0(s2)
 	lbu t2, 1(s2)
 	slli t2, t2, 8
@@ -181,14 +181,12 @@ vg_camellia_cbc_encrypt_chained:
 	sb t2, 15(s2)
 	addi s2, s2, 16
 	addi s3, s3, -1
-	bnez s3, 26b
-	j 25f
+	bnez s3, 25b
 24:
-25:
 	j 23f
 22:
-	beqz s3, 27f
-29:
+	beqz s3, 26f
+27:
 	lwu t0, 0(s2)
 	lwu t1, 32(s4)
 	xor t0, t0, t1
@@ -230,10 +228,8 @@ vg_camellia_cbc_encrypt_chained:
 	sw t0, 12(s2)
 	addi s2, s2, 16
 	addi s3, s3, -1
-	bnez s3, 29b
-	j 28f
-27:
-28:
+	bnez s3, 27b
+26:
 23:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
@@ -276,11 +272,11 @@ vg_camellia_cbc_encrypt_chained:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 408
-210:
+28:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 210b
+	bnez t2, 28b
 	addi sp, sp, 1232
 	addi sp, sp, 2032
 	j 21f
@@ -349,9 +345,9 @@ vg_camellia_cbc_encrypt_chained:
 	addi t6, t6, 1216
 	ld ra, 0(t6)
 	andi t0, s2, 3
-	beqz t0, 211f
-	beqz s3, 213f
-215:
+	beqz t0, 29f
+	beqz s3, 211f
+212:
 	lbu t0, 0(s2)
 	lbu t2, 1(s2)
 	slli t2, t2, 8
@@ -453,14 +449,12 @@ vg_camellia_cbc_encrypt_chained:
 	sb t2, 15(s2)
 	addi s2, s2, 16
 	addi s3, s3, -1
-	bnez s3, 215b
-	j 214f
-213:
-214:
-	j 212f
+	bnez s3, 212b
 211:
-	beqz s3, 216f
-218:
+	j 210f
+29:
+	beqz s3, 213f
+214:
 	lwu t0, 0(s2)
 	lwu t1, 32(s4)
 	xor t0, t0, t1
@@ -502,11 +496,9 @@ vg_camellia_cbc_encrypt_chained:
 	sw t0, 12(s2)
 	addi s2, s2, 16
 	addi s3, s3, -1
-	bnez s3, 218b
-	j 217f
-216:
-217:
-212:
+	bnez s3, 214b
+213:
+210:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
 	sb t0, 0(s2)
@@ -548,11 +540,11 @@ vg_camellia_cbc_encrypt_chained:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 408
-219:
+215:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 219b
+	bnez t2, 215b
 	addi sp, sp, 1232
 	addi sp, sp, 2032
 21:
@@ -1067,11 +1059,86 @@ vg_camellia_cbc_decrypt_chained:
 	beqz t0, 22f
 	srli t0, s3, 3
 	beqz t0, 24f
+25:
+	addi t3, s4, 816
+	addi t4, s2, 0
+	addi t5, zero, 8
 26:
+	lbu t0, 0(t4)
+	lbu t2, 1(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 2(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 3(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 0(t3)
+	lbu t0, 4(t4)
+	lbu t2, 5(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 6(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 7(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 4(t3)
+	lbu t0, 8(t4)
+	lbu t2, 9(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 10(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 11(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 8(t3)
+	lbu t0, 12(t4)
+	lbu t2, 13(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 14(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 15(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 12(t3)
+	addi t3, t3, 16
+	addi t4, t4, 16
+	addi t5, t5, -1
+	bnez t5, 26b
+	addi t6, s4, 2032
+	addi t6, t6, 1216
+	sd ra, 0(t6)
+	call {vg_camellia_modes_crypt_24}
+	addi t6, s4, 2032
+	addi t6, t6, 1216
+	ld ra, 0(t6)
 	addi t3, s4, 816
 	addi t4, s2, 0
 	addi t5, zero, 8
 27:
+	lwu t0, 0(t3)
+	lwu t1, 32(s4)
+	xor t0, t0, t1
+	sw t0, 0(t3)
+	lwu t0, 4(t3)
+	lwu t1, 36(s4)
+	xor t0, t0, t1
+	sw t0, 4(t3)
+	lwu t0, 8(t3)
+	lwu t1, 40(s4)
+	xor t0, t0, t1
+	sw t0, 8(t3)
+	lwu t0, 12(t3)
+	lwu t1, 44(s4)
+	xor t0, t0, t1
+	sw t0, 12(t3)
 	lbu t0, 0(t4)
 	lbu t2, 1(t4)
 	slli t2, t2, 8
@@ -1082,7 +1149,7 @@ vg_camellia_cbc_decrypt_chained:
 	lbu t2, 3(t4)
 	slli t2, t2, 24
 	or t0, t0, t2
-	sw t0, 0(t3)
+	sw t0, 32(s4)
 	lbu t0, 4(t4)
 	lbu t2, 5(t4)
 	slli t2, t2, 8
@@ -1093,7 +1160,7 @@ vg_camellia_cbc_decrypt_chained:
 	lbu t2, 7(t4)
 	slli t2, t2, 24
 	or t0, t0, t2
-	sw t0, 4(t3)
+	sw t0, 36(s4)
 	lbu t0, 8(t4)
 	lbu t2, 9(t4)
 	slli t2, t2, 8
@@ -1104,7 +1171,7 @@ vg_camellia_cbc_decrypt_chained:
 	lbu t2, 11(t4)
 	slli t2, t2, 24
 	or t0, t0, t2
-	sw t0, 8(t3)
+	sw t0, 40(s4)
 	lbu t0, 12(t4)
 	lbu t2, 13(t4)
 	slli t2, t2, 8
@@ -1115,132 +1182,55 @@ vg_camellia_cbc_decrypt_chained:
 	lbu t2, 15(t4)
 	slli t2, t2, 24
 	or t0, t0, t2
-	sw t0, 12(t3)
+	sw t0, 44(s4)
+	lwu t0, 0(t3)
+	sb t0, 0(t4)
+	srli t2, t0, 8
+	sb t2, 1(t4)
+	srli t2, t0, 16
+	sb t2, 2(t4)
+	srli t2, t0, 24
+	sb t2, 3(t4)
+	lwu t0, 4(t3)
+	sb t0, 4(t4)
+	srli t2, t0, 8
+	sb t2, 5(t4)
+	srli t2, t0, 16
+	sb t2, 6(t4)
+	srli t2, t0, 24
+	sb t2, 7(t4)
+	lwu t0, 8(t3)
+	sb t0, 8(t4)
+	srli t2, t0, 8
+	sb t2, 9(t4)
+	srli t2, t0, 16
+	sb t2, 10(t4)
+	srli t2, t0, 24
+	sb t2, 11(t4)
+	lwu t0, 12(t3)
+	sb t0, 12(t4)
+	srli t2, t0, 8
+	sb t2, 13(t4)
+	srli t2, t0, 16
+	sb t2, 14(t4)
+	srli t2, t0, 24
+	sb t2, 15(t4)
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
 	bnez t5, 27b
-	addi t6, s4, 2032
-	addi t6, t6, 1216
-	sd ra, 0(t6)
-	call {vg_camellia_modes_crypt_24}
-	addi t6, s4, 2032
-	addi t6, t6, 1216
-	ld ra, 0(t6)
-	addi t3, s4, 816
-	addi t4, s2, 0
-	addi t5, zero, 8
-28:
-	lwu t0, 0(t3)
-	lwu t1, 32(s4)
-	xor t0, t0, t1
-	sw t0, 0(t3)
-	lwu t0, 4(t3)
-	lwu t1, 36(s4)
-	xor t0, t0, t1
-	sw t0, 4(t3)
-	lwu t0, 8(t3)
-	lwu t1, 40(s4)
-	xor t0, t0, t1
-	sw t0, 8(t3)
-	lwu t0, 12(t3)
-	lwu t1, 44(s4)
-	xor t0, t0, t1
-	sw t0, 12(t3)
-	lbu t0, 0(t4)
-	lbu t2, 1(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 2(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 3(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 32(s4)
-	lbu t0, 4(t4)
-	lbu t2, 5(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 6(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 7(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 36(s4)
-	lbu t0, 8(t4)
-	lbu t2, 9(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 10(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 11(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 40(s4)
-	lbu t0, 12(t4)
-	lbu t2, 13(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 14(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 15(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 44(s4)
-	lwu t0, 0(t3)
-	sb t0, 0(t4)
-	srli t2, t0, 8
-	sb t2, 1(t4)
-	srli t2, t0, 16
-	sb t2, 2(t4)
-	srli t2, t0, 24
-	sb t2, 3(t4)
-	lwu t0, 4(t3)
-	sb t0, 4(t4)
-	srli t2, t0, 8
-	sb t2, 5(t4)
-	srli t2, t0, 16
-	sb t2, 6(t4)
-	srli t2, t0, 24
-	sb t2, 7(t4)
-	lwu t0, 8(t3)
-	sb t0, 8(t4)
-	srli t2, t0, 8
-	sb t2, 9(t4)
-	srli t2, t0, 16
-	sb t2, 10(t4)
-	srli t2, t0, 24
-	sb t2, 11(t4)
-	lwu t0, 12(t3)
-	sb t0, 12(t4)
-	srli t2, t0, 8
-	sb t2, 13(t4)
-	srli t2, t0, 16
-	sb t2, 14(t4)
-	srli t2, t0, 24
-	sb t2, 15(t4)
-	addi t3, t3, 16
-	addi t4, t4, 16
-	addi t5, t5, -1
-	bnez t5, 28b
 	addi s2, s2, 128
 	addi s3, s3, -8
 	srli t0, s3, 3
-	bnez t0, 26b
-	j 25f
+	bnez t0, 25b
 24:
-25:
 	srli t0, s3, 2
-	beqz t0, 29f
-211:
+	beqz t0, 28f
+29:
 	addi t3, s4, 816
 	addi t4, s2, 0
 	addi t5, zero, 4
-212:
+210:
 	lbu t0, 0(t4)
 	lbu t2, 1(t4)
 	slli t2, t2, 8
@@ -1288,7 +1278,7 @@ vg_camellia_cbc_decrypt_chained:
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
-	bnez t5, 212b
+	bnez t5, 210b
 	addi t6, s4, 2032
 	addi t6, t6, 1216
 	sd ra, 0(t6)
@@ -1299,7 +1289,7 @@ vg_camellia_cbc_decrypt_chained:
 	addi t3, s4, 816
 	addi t4, s2, 0
 	addi t5, zero, 4
-213:
+211:
 	lwu t0, 0(t3)
 	lwu t1, 32(s4)
 	xor t0, t0, t1
@@ -1395,21 +1385,19 @@ vg_camellia_cbc_decrypt_chained:
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
-	bnez t5, 213b
+	bnez t5, 211b
 	addi s2, s2, 64
 	addi s3, s3, -4
 	srli t0, s3, 2
-	bnez t0, 211b
-	j 210f
-29:
-210:
+	bnez t0, 29b
+28:
 	srli t0, s3, 1
-	beqz t0, 214f
-216:
+	beqz t0, 212f
+213:
 	addi t3, s4, 816
 	addi t4, s2, 0
 	addi t5, zero, 2
-217:
+214:
 	lbu t0, 0(t4)
 	lbu t2, 1(t4)
 	slli t2, t2, 8
@@ -1457,7 +1445,7 @@ vg_camellia_cbc_decrypt_chained:
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
-	bnez t5, 217b
+	bnez t5, 214b
 	addi t6, s4, 2032
 	addi t6, t6, 1216
 	sd ra, 0(t6)
@@ -1468,7 +1456,7 @@ vg_camellia_cbc_decrypt_chained:
 	addi t3, s4, 816
 	addi t4, s2, 0
 	addi t5, zero, 2
-218:
+215:
 	lwu t0, 0(t3)
 	lwu t1, 32(s4)
 	xor t0, t0, t1
@@ -1564,16 +1552,14 @@ vg_camellia_cbc_decrypt_chained:
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
-	bnez t5, 218b
+	bnez t5, 215b
 	addi s2, s2, 32
 	addi s3, s3, -2
 	srli t0, s3, 1
-	bnez t0, 216b
-	j 215f
-214:
-215:
-	beqz s3, 219f
-221:
+	bnez t0, 213b
+212:
+	beqz s3, 216f
+217:
 	lbu t0, 0(s2)
 	lbu t2, 1(s2)
 	slli t2, t2, 8
@@ -1719,19 +1705,17 @@ vg_camellia_cbc_decrypt_chained:
 	sb t2, 15(s2)
 	addi s2, s2, 16
 	addi s3, s3, -1
-	bnez s3, 221b
-	j 220f
-219:
-220:
+	bnez s3, 217b
+216:
 	j 23f
 22:
 	srli t0, s3, 3
-	beqz t0, 222f
-224:
+	beqz t0, 218f
+219:
 	addi t3, s4, 816
 	addi t4, s2, 0
 	addi t5, zero, 8
-225:
+220:
 	lwu t0, 0(t4)
 	sw t0, 0(t3)
 	lwu t0, 4(t4)
@@ -1740,144 +1724,140 @@ vg_camellia_cbc_decrypt_chained:
 	sw t0, 8(t3)
 	lwu t0, 12(t4)
 	sw t0, 12(t3)
+	addi t3, t3, 16
+	addi t4, t4, 16
+	addi t5, t5, -1
+	bnez t5, 220b
+	addi t6, s4, 2032
+	addi t6, t6, 1216
+	sd ra, 0(t6)
+	call {vg_camellia_modes_crypt_24}
+	addi t6, s4, 2032
+	addi t6, t6, 1216
+	ld ra, 0(t6)
+	addi t3, s4, 816
+	addi t4, s2, 0
+	addi t5, zero, 8
+221:
+	lwu t0, 0(t3)
+	lwu t1, 32(s4)
+	xor t0, t0, t1
+	sw t0, 0(t3)
+	lwu t0, 4(t3)
+	lwu t1, 36(s4)
+	xor t0, t0, t1
+	sw t0, 4(t3)
+	lwu t0, 8(t3)
+	lwu t1, 40(s4)
+	xor t0, t0, t1
+	sw t0, 8(t3)
+	lwu t0, 12(t3)
+	lwu t1, 44(s4)
+	xor t0, t0, t1
+	sw t0, 12(t3)
+	lwu t0, 0(t4)
+	sw t0, 32(s4)
+	lwu t0, 4(t4)
+	sw t0, 36(s4)
+	lwu t0, 8(t4)
+	sw t0, 40(s4)
+	lwu t0, 12(t4)
+	sw t0, 44(s4)
+	lwu t0, 0(t3)
+	sw t0, 0(t4)
+	lwu t0, 4(t3)
+	sw t0, 4(t4)
+	lwu t0, 8(t3)
+	sw t0, 8(t4)
+	lwu t0, 12(t3)
+	sw t0, 12(t4)
+	addi t3, t3, 16
+	addi t4, t4, 16
+	addi t5, t5, -1
+	bnez t5, 221b
+	addi s2, s2, 128
+	addi s3, s3, -8
+	srli t0, s3, 3
+	bnez t0, 219b
+218:
+	srli t0, s3, 2
+	beqz t0, 222f
+223:
+	addi t3, s4, 816
+	addi t4, s2, 0
+	addi t5, zero, 4
+224:
+	lwu t0, 0(t4)
+	sw t0, 0(t3)
+	lwu t0, 4(t4)
+	sw t0, 4(t3)
+	lwu t0, 8(t4)
+	sw t0, 8(t3)
+	lwu t0, 12(t4)
+	sw t0, 12(t3)
+	addi t3, t3, 16
+	addi t4, t4, 16
+	addi t5, t5, -1
+	bnez t5, 224b
+	addi t6, s4, 2032
+	addi t6, t6, 1216
+	sd ra, 0(t6)
+	call {vg_camellia_modes_crypt_24}
+	addi t6, s4, 2032
+	addi t6, t6, 1216
+	ld ra, 0(t6)
+	addi t3, s4, 816
+	addi t4, s2, 0
+	addi t5, zero, 4
+225:
+	lwu t0, 0(t3)
+	lwu t1, 32(s4)
+	xor t0, t0, t1
+	sw t0, 0(t3)
+	lwu t0, 4(t3)
+	lwu t1, 36(s4)
+	xor t0, t0, t1
+	sw t0, 4(t3)
+	lwu t0, 8(t3)
+	lwu t1, 40(s4)
+	xor t0, t0, t1
+	sw t0, 8(t3)
+	lwu t0, 12(t3)
+	lwu t1, 44(s4)
+	xor t0, t0, t1
+	sw t0, 12(t3)
+	lwu t0, 0(t4)
+	sw t0, 32(s4)
+	lwu t0, 4(t4)
+	sw t0, 36(s4)
+	lwu t0, 8(t4)
+	sw t0, 40(s4)
+	lwu t0, 12(t4)
+	sw t0, 44(s4)
+	lwu t0, 0(t3)
+	sw t0, 0(t4)
+	lwu t0, 4(t3)
+	sw t0, 4(t4)
+	lwu t0, 8(t3)
+	sw t0, 8(t4)
+	lwu t0, 12(t3)
+	sw t0, 12(t4)
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
 	bnez t5, 225b
-	addi t6, s4, 2032
-	addi t6, t6, 1216
-	sd ra, 0(t6)
-	call {vg_camellia_modes_crypt_24}
-	addi t6, s4, 2032
-	addi t6, t6, 1216
-	ld ra, 0(t6)
-	addi t3, s4, 816
-	addi t4, s2, 0
-	addi t5, zero, 8
-226:
-	lwu t0, 0(t3)
-	lwu t1, 32(s4)
-	xor t0, t0, t1
-	sw t0, 0(t3)
-	lwu t0, 4(t3)
-	lwu t1, 36(s4)
-	xor t0, t0, t1
-	sw t0, 4(t3)
-	lwu t0, 8(t3)
-	lwu t1, 40(s4)
-	xor t0, t0, t1
-	sw t0, 8(t3)
-	lwu t0, 12(t3)
-	lwu t1, 44(s4)
-	xor t0, t0, t1
-	sw t0, 12(t3)
-	lwu t0, 0(t4)
-	sw t0, 32(s4)
-	lwu t0, 4(t4)
-	sw t0, 36(s4)
-	lwu t0, 8(t4)
-	sw t0, 40(s4)
-	lwu t0, 12(t4)
-	sw t0, 44(s4)
-	lwu t0, 0(t3)
-	sw t0, 0(t4)
-	lwu t0, 4(t3)
-	sw t0, 4(t4)
-	lwu t0, 8(t3)
-	sw t0, 8(t4)
-	lwu t0, 12(t3)
-	sw t0, 12(t4)
-	addi t3, t3, 16
-	addi t4, t4, 16
-	addi t5, t5, -1
-	bnez t5, 226b
-	addi s2, s2, 128
-	addi s3, s3, -8
-	srli t0, s3, 3
-	bnez t0, 224b
-	j 223f
-222:
-223:
-	srli t0, s3, 2
-	beqz t0, 227f
-229:
-	addi t3, s4, 816
-	addi t4, s2, 0
-	addi t5, zero, 4
-230:
-	lwu t0, 0(t4)
-	sw t0, 0(t3)
-	lwu t0, 4(t4)
-	sw t0, 4(t3)
-	lwu t0, 8(t4)
-	sw t0, 8(t3)
-	lwu t0, 12(t4)
-	sw t0, 12(t3)
-	addi t3, t3, 16
-	addi t4, t4, 16
-	addi t5, t5, -1
-	bnez t5, 230b
-	addi t6, s4, 2032
-	addi t6, t6, 1216
-	sd ra, 0(t6)
-	call {vg_camellia_modes_crypt_24}
-	addi t6, s4, 2032
-	addi t6, t6, 1216
-	ld ra, 0(t6)
-	addi t3, s4, 816
-	addi t4, s2, 0
-	addi t5, zero, 4
-231:
-	lwu t0, 0(t3)
-	lwu t1, 32(s4)
-	xor t0, t0, t1
-	sw t0, 0(t3)
-	lwu t0, 4(t3)
-	lwu t1, 36(s4)
-	xor t0, t0, t1
-	sw t0, 4(t3)
-	lwu t0, 8(t3)
-	lwu t1, 40(s4)
-	xor t0, t0, t1
-	sw t0, 8(t3)
-	lwu t0, 12(t3)
-	lwu t1, 44(s4)
-	xor t0, t0, t1
-	sw t0, 12(t3)
-	lwu t0, 0(t4)
-	sw t0, 32(s4)
-	lwu t0, 4(t4)
-	sw t0, 36(s4)
-	lwu t0, 8(t4)
-	sw t0, 40(s4)
-	lwu t0, 12(t4)
-	sw t0, 44(s4)
-	lwu t0, 0(t3)
-	sw t0, 0(t4)
-	lwu t0, 4(t3)
-	sw t0, 4(t4)
-	lwu t0, 8(t3)
-	sw t0, 8(t4)
-	lwu t0, 12(t3)
-	sw t0, 12(t4)
-	addi t3, t3, 16
-	addi t4, t4, 16
-	addi t5, t5, -1
-	bnez t5, 231b
 	addi s2, s2, 64
 	addi s3, s3, -4
 	srli t0, s3, 2
-	bnez t0, 229b
-	j 228f
-227:
-228:
+	bnez t0, 223b
+222:
 	srli t0, s3, 1
-	beqz t0, 232f
-234:
+	beqz t0, 226f
+227:
 	addi t3, s4, 816
 	addi t4, s2, 0
 	addi t5, zero, 2
-235:
+228:
 	lwu t0, 0(t4)
 	sw t0, 0(t3)
 	lwu t0, 4(t4)
@@ -1889,7 +1869,7 @@ vg_camellia_cbc_decrypt_chained:
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
-	bnez t5, 235b
+	bnez t5, 228b
 	addi t6, s4, 2032
 	addi t6, t6, 1216
 	sd ra, 0(t6)
@@ -1900,7 +1880,7 @@ vg_camellia_cbc_decrypt_chained:
 	addi t3, s4, 816
 	addi t4, s2, 0
 	addi t5, zero, 2
-236:
+229:
 	lwu t0, 0(t3)
 	lwu t1, 32(s4)
 	xor t0, t0, t1
@@ -1936,16 +1916,14 @@ vg_camellia_cbc_decrypt_chained:
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
-	bnez t5, 236b
+	bnez t5, 229b
 	addi s2, s2, 32
 	addi s3, s3, -2
 	srli t0, s3, 1
-	bnez t0, 234b
-	j 233f
-232:
-233:
-	beqz s3, 237f
-239:
+	bnez t0, 227b
+226:
+	beqz s3, 230f
+231:
 	lwu t0, 0(s2)
 	sw t0, 816(s4)
 	lwu t0, 4(s2)
@@ -1995,10 +1973,8 @@ vg_camellia_cbc_decrypt_chained:
 	sw t0, 12(s2)
 	addi s2, s2, 16
 	addi s3, s3, -1
-	bnez s3, 239b
-	j 238f
-237:
-238:
+	bnez s3, 231b
+230:
 23:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
@@ -2041,11 +2017,11 @@ vg_camellia_cbc_decrypt_chained:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 408
-240:
+232:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 240b
+	bnez t2, 232b
 	addi sp, sp, 1232
 	addi sp, sp, 2032
 	j 21f
@@ -2114,14 +2090,14 @@ vg_camellia_cbc_decrypt_chained:
 	addi t6, t6, 1216
 	ld ra, 0(t6)
 	andi t0, s2, 3
-	beqz t0, 241f
+	beqz t0, 233f
 	srli t0, s3, 3
-	beqz t0, 243f
-245:
+	beqz t0, 235f
+236:
 	addi t3, s4, 816
 	addi t4, s2, 0
 	addi t5, zero, 8
-246:
+237:
 	lbu t0, 0(t4)
 	lbu t2, 1(t4)
 	slli t2, t2, 8
@@ -2166,464 +2142,458 @@ vg_camellia_cbc_decrypt_chained:
 	slli t2, t2, 24
 	or t0, t0, t2
 	sw t0, 12(t3)
+	addi t3, t3, 16
+	addi t4, t4, 16
+	addi t5, t5, -1
+	bnez t5, 237b
+	addi t6, s4, 2032
+	addi t6, t6, 1216
+	sd ra, 0(t6)
+	call {vg_camellia_modes_crypt_18}
+	addi t6, s4, 2032
+	addi t6, t6, 1216
+	ld ra, 0(t6)
+	addi t3, s4, 816
+	addi t4, s2, 0
+	addi t5, zero, 8
+238:
+	lwu t0, 0(t3)
+	lwu t1, 32(s4)
+	xor t0, t0, t1
+	sw t0, 0(t3)
+	lwu t0, 4(t3)
+	lwu t1, 36(s4)
+	xor t0, t0, t1
+	sw t0, 4(t3)
+	lwu t0, 8(t3)
+	lwu t1, 40(s4)
+	xor t0, t0, t1
+	sw t0, 8(t3)
+	lwu t0, 12(t3)
+	lwu t1, 44(s4)
+	xor t0, t0, t1
+	sw t0, 12(t3)
+	lbu t0, 0(t4)
+	lbu t2, 1(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 2(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 3(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 32(s4)
+	lbu t0, 4(t4)
+	lbu t2, 5(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 6(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 7(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 36(s4)
+	lbu t0, 8(t4)
+	lbu t2, 9(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 10(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 11(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 40(s4)
+	lbu t0, 12(t4)
+	lbu t2, 13(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 14(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 15(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 44(s4)
+	lwu t0, 0(t3)
+	sb t0, 0(t4)
+	srli t2, t0, 8
+	sb t2, 1(t4)
+	srli t2, t0, 16
+	sb t2, 2(t4)
+	srli t2, t0, 24
+	sb t2, 3(t4)
+	lwu t0, 4(t3)
+	sb t0, 4(t4)
+	srli t2, t0, 8
+	sb t2, 5(t4)
+	srli t2, t0, 16
+	sb t2, 6(t4)
+	srli t2, t0, 24
+	sb t2, 7(t4)
+	lwu t0, 8(t3)
+	sb t0, 8(t4)
+	srli t2, t0, 8
+	sb t2, 9(t4)
+	srli t2, t0, 16
+	sb t2, 10(t4)
+	srli t2, t0, 24
+	sb t2, 11(t4)
+	lwu t0, 12(t3)
+	sb t0, 12(t4)
+	srli t2, t0, 8
+	sb t2, 13(t4)
+	srli t2, t0, 16
+	sb t2, 14(t4)
+	srli t2, t0, 24
+	sb t2, 15(t4)
+	addi t3, t3, 16
+	addi t4, t4, 16
+	addi t5, t5, -1
+	bnez t5, 238b
+	addi s2, s2, 128
+	addi s3, s3, -8
+	srli t0, s3, 3
+	bnez t0, 236b
+235:
+	srli t0, s3, 2
+	beqz t0, 239f
+240:
+	addi t3, s4, 816
+	addi t4, s2, 0
+	addi t5, zero, 4
+241:
+	lbu t0, 0(t4)
+	lbu t2, 1(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 2(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 3(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 0(t3)
+	lbu t0, 4(t4)
+	lbu t2, 5(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 6(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 7(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 4(t3)
+	lbu t0, 8(t4)
+	lbu t2, 9(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 10(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 11(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 8(t3)
+	lbu t0, 12(t4)
+	lbu t2, 13(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 14(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 15(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 12(t3)
+	addi t3, t3, 16
+	addi t4, t4, 16
+	addi t5, t5, -1
+	bnez t5, 241b
+	addi t6, s4, 2032
+	addi t6, t6, 1216
+	sd ra, 0(t6)
+	call {vg_camellia_modes_crypt_18}
+	addi t6, s4, 2032
+	addi t6, t6, 1216
+	ld ra, 0(t6)
+	addi t3, s4, 816
+	addi t4, s2, 0
+	addi t5, zero, 4
+242:
+	lwu t0, 0(t3)
+	lwu t1, 32(s4)
+	xor t0, t0, t1
+	sw t0, 0(t3)
+	lwu t0, 4(t3)
+	lwu t1, 36(s4)
+	xor t0, t0, t1
+	sw t0, 4(t3)
+	lwu t0, 8(t3)
+	lwu t1, 40(s4)
+	xor t0, t0, t1
+	sw t0, 8(t3)
+	lwu t0, 12(t3)
+	lwu t1, 44(s4)
+	xor t0, t0, t1
+	sw t0, 12(t3)
+	lbu t0, 0(t4)
+	lbu t2, 1(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 2(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 3(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 32(s4)
+	lbu t0, 4(t4)
+	lbu t2, 5(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 6(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 7(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 36(s4)
+	lbu t0, 8(t4)
+	lbu t2, 9(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 10(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 11(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 40(s4)
+	lbu t0, 12(t4)
+	lbu t2, 13(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 14(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 15(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 44(s4)
+	lwu t0, 0(t3)
+	sb t0, 0(t4)
+	srli t2, t0, 8
+	sb t2, 1(t4)
+	srli t2, t0, 16
+	sb t2, 2(t4)
+	srli t2, t0, 24
+	sb t2, 3(t4)
+	lwu t0, 4(t3)
+	sb t0, 4(t4)
+	srli t2, t0, 8
+	sb t2, 5(t4)
+	srli t2, t0, 16
+	sb t2, 6(t4)
+	srli t2, t0, 24
+	sb t2, 7(t4)
+	lwu t0, 8(t3)
+	sb t0, 8(t4)
+	srli t2, t0, 8
+	sb t2, 9(t4)
+	srli t2, t0, 16
+	sb t2, 10(t4)
+	srli t2, t0, 24
+	sb t2, 11(t4)
+	lwu t0, 12(t3)
+	sb t0, 12(t4)
+	srli t2, t0, 8
+	sb t2, 13(t4)
+	srli t2, t0, 16
+	sb t2, 14(t4)
+	srli t2, t0, 24
+	sb t2, 15(t4)
+	addi t3, t3, 16
+	addi t4, t4, 16
+	addi t5, t5, -1
+	bnez t5, 242b
+	addi s2, s2, 64
+	addi s3, s3, -4
+	srli t0, s3, 2
+	bnez t0, 240b
+239:
+	srli t0, s3, 1
+	beqz t0, 243f
+244:
+	addi t3, s4, 816
+	addi t4, s2, 0
+	addi t5, zero, 2
+245:
+	lbu t0, 0(t4)
+	lbu t2, 1(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 2(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 3(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 0(t3)
+	lbu t0, 4(t4)
+	lbu t2, 5(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 6(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 7(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 4(t3)
+	lbu t0, 8(t4)
+	lbu t2, 9(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 10(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 11(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 8(t3)
+	lbu t0, 12(t4)
+	lbu t2, 13(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 14(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 15(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 12(t3)
+	addi t3, t3, 16
+	addi t4, t4, 16
+	addi t5, t5, -1
+	bnez t5, 245b
+	addi t6, s4, 2032
+	addi t6, t6, 1216
+	sd ra, 0(t6)
+	call {vg_camellia_modes_crypt_18}
+	addi t6, s4, 2032
+	addi t6, t6, 1216
+	ld ra, 0(t6)
+	addi t3, s4, 816
+	addi t4, s2, 0
+	addi t5, zero, 2
+246:
+	lwu t0, 0(t3)
+	lwu t1, 32(s4)
+	xor t0, t0, t1
+	sw t0, 0(t3)
+	lwu t0, 4(t3)
+	lwu t1, 36(s4)
+	xor t0, t0, t1
+	sw t0, 4(t3)
+	lwu t0, 8(t3)
+	lwu t1, 40(s4)
+	xor t0, t0, t1
+	sw t0, 8(t3)
+	lwu t0, 12(t3)
+	lwu t1, 44(s4)
+	xor t0, t0, t1
+	sw t0, 12(t3)
+	lbu t0, 0(t4)
+	lbu t2, 1(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 2(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 3(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 32(s4)
+	lbu t0, 4(t4)
+	lbu t2, 5(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 6(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 7(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 36(s4)
+	lbu t0, 8(t4)
+	lbu t2, 9(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 10(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 11(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 40(s4)
+	lbu t0, 12(t4)
+	lbu t2, 13(t4)
+	slli t2, t2, 8
+	or t0, t0, t2
+	lbu t2, 14(t4)
+	slli t2, t2, 16
+	or t0, t0, t2
+	lbu t2, 15(t4)
+	slli t2, t2, 24
+	or t0, t0, t2
+	sw t0, 44(s4)
+	lwu t0, 0(t3)
+	sb t0, 0(t4)
+	srli t2, t0, 8
+	sb t2, 1(t4)
+	srli t2, t0, 16
+	sb t2, 2(t4)
+	srli t2, t0, 24
+	sb t2, 3(t4)
+	lwu t0, 4(t3)
+	sb t0, 4(t4)
+	srli t2, t0, 8
+	sb t2, 5(t4)
+	srli t2, t0, 16
+	sb t2, 6(t4)
+	srli t2, t0, 24
+	sb t2, 7(t4)
+	lwu t0, 8(t3)
+	sb t0, 8(t4)
+	srli t2, t0, 8
+	sb t2, 9(t4)
+	srli t2, t0, 16
+	sb t2, 10(t4)
+	srli t2, t0, 24
+	sb t2, 11(t4)
+	lwu t0, 12(t3)
+	sb t0, 12(t4)
+	srli t2, t0, 8
+	sb t2, 13(t4)
+	srli t2, t0, 16
+	sb t2, 14(t4)
+	srli t2, t0, 24
+	sb t2, 15(t4)
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
 	bnez t5, 246b
-	addi t6, s4, 2032
-	addi t6, t6, 1216
-	sd ra, 0(t6)
-	call {vg_camellia_modes_crypt_18}
-	addi t6, s4, 2032
-	addi t6, t6, 1216
-	ld ra, 0(t6)
-	addi t3, s4, 816
-	addi t4, s2, 0
-	addi t5, zero, 8
-247:
-	lwu t0, 0(t3)
-	lwu t1, 32(s4)
-	xor t0, t0, t1
-	sw t0, 0(t3)
-	lwu t0, 4(t3)
-	lwu t1, 36(s4)
-	xor t0, t0, t1
-	sw t0, 4(t3)
-	lwu t0, 8(t3)
-	lwu t1, 40(s4)
-	xor t0, t0, t1
-	sw t0, 8(t3)
-	lwu t0, 12(t3)
-	lwu t1, 44(s4)
-	xor t0, t0, t1
-	sw t0, 12(t3)
-	lbu t0, 0(t4)
-	lbu t2, 1(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 2(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 3(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 32(s4)
-	lbu t0, 4(t4)
-	lbu t2, 5(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 6(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 7(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 36(s4)
-	lbu t0, 8(t4)
-	lbu t2, 9(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 10(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 11(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 40(s4)
-	lbu t0, 12(t4)
-	lbu t2, 13(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 14(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 15(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 44(s4)
-	lwu t0, 0(t3)
-	sb t0, 0(t4)
-	srli t2, t0, 8
-	sb t2, 1(t4)
-	srli t2, t0, 16
-	sb t2, 2(t4)
-	srli t2, t0, 24
-	sb t2, 3(t4)
-	lwu t0, 4(t3)
-	sb t0, 4(t4)
-	srli t2, t0, 8
-	sb t2, 5(t4)
-	srli t2, t0, 16
-	sb t2, 6(t4)
-	srli t2, t0, 24
-	sb t2, 7(t4)
-	lwu t0, 8(t3)
-	sb t0, 8(t4)
-	srli t2, t0, 8
-	sb t2, 9(t4)
-	srli t2, t0, 16
-	sb t2, 10(t4)
-	srli t2, t0, 24
-	sb t2, 11(t4)
-	lwu t0, 12(t3)
-	sb t0, 12(t4)
-	srli t2, t0, 8
-	sb t2, 13(t4)
-	srli t2, t0, 16
-	sb t2, 14(t4)
-	srli t2, t0, 24
-	sb t2, 15(t4)
-	addi t3, t3, 16
-	addi t4, t4, 16
-	addi t5, t5, -1
-	bnez t5, 247b
-	addi s2, s2, 128
-	addi s3, s3, -8
-	srli t0, s3, 3
-	bnez t0, 245b
-	j 244f
-243:
-244:
-	srli t0, s3, 2
-	beqz t0, 248f
-250:
-	addi t3, s4, 816
-	addi t4, s2, 0
-	addi t5, zero, 4
-251:
-	lbu t0, 0(t4)
-	lbu t2, 1(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 2(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 3(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 0(t3)
-	lbu t0, 4(t4)
-	lbu t2, 5(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 6(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 7(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 4(t3)
-	lbu t0, 8(t4)
-	lbu t2, 9(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 10(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 11(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 8(t3)
-	lbu t0, 12(t4)
-	lbu t2, 13(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 14(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 15(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 12(t3)
-	addi t3, t3, 16
-	addi t4, t4, 16
-	addi t5, t5, -1
-	bnez t5, 251b
-	addi t6, s4, 2032
-	addi t6, t6, 1216
-	sd ra, 0(t6)
-	call {vg_camellia_modes_crypt_18}
-	addi t6, s4, 2032
-	addi t6, t6, 1216
-	ld ra, 0(t6)
-	addi t3, s4, 816
-	addi t4, s2, 0
-	addi t5, zero, 4
-252:
-	lwu t0, 0(t3)
-	lwu t1, 32(s4)
-	xor t0, t0, t1
-	sw t0, 0(t3)
-	lwu t0, 4(t3)
-	lwu t1, 36(s4)
-	xor t0, t0, t1
-	sw t0, 4(t3)
-	lwu t0, 8(t3)
-	lwu t1, 40(s4)
-	xor t0, t0, t1
-	sw t0, 8(t3)
-	lwu t0, 12(t3)
-	lwu t1, 44(s4)
-	xor t0, t0, t1
-	sw t0, 12(t3)
-	lbu t0, 0(t4)
-	lbu t2, 1(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 2(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 3(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 32(s4)
-	lbu t0, 4(t4)
-	lbu t2, 5(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 6(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 7(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 36(s4)
-	lbu t0, 8(t4)
-	lbu t2, 9(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 10(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 11(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 40(s4)
-	lbu t0, 12(t4)
-	lbu t2, 13(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 14(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 15(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 44(s4)
-	lwu t0, 0(t3)
-	sb t0, 0(t4)
-	srli t2, t0, 8
-	sb t2, 1(t4)
-	srli t2, t0, 16
-	sb t2, 2(t4)
-	srli t2, t0, 24
-	sb t2, 3(t4)
-	lwu t0, 4(t3)
-	sb t0, 4(t4)
-	srli t2, t0, 8
-	sb t2, 5(t4)
-	srli t2, t0, 16
-	sb t2, 6(t4)
-	srli t2, t0, 24
-	sb t2, 7(t4)
-	lwu t0, 8(t3)
-	sb t0, 8(t4)
-	srli t2, t0, 8
-	sb t2, 9(t4)
-	srli t2, t0, 16
-	sb t2, 10(t4)
-	srli t2, t0, 24
-	sb t2, 11(t4)
-	lwu t0, 12(t3)
-	sb t0, 12(t4)
-	srli t2, t0, 8
-	sb t2, 13(t4)
-	srli t2, t0, 16
-	sb t2, 14(t4)
-	srli t2, t0, 24
-	sb t2, 15(t4)
-	addi t3, t3, 16
-	addi t4, t4, 16
-	addi t5, t5, -1
-	bnez t5, 252b
-	addi s2, s2, 64
-	addi s3, s3, -4
-	srli t0, s3, 2
-	bnez t0, 250b
-	j 249f
-248:
-249:
-	srli t0, s3, 1
-	beqz t0, 253f
-255:
-	addi t3, s4, 816
-	addi t4, s2, 0
-	addi t5, zero, 2
-256:
-	lbu t0, 0(t4)
-	lbu t2, 1(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 2(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 3(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 0(t3)
-	lbu t0, 4(t4)
-	lbu t2, 5(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 6(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 7(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 4(t3)
-	lbu t0, 8(t4)
-	lbu t2, 9(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 10(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 11(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 8(t3)
-	lbu t0, 12(t4)
-	lbu t2, 13(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 14(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 15(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 12(t3)
-	addi t3, t3, 16
-	addi t4, t4, 16
-	addi t5, t5, -1
-	bnez t5, 256b
-	addi t6, s4, 2032
-	addi t6, t6, 1216
-	sd ra, 0(t6)
-	call {vg_camellia_modes_crypt_18}
-	addi t6, s4, 2032
-	addi t6, t6, 1216
-	ld ra, 0(t6)
-	addi t3, s4, 816
-	addi t4, s2, 0
-	addi t5, zero, 2
-257:
-	lwu t0, 0(t3)
-	lwu t1, 32(s4)
-	xor t0, t0, t1
-	sw t0, 0(t3)
-	lwu t0, 4(t3)
-	lwu t1, 36(s4)
-	xor t0, t0, t1
-	sw t0, 4(t3)
-	lwu t0, 8(t3)
-	lwu t1, 40(s4)
-	xor t0, t0, t1
-	sw t0, 8(t3)
-	lwu t0, 12(t3)
-	lwu t1, 44(s4)
-	xor t0, t0, t1
-	sw t0, 12(t3)
-	lbu t0, 0(t4)
-	lbu t2, 1(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 2(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 3(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 32(s4)
-	lbu t0, 4(t4)
-	lbu t2, 5(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 6(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 7(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 36(s4)
-	lbu t0, 8(t4)
-	lbu t2, 9(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 10(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 11(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 40(s4)
-	lbu t0, 12(t4)
-	lbu t2, 13(t4)
-	slli t2, t2, 8
-	or t0, t0, t2
-	lbu t2, 14(t4)
-	slli t2, t2, 16
-	or t0, t0, t2
-	lbu t2, 15(t4)
-	slli t2, t2, 24
-	or t0, t0, t2
-	sw t0, 44(s4)
-	lwu t0, 0(t3)
-	sb t0, 0(t4)
-	srli t2, t0, 8
-	sb t2, 1(t4)
-	srli t2, t0, 16
-	sb t2, 2(t4)
-	srli t2, t0, 24
-	sb t2, 3(t4)
-	lwu t0, 4(t3)
-	sb t0, 4(t4)
-	srli t2, t0, 8
-	sb t2, 5(t4)
-	srli t2, t0, 16
-	sb t2, 6(t4)
-	srli t2, t0, 24
-	sb t2, 7(t4)
-	lwu t0, 8(t3)
-	sb t0, 8(t4)
-	srli t2, t0, 8
-	sb t2, 9(t4)
-	srli t2, t0, 16
-	sb t2, 10(t4)
-	srli t2, t0, 24
-	sb t2, 11(t4)
-	lwu t0, 12(t3)
-	sb t0, 12(t4)
-	srli t2, t0, 8
-	sb t2, 13(t4)
-	srli t2, t0, 16
-	sb t2, 14(t4)
-	srli t2, t0, 24
-	sb t2, 15(t4)
-	addi t3, t3, 16
-	addi t4, t4, 16
-	addi t5, t5, -1
-	bnez t5, 257b
 	addi s2, s2, 32
 	addi s3, s3, -2
 	srli t0, s3, 1
-	bnez t0, 255b
-	j 254f
-253:
-254:
-	beqz s3, 258f
-260:
+	bnez t0, 244b
+243:
+	beqz s3, 247f
+248:
 	lbu t0, 0(s2)
 	lbu t2, 1(s2)
 	slli t2, t2, 8
@@ -2769,19 +2739,17 @@ vg_camellia_cbc_decrypt_chained:
 	sb t2, 15(s2)
 	addi s2, s2, 16
 	addi s3, s3, -1
-	bnez s3, 260b
-	j 259f
-258:
-259:
-	j 242f
-241:
+	bnez s3, 248b
+247:
+	j 234f
+233:
 	srli t0, s3, 3
-	beqz t0, 261f
-263:
+	beqz t0, 249f
+250:
 	addi t3, s4, 816
 	addi t4, s2, 0
 	addi t5, zero, 8
-264:
+251:
 	lwu t0, 0(t4)
 	sw t0, 0(t3)
 	lwu t0, 4(t4)
@@ -2793,7 +2761,7 @@ vg_camellia_cbc_decrypt_chained:
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
-	bnez t5, 264b
+	bnez t5, 251b
 	addi t6, s4, 2032
 	addi t6, t6, 1216
 	sd ra, 0(t6)
@@ -2804,7 +2772,7 @@ vg_camellia_cbc_decrypt_chained:
 	addi t3, s4, 816
 	addi t4, s2, 0
 	addi t5, zero, 8
-265:
+252:
 	lwu t0, 0(t3)
 	lwu t1, 32(s4)
 	xor t0, t0, t1
@@ -2840,21 +2808,19 @@ vg_camellia_cbc_decrypt_chained:
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
-	bnez t5, 265b
+	bnez t5, 252b
 	addi s2, s2, 128
 	addi s3, s3, -8
 	srli t0, s3, 3
-	bnez t0, 263b
-	j 262f
-261:
-262:
+	bnez t0, 250b
+249:
 	srli t0, s3, 2
-	beqz t0, 266f
-268:
+	beqz t0, 253f
+254:
 	addi t3, s4, 816
 	addi t4, s2, 0
 	addi t5, zero, 4
-269:
+255:
 	lwu t0, 0(t4)
 	sw t0, 0(t3)
 	lwu t0, 4(t4)
@@ -2866,7 +2832,7 @@ vg_camellia_cbc_decrypt_chained:
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
-	bnez t5, 269b
+	bnez t5, 255b
 	addi t6, s4, 2032
 	addi t6, t6, 1216
 	sd ra, 0(t6)
@@ -2877,7 +2843,7 @@ vg_camellia_cbc_decrypt_chained:
 	addi t3, s4, 816
 	addi t4, s2, 0
 	addi t5, zero, 4
-270:
+256:
 	lwu t0, 0(t3)
 	lwu t1, 32(s4)
 	xor t0, t0, t1
@@ -2913,21 +2879,19 @@ vg_camellia_cbc_decrypt_chained:
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
-	bnez t5, 270b
+	bnez t5, 256b
 	addi s2, s2, 64
 	addi s3, s3, -4
 	srli t0, s3, 2
-	bnez t0, 268b
-	j 267f
-266:
-267:
+	bnez t0, 254b
+253:
 	srli t0, s3, 1
-	beqz t0, 271f
-273:
+	beqz t0, 257f
+258:
 	addi t3, s4, 816
 	addi t4, s2, 0
 	addi t5, zero, 2
-274:
+259:
 	lwu t0, 0(t4)
 	sw t0, 0(t3)
 	lwu t0, 4(t4)
@@ -2939,7 +2903,7 @@ vg_camellia_cbc_decrypt_chained:
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
-	bnez t5, 274b
+	bnez t5, 259b
 	addi t6, s4, 2032
 	addi t6, t6, 1216
 	sd ra, 0(t6)
@@ -2950,7 +2914,7 @@ vg_camellia_cbc_decrypt_chained:
 	addi t3, s4, 816
 	addi t4, s2, 0
 	addi t5, zero, 2
-275:
+260:
 	lwu t0, 0(t3)
 	lwu t1, 32(s4)
 	xor t0, t0, t1
@@ -2986,16 +2950,14 @@ vg_camellia_cbc_decrypt_chained:
 	addi t3, t3, 16
 	addi t4, t4, 16
 	addi t5, t5, -1
-	bnez t5, 275b
+	bnez t5, 260b
 	addi s2, s2, 32
 	addi s3, s3, -2
 	srli t0, s3, 1
-	bnez t0, 273b
-	j 272f
-271:
-272:
-	beqz s3, 276f
-278:
+	bnez t0, 258b
+257:
+	beqz s3, 261f
+262:
 	lwu t0, 0(s2)
 	sw t0, 816(s4)
 	lwu t0, 4(s2)
@@ -3045,11 +3007,9 @@ vg_camellia_cbc_decrypt_chained:
 	sw t0, 12(s2)
 	addi s2, s2, 16
 	addi s3, s3, -1
-	bnez s3, 278b
-	j 277f
-276:
-277:
-242:
+	bnez s3, 262b
+261:
+234:
 	addi s2, s1, 0
 	lwu t0, 32(s4)
 	sb t0, 0(s2)
@@ -3091,11 +3051,11 @@ vg_camellia_cbc_decrypt_chained:
 	addi t0, zero, 0
 	addi t1, t3, 0
 	addi t2, zero, 408
-279:
+263:
 	sd t0, 0(t1)
 	addi t1, t1, 8
 	addi t2, t2, -1
-	bnez t2, 279b
+	bnez t2, 263b
 	addi sp, sp, 1232
 	addi sp, sp, 2032
 21:

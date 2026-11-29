@@ -48,7 +48,7 @@ vg_camellia_ctr:
 	umov x24, v30.d[0]
 	umov x4, v26.d[0]
 	cbz x24, 20f
-22:
+21:
 	ldr x6, [x5, #3328]
 	ldr x7, [x5, #3336]
 	movz x9, #1, lsl #0
@@ -118,17 +118,17 @@ vg_camellia_ctr:
 	umov x24, v30.d[0]
 	umov x4, v26.d[0]
 	lsr x13, x24, #3
-	cbnz x13, 23f
+	cbnz x13, 22f
 	add x16, x24, #0
-	b 24f
-23:
+	b 23f
+22:
 	movz x16, #8, lsl #0
-24:
+23:
 	add x14, x5, #0
 	add x14, x14, #3024
 	add x15, x23, #0
 	add x17, x16, #0
-25:
+24:
 	ldr x8, [x14, #0]
 	ldr x9, [x15, #0]
 	eor x8, x8, x9
@@ -140,13 +140,11 @@ vg_camellia_ctr:
 	add x14, x14, #16
 	add x15, x15, #16
 	sub x17, x17, #1
-	cbnz x17, 25b
+	cbnz x17, 24b
 	add x23, x15, #0
 	sub x24, x24, x16
-	cbnz x24, 22b
-	b 21f
+	cbnz x24, 21b
 20:
-21:
 	ldr x19, [x5, #3248]
 	ldr x20, [x5, #3256]
 	ldr x21, [x5, #3264]
@@ -186,14 +184,14 @@ vg_camellia_ctr:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #52, lsl #0
-26:
+25:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 26b
+	cbnz x10, 25b
 	str q31, [x9, #0]
 	add sp, sp, #3344
 	ret
@@ -231,7 +229,7 @@ vg_camellia_ctr_final:
 	movz x4, #1, lsl #0
 	bl {vg_camellia_ctr_core}
 	add x9, x25, #64
-22:
+21:
 	ldrb w6, [x9, #0]
 	ldrb w7, [x22, #0]
 	eor x7, x7, x6
@@ -239,10 +237,8 @@ vg_camellia_ctr_final:
 	add x9, x9, #1
 	add x22, x22, #1
 	sub x23, x23, #1
-	cbnz x23, 22b
-	b 21f
+	cbnz x23, 21b
 20:
-21:
 	ldr x19, [x25, #0]
 	ldr x20, [x25, #8]
 	ldr x21, [x25, #16]
@@ -287,14 +283,14 @@ vg_camellia_ctr_final:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #53, lsl #0
-23:
+22:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 23b
+	cbnz x10, 22b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #3424

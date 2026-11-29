@@ -560,7 +560,7 @@ vg_cast5_ecb_encrypt:
 	dup v3.16b, w6
 	lsr x8, x2, #4
 	cbz x8, 20f
-22:
+21:
 	add x4, x1, #0
 	add x10, x30, #0
 	add x14, x16, #0
@@ -569,21 +569,19 @@ vg_cast5_ecb_encrypt:
 	add x1, x1, #128
 	sub x2, x2, #16
 	lsr x8, x2, #4
-	cbnz x8, 22b
-	b 21f
+	cbnz x8, 21b
 20:
-21:
-	cbz x2, 23f
+	cbz x2, 22f
 	add x11, x1, #0
 	add x12, x3, #0
 	add x13, x2, #0
-25:
+23:
 	ldr x10, [x11, #0]
 	str x10, [x12, #0]
 	add x11, x11, #8
 	add x12, x12, #8
 	sub x13, x13, #1
-	cbnz x13, 25b
+	cbnz x13, 23b
 	add x4, x3, #0
 	add x10, x30, #0
 	add x14, x16, #0
@@ -592,16 +590,14 @@ vg_cast5_ecb_encrypt:
 	add x11, x3, #0
 	add x12, x1, #0
 	add x13, x2, #0
-26:
+24:
 	ldr x10, [x11, #0]
 	str x10, [x12, #0]
 	add x11, x11, #8
 	add x12, x12, #8
 	sub x13, x13, #1
-	cbnz x13, 26b
-	b 24f
-23:
-24:
+	cbnz x13, 24b
+22:
 	ldr q8, [x3, #128]
 	ldr q9, [x3, #144]
 	ldr q10, [x3, #160]
@@ -664,7 +660,7 @@ vg_cast5_ecb_decrypt:
 	dup v3.16b, w6
 	lsr x8, x2, #4
 	cbz x8, 20f
-22:
+21:
 	add x4, x1, #0
 	add x10, x30, #0
 	add x14, x16, #0
@@ -673,21 +669,19 @@ vg_cast5_ecb_decrypt:
 	add x1, x1, #128
 	sub x2, x2, #16
 	lsr x8, x2, #4
-	cbnz x8, 22b
-	b 21f
+	cbnz x8, 21b
 20:
-21:
-	cbz x2, 23f
+	cbz x2, 22f
 	add x11, x1, #0
 	add x12, x3, #0
 	add x13, x2, #0
-25:
+23:
 	ldr x10, [x11, #0]
 	str x10, [x12, #0]
 	add x11, x11, #8
 	add x12, x12, #8
 	sub x13, x13, #1
-	cbnz x13, 25b
+	cbnz x13, 23b
 	add x4, x3, #0
 	add x10, x30, #0
 	add x14, x16, #0
@@ -696,16 +690,14 @@ vg_cast5_ecb_decrypt:
 	add x11, x3, #0
 	add x12, x1, #0
 	add x13, x2, #0
-26:
+24:
 	ldr x10, [x11, #0]
 	str x10, [x12, #0]
 	add x11, x11, #8
 	add x12, x12, #8
 	sub x13, x13, #1
-	cbnz x13, 26b
-	b 24f
-23:
-24:
+	cbnz x13, 24b
+22:
 	ldr q8, [x3, #128]
 	ldr q9, [x3, #144]
 	ldr q10, [x3, #160]

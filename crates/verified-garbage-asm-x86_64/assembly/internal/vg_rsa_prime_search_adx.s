@@ -85,9 +85,7 @@ vg_rsa_prime_search_adx:
 	mov rax, QWORD PTR [r12]
 	sub rax, 1
 	mov QWORD PTR [r12], rax
-	jmp 210f
 29:
-210:
 	jmp 28f
 27:
 	xor eax, eax
@@ -99,17 +97,17 @@ vg_rsa_prime_search_adx:
 	mov rsi, QWORD PTR [rdi+40]
 	mov rcx, QWORD PTR [rdi+48]
 	xor eax, eax
-211:
+210:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
-	jne 211b
+	jne 210b
 28:
 	jmp 26f
 25:
 	mov rax, QWORD PTR [r12+104]
 	cmp rax, QWORD PTR [r12+16]
-	jae 212f
+	jae 211f
 	mov rcx, QWORD PTR [r12+8]
 	shl rcx, 4
 	cmp rax, rcx
@@ -121,8 +119,8 @@ vg_rsa_prime_search_adx:
 	mov QWORD PTR [r12+24], rax
 	xor eax, eax
 	mov QWORD PTR [r12+136], rax
-	jmp 213f
-212:
+	jmp 212f
+211:
 	xor eax, eax
 	mov QWORD PTR [r12], rax
 	mov QWORD PTR [r12+24], rax
@@ -132,12 +130,12 @@ vg_rsa_prime_search_adx:
 	mov rsi, QWORD PTR [rdi+40]
 	mov rcx, QWORD PTR [rdi+48]
 	xor eax, eax
-214:
+213:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
-	jne 214b
-213:
+	jne 213b
+212:
 26:
 	jmp 24f
 23:
@@ -163,11 +161,11 @@ vg_rsa_prime_search_adx:
 	mov rsi, QWORD PTR [rdi+40]
 	mov rcx, QWORD PTR [rdi+48]
 	xor eax, eax
-215:
+214:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
-	jne 215b
+	jne 214b
 22:
 	mov rax, QWORD PTR [r12+136]
 	cmp rax, 4

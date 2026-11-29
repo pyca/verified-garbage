@@ -18,28 +18,22 @@ pub(crate) unsafe extern "sysv64" fn vg_zeroize(p: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r#".base64 "SMfAAAAAAEiJ8kjB6gVIg/oA"
 je 20f
-22:
-.base64 "SIkHSIlHCEiJRxBIiUcYSIPHIEiD6gE="
-jne 22b
-jmp 21f
-20:
 21:
+.base64 "SIkHSIlHCEiJRxBIiUcYSIPHIEiD6gE="
+jne 21b
+20:
 .base64 "SInySMHqA0iD4gNIg/oA"
-je 23f
-25:
-.base64 "SIkHSIPHCEiD6gE="
-jne 25b
-jmp 24f
+je 22f
 23:
-24:
+.base64 "SIkHSIPHCEiD6gE="
+jne 23b
+22:
 .base64 "SInySIPiB0iD+gA="
-je 26f
-28:
+je 24f
+25:
 .base64 "iAdIg8cBSIPqAQ=="
-jne 28b
-jmp 27f
-26:
-27:
+jne 25b
+24:
 .base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//McAxyTHSMfYx/0UxwEUxyUUx0kUx28M="
 .p2align 6"#,
     )
@@ -64,28 +58,22 @@ pub(crate) unsafe extern "sysv64" fn vg_zeroize_avx(p: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r#".base64 "xfnvwEjHwAAAAABIifJIweoGSIP6AA=="
 je 20f
-22:
-.base64 "xf5/B8X+f0cgSIPHQEiD6gE="
-jne 22b
-jmp 21f
-20:
 21:
+.base64 "xf5/B8X+f0cgSIPHQEiD6gE="
+jne 21b
+20:
 .base64 "SInySMHqA0iD4gdIg/oA"
-je 23f
-25:
-.base64 "SIkHSIPHCEiD6gE="
-jne 25b
-jmp 24f
+je 22f
 23:
-24:
+.base64 "SIkHSIPHCEiD6gE="
+jne 23b
+22:
 .base64 "SInySIPiB0iD+gA="
-je 26f
-28:
+je 24f
+25:
 .base64 "iAdIg8cBSIPqAQ=="
-jne 28b
-jmp 27f
-26:
-27:
+jne 25b
+24:
 .base64 "xfh3xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//McAxyTHSMfYx/0UxwEUxyUUx0kUx28M="
 .p2align 6"#,
     )

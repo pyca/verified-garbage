@@ -328,7 +328,7 @@ vg_aes_siv_encrypt_aesni:
 	mov eax, DWORD PTR [ebp+188]
 	test eax, eax
 	je 20f
-22:
+21:
 	mov eax, DWORD PTR [ebp+184]
 	mov ecx, DWORD PTR [eax]
 	mov DWORD PTR [ebp+200], ecx
@@ -342,13 +342,11 @@ vg_aes_siv_encrypt_aesni:
 	mov ecx, 0
 	mov eax, DWORD PTR [ebp+204]
 	test eax, eax
-	je 23f
+	je 22f
 	mov ecx, eax
 	sub ecx, 1
 	and ecx, -16
-	jmp 24f
-23:
-24:
+22:
 	mov DWORD PTR [ebp+208], ecx
 	mov esi, ecx
 	shr esi, 4
@@ -454,41 +452,37 @@ vg_aes_siv_encrypt_aesni:
 	mov eax, DWORD PTR [ebp+188]
 	sub eax, 1
 	mov DWORD PTR [ebp+188], eax
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov eax, DWORD PTR [ebp+192]
 	mov DWORD PTR [ebp+200], eax
 	mov eax, DWORD PTR [ebp+196]
 	mov DWORD PTR [ebp+204], eax
 	mov ecx, DWORD PTR [ebp+204]
 	cmp ecx, 16
-	jb 25f
+	jb 23f
 	mov eax, 0
 	mov ecx, DWORD PTR [ebp+204]
 	cmp ecx, 17
-	jb 27f
+	jb 25f
 	mov eax, ecx
 	sub eax, 1
 	and eax, -16
 	sub eax, 16
-	jmp 28f
-27:
-28:
+25:
 	mov DWORD PTR [ebp+208], eax
 	mov edi, DWORD PTR [ebp+200]
 	add edi, eax
 	sub ecx, eax
 	mov edx, ebp
 	add edx, 32
-29:
+26:
 	movzx eax, BYTE PTR [edi]
 	mov BYTE PTR [edx], al
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 29b
+	jne 26b
 	mov edx, ebp
 	add edx, DWORD PTR [ebp+204]
 	sub edx, DWORD PTR [ebp+208]
@@ -534,11 +528,9 @@ vg_aes_siv_encrypt_aesni:
 	mov esi, 0
 	mov ecx, DWORD PTR [ebp+204]
 	cmp ecx, 17
-	jb 210f
+	jb 27f
 	mov esi, 1
-	jmp 211f
-210:
-211:
+27:
 	mov DWORD PTR [ebp+212], esi
 	mov ebx, ebp
 	add ebx, 32
@@ -591,8 +583,8 @@ vg_aes_siv_encrypt_aesni:
 	pop eax
 	pop eax
 	pop eax
-	jmp 26f
-25:
+	jmp 24f
+23:
 	mov eax, 0
 	mov DWORD PTR [ebp+32], eax
 	mov DWORD PTR [ebp+36], eax
@@ -608,17 +600,15 @@ vg_aes_siv_encrypt_aesni:
 	add edx, 32
 	mov ecx, DWORD PTR [ebp+204]
 	test ecx, ecx
-	je 212f
-214:
+	je 28f
+29:
 	movzx eax, BYTE PTR [edi]
 	mov BYTE PTR [edx], al
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 214b
-	jmp 213f
-212:
-213:
+	jne 29b
+28:
 	mov edx, ebp
 	add edx, DWORD PTR [ebp+204]
 	mov eax, 128
@@ -710,7 +700,7 @@ vg_aes_siv_encrypt_aesni:
 	pop eax
 	pop eax
 	pop eax
-26:
+24:
 	mov eax, DWORD PTR [ebp]
 	mov DWORD PTR [ebp+96], eax
 	mov eax, DWORD PTR [ebp+4]
@@ -724,7 +714,7 @@ vg_aes_siv_encrypt_aesni:
 	mov edi, DWORD PTR [ebp+196]
 	shr edi, 4
 	test edi, edi
-	je 215f
+	je 210f
 	mov eax, DWORD PTR [ebp+176]
 	add eax, 272
 	mov ecx, DWORD PTR [ebp+180]
@@ -748,12 +738,10 @@ vg_aes_siv_encrypt_aesni:
 	pop eax
 	pop eax
 	sub ebp, 256
-	jmp 216f
-215:
-216:
+210:
 	mov ecx, DWORD PTR [ebp+196]
 	and ecx, 15
-	je 217f
+	je 211f
 	mov eax, 0
 	mov DWORD PTR [ebp+80], eax
 	mov DWORD PTR [ebp+84], eax
@@ -791,7 +779,7 @@ vg_aes_siv_encrypt_aesni:
 	mov edi, DWORD PTR [ebp+192]
 	add edi, DWORD PTR [ebp+196]
 	sub edi, ecx
-219:
+212:
 	movzx eax, BYTE PTR [edx]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -799,10 +787,8 @@ vg_aes_siv_encrypt_aesni:
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 219b
-	jmp 218f
-217:
-218:
+	jne 212b
+211:
 	mov eax, DWORD PTR [ebp]
 	mov ecx, DWORD PTR [ebp+4]
 	mov edx, DWORD PTR [ebp+8]
@@ -1073,7 +1059,7 @@ vg_aes_siv_decrypt_aesni:
 	mov eax, DWORD PTR [ebp+188]
 	test eax, eax
 	je 20f
-22:
+21:
 	mov eax, DWORD PTR [ebp+184]
 	mov ecx, DWORD PTR [eax]
 	mov DWORD PTR [ebp+200], ecx
@@ -1087,13 +1073,11 @@ vg_aes_siv_decrypt_aesni:
 	mov ecx, 0
 	mov eax, DWORD PTR [ebp+204]
 	test eax, eax
-	je 23f
+	je 22f
 	mov ecx, eax
 	sub ecx, 1
 	and ecx, -16
-	jmp 24f
-23:
-24:
+22:
 	mov DWORD PTR [ebp+208], ecx
 	mov esi, ecx
 	shr esi, 4
@@ -1199,10 +1183,8 @@ vg_aes_siv_decrypt_aesni:
 	mov eax, DWORD PTR [ebp+188]
 	sub eax, 1
 	mov DWORD PTR [ebp+188], eax
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov eax, DWORD PTR [ebp+192]
 	mov DWORD PTR [ebp+200], eax
 	mov eax, DWORD PTR [ebp+196]
@@ -1229,7 +1211,7 @@ vg_aes_siv_decrypt_aesni:
 	mov edi, DWORD PTR [ebp+196]
 	shr edi, 4
 	test edi, edi
-	je 25f
+	je 23f
 	mov eax, DWORD PTR [ebp+176]
 	add eax, 272
 	mov ecx, DWORD PTR [ebp+180]
@@ -1253,12 +1235,10 @@ vg_aes_siv_decrypt_aesni:
 	pop eax
 	pop eax
 	sub ebp, 256
-	jmp 26f
-25:
-26:
+23:
 	mov ecx, DWORD PTR [ebp+196]
 	and ecx, 15
-	je 27f
+	je 24f
 	mov eax, 0
 	mov DWORD PTR [ebp+80], eax
 	mov DWORD PTR [ebp+84], eax
@@ -1296,7 +1276,7 @@ vg_aes_siv_decrypt_aesni:
 	mov edi, DWORD PTR [ebp+192]
 	add edi, DWORD PTR [ebp+196]
 	sub edi, ecx
-29:
+25:
 	movzx eax, BYTE PTR [edx]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -1304,41 +1284,37 @@ vg_aes_siv_decrypt_aesni:
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 29b
-	jmp 28f
-27:
-28:
+	jne 25b
+24:
 	mov eax, DWORD PTR [ebp+192]
 	mov DWORD PTR [ebp+200], eax
 	mov eax, DWORD PTR [ebp+196]
 	mov DWORD PTR [ebp+204], eax
 	mov ecx, DWORD PTR [ebp+204]
 	cmp ecx, 16
-	jb 210f
+	jb 26f
 	mov eax, 0
 	mov ecx, DWORD PTR [ebp+204]
 	cmp ecx, 17
-	jb 212f
+	jb 28f
 	mov eax, ecx
 	sub eax, 1
 	and eax, -16
 	sub eax, 16
-	jmp 213f
-212:
-213:
+28:
 	mov DWORD PTR [ebp+208], eax
 	mov edi, DWORD PTR [ebp+200]
 	add edi, eax
 	sub ecx, eax
 	mov edx, ebp
 	add edx, 32
-214:
+29:
 	movzx eax, BYTE PTR [edi]
 	mov BYTE PTR [edx], al
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 214b
+	jne 29b
 	mov edx, ebp
 	add edx, DWORD PTR [ebp+204]
 	sub edx, DWORD PTR [ebp+208]
@@ -1384,11 +1360,9 @@ vg_aes_siv_decrypt_aesni:
 	mov esi, 0
 	mov ecx, DWORD PTR [ebp+204]
 	cmp ecx, 17
-	jb 215f
+	jb 210f
 	mov esi, 1
-	jmp 216f
-215:
-216:
+210:
 	mov DWORD PTR [ebp+212], esi
 	mov ebx, ebp
 	add ebx, 32
@@ -1441,8 +1415,8 @@ vg_aes_siv_decrypt_aesni:
 	pop eax
 	pop eax
 	pop eax
-	jmp 211f
-210:
+	jmp 27f
+26:
 	mov eax, 0
 	mov DWORD PTR [ebp+32], eax
 	mov DWORD PTR [ebp+36], eax
@@ -1458,17 +1432,15 @@ vg_aes_siv_decrypt_aesni:
 	add edx, 32
 	mov ecx, DWORD PTR [ebp+204]
 	test ecx, ecx
-	je 217f
-219:
+	je 211f
+212:
 	movzx eax, BYTE PTR [edi]
 	mov BYTE PTR [edx], al
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 219b
-	jmp 218f
-217:
-218:
+	jne 212b
+211:
 	mov edx, ebp
 	add edx, DWORD PTR [ebp+204]
 	mov eax, 128
@@ -1560,7 +1532,7 @@ vg_aes_siv_decrypt_aesni:
 	pop eax
 	pop eax
 	pop eax
-211:
+27:
 	mov eax, DWORD PTR [ebp]
 	xor eax, DWORD PTR [ebp+112]
 	mov ecx, DWORD PTR [ebp+4]
@@ -1578,54 +1550,46 @@ vg_aes_siv_decrypt_aesni:
 	mov DWORD PTR [ebp+216], eax
 	mov ecx, DWORD PTR [ebp+196]
 	test ecx, ecx
-	je 220f
+	je 213f
 	mov ebx, 0
 	sub ebx, DWORD PTR [ebp+216]
 	mov edi, DWORD PTR [ebp+192]
 	cmp ecx, 16
-	jb 222f
+	jb 214f
 	movd xmm0, ebx
 	pshufd xmm0, xmm0, 0
-224:
+215:
 	movdqu xmm1, XMMWORD PTR [edi]
 	pand xmm1, xmm0
 	movdqu XMMWORD PTR [edi], xmm1
 	add edi, 16
 	sub ecx, 16
 	cmp ecx, 16
-	jae 224b
+	jae 215b
 	pxor xmm1, xmm1
-	jmp 223f
-222:
-223:
+214:
 	cmp ecx, 4
-	jb 225f
-227:
+	jb 216f
+217:
 	mov edx, DWORD PTR [edi]
 	and edx, ebx
 	mov DWORD PTR [edi], edx
 	add edi, 4
 	sub ecx, 4
 	cmp ecx, 4
-	jae 227b
-	jmp 226f
-225:
-226:
+	jae 217b
+216:
 	test ecx, ecx
-	je 228f
-230:
+	je 218f
+219:
 	movzx edx, BYTE PTR [edi]
 	and edx, ebx
 	mov BYTE PTR [edi], dl
 	add edi, 1
 	sub ecx, 1
-	jne 230b
-	jmp 229f
-228:
-229:
-	jmp 221f
-220:
-221:
+	jne 219b
+218:
+213:
 	mov eax, DWORD PTR [ebp+216]
 	mov ebx, DWORD PTR [ebp+128]
 	mov esi, DWORD PTR [ebp+132]
@@ -2139,7 +2103,7 @@ vg_aes_siv_encrypt_ssse3:
 	mov eax, DWORD PTR [ebp+188]
 	test eax, eax
 	je 20f
-22:
+21:
 	mov eax, DWORD PTR [ebp+184]
 	mov ecx, DWORD PTR [eax]
 	mov DWORD PTR [ebp+200], ecx
@@ -2153,13 +2117,11 @@ vg_aes_siv_encrypt_ssse3:
 	mov ecx, 0
 	mov eax, DWORD PTR [ebp+204]
 	test eax, eax
-	je 23f
+	je 22f
 	mov ecx, eax
 	sub ecx, 1
 	and ecx, -16
-	jmp 24f
-23:
-24:
+22:
 	mov DWORD PTR [ebp+208], ecx
 	mov esi, ecx
 	shr esi, 4
@@ -2265,41 +2227,37 @@ vg_aes_siv_encrypt_ssse3:
 	mov eax, DWORD PTR [ebp+188]
 	sub eax, 1
 	mov DWORD PTR [ebp+188], eax
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov eax, DWORD PTR [ebp+192]
 	mov DWORD PTR [ebp+200], eax
 	mov eax, DWORD PTR [ebp+196]
 	mov DWORD PTR [ebp+204], eax
 	mov ecx, DWORD PTR [ebp+204]
 	cmp ecx, 16
-	jb 25f
+	jb 23f
 	mov eax, 0
 	mov ecx, DWORD PTR [ebp+204]
 	cmp ecx, 17
-	jb 27f
+	jb 25f
 	mov eax, ecx
 	sub eax, 1
 	and eax, -16
 	sub eax, 16
-	jmp 28f
-27:
-28:
+25:
 	mov DWORD PTR [ebp+208], eax
 	mov edi, DWORD PTR [ebp+200]
 	add edi, eax
 	sub ecx, eax
 	mov edx, ebp
 	add edx, 32
-29:
+26:
 	movzx eax, BYTE PTR [edi]
 	mov BYTE PTR [edx], al
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 29b
+	jne 26b
 	mov edx, ebp
 	add edx, DWORD PTR [ebp+204]
 	sub edx, DWORD PTR [ebp+208]
@@ -2345,11 +2303,9 @@ vg_aes_siv_encrypt_ssse3:
 	mov esi, 0
 	mov ecx, DWORD PTR [ebp+204]
 	cmp ecx, 17
-	jb 210f
+	jb 27f
 	mov esi, 1
-	jmp 211f
-210:
-211:
+27:
 	mov DWORD PTR [ebp+212], esi
 	mov ebx, ebp
 	add ebx, 32
@@ -2402,8 +2358,8 @@ vg_aes_siv_encrypt_ssse3:
 	pop eax
 	pop eax
 	pop eax
-	jmp 26f
-25:
+	jmp 24f
+23:
 	mov eax, 0
 	mov DWORD PTR [ebp+32], eax
 	mov DWORD PTR [ebp+36], eax
@@ -2419,17 +2375,15 @@ vg_aes_siv_encrypt_ssse3:
 	add edx, 32
 	mov ecx, DWORD PTR [ebp+204]
 	test ecx, ecx
-	je 212f
-214:
+	je 28f
+29:
 	movzx eax, BYTE PTR [edi]
 	mov BYTE PTR [edx], al
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 214b
-	jmp 213f
-212:
-213:
+	jne 29b
+28:
 	mov edx, ebp
 	add edx, DWORD PTR [ebp+204]
 	mov eax, 128
@@ -2521,7 +2475,7 @@ vg_aes_siv_encrypt_ssse3:
 	pop eax
 	pop eax
 	pop eax
-26:
+24:
 	mov eax, DWORD PTR [ebp]
 	mov DWORD PTR [ebp+96], eax
 	mov eax, DWORD PTR [ebp+4]
@@ -2535,7 +2489,7 @@ vg_aes_siv_encrypt_ssse3:
 	mov edi, DWORD PTR [ebp+196]
 	shr edi, 4
 	test edi, edi
-	je 215f
+	je 210f
 	mov eax, DWORD PTR [ebp+176]
 	add eax, 272
 	mov ecx, DWORD PTR [ebp+180]
@@ -2559,12 +2513,10 @@ vg_aes_siv_encrypt_ssse3:
 	pop eax
 	pop eax
 	sub ebp, 256
-	jmp 216f
-215:
-216:
+210:
 	mov ecx, DWORD PTR [ebp+196]
 	and ecx, 15
-	je 217f
+	je 211f
 	mov eax, 0
 	mov DWORD PTR [ebp+80], eax
 	mov DWORD PTR [ebp+84], eax
@@ -2602,7 +2554,7 @@ vg_aes_siv_encrypt_ssse3:
 	mov edi, DWORD PTR [ebp+192]
 	add edi, DWORD PTR [ebp+196]
 	sub edi, ecx
-219:
+212:
 	movzx eax, BYTE PTR [edx]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -2610,10 +2562,8 @@ vg_aes_siv_encrypt_ssse3:
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 219b
-	jmp 218f
-217:
-218:
+	jne 212b
+211:
 	mov eax, DWORD PTR [ebp]
 	mov ecx, DWORD PTR [ebp+4]
 	mov edx, DWORD PTR [ebp+8]
@@ -2884,7 +2834,7 @@ vg_aes_siv_decrypt_ssse3:
 	mov eax, DWORD PTR [ebp+188]
 	test eax, eax
 	je 20f
-22:
+21:
 	mov eax, DWORD PTR [ebp+184]
 	mov ecx, DWORD PTR [eax]
 	mov DWORD PTR [ebp+200], ecx
@@ -2898,13 +2848,11 @@ vg_aes_siv_decrypt_ssse3:
 	mov ecx, 0
 	mov eax, DWORD PTR [ebp+204]
 	test eax, eax
-	je 23f
+	je 22f
 	mov ecx, eax
 	sub ecx, 1
 	and ecx, -16
-	jmp 24f
-23:
-24:
+22:
 	mov DWORD PTR [ebp+208], ecx
 	mov esi, ecx
 	shr esi, 4
@@ -3010,10 +2958,8 @@ vg_aes_siv_decrypt_ssse3:
 	mov eax, DWORD PTR [ebp+188]
 	sub eax, 1
 	mov DWORD PTR [ebp+188], eax
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov eax, DWORD PTR [ebp+192]
 	mov DWORD PTR [ebp+200], eax
 	mov eax, DWORD PTR [ebp+196]
@@ -3040,7 +2986,7 @@ vg_aes_siv_decrypt_ssse3:
 	mov edi, DWORD PTR [ebp+196]
 	shr edi, 4
 	test edi, edi
-	je 25f
+	je 23f
 	mov eax, DWORD PTR [ebp+176]
 	add eax, 272
 	mov ecx, DWORD PTR [ebp+180]
@@ -3064,12 +3010,10 @@ vg_aes_siv_decrypt_ssse3:
 	pop eax
 	pop eax
 	sub ebp, 256
-	jmp 26f
-25:
-26:
+23:
 	mov ecx, DWORD PTR [ebp+196]
 	and ecx, 15
-	je 27f
+	je 24f
 	mov eax, 0
 	mov DWORD PTR [ebp+80], eax
 	mov DWORD PTR [ebp+84], eax
@@ -3107,7 +3051,7 @@ vg_aes_siv_decrypt_ssse3:
 	mov edi, DWORD PTR [ebp+192]
 	add edi, DWORD PTR [ebp+196]
 	sub edi, ecx
-29:
+25:
 	movzx eax, BYTE PTR [edx]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -3115,41 +3059,37 @@ vg_aes_siv_decrypt_ssse3:
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 29b
-	jmp 28f
-27:
-28:
+	jne 25b
+24:
 	mov eax, DWORD PTR [ebp+192]
 	mov DWORD PTR [ebp+200], eax
 	mov eax, DWORD PTR [ebp+196]
 	mov DWORD PTR [ebp+204], eax
 	mov ecx, DWORD PTR [ebp+204]
 	cmp ecx, 16
-	jb 210f
+	jb 26f
 	mov eax, 0
 	mov ecx, DWORD PTR [ebp+204]
 	cmp ecx, 17
-	jb 212f
+	jb 28f
 	mov eax, ecx
 	sub eax, 1
 	and eax, -16
 	sub eax, 16
-	jmp 213f
-212:
-213:
+28:
 	mov DWORD PTR [ebp+208], eax
 	mov edi, DWORD PTR [ebp+200]
 	add edi, eax
 	sub ecx, eax
 	mov edx, ebp
 	add edx, 32
-214:
+29:
 	movzx eax, BYTE PTR [edi]
 	mov BYTE PTR [edx], al
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 214b
+	jne 29b
 	mov edx, ebp
 	add edx, DWORD PTR [ebp+204]
 	sub edx, DWORD PTR [ebp+208]
@@ -3195,11 +3135,9 @@ vg_aes_siv_decrypt_ssse3:
 	mov esi, 0
 	mov ecx, DWORD PTR [ebp+204]
 	cmp ecx, 17
-	jb 215f
+	jb 210f
 	mov esi, 1
-	jmp 216f
-215:
-216:
+210:
 	mov DWORD PTR [ebp+212], esi
 	mov ebx, ebp
 	add ebx, 32
@@ -3252,8 +3190,8 @@ vg_aes_siv_decrypt_ssse3:
 	pop eax
 	pop eax
 	pop eax
-	jmp 211f
-210:
+	jmp 27f
+26:
 	mov eax, 0
 	mov DWORD PTR [ebp+32], eax
 	mov DWORD PTR [ebp+36], eax
@@ -3269,17 +3207,15 @@ vg_aes_siv_decrypt_ssse3:
 	add edx, 32
 	mov ecx, DWORD PTR [ebp+204]
 	test ecx, ecx
-	je 217f
-219:
+	je 211f
+212:
 	movzx eax, BYTE PTR [edi]
 	mov BYTE PTR [edx], al
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 219b
-	jmp 218f
-217:
-218:
+	jne 212b
+211:
 	mov edx, ebp
 	add edx, DWORD PTR [ebp+204]
 	mov eax, 128
@@ -3371,7 +3307,7 @@ vg_aes_siv_decrypt_ssse3:
 	pop eax
 	pop eax
 	pop eax
-211:
+27:
 	mov eax, DWORD PTR [ebp]
 	xor eax, DWORD PTR [ebp+112]
 	mov ecx, DWORD PTR [ebp+4]
@@ -3389,54 +3325,46 @@ vg_aes_siv_decrypt_ssse3:
 	mov DWORD PTR [ebp+216], eax
 	mov ecx, DWORD PTR [ebp+196]
 	test ecx, ecx
-	je 220f
+	je 213f
 	mov ebx, 0
 	sub ebx, DWORD PTR [ebp+216]
 	mov edi, DWORD PTR [ebp+192]
 	cmp ecx, 16
-	jb 222f
+	jb 214f
 	movd xmm0, ebx
 	pshufd xmm0, xmm0, 0
-224:
+215:
 	movdqu xmm1, XMMWORD PTR [edi]
 	pand xmm1, xmm0
 	movdqu XMMWORD PTR [edi], xmm1
 	add edi, 16
 	sub ecx, 16
 	cmp ecx, 16
-	jae 224b
+	jae 215b
 	pxor xmm1, xmm1
-	jmp 223f
-222:
-223:
+214:
 	cmp ecx, 4
-	jb 225f
-227:
+	jb 216f
+217:
 	mov edx, DWORD PTR [edi]
 	and edx, ebx
 	mov DWORD PTR [edi], edx
 	add edi, 4
 	sub ecx, 4
 	cmp ecx, 4
-	jae 227b
-	jmp 226f
-225:
-226:
+	jae 217b
+216:
 	test ecx, ecx
-	je 228f
-230:
+	je 218f
+219:
 	movzx edx, BYTE PTR [edi]
 	and edx, ebx
 	mov BYTE PTR [edi], dl
 	add edi, 1
 	sub ecx, 1
-	jne 230b
-	jmp 229f
-228:
-229:
-	jmp 221f
-220:
-221:
+	jne 219b
+218:
+213:
 	mov eax, DWORD PTR [ebp+216]
 	mov ebx, DWORD PTR [ebp+128]
 	mov esi, DWORD PTR [ebp+132]
@@ -3950,7 +3878,7 @@ vg_aes_siv_encrypt:
 	mov eax, DWORD PTR [ebp+188]
 	test eax, eax
 	je 20f
-22:
+21:
 	mov eax, DWORD PTR [ebp+184]
 	mov ecx, DWORD PTR [eax]
 	mov DWORD PTR [ebp+200], ecx
@@ -3964,13 +3892,11 @@ vg_aes_siv_encrypt:
 	mov ecx, 0
 	mov eax, DWORD PTR [ebp+204]
 	test eax, eax
-	je 23f
+	je 22f
 	mov ecx, eax
 	sub ecx, 1
 	and ecx, -16
-	jmp 24f
-23:
-24:
+22:
 	mov DWORD PTR [ebp+208], ecx
 	mov esi, ecx
 	shr esi, 4
@@ -4076,41 +4002,37 @@ vg_aes_siv_encrypt:
 	mov eax, DWORD PTR [ebp+188]
 	sub eax, 1
 	mov DWORD PTR [ebp+188], eax
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov eax, DWORD PTR [ebp+192]
 	mov DWORD PTR [ebp+200], eax
 	mov eax, DWORD PTR [ebp+196]
 	mov DWORD PTR [ebp+204], eax
 	mov ecx, DWORD PTR [ebp+204]
 	cmp ecx, 16
-	jb 25f
+	jb 23f
 	mov eax, 0
 	mov ecx, DWORD PTR [ebp+204]
 	cmp ecx, 17
-	jb 27f
+	jb 25f
 	mov eax, ecx
 	sub eax, 1
 	and eax, -16
 	sub eax, 16
-	jmp 28f
-27:
-28:
+25:
 	mov DWORD PTR [ebp+208], eax
 	mov edi, DWORD PTR [ebp+200]
 	add edi, eax
 	sub ecx, eax
 	mov edx, ebp
 	add edx, 32
-29:
+26:
 	movzx eax, BYTE PTR [edi]
 	mov BYTE PTR [edx], al
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 29b
+	jne 26b
 	mov edx, ebp
 	add edx, DWORD PTR [ebp+204]
 	sub edx, DWORD PTR [ebp+208]
@@ -4156,11 +4078,9 @@ vg_aes_siv_encrypt:
 	mov esi, 0
 	mov ecx, DWORD PTR [ebp+204]
 	cmp ecx, 17
-	jb 210f
+	jb 27f
 	mov esi, 1
-	jmp 211f
-210:
-211:
+27:
 	mov DWORD PTR [ebp+212], esi
 	mov ebx, ebp
 	add ebx, 32
@@ -4213,8 +4133,8 @@ vg_aes_siv_encrypt:
 	pop eax
 	pop eax
 	pop eax
-	jmp 26f
-25:
+	jmp 24f
+23:
 	mov eax, 0
 	mov DWORD PTR [ebp+32], eax
 	mov DWORD PTR [ebp+36], eax
@@ -4230,17 +4150,15 @@ vg_aes_siv_encrypt:
 	add edx, 32
 	mov ecx, DWORD PTR [ebp+204]
 	test ecx, ecx
-	je 212f
-214:
+	je 28f
+29:
 	movzx eax, BYTE PTR [edi]
 	mov BYTE PTR [edx], al
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 214b
-	jmp 213f
-212:
-213:
+	jne 29b
+28:
 	mov edx, ebp
 	add edx, DWORD PTR [ebp+204]
 	mov eax, 128
@@ -4332,7 +4250,7 @@ vg_aes_siv_encrypt:
 	pop eax
 	pop eax
 	pop eax
-26:
+24:
 	mov eax, DWORD PTR [ebp]
 	mov DWORD PTR [ebp+96], eax
 	mov eax, DWORD PTR [ebp+4]
@@ -4346,7 +4264,7 @@ vg_aes_siv_encrypt:
 	mov edi, DWORD PTR [ebp+196]
 	shr edi, 4
 	test edi, edi
-	je 215f
+	je 210f
 	mov eax, DWORD PTR [ebp+176]
 	add eax, 272
 	mov ecx, DWORD PTR [ebp+180]
@@ -4370,12 +4288,10 @@ vg_aes_siv_encrypt:
 	pop eax
 	pop eax
 	sub ebp, 256
-	jmp 216f
-215:
-216:
+210:
 	mov ecx, DWORD PTR [ebp+196]
 	and ecx, 15
-	je 217f
+	je 211f
 	mov eax, 0
 	mov DWORD PTR [ebp+80], eax
 	mov DWORD PTR [ebp+84], eax
@@ -4413,7 +4329,7 @@ vg_aes_siv_encrypt:
 	mov edi, DWORD PTR [ebp+192]
 	add edi, DWORD PTR [ebp+196]
 	sub edi, ecx
-219:
+212:
 	movzx eax, BYTE PTR [edx]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -4421,10 +4337,8 @@ vg_aes_siv_encrypt:
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 219b
-	jmp 218f
-217:
-218:
+	jne 212b
+211:
 	mov eax, DWORD PTR [ebp]
 	mov ecx, DWORD PTR [ebp+4]
 	mov edx, DWORD PTR [ebp+8]
@@ -4695,7 +4609,7 @@ vg_aes_siv_decrypt:
 	mov eax, DWORD PTR [ebp+188]
 	test eax, eax
 	je 20f
-22:
+21:
 	mov eax, DWORD PTR [ebp+184]
 	mov ecx, DWORD PTR [eax]
 	mov DWORD PTR [ebp+200], ecx
@@ -4709,13 +4623,11 @@ vg_aes_siv_decrypt:
 	mov ecx, 0
 	mov eax, DWORD PTR [ebp+204]
 	test eax, eax
-	je 23f
+	je 22f
 	mov ecx, eax
 	sub ecx, 1
 	and ecx, -16
-	jmp 24f
-23:
-24:
+22:
 	mov DWORD PTR [ebp+208], ecx
 	mov esi, ecx
 	shr esi, 4
@@ -4821,10 +4733,8 @@ vg_aes_siv_decrypt:
 	mov eax, DWORD PTR [ebp+188]
 	sub eax, 1
 	mov DWORD PTR [ebp+188], eax
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov eax, DWORD PTR [ebp+192]
 	mov DWORD PTR [ebp+200], eax
 	mov eax, DWORD PTR [ebp+196]
@@ -4851,7 +4761,7 @@ vg_aes_siv_decrypt:
 	mov edi, DWORD PTR [ebp+196]
 	shr edi, 4
 	test edi, edi
-	je 25f
+	je 23f
 	mov eax, DWORD PTR [ebp+176]
 	add eax, 272
 	mov ecx, DWORD PTR [ebp+180]
@@ -4875,12 +4785,10 @@ vg_aes_siv_decrypt:
 	pop eax
 	pop eax
 	sub ebp, 256
-	jmp 26f
-25:
-26:
+23:
 	mov ecx, DWORD PTR [ebp+196]
 	and ecx, 15
-	je 27f
+	je 24f
 	mov eax, 0
 	mov DWORD PTR [ebp+80], eax
 	mov DWORD PTR [ebp+84], eax
@@ -4918,7 +4826,7 @@ vg_aes_siv_decrypt:
 	mov edi, DWORD PTR [ebp+192]
 	add edi, DWORD PTR [ebp+196]
 	sub edi, ecx
-29:
+25:
 	movzx eax, BYTE PTR [edx]
 	movzx ebx, BYTE PTR [edi]
 	xor eax, ebx
@@ -4926,41 +4834,37 @@ vg_aes_siv_decrypt:
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 29b
-	jmp 28f
-27:
-28:
+	jne 25b
+24:
 	mov eax, DWORD PTR [ebp+192]
 	mov DWORD PTR [ebp+200], eax
 	mov eax, DWORD PTR [ebp+196]
 	mov DWORD PTR [ebp+204], eax
 	mov ecx, DWORD PTR [ebp+204]
 	cmp ecx, 16
-	jb 210f
+	jb 26f
 	mov eax, 0
 	mov ecx, DWORD PTR [ebp+204]
 	cmp ecx, 17
-	jb 212f
+	jb 28f
 	mov eax, ecx
 	sub eax, 1
 	and eax, -16
 	sub eax, 16
-	jmp 213f
-212:
-213:
+28:
 	mov DWORD PTR [ebp+208], eax
 	mov edi, DWORD PTR [ebp+200]
 	add edi, eax
 	sub ecx, eax
 	mov edx, ebp
 	add edx, 32
-214:
+29:
 	movzx eax, BYTE PTR [edi]
 	mov BYTE PTR [edx], al
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 214b
+	jne 29b
 	mov edx, ebp
 	add edx, DWORD PTR [ebp+204]
 	sub edx, DWORD PTR [ebp+208]
@@ -5006,11 +4910,9 @@ vg_aes_siv_decrypt:
 	mov esi, 0
 	mov ecx, DWORD PTR [ebp+204]
 	cmp ecx, 17
-	jb 215f
+	jb 210f
 	mov esi, 1
-	jmp 216f
-215:
-216:
+210:
 	mov DWORD PTR [ebp+212], esi
 	mov ebx, ebp
 	add ebx, 32
@@ -5063,8 +4965,8 @@ vg_aes_siv_decrypt:
 	pop eax
 	pop eax
 	pop eax
-	jmp 211f
-210:
+	jmp 27f
+26:
 	mov eax, 0
 	mov DWORD PTR [ebp+32], eax
 	mov DWORD PTR [ebp+36], eax
@@ -5080,17 +4982,15 @@ vg_aes_siv_decrypt:
 	add edx, 32
 	mov ecx, DWORD PTR [ebp+204]
 	test ecx, ecx
-	je 217f
-219:
+	je 211f
+212:
 	movzx eax, BYTE PTR [edi]
 	mov BYTE PTR [edx], al
 	add edi, 1
 	add edx, 1
 	sub ecx, 1
-	jne 219b
-	jmp 218f
-217:
-218:
+	jne 212b
+211:
 	mov edx, ebp
 	add edx, DWORD PTR [ebp+204]
 	mov eax, 128
@@ -5182,7 +5082,7 @@ vg_aes_siv_decrypt:
 	pop eax
 	pop eax
 	pop eax
-211:
+27:
 	mov eax, DWORD PTR [ebp]
 	xor eax, DWORD PTR [ebp+112]
 	mov ecx, DWORD PTR [ebp+4]
@@ -5200,54 +5100,46 @@ vg_aes_siv_decrypt:
 	mov DWORD PTR [ebp+216], eax
 	mov ecx, DWORD PTR [ebp+196]
 	test ecx, ecx
-	je 220f
+	je 213f
 	mov ebx, 0
 	sub ebx, DWORD PTR [ebp+216]
 	mov edi, DWORD PTR [ebp+192]
 	cmp ecx, 16
-	jb 222f
+	jb 214f
 	movd xmm0, ebx
 	pshufd xmm0, xmm0, 0
-224:
+215:
 	movdqu xmm1, XMMWORD PTR [edi]
 	pand xmm1, xmm0
 	movdqu XMMWORD PTR [edi], xmm1
 	add edi, 16
 	sub ecx, 16
 	cmp ecx, 16
-	jae 224b
+	jae 215b
 	pxor xmm1, xmm1
-	jmp 223f
-222:
-223:
+214:
 	cmp ecx, 4
-	jb 225f
-227:
+	jb 216f
+217:
 	mov edx, DWORD PTR [edi]
 	and edx, ebx
 	mov DWORD PTR [edi], edx
 	add edi, 4
 	sub ecx, 4
 	cmp ecx, 4
-	jae 227b
-	jmp 226f
-225:
-226:
+	jae 217b
+216:
 	test ecx, ecx
-	je 228f
-230:
+	je 218f
+219:
 	movzx edx, BYTE PTR [edi]
 	and edx, ebx
 	mov BYTE PTR [edi], dl
 	add edi, 1
 	sub ecx, 1
-	jne 230b
-	jmp 229f
-228:
-229:
-	jmp 221f
-220:
-221:
+	jne 219b
+218:
+213:
 	mov eax, DWORD PTR [ebp+216]
 	mov ebx, DWORD PTR [ebp+128]
 	mov esi, DWORD PTR [ebp+132]

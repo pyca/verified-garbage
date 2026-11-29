@@ -13,50 +13,48 @@ vg_triple_des_ecb_decrypt_avx2_core:
 	mov QWORD PTR [rcx+1016], rbx
 	mov QWORD PTR [rcx+1008], r12
 	mov QWORD PTR [rcx+1000], r13
-22:
+21:
 	call {vg_triple_des_transpose_256}
 	mov rbx, -1
 	vmovq xmm15, rbx
 	vpbroadcastq ymm15, xmm15
 	mov r11, 3
-23:
+22:
 	cmp r11, 3
-	je 24f
+	je 23f
 	cmp r11, 2
-	je 26f
+	je 25f
 	mov r8, rdi
 	add r8, 120
 	mov r9, -8
-	jmp 27f
-26:
+	jmp 26f
+25:
 	mov r8, rdi
 	add r8, 128
 	mov r9, 8
-27:
-	jmp 25f
-24:
+26:
+	jmp 24f
+23:
 	mov r8, rdi
 	add r8, 376
 	mov r9, -8
-25:
+24:
 	mov r10, 16
 	mov r12, rsi
 	add r12, 32
 	mov r13, rsi
 	call {vg_triple_des_rounds_256}
-	jne 23b
+	jne 22b
 	call {vg_triple_des_transpose_256}
 	add rsi, 2048
 	sub rdx, 256
 	cmp rdx, 256
-	jae 22b
+	jae 21b
 	mov rbx, QWORD PTR [rcx+1016]
 	mov r12, QWORD PTR [rcx+1008]
 	mov r13, QWORD PTR [rcx+1000]
 	vzeroupper
-	jmp 21f
 20:
-21:
 	call {vg_triple_des_ecb_decrypt_scratch}
 	pxor xmm0, xmm0
 	mov r11d, 0

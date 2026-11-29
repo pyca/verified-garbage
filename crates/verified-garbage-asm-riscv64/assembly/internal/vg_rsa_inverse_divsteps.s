@@ -2269,7 +2269,7 @@ vg_rsa_inverse_divsteps:
 	srli t3, t3, 1
 	addi t3, t3, -1
 	beqz t3, 27f
-29:
+28:
 	ld t5, 8(t0)
 	ld t6, 8(t1)
 	mul s6, a5, t5
@@ -2332,10 +2332,8 @@ vg_rsa_inverse_divsteps:
 	addi t1, t1, 8
 	addi t2, t2, 8
 	addi t3, t3, -1
-	bnez t3, 29b
-	j 28f
+	bnez t3, 28b
 27:
-28:
 	ld t5, 8(t0)
 	ld t6, 8(t1)
 	mul s6, a5, t5
@@ -2422,7 +2420,7 @@ vg_rsa_inverse_divsteps:
 	srli t3, t3, 1
 	addi t3, t3, 1
 	addi t4, zero, 0
-210:
+29:
 	ld t5, 0(t2)
 	mul t6, a5, t5
 	mulhu t5, a5, t5
@@ -2438,7 +2436,7 @@ vg_rsa_inverse_divsteps:
 	addi t1, t1, 8
 	addi t2, t2, 8
 	addi t3, t3, -1
-	bnez t3, 210b
+	bnez t3, 29b
 	addi t1, zero, 6
 	mul t1, t1, s10
 	add t1, t1, s11
@@ -2464,7 +2462,7 @@ vg_rsa_inverse_divsteps:
 	addi t3, s8, 1
 	srli t3, t3, 1
 	addi t3, t3, 1
-211:
+210:
 	ld t5, 0(t1)
 	ld t6, 0(t2)
 	xor t6, t6, t5
@@ -2475,7 +2473,7 @@ vg_rsa_inverse_divsteps:
 	addi t1, t1, 8
 	addi t2, t2, 8
 	addi t3, t3, -1
-	bnez t3, 211b
+	bnez t3, 210b
 	addi t0, zero, 11
 	mul t0, t0, s10
 	add t0, t0, s11
@@ -2492,7 +2490,7 @@ vg_rsa_inverse_divsteps:
 	srli t3, t3, 1
 	addi t3, t3, 1
 	addi t4, zero, 0
-212:
+211:
 	ld t5, 0(t1)
 	ld t6, 0(t2)
 	sltu a4, t5, t6
@@ -2505,7 +2503,7 @@ vg_rsa_inverse_divsteps:
 	addi t1, t1, 8
 	addi t2, t2, 8
 	addi t3, t3, -1
-	bnez t3, 212b
+	bnez t3, 211b
 	addi t0, zero, 6
 	mul t0, t0, s10
 	add t0, t0, s11
@@ -2523,7 +2521,7 @@ vg_rsa_inverse_divsteps:
 	addi t3, t3, 1
 	addi t5, zero, 0
 	sub t4, t5, t4
-213:
+212:
 	ld t5, 0(t1)
 	ld t6, 0(t2)
 	xor t6, t6, t5
@@ -2534,7 +2532,7 @@ vg_rsa_inverse_divsteps:
 	addi t1, t1, 8
 	addi t2, t2, 8
 	addi t3, t3, -1
-	bnez t3, 213b
+	bnez t3, 212b
 	addi t0, zero, 13
 	mul t0, t0, s10
 	add t0, t0, s11
@@ -2551,7 +2549,7 @@ vg_rsa_inverse_divsteps:
 	srli t3, t3, 1
 	addi t3, t3, 1
 	addi t4, zero, 0
-214:
+213:
 	ld t5, 0(t1)
 	ld t6, 0(t2)
 	sltu a4, t5, t6
@@ -2564,7 +2562,7 @@ vg_rsa_inverse_divsteps:
 	addi t1, t1, 8
 	addi t2, t2, 8
 	addi t3, t3, -1
-	bnez t3, 214b
+	bnez t3, 213b
 	addi t1, zero, 4
 	mul t1, t1, s10
 	add t1, t1, s11
@@ -2590,7 +2588,7 @@ vg_rsa_inverse_divsteps:
 	addi t3, s8, 1
 	srli t3, t3, 1
 	addi t3, t3, 1
-215:
+214:
 	ld t5, 0(t1)
 	ld t6, 0(t2)
 	xor t6, t6, t5
@@ -2601,7 +2599,7 @@ vg_rsa_inverse_divsteps:
 	addi t1, t1, 8
 	addi t2, t2, 8
 	addi t3, t3, -1
-	bnez t3, 215b
+	bnez t3, 214b
 	addi t0, zero, 11
 	mul t0, t0, s10
 	add t0, t0, s11
@@ -2618,7 +2616,7 @@ vg_rsa_inverse_divsteps:
 	srli t3, t3, 1
 	addi t3, t3, 1
 	addi t4, zero, 0
-216:
+215:
 	ld t5, 0(t1)
 	ld t6, 0(t2)
 	sltu a4, t5, t6
@@ -2631,7 +2629,7 @@ vg_rsa_inverse_divsteps:
 	addi t1, t1, 8
 	addi t2, t2, 8
 	addi t3, t3, -1
-	bnez t3, 216b
+	bnez t3, 215b
 	addi t0, zero, 6
 	mul t0, t0, s10
 	add t0, t0, s11
@@ -2649,7 +2647,7 @@ vg_rsa_inverse_divsteps:
 	addi t3, t3, 1
 	addi t5, zero, 0
 	sub t4, t5, t4
-217:
+216:
 	ld t5, 0(t1)
 	ld t6, 0(t2)
 	xor t6, t6, t5
@@ -2660,6 +2658,6 @@ vg_rsa_inverse_divsteps:
 	addi t1, t1, 8
 	addi t2, t2, 8
 	addi t3, t3, -1
-	bnez t3, 217b
+	bnez t3, 216b
 	ret
 	.option pop

@@ -13,12 +13,10 @@ pub(crate) unsafe extern "sysv64" fn vg_poly1305_blocks() {
     core::arch::naked_asm!(
         r#".base64 "SIlfSEiJb1BMiWdYTIlvYEyJd2hMiX9wSInRSLj///8P/P//D0yLRxhJIcBIuPz//w/8//8PTItPIEkhwU2JyknB6gJNAcpMix9Ii18ISItvEEiFyQ=="
 je 20f
-22:
-.base64 "TAMeSBNeCEiD1QFMidhJ9+FJicZJiddMidhJ9+BJicNJidVIidhJ9+BJAcZJEddIidhJ9+JJAcNJEdVIietJD6/aSQHeSYPXAEyJ60kPr+hMAfNJEe9MifhIg+D8TIn9SIPlA0nB7wJMAfhJAcNIg9MASIPVAEiDxhBIg+kB"
-jne 22b
-jmp 21f
-20:
 21:
+.base64 "TAMeSBNeCEiD1QFMidhJ9+FJicZJiddMidhJ9+BJicNJidVIidhJ9+BJAcZJEddIidhJ9+JJAcNJEdVIietJD6/aSQHeSYPXAEyJ60kPr+hMAfNJEe9MifhIg+D8TIn9SIPlA0nB7wJMAfhJAcNIg9MASIPVAEiDxhBIg+kB"
+jne 21b
+20:
 .base64 "TInYSIPABUiJ2kiD0gBJiexJg9QATYnlScHtAkG+AAAAAE0p7kmD5ANMMdhMIfBJMcNIMdpMIfJIMdNJMexNIfRMMeVMiR9IiV8ISIlvEEiLX0hIi29QTItnWEyLb2BMi3doTIt/cMM="
 .p2align 6"#,
     )

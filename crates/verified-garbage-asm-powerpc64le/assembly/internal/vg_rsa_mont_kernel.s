@@ -97,10 +97,10 @@ vg_rsa_mont_kernel:
 	beq %cr0, 26f
 	addi %r9, %r9, -1
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 28f
+	beq %cr0, 27f
 	addi %r9, %r9, -1
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 210f
+	beq %cr0, 29f
 	ld %r3, 8(%r14)
 	ld %r4, 16(%r14)
 	ld %r7, 24(%r14)
@@ -150,8 +150,8 @@ vg_rsa_mont_kernel:
 	addi %r14, %r14, 24
 	addi %r15, %r15, 24
 	addi %r16, %r16, 24
-	b 211f
-210:
+	b 210f
+29:
 	ld %r3, 8(%r14)
 	ld %r4, 16(%r14)
 	subfc %r12, %r12, %r10
@@ -187,9 +187,9 @@ vg_rsa_mont_kernel:
 	addi %r14, %r14, 16
 	addi %r15, %r15, 16
 	addi %r16, %r16, 16
-211:
-	b 29f
-28:
+210:
+	b 28f
+27:
 	ld %r3, 8(%r14)
 	subfc %r12, %r12, %r10
 	ld %r9, 0(%r15)
@@ -211,12 +211,10 @@ vg_rsa_mont_kernel:
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r16, %r16, 8
-29:
-	b 27f
+28:
 26:
-27:
 	cmpldi %cr0, %r27, 0
-	beq %cr0, 212f
+	beq %cr0, 211f
 	ld %r3, 8(%r14)
 	ld %r4, 16(%r14)
 	ld %r7, 24(%r14)
@@ -280,12 +278,10 @@ vg_rsa_mont_kernel:
 	addi %r14, %r14, 32
 	addi %r15, %r15, 32
 	addi %r16, %r16, 32
-	b 213f
-212:
-213:
+211:
 	cmplwi %cr0, %r17, 0
-	beq %cr0, 214f
-216:
+	beq %cr0, 212f
+213:
 	ld %r3, 8(%r14)
 	ld %r4, 16(%r14)
 	ld %r7, 24(%r14)
@@ -407,10 +403,8 @@ vg_rsa_mont_kernel:
 	addi %r16, %r16, 64
 	addi %r17, %r17, -1
 	cmplwi %cr0, %r17, 0
-	bne %cr0, 216b
-	b 215f
-214:
-215:
+	bne %cr0, 213b
+212:
 	ld %r3, 8(%r14)
 	li %r4, 0
 	subfc %r12, %r12, %r10
@@ -441,7 +435,7 @@ vg_rsa_mont_kernel:
 23:
 	li %r0, 0
 	rldicl %r4, %r11, 61, 3
-217:
+214:
 	addi %r9, %r8, 0
 	addi %r12, %r10, 0
 	rldicr %r22, %r11, 2, 61
@@ -622,8 +616,8 @@ vg_rsa_mont_kernel:
 	mulhdu %r22, %r2, %r25
 	adde %r30, %r31, %r22
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 218f
-220:
+	beq %cr0, 215f
+216:
 	addze %r26, %r26
 	ld %r22, 32(%r9)
 	addc %r27, %r27, %r22
@@ -806,10 +800,8 @@ vg_rsa_mont_kernel:
 	addi %r9, %r9, 32
 	addi %r3, %r3, -1
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 220b
-	b 219f
-218:
-219:
+	bne %cr0, 216b
+215:
 	addze %r26, %r26
 	ld %r22, 32(%r9)
 	addc %r27, %r27, %r22
@@ -827,7 +819,7 @@ vg_rsa_mont_kernel:
 	addi %r6, %r6, 32
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 217b
+	bne %cr0, 214b
 	rldicr %r22, %r11, 2, 61
 	add %r9, %r8, %r22
 	ld %r22, 8(%r9)
@@ -840,7 +832,7 @@ vg_rsa_mont_kernel:
 	addi %r16, %r10, 0
 	rldicl %r17, %r11, 63, 1
 	subfc %r0, %r0, %r0
-221:
+217:
 	ld %r0, 0(%r14)
 	ld %r3, 0(%r16)
 	subfe %r0, %r3, %r0
@@ -850,7 +842,7 @@ vg_rsa_mont_kernel:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 221b
+	bne %cr0, 217b
 	ld %r0, 0(%r14)
 	li %r3, 0
 	subfe %r0, %r3, %r0
@@ -859,7 +851,7 @@ vg_rsa_mont_kernel:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	rldicl %r17, %r11, 63, 1
-222:
+218:
 	ld %r0, 0(%r15)
 	ld %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -871,7 +863,7 @@ vg_rsa_mont_kernel:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 222b
+	bne %cr0, 218b
 	b 21f
 20:
 	li %r0, 0
@@ -885,7 +877,7 @@ vg_rsa_mont_kernel:
 	std %r0, 0(%r31)
 	addi %r31, %r8, 0
 	rldicl %r3, %r11, 60, 4
-223:
+219:
 	std %r0, 0(%r31)
 	std %r0, 8(%r31)
 	std %r0, 16(%r31)
@@ -905,11 +897,11 @@ vg_rsa_mont_kernel:
 	addi %r31, %r31, 128
 	addi %r3, %r3, -1
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 223b
+	bne %cr0, 219b
 	addi %r10, %r8, 0
 	rldicl %r30, %r11, 60, 4
 	rldicr %r9, %r30, 32, 31
-224:
+220:
 	ld %r14, 0(%r6)
 	ld %r15, 8(%r6)
 	ld %r16, 16(%r6)
@@ -1161,8 +1153,8 @@ vg_rsa_mont_kernel:
 	or %r9, %r9, %r30
 	addi %r7, %r6, 64
 	cmplwi %cr0, %r9, 0
-	beq %cr0, 225f
-227:
+	beq %cr0, 221f
+222:
 	addze %r4, %r4
 	ld %r3, 0(%r7)
 	mulld %r30, %r14, %r3
@@ -1473,10 +1465,8 @@ vg_rsa_mont_kernel:
 	addze %r4, %r4
 	addi %r9, %r9, -1
 	cmplwi %cr0, %r9, 0
-	bne %cr0, 227b
-	b 226f
-225:
-226:
+	bne %cr0, 222b
+221:
 	std %r22, 0(%r12)
 	std %r23, 8(%r12)
 	std %r24, 16(%r12)
@@ -1493,7 +1483,7 @@ vg_rsa_mont_kernel:
 	subf %r9, %r30, %r9
 	rldicl %r30, %r9, 32, 32
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 224b
+	bne %cr0, 220b
 	rldicr %r30, %r11, 2, 61
 	subf %r6, %r30, %r6
 	subf %r10, %r30, %r10
@@ -1503,7 +1493,7 @@ vg_rsa_mont_kernel:
 	rldicl %r9, %r11, 63, 1
 	li %r3, 0
 	addc %r30, %r0, %r0
-228:
+223:
 	ld %r22, 0(%r12)
 	ld %r23, 8(%r12)
 	ld %r24, 0(%r7)
@@ -1523,14 +1513,14 @@ vg_rsa_mont_kernel:
 	addi %r7, %r7, 8
 	addi %r9, %r9, -1
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 228b
+	bne %cr0, 223b
 	rldicr %r30, %r11, 3, 60
 	subf %r7, %r30, %r10
 	addi %r7, %r7, -32
 	li %r8, 0
 	rldicl %r30, %r11, 60, 4
 	rldicr %r9, %r30, 32, 31
-229:
+224:
 	ld %r22, 0(%r10)
 	ld %r23, 8(%r10)
 	ld %r24, 16(%r10)
@@ -1846,8 +1836,8 @@ vg_rsa_mont_kernel:
 	addi %r30, %r30, -1
 	or %r9, %r9, %r30
 	cmplwi %cr0, %r9, 0
-	beq %cr0, 230f
-232:
+	beq %cr0, 225f
+226:
 	addze %r4, %r0
 	ld %r30, 0(%r12)
 	addc %r22, %r22, %r30
@@ -2166,10 +2156,8 @@ vg_rsa_mont_kernel:
 	addi %r7, %r7, 64
 	addi %r9, %r9, -1
 	cmplwi %cr0, %r9, 0
-	bne %cr0, 232b
-	b 231f
-230:
-231:
+	bne %cr0, 226b
+225:
 	addze %r4, %r0
 	ld %r30, 0(%r12)
 	addc %r22, %r22, %r30
@@ -2214,12 +2202,12 @@ vg_rsa_mont_kernel:
 	subf %r9, %r30, %r9
 	rldicl %r30, %r9, 32, 32
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 229b
+	bne %cr0, 224b
 	rldicr %r30, %r11, 2, 61
 	subf %r12, %r30, %r10
 	rldicl %r9, %r11, 60, 4
 	addi %r31, %r12, 0
-233:
+227:
 	ld %r22, 0(%r10)
 	ld %r23, 8(%r10)
 	ld %r24, 16(%r10)
@@ -2240,7 +2228,7 @@ vg_rsa_mont_kernel:
 	addi %r31, %r31, 64
 	addi %r9, %r9, -1
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 233b
+	bne %cr0, 227b
 	std %r8, 0(%r31)
 	addi %r8, %r12, 0
 	rldicr %r30, %r11, 2, 61
@@ -2261,7 +2249,7 @@ vg_rsa_mont_kernel:
 	addi %r16, %r10, 0
 	rldicl %r17, %r11, 63, 1
 	subfc %r0, %r0, %r0
-234:
+228:
 	ld %r0, 0(%r14)
 	ld %r3, 0(%r16)
 	subfe %r0, %r3, %r0
@@ -2271,7 +2259,7 @@ vg_rsa_mont_kernel:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 234b
+	bne %cr0, 228b
 	ld %r0, 0(%r14)
 	li %r3, 0
 	subfe %r0, %r3, %r0
@@ -2280,7 +2268,7 @@ vg_rsa_mont_kernel:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	rldicl %r17, %r11, 63, 1
-235:
+229:
 	ld %r0, 0(%r15)
 	ld %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -2292,7 +2280,7 @@ vg_rsa_mont_kernel:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 235b
+	bne %cr0, 229b
 21:
 	rldicr %r3, %r11, 2, 61
 	add %r3, %r9, %r3

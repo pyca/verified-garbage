@@ -35,8 +35,6 @@ vg_aes_gcm_encrypt_blocks:
 	mov r8, r11
 	add r8, 64
 	call {vg_ghash}
-	jmp 21f
 20:
-21:
 	ret
 	.p2align 6

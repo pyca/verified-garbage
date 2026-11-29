@@ -398,7 +398,7 @@ vg_aes_siv_encrypt_aesni:
 	mov rax, QWORD PTR [r15+120]
 	test rax, rax
 	je 20f
-22:
+21:
 	mov rax, QWORD PTR [r15+112]
 	mov r13, QWORD PTR [rax]
 	mov r14, QWORD PTR [rax+8]
@@ -407,15 +407,13 @@ vg_aes_siv_encrypt_aesni:
 	mov QWORD PTR [r15+136], rax
 	xor ecx, ecx
 	test r14, r14
-	je 23f
+	je 22f
 	mov rcx, r14
 	sub rcx, 1
 	mov rax, rcx
 	and rax, 15
 	sub rcx, rax
-	jmp 24f
-23:
-24:
+22:
 	mov r8, rcx
 	shr r8, 4
 	mov QWORD PTR [r15+144], rcx
@@ -473,16 +471,14 @@ vg_aes_siv_encrypt_aesni:
 	mov rax, QWORD PTR [r15+120]
 	sub rax, 1
 	mov QWORD PTR [r15+120], rax
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov r13, QWORD PTR [r15+208]
 	mov r14, QWORD PTR [r15+216]
 	cmp r14, 16
-	jb 25f
+	jb 23f
 	cmp r14, 17
-	jb 27f
+	jb 25f
 	mov rcx, r14
 	sub rcx, 1
 	shr rcx, 4
@@ -492,10 +488,10 @@ vg_aes_siv_encrypt_aesni:
 	add rax, rax
 	add rax, rax
 	add rax, rax
-	jmp 28f
-27:
+	jmp 26f
+25:
 	xor eax, eax
-28:
+26:
 	mov QWORD PTR [r15+144], rax
 	add r13, rax
 	mov rcx, r14
@@ -505,16 +501,14 @@ vg_aes_siv_encrypt_aesni:
 	mov r11, rax
 	xor r10d, r10d
 	test rcx, rcx
-	je 29f
-211:
+	je 27f
+28:
 	movzx eax, BYTE PTR [r13+r10*1]
 	mov BYTE PTR [rdx+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 211b
-	jmp 210f
-29:
-210:
+	jne 28b
+27:
 	sub r13, r11
 	mov rcx, r14
 	sub rcx, r11
@@ -540,11 +534,9 @@ vg_aes_siv_encrypt_aesni:
 	call {vg_cmac_aes_update_aesni}
 	xor r8d, r8d
 	cmp r14, 17
-	jb 212f
+	jb 29f
 	mov r8d, 1
-	jmp 213f
-212:
-213:
+29:
 	mov rdi, rbx
 	mov rsi, rbp
 	mov rdx, r15
@@ -573,8 +565,8 @@ vg_aes_siv_encrypt_aesni:
 	mov r9, r15
 	add r9, -1792
 	call {vg_cmac_aes_finalize_aesni}
-	jmp 26f
-25:
+	jmp 24f
+23:
 	xor eax, eax
 	mov QWORD PTR [r15+32], rax
 	mov QWORD PTR [r15+40], rax
@@ -583,16 +575,14 @@ vg_aes_siv_encrypt_aesni:
 	mov rcx, r14
 	xor r10d, r10d
 	test rcx, rcx
-	je 214f
-216:
+	je 210f
+211:
 	movzx eax, BYTE PTR [r13+r10*1]
 	mov BYTE PTR [rdx+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 216b
-	jmp 215f
-214:
-215:
+	jne 211b
+210:
 	mov eax, 128
 	mov BYTE PTR [r15+r14*1+32], al
 	mov rax, QWORD PTR [r12]
@@ -640,7 +630,7 @@ vg_aes_siv_encrypt_aesni:
 	mov r9, r15
 	add r9, -1792
 	call {vg_cmac_aes_finalize_aesni}
-26:
+24:
 	mov rax, QWORD PTR [r15]
 	mov QWORD PTR [r15+64], rax
 	mov rax, QWORD PTR [r15+8]
@@ -683,8 +673,8 @@ vg_aes_siv_encrypt_aesni:
 	add rcx, rcx
 	add r13, rcx
 	sub r14, rcx
-	je 217f
-219:
+	je 212f
+213:
 	xor eax, eax
 	mov QWORD PTR [r15+80], rax
 	mov QWORD PTR [r15+88], rax
@@ -705,20 +695,20 @@ vg_aes_siv_encrypt_aesni:
 	call {vg_aes_ctr32_aesni}
 	mov ecx, 16
 	cmp r14, rcx
-	jb 220f
-	jmp 221f
-220:
+	jb 214f
+	jmp 215f
+214:
 	mov rcx, r14
-221:
+215:
 	xor r10d, r10d
-222:
+216:
 	movzx eax, BYTE PTR [r13+r10*1]
 	movzx edx, BYTE PTR [r15+r10*1+80]
 	xor rax, rdx
 	mov BYTE PTR [r13+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 222b
+	jne 216b
 	mov rax, QWORD PTR [r15+72]
 	bswap rax
 	mov rdx, QWORD PTR [r15+64]
@@ -731,10 +721,8 @@ vg_aes_siv_encrypt_aesni:
 	mov QWORD PTR [r15+72], rax
 	add r13, 16
 	sub r14, rcx
-	jne 219b
-	jmp 218f
-217:
-218:
+	jne 213b
+212:
 	mov r13, QWORD PTR [r15+208]
 	mov r14, QWORD PTR [r15+216]
 	mov rbx, QWORD PTR [r15+160]
@@ -843,7 +831,7 @@ vg_aes_siv_decrypt_aesni:
 	mov rax, QWORD PTR [r15+120]
 	test rax, rax
 	je 20f
-22:
+21:
 	mov rax, QWORD PTR [r15+112]
 	mov r13, QWORD PTR [rax]
 	mov r14, QWORD PTR [rax+8]
@@ -852,15 +840,13 @@ vg_aes_siv_decrypt_aesni:
 	mov QWORD PTR [r15+136], rax
 	xor ecx, ecx
 	test r14, r14
-	je 23f
+	je 22f
 	mov rcx, r14
 	sub rcx, 1
 	mov rax, rcx
 	and rax, 15
 	sub rcx, rax
-	jmp 24f
-23:
-24:
+22:
 	mov r8, rcx
 	shr r8, 4
 	mov QWORD PTR [r15+144], rcx
@@ -918,10 +904,8 @@ vg_aes_siv_decrypt_aesni:
 	mov rax, QWORD PTR [r15+120]
 	sub rax, 1
 	mov QWORD PTR [r15+120], rax
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov r13, QWORD PTR [r15+208]
 	mov r14, QWORD PTR [r15+216]
 	mov rax, QWORD PTR [rsp+8]
@@ -971,8 +955,8 @@ vg_aes_siv_decrypt_aesni:
 	add rcx, rcx
 	add r13, rcx
 	sub r14, rcx
-	je 25f
-27:
+	je 23f
+24:
 	xor eax, eax
 	mov QWORD PTR [r15+80], rax
 	mov QWORD PTR [r15+88], rax
@@ -993,20 +977,20 @@ vg_aes_siv_decrypt_aesni:
 	call {vg_aes_ctr32_aesni}
 	mov ecx, 16
 	cmp r14, rcx
-	jb 28f
-	jmp 29f
-28:
+	jb 25f
+	jmp 26f
+25:
 	mov rcx, r14
-29:
+26:
 	xor r10d, r10d
-210:
+27:
 	movzx eax, BYTE PTR [r13+r10*1]
 	movzx edx, BYTE PTR [r15+r10*1+80]
 	xor rax, rdx
 	mov BYTE PTR [r13+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 210b
+	jne 27b
 	mov rax, QWORD PTR [r15+72]
 	bswap rax
 	mov rdx, QWORD PTR [r15+64]
@@ -1019,16 +1003,14 @@ vg_aes_siv_decrypt_aesni:
 	mov QWORD PTR [r15+72], rax
 	add r13, 16
 	sub r14, rcx
-	jne 27b
-	jmp 26f
-25:
-26:
+	jne 24b
+23:
 	mov r13, QWORD PTR [r15+208]
 	mov r14, QWORD PTR [r15+216]
 	cmp r14, 16
-	jb 211f
+	jb 28f
 	cmp r14, 17
-	jb 213f
+	jb 210f
 	mov rcx, r14
 	sub rcx, 1
 	shr rcx, 4
@@ -1038,10 +1020,10 @@ vg_aes_siv_decrypt_aesni:
 	add rax, rax
 	add rax, rax
 	add rax, rax
-	jmp 214f
-213:
+	jmp 211f
+210:
 	xor eax, eax
-214:
+211:
 	mov QWORD PTR [r15+144], rax
 	add r13, rax
 	mov rcx, r14
@@ -1051,16 +1033,14 @@ vg_aes_siv_decrypt_aesni:
 	mov r11, rax
 	xor r10d, r10d
 	test rcx, rcx
-	je 215f
-217:
+	je 212f
+213:
 	movzx eax, BYTE PTR [r13+r10*1]
 	mov BYTE PTR [rdx+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 217b
-	jmp 216f
-215:
-216:
+	jne 213b
+212:
 	sub r13, r11
 	mov rcx, r14
 	sub rcx, r11
@@ -1086,11 +1066,9 @@ vg_aes_siv_decrypt_aesni:
 	call {vg_cmac_aes_update_aesni}
 	xor r8d, r8d
 	cmp r14, 17
-	jb 218f
+	jb 214f
 	mov r8d, 1
-	jmp 219f
-218:
-219:
+214:
 	mov rdi, rbx
 	mov rsi, rbp
 	mov rdx, r15
@@ -1119,8 +1097,8 @@ vg_aes_siv_decrypt_aesni:
 	mov r9, r15
 	add r9, -1792
 	call {vg_cmac_aes_finalize_aesni}
-	jmp 212f
-211:
+	jmp 29f
+28:
 	xor eax, eax
 	mov QWORD PTR [r15+32], rax
 	mov QWORD PTR [r15+40], rax
@@ -1129,16 +1107,14 @@ vg_aes_siv_decrypt_aesni:
 	mov rcx, r14
 	xor r10d, r10d
 	test rcx, rcx
-	je 220f
-222:
+	je 215f
+216:
 	movzx eax, BYTE PTR [r13+r10*1]
 	mov BYTE PTR [rdx+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 222b
-	jmp 221f
-220:
-221:
+	jne 216b
+215:
 	mov eax, 128
 	mov BYTE PTR [r15+r14*1+32], al
 	mov rax, QWORD PTR [r12]
@@ -1186,7 +1162,7 @@ vg_aes_siv_decrypt_aesni:
 	mov r9, r15
 	add r9, -1792
 	call {vg_cmac_aes_finalize_aesni}
-212:
+29:
 	mov rax, QWORD PTR [r15]
 	xor rax, QWORD PTR [r15+112]
 	mov rdx, QWORD PTR [r15+8]
@@ -1206,29 +1182,25 @@ vg_aes_siv_decrypt_aesni:
 	mov rcx, r14
 	shr rcx, 3
 	test rcx, rcx
-	je 223f
-225:
+	je 217f
+218:
 	mov rax, QWORD PTR [r13+r10*1]
 	and rax, r11
 	mov QWORD PTR [r13+r10*1], rax
 	add r10, 8
 	sub rcx, 1
-	jne 225b
-	jmp 224f
-223:
-224:
+	jne 218b
+217:
 	cmp r10, r14
-	je 226f
-228:
+	je 219f
+220:
 	movzx eax, BYTE PTR [r13+r10*1]
 	and rax, r11
 	mov BYTE PTR [r13+r10*1], al
 	add r10, 1
 	cmp r10, r14
-	jne 228b
-	jmp 227f
-226:
-227:
+	jne 220b
+219:
 	mov rax, QWORD PTR [r15+144]
 	mov rbx, QWORD PTR [r15+160]
 	mov rbp, QWORD PTR [r15+168]
@@ -1330,7 +1302,7 @@ vg_aes_siv_encrypt:
 	mov rax, QWORD PTR [r15+120]
 	test rax, rax
 	je 20f
-22:
+21:
 	mov rax, QWORD PTR [r15+112]
 	mov r13, QWORD PTR [rax]
 	mov r14, QWORD PTR [rax+8]
@@ -1339,15 +1311,13 @@ vg_aes_siv_encrypt:
 	mov QWORD PTR [r15+136], rax
 	xor ecx, ecx
 	test r14, r14
-	je 23f
+	je 22f
 	mov rcx, r14
 	sub rcx, 1
 	mov rax, rcx
 	and rax, 15
 	sub rcx, rax
-	jmp 24f
-23:
-24:
+22:
 	mov r8, rcx
 	shr r8, 4
 	mov QWORD PTR [r15+144], rcx
@@ -1405,16 +1375,14 @@ vg_aes_siv_encrypt:
 	mov rax, QWORD PTR [r15+120]
 	sub rax, 1
 	mov QWORD PTR [r15+120], rax
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov r13, QWORD PTR [r15+208]
 	mov r14, QWORD PTR [r15+216]
 	cmp r14, 16
-	jb 25f
+	jb 23f
 	cmp r14, 17
-	jb 27f
+	jb 25f
 	mov rcx, r14
 	sub rcx, 1
 	shr rcx, 4
@@ -1424,10 +1392,10 @@ vg_aes_siv_encrypt:
 	add rax, rax
 	add rax, rax
 	add rax, rax
-	jmp 28f
-27:
+	jmp 26f
+25:
 	xor eax, eax
-28:
+26:
 	mov QWORD PTR [r15+144], rax
 	add r13, rax
 	mov rcx, r14
@@ -1437,16 +1405,14 @@ vg_aes_siv_encrypt:
 	mov r11, rax
 	xor r10d, r10d
 	test rcx, rcx
-	je 29f
-211:
+	je 27f
+28:
 	movzx eax, BYTE PTR [r13+r10*1]
 	mov BYTE PTR [rdx+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 211b
-	jmp 210f
-29:
-210:
+	jne 28b
+27:
 	sub r13, r11
 	mov rcx, r14
 	sub rcx, r11
@@ -1472,11 +1438,9 @@ vg_aes_siv_encrypt:
 	call {vg_cmac_aes_update}
 	xor r8d, r8d
 	cmp r14, 17
-	jb 212f
+	jb 29f
 	mov r8d, 1
-	jmp 213f
-212:
-213:
+29:
 	mov rdi, rbx
 	mov rsi, rbp
 	mov rdx, r15
@@ -1505,8 +1469,8 @@ vg_aes_siv_encrypt:
 	mov r9, r15
 	add r9, -256
 	call {vg_cmac_aes_finalize}
-	jmp 26f
-25:
+	jmp 24f
+23:
 	xor eax, eax
 	mov QWORD PTR [r15+32], rax
 	mov QWORD PTR [r15+40], rax
@@ -1515,16 +1479,14 @@ vg_aes_siv_encrypt:
 	mov rcx, r14
 	xor r10d, r10d
 	test rcx, rcx
-	je 214f
-216:
+	je 210f
+211:
 	movzx eax, BYTE PTR [r13+r10*1]
 	mov BYTE PTR [rdx+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 216b
-	jmp 215f
-214:
-215:
+	jne 211b
+210:
 	mov eax, 128
 	mov BYTE PTR [r15+r14*1+32], al
 	mov rax, QWORD PTR [r12]
@@ -1572,7 +1534,7 @@ vg_aes_siv_encrypt:
 	mov r9, r15
 	add r9, -256
 	call {vg_cmac_aes_finalize}
-26:
+24:
 	mov rax, QWORD PTR [r15]
 	mov QWORD PTR [r15+64], rax
 	mov rax, QWORD PTR [r15+8]
@@ -1616,8 +1578,8 @@ vg_aes_siv_encrypt:
 	add rcx, rcx
 	add r13, rcx
 	sub r14, rcx
-	je 217f
-219:
+	je 212f
+213:
 	xor eax, eax
 	mov QWORD PTR [r15+80], rax
 	mov QWORD PTR [r15+88], rax
@@ -1639,20 +1601,20 @@ vg_aes_siv_encrypt:
 	call {vg_aes_ctr32}
 	mov ecx, 16
 	cmp r14, rcx
-	jb 220f
-	jmp 221f
-220:
+	jb 214f
+	jmp 215f
+214:
 	mov rcx, r14
-221:
+215:
 	xor r10d, r10d
-222:
+216:
 	movzx eax, BYTE PTR [r13+r10*1]
 	movzx edx, BYTE PTR [r15+r10*1+80]
 	xor rax, rdx
 	mov BYTE PTR [r13+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 222b
+	jne 216b
 	mov rax, QWORD PTR [r15+72]
 	bswap rax
 	mov rdx, QWORD PTR [r15+64]
@@ -1665,10 +1627,8 @@ vg_aes_siv_encrypt:
 	mov QWORD PTR [r15+72], rax
 	add r13, 16
 	sub r14, rcx
-	jne 219b
-	jmp 218f
-217:
-218:
+	jne 213b
+212:
 	mov r13, QWORD PTR [r15+208]
 	mov r14, QWORD PTR [r15+216]
 	mov rbx, QWORD PTR [r15+160]
@@ -1880,7 +1840,7 @@ vg_aes_siv_decrypt:
 	mov rax, QWORD PTR [r15+120]
 	test rax, rax
 	je 20f
-22:
+21:
 	mov rax, QWORD PTR [r15+112]
 	mov r13, QWORD PTR [rax]
 	mov r14, QWORD PTR [rax+8]
@@ -1889,15 +1849,13 @@ vg_aes_siv_decrypt:
 	mov QWORD PTR [r15+136], rax
 	xor ecx, ecx
 	test r14, r14
-	je 23f
+	je 22f
 	mov rcx, r14
 	sub rcx, 1
 	mov rax, rcx
 	and rax, 15
 	sub rcx, rax
-	jmp 24f
-23:
-24:
+22:
 	mov r8, rcx
 	shr r8, 4
 	mov QWORD PTR [r15+144], rcx
@@ -1955,10 +1913,8 @@ vg_aes_siv_decrypt:
 	mov rax, QWORD PTR [r15+120]
 	sub rax, 1
 	mov QWORD PTR [r15+120], rax
-	jne 22b
-	jmp 21f
+	jne 21b
 20:
-21:
 	mov r13, QWORD PTR [r15+208]
 	mov r14, QWORD PTR [r15+216]
 	mov rax, QWORD PTR [rsp+8]
@@ -2009,8 +1965,8 @@ vg_aes_siv_decrypt:
 	add rcx, rcx
 	add r13, rcx
 	sub r14, rcx
-	je 25f
-27:
+	je 23f
+24:
 	xor eax, eax
 	mov QWORD PTR [r15+80], rax
 	mov QWORD PTR [r15+88], rax
@@ -2032,20 +1988,20 @@ vg_aes_siv_decrypt:
 	call {vg_aes_ctr32}
 	mov ecx, 16
 	cmp r14, rcx
-	jb 28f
-	jmp 29f
-28:
+	jb 25f
+	jmp 26f
+25:
 	mov rcx, r14
-29:
+26:
 	xor r10d, r10d
-210:
+27:
 	movzx eax, BYTE PTR [r13+r10*1]
 	movzx edx, BYTE PTR [r15+r10*1+80]
 	xor rax, rdx
 	mov BYTE PTR [r13+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 210b
+	jne 27b
 	mov rax, QWORD PTR [r15+72]
 	bswap rax
 	mov rdx, QWORD PTR [r15+64]
@@ -2058,16 +2014,14 @@ vg_aes_siv_decrypt:
 	mov QWORD PTR [r15+72], rax
 	add r13, 16
 	sub r14, rcx
-	jne 27b
-	jmp 26f
-25:
-26:
+	jne 24b
+23:
 	mov r13, QWORD PTR [r15+208]
 	mov r14, QWORD PTR [r15+216]
 	cmp r14, 16
-	jb 211f
+	jb 28f
 	cmp r14, 17
-	jb 213f
+	jb 210f
 	mov rcx, r14
 	sub rcx, 1
 	shr rcx, 4
@@ -2077,10 +2031,10 @@ vg_aes_siv_decrypt:
 	add rax, rax
 	add rax, rax
 	add rax, rax
-	jmp 214f
-213:
+	jmp 211f
+210:
 	xor eax, eax
-214:
+211:
 	mov QWORD PTR [r15+144], rax
 	add r13, rax
 	mov rcx, r14
@@ -2090,16 +2044,14 @@ vg_aes_siv_decrypt:
 	mov r11, rax
 	xor r10d, r10d
 	test rcx, rcx
-	je 215f
-217:
+	je 212f
+213:
 	movzx eax, BYTE PTR [r13+r10*1]
 	mov BYTE PTR [rdx+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 217b
-	jmp 216f
-215:
-216:
+	jne 213b
+212:
 	sub r13, r11
 	mov rcx, r14
 	sub rcx, r11
@@ -2125,11 +2077,9 @@ vg_aes_siv_decrypt:
 	call {vg_cmac_aes_update}
 	xor r8d, r8d
 	cmp r14, 17
-	jb 218f
+	jb 214f
 	mov r8d, 1
-	jmp 219f
-218:
-219:
+214:
 	mov rdi, rbx
 	mov rsi, rbp
 	mov rdx, r15
@@ -2158,8 +2108,8 @@ vg_aes_siv_decrypt:
 	mov r9, r15
 	add r9, -256
 	call {vg_cmac_aes_finalize}
-	jmp 212f
-211:
+	jmp 29f
+28:
 	xor eax, eax
 	mov QWORD PTR [r15+32], rax
 	mov QWORD PTR [r15+40], rax
@@ -2168,16 +2118,14 @@ vg_aes_siv_decrypt:
 	mov rcx, r14
 	xor r10d, r10d
 	test rcx, rcx
-	je 220f
-222:
+	je 215f
+216:
 	movzx eax, BYTE PTR [r13+r10*1]
 	mov BYTE PTR [rdx+r10*1], al
 	add r10, 1
 	cmp r10, rcx
-	jne 222b
-	jmp 221f
-220:
-221:
+	jne 216b
+215:
 	mov eax, 128
 	mov BYTE PTR [r15+r14*1+32], al
 	mov rax, QWORD PTR [r12]
@@ -2225,7 +2173,7 @@ vg_aes_siv_decrypt:
 	mov r9, r15
 	add r9, -256
 	call {vg_cmac_aes_finalize}
-212:
+29:
 	mov rax, QWORD PTR [r15]
 	xor rax, QWORD PTR [r15+112]
 	mov rdx, QWORD PTR [r15+8]
@@ -2245,29 +2193,25 @@ vg_aes_siv_decrypt:
 	mov rcx, r14
 	shr rcx, 3
 	test rcx, rcx
-	je 223f
-225:
+	je 217f
+218:
 	mov rax, QWORD PTR [r13+r10*1]
 	and rax, r11
 	mov QWORD PTR [r13+r10*1], rax
 	add r10, 8
 	sub rcx, 1
-	jne 225b
-	jmp 224f
-223:
-224:
+	jne 218b
+217:
 	cmp r10, r14
-	je 226f
-228:
+	je 219f
+220:
 	movzx eax, BYTE PTR [r13+r10*1]
 	and rax, r11
 	mov BYTE PTR [r13+r10*1], al
 	add r10, 1
 	cmp r10, r14
-	jne 228b
-	jmp 227f
-226:
-227:
+	jne 220b
+219:
 	mov rax, QWORD PTR [r15+144]
 	mov rbx, QWORD PTR [r15+160]
 	mov rbp, QWORD PTR [r15+168]

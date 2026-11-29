@@ -27,7 +27,7 @@ vg_aes_encrypt_blocks_aes:
 	sub x9, x9, #16
 	ldr q29, [x9, #0]
 	cbz x13, 20f
-22:
+21:
 	ldr q0, [x2, #0]
 	ldr q1, [x2, #16]
 	ldr q2, [x2, #32]
@@ -180,7 +180,7 @@ vg_aes_encrypt_blocks_aes:
 	aesmc v6.16b, v6.16b
 	aese v7.16b, v24.16b
 	aesmc v7.16b, v7.16b
-	cbz x6, 23f
+	cbz x6, 22f
 	aese v0.16b, v25.16b
 	aesmc v0.16b, v0.16b
 	aese v1.16b, v25.16b
@@ -213,7 +213,7 @@ vg_aes_encrypt_blocks_aes:
 	aesmc v6.16b, v6.16b
 	aese v7.16b, v26.16b
 	aesmc v7.16b, v7.16b
-	cbz x7, 25f
+	cbz x7, 23f
 	aese v0.16b, v27.16b
 	aesmc v0.16b, v0.16b
 	aese v1.16b, v27.16b
@@ -246,12 +246,8 @@ vg_aes_encrypt_blocks_aes:
 	aesmc v6.16b, v6.16b
 	aese v7.16b, v28.16b
 	aesmc v7.16b, v7.16b
-	b 26f
-25:
-26:
-	b 24f
 23:
-24:
+22:
 	aese v0.16b, v29.16b
 	eor v0.16b, v0.16b, v30.16b
 	aese v1.16b, v29.16b
@@ -279,12 +275,10 @@ vg_aes_encrypt_blocks_aes:
 	add x2, x2, #128
 	sub x3, x3, #8
 	lsr x13, x3, #3
-	cbnz x13, 22b
-	b 21f
+	cbnz x13, 21b
 20:
-21:
-	cbz x3, 27f
-29:
+	cbz x3, 24f
+25:
 	ldr q0, [x2, #0]
 	aese v0.16b, v16.16b
 	aesmc v0.16b, v0.16b
@@ -304,30 +298,24 @@ vg_aes_encrypt_blocks_aes:
 	aesmc v0.16b, v0.16b
 	aese v0.16b, v24.16b
 	aesmc v0.16b, v0.16b
-	cbz x6, 210f
+	cbz x6, 26f
 	aese v0.16b, v25.16b
 	aesmc v0.16b, v0.16b
 	aese v0.16b, v26.16b
 	aesmc v0.16b, v0.16b
-	cbz x7, 212f
+	cbz x7, 27f
 	aese v0.16b, v27.16b
 	aesmc v0.16b, v0.16b
 	aese v0.16b, v28.16b
 	aesmc v0.16b, v0.16b
-	b 213f
-212:
-213:
-	b 211f
-210:
-211:
+27:
+26:
 	aese v0.16b, v29.16b
 	eor v0.16b, v0.16b, v30.16b
 	str q0, [x2, #0]
 	add x2, x2, #16
 	sub x3, x3, #1
-	cbnz x3, 29b
-	b 28f
-27:
-28:
+	cbnz x3, 25b
+24:
 	ret
 	.p2align 6

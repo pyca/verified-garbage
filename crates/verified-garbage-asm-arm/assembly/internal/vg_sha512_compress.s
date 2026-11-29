@@ -17,7 +17,7 @@ vg_sha512_compress:
 	mov r5, r2
 	cmp r2, #0
 	beq 20f
-22:
+21:
 	ldr r1, [r0, #0]
 	ldr r2, [r0, #4]
 	str r1, [r3, #0]
@@ -5107,7 +5107,7 @@ vg_sha512_compress:
 	str r11, [r3, #32]
 	str r12, [r3, #36]
 	mov r6, #0
-23:
+22:
 	ldr r1, [r3, #176]
 	ldr r2, [r3, #180]
 	lsr r7, r1, #19
@@ -5177,18 +5177,18 @@ vg_sha512_compress:
 	adds r7, r7, r9
 	adc r8, r8, r1
 	cmp r6, #0
-	beq 24f
+	beq 23f
 	movw r9, #24988
 	movt r9, #59942
 	movw r10, #16078
 	movt r10, #51751
-	b 25f
-24:
+	b 24f
+23:
 	movw r9, #53448
 	movt r9, #47314
 	movw r10, #49430
 	movt r10, #6564
-25:
+24:
 	adds r7, r7, r9
 	adc r8, r8, r10
 	ldr r9, [r3, #64]
@@ -5302,18 +5302,18 @@ vg_sha512_compress:
 	adds r7, r7, r9
 	adc r8, r8, r1
 	cmp r6, #0
-	beq 26f
+	beq 25f
 	movw r9, #49671
 	movt r9, #8640
 	movw r10, #47303
 	movt r10, #53638
-	b 27f
-26:
+	b 26f
+25:
 	movw r9, #43859
 	movt r9, #20801
 	movw r10, #27656
 	movt r10, #7735
-27:
+26:
 	adds r7, r7, r9
 	adc r8, r8, r10
 	ldr r9, [r3, #72]
@@ -5427,18 +5427,18 @@ vg_sha512_compress:
 	adds r7, r7, r9
 	adc r8, r8, r1
 	cmp r6, #0
-	beq 28f
+	beq 27f
 	movw r9, #60190
 	movt r9, #52704
 	movw r10, #32214
 	movt r10, #60122
-	b 29f
-28:
+	b 28f
+27:
 	movw r9, #60313
 	movt r9, #57230
 	movw r10, #30540
 	movt r10, #10056
-29:
+28:
 	adds r7, r7, r9
 	adc r8, r8, r10
 	ldr r9, [r3, #80]
@@ -5552,18 +5552,18 @@ vg_sha512_compress:
 	adds r7, r7, r9
 	adc r8, r8, r1
 	cmp r6, #0
-	beq 210f
+	beq 29f
 	movw r9, #53624
 	movt r9, #61038
 	movw r10, #20351
 	movt r10, #62845
-	b 211f
-210:
+	b 210f
+29:
 	movw r9, #18600
 	movt r9, #57755
 	movw r10, #48309
 	movt r10, #13488
-211:
+210:
 	adds r7, r7, r9
 	adc r8, r8, r10
 	ldr r9, [r3, #88]
@@ -5677,18 +5677,18 @@ vg_sha512_compress:
 	adds r7, r7, r9
 	adc r8, r8, r1
 	cmp r6, #0
-	beq 212f
+	beq 211f
 	movw r9, #28602
 	movt r9, #29207
 	movw r10, #26538
 	movt r10, #1776
-	b 213f
-212:
+	b 212f
+211:
 	movw r9, #23139
 	movt r9, #50633
 	movw r10, #3251
 	movt r10, #14620
-213:
+212:
 	adds r7, r7, r9
 	adc r8, r8, r10
 	ldr r9, [r3, #96]
@@ -5802,18 +5802,18 @@ vg_sha512_compress:
 	adds r7, r7, r9
 	adc r8, r8, r1
 	cmp r6, #0
-	beq 214f
+	beq 213f
 	movw r9, #39078
 	movt r9, #41672
 	movw r10, #32197
 	movt r10, #2659
-	b 215f
-214:
+	b 214f
+213:
 	movw r9, #35531
 	movt r9, #58177
 	movw r10, #43594
 	movt r10, #20184
-215:
+214:
 	adds r7, r7, r9
 	adc r8, r8, r10
 	ldr r9, [r3, #104]
@@ -5927,18 +5927,18 @@ vg_sha512_compress:
 	adds r7, r7, r9
 	adc r8, r8, r1
 	cmp r6, #0
-	beq 216f
+	beq 215f
 	movw r9, #3502
 	movt r9, #48889
 	movw r10, #38916
 	movt r10, #4415
-	b 217f
-216:
+	b 216f
+215:
 	movw r9, #58227
 	movt r9, #30563
 	movw r10, #51791
 	movt r10, #23452
-217:
+216:
 	adds r7, r7, r9
 	adc r8, r8, r10
 	ldr r9, [r3, #112]
@@ -6052,18 +6052,18 @@ vg_sha512_compress:
 	adds r7, r7, r9
 	adc r8, r8, r1
 	cmp r6, #0
-	beq 218f
+	beq 217f
 	movw r9, #18203
 	movt r9, #4892
 	movw r10, #2869
 	movt r10, #7025
-	b 219f
-218:
+	b 218f
+217:
 	movw r9, #47267
 	movt r9, #54962
 	movw r10, #28659
 	movt r10, #26670
-219:
+218:
 	adds r7, r7, r9
 	adc r8, r8, r10
 	ldr r9, [r3, #120]
@@ -6177,18 +6177,18 @@ vg_sha512_compress:
 	adds r7, r7, r9
 	adc r8, r8, r1
 	cmp r6, #0
-	beq 220f
+	beq 219f
 	movw r9, #32132
 	movt r9, #8964
 	movw r10, #30709
 	movt r10, #10459
-	b 221f
-220:
+	b 220f
+219:
 	movw r9, #45820
 	movt r9, #24047
 	movw r10, #33518
 	movt r10, #29839
-221:
+220:
 	adds r7, r7, r9
 	adc r8, r8, r10
 	ldr r9, [r3, #128]
@@ -6302,18 +6302,18 @@ vg_sha512_compress:
 	adds r7, r7, r9
 	adc r8, r8, r1
 	cmp r6, #0
-	beq 222f
+	beq 221f
 	movw r9, #9363
 	movt r9, #16583
 	movw r10, #43899
 	movt r10, #13002
-	b 223f
-222:
+	b 222f
+221:
 	movw r9, #12128
 	movt r9, #17175
 	movw r10, #25455
 	movt r10, #30885
-223:
+222:
 	adds r7, r7, r9
 	adc r8, r8, r10
 	ldr r9, [r3, #136]
@@ -6427,18 +6427,18 @@ vg_sha512_compress:
 	adds r7, r7, r9
 	adc r8, r8, r1
 	cmp r6, #0
-	beq 224f
+	beq 223f
 	movw r9, #48828
 	movt r9, #5577
 	movw r10, #48650
 	movt r10, #15518
-	b 225f
-224:
+	b 224f
+223:
 	movw r9, #43890
 	movt r9, #41456
 	movw r10, #30740
 	movt r10, #33992
-225:
+224:
 	adds r7, r7, r9
 	adc r8, r8, r10
 	ldr r9, [r3, #144]
@@ -6552,18 +6552,18 @@ vg_sha512_compress:
 	adds r7, r7, r9
 	adc r8, r8, r1
 	cmp r6, #0
-	beq 226f
+	beq 225f
 	movw r9, #3404
 	movt r9, #39952
 	movw r10, #26564
 	movt r10, #17181
-	b 227f
-226:
+	b 226f
+225:
 	movw r9, #14828
 	movt r9, #6756
 	movw r10, #520
 	movt r10, #36039
-227:
+226:
 	adds r7, r7, r9
 	adc r8, r8, r10
 	ldr r9, [r3, #152]
@@ -6677,18 +6677,18 @@ vg_sha512_compress:
 	adds r7, r7, r9
 	adc r8, r8, r1
 	cmp r6, #0
-	beq 228f
+	beq 227f
 	movw r9, #17078
 	movt r9, #52030
 	movw r10, #54462
 	movt r10, #19653
-	b 229f
-228:
+	b 228f
+227:
 	movw r9, #7720
 	movt r9, #9059
 	movw r10, #65530
 	movt r10, #37054
-229:
+228:
 	adds r7, r7, r9
 	adc r8, r8, r10
 	ldr r9, [r3, #160]
@@ -6802,18 +6802,18 @@ vg_sha512_compress:
 	adds r7, r7, r9
 	adc r8, r8, r1
 	cmp r6, #0
-	beq 230f
+	beq 229f
 	movw r9, #32298
 	movt r9, #64613
 	movw r10, #10652
 	movt r10, #22911
-	b 231f
-230:
+	b 230f
+229:
 	movw r9, #48617
 	movt r9, #56962
 	movw r10, #27883
 	movt r10, #42064
-231:
+230:
 	adds r7, r7, r9
 	adc r8, r8, r10
 	ldr r9, [r3, #168]
@@ -6927,18 +6927,18 @@ vg_sha512_compress:
 	adds r7, r7, r9
 	adc r8, r8, r1
 	cmp r6, #0
-	beq 232f
+	beq 231f
 	movw r9, #64236
 	movt r9, #15062
 	movw r10, #28587
 	movt r10, #24523
-	b 233f
-232:
+	b 232f
+231:
 	movw r9, #30997
 	movt r9, #45766
 	movw r10, #41975
 	movt r10, #48889
-233:
+232:
 	adds r7, r7, r9
 	adc r8, r8, r10
 	ldr r9, [r3, #176]
@@ -7052,18 +7052,18 @@ vg_sha512_compress:
 	adds r7, r7, r9
 	adc r8, r8, r1
 	cmp r6, #0
-	beq 234f
+	beq 233f
 	movw r9, #22551
 	movt r9, #19015
 	movw r10, #6540
 	movt r10, #27716
-	b 235f
-234:
+	b 234f
+233:
 	movw r9, #21291
 	movt r9, #58226
 	movw r10, #30962
 	movt r10, #50801
-235:
+234:
 	adds r7, r7, r9
 	adc r8, r8, r10
 	ldr r9, [r3, #184]
@@ -7110,7 +7110,7 @@ vg_sha512_compress:
 	str r12, [r3, #36]
 	add r6, r6, #1
 	cmp r6, #2
-	bne 23b
+	bne 22b
 	ldr r9, [r3, #0]
 	ldr r10, [r3, #4]
 	ldr r1, [r0, #0]
@@ -7177,10 +7177,8 @@ vg_sha512_compress:
 	str r10, [r0, #60]
 	add r4, r4, #128
 	subs r5, r5, #1
-	bne 22b
-	b 21f
+	bne 21b
 20:
-21:
 	ldr r4, [r3, #192]
 	ldr r5, [r3, #196]
 	ldr r6, [r3, #200]

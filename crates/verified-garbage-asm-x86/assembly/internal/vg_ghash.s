@@ -107,7 +107,7 @@ vg_ghash:
 	pslld xmm3, 8
 	por xmm3, xmm1
 	mov eax, DWORD PTR [esp+12]
-22:
+21:
 	movdqu xmm4, XMMWORD PTR [eax]
 	pshufd xmm4, xmm4, 27
 	pshuflw xmm4, xmm4, 177
@@ -735,7 +735,7 @@ vg_ghash:
 	movdqu xmm7, XMMWORD PTR [edx+208]
 	add eax, 16
 	sub ecx, 1
-	jne 22b
+	jne 21b
 	pshufd xmm3, xmm3, 27
 	pshuflw xmm3, xmm3, 177
 	pshufhw xmm3, xmm3, 177
@@ -747,8 +747,6 @@ vg_ghash:
 	por xmm3, xmm1
 	mov eax, DWORD PTR [esp+8]
 	movdqu XMMWORD PTR [eax], xmm3
-	jmp 21f
 20:
-21:
 	ret
 	.p2align 6

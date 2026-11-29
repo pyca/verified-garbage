@@ -13,28 +13,22 @@ pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_xor_last() {
     core::arch::naked_asm!(
         r#".base64 "SIXSuQAAAABIidBIwegF"
 je 20f
-22:
-.base64 "xf5vBAvF/m8MDsX978HF/n8EC0iDwSBIg+gB"
-jne 22b
-jmp 21f
-20:
 21:
+.base64 "xf5vBAvF/m8MDsX978HF/n8EC0iDwSBIg+gB"
+jne 21b
+20:
 .base64 "SInfSAHPSAHOSCnKuQAAAABIidBIwegD"
-je 23f
-25:
-.base64 "TIsED0wzBA5MiQQPSIPBCEiD6AE="
-jne 25b
-jmp 24f
+je 22f
 23:
-24:
+.base64 "TIsED0wzBA5MiQQPSIPBCEiD6AE="
+jne 23b
+22:
 .base64 "SDnR"
-je 26f
-28:
+je 24f
+25:
 .base64 "D7YED0QPtgQOTDHAiAQPSIPBAUg50Q=="
-jne 28b
-jmp 27f
-26:
-27:
+jne 25b
+24:
 .base64 "xfh3TInJugAAAADD"
 .p2align 6"#,
     )

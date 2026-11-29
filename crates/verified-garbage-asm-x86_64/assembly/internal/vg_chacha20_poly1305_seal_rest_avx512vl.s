@@ -6,7 +6,7 @@
 
 vg_chacha20_poly1305_seal_rest_avx512vl:
 	jb 20f
-22:
+21:
 	call {vg_chacha20_poly1305_setup}
 	vmovdqu ymm14, YMMWORD PTR [rcx+64]
 	vmovdqu ymm15, YMMWORD PTR [rcx+96]
@@ -29,21 +29,19 @@ vg_chacha20_poly1305_seal_rest_avx512vl:
 	sub rdx, 512
 	mov QWORD PTR [rcx+416], rdx
 	cmp rdx, 512
-	jae 22b
-	jmp 21f
+	jae 21b
 20:
-21:
 	mov rdx, QWORD PTR [rcx+416]
 	sub rdx, 1
 	cmp rdx, 256
-	jb 23f
+	jb 22f
 	mov eax, 0
 	mov eax, 0
 	mov eax, 0
 	mov eax, eax
 	mov eax, eax
 	cmp rdx, 448
-	jb 25f
+	jb 24f
 	mov rax, r11
 	add rax, 5
 	mov rdx, rbx
@@ -77,8 +75,8 @@ vg_chacha20_poly1305_seal_rest_avx512vl:
 	mov r14, QWORD PTR [rcx+408]
 	mov r15, rcx
 	sub r15, 128
-	jmp 26f
-25:
+	jmp 25f
+24:
 	call {vg_chacha20_poly1305_setup}
 	vmovdqu ymm14, YMMWORD PTR [rcx+64]
 	vmovdqu ymm15, YMMWORD PTR [rcx+96]
@@ -136,11 +134,11 @@ vg_chacha20_poly1305_seal_rest_avx512vl:
 	mov eax, 0
 	mov eax, eax
 	mov eax, eax
-26:
-	jmp 24f
-23:
+25:
+	jmp 23f
+22:
 	cmp rdx, 128
-	jb 27f
+	jb 26f
 	call {vg_chacha20_poly1305_setup_two}
 	mov edi, 2
 	call {vg_chacha20_poly1305_rounds4_two}
@@ -216,8 +214,8 @@ vg_chacha20_poly1305_seal_rest_avx512vl:
 	mov rsi, r9
 	mov rdx, rbp
 	call {vg_chacha20_poly1305_xor_last}
-	jmp 28f
-27:
+	jmp 27f
+26:
 	call {vg_chacha20_poly1305_setup_one}
 	mov edi, 2
 	call {vg_chacha20_poly1305_rounds4_one}
@@ -279,7 +277,7 @@ vg_chacha20_poly1305_seal_rest_avx512vl:
 	mov rsi, r9
 	mov rdx, rbp
 	call {vg_chacha20_poly1305_xor_last}
-28:
-24:
+27:
+23:
 	ret
 	.p2align 6

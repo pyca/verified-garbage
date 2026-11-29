@@ -184,7 +184,7 @@ sub r3, r3, r12
 sub r6, r6, r2
 cmp r2, #0
 beq 24f
-26:
+25:
 ldrb r0, [r5, #0]
 ldrb r12, [r3, #0]
 eor r0, r0, r12
@@ -192,14 +192,12 @@ strb r0, [r5, #0]
 add r5, r5, #1
 add r3, r3, #1
 subs r2, r2, #1
-bne 26b
-b 25f
+bne 25b
 24:
-25:
 lsr r2, r6, #6
 lsl r2, r2, #6
 cmp r2, #0
-beq 27f
+beq 26f
 ldr r0, [r4, #0]
 str r0, [r4, #192]
 ldr r0, [r4, #4]
@@ -243,11 +241,9 @@ add r3, r4, #256
 bl {vg_chacha20_xor}
 add r5, r5, r7
 sub r6, r6, r7
-b 28f
-27:
-28:
+26:
 cmp r6, #0
-beq 29f
+beq 27f
 mov r0, r4
 add r1, r4, #64
 bl {vg_chacha20_block}
@@ -257,8 +253,8 @@ str r0, [r4, #48]
 add r3, r4, #64
 mov r2, r6
 cmp r2, #0
-beq 211f
-213:
+beq 28f
+29:
 ldrb r0, [r5, #0]
 ldrb r12, [r3, #0]
 eor r0, r0, r12
@@ -266,13 +262,9 @@ strb r0, [r5, #0]
 add r5, r5, #1
 add r3, r3, #1
 subs r2, r2, #1
-bne 213b
-b 212f
-211:
-212:
-b 210f
-29:
-210:
+bne 29b
+28:
+27:
 ldr r0, [r4, #600]
 str r0, [r4, #128]
 ldr r0, [r4, #604]

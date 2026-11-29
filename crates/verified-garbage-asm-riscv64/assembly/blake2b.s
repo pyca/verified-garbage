@@ -325,16 +325,14 @@ vg_blake2b_init:
 	sb t1, 190(a0)
 	sb t1, 191(a0)
 	addi t2, a0, 64
-22:
+21:
 	lbu t1, 0(a2)
 	sb t1, 0(t2)
 	addi a2, a2, 1
 	addi t2, t2, 1
 	addi a3, a3, -1
-	bnez a3, 22b
-	j 21f
+	bnez a3, 21b
 20:
-21:
 	addi t0, zero, 0
 	addi a0, zero, 0
 	addi a1, zero, 0
@@ -381,36 +379,34 @@ vg_blake2b_update:
 	addi a7, zero, 0
 21:
 	beqz s10, 22f
-	beqz a7, 24f
+	beqz a7, 23f
 	addi t3, zero, 128
 	sub t3, t3, a7
 	srli t1, s10, 7
+	beqz t1, 24f
+	j 25f
+24:
+	add t1, s10, a7
+	srli t1, t1, 7
 	beqz t1, 26f
 	j 27f
 26:
-	add t1, s10, a7
-	srli t1, t1, 7
-	beqz t1, 28f
-	j 29f
-28:
 	addi t3, s10, 0
-29:
 27:
+25:
 	sub s10, s10, t3
 	add s11, s11, t3
-	beqz t3, 210f
-212:
+	beqz t3, 28f
+29:
 	lbu t1, 0(s9)
 	add t2, s7, a7
 	sb t1, 64(t2)
 	addi s9, s9, 1
 	addi a7, a7, 1
 	addi t3, t3, -1
-	bnez t3, 212b
-	j 211f
-210:
-211:
-	beqz s10, 213f
+	bnez t3, 29b
+28:
+	beqz s10, 210f
 	addi a0, s7, 0
 	addi a1, s7, 64
 	addi a2, zero, 1
@@ -419,16 +415,12 @@ vg_blake2b_update:
 	addi a5, s8, 0
 	call {vg_blake2b_compress}
 	addi a7, zero, 0
-	j 214f
-213:
-214:
-	j 25f
-24:
-25:
-	beqz s10, 215f
+210:
+23:
+	beqz s10, 211f
 	addi t1, s10, -1
 	srli t2, t1, 7
-	beqz t2, 217f
+	beqz t2, 212f
 	addi a0, s7, 0
 	addi a1, s9, 0
 	addi a2, t2, 0
@@ -444,26 +436,20 @@ vg_blake2b_update:
 	add s11, s11, t2
 	addi s10, t1, 0
 	addi a7, zero, 0
-	j 218f
-217:
-218:
+212:
 	addi t3, s10, 0
 	add s11, s11, s10
 	addi s10, zero, 0
-219:
+213:
 	lbu t1, 0(s9)
 	add t2, s7, a7
 	sb t1, 64(t2)
 	addi s9, s9, 1
 	addi a7, a7, 1
 	addi t3, t3, -1
-	bnez t3, 219b
-	j 216f
-215:
-216:
-	j 23f
+	bnez t3, 213b
+211:
 22:
-23:
 	ld ra, 280(s8)
 	ld s7, 288(s8)
 	ld s9, 296(s8)
@@ -564,15 +550,13 @@ vg_blake2b_finalize:
 	addi t3, zero, 128
 	sub t3, t3, a7
 	beqz t3, 22f
-24:
+23:
 	add t2, s7, a7
 	sb t1, 64(t2)
 	addi a7, a7, 1
 	addi t3, t3, -1
-	bnez t3, 24b
-	j 23f
+	bnez t3, 23b
 22:
-23:
 	addi a0, s7, 0
 	addi a1, s7, 64
 	addi a2, zero, 1

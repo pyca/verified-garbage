@@ -17,12 +17,10 @@ call {vg_sha1_init_core}
 call {vg_sha1_init_core}
 .base64 "WLk2NjY2iUsUiUsYiUsciUsgiUskiUsoiUssiUswiUs0iUs4iUs8iUtAiUtEiUtIiUtMiUtQi3wkDItMJBCJ2oPCFIXJ"
 je 20f
-22:
-.base64 "D7YHg/A2iAKDxwGDwgGD6QE="
-jne 22b
-jmp 21f
-20:
 21:
+.base64 "D7YHg/A2iAKDxwGDwgGD6QE="
+jne 21b
+20:
 .base64 "i0MUNWpqamqJRhSLQxg1ampqaolGGItDHDVqampqiUYci0MgNWpqamqJRiCLQyQ1ampqaolGJItDKDVqampqiUYoi0MsNWpqamqJRiyLQzA1ampqaolGMItDNDVqampqiUY0i0M4NWpqamqJRjiLQzw1ampqaolGPItDQDVqampqiUZAi0NENWpqamqJRkSLQ0g1ampqaolGSItDTDVqampqiUZMi0NQNWpqamqJRlCJ2IPAFLkBAAAAVVFQUw=="
 call {vg_sha1_compress}
 .base64 "WFhYWInzidiDwBS5AQAAAFVRUFM="
