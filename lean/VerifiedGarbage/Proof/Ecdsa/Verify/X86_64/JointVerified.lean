@@ -133,10 +133,12 @@ theorem jointVerify_verified : Verified X86_64.target jointVerifyP256
     fun s₁ s₂ h₁ h₂ hp => (impliesG.pub s₁ s₂ (Sig.pre_stack0 h₁) (Sig.pre_stack0 h₂) hp).1
 
 theorem jointVerify_verified_adx : Verified X86_64.target jointVerifyP256Adx
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P256.inst (X86_64.abi.withConsts p256v.combConsts) 8) :=
-  Verified.of_inline (k₀ := verifyGK₀) jointVerifyP256Adx_inlineOk (fun s hs => jointVerify_x86_adx hL hT hI hO s (impliesG.pre _ hs))
-    (jointVerify_adx_ct hL hT hI hO) impliesG8 (fun _ h => Sig.clear_of_pre_consts h) (fun _ _ _ _ _ hp => hp)
-    fun s₁ s₂ h₁ h₂ hp => (impliesG.pub s₁ s₂ (Sig.pre_stack0 h₁) (Sig.pre_stack0 h₂) hp).1
+    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P256.inst (X86_64.abi.withConsts p256v.combConsts) 16) :=
+  Verified.of_inlineAll (k₀ := verifyGK₀) jointVerifyP256Adx_inlineOk (by decide)
+    (fun s hs => jointVerify_x86_adx hL hT hI hO s (impliesG.pre _ hs))
+    (by rw [jointVerifyP256Adx_inlineAll]; exact jointVerify_adx_ct hL hT hI hO) impliesG16
+    (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) (fun _ _ _ _ _ hp => hp)
+    fun s₁ s₂ h₁ h₂ hp => (impliesG.pub s₁ s₂ (Sig.pre_stack0_16 h₁) (Sig.pre_stack0_16 h₂) hp).1
 
 /-- `vg_ecdsa_p256_verify`, taking the hash function's output: `jointVerify_verified`,
 run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
@@ -153,10 +155,10 @@ theorem verifyHash_verified : Verified X86_64.target
 run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
 theorem verifyHash_verified_adx : Verified X86_64.target
     (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false jointVerifyP256Adx)
-    (Spec.Ecdsa.P256.inst.verifyHashContract (X86_64.abi.withConsts p256v.combConsts) 96) :=
+    (Spec.Ecdsa.P256.inst.verifyHashContract (X86_64.abi.withConsts p256v.combConsts) 104) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p256_len (by decide) (jointVerify_verified_adx hL hT hI hO)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
-    (Hash.hashSat_cons (by decide) satG_spec8 (by decide) fun r hr => by
+    (Hash.hashSat_cons (by decide) satG_spec16 (by decide) fun r hr => by
       simp only [satStateG, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
@@ -186,16 +188,16 @@ theorem verifyHashAdx_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecd
 /-- `vg_ecdsa_p256_verify_adx` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
 theorem verifyHashAdx_scrubbed :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256Adx)
-      (Spec.Ecdsa.P256.verifyHashApi.contract (X86_64.abi.withConsts Impl.P256.X86_64.p256v.combConsts) 96) 32 :=
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256Adx 104)
+      (Spec.Ecdsa.P256.verifyHashApi.contract (X86_64.abi.withConsts Impl.P256.X86_64.p256v.combConsts) 104) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P256.verifyHashApi)
     { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256Adx
-      stack := 96
+      stack := 104
       verified := verifyHash_verified_adx hL hT hI hO
-      spSafe := verifyHashAdx_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 96 Spec.Ecdsa.P256.inst Impl.P256.X86_64.p256v.combConsts)
+      spSafe := verifyHashAdx_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 104 Spec.Ecdsa.P256.inst Impl.P256.X86_64.p256v.combConsts)
 
 omit hL hT hI hO in
-theorem verifyHashAdx_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256Adx).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+theorem verifyHashAdx_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256Adx 104).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe verifyHashAdx_codeSp
 
 end

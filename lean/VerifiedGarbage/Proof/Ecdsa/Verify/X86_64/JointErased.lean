@@ -1,4 +1,7 @@
 module
+import VerifiedGarbage.Proof.Framework.KernelRfl
+meta import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
@@ -49,8 +52,17 @@ def jointVerifyP256AdxErased : Prog isa := Code.erase jointVerifyP256Adx
 
 materialize_shared jointVerifyP256AdxErased
 
-theorem jointVerifyP256Adx_inlineOk : jointVerifyP256Adx.InlineOk = true :=
-  Code.inlineOk_of_erase (show jointVerifyP256AdxErased.InlineOk = true by lit_decide)
+/-- `InlineOkN`, calls nested two deep (the loop over the digits, `vg_p256_joint_adx`, calls the end of
+its additions). -/
+theorem jointVerifyP256Adx_inlineOk : jointVerifyP256Adx.InlineOkN 2 = true :=
+  Code.inlineOkN_of_erase (show jointVerifyP256AdxErased.InlineOkN 2 = true by lit_decide)
+
+/-- The code the proofs run, with the loop over the digits inline. -/
+abbrev jointVerifyP256AdxF : Prog isa :=
+  Cfg.jointVerify Impl.P256.X86_64.p256vx Impl.P256.X86_64.publicJointAdx
+    (Impl.P256.X86_64.jointDouble Impl.P256.X86_64.publicJointAdx.K)
+
+theorem jointVerifyP256Adx_inlineAll : jointVerifyP256Adx.inlineAll = jointVerifyP256AdxF.inline := by kernel_rfl
 
 theorem jointVerifyP256Adx_rspMxcsr :
     jointVerifyP256Adx.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true :=
