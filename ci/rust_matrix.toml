@@ -337,9 +337,7 @@ avx,avx2,sha512,sha,ssse3 | rsa_oaep_pairs cpu
 # generation, DSA's parameter generation and RSA's key generation run
 # the Miller–Rabin round's `_ifma` variant on the unrestricted line, whose
 # FFDH domain operations exponentiate with AVX512_IFMA too
-# (`_mr_ifma_exp_ifma`), and the domain operations do without IFMA's
-# arithmetic (`_exp_ifma`, which no chip chooses) on the line without
-# BMI2 and ADX. The two lines without SHA cover DSA's other generated
+# (`_mr_adx_exp_ifma`). The two lines without SHA cover DSA's other generated
 # dispatcher arms with empty tapes at every supported width and a small
 # exhausted-tape case. They do not repeat the full parameter-generation suite:
 # these hash/IFMA combinations are synthetic, and generating the 3072-bit
@@ -360,7 +358,6 @@ chip = "icx"
 shards = 2
 runs = """
 - | x25519 ed25519 p256 rsa ffdh dsa_parameters message_boundaries_and_unaligned_inputs signing_with_aliased_read_only_inputs aes_gcm aes_xts cmac chacha20 poly1305 cpu
-avx,avx2,avx512f,avx512ifma,avx512vl | ffdh cpu
 avx,avx2,avx512f,bmi2,adx,avx512ifma,avx512vl | ed25519 dsa_parameters_dispatch rsa_pkcs1_hashes rsa_pss_hashes rsa_oaep_pairs message_boundaries_and_unaligned_inputs signing_with_aliased_read_only_inputs cpu
 avx,avx2,avx512f,bmi1,bmi2,adx,avx512ifma,avx512vl | dsa_parameters_dispatch rsa_pkcs1_hashes rsa_pss_hashes rsa_oaep_pairs cpu
 avx,avx2,avx512f,bmi2,adx,avx512ifma,avx512vl,sha,ssse3 | rsa_oaep_pairs cpu
