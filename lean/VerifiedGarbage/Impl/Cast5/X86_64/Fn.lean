@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Cast5.X86_64
 public import VerifiedGarbage.Impl.Cast5.X86_64.FbFinal
 public import VerifiedGarbage.Impl.Cast5.X86_64.Modes
+public import VerifiedGarbage.Impl.Cast5.X86_64.Shared
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 
@@ -40,42 +41,42 @@ def ecbDecrypt : Prog isa :=
 
 /-- `Spec.Cast5.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncryptChained : Prog isa :=
-  scrubAll .sse 0 240
-    (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.cbcEncryptChained)
+  scrubAll .sse 0 248
+    (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cbcEncryptChained)
 
 /-- `Spec.Cast5.cbcDecryptChainedApi`'s function as emitted. -/
 def cbcDecryptChained : Prog isa :=
-  scrubAll .sse 0 240
-    (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.cbcDecryptChained)
+  scrubAll .sse 0 248
+    (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cbcDecryptChained)
 
 /-- `Spec.Cast5.cfbEncryptApi`'s function as emitted. -/
 def cfbEncrypt : Prog isa :=
-  scrubAll .sse 0 240
-    (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.cfbEncrypt)
+  scrubAll .sse 0 248
+    (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cfbEncrypt)
 
 /-- `Spec.Cast5.cfbDecryptApi`'s function as emitted. -/
 def cfbDecrypt : Prog isa :=
-  scrubAll .sse 0 240
-    (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.cfbDecrypt)
+  scrubAll .sse 0 248
+    (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cfbDecrypt)
 
 /-- `Spec.Cast5.cfbEncryptFinalApi`'s function as emitted. -/
 def cfbEncryptFinal : Prog isa :=
-  scrubAll .sse 0 240
-    (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.cfbEncryptFinal)
+  scrubAll .sse 0 248
+    (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cfbEncryptFinal)
 
 /-- `Spec.Cast5.cfbDecryptFinalApi`'s function as emitted. -/
 def cfbDecryptFinal : Prog isa :=
-  scrubAll .sse 0 240
-    (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.cfbDecryptFinal)
+  scrubAll .sse 0 248
+    (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cfbDecryptFinal)
 
 /-- `Spec.Cast5.ofbApi`'s function as emitted. -/
 def ofb : Prog isa :=
-  scrubAll .sse 0 240
-    (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.ofb)
+  scrubAll .sse 0 248
+    (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.ofb)
 
 /-- `Spec.Cast5.ofbFinalApi`'s function as emitted. -/
 def ofbFinal : Prog isa :=
-  scrubAll .sse 0 240
-    (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.ofbFinal)
+  scrubAll .sse 0 248
+    (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.ofbFinal)
 
 end VG.Impl.Cast5.X86_64.Fn

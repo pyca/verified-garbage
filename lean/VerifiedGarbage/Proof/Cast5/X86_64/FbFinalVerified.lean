@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Cast5.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Cast5.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Cast5.X86_64.FbVerified
 public import VerifiedGarbage.Proof.Cast5.CfbFinal
 import VerifiedGarbage.Proof.Cast5.Rounds
@@ -214,7 +217,7 @@ def finalFrameSat : State where
 
 theorem finalFrame_sat (post : Spec.Cast5.cfbFinalSig.Post X86_64.abi.ptrBits) :
     ∃ s, (Spec.Cast5.cfbFinalSig.contract (X86_64.abi.withConsts ecbConsts) (Spec.Cast5.cfbFinalPre X86_64.abi.ptrBits) post
-      true (0 + 240)).pre s := by
+      true (8 + 240)).pre s := by
   refine ⟨finalFrameSat, ?_⟩
   generalize e : finalFrameSat = s
   sig_pre [Spec.Cast5.cfbFinalSig, Spec.Cast5.cfbFinalPre, X86_64.abi, X86_64.argRegs, ecbConsts_eq, Abi.withConsts,
@@ -230,22 +233,24 @@ theorem finalFrame_sat (post : Spec.Cast5.cfbFinalSig.Post X86_64.abi.ptrBits) :
 
 /-- The final CFB64 encryption with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 cfbEncryptFinal)
-      (Proof.Cast5.cfbEncryptFinalRoundsContract (X86_64.abi.withConsts ecbConsts) 240) :=
-  X86_64.Verified.stackScratchWipedC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.cfbFinalSig)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Shared.cfbEncryptFinal)
+      (Proof.Cast5.cfbEncryptFinalRoundsContract (X86_64.abi.withConsts ecbConsts) 248) :=
+  X86_64.Verified.stackScratchWipedRecutC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.cfbFinalSig)
     (nm := "scratch") (e := .u64) (n := 29) (pre := Spec.Cast5.cfbFinalPre X86_64.abi.ptrBits)
     (post := Proof.Cast5.cfbEncFinalPost X86_64.abi.ptrBits) (wa := true) (stack := 0) (bytes := 240)
-    cfbEncryptFinal_verified (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
+    (old := cfbEncryptFinal)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cfbEncryptFinal_inlineAll cfbEncryptFinal_verified (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (by decide) (Proof.Cast5.cfbEncFinalPostOut_local _) (finalFrame_sat _)
 
 /-- The final CFB64 decryption with its working space on the stack. -/
 theorem cfbDecryptFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 cfbDecryptFinal)
-      (Proof.Cast5.cfbDecryptFinalRoundsContract (X86_64.abi.withConsts ecbConsts) 240) :=
-  X86_64.Verified.stackScratchWipedC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.cfbFinalSig)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Shared.cfbDecryptFinal)
+      (Proof.Cast5.cfbDecryptFinalRoundsContract (X86_64.abi.withConsts ecbConsts) 248) :=
+  X86_64.Verified.stackScratchWipedRecutC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.cfbFinalSig)
     (nm := "scratch") (e := .u64) (n := 29) (pre := Spec.Cast5.cfbFinalPre X86_64.abi.ptrBits)
     (post := Proof.Cast5.cfbDecFinalPost X86_64.abi.ptrBits) (wa := true) (stack := 0) (bytes := 240)
-    cfbDecryptFinal_verified (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
+    (old := cfbDecryptFinal)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.cfbDecryptFinal_inlineAll cfbDecryptFinal_verified (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (by decide) (Proof.Cast5.cfbDecFinalPostOut_local _) (finalFrame_sat _)
 
 /-! ## OFB of a message's last piece -/
@@ -278,12 +283,13 @@ theorem ofbFinal_verified :
 
 /-- The final OFB function with its working space on the stack. -/
 theorem ofbFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 ofbFinal)
-      (Proof.Cast5.ofbFinalRoundsContract (X86_64.abi.withConsts ecbConsts) 240) :=
-  X86_64.Verified.stackScratchWipedC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.ofbFinalSig)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Shared.ofbFinal)
+      (Proof.Cast5.ofbFinalRoundsContract (X86_64.abi.withConsts ecbConsts) 248) :=
+  X86_64.Verified.stackScratchWipedRecutC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.ofbFinalSig)
     (nm := "scratch") (e := .u64) (n := 29) (pre := Spec.Cast5.ofbFinalPre X86_64.abi.ptrBits)
     (post := Proof.Cast5.ofbFinalPost X86_64.abi.ptrBits) (wa := true) (stack := 0) (bytes := 240)
-    ofbFinal_verified (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
+    (old := ofbFinal)
+    (d := 0) (by lit_decide) (by lit_decide) Shared.ofbFinal_inlineAll ofbFinal_verified (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (by decide) (Proof.Cast5.ofbFinalPostOut_local _) (finalFrame_sat _)
 
 end VG.Proof.Cast5.X86_64

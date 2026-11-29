@@ -201,3 +201,11 @@ jmp 21f
 .p2align 6"#,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_blowfish_mode_decrypt.rs"]
+pub(crate) mod vg_blowfish_mode_decrypt;
+
+#[rustfmt::skip]
+#[path = "internal/vg_blowfish_mode_encrypt.rs"]
+pub(crate) mod vg_blowfish_mode_encrypt;
