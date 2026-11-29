@@ -149,11 +149,6 @@ theorem roundCode_depth (v : RoundImpl) : generationDepth (Kernel.called v).run 
   change v.code.x86_64Depth ≤ 120 at hd
   omega_using [hd]
 
-theorem inlineMul_depth (v : RoundImpl) (o a b : Nat) : generationDepth (v.inlineMont.mm o a b) := by
-  unfold generationDepth
-  rw [v.inlineDepth]
-  exact Nat.zero_le _
-
 end VG.Proof.Dsa.X86_64.Generation
 
 end
