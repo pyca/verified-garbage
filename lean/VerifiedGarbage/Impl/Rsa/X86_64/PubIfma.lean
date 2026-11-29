@@ -107,9 +107,9 @@ def sel : Prog isa :=
 
 /-- The vector code: the twenty multiplications of `sel`, by one `ammMul`
 in a loop (`r13` counting them): `A = x^65537`, almost reduced. -/
-def vec : Prog isa :=
+def vec (am : Lay → Prog isa := ammMul) : Prog isa :=
   withVzu (.seq (.block [.mov32 .r13 (.imm 0)])
-    (.loop (seqs [sel l, ammMul l, .block [.alu .add .r13 (.imm 1), .alu .cmp .r13 (.imm 20)]]) .ne))
+    (.loop (seqs [sel l, am l, .block [.alu .add .r13 (.imm 1), .alu .cmp .r13 (.imm 20)]]) .ne))
 
 /-- `A` into words at the accumulator, reduced below `m` into the result. -/
 def fin : List (Prog isa) :=
@@ -119,7 +119,7 @@ def fin : List (Prog isa) :=
     subMod, selectAcc]
 
 /-- `x^65537 mod m` into the result, `x` the input. -/
-def exp65537 : Prog isa := seqs ([.block (setup l), vec l] ++ fin l)
+def exp65537 (am : Lay → Prog isa := ammMul) : Prog isa := seqs ([.block (setup l), vec l am] ++ fin l)
 
 /-- The ADX code's: `X = x R`, `x^(e-1) R`, then `x^e`. -/
 def adxExp (mm : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [mm aXm aX aR2, Folded.exp mm, mm aY aX aY]
@@ -143,16 +143,16 @@ def ifmaEligible : Prog isa :=
   .seq Folded.is65537 (.ite .e ifmaSizes flagIfmaNo)
 
 /-- The three supported layouts, after `ifmaEligible` accepted the input. -/
-def ifmaChoose : Prog isa :=
-  .seq (cmpW 32) (.ite .e (exp65537 pay2048)
-    (.seq (cmpW 48) (.ite .e (exp65537 pay3072) (exp65537 pay4096))))
+def ifmaChoose (am : Lay → Prog isa := ammMul) : Prog isa :=
+  .seq (cmpW 32) (.ite .e (exp65537 pay2048 am)
+    (.seq (cmpW 48) (.ite .e (exp65537 pay3072 am) (exp65537 pay4096 am))))
 
 /-- Select the vector path once; all other inputs share one ADX fallback. -/
-def pubExp (mm : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  .seq ifmaEligible (.ite .e ifmaChoose (adxExp mm))
+def pubExp (mm : Nat → Nat → Nat → Prog isa) (am : Lay → Prog isa := ammMul) : Prog isa :=
+  .seq ifmaEligible (.ite .e (ifmaChoose am) (adxExp mm))
 
 /-- `Folded.rest` with `pubExp`. -/
-def rest (mm : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
+def rest (mm : Nat → Nat → Nat → Prog isa) (am : Lay → Prog isa := ammMul) : Prog isa := seqs [
   .block [.mov .rsi (.mem (hdr sIn)), .mov .rcx (.mem (hdr sK)), .mov .rbx (.mem (hdr (sArr aX)))],
   WordIO.load,
   .block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aX))),
@@ -161,18 +161,18 @@ def rest (mm : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
   .block (([.store (hdr sMask) .rbp, .mov .rbx (.mem (at0 .r10))] : List Instr) ++ minv ++
     ([.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .mov32 .rcx (.imm 0)] : List Instr)),
   setWord aOne .rcx,
-  pubExp mm,
+  pubExp mm am,
   .block [.mov .rbx (.mem (hdr (sArr aY))), .mov .rsi (.mem (hdr sOut)), .mov .rcx (.mem (hdr sK)),
     .mov .r15 (.mem (hdr sMask))],
   WordIO.store,
   .block (([.mov .rax (.mem (hdr sMask)), .alu .and .rax (.imm 1)] : List Instr) ++ exit)]
 
-def code (mm : Nat → Nat → Nat → Prog isa) : Prog isa :=
+def code (mm : Nat → Nat → Nat → Prog isa) (am : Lay → Prog isa := ammMul) : Prog isa :=
   .seq (.block Precomputed.entry)
-    (.seq (seqs (Precomputed.loadWith Compare8.code)) (.ite .e fail (rest mm)))
+    (.seq (seqs (Precomputed.loadWith Compare8.code)) (.ite .e fail (rest mm am)))
 
 /-- `vg_rsa_public_precomputed_checked_ifma`. -/
-def checked (mm : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  Checked.guarded (code mm)
+def checked (mm : Nat → Nat → Nat → Prog isa) (am : Lay → Prog isa := ammMul) : Prog isa :=
+  Checked.guarded (code mm am)
 
 end VG.Impl.Rsa.X86_64.PubIfma
