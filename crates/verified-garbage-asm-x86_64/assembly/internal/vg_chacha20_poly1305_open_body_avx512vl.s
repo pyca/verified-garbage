@@ -162,606 +162,70 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	vpor ymm6, ymm2, ymm2
 	vpaddd ymm7, ymm3, ymm13
 	vpaddd ymm3, ymm3, ymm12
+	mov eax, 10
+27:
 	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
 	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
 	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
 	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
 	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
 	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
 	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
 	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
 	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
 	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
 	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
 	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
 	vpshufd ymm1, ymm1, 57
 	vpshufd ymm2, ymm2, 78
 	vpshufd ymm3, ymm3, 147
+	vpaddd ymm4, ymm4, ymm5
+	vpxor ymm7, ymm7, ymm4
+	vprold ymm7, ymm7, 16
+	vpaddd ymm6, ymm6, ymm7
+	vpxor ymm5, ymm5, ymm6
+	vprold ymm5, ymm5, 12
+	vpaddd ymm4, ymm4, ymm5
+	vpxor ymm7, ymm7, ymm4
+	vprold ymm7, ymm7, 8
+	vpaddd ymm6, ymm6, ymm7
+	vpxor ymm5, ymm5, ymm6
+	vprold ymm5, ymm5, 7
 	vpshufd ymm5, ymm5, 57
 	vpshufd ymm6, ymm6, 78
 	vpshufd ymm7, ymm7, 147
 	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
 	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
 	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
 	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
 	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
 	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
 	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
 	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
 	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
 	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
 	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
 	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
 	vpshufd ymm1, ymm1, 147
 	vpshufd ymm2, ymm2, 78
 	vpshufd ymm3, ymm3, 57
+	vpaddd ymm4, ymm4, ymm5
+	vpxor ymm7, ymm7, ymm4
+	vprold ymm7, ymm7, 16
+	vpaddd ymm6, ymm6, ymm7
+	vpxor ymm5, ymm5, ymm6
+	vprold ymm5, ymm5, 12
+	vpaddd ymm4, ymm4, ymm5
+	vpxor ymm7, ymm7, ymm4
+	vprold ymm7, ymm7, 8
+	vpaddd ymm6, ymm6, ymm7
+	vpxor ymm5, ymm5, ymm6
+	vprold ymm5, ymm5, 7
 	vpshufd ymm5, ymm5, 147
 	vpshufd ymm6, ymm6, 78
 	vpshufd ymm7, ymm7, 57
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
-	vpshufd ymm1, ymm1, 57
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 147
-	vpshufd ymm5, ymm5, 57
-	vpshufd ymm6, ymm6, 78
-	vpshufd ymm7, ymm7, 147
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
-	vpshufd ymm1, ymm1, 147
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 57
-	vpshufd ymm5, ymm5, 147
-	vpshufd ymm6, ymm6, 78
-	vpshufd ymm7, ymm7, 57
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
-	vpshufd ymm1, ymm1, 57
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 147
-	vpshufd ymm5, ymm5, 57
-	vpshufd ymm6, ymm6, 78
-	vpshufd ymm7, ymm7, 147
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
-	vpshufd ymm1, ymm1, 147
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 57
-	vpshufd ymm5, ymm5, 147
-	vpshufd ymm6, ymm6, 78
-	vpshufd ymm7, ymm7, 57
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
-	vpshufd ymm1, ymm1, 57
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 147
-	vpshufd ymm5, ymm5, 57
-	vpshufd ymm6, ymm6, 78
-	vpshufd ymm7, ymm7, 147
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
-	vpshufd ymm1, ymm1, 147
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 57
-	vpshufd ymm5, ymm5, 147
-	vpshufd ymm6, ymm6, 78
-	vpshufd ymm7, ymm7, 57
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
-	vpshufd ymm1, ymm1, 57
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 147
-	vpshufd ymm5, ymm5, 57
-	vpshufd ymm6, ymm6, 78
-	vpshufd ymm7, ymm7, 147
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
-	vpshufd ymm1, ymm1, 147
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 57
-	vpshufd ymm5, ymm5, 147
-	vpshufd ymm6, ymm6, 78
-	vpshufd ymm7, ymm7, 57
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
-	vpshufd ymm1, ymm1, 57
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 147
-	vpshufd ymm5, ymm5, 57
-	vpshufd ymm6, ymm6, 78
-	vpshufd ymm7, ymm7, 147
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
-	vpshufd ymm1, ymm1, 147
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 57
-	vpshufd ymm5, ymm5, 147
-	vpshufd ymm6, ymm6, 78
-	vpshufd ymm7, ymm7, 57
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
-	vpshufd ymm1, ymm1, 57
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 147
-	vpshufd ymm5, ymm5, 57
-	vpshufd ymm6, ymm6, 78
-	vpshufd ymm7, ymm7, 147
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
-	vpshufd ymm1, ymm1, 147
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 57
-	vpshufd ymm5, ymm5, 147
-	vpshufd ymm6, ymm6, 78
-	vpshufd ymm7, ymm7, 57
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
-	vpshufd ymm1, ymm1, 57
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 147
-	vpshufd ymm5, ymm5, 57
-	vpshufd ymm6, ymm6, 78
-	vpshufd ymm7, ymm7, 147
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
-	vpshufd ymm1, ymm1, 147
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 57
-	vpshufd ymm5, ymm5, 147
-	vpshufd ymm6, ymm6, 78
-	vpshufd ymm7, ymm7, 57
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
-	vpshufd ymm1, ymm1, 57
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 147
-	vpshufd ymm5, ymm5, 57
-	vpshufd ymm6, ymm6, 78
-	vpshufd ymm7, ymm7, 147
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
-	vpshufd ymm1, ymm1, 147
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 57
-	vpshufd ymm5, ymm5, 147
-	vpshufd ymm6, ymm6, 78
-	vpshufd ymm7, ymm7, 57
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
-	vpshufd ymm1, ymm1, 57
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 147
-	vpshufd ymm5, ymm5, 57
-	vpshufd ymm6, ymm6, 78
-	vpshufd ymm7, ymm7, 147
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 16
-	vprold ymm7, ymm7, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 12
-	vprold ymm5, ymm5, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpaddd ymm4, ymm4, ymm5
-	vpxor ymm3, ymm3, ymm0
-	vpxor ymm7, ymm7, ymm4
-	vprold ymm3, ymm3, 8
-	vprold ymm7, ymm7, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm6, ymm6, ymm7
-	vpxor ymm1, ymm1, ymm2
-	vpxor ymm5, ymm5, ymm6
-	vprold ymm1, ymm1, 7
-	vprold ymm5, ymm5, 7
-	vpshufd ymm1, ymm1, 147
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 57
-	vpshufd ymm5, ymm5, 147
-	vpshufd ymm6, ymm6, 78
-	vpshufd ymm7, ymm7, 57
+	sub eax, 1
+	jne 27b
 	vmovdqu ymm12, YMMWORD PTR [r9+224]
 	vmovdqu ymm13, YMMWORD PTR [r9+256]
 	vbroadcasti128 ymm10, XMMWORD PTR [rdi]
@@ -847,6 +311,8 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	vbroadcasti128 ymm2, XMMWORD PTR [rdi+32]
 	vbroadcasti128 ymm3, XMMWORD PTR [rdi+48]
 	vpaddd ymm3, ymm3, ymm12
+	mov eax, 10
+28:
 	vpaddd ymm0, ymm0, ymm1
 	vpxor ymm3, ymm3, ymm0
 	vprold ymm3, ymm3, 16
@@ -877,276 +343,8 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	vpshufd ymm1, ymm1, 147
 	vpshufd ymm2, ymm2, 78
 	vpshufd ymm3, ymm3, 57
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 7
-	vpshufd ymm1, ymm1, 57
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 147
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 7
-	vpshufd ymm1, ymm1, 147
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 57
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 7
-	vpshufd ymm1, ymm1, 57
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 147
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 7
-	vpshufd ymm1, ymm1, 147
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 57
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 7
-	vpshufd ymm1, ymm1, 57
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 147
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 7
-	vpshufd ymm1, ymm1, 147
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 57
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 7
-	vpshufd ymm1, ymm1, 57
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 147
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 7
-	vpshufd ymm1, ymm1, 147
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 57
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 7
-	vpshufd ymm1, ymm1, 57
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 147
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 7
-	vpshufd ymm1, ymm1, 147
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 57
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 7
-	vpshufd ymm1, ymm1, 57
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 147
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 7
-	vpshufd ymm1, ymm1, 147
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 57
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 7
-	vpshufd ymm1, ymm1, 57
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 147
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 7
-	vpshufd ymm1, ymm1, 147
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 57
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 7
-	vpshufd ymm1, ymm1, 57
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 147
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 7
-	vpshufd ymm1, ymm1, 147
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 57
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 7
-	vpshufd ymm1, ymm1, 57
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 147
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 16
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 12
-	vpaddd ymm0, ymm0, ymm1
-	vpxor ymm3, ymm3, ymm0
-	vprold ymm3, ymm3, 8
-	vpaddd ymm2, ymm2, ymm3
-	vpxor ymm1, ymm1, ymm2
-	vprold ymm1, ymm1, 7
-	vpshufd ymm1, ymm1, 147
-	vpshufd ymm2, ymm2, 78
-	vpshufd ymm3, ymm3, 57
+	sub eax, 1
+	jne 28b
 	vmovdqu ymm12, YMMWORD PTR [r9+224]
 	vbroadcasti128 ymm10, XMMWORD PTR [rdi]
 	vpaddd ymm0, ymm0, ymm10
@@ -1184,17 +382,17 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	mov rsi, rbx
 	mov rdx, rbp
 	shr rdx, 4
-	je 27f
+	je 29f
 	call {vg_poly1305_blocks_avx2}
 	mov r15, rdi
 	sub r15, 448
-	jmp 28f
-27:
-28:
+	jmp 210f
+29:
+210:
 	mov rdx, rbp
 	and rdx, 15
-	jne 29f
-	je 211f
+	jne 211f
+	je 213f
 	mov rax, 0
 	mov rax, 0
 	mov rax, 0
@@ -1205,14 +403,14 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	mov rax, 0
 	add rax, 1
 	add rax, 1
-	jmp 212f
-211:
+	jmp 214f
+213:
+214:
 212:
-210:
 	mov QWORD PTR [r15+592], rbp
 	mov QWORD PTR [r15+600], r13
 	cmp r13, 449
-	jb 221f
+	jb 223f
 	mov eax, 1
 	mov DWORD PTR [r15+112], eax
 	mov rdi, r15
@@ -1222,7 +420,7 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	mov rcx, r15
 	add rcx, 128
 	cmp rdx, 512
-	jb 223f
+	jb 225f
 	mov QWORD PTR [rcx+392], r12
 	mov QWORD PTR [rcx+400], r13
 	mov QWORD PTR [rcx+408], r14
@@ -1267,7 +465,7 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	mov rbp, QWORD PTR [rdi+16]
 	mov rdi, rcx
 	sub rdi, 64
-225:
+227:
 	vbroadcasti128 ymm12, XMMWORD PTR [rdi]
 	vpshufd ymm0, ymm12, 0
 	vpshufd ymm1, ymm12, 85
@@ -3626,7 +2824,7 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	sub rdx, 512
 	mov QWORD PTR [rcx+416], rdx
 	cmp rdx, 512
-	jae 225b
+	jae 227b
 	mov edx, 0
 	mov edx, 0
 	mov edx, 0
@@ -3641,7 +2839,7 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	mov rdx, QWORD PTR [rcx+416]
 	sub rdx, 193
 	cmp rdx, 319
-	jb 226f
+	jb 228f
 	mov rax, r11
 	add rax, 5
 	mov rdx, rbx
@@ -3673,12 +2871,12 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	mov r14, QWORD PTR [rcx+408]
 	mov r15, rcx
 	sub r15, 128
-	jmp 227f
-226:
+	jmp 229f
+228:
 	cmp rdx, 64
-	jb 228f
-	cmp rdx, 192
 	jb 230f
+	cmp rdx, 192
+	jb 232f
 	vbroadcasti128 ymm12, XMMWORD PTR [rdi]
 	vpshufd ymm0, ymm12, 0
 	vpshufd ymm1, ymm12, 85
@@ -3707,7 +2905,7 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	vmovdqu ymm14, YMMWORD PTR [rcx+64]
 	vmovdqu ymm15, YMMWORD PTR [rcx+96]
 	mov edi, 6
-232:
+234:
 	vpaddd ymm0, ymm0, ymm4
 	vpxor ymm8, ymm8, ymm0
 	vprold ymm8, ymm8, 16
@@ -3958,10 +3156,10 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	adc rbp, 0
 	add rsi, 64
 	sub rdi, 1
-	jne 232b
+	jne 234b
 	sub rsi, 384
 	mov edi, 4
-233:
+235:
 	vpaddd ymm0, ymm0, ymm4
 	vpxor ymm8, ymm8, ymm0
 	vprold ymm8, ymm8, 16
@@ -4059,7 +3257,7 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	vpxor ymm4, ymm4, ymm13
 	vprold ymm4, ymm4, 7
 	sub rdi, 1
-	jne 233b
+	jne 235b
 	mov rdi, rcx
 	sub rdi, 64
 	vmovdqu YMMWORD PTR [rcx+64], ymm14
@@ -4213,8 +3411,8 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	mov eax, 0
 	mov eax, 0
 	mov eax, 0
-	jmp 231f
-230:
+	jmp 233f
+232:
 	mov rax, 0
 	mov QWORD PTR [rcx+224], rax
 	mov rax, 0
@@ -4278,7 +3476,7 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	vpaddd ymm3, ymm3, ymm12
 	mov r9, r12
 	mov edi, 4
-234:
+236:
 	vpaddd ymm0, ymm0, ymm1
 	vpaddd ymm4, ymm4, ymm5
 	vpaddd ymm8, ymm8, ymm9
@@ -4547,10 +3745,10 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	vpshufd ymm11, ymm11, 57
 	add rsi, 64
 	sub rdi, 1
-	jne 234b
+	jne 236b
 	sub rsi, 256
 	mov edi, 6
-235:
+237:
 	vpaddd ymm0, ymm0, ymm1
 	vpaddd ymm4, ymm4, ymm5
 	vpaddd ymm8, ymm8, ymm9
@@ -4666,7 +3864,7 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	vpshufd ymm10, ymm10, 78
 	vpshufd ymm11, ymm11, 57
 	sub rdi, 1
-	jne 235b
+	jne 237b
 	mov rdi, rcx
 	sub rdi, 64
 	mov rax, r11
@@ -4752,9 +3950,9 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	vperm2i128 ymm12, ymm10, ymm11, 49
 	vmovdqu YMMWORD PTR [rsi+352], ymm12
 	vzeroupper
-231:
-	jmp 229f
-228:
+233:
+	jmp 231f
+230:
 	mov rax, 0
 	mov QWORD PTR [rcx+224], rax
 	mov rax, 0
@@ -6093,10 +5291,10 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	vperm2i128 ymm10, ymm6, ymm7, 49
 	vmovdqu YMMWORD PTR [r9+224], ymm10
 	vzeroupper
+231:
 229:
-227:
-	jmp 224f
-223:
+	jmp 226f
+225:
 	mov QWORD PTR [rcx+392], r12
 	mov QWORD PTR [rcx+400], r13
 	mov QWORD PTR [rcx+408], r14
@@ -8336,7 +7534,7 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	mov r15, rcx
 	sub r15, 128
 	vzeroupper
-224:
+226:
 	mov eax, 0
 	mov eax, 0
 	mov eax, 0
@@ -8346,16 +7544,16 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	mov rsi, rbx
 	mov rdx, rbp
 	shr rdx, 4
-	je 236f
+	je 238f
 	call {vg_poly1305_blocks_avx2}
 	mov r15, rdi
 	sub r15, 448
-	jmp 237f
-236:
-237:
+	jmp 239f
+238:
+239:
 	mov rdx, rbp
 	and rdx, 15
-	jne 238f
+	jne 240f
 	mov rdi, r15
 	add rdi, 448
 	mov rsi, r15
@@ -8364,19 +7562,19 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	call {vg_poly1305_blocks_avx2}
 	mov r15, rdi
 	sub r15, 448
-239:
+241:
 	cmp r13, 512
-	jb 246f
+	jb 248f
 	mov rax, r13
 	and rax, 511
 	sub rax, 193
 	cmp rax, 64
-	jb 248f
+	jb 250f
 	mov rax, r13
 	and rax, 511
 	sub rax, 1
 	cmp rax, 511
-	jb 250f
+	jb 252f
 	mov rdi, r15
 	add rdi, 64
 	mov rsi, rbx
@@ -8388,6 +7586,86 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	mov r8, r11
 	add r8, rsi
 	call {vg_chacha20_xor_avx512vl}
+	jmp 253f
+252:
+	mov rdx, r13
+	and rdx, 511
+	mov r10, r14
+	add r10, r13
+	sub r10, rdx
+	mov r11, r12
+	add r11, r13
+	sub r11, rdx
+	mov rsi, r15
+	add rsi, 736
+	mov ecx, 0
+	mov rax, rdx
+	shr rax, 5
+	je 254f
+256:
+	vmovdqu ymm0, YMMWORD PTR [r11+rcx*1]
+	vmovdqu ymm1, YMMWORD PTR [rsi+rcx*1]
+	vpxor ymm0, ymm0, ymm1
+	vmovdqu YMMWORD PTR [r10+rcx*1], ymm0
+	add rcx, 32
+	sub rax, 1
+	jne 256b
+	jmp 255f
+254:
+255:
+	mov rdi, r10
+	add rdi, rcx
+	add r11, rcx
+	add rsi, rcx
+	sub rdx, rcx
+	mov ecx, 0
+	mov rax, rdx
+	shr rax, 3
+	je 257f
+259:
+	mov r8, QWORD PTR [r11+rcx*1]
+	xor r8, QWORD PTR [rsi+rcx*1]
+	mov QWORD PTR [rdi+rcx*1], r8
+	add rcx, 8
+	sub rax, 1
+	jne 259b
+	jmp 258f
+257:
+258:
+	cmp rcx, rdx
+	je 260f
+262:
+	movzx eax, BYTE PTR [r11+rcx*1]
+	movzx r8d, BYTE PTR [rsi+rcx*1]
+	xor rax, r8
+	mov BYTE PTR [rdi+rcx*1], al
+	add rcx, 1
+	cmp rcx, rdx
+	jne 262b
+	jmp 261f
+260:
+261:
+	mov rsi, r15
+	add rsi, 128
+	mov rax, r13
+	and rax, 511
+	sub rax, 257
+	cmp rax, 255
+	jb 263f
+	jmp 264f
+263:
+	mov edx, 576
+	vpxor ymm0, ymm0, ymm0
+	mov ecx, 0
+265:
+	vmovdqu YMMWORD PTR [r15+rcx*1+672], ymm0
+	add rcx, 32
+	cmp rcx, rdx
+	jb 265b
+	vzeroupper
+	mov rax, rax
+264:
+253:
 	jmp 251f
 250:
 	mov rdx, r13
@@ -8399,22 +7677,22 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	add r11, r13
 	sub r11, rdx
 	mov rsi, r15
-	add rsi, 736
+	add rsi, 128
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 5
-	je 252f
-254:
+	je 266f
+268:
 	vmovdqu ymm0, YMMWORD PTR [r11+rcx*1]
 	vmovdqu ymm1, YMMWORD PTR [rsi+rcx*1]
 	vpxor ymm0, ymm0, ymm1
 	vmovdqu YMMWORD PTR [r10+rcx*1], ymm0
 	add rcx, 32
 	sub rax, 1
-	jne 254b
-	jmp 253f
-252:
-253:
+	jne 268b
+	jmp 267f
+266:
+267:
 	mov rdi, r10
 	add rdi, rcx
 	add r11, rcx
@@ -8423,51 +7701,41 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 3
-	je 255f
-257:
+	je 269f
+271:
 	mov r8, QWORD PTR [r11+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [rdi+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 257b
-	jmp 256f
-255:
-256:
+	jne 271b
+	jmp 270f
+269:
+270:
 	cmp rcx, rdx
-	je 258f
-260:
+	je 272f
+274:
 	movzx eax, BYTE PTR [r11+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [rdi+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 260b
-	jmp 259f
-258:
-259:
+	jne 274b
+	jmp 273f
+272:
+273:
 	mov rsi, r15
 	add rsi, 128
-	mov rax, r13
-	and rax, 511
-	sub rax, 257
-	cmp rax, 255
-	jb 261f
-	jmp 262f
-261:
-	mov edx, 576
-	vpxor ymm0, ymm0, ymm0
-	mov ecx, 0
-263:
-	vmovdqu YMMWORD PTR [r15+rcx*1+672], ymm0
-	add rcx, 32
-	cmp rcx, rdx
-	jb 263b
-	vzeroupper
-	mov rax, rax
-262:
 251:
+	mov eax, 0
+	mov eax, 0
+	mov eax, 0
+	mov eax, 0
+	mov eax, 0
+	mov eax, 0
+	mov rax, rax
+	mov rax, rax
 	jmp 249f
 248:
 	mov rdx, r13
@@ -8479,92 +7747,22 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	add r11, r13
 	sub r11, rdx
 	mov rsi, r15
-	add rsi, 128
-	mov ecx, 0
-	mov rax, rdx
-	shr rax, 5
-	je 264f
-266:
-	vmovdqu ymm0, YMMWORD PTR [r11+rcx*1]
-	vmovdqu ymm1, YMMWORD PTR [rsi+rcx*1]
-	vpxor ymm0, ymm0, ymm1
-	vmovdqu YMMWORD PTR [r10+rcx*1], ymm0
-	add rcx, 32
-	sub rax, 1
-	jne 266b
-	jmp 265f
-264:
-265:
-	mov rdi, r10
-	add rdi, rcx
-	add r11, rcx
-	add rsi, rcx
-	sub rdx, rcx
-	mov ecx, 0
-	mov rax, rdx
-	shr rax, 3
-	je 267f
-269:
-	mov r8, QWORD PTR [r11+rcx*1]
-	xor r8, QWORD PTR [rsi+rcx*1]
-	mov QWORD PTR [rdi+rcx*1], r8
-	add rcx, 8
-	sub rax, 1
-	jne 269b
-	jmp 268f
-267:
-268:
-	cmp rcx, rdx
-	je 270f
-272:
-	movzx eax, BYTE PTR [r11+rcx*1]
-	movzx r8d, BYTE PTR [rsi+rcx*1]
-	xor rax, r8
-	mov BYTE PTR [rdi+rcx*1], al
-	add rcx, 1
-	cmp rcx, rdx
-	jne 272b
-	jmp 271f
-270:
-271:
-	mov rsi, r15
-	add rsi, 128
-249:
-	mov eax, 0
-	mov eax, 0
-	mov eax, 0
-	mov eax, 0
-	mov eax, 0
-	mov eax, 0
-	mov rax, rax
-	mov rax, rax
-	jmp 247f
-246:
-	mov rdx, r13
-	and rdx, 511
-	mov r10, r14
-	add r10, r13
-	sub r10, rdx
-	mov r11, r12
-	add r11, r13
-	sub r11, rdx
-	mov rsi, r15
 	add rsi, 736
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 5
-	je 273f
-275:
+	je 275f
+277:
 	vmovdqu ymm0, YMMWORD PTR [r11+rcx*1]
 	vmovdqu ymm1, YMMWORD PTR [rsi+rcx*1]
 	vpxor ymm0, ymm0, ymm1
 	vmovdqu YMMWORD PTR [r10+rcx*1], ymm0
 	add rcx, 32
 	sub rax, 1
-	jne 275b
-	jmp 274f
-273:
-274:
+	jne 277b
+	jmp 276f
+275:
+276:
 	mov rdi, r10
 	add rdi, rcx
 	add r11, rcx
@@ -8573,59 +7771,59 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 3
-	je 276f
-278:
+	je 278f
+280:
 	mov r8, QWORD PTR [r11+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [rdi+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 278b
-	jmp 277f
-276:
-277:
+	jne 280b
+	jmp 279f
+278:
+279:
 	cmp rcx, rdx
-	je 279f
-281:
+	je 281f
+283:
 	movzx eax, BYTE PTR [r11+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [rdi+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 281b
-	jmp 280f
-279:
-280:
+	jne 283b
+	jmp 282f
+281:
+282:
 	mov rsi, r15
 	add rsi, 128
 	mov edx, 576
 	vpxor ymm0, ymm0, ymm0
 	mov ecx, 0
-282:
+284:
 	vmovdqu YMMWORD PTR [r15+rcx*1+672], ymm0
 	add rcx, 32
 	cmp rcx, rdx
-	jb 282b
+	jb 284b
 	vzeroupper
-247:
-	jmp 222f
-221:
+249:
+	jmp 224f
+223:
 	mov rdi, r15
 	add rdi, 448
 	mov rsi, r12
 	mov rdx, r13
 	shr rdx, 4
-	je 283f
+	je 285f
 	call {vg_poly1305_blocks_avx2}
 	mov r15, rdi
 	sub r15, 448
-	jmp 284f
-283:
-284:
+	jmp 286f
+285:
+286:
 	mov rdx, r13
 	and rdx, 15
-	jne 285f
+	jne 287f
 	mov rdi, r15
 	add rdi, 448
 	mov rsi, r15
@@ -8634,7 +7832,7 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	call {vg_poly1305_blocks_avx2}
 	mov r15, rdi
 	sub r15, 448
-286:
+288:
 	mov rsi, r15
 	add rsi, 736
 	mov rdx, r13
@@ -8642,18 +7840,18 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 5
-	je 293f
-295:
+	je 295f
+297:
 	vmovdqu ymm0, YMMWORD PTR [r10+rcx*1]
 	vmovdqu ymm1, YMMWORD PTR [rsi+rcx*1]
 	vpxor ymm0, ymm0, ymm1
 	vmovdqu YMMWORD PTR [r14+rcx*1], ymm0
 	add rcx, 32
 	sub rax, 1
-	jne 295b
-	jmp 294f
-293:
-294:
+	jne 297b
+	jmp 296f
+295:
+296:
 	mov rdi, r14
 	add rdi, rcx
 	add r10, rcx
@@ -8662,50 +7860,50 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	mov ecx, 0
 	mov rax, rdx
 	shr rax, 3
-	je 296f
-298:
+	je 298f
+2100:
 	mov r8, QWORD PTR [r10+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [rdi+rcx*1], r8
 	add rcx, 8
 	sub rax, 1
-	jne 298b
-	jmp 297f
-296:
-297:
+	jne 2100b
+	jmp 299f
+298:
+299:
 	cmp rcx, rdx
-	je 299f
-2101:
+	je 2101f
+2103:
 	movzx eax, BYTE PTR [r10+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [rdi+rcx*1], al
 	add rcx, 1
 	cmp rcx, rdx
-	jne 2101b
-	jmp 2100f
-299:
-2100:
+	jne 2103b
+	jmp 2102f
+2101:
+2102:
 	mov rsi, r15
 	add rsi, 128
-222:
+224:
 	mov r15, rsi
 	sub r15, 128
 	cmp r13, 449
-	jb 2102f
+	jb 2104f
 	mov edx, 512
-	jmp 2103f
-2102:
+	jmp 2105f
+2104:
 	mov rdx, r13
-2103:
+2105:
 	add rdx, 64
 	vpxor ymm0, ymm0, ymm0
 	mov ecx, 0
-2104:
+2106:
 	vmovdqu YMMWORD PTR [r15+rcx*1+672], ymm0
 	add rcx, 32
 	cmp rcx, rdx
-	jb 2104b
+	jb 2106b
 	vzeroupper
 	mov rdi, r15
 	add rdi, 448
@@ -8723,22 +7921,22 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	mov eax, 0
 	adc eax, 0
 	cmp eax, 0
-	je 2105f
-	jmp 2106f
-2105:
+	je 2107f
+	jmp 2108f
+2107:
 	mov rdx, r14
 	mov rcx, r13
 	cmp rcx, 0
-	je 2107f
-2109:
+	je 2109f
+2111:
 	mov BYTE PTR [rdx], al
 	add rdx, 1
 	sub rcx, 1
-	jne 2109b
-	jmp 2108f
-2107:
+	jne 2111b
+	jmp 2110f
+2109:
+2110:
 2108:
-2106:
 	mov r15, rdi
 	sub r15, 448
 	mov rbx, QWORD PTR [r15]
@@ -8748,8 +7946,8 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	mov r12, QWORD PTR [r15+40]
 	mov r15, QWORD PTR [r15+32]
 	ret
-29:
-	jne 213f
+211:
+	jne 215f
 	mov rax, 0
 	mov rax, 0
 	mov rax, 0
@@ -8757,39 +7955,39 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	mov rax, 0
 	mov eax, 0
 	add rax, 1
-	jmp 214f
-213:
-214:
+	jmp 216f
+215:
+216:
 	mov rsi, rbp
 	sub rsi, rdx
 	add rsi, rbx
 	xor r9d, r9d
 	cmp rdx, 8
-	jb 215f
+	jb 217f
 	mov rax, QWORD PTR [rsi]
 	add rsi, 8
 	sub rdx, 8
-	je 217f
-219:
+	je 219f
+221:
 	shl r9, 8
 	movzx ecx, BYTE PTR [rsi+rdx*1-1]
 	or r9, rcx
 	sub rdx, 1
-	jne 219b
+	jne 221b
+	jmp 220f
+219:
+220:
 	jmp 218f
 217:
-218:
-	jmp 216f
-215:
-220:
+222:
 	shl r9, 8
 	movzx ecx, BYTE PTR [rsi+rdx*1-1]
 	or r9, rcx
 	sub rdx, 1
-	jne 220b
+	jne 222b
 	mov rax, r9
 	xor r9d, r9d
-216:
+218:
 	mov rdi, r15
 	add rdi, 448
 	mov rsi, r15
@@ -8800,38 +7998,38 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	call {vg_poly1305_blocks_avx2}
 	mov r15, rdi
 	sub r15, 448
-	jmp 210b
-238:
+	jmp 212b
+240:
 	mov rsi, rbp
 	sub rsi, rdx
 	add rsi, rbx
 	xor r9d, r9d
 	cmp rdx, 8
-	jb 240f
+	jb 242f
 	mov rax, QWORD PTR [rsi]
 	add rsi, 8
 	sub rdx, 8
-	je 242f
-244:
+	je 244f
+246:
 	shl r9, 8
 	movzx ecx, BYTE PTR [rsi+rdx*1-1]
 	or r9, rcx
 	sub rdx, 1
-	jne 244b
+	jne 246b
+	jmp 245f
+244:
+245:
 	jmp 243f
 242:
-243:
-	jmp 241f
-240:
-245:
+247:
 	shl r9, 8
 	movzx ecx, BYTE PTR [rsi+rdx*1-1]
 	or r9, rcx
 	sub rdx, 1
-	jne 245b
+	jne 247b
 	mov rax, r9
 	xor r9d, r9d
-241:
+243:
 	mov rdi, r15
 	add rdi, 448
 	mov rsi, r15
@@ -8842,38 +8040,38 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	call {vg_poly1305_blocks_avx2}
 	mov r15, rdi
 	sub r15, 448
-	jmp 239b
-285:
+	jmp 241b
+287:
 	mov rsi, r13
 	sub rsi, rdx
 	add rsi, r12
 	xor r9d, r9d
 	cmp rdx, 8
-	jb 287f
+	jb 289f
 	mov rax, QWORD PTR [rsi]
 	add rsi, 8
 	sub rdx, 8
-	je 289f
-291:
+	je 291f
+293:
 	shl r9, 8
 	movzx ecx, BYTE PTR [rsi+rdx*1-1]
 	or r9, rcx
 	sub rdx, 1
-	jne 291b
+	jne 293b
+	jmp 292f
+291:
+292:
 	jmp 290f
 289:
-290:
-	jmp 288f
-287:
-292:
+294:
 	shl r9, 8
 	movzx ecx, BYTE PTR [rsi+rdx*1-1]
 	or r9, rcx
 	sub rdx, 1
-	jne 292b
+	jne 294b
 	mov rax, r9
 	xor r9d, r9d
-288:
+290:
 	mov rdi, r15
 	add rdi, 448
 	mov rsi, r15
@@ -8884,5 +8082,5 @@ vg_chacha20_poly1305_open_body_avx512vl:
 	call {vg_poly1305_blocks_avx2}
 	mov r15, rdi
 	sub r15, 448
-	jmp 286b
+	jmp 288b
 	.p2align 6

@@ -1309,21 +1309,22 @@ theorem firstChunk_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 
   obtain F₁ : Frame [slotsR (bfA c)] s.mem s₁.mem := by
     rw [m₁]; exact Proof.ChaCha20.X86_64.Avx2.W2_frame _ (by decide) y₁ y₂ (Frame.refl _ _)
   refine WP.seq (WP.mono (Proof.ChaCha20.X86_64.Avx2.roundsFor_ok vl hh h15 (by rw [g₁, hrcx])
-    (by rw [wr₁]; exact mbf) c₁.m8 ⟨c₁.lo16, c₁.hi16⟩) fun s₂ hr => ?_)
+    (by rw [wr₁]; exact mbf) c₁.m8 ⟨c₁.lo16, c₁.hi16⟩) fun s₂ ⟨x, hr⟩ => ?_)
   obtain F₂ := F₁.trans hr.frame
-  obtain g₂ : s₂.gpr = s.gpr := hr.gpr.trans g₁
+  obtain g₂ : ∀ r, r ≠ .rax → s₂.gpr r = s.gpr r := fun r h => by
+    rw [hr.gpr, RegUpd.gpr_setReg_of_ne _ _ h, g₁]
   obtain wr₂ : s₂.wr = s.wr := hr.wr.trans wr₁
   obtain dsd : (stR (stA c)).Disjoint (dR5 dp) := by
     have := hl.win_cd (t := 0) hw (d := 64) (n := 64) (by decide); rwa [w0] at this
   obtain dbd : (bufR (bfA c)).Disjoint (dR5 dp) := by
     have := hl.win_cd (t := 0) hw (d := 128) (n := 320) (by decide); rwa [w0] at this
-  refine WP.mono (Proof.ChaCha20.X86_64.Avx2.finish_ok hr.holds (st := stA c) (by rw [g₂, hrdi])
-    (by rw [g₂, hrcx]) (by rw [g₂, hrsi]) (by rw [wr₂]; exact mst) (by rw [wr₂]; exact mbf)
+  refine WP.mono (Proof.ChaCha20.X86_64.Avx2.finish_ok hr.holds (st := stA c) (by rw [g₂ _ (by decide), hrdi])
+    (by rw [g₂ _ (by decide), hrcx]) (by rw [g₂ _ (by decide), hrsi]) (by rw [wr₂]; exact mst) (by rw [wr₂]; exact mbf)
     (by rw [wr₂]; intro off n hn; exact ⟨_, md, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩)
     (Proof.ChaCha20.X86_64.Avx2.incs_frame c₁.inc hr.frame (by
       intro r hr'; simp only [List.mem_singleton] at hr'; subst hr'; exact hiR_slots _))
     dsd st_bf dbd) fun s₃ ⟨d₃, f₃, g₃, rd₃, wr₃⟩ => ?_
-  obtain g₃' : s₃.gpr = s.gpr := g₃.trans g₂
+  obtain g₃' : ∀ r, r ≠ .rax → s₃.gpr r = s.gpr r := fun r h => by rw [g₃, g₂ r h]
   obtain F₃ : Frame [slotsR (bfA c), dR5 dp] s.mem s₃.mem := (F₂.mono (by simp)).trans f₃
   obtain dslot : ∀ r ∈ [slotsR (bfA c), dR5 dp], (⟨slot (bfA c), 8⟩ : Region).Disjoint r := by
     intro r hr'
@@ -1333,7 +1334,7 @@ theorem firstChunk_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 
     · have := hl.win_cd (t := 0) hw (d := 544) (n := 8) (by decide); rwa [w0] at this
   obtain sl₃ : s₃.mem.readW (slot (bfA c)) 64 = BitVec.ofNat 64 L := by
     rw [F₃.readW (Region.contains_self _ _) dslot (by decide), hslot]
-  refine WP.mono (next_ok (st := stA c) (buf := bfA c) (s := s₃) (by rw [g₃', hrdi]) (by rw [g₃', hrcx])
+  refine WP.mono (next_ok (st := stA c) (buf := bfA c) (s := s₃) (by rw [g₃' _ (by decide), hrdi]) (by rw [g₃' _ (by decide), hrcx])
     (by rw [wr₃, wr₂]; exact mst) ⟨psR c, by rw [wr₃, wr₂, hwr]; simp, slot_in⟩ st_slot (n := L) hLe hge sl₃)
     fun s₄ ⟨_, sl₄, cnt₄, f₄, g₄, rd₄, wr₄, _, _, cf₄⟩ => ?_
   obtain dst : ∀ r ∈ [slotsR (bfA c), dR5 dp], (stR (stA c)).Disjoint r := by
@@ -1343,8 +1344,8 @@ theorem firstChunk_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 
     · exact st_bf.sub_right (slotsR_sub _)
     · exact dsd
   obtain S₃ : stateAt s₃.mem (stA c) = stateAt s.mem (stA c) := Proof.ChaCha20.X86_64.Xor.stateAt_frame F₃ dst
-  obtain gk : ∀ r, r ≠ .rax → r ≠ .rdx → s₄.gpr r = s.gpr r := fun r a b => by rw [g₄ r a b, g₃']
-  refine ⟨⟨by rw [rd₄, rd₃, hr.rd, rd₁, hrd], by rw [wr₄, wr₃, wr₂, hwr], by rw [gk _ (by decide) (by decide), hrdi],
+  obtain gk : ∀ r, r ≠ .rax → r ≠ .rdx → s₄.gpr r = s.gpr r := fun r a b => by rw [g₄ r a b, g₃' r a]
+  refine ⟨⟨by rw [rd₄, rd₃, show s₂.rd = s.rd from hr.rd.trans rd₁, hrd], by rw [wr₄, wr₃, wr₂, hwr], by rw [gk _ (by decide) (by decide), hrdi],
     by rw [gk _ (by decide) (by decide), hrcx], by rw [gk _ (by decide) (by decide), hrsi]; simp,
     by rw [gk _ (by decide) (by decide), hrsp], Nat.le_refl 1, by omega_arith, by rw [sl₄], ?_, ?_, ?_, ?_, ?_⟩, by rw [cf₄]⟩
   · rw [cnt₄, S₃, hcnt, ← VG.Proof.ChaCha20.ctr_zero (stateAt m₀ (stA c)),

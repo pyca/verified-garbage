@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.Aes.X86_64.CodeLit
 import VerifiedGarbage.Proof.Aes.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.TacticTemplate
 import VerifiedGarbage.Proof.Framework.TaintBatch
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 
 /-! ### `ChaCha20.X86_64.Avx512.LastSel`, which only this module used -/
@@ -37,7 +38,7 @@ loading the block as `T.inp`, and `sel_ok` proves either branch agrees.
 namespace VG.Proof.ChaCha20.X86_64.Avx512Tail
 
 open VG VG.X86_64 VG.Impl.ChaCha20.X86_64.Avx512
-open VG.Impl.ChaCha20.X86_64 (at_)
+open VG.Impl.ChaCha20.X86_64 (at_ tenTimes)
 open VG.Spec.ChaCha20 (Word)
 open VG.Proof.ChaCha20.X86_64.Avx512 (T Sym Sym.setReg zw zw_split xidx div4_lt pick4_ext dword_read512
   add_ofNat' ofInt_ofNat inpW srcR cmpR10_ok inp_block)
@@ -172,7 +173,7 @@ within one, from `dst`, where the input's bytes from `C` on are.
 namespace VG.Proof.ChaCha20.X86_64.Avx512Split
 
 open VG VG.X86_64 VG.Impl.ChaCha20.X86_64.Avx512
-open VG.Impl.ChaCha20.X86_64 (at_)
+open VG.Impl.ChaCha20.X86_64 (at_ tenTimes)
 open VG.Spec.ChaCha20 (Word stateAt keystream serialize)
 open VG.Proof.ChaCha20
 open VG.Proof.ChaCha20.X86_64.Avx512 (T Sym Sym.init xidx xidx_lt zw ZH Incs outT srcR inpW inpW_byte byte_dword)
@@ -504,7 +505,7 @@ theorem condsSel_ok {s₀ : State} (hp : APre s₀) {C : Nat} (hC : COk s₀ C) 
 /-! ## The whole pass -/
 
 theorem last16Sel_eq : last16Sel = .seq (.block (([.mov .r9 (.reg .rcx)] : List Instr) ++ setupB .r9))
-    (.seq (rounds 10) (.seq (pieces finishPSel) (.seq (.block (adv512 ++
+    (.seq (tenTimes (.block doubleRound)) (.seq (pieces finishPSel) (.seq (.block (adv512 ++
       (([.alu .add .r8 (.imm (BitVec.ofNat 32 512))] : List Instr) ++ subSat 512)))
     (.seq (condsSel 8) (.seq (.block adv)
       (.seq (Impl.ChaCha20.X86_64.XorBuf.xorBuf .rsi .r9) (.block [.vop .vzeroupper, .mov .rsi (.reg .r9)]))))))) := rfl
@@ -535,17 +536,18 @@ theorem last16Sel_ok {s₀ : State} (hp : APre s₀) {C : Nat} (hC : COk s₀ C)
   obtain hi₁ : Incs s₁.mem (s₁.gpr .r9) := by rw [m₁, r9₁']; exact h.incs
   refine WP.mono (Avx512Last.setup_ok hc₁ hi₁) fun s₂ ⟨hz₂, m₂, g₂, rd₂, wr₂⟩ => ?_
   -- The rounds.
-  refine WP.seq (WP.mono (Avx512.rounds_ok hz₂ 10) fun s₃ ⟨hz₃, sm₃⟩ => ?_)
-  obtain g₃ : s₃.gpr = s₁.gpr := sm₃.gpr.trans g₂
+  refine WP.seq (WP.mono (Avx512.rounds_ok hz₂) fun s₃ ⟨hz₃, x, sm₃⟩ => ?_)
+  obtain g₃ : ∀ r, r ≠ .rax → s₃.gpr r = s₁.gpr r := fun r hr => by
+    rw [sm₃.gpr, RegUpd.gpr_setReg_of_ne _ _ hr, g₂]
   obtain m₃ : s₃.mem = s.mem := sm₃.mem.trans (m₂.trans m₁)
   obtain rd₃ : s₃.rd = s₀.rd := sm₃.rd.trans (rd₂.trans (rd₁.trans h.rd))
   obtain wr₃ : s₃.wr = s₀.wr := sm₃.wr.trans (wr₂.trans (wr₁.trans h.wr))
-  obtain rdi₃ : s₃.gpr .rdi = sst s₀ := by rw [g₃, gk₁ _ (by decide)]; exact h.rdi
-  obtain rsi₃ : s₃.gpr .rsi = sdp s₀ + BitVec.ofNat 64 (1024 * t) := by rw [g₃, gk₁ _ (by decide)]; exact h.rsi
-  obtain rdx₃ : s₃.gpr .rdx = BitVec.ofNat 64 (sL s₀ - 1024 * t) := by rw [g₃, gk₁ _ (by decide)]; exact h.rdx
-  obtain r8₃ : s₃.gpr .r8 = ssp s₀ + BitVec.ofNat 64 (1024 * t) := by rw [g₃, gk₁ _ (by decide)]; exact h.r8
-  obtain r10₃ : s₃.gpr .r10 = BitVec.ofNat 64 (C - 1024 * t) := by rw [g₃, gk₁ _ (by decide)]; exact h.r10
-  obtain r9₃ : s₃.gpr .r9 = sbp s₀ := by rw [g₃]; exact r9₁'
+  obtain rdi₃ : s₃.gpr .rdi = sst s₀ := by rw [g₃ _ (by decide), gk₁ _ (by decide)]; exact h.rdi
+  obtain rsi₃ : s₃.gpr .rsi = sdp s₀ + BitVec.ofNat 64 (1024 * t) := by rw [g₃ _ (by decide), gk₁ _ (by decide)]; exact h.rsi
+  obtain rdx₃ : s₃.gpr .rdx = BitVec.ofNat 64 (sL s₀ - 1024 * t) := by rw [g₃ _ (by decide), gk₁ _ (by decide)]; exact h.rdx
+  obtain r8₃ : s₃.gpr .r8 = ssp s₀ + BitVec.ofNat 64 (1024 * t) := by rw [g₃ _ (by decide), gk₁ _ (by decide)]; exact h.r8
+  obtain r10₃ : s₃.gpr .r10 = BitVec.ofNat 64 (C - 1024 * t) := by rw [g₃ _ (by decide), gk₁ _ (by decide)]; exact h.r10
+  obtain r9₃ : s₃.gpr .r9 = sbp s₀ := by rw [g₃ _ (by decide)]; exact r9₁'
   obtain hS₁ : S0 s₁ = ctr (stateAt s₀.mem (sst s₀)) (16 * t) := by
     simp only [S0, m₁, gk₁ _ (by decide : Reg.rdi ≠ .r9), h.rdi]; exact h.cnt
   obtain hS₃ : S0 s₃ = ctr (stateAt s₀.mem (sst s₀)) (16 * t) := by simp only [S0, m₃, rdi₃]; exact h.cnt
@@ -622,7 +624,7 @@ theorem last16Sel_ok {s₀ : State} (hp : APre s₀) {C : Nat} (hC : COk s₀ C)
   obtain keep₇ : ∀ r ∈ calleeSaved, s₇.gpr r = (V s₀).gpr r := fun r hr => by
     obtain ⟨_, a, b, c⟩ := Avx2Tail.r9_not_calleeSaved hr
     obtain ⟨a', b', c', d', e'⟩ := calleeSaved_ne hr
-    rw [g₇ r a' b' c', C₆.gpr, gk₅ r b' c' a' d' e', g₃, gk₁ r (Avx512Last.r9_ne hr), V_keep s₀ hr]
+    rw [g₇ r a' b' c', C₆.gpr, gk₅ r b' c' a' d' e', g₃ r a', gk₁ r (Avx512Last.r9_ne hr), V_keep s₀ hr]
     exact h.keep r hr
   obtain hB : ∀ k, 1024 * t + 512 ≤ k → k < sL s₀ →
       (serialize (B ((k - (1024 * t + 512)) / 64))).getD ((k - (1024 * t + 512)) % 64) 0 =
@@ -695,7 +697,7 @@ the postcondition.
 namespace VG.Proof.ChaCha20.X86_64.Avx512Split
 
 open VG VG.X86_64 VG.Impl.ChaCha20.X86_64.Avx512
-open VG.Impl.ChaCha20.X86_64 (at_)
+open VG.Impl.ChaCha20.X86_64 (at_ tenTimes)
 open VG.Spec.ChaCha20 (Word stateAt keystream serialize bytesAt)
 open VG.Proof.ChaCha20
 open VG.Proof.ChaCha20.X86_64.Avx2 (add_ofNat)
