@@ -111,9 +111,12 @@ theorem storeStepKD_erase (h : τ.bases = []) (m : MemOp) (w : Nat) (p : Bool) :
     storeStepKD τ m.erase w p = storeStepKD τ m w p := by
   simp only [storeStepKD, storeSlotsKD, addrOfK_nil h, memPub_erase]
 
+theorem zeroIdiom_erase (op : AluOp) (d : Reg) (s : Src) : zeroIdiom op d s.erase = zeroIdiom op d s := by
+  cases s <;> cases op <;> rfl
+
 theorem aluStepK_erase (h : τ.bases = []) (op : AluOp) (d : Reg) (s : Src) (wide : Bool) :
     aluStepK τ op d s.erase wide = aluStepK τ op d s wide := by
-  simp only [aluStepK, srcOkK_erase, srcPub_erase, aluBasesK_nil h]
+  simp only [aluStepK, srcOkK_erase, srcPub_erase, zeroIdiom_erase, aluBasesK_nil h]
 
 theorem stepKD_erase (h : τ.bases = []) (i : Instr) : stepKD τ i.erase = stepKD τ i := by
   cases i with

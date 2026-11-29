@@ -233,9 +233,14 @@ def aluBases (τ : T) (op : AluOp) (d : Reg) (src : Src) (wide : Bool) : List (R
     else kill τ d
   | _, _ => kill τ d
 
+/-- `xor d, d`, whose result and flags depend on nothing. -/
+def zeroIdiom : AluOp → Reg → Src → Bool
+  | .xor, d, .reg r => Nat.beq d.ctorIdx r.ctorIdx
+  | _, _, _ => false
+
 def aluStep (τ : T) (op : AluOp) (d : Reg) (src : Src) (wide : Bool) : Option T :=
   if srcOk τ src then
-    let p := pub τ d && srcPub τ src && (!usesCarry op || τ.flags)
+    let p := pub τ d && srcPub τ src && (!usesCarry op || τ.flags) || zeroIdiom op d src
     some { τ with
       regs := if writes op then set τ d p else τ.regs, flags := p, bases := aluBases τ op d src wide, lo := .empty }
   else none
@@ -526,8 +531,9 @@ theorem alu_sound {w : Nat} {τ : T} {op : AluOp} {d : Reg} {src : Src} {s₁ s�
     (hwrd : ∀ s₁ s₂ x, (wr s₁ x).gpr d = (wr s₂ x).gpr d)
     (hwrf : ∀ s x, (wr s x).cf = s.cf ∧ (wr s x).zf = s.zf ∧ (wr s x).sf = s.sf ∧ (wr s x).of = s.of)
     (hb : srcPub τ src = true → b₁ = b₂)
+    (hz : zeroIdiom op d src = true → op = .xor ∧ b₁ = get s₁ ∧ b₂ = get s₂)
     (ho₁ : aluOut op (get s₁) b₁ s₁.cf = some out₁) (ho₂ : aluOut op (get s₂) b₂ s₂.cf = some out₂) :
-    let p := pub τ d && srcPub τ src && (!usesCarry op || τ.flags)
+    let p := pub τ d && srcPub τ src && (!usesCarry op || τ.flags) || zeroIdiom op d src
     AgreeRF (if writes op then set τ d p else τ.regs) p
       (if writes op then wr (arithFlags s₁ out₁.1 out₁.2.1 out₁.2.2) out₁.1
         else arithFlags s₁ out₁.1 out₁.2.1 out₁.2.2)
@@ -536,14 +542,16 @@ theorem alu_sound {w : Nat} {τ : T} {op : AluOp} {d : Reg} {src : Src} {s₁ s�
   intro p
   by_cases hp : p = true
   · have hp' := hp
-    simp only [p, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at hp'
-    obtain ⟨⟨hd, hsp⟩, hc⟩ := hp'
-    obtain rfl := hb hsp
-    have hout : aluOut op (get s₁) b₁ s₁.cf = aluOut op (get s₂) b₁ s₂.cf := by
-      rw [hget (ha.reg hd)]
-      rcases hc with hc | hc
-      · exact aluOut_cf hc _ _ _ _
-      · rw [(ha.rf.2 hc).1]
+    have hout : aluOut op (get s₁) b₁ s₁.cf = aluOut op (get s₂) b₂ s₂.cf := by
+      simp only [p, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at hp'
+      rcases hp' with ⟨⟨hd, hsp⟩, hc⟩ | hzi
+      · obtain rfl := hb hsp
+        rw [hget (ha.reg hd)]
+        rcases hc with hc | hc
+        · exact aluOut_cf hc _ _ _ _
+        · rw [(ha.rf.2 hc).1]
+      · obtain ⟨rfl, rfl, rfl⟩ := hz hzi
+        simp only [aluOut, BitVec.xor_self]
     rw [hout, ho₂] at ho₁
     cases ho₁
     refine ⟨fun r hr => ?_, fun _ => ?_⟩
@@ -570,6 +578,14 @@ theorem alu_sound {w : Nat} {τ : T} {op : AluOp} {d : Reg} {src : Src} {s₁ s�
     · rename_i hw
       simp only [hw, Bool.false_eq_true, ite_false] at hr
       simpa only [arithFlags_gpr] using ha.rf.1 r hr
+
+theorem zeroIdiom_eq {op : AluOp} {d : Reg} {src : Src} (h : zeroIdiom op d src = true) :
+    op = .xor ∧ src = .reg d := by
+  unfold zeroIdiom at h
+  split at h
+  · rename_i r
+    cases d <;> cases r <;> first | exact ⟨rfl, rfl⟩ | cases h
+  · cases h
 
 theorem setReg_gpr_eq (s : State) (d : Reg) (v : BitVec 64) (r : Reg) :
     (s.setReg d v).gpr r = if r = d then (s.setReg d v).gpr d else s.gpr r := by
@@ -1667,7 +1683,10 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain ⟨b₁, hb₁, out₁, ho₁, rfl⟩ := e₁; obtain ⟨b₂, hb₂, out₂, ho₂, rfl⟩ := e₂
     exact alu_sound ha (fun s => s.gpr d) (fun s x => s.setReg d x) id
       (setReg_gpr_eq · d) (by simp only [State.setReg, ↓reduceIte, implies_true]) (by simp)
-      (fun hp => by rw [ha.readSrc hp, hb₂] at hb₁; cases hb₁; rfl) ho₁ ho₂
+      (fun hp => by rw [ha.readSrc hp, hb₂] at hb₁; cases hb₁; rfl)
+      (fun hz => by
+        obtain ⟨rfl, rfl⟩ := zeroIdiom_eq hz
+        exact ⟨rfl, (Option.some.inj hb₁).symm, (Option.some.inj hb₂).symm⟩) ho₁ ho₂
   | alu32 op d src =>
     simp only [reduceStep, aluStep] at hs
     split at hs <;> [skip; cases hs]
@@ -1680,7 +1699,10 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
                      State.setReg, ↓reduceIte, implies_true])
       (by simp only [State.setReg32, setReg_cf, setReg_zf, setReg_sf, setReg_of, and_self,
             implies_true])
-      (fun hp => by rw [ha.readSrc32 hp, hb₂] at hb₁; cases hb₁; rfl) ho₁ ho₂
+      (fun hp => by rw [ha.readSrc32 hp, hb₂] at hb₁; cases hb₁; rfl)
+      (fun hz => by
+        obtain ⟨rfl, rfl⟩ := zeroIdiom_eq hz
+        exact ⟨rfl, (Option.some.inj hb₁).symm, (Option.some.inj hb₂).symm⟩) ho₁ ho₂
   | shift32 op d n =>
     simp only [reduceStep, Option.some.injEq] at hs
     subst hs
@@ -2455,7 +2477,7 @@ def aluStepK (τ : T) (op : AluOp) (d : Reg) (src : Src) (wide : Bool) : Option 
   bif srcOkK τ src then
     match τ with
     | ⟨rg, f, l, _, sl, _, x⟩ =>
-      let p := pub τ d && srcPub τ src && (!usesCarry op || f)
+      let p := pub τ d && srcPub τ src && (!usesCarry op || f) || zeroIdiom op d src
       some ⟨bif writes op then setK τ d p else rg, p, l, aluBasesK τ op d src wide, sl, .empty, x⟩
   else none
 
@@ -3044,7 +3066,7 @@ def aluStepKeep (τ : T) (op : AluOp) (d : Reg) (src : Src) (wide : Bool) : Opti
   bif srcOkK τ src then
     match τ with
     | ⟨rg, f, l, b, sl, _, x⟩ =>
-      let p := pub τ d && srcPub τ src && (!usesCarry op || f)
+      let p := pub τ d && srcPub τ src && (!usesCarry op || f) || zeroIdiom op d src
       keepBases (noBase b d) b (aluBasesK τ op d src wide) fun b' =>
         ⟨bif writes op then setK τ d p else rg, p, l, b', sl, .empty, x⟩
   else none

@@ -455,10 +455,10 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     split at hs <;> [rename_i hok; cases hs]
     cases hs
     rw [ite_t (hw.srcOkM hok)]
-    have hp : (pub τ d && srcPub τ src && (!usesCarry op || τ.flags)) = true →
-        (pub σ d && srcPub σ src && (!usesCarry op || σ.flags)) = true := fun hp => by
+    have hp : (pub τ d && srcPub τ src && (!usesCarry op || τ.flags) || zeroIdiom op d src) = true →
+        (pub σ d && srcPub σ src && (!usesCarry op || σ.flags) || zeroIdiom op d src) = true := fun hp => by
       simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at hp ⊢
-      exact ⟨⟨hw.pubM hp.1.1, hw.srcPubM hp.1.2⟩, hp.2.imp id h.flags⟩
+      exact hp.imp_left fun hp => ⟨⟨hw.pubM hp.1.1, hw.srcPubM hp.1.2⟩, hp.2.imp id h.flags⟩
     refine ⟨_, rfl, h.upd ?_ hp (h.aluBasesM op d src _) empty_subset'⟩
     cases writes op
     · exact h.regs
