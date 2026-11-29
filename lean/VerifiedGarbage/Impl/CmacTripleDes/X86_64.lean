@@ -9,7 +9,8 @@ public import VerifiedGarbage.Impl.CmacTripleDes.X86_64.Round
 `vg_cmac_triple_des_update(schedule = rdi, state = rsi, data = rdx, n = rcx, scratch = r8)`
 and `vg_cmac_triple_des_finalize(key = rdi, state = rsi, last = rdx, last_len = rcx, scratch = r8)`.
 Each encrypts blocks
-with `block` (`X86_64/Round.lean`), inline: the block as a big-endian 64-bit
+with `block` (`X86_64/Round.lean`), which the emitted code calls
+(`initCall`, …) and which `init`, …, that the proofs run, inline: the block as a big-endian 64-bit
 integer in `rax`, the key schedule at `r14` and the scratch buffer at `r15`.
 
 The scratch buffer: slots 0–5 (bytes `[0, 48)`) are the block's, slots
@@ -140,5 +141,26 @@ def finPre : Prog isa :=
 def finalize : Prog isa :=
   .seq finPre (.seq (.block [.alu .xor .rax (.mem (at_ .rbp 0)), .bswap .rax])
     (.seq block (.block ([.bswap .rax, .store (at_ .rbp 0) .rax] ++ restore))))
+
+/-! ## Calling the block function -/
+
+/-- A call of `block`. -/
+def blockCall : Prog isa := .call "vg_cmac_triple_des_block" block
+
+/-- `init`, calling the block function. -/
+def initCall : Prog isa :=
+  .seq initPre (.seq (.loop (.block keysBody) .ne)
+    (.seq (.block [.mov .r14 (.reg .rbp), .alu .sub .r14 (.imm 384), .mov32 .rax (.imm 0)])
+      (.seq blockCall (.block (dbl 0 ++ dbl 8 ++ restore)))))
+
+/-- `update`, calling the block function. -/
+def updateCall : Prog isa :=
+  .seq (.block updPre) (.seq (.ite .e (.block [])
+    (.loop (.seq (.block chainIn) (.seq blockCall (.block chainOut))) .ne)) (.block restore))
+
+/-- `finalize`, calling the block function. -/
+def finalizeCall : Prog isa :=
+  .seq finPre (.seq (.block [.alu .xor .rax (.mem (at_ .rbp 0)), .bswap .rax])
+    (.seq blockCall (.block ([.bswap .rax, .store (at_ .rbp 0) .rax] ++ restore))))
 
 end VG.Impl.CmacTripleDes.X86_64

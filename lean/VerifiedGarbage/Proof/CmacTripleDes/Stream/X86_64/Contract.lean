@@ -13,7 +13,9 @@ import VerifiedGarbage.Proof.Framework.Mem
 The artifacts' contracts are the shared ones of
 `Spec/Cmac/TripleDesContract.lean`, with the working space as an argument
 (`Implies.lean`), which imply these
-(`Verified.lean`). The functions call nothing and use no stack.
+(`Verified.lean`). With the block function
+inlined, as the proofs of these contracts run them, the functions call
+nothing and use no stack.
 -/
 
 @[expose] public section

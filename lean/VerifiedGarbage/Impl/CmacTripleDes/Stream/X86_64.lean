@@ -10,8 +10,8 @@ public import VerifiedGarbage.Impl.CmacTripleDes.X86_64
 and `vg_cmac_triple_des_finish(state = rdi, count = rsi, out = rdx, scratch = rcx)`
 (see `VG.Spec.Cmac.tdesStreamInitContract` and the others), built from the
 code of `vg_cmac_triple_des_init`, `vg_cmac_triple_des_update` and
-`vg_cmac_triple_des_finalize` (`Impl/CmacTripleDes/X86_64.lean`), inline:
-each takes its arguments in the registers of its own signature and its
+`vg_cmac_triple_des_finalize` (`Impl/CmacTripleDes/X86_64.lean`), inline
+(which call the block function): each takes its arguments in the registers of its own signature and its
 120-byte working space in `scratch`, and keeps our caller's callee-saved
 registers.
 
@@ -57,7 +57,11 @@ def initPre : List Instr :=
   [.mov32 .rax (.imm 0), .store (at_ .rdi 400) .rax, .mov .rax (.reg .rdi), .mov .rdi (.reg .rsi),
    .mov .rsi (.reg .rdx), .mov .rdx (.reg .rax)]
 
-def streamInit : Prog isa := .seq (.block initPre) Impl.CmacTripleDes.X86_64.init
+/-- `stream_init` with the block function inlined, which the proofs run. -/
+def streamInitI : Prog isa := .seq (.block initPre) Impl.CmacTripleDes.X86_64.init
+
+/-- `vg_cmac_triple_des_stream_init`. -/
+def streamInit : Prog isa := .seq (.block initPre) Impl.CmacTripleDes.X86_64.initCall
 
 /-! ## Copying bytes -/
 
@@ -141,7 +145,13 @@ def absorb₁ : Prog isa := .seq absorbPre Impl.CmacTripleDes.X86_64.update
 /-- The rest. -/
 def absorb₂ : Prog isa := .seq chain2 (.seq Impl.CmacTripleDes.X86_64.update absorbPost)
 
-def absorb : Prog isa := .seq absorb₁ absorb₂
+/-- `absorb` with the block function inlined, which the proofs run. -/
+def absorbI : Prog isa := .seq absorb₁ absorb₂
+
+/-- `vg_cmac_triple_des_absorb`. -/
+def absorb : Prog isa :=
+  .seq (.seq absorbPre Impl.CmacTripleDes.X86_64.updateCall)
+    (.seq chain2 (.seq Impl.CmacTripleDes.X86_64.updateCall absorbPost))
 
 /-! ## `vg_cmac_triple_des_finish` -/
 
@@ -160,6 +170,10 @@ def lastLen : Prog isa :=
 /-- Everything before `finalize`. -/
 def finPre : Prog isa := .seq (.block finishPre) lastLen
 
-def finish : Prog isa := .seq finPre Impl.CmacTripleDes.X86_64.finalize
+/-- `finish` with the block function inlined, which the proofs run. -/
+def finishI : Prog isa := .seq finPre Impl.CmacTripleDes.X86_64.finalize
+
+/-- `vg_cmac_triple_des_finish`. -/
+def finish : Prog isa := .seq finPre Impl.CmacTripleDes.X86_64.finalizeCall
 
 end VG.Impl.CmacTripleDes.Stream.X86_64
