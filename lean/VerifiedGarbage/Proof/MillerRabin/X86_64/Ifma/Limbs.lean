@@ -544,17 +544,6 @@ theorem lt1_iff (x : BitVec 64) : x.toNat < BitVec.toNat (1 : BitVec 64) ↔ x =
   · intro h; apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat]; omega_using [h]
   · intro h; rw [h, BitVec.toNat_ofNat]; decide
 
-/-- `cmp r, 1; sbb r, r`: the mask of `r = 0`. -/
-theorem cmpSbb_rcx {s : State} :
-    WP isa (.block [.alu .cmp .rcx (.imm 1), .alu .sbb .rcx (.reg .rcx)]) s fun t =>
-      t.gpr .rcx = mask (decide (s.gpr .rcx = 0#64)) ∧ Keep [.rcx] s t ∧ t.mem = s.mem ∧ t.mxcsr = s.mxcsr := by
-  refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rcx] (Q := fun t =>
-    t.gpr .rcx = mask (decide (s.gpr .rcx = 0#64)) ∧ t.mem = s.mem ∧ t.mxcsr = s.mxcsr) ?_ rfl)
-    fun t ⟨⟨c, m, x⟩, k⟩ => ⟨c, k, m, x⟩
-  xrun
-  rw [decide_eq_decide.2 (lt1_iff _)]
-  exact ⟨rfl, rfl⟩
-
 theorem cmpSbb_rdx {s : State} :
     WP isa (.block [.alu .cmp .rdx (.imm 1), .alu .sbb .rdx (.reg .rdx)]) s fun t =>
       t.gpr .rdx = mask (decide (s.gpr .rdx = 0#64)) ∧ Keep [.rdx] s t ∧ t.mem = s.mem ∧ t.mxcsr = s.mxcsr := by
@@ -718,18 +707,6 @@ theorem sub13_ok {s : State} {k : Nat} (h : s.gpr .r13 = BitVec.ofNat 64 k) (hk 
   xrun [h, VG.Proof.MlKem.X86_64.ofNat64_pred hk (by omega_using [hk']),
     VG.Proof.MlKem.X86_64.ofNat64_beq_zero (k := k - 1) (by omega_using [hk'])]
   rfl
-
-/-- `[x] := 2 [x] mod c`, the modulus `c` at 0, through `tmp`. -/
-theorem dbl1_ok (hl : MrOk l) {s : State} {B : Addr} {Z x tmp c k : Nat}
-    (hB : s.gpr .rbx = B) (h12 : s.gpr .r12 = mask52) (hs : Scr s B Z) (hm : Mod l s.mem B c k)
-    (hx : x + l.NB ≤ Z) (ht : tmp + l.NB ≤ Z) (hZ : Z < 2 ^ 31)
-    (sxt : Sep l x tmp) (sx0 : Sep l x 0) (st0 : Sep l tmp 0)
-    (hcx : Canon l s.mem B x) (hlt : val52 l s.mem B x < c) :
-    WP isa (dbl1 l x tmp) s fun t =>
-      Canon l t.mem B x ∧ val52 l t.mem B x = 2 * val52 l s.mem B x % c ∧
-      Frm B [(x, l.NB), (tmp, l.NB)] s.mem t.mem ∧ VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rdx, .r8, .r9, .r10] s t ∧
-      t.mxcsr = s.mxcsr := by
-  exact dbl1_core hl hB h12 hs hm.lt hm.val hm.big hx ht hZ sxt sx0 st0 hcx hlt
 
 /-- `[x] := 2^n [x] mod c`, through `tmp`, `r13` counting. -/
 theorem dbls_ok (hl : MrOk l) {s : State} {B : Addr} {Z x tmp c k n : Nat}

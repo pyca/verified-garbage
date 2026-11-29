@@ -65,7 +65,6 @@ theorem stackArgs_sixteen (s : State) :
 operation's (`privBytes`) and that function's own. -/
 def stackBytes (pc : Bool) : Nat := frameBytes + privBytes pc + Impl.Rsa.RISCV64.Priv.frameBytes
 
-theorem stackBytes_eq : stackBytes false = 3472 := rfl
 theorem stackBytes_true : stackBytes true = 3488 := rfl
 
 theorem stackBytes_ge (pc : Bool) : 3472 ≤ stackBytes pc ∧ stackBytes pc ≤ 3488 := by cases pc <;> decide

@@ -85,23 +85,6 @@ theorem setupN_ok {s₀ u : State} (hP : PF s₀) (hB : A s₀ u) :
     simp only [Mont.off, slot, hdrBytes, BitVec.add_assoc, BitVec.ofNat_add_ofNat] <;>
     congr 2 <;> omega_arith
 
-/-- A word of `pre` from `n`, after `core` (which writes `n`'s values in
-`pre`'s first `n` bytes and arrays in the working space). -/
-theorem core_word_pre {m m' : Mem} {P S : Addr} {n L Z PL d : Nat}
-    (F : Frame [⟨Mont.off S hdrBytes, L⟩, ⟨P, n⟩] m m') (hsep : ∀ x, ofs P x < PL → Z ≤ ofs S x)
-    (hd : n ≤ d) (hd' : d + 8 ≤ PL) (hZ : hdrBytes + L ≤ Z) (hnw : S.toNat + Z ≤ 2 ^ 64)
-    (hPn : P.toNat + PL ≤ 2 ^ 64) : Mont.word m' P d = Mont.word m P d := by
-  refine Mem.readW_congr fun i hi => F _ fun r hr hc => ?_
-  obtain hx := ofs_off' P (d := d) (i := i) (by omega_arith)
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl
-  · have := in_of_contains hc (by omega_arith)
-    have := hsep (Mont.off P d + BitVec.ofNat 64 i) (by change (_ - P).toNat < PL; omega_arith)
-    change _ ≤ (_ - S).toNat at this
-    omega_arith
-  · change (_ - P).toNat + 1 ≤ n at hc
-    omega_arith
-
 /-- A word of the header, after `core`. -/
 theorem core_word_hdr {m m' : Mem} {P S : Addr} {n L Z PL d : Nat}
     (F : Frame [⟨Mont.off S hdrBytes, L⟩, ⟨P, n⟩] m m') (hsep : ∀ x, ofs P x < PL → Z ≤ ofs S x)
@@ -140,20 +123,6 @@ theorem sep16 {s₀ : State} (hP : PF s₀) : ∀ x, ofs (cS s₀) x < cZ s₀ �
     refine Nat.le_of_not_lt fun hc => ?_
     have := hP.sepPre x (by omega_arith)
     omega_arith
-
-/-- `n` fits its `w = ⌈k / 8⌉` words. -/
-theorem cN_lt (s₀ : State) : cN s₀ < 2 ^ (64 * cw s₀) := by
-  obtain h := Crt.os2ip_lt' (nB s₀) (VG.Proof.Bignum.bytesAt_length _ _ _)
-  rw [VG.Proof.Bignum.pow256_eq] at h
-  exact Nat.lt_of_lt_of_le h (Nat.pow_le_pow_right (by decide) (by simp only [cw, ck]; omega_arith))
-
-/-- Under a set mask, `n` is odd and its top word is not zero. -/
-theorem n_facts {s₀ : State} (hb : cb s₀ = true) : cN s₀ % 2 = 1 ∧ 2 ^ (64 * (cw s₀ - 1)) ≤ cN s₀ := by
-  simp only [cb, privMask, Spec.Rsa.modulusValid, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hb
-  obtain ⟨⟨⟨⟨h1, _⟩, _⟩, h4⟩, _⟩ := hb
-  refine ⟨h1, Nat.le_trans ?_ h4⟩
-  rw [VG.Proof.Bignum.pow256_eq]
-  exact Nat.pow_le_pow_right (by decide) (by simp only [cw]; omega_arith)
 
 theorem shl1_ofNat {w : Nat} (_h : w < 2 ^ 31) : BitVec.ofNat 64 w <<< 1 = BitVec.ofNat 64 (2 * w) := by
   apply BitVec.eq_of_toNat_eq

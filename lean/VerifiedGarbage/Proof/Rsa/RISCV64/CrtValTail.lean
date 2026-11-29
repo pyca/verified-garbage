@@ -189,9 +189,6 @@ open VG.Impl.Rsa.RISCV64.Keys (seqs copy)
 theorem cv_exec_li32 {s : State} {d : Reg} : exec (.li d 32) s = some (s.write d 32#64) := by
   rw [exec_li (by decide)]; rfl
 
-theorem cv_exec_li64 {s : State} {d : Reg} : exec (.li d 64) s = some (s.write d 64#64) := by
-  rw [exec_li (by decide)]; rfl
-
 theorem cv_exec_li63 {s : State} {d : Reg} : exec (.li d 63) s = some (s.write d 63#64) := by
   rw [exec_li (by decide)]; rfl
 

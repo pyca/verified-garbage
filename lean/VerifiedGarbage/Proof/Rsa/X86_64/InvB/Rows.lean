@@ -751,8 +751,6 @@ theorem top_arith {n D V : Nat} {x : BitVec 64} (hV : V < 2 ^ (64 * (n + 1))) (h
 theorem top_word (X n : Nat) : X / 2 ^ (64 * n) % 2 ^ 64 = X % 2 ^ (64 * (n + 1)) / 2 ^ (64 * n) := by
   rw [pow64_succ, Nat.mod_mul_right_div_self]
 
-theorem low_eq (X n : Nat) : X % 2 ^ (64 * (n + 1)) % 2 ^ (64 * (n + 1)) = X % 2 ^ (64 * (n + 1)) := Nat.mod_mod _ _
-
 /-- `fgRow`: `(f, g)` replaced by the shifts of the two sums over their `n + 1` words. -/
 theorem fgRow_ok {s : State} {B : Addr} {Z w n : Nat} (hs : Scr s B Z)
     (hdi : s.gpr .rdi = off B (slot w 16)) (h9 : s.gpr .r9 = BitVec.ofNat 64 (8 * (w + 2)))
