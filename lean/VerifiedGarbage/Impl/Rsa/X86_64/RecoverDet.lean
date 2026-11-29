@@ -225,13 +225,14 @@ def selK (wd : Bool) (j t : Nat) (sh : String → Prog isa → Prog isa := fun _
 def shrWords (j c t : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
   [sh ("vg_rsa_zero_" ++ num t) (zeroA t),
    .seq (.block (ws ++ ([.alu .sub .r12 (.imm (BitVec.ofNat 32 c))] : List Instr) ++ base j .rsi ++
-      ([.alu .add .rsi (.imm (BitVec.ofNat 32 (8 * c)))] : List Instr) ++ base t .rbx)) copyWords]
+      ([.alu .add .rsi (.imm (BitVec.ofNat 32 (8 * c)))] : List Instr) ++ base t .rbx)) (sh "vg_rsa_copy_words" copyWords)]
 
 /-- `[t] := [j] 2^(64 c)` modulo `2^(64 n)` (`[t]` cleared, two arrays if `wd`). -/
 def shlWords (wd : Bool) (j c t : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=
   [sh ("vg_rsa_zero_" ++ num t) (zeroA t)] ++ (if wd then [sh ("vg_rsa_zero_" ++ num (t + 1)) (zeroA (t + 1))] else []) ++
   [.seq (.block (wsW wd ++ ([.alu .sub .r12 (.imm (BitVec.ofNat 32 c))] : List Instr) ++ base j .rsi ++
-      base t .rbx ++ ([.alu .add .rbx (.imm (BitVec.ofNat 32 (8 * c)))] : List Instr))) copyWords]
+      base t .rbx ++ ([.alu .add .rbx (.imm (BitVec.ofNat 32 (8 * c)))] : List Instr)))
+    (sh "vg_rsa_copy_words" copyWords)]
 
 /-- Word `i` of `[r8] / 2^cl` into `[rsi]` (`cl < 64`): its word `i` shifted right and
 word `i + 1` left by `64 - cl`, as `(x / 2) / 2^(63 - cl)`. -/
