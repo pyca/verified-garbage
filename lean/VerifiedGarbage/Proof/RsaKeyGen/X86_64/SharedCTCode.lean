@@ -1262,10 +1262,30 @@ private theorem close_stage {q : SharedFPub} {s : State} (h : SharedKSt q s) :
   WP.mono (WP.keep mmRegs (closeStage_ok h.1) rfl) fun _ ⟨ht, hk⟩ =>
     ⟨⟨ht.1, h.2.kept hk (by decide)⟩, ht.2⟩
 
+/-- `SharedKSt` survives a return address in the call's hole. -/
+private theorem kst_patch {q : SharedFPub} {t : State} {hv : Mem} {u : Nat → BitVec 64} (h : SharedKSt q t) :
+    SharedKSt q (t.patch (hole q.sp) hv u) := by
+  obtain ⟨⟨hk, hw, hd, mi, pB, r, hg, ha, hc, hp, he, hr, hpl, hrl, hS⟩, henv⟩ := h
+  have hn := hg.scr.nowrap
+  have hz := hd.z
+  have hf : SharedFrame q.B q.sp [] t.mem (t.patch (hole q.sp) hv u).mem := Frm.patch_shared fun _ _ => rfl
+  have kk : Keep [] t (t.patch (hole q.sp) hv u) := ⟨fun _ _ => rfl, rfl, rfl⟩
+  have h31 := hdr_lt_slot q.w 8 (show 31 < 32 by decide)
+  have hZ : slot q.w 8 ≤ q.Z := by unfold slot aTab at *; omega_arith
+  have hfit : ∀ r ∈ ([] : List (Nat × Nat)), r.1 + r.2 ≤ q.Z := fun _ hr => by cases hr
+  refine ⟨⟨hk, hw, hd, mi, pB, r, henv.patch_good hg (by omega_arith), fun e hm => ?_, ?_, hp.shared henv hf hfit kk,
+    he.shared henv hf hfit kk, hr.shared henv hf hfit kk, hpl, hrl, hS⟩, henv.kept kk (by decide)⟩
+  · have := avs_le e hm
+    rw [henv.patch_word (by omega_arith) hn]; exact ha e hm
+  · rw [henv.patch_wv (by have := slot_le (w := q.w) (show aN < 8 by decide); omega_arith) hn]; exact hc
+
 private theorem trial_stage {q : SharedFPub} {s : State} (h : SharedKSt q s) (hcl : q.sch.close = false) :
-    WP isa (seqs trial) s fun t => SharedKSt q t ∧ t.zf = some (!q.sch.comp) :=
-  WP.mono (WP.keep mmRegs (trialStage_ok h.1 hcl) (by decide +kernel)) fun _ ⟨ht, hk⟩ =>
-    ⟨⟨ht.1, h.2.kept hk (by decide)⟩, ht.2⟩
+    WP isa (seqs [trialCall]) s fun t => SharedKSt q t ∧ t.zf = some (!q.sch.comp) := by
+  refine WP.mono (WP.of_inline trialCall_inlineOk h.2.hole_clear
+    (trialCall_inline ▸ WP.keep mmRegs (trialStage_ok h.1 hcl) (by decide +kernel))) ?_
+  rintro _ ⟨b, hv, u, rfl, -, ⟨hb, hz⟩, hk⟩
+  rw [h.2.rsp]
+  exact ⟨kst_patch ⟨hb, h.2.kept hk (by decide)⟩, hz⟩
 
 private theorem gcd_stage {q : SharedFPub} {s : State} (h : SharedKSt q s)
     (hcl : q.sch.close = false) (hco : q.sch.comp = false) :
@@ -1287,25 +1307,36 @@ private theorem fin3_ct {Φ : SharedFPub → State → Prop} (hΦ : ∀ q s, Φ 
   (finUsed3_ct (Φ := KSt) (fun _ _ h => h)).mono
     (fun _ _ ⟨q, hs, ht⟩ => ⟨q.toFPub, (hΦ _ _ hs).1, (hΦ _ _ ht).1⟩) (fun _ _ h => h)
 
-private theorem trial_ct' {Φ : SharedFPub → State → Prop} (hΦ : ∀ q s, Φ q s → SharedKSt q s) :
-    RelCT isa (Two Φ) (seqs trial) (fun _ _ => True) :=
-  (trial_ct (Φ := KSt) (fun _ _ h => h)).mono
-    (fun _ _ ⟨q, hs, ht⟩ => ⟨q.toFPub, (hΦ _ _ hs).1, (hΦ _ _ ht).1⟩) (fun _ _ h => h)
+private theorem trial_ct' {Φ : SharedFPub → State → Prop} (hΦ : ∀ q s, Φ q s → SharedKSt q s ∧ q.sch.close = false) :
+    RelCT isa (Two Φ) (seqs [trialCall]) (fun _ _ => True) := by
+  refine RelCT.of_inline trialCall_inlineOk ?_ ?_ ?_ ?_
+  · rintro s₁ s₂ ⟨q, h₁, h₂⟩
+    rw [trialCall_inline]
+    obtain ⟨t, s', he, -⟩ := trialStage_ok (hΦ _ _ h₁).1.1 (hΦ _ _ h₁).2
+    obtain ⟨t₂, s₂', he₂, -⟩ := trialStage_ok (hΦ _ _ h₂).1.1 (hΦ _ _ h₂).2
+    exact ⟨⟨t, s', he⟩, ⟨t₂, s₂', he₂⟩⟩
+  · rintro s₁ s₂ ⟨q, h₁, h₂⟩
+    exact ⟨(hΦ _ _ h₁).1.2.hole_clear, (hΦ _ _ h₂).1.2.hole_clear⟩
+  · rintro s₁ s₂ ⟨q, h₁, h₂⟩
+    exact (hΦ _ _ h₁).1.2.rsp.trans (hΦ _ _ h₂).1.2.rsp.symm
+  · rw [trialCall_inline]
+    exact (trial_ct (Φ := KSt) (fun _ _ h => h)).mono
+      (fun _ _ ⟨q, hs, ht⟩ => ⟨q.toFPub, (hΦ _ _ hs).1.1, (hΦ _ _ ht).1.1⟩) (fun _ _ h => h)
 
 private theorem gcd_ct {Φ : SharedFPub → State → Prop} (hΦ : ∀ q s, Φ q s → SharedKSt q s) :
     RelCT isa (Two Φ) (seqs gcdCheck) (fun _ _ => True) :=
   (gcdCheck_ct (Φ := KSt) (fun _ _ h => h)).mono
     (fun _ _ ⟨q, hs, ht⟩ => ⟨q.toFPub, (hΦ _ _ hs).1, (hΦ _ _ ht).1⟩) (fun _ _ h => h)
 
-theorem sharedAfterLoad_ct (M : Mont) {mm : Nat → Nat → Nat → Prog isa} (hmc : MmCalls M mm) (R : Kernel) : RelCT isa (Two SharedKSt) (seqs (closeCheck ++ ([.ite .ne (finUsed 2) (seqs (trial ++
+theorem sharedAfterLoad_ct (M : Mont) {mm : Nat → Nat → Nat → Prog isa} (hmc : MmCalls M mm) (R : Kernel) : RelCT isa (Two SharedKSt) (seqs (closeCheck ++ ([.ite .ne (finUsed 2) (seqs ([trialCall] ++
     ([.ite .ne (finUsed 3) (seqs (gcdCheck ++
       ([.ite .ne (finUsed 3) (seqs (montSetup mm ++ expSetup ++ millerRabinWith mm R.run ++ [mrResult]))] : List (Prog isa))))] : List (Prog isa))))] : List (Prog isa)))) fun _ _ => True := by
   refine RelCT.seqs_app (by simp [closeCheck]) (by simp) (RelCT.seq (R := Two fun q s => SharedKSt q s ∧
     s.zf = some (!q.sch.close)) (two_post close_ct fun _ _ h => close_stage h) ?_)
   simp only [seqs]
   refine two_ite (fun _ _ _ h₁ h₂ => by simp only [eval, h₁.2, h₂.2]) (fin2_ct fun _ _ h => h.1.1) ?_
-  refine RelCT.seqs_app (by simp [trial]) (by simp) (RelCT.seq (R := Two fun q s => (SharedKSt q s ∧
-    s.zf = some (!q.sch.comp)) ∧ q.sch.close = false) (two_post (trial_ct' fun _ _ h => h.1.1) fun q s h => ?_) ?_)
+  refine RelCT.seqs_app (by simp) (by simp) (RelCT.seq (R := Two fun q s => (SharedKSt q s ∧
+    s.zf = some (!q.sch.comp)) ∧ q.sch.close = false) (two_post (trial_ct' fun _ _ h => ⟨h.1.1, ne_false h.1.2 h.2⟩) fun q s h => ?_) ?_)
   · have hcl := ne_false h.1.2 h.2
     exact WP.mono (trial_stage h.1.1 hcl) fun t ht => ⟨ht, hcl⟩
   simp only [seqs]

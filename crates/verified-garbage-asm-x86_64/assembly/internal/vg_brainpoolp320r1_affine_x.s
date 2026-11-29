@@ -377,28 +377,22 @@ vg_brainpoolp320r1_affine_x:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r13
-	sub rax, QWORD PTR [rdi+64]
-	mov QWORD PTR [rdi+144], rax
-	mov rax, r14
-	sbb rax, QWORD PTR [rdi+72]
-	mov QWORD PTR [rdi+152], rax
-	mov rax, r8
-	sbb rax, QWORD PTR [rdi+80]
-	mov QWORD PTR [rdi+160], rax
-	mov rax, r9
-	sbb rax, QWORD PTR [rdi+88]
-	mov QWORD PTR [rdi+168], rax
-	mov rax, r10
-	sbb rax, QWORD PTR [rdi+96]
-	mov QWORD PTR [rdi+176], rax
-	mov rax, r11
-	sbb rax, 0
-	cmovae r13, QWORD PTR [rdi+144]
-	cmovae r14, QWORD PTR [rdi+152]
-	cmovae r8, QWORD PTR [rdi+160]
-	cmovae r9, QWORD PTR [rdi+168]
-	cmovae r10, QWORD PTR [rdi+176]
+	mov QWORD PTR [rdi+144], r13
+	mov QWORD PTR [rdi+152], r14
+	mov QWORD PTR [rdi+160], r8
+	mov QWORD PTR [rdi+168], r9
+	mov QWORD PTR [rdi+176], r10
+	sub r13, QWORD PTR [rdi+64]
+	sbb r14, QWORD PTR [rdi+72]
+	sbb r8, QWORD PTR [rdi+80]
+	sbb r9, QWORD PTR [rdi+88]
+	sbb r10, QWORD PTR [rdi+96]
+	sbb r11, 0
+	cmovb r13, QWORD PTR [rdi+144]
+	cmovb r14, QWORD PTR [rdi+152]
+	cmovb r8, QWORD PTR [rdi+160]
+	cmovb r9, QWORD PTR [rdi+168]
+	cmovb r10, QWORD PTR [rdi+176]
 	mov QWORD PTR [rdi+1424], r13
 	mov QWORD PTR [rdi+1432], r14
 	mov QWORD PTR [rdi+1440], r8
@@ -776,28 +770,22 @@ vg_brainpoolp320r1_affine_x:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r13
-	sub rax, QWORD PTR [rdi+64]
-	mov QWORD PTR [rdi+144], rax
-	mov rax, r14
-	sbb rax, QWORD PTR [rdi+72]
-	mov QWORD PTR [rdi+152], rax
-	mov rax, r8
-	sbb rax, QWORD PTR [rdi+80]
-	mov QWORD PTR [rdi+160], rax
-	mov rax, r9
-	sbb rax, QWORD PTR [rdi+88]
-	mov QWORD PTR [rdi+168], rax
-	mov rax, r10
-	sbb rax, QWORD PTR [rdi+96]
-	mov QWORD PTR [rdi+176], rax
-	mov rax, r11
-	sbb rax, 0
-	cmovae r13, QWORD PTR [rdi+144]
-	cmovae r14, QWORD PTR [rdi+152]
-	cmovae r8, QWORD PTR [rdi+160]
-	cmovae r9, QWORD PTR [rdi+168]
-	cmovae r10, QWORD PTR [rdi+176]
+	mov QWORD PTR [rdi+144], r13
+	mov QWORD PTR [rdi+152], r14
+	mov QWORD PTR [rdi+160], r8
+	mov QWORD PTR [rdi+168], r9
+	mov QWORD PTR [rdi+176], r10
+	sub r13, QWORD PTR [rdi+64]
+	sbb r14, QWORD PTR [rdi+72]
+	sbb r8, QWORD PTR [rdi+80]
+	sbb r9, QWORD PTR [rdi+88]
+	sbb r10, QWORD PTR [rdi+96]
+	sbb r11, 0
+	cmovb r13, QWORD PTR [rdi+144]
+	cmovb r14, QWORD PTR [rdi+152]
+	cmovb r8, QWORD PTR [rdi+160]
+	cmovb r9, QWORD PTR [rdi+168]
+	cmovb r10, QWORD PTR [rdi+176]
 	mov QWORD PTR [rdi+1464], r13
 	mov QWORD PTR [rdi+1472], r14
 	mov QWORD PTR [rdi+1480], r8

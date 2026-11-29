@@ -1006,7 +1006,7 @@ theorem tailSg_ok {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 : BitVec 64} 
   obtain dsub : Region.Sub ⟨dp + BitVec.ofNat 64 (o + N), n⟩ ⟨dp, L⟩ := Offset.sub_base _ (by omega_arith)
   obtain hDB : (⟨dp + BitVec.ofNat 64 (o + N), n⟩ : Region).Disjoint ⟨bfA c, n⟩ :=
     (hl.bf_d.symm.sub_left dsub).sub_right (Region.sub_prefix (by omega_arith))
-  unfold tailS
+  unfold tailS xorLast
   refine WP.seq (WP.mono (tailABg_ok hl hk two pre hN hhi h) fun s₃' t₃' => ?_)
   refine WP.seq (WP.mono (testRdx_ok s₃') fun s₃ ⟨g₃, m₃, rd₃, wr₃, _⟩ => ?_)
   obtain t₃ : TailMidG c dp o N n R0 R1 X sp s s₃ :=
@@ -1252,7 +1252,7 @@ theorem tailKXg_ok (vl pre : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0
     obtain e : (⟨kA (bfA c), n⟩ : Region) = ⟨c + BitVec.ofNat 64 736, n⟩ := by
       simp only [kA, bfA, Offset.add_add]
     rw [e]; exact (hl.cd (d := 736) (n := n) (by omega_arith)).symm.sub_left dsub
-  unfold tailKX
+  unfold tailKX xorLast
   refine WP.seq (WP.mono (tailKABg_ok vl pre hl hk hN ho hn h hc mk) fun s₃' t₃' => ?_)
   refine WP.seq (WP.mono (testRdx_ok s₃') fun s₃ ⟨g₃, m₃, rd₃, wr₃, _⟩ => ?_)
   obtain t₃ : TailMidKg c dp o N n R0 R1 X sp s s₃ :=

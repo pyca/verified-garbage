@@ -161,11 +161,11 @@ def roundWith (a b c d e f g h w : Nat) (konst : Prog isa) : Prog isa :=
 
 /-- Select a round constant by the public group index in `r6`. -/
 def selectK (t g : Nat) : Nat → Prog isa
-  | 0 => .block (const64 Z0 Z1 (K (32 + 16 * g + t)))
+  | 0 => .block (const64 Z0 Z1 (K (48 + 16 * g + t)))
   | n + 1 => .seq (.block [.cmp .r6 (.imm (BitVec.ofNat 32 g))])
-      (.ite .eq (.block (const64 Z0 Z1 (K (32 + 16 * g + t)))) (selectK t (g + 1) n))
+      (.ite .eq (.block (const64 Z0 Z1 (K (48 + 16 * g + t)))) (selectK t (g + 1) n))
 
-/-- The first 32 rounds keep their constants inline. -/
+/-- The first 48 rounds keep their constants inline. -/
 def literalRounds : Nat → Prog isa
   | 0 => .block []
   | t + 1 =>
@@ -174,20 +174,20 @@ def literalRounds : Nat → Prog isa
       (roundWith (r 0) (r 1) (r 2) (r 3) (r 4) (r 5) (r 6) (r 7) (wOff t)
         (.block (const64 Z0 Z1 (K t)))))
 
-/-- The same schedule and round offsets apply to all three remaining groups. -/
+/-- The same schedule and round offsets apply to the two remaining groups. -/
 def sharedRound (t : Nat) : Prog isa :=
   let r := vOff t
-  .seq (.block (schedule (32 + t)))
-    (roundWith (r 0) (r 1) (r 2) (r 3) (r 4) (r 5) (r 6) (r 7) (wOff t) (selectK t 0 2))
+  .seq (.block (schedule (48 + t)))
+    (roundWith (r 0) (r 1) (r 2) (r 3) (r 4) (r 5) (r 6) (r 7) (wOff t) (selectK t 0 1))
 
 /-- The remaining rounds of a group followed by its counter update. -/
 def groupRounds (t : Nat) : Nat → Prog isa
-  | 0 => .block [.dp .add .r6 .r6 (.imm 1), .cmp .r6 (.imm 3)]
+  | 0 => .block [.dp .add .r6 .r6 (.imm 1), .cmp .r6 (.imm 2)]
   | n + 1 => .seq (sharedRound t) (groupRounds (t + 1) n)
 
-/-- After 32 inline rounds, run the remaining 48 in three groups of 16. -/
+/-- After 48 inline rounds, run the remaining 32 in two groups of 16. -/
 def rounds : Prog isa :=
-  .seq (literalRounds 32)
+  .seq (literalRounds 48)
     (.seq (.block [.mov .r6 (.imm 0)]) (.loop (groupRounds 0 16) .ne))
 
 /-- Copy word `k` of the hash value to the working variables (`vOff 0 k = 8k`). -/

@@ -354,3 +354,7 @@ pub(crate) mod vg_rsa_keygen_candidate_ifma;
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_keygen_key.rs"]
 pub(crate) mod vg_rsa_keygen_key;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_keygen_trial.rs"]
+pub(crate) mod vg_rsa_keygen_trial;

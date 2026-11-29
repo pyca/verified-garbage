@@ -1160,9 +1160,9 @@ vg_seed_ecb_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	lea rsp, [rsp-8]
-	lea rsp, [rsp-1096]
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+1096]
+	lea rsp, [rsp-1104]
+	movdqu XMMWORD PTR [rsp+16], xmm0
+	lea rsp, [rsp+1104]
 	lea rsp, [rsp+8]
 	xor eax, eax
 	xor ecx, ecx
@@ -1269,9 +1269,9 @@ vg_seed_ecb_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	lea rsp, [rsp-8]
-	lea rsp, [rsp-1096]
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+1096]
+	lea rsp, [rsp-1104]
+	movdqu XMMWORD PTR [rsp+16], xmm0
+	lea rsp, [rsp+1104]
 	lea rsp, [rsp+8]
 	xor eax, eax
 	xor ecx, ecx
