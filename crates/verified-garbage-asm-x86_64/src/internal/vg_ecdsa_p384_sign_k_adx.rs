@@ -43,9 +43,9 @@ call {vg_p384_mul_mod_n_adx}
         vg_p384_bits_p = sym crate::ec_p384::vg_p384_bits_p::vg_p384_bits_p,
         vg_p384_bits_n = sym crate::ec_p384::vg_p384_bits_n::vg_p384_bits_n,
         vg_p384_mul_base_adx = sym crate::ec_p384::vg_p384_mul_base_adx::vg_p384_mul_base_adx,
-        vg_inv6_mod_p = sym crate::ec_p384::vg_inv6_mod_p::vg_inv6_mod_p,
+        vg_inv6_mod_p = sym crate::ec_brainpoolp384r1::vg_inv6_mod_p::vg_inv6_mod_p,
         vg_p384_mul_mod_p_adx = sym crate::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
         vg_p384_mul_mod_n_adx = sym crate::ecdsa_p384::vg_p384_mul_mod_n_adx::vg_p384_mul_mod_n_adx,
-        vg_inv6_mod_n = sym crate::ecdsa_p384::vg_inv6_mod_n::vg_inv6_mod_n,
+        vg_inv6_mod_n = sym crate::ecdsa_brainpoolp384r1::vg_inv6_mod_n::vg_inv6_mod_n,
     )
 }

@@ -13,7 +13,7 @@ namespace VG.Impl.EcKey.X86_64
 open VG.X86_64
 
 def publicKeyBrainpoolP384r1 : Prog isa :=
-  (Cfg.publicKey Ecdsa.X86_64.brainpoolp384r1).outline Ecdsa.X86_64.brainpoolp384r1Fns
+  (Cfg.publicKey Ecdsa.X86_64.brainpoolp384r1).outlineBut Ecdsa.X86_64.brainpoolp384r1Keep Ecdsa.X86_64.brainpoolp384r1Fns
 
 end VG.Impl.EcKey.X86_64
 

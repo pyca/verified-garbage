@@ -61,9 +61,9 @@ call {vg_inv4_mod_p}
         vg_p192_bits_n = sym super::ec_p192::vg_p192_bits_n::vg_p192_bits_n,
         vg_p192_peer = sym super::ec_p192_compressed::vg_p192_peer::vg_p192_peer,
         vg_p192_check_point = sym super::ec_p192_compressed::vg_p192_check_point::vg_p192_check_point,
-        vg_inv4_mod_n = sym super::ecdsa_p192::vg_inv4_mod_n::vg_inv4_mod_n,
+        vg_inv4_mod_n = sym super::ecdsa_brainpoolp256r1::vg_inv4_mod_n::vg_inv4_mod_n,
         vg_p192_mul = sym super::ec_p192::vg_p192_mul::vg_p192_mul,
-        vg_inv4_mod_p = sym super::ec_p192::vg_inv4_mod_p::vg_inv4_mod_p,
+        vg_inv4_mod_p = sym super::ec_brainpoolp256r1::vg_inv4_mod_p::vg_inv4_mod_p,
     )
 }
 
@@ -122,7 +122,3 @@ jne 21b
 #[rustfmt::skip]
 #[path = "internal/vg_ecdsa_p192_sign_k.rs"]
 pub(crate) mod vg_ecdsa_p192_sign_k;
-
-#[rustfmt::skip]
-#[path = "internal/vg_inv4_mod_n.rs"]
-pub(crate) mod vg_inv4_mod_n;

@@ -168,7 +168,7 @@ materialize_shared publicKeyBrainpoolP384r1Erased
 theorem pk_inlineOk : publicKeyBrainpoolP384r1.InlineOkN 2 = true := by lit_decide
 
 /-- Inlined at every depth, the code the proofs run, but for its products in
-functions (`Runs.outline`). -/
+functions (`Runs.outlineBut`). -/
 theorem pk_inlineAll : (Cfg.publicKey brainpoolp384r1).inlineAll = (Cfg.publicKey brainpoolp384r1).inline := by kernel_rfl
 
 theorem pk_x86 (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64.pre s) :
@@ -176,7 +176,7 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstra
   obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_ok (brainpoolp384r1_ok hI) hL brainpoolp384r1_tbls (pre_of hs) brainpoolp384r1_mulBase
   change Exec isa (Cfg.publicKey brainpoolp384r1).inline s t s' at he
   rw [← pk_inlineAll] at he
-  obtain ⟨t, he⟩ := Runs.outline brainpoolp384r1Fns _ _ _ _ he
+  obtain ⟨t, he⟩ := Runs.outlineBut _ brainpoolp384r1Fns _ _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, hro, hrs, -, -⟩ := hs

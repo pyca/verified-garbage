@@ -236,7 +236,7 @@ theorem sign_x86 (hL : Law Spec.BrainpoolP384r1.curve)
   obtain ⟨t, s', he, hsv, hpost⟩ := signG_ok (brainpoolp384r1S_ok hI) hL brainpoolp384r1S_comb
     (Proof.BrainpoolP384r1.combOk7 hL) rfl (pre_of hs) (by decide)
   rw [← sign_inlineAll] at he
-  obtain ⟨t, he⟩ := Runs.outline brainpoolp384r1Fns _ _ _ _ he
+  obtain ⟨t, he⟩ := Runs.outlineBut _ brainpoolp384r1Fns _ _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signBrainpoolP384r1.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true :=
     Code.allInstrs_inlineAll (by lit_decide)

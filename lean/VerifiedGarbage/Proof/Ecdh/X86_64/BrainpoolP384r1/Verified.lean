@@ -169,7 +169,7 @@ theorem post_of {s s' : State} (h : EPost brainpoolp384r1 s s') : ecdhX86_64.pos
 theorem ecdh_inlineOk : exchangeBrainpoolP384r1.InlineOkN 2 = true := by lit_decide
 
 /-- Inlined at every depth, the code the proofs run, but for its products in
-functions (`Runs.outline`). -/
+functions (`Runs.outlineBut`). -/
 theorem ecdh_inlineAll : (Impl.Ecdh.X86_64.Cfg.exchange brainpoolp384r1).inlineAll =
     (Impl.Ecdh.X86_64.Cfg.exchange brainpoolp384r1).inline := by kernel_rfl
 
@@ -178,7 +178,7 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierst
   obtain ⟨t, s', he, hsv, hpost⟩ := exchange_ok (brainpoolp384r1_ok hI) hL (pre_of hs) brainpoolp384r1_mulBase.2
   change Exec isa (Impl.Ecdh.X86_64.Cfg.exchange brainpoolp384r1).inline s t s' at he
   rw [← ecdh_inlineAll] at he
-  obtain ⟨t, he⟩ := Runs.outline brainpoolp384r1Fns _ _ _ _ he
+  obtain ⟨t, he⟩ := Runs.outlineBut _ brainpoolp384r1Fns _ _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll ecdh_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, hro, hrs, -, -⟩ := hs

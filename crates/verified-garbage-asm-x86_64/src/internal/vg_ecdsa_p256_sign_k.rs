@@ -25,7 +25,7 @@ call {vg_inv4_mod_n}
         vg_p256_bits_p = sym crate::ec_p256::vg_p256_bits_p::vg_p256_bits_p,
         vg_p256_bits_n = sym crate::ec_p256::vg_p256_bits_n::vg_p256_bits_n,
         vg_p256_mul_base = sym crate::ec_p256::vg_p256_mul_base::vg_p256_mul_base,
-        vg_inv4_mod_p = sym crate::ec_p192::vg_inv4_mod_p::vg_inv4_mod_p,
-        vg_inv4_mod_n = sym crate::ecdsa_p192::vg_inv4_mod_n::vg_inv4_mod_n,
+        vg_inv4_mod_p = sym crate::ec_brainpoolp256r1::vg_inv4_mod_p::vg_inv4_mod_p,
+        vg_inv4_mod_n = sym crate::ecdsa_brainpoolp256r1::vg_inv4_mod_n::vg_inv4_mod_n,
     )
 }

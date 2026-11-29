@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.X86_64.CombGeneral
-public import VerifiedGarbage.Impl.Ecdsa.X86_64.OutFns
+public import VerifiedGarbage.Impl.Mont.X86_64.PtrFn
 public import VerifiedGarbage.Impl.BrainpoolP384r1.CombTable7
 
 /-! # brainpoolP384r1 on x86-64
@@ -27,6 +27,7 @@ def brainpoolp384r1 : Cfg where
   mul := some Impl.Weierstrass.Mul.brainpoolp384r1
   mulAdd := true
   inverse := some Impl.Weierstrass.Inverse.brainpoolp384r1
+  invShared := true
   affine := true
   checkPoint := some Impl.Weierstrass.CheckPoint.brainpoolp384r1
 
@@ -39,18 +40,20 @@ def brainpoolp384r1Comb : CombData :=
 declared (`gtab`, which `Cfg.combConsts` lists). -/
 def brainpoolp384r1S : Cfg := { brainpoolp384r1 with gtab := some brainpoolp384r1Comb }
 
-/-- The functions of the products modulo `p` and `n`, and of the parts of the
-inversions that are the same for both (`Code.outline`). -/
+/-- The functions of the products modulo `p` and `n` (`Code.outlineBut`). -/
 def brainpoolp384r1Fns : List OutFn :=
   [Impl.Mont.X86_64.ptrFn "vg_brainpoolp384r1_mul_p" 6 (BitVec.ofNat 64 11128018014536910885),
-    Impl.Mont.X86_64.ptrFn "vg_brainpoolp384r1_mul_n" 6 (BitVec.ofNat 64 6701036469587655571)] ++
-    invFns "brainpoolp384r1" 3400 6 461 113
+    Impl.Mont.X86_64.ptrFn "vg_brainpoolp384r1_mul_n" 6 (BitVec.ofNat 64 6701036469587655571)]
+
+/-- The functions whose code stays inline (`Code.outlineBut`): the inversions
+shared with P-384. -/
+def brainpoolp384r1Keep : List String := ["vg_inv6_mod_p", "vg_inv6_mod_n"]
 
 /-- `vg_brainpoolp384r1_comb_g`'s call, its additions inline. -/
 def brainpoolp384r1CombG : Prog isa := .call brainpoolp384r1S.combGFn (brainpoolp384r1S.gMulG brainpoolp384r1Comb).flatCalls
 
 /-- `vg_ecdsa_brainpoolp384r1_sign`, its `[k]G` by the comb (`Cfg.signG`), with its
 products in functions. -/
-def signBrainpoolP384r1 : Prog isa := (brainpoolp384r1S.signGW brainpoolp384r1CombG).outline brainpoolp384r1Fns
+def signBrainpoolP384r1 : Prog isa := (brainpoolp384r1S.signGW brainpoolp384r1CombG).outlineBut brainpoolp384r1Keep brainpoolp384r1Fns
 
 end VG.Impl.Ecdsa.X86_64

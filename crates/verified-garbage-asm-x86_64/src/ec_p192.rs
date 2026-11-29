@@ -35,14 +35,10 @@ call {vg_p192_affine_x}
         vg_p192_bits_p = sym super::ec_p192::vg_p192_bits_p::vg_p192_bits_p,
         vg_p192_bits_n = sym super::ec_p192::vg_p192_bits_n::vg_p192_bits_n,
         vg_p192_mul = sym super::ec_p192::vg_p192_mul::vg_p192_mul,
-        vg_inv4_mod_p = sym super::ec_p192::vg_inv4_mod_p::vg_inv4_mod_p,
+        vg_inv4_mod_p = sym super::ec_brainpoolp256r1::vg_inv4_mod_p::vg_inv4_mod_p,
         vg_p192_affine_x = sym super::ec_p192::vg_p192_affine_x::vg_p192_affine_x,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_inv4_mod_p.rs"]
-pub(crate) mod vg_inv4_mod_p;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p192_affine_x.rs"]

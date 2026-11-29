@@ -140,7 +140,7 @@ jne 218b
         vg_secp256k1_bits_n = sym super::ec_secp256k1::vg_secp256k1_bits_n::vg_secp256k1_bits_n,
         vg_secp256k1_peer = sym super::ec_secp256k1_compressed::vg_secp256k1_peer::vg_secp256k1_peer,
         vg_secp256k1_check_point = sym super::ec_secp256k1_compressed::vg_secp256k1_check_point::vg_secp256k1_check_point,
-        vg_inv4_mod_n = sym super::ecdsa_p192::vg_inv4_mod_n::vg_inv4_mod_n,
+        vg_inv4_mod_n = sym super::ecdsa_brainpoolp256r1::vg_inv4_mod_n::vg_inv4_mod_n,
         vg_secp256k1_jac_double = sym super::ecdsa_secp256k1::vg_secp256k1_jac_double::vg_secp256k1_jac_double,
         vg_secp256k1_jac_add_cached = sym super::ecdsa_secp256k1::vg_secp256k1_jac_add_cached::vg_secp256k1_jac_add_cached,
         vg_secp256k1_jac_add_affine = sym super::ecdsa_secp256k1::vg_secp256k1_jac_add_affine::vg_secp256k1_jac_add_affine,

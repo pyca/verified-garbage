@@ -41,7 +41,7 @@ call {vg_p384_mul_mod_p}
         vg_p384_bits_p = sym super::ec_p384::vg_p384_bits_p::vg_p384_bits_p,
         vg_p384_bits_n = sym super::ec_p384::vg_p384_bits_n::vg_p384_bits_n,
         vg_p384_mul_base = sym super::ec_p384::vg_p384_mul_base::vg_p384_mul_base,
-        vg_inv6_mod_p = sym super::ec_p384::vg_inv6_mod_p::vg_inv6_mod_p,
+        vg_inv6_mod_p = sym super::ec_brainpoolp384r1::vg_inv6_mod_p::vg_inv6_mod_p,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
     )
 }
@@ -88,14 +88,10 @@ call {vg_p384_mul_mod_p_adx}
         vg_p384_bits_p = sym super::ec_p384::vg_p384_bits_p::vg_p384_bits_p,
         vg_p384_bits_n = sym super::ec_p384::vg_p384_bits_n::vg_p384_bits_n,
         vg_p384_mul_base_adx = sym super::ec_p384::vg_p384_mul_base_adx::vg_p384_mul_base_adx,
-        vg_inv6_mod_p = sym super::ec_p384::vg_inv6_mod_p::vg_inv6_mod_p,
+        vg_inv6_mod_p = sym super::ec_brainpoolp384r1::vg_inv6_mod_p::vg_inv6_mod_p,
         vg_p384_mul_mod_p_adx = sym super::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_inv6_mod_p.rs"]
-pub(crate) mod vg_inv6_mod_p;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_bits_n.rs"]

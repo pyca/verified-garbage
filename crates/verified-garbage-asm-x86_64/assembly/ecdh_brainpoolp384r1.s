@@ -422,7 +422,21 @@ vg_ecdh_brainpoolp384r1:
 	movq r13, xmm3
 	movq r14, xmm4
 	movq r15, xmm5
-	call {vg_brainpoolp384r1_inv_mod_p}
+	movabs rax, -7318726059172640731
+	mov QWORD PTR [rdi+4048], rax
+	movabs rax, -586486571486804605
+	mov QWORD PTR [rdi+1504], rax
+	movabs rax, 6766638456415795339
+	mov QWORD PTR [rdi+1512], rax
+	movabs rax, -9107168007822609589
+	mov QWORD PTR [rdi+1520], rax
+	movabs rax, -5576894098435515955
+	mov QWORD PTR [rdi+1528], rax
+	movabs rax, 2869498983058621141
+	mov QWORD PTR [rdi+1536], rax
+	movabs rax, 2037418597637894101
+	mov QWORD PTR [rdi+1544], rax
+	call {vg_inv6_mod_p}
 	call {vg_brainpoolp384r1_affine_x}
 	mov rdx, QWORD PTR [rdi+1600]
 	sub rdx, QWORD PTR [rdi+112]

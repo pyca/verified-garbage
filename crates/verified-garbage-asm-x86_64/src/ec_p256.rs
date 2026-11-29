@@ -33,7 +33,7 @@ call {vg_inv4_mod_p}
         vg_p256_bits_p = sym super::ec_p256::vg_p256_bits_p::vg_p256_bits_p,
         vg_p256_bits_n = sym super::ec_p256::vg_p256_bits_n::vg_p256_bits_n,
         vg_p256_mul_base = sym super::ec_p256::vg_p256_mul_base::vg_p256_mul_base,
-        vg_inv4_mod_p = sym super::ec_p192::vg_inv4_mod_p::vg_inv4_mod_p,
+        vg_inv4_mod_p = sym super::ec_brainpoolp256r1::vg_inv4_mod_p::vg_inv4_mod_p,
     )
 }
 
@@ -71,7 +71,7 @@ call {vg_inv4_mod_p}
         vg_p256_bits_p = sym super::ec_p256::vg_p256_bits_p::vg_p256_bits_p,
         vg_p256_bits_n = sym super::ec_p256::vg_p256_bits_n::vg_p256_bits_n,
         vg_p256_mul_base_adx = sym super::ec_p256::vg_p256_mul_base_adx::vg_p256_mul_base_adx,
-        vg_inv4_mod_p = sym super::ec_p192::vg_inv4_mod_p::vg_inv4_mod_p,
+        vg_inv4_mod_p = sym super::ec_brainpoolp256r1::vg_inv4_mod_p::vg_inv4_mod_p,
     )
 }
 

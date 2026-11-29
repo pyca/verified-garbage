@@ -140,7 +140,7 @@ jne 218b
         vg_p224_bits_n = sym super::ec_p224::vg_p224_bits_n::vg_p224_bits_n,
         vg_p224_peer = sym super::ec_p224_compressed::vg_p224_peer::vg_p224_peer,
         vg_p224_check_point = sym super::ec_p224_compressed::vg_p224_check_point::vg_p224_check_point,
-        vg_inv4_mod_n = sym super::ecdsa_p192::vg_inv4_mod_n::vg_inv4_mod_n,
+        vg_inv4_mod_n = sym super::ecdsa_brainpoolp256r1::vg_inv4_mod_n::vg_inv4_mod_n,
         vg_p224_jac_double = sym super::ecdsa_p224::vg_p224_jac_double::vg_p224_jac_double,
         vg_p224_jac_add_cached = sym super::ecdsa_p224::vg_p224_jac_add_cached::vg_p224_jac_add_cached,
         vg_p224_jac_add_affine = sym super::ecdsa_p224::vg_p224_jac_add_affine::vg_p224_jac_add_affine,

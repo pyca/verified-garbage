@@ -158,7 +158,7 @@ call {vg_p384_mul_mod_p}
         vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
         vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
         vg_p384_mul_mod_n = sym super::ecdsa_p384::vg_p384_mul_mod_n::vg_p384_mul_mod_n,
-        vg_inv6_mod_n = sym super::ecdsa_p384::vg_inv6_mod_n::vg_inv6_mod_n,
+        vg_inv6_mod_n = sym super::ecdsa_brainpoolp384r1::vg_inv6_mod_n::vg_inv6_mod_n,
         vg_p384_double_in = sym super::ecdh_p384::vg_p384_double_in::vg_p384_double_in,
         vg_p384_jac_add_cached = sym super::ecdsa_p384::vg_p384_jac_add_cached::vg_p384_jac_add_cached,
         vg_p384_jac_add_affine = sym super::ecdsa_p384::vg_p384_jac_add_affine::vg_p384_jac_add_affine,
@@ -326,7 +326,7 @@ call {vg_p384_mul_mod_p_adx}
         vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
         vg_p384_check_point_adx = sym super::ec_p384_compressed::vg_p384_check_point_adx::vg_p384_check_point_adx,
         vg_p384_mul_mod_n_adx = sym super::ecdsa_p384::vg_p384_mul_mod_n_adx::vg_p384_mul_mod_n_adx,
-        vg_inv6_mod_n = sym super::ecdsa_p384::vg_inv6_mod_n::vg_inv6_mod_n,
+        vg_inv6_mod_n = sym super::ecdsa_brainpoolp384r1::vg_inv6_mod_n::vg_inv6_mod_n,
         vg_p384_double_in_adx = sym super::ecdh_p384::vg_p384_double_in_adx::vg_p384_double_in_adx,
         vg_p384_jac_add_cached_adx = sym super::ecdsa_p384::vg_p384_jac_add_cached_adx::vg_p384_jac_add_cached_adx,
         vg_p384_jac_add_affine_adx = sym super::ecdsa_p384::vg_p384_jac_add_affine_adx::vg_p384_jac_add_affine_adx,
@@ -450,10 +450,6 @@ pub(crate) mod vg_ecdsa_p384_sign_k;
 #[rustfmt::skip]
 #[path = "internal/vg_ecdsa_p384_sign_k_adx.rs"]
 pub(crate) mod vg_ecdsa_p384_sign_k_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_inv6_mod_n.rs"]
-pub(crate) mod vg_inv6_mod_n;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_jac_add_affine.rs"]

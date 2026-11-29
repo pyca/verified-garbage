@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.X86_64.CombGeneral
-public import VerifiedGarbage.Impl.Ecdsa.X86_64.OutFns
+public import VerifiedGarbage.Impl.Mont.X86_64.PtrFn
 public import VerifiedGarbage.Impl.BrainpoolP256r1.CombTable7
 
 /-! # brainpoolP256r1 on x86-64
@@ -27,6 +27,7 @@ def brainpoolp256r1 : Cfg where
   mul := some Impl.Weierstrass.Mul.brainpoolp256r1
   mulAdd := true
   inverse := some Impl.Weierstrass.Inverse.brainpoolp256r1
+  invShared := true
   affine := true
   checkPoint := some Impl.Weierstrass.CheckPoint.brainpoolp256r1
 
@@ -39,16 +40,15 @@ def brainpoolp256r1Comb : CombData :=
 declared (`gtab`, which `Cfg.combConsts` lists). -/
 def brainpoolp256r1S : Cfg := { brainpoolp256r1 with gtab := some brainpoolp256r1Comb }
 
-/-- The functions of the products modulo `p` and `n`, and of the parts of the
-inversions that are the same for both (`Code.outline`). -/
+/-- The functions of the products modulo `p` and `n` (`Code.outlineBut`). -/
 def brainpoolp256r1Fns : List OutFn :=
   [Impl.Mont.X86_64.ptrFn "vg_brainpoolp256r1_mul_p" 4 (BitVec.ofNat 64 14314504021056784825),
-    Impl.Mont.X86_64.ptrFn "vg_brainpoolp256r1_mul_n" 4 (BitVec.ofNat 64 18158441944956800745)] ++
-    invFns "brainpoolp256r1" 2296 4 351 87
+    Impl.Mont.X86_64.ptrFn "vg_brainpoolp256r1_mul_n" 4 (BitVec.ofNat 64 18158441944956800745)]
 
-/-- The function whose products stay inline (`Code.outlineBut`): that of the
-additions of the scalar multiplications, which calls would slow. -/
-def brainpoolp256r1Keep : List String := ["vg_brainpoolp256r1_add_complete"]
+/-- The functions whose code stays inline (`Code.outlineBut`): that of the
+additions of the scalar multiplications, which calls would slow, and the
+inversions shared with the other four-word curves. -/
+def brainpoolp256r1Keep : List String := ["vg_brainpoolp256r1_add_complete", "vg_inv4_mod_p", "vg_inv4_mod_n"]
 
 /-- `vg_brainpoolp256r1_comb_g`'s call. -/
 def brainpoolp256r1CombG : Prog isa := brainpoolp256r1S.gMulGC brainpoolp256r1Comb

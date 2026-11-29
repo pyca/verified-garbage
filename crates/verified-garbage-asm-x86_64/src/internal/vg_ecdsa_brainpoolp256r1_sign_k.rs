@@ -19,12 +19,13 @@ jne 20b
 call {vg_brainpoolp256r1_bits_p}
 call {vg_brainpoolp256r1_bits_n}
 call {vg_brainpoolp256r1_comb_g}
-call {vg_brainpoolp256r1_inv_mod_p}
+.base64 "SLi5if3OkFWnxkiJh4AAAABIuLfjHRB7Oz7GSImHAAQAAEi4xG7xSFrCcKdIiYcIBAAASLgflITKoQk1GkiJhxAEAABIuMlrOAfsfd1fSImHGAQAAA=="
+call {vg_inv4_mod_p}
 call {vg_brainpoolp256r1_affine_x}
 .base64 "TIuHoAQAAEyLj6gEAABMi5ewBAAATIufuAQAAEG8AAAAAEwDh6AAAABME4+oAAAATBOXsAAAAEwTn7gAAABJg9QATInASCtHYEyJyUgbT2hMidJIG1dwTIndSBtveEmD3ABMD0PATA9DyUwPQ9JMD0PdTImHwAQAAEyJj8gEAABMiZfQBAAATImf2AQAAEnHxiAEAABJx8eAAQAA"
 call {vg_brainpoolp256r1_mul_n}
-.base64 "TImn4AQAAEyJr+gEAABMiYfwBAAATImP+AQAAEiLl0AEAABIK1dgSIuXSAQAAEgbV2hIi5dQBAAASBtXcEiLl1gEAABIG1d4SBnASInFSIuXQAQAAEgLl0gEAABIC5dQBAAASAuXWAQAALkAAAAASCnRSBnSSCHqSIuHwAUAAEgh0EiJh8AFAABIi5cgBAAASCtXYEiLlygEAABIG1doSIuXMAQAAEgbV3BIi5c4BAAASBtXeEgZwEiJxUiLlyAEAABIC5coBAAASAuXMAQAAEgLlzgEAAC5AAAAAEgp0UgZ0kgh6kiLh8AFAABIIdBIiYfABQAASIuXwAQAAEgLl8gEAABIC5fQBAAASAuX2AQAALkAAAAASCnRSBnSSIuHwAUAAEgh0EiJh8AFAAA="
-call {vg_brainpoolp256r1_inv_mod_n}
+.base64 "TImn4AQAAEyJr+gEAABMiYfwBAAATImP+AQAAEiLl0AEAABIK1dgSIuXSAQAAEgbV2hIi5dQBAAASBtXcEiLl1gEAABIG1d4SBnASInFSIuXQAQAAEgLl0gEAABIC5dQBAAASAuXWAQAALkAAAAASCnRSBnSSCHqSIuHwAUAAEgh0EiJh8AFAABIi5cgBAAASCtXYEiLlygEAABIG1doSIuXMAQAAEgbV3BIi5c4BAAASBtXeEgZwEiJxUiLlyAEAABIC5coBAAASAuXMAQAAEgLlzgEAAC5AAAAAEgp0UgZ0kgh6kiLh8AFAABIIdBIiYfABQAASIuXwAQAAEgLl8gEAABIC5fQBAAASAuX2AQAALkAAAAASCnRSBnSSIuHwAUAAEgh0EiJh8AFAABIuOkOtMu9vv/7SImHgAAAAEi4zFg9khyas8xIiYcABAAASLiCo3HSy0IoykiJhwgEAABIuG2JZm5gNOkBSImHEAQAAEi4WEv7cvMexw5IiYcYBAAA"
+call {vg_inv4_mod_n}
 .base64 "ScfGwAQAAEnHx4ABAAA="
 call {vg_brainpoolp256r1_mul_n}
 .base64 "TImnAAUAAEyJrwgFAABMiYcQBQAATImPGAUAAEnHxkAEAABJx8eAAQAA"
@@ -43,9 +44,9 @@ call {vg_brainpoolp256r1_mul_n}
         vg_brainpoolp256r1_bits_p = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_bits_p::vg_brainpoolp256r1_bits_p,
         vg_brainpoolp256r1_bits_n = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_bits_n::vg_brainpoolp256r1_bits_n,
         vg_brainpoolp256r1_comb_g = sym crate::ecdsa_brainpoolp256r1::vg_brainpoolp256r1_comb_g::vg_brainpoolp256r1_comb_g,
-        vg_brainpoolp256r1_inv_mod_p = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_inv_mod_p::vg_brainpoolp256r1_inv_mod_p,
+        vg_inv4_mod_p = sym crate::ec_brainpoolp256r1::vg_inv4_mod_p::vg_inv4_mod_p,
         vg_brainpoolp256r1_affine_x = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_affine_x::vg_brainpoolp256r1_affine_x,
         vg_brainpoolp256r1_mul_n = sym crate::ecdsa_brainpoolp256r1::vg_brainpoolp256r1_mul_n::vg_brainpoolp256r1_mul_n,
-        vg_brainpoolp256r1_inv_mod_n = sym crate::ecdsa_brainpoolp256r1::vg_brainpoolp256r1_inv_mod_n::vg_brainpoolp256r1_inv_mod_n,
+        vg_inv4_mod_n = sym crate::ecdsa_brainpoolp256r1::vg_inv4_mod_n::vg_inv4_mod_n,
     )
 }

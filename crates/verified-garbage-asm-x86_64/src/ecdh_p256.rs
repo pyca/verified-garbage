@@ -58,7 +58,7 @@ call {vg_inv4_mod_p}
         vg_p256_peer = sym super::ec_p256_compressed::vg_p256_peer::vg_p256_peer,
         vg_p256_check_point_adx = sym super::ec_p256_compressed::vg_p256_check_point_adx::vg_p256_check_point_adx,
         vg_p256_ecdh_table_adx = sym super::ecdh_p256::vg_p256_ecdh_table_adx::vg_p256_ecdh_table_adx,
-        vg_inv4_mod_p = sym super::ec_p192::vg_inv4_mod_p::vg_inv4_mod_p,
+        vg_inv4_mod_p = sym super::ec_brainpoolp256r1::vg_inv4_mod_p::vg_inv4_mod_p,
     )
 }
 
@@ -119,7 +119,7 @@ call {vg_inv4_mod_p}
         vg_p256_bits_n = sym super::ec_p256::vg_p256_bits_n::vg_p256_bits_n,
         vg_p256_peer = sym super::ec_p256_compressed::vg_p256_peer::vg_p256_peer,
         vg_p256_check_point = sym super::ec_p256_compressed::vg_p256_check_point::vg_p256_check_point,
-        vg_inv4_mod_p = sym super::ec_p192::vg_inv4_mod_p::vg_inv4_mod_p,
+        vg_inv4_mod_p = sym super::ec_brainpoolp256r1::vg_inv4_mod_p::vg_inv4_mod_p,
     )
 }
 
@@ -182,7 +182,7 @@ call {vg_inv4_mod_p}
         vg_p256_peer = sym super::ec_p256_compressed::vg_p256_peer::vg_p256_peer,
         vg_p256_check_point_adx = sym super::ec_p256_compressed::vg_p256_check_point_adx::vg_p256_check_point_adx,
         vg_p256_ecdh_table_adx = sym super::ecdh_p256::vg_p256_ecdh_table_adx::vg_p256_ecdh_table_adx,
-        vg_inv4_mod_p = sym super::ec_p192::vg_inv4_mod_p::vg_inv4_mod_p,
+        vg_inv4_mod_p = sym super::ec_brainpoolp256r1::vg_inv4_mod_p::vg_inv4_mod_p,
     )
 }
 

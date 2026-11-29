@@ -36,8 +36,8 @@ call {vg_brainpoolp256r1_add_complete}
 call {vg_brainpoolp256r1_add_complete}
 .base64 "D7aEH+AFAAC5AAAAAEgpwUiLhwACAABIi5dgAgAASDHCSCHKSDHQSImHAAIAAEiLhwgCAABIi5doAgAASDHCSCHKSDHQSImHCAIAAEiLhxACAABIi5dwAgAASDHCSCHKSDHQSImHEAIAAEiLhxgCAABIi5d4AgAASDHCSCHKSDHQSImHGAIAAEiLhyACAABIi5eAAgAASDHCSCHKSDHQSImHIAIAAEiLhygCAABIi5eIAgAASDHCSCHKSDHQSImHKAIAAEiLhzACAABIi5eQAgAASDHCSCHKSDHQSImHMAIAAEiLhzgCAABIi5eYAgAASDHCSCHKSDHQSImHOAIAAEiLh0ACAABIi5egAgAASDHCSCHKSDHQSImHQAIAAEiLh0gCAABIi5eoAgAASDHCSCHKSDHQSImHSAIAAEiLh1ACAABIi5ewAgAASDHCSCHKSDHQSImHUAIAAEiLh1gCAABIi5e4AgAASDHCSCHKSDHQSImHWAIAAEiF2w=="
 jne 21b
-.base64 "ZkgPfsNmSA9+zWZJD37UZkkPft1mSQ9+5mZJD37v"
-call {vg_brainpoolp256r1_inv_mod_p}
+.base64 "ZkgPfsNmSA9+zWZJD37UZkkPft1mSQ9+5mZJD37vSLi5if3OkFWnxkiJh4AAAABIuLfjHRB7Oz7GSImHAAQAAEi4xG7xSFrCcKdIiYcIBAAASLgflITKoQk1GkiJhxAEAABIuMlrOAfsfd1fSImHGAQAAA=="
+call {vg_inv4_mod_p}
 call {vg_brainpoolp256r1_affine_x}
 .base64 "ScfGIAIAAEnHx+ADAAA="
 call {vg_brainpoolp256r1_mul_p}
@@ -49,7 +49,7 @@ call {vg_brainpoolp256r1_mul_p}
         vg_brainpoolp256r1_bits_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_bits_p::vg_brainpoolp256r1_bits_p,
         vg_brainpoolp256r1_bits_n = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_bits_n::vg_brainpoolp256r1_bits_n,
         vg_brainpoolp256r1_add_complete = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_add_complete::vg_brainpoolp256r1_add_complete,
-        vg_brainpoolp256r1_inv_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_inv_mod_p::vg_brainpoolp256r1_inv_mod_p,
+        vg_inv4_mod_p = sym super::ec_brainpoolp256r1::vg_inv4_mod_p::vg_inv4_mod_p,
         vg_brainpoolp256r1_affine_x = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_affine_x::vg_brainpoolp256r1_affine_x,
         vg_brainpoolp256r1_mul_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_mul_p::vg_brainpoolp256r1_mul_p,
     )
@@ -72,18 +72,6 @@ pub(crate) mod vg_brainpoolp256r1_bits_n;
 pub(crate) mod vg_brainpoolp256r1_bits_p;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_inv_ab.rs"]
-pub(crate) mod vg_brainpoolp256r1_inv_ab;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_inv_fg.rs"]
-pub(crate) mod vg_brainpoolp256r1_inv_fg;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_inv_mod_p.rs"]
-pub(crate) mod vg_brainpoolp256r1_inv_mod_p;
-
-#[rustfmt::skip]
 #[path = "internal/vg_brainpoolp256r1_mul_p.rs"]
 pub(crate) mod vg_brainpoolp256r1_mul_p;
 
@@ -92,5 +80,5 @@ pub(crate) mod vg_brainpoolp256r1_mul_p;
 pub(crate) mod vg_brainpoolp256r1_setup;
 
 #[rustfmt::skip]
-#[path = "internal/vg_divsteps14.rs"]
-pub(crate) mod vg_divsteps14;
+#[path = "internal/vg_inv4_mod_p.rs"]
+pub(crate) mod vg_inv4_mod_p;

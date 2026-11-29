@@ -31,7 +31,7 @@ jne 20b
 call {vg_brainpoolp512r1_mul_n}
 .base64 "SIufwAcAAEiLr8gHAABMi6fQBwAATIuv2AcAAEyLt+AHAABMi7/oBwAAww=="
 .p2align 6"#,
-        vg_divsteps14 = sym crate::ec_brainpoolp256r1::vg_divsteps14::vg_divsteps14,
+        vg_divsteps14 = sym crate::ec_brainpoolp320r1::vg_divsteps14::vg_divsteps14,
         vg_brainpoolp512r1_inv_fg = sym crate::ec_brainpoolp512r1::vg_brainpoolp512r1_inv_fg::vg_brainpoolp512r1_inv_fg,
         vg_brainpoolp512r1_inv_ab = sym crate::ec_brainpoolp512r1::vg_brainpoolp512r1_inv_ab::vg_brainpoolp512r1_inv_ab,
         vg_brainpoolp512r1_mul_n = sym crate::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_mul_n::vg_brainpoolp512r1_mul_n,

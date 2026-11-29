@@ -35,7 +35,7 @@ call {vg_secp256k1_affine_x}
         vg_secp256k1_bits_p = sym super::ec_secp256k1::vg_secp256k1_bits_p::vg_secp256k1_bits_p,
         vg_secp256k1_bits_n = sym super::ec_secp256k1::vg_secp256k1_bits_n::vg_secp256k1_bits_n,
         vg_secp256k1_mul = sym super::ec_secp256k1::vg_secp256k1_mul::vg_secp256k1_mul,
-        vg_inv4_mod_p = sym super::ec_p192::vg_inv4_mod_p::vg_inv4_mod_p,
+        vg_inv4_mod_p = sym super::ec_brainpoolp256r1::vg_inv4_mod_p::vg_inv4_mod_p,
         vg_secp256k1_affine_x = sym super::ec_secp256k1::vg_secp256k1_affine_x::vg_secp256k1_affine_x,
     )
 }

@@ -44,7 +44,7 @@ call {vg_p192_affine_x}
         vg_p192_peer = sym super::ec_p192_compressed::vg_p192_peer::vg_p192_peer,
         vg_p192_check_point = sym super::ec_p192_compressed::vg_p192_check_point::vg_p192_check_point,
         vg_p192_mul = sym super::ec_p192::vg_p192_mul::vg_p192_mul,
-        vg_inv4_mod_p = sym super::ec_p192::vg_inv4_mod_p::vg_inv4_mod_p,
+        vg_inv4_mod_p = sym super::ec_brainpoolp256r1::vg_inv4_mod_p::vg_inv4_mod_p,
         vg_p192_affine_x = sym super::ec_p192::vg_p192_affine_x::vg_p192_affine_x,
     )
 }
