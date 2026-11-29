@@ -205,8 +205,10 @@ tactic_template "s4_xd " v:ident : tactic =>
 theorem xdLe_batchHM {k m : Nat} {b : Prog isa} (B : BatchHMOk16 m b) : xdLe k b = true :=
   xdLe_of_le (by rw [B.xd]; exact Nat.zero_le _)
 
-theorem xdLe_batchP {k N₀ m : Nat} {b : Prog isa} (B : BatchPOk16 N₀ m b) : xdLe k b = true :=
-  xdLe_of_le (by rw [B.xd]; exact Nat.zero_le _)
+theorem xdLe_batchP {k : Nat} {name : String} {b : Prog isa} (B : BatchPOk16 b) (hk : 8 ≤ k) :
+    xdLe k (.call name b) = true := by
+  apply xdLe_of_le
+  simpa only [Code.x86_64Depth, B.xd, Nat.add_zero, Nat.zero_add] using hk
 
 /-- The shared hash leaf fits the caller's existing return-address budget. -/
 theorem xdLe_hashBlocks {k : Nat} (v : Sample4Impl) (b : Nat → Prog isa)
@@ -225,10 +227,10 @@ and the halves of K-PKE key generation (`hR`). -/
 tactic_template "kgh_xd " v:ident b:ident p:ident B:ident P:ident hR:ident : tactic =>
   `(tactic| repeat' (first
     | (closedH_in $v $b $p; decide +kernel)
-    | with_reducible exact xdLe_block _
+    | with_reducible exact xdLe_block _ | with_reducible exact xdLe_batchP $P (by decide)
     | with_reducible apply xdLe_seq | with_reducible apply xdLe_ite | with_reducible apply xdLe_call
     | with_reducible exact xdLe_hashBlocks $v $b $B _ (by decide) (by decide)
-    | with_reducible apply xdLe_batchHM ($B _ (by decide)) | with_reducible apply xdLe_batchP ($P (_, _) (by decide))
+    | with_reducible apply xdLe_batchHM ($B _ (by decide))
     | with_reducible apply xdLe_callee ($hR).ntt | with_reducible apply xdLe_callee ($hR).row
     | (code_whnf; closedH_in $v $b $p; decide +kernel)
     | with_reducible apply xdLe_prfs $v _ _ _ _ (by decide) | with_reducible apply xdLe_callee ($v).arith.cbd16
@@ -241,9 +243,9 @@ functions (`hK`). -/
 tactic_template "ecp_xd " v:ident p:ident P:ident hK:ident : tactic =>
   `(tactic| repeat' (first
     | (closedP_in $v $p; decide +kernel)
-    | with_reducible exact xdLe_block _
+    | with_reducible exact xdLe_block _ | with_reducible exact xdLe_batchP $P (by decide)
     | with_reducible apply xdLe_seq | with_reducible apply xdLe_ite | with_reducible apply xdLe_call
-    | with_reducible apply xdLe_batchP ($P (_, _) (by decide)) | with_reducible apply xdLe_callee ($hK).enc
+    | with_reducible apply xdLe_callee ($hK).enc
     | (code_whnf; closedP_in $v $p; decide +kernel)
     | with_reducible apply xdLe_callee ($v).arith.cbd16
     | with_reducible exact xdLe_seqR_zero _ _ | with_reducible apply xdLe_seqR_succ
@@ -289,8 +291,8 @@ theorem decapsSel_of {K : Kem16} (v : Sample4Impl) {P : Prog isa → Prop}
   · exact h
 
 theorem keyGenHSel_of (v : Sample4Impl) {P : Prog isa → Prop}
-    (hH : ∀ (b : Nat → Prog isa) (p : Nat → Nat → Prog isa), (∀ m ≤ 3, BatchHMOk16 m (b m)) →
-      (∀ q ∈ Impl.MlKem.X86_64.Sample4.pnUses, BatchPOk16 q.1 q.2 (p q.1 q.2)) →
+    (hH : ∀ (b : Nat → Prog isa) (p : Prog isa), (∀ m ≤ 3, BatchHMOk16 m (b m)) →
+      BatchPOk16 p →
       P (kemKeyGenH16 kem768w v.callee b p))
     (h : P (kemKeyGenSel kem768w v.callee)) : P (kemKeyGenHSel v.callee) := by
   unfold kemKeyGenHSel
@@ -300,7 +302,7 @@ theorem keyGenHSel_of (v : Sample4Impl) {P : Prog isa → Prop}
   | some _, none => exact h
 
 theorem encapsHPSel_of (v : Sample4Impl) {P : Prog isa → Prop}
-    (hP : ∀ p : Nat → Nat → Prog isa, (∀ q ∈ Impl.MlKem.X86_64.Sample4.pnUses, BatchPOk16 q.1 q.2 (p q.1 q.2)) →
+    (hP : ∀ p : Prog isa, BatchPOk16 p →
       P (kemEncapsHP16 kem768w v.callee p))
     (h : P (kemEncapsHSel kem768w v.callee)) : P (kemEncapsHPSel v.callee) := by
   unfold kemEncapsHPSel

@@ -374,17 +374,23 @@ structure Callee4 where
   blocks of `ek` into `H`'s sponge (`Sample4.sampleHM fast m`), if the
   implementation has one. -/
   batchHM16 : Option (Nat → Prog isa)
-  /-- The fragment key generation and encapsulation inline to sample three
-  entries of the matrix with 16-bit coefficients while computing
-  `PRF₂(σ, N₀)`, …, `PRF₂(σ, N₀ + m - 1)` for `m ≤ 3`
-  (`Sample4.samplePN fast N₀ m`), if the implementation has one. -/
-  batchP16 : Option (Nat → Nat → Prog isa)
+  /-- The function key generation and encapsulation call (`prfName`) to sample
+  three entries of the matrix with 16-bit coefficients while computing
+  `PRF₂(σ, N₀)`, `PRF₂(σ, N₀ + 1)` and `PRF₂(σ, N₀ + 2)`
+  (`Sample4.sampleP fast`), if the implementation has one. -/
+  batchP16 : Option (Prog isa)
 
 /-- A distinct internal symbol for this implementation's matrix/hash fragment. -/
 def Callee4.hashName (c : Callee4) : String :=
   match c.s16 with
   | some (name, _) => name.replace "vg_mlkem16_sample_ntt4" "vg_mlkem16_sample_hash"
   | none => c.name ++ "_hash"
+
+/-- The symbol of `batchP16`. -/
+def Callee4.prfName (c : Callee4) : String :=
+  match c.s16 with
+  | some (name, _) => name.replace "vg_mlkem16_sample_ntt4" "vg_mlkem16_sample_prf"
+  | none => c.name ++ "_prf"
 
 /-- Reuse the shared three-block hash fragment when available. -/
 def Callee4.hashBlocks (c : Callee4) (b : Nat → Prog isa) (m : Nat) : Prog isa :=
@@ -401,13 +407,13 @@ def Callee4.scalar : Callee4 := ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, p
 def Callee4.avx2 : Callee4 :=
   ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, (fun n k o w => prfsAvx2 n k o w), .sse16,
     some ("vg_mlkem16_sample_ntt4_avx2", Sample4.sampleNTT4Avx2 false true),
-    some (Sample4.sampleH false true), some (Sample4.sampleHM false), some (Sample4.samplePN false)⟩
+    some (Sample4.sampleH false true), some (Sample4.sampleHM false), some (Sample4.sampleP false)⟩
 
 /-- Four-way sampling with AVX-512VL quadword rotates. -/
 def Callee4.avx512 : Callee4 :=
   ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, (fun n k o w => prfsAvx2 n k o w true), .sse16,
     some ("vg_mlkem16_sample_ntt4_avx512", Sample4.sampleNTT4Avx2 true true),
-    some (Sample4.sampleH true true), some (Sample4.sampleHM true), some (Sample4.samplePN true)⟩
+    some (Sample4.sampleH true true), some (Sample4.sampleHM true), some (Sample4.sampleP true)⟩
 
 /-- `SampleNTT` of the four seeds at `scratch` to the four polynomials from
 `a`, with the working space `scr` (8192 bytes), and `r15 ← r15 ∧ result`. -/
