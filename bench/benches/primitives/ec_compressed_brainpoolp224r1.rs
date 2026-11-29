@@ -4,7 +4,7 @@ use criterion::Criterion;
 
 pub const USES: &[&str] = &["ec_brainpoolp224r1_compressed"];
 
-#[cfg(target_arch = "x86_64")]
+#[cfg(any(target_arch = "x86_64", target_arch = "arm"))]
 pub fn bench(c: &mut Criterion) {
     crate::ec_compressed::ec_compressed_bench!(
         c,
@@ -15,5 +15,5 @@ pub fn bench(c: &mut Criterion) {
     );
 }
 
-#[cfg(not(target_arch = "x86_64"))]
+#[cfg(not(any(target_arch = "x86_64", target_arch = "arm")))]
 pub fn bench(_: &mut Criterion) {}
