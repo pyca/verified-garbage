@@ -36,6 +36,8 @@ pub(crate) mod p521;
 pub(crate) mod secp256k1;
 mod validate;
 
+#[cfg(target_arch = "aarch64")]
+pub use brainpoolp224r1::BrainpoolP224r1;
 #[cfg(any(
     target_arch = "x86",
     target_arch = "x86_64",
@@ -45,8 +47,6 @@ mod validate;
     target_arch = "riscv64"
 ))]
 pub use brainpoolp320r1::BrainpoolP320r1;
-#[cfg(target_arch = "aarch64")]
-pub use brainpoolp224r1::BrainpoolP224r1;
 pub use ecdsa::SignatureHash;
 
 use crate::error::InvalidKey;

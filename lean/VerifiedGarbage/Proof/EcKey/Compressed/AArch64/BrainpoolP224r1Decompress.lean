@@ -62,14 +62,23 @@ materialize_shared baseline := code
   apply Proof.Weierstrass.AArch64.ChainOk.of_check
   decide +kernel
 
-/-- The root's products are inline (`Mont.rootCallOf` names no function for
-brainpoolP224r1's `p`). -/
+/-- BrainpoolP224r1's `p` takes the general form of the multiplication function,
+which the root's power calls (`rootMod`). -/
+theorem brainpoolp224r1p_ok : Proof.Weierstrass.AArch64.Mont.ModOk 4 Spec.BrainpoolP224r1.p := .inr {
+  hn := by decide
+  m_lt := by decide +kernel
+  inv := by decide +kernel
+  red := by decide +kernel
+  g := by decide +kernel
+  novec := by decide +kernel }
+
 theorem rootCall : RootCall brainpoolp224r1 := by
   intro f m h
   have e : (Impl.Weierstrass.AArch64.Mont.rootCallOf (Impl.EcKey.Compressed.AArch64.rootMod brainpoolp224r1)).map
-      Prod.snd = none := by decide +kernel
+      Prod.snd = some Spec.BrainpoolP224r1.p := by decide +kernel
   rw [h] at e
-  cases e
+  obtain rfl := Option.some.inj e
+  exact ⟨rfl, brainpoolp224r1p_ok⟩
 
  theorem verified (hL : Proof.Weierstrass.Law Spec.BrainpoolP224r1.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :

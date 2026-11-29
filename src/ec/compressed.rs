@@ -142,6 +142,8 @@ codec!(
 
 #[cfg(test)]
 mod tests {
+    #[cfg(target_arch = "aarch64")]
+    use crate::ec::BrainpoolP224r1;
     #[cfg(any(
         target_arch = "x86",
         target_arch = "x86_64",
@@ -151,8 +153,6 @@ mod tests {
         target_arch = "riscv64"
     ))]
     use crate::ec::BrainpoolP320r1;
-    #[cfg(target_arch = "aarch64")]
-    use crate::ec::BrainpoolP224r1;
     use crate::ec::P521;
     use crate::ec::PrivateKey;
     use crate::ec::{

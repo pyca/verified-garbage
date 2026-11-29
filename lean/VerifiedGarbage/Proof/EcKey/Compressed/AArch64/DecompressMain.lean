@@ -640,7 +640,8 @@ them modulo `p`. -/
       have h5 : (5 == c.n) = false := by simp only [beq_eq_false_iff_ne]; omega_using [h]
       simp only [VG.Impl.Weierstrass.AArch64.Mont.rootFns, List.find?_cons, List.find?_nil,
         Impl.Weierstrass.Mont.brainpoolp320r1p, Impl.Weierstrass.Mont.brainpoolp256r1p,
-        Impl.Weierstrass.Mont.secp256k1p, Impl.Weierstrass.Mont.p224p, hn, h5, h6,
+        Impl.Weierstrass.Mont.secp256k1p, Impl.Weierstrass.Mont.p224p,
+        Impl.Weierstrass.Mont.brainpoolp224r1p, hn, h5, h6,
         Bool.false_and, Option.map_none, reduceCtorEq] at hf
     · cases hf
 

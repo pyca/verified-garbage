@@ -2,10 +2,7 @@
 
 use criterion::Criterion;
 
-pub const USES: &[&str] = &[
-    "ecdh_brainpoolp224r1",
-    "ec_brainpoolp224r1",
-];
+pub const USES: &[&str] = &["ecdh_brainpoolp224r1", "ec_brainpoolp224r1"];
 
 #[cfg(target_arch = "aarch64")]
 pub fn bench(c: &mut Criterion) {
