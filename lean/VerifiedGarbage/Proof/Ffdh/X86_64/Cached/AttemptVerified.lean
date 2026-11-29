@@ -1870,8 +1870,9 @@ open VG.Impl.Rsa.X86_64
 open VG.Proof.Bignum.X86_64 (R2Impl Verified.of_inline_verified bytesAt_overlay)
 open VG.Proof.Bignum.X86_64 (inlineOk_seqs inline_seqs inline_of_noCalls map_inline_of_noCalls allInstrs_inline)
 
-def attemptWith (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  VG.Impl.Ffdh.X86_64.Cached.Generate.code mul (.seq (.block r2Head) (R2Words.choice mul))
+def attemptWith (mul : Nat → Nat → Nat → Prog isa)
+    (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  VG.Impl.Ffdh.X86_64.Cached.Generate.code mul (.seq (.block r2Head) (R2Words.choice mul sh)) sh
 
 private theorem all_seqs (p : Instr → Bool) (l : List (Prog isa)) :
     (seqs l).allInstrs p = l.all (fun c => c.allInstrs p) := by
@@ -1918,9 +1919,9 @@ private theorem k_loop (a : Prog isa) (c : Cond) : (Code.loop a c).InlineOk = a.
 private theorem k_empty : (Code.block ([] : List Instr) : Prog isa).InlineOk = true := rfl
 
 private theorem template_inlineOk (mul : Nat → Nat → Nat → Prog isa)
-    (hp : (attemptWith (fun _ _ _ => .block [])).InlineOk = true)
+    (hp : (attemptWith (fun _ _ _ => .block []) .call).InlineOk = true)
     (hm : ∀ o a b, (mul o a b).InlineOk = true) :
-    (attemptWith mul).InlineOk = true := by
+    (attemptWith mul .call).InlineOk = true := by
   unfold attemptWith VG.Impl.Ffdh.X86_64.Cached.Generate.code VG.Impl.Ffdh.X86_64.Cached.Generate.body
     VG.Impl.Ffdh.X86_64.Cached.Generate.main VG.Impl.Ffdh.X86_64.Cached.Generate.core
     VG.Impl.Ffdh.X86_64.Cached.Generate.tail VG.Impl.Ffdh.X86_64.Cached.Generate.comb
@@ -1939,7 +1940,7 @@ private theorem template_inlineOk (mul : Nat → Nat → Nat → Prog isa)
   exact hp
 
 private theorem template_inline (mul : Nat → Nat → Nat → Prog isa) :
-    (attemptWith mul).inline = attemptWith (fun o a b => (mul o a b).inline) := by
+    (attemptWith mul .call).inline = attemptWith (fun o a b => (mul o a b).inline) := by
   unfold attemptWith VG.Impl.Ffdh.X86_64.Cached.Generate.code VG.Impl.Ffdh.X86_64.Cached.Generate.body
     VG.Impl.Ffdh.X86_64.Cached.Generate.main VG.Impl.Ffdh.X86_64.Cached.Generate.core
     VG.Impl.Ffdh.X86_64.Cached.Generate.tail VG.Impl.Ffdh.X86_64.Cached.Generate.comb
@@ -1953,7 +1954,7 @@ private theorem template_inline (mul : Nat → Nat → Nat → Prog isa) :
 def attemptInline (v : RoundImpl) : Prog isa := attemptWith v.mont.mm
 
 /-- The attempt as emitted: `mm`, which inlines to `attemptInline`. -/
-def attemptCode (v : RoundImpl) : Prog isa := attemptWith v.mm
+def attemptCode (v : RoundImpl) : Prog isa := attemptWith v.mm .call
 
 theorem attemptCode_inline (v : RoundImpl) : (attemptCode v).inline = attemptInline v := by
   have h := template_inline v.mm

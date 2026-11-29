@@ -110,153 +110,116 @@ jne 230b
 231:
 .base64 "S4kE8EmDxgFNOeY="
 jne 231b
-.base64 "S4kE4EuJROAISYkUyEiLj9AAAABIA08wSImP0AAAAA=="
-232:
-.base64 "SItfYEyLV0BMi0dQTItnMEiLd1gx7UUx9g=="
-233:
-.base64 "SAHtSosE80gRwEuJBPBIGe1Jg8YBTTnm"
-jne 233b
-.base64 "McBIAe1Ig9AAS4kE4DHtRTH2"
-234:
-.base64 "SAHtS4sE8EsbBPJKiQT2SBntSYPGAU055g=="
-jne 234b
-.base64 "S4sE4EgB7UiD2ABIGe1FMfY="
-235:
-.base64 "S4sE8EqLFPZIMdBIIehIMdBKiQTzSYPGAU055g=="
-jne 235b
-.base64 "SIuP0AAAAEiD6QFIiY/QAAAA"
-jne 232b
+.base64 "S4kE4EuJROAISYkUyEiLj9AAAABIA08w"
+call {vg_bignum_doubles_r2}
 .base64 "uAYAAABIiYfQAAAA"
-236:
+232:
 .base64 "ugQAAAC5BAAAAEG4BAAAAA=="
 call {vg_rsa_mont_mul_adx}
 .base64 "SIuH0AAAAEiD6AFIiYfQAAAA"
-jne 236b
+jne 232b
 jmp 228f
 227:
 .base64 "SItfYEyLV0BMi2cwTItHWDHtRTH2"
-237:
+233:
 .base64 "McBIAe1LGwTySBntSokE80mDxgFNOeY="
-jne 237b
-.base64 "S4t04vhIifJIg/L/SMfA/////zHJQb1AAAAA"
-238:
-.base64 "SAHASBHSTRnbSYnWSSn2TRn/SYP3/00J302F/0kPRdZIAclMKflJg+0B"
-jne 238b
-.base64 "SYkISItPMEjB6QJIiY/QAAAA"
-239:
-.base64 "SItfYEyLV0BMi0dQTItnMEiLb1hLi3Ti+EqLVOP4SotE4/BJifFJKdFJg/kBTRnJTYnLSYPz/0wh2kmJxkmJ1UiLRQBJ9+VMAfBMEepIidFIg8EBSYnFSInISPfmSSnGTTn1TRn/TAH5SSH3TQH+SYn3SYPvAU0590iD0QBMCclLi0Ti8Ej34UmJwUmJ00uLROL4SPfhTAHYSIPSAE6LbOPoTSnNTot04/BJGcZOi3zj+EkZ102J+00B200Z20wB2UuLROLwTCHYS4tU4vhMIdpJAcVJEdZJg9cATYn7TQHbTRnbTAHZS4tE4vBMIdhLi1Ti+Ewh2kkBxUkR1kmD1wBJiwJI9+FJidEx0kgpwkmJEEgZ7UG+AQAAAA=="
-240:
-.base64 "S4sE8kj34UwByEiD0gBJidFKi1Tz+EgB7UgZwkgZ7UuJFPBJg8YBTTnm"
-jne 240b
-.base64 "SotU4/hIAe1MGcpLiRTgS4sE4EgBwE0Z2zHtRTH2"
-241:
-.base64 "S4sE8kwh2EgB7UsTBPBIGe1LiQTwSYPGAU055g=="
-jne 241b
-.base64 "S4sE4EgB7UiD0ABLiQTgTInGRTH2"
-242:
-.base64 "SosE9kqJBPNJg8YBTTnm"
-jne 242b
-.base64 "SIuP0AAAAEiD6QFIiY/QAAAA"
-jne 239b
+jne 233b
+call {vg_bignum_recip}
+.base64 "SItPMEjB6QI="
+call {vg_bignum_r2_steps}
 .base64 "uAIAAABIiYfQAAAA"
-243:
+234:
 .base64 "ugQAAAC5BAAAAEG4BAAAAA=="
 call {vg_rsa_mont_mul_adx}
 .base64 "SIuH0AAAAEiD6AFIiYfQAAAA"
-jne 243b
+jne 234b
 228:
 .base64 "ugYAAAC5BAAAAEG4BwAAAA=="
 call {vg_rsa_mont_mul_adx}
 .base64 "SItUJDBIiZeIAAAASItSEEiJl5AAAABIiZeoAAAASIuHgAAAAEiLkKAAAABIiZe4AAAASIuHgAAAAEiLkKgAAABIiZfAAAAA"
-244:
+235:
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
 call {vg_rsa_mont_mul_adx}
 .base64 "TItHaEyLZzAxwEUx9g=="
-245:
+236:
 .base64 "S4kE8EmDxgFNOeY="
-jne 245b
+jne 236b
 .base64 "S4kE4EuJROAISIu3uAAAAEyLj8AAAABFMe1Ii4eoAAAASIPoAUiLl5AAAABIa9IASAHQTInKSMHiA0g50A=="
-jb 246f
+jb 237f
 .base64 "MdI="
-jmp 247f
-246:
+jmp 238f
+237:
 .base64 "SYnAScHoA02Jyk0pwkIPtlQW/0iJwUiD4QdI0+pIg+IB"
-247:
+238:
 .base64 "SQnVSIuHqAAAAEiD6AFIi5eQAAAASGvSAUgB0EyJykjB4gNIOdA="
-jb 248f
+jb 239f
 .base64 "MdI="
-jmp 249f
-248:
+jmp 240f
+239:
 .base64 "SYnAScHoA02Jyk0pwkIPtlQW/0iJwUiD4QdI0+pIg+IB"
-249:
+240:
 .base64 "SNHiSQnVSIuHqAAAAEiD6AFIi5eQAAAASGvSAkgB0EyJykjB4gNIOdA="
-jb 250f
+jb 241f
 .base64 "MdI="
-jmp 251f
-250:
+jmp 242f
+241:
 .base64 "SYnAScHoA02Jyk0pwkIPtlQW/0iJwUiD4QdI0+pIg+IB"
-251:
+242:
 .base64 "SMHiAkkJ1UiLh6gAAABIg+gBSIuXkAAAAEhr0gNIAdBMicpIweIDSDnQ"
-jb 252f
+jb 243f
 .base64 "MdI="
-jmp 253f
-252:
+jmp 244f
+243:
 .base64 "SYnAScHoA02Jyk0pwkIPtlQW/0iJwUiD4QdI0+pIg+IB"
-253:
+244:
 .base64 "SMHiA0kJ1UiLh6gAAABIg+gBSIuXkAAAAEhr0gRIAdBMicpIweIDSDnQ"
-jb 254f
+jb 245f
 .base64 "MdI="
-jmp 255f
-254:
+jmp 246f
+245:
 .base64 "SYnAScHoA02Jyk0pwkIPtlQW/0iJwUiD4QdI0+pIg+IB"
-255:
-.base64 "SMHiBEkJ1THASImHsAAAAA=="
-256:
-.base64 "SIuHsAAAAEiJwkwx6kiD+gFIGdJIg8ACTItnMEiJw0kPr9xIweMDSAOfiAAAAEiDwxhIid5Ii19oRTH2"
-257:
-.base64 "SosE9kgh0EoLBPNKiQTzSYPGAU055g=="
-jne 257b
-.base64 "SIuHsAAAAEiDwAFIiYewAAAASIP4IA=="
-jne 256b
+246:
+.base64 "SMHiBEkJ1Q=="
+call {vg_ffdh_comb_select}
 .base64 "ugYAAAC5BgAAAEG4BQAAAA=="
 call {vg_rsa_mont_mul_adx}
 .base64 "SIuHqAAAAEiD6AFIiYeoAAAA"
-jne 244b
+jne 235b
 .base64 "ugYAAAC5BgAAAEG4BwAAAA=="
 call {vg_rsa_mont_mul_adx}
 .base64 "SIuHgAAAAEiLkJgAAABIiZCwAAAASIuQ2AAAAEiJkJgAAABMi2cwSItfeEyLV3Ax7UUx9g=="
-258:
+247:
 .base64 "SAHtSosE80sbBPJIGe1Jg8YBTTnm"
-jne 258b
+jne 247b
 .base64 "SInoSIPgAUiJh/AAAABMi2cwSIt3cEiLX1hFMfY="
-259:
+248:
 .base64 "SosE9kqJBPNJg8YBTTnm"
-jne 259b
+jne 248b
 .base64 "SItfWEiLA0iDyAFIiQNMi2cwSItfWEyLV0Ax7UUx9g=="
-260:
+249:
 .base64 "SAHtSosE80sbBPJIGe1Jg8YBTTnm"
-jne 260b
+jne 249b
 .base64 "SInoSIPgAUgjh/AAAABIiYfwAAAARTH/SSnHSItfcEiLh4AAAABIi7CwAAAASIuIkAAAADHSSYn2SQHO"
-261:
+250:
 .base64 "SInVSIPlBw=="
-je 262f
-jmp 263f
-262:
+je 251f
+jmp 252f
+251:
 .base64 "SInVSMHtA0iLBOtMIfg="
-263:
+252:
 .base64 "SYPuAUGIBkjB6AhIg8IBSDnK"
-jne 261b
+jne 250b
 .base64 "SIuH8AAAAEiLv4AAAABIiYfwAAAARTH/SSnHTIufoAAAAEiLl5AAAABIK5eoAAAASSnTSIuPkAAAAA=="
-264:
+253:
 .base64 "QQ+2A0wh+EGIA0mDwwFIg+kB"
-jne 264b
+jne 253b
 .base64 "SIuH8AAAAEjR4LoDAAAASCnCSInQ"
 jmp 226f
 225:
 .base64 "SIu/gAAAAEiJh/AAAABFMf9JKcdMi5+gAAAASIuXkAAAAEgrl6gAAABJKdNIi4+QAAAA"
-265:
+254:
 .base64 "QQ+2A0wh+EGIA0mDwwFIg+kB"
-jne 265b
+jne 254b
 .base64 "uAIAAAA="
 226:
 jmp 21f
@@ -265,6 +228,10 @@ jmp 21f
 21:
 .base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyjD"
 .p2align 6"#,
+        vg_bignum_doubles_r2 = sym crate::dsa::vg_bignum_doubles_r2::vg_bignum_doubles_r2,
         vg_rsa_mont_mul_adx = sym crate::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
+        vg_bignum_recip = sym crate::dsa::vg_bignum_recip::vg_bignum_recip,
+        vg_bignum_r2_steps = sym crate::dsa::vg_bignum_r2_steps::vg_bignum_r2_steps,
+        vg_ffdh_comb_select = sym crate::ffdh::vg_ffdh_comb_select::vg_ffdh_comb_select,
     )
 }

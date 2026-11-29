@@ -228,7 +228,7 @@ theorem codeC_eq (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) :
             (.ite .e (seqs (VG.Impl.Ffdh.X86_64.Ifma.expC PubIfma.pay3072 sp sl))
               (.seq (.block (VG.Impl.Ffdh.X86_64.Ifma.fits PubIfma.pay4096 sl))
                 (.ite .e (seqs (VG.Impl.Ffdh.X86_64.Ifma.expC PubIfma.pay4096 sp sl))
-                  (seqs (Crt.expLoop mul Crt.tabSelect sp sl)))))))] := rfl
+                  (seqs (Crt.expLoop mul (Crt.tabSelectS .call) sp sl)))))))] := rfl
 
 theorem ifma_inline (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) (hs : ExpSlots sp sl) :
     @List.map (Code Instr Cond) (Prog isa) (@Code.inline Instr Cond) (VG.Impl.Ffdh.X86_64.Ifma.codeC mul sp sl) =
