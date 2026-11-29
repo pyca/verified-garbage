@@ -302,7 +302,7 @@ def redRound (M : Mod) (i : Nat) : List Instr :=
   match M.red with
   | .general => ([.movImm64 .rcx M.minv, .imul .rcx (t 0)] : List Instr) ++
       mulRowB (lateRow M) ((List.range M.n).map t) M.mo ++ carryUp (t M.n) (t (M.n + 1))
-  | .friendly ws => redFriendly false (t 0) ws (wins M.n i).tail ++ ([.mov32 (t 0) (.imm 0)] : List Instr)
+  | .friendly ws => redFriendly false (t 0) ws (wins M.n i).tail ++ ([.alu32 .xor (t 0) (.reg (t 0))] : List Instr)
 
 /-- Round `i` of `mul o a b` by `mul`: `t += a_i [b]`, then the reduction. -/
 def roundM (M : Mod) (a b i : Nat) : List Instr :=
@@ -346,7 +346,7 @@ def roundX (M : Mod) (a b i : Nat) : List Instr :=
   match M.red with
   | .general => ([.movImm64 .rdx M.minv, .imul .rdx (t 0)] : List Instr) ++
       rowX M.n (wins M.n i) M.mo
-  | .friendly ws => redFriendly true (t 0) ws (wins M.n i).tail ++ ([.mov32 (t 0) (.imm 0)] : List Instr)
+  | .friendly ws => redFriendly true (t 0) ws (wins M.n i).tail ++ ([.alu32 .xor (t 0) (.reg (t 0))] : List Instr)
 
 /-- Round `i` of `mul o a b`. -/
 def round (M : Mod) (a b i : Nat) : List Instr := if M.adx then roundX M a b i else roundM M a b i
@@ -1018,7 +1018,7 @@ stored at `[tmp + 8i]` and its register cleared for word `i + 9`; `rdx = a_i`,
 both carries cleared, `t += a_i [a + 8 (i + 1)]` (`8 - i` products into words
 `2i + 1 … i + 9`), and the carry OF into word `i + 9`. -/
 def sRow (M : Mod) (ra : Reg) (c a i : Nat) : List Instr :=
-  ([.store (rc c (M.tmp + 8 * i)) (xAcc i), .mov32 (xAcc i) (.imm 0), .mov .rdx (.mem (rcR ra c (a + 8 * i))),
+  ([.store (rc c (M.tmp + 8 * i)) (xAcc i), .alu32 .xor (xAcc i) (.reg (xAcc i)), .mov .rdx (.mem (rcR ra c (a + 8 * i))),
     .alu32 .xor .rax (.reg .rax)] : List Instr) ++ maddStepsC ra c (8 - i) (sWin i) (a + 8 * (i + 1)) ++ xTail (xAcc (i + 9))
 
 /-- Row 0 of `sqrPX`'s products of two different words, before the
@@ -1050,7 +1050,7 @@ def sDiagK (M : Mod) (ra : Reg) (c a k : Nat) : List Instr :=
 /-- Word 8 stored and its register cleared for word 17, both carries cleared,
 then the squares. -/
 def sDiag (M : Mod) (ra : Reg) (c a : Nat) : List Instr :=
-  ([.store (rc c (M.tmp + 64)) (xAcc 8), .mov32 (xAcc 17) (.imm 0), .alu32 .xor .rax (.reg .rax)] : List Instr) ++
+  ([.store (rc c (M.tmp + 64)) (xAcc 8), .alu32 .xor (xAcc 17) (.reg (xAcc 17)), .alu32 .xor .rax (.reg .rax)] : List Instr) ++
     (List.range 9).flatMap (sDiagK M ra c a)
 
 /-- `[o] = [a]² R⁻¹ mod p` for P-521's `p`, with BMI2 and ADX: the products
@@ -1215,7 +1215,7 @@ def row0 : List Reg → Nat → List Instr
 /-- The first round of a product by a general modulus, from any accumulator. -/
 def round0 (M : Mod) (a b : Nat) : List Instr :=
   [.mov .rcx (.mem (sc a))] ++ row0 ((List.range M.n).map (win M.n 0)) b ++
-    [.mov (win M.n 0 M.n) (.reg .rbp), .mov32 (win M.n 0 (M.n + 1)) (.imm 0)] ++ redRound M 0
+    [.mov (win M.n 0 M.n) (.reg .rbp), .alu32 .xor (win M.n 0 (M.n + 1)) (.reg (win M.n 0 (M.n + 1)))] ++ redRound M 0
 
 /-- The product of up to six words, in registers: as `mulG` without its
 stores, but for the first row. -/

@@ -45,7 +45,7 @@ def copyLong (len : Nat) : List Instr :=
   (List.range len).flatMap fun i => [.movzx8 .r10 (at_ .rsi i), .store8 (at_ .r9 i) .r10]
 
 /-- 72 zero bytes, through `r10`. -/
-def zeros : List Instr := .mov32 .r10 (.imm 0) :: (List.range 72).flatMap fun j => [.store8 (at_ .r9 j) .r10]
+def zeros : List Instr := .alu32 .xor .r10 (.reg .r10) :: (List.range 72).flatMap fun j => [.store8 (at_ .r9 j) .r10]
 
 /-- Copy the `rdx ≥ 1` bytes at `rsi` to `r11`, a byte at a time. -/
 def copyLoop : Prog isa :=

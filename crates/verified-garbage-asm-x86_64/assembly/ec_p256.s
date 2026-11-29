@@ -74,7 +74,7 @@ vg_ec_p256_public_key:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+520]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+992]
@@ -120,7 +120,7 @@ vg_ec_p256_public_key:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+528]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+992]
@@ -166,7 +166,7 @@ vg_ec_p256_public_key:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+536]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+992]
@@ -212,7 +212,7 @@ vg_ec_p256_public_key:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -281,7 +281,7 @@ vg_ec_p256_public_key:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1160]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
@@ -327,7 +327,7 @@ vg_ec_p256_public_key:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1168]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
@@ -373,7 +373,7 @@ vg_ec_p256_public_key:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1176]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
@@ -419,7 +419,7 @@ vg_ec_p256_public_key:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -488,7 +488,7 @@ vg_ec_p256_public_key:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+552]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+992]
@@ -534,7 +534,7 @@ vg_ec_p256_public_key:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+560]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+992]
@@ -580,7 +580,7 @@ vg_ec_p256_public_key:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+568]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+992]
@@ -626,7 +626,7 @@ vg_ec_p256_public_key:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
@@ -695,7 +695,7 @@ vg_ec_p256_public_key:
 	adc r11, rcx
 	adc r12, rbp
 	adc r13, 0
-	mov r8d, 0
+	xor r8d, r8d
 	mov rcx, QWORD PTR [rdi+1288]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
@@ -741,7 +741,7 @@ vg_ec_p256_public_key:
 	adc r12, rcx
 	adc r13, rbp
 	adc r8, 0
-	mov r9d, 0
+	xor r9d, r9d
 	mov rcx, QWORD PTR [rdi+1296]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
@@ -787,7 +787,7 @@ vg_ec_p256_public_key:
 	adc r13, rcx
 	adc r8, rbp
 	adc r9, 0
-	mov r10d, 0
+	xor r10d, r10d
 	mov rcx, QWORD PTR [rdi+1304]
 	xor ebp, ebp
 	mov rax, QWORD PTR [rdi+192]
@@ -833,7 +833,7 @@ vg_ec_p256_public_key:
 	adc r8, rcx
 	adc r9, rbp
 	adc r10, 0
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, r12
 	sub rax, QWORD PTR [rdi+64]
 	mov rcx, r13
