@@ -447,7 +447,9 @@ def Instr.rspFree : Instr → Bool
     | .zbcst _ _ _ m | .zbcstd _ _ _ m | .vpbroadcastdZ _ m => m.noRsp
   | .kLoad8 r _ m | .kStore8 m r _ => m.noRsp && r != .rsp
   | .eop op => op.rspFree
-  | .evLoad _ m | .evStore m _ | .evMadd52Load _ _ _ m => m.noRsp
+  | .evLoad _ m | .evBroadcastLoad _ m | .evStore m _ | .evMadd52Load _ _ _ m => m.noRsp
+  | .e5op _ => true
+  | .e5InsertLoad _ _ m _ | .e5ExtractStore m _ _ => m.noRsp
   | .evCmpUq _ d .. => d != .rsp
   | .evMaskAddQ k .. => k != .rsp
   | _ => false
@@ -546,6 +548,13 @@ theorem vy_setRsp (r : VReg) : (s.setReg .rsp x).vy r = s.vy r := by cases r <;>
 
 theorem setVy_setRsp (r : VReg) (v : BitVec 256) :
     (s.setReg .rsp x).setVy r v = (s.setVy r v).setReg .rsp x := by cases r <;> rfl
+
+theorem vz_setRsp (r : VReg) (i : Nat) : (s.setReg .rsp x).vz r i = s.vz r i := by cases r <;> rfl
+
+theorem vz_setRsp' (r : VReg) : (s.setReg .rsp x).vz r = s.vz r := funext (vz_setRsp r)
+
+theorem setVz_setRsp (r : VReg) (a b c d : BitVec 128) :
+    (s.setReg .rsp x).setVz r a b c d = (s.setVz r a b c d).setReg .rsp x := by cases r <;> rfl
 
 /-- An instruction that does not touch `rsp` runs from `s` with another
 `rsp` as from `s`. -/
@@ -738,7 +747,7 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
   | evMaskAddQ k d a b =>
     simp only [reduceRspFree, bne_iff_ne, ne_eq] at hi
     simp only [reduceExec, Option.map_some, setRsp_gpr hi, vy_setRsp, setVy_setRsp]
-  | evLoad d m =>
+  | evLoad d m | evBroadcastLoad d m =>
     simp only [reduceRspFree] at hi
     simp only [reduceExec, Option.map_map]; rw [ea_setRsp hi]
     simp only [Function.comp_def, setVy_setRsp]; rfl
@@ -749,6 +758,16 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
     simp only [reduceRspFree] at hi
     simp only [reduceExec, Option.map_map]; rw [ea_setRsp hi]
     simp only [Function.comp_def, vy_setRsp, setVy_setRsp]; rfl
+  | e5op op =>
+    simp only [reduceExec, Option.map_some]; congr 1
+    cases op <;> simp only [E5Op.exec, vz_setRsp, vz_setRsp', vy_setRsp, setVz_setRsp]
+  | e5InsertLoad d a m n =>
+    simp only [reduceRspFree] at hi
+    simp only [reduceExec, Option.map_map]; rw [ea_setRsp hi]
+    simp only [Function.comp_def, vz_setRsp', setVz_setRsp]; rfl
+  | e5ExtractStore m r n =>
+    simp only [reduceRspFree] at hi
+    simp only [reduceExec, ea_setRsp hi, vz_setRsp, store256_setRsp]
   | zop op =>
     simp only [reduceExec,Option.map_some]; congr 1; cases op <;> rfl
   | movdquTbl d m name ws | vmovdquTbl d m name ws =>
@@ -785,7 +804,7 @@ theorem addrs_setRsp {i : Instr} (hi : i.rspFree = true) : addrs i (s.setReg .rs
   case store | store32 | store8 | store16 =>
     simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [ea_setRsp hi.1]
   case movdquLoad | movdquStore | vbinLoad | vmovdquStore | evLoad | evStore | evMadd52Load | vmovdquLoad | vmovdqu32Load | vmovdqu32Store | vbroadcasti32x4
-      | vbroadcasti32x4H | vbroadcasti128 | zbcst | zbcstd | vpbroadcastdZ =>
+      | vbroadcasti32x4H | vbroadcasti128 | zbcst | zbcstd | vpbroadcastdZ | evBroadcastLoad | e5InsertLoad | e5ExtractStore =>
     simp only [reduceRspFree] at hi; simp only [addrs]; rw [ea_setRsp hi]
   case movzx8 | movzx16 =>
     simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [ea_setRsp hi.2]
