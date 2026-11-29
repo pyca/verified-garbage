@@ -627,12 +627,9 @@ vg_ec_brainpoolp320r1_public_key:
 	mov r13d, 0
 	mov r14d, 0
 	mov rcx, QWORD PTR [rdi+664]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1224]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1232]
@@ -665,16 +662,11 @@ vg_ec_brainpoolp320r1_public_key:
 	mov rbp, rdx
 	add r13, rbp
 	adc r14, 0
-	mov rax, r8
 	movabs rcx, 4404128606415658601
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -708,12 +700,9 @@ vg_ec_brainpoolp320r1_public_key:
 	add r13, rbp
 	adc r14, 0
 	mov rcx, QWORD PTR [rdi+672]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1224]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1232]
@@ -746,16 +735,11 @@ vg_ec_brainpoolp320r1_public_key:
 	mov rbp, rdx
 	add r14, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, 4404128606415658601
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -789,12 +773,9 @@ vg_ec_brainpoolp320r1_public_key:
 	add r14, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+680]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1224]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1232]
@@ -827,16 +808,11 @@ vg_ec_brainpoolp320r1_public_key:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, 4404128606415658601
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -870,12 +846,9 @@ vg_ec_brainpoolp320r1_public_key:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+688]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1224]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1232]
@@ -908,16 +881,11 @@ vg_ec_brainpoolp320r1_public_key:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, 4404128606415658601
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -951,12 +919,9 @@ vg_ec_brainpoolp320r1_public_key:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+696]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+1224]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+1232]
@@ -989,16 +954,11 @@ vg_ec_brainpoolp320r1_public_key:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, 4404128606415658601
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -1066,12 +1026,9 @@ vg_ec_brainpoolp320r1_public_key:
 	mov r13d, 0
 	mov r14d, 0
 	mov rcx, QWORD PTR [rdi+1584]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+224]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+232]
@@ -1104,16 +1061,11 @@ vg_ec_brainpoolp320r1_public_key:
 	mov rbp, rdx
 	add r13, rbp
 	adc r14, 0
-	mov rax, r8
 	movabs rcx, 4404128606415658601
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r8
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r8, rax
-	adc rdx, 0
-	add r8, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -1147,12 +1099,9 @@ vg_ec_brainpoolp320r1_public_key:
 	add r13, rbp
 	adc r14, 0
 	mov rcx, QWORD PTR [rdi+1592]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+224]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+232]
@@ -1185,16 +1134,11 @@ vg_ec_brainpoolp320r1_public_key:
 	mov rbp, rdx
 	add r14, rbp
 	adc r8, 0
-	mov rax, r9
 	movabs rcx, 4404128606415658601
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r9
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r9, rax
-	adc rdx, 0
-	add r9, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -1228,12 +1172,9 @@ vg_ec_brainpoolp320r1_public_key:
 	add r14, rbp
 	adc r8, 0
 	mov rcx, QWORD PTR [rdi+1600]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+224]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+232]
@@ -1266,16 +1207,11 @@ vg_ec_brainpoolp320r1_public_key:
 	mov rbp, rdx
 	add r8, rbp
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, 4404128606415658601
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r10
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r10, rax
-	adc rdx, 0
-	add r10, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -1309,12 +1245,9 @@ vg_ec_brainpoolp320r1_public_key:
 	add r8, rbp
 	adc r9, 0
 	mov rcx, QWORD PTR [rdi+1608]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+224]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+232]
@@ -1347,16 +1280,11 @@ vg_ec_brainpoolp320r1_public_key:
 	mov rbp, rdx
 	add r9, rbp
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, 4404128606415658601
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r11
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r11, rax
-	adc rdx, 0
-	add r11, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]
@@ -1390,12 +1318,9 @@ vg_ec_brainpoolp320r1_public_key:
 	add r9, rbp
 	adc r10, 0
 	mov rcx, QWORD PTR [rdi+1616]
-	mov ebp, 0
 	mov rax, QWORD PTR [rdi+224]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+232]
@@ -1428,16 +1353,11 @@ vg_ec_brainpoolp320r1_public_key:
 	mov rbp, rdx
 	add r10, rbp
 	adc r11, 0
-	mov rax, r12
 	movabs rcx, 4404128606415658601
-	mul rcx
-	mov rcx, rax
-	mov ebp, 0
+	imul rcx, r12
 	mov rax, QWORD PTR [rdi+64]
 	mul rcx
 	add r12, rax
-	adc rdx, 0
-	add r12, rbp
 	adc rdx, 0
 	mov rbp, rdx
 	mov rax, QWORD PTR [rdi+72]

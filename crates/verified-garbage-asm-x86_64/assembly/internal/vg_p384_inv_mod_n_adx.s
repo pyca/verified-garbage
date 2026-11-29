@@ -2149,10 +2149,8 @@ vg_p384_inv_mod_n_adx:
 	adox r14, rbp
 	adcx r15, rbp
 	adox r15, rbp
-	mov rax, r8
-	movabs rcx, 7986114184663260229
-	mul rcx
-	mov rdx, rax
+	movabs rdx, 7986114184663260229
+	imul rdx, r8
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+112]
 	adox r8, rax
@@ -2198,10 +2196,8 @@ vg_p384_inv_mod_n_adx:
 	adox r15, rbp
 	adcx r8, rbp
 	adox r8, rbp
-	mov rax, r9
-	movabs rcx, 7986114184663260229
-	mul rcx
-	mov rdx, rax
+	movabs rdx, 7986114184663260229
+	imul rdx, r9
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+112]
 	adox r9, rax
@@ -2247,10 +2243,8 @@ vg_p384_inv_mod_n_adx:
 	adox r8, rbp
 	adcx r9, rbp
 	adox r9, rbp
-	mov rax, r10
-	movabs rcx, 7986114184663260229
-	mul rcx
-	mov rdx, rax
+	movabs rdx, 7986114184663260229
+	imul rdx, r10
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+112]
 	adox r10, rax
@@ -2296,10 +2290,8 @@ vg_p384_inv_mod_n_adx:
 	adox r9, rbp
 	adcx r10, rbp
 	adox r10, rbp
-	mov rax, r11
-	movabs rcx, 7986114184663260229
-	mul rcx
-	mov rdx, rax
+	movabs rdx, 7986114184663260229
+	imul rdx, r11
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+112]
 	adox r11, rax
@@ -2345,10 +2337,8 @@ vg_p384_inv_mod_n_adx:
 	adox r10, rbp
 	adcx r11, rbp
 	adox r11, rbp
-	mov rax, r12
-	movabs rcx, 7986114184663260229
-	mul rcx
-	mov rdx, rax
+	movabs rdx, 7986114184663260229
+	imul rdx, r12
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+112]
 	adox r12, rax
@@ -2394,10 +2384,8 @@ vg_p384_inv_mod_n_adx:
 	adox r11, rbp
 	adcx r12, rbp
 	adox r12, rbp
-	mov rax, r13
-	movabs rcx, 7986114184663260229
-	mul rcx
-	mov rdx, rax
+	movabs rdx, 7986114184663260229
+	imul rdx, r13
 	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+112]
 	adox r13, rax

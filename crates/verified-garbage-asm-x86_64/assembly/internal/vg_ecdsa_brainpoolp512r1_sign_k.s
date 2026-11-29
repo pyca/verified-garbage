@@ -569,10 +569,8 @@ vg_ecdsa_brainpoolp512r1_sign_k:
 	add r11, rax
 	adc r9, rdx
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -5960140139473965017
-	mul rcx
-	mov rcx, rax
+	imul rcx, r11
 	mov QWORD PTR [rdi+192], rcx
 	mov rax, QWORD PTR [rdi+128]
 	mul rcx
@@ -597,10 +595,8 @@ vg_ecdsa_brainpoolp512r1_sign_k:
 	add r9, rax
 	adc r10, rdx
 	adc r11, 0
-	mov rax, r9
 	movabs rcx, -5960140139473965017
-	mul rcx
-	mov rcx, rax
+	imul rcx, r9
 	mov QWORD PTR [rdi+200], rcx
 	mov rax, QWORD PTR [rdi+128]
 	mul rcx
@@ -637,10 +633,8 @@ vg_ecdsa_brainpoolp512r1_sign_k:
 	add r10, rax
 	adc r11, rdx
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -5960140139473965017
-	mul rcx
-	mov rcx, rax
+	imul rcx, r10
 	mov QWORD PTR [rdi+208], rcx
 	mov rax, QWORD PTR [rdi+128]
 	mul rcx
@@ -689,10 +683,8 @@ vg_ecdsa_brainpoolp512r1_sign_k:
 	add r11, rax
 	adc r9, rdx
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -5960140139473965017
-	mul rcx
-	mov rcx, rax
+	imul rcx, r11
 	mov QWORD PTR [rdi+216], rcx
 	mov rax, QWORD PTR [rdi+128]
 	mul rcx
@@ -753,10 +745,8 @@ vg_ecdsa_brainpoolp512r1_sign_k:
 	add r9, rax
 	adc r10, rdx
 	adc r11, 0
-	mov rax, r9
 	movabs rcx, -5960140139473965017
-	mul rcx
-	mov rcx, rax
+	imul rcx, r9
 	mov QWORD PTR [rdi+224], rcx
 	mov rax, QWORD PTR [rdi+128]
 	mul rcx
@@ -829,10 +819,8 @@ vg_ecdsa_brainpoolp512r1_sign_k:
 	add r10, rax
 	adc r11, rdx
 	adc r9, 0
-	mov rax, r10
 	movabs rcx, -5960140139473965017
-	mul rcx
-	mov rcx, rax
+	imul rcx, r10
 	mov QWORD PTR [rdi+232], rcx
 	mov rax, QWORD PTR [rdi+128]
 	mul rcx
@@ -917,10 +905,8 @@ vg_ecdsa_brainpoolp512r1_sign_k:
 	add r11, rax
 	adc r9, rdx
 	adc r10, 0
-	mov rax, r11
 	movabs rcx, -5960140139473965017
-	mul rcx
-	mov rcx, rax
+	imul rcx, r11
 	mov QWORD PTR [rdi+240], rcx
 	mov rax, QWORD PTR [rdi+128]
 	mul rcx
@@ -1017,10 +1003,8 @@ vg_ecdsa_brainpoolp512r1_sign_k:
 	add r9, rax
 	adc r10, rdx
 	adc r11, 0
-	mov rax, r9
 	movabs rcx, -5960140139473965017
-	mul rcx
-	mov rcx, rax
+	imul rcx, r9
 	mov QWORD PTR [rdi+248], rcx
 	mov rax, QWORD PTR [rdi+128]
 	mul rcx
