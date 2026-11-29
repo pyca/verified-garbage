@@ -137,11 +137,12 @@ example {pb : Nat} {L : Layout} {ctx : Addr} {m m' : Mem} {r}
     ¬ preparePost pb L ctx m m' r := by
   rintro ⟨-, -, h | h | h | h, -, -⟩ <;> omega
 
-/-- Nor may it leave a count that its layout has no room for: on AArch64's
-layout, 16 or 48. -/
-example {pb : Nat} {ctx : Addr} {m m' : Mem} {r} (h : 16 ≤ powerCount m' ctx .narrow) :
-    ¬ preparePost pb .narrow ctx m m' r := by
-  rintro ⟨-, -, -, hr, -⟩
-  exact absurd (Nat.le_trans h hr) (by decide)
+/-- On AArch64's layout, it leaves a count of 8, which says all its powers
+are present: no other, more or fewer, makes a prepared key context. -/
+example {m : Mem} {ctx : Addr} (h : PreparedRepr m ctx .narrow) :
+    powerCount m ctx .narrow = 8 ∧ PreparedPowers8Repr m ctx := by
+  obtain ⟨h8, -, -, hf⟩ := h
+  have : powerCount m ctx .narrow = 8 := hf 8 rfl
+  exact ⟨this, h8 (by omega)⟩
 
 end VG.Test.GcmPrepared
