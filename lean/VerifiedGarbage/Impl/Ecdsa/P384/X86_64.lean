@@ -23,6 +23,7 @@ def p384 : Cfg where
   hot := true
   mulBase := some Impl.Weierstrass.MulBase.p384
   inverse := some Impl.Weierstrass.Inverse.p384
+  invShared := true
   checkPoint := some Impl.Weierstrass.CheckPoint.p384
 
 /-- `vg_ecdsa_p384_sign`. -/

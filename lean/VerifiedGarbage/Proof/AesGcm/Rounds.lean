@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Gcm.PrecomputedContract
 public import VerifiedGarbage.Proof.Gcm.PreparedPowers
-public import VerifiedGarbage.Spec.Gcm.Powers8
+public import VerifiedGarbage.Proof.Gcm.Powers8
 public import VerifiedGarbage.Proof.Framework.PostMono
 import VerifiedGarbage.Proof.Framework.Omega
 
@@ -294,26 +294,26 @@ def sealGatherPrepared16RoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) 
     (writeArgs := true) (stack := stack)
 
 /-- `sealRoundsPost`, which does not depend on `pw`. -/
-def sealWithPowersRoundsPost (pb : Nat) : sealWithPowersSig.Post pb :=
+def sealWithPowersRoundsPost (pb : Nat) : Proof.Gcm.sealWithPowersSig.Post pb :=
   fun ctx rounds nonce nonceLen aad aadLen data len tag _pw m m' r =>
     sealRoundsPost pb ctx rounds nonce nonceLen aad aadLen data len tag m m' r
 
 /-- `sealWithPowersPre` and `sealWithPowersRoundsPost`. -/
 def sealWithPowersRoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  sealWithPowersSig.contract A (pre := sealWithPowersPre A.ptrBits)
+  Proof.Gcm.sealWithPowersSig.contract A (pre := Proof.Gcm.sealWithPowersPre A.ptrBits)
     (post := sealWithPowersRoundsPost A.ptrBits) (writeArgs := true) (stack := stack)
 
 /-- `openRoundsPost`, which does not depend on `pw`. -/
-def openWithPowersRoundsPost (pb : Nat) : openWithPowersSig.Post pb :=
+def openWithPowersRoundsPost (pb : Nat) : Proof.Gcm.openWithPowersSig.Post pb :=
   fun ctx rounds nonce nonceLen aad aadLen data len tag tagLen _pw m m' r =>
     openRoundsPost pb ctx rounds nonce nonceLen aad aadLen data len tag tagLen m m' r
 
 /-- `openWithPowersPre`, `openWithPowersRoundsPost`, and what `openRoundsContract` may
 leak (`openWithPowersLeak`). -/
 def openWithPowersRoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  openWithPowersSig.contract A (pre := openWithPowersPre A.ptrBits)
+  Proof.Gcm.openWithPowersSig.contract A (pre := Proof.Gcm.openWithPowersPre A.ptrBits)
     (post := openWithPowersRoundsPost A.ptrBits) (writeArgs := true) (stack := stack)
-    (leak := some (openWithPowersLeak A.ptrBits))
+    (leak := some (Proof.Gcm.openWithPowersLeak A.ptrBits))
 
 
 /-- What the key context of a key holds, with the key's number of rounds:
@@ -387,12 +387,12 @@ theorem streamVerifyPost_imp (pb : Nat) : streamVerifySig.PostImp pb (streamVeri
     exact h'
 
 theorem sealWithPowersPost_imp (pb : Nat) :
-    sealWithPowersSig.PostImp pb (sealWithPowersRoundsPost pb) (Spec.Gcm.sealWithPowersPost pb) :=
+    Proof.Gcm.sealWithPowersSig.PostImp pb (sealWithPowersRoundsPost pb) (Proof.Gcm.sealWithPowersPost pb) :=
   fun ctx rounds nonce nonceLen aad aadLen data len tag _ m m' r hp =>
     sealPost_imp pb ctx rounds nonce nonceLen aad aadLen data len tag m m' r hp
 
 theorem openWithPowersPost_imp (pb : Nat) :
-    openWithPowersSig.PostImp pb (openWithPowersRoundsPost pb) (Spec.Gcm.openWithPowersPost pb) :=
+    Proof.Gcm.openWithPowersSig.PostImp pb (openWithPowersRoundsPost pb) (Proof.Gcm.openWithPowersPost pb) :=
   fun ctx rounds nonce nonceLen aad aadLen data len tag tagLen _ m m' r hp =>
     openPost_imp pb ctx rounds nonce nonceLen aad aadLen data len tag tagLen m m' r hp
 
@@ -416,9 +416,9 @@ theorem openPrepared_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack 
     (h : Verified T c (openPreparedRoundsContract A stack)) : Verified T c (Proof.Gcm.openPowersContract A stack) :=
   h.post_mono (openPost_imp _)
 
-/-- `Spec.Gcm.openWithPowersContract` from `openWithPowersRoundsContract`. -/
+/-- `Proof.Gcm.openWithPowersContract` from `openWithPowersRoundsContract`. -/
 theorem openWithPowers_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (openWithPowersRoundsContract A stack)) : Verified T c (Spec.Gcm.openWithPowersContract A stack) :=
+    (h : Verified T c (openWithPowersRoundsContract A stack)) : Verified T c (Proof.Gcm.openWithPowersContract A stack) :=
   h.post_mono (openWithPowersPost_imp _)
 
 /-- `Spec.Gcm.sealContract` from `sealRoundsContract`. -/
@@ -461,9 +461,9 @@ theorem sealPrepared_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack 
     (h : Verified T c (sealPreparedRoundsContract A stack)) : Verified T c (Proof.Gcm.sealPowersContract A stack) :=
   h.post_mono (sealPost_imp _)
 
-/-- `Spec.Gcm.sealWithPowersContract` from `sealWithPowersRoundsContract`. -/
+/-- `Proof.Gcm.sealWithPowersContract` from `sealWithPowersRoundsContract`. -/
 theorem sealWithPowers_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (sealWithPowersRoundsContract A stack)) : Verified T c (Spec.Gcm.sealWithPowersContract A stack) :=
+    (h : Verified T c (sealWithPowersRoundsContract A stack)) : Verified T c (Proof.Gcm.sealWithPowersContract A stack) :=
   h.post_mono (sealWithPowersPost_imp _)
 
 /-- `Spec.Gcm.streamDecryptContract` from `streamDecryptRoundsContract`. -/

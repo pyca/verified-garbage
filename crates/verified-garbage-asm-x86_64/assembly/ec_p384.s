@@ -12,7 +12,21 @@ vg_ec_p384_public_key:
 	call {vg_p384_bits_p}
 	call {vg_p384_bits_n}
 	call {vg_p384_mul_base}
-	call {vg_p384_inv_mod_p}
+	movabs rax, 4294967297
+	mov QWORD PTR [rdi+4048], rax
+	mov rax, 0
+	mov QWORD PTR [rdi+1504], rax
+	movabs rax, -17592186042368
+	mov QWORD PTR [rdi+1512], rax
+	movabs rax, 17592186046463
+	mov QWORD PTR [rdi+1520], rax
+	movabs rax, -17592186044416
+	mov QWORD PTR [rdi+1528], rax
+	movabs rax, 17592186046463
+	mov QWORD PTR [rdi+1536], rax
+	mov rax, 2048
+	mov QWORD PTR [rdi+1544], rax
+	call {vg_inv6_mod_p}
 	mov r12, rsi
 	mov esi, 1696
 	mov edx, 736
@@ -175,7 +189,21 @@ vg_ec_p384_public_key_adx:
 	call {vg_p384_bits_p}
 	call {vg_p384_bits_n}
 	call {vg_p384_mul_base_adx}
-	call {vg_p384_inv_mod_p_adx}
+	movabs rax, 4294967297
+	mov QWORD PTR [rdi+4048], rax
+	mov rax, 0
+	mov QWORD PTR [rdi+1504], rax
+	movabs rax, -17592186042368
+	mov QWORD PTR [rdi+1512], rax
+	movabs rax, 17592186046463
+	mov QWORD PTR [rdi+1520], rax
+	movabs rax, -17592186044416
+	mov QWORD PTR [rdi+1528], rax
+	movabs rax, 17592186046463
+	mov QWORD PTR [rdi+1536], rax
+	mov rax, 2048
+	mov QWORD PTR [rdi+1544], rax
+	call {vg_inv6_mod_p}
 	mov r12, rsi
 	mov esi, 1696
 	mov edx, 736

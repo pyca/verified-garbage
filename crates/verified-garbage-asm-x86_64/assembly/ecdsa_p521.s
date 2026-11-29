@@ -787,7 +787,27 @@ vg_ecdsa_p521_verify:
 	mov ecx, 784
 	call {vg_p521_mul_mod_n}
 	mov rsi, r12
-	call {vg_p521_inv_mod_n}
+	movabs rax, 2103001588584519111
+	mov QWORD PTR [rdi+4024], rax
+	movabs rax, 4185764464993146949
+	mov QWORD PTR [rdi+2224], rax
+	movabs rax, -5021947663285952473
+	mov QWORD PTR [rdi+2232], rax
+	movabs rax, -1621275893718385203
+	mov QWORD PTR [rdi+2240], rax
+	movabs rax, -1417377165607420463
+	mov QWORD PTR [rdi+2248], rax
+	movabs rax, 3232461819851969665
+	mov QWORD PTR [rdi+2256], rax
+	movabs rax, 4531758017202235944
+	mov QWORD PTR [rdi+2264], rax
+	movabs rax, 8212009841636504142
+	mov QWORD PTR [rdi+2272], rax
+	movabs rax, 4460392799855295403
+	mov QWORD PTR [rdi+2280], rax
+	mov rax, 299
+	mov QWORD PTR [rdi+2288], rax
+	call {vg_inv9_mod_n}
 	mov r12, rsi
 	mov esi, 2944
 	mov edx, 2368
@@ -8812,7 +8832,27 @@ vg_ecdsa_p521_verify_adx:
 	mov ecx, 784
 	call {vg_p521_mul_mod_n}
 	mov rsi, r12
-	call {vg_p521_inv_mod_n}
+	movabs rax, 2103001588584519111
+	mov QWORD PTR [rdi+4024], rax
+	movabs rax, 4185764464993146949
+	mov QWORD PTR [rdi+2224], rax
+	movabs rax, -5021947663285952473
+	mov QWORD PTR [rdi+2232], rax
+	movabs rax, -1621275893718385203
+	mov QWORD PTR [rdi+2240], rax
+	movabs rax, -1417377165607420463
+	mov QWORD PTR [rdi+2248], rax
+	movabs rax, 3232461819851969665
+	mov QWORD PTR [rdi+2256], rax
+	movabs rax, 4531758017202235944
+	mov QWORD PTR [rdi+2264], rax
+	movabs rax, 8212009841636504142
+	mov QWORD PTR [rdi+2272], rax
+	movabs rax, 4460392799855295403
+	mov QWORD PTR [rdi+2280], rax
+	mov rax, 299
+	mov QWORD PTR [rdi+2288], rax
+	call {vg_inv9_mod_n}
 	mov r12, rsi
 	mov esi, 2944
 	mov edx, 2368

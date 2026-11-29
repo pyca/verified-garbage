@@ -9,7 +9,27 @@ vg_ecdsa_p521_sign_k_adx:
 	call {vg_p521_bits_p}
 	call {vg_p521_bits_n}
 	call {vg_p521_mul_base_adx}
-	call {vg_p521_inv_mod_p}
+	mov rax, 1
+	mov QWORD PTR [rdi+4024], rax
+	mov rax, 0
+	mov QWORD PTR [rdi+2224], rax
+	mov rax, 0
+	mov QWORD PTR [rdi+2232], rax
+	mov rax, 0
+	mov QWORD PTR [rdi+2240], rax
+	movabs rax, 8589934592
+	mov QWORD PTR [rdi+2248], rax
+	mov rax, 0
+	mov QWORD PTR [rdi+2256], rax
+	mov rax, 0
+	mov QWORD PTR [rdi+2264], rax
+	mov rax, 0
+	mov QWORD PTR [rdi+2272], rax
+	mov rax, 0
+	mov QWORD PTR [rdi+2280], rax
+	mov rax, 0
+	mov QWORD PTR [rdi+2288], rax
+	call {vg_inv9_mod_p}
 	add rdi, 2152
 	mov rdx, QWORD PTR [rdi-1080]
 	xor eax, eax

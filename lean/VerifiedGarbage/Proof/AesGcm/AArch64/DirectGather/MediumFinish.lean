@@ -114,7 +114,7 @@ structure TrimZeros (s : State) (addr : Addr) : Prop where
 abbrev Hash16WithOk := ∀ (s : State), nb s = 16 →
     TrimZeros s (VG.Proof.Gcm.AArch64.dp s) → VG.Proof.Gcm.AArch64.Y₀ s = 0 →
     Covers ([hR s,Proof.Gcm.AArch64.dR s,⟨s.gpr .x5,128⟩]++[yR s]) (s.rd++s.wr) → Covers [yR s] s.wr → (yR s).Disjoint (Proof.Gcm.AArch64.dR s) →
-    Spec.Gcm.Powers8Repr s.mem (s.gpr .x5) (VG.Proof.Gcm.AArch64.H₀ s) →
+    Proof.Gcm.Powers8Repr s.mem (s.gpr .x5) (VG.Proof.Gcm.AArch64.H₀ s) →
     WP isa Medium.hashTrimmed s fun t =>
       let y := ghashFrom (VG.Proof.Gcm.AArch64.H₀ s) (VG.Proof.Gcm.AArch64.Y₀ s)
         (blocksAt s.mem (VG.Proof.Gcm.AArch64.dp s) 16)
@@ -161,8 +161,8 @@ theorem mediumHashWith_ok {cached : Bool} (hash : MediumCoreOk cached) (s : Stat
     | false => exact hash u hn (Covers.append_left (Covers.cons hc (Covers.right dc)) (Covers.right yc)) yc sep
     | true =>
       have pc : Covers [⟨u.gpr .x5,128⟩] (u.rd++u.wr) := by rw [x5,rd,wr]; exact (powers rfl).read
-      have repr : Spec.Gcm.Powers8Repr u.mem (u.gpr .x5) (VG.Proof.Gcm.AArch64.H₀ u) := by
-        change Spec.Gcm.Powers8Repr u.mem (u.gpr .x5) (blockAt u.mem (u.gpr .x0))
+      have repr : Proof.Gcm.Powers8Repr u.mem (u.gpr .x5) (VG.Proof.Gcm.AArch64.H₀ u) := by
+        change Proof.Gcm.Powers8Repr u.mem (u.gpr .x5) (blockAt u.mem (u.gpr .x0))
         rw [mem,x5,k]; exact (powers rfl).repr
       have z : TrimZeros u (VG.Proof.Gcm.AArch64.dp u) := by
         refine ⟨x26 ▸ (trim rfl).bounded,?_⟩
