@@ -321,7 +321,6 @@ structure TailEnv (s : State) (k : Schedule) (N : Nat) (c : Nat) : Prop where
 /-- The registers the blocks left keep. -/
 def TailRegs (r : Reg) : Prop := r ∉ callG ∧ r ≠ .x10 ∧ r ≠ .x11 ∧ r ≠ .x12 ∧ r ≠ .x13
 
-theorem tailRegs_x0 : TailRegs .x0 := ⟨by decide, by decide, by decide, by decide, by decide⟩
 theorem tailRegs_x1 : TailRegs .x1 := ⟨by decide, by decide, by decide, by decide, by decide⟩
 theorem tailRegs_x2 : TailRegs .x2 := ⟨by decide, by decide, by decide, by decide, by decide⟩
 theorem tailRegs_x3 : TailRegs .x3 := ⟨by decide, by decide, by decide, by decide, by decide⟩

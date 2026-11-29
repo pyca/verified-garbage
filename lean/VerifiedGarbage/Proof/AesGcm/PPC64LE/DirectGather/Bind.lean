@@ -37,12 +37,6 @@ theorem base_fit {s : State} (h : GatherSplit.Layout s) : (base s).toNat+1280=s.
   simp only [BitVec.toNat_ofNat,Nat.reducePow,Nat.reduceMod]
   omega_using [hs,hp]
 
-theorem alloc_ok {s : State} (h : GatherSplit.Layout s) :
-    isa.push (.alloc 1280) s = some (allocated 1280 s) := by
-  change push (.alloc 1280) s=_
-  simp only [push,show 32<1280 by decide,show 1280<4096 by decide,show 1280%16=0 by decide,
-    show 1280≤s.sp.toNat by omega_using [h.space],and_self,ite_true,allocated]
-
 theorem slot_read {s : State} (h : GatherSplit.Layout s) {j : Nat} (hj : j<3) :
     InRegions ((allocated 1280 s).rd++(allocated 1280 s).wr)
       (base s+BitVec.ofNat 64 (1280+96+8*j)) 8 := by

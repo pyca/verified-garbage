@@ -930,23 +930,6 @@ theorem sealGather_wp (w : Width) (F : SealFn) {s : State} (hs : gatherPre s) :
   · exact gatherPost_frame hs (fr_sub s) (z := popped .rax saved.length z) fm
       (by simp only [gatherPost, popped_mem]; exact hz.out)
 
-/-- What else the callee leaves (`SealFn.E`), from the state it was called
-in, in a memory that differs from the one `seal_gather` returns with only in the
-frames it releases: the call's and its own, whose bytes are lost. -/
-theorem sealGather_wpE (w : Width) (F : SealFn) {s : State} (hs : gatherPre s) :
-    WP isa (sealGatherWhole w F.name F.code) s fun z => ∃ c m, Ready s c ∧ c.unknowns = s.unknowns ∧ c.syms = s.syms ∧ F.E (xS s c) m ∧
-      Frame [(⟨Bs s + BitVec.ofNat 64 1776, 8⟩ : Region), FR s] m z.mem := by
-  have h := lay hs
-  have hn : 8 * saved.length ≤ (s.gpr .rsp).toNat := by have := h.w₁; simp only [List.length_cons, List.length_nil]; omega_arith
-  refine WP.frame (by simp) (by decide) (by decide) hn (WP.mono (frameBody_wpE w F h) fun z hz =>
-    ⟨by rw [hz.1, hP s], by rw [hz.2.1, hPwr s], fun m _ fm => ?_⟩)
-  rw [show s.gpr .rsp - BitVec.ofNat 64 (8 * saved.length) = Bs s + BitVec.ofNat 64 1784 from
-    (pushed_rsp _ _).symm.trans (hP s)] at fm
-  replace fm : Frame [FR s] z.mem m := fm
-  obtain ⟨c, m', hc, hu, hy, hE, hf⟩ := hz.2.2
-  exact ⟨c, m', hc, hu, hy, hE, (hf.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr]).trans
-    (fm.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr])⟩
-
 end VG.Proof.ChaCha20Poly1305.X86_64.Gather.Whole
 
 end
@@ -1043,15 +1026,6 @@ theorem pub_facts {σ₁ σ₂ : State} (hq : gatherPub σ₁ σ₂) :
   have hwr : wrC σ₂ = wrC σ₁ := by
     simp only [wrC, dR, tgR, Dst, L, Tg, a0, a1, a2]
   exact ⟨hrd, hwr, hB, qdi, qsi, qdx, qcx, a0, a1, a2, qmx⟩
-
-/-- The callee's public data, in two runs from states `seal_gather`'s contract
-relates. -/
-theorem callee_pub_of {σ₁ σ₂ c₁ c₂ : State} (p₁ : gatherPre σ₁) (p₂ : gatherPre σ₂) (hq : gatherPub σ₁ σ₂)
-    (hc₁ : Ready σ₁ c₁) (hc₂ : Ready σ₂ c₂) :
-    (Spec.ChaCha20Poly1305.sealContract X86_64.abi 1768).pub (xS σ₁ c₁) (xS σ₂ c₂) := by
-  obtain ⟨hrd, hwr, hB, hk, hn, ha, hal, hd, hl, ht, hm⟩ := pub_facts hq
-  exact callee_pub (lay p₁) (lay p₂) hc₁ hc₂ hrd hwr hB hk hn ha hal hd hl ht
-    (hc₁.mx.trans (hm.trans hc₂.mx.symm))
 
 theorem sealGather_ct (w : Width) (F : SealFn) :
     ConstantTime isa gatherPre gatherPub (sealGatherWhole w F.name F.code) := by

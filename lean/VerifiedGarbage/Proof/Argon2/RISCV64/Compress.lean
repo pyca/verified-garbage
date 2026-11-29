@@ -128,10 +128,6 @@ structure Scratch (s : State) (p : Addr) (delta : Nat := 0) : Prop where
 
 theorem Scratch.reg {s : State} {p : Addr} (h : Scratch s p) : s.gpr .a3 = p := h.cursor
 
-theorem Scratch.al_off {s : State} {p : Addr} (h : Scratch s p) {d : Nat} (hd : d % 8 = 0) :
-    (s.gpr .a3 + BitVec.ofNat 64 d).toNat % 8 = 0 := by
-  rw [h.reg]; exact Spill.al8 h.al hd
-
 theorem Scratch.write {s : State} {p : Addr} {delta : Nat} (h : Scratch s p delta) {d n : Nat}
     (hd : d + n ≤ 4096) : InRegions s.wr (off p d) n :=
   ⟨_, h.wr, Offset.contains_base p hd (by omega_using [hd])⟩

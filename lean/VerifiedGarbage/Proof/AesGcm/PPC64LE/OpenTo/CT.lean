@@ -654,10 +654,6 @@ theorem dst_at {s₀ s : State} (h : splitPre s₀) (hf : Frame [(⟨stackArg s�
   rw [Frame.readW hf hc (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact dWA.symm) (by decide)]
   rfl
 
-theorem split_some {s₀ : State} : ∀ s, openRes s₀ = some (openPt s₀) → s.gpr .r3 = 1 →
-    bytesAt s.mem (stackArg s₀ 3) (s₀.gpr .r10).toNat = openPt s₀ → SplitPost s₀ s := by
-  intro s hr h1 hd; unfold SplitPost; rw [hr]; exact ⟨h1, hd⟩
-
 theorem split_none {s₀ : State} : ∀ s, openRes s₀ = none → s.gpr .r3 = 0 →
     Frame [(⟨stackArg s₀ 2, 1152⟩ : Region)] s₀.mem s.mem → SplitPost s₀ s := by
   intro s hr h0 _; unfold SplitPost; rw [hr]; exact h0

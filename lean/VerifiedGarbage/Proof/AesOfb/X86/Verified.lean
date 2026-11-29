@@ -69,10 +69,6 @@ theorem ofb_implies : (modeX86 ofbMode).Implies (Proof.AesOfb.roundsContract X86
         sig_implies_sat [Proof.AesOfb.roundsContract, Spec.Ofb.aesSig, Spec.Cbc.aesSig, X86.abi, X86.argSlots,
           X86.argVal, X86.argBytes, modeX86] [a0, a1, a2, a3, a4, a5, e, esp] using sat }
 
-theorem crypt_verified (v : BlocksImpl) :
-    Verified X86.target (crypt v.enc) (Proof.AesOfb.roundsContract X86.abi 24) :=
-  Verified.of_correct (fun _ hs => whole_wp (body_ok v) hs) (whole_ct (body_ok v) (body_ct v)) ofb_implies
-
 /-! ## The code of each implementation -/
 
 /-- The whole-block code for `v`: around its chain if it has one (`Chain.of`),

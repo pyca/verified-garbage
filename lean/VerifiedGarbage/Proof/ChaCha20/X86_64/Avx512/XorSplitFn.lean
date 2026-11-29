@@ -1037,11 +1037,6 @@ theorem SInv.of_eq {s₀ : State} {C t : Nat} {s s' : State} (h : SInv s₀ C t 
 
 /-! ## Fewer than 513 bytes left: the call -/
 
-/-- The return address a call stores. -/
-theorem callEntry_frame (s : State) : Frame [below (s.gpr .rsp) 8] s.mem s.callEntry.mem := by
-  rw [State.callEntry_mem]
-  exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (below_call _ (by lit_omega) (by lit_omega))
-
 theorem bytesAt_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr} {n : Nat}
     (hd : ∀ r ∈ rs, (⟨p, n⟩ : Region).Disjoint r) (hn : n ≤ 2 ^ 64) : bytesAt m' p n = bytesAt m p n := by
   simp only [bytesAt]

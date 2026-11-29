@@ -225,10 +225,6 @@ theorem agree_narrowFirst {n n' : Nat} (hn : n ≤ n') {rest : List (String × P
     · exact h _ (.inl rfl) a (Region.sub_prefix (Nat.mul_le_mul_right _ hn) a ha)
     · exact h b (.inr hb) a ha
 
-/-- Agreement within a region, as `SealBuffers.Agree`. -/
-theorem agree_region {m₁ m₂ : Mem} {r : Region} (h : ∀ a, r.Contains a 1 → m₁ a = m₂ a) :
-    SealBuffers.Agree m₁ m₂ r.base r.len := h
-
 /-- `openPost` reads the memory on entry only within the buffers. -/
 theorem openPost_local {ctx rounds nonce nl aad al data len tag tl : BitVec 64} {m₁ m₂ m' : Mem}
     {r : BitVec 32} (hc : SealBuffers.Agree m₁ m₂ ctx 256) (hN : SealBuffers.Agree m₁ m₂ nonce nl.toNat)

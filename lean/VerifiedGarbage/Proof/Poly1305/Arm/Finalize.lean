@@ -211,10 +211,6 @@ end
 and `[56, 128)`. -/
 abbrev wkL : List (Nat × Nat) := [(0, 24), (56, 72)]
 
-theorem mod_step {h X M R : Nat} (hv : h % P = X % P) :
-    ((h + M) * R) % P = (R * (X + M)) % P % P := by
-  rw [Nat.mod_mod, Nat.mul_comm R, Nat.mul_mod, Nat.add_mod, hv, ← Nat.add_mod, ← Nat.mul_mod]
-
 theorem eval_ne (s : State) : isa.eval .ne s = some !s.z := rfl
 theorem eval_eq (s : State) : isa.eval .eq s = some s.z := rfl
 
@@ -306,12 +302,6 @@ theorem accList_frame (B : Addr) : accList.map (sregion B) = offR B [(0, 4), (4,
   rfl
 
 theorem preserved_cases : ∀ r ∈ preserved, r = .lr ∨ ∃ i < 8, savedReg i = r := by decide
-
-/-- The accumulator's words as a number. -/
-theorem val_words {L : Nat → Nat} (hL : ∀ j < 9, L j < 2 ^ 13) :
-    tw0 L + 2 ^ 32 * tw1 L + 2 ^ 64 * tw2 L + 2 ^ 96 * tw3 L + 2 ^ 128 * (L 9 / 2 ^ 11) + 2 ^ 160 * 0 =
-      val L := by
-  rw [val_toWords hL, tw0, tw1, tw2, tw3]; omega_using []
 
 end VG.Proof.Poly1305.Arm
 

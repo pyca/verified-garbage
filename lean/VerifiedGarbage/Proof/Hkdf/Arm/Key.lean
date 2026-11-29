@@ -307,7 +307,6 @@ the call of `init` uses. -/
 def kStack : Nat := kFr + 32
 
 theorem kFr_eq : kFr = 3424 := rfl
-theorem kStack_eq : kStack = 3456 := rfl
 theorem kLr_eq : kLr = 3408 := rfl
 theorem work_eq : work = 3408 := rfl
 
@@ -385,11 +384,6 @@ structure KA (w : HVar) (s t : State) : Prop where
 section
 variable {w : HVar} {f : Fns} {s : State} (hp : KP w f s)
 include hp
-
-/-- The frame is apart from the arguments' buffers. -/
-theorem kfr_sub {o n : Nat} (h : o + n ≤ kFr) :
-    Region.Sub ⟨State.addr (fbk s) + BitVec.ofNat 64 o, n⟩ ⟨base s.sp kFr, kStack⟩ := by
-  rw [hp.st.fb, Offset.add_add]; exact Offset.sub_base _ (by simp only [kStack]; omega_using [h])
 
 theorem args_ok : WP isa (.block keyArgs) (allocated kFr s) (KA w s) := by
   have hS := hp.st
