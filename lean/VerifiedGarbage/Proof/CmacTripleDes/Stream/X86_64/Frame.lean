@@ -29,6 +29,10 @@ public import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.CmacTripleDes.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
+import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
+import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.CmacTripleDes.StreamScratch
 
 /-! ### `CmacTripleDes.Stream.X86_64.Verified`, which only this module used -/
@@ -108,7 +112,7 @@ theorem initPre_ok {s₀ : State} {St Kp S : Addr} {KL : Nat} (hp : IPre s₀ St
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
 
 theorem init_wp {s₀ : State} (h0 : initX86_64.pre s₀) :
-    WP isa streamInit s₀ fun s' => gprPreserved s₀ s' ∧ initX86_64.post s₀ s' := by
+    WP isa streamInitI s₀ fun s' => gprPreserved s₀ s' ∧ initX86_64.post s₀ s' := by
   obtain hp := IPre.of h0
   generalize s₀.gpr .rdi = St at hp
   generalize s₀.gpr .rsi = Kp at hp
@@ -327,7 +331,7 @@ theorem finPre_wp {s₀ : State} {St O S : Addr} (hp : HPre s₀ St O S) :
       fun r hr => by simp only [gpr_setReg, gpr_arithFlags, hc r hr, ite_false]; exact sv₁ r hr⟩
 
 theorem finish_wp {s₀ : State} (h0 : finishX86_64.pre s₀) :
-    WP isa finish s₀ fun s' => gprPreserved s₀ s' ∧ finishX86_64.post s₀ s' := by
+    WP isa finishI s₀ fun s' => gprPreserved s₀ s' ∧ finishX86_64.post s₀ s' := by
   obtain hp := HPre.of h0
   generalize s₀.gpr .rdi = St at hp
   generalize s₀.gpr .rdx = O at hp
@@ -978,7 +982,7 @@ theorem absorb₁_after {s₀ : State} {St D S : Addr} {L : Nat} (hp : APre s₀
         by rw [h₆.saved _ (by simp [calleeSaved]), h.rsp], by rw [h₆.rd, h.rd], by rw [h₆.wr, h.wr]⟩)
 
 theorem absorb_wp {s₀ : State} (h0 : absorbX86_64.pre s₀) :
-    WP isa absorb s₀ fun s' => gprPreserved s₀ s' ∧ absorbX86_64.post s₀ s' := by
+    WP isa absorbI s₀ fun s' => gprPreserved s₀ s' ∧ absorbX86_64.post s₀ s' := by
   obtain hp := APre.of h0
   generalize s₀.gpr .rdi = St at hp
   generalize s₀.gpr .rdx = D at hp
@@ -1294,7 +1298,7 @@ theorem absorb₂_agree {s₀ s₀' a b : State} {St D S : Addr} {L : Nat} (hp :
 
 theorem absorb_rel {s₀ s₀' : State} (h0 : absorbX86_64.pre s₀) (h0' : absorbX86_64.pre s₀')
     (hq : absorbX86_64.pub s₀ s₀') :
-    RelCT isa (fun a b => a = s₀ ∧ b = s₀') absorb fun _ _ => True := by
+    RelCT isa (fun a b => a = s₀ ∧ b = s₀') absorbI fun _ _ => True := by
   obtain ag := absorb_agree h0 h0' hq
   obtain ⟨q1, q2, q3, q4, q5, q6⟩ := hq
   obtain hp := APre.of h0
@@ -1314,40 +1318,109 @@ theorem absorb_rel {s₀ s₀' : State} (h0 : absorbX86_64.pre s₀) (h0' : abso
     τAbsorb₂ (fun a b h => absorb₂_agree hp hp' q2 q6 h.1 h.2) hB
   exact (a.mono (fun _ _ h => h) fun _ _ h => h.2).seq b
 
-theorem absorb_ct : ConstantTime isa absorbX86_64.pre absorbX86_64.pub absorb :=
+theorem absorb_ct : ConstantTime isa absorbX86_64.pre absorbX86_64.pub absorbI :=
   fun _ _ _ _ _ _ h₁ h₂ hq e₁ e₂ => (absorb_rel h₁ h₂ hq _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
 
 /-! ## `Verified` -/
 
-theorem init_mx : streamInit.allInstrs (fun i => !loadsMxcsr i) = true := by lit_decide
+theorem init_mx : streamInitI.allInstrs (fun i => !loadsMxcsr i) = true := by lit_decide
 
-theorem absorb_mx : absorb.allInstrs (fun i => !loadsMxcsr i) = true := by lit_decide
+theorem absorb_mx : absorbI.allInstrs (fun i => !loadsMxcsr i) = true := by lit_decide
 
-theorem finish_mx : finish.allInstrs (fun i => !loadsMxcsr i) = true := by lit_decide
+theorem finish_mx : finishI.allInstrs (fun i => !loadsMxcsr i) = true := by lit_decide
 
 theorem init_correct (s : State) (hs : initX86_64.pre s) :
-    ∃ t s', Exec isa streamInit s t s' ∧ abiPreserved s s' ∧ initX86_64.post s s' := by
+    ∃ t s', Exec isa streamInitI s t s' ∧ abiPreserved s s' ∧ initX86_64.post s s' := by
   obtain ⟨t, s', he, hg, hp⟩ := init_wp hs
   exact ⟨t, s', he, abiPreserved_of_exec init_mx he hg, hp⟩
 
 theorem absorb_correct (s : State) (hs : absorbX86_64.pre s) :
-    ∃ t s', Exec isa absorb s t s' ∧ abiPreserved s s' ∧ absorbX86_64.post s s' := by
+    ∃ t s', Exec isa absorbI s t s' ∧ abiPreserved s s' ∧ absorbX86_64.post s s' := by
   obtain ⟨t, s', he, hg, hp⟩ := absorb_wp hs
   exact ⟨t, s', he, abiPreserved_of_exec absorb_mx he hg, hp⟩
 
 theorem finish_correct (s : State) (hs : finishX86_64.pre s) :
-    ∃ t s', Exec isa finish s t s' ∧ abiPreserved s s' ∧ finishX86_64.post s s' := by
+    ∃ t s', Exec isa finishI s t s' ∧ abiPreserved s s' ∧ finishX86_64.post s s' := by
   obtain ⟨t, s', he, hg, hp⟩ := finish_wp hs
   exact ⟨t, s', he, abiPreserved_of_exec finish_mx he hg, hp⟩
 
-theorem init_verified : Verified X86_64.target streamInit (streamInitScratchContract15 X86_64.abi 0) :=
-  Verified.of_correct init_correct init_ct init_implies
+/-! ## Locality -/
 
-theorem absorb_verified : Verified X86_64.target absorb (absorbScratchContract20 X86_64.abi 0) :=
-  Verified.of_correct absorb_correct absorb_ct absorb_implies
+section
 
-theorem finish_verified : Verified X86_64.target finish (finishScratchContract15 X86_64.abi 0) :=
-  Verified.of_correct finish_correct finish_ct finish_implies
+variable {m₁ m₂ : Mem}
+
+/-- The memory agrees on the `n` bytes at `p`, from its agreeing on a
+region of at least `n` bytes there. -/
+theorem agree_of {p : Addr} {L n : Nat} (h : ∀ a, Region.Contains ⟨p, L⟩ a 1 → m₁ a = m₂ a) (hn : n ≤ L) :
+    ∀ i < n, m₂ (p + BitVec.ofNat 64 i) = m₁ (p + BitVec.ofNat 64 i) := by
+  intro i hi
+  refine (h _ ?_).symm
+  by_cases hw : i < 2 ^ 64
+  · exact VG.Offset.contains_base _ (by omega_using [hn, hi]) hw
+  · simp only [Region.Contains]
+    have := (p + BitVec.ofNat 64 i - p).isLt
+    omega_using [hn, hi, hw]
+
+/-- The streaming state depends only on its 416 bytes. -/
+theorem repr_congr {p : Addr} {key msg : List Byte}
+    (h : ∀ i < 416, m₂ (p + BitVec.ofNat 64 i) = m₁ (p + BitVec.ofNat 64 i))
+    (hr : Spec.Cmac.tdesRepr m₁ p key msg) : Spec.Cmac.tdesRepr m₂ p key msg := by
+  rw [repr_iff] at hr ⊢
+  obtain ⟨hk, hc, hh⟩ := hr
+  have hle := held_le msg.length
+  refine ⟨hk.congr fun i hi => h i (by omega_using [hi]), ?_, ?_⟩
+  · rw [show p + 400 = p + BitVec.ofNat 64 400 from rfl, bytesAt_congr (m := m₁) fun i hi => by
+      rw [BitVec.add_assoc, ← BitVec.ofNat_add]; exact h _ (by omega_using [hi])]
+    exact hc
+  · rw [show p + 408 = p + BitVec.ofNat 64 408 from rfl, bytesAt_congr (m := m₁) fun i hi => by
+      rw [BitVec.add_assoc, ← BitVec.ofNat_add]; exact h _ (by omega_using [hle, hi])]
+    exact hh
+
+end
+
+/-! ## The calls of the block function
+
+Each function is, with the block function inlined, the code above: verified
+by `Verified.of_inline`, with 8 bytes of stack for the call's return
+address, which no buffer overlaps. -/
+
+theorem streamInit_inline : streamInit.inline = streamInitI := by kernel_rfl
+
+theorem absorb_inline : absorb.inline = absorbI := by kernel_rfl
+
+theorem finish_inline : finish.inline = finishI := by kernel_rfl
+
+/-- The state's bytes are apart from the call's return address. -/
+theorem repr_patch {s b : State} {hv : Mem} {u : Nat → BitVec 64} {p : Addr} {key msg : List Byte}
+    (hc : Clear (hole (s.gpr .rsp)) s) (hw : ⟨p, 416⟩ ∈ s.wr) (h : Spec.Cmac.tdesRepr b.mem p key msg) :
+    Spec.Cmac.tdesRepr (b.patch (hole (s.gpr .rsp)) hv u).mem p key msg :=
+  repr_congr (fun i hi => by
+    simp only [State.patch, overlay, Clear.wr_bytes hc hw (by decide) i hi, ite_false]) h
+
+theorem init_verified : Verified X86_64.target streamInit (streamInitScratchContract15 X86_64.abi 8) :=
+  Verified.of_inline (by lit_decide) (by rw [streamInit_inline]; exact init_correct)
+    (by rw [streamInit_inline]; exact init_ct) init_implies (fun _ h => Sig.clear_of_pre h)
+    (fun s _ _ _ hs hp => repr_patch (Sig.clear_of_pre hs)
+      (by rw [(init_implies.pre s hs).2.1]; exact List.mem_cons_self) hp)
+    (fun _ _ _ _ h => Sig.rsp_of_pub h)
+
+theorem absorb_verified : Verified X86_64.target absorb (absorbScratchContract20 X86_64.abi 8) :=
+  Verified.of_inline (by lit_decide) (by rw [absorb_inline]; exact absorb_correct)
+    (by rw [absorb_inline]; exact absorb_ct) absorb_implies (fun _ h => Sig.clear_of_pre h)
+    (fun s _ _ _ hs hp key msg hr hc hl => repr_patch (Sig.clear_of_pre hs)
+      (by rw [(absorb_implies.pre s hs).2.1]; exact List.mem_cons_self) (hp key msg hr hc hl))
+    (fun _ _ _ _ h => Sig.rsp_of_pub h)
+
+theorem finish_verified : Verified X86_64.target finish (finishScratchContract15 X86_64.abi 8) :=
+  Verified.of_inline (by lit_decide) (by rw [finish_inline]; exact finish_correct)
+    (by rw [finish_inline]; exact finish_ct) finish_implies (fun _ h => Sig.clear_of_pre h)
+    (fun s _ _ _ hs hp key msg hr hc hl => by
+      have hb := Clear.wr_bytes (Sig.clear_of_pre hs) (p := s.gpr .rdx) (n := 8)
+        (by rw [(finish_implies.pre s hs).2.1]; simp) (by decide)
+      rw [← hp key msg hr hc hl]
+      exact bytes_patch hb)
+    (fun _ _ _ _ h => Sig.rsp_of_pub h)
 
 end VG.Proof.CmacTripleDes.Stream.X86_64
 
@@ -1362,7 +1435,8 @@ end
 The streaming functions run their code, proved with the working space as an
 argument (`Verified.lean`), in a frame that allocates it
 (`Verified.stackScratch`): 8 bytes standing for the return address, then
-the working space (120 bytes, and 160 for `absorb`).
+the working space (120 bytes, and 160 for `absorb`), above
+the 8 bytes of the call's return address.
 -/
 
 @[expose] public section
@@ -1375,7 +1449,7 @@ open VG VG.X86_64 VG.Impl.CmacTripleDes.Stream.X86_64
 without the working space. -/
 def initFrameSat : State := { initSat with wr := [⟨0x1000, 416⟩] }
 
-theorem initFrameSat_pre : ∃ s, (Spec.Cmac.tdesStreamInitContract X86_64.abi 128).pre s := by
+theorem initFrameSat_pre : ∃ s, (Spec.Cmac.tdesStreamInitContract X86_64.abi 136).pre s := by
   implies_sat [Spec.Cmac.tdesStreamInitContract, Spec.Cmac.tdesStreamInitSig, Spec.Cmac.tdesStreamInitPre,
     Spec.Cmac.tdesStreamInitPost, X86_64.abi, X86_64.argRegs] [initFrameSat, initSat] using initFrameSat
 
@@ -1383,7 +1457,7 @@ theorem initFrameSat_pre : ∃ s, (Spec.Cmac.tdesStreamInitContract X86_64.abi 1
 the working space (and with no data). -/
 def absorbFrameSat : State := { absorbSat with wr := [⟨0x1000, 416⟩] }
 
-theorem absorbFrameSat_pre : ∃ s, (Spec.Cmac.tdesAbsorbContract X86_64.abi 168).pre s := by
+theorem absorbFrameSat_pre : ∃ s, (Spec.Cmac.tdesAbsorbContract X86_64.abi 176).pre s := by
   implies_sat [Spec.Cmac.tdesAbsorbContract, Spec.Cmac.tdesAbsorbSig, Spec.Cmac.tdesAbsorbPost,
     X86_64.abi, X86_64.argRegs] [absorbFrameSat, absorbSat] using absorbFrameSat
 
@@ -1391,30 +1465,30 @@ theorem absorbFrameSat_pre : ∃ s, (Spec.Cmac.tdesAbsorbContract X86_64.abi 168
 the working space. -/
 def finishFrameSat : State := { finishSat with wr := [⟨0x1000, 416⟩, ⟨0x2000, 8⟩] }
 
-theorem finishFrameSat_pre : ∃ s, (Spec.Cmac.tdesFinishContract X86_64.abi 128).pre s := by
+theorem finishFrameSat_pre : ∃ s, (Spec.Cmac.tdesFinishContract X86_64.abi 136).pre s := by
   implies_sat [Spec.Cmac.tdesFinishContract, Spec.Cmac.tdesFinishSig, Spec.Cmac.tdesFinishPost,
     X86_64.abi, X86_64.argRegs] [finishFrameSat, finishSat] using finishFrameSat
 
 theorem init_framed : Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 128 .rcx streamInit)
-    (Spec.Cmac.tdesStreamInitContract X86_64.abi 128) :=
+    (Spec.Cmac.tdesStreamInitContract X86_64.abi 136) :=
   X86_64.Verified.stackScratch (hpostOut := Proof.CmacTripleDes.Stream.streamInitPostOut_local _) (sig := Spec.Cmac.tdesStreamInitSig) (nm := "scratch") (e := .u64) (n := 15)
     (pre := Spec.Cmac.tdesStreamInitPre X86_64.abi.ptrBits)
     (post := Spec.Cmac.tdesStreamInitPost X86_64.abi.ptrBits)
-    (wa := false) (stack := 0) (bytes := 128) init_verified (by decide) (by decide) (by decide)
+    (wa := false) (stack := 8) (bytes := 128) init_verified (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) initFrameSat_pre
 
 theorem absorb_framed : Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 168 .r8 absorb)
-    (Spec.Cmac.tdesAbsorbContract X86_64.abi 168) :=
+    (Spec.Cmac.tdesAbsorbContract X86_64.abi 176) :=
   X86_64.Verified.stackScratch (hpostOut := Proof.CmacTripleDes.Stream.absorbPostOut_local _) (sig := Spec.Cmac.tdesAbsorbSig) (nm := "scratch") (e := .u64) (n := 20)
     (post := Spec.Cmac.tdesAbsorbPost X86_64.abi.ptrBits)
-    (wa := false) (stack := 0) (bytes := 168) absorb_verified (by decide) (by decide) (by decide)
+    (wa := false) (stack := 8) (bytes := 168) absorb_verified (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) absorbFrameSat_pre
 
 theorem finish_framed : Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 128 .rcx finish)
-    (Spec.Cmac.tdesFinishContract X86_64.abi 128) :=
+    (Spec.Cmac.tdesFinishContract X86_64.abi 136) :=
   X86_64.Verified.stackScratch (hpostOut := Proof.CmacTripleDes.Stream.finishPostOut_local _) (sig := Spec.Cmac.tdesFinishSig) (nm := "scratch") (e := .u64) (n := 15)
     (post := Spec.Cmac.tdesFinishPost X86_64.abi.ptrBits)
-    (wa := false) (stack := 0) (bytes := 128) finish_verified (by decide) (by decide) (by decide)
+    (wa := false) (stack := 8) (bytes := 128) finish_verified (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) finishFrameSat_pre
 
 end VG.Proof.CmacTripleDes.Stream.X86_64
