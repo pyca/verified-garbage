@@ -37,7 +37,7 @@ def stub : Prog isa :=
   Impl.RsaKeyGen.X86_64.Generate.code
     (.call "s" (Impl.RsaKeyGen.X86_64.Search.code (.call "c" (Impl.RsaKeyGen.X86_64.Candidate.codeWith
       (fun _ _ _ => .call "mm" (.block [])) (Impl.MillerRabin.X86_64.Caller.call "r" (.block []))))))
-    (.call "vg_rsa_keygen_key" Impl.RsaKeyGen.X86_64.Key.code)
+    (.call "vg_rsa_keygen_key" Impl.RsaKeyGen.X86_64.Key.codeCall)
 
 theorem stub_side : stubSideG stub VecLevel.sse.level stubStack 552 [] = true := by lit_decide
 

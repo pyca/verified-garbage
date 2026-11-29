@@ -9,7 +9,7 @@ public import VerifiedGarbage.Impl.Blake2.X86.CompressB
 `vg_argon2_compress(x, y, out, scratch)`, cdecl: the arguments are at
 `[esp + 4]`, `[esp + 8]`, `[esp + 12]` and `[esp + 16]`.
 
-* `esi` holds `scratch` throughout; the caller's `esi` is kept in
+* `esi` holds `scratch` outside the permutation loops; the caller's `esi` is kept in
   `scratch[2048..2052)`. `[0, 1024)` holds R = X XOR Y, and `[1024, 2048)`
   the block P permutes (word `k` at `1024 + 8k`).
 * Each 64-bit word is a pair of 32-bit words, the low one first (as in
@@ -18,8 +18,9 @@ public import VerifiedGarbage.Impl.Blake2.X86.CompressB
   and `edx` as temporaries: `addMul` computes `a + b + 2 · lo(a) · lo(b)` with
   one `mul` (`EDX:EAX := EAX · EDX`), and `xorRot` rotates `d ^ a` as in
   BLAKE2b (`rorPair`: a rotation by 32 just swaps the halves).
-* Every address is `esp`, `esi`, `ecx` or `edx` plus a constant, and there
-  are no branches.
+* The permutation advances `esi` by 128 bytes per row and 16 per column.
+  The loops compare that public cursor with the entry scratch pointer and
+  restore `esi` before finishing the output.
 -/
 
 @[expose] public section
@@ -67,22 +68,28 @@ def gb (a b c d : Nat) : List Instr :=
   addMul a b +++ xorRot d a 16 +++ addMul c d +++ xorRot63 b c
 
 /-- GB on words `a, b, c, d` of the permuted block. -/
-def gbAt (a b c d : Nat) : Prog isa := .block (gb (wOff a) (wOff b) (wOff c) (wOff d))
+def gbAt (a b c d : Nat) (offset : Nat := 0) : Prog isa :=
+  .block (gb (wOff a - offset) (wOff b - offset) (wOff c - offset) (wOff d - offset))
 
 /-- P over a row or column selected by `index`. -/
-def permuteAt (index : Fin 16 → Fin 128) : Prog isa :=
-  let step (a b c d : Fin 16) := gbAt (index a).val (index b).val (index c).val (index d).val
+def permuteAt (index : Fin 16 → Fin 128) (offset : Nat := 0) : Prog isa :=
+  let step (a b c d : Fin 16) := gbAt (index a).val (index b).val (index c).val (index d).val offset
   .seq (step 0 4 8 12) <| .seq (step 1 5 9 13) <|
   .seq (step 2 6 10 14) <| .seq (step 3 7 11 15) <|
   .seq (step 0 5 10 15) <| .seq (step 1 6 11 12) <|
   .seq (step 2 7 8 13) (step 3 4 9 14)
 
+/-- Eight applications of P, shifting the scratch cursor between them. -/
+def permutationLoop (stride : Nat) (index : Fin 16 → Fin 128) : Prog isa :=
+  .seq (.loop (.seq (permuteAt index) (.block [
+      .alu .add .esi (.imm (BitVec.ofNat 32 stride)),
+      .mov .eax (.reg .esi), .alu .sub .eax (.imm (BitVec.ofNat 32 (8 * stride))),
+      .mov .ecx (.mem (at_ .esp 16)), .alu .cmp .eax (.reg .ecx)])) .ne)
+    (.block [.alu .sub .esi (.imm (BitVec.ofNat 32 (8 * stride)))])
+
 /-- The rows, then the columns. -/
 def rounds : Prog isa :=
-  .seq ((List.finRange 8).foldr (fun row rest =>
-    .seq (permuteAt (Spec.Argon2.rowIndex row)) rest) (.block [])) <|
-  ((List.finRange 8).foldr (fun col rest =>
-    .seq (permuteAt (Spec.Argon2.colIndex col)) rest) (.block []))
+  .seq (permutationLoop 128 (Spec.Argon2.rowIndex 0)) (permutationLoop 16 (Spec.Argon2.colIndex 0))
 
 /-- Save `esi`, point it to scratch, and load `x` and `y` into `ecx` and `edx`. -/
 def prologue : List Instr :=
