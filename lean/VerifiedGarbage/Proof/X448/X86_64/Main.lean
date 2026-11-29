@@ -1,9 +1,11 @@
 module
 
 public import VerifiedGarbage.Proof.X448.Contract
+public import VerifiedGarbage.Proof.X448.X86_64.Call
 public import VerifiedGarbage.Proof.X448.X86_64.Finish
 public import VerifiedGarbage.Proof.X448.X86_64.InvCall
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.X448.X86_64.Iter
 import VerifiedGarbage.Proof.X448.X86_64.Bits
 import VerifiedGarbage.Proof.X448.X86_64.Freeze
@@ -308,25 +310,27 @@ theorem correctBase_of {lad inv : Prog isa}
     tail_ok hf hlad hinv ⟨by rw [hp.rd]; simp, by rw [hp.wr]; simp, hp.out_sc, hp.scalar_sc,
       hp.ret_out, hp.ret_sc, hp.sc_fit⟩ h₁)
 
-theorem x448_inline : Impl.X448.X86_64.x448.inline =
-    x448Of baseline (ladder baseline) (invertCall baseline "vg_gf448_r64_sqn_mul").inline := rfl
+omit hf in
+theorem invertCall_inlineAll (name : String) : (invertCall fld name).inlineAll = (invertCall fld name).inline := rfl
 
-/-- `vg_x448`, its calls inlined. -/
-theorem correct_inline {s₀ : State} (hp : Pre s₀) :
-    WP isa Impl.X448.X86_64.x448.inline s₀ fun s' =>
+include hf in
+/-- `vg_x448`, its calls inlined, with the field `Fc` in functions. -/
+theorem correct_flat {Fc : Field} (hc : FieldOk Fc wclob) (hv : FieldScal Fc) (hk : FieldOk (keepField Fc))
+    (suffix : String) {s₀ : State} (hp : Pre s₀) :
+    WP isa (x448Flat fld Fc suffix).inlineAll s₀ fun s' =>
       gprPreserved s₀ s' ∧ Proof.X448.x448X86_64.post s₀ s' := by
-  rw [x448_inline]
-  exact correct_of baseline_ok (fun h => ladder_post baseline_ok h) (fun hs => invertCall_post baseline_ok _ (keep := []) (by simp) hs) hp
+  change WP isa (x448Of (keepField Fc) (ladder Fc) (invertCall fld _).inlineAll) s₀ _
+  exact correct_of hk (fun h => ladder_post hc hv.ops h)
+    (fun hs => by rw [invertCall_inlineAll]; exact invertCall_post hf _ (keep := []) (by simp) hs) hp
 
-theorem x448Base_inline : Impl.X448.X86_64.x448Base.inline =
-    x448BaseOf baseline (ladder baseline) (invertCall baseline "vg_gf448_r64_sqn_mul").inline := rfl
-
-/-- `vg_x448_base`, its calls inlined. -/
-theorem correctBase_inline {s₀ : State} (hp : BasePre s₀) :
-    WP isa Impl.X448.X86_64.x448Base.inline s₀ fun s' =>
+include hf in
+/-- `vg_x448_base`, its calls inlined, with the field `Fc` in functions. -/
+theorem correctBase_flat {Fc : Field} (hc : FieldOk Fc wclob) (hv : FieldScal Fc) (hk : FieldOk (keepField Fc))
+    (suffix : String) {s₀ : State} (hp : BasePre s₀) :
+    WP isa (x448BaseFlat fld Fc suffix).inlineAll s₀ fun s' =>
       gprPreserved s₀ s' ∧ Proof.X448.x448BaseX86_64.post s₀ s' := by
-  rw [x448Base_inline]
-  exact correctBase_of baseline_ok (fun h => ladder_post baseline_ok h)
-    (fun hs => invertCall_post baseline_ok _ (keep := []) (by simp) hs) hp
+  change WP isa (x448BaseOf (keepField Fc) (ladder Fc) (invertCall fld _).inlineAll) s₀ _
+  exact correctBase_of hk (fun h => ladder_post hc hv.ops h)
+    (fun hs => by rw [invertCall_inlineAll]; exact invertCall_post hf _ (keep := []) (by simp) hs) hp
 
 end VG.Proof.X448.X86_64

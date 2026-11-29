@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.X448.X86_64.Main
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
+import VerifiedGarbage.Proof.Framework.X86_64.Outline
 import VerifiedGarbage.Proof.Framework.LitShare
 import VerifiedGarbage.Proof.X448.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.Offset
@@ -26,11 +27,11 @@ meta import VerifiedGarbage.Proof.X448.Contract
 /-!
 # X448 on x86-64: `Verified`, of `vg_x448` and `vg_x448_base`
 
-Correct as its code with its calls inlined (`correct_inline`),
+Correct as its code with its calls inlined (`correct_flat`),
 constant time (by taint tracking, which follows the call: the only branches
 are on the loop counters, and every address is an argument plus a constant or
-a counter), satisfiability, and the shared contract of `Spec/` with 8 bytes
-of stack, for the call's return address (`Verified.of_inline_ct`).
+a counter), satisfiability, and the shared contract of `Spec/` with 16 bytes
+of stack, for the calls' return addresses (`Verified.of_runs_ct`).
 -/
 
 @[expose] public section
@@ -51,13 +52,16 @@ def satState : State where
   rd := [⟨0x2000, 56⟩, ⟨0x3000, 56⟩]
   wr := [⟨0x1000, 56⟩, ⟨0x4000, 8192⟩]
 
-theorem x448_inlineOk : Impl.X448.X86_64.x448.InlineOk = true := by lit_decide
+theorem x448_inlineOk : Impl.X448.X86_64.x448.InlineOkN 2 = true := by lit_decide
 
 theorem x448_ok (s : State) (hs : Proof.X448.x448X86_64.pre s) :
-    ∃ t s', Exec isa Impl.X448.X86_64.x448.inline s t s' ∧ abiPreserved s s' ∧
+    ∃ t s', Exec isa (Impl.X448.X86_64.x448Flat Impl.X448.X86_64.baseline Impl.X448.X86_64.baselineCall "").inlineAll s t s' ∧ abiPreserved s s' ∧
       Proof.X448.x448X86_64.post s s' := by
-  obtain ⟨t, s', he, h⟩ := correct_inline (Pre.of s hs)
-  exact ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; lit_decide) he h.1, h.2⟩
+  obtain ⟨t, s', he, h⟩ := correct_flat baseline_ok baselineCall_ok baselineCall_scal
+    (keepField_ok baselineCall_ok baselineCall_scal fun hs _ _ ho ha => baseline_ok.a24 hs ho ha) "" (Pre.of s hs)
+  obtain ⟨t', he'⟩ := Runs.outline _ _ _ _ _ he
+  exact ⟨t, s', he, abiPreserved_of_exec (c := Impl.X448.X86_64.x448.inlineAll)
+    (Code.allInstrs_inlineAll (by lit_decide)) he' h.1, h.2⟩
 
 /-- The code without its displacements: from a taint that knows no region
 bases, the analysis does not read them (`Proof/Framework/X86_64/TaintErase.lean`),
@@ -82,18 +86,18 @@ theorem x448_implies : Proof.X448.x448X86_64.Implies (Proof.X448.x448Contract X8
   sig_implies [Proof.X448.x448Contract, Proof.X448.x448Sig, X86_64.abi, X86_64.argRegs,
     Proof.X448.x448X86_64] [satState] using satState
 
-/-- The contract with 8 bytes of stack, for the call's return address. -/
-theorem x448_implies8 : Proof.X448.x448X86_64.Implies (Proof.X448.x448Contract X86_64.abi 8) :=
-  x448_implies.stack8_abi (by
+/-- The contract with 16 bytes of stack, for the calls' return addresses. -/
+theorem x448_implies16 : Proof.X448.x448X86_64.Implies (Proof.X448.x448Contract X86_64.abi 16) :=
+  x448_implies.stack16_abi (by
     sig_implies_sat [Proof.X448.x448Contract, Proof.X448.x448Sig, X86_64.abi, X86_64.argRegs, satState]
       [satState] using satState)
 
 /-- The output is apart from the call's return address. -/
 theorem x448_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Proof.X448.x448Contract X86_64.abi 8).pre s) (hp : Proof.X448.x448X86_64.post s b) :
-    Proof.X448.x448X86_64.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
-  obtain ⟨-, hwr, -⟩ := x448_implies8.pre s hs
-  have hb := Clear.wr_bytes (Sig.clear_of_pre hs) (p := s.gpr .rdi) (n := 56)
+    (hs : (Proof.X448.x448Contract X86_64.abi 16).pre s) (hp : Proof.X448.x448X86_64.post s b) :
+    Proof.X448.x448X86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+  obtain ⟨-, hwr, -⟩ := x448_implies16.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 1) hs) (p := s.gpr .rdi) (n := 56)
     (by rw [hwr]; simp) (by decide)
   show Spec.X448.bytesAt (b.patch _ hv u).mem (s.gpr .rdi) 56 = _
   rw [show Spec.X448.bytesAt (b.patch _ hv u).mem (s.gpr .rdi) 56 = Spec.X448.bytesAt b.mem (s.gpr .rdi) 56
@@ -101,9 +105,10 @@ theorem x448_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
   exact hp
 
 theorem x448_verified :
-    Verified X86_64.target Impl.X448.X86_64.x448 (Proof.X448.x448Contract X86_64.abi 8) :=
-  Verified.of_inline_ct x448_inlineOk x448_ok x448_ct x448_implies8 (fun _ h => Sig.clear_of_pre h)
-    x448_patch
+    Verified X86_64.target Impl.X448.X86_64.x448 (Proof.X448.x448Contract X86_64.abi 16) :=
+  Verified.of_runs_ct (b := Impl.X448.X86_64.x448Flat Impl.X448.X86_64.baseline Impl.X448.X86_64.baselineCall "")
+    (Runs.outline _ _) x448_inlineOk (by decide) x448_ok x448_ct x448_implies16
+    (fun _ h => Sig.clearN_of_pre (d := 1) h) x448_patch
 
 /-! ## `vg_x448_base` -/
 
@@ -119,13 +124,16 @@ def satBaseState : State where
   rd := [⟨0x2000, 56⟩]
   wr := [⟨0x1000, 56⟩, ⟨0x4000, 8192⟩]
 
-theorem x448Base_inlineOk : Impl.X448.X86_64.x448Base.InlineOk = true := by lit_decide
+theorem x448Base_inlineOk : Impl.X448.X86_64.x448Base.InlineOkN 2 = true := by lit_decide
 
 theorem x448Base_ok (s : State) (hs : Proof.X448.x448BaseX86_64.pre s) :
-    ∃ t s', Exec isa Impl.X448.X86_64.x448Base.inline s t s' ∧ abiPreserved s s' ∧
+    ∃ t s', Exec isa (Impl.X448.X86_64.x448BaseFlat Impl.X448.X86_64.baseline Impl.X448.X86_64.baselineCall "").inlineAll s t s' ∧ abiPreserved s s' ∧
       Proof.X448.x448BaseX86_64.post s s' := by
-  obtain ⟨t, s', he, h⟩ := correctBase_inline (BasePre.of s hs)
-  exact ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; lit_decide) he h.1, h.2⟩
+  obtain ⟨t, s', he, h⟩ := correctBase_flat baseline_ok baselineCall_ok baselineCall_scal
+    (keepField_ok baselineCall_ok baselineCall_scal fun hs _ _ ho ha => baseline_ok.a24 hs ho ha) "" (BasePre.of s hs)
+  obtain ⟨t', he'⟩ := Runs.outline _ _ _ _ _ he
+  exact ⟨t, s', he, abiPreserved_of_exec (c := Impl.X448.X86_64.x448Base.inlineAll)
+    (Code.allInstrs_inlineAll (by lit_decide)) he' h.1, h.2⟩
 
 /-- `x448Erased` for `vg_x448_base`. -/
 def x448BaseErased : Prog isa := Code.erase Impl.X448.X86_64.x448Base
@@ -145,19 +153,19 @@ theorem x448Base_implies : Proof.X448.x448BaseX86_64.Implies (Spec.X448.x448Base
   sig_implies [Spec.X448.x448BaseContract, Spec.X448.x448BaseSig, X86_64.abi, X86_64.argRegs,
     Proof.X448.x448BaseX86_64] [satBaseState] using satBaseState
 
-/-- The contract with 8 bytes of stack, for the call's return address. -/
-theorem x448Base_implies8 :
-    Proof.X448.x448BaseX86_64.Implies (Spec.X448.x448BaseContract X86_64.abi 8) :=
-  x448Base_implies.stack8_abi (by
+/-- The contract with 16 bytes of stack, for the calls' return addresses. -/
+theorem x448Base_implies16 :
+    Proof.X448.x448BaseX86_64.Implies (Spec.X448.x448BaseContract X86_64.abi 16) :=
+  x448Base_implies.stack16_abi (by
     sig_implies_sat [Spec.X448.x448BaseContract, Spec.X448.x448BaseSig, X86_64.abi, X86_64.argRegs,
       satBaseState] [satBaseState] using satBaseState)
 
 /-- The output is apart from the call's return address. -/
 theorem x448Base_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.X448.x448BaseContract X86_64.abi 8).pre s) (hp : Proof.X448.x448BaseX86_64.post s b) :
-    Proof.X448.x448BaseX86_64.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
-  obtain ⟨-, hwr, -⟩ := x448Base_implies8.pre s hs
-  have hb := Clear.wr_bytes (Sig.clear_of_pre hs) (p := s.gpr .rdi) (n := 56)
+    (hs : (Spec.X448.x448BaseContract X86_64.abi 16).pre s) (hp : Proof.X448.x448BaseX86_64.post s b) :
+    Proof.X448.x448BaseX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+  obtain ⟨-, hwr, -⟩ := x448Base_implies16.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 1) hs) (p := s.gpr .rdi) (n := 56)
     (by rw [hwr]; simp) (by decide)
   show Spec.X448.bytesAt (b.patch _ hv u).mem (s.gpr .rdi) 56 = _
   rw [show Spec.X448.bytesAt (b.patch _ hv u).mem (s.gpr .rdi) 56 = Spec.X448.bytesAt b.mem (s.gpr .rdi) 56
@@ -165,8 +173,9 @@ theorem x448Base_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
   exact hp
 
 theorem x448Base_verified :
-    Verified X86_64.target Impl.X448.X86_64.x448Base (Spec.X448.x448BaseContract X86_64.abi 8) :=
-  Verified.of_inline_ct x448Base_inlineOk x448Base_ok x448Base_ct x448Base_implies8
-    (fun _ h => Sig.clear_of_pre h) x448Base_patch
+    Verified X86_64.target Impl.X448.X86_64.x448Base (Spec.X448.x448BaseContract X86_64.abi 16) :=
+  Verified.of_runs_ct (b := Impl.X448.X86_64.x448BaseFlat Impl.X448.X86_64.baseline Impl.X448.X86_64.baselineCall "")
+    (Runs.outline _ _) x448Base_inlineOk (by decide) x448Base_ok x448Base_ct x448Base_implies16
+    (fun _ h => Sig.clearN_of_pre (d := 1) h) x448Base_patch
 
 end VG.Proof.X448.X86_64

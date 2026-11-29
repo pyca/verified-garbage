@@ -578,11 +578,11 @@ abbrev F (m : Mem) (base : Addr) (o : Nat) : Spec.X448.Fe := toFe (fe m base o)
 /-- A field element's slot: below the product's words. -/
 abbrev Slot (o : Nat) : Prop := o + 56 ≤ ACC
 
-/-- A field operation's effect but for its result: the registers but `clob`,
+/-- A field operation's effect but for its result: the registers but `C`,
 the regions and the memory outside the 56 bytes at `base + o` and the
 product's words are unchanged. -/
-structure Op (base : Addr) (o : Nat) (s s' : State) : Prop where
-  gpr : ∀ r, r ∉ clob → s'.gpr r = s.gpr r
+structure Op (base : Addr) (o : Nat) (s s' : State) (C : List Reg := clob) : Prop where
+  gpr : ∀ r, r ∉ C → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   mem : Outside2 base o 56 ACC 112 s.mem s'.mem

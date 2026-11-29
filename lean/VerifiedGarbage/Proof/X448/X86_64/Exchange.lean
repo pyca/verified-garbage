@@ -28,7 +28,7 @@ Untrusted: everything here is checked by Lean. Each implementation of
 `vg_x448` is a callee of `Impl.Xdh.X86_64.exchange` by its shared contract
 (`callee`), so `vg_x448_exchange`, which calls it and checks its result
 (`Proof/Xdh/X86_64.lean`), is `Verified` against its shared contract, with
-the 24 bytes of stack its frame, its call and its callee's calls use
+the 32 bytes of stack its frame, its call and its callee's calls use
 (`exchange_verified`).
 -/
 
@@ -38,8 +38,8 @@ namespace VG.Proof.X448.X86_64.Exchange
 
 open VG VG.X86_64 VG.Proof.Xdh.X86_64
 
-theorem callee {c : Prog isa} (hv : Verified X86_64.target c (Proof.X448.x448Contract X86_64.abi 8))
-    (hn : NoSp c) (hd : c.depth ≤ 1) : Callee 56 8192 Spec.X448.x448 c (Proof.X448.x448Contract X86_64.abi 8) where
+theorem callee {c : Prog isa} (hv : Verified X86_64.target c (Proof.X448.x448Contract X86_64.abi 16))
+    (hn : NoSp c) (hd : c.depth ≤ 2) : Callee 56 8192 16 Spec.X448.x448 c (Proof.X448.x448Contract X86_64.abi 16) where
   hv := hv.1
   hct := hv.2.1
   pre s h := by
@@ -62,13 +62,14 @@ theorem callee {c : Prog isa} (hv : Verified X86_64.target c (Proof.X448.x448Con
     sig_and_intros
     all_goals first | with_reducible assumption | trivial
   noSp := hn
-  depth := hd
+  depth := by omega_using [hd]
+  small := by decide
 
 /-- `vg_x448_exchange` calling `c`, an implementation of `vg_x448`, as `name`. -/
 theorem exchange_verified {c : Prog isa} (name : String)
-    (hv : Verified X86_64.target c (Proof.X448.x448Contract X86_64.abi 8)) (hn : NoSp c) (hd : c.depth ≤ 1) :
-    Verified X86_64.target (Impl.Xdh.X86_64.exchange name c 56) (Spec.X448.exchangeContract X86_64.abi 24) :=
-  Verified.of_correct (k := exContract 56 8192 Spec.X448.x448) (exchange_correct (callee hv hn hd) (by decide))
+    (hv : Verified X86_64.target c (Proof.X448.x448Contract X86_64.abi 16)) (hn : NoSp c) (hd : c.depth ≤ 2) :
+    Verified X86_64.target (Impl.Xdh.X86_64.exchange name c 56) (Spec.X448.exchangeContract X86_64.abi 32) :=
+  Verified.of_correct (k := exContract 56 8192 16 Spec.X448.x448) (exchange_correct (callee hv hn hd) (by decide))
     (exchange_ct (callee hv hn hd) ⟨_, by taint_decide⟩) (by
       contract_implies [Spec.X448.exchangeContract, Spec.X448.exchangeSig, Proof.X448.x448Sig,
         Proof.Xdh.X86_64.exContract, Proof.Xdh.X86_64.Pre, Proof.Xdh.X86_64.ExPost, Proof.Xdh.X86_64.Pub,
@@ -79,11 +80,11 @@ theorem exchange_verified {c : Prog isa} (name : String)
 /-- `vg_x448_exchange` with the field backend `v`. -/
 theorem exchange_variant (v : Impl.Ed448.X86_64.FieldVariant) :
     Verified X86_64.target (Impl.Xdh.X86_64.exchange ("vg_x448" ++ v.suffix) (Proof.X448.X86_64.code v) 56)
-      (Spec.X448.exchangeContract X86_64.abi 24) := by
+      (Spec.X448.exchangeContract X86_64.abi 32) := by
   cases v
   · exact exchange_verified _ (Proof.X448.X86_64.code_verified .scalar)
-      (NoSp.of_inlineOk Proof.X448.X86_64.x448_inlineOk) (by lit_decide)
+      (NoSp.of_all (by lit_decide)) (by lit_decide)
   · exact exchange_verified _ (Proof.X448.X86_64.code_verified .adx)
-      (NoSp.of_inlineOk (by lit_decide)) (by lit_decide)
+      (NoSp.of_all (by lit_decide)) (by lit_decide)
 
 end VG.Proof.X448.X86_64.Exchange

@@ -373,11 +373,11 @@ vg_ed448_verify_equation_adx:
 	xor r12d, r12d
 	xor r13d, r13d
 	xor r14d, r14d
+	xor ebp, ebp
 	mov QWORD PTR [rdi+1536], r9
 	mov QWORD PTR [rdi+1640], r9
 	mov rdx, QWORD PTR [rdi+512]
 	xor r15d, r15d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+520]
 	adox r9, rax
 	adcx r10, rcx
@@ -401,7 +401,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1552], r10
 	mov rdx, QWORD PTR [rdi+520]
 	xor r8d, r8d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+528]
 	adox r11, rax
 	adcx r12, rcx
@@ -422,7 +421,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1568], r12
 	mov rdx, QWORD PTR [rdi+528]
 	xor r9d, r9d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+536]
 	adox r13, rax
 	adcx r14, rcx
@@ -440,7 +438,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1584], r14
 	mov rdx, QWORD PTR [rdi+536]
 	xor r10d, r10d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+544]
 	adox r15, rax
 	adcx r8, rcx
@@ -455,7 +452,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1600], r8
 	mov rdx, QWORD PTR [rdi+544]
 	xor r11d, r11d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+552]
 	adox r9, rax
 	adcx r10, rcx
@@ -467,7 +463,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1616], r10
 	mov rdx, QWORD PTR [rdi+552]
 	xor r12d, r12d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+560]
 	adox r11, rax
 	adcx r12, rcx
@@ -659,9 +654,9 @@ vg_ed448_verify_equation_adx:
 	xor r12d, r12d
 	xor r13d, r13d
 	xor r14d, r14d
+	xor ebp, ebp
 	mov rdx, QWORD PTR [rdi+832]
 	xor r15d, r15d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+768]
 	adox r8, rax
 	adcx r9, rcx
@@ -687,7 +682,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1536], r8
 	mov rdx, QWORD PTR [rdi+840]
 	xor r8d, r8d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+768]
 	adox r9, rax
 	adcx r10, rcx
@@ -713,7 +707,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1544], r9
 	mov rdx, QWORD PTR [rdi+848]
 	xor r9d, r9d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+768]
 	adox r10, rax
 	adcx r11, rcx
@@ -739,7 +732,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1552], r10
 	mov rdx, QWORD PTR [rdi+856]
 	xor r10d, r10d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+768]
 	adox r11, rax
 	adcx r12, rcx
@@ -765,7 +757,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1560], r11
 	mov rdx, QWORD PTR [rdi+864]
 	xor r11d, r11d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+768]
 	adox r12, rax
 	adcx r13, rcx
@@ -791,7 +782,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1568], r12
 	mov rdx, QWORD PTR [rdi+872]
 	xor r12d, r12d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+768]
 	adox r13, rax
 	adcx r14, rcx
@@ -817,7 +807,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1576], r13
 	mov rdx, QWORD PTR [rdi+880]
 	xor r13d, r13d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+768]
 	adox r14, rax
 	adcx r15, rcx
@@ -962,9 +951,9 @@ vg_ed448_verify_equation_adx:
 	xor r12d, r12d
 	xor r13d, r13d
 	xor r14d, r14d
+	xor ebp, ebp
 	mov rdx, QWORD PTR [rdi+256]
 	xor r15d, r15d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+896]
 	adox r8, rax
 	adcx r9, rcx
@@ -990,7 +979,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1536], r8
 	mov rdx, QWORD PTR [rdi+264]
 	xor r8d, r8d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+896]
 	adox r9, rax
 	adcx r10, rcx
@@ -1016,7 +1004,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1544], r9
 	mov rdx, QWORD PTR [rdi+272]
 	xor r9d, r9d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+896]
 	adox r10, rax
 	adcx r11, rcx
@@ -1042,7 +1029,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1552], r10
 	mov rdx, QWORD PTR [rdi+280]
 	xor r10d, r10d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+896]
 	adox r11, rax
 	adcx r12, rcx
@@ -1068,7 +1054,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1560], r11
 	mov rdx, QWORD PTR [rdi+288]
 	xor r11d, r11d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+896]
 	adox r12, rax
 	adcx r13, rcx
@@ -1094,7 +1079,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1568], r12
 	mov rdx, QWORD PTR [rdi+296]
 	xor r12d, r12d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+896]
 	adox r13, rax
 	adcx r14, rcx
@@ -1120,7 +1104,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1576], r13
 	mov rdx, QWORD PTR [rdi+304]
 	xor r13d, r13d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+896]
 	adox r14, rax
 	adcx r15, rcx
@@ -1221,11 +1204,11 @@ vg_ed448_verify_equation_adx:
 	xor r12d, r12d
 	xor r13d, r13d
 	xor r14d, r14d
+	xor ebp, ebp
 	mov QWORD PTR [rdi+1536], r9
 	mov QWORD PTR [rdi+1640], r9
 	mov rdx, QWORD PTR [rdi+320]
 	xor r15d, r15d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+328]
 	adox r9, rax
 	adcx r10, rcx
@@ -1249,7 +1232,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1552], r10
 	mov rdx, QWORD PTR [rdi+328]
 	xor r8d, r8d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+336]
 	adox r11, rax
 	adcx r12, rcx
@@ -1270,7 +1252,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1568], r12
 	mov rdx, QWORD PTR [rdi+336]
 	xor r9d, r9d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+344]
 	adox r13, rax
 	adcx r14, rcx
@@ -1288,7 +1269,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1584], r14
 	mov rdx, QWORD PTR [rdi+344]
 	xor r10d, r10d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+352]
 	adox r15, rax
 	adcx r8, rcx
@@ -1303,7 +1283,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1600], r8
 	mov rdx, QWORD PTR [rdi+352]
 	xor r11d, r11d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+360]
 	adox r9, rax
 	adcx r10, rcx
@@ -1315,7 +1294,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1616], r10
 	mov rdx, QWORD PTR [rdi+360]
 	xor r12d, r12d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+368]
 	adox r11, rax
 	adcx r12, rcx
@@ -1463,11 +1441,11 @@ vg_ed448_verify_equation_adx:
 	xor r12d, r12d
 	xor r13d, r13d
 	xor r14d, r14d
+	xor ebp, ebp
 	mov QWORD PTR [rdi+1536], r9
 	mov QWORD PTR [rdi+1640], r9
 	mov rdx, QWORD PTR [rdi+896]
 	xor r15d, r15d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+904]
 	adox r9, rax
 	adcx r10, rcx
@@ -1491,7 +1469,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1552], r10
 	mov rdx, QWORD PTR [rdi+904]
 	xor r8d, r8d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+912]
 	adox r11, rax
 	adcx r12, rcx
@@ -1512,7 +1489,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1568], r12
 	mov rdx, QWORD PTR [rdi+912]
 	xor r9d, r9d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+920]
 	adox r13, rax
 	adcx r14, rcx
@@ -1530,7 +1506,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1584], r14
 	mov rdx, QWORD PTR [rdi+920]
 	xor r10d, r10d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+928]
 	adox r15, rax
 	adcx r8, rcx
@@ -1545,7 +1520,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1600], r8
 	mov rdx, QWORD PTR [rdi+928]
 	xor r11d, r11d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+936]
 	adox r9, rax
 	adcx r10, rcx
@@ -1557,7 +1531,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1616], r10
 	mov rdx, QWORD PTR [rdi+936]
 	xor r12d, r12d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+944]
 	adox r11, rax
 	adcx r12, rcx
@@ -1706,9 +1679,9 @@ vg_ed448_verify_equation_adx:
 	xor r12d, r12d
 	xor r13d, r13d
 	xor r14d, r14d
+	xor ebp, ebp
 	mov rdx, QWORD PTR [rdi+896]
 	xor r15d, r15d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+384]
 	adox r8, rax
 	adcx r9, rcx
@@ -1734,7 +1707,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1536], r8
 	mov rdx, QWORD PTR [rdi+904]
 	xor r8d, r8d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+384]
 	adox r9, rax
 	adcx r10, rcx
@@ -1760,7 +1732,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1544], r9
 	mov rdx, QWORD PTR [rdi+912]
 	xor r9d, r9d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+384]
 	adox r10, rax
 	adcx r11, rcx
@@ -1786,7 +1757,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1552], r10
 	mov rdx, QWORD PTR [rdi+920]
 	xor r10d, r10d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+384]
 	adox r11, rax
 	adcx r12, rcx
@@ -1812,7 +1782,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1560], r11
 	mov rdx, QWORD PTR [rdi+928]
 	xor r11d, r11d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+384]
 	adox r12, rax
 	adcx r13, rcx
@@ -1838,7 +1807,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1568], r12
 	mov rdx, QWORD PTR [rdi+936]
 	xor r12d, r12d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+384]
 	adox r13, rax
 	adcx r14, rcx
@@ -1864,7 +1832,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1576], r13
 	mov rdx, QWORD PTR [rdi+944]
 	xor r13d, r13d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+384]
 	adox r14, rax
 	adcx r15, rcx
@@ -1966,9 +1933,9 @@ vg_ed448_verify_equation_adx:
 	xor r12d, r12d
 	xor r13d, r13d
 	xor r14d, r14d
+	xor ebp, ebp
 	mov rdx, QWORD PTR [rdi+256]
 	xor r15d, r15d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+384]
 	adox r8, rax
 	adcx r9, rcx
@@ -1994,7 +1961,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1536], r8
 	mov rdx, QWORD PTR [rdi+264]
 	xor r8d, r8d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+384]
 	adox r9, rax
 	adcx r10, rcx
@@ -2020,7 +1986,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1544], r9
 	mov rdx, QWORD PTR [rdi+272]
 	xor r9d, r9d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+384]
 	adox r10, rax
 	adcx r11, rcx
@@ -2046,7 +2011,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1552], r10
 	mov rdx, QWORD PTR [rdi+280]
 	xor r10d, r10d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+384]
 	adox r11, rax
 	adcx r12, rcx
@@ -2072,7 +2036,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1560], r11
 	mov rdx, QWORD PTR [rdi+288]
 	xor r11d, r11d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+384]
 	adox r12, rax
 	adcx r13, rcx
@@ -2098,7 +2061,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1568], r12
 	mov rdx, QWORD PTR [rdi+296]
 	xor r12d, r12d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+384]
 	adox r13, rax
 	adcx r14, rcx
@@ -2124,7 +2086,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1576], r13
 	mov rdx, QWORD PTR [rdi+304]
 	xor r13d, r13d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+384]
 	adox r14, rax
 	adcx r15, rcx
@@ -2226,9 +2187,9 @@ vg_ed448_verify_equation_adx:
 	xor r12d, r12d
 	xor r13d, r13d
 	xor r14d, r14d
+	xor ebp, ebp
 	mov rdx, QWORD PTR [rdi+320]
 	xor r15d, r15d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+448]
 	adox r8, rax
 	adcx r9, rcx
@@ -2254,7 +2215,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1536], r8
 	mov rdx, QWORD PTR [rdi+328]
 	xor r8d, r8d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+448]
 	adox r9, rax
 	adcx r10, rcx
@@ -2280,7 +2240,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1544], r9
 	mov rdx, QWORD PTR [rdi+336]
 	xor r9d, r9d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+448]
 	adox r10, rax
 	adcx r11, rcx
@@ -2306,7 +2265,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1552], r10
 	mov rdx, QWORD PTR [rdi+344]
 	xor r10d, r10d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+448]
 	adox r11, rax
 	adcx r12, rcx
@@ -2332,7 +2290,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1560], r11
 	mov rdx, QWORD PTR [rdi+352]
 	xor r11d, r11d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+448]
 	adox r12, rax
 	adcx r13, rcx
@@ -2358,7 +2315,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1568], r12
 	mov rdx, QWORD PTR [rdi+360]
 	xor r12d, r12d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+448]
 	adox r13, rax
 	adcx r14, rcx
@@ -2384,7 +2340,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1576], r13
 	mov rdx, QWORD PTR [rdi+368]
 	xor r13d, r13d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+448]
 	adox r14, rax
 	adcx r15, rcx
@@ -2560,9 +2515,9 @@ vg_ed448_verify_equation_adx:
 	xor r12d, r12d
 	xor r13d, r13d
 	xor r14d, r14d
+	xor ebp, ebp
 	mov rdx, QWORD PTR [rdi+1408]
 	xor r15d, r15d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+448]
 	adox r8, rax
 	adcx r9, rcx
@@ -2588,7 +2543,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1536], r8
 	mov rdx, QWORD PTR [rdi+1416]
 	xor r8d, r8d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+448]
 	adox r9, rax
 	adcx r10, rcx
@@ -2614,7 +2568,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1544], r9
 	mov rdx, QWORD PTR [rdi+1424]
 	xor r9d, r9d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+448]
 	adox r10, rax
 	adcx r11, rcx
@@ -2640,7 +2593,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1552], r10
 	mov rdx, QWORD PTR [rdi+1432]
 	xor r10d, r10d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+448]
 	adox r11, rax
 	adcx r12, rcx
@@ -2666,7 +2618,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1560], r11
 	mov rdx, QWORD PTR [rdi+1440]
 	xor r11d, r11d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+448]
 	adox r12, rax
 	adcx r13, rcx
@@ -2692,7 +2643,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1568], r12
 	mov rdx, QWORD PTR [rdi+1448]
 	xor r12d, r12d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+448]
 	adox r13, rax
 	adcx r14, rcx
@@ -2718,7 +2668,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1576], r13
 	mov rdx, QWORD PTR [rdi+1456]
 	xor r13d, r13d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+448]
 	adox r14, rax
 	adcx r15, rcx
@@ -2819,11 +2768,11 @@ vg_ed448_verify_equation_adx:
 	xor r12d, r12d
 	xor r13d, r13d
 	xor r14d, r14d
+	xor ebp, ebp
 	mov QWORD PTR [rdi+1536], r9
 	mov QWORD PTR [rdi+1640], r9
 	mov rdx, QWORD PTR [rdi+448]
 	xor r15d, r15d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+456]
 	adox r9, rax
 	adcx r10, rcx
@@ -2847,7 +2796,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1552], r10
 	mov rdx, QWORD PTR [rdi+456]
 	xor r8d, r8d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+464]
 	adox r11, rax
 	adcx r12, rcx
@@ -2868,7 +2816,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1568], r12
 	mov rdx, QWORD PTR [rdi+464]
 	xor r9d, r9d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+472]
 	adox r13, rax
 	adcx r14, rcx
@@ -2886,7 +2833,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1584], r14
 	mov rdx, QWORD PTR [rdi+472]
 	xor r10d, r10d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+480]
 	adox r15, rax
 	adcx r8, rcx
@@ -2901,7 +2847,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1600], r8
 	mov rdx, QWORD PTR [rdi+480]
 	xor r11d, r11d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+488]
 	adox r9, rax
 	adcx r10, rcx
@@ -2913,7 +2858,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1616], r10
 	mov rdx, QWORD PTR [rdi+488]
 	xor r12d, r12d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+496]
 	adox r11, rax
 	adcx r12, rcx
@@ -3062,9 +3006,9 @@ vg_ed448_verify_equation_adx:
 	xor r12d, r12d
 	xor r13d, r13d
 	xor r14d, r14d
+	xor ebp, ebp
 	mov rdx, QWORD PTR [rdi+832]
 	xor r15d, r15d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+256]
 	adox r8, rax
 	adcx r9, rcx
@@ -3090,7 +3034,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1536], r8
 	mov rdx, QWORD PTR [rdi+840]
 	xor r8d, r8d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+256]
 	adox r9, rax
 	adcx r10, rcx
@@ -3116,7 +3059,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1544], r9
 	mov rdx, QWORD PTR [rdi+848]
 	xor r9d, r9d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+256]
 	adox r10, rax
 	adcx r11, rcx
@@ -3142,7 +3084,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1552], r10
 	mov rdx, QWORD PTR [rdi+856]
 	xor r10d, r10d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+256]
 	adox r11, rax
 	adcx r12, rcx
@@ -3168,7 +3109,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1560], r11
 	mov rdx, QWORD PTR [rdi+864]
 	xor r11d, r11d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+256]
 	adox r12, rax
 	adcx r13, rcx
@@ -3194,7 +3134,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1568], r12
 	mov rdx, QWORD PTR [rdi+872]
 	xor r12d, r12d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+256]
 	adox r13, rax
 	adcx r14, rcx
@@ -3220,7 +3159,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1576], r13
 	mov rdx, QWORD PTR [rdi+880]
 	xor r13d, r13d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+256]
 	adox r14, rax
 	adcx r15, rcx
@@ -6328,9 +6266,9 @@ vg_ed448_verify_equation_adx:
 	xor r12d, r12d
 	xor r13d, r13d
 	xor r14d, r14d
+	xor ebp, ebp
 	mov rdx, QWORD PTR [rdi+704]
 	xor r15d, r15d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+192]
 	adox r8, rax
 	adcx r9, rcx
@@ -6356,7 +6294,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1536], r8
 	mov rdx, QWORD PTR [rdi+712]
 	xor r8d, r8d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+192]
 	adox r9, rax
 	adcx r10, rcx
@@ -6382,7 +6319,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1544], r9
 	mov rdx, QWORD PTR [rdi+720]
 	xor r9d, r9d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+192]
 	adox r10, rax
 	adcx r11, rcx
@@ -6408,7 +6344,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1552], r10
 	mov rdx, QWORD PTR [rdi+728]
 	xor r10d, r10d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+192]
 	adox r11, rax
 	adcx r12, rcx
@@ -6434,7 +6369,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1560], r11
 	mov rdx, QWORD PTR [rdi+736]
 	xor r11d, r11d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+192]
 	adox r12, rax
 	adcx r13, rcx
@@ -6460,7 +6394,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1568], r12
 	mov rdx, QWORD PTR [rdi+744]
 	xor r12d, r12d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+192]
 	adox r13, rax
 	adcx r14, rcx
@@ -6486,7 +6419,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1576], r13
 	mov rdx, QWORD PTR [rdi+752]
 	xor r13d, r13d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+192]
 	adox r14, rax
 	adcx r15, rcx
@@ -6728,9 +6660,9 @@ vg_ed448_verify_equation_adx:
 	xor r12d, r12d
 	xor r13d, r13d
 	xor r14d, r14d
+	xor ebp, ebp
 	mov rdx, QWORD PTR [rdi+192]
 	xor r15d, r15d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+256]
 	adox r8, rax
 	adcx r9, rcx
@@ -6756,7 +6688,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1536], r8
 	mov rdx, QWORD PTR [rdi+200]
 	xor r8d, r8d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+256]
 	adox r9, rax
 	adcx r10, rcx
@@ -6782,7 +6713,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1544], r9
 	mov rdx, QWORD PTR [rdi+208]
 	xor r9d, r9d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+256]
 	adox r10, rax
 	adcx r11, rcx
@@ -6808,7 +6738,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1552], r10
 	mov rdx, QWORD PTR [rdi+216]
 	xor r10d, r10d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+256]
 	adox r11, rax
 	adcx r12, rcx
@@ -6834,7 +6763,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1560], r11
 	mov rdx, QWORD PTR [rdi+224]
 	xor r11d, r11d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+256]
 	adox r12, rax
 	adcx r13, rcx
@@ -6860,7 +6788,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1568], r12
 	mov rdx, QWORD PTR [rdi+232]
 	xor r12d, r12d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+256]
 	adox r13, rax
 	adcx r14, rcx
@@ -6886,7 +6813,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1576], r13
 	mov rdx, QWORD PTR [rdi+240]
 	xor r13d, r13d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+256]
 	adox r14, rax
 	adcx r15, rcx
@@ -6988,9 +6914,9 @@ vg_ed448_verify_equation_adx:
 	xor r12d, r12d
 	xor r13d, r13d
 	xor r14d, r14d
+	xor ebp, ebp
 	mov rdx, QWORD PTR [rdi+384]
 	xor r15d, r15d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+64]
 	adox r8, rax
 	adcx r9, rcx
@@ -7016,7 +6942,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1536], r8
 	mov rdx, QWORD PTR [rdi+392]
 	xor r8d, r8d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+64]
 	adox r9, rax
 	adcx r10, rcx
@@ -7042,7 +6967,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1544], r9
 	mov rdx, QWORD PTR [rdi+400]
 	xor r9d, r9d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+64]
 	adox r10, rax
 	adcx r11, rcx
@@ -7068,7 +6992,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1552], r10
 	mov rdx, QWORD PTR [rdi+408]
 	xor r10d, r10d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+64]
 	adox r11, rax
 	adcx r12, rcx
@@ -7094,7 +7017,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1560], r11
 	mov rdx, QWORD PTR [rdi+416]
 	xor r11d, r11d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+64]
 	adox r12, rax
 	adcx r13, rcx
@@ -7120,7 +7042,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1568], r12
 	mov rdx, QWORD PTR [rdi+424]
 	xor r12d, r12d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+64]
 	adox r13, rax
 	adcx r14, rcx
@@ -7146,7 +7067,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1576], r13
 	mov rdx, QWORD PTR [rdi+432]
 	xor r13d, r13d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+64]
 	adox r14, rax
 	adcx r15, rcx
@@ -7372,9 +7292,9 @@ vg_ed448_verify_equation_adx:
 	xor r12d, r12d
 	xor r13d, r13d
 	xor r14d, r14d
+	xor ebp, ebp
 	mov rdx, QWORD PTR [rdi+192]
 	xor r15d, r15d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+320]
 	adox r8, rax
 	adcx r9, rcx
@@ -7400,7 +7320,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1536], r8
 	mov rdx, QWORD PTR [rdi+200]
 	xor r8d, r8d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+320]
 	adox r9, rax
 	adcx r10, rcx
@@ -7426,7 +7345,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1544], r9
 	mov rdx, QWORD PTR [rdi+208]
 	xor r9d, r9d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+320]
 	adox r10, rax
 	adcx r11, rcx
@@ -7452,7 +7370,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1552], r10
 	mov rdx, QWORD PTR [rdi+216]
 	xor r10d, r10d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+320]
 	adox r11, rax
 	adcx r12, rcx
@@ -7478,7 +7395,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1560], r11
 	mov rdx, QWORD PTR [rdi+224]
 	xor r11d, r11d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+320]
 	adox r12, rax
 	adcx r13, rcx
@@ -7504,7 +7420,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1568], r12
 	mov rdx, QWORD PTR [rdi+232]
 	xor r12d, r12d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+320]
 	adox r13, rax
 	adcx r14, rcx
@@ -7530,7 +7445,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1576], r13
 	mov rdx, QWORD PTR [rdi+240]
 	xor r13d, r13d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+320]
 	adox r14, rax
 	adcx r15, rcx
@@ -7632,9 +7546,9 @@ vg_ed448_verify_equation_adx:
 	xor r12d, r12d
 	xor r13d, r13d
 	xor r14d, r14d
+	xor ebp, ebp
 	mov rdx, QWORD PTR [rdi+384]
 	xor r15d, r15d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+128]
 	adox r8, rax
 	adcx r9, rcx
@@ -7660,7 +7574,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1536], r8
 	mov rdx, QWORD PTR [rdi+392]
 	xor r8d, r8d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+128]
 	adox r9, rax
 	adcx r10, rcx
@@ -7686,7 +7599,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1544], r9
 	mov rdx, QWORD PTR [rdi+400]
 	xor r9d, r9d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+128]
 	adox r10, rax
 	adcx r11, rcx
@@ -7712,7 +7624,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1552], r10
 	mov rdx, QWORD PTR [rdi+408]
 	xor r10d, r10d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+128]
 	adox r11, rax
 	adcx r12, rcx
@@ -7738,7 +7649,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1560], r11
 	mov rdx, QWORD PTR [rdi+416]
 	xor r11d, r11d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+128]
 	adox r12, rax
 	adcx r13, rcx
@@ -7764,7 +7674,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1568], r12
 	mov rdx, QWORD PTR [rdi+424]
 	xor r12d, r12d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+128]
 	adox r13, rax
 	adcx r14, rcx
@@ -7790,7 +7699,6 @@ vg_ed448_verify_equation_adx:
 	mov QWORD PTR [rdi+1576], r13
 	mov rdx, QWORD PTR [rdi+432]
 	xor r13d, r13d
-	xor ebp, ebp
 	mulx rcx, rax, QWORD PTR [rdi+128]
 	adox r14, rax
 	adcx r15, rcx
