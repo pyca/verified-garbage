@@ -747,10 +747,6 @@ theorem run (hD : D.Sound R) {is : List Instr} {e e' : Env α} {s : State} (hok 
 
 end
 
-theorem run_unique {s s₁ s₂ : State} {is : List Instr} (h₁ : runBlock isa is s = some s₁)
-    (h₂ : runBlock isa is s = some s₂) : s₁ = s₂ := by
-  rw [h₁] at h₂; exact Option.some.inj h₂
-
 /-- Two slots at offsets `a` and `a'` of `B` that do not overlap. -/
 theorem sep_off (B : Addr) {a a' : Nat} (h₁ : B.toNat + a + 16 ≤ 2 ^ 32)
     (h₂ : B.toNat + a' + 16 ≤ 2 ^ 32) (h : a + 16 ≤ a' ∨ a' + 16 ≤ a) :
@@ -765,39 +761,6 @@ theorem contains_word {r : Region} {b : BitVec 32} {off k n : Nat}
   simp only [Region.Contains, xAddr, hb]
   rw [Straight.addr_add_ofNat, Straight.addr_sub_toNat b (by omega_using [hfit, hk])]
   omega_using [hk, hn]
-
-/-- `Ok` for slots at offset `off` of a writable region at `b` (of `n ≤ len`
-bytes that do not wrap), and external words at offset `off'` of a readable
-one at `b'`, apart from the slots: in another region, or in the same one
-(`b = b'`) at other offsets. -/
-theorem Ok.of_off {c : Cfg} {s : State} {r r' : Region} {b b' : BitVec 32} {off off' n n' : Nat}
-    (hr : r ∈ s.wr) (hrb : r.base = b.setWidth 64) (hfit : b.toNat + n ≤ 2 ^ 32) (hn : n ≤ r.len)
-    (hb : s.gpr c.base = b + BitVec.ofNat 32 off) (hlen : off + 16 * c.slots ≤ n) (hlt : off < n)
-    (hr' : r' ∈ s.rd ++ s.wr) (hrb' : r'.base = b'.setWidth 64) (hfit' : b'.toNat + n' ≤ 2 ^ 32)
-    (hn' : n' ≤ r'.len) (hb' : s.gpr c.ext = b' + BitVec.ofNat 32 off')
-    (hlen' : off' + 16 * c.exts ≤ n')
-    (hsep : c.exts = 0 ∨ r.Disjoint r' ∨
-      (b = b' ∧ (off + 16 * c.slots ≤ off' ∨ off' + 16 * c.exts ≤ off))) : Ok c s where
-  slotIn k hk := ⟨r, hr, by rw [hb]; exact contains_word hrb hfit (by omega_using [hlen, hk]) hn⟩
-  extIn k hk := ⟨r', hr', by rw [hb']; exact contains_word hrb' hfit' (by omega_using [hlen', hk]) hn'⟩
-  fit := by
-    rw [hb, Straight.toNat_add_off (by omega_using [hfit, hlt])]; omega_using [hfit, hlen]
-  sep k hk j hj := by
-    rcases hsep with h | h | ⟨rfl, h⟩
-    · omega_using [hj, h]
-    · intro x h₁ h₂
-      have c₁ := contains_word (b := b) (off := off) (k := k) hrb hfit (by omega_using [hlen, hk]) hn
-      have c₂ := contains_word (b := b') (off := off') (k := j) hrb' hfit' (by omega_using [hlen', hj]) hn'
-      rw [hb] at h₁; rw [hb'] at h₂
-      exact h x (c₁.byte h₁) (c₂.byte h₂)
-    · intro x h₁ h₂
-      have e₁ : xAddr (s.gpr c.base) k = b.setWidth 64 + BitVec.ofNat 64 (off + 16 * k) := by
-        rw [hb, xAddr, Straight.addr_add_ofNat]; exact addr_eq (by omega_using [hfit, hlen, hk])
-      have e₂ : xAddr (s.gpr c.ext) j = b.setWidth 64 + BitVec.ofNat 64 (off' + 16 * j) := by
-        rw [hb', xAddr, Straight.addr_add_ofNat]; exact addr_eq (by omega_using [hlen', hj, hfit'])
-      rw [e₁] at h₁; rw [e₂] at h₂
-      exact sep_off (b.setWidth 64) (by rw [Straight.toNat_setWidth32]; omega_using [hfit, hlen, hk])
-        (by rw [Straight.toNat_setWidth32]; omega_using [hfit', hlen', hj]) (by omega_using [h, hk, hj]) x h₁ h₂
 
 /-! ## Linear layers -/
 
