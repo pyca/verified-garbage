@@ -650,7 +650,6 @@ def JS (s t : State) : Prop :=
 def JK (D : Nat) (s t : State) : Prop := DW s t ∧ t.cf = some (decide ((s.gpr .r8).toNat < 2 * D + 2))
 
 omit hc in
-omit hc in
 theorem ArgsD.upd35 {s : State} {W : Nat → BitVec 64} (h : ArgsD s W) : ArgsD s (upd W 35 (stackArg s 17)) :=
   h.of fun j hj => by have := decKs_iff hj; simp only [upd]; rw [ifn (by omega_using [this])]
 
