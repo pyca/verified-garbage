@@ -1046,7 +1046,7 @@ vg_idea_cbc_decrypt_chained:
 	test r13, r13
 	je 22f
 24:
-	movabs rcx, 1
+	mov rcx, 1
 	cmp r13, 1
 	jb 25f
 	jmp 26f
@@ -1926,7 +1926,7 @@ vg_idea_cbc_decrypt_chained:
 	shr rax, 8
 	mov BYTE PTR [rsi+6], al
 	mov r9, rcx
-	movabs rcx, 1
+	mov rcx, 1
 	cmp r13, 1
 	jb 28f
 	jmp 29f

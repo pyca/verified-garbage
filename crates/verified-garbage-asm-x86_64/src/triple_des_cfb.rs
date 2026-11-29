@@ -146,7 +146,7 @@ jmp 21f
 .base64 "SYn/TYnNSYnUSYnOTYX2"
 je 22f
 24:
-.base64 "SLkAAQAAAAAAAEmB/gABAAA="
+.base64 "SMfBAAEAAEmB/gABAAA="
 jb 25f
 jmp 26f
 25:
@@ -162,7 +162,7 @@ jne 27b
 jne 28b
 .base64 "TIn/TInmTInS"
 call {vg_triple_des_ecb_encrypt_avx512_core}
-.base64 "TYnpSLkAAQAAAAAAAEmB/gABAAA="
+.base64 "TYnpSMfBAAEAAEmB/gABAAA="
 jb 29f
 jmp 210f
 29:
@@ -212,7 +212,7 @@ jmp 21f
 .base64 "SYn/TYnNSYnUSYnOTYX2"
 je 22f
 24:
-.base64 "SLkAAQAAAAAAAEmB/gABAAA="
+.base64 "SMfBAAEAAEmB/gABAAA="
 jb 25f
 jmp 26f
 25:
@@ -228,7 +228,7 @@ jne 27b
 jne 28b
 .base64 "TIn/TInmTInS"
 call {vg_triple_des_ecb_encrypt_avx2_core}
-.base64 "TYnpSLkAAQAAAAAAAEmB/gABAAA="
+.base64 "TYnpSMfBAAEAAEmB/gABAAA="
 jb 29f
 jmp 210f
 29:
@@ -274,7 +274,7 @@ jmp 21f
 .base64 "SYn/TYnNSYnUSYnOTYX2"
 je 22f
 24:
-.base64 "SLkAAQAAAAAAAEmB/gABAAA="
+.base64 "SMfBAAEAAEmB/gABAAA="
 jb 25f
 jmp 26f
 25:
@@ -290,7 +290,7 @@ jne 27b
 jne 28b
 .base64 "TIn/TInmTInS"
 call {vg_triple_des_ecb_encrypt_core}
-.base64 "TYnpSLkAAQAAAAAAAEmB/gABAAA="
+.base64 "TYnpSMfBAAEAAEmB/gABAAA="
 jb 29f
 jmp 210f
 29:

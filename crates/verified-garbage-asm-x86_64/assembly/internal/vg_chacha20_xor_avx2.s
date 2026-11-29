@@ -5,21 +5,21 @@
 // gives.
 
 vg_chacha20_xor_avx2:
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+224], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+232], rax
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rcx+240], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+248], rax
-	movabs rax, 2
+	mov rax, 2
 	mov QWORD PTR [rcx+256], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+264], rax
-	movabs rax, 3
+	mov rax, 3
 	mov QWORD PTR [rcx+272], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+280], rax
 	movabs rax, 361421592464458498
 	mov QWORD PTR [rcx+128], rax

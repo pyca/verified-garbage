@@ -287,7 +287,7 @@ vg_triple_des_cbc_decrypt_chained_avx512:
 	test r14, r14
 	je 22f
 24:
-	movabs rcx, 256
+	mov rcx, 256
 	cmp r14, 256
 	jb 25f
 	jmp 26f
@@ -310,7 +310,7 @@ vg_triple_des_cbc_decrypt_chained_avx512:
 	mov rdx, r10
 	call {vg_triple_des_ecb_decrypt_avx512_core}
 	mov r9, r13
-	movabs rcx, 256
+	mov rcx, 256
 	cmp r14, 256
 	jb 28f
 	jmp 29f
@@ -509,7 +509,7 @@ vg_triple_des_cbc_decrypt_chained_avx2:
 	test r14, r14
 	je 22f
 24:
-	movabs rcx, 256
+	mov rcx, 256
 	cmp r14, 256
 	jb 25f
 	jmp 26f
@@ -532,7 +532,7 @@ vg_triple_des_cbc_decrypt_chained_avx2:
 	mov rdx, r10
 	call {vg_triple_des_ecb_decrypt_avx2_core}
 	mov r9, r13
-	movabs rcx, 256
+	mov rcx, 256
 	cmp r14, 256
 	jb 28f
 	jmp 29f
@@ -731,7 +731,7 @@ vg_triple_des_cbc_decrypt_chained:
 	test r14, r14
 	je 22f
 24:
-	movabs rcx, 256
+	mov rcx, 256
 	cmp r14, 256
 	jb 25f
 	jmp 26f
@@ -754,7 +754,7 @@ vg_triple_des_cbc_decrypt_chained:
 	mov rdx, r10
 	call {vg_triple_des_ecb_decrypt_core}
 	mov r9, r13
-	movabs rcx, 256
+	mov rcx, 256
 	cmp r14, 256
 	jb 28f
 	jmp 29f

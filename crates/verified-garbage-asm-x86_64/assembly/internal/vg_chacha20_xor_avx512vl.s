@@ -7,37 +7,37 @@
 vg_chacha20_xor_avx512vl:
 	cmp rdx, 385
 	jb 20f
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+256], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+264], rax
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rcx+272], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+280], rax
-	movabs rax, 2
+	mov rax, 2
 	mov QWORD PTR [rcx+288], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+296], rax
-	movabs rax, 3
+	mov rax, 3
 	mov QWORD PTR [rcx+304], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+312], rax
-	movabs rax, 4
+	mov rax, 4
 	mov QWORD PTR [rcx+192], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+200], rax
-	movabs rax, 5
+	mov rax, 5
 	mov QWORD PTR [rcx+208], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+216], rax
-	movabs rax, 6
+	mov rax, 6
 	mov QWORD PTR [rcx+224], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+232], rax
-	movabs rax, 7
+	mov rax, 7
 	mov QWORD PTR [rcx+240], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+248], rax
 	movabs rax, 4294967296
 	mov QWORD PTR [rcx+128], rax
@@ -2396,21 +2396,21 @@ vg_chacha20_xor_avx512vl:
 	jmp 28f
 27:
 	mov r9, rcx
-	movabs rax, 8
+	mov rax, 8
 	mov QWORD PTR [rcx], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+8], rax
-	movabs rax, 9
+	mov rax, 9
 	mov QWORD PTR [rcx+16], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+24], rax
-	movabs rax, 10
+	mov rax, 10
 	mov QWORD PTR [rcx+32], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+40], rax
-	movabs rax, 11
+	mov rax, 11
 	mov QWORD PTR [rcx+48], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+56], rax
 	vbroadcasti32x4 zmm0, XMMWORD PTR [rdi]
 	vbroadcasti32x4 zmm1, XMMWORD PTR [rdi+16]
@@ -5178,21 +5178,21 @@ vg_chacha20_xor_avx512vl:
 26:
 	jmp 21f
 20:
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+224], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+232], rax
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rcx+240], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+248], rax
-	movabs rax, 2
+	mov rax, 2
 	mov QWORD PTR [rcx+256], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+264], rax
-	movabs rax, 3
+	mov rax, 3
 	mov QWORD PTR [rcx+272], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rcx+280], rax
 	movabs rax, 361421592464458498
 	mov QWORD PTR [rcx+128], rax

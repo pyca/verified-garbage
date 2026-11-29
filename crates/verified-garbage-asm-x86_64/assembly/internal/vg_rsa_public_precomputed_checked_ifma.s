@@ -9251,7 +9251,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+8]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9260,7 +9260,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+16]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9291,7 +9291,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+40]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9300,7 +9300,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+48]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9331,7 +9331,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+72]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9340,7 +9340,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+80]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9349,7 +9349,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+88]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9374,7 +9374,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+112]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9383,7 +9383,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+120]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9414,7 +9414,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+144]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9423,7 +9423,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+152]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9454,7 +9454,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+176]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9463,7 +9463,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+184]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9472,7 +9472,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+192]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9497,7 +9497,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+216]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9506,7 +9506,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+224]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9537,7 +9537,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+248]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9546,7 +9546,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+256]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9577,7 +9577,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+280]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9586,7 +9586,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+288]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9595,7 +9595,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+296]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9620,7 +9620,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+320]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9629,7 +9629,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+328]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9660,7 +9660,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+352]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9669,7 +9669,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+360]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9700,7 +9700,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+384]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9709,7 +9709,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+392]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9718,7 +9718,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+400]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9743,7 +9743,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+424]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9752,7 +9752,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+432]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9783,7 +9783,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+456]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9792,7 +9792,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+464]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9823,7 +9823,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+488]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9832,7 +9832,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+496]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9841,7 +9841,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+504]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9869,7 +9869,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+8]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9878,7 +9878,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+16]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9909,7 +9909,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+40]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9918,7 +9918,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+48]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9949,7 +9949,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+72]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9958,7 +9958,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+80]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9967,7 +9967,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+88]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -9992,7 +9992,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+112]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10001,7 +10001,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+120]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10032,7 +10032,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+144]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10041,7 +10041,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+152]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10072,7 +10072,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+176]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10081,7 +10081,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+184]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10090,7 +10090,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+192]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10115,7 +10115,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+216]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10124,7 +10124,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+224]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10155,7 +10155,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+248]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10164,7 +10164,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+256]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10195,7 +10195,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+280]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10204,7 +10204,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+288]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10213,7 +10213,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+296]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10238,7 +10238,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+320]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10247,7 +10247,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+328]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10278,7 +10278,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+352]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10287,7 +10287,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+360]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10318,7 +10318,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+384]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10327,7 +10327,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+392]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10336,7 +10336,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+400]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10361,7 +10361,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+424]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10370,7 +10370,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+432]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10401,7 +10401,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+456]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10410,7 +10410,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+464]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10441,7 +10441,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+488]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10450,7 +10450,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+496]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10459,7 +10459,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+504]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10506,7 +10506,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+8]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10515,7 +10515,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+16]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10546,7 +10546,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+40]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10555,7 +10555,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+48]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10586,7 +10586,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+72]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10595,7 +10595,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+80]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10604,7 +10604,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+88]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10629,7 +10629,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+112]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10638,7 +10638,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+120]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10669,7 +10669,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+144]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10678,7 +10678,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+152]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10709,7 +10709,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+176]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10718,7 +10718,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+184]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10727,7 +10727,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+192]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10752,7 +10752,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+216]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10761,7 +10761,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+224]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10792,7 +10792,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+248]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10801,7 +10801,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+256]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10832,7 +10832,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+280]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10841,7 +10841,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+288]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10850,7 +10850,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+296]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10875,7 +10875,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+320]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10884,7 +10884,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+328]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10915,7 +10915,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+352]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10924,7 +10924,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+360]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10955,7 +10955,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+384]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10964,7 +10964,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+392]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10973,7 +10973,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+400]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -10998,7 +10998,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+424]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -11007,7 +11007,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+432]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -11038,7 +11038,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+456]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -11047,7 +11047,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+464]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -11078,7 +11078,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+488]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -11087,7 +11087,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+496]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -11096,7 +11096,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+504]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -13490,7 +13490,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+96]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+16], rax
@@ -13500,7 +13500,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+128]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+24], rax
@@ -13510,7 +13510,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+160]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+192]
@@ -13545,7 +13545,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+288]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+56], rax
@@ -13555,7 +13555,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+320]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+352]
@@ -13590,7 +13590,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+448]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+88], rax
@@ -13600,7 +13600,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+480]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+96], rax
@@ -13629,7 +13629,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+608]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+120], rax
@@ -13639,7 +13639,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+8]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+128], rax
@@ -13649,7 +13649,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+40]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+72]
@@ -13684,7 +13684,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+168]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+160], rax
@@ -13694,7 +13694,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+200]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+232]
@@ -13729,7 +13729,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+328]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+192], rax
@@ -13739,7 +13739,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+360]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+200], rax
@@ -13768,7 +13768,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+488]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+224], rax
@@ -13778,7 +13778,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+520]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+232], rax
@@ -13788,7 +13788,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+552]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+584]
@@ -13823,7 +13823,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+48]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+264], rax
@@ -13833,7 +13833,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+80]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+112]
@@ -13868,7 +13868,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+208]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+296], rax
@@ -13878,7 +13878,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+240]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+304], rax
@@ -13907,7 +13907,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+368]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+328], rax
@@ -13917,7 +13917,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+400]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+336], rax
@@ -13927,7 +13927,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+432]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+464]
@@ -13962,7 +13962,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+560]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+368], rax
@@ -13972,7 +13972,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+592]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+624]
@@ -14007,7 +14007,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+88]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+400], rax
@@ -14017,7 +14017,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+120]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+408], rax
@@ -14046,7 +14046,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+248]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+432], rax
@@ -14056,7 +14056,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+280]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+440], rax
@@ -14066,7 +14066,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+312]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+344]
@@ -14101,7 +14101,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+440]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+472], rax
@@ -14111,7 +14111,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+472]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+504]
@@ -14146,7 +14146,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+600]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+504], rax
@@ -14156,7 +14156,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+632]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+512], rax
@@ -14209,7 +14209,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+8]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14218,7 +14218,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+16]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14249,7 +14249,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+40]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14258,7 +14258,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+48]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14289,7 +14289,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+72]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14298,7 +14298,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+80]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14307,7 +14307,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+88]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14332,7 +14332,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+112]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14341,7 +14341,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+120]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14372,7 +14372,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+144]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14381,7 +14381,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+152]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14412,7 +14412,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+176]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14421,7 +14421,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+184]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14430,7 +14430,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+192]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14455,7 +14455,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+216]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14464,7 +14464,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+224]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14495,7 +14495,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+248]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14504,7 +14504,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+256]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14535,7 +14535,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+280]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14544,7 +14544,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+288]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14553,7 +14553,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+296]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14578,7 +14578,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+320]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14587,7 +14587,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+328]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14618,7 +14618,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+352]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14627,7 +14627,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+360]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14675,7 +14675,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+8]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14684,7 +14684,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+16]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14715,7 +14715,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+40]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14724,7 +14724,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+48]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14755,7 +14755,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+72]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14764,7 +14764,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+80]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14773,7 +14773,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+88]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14798,7 +14798,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+112]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14807,7 +14807,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+120]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14838,7 +14838,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+144]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14847,7 +14847,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+152]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14878,7 +14878,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+176]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14887,7 +14887,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+184]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14896,7 +14896,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+192]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14921,7 +14921,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+216]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14930,7 +14930,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+224]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14961,7 +14961,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+248]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -14970,7 +14970,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+256]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15001,7 +15001,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+280]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15010,7 +15010,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+288]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15019,7 +15019,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+296]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15044,7 +15044,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+320]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15053,7 +15053,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+328]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15084,7 +15084,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+352]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15093,7 +15093,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+360]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15160,7 +15160,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+8]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15169,7 +15169,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+16]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15200,7 +15200,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+40]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15209,7 +15209,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+48]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15240,7 +15240,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+72]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15249,7 +15249,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+80]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15258,7 +15258,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+88]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15283,7 +15283,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+112]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15292,7 +15292,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+120]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15323,7 +15323,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+144]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15332,7 +15332,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+152]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15363,7 +15363,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+176]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15372,7 +15372,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+184]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15381,7 +15381,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+192]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15406,7 +15406,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+216]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15415,7 +15415,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+224]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15446,7 +15446,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+248]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15455,7 +15455,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+256]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15486,7 +15486,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+280]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15495,7 +15495,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+288]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15504,7 +15504,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+296]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15529,7 +15529,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+320]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15538,7 +15538,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+328]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15569,7 +15569,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+352]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -15578,7 +15578,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+360]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17112,7 +17112,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+96]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+16], rax
@@ -17122,7 +17122,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+128]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+24], rax
@@ -17132,7 +17132,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+160]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+192]
@@ -17167,7 +17167,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+288]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+56], rax
@@ -17177,7 +17177,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+320]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+352]
@@ -17212,7 +17212,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+448]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+88], rax
@@ -17222,7 +17222,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+8]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+96], rax
@@ -17251,7 +17251,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+136]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+120], rax
@@ -17261,7 +17261,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+168]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+128], rax
@@ -17271,7 +17271,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+200]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+232]
@@ -17306,7 +17306,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+328]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+160], rax
@@ -17316,7 +17316,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+360]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+392]
@@ -17351,7 +17351,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+16]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+192], rax
@@ -17361,7 +17361,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+48]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+200], rax
@@ -17390,7 +17390,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+176]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+224], rax
@@ -17400,7 +17400,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+208]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+232], rax
@@ -17410,7 +17410,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+240]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+272]
@@ -17445,7 +17445,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+368]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+264], rax
@@ -17455,7 +17455,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+400]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+432]
@@ -17490,7 +17490,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+56]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+296], rax
@@ -17500,7 +17500,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+88]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+304], rax
@@ -17529,7 +17529,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+216]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+328], rax
@@ -17539,7 +17539,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+248]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+336], rax
@@ -17549,7 +17549,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+280]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+312]
@@ -17584,7 +17584,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+408]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+368], rax
@@ -17594,7 +17594,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+440]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+472]
@@ -17658,7 +17658,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+8]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17667,7 +17667,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+16]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17698,7 +17698,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+40]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17707,7 +17707,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+48]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17738,7 +17738,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+72]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17747,7 +17747,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+80]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17756,7 +17756,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+88]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17781,7 +17781,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+112]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17790,7 +17790,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+120]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17821,7 +17821,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+144]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17830,7 +17830,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+152]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17861,7 +17861,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+176]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17870,7 +17870,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+184]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17879,7 +17879,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+192]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17904,7 +17904,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+216]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17913,7 +17913,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+224]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17944,7 +17944,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+248]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17970,7 +17970,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+8]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -17979,7 +17979,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+16]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18010,7 +18010,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+40]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18019,7 +18019,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+48]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18050,7 +18050,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+72]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18059,7 +18059,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+80]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18068,7 +18068,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+88]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18093,7 +18093,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+112]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18102,7 +18102,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+120]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18133,7 +18133,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+144]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18142,7 +18142,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+152]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18173,7 +18173,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+176]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18182,7 +18182,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+184]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18191,7 +18191,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+192]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18216,7 +18216,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+216]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18225,7 +18225,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+224]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18256,7 +18256,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+248]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18301,7 +18301,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+8]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18310,7 +18310,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+16]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18341,7 +18341,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+40]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18350,7 +18350,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+48]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18381,7 +18381,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+72]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18390,7 +18390,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+80]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18399,7 +18399,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+88]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18424,7 +18424,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+112]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18433,7 +18433,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+120]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18464,7 +18464,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+144]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18473,7 +18473,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 44
 	mov rcx, QWORD PTR [rsi+152]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18504,7 +18504,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 60
 	mov rcx, QWORD PTR [rsi+176]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18513,7 +18513,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 48
 	mov rcx, QWORD PTR [rsi+184]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18522,7 +18522,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 36
 	mov rcx, QWORD PTR [rsi+192]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18547,7 +18547,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 52
 	mov rcx, QWORD PTR [rsi+216]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18556,7 +18556,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 40
 	mov rcx, QWORD PTR [rsi+224]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18587,7 +18587,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	shr rax, 56
 	mov rcx, QWORD PTR [rsi+248]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	and rax, r12
@@ -18647,7 +18647,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov QWORD PTR [r11+1384], rax
 	mov QWORD PTR [r11+1416], rax
 	mov QWORD PTR [r11+1448], rax
-	movabs rax, 16777216
+	mov rax, 16777216
 	mov QWORD PTR [r11+1200], rax
 	mov r8, rbx
 	add r8, 816
@@ -21150,7 +21150,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+96]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+16], rax
@@ -21160,7 +21160,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+128]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+24], rax
@@ -21170,7 +21170,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+160]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+192]
@@ -21205,7 +21205,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+288]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+56], rax
@@ -21215,7 +21215,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+8]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+40]
@@ -21250,7 +21250,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+136]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+88], rax
@@ -21260,7 +21260,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+168]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+96], rax
@@ -21289,7 +21289,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+296]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+120], rax
@@ -21299,7 +21299,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+16]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+128], rax
@@ -21309,7 +21309,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+48]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+80]
@@ -21344,7 +21344,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+176]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+160], rax
@@ -21354,7 +21354,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+208]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+240]
@@ -21389,7 +21389,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+24]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+192], rax
@@ -21399,7 +21399,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+56]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+200], rax
@@ -21428,7 +21428,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+184]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+224], rax
@@ -21438,7 +21438,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+216]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+232], rax
@@ -21448,7 +21448,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+248]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+280]

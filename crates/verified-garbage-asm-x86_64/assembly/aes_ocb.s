@@ -1748,7 +1748,7 @@ vg_aes_ocb_seal_aesni:
 	bswap rdx
 	mov rcx, rax
 	ror rcx, 56
-	movabs r8, -256
+	mov r8, -256
 	and rcx, r8
 	mov r8, rdx
 	shr r8, 56
@@ -1759,7 +1759,7 @@ vg_aes_ocb_seal_aesni:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -2
+	mov r11, -2
 	mov r8, rax
 	ror r8, 63
 	and r8, r11
@@ -1789,7 +1789,7 @@ vg_aes_ocb_seal_aesni:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -4
+	mov r11, -4
 	mov r8, rax
 	ror r8, 62
 	and r8, r11
@@ -1819,7 +1819,7 @@ vg_aes_ocb_seal_aesni:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -16
+	mov r11, -16
 	mov r8, rax
 	ror r8, 60
 	and r8, r11
@@ -1849,7 +1849,7 @@ vg_aes_ocb_seal_aesni:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -256
+	mov r11, -256
 	mov r8, rax
 	ror r8, 56
 	and r8, r11
@@ -1879,7 +1879,7 @@ vg_aes_ocb_seal_aesni:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -65536
+	mov r11, -65536
 	mov r8, rax
 	ror r8, 48
 	and r8, r11
@@ -4737,7 +4737,7 @@ vg_aes_ocb_open_aesni:
 	bswap rdx
 	mov rcx, rax
 	ror rcx, 56
-	movabs r8, -256
+	mov r8, -256
 	and rcx, r8
 	mov r8, rdx
 	shr r8, 56
@@ -4748,7 +4748,7 @@ vg_aes_ocb_open_aesni:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -2
+	mov r11, -2
 	mov r8, rax
 	ror r8, 63
 	and r8, r11
@@ -4778,7 +4778,7 @@ vg_aes_ocb_open_aesni:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -4
+	mov r11, -4
 	mov r8, rax
 	ror r8, 62
 	and r8, r11
@@ -4808,7 +4808,7 @@ vg_aes_ocb_open_aesni:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -16
+	mov r11, -16
 	mov r8, rax
 	ror r8, 60
 	and r8, r11
@@ -4838,7 +4838,7 @@ vg_aes_ocb_open_aesni:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -256
+	mov r11, -256
 	mov r8, rax
 	ror r8, 56
 	and r8, r11
@@ -4868,7 +4868,7 @@ vg_aes_ocb_open_aesni:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -65536
+	mov r11, -65536
 	mov r8, rax
 	ror r8, 48
 	and r8, r11
@@ -6631,7 +6631,7 @@ vg_aes_ocb_seal:
 	bswap rdx
 	mov rcx, rax
 	ror rcx, 56
-	movabs r8, -256
+	mov r8, -256
 	and rcx, r8
 	mov r8, rdx
 	shr r8, 56
@@ -6642,7 +6642,7 @@ vg_aes_ocb_seal:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -2
+	mov r11, -2
 	mov r8, rax
 	ror r8, 63
 	and r8, r11
@@ -6672,7 +6672,7 @@ vg_aes_ocb_seal:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -4
+	mov r11, -4
 	mov r8, rax
 	ror r8, 62
 	and r8, r11
@@ -6702,7 +6702,7 @@ vg_aes_ocb_seal:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -16
+	mov r11, -16
 	mov r8, rax
 	ror r8, 60
 	and r8, r11
@@ -6732,7 +6732,7 @@ vg_aes_ocb_seal:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -256
+	mov r11, -256
 	mov r8, rax
 	ror r8, 56
 	and r8, r11
@@ -6762,7 +6762,7 @@ vg_aes_ocb_seal:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -65536
+	mov r11, -65536
 	mov r8, rax
 	ror r8, 48
 	and r8, r11
@@ -7673,7 +7673,7 @@ vg_aes_ocb_open:
 	bswap rdx
 	mov rcx, rax
 	ror rcx, 56
-	movabs r8, -256
+	mov r8, -256
 	and rcx, r8
 	mov r8, rdx
 	shr r8, 56
@@ -7684,7 +7684,7 @@ vg_aes_ocb_open:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -2
+	mov r11, -2
 	mov r8, rax
 	ror r8, 63
 	and r8, r11
@@ -7714,7 +7714,7 @@ vg_aes_ocb_open:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -4
+	mov r11, -4
 	mov r8, rax
 	ror r8, 62
 	and r8, r11
@@ -7744,7 +7744,7 @@ vg_aes_ocb_open:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -16
+	mov r11, -16
 	mov r8, rax
 	ror r8, 60
 	and r8, r11
@@ -7774,7 +7774,7 @@ vg_aes_ocb_open:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -256
+	mov r11, -256
 	mov r8, rax
 	ror r8, 56
 	and r8, r11
@@ -7804,7 +7804,7 @@ vg_aes_ocb_open:
 	and r9, 1
 	xor r10, r10
 	sub r10, r9
-	movabs r11, -65536
+	mov r11, -65536
 	mov r8, rax
 	ror r8, 48
 	and r8, r11

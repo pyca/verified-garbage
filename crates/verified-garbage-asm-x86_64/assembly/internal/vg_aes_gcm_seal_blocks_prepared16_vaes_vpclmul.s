@@ -36,13 +36,13 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vmovdqu YMMWORD PTR [r11+224], ymm12
 	vmovdqu xmm2, XMMWORD PTR [rcx]
 	vpshufb xmm2, xmm2, xmm0
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm15, rax
 	vmovdqu xmm14, XMMWORD PTR [rdx]
 	vpshufb xmm14, xmm14, xmm0
 	vpaddd xmm13, xmm14, xmm15
 	vinserti128 ymm14, ymm14, xmm13, 1
-	movabs rax, 2
+	mov rax, 2
 	vmovq xmm15, rax
 	vinserti128 ymm15, ymm15, xmm15, 1
 	sub r8, r10
@@ -1232,13 +1232,13 @@ vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul:
 	vinserti128 ymm1, ymm1, xmm1, 1
 	vmovdqu xmm2, XMMWORD PTR [rcx]
 	vpshufb xmm2, xmm2, xmm0
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm15, rax
 	vmovdqu xmm14, XMMWORD PTR [rdx]
 	vpshufb xmm14, xmm14, xmm0
 	vpaddd xmm13, xmm14, xmm15
 	vinserti128 ymm14, ymm14, xmm13, 1
-	movabs rax, 2
+	mov rax, 2
 	vmovq xmm15, rax
 	vinserti128 ymm15, ymm15, xmm15, 1
 	sub r8, r10

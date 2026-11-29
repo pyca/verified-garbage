@@ -21,7 +21,7 @@ vg_camellia_expand_key:
 	mov QWORD PTR [r9+392], r14
 	movabs r14, 72056494526300160
 	mov QWORD PTR [r9+400], r14
-	movabs r14, 16776960
+	mov r14, 16776960
 	mov QWORD PTR [r9+408], r14
 	movabs r14, 1099494850560
 	mov QWORD PTR [r9+416], r14
@@ -49,7 +49,7 @@ vg_camellia_expand_key:
 	mov QWORD PTR [rsi], rax
 	movabs rax, -71777214277943041
 	mov QWORD PTR [rsi+8], rax
-	movabs rax, 65535
+	mov rax, 65535
 	mov QWORD PTR [rsi+16], rax
 	movabs rax, 71777218572844800
 	mov QWORD PTR [rsi+24], rax
@@ -64,7 +64,7 @@ vg_camellia_expand_key:
 	add rsi, 64
 	movabs rax, 71777218572844800
 	mov QWORD PTR [rsi], rax
-	movabs rax, -65281
+	mov rax, -65281
 	mov QWORD PTR [rsi+8], rax
 	movabs rax, -280375465148161
 	mov QWORD PTR [rsi+16], rax
@@ -127,7 +127,7 @@ vg_camellia_expand_key:
 	mov QWORD PTR [rsi+40], rax
 	movabs rax, -1095216726016
 	mov QWORD PTR [rsi+48], rax
-	movabs rax, -16711681
+	mov rax, -16711681
 	mov QWORD PTR [rsi+56], rax
 	add rsi, 64
 	mov rsi, QWORD PTR [r9+2952]
@@ -166,7 +166,7 @@ vg_camellia_expand_key:
 	mov rax, QWORD PTR [r9+3040]
 	xor rax, QWORD PTR [r9+3056]
 	mov QWORD PTR [r9+3056], rax
-	movabs r8, 3
+	mov r8, 3
 	mov rdi, r9
 	add rdi, 3048
 24:
@@ -655,7 +655,7 @@ vg_camellia_expand_key:
 	xor r14, r15
 	and r14, QWORD PTR [r9+400]
 	xor rax, r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	mov r14, r13
 	xor r14, rbx
@@ -1229,7 +1229,7 @@ vg_camellia_expand_key:
 	xor r14, r15
 	and r14, QWORD PTR [r9+400]
 	xor rax, r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	mov r14, r13
 	xor r14, rbx
@@ -2887,7 +2887,7 @@ vg_camellia_ecb_encrypt:
 	mov QWORD PTR [r9+392], r14
 	movabs r14, 72056494526300160
 	mov QWORD PTR [r9+400], r14
-	movabs r14, 16776960
+	mov r14, 16776960
 	mov QWORD PTR [r9+408], r14
 	movabs r14, 1099494850560
 	mov QWORD PTR [r9+416], r14
@@ -2895,7 +2895,7 @@ vg_camellia_ecb_encrypt:
 	je 20f
 	mov rsi, r9
 	add rsi, 768
-	movabs r15, 34
+	mov r15, 34
 22:
 	mov rax, QWORD PTR [rdi]
 	mov rbx, rax
@@ -3129,7 +3129,7 @@ vg_camellia_ecb_encrypt:
 20:
 	mov rsi, r9
 	add rsi, 768
-	movabs r15, 26
+	mov r15, 26
 23:
 	mov rax, QWORD PTR [rdi]
 	mov rbx, rax
@@ -3363,7 +3363,7 @@ vg_camellia_ecb_encrypt:
 	test r8, r8
 	je 24f
 26:
-	movabs rcx, 8
+	mov rcx, 8
 	cmp r8, 8
 	jb 27f
 	jmp 28f
@@ -3911,7 +3911,7 @@ vg_camellia_ecb_encrypt:
 	xor r14, r15
 	and r14, QWORD PTR [r9+400]
 	xor rax, r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	mov r14, r13
 	xor r14, rbx
@@ -4485,7 +4485,7 @@ vg_camellia_ecb_encrypt:
 	xor r14, r15
 	and r14, QWORD PTR [r9+400]
 	xor rax, r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	mov r14, r13
 	xor r14, rbx
@@ -5680,7 +5680,7 @@ vg_camellia_ecb_encrypt:
 	mov rdx, QWORD PTR [r9+2952]
 	mov r8, QWORD PTR [r9+2960]
 	mov rdi, QWORD PTR [r9+2944]
-	movabs rcx, 8
+	mov rcx, 8
 	cmp r8, 8
 	jb 214f
 	jmp 215f
@@ -5972,7 +5972,7 @@ vg_camellia_ecb_decrypt:
 	mov QWORD PTR [r9+392], r14
 	movabs r14, 72056494526300160
 	mov QWORD PTR [r9+400], r14
-	movabs r14, 16776960
+	mov r14, 16776960
 	mov QWORD PTR [r9+408], r14
 	movabs r14, 1099494850560
 	mov QWORD PTR [r9+416], r14
@@ -6428,7 +6428,7 @@ vg_camellia_ecb_decrypt:
 	mov QWORD PTR [rsi+56], r13
 	add rsi, 64
 	sub rdi, 8
-	movabs r15, 30
+	mov r15, 30
 22:
 	mov rax, QWORD PTR [rdi]
 	mov rbx, rax
@@ -7557,7 +7557,7 @@ vg_camellia_ecb_decrypt:
 	mov QWORD PTR [rsi+56], r13
 	add rsi, 64
 	sub rdi, 8
-	movabs r15, 22
+	mov r15, 22
 23:
 	mov rax, QWORD PTR [rdi]
 	mov rbx, rax
@@ -8238,7 +8238,7 @@ vg_camellia_ecb_decrypt:
 	test r8, r8
 	je 24f
 26:
-	movabs rcx, 8
+	mov rcx, 8
 	cmp r8, 8
 	jb 27f
 	jmp 28f
@@ -8786,7 +8786,7 @@ vg_camellia_ecb_decrypt:
 	xor r14, r15
 	and r14, QWORD PTR [r9+400]
 	xor rax, r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	mov r14, r13
 	xor r14, rbx
@@ -9360,7 +9360,7 @@ vg_camellia_ecb_decrypt:
 	xor r14, r15
 	and r14, QWORD PTR [r9+400]
 	xor rax, r14
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	mov r14, r13
 	xor r14, rbx
@@ -10555,7 +10555,7 @@ vg_camellia_ecb_decrypt:
 	mov rdx, QWORD PTR [r9+2952]
 	mov r8, QWORD PTR [r9+2960]
 	mov rdi, QWORD PTR [r9+2944]
-	movabs rcx, 8
+	mov rcx, 8
 	cmp r8, 8
 	jb 214f
 	jmp 215f

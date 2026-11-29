@@ -44,10 +44,10 @@ vg_ed25519_point_decode:
 	mov QWORD PTR [rdi+584], r9
 	mov QWORD PTR [rdi+592], r10
 	mov QWORD PTR [rdi+600], r11
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+192], r8
 	mov QWORD PTR [rdi+200], r9
 	mov QWORD PTR [rdi+208], r10
@@ -655,10 +655,10 @@ vg_ed25519_point_decode:
 	mov QWORD PTR [rdi+360], r9
 	mov QWORD PTR [rdi+368], r10
 	mov QWORD PTR [rdi+376], r11
-	movabs r8, 0
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 0
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+224], r8
 	mov QWORD PTR [rdi+232], r9
 	mov QWORD PTR [rdi+240], r10
@@ -1535,10 +1535,10 @@ vg_ed25519_point_decode:
 	xor rax, rsi
 	test rax, rax
 	je 28f
-	movabs r8, 0
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 0
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+224], r8
 	mov QWORD PTR [rdi+232], r9
 	mov QWORD PTR [rdi+240], r10
@@ -1567,10 +1567,10 @@ vg_ed25519_point_decode:
 	jmp 29f
 28:
 29:
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+128], r8
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10
@@ -1748,10 +1748,10 @@ vg_ed25519_point_decode:
 	xor rax, rsi
 	test rax, rax
 	je 212f
-	movabs r8, 0
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 0
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+224], r8
 	mov QWORD PTR [rdi+232], r9
 	mov QWORD PTR [rdi+240], r10
@@ -1780,10 +1780,10 @@ vg_ed25519_point_decode:
 	jmp 213f
 212:
 213:
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+128], r8
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10
@@ -2011,10 +2011,10 @@ vg_ed25519_point_decode:
 	xor rax, rsi
 	test rax, rax
 	je 216f
-	movabs r8, 0
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 0
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+224], r8
 	mov QWORD PTR [rdi+232], r9
 	mov QWORD PTR [rdi+240], r10
@@ -2043,10 +2043,10 @@ vg_ed25519_point_decode:
 	jmp 217f
 216:
 217:
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+128], r8
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10
@@ -2224,10 +2224,10 @@ vg_ed25519_point_decode:
 	xor rax, rsi
 	test rax, rax
 	je 220f
-	movabs r8, 0
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 0
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+224], r8
 	mov QWORD PTR [rdi+232], r9
 	mov QWORD PTR [rdi+240], r10
@@ -2256,10 +2256,10 @@ vg_ed25519_point_decode:
 	jmp 221f
 220:
 221:
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+128], r8
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10

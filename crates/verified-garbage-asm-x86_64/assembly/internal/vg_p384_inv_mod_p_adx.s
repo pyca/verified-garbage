@@ -2083,7 +2083,7 @@ vg_p384_inv_mod_p_adx:
 	sub rax, rcx
 	mov rcx, rax
 	movabs rax, 4294973439
-	movabs rdx, -6144
+	mov rdx, -6144
 	xor rdx, rax
 	and rdx, rcx
 	xor rax, rdx

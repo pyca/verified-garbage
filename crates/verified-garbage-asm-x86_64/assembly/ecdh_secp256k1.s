@@ -55,59 +55,59 @@ vg_ecdh_secp256k1:
 	mov QWORD PTR [rdi+1144], rax
 	movabs rax, -4294968273
 	mov QWORD PTR [rdi+64], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+72], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+80], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+88], rax
 	movabs rax, -4624529908474429119
 	mov QWORD PTR [rdi+96], rax
 	movabs rax, -4994812053365940165
 	mov QWORD PTR [rdi+104], rax
-	movabs rax, -2
+	mov rax, -2
 	mov QWORD PTR [rdi+112], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+120], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+160], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+168], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+176], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+184], rax
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rdi+192], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+200], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+208], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+216], rax
 	movabs rax, 4294968273
 	mov QWORD PTR [rdi+224], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+232], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+240], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+248], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+256], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+264], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+272], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+280], rax
 	movabs rax, 90194333733
 	mov QWORD PTR [rdi+288], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+296], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+304], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+312], rax
 	movabs rax, -2939110741514510185
 	mov QWORD PTR [rdi+320], rax
@@ -137,51 +137,51 @@ vg_ecdh_secp256k1:
 	mov QWORD PTR [rdi+416], rax
 	movabs rax, 4994812053365940164
 	mov QWORD PTR [rdi+424], rax
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rdi+432], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+440], rax
 	movabs rax, -4294968275
 	mov QWORD PTR [rdi+448], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+456], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+464], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+472], rax
 	movabs rax, -4624529908474429121
 	mov QWORD PTR [rdi+480], rax
 	movabs rax, -4994812053365940165
 	mov QWORD PTR [rdi+488], rax
-	movabs rax, -2
+	mov rax, -2
 	mov QWORD PTR [rdi+496], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+504], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+512], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+520], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+528], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+536], rax
 	movabs rax, 4294968273
 	mov QWORD PTR [rdi+544], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+552], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+560], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+568], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+576], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+584], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+592], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+600], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+1472], rax
 	mov rsi, r14
 	mov ebx, 0
@@ -297,19 +297,19 @@ vg_ecdh_secp256k1:
 	jne 22b
 	movabs rax, 8392367050913
 	mov QWORD PTR [rdi+1312], rax
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rdi+1320], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+1328], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+1336], rax
 	movabs rax, 30064777911
 	mov QWORD PTR [rdi+1344], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+1352], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+1360], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+1368], rax
 	mov rdx, r9
 	add rdx, 33
@@ -356,9 +356,9 @@ vg_ecdh_secp256k1:
 	mov QWORD PTR [rdi+1024], rax
 	movabs rax, 1125900419072058
 	mov QWORD PTR [rdi+1032], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+1040], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+1048], rax
 	call {vg_inv4_mod_p}
 	call {vg_secp256k1_affine_x}

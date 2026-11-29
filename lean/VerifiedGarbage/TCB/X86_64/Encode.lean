@@ -33,8 +33,9 @@ assembler's for the printed text, so that the bytes are those it produced:
 * an immediate that fits a sign-extended byte, the `83 /digit ib` form
   (`6B /r ib` for `imul`); a wider one, `RAX`'s one-byte-shorter form
   (`05 id`, …, `A9 id`) for `RAX`, else `81 /digit id` (`F7 /0 id` for
-  `test`, which has no `ib` form; `69 /r id` for `imul`); `mov r64, imm32`
-  is `REX.W C7 /0 id` (sign-extended), `mov r32, imm32` is `B8+rd id`;
+  `test`, which has no `ib` form; `69 /r id` for `imul`); `mov r64, imm`
+  is `REX.W C7 /0 id` (sign-extended) if that gives the immediate, else
+  `REX.W B8+rd io`; `mov r32, imm32` is `B8+rd id`;
 * a shift by 1, `D1 /digit`, else `C1 /digit ib`;
 * a memory operand, the shortest ModR/M and SIB: no displacement for 0
   (but with `RBP` or `R13` as base, whose `mod = 00` encoding means no
@@ -572,8 +573,12 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .shiftx op d s c =>
     let pp := match op with | .shlx => 1 | .shrx => 3
     (vex pp 2 true 0 (reg c) 0xF7 (reg d) (.reg (reg s))).map ([·])
-  -- "MOV" (`REX.W B8+rd io`).
-  | .movImm64 d v => some [plusReg true [] 0xB8 (reg d) (le 8 v.toNat)]
+  -- "MOV" (`REX.W C7 /0 id`, "Move imm32 sign extended to 64-bits to r/m64",
+  -- or `REX.W B8+rd io`).
+  | .movImm64 d v =>
+    if fitsI32 v.toInt then
+      (legacy [] true [0xC7] 0 (.reg (reg d)) (le 4 (v.toNat % 2 ^ 32))).map ([·])
+    else some [plusReg true [] 0xB8 (reg d) (le 8 v.toNat)]
   | .leaSym .. => none
   -- "MOVDQU" (`F3 0F 6F /r`, `F3 0F 7F /r`), "MOVQ" (`66 REX.W 0F 7E /r`, the
   -- general-purpose register in `r/m`).

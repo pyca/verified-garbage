@@ -50,7 +50,7 @@ vg_p224_jac_add_tail:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -117,7 +117,7 @@ vg_p224_jac_add_tail:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -184,7 +184,7 @@ vg_p224_jac_add_tail:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -251,7 +251,7 @@ vg_p224_jac_add_tail:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -341,7 +341,7 @@ vg_p224_jac_add_tail:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -408,7 +408,7 @@ vg_p224_jac_add_tail:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -475,7 +475,7 @@ vg_p224_jac_add_tail:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -542,7 +542,7 @@ vg_p224_jac_add_tail:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -632,7 +632,7 @@ vg_p224_jac_add_tail:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -699,7 +699,7 @@ vg_p224_jac_add_tail:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -766,7 +766,7 @@ vg_p224_jac_add_tail:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -833,7 +833,7 @@ vg_p224_jac_add_tail:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -923,7 +923,7 @@ vg_p224_jac_add_tail:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -990,7 +990,7 @@ vg_p224_jac_add_tail:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -1057,7 +1057,7 @@ vg_p224_jac_add_tail:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -1124,7 +1124,7 @@ vg_p224_jac_add_tail:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -1330,7 +1330,7 @@ vg_p224_jac_add_tail:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -1397,7 +1397,7 @@ vg_p224_jac_add_tail:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -1464,7 +1464,7 @@ vg_p224_jac_add_tail:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -1531,7 +1531,7 @@ vg_p224_jac_add_tail:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -1621,7 +1621,7 @@ vg_p224_jac_add_tail:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -1688,7 +1688,7 @@ vg_p224_jac_add_tail:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -1755,7 +1755,7 @@ vg_p224_jac_add_tail:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -1822,7 +1822,7 @@ vg_p224_jac_add_tail:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -1941,7 +1941,7 @@ vg_p224_jac_add_tail:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -2008,7 +2008,7 @@ vg_p224_jac_add_tail:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -2075,7 +2075,7 @@ vg_p224_jac_add_tail:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -2142,7 +2142,7 @@ vg_p224_jac_add_tail:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -2201,29 +2201,29 @@ vg_p224_jac_add_tail:
 	or rdx, QWORD PTR [rdi+984]
 	test rdx, rdx
 	je 22f
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+608], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+616], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+624], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+632], rax
 	movabs rax, -4294967296
 	mov QWORD PTR [rdi+640], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+648], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+656], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+664], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+672], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+680], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+688], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+696], rax
 	jmp 23f
 22:
@@ -2266,7 +2266,7 @@ vg_p224_jac_add_tail:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -2333,7 +2333,7 @@ vg_p224_jac_add_tail:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -2400,7 +2400,7 @@ vg_p224_jac_add_tail:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -2467,7 +2467,7 @@ vg_p224_jac_add_tail:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -2557,7 +2557,7 @@ vg_p224_jac_add_tail:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -2624,7 +2624,7 @@ vg_p224_jac_add_tail:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -2691,7 +2691,7 @@ vg_p224_jac_add_tail:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -2758,7 +2758,7 @@ vg_p224_jac_add_tail:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -2875,7 +2875,7 @@ vg_p224_jac_add_tail:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -2942,7 +2942,7 @@ vg_p224_jac_add_tail:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -3009,7 +3009,7 @@ vg_p224_jac_add_tail:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -3076,7 +3076,7 @@ vg_p224_jac_add_tail:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -3222,7 +3222,7 @@ vg_p224_jac_add_tail:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -3289,7 +3289,7 @@ vg_p224_jac_add_tail:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -3356,7 +3356,7 @@ vg_p224_jac_add_tail:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -3423,7 +3423,7 @@ vg_p224_jac_add_tail:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -3594,7 +3594,7 @@ vg_p224_jac_add_tail:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -3661,7 +3661,7 @@ vg_p224_jac_add_tail:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -3728,7 +3728,7 @@ vg_p224_jac_add_tail:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -3795,7 +3795,7 @@ vg_p224_jac_add_tail:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -3912,7 +3912,7 @@ vg_p224_jac_add_tail:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -3979,7 +3979,7 @@ vg_p224_jac_add_tail:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -4046,7 +4046,7 @@ vg_p224_jac_add_tail:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -4113,7 +4113,7 @@ vg_p224_jac_add_tail:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -4290,7 +4290,7 @@ vg_p224_jac_add_tail:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -4357,7 +4357,7 @@ vg_p224_jac_add_tail:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -4424,7 +4424,7 @@ vg_p224_jac_add_tail:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -4491,7 +4491,7 @@ vg_p224_jac_add_tail:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -4581,7 +4581,7 @@ vg_p224_jac_add_tail:
 	add r12, rbp
 	adc r13, 0
 	mov rax, r8
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -4648,7 +4648,7 @@ vg_p224_jac_add_tail:
 	add r13, rbp
 	adc r8, 0
 	mov rax, r9
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -4715,7 +4715,7 @@ vg_p224_jac_add_tail:
 	add r8, rbp
 	adc r9, 0
 	mov rax, r10
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0
@@ -4782,7 +4782,7 @@ vg_p224_jac_add_tail:
 	add r9, rbp
 	adc r10, 0
 	mov rax, r11
-	movabs rcx, -1
+	mov rcx, -1
 	mul rcx
 	mov rcx, rax
 	mov ebp, 0

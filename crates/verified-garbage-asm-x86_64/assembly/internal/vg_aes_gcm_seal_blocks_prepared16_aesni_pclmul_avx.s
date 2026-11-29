@@ -27,7 +27,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	movabs rax, 283686952306183
 	vmovq xmm12, rax
 	vpunpcklqdq xmm0, xmm0, xmm12
-	movabs rax, 0
+	mov rax, 0
 	vmovq xmm1, rax
 	movabs rax, -4467570830351532032
 	vmovq xmm12, rax
@@ -112,7 +112,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	cmp r10, rax
 	je 28f
 	vpshufb xmm11, xmm7, xmm0
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm12, rax
 	vpaddd xmm11, xmm11, xmm12
 	vpshufb xmm3, xmm11, xmm0
@@ -1210,7 +1210,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	jmp 29f
 28:
 	vpshufb xmm11, xmm7, xmm0
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm12, rax
 	vpaddd xmm11, xmm11, xmm12
 	vpshufb xmm3, xmm11, xmm0
@@ -2237,7 +2237,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	jmp 27f
 26:
 	vpshufb xmm11, xmm7, xmm0
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm12, rax
 	vpaddd xmm11, xmm11, xmm12
 	vpshufb xmm3, xmm11, xmm0
@@ -3200,7 +3200,7 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	movabs rax, 283686952306183
 	vmovq xmm12, rax
 	vpunpcklqdq xmm0, xmm0, xmm12
-	movabs rax, 0
+	mov rax, 0
 	vmovq xmm1, rax
 	movabs rax, -4467570830351532032
 	vmovq xmm12, rax

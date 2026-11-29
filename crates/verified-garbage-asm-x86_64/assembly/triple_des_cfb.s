@@ -788,7 +788,7 @@ vg_triple_des_cfb64_decrypt_avx512:
 	test r14, r14
 	je 22f
 24:
-	movabs rcx, 256
+	mov rcx, 256
 	cmp r14, 256
 	jb 25f
 	jmp 26f
@@ -821,7 +821,7 @@ vg_triple_des_cfb64_decrypt_avx512:
 	mov rdx, r10
 	call {vg_triple_des_ecb_encrypt_avx512_core}
 	mov r9, r13
-	movabs rcx, 256
+	mov rcx, 256
 	cmp r14, 256
 	jb 29f
 	jmp 210f
@@ -1021,7 +1021,7 @@ vg_triple_des_cfb64_decrypt_avx2:
 	test r14, r14
 	je 22f
 24:
-	movabs rcx, 256
+	mov rcx, 256
 	cmp r14, 256
 	jb 25f
 	jmp 26f
@@ -1054,7 +1054,7 @@ vg_triple_des_cfb64_decrypt_avx2:
 	mov rdx, r10
 	call {vg_triple_des_ecb_encrypt_avx2_core}
 	mov r9, r13
-	movabs rcx, 256
+	mov rcx, 256
 	cmp r14, 256
 	jb 29f
 	jmp 210f
@@ -1254,7 +1254,7 @@ vg_triple_des_cfb64_decrypt:
 	test r14, r14
 	je 22f
 24:
-	movabs rcx, 256
+	mov rcx, 256
 	cmp r14, 256
 	jb 25f
 	jmp 26f
@@ -1287,7 +1287,7 @@ vg_triple_des_cfb64_decrypt:
 	mov rdx, r10
 	call {vg_triple_des_ecb_encrypt_core}
 	mov r9, r13
-	movabs rcx, 256
+	mov rcx, 256
 	cmp r14, 256
 	jb 29f
 	jmp 210f

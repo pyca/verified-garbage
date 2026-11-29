@@ -1085,7 +1085,7 @@ vg_sm4_crypt_prepared:
 	xor r13, QWORD PTR [r9+696]
 	xor r13, QWORD PTR [r9+760]
 	xor r13, QWORD PTR [rsi+56]
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	mov r14, r10
 	xor r14, rcx
@@ -1468,7 +1468,7 @@ vg_sm4_crypt_prepared:
 	xor r13, QWORD PTR [r9+760]
 	xor r13, QWORD PTR [r9+568]
 	xor r13, QWORD PTR [rsi+120]
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	mov r14, r10
 	xor r14, rcx
@@ -1851,7 +1851,7 @@ vg_sm4_crypt_prepared:
 	xor r13, QWORD PTR [r9+568]
 	xor r13, QWORD PTR [r9+632]
 	xor r13, QWORD PTR [rsi+184]
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	mov r14, r10
 	xor r14, rcx
@@ -2234,7 +2234,7 @@ vg_sm4_crypt_prepared:
 	xor r13, QWORD PTR [r9+632]
 	xor r13, QWORD PTR [r9+696]
 	xor r13, QWORD PTR [rsi+248]
-	movabs r14, -1
+	mov r14, -1
 	mov QWORD PTR [r9], r14
 	mov r14, r10
 	xor r14, rcx

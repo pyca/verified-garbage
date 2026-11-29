@@ -21,7 +21,7 @@ vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx:
 	movabs rax, 283686952306183
 	vmovq xmm12, rax
 	vpunpcklqdq xmm0, xmm0, xmm12
-	movabs rax, 0
+	mov rax, 0
 	vmovq xmm1, rax
 	movabs rax, -4467570830351532032
 	vmovq xmm12, rax
@@ -2342,7 +2342,7 @@ vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx:
 	movabs rax, 283686952306183
 	vmovq xmm12, rax
 	vpunpcklqdq xmm0, xmm0, xmm12
-	movabs rax, 0
+	mov rax, 0
 	vmovq xmm1, rax
 	movabs rax, -4467570830351532032
 	vmovq xmm12, rax

@@ -65,7 +65,7 @@ vg_seed_ofb:
 	add rdi, 1344
 	mov rsi, r9
 	add rsi, 1088
-	movabs rdx, 16
+	mov rdx, 16
 	mov rcx, r9
 	call {vg_seed_encrypt_blocks}
 	movq r9, xmm12
@@ -287,7 +287,7 @@ vg_seed_ofb_final:
 	add rdi, 1344
 	mov rsi, r9
 	add rsi, 1088
-	movabs rdx, 16
+	mov rdx, 16
 	mov rcx, r9
 	call {vg_seed_encrypt_blocks}
 	movq r9, xmm12

@@ -2869,7 +2869,7 @@ vg_triple_des_ecb_encrypt_avx512:
 	sub r11, 1
 	jne 217b
 	sub rsi, 2048
-	movabs rbx, -1
+	mov rbx, -1
 	vmovq xmm15, rbx
 	vpbroadcastq ymm15, xmm15
 	mov r11, 3
@@ -4357,7 +4357,7 @@ vg_triple_des_ecb_encrypt_avx2:
 	sub r11, 1
 	jne 24b
 	sub rsi, 2048
-	movabs rbx, -1
+	mov rbx, -1
 	vmovq xmm15, rbx
 	vpbroadcastq ymm15, xmm15
 	mov r11, 3
@@ -7233,7 +7233,7 @@ vg_triple_des_ecb_decrypt_avx512:
 	sub r11, 1
 	jne 217b
 	sub rsi, 2048
-	movabs rbx, -1
+	mov rbx, -1
 	vmovq xmm15, rbx
 	vpbroadcastq ymm15, xmm15
 	mov r11, 3
@@ -8721,7 +8721,7 @@ vg_triple_des_ecb_decrypt_avx2:
 	sub r11, 1
 	jne 24b
 	sub rsi, 2048
-	movabs rbx, -1
+	mov rbx, -1
 	vmovq xmm15, rbx
 	vpbroadcastq ymm15, xmm15
 	mov r11, 3

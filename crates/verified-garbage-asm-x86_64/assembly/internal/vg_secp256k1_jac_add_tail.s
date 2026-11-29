@@ -2201,29 +2201,29 @@ vg_secp256k1_jac_add_tail:
 	or rdx, QWORD PTR [rdi+984]
 	test rdx, rdx
 	je 22f
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+608], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+616], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+624], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+632], rax
 	movabs rax, 4294968273
 	mov QWORD PTR [rdi+640], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+648], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+656], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+664], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+672], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+680], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+688], rax
-	movabs rax, 0
+	mov rax, 0
 	mov QWORD PTR [rdi+696], rax
 	jmp 23f
 22:

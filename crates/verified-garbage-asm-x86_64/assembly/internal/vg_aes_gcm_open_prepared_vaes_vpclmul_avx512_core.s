@@ -128,7 +128,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	pshufb xmm7, xmm0
 	lea rax, {VG_GCM_CONSTS}
 	movdqu xmm13, XMMWORD PTR [rax+32]
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7
@@ -397,13 +397,13 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add r8, 1024
 	vmovdqu xmm2, XMMWORD PTR [rcx]
 	vpshufb xmm2, xmm2, xmm0
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm15, rax
 	vmovdqu xmm14, XMMWORD PTR [rdx]
 	vpshufb xmm14, xmm14, xmm0
 	vpaddd xmm13, xmm14, xmm15
 	vinserti128 ymm14, ymm14, xmm13, 1
-	movabs rax, 2
+	mov rax, 2
 	vmovq xmm15, rax
 	vinserti128 ymm15, ymm15, xmm15, 1
 	mov r10, rsi
@@ -1356,13 +1356,13 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	add r8, 1024
 	vmovdqu xmm2, XMMWORD PTR [rcx]
 	vpshufb xmm2, xmm2, xmm0
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm15, rax
 	vmovdqu xmm14, XMMWORD PTR [rdx]
 	vpshufb xmm14, xmm14, xmm0
 	vpaddd xmm13, xmm14, xmm15
 	vinserti128 ymm14, ymm14, xmm13, 1
-	movabs rax, 2
+	mov rax, 2
 	vmovq xmm15, rax
 	vinserti128 ymm15, ymm15, xmm15, 1
 	mov r10, rsi

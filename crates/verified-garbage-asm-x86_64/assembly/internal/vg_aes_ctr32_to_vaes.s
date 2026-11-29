@@ -13,9 +13,9 @@ vg_aes_ctr32_to_vaes:
 	vmovq xmm13, rax
 	vpunpcklqdq xmm10, xmm10, xmm13
 	vinserti128 ymm10, ymm10, xmm10, 1
-	movabs rax, 1
+	mov rax, 1
 	vmovq xmm11, rax
-	movabs rax, 2
+	mov rax, 2
 	vmovq xmm12, rax
 	vinserti128 ymm12, ymm12, xmm12, 1
 	vmovdqu xmm9, XMMWORD PTR [rdx]
@@ -489,7 +489,7 @@ vg_aes_ctr32_to_vaes:
 	movabs rax, 283686952306183
 	movq xmm12, rax
 	punpcklqdq xmm10, xmm12
-	movabs rax, 1
+	mov rax, 1
 	movq xmm11, rax
 	movdqu xmm9, XMMWORD PTR [rdx]
 	pshufb xmm9, xmm10

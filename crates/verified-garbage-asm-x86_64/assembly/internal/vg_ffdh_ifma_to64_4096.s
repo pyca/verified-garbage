@@ -33,7 +33,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+96]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+16], rax
@@ -43,7 +43,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+128]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+24], rax
@@ -53,7 +53,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+160]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+192]
@@ -88,7 +88,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+288]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+56], rax
@@ -98,7 +98,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+320]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+352]
@@ -133,7 +133,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+448]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+88], rax
@@ -143,7 +143,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+480]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+96], rax
@@ -172,7 +172,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+608]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+120], rax
@@ -182,7 +182,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+8]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+128], rax
@@ -192,7 +192,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+40]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+72]
@@ -227,7 +227,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+168]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+160], rax
@@ -237,7 +237,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+200]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+232]
@@ -272,7 +272,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+328]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+192], rax
@@ -282,7 +282,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+360]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+200], rax
@@ -311,7 +311,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+488]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+224], rax
@@ -321,7 +321,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+520]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+232], rax
@@ -331,7 +331,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+552]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+584]
@@ -366,7 +366,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+48]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+264], rax
@@ -376,7 +376,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+80]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+112]
@@ -411,7 +411,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+208]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+296], rax
@@ -421,7 +421,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+240]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+304], rax
@@ -450,7 +450,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+368]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+328], rax
@@ -460,7 +460,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+400]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+336], rax
@@ -470,7 +470,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+432]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+464]
@@ -505,7 +505,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+560]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+368], rax
@@ -515,7 +515,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+592]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+624]
@@ -550,7 +550,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+88]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+400], rax
@@ -560,7 +560,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+120]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+408], rax
@@ -589,7 +589,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+248]
 	ror rcx, 36
-	movabs rbp, -268435456
+	mov rbp, -268435456
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+432], rax
@@ -599,7 +599,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+280]
 	ror rcx, 48
-	movabs rbp, -65536
+	mov rbp, -65536
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+440], rax
@@ -609,7 +609,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+312]
 	ror rcx, 60
-	movabs rbp, -16
+	mov rbp, -16
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+344]
@@ -644,7 +644,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+440]
 	ror rcx, 44
-	movabs rbp, -1048576
+	mov rbp, -1048576
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+472], rax
@@ -654,7 +654,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+472]
 	ror rcx, 56
-	movabs rbp, -256
+	mov rbp, -256
 	and rcx, rbp
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+504]
@@ -689,7 +689,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+600]
 	ror rcx, 40
-	movabs rbp, -16777216
+	mov rbp, -16777216
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+504], rax
@@ -699,7 +699,7 @@ vg_ffdh_ifma_to64_4096:
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+632]
 	ror rcx, 52
-	movabs rbp, -4096
+	mov rbp, -4096
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+512], rax

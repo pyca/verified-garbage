@@ -10,7 +10,7 @@ vg_aes_ctr32_to_aesni:
 	movabs rax, 283686952306183
 	movq xmm12, rax
 	punpcklqdq xmm10, xmm12
-	movabs rax, 1
+	mov rax, 1
 	movq xmm11, rax
 	movdqu xmm9, XMMWORD PTR [rdx]
 	pshufb xmm9, xmm10

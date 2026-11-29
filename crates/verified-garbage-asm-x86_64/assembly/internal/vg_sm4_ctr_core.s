@@ -37,7 +37,7 @@ vg_sm4_ctr_core:
 	mov QWORD PTR [r9+400], r14
 	mov rsi, r9
 	add rsi, 1024
-	movabs r15, 16
+	mov r15, 16
 20:
 	mov rax, QWORD PTR [rdi]
 	movabs r14, 4294901760
@@ -626,9 +626,9 @@ vg_sm4_ctr_core:
 	mov QWORD PTR [r9+3184], rax
 	mov QWORD PTR [r9+3192], rbx
 	mov rdi, r9
-	movabs rsi, 390
+	mov rsi, 390
 	call {vg_sm4_crypt_prepared}
-	movabs rcx, 16
+	mov rcx, 16
 	cmp r8, 16
 	jb 24f
 	jmp 25f

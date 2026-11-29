@@ -241,7 +241,7 @@ vg_triple_des_ecb_encrypt_scratch:
 	sub r11, 1
 	jne 24b
 	sub rsi, 1024
-	movabs rbx, -1
+	mov rbx, -1
 	movq xmm15, rbx
 	punpcklqdq xmm15, xmm15
 	mov r11, 3

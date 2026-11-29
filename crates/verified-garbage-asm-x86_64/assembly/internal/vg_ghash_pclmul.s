@@ -13,7 +13,7 @@ vg_ghash_pclmul:
 	pshufb xmm7, xmm0
 	lea rax, {VG_GCM_CONSTS}
 	movdqu xmm13, XMMWORD PTR [rax+32]
-	movabs rax, -1
+	mov rax, -1
 	movq xmm14, rax
 	punpcklqdq xmm14, xmm14
 	movdqa xmm3, xmm7

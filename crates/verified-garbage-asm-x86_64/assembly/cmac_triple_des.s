@@ -43,16 +43,16 @@ vg_cmac_triple_des_stream_init:
 22:
 	mov rax, QWORD PTR [rbx]
 	mov rcx, rax
-	movabs r9, 131076
+	mov r9, 131076
 	and rcx, r9
 	mov rdx, rax
 	ror rdx, 1
-	movabs r9, 134217728
+	mov r9, 134217728
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 4
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -72,12 +72,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 11
-	movabs r9, 67108864
+	mov r9, 67108864
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 14
-	movabs r9, 4194336
+	mov r9, 4194336
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -87,17 +87,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 18
-	movabs r9, 65536
+	mov r9, 65536
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 19
-	movabs r9, 8388608
+	mov r9, 8388608
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 21
-	movabs r9, 33554432
+	mov r9, 33554432
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -117,7 +117,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 28
-	movabs r9, 8192
+	mov r9, 8192
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -127,12 +127,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 33
-	movabs r9, 1025
+	mov r9, 1025
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 35
-	movabs r9, 268435456
+	mov r9, 268435456
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -142,32 +142,32 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 38
-	movabs r9, 64
+	mov r9, 64
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 40
-	movabs r9, 1610612736
+	mov r9, 1610612736
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 42
-	movabs r9, 262272
+	mov r9, 262272
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 44
-	movabs r9, 32768
+	mov r9, 32768
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 46
-	movabs r9, 16
+	mov r9, 16
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 48
-	movabs r9, 8
+	mov r9, 8
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -192,12 +192,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 56
-	movabs r9, 2048
+	mov r9, 2048
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 57
-	movabs r9, 256
+	mov r9, 256
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -207,21 +207,21 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 61
-	movabs r9, 16384
+	mov r9, 16384
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 63
-	movabs r9, 16777216
+	mov r9, 16777216
 	and rdx, r9
 	xor rcx, rdx
 	mov QWORD PTR [rbp], rcx
 	mov rcx, rax
-	movabs r9, 2048
+	mov r9, 2048
 	and rcx, r9
 	mov rdx, rax
 	ror rdx, 1
-	movabs r9, 256
+	mov r9, 256
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -231,22 +231,22 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 5
-	movabs r9, 16384
+	mov r9, 16384
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 7
-	movabs r9, 16777216
+	mov r9, 16777216
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 8
-	movabs r9, 131076
+	mov r9, 131076
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 12
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -266,17 +266,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 19
-	movabs r9, 67108864
+	mov r9, 67108864
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 21
-	movabs r9, 32768
+	mov r9, 32768
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 22
-	movabs r9, 4194336
+	mov r9, 4194336
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -286,17 +286,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 26
-	movabs r9, 65536
+	mov r9, 65536
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 27
-	movabs r9, 8388608
+	mov r9, 8388608
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 29
-	movabs r9, 33554432
+	mov r9, 33554432
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -306,7 +306,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 31
-	movabs r9, 4096
+	mov r9, 4096
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -321,7 +321,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 36
-	movabs r9, 8192
+	mov r9, 8192
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -331,12 +331,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 41
-	movabs r9, 1025
+	mov r9, 1025
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 42
-	movabs r9, 268435456
+	mov r9, 268435456
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -346,32 +346,32 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 46
-	movabs r9, 64
+	mov r9, 64
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 47
-	movabs r9, 262144
+	mov r9, 262144
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 48
-	movabs r9, 1610612736
+	mov r9, 1610612736
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 50
-	movabs r9, 128
+	mov r9, 128
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 54
-	movabs r9, 16
+	mov r9, 16
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 56
-	movabs r9, 8
+	mov r9, 8
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -396,16 +396,16 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov QWORD PTR [rbp+8], rcx
 	mov rcx, rax
-	movabs r9, 1610612736
+	mov r9, 1610612736
 	and rcx, r9
 	mov rdx, rax
 	ror rdx, 3
-	movabs r9, 128
+	mov r9, 128
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 7
-	movabs r9, 16
+	mov r9, 16
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -425,12 +425,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 16
-	movabs r9, 2048
+	mov r9, 2048
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 17
-	movabs r9, 256
+	mov r9, 256
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -440,22 +440,22 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 21
-	movabs r9, 16384
+	mov r9, 16384
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 23
-	movabs r9, 16777216
+	mov r9, 16777216
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 24
-	movabs r9, 131076
+	mov r9, 131076
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 26
-	movabs r9, 1024
+	mov r9, 1024
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -480,22 +480,22 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 32
-	movabs r9, 524290
+	mov r9, 524290
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 35
-	movabs r9, 67108864
+	mov r9, 67108864
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 37
-	movabs r9, 32768
+	mov r9, 32768
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 38
-	movabs r9, 4194336
+	mov r9, 4194336
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -505,17 +505,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 41
-	movabs r9, 520
+	mov r9, 520
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 42
-	movabs r9, 65536
+	mov r9, 65536
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 44
-	movabs r9, 41943040
+	mov r9, 41943040
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -525,7 +525,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 47
-	movabs r9, 4096
+	mov r9, 4096
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -540,7 +540,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 53
-	movabs r9, 8192
+	mov r9, 8192
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -550,17 +550,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 57
-	movabs r9, 1
+	mov r9, 1
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 58
-	movabs r9, 268435456
+	mov r9, 268435456
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 59
-	movabs r9, 64
+	mov r9, 64
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -570,7 +570,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 63
-	movabs r9, 262144
+	mov r9, 262144
 	and rdx, r9
 	xor rcx, rdx
 	mov QWORD PTR [rbp+16], rcx
@@ -579,7 +579,7 @@ vg_cmac_triple_des_stream_init:
 	and rcx, r9
 	mov rdx, rax
 	ror rdx, 5
-	movabs r9, 8192
+	mov r9, 8192
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -589,12 +589,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 10
-	movabs r9, 268435457
+	mov r9, 268435457
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 11
-	movabs r9, 64
+	mov r9, 64
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -604,27 +604,27 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 15
-	movabs r9, 262144
+	mov r9, 262144
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 16
-	movabs r9, 1610612736
+	mov r9, 1610612736
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 17
-	movabs r9, 524288
+	mov r9, 524288
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 19
-	movabs r9, 128
+	mov r9, 128
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 23
-	movabs r9, 16
+	mov r9, 16
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -644,17 +644,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 30
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 32
-	movabs r9, 6144
+	mov r9, 6144
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 33
-	movabs r9, 256
+	mov r9, 256
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -674,22 +674,22 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 37
-	movabs r9, 16384
+	mov r9, 16384
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 39
-	movabs r9, 16777216
+	mov r9, 16777216
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 40
-	movabs r9, 131076
+	mov r9, 131076
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 42
-	movabs r9, 1024
+	mov r9, 1024
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -699,7 +699,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 45
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -714,22 +714,22 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 48
-	movabs r9, 2
+	mov r9, 2
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 50
-	movabs r9, 67141632
+	mov r9, 67141632
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 51
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 54
-	movabs r9, 32
+	mov r9, 32
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -739,22 +739,22 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 57
-	movabs r9, 8
+	mov r9, 8
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 58
-	movabs r9, 512
+	mov r9, 512
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 59
-	movabs r9, 65536
+	mov r9, 65536
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 60
-	movabs r9, 41943040
+	mov r9, 41943040
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -765,21 +765,21 @@ vg_cmac_triple_des_stream_init:
 	mov QWORD PTR [rbp+24], rcx
 	mov rcx, rax
 	ror rcx, 1
-	movabs r9, 2
+	mov r9, 2
 	and rcx, r9
 	mov rdx, rax
 	ror rdx, 2
-	movabs r9, 67141632
+	mov r9, 67141632
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 3
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 6
-	movabs r9, 8
+	mov r9, 8
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -789,17 +789,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 10
-	movabs r9, 512
+	mov r9, 512
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 11
-	movabs r9, 65536
+	mov r9, 65536
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 12
-	movabs r9, 41943040
+	mov r9, 41943040
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -814,7 +814,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 21
-	movabs r9, 8192
+	mov r9, 8192
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -829,7 +829,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 26
-	movabs r9, 268435457
+	mov r9, 268435457
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -839,22 +839,22 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 28
-	movabs r9, 134217728
+	mov r9, 134217728
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 31
-	movabs r9, 262144
+	mov r9, 262144
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 32
-	movabs r9, 1610612736
+	mov r9, 1610612736
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 33
-	movabs r9, 524288
+	mov r9, 524288
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -864,12 +864,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 35
-	movabs r9, 128
+	mov r9, 128
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 39
-	movabs r9, 48
+	mov r9, 48
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -889,17 +889,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 47
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 48
-	movabs r9, 6144
+	mov r9, 6144
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 49
-	movabs r9, 256
+	mov r9, 256
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -919,22 +919,22 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 54
-	movabs r9, 16777216
+	mov r9, 16777216
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 55
-	movabs r9, 1024
+	mov r9, 1024
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 56
-	movabs r9, 4
+	mov r9, 4
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 57
-	movabs r9, 131072
+	mov r9, 131072
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -944,7 +944,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 61
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -955,7 +955,7 @@ vg_cmac_triple_des_stream_init:
 	mov QWORD PTR [rbp+32], rcx
 	mov rcx, rax
 	ror rcx, 2
-	movabs r9, 256
+	mov r9, 256
 	and rcx, r9
 	mov rdx, rax
 	ror rdx, 3
@@ -969,17 +969,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 6
-	movabs r9, 16777216
+	mov r9, 16777216
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 7
-	movabs r9, 1024
+	mov r9, 1024
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 9
-	movabs r9, 131076
+	mov r9, 131076
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -989,7 +989,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 13
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -999,22 +999,22 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 17
-	movabs r9, 2
+	mov r9, 2
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 18
-	movabs r9, 32768
+	mov r9, 32768
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 19
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 22
-	movabs r9, 8
+	mov r9, 8
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1024,17 +1024,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 26
-	movabs r9, 512
+	mov r9, 512
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 27
-	movabs r9, 65536
+	mov r9, 65536
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 28
-	movabs r9, 41943040
+	mov r9, 41943040
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1049,7 +1049,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 33
-	movabs r9, 2048
+	mov r9, 2048
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1064,12 +1064,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 41
-	movabs r9, 268435456
+	mov r9, 268435456
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 42
-	movabs r9, 1
+	mov r9, 1
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1079,17 +1079,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 46
-	movabs r9, 524288
+	mov r9, 524288
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 47
-	movabs r9, 1610612736
+	mov r9, 1610612736
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 48
-	movabs r9, 262144
+	mov r9, 262144
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1099,17 +1099,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 51
-	movabs r9, 128
+	mov r9, 128
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 53
-	movabs r9, 67108864
+	mov r9, 67108864
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 55
-	movabs r9, 48
+	mov r9, 48
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1129,12 +1129,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 63
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rdx, r9
 	xor rcx, rdx
 	mov QWORD PTR [rbp+40], rcx
 	mov rcx, rax
-	movabs r9, 262144
+	mov r9, 262144
 	and rcx, r9
 	mov rdx, rax
 	ror rdx, 2
@@ -1143,12 +1143,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 4
-	movabs r9, 160
+	mov r9, 160
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 5
-	movabs r9, 67108864
+	mov r9, 67108864
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1168,12 +1168,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 15
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 18
-	movabs r9, 256
+	mov r9, 256
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1188,12 +1188,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 22
-	movabs r9, 16777216
+	mov r9, 16777216
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 23
-	movabs r9, 1024
+	mov r9, 1024
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1223,22 +1223,22 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 33
-	movabs r9, 2
+	mov r9, 2
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 34
-	movabs r9, 32768
+	mov r9, 32768
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 35
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 38
-	movabs r9, 8
+	mov r9, 8
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1248,17 +1248,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 40
-	movabs r9, 16
+	mov r9, 16
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 42
-	movabs r9, 512
+	mov r9, 512
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 43
-	movabs r9, 33619968
+	mov r9, 33619968
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1273,12 +1273,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 49
-	movabs r9, 2048
+	mov r9, 2048
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 51
-	movabs r9, 16384
+	mov r9, 16384
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1293,12 +1293,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 57
-	movabs r9, 268435456
+	mov r9, 268435456
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 58
-	movabs r9, 1
+	mov r9, 1
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1308,23 +1308,23 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 60
-	movabs r9, 64
+	mov r9, 64
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 62
-	movabs r9, 524288
+	mov r9, 524288
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 63
-	movabs r9, 1610612736
+	mov r9, 1610612736
 	and rdx, r9
 	xor rcx, rdx
 	mov QWORD PTR [rbp+48], rcx
 	mov rcx, rax
 	ror rcx, 3
-	movabs r9, 16384
+	mov r9, 16384
 	and rcx, r9
 	mov rdx, rax
 	ror rdx, 5
@@ -1338,7 +1338,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 9
-	movabs r9, 268435456
+	mov r9, 268435456
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1348,22 +1348,22 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 12
-	movabs r9, 64
+	mov r9, 64
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 14
-	movabs r9, 524288
+	mov r9, 524288
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 15
-	movabs r9, 1073741824
+	mov r9, 1073741824
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 16
-	movabs r9, 262144
+	mov r9, 262144
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1373,12 +1373,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 20
-	movabs r9, 160
+	mov r9, 160
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 21
-	movabs r9, 67108864
+	mov r9, 67108864
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1393,7 +1393,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 27
-	movabs r9, 512
+	mov r9, 512
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1403,12 +1403,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 29
-	movabs r9, 8392704
+	mov r9, 8392704
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 31
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1428,12 +1428,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 38
-	movabs r9, 16777216
+	mov r9, 16777216
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 39
-	movabs r9, 1024
+	mov r9, 1024
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1453,32 +1453,32 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 46
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 49
-	movabs r9, 2
+	mov r9, 2
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 50
-	movabs r9, 536870912
+	mov r9, 536870912
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 51
-	movabs r9, 32768
+	mov r9, 32768
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 52
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 54
-	movabs r9, 8
+	mov r9, 8
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1488,17 +1488,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 56
-	movabs r9, 16
+	mov r9, 16
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 59
-	movabs r9, 33554432
+	mov r9, 33554432
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 62
-	movabs r9, 2048
+	mov r9, 2048
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1509,11 +1509,11 @@ vg_cmac_triple_des_stream_init:
 	mov QWORD PTR [rbp+56], rcx
 	mov rcx, rax
 	ror rcx, 3
-	movabs r9, 33554432
+	mov r9, 33554432
 	and rcx, r9
 	mov rdx, rax
 	ror rdx, 6
-	movabs r9, 2048
+	mov r9, 2048
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1523,7 +1523,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 11
-	movabs r9, 16384
+	mov r9, 16384
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1538,7 +1538,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 17
-	movabs r9, 268435456
+	mov r9, 268435456
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1548,17 +1548,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 20
-	movabs r9, 64
+	mov r9, 64
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 22
-	movabs r9, 524288
+	mov r9, 524288
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 23
-	movabs r9, 1073741824
+	mov r9, 1073741824
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1573,12 +1573,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 28
-	movabs r9, 160
+	mov r9, 160
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 29
-	movabs r9, 67108864
+	mov r9, 67108864
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1593,7 +1593,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 35
-	movabs r9, 512
+	mov r9, 512
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1603,12 +1603,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 37
-	movabs r9, 8392704
+	mov r9, 8392704
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 39
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1628,12 +1628,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 45
-	movabs r9, 16777216
+	mov r9, 16777216
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 47
-	movabs r9, 1024
+	mov r9, 1024
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1643,7 +1643,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 50
-	movabs r9, 131072
+	mov r9, 131072
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1658,32 +1658,32 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 54
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 57
-	movabs r9, 2
+	mov r9, 2
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 58
-	movabs r9, 536870912
+	mov r9, 536870912
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 59
-	movabs r9, 32768
+	mov r9, 32768
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 60
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 61
-	movabs r9, 16
+	mov r9, 16
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1693,7 +1693,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov QWORD PTR [rbp+64], rcx
 	mov rcx, rax
-	movabs r9, 1024
+	mov r9, 1024
 	and rcx, r9
 	mov rdx, rax
 	ror rdx, 1
@@ -1702,7 +1702,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 2
-	movabs r9, 131072
+	mov r9, 131072
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1717,27 +1717,27 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 6
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 10
-	movabs r9, 536870914
+	mov r9, 536870914
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 11
-	movabs r9, 32768
+	mov r9, 32768
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 12
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 13
-	movabs r9, 16
+	mov r9, 16
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1747,7 +1747,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 22
-	movabs r9, 2048
+	mov r9, 2048
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1757,12 +1757,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 24
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 27
-	movabs r9, 16384
+	mov r9, 16384
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1772,12 +1772,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 30
-	movabs r9, 8192
+	mov r9, 8192
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 33
-	movabs r9, 268435456
+	mov r9, 268435456
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1787,12 +1787,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 35
-	movabs r9, 134217729
+	mov r9, 134217729
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 36
-	movabs r9, 64
+	mov r9, 64
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1812,7 +1812,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 44
-	movabs r9, 67109024
+	mov r9, 67109024
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1827,17 +1827,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 49
-	movabs r9, 65536
+	mov r9, 65536
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 50
-	movabs r9, 8388608
+	mov r9, 8388608
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 51
-	movabs r9, 512
+	mov r9, 512
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1847,7 +1847,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 54
-	movabs r9, 33558528
+	mov r9, 33558528
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1867,21 +1867,21 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 61
-	movabs r9, 16777216
+	mov r9, 16777216
 	and rdx, r9
 	xor rcx, rdx
 	mov QWORD PTR [rbp+72], rcx
 	mov rcx, rax
-	movabs r9, 512
+	mov r9, 512
 	and rcx, r9
 	mov rdx, rax
 	ror rdx, 1
-	movabs r9, 65536
+	mov r9, 65536
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 2
-	movabs r9, 8388608
+	mov r9, 8388608
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1891,7 +1891,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 6
-	movabs r9, 33558528
+	mov r9, 33558528
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1911,12 +1911,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 13
-	movabs r9, 16777216
+	mov r9, 16777216
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 16
-	movabs r9, 1024
+	mov r9, 1024
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1926,7 +1926,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 18
-	movabs r9, 131072
+	mov r9, 131072
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1941,27 +1941,27 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 22
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 26
-	movabs r9, 536870914
+	mov r9, 536870914
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 27
-	movabs r9, 32768
+	mov r9, 32768
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 28
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 29
-	movabs r9, 144
+	mov r9, 144
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1971,7 +1971,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 31
-	movabs r9, 8
+	mov r9, 8
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -1991,12 +1991,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 40
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 43
-	movabs r9, 16384
+	mov r9, 16384
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2011,12 +2011,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 46
-	movabs r9, 8192
+	mov r9, 8192
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 48
-	movabs r9, 268435456
+	mov r9, 268435456
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2026,12 +2026,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 51
-	movabs r9, 1
+	mov r9, 1
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 52
-	movabs r9, 64
+	mov r9, 64
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2041,7 +2041,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 55
-	movabs r9, 524288
+	mov r9, 524288
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2056,17 +2056,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 60
-	movabs r9, 67108864
+	mov r9, 67108864
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 61
-	movabs r9, 32
+	mov r9, 32
 	and rdx, r9
 	xor rcx, rdx
 	mov QWORD PTR [rbp+80], rcx
 	mov rcx, rax
-	movabs r9, 268435456
+	mov r9, 268435456
 	and rcx, r9
 	mov rdx, rax
 	ror rdx, 2
@@ -2075,7 +2075,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 5
-	movabs r9, 64
+	mov r9, 64
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2085,7 +2085,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 7
-	movabs r9, 524288
+	mov r9, 524288
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2100,27 +2100,27 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 12
-	movabs r9, 67108864
+	mov r9, 67108864
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 13
-	movabs r9, 32
+	mov r9, 32
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 16
-	movabs r9, 512
+	mov r9, 512
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 17
-	movabs r9, 65536
+	mov r9, 65536
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 18
-	movabs r9, 8388608
+	mov r9, 8388608
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2130,7 +2130,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 22
-	movabs r9, 33558528
+	mov r9, 33558528
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2150,12 +2150,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 29
-	movabs r9, 16777216
+	mov r9, 16777216
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 31
-	movabs r9, 8192
+	mov r9, 8192
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2175,27 +2175,27 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 38
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 41
-	movabs r9, 1610612736
+	mov r9, 1610612736
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 42
-	movabs r9, 2
+	mov r9, 2
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 43
-	movabs r9, 32768
+	mov r9, 32768
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 45
-	movabs r9, 4194448
+	mov r9, 4194448
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2205,7 +2205,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 47
-	movabs r9, 8
+	mov r9, 8
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2220,7 +2220,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 53
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2230,7 +2230,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 55
-	movabs r9, 2048
+	mov r9, 2048
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2245,12 +2245,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 63
-	movabs r9, 4
+	mov r9, 4
 	and rdx, r9
 	xor rcx, rdx
 	mov QWORD PTR [rbp+88], rcx
 	mov rcx, rax
-	movabs r9, 8
+	mov r9, 8
 	and rcx, r9
 	mov rdx, rax
 	ror rdx, 2
@@ -2264,7 +2264,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 5
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2274,7 +2274,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 7
-	movabs r9, 2048
+	mov r9, 2048
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2289,7 +2289,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 15
-	movabs r9, 4
+	mov r9, 4
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2299,12 +2299,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 19
-	movabs r9, 131072
+	mov r9, 131072
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 21
-	movabs r9, 64
+	mov r9, 64
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2324,17 +2324,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 28
-	movabs r9, 67108864
+	mov r9, 67108864
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 29
-	movabs r9, 32
+	mov r9, 32
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 32
-	movabs r9, 512
+	mov r9, 512
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2344,7 +2344,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 34
-	movabs r9, 8388608
+	mov r9, 8388608
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2354,7 +2354,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 38
-	movabs r9, 33558528
+	mov r9, 33558528
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2374,17 +2374,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 43
-	movabs r9, 256
+	mov r9, 256
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 44
-	movabs r9, 16777216
+	mov r9, 16777216
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 47
-	movabs r9, 8192
+	mov r9, 8192
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2399,7 +2399,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 51
-	movabs r9, 268435456
+	mov r9, 268435456
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2409,27 +2409,27 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 57
-	movabs r9, 1610612736
+	mov r9, 1610612736
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 58
-	movabs r9, 130
+	mov r9, 130
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 60
-	movabs r9, 32768
+	mov r9, 32768
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 61
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 62
-	movabs r9, 16
+	mov r9, 16
 	and rdx, r9
 	xor rcx, rdx
 	mov QWORD PTR [rbp+96], rcx
@@ -2438,42 +2438,42 @@ vg_cmac_triple_des_stream_init:
 	and rcx, r9
 	mov rdx, rax
 	ror rdx, 1
-	movabs r9, 1025
+	mov r9, 1025
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 3
-	movabs r9, 268435456
+	mov r9, 268435456
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 9
-	movabs r9, 1610612736
+	mov r9, 1610612736
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 10
-	movabs r9, 128
+	mov r9, 128
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 12
-	movabs r9, 32768
+	mov r9, 32768
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 13
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 14
-	movabs r9, 16
+	mov r9, 16
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 16
-	movabs r9, 8
+	mov r9, 8
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2488,7 +2488,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 21
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2498,7 +2498,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 23
-	movabs r9, 2048
+	mov r9, 2048
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2508,7 +2508,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 31
-	movabs r9, 4
+	mov r9, 4
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2518,12 +2518,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 34
-	movabs r9, 134217728
+	mov r9, 134217728
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 35
-	movabs r9, 131072
+	mov r9, 131072
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2543,22 +2543,22 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 41
-	movabs r9, 262144
+	mov r9, 262144
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 43
-	movabs r9, 67108866
+	mov r9, 67108866
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 45
-	movabs r9, 32
+	mov r9, 32
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 48
-	movabs r9, 512
+	mov r9, 512
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2568,7 +2568,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 50
-	movabs r9, 65536
+	mov r9, 65536
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2578,7 +2578,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 53
-	movabs r9, 33554432
+	mov r9, 33554432
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2598,7 +2598,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 60
-	movabs r9, 16785408
+	mov r9, 16785408
 	and rdx, r9
 	xor rcx, rdx
 	mov QWORD PTR [rbp+104], rcx
@@ -2608,17 +2608,17 @@ vg_cmac_triple_des_stream_init:
 	and rcx, r9
 	mov rdx, rax
 	ror rdx, 2
-	movabs r9, 65536
+	mov r9, 65536
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 3
-	movabs r9, 8388608
+	mov r9, 8388608
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 5
-	movabs r9, 33554432
+	mov r9, 33554432
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2638,7 +2638,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 12
-	movabs r9, 8192
+	mov r9, 8192
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2648,42 +2648,42 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 17
-	movabs r9, 1025
+	mov r9, 1025
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 19
-	movabs r9, 268435456
+	mov r9, 268435456
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 25
-	movabs r9, 1610612736
+	mov r9, 1610612736
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 26
-	movabs r9, 262272
+	mov r9, 262272
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 28
-	movabs r9, 32768
+	mov r9, 32768
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 29
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 30
-	movabs r9, 16
+	mov r9, 16
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 32
-	movabs r9, 8
+	mov r9, 8
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2708,7 +2708,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 39
-	movabs r9, 2048
+	mov r9, 2048
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2723,12 +2723,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 47
-	movabs r9, 16777220
+	mov r9, 16777220
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 48
-	movabs r9, 131072
+	mov r9, 131072
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2738,7 +2738,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 52
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2758,12 +2758,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 59
-	movabs r9, 67108866
+	mov r9, 67108866
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 62
-	movabs r9, 32
+	mov r9, 32
 	and rdx, r9
 	xor rcx, rdx
 	mov QWORD PTR [rbp+112], rcx
@@ -2772,12 +2772,12 @@ vg_cmac_triple_des_stream_init:
 	and rcx, r9
 	mov rdx, rax
 	ror rdx, 3
-	movabs r9, 67108864
+	mov r9, 67108864
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 6
-	movabs r9, 32
+	mov r9, 32
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2787,17 +2787,17 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 10
-	movabs r9, 65536
+	mov r9, 65536
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 11
-	movabs r9, 8388608
+	mov r9, 8388608
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 13
-	movabs r9, 33554432
+	mov r9, 33554432
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2817,7 +2817,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 20
-	movabs r9, 8192
+	mov r9, 8192
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2827,12 +2827,12 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 25
-	movabs r9, 1025
+	mov r9, 1025
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 27
-	movabs r9, 268435456
+	mov r9, 268435456
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2842,37 +2842,37 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 30
-	movabs r9, 64
+	mov r9, 64
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 33
-	movabs r9, 1610612736
+	mov r9, 1610612736
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 34
-	movabs r9, 262272
+	mov r9, 262272
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 36
-	movabs r9, 32768
+	mov r9, 32768
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 37
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 38
-	movabs r9, 16
+	mov r9, 16
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 40
-	movabs r9, 8
+	mov r9, 8
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2897,7 +2897,7 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 47
-	movabs r9, 2048
+	mov r9, 2048
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2912,27 +2912,27 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 53
-	movabs r9, 16384
+	mov r9, 16384
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 55
-	movabs r9, 16777220
+	mov r9, 16777220
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 56
-	movabs r9, 131072
+	mov r9, 131072
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 57
-	movabs r9, 134217728
+	mov r9, 134217728
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 60
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
@@ -2955,66 +2955,66 @@ vg_cmac_triple_des_stream_init:
 	mov eax, 0
 	mov r12, rax
 	ror r12, 2
-	movabs r9, 268435520
+	mov r9, 268435520
 	and r12, r9
 	mov rcx, rax
 	ror rcx, 5
-	movabs r9, 8192
+	mov r9, 8192
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 8
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 11
-	movabs r9, 134217760
+	mov r9, 134217760
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 14
-	movabs r9, 4096
+	mov r9, 4096
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 17
-	movabs r9, 524288
+	mov r9, 524288
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 20
-	movabs r9, 67108880
+	mov r9, 67108880
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 23
-	movabs r9, 2048
+	mov r9, 2048
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 26
-	movabs r9, 262144
+	mov r9, 262144
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 29
-	movabs r9, 33554440
+	mov r9, 33554440
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 32
-	movabs r9, 1024
+	mov r9, 1024
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 35
-	movabs r9, 131072
+	mov r9, 131072
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 38
-	movabs r9, 16777220
+	mov r9, 16777220
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
@@ -3024,130 +3024,130 @@ vg_cmac_triple_des_stream_init:
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 41
-	movabs r9, 512
+	mov r9, 512
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 44
-	movabs r9, 65536
+	mov r9, 65536
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 45
-	movabs r9, 8388608
+	mov r9, 8388608
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 47
-	movabs r9, 2
+	mov r9, 2
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 48
-	movabs r9, 1073741824
+	mov r9, 1073741824
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 50
-	movabs r9, 256
+	mov r9, 256
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 51
-	movabs r9, 32768
+	mov r9, 32768
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 54
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 56
-	movabs r9, 1
+	mov r9, 1
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 57
-	movabs r9, 536871040
+	mov r9, 536871040
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 60
-	movabs r9, 16384
+	mov r9, 16384
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 63
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rcx, r9
 	xor r12, rcx
 	mov r13, rax
-	movabs r9, 2097152
+	mov r9, 2097152
 	and r13, r9
 	mov rcx, rax
 	ror rcx, 3
-	movabs r9, 268435520
+	mov r9, 268435520
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 6
-	movabs r9, 8192
+	mov r9, 8192
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 9
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 12
-	movabs r9, 134217760
+	mov r9, 134217760
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 15
-	movabs r9, 4096
+	mov r9, 4096
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 18
-	movabs r9, 524288
+	mov r9, 524288
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 21
-	movabs r9, 67108880
+	mov r9, 67108880
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 24
-	movabs r9, 2048
+	mov r9, 2048
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 27
-	movabs r9, 262144
+	mov r9, 262144
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 30
-	movabs r9, 33554440
+	mov r9, 33554440
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 33
-	movabs r9, 1024
+	mov r9, 1024
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 36
-	movabs r9, 131072
+	mov r9, 131072
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 39
-	movabs r9, 16777220
+	mov r9, 16777220
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
@@ -3157,57 +3157,57 @@ vg_cmac_triple_des_stream_init:
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 42
-	movabs r9, 512
+	mov r9, 512
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 45
-	movabs r9, 65536
+	mov r9, 65536
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 46
-	movabs r9, 8388608
+	mov r9, 8388608
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 48
-	movabs r9, 2
+	mov r9, 2
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 49
-	movabs r9, 1073741824
+	mov r9, 1073741824
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 51
-	movabs r9, 256
+	mov r9, 256
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 52
-	movabs r9, 32768
+	mov r9, 32768
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 55
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 57
-	movabs r9, 1
+	mov r9, 1
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 58
-	movabs r9, 536871040
+	mov r9, 536871040
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 61
-	movabs r9, 16384
+	mov r9, 16384
 	and rcx, r9
 	xor r13, rcx
 	mov r10d, 3
@@ -3237,27 +3237,27 @@ vg_cmac_triple_des_stream_init:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 55
-	movabs r9, 1056964608
+	mov r9, 1056964608
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 57
-	movabs r9, 16515072
+	mov r9, 16515072
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 59
-	movabs r9, 258048
+	mov r9, 258048
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 61
-	movabs r9, 4032
+	mov r9, 4032
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 63
-	movabs r9, 63
+	mov r9, 63
 	and rdx, r9
 	xor rcx, rdx
 	xor rcx, QWORD PTR [r14]
@@ -3544,67 +3544,67 @@ vg_cmac_triple_des_stream_init:
 	xor rax, r8
 	mov rcx, rax
 	ror rcx, 2
-	movabs r9, 4464640
+	mov r9, 4464640
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 7
-	movabs r9, 1140850689
+	mov r9, 1140850689
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 11
-	movabs r9, 136
+	mov r9, 136
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 15
-	movabs r9, 69632
+	mov r9, 69632
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 19
-	movabs r9, 8912960
+	mov r9, 8912960
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 22
-	movabs r9, 16640
+	mov r9, 16640
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 30
-	movabs r9, 32772
+	mov r9, 32772
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 35
-	movabs r9, 528
+	mov r9, 528
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 39
-	movabs r9, 134217728
+	mov r9, 134217728
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 42
-	movabs r9, 2
+	mov r9, 2
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 48
-	movabs r9, 302120960
+	mov r9, 302120960
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 52
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 56
-	movabs r9, 538970112
+	mov r9, 538970112
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
@@ -3614,7 +3614,7 @@ vg_cmac_triple_des_stream_init:
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 60
-	movabs r9, 1024
+	mov r9, 1024
 	and rcx, r9
 	xor r12, rcx
 	mov rax, r13
@@ -3637,16 +3637,16 @@ vg_cmac_triple_des_stream_init:
 	sub r14, 504
 	mov rax, r12
 	ror rax, 1
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rax, r9
 	mov rcx, r12
 	ror rcx, 4
-	movabs r9, 1024
+	mov r9, 1024
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 7
-	movabs r9, 4194305
+	mov r9, 4194305
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -3656,12 +3656,12 @@ vg_cmac_triple_des_stream_init:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 10
-	movabs r9, 4096
+	mov r9, 4096
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 13
-	movabs r9, 4
+	mov r9, 4
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -3671,7 +3671,7 @@ vg_cmac_triple_des_stream_init:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 16
-	movabs r9, 16384
+	mov r9, 16384
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -3681,7 +3681,7 @@ vg_cmac_triple_des_stream_init:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 19
-	movabs r9, 16
+	mov r9, 16
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -3696,7 +3696,7 @@ vg_cmac_triple_des_stream_init:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 25
-	movabs r9, 64
+	mov r9, 64
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -3741,7 +3741,7 @@ vg_cmac_triple_des_stream_init:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 50
-	movabs r9, 67108864
+	mov r9, 67108864
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -3751,31 +3751,31 @@ vg_cmac_triple_des_stream_init:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 56
-	movabs r9, 268435456
+	mov r9, 268435456
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 59
-	movabs r9, 262144
+	mov r9, 262144
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 62
-	movabs r9, 1073742080
+	mov r9, 1073742080
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 3
-	movabs r9, 2048
+	mov r9, 2048
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 6
-	movabs r9, 8388610
+	mov r9, 8388610
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -3785,12 +3785,12 @@ vg_cmac_triple_des_stream_init:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 9
-	movabs r9, 8192
+	mov r9, 8192
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 12
-	movabs r9, 8
+	mov r9, 8
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -3800,7 +3800,7 @@ vg_cmac_triple_des_stream_init:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 15
-	movabs r9, 32768
+	mov r9, 32768
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -3810,7 +3810,7 @@ vg_cmac_triple_des_stream_init:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 18
-	movabs r9, 32
+	mov r9, 32
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -3825,7 +3825,7 @@ vg_cmac_triple_des_stream_init:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 24
-	movabs r9, 128
+	mov r9, 128
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -3870,7 +3870,7 @@ vg_cmac_triple_des_stream_init:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 49
-	movabs r9, 134217728
+	mov r9, 134217728
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -3880,12 +3880,12 @@ vg_cmac_triple_des_stream_init:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 55
-	movabs r9, 536870912
+	mov r9, 536870912
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 58
-	movabs r9, 524288
+	mov r9, 524288
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -4041,66 +4041,66 @@ vg_cmac_triple_des_absorb:
 	bswap rax
 	mov r12, rax
 	ror r12, 2
-	movabs r9, 268435520
+	mov r9, 268435520
 	and r12, r9
 	mov rcx, rax
 	ror rcx, 5
-	movabs r9, 8192
+	mov r9, 8192
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 8
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 11
-	movabs r9, 134217760
+	mov r9, 134217760
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 14
-	movabs r9, 4096
+	mov r9, 4096
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 17
-	movabs r9, 524288
+	mov r9, 524288
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 20
-	movabs r9, 67108880
+	mov r9, 67108880
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 23
-	movabs r9, 2048
+	mov r9, 2048
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 26
-	movabs r9, 262144
+	mov r9, 262144
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 29
-	movabs r9, 33554440
+	mov r9, 33554440
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 32
-	movabs r9, 1024
+	mov r9, 1024
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 35
-	movabs r9, 131072
+	mov r9, 131072
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 38
-	movabs r9, 16777220
+	mov r9, 16777220
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
@@ -4110,130 +4110,130 @@ vg_cmac_triple_des_absorb:
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 41
-	movabs r9, 512
+	mov r9, 512
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 44
-	movabs r9, 65536
+	mov r9, 65536
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 45
-	movabs r9, 8388608
+	mov r9, 8388608
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 47
-	movabs r9, 2
+	mov r9, 2
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 48
-	movabs r9, 1073741824
+	mov r9, 1073741824
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 50
-	movabs r9, 256
+	mov r9, 256
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 51
-	movabs r9, 32768
+	mov r9, 32768
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 54
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 56
-	movabs r9, 1
+	mov r9, 1
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 57
-	movabs r9, 536871040
+	mov r9, 536871040
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 60
-	movabs r9, 16384
+	mov r9, 16384
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 63
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rcx, r9
 	xor r12, rcx
 	mov r13, rax
-	movabs r9, 2097152
+	mov r9, 2097152
 	and r13, r9
 	mov rcx, rax
 	ror rcx, 3
-	movabs r9, 268435520
+	mov r9, 268435520
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 6
-	movabs r9, 8192
+	mov r9, 8192
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 9
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 12
-	movabs r9, 134217760
+	mov r9, 134217760
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 15
-	movabs r9, 4096
+	mov r9, 4096
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 18
-	movabs r9, 524288
+	mov r9, 524288
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 21
-	movabs r9, 67108880
+	mov r9, 67108880
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 24
-	movabs r9, 2048
+	mov r9, 2048
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 27
-	movabs r9, 262144
+	mov r9, 262144
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 30
-	movabs r9, 33554440
+	mov r9, 33554440
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 33
-	movabs r9, 1024
+	mov r9, 1024
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 36
-	movabs r9, 131072
+	mov r9, 131072
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 39
-	movabs r9, 16777220
+	mov r9, 16777220
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
@@ -4243,57 +4243,57 @@ vg_cmac_triple_des_absorb:
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 42
-	movabs r9, 512
+	mov r9, 512
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 45
-	movabs r9, 65536
+	mov r9, 65536
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 46
-	movabs r9, 8388608
+	mov r9, 8388608
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 48
-	movabs r9, 2
+	mov r9, 2
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 49
-	movabs r9, 1073741824
+	mov r9, 1073741824
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 51
-	movabs r9, 256
+	mov r9, 256
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 52
-	movabs r9, 32768
+	mov r9, 32768
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 55
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 57
-	movabs r9, 1
+	mov r9, 1
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 58
-	movabs r9, 536871040
+	mov r9, 536871040
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 61
-	movabs r9, 16384
+	mov r9, 16384
 	and rcx, r9
 	xor r13, rcx
 	mov r10d, 3
@@ -4323,27 +4323,27 @@ vg_cmac_triple_des_absorb:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 55
-	movabs r9, 1056964608
+	mov r9, 1056964608
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 57
-	movabs r9, 16515072
+	mov r9, 16515072
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 59
-	movabs r9, 258048
+	mov r9, 258048
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 61
-	movabs r9, 4032
+	mov r9, 4032
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 63
-	movabs r9, 63
+	mov r9, 63
 	and rdx, r9
 	xor rcx, rdx
 	xor rcx, QWORD PTR [r14]
@@ -4630,67 +4630,67 @@ vg_cmac_triple_des_absorb:
 	xor rax, r8
 	mov rcx, rax
 	ror rcx, 2
-	movabs r9, 4464640
+	mov r9, 4464640
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 7
-	movabs r9, 1140850689
+	mov r9, 1140850689
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 11
-	movabs r9, 136
+	mov r9, 136
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 15
-	movabs r9, 69632
+	mov r9, 69632
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 19
-	movabs r9, 8912960
+	mov r9, 8912960
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 22
-	movabs r9, 16640
+	mov r9, 16640
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 30
-	movabs r9, 32772
+	mov r9, 32772
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 35
-	movabs r9, 528
+	mov r9, 528
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 39
-	movabs r9, 134217728
+	mov r9, 134217728
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 42
-	movabs r9, 2
+	mov r9, 2
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 48
-	movabs r9, 302120960
+	mov r9, 302120960
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 52
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 56
-	movabs r9, 538970112
+	mov r9, 538970112
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
@@ -4700,7 +4700,7 @@ vg_cmac_triple_des_absorb:
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 60
-	movabs r9, 1024
+	mov r9, 1024
 	and rcx, r9
 	xor r12, rcx
 	mov rax, r13
@@ -4723,16 +4723,16 @@ vg_cmac_triple_des_absorb:
 	sub r14, 504
 	mov rax, r12
 	ror rax, 1
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rax, r9
 	mov rcx, r12
 	ror rcx, 4
-	movabs r9, 1024
+	mov r9, 1024
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 7
-	movabs r9, 4194305
+	mov r9, 4194305
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -4742,12 +4742,12 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 10
-	movabs r9, 4096
+	mov r9, 4096
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 13
-	movabs r9, 4
+	mov r9, 4
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -4757,7 +4757,7 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 16
-	movabs r9, 16384
+	mov r9, 16384
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -4767,7 +4767,7 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 19
-	movabs r9, 16
+	mov r9, 16
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -4782,7 +4782,7 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 25
-	movabs r9, 64
+	mov r9, 64
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -4827,7 +4827,7 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 50
-	movabs r9, 67108864
+	mov r9, 67108864
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -4837,31 +4837,31 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 56
-	movabs r9, 268435456
+	mov r9, 268435456
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 59
-	movabs r9, 262144
+	mov r9, 262144
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 62
-	movabs r9, 1073742080
+	mov r9, 1073742080
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 3
-	movabs r9, 2048
+	mov r9, 2048
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 6
-	movabs r9, 8388610
+	mov r9, 8388610
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -4871,12 +4871,12 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 9
-	movabs r9, 8192
+	mov r9, 8192
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 12
-	movabs r9, 8
+	mov r9, 8
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -4886,7 +4886,7 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 15
-	movabs r9, 32768
+	mov r9, 32768
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -4896,7 +4896,7 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 18
-	movabs r9, 32
+	mov r9, 32
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -4911,7 +4911,7 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 24
-	movabs r9, 128
+	mov r9, 128
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -4956,7 +4956,7 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 49
-	movabs r9, 134217728
+	mov r9, 134217728
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -4966,12 +4966,12 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 55
-	movabs r9, 536870912
+	mov r9, 536870912
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 58
-	movabs r9, 524288
+	mov r9, 524288
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -5035,66 +5035,66 @@ vg_cmac_triple_des_absorb:
 	bswap rax
 	mov r12, rax
 	ror r12, 2
-	movabs r9, 268435520
+	mov r9, 268435520
 	and r12, r9
 	mov rcx, rax
 	ror rcx, 5
-	movabs r9, 8192
+	mov r9, 8192
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 8
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 11
-	movabs r9, 134217760
+	mov r9, 134217760
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 14
-	movabs r9, 4096
+	mov r9, 4096
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 17
-	movabs r9, 524288
+	mov r9, 524288
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 20
-	movabs r9, 67108880
+	mov r9, 67108880
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 23
-	movabs r9, 2048
+	mov r9, 2048
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 26
-	movabs r9, 262144
+	mov r9, 262144
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 29
-	movabs r9, 33554440
+	mov r9, 33554440
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 32
-	movabs r9, 1024
+	mov r9, 1024
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 35
-	movabs r9, 131072
+	mov r9, 131072
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 38
-	movabs r9, 16777220
+	mov r9, 16777220
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
@@ -5104,130 +5104,130 @@ vg_cmac_triple_des_absorb:
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 41
-	movabs r9, 512
+	mov r9, 512
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 44
-	movabs r9, 65536
+	mov r9, 65536
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 45
-	movabs r9, 8388608
+	mov r9, 8388608
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 47
-	movabs r9, 2
+	mov r9, 2
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 48
-	movabs r9, 1073741824
+	mov r9, 1073741824
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 50
-	movabs r9, 256
+	mov r9, 256
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 51
-	movabs r9, 32768
+	mov r9, 32768
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 54
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 56
-	movabs r9, 1
+	mov r9, 1
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 57
-	movabs r9, 536871040
+	mov r9, 536871040
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 60
-	movabs r9, 16384
+	mov r9, 16384
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 63
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rcx, r9
 	xor r12, rcx
 	mov r13, rax
-	movabs r9, 2097152
+	mov r9, 2097152
 	and r13, r9
 	mov rcx, rax
 	ror rcx, 3
-	movabs r9, 268435520
+	mov r9, 268435520
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 6
-	movabs r9, 8192
+	mov r9, 8192
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 9
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 12
-	movabs r9, 134217760
+	mov r9, 134217760
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 15
-	movabs r9, 4096
+	mov r9, 4096
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 18
-	movabs r9, 524288
+	mov r9, 524288
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 21
-	movabs r9, 67108880
+	mov r9, 67108880
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 24
-	movabs r9, 2048
+	mov r9, 2048
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 27
-	movabs r9, 262144
+	mov r9, 262144
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 30
-	movabs r9, 33554440
+	mov r9, 33554440
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 33
-	movabs r9, 1024
+	mov r9, 1024
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 36
-	movabs r9, 131072
+	mov r9, 131072
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 39
-	movabs r9, 16777220
+	mov r9, 16777220
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
@@ -5237,57 +5237,57 @@ vg_cmac_triple_des_absorb:
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 42
-	movabs r9, 512
+	mov r9, 512
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 45
-	movabs r9, 65536
+	mov r9, 65536
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 46
-	movabs r9, 8388608
+	mov r9, 8388608
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 48
-	movabs r9, 2
+	mov r9, 2
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 49
-	movabs r9, 1073741824
+	mov r9, 1073741824
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 51
-	movabs r9, 256
+	mov r9, 256
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 52
-	movabs r9, 32768
+	mov r9, 32768
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 55
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 57
-	movabs r9, 1
+	mov r9, 1
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 58
-	movabs r9, 536871040
+	mov r9, 536871040
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 61
-	movabs r9, 16384
+	mov r9, 16384
 	and rcx, r9
 	xor r13, rcx
 	mov r10d, 3
@@ -5317,27 +5317,27 @@ vg_cmac_triple_des_absorb:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 55
-	movabs r9, 1056964608
+	mov r9, 1056964608
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 57
-	movabs r9, 16515072
+	mov r9, 16515072
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 59
-	movabs r9, 258048
+	mov r9, 258048
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 61
-	movabs r9, 4032
+	mov r9, 4032
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 63
-	movabs r9, 63
+	mov r9, 63
 	and rdx, r9
 	xor rcx, rdx
 	xor rcx, QWORD PTR [r14]
@@ -5624,67 +5624,67 @@ vg_cmac_triple_des_absorb:
 	xor rax, r8
 	mov rcx, rax
 	ror rcx, 2
-	movabs r9, 4464640
+	mov r9, 4464640
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 7
-	movabs r9, 1140850689
+	mov r9, 1140850689
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 11
-	movabs r9, 136
+	mov r9, 136
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 15
-	movabs r9, 69632
+	mov r9, 69632
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 19
-	movabs r9, 8912960
+	mov r9, 8912960
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 22
-	movabs r9, 16640
+	mov r9, 16640
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 30
-	movabs r9, 32772
+	mov r9, 32772
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 35
-	movabs r9, 528
+	mov r9, 528
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 39
-	movabs r9, 134217728
+	mov r9, 134217728
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 42
-	movabs r9, 2
+	mov r9, 2
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 48
-	movabs r9, 302120960
+	mov r9, 302120960
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 52
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 56
-	movabs r9, 538970112
+	mov r9, 538970112
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
@@ -5694,7 +5694,7 @@ vg_cmac_triple_des_absorb:
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 60
-	movabs r9, 1024
+	mov r9, 1024
 	and rcx, r9
 	xor r12, rcx
 	mov rax, r13
@@ -5717,16 +5717,16 @@ vg_cmac_triple_des_absorb:
 	sub r14, 504
 	mov rax, r12
 	ror rax, 1
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rax, r9
 	mov rcx, r12
 	ror rcx, 4
-	movabs r9, 1024
+	mov r9, 1024
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 7
-	movabs r9, 4194305
+	mov r9, 4194305
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -5736,12 +5736,12 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 10
-	movabs r9, 4096
+	mov r9, 4096
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 13
-	movabs r9, 4
+	mov r9, 4
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -5751,7 +5751,7 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 16
-	movabs r9, 16384
+	mov r9, 16384
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -5761,7 +5761,7 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 19
-	movabs r9, 16
+	mov r9, 16
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -5776,7 +5776,7 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 25
-	movabs r9, 64
+	mov r9, 64
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -5821,7 +5821,7 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 50
-	movabs r9, 67108864
+	mov r9, 67108864
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -5831,31 +5831,31 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 56
-	movabs r9, 268435456
+	mov r9, 268435456
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 59
-	movabs r9, 262144
+	mov r9, 262144
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 62
-	movabs r9, 1073742080
+	mov r9, 1073742080
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 3
-	movabs r9, 2048
+	mov r9, 2048
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 6
-	movabs r9, 8388610
+	mov r9, 8388610
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -5865,12 +5865,12 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 9
-	movabs r9, 8192
+	mov r9, 8192
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 12
-	movabs r9, 8
+	mov r9, 8
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -5880,7 +5880,7 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 15
-	movabs r9, 32768
+	mov r9, 32768
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -5890,7 +5890,7 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 18
-	movabs r9, 32
+	mov r9, 32
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -5905,7 +5905,7 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 24
-	movabs r9, 128
+	mov r9, 128
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -5950,7 +5950,7 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 49
-	movabs r9, 134217728
+	mov r9, 134217728
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -5960,12 +5960,12 @@ vg_cmac_triple_des_absorb:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 55
-	movabs r9, 536870912
+	mov r9, 536870912
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 58
-	movabs r9, 524288
+	mov r9, 524288
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -6114,66 +6114,66 @@ vg_cmac_triple_des_finish:
 	bswap rax
 	mov r12, rax
 	ror r12, 2
-	movabs r9, 268435520
+	mov r9, 268435520
 	and r12, r9
 	mov rcx, rax
 	ror rcx, 5
-	movabs r9, 8192
+	mov r9, 8192
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 8
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 11
-	movabs r9, 134217760
+	mov r9, 134217760
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 14
-	movabs r9, 4096
+	mov r9, 4096
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 17
-	movabs r9, 524288
+	mov r9, 524288
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 20
-	movabs r9, 67108880
+	mov r9, 67108880
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 23
-	movabs r9, 2048
+	mov r9, 2048
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 26
-	movabs r9, 262144
+	mov r9, 262144
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 29
-	movabs r9, 33554440
+	mov r9, 33554440
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 32
-	movabs r9, 1024
+	mov r9, 1024
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 35
-	movabs r9, 131072
+	mov r9, 131072
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 38
-	movabs r9, 16777220
+	mov r9, 16777220
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
@@ -6183,130 +6183,130 @@ vg_cmac_triple_des_finish:
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 41
-	movabs r9, 512
+	mov r9, 512
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 44
-	movabs r9, 65536
+	mov r9, 65536
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 45
-	movabs r9, 8388608
+	mov r9, 8388608
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 47
-	movabs r9, 2
+	mov r9, 2
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 48
-	movabs r9, 1073741824
+	mov r9, 1073741824
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 50
-	movabs r9, 256
+	mov r9, 256
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 51
-	movabs r9, 32768
+	mov r9, 32768
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 54
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 56
-	movabs r9, 1
+	mov r9, 1
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 57
-	movabs r9, 536871040
+	mov r9, 536871040
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 60
-	movabs r9, 16384
+	mov r9, 16384
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 63
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rcx, r9
 	xor r12, rcx
 	mov r13, rax
-	movabs r9, 2097152
+	mov r9, 2097152
 	and r13, r9
 	mov rcx, rax
 	ror rcx, 3
-	movabs r9, 268435520
+	mov r9, 268435520
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 6
-	movabs r9, 8192
+	mov r9, 8192
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 9
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 12
-	movabs r9, 134217760
+	mov r9, 134217760
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 15
-	movabs r9, 4096
+	mov r9, 4096
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 18
-	movabs r9, 524288
+	mov r9, 524288
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 21
-	movabs r9, 67108880
+	mov r9, 67108880
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 24
-	movabs r9, 2048
+	mov r9, 2048
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 27
-	movabs r9, 262144
+	mov r9, 262144
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 30
-	movabs r9, 33554440
+	mov r9, 33554440
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 33
-	movabs r9, 1024
+	mov r9, 1024
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 36
-	movabs r9, 131072
+	mov r9, 131072
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 39
-	movabs r9, 16777220
+	mov r9, 16777220
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
@@ -6316,57 +6316,57 @@ vg_cmac_triple_des_finish:
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 42
-	movabs r9, 512
+	mov r9, 512
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 45
-	movabs r9, 65536
+	mov r9, 65536
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 46
-	movabs r9, 8388608
+	mov r9, 8388608
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 48
-	movabs r9, 2
+	mov r9, 2
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 49
-	movabs r9, 1073741824
+	mov r9, 1073741824
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 51
-	movabs r9, 256
+	mov r9, 256
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 52
-	movabs r9, 32768
+	mov r9, 32768
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 55
-	movabs r9, 4194304
+	mov r9, 4194304
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 57
-	movabs r9, 1
+	mov r9, 1
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 58
-	movabs r9, 536871040
+	mov r9, 536871040
 	and rcx, r9
 	xor r13, rcx
 	mov rcx, rax
 	ror rcx, 61
-	movabs r9, 16384
+	mov r9, 16384
 	and rcx, r9
 	xor r13, rcx
 	mov r10d, 3
@@ -6396,27 +6396,27 @@ vg_cmac_triple_des_finish:
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 55
-	movabs r9, 1056964608
+	mov r9, 1056964608
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 57
-	movabs r9, 16515072
+	mov r9, 16515072
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 59
-	movabs r9, 258048
+	mov r9, 258048
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 61
-	movabs r9, 4032
+	mov r9, 4032
 	and rdx, r9
 	xor rcx, rdx
 	mov rdx, rax
 	ror rdx, 63
-	movabs r9, 63
+	mov r9, 63
 	and rdx, r9
 	xor rcx, rdx
 	xor rcx, QWORD PTR [r14]
@@ -6703,67 +6703,67 @@ vg_cmac_triple_des_finish:
 	xor rax, r8
 	mov rcx, rax
 	ror rcx, 2
-	movabs r9, 4464640
+	mov r9, 4464640
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 7
-	movabs r9, 1140850689
+	mov r9, 1140850689
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 11
-	movabs r9, 136
+	mov r9, 136
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 15
-	movabs r9, 69632
+	mov r9, 69632
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 19
-	movabs r9, 8912960
+	mov r9, 8912960
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 22
-	movabs r9, 16640
+	mov r9, 16640
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 30
-	movabs r9, 32772
+	mov r9, 32772
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 35
-	movabs r9, 528
+	mov r9, 528
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 39
-	movabs r9, 134217728
+	mov r9, 134217728
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 42
-	movabs r9, 2
+	mov r9, 2
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 48
-	movabs r9, 302120960
+	mov r9, 302120960
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 52
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 56
-	movabs r9, 538970112
+	mov r9, 538970112
 	and rcx, r9
 	xor r12, rcx
 	mov rcx, rax
@@ -6773,7 +6773,7 @@ vg_cmac_triple_des_finish:
 	xor r12, rcx
 	mov rcx, rax
 	ror rcx, 60
-	movabs r9, 1024
+	mov r9, 1024
 	and rcx, r9
 	xor r12, rcx
 	mov rax, r13
@@ -6796,16 +6796,16 @@ vg_cmac_triple_des_finish:
 	sub r14, 504
 	mov rax, r12
 	ror rax, 1
-	movabs r9, 1048576
+	mov r9, 1048576
 	and rax, r9
 	mov rcx, r12
 	ror rcx, 4
-	movabs r9, 1024
+	mov r9, 1024
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 7
-	movabs r9, 4194305
+	mov r9, 4194305
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -6815,12 +6815,12 @@ vg_cmac_triple_des_finish:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 10
-	movabs r9, 4096
+	mov r9, 4096
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 13
-	movabs r9, 4
+	mov r9, 4
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -6830,7 +6830,7 @@ vg_cmac_triple_des_finish:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 16
-	movabs r9, 16384
+	mov r9, 16384
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -6840,7 +6840,7 @@ vg_cmac_triple_des_finish:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 19
-	movabs r9, 16
+	mov r9, 16
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -6855,7 +6855,7 @@ vg_cmac_triple_des_finish:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 25
-	movabs r9, 64
+	mov r9, 64
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -6900,7 +6900,7 @@ vg_cmac_triple_des_finish:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 50
-	movabs r9, 67108864
+	mov r9, 67108864
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
@@ -6910,31 +6910,31 @@ vg_cmac_triple_des_finish:
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 56
-	movabs r9, 268435456
+	mov r9, 268435456
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 59
-	movabs r9, 262144
+	mov r9, 262144
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r12
 	ror rcx, 62
-	movabs r9, 1073742080
+	mov r9, 1073742080
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
-	movabs r9, 2097152
+	mov r9, 2097152
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 3
-	movabs r9, 2048
+	mov r9, 2048
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 6
-	movabs r9, 8388610
+	mov r9, 8388610
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -6944,12 +6944,12 @@ vg_cmac_triple_des_finish:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 9
-	movabs r9, 8192
+	mov r9, 8192
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 12
-	movabs r9, 8
+	mov r9, 8
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -6959,7 +6959,7 @@ vg_cmac_triple_des_finish:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 15
-	movabs r9, 32768
+	mov r9, 32768
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -6969,7 +6969,7 @@ vg_cmac_triple_des_finish:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 18
-	movabs r9, 32
+	mov r9, 32
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -6984,7 +6984,7 @@ vg_cmac_triple_des_finish:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 24
-	movabs r9, 128
+	mov r9, 128
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -7029,7 +7029,7 @@ vg_cmac_triple_des_finish:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 49
-	movabs r9, 134217728
+	mov r9, 134217728
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
@@ -7039,12 +7039,12 @@ vg_cmac_triple_des_finish:
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 55
-	movabs r9, 536870912
+	mov r9, 536870912
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13
 	ror rcx, 58
-	movabs r9, 524288
+	mov r9, 524288
 	and rcx, r9
 	xor rax, rcx
 	mov rcx, r13

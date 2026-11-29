@@ -48,12 +48,12 @@ vg_ed25519_verify_equation_adx:
 	mov eax, 0
 	jmp 23f
 22:
-	movabs rbx, 0
+	mov rbx, 0
 	mov rax, rbx
-	movabs rcx, 128
+	mov rcx, 128
 	mul rcx
 	add rax, rdi
-	movabs rcx, 7424
+	mov rcx, 7424
 	add rax, rcx
 	mov r8, QWORD PTR [rdi+64]
 	mov r9, QWORD PTR [rdi+72]
@@ -103,12 +103,12 @@ vg_ed25519_verify_equation_adx:
 	mov eax, 0
 	jmp 25f
 24:
-	movabs rbx, 0
+	mov rbx, 0
 	mov rax, rbx
-	movabs rcx, 128
+	mov rcx, 128
 	mul rcx
 	add rax, rdi
-	movabs rcx, 7552
+	mov rcx, 7552
 	add rax, rcx
 	mov r8, QWORD PTR [rdi+64]
 	mov r9, QWORD PTR [rdi+72]
@@ -150,7 +150,7 @@ vg_ed25519_verify_equation_adx:
 	mov QWORD PTR [rdi+584], r9
 	mov QWORD PTR [rdi+592], r10
 	mov QWORD PTR [rdi+600], r11
-	movabs rax, 7424
+	mov rax, 7424
 	add rax, rdi
 	mov r8, QWORD PTR [rax]
 	mov r9, QWORD PTR [rax+8]
@@ -335,7 +335,7 @@ vg_ed25519_verify_equation_adx:
 	mov QWORD PTR [rdi+424], r9
 	mov QWORD PTR [rdi+432], r10
 	mov QWORD PTR [rdi+440], r11
-	movabs rax, 3216
+	mov rax, 3216
 	add rax, rdi
 	mov r8, QWORD PTR [rdi+320]
 	mov r9, QWORD PTR [rdi+328]
@@ -369,7 +369,7 @@ vg_ed25519_verify_equation_adx:
 	mov QWORD PTR [rax+104], r9
 	mov QWORD PTR [rax+112], r10
 	mov QWORD PTR [rax+120], r11
-	movabs rax, 7424
+	mov rax, 7424
 	add rax, rdi
 	mov r8, QWORD PTR [rax]
 	mov r9, QWORD PTR [rax+8]
@@ -555,10 +555,10 @@ vg_ed25519_verify_equation_adx:
 	mov QWORD PTR [rdi+432], r10
 	mov QWORD PTR [rdi+440], r11
 	mov rax, rbx
-	movabs rcx, 128
+	mov rcx, 128
 	mul rcx
 	add rax, rdi
-	movabs rcx, 5376
+	mov rcx, 5376
 	add rax, rcx
 	mov r8, QWORD PTR [rdi+320]
 	mov r9, QWORD PTR [rdi+328]
@@ -592,10 +592,10 @@ vg_ed25519_verify_equation_adx:
 	mov QWORD PTR [rax+104], r9
 	mov QWORD PTR [rax+112], r10
 	mov QWORD PTR [rax+120], r11
-	movabs r8, 0
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 0
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+320], r8
 	mov QWORD PTR [rdi+328], r9
 	mov QWORD PTR [rdi+336], r10
@@ -793,10 +793,10 @@ vg_ed25519_verify_equation_adx:
 	mov QWORD PTR [rdi+432], r10
 	mov QWORD PTR [rdi+440], r11
 	mov rax, rbx
-	movabs rcx, 128
+	mov rcx, 128
 	mul rcx
 	add rax, rdi
-	movabs rcx, 5504
+	mov rcx, 5504
 	add rax, rcx
 	mov r8, QWORD PTR [rdi+320]
 	mov r9, QWORD PTR [rdi+328]
@@ -830,10 +830,10 @@ vg_ed25519_verify_equation_adx:
 	mov QWORD PTR [rax+104], r9
 	mov QWORD PTR [rax+112], r10
 	mov QWORD PTR [rax+120], r11
-	movabs r8, 0
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 0
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+320], r8
 	mov QWORD PTR [rdi+328], r9
 	mov QWORD PTR [rdi+336], r10
@@ -882,7 +882,7 @@ vg_ed25519_verify_equation_adx:
 	mov QWORD PTR [rdi+184], r11
 	mov ebx, 2
 26:
-	movabs rax, 3216
+	mov rax, 3216
 	add rax, rdi
 	mov r8, QWORD PTR [rax]
 	mov r9, QWORD PTR [rax+8]
@@ -1068,10 +1068,10 @@ vg_ed25519_verify_equation_adx:
 	mov QWORD PTR [rdi+432], r10
 	mov QWORD PTR [rdi+440], r11
 	mov rax, rbx
-	movabs rcx, 128
+	mov rcx, 128
 	mul rcx
 	add rax, rdi
-	movabs rcx, 5376
+	mov rcx, 5376
 	add rax, rcx
 	mov r8, QWORD PTR [rdi+320]
 	mov r9, QWORD PTR [rdi+328]
@@ -1105,10 +1105,10 @@ vg_ed25519_verify_equation_adx:
 	mov QWORD PTR [rax+104], r9
 	mov QWORD PTR [rax+112], r10
 	mov QWORD PTR [rax+120], r11
-	movabs r8, 0
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 0
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+320], r8
 	mov QWORD PTR [rdi+328], r9
 	mov QWORD PTR [rdi+336], r10
@@ -1306,10 +1306,10 @@ vg_ed25519_verify_equation_adx:
 	mov QWORD PTR [rdi+432], r10
 	mov QWORD PTR [rdi+440], r11
 	mov rax, rbx
-	movabs rcx, 128
+	mov rcx, 128
 	mul rcx
 	add rax, rdi
-	movabs rcx, 5504
+	mov rcx, 5504
 	add rax, rcx
 	mov r8, QWORD PTR [rdi+320]
 	mov r9, QWORD PTR [rdi+328]
@@ -1343,10 +1343,10 @@ vg_ed25519_verify_equation_adx:
 	mov QWORD PTR [rax+104], r9
 	mov QWORD PTR [rax+112], r10
 	mov QWORD PTR [rax+120], r11
-	movabs r8, 0
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 0
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+320], r8
 	mov QWORD PTR [rdi+328], r9
 	mov QWORD PTR [rdi+336], r10
@@ -1396,39 +1396,39 @@ vg_ed25519_verify_equation_adx:
 	add rbx, 2
 	cmp rbx, 16
 	jne 26b
-	movabs r8, 0
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 0
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+64], r8
 	mov QWORD PTR [rdi+72], r9
 	mov QWORD PTR [rdi+80], r10
 	mov QWORD PTR [rdi+88], r11
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+96], r8
 	mov QWORD PTR [rdi+104], r9
 	mov QWORD PTR [rdi+112], r10
 	mov QWORD PTR [rdi+120], r11
-	movabs r8, 1
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 1
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+128], r8
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10
 	mov QWORD PTR [rdi+152], r11
-	movabs r8, 0
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 0
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+160], r8
 	mov QWORD PTR [rdi+168], r9
 	mov QWORD PTR [rdi+176], r10
 	mov QWORD PTR [rdi+184], r11
-	movabs rax, 64
+	mov rax, 64
 	mov QWORD PTR [rdi+56], rax
 27:
 	mov rbx, QWORD PTR [rdi+56]
@@ -1759,10 +1759,10 @@ vg_ed25519_verify_equation_adx:
 229:
 	sub rbx, 1
 	mov rax, rbx
-	movabs rcx, 128
+	mov rcx, 128
 	mul rcx
 	add rax, rdi
-	movabs rcx, 5376
+	mov rcx, 5376
 	add rax, rcx
 	mov r8, QWORD PTR [rax]
 	mov r9, QWORD PTR [rax+8]
@@ -1809,10 +1809,10 @@ vg_ed25519_verify_equation_adx:
 231:
 	sub rbx, 1
 	mov rax, rbx
-	movabs rcx, 128
+	mov rcx, 128
 	mul rcx
 	add rax, rdi
-	movabs rcx, 5376
+	mov rcx, 5376
 	add rax, rcx
 	mov r8, QWORD PTR [rax]
 	mov r9, QWORD PTR [rax+8]
@@ -1857,7 +1857,7 @@ vg_ed25519_verify_equation_adx:
 233:
 	sub rbx, 1
 	mov rax, rbx
-	movabs rcx, 128
+	mov rcx, 128
 	mul rcx
 	mov rcx, QWORD PTR [rdi+7960]
 	add rax, rcx
@@ -3232,10 +3232,10 @@ vg_ed25519_verify_equation_adx:
 242:
 	sub rbx, 1
 	mov rax, rbx
-	movabs rcx, 128
+	mov rcx, 128
 	mul rcx
 	add rax, rdi
-	movabs rcx, 5376
+	mov rcx, 5376
 	add rax, rcx
 	mov r8, QWORD PTR [rax]
 	mov r9, QWORD PTR [rax+8]
@@ -3282,10 +3282,10 @@ vg_ed25519_verify_equation_adx:
 244:
 	sub rbx, 1
 	mov rax, rbx
-	movabs rcx, 128
+	mov rcx, 128
 	mul rcx
 	add rax, rdi
-	movabs rcx, 5376
+	mov rcx, 5376
 	add rax, rcx
 	mov r8, QWORD PTR [rax]
 	mov r9, QWORD PTR [rax+8]
@@ -3330,7 +3330,7 @@ vg_ed25519_verify_equation_adx:
 246:
 	sub rbx, 1
 	mov rax, rbx
-	movabs rcx, 128
+	mov rcx, 128
 	mul rcx
 	mov rcx, QWORD PTR [rdi+7960]
 	add rax, rcx
@@ -3999,7 +3999,7 @@ vg_ed25519_verify_equation_adx:
 	test rbx, rbx
 	jne 237b
 236:
-	movabs rax, 7552
+	mov rax, 7552
 	add rax, rdi
 	mov r8, QWORD PTR [rax]
 	mov r9, QWORD PTR [rax+8]
@@ -4033,10 +4033,10 @@ vg_ed25519_verify_equation_adx:
 	mov QWORD PTR [rdi+296], r9
 	mov QWORD PTR [rdi+304], r10
 	mov QWORD PTR [rdi+312], r11
-	movabs r8, 0
-	movabs r9, 0
-	movabs r10, 0
-	movabs r11, 0
+	mov r8, 0
+	mov r9, 0
+	mov r10, 0
+	mov r11, 0
 	mov QWORD PTR [rdi+320], r8
 	mov QWORD PTR [rdi+328], r9
 	mov QWORD PTR [rdi+336], r10

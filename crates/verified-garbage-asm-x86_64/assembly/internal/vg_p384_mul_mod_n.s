@@ -38,11 +38,11 @@ vg_p384_mul_mod_n:
 	mov QWORD PTR [rdi+4008], rax
 	movabs rax, -4079331616924160545
 	mov QWORD PTR [rdi+4016], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+4024], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+4032], rax
-	movabs rax, -1
+	mov rax, -1
 	mov QWORD PTR [rdi+4040], rax
 	mov r8d, 0
 	mov r9d, 0

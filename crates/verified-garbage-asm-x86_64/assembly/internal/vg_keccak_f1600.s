@@ -11,15 +11,15 @@ vg_keccak_f1600:
 	mov QWORD PTR [rsi+416], r13
 	mov QWORD PTR [rsi+424], r14
 	mov QWORD PTR [rsi+432], r15
-	movabs rax, 1
+	mov rax, 1
 	mov QWORD PTR [rsi+200], rax
-	movabs rax, 32898
+	mov rax, 32898
 	mov QWORD PTR [rsi+208], rax
 	movabs rax, -9223372036854742902
 	mov QWORD PTR [rsi+216], rax
 	movabs rax, -9223372034707259392
 	mov QWORD PTR [rsi+224], rax
-	movabs rax, 32907
+	mov rax, 32907
 	mov QWORD PTR [rsi+232], rax
 	movabs rax, 2147483649
 	mov QWORD PTR [rsi+240], rax
@@ -27,9 +27,9 @@ vg_keccak_f1600:
 	mov QWORD PTR [rsi+248], rax
 	movabs rax, -9223372036854743031
 	mov QWORD PTR [rsi+256], rax
-	movabs rax, 138
+	mov rax, 138
 	mov QWORD PTR [rsi+264], rax
-	movabs rax, 136
+	mov rax, 136
 	mov QWORD PTR [rsi+272], rax
 	movabs rax, 2147516425
 	mov QWORD PTR [rsi+280], rax
@@ -47,7 +47,7 @@ vg_keccak_f1600:
 	mov QWORD PTR [rsi+328], rax
 	movabs rax, -9223372036854775680
 	mov QWORD PTR [rsi+336], rax
-	movabs rax, 32778
+	mov rax, 32778
 	mov QWORD PTR [rsi+344], rax
 	movabs rax, -9223372034707292150
 	mov QWORD PTR [rsi+352], rax

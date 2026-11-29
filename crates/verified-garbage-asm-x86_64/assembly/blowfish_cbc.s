@@ -582,7 +582,7 @@ vg_blowfish_cbc_decrypt_chained:
 	test r13, r13
 	je 22f
 24:
-	movabs rcx, 1
+	mov rcx, 1
 	cmp r13, 1
 	jb 25f
 	jmp 26f
@@ -1055,7 +1055,7 @@ vg_blowfish_cbc_decrypt_chained:
 	mov DWORD PTR [rsi+4], r11d
 	mov r9, rdx
 	movq xmm15, r14
-	movabs rcx, 1
+	mov rcx, 1
 	cmp r13, 1
 	jb 213f
 	jmp 214f

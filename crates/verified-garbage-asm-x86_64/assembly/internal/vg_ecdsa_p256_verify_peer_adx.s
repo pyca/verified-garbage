@@ -5,11 +5,11 @@
 // gives.
 
 vg_ecdsa_p256_verify_peer_adx:
-	movabs rax, 3
+	mov rax, 3
 	mov QWORD PTR [rdi+1312], rax
 	movabs rax, -17179869185
 	mov QWORD PTR [rdi+1320], rax
-	movabs rax, -2
+	mov rax, -2
 	mov QWORD PTR [rdi+1328], rax
 	movabs rax, 21474836477
 	mov QWORD PTR [rdi+1336], rax
