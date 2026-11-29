@@ -89,8 +89,7 @@ public def artifacts : List (Artifact X86_64.target) :=
       verified := Proof.Ffdh.X86_64.RoundScrub.key_scrubbed v
       spSafe := Proof.Ffdh.X86_64.RoundScrub.key_spSafe v }]) ++
   direct ++
-  (VG.Proof.Variants.FfdhExp.X86_64.variants.flatMap fun v2 =>
-    VG.Proof.Variants.MillerRabin.X86_64.arithVariants.flatMap fun v => MillerRabinFfdhExp.artifacts v v2) ++
+  (VG.Proof.Variants.FfdhExp.X86_64.domainVariants.flatMap fun (v, e) => MillerRabinFfdhExp.artifacts v e) ++
   (VG.Proof.Variants.MillerRabin.X86_64.variants.flatMap fun (v : Proof.MillerRabin.X86_64.RoundImpl) => [
     Spec.Ffdh.sievedParameterSearchApi.artifact X86_64.target {
       suffix := v.suffix
