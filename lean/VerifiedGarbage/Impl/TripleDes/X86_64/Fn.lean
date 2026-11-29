@@ -73,46 +73,46 @@ def ofbFinal : Prog isa :=
 
 /-- `Spec.TripleDes.ecbEncryptApi`'s function (`_avx512`) as emitted. -/
 def ecbEncryptAvx512 : Prog isa :=
-  scrubSel .avx 0 1040 [(8, 1)]
+  scrubSel .avx 0 1048 [(16, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 1032 .rcx 128 (Impl.TripleDes.X86_64.EcbCall.avx512 .encrypt))
 
 /-- `Spec.TripleDes.ecbEncryptApi`'s function (`_avx2`) as emitted. -/
 def ecbEncryptAvx2 : Prog isa :=
-  scrubSel .avx 0 1040 [(8, 1)]
+  scrubSel .avx 0 1048 [(16, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 1032 .rcx 128 (Impl.TripleDes.X86_64.EcbCall.avx2 .encrypt))
 
 /-- `Spec.TripleDes.ecbEncryptApi`'s function as emitted. -/
 def ecbEncryptSse : Prog isa :=
-  scrubSel .sse 0 1040 [(8, 1)]
+  scrubSel .sse 0 1048 [(16, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 1032 .rcx 128 (Impl.TripleDes.X86_64.EcbCall.sse .encrypt))
 
 /-- `Spec.TripleDes.ecbDecryptApi`'s function (`_avx512`) as emitted. -/
 def ecbDecryptAvx512 : Prog isa :=
-  scrubSel .avx 0 1040 [(8, 1)]
+  scrubSel .avx 0 1048 [(16, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 1032 .rcx 128 (Impl.TripleDes.X86_64.EcbCall.avx512 .decrypt))
 
 /-- `Spec.TripleDes.ecbDecryptApi`'s function (`_avx2`) as emitted. -/
 def ecbDecryptAvx2 : Prog isa :=
-  scrubSel .avx 0 1040 [(8, 1)]
+  scrubSel .avx 0 1048 [(16, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 1032 .rcx 128 (Impl.TripleDes.X86_64.EcbCall.avx2 .decrypt))
 
 /-- `Spec.TripleDes.ecbDecryptApi`'s function as emitted. -/
 def ecbDecryptSse : Prog isa :=
-  scrubSel .sse 0 1040 [(8, 1)]
+  scrubSel .sse 0 1048 [(16, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 1032 .rcx 128 (Impl.TripleDes.X86_64.EcbCall.sse .decrypt))
 
 /-- `Spec.TripleDes.cbcDecryptChainedApi`'s function as emitted, over the
 ECB function `code` of the name `name`, at the level `v` of its vector
 instructions: its whole frame wiped. -/
 def cbcDecrypt (v : Impl.Scrub.X86_64.VecLevel) (name : String) (code : Prog isa) : Prog isa :=
-  scrubAll v 0 3176
+  scrubAll v 0 3184
     (Impl.StackScratch.X86_64.withStackScratch 2128 .r8 (Impl.TripleDes.X86_64.Batch.decrypt false name code))
 
 /-- `Spec.TripleDes.cfbDecryptApi`'s function as emitted, over the ECB
 function `code` of the name `name`, at the level `v`: its whole frame
 wiped. -/
 def cfbDecrypt (v : Impl.Scrub.X86_64.VecLevel) (name : String) (code : Prog isa) : Prog isa :=
-  scrubAll v 0 3176
+  scrubAll v 0 3184
     (Impl.StackScratch.X86_64.withStackScratch 2128 .r8 (Impl.TripleDes.X86_64.Batch.decrypt true name code))
 
 end VG.Impl.TripleDes.X86_64.Fn
