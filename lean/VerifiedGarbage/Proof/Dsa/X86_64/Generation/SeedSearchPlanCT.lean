@@ -1297,7 +1297,7 @@ include hws
 
 theorem doubleArray_ct (dst : Nat) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.rdi, .r12, .r9])
-      (.seq (.block (([.mov32 .rbp (.imm 0)] : List Instr) ++ base dst .rbx)) (wordLoop 0 shlBody)) hc).isSome = true)
+      (.seq (.block (([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base dst .rbx)) (wordLoop 0 shlBody)) hc).isSome = true)
     (hw : ∀ a s, Φ a s → WP isa (doubleArray dst) s (Ψ a)) :
     RelCT isa (Two Φ) (doubleArray dst) (Two Ψ) := by
   unfold doubleArray at *
@@ -1306,7 +1306,7 @@ theorem doubleArray_ct (dst : Nat) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
 
 theorem subtractRemainder_ct (dst x rem : Nat) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.rdi, .r12, .r9])
-      (.seq (.block (([.mov32 .rbp (.imm 0)] : List Instr) ++ (base x .r8 ++ (base rem .r10 ++ base dst .rsi))))
+      (.seq (.block (([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ (base x .r8 ++ (base rem .r10 ++ base dst .rsi))))
         (wordLoop 0 subBody)) hc).isSome = true)
     (hw : ∀ a s, Φ a s → WP isa (subtractRemainder dst x rem) s (Ψ a)) :
     RelCT isa (Two Φ) (subtractRemainder dst x rem) (Two Ψ) := by
@@ -1328,7 +1328,7 @@ theorem candidateDivmod_ct
     (hw : ∀ a s, Φ a s → WP isa (divmod 0 1 2 3) s (Ψ a)) :
     RelCT isa (Two Φ) (divmod 0 1 2 3) (Two Ψ) := by
   have e : divmod 0 1 2 3 = .seq (.block (ws ++ (base 1 .r8 ++ ([.mov .r11 (.reg .r12)] ++
-      (List.replicate 6 (.alu .add .r11 (.reg .r11)) ++ [.mov32 .r13 (.imm 0)])))))
+      (List.replicate 6 (.alu .add .r11 (.reg .r11)) ++ [.alu32 .xor .r13 (.reg .r13)])))))
       (.seq zeroAccLoop (.loop (divStep 0 1 2 3) .ne)) := by
     simp only [divmod, divInit, seqs, List.append_assoc]
   rw [e] at hw ⊢

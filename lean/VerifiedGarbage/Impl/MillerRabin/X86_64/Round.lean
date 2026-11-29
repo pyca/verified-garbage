@@ -34,7 +34,7 @@ def zeroWords : List Nat := [kOut, kUsedP, kRand, kRandLen, kChecks, kI]
 /-- Only the limb count is used to construct public bookkeeping. -/
 def normalize : List Instr :=
   [.mov .rax (.mem (hdr sW)), .shift .shl .rax 3,
-    .store (hdr kLen) .rax, .store (hdr kUsed) .rax, .mov32 .rax (.imm 0)] ++
+    .store (hdr kLen) .rax, .store (hdr kUsed) .rax, .alu32 .xor .rax (.reg .rax)] ++
     zeroWords.map (fun j => .store (hdr j) .rax)
 
 /-- A header word and its byte offset in the two-frame layout. -/

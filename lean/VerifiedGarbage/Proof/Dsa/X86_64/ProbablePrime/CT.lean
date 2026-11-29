@@ -985,7 +985,7 @@ def NegateR1Regs (p : PrimeParams) (s : State) : Prop :=
 
 theorem negateR1Args_state {p : PrimeParams} {s : State} (h : PrimeGood p s) :
     WP isa (.block (([.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN)))] : List Instr) ++
-      extBase aR1 .r10 ++ extBase aRm1 .rsi ++ ([.mov32 .rbp (.imm 0)] : List Instr))) s (NegateR1Regs p) := by
+      extBase aR1 .r10 ++ extBase aRm1 .rsi ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr))) s (NegateR1Regs p) := by
   obtain ⟨mi, hg⟩ := h
   have hw : p.w < 2 ^ 31 := by have := p.dims.w128; omega_using [this]
   have hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off p.B (8 * i)) 8 := fun i hi =>
@@ -1069,7 +1069,7 @@ theorem primeHead_ct : RelCT isa (Two PrimeSetupBefore)
   change RelCT isa (Two PrimeSetupBefore) (.block
     (([.mov .r10 (.mem (hdr (sArr aN))), .mov .r12 (.mem (hdr sW))] : List Instr) ++
       ([.mov .rbx (.mem (at0 .r10))] ++ Impl.Bignum.X86_64.minv ++
-        [.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .mov32 .rcx (.imm 0)]))) _
+        [.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .alu32 .xor .rcx (.reg .rcx)]))) _
   apply RelCT.block_append (M := isa)
   refine RelCT.seq (two_post (two_taint [.rdi] ?_ (by taint_decide))
     (fun _ _ h => primeHeadArgs_state h)) ?_
@@ -1249,21 +1249,21 @@ theorem exponentArgs_state {p : PrimeParams} {s : State} (h : PrimeGood p s) :
 theorem exponentTail_ct : RelCT isa (Two PrimeGood)
     (seqs (([.block (extBase aE .rbx ++ ([.mov .r12 (.mem (hdr sW)),
       .mov .rsi (.mem (hdr (sArr aN))), .mov .r15 (.imm (BitVec.ofInt 32 (-1))),
-      .mov32 .rax (.imm 0), .alu .sub .rax (.reg .rbp), .alu .and .rax (.reg .rbp),
+      .alu32 .xor .rax (.reg .rax), .alu .sub .rax (.reg .rbp), .alu .and .rax (.reg .rbp),
       .store (ix .rbx .r12) .rax] : List Instr))] : List (Prog isa)) ++
       (halfPass ++ (halfCond 1 ++ (halfCond 2 ++ halfCond 3))))) (fun _ _ => True) := by
   simp only [halfPass, halfCond, List.cons_append, List.nil_append, seqs]
   rw [show extBase aE .rbx ++
       ([.mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr aN))),
-        .mov .r15 (.imm (BitVec.ofInt 32 (-1))), .mov32 .rax (.imm 0),
+        .mov .r15 (.imm (BitVec.ofInt 32 (-1))), .alu32 .xor .rax (.reg .rax),
         .alu .sub .rax (.reg .rbp), .alu .and .rax (.reg .rbp), .store (ix .rbx .r12) .rax] : List Instr) =
       (extBase aE .rbx ++ ([.mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr aN)))] : List Instr)) ++
-        ([.mov .r15 (.imm (BitVec.ofInt 32 (-1))), .mov32 .rax (.imm 0), .alu .sub .rax (.reg .rbp),
+        ([.mov .r15 (.imm (BitVec.ofInt 32 (-1))), .alu32 .xor .rax (.reg .rax), .alu .sub .rax (.reg .rbp),
           .alu .and .rax (.reg .rbp), .store (ix .rbx .r12) .rax] : List Instr) by
       simp only [List.append_assoc, List.cons_append, List.nil_append]]
   apply VG.Proof.Rsa.X86_64.RelCT.block_seq
     (l₁ := extBase aE .rbx ++ ([.mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr aN)))] : List Instr))
-    (l₂ := [.mov .r15 (.imm (BitVec.ofInt 32 (-1))), .mov32 .rax (.imm 0), .alu .sub .rax (.reg .rbp),
+    (l₂ := [.mov .r15 (.imm (BitVec.ofInt 32 (-1))), .alu32 .xor .rax (.reg .rax), .alu .sub .rax (.reg .rbp),
       .alu .and .rax (.reg .rbp), .store (ix .rbx .r12) .rax])
   refine RelCT.seq (two_post (two_taint [.rdi] ?_ (by taint_decide))
     (fun _ _ h => exponentArgs_state h)) ?_

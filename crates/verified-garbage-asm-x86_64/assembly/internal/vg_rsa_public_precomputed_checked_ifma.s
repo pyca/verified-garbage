@@ -5,8 +5,8 @@
 // gives.
 
 vg_rsa_public_precomputed_checked_ifma:
-	mov r11d, 0
-	mov r10d, 0
+	xor r11d, r11d
+	xor r10d, r10d
 20:
 	ror r11, 56
 	movzx eax, BYTE PTR [r8+r10*1]
@@ -78,7 +78,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	add rdx, rax
 	mov rsi, QWORD PTR [rdi+136]
 	mov rbx, QWORD PTR [rdi+64]
-	mov r14, 0
+	xor r14d, r14d
 23:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -91,7 +91,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	add rax, rax
 	add rsi, rax
 	mov rbx, QWORD PTR [rdi+96]
-	mov r14, 0
+	xor r14d, r14d
 24:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -99,12 +99,12 @@ vg_rsa_public_precomputed_checked_ifma:
 	cmp r14, r12
 	jne 24b
 	mov r10, QWORD PTR [rdi+64]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r12
 	and rax, 7
 	cmp rax, 0
 	je 25f
-	mov r14, 0
+	xor r14d, r14d
 27:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -115,7 +115,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	jne 27b
 	jmp 26f
 25:
-	mov r14d, 0
+	xor r14d, r14d
 28:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -156,7 +156,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rax, 7
 	cmp rax, 0
 	je 211f
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 213:
@@ -173,7 +173,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 215:
 	test rdx, rdx
 	jne 213b
@@ -181,7 +181,7 @@ vg_rsa_public_precomputed_checked_ifma:
 211:
 	mov r14, rsi
 	add r14, rcx
-	mov edx, 0
+	xor edx, edx
 216:
 	sub r14, 8
 	mov rax, QWORD PTR [r14]
@@ -194,12 +194,12 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+72]
 	mov r10, QWORD PTR [rdi+64]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r12
 	and rax, 7
 	cmp rax, 0
 	je 217f
-	mov r14, 0
+	xor r14d, r14d
 219:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -210,7 +210,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	jne 219b
 	jmp 218f
 217:
-	mov r14d, 0
+	xor r14d, r14d
 220:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -272,14 +272,14 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov rax, rcx
 	mul rsi
 	mov rcx, rax
-	mov r15d, 0
+	xor r15d, r15d
 	sub r15, rcx
 	mov QWORD PTR [rdi+56], r15
 	mov edx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r8, QWORD PTR [rdi+120]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 221:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -290,8 +290,8 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov QWORD PTR [r8+rcx*8], rdx
 	mov r8, QWORD PTR [rdi+152]
 	mov r9, QWORD PTR [rdi+160]
-	mov r11d, 0
-	mov r10d, 0
+	xor r11d, r11d
+	xor r10d, r10d
 222:
 	ror r11, 56
 	movzx eax, BYTE PTR [r8+r10*1]
@@ -319,7 +319,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	test rax, rax
 	cmp r11, 65537
 	je 223f
-	mov eax, 0
+	xor eax, eax
 	cmp rax, 1
 	jmp 224f
 223:
@@ -369,7 +369,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov r11, rbx
 	add r11, 1584
 	call {vg_ifma_to52_4096}
-	mov r13d, 0
+	xor r13d, r13d
 235:
 	cmp r13, 1
 	je 236f
@@ -409,7 +409,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	jmp 237f
 236:
 	mov r11, rbx
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r11+2224], rax
 	mov QWORD PTR [r11+2256], rax
 	mov QWORD PTR [r11+2288], rax
@@ -507,7 +507,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov r11, rbx
 	add r11, 1584
 	mov r8, rbx
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11]
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+32]
@@ -516,7 +516,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+32]
 	shr rcx, 12
 	or rax, rcx
@@ -526,7 +526,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+8], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+64]
 	shr rcx, 24
 	or rax, rcx
@@ -536,7 +536,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+16], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+96]
 	shr rcx, 36
 	or rax, rcx
@@ -546,7 +546,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+24], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+128]
 	shr rcx, 48
 	or rax, rcx
@@ -561,7 +561,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+32], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+192]
 	shr rcx, 8
 	or rax, rcx
@@ -571,7 +571,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+40], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+224]
 	shr rcx, 20
 	or rax, rcx
@@ -581,7 +581,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+48], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+256]
 	shr rcx, 32
 	or rax, rcx
@@ -591,7 +591,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+56], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+288]
 	shr rcx, 44
 	or rax, rcx
@@ -606,7 +606,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+64], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+352]
 	shr rcx, 4
 	or rax, rcx
@@ -616,7 +616,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+72], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+384]
 	shr rcx, 16
 	or rax, rcx
@@ -626,7 +626,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+80], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+416]
 	shr rcx, 28
 	or rax, rcx
@@ -636,7 +636,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+88], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+448]
 	shr rcx, 40
 	or rax, rcx
@@ -646,7 +646,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+96], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+512]
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+544]
@@ -655,7 +655,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+104], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+544]
 	shr rcx, 12
 	or rax, rcx
@@ -665,7 +665,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+112], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+576]
 	shr rcx, 24
 	or rax, rcx
@@ -675,7 +675,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+120], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+608]
 	shr rcx, 36
 	or rax, rcx
@@ -685,7 +685,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+128], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+8]
 	shr rcx, 48
 	or rax, rcx
@@ -700,7 +700,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+136], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+72]
 	shr rcx, 8
 	or rax, rcx
@@ -710,7 +710,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+144], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+104]
 	shr rcx, 20
 	or rax, rcx
@@ -720,7 +720,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+152], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+136]
 	shr rcx, 32
 	or rax, rcx
@@ -730,7 +730,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+160], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+168]
 	shr rcx, 44
 	or rax, rcx
@@ -745,7 +745,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+168], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+232]
 	shr rcx, 4
 	or rax, rcx
@@ -755,7 +755,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+176], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+264]
 	shr rcx, 16
 	or rax, rcx
@@ -765,7 +765,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+184], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+296]
 	shr rcx, 28
 	or rax, rcx
@@ -775,7 +775,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+192], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+328]
 	shr rcx, 40
 	or rax, rcx
@@ -785,7 +785,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+200], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+392]
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+424]
@@ -794,7 +794,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+208], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+424]
 	shr rcx, 12
 	or rax, rcx
@@ -804,7 +804,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+216], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+456]
 	shr rcx, 24
 	or rax, rcx
@@ -814,7 +814,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+224], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+488]
 	shr rcx, 36
 	or rax, rcx
@@ -824,7 +824,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+232], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+520]
 	shr rcx, 48
 	or rax, rcx
@@ -839,7 +839,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+240], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+584]
 	shr rcx, 8
 	or rax, rcx
@@ -849,7 +849,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+248], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+616]
 	shr rcx, 20
 	or rax, rcx
@@ -859,7 +859,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+256], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+16]
 	shr rcx, 32
 	or rax, rcx
@@ -869,7 +869,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+264], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+48]
 	shr rcx, 44
 	or rax, rcx
@@ -884,7 +884,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+272], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+112]
 	shr rcx, 4
 	or rax, rcx
@@ -894,7 +894,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+280], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+144]
 	shr rcx, 16
 	or rax, rcx
@@ -904,7 +904,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+288], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+176]
 	shr rcx, 28
 	or rax, rcx
@@ -914,7 +914,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+296], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+208]
 	shr rcx, 40
 	or rax, rcx
@@ -924,7 +924,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+304], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+272]
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+304]
@@ -933,7 +933,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+312], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+304]
 	shr rcx, 12
 	or rax, rcx
@@ -943,7 +943,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+320], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+336]
 	shr rcx, 24
 	or rax, rcx
@@ -953,7 +953,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+328], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+368]
 	shr rcx, 36
 	or rax, rcx
@@ -963,7 +963,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+336], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+400]
 	shr rcx, 48
 	or rax, rcx
@@ -978,7 +978,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+344], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+464]
 	shr rcx, 8
 	or rax, rcx
@@ -988,7 +988,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+352], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+496]
 	shr rcx, 20
 	or rax, rcx
@@ -998,7 +998,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+360], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+528]
 	shr rcx, 32
 	or rax, rcx
@@ -1008,7 +1008,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+368], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+560]
 	shr rcx, 44
 	or rax, rcx
@@ -1023,7 +1023,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+376], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+624]
 	shr rcx, 4
 	or rax, rcx
@@ -1033,7 +1033,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+384], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+24]
 	shr rcx, 16
 	or rax, rcx
@@ -1043,7 +1043,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+392], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+56]
 	shr rcx, 28
 	or rax, rcx
@@ -1053,7 +1053,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+400], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+88]
 	shr rcx, 40
 	or rax, rcx
@@ -1063,7 +1063,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+408], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+152]
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+184]
@@ -1072,7 +1072,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+416], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+184]
 	shr rcx, 12
 	or rax, rcx
@@ -1082,7 +1082,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+424], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+216]
 	shr rcx, 24
 	or rax, rcx
@@ -1092,7 +1092,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+432], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+248]
 	shr rcx, 36
 	or rax, rcx
@@ -1102,7 +1102,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+440], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+280]
 	shr rcx, 48
 	or rax, rcx
@@ -1117,7 +1117,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+448], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+344]
 	shr rcx, 8
 	or rax, rcx
@@ -1127,7 +1127,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+456], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+376]
 	shr rcx, 20
 	or rax, rcx
@@ -1137,7 +1137,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+464], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+408]
 	shr rcx, 32
 	or rax, rcx
@@ -1147,7 +1147,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+472], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+440]
 	shr rcx, 44
 	or rax, rcx
@@ -1162,7 +1162,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+480], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+504]
 	shr rcx, 4
 	or rax, rcx
@@ -1172,7 +1172,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+488], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+536]
 	shr rcx, 16
 	or rax, rcx
@@ -1182,7 +1182,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+496], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+568]
 	shr rcx, 28
 	or rax, rcx
@@ -1192,7 +1192,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+504], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+600]
 	shr rcx, 40
 	or rax, rcx
@@ -1209,8 +1209,8 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov r12d, 64
 	mov rsi, rdi
 	add rsi, 1840
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 242:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -1224,7 +1224,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 243:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -1256,7 +1256,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov r11, rbx
 	add r11, 1200
 	call {vg_ifma_to52_3072}
-	mov r13d, 0
+	xor r13d, r13d
 244:
 	cmp r13, 1
 	je 245f
@@ -1296,7 +1296,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	jmp 246f
 245:
 	mov r11, rbx
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r11+1680], rax
 	mov QWORD PTR [r11+1712], rax
 	mov QWORD PTR [r11+1744], rax
@@ -1374,7 +1374,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov r11, rbx
 	add r11, 1200
 	mov r8, rbx
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11]
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+32]
@@ -1383,7 +1383,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+32]
 	shr rcx, 12
 	or rax, rcx
@@ -1393,7 +1393,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+8], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+64]
 	shr rcx, 24
 	or rax, rcx
@@ -1403,7 +1403,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+16], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+96]
 	shr rcx, 36
 	or rax, rcx
@@ -1413,7 +1413,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+24], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+128]
 	shr rcx, 48
 	or rax, rcx
@@ -1428,7 +1428,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+32], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+192]
 	shr rcx, 8
 	or rax, rcx
@@ -1438,7 +1438,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+40], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+224]
 	shr rcx, 20
 	or rax, rcx
@@ -1448,7 +1448,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+48], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+256]
 	shr rcx, 32
 	or rax, rcx
@@ -1458,7 +1458,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+56], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+288]
 	shr rcx, 44
 	or rax, rcx
@@ -1473,7 +1473,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+64], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+352]
 	shr rcx, 4
 	or rax, rcx
@@ -1483,7 +1483,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+72], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+384]
 	shr rcx, 16
 	or rax, rcx
@@ -1493,7 +1493,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+80], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+416]
 	shr rcx, 28
 	or rax, rcx
@@ -1503,7 +1503,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+88], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+448]
 	shr rcx, 40
 	or rax, rcx
@@ -1513,7 +1513,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+96], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+40]
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+72]
@@ -1522,7 +1522,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+104], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+72]
 	shr rcx, 12
 	or rax, rcx
@@ -1532,7 +1532,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+112], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+104]
 	shr rcx, 24
 	or rax, rcx
@@ -1542,7 +1542,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+120], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+136]
 	shr rcx, 36
 	or rax, rcx
@@ -1552,7 +1552,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+128], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+168]
 	shr rcx, 48
 	or rax, rcx
@@ -1567,7 +1567,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+136], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+232]
 	shr rcx, 8
 	or rax, rcx
@@ -1577,7 +1577,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+144], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+264]
 	shr rcx, 20
 	or rax, rcx
@@ -1587,7 +1587,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+152], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+296]
 	shr rcx, 32
 	or rax, rcx
@@ -1597,7 +1597,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+160], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+328]
 	shr rcx, 44
 	or rax, rcx
@@ -1612,7 +1612,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+168], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+392]
 	shr rcx, 4
 	or rax, rcx
@@ -1622,7 +1622,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+176], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+424]
 	shr rcx, 16
 	or rax, rcx
@@ -1632,7 +1632,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+184], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+456]
 	shr rcx, 28
 	or rax, rcx
@@ -1642,7 +1642,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+192], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+16]
 	shr rcx, 40
 	or rax, rcx
@@ -1652,7 +1652,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+200], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+80]
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+112]
@@ -1661,7 +1661,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+208], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+112]
 	shr rcx, 12
 	or rax, rcx
@@ -1671,7 +1671,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+216], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+144]
 	shr rcx, 24
 	or rax, rcx
@@ -1681,7 +1681,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+224], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+176]
 	shr rcx, 36
 	or rax, rcx
@@ -1691,7 +1691,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+232], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+208]
 	shr rcx, 48
 	or rax, rcx
@@ -1706,7 +1706,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+240], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+272]
 	shr rcx, 8
 	or rax, rcx
@@ -1716,7 +1716,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+248], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+304]
 	shr rcx, 20
 	or rax, rcx
@@ -1726,7 +1726,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+256], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+336]
 	shr rcx, 32
 	or rax, rcx
@@ -1736,7 +1736,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+264], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+368]
 	shr rcx, 44
 	or rax, rcx
@@ -1751,7 +1751,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+272], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+432]
 	shr rcx, 4
 	or rax, rcx
@@ -1761,7 +1761,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+280], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+464]
 	shr rcx, 16
 	or rax, rcx
@@ -1771,7 +1771,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+288], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+24]
 	shr rcx, 28
 	or rax, rcx
@@ -1781,7 +1781,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+296], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+56]
 	shr rcx, 40
 	or rax, rcx
@@ -1791,7 +1791,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+304], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+120]
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+152]
@@ -1800,7 +1800,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+312], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+152]
 	shr rcx, 12
 	or rax, rcx
@@ -1810,7 +1810,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+320], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+184]
 	shr rcx, 24
 	or rax, rcx
@@ -1820,7 +1820,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+328], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+216]
 	shr rcx, 36
 	or rax, rcx
@@ -1830,7 +1830,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+336], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+248]
 	shr rcx, 48
 	or rax, rcx
@@ -1845,7 +1845,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+344], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+312]
 	shr rcx, 8
 	or rax, rcx
@@ -1855,7 +1855,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+352], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+344]
 	shr rcx, 20
 	or rax, rcx
@@ -1865,7 +1865,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+360], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+376]
 	shr rcx, 32
 	or rax, rcx
@@ -1875,7 +1875,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+368], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+408]
 	shr rcx, 44
 	or rax, rcx
@@ -1890,7 +1890,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+376], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+472]
 	shr rcx, 4
 	or rax, rcx
@@ -1902,8 +1902,8 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov r12d, 48
 	mov rsi, rdi
 	add rsi, 1456
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 251:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -1917,7 +1917,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 252:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -1950,7 +1950,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov r11, rbx
 	add r11, 816
 	call {vg_ifma_to52_2048}
-	mov r13d, 0
+	xor r13d, r13d
 253:
 	cmp r13, 1
 	je 254f
@@ -1990,7 +1990,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	jmp 255f
 254:
 	mov r11, rbx
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r11+1136], rax
 	mov QWORD PTR [r11+1168], rax
 	mov QWORD PTR [r11+1200], rax
@@ -2048,7 +2048,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov r11, rbx
 	add r11, 816
 	mov r8, rbx
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11]
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+32]
@@ -2057,7 +2057,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+32]
 	shr rcx, 12
 	or rax, rcx
@@ -2067,7 +2067,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+8], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+64]
 	shr rcx, 24
 	or rax, rcx
@@ -2077,7 +2077,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+16], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+96]
 	shr rcx, 36
 	or rax, rcx
@@ -2087,7 +2087,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+24], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+128]
 	shr rcx, 48
 	or rax, rcx
@@ -2102,7 +2102,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+32], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+192]
 	shr rcx, 8
 	or rax, rcx
@@ -2112,7 +2112,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+40], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+224]
 	shr rcx, 20
 	or rax, rcx
@@ -2122,7 +2122,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+48], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+256]
 	shr rcx, 32
 	or rax, rcx
@@ -2132,7 +2132,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+56], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+288]
 	shr rcx, 44
 	or rax, rcx
@@ -2147,7 +2147,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+64], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+40]
 	shr rcx, 4
 	or rax, rcx
@@ -2157,7 +2157,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+72], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+72]
 	shr rcx, 16
 	or rax, rcx
@@ -2167,7 +2167,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+80], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+104]
 	shr rcx, 28
 	or rax, rcx
@@ -2177,7 +2177,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+88], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+136]
 	shr rcx, 40
 	or rax, rcx
@@ -2187,7 +2187,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+96], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+200]
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+232]
@@ -2196,7 +2196,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+104], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+232]
 	shr rcx, 12
 	or rax, rcx
@@ -2206,7 +2206,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+112], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+264]
 	shr rcx, 24
 	or rax, rcx
@@ -2216,7 +2216,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+120], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+296]
 	shr rcx, 36
 	or rax, rcx
@@ -2226,7 +2226,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+128], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+16]
 	shr rcx, 48
 	or rax, rcx
@@ -2241,7 +2241,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+136], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+80]
 	shr rcx, 8
 	or rax, rcx
@@ -2251,7 +2251,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+144], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+112]
 	shr rcx, 20
 	or rax, rcx
@@ -2261,7 +2261,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+152], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+144]
 	shr rcx, 32
 	or rax, rcx
@@ -2271,7 +2271,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+160], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+176]
 	shr rcx, 44
 	or rax, rcx
@@ -2286,7 +2286,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+168], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+240]
 	shr rcx, 4
 	or rax, rcx
@@ -2296,7 +2296,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+176], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+272]
 	shr rcx, 16
 	or rax, rcx
@@ -2306,7 +2306,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+184], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+304]
 	shr rcx, 28
 	or rax, rcx
@@ -2316,7 +2316,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+192], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+24]
 	shr rcx, 40
 	or rax, rcx
@@ -2326,7 +2326,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+200], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+88]
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+120]
@@ -2335,7 +2335,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+208], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+120]
 	shr rcx, 12
 	or rax, rcx
@@ -2345,7 +2345,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+216], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+152]
 	shr rcx, 24
 	or rax, rcx
@@ -2355,7 +2355,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+224], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+184]
 	shr rcx, 36
 	or rax, rcx
@@ -2365,7 +2365,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+232], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+216]
 	shr rcx, 48
 	or rax, rcx
@@ -2380,7 +2380,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+240], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+280]
 	shr rcx, 8
 	or rax, rcx
@@ -2390,7 +2390,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+248], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+312]
 	shr rcx, 20
 	or rax, rcx
@@ -2402,8 +2402,8 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov r12d, 32
 	mov rsi, rdi
 	add rsi, 1072
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 260:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -2417,7 +2417,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 261:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -2438,7 +2438,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	and rax, 7
 	cmp rax, 0
 	je 262f
-	mov edx, 0
+	xor edx, edx
 	mov r14, rsi
 	add r14, rcx
 264:
@@ -2462,7 +2462,7 @@ vg_rsa_public_precomputed_checked_ifma:
 262:
 	mov r14, rsi
 	add r14, rcx
-	mov edx, 0
+	xor edx, edx
 267:
 	mov rax, QWORD PTR [rbx+rdx*1]
 	and rax, r15
@@ -2485,7 +2485,7 @@ vg_rsa_public_precomputed_checked_ifma:
 29:
 	mov rsi, QWORD PTR [rdi+128]
 	mov rcx, QWORD PTR [rdi+144]
-	mov eax, 0
+	xor eax, eax
 268:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
@@ -2500,7 +2500,7 @@ vg_rsa_public_precomputed_checked_ifma:
 210:
 	jmp 22f
 21:
-	mov eax, 0
+	xor eax, eax
 	mov r10, rdi
 	mov r11, rsi
 269:

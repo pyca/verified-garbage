@@ -47,7 +47,7 @@ def sEml : Nat := sNb
 `r`; `sLo := 0`. -/
 def maskBits (r : Reg) : List Instr :=
   [.mov .rax (.mem (sp sK)), .shift .shl .rax 3, .alu .sub .rax (.reg r), .mov .rcx (.reg .rax),
-    .mov32 .rax (.imm 0xFF), .shiftCl .shr .rax, .store (sp sC) .rax, .mov32 .rax (.imm 0),
+    .mov32 .rax (.imm 0xFF), .shiftCl .shr .rax, .store (sp sC) .rax, .alu32 .xor .rax (.reg .rax),
     .store (sp sLo) .rax]
 
 variable (f : MdFns) (H : Hash) (g : Impl.Mgf1.X86_64.Table.Fns)
@@ -56,7 +56,7 @@ variable (f : MdFns) (H : Hash) (g : Impl.Mgf1.X86_64.Table.Fns)
 def fitH : List Instr := [.mov .rax (.mem (sp sK)), .alu .cmp .rax (.imm (BitVec.ofNat 32 (H.D + 2)))]
 
 /-- 0 returned. -/
-def ret0 : Prog isa := .block [.mov32 .rax (.imm 0)]
+def ret0 : Prog isa := .block [.alu32 .xor .rax (.reg .rax)]
 
 /-! ## `encode`
 
@@ -72,7 +72,7 @@ def encPrologue : List Instr :=
 
 /-- The encoding's `emLen` bytes copied from `scratch + oEm` to `em`. -/
 def copyOut : Prog isa :=
-  .seq (.block (scr .rsi oEm ++ ([.mov .rdi (.mem (sp sOut)), .mov .r10 (.mem (sp sK)), .mov32 .r8 (.imm 0)] :
+  .seq (.block (scr .rsi oEm ++ ([.mov .rdi (.mem (sp sOut)), .mov .r10 (.mem (sp sK)), .alu32 .xor .r8 (.reg .r8)] :
       List Instr)))
     (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rdi .r8) .rax] (.reg .r10))
 
@@ -102,7 +102,7 @@ def chkPrologue : List Instr :=
 
 /-- The encoding's `emLen` bytes copied from `em` to `scratch + oEm`. -/
 def copyIn : Prog isa :=
-  .seq (.block (scr .rcx oEm ++ ([.mov .rsi (.mem (sp sSig)), .mov .r10 (.mem (sp sK)), .mov32 .r8 (.imm 0)] :
+  .seq (.block (scr .rcx oEm ++ ([.mov .rsi (.mem (sp sSig)), .mov .r10 (.mem (sp sK)), .alu32 .xor .r8 (.reg .r8)] :
       List Instr)))
     (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rcx .r8) .rax] (.reg .r10))
 
@@ -110,8 +110,8 @@ def copyIn : Prog isa :=
 if any. -/
 def anyReg : Prog isa :=
   .seq (.block [.mov32 .rax (.reg .r9), .alu .test .rax (.reg .rax)])
-    (.ite .e (.block [.mov32 .rax (.imm 0), .store (sp sAny) .rax, .mov .rdx (.mem (sp sSlen))])
-      (.block [.mov32 .rax (.imm 1), .store (sp sAny) .rax, .mov32 .rdx (.imm 0)]))
+    (.ite .e (.block [.alu32 .xor .rax (.reg .rax), .store (sp sAny) .rax, .mov .rdx (.mem (sp sSlen))])
+      (.block [.mov32 .rax (.imm 1), .store (sp sAny) .rax, .alu32 .xor .rdx (.reg .rdx)]))
 
 /-- After the checks: `rax = emLen - hLen - 2`. -/
 def chkMain : Prog isa :=
@@ -148,7 +148,7 @@ def oEnc : Nat := 4096
 `scratch + oEm + lo`, the digest, the salt, `emBits`, and the working space
 after `oEnc`. -/
 def encArgs : List Instr :=
-  scr .rdi oEm ++ ([.mov32 .rax (.imm 0), .store8 (at_ .rdi) .rax, .alu .add .rdi (.mem (sp sLo)),
+  scr .rdi oEm ++ ([.alu32 .xor .rax (.reg .rax), .store8 (at_ .rdi) .rax, .alu .add .rdi (.mem (sp sLo)),
     .mov .rsi (.mem (sp sEml)), .mov .rdx (.mem (sp sDig)), .mov .rcx (.mem (sp sSalt)),
     .mov .r8 (.mem (sp sSaltLen)), .mov .r9 (.mem (sp sBits))] : List Instr) ++
   scr .rax oEnc ++ ([.store (sp 0) .rax, .mov .rax (.mem (sp sScrLen)), .alu .sub .rax (.imm (BitVec.ofNat 32 (oEnc / 8))),
@@ -251,7 +251,7 @@ arguments of `checkEncoding`: the digest, the last `emLen` bytes of the
 output, `emBits`, the salt length's arguments, and the working space from
 `scratch + 8 ⌈k / 8⌉`. -/
 def chkArgs : List Instr :=
-  [.mov .rcx (.mem (sp sScr)), .movzx8 .r9 (at_ .rcx), .mov .r10 (.mem (sp sLo)), .mov32 .r11 (.imm 0),
+  [.mov .rcx (.mem (sp sScr)), .movzx8 .r9 (at_ .rcx), .mov .r10 (.mem (sp sLo)), .alu32 .xor .r11 (.reg .r11),
     .alu .sub .r11 (.reg .r10), .alu .and .r9 (.reg .r11), .alu .cmp .r9 (.imm 1), .alu .sbb .r9 (.reg .r9),
     .store (sp sAcc) .r9,
     .mov .rdi (.mem (sp sDig)), .mov .rsi (.reg .rcx), .alu .add .rsi (.reg .r10), .mov .rdx (.mem (sp sEml)),

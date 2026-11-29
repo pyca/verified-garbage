@@ -37,7 +37,7 @@ def significantByte : Prog isa := seqs [
 byte in r8 and that byte in r9. Both are zero for an all-zero input.
 Input pointer rsi, positive byte length rcx. -/
 def significant : Prog isa := seqs [
-  .block [.mov32 .r8 (.imm 0), .mov32 .r9 (.imm 0)],
+  .block [.alu32 .xor .r8 (.reg .r8), .alu32 .xor .r9 (.reg .r9)],
   .loop significantByte .ne]
 
 /-- Equality of r8 with a public immediate, as a mask in rax. -/
@@ -69,14 +69,14 @@ def domainShape : Prog isa := seqs [
       (.ite .e
         (.block width2048)
         (.seq (.block [.alu .cmp .rdx (.imm 384)])
-          (.ite .e (.block (widthMask 32)) (.block [.mov32 .rax (.imm 0)]))))),
+          (.ite .e (.block (widthMask 32)) (.block [.alu32 .xor .rax (.reg .rax)]))))),
   .block (accumulate ++
     ([.mov .rsi (.mem (Core.field .p)), .mov .rcx (.mem (Core.field .pLen)),
       .movzx8 .rax { base := .rsi, index := some .rcx, disp := -1 },
       .mov .rsi (.mem (Core.field .q)), .mov .rcx (.mem (Core.field .qLen)),
       .movzx8 .rdx { base := .rsi, index := some .rcx, disp := -1 },
       .alu .and .rax (.reg .rdx), .alu .and .rax (.imm 1),
-      .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax), .mov .rax (.reg .rdx)] : List Instr) ++ accumulate ++
+      .alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .rax), .mov .rax (.reg .rdx)] : List Instr) ++ accumulate ++
     ([.mov .rax (.mem (Core.field .digestLen)), .mov .rdx (.mem (Core.field .digestPrefixLen)),
       .alu .cmp .rdx (.reg .rax), .cmov .b .rax (.reg .rdx),
       .store (Core.field .digestPrefixLen) .rax,
@@ -86,7 +86,7 @@ def domainShape : Prog isa := seqs [
 strings. `unequal` instead requires their inequality. -/
 def equal (a b : Operand) (unequal : Bool := false) : Prog isa := seqs [
   .block (Core.pointer a.pointer ++ ([.mov .rsi (.reg .rax)] : List Instr) ++ Core.pointer b.pointer ++
-    ([.mov .rdx (.reg .rax), .mov .rcx (.mem (Core.field a.length)), .mov32 .r8 (.imm 0)] : List Instr)),
+    ([.mov .rdx (.reg .rax), .mov .rcx (.mem (Core.field a.length)), .alu32 .xor .r8 (.reg .r8)] : List Instr)),
   .loop (.block [.movzx8 .rax (at0 .rsi), .movzx8 .r9 (at0 .rdx), .alu .xor .rax (.reg .r9),
     .alu .or .r8 (.reg .rax), .alu .add .rsi (.imm 1), .alu .add .rdx (.imm 1), .alu .sub .rcx (.imm 1)]) .ne,
   .block (([.alu .cmp .r8 (.imm 1), .alu .sbb .rax (.reg .rax)] : List Instr) ++
@@ -96,7 +96,7 @@ def equal (a b : Operand) (unequal : Bool := false) : Prog isa := seqs [
 (or nonzero). -/
 def zero (a : Operand) (nonzero : Bool := false) : Prog isa := seqs [
   .block (Core.pointer a.pointer ++ ([.mov .rsi (.reg .rax),
-    .mov .rcx (.mem (Core.field a.length)), .mov32 .r8 (.imm 0)] : List Instr)),
+    .mov .rcx (.mem (Core.field a.length)), .alu32 .xor .r8 (.reg .r8)] : List Instr)),
   .loop (.block [.movzx8 .rax (at0 .rsi), .alu .or .r8 (.reg .rax),
     .alu .add .rsi (.imm 1), .alu .sub .rcx (.imm 1)]) .ne,
   .block (([.alu .cmp .r8 (.imm 1), .alu .sbb .rax (.reg .rax)] : List Instr) ++
@@ -106,7 +106,7 @@ def zero (a : Operand) (nonzero : Bool := false) : Prog isa := seqs [
 (or at least 2 for g and y). Return the mask in rax. -/
 def rangeMask (aboveOne : Bool) : Prog isa := seqs [
   .block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aX))),
-    .mov .r10 (.mem (hdr (sArr aN))), .mov32 .rbp (.imm 0)],
+    .mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .rbp (.reg .rbp)],
   wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)),
     .alu .sbb .rax (.mem (ix .r10 .r14)), cfToRbp],
   .block (([.mov .r15 (.mem (at0 .rbx))] : List Instr) ++

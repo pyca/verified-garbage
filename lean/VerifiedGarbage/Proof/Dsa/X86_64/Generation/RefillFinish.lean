@@ -147,7 +147,7 @@ theorem wordsZero_ok {s : State} {F St U : Addr} (e : ResEnv s F St U) {c3 : Bit
     (h1 : s.mem.readW (off F 304) 64 = St)
     (h3 : ∀ a b : BitVec 64, ((s.mem.writeW St a).writeW (off St 24) b).readW (off F 320) 64 = c3)
     (h0 : ∀ a b : BitVec 64, ((s.mem.writeW St a).writeW (off St 24) b).readW (off F 296) 64 = U) :
-    WP isa (.block [.mov .rcx (.mem (Impl.Dsa.X86_64.Generation.Refill.ctl 1)), .mov32 .rax (.imm 0),
+    WP isa (.block [.mov .rcx (.mem (Impl.Dsa.X86_64.Generation.Refill.ctl 1)), .alu32 .xor .rax (.reg .rax),
         .store (VG.Impl.Bignum.X86_64.at0 .rcx) .rax, .store { base := .rcx, disp := 24 } .rax,
         .mov .rax (.mem (Impl.Dsa.X86_64.Generation.Refill.ctl 3)),
         .mov .rcx (.mem (Impl.Dsa.X86_64.Generation.Refill.ctl 0)), .store (VG.Impl.Bignum.X86_64.at0 .rcx) .rax]) s
@@ -161,7 +161,7 @@ theorem wordsZero_ok {s : State} {F St U : Addr} (e : ResEnv s F St U) {c3 : Bit
 theorem wordsAccepted_ok {s : State} {F St U : Addr} (e : ResEnv s F St U) {w19 : BitVec 64}
     (h1 : s.mem.readW (off F 304) 64 = St)
     (h19 : ∀ a b : BitVec 64, ((s.mem.writeW St a).writeW (off St 24) b).readW (off F 152) 64 = w19) :
-    WP isa (.block [.mov .rcx (.mem (Impl.Dsa.X86_64.Generation.Refill.ctl 1)), .mov32 .rax (.imm 0),
+    WP isa (.block [.mov .rcx (.mem (Impl.Dsa.X86_64.Generation.Refill.ctl 1)), .alu32 .xor .rax (.reg .rax),
         .store (VG.Impl.Bignum.X86_64.at0 .rcx) .rax, .store { base := .rcx, disp := 24 } .rax,
         .mov .rax (.mem (sp 152)), .alu .cmp .rax (.imm 1)]) s
       fun t => (t.mem = (s.mem.writeW St (0 : BitVec 64)).writeW (off St 24) (0 : BitVec 64) ∧

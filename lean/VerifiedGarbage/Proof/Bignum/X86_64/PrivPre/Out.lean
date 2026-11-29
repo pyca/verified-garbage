@@ -126,7 +126,7 @@ theorem chunkA_ok (hc : SubCtx s B Z o w wx mx) :
 
 /-- `chunkWords`' second block: `r12 := w`, `rcx := 0`. -/
 theorem chunkB_ok (hc : SubCtx s B Z o w wx mx) (h12 : s.gpr .r12 = B) :
-    WP isa (.block [.mov .r12 (.mem (Crt.ws .r12 sW)), .mov32 .rcx (.imm 0)]) s fun t =>
+    WP isa (.block [.mov .r12 (.mem (Crt.ws .r12 sW)), .alu32 .xor .rcx (.reg .rcx)]) s fun t =>
       t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .rcx = BitVec.ofNat 64 0 ∧ t.mem = s.mem ∧ Keep [.r12, .rcx] s t := by
   refine WP.mono (WP.keep [.r12, .rcx] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 w ∧
       t.gpr .rcx = BitVec.ofNat 64 0 ∧ t.mem = s.mem) (by
@@ -824,8 +824,8 @@ theorem copyMasked_ok {s : State} {S D : Addr} {eS eD w : Nat} {v : BitVec 64}
     WP isa copyMasked s fun t =>
       (∀ i < w, word t.mem D (eD + 8 * i) = word s.mem S (eS + 8 * i) &&& v) ∧
       Outside D eD (8 * w) s.mem t.mem ∧ Keep [.rax, .r14] s t := by
-  obtain h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s.mem → Keep [.r14] s t → t.cf = s.cf →
-      MCopyInv s S D eS eD v 0 t := fun t h14 hm k _ =>
+  obtain h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s.mem → Keep [.r14] s t →
+      MCopyInv s S D eS eD v 0 t := fun t h14 hm k =>
     ⟨k.mono (by decide), h14, fun i hi => absurd hi (Nat.not_lt_zero _),
       by rw [hm]; exact Outside.refl _ _ _ _⟩
   refine WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_using [hw]) hw' (MCopyInv s S D eS eD v) h0

@@ -48,7 +48,7 @@ def initWords : List Instr :=
    .mov32 .rax (.imm 1)]
 
 def initZeros : List Instr :=
-  [.mov32 .rax (.imm 0), .store { base := .rdi, disp := 0 } .rax, .store { base := .rdi, disp := 8 } .rax,
+  [.alu32 .xor .rax (.reg .rax), .store { base := .rdi, disp := 0 } .rax, .store { base := .rdi, disp := 8 } .rax,
    .store { base := .rdi, disp := 16 } .rax, .store { base := .rdi, disp := 24 } .rax]
 
 def init : Prog isa :=

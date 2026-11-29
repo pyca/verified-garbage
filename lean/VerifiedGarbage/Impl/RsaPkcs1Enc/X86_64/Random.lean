@@ -75,7 +75,7 @@ def setup : List Instr :=
     .store (sp oOut) .rdi, .store (sp oTape) .rdx, .store (sp oN) .rcx, .store (sp oK) .r8,
     .store (sp oE) .r9, .store (sp oPs) .rax,
     .mov .rdi (.reg .rsp), .alu .add .rdi (.imm (BitVec.ofNat 32 oBuf)),
-    .mov32 .rcx (.imm 0), .mov32 .rdx (.imm 0), .alu .test .r11 (.reg .r11)]
+    .alu32 .xor .rcx (.reg .rcx), .alu32 .xor .rdx (.reg .rdx), .alu .test .r11 (.reg .r11)]
 
 /-- The octet `rcx` of `rand` into `rax`, and `rcx` past it; ZF set if it is
 zero. -/
@@ -88,7 +88,7 @@ def keep : List Instr := [.store8 (bx .rdi .rdx) .rax, .alu .add .rdx (.imm 1)]
 /-- Whether to go on: ZF clear unless `PS` is full or `rand` has ended. -/
 def more : Prog isa :=
   .seq (.block [.alu .cmp .rdx (.mem (sp oPs))])
-    (.ite .e (.block [.mov32 .rax (.imm 0), .alu .test .rax (.reg .rax)])
+    (.ite .e (.block [.alu32 .xor .rax (.reg .rax), .alu .test .rax (.reg .rax)])
       (.block [.mov .rax (.reg .r11), .alu .sub .rax (.reg .rcx)]))
 
 /-- One octet of the scan. -/
@@ -100,7 +100,7 @@ def scan : Prog isa := .ite .ne (.loop step .ne) (.block [])
 /-- `tape` is `[rcx, 0]`. -/
 def tapeArgs : Prog isa :=
   .seq (.block [.mov .rax (.mem (sp oTape))])
-    (.block [.store (at_ .rax) .rcx, .mov32 .r10 (.imm 0), .store (at_ .rax 8) .r10])
+    (.block [.store (at_ .rax) .rcx, .alu32 .xor .r10 (.reg .r10), .store (at_ .rax 8) .r10])
 
 /-- A stack argument of the call from `src`, at `rsp + d`. -/
 def copyArg (src : MemOp) (d : Nat) : List Instr := [.mov .rax (.mem src), .store (sp d) .rax]
@@ -123,8 +123,8 @@ def regArgs : List Instr :=
 `rdi`, `psLen` in `rcx`, the index `r10` and `rax` zero. -/
 def status : List Instr :=
   [.mov32 .r11 (.imm 2), .alu32 .sub .r11 (.reg .rax), .mov .rdi (.reg .rsp),
-    .alu .add .rdi (.imm (BitVec.ofNat 32 oBuf)), .mov .rcx (.mem (sp oPs)), .mov32 .r10 (.imm 0),
-    .mov32 .rax (.imm 0)]
+    .alu .add .rdi (.imm (BitVec.ofNat 32 oBuf)), .mov .rcx (.mem (sp oPs)), .alu32 .xor .r10 (.reg .r10),
+    .alu32 .xor .rax (.reg .rax)]
 
 /-- `rdi[r10] := 0` for `r10` up to `rcx`, at least one byte. -/
 def wipe : Prog isa :=
@@ -137,13 +137,13 @@ def accept (encName : String) (enc : Prog isa) : Prog isa :=
 
 /-- `out` zeroed, `n_len` bytes, at least one; `rdx`, `rcx` and `r11` kept. -/
 def zeroOut : Prog isa :=
-  .seq (.block [.mov .rdi (.mem (sp oOut)), .mov .r10 (.mem (sp oK)), .mov32 .rax (.imm 0)])
+  .seq (.block [.mov .rdi (.mem (sp oOut)), .mov .r10 (.mem (sp oK)), .alu32 .xor .rax (.reg .rax)])
     (.loop (.block [.store8 (at_ .rdi) .rax, .alu .add .rdi (.imm 1), .alu .sub .r10 (.imm 1)]) .ne)
 
 /-- The `rdx` octets drawn wiped, unless there are none. -/
 def wipeDrawn : Prog isa :=
   .seq (.block [.mov .rdi (.reg .rsp), .alu .add .rdi (.imm (BitVec.ofNat 32 oBuf)),
-      .mov32 .r10 (.imm 0), .mov .rcx (.reg .rdx), .alu .test .rdx (.reg .rdx)])
+      .alu32 .xor .r10 (.reg .r10), .mov .rcx (.reg .rdx), .alu .test .rdx (.reg .rdx)])
     (.ite .ne wipe (.block []))
 
 /-- The budget into `r10`, `tape` into `r8`, CF clear if `rand_len` is at
@@ -154,12 +154,12 @@ def budget : List Instr :=
 
 /-- Exhausted: `tape` is `[rand_len, 0]`, status 3. -/
 def exhausted : List Instr :=
-  [.store (at_ .r8) .r11, .mov32 .rax (.imm 0), .store (at_ .r8 8) .rax, .mov32 .rax (.imm 3)]
+  [.store (at_ .r8) .r11, .alu32 .xor .rax (.reg .rax), .store (at_ .r8 8) .rax, .mov32 .rax (.imm 3)]
 
 /-- More entropy: `tape` is `[0, min(cap, psLen + rand_len - rdx)]`,
 status 0. -/
 def request : List Instr :=
-  [.mov32 .rax (.imm 0), .store (at_ .r8) .rax, .mov .r9 (.mem (sp oPs)), .alu .add .r9 (.reg .r11),
+  [.alu32 .xor .rax (.reg .rax), .store (at_ .r8) .rax, .mov .r9 (.mem (sp oPs)), .alu .add .r9 (.reg .r11),
     .alu .sub .r9 (.reg .rdx), .alu .cmp .r10 (.reg .r9), .cmov .b .r9 (.reg .r10),
     .store (at_ .r8 8) .r9]
 

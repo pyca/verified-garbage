@@ -49,7 +49,7 @@ state holds; no request yet, and nothing consumed. -/
 def entryWords : List Instr := [
   .mov .rcx (.mem { base := .rax }), .store (field 0) .rcx, .store (field 1) .rsi,
   .mov .rcx (.reg .rsi), .shift .shl .rcx 15, .alu .add .rcx (.reg .rsi), .store (field 2) .rcx,
-  .mov32 .rax (.imm 0), .store (field 3) .rax, .store (field 16) .rax]
+  .alu32 .xor .rax (.reg .rax), .store (field 3) .rax, .store (field 16) .rax]
 
 def entry : List Instr := entryHead ++ entryArgs ++ entryWords
 
@@ -66,7 +66,7 @@ def arguments : List Instr := [
 
 /-- No more candidates and no request, with `status`. -/
 def terminal (status : Nat) : List Instr := [
-  .mov32 .rax (.imm 0), .store (field 0) .rax, .store (field 3) .rax,
+  .alu32 .xor .rax (.reg .rax), .store (field 0) .rax, .store (field 3) .rax,
   .mov32 .rax (.imm (BitVec.ofNat 32 status)), .store (field 17) .rax]
 
 /-- Exhausted: zeros at `out`, which no candidate may have written. -/
@@ -105,7 +105,7 @@ def request : List Instr := [
   .cmov .b .rax (.reg .rcx),
   .shift .shl .rax 1, .mov .rcx (.mem (field 2)), .alu .cmp .rax (.reg .rcx),
   .cmov .ae .rax (.reg .rcx), .store (field 3) .rax,
-  .mov32 .rax (.imm 0), .store (field 17) .rax]
+  .alu32 .xor .rax (.reg .rax), .store (field 17) .rax]
 
 /-- The tape ended inside a candidate: ask for more, unless the candidate
 already had the whole budget. The candidate wrote zeros at `out`. -/

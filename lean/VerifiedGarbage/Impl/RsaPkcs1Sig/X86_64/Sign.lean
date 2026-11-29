@@ -81,7 +81,7 @@ def callArgs : List Instr :=
 
 /-- `EM` overwritten with zeros, keeping the result in `rax`. -/
 def wipe : Prog isa :=
-  .seq (.block ([.mov .r11 (.mem (sp oK)), .mov32 .rdx (.imm 0)] ++ lea .r10 oEM))
+  .seq (.block ([.mov .r11 (.mem (sp oK)), .alu32 .xor .rdx (.reg .rdx)] ++ lea .r10 oEM))
     (.loop (.block [.store8 { base := .r10 } .rdx, .alu .add .r10 (.imm 1), .alu .sub .r11 (.imm 1)]) .ne)
 
 /-- The arguments of `vg_rsa_private_checked_precomputed`: `callArgs`, then

@@ -382,7 +382,7 @@ theorem more_ok {s v : State} {i c : Nat} (hsp : v.gpr .rsp = fb s)
       ofNat_beq hcl hpl]) (by decide)) fun w ⟨⟨hwm, hwz, hwd⟩, kw⟩ => ?_)
   by_cases he : c = psLen s
   · refine WP.ite true (by rw [eval_e hwz, decide_eq_true he]) (fun _ => ?_) (fun h => absurd h (by decide))
-    refine WP.mono (WP.keep [.rax] (c := .block [.mov32 .rax (.imm 0), .alu .test .rax (.reg .rax)])
+    refine WP.mono (WP.keep [.rax] (c := .block [.alu32 .xor .rax (.reg .rax), .alu .test .rax (.reg .rax)])
       (Q := fun x => x.mem = w.mem ∧ x.zf = some true) (by xrun []) rfl) fun x ⟨⟨hxm, hxz⟩, kx⟩ => ?_
     refine ⟨hxm.trans hwm, (kw.trans kx).mono (by decide), (kx.gpr (by decide)).trans hwd, ?_⟩
     rw [hxz]; simp [he]
@@ -854,7 +854,7 @@ theorem tapeArgs_ok {s t : State} (hp : RPre s) (hsp : t.gpr .rsp = fb s)
     xrun [ea_sp, hsp, show fb s + BitVec.ofNat 64 oTape = off (fb s) oTape from rfl,
       hs.ld (d := oTape) (by decide), show t.mem.readW (off (fb s) oTape) 64 = word t.mem (fb s) oTape from rfl,
       htape]) rfl) fun u ⟨⟨hm, hax⟩, k⟩ => ?_)
-  refine WP.mono (WP.keep [.r10] (c := .block [.store (at_ .rax) .rcx, .mov32 .r10 (.imm 0),
+  refine WP.mono (WP.keep [.r10] (c := .block [.store (at_ .rax) .rcx, .alu32 .xor .r10 (.reg .r10),
       .store (at_ .rax 8) .r10]) (Q := fun w => w.mem = tapeMem s t.mem i) (by
     xrun [ea_at, hax, (k.gpr (by decide)).trans hcx, k.2.2 ▸ hT0, k.2.2 ▸ hT1, hm, BitVec.add_zero]
     rfl) rfl) fun w ⟨hw, k'⟩ => ⟨hw, (k.trans k').mono (by decide)⟩
@@ -1390,7 +1390,7 @@ theorem zeroOut_ok {s t : State} (hp : RPre s) (hsp : t.gpr .rsp = fb s)
     (by have := hF.1; omega_using [hF])
   obtain hK : (s.gpr .r8) = BitVec.ofNat 64 (kOf s) := by simp [kOf]
   refine WP.seq (WP.mono (WP.keep [.rdi, .r10, .rax] (c := .block [.mov .rdi (.mem (sp oOut)),
-      .mov .r10 (.mem (sp oK)), .mov32 .rax (.imm 0)]) (Q := fun u => u.mem = t.mem ∧
+      .mov .r10 (.mem (sp oK)), .alu32 .xor .rax (.reg .rax)]) (Q := fun u => u.mem = t.mem ∧
       u.gpr .rdi = off (s.gpr .rdi) 0 ∧ u.gpr .r10 = BitVec.ofNat 64 (kOf s - 0) ∧ u.gpr .rax = 0) (by
     xrun [ea_sp, hsp, fb_off, hs.ld (d := oOut) (by decide), hs.ld (d := oK) (by decide),
       show t.mem.readW (off (fb s) oOut) 64 = word t.mem (fb s) oOut from rfl,
@@ -1437,7 +1437,7 @@ theorem wipeDrawn_ok {s t : State} (hp : RPre s) (hsp : t.gpr .rsp = fb s)
       u.gpr .rdx = t.gpr .rdx := by
   have hP := hp.ps
   refine WP.seq (WP.mono (WP.keep [.rdi, .r10, .rcx, .rdx] (c := .block [.mov .rdi (.reg .rsp),
-      .alu .add .rdi (.imm (BitVec.ofNat 32 oBuf)), .mov32 .r10 (.imm 0), .mov .rcx (.reg .rdx),
+      .alu .add .rdi (.imm (BitVec.ofNat 32 oBuf)), .alu32 .xor .r10 (.reg .r10), .mov .rcx (.reg .rdx),
       .alu .test .rdx (.reg .rdx)]) (Q := fun u => u.mem = t.mem ∧ u.gpr .rdi = off (fb s) oBuf ∧
       u.gpr .r10 = BitVec.ofNat 64 0 ∧ u.gpr .rcx = BitVec.ofNat 64 c ∧ u.zf = some (decide (c = 0)) ∧ u.gpr .rdx = t.gpr .rdx) (by
     xrun [hsp, off_buf, hdx, BitVec.and_self]

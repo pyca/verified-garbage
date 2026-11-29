@@ -74,8 +74,8 @@ vg_rsa_private_checked_precomputed_adx:
 	mov rdi, QWORD PTR [rsp+112]
 	mov rsi, QWORD PTR [rsp+3232]
 	mov rcx, QWORD PTR [rsp+128]
-	mov r10d, 0
-	mov edx, 0
+	xor r10d, r10d
+	xor edx, edx
 20:
 	movzx eax, BYTE PTR [rdi+r10*1]
 	movzx r9d, BYTE PTR [rsi+r10*1]
@@ -86,7 +86,7 @@ vg_rsa_private_checked_precomputed_adx:
 	jne 20b
 	cmp rdx, 1
 	sbb rdx, rdx
-	mov r9d, 0
+	xor r9d, r9d
 	sub r9, r11
 	mov rax, rdx
 	and rax, 1
@@ -95,12 +95,12 @@ vg_rsa_private_checked_precomputed_adx:
 	and r8, r9
 	and r9, rdx
 	mov r11, r8
-	mov r10d, 0
+	xor r10d, r10d
 21:
 	movzx eax, BYTE PTR [rsp+r10*1+168]
 	and rax, r9
 	mov BYTE PTR [rdi+r10*1], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rsp+r10*1+168], al
 	add r10, 1
 	cmp r10, rcx

@@ -22,12 +22,12 @@ vg_rsa_pkcs1_encrypt_precomputed_adx:
 	mov QWORD PTR [rsp+16], r10
 	mov QWORD PTR [rsp+24], r11
 	mov rcx, rax
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rsp+80], al
 	mov eax, 2
 	mov BYTE PTR [rsp+81], al
-	mov r10d, 0
-	mov edx, 0
+	xor r10d, r10d
+	xor edx, edx
 20:
 	movzx eax, BYTE PTR [rsi+r10*1]
 	mov BYTE PTR [rsp+r10*1+82], al
@@ -39,14 +39,14 @@ vg_rsa_pkcs1_encrypt_precomputed_adx:
 	jne 20b
 	mov rsi, QWORD PTR [rsp+1120]
 	mov r11, QWORD PTR [rsp+1128]
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rsp+rcx*1+82], al
 	mov QWORD PTR [rsp+72], rdx
 	mov rdi, rsp
 	add rdi, rcx
 	add rdi, 83
 	mov rcx, r11
-	mov r10d, 0
+	xor r10d, r10d
 	test rcx, rcx
 	jne 21f
 	jmp 22f
@@ -73,12 +73,12 @@ vg_rsa_pkcs1_encrypt_precomputed_adx:
 	mov r11, rax
 	mov rdi, QWORD PTR [rsp+32]
 	mov rcx, QWORD PTR [rsp+48]
-	mov r10d, 0
+	xor r10d, r10d
 24:
 	movzx eax, BYTE PTR [rdi+r10*1]
 	and rax, rdx
 	mov BYTE PTR [rdi+r10*1], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rsp+r10*1+80], al
 	add r10, 1
 	cmp r10, rcx

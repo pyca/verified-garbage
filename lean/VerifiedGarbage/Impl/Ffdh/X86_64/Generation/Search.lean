@@ -31,7 +31,7 @@ def entryTail : List Instr := [
   .mov .r11 (.mem { base := .rsp, disp := 16 }),
   .mov .rax (.mem { base := .rsp, disp := 24 }),
   .store (field 11) .r10, .store (field 13) .r11, .store (field 15) .rax,
-  .mov32 .rax (.imm 0), .store (field 12) .rax]
+  .alu32 .xor .rax (.reg .rax), .store (field 12) .rax]
 
 def entry : List Instr := entryHead ++ entryTail
 
@@ -44,7 +44,7 @@ def arguments : List Instr := [
 
 /-- Zero policy counters and finish with the selected terminal status. -/
 def terminal (status : Nat) : List Instr := [
-  .mov32 .rax (.imm 0), .store (field 0) .rax, .store (field 3) .rax,
+  .alu32 .xor .rax (.reg .rax), .store (field 0) .rax, .store (field 3) .rax,
   .mov32 .rax (.imm (BitVec.ofNat 32 status)), .store (field 14) .rax]
 
 def exhausted : Prog isa := .seq (.block (terminal 3 ++ [.mov .rdi (.reg .r12)]))
@@ -72,7 +72,7 @@ def request : List Instr := [
   .cmov .b .rax (.reg .rcx),
   .shift .shl .rax 1, .mov .rcx (.mem (field 2)), .alu .cmp .rax (.reg .rcx),
   .cmov .ae .rax (.reg .rcx), .store (field 3) .rax,
-  .mov32 .rax (.imm 0), .store (field 14) .rax]
+  .alu32 .xor .rax (.reg .rax), .store (field 14) .rax]
 
 def short : Prog isa := .seq
   (.block [.mov .rax (.mem (field 11)), .alu .cmp .rax (.mem (field 2))])

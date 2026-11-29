@@ -116,7 +116,7 @@ def ScanInv (s : State) (P : Addr) (len j : Nat) (u : State) : Prop :=
     Keep [.rax, .r9, .r10, .rdx, .rcx] s u
 
 theorem scan_setup {s : State} {len : Nat} (hl : s.gpr .rcx = BitVec.ofNat 64 len) (hl64 : len < 2 ^ 64) :
-    WP isa (.block [.mov32 .r9 (.imm 0), .mov32 .r10 (.imm 0), .alu .test .rcx (.reg .rcx)]) s fun t =>
+    WP isa (.block [.alu32 .xor .r9 (.reg .r9), .alu32 .xor .r10 (.reg .r10), .alu .test .rcx (.reg .rcx)]) s fun t =>
       (t.gpr .r9 = 0 ∧ t.gpr .r10 = 0 ∧ eval .e t = some (decide (len = 0)) ∧ t.mem = s.mem ∧
         t.gpr .rcx = s.gpr .rcx) ∧ Keep [.r9, .r10, .rcx] s t := by
   refine WP.keep [.r9, .r10, .rcx] ?_ rfl
@@ -251,7 +251,7 @@ theorem status_split : status =
     ([.mov32 .rax (.imm 1), .mov32 .r8 (.imm 2)] : List Instr) ++
       (([.alu .cmp .rsi (.imm 512), .cmov .b .rax (.reg .r8)] : List Instr) ++
       (([.alu .cmp .rsi (.imm 8193), .cmov .ae .rax (.reg .r8)] : List Instr) ++
-        (([.mov32 .r8 (.imm 0)] : List Instr) ++
+        (([.alu32 .xor .r8 (.reg .r8)] : List Instr) ++
         (([.alu .test .r10 (.reg .r10), .cmov .ne .rax (.reg .r8)] : List Instr) ++
           (([.mov .r11 (.reg .r9), .alu .and .r11 (.imm 1), .cmov .e .rax (.reg .r8)] : List Instr) ++
             ([.alu .cmp .r9 (.imm 1), .cmov .e .rax (.reg .r8)] : List Instr)))))) := rfl

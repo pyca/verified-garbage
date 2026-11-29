@@ -53,21 +53,21 @@ def after : List Instr := [.store (sp sR) .rax, .mov .r11 (.mem (arg 15)), .stor
 /-- The buffer's first `8 ⌈k / 4⌉` bytes (in `r10`) cleared, with its
 address in `rcx` for the pieces after it. -/
 def clearBuf : Prog isa :=
-  .seq (.block (scr .rcx oBuf ++ [.mov32 .rax (.imm 0), .mov32 .r8 (.imm 0), .mov .r10 (.mem (sp sK)),
+  .seq (.block (scr .rcx oBuf ++ [.alu32 .xor .rax (.reg .rax), .alu32 .xor .r8 (.reg .r8), .mov .r10 (.mem (sp sK)),
       .alu .add .r10 (.imm 3), .shift .shr .r10 2, .shift .shl .r10 3]))
     (.loop (.block [.store (ix .rcx .r8) .rax, .alu .add .r8 (.imm 8), .alu .cmp .r8 (.reg .r10)]) .ne)
 
 /-- `out`'s `k` bytes (at `rsi`, `r10` of them) to the buffer (at `rcx`). -/
 def copyIn : Prog isa :=
-  .seq (.block [.mov .rsi (.mem (sp sOut)), .mov .r10 (.mem (sp sK)), .mov32 .r8 (.imm 0)])
+  .seq (.block [.mov .rsi (.mem (sp sOut)), .mov .r10 (.mem (sp sK)), .alu32 .xor .r8 (.reg .r8)])
     (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rcx .r8) .rax] (.reg .r10))
 
 /-- One pass, with the buffer at `rcx`: each of its first `k` (`r10`) bytes
 replaced by the one `d` (`rdx`) after it if bit 0 of `a` (`sA`) is set. -/
 def shiftPass : Prog isa :=
   .seq (.block [.mov .rsi (.reg .rdx), .alu .add .rsi (.reg .rcx),
-      .mov .r11 (.mem (sp sA)), .alu .and .r11 (.imm 1), .mov32 .r9 (.imm 0), .alu .sub .r9 (.reg .r11),
-      .mov32 .r8 (.imm 0)])
+      .mov .r11 (.mem (sp sA)), .alu .and .r11 (.imm 1), .alu32 .xor .r9 (.reg .r9), .alu .sub .r9 (.reg .r11),
+      .alu32 .xor .r8 (.reg .r8)])
     (byteLoop [.movzx8 .rax (ix .rcx .r8), .movzx8 .rdi (ix .rsi .r8), .alu .xor .rdi (.reg .rax),
       .alu .and .rdi (.reg .r9), .alu .xor .rax (.reg .rdi), .store8 (ix .rcx .r8) .rax] (.reg .r10))
 
@@ -85,7 +85,7 @@ def shift : Prog isa :=
 
 /-- The buffer's first `k` bytes to `out`. -/
 def copyOut : Prog isa :=
-  .seq (.block [.mov .rdi (.mem (sp sOut)), .mov .r10 (.mem (sp sK)), .mov32 .r8 (.imm 0)])
+  .seq (.block [.mov .rdi (.mem (sp sOut)), .mov .r10 (.mem (sp sK)), .alu32 .xor .r8 (.reg .r8)])
     (byteLoop [.movzx8 .rax (ix .rcx .r8), .store8 (ix .rdi .r8) .rax] (.reg .r10))
 
 /-- The call's result back to `rax`. -/

@@ -831,7 +831,7 @@ theorem entry_ct : RelCT isa (Two DR) (.block VG.Impl.Ffdh.X86_64.Domain.DeriveP
     simp only [List.mem_singleton] at hr; subst hr; exact h.1) (by taint_decide) fun _ _ h => h.2
 
 private def zeroLoads : List Instr :=
-  [.mov .rsi (.mem (hdr sY)), .mov .rcx (.mem (hdr sK)), .mov32 .rax (.imm 0)]
+  [.mov .rsi (.mem (hdr sY)), .mov .rcx (.mem (hdr sK)), .alu32 .xor .rax (.reg .rax)]
 
 private def zeroVal (p : KpP) : Reg → BitVec 64
   | .rsi => p.yp | .rcx => BitVec.ofNat 64 p.k | _ => 0

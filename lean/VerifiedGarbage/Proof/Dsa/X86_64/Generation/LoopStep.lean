@@ -22,7 +22,7 @@ open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64 VG.Proof.RsaKe
 theorem loopExhausted_ok {P : PrimeParams} {mi : BitVec 64} {s₀ s : State}
     {res : Option (Bool × List Byte)} {i uni used : Nat}
     (h : PrimeLoopState P mi s₀ res i uni used s) (hshort : P.rand.length < used + P.drawBytes) :
-    WP isa (.seq (.block [.mov32 .rax (.imm 0), .store (hdr kStat) .rax])
+    WP isa (.seq (.block [.alu32 .xor .rax (.reg .rax), .store (hdr kStat) .rax])
       (.block [.mov .rax (.mem (hdr kStat)), .alu .cmp .rax (.imm 4)])) s fun t =>
         isa.eval .e t = some false ∧ PrimeLoopEnd P mi s₀ res t := by
   have hr := VG.Proof.RsaKeyGen.mrLoop_step P.N P.checks (Spec.Rsa.splitTwos (P.N - 1)).1

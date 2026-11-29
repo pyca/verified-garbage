@@ -425,7 +425,7 @@ theorem ltA_k {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) {a b : Nat} (
   have sa := h.ws.sl ha
   have sb := h.ws.sl hb
   simp only [ltA, seqs]
-  have hb : WP isa (.block (ws ++ base a .rbx ++ base b .r10 ++ [.mov32 .rbp (.imm 0)])) s fun t =>
+  have hb : WP isa (.block (ws ++ base a .rbx ++ base b .r10 ++ [.alu32 .xor .rbp (.reg .rbp)])) s fun t =>
       t.gpr .r12 = BitVec.ofNat 64 I.W ∧ t.gpr .rbx = off I.B (slot I.W a) ∧
       t.gpr .r10 = off I.B (slot I.W b) ∧ t.gpr .rbp = mask false ∧ t.mem = s.mem ∧
       Keep [.r12, .r9, .rbx, .r10, .rbp] s t := by
@@ -515,7 +515,7 @@ theorem subC_k {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) {o a : Nat} 
     · exact Or.inl (Nat.le_refl _)
     · have := slot_far (w := I.W) hne; omega_arith
   simp only [subC, seqs]
-  have hb : WP isa (.block (ws ++ base a .r8 ++ base aC .r10 ++ base o .rsi ++ [.mov32 .rbp (.imm 0)])) s fun t =>
+  have hb : WP isa (.block (ws ++ base a .r8 ++ base aC .r10 ++ base o .rsi ++ [.alu32 .xor .rbp (.reg .rbp)])) s fun t =>
       t.gpr .r12 = BitVec.ofNat 64 I.W ∧ t.gpr .r8 = off I.B (slot I.W a) ∧ t.gpr .r10 = off I.B (slot I.W aC) ∧
       t.gpr .rsi = off I.B (slot I.W o) ∧ t.gpr .rbp = mask false ∧ t.mem = s.mem ∧
       Keep [.r12, .r9, .r8, .r10, .rsi, .rbp] s t := by

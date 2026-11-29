@@ -720,7 +720,7 @@ theorem compare_ok {s₀ : State} {n : Nat} (hn : n = (s₀.gpr .rcx).toNat) (hn
     WP isa compare s₀ fun t => Keep cmpClob s₀ t ∧ t.mem = s₀.mem ∧
       (t.gpr .rdx = 0 ↔ EqBytes s₀.mem (s₀.gpr .rdi) (s₀.gpr .rsi) n) := by
   have hn64 : n < 2 ^ 64 := hn ▸ (s₀.gpr .rcx).isLt
-  have start : WP isa (.block [.mov32 .r11 (.imm 0), .mov32 .rdx (.imm 0), .mov .rax (.reg .rcx), .alu .and .rax (.imm 7)]) s₀
+  have start : WP isa (.block [.alu32 .xor .r11 (.reg .r11), .alu32 .xor .rdx (.reg .rdx), .mov .rax (.reg .rcx), .alu .and .rax (.imm 7)]) s₀
       fun t => t.zf = some (decide (n % 8 = 0)) ∧ CInv s₀ 0 t := by
     refine WP.mono (WP.keep cmpClob (Q := fun t => t.zf = some (decide (n % 8 = 0)) ∧ t.mem = s₀.mem ∧
       t.gpr .r11 = 0 ∧ t.gpr .rdx = 0) (by

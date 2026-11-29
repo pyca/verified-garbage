@@ -49,6 +49,6 @@ def halveByte : List Instr :=
 /-- `(out = rdi, len = rcx)`: replace p's encoding with floor(p/2), which
 is (p-1)/2 for an odd candidate. -/
 def halve : Prog isa := .seq
-  (.block [.mov .r10 (.reg .rdi), .mov32 .r8 (.imm 0)]) (.loop (.block halveByte) .ne)
+  (.block [.mov .r10 (.reg .rdi), .alu32 .xor .r8 (.reg .r8)]) (.loop (.block halveByte) .ne)
 
 end VG.Impl.Ffdh.X86_64.ParameterCandidate

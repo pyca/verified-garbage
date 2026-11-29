@@ -48,7 +48,7 @@ search: `40 p_len`, or `64 p_len` for an exponent of 3 (its eight octets,
 most significant first, read as a word: `3 · 2^56`). -/
 def entryWords : List Instr := [
   .mov .rcx (.mem (stw 1)), .mov .r9 (.mem (stw 6)), .store (field 1) .rcx,
-  .mov32 .rdx (.imm 0), .store (field 8) .rdx,
+  .alu32 .xor .rdx (.reg .rdx), .store (field 8) .rdx,
   .mov .rdx (.reg .rcx), .shift .shl .rdx 3, .mov .r11 (.reg .rdx), .shift .shl .rdx 2,
   .alu .add .rdx (.reg .r11), .mov .r11 (.reg .rcx), .shift .shl .r11 6,
   .movImm64 .r8 0x0300000000000000, .alu .cmp .r9 (.reg .r8),
@@ -81,7 +81,7 @@ consumed. Its stack arguments at the 48 octets the call's frame allocates. -/
 def searchArgs : List Instr := [
   .mov .rax (.mem (field 7)), .mov .r10 (.mem (stw 4)),
   .mov .rsi (.mem (field 1)), .mov .r9 (.reg .rsi), .shift .shl .r9 2, .alu .add .r9 (.mem (field 0)),
-  .mov .rdi (.reg .r9), .alu .add .rdi (.reg .rsi), .mov32 .r11 (.imm 0),
+  .mov .rdi (.reg .r9), .alu .add .rdi (.reg .rsi), .alu32 .xor .r11 (.reg .r11),
   .alu .test .r10 (.reg .r10), .cmov .e .rdi (.reg .r9), .cmov .e .rsi (.reg .r11),
   .store { base := .rsp } .rsi, .mov .rsi (.mem (field 1)),
   .mov .rdx (.mem (field 3)), .alu .add .rdx (.mem (field 8)), .store { base := .rsp, disp := 8 } .rdx,
@@ -129,7 +129,7 @@ def nextPrime (phase : Nat) : List Instr := [
 /-- The search ends with `status`: no phase or generations left, and zeros
 for the key but its status 1. -/
 def finishWith (status : Nat) : List Instr := [
-  .mov .rax (.mem (field 7)), .mov32 .rcx (.imm 0), .store (stw 4) .rcx, .store (stw 5) .rcx,
+  .mov .rax (.mem (field 7)), .alu32 .xor .rcx (.reg .rcx), .store (stw 4) .rcx, .store (stw 5) .rcx,
   .mov32 .rcx (.imm (BitVec.ofNat 32 status)), .store (field 10) .rcx]
 
 def fail (status : Nat) : Prog isa := .seq clearAll (.block (finishWith status))

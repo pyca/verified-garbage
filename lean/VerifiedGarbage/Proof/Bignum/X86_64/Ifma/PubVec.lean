@@ -603,10 +603,10 @@ theorem vec_ok (hl : PubOk l) {s : State} {B H X : Addr} {M k : Nat} (e : Env l 
   -- `r13 := 0`
   refine WP.seq (WP.seq ?_)
   rw [WP.block_cons_iff]
-  refine ⟨s.setReg32 .r13 (BitVec.ofNat 32 0), rfl, WP.block_nil ?_⟩
-  generalize ht : s.setReg32 .r13 (BitVec.ofNat 32 0) = t₀
+  refine ⟨_, VG.Proof.MlKem.X86_64.exec_xor_self s .r13, WP.block_nil ?_⟩
+  generalize ht : (arithFlags s (0 : BitVec 32) false false).setReg32 .r13 0 = t₀
   obtain g₀ : ∀ r, r ≠ .r13 → t₀.gpr r = s.gpr r := fun r hr => by
-    rw [← ht, State.setReg32, RegUpd.gpr_setReg_of_ne _ _ hr]
+    rw [← ht, State.setReg32, RegUpd.gpr_setReg_of_ne _ _ hr, RegUpd.gpr_arithFlags]
   obtain r13₀ : t₀.gpr .r13 = BitVec.ofNat 64 0 := by rw [← ht, State.setReg32, RegUpd.gpr_setReg_self]; rfl
   obtain mt : t₀.mem = s.mem := by rw [← ht]; rfl
   obtain rdt : t₀.rd = s.rd := by rw [← ht]; rfl

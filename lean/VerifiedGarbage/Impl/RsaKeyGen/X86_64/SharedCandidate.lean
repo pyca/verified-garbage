@@ -26,11 +26,11 @@ def mrRoundWith (mul : Nat → Nat → Nat → Prog isa) (body : Prog isa) : Lis
 
 
 def millerRabinWith (mul : Nat → Nat → Nat → Prog isa) (body : Prog isa) : List (Prog isa) := [
-  .block [.mov32 .rax (.imm 1), .store (hdr kI) .rax, .mov32 .rax (.imm 0), .store (hdr kUni) .rax],
+  .block [.mov32 .rax (.imm 1), .store (hdr kI) .rax, .alu32 .xor .rax (.reg .rax), .store (hdr kUni) .rax],
   .loop (seqs [
     .block [.mov .rcx (.mem (hdr kRandLen)), .mov .rax (.mem (hdr kUsed)), .alu .sub .rcx (.reg .rax),
       .mov .rax (.mem (hdr kLen)), .alu .cmp .rcx (.reg .rax)],
-    .ite .b (.block [.mov32 .rax (.imm 0), .store (hdr kStat) .rax]) (seqs (mrRoundWith mul body)),
+    .ite .b (.block [.alu32 .xor .rax (.reg .rax), .store (hdr kStat) .rax]) (seqs (mrRoundWith mul body)),
     .block [.mov .rax (.mem (hdr kStat)), .alu .cmp .rax (.imm 4)]]) .e]
 
 

@@ -264,7 +264,7 @@ theorem verifyingAccepted_ok (M : Mont) (Sq : MontS) {p : VerifyingInput} {origi
 
 theorem verifyingRejected_ok {p : VerifyingInput} {original s : State} (h : VerifyingPre p original)
     (hs : VerifyingShapePost p original h.pLength h.qLength s) (ha : p.accepted = false) :
-    WP isa (.block (([.mov32 .rax (.imm 0)] : List Instr) ++ VG.Impl.Bignum.X86_64.Public.exit)) s
+    WP isa (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ VG.Impl.Bignum.X86_64.Public.exit)) s
       (VerifyingPost p original) := by
   have hparams : ¬ Spec.Dsa.parametersValid (Spec.Dsa.publicKeyBytes p.pLen p.qLen p.key).params :=
     shapeAccepted_false ha (Spec.Dsa.decodeBE p.components.g)
@@ -566,7 +566,7 @@ open VG.Impl.Dsa.Layout VG.Impl.Dsa.X86_64
 open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 
 def validateFields : List Instr :=
-  [.mov32 .rax (.imm 0), .store (SignVerify.initial .out) .rax, .store (SignVerify.initial .nonce) .rax,
+  [.alu32 .xor .rax (.reg .rax), .store (SignVerify.initial .out) .rax, .store (SignVerify.initial .nonce) .rax,
     .store (SignVerify.initial .p) .rdi, .store (SignVerify.initial .pLen) .rdx,
     .store (SignVerify.initial .qLen) .rcx, .store (SignVerify.initial .signature) .r8,
     .store (SignVerify.initial .digest) .rax, .store (SignVerify.initial .digestLen) .rax]

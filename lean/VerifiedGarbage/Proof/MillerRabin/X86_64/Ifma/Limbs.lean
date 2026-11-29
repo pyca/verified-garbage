@@ -247,11 +247,11 @@ theorem shr52 {S : Nat} (h : S < 2 ^ 64) : BitVec.ofNat 64 S >>> 52 = BitVec.ofN
     Nat.mod_eq_of_lt h, Nat.mod_eq_of_lt (by omega_arith)]
 
 theorem mov32_ok {s : State} (r : Reg) :
-    WP isa (.block [.mov32 r (.imm 0)]) s fun t =>
+    WP isa (.block [.alu32 .xor r (.reg r)]) s fun t =>
       t.gpr r = BitVec.ofNat 64 0 ∧ Keep [r] s t ∧ t.mem = s.mem ∧ t.mxcsr = s.mxcsr := by
-  refine WP.block_cons_iff.2 ⟨s.setReg32 r 0, rfl, WP.block_nil ⟨?_, ⟨fun q hq => ?_, rfl, rfl⟩, rfl, rfl⟩⟩
+  refine WP.block_cons_iff.2 ⟨_, VG.Proof.MlKem.X86_64.exec_xor_self s r, WP.block_nil ⟨?_, ⟨fun q hq => ?_, rfl, rfl⟩, rfl, rfl⟩⟩
   · rw [State.setReg32, RegUpd.gpr_setReg_self]; rfl
-  · rw [State.setReg32, RegUpd.gpr_setReg_of_ne _ _ (fun h => hq (by simp [h]))]
+  · rw [State.setReg32, RegUpd.gpr_setReg_of_ne _ _ (fun h => hq (by simp [h])), RegUpd.gpr_arithFlags]
 
 theorem mov32_1_ok {s : State} (r : Reg) :
     WP isa (.block [.mov32 r (.imm 1)]) s fun t =>

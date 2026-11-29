@@ -47,7 +47,7 @@ theorem zeroHead_ok {s : State} {B : Addr} {Z : Nat}
     (hs : Scr s B Z) (hdi : s.gpr .rdi = B) (hZ : pWorkspace ≤ Z)
     (a : Operand) (ha : pointerFits a.pointer) :
     WP isa (.block (Core.pointer a.pointer ++ ([.mov .rsi (.reg .rax),
-      .mov .rcx (.mem (Core.field a.length)), .mov32 .r8 (.imm 0)] : List Instr))) s fun t =>
+      .mov .rcx (.mem (Core.field a.length)), .alu32 .xor .r8 (.reg .r8)] : List Instr))) s fun t =>
       t.gpr .rsi = pointerValue s.mem B a.pointer ∧ t.gpr .rcx = word s.mem B a.length.offset ∧
       t.gpr .r8 = 0 ∧ t.mem = s.mem ∧ Keep [.rax, .rsi, .rcx, .r8] s t := by
   rw [WP.block_append_iff]
@@ -182,7 +182,7 @@ theorem equalHead_ok {s : State} {B : Addr} {Z : Nat}
     (a b : Operand) (ha : pointerFits a.pointer) (hb : pointerFits b.pointer) :
     WP isa (.block (Core.pointer a.pointer ++ ([.mov .rsi (.reg .rax)] : List Instr) ++
       Core.pointer b.pointer ++ ([.mov .rdx (.reg .rax), .mov .rcx (.mem (Core.field a.length)),
-        .mov32 .r8 (.imm 0)] : List Instr))) s fun t =>
+        .alu32 .xor .r8 (.reg .r8)] : List Instr))) s fun t =>
       t.gpr .rsi = pointerValue s.mem B a.pointer ∧ t.gpr .rdx = pointerValue s.mem B b.pointer ∧
       t.gpr .rcx = word s.mem B a.length.offset ∧ t.gpr .r8 = 0 ∧ t.mem = s.mem ∧
       Keep [.rax, .rsi, .rdx, .rcx, .r8] s t := by
@@ -378,9 +378,9 @@ theorem minusCore_ok {s : State} {B : Addr} {Z w amount : Nat} {minv : BitVec 64
   refine WP.seq (WP.mono (minusHead_ok hg hZ ha) fun u ⟨hu12, husi, hubx, hfu, hval, hku⟩ => ?_)
   have huN : ∀ k ≤ w, wv u.mem B (slot w aN) k = wv s.mem B (slot w aN) k :=
     fun k hk => hfu.wv (by omega_using [hsep, hk]) (by omega_using [hnowrap, hn, hk])
-  have h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 1 → t.mem = u.mem → Keep [.r14] u t → t.cf = u.cf →
+  have h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 1 → t.mem = u.mem → Keep [.r14] u t →
       MinusInv u B Z (slot w aN) (slot w aY) amount 1 t := by
-    intro t ht14 htm hkt _
+    intro t ht14 htm hkt
     obtain ⟨c, huc, huv⟩ := hval
     refine ⟨hg.scr.congr (hkt.2.2.trans hku.2.2), hkt.mono (by decide), ht14,
       by rw [htm]; exact Outside.refl _ _ _ _, ⟨c, (hkt.gpr (by decide)).trans huc, ?_⟩⟩

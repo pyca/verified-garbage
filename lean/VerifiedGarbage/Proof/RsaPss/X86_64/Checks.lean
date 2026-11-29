@@ -53,7 +53,7 @@ structure HashChecks (P : Params) (D : Nat) (n : Nat) : Prop where
   select : ∃ hc, (taint.check (pT n [21, 29] []) (select (ckH P D)) hc).isSome = true
   /-- `mgfXor`'s seed and counter. -/
   mgfHead : ∃ hc, (taint.check (pT n [21, 23, 24] [])
-    (.block (mgfSeed (ckH P D) ++ [.mov32 .rax (.imm 0), .store (sp sCtr) .rax, .store (sp sDone) .rax])) hc).isSome
+    (.block (mgfSeed (ckH P D) ++ [.alu32 .xor .rax (.reg .rax), .store (sp sCtr) .rax, .store (sp sDone) .rax])) hc).isSome
     = true
   /-- `encode`'s and `checkEncoding`'s check of `emLen`. -/
   fit : ∃ hc, (taint.check (pT n [17] []) (.block (fitH (ckH P D))) hc).isSome = true
@@ -86,7 +86,7 @@ structure SignChecks (P : Params) (D : Nat) : Prop where
   /-- `putH`'s copy of `H` (the rest reloads its words). -/
   putH : ∃ hc, (taint.check (pT 2 [21, 23, 24] [])
     (.seq (.block ([.mov .rdi (.mem (sp sEb)), .mov .rax (.mem (sp sDb)), .alu .add .rdi (.reg .rax)] ++
-      scr .rsi oDig ++ [.mov32 .r8 (.imm 0)]))
+      scr .rsi oDig ++ [.alu32 .xor .r8 (.reg .r8)]))
       (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rdi .r8) .rax] (.imm (BitVec.ofNat 32 (ckH P D).D)))) hc).isSome
     = true
 

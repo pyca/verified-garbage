@@ -26,7 +26,7 @@ def save : List Instr := padAddress ++ [
 /-- Restore the workspace, translate the low 32-bit result to RSA's mask,
 and restore rbx. The result never controls a branch here. -/
 def restore : List Instr := [
-  .mov .rdi (.reg .rbx), .mov32 .rax (.reg .rax), .mov .rcx (.imm 0),
+  .mov .rdi (.reg .rbx), .mov32 .rax (.reg .rax), .alu32 .xor .rcx (.reg .rcx),
   .alu .sub .rcx (.reg .rax), .store (hdr kFlag) .rcx] ++
   padAddress ++ [.mov .rbx (.mem (at0 .rcx))]
 

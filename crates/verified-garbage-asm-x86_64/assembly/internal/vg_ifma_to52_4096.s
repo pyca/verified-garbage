@@ -611,7 +611,7 @@ vg_ifma_to52_4096:
 	shr rax, 24
 	and rax, r12
 	mov QWORD PTR [r11+600], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r11+632], rax
 	ret
 	.p2align 6

@@ -15,7 +15,7 @@ namespace VG.Impl.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Impl.Bignum.X86_64
 
 def pSearchInit : List Instr :=
-  [.mov32 .rax (.imm 0), .store (hdr 0) .rax,
+  [.alu32 .xor .rax (.reg .rax), .store (hdr 0) .rax,
    .mov32 .rax (.imm 1), .store (hdr 1) .rax]
 
 def pSearchAdvanceHead (limit stride : Nat) : List Instr :=

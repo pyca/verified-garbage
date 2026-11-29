@@ -498,7 +498,7 @@ counter and `done` set to 0. -/
 theorem mgfHead_ok (H : Hash) {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
     (R : Rep u.mem F S V W) {e db : Nat} (hd : DbAt H.D e db) (he : W 23 = off S e)
     (hdb : W 24 = BitVec.ofNat 64 db) :
-    WP isa (.block (mgfSeed H ++ ([.mov32 .rax (.imm 0), .store (sp sCtr) .rax, .store (sp sDone) .rax] : List Instr))) u
+    WP isa (.block (mgfSeed H ++ ([.alu32 .xor .rax (.reg .rax), .store (sp sCtr) .rax, .store (sp sDone) .rax] : List Instr))) u
       fun v => Lay v F S ∧ Keep [.rax] u v ∧ Rep v.mem F S V
         (upd (upd (upd (upd W 29 (off S (e + db))) 30 (BitVec.ofNat 64 H.D)) 31 0#64) 32 0#64) := by
   have G' := L.geo

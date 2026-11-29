@@ -638,7 +638,7 @@ theorem sharedMrIter_ok (M : Mont) {mm : Nat → Nat → Nat → Prog isa} (hmc 
     WP isa (seqs [
       .block [.mov .rcx (.mem (hdr kRandLen)), .mov .rax (.mem (hdr kUsed)), .alu .sub .rcx (.reg .rax),
         .mov .rax (.mem (hdr kLen)), .alu .cmp .rcx (.reg .rax)],
-      .ite .b (.block [.mov32 .rax (.imm 0), .store (hdr kStat) .rax]) (seqs (mrRoundWith mm R.run)),
+      .ite .b (.block [.alu32 .xor .rax (.reg .rax), .store (hdr kStat) .rax]) (seqs (mrRoundWith mm R.run)),
       .block [.mov .rax (.mem (hdr kStat)), .alu .cmp .rax (.imm 4)]]) s fun s' =>
       (isa.eval .e s' = some false ∧ SharedMrEnd B sp Z w mi c r s₀ res s' ∧ (res = none → r.length < used + 8 * w) ∧
         (∀ b rest, res = some (b, rest) → rest.length + (used + 8 * w) = r.length)) ∨
@@ -786,7 +786,7 @@ theorem sharedMrInit_ok {B sp : Addr} {Z w : Nat} {mi : BitVec 64} {c ch bm : Na
     (hrlen : word s.mem B (8 * kRandLen) = BitVec.ofNat 64 r.length)
     (hchk : word s.mem B (8 * kChecks) = BitVec.ofNat 64 ch) (hsrc : Src s B Z rp r)
     (hus : word s.mem B (8 * kUsed) = BitVec.ofNat 64 used) (hu1 : 8 * w ≤ used) (hu2 : used ≤ r.length) :
-    WP isa (.block [.mov32 .rax (.imm 1), .store (hdr kI) .rax, .mov32 .rax (.imm 0), .store (hdr kUni) .rax]) s
+    WP isa (.block [.mov32 .rax (.imm 1), .store (hdr kI) .rax, .alu32 .xor .rax (.reg .rax), .store (hdr kUni) .rax]) s
       (SharedMrSt B sp Z w mi c ch rp r s (mrRest c ch r 1 0 used) 1 0 used) := by
   have hg := hc.good
   have hZ := hd.z

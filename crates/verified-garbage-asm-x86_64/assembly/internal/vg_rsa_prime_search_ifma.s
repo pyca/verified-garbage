@@ -33,7 +33,7 @@ vg_rsa_prime_search_ifma:
 	shl rcx, 15
 	add rcx, rsi
 	mov QWORD PTR [r12+16], rcx
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r12+24], rax
 	mov QWORD PTR [r12+128], rax
 20:
@@ -90,7 +90,7 @@ vg_rsa_prime_search_ifma:
 210:
 	jmp 28f
 27:
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r12], rax
 	mov QWORD PTR [r12+24], rax
 	mov eax, 3
@@ -98,7 +98,7 @@ vg_rsa_prime_search_ifma:
 	mov rdi, r12
 	mov rsi, QWORD PTR [rdi+40]
 	mov rcx, QWORD PTR [rdi+48]
-	mov eax, 0
+	xor eax, eax
 211:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
@@ -119,11 +119,11 @@ vg_rsa_prime_search_ifma:
 	cmp rax, rcx
 	cmovae rax, rcx
 	mov QWORD PTR [r12+24], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r12+136], rax
 	jmp 213f
 212:
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r12], rax
 	mov QWORD PTR [r12+24], rax
 	mov eax, 3
@@ -131,7 +131,7 @@ vg_rsa_prime_search_ifma:
 	mov rdi, r12
 	mov rsi, QWORD PTR [rdi+40]
 	mov rcx, QWORD PTR [rdi+48]
-	mov eax, 0
+	xor eax, eax
 214:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
@@ -146,7 +146,7 @@ vg_rsa_prime_search_ifma:
 	mov rax, QWORD PTR [r12+128]
 	add rax, rcx
 	mov QWORD PTR [r12+128], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r12], rax
 	mov QWORD PTR [r12+24], rax
 	mov eax, 1
@@ -154,7 +154,7 @@ vg_rsa_prime_search_ifma:
 24:
 	jmp 22f
 21:
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r12], rax
 	mov QWORD PTR [r12+24], rax
 	mov eax, 3
@@ -162,7 +162,7 @@ vg_rsa_prime_search_ifma:
 	mov rdi, r12
 	mov rsi, QWORD PTR [rdi+40]
 	mov rcx, QWORD PTR [rdi+48]
-	mov eax, 0
+	xor eax, eax
 215:
 	mov BYTE PTR [rsi], al
 	add rsi, 1

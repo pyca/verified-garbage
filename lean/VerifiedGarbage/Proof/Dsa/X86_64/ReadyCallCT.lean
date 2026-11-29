@@ -83,7 +83,7 @@ open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 def addHead (a b : Nat) : List Instr :=
   [.mov .rbx (.mem (hdr (sArr a))), .mov .r9 (.mem (hdr (sArr b))), .mov .r10 (.mem (hdr (sArr Public.aN))),
     .mov .r8 (.mem (hdr (sArr Public.aAcc))), .mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr Public.aTmp))),
-    .mov32 .rbp (.imm 0)]
+    .alu32 .xor .rbp (.reg .rbp)]
 
 /-- `addMod`'s sum. -/
 def addLoop : Prog isa :=
@@ -92,7 +92,7 @@ def addLoop : Prog isa :=
 
 /-- `addMod`'s carry and the reload of its output's base. -/
 def addCarry (o : Nat) : List Instr :=
-  [.mov32 .rax (.imm 0), cfFromRbp, .alu .adc .rax (.imm 0), .store (ix .r8 .r12) .rax,
+  [.alu32 .xor .rax (.reg .rax), cfFromRbp, .alu .adc .rax (.imm 0), .store (ix .r8 .r12) .rax,
     .mov .rbx (.mem (hdr (sArr o)))]
 
 theorem addCode_eq (o a b : Nat) :
@@ -142,8 +142,8 @@ theorem addCarry_ok {o a b : Nat} (ho : o < 8) (ha : a < 8) (hb : b < 8)
   have sT := sl b hb
   have p1 := slot_sep (w := L.w) haAcc
   have p2 := slot_sep (w := L.w) hbAcc
-  have h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s₁.mem → Keep [.r14] s₁ t → t.cf = s₁.cf →
-      AddInv s₁ L.B L.Z (slot L.w Public.aAcc) (slot L.w a) (slot L.w b) 0 t := fun t h14 hm k _ =>
+  have h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s₁.mem → Keep [.r14] s₁ t →
+      AddInv s₁ L.B L.Z (slot L.w Public.aAcc) (slot L.w a) (slot L.w b) 0 t := fun t h14 hm k =>
     ⟨hs₁.congr k.2.2, k.mono (by decide), h14, by rw [hm]; exact Outside.refl _ _ _ _,
       ⟨false, (k.gpr (by decide)).trans hbp, by rw [hm]; rfl⟩⟩
   refine WP.seq (WP.mono (wordLoop_ok (start := 0) (N := L.w) (by omega_arith) hw'

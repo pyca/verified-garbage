@@ -2191,7 +2191,7 @@ theorem VerifyingShaped.rdi {reference : VerifyingCall} {s : State} (h : Verifyi
   exact hs.rdi.trans (congrArg ExecutionLayout.base ha.layout)
 
 theorem verifyFailure_ct : RelCT isa (Two (fun B : Addr => fun s => s.gpr .rdi = B))
-    (.block (([.mov32 .rax (.imm 0)] : List Instr) ++ VG.Impl.Bignum.X86_64.Public.exit))
+    (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ VG.Impl.Bignum.X86_64.Public.exit))
     (fun _ _ => True) :=
   two_taint [.rdi] (pins_of (fun B _ => B) (by
     intro B s h r hr

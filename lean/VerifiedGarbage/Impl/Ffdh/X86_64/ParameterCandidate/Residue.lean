@@ -21,8 +21,8 @@ def foldWord : List Instr :=
 /-- RSI := a word congruent to the candidate in aN modulo 2^64 − 1, the sum
 of its words with end-around carries (2^64 ≡ 1). R8 keeps aN's base. -/
 def fold : Prog isa := .seq
-  (.block [.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN))), .mov32 .rsi (.imm 0),
-    .mov32 .r14 (.imm 0)])
+  (.block [.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN))), .alu32 .xor .rsi (.reg .rsi),
+    .alu32 .xor .r14 (.reg .r14)])
   (.loop (.seq (.block foldWord) (.block [.alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r12)])) .ne)
 
 /-- RSI := RSI mod 2^k + RSI / 2^k, which keeps RSI modulo 255 for k a
@@ -43,11 +43,11 @@ def memberStep (v : Nat) : List Instr :=
 
 /-- RAX := 1 if the remainder in RSI is one of `vals`, else 0, without a branch. -/
 def memberFlag (vals : List Nat) : List Instr :=
-  [.mov32 .rax (.imm 0), .mov32 .rcx (.imm 1)] ++ vals.flatMap memberStep
+  [.alu32 .xor .rax (.reg .rax), .mov32 .rcx (.imm 1)] ++ vals.flatMap memberStep
 
 /-- ZF iff RAX is 1 and aN's low word, masked by `mask`, is 3. -/
 def lowCheck (mask : Nat) : List Instr :=
-  [.mov .rdx (.mem (at0 .r8)), .alu .and .rdx (.imm (BitVec.ofNat 32 mask)), .mov32 .rcx (.imm 0),
+  [.mov .rdx (.mem (at0 .r8)), .alu .and .rdx (.imm (BitVec.ofNat 32 mask)), .alu32 .xor .rcx (.reg .rcx),
     .alu .cmp .rdx (.imm 3), .cmov .ne .rax (.reg .rcx), .alu .cmp .rax (.imm 1)]
 
 /-- The remainders modulo 255 = 3 · 5 · 17 of a candidate p ≡ 3 mod 8 that

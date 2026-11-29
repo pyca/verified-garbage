@@ -149,7 +149,7 @@ open VG.Proof.MlKem.X86_64 (Keep WP.keep ifp ifn)
 variable {tsH tsG : List FnTable}
 
 def cA1 : List Instr :=
-  [.mov .rcx (.mem (sp sScr)), .movzx8 .r9 (at_ .rcx), .mov .r10 (.mem (sp sLo)), .mov32 .r11 (.imm 0),
+  [.mov .rcx (.mem (sp sScr)), .movzx8 .r9 (at_ .rcx), .mov .r10 (.mem (sp sLo)), .alu32 .xor .r11 (.reg .r11),
     .alu .sub .r11 (.reg .r10), .alu .and .r9 (.reg .r11), .alu .cmp .r9 (.imm 1), .alu .sbb .r9 (.reg .r9),
     .store (sp sAcc) .r9]
 

@@ -224,7 +224,7 @@ def HE (a : HA) (t : State) : Prop :=
 /-- The taint checks of the pieces that do not depend on the hash function. -/
 structure FixedChecks (n : Nat) : Prop where
   scrSt : ∃ hc, (taint.check (pT n [21, 28, 8, 9, 10] []) (.block (scr .rdi oSt)) hc).isSome = true
-  startB : ∃ hc, (taint.check (pT n [21, 28, 8, 9, 10] []) (.block [.mov32 .rax (.imm 0), .store (sp sB) .rax])
+  startB : ∃ hc, (taint.check (pT n [21, 28, 8, 9, 10] []) (.block [.alu32 .xor .rax (.reg .rax), .store (sp sB) .rax])
     hc).isSome = true
   nextB : ∃ hc, (taint.check (pT n [21, 28, 8, 9, 10, 29] []) (.block nextBlock) hc).isSome = true
   digArgs : ∃ hc, (taint.check (pT n [21] []) (.block (scr .rdi oSel ++ scr .rsi oDig)) hc).isSome = true
@@ -507,7 +507,7 @@ theorem lenLoop_ct (hc : HashChecks H.P H.D n) : RelCT isa (Two (HF H dn f n)) (
     ⟨h.1, h.2.1.next O.L O.keep.2.2 O.R hw ⟨fb, hf, hfb⟩, h.2.2.tr sy⟩
 
 theorem startB_ct (hfx : FixedChecks n) :
-    RelCT isa (Two (HF H dn f n)) (.block [.mov32 .rax (.imm 0), .store (sp sB) .rax])
+    RelCT isa (Two (HF H dn f n)) (.block [.alu32 .xor .rax (.reg .rax), .store (sp sB) .rax])
       (Two fun a t => 0 < a.nbm ∧ HL H dn f n a 0 t) := by
   obtain ⟨_, hp⟩ := hfx.startB
   refine two_post (two_pub n [21, 28, 8, 9, 10] [] HA.F HA.S HA.rest (hws H dn) (fun _ => [])
@@ -979,7 +979,7 @@ def ME (a : MA) (t : State) : Prop :=
 include hG in
 theorem mgfHead_ct (hc : HashChecks H.P H.D n) :
     RelCT isa (Two (ME G g n H))
-      (.block (mgfSeed H ++ ([.mov32 .rax (.imm 0), .store (sp sCtr) .rax, .store (sp sDone) .rax] : List Instr)))
+      (.block (mgfSeed H ++ ([.alu32 .xor .rax (.reg .rax), .store (sp sCtr) .rax, .store (sp sDone) .rax] : List Instr)))
       (Two fun a t => 0 < mN G.D a ∧ MI G g n H (Gs := Gs) a 0 t) := by
   have hD := (sizes hG).2.2.2.2
   obtain ⟨_, hhd⟩ := hc.mgfHead

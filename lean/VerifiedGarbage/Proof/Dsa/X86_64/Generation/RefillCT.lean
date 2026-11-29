@@ -323,7 +323,7 @@ theorem stateWords_ready {n pLen qLen : Nat} {D : DonePublic} {s : State} (h : D
     (hrcx : s.gpr .rcx = D.c1) (first : List Instr)
     (hfirst : first = [.mov .rax (.mem (Impl.Dsa.X86_64.Generation.Refill.ctl 2)), .store (at0 .rcx) .rax,
         .store { base := .rcx, disp := 24 } .rdx] ∨
-      first = [.mov32 .rax (.imm 0), .store (at0 .rcx) .rax, .store { base := .rcx, disp := 24 } .rax]) :
+      first = [.alu32 .xor .rax (.reg .rax), .store (at0 .rcx) .rax, .store { base := .rcx, disp := 24 } .rax]) :
     WP isa (.block first) s (DoneAt n pLen qLen D) := by
   have s0 := doneAt_stIn h (d := 0) (by decide)
   have s3 := doneAt_stIn h (d := 24) (by decide)
@@ -388,7 +388,7 @@ theorem doneAt_rcx_pins (n pLen qLen : Nat) (f : DonePublic → BitVec 64) :
 theorem stateBlock_ct (n pLen qLen : Nat) (first : List Instr)
     (hfirst : first = [.mov .rax (.mem (Impl.Dsa.X86_64.Generation.Refill.ctl 2)), .store (at0 .rcx) .rax,
         .store { base := .rcx, disp := 24 } .rdx] ∨
-      first = [.mov32 .rax (.imm 0), .store (at0 .rcx) .rax, .store { base := .rcx, disp := 24 } .rax]) :
+      first = [.alu32 .xor .rax (.reg .rax), .store (at0 .rcx) .rax, .store { base := .rcx, disp := 24 } .rax]) :
     RelCT isa (Two (DoneAt n pLen qLen))
       (.block ([.mov .rcx (.mem (Impl.Dsa.X86_64.Generation.Refill.ctl 1))] ++ first)) (Two (DoneAt n pLen qLen)) := by
   have tf : ∃ hc, (taint.check (Taint.ofRegs [.rsp, .rcx]) (.block first) hc).isSome = true := by
@@ -536,7 +536,7 @@ theorem results_ct (n pLen qLen : Nat) (hp : pLen = 128 ∨ pLen = 256 ∨ pLen 
       refine RelCT.block_append (RelCT.seq ((stateBlock_ct n pLen qLen _ (Or.inl rfl)).mono
         (fun _ _ h => two_mono (fun _ _ h => h.1.1) h) fun _ _ h => h) (usedBlock_ct n pLen qLen _ (Or.inl rfl)))
     · refine (show RelCT isa _ (.block (([.mov .rcx (.mem (Impl.Dsa.X86_64.Generation.Refill.ctl 1))] ++
-          [.mov32 .rax (.imm 0), .store (at0 .rcx) .rax, .store { base := .rcx, disp := 24 } .rax]) ++
+          [.alu32 .xor .rax (.reg .rax), .store (at0 .rcx) .rax, .store { base := .rcx, disp := 24 } .rax]) ++
           ([.mov .rax (.mem (Impl.Dsa.X86_64.Generation.Refill.ctl 3)),
             .mov .rcx (.mem (Impl.Dsa.X86_64.Generation.Refill.ctl 0))] ++ [.store (at0 .rcx) .rax]))) _ from ?_)
       refine RelCT.block_append (RelCT.seq ((stateBlock_ct n pLen qLen _ (Or.inr rfl)).mono
@@ -544,7 +544,7 @@ theorem results_ct (n pLen qLen : Nat) (hp : pLen = 128 ∨ pLen = 256 ∨ pLen 
   · refine RelCT.seq (R := Two (OneTested n pLen qLen)) ?_
       (two_ite (fun D s t hs ht => hs.2.trans ht.2.symm) ?_ ?_)
     · refine (show RelCT isa _ (.block (([.mov .rcx (.mem (Impl.Dsa.X86_64.Generation.Refill.ctl 1))] ++
-          [.mov32 .rax (.imm 0), .store (at0 .rcx) .rax, .store { base := .rcx, disp := 24 } .rax]) ++
+          [.alu32 .xor .rax (.reg .rax), .store (at0 .rcx) .rax, .store { base := .rcx, disp := 24 } .rax]) ++
           Impl.Dsa.X86_64.Generation.successStatus)) _ from ?_)
       refine RelCT.block_append (RelCT.seq ((stateBlock_ct n pLen qLen _ (Or.inr rfl)).mono
         (fun _ _ h => two_mono (fun _ _ h => h.1.1) h) fun _ _ h => h)

@@ -16,7 +16,7 @@ open VG.Impl.Dsa.Layout VG.Impl.Dsa.X86_64
 open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 
 def signFields : List Instr :=
-  [.mov32 .rax (.imm 0), .store (SignVerify.initial .signature) .rax,
+  [.alu32 .xor .rax (.reg .rax), .store (SignVerify.initial .signature) .rax,
     .store (SignVerify.initial .out) .rdi, .store (SignVerify.initial .p) .rdx,
     .store (SignVerify.initial .pLen) .r8, .store (SignVerify.initial .nonce) .r9,
     .mov .rax (.mem (Crt.stk 1)), .store (SignVerify.initial .qLen) .rax,
@@ -24,7 +24,7 @@ def signFields : List Instr :=
     .mov .rax (.mem (Crt.stk 3)), .store (SignVerify.initial .digestLen) .rax]
 
 def verifyFields : List Instr :=
-  [.mov32 .rax (.imm 0), .store (SignVerify.initial .out) .rax, .store (SignVerify.initial .nonce) .rax,
+  [.alu32 .xor .rax (.reg .rax), .store (SignVerify.initial .out) .rax, .store (SignVerify.initial .nonce) .rax,
     .store (SignVerify.initial .p) .rdi, .store (SignVerify.initial .pLen) .rdx,
     .store (SignVerify.initial .qLen) .rcx, .store (SignVerify.initial .signature) .r8,
     .mov .rax (.mem (Crt.stk 1)), .store (SignVerify.initial .digest) .rax,

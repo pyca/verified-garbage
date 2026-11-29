@@ -1149,7 +1149,7 @@ vg_rsa_divsteps:
 	mov rcx, QWORD PTR [rdi+32]
 	mov rax, rcx
 	shr rax, 63
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [rdi+64], rdx
 	xor rcx, rdx
@@ -1158,7 +1158,7 @@ vg_rsa_divsteps:
 	mov rcx, QWORD PTR [rdi+40]
 	mov rax, rcx
 	shr rax, 63
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [rdi+72], rdx
 	xor rcx, rdx
@@ -1167,7 +1167,7 @@ vg_rsa_divsteps:
 	mov rcx, QWORD PTR [rdi+48]
 	mov rax, rcx
 	shr rax, 63
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [rdi], rdx
 	xor rcx, rdx
@@ -1176,7 +1176,7 @@ vg_rsa_divsteps:
 	mov rcx, QWORD PTR [rdi+56]
 	mov rax, rcx
 	shr rax, 63
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [rdi+8], rdx
 	xor rcx, rdx

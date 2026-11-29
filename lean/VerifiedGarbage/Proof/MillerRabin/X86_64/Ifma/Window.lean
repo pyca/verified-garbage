@@ -454,14 +454,14 @@ theorem load_ok {t : State} {B H : Addr} {o d n : Nat} {V : BitVec 64} (hB : t.g
 
 theorem init_ok {t : State} {B : Addr} {o W : Nat} (hB : t.gpr .rbx = B) (hW : W < 2 ^ 31)
     (hst : InRegions t.wr (B + BitVec.ofNat 64 o) 8) :
-    WP isa (.block ([.mov32 .rax (.imm 0), .store (at_ .rbx o) .rax,
+    WP isa (.block ([.alu32 .xor .rax (.reg .rax), .store (at_ .rbx o) .rax,
       .mov32 .r15 (.imm (BitVec.ofNat 32 W))] : List Instr)) t fun u =>
       u.mem = t.mem.writeW (off B o) (mask false) ∧ u.gpr .r15 = BitVec.ofNat 64 W ∧
       VG.Proof.MlKem.X86_64.Keep [.rax, .r15] t u ∧ u.mxcsr = t.mxcsr := by
   refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rax, .r15] (Q := fun u =>
     u.mem = t.mem.writeW (off B o) (mask false) ∧ u.gpr .r15 = BitVec.ofNat 64 W ∧ u.mxcsr = t.mxcsr) (by
     xrun [ea_at'', hB, hst, RegUpd.mxcsr_setReg]
-    refine ⟨rfl, ?_⟩
+    refine ⟨rfl, ?_, rfl⟩
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
     rw [Nat.mod_eq_of_lt (a := W) (by omega_using [hW]), Nat.mod_eq_of_lt (a := W) (by omega_using [hW])]) rfl)

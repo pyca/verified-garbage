@@ -60,7 +60,7 @@ def byte (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := 
 def expLoop (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) : Prog isa :=
   .seq (seqs ([.block [.mov .rax (.mem (hdr Crt.sLink)), .mov .rdx (.mem (Crt.ws .rax sp)),
     .store (hdr Crt.sExp) .rdx, .mov .rdx (.mem (Crt.ws .rax sl)), .store (hdr Crt.sExpLen) .rdx,
-    .mov32 .rdx (.imm 0), .store (hdr Crt.sI) .rdx]] ++ Crt.tabBuild mul))
+    .alu32 .xor .rdx (.reg .rdx), .store (hdr Crt.sI) .rdx]] ++ Crt.tabBuild mul))
     (.loop (byte sq mul) .ne)
 
 def encodedPower (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) : Prog isa :=

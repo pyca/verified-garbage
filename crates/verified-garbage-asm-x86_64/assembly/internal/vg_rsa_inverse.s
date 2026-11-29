@@ -23,7 +23,7 @@ vg_rsa_inverse:
 	sub rax, 1
 	mov r15, rax
 	add r12, 1
-	mov ebp, 0
+	xor ebp, ebp
 	mov rbx, r9
 	add rbx, rbx
 	add rbx, rbx
@@ -41,7 +41,7 @@ vg_rsa_inverse:
 	add r10, r9
 	add r10, rdi
 	add r10, 256
-	mov r14, 0
+	xor r14d, r14d
 20:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r15
@@ -115,7 +115,7 @@ vg_rsa_inverse:
 	mov rax, rcx
 	mul rsi
 	mov rcx, rax
-	mov r15d, 0
+	xor r15d, r15d
 	sub r15, rcx
 	mov r8, r9
 	add r8, r8
@@ -166,13 +166,13 @@ vg_rsa_inverse:
 	mov rax, QWORD PTR [rdi+40]
 	and rax, QWORD PTR [rdi+72]
 	add r10, rax
-	mov r11d, 0
+	xor r11d, r11d
 	mov r12, QWORD PTR [rdi+48]
 	and r12, QWORD PTR [rdi]
 	mov rax, QWORD PTR [rdi+56]
 	and rax, QWORD PTR [rdi+8]
 	add r12, rax
-	mov r13d, 0
+	xor r13d, r13d
 	mov rax, QWORD PTR [r8]
 	xor rax, QWORD PTR [rdi+64]
 	mul rcx
@@ -197,10 +197,10 @@ vg_rsa_inverse:
 	adc r13, rdx
 	mov rbx, r10
 	mov r10, r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rbp, r12
 	mov r12, r13
-	mov r13d, 0
+	xor r13d, r13d
 	add r8, 8
 22:
 	mov rax, QWORD PTR [r8]
@@ -232,7 +232,7 @@ vg_rsa_inverse:
 	add rax, r10
 	mov QWORD PTR [r8-8], rax
 	mov r10, r11
-	mov r11d, 0
+	xor r11d, r11d
 	mov rax, rbp
 	shr rax, 59
 	mov rbp, r12
@@ -240,13 +240,13 @@ vg_rsa_inverse:
 	add rax, r12
 	mov QWORD PTR [r8+r9*1-8], rax
 	mov r12, r13
-	mov r13d, 0
+	xor r13d, r13d
 	add r8, 8
 	cmp r8, r15
 	jne 22b
 	mov rax, rbx
 	shr rax, 63
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	shl rdx, 5
 	mov rax, rbx
@@ -255,7 +255,7 @@ vg_rsa_inverse:
 	mov QWORD PTR [r8-8], rax
 	mov rax, rbp
 	shr rax, 63
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	shl rdx, 5
 	mov rax, rbp
@@ -285,8 +285,8 @@ vg_rsa_inverse:
 	mov rax, QWORD PTR [rdi+40]
 	and rax, QWORD PTR [rdi+72]
 	add r10, rax
-	mov r11d, 0
-	mov r12d, 0
+	xor r11d, r11d
+	xor r12d, r12d
 	mov rax, QWORD PTR [r8]
 	xor rax, QWORD PTR [rdi+64]
 	mul rcx
@@ -311,14 +311,14 @@ vg_rsa_inverse:
 	adc r12, 0
 	mov r10, r11
 	mov r11, r12
-	mov r12d, 0
+	xor r12d, r12d
 	mov r13, QWORD PTR [rdi+48]
 	and r13, QWORD PTR [rdi]
 	mov rax, QWORD PTR [rdi+56]
 	and rax, QWORD PTR [rdi+8]
 	add r13, rax
-	mov r14d, 0
-	mov ebx, 0
+	xor r14d, r14d
+	xor ebx, ebx
 	mov rax, QWORD PTR [r8]
 	xor rax, QWORD PTR [rdi]
 	mov rdx, QWORD PTR [rdi+48]
@@ -345,7 +345,7 @@ vg_rsa_inverse:
 	adc rbx, 0
 	mov r13, r14
 	mov r14, rbx
-	mov ebx, 0
+	xor ebx, ebx
 	add r8, 8
 23:
 	mov rax, QWORD PTR [r8]
@@ -390,16 +390,16 @@ vg_rsa_inverse:
 	mov QWORD PTR [r8+r9*1-8], r13
 	mov r10, r11
 	mov r11, r12
-	mov r12d, 0
+	xor r12d, r12d
 	mov r13, r14
 	mov r14, rbx
-	mov ebx, 0
+	xor ebx, ebx
 	add r8, 8
 	cmp r8, r15
 	jne 23b
 	mov rax, QWORD PTR [r8-8]
 	shr rax, 63
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	mov rax, rdx
 	xor rax, QWORD PTR [rdi+64]
@@ -410,7 +410,7 @@ vg_rsa_inverse:
 	adc r12, 0
 	mov rax, QWORD PTR [r8-8]
 	shr rax, 63
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	mov rax, rdx
 	xor rax, QWORD PTR [rdi]
@@ -421,7 +421,7 @@ vg_rsa_inverse:
 	adc rbx, 0
 	mov rax, QWORD PTR [r8+r9*1-8]
 	shr rax, 63
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	mov rax, rdx
 	xor rax, QWORD PTR [rdi+72]
@@ -432,7 +432,7 @@ vg_rsa_inverse:
 	adc r12, 0
 	mov rax, QWORD PTR [r8+r9*1-8]
 	shr rax, 63
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	mov rax, rdx
 	xor rax, QWORD PTR [rdi+8]
@@ -485,8 +485,8 @@ vg_rsa_inverse:
 	add r8, r9
 	add r8, rdi
 	add r8, 256
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 24:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -507,9 +507,9 @@ vg_rsa_inverse:
 	add r8, 256
 	mov rax, QWORD PTR [r8+r13*8]
 	shr rax, 63
-	mov r15d, 0
+	xor r15d, r15d
 	sub r15, rax
-	mov ebp, 0
+	xor ebp, ebp
 	mov rbx, r9
 	add rbx, rbx
 	add rbx, rbx
@@ -529,7 +529,7 @@ vg_rsa_inverse:
 	add r10, r9
 	add r10, rdi
 	add r10, 256
-	mov r14, 0
+	xor r14d, r14d
 25:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r15
@@ -540,7 +540,7 @@ vg_rsa_inverse:
 	add r14, 1
 	cmp r14, r12
 	jne 25b
-	mov ebp, 0
+	xor ebp, ebp
 	mov r8, r9
 	add r8, r8
 	add r8, r8
@@ -568,7 +568,7 @@ vg_rsa_inverse:
 	add rsi, rsi
 	add rsi, rdi
 	add rsi, 256
-	mov r14, 0
+	xor r14d, r14d
 26:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -578,7 +578,7 @@ vg_rsa_inverse:
 	add r14, 1
 	cmp r14, r12
 	jne 26b
-	mov r14, 0
+	xor r14d, r14d
 27:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -589,7 +589,7 @@ vg_rsa_inverse:
 	add r14, 1
 	cmp r14, r12
 	jne 27b
-	mov ebp, 0
+	xor ebp, ebp
 	mov r8, r9
 	add r8, r8
 	add r8, r9
@@ -617,7 +617,7 @@ vg_rsa_inverse:
 	add rsi, rsi
 	add rsi, rdi
 	add rsi, 256
-	mov r14, 0
+	xor r14d, r14d
 28:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -658,7 +658,7 @@ vg_rsa_inverse:
 	add rsi, rsi
 	add rsi, rdi
 	add rsi, 256
-	mov r14, 0
+	xor r14d, r14d
 29:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -674,7 +674,7 @@ vg_rsa_inverse:
 	sub r11, r13
 	add r11, 10
 210:
-	mov ebp, 0
+	xor ebp, ebp
 	mov rbx, r9
 	add rbx, rbx
 	add rbx, rbx
@@ -685,7 +685,7 @@ vg_rsa_inverse:
 	add rbx, r9
 	add rbx, rdi
 	add rbx, 256
-	mov r14, 0
+	xor r14d, r14d
 211:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -695,7 +695,7 @@ vg_rsa_inverse:
 	add r14, 1
 	cmp r14, r12
 	jne 211b
-	mov ebp, 0
+	xor ebp, ebp
 	mov r8, r9
 	add r8, r8
 	add r8, r8
@@ -723,7 +723,7 @@ vg_rsa_inverse:
 	add rsi, rsi
 	add rsi, rdi
 	add rsi, 256
-	mov r14, 0
+	xor r14d, r14d
 212:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -733,7 +733,7 @@ vg_rsa_inverse:
 	add r14, 1
 	cmp r14, r12
 	jne 212b
-	mov r14, 0
+	xor r14d, r14d
 213:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -746,7 +746,7 @@ vg_rsa_inverse:
 	jne 213b
 	sub r11, 1
 	jne 210b
-	mov ebp, 0
+	xor ebp, ebp
 	mov r8, r9
 	add r8, r8
 	add r8, r8
@@ -774,7 +774,7 @@ vg_rsa_inverse:
 	add rsi, rsi
 	add rsi, rdi
 	add rsi, 256
-	mov r14, 0
+	xor r14d, r14d
 214:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -784,7 +784,7 @@ vg_rsa_inverse:
 	add r14, 1
 	cmp r14, r12
 	jne 214b
-	mov r14, 0
+	xor r14d, r14d
 215:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -807,8 +807,8 @@ vg_rsa_inverse:
 	add r8, r9
 	add r8, rdi
 	add r8, 256
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 216:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -818,7 +818,7 @@ vg_rsa_inverse:
 	mov QWORD PTR [r8+r12*8+8], rax
 	mov r12, r13
 	add r12, 1
-	mov ebp, 0
+	xor ebp, ebp
 	mov r8, r9
 	add r8, r8
 	add r8, r8
@@ -845,7 +845,7 @@ vg_rsa_inverse:
 	add rsi, rsi
 	add rsi, rdi
 	add rsi, 256
-	mov r14, 0
+	xor r14d, r14d
 217:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -866,7 +866,7 @@ vg_rsa_inverse:
 	add rbx, 256
 	mov rax, QWORD PTR [rbx+r13*8]
 	shr rax, 63
-	mov ebp, 0
+	xor ebp, ebp
 	sub rbp, rax
 	mov r8, r9
 	add r8, r8
@@ -886,7 +886,7 @@ vg_rsa_inverse:
 	add rsi, r9
 	add rsi, rdi
 	add rsi, 256
-	mov r14, 0
+	xor r14d, r14d
 218:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -927,7 +927,7 @@ vg_rsa_inverse:
 	add rsi, rsi
 	add rsi, rdi
 	add rsi, 256
-	mov r14, 0
+	xor r14d, r14d
 219:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -955,7 +955,7 @@ vg_rsa_inverse:
 	add rbx, r9
 	add rbx, rdi
 	add rbx, 256
-	mov r14, 0
+	xor r14d, r14d
 220:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -982,7 +982,7 @@ vg_rsa_inverse:
 	add rbx, r9
 	add rbx, rdi
 	add rbx, 256
-	mov r14, 0
+	xor r14d, r14d
 221:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax

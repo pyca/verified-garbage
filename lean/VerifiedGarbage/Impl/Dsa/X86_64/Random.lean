@@ -72,7 +72,7 @@ def mask : Prog isa := .block maskCode
 
 /-- Clear all 32 bytes, including padding outside the significant scalar. -/
 def clearNonce : List Instr :=
-  [.mov .rax (.imm 0), .store (sp oNonce) .rax, .store (sp (oNonce + 8)) .rax,
+  [.alu32 .xor .rax (.reg .rax), .store (sp oNonce) .rax, .store (sp (oNonce + 8)) .rax,
     .store (sp (oNonce + 16)) .rax, .store (sp (oNonce + 24)) .rax]
 
 /-- Compute and store the mask and return whether q>1. The scan's width and
@@ -80,7 +80,7 @@ first byte determine this: at least two bytes, or first byte at least two. -/
 def prepareFinish : Prog isa :=
   .seq (.block [.mov .r9 (.reg .rax)])
     (.seq mask (.block [.store (sp oMask) .r8,
-      .mov .rax (.imm 0), .mov .rcx (.imm 1),
+      .alu32 .xor .rax (.reg .rax), .mov .rcx (.imm 1),
       .alu .cmp .r11 (.imm 2), .cmov .ae .rax (.reg .rcx),
       .alu .cmp .r9 (.imm 2), .cmov .ae .rax (.reg .rcx)]))
 
@@ -125,7 +125,7 @@ def rangeByte : List Instr :=
 
 /-- Declassify only the conjunction of nonzero and below-q. -/
 def rangeFinish : List Instr :=
-  [.mov .rax (.imm 0), .alu .test .r9 (.reg .r9), .cmov .e .r8 (.reg .rax),
+  [.alu32 .xor .rax (.reg .rax), .alu .test .r9 (.reg .r9), .cmov .e .r8 (.reg .rax),
    .alu .test .r8 (.reg .r8)]
 
 /-- Constant-time byte subtraction and nonzero check. r8 is the final borrow,
@@ -134,7 +134,7 @@ def rangeInit : List Instr :=
   address .rdx oNonce ++
     [.alu .add .rdx (.mem (sp oQLen)), .mov .r10 (.mem (sp oQ)),
      .mov .r11 (.mem (sp oWidth)), .alu .add .r10 (.reg .r11),
-     .mov .r8 (.imm 0), .mov .r9 (.imm 0)]
+     .alu32 .xor .r8 (.reg .r8), .alu32 .xor .r9 (.reg .r9)]
 
 def inRange : Prog isa :=
   .seq (.block rangeInit)

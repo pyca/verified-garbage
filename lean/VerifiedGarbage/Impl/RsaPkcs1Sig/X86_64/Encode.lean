@@ -56,7 +56,7 @@ def lens (h : Hash) : Prog isa :=
 
 /-- For a number that names no hash function: a `tLen` longer than every
 modulus, so that the length check fails. -/
-def noLens : Prog isa := .block [.mov32 .r10 (.imm 2048), .mov32 .r11 (.imm 0)]
+def noLens : Prog isa := .block [.mov32 .r10 (.imm 2048), .alu32 .xor .r11 (.reg .r11)]
 
 /-- The byte `b` to `[rdi]`, and `rdi` to the next byte. -/
 def putByte (b : Byte) : List Instr :=
@@ -99,7 +99,7 @@ def write : Prog isa :=
       (.seq copyLoop (.block [.mov32 .rax (.imm 1)])))))
 
 /-- 0 into `rax`: the encoding fails. -/
-def fail : Prog isa := .block [.mov32 .rax (.imm 0)]
+def fail : Prog isa := .block [.alu32 .xor .rax (.reg .rax)]
 
 /-- EMSA-PKCS1-v1_5-ENCODE to the buffer at `r8`, returning 1 in `rax`, or
 0 if it fails: if the hash value's length `r9` is not `hLen` (`r11`), or
@@ -126,7 +126,7 @@ the index `r11`, eight bytes at a time if `rcx` is a multiple of 8 and one at
 a time if not: zero exactly when the two buffers are equal. It writes `rax`,
 `rdx`, `r10` and `r11`. -/
 def compare : Prog isa :=
-  .seq (.block [.mov32 .r11 (.imm 0), .mov32 .rdx (.imm 0), .mov .rax (.reg .rcx), .alu .and .rax (.imm 7)])
+  .seq (.block [.alu32 .xor .r11 (.reg .r11), .alu32 .xor .rdx (.reg .rdx), .mov .rax (.reg .rcx), .alu .and .rax (.imm 7)])
     (.ite .e (.loop (.block cmpWord) .ne) (.loop (.block cmpByte) .ne))
 
 end VG.Impl.RsaPkcs1Sig.X86_64

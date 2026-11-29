@@ -88,7 +88,7 @@ def addL (o a b : Nat) : List Instr :=
     .mov .rax (.reg .rdx), .alu .and .rax (.reg .r12), .store (at_ .r8 o) .rax, .shift .shr .rdx 52]
 
 /-- `[o] := [a] + [b]`, the carries propagated, through `rdx` and `rax`. -/
-def addN (o a b : Nat) : Prog isa := .seq (.block [.mov32 .rdx (.imm 0)]) (chain l (addL o a b))
+def addN (o a b : Nat) : Prog isa := .seq (.block [.alu32 .xor .rdx (.reg .rdx)]) (chain l (addL o a b))
 
 /-- A limb of `subN`. -/
 def subL (o a b : Nat) : List Instr :=
@@ -247,7 +247,7 @@ def word (mul : Prog isa := ammMul l) : Prog isa :=
 /-- The windows: `y := T_0`, the flag clear, `r15 := w`; a pass of `word` for
 each word and one more, each taking one off `r15`, to `−1`. -/
 def windows (mul : Prog isa := ammMul l) : List (Prog isa) :=
-  [.block (copyN l (oY l) (oT l 0) ++ ([.mov32 .rax (.imm 0), .store (at_ .rbx (oF l)) .rax,
+  [.block (copyN l (oY l) (oT l 0) ++ ([.alu32 .xor .rax (.reg .rax), .store (at_ .rbx (oF l)) .rax,
       .mov32 .r15 (.imm (BitVec.ofNat 32 l.W))] : List Instr)),
     .loop (.seq (word l mul) (.block [.alu .sub .r15 (.imm 1), .alu .cmp .r15 (.imm (BitVec.ofInt 32 (-1)))])) .ne]
 

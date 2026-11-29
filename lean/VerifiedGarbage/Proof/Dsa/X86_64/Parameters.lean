@@ -37,7 +37,7 @@ open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 theorem verifyFailure_ok {s : State} {B : Addr} {Z : Nat}
     (hs : Scr s B Z) (hdi : s.gpr .rdi = B) (hZ : pWorkspace ≤ Z)
     :
-    WP isa (.block (([.mov32 .rax (.imm 0)] : List Instr) ++ exit)) s fun t =>
+    WP isa (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ exit)) s fun t =>
       t.gpr .rax = 0 ∧
       (∀ i < 6, t.gpr (saved.getD i .rax) = word s.mem B (8 * i)) ∧
       t.mem = s.mem ∧ Keep [.rax, .rbx, .rbp, .r12, .r13, .r14, .r15] s t := by
@@ -140,7 +140,7 @@ def checkFieldValues (original : State) (valid : Bool) : Field → Addr
   | .mask => mask valid
 
 def checkFields : List Instr :=
-  [.mov32 .rax (.imm 0), .store (SignVerify.initial .signature) .rax,
+  [.alu32 .xor .rax (.reg .rax), .store (SignVerify.initial .signature) .rax,
     .store (SignVerify.initial .out) .rax, .store (SignVerify.initial .nonce) .rax,
     .store (SignVerify.initial .digest) .rax, .store (SignVerify.initial .digestLen) .rax,
     .store (SignVerify.initial .p) .rdi, .store (SignVerify.initial .pLen) .rdx,
@@ -241,7 +241,7 @@ def deriveFieldValues (original : State) (qlen B : Addr) (valid : Bool) : Field 
   | .mask => mask valid
 
 def deriveFields : List Instr :=
-  [.mov32 .rax (.imm 0), .store (SignVerify.initial .signature) .rax,
+  [.alu32 .xor .rax (.reg .rax), .store (SignVerify.initial .signature) .rax,
     .store (SignVerify.initial .nonce) .rax, .store (SignVerify.initial .digest) .rax,
     .store (SignVerify.initial .digestLen) .rax,
     .store (SignVerify.initial .out) .rdi, .store (SignVerify.initial .p) .rdx,
@@ -497,7 +497,7 @@ theorem toNat_ofNat_if (b : Bool) :
 
 theorem parametersRejected_ok {p : ParametersInput} {original s : State} (h : ParametersPre p original)
     (hs : ParametersShapePost p original h.pLength h.qLength s) (ha : p.accepted = false) :
-    WP isa (.block (([.mov32 .rax (.imm 0)] : List Instr) ++ VG.Impl.Bignum.X86_64.Public.exit)) s
+    WP isa (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ VG.Impl.Bignum.X86_64.Public.exit)) s
       (ParametersPost p original) := by
   refine WP.mono (verifyFailure_ok hs.scratch hs.rdi (by decide))
     fun t ⟨hret, hsave, hmem, hk⟩ => ?_

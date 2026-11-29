@@ -41,7 +41,7 @@ def viaSlot (d : Nat) (n : String) (c : Prog isa) : Prog isa :=
 their slots. -/
 def hashLabelI (H : Stream) (o : Nat) : Prog isa :=
   Impl.Mgf1.X86_64.seqs [.block (scr .rdi oSt), .call H.initN H.initC,
-    .block (scr .rdi oSt ++ [.mov32 .rsi (.imm 0), .mov .rdx (.mem (sp sLab)), .mov .rcx (.mem (sp sLabLen))] ++
+    .block (scr .rdi oSt ++ [.alu32 .xor .rsi (.reg .rsi), .mov .rdx (.mem (sp sLab)), .mov .rcx (.mem (sp sLabLen))] ++
       scr .r8 oW),
     viaSlot updSlot H.updN H.updC,
     .block (scr .rdi oSt ++ [.mov .rsi (.mem (sp sLabLen))] ++ scr .rdx o ++ scr .rcx oW),

@@ -324,8 +324,8 @@ theorem ofNat_add_one' (e : Nat) : BitVec.ofNat 64 e + 1 = BitVec.ofNat 64 (e + 
 theorem mask_ok {s : State} {O : Addr} {Zs w : Nat} {mi : BitVec 64} (hg : Good s O Zs w mi)
     (hZ : 8 * 32 ≤ Zs) {e d : Nat} (hE : word s.mem O (8 * iE) = BitVec.ofNat 64 e)
     (h13 : s.gpr .r13 = BitVec.ofNat 64 d) (he : e < 32) (hd : d < 32) :
-    WP isa (.block [.mov .rax (.mem (hdr iE)), .alu .xor .rax (.reg .r13), .alu .cmp .rax (.imm 1),
-      .alu .sbb .rdx (.reg .rdx), .mov .rax (.mem (hdr iE)), .alu .add .rax (.imm 2)]) s fun t =>
+    WP isa (.block [.mov .rax (.mem (hdr iE)), .mov .rdx (.reg .rax), .alu .xor .rdx (.reg .r13),
+      .alu .cmp .rdx (.imm 1), .alu .sbb .rdx (.reg .rdx), .alu .add .rax (.imm 2)]) s fun t =>
       t.gpr .rdx = eqMask e d ∧ t.gpr .rax = BitVec.ofNat 64 (e + 2) ∧ t.mem = s.mem ∧ Keep [.rax, .rdx] s t := by
   obtain hl : ∀ k < 32, InRegions (s.rd ++ s.wr) (off O (8 * k)) 8 := fun k hk => hg.scr.ld (by omega_using [hZ, hk])
   refine WP.mono (WP.keep [.rax, .rdx] (Q := fun t => t.gpr .rdx = eqMask e d ∧ t.gpr .rax = BitVec.ofNat 64 (e + 2) ∧
@@ -477,8 +477,8 @@ theorem SelO.facts {B : Addr} {Z o w : Nat} {mi : BitVec 64} {cp : Addr} {E : Na
   rw [hb.reg.word hin (by rw [Nat.mul_assoc]; omega_using [hi', this])]; exact hb.ent a ha i hi'
 
 /-- The scan's mask block. -/
-abbrev maskBlk : List Instr := [.mov .rax (.mem (hdr iE)), .alu .xor .rax (.reg .r13), .alu .cmp .rax (.imm 1),
-  .alu .sbb .rdx (.reg .rdx), .mov .rax (.mem (hdr iE)), .alu .add .rax (.imm 2)]
+abbrev maskBlk : List Instr := [.mov .rax (.mem (hdr iE)), .mov .rdx (.reg .rax), .alu .xor .rdx (.reg .r13),
+  .alu .cmp .rdx (.imm 1), .alu .sbb .rdx (.reg .rdx), .alu .add .rax (.imm 2)]
 
 /-- The scan's row block. -/
 abbrev rowBlk : List Instr := rowPtr ++ [.mov .rsi (.reg .rbx), .mov .rbx (.mem (hdr (sArr aXm)))]
@@ -550,8 +550,8 @@ theorem selWords_ok {B : Addr} {Z o w : Nat} {mi : BitVec 64} {cp : Addr} {E : N
   obtain hfit : 3 + w * (e + 2) + w ≤ 3 + 34 * w := by
     have := Nat.mul_le_mul_left w (show e + 3 ≤ 34 by omega_using [he]); rw [Nat.mul_add] at this ⊢; omega_using [this]
   obtain e8 : 8 * w * (e + 2) = 8 * (w * (e + 2)) := Nat.mul_assoc _ _ _
-  obtain h0 : ∀ u, u.gpr .r14 = BitVec.ofNat 64 0 → u.mem = t.mem → Keep [.r14] t u → u.cf = t.cf →
-      SelW t (off B o) (slot w aXm) E d e 0 u := fun u h14 hm ku _ =>
+  obtain h0 : ∀ u, u.gpr .r14 = BitVec.ofNat 64 0 → u.mem = t.mem → Keep [.r14] t u →
+      SelW t (off B o) (slot w aXm) E d e 0 u := fun u h14 hm ku =>
     ⟨ku.mono (by decide), h14, fun i hi => absurd hi (Nat.not_lt_zero _), by rw [hm]; exact Outside.refl _ _ _ _⟩
   refine WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_using [hw]) (by omega_using [hw']) (SelW t (off B o) (slot w aXm) E d e) h0
     (fun j _ hj u hI => selStep_ok hsi hbx h12 hdx (by omega_using [hw']) (by omega_using [hn, hi, hsx])
@@ -1348,7 +1348,7 @@ theorem tooth_ct {j : Nat} (hj : j < 5) {hc₁ hc₂ : VG.Taint.Hint VG.X86_64.T
       Spec.Rsa.os2ip xb / 2 ^ (p.2 + j * p.1.1.rows) % 2 = 1 by omega_using []) with h | h <;> rw [h] <;> omega_using [hS]
 
 theorem digitHead_ok {p : (TabP × Addr × Nat) × Nat} {s : State} (h : DgP p s) :
-    WP isa (.block [.mov .rsi (.mem (hdr iXp)), .mov .r9 (.mem (hdr iXl)), .mov32 .r13 (.imm 0)]) s (TP 0 p) := by
+    WP isa (.block [.mov .rsi (.mem (hdr iXp)), .mov .r9 (.mem (hdr iXl)), .alu32 .xor .r13 (.reg .r13)]) s (TP 0 p) := by
   have h' := h
   obtain ⟨⟨xb, hl, he⟩, _⟩ := h'
   have hg := he.good

@@ -100,7 +100,7 @@ def entry : List Instr :=
     .mov .rax (.mem (stk 4)), .store { base := .r11, disp := 8 * sDl } .rax, .mov .rdi (.reg .r11)] : List Instr)
 
 /-- Zeros to `p` and `q`, and 0 returned. -/
-def fail : Prog isa := seqs [zeroOut sP sK, zeroOut sQ sK, .block (([.mov32 .rax (.imm 0)] : List Instr) ++ exit)]
+def fail : Prog isa := seqs [zeroOut sP sK, zeroOut sQ sK, .block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ exit)]
 
 /-! ## `d e` -/
 
@@ -108,7 +108,7 @@ def fail : Prog isa := seqs [zeroOut sP sK, zeroOut sQ sK, .block (([.mov32 .rax
 `e` into `r11`, and the row counter `r13 := 0`. -/
 def prodInit : List Instr :=
   ws ++ base aE .rbx ++ base aM .r10 ++ base aD .r15 ++
-    ([.mov .r11 (.mem (hdr sElen)), .alu .add .r11 (.imm 7), .shift .shr .r11 3, .mov32 .r13 (.imm 0)] : List Instr)
+    ([.mov .r11 (.mem (hdr sElen)), .alu .add .r11 (.imm 7), .shift .shr .r11 3, .alu32 .xor .r13 (.reg .r13)] : List Instr)
 
 /-- Row `r13`: `rcx := e[r13]`, the accumulator at word `r13` of `M`, and
 `d`'s base in `r9`. -/
@@ -162,12 +162,12 @@ def wideR : List Instr := [.alu .add .r12 (.reg .r12), .alu .add .r12 (.imm 2)]
 
 /-- `[t] := [a] - [b]`, `rbp` the mask of its borrow. -/
 def subA (t a b : Nat) : Prog isa :=
-  .seq (.block (ws ++ ([.mov32 .rbp (.imm 0)] : List Instr) ++ base a .r8 ++ base b .r10 ++ base t .rsi))
+  .seq (.block (ws ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr) ++ base a .r8 ++ base b .r10 ++ base t .rsi))
     (wordLoop 0 subBody)
 
 /-- `[o] := [a] + [b]`, modulo `2^(64 w)`. -/
 def addA (o a b : Nat) : Prog isa :=
-  .seq (.block (ws ++ ([.mov .r15 (.imm (BitVec.ofInt 32 (-1))), .mov32 .rbp (.imm 0)] : List Instr) ++
+  .seq (.block (ws ++ ([.mov .r15 (.imm (BitVec.ofInt 32 (-1))), .alu32 .xor .rbp (.reg .rbp)] : List Instr) ++
     base b .r10 ++ base a .r8 ++ base o .rbx)) (wordLoop 0 addMBody)
 
 /-- `[j] := [j] / 2` (its word `w` zero). -/
@@ -259,7 +259,7 @@ def or2Body : List Instr :=
 /-- `keep` of the low `c` words of `u`, and of `x₂` if `both`, not all zero. -/
 def testW (both : Bool) (c : Nat) : List (Prog isa) :=
   [.seq (.block (ws ++ base 7 .rbx ++ base 6 .r10 ++
-      ([.mov32 .rbp (.imm 0), .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr)))
+      ([.alu32 .xor .rbp (.reg .rbp), .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr)))
     (wordLoop 0 (if both then or2Body else or1Body)),
    .block keepOf]
 
@@ -272,7 +272,7 @@ def testB (both : Bool) (b : Nat) : List (Prog isa) :=
 /-- `keep` of the top `c` of the low `h` words of `[j]` not all zero (wide). -/
 def testTop (j c : Nat) : List (Prog isa) :=
   [.seq (.block (ws ++ base j .rbx ++ hOf ++ ([.alu .sub .r12 (.imm (BitVec.ofNat 32 c)), .shift .shl .r12 3,
-      .alu .add .rbx (.reg .r12), .mov32 .rbp (.imm 0), .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr)))
+      .alu .add .rbx (.reg .r12), .alu32 .xor .rbp (.reg .rbp), .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr)))
     (wordLoop 0 or1Body),
    .block keepOf]
 
@@ -314,7 +314,7 @@ def clzStage (b : Nat) : List Instr :=
 
 /-- `sC := z`, the leading zeros of word `h - 1` of `[j]` (below 64 where it is not zero). -/
 def clzTop (j : Nat) : List Instr :=
-  ws ++ base j .rbx ++ hOf ++ ([.mov .rdx (.mem (ix .rbx .r12 (-8))), .mov32 .r11 (.imm 0)] : List Instr) ++
+  ws ++ base j .rbx ++ hOf ++ ([.mov .rdx (.mem (ix .rbx .r12 (-8))), .alu32 .xor .r11 (.reg .r11)] : List Instr) ++
   ([32, 16, 8, 4, 2, 1].map clzStage).flatten ++ ([.store (hdr sC) .r11] : List Instr)
 
 /-- `[d] := [a] 2^z` (`z = sC`). -/
@@ -414,7 +414,7 @@ def prodB : List (Prog isa) :=
       (.loop (.seq (.block Recover.rowHead) (.seq mulAddRow (.block Recover.rowNext))) .ne)]
 
 def minus4n : List (Prog isa) := [copyA 8 4, copyA 9 4] ++ prodB ++
-  [shlA false 0 [.mov32 .rbp (.imm 0)], shlA false 0 [.mov32 .rbp (.imm 0)],
+  [shlA false 0 [.alu32 .xor .rbp (.reg .rbp)], shlA false 0 [.alu32 .xor .rbp (.reg .rbp)],
     subA 12 10 0, .block CrtValues.andZero, subA 13 12 1, .block CrtValues.andZero, copyA 7 12]
 
 /-! ## The square root (wide)
@@ -439,7 +439,7 @@ def sK2 : Nat := sFn 15
 /-- `keep` of the top `c` of `X`'s `2 h` words not all zero. -/
 def testX (c : Nat) : List (Prog isa) :=
   [.seq (.block (ws ++ base sqZ .rbx ++ ([.mov .rax (.reg .r12), .alu .sub .rax (.imm (BitVec.ofNat 32 (c + 4))),
-      .shift .shl .rax 3, .alu .add .rbx (.reg .rax), .mov32 .rbp (.imm 0), .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr)))
+      .shift .shl .rax 3, .alu .add .rbx (.reg .rax), .alu32 .xor .rbp (.reg .rbp), .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr)))
     (wordLoop 0 or1Body),
    .block keepOf]
 
@@ -455,25 +455,25 @@ def stageX (c : Nat) : Prog isa :=
 
 /-- `sC := ` the leading zeros of `X`'s word `2 h - 1`, made even. -/
 def clzX : List Instr :=
-  ws ++ base sqZ .rbx ++ ([.mov .rdx (.mem (ix .rbx .r12 (-40))), .mov32 .r11 (.imm 0)] : List Instr) ++
+  ws ++ base sqZ .rbx ++ ([.mov .rdx (.mem (ix .rbx .r12 (-40))), .alu32 .xor .r11 (.reg .r11)] : List Instr) ++
   ([32, 16, 8, 4, 2, 1].map clzStage).flatten ++
   ([.alu .and .r11 (.imm (BitVec.ofInt 32 (-2))), .store (hdr sC) .r11] : List Instr)
 
 /-- `X`'s words `2 h` to `w - 1` cleared, so that `X < 2^(64 · 2 h)`. -/
 def topX : List Instr :=
-  ws ++ base sqZ .rbx ++ ([.mov32 .rax (.imm 0), .store (ix .rbx .r12 (-32)) .rax, .store (ix .rbx .r12 (-24)) .rax,
+  ws ++ base sqZ .rbx ++ ([.alu32 .xor .rax (.reg .rax), .store (ix .rbx .r12 (-32)) .rax, .store (ix .rbx .r12 (-24)) .rax,
     .store (ix .rbx .r12 (-16)) .rax, .store (ix .rbx .r12 (-8)) .rax] : List Instr)
 
 /-- `sZ := [X = 0]` (`rbp`, the words or'ed, on entry), `X := X + [X = 0]`, `K := 0`. -/
 def zeroX : List Instr :=
   ws ++ base sqZ .rbx ++ ([.alu .cmp .rbp (.imm 1), .alu .sbb .rbp (.reg .rbp), .store (hdr sZ) .rbp,
     .mov .rax (.reg .rbp), .alu .and .rax (.imm 1), .alu .or .rax (.mem (at0 .rbx)), .store (at0 .rbx) .rax,
-    .mov32 .rax (.imm 0), .store (hdr sK2) .rax] : List Instr)
+    .alu32 .xor .rax (.reg .rax), .store (hdr sK2) .rax] : List Instr)
 
 /-- `X := X mod 2^(64 · 2 h)`, then `1` if that is zero, then `X 4^c` for
 `c = 32 K + z / 2`, its top word at least `2^62`. -/
 def normX : List (Prog isa) :=
-  [.block topX, .seq (.block (ws ++ base sqZ .rbx ++ ([.mov32 .rbp (.imm 0)] : List Instr))) (wordLoop 0 or1Body),
+  [.block topX, .seq (.block (ws ++ base sqZ .rbx ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr))) (wordLoop 0 or1Body),
    .block zeroX] ++
   (128 :: wordStages).map stageX ++ [.block clzX, shlZ sqZ sqT, copyA sqZ sqT]
 
@@ -492,7 +492,7 @@ reciprocal word 0. -/
 def firstX : List (Prog isa) :=
   [zeroA sqD, zeroA sqS, zeroA sqU,
    .seq (.block (ws ++ base sqZ .rbx ++ ([.mov .r8 (.mem (ix .rbx .r12 (-40))), .mov .r9 (.mem (ix .rbx .r12 (-48))),
-      .mov32 .r10 (.imm 0), .mov32 .r11 (.imm 0), .mov32 .r13 (.imm 0), .mov32 .rcx (.imm 64)] : List Instr)))
+      .alu32 .xor .r10 (.reg .r10), .alu32 .xor .r11 (.reg .r11), .alu32 .xor .r13 (.reg .r13), .mov32 .rcx (.imm 64)] : List Instr)))
     (.loop (.block isqBody) .ne),
    .block (ws ++ base sqZ .rbx ++ ([.store (ix .rbx .r12 (-40)) .r11, .store (ix .rbx .r12 (-48)) .r13] : List Instr) ++
      base sqD .rsi ++ hOf ++ ([.mov .rax (.reg .r10), .alu .add .rax (.reg .rax), .store (ix .rsi .r12 (-8)) .rax,
@@ -528,8 +528,8 @@ def msBody : List Instr :=
 
 /-- `D`'s word `m := q̂`; `T := R - q̂ D` over the window. -/
 def mulSubX : Prog isa :=
-  .seq (.block (winPtrs ++ ([.mov .rcx (.mem (hdr sU)), .store (at0 .r10) .rcx, .mov32 .r9 (.imm 0),
-    .mov32 .rbp (.imm 0)] : List Instr))) (wordLoop 0 msBody)
+  .seq (.block (winPtrs ++ ([.mov .rcx (.mem (hdr sU)), .store (at0 .r10) .rcx, .alu32 .xor .r9 (.reg .r9),
+    .alu32 .xor .rbp (.reg .rbp)] : List Instr))) (wordLoop 0 msBody)
 
 /-- `D`'s low two words `(y₁, q̂)` to `E = (y₁, 0) + 2 q̂ - 1` modulo `2^128`, so that
 `D` is `E = 2 s β + 2 q̂ - 1`, a correction's addend. -/
@@ -541,7 +541,7 @@ def toE : List Instr :=
 /-- If `T < 0`: `T := T + E` and `E := E - 2` (`q̂ := q̂ - 1`). -/
 def fixX : Prog isa :=
   .seq (.seq (.block (winPtrs ++ ([.mov .rax (.mem (ix .rbx .r12 (-8))), .alu .add .rax (.reg .rax),
-      .alu .sbb .r15 (.reg .r15), .mov32 .rbp (.imm 0)] : List Instr))) (wordLoop 0 addMBody))
+      .alu .sbb .r15 (.reg .r15), .alu32 .xor .rbp (.reg .rbp)] : List Instr))) (wordLoop 0 addMBody))
     (.block [.mov .r11 (.reg .r15), .alu .and .r11 (.imm 2), .mov .rax (.mem (at0 .r10)),
       .mov .rdx (.mem { base := .r10, disp := 8 }), .alu .sub .rax (.reg .r11), .alu .sbb .rdx (.imm 0),
       .store (at0 .r10) .rax, .store { base := .r10, disp := 8 } .rdx])
@@ -566,7 +566,7 @@ def stageR (c : Nat) : Prog isa :=
 /-- The remainder's zero test into the mask; the root `s = D / 2` shifted right by
 `c = 32 K + z / 2`, into 2, less one if `X` was zero. -/
 def finishX : List (Prog isa) :=
-  [.seq (.block (ws ++ base sqZ .rbx ++ ([.mov32 .rbp (.imm 0)] : List Instr))) (wordLoop 0 or1Body),
+  [.seq (.block (ws ++ base sqZ .rbx ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr))) (wordLoop 0 or1Body),
    .block CrtValues.andZero, zeroA sqR, halfA sqR sqD,
    .block [.mov .rax (.mem (hdr sK2)), .mov .rdx (.reg .rax), .shift .shr .rax 1, .store (hdr sK2) .rax,
      .alu .and .rdx (.imm 1), .shift .shl .rdx 5, .mov .rax (.mem (hdr sC)), .shift .shr .rax 1,

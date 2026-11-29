@@ -43,7 +43,7 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 	cmp edx, 11
 	je 222f
 	mov r10d, 2048
-	mov r11d, 0
+	xor r11d, r11d
 	jmp 223f
 222:
 	mov r10d, 83
@@ -386,11 +386,11 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 	mov eax, 1
 	jmp 227f
 226:
-	mov eax, 0
+	xor eax, eax
 227:
 	jmp 225f
 224:
-	mov eax, 0
+	xor eax, eax
 225:
 	cmp eax, 0
 	je 254f
@@ -434,7 +434,7 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 	mov QWORD PTR [rsp+120], rax
 	call {vg_rsa_private_checked_precomputed_ifma512}
 	mov r11, QWORD PTR [rsp+136]
-	mov edx, 0
+	xor edx, edx
 	mov r10, rsp
 	add r10, 160
 256:
@@ -448,7 +448,7 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 	mov rsi, QWORD PTR [rsp+120]
 	mov r8, rdi
 	mov r10, rsi
-	mov eax, 0
+	xor eax, eax
 257:
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -686,7 +686,7 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 	cmp edx, 11
 	je 222f
 	mov r10d, 2048
-	mov r11d, 0
+	xor r11d, r11d
 	jmp 223f
 222:
 	mov r10d, 83
@@ -1029,11 +1029,11 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 	mov eax, 1
 	jmp 227f
 226:
-	mov eax, 0
+	xor eax, eax
 227:
 	jmp 225f
 224:
-	mov eax, 0
+	xor eax, eax
 225:
 	cmp eax, 0
 	je 254f
@@ -1077,7 +1077,7 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 	mov QWORD PTR [rsp+120], rax
 	call {vg_rsa_private_checked_precomputed_ifma}
 	mov r11, QWORD PTR [rsp+136]
-	mov edx, 0
+	xor edx, edx
 	mov r10, rsp
 	add r10, 160
 256:
@@ -1091,7 +1091,7 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 	mov rsi, QWORD PTR [rsp+120]
 	mov r8, rdi
 	mov r10, rsi
-	mov eax, 0
+	xor eax, eax
 257:
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -1329,7 +1329,7 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 	cmp edx, 11
 	je 222f
 	mov r10d, 2048
-	mov r11d, 0
+	xor r11d, r11d
 	jmp 223f
 222:
 	mov r10d, 83
@@ -1672,11 +1672,11 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 	mov eax, 1
 	jmp 227f
 226:
-	mov eax, 0
+	xor eax, eax
 227:
 	jmp 225f
 224:
-	mov eax, 0
+	xor eax, eax
 225:
 	cmp eax, 0
 	je 254f
@@ -1720,7 +1720,7 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 	mov QWORD PTR [rsp+120], rax
 	call {vg_rsa_private_checked_precomputed_adx}
 	mov r11, QWORD PTR [rsp+136]
-	mov edx, 0
+	xor edx, edx
 	mov r10, rsp
 	add r10, 160
 256:
@@ -1734,7 +1734,7 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 	mov rsi, QWORD PTR [rsp+120]
 	mov r8, rdi
 	mov r10, rsi
-	mov eax, 0
+	xor eax, eax
 257:
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -1956,7 +1956,7 @@ vg_rsa_pkcs1_sign_precomputed:
 	cmp edx, 11
 	je 222f
 	mov r10d, 2048
-	mov r11d, 0
+	xor r11d, r11d
 	jmp 223f
 222:
 	mov r10d, 83
@@ -2299,11 +2299,11 @@ vg_rsa_pkcs1_sign_precomputed:
 	mov eax, 1
 	jmp 227f
 226:
-	mov eax, 0
+	xor eax, eax
 227:
 	jmp 225f
 224:
-	mov eax, 0
+	xor eax, eax
 225:
 	cmp eax, 0
 	je 254f
@@ -2347,7 +2347,7 @@ vg_rsa_pkcs1_sign_precomputed:
 	mov QWORD PTR [rsp+120], rax
 	call {vg_rsa_private_checked_precomputed}
 	mov r11, QWORD PTR [rsp+136]
-	mov edx, 0
+	xor edx, edx
 	mov r10, rsp
 	add r10, 160
 256:
@@ -2361,7 +2361,7 @@ vg_rsa_pkcs1_sign_precomputed:
 	mov rsi, QWORD PTR [rsp+120]
 	mov r8, rdi
 	mov r10, rsi
-	mov eax, 0
+	xor eax, eax
 257:
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -2745,7 +2745,7 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 	cmp edx, 11
 	je 226f
 	mov r10d, 2048
-	mov r11d, 0
+	xor r11d, r11d
 	jmp 227f
 226:
 	mov r10d, 83
@@ -3088,11 +3088,11 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 	mov eax, 1
 	jmp 231f
 230:
-	mov eax, 0
+	xor eax, eax
 231:
 	jmp 229f
 228:
-	mov eax, 0
+	xor eax, eax
 229:
 	cmp eax, 0
 	je 258f
@@ -3100,8 +3100,8 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 	add rdi, 80
 	mov rsi, rsp
 	add rsi, 1104
-	mov r11d, 0
-	mov edx, 0
+	xor r11d, r11d
+	xor edx, edx
 	mov rax, rcx
 	and rax, 7
 	je 260f
@@ -3128,18 +3128,18 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 	and rax, 1
 	jmp 259f
 258:
-	mov eax, 0
+	xor eax, eax
 259:
 	jmp 23f
 22:
-	mov eax, 0
+	xor eax, eax
 23:
 	mov rcx, QWORD PTR [rsp]
 	and eax, ecx
 	lea rsp, [rsp+2136]
 	jmp 21f
 20:
-	mov eax, 0
+	xor eax, eax
 21:
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -3317,7 +3317,7 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 	cmp edx, 11
 	je 224f
 	mov r10d, 2048
-	mov r11d, 0
+	xor r11d, r11d
 	jmp 225f
 224:
 	mov r10d, 83
@@ -3660,11 +3660,11 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 	mov eax, 1
 	jmp 229f
 228:
-	mov eax, 0
+	xor eax, eax
 229:
 	jmp 227f
 226:
-	mov eax, 0
+	xor eax, eax
 227:
 	cmp eax, 0
 	je 256f
@@ -3672,8 +3672,8 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 	add rdi, 80
 	mov rsi, rsp
 	add rsi, 1104
-	mov r11d, 0
-	mov edx, 0
+	xor r11d, r11d
+	xor edx, edx
 	mov rax, rcx
 	and rax, 7
 	je 258f
@@ -3721,12 +3721,12 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 	mov rdi, QWORD PTR [rsp+32]
 	mov rcx, QWORD PTR [rsp+40]
 	mov rdx, QWORD PTR [rsp+8]
-	mov r10d, 0
+	xor r10d, r10d
 263:
 	movzx eax, BYTE PTR [rdi+r10*1]
 	and rax, rdx
 	mov BYTE PTR [rdi+r10*1], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rsp+r10*1+80], al
 	add r10, 1
 	cmp r10, rcx
@@ -3739,7 +3739,7 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 	mov rsi, QWORD PTR [rsp+40]
 	mov r8, rdi
 	mov r10, rsi
-	mov eax, 0
+	xor eax, eax
 264:
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -3751,7 +3751,7 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 20:
 	mov r8, rdi
 	mov r10, rsi
-	mov eax, 0
+	xor eax, eax
 265:
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -3937,7 +3937,7 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 	cmp edx, 11
 	je 226f
 	mov r10d, 2048
-	mov r11d, 0
+	xor r11d, r11d
 	jmp 227f
 226:
 	mov r10d, 83
@@ -4280,11 +4280,11 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 	mov eax, 1
 	jmp 231f
 230:
-	mov eax, 0
+	xor eax, eax
 231:
 	jmp 229f
 228:
-	mov eax, 0
+	xor eax, eax
 229:
 	cmp eax, 0
 	je 258f
@@ -4292,8 +4292,8 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 	add rdi, 80
 	mov rsi, rsp
 	add rsi, 1104
-	mov r11d, 0
-	mov edx, 0
+	xor r11d, r11d
+	xor edx, edx
 	mov rax, rcx
 	and rax, 7
 	je 260f
@@ -4320,18 +4320,18 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 	and rax, 1
 	jmp 259f
 258:
-	mov eax, 0
+	xor eax, eax
 259:
 	jmp 23f
 22:
-	mov eax, 0
+	xor eax, eax
 23:
 	mov rcx, QWORD PTR [rsp]
 	and eax, ecx
 	lea rsp, [rsp+2136]
 	jmp 21f
 20:
-	mov eax, 0
+	xor eax, eax
 21:
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -4560,7 +4560,7 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 	cmp edx, 11
 	je 224f
 	mov r10d, 2048
-	mov r11d, 0
+	xor r11d, r11d
 	jmp 225f
 224:
 	mov r10d, 83
@@ -4903,11 +4903,11 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 	mov eax, 1
 	jmp 229f
 228:
-	mov eax, 0
+	xor eax, eax
 229:
 	jmp 227f
 226:
-	mov eax, 0
+	xor eax, eax
 227:
 	cmp eax, 0
 	je 256f
@@ -4915,8 +4915,8 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 	add rdi, 80
 	mov rsi, rsp
 	add rsi, 1104
-	mov r11d, 0
-	mov edx, 0
+	xor r11d, r11d
+	xor edx, edx
 	mov rax, rcx
 	and rax, 7
 	je 258f
@@ -4964,12 +4964,12 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 	mov rdi, QWORD PTR [rsp+32]
 	mov rcx, QWORD PTR [rsp+40]
 	mov rdx, QWORD PTR [rsp+8]
-	mov r10d, 0
+	xor r10d, r10d
 263:
 	movzx eax, BYTE PTR [rdi+r10*1]
 	and rax, rdx
 	mov BYTE PTR [rdi+r10*1], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rsp+r10*1+80], al
 	add r10, 1
 	cmp r10, rcx
@@ -4982,7 +4982,7 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 	mov rsi, QWORD PTR [rsp+40]
 	mov r8, rdi
 	mov r10, rsi
-	mov eax, 0
+	xor eax, eax
 264:
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -4994,7 +4994,7 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 20:
 	mov r8, rdi
 	mov r10, rsi
-	mov eax, 0
+	xor eax, eax
 265:
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -5231,7 +5231,7 @@ vg_rsa_pkcs1_verify_precomputed:
 	cmp edx, 11
 	je 226f
 	mov r10d, 2048
-	mov r11d, 0
+	xor r11d, r11d
 	jmp 227f
 226:
 	mov r10d, 83
@@ -5574,11 +5574,11 @@ vg_rsa_pkcs1_verify_precomputed:
 	mov eax, 1
 	jmp 231f
 230:
-	mov eax, 0
+	xor eax, eax
 231:
 	jmp 229f
 228:
-	mov eax, 0
+	xor eax, eax
 229:
 	cmp eax, 0
 	je 258f
@@ -5586,8 +5586,8 @@ vg_rsa_pkcs1_verify_precomputed:
 	add rdi, 80
 	mov rsi, rsp
 	add rsi, 1104
-	mov r11d, 0
-	mov edx, 0
+	xor r11d, r11d
+	xor edx, edx
 	mov rax, rcx
 	and rax, 7
 	je 260f
@@ -5614,18 +5614,18 @@ vg_rsa_pkcs1_verify_precomputed:
 	and rax, 1
 	jmp 259f
 258:
-	mov eax, 0
+	xor eax, eax
 259:
 	jmp 23f
 22:
-	mov eax, 0
+	xor eax, eax
 23:
 	mov rcx, QWORD PTR [rsp]
 	and eax, ecx
 	lea rsp, [rsp+2136]
 	jmp 21f
 20:
-	mov eax, 0
+	xor eax, eax
 21:
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -5854,7 +5854,7 @@ vg_rsa_pkcs1_recover_precomputed:
 	cmp edx, 11
 	je 224f
 	mov r10d, 2048
-	mov r11d, 0
+	xor r11d, r11d
 	jmp 225f
 224:
 	mov r10d, 83
@@ -6197,11 +6197,11 @@ vg_rsa_pkcs1_recover_precomputed:
 	mov eax, 1
 	jmp 229f
 228:
-	mov eax, 0
+	xor eax, eax
 229:
 	jmp 227f
 226:
-	mov eax, 0
+	xor eax, eax
 227:
 	cmp eax, 0
 	je 256f
@@ -6209,8 +6209,8 @@ vg_rsa_pkcs1_recover_precomputed:
 	add rdi, 80
 	mov rsi, rsp
 	add rsi, 1104
-	mov r11d, 0
-	mov edx, 0
+	xor r11d, r11d
+	xor edx, edx
 	mov rax, rcx
 	and rax, 7
 	je 258f
@@ -6258,12 +6258,12 @@ vg_rsa_pkcs1_recover_precomputed:
 	mov rdi, QWORD PTR [rsp+32]
 	mov rcx, QWORD PTR [rsp+40]
 	mov rdx, QWORD PTR [rsp+8]
-	mov r10d, 0
+	xor r10d, r10d
 263:
 	movzx eax, BYTE PTR [rdi+r10*1]
 	and rax, rdx
 	mov BYTE PTR [rdi+r10*1], al
-	mov eax, 0
+	xor eax, eax
 	mov BYTE PTR [rsp+r10*1+80], al
 	add r10, 1
 	cmp r10, rcx
@@ -6276,7 +6276,7 @@ vg_rsa_pkcs1_recover_precomputed:
 	mov rsi, QWORD PTR [rsp+40]
 	mov r8, rdi
 	mov r10, rsi
-	mov eax, 0
+	xor eax, eax
 264:
 	mov BYTE PTR [rdi], al
 	add rdi, 1
@@ -6288,7 +6288,7 @@ vg_rsa_pkcs1_recover_precomputed:
 20:
 	mov r8, rdi
 	mov r10, rsi
-	mov eax, 0
+	xor eax, eax
 265:
 	mov BYTE PTR [rdi], al
 	add rdi, 1

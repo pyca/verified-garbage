@@ -1259,7 +1259,7 @@ theorem expL_ct (M : Mont) {sp sl : Nat} (hsl : sl < 32) (hF : TOk [.rdi, .rdx] 
       .mov .rcx (.mem (ws .rax sl))]) hc).isSome = true) {hc' : VG.Taint.Hint VG.X86_64.Taint.T}
     (hW : (taint.check (Taint.ofRegs [.rdi, .rax]) (.block [.mov .rdx (.mem (Crt.ws .rax sp)),
       .store (hdr Crt.sExp) .rdx, .mov .rdx (.mem (Crt.ws .rax sl)), .store (hdr Crt.sExpLen) .rdx,
-      .mov32 .rdx (.imm 0), .store (hdr Crt.sI) .rdx]) hc').isSome = true) :
+      .alu32 .xor .rdx (.reg .rdx), .store (hdr Crt.sI) .rdx]) hc').isSome = true) :
     ExpCTL (expL M) sp sl :=
   disp_ct (.inl rfl) hsl hF hH hR (disp_ct (.inr (.inl rfl)) hsl hF hH hR (disp_ct (.inr (.inr rfl)) hsl hF hH hR
     (two_map id (fun _ _ h => h.1) (crtExpLoop_ct M CrtSel.sse CrtSel.sse_ct hW))))

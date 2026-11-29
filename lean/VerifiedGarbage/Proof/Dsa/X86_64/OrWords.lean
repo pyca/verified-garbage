@@ -59,7 +59,7 @@ theorem orWords_ok {s : State} {B : Addr} {Z w e : Nat} {A : Prop}
       (t.gpr .r15 = 0 ↔ A ∧ ∀ i, 1 ≤ i → i < w → word s.mem B (e + 8 * i) = 0) ∧
       t.mem = s.mem ∧ Keep [.rax, .r15, .r14] s t := by
   refine WP.mono (wordLoop_ok (start := 1) (N := w) (by omega_using [hw]) hw' (OrWordsInv s B Z e A)
-    (fun t h14 hm hk _ => ⟨hs.congr hk.2.2, hk.mono (by decide), hm, h14, ?_⟩)
+    (fun t h14 hm hk => ⟨hs.congr hk.2.2, hk.mono (by decide), hm, h14, ?_⟩)
     (fun j hj1 hj t hi => orWordsStep_ok hbx h12 (by omega_using [hw']) he hj1 hj hi))
     fun t hi => ⟨hi.val, hi.mem, hi.keep⟩
   rw [(hk.gpr (by decide) : t.gpr .r15 = s.gpr .r15), h15]

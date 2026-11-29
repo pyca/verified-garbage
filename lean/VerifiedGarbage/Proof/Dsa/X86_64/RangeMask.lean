@@ -26,7 +26,7 @@ open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 theorem rangeHead_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64}
     (hg : Good s B Z w minv) (hZ : slot w 8 ≤ Z) :
     WP isa (.block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aX))),
-      .mov .r10 (.mem (hdr (sArr aN))), .mov32 .rbp (.imm 0)]) s fun u =>
+      .mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .rbp (.reg .rbp)]) s fun u =>
       u.gpr .r12 = BitVec.ofNat 64 w ∧ u.gpr .rbx = off B (slot w aX) ∧
       u.gpr .r10 = off B (slot w aN) ∧ u.gpr .rbp = mask false ∧ u.mem = s.mem ∧
       Keep [.r12, .rbx, .r10, .rbp] s u := by

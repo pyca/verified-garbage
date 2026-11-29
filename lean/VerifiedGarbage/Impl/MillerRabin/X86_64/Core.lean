@@ -61,7 +61,7 @@ before anything is stored: the halvings keep `aE`'s base in `rbx` and `w` in
 def expSetup : List (Prog isa) :=
   lowWord ++ [
   .block (extBase aE .rbx ++ ([.mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr aN))),
-    .mov .r15 (.imm (BitVec.ofInt 32 (-1))), .mov32 .rax (.imm 0), .alu .sub .rax (.reg .rbp),
+    .mov .r15 (.imm (BitVec.ofInt 32 (-1))), .alu32 .xor .rax (.reg .rax), .alu .sub .rax (.reg .rbp),
     .alu .and .rax (.reg .rbp), .store (ix .rbx .r12) .rax] : List Instr))] ++
   halfPass ++ halfCond 1 ++ halfCond 2 ++ halfCond 3
 
@@ -71,7 +71,7 @@ def expSetup : List (Prog isa) :=
 its base into `r10`). -/
 def eqMask (j : Nat) : List (Prog isa) := [
   .block (([.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aY)))] : List Instr) ++ extBase j .r10 ++
-    ([.mov32 .rbp (.imm 0)] : List Instr)),
+    ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)),
   wordLoop 0 [.mov .rax (.mem (ix .rbx .r14)), .alu .xor .rax (.mem (ix .r10 .r14)), .alu .or .rbp (.reg .rax)],
   .block [.alu .cmp .rbp (.imm 1), .alu .sbb .rbp (.reg .rbp)]]
 
@@ -84,7 +84,7 @@ def mrSq (mul : Nat → Nat → Nat → Prog isa) : List (Prog isa) :=
 `r15 = 0`, `r11 = 8 (w + 2)`, `r13 = 2 ⌈w / 2⌉`, `rbx = aXm` and `rcx` the
 entry 0. -/
 def selRegs : List Instr :=
-  ([.mov32 .r15 (.imm 0), .mov .r12 (.mem (hdr sW)), .mov .r11 (.reg .r12),
+  ([.alu32 .xor .r15 (.reg .r15), .mov .r12 (.mem (hdr sW)), .mov .r11 (.reg .r12),
     .alu .add .r11 (.imm 2), .alu .add .r11 (.reg .r11), .alu .add .r11 (.reg .r11), .alu .add .r11 (.reg .r11),
     .mov .r13 (.reg .r12), .alu .add .r13 (.imm 1), .shift .shr .r13 1, .alu .add .r13 (.reg .r13),
     .mov .rbx (.mem (hdr (sArr aXm)))] : List Instr) ++ extBase aT0 .rcx
@@ -138,7 +138,7 @@ def mrLast (mul : Nat → Nat → Nat → Prog isa) (j : Nat) : List (Prog isa) 
 /-- The flag over the windows of `E`, its words from the top, 16 windows
 each, then three more squarings: `mrIteration`'s result. -/
 def mrExpLoop (mul : Nat → Nat → Nat → Prog isa) : List (Prog isa) := [
-  .block [.mov .rax (.mem (hdr sW)), .store (hdr kWords) .rax, .mov32 .rax (.imm 0), .store (hdr kFlag) .rax],
+  .block [.mov .rax (.mem (hdr sW)), .store (hdr kWords) .rax, .alu32 .xor .rax (.reg .rax), .store (hdr kFlag) .rax],
   .loop (seqs [
     .block (([.mov .rax (.mem (hdr kWords)), .alu .sub .rax (.imm 1), .store (hdr kWords) .rax] : List Instr) ++
       extBase aE .rdx ++ ([.mov .rax (.mem (hdr kWords)), .mov .rcx (.mem (ix .rdx .rax)), .store (hdr kV) .rcx,

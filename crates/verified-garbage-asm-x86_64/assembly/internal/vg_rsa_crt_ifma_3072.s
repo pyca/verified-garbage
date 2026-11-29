@@ -27,7 +27,7 @@ vg_rsa_crt_ifma_3072:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+112]
 	mov rbx, QWORD PTR [rdi+104]
-	mov r14, 0
+	xor r14d, r14d
 20:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -42,8 +42,8 @@ vg_rsa_crt_ifma_3072:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 22:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -53,12 +53,12 @@ vg_rsa_crt_ifma_3072:
 	add r14, 1
 	cmp r14, r12
 	jne 22b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 23:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -72,7 +72,7 @@ vg_rsa_crt_ifma_3072:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 24:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -357,9 +357,9 @@ vg_rsa_crt_ifma_3072:
 	shr rax, 36
 	and rax, r12
 	mov QWORD PTR [r11+184], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r11+216], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r11+248], rax
 	sub r8, 1
 	jne 25b
@@ -371,7 +371,7 @@ vg_rsa_crt_ifma_3072:
 	mov QWORD PTR [r11+264], rax
 	mov QWORD PTR [r11+272], rax
 	mov QWORD PTR [r11+280], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r11+9248], rax
 	mov QWORD PTR [r11+9256], rax
 	mov QWORD PTR [r11+9264], rax
@@ -415,7 +415,7 @@ vg_rsa_crt_ifma_3072:
 	add r9, 9472
 	mov ecx, 39
 215:
-	mov eax, 0
+	xor eax, eax
 	shl rax, 8
 	movzx edx, BYTE PTR [r8]
 	or rax, rdx
@@ -471,7 +471,7 @@ vg_rsa_crt_ifma_3072:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+112]
 	mov rbx, QWORD PTR [rdi+104]
-	mov r14, 0
+	xor r14d, r14d
 216:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -486,8 +486,8 @@ vg_rsa_crt_ifma_3072:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 218:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -497,12 +497,12 @@ vg_rsa_crt_ifma_3072:
 	add r14, 1
 	cmp r14, r12
 	jne 218b
-	mov eax, 0
+	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 219:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -516,7 +516,7 @@ vg_rsa_crt_ifma_3072:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 220:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -801,9 +801,9 @@ vg_rsa_crt_ifma_3072:
 	shr rax, 36
 	and rax, r12
 	mov QWORD PTR [r11+184], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r11+216], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r11+248], rax
 	sub r8, 1
 	jne 221b
@@ -815,7 +815,7 @@ vg_rsa_crt_ifma_3072:
 	mov QWORD PTR [r11+264], rax
 	mov QWORD PTR [r11+272], rax
 	mov QWORD PTR [r11+280], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r11+9248], rax
 	mov QWORD PTR [r11+9256], rax
 	mov QWORD PTR [r11+9264], rax
@@ -893,7 +893,7 @@ vg_rsa_crt_ifma_3072:
 	add r9, 19808
 	mov ecx, 39
 231:
-	mov eax, 0
+	xor eax, eax
 	shl rax, 8
 	movzx edx, BYTE PTR [r8]
 	or rax, rdx
@@ -1049,7 +1049,7 @@ vg_rsa_crt_ifma_3072:
 	mov r8, rbx
 	add r8, 1056
 	mov rdx, QWORD PTR [rbx+10048]
-	mov ecx, 0
+	xor ecx, ecx
 	vpxorq ymm0, ymm0, ymm0
 	vpxorq ymm1, ymm1, ymm1
 	vpxorq ymm2, ymm2, ymm2
@@ -1096,7 +1096,7 @@ vg_rsa_crt_ifma_3072:
 	mov r8, rbx
 	add r8, 11392
 	mov rdx, QWORD PTR [rbx+20384]
-	mov ecx, 0
+	xor ecx, ecx
 	vpxorq ymm0, ymm0, ymm0
 	vpxorq ymm1, ymm1, ymm1
 	vpxorq ymm2, ymm2, ymm2
@@ -1205,7 +1205,7 @@ vg_rsa_crt_ifma_3072:
 	mov r11, QWORD PTR [rdi+232]
 	add r11, 10624
 	mov r8, QWORD PTR [rdi+80]
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11]
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+32]
@@ -1214,7 +1214,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+32]
 	shr rcx, 12
 	or rax, rcx
@@ -1224,7 +1224,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+8], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+64]
 	shr rcx, 24
 	or rax, rcx
@@ -1234,7 +1234,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+16], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+96]
 	shr rcx, 36
 	or rax, rcx
@@ -1244,7 +1244,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+24], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+128]
 	shr rcx, 48
 	or rax, rcx
@@ -1259,7 +1259,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+32], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+192]
 	shr rcx, 8
 	or rax, rcx
@@ -1269,7 +1269,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+40], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+224]
 	shr rcx, 20
 	or rax, rcx
@@ -1279,7 +1279,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+48], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+8]
 	shr rcx, 32
 	or rax, rcx
@@ -1289,7 +1289,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+56], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+40]
 	shr rcx, 44
 	or rax, rcx
@@ -1304,7 +1304,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+64], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+104]
 	shr rcx, 4
 	or rax, rcx
@@ -1314,7 +1314,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+72], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+136]
 	shr rcx, 16
 	or rax, rcx
@@ -1324,7 +1324,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+80], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+168]
 	shr rcx, 28
 	or rax, rcx
@@ -1334,7 +1334,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+88], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+200]
 	shr rcx, 40
 	or rax, rcx
@@ -1344,7 +1344,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+96], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+16]
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+48]
@@ -1353,7 +1353,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+104], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+48]
 	shr rcx, 12
 	or rax, rcx
@@ -1363,7 +1363,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+112], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+80]
 	shr rcx, 24
 	or rax, rcx
@@ -1373,7 +1373,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+120], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+112]
 	shr rcx, 36
 	or rax, rcx
@@ -1383,7 +1383,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+128], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+144]
 	shr rcx, 48
 	or rax, rcx
@@ -1398,7 +1398,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+136], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+208]
 	shr rcx, 8
 	or rax, rcx
@@ -1408,7 +1408,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+144], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+240]
 	shr rcx, 20
 	or rax, rcx
@@ -1418,7 +1418,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+152], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+24]
 	shr rcx, 32
 	or rax, rcx
@@ -1428,7 +1428,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+160], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+56]
 	shr rcx, 44
 	or rax, rcx
@@ -1443,7 +1443,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+168], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+120]
 	shr rcx, 4
 	or rax, rcx
@@ -1453,7 +1453,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+176], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+152]
 	shr rcx, 16
 	or rax, rcx
@@ -1463,7 +1463,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+184], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+184]
 	shr rcx, 28
 	or rax, rcx
@@ -1477,8 +1477,8 @@ vg_rsa_crt_ifma_3072:
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 245:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -1492,7 +1492,7 @@ vg_rsa_crt_ifma_3072:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 246:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -1508,7 +1508,7 @@ vg_rsa_crt_ifma_3072:
 	mov r11, QWORD PTR [rdi+232]
 	add r11, 288
 	mov r8, QWORD PTR [rdi+80]
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11]
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+32]
@@ -1517,7 +1517,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+32]
 	shr rcx, 12
 	or rax, rcx
@@ -1527,7 +1527,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+8], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+64]
 	shr rcx, 24
 	or rax, rcx
@@ -1537,7 +1537,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+16], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+96]
 	shr rcx, 36
 	or rax, rcx
@@ -1547,7 +1547,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+24], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+128]
 	shr rcx, 48
 	or rax, rcx
@@ -1562,7 +1562,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+32], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+192]
 	shr rcx, 8
 	or rax, rcx
@@ -1572,7 +1572,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+40], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+224]
 	shr rcx, 20
 	or rax, rcx
@@ -1582,7 +1582,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+48], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+8]
 	shr rcx, 32
 	or rax, rcx
@@ -1592,7 +1592,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+56], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+40]
 	shr rcx, 44
 	or rax, rcx
@@ -1607,7 +1607,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+64], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+104]
 	shr rcx, 4
 	or rax, rcx
@@ -1617,7 +1617,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+72], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+136]
 	shr rcx, 16
 	or rax, rcx
@@ -1627,7 +1627,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+80], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+168]
 	shr rcx, 28
 	or rax, rcx
@@ -1637,7 +1637,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+88], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+200]
 	shr rcx, 40
 	or rax, rcx
@@ -1647,7 +1647,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+96], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+16]
 	or rax, rcx
 	mov rcx, QWORD PTR [r11+48]
@@ -1656,7 +1656,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+104], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+48]
 	shr rcx, 12
 	or rax, rcx
@@ -1666,7 +1666,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+112], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+80]
 	shr rcx, 24
 	or rax, rcx
@@ -1676,7 +1676,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+120], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+112]
 	shr rcx, 36
 	or rax, rcx
@@ -1686,7 +1686,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+128], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+144]
 	shr rcx, 48
 	or rax, rcx
@@ -1701,7 +1701,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+136], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+208]
 	shr rcx, 8
 	or rax, rcx
@@ -1711,7 +1711,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+144], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+240]
 	shr rcx, 20
 	or rax, rcx
@@ -1721,7 +1721,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+152], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+24]
 	shr rcx, 32
 	or rax, rcx
@@ -1731,7 +1731,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+160], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+56]
 	shr rcx, 44
 	or rax, rcx
@@ -1746,7 +1746,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+168], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+120]
 	shr rcx, 4
 	or rax, rcx
@@ -1756,7 +1756,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+176], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+152]
 	shr rcx, 16
 	or rax, rcx
@@ -1766,7 +1766,7 @@ vg_rsa_crt_ifma_3072:
 	and rcx, rbp
 	or rax, rcx
 	mov QWORD PTR [r8+184], rax
-	mov eax, 0
+	xor eax, eax
 	mov rcx, QWORD PTR [r11+184]
 	shr rcx, 28
 	or rax, rcx
@@ -1780,8 +1780,8 @@ vg_rsa_crt_ifma_3072:
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 247:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -1795,7 +1795,7 @@ vg_rsa_crt_ifma_3072:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 248:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]

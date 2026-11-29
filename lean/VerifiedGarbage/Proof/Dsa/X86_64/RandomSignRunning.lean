@@ -41,7 +41,7 @@ private theorem finishTail_ok {s : State} {B : Addr} {w : Nat} {b : Byte} {m : B
     (h8 : s.gpr .r8 = m) (h9 : s.gpr .r9 = b.setWidth 64)
     (h11 : s.gpr .r11 = BitVec.ofNat 64 w) (hw : w < 2 ^ 64) :
     WP isa (.block [.store (Random.sp Random.oMask) .r8,
-      .mov .rax (.imm 0), .mov .rcx (.imm 1),
+      .alu32 .xor .rax (.reg .rax), .mov .rcx (.imm 1),
       .alu .cmp .r11 (.imm 2), .cmov .ae .rax (.reg .rcx),
       .alu .cmp .r9 (.imm 2), .cmov .ae .rax (.reg .rcx)]) s fun t =>
       t.gpr .rax = BitVec.ofNat 64 (if w < 2 ∧ b.toNat < 2 then 0 else 1) ∧

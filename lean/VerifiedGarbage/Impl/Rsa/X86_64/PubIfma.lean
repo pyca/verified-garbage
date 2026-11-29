@@ -91,7 +91,7 @@ def setup (cv : Prog isa := .block (to52 l)) : List (Prog isa) :=
 
 /-- `B := 2^kb` (through `r11 = rbx`): zeros, then its one limb. -/
 def pow2 : List Instr :=
-  ([.mov .r11 (.reg .rbx), .mov32 .rax (.imm 0)] : List Instr) ++
+  ([.mov .r11 (.reg .rbx), .alu32 .xor .rax (.reg .rax)] : List Instr) ++
     (List.range l.L).map (fun j => .store (at_ .r11 (oB l + l.off j)) .rax) ++
     ([.movImm64 .rax (BitVec.ofNat 64 (2 ^ (kb l % 52))), .store (at_ .r11 (oB l + l.off (kb l / 52))) .rax] :
       List Instr)
@@ -113,7 +113,7 @@ def sel (cv : Prog isa := .block (to52 l)) : Prog isa :=
 /-- The vector code: the twenty multiplications of `sel`, by one `ammMul`
 in a loop (`r13` counting them): `A = x^65537`, almost reduced. -/
 def vec (am : Lay → Prog isa := ammMul) (cv : Lay → Prog isa := fun l => .block (to52 l)) : Prog isa :=
-  withVzu (.seq (.block [.mov32 .r13 (.imm 0)])
+  withVzu (.seq (.block [.alu32 .xor .r13 (.reg .r13)])
     (.loop (seqs [sel l (cv l), am l, .block [.alu .add .r13 (.imm 1), .alu .cmp .r13 (.imm 20)]]) .ne))
 
 /-- `A` into words at the accumulator, reduced below `m` into the result. -/
@@ -137,7 +137,7 @@ def cmpW (n : Nat) : Prog isa := .block [.mov .rax (.mem (hdr sW)), .alu .cmp .r
 def flagIfmaYes : Prog isa := .block [.alu .cmp .r11 (.reg .r11)]
 
 /-- Clear ZF when the exponent cannot use IFMA. -/
-def flagIfmaNo : Prog isa := .block [.mov32 .rax (.imm 0), .alu .cmp .rax (.imm 1)]
+def flagIfmaNo : Prog isa := .block [.alu32 .xor .rax (.reg .rax), .alu .cmp .rax (.imm 1)]
 
 /-- ZF iff the modulus has an IFMA layout. -/
 def ifmaSizes : Prog isa :=
@@ -165,10 +165,10 @@ def rest (mm : Nat → Nat → Nat → Prog isa) (am : Lay → Prog isa := ammMu
   .block [.mov .rsi (.mem (hdr sIn)), .mov .rcx (.mem (hdr sK)), .mov .rbx (.mem (hdr (sArr aX)))],
   WordIO.load,
   .block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aX))),
-    .mov .r10 (.mem (hdr (sArr aN))), .mov32 .rbp (.imm 0)],
+    .mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .rbp (.reg .rbp)],
   Compare8.code,
   .block (([.store (hdr sMask) .rbp, .mov .rbx (.mem (at0 .r10))] : List Instr) ++ minv ++
-    ([.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .mov32 .rcx (.imm 0)] : List Instr)),
+    ([.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .alu32 .xor .rcx (.reg .rcx)] : List Instr)),
   setWord aOne .rcx,
   pubExp mm am cv ex,
   .block [.mov .rbx (.mem (hdr (sArr aY))), .mov .rsi (.mem (hdr sOut)), .mov .rcx (.mem (hdr sK)),

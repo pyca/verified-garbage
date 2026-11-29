@@ -5,8 +5,8 @@
 // gives.
 
 vg_rsa_generate_init:
-	mov r9d, 0
-	mov r10d, 0
+	xor r9d, r9d
+	xor r10d, r10d
 	test rcx, rcx
 	je 20f
 22:
@@ -29,7 +29,7 @@ vg_rsa_generate_init:
 	cmovb rax, r8
 	cmp rsi, 8193
 	cmovae rax, r8
-	mov r8d, 0
+	xor r8d, r8d
 	test r10, r10
 	cmovne rax, r8
 	mov r11, r9
@@ -56,7 +56,7 @@ vg_rsa_generate_init:
 	shl r8, 5
 	mov r10d, 4
 	bswap r9
-	mov r11d, 0
+	xor r11d, r11d
 	cmp rax, 1
 	cmovne rcx, r11
 	cmovne rdx, r11
@@ -115,7 +115,7 @@ vg_rsa_generate_ifma:
 	mov rcx, QWORD PTR [rax+8]
 	mov r9, QWORD PTR [rax+48]
 	mov QWORD PTR [r12+8], rcx
-	mov edx, 0
+	xor edx, edx
 	mov QWORD PTR [r12+64], rdx
 	mov rdx, rcx
 	shl rdx, 3
@@ -136,7 +136,7 @@ vg_rsa_generate_ifma:
 	mov rdi, r12
 	mov rsi, QWORD PTR [rdi+96]
 	mov rcx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 20:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
@@ -155,7 +155,7 @@ vg_rsa_generate_ifma:
 	mov rdi, r12
 	mov rsi, QWORD PTR [rdi+96]
 	mov rcx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 21:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
@@ -171,7 +171,7 @@ vg_rsa_generate_ifma:
 	add r9, QWORD PTR [r12]
 	mov rdi, r9
 	add rdi, rsi
-	mov r11d, 0
+	xor r11d, r11d
 	test r10, r10
 	cmove rdi, r9
 	cmove rsi, r11
@@ -259,14 +259,14 @@ vg_rsa_generate_ifma:
 	mov rdi, r12
 	mov rsi, QWORD PTR [rdi+96]
 	mov rcx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 215:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
 	jne 215b
 	mov rax, QWORD PTR [r12+56]
-	mov ecx, 0
+	xor ecx, ecx
 	mov QWORD PTR [rax+32], rcx
 	mov QWORD PTR [rax+40], rcx
 	mov ecx, 2
@@ -284,7 +284,7 @@ vg_rsa_generate_ifma:
 	jmp 212f
 211:
 	mov rax, QWORD PTR [r12+56]
-	mov ecx, 0
+	xor ecx, ecx
 	mov QWORD PTR [rax+32], rcx
 	mov QWORD PTR [rax+40], rcx
 	mov ecx, 1
@@ -312,14 +312,14 @@ vg_rsa_generate_ifma:
 	mov rdi, r12
 	mov rsi, QWORD PTR [rdi+96]
 	mov rcx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 216:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
 	jne 216b
 	mov rax, QWORD PTR [r12+56]
-	mov ecx, 0
+	xor ecx, ecx
 	mov QWORD PTR [rax+32], rcx
 	mov QWORD PTR [rax+40], rcx
 	mov ecx, 3
@@ -352,14 +352,14 @@ vg_rsa_generate_ifma:
 	mov rdi, r12
 	mov rsi, QWORD PTR [rdi+96]
 	mov rcx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 219:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
 	jne 219b
 	mov rax, QWORD PTR [r12+56]
-	mov ecx, 0
+	xor ecx, ecx
 	mov QWORD PTR [rax+32], rcx
 	mov QWORD PTR [rax+40], rcx
 	mov ecx, 3
@@ -461,7 +461,7 @@ vg_rsa_generate_adx:
 	mov rcx, QWORD PTR [rax+8]
 	mov r9, QWORD PTR [rax+48]
 	mov QWORD PTR [r12+8], rcx
-	mov edx, 0
+	xor edx, edx
 	mov QWORD PTR [r12+64], rdx
 	mov rdx, rcx
 	shl rdx, 3
@@ -482,7 +482,7 @@ vg_rsa_generate_adx:
 	mov rdi, r12
 	mov rsi, QWORD PTR [rdi+96]
 	mov rcx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 20:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
@@ -501,7 +501,7 @@ vg_rsa_generate_adx:
 	mov rdi, r12
 	mov rsi, QWORD PTR [rdi+96]
 	mov rcx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 21:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
@@ -517,7 +517,7 @@ vg_rsa_generate_adx:
 	add r9, QWORD PTR [r12]
 	mov rdi, r9
 	add rdi, rsi
-	mov r11d, 0
+	xor r11d, r11d
 	test r10, r10
 	cmove rdi, r9
 	cmove rsi, r11
@@ -605,14 +605,14 @@ vg_rsa_generate_adx:
 	mov rdi, r12
 	mov rsi, QWORD PTR [rdi+96]
 	mov rcx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 215:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
 	jne 215b
 	mov rax, QWORD PTR [r12+56]
-	mov ecx, 0
+	xor ecx, ecx
 	mov QWORD PTR [rax+32], rcx
 	mov QWORD PTR [rax+40], rcx
 	mov ecx, 2
@@ -630,7 +630,7 @@ vg_rsa_generate_adx:
 	jmp 212f
 211:
 	mov rax, QWORD PTR [r12+56]
-	mov ecx, 0
+	xor ecx, ecx
 	mov QWORD PTR [rax+32], rcx
 	mov QWORD PTR [rax+40], rcx
 	mov ecx, 1
@@ -658,14 +658,14 @@ vg_rsa_generate_adx:
 	mov rdi, r12
 	mov rsi, QWORD PTR [rdi+96]
 	mov rcx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 216:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
 	jne 216b
 	mov rax, QWORD PTR [r12+56]
-	mov ecx, 0
+	xor ecx, ecx
 	mov QWORD PTR [rax+32], rcx
 	mov QWORD PTR [rax+40], rcx
 	mov ecx, 3
@@ -698,14 +698,14 @@ vg_rsa_generate_adx:
 	mov rdi, r12
 	mov rsi, QWORD PTR [rdi+96]
 	mov rcx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 219:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
 	jne 219b
 	mov rax, QWORD PTR [r12+56]
-	mov ecx, 0
+	xor ecx, ecx
 	mov QWORD PTR [rax+32], rcx
 	mov QWORD PTR [rax+40], rcx
 	mov ecx, 3
@@ -808,7 +808,7 @@ vg_rsa_generate:
 	mov rcx, QWORD PTR [rax+8]
 	mov r9, QWORD PTR [rax+48]
 	mov QWORD PTR [r12+8], rcx
-	mov edx, 0
+	xor edx, edx
 	mov QWORD PTR [r12+64], rdx
 	mov rdx, rcx
 	shl rdx, 3
@@ -829,7 +829,7 @@ vg_rsa_generate:
 	mov rdi, r12
 	mov rsi, QWORD PTR [rdi+96]
 	mov rcx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 20:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
@@ -848,7 +848,7 @@ vg_rsa_generate:
 	mov rdi, r12
 	mov rsi, QWORD PTR [rdi+96]
 	mov rcx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 21:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
@@ -864,7 +864,7 @@ vg_rsa_generate:
 	add r9, QWORD PTR [r12]
 	mov rdi, r9
 	add rdi, rsi
-	mov r11d, 0
+	xor r11d, r11d
 	test r10, r10
 	cmove rdi, r9
 	cmove rsi, r11
@@ -952,14 +952,14 @@ vg_rsa_generate:
 	mov rdi, r12
 	mov rsi, QWORD PTR [rdi+96]
 	mov rcx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 215:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
 	jne 215b
 	mov rax, QWORD PTR [r12+56]
-	mov ecx, 0
+	xor ecx, ecx
 	mov QWORD PTR [rax+32], rcx
 	mov QWORD PTR [rax+40], rcx
 	mov ecx, 2
@@ -977,7 +977,7 @@ vg_rsa_generate:
 	jmp 212f
 211:
 	mov rax, QWORD PTR [r12+56]
-	mov ecx, 0
+	xor ecx, ecx
 	mov QWORD PTR [rax+32], rcx
 	mov QWORD PTR [rax+40], rcx
 	mov ecx, 1
@@ -1005,14 +1005,14 @@ vg_rsa_generate:
 	mov rdi, r12
 	mov rsi, QWORD PTR [rdi+96]
 	mov rcx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 216:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
 	jne 216b
 	mov rax, QWORD PTR [r12+56]
-	mov ecx, 0
+	xor ecx, ecx
 	mov QWORD PTR [rax+32], rcx
 	mov QWORD PTR [rax+40], rcx
 	mov ecx, 3
@@ -1045,14 +1045,14 @@ vg_rsa_generate:
 	mov rdi, r12
 	mov rsi, QWORD PTR [rdi+96]
 	mov rcx, QWORD PTR [rdi+104]
-	mov eax, 0
+	xor eax, eax
 219:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
 	jne 219b
 	mov rax, QWORD PTR [r12+56]
-	mov ecx, 0
+	xor ecx, ecx
 	mov QWORD PTR [rax+32], rcx
 	mov QWORD PTR [rax+40], rcx
 	mov ecx, 3

@@ -145,7 +145,7 @@ private theorem setOne_ct : RelCT isa (Two SWPre) (setWord aOne .rcx) fun _ _ =>
 
 abbrev minvRest : List Instr :=
   ([.mov .rbx (.mem (at0 .rbx))] : List Instr) ++ minv ++
-    [.store (hdr sMinv) .r15, .mov .r12 (.mem (hdr sW)), .mov32 .rdx (.imm 1), .mov32 .rcx (.imm 0)]
+    [.store (hdr sMinv) .r15, .mov .r12 (.mem (hdr sW)), .mov32 .rdx (.imm 1), .alu32 .xor .rcx (.reg .rcx)]
 
 abbrev minvB : List Instr := ([.mov .rbx (.mem (hdr (sArr aN)))] : List Instr) ++ minvRest
 

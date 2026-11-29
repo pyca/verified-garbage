@@ -262,7 +262,7 @@ theorem trial_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : Goo
   obtain hN256 : ¬ w < 17 → N = 256 := fun h => by rw [← hNdef]; split <;> omega_arith
   -- From `rax = N`: the counts, the loop and ZF.
   obtain cont : ∀ t : State, t.gpr .rax = BitVec.ofNat 64 N → t.mem = s₃.mem → Keep [.rax] s₃ t →
-      WP isa (.seq (.block [.store (hdr kT0) .rax, .mov32 .rax (.imm 0), .store (hdr kT2) .rax, .mov32 .r13 (.imm 0)])
+      WP isa (.seq (.block [.store (hdr kT0) .rax, .alu32 .xor .rax (.reg .rax), .store (hdr kT2) .rax, .alu32 .xor .r13 (.reg .r13)])
         (.seq (.loop (seqs ([.block (extBase aTab .rbx ++ [.mov .rax (.mem (ix .rbx .r13)), .store (hdr kT1) .rax])] ++
           trialEntry 0 ++ trialEntry 1 ++ trialEntry 2 ++ trialEntry 3 ++
           [.block [.alu .add .r13 (.imm 1), .mov .rax (.mem (hdr kT0)), .alu .cmp .r13 (.reg .rax)]])) .ne)

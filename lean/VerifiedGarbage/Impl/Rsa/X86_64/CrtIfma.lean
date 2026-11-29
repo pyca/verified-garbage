@@ -557,7 +557,7 @@ def to52 : List Instr :=
     let b := 52 * j
     let w := b / 64
     let s := b % 64
-    if l.W ≤ w then [.mov32 .rax (.imm 0), .store (at_ .r11 (l.off j)) .rax] else
+    if l.W ≤ w then [.alu32 .xor .rax (.reg .rax), .store (at_ .r11 (l.off j)) .rax] else
     ([.mov .rax (.mem (at_ .rsi (8 * w)))] : List Instr) ++
     (if s = 0 then [] else [.shift .shr .rax s]) ++
     (if 12 < s ∧ w + 1 < l.W then
@@ -571,7 +571,7 @@ def to64 : List Instr :=
   (List.range (l.W + 1)).flatMap fun w =>
     let lo := 64 * w
     let js := (List.range l.L).filter fun j => 52 * j < lo + 64 ∧ lo < 52 * j + 52
-    (.mov32 .rax (.imm 0) :: js.flatMap fun j =>
+    (.alu32 .xor .rax (.reg .rax) :: js.flatMap fun j =>
       ([.mov .rcx (.mem (at_ .r11 (l.off j)))] : List Instr) ++
       (if lo ≤ 52 * j then (if 52 * j = lo then [] else shl .rcx (52 * j - lo))
         else [.shift .shr .rcx (lo - 52 * j)]) ++
@@ -621,7 +621,7 @@ def k0St (p : Nat) : List Instr :=
 
 /-- Zeros where the padded exponent goes. -/
 def eZero : List Instr :=
-  .mov32 .rax (.imm 0) :: (List.range ((l.P + 7) / 8)).map (fun i => .store (at_ .r11 (l.oE + 8 * i)) .rax)
+  .alu32 .xor .rax (.reg .rax) :: (List.range ((l.P + 7) / 8)).map (fun i => .store (at_ .r11 (l.oE + 8 * i)) .rax)
 
 /-- `q`'s last multiplier, 1 (`rax` is 0). -/
 def finOne : List Instr :=
@@ -640,7 +640,7 @@ def eCopy (slotPtr slotLen : Nat) : List (Prog isa) :=
 first) into its 8 digits of `w` bits at `r9`, a byte each; then the next
 group. -/
 def recodeBody : List Instr :=
-  ([.mov32 .rax (.imm 0)] : List Instr) ++
+  ([.alu32 .xor .rax (.reg .rax)] : List Instr) ++
   (List.range l.w).flatMap (fun j => [.shift .shl .rax 8, .movzx8 .rdx (at_ .r8 j), .alu .or .rax (.reg .rdx)]) ++
   (List.range 8).flatMap (fun t => [.mov .rdx (.reg .rax)] ++
     (if t = 7 then [] else [.shift .shr .rdx (l.w * (7 - t))]) ++
@@ -670,7 +670,7 @@ per register), in registers `0`–`R - 1`, with the mask in `R` and a
 temporary in `R + 1`. -/
 def select (p : Nat) : List (Prog isa) :=
   [.block (([.mov .r8 (.reg .rbx), .alu .add .r8 (.imm (BitVec.ofNat 32 (l.D * p + l.oTab))),
-      .mov .rdx (.mem (at_ .rbx (l.D * p + l.oV))), .mov32 .rcx (.imm 0)] : List Instr) ++ (List.range l.R).map fun k => .eop (.bin .vpxorq (vreg k) (vreg k) (vreg k))),
+      .mov .rdx (.mem (at_ .rbx (l.D * p + l.oV))), .alu32 .xor .rcx (.reg .rcx)] : List Instr) ++ (List.range l.R).map fun k => .eop (.bin .vpxorq (vreg k) (vreg k) (vreg k))),
     .loop (.block (([.mov .rax (.reg .rcx), .alu .xor .rax (.reg .rdx), .alu .cmp .rax (.imm 1),
         .alu .sbb .rax (.reg .rax), .eop (.vmovq (vreg l.R) .rax), .eop (.vpbroadcastq (vreg l.R) (vreg l.R))] : List Instr) ++
       ((List.range l.R).flatMap fun k => [.evLoad (vreg (l.R + 1)) (at_ .r8 (32 * k)),
@@ -792,7 +792,7 @@ which `convTab` multiplies them by. -/
 every region (through `rax`). -/
 def litN (o j : Nat) (v : BitVec 64) : List Instr :=
   (List.range l.nl).flatMap fun p =>
-    ([.mov32 .rax (.imm 0)] : List Instr) ++
+    ([.alu32 .xor .rax (.reg .rax)] : List Instr) ++
     (List.range l.L).map (fun q => .store (at_ .rbx (l.D * p + o + l.off q)) .rax) ++
     [.movImm64 .rax v, .store (at_ .rbx (l.D * p + o + l.off j)) .rax]
 

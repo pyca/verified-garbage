@@ -976,7 +976,7 @@ theorem sharedMrLoop_ct (M : Mont) {mm : Nat → Nat → Nat → Prog isa} (hmc 
       (.loop (seqs [
         .block [.mov .rcx (.mem (hdr kRandLen)), .mov .rax (.mem (hdr kUsed)), .alu .sub .rcx (.reg .rax),
           .mov .rax (.mem (hdr kLen)), .alu .cmp .rcx (.reg .rax)],
-        .ite .b (.block [.mov32 .rax (.imm 0), .store (hdr kStat) .rax]) (seqs (mrRoundWith mm R.run)),
+        .ite .b (.block [.alu32 .xor .rax (.reg .rax), .store (hdr kStat) .rax]) (seqs (mrRoundWith mm R.run)),
         .block [.mov .rax (.mem (hdr kStat)), .alu .cmp .rax (.imm 4)]]) .e) (Two SharedLoopEnd) := by
   refine two_loop (Φ := SharedLoopI) SharedLPub.N ?_ ?_
   · simp only [seqs]

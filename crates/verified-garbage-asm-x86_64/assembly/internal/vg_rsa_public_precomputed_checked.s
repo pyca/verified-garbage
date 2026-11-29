@@ -5,8 +5,8 @@
 // gives.
 
 vg_rsa_public_precomputed_checked:
-	mov r11d, 0
-	mov r10d, 0
+	xor r11d, r11d
+	xor r10d, r10d
 20:
 	ror r11, 56
 	movzx eax, BYTE PTR [r8+r10*1]
@@ -78,7 +78,7 @@ vg_rsa_public_precomputed_checked:
 	add rdx, rax
 	mov rsi, QWORD PTR [rdi+136]
 	mov rbx, QWORD PTR [rdi+64]
-	mov r14, 0
+	xor r14d, r14d
 23:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -91,7 +91,7 @@ vg_rsa_public_precomputed_checked:
 	add rax, rax
 	add rsi, rax
 	mov rbx, QWORD PTR [rdi+96]
-	mov r14, 0
+	xor r14d, r14d
 24:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -99,12 +99,12 @@ vg_rsa_public_precomputed_checked:
 	cmp r14, r12
 	jne 24b
 	mov r10, QWORD PTR [rdi+64]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r12
 	and rax, 7
 	cmp rax, 0
 	je 25f
-	mov r14, 0
+	xor r14d, r14d
 27:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -115,7 +115,7 @@ vg_rsa_public_precomputed_checked:
 	jne 27b
 	jmp 26f
 25:
-	mov r14d, 0
+	xor r14d, r14d
 28:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -156,7 +156,7 @@ vg_rsa_public_precomputed_checked:
 	and rax, 7
 	cmp rax, 0
 	je 211f
-	mov eax, 0
+	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi
 213:
@@ -173,7 +173,7 @@ vg_rsa_public_precomputed_checked:
 	mov rbp, rdx
 	shr rbp, 3
 	mov QWORD PTR [rbx+rbp*8], rax
-	mov eax, 0
+	xor eax, eax
 215:
 	test rdx, rdx
 	jne 213b
@@ -181,7 +181,7 @@ vg_rsa_public_precomputed_checked:
 211:
 	mov r14, rsi
 	add r14, rcx
-	mov edx, 0
+	xor edx, edx
 216:
 	sub r14, 8
 	mov rax, QWORD PTR [r14]
@@ -194,12 +194,12 @@ vg_rsa_public_precomputed_checked:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+72]
 	mov r10, QWORD PTR [rdi+64]
-	mov ebp, 0
+	xor ebp, ebp
 	mov rax, r12
 	and rax, 7
 	cmp rax, 0
 	je 217f
-	mov r14, 0
+	xor r14d, r14d
 219:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -210,7 +210,7 @@ vg_rsa_public_precomputed_checked:
 	jne 219b
 	jmp 218f
 217:
-	mov r14d, 0
+	xor r14d, r14d
 220:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
@@ -272,14 +272,14 @@ vg_rsa_public_precomputed_checked:
 	mov rax, rcx
 	mul rsi
 	mov rcx, rax
-	mov r15d, 0
+	xor r15d, r15d
 	sub r15, rcx
 	mov QWORD PTR [rdi+56], r15
 	mov edx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	mov r8, QWORD PTR [rdi+120]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 221:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -296,8 +296,8 @@ vg_rsa_public_precomputed_checked:
 	mov r12, QWORD PTR [rdi+48]
 	mov r15, QWORD PTR [rdi+56]
 	mov rsi, QWORD PTR [rdi+88]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 222:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -305,11 +305,11 @@ vg_rsa_public_precomputed_checked:
 	jne 222b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
-	mov r13, 0
+	xor r13d, r13d
 223:
 	mov rcx, QWORD PTR [r11+r13*8]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 224:
 	mov rax, QWORD PTR [r9+r14*8]
 	mul rcx
@@ -336,7 +336,7 @@ vg_rsa_public_precomputed_checked:
 	add rax, QWORD PTR [r8]
 	adc rdx, 0
 	mov rbp, rdx
-	mov r14, 1
+	mov r14d, 1
 225:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
@@ -355,13 +355,13 @@ vg_rsa_public_precomputed_checked:
 	mov rax, QWORD PTR [r8+r12*8+8]
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r8+r12*8+8], rax
 	add r13, 1
 	cmp r13, r12
 	jne 223b
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 226:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -375,7 +375,7 @@ vg_rsa_public_precomputed_checked:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 227:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -388,8 +388,8 @@ vg_rsa_public_precomputed_checked:
 	jne 227b
 	mov r8, QWORD PTR [rdi+152]
 	mov r9, QWORD PTR [rdi+160]
-	mov r11d, 0
-	mov r10d, 0
+	xor r11d, r11d
+	xor r10d, r10d
 228:
 	ror r11, 56
 	movzx eax, BYTE PTR [r8+r10*1]
@@ -417,7 +417,7 @@ vg_rsa_public_precomputed_checked:
 	test rax, rax
 	cmp r11, 65537
 	je 229f
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+184], rax
 	mov QWORD PTR [rdi+216], rax
 231:
@@ -447,8 +447,8 @@ vg_rsa_public_precomputed_checked:
 	mov r12, QWORD PTR [rdi+48]
 	mov r15, QWORD PTR [rdi+56]
 	mov rsi, QWORD PTR [rdi+88]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 235:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -456,11 +456,11 @@ vg_rsa_public_precomputed_checked:
 	jne 235b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
-	mov r13, 0
+	xor r13d, r13d
 236:
 	mov rcx, QWORD PTR [r11+r13*8]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 237:
 	mov rax, QWORD PTR [r9+r14*8]
 	mul rcx
@@ -487,7 +487,7 @@ vg_rsa_public_precomputed_checked:
 	add rax, QWORD PTR [r8]
 	adc rdx, 0
 	mov rbp, rdx
-	mov r14, 1
+	mov r14d, 1
 238:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
@@ -506,13 +506,13 @@ vg_rsa_public_precomputed_checked:
 	mov rax, QWORD PTR [r8+r12*8+8]
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r8+r12*8+8], rax
 	add r13, 1
 	cmp r13, r12
 	jne 236b
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 239:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -526,7 +526,7 @@ vg_rsa_public_precomputed_checked:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 240:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -550,7 +550,7 @@ vg_rsa_public_precomputed_checked:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+104]
 	mov rbx, QWORD PTR [rdi+112]
-	mov r14, 0
+	xor r14d, r14d
 245:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -569,8 +569,8 @@ vg_rsa_public_precomputed_checked:
 	mov r12, QWORD PTR [rdi+48]
 	mov r15, QWORD PTR [rdi+56]
 	mov rsi, QWORD PTR [rdi+88]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 246:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -578,11 +578,11 @@ vg_rsa_public_precomputed_checked:
 	jne 246b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
-	mov r13, 0
+	xor r13d, r13d
 247:
 	mov rcx, QWORD PTR [r11+r13*8]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 248:
 	mov rax, QWORD PTR [r9+r14*8]
 	mul rcx
@@ -609,7 +609,7 @@ vg_rsa_public_precomputed_checked:
 	add rax, QWORD PTR [r8]
 	adc rdx, 0
 	mov rbp, rdx
-	mov r14, 1
+	mov r14d, 1
 249:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
@@ -628,13 +628,13 @@ vg_rsa_public_precomputed_checked:
 	mov rax, QWORD PTR [r8+r12*8+8]
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r8+r12*8+8], rax
 	add r13, 1
 	cmp r13, r12
 	jne 247b
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 250:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -648,7 +648,7 @@ vg_rsa_public_precomputed_checked:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 251:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -678,7 +678,7 @@ vg_rsa_public_precomputed_checked:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+104]
 	mov rbx, QWORD PTR [rdi+112]
-	mov r14, 0
+	xor r14d, r14d
 252:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
@@ -698,8 +698,8 @@ vg_rsa_public_precomputed_checked:
 	mov r12, QWORD PTR [rdi+48]
 	mov r15, QWORD PTR [rdi+56]
 	mov rsi, QWORD PTR [rdi+88]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 254:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -707,11 +707,11 @@ vg_rsa_public_precomputed_checked:
 	jne 254b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
-	mov r13, 0
+	xor r13d, r13d
 255:
 	mov rcx, QWORD PTR [r11+r13*8]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 256:
 	mov rax, QWORD PTR [r9+r14*8]
 	mul rcx
@@ -738,7 +738,7 @@ vg_rsa_public_precomputed_checked:
 	add rax, QWORD PTR [r8]
 	adc rdx, 0
 	mov rbp, rdx
-	mov r14, 1
+	mov r14d, 1
 257:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
@@ -757,13 +757,13 @@ vg_rsa_public_precomputed_checked:
 	mov rax, QWORD PTR [r8+r12*8+8]
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r8+r12*8+8], rax
 	add r13, 1
 	cmp r13, r12
 	jne 255b
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 258:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -777,7 +777,7 @@ vg_rsa_public_precomputed_checked:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 259:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -801,8 +801,8 @@ vg_rsa_public_precomputed_checked:
 	mov r12, QWORD PTR [rdi+48]
 	mov r15, QWORD PTR [rdi+56]
 	mov rsi, QWORD PTR [rdi+88]
-	mov eax, 0
-	mov r14, 0
+	xor eax, eax
+	xor r14d, r14d
 260:
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
@@ -810,11 +810,11 @@ vg_rsa_public_precomputed_checked:
 	jne 260b
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
-	mov r13, 0
+	xor r13d, r13d
 261:
 	mov rcx, QWORD PTR [r11+r13*8]
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 262:
 	mov rax, QWORD PTR [r9+r14*8]
 	mul rcx
@@ -841,7 +841,7 @@ vg_rsa_public_precomputed_checked:
 	add rax, QWORD PTR [r8]
 	adc rdx, 0
 	mov rbp, rdx
-	mov r14, 1
+	mov r14d, 1
 263:
 	mov rax, QWORD PTR [r10+r14*8]
 	mul rcx
@@ -860,13 +860,13 @@ vg_rsa_public_precomputed_checked:
 	mov rax, QWORD PTR [r8+r12*8+8]
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [r8+r12*8+8], rax
 	add r13, 1
 	cmp r13, r12
 	jne 261b
-	mov ebp, 0
-	mov r14, 0
+	xor ebp, ebp
+	xor r14d, r14d
 264:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
@@ -880,7 +880,7 @@ vg_rsa_public_precomputed_checked:
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
-	mov r14, 0
+	xor r14d, r14d
 265:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
@@ -899,7 +899,7 @@ vg_rsa_public_precomputed_checked:
 	and rax, 7
 	cmp rax, 0
 	je 266f
-	mov edx, 0
+	xor edx, edx
 	mov r14, rsi
 	add r14, rcx
 268:
@@ -923,7 +923,7 @@ vg_rsa_public_precomputed_checked:
 266:
 	mov r14, rsi
 	add r14, rcx
-	mov edx, 0
+	xor edx, edx
 271:
 	mov rax, QWORD PTR [rbx+rdx*1]
 	and rax, r15
@@ -946,7 +946,7 @@ vg_rsa_public_precomputed_checked:
 29:
 	mov rsi, QWORD PTR [rdi+128]
 	mov rcx, QWORD PTR [rdi+144]
-	mov eax, 0
+	xor eax, eax
 272:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
@@ -961,7 +961,7 @@ vg_rsa_public_precomputed_checked:
 210:
 	jmp 22f
 21:
-	mov eax, 0
+	xor eax, eax
 	mov r10, rdi
 	mov r11, rsi
 273:

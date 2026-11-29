@@ -49,7 +49,7 @@ variable {tsH tsG : List FnTable}
 
 /-! ## The arguments -/
 
-def encA1 : List Instr := scr .rdi oEm ++ [.mov32 .rax (.imm 0), .store8 (at_ .rdi) .rax]
+def encA1 : List Instr := scr .rdi oEm ++ [.alu32 .xor .rax (.reg .rax), .store8 (at_ .rdi) .rax]
 
 def encA2 : List Instr :=
   ([.alu .add .rdi (.mem (sp sLo)), .mov .rsi (.mem (sp sEml)), .mov .rdx (.mem (sp sDig)),
