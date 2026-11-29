@@ -72,6 +72,14 @@ pub(crate) mod vg_brainpoolp256r1_bits_n;
 pub(crate) mod vg_brainpoolp256r1_bits_p;
 
 #[rustfmt::skip]
+#[path = "internal/vg_brainpoolp256r1_inv_ab.rs"]
+pub(crate) mod vg_brainpoolp256r1_inv_ab;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp256r1_inv_fg.rs"]
+pub(crate) mod vg_brainpoolp256r1_inv_fg;
+
+#[rustfmt::skip]
 #[path = "internal/vg_brainpoolp256r1_inv_mod_p.rs"]
 pub(crate) mod vg_brainpoolp256r1_inv_mod_p;
 
@@ -82,3 +90,7 @@ pub(crate) mod vg_brainpoolp256r1_mul_p;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp256r1_setup.rs"]
 pub(crate) mod vg_brainpoolp256r1_setup;
+
+#[rustfmt::skip]
+#[path = "internal/vg_divsteps14.rs"]
+pub(crate) mod vg_divsteps14;

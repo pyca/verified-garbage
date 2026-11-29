@@ -72,6 +72,14 @@ pub(crate) mod vg_brainpoolp512r1_bits_n;
 pub(crate) mod vg_brainpoolp512r1_bits_p;
 
 #[rustfmt::skip]
+#[path = "internal/vg_brainpoolp512r1_inv_ab.rs"]
+pub(crate) mod vg_brainpoolp512r1_inv_ab;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp512r1_inv_fg.rs"]
+pub(crate) mod vg_brainpoolp512r1_inv_fg;
+
+#[rustfmt::skip]
 #[path = "internal/vg_brainpoolp512r1_inv_mod_p.rs"]
 pub(crate) mod vg_brainpoolp512r1_inv_mod_p;
 

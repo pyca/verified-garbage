@@ -1,0 +1,109 @@
+// The functions of `src/internal/vg_brainpoolp320r1_inv_ab.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
+// Each instruction the printer encodes is here as its text, and in
+// `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
+// gives.
+
+vg_brainpoolp320r1_inv_ab:
+	mov rax, r11
+	shr rax, 63
+	mov edx, 0
+	sub rdx, rax
+	mov QWORD PTR [rdi+3192], rdx
+	mov rcx, r11
+	xor rcx, rdx
+	sub rcx, rdx
+	mov rax, r12
+	shr rax, 63
+	mov edx, 0
+	sub rdx, rax
+	mov QWORD PTR [rdi+3200], rdx
+	mov rbp, r12
+	xor rbp, rdx
+	sub rbp, rdx
+	mov r8, rcx
+	and r8, QWORD PTR [rdi+3192]
+	mov rax, rbp
+	and rax, QWORD PTR [rdi+3200]
+	add r8, rax
+	mov r13d, 0
+	mov rax, QWORD PTR [rdi+2944]
+	xor rax, QWORD PTR [rdi+3192]
+	mul rcx
+	add r8, rax
+	adc r13, rdx
+	mov rax, QWORD PTR [rdi+2992]
+	xor rax, QWORD PTR [rdi+3200]
+	mul rbp
+	add r8, rax
+	adc r13, rdx
+	mov QWORD PTR [rdi+3136], r8
+	mov r8, r13
+	mov r13d, 0
+	mov rax, QWORD PTR [rdi+2952]
+	xor rax, QWORD PTR [rdi+3192]
+	mul rcx
+	add r8, rax
+	adc r13, rdx
+	mov rax, QWORD PTR [rdi+3000]
+	xor rax, QWORD PTR [rdi+3200]
+	mul rbp
+	add r8, rax
+	adc r13, rdx
+	mov QWORD PTR [rdi+3144], r8
+	mov r8, r13
+	mov r13d, 0
+	mov rax, QWORD PTR [rdi+2960]
+	xor rax, QWORD PTR [rdi+3192]
+	mul rcx
+	add r8, rax
+	adc r13, rdx
+	mov rax, QWORD PTR [rdi+3008]
+	xor rax, QWORD PTR [rdi+3200]
+	mul rbp
+	add r8, rax
+	adc r13, rdx
+	mov QWORD PTR [rdi+3152], r8
+	mov r8, r13
+	mov r13d, 0
+	mov rax, QWORD PTR [rdi+2968]
+	xor rax, QWORD PTR [rdi+3192]
+	mul rcx
+	add r8, rax
+	adc r13, rdx
+	mov rax, QWORD PTR [rdi+3016]
+	xor rax, QWORD PTR [rdi+3200]
+	mul rbp
+	add r8, rax
+	adc r13, rdx
+	mov QWORD PTR [rdi+3160], r8
+	mov r8, r13
+	mov r13d, 0
+	mov rax, QWORD PTR [rdi+2976]
+	xor rax, QWORD PTR [rdi+3192]
+	mul rcx
+	add r8, rax
+	adc r13, rdx
+	mov rax, QWORD PTR [rdi+3024]
+	xor rax, QWORD PTR [rdi+3200]
+	mul rbp
+	add r8, rax
+	adc r13, rdx
+	mov QWORD PTR [rdi+3168], r8
+	mov r8, r13
+	mov r13d, 0
+	mov rax, QWORD PTR [rdi+2984]
+	xor rax, QWORD PTR [rdi+3192]
+	mul rcx
+	add r8, rax
+	adc r13, rdx
+	mov rax, QWORD PTR [rdi+3032]
+	xor rax, QWORD PTR [rdi+3200]
+	mul rbp
+	add r8, rax
+	adc r13, rdx
+	mov QWORD PTR [rdi+3176], r8
+	mov r8, r13
+	mov r13d, 0
+	ret
+	.p2align 6
