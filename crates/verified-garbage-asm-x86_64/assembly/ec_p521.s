@@ -12,25 +12,25 @@ vg_ec_p521_public_key:
 	call {vg_p521_bits_p}
 	call {vg_p521_bits_n}
 	call {vg_p521_mul_base}
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+4024], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2224], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2232], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2240], rax
 	movabs rax, 8589934592
 	mov QWORD PTR [rdi+2248], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2264], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2272], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2280], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2288], rax
 	call {vg_inv9_mod_p}
 	xor r9d, r9d
@@ -2718,7 +2718,7 @@ vg_ec_p521_public_key:
 	or rdx, QWORD PTR [rdi+2416]
 	or rdx, QWORD PTR [rdi+2424]
 	or rdx, QWORD PTR [rdi+2432]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -2734,7 +2734,7 @@ vg_ec_p521_public_key:
 	or rdx, QWORD PTR [rdi+1264]
 	or rdx, QWORD PTR [rdi+1272]
 	or rdx, QWORD PTR [rdi+1280]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+3232]
@@ -2872,25 +2872,25 @@ vg_ec_p521_public_key_adx:
 	call {vg_p521_bits_p}
 	call {vg_p521_bits_n}
 	call {vg_p521_mul_base_adx}
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+4024], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2224], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2232], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2240], rax
 	movabs rax, 8589934592
 	mov QWORD PTR [rdi+2248], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2264], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2272], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2280], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2288], rax
 	call {vg_inv9_mod_p}
 	add rdi, 2152
@@ -4298,7 +4298,7 @@ vg_ec_p521_public_key_adx:
 	or rdx, QWORD PTR [rdi+2416]
 	or rdx, QWORD PTR [rdi+2424]
 	or rdx, QWORD PTR [rdi+2432]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -4314,7 +4314,7 @@ vg_ec_p521_public_key_adx:
 	or rdx, QWORD PTR [rdi+1264]
 	or rdx, QWORD PTR [rdi+1272]
 	or rdx, QWORD PTR [rdi+1280]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+3232]

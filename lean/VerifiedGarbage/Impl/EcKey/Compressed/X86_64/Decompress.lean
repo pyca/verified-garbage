@@ -108,7 +108,7 @@ def rootCandidate (c : Cfg) : Prog isa :=
 /-- The mismatch mask between the recovered canonical `y` and the tag. -/
 def parityMask (c : Cfg) : List Instr :=
   [.mov .rdx (.mem (sc (c.sl QY))), .alu .xor .rdx (.mem (sc (c.sl D))),
-    .alu .and .rdx (.imm 1), .mov32 .rcx (.imm 0), .alu .sub .rcx (.reg .rdx)]
+    .alu .and .rdx (.imm 1), .alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg .rdx)]
 
 def selectRoot (c : Cfg) : Prog isa :=
   progs [opProg c.MP' (.mul (c.sl QY) (c.sl ACC) (c.sl ONE)),

@@ -32,7 +32,7 @@ vg_p192_peer:
 	mov rax, QWORD PTR [rdx]
 	bswap rax
 	mov QWORD PTR [rdi+1232], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1240], rax
 	movzx edx, BYTE PTR [r9]
 	xor rdx, 4

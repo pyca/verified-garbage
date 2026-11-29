@@ -5,7 +5,7 @@
 // gives.
 
 vg_brainpoolp512r1_bits_p:
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rdi+rbx*1+832]
 	mov rdx, rax

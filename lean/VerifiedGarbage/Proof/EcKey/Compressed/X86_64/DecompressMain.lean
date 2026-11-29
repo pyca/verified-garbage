@@ -22,6 +22,7 @@ import VerifiedGarbage.Proof.Ecdh.X86_64.Peer
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Pow
+import VerifiedGarbage.Proof.Mont.X86_64.Blocks
 import VerifiedGarbage.Proof.Mont.X86_64.Ops
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Fprog
 import VerifiedGarbage.Proof.Weierstrass.Law
@@ -149,8 +150,8 @@ theorem parityMask_ok {c : Cfg} {s : State} {base : Addr}
         (word s.mem base (c.sl D)).toNat % 2) ∧ Keeps [.rdx, .rcx] s s' := by
   apply WP.of_runBlock
   simp only [Impl.EcKey.Compressed.X86_64.parityMask, runBlock_cons, runStep_some, runBlock_nil,
-    exec, readSrc, readSrc32, execAlu, Option.map_some, Option.bind_some, State.load64,
-    State.setReg32, ea_sc, hs.rdi, ld_sc hs hy, ld_sc hs ht,
+    exec, readSrc, execAlu32_xor_self, execAlu, Option.map_some, Option.bind_some, State.load64,
+    ea_sc, hs.rdi, ld_sc hs hy, ld_sc hs ht,
     RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, ite_true, ite_false, reduceCtorEq,
     RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.mem_setReg,
     Option.some.injEq, exists_eq_left']

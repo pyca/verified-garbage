@@ -605,7 +605,7 @@ vg_ecdsa_p256_verify_tail_adx:
 	or rdx, QWORD PTR [rdi+584]
 	or rdx, QWORD PTR [rdi+592]
 	or rdx, QWORD PTR [rdi+600]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+1472]

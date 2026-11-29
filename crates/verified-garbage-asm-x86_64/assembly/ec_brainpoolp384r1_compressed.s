@@ -270,7 +270,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov QWORD PTR [rdi+672], rax
 	movabs rax, 2535042395608587082
 	mov QWORD PTR [rdi+680], rax
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rdi+rbx*1+640]
 	mov rdx, rax
@@ -1421,7 +1421,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov QWORD PTR [rdi+1536], r10
 	mov QWORD PTR [rdi+1544], r11
 	movzx eax, BYTE PTR [rdi+rbx*1+3008]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	mov rax, QWORD PTR [rdi+1456]
 	mov rdx, QWORD PTR [rdi+1504]
@@ -1516,7 +1516,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov rdx, QWORD PTR [rdi+1792]
 	xor rdx, QWORD PTR [rdi+1600]
 	and rdx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	mov rax, QWORD PTR [rdi+1792]
 	mov rdx, QWORD PTR [rdi+1840]
@@ -1629,7 +1629,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov rdx, QWORD PTR [rdi+1792]
 	xor rdx, QWORD PTR [rdi+1600]
 	and rdx, 1
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	mov rdx, rcx
 	xor rdx, -1

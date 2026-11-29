@@ -640,7 +640,7 @@ vg_ecdsa_p521_verify:
 	mov rdx, rdi
 	add rdx, 1
 	call {vg_p521_setup_d}
-	mov ebx, 0
+	xor ebx, ebx
 25:
 	movzx eax, BYTE PTR [rdi+rbx*1+2296]
 	mov rdx, rax
@@ -738,7 +738,7 @@ vg_ecdsa_p521_verify:
 	or rdx, QWORD PTR [rdi+2344]
 	or rdx, QWORD PTR [rdi+2352]
 	or rdx, QWORD PTR [rdi+2360]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -774,7 +774,7 @@ vg_ecdsa_p521_verify:
 	or rdx, QWORD PTR [rdi+2272]
 	or rdx, QWORD PTR [rdi+2280]
 	or rdx, QWORD PTR [rdi+2288]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -805,7 +805,7 @@ vg_ecdsa_p521_verify:
 	mov QWORD PTR [rdi+2272], rax
 	movabs rax, 4460392799855295403
 	mov QWORD PTR [rdi+2280], rax
-	mov rax, 299
+	mov eax, 299
 	mov QWORD PTR [rdi+2288], rax
 	call {vg_inv9_mod_n}
 	mov r12, rsi
@@ -853,8 +853,8 @@ vg_ecdsa_p521_verify:
 	mov r14, QWORD PTR [rdi+2560]
 	mov r15, QWORD PTR [rdi+2568]
 	mov rbp, QWORD PTR [rdi+2576]
-	mov esi, 0
-	mov ebx, 0
+	xor esi, esi
+	xor ebx, ebx
 	xor eax, eax
 	mov QWORD PTR [rdi+3304], rax
 	mov QWORD PTR [rdi+3312], rax
@@ -944,7 +944,7 @@ vg_ecdsa_p521_verify:
 210:
 	mov rax, rcx
 	shr rax, 63
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	sub r8, rcx
 	sbb r9, rdx
@@ -1047,8 +1047,8 @@ vg_ecdsa_p521_verify:
 	mov r14, QWORD PTR [rdi+2632]
 	mov r15, QWORD PTR [rdi+2640]
 	mov rbp, QWORD PTR [rdi+2648]
-	mov esi, 0
-	mov ebx, 0
+	xor esi, esi
+	xor ebx, ebx
 	xor eax, eax
 	mov QWORD PTR [rdi+5320], rax
 	mov QWORD PTR [rdi+5328], rax
@@ -1138,7 +1138,7 @@ vg_ecdsa_p521_verify:
 215:
 	mov rax, rcx
 	shr rax, 63
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	sub r8, rcx
 	sbb r9, rdx
@@ -3109,7 +3109,7 @@ vg_ecdsa_p521_verify:
 	add rbx, 1
 	cmp rbx, 8
 	jb 216b
-	mov ebx, 0
+	xor ebx, ebx
 	mov rax, rbx
 	mov ecx, 216
 	mul rcx
@@ -7734,7 +7734,7 @@ vg_ecdsa_p521_verify:
 	or rdx, QWORD PTR [rdi+1264]
 	or rdx, QWORD PTR [rdi+1272]
 	or rdx, QWORD PTR [rdi+1280]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+3232]
@@ -8424,7 +8424,7 @@ vg_ecdsa_p521_verify_adx:
 	mov rdx, rdi
 	add rdx, 1
 	call {vg_p521_setup_d}
-	mov ebx, 0
+	xor ebx, ebx
 25:
 	movzx eax, BYTE PTR [rdi+rbx*1+2296]
 	mov rdx, rax
@@ -8522,7 +8522,7 @@ vg_ecdsa_p521_verify_adx:
 	or rdx, QWORD PTR [rdi+2344]
 	or rdx, QWORD PTR [rdi+2352]
 	or rdx, QWORD PTR [rdi+2360]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -8558,7 +8558,7 @@ vg_ecdsa_p521_verify_adx:
 	or rdx, QWORD PTR [rdi+2272]
 	or rdx, QWORD PTR [rdi+2280]
 	or rdx, QWORD PTR [rdi+2288]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -8589,7 +8589,7 @@ vg_ecdsa_p521_verify_adx:
 	mov QWORD PTR [rdi+2272], rax
 	movabs rax, 4460392799855295403
 	mov QWORD PTR [rdi+2280], rax
-	mov rax, 299
+	mov eax, 299
 	mov QWORD PTR [rdi+2288], rax
 	call {vg_inv9_mod_n}
 	mov r12, rsi
@@ -8637,8 +8637,8 @@ vg_ecdsa_p521_verify_adx:
 	mov r14, QWORD PTR [rdi+2560]
 	mov r15, QWORD PTR [rdi+2568]
 	mov rbp, QWORD PTR [rdi+2576]
-	mov esi, 0
-	mov ebx, 0
+	xor esi, esi
+	xor ebx, ebx
 	xor eax, eax
 	mov QWORD PTR [rdi+3304], rax
 	mov QWORD PTR [rdi+3312], rax
@@ -8728,7 +8728,7 @@ vg_ecdsa_p521_verify_adx:
 210:
 	mov rax, rcx
 	shr rax, 63
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	sub r8, rcx
 	sbb r9, rdx
@@ -8831,8 +8831,8 @@ vg_ecdsa_p521_verify_adx:
 	mov r14, QWORD PTR [rdi+2632]
 	mov r15, QWORD PTR [rdi+2640]
 	mov rbp, QWORD PTR [rdi+2648]
-	mov esi, 0
-	mov ebx, 0
+	xor esi, esi
+	xor ebx, ebx
 	xor eax, eax
 	mov QWORD PTR [rdi+5320], rax
 	mov QWORD PTR [rdi+5328], rax
@@ -8922,7 +8922,7 @@ vg_ecdsa_p521_verify_adx:
 215:
 	mov rax, rcx
 	shr rax, 63
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	sub r8, rcx
 	sbb r9, rdx
@@ -14861,7 +14861,7 @@ vg_ecdsa_p521_verify_adx:
 	or rdx, QWORD PTR [rdi+1264]
 	or rdx, QWORD PTR [rdi+1272]
 	or rdx, QWORD PTR [rdi+1280]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+3232]

@@ -10,7 +10,7 @@ vg_ecdh_p384:
 	mov rcx, rsi
 	add rdx, 1
 	call {vg_p384_setup}
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rdi+rbx*1+1552]
 	mov rdx, rax
@@ -86,7 +86,7 @@ vg_ecdh_p384:
 	mov r8, QWORD PTR [rdi+3520]
 	adc r8, 0
 	mov QWORD PTR [rdi+3520], r8
-	mov ebx, 0
+	xor ebx, ebx
 21:
 	movzx eax, BYTE PTR [rdi+rbx*1+3472]
 	mov rdx, rax
@@ -1362,7 +1362,7 @@ vg_ecdh_p384:
 	mov QWORD PTR [rdi+3328], rax
 	movabs rax, 4294967297
 	mov QWORD PTR [rdi+4048], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1504], rax
 	movabs rax, -17592186042368
 	mov QWORD PTR [rdi+1512], rax
@@ -1372,7 +1372,7 @@ vg_ecdh_p384:
 	mov QWORD PTR [rdi+1528], rax
 	movabs rax, 17592186046463
 	mov QWORD PTR [rdi+1536], rax
-	mov rax, 2048
+	mov eax, 2048
 	mov QWORD PTR [rdi+1544], rax
 	call {vg_inv6_mod_p}
 	mov rax, QWORD PTR [rdi+1456]
@@ -2518,7 +2518,7 @@ vg_ecdh_p384:
 	mov ecx, 5
 	mul rcx
 	mov rcx, rax
-	mov eax, 0
+	xor eax, eax
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+3572]
 	add rax, rdx
@@ -2537,7 +2537,7 @@ vg_ecdh_p384:
 	sub rax, 16
 	mov rdx, rax
 	shr rdx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rdx
 	xor rax, r8
 	sub rax, r8
@@ -3607,7 +3607,7 @@ vg_ecdh_p384:
 	mov ecx, 5
 	mul rcx
 	mov rcx, rax
-	mov eax, 0
+	xor eax, eax
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+3572]
 	add rax, rdx
@@ -3626,7 +3626,7 @@ vg_ecdh_p384:
 	sub rax, 16
 	mov rdx, rax
 	shr rdx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rdx
 	xor rax, r8
 	sub rax, r8
@@ -8858,7 +8858,7 @@ vg_ecdh_p384:
 	or rax, QWORD PTR [rdi+856]
 	or rax, QWORD PTR [rdi+864]
 	or rax, QWORD PTR [rdi+872]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	sbb rcx, rcx
 	mov rax, QWORD PTR [rdi+7936]
@@ -8973,7 +8973,7 @@ vg_ecdh_p384:
 	mov ecx, 5
 	mul rcx
 	mov rcx, rax
-	mov eax, 0
+	xor eax, eax
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+3572]
 	add rax, rdx
@@ -8992,7 +8992,7 @@ vg_ecdh_p384:
 	sub rax, 16
 	mov rdx, rax
 	shr rdx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rdx
 	xor rax, r8
 	sub rax, r8
@@ -9117,7 +9117,7 @@ vg_ecdh_p384:
 	or rax, QWORD PTR [rdi+856]
 	or rax, QWORD PTR [rdi+864]
 	or rax, QWORD PTR [rdi+872]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	sbb rcx, rcx
 	mov rax, QWORD PTR [rdi+208]
@@ -9161,23 +9161,23 @@ vg_ecdh_p384:
 	and rax, rcx
 	or rax, QWORD PTR [rdi+784]
 	mov QWORD PTR [rdi+784], rax
-	movabs rax, 4294967295
+	mov eax, -1
 	and rax, rcx
 	or rax, QWORD PTR [rdi+792]
 	mov QWORD PTR [rdi+792], rax
-	mov rax, 1
+	mov eax, 1
 	and rax, rcx
 	or rax, QWORD PTR [rdi+800]
 	mov QWORD PTR [rdi+800], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	or rax, QWORD PTR [rdi+808]
 	mov QWORD PTR [rdi+808], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	or rax, QWORD PTR [rdi+816]
 	mov QWORD PTR [rdi+816], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	or rax, QWORD PTR [rdi+824]
 	mov QWORD PTR [rdi+824], rax
@@ -9201,7 +9201,7 @@ vg_ecdh_p384:
 	mov rsi, r12
 	movabs rax, 4294967297
 	mov QWORD PTR [rdi+4048], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1504], rax
 	movabs rax, -17592186042368
 	mov QWORD PTR [rdi+1512], rax
@@ -9211,7 +9211,7 @@ vg_ecdh_p384:
 	mov QWORD PTR [rdi+1528], rax
 	movabs rax, 17592186046463
 	mov QWORD PTR [rdi+1536], rax
-	mov rax, 2048
+	mov eax, 2048
 	mov QWORD PTR [rdi+1544], rax
 	call {vg_inv6_mod_p}
 	mov r12, rsi
@@ -9246,7 +9246,7 @@ vg_ecdh_p384:
 	or rdx, QWORD PTR [rdi+1624]
 	or rdx, QWORD PTR [rdi+1632]
 	or rdx, QWORD PTR [rdi+1640]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -9259,7 +9259,7 @@ vg_ecdh_p384:
 	or rdx, QWORD PTR [rdi+856]
 	or rdx, QWORD PTR [rdi+864]
 	or rdx, QWORD PTR [rdi+872]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+2176]
@@ -9335,7 +9335,7 @@ vg_ecdh_p384_adx:
 	mov rcx, rsi
 	add rdx, 1
 	call {vg_p384_setup}
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rdi+rbx*1+1552]
 	mov rdx, rax
@@ -9411,7 +9411,7 @@ vg_ecdh_p384_adx:
 	mov r8, QWORD PTR [rdi+3520]
 	adc r8, 0
 	mov QWORD PTR [rdi+3520], r8
-	mov ebx, 0
+	xor ebx, ebx
 21:
 	movzx eax, BYTE PTR [rdi+rbx*1+3472]
 	mov rdx, rax
@@ -10687,7 +10687,7 @@ vg_ecdh_p384_adx:
 	mov QWORD PTR [rdi+3328], rax
 	movabs rax, 4294967297
 	mov QWORD PTR [rdi+4048], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1504], rax
 	movabs rax, -17592186042368
 	mov QWORD PTR [rdi+1512], rax
@@ -10697,7 +10697,7 @@ vg_ecdh_p384_adx:
 	mov QWORD PTR [rdi+1528], rax
 	movabs rax, 17592186046463
 	mov QWORD PTR [rdi+1536], rax
-	mov rax, 2048
+	mov eax, 2048
 	mov QWORD PTR [rdi+1544], rax
 	call {vg_inv6_mod_p}
 	mov rax, QWORD PTR [rdi+1456]
@@ -11843,7 +11843,7 @@ vg_ecdh_p384_adx:
 	mov ecx, 5
 	mul rcx
 	mov rcx, rax
-	mov eax, 0
+	xor eax, eax
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+3572]
 	add rax, rdx
@@ -11862,7 +11862,7 @@ vg_ecdh_p384_adx:
 	sub rax, 16
 	mov rdx, rax
 	shr rdx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rdx
 	xor rax, r8
 	sub rax, r8
@@ -12301,7 +12301,7 @@ vg_ecdh_p384_adx:
 	mov ecx, 5
 	mul rcx
 	mov rcx, rax
-	mov eax, 0
+	xor eax, eax
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+3572]
 	add rax, rdx
@@ -12320,7 +12320,7 @@ vg_ecdh_p384_adx:
 	sub rax, 16
 	mov rdx, rax
 	shr rdx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rdx
 	xor rax, r8
 	sub rax, r8
@@ -15657,7 +15657,7 @@ vg_ecdh_p384_adx:
 	or rax, QWORD PTR [rdi+856]
 	or rax, QWORD PTR [rdi+864]
 	or rax, QWORD PTR [rdi+872]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	sbb rcx, rcx
 	mov rax, QWORD PTR [rdi+7936]
@@ -15772,7 +15772,7 @@ vg_ecdh_p384_adx:
 	mov ecx, 5
 	mul rcx
 	mov rcx, rax
-	mov eax, 0
+	xor eax, eax
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+3572]
 	add rax, rdx
@@ -15791,7 +15791,7 @@ vg_ecdh_p384_adx:
 	sub rax, 16
 	mov rdx, rax
 	shr rdx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rdx
 	xor rax, r8
 	sub rax, r8
@@ -15916,7 +15916,7 @@ vg_ecdh_p384_adx:
 	or rax, QWORD PTR [rdi+856]
 	or rax, QWORD PTR [rdi+864]
 	or rax, QWORD PTR [rdi+872]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	sbb rcx, rcx
 	mov rax, QWORD PTR [rdi+208]
@@ -15960,23 +15960,23 @@ vg_ecdh_p384_adx:
 	and rax, rcx
 	or rax, QWORD PTR [rdi+784]
 	mov QWORD PTR [rdi+784], rax
-	movabs rax, 4294967295
+	mov eax, -1
 	and rax, rcx
 	or rax, QWORD PTR [rdi+792]
 	mov QWORD PTR [rdi+792], rax
-	mov rax, 1
+	mov eax, 1
 	and rax, rcx
 	or rax, QWORD PTR [rdi+800]
 	mov QWORD PTR [rdi+800], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	or rax, QWORD PTR [rdi+808]
 	mov QWORD PTR [rdi+808], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	or rax, QWORD PTR [rdi+816]
 	mov QWORD PTR [rdi+816], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	or rax, QWORD PTR [rdi+824]
 	mov QWORD PTR [rdi+824], rax
@@ -16000,7 +16000,7 @@ vg_ecdh_p384_adx:
 	mov rsi, r12
 	movabs rax, 4294967297
 	mov QWORD PTR [rdi+4048], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1504], rax
 	movabs rax, -17592186042368
 	mov QWORD PTR [rdi+1512], rax
@@ -16010,7 +16010,7 @@ vg_ecdh_p384_adx:
 	mov QWORD PTR [rdi+1528], rax
 	movabs rax, 17592186046463
 	mov QWORD PTR [rdi+1536], rax
-	mov rax, 2048
+	mov eax, 2048
 	mov QWORD PTR [rdi+1544], rax
 	call {vg_inv6_mod_p}
 	mov r12, rsi
@@ -16045,7 +16045,7 @@ vg_ecdh_p384_adx:
 	or rdx, QWORD PTR [rdi+1624]
 	or rdx, QWORD PTR [rdi+1632]
 	or rdx, QWORD PTR [rdi+1640]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -16058,7 +16058,7 @@ vg_ecdh_p384_adx:
 	or rdx, QWORD PTR [rdi+856]
 	or rdx, QWORD PTR [rdi+864]
 	or rdx, QWORD PTR [rdi+872]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+2176]

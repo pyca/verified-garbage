@@ -10,7 +10,7 @@ vg_ecdh_p521:
 	mov rcx, rsi
 	add rdx, 1
 	call {vg_p521_setup}
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rdi+rbx*1+2296]
 	mov rdx, rax
@@ -97,7 +97,7 @@ vg_ecdh_p521:
 	mov r8, QWORD PTR [rdi+5248]
 	adc r8, 0
 	mov QWORD PTR [rdi+5248], r8
-	mov ebx, 0
+	xor ebx, ebx
 21:
 	movzx eax, BYTE PTR [rdi+rbx*1+5176]
 	mov rdx, rax
@@ -2368,25 +2368,25 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+4904], rax
 	mov rax, QWORD PTR [rdi+2288]
 	mov QWORD PTR [rdi+4912], rax
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+4024], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2224], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2232], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2240], rax
 	movabs rax, 8589934592
 	mov QWORD PTR [rdi+2248], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2264], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2272], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2280], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2288], rax
 	call {vg_inv9_mod_p}
 	mov rax, QWORD PTR [rdi+2152]
@@ -8886,25 +8886,25 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+1272], rax
 	mov rax, QWORD PTR [rdi+1496]
 	mov QWORD PTR [rdi+1280], rax
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+4024], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2224], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2232], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2240], rax
 	movabs rax, 8589934592
 	mov QWORD PTR [rdi+2248], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2264], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2272], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2280], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2288], rax
 	call {vg_inv9_mod_p}
 	mov r12, rsi
@@ -8948,7 +8948,7 @@ vg_ecdh_p521:
 	or rdx, QWORD PTR [rdi+2416]
 	or rdx, QWORD PTR [rdi+2424]
 	or rdx, QWORD PTR [rdi+2432]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -8964,7 +8964,7 @@ vg_ecdh_p521:
 	or rdx, QWORD PTR [rdi+1264]
 	or rdx, QWORD PTR [rdi+1272]
 	or rdx, QWORD PTR [rdi+1280]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+3232]
@@ -9055,7 +9055,7 @@ vg_ecdh_p521_adx:
 	mov rcx, rsi
 	add rdx, 1
 	call {vg_p521_setup}
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rdi+rbx*1+2296]
 	mov rdx, rax
@@ -9142,7 +9142,7 @@ vg_ecdh_p521_adx:
 	mov r8, QWORD PTR [rdi+5248]
 	adc r8, 0
 	mov QWORD PTR [rdi+5248], r8
-	mov ebx, 0
+	xor ebx, ebx
 21:
 	movzx eax, BYTE PTR [rdi+rbx*1+5176]
 	mov rdx, rax
@@ -11413,25 +11413,25 @@ vg_ecdh_p521_adx:
 	mov QWORD PTR [rdi+4904], rax
 	mov rax, QWORD PTR [rdi+2288]
 	mov QWORD PTR [rdi+4912], rax
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+4024], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2224], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2232], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2240], rax
 	movabs rax, 8589934592
 	mov QWORD PTR [rdi+2248], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2264], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2272], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2280], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2288], rax
 	call {vg_inv9_mod_p}
 	mov rax, QWORD PTR [rdi+2152]
@@ -17602,25 +17602,25 @@ vg_ecdh_p521_adx:
 	mov QWORD PTR [rdi+1272], rax
 	mov rax, QWORD PTR [rdi+1496]
 	mov QWORD PTR [rdi+1280], rax
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+4024], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2224], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2232], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2240], rax
 	movabs rax, 8589934592
 	mov QWORD PTR [rdi+2248], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2264], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2272], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2280], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2288], rax
 	call {vg_inv9_mod_p}
 	mov r12, rsi
@@ -17664,7 +17664,7 @@ vg_ecdh_p521_adx:
 	or rdx, QWORD PTR [rdi+2416]
 	or rdx, QWORD PTR [rdi+2424]
 	or rdx, QWORD PTR [rdi+2432]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -17680,7 +17680,7 @@ vg_ecdh_p521_adx:
 	or rdx, QWORD PTR [rdi+1264]
 	or rdx, QWORD PTR [rdi+1272]
 	or rdx, QWORD PTR [rdi+1280]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+3232]

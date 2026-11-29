@@ -14,13 +14,13 @@ vg_ec_p224_public_key:
 	call {vg_p224_mul_base}
 	mov rax, -1
 	mov QWORD PTR [rdi+128], rax
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+1024], rax
 	movabs rax, 1125895611613184
 	mov QWORD PTR [rdi+1032], rax
 	movabs rax, 1125899906842624
 	mov QWORD PTR [rdi+1040], rax
-	movabs rax, 4294443008
+	mov eax, -524288
 	mov QWORD PTR [rdi+1048], rax
 	call {vg_inv4_mod_p}
 	call {vg_p224_affine_x}
@@ -556,7 +556,7 @@ vg_ec_p224_public_key:
 	or rdx, QWORD PTR [rdi+1096]
 	or rdx, QWORD PTR [rdi+1104]
 	or rdx, QWORD PTR [rdi+1112]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -567,7 +567,7 @@ vg_ec_p224_public_key:
 	or rdx, QWORD PTR [rdi+584]
 	or rdx, QWORD PTR [rdi+592]
 	or rdx, QWORD PTR [rdi+600]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+1472]

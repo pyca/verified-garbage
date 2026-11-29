@@ -34,7 +34,7 @@ open VG.X86_64 VG.Impl.Mont VG.Impl.Mont.X86_64 VG.Impl.Weierstrass
 /-- `rcx` all ones if the `n` words at `z` are not all zero, through `rax`. -/
 def nzMask (n z : Nat) : List Instr :=
   .mov .rax (.mem (sc z)) :: (List.range (n - 1)).map (fun i => .alu .or .rax (.mem (sc (z + 8 * (i + 1))))) ++
-  [.mov32 .rcx (.imm 0), .alu .sub .rcx (.reg .rax), .alu .sbb .rcx (.reg .rcx)]
+  [.alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg .rax), .alu .sbb .rcx (.reg .rcx)]
 
 namespace TCombCfg
 
@@ -46,14 +46,14 @@ bit `s`, and `s ? 2^w - m : m`, through `rdx`. -/
 def bdigit (c : Bool) : List Instr :=
   winIndex K.w ++ hornerBits K.bits K.w ++
   (if c then [.movzx8 .rdx (winByte (K.bits - 1)), .alu .add .rax (.reg .rdx)] else []) ++
-  [.movzx8 .rdx (winByte (K.bits + K.w - 1)), .mov32 .r8 (.imm 0), .alu .sub .r8 (.reg .rdx),
+  [.movzx8 .rdx (winByte (K.bits + K.w - 1)), .alu32 .xor .r8 (.reg .r8), .alu .sub .r8 (.reg .rdx),
     .alu .xor .rax (.reg .r8), .alu .sub .rax (.reg .r8),
     .alu .and .r8 (.imm (BitVec.ofNat 32 (2 ^ K.w))), .alu .add .rax (.reg .r8), .mov .r8 (.reg .rax)]
 
 /-- `rcx` all ones if Booth's digit `rbx` is negative: minus its window's top
 bit, through `rax`. -/
 def bsignMask : List Instr :=
-  winIndex K.w ++ [.movzx8 .rax (winByte (K.bits + K.w - 1)), .mov32 .rcx (.imm 0),
+  winIndex K.w ++ [.movzx8 .rax (winByte (K.bits + K.w - 1)), .alu32 .xor .rcx (.reg .rcx),
     .alu .sub .rcx (.reg .rax)]
 
 /-- `[y] = -[y]` (through `[neg]`, with zero at `zero`) if Booth's digit
@@ -64,12 +64,12 @@ def bnegY : List Instr :=
 /-- The bytes of the table of bits past the scalar cleared (to `w J`, in
 words). -/
 def clearBits : List Instr :=
-  .mov32 .rax (.imm 0) :: (List.range K.zw).map (fun i => .store (sc (K.bits + K.kbytes + 8 * i)) .rax)
+  .alu32 .xor .rax (.reg .rax) :: (List.range K.zw).map (fun i => .store (sc (K.bits + K.kbytes + 8 * i)) .rax)
 
 /-- Window `0`: its signed entry into `A` (the accumulator being `O`), and
 `rbx = 1`. -/
 def first : Prog isa :=
-  .seq (.block (K.clearBits ++ [.mov32 .rbx (.imm 0)] ++ K.bdigit false ++ K.select)) <|
+  .seq (.block (K.clearBits ++ [.alu32 .xor .rbx (.reg .rbx)] ++ K.bdigit false ++ K.select)) <|
   .seq (.block K.bnegY) <|
   .block (copyPt K.M.n K.A K.E ++ [.mov32 .rbx (.imm 1)])
 
@@ -95,7 +95,7 @@ words or-ed in under the complemented mask, through `rax`, `rcx` and `rdx`. -/
 def outFix : List Instr :=
   nzMask K.M.n K.A.z ++ sel K.M.n K.A.y K.zero K.A.y ++ .alu .xor .rcx (.imm (-1)) ::
   (List.range K.M.n).flatMap fun i =>
-    [.movImm64 .rax (wordOf K.one i), .alu .and .rax (.reg .rcx), .alu .or .rax (.mem (sc (K.A.y + 8 * i))),
+    [Mont.X86_64.wordLoad (wordOf K.one i).toNat, .alu .and .rax (.reg .rcx), .alu .or .rax (.mem (sc (K.A.y + 8 * i))),
       .store (sc (K.A.y + 8 * i)) .rax]
 
 /-- `A = (XZ : Y : Z³)`. -/

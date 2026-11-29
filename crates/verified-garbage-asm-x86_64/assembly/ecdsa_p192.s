@@ -160,7 +160,7 @@ vg_ecdsa_p192_verify:
 	mov rdx, rdi
 	add rdx, 1
 	call {vg_p192_setup}
-	mov ebx, 0
+	xor ebx, ebx
 25:
 	movzx eax, BYTE PTR [rdi+rbx*1+1056]
 	mov rdx, rax
@@ -208,7 +208,7 @@ vg_ecdsa_p192_verify:
 	mov rax, QWORD PTR [r10]
 	bswap rax
 	mov QWORD PTR [rdi+1040], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1048], rax
 	call {vg_p192_peer}
 	call {vg_p192_check_point}
@@ -226,7 +226,7 @@ vg_ecdsa_p192_verify:
 	or rdx, QWORD PTR [rdi+1064]
 	or rdx, QWORD PTR [rdi+1072]
 	or rdx, QWORD PTR [rdi+1080]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -247,7 +247,7 @@ vg_ecdsa_p192_verify:
 	or rdx, QWORD PTR [rdi+1032]
 	or rdx, QWORD PTR [rdi+1040]
 	or rdx, QWORD PTR [rdi+1048]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -521,7 +521,7 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+1032], rax
 	movabs rax, 7140275178374121500
 	mov QWORD PTR [rdi+1040], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1048], rax
 	call {vg_inv4_mod_n}
 	xor r8d, r8d
@@ -6361,7 +6361,7 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+1072], rax
 	mov rax, QWORD PTR [rdi+1112]
 	mov QWORD PTR [rdi+1080], rax
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+128], rax
 	movabs rax, 2251799813685248
 	mov QWORD PTR [rdi+1024], rax
@@ -6369,7 +6369,7 @@ vg_ecdsa_p192_verify:
 	mov QWORD PTR [rdi+1032], rax
 	movabs rax, 2251799813685248
 	mov QWORD PTR [rdi+1040], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1048], rax
 	call {vg_inv4_mod_p}
 	xor r8d, r8d
@@ -7078,7 +7078,7 @@ vg_ecdsa_p192_verify:
 	or rdx, QWORD PTR [rdi+584]
 	or rdx, QWORD PTR [rdi+592]
 	or rdx, QWORD PTR [rdi+600]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+1472]

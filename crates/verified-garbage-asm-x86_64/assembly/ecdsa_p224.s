@@ -168,7 +168,7 @@ vg_ecdsa_p224_verify:
 	mov rdx, rdi
 	add rdx, 1
 	call {vg_p224_setup}
-	mov ebx, 0
+	xor ebx, ebx
 25:
 	movzx eax, BYTE PTR [rdi+rbx*1+1056]
 	mov rdx, rax
@@ -236,7 +236,7 @@ vg_ecdsa_p224_verify:
 	or rdx, QWORD PTR [rdi+1064]
 	or rdx, QWORD PTR [rdi+1072]
 	or rdx, QWORD PTR [rdi+1080]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -257,7 +257,7 @@ vg_ecdsa_p224_verify:
 	or rdx, QWORD PTR [rdi+1032]
 	or rdx, QWORD PTR [rdi+1040]
 	or rdx, QWORD PTR [rdi+1048]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -531,7 +531,7 @@ vg_ecdsa_p224_verify:
 	mov QWORD PTR [rdi+1032], rax
 	movabs rax, 2403425931149288310
 	mov QWORD PTR [rdi+1040], rax
-	mov rax, 2113103301
+	mov eax, 2113103301
 	mov QWORD PTR [rdi+1048], rax
 	call {vg_inv4_mod_n}
 	xor r8d, r8d
@@ -2092,8 +2092,8 @@ vg_ecdsa_p224_verify:
 	mov r9, QWORD PTR [rdi+1160]
 	mov r10, QWORD PTR [rdi+1168]
 	mov r11, QWORD PTR [rdi+1176]
-	mov r12d, 0
-	mov ebx, 0
+	xor r12d, r12d
+	xor ebx, ebx
 	xor eax, eax
 	mov QWORD PTR [rdi+6000], rax
 	mov QWORD PTR [rdi+6008], rax
@@ -2143,7 +2143,7 @@ vg_ecdsa_p224_verify:
 210:
 	mov rax, rcx
 	shr rax, 63
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	sub r8, rcx
 	sbb r9, rdx
@@ -2196,8 +2196,8 @@ vg_ecdsa_p224_verify:
 	mov r9, QWORD PTR [rdi+1192]
 	mov r10, QWORD PTR [rdi+1200]
 	mov r11, QWORD PTR [rdi+1208]
-	mov r12d, 0
-	mov ebx, 0
+	xor r12d, r12d
+	xor ebx, ebx
 	xor eax, eax
 	mov QWORD PTR [rdi+2400], rax
 	mov QWORD PTR [rdi+2408], rax
@@ -2247,7 +2247,7 @@ vg_ecdsa_p224_verify:
 215:
 	mov rax, rcx
 	shr rax, 63
-	mov edx, 0
+	xor edx, edx
 	sub rdx, rax
 	sub r8, rcx
 	sbb r9, rdx
@@ -2959,7 +2959,7 @@ vg_ecdsa_p224_verify:
 	add rbx, 1
 	cmp rbx, 8
 	jb 216b
-	mov ebx, 0
+	xor ebx, ebx
 217:
 	mov rax, rbx
 	mov ecx, 96
@@ -4906,7 +4906,7 @@ vg_ecdsa_p224_verify:
 	or rdx, QWORD PTR [rdi+584]
 	or rdx, QWORD PTR [rdi+592]
 	or rdx, QWORD PTR [rdi+600]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+1472]

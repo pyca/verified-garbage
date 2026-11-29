@@ -69,7 +69,7 @@ vg_brainpoolp512r1_comb_g:
 	mov QWORD PTR [rdi+1136], rax
 	movabs rax, 6134573700119673716
 	mov QWORD PTR [rdi+1144], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+3456], rax
 	mov ebx, 74
 20:
@@ -78,7 +78,7 @@ vg_brainpoolp512r1_comb_g:
 	mov ecx, 7
 	mul rcx
 	mov rcx, rax
-	mov eax, 0
+	xor eax, eax
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+2950]
 	add rax, rdx
@@ -103,7 +103,7 @@ vg_brainpoolp512r1_comb_g:
 	sub rax, 64
 	mov rdx, rax
 	shr rdx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rdx
 	xor rax, r8
 	sub rax, r8
@@ -1636,7 +1636,7 @@ vg_brainpoolp512r1_comb_g:
 	mov ecx, 7
 	mul rcx
 	mov rcx, rax
-	mov eax, 0
+	xor eax, eax
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+2950]
 	add rax, rdx
@@ -1661,7 +1661,7 @@ vg_brainpoolp512r1_comb_g:
 	sub rax, 64
 	mov rdx, rax
 	shr rdx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rdx
 	xor rax, r8
 	sub rax, r8

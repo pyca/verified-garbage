@@ -5,7 +5,7 @@
 // gives.
 
 vg_p256_bits_n:
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rdi+rbx*1+480]
 	mov rdx, rax

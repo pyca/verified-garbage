@@ -5,7 +5,7 @@
 // gives.
 
 vg_p384_bits_n:
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rdi+rbx*1+688]
 	mov rdx, rax

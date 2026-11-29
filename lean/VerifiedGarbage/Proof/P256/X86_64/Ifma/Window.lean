@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
+import VerifiedGarbage.Proof.Mont.X86_64.Blocks
 public import VerifiedGarbage.Proof.P256.X86_64.Ifma.VLoop
 public import VerifiedGarbage.Proof.P256.X86_64.Ifma.ConvOk
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombLay
@@ -86,16 +88,10 @@ theorem fill_ok {size : Nat} : ∀ (ws : List (BitVec 64)) {s : State} {base : A
   | w :: ws, s, base, o, hs, ho => by
     have hn := hs.nowrap
     simp only [List.length_cons] at ho
-    show WP isa (.block ([.movImm64 .rax w] ++ ([.store (sc o) .rax] ++ fill ws (o + 8)))) s _
+    show WP isa (.block ([Impl.Mont.X86_64.wordLoad w.toNat] ++ ([.store (sc o) .rax] ++ fill ws (o + 8)))) s _
     rw [WP.block_append_iff]
-    refine WP.mono (show WP isa (.block [.movImm64 .rax w]) s
-        (fun a => a.gpr .rax = w ∧ VG.Proof.X25519.X86_64.Keeps [.rax] s a) by
-      apply WP.of_runBlock
-      simp only [runBlock_cons, runStep_some, runBlock_nil, exec, RegUpd.gpr_setReg, ite_true, Option.some.injEq,
-        exists_eq_left']
-      refine ⟨trivial, fun r hr => ?_, rfl, rfl, rfl⟩
-      simp only [List.mem_singleton] at hr
-      simp only [RegUpd.gpr_setReg, hr, ite_false]) fun a ⟨ha, ka⟩ => ?_
+    refine WP.mono (Weierstrass.X86_64.wordLoad_ok s w.toNat) fun a ⟨ha, ka⟩ => ?_
+    rw [BitVec.ofNat_toNat, BitVec.setWidth_eq] at ha
     obtain hsa := hs.of_keeps ka (by decide)
     rw [WP.block_append_iff]
     refine WP.mono (stores_ok [.rax] hsa (o := o) (by simp only [List.length]; omega_using [ho]) (by decide))
@@ -134,11 +130,11 @@ theorem vregs_ok (s : State) (n : Nat) :
         t.gpr .rdx = s.gpr .rdi + BitVec.ofNat 64 KB ∧ t.gpr .r9 = s.gpr .rdi + BitVec.ofNat 64 KB) ∧
       VG.Proof.X25519.X86_64.Keeps [.r10, .r11, .rbx, .rcx, .rdx, .r9] s t := by
   apply WP.of_runBlock
-  simp only [vregs, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, readSrc32, State.setReg32,
+  simp only [vregs, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, execAlu32_xor_self, readSrc, readSrc32, State.setReg32,
     RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, Option.map_some, Option.bind_some, ite_true, ite_false, reduceCtorEq,
     Option.some.injEq, exists_eq_left']
   obtain e : (BitVec.ofNat 32 KB).signExtend 64 = BitVec.ofNat 64 KB := by decide
-  refine ⟨⟨?_, rfl, trivial, ?_, ?_, ?_⟩, fun r hr => ?_, rfl, rfl, rfl⟩
+  refine ⟨⟨?_, trivial, trivial, ?_, ?_, ?_⟩, fun r hr => ?_, rfl, rfl, rfl⟩
   · rw [e]
   · rw [e]
   · rw [e]
@@ -995,7 +991,7 @@ theorem vwindow_ok (hC : Law Cv) (hO : PrimeOrder Cv) (ha : AM3 Cv) {c : Joint.C
   · -- `Z` is not zero: `R` is the sum
     obtain hnz' : ¬tmv Cv c.K.M.n base d c.K.R.z = 0 := of_decide_eq_false hnz
     obtain hp := fd.point (by rw [← fd.z]; exact hnz')
-    refine WP.mono (jointCounter_ok e (n := 0) (by decide)) fun t ⟨tb, kt⟩ => ?_
+    refine WP.mono (Mont.X86_64.xorzero_ok e .rbx) fun t ⟨tb, kt⟩ => ?_
     have tv (y : Nat) (hy : y ∈ winRo c.K ++ jacCoords c.K.R) :
         tmv Cv c.K.M.n base t y = tmv Cv c.K.M.n base d y := by
       unfold tmv; rw [kt.2.1]; exact ie.val y hy

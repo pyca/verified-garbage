@@ -19,7 +19,7 @@ vg_ecdsa_p256_verify_scalars_adx:
 	or rdx, QWORD PTR [rdi+1064]
 	or rdx, QWORD PTR [rdi+1072]
 	or rdx, QWORD PTR [rdi+1080]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -40,7 +40,7 @@ vg_ecdsa_p256_verify_scalars_adx:
 	or rdx, QWORD PTR [rdi+1032]
 	or rdx, QWORD PTR [rdi+1040]
 	or rdx, QWORD PTR [rdi+1048]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp

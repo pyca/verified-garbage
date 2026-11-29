@@ -41,7 +41,7 @@ vg_ec_brainpoolp384r1_public_key:
 	movq xmm3, r13
 	movq xmm4, r14
 	movq xmm5, r15
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rdi+rbx*1+1552]
 	mov rdx, rax
@@ -264,7 +264,7 @@ vg_ec_brainpoolp384r1_public_key:
 	mov QWORD PTR [rdi+1160], rax
 	call {vg_brainpoolp384r1_add_complete}
 	movzx eax, BYTE PTR [rdi+rbx*1+2224]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	mov rax, QWORD PTR [rdi+736]
 	mov rdx, QWORD PTR [rdi+880]
@@ -422,7 +422,7 @@ vg_ec_brainpoolp384r1_public_key:
 	or rdx, QWORD PTR [rdi+1624]
 	or rdx, QWORD PTR [rdi+1632]
 	or rdx, QWORD PTR [rdi+1640]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -435,7 +435,7 @@ vg_ec_brainpoolp384r1_public_key:
 	or rdx, QWORD PTR [rdi+856]
 	or rdx, QWORD PTR [rdi+864]
 	or rdx, QWORD PTR [rdi+872]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+2176]

@@ -5,7 +5,7 @@
 // gives.
 
 vg_p192_bits_p:
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rdi+rbx*1+448]
 	mov rdx, rax

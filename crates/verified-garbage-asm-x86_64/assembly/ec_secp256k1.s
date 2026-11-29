@@ -34,9 +34,9 @@ vg_ec_secp256k1_public_key:
 	mov QWORD PTR [rdi+1024], rax
 	movabs rax, 1125900419072058
 	mov QWORD PTR [rdi+1032], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1040], rax
-	mov rax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1048], rax
 	call {vg_inv4_mod_p}
 	call {vg_secp256k1_affine_x}
@@ -572,7 +572,7 @@ vg_ec_secp256k1_public_key:
 	or rdx, QWORD PTR [rdi+1096]
 	or rdx, QWORD PTR [rdi+1104]
 	or rdx, QWORD PTR [rdi+1112]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -583,7 +583,7 @@ vg_ec_secp256k1_public_key:
 	or rdx, QWORD PTR [rdi+584]
 	or rdx, QWORD PTR [rdi+592]
 	or rdx, QWORD PTR [rdi+600]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+1472]

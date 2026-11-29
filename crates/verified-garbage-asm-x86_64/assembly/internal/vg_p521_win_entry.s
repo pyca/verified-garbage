@@ -9,7 +9,7 @@ vg_p521_win_entry:
 	mov ecx, 4
 	mul rcx
 	mov rcx, rax
-	mov eax, 0
+	xor eax, eax
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+5323]
 	add rax, rdx
@@ -25,7 +25,7 @@ vg_p521_win_entry:
 	sub rax, 8
 	mov rdx, rax
 	shr rdx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rdx
 	xor rax, r8
 	sub rax, r8
@@ -451,35 +451,35 @@ vg_p521_win_entry:
 	and rax, rcx
 	or rax, QWORD PTR [rdi+1576]
 	mov QWORD PTR [rdi+1576], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	or rax, QWORD PTR [rdi+1584]
 	mov QWORD PTR [rdi+1584], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	or rax, QWORD PTR [rdi+1592]
 	mov QWORD PTR [rdi+1592], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	or rax, QWORD PTR [rdi+1600]
 	mov QWORD PTR [rdi+1600], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	or rax, QWORD PTR [rdi+1608]
 	mov QWORD PTR [rdi+1608], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	or rax, QWORD PTR [rdi+1616]
 	mov QWORD PTR [rdi+1616], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	or rax, QWORD PTR [rdi+1624]
 	mov QWORD PTR [rdi+1624], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	or rax, QWORD PTR [rdi+1632]
 	mov QWORD PTR [rdi+1632], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	or rax, QWORD PTR [rdi+1640]
 	mov QWORD PTR [rdi+1640], rax

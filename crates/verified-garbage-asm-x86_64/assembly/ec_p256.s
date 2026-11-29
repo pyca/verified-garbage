@@ -12,7 +12,7 @@ vg_ec_p256_public_key:
 	call {vg_p256_bits_p}
 	call {vg_p256_bits_n}
 	call {vg_p256_mul_base}
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+128], rax
 	movabs rax, 3377699721838592
 	mov QWORD PTR [rdi+1024], rax
@@ -865,7 +865,7 @@ vg_ec_p256_public_key:
 	or rdx, QWORD PTR [rdi+1096]
 	or rdx, QWORD PTR [rdi+1104]
 	or rdx, QWORD PTR [rdi+1112]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -876,7 +876,7 @@ vg_ec_p256_public_key:
 	or rdx, QWORD PTR [rdi+584]
 	or rdx, QWORD PTR [rdi+592]
 	or rdx, QWORD PTR [rdi+600]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+1472]
@@ -965,7 +965,7 @@ vg_ec_p256_public_key_adx:
 	call {vg_p256_bits_p}
 	call {vg_p256_bits_n}
 	call {vg_p256_mul_base_adx}
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+128], rax
 	movabs rax, 3377699721838592
 	mov QWORD PTR [rdi+1024], rax
@@ -1478,7 +1478,7 @@ vg_ec_p256_public_key_adx:
 	or rdx, QWORD PTR [rdi+1096]
 	or rdx, QWORD PTR [rdi+1104]
 	or rdx, QWORD PTR [rdi+1112]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -1489,7 +1489,7 @@ vg_ec_p256_public_key_adx:
 	or rdx, QWORD PTR [rdi+584]
 	or rdx, QWORD PTR [rdi+592]
 	or rdx, QWORD PTR [rdi+600]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+1472]

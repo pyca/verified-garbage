@@ -11,7 +11,7 @@ vg_secp256k1_mul:
 	movq xmm3, r13
 	movq xmm4, r14
 	movq xmm5, r15
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rdi+rbx*1+1056]
 	mov rdx, rax
@@ -6392,7 +6392,7 @@ vg_secp256k1_mul:
 	mov QWORD PTR [rdi+784], r10
 	mov QWORD PTR [rdi+792], r11
 	movzx eax, BYTE PTR [rdi+rbx*1+1504]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rax
 	mov rax, QWORD PTR [rdi+608]
 	mov rdx, QWORD PTR [rdi+704]

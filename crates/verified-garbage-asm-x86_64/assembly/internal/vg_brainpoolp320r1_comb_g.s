@@ -45,7 +45,7 @@ vg_brainpoolp320r1_comb_g:
 	mov QWORD PTR [rdi+728], rax
 	movabs rax, 3216054880213119048
 	mov QWORD PTR [rdi+736], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+2184], rax
 	mov ebx, 46
 20:
@@ -54,7 +54,7 @@ vg_brainpoolp320r1_comb_g:
 	mov ecx, 7
 	mul rcx
 	mov rcx, rax
-	mov eax, 0
+	xor eax, eax
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+1870]
 	add rax, rdx
@@ -79,7 +79,7 @@ vg_brainpoolp320r1_comb_g:
 	sub rax, 64
 	mov rdx, rax
 	shr rdx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rdx
 	xor rax, r8
 	sub rax, r8
@@ -1167,7 +1167,7 @@ vg_brainpoolp320r1_comb_g:
 	mov ecx, 7
 	mul rcx
 	mov rcx, rax
-	mov eax, 0
+	xor eax, eax
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+1870]
 	add rax, rdx
@@ -1192,7 +1192,7 @@ vg_brainpoolp320r1_comb_g:
 	sub rax, 64
 	mov rdx, rax
 	shr rdx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rdx
 	xor rax, r8
 	sub rax, r8

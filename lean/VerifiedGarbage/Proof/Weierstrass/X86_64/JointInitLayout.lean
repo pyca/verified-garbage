@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Mont.X86_64.Blocks
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.JointGenerator
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.NafTableState
 public import VerifiedGarbage.Proof.Weierstrass.JacMul
@@ -435,13 +436,14 @@ theorem nafCacheStep_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
     · have hx' := List.mem_append.mpr hx
       rw [same x hx',iu.val x hx',envo x hx']
 
-theorem mov32_rbx_zero_ok (s : State) :
-    WP isa (.block [.mov32 .rbx (.imm 0)]) s fun t =>
+theorem xor_rbx_zero_ok (s : State) :
+    WP isa (.block [.alu32 .xor .rbx (.reg .rbx)]) s fun t =>
       t.gpr .rbx=BitVec.ofNat 64 0 ∧ Keeps [.rbx] s t := by
   apply WP.of_runBlock
-  simp only [runBlock_cons,runStep_some,runBlock_nil,exec,readSrc32,State.setReg32,
-    Option.map_some,RegUpd.gpr_setReg,ite_true,Option.some.injEq,exists_eq_left']
-  exact ⟨rfl,fun r hr => by simp only [List.mem_singleton] at hr; simp only [RegUpd.gpr_setReg,hr,ite_false],rfl,rfl,rfl⟩
+  simp only [runBlock_cons,runStep_some,runBlock_nil,exec,execAlu32_xor_self,
+    RegUpd.gpr_setReg,ite_true,Option.some.injEq,exists_eq_left']
+  exact ⟨rfl,fun r hr => by
+    simp only [List.mem_singleton] at hr; simp only [RegUpd.gpr_setReg,RegUpd.gpr_arithFlags,hr,ite_false],rfl,rfl,rfl⟩
 
 /-- The cache loop: `Z²` and `Z³` of the eight entries. -/
 theorem nafCacheTable_fields_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
@@ -453,7 +455,7 @@ theorem nafCacheTable_fields_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m
       Inv M base size m Sl (cacheTableSlots M.n tbl 8++V) (cacheTableEnv M.n ptbl tbl E 8) t := by
   simp only [Naf.cacheTable,Code.inline]
   apply WP.seq
-  refine WP.mono (mov32_rbx_zero_ok s) fun u ⟨cu,ku⟩ => ?_
+  refine WP.mono (xor_rbx_zero_ok s) fun u ⟨cu,ku⟩ => ?_
   obtain k0 : CacheLoopKeep M base tbl e s u :=
     ⟨⟨fun r hr => ku.1 r (fun h => hr (List.mem_cons.mpr (Or.inl (List.mem_singleton.mp h)))),ku.2.2.1,ku.2.2.2⟩,
       by rw [ku.2.1]; exact Unch.refl _ _ _⟩
@@ -528,7 +530,7 @@ theorem nafCacheStaged_fields_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero 
       Inv M base size m Sl (cacheTableSlots M.n tbl 8++V) (cacheTableEnv M.n ptbl tbl E 8) t := by
   simp only [Naf.cacheStaged,Code.inline]
   apply WP.seq
-  refine WP.mono (mov32_rbx_zero_ok s) fun u ⟨cu,ku⟩ => ?_
+  refine WP.mono (xor_rbx_zero_ok s) fun u ⟨cu,ku⟩ => ?_
   obtain k0 : CacheLoopKeep M base tbl e s u :=
     ⟨⟨fun r hr => ku.1 r (fun h => hr (List.mem_cons.mpr (Or.inl (List.mem_singleton.mp h)))),ku.2.2.1,ku.2.2.2⟩,
       by rw [ku.2.1]; exact Unch.refl _ _ _⟩

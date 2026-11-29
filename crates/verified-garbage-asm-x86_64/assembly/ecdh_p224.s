@@ -10,7 +10,7 @@ vg_ecdh_p224:
 	mov rcx, rsi
 	add rdx, 1
 	call {vg_p224_setup}
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rdi+rbx*1+1056]
 	mov rdx, rax
@@ -74,7 +74,7 @@ vg_ecdh_p224:
 	mov r8, QWORD PTR [rdi+2368]
 	adc r8, 0
 	mov QWORD PTR [rdi+2368], r8
-	mov ebx, 0
+	xor ebx, ebx
 21:
 	movzx eax, BYTE PTR [rdi+rbx*1+2336]
 	mov rdx, rax
@@ -11292,7 +11292,7 @@ vg_ecdh_p224:
 	mov ecx, 4
 	mul rcx
 	mov rcx, rax
-	mov eax, 0
+	xor eax, eax
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+2403]
 	add rax, rdx
@@ -11308,7 +11308,7 @@ vg_ecdh_p224:
 	sub rax, 8
 	mov rdx, rax
 	shr rdx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rdx
 	xor rax, r8
 	sub rax, r8
@@ -11530,11 +11530,11 @@ vg_ecdh_p224:
 	and rax, rcx
 	or rax, QWORD PTR [rdi+744]
 	mov QWORD PTR [rdi+744], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	or rax, QWORD PTR [rdi+752]
 	mov QWORD PTR [rdi+752], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	or rax, QWORD PTR [rdi+760]
 	mov QWORD PTR [rdi+760], rax
@@ -16053,13 +16053,13 @@ vg_ecdh_p224:
 	jne 215b
 	mov rax, -1
 	mov QWORD PTR [rdi+128], rax
-	mov rax, 1
+	mov eax, 1
 	mov QWORD PTR [rdi+1024], rax
 	movabs rax, 1125895611613184
 	mov QWORD PTR [rdi+1032], rax
 	movabs rax, 1125899906842624
 	mov QWORD PTR [rdi+1040], rax
-	movabs rax, 4294443008
+	mov eax, -524288
 	mov QWORD PTR [rdi+1048], rax
 	call {vg_inv4_mod_p}
 	call {vg_p224_affine_x}
@@ -16077,7 +16077,7 @@ vg_ecdh_p224:
 	or rdx, QWORD PTR [rdi+1096]
 	or rdx, QWORD PTR [rdi+1104]
 	or rdx, QWORD PTR [rdi+1112]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	and rdx, rbp
@@ -16088,7 +16088,7 @@ vg_ecdh_p224:
 	or rdx, QWORD PTR [rdi+584]
 	or rdx, QWORD PTR [rdi+592]
 	or rdx, QWORD PTR [rdi+600]
-	mov ecx, 0
+	xor ecx, ecx
 	sub rcx, rdx
 	sbb rdx, rdx
 	mov rax, QWORD PTR [rdi+1472]

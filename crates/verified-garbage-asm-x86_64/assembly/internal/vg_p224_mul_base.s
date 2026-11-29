@@ -11,7 +11,7 @@ vg_p224_mul_base:
 	mov QWORD PTR [rdi+1016], r13
 	mov QWORD PTR [rdi+1376], r14
 	mov QWORD PTR [rdi+1384], r15
-	mov ebx, 0
+	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rdi+rbx*1+1056]
 	mov rdx, rax
@@ -79,7 +79,7 @@ vg_p224_mul_base:
 	xor eax, eax
 	mov QWORD PTR [rdi+592], rax
 	mov QWORD PTR [rdi+600], rax
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+1760], rax
 	mov ebx, 37
 21:
@@ -88,7 +88,7 @@ vg_p224_mul_base:
 	mov ecx, 7
 	mul rcx
 	mov rcx, rax
-	mov eax, 0
+	xor eax, eax
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+1510]
 	add rax, rdx
@@ -113,7 +113,7 @@ vg_p224_mul_base:
 	sub rax, 64
 	mov rdx, rax
 	shr rdx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rdx
 	xor rax, r8
 	sub rax, r8
@@ -1294,11 +1294,11 @@ vg_p224_mul_base:
 	and rax, rcx
 	or rax, QWORD PTR [rdi+744]
 	mov QWORD PTR [rdi+744], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	or rax, QWORD PTR [rdi+752]
 	mov QWORD PTR [rdi+752], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	or rax, QWORD PTR [rdi+760]
 	mov QWORD PTR [rdi+760], rax
@@ -1309,10 +1309,10 @@ vg_p224_mul_base:
 	mov rax, -1
 	and rax, rcx
 	mov QWORD PTR [rdi+776], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	mov QWORD PTR [rdi+784], rax
-	mov rax, 0
+	xor eax, eax
 	and rax, rcx
 	mov QWORD PTR [rdi+792], rax
 	mov r8, QWORD PTR [rdi+160]
@@ -5381,7 +5381,7 @@ vg_p224_mul_base:
 	mov ecx, 7
 	mul rcx
 	mov rcx, rax
-	mov eax, 0
+	xor eax, eax
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+1510]
 	add rax, rdx
@@ -5406,7 +5406,7 @@ vg_p224_mul_base:
 	sub rax, 64
 	mov rdx, rax
 	shr rdx, 63
-	mov r8d, 0
+	xor r8d, r8d
 	sub r8, rdx
 	xor rax, r8
 	sub rax, r8

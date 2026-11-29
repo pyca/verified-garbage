@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p521_bits_p() {
     core::arch::naked_asm!(
-        r#".base64 "uwAAAAA="
+        r#".base64 "Mds="
 20:
 .base64 "D7aEH6ADAABIicJIg+IBiJTfMA8AAEiJwkjR6kiD4gGIlN8xDwAASInCSMHqAkiD4gGIlN8yDwAASInCSMHqA0iD4gGIlN8zDwAASInCSMHqBEiD4gGIlN80DwAASInCSMHqBUiD4gGIlN81DwAASInCSMHqBkiD4gGIlN82DwAASInCSMHqB0iD4gGIlN83DwAASIPDAUiD+0g="
 jne 20b

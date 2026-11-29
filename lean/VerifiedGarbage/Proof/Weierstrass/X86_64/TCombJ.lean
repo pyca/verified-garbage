@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Mont.X86_64.Blocks
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.TComb
 public import VerifiedGarbage.Proof.Weierstrass.Jac
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombJ
@@ -807,12 +808,11 @@ theorem firstJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : A
   unfold TCombCfg.first
   simp only [Code.inline]
   refine WP.seq ?_
-  obtain e : K.clearBits ++ [.mov32 .rbx (.imm 0)] ++ K.bdigit false ++ K.select = [.mov32 .rax (.imm 0)] ++
+  obtain e : K.clearBits ++ [.alu32 .xor .rbx (.reg .rbx)] ++ K.bdigit false ++ K.select = [.alu32 .xor .rax (.reg .rax)] ++
       ((List.range K.zw).map (fun i => .store (sc (K.bits + K.kbytes + 8 * i)) .rax) ++
-        ([.mov32 .rbx (.imm (BitVec.ofNat 32 0))] ++ (K.bdigit false ++ K.select))) := by
+        ([.alu32 .xor .rbx (.reg .rbx)] ++ (K.bdigit false ++ K.select))) := by
     unfold TCombCfg.clearBits
     simp only [List.append_assoc, List.cons_append, List.nil_append]
-    rfl
   rw [e, WP.block_append_iff]
   refine WP.mono_syms (zeroRax_ok s) fun s₁ ⟨z₁, k₁⟩ sy₁ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)
@@ -820,7 +820,7 @@ theorem firstJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : A
   refine WP.mono_syms (zstores_ok hs₁ z₁ K.zw hL.bits) fun s₂ ⟨k₂, O₂, z₂⟩ sy₂ => ?_
   obtain hs₂ := hs₁.of_keepRegs k₂ (by simp)
   rw [WP.block_append_iff]
-  refine WP.mono_syms (mov32Rbx_ok s₂ (j := 0) (by decide)) fun s₃ ⟨b₃, k₃⟩ sy₃ => ?_
+  refine WP.mono_syms (xorzero_ok s₂ .rbx) fun s₃ ⟨b₃, k₃⟩ sy₃ => ?_
   obtain hs₃ := hs₂.of_keeps k₃ (by decide)
   have m₃ : s₃.mem = s₂.mem := k₃.2.1
   obtain U₃ : Unch base [(K.bits + K.kbytes, 8 * K.zw)] s.mem s₃.mem := by
