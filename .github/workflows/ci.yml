@@ -3,6 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+    # Nothing but website.yml reads these (ci/website_only.py).
+    paths-ignore:
+      - website/**
   pull_request:
   merge_group:
 
@@ -45,6 +48,7 @@ jobs:
       actions: read
       contents: read
     outputs:
+      website-only: ${{ steps.changes.outputs.website-only }}
       count: ${{ steps.plan.outputs.count }}
       shards: ${{ steps.plan.outputs.shards }}
       build-key: ${{ steps.plan.outputs.build-key }}
@@ -58,7 +62,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # A pull request's merge commit or a merge queue entry's commit,
+          # and its first parent, its base.
+          fetch-depth: 2
       - uses: ./.github/actions/runner-info
+      # A change to the website alone builds no proofs: this job stops here,
+      # and has no shards. A merge queue entry's base is the entry before it
+      # in the queue, whose own run checks what it changes: this relies on
+      # the merge queue's setting "Require all queue entries to pass required
+      # checks". Where the base is not the first parent, every job runs.
+      - id: changes
+        if: ${{ github.event_name != 'push' }}
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.merge_group.base_sha }}
+        run: |
+          if [ "$EVENT" = pull_request ] || [ "$(git rev-parse HEAD^1)" = "$BASE" ]; then
+            git diff --name-only --no-renames HEAD^1 HEAD
+          fi | python3 ci/website_only.py | tee -a "$GITHUB_OUTPUT"
       # The keys of the caches of the build and of its manifest.
       - uses: ./.github/actions/lean-keys
         id: keys
@@ -87,12 +108,14 @@ jobs:
       # module took to build.
       - name: Restore the manifest of the last build
         id: manifest
+        if: ${{ steps.changes.outputs.website-only != 'true' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .lean-manifest
           key: ${{ steps.keys.outputs.manifest-cache }}
           restore-keys: ${{ steps.keys.outputs.manifest-cache-prefix }}
       - id: plan
+        if: ${{ steps.changes.outputs.website-only != 'true' }}
         env:
           MATCHED: ${{ steps.manifest.outputs.cache-matched-key }}
         run: |
@@ -102,6 +125,7 @@ jobs:
             echo "build-key=lean-build-${MATCHED#lean-manifest-}" >> "$GITHUB_OUTPUT"
           fi
       - uses: ./.github/actions/upload-artifact
+        if: ${{ steps.changes.outputs.website-only != 'true' }}
         with:
           name: lean-plan
           path: ${{ runner.temp }}/lean-plan.json
@@ -111,6 +135,7 @@ jobs:
       # as soon as the plan is done.
       - name: Decide whether to build here
         id: here
+        if: ${{ steps.changes.outputs.website-only != 'true' }}
         env:
           COUNT: ${{ steps.plan.outputs.count }}
           REUSE: ${{ steps.reuse.outputs.run-id }}
@@ -167,7 +192,9 @@ jobs:
     permissions:
       actions: read
       contents: read
-    if: ${{ needs.lean.outputs.count != '0' && needs.lean.outputs.reuse == '' }}
+    if: >-
+      ${{ needs.lean.outputs.website-only != 'true'
+      && needs.lean.outputs.count != '0' && needs.lean.outputs.reuse == '' }}
     strategy:
       # One failed shard cancels the others: without its outputs nothing
       # assembles the build, so theirs would go unused (their times reach
@@ -378,8 +405,9 @@ jobs:
   # architecture's.
   # Each architecture's tests cover every line it builds (`coverage`), so
   # those that run are checked alone. The merge queue runs every job, so that
-  # everything is checked before anything lands. A push to main is the commit the
-  # merge queue tested (see the `lean` job's `reuse`): its Rust jobs only
+  # everything is checked before anything lands, but for a change to the
+  # website alone (ci/website_only.py), which runs none. A push to main is
+  # the commit the merge queue tested (see the `lean` job's `reuse`): its Rust jobs only
   # build (each entry's `tests`, the jobs' `TESTS`), for main's caches, which
   # only main saves, and so run once per cache: every `rust` and `thumb` job,
   # but one `rust-cpu-features` job per runner architecture and container.
@@ -398,15 +426,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # A pull request's merge commit, and its first parent, the base.
+          # A pull request's merge commit or a merge queue entry's commit,
+          # and its first parent, its base (as `lean`'s).
           fetch-depth: 2
           # Only ci/rust_arches.py and its matrix: the diff reads trees, not files.
           sparse-checkout: ci
       - id: arches
         env:
           EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.merge_group.base_sha }}
         run: |
-          if [ "$EVENT" = pull_request ]; then
+          if [ "$EVENT" = pull_request ] || [ "$(git rev-parse HEAD^1)" = "$BASE" ]; then
             git diff --name-only --no-renames HEAD^1 HEAD
           fi | python3 ci/rust_arches.py "$EVENT" | tee -a "$GITHUB_OUTPUT"
 
@@ -1356,7 +1386,7 @@ jobs:
           PROVIDER: ${{ needs.rustls-provider.result }} ${{ needs.rust-arches.outputs.provider != 'true' }}
           # Skipped exactly when no architecture ran its tests (`rust-arches`).
           COVERAGE: ${{ needs.coverage.result }} ${{ needs.rust-arches.outputs.arches == '[]' }}
-          # Skipped when `lean` built the proofs itself.
+          # Skipped when `lean` built the proofs itself, or had none to build.
           SHARDS: ${{ needs.lean-shard.result }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
