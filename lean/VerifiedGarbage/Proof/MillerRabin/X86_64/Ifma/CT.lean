@@ -127,7 +127,7 @@ MXCSR of its own (`withVzu`); the flag at `oF`. -/
 theorem vec_ok (hl : MrOk l) {s : State} {B H : Addr} {c k b : Nat}
     (hB : s.gpr .rbx = B) (hdi : s.gpr .rdi = H) (h12 : s.gpr .r12 = mask52) (hs : Scr s B (size l))
     (hodd : c % 2 = 1) (h3 : 3 ≤ c) (hc : c < 2 ^ (64 * l.W))
-    (hp : Pre l s.mem B c k (b * 2 ^ (64 * l.W) % c))
+    (hp : Pre l s.mem B c k (b * 2 ^ (52 * l.S) % c))
     (erd : ∀ i < l.W + 1, InRegions (s.rd ++ s.wr) (off H (arr l aE + 8 * i)) 8)
     (ev : wv s.mem H (arr l aE) l.W = mrE c)
     (el : word s.mem H (arr l aE + 8 * l.W) = BitVec.twoPow 64 (mrA c % 64))
@@ -204,8 +204,9 @@ theorem mid_ok (hl : MrOk l) {s : State} {H : Addr} {n c b : Nat}
   obtain hsz' : size l < 2 ^ 31 := (MrOk.offs hl).2.1
   obtain hF8 : oF l + 8 ≤ size l := Nat.le_refl _
   refine VG.Proof.Bignum.X86_64.AmmSym.wp_seqs_app (by simp [setup]) (by simp) ?_
-  refine WP.mono (setup_ok hl hdi hwr hn hsz hc h3 hinv hr1 hx)
+  refine WP.mono (setup_ok hl hdi hwr hn hsz hc h3 hinv hr1 (by rw [hx]; exact Nat.mod_lt _ (by omega_arith)))
     fun t₂ ⟨bx₂, r12₂, di₂, pre₂, F₂, g₂, rd₂, wr₂, _⟩ => ?_
+  rw [hx, Nat.mul_comm b, pow_mod_shift' (shifts_add hl)] at pre₂
   generalize ofs H (areaBase l H) = d at hd hd' hBd
   generalize hB : areaBase l H = B at bx₂ pre₂ hBd
   obtain hs₂ : Scr t₂ H (8 * n) := hs.congr wr₂
@@ -225,7 +226,7 @@ theorem mid_ok (hl : MrOk l) {s : State} {H : Addr} {n c b : Nat}
     fun t₃ ⟨fl, bx₃, sp₃, rd₃, wr₃, F₃⟩ => ?_)
   obtain sp : t₃.gpr .rsp = s.gpr .rsp := by
     rw [sp₃, g₂ .rsp (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide) (by decide)]
+      (by decide) (by decide) (by decide) (by decide) (by decide)]
   obtain e : t₃.rd ++ t₃.wr = s.rd ++ s.wr := by rw [rd₃, wr₃, rd₂, wr₂]
   refine WP.mono (finish_ok (l := l) bx₃ sp ((hsB.congr wr₃).ld hF8) (by rw [e]; exact h0)
     (by rw [e]; exact h8) (by rw [e]; exact h16) (by rw [e]; exact h24) (by rw [e]; exact h32)

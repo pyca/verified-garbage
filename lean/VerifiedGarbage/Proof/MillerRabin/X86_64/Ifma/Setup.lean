@@ -210,8 +210,8 @@ theorem ldA_ok (hl : MrOk l) {s : State} {H B : Addr} {d n j o : Nat} (hB : s.gp
       exact word_tab (fa m m' f) (by omega_arith) (by omega_arith)))
     fun t ⟨v, f, k, x⟩ => ⟨fun q hq => by rw [v q hq, wv_off, Nat.add_zero], f, fa _ _ f, k, x⟩
 
-/-- `setup`'s first block: the area's base, the modulus and `k₀`, `b R mod c`
-at `T_1`, and `R mod c` at `S` and `T_0`. -/
+/-- `setup`'s first blocks, as one: the area's base, the modulus and `k₀`,
+`b R mod c` at `T_1`, and `R mod c` at `T_0`. -/
 theorem block_ok (hl : MrOk l) {s : State} {H B : Addr} {d n c : Nat}
     (hdi : s.gpr .rdi = H) (hs : Scr s H (8 * n)) (hsz : arr l 27 ≤ 8 * n)
     (hB : areaBase l H = B) (hBd : B = off H d) (hd : arr l aT0 ≤ d) (hd' : d + size l ≤ arr l (aT0 + 16))
@@ -220,11 +220,10 @@ theorem block_ok (hl : MrOk l) {s : State} {H B : Addr} {d n c : Nat}
     WP isa (.block (area l ++ ld52 l aN 0 ++
       ([.mov .rax (.mem (hdr sMinv)), .alu .and .rax (.reg .r12)] : List Instr) ++
       (List.range 4).map (fun i => .store (at_ .rbx (l.NB + 8 * i)) .rax) ++ ld52 l aXm (oT l 1) ++
-      ld52 l aR1 (oS l) ++ ld52 l aR1 (oT l 0))) s fun t =>
+      ld52 l aR1 (oT l 0))) s fun t =>
       t.gpr .rbx = B ∧ t.gpr .r12 = mask52 ∧
       Mod l t.mem B c ((word s.mem H (8 * sMinv)).toNat % 2 ^ 52) ∧
       (Canon l t.mem B (oT l 1) ∧ val52 l t.mem B (oT l 1) = wv s.mem H (arr l aXm) l.W) ∧
-      (Canon l t.mem B (oS l) ∧ val52 l t.mem B (oS l) = wv s.mem H (arr l aR1) l.W) ∧
       (Canon l t.mem B (oT l 0) ∧ val52 l t.mem B (oT l 0) = wv s.mem H (arr l aR1) l.W) ∧
       Frm H [(arr l aT0, 16 * (8 * (l.W + 2)))] s.mem t.mem ∧
       Keep [.rbx, .r12, .rsi, .r11, .rax, .rcx, .rbp] s t ∧ t.mxcsr = s.mxcsr := by
@@ -332,15 +331,8 @@ theorem block_ok (hl : MrOk l) {s : State} {H B : Addr} {d n c : Nat}
   obtain hdi₅ : t₅.gpr .rdi = H := (k₅.gpr (by decide)).trans hdi₃
   obtain hb₅ : t₅.gpr .rbx = B := (k₅.gpr (by decide)).trans hb₃
   obtain r12₅ : t₅.gpr .r12 = mask52 := (k₅.gpr (by decide)).trans r12₃
-  -- `R mod c` at `S`.
-  rw [WP.block_append_iff]
-  refine WP.mono (ldA_ok hl hb₅ hdi₅ r12₅ hBd hd hd' (hs₃.congr k₅.2.2) hsz (.inr (.inr rfl))
-    (by omega_arith)) fun t₆ ⟨v₆, o₆, F₆, k₆, x₆⟩ => ?_
-  obtain hdi₆ : t₆.gpr .rdi = H := (k₆.gpr (by decide)).trans hdi₅
-  obtain hb₆ : t₆.gpr .rbx = B := (k₆.gpr (by decide)).trans hb₅
-  obtain r12₆ : t₆.gpr .r12 = mask52 := (k₆.gpr (by decide)).trans r12₅
   -- `R mod c` at `T_0`.
-  refine WP.mono (ldA_ok hl hb₆ hdi₆ r12₆ hBd hd hd' ((hs₃.congr k₅.2.2).congr k₆.2.2) hsz (.inr (.inr rfl))
+  refine WP.mono (ldA_ok hl hb₅ hdi₅ r12₅ hBd hd hd' (hs₃.congr k₅.2.2) hsz (.inr (.inr rfl))
     (by omega_arith)) fun t₇ ⟨v₇, o₇, F₇, k₇, x₇⟩ => ?_
   obtain hA : arr l aXm + 8 * l.W ≤ arr l 27 ∧ arr l aR1 + 8 * l.W ≤ arr l 27 := by
     simp only [arr, aXm, aR1]; omega_using []
@@ -349,29 +341,37 @@ theorem block_ok (hl : MrOk l) {s : State} {H B : Addr} {d n c : Nat}
   obtain hR₅ : wv t₅.mem H (arr l aR1) l.W = wv s.mem H (arr l aR1) l.W :=
     (wv_tab F₅ (.inr (by simp only [arr, aR1, aT0]; omega_using [])) (by omega_arith)).trans
       (wv_tab F₄ (.inr (by simp only [arr, aR1, aT0]; omega_using [])) (by omega_arith))
-  obtain hR₆ : wv t₆.mem H (arr l aR1) l.W = wv s.mem H (arr l aR1) l.W :=
-    (wv_tab F₆ (.inr (by simp only [arr, aR1, aT0]; omega_using [])) (by omega_arith)).trans hR₅
   rw [hXm] at v₅
-  rw [hR₅] at v₆
-  rw [hR₆] at v₇
+  rw [hR₅] at v₇
   obtain hN31 : l.NB + 32 < 2 ^ 31 := by omega_arith
   obtain f₅ := Frm.of_outside o₅ (rs := [(oT l 1, l.NB)]) (List.mem_singleton_self _)
-  obtain f₆ := Frm.of_outside o₆ (rs := [(oS l, l.NB)]) (List.mem_singleton_self _)
   obtain f₇ := Frm.of_outside o₇ (rs := [(oT l 0, l.NB)]) (List.mem_singleton_self _)
-  refine ⟨(k₇.gpr (by decide)).trans hb₆, (k₇.gpr (by decide)).trans r12₆,
-    mod_frm hl (mod_frm hl (mod_frm hl hmod₄ f₅ (one_r (p := fun r => l.NB + 32 ≤ r.1) (by omega_arith)) hN31)
-      f₆ (one_r (p := fun r => l.NB + 32 ≤ r.1) (by omega_arith)) hN31)
+  refine ⟨(k₇.gpr (by decide)).trans hb₅, (k₇.gpr (by decide)).trans r12₅,
+    mod_frm hl (mod_frm hl hmod₄ f₅ (one_r (p := fun r => l.NB + 32 ≤ r.1) (by omega_arith)) hN31)
       f₇ (one_r (p := fun r => l.NB + 32 ≤ r.1) (by omega_arith)) hN31,
-    num_frm hl f₇ (num_frm hl f₆ (num_of hl v₅ (VG.Proof.Bignum.wv_lt _ _ _ _))
-      (one_r (p := fun r => oT l 1 + l.NB ≤ r.1 ∨ r.1 + r.2 ≤ oT l 1) (.inr (by omega_arith))) (by omega_arith))
+    num_frm hl f₇ (num_of hl v₅ (VG.Proof.Bignum.wv_lt _ _ _ _))
       (one_r (p := fun r => oT l 1 + l.NB ≤ r.1 ∨ r.1 + r.2 ≤ oT l 1) (.inr (by omega_arith))) (by omega_arith),
-    num_frm hl f₇ (num_of hl v₆ (VG.Proof.Bignum.wv_lt _ _ _ _))
-      (one_r (p := fun r => oS l + l.NB ≤ r.1 ∨ r.1 + r.2 ≤ oS l) (.inl (by omega_arith))) (by omega_arith),
     num_of hl v₇ (VG.Proof.Bignum.wv_lt _ _ _ _),
-    ((F₄.trans F₅).trans F₆).trans F₇, ?_, ?_⟩
+    (F₄.trans F₅).trans F₇, ?_, ?_⟩
   · have k₄ : Keep [] t₃ { t₃ with mem := M₄ } := ⟨fun _ _ => rfl, rfl, rfl⟩
-    exact ((((((k₁.trans k₂).trans k₃).trans k₄).trans k₅).trans k₆).trans k₇).mono (by decide)
-  · rw [x₇, x₆, x₅]; show t₃.mxcsr = _; rw [x₃, x₂, x₁]
+    exact (((((k₁.trans k₂).trans k₃).trans k₄).trans k₅).trans k₇).mono (by decide)
+  · rw [x₇, x₅]; show t₃.mxcsr = _; rw [x₃, x₂, x₁]
+
+/-- Two blocks in sequence run as one. -/
+theorem wp_blocks {a b : List Instr} {c : Prog isa} {s : State} {Q : State → Prop} :
+    WP isa (.seq (.block a) (.seq (.block b) c)) s Q ↔ WP isa (.seq (.block (a ++ b)) c) s Q := by
+  constructor
+  · intro h
+    exact WP.seq (WP.block_append_iff.mpr (WP.mono (WP.seq_iff.mp h) fun _ h' => WP.seq_iff.mp h'))
+  · intro h
+    exact WP.seq (WP.mono (WP.block_append_iff.mp (WP.seq_iff.mp h)) fun _ h' => WP.seq h')
+
+theorem shifts_add (hl : MrOk l) : shifts l + 64 * l.W = 52 * l.S := by
+  have := (MrOk.offs hl).2.2.2.2.2.2.2.2.2.2.2.2.1
+  unfold shifts; omega_arith
+
+theorem pow_mod_shift' {a b e c x : Nat} (h : a + b = e) : 2 ^ a * (2 ^ b * x % c) % c = x * 2 ^ e % c := by
+  rw [Nat.mul_mod_mod, ← Nat.mul_assoc, ← Nat.pow_add, h, Nat.mul_comm]
 
 /-! ## The last block -/
 
@@ -379,13 +379,13 @@ theorem block_ok (hl : MrOk l) {s : State} {H B : Addr} {d n c : Nat}
 theorem tail_ok (hl : MrOk l) {s : State} {B : Addr} {c k t0 : Nat} (hB : s.gpr .rbx = B)
     (h12 : s.gpr .r12 = mask52) (hs : Scr s B (size l)) (hm : Mod l s.mem B c k)
     (ht : Canon l s.mem B (oT l 0) ∧ val52 l s.mem B (oT l 0) = t0) (hlt : t0 < c) :
-    WP isa (.block (subN l (oM1 l) 0 (oT l 0) ++ addN l (oP1c l) (oT l 0) 0 ++ addN l (oM1c l) (oM1 l) 0)) s
+    WP isa (.seq (subN l (oM1 l) 0 (oT l 0)) (.seq (addN l (oP1c l) (oT l 0) 0) (addN l (oM1c l) (oM1 l) 0))) s
       fun t =>
       (Canon l t.mem B (oM1 l) ∧ val52 l t.mem B (oM1 l) = c - t0) ∧
       (Canon l t.mem B (oP1c l) ∧ val52 l t.mem B (oP1c l) = t0 + c) ∧
       (Canon l t.mem B (oM1c l) ∧ val52 l t.mem B (oM1c l) = c - t0 + c) ∧
       Frm B [(oM1 l, l.NB), (oP1c l, l.NB), (oM1c l, l.NB)] s.mem t.mem ∧
-      Keep [.rax, .rdx] s t ∧ t.mxcsr = s.mxcsr := by
+      Keep [.rax, .rdx, .r8, .r9, .r10] s t ∧ t.mxcsr = s.mxcsr := by
   obtain ⟨o1, o2, o3, o4, o5, o6, o7, o8, o9, o10, -, -, -, o14, -, -, -, -⟩ := MrOk.offs hl
   obtain ⟨-, -, e3⟩ := MrOk.ends hl
   obtain o6₄ := o6 4
@@ -395,10 +395,9 @@ theorem tail_ok (hl : MrOk l) {s : State} {B : Addr} {c k t0 : Nat} (hB : s.gpr 
   obtain hP0 := Nat.two_pow_pos (52 * l.L)
   have hbig := hm.big
   obtain z : Canon l s.mem B 0 ∧ val52 l s.mem B 0 = c := ⟨hm.lt, hm.val⟩
-  rw [WP.block_append_iff, WP.block_append_iff]
-  refine WP.mono (subN_ok hl hB h12 hs (o := oM1 l) (a := 0) (b := oT l 0) (by omega_arith) (by omega_arith)
+  refine WP.seq (WP.mono (subN_ok hl hB h12 hs (o := oM1 l) (a := 0) (b := oT l 0) (by omega_arith) (by omega_arith)
     (by omega_arith) o2 (.inr (by omega_arith)) (.inr (by omega_arith)) z.1 ht.1)
-    fun t₁ ⟨M1₁, vM1₁, _, f₁, k₁, x₁⟩ => ?_
+    fun t₁ ⟨M1₁, vM1₁, _, f₁, k₁, x₁⟩ => ?_)
   rw [ht.2, z.2] at vM1₁
   simp only [Nat.le_of_lt hlt, ↓reduceIte, Nat.add_zero] at vM1₁
   obtain F₁ := Frm.of_outside f₁ (rs := [(oM1 l, l.NB)]) (List.mem_singleton_self _)
@@ -406,10 +405,10 @@ theorem tail_ok (hl : MrOk l) {s : State} {B : Addr} {c k t0 : Nat} (hB : s.gpr 
     (.inl (by omega_arith))) (by omega_arith)
   obtain Z₁ := num_frm hl F₁ z (one_r (p := fun r => 0 + l.NB ≤ r.1 ∨ r.1 + r.2 ≤ 0)
     (.inl (by omega_arith))) (by omega_arith)
-  refine WP.mono (addN_ok hl ((k₁.gpr (by decide)).trans hB) ((k₁.gpr (by decide)).trans h12) (hs.congr k₁.2.2)
+  refine WP.seq (WP.mono (addN_ok hl ((k₁.gpr (by decide)).trans hB) ((k₁.gpr (by decide)).trans h12) (hs.congr k₁.2.2)
     (o := oP1c l) (a := oT l 0) (b := 0) (by omega_arith) (by omega_arith) (by omega_arith) o2
     (.inr (by omega_arith)) (.inr (by omega_arith)) T₁.1 Z₁.1 (by rw [T₁.2, Z₁.2]; omega_arith))
-    fun t₂ ⟨P₂, vP₂, f₂, k₂, x₂⟩ => ?_
+    fun t₂ ⟨P₂, vP₂, f₂, k₂, x₂⟩ => ?_)
   rw [T₁.2, Z₁.2] at vP₂
   obtain F₂ := Frm.of_outside f₂ (rs := [(oP1c l, l.NB)]) (List.mem_singleton_self _)
   obtain M₂ := num_frm hl F₂ ⟨M1₁, (by omega_arith : val52 l t₁.mem B (oM1 l) = c - t0)⟩
@@ -431,18 +430,19 @@ theorem tail_ok (hl : MrOk l) {s : State} {B : Addr} {c k t0 : Nat} (hB : s.gpr 
   exact ((F₁.mono (by simp)).trans (F₂.mono (by simp))).trans (F₃.mono (by simp))
 
 /-- `setup`: the area's numbers, from the prepared workspace. -/
-theorem setup_ok (hl : MrOk l) {s : State} {H : Addr} {n c bR : Nat}
+theorem setup_ok (hl : MrOk l) {s : State} {H : Addr} {n c : Nat}
     (hdi : s.gpr .rdi = H) (hwr : (⟨H, 8 * n⟩ : Region) ∈ s.wr) (hn : H.toNat + 8 * n ≤ 2 ^ 64)
     (hsz : arr l 27 ≤ 8 * n)
     (hc : wv s.mem H (arr l aN) l.W = c) (h3 : 3 ≤ c)
     (hinv : ((word s.mem H (arr l aN)).toNat * (word s.mem H (8 * sMinv)).toNat + 1) % 2 ^ 64 = 0)
     (hr1 : wv s.mem H (arr l aR1) l.W = 2 ^ (64 * l.W) % c)
-    (hx : wv s.mem H (arr l aXm) l.W = bR) :
+    (hx : wv s.mem H (arr l aXm) l.W < c) :
     WP isa (VG.Impl.Bignum.X86_64.seqs (setup l)) s fun t =>
       t.gpr .rbx = areaBase l H ∧ t.gpr .r12 = mask52 ∧ t.gpr .rdi = H ∧
-      Pre l t.mem (areaBase l H) c ((word s.mem H (8 * sMinv)).toNat % 2 ^ 52) bR ∧
+      Pre l t.mem (areaBase l H) c ((word s.mem H (8 * sMinv)).toNat % 2 ^ 52)
+        (2 ^ shifts l * wv s.mem H (arr l aXm) l.W % c) ∧
       Frm H [(arr l aT0, 16 * (8 * (l.W + 2)))] s.mem t.mem ∧
-      (∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rdx → r ≠ .rsi → r ≠ .r11 → r ≠ .r12 → r ≠ .r13 →
+      (∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rdx → r ≠ .rsi → r ≠ .r8 → r ≠ .r9 → r ≠ .r10 → r ≠ .r11 → r ≠ .r12 → r ≠ .r13 →
         r ≠ .rbp → t.gpr r = s.gpr r) ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧ t.mxcsr = s.mxcsr := by
   obtain ⟨o1, o2, o3, o4, o5, o6, o7, o8, o9, o10, -, -, o13, o14, o15, o16, o17, o18⟩ := MrOk.offs hl
@@ -469,30 +469,38 @@ theorem setup_ok (hl : MrOk l) {s : State} {H : Addr} {n c bR : Nat}
   obtain hR : 2 ^ (64 * l.W) % c < c := Nat.mod_lt _ hc0
   obtain fa : ∀ {m m' : Mem} {rs : List (Nat × Nat)}, Frm B rs m m' → (∀ r ∈ rs, r.1 + r.2 ≤ size l) →
       Frm H [(arr l aT0, 16 * (8 * (l.W + 2)))] m m' := fun f hr => frm_area f hBd hd hd' hn' hr
+  generalize hbR : wv s.mem H (arr l aXm) l.W = bR at hx ⊢
   unfold setup
   simp only [VG.Impl.Bignum.X86_64.seqs]
+  refine wp_blocks.mpr (wp_blocks.mpr (wp_blocks.mpr (wp_blocks.mpr (wp_blocks.mpr ?_))))
+  rw [show ((((area l ++ ldPtrs l aN 0) ++ VG.Impl.Rsa.X86_64.CrtIfma.to52 l) ++
+      (([.mov .rax (.mem (hdr sMinv)), .alu .and .rax (.reg .r12)] : List Instr) ++
+        (List.range 4).map (fun i => Instr.store (at_ .rbx (l.NB + 8 * i)) .rax) ++ ldPtrs l aXm (oT l 1)) ++
+      VG.Impl.Rsa.X86_64.CrtIfma.to52 l) ++ ldPtrs l aR1 (oT l 0)) ++ VG.Impl.Rsa.X86_64.CrtIfma.to52 l =
+      area l ++ ld52 l aN 0 ++ ([.mov .rax (.mem (hdr sMinv)), .alu .and .rax (.reg .r12)] : List Instr) ++
+      (List.range 4).map (fun i => Instr.store (at_ .rbx (l.NB + 8 * i)) .rax) ++ ld52 l aXm (oT l 1) ++
+      ld52 l aR1 (oT l 0) by simp only [ld52, ldPtrs, List.append_assoc]]
   refine WP.seq (WP.mono (block_ok hl hdi hs hsz hB hBd hd hd' hc hinv)
-    fun t₁ ⟨b₁, r12₁, m₁, T1₁, S₁, T0₁, F₁, k₁, x₁⟩ => ?_)
-  rw [hx] at T1₁
-  rw [hr1] at S₁ T0₁
-  -- `K` at `S`.
-  refine WP.seq (WP.mono (dbls_ok hl b₁ r12₁ (hsB.congr k₁.2.2) m₁ (x := oS l) (tmp := oY l) (n := l.dbls)
+    fun t₁ ⟨b₁, r12₁, m₁, T1₁, T0₁, F₁, k₁, x₁⟩ => ?_)
+  rw [hbR] at T1₁
+  rw [hr1] at T0₁
+  -- `T_1`.
+  refine WP.seq (WP.mono (dbls_ok hl b₁ r12₁ (hsB.congr k₁.2.2) m₁ (x := oT l 1) (tmp := oY l) (n := shifts l)
     (by omega_using [Q]) (by omega_using [Q]) o2 (.inr (by omega_using [Q])) (.inr (by omega_using [Q]))
       (.inr (by omega_using [Q]))
-    o15 o16 S₁.1 (by rw [S₁.2]; exact hR)) fun t₂ ⟨S₂, vS₂, F₂, k₂, x₂⟩ => ?_)
-  rw [S₁.2, pow_mod_shift (show l.dbls + 64 * l.W = 104 * l.S - 64 * l.W by
-    simp only [VG.Impl.Rsa.X86_64.CrtIfma.Lay.dbls, hl.z, Bool.false_eq_true, ↓reduceIte]; omega_arith)] at vS₂
+    o17 o18 T1₁.1 (by rw [T1₁.2]; exact hx)) fun t₂ ⟨T1₂, vT1₂, F₂, k₂, x₂⟩ => ?_)
+  rw [T1₁.2] at vT1₂
   obtain m₂ := mod_frm hl m₁ F₂ (two_r (p := fun r => l.NB + 32 ≤ r.1) (by dsimp only; omega_using [Q])
     (by dsimp only; omega_using [Q])) hN31
   obtain T0₂ := num_frm hl F₂ T0₁ (two_r (p := fun r => oT l 0 + l.NB ≤ r.1 ∨ r.1 + r.2 ≤ oT l 0)
-    (.inr (by dsimp only; omega_using [Q])) (.inr (by dsimp only; omega_using [Q]))) (by omega_using [Q])
+    (.inl (by dsimp only; omega_using [Q])) (.inr (by dsimp only; omega_using [Q]))) (by omega_using [Q])
   obtain b₂ := (k₂.gpr (by decide)).trans b₁
   obtain r12₂ := (k₂.gpr (by decide)).trans r12₁
   -- `T_0`.
   refine WP.seq (WP.mono (dbls_ok hl b₂ r12₂ ((hsB.congr k₁.2.2).congr k₂.2.2) m₂ (x := oT l 0) (tmp := oY l)
     (n := shifts l) (by omega_using [Q]) (by omega_using [Q]) o2 (.inr (by omega_using [Q])) (.inr (by omega_using [Q]))
     (.inr (by omega_using [Q])) o17 o18 T0₂.1 (by rw [T0₂.2]; exact hR)) fun t₃ ⟨T0₃, vT0₃, F₃, k₃, x₃⟩ => ?_)
-  rw [T0₂.2, pow_mod_shift (show shifts l + 64 * l.W = 52 * l.S by unfold shifts; omega_arith)] at vT0₃
+  rw [T0₂.2, pow_mod_shift (shifts_add hl)] at vT0₃
   obtain m₃ := mod_frm hl m₂ F₃ (two_r (p := fun r => l.NB + 32 ≤ r.1) (by dsimp only; omega_using [Q])
     (by dsimp only; omega_using [Q])) hN31
   obtain b₃ := (k₃.gpr (by decide)).trans b₂
@@ -501,21 +509,11 @@ theorem setup_ok (hl : MrOk l) {s : State} {H : Addr} {n c bR : Nat}
   refine WP.mono (tail_ok hl b₃ r12₃ (((hsB.congr k₁.2.2).congr k₂.2.2).congr k₃.2.2) m₃ ⟨T0₃, vT0₃⟩
     (Nat.mod_lt _ hc0)) fun t ⟨M1, P1c, M1c, F₄, k₄, x₄⟩ => ?_
   obtain kk := ((k₁.trans k₂).trans k₃).trans k₄
-  obtain hT1 := num_frm hl F₄ (num_frm hl F₃ (num_frm hl F₂ T1₁
-    (two_r (p := fun r => oT l 1 + l.NB ≤ r.1 ∨ r.1 + r.2 ≤ oT l 1) (.inr (by dsimp only; omega_using [Q]))
-      (.inr (by dsimp only; omega_using [Q])))
-      (by omega_using [Q]))
+  obtain hT1 := num_frm hl F₄ (num_frm hl F₃ ⟨T1₂, vT1₂⟩
     (two_r (p := fun r => oT l 1 + l.NB ≤ r.1 ∨ r.1 + r.2 ≤ oT l 1) (.inr (by dsimp only; omega_using [Q]))
       (.inr (by dsimp only; omega_using [Q])))
       (by omega_using [Q]))
     (three_r (p := fun r => oT l 1 + l.NB ≤ r.1 ∨ r.1 + r.2 ≤ oT l 1) (.inl (by dsimp only; omega_using [Q]))
-      (.inl (by dsimp only; omega_using [Q]))
-      (.inl (by dsimp only; omega_using [Q]))) (by omega_using [Q])
-  obtain hS := num_frm hl F₄ (num_frm hl F₃ ⟨S₂, vS₂⟩
-    (two_r (p := fun r => oS l + l.NB ≤ r.1 ∨ r.1 + r.2 ≤ oS l) (.inl (by dsimp only; omega_using [Q]))
-      (.inr (by dsimp only; omega_using [Q])))
-      (by omega_using [Q]))
-    (three_r (p := fun r => oS l + l.NB ≤ r.1 ∨ r.1 + r.2 ≤ oS l) (.inl (by dsimp only; omega_using [Q]))
       (.inl (by dsimp only; omega_using [Q]))
       (.inl (by dsimp only; omega_using [Q]))) (by omega_using [Q])
   obtain hT0 := num_frm hl F₄ ⟨T0₃, vT0₃⟩
@@ -525,7 +523,8 @@ theorem setup_ok (hl : MrOk l) {s : State} {H : Addr} {n c bR : Nat}
   refine ⟨(k₄.gpr (by decide)).trans b₃, (k₄.gpr (by decide)).trans r12₃, (kk.gpr (by decide)).trans hdi,
     ⟨mod_frm hl m₃ F₄ (three_r (p := fun r => l.NB + 32 ≤ r.1) (by dsimp only; omega_using [Q])
       (by dsimp only; omega_using [Q]) (by dsimp only; omega_using [Q]))
-      hN31, hT0, hT1, hS, M1, P1c, M1c⟩, ?_, fun r h1 h2 h3 h4 h5 h6 h7 h8 h9 => kk.gpr (by simp [h1, h2, h3, h4, h5, h6, h7, h8, h9]),
+      hN31, hT0, hT1, M1, P1c, M1c⟩, ?_, fun r h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 =>
+      kk.gpr (by simp [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12]),
     kk.2.1, kk.2.2, by rw [x₄, x₃, x₂, x₁]⟩
   exact ((F₁.trans (fa F₂ (two_r (p := fun r => r.1 + r.2 ≤ size l) (by dsimp only; omega_using [Q])
     (by dsimp only; omega_using [Q])))).trans
