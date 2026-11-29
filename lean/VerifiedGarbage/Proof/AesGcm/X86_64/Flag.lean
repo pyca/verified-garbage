@@ -143,7 +143,7 @@ theorem seal_onFlagB {c₁ c₂ : Prog isa}
       (fun _ _ _ _ _ _ _ _ _ _ h => h) seal_satpow)
     (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h₂
       (fun _ _ _ _ _ _ _ _ _ _ h => h) seal_satbase)
-    (fun _ _ _ _ _ _ _ _ _ _ h hf => ⟨h.1, h.2.2.2 hf⟩)
+    (fun _ _ _ _ _ _ _ _ _ _ h hf => ⟨h.1, h.2.2.2.1 hf⟩)
     (fun _ _ _ _ _ _ _ _ _ _ h _ => h.1)
     (fun _ _ _ _ _ _ _ _ _ _ => rfl)
     seal_satF
@@ -263,7 +263,7 @@ theorem open_onFlagB {c₁ c₂ : Prog isa}
       (fun _ _ _ _ _ _ _ _ _ _ _ h => h) open_satpow)
     (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h₂
       (fun _ _ _ _ _ _ _ _ _ _ _ h => h) open_satbase)
-    (fun _ _ _ _ _ _ _ _ _ _ _ h hf => ⟨h.1, h.2.2.2 hf⟩)
+    (fun _ _ _ _ _ _ _ _ _ _ _ h hf => ⟨h.1, h.2.2.2.1 hf⟩)
     (fun _ _ _ _ _ _ _ _ _ _ _ h _ => h.1)
     (fun _ _ _ _ _ _ _ _ _ _ _ => rfl)
     open_satF
@@ -382,7 +382,7 @@ theorem streamEncrypt_onFlagB {c₁ c₂ : Prog isa}
       (fun _ _ _ _ _ _ _ _ h => h) streamEncrypt_satpow)
     (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h₂
       (fun _ _ _ _ _ _ _ _ h => h) streamEncrypt_satbase)
-    (fun _ _ _ _ _ _ _ _ h hf => ⟨h.1, h.2.2.2 hf⟩)
+    (fun _ _ _ _ _ _ _ _ h hf => ⟨h.1, h.2.2.2.1 hf⟩)
     (fun _ _ _ _ _ _ _ _ h _ => h.1)
     (fun _ _ _ _ _ _ _ _ => rfl)
     streamEncrypt_satF
@@ -499,7 +499,7 @@ theorem streamDecrypt_onFlagB {c₁ c₂ : Prog isa}
       (fun _ _ _ _ _ _ _ _ h => h) streamDecrypt_satpow)
     (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h₂
       (fun _ _ _ _ _ _ _ _ h => h) streamDecrypt_satbase)
-    (fun _ _ _ _ _ _ _ _ h hf => ⟨h.1, h.2.2.2 hf⟩)
+    (fun _ _ _ _ _ _ _ _ h hf => ⟨h.1, h.2.2.2.1 hf⟩)
     (fun _ _ _ _ _ _ _ _ h _ => h.1)
     (fun _ _ _ _ _ _ _ _ => rfl)
     streamDecrypt_satF
@@ -612,7 +612,7 @@ theorem sealGather_onFlag {c₁ c₂ : Prog isa}
       (fun _ _ _ _ _ _ _ _ _ _ _ _ h => h) sealGather_satpow)
     (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h₂
       (fun _ _ _ _ _ _ _ _ _ _ _ _ h => h) sealGather_satbase)
-    (fun _ _ _ _ _ _ _ _ _ _ _ _ h hf => ⟨h.1, h.2.1, h.2.2.2.2 hf⟩)
+    (fun _ _ _ _ _ _ _ _ _ _ _ _ h hf => ⟨h.1, h.2.1, h.2.2.2.2.1 hf⟩)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ h _ => ⟨h.1, h.2.1⟩)
     (fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl)
     sealGather_satF

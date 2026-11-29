@@ -224,7 +224,7 @@ theorem toPre_flagged {t : Nat} {s : State} (h : (Proof.AesGcm.Flag.openToFlagge
     wk, wn, wa, ws, wd, wt, ro, dl, hpw⟩ := h
   rw [dl] at wr kd nd ad sd dt da rdd bd wd
   exact ⟨rd, wr, kd, nd, ad, sd, dt, da, rk, rn, ra, rs, rdd, rt, rarg, bk, bn, ba, bs, bd, bt, barg, wk, wn, wa,
-    ws, wd, wt, w₁, w₂, ro, dl, hpw⟩
+    ws, wd, wt, w₁, w₂, ro, dl, ⟨hpw.1, hpw.2.1, hpw.2.2.1, hpw.2.2.2.1⟩⟩
 
 theorem toPost_flagged {t : Nat} {s s' : State} (h : toPost s s') :
     (Proof.AesGcm.Flag.openToFlaggedRoundsContract t X86_64.abi 2728).post s s' := by

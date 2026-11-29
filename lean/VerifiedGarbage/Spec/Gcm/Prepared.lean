@@ -44,15 +44,22 @@ def preparedPower (v : Block) : Block :=
 
 /-- The layout of a target's prepared key contexts: room for `room` powers
 after the key context, bytes 256 through `255 + 16 * room`, and the count in
-the 64-bit word after them. -/
+the 64-bit word after them, which is `fixed` if the layout fixes it. -/
 structure Layout where
   room : Nat
+  /-- The count of every prepared key context of this layout, if it has one:
+  on a target whose `prepare` computes the same powers on every CPU, so that
+  its functions need no code for a context with others. -/
+  fixed : Option Nat := none
 
-/-- Room for all 48 powers: 1032 bytes, the count at byte 1024 (x86-64). -/
-def Layout.wide : Layout := ⟨48⟩
+/-- Room for all 48 powers: 1032 bytes, the count at byte 1024 (x86-64), with
+any number of them present (none on a CPU without PCLMULQDQ). -/
+def Layout.wide : Layout := { room := 48 }
 
-/-- Room for the first 8 powers: 392 bytes, the count at byte 384 (AArch64). -/
-def Layout.narrow : Layout := ⟨8⟩
+/-- Room for the first 8 powers: 392 bytes, the count at byte 384 (AArch64),
+where all 8 are always present, since every AArch64 CPU computes them (with
+Advanced SIMD, its baseline). -/
+def Layout.narrow : Layout := { room := 8, fixed := some 8 }
 
 /-- The byte of the count. -/
 def Layout.countAt (L : Layout) : Nat := 256 + 16 * L.room
@@ -60,9 +67,12 @@ def Layout.countAt (L : Layout) : Nat := 256 + 16 * L.room
 /-- The size of a prepared key context, in 64-bit words, the count included. -/
 def Layout.words (L : Layout) : Nat := 33 + 2 * L.room
 
-/-- The counts a prepared key context may have, most first: those of 48, 16,
-8 and 0 that are at most its room. -/
-def Layout.counts (L : Layout) : List Nat := [48, 16, 8, 0].filter (· ≤ L.room)
+/-- The counts a prepared key context may have, most first: its layout's
+fixed count, or else those of 48, 16, 8 and 0 that are at most its room. -/
+def Layout.counts (L : Layout) : List Nat :=
+  match L.fixed with
+  | some n => [n]
+  | none => [48, 16, 8, 0].filter (· ≤ L.room)
 
 /-- Pair `k` contains the encoded `H^(2k+2)` then `H^(2k+1)`, each as a
 little-endian 128-bit word. The 24 pairs occupy bytes 256 through 1023. -/
@@ -99,11 +109,13 @@ def powerCount (m : Mem) (p : Addr) (L : Layout := .wide) : Nat :=
 /-- A prepared key context: if its count is at least 8, the first 8 powers
 are present (`PreparedPowers8Repr`), if it is at least 16, the first 16
 (`PreparedPowers16Repr`), and if it is at least 48, all 48
-(`PreparedPowersRepr`). -/
+(`PreparedPowersRepr`); and the count is its layout's fixed count, if the
+layout has one (8, on AArch64's). -/
 def PreparedRepr (m : Mem) (p : Addr) (L : Layout := .wide) : Prop :=
   (8 ≤ powerCount m p L → PreparedPowers8Repr m p) ∧
     (16 ≤ powerCount m p L → PreparedPowers16Repr m p) ∧
-    (48 ≤ powerCount m p L → PreparedPowersRepr m p)
+    (48 ≤ powerCount m p L → PreparedPowersRepr m p) ∧
+    ∀ n, L.fixed = some n → powerCount m p L = n
 
 /-- What a function on the prepared key context at `p` may leak of it: which
 of the counts that tell its functions apart it has (at least 48, at least 16,
@@ -135,7 +147,7 @@ def Layout.countsDoc (L : Layout) : String :=
 "its first 1024 bytes if the count is at least 48, 512 if it is at least 16,
 384 if it is at least 8, and 256 otherwise". -/
 def Layout.wipeDoc (L : Layout) : String :=
-  match (L.counts.filter (· ≠ 0)).map fun c => (toString (256 + 16 * c), toString c) with
+  match ([48, 16, 8].filter (· ≤ L.room)).map fun c => (toString (256 + 16 * c), toString c) with
   | [] => "its first 256 bytes"
   | (b, c) :: rest =>
     s!"its first {b} bytes if the count is at least {c}, " ++

@@ -360,7 +360,7 @@ theorem encSpecF_pre {t : Nat} {s : State} (h : encCallPre (CtxMode.flaggedT t) 
   have a₂₂ := h
   clear h
   simp only [Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.ret, X86_64.stackArg, X86_64.stackArgAddr,
-    VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, Spec.Gcm.PreparedRepr, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr] at *
+    VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, Spec.Gcm.PreparedRepr, Proof.Gcm.wide_fixed, reduceCtorEq, false_implies, implies_true, and_true, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr] at *
   sig_pre [Proof.AesGcm.Flag.streamEncryptRoundsContractB, Spec.Gcm.streamCryptPreparedSig, Proof.Gcm.wide_words,
     Spec.Gcm.streamCryptPreparedPre, X86_64.abi, X86_64.argRegs, List.range, List.range.loop]
   sig_reduce [Proof.AesGcm.Flag.streamEncryptRoundsContractB, Spec.Gcm.streamCryptPreparedSig, Proof.Gcm.wide_words,
@@ -369,11 +369,12 @@ theorem encSpecF_pre {t : Nat} {s : State} (h : encCallPre (CtxMode.flaggedT t) 
     VG.X86_64.below]
   sig_and_intros
   all_goals try simp only [Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.ret, X86_64.stackArg, X86_64.stackArgAddr,
-    VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, Spec.Gcm.PreparedRepr, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr]
+    VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, Spec.Gcm.PreparedRepr, Proof.Gcm.wide_fixed, reduceCtorEq, false_implies, implies_true, and_true, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr]
   all_goals first
     | with_reducible assumption
     | exact ⟨by assumption, by assumption⟩
     | exact ⟨by assumption, by assumption, by assumption⟩
+    | exact Proof.Gcm.wide_unfixed
     | exact ⟨by assumption, by assumption, by assumption, by assumption⟩
 
 theorem encSpecF_post {t : Nat} {s s' : State} (hR : Proof.AesGcm.rounds s)
@@ -434,7 +435,7 @@ theorem sealSpecF_pre {t : Nat} {s : State} (h : sealPreK (CtxMode.flaggedT t) s
   have a₃₂ := h
   clear h
   simp only [Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.ret, X86_64.stackArg,
-    X86_64.stackArgAddr, VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, Spec.Gcm.PreparedRepr, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr] at *
+    X86_64.stackArgAddr, VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, Spec.Gcm.PreparedRepr, Proof.Gcm.wide_fixed, reduceCtorEq, false_implies, implies_true, and_true, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr] at *
   sig_pre [Proof.AesGcm.Flag.sealRoundsContractB, Spec.Gcm.sealPreparedSig, Proof.Gcm.wide_words, Spec.Gcm.sealPreparedPre,
     X86_64.abi, X86_64.argRegs, List.range, List.range.loop]
   sig_reduce [Proof.AesGcm.Flag.sealRoundsContractB, Spec.Gcm.sealPreparedSig, Proof.Gcm.wide_words, Spec.Gcm.sealPreparedPre,
@@ -442,11 +443,12 @@ theorem sealSpecF_pre {t : Nat} {s : State} (h : sealPreK (CtxMode.flaggedT t) s
     X86_64.stackArgAddr, List.getD, List.range, List.range.loop, VG.X86_64.below]
   sig_and_intros
   all_goals try simp only [Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.ret, X86_64.stackArg,
-    X86_64.stackArgAddr, VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, Spec.Gcm.PreparedRepr, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr]
+    X86_64.stackArgAddr, VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, Spec.Gcm.PreparedRepr, Proof.Gcm.wide_fixed, reduceCtorEq, false_implies, implies_true, and_true, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr]
   all_goals first
     | with_reducible assumption
     | exact ⟨by assumption, by assumption⟩
     | exact ⟨by assumption, by assumption, by assumption⟩
+    | exact Proof.Gcm.wide_unfixed
     | exact ⟨by assumption, by assumption, by assumption, by assumption⟩
 
 theorem sealSpecF_post {t : Nat} {s s' : State} (hR : rounds s)
@@ -495,7 +497,7 @@ theorem splitSpecF_pre {t : Nat} {s : State} (h : splitPreK (CtxMode.flaggedT t)
   have a₀ := h
   clear h
   simp only [Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.ret, X86_64.stackArg,
-    X86_64.stackArgAddr, VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, Spec.Gcm.PreparedRepr, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr,
+    X86_64.stackArgAddr, VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, Spec.Gcm.PreparedRepr, Proof.Gcm.wide_fixed, reduceCtorEq, false_implies, implies_true, and_true, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr,
     Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr, BitVec.setWidth_eq] at *
   sig_pre [Proof.AesGcm.Flag.sealSplitFlaggedContract, Proof.AesGcm.Flag.sealSplitFlaggedSig,
     Proof.AesGcm.Flag.sealSplitFlaggedPre, X86_64.abi, X86_64.argRegs, List.range, List.range.loop]
@@ -505,12 +507,13 @@ theorem splitSpecF_pre {t : Nat} {s : State} (h : splitPreK (CtxMode.flaggedT t)
     VG.X86_64.below]
   sig_and_intros
   all_goals try simp only [Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.ret, X86_64.stackArg,
-    X86_64.stackArgAddr, VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, Spec.Gcm.PreparedRepr, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr,
+    X86_64.stackArgAddr, VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, Spec.Gcm.PreparedRepr, Proof.Gcm.wide_fixed, reduceCtorEq, false_implies, implies_true, and_true, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr,
     Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr, BitVec.setWidth_eq]
   all_goals first
     | with_reducible assumption
     | exact ⟨by assumption, by assumption⟩
     | exact ⟨by assumption, by assumption, by assumption⟩
+    | exact Proof.Gcm.wide_unfixed
     | exact ⟨by assumption, by assumption, by assumption, by assumption⟩
     | omega
 
@@ -551,7 +554,7 @@ theorem toSpecF_pre {t : Nat} {s : State} (h : toPre (CtxMode.flaggedT t) s) :
   have a₂₈ := h
   clear h
   simp only [Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.ret, X86_64.stackArg,
-    X86_64.stackArgAddr, VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, Spec.Gcm.PreparedRepr, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr] at *
+    X86_64.stackArgAddr, VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, Spec.Gcm.PreparedRepr, Proof.Gcm.wide_fixed, reduceCtorEq, false_implies, implies_true, and_true, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr] at *
   sig_pre [Proof.AesGcm.Flag.streamEncryptToFlaggedContract, Proof.AesGcm.Flag.streamEncryptToFlaggedSig,
     Proof.AesGcm.Flag.streamEncryptToFlaggedPre, X86_64.abi, X86_64.argRegs, List.range, List.range.loop]
   sig_reduce [Proof.AesGcm.Flag.streamEncryptToFlaggedContract, Proof.AesGcm.Flag.streamEncryptToFlaggedSig,
@@ -560,12 +563,13 @@ theorem toSpecF_pre {t : Nat} {s : State} (h : toPre (CtxMode.flaggedT t) s) :
     VG.X86_64.below]
   sig_and_intros
   all_goals try simp only [Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.ret, X86_64.stackArg,
-    X86_64.stackArgAddr, VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, Spec.Gcm.PreparedRepr, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr]
+    X86_64.stackArgAddr, VG.X86_64.below, Nat.mul_one, Proof.AesGcm.rounds, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, Spec.Gcm.PreparedRepr, Proof.Gcm.wide_fixed, reduceCtorEq, false_implies, implies_true, and_true, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr]
   all_goals first
     | with_reducible assumption
     | omega
     | exact ⟨by assumption, by assumption⟩
     | exact ⟨by assumption, by assumption, by assumption⟩
+    | exact Proof.Gcm.wide_unfixed
     | exact ⟨by assumption, by assumption, by assumption, by assumption⟩
     | exact congrArg (BitVec.setWidth 64) a₂
 
@@ -624,7 +628,7 @@ theorem streamToFlagged_implies {t : Nat} (ht : t ≤ 48) : (Proof.AesGcm.stream
       Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.stkS, Proof.AesGcm.ret, Proof.AesGcm.rounds,
       X86_64.stackArg, X86_64.stackArgAddr, List.getD, List.range, List.range.loop, VG.X86_64.below,
       X86_64.argRegs, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr,
-      Spec.Gcm.PreparedRepr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr]
+      Spec.Gcm.PreparedRepr, Proof.Gcm.wide_fixed, reduceCtorEq, false_implies, implies_true, and_true, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr]
           post := by sig_implies_post [Proof.AesGcm.Flag.streamEncryptToFlaggedScratchContract,
       Proof.AesGcm.Flag.streamEncryptToFlaggedScratchSig, Proof.AesGcm.Flag.streamEncryptToFlaggedPre,
       Proof.Gcm.streamEncryptToPost, Proof.AesGcm.streamEncryptToX86_64M,
@@ -632,7 +636,7 @@ theorem streamToFlagged_implies {t : Nat} (ht : t ≤ 48) : (Proof.AesGcm.stream
       Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.stkS, Proof.AesGcm.ret, Proof.AesGcm.rounds,
       X86_64.stackArg, X86_64.stackArgAddr, List.getD, List.range, List.range.loop, VG.X86_64.below,
       X86_64.argRegs, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr,
-      Spec.Gcm.PreparedRepr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr]
+      Spec.Gcm.PreparedRepr, Proof.Gcm.wide_fixed, reduceCtorEq, false_implies, implies_true, and_true, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr]
           pub := by sig_implies_pub [Proof.AesGcm.Flag.streamEncryptToFlaggedScratchContract,
       Proof.AesGcm.Flag.streamEncryptToFlaggedScratchSig, Proof.AesGcm.Flag.streamEncryptToFlaggedPre,
       Proof.Gcm.streamEncryptToPost, Proof.AesGcm.streamEncryptToX86_64M,
@@ -640,7 +644,7 @@ theorem streamToFlagged_implies {t : Nat} (ht : t ≤ 48) : (Proof.AesGcm.stream
       Proof.AesGcm.arg, Proof.AesGcm.args, Proof.AesGcm.stkS, Proof.AesGcm.ret, Proof.AesGcm.rounds,
       X86_64.stackArg, X86_64.stackArgAddr, List.getD, List.range, List.range.loop, VG.X86_64.below,
       X86_64.argRegs, CtxMode.flaggedT, Proof.AesGcm.Flag.FlaggedPowers, Proof.Gcm.powerCount_wide, VG.Proof.Gcm.X86_64.Stitch.PowersN, Spec.Gcm.PreparedPowersRepr,
-      Spec.Gcm.PreparedRepr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr]
+      Spec.Gcm.PreparedRepr, Proof.Gcm.wide_fixed, reduceCtorEq, false_implies, implies_true, and_true, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowers8Repr]
           sat := ⟨streamToSatF, by
             sig_pre [Proof.AesGcm.Flag.streamEncryptToFlaggedScratchContract,
               Proof.AesGcm.Flag.streamEncryptToFlaggedScratchSig, Proof.AesGcm.Flag.streamEncryptToFlaggedPre,
@@ -728,7 +732,7 @@ theorem gatherPreFlagged_of {t : Nat} {s : State}
   simp only [show (2 * (64 / 8) : Nat) = 16 from rfl] at *
   exact ⟨rd, wr, kd, kt, kw, nd, nt, nw, ad, at_, aw, dds.symm, tds.symm, wds.symm,
     fun r hr' => ⟨(dl r hr').symm, (tl r hr').symm, (wl r hr').symm⟩, dt, dw, tw, da, ta, wa, rdd, rt, rw,
-    bk, bn, ba, bds, bl, bd, bt, bw, ok, on, oa, ods, ol, od, ot, ow, w₁, w₂, hr, hg, hpw⟩
+    bk, bn, ba, bds, bl, bd, bt, bw, ok, on, oa, ods, ol, od, ot, ow, w₁, w₂, hr, hg, ⟨hpw.1, hpw.2.1, hpw.2.2.1, hpw.2.2.2.1⟩⟩
 
 theorem gatherPostFlagged_of {t : Nat} {s s' : State} (h : Proof.AesGcm.sealGatherPostG s s') :
     (Proof.AesGcm.Flag.sealGatherFlaggedScratchContract t X86_64.abi 4888).post s s' := by

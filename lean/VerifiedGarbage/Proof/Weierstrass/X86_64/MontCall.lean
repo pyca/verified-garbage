@@ -448,12 +448,14 @@ theorem redTerms_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) (hZ 
   · exact ⟨fun t ht => by simp at ht, rfl⟩
 
 /-- The product's columns. -/
-theorem mulCols_ok {base : Addr} {Z : Nat} (hZ : 4096 ≤ Z) {m₀ : Mem} {a b : Nat} (ha : a + 72 ≤ 3520) (hb : b + 72 ≤ 3520) :
+theorem mulCols_ok {base : Addr} {Z : Nat} (hZ : 4096 ≤ Z) {m₀ : Mem} {a b : Nat} (ha : Arg9 Z a) (hb : Arg9 Z b) :
     ColOk (fnMod true) base Z m₀ (colR mulTerms)
       (pColSum (fun i => (Mont.word m₀ base (a + 8 * i)).toNat) (fun j => (Mont.word m₀ base (b + 8 * j)).toNat))
       (Ptrs base a b) :=
   fun c hc s l hs hP O hacc hL => by
     have hnw := hs.nowrap
+    obtain ⟨ha, haZ⟩ := ha
+    obtain ⟨hb, hbZ⟩ := hb
     have hA : ∀ i < 9, Mont.word s.mem base (a + 8 * i) = Mont.word m₀ base (a + 8 * i) :=
       fun i hi => O.word (by rw [fnTmp_val]; omega_arith) (by omega_arith)
     have hB : ∀ j < 9, Mont.word s.mem base (b + 8 * j) = Mont.word m₀ base (b + 8 * j) :=
@@ -484,11 +486,12 @@ theorem mulCols_ok {base : Addr} {Z : Nat} (hZ : 4096 ≤ Z) {m₀ : Mem} {a b :
       fun s' ⟨e', k', O'⟩ => ⟨by rw [hsum] at e'; exact e', k', O'⟩
 
 /-- The square's columns. -/
-theorem sqrCols_ok {base : Addr} {Z : Nat} (hZ : 4096 ≤ Z) {m₀ : Mem} {a : Nat} (ha : a + 72 ≤ 3520) :
+theorem sqrCols_ok {base : Addr} {Z : Nat} (hZ : 4096 ≤ Z) {m₀ : Mem} {a : Nat} (ha : Arg9 Z a) :
     ColOk (fnMod true) base Z m₀ (colR sqrTerms)
       (sColSum fun i => (Mont.word m₀ base (a + 8 * i)).toNat) (Ptrs base a a) :=
   fun c hc s l hs hP O hacc hL => by
     have hnw := hs.nowrap
+    obtain ⟨ha, haZ⟩ := ha
     have hA : ∀ i < 9, Mont.word s.mem base (a + 8 * i) = Mont.word m₀ base (a + 8 * i) :=
       fun i hi => O.word (by rw [fnTmp_val]; omega_arith) (by omega_arith)
     obtain ⟨rok, rsum⟩ := redTerms_ok hs hZ (c := c) hL
@@ -737,8 +740,8 @@ theorem midB_ok {m : Nat} (hm : m + 1 = 512 * (2 ^ 64) ^ 8) :
 
 /-- `[o] = [a] [b] 2⁻⁵⁷⁶ mod p` for P-521's `p = m`, without BMI2 and ADX. -/
 theorem mulFn_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) (hZ : 4096 ≤ Z) {m : Nat}
-    (hm : m + 1 = 512 * (2 ^ 64) ^ 8) (ho : argOf s .rsi + 72 ≤ 3520) (ha : argOf s .rdx + 72 ≤ 3520)
-    (hb : argOf s .rcx + 72 ≤ 3520) (hB : wordsVal s.mem base (argOf s .rcx) 9 < m) :
+    (hm : m + 1 = 512 * (2 ^ 64) ^ 8) (ho : Arg9 Z (argOf s .rsi)) (ha : Arg9 Z (argOf s .rdx))
+    (hb : Arg9 Z (argOf s .rcx)) (hB : wordsVal s.mem base (argOf s .rcx) 9 < m) :
     WP isa mulFn s fun s' =>
       wordsVal s'.mem base (argOf s .rsi) 9 < m ∧
       wordsVal s'.mem base (argOf s .rsi) 9 * (2 ^ 64) ^ 9 % m =
@@ -1363,7 +1366,7 @@ theorem callArgs_ok (s : State) {o a b : Nat} (ho : o < 2 ^ 32) (ha : a < 2 ^ 32
 /-- The code of either function, which calls none. -/
 theorem fn_ok {body : Prog isa} (hbody : body = mulFn ∨ body = mulFnX) {s : State} {base : Addr} {Z : Nat}
     (hs : Scr s base Z) (hZ : 4096 ≤ Z) {m : Nat} (hm : m + 1 = 512 * (2 ^ 64) ^ 8)
-    (ho : argOf s .rsi + 72 ≤ 3520) (ha : argOf s .rdx + 72 ≤ 3520) (hb : argOf s .rcx + 72 ≤ 3520)
+    (ho : Arg9 Z (argOf s .rsi)) (ha : Arg9 Z (argOf s .rdx)) (hb : Arg9 Z (argOf s .rcx))
     (hB : wordsVal s.mem base (argOf s .rcx) 9 < m) :
     WP isa body s fun s' =>
       wordsVal s'.mem base (argOf s .rsi) 9 < m ∧
@@ -1385,6 +1388,7 @@ product (`mul_ok`), for offsets below the functions' own working space. -/
 theorem mulCall_ok {f : String} {body : Prog isa} (hbody : body = mulFn ∨ body = mulFnX) {s : State}
     {base : Addr} {Z : Nat} (hs : Scr s base Z) {M : Mod} {m : Nat} (hM : ModOkW M Z m s.mem base)
     (hred : M.red = .friendly p521Ws) (ht : M.tmp = fnTmp) {o a b : Nat} (hlow : lowArgs 9 o a b = true)
+    (hoZ : o + 8 * M.n ≤ Z) (haZ : a + 8 * M.n ≤ Z) (hbZ : b + 8 * M.n ≤ Z)
     (hB : wordsVal s.mem base b M.n < m) :
     WP isa (mulCall f body o a b).inline s fun s' => OpKeep M base o s s' ∧
       wordsVal s'.mem base o M.n < m ∧
@@ -1392,15 +1396,15 @@ theorem mulCall_ok {f : String} {body : Prog isa} (hbody : body = mulFn ∨ body
         wordsVal s.mem base a M.n * wordsVal s.mem base b M.n % m := by
   obtain ⟨hn9, hm⟩ := p521_of_red hred hM.red
   obtain hZ : 4096 ≤ Z := by have := hM.tmp; rw [ht, hn9] at this; simp only [fnTmp] at this; omega_using [this]
-  simp only [lowArgs, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at hlow
+  simp only [lowArgs, ↓reduceIte, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at hlow
   obtain ⟨⟨ho, ha⟩, hb⟩ := hlow
-  rw [hn9] at hB ⊢
+  rw [hn9] at hB hoZ haZ hbZ ⊢
   simp only [mulCall, Code.inline]
   refine WP.seq (WP.mono (callArgs_ok s (o := o) (a := a) (b := b) (by omega_using [ho]) (by omega_using [ha]) (by omega_using [hb]))
     fun s₁ ⟨r12₁, o₁, a₁, b₁, k₁⟩ => ?_)
   obtain hs₁ := hs.of_keeps k₁ (by decide)
   have hm₁ : s₁.mem = s.mem := k₁.2.1
-  refine WP.seq (WP.mono (fn_ok hbody hs₁ hZ hm (by rw [o₁]; omega_using [ho]) (by rw [a₁]; omega_using [ha]) (by rw [b₁]; omega_using [hb])
+  refine WP.seq (WP.mono (fn_ok hbody hs₁ hZ hm (by rw [o₁]; omega_using [ho, hoZ]) (by rw [a₁]; omega_using [ha, haZ]) (by rw [b₁]; omega_using [hb, hbZ])
     (by rw [b₁, hm₁]; exact hB)) fun s₂ ⟨lt₂, e₂, k₂, m₂⟩ => ?_)
   refine WP.mono (movReg_ok s₂ .rsi .r12) fun s₃ ⟨v₃, k₃⟩ => ?_
   rw [o₁] at lt₂ e₂ m₂
@@ -1484,7 +1488,8 @@ theorem mulCall6_ok {f : String} {body : Prog isa} (hbody : body = mulFn6 false 
 the inline product, for the functions' temporary area. -/
 theorem mulCallN_ok {f : String} {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) {M : Mod} {m : Nat}
     (hM : ModOkW M Z m s.mem base) (hf : M.fnN = true) (hn9 : M.n = 9) (ht : M.tmp = fnTmp)
-    {o a b : Nat} (hlow : lowArgs 9 o a b = true) (hB : wordsVal s.mem base b M.n < m) :
+    {o a b : Nat} (hlow : lowArgs 9 o a b = true)
+    (hoZ : o + 8 * M.n ≤ Z) (haZ : a + 8 * M.n ≤ Z) (hbZ : b + 8 * M.n ≤ Z) (hB : wordsVal s.mem base b M.n < m) :
     WP isa (mulCall f mulFnN o a b).inline s fun s' => OpKeep M base o s s' ∧
       wordsVal s'.mem base o M.n < m ∧
       wordsVal s'.mem base o M.n * 2 ^ (64 * M.n) % m =
@@ -1495,15 +1500,15 @@ theorem mulCallN_ok {f : String} {s : State} {base : Addr} {Z : Nat} (hs : Scr s
     · omega
   have hm' : m = n521 := hm
   obtain hZ : 4096 ≤ Z := by have := hM.tmp; rw [ht, hn9] at this; simp only [fnTmp] at this; omega_using [this]
-  simp only [lowArgs, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at hlow
+  simp only [lowArgs, ↓reduceIte, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at hlow
   obtain ⟨⟨ho, ha⟩, hb⟩ := hlow
-  rw [hn9] at hB ⊢
+  rw [hn9] at hB hoZ haZ hbZ ⊢
   simp only [mulCall, Code.inline]
   refine WP.seq (WP.mono (callArgs_ok s (o := o) (a := a) (b := b) (by omega_using [ho]) (by omega_using [ha]) (by omega_using [hb]))
     fun s₁ ⟨r12₁, o₁, a₁, b₁, k₁⟩ => ?_)
   obtain hs₁ := hs.of_keeps k₁ (by decide)
   have hm₁ : s₁.mem = s.mem := k₁.2.1
-  refine WP.seq (WP.mono (mulFnN_ok hs₁ hZ (by rw [o₁]; exact ho) (by rw [a₁]; exact ha) (by rw [b₁]; exact hb)
+  refine WP.seq (WP.mono (mulFnN_ok hs₁ hZ (by rw [o₁]; omega_using [ho, hoZ]) (by rw [a₁]; omega_using [ha, haZ]) (by rw [b₁]; omega_using [hb, hbZ])
     (by rw [b₁, hm₁, ← hm']; exact hB)) fun s₂ ⟨lt₂, e₂, k₂, m₂⟩ => ?_)
   refine WP.mono (movReg_ok s₂ .rsi .r12) fun s₃ ⟨v₃, k₃⟩ => ?_
   rw [o₁] at lt₂ e₂ m₂
