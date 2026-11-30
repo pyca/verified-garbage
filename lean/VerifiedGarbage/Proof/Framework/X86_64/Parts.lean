@@ -78,4 +78,16 @@ theorem _root_.VG.ConstantTime.of_same {a b : Prog isa} (h : SameRuns a b) {pre 
   obtain ⟨rfl, -⟩ := Exec.det e₂ (h _ _ _ f₂)
   exact hct s₁ s₂ _ _ _ _ h₁ h₂ hp f₁ f₂
 
+/-- `Verified.of_inlineAll_ct` for code that runs as other code does. -/
+theorem Verified.of_same_ct {b c : Prog isa} (hr : SameRuns b c.inlineAll) {d : Nat}
+    (hc : c.InlineOkN d = true) (hD : 8 * d < 2 ^ 64) {k₀ k : Contract isa}
+    (hcor : ∀ s, k₀.pre s → ∃ t s', Exec isa b s t s' ∧ abiPreserved s s' ∧ k₀.post s s')
+    (hct : ConstantTime isa k₀.pre k₀.pub c) (himp : k₀.Implies k)
+    (hclear : ∀ s, k.pre s → Clear (holeN (s.gpr .rsp) d) s)
+    (hpost : ∀ s b hv u, k.pre s → k₀.post s b → k₀.post s (b.patch (holeN (s.gpr .rsp) d) hv u)) :
+    Verified target c k :=
+  Verified.of_inlineAll_ct hc hD (fun s hs =>
+    let ⟨t, s', he, ha, hp⟩ := hcor s hs
+    ⟨t, s', hr s _ s' he, ha, hp⟩) hct himp hclear hpost
+
 end VG.X86_64

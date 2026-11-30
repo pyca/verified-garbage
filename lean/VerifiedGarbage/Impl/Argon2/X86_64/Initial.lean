@@ -57,6 +57,8 @@ def header : List Instr := (List.range 6).flatMap headerSlot
 
 def headerCode : Prog isa := .block header
 
+variable [Caller]
+
 def start (h : Hash) : Prog isa :=
   .seq (.block [.mov32 .rsi (.imm 64)])
   (.seq (HPrime.init h)
