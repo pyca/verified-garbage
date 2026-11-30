@@ -5,7 +5,7 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.Sample4
 /-!
 # ML-KEM on x86-64: three entries of the matrix and three blocks of `H(ek)` at once
 
-`sampleH` is a fragment that encapsulation inlines (not a function), with
+`sampleH` is a function that encapsulation calls, with
 the interface of `vg_mlkem_sample_ntt4_avx2` (`Sample4.lean`): `seeds` in
 `rdi`, `a` in `rsi` and `scratch` in `rdx`. It runs `SampleNTT` on the first
 three seeds to the first three polynomials from `a`, as
@@ -58,12 +58,12 @@ def hxor : List Instr :=
   [.alu .add .r8 (.imm 136)]
 
 /-- A block XORed into the fourth state, then a squeeze. -/
-def squeezeH (fast : Bool := false) : Prog isa := .seq (.block hxor) (squeeze fast)
+def squeezeH (fast : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa := .seq (.block hxor) sq
 
 /-- The three squeezes, each absorbing a block from `scratch + oHB`. -/
-def squeezesH (fast : Bool := false) : Prog isa :=
+def squeezesH (fast : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
   .seq (.block [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm (BitVec.ofNat 32 oHB))])
-    (blocks oBuf 168 3 (squeezeH fast))
+    (blocks oBuf 168 3 (squeezeH fast sq))
 
 /-- The fourth state back to the sponge's. -/
 def hsave : List Instr :=
@@ -74,39 +74,50 @@ def cntFlags3 : List Instr := .mov32 .r14 (.imm 1) :: (List.range 3).flatMap fun
   [.mov .rax (.mem (at_ .rbx (oCnt + 8 * k))), .shift .shr .rax 8, .alu32 .and .r14 (.reg .rax)]
 
 /-- Two more blocks of each state, and 112 more iterations on each of the first three seeds. -/
-def more3 (fast : Bool := false) (w16 : Bool := false) : Prog isa :=
-  .seq (.block [.mov32 .r14 (.imm 1)]) (.seq (squeezes 0 2 fast) (.seq (.block tabAddr)
+def more3 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
+  .seq (.block [.mov32 .r14 (.imm 1)]) (.seq (squeezes 0 2 fast sq) (.seq (.block tabAddr)
     (.seq (run2 0 w16 fast) (.seq (run2 1 w16 fast) (.seq (run2 2 w16 fast) (.block cntFlags3))))))
 
 /-- If one of the first three seeds has fewer than 256 coefficients, `more3`; then the return value. -/
-def tail3 (fast : Bool := false) (w16 : Bool := false) : Prog isa :=
+def tail3 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
   .seq (.block (cntFlags3 ++ ([.alu32 .cmp .r14 (.imm 0)] : List Instr)))
-    (.seq (.ite .e (more3 fast w16) (.block [])) (.block (([.vop .vzeroupper] : List Instr) ++ epi)))
+    (.seq (.ite .e (more3 fast w16 sq) (.block [])) (.block (([.vop .vzeroupper] : List Instr) ++ epi)))
+
+/-- What the samplers of three seeds end with: the sampling, and the return. -/
+def sampleTail (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
+  .seq (.block tabAddr) (.seq (run1 0 w16 fast) (.seq (run1 1 w16 fast) (.seq (run1 2 w16 fast) (tail3 fast w16 sq))))
+
+/-- `sampleTail`, with 16-bit coefficients, as a call of a function, which the samplers of
+three seeds share. -/
+def tailCall (fast : Bool) : Prog isa :=
+  .call (bif fast then "vg_mlkem16_sample_tail_avx512" else "vg_mlkem16_sample_tail_avx2")
+    (sampleTail fast true (squeezeCall fast))
 
 /-- Three entries of the matrix and three blocks of `H`'s sponge, with
 32-bit coefficients or, if `w16`, 16-bit ones. -/
-def sampleH (fast : Bool := false) (w16 : Bool := false) : Prog isa :=
-  .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4)) (.seq (.block hload) (.seq (squeezesH fast)
-    (.seq (.block hsave) (.seq (.block tabAddr) (.seq (run1 0 w16 fast) (.seq (run1 1 w16 fast) (.seq (run1 2 w16 fast) (tail3 fast w16))))))))
+def sampleH (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast)
+    (tl : Prog isa := sampleTail fast w16 sq) : Prog isa :=
+  .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4)) (.seq (.block hload) (.seq (squeezesH fast sq)
+    (.seq (.block hsave) tl)))
 
 /-- The three squeezes, the first `m ≤ 3` each absorbing a block from
 `scratch + oHB`, with the fourth state saved as the sponge's after the
 `m`-th (before the first, for `m = 0`). -/
-def squeezesHM (fast : Bool) (m : Nat) : Prog isa :=
-  .seq (if m = 0 then .block [] else squeezesH' fast m)
-    (.seq (.block hsave) (if m = 3 then .block [] else squeezes m (3 - m) fast))
+def squeezesHM (fast : Bool) (m : Nat) (sq : Prog isa := squeeze fast) : Prog isa :=
+  .seq (if m = 0 then .block [] else squeezesH' fast m sq)
+    (.seq (.block hsave) (if m = 3 then .block [] else squeezes m (3 - m) fast sq))
 where
   /-- The first `m` squeezes, each absorbing a block. -/
-  squeezesH' (fast : Bool) (m : Nat) : Prog isa :=
+  squeezesH' (fast : Bool) (m : Nat) (sq : Prog isa := squeeze fast) : Prog isa :=
     .seq (.block [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm (BitVec.ofNat 32 oHB))])
-      (blocks oBuf 168 m (squeezeH fast))
+      (blocks oBuf 168 m (squeezeH fast sq))
 
 /-- `sampleH` absorbing only the first `m ≤ 3` of the three blocks: three
 entries of the matrix, with 16-bit coefficients, and `m` blocks of `H`'s
 sponge. -/
-def sampleHM (fast : Bool) (m : Nat) : Prog isa :=
-  .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4)) (.seq (.block hload) (.seq (squeezesHM fast m)
-    (.seq (.block tabAddr) (.seq (run1 0 true fast) (.seq (run1 1 true fast) (.seq (run1 2 true fast) (tail3 fast true)))))))
+def sampleHM (fast : Bool) (m : Nat) (sq : Prog isa := squeeze fast)
+    (tl : Prog isa := sampleTail fast true sq) : Prog isa :=
+  .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4)) (.seq (.block hload) (.seq (squeezesHM fast m sq) tl))
 
 /-! ## Outputs of `PRF₂` in the fourth state
 
@@ -145,15 +156,32 @@ def pext : List Instr :=
     [.alu .add .r8 (.imm 128), .alu .add .r9 (.imm 1)]
 
 /-- A squeeze with an output of `PRF₂` in the fourth state. -/
-def squeezeP (fast : Bool := false) : Prog isa := .seq (.block pload) (.seq (squeeze fast) (.block pext))
+def squeezeP (fast : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
+  .seq (.block pload) (.seq sq (.block pext))
 
 /-- Three entries of the matrix, with 16-bit coefficients, and `PRF₂(σ, N₀)`,
 `PRF₂(σ, N₀ + 1)` and `PRF₂(σ, N₀ + 2)`, one in each of the three squeezes, to
 `scratch + oPO + 128 i`, from `0x1f00 + N₀` in `r9`. -/
-def sampleP (fast : Bool) : Prog isa :=
+def sampleP (fast : Bool) (sq : Prog isa := squeeze fast)
+    (tl : Prog isa := sampleTail fast true sq) : Prog isa :=
   .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4 ++
       [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm (BitVec.ofNat 32 oPO))]))
-    (.seq (blocks oBuf 168 3 (squeezeP fast))
-      (.seq (.block tabAddr) (.seq (run1 0 true fast) (.seq (run1 1 true fast) (.seq (run1 2 true fast) (tail3 fast true))))))
+    (.seq (blocks oBuf 168 3 (squeezeP fast sq)) tl)
+
+/-! ## The samplers as emitted
+
+They call `squeezeCall`, and those of three seeds `tailCall`. -/
+
+/-- `vg_mlkem16_sample_ntt4_avx2` and `_avx512`. -/
+def ntt4C (fast : Bool) : Prog isa := sampleNTT4Avx2 fast true (squeezeCall fast)
+
+/-- `vg_mlkem16_sample_hash_avx2` and `_avx512`. -/
+def sampleHC (fast : Bool) : Prog isa := sampleH fast true (squeezeCall fast) (tailCall fast)
+
+/-- `vg_mlkem16_sample_hash2_avx2` and `_avx512`, for `m = 2`. -/
+def sampleHMC (fast : Bool) (m : Nat) : Prog isa := sampleHM fast m (squeezeCall fast) (tailCall fast)
+
+/-- `vg_mlkem16_sample_prf_avx2` and `_avx512`. -/
+def samplePC (fast : Bool) : Prog isa := sampleP fast (squeezeCall fast) (tailCall fast)
 
 end VG.Impl.MlKem.X86_64.Sample4

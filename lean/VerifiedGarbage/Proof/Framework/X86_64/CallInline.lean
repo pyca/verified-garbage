@@ -442,6 +442,8 @@ def Instr.rspFree : Instr → Bool
   | .vop op => op.rspFree
   | .vbinLoad _ _ _ _ m | .vmovdquStore _ m _ => m.noRsp
   | .zop _ => true
+  | .aluTbl _ d m .. => d != .rsp && m.noRsp
+  | .vpcmpltuw d .. => d != .rsp
   | .movdquTbl _ m .. | .vmovdquLoad _ _ m | .vmovdqu32Load _ m | .vmovdqu32Store m _
     | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .vbroadcasti128 _ m | .vmovdquTbl _ m ..
     | .zbcst _ _ _ m | .zbcstd _ _ _ m | .vpbroadcastdZ _ m => m.noRsp
@@ -776,6 +778,21 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
       exact hi.1
     simp only [reduceExec, ea_setRsp hi, setRsp_gpr hb, show (s.setReg .rsp x).syms = s.syms from rfl]
     split <;> rfl
+  | aluTbl op d m name ws =>
+    simp only [reduceRspFree, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
+    have hb : m.base ≠ .rsp := by
+      have := hi.2
+      simp only [MemOp.noRsp,Bool.and_eq_true,bne_iff_ne,ne_eq] at this
+      exact this.1
+    simp only [reduceExec, ea_setRsp hi.2, setRsp_gpr hb, show (s.setReg .rsp x).syms = s.syms from rfl]
+    split
+    · simp only [execAluW, setRsp_gpr hi.1]
+      cases op <;> simp only [Option.map_some, Option.map_map, Function.comp_def, arithFlags_setRsp,
+        setReg_setRsp hi.1] <;> rfl
+    · rfl
+  | vpcmpltuw d a b =>
+    simp only [reduceRspFree, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, Option.map_some, State.setReg32, setReg_setRsp hi]; rfl
   | vmovdquLoad len d m =>
     cases len <;> simp only [reduceExec,ea_setRsp hi,Option.map_map] <;> rfl
   | vmovdqu32Load d m | vbroadcasti32x4 d m | vbroadcasti32x4H d m | vbroadcasti128 d m | vpbroadcastdZ d m =>
@@ -811,6 +828,9 @@ theorem addrs_setRsp {i : Instr} (hi : i.rspFree = true) : addrs i (s.setReg .rs
   case kLoad8 | kStore8 =>
     simp only [reduceRspFree,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
     simp only [addrs,ea_setRsp hi.1,setRsp_gpr hi.2]
+  case aluTbl =>
+    simp only [reduceRspFree,Bool.and_eq_true,bne_iff_ne,ne_eq,MemOp.noRsp] at hi
+    simp only [addrs]; rw [ea_setRsp (by simp [MemOp.noRsp, hi.2]), setRsp_gpr hi.2.1]
   case movdquTbl d m name ws | vmovdquTbl d m name ws =>
     have hb : m.base ≠ .rsp := by
       simp only [reduceRspFree,MemOp.noRsp,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi

@@ -364,20 +364,20 @@ structure Callee4 where
   /-- The symbol and code of the same implementation with 16-bit
   coefficients, if it has one. -/
   s16 : Option (String × Prog isa)
-  /-- The fragment encapsulation inlines to sample three entries of the
+  /-- The function encapsulation calls to sample three entries of the
   matrix with 16-bit coefficients while absorbing three blocks of `ek`
-  into `H`'s sponge (`Sample4.sampleH fast true`), if the implementation
+  into `H`'s sponge (`Sample4.sampleHC fast`), if the implementation
   has one. -/
   batchH16 : Option (Prog isa)
-  /-- The fragment key generation inlines to sample three entries of the
+  /-- The function key generation calls to sample three entries of the
   matrix with 16-bit coefficients while absorbing the first `m` of three
-  blocks of `ek` into `H`'s sponge (`Sample4.sampleHM fast m`), if the
+  blocks of `ek` into `H`'s sponge (`Sample4.sampleHMC fast m`), if the
   implementation has one. -/
   batchHM16 : Option (Nat → Prog isa)
   /-- The function key generation and encapsulation call (`prfName`) to sample
   three entries of the matrix with 16-bit coefficients while computing
   `PRF₂(σ, N₀)`, `PRF₂(σ, N₀ + 1)` and `PRF₂(σ, N₀ + 2)`
-  (`Sample4.sampleP fast`), if the implementation has one. -/
+  (`Sample4.samplePC fast`), if the implementation has one. -/
   batchP16 : Option (Prog isa)
 
 /-- A distinct internal symbol for this implementation's matrix/hash fragment. -/
@@ -392,13 +392,16 @@ def Callee4.prfName (c : Callee4) : String :=
   | some (name, _) => name.replace "vg_mlkem16_sample_ntt4" "vg_mlkem16_sample_prf"
   | none => c.name ++ "_prf"
 
-/-- Reuse the shared three-block hash fragment when available. -/
-def Callee4.hashBlocks (c : Callee4) (b : Nat → Prog isa) (m : Nat) : Prog isa :=
+/-- The symbol and code of the sampler absorbing `m` blocks: `b m`, or `batchH16` for three. -/
+def Callee4.hashBlocks (c : Callee4) (b : Nat → Prog isa) (m : Nat) : String × Prog isa :=
+  let n := match c.s16 with
+    | some (name, _) => name.replace "vg_mlkem16_sample_ntt4" ("vg_mlkem16_sample_hash" ++ toString m)
+    | none => c.name ++ "_hash" ++ toString m
   if m = 3 then
     match c.batchH16 with
-    | some h => .call c.hashName h
-    | none => b m
-  else b m
+    | some h => (c.hashName, h)
+    | none => (n, b m)
+  else (n, b m)
 
 def Callee4.scalar : Callee4 := ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, prfsScalar, .sse, none,
   none, none, none⟩
@@ -406,14 +409,14 @@ def Callee4.scalar : Callee4 := ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, p
 `u32`s, which callers run only without `s16`, are the baseline's sampler. -/
 def Callee4.avx2 : Callee4 :=
   ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, (fun n k o w => prfsAvx2 n k o w), .sse16,
-    some ("vg_mlkem16_sample_ntt4_avx2", Sample4.sampleNTT4Avx2 false true),
-    some (Sample4.sampleH false true), some (Sample4.sampleHM false), some (Sample4.sampleP false)⟩
+    some ("vg_mlkem16_sample_ntt4_avx2", Sample4.ntt4C false),
+    some (Sample4.sampleHC false), some (Sample4.sampleHMC false), some (Sample4.samplePC false)⟩
 
 /-- Four-way sampling with AVX-512VL quadword rotates. -/
 def Callee4.avx512 : Callee4 :=
   ⟨"vg_mlkem_sample_ntt4", Sample4.sampleNTT4, (fun n k o w => prfsAvx2 n k o w true), .sse16,
-    some ("vg_mlkem16_sample_ntt4_avx512", Sample4.sampleNTT4Avx2 true true),
-    some (Sample4.sampleH true true), some (Sample4.sampleHM true), some (Sample4.sampleP true)⟩
+    some ("vg_mlkem16_sample_ntt4_avx512", Sample4.ntt4C true),
+    some (Sample4.sampleHC true), some (Sample4.sampleHMC true), some (Sample4.samplePC true)⟩
 
 /-- `SampleNTT` of the four seeds at `scratch` to the four polynomials from
 `a`, with the working space `scr` (8192 bytes), and `r15 ← r15 ∧ result`. -/
