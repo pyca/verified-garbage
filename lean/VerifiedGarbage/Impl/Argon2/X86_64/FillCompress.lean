@@ -15,9 +15,9 @@ The first 4096 scratch bytes belong to G, and its output is at offset 4096.
 namespace VG.Impl.Argon2.X86_64.FillCompress
 
 open VG.X86_64
-open VG.Impl.Argon2.X86_64 (at_ Compressor)
+open VG.Impl.Argon2.X86_64 (at_ Compressor Caller)
 
-variable [Compressor]
+variable [Compressor] [Caller]
 
 def saveCurrent : List Instr := [.store (at_ .rbp 16) .r10]
 
@@ -29,7 +29,7 @@ def writeArgs : List Instr := [
   .alu .add .rsi (.imm 4096), .mov .r9 (.mem (at_ .rbp 0))]
 
 def operation : Prog isa :=
-  .seq (.call Compressor.name Compressor.code)
+  .seq (Caller.call 0 Compressor.name Compressor.code)
     (.seq (.block writeArgs) FillWrite.code)
 
 def setup : Prog isa := .seq (.block saveCurrent) (.block compressArgs)
