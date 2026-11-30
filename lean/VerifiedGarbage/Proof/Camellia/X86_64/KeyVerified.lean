@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.TaintSum
 public import VerifiedGarbage.Proof.Camellia.Scratch
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
-import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.TCB.X86_64.Target
 import VerifiedGarbage.Proof.Camellia.X86_64.Lit
@@ -1973,13 +1973,13 @@ theorem expandKeyFrameSat_pre : ∃ s, (Spec.Camellia.expandKeyContract X86_64.a
 
 /-- The key schedule, with its working space on the stack. -/
 theorem expandKey_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3216 .rcx 401 expandKey)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3216 .rcx expandKey)
       (Spec.Camellia.expandKeyContract X86_64.abi 3216) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Camellia.expandKeySig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratch (sig := Spec.Camellia.expandKeySig) (nm := "scratch") (e := .u64)
     (n := 401) (pre := Spec.Camellia.expandKeyPre X86_64.abi.ptrBits)
     (post := Spec.Camellia.expandKeyPost X86_64.abi.ptrBits) (wa := false) (stack := 0)
     (bytes := 3216) (by rw [← Proof.Camellia.expandKeyScratchContract_eq]; exact expandKey_verified)
     (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
-    (by lit_decide) (by decide) (Proof.Camellia.expandKeyPostOut_local _) expandKeyFrameSat_pre
+    (by lit_decide) (Proof.Camellia.expandKeyPostOut_local _) expandKeyFrameSat_pre
 
 end VG.Proof.Camellia.X86_64

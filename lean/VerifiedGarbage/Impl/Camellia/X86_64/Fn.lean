@@ -13,12 +13,10 @@ public import VerifiedGarbage.Impl.StackScratch.X86_64
 
 /-! # Camellia on x86-64: the functions as emitted
 
-Each function, then its cleanup (`Impl.Scrub.X86_64.scrubSel v rb n rs`, or
-`scrubAll v rb n` where the residue analysis does not follow the code): every
+Each function, then its cleanup (`Impl.Scrub.X86_64.scrubAll v rb n`): every
 vector register at the level `v` and every caller-saved register but the `rb`
-bits of the result cleared, and of the `n` bytes of stack its frames use, the
-runs of granules `rs` that the residue analysis (`X86_64.RTaint`) finds may
-differ between two runs, or all of them, zeroed.
+bits of the result cleared, and the `n` bytes of stack its frames use, the
+working space among them, zeroed.
 -/
 
 @[expose] public section
@@ -26,71 +24,71 @@ differ between two runs, or all of them, zeroed.
 namespace VG.Impl.Camellia.X86_64.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (scrubSel scrubAll)
+open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `Spec.Camellia.expandKeyApi`'s function as emitted. -/
 def expandKey : Prog isa :=
-  scrubSel .sse 0 3216 []
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3216 .rcx 401 Impl.Camellia.X86_64.expandKey)
+  scrubAll .sse 0 3216
+    (Impl.StackScratch.X86_64.withStackScratch 3216 .rcx Impl.Camellia.X86_64.expandKey)
 
 /-- `Spec.Camellia.ecbEncryptApi`'s function as emitted. -/
 def ecbEncrypt : Prog isa :=
-  scrubSel .sse 0 3224 [(0, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3216 .r8 401 (Impl.Camellia.X86_64.Shared.ecb .encrypt))
+  scrubAll .sse 0 3224
+    (Impl.StackScratch.X86_64.withStackScratch 3216 .r8 (Impl.Camellia.X86_64.Shared.ecb .encrypt))
 
 /-- `Spec.Camellia.ecbDecryptApi`'s function as emitted. -/
 def ecbDecrypt : Prog isa :=
-  scrubSel .sse 0 3224 [(0, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3216 .r8 401 (Impl.Camellia.X86_64.Shared.ecb .decrypt))
+  scrubAll .sse 0 3224
+    (Impl.StackScratch.X86_64.withStackScratch 3216 .r8 (Impl.Camellia.X86_64.Shared.ecb .decrypt))
 
 /-- `Spec.Camellia.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncrypt : Prog isa :=
-  scrubSel .sse 0 3288 [(0, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 Impl.Camellia.X86_64.Shared.cbcEncryptChained)
+  scrubAll .sse 0 3288
+    (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Impl.Camellia.X86_64.Shared.cbcEncryptChained)
 
 /-- `Spec.Camellia.cbcDecryptChainedApi`'s function as emitted. -/
 def cbcDecrypt : Prog isa :=
-  scrubSel .sse 0 3288 [(0, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 Impl.Camellia.X86_64.Shared.cbcDecryptChained)
+  scrubAll .sse 0 3288
+    (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Impl.Camellia.X86_64.Shared.cbcDecryptChained)
 
 /-- `Spec.Camellia.cfbEncryptApi`'s function as emitted. -/
 def cfbEncrypt : Prog isa :=
-  scrubSel .sse 0 3288 [(0, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 Impl.Camellia.X86_64.Shared.cfbEncrypt)
+  scrubAll .sse 0 3288
+    (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Impl.Camellia.X86_64.Shared.cfbEncrypt)
 
 /-- `Spec.Camellia.cfbEncryptFinalApi`'s function as emitted. -/
 def cfbEncryptFinal : Prog isa :=
-  scrubSel .sse 0 3288 [(0, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 Impl.Camellia.X86_64.Shared.cfbEncryptFinal)
+  scrubAll .sse 0 3288
+    (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Impl.Camellia.X86_64.Shared.cfbEncryptFinal)
 
 /-- `Spec.Camellia.cfbDecryptApi`'s function as emitted. -/
 def cfbDecrypt : Prog isa :=
-  scrubSel .sse 0 3288 [(0, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 Impl.Camellia.X86_64.Shared.cfbDecrypt)
+  scrubAll .sse 0 3288
+    (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Impl.Camellia.X86_64.Shared.cfbDecrypt)
 
 /-- `Spec.Camellia.cfbDecryptFinalApi`'s function as emitted. -/
 def cfbDecryptFinal : Prog isa :=
-  scrubSel .sse 0 3288 [(0, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 Impl.Camellia.X86_64.Shared.cfbDecryptFinal)
+  scrubAll .sse 0 3288
+    (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Impl.Camellia.X86_64.Shared.cfbDecryptFinal)
 
 /-- `Spec.Camellia.ofbApi`'s function as emitted. -/
 def ofb : Prog isa :=
-  scrubSel .sse 0 3288 [(0, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 Impl.Camellia.X86_64.Shared.ofb)
+  scrubAll .sse 0 3288
+    (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Impl.Camellia.X86_64.Shared.ofb)
 
 /-- `Spec.Camellia.ofbFinalApi`'s function as emitted. -/
 def ofbFinal : Prog isa :=
-  scrubSel .sse 0 3288 [(0, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 Impl.Camellia.X86_64.Shared.ofbFinal)
+  scrubAll .sse 0 3288
+    (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Impl.Camellia.X86_64.Shared.ofbFinal)
 
 /-- `Spec.Camellia.ctrApi`'s function as emitted. -/
 def ctr : Prog isa :=
-  scrubSel .sse 0 3288 [(0, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 Impl.Camellia.X86_64.Shared.ctr)
+  scrubAll .sse 0 3288
+    (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Impl.Camellia.X86_64.Shared.ctr)
 
 /-- `Spec.Camellia.ctrFinalApi`'s function as emitted. -/
 def ctrFinal : Prog isa :=
   scrubAll .sse 0 3368
-    (Impl.StackScratch.X86_64.withStackScratchWiped 72 .r9 8 Impl.Camellia.X86_64.ctrFinal)
+    (Impl.StackScratch.X86_64.withStackScratch 72 .r9 Impl.Camellia.X86_64.ctrFinal)
 
 end VG.Impl.Camellia.X86_64.Fn

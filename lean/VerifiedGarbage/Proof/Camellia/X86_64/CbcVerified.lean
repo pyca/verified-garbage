@@ -8,14 +8,14 @@ import VerifiedGarbage.Proof.Modes.X86_64.CbcDecChained
 import VerifiedGarbage.Proof.Modes.X86_64.CbcEncChained
 public import VerifiedGarbage.Proof.Camellia.CbcScratch
 public import VerifiedGarbage.Impl.Camellia.X86_64.Cbc
-import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 import VerifiedGarbage.Proof.Camellia.X86_64.ModesLit
 meta import VerifiedGarbage.Proof.Camellia.X86_64.FbVerified
 meta import VerifiedGarbage.Proof.Modes.X86_64.CbcDecChained
 meta import VerifiedGarbage.Proof.Modes.X86_64.CbcEncChained
 meta import VerifiedGarbage.Proof.Camellia.CbcScratch
 meta import VerifiedGarbage.Impl.Camellia.X86_64.Cbc
-meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
+meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 meta import VerifiedGarbage.Proof.Camellia.X86_64.ModesLit
 import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -188,28 +188,28 @@ theorem cbcDecFrameSat_pre : ∃ s, (Proof.Camellia.cbcDecryptChainedContractSk 
 
 /-- CBC encryption with its working space on the stack. -/
 theorem cbcEncryptChained_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 Shared.cbcEncryptChained)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Shared.cbcEncryptChained)
       (Spec.Camellia.cbcEncryptChainedContract X86_64.abi 3288) :=
   Proof.Camellia.cbcEncryptChained_of_sk <|
-  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Camellia.cbcChainedSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.cbcChainedSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Proof.Camellia.cbcChainedPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.cbcEncChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
     (bytes := 3280) (old := cbcEncryptChained) (d := 0)
     (by lit_decide) (by lit_decide) Shared.cbcEncryptChained_inlineAll (by rw [← Proof.Camellia.cbcEncChainedScratchContract_eq]; exact cbcEncryptChained_verified)
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
-    (by lit_decide) (by decide) (Proof.Camellia.cbcEncChainedPostOut_local _) cbcEncFrameSat_pre
+    (by lit_decide) (Proof.Camellia.cbcEncChainedPostOut_local _) cbcEncFrameSat_pre
 
 /-- CBC decryption with its working space on the stack. -/
 theorem cbcDecryptChained_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 Shared.cbcDecryptChained)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Shared.cbcDecryptChained)
       (Spec.Camellia.cbcDecryptChainedContract X86_64.abi 3288) :=
   Proof.Camellia.cbcDecryptChained_of_sk <|
-  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Camellia.cbcChainedSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.cbcChainedSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Proof.Camellia.cbcChainedPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.cbcDecChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
     (bytes := 3280) (old := cbcDecryptChained) (d := 0)
     (by lit_decide) (by lit_decide) Shared.cbcDecryptChained_inlineAll (by rw [← Proof.Camellia.cbcDecChainedScratchContract_eq]; exact cbcDecryptChained_verified)
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
-    (by lit_decide) (by decide) (Proof.Camellia.cbcDecChainedPostOut_local _) cbcDecFrameSat_pre
+    (by lit_decide) (Proof.Camellia.cbcDecChainedPostOut_local _) cbcDecFrameSat_pre
 
 end VG.Proof.Camellia.X86_64

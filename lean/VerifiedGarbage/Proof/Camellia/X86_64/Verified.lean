@@ -6,7 +6,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Camellia.X86_64.Ecb
 public import VerifiedGarbage.Proof.Camellia.Scratch
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintMono
-import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 import VerifiedGarbage.Proof.Camellia.X86_64.Lit
 import VerifiedGarbage.Proof.Camellia.X86_64.PairSum
@@ -16,7 +16,7 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Camellia.X86_64.Ecb
 meta import VerifiedGarbage.Proof.Camellia.Scratch
 meta import VerifiedGarbage.Proof.Framework.X86_64.TaintMono
-meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
+meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 meta import VerifiedGarbage.Impl.StackScratch.X86_64
 meta import VerifiedGarbage.Proof.Camellia.X86_64.Lit
 meta import VerifiedGarbage.Proof.Camellia.X86_64.PairSum
@@ -149,16 +149,16 @@ theorem ecbFrameSat_pre (d : Spec.Camellia.Direction) :
 
 /-- ECB in the direction `dir`, with its working space on the stack. -/
 theorem ecb_framed (dir : Dir) :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3216 .r8 401 (Shared.ecb dir))
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3216 .r8 (Shared.ecb dir))
       (Spec.Camellia.ecbContract X86_64.abi (specDir dir) 3224) :=
   Proof.Camellia.ecb_of_sk <|
-  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Camellia.ecbSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.ecbSig) (nm := "scratch") (e := .u64)
     (n := 401) (pre := Spec.Camellia.ecbPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.ecbPostSk (specDir dir) X86_64.abi.ptrBits) (wa := false) (stack := 0)
     (bytes := 3216) (old := ecb dir) (d := 0)
     (by cases dir <;> lit_decide) (by cases dir <;> lit_decide) (Shared.ecb_inlineAll dir)
     (by rw [← Proof.Camellia.ecbScratchContract_eq]; exact ecb_verified dir)
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by cases dir <;> lit_decide))
-    (by cases dir <;> lit_decide) (by decide) (Proof.Camellia.ecbPostOut_local _ _) (ecbFrameSat_pre _)
+    (by cases dir <;> lit_decide) (Proof.Camellia.ecbPostOut_local _ _) (ecbFrameSat_pre _)
 
 end VG.Proof.Camellia.X86_64
