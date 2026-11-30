@@ -5,11 +5,11 @@
 // gives.
 
 vg_p224_jac_add_affine:
-	movq xmm0, rbp
-	movq xmm1, r12
-	movq xmm2, r13
-	movq xmm3, r14
-	movq xmm4, r15
+	movq xmm8, rbp
+	movq xmm9, r12
+	movq xmm10, r13
+	movq xmm11, r14
+	movq xmm12, r15
 	mov rdx, QWORD PTR [rdi+576]
 	or rdx, QWORD PTR [rdi+584]
 	or rdx, QWORD PTR [rdi+592]
@@ -1186,10 +1186,10 @@ vg_p224_jac_add_affine:
 	mov QWORD PTR [rdi+592], rax
 	mov rax, QWORD PTR [rdi+696]
 	mov QWORD PTR [rdi+600], rax
-	movq rbp, xmm0
-	movq r12, xmm1
-	movq r13, xmm2
-	movq r14, xmm3
-	movq r15, xmm4
+	movq rbp, xmm8
+	movq r12, xmm9
+	movq r13, xmm10
+	movq r14, xmm11
+	movq r15, xmm12
 	ret
 	.p2align 6

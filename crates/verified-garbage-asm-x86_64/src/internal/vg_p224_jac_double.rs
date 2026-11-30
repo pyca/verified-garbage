@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p224_jac_double() {
     core::arch::naked_asm!(
-        r#".base64 "ZkgPbsVmSQ9uzGZJD27VZkkPbt5mSQ9u5w=="
+        r#".base64 "ZkwPbsVmTQ9uzGZND27VZk0Pbt5mTQ9u5w=="
 call {vg_p224_jac_double_core}
-.base64 "SIuHYAIAAEiJhwACAABIi4doAgAASImHCAIAAEiLh3ACAABIiYcQAgAASIuHeAIAAEiJhxgCAABIi4eAAgAASImHIAIAAEiLh4gCAABIiYcoAgAASIuHkAIAAEiJhzACAABIi4eYAgAASImHOAIAAEiLh6ACAABIiYdAAgAASIuHqAIAAEiJh0gCAABIi4ewAgAASImHUAIAAEiLh7gCAABIiYdYAgAAZkgPfsVmSQ9+zGZJD37VZkkPft5mSQ9+58M="
+.base64 "SIuHYAIAAEiJhwACAABIi4doAgAASImHCAIAAEiLh3ACAABIiYcQAgAASIuHeAIAAEiJhxgCAABIi4eAAgAASImHIAIAAEiLh4gCAABIiYcoAgAASIuHkAIAAEiJhzACAABIi4eYAgAASImHOAIAAEiLh6ACAABIiYdAAgAASIuHqAIAAEiJh0gCAABIi4ewAgAASImHUAIAAEiLh7gCAABIiYdYAgAAZkwPfsVmTQ9+zGZND37VZk0Pft5mTQ9+58M="
 .p2align 6"#,
         vg_p224_jac_double_core = sym crate::ecdsa_p224::vg_p224_jac_double_core::vg_p224_jac_double_core,
     )

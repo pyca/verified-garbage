@@ -187,8 +187,8 @@ def verifyK₀ : Contract isa :=
     post := verifyX86_64.post
     pub := (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384v.combConsts)).pub }
 
-theorem sat_spec16 :
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384v.combConsts) 16).pre satState := by
+theorem sat_spec24 :
+    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384v.combConsts) 24).pre satState := by
   have held : ∀ i < p384GW.length, satState.mem.readW (satState.syms "VG_P384_GTAB" +
       BitVec.ofNat 64 (8 * i)) 64 = p384GW.getD i 0 := satMemG_held
   sig_pre [Spec.Ecdsa.P384.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
@@ -197,12 +197,12 @@ theorem sat_spec16 :
   sig_and_intros
   all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
 
-/-- The contract with 16 bytes of stack, for the calls' return addresses
+/-- The contract with 24 bytes of stack, for the calls' return addresses
 (the additions call the end of the addition). -/
-theorem implies16 :
-    verifyK₀.Implies (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384v.combConsts) 16) :=
-  ⟨fun _ hs => Sig.pre_stack0_16 hs, fun s s' hs hp => implies.post s s' (Sig.pre_stack0_16 hs) hp,
-    fun _ _ _ _ hp => hp, ⟨satState, sat_spec16⟩⟩
+theorem implies24 :
+    verifyK₀.Implies (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384v.combConsts) 24) :=
+  ⟨fun _ hs => Sig.pre_stack0_24 hs, fun s s' hs hp => implies.post s s' (Sig.pre_stack0_24 hs) hp,
+    fun _ _ _ _ hp => hp, ⟨satState, sat_spec24⟩⟩
 
 section
 variable (hL : Weierstrass.Law Spec.P384.curve)
@@ -226,29 +226,29 @@ theorem jointVerify_x86_adx (s : State) (hs : verifyX86_64.pre s) :
     (by rw [← jointVerifyP384Adx_inlineAll]; exact Code.noCalls_inlineAll jointVerifyP384Adx_inlineOk)
 
 theorem jointVerify_verified : Verified X86_64.target jointVerifyP384
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384v.combConsts) 16) :=
+    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384v.combConsts) 24) :=
   Verified.of_inlineAll (k₀ := verifyK₀) jointVerifyP384_inlineOk (by decide)
     (fun s hs => jointVerify_x86 hL hT hI hO s (implies.pre _ hs))
-    (by rw [jointVerifyP384_inlineAll]; exact jointVerify_ct hL hT hI hO) implies16
-    (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) (fun _ _ _ _ _ hp => hp)
-    fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0_16 h₁) (Sig.pre_stack0_16 h₂) hp).1
+    (by rw [jointVerifyP384_inlineAll]; exact jointVerify_ct hL hT hI hO) implies24
+    (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) (fun _ _ _ _ _ hp => hp)
+    fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0_24 h₁) (Sig.pre_stack0_24 h₂) hp).1
 
 theorem jointVerify_verified_adx : Verified X86_64.target jointVerifyP384Adx
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384v.combConsts) 16) :=
+    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384v.combConsts) 24) :=
   Verified.of_inlineAll (k₀ := verifyK₀) jointVerifyP384Adx_inlineOk (by decide)
     (fun s hs => jointVerify_x86_adx hL hT hI hO s (implies.pre _ hs))
-    (by rw [jointVerifyP384Adx_inlineAll]; exact jointVerify_adx_ct hL hT hI hO) implies16
-    (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) (fun _ _ _ _ _ hp => hp)
-    fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0_16 h₁) (Sig.pre_stack0_16 h₂) hp).1
+    (by rw [jointVerifyP384Adx_inlineAll]; exact jointVerify_adx_ct hL hT hI hO) implies24
+    (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) (fun _ _ _ _ _ hp => hp)
+    fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0_24 h₁) (Sig.pre_stack0_24 h₂) hp).1
 
 /-- `vg_ecdsa_p384_verify`, taking the hash function's output: `jointVerify_verified`,
 run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
 theorem verifyHash_verified : Verified X86_64.target
     (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384)
-    (Spec.Ecdsa.P384.inst.verifyHashContract (X86_64.abi.withConsts p384v.combConsts) 104) :=
+    (Spec.Ecdsa.P384.inst.verifyHashContract (X86_64.abi.withConsts p384v.combConsts) 112) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p384_len (by decide) (jointVerify_verified hL hT hI hO)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
-    (Hash.hashSat_cons (by decide) sat_spec16 (by decide) fun r hr => by
+    (Hash.hashSat_cons (by decide) sat_spec24 (by decide) fun r hr => by
       simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
@@ -256,10 +256,10 @@ theorem verifyHash_verified : Verified X86_64.target
 run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
 theorem verifyHash_verified_adx : Verified X86_64.target
     (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384Adx)
-    (Spec.Ecdsa.P384.inst.verifyHashContract (X86_64.abi.withConsts p384v.combConsts) 104) :=
+    (Spec.Ecdsa.P384.inst.verifyHashContract (X86_64.abi.withConsts p384v.combConsts) 112) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p384_len (by decide) (jointVerify_verified_adx hL hT hI hO)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
-    (Hash.hashSat_cons (by decide) sat_spec16 (by decide) fun r hr => by
+    (Hash.hashSat_cons (by decide) sat_spec24 (by decide) fun r hr => by
       simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
@@ -270,16 +270,16 @@ theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.
 /-- `vg_ecdsa_p384_verify` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
 theorem verifyHash_scrubbed :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384 104)
-      (Spec.Ecdsa.P384.verifyHashApi.contract (X86_64.abi.withConsts Impl.P384.X86_64.p384v.combConsts) 104) 32 :=
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384 112)
+      (Spec.Ecdsa.P384.verifyHashApi.contract (X86_64.abi.withConsts Impl.P384.X86_64.p384v.combConsts) 112) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P384.verifyHashApi)
     { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384
-      stack := 104
+      stack := 112
       verified := verifyHash_verified hL hT hI hO
-      spSafe := verifyHash_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 104 Spec.Ecdsa.P384.inst Impl.P384.X86_64.p384v.combConsts)
+      spSafe := verifyHash_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 112 Spec.Ecdsa.P384.inst Impl.P384.X86_64.p384v.combConsts)
 
 omit hL hT hI hO in
-theorem verifyHash_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384 104).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+theorem verifyHash_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384 112).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe verifyHash_codeSp
 
 omit hL hT hI hO in
@@ -289,16 +289,16 @@ theorem verifyHashAdx_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecd
 /-- `vg_ecdsa_p384_verify_adx` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
 theorem verifyHashAdx_scrubbed :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384Adx 104)
-      (Spec.Ecdsa.P384.verifyHashApi.contract (X86_64.abi.withConsts Impl.P384.X86_64.p384v.combConsts) 104) 32 :=
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384Adx 112)
+      (Spec.Ecdsa.P384.verifyHashApi.contract (X86_64.abi.withConsts Impl.P384.X86_64.p384v.combConsts) 112) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P384.verifyHashApi)
     { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384Adx
-      stack := 104
+      stack := 112
       verified := verifyHash_verified_adx hL hT hI hO
-      spSafe := verifyHashAdx_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 104 Spec.Ecdsa.P384.inst Impl.P384.X86_64.p384v.combConsts)
+      spSafe := verifyHashAdx_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 112 Spec.Ecdsa.P384.inst Impl.P384.X86_64.p384v.combConsts)
 
 omit hL hT hI hO in
-theorem verifyHashAdx_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384Adx 104).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+theorem verifyHashAdx_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384Adx 112).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe verifyHashAdx_codeSp
 
 end

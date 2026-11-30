@@ -20,12 +20,24 @@ multiplies by `H`. -/
 def headZ (n : Nat) (S : RcbSlots) (p q o : Pt) (dst : Nat) : List FOp :=
   .mul o.z p.z q.z :: head n S p q dst
 
+/-- Whether the products of the doubling of the end of the additions can be
+calls where the others are written out (`Mod.inl`): P-384's. -/
+def dblCalls (M : Impl.Mont.Mod) : Bool := M.n == 6 && M.sparse && M.inl
+
+/-- Straight-line code's calls replaced by the code they call. -/
+def unCall : Prog isa → Prog isa
+  | .call _ b => b
+  | .seq a b => .seq (unCall a) (unCall b)
+  | c => c
+
 /-- `o = 2p` by `dbl`, the doubling of the end of the additions: field
 operation by field operation for four words without ADX, as in
-`PointOps.doubleBody`, whose code it can then share; else with register
-forwarding. -/
+`PointOps.doubleBody`, whose code it can then share; with its products calls,
+inlined, where they can be (`dblCalls`); else with register forwarding. -/
 def dblEnd (K : WinCfg) (p o : Pt) (dbl : RcbSlots → Pt → Pt → List FOp) : Prog isa :=
-  if K.M.n == 4 && !K.M.adx then fprogB K.M (dbl K.S p o) else ForwardField.programB K.M (dbl K.S p o)
+  if K.M.n == 4 && !K.M.adx then fprogB K.M (dbl K.S p o)
+  else if dblCalls K.M then unCall (ForwardField.programB { K.M with inl := false } (dbl K.S p o))
+  else ForwardField.programB K.M (dbl K.S p o)
 
 /-- The end of the Jacobian additions, from `U1`, `S1`, `H`, `r` in `t2`,
 `t4`, `t3`, `t5` and `Z` in `o.z` (`jacEndTail`): the double of `p` by `dbl`

@@ -116,8 +116,16 @@ theorem dblEndReads_relCT {K : WinCfg} {p o : Pt} {dbl : RcbSlots → Pt → Pt 
   · rename_i h
     rw [ite_eq_left h]
     exact fieldProgram_relCT hc fun _ hi => WP.mono (fprogB_ok hL hm _ hi hS hR) fun _ ht => ht.2
-  · rename_i h
-    rw [ite_eq_right h]
+  rename_i h
+  rw [ite_eq_right h]
+  split at hc
+  · rename_i h'
+    rw [ite_eq_left h']
+    rw [dblCalls_inline h'] at hc ⊢
+    exact (programB_relCT (hL.inl false) hm hS hR hc).mono
+      (fun _ _ h => ⟨h.1.inl false, h.2.inl false⟩) (fun _ _ h => ⟨h.1.of_inl, h.2.of_inl⟩)
+  · rename_i h'
+    rw [ite_eq_right h']
     exact programB_relCT hL hm hS hR hc
 
 theorem validAfter_sub {ops : List FOp} {V : List Nat} {o : Pt}

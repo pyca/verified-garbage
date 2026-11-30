@@ -128,11 +128,22 @@ open VG.Proof.Weierstrass.X86_64
 def nafJacWin := publicJointF.K
 def nafJacWinAdx := publicJointAdxF.K
 
+/-- The doubling of the additions' end (`CachedJac.dblEnd`), its products' calls inlined. -/
+theorem nafDouble_ct :
+    ScratchCT (Impl.Weierstrass.X86_64.CachedJac.dblEnd nafJacWin nafJacWin.R nafJacWin.D Impl.Weierstrass.dblJMul).inline :=
+  VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
+
+/-- The doubling of the additions' end (`CachedJac.dblEnd`), its products' calls inlined. -/
+theorem nafDouble_adx_ct :
+    ScratchCT (Impl.Weierstrass.X86_64.CachedJac.dblEnd nafJacWinAdx nafJacWinAdx.R nafJacWinAdx.D Impl.Weierstrass.dblJMul).inline :=
+  VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
+
 theorem nafCachedJac_checks : CachedJacChecks nafJacWin nafJacWin.R nafJacWin.E nafJacWin.D 6160 := by
   have hT : p384T.Ok nafJacWin.M := p384HT_ok
   constructor
   iterate 6 exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
-  iterate 3 exact hT.constantTimeB (by decide) (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)
+  iterate 2 exact hT.constantTimeB (by decide) (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)
+  exact nafDouble_ct
   exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
 theorem nafCachedJac_adx_checks :
@@ -140,21 +151,24 @@ theorem nafCachedJac_adx_checks :
   have hT : p384XT.Ok nafJacWinAdx.M := p384XHT_ok
   constructor
   iterate 6 exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
-  iterate 3 exact hT.constantTimeB (by decide) (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)
+  iterate 2 exact hT.constantTimeB (by decide) (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)
+  exact nafDouble_adx_ct
   exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
 theorem nafMixedJac_checks : JacMixedChecks nafJacWin nafJacWin.R nafJacWin.E nafJacWin.D := by
   have hT : p384T.Ok nafJacWin.M := p384HT_ok
   constructor
   iterate 5 exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
-  iterate 3 exact hT.constantTimeB (by decide) (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)
+  iterate 2 exact hT.constantTimeB (by decide) (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)
+  exact nafDouble_ct
   exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
 theorem nafMixedJac_adx_checks : JacMixedChecks nafJacWinAdx nafJacWinAdx.R nafJacWinAdx.E nafJacWinAdx.D := by
   have hT : p384XT.Ok nafJacWinAdx.M := p384XHT_ok
   constructor
   iterate 5 exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
-  iterate 3 exact hT.constantTimeB (by decide) (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)
+  iterate 2 exact hT.constantTimeB (by decide) (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)
+  exact nafDouble_adx_ct
   exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
 end VG.Proof.P384.X86_64

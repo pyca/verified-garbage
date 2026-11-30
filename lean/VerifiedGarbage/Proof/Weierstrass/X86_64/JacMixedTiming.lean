@@ -38,8 +38,16 @@ theorem dblEnd_relCT {K : WinCfg} {base : Addr} {size m : Nat} [NeZero m]
   · rename_i h
     rw [ite_eq_left h]
     exact doubleFieldPlain_relCT hL hm hSl hV hs hc
-  · rename_i h
-    rw [ite_eq_right h]
+  rename_i h
+  rw [ite_eq_right h]
+  split at hc
+  · rename_i h'
+    rw [ite_eq_left h']
+    rw [dblCalls_inline h'] at hc ⊢
+    exact (doubleField_relCT (hL.inl false) hm hSl hV hs hc).mono
+      (fun _ _ h => ⟨h.1.inl false, h.2.inl false⟩) (fun _ _ h => ⟨h.1.of_inl, h.2.of_inl⟩)
+  · rename_i h'
+    rw [ite_eq_right h']
     exact doubleField_relCT hL hm hSl hV hs hc
 
 /-- The end of the additions, from any slots `W` holding what it reads. -/

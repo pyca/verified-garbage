@@ -88,6 +88,83 @@ theorem endTail_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
       rcases hx with rfl | rfl | rfl <;> simp [jacEndTail,jacTail,FOp.out]
     · exact Or.inl hx
 
+/-- The bodies of `Mont.callOf`. -/
+theorem Mont.callOf_body {M : Mod} {f : String} {body : Prog isa} (h : Mont.callOf M = some (f, body)) :
+    body = Mont.mulFnX ∨ body = Mont.mulFn ∨ body = Mont.mulFn6 true ∨ body = Mont.mulFn6 false ∨
+      body = Mont.mulFnN ∨ body = Mont.mulFnN6 true ∨ body = Mont.mulFnN6 false := by
+  unfold Mont.callOf at h
+  split at h
+  · split at h <;> simp only [Option.some.injEq, Prod.mk.injEq] at h <;> simp [h.2.symm]
+  split at h
+  · split at h <;> simp only [Option.some.injEq, Prod.mk.injEq] at h <;> simp [h.2.symm]
+  split at h
+  · simp only [Option.some.injEq, Prod.mk.injEq] at h; simp [h.2.symm]
+  split at h
+  · split at h <;> simp only [Option.some.injEq, Prod.mk.injEq] at h <;> simp [h.2.symm]
+  · cases h
+
+/-- A product's call, inlined, calls nothing: the functions of `Mont.callOf` do not. -/
+theorem opCall_inline_noCalls (M : Mod) (op : FOp) :
+    ((opCall? M op).getD (.block (ForwardField.code M op))).inline.noCalls = true := by
+  cases op with
+  | add o a b => rfl
+  | sub o a b => rfl
+  | mul o a b =>
+    simp only [opCall?]
+    cases hcall : Mont.callOf M with
+    | none => rfl
+    | some q =>
+      obtain ⟨f, body⟩ := q
+      simp only
+      split
+      · rcases Mont.callOf_body hcall with h | h | h | h | h | h | h <;>
+          · subst h; rfl
+      · rfl
+
+/-- The code `CachedJac.dblEnd` inlines calls nothing once inlined. -/
+theorem programB_inline_noCalls {M : Mod} (hn : M.n = 6) (ops : List FOp) :
+    (ForwardField.programB M ops).inline.noCalls = true := by
+  rw [ForwardField.programB, ite_eq_right (by simp [hn])]
+  induction ops with
+  | nil => rfl
+  | cons a l ih =>
+    cases l with
+    | nil => exact opCall_inline_noCalls M a
+    | cons b l =>
+      simp only [List.map_cons, progs, Code.inline, Code.noCalls, Bool.and_eq_true] at ih ⊢
+      exact ⟨opCall_inline_noCalls M a, ih⟩
+
+/-- The program's calls replaced by the code they call. -/
+theorem unCall_programB {M : Mod} (hn : M.n = 6) (ops : List FOp) :
+    CachedJac.unCall (ForwardField.programB M ops) = (ForwardField.programB M ops).inline := by
+  rw [ForwardField.programB, ite_eq_right (by simp [hn])]
+  obtain hop : ∀ op, CachedJac.unCall ((opCall? M op).getD (.block (ForwardField.code M op))) =
+      ((opCall? M op).getD (.block (ForwardField.code M op))).inline := fun op => by
+    cases op with
+    | add o a b => rfl
+    | sub o a b => rfl
+    | mul o a b =>
+      simp only [opCall?]
+      split
+      · split <;> rfl
+      · rfl
+  induction ops with
+  | nil => rfl
+  | cons a l ih =>
+    cases l with
+    | nil => exact hop a
+    | cons b l =>
+      simp only [List.map_cons, progs, CachedJac.unCall, Code.inline] at ih ⊢
+      rw [hop a, ih]
+
+/-- The doubling with its calls inlined, inlined: the program's code inlined. -/
+theorem dblCalls_inline {M : Mod} (h : CachedJac.dblCalls M = true) (ops : List FOp) :
+    (CachedJac.unCall (ForwardField.programB { M with inl := false } ops)).inline =
+      (ForwardField.programB { M with inl := false } ops).inline := by
+  simp only [CachedJac.dblCalls, Bool.and_eq_true, beq_iff_eq] at h
+  rw [unCall_programB (M := { M with inl := false }) h.1.1 ops]
+  exact Code.inline_of_noCalls (programB_inline_noCalls (M := { M with inl := false }) h.1.1 ops)
+
 /-- The doubling of the end of the additions (`CachedJac.dblEnd`). -/
 theorem dblEnd_ok {K : WinCfg} {base : Addr} {size : Nat} {C : Curve}
     {Sl : Nat → Prop} (hL : Lay K.M size Sl)
@@ -104,6 +181,11 @@ theorem dblEnd_ok {K : WinCfg} {base : Addr} {size : Nat} {C : Curve}
   rw [CachedJac.dblEnd]
   split
   · exact jacDouble_ok hL hm hd hA hSl hI hV hP hJ
+  split
+  · rename_i h
+    rw [dblCalls_inline h]
+    refine WP.mono (jacDoubleForward_ok (hL.inl false) hm hd hA hSl (hI.inl false) hV hP hJ) fun t ⟨kt, it, jt⟩ =>
+      ⟨kt.of_inl, it.of_inl, jt⟩
   · exact jacDoubleForward_ok hL hm hd hA hSl hI hV hP hJ
 
 /-- The end of the additions (`CachedJac.addEnd`): `o` represents any `A`
