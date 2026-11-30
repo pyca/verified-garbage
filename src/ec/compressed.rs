@@ -100,7 +100,8 @@ codec!(
     target_arch = "x86_64",
     target_arch = "aarch64",
     target_arch = "arm",
-    target_arch = "powerpc64"
+    target_arch = "powerpc64",
+    target_arch = "riscv64"
 ))]
 codec!(
     BrainpoolP224r1,
@@ -153,7 +154,8 @@ mod tests {
         target_arch = "x86_64",
         target_arch = "aarch64",
         target_arch = "arm",
-        target_arch = "powerpc64"
+        target_arch = "powerpc64",
+        target_arch = "riscv64"
     ))]
     use crate::ec::BrainpoolP224r1;
     #[cfg(any(
@@ -230,7 +232,8 @@ mod tests {
         target_arch = "x86_64",
         target_arch = "aarch64",
         target_arch = "arm",
-        target_arch = "powerpc64"
+        target_arch = "powerpc64",
+        target_arch = "riscv64"
     ))]
     cases!(brainpoolp224r1, BrainpoolP224r1, 28);
     cases!(brainpoolp256r1, BrainpoolP256r1, 32);

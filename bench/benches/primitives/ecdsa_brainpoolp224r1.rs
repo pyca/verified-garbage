@@ -23,7 +23,8 @@ pub const USES: &[&str] = &[
     target_arch = "x86_64",
     target_arch = "aarch64",
     target_arch = "arm",
-    target_arch = "powerpc64"
+    target_arch = "powerpc64",
+    target_arch = "riscv64"
 ))]
 pub fn bench(c: &mut Criterion) {
     use std::hint::black_box;
@@ -72,7 +73,8 @@ pub fn bench(c: &mut Criterion) {
     target_arch = "x86_64",
     target_arch = "aarch64",
     target_arch = "arm",
-    target_arch = "powerpc64"
+    target_arch = "powerpc64",
+    target_arch = "riscv64"
 ))]
 fn hash<H: verified_garbage::ec::SignatureHash<verified_garbage::ec::BrainpoolP224r1>>(
     c: &mut Criterion,
@@ -193,6 +195,7 @@ fn hash<H: verified_garbage::ec::SignatureHash<verified_garbage::ec::BrainpoolP2
     target_arch = "x86_64",
     target_arch = "aarch64",
     target_arch = "arm",
-    target_arch = "powerpc64"
+    target_arch = "powerpc64",
+    target_arch = "riscv64"
 )))]
 pub fn bench(_: &mut Criterion) {}
