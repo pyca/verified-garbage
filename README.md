@@ -2013,7 +2013,7 @@ provider built on it.
 
 <td>❌</td>
 
-<td>❌</td>
+<td>✅</td>
 
 <td>❌</td>
 
@@ -2319,7 +2319,7 @@ provider built on it.
 
 <td>❌</td>
 
-<td>❌</td>
+<td>✅</td>
 
 <td>❌</td>
 

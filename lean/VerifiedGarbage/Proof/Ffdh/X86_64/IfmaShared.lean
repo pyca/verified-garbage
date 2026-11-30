@@ -5,7 +5,7 @@ public import VerifiedGarbage.Proof.Ffdh.X86_64.DomainScrub
 public import VerifiedGarbage.Proof.Variants.MillerRabin.X86_64
 public import VerifiedGarbage.Proof.Variants.FfdhExp.X86_64
 import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
-import VerifiedGarbage.Proof.Framework.X86_64.Outline
+import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPublic.Verified
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Bignum.X86_64.CallPost

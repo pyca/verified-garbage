@@ -4,6 +4,8 @@ public import VerifiedGarbage.Proof.Ed448.X86_64.Window.Mask
 public import VerifiedGarbage.Impl.Ed448.X86_64.Window
 public import VerifiedGarbage.Proof.Ed448.Formulas
 import VerifiedGarbage.Proof.X448.X86_64.Chain
+import VerifiedGarbage.Proof.X448.X86_64.SqnMul
+import VerifiedGarbage.Proof.X448.X86_64.AddSub
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Mem
@@ -17,7 +19,7 @@ namespace VG.Proof.Ed448.X86_64.Window
 
 open VG VG.X86_64 VG.Impl.Ed448.X86_64 VG.Impl.Ed448.X86_64.Window VG.Proof.Ed448.X86_64
 open VG.Proof.X448.X86_64 (Scr Index Env E F Keep Outside Outside2 off ofs clob copyOut_ok E_outside)
-open VG.Impl.X448.X86_64 (slot copyOut W)
+open VG.Impl.X448.X86_64 (slot copyOut W storesX)
 
 def Frame (base : Addr) (m u : Mem) := Outside2 base 64 1584 TAB 3264 m u
 
@@ -64,37 +66,60 @@ theorem tablePoint_keep {base : Addr} {s u : State} (h : Keep base s u) (i : Nat
   apply pointAt_outside h.mem <;> simp only [tabOffset, TAB] <;> omega_arith
 
 /-- Store one field slot in the table, preserving all working slots. -/
-theorem store_coord_ok {s : State} {base : Addr} (hs : Scr s base) {o : Nat}
-    (ho : TAB ≤ o) (he : o + 56 ≤ TAB + 3264) (j : Index) :
-    WP isa (.block (copyOut o (slot j.val))) s fun u =>
-      KeepW base s u ∧ Outside base o 56 s.mem u.mem ∧ E u.mem base = E s.mem base ∧
-      F u.mem base o = E s.mem base j := by
+theorem store_coord_ok {s : State} {base : Addr} (hs : Scr s base) {b o : Nat}
+    (hx : s.gpr .rdx = BitVec.ofNat 64 b)
+    (ho : TAB ≤ o) (he : b + o + 56 ≤ TAB + 3264) (j : Index) :
+    WP isa (.block (Impl.X448.X86_64.loads (slot j.val) W ++ storesX .rdx o W)) s fun u =>
+      KeepW base s u ∧ Outside base (b + o) 56 s.mem u.mem ∧ E u.mem base = E s.mem base ∧
+      F u.mem base (b + o) = E s.mem base j ∧ u.gpr .rdx = s.gpr .rdx := by
   have hj := VG.Proof.X448.X86_64.slot_lt j
   simp only [Impl.X448.X86_64.ACC] at hj
-  refine WP.mono (copyOut_ok hs (by simp only [TAB] at *; omega_using [he]) (by omega_using [hj]))
-    fun u ⟨fu, ou, gu, ru, wu⟩ => ⟨?_, ou, ?_, ?_⟩
-  · refine ⟨fun r hr => gu r (fun h => hr (?_)), ru, wu, (ou.mono ho he).right _ _⟩
-    exact (show ∀ r ∈ W, r ∈ clob from by decide) r h
+  rw [WP.block_append_iff]
+  refine WP.mono (VG.Proof.X448.X86_64.loads_ok hs (slot j.val) W (by decide) (by decide) (by simp only [W, List.length_cons, List.length_nil]; omega_using [hj]))
+    fun v ⟨_, hv, kv⟩ => ?_
+  refine WP.mono (VG.Proof.X448.X86_64.storesX_ok (hs.of_keeps kv (by decide)) (x := .rdx) (b := b) ((kv.1 _ (by decide)).trans hx) o W
+    (by simp only [W, List.length_cons, List.length_nil, TAB] at *; omega_using [he]))
+    fun u ⟨mu, ou, gu, ru, wu⟩ => ?_
+  have ou' : Outside base (b + o) 56 s.mem u.mem := by rw [← kv.2.1]; exact ou
+  refine ⟨⟨fun r hr => (gu r).trans (kv.1 r (fun h => hr ((show ∀ r ∈ W, r ∈ clob from by decide) r h))),
+    ru.trans kv.2.2.1, wu.trans kv.2.2.2, (ou'.mono (by omega_using [ho]) he).right _ _⟩, ou', ?_, ?_,
+    (gu _).trans (kv.1 _ (by decide))⟩
   · funext i
-    apply E_outside ou i
+    apply E_outside ou' i
     have hi := VG.Proof.X448.X86_64.slot_lt i
     simp only [Impl.X448.X86_64.ACC] at hi
     left; simp only [TAB] at ho; omega_using [ho, hi]
-  · unfold F E; rw [fu]
+  · unfold F E
+    rw [show VG.Proof.X448.X86_64.fe u.mem base (b + o) = VG.Proof.X448.X86_64.fe s.mem base (slot j.val) from mu.trans hv]
 
 /-- Store the accumulator at a public, fixed table index. -/
 theorem store_ok {s : State} {base : Addr} (hs : Scr s base) (i : Nat) (hi : i < 17) :
     WP isa (.block (store i)) s fun u => KeepW base s u ∧
       Outside base (tabOffset i 0) 184 s.mem u.mem ∧ E u.mem base = E s.mem base ∧
       tablePoint u.mem base i = Proof.Ed448.pt (E s.mem base) 0 1 2 := by
-  rw [store, List.append_assoc, WP.block_append_iff]
-  refine WP.mono (store_coord_ok hs (o := tabOffset i 0) (by simp only [tabOffset]; omega_using [])
-    (by simp only [tabOffset]; omega_using [hi]) 0) fun s1 ⟨k1, o1, e1, v1⟩ => ?_
+  have ht : ∀ c, tabOffset i c = 192 * i + tabOffset 0 c := fun c => by simp only [tabOffset]; omega_using []
+  rw [store, ← List.singleton_append, WP.block_append_iff]
+  refine WP.mono (VG.Proof.X448.X86_64.mov32_ok s .rdx (BitVec.ofNat 32 (192 * i))) fun s0 ⟨d0, k0⟩ => ?_
+  have hs0 : Scr s0 base := hs.of_keeps k0 (by decide)
+  have kk0 : KeepW base s s0 := ⟨fun r hr => k0.1 r (fun h => hr (by
+      simp only [List.mem_singleton] at h; subst h; decide)), k0.2.2.1, k0.2.2.2, by
+    rw [k0.2.1]; exact Outside2.refl _ _ _ _ _ _⟩
+  have x0 : s0.gpr .rdx = BitVec.ofNat 64 (192 * i) := by
+    rw [d0]; apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+    omega_using [hi]
+  rw [storeAt, WP.block_append_iff]
+  refine WP.mono (store_coord_ok hs0 x0 (o := tabOffset 0 0) (by simp only [tabOffset]; omega_using [])
+    (by simp only [tabOffset, TAB]; omega_using [hi]) 0) fun s1 ⟨k1', o1, e1, v1, x1⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (store_coord_ok (k1.scr hs) (o := tabOffset i 1) (by simp only [tabOffset]; omega_using [])
-    (by simp only [tabOffset]; omega_using [hi]) 1) fun s2 ⟨k2, o2, e2, v2⟩ => ?_
-  refine WP.mono (store_coord_ok (k2.scr (k1.scr hs)) (o := tabOffset i 2) (by simp only [tabOffset]; omega_using [])
-    (by simp only [tabOffset]; omega_using [hi]) 2) fun u ⟨ku, ou, eu, vu⟩ => ?_
+  refine WP.mono (store_coord_ok (k1'.scr hs0) (x1.trans x0) (o := tabOffset 0 1) (by simp only [tabOffset]; omega_using [])
+    (by simp only [tabOffset, TAB]; omega_using [hi]) 1) fun s2 ⟨k2, o2, e2, v2, x2⟩ => ?_
+  refine WP.mono (store_coord_ok (k2.scr (k1'.scr hs0)) (x2.trans (x1.trans x0)) (o := tabOffset 0 2)
+    (by simp only [tabOffset]; omega_using [])
+    (by simp only [tabOffset, TAB]; omega_using [hi]) 2) fun u ⟨ku, ou, eu, vu, _⟩ => ?_
+  rw [← ht] at o1 v1 o2 v2 ou vu
+  rw [k0.2.1] at o1 e1 v1
+  have k1 := kk0.trans k1'
   refine ⟨(k1.trans k2).trans ku,
     ((o1.mono (by omega_using []) (by omega_using [])).trans (o2.mono (by simp only [tabOffset]; omega_using [])
       (by simp only [tabOffset]; omega_using []))).trans

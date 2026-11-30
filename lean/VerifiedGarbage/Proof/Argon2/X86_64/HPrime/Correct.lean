@@ -1433,7 +1433,7 @@ theorem code_mxcsr (v : Proof.Blake2.X86_64.Backend) :
     initArgs, absorbFixed, fixedArgs, Impl.Argon2.X86_64.HPrime.update, updateArgs,
     absorbInput, inputArgs, finishInput, Impl.Argon2.X86_64.HPrime.finalize, finalizeArgs,
     finishOutput, extendDigest, emitPrefix, copy, copyByte, chain, next, copyRemaining,
-    restore, Code.allInstrs]
+    restore, Impl.Argon2.X86_64.Caller.call, Code.allInstrs]
   rw [init, update, finalize]
   decide +kernel
 

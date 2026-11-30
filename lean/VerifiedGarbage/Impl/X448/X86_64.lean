@@ -286,31 +286,56 @@ def keepIn : List Instr := [.xop (.movq .xmm6 .rbx), .xop (.movq .xmm7 .rsi)]
 
 def keepOut : List Instr := [.movqR .rbx .xmm6, .movqR .rsi .xmm7]
 
+/-- A piece of straight-line code: instructions, or a multiplication, a squaring or a
+multiplication by `a24` of slots' offsets. -/
+inductive FItem where
+  | code (l : List Instr)
+  | mul (o a b : Nat)
+  | sqr (o a : Nat)
+  | a24 (o a : Nat)
+
+/-- A piece's instructions, with the field multiplications `F`. -/
+def FItem.flat (F : Field) : FItem → List Instr
+  | .code l => l
+  | .mul o a b => F.mul o a b
+  | .sqr o a => F.sqr o a
+  | .a24 o a => F.a24 o a
+
+/-- The pieces' code in place. -/
+def flatItems (F : Field) (is : List FItem) : List Instr := is.flatMap (FItem.flat F)
+
+/-- The pieces' code in place, as a block. -/
+def blockItems (F : Field) (is : List FItem) : Prog isa := .block (flatItems F is)
+
 /-- One iteration of the ladder, for the bit `t = rbx - 1`: `k_t` from
 `BITS`, `swap ^= k_t` into the mask `rcx = -swap`, the swaps, `swap = k_t`,
 and the formulas of RFC 7748 §5, ordered by their dependencies rather than
 as the RFC lists them, so that independent multiplications are next to each
 other and the processor overlaps them. `F`'s multiplications and squarings may
 also write `rbx` and `rsi`. -/
-def step (F : Field) : List Instr :=
-  [.alu .sub .rbx (.imm 1), .movzx8 .rax { base := .rdi, index := some .rbx, disp := BITS },
+def stepItems : List FItem := [
+  .code ([.alu .sub .rbx (.imm 1), .movzx8 .rax { base := .rdi, index := some .rbx, disp := BITS },
     .mov .rdx (.mem (sc SWAP)), .alu .xor .rdx (.reg .rax), .store (sc SWAP) .rax,
     .alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg .rdx)] ++ keepIn ++
   cswap X2 X3 ++ cswap Z2 Z3 ++
-  add A X2 Z2 ++ sub B X2 Z2 ++ add C X3 Z3 ++ sub D X3 Z3 ++
-  F.sqr AA A ++ F.sqr BB B ++ F.mul DA D A ++ F.mul CB C B ++
-  sub E AA BB ++ sub Z3 DA CB ++ add X3 DA CB ++ F.a24 Z2 E ++
-  F.sqr Z3 Z3 ++ F.sqr X3 X3 ++ add Z2 AA Z2 ++ F.mul Z3 X1 Z3 ++
-  F.mul X2 AA BB ++ F.mul Z2 E Z2 ++ keepOut ++
-  [.alu .test .rbx (.reg .rbx)]
+  add A X2 Z2 ++ sub B X2 Z2 ++ add C X3 Z3 ++ sub D X3 Z3),
+  .sqr AA A, .sqr BB B, .mul DA D A, .mul CB C B,
+  .code (sub E AA BB ++ sub Z3 DA CB ++ add X3 DA CB), .a24 Z2 E,
+  .sqr Z3 Z3, .sqr X3 X3, .code (add Z2 AA Z2), .mul Z3 X1 Z3,
+  .mul X2 AA BB, .mul Z2 E Z2, .code (keepOut ++
+  [.alu .test .rbx (.reg .rbx)])]
+
+/-- The step's code in place. -/
+def step (F : Field) : List Instr := flatItems F stepItems
 
 /-- The 448 iterations, for `t` from 447 down to 0. -/
-def ladder (F : Field) : Prog isa :=
-  .seq (.block [.mov32 .rbx (.imm 448)]) (.loop (.block (step F)) .ne)
+def ladder (F : Field) (em : List FItem → Prog isa := blockItems F) : Prog isa :=
+  .seq (.block [.mov32 .rbx (.imm 448)]) (.loop (em stepItems) .ne)
 
 /-- `ladder F`, as a call of the function `name`, which `vg_x448` and
 `vg_x448_base` share. -/
-def ladderCall (F : Field) (name : String) : Prog isa := .call name (ladder F)
+def ladderCall (F : Field) (name : String) (em : List FItem → Prog isa := blockItems F) : Prog isa :=
+  .call name (ladder F em)
 
 /-- `[rdi + 8 rbx + BITS + j]`: bit `j` of byte `rbx` of the scalar. -/
 def bitAt (j : Nat) : MemOp :=
@@ -475,9 +500,11 @@ def setupBase : List Instr :=
 
 /-- `x2 · z2^(p-2)`, reduced fully, to `out`, and then the saved registers
 restored (the stores do not touch the working space). -/
-def finish (F : Field) : List Instr :=
-  F.mul X2 X2 T7 ++ freeze X2 ++
-    (List.range 7).map (fun i => .store (at_ .rsi (8 * i)) (w i)) ++ restore
+def finishItems : List FItem := [.mul X2 X2 T7, .code (freeze X2 ++
+    (List.range 7).map (fun i => .store (at_ .rsi (8 * i)) (w i)) ++ restore)]
+
+/-- The end's code in place. -/
+def finish (F : Field) : List Instr := flatItems F finishItems
 
 /-- The swap after the loop. -/
 def lastSwap : List Instr :=
@@ -487,15 +514,17 @@ def lastSwap : List Instr :=
 /-- X448 with the ladder `lad` (which leaves the ladder's final state in the
 working space as `ladder` does), the field multiplications `F` for the
 inversion's end, and the inversion `inv` (`invertCall`). -/
-def x448Of (F : Field) (lad : Prog isa) (inv : Prog isa) : Prog isa :=
+def x448Of (F : Field) (lad : Prog isa) (inv : Prog isa)
+    (em : List FItem → Prog isa := blockItems F) : Prog isa :=
   .seq (.block setup) <| .seq bits <| .seq (.block [.mov .rsi (.reg .r15)]) <| .seq lad <|
-    .seq (.block lastSwap) <| .seq inv (.block (finish F))
+    .seq (.block lastSwap) <| .seq inv (em finishItems)
 
 /-- `vg_x448_base(out = rdi, scalar = rsi, scratch = rdx)`: `x448Of` of the base
 point, whose setup writes its u-coordinate, 5, instead of reading one
 (`setupBase`). -/
-def x448BaseOf (F : Field) (lad : Prog isa) (inv : Prog isa) : Prog isa :=
+def x448BaseOf (F : Field) (lad : Prog isa) (inv : Prog isa)
+    (em : List FItem → Prog isa := blockItems F) : Prog isa :=
   .seq (.block setupBase) <| .seq bits <| .seq (.block [.mov .rsi (.reg .r15)]) <| .seq lad <|
-    .seq (.block lastSwap) <| .seq inv (.block (finish F))
+    .seq (.block lastSwap) <| .seq inv (em finishItems)
 
 end VG.Impl.X448.X86_64

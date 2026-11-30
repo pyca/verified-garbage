@@ -1,16 +1,16 @@
 module
 
+public import VerifiedGarbage.Impl.X86_64Parts
 public import VerifiedGarbage.Impl.X448.X86_64.Adx
 public import VerifiedGarbage.Impl.Mont.X86_64
-public import VerifiedGarbage.Impl.Outline.X86_64
 
 /-!
 # X448: x86-64 multiplications and squarings as functions
 
 `baselineCall` and `adxCall`: the multiplications and squarings of `baseline`
 and `adx` with pointers to their operands in registers (`ptr`), so that their
-code is the same for every operand and `Code.outline` makes a function of it
-(`baselineFns`, `adxFns`); the result is returned in `r8–r14` and stored by
+code is the same for every operand, a function's (`baselineParts`,
+`adxParts`); the result is returned in `r8–r14` and stored by
 the caller. They write `rsi` and `rbx` besides the registers of `Field`,
 which their callers keep (`keepIn`, `keepField`). The baseline's reads the
 second operand first, through `rcx`, which the arithmetic overwrites
@@ -53,19 +53,6 @@ def baselineCall : Field where
   sqr o a := ptr .rsi a ++ sqrBody ++ stores o W
   a24 := baseline.a24
 
-/-- The functions of the baseline's multiplication and squaring. -/
-def baselineFns : List OutFn :=
-  [{ name := "vg_gf448_r64_mul"
-     starts := fun i _ => match i with
-       | .mov .r8 (.mem { base := .rcx, .. }) => true
-       | _ => false
-     len := mulBody.length - 1 },
-   { name := "vg_gf448_r64_sqr"
-     starts := fun i _ => match i with
-       | .mov .r8 (.mem { base := .rsi, .. }) => true
-       | _ => false
-     len := sqrBody.length - 1 }]
-
 /-! ## BMI2 and ADX's -/
 
 /-- `r8–r14` = the product of the elements at `rsi` and `rbx`. -/
@@ -79,21 +66,6 @@ def adxCall : Field where
   mul o a b := ptr .rsi a ++ ptr .rbx b ++ mulXBody ++ stores o W
   sqr o a := ptr .rsi a ++ sqrXBody ++ stores o W
   a24 := adx.a24
-
-/-- The functions of `adx`'s multiplication and squaring: they start by
-clearing the window and `rbp`, then read a word through `rbx` or, after two
-stores, `rsi`. -/
-def adxFns : List OutFn :=
-  [{ name := "vg_gf448_r64_mul" ++ "_adx"
-     starts := fun i l => match i, (l[7]? : Option Instr) with
-       | .alu32 .xor .r8 _, some (.mov .rdx (.mem { base := .rbx, .. })) => true
-       | _, _ => false
-     len := mulXBody.length - 1 },
-   { name := "vg_gf448_r64_sqr" ++ "_adx"
-     starts := fun i l => match i, (l[8]? : Option Instr) with
-       | .alu32 .xor .r9 _, some (.mov .rdx (.mem { base := .rsi, .. })) => true
-       | _, _ => false
-     len := sqrXBody.length - 1 }]
 
 /-! ## The functions -/
 
@@ -112,9 +84,60 @@ def x448Flat (F Fc : Field) (suffix : String) : Prog isa :=
 def x448BaseFlat (F Fc : Field) (suffix : String) : Prog isa :=
   x448BaseOf (keepField Fc) (ladderCall Fc ("vg_x448_ladder" ++ suffix)) (invertCall F ("vg_gf448_r64_sqn_mul" ++ suffix))
 
-def x448 : Prog isa := (x448Flat baseline baselineCall "").outline baselineFns
-def x448Base : Prog isa := (x448BaseFlat baseline baselineCall "").outline baselineFns
-def x448Adx : Prog isa := (x448Flat adx adxCall "_adx").outline adxFns
-def x448BaseAdx : Prog isa := (x448BaseFlat adx adxCall "_adx").outline adxFns
+/-! ## The functions, called -/
+
+/-- Field multiplications in parts, of which one is a function's code. -/
+structure PartField where
+  mul : Nat → Nat → Nat → List Part
+  sqr : Nat → Nat → List Part
+  a24 : Nat → Nat → List Instr
+
+/-- The multiplications in place. -/
+def PartField.flat (G : PartField) : Field where
+  mul o a b := flatParts (G.mul o a b)
+  sqr o a := flatParts (G.sqr o a)
+  a24 := G.a24
+
+/-- A multiplication keeping `rbx` and `rsi`. -/
+def PartField.keep (G : PartField) : PartField where
+  mul o a b := .code keepIn :: G.mul o a b ++ [.code keepOut]
+  sqr o a := .code keepIn :: G.sqr o a ++ [.code keepOut]
+  a24 := G.a24
+
+def FItem.parts (G : PartField) : FItem → List Part
+  | .code l => [.code l]
+  | .mul o a b => G.mul o a b
+  | .sqr o a => G.sqr o a
+  | .a24 o a => [.code (G.a24 o a)]
+
+/-- The pieces' code, their multiplications and squarings called. -/
+def callItems (G : PartField) (is : List FItem) : Prog isa := callParts (is.flatMap (FItem.parts G))
+
+/-- `baselineCall` in parts. -/
+def baselineParts : PartField where
+  mul o a b := [.code (ptr .rsi a ++ ptr .rcx b), .fn "vg_gf448_r64_mul" mulBody, .code (stores o W)]
+  sqr o a := [.code (ptr .rsi a), .fn "vg_gf448_r64_sqr" sqrBody, .code (stores o W)]
+  a24 := baseline.a24
+
+/-- `adxCall` in parts. -/
+def adxParts : PartField where
+  mul o a b := [.code (ptr .rsi a ++ ptr .rbx b), .fn "vg_gf448_r64_mul_adx" mulXBody, .code (stores o W)]
+  sqr o a := [.code (ptr .rsi a), .fn "vg_gf448_r64_sqr_adx" sqrXBody, .code (stores o W)]
+  a24 := adx.a24
+
+/-- `x448Flat`, the multiplications `G` called. -/
+def x448With (F : Field) (G : PartField) (suffix : String) : Prog isa :=
+  x448Of G.keep.flat (ladderCall G.flat ("vg_x448_ladder" ++ suffix) (callItems G))
+    (invertCall F ("vg_gf448_r64_sqn_mul" ++ suffix)) (callItems G.keep)
+
+/-- `x448BaseFlat`, the multiplications `G` called. -/
+def x448BaseWith (F : Field) (G : PartField) (suffix : String) : Prog isa :=
+  x448BaseOf G.keep.flat (ladderCall G.flat ("vg_x448_ladder" ++ suffix) (callItems G))
+    (invertCall F ("vg_gf448_r64_sqn_mul" ++ suffix)) (callItems G.keep)
+
+def x448 : Prog isa := x448With baseline baselineParts ""
+def x448Base : Prog isa := x448BaseWith baseline baselineParts ""
+def x448Adx : Prog isa := x448With adx adxParts "_adx"
+def x448BaseAdx : Prog isa := x448BaseWith adx adxParts "_adx"
 
 end VG.Impl.X448.X86_64

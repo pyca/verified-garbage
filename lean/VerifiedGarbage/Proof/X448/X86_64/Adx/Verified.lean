@@ -5,7 +5,7 @@ import VerifiedGarbage.Proof.X448.X86_64.Adx.Sqr
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
-import VerifiedGarbage.Proof.Framework.X86_64.Outline
+import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.X448.X86_64.Verified
 import VerifiedGarbage.Proof.Framework.LitShare
 public import VerifiedGarbage.Proof.X448.X86_64.Main
@@ -53,7 +53,7 @@ theorem x448Adx_ok (s : State) (hs : Proof.X448.x448X86_64.pre s) :
       Proof.X448.x448X86_64.post s s' := by
   obtain ⟨t, s', he, h⟩ := correct_flat adx_ok (adxCall_ok adx_ok) adxCall_scal
     (keepField_ok (adxCall_ok adx_ok) adxCall_scal fun hs _ _ ho ha => adx_ok.a24 hs ho ha) "_adx" (Pre.of s hs)
-  obtain ⟨t', he'⟩ := Runs.outline _ _ _ _ _ he
+  have he' := x448With_same adxParts_flat _ _ _ _ he
   exact ⟨t, s', he, abiPreserved_of_exec (c := Impl.X448.X86_64.x448Adx.inlineAll)
     (Code.allInstrs_inlineAll (by lit_decide)) he' h.1, h.2⟩
 
@@ -78,8 +78,8 @@ theorem x448Adx_ct : ConstantTime isa Proof.X448.x448X86_64.pre Proof.X448.x448X
 
 theorem x448Adx_verified :
     Verified X86_64.target Impl.X448.X86_64.x448Adx (Proof.X448.x448Contract X86_64.abi 16) :=
-  Verified.of_runs_ct (b := Impl.X448.X86_64.x448Flat Impl.X448.X86_64.adx Impl.X448.X86_64.adxCall "_adx")
-    (Runs.outline _ _) (d := 2) (by lit_decide) (by decide) x448Adx_ok x448Adx_ct x448_implies16
+  Verified.of_same_ct (b := (Impl.X448.X86_64.x448Flat Impl.X448.X86_64.adx Impl.X448.X86_64.adxCall "_adx").inlineAll)
+    (x448With_same adxParts_flat _) (d := 2) (by lit_decide) (by decide) x448Adx_ok x448Adx_ct x448_implies16
     (fun _ h => Sig.clearN_of_pre (d := 1) h) x448_patch
 
 theorem x448BaseAdx_ok (s : State) (hs : Proof.X448.x448BaseX86_64.pre s) :
@@ -87,7 +87,7 @@ theorem x448BaseAdx_ok (s : State) (hs : Proof.X448.x448BaseX86_64.pre s) :
       Proof.X448.x448BaseX86_64.post s s' := by
   obtain ⟨t, s', he, h⟩ := correctBase_flat adx_ok (adxCall_ok adx_ok) adxCall_scal
     (keepField_ok (adxCall_ok adx_ok) adxCall_scal fun hs _ _ ho ha => adx_ok.a24 hs ho ha) "_adx" (BasePre.of s hs)
-  obtain ⟨t', he'⟩ := Runs.outline _ _ _ _ _ he
+  have he' := x448BaseWith_same adxParts_flat _ _ _ _ he
   exact ⟨t, s', he, abiPreserved_of_exec (c := Impl.X448.X86_64.x448BaseAdx.inlineAll)
     (Code.allInstrs_inlineAll (by lit_decide)) he' h.1, h.2⟩
 
@@ -107,8 +107,8 @@ theorem x448BaseAdx_ct : ConstantTime isa Proof.X448.x448BaseX86_64.pre Proof.X4
 
 theorem x448BaseAdx_verified :
     Verified X86_64.target Impl.X448.X86_64.x448BaseAdx (Spec.X448.x448BaseContract X86_64.abi 16) :=
-  Verified.of_runs_ct (b := Impl.X448.X86_64.x448BaseFlat Impl.X448.X86_64.adx Impl.X448.X86_64.adxCall "_adx")
-    (Runs.outline _ _) (d := 2) (by lit_decide) (by decide) x448BaseAdx_ok x448BaseAdx_ct x448Base_implies16
+  Verified.of_same_ct (b := (Impl.X448.X86_64.x448BaseFlat Impl.X448.X86_64.adx Impl.X448.X86_64.adxCall "_adx").inlineAll)
+    (x448BaseWith_same adxParts_flat _) (d := 2) (by lit_decide) (by decide) x448BaseAdx_ok x448BaseAdx_ct x448Base_implies16
     (fun _ h => Sig.clearN_of_pre (d := 1) h) x448Base_patch
 
 end VG.Proof.X448.X86_64

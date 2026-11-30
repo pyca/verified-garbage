@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Argon2.X86_64.Compressor
 public import VerifiedGarbage.TCB.X86_64.Isa
 
 /-!
@@ -55,10 +56,12 @@ def init (h : Hash) : Prog isa :=
 def updateArgs : List Instr :=
   [.mov .rdi (.reg .rbx), .mov .r8 (.reg .rbx), .alu .add .r8 (.imm 192)]
 
+variable [Caller]
+
 /-- Update from `rdx, rcx` with the byte count in `rsi`. -/
 def update (h : Hash) : Prog isa :=
   .seq (.block updateArgs)
-    (.call h.updateName h.update)
+    (Caller.call 2 h.updateName h.update)
 
 /-- The hash state, digest buffer and private hash scratch. -/
 def finalizeArgs : List Instr :=
@@ -68,7 +71,7 @@ def finalizeArgs : List Instr :=
 /-- Finalize the hash with the byte count in `rsi`. -/
 def finalize (h : Hash) : Prog isa :=
   .seq (.block finalizeArgs)
-    (.call h.finalizeName h.finalize)
+    (Caller.call 3 h.finalizeName h.finalize)
 
 /-- Absorb a fixed workspace buffer, starting a fresh byte count. -/
 def fixedArgs (offset size : Nat) : List Instr :=

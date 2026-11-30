@@ -24,4 +24,17 @@ class Compressor where
   /-- Its code, which the model runs for the call. -/
   code : Prog isa
 
+/-- How the derivation calls the functions it is generic over: `call 0` the
+compression function, `call 1` H′, and `call 2` and `call 3` BLAKE2b's
+`update` and `finalize`, by their names. -/
+class Caller where
+  /-- The call of a function, given which it is, its name and its code. -/
+  call : Nat → String → Prog isa → Prog isa
+
+/-- Directly. -/
+@[reducible] def Caller.direct : Caller := ⟨fun _ => .call⟩
+
+/-- Calls are direct where nothing else is said. -/
+@[reducible] instance : Caller := .direct
+
 end VG.Impl.Argon2.X86_64
