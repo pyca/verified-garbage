@@ -177,12 +177,12 @@ theorem signCached_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
   · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.signCachedApi)
       { code := _
         stack := 472
-        verified := Proof.Ed448.X86_64.SignCached.signCached_verified (Proof.Ed448.X86_64.scalarBaseFor_ok .scalar Proof.Ed448.baseLadder_ok) (Proof.Ed448.X86_64.scalarBaseFor_ct .scalar)
+        verified := Proof.Ed448.X86_64.SignCached.signCached_verified (Proof.Ed448.X86_64.scalarBaseFor_ok .scalar Proof.Ed448.baseLadder_ok) (Proof.Ed448.X86_64.scalarBaseFor_ct .scalar Proof.Ed448.baseLadder_ok)
         spSafe := signCached_codeSp .scalar } .sse (signCachedOut _)
   · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.signCachedApi)
       { code := _
         stack := 472
-        verified := Proof.Ed448.X86_64.SignCached.signCached_verified (Proof.Ed448.X86_64.scalarBaseFor_ok .adx Proof.Ed448.baseLadder_ok) (Proof.Ed448.X86_64.scalarBaseFor_ct .adx)
+        verified := Proof.Ed448.X86_64.SignCached.signCached_verified (Proof.Ed448.X86_64.scalarBaseFor_ok .adx Proof.Ed448.baseLadder_ok) (Proof.Ed448.X86_64.scalarBaseFor_ct .adx Proof.Ed448.baseLadder_ok)
         spSafe := signCached_codeSp .adx } .sse (signCachedOut _)
 
 theorem signCached_spSafe (v : Impl.Ed448.X86_64.FieldVariant) :

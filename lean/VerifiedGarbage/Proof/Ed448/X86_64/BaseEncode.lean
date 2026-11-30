@@ -88,19 +88,27 @@ theorem byte56_write (m : Mem) (q : Addr) (v : Byte) :
 
 variable {fld : Impl.X448.X86_64.Field} (hf : FieldOk fld)
 
+theorem encodeItems_eq (F : Impl.X448.X86_64.Field) : inPlace F encodeItems = .block (
+    F.mul (slot 3) (slot 0) (slot 21) ++ (F.mul (slot 4) (slot 1) (slot 21) ++ (freeze (slot 3) ++
+    (signBit ++ (freeze (slot 4) ++ (([.mov .rax (.mem (sc OUT))] : List Instr) ++
+    ((List.range 7).map (fun i => .store (at_ .rax (8 * i)) (w i)) ++
+    (([.store8 (at_ .rax 56) .rsi] : List Instr) ++ Impl.X448.X86_64.restore)))))))) := by
+  simp only [inPlace, encodeItems, Item.flat, fieldCode, fopCode, List.flatMap_cons, List.flatMap_nil,
+    List.append_nil, List.append_assoc]
+
 include hf in
 /-- `encode`: the 57 bytes at `q` are the encoding of `y = Y/Z` and the low
 bit of `x = X/Z`, for `1/Z` in slot 21. -/
 theorem encode_ok {s : State} {base q : Addr} (hs : Scr s base) (hq : word s.mem base OUT = q)
     (hwo : (⟨q, 57⟩ : Region) ∈ s.wr) (hd : (⟨q, 57⟩ : Region).Disjoint ⟨base, 8192⟩)
     {g : Reg → BitVec 64} (hsv : Saved base g s.mem) :
-    WP isa (.block (encode fld)) s fun t =>
+    WP isa (inPlace fld encodeItems) s fun t =>
       bytesAt t.mem q 57 = Proof.X25519.leBytes 56 (E s.mem base 1 * E s.mem base 21).val ++
         [BitVec.ofNat 8 (128 * ((E s.mem base 0 * E s.mem base 21).val % 2))] ∧
       (∀ rd ∈ Impl.X448.X86_64.saved, t.gpr rd.1 = g rd.1) ∧
       (∀ r, r ∉ .rbx :: .rsi :: Proof.X448.X86_64.clob → t.gpr r = s.gpr r) ∧
       Frame [⟨base, 8192⟩, ⟨q, 57⟩] s.mem t.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
-  rw [encode, WP.block_append_iff]
+  rw [encodeItems_eq, WP.block_append_iff]
   refine WP.mono (mulE hf hs 3 0 21) fun s1 ⟨k1, e1⟩ => ?_
   have hs1 := k1.scr hs
   rw [WP.block_append_iff]

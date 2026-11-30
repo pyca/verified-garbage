@@ -112,11 +112,6 @@ def decodeY (yo : Nat) : List Instr :=
     .alu .and .rdx (.imm 0x7f)] ++ (orBad ++
   (freeze (slot yo) ++ (diffWords (slot yo) ++ orBad)))))
 
-/-- `x` in slot `xo`, from `u³v` there and the root in slot 21, and the
-check `v x² = u`. -/
-def decodeX (F : Field) (xo : Nat) : List Instr :=
-  fieldCode F [.mul xo xo 21, .sqr 12 xo, .mul 12 3 12] ++ eqSlots 12 13
-
 /-- The sign: `x` fully reduced; `BAD |= 0` exactly when `x ≠ 0` or the
 sign bit is 0; `NEG` the mask of `x`'s low bit differing from the sign bit;
 then `x` swapped with `-x` (from slot 12) by that mask. -/
@@ -129,10 +124,11 @@ def decodeSign (F : Field) (xo : Nat) : List Instr :=
     cswap (slot xo) (slot 12))))))))
 
 /-- Decode the 57 bytes at `rsi` into slots `xo` and `yo`, with the square root's power
-`rt` (`rootCallFor`). -/
-def decode (F : Field) (xo yo : Nat) (rt : Prog isa) : Prog isa :=
-  .seq (.block (decodeY yo ++ fieldCode F (decodeUV yo xo))) <| .seq rt <|
-    .block (decodeX F xo ++ decodeSign F xo)
+`rt` (`rootCallFor`): `x` from `u³v` there and the root in slot 21, the check `v x² = u`,
+and the sign. -/
+def decode (F : Field) (xo yo : Nat) (rt : Prog isa) (em : List Item → Prog isa := inPlace F) : Prog isa :=
+  .seq (em [.code (decodeY yo), .ops (decodeUV yo xo)]) <| .seq rt <|
+    em [.ops [.mul xo xo 21, .sqr 12 xo, .mul 12 3 12], .code (eqSlots 12 13 ++ decodeSign F xo)]
 
 /-! ## `[S]B + [k](-A)` -/
 
@@ -201,17 +197,17 @@ def vstart : List Instr :=
 
 /-- One decoding: slots 6–7 kept at `RX` and `RY`, the constants, and the point at `PCUR`
 decoded into slots 6–7; then `PCUR` at `A`, and `CNT` moved down (ZF set at 0). -/
-def vdecodeBody (F : Field) (rt : Prog isa) : Prog isa :=
+def vdecodeBody (F : Field) (rt : Prog isa) (em : List Item → Prog isa := inPlace F) : Prog isa :=
   .seq (.block (copyOut RX (slot 6) ++ copyOut RY (slot 7) ++ consts ++ [.mov .rsi (.mem (sc PCUR))])) <|
-  .seq (decode F 6 7 rt) <|
+  .seq (decode F 6 7 rt em) <|
     .block [.mov .rsi (.mem (sc PPK)), .store (sc PCUR) .rsi, .mov .rbx (.mem (sc CNT)),
       .alu .sub .rbx (.imm 1), .store (sc CNT) .rbx]
 
 /-- `R` (the signature's first half) decoded, then `A`: a loop of two iterations, counted by
 `CNT`. `A` ends in slots 6–7 and `R` at `RX` and `RY`. -/
-def vdecode (F : Field) (rt : Prog isa) : Prog isa :=
+def vdecode (F : Field) (rt : Prog isa) (em : List Item → Prog isa := inPlace F) : Prog isa :=
   .seq (.block [.mov .rsi (.mem (sc PSIG)), .store (sc PCUR) .rsi, .mov32 .rbx (.imm 2),
-    .store (sc CNT) .rbx]) (.loop (vdecodeBody F rt) .ne)
+    .store (sc CNT) .rbx]) (.loop (vdecodeBody F rt em) .ne)
 
 /-- `A` negated, with the constants. -/
 def vnegA (F : Field) : List Instr := consts ++ fieldCode F [.sub 6 0 6]
@@ -228,21 +224,20 @@ def vdouble (P : Point64.Ops) : Prog isa :=
 /-- `[4]Q` and `[4]R` compared (`BAD |= 0` exactly when they are the same
 point), the result `eax = (BAD == 0)`, and the callee-saved registers
 restored. -/
-def vfinish (F : Field) (P : Point64.Ops) : Prog isa :=
+def vfinish (F : Field) (P : Point64.Ops) (em : List Item → Prog isa := inPlace F) : Prog isa :=
   .seq (vdouble P) <| .seq (.block vR) <| .seq (vdouble P) <|
-  .block (fieldCode F [.mul 12 3 2, .mul 13 0 5] ++ (eqSlots 12 13 ++
-    (fieldCode F [.mul 12 4 2, .mul 13 1 5] ++ (eqSlots 12 13 ++
-    ([.mov .rdx (.mem (sc BAD))] ++ (isZero ++ ([.mov .rax (.reg .rdx)] ++
-      Impl.X448.X86_64.restore)))))))
+  em [.ops [.mul 12 3 2, .mul 13 0 5], .code (eqSlots 12 13), .ops [.mul 12 4 2, .mul 13 1 5],
+    .code (eqSlots 12 13 ++ ([.mov .rdx (.mem (sc BAD))] ++ (isZero ++ ([.mov .rax (.reg .rdx)] ++
+      Impl.X448.X86_64.restore))))]
 
-/-- `vg_ed448_verify_equation` with the field multiplications `F`, the point operations `P`
-and the square root's power `rt`. -/
-def verifyEquationWith (F : Field) (P : Point64.Ops) (rt : Prog isa) : Prog isa :=
-  .seq (.block ventry) <| .seq vbits <| .seq (.block vstart) <| .seq (vdecode F rt) <|
-    .seq (.block (vnegA F)) <| .seq (Wnaf.joint F P KBITS) (vfinish F P)
+/-- `vg_ed448_verify_equation` with the field multiplications `F` (as `em` emits them), the
+point operations `P` and the square root's power `rt`. -/
+def verifyEquationWith (F : Field) (P : Point64.Ops) (rt : Prog isa) (em : List Item → Prog isa := inPlace F) : Prog isa :=
+  .seq (.block ventry) <| .seq vbits <| .seq (.block vstart) <| .seq (vdecode F rt em) <|
+    .seq (.block (vnegA F)) <| .seq (Wnaf.joint F P KBITS em) (vfinish F P em)
 
 def verifyEquationFor (v : FieldVariant) : Prog isa :=
-  verifyEquationWith v.field v.calls (rootCallFor v)
+  verifyEquationWith v.mulField v.calls (rootCallFor v) (inCalls v.partField)
 
 def verifyEquation : Prog isa := verifyEquationFor .scalar
 def verifyEquationAdx : Prog isa := verifyEquationFor .adx

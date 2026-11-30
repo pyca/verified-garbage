@@ -40,20 +40,21 @@ def addBase (P : Point64.Ops) : Prog isa :=
   .seq (.block (getDigit SDIG)) <|
   .ite .ne (.seq selectBase (.seq P.add (.block Window.accept))) (.block [])
 
-def addKey (F : Field) (P : Point64.Ops) : Prog isa :=
+def addKey (F : Field) (P : Point64.Ops) (em : List Item → Prog isa := inPlace F) : Prog isa :=
   .seq (.block (getDigit KDIG)) <|
-  .ite .ne (.seq selectKey (.seq (Window.add F P) (.block Window.accept))) (.block [])
+  .ite .ne (.seq selectKey (.seq (Window.add F P em) (.block Window.accept))) (.block [])
 
-def step (F : Field) (P : Point64.Ops) : Prog isa :=
+def step (F : Field) (P : Point64.Ops) (em : List Item → Prog isa := inPlace F) : Prog isa :=
   .seq (.block [.alu .sub .rbx (.imm 1)]) <|
-  .seq P.dbl <| .seq (addBase P) <| .seq (addKey F P) <|
+  .seq P.dbl <| .seq (addBase P) <| .seq (addKey F P em) <|
   .block [.alu .test .rbx (.reg .rbx)]
 
-def joint (F : Field) (P : Point64.Ops) (o : Nat) : Prog isa :=
+def joint (F : Field) (P : Point64.Ops) (o : Nat)
+    (em : List Item → Prog isa := inPlace F) : Prog isa :=
   .seq (Window.table P) <|
   .seq (recode VG.Impl.X448.X86_64.BITS SDIG) <|
   .seq (recode o KDIG) <|
   .seq (.block (constSlot 0 0 ++ constSlot 1 1 ++ constSlot 2 1 ++ [.mov32 .rbx (.imm 461)])) <|
-  .loop (step F P) .ne
+  .loop (step F P em) .ne
 
 end VG.Impl.Ed448.X86_64.Wnaf

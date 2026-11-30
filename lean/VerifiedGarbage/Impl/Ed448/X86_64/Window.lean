@@ -51,7 +51,7 @@ def directKeyCoord (c : Nat) : List Instr :=
 /-- The projective formula differs from affine addition only in `A = Z₁Z₂`.
 Form that product in the accumulator's Z slot, then reuse the affine formula's code.
 The accumulator is replaced by the addition result immediately afterwards. -/
-def add (F : Field) (P : Point64.Ops) : Prog isa :=
-  .seq (.block (F.mul (slot 2) (slot 2) (slot 10))) P.add
+def add (F : Field) (P : Point64.Ops) (em : List Item → Prog isa := inPlace F) : Prog isa :=
+  .seq (em [.ops [.mul 2 2 10]]) P.add
 
 end VG.Impl.Ed448.X86_64.Window

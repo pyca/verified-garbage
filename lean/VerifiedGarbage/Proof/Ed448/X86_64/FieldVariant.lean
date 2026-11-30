@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Ed448.X86_64.FieldVariant
 public import VerifiedGarbage.Proof.Ed448.X86_64.Point64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 public import VerifiedGarbage.Proof.Framework.X86_64.Outline
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.X448.X86_64.Adx.Sqr
 import VerifiedGarbage.Proof.X448.X86_64.Adx.Lit
 import VerifiedGarbage.Proof.Ed448.X86_64.Point64.AddSmall
@@ -70,6 +71,47 @@ theorem callField_ok (v : Impl.Ed448.X86_64.FieldVariant) :
   cases v
   · exact Proof.X448.X86_64.baselineCall_ok
   · exact Proof.X448.X86_64.adxCall_ok Proof.X448.X86_64.adx_ok
+
+theorem mulField_eq (v : Impl.Ed448.X86_64.FieldVariant) :
+    v.mulField = Impl.X448.X86_64.keepField v.callField := by
+  cases v <;>
+    simp only [FieldVariant.mulField, FieldVariant.partField, FieldVariant.callField, PartField.flat, flatParts,
+      Part.flat, Impl.X448.X86_64.keepField, Impl.X448.X86_64.baselineCall, Impl.X448.X86_64.adxCall,
+      List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
+
+theorem mulField_ok (v : Impl.Ed448.X86_64.FieldVariant) : Proof.X448.X86_64.FieldOk v.mulField := by
+  rw [mulField_eq]
+  cases v
+  · exact Proof.X448.X86_64.keepField_ok Proof.X448.X86_64.baselineCall_ok Proof.X448.X86_64.baselineCall_scal
+      Proof.X448.X86_64.baseline_ok.a24
+  · exact Proof.X448.X86_64.keepField_ok (Proof.X448.X86_64.adxCall_ok Proof.X448.X86_64.adx_ok)
+      Proof.X448.X86_64.adxCall_scal Proof.X448.X86_64.adx_ok.a24
+
+theorem parts_flat (G : PartField) (is : List Item) :
+    flatParts (is.flatMap (Item.parts G)) = is.flatMap (Item.flat G.flat) := by
+  have hop : ∀ op, flatParts (G.op op) = fopCode G.flat op := fun op => by
+    cases op <;> simp only [PartField.op, fopCode, PartField.flat, flatParts, Part.flat, List.flatMap_cons,
+      List.flatMap_nil, List.append_nil]
+  have happ : ∀ a b : List Part, flatParts (a ++ b) = flatParts a ++ flatParts b := fun a b =>
+    List.flatMap_append
+  have hops : ∀ l : List FOp, flatParts (l.flatMap G.op) = fieldCode G.flat l := fun l => by
+    induction l with
+    | nil => rfl
+    | cons op l ih => rw [List.flatMap_cons, happ, hop, ih]; rfl
+  induction is with
+  | nil => rfl
+  | cons i is ih =>
+    rw [List.flatMap_cons, List.flatMap_cons, happ, ih]
+    congr 1
+    cases i with
+    | code l => simp only [Item.parts, Item.flat, flatParts, Part.flat, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+    | ops l => exact hops l
+
+/-- The items with their multiplications called run as with them in place. -/
+theorem inCalls_same (v : Impl.Ed448.X86_64.FieldVariant) (is : List Item) :
+    SameRuns (inPlace v.mulField is) (inCalls v.partField is).inlineAll := by
+  rw [inPlace, FieldVariant.mulField, ← parts_flat]
+  exact SameRuns.callParts _
 
 theorem double_scal (v : Impl.Ed448.X86_64.FieldVariant) :
     scalCode (.block (fieldCode v.callField doubleOps)) = true := by cases v <;> decide +kernel

@@ -354,6 +354,16 @@ theorem decodeSign_ok {s : State} {base : Addr} (hs : Scr s base) (xo : Index) (
   · intro x h1 h2
     rw [kt.mem x h1, m7, k6.mem x h1, O5 x h2]
 
+/-- `x` in slot `xo`, from `u³v` there and the root in slot 21, and the
+check `v x² = u`. -/
+def decodeX (F : Impl.X448.X86_64.Field) (xo : Nat) : List Instr :=
+  fieldCode F [.mul xo xo 21, .sqr 12 xo, .mul 12 3 12] ++ eqSlots 12 13
+
+theorem decode_eq (F : Impl.X448.X86_64.Field) (xo yo : Nat) (rt : Prog isa) : decode F xo yo rt =
+    .seq (.block (decodeY yo ++ fieldCode F (decodeUV yo xo))) (.seq rt
+      (.block (decodeX F xo ++ decodeSign F xo))) := by
+  simp only [decode, inPlace, Item.flat, decodeX, List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
+
 include hf in
 theorem decodeX_ok {s : State} {base : Addr} (hs : Scr s base) (xo : Index) (hxo : xo = 6 ∨ xo = 8) :
     WP isa (.block (decodeX fld xo.val)) s fun t =>
@@ -414,7 +424,7 @@ theorem decode_ok (hR : RecoverOk) {rt : Prog isa} (hrt : RootOk rt) {s : State}
   have hyx : yo ≠ xo := by rcases hxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
   have hy := slot_lt yo
   simp only [VG.Impl.X448.X86_64.ACC] at hy
-  rw [decode]
+  rw [decode_eq]
   apply WP.seq
   rw [WP.block_append_iff]
   refine WP.mono (decodeY_ok hs hp yo hr8 hr56 hfar) fun s1 ⟨y1, sg1, ⟨c1, hc1, b1⟩, e1, g1, rd1, wr1, o1⟩ => ?_
