@@ -533,4 +533,25 @@ theorem verifiedScrubbedSlotted {name x : String} {xs : List String} {c c' : Pro
 
 end
 
+/-- A contract's precondition, with less of the stack. -/
+theorem _root_.VG.Sig.contract_pre_stack {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
+    {post : sig.Post abi.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+    {n n' : Nat} (hk : 6 ≤ (sig.words abi.ptrBits).length) (hn : n ≤ n') {s : State}
+    (h : (sig.contract abi pre post wa n' leak).pre s) : (sig.contract abi pre post wa n leak).pre s := by
+  rw [pre_args hk] at h ⊢
+  obtain ⟨⟨hs, hwf⟩, hr, hw, hpw, hd, hb, ht⟩ := h
+  refine ⟨⟨?_, hwf⟩, hr, hw, hpw, ?_, hb, ht⟩
+  · right; rcases hs with hs | hs <;> omega
+  · intro r hr a ha
+    simp only [List.mem_cons] at hr
+    rcases hr with rfl | hr
+    · exact hd _ (List.mem_cons_self ..) a ha
+    · rcases Nat.eq_zero_or_pos n with h0 | h0
+      · subst h0; simp [stackBelow] at hr
+      · rw [stackBelow_pos _ h0, List.mem_singleton] at hr
+        subst hr
+        have hn0 : 0 < n' := by omega
+        refine (hd (below (s.gpr .rsp) n') (List.mem_cons_of_mem _ (by rw [stackBelow_pos _ hn0]; simp)) a ha).sub_left
+          (below_sub hn (by rcases hs with hs | hs <;> omega))
+
 end VG.X86_64

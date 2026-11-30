@@ -2857,6 +2857,18 @@ pub(crate) mod vg_rsa_pkcs1_encrypt_precomputed_adx;
 pub(crate) mod vg_rsa_pkcs1_encrypt_precomputed_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_rsa_pkcs1_recover_precomputed_shared.rs"]
+pub(crate) mod vg_rsa_pkcs1_recover_precomputed_shared;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_pkcs1_sign_precomputed_shared.rs"]
+pub(crate) mod vg_rsa_pkcs1_sign_precomputed_shared;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_pkcs1_verify_precomputed_shared.rs"]
+pub(crate) mod vg_rsa_pkcs1_verify_precomputed_shared;
+
+#[rustfmt::skip]
 #[path = "internal/vg_rsa_prime_search.rs"]
 pub(crate) mod vg_rsa_prime_search;
 
