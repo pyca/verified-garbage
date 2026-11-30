@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Bignum.X86_64.CrtSel
 public import VerifiedGarbage.Proof.Bignum.X86_64.Mont
 public import VerifiedGarbage.Proof.RsaKeyGen.Slots
 public import VerifiedGarbage.Proof.RsaKeyGen.Table
+public import VerifiedGarbage.Impl.Bignum.X86_64.MontFn
 public import VerifiedGarbage.Impl.MillerRabin.X86_64.Round
 import VerifiedGarbage.Proof.MillerRabin.X86_64.CallCorrect
 import VerifiedGarbage.Proof.MillerRabin.X86_64.CallCT
@@ -44,6 +45,10 @@ structure RoundArith where
   of a function, which inline to `mont.mm` (`Verified.of_inline`), or
   `mont.mm`. -/
   mm : Nat → Nat → Nat → Prog isa
+  /-- The function it calls. -/
+  mmName : String
+  mmBody : Prog isa
+  mmEq : mm = VG.Impl.Bignum.X86_64.MontFn.call mmName mmBody
   mmOk : ∀ o a b, (mm o a b).InlineOk = true
   mmInline : ∀ o a b, (mm o a b).inline = mont.mm o a b
   /-- It never touches MXCSR. -/

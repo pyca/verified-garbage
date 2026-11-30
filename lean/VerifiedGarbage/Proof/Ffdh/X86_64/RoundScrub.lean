@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Ffdh.X86_64.Cached.SearchProof.Verified
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchVerified
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
+public import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
 import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
@@ -89,40 +90,153 @@ theorem key_spSafe (v : RoundImpl) :
 def searchStack : String → Nat := fun s => if s = "r" then 128 else if s = "prep" then 16 else 8
 
 theorem search_stub :
-    stubSideG (Impl.Ffdh.X86_64.Generation.Search.code (Impl.Ffdh.X86_64.ParameterCandidate.code stubMM
+    stubCalleeG (Impl.Ffdh.X86_64.Generation.Search.code (Impl.Ffdh.X86_64.ParameterCandidate.code stubMM
       (Impl.Ffdh.X86_64.ParameterCandidate.prepareCall "prep" stubMM) (Impl.MillerRabin.X86_64.Caller.call "r" (.block []))))
-      VecLevel.sse.level searchStack 160 [] = true := by lit_decide
+      VecLevel.sse.level searchStack 160 = true := by lit_decide
+
+/-! ## The search's calls through slots -/
+
+/-- The functions the search calls through slots. -/
+def searchFns (v : RoundImpl) : List String := [v.mmName, "vg_ffdh_prepare_modulus" ++ v.arithSuffix, v.name]
+
+/-- The search as emitted over `v`. -/
+def searchFn (v : RoundImpl) : Prog isa :=
+  Impl.Ffdh.X86_64.Fn.sievedParameterSearch v.level v.mmName v.mmBody ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) v.name v.code
+
+/-- The code `v`'s search calls, which is the same for every `v`. -/
+def searchShared (v : RoundImpl) : Prog isa :=
+  Impl.Ffdh.X86_64.Fn.searchShared v.mmName v.mmBody ("vg_ffdh_prepare_modulus" ++ v.arithSuffix)
+    (Impl.Ffdh.X86_64.ParameterCandidate.prepareModulus (Impl.Bignum.X86_64.MontFn.call v.mmName v.mmBody)
+      (Impl.Bignum.X86_64.R2Words.choice (Impl.Bignum.X86_64.MontFn.call v.mmName v.mmBody))) v.name v.code
+
+theorem search_slotted (v : RoundImpl) :
+    Slotted (slotOffs 4 (searchFns v)) 0 (Generation.searchCode v) (searchShared v) := by
+  unfold Generation.searchCode Proof.Ffdh.X86_64.ParameterCandidate.candidateCode
+  rw [v.mmEq]
+  have h₀ : ∀ o a b, Slotted (slotOffs 4 (searchFns v)) 32 (Impl.Bignum.X86_64.MontFn.call v.mmName v.mmBody o a b)
+      (.seq (.block (Impl.Bignum.X86_64.MontFn.args o a b)) (Impl.Ffdh.X86_64.Fn.searchSlot 0 v.mmName v.mmBody)) :=
+    fun _ _ _ => .seq (.refl _) (.slot _ (.head _))
+  have h₁ : ∀ c, Slotted (slotOffs 4 (searchFns v)) 32 (.call ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) c)
+      (Impl.Ffdh.X86_64.Fn.searchSlot 1 ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) c) :=
+    fun _ => .slot _ (.tail _ (.head _))
+  have h₂ : Slotted (slotOffs 4 (searchFns v)) 32 (Impl.MillerRabin.X86_64.Caller.call v.name v.code)
+      (.seq (.block Impl.MillerRabin.X86_64.Caller.save) (.seq (Impl.Ffdh.X86_64.Fn.searchSlot 2 v.name v.code)
+        (.block Impl.MillerRabin.X86_64.Caller.restore))) :=
+    .seq (.refl _) (.seq (.slot _ (.tail _ (.tail _ (.head _)))) (.refl _))
+  refine .seq (.refl _) (.seq (.loop _ (.seq (.refl _) (.seq (.ite _ (.refl _) (.seq (.frame _ _ (.seq (.refl _) ?_))
+    (.refl _))) (.refl _)))) (.refl _))
+  have phase : ∀ {prep next next' : Prog isa} {q : Bool} {c : Impl.Ffdh.X86_64.ParameterCandidate.Checks},
+      Slotted (slotOffs 4 (searchFns v)) 32 next next' → Slotted (slotOffs 4 (searchFns v)) 32
+        (Impl.Ffdh.X86_64.ParameterCandidate.phaseTest
+        (Impl.Bignum.X86_64.MontFn.call v.mmName v.mmBody)
+        (Impl.Ffdh.X86_64.ParameterCandidate.prepareCall ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) (Impl.Bignum.X86_64.MontFn.call v.mmName v.mmBody))
+        (Impl.MillerRabin.X86_64.Caller.call v.name v.code) prep q c next)
+        (Impl.Ffdh.X86_64.ParameterCandidate.phaseTest
+        (fun o a b => .seq (.block (Impl.Bignum.X86_64.MontFn.args o a b)) (Impl.Ffdh.X86_64.Fn.searchSlot 0 v.mmName v.mmBody))
+        (Impl.Ffdh.X86_64.Fn.searchSlot 1 ("vg_ffdh_prepare_modulus" ++ v.arithSuffix)
+          (Impl.Ffdh.X86_64.ParameterCandidate.prepareModulus (Impl.Bignum.X86_64.MontFn.call v.mmName v.mmBody)
+            (Impl.Bignum.X86_64.R2Words.choice (Impl.Bignum.X86_64.MontFn.call v.mmName v.mmBody))))
+        (.seq (.block Impl.MillerRabin.X86_64.Caller.save) (.seq (Impl.Ffdh.X86_64.Fn.searchSlot 2 v.name v.code)
+          (.block Impl.MillerRabin.X86_64.Caller.restore))) prep q c next') := fun hn =>
+    .seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (.seq (h₁ _) (.seq (.refl _) (.loop _ (.seq (.refl _)
+      (.seq (.seq (.refl _) (.ite _ (.refl _) (.seq (.seq (h₀ _ _ _) h₂) (.refl _)))) (.refl _))))))
+      (.seq (.refl _) (.ite _ hn (.refl _))))))
+  exact .seq (.seq (.refl _) (.ite _ (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.ite _
+    (.seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.ite _ (.seq (.refl _) (.ite _ (.seq (.refl _)
+      (.seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.ite _ (.seq (.refl _)
+        (.seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.ite _ (.seq (.refl _)
+          (phase (phase (phase (.refl _))))) (.refl _))))))) (.refl _))))))) (.refl _))) (.refl _))))) (.refl _))))))) (.refl _)
+
+/-- `parameterSearch`'s state: a word of it. -/
+theorem state_word {m₁ m₂ : Mem} {o : Addr} (d : Nat) (hd : d + 8 ≤ 128)
+    (h : ∀ a, Region.Contains ⟨o, 128⟩ a 1 → m₁ a = m₂ a) :
+    m₂.readW (o + BitVec.ofNat 64 d) 64 = m₁.readW (o + BitVec.ofNat 64 d) 64 :=
+  Mem.readW_congr fun t ht => by
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+    exact (h _ (Scrub.contains_of (by omega))).symm
+
+/-- `sievedParameterSearchAskedContract`'s postcondition, of what it reads. -/
+def Posted (bits gen outLen attempts : Nat) (tape out : List Byte) (used state : List (BitVec 64)) (r : BitVec 32) : Prop :=
+  let result := Spec.Ffdh.sievedParameterSearch bits gen attempts tape
+  r.toNat = result.status ∧
+  out = (match result with
+    | .accepted p _ => Spec.Rsa.i2osp p outLen
+    | _ => List.replicate outLen 0) ∧
+  used = [BitVec.ofNat 64 result.used] ∧
+  ∃ requested, state = [BitVec.ofNat 64 result.remaining, BitVec.ofNat 64 outLen,
+    BitVec.ofNat 64 (Spec.Ffdh.parameterEntropy bits), BitVec.ofNat 64 requested] ∧
+    Proof.Ffdh.Asked bits result requested
 
 /-- `Proof.Ffdh.sievedParameterSearchAskedApi`'s function as emitted over `v`
 meets its contract in constant time and returns without secret residue. -/
 theorem search_asked (v : RoundImpl) :
-    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.sievedParameterSearch v.level v.mm ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) v.name v.code)
-      (Proof.Ffdh.sievedParameterSearchAskedApi.contract X86_64.abi 160) 32 :=
-  verifiedScrubbedAllFillG (api := Proof.Ffdh.sievedParameterSearchAskedApi)
-    { code := Generation.searchCode v
-      verified := Generation.search_verified v
-      spSafe := Generation.searchCode_sp v } _
-    (Proof.Ffdh.X86_64.Scrub.sievedParameterSearchOut _)
-    (by
+    VerifiedScrubbed target (searchFn v)
+      (Proof.Ffdh.sievedParameterSearchAskedContract (X86_64.abi.withFns (searchFns v)) 224) 32 := by
+  refine verifiedScrubbedSlotted (sig := Spec.Ffdh.parameterSearchSig) (stack := 160) (bytes := 56) v.level
+    (Generation.search_verified v) (search_slotted v) (Generation.searchCode_sp v)
+    (calleeSide_of_fillG (by
       have hm := v.mmSide
       have hr := calleeSide_call v.side
       unfold Generation.searchCode ParameterCandidate.candidateCode
-      fill_gen)
-    (Nat.zero_le _) (Nat.le_refl _) (ha := search_stub)
+      fill_gen) (Nat.zero_le _) search_stub) (by show 6 ≤ 10; decide)
+    (by simp only [List.length_cons, List.length_nil]; show 8 * (4 + 3) ≤ 56 ∧ _; decide) (by decide)
+    (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
+    (fun vs m m₁ m₂ r hl hp hb h => ?_) Generation.search_sat (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
+  · match vs, hl with
+    | [out, outLen, used, bits, gen, rand, randLen, scr, scrLen, state], _ =>
+      simp only [Spec.Ffdh.parameterSearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size] at hb
+      obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9⟩ := h
+      have hs := hb.2.2.2.2
+      have e0 := state_word 0 (by decide) hs
+      rw [show state + BitVec.ofNat 64 0 = state from BitVec.add_zero _] at e0
+      have e6 : (m₂.readW state 64).toNat ≤ Spec.Ffdh.parameterAttempts _ := e0.symm ▸ a6
+      have e7 : m₂.readW (state + 8) 64 = _ := (state_word 8 (by decide) hs).trans a7
+      have e8 : m₂.readW (state + 16) 64 = _ := (state_word 16 (by decide) hs).trans a8
+      exact ⟨a1, a2, a3, a4, a5, e6, e7, e8, a9⟩
+  · match vs, hl with
+    | [out, outLen, used, bits, gen, rand, randLen, scr, scrLen, state], _ =>
+      simp only [Spec.Ffdh.parameterSearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size] at hb
+      have e0 := state_word 0 (by decide) hb.2.2.2.2
+      rw [show state + BitVec.ofNat 64 0 = state from BitVec.add_zero _] at e0
+      have er : Spec.Rsa.bytesAt m₂ rand randLen.toNat = Spec.Rsa.bytesAt m₁ rand randLen.toNat := Scrub.bytesAt_of hb.2.2.1
+      have h' : Posted bits.toNat (gen.setWidth 32).toNat outLen.toNat (m₁.readW state 64).toNat (Spec.Rsa.bytesAt m₁ rand randLen.toNat)
+        (Spec.Rsa.bytesAt m' out outLen.toNat) (Spec.Rsa.wordsAt m' used 1) (Spec.Rsa.wordsAt m' state 4) r := h
+      show Posted bits.toNat (gen.setWidth 32).toNat outLen.toNat (m₂.readW state 64).toNat (Spec.Rsa.bytesAt m₂ rand randLen.toNat)
+        (Spec.Rsa.bytesAt m' out outLen.toNat) (Spec.Rsa.wordsAt m' used 1) (Spec.Rsa.wordsAt m' state 4) r
+      rw [e0, er]
+      exact h'
+  · match vs, hl with
+    | [out, outLen, used, bits, gen, rand, randLen, scr, scrLen, state], _ =>
+      simp only [Spec.Ffdh.parameterSearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size] at hb
+      have h' : Posted bits.toNat (gen.setWidth 32).toNat outLen.toNat (m.readW state 64).toNat (Spec.Rsa.bytesAt m rand randLen.toNat)
+        (Spec.Rsa.bytesAt m₁ out outLen.toNat) (Spec.Rsa.wordsAt m₁ used 1) (Spec.Rsa.wordsAt m₁ state 4) r := h
+      show Posted bits.toNat (gen.setWidth 32).toNat outLen.toNat (m.readW state 64).toNat (Spec.Rsa.bytesAt m rand randLen.toNat)
+        (Spec.Rsa.bytesAt m₂ out outLen.toNat) (Spec.Rsa.wordsAt m₂ used 1) (Spec.Rsa.wordsAt m₂ state 4) r
+      rw [Scrub.bytesAt_of hb.1, Scrub.wordsAt_of hb.2.1, Scrub.wordsAt_of hb.2.2.2.2]
+      exact h'
+  · obtain rfl := Option.some.inj hf
+    match vs, hl with
+    | [out, outLen, used, bits, gen, rand, randLen, scr, scrLen, state], _ =>
+      simp only [Spec.Ffdh.parameterSearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size] at hb
+      show (Spec.Rsa.bytesAt m₁ rand randLen.toNat).map (·.toNat) ++ (Spec.Rsa.wordsAt m₁ state 4).map (·.toNat) =
+        (Spec.Rsa.bytesAt m₂ rand randLen.toNat).map (·.toNat) ++ (Spec.Rsa.wordsAt m₂ state 4).map (·.toNat)
+      rw [Scrub.bytesAt_of hb.2.2.1, Scrub.wordsAt_of hb.2.2.2.2]
 
 theorem search_scrubbed (v : RoundImpl) :
-    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.sievedParameterSearch v.level v.mm ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) v.name v.code)
-      (Spec.Ffdh.sievedParameterSearchContract X86_64.abi 160) 32 :=
+    VerifiedScrubbed target (searchFn v)
+      (Spec.Ffdh.sievedParameterSearchContract (X86_64.abi.withFns (searchFns v)) 224) 32 :=
   Proof.Ffdh.sievedParameterSearch_imp (search_asked v) id
 
 theorem search_public (v : RoundImpl) :
-    Spec.Ffdh.sievedParameterSearchOut.Of X86_64.abi (Impl.Ffdh.X86_64.Fn.sievedParameterSearch v.level v.mm ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) v.name v.code)
-      (Spec.Ffdh.sievedParameterSearchContract X86_64.abi 160) :=
+    Spec.Ffdh.sievedParameterSearchOut.Of (X86_64.abi.withFns (searchFns v)) (searchFn v)
+      (Spec.Ffdh.sievedParameterSearchContract (X86_64.abi.withFns (searchFns v)) 224) :=
   Proof.Ffdh.sievedParameterSearch_public (search_asked v)
 
-theorem search_spSafe (v : RoundImpl) :
-    (Impl.Ffdh.X86_64.Fn.sievedParameterSearch v.level v.mm ("vg_ffdh_prepare_modulus" ++ v.arithSuffix) v.name v.code).all
-      (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (Generation.searchCode_sp v)
+theorem search_spSafe (v : RoundImpl) : (searchFn v).all (fun i => !isa.writesSp i) = true :=
+  scrubKs_spSafe (forwardS_spSafe ((search_slotted v).all (fun _ => rfl) (Generation.searchCode_sp v)))
 
 end VG.Proof.Ffdh.X86_64.RoundScrub

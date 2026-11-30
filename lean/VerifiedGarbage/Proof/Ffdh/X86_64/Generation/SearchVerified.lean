@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.EntropyRequest
 public import VerifiedGarbage.Proof.Ffdh.ParameterPublic
+import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
 import VerifiedGarbage.Proof.Ffdh.SievedBounds
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchLayout
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Generation.SearchCTData
@@ -1305,14 +1306,16 @@ private def searchSat : State where
   rd := [⟨0x3000, 0⟩, ⟨0x6008, 32⟩]
   wr := [⟨0x1000, 64⟩, ⟨0x2000, 8⟩, ⟨0x8000, 1056 * 8⟩, ⟨0x4000, 128⟩]
 
+theorem search_sat : ∃ s, (sievedParameterSearchAskedContract abi 224).pre s := by
+  sig_implies_sat [sievedParameterSearchAskedContract, parameterSearchSig, abi, argRegs, stackBelow,
+    stackArgs_four, List.append_eq, searchSat]
+    [searchSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using searchSat
+
 theorem search_implies : searchContract.Implies (sievedParameterSearchAskedContract abi 160) where
   pre := search_implies_pre
   post := search_implies_post
   pub := search_implies_pub
-  sat := by
-    sig_implies_sat [sievedParameterSearchAskedContract, parameterSearchSig, abi, argRegs, stackBelow,
-      searchContract, searchPre, stackArgs_four, List.append_eq, searchSat]
-      [searchSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using searchSat
+  sat := search_sat.imp fun _ => Sig.contract_pre_stack (sig := parameterSearchSig) (by show 6 ≤ 10; decide) (by decide)
 
 end VG.Proof.Ffdh.X86_64.Generation
 

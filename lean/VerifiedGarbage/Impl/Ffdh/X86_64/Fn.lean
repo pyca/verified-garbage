@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
+public import VerifiedGarbage.Impl.Bignum.X86_64.MontFn
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Generation.Init
 public import VerifiedGarbage.Impl.Ffdh.X86_64.KeyGeneration.Init
@@ -50,13 +52,33 @@ def cachedKeySearch (v : VecLevel) (name : String) (mul : Nat → Nat → Nat �
   scrubAll v 32 72
     (Cached.Search.code (.call name (Cached.Generate.code mul (r2 mul .call) .call)))
 
+/-- A call of the function `n`, whose code is `c`, through slot `i` above the
+four stack arguments of `searchShared`, from its frame of 32 bytes. -/
+def searchSlot (i : Nat) (n : String) (c : Prog isa) : Prog isa :=
+  .icall (.callm { base := .rsp, disp := ((32 + 8 * (5 + i) : Nat) : Int) }) n c (.block [])
+
+/-- `vg_ffdh_generate_parameters_shared`: the search, calling the Montgomery
+multiplication, the modulus's preparation and the Miller–Rabin round through
+slots. Its code is the same whatever they are. -/
+def searchShared (mulName : String) (mul : Prog isa) (prepareName : String) (prepare : Prog isa)
+    (roundName : String) (round : Prog isa) : Prog isa :=
+  Generation.Search.code (ParameterCandidate.code
+    (fun o a b => .seq (.block (Bignum.X86_64.MontFn.args o a b)) (searchSlot 0 mulName mul))
+    (searchSlot 1 prepareName prepare)
+    (.seq (.block MillerRabin.X86_64.Caller.save) (.seq (searchSlot 2 roundName round)
+      (.block MillerRabin.X86_64.Caller.restore))))
+
 /-- `Spec.Ffdh.sievedParameterSearchApi`'s function as emitted, over the
-Montgomery multiplication `mul` and the Miller–Rabin round `round` named
-`roundName`. -/
-def sievedParameterSearch (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (prepareName roundName : String)
+Montgomery multiplication `mul` named `mulName`, the preparation with it named
+`prepareName` and the Miller–Rabin round `round` named `roundName`: it calls
+`searchShared` with their addresses. Its frame (56 bytes), its call (8) and
+`searchShared` (160) use 224 bytes of stack. -/
+def sievedParameterSearch (v : VecLevel) (mulName : String) (mul : Prog isa) (prepareName roundName : String)
     (round : Prog isa) : Prog isa :=
-  scrubAll v 32 160
-    (Generation.Search.code (ParameterCandidate.code mul (ParameterCandidate.prepareCall prepareName mul) (VG.Impl.MillerRabin.X86_64.Caller.call roundName round)))
+  scrubAll v 32 224 (ForwardCall.X86_64.forwardS 56 4 [mulName, prepareName, roundName]
+    "vg_ffdh_generate_parameters_shared" (searchShared mulName mul prepareName
+      (ParameterCandidate.prepareModulus (Bignum.X86_64.MontFn.call mulName mul)
+        (R2Words.choice (Bignum.X86_64.MontFn.call mulName mul))) roundName round))
 
 /-- `Spec.Ffdh.checkPublicApi`'s function as emitted, over the Montgomery
 multiplication `mul` and the exponentiation `ex`, its cleanup at the level
