@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
 public import VerifiedGarbage.Proof.Argon2.X86_64.DeriveRegions
 meta import VerifiedGarbage.Proof.Argon2.X86_64.DeriveRegions
 public import VerifiedGarbage.Proof.Argon2.X86_64.DeriveLit
@@ -1411,8 +1412,7 @@ theorem code_ctl [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String
   unfold Impl.Argon2.X86_64.Derive.code
   apply frame_ctlC
   simp only [Impl.Argon2.X86_64.Derive.body, Impl.Argon2.X86_64.InitialBody.code,
-    Impl.Argon2.X86_64.InitFill.code, Impl.Argon2.X86_64.FillFinish.code,
-    Impl.Argon2.X86_64.Caller.call, ctlC]
+    Impl.Argon2.X86_64.InitFill.code, Impl.Argon2.X86_64.FillFinish.code, ctlC]
   rw [ctlC_of_allInstrs (initial_mxcsr v), ctlC_of_allInstrs (memory_mxcsr v name),
     ctlC_of_allInstrs (finish_mxcsr v name), fill_ctlC]
   lit_decide
