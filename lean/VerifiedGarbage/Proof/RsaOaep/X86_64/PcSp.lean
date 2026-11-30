@@ -28,9 +28,9 @@ theorem code_spSafe (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (v : PublicImpl) :
     (Impl.RsaOaep.X86_64.Precomputed.encrypt (Proof.HashTable.X86_64.fnsOf vs) v.name v.code).all
       (fun i => !isa.writesSp i) = true := by
   obtain ⟨hgi, hgu, hgf⟩ := Proof.HashTable.X86_64.fnsGood_of vs
-  simp only [Impl.RsaOaep.X86_64.Precomputed.encrypt, encBodyWith, byLen, lens, encChecks,
+  simp only [Impl.RsaOaep.X86_64.Precomputed.encrypt, encBodyWith, encChecks,
     Impl.RsaOaep.X86_64.Precomputed.encMain, encEm, encFail, mgfT, seqs, Code.all, zeroOut_good.all,
-    clearEm_good.all, (copySeed_good _).all, (hashLabelT_good hgi hgu hgf oDig).all, (copyLh_good _).all,
+    clearEm_good.all, copySeed_good.all, (hashLabelT_good hgi hgu hgf oDig).all, copyLh_good.all,
     putMsg_good.all, (Table.mgfT_good hgi hgu hgf _).all, v.spSafe, Bool.and_true]
   rfl
 

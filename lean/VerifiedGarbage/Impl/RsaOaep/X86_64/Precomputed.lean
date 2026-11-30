@@ -29,15 +29,15 @@ open VG.Impl.Mgf1.X86_64.Table (Fns)
 def pubArgs : List Instr := X86_64.pubArgs ++
   ([.mov .rdx (.mem (arg 8)), .mov .rcx (.mem (arg 9))] : List Instr)
 
-variable (H : Stream) (f : Fns) (pubN : String) (pubC : Prog isa)
+variable (f : Fns) (pubN : String) (pubC : Prog isa)
 
 /-- After the checks. -/
 def encMain : Prog isa :=
-  seqs [encEm H f, .block (dbArgs H), mgfT f 11, .block (seedArgs H), mgfT f 11, .block pubArgs,
+  seqs [encEm f, .block dbArgs, mgfT f 11, .block seedArgs, mgfT f 11, .block pubArgs,
     .call pubN pubC]
 
 /-- `vg_rsa_oaep_encrypt_precomputed`. -/
 def encrypt : Prog isa :=
-  .frame (.alloc frameBytes) (encBodyWith (fun d => encMain (ofLen d) f pubN pubC)) (.free frameBytes)
+  .frame (.alloc frameBytes) (encBodyWith (encMain f pubN pubC)) (.free frameBytes)
 
 end VG.Impl.RsaOaep.X86_64.Precomputed
