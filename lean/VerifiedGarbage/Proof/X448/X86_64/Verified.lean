@@ -5,7 +5,8 @@ public import VerifiedGarbage.Proof.X448.X86_64.Main
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
-import VerifiedGarbage.Proof.Framework.X86_64.Outline
+import VerifiedGarbage.Proof.Framework.X86_64.Parts
+import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.LitShare
 import VerifiedGarbage.Proof.X448.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.Offset
@@ -31,7 +32,7 @@ Correct as its code with its calls inlined (`correct_flat`),
 constant time (by taint tracking, which follows the call: the only branches
 are on the loop counters, and every address is an argument plus a constant or
 a counter), satisfiability, and the shared contract of `Spec/` with 16 bytes
-of stack, for the calls' return addresses (`Verified.of_runs_ct`).
+of stack, for the calls' return addresses (`Verified.of_same_ct`).
 -/
 
 @[expose] public section
@@ -59,7 +60,7 @@ theorem x448_ok (s : State) (hs : Proof.X448.x448X86_64.pre s) :
       Proof.X448.x448X86_64.post s s' := by
   obtain ⟨t, s', he, h⟩ := correct_flat baseline_ok baselineCall_ok baselineCall_scal
     (keepField_ok baselineCall_ok baselineCall_scal fun hs _ _ ho ha => baseline_ok.a24 hs ho ha) "" (Pre.of s hs)
-  obtain ⟨t', he'⟩ := Runs.outline _ _ _ _ _ he
+  have he' := x448With_same baselineParts_flat _ _ _ _ he
   exact ⟨t, s', he, abiPreserved_of_exec (c := Impl.X448.X86_64.x448.inlineAll)
     (Code.allInstrs_inlineAll (by lit_decide)) he' h.1, h.2⟩
 
@@ -106,8 +107,8 @@ theorem x448_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 
 theorem x448_verified :
     Verified X86_64.target Impl.X448.X86_64.x448 (Proof.X448.x448Contract X86_64.abi 16) :=
-  Verified.of_runs_ct (b := Impl.X448.X86_64.x448Flat Impl.X448.X86_64.baseline Impl.X448.X86_64.baselineCall "")
-    (Runs.outline _ _) x448_inlineOk (by decide) x448_ok x448_ct x448_implies16
+  Verified.of_same_ct (b := (Impl.X448.X86_64.x448Flat Impl.X448.X86_64.baseline Impl.X448.X86_64.baselineCall "").inlineAll)
+    (x448With_same baselineParts_flat _) x448_inlineOk (by decide) x448_ok x448_ct x448_implies16
     (fun _ h => Sig.clearN_of_pre (d := 1) h) x448_patch
 
 /-! ## `vg_x448_base` -/
@@ -131,7 +132,7 @@ theorem x448Base_ok (s : State) (hs : Proof.X448.x448BaseX86_64.pre s) :
       Proof.X448.x448BaseX86_64.post s s' := by
   obtain ⟨t, s', he, h⟩ := correctBase_flat baseline_ok baselineCall_ok baselineCall_scal
     (keepField_ok baselineCall_ok baselineCall_scal fun hs _ _ ho ha => baseline_ok.a24 hs ho ha) "" (BasePre.of s hs)
-  obtain ⟨t', he'⟩ := Runs.outline _ _ _ _ _ he
+  have he' := x448BaseWith_same baselineParts_flat _ _ _ _ he
   exact ⟨t, s', he, abiPreserved_of_exec (c := Impl.X448.X86_64.x448Base.inlineAll)
     (Code.allInstrs_inlineAll (by lit_decide)) he' h.1, h.2⟩
 
@@ -174,8 +175,8 @@ theorem x448Base_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 
 theorem x448Base_verified :
     Verified X86_64.target Impl.X448.X86_64.x448Base (Spec.X448.x448BaseContract X86_64.abi 16) :=
-  Verified.of_runs_ct (b := Impl.X448.X86_64.x448BaseFlat Impl.X448.X86_64.baseline Impl.X448.X86_64.baselineCall "")
-    (Runs.outline _ _) x448Base_inlineOk (by decide) x448Base_ok x448Base_ct x448Base_implies16
+  Verified.of_same_ct (b := (Impl.X448.X86_64.x448BaseFlat Impl.X448.X86_64.baseline Impl.X448.X86_64.baselineCall "").inlineAll)
+    (x448BaseWith_same baselineParts_flat _) x448Base_inlineOk (by decide) x448Base_ok x448Base_ct x448Base_implies16
     (fun _ h => Sig.clearN_of_pre (d := 1) h) x448Base_patch
 
 end VG.Proof.X448.X86_64

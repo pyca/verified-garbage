@@ -108,8 +108,9 @@ variable {fld : Field} (hf : FieldOk fld wclob) (hv : scalCode (.block (opsList 
 omit hf hv in
 theorem step_eq : step fld = stepPre ++ (keepIn ++ (opsList fld ++
     ([.movqR .rbx .xmm6, .movqR .rsi .xmm7, .alu .test .rbx (.reg .rbx)] : List Instr))) := by
-  delta step stepPre opsList keepOut
-  simp only [List.append_assoc]
+  delta stepPre opsList
+  simp only [step, stepItems, flatItems, FItem.flat, keepOut, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+    List.append_assoc]
   rfl
 
 /-- The slots after the field operations of an iteration. -/
