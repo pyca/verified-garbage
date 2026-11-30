@@ -115,6 +115,13 @@ theorem dblEndReads_relCT {K : WinCfg} {p o : Pt} {dbl : RcbSlots → Pt → Pt 
   split at hc
   · rename_i h
     rw [ite_eq_left h]
+    rw [coldDbl_inline h] at hc ⊢
+    exact coldField_relCT hL hm hS hR hc
+  rename_i h
+  rw [ite_eq_right h]
+  split at hc
+  · rename_i h
+    rw [ite_eq_left h]
     exact fieldProgram_relCT hc fun _ hi => WP.mono (fprogB_ok hL hm _ hi hS hR) fun _ ht => ht.2
   rename_i h
   rw [ite_eq_right h]

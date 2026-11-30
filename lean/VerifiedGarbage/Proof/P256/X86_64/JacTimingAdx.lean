@@ -107,9 +107,9 @@ open VG.Proof.Weierstrass.X86_64
 
 def nafJacWin := p256.winCfg Impl.Ecdh.X86_64.PX Impl.Ecdh.X86_64.PY Impl.Ecdh.X86_64.BP
 
-/-- The doubling of the additions' end (`CachedJac.dblEnd`), field operation by field operation. -/
+/-- The doubling of the additions' end (`CachedJac.dblEnd`), in general arithmetic. -/
 theorem nafDouble_ct :
-    ScratchCT (fprogB nafJacWin.M (Impl.Weierstrass.dblJMul nafJacWin.S nafJacWin.R nafJacWin.D)).inline :=
+    ScratchCT (CachedJac.dblEnd nafJacWin nafJacWin.R nafJacWin.D Impl.Weierstrass.dblJMul).inline :=
   VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
 theorem nafCachedJac_checks : CachedJacChecks nafJacWin nafJacWin.R nafJacWin.E nafJacWin.D 5056 := by
