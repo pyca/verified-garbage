@@ -1,7 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.RsaOaep.X86_64
-public import VerifiedGarbage.Impl.ForwardCall.X86_64
+public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
+public import VerifiedGarbage.Impl.RsaPkcs1Enc.X86_64.Decrypt
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 
 /-!
@@ -113,11 +114,30 @@ namespace VG.Impl.RsaPkcs1Enc.X86_64.Fn
 open VG.X86_64
 open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 
-/-- `Spec.RsaPkcs1Enc.decryptPrecomputedApi`'s function as emitted,
-calling `vg_rsa_pkcs1_decrypt_precomputed_body`'s code `callee` by `name`, then
-its cleanup at the level `v`: the 3784 bytes of stack its frame (296), its
-call (8) and the callee (3480) use zeroed. -/
-def decryptPrecomputed (v : VecLevel) (name : String) (callee : Prog isa) : Prog isa :=
-  scrubAll v 32 3784 (Front.code name callee)
+/-- The call through the slot of function `i` of `shared` from the frame of
+`vg_rsa_pkcs1_decrypt_precomputed_body`: above that frame and its return
+address, `Front.code`'s frame, and the return address and 19 stack arguments
+of `shared`. -/
+def slotCall (i : Nat) (n : String) (c : Prog isa) : Prog isa :=
+  .icall (.callm { base := .rsp, disp := ((216 + 8 + 296 + 8 * (20 + i) : Nat) : Int) }) n c (.block [])
+
+/-- `vg_rsa_pkcs1_decrypt_precomputed_shared`: `Front.code`, calling
+`vg_rsa_pkcs1_decrypt_precomputed_body`, which calls the private-key operation
+and the hash functions through slots above the stack arguments. Its code is
+the same whatever they are. -/
+def shared (H : Impl.Pbkdf2.Md.X86_64.Hash) (privN : String) (priv : Prog isa) : Prog isa :=
+  Front.code "vg_rsa_pkcs1_decrypt_precomputed_body" (Decrypt.codeP H privN priv slotCall)
+
+/-- The functions `shared` calls through slots. -/
+def fns (H : Impl.Pbkdf2.Md.X86_64.Hash) (privN : String) : List String :=
+  [privN, H.updN, H.finN, H.hmacInitN, H.hmacFinN]
+
+/-- `Spec.RsaPkcs1Enc.decryptPrecomputedApi`'s function as emitted, which
+calls `shared` with the addresses of the functions it calls, then
+its cleanup at the level `v`: the 3992 bytes of stack its frame (200), its
+call (8) and `shared` (3784) use zeroed. -/
+def decryptPrecomputed (v : VecLevel) (H : Impl.Pbkdf2.Md.X86_64.Hash) (privN : String) (priv : Prog isa) : Prog isa :=
+  scrubAll v 32 3992 (Impl.ForwardCall.X86_64.forwardS 200 19 (fns H privN) "vg_rsa_pkcs1_decrypt_precomputed_shared"
+    (shared H privN priv))
 
 end VG.Impl.RsaPkcs1Enc.X86_64.Fn

@@ -791,13 +791,22 @@ theorem forwardS_run {name : String} {body : Prog isa} (hk : 6 ≤ (sig.words ab
     rw [hmx]
   · simp [fwdFinal, State.setReg]
 
+/-- `Sig.LeakLocalL`, under the precondition. -/
+def LeakLocalP (pre : Curry (sig.words abi.ptrBits) (Mem → Prop))
+    (leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))) : Prop :=
+  ∀ f, leak = some f → ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+    Curry.apply (sig.words abi.ptrBits) pre vs m₂ →
+    (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+    (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+    Curry.apply (sig.words abi.ptrBits) f vs m₁ = Curry.apply (sig.words abi.ptrBits) f vs m₂
+
 /-- The caller's public data is the callee's, in `slotEntryK`. -/
 theorem slotEntryK_pub (hk : 6 ≤ (sig.words abi.ptrBits).length) (hb : 8 * (nStack sig + fns.length) ≤ bytes)
     (hb1 : bytes < 4096) {s₁ s₂ : State}
     (h₁ : (sig.contract abi pre post wa (stack + bytes + 8) leak).pre s₁)
     (h₂ : (sig.contract abi pre post wa (stack + bytes + 8) leak).pre s₂)
     (hp : (sig.contract abi pre post wa (stack + bytes + 8) leak).pub s₁ s₂)
-    (hleak : Sig.LeakLocalL abi.ptrBits sig leak := by trivial) :
+    (hleak : LeakLocalP pre leak) :
     (sig.contract abi pre post wa stack leak).pub (slotEntryK sig bytes fns s₁) (slotEntryK sig bytes fns s₂) := by
   rw [pubL_args hk] at hp
   obtain ⟨⟨⟨hsp, hmx⟩, hlk⟩, hpa, hdesc⟩ := hp
@@ -826,8 +835,9 @@ theorem slotEntryK_pub (hk : 6 ≤ (sig.words abi.ptrBits).length) (hb : 8 * (nS
         hag₂ (r, false) (List.mem_append_right _ (List.mem_map.mpr ⟨r, (calleeS_lists hk hb hb1 h₂) ▸ hr, rfl⟩))
       show Curry.apply _ f (allArgs sig s₁) (calleeS sig bytes fns s₁).mem =
         Curry.apply _ f (allArgs sig s₂) (calleeS sig bytes fns s₂).mem
-      rw [hleak _ _ _ l₁ (fun b hb' => hag₁ b (List.mem_append_left _ hb')) hL₁,
-        hleak _ _ _ (allArgs_length sig s₂ hk) (fun b hb' => hag₂ b (List.mem_append_left _ hb')) hL₂]
+      rw [hleak f rfl _ _ _ l₁ ((pre_args hk).mp h₁).2.2.2.2.2.2 (fun b hb' => hag₁ b (List.mem_append_left _ hb')) hL₁,
+        hleak f rfl _ _ _ (allArgs_length sig s₂ hk) ((pre_args hk).mp h₂).2.2.2.2.2.2
+          (fun b hb' => hag₂ b (List.mem_append_left _ hb')) hL₂]
       exact hlk
   · have hx : r.Contains (r.base + BitVec.ofNat 64 i) 1 := Region.contains_ofNat r.base hi
     have hr₁ : r ∈ Sig.lists 64 s₁.mem sig.params (allArgs sig s₁) := Sig.descs_sub_lists 64 _ _ _ r hr
@@ -853,12 +863,9 @@ theorem pub_withFns {x : String} {xs : List String} {st : Nat} {s₁ s₂ : Stat
         fun ⟨⟨⟨a, l⟩, b, c⟩, fa⟩ => ⟨⟨⟨a, fa⟩, l⟩, b, c⟩⟩
 
 open VG.Impl.ForwardCall.X86_64 in
-/-- `Verified.forward` for `forwardS`: code verified against `sig.contract`,
-for `stack` bytes of stack, with the addresses of `x :: xs` in slots above its
-stack arguments (`SlotVerified`), is verified against the same contract with
-those addresses public (`Abi.withFns`) and `stack + bytes + 8` bytes when
-called by `forwardS`, which stores them there. -/
-theorem Verified.forwardS {name x : String} {xs : List String} {body : Prog isa}
+/-- `Verified.forwardS`, with the postcondition and the leak local under
+the precondition. -/
+theorem Verified.forwardSP {name x : String} {xs : List String} {body : Prog isa}
     (h : SlotVerified body (sig.contract abi pre post wa stack leak) (nStack sig) (x :: xs))
     (hk : 6 ≤ (sig.words abi.ptrBits).length)
     (hb : 8 * (nStack sig + (x :: xs).length) ≤ bytes ∧ bytes < 4096 ∧ bytes % 8 = 0)
@@ -869,6 +876,7 @@ theorem Verified.forwardS {name x : String} {xs : List String} {body : Prog isa}
       (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
     (hpost : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₂ →
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
       (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
@@ -880,7 +888,7 @@ theorem Verified.forwardS {name x : String} {xs : List String} {body : Prog isa}
       Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
     (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8) leak).pre s)
-    (hleak : Sig.LeakLocalL abi.ptrBits sig leak := by trivial) :
+    (hleak : LeakLocalP pre leak) :
     Verified target (forwardS bytes (nStack sig) (x :: xs) name body)
       (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8) leak) := by
   obtain ⟨hcor, hct⟩ := h
@@ -919,7 +927,8 @@ theorem Verified.forwardS {name x : String} {xs : List String} {body : Prog isa}
     rw [hargs'] at hq
     rw [hrax]
     have hag := calleeS_agreeL hk hb hb1 hs
-    have h₄ := hpost _ _ s.mem _ _ (allArgs_length sig s hk) (fun b hb' a ha' => hag b (List.mem_append_left _ hb') a ha')
+    have h₄ := hpost _ _ s.mem _ _ (allArgs_length sig s hk) ((pre_args hk).mp hs).2.2.2.2.2.2
+      (fun b hb' a ha' => hag b (List.mem_append_left _ hb') a ha')
       (fun r hr a ha' => hag (r, false) (List.mem_append_right _ (List.mem_map.mpr
         ⟨r, (calleeS_lists hk hb hb1 hs) ▸ hr, rfl⟩)) a ha') hq
     -- The memory on return: after the `free`, which loses only the frame.
@@ -948,6 +957,40 @@ theorem Verified.forwardS {name x : String} {xs : List String} {body : Prog isa}
         rw [sy₁, sy₂]; exact hfn n hn
     rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1, ((pubL_args hk).mp hp).1.1.1,
       hct _ _ _ _ _ _ (slotEntry_pre hk hb hb1 hpre h₁) (slotEntry_pre hk hb hb1 hpre h₂) hpS f₁ f₂]
+
+open VG.Impl.ForwardCall.X86_64 in
+/-- `Verified.forward` for `forwardS`: code verified against `sig.contract`,
+for `stack` bytes of stack, with the addresses of `x :: xs` in slots above its
+stack arguments (`SlotVerified`), is verified against the same contract with
+those addresses public (`Abi.withFns`) and `stack + bytes + 8` bytes when
+called by `forwardS`, which stores them there. -/
+theorem Verified.forwardS {name x : String} {xs : List String} {body : Prog isa}
+    (h : SlotVerified body (sig.contract abi pre post wa stack leak) (nStack sig) (x :: xs))
+    (hk : 6 ≤ (sig.words abi.ptrBits).length)
+    (hb : 8 * (nStack sig + (x :: xs).length) ≤ bytes ∧ bytes < 4096 ∧ bytes % 8 = 0)
+    (hst : stack + bytes + 16 ≤ 2 ^ 64)
+    (hsp : body.all (fun i => !isa.writesSp i) = true) (hd : body.x86_64Depth ≤ stack)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
+    (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      (∀ r ∈ Sig.lists abi.ptrBits m sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
+    (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8) leak).pre s)
+    (hleak : Sig.LeakLocalL abi.ptrBits sig leak := by trivial) :
+    Verified target (forwardS bytes (nStack sig) (x :: xs) name body)
+      (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8) leak) :=
+  Verified.forwardSP h hk hb hst hsp hd hpre (fun vs m₁ m₂ m' r hl _ => hpost vs m₁ m₂ m' r hl) hpostOut hsat
+    fun f hf vs m₁ m₂ hl _ => by subst hf; exact hleak vs m₁ m₂ hl
 
 open VG.Impl.ForwardCall.X86_64 in
 /-- `forwardS` writes `rsp` only in its frame and its call if its callee does

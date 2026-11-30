@@ -4,7 +4,7 @@ public import VerifiedGarbage.Proof.RsaPkcs1Enc.Contract
 public import VerifiedGarbage.Impl.RsaPkcs1Enc.X86_64.Front
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.X86_64.Front
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.X86_64.Scrub
-public import VerifiedGarbage.Proof.Framework.QualifiedName
+public import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
 import VerifiedGarbage.Proof.Sha256.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.Lit
 
@@ -30,11 +30,6 @@ namespace VG.Proof.RsaPkcs1Enc.X86_64.Front
 
 open VG VG.X86_64 VG.X86_64.Scrub VG.Impl.Scrub.X86_64 VG.Proof.Rsa.X86_64
 open VG.Proof.RsaPkcs1Enc.X86_64.Scrub (decStub decLevel dec_fill dec_stub0 dec_stub112 dec_stub560 init_side)
-
-/-- The name of `vg_rsa_pkcs1_decrypt_precomputed_body`'s code before its
-cleanup, calling `h` and `c`, an internal function. -/
-def bodyName (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) : String :=
-  "vg_rsa_pkcs1_decrypt_precomputed_body" ++ qualifiedName "" [("sha256", h.suffix), ("crt", c.suffix)]
 
 /-- `vg_rsa_pkcs1_decrypt_precomputed_body`'s code before its cleanup, over `h`
 and `c`. -/
@@ -89,14 +84,66 @@ theorem front_spSafe {name : String} {callee : Prog isa} (h : callee.all (fun i 
     Bool.true_and]
   decide
 
-/-- The postcondition reads the memory on return only in `out` and
+/-! ## The calls through slots -/
+
+section
+open VG.Impl.RsaPkcs1Enc.X86_64.Decrypt
+open VG.Impl.RsaPkcs1Enc.X86_64.Fn (slotCall shared fns)
+
+/-- The slots of the functions that `shared` calls through them. -/
+abbrev slots (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) : List (Nat × String) :=
+  slotOffs 19 (fns (Dec.HH h) (Dec.privNameP c))
+
+/-- The code that `shared` is, with direct calls. -/
+abbrev direct (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) : Prog isa :=
+  Impl.RsaPkcs1Enc.X86_64.Front.code "vg_rsa_pkcs1_decrypt_precomputed_body" (decCode h c)
+
+theorem slotted (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) :
+    Slotted (slots h c) 0 (direct h c) (shared (Dec.HH h) (Dec.privNameP c) (Dec.privCodeP c)) := by
+  have s0 : ∀ b, Slotted (slots h c) (0 + 296 + 8 + 216) (.call (Dec.privNameP c) b)
+      (slotCall 0 (Dec.privNameP c) b) := fun b => .slot b (.head _)
+  have s1 : ∀ b, Slotted (slots h c) (0 + 296 + 8 + 216) (.call (Dec.HH h).updN b)
+      (slotCall 1 (Dec.HH h).updN b) := fun b => .slot b (.tail _ (.head _))
+  have s2 : ∀ b, Slotted (slots h c) (0 + 296 + 8 + 216) (.call (Dec.HH h).finN b)
+      (slotCall 2 (Dec.HH h).finN b) := fun b => .slot b (.tail _ (.tail _ (.head _)))
+  have s3 : ∀ b, Slotted (slots h c) (0 + 296 + 8 + 216) (.call (Dec.HH h).hmacInitN b)
+      (slotCall 3 (Dec.HH h).hmacInitN b) := fun b => .slot b (.tail _ (.tail _ (.tail _ (.head _))))
+  have s4 : ∀ b, Slotted (slots h c) (0 + 296 + 8 + 216) (.call (Dec.HH h).hmacFinN b)
+      (slotCall 4 (Dec.HH h).hmacFinN b) := fun b => .slot b (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))
+  have hp : ∀ l n d k, Slotted (slots h c) (0 + 296 + 8 + 216) (prfBody (Dec.HH h) l n d k)
+      (prfBody (Dec.HH h) l n d k slotCall) := fun _ _ _ _ =>
+    .seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (s3 _) (.seq (.refl _) (.seq (s1 _) (.seq (.refl _)
+      (.seq (s4 _) (.refl _))))))))
+  refine .frame _ _ (.seq (.refl _) (.seq (.call _ _ (.frame _ _ (.seq (.refl _) (.seq (.seq (s0 _) (.refl _)) ?_))))
+    (.refl _)))
+  refine .seq (.refl _) (.seq ?_ (.seq ?_ (.seq ?_ (.seq ?_ (.refl _)))))
+  · exact .seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (s1 _) (.seq (.refl _) (s2 _)))))
+  · exact .seq (.refl _) (.seq (s3 _) (.seq (.refl _) (.seq (s1 _) (.seq (.refl _) (s4 _)))))
+  · exact .seq (.refl _) (.loop _ (hp _ _ _ _))
+  · exact .seq (.refl _) (.loop _ (hp _ _ _ _))
+
+theorem front_fill (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) :
+    Fill (decLevel h c).level frontStack frontStub (direct h c) := by
+  refine Fill.frame _ _ (Fill.seq (Fill.block _) (Fill.seq (Fill.hole _ _ (dec_side h c)) (Fill.seq (Fill.block _) ?_)))
+  unfold Impl.RsaPkcs1Enc.X86_64.Front.tail Impl.RsaPkcs1Enc.X86_64.Front.toBuf
+  fill_calls
+
+/-- What the cleanup needs of `shared`'s code with direct calls. -/
+theorem direct_side (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) :
+    calleeSide (direct h c) (decLevel h c).level 3784 = true :=
+  calleeSide_of_fill (front_fill h c) (Nat.zero_le _) (stubCallee_of_side front_stub)
+
+end
+
+/-! ## The function -/
+
+/-- Under `preP`, `postFP` reads the memory on return only in `out` and
 `msg_len`. -/
-theorem front_postOut (stack : Nat) :
-    VG.X86_64.Scrub.PostOut (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi stack)
-      (Proof.RsaPkcs1Enc.decryptPrecomputedBodySig.retBits 64) := by
-  rw [fK_eq]
-  refine VG.X86_64.Scrub.postOut_of_local_pre (leak := some _) VG.X86_64.Scrub.ScrubAbi.plain
-    fun vs m m₁ m₂ r hlen hpre hb h => ?_
+theorem postFP_out : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
+    Curry.apply (sig.words abi.ptrBits) preP vs m →
+    (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+    Curry.apply (sig.words abi.ptrBits) postFP vs m m₁ r → Curry.apply (sig.words abi.ptrBits) postFP vs m m₂ r := by
+  intro vs m m₁ m₂ r hlen hpre hb h
   obtain ⟨o, oL, ml, n, nL, e, eL, d, dL, i, iL, p, pL, q, qL, dp, dpL, dq, dqL, qi, qiL, sc, scL, pre, preL, rfl⟩ :=
     vs25 hlen
   simp only [sig, Proof.RsaPkcs1Enc.decryptPrecomputedBodySig, Proof.RsaPkcs1Enc.decryptSig, Sig.bufs, List.cons_append,
@@ -116,34 +163,66 @@ theorem front_postOut (stack : Nat) :
   generalize Spec.RsaPkcs1Enc.decrypt _ _ _ _ _ _ _ _ _ = oc
   cases oc <;> simp only [Spec.RsaPkcs1Enc.writtenMsg, hby, hw] <;> exact id
 
-/-- `vg_rsa_pkcs1_decrypt_precomputed` over `h` and `c`, before its
-cleanup. -/
-def frontPlain (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) :
-    Unscrubbed Spec.RsaPkcs1Enc.decryptPrecomputedApi target where
-  code := Impl.RsaPkcs1Enc.X86_64.Front.code (bodyName h c) (decCode h c)
-  verified := front_verified (Dec.decryptPrecomputed_verified h c) (Dec.decP_spSafe h c) (dec_depth h c)
-  spSafe := front_spSafe (Dec.decP_spSafe h c)
+/-- Under `preP`, `postFP` reads the memory on entry only in the buffers. -/
+theorem postFP_in : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
+    Curry.apply (sig.words abi.ptrBits) preP vs m₂ →
+    (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+    Curry.apply (sig.words abi.ptrBits) postFP vs m₁ m' r → Curry.apply (sig.words abi.ptrBits) postFP vs m₂ m' r := by
+  intro vs m₁ m₂ m' r hl hp hb h
+  obtain ⟨o, oL, ml, n, nL, e, eL, d, dL, i, iL, p, pL, q, qL, dp, dpL, dq, dqL, qi, qiL, sc, scL, pre, preL, rfl⟩ :=
+    vs25 hl
+  simp only [sig, Proof.RsaPkcs1Enc.decryptPrecomputedBodySig, Proof.RsaPkcs1Enc.decryptSig, Sig.bufs, List.cons_append,
+    List.nil_append, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size,
+    Nat.mul_one] at hb
+  obtain ⟨-, -, bn, be, bd, bi, bp, bq, bdp, bdq, bqi, -, -⟩ := hb
+  replace hp : preP o oL ml n nL e eL d dL i iL p pL q qL dp dpL dq dqL qi qiL sc scL pre preL m₂ := hp
+  simp only [preP, toNat_ptr] at hp
+  obtain ⟨-, -, hiL, -, -, -, -, -, -, -, -, hdpL, hqiL, hdqL, -⟩ := hp
+  replace h : postFP o oL ml n nL e eL d dL i iL p pL q qL dp dpL dq dqL qi qiL sc scL pre preL m₁ m' r := h
+  show postFP o oL ml n nL e eL d dL i iL p pL q qL dp dpL dq dqL qi qiL sc scL pre preL m₂ m' r
+  simp only [postFP, toNat_ptr] at h ⊢
+  rw [bytes_ag (k := nL.toNat) bn (by omega_arith), bytes_ag (k := eL.toNat) be (by omega_arith),
+    bytes_ag (k := dL.toNat) bd (by omega_arith), bytes_ag (k := pL.toNat) bp (by omega_arith),
+    bytes_ag (k := qL.toNat) bq (by omega_arith), bytes_ag (k := pL.toNat) bdp (by omega_arith),
+    bytes_ag (k := qL.toNat) bdq (by omega_arith), bytes_ag (k := pL.toNat) bqi (by omega_arith),
+    bytes_ag (k := nL.toNat) bi (by omega_arith)]
+  exact h
 
-theorem front_fill (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) :
-    Fill (decLevel h c).level frontStack frontStub
-      (Impl.RsaPkcs1Enc.X86_64.Front.code (bodyName h c) (decCode h c)) := by
-  refine Fill.frame _ _ (Fill.seq (Fill.block _) (Fill.seq (Fill.hole _ _ (dec_side h c)) (Fill.seq (Fill.block _) ?_)))
-  unfold Impl.RsaPkcs1Enc.X86_64.Front.tail Impl.RsaPkcs1Enc.X86_64.Front.toBuf
-  fill_calls
+section
+open VG.Impl.RsaPkcs1Enc.X86_64.Fn (shared fns)
+
+/-- `vg_rsa_pkcs1_decrypt_precomputed` over `h` and `c`, before its cleanup. -/
+abbrev plain (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) : Prog isa :=
+  Impl.ForwardCall.X86_64.forwardS 200 19 (fns (Dec.HH h) (Dec.privNameP c)) "vg_rsa_pkcs1_decrypt_precomputed_shared"
+    (shared (Dec.HH h) (Dec.privNameP c) (Dec.privCodeP c))
+
+theorem plain_spSafe (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) :
+    (plain h c).all (fun i => !isa.writesSp i) = true :=
+  forwardS_spSafe ((slotted h c).all (fun _ => rfl) (front_spSafe (Dec.decP_spSafe h c)))
 
 /-- `Spec.RsaPkcs1Enc.decryptPrecomputedApi`'s function as emitted over
 `h` and `c` meets its contract in constant time and returns without secret
 residue. -/
 theorem front_scrubbed (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) :
     VerifiedScrubbed target
-      (Impl.RsaPkcs1Enc.X86_64.Fn.decryptPrecomputed (decLevel h c) (bodyName h c) (decCode h c))
-      (Spec.RsaPkcs1Enc.decryptPrecomputedApi.contract X86_64.abi 3784) 32 :=
-  verifiedScrubbedAllFill (frontPlain h c) _ (front_postOut _) (front_fill h c) (Nat.zero_le _) (Nat.le_refl _)
-    (ha := front_stub)
+      (Impl.RsaPkcs1Enc.X86_64.Fn.decryptPrecomputed (decLevel h c) (Dec.HH h) (Dec.privNameP c) (Dec.privCodeP c))
+      (Spec.RsaPkcs1Enc.decryptPrecomputedApi.contract (X86_64.abi.withFns (fns (Dec.HH h) (Dec.privNameP c))) 3992)
+      32 :=
+  verifiedScrubbedSlotted (sig := sig) (stack := 3784) (bytes := 200) (decLevel h c)
+    (front_verified (Dec.decryptPrecomputed_verified h c) (Dec.decP_spSafe h c) (dec_depth h c)) (slotted h c)
+    (front_spSafe (Dec.decP_spSafe h c)) (direct_side h c) hk
+    (by simp only [List.length_cons, List.length_nil]; decide) (by decide) preP_local
+    (fun vs m₁ m₂ m' r hl hp hb _ => postFP_in vs m₁ m₂ m' r hl hp hb)
+    postFP_out satF'
+    (fun f hf vs m₁ m₂ hl hp hb _ => by
+      obtain rfl := Option.some.inj hf
+      exact (leakP_local hl hp fun b hb' a ha => (hb b hb' a ha).symm).symm)
 
 theorem front_scrubbed_spSafe (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) :
-    (Impl.RsaPkcs1Enc.X86_64.Fn.decryptPrecomputed (decLevel h c) (bodyName h c) (decCode h c)).all
+    (Impl.RsaPkcs1Enc.X86_64.Fn.decryptPrecomputed (decLevel h c) (Dec.HH h) (Dec.privNameP c) (Dec.privCodeP c)).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (front_spSafe (Dec.decP_spSafe h c))
+  scrubKs_spSafe (plain_spSafe h c)
+
+end
 
 end VG.Proof.RsaPkcs1Enc.X86_64.Front
