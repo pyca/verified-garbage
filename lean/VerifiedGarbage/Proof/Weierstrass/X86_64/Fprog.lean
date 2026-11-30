@@ -301,6 +301,41 @@ theorem opMulN_ok {M : Mod} {base : Addr} {Z m : Nat} {s : State} (hs : Scr s ba
       · exact Mont.mulCallN6_ok hbody hs hM hf hn6 ht (hn6 ▸ hlow) hoZ haZ hbZ hB
     · exact hin
 
+/-- A call of `ptrFnOf`'s function, inlined, runs as the inline product. -/
+theorem ptrCall_wp {M P : Mod} {f : String} (h : ptrFnOf M = some (f, P)) (o a b : Nat) {s : State}
+    {Q : State → Prop} (hin : WP isa (.block (VG.Impl.Mont.X86_64.mul M o a b)) s Q) :
+    WP isa (ptrCall f P o a b).inline s Q := by
+  obtain ⟨P', hP, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain rfl : P' = P := by
+    split at h
+    · exact (Prod.mk.inj (Option.some.inj h)).2
+    split at h
+    · exact (Prod.mk.inj (Option.some.inj h)).2
+    split at h
+    · exact (Prod.mk.inj (Option.some.inj h)).2
+    split at h
+    · exact (Prod.mk.inj (Option.some.inj h)).2
+    · cases h
+  rw [VG.Impl.Mont.X86_64.mul, hP] at hin
+  simp only [mulPtr] at hin
+  rw [WP.block_append_iff, WP.block_append_iff] at hin
+  exact WP.seq (WP.mono hin fun _ h => WP.seq h)
+
+/-- `opMulN_ok`, for `opProgN`. -/
+theorem opMulNF_ok {M : Mod} {base : Addr} {Z m : Nat} {s : State} (hs : Scr s base Z)
+    (hM : ModOkW M Z m s.mem base) (hred : M.red = .general) (hsp : M.sparse = false) {o a b : Nat}
+    (hoZ : o + 8 * M.n ≤ Z) (haZ : a + 8 * M.n ≤ Z) (hbZ : b + 8 * M.n ≤ Z) (hB : wordsVal s.mem base b M.n < m)
+    (hin : WP isa (.block (VG.Impl.Mont.X86_64.mul M o a b)) s fun s' => OpKeep M base o s s' ∧
+      wordsVal s'.mem base o M.n < m ∧
+      wordsVal s'.mem base o M.n * 2 ^ (64 * M.n) % m = wordsVal s.mem base a M.n * wordsVal s.mem base b M.n % m) :
+    WP isa (opProgN M (.mul o a b)).inline s fun s' => OpKeep M base o s s' ∧
+      wordsVal s'.mem base o M.n < m ∧
+      wordsVal s'.mem base o M.n * 2 ^ (64 * M.n) % m = wordsVal s.mem base a M.n * wordsVal s.mem base b M.n % m := by
+  rw [opProgN]
+  split
+  · rename_i h; exact ptrCall_wp h o a b hin
+  · exact opMulN_ok hs hM hred hsp hoZ haZ hbZ hB hin
+
 /-- A product modulo P-521's or P-384's `p` (`opProg`), a call of its function
 or inline: as the inline product. -/
 theorem opMulP_ok {M : Mod} {base : Addr} {Z m : Nat} {s : State} (hs : Scr s base Z)

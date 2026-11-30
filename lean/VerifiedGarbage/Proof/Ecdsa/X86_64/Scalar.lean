@@ -223,7 +223,7 @@ theorem middle_eq (c : Cfg) {s : State} {Q : State → Prop} : WP isa c.middle.i
     WP isa (.seq ((c.mulPF (c.sl XM) (c.sl RX) (c.sl ACC)).inline)
     (.seq ((c.mulPF (c.sl X) (c.sl XM) (c.sl ONE)).inline)
     (.seq (.block (add c.MN' (c.sl RR) (c.sl X) (c.sl ZERO)))
-    (.seq (opProg c.MN' (.mul (c.sl KM) (c.sl K) (c.sl R2N))).inline
+    (.seq (opProgN c.MN' (.mul (c.sl KM) (c.sl K) (c.sl R2N))).inline
     (.block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR))))))) s Q := by
   unfold Cfg.middle
   split
@@ -264,7 +264,7 @@ theorem midOps_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
     WP isa (.seq ((c.mulPF (c.sl XM) (c.sl RX) (c.sl ACC)).inline)
       (.seq ((c.mulPF (c.sl X) (c.sl XM) (c.sl ONE)).inline)
       (.seq (.block (add c.MN' (c.sl RR) (c.sl X) (c.sl ZERO)))
-      (.seq (opProg c.MN' (.mul (c.sl KM) (c.sl K) (c.sl R2N))).inline rest)))) s Q := by
+      (.seq (opProgN c.MN' (.mul (c.sl KM) (c.sl K) (c.sl R2N))).inline rest)))) s Q := by
   have h7 := hc.n10
   have hn := hs.nowrap
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
@@ -390,13 +390,13 @@ theorem checks_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
     e₁ MN (by decide) (by decide), hMN', hMN]
 
 theorem scalar_eq (c : Cfg) : c.scalar.inline =
-    .seq (opProg c.MN' (.mul (c.sl RM) (c.sl RR) (c.sl R2N))).inline
-    (.seq (opProg c.MN' (.mul (c.sl DM) (c.sl D) (c.sl R2N))).inline
-    (.seq (opProg c.MN' (.mul (c.sl EM) (c.sl E) (c.sl R2N))).inline
-    (.seq (opProg c.MN' (.mul (c.sl TT) (c.sl RM) (c.sl DM))).inline
+    .seq (opProgN c.MN' (.mul (c.sl RM) (c.sl RR) (c.sl R2N))).inline
+    (.seq (opProgN c.MN' (.mul (c.sl DM) (c.sl D) (c.sl R2N))).inline
+    (.seq (opProgN c.MN' (.mul (c.sl EM) (c.sl E) (c.sl R2N))).inline
+    (.seq (opProgN c.MN' (.mul (c.sl TT) (c.sl RM) (c.sl DM))).inline
     (.seq (.block (add c.MN' (c.sl TT) (c.sl TT) (c.sl EM)))
-    (.seq (opProg c.MN' (.mul (c.sl SM) (c.sl ACC) (c.sl TT))).inline
-    (.seq (opProg c.MN' (.mul (c.sl SS) (c.sl SM) (c.sl ONE))).inline
+    (.seq (opProgN c.MN' (.mul (c.sl SM) (c.sl ACC) (c.sl TT))).inline
+    (.seq (opProgN c.MN' (.mul (c.sl SS) (c.sl SM) (c.sl ONE))).inline
     (.block (c.checkNonzero (c.sl SS) ++ c.finish)))))))) := rfl
 
 /-- The first three multiplications by `R² mod n`. -/
@@ -412,9 +412,9 @@ theorem scalarIn_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s bas
       toM c.C.n (2 ^ (64 * c.n)) (sv c base s' DM) = Fin.ofNat c.C.n (sv c base s D) →
       toM c.C.n (2 ^ (64 * c.n)) (sv c base s' EM) = Fin.ofNat c.C.n (sv c base s E) →
       WP isa rest s' Q) :
-    WP isa (.seq (opProg c.MN' (.mul (c.sl RM) (c.sl RR) (c.sl R2N))).inline
-      (.seq (opProg c.MN' (.mul (c.sl DM) (c.sl D) (c.sl R2N))).inline
-      (.seq (opProg c.MN' (.mul (c.sl EM) (c.sl E) (c.sl R2N))).inline rest))) s Q := by
+    WP isa (.seq (opProgN c.MN' (.mul (c.sl RM) (c.sl RR) (c.sl R2N))).inline
+      (.seq (opProgN c.MN' (.mul (c.sl DM) (c.sl D) (c.sl R2N))).inline
+      (.seq (opProgN c.MN' (.mul (c.sl EM) (c.sl E) (c.sl R2N))).inline rest))) s Q := by
   have h7 := hc.n10
   have hn := hs.nowrap
   obtain hnR := unitMod_pow_two hc.n_odd (64 * c.n)
@@ -466,10 +466,10 @@ theorem scalarOut_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s ba
         (toM c.C.n (2 ^ (64 * c.n)) (sv c base s RM) * toM c.C.n (2 ^ (64 * c.n)) (sv c base s DM) +
           toM c.C.n (2 ^ (64 * c.n)) (sv c base s EM)) →
       WP isa rest s' Q) :
-    WP isa (.seq (opProg c.MN' (.mul (c.sl TT) (c.sl RM) (c.sl DM))).inline
+    WP isa (.seq (opProgN c.MN' (.mul (c.sl TT) (c.sl RM) (c.sl DM))).inline
       (.seq (.block (add c.MN' (c.sl TT) (c.sl TT) (c.sl EM)))
-      (.seq (opProg c.MN' (.mul (c.sl SM) (c.sl ACC) (c.sl TT))).inline
-      (.seq (opProg c.MN' (.mul (c.sl SS) (c.sl SM) (c.sl ONE))).inline rest)))) s Q := by
+      (.seq (opProgN c.MN' (.mul (c.sl SM) (c.sl ACC) (c.sl TT))).inline
+      (.seq (opProgN c.MN' (.mul (c.sl SS) (c.sl SM) (c.sl ONE))).inline rest)))) s Q := by
   have h7 := hc.n10
   have hn := hs.nowrap
   obtain hnR := unitMod_pow_two hc.n_odd (64 * c.n)

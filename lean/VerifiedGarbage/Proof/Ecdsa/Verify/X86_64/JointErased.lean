@@ -59,8 +59,8 @@ theorem jointVerifyP256Adx_inlineOk : jointVerifyP256Adx.InlineOkN 2 = true :=
 
 /-- The code the proofs run, with the loop over the digits inline. -/
 abbrev jointVerifyP256AdxF : Prog isa :=
-  Cfg.jointVerify Impl.P256.X86_64.p256vx Impl.P256.X86_64.publicJointAdx
-    (Impl.P256.X86_64.jointDouble Impl.P256.X86_64.publicJointAdx.K)
+  Cfg.jointVerifyU Impl.P256.X86_64.p256vx (Cfg.jointPoints Impl.P256.X86_64.p256vx Impl.P256.X86_64.publicJointAdx
+    (Impl.P256.X86_64.jointDouble Impl.P256.X86_64.publicJointAdx.K))
 
 theorem jointVerifyP256Adx_inlineAll : jointVerifyP256Adx.inlineAll = jointVerifyP256AdxF.inline := by kernel_rfl
 

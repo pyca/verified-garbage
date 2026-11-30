@@ -650,10 +650,10 @@ theorem ifmaPoints_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p256vx
 
 /-- The joint verifier with the loop in vectors meets the verifier's functional specification. -/
 theorem jointVerify_p256_ifma_ok {s : State} (hp : VPre p256vx s) :
-    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyWith p256vx ifmaPointsI).inline s fun t =>
+    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p256vx ifmaPointsI).inline s fun t =>
       (∀ r ∈ Cfg.saved.map Prod.fst, t.gpr r = s.gpr r) ∧ VPost p256vx s t := by
   have hc := p256vx_ok hI
-  refine jointVerifyWith_ok hc.toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) hp ?_ (hw := p256vx_shared)
+  refine jointVerifyWith_ok hc.toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) hp ?_
   intro a g hM Q hQ hRep
   exact ifmaPoints_ok hL hT hI hO hp hM hQ hRep
 
@@ -753,9 +753,9 @@ theorem ifmaPoints_relCT {s₀ t₀ : State} (ps : VPre p256vx s₀) (pt : VPre 
 inputs. -/
 theorem jointVerify_p256_ifma_public_ct :
     ConstantTime isa (VPre p256vx) (JointPublic p256vx p256GTab)
-      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyWith p256vx ifmaPointsI).inline := by
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p256vx ifmaPointsI).inline := by
   have hc := p256vx_ok hI
-  refine jointVerifyWith_ct_of_points hc joint_adx_before_ct ?_ joint_adx_after_ct (hw := p256vx_shared)
+  refine jointVerifyWith_ct_of_points hc joint_adx_before_ct ?_ joint_adx_after_ct
   intro s₀ t₀ ps pt pub
   exact ifmaPoints_relCT hL hT hI hO ps pt pub
 
@@ -796,7 +796,7 @@ theorem jointVerifyP256Ifma_inlineOk : jointVerifyP256Ifma.InlineOkN 2 = true :=
 
 /-- The code the proofs run, with `Joint.window` inline. -/
 abbrev jointVerifyP256IfmaF : Prog isa :=
-  Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyWith p256vx ifmaPointsI
+  Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p256vx ifmaPointsI
 
 theorem jointVerifyP256Ifma_inlineAll : jointVerifyP256Ifma.inlineAll = jointVerifyP256IfmaF.inline := by
   kernel_rfl

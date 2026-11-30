@@ -382,10 +382,6 @@ theorem p256v_ok (hI : InvSounds) : CfgOk p256v := cfgOk_gtab (p256_ok hI) _
 theorem p256vx_ok (hI : InvSounds) : CfgOk p256vx :=
   { p256x_ok hI with comb := fun _ hd => (by cases hd), comb_am3 := fun _ hd => (by cases hd) }
 
-/-- The parts of `p256vx`'s verification its functions share call nothing (`SharedOk`). -/
-theorem p256vx_shared : SharedOk p256vx := fun _ =>
-  ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
-
 theorem preG_of {s : State} (h : verifyGX86_64.pre s) : VPre p256v s := by
   obtain ⟨h1, h2, h3, h4, h5, -, h7, held, fit, hdw⟩ := h
   refine ⟨by rw [h1, p256v_combConsts, show p256v.C.len = 32 from rfl]; simp only [Abi.constRegions_cons,
@@ -496,10 +492,11 @@ theorem jointVerify_p256_ok {s : State} (hp : VPre p256v s) :
     (fun _ => ⟨hO,by decide,hc.am3⟩) hp hM hQ hRep
 
 theorem jointVerify_p256_adx_ok {s : State} (hp : VPre p256vx s) :
-    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify p256vx publicJointAdx (jointDouble publicJointAdx.K)).inline s fun t =>
+    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p256vx
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints p256vx publicJointAdx (jointDouble publicJointAdx.K))).inline s fun t =>
       (∀ r∈Cfg.saved.map Prod.fst,t.gpr r=s.gpr r) ∧ VPost p256vx s t := by
   have hc := p256vx_ok hI
-  refine jointVerify_ok hc.toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) hp ?_ (hw := p256vx_shared)
+  refine jointVerify_ok hc.toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) hp ?_
   intro a g hM Q hQ hRep
   exact jointPoints_ok hc.toBaseCfgOk hL (.ofGTab rfl hT (by decide) (by decide) rfl) rfl (hc.jdbl hL)
     (by decide +kernel)
