@@ -22,6 +22,7 @@ pub const USES: &[&str] = &[
     target_arch = "x86",
     target_arch = "x86_64",
     target_arch = "aarch64",
+    target_arch = "arm",
     target_arch = "powerpc64"
 ))]
 pub fn bench(c: &mut Criterion) {
@@ -70,6 +71,7 @@ pub fn bench(c: &mut Criterion) {
     target_arch = "x86",
     target_arch = "x86_64",
     target_arch = "aarch64",
+    target_arch = "arm",
     target_arch = "powerpc64"
 ))]
 fn hash<H: verified_garbage::ec::SignatureHash<verified_garbage::ec::BrainpoolP224r1>>(
@@ -190,6 +192,7 @@ fn hash<H: verified_garbage::ec::SignatureHash<verified_garbage::ec::BrainpoolP2
     target_arch = "x86",
     target_arch = "x86_64",
     target_arch = "aarch64",
+    target_arch = "arm",
     target_arch = "powerpc64"
 )))]
 pub fn bench(_: &mut Criterion) {}

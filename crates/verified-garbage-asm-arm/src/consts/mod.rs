@@ -11,6 +11,14 @@ mod vg_blowfish_init;
 pub use vg_blowfish_init::VG_BLOWFISH_INIT;
 
 #[rustfmt::skip]
+mod vg_brainpoolp224r1_comb;
+pub use vg_brainpoolp224r1_comb::VG_BRAINPOOLP224R1_COMB;
+
+#[rustfmt::skip]
+mod vg_brainpoolp224r1_frame_consts;
+pub use vg_brainpoolp224r1_frame_consts::VG_BRAINPOOLP224R1_FRAME_CONSTS;
+
+#[rustfmt::skip]
 mod vg_brainpoolp256r1_comb;
 pub use vg_brainpoolp256r1_comb::VG_BRAINPOOLP256R1_COMB;
 

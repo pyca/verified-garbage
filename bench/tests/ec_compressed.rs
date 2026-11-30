@@ -71,6 +71,7 @@ differential!(secp256k1, Secp256k1, 32, SECP256K1);
     target_arch = "x86",
     target_arch = "x86_64",
     target_arch = "aarch64",
+    target_arch = "arm",
     target_arch = "powerpc64"
 ))]
 differential!(brainpoolp224r1, BrainpoolP224r1, 28, BRAINPOOL_P224R1);
