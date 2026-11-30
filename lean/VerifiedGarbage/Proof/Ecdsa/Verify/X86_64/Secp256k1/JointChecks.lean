@@ -233,12 +233,17 @@ open VG.Proof.Weierstrass.X86_64
 /-- The window of the joint verifier. -/
 def nafJacWin := publicJointF.K
 
+/-- The doubling of the additions' end (`CachedJac.dblEnd`), field operation by field operation. -/
+theorem nafDouble_ct : ScratchCT (fprogB nafJacWin.M (Impl.Weierstrass.dblJ0 nafJacWin.S nafJacWin.R nafJacWin.D)).inline :=
+  VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
+
 theorem nafCachedJac_checks :
     CachedJacChecks nafJacWin nafJacWin.R nafJacWin.E nafJacWin.D 5408 Impl.Weierstrass.dblJ0 := by
   have hT : secp256k1T.Ok nafJacWin.M := secp256k1T_ok
   constructor
   iterate 6 exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
-  iterate 3 exact hT.constantTimeB4 rfl rfl secp256k1D_ok (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)
+  iterate 2 exact hT.constantTimeB4 rfl rfl secp256k1D_ok (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)
+  exact nafDouble_ct
   exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
 theorem nafMixedJac_checks :
@@ -246,7 +251,8 @@ theorem nafMixedJac_checks :
   have hT : secp256k1T.Ok nafJacWin.M := secp256k1T_ok
   constructor
   iterate 5 exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
-  iterate 3 exact hT.constantTimeB4 rfl rfl secp256k1D_ok (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)
+  iterate 2 exact hT.constantTimeB4 rfl rfl secp256k1D_ok (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)
+  exact nafDouble_ct
   exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
 end VG.Proof.Secp256k1.X86_64
@@ -307,8 +313,7 @@ theorem fastGenerator16_checks : FastPrepChecks16 4 (secp256k1v.sl U) 6000 := by
 
 /-- The doubling of `vg_secp256k1_jac_double`'s body, into `D`. -/
 theorem jointDouble_ct :
-    ScratchCT (fprogB publicJointF.K.M (dblJ0 publicJointF.K.S publicJointF.K.R publicJointF.K.D)).inline :=
-  VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
+    ScratchCT (fprogB publicJointF.K.M (dblJ0 publicJointF.K.S publicJointF.K.R publicJointF.K.D)).inline := nafDouble_ct
 
 /-- The table by calls' copy of `Q` to `R`. -/
 theorem tableCopyInit_ct : ScratchCT (.block (copyPt publicJointF.K.M.n publicJointF.K.R publicJointF.K.P)) :=
@@ -1088,7 +1093,7 @@ theorem joint_mul_checks : JointMulChecks secp256k1v publicJointF :=
 theorem secp256k1_a0 : Weierstrass.A0 Spec.Secp256k1.curve := rfl
 
 theorem joint_doubler (hc : BaseCfgOk secp256k1v) (hC : Weierstrass.Law secp256k1v.C) :
-    JointDoubler publicJointF secp256k1v.C size (jointDouble publicJointF.K) :=
+    JointDoubler publicJointF secp256k1v.C size (jointDouble publicJointF.K true) :=
   call_doubler (doubleBody_doubler joint_add_layout (Weierstrass.unitMod_pow_two hc.p_odd _)
     (Weierstrass.jdblOk_dblJ0 hC secp256k1_a0) jointDouble_ct joint_cached_checks.copy) (by decide +kernel)
     (by decide) _
