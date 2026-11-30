@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.EcKey.Compressed.BrainpoolP224r1.PPC64LE
 public import VerifiedGarbage.Impl.EcKey.Compressed.BrainpoolP256r1.PPC64LE
 public import VerifiedGarbage.Impl.EcKey.Compressed.BrainpoolP320r1.PPC64LE
 public import VerifiedGarbage.Impl.EcKey.Compressed.BrainpoolP384r1.PPC64LE
@@ -11,6 +12,7 @@ public import VerifiedGarbage.Impl.EcKey.Compressed.P384.PPC64LE
 public import VerifiedGarbage.Impl.EcKey.Compressed.P521.PPC64LE
 public import VerifiedGarbage.Impl.EcKey.Compressed.Secp256k1.PPC64LE
 public import VerifiedGarbage.Impl.EcKey.P192.PPC64LE
+public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP224r1.PPC64LEComb
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP256r1.PPC64LEComb
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP320r1.PPC64LEComb
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP384r1.PPC64LEComb
@@ -129,15 +131,30 @@ def secp256k1Decompress : Prog isa :=
   scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
     (Impl.EcKey.Compressed.PPC64LE.decompressSecp256k1)
 
+/-- `Spec.EcKey.BrainpoolP224r1.publicKeyApi`'s function, as emitted. -/
+def brainpoolp224r1PublicKey : Prog isa :=
+  scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v18, .v19]⟩
+    (Impl.EcKey.PPC64LE.publicKeyBrainpoolP224r1Comb)
+
 /-- `Spec.EcKey.BrainpoolP256r1.publicKeyApi`'s function, as emitted. -/
 def brainpoolp256r1PublicKey : Prog isa :=
   scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v18, .v19]⟩
     (Impl.EcKey.PPC64LE.publicKeyBrainpoolP256r1Comb)
 
+/-- `Spec.EcKey.BrainpoolP224r1.inst.compressPublicKeyApi`'s function, as emitted. -/
+def brainpoolp224r1Compress : Prog isa :=
+  scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+    (Impl.EcKey.Compressed.PPC64LE.compressBrainpoolP224r1)
+
 /-- `Spec.EcKey.BrainpoolP256r1.inst.compressPublicKeyApi`'s function, as emitted. -/
 def brainpoolp256r1Compress : Prog isa :=
   scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
     (Impl.EcKey.Compressed.PPC64LE.compressBrainpoolP256r1)
+
+/-- `Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyApi`'s function, as emitted. -/
+def brainpoolp224r1Decompress : Prog isa :=
+  scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+    (Impl.EcKey.Compressed.PPC64LE.decompressBrainpoolP224r1)
 
 /-- `Spec.EcKey.BrainpoolP256r1.inst.decompressPublicKeyApi`'s function, as emitted. -/
 def brainpoolp256r1Decompress : Prog isa :=

@@ -8,6 +8,7 @@ public import VerifiedGarbage.Impl.Ecdsa.P256.PPC64LEComb
 public import VerifiedGarbage.Impl.Ecdsa.P384.PPC64LEComb
 public import VerifiedGarbage.Impl.Ecdsa.P521.PPC64LEComb
 public import VerifiedGarbage.Impl.Ecdsa.Secp256k1.PPC64LEComb
+public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP224r1.PPC64LEComb
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP256r1.PPC64LEComb
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP320r1.PPC64LEComb
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP384r1.PPC64LEComb
@@ -18,6 +19,7 @@ public import VerifiedGarbage.Spec.P256
 public import VerifiedGarbage.Spec.P384
 public import VerifiedGarbage.Spec.P521
 public import VerifiedGarbage.Spec.Secp256k1
+public import VerifiedGarbage.Spec.BrainpoolP224r1
 public import VerifiedGarbage.Spec.BrainpoolP256r1
 public import VerifiedGarbage.Spec.BrainpoolP320r1
 public import VerifiedGarbage.Spec.BrainpoolP384r1
@@ -125,6 +127,16 @@ def secp256k1Cfg (f : Fns) : Cfg where
 /-- `vg_ecdsa_secp256k1_sign`, with the functions `f` its table's may be. -/
 def secp256k1 (f : Fns) : Prog isa := sign (secp256k1Cfg f)
 
+/-- brainpoolP224r1's configuration, with the functions `f` its table's may be. -/
+def brainpoolp224r1Cfg (f : Fns) : Cfg where
+  f := f
+  w := 4
+  len := 28
+  n := Spec.BrainpoolP224r1.curve.n
+  tries := 128
+  coreN := "vg_ecdsa_brainpoolp224r1_sign_k"
+  coreC := Impl.Ecdsa.PPC64LE.signBrainpoolP224r1Comb
+
 /-- brainpoolP256r1's configuration, with the functions `f` its table's may be. -/
 def brainpoolp256r1Cfg (f : Fns) : Cfg where
   f := f
@@ -134,6 +146,9 @@ def brainpoolp256r1Cfg (f : Fns) : Cfg where
   tries := 128
   coreN := "vg_ecdsa_brainpoolp256r1_sign_k"
   coreC := Impl.Ecdsa.PPC64LE.signBrainpoolP256r1Comb
+
+/-- `vg_ecdsa_brainpoolp224r1_sign`, with the functions `f` its table's may be. -/
+def brainpoolp224r1 (f : Fns) : Prog isa := sign (brainpoolp224r1Cfg f)
 
 /-- `vg_ecdsa_brainpoolp256r1_sign`, with the functions `f` its table's may be. -/
 def brainpoolp256r1 (f : Fns) : Prog isa := sign (brainpoolp256r1Cfg f)

@@ -187,6 +187,9 @@ structure Cfg where
   (`invSharedName`; `InvCfg.seed`), which reads its modulus, input and constants
   where the call stores them (`invArgs`, `invConsts`), rather than of the curve's own. -/
   invShared : Bool := false
+  /-- The curve whose functions the inversions modulo `p` and `n` call for what
+  they share (`InvCfg.invParts`), if any. -/
+  invParts : Option String := none
   /-- The curve whose function `vg_<curve>_check_point`
   (`Proof/Weierstrass/CheckPointContract.lean`) checks the public point and selects
   the point ECDH and verification multiply (`Ecdh.X86_64.Cfg.check`); else
@@ -406,10 +409,16 @@ def winPrep (k : Nat) : Prog isa :=
   .seq (.block (WinCfg.addConst c.n k c.winK (WinCfg.offset c.winJ)))
     (bits c.winK c.winBits (8 * (c.n + 1)))
 
+/-- The inversion by divsteps of `P`, in parts with `invParts`. -/
+def invOf (P : InvCfg) : Prog isa :=
+  match c.invParts with
+  | some curve => InvCfg.invParts P curve
+  | none => InvCfg.inv P
+
 /-- `Z^(p-2)` and `k^(n-2)` into `ACC`, inline: by divsteps for up to nine
 words (`k^(n-2)` only if `fastN`), else by the powers. -/
-def pPowI : Prog isa := if c.n ≤ 9 then InvCfg.inv c.invP else pow c.powP
-def nPowI : Prog isa := if c.fastN ∧ c.n ≤ 9 then InvCfg.inv c.invN else pow c.powN
+def pPowI : Prog isa := if c.n ≤ 9 then c.invOf c.invP else pow c.powP
+def nPowI : Prog isa := if c.fastN ∧ c.n ≤ 9 then c.invOf c.invN else pow c.powN
 
 /-- The callee-saved registers, and where they are saved. -/
 def saved : List (Reg × Nat) := [(.rbx, 0), (.rbp, 8), (.r12, 16), (.r13, 24), (.r14, 32), (.r15, 40)]

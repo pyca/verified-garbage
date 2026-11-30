@@ -8,7 +8,7 @@ public import VerifiedGarbage.Impl.Argon2.X86_64.InitFill
 
 namespace VG.Impl.Argon2.X86_64.InitialBody
 
-variable [Compressor]
+variable [Compressor] [Caller]
 
 open VG VG.X86_64
 

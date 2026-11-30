@@ -1,6 +1,12 @@
 //! ECDH over brainpoolP224r1.
 
-#![cfg(any(target_arch = "x86_64", target_arch = "arm"))]
+#![cfg(any(
+    target_arch = "x86",
+    target_arch = "x86_64",
+    target_arch = "aarch64",
+    target_arch = "arm",
+    target_arch = "powerpc64"
+))]
 
 use crate::align::CacheAligned;
 use crate::arch::dispatch::ecdh_brainpoolp224r1::vg_ecdh_brainpoolp224r1_auto;

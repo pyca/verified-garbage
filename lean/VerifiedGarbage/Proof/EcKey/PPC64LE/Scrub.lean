@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.PPC64LE.Scrub.Out
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Weierstrass.Law
+public import VerifiedGarbage.Impl.EcKey.Compressed.BrainpoolP224r1.PPC64LE
 public import VerifiedGarbage.Impl.EcKey.Compressed.BrainpoolP256r1.PPC64LE
 public import VerifiedGarbage.Impl.EcKey.Compressed.BrainpoolP320r1.PPC64LE
 public import VerifiedGarbage.Impl.EcKey.Compressed.BrainpoolP384r1.PPC64LE
@@ -16,6 +17,7 @@ public import VerifiedGarbage.Impl.EcKey.Compressed.P384.PPC64LE
 public import VerifiedGarbage.Impl.EcKey.Compressed.P521.PPC64LE
 public import VerifiedGarbage.Impl.EcKey.Compressed.Secp256k1.PPC64LE
 public import VerifiedGarbage.Impl.EcKey.P192.PPC64LE
+public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP224r1.PPC64LEComb
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP256r1.PPC64LEComb
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP320r1.PPC64LEComb
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP384r1.PPC64LEComb
@@ -25,6 +27,7 @@ public import VerifiedGarbage.Impl.Ecdsa.P256.PPC64LEComb
 public import VerifiedGarbage.Impl.Ecdsa.P384.PPC64LEComb
 public import VerifiedGarbage.Impl.Ecdsa.P521.PPC64LEComb
 public import VerifiedGarbage.Impl.Ecdsa.Secp256k1.PPC64LEComb
+public import VerifiedGarbage.Proof.EcKey.Compressed.PPC64LE.BrainpoolP224r1.Verified
 public import VerifiedGarbage.Proof.EcKey.Compressed.PPC64LE.BrainpoolP256r1.Verified
 public import VerifiedGarbage.Proof.EcKey.Compressed.PPC64LE.BrainpoolP320r1.Verified
 public import VerifiedGarbage.Proof.EcKey.Compressed.PPC64LE.BrainpoolP384r1.Verified
@@ -35,6 +38,7 @@ public import VerifiedGarbage.Proof.EcKey.Compressed.PPC64LE.P256.Verified
 public import VerifiedGarbage.Proof.EcKey.Compressed.PPC64LE.P384.Verified
 public import VerifiedGarbage.Proof.EcKey.Compressed.PPC64LE.P521.Verified
 public import VerifiedGarbage.Proof.EcKey.Compressed.PPC64LE.Secp256k1.Verified
+public import VerifiedGarbage.Proof.EcKey.PPC64LE.BrainpoolP224r1.Comb
 public import VerifiedGarbage.Proof.EcKey.PPC64LE.BrainpoolP256r1.Comb
 public import VerifiedGarbage.Proof.EcKey.PPC64LE.BrainpoolP320r1.Comb
 public import VerifiedGarbage.Proof.EcKey.PPC64LE.BrainpoolP384r1.Comb
@@ -45,6 +49,7 @@ public import VerifiedGarbage.Proof.EcKey.PPC64LE.P256Comb
 public import VerifiedGarbage.Proof.EcKey.PPC64LE.P384.Comb
 public import VerifiedGarbage.Proof.EcKey.PPC64LE.P521.Comb
 public import VerifiedGarbage.Proof.EcKey.PPC64LE.Secp256k1.Comb
+public import VerifiedGarbage.Spec.EcKey.BrainpoolP224r1
 public import VerifiedGarbage.Spec.EcKey.BrainpoolP256r1
 public import VerifiedGarbage.Spec.EcKey.BrainpoolP320r1
 public import VerifiedGarbage.Spec.EcKey.BrainpoolP384r1
@@ -55,6 +60,7 @@ public import VerifiedGarbage.Spec.EcKey.P256
 public import VerifiedGarbage.Spec.EcKey.P384
 public import VerifiedGarbage.Spec.EcKey.P521
 public import VerifiedGarbage.Spec.EcKey.Secp256k1
+import VerifiedGarbage.Proof.EcKey.Compressed.PPC64LE.BrainpoolP224r1.Lit
 import VerifiedGarbage.Proof.EcKey.Compressed.PPC64LE.BrainpoolP256r1.Lit
 import VerifiedGarbage.Proof.EcKey.Compressed.PPC64LE.BrainpoolP320r1.Lit
 import VerifiedGarbage.Proof.EcKey.Compressed.PPC64LE.BrainpoolP384r1.Lit
@@ -65,6 +71,7 @@ import VerifiedGarbage.Proof.EcKey.Compressed.PPC64LE.P256.Lit
 import VerifiedGarbage.Proof.EcKey.Compressed.PPC64LE.P384.Lit
 import VerifiedGarbage.Proof.EcKey.Compressed.PPC64LE.P521.Lit
 import VerifiedGarbage.Proof.EcKey.Compressed.PPC64LE.Secp256k1.Lit
+import VerifiedGarbage.Proof.EcKey.PPC64LE.BrainpoolP224r1.CombLit
 import VerifiedGarbage.Proof.EcKey.PPC64LE.BrainpoolP256r1.CombLit
 import VerifiedGarbage.Proof.EcKey.PPC64LE.BrainpoolP320r1.CombLit
 import VerifiedGarbage.Proof.EcKey.PPC64LE.BrainpoolP384r1.CombLit
@@ -348,6 +355,20 @@ theorem secp256k1Decompress_scrubbed (hL : Law Spec.Secp256k1.curve) :
     (decompressOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.secp256k1))
     (by dsimp only; lit_decide)
 
+/-- `Spec.EcKey.BrainpoolP224r1.publicKeyApi`'s function as emitted
+(`Impl.EcKey.PPC64LE.Fn.brainpoolp224r1PublicKey`) meets its contract in
+constant time and returns without secret residue. -/
+theorem brainpoolp224r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) :
+    VerifiedScrubbed PPC64LE.target Impl.EcKey.PPC64LE.Fn.brainpoolp224r1PublicKey
+      (Spec.EcKey.BrainpoolP224r1.inst.publicKeyContract (PPC64LE.abi.withConsts Proof.EcKey.PPC64LE.BrainpoolP224r1.pkK)) 32 :=
+  verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP224r1.publicKeyApi) {
+      code := Impl.EcKey.PPC64LE.publicKeyBrainpoolP224r1Comb
+      verified := Proof.EcKey.PPC64LE.BrainpoolP224r1.combPk_verified hL }
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+      [.v0, .v1, .v2, .v3, .v18, .v19]⟩
+    (publicKeyOut _ _ Proof.EcKey.PPC64LE.BrainpoolP224r1.pkK)
+    (by dsimp only; lit_decide)
+
 /-- `Spec.EcKey.BrainpoolP256r1.publicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.brainpoolp256r1PublicKey`) meets its contract in
 constant time and returns without secret residue. -/
@@ -362,6 +383,20 @@ theorem brainpoolp256r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP256r1.curve) 
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.BrainpoolP256r1.pkK)
     (by dsimp only; lit_decide)
 
+/-- `Spec.EcKey.BrainpoolP224r1.inst.compressPublicKeyApi`'s function as emitted
+(`Impl.EcKey.PPC64LE.Fn.brainpoolp224r1Compress`) meets its contract in
+constant time and returns without secret residue. -/
+theorem brainpoolp224r1Compress_scrubbed :
+    VerifiedScrubbed PPC64LE.target Impl.EcKey.PPC64LE.Fn.brainpoolp224r1Compress
+      (Spec.EcKey.BrainpoolP224r1.inst.compressPublicKeyContract (PPC64LE.abi.withConsts
+        (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp224r1))) 32 :=
+  verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP224r1.inst.compressPublicKeyApi) {
+      code := Impl.EcKey.Compressed.PPC64LE.compressBrainpoolP224r1
+      verified := Proof.EcKey.Compressed.PPC64LE.BrainpoolP224r1.compress_verified }
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+    (compressOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp224r1))
+    (by dsimp only; lit_decide)
+
 /-- `Spec.EcKey.BrainpoolP256r1.inst.compressPublicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.brainpoolp256r1Compress`) meets its contract in
 constant time and returns without secret residue. -/
@@ -374,6 +409,20 @@ theorem brainpoolp256r1Compress_scrubbed :
       verified := Proof.EcKey.Compressed.PPC64LE.BrainpoolP256r1.compress_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
     (compressOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp256r1))
+    (by dsimp only; lit_decide)
+
+/-- `Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyApi`'s function as emitted
+(`Impl.EcKey.PPC64LE.Fn.brainpoolp224r1Decompress`) meets its contract in
+constant time and returns without secret residue. -/
+theorem brainpoolp224r1Decompress_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) :
+    VerifiedScrubbed PPC64LE.target Impl.EcKey.PPC64LE.Fn.brainpoolp224r1Decompress
+      (Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyContract (PPC64LE.abi.withConsts
+        (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp224r1))) 32 :=
+  verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyApi) {
+      code := Impl.EcKey.Compressed.PPC64LE.decompressBrainpoolP224r1
+      verified := Proof.EcKey.Compressed.PPC64LE.BrainpoolP224r1.decompress_verified hL }
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+    (decompressOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp224r1))
     (by dsimp only; lit_decide)
 
 /-- `Spec.EcKey.BrainpoolP256r1.inst.decompressPublicKeyApi`'s function as emitted

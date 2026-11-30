@@ -7,16 +7,14 @@ public import VerifiedGarbage.Proof.Sm4.X86_64.ModeCore
 public import VerifiedGarbage.Proof.Modes.Ctr32
 public import VerifiedGarbage.Proof.Sm4.Ctr32Scratch
 public import VerifiedGarbage.Impl.Sm4.X86_64.Ctr32
-import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
-public import VerifiedGarbage.Impl.StackScratch.X86_64
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
+public import VerifiedGarbage.Impl.StackScratch.X86_64
 import VerifiedGarbage.Proof.Sm4.X86_64.Ctr32Lit
 meta import VerifiedGarbage.Proof.Sm4.X86_64.ModeCore
 meta import VerifiedGarbage.Proof.Sm4.Ctr32Scratch
 meta import VerifiedGarbage.Impl.Sm4.X86_64.Ctr32
-meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
-meta import VerifiedGarbage.Impl.StackScratch.X86_64
 meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
+meta import VerifiedGarbage.Impl.StackScratch.X86_64
 meta import VerifiedGarbage.Proof.Sm4.X86_64.Ctr32Lit
 import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.Offset

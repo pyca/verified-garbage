@@ -1266,14 +1266,24 @@ theorem verifyEquation_correct (hR : RecoverOk) (_hE : VerifyEqOk) {rt : Prog is
 theorem verifyEquationWith_same {F : Impl.X448.X86_64.Field} {em : List Item → Prog isa}
     (he : ∀ is, SameRuns (inPlace F is) (em is).inlineAll) (P : Point64.Ops) (rt : Prog isa) :
     SameRuns (verifyEquationWith F ⟨P.dbl.inlineAll, P.add.inlineAll⟩ rt.inlineAll)
-      (verifyEquationWith F P rt em).inlineAll := by
+      (verifyEquationWith F P rt em callParts).inlineAll := by
   have r := @SameRuns.refl
+  have hc := SameRuns.callParts
+  have build : ∀ n, SameRuns (Window.build ⟨P.dbl.inlineAll, P.add.inlineAll⟩ blockParts n)
+      (Window.build P callParts n).inlineAll := fun n => by
+    induction n with
+    | zero => exact r _
+    | succ n ih => exact ih.seq ((r _).seq (hc _))
+  have table : SameRuns (Window.table ⟨P.dbl.inlineAll, P.add.inlineAll⟩) (Window.table P callParts).inlineAll :=
+    (hc _).seq (build 16)
   have add : SameRuns (Window.add F ⟨P.dbl.inlineAll, P.add.inlineAll⟩) (Window.add F P em).inlineAll :=
     (he _).seq (r _)
-  have key : SameRuns (Wnaf.addKey F ⟨P.dbl.inlineAll, P.add.inlineAll⟩) (Wnaf.addKey F P em).inlineAll :=
-    (r _).seq (((r _).seq (add.seq (r _))).ite (r _))
-  have joint : SameRuns (Wnaf.joint F ⟨P.dbl.inlineAll, P.add.inlineAll⟩ KBITS) (Wnaf.joint F P KBITS em).inlineAll :=
-    (r _).seq ((r _).seq ((r _).seq ((r _).seq ((r _).seq ((r _).seq ((r _).seq (key.seq (r _))))).loop)))
+  have base : SameRuns (Wnaf.addBase ⟨P.dbl.inlineAll, P.add.inlineAll⟩) (Wnaf.addBase P callParts).inlineAll :=
+    (r _).seq ((((hc _).seq (r _)).seq ((r _).seq (hc _))).ite (r _))
+  have key : SameRuns (Wnaf.addKey F ⟨P.dbl.inlineAll, P.add.inlineAll⟩) (Wnaf.addKey F P em callParts).inlineAll :=
+    (r _).seq (((r _).seq (add.seq (hc _))).ite (r _))
+  have joint : SameRuns (Wnaf.joint F ⟨P.dbl.inlineAll, P.add.inlineAll⟩ KBITS) (Wnaf.joint F P KBITS em callParts).inlineAll :=
+    table.seq ((r _).seq ((r _).seq ((r _).seq ((r _).seq ((r _).seq (base.seq (key.seq (r _))))).loop)))
   have dec : SameRuns (vdecode F rt.inlineAll) (vdecode F rt em).inlineAll :=
     (r _).seq ((r _).seq (((he _).seq ((r _).seq (he _))).seq (r _))).loop
   have fin : SameRuns (vfinish F ⟨P.dbl.inlineAll, P.add.inlineAll⟩) (vfinish F P em).inlineAll :=

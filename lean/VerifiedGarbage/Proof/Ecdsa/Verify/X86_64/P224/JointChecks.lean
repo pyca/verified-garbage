@@ -167,8 +167,7 @@ theorem fastGenerator_checks : FastPrepChecks 4 (p224v.sl U) 6000 7 := by
   · exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs (nafPrepPublicN 4))
       (fun _ _ _ _ h => h) (by taint_decide)
 
-theorem jointDouble_ct : ScratchCT (fprogB publicJointF.K.M (dblJMul publicJointF.K.S publicJointF.K.R publicJointF.K.D)).inline :=
-  VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
+theorem jointDouble_ct : ScratchCT (fprogB publicJointF.K.M (dblJMul publicJointF.K.S publicJointF.K.R publicJointF.K.D)).inline := nafDouble_ct
 
 /-- The table by calls' copy of `Q` to `R`. -/
 theorem tableCopyInit_ct : ScratchCT (.block (copyPt publicJointF.K.M.n publicJointF.K.R publicJointF.K.P)) :=
@@ -944,7 +943,7 @@ theorem joint_mul_checks : JointMulChecks p224v publicJointF :=
     joint_infinity_ct,joint_counter_ct,fastGenerator_checks,fastPeer_checks⟩
 
 theorem joint_doubler (hc : CfgOk p224v) (hC : Weierstrass.Law p224v.C) :
-    JointDoubler publicJointF p224v.C size (jointDouble publicJointF.K) :=
+    JointDoubler publicJointF p224v.C size (jointDouble publicJointF.K true) :=
   call_doubler (doubleBody_doubler joint_add_layout (Weierstrass.unitMod_pow_two hc.p_odd _)
     (Weierstrass.jdblOk_dblJMul hC hc.am3) jointDouble_ct joint_cached_checks.copy) (by decide +kernel)
     (by decide) _

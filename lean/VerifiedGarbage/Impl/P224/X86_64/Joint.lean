@@ -32,6 +32,7 @@ inlined at every depth. -/
 def publicJointF : Joint.Cfg := { publicJoint with flat := true }
 
 /-- The joint loop's doubler: a call of `vg_p224_jac_double`. -/
-def jointDouble (K : Impl.Weierstrass.WinCfg) : Prog isa := PointOps.doubleCall Impl.Weierstrass.PointOps.p224 K
+def jointDouble (K : Impl.Weierstrass.WinCfg) (flat : Bool := false) : Prog isa :=
+  PointOps.doubleCall Impl.Weierstrass.PointOps.p224 K Impl.Weierstrass.dblJMul flat
 
 end VG.Impl.P224.X86_64

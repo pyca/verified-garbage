@@ -9,7 +9,13 @@
 //! of `ecdh_brainpoolP224r1_test.json`'s valid vectors sign, and what they
 //! sign verifies with the public keys they derive.
 
-#![cfg(any(target_arch = "x86_64", target_arch = "arm"))]
+#![cfg(any(
+    target_arch = "x86",
+    target_arch = "x86_64",
+    target_arch = "aarch64",
+    target_arch = "arm",
+    target_arch = "powerpc64"
+))]
 
 use verified_garbage::ec::{BrainpoolP224r1, PrivateKey, PublicKey};
 use verified_garbage::error::{InvalidKey, InvalidSignature};

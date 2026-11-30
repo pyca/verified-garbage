@@ -23,7 +23,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.Framework.X86_64.CallFrame
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 meta import VerifiedGarbage.Impl.Sm4.X86_64.CtrFinal
 meta import VerifiedGarbage.Proof.Sm4.CtrFinal
 meta import VerifiedGarbage.Proof.Sm4.Scratch
@@ -46,7 +46,6 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 meta import VerifiedGarbage.Proof.Framework.X86_64.CallFrame
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.AddrArith
-meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
 
 /-!
 # SM4-CTR of a message's last piece on x86-64
@@ -1030,18 +1029,17 @@ theorem ctrFinal_verified : Verified X86_64.target ctrFinal ctrFinalScratchContr
 /-! ## With `save` on the stack
 
 `vg_sm4_ctr_final` has four argument words, so `save` is passed in `r8`: it
-runs its code in a frame of 72 bytes (`withStackScratchWiped`), the quadword
+runs its code in a frame of 72 bytes (`withStackScratch`), the quadword
 standing for the return address and `save`'s 64 bytes (the registers, then
-the block that held the last output block), which it zeroes before
-returning. The code's calls use 3224 bytes below it, so 3296 in all. -/
+the block that held the last output block), which the cleanup zeroes. The code's calls use 3224 bytes below it, so 3296 in all. -/
 
 theorem ctrFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 72 .r8 8 ctrFinal)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 72 .r8 ctrFinal)
       (Spec.Sm4.ctrFinalContract X86_64.abi 3296) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Sm4.ctrFinalSig) (nm := "save") (e := .u64)
+  X86_64.Verified.stackScratch (sig := Spec.Sm4.ctrFinalSig) (nm := "save") (e := .u64)
     (n := 8) (post := Proof.Sm4.ctrFinalPost X86_64.abi.ptrBits) (wa := true) (stack := 3224)
     (bytes := 72) ctrFinal_verified (by decide) (by decide) (by decide) ctrFinal_spSafe ctrFinal_xdepth
-    (by decide) (Proof.Sm4.ctrFinalPostOut_local _)
+    (Proof.Sm4.ctrFinalPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by lit_decide) (by rw [Curry.apply_const]; trivial))
 
 end VG.Proof.Sm4.X86_64

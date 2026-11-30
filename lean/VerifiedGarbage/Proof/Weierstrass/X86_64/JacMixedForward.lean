@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Weierstrass.X86_64.JacMixedForward
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.JacAdd
 import VerifiedGarbage.Proof.Weierstrass.X86_64.JacMixedAdd
 import VerifiedGarbage.Proof.Weierstrass.X86_64.JacDoubleForward
+import VerifiedGarbage.Proof.Weierstrass.X86_64.JacDouble
 import VerifiedGarbage.Proof.Weierstrass.PointContract
 import VerifiedGarbage.Proof.Weierstrass.X86_64.JacZero
 import VerifiedGarbage.Proof.Weierstrass.X86_64.ForwardField
@@ -87,6 +88,24 @@ theorem endTail_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
       rcases hx with rfl | rfl | rfl <;> simp [jacEndTail,jacTail,FOp.out]
     · exact Or.inl hx
 
+/-- The doubling of the end of the additions (`CachedJac.dblEnd`). -/
+theorem dblEnd_ok {K : WinCfg} {base : Addr} {size : Nat} {C : Curve}
+    {Sl : Nat → Prop} (hL : Lay K.M size Sl)
+    (hm : UnitMod C.p (2^(64*K.M.n))) {dbl : RcbSlots → Pt → Pt → List FOp} (hd : JDblOk C dbl)
+    {p o : Pt} (hA : RcbApart K.S p p o) (hSl : ∀ x ∈ rcbW K.S o ++ rcbR K.S p p, Sl x)
+    {V : List Nat} {E : Nat → Fe C} {s : State} (hI : Inv K.M base size C.p Sl V E s)
+    (hV : ∀ x ∈ rcbR K.S p p, x ∈ V) {P : Point C}
+    (hP : onCurve C P = true) (hJ : InvJ C (E p.x) (E p.y) (E p.z) P) :
+    WP isa (CachedJac.dblEnd K p o dbl).inline s fun t =>
+      ProgKeep K.M base (rcbW K.S o) s t ∧
+      Inv K.M base size C.p Sl ([o.x,o.y,o.z]++V) (runOps (dbl K.S p o) E) t ∧
+      InvJ C (runOps (dbl K.S p o) E o.x) (runOps (dbl K.S p o) E o.y)
+        (runOps (dbl K.S p o) E o.z) (Spec.Weierstrass.add P P) := by
+  rw [CachedJac.dblEnd]
+  split
+  · exact jacDouble_ok hL hm hd hA hSl hI hV hP hJ
+  · exact jacDoubleForward_ok hL hm hd hA hSl hI hV hP hJ
+
 /-- The end of the additions (`CachedJac.addEnd`): `o` represents any `A`
 the values give, the double of `P` by `dbl`, the point at infinity, or the
 sum `jacEndTail` computes. -/
@@ -117,7 +136,7 @@ theorem addEnd_ok {K : WinCfg} {base : Addr} {size : Nat} {C : Curve}
         · exact hSl x (List.mem_append_left _ hx)
         · exact hSl x (List.mem_append_right _ (rcbR_self_mem _ _ _ hx))
       rw [hdbl hz hrz]
-      refine WP.mono (jacDoubleForward_ok hL hm hd hdA hdSl ie hpW hP hJP) fun t ⟨kt,it,jt⟩ => ?_
+      refine WP.mono (dblEnd_ok hL hm hd hdA hdSl ie hpW hP hJP) fun t ⟨kt,it,jt⟩ => ?_
       exact JacPost.prefix ⟨_,kt,it,jt⟩
         ((kd.mono (by regions_sub)).trans (ke.mono (by regions_sub)))
     · intro e ie ke hrz

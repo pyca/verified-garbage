@@ -40,6 +40,7 @@ inlined at every depth. -/
 def publicJointF : Joint.Cfg := { publicJoint with flat := true }
 
 /-- The joint loop's doubler: a call of `vg_secp256k1_jac_double`. -/
-def jointDouble (K : WinCfg) : Prog isa := PointOps.doubleCall Impl.Weierstrass.PointOps.secp256k1 K dblJ0
+def jointDouble (K : WinCfg) (flat : Bool := false) : Prog isa :=
+  PointOps.doubleCall Impl.Weierstrass.PointOps.secp256k1 K dblJ0 flat
 
 end VG.Impl.Secp256k1.X86_64

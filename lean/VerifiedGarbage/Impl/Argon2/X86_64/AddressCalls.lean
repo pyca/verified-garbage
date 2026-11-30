@@ -15,9 +15,9 @@ reloads the scratch pointer from frame offset 248 after a compression call.
 namespace VG.Impl.Argon2.X86_64.AddressCalls
 
 open VG.X86_64
-open VG.Impl.Argon2.X86_64 (at_ Compressor)
+open VG.Impl.Argon2.X86_64 (at_ Compressor Caller)
 
-variable [Compressor]
+variable [Compressor] [Caller]
 
 def pointer (offset : Nat) : List Instr := [
   .mov .rdi (.mem (at_ .rbp 248)), .alu .add .rdi (.imm (BitVec.ofNat 32 offset))]
@@ -29,7 +29,7 @@ def args (x y out : Nat) : List Instr := [
   .mov .rdx (.reg .rcx), .alu .add .rdx (.imm (BitVec.ofNat 32 out))]
 
 def stage (x y out : Nat) : Prog isa := .seq (.block (args x y out))
-  (.call Compressor.name Compressor.code)
+  (Caller.call 0 Compressor.name Compressor.code)
 
 def calls : Prog isa := .seq (stage 7168 5120 4096) (stage 7168 4096 6144)
 

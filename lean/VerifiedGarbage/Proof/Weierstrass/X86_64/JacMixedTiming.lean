@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldTiming
 
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.JacMixedForward
 import VerifiedGarbage.Proof.Weierstrass.X86_64.PointFieldTiming
+import VerifiedGarbage.Proof.Weierstrass.X86_64.JacAddTiming
 import VerifiedGarbage.Proof.Weierstrass.PointContract
 import VerifiedGarbage.Proof.Weierstrass.X86_64.JacMixedAdd
 
@@ -21,8 +22,25 @@ structure AddEndChecks (K : WinCfg) (p q o : Pt) (dbl : RcbSlots → Pt → Pt �
   zeroH : ScratchCT (.block (Jacobian.zeroTest K.M.n K.S.t3))
   zeroR : ScratchCT (.block (Jacobian.zeroTest K.M.n K.S.t5))
   tail : ScratchCT (ForwardField.programB K.M (jacEndTail K.S p q o)).inline
-  double : ScratchCT (ForwardField.programB K.M (dbl K.S p o)).inline
+  double : ScratchCT (CachedJac.dblEnd K p o dbl).inline
   infinity : ScratchCT (.block (Jacobian.infinity K o))
+
+/-- The doubling of the end of the additions (`CachedJac.dblEnd`). -/
+theorem dblEnd_relCT {K : WinCfg} {base : Addr} {size m : Nat} [NeZero m]
+    {Sl : Nat → Prop} (hL : Lay K.M size Sl) (hm : UnitMod m (2^(64*K.M.n))) {p o : Pt}
+    (hSl : ∀ x∈rcbW K.S o++rcbR K.S p p,Sl x)
+    {V : List Nat} {E : Nat → Fin m} (hV : ∀ x∈rcbR K.S p p,x∈V) {dbl : RcbSlots → Pt → Pt → List FOp}
+    (hs : JDblShape dbl) (hc : ScratchCT (CachedJac.dblEnd K p o dbl).inline) :
+    RelCT isa (FieldPair K.M base size m Sl V E) (CachedJac.dblEnd K p o dbl).inline
+      (FieldPair K.M base size m Sl ([o.x,o.y,o.z]++V) (runOps (dbl K.S p o) E)) := by
+  rw [CachedJac.dblEnd] at hc ⊢
+  split at hc
+  · rename_i h
+    rw [ite_eq_left h]
+    exact doubleFieldPlain_relCT hL hm hSl hV hs hc
+  · rename_i h
+    rw [ite_eq_right h]
+    exact doubleField_relCT hL hm hSl hV hs hc
 
 /-- The end of the additions, from any slots `W` holding what it reads. -/
 theorem addEnd_relCT {K : WinCfg} {base : Addr} {size m : Nat} [NeZero m]
@@ -49,7 +67,7 @@ theorem addEnd_relCT {K : WinCfg} {base : Addr} {size m : Nat} [NeZero m]
         rcases List.mem_append.mp hx with hx|hx
         · exact hSl x (List.mem_append_left _ hx)
         · exact hSl x (List.mem_append_right _ (rcbR_self_mem _ _ _ hx))
-      exact (doubleField_relCT hL hm hdSl hpW hds hc.double).mono
+      exact (dblEnd_relCT hL hm hdSl hpW hds hc.double).mono
         (fun _ _ h => h) (fun _ _ h => ⟨_,h⟩)
     · intro _
       exact (infinity_relCT hL os hOne hc.infinity).mono
@@ -68,7 +86,7 @@ structure JacMixedChecks (K : WinCfg) (p q o : Pt) (dbl : RcbSlots → Pt → Pt
   init : ScratchCT (.block (copy K.M.n K.S.t2 p.x++copy K.M.n K.S.t4 p.y++copy K.M.n o.z p.z))
   head : ScratchCT (ForwardField.programB K.M (jacMixedHead K.S p q)).inline
   tail : ScratchCT (ForwardField.programB K.M (jacEndTail K.S p q o)).inline
-  double : ScratchCT (ForwardField.programB K.M (dbl K.S p o)).inline
+  double : ScratchCT (CachedJac.dblEnd K p o dbl).inline
   infinity : ScratchCT (.block (Jacobian.infinity K o))
 
 theorem JacMixedChecks.fin {K : WinCfg} {p q o : Pt} {dbl : RcbSlots → Pt → Pt → List FOp}

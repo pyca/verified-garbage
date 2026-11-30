@@ -11,6 +11,8 @@ namespace VG.Impl.Argon2.X86_64.Finish
 
 open VG.X86_64
 
+variable [Caller]
+
 def code (name : String) (h : HPrime.Hash) : Prog isa :=
   .seq FinalReduction.code (FinalOutput.code name h)
 

@@ -16,5 +16,6 @@ def secp256k1 : Cfg where
   C := Spec.Secp256k1.curve
   SP := Impl.Weierstrass.Mont.secp256k1p
   SN := Impl.Weierstrass.Mont.secp256k1n
+  divsteps := true
 
 end VG.Impl.Ecdsa.X86
