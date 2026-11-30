@@ -220,6 +220,10 @@ structure Cfg where
   function, `vg_<curve>_affine_x` (`affineX`, named after `inverse`'s curve),
   which they share: for a curve whose products are inline (`affineOn`). -/
   affine : Bool := false
+  /-- The function of the products modulo `p` of code that runs once after
+  ECDH's odd windows (`coldB`), if any: in general arithmetic, so that the code
+  with BMI2 and ADX calls it too. -/
+  coldFn : Option String := none
 
 /-- The bits of `e < 2^k`: the least `j ≤ k` with `e < 2^j`. -/
 def bitLen (e : Nat) : Nat → Nat
