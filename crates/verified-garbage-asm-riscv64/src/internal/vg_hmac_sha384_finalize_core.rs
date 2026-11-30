@@ -21,7 +21,7 @@ call {vg_sha512_update_core}
 call {vg_sha384_finalize_core}
 .base64 "gzAMA4M7jAODPIwEAz0MBYM9jAUDPAwEJWGCgA=="
 .option pop"#,
-        vg_sha384_finalize_core = sym crate::ecdsa_brainpoolp256r1::vg_sha384_finalize_core::vg_sha384_finalize_core,
+        vg_sha384_finalize_core = sym crate::ecdsa_brainpoolp224r1::vg_sha384_finalize_core::vg_sha384_finalize_core,
         vg_sha512_update_core = sym crate::sha512::vg_sha512_update_core::vg_sha512_update_core,
     )
 }

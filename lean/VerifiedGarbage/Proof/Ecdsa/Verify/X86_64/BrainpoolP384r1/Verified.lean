@@ -1,6 +1,6 @@
 module
 
-import VerifiedGarbage.Proof.Framework.X86_64.Outline
+import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Spec.Ecdsa.Verify.BrainpoolP384r1
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
@@ -280,17 +280,15 @@ materialize_shared verifyBrainpoolP384r1Erased
 theorem verify_inlineOk : verifyBrainpoolP384r1.InlineOkN 2 = true := by lit_decide
 
 /-- The verification inlined at every depth is `verifyGW` with the comb
-inline, the code the proofs run, but for its products in functions
-(`Runs.outline`). -/
-theorem verify_inlineAll : (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW brainpoolp384r1S brainpoolp384r1CombG).inlineAll =
+inline, the code the proofs run, but for its calls. -/
+private theorem verify_inlineAll : (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW brainpoolp384r1SF brainpoolp384r1CombG).joinCalls.inlineAll =
     (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW brainpoolp384r1S (brainpoolp384r1S.gMulG brainpoolp384r1Comb)).inline := by kernel_rfl
 
 theorem verify_x86 (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : verifyX86_64.pre s) :
     ∃ t s', Exec isa verifyBrainpoolP384r1.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := verifyG_ok (brainpoolp384r1S_ok hI) hL (by decide) brainpoolp384r1S_comb
     (Proof.BrainpoolP384r1.combOk7 hL) rfl (pre_of hs) (by decide) (by decide)
-  rw [← verify_inlineAll] at he
-  obtain ⟨t, he⟩ := Runs.outline brainpoolp384r1Fns _ _ _ _ he
+  replace he := SameRuns.of_joinCalls verify_inlineAll _ _ _ he
   have hok := verify_inlineOk
   have hsp := Code.clobbers_rsp_of_inlineOkN hok
   have hmx : verifyBrainpoolP384r1.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by

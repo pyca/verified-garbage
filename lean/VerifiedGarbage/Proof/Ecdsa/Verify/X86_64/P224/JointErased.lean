@@ -40,16 +40,16 @@ def jointVerifyP224Erased : Prog isa := Code.erase jointVerifyP224
 
 materialize_shared jointVerifyP224Erased
 
-/-- `InlineOkN`, calls nested two deep (the additions call the end of the
+/-- `InlineOkN`, calls nested three deep (the additions call the end of the
 addition, `vg_p224_jac_add_tail`). -/
-theorem jointVerifyP224_inlineOk : jointVerifyP224.InlineOkN 2 = true :=
-  Code.inlineOkN_of_erase (show jointVerifyP224Erased.InlineOkN 2 = true by lit_decide)
+theorem jointVerifyP224_inlineOk : jointVerifyP224.InlineOkN 3 = true :=
+  Code.inlineOkN_of_erase (show jointVerifyP224Erased.InlineOkN 3 = true by lit_decide)
 
 /-- The code the proofs run: `jointVerifyP224` with the additions' end inline
 (`publicJointF`), which is `jointVerifyP224` inlined at every depth. -/
 abbrev jointVerifyP224F : Prog isa :=
   Cfg.jointVerify Impl.P224.X86_64.p224v Impl.P224.X86_64.publicJointF
-    (Impl.P224.X86_64.jointDouble Impl.P224.X86_64.publicJointF.K)
+    (Impl.P224.X86_64.jointDouble Impl.P224.X86_64.publicJointF.K true)
 
 theorem jointVerifyP224_inlineAll : jointVerifyP224.inlineAll = jointVerifyP224F.inline := by kernel_rfl
 

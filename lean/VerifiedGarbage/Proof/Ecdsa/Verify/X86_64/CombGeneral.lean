@@ -198,7 +198,7 @@ theorem winMulA_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) {base : Ad
       exact b₂ t (by omega_arith)
   refine WP.mono (windowA_ok (winLayQA hc h9) (winXQA hc h9) hpR hC hP hc.p_lt (hmont 1)
     (show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 by rw [toM_cmont hc]; rfl) hs₂ (hM₂.inl c.hot) hF
-    (by rw [hJ]; exact hrec) (Nat.le_add_left _ _) (hmont _) (toM_cmont hc _) (fprogB_noCalls hnc _)) fun s₃ ⟨K₃, U₃, M₃, L₃, R₃⟩ => h s₃ ?_
+    (by rw [hJ]; exact hrec) (Nat.le_add_left _ _) (hmont _) (toM_cmont hc _) hc.mh_fn (fprogB_noCalls hc.mh_fn hnc _)) fun s₃ ⟨K₃, U₃, M₃, L₃, R₃⟩ => h s₃ ?_
   rw [winWA_eq] at U₃
   rw [hJ, Nat.add_sub_cancel] at R₃
   obtain c₁ : ∀ r ∈ [Reg.rax, .r8], r ∈ powClob c.n := by
@@ -325,7 +325,7 @@ theorem sumC_ok (hc : BaseCfgOk c) {s : State} {base : Addr} {g : Reg → BitVec
   -- The addition, `D = R + T`.
   refine WP.seq ?_
   unfold Impl.Ecdsa.X86_64.Cfg.addComplete
-  rw [← Code.inline_of_noCalls (fprogB_noCalls hnc _)]
+  rw [addMod_eq hc.mp_fn, ← Code.inline_of_noCalls (fprogB_noCalls hc.mp_fn hnc _)]
   obtain hL : Lay c.MP' size (· ∈ sumCSl.map c.sl) := lay_map hc rfl rfl rfl (by decide)
   obtain hA : RcbApart { c.rcbSlots with b3 := c.sl PT } (c.pt RX RY RZ) (c.pt TX TY TZ) (c.pt DX DY DZ) :=
     rcbApart_of h0 (lw := [T0, T1, T2, T3, T4, T5, DX, DY, DZ]) (lr := sumCR) rfl rfl (by decide)

@@ -140,9 +140,8 @@ def select : List Instr :=
 /-- `x` and `y` into Montgomery's form, the check that the point is on the
 curve, and the point the ladder multiplies. -/
 def validate : Prog isa :=
-  blocks ([Mont.X86_64.mul c.MP' (c.sl QXM) (c.sl E) (c.sl R2P),
-    Mont.X86_64.mul c.MP' (c.sl QYM) (c.sl QY) (c.sl R2P)] ++
-    (curveOps c).map (opCode c.MP') ++ [checkZero c (c.sl W1) ++ select c])
+  progs ((FOp.mul (c.sl QXM) (c.sl E) (c.sl R2P) :: .mul (c.sl QYM) (c.sl QY) (c.sl R2P) :: curveOps c).map (opProgI c.MP') ++
+    [.block (checkZero c (c.sl W1) ++ select c)])
 
 /-- The checks of `x < p` and `y < p`, and `validate`: the body of
 `vg_<curve>_check_point` (`Proof/Weierstrass/CheckPointContract.lean`). -/

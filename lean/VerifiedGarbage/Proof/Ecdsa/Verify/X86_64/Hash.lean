@@ -970,11 +970,11 @@ theorem constsOk_nil (st : Nat) (s : State) : ConstsOk [] st s := by
 theorem below8_mem (sp : Addr) : (⟨sp - 8#64, 8⟩ : Region) ∈ (⟨sp, 8⟩ :: stackBelow sp 8 : List Region) := by
   simp [stackBelow]
 
-/-- The verification's precondition under `abi`, from `KPre`, for the 8 or 16
-bytes of stack its calls use. -/
-theorem core_pre {st : Nat} (hst : st = 8 ∨ st = 16) {s : State} (h : KPre I st s) :
+/-- The verification's precondition under `abi`, from `KPre`, for the 8, 16 or
+24 bytes of stack its calls use. -/
+theorem core_pre {st : Nat} (hst : st = 8 ∨ st = 16 ∨ st = 24) {s : State} (h : KPre I st s) :
     (Proof.Ecdsa.verifyContract I abi st).pre s := by
-  rcases hst with rfl | rfl <;>
+  rcases hst with rfl | rfl | rfl <;>
   · sig_pre [Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig, Spec.Ecdsa.scratchWords,
       X86_64.abi, X86_64.argRegs]
     have hwr := h.wr
@@ -1018,7 +1018,7 @@ theorem coreR_nil {core : Prog isa} (h : Verified target core (Proof.Ecdsa.verif
 
 /-- The same, from its proof under `abi.withConsts` of its tables. -/
 theorem coreR_cons {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))} {st : Nat}
-    (hst : st = 8 ∨ st = 16)
+    (hst : st = 8 ∨ st = 16 ∨ st = 24)
     {core : Prog isa} (h : Verified target core (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) st)) :
     (∀ s, (coreR I (c₀ :: cs) st).pre s →
       ∃ t s', Exec isa core s t s' ∧ abiPreserved s s' ∧ (coreR I (c₀ :: cs) st).post s s') ∧
@@ -1095,7 +1095,7 @@ theorem hashed_verified_nil {wide : Bool} {core : Prog isa}
 
 /-- `hashed` under `abi.withConsts` of the verification's tables. -/
 theorem hashed_verified_cons {wide : Bool} {core : Prog isa} {c₀ : String × List (BitVec 64)}
-    {cs : List (String × List (BitVec 64))} {st : Nat} (hst : st = 8 ∨ st = 16)
+    {cs : List (String × List (BitVec 64))} {st : Nat} (hst : st = 8 ∨ st = 16 ∨ st = 24)
     (hL : 8 * I.curve.len = Spec.Ecdsa.nBits I.curve + if wide then 7 else 0) (h66 : I.curve.len ≤ 66)
     (hcore : Verified target core (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) st)) {hc : Taint.Hint taint.T}
     (htc : (taint.check (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .r9]) (convert I.curve.len wide) hc).isSome = true)
@@ -1352,10 +1352,10 @@ theorem verifyHash_verified_cons {wide : Bool} {core : Prog isa} {c₀ : String 
     (hsp : core.all (fun i => !isa.writesSp i) = true) (hd : core.x86_64Depth ≤ st) {hc : Taint.Hint taint.T}
     (htc : (taint.check (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .r9]) (convert I.curve.len wide) hc).isSome = true)
     (hsat : ∃ s, (I.verifyHashContract (abi.withConsts (c₀ :: cs)) (st + bufBytes)).pre s)
-    (hst : st = 8 ∨ st = 16 := by decide) :
+    (hst : st = 8 ∨ st = 16 ∨ st = 24 := by decide) :
     Verified target (verifyHash I.curve.len wide core) (I.verifyHashContract (abi.withConsts (c₀ :: cs)) (st + bufBytes)) := by
   obtain ⟨s₀, h₀⟩ := hsat
-  obtain hfit : st + bufBytes + 8 ≤ 2 ^ 64 := by rcases hst with h | h <;> simp only [h, bufBytes] <;> decide
+  obtain hfit : st + bufBytes + 8 ≤ 2 ^ 64 := by rcases hst with h | h | h <;> simp only [h, bufBytes] <;> decide
   exact stackScratchLC (sig := I.verifyHashSig) (nm := "buf") (e := .u8) (n := 80)
     (pre := Curry.const (fun _ => True) _) (post := hPost I) (wa := true) (stack := st) (bytes := bufBytes)
     (hashed_verified_cons hst hL h66 hcore htc
@@ -1364,6 +1364,34 @@ theorem verifyHash_verified_cons {wide : Bool} {core : Prog isa} {c₀ : String 
     (by rw [hashed_depth]; exact hd) hPost_out ⟨s₀, h₀⟩ rfl
 
 end
+
+/-! ## A contract with 24 bytes of stack -/
+
+/-- The address space below 24 bytes of stack. -/
+theorem _root_.VG.X86_64.abi_wf0_24 (ws : List Nat) (s : State) (h : abi.wf ws 24 s) : abi.wf ws 0 s := by
+  simp only [abi] at h ⊢
+  split at h
+  · rename_i hl; simp only [hl, ite_true]
+  · rename_i hl; simp only [hl, ite_false]; exact ⟨trivial, h.2⟩
+
+/-- A contract with 24 bytes of stack asks more than the same with none. -/
+theorem _root_.VG.X86_64.Sig.pre_stack0_24 {c : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
+    {sig : Sig} {pre : Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → Prop)}
+    {post : sig.Post (abi.withConsts (c :: cs)).ptrBits} {wa : Bool}
+    {leak : Option (Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → List Nat))} {s : State}
+    (h : (sig.contract (abi.withConsts (c :: cs)) pre post wa 24 leak).pre s) :
+    (sig.contract (abi.withConsts (c :: cs)) pre post wa 0 leak).pre s := by
+  simp only [Sig.contract] at h ⊢
+  split at h
+  · exact h.elim
+  · obtain ⟨⟨hw, hdrop, hheld, hct, hal⟩, hrd, hwr, hpw, hres, hb, hp⟩ := h
+    have hsub : ∀ r ∈ (abi.withConsts (c :: cs)).reserved 0 s, r ∈ (abi.withConsts (c :: cs)).reserved 24 s := by
+      intro r hr; simp only [abi, Abi.withConsts, stackBelow, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+      exact .inl hr
+    refine ⟨⟨?_, hdrop, hheld, fun t ht => ⟨(hct t ht).1, (hct t ht).2.1, fun r hr => (hct t ht).2.2 r (hsub r hr)⟩, hal⟩,
+      hrd, hwr, hpw, fun r hr => hres r (hsub r hr), hb, hp⟩
+    exact abi_wf0_24 _ s hw
+
 
 /-! ## Satisfiability -/
 
@@ -1376,12 +1404,12 @@ def hashSatState (L : Nat) (s₀ : State) : State :=
   { s₀ with gpr := fun r => match r with
       | .rdx => BitVec.ofNat 64 L | .rcx => s₀.gpr .rdx | .r8 => s₀.gpr .rcx | r => s₀.gpr r }
 
-theorem hashSat_abi {st : Nat} (hst : st = 8 ∨ st = 16) (h66 : I.curve.len ≤ 66) {s₀ : State}
+theorem hashSat_abi {st : Nat} (hst : st = 8 ∨ st = 16 ∨ st = 24) (h66 : I.curve.len ≤ 66) {s₀ : State}
     (h₀ : (Proof.Ecdsa.verifyContract I abi st).pre s₀)
     (hsp : st + bufBytes ≤ (s₀.gpr .rsp).toNat)
     (hd : ∀ r ∈ s₀.rd ++ s₀.wr, (⟨s₀.gpr .rsp - BitVec.ofNat 64 (st + bufBytes), st + bufBytes⟩ : Region).Disjoint r) :
     (I.verifyHashContract abi (st + bufBytes)).pre (hashSatState I.curve.len s₀) := by
-  rcases hst with rfl | rfl <;>
+  rcases hst with rfl | rfl | rfl <;>
   · sig_pre [Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig, Spec.Ecdsa.scratchWords,
       X86_64.abi, X86_64.argRegs] at h₀
     obtain ⟨-, hrd, hwr, d0, d1, d2, r0, r1, r2, r3, -, -, -, -, f0, f1, f2, f3⟩ := h₀
@@ -1407,7 +1435,7 @@ theorem hashSat_cons {c₀ : String × List (BitVec 64)} {cs : List (String × L
     (h66 : I.curve.len ≤ 66) {s₀ : State} (h₀ : (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) st).pre s₀)
     (hsp : st + bufBytes ≤ (s₀.gpr .rsp).toNat)
     (hd : ∀ r ∈ s₀.rd ++ s₀.wr, (⟨s₀.gpr .rsp - BitVec.ofNat 64 (st + bufBytes), st + bufBytes⟩ : Region).Disjoint r)
-    (hst : st = 8 ∨ st = 16 := by decide) :
+    (hst : st = 8 ∨ st = 16 ∨ st = 24 := by decide) :
     ∃ s, (I.verifyHashContract (abi.withConsts (c₀ :: cs)) (st + bufBytes)).pre s := by
   obtain ⟨h₁, hk⟩ := pre_consts.mp h₀
   refine ⟨hashSatState I.curve.len s₀, pre_consts.mpr ⟨?_, ?_⟩⟩
@@ -1417,7 +1445,7 @@ theorem hashSat_cons {c₀ : String × List (BitVec 64)} {cs : List (String × L
   · obtain ⟨k1, k2, k3, k4⟩ := hk
     refine ⟨k1, k2, fun t ht => ⟨(k3 t ht).1, (k3 t ht).2.1, fun r hr => ?_⟩, k4⟩
     obtain hr' : r = ⟨s₀.gpr .rsp, 8⟩ ∨ r = ⟨s₀.gpr .rsp - BitVec.ofNat 64 (st + bufBytes), st + bufBytes⟩ := by
-      rcases hst with rfl | rfl <;> simpa [abi, stackBelow, below, hashSatState, bufBytes] using hr
+      rcases hst with rfl | rfl | rfl <;> simpa [abi, stackBelow, below, hashSatState, bufBytes] using hr
     rcases hr' with rfl | rfl
     · exact (k3 t ht).2.2 _ (List.mem_cons_self ..)
     · have htd : t ∈ s₀.rd := by

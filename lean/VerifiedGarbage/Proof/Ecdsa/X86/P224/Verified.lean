@@ -77,8 +77,8 @@ theorem p224_ok : CfgOk p224 where
   len_hi := by decide
   sh := by rw [p224_sh]; decide
 
-  inv_p h := False.elim ((by decide : ¬ (p224.n = 4 ∧ p224.C.len = 32)) h)
-  inv_n h := False.elim ((by decide : ¬ (p224.n = 4 ∧ p224.C.len = 32)) h)
+  inv_p h := False.elim ((by decide : ¬ (p224.n = 4 ∧ p224.divsteps = true)) h)
+  inv_n h := False.elim ((by decide : ¬ (p224.n = 4 ∧ p224.divsteps = true)) h)
   fp := ⟨rfl, rfl, Mont.p224p_ok⟩
   fn := ⟨rfl, rfl, Mont.p224n_ok⟩
 

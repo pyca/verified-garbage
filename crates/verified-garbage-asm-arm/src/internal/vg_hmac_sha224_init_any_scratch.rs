@@ -77,7 +77,7 @@ ldr r10, [r11, #856]
 ldr lr, [r11, #860]
 ldr r11, [r11, #864]
 bx lr",
-        vg_sha224_init_core = sym crate::ecdsa_brainpoolp256r1::vg_sha224_init_core::vg_sha224_init_core,
+        vg_sha224_init_core = sym crate::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_update_scratch = sym crate::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
         vg_sha256_finalize_scratch = sym crate::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
         vg_hmac_sha224_init_scratch = sym crate::hmac_sha224::vg_hmac_sha224_init_scratch::vg_hmac_sha224_init_scratch,

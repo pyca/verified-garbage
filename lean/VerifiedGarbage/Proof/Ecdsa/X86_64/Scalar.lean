@@ -202,24 +202,24 @@ open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Wei
 variable {c : Cfg}
 
 /-- With `affineOn`, the products of `x = X Z⁻¹` are blocks, calling nothing. -/
-theorem mulPF_of_affineOn (h : c.affineOn = true) (o a b : Nat) :
+theorem mulPF_of_affineOn (hc : BaseCfgOk c) (h : c.affineOn = true) (o a b : Nat) :
     c.mulPF o a b = .block (opCode c.MP' (.mul o a b)) := by
   simp only [Cfg.affineOn, Bool.and_eq_true, bne_iff_ne, ne_eq, Option.isNone_iff_eq_none] at h
   obtain ⟨⟨⟨-, -⟩, h9⟩, hcall⟩ := h
-  simp only [Cfg.mulPF, h9, ite_false, opProg, opCall?, hcall, Option.getD_none]
+  simp only [Cfg.mulPF, h9, ite_false, opProg_eq hc.mp_fn, opCall?, hcall, Option.getD_none]
 
 /-- A call of `vg_<curve>_affine_x`, inlined, runs as its two products do. -/
-theorem affineX_wp (h : c.affineOn = true) {rest : Prog isa} {s : State} {Q : State → Prop} :
+theorem affineX_wp (hc : BaseCfgOk c) (h : c.affineOn = true) {rest : Prog isa} {s : State} {Q : State → Prop} :
     WP isa (.seq c.affineX.inline rest) s Q ↔
       WP isa (.seq (c.mulPF (c.sl XM) (c.sl RX) (c.sl ACC)).inline
         (.seq (c.mulPF (c.sl X) (c.sl XM) (c.sl ONE)).inline rest)) s Q := by
-  simp only [Cfg.affineX, Code.inline, mulPF_of_affineOn h]
+  simp only [Cfg.affineX, Code.inline, mulPF_of_affineOn hc h]
   rw [WP.seq_iff, WP.seq_iff, WP.seq_iff]
   exact ⟨fun h => WP.mono h fun _ h' => WP.seq_iff.mpr h', fun h => WP.mono h fun _ h' => WP.seq_iff.mp h'⟩
 
 /-- `middle`, inlined, runs as its operations one after the other, with or
 without the call of `vg_<curve>_affine_x`. -/
-theorem middle_eq (c : Cfg) {s : State} {Q : State → Prop} : WP isa c.middle.inline s Q ↔
+theorem middle_eq (hc : BaseCfgOk c) {s : State} {Q : State → Prop} : WP isa c.middle.inline s Q ↔
     WP isa (.seq ((c.mulPF (c.sl XM) (c.sl RX) (c.sl ACC)).inline)
     (.seq ((c.mulPF (c.sl X) (c.sl XM) (c.sl ONE)).inline)
     (.seq (.block (add c.MN' (c.sl RR) (c.sl X) (c.sl ZERO)))
@@ -227,7 +227,7 @@ theorem middle_eq (c : Cfg) {s : State} {Q : State → Prop} : WP isa c.middle.i
     (.block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR))))))) s Q := by
   unfold Cfg.middle
   split
-  · next h => exact affineX_wp h
+  · next h => exact affineX_wp hc h
   · exact Iff.rfl
 
 /-- What `middle`'s field operations leave. -/

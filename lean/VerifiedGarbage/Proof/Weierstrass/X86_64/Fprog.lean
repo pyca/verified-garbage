@@ -228,6 +228,83 @@ theorem callOf_some {M : Mod} {f : String} {body : Prog isa} (h : Mont.callOf M 
     exact .inr (.inr (.inr ⟨hc.1, hc.2.1, hc.2.2, by split at h <;> (cases h; simp)⟩))
   · cases h
 
+theorem fnCall?_of_none {M : Mod} (h : M.fn = none) (op : FOp) : fnCall? M op = none := by
+  cases op <;> simp [fnCall?, h]
+
+theorem opProgI_eq {M : Mod} (h : M.fn = none) (op : FOp) : opProgI M op = .block (opCode M op) := by
+  rw [opProgI, fnCall?_of_none h]; rfl
+
+/-- Blocks one after the other. -/
+theorem progs_map_block : ∀ l : List (List Instr), progs (l.map Code.block) = blocks l
+  | [] => rfl
+  | [_] => rfl
+  | b :: b' :: l => by
+    show Code.seq (.block b) (progs ((b' :: l).map Code.block)) = .seq (.block b) (blocks (b' :: l))
+    rw [progs_map_block (b' :: l)]
+
+theorem opProg_eq {M : Mod} (h : M.fn = none) (op : FOp) :
+    opProg M op = (opCall? M op).getD (.block (opCode M op)) := by
+  rw [opProg, fnCall?_of_none h]; rfl
+
+theorem addMod_eq {M : Mod} (h : M.fn = none) : addMod M = M := by
+  unfold addMod; split
+  · rw [← h]
+  · rfl
+
+/-- A call of `M`'s function, inlined, runs as the inline product. -/
+theorem fnCall_wp {M : Mod} {op : FOp} {p : Prog isa} (h : fnCall? M op = some p) {s : State} {Q : State → Prop}
+    (hin : WP isa (.block (opCode M op)) s Q) : WP isa p.inline s Q := by
+  cases op with
+  | add o a b => cases h
+  | sub o a b => cases h
+  | mul o a b =>
+    obtain ⟨f, -, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨P, hP, rfl⟩ := Option.map_eq_some_iff.mp h
+    rw [opCode, VG.Impl.Mont.X86_64.mul, hP] at hin
+    simp only [mulPtr] at hin
+    rw [WP.block_append_iff, WP.block_append_iff] at hin
+    exact WP.seq (WP.mono hin fun _ h => WP.seq h)
+
+/-- A call of P-521's or P-384's function (`opCall?`), inlined (`Code.inline`). -/
+theorem opCall_ok {M : Mod} {op : FOp} {p : Prog isa} (hc : opCall? M op = some p) {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
+    (hm : UnitMod m (2 ^ (64 * M.n))) {V : List Nat} {E : Nat → Fin m} {s : State}
+    (hI : Inv M base size m Sl V E s) (hS : ∀ x ∈ op.out :: op.ins, Sl x)
+    (hR : ∀ x ∈ op.ins, x ∈ V) :
+    WP isa p.inline s fun s' =>
+      OpKeep M base op.out s s' ∧ Inv M base size m Sl (op.out :: V) (op.run E) s' := by
+  cases op with
+  | add o a b => simp [opCall?] at hc
+  | sub o a b => simp [opCall?] at hc
+  | mul o a b =>
+    simp only [opCall?] at hc
+    split at hc
+    · rename_i f body hcall
+      split at hc
+      · rename_i hlow
+        cases hc
+        simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq] at hS hR
+        rcases callOf_some hcall with ⟨hn9, hred, ht, hbody⟩ | ⟨hn6, hsp, ht, hbody⟩ | ⟨hn9, hf, ht, rfl⟩ |
+            ⟨hn6, hf, ht, hbody⟩
+        · refine WP.mono (Mont.mulCall_ok hbody hI.scr hI.mod hred ht (hn9 ▸ hlow) (hL.le o hS.1)
+            (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
+            fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
+          rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
+        · refine WP.mono (Mont.mulCall6_ok hbody hI.scr hI.mod hsp ht (hn6 ▸ hlow) (hL.le o hS.1)
+            (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
+            fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
+          rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
+        · refine WP.mono (Mont.mulCallN_ok hI.scr hI.mod hf hn9 ht (hn9 ▸ hlow) (hL.le o hS.1)
+            (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
+            fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
+          rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
+        · refine WP.mono (Mont.mulCallN6_ok hbody hI.scr hI.mod hf hn6 ht (hn6 ▸ hlow) (hL.le o hS.1)
+            (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
+            fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
+          rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
+      · cases hc
+    · cases hc
+
 /-- One operation, a call for a product modulo P-521's or P-384's `p` with the
 functions' temporary area, or P-521's `n` (`opProg`), inlined
 (`Code.inline`). -/
@@ -238,42 +315,13 @@ theorem opProg_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat �
     WP isa (opProg M op).inline s fun s' =>
       OpKeep M base op.out s s' ∧ Inv M base size m Sl (op.out :: V) (op.run E) s' := by
   unfold opProg
+  cases hf : fnCall? M op with
+  | some p => exact fnCall_wp hf (fop_ok hL hm hI hS hR)
+  | none =>
+  rw [Option.getD_none]
   cases hc : opCall? M op with
   | none => exact fop_ok hL hm hI hS hR
-  | some p =>
-    cases op with
-    | add o a b => simp [opCall?] at hc
-    | sub o a b => simp [opCall?] at hc
-    | mul o a b =>
-      simp only [opCall?] at hc
-      split at hc
-      · rename_i f body hcall
-        split at hc
-        · rename_i hlow
-          cases hc
-          simp only [Option.getD_some]
-          simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false,
-            forall_eq_or_imp, forall_eq] at hS hR
-          rcases callOf_some hcall with ⟨hn9, hred, ht, hbody⟩ | ⟨hn6, hsp, ht, hbody⟩ | ⟨hn9, hf, ht, rfl⟩ |
-              ⟨hn6, hf, ht, hbody⟩
-          · refine WP.mono (Mont.mulCall_ok hbody hI.scr hI.mod hred ht (hn9 ▸ hlow) (hL.le o hS.1)
-              (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
-              fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
-            rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
-          · refine WP.mono (Mont.mulCall6_ok hbody hI.scr hI.mod hsp ht (hn6 ▸ hlow) (hL.le o hS.1)
-              (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
-              fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
-            rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
-          · refine WP.mono (Mont.mulCallN_ok hI.scr hI.mod hf hn9 ht (hn9 ▸ hlow) (hL.le o hS.1)
-              (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
-              fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
-            rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
-          · refine WP.mono (Mont.mulCallN6_ok hbody hI.scr hI.mod hf hn6 ht (hn6 ▸ hlow) (hL.le o hS.1)
-              (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
-              fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
-            rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
-        · cases hc
-      · cases hc
+  | some p => exact opCall_ok hc hL hm hI hS hR
 
 /-- A product modulo a modulus of general reduction (`opProg`), a call of
 P-521's or P-384's `n`'s function or inline: as the inline product. -/
@@ -286,7 +334,11 @@ theorem opMulN_ok {M : Mod} {base : Addr} {Z m : Nat} {s : State} (hs : Scr s ba
     WP isa (opProg M (.mul o a b)).inline s fun s' => OpKeep M base o s s' ∧
       wordsVal s'.mem base o M.n < m ∧
       wordsVal s'.mem base o M.n * 2 ^ (64 * M.n) % m = wordsVal s.mem base a M.n * wordsVal s.mem base b M.n % m := by
-  simp only [opProg, opCall?]
+  unfold opProg
+  cases hfc : fnCall? M (.mul o a b) with
+  | some p => exact fnCall_wp hfc hin
+  | none =>
+  simp only [Option.getD_none, opCall?]
   cases hcall : Mont.callOf M with
   | none => exact hin
   | some p =>
@@ -347,7 +399,11 @@ theorem opMulP_ok {M : Mod} {base : Addr} {Z m : Nat} {s : State} (hs : Scr s ba
     WP isa (opProg M (.mul o a b)).inline s fun s' => OpKeep M base o s s' ∧
       wordsVal s'.mem base o M.n < m ∧
       wordsVal s'.mem base o M.n * 2 ^ (64 * M.n) % m = wordsVal s.mem base a M.n * wordsVal s.mem base b M.n % m := by
-  simp only [opProg, opCall?]
+  unfold opProg
+  cases hfc : fnCall? M (.mul o a b) with
+  | some p => exact fnCall_wp hfc hin
+  | none =>
+  simp only [Option.getD_none, opCall?]
   cases hcall : Mont.callOf M with
   | none => exact hin
   | some p =>
@@ -365,10 +421,10 @@ theorem opMulP_ok {M : Mod} {base : Addr} {Z m : Nat} {s : State} (hs : Scr s ba
 /-- Field operations call nothing where the products are not calls
 (`Mont.callOf M = none`): so a call of them, such as the complete addition's
 function (`vg_<curve>_add_complete`), runs as they do inlined. -/
-theorem fprogB_noCalls {M : Mod} (h : Mont.callOf M = none) (ops : List FOp) :
+theorem fprogB_noCalls {M : Mod} (hf : M.fn = none) (h : Mont.callOf M = none) (ops : List FOp) :
     (fprogB M ops).noCalls = true := by
   obtain hop : ∀ op, (opProg M op).noCalls = true := fun op => by
-    cases op <;> simp [opProg, opCall?, h, Code.noCalls]
+    rw [opProg_eq hf]; cases op <;> simp [opCall?, h, Code.noCalls]
   unfold fprogB
   induction ops with
   | nil => rfl

@@ -205,7 +205,7 @@ open VG.Impl.EcKey.X86_64 (YM Y)
 
 variable {c : Cfg}
 
-theorem middle_eq (c : Cfg) {s : State} {Q : State → Prop} : WP isa (Impl.EcKey.X86_64.Cfg.middle c).inline s Q ↔
+theorem middle_eq (hc : BaseCfgOk c) {s : State} {Q : State → Prop} : WP isa (Impl.EcKey.X86_64.Cfg.middle c).inline s Q ↔
     WP isa (.seq ((c.mulPF (c.sl XM) (c.sl RX) (c.sl ACC)).inline)
     (.seq ((c.mulPF (c.sl X) (c.sl XM) (c.sl ONE)).inline)
     (.seq ((c.mulPF (c.sl YM) (c.sl RY) (c.sl ACC)).inline)
@@ -213,7 +213,7 @@ theorem middle_eq (c : Cfg) {s : State} {Q : State → Prop} : WP isa (Impl.EcKe
     (.block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ Impl.EcKey.X86_64.Cfg.finish c)))))) s Q := by
   unfold Impl.EcKey.X86_64.Cfg.middle
   split
-  · next h => exact affineX_wp h
+  · next h => exact affineX_wp hc h
   · exact Iff.rfl
 
 /-- What `middle`'s field operations leave. -/
@@ -316,7 +316,7 @@ theorem middle_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
   have h7 := hc.n10
   have hn := hs.nowrap
   obtain hf : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
-  rw [middle_eq]
+  rw [middle_eq hc]
   refine pkOps_ok hc hs (modP_of hc F.mp) hacc F.one fun s₄ Op => ?_
   obtain F₄ := F.unch h7 hn (fixedOk_slW (l := [XM, X, YM, Y, TMP]) (by decide)) Op.unch
   obtain e₄ : ∀ {i}, i < 45 → i ∉ [XM, X, YM, Y, TMP] → sv c base s₄ i = sv c base s i := fun hi hl =>

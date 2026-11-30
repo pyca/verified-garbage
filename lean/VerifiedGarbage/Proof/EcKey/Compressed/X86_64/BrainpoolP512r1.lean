@@ -2,8 +2,10 @@ module
 
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Proof.Framework.X86_64.Outline
-public import VerifiedGarbage.Proof.Framework.X86_64.Outline
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
+import VerifiedGarbage.Proof.Framework.KernelRfl
+meta import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 meta import VerifiedGarbage.Spec.EcKey.BrainpoolP512r1
 public import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
@@ -47,18 +49,21 @@ open VG.Proof.Ecdsa.X86_64.BrainpoolP512r1
 /-- The code the shared proof runs, its products inline. -/
 abbrev base : Prog isa := Impl.EcKey.Compressed.X86_64.compress Inverse.cfg
 
-abbrev code (_adx : Bool) : Prog isa := base.outline brainpoolp512r1Fns
+abbrev code (_adx : Bool) : Prog isa := Impl.EcKey.Compressed.X86_64.compress brainpoolp512r1F
 
 materialize_shared baseline := base
 
-materialize_shared outlined := code false
+materialize_shared called := code false
 
 /-! `code adx` is the same code for both `adx` (`code false`, whose literal
-is `outlined`): each fact is checked once, of that code. -/
+is `called`): each fact is checked once, of that code. -/
 
 theorem base_inlineOk : base.InlineOk = true := by lit_decide
 
 theorem base_hmx : base.allInstrs (fun i => !loadsMxcsr i) = true := by lit_decide
+
+/-- The code is `base` but for its calls (`Code.joinCalls`). -/
+private theorem code_join : (code false).joinCalls.inlineAll = base.inline := by kernel_rfl
 
 theorem inlineOk (adx : Bool) : (code adx).InlineOkN 2 = true := by
   show (code false).InlineOkN 2 = true
@@ -89,8 +94,8 @@ theorem sat : ∃ s, (Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyContract 
 theorem verified (hI : InvSounds) (adx : Bool) :
     Verified target (code adx) (Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyContract abi 16) := by
   have hc := Inverse.cfg_ok hI
-  refine Verified.of_runs_ct (b := base) (Runs.outline _ _) (inlineOk adx) (by decide)
-    (by simpa only [Inverse.cfg_C, (Code.inlineOkN_of_inlineOk base_inlineOk).2] using (compress_correct Inverse.cfg hc base_inlineOk base_hmx)) (ct adx)
+  refine Verified.of_same_ct (b := base.inline) (SameRuns.of_joinCalls code_join) (inlineOk adx) (by decide)
+    (by simpa only [Inverse.cfg_C] using (compress_correct Inverse.cfg hc base_inlineOk base_hmx)) (ct adx)
     (compress_implies Spec.EcKey.BrainpoolP512r1.inst sat) (fun _ hs => Sig.clearN_of_pre (d := 1) hs) ?_
   intro s b hv u hs hp
   exact compress_post_patch _ s b hv u (compress_implies _ sat |>.pre s hs)
@@ -101,10 +106,10 @@ theorem verified (hI : InvSounds) (adx : Bool) :
 theorem codeSp : (code false).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
-/-- `vg_ec_brainpoolp512r1_compress_public_key` as emitted (`Impl.EcKey.Compressed.X86_64.Fn.compressO`), its cleanup included, meets its
+/-- `vg_ec_brainpoolp512r1_compress_public_key` as emitted (`Impl.EcKey.Compressed.X86_64.Fn.compressF`), its cleanup included, meets its
 contract in constant time and returns without secret residue. -/
 theorem scrubbed (hI : InvSounds) :
-    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.compressO brainpoolp512r1Fns Inverse.cfg)
+    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.compressF brainpoolp512r1F)
       (Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyApi.contract abi 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyApi)
     { code := code false
@@ -112,7 +117,7 @@ theorem scrubbed (hI : InvSounds) :
       stack := 16
       spSafe := codeSp } .sse (EcKey.X86_64.Scrub.compressOut _ _)
 
-theorem spSafe : (Impl.EcKey.Compressed.X86_64.Fn.compressO brainpoolp512r1Fns Inverse.cfg).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+theorem spSafe : (Impl.EcKey.Compressed.X86_64.Fn.compressF brainpoolp512r1F).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe codeSp
 
 end VG.Proof.EcKey.Compressed.X86_64.BrainpoolP512r1

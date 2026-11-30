@@ -107,18 +107,25 @@ open VG.Proof.Weierstrass.X86_64
 
 def nafJacWin := p256.winCfg Impl.Ecdh.X86_64.PX Impl.Ecdh.X86_64.PY Impl.Ecdh.X86_64.BP
 
+/-- The doubling of the additions' end (`CachedJac.dblEnd`), field operation by field operation. -/
+theorem nafDouble_ct :
+    ScratchCT (fprogB nafJacWin.M (Impl.Weierstrass.dblJMul nafJacWin.S nafJacWin.R nafJacWin.D)).inline :=
+  VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
+
 theorem nafCachedJac_checks : CachedJacChecks nafJacWin nafJacWin.R nafJacWin.E nafJacWin.D 5056 := by
   have hT : p256T.Ok nafJacWin.M := p256T_ok
   constructor
   iterate 6 exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
-  iterate 3 exact hT.constantTimeB4 rfl rfl p256D_ok (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)
+  iterate 2 exact hT.constantTimeB4 rfl rfl p256D_ok (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)
+  exact nafDouble_ct
   exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
 theorem nafMixedJac_checks : JacMixedChecks nafJacWin nafJacWin.R nafJacWin.E nafJacWin.D := by
   have hT : p256T.Ok nafJacWin.M := p256T_ok
   constructor
   iterate 5 exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
-  iterate 3 exact hT.constantTimeB4 rfl rfl p256D_ok (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)
+  iterate 2 exact hT.constantTimeB4 rfl rfl p256D_ok (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)
+  exact nafDouble_ct
   exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
 end VG.Proof.P256.X86_64

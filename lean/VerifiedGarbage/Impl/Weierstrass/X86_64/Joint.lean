@@ -132,7 +132,7 @@ and `Z³` (`cacheE`), and to the table's ninth entry; then `Q` in the first
 entry and `R`, and seven steps `R = R + E` (`tableCallStep`). -/
 def tableCall (c : Cfg) (C : Impl.Weierstrass.PointOps.Curve) : Prog isa :=
   .seq (.block (copyPt c.K.M.n c.K.R c.K.P)) <|
-  .seq (PointOps.doubleCall C c.K c.dbl) <|
+  .seq (PointOps.doubleCall C c.K c.dbl c.flat) <|
   .seq (.block (copyPt c.K.M.n c.K.E c.K.R ++ copyPt c.K.M.n (Naf.twice c.K) c.K.R)) <|
   .seq (fprogB c.K.M (cacheE c)) <|
   .seq (.block (copyPt c.K.M.n (c.K.tblPt 1) c.K.P ++ copyPt c.K.M.n c.K.R c.K.P ++

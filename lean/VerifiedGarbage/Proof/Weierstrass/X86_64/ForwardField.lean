@@ -257,10 +257,7 @@ theorem plainOp_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat �
       OpKeep M base op.out s t ∧ Inv M base size m Sl (op.out::V) (op.run E) t := by
   cases h : opCall? M op with
   | none => exact code_ok hL hm hI hS hR
-  | some p =>
-    have := opProg_ok hL hm hI hS hR
-    simp only [opProg, h, Option.getD_some] at this ⊢
-    exact this
+  | some p => exact opCall_ok h hL hm hI hS hR
 
 theorem plain_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop}
     (hL : Lay M size Sl) (hm : UnitMod m (2^(64*M.n))) :

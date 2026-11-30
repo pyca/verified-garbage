@@ -104,7 +104,7 @@ call {vg_sha256_finalize_scratch_shani}
 jne 20b
 .base64 "ieiLmKAAAACLsKQAAACLuKgAAACLqKwAAABmD+/AuQAAAADzD39EJBTzD39EJCTzD39EJDTzD39EJETzD39EJFTzD39EJGTzD39EJHTzD3+EJIQAAADzD3+EJJQAAADzD3+EJKQAAADzD3+EJLQAAADzD3+EJMQAAADzD3+EJNQAAADzD3+EJOQAAADzD3+EJPQAAADzD3+EJAQBAADzD3+EJBQBAADzD3+EJCQBAADzD3+EJDQBAACNpCREAQAAjaQkjP7//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkiUwkKIlMJCyJTCQwiUwkNIlMJDiJTCQ8iUwkQI2kJHQBAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_sha224_init_core = sym super::ecdsa_brainpoolp256r1::vg_sha224_init_core::vg_sha224_init_core,
+        vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
         vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
     )
@@ -137,7 +137,7 @@ call {vg_sha256_finalize_scratch}
 jne 20b
 .base64 "ieiLmKAAAACLsKQAAACLuKgAAACLqKwAAABmD+/AuQAAAADzD39EJBTzD39EJCTzD39EJDTzD39EJETzD39EJFTzD39EJGTzD39EJHTzD3+EJIQAAADzD3+EJJQAAADzD3+EJKQAAADzD3+EJLQAAADzD3+EJMQAAADzD3+EJNQAAADzD3+EJOQAAADzD3+EJPQAAADzD3+EJAQBAADzD3+EJBQBAADzD3+EJCQBAADzD3+EJDQBAACNpCREAQAAjaQkjP7//7kAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkiUwkKIlMJCyJTCQwiUwkNIlMJDiJTCQ8iUwkQI2kJHQBAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_sha224_init_core = sym super::ecdsa_brainpoolp256r1::vg_sha224_init_core::vg_sha224_init_core,
+        vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
         vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
     )

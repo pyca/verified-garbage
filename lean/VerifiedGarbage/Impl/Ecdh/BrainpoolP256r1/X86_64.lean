@@ -13,7 +13,7 @@ namespace VG.Impl.Ecdh.X86_64
 open VG.X86_64
 
 def exchangeBrainpoolP256r1 : Prog isa :=
-  (Cfg.exchange Ecdsa.X86_64.brainpoolp256r1).outlineBut Ecdsa.X86_64.brainpoolp256r1Keep Ecdsa.X86_64.brainpoolp256r1Fns
+  Cfg.exchange Ecdsa.X86_64.brainpoolp256r1F
 
 end VG.Impl.Ecdh.X86_64
 

@@ -379,7 +379,7 @@ include hL hT hI
 
 theorem jointVerify_secp256k1_public_ct :
     ConstantTime isa (VPre secp256k1v) (JointPublic secp256k1v secp256k1GTab)
-      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify secp256k1v publicJointF (jointDouble publicJointF.K)).inline := by
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify secp256k1v publicJointF (jointDouble publicJointF.K true)).inline := by
   have hc := secp256k1v_ok hI
   refine jointVerify_ct_of_points hc joint_before_ct ?_ joint_after_ct
   intro s₀ t₀ ps pt pub
@@ -391,7 +391,7 @@ theorem jointVerify_ct :
     ConstantTime isa
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.Secp256k1.inst (X86_64.abi.withConsts secp256k1v.combConsts)).pre
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.Secp256k1.inst (X86_64.abi.withConsts secp256k1v.combConsts)).pub
-      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify secp256k1v publicJointF (jointDouble publicJointF.K)).inline := by
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify secp256k1v publicJointF (jointDouble publicJointF.K true)).inline := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' pre₁ pre₂ pub e₁ e₂
   exact jointVerify_secp256k1_public_ct hL hT hI _ _ _ _ _ _ (pre_of (implies.pre _ pre₁))
     (pre_of (implies.pre _ pre₂)) (jointPublic_of_spec pub) e₁ e₂
@@ -411,7 +411,7 @@ variable (hL : Law Spec.Secp256k1.curve)
 include hL hT hI
 
 theorem jointVerify_secp256k1_ok {s : State} (hp : VPre secp256k1v s) :
-    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify secp256k1v publicJointF (jointDouble publicJointF.K)).inline s
+    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify secp256k1v publicJointF (jointDouble publicJointF.K true)).inline s
       fun t => (∀ r∈Cfg.saved.map Prod.fst,t.gpr r=s.gpr r) ∧ VPost secp256k1v s t := by
   have hc := secp256k1v_ok hI
   refine jointVerify_ok hc hL rfl (by decide +kernel) (by decide +kernel) hp ?_
@@ -466,8 +466,8 @@ def verifyK₀ : Contract isa :=
     post := verifyX86_64.post
     pub := (Proof.Ecdsa.verifyContract Spec.Ecdsa.Secp256k1.inst (X86_64.abi.withConsts secp256k1v.combConsts)).pub }
 
-theorem sat_spec16 :
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.Secp256k1.inst (X86_64.abi.withConsts secp256k1v.combConsts) 16).pre
+theorem sat_spec24 :
+    (Proof.Ecdsa.verifyContract Spec.Ecdsa.Secp256k1.inst (X86_64.abi.withConsts secp256k1v.combConsts) 24).pre
       satState := by
   have held : ∀ i < secp256k1GW.length, satState.mem.readW (satState.syms "VG_SECP256K1_GTAB" +
       BitVec.ofNat 64 (8 * i)) 64 = secp256k1GW.getD i 0 := satMemG_held
@@ -477,13 +477,13 @@ theorem sat_spec16 :
   sig_and_intros
   all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
 
-/-- The contract with 16 bytes of stack, for the calls' return addresses
+/-- The contract with 24 bytes of stack, for the calls' return addresses
 (the additions call the end of the addition). -/
-theorem implies16 :
+theorem implies24 :
     verifyK₀.Implies
-      (Proof.Ecdsa.verifyContract Spec.Ecdsa.Secp256k1.inst (X86_64.abi.withConsts secp256k1v.combConsts) 16) :=
-  ⟨fun _ hs => Sig.pre_stack0_16 hs, fun s s' hs hp => implies.post s s' (Sig.pre_stack0_16 hs) hp,
-    fun _ _ _ _ hp => hp, ⟨satState, sat_spec16⟩⟩
+      (Proof.Ecdsa.verifyContract Spec.Ecdsa.Secp256k1.inst (X86_64.abi.withConsts secp256k1v.combConsts) 24) :=
+  ⟨fun _ hs => Sig.pre_stack0_24 hs, fun s s' hs hp => implies.post s s' (Sig.pre_stack0_24 hs) hp,
+    fun _ _ _ _ hp => hp, ⟨satState, sat_spec24⟩⟩
 
 section
 variable (hL : Law Spec.Secp256k1.curve)
@@ -499,21 +499,21 @@ theorem verify_x86 (s : State) (hs : verifyX86_64.pre s) :
     (by rw [← verify_inlineAll]; exact Code.noCalls_inlineAll verify_inlineOk)
 
 theorem verify_verified : Verified X86_64.target verifySecp256k1
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.Secp256k1.inst (X86_64.abi.withConsts secp256k1v.combConsts) 16) :=
+    (Proof.Ecdsa.verifyContract Spec.Ecdsa.Secp256k1.inst (X86_64.abi.withConsts secp256k1v.combConsts) 24) :=
   Verified.of_inlineAll (k₀ := verifyK₀) verify_inlineOk (by decide)
     (fun s hs => verify_x86 hL hT hI s (implies.pre _ hs))
-    (by rw [verify_inlineAll]; exact jointVerify_ct hL hT hI) implies16
-    (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) (fun _ _ _ _ _ hp => hp)
-    fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0_16 h₁) (Sig.pre_stack0_16 h₂) hp).1
+    (by rw [verify_inlineAll]; exact jointVerify_ct hL hT hI) implies24
+    (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) (fun _ _ _ _ _ hp => hp)
+    fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0_24 h₁) (Sig.pre_stack0_24 h₂) hp).1
 
 /-- `vg_ecdsa_secp256k1_verify`, taking the hash function's output: `verify_verified`,
 run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
 theorem verifyHash_verified : Verified X86_64.target
     (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false verifySecp256k1)
-    (Spec.Ecdsa.Secp256k1.inst.verifyHashContract (X86_64.abi.withConsts secp256k1v.combConsts) 104) :=
+    (Spec.Ecdsa.Secp256k1.inst.verifyHashContract (X86_64.abi.withConsts secp256k1v.combConsts) 112) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.secp256k1_len (by decide) (verify_verified hL hT hI)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
-    (Hash.hashSat_cons (by decide) sat_spec16 (by decide) fun r hr => by
+    (Hash.hashSat_cons (by decide) sat_spec24 (by decide) fun r hr => by
       simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
@@ -524,16 +524,16 @@ theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.
 /-- `vg_ecdsa_secp256k1_verify` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
 theorem verifyHash_scrubbed :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifySecp256k1 104)
-      (Spec.Ecdsa.Secp256k1.verifyHashApi.contract (X86_64.abi.withConsts Impl.Secp256k1.X86_64.secp256k1v.combConsts) 104) 32 :=
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifySecp256k1 112)
+      (Spec.Ecdsa.Secp256k1.verifyHashApi.contract (X86_64.abi.withConsts Impl.Secp256k1.X86_64.secp256k1v.combConsts) 112) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.Secp256k1.verifyHashApi)
     { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifySecp256k1
-      stack := 104
+      stack := 112
       verified := verifyHash_verified hL hT hI
-      spSafe := verifyHash_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 104 Spec.Ecdsa.Secp256k1.inst Impl.Secp256k1.X86_64.secp256k1v.combConsts)
+      spSafe := verifyHash_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 112 Spec.Ecdsa.Secp256k1.inst Impl.Secp256k1.X86_64.secp256k1v.combConsts)
 
 omit hL hT hI in
-theorem verifyHash_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifySecp256k1 104).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+theorem verifyHash_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifySecp256k1 112).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe verifyHash_codeSp
 
 end

@@ -1177,7 +1177,7 @@ def reloc (ps : List (Nat × Reg)) (is : List Instr) : List Instr := is.map (Ins
 A product by `mulG` or `mulF` is the same code for every operand but for its
 displacements. `mulPtr M o a b` puts the operands' offsets in registers, for
 code that does not depend on them (`ptrBody`), so that it can be a function
-(`Code.outline`): the inline code, made at the markers `mA`, `mB` and `mO`,
+(`Mod.fn`): the inline code, made at the markers `mA`, `mB` and `mO`,
 with the operands at a marker indexed by a register that the arithmetic does
 not use (`relocIdx`). For eight words they are `r12`–`r14`. For four, `a`'s
 and `b`'s are in `r14` and `r15`; for five and six, which leave only `rbx`,

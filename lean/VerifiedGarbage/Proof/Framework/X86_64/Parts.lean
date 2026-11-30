@@ -49,6 +49,45 @@ theorem SameRuns.loop {c : Cond} {a a' : Prog isa} (ha : SameRuns a a') : SameRu
 theorem SameRuns.split (l l' : List Instr) : SameRuns (.block (l ++ l')) (.seq (.block l) (.block l')) :=
   fun _ _ _ h => Exec.block_append.mp h
 
+/-- `a` then `b`, as one block if `a` is a block and `b` a call of one, then a block. -/
+def joinSeq : Prog isa → Prog isa → Prog isa
+  | .block x, .seq (.call _ (.block l)) (.block y) => .block (x ++ (l ++ y))
+  | a, b => .seq a b
+
+/-- `c` with the code of the calls of `callParts` in place, in one block with the
+code around them. -/
+def _root_.VG.Code.joinCalls : Prog isa → Prog isa
+  | .block l => .block l
+  | .seq a b => joinSeq a.joinCalls b.joinCalls
+  | .ite c t e => .ite c t.joinCalls e.joinCalls
+  | .loop b c => .loop b.joinCalls c
+  | .call n b => .call n b.joinCalls
+  | .frame i b j => .frame i b.joinCalls j
+  | .icall i n b nx => .icall i n b nx
+
+theorem SameRuns.frame {i j : Instr} {a a' : Prog isa} (h : SameRuns a a') : SameRuns (.frame i a j) (.frame i a' j) := by
+  intro s t s' e
+  cases e with | frame h₁ hb h₂ => exact .frame h₁ (h _ _ _ hb) h₂
+
+theorem SameRuns.joinSeq (a b : Prog isa) : SameRuns (joinSeq a b).inlineAll (Code.seq a b).inlineAll := by
+  unfold X86_64.joinSeq
+  split
+  · exact (SameRuns.split _ _).trans ((SameRuns.refl _).seq (SameRuns.split _ _))
+  · exact SameRuns.refl _
+
+/-- With its calls inlined, code runs as it does with them in place (`Code.joinCalls`). -/
+theorem SameRuns.joinCalls : ∀ c : Prog isa, SameRuns c.joinCalls.inlineAll c.inlineAll
+  | .block _ => SameRuns.refl _
+  | .seq a b => (SameRuns.joinSeq _ _).trans ((SameRuns.joinCalls a).seq (SameRuns.joinCalls b))
+  | .ite _ t e => (SameRuns.joinCalls t).ite (SameRuns.joinCalls e)
+  | .loop b _ => (SameRuns.joinCalls b).loop
+  | .call _ b => SameRuns.joinCalls b
+  | .frame _ b _ => (SameRuns.joinCalls b).frame
+  | .icall .. => SameRuns.refl _
+
+theorem SameRuns.of_joinCalls {a c : Prog isa} (h : c.joinCalls.inlineAll = a) : SameRuns a c.inlineAll :=
+  h ▸ SameRuns.joinCalls c
+
 theorem SameRuns.callPartsFrom : ∀ (ps : List Part) (acc : List Instr),
     SameRuns (.block (acc ++ flatParts ps)) (callPartsFrom acc ps).inlineAll
   | [], acc => by rw [flatParts, List.flatMap_nil, List.append_nil]; exact SameRuns.refl _

@@ -1,7 +1,6 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.X86_64.CombGeneral
-public import VerifiedGarbage.Impl.Ecdsa.X86_64.OutFns
 public import VerifiedGarbage.Impl.BrainpoolP512r1.CombTable7
 
 /-! # brainpoolP512r1 on x86-64
@@ -39,18 +38,16 @@ def brainpoolp512r1Comb : CombData :=
 declared (`gtab`, which `Cfg.combConsts` lists). -/
 def brainpoolp512r1S : Cfg := { brainpoolp512r1 with gtab := some brainpoolp512r1Comb }
 
-/-- The functions of the products modulo `p` and `n`, and of the parts of the
-inversions that are the same for both (`Code.outline`). -/
-def brainpoolp512r1Fns : List OutFn :=
-  [Impl.Mont.X86_64.ptrFn "vg_brainpoolp512r1_mul_p" 8 (BitVec.ofNat 64 9483228555485245381),
-    Impl.Mont.X86_64.ptrFn "vg_brainpoolp512r1_mul_n" 8 (BitVec.ofNat 64 12486603934235586599)] ++
-    invFns "brainpoolp512r1" 4504 8 571 139
+/-- `brainpoolp512r1` and `brainpoolp512r1S` as emitted, with the products and the
+parts that the inversions share in functions. -/
+def brainpoolp512r1F : Cfg := { brainpoolp512r1 with fns := some "brainpoolp512r1" }
+def brainpoolp512r1SF : Cfg := { brainpoolp512r1S with fns := some "brainpoolp512r1" }
 
 /-- `vg_brainpoolp512r1_comb_g`'s call, its additions inline. -/
-def brainpoolp512r1CombG : Prog isa := .call brainpoolp512r1S.combGFn (brainpoolp512r1S.gMulG brainpoolp512r1Comb).flatCalls
+def brainpoolp512r1CombG : Prog isa := brainpoolp512r1SF.gMulGIC brainpoolp512r1Comb
 
 /-- `vg_ecdsa_brainpoolp512r1_sign`, its `[k]G` by the comb (`Cfg.signG`), with its
 products in functions. -/
-def signBrainpoolP512r1 : Prog isa := (brainpoolp512r1S.signGW brainpoolp512r1CombG).outline brainpoolp512r1Fns
+def signBrainpoolP512r1 : Prog isa := brainpoolp512r1SF.signGW brainpoolp512r1CombG
 
 end VG.Impl.Ecdsa.X86_64

@@ -170,6 +170,15 @@ theorem powW_pwW {P : PowCfg} (h : powW P = slW c [ACC, PT, TMP]) :
   simp only [slW, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
   rcases hw with hw | hw | hw <;> simp [hw]
 
+theorem invOf_eq (hc : BaseCfgOk c) (P : InvCfg) : c.invOf P = InvCfg.inv P := by
+  unfold Cfg.invOf; rw [hc.fns]
+
+theorem pPowI_eq (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : c.pPowI = InvCfg.inv c.invP :=
+  (ite_eq_left_of_eq_true _ _ (eq_true h9)).trans (invOf_eq hc _)
+
+theorem nPowI_eq (hc : BaseCfgOk c) (hf : c.fastN = true) (h9 : c.n ≤ 9) : c.nPowI = InvCfg.inv c.invN :=
+  (ite_eq_left_of_eq_true _ _ (eq_true ⟨hf, h9⟩)).trans (invOf_eq hc _)
+
 /-- `[ACC] = [RZ]^(p-2)` in Montgomery form: by divsteps for up to nine words, else by the power
 from the table of the bits of `p - 2`. -/
 theorem pPowI_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
@@ -183,6 +192,7 @@ theorem pPowI_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base s
         toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl RZ) c.n) ^ (c.C.p - 2) := by
   have hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   unfold Cfg.pPowI
+  rw [invOf_eq hc]
   split
   · rename_i h6
     obtain ⟨h4, sp, ip⟩ := hc.inv h6
@@ -206,6 +216,7 @@ theorem nPowI_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base s
         toM c.C.n (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl KM) c.n) ^ (c.C.n - 2) := by
   have hnR := unitMod_pow_two hc.n_odd (64 * c.n)
   unfold Cfg.nPowI
+  rw [invOf_eq hc]
   split
   · rename_i h
     obtain ⟨hf, h6⟩ := h
@@ -219,11 +230,11 @@ theorem nPowI_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base s
       fun s' ⟨K, U, lt, v⟩ => ⟨K.mono fun r h => List.mem_cons_of_mem _ h, Unch.cover U (powW_pwW (powWN_eq c)), lt, v⟩
 
 /-- The powers call nothing. -/
-theorem pPowI_inline (c : Cfg) : c.pPowI.inline = c.pPowI := by
-  unfold Cfg.pPowI; split <;> rfl
+theorem pPowI_inline (hc : BaseCfgOk c) : c.pPowI.inline = c.pPowI := by
+  unfold Cfg.pPowI; rw [invOf_eq hc]; split <;> rfl
 
-theorem nPowI_inline (c : Cfg) : c.nPowI.inline = c.nPowI := by
-  unfold Cfg.nPowI; split <;> rfl
+theorem nPowI_inline (hc : BaseCfgOk c) : c.nPowI.inline = c.nPowI := by
+  unfold Cfg.nPowI; rw [invOf_eq hc]; split <;> rfl
 
 /-! ## The functions `vg_<curve>_inv_mod_p` and `_n` -/
 
@@ -426,7 +437,7 @@ theorem invPFn_ok (hc : BaseCfgOk c) (h6 : 6 ≤ c.n) (h9 : c.n ≤ 9) {base : A
         toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl RZ) c.n) ^ (c.C.p - 2) := by
   have h7 := hc.n10
   have hn := hs.nowrap
-  rw [show c.pPowI = InvCfg.inv c.invP from ite_eq_left_of_eq_true _ _ (eq_true h9)]
+  rw [pPowI_eq hc h9]
   refine invFn_ok hc h6 hs (Q := fun m => wordsVal m base (c.sl ACC) c.n < c.C.p ∧
     toM c.C.p (2 ^ (64 * c.n)) (wordsVal m base (c.sl ACC) c.n) =
       toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl RZ) c.n) ^ (c.C.p - 2)) fun s₁ hs₁ U₁ => ?_
@@ -447,7 +458,7 @@ theorem invNFn_ok (hc : BaseCfgOk c) (h6 : 6 ≤ c.n) (h9 : c.n ≤ 9) (hf : c.f
         toM c.C.n (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl KM) c.n) ^ (c.C.n - 2) := by
   have h7 := hc.n10
   have hn := hs.nowrap
-  rw [show c.nPowI = InvCfg.inv c.invN from ite_eq_left_of_eq_true _ _ (eq_true ⟨hf, h9⟩)]
+  rw [nPowI_eq hc hf h9]
   refine invFn_ok hc h6 hs (Q := fun m => wordsVal m base (c.sl ACC) c.n < c.C.n ∧
     toM c.C.n (2 ^ (64 * c.n)) (wordsVal m base (c.sl ACC) c.n) =
       toM c.C.n (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl KM) c.n) ^ (c.C.n - 2)) fun s₁ hs₁ U₁ => ?_
@@ -465,7 +476,7 @@ theorem invPFnX_ok (hc : BaseCfgOk c) (h6 : c.n < 6) (h9 : c.n ≤ 9) {base : Ad
       wordsVal s'.mem base (c.sl ACC) c.n < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
         toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl RZ) c.n) ^ (c.C.p - 2) := by
-  rw [show c.pPowI = InvCfg.inv c.invP from ite_eq_left_of_eq_true _ _ (eq_true h9)]
+  rw [pPowI_eq hc h9]
   refine invFnX_ok hc h6 hs (Q := fun m => wordsVal m base (c.sl ACC) c.n < c.C.p ∧
     toM c.C.p (2 ^ (64 * c.n)) (wordsVal m base (c.sl ACC) c.n) =
       toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl RZ) c.n) ^ (c.C.p - 2)) fun s₁ hs₁ m₁ _ => ?_
@@ -481,7 +492,7 @@ theorem invNFnX_ok (hc : BaseCfgOk c) (h6 : c.n < 6) (h9 : c.n ≤ 9) (hf : c.fa
       wordsVal s'.mem base (c.sl ACC) c.n < c.C.n ∧
       toM c.C.n (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
         toM c.C.n (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl KM) c.n) ^ (c.C.n - 2) := by
-  rw [show c.nPowI = InvCfg.inv c.invN from ite_eq_left_of_eq_true _ _ (eq_true ⟨hf, h9⟩)]
+  rw [nPowI_eq hc hf h9]
   refine invFnX_ok hc h6 hs (Q := fun m => wordsVal m base (c.sl ACC) c.n < c.C.n ∧
     toM c.C.n (2 ^ (64 * c.n)) (wordsVal m base (c.sl ACC) c.n) =
       toM c.C.n (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl KM) c.n) ^ (c.C.n - 2)) fun s₁ hs₁ m₁ _ => ?_
@@ -681,7 +692,7 @@ theorem pPow_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base si
         toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl RZ) c.n) ^ (c.C.p - 2) := by
   by_cases hi : c.inverse = none
   · unfold Cfg.pPow
-    rw [hi, pPowI_inline]; exact pPowI_ok hc hs hM hB hO hbits
+    rw [hi, pPowI_inline hc]; exact pPowI_ok hc hs hM hB hO hbits
   · exact pPowFn_ok hc hi hs hM hB
 
 /-- `[ACC] = [KM]^(n-2)` in Montgomery form: a call of
@@ -696,7 +707,7 @@ theorem nPow_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base si
         toM c.C.n (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl KM) c.n) ^ (c.C.n - 2) := by
   unfold Cfg.nPow
   cases hi : c.inverse with
-  | none => rw [nPowI_inline]; exact nPowI_ok hc hs hM hB hO hbits
+  | none => rw [nPowI_inline hc]; exact nPowI_ok hc hs hM hB hO hbits
   | some C =>
     obtain ⟨h9, hf⟩ := hc.inverse (by rw [hi]; rfl)
     dsimp only

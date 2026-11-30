@@ -74,8 +74,8 @@ theorem p384_ok : CfgOk p384 where
   len_hi := by decide
   sh := by rw [p384_sh]; decide
 
-  inv_p h := False.elim ((by decide : ¬ (p384.n = 4 ∧ p384.C.len = 32)) h)
-  inv_n h := False.elim ((by decide : ¬ (p384.n = 4 ∧ p384.C.len = 32)) h)
+  inv_p h := False.elim ((by decide : ¬ (p384.n = 4 ∧ p384.divsteps = true)) h)
+  inv_n h := False.elim ((by decide : ¬ (p384.n = 4 ∧ p384.divsteps = true)) h)
   fp := ⟨rfl, rfl, Mont.p384p_ok⟩
   fn := ⟨rfl, rfl, Mont.p384n_ok⟩
 

@@ -35,10 +35,10 @@ def hashEk : Prog isa := hashAt [((.r14, 0), L.ekLen)] 136 6 (sc oH) 32
 /-- The number of fragments: `|pad(ek)| / 408`. -/
 def nb : Nat := (L.ekLen / 136 + 1) / 3
 
-/-- The fragment `b` on the four seeds at `scratch` and the polynomials from
-`a`, with the working space `scr`, and `r15 ← r15 ∧ result`. -/
-def sampleHAt (b : Prog isa) (a scr : Ptr) (callName : Option String := none) : Prog isa :=
-  .seq (.block (lea .rdi (sc 0) ++ lea .rsi a ++ lea .rdx scr)) (.seq (match callName with | none => b | some n => .call n b) (.block [.alu32 .and .r15 (.reg .rax)]))
+/-- A call of the sampler `b` (named `n`) on the four seeds at `scratch` and the polynomials
+from `a`, with the working space `scr`, and `r15 ← r15 ∧ result`. -/
+def sampleHAt (n : String) (b : Prog isa) (a scr : Ptr) : Prog isa :=
+  .seq (.block (lea .rdi (sc 0) ++ lea .rsi a ++ lea .rdx scr)) (.seq (.call n b) (.block [.alu32 .and .r15 (.reg .rax)]))
 
 /-- A call of `p` (`Sample4.sampleP`, named `n`) on the four seeds at `scratch` and
 the polynomials from `a`, with the working space `scr`, for the outputs of `PRF₂` from

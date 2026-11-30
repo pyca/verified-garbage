@@ -12,10 +12,9 @@ import VerifiedGarbage.Proof.Framework.X86_64.FlagBranch
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Sm4.Scratch
-import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Proof.Framework.X86_64.Taint
-import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 import VerifiedGarbage.Proof.Sm4.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -23,10 +22,9 @@ import VerifiedGarbage.Proof.Framework.TaintSum
 import VerifiedGarbage.Proof.Sm4.X86_64.LayersLit
 meta import VerifiedGarbage.Proof.Sm4.X86_64.Ecb
 meta import VerifiedGarbage.Proof.Sm4.Scratch
-meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
+meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 meta import VerifiedGarbage.Impl.StackScratch.X86_64
 meta import VerifiedGarbage.Proof.Framework.X86_64.Taint
-meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 meta import VerifiedGarbage.Proof.Sm4.X86_64.Lit
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -189,12 +187,12 @@ theorem ecb_verified (dir : Dir) :
 
 /-- ECB in the direction `dir`, with its working space on the stack. -/
 theorem ecb_framed (dir : Dir) :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3144 .rcx 390 (ecb dir))
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3144 .rcx (ecb dir))
       (Spec.Sm4.ecbContract X86_64.abi (specDir dir) 3144) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Sm4.ecbSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratch (sig := Spec.Sm4.ecbSig) (nm := "scratch") (e := .u64)
     (n := 390) (post := Spec.Sm4.ecbPost (specDir dir) X86_64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 3144) (ecb_verified dir) (by decide) (by decide) (by decide)
-    (Code.all_of_spTest (by cases dir <;> lit_decide)) (by cases dir <;> lit_decide) (by decide)
+    (Code.all_of_spTest (by cases dir <;> lit_decide)) (by cases dir <;> lit_decide)
     (Proof.Sm4.ecbPostOut_local _ _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
@@ -244,15 +242,15 @@ theorem ecbShared_verified (dir : Dir) :
 /-- The smaller frame leaves room for the return address within the existing
 3144-byte public stack contract. -/
 theorem ecbShared_framed (dir : Dir) :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3128 .rcx 390 (Shared.ecb dir))
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3128 .rcx (Shared.ecb dir))
       (Spec.Sm4.ecbContract X86_64.abi (specDir dir) 3144) := by
   apply X86_64.Verified.stack_mono (n := 3136) (by decide)
-  · exact X86_64.Verified.stackScratchWipedRecut (sig := Spec.Sm4.ecbSig) (nm := "scratch") (e := .u64)
+  · exact X86_64.Verified.stackScratchRecut (sig := Spec.Sm4.ecbSig) (nm := "scratch") (e := .u64)
       (n := 390) (post := Spec.Sm4.ecbPost (specDir dir) X86_64.abi.ptrBits) (wa := true) (stack := 8)
       (bytes := 3128) (old := ecbShared dir) (d := 0)
       (by cases dir <;> lit_decide) (by cases dir <;> lit_decide) (Shared.ecb_inlineAll dir) (ecbShared_verified dir)
       (by decide) (by decide) (by decide) (by decide)
-      (Code.all_of_spTest (by cases dir <;> lit_decide)) (by cases dir <;> lit_decide) (by decide)
+      (Code.all_of_spTest (by cases dir <;> lit_decide)) (by cases dir <;> lit_decide)
       (Proof.Sm4.ecbPostOut_local _ _)
       (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
   · exact X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial)

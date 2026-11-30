@@ -147,8 +147,13 @@ def blocks (start step n : Nat) (body : Prog isa) : Prog isa :=
 def squeeze (fast : Bool := false) : Prog isa :=
   .seq (.block permArgs) (.seq (permute4 fast) (.block extract))
 
-/-- Squeeze blocks `b` to `b + n - 1`. -/
-def squeezes (b n : Nat) (fast : Bool := false) : Prog isa := blocks (oBuf + 168 * b) 168 n (squeeze fast)
+/-- `squeeze` as a call of a function, which every sampler shares. -/
+def squeezeCall (fast : Bool) : Prog isa :=
+  .call (bif fast then "vg_mlkem16_squeeze4_avx512" else "vg_mlkem16_squeeze4_avx2") (squeeze fast)
+
+/-- Squeeze blocks `b` to `b + n - 1`, with `sq` for `squeeze`. -/
+def squeezes (b n : Nat) (fast : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
+  blocks (oBuf + 168 * b) 168 n sq
 
 /-! ## The vector sampling -/
 
@@ -363,22 +368,22 @@ def cntFlags : List Instr := .mov32 .r14 (.imm 1) :: (List.range 4).flatMap fun 
   [.mov .rax (.mem (at_ .rbx (oCnt + 8 * k))), .shift .shr .rax 8, .alu32 .and .r14 (.reg .rax)]
 
 /-- Two more blocks of each seed, and 112 more iterations on each. -/
-def more4 (fast : Bool := false) (w16 : Bool := false) : Prog isa :=
-  .seq (.block [.mov32 .r14 (.imm 1)]) (.seq (squeezes 0 2 fast) (.seq (.block tabAddr)
+def more4 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
+  .seq (.block [.mov32 .r14 (.imm 1)]) (.seq (squeezes 0 2 fast sq) (.seq (.block tabAddr)
     (.seq (run2 0 w16 fast) (.seq (run2 1 w16 fast) (.seq (run2 2 w16 fast) (.seq (run2 3 w16 fast) (.block cntFlags)))))))
 
 /-- If a seed has fewer than 256 coefficients, `more4`; then the return
 value. `vzeroupper` clears the upper halves of the vector registers, so that
 the caller's SSE code does not pay for mixing them. -/
-def tail4 (fast : Bool := false) (w16 : Bool := false) : Prog isa :=
+def tail4 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
   .seq (.block (cntFlags ++ ([.alu32 .cmp .r14 (.imm 0)] : List Instr)))
-    (.seq (.ite .e (more4 fast w16) (.block [])) (.block (([.vop .vzeroupper] : List Instr) ++ epi)))
+    (.seq (.ite .e (more4 fast w16 sq) (.block [])) (.block (([.vop .vzeroupper] : List Instr) ++ epi)))
 
-/-- `vg_mlkem_sample_ntt4_avx2`. -/
-def sampleNTT4Avx2 (fast : Bool := false) (w16 : Bool := false) : Prog isa :=
+/-- `vg_mlkem16_sample_ntt4_avx2` (`w16`, with `squeezeCall` for `sq`). -/
+def sampleNTT4Avx2 (fast : Bool := false) (w16 : Bool := false) (sq : Prog isa := squeeze fast) : Prog isa :=
   .seq (.block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4))
-    (.seq (squeezes 0 3 fast) (.seq (.block tabAddr)
-      (.seq (run1 0 w16 fast) (.seq (run1 1 w16 fast) (.seq (run1 2 w16 fast) (.seq (run1 3 w16 fast) (tail4 fast w16)))))))
+    (.seq (squeezes 0 3 fast sq) (.seq (.block tabAddr)
+      (.seq (run1 0 w16 fast) (.seq (run1 1 w16 fast) (.seq (run1 2 w16 fast) (.seq (run1 3 w16 fast) (tail4 fast w16 sq)))))))
 
 /-- `vg_mlkem_sample_ntt` on seed `k`, and `r14 ← r14 ∧ result`. -/
 def callK (k : Nat) (w16 : Bool := false) : Prog isa :=

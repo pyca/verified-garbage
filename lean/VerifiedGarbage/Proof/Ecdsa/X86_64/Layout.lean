@@ -119,6 +119,19 @@ structure BaseCfgOk (c : Cfg) : Prop where
   /-- With functions for the inversions (`Cfg.inverse`), up to nine words:
   divsteps modulo `p` and `n`. -/
   inverse : c.inverse.isSome = true → c.n ≤ 9 ∧ c.fastN = true
+  /-- The products and the inversions in place: the proofs are about their code so. -/
+  fns : c.fns = none := by rfl
+
+theorem BaseCfgOk.mp_fn {c : Cfg} (hc : BaseCfgOk c) : c.MP'.fn = none := by
+  show c.fns.map _ = none
+  rw [hc.fns]; rfl
+
+theorem BaseCfgOk.mn_fn {c : Cfg} (hc : BaseCfgOk c) : c.MN'.fn = none := by
+  show c.fns.map _ = none
+  rw [hc.fns]; rfl
+
+theorem BaseCfgOk.mh_fn {c : Cfg} (hc : BaseCfgOk c) : c.MH.fn = none := by
+  exact hc.mp_fn
 
 /-- Additional hypothesis for the optimized variable-base formulas. The
 general ladder and signing without a comb do not require `a = -3`. -/

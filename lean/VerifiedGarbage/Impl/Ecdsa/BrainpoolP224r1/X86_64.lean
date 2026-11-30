@@ -1,7 +1,6 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.X86_64.CombGeneral
-public import VerifiedGarbage.Impl.Ecdsa.X86_64.OutFns
 public import VerifiedGarbage.Impl.BrainpoolP224r1.CombTable7
 
 /-! # brainpoolP224r1 on x86-64
@@ -39,22 +38,16 @@ def brainpoolp224r1Comb : CombData :=
 declared (`gtab`, which `Cfg.combConsts` lists). -/
 def brainpoolp224r1S : Cfg := { brainpoolp224r1 with gtab := some brainpoolp224r1Comb }
 
-/-- The functions of the products modulo `p` and `n`, and of the parts of the
-inversions that are the same for both (`Code.outline`). -/
-def brainpoolp224r1Fns : List OutFn :=
-  [Impl.Mont.X86_64.ptrFn "vg_brainpoolp224r1_mul_p" 4 (BitVec.ofNat 64 16306726568708391169),
-    Impl.Mont.X86_64.ptrFn "vg_brainpoolp224r1_mul_n" 4 (BitVec.ofNat 64 6900790575549331361)] ++
-    invFns "brainpoolp224r1" 2296 4 351 87
+/-- `brainpoolp224r1` and `brainpoolp224r1S` as emitted, with the products and the
+parts that the inversions share in functions. -/
+def brainpoolp224r1F : Cfg := { brainpoolp224r1 with fns := some "brainpoolp224r1" }
+def brainpoolp224r1SF : Cfg := { brainpoolp224r1S with fns := some "brainpoolp224r1" }
 
-/-- The function whose products stay inline (`Code.outlineBut`): that of the
-additions of the scalar multiplications, which calls would slow. -/
-def brainpoolp224r1Keep : List String := ["vg_brainpoolp224r1_add_complete"]
-
-/-- `vg_brainpoolp224r1_comb_g`'s call. -/
+/-- `vg_brainpoolp224r1_comb_g`'s call, its additions' products inline. -/
 def brainpoolp224r1CombG : Prog isa := brainpoolp224r1S.gMulGC brainpoolp224r1Comb
 
 /-- `vg_ecdsa_brainpoolp224r1_sign`, its `[k]G` by the comb (`Cfg.signG`), with its
 products in functions. -/
-def signBrainpoolP224r1 : Prog isa := (brainpoolp224r1S.signGW brainpoolp224r1CombG).outlineBut brainpoolp224r1Keep brainpoolp224r1Fns
+def signBrainpoolP224r1 : Prog isa := brainpoolp224r1SF.signGW brainpoolp224r1CombG
 
 end VG.Impl.Ecdsa.X86_64

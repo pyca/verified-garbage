@@ -151,6 +151,9 @@ def arith : RoundArith where
       Impl.Bignum.X86_64.MontFnSpecialized.body Impl.Bignum.X86_64.MontFnSpecialized.tiled
     split <;> rfl
   mm := Impl.Bignum.X86_64.MontFn.call "vg_rsa_mont_mul_adx" Impl.Bignum.X86_64.MontFn.mulAdx
+  mmName := "vg_rsa_mont_mul_adx"
+  mmBody := Impl.Bignum.X86_64.MontFn.mulAdx
+  mmEq := rfl
   mmOk := call_inlineOk (by decide +kernel)
   mmInline _ _ _ := rfl
   mmNoMx := by intro o a b; rfl

@@ -119,8 +119,8 @@ theorem brainpoolp320r1_ok : CfgOk brainpoolp320r1 where
   len_hi := by decide
   sh := by rw [brainpoolp320r1_sh]; decide
 
-  inv_p h := False.elim ((by decide : ¬ (brainpoolp320r1.n = 4 ∧ brainpoolp320r1.C.len = 32)) h)
-  inv_n h := False.elim ((by decide : ¬ (brainpoolp320r1.n = 4 ∧ brainpoolp320r1.C.len = 32)) h)
+  inv_p h := False.elim ((by decide : ¬ (brainpoolp320r1.n = 4 ∧ brainpoolp320r1.divsteps = true)) h)
+  inv_n h := False.elim ((by decide : ¬ (brainpoolp320r1.n = 4 ∧ brainpoolp320r1.divsteps = true)) h)
   fp := ⟨rfl, rfl, Mont.brainpoolp320r1p_ok⟩
   fn := ⟨rfl, rfl, Mont.brainpoolp320r1n_ok⟩
 

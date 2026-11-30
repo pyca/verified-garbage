@@ -81,7 +81,7 @@ when available. -/
 def frag (c : Callee4) (b : Nat → Prog isa) (i : Nat) : Prog isa :=
   .seq (if (hm i).1 = 0 then .block [] else copy (sc (Encaps16.oHB K)) (.r12, 136 * (hm i).2) (136 * (hm i).1))
     (.seq (seedAt 0 i 0) (.seq (seedAt 1 i 1) (.seq (seedAt 2 i 2) (.seq (seedAt 3 (i + 1) 0)
-      (Encaps.sampleHAt (c.hashBlocks b (hm i).1) (Top16.aP K (K.L.k * i)) (sc K.oW))))))
+      (Encaps.sampleHAt (c.hashBlocks b (hm i).1).1 (c.hashBlocks b (hm i).1).2 (Top16.aP K (K.L.k * i)) (sc K.oW))))))
 
 /-- `SamplePolyCBD₂(PRF₂(σ, N))` to polynomial `N`, for `N < 2`, from the
 output of `frag0`. -/

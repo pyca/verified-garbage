@@ -23,6 +23,10 @@ mod vg_blowfish_init;
 pub use vg_blowfish_init::VG_BLOWFISH_INIT;
 
 #[rustfmt::skip]
+mod vg_brainpoolp224r1_comb7;
+pub use vg_brainpoolp224r1_comb7::VG_BRAINPOOLP224R1_COMB7;
+
+#[rustfmt::skip]
 mod vg_brainpoolp256r1_comb7;
 pub use vg_brainpoolp256r1_comb7::VG_BRAINPOOLP256R1_COMB7;
 

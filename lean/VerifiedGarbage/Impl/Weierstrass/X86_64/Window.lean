@@ -71,7 +71,7 @@ def build : Prog isa :=
 table: a call of the function `fn` where its products are not calls
 themselves, so that the two share its code, else inline. -/
 def addRE (fn : String) : Prog isa :=
-  if (Mont.callOf K.M).isNone then .call fn (fprogB K.M (rcb3 K.S K.R K.E K.D))
+  if K.M.fn.isNone ∧ (Mont.callOf K.M).isNone then .call fn (fprogB K.M (rcb3 K.S K.R K.E K.D))
   else fprogB K.M (rcb3 K.S K.R K.E K.D)
 
 /-- An entry of `window`'s table, as `buildStep`, by `addRE`, with `P` copied to
