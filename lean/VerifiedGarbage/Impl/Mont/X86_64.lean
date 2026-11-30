@@ -1264,6 +1264,8 @@ curves' orders. -/
 def ptrMods : List Mod :=
   [{ n := 4, mo := 64, tmp := 128, minv := BitVec.ofNat 64 14314504021056784825 },
     { n := 4, mo := 96, tmp := 128, minv := BitVec.ofNat 64 18158441944956800745 },
+    { n := 4, mo := 64, tmp := 128, minv := BitVec.ofNat 64 16306726568708391169 },
+    { n := 4, mo := 96, tmp := 128, minv := BitVec.ofNat 64 6900790575549331361 },
     { n := 4, mo := 96, tmp := 128, minv := minvP192 },
     { n := 4, mo := 96, tmp := 128, minv := minvP224 },
     { n := 4, mo := 96, tmp := 128, minv := minvP256 },
