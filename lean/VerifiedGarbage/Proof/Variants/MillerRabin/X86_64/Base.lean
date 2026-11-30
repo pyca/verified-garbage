@@ -28,6 +28,9 @@ def arith : RoundArith where
   inlineSafe := by intro o a b; rfl
   inlineNoMx := by intro o a b; rfl
   mm := Impl.Bignum.X86_64.MontFn.call "vg_rsa_mont_mul" Impl.Bignum.X86_64.MontFn.mulBase
+  mmName := "vg_rsa_mont_mul"
+  mmBody := Impl.Bignum.X86_64.MontFn.mulBase
+  mmEq := rfl
   mmOk := call_inlineOk (by decide +kernel)
   mmInline _ _ _ := rfl
   mmNoMx := by intro o a b; rfl
