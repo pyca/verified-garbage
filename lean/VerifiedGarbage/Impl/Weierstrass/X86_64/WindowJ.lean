@@ -20,9 +20,11 @@ neither equal nor opposite, unless one of them is `O`, as long as
 `16 e + 8 < n`: which holds of every digit but the last. So each iteration
 but the last (`stepJ`) adds the entry by the mixed addition (into `D`), then
 keeps it, or `E` where `R` is `O`, or `R` where `E` is `O` (`selSum`, by
-masks of their `Z` being zero). The last digit's iteration (`stepLast`) adds
-by the complete formulas, `R` into projective coordinates first
-(`toProjR`), so `R` ends in projective coordinates as in `window`.
+masks of their `Z` being zero). The last digit's iteration only doubles, in
+the loop too, so that the doublings are there once; after the loop
+(`stepLast`) its entry is added by the complete formulas, `R` into projective
+coordinates first (`toProjR`), so `R` ends in projective coordinates as in
+`window`.
 -/
 
 @[expose] public section
@@ -123,15 +125,15 @@ that the loop and the last iteration share (and, as no product is in it, the cod
 without BMI2 and ADX). -/
 def entryC : Prog isa := .call "vg_p521_win_entry" (.block ((tc K).digit ++ select K))
 
-/-- Iteration `j = rbx - 1 ≥ 1` (with `rbx` counting down from `J`):
-`R = 16 R + [d_j]P` in Jacobian coordinates; then `ZF` of `rbx = 1`. -/
+/-- Iteration `j = rbx - 1` (with `rbx` counting down from `J`):
+`R = 16 R + [d_j]P` in Jacobian coordinates, but `R = 16 R` for `j = 0`
+(the counter is public), whose digit `stepLast` adds; then `ZF` of `rbx = 0`. -/
 def stepJ : Prog isa :=
   .seq (.block [.alu .sub .rbx (.imm 1)]) <|
   .seq (quadJ K) <|
-  .seq (entryC K) <|
-  .seq (.block (tc K).negY) <|
-  .seq (sumJ K) <|
-  .block [.alu .cmp .rbx (.imm 1)]
+  .seq (.block [.alu .test .rbx (.reg .rbx)]) <|
+  .seq (.ite .e (.block []) (.seq (entryC K) (.seq (.block (tc K).negY) (sumJ K)))) <|
+  .block [.alu .test .rbx (.reg .rbx)]
 
 /-- `R` from Jacobian into projective coordinates `(XZ : Y : Z³)` (through
 `D`), with `Y` Montgomery's one where `Z` (so `Z³`) is zero. -/
@@ -139,12 +141,10 @@ def toProjR : Prog isa :=
   .seq (fprogB K.M (fromJ K.S K.R (zeroPt K) K.D)) <|
   .block (copyPt K.M.n K.R K.D ++ zmask K K.R.z ++ (List.range K.M.n).flatMap (ySelWord K))
 
-/-- The last iteration, `j = 0` (with `rbx = 1`): `R = 16 R` in Jacobian
-coordinates, `R` into projective coordinates, and its sum with the entry
+/-- The end of the last iteration, `j = 0`, after the loop's doublings (with
+`rbx = 0`): `R` into projective coordinates, and its sum with the entry
 (affine, so projective too) by the complete formulas. -/
 def stepLast : Prog isa :=
-  .seq (.block [.alu .sub .rbx (.imm 1)]) <|
-  .seq (quadJ K) <|
   .seq (toProjR K) <|
   .seq (entryC K) <|
   .seq (.block (tc K).negY) <|

@@ -46,7 +46,7 @@ taint_summary_map winNormJXSum : taintS τB winNormJX via taintS_eraseInv
     Code.mapBlocks Instr.erase winNormJX = _)
 taint_summary winLoopJXSum : taintS τL winLoopJX
 taint_summary_map winLastJXSum : taintS τL winLastJX via taintS_eraseInv
-  (by simp only [winLastJX, WinCfg.stepLast, winKX_quad, WinCfg.quadLazy, WinCfg.toProjR, Code.mapBlocks,
+  (by simp only [winLastJX, WinCfg.stepLast, WinCfg.toProjR, Code.mapBlocks,
     winKX_ok.fprogB]; rfl : Code.mapBlocks Instr.erase winLastJX = _)
 
 end VG.Proof.P521.X86_64
