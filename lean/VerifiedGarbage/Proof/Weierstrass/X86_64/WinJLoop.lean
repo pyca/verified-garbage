@@ -605,6 +605,15 @@ theorem R_apart_entry {K : WinCfg} {size : Nat} (hL : WinLay K size) {x : Nat}
   · exact hL.apart₂ hxw (winOther_ws K _ (winE_mem _ (by simp))) (hne _ (by simp))
   · exact hL.lay.tmp x (winWs_slots K x hxw)
 
+/-- The loop's end, at `rbx = 0`: `R = [16 winE k J 1]P`, the last digit's
+addition left. -/
+structure WinEndJ (K : WinCfg) (C : Curve) (base : Addr) (size k : Nat) (P : Point C) (s₀ s : State) : Prop where
+  st : WinStR K C base size (RepA C) P s₀ s
+  rbx : s.gpr .rbx = BitVec.ofNat 64 0
+  lt : ∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s.mem base x K.M.n < C.p
+  rep : InvJ C (tmv C K.M.n base s K.R.x) (tmv C K.M.n base s K.R.y) (tmv C K.M.n base s K.R.z)
+    (mul (16 * winE k K.J 1) P)
+
 /-- An iteration but the last, `rbx = j ≥ 2` to `j - 1`: adds digit `j - 1`. -/
 theorem winStepJ_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : WinLay K size)
     (hX : WinX K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) (hM3 : AM3 C)
@@ -614,7 +623,7 @@ theorem winStepJ_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : 
     (hk8 : 8 * geom K.J ≤ k) {j : Nat} (hj : 2 ≤ j) (hjn : j ≤ K.J)
     (hb : 16 * winE k K.J j + 8 < C.n) {s : State} (hI : WinInvJ K C base size k P s₀ s j) :
     WP isa (WinCfg.stepJ K).inline s fun s' =>
-      WinInvJ K C base size k P s₀ s' (j - 1) ∧ s'.zf = some (decide (j - 1 = 1)) := by
+      WinInvJ K C base size k P s₀ s' (j - 1) ∧ s'.zf = some (decide (j - 1 = 0)) := by
   have hJ := hL.J
   rw [WinCfg.stepJ]
   simp only [Code.inline]
@@ -636,38 +645,84 @@ theorem winStepJ_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : 
       have := hL.bits
       rw [S₅.unch.byte (fun w hw => by have := hL.bits_w w hw; omega_using [ht, this]) (by have := S₅.scr.nowrap; omega_arith)]
       exact hF.bits t ht
+  refine WP.seq (WP.mono (testRbx_ok s₅ (j := j - 1) (by omega_using [hjn, hJ]) hx₅) fun s₅' ⟨z₅, k₅⟩ => ?_)
+  obtain S₅ := S₅.rbxKeeps hL (Keeps.mono k₅ (fun _ h => absurd h List.not_mem_nil))
+  obtain l₅ : ∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s₅'.mem base x K.M.n < C.p := by rw [k₅.2.1]; exact l₅
+  obtain r₅ : InvJ C (tmv C K.M.n base s₅' K.R.x) (tmv C K.M.n base s₅' K.R.y) (tmv C K.M.n base s₅' K.R.z)
+      (mul (16 * winE k K.J j) P) := by
+    obtain e : ∀ x, tmv C K.M.n base s₅' x = tmv C K.M.n base s₅ x := fun x => by
+      show toM _ _ _ = toM _ _ _; rw [k₅.2.1]
+    rw [e, e, e]; exact r₅
+  obtain hx₅ : s₅'.gpr .rbx = BitVec.ofNat 64 (j - 1) := by rw [k₅.1 _ (by simp), hx₅]
+  obtain hz₅ : wordsVal s₅'.mem base K.zero K.M.n = 0 := by rw [k₅.2.1]; exact hz₅
+  obtain hbits₅ : ∀ t < 4 * K.J, s₅'.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0 := by
+    rw [k₅.2.1]; exact hbits₅
+  refine WP.seq (WP.ite false (by show s₅'.zf = some false; rw [z₅]; simp; omega_using [hj]) (fun h => absurd h (by decide)) fun _ => ?_)
   refine WP.seq (WP.mono (winEntryR_ok hL hX (RepA.infinity hC) RepA.negY (P := P) hpn hone_lt hone
     S₅.scr S₅.mod (i := j - 1) (by omega_using [hjn, hJ]) hx₅ hbits₅ hz₅ S₅.tbl) fun s₆ h₆ => WP.seq (WP.mono h₆
       fun s₇ E₇ => ?_))
   have hn := S₅.scr.nowrap
   obtain S₇ := S₅.next hL E₇.scr (E₇.keep.mono clob_powClob) (E₇.unch.mono (entryW_loopW K))
-  obtain eR : ∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s₇.mem base x K.M.n = wordsVal s₅.mem base x K.M.n :=
+  obtain eR : ∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s₇.mem base x K.M.n = wordsVal s₅'.mem base x K.M.n :=
     fun x hx => E₇.unch.wordsVal (R_apart_entry hL hx) (by
       have := hL.lay.le x (winOther_mem (pt_other (K := K) (p := K.R) (Or.inl rfl) x hx)); omega_using [hn, this])
   obtain lt₇ : ∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s₇.mem base x K.M.n < C.p := fun x hx => by
     rw [eR x hx]; exact l₅ x hx
   obtain rep₇ : InvJ C (tmv C K.M.n base s₇ K.R.x) (tmv C K.M.n base s₇ K.R.y)
       (tmv C K.M.n base s₇ K.R.z) (mul (16 * winE k K.J j) P) := by
-    obtain e : ∀ x ∈ [K.R.x, K.R.y, K.R.z], tmv C K.M.n base s₇ x = tmv C K.M.n base s₅ x := fun x hx => by
+    obtain e : ∀ x ∈ [K.R.x, K.R.y, K.R.z], tmv C K.M.n base s₇ x = tmv C K.M.n base s₅' x := fun x hx => by
       show toM _ _ _ = toM _ _ _; rw [eR x hx]
     rw [e _ (by simp), e _ (by simp), e _ (by simp)]; exact r₅
   obtain hsep := win_sep hC hO hP hP0 (k := k) (J := K.J) (j := j - 1)
     (by rw [Nat.sub_add_cancel (by omega_using [hj] : 1 ≤ j)]; exact hb)
   rw [Nat.sub_add_cancel (by omega_using [hj] : 1 ≤ j)] at hsep
-  refine WP.seq (WP.mono (sumJ_ok hL hp hC hM3 hF S₇ (hC.onCurve_mul hP _)
+  refine WP.mono (sumJ_ok hL hp hC hM3 hF S₇ (hC.onCurve_mul hP _)
     (onCurve_winPt hC hP k (j - 1)) lt₇ E₇.lt rep₇ E₇.rep (fun h1 _ => (hsep h1).1))
-    fun s₈ ⟨S₈, x₈, l₈, r₈⟩ => ?_)
+    fun s₈ ⟨S₈, x₈, l₈, r₈⟩ => ?_
   obtain hadd := win_add hC hP (k := k) (J := K.J) (j := j - 1) hk8 (by omega_using [hjn, hJ])
   rw [Nat.sub_add_cancel (by omega_using [hj] : 1 ≤ j)] at hadd
   rw [hadd] at r₈
   obtain hx₇ : s₇.gpr .rbx = BitVec.ofNat 64 (j - 1) := by rw [E₇.keep.gpr _ (rbx_not_clob _), hx₅]
   obtain hx₈ : s₈.gpr .rbx = BitVec.ofNat 64 (j - 1) := by rw [x₈, hx₇]
-  refine WP.mono (cmpRbx_ok s₈ (j := j - 1) (i := 1) (by decide) (by omega_using [hjn, hJ]) hx₈) fun s₉ ⟨z₉, k₉⟩ => ⟨?_, z₉⟩
+  refine WP.mono (testRbx_ok s₈ (j := j - 1) (by omega_using [hjn, hJ]) hx₈) fun s₉ ⟨z₉, k₉⟩ => ⟨?_, z₉⟩
   refine ⟨S₈.rbxKeeps hL ((Keeps.mono k₉ (fun _ h => absurd h List.not_mem_nil))), by rw [k₉.1 _ (by simp), hx₈],
     by rw [k₉.2.1]; exact l₈, ?_⟩
   obtain e : ∀ x, tmv C K.M.n base s₉ x = tmv C K.M.n base s₈ x := fun x => by
     show toM _ _ _ = toM _ _ _; rw [k₉.2.1]
   rw [e, e, e]; exact r₈
+
+/-- The last iteration of the loop, `rbx = 1` to `0`: doublings only. -/
+theorem winStepEnd_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : WinLay K size)
+    (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) (hM3 : AM3 C)
+    {P : Point C} (hP : onCurve C P = true) {s₀ : State} (hF : WinFixed K C base s₀ P k)
+    {s : State} (hI : WinInvJ K C base size k P s₀ s 1) :
+    WP isa (WinCfg.stepJ K).inline s fun s' =>
+      WinEndJ K C base size k P s₀ s' ∧ s'.zf = some true := by
+  rw [WinCfg.stepJ]
+  simp only [Code.inline]
+  refine WP.seq (WP.mono (decRbx_ok s (by omega_arith) (by omega_arith) hI.rbx) fun s₁ ⟨b₁, k₁⟩ => ?_)
+  obtain hS₁ := hI.st.rbxKeeps hL k₁
+  obtain lt₁ : ∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s₁.mem base x K.M.n < C.p := by
+    rw [k₁.2.1]; exact hI.lt
+  obtain rep₁ : InvJ C (tmv C K.M.n base s₁ K.R.x) (tmv C K.M.n base s₁ K.R.y)
+      (tmv C K.M.n base s₁ K.R.z) (mul (winE k K.J 1) P) := by
+    obtain e : ∀ x, tmv C K.M.n base s₁ x = tmv C K.M.n base s x := fun x => by
+      show toM _ _ _ = toM _ _ _; rw [k₁.2.1]
+    rw [e, e, e]; exact hI.rep
+  refine WP.seq (WP.mono (quadJ_ok hL hp hC hM3 hP hF hS₁ (i := 0) (by omega_arith) b₁ lt₁ rep₁)
+    fun s₂ ⟨S₂, x₂, l₂, r₂⟩ => ?_)
+  obtain hx₂ : s₂.gpr .rbx = BitVec.ofNat 64 0 := by rw [x₂, b₁]
+  refine WP.seq (WP.mono (testRbx_ok s₂ (j := 0) (by decide) hx₂) fun s₃ ⟨z₃, k₃⟩ => ?_)
+  obtain hx₃ : s₃.gpr .rbx = BitVec.ofNat 64 0 := by rw [k₃.1 _ (by simp), hx₂]
+  refine WP.seq (WP.ite true (by show s₃.zf = some true; rw [z₃]; rfl) (fun _ => WP.block_nil ?_)
+    fun h => absurd h (by decide))
+  refine WP.mono (testRbx_ok s₃ (j := 0) (by decide) hx₃) fun s₄ ⟨z₄, k₄⟩ => ⟨?_, z₄⟩
+  obtain hm : s₄.mem = s₂.mem := by rw [k₄.2.1, k₃.2.1]
+  obtain e : ∀ x, tmv C K.M.n base s₄ x = tmv C K.M.n base s₂ x := fun x => by
+    show toM _ _ _ = toM _ _ _; rw [hm]
+  refine ⟨(S₂.rbxKeeps hL (Keeps.mono k₃ (fun _ h => absurd h List.not_mem_nil))).rbxKeeps hL
+    (Keeps.mono k₄ (fun _ h => absurd h List.not_mem_nil)), by rw [k₄.1 _ (by simp), hx₃], by rw [hm]; exact l₂, ?_⟩
+  rw [e, e, e]; exact r₂
 
 end VG.Proof.Weierstrass.X86_64
 
@@ -683,7 +738,8 @@ into projective coordinates with `Y = 1` where `Z = 0` (`toProjR_ok`), and its
 sum with the entry of digit `0` (affine, so projective) by the complete
 formulas (`sumStep_ok`). The method (`windowJ_ok`): the table (`build_ok`)
 into affine coordinates (`normTbl_ok`), then from `R = O` the iterations of
-`winStepJ_ok` for the digits `J - 1` down to `1`, and the last.
+`winStepJ_ok` for the digits `J - 1` down to `1`, the doublings of the last
+(`winStepEnd_ok`), and its sum.
 -/
 
 @[expose] public section
@@ -826,14 +882,14 @@ theorem toProjR_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : W
     rw [z0, show ∀ y : Fe C, y + 0 = y from Fin.add_zero]
     exact h
 
-/-- The last iteration, `rbx = 1` to `0`: adds digit `0` by the complete
+/-- The end of the last iteration: adds digit `0` by the complete
 formulas, leaving `R` in projective coordinates. -/
 theorem stepLast_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : WinLay K size)
     (hX : WinX K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) (hM3 : AM3 C)
     {P : Point C} (hP : onCurve C P = true)
     (hpn : C.p < 2 ^ (64 * K.M.n)) (hone_lt : K.one < C.p)
     (hone : toM C.p (2 ^ (64 * K.M.n)) K.one = 1) {s₀ : State} (hF : WinFixed K C base s₀ P k)
-    (hk8 : 8 * geom K.J ≤ k) {s : State} (hI : WinInvJ K C base size k P s₀ s 1) :
+    (hk8 : 8 * geom K.J ≤ k) {s : State} (hI : WinEndJ K C base size k P s₀ s) :
     WP isa (WinCfg.stepLast K).inline s fun s' =>
       WinStR K C base size (RepA C) P s₀ s' ∧
       (∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s'.mem base x K.M.n < C.p) ∧
@@ -842,20 +898,9 @@ theorem stepLast_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : 
   have hJ := hL.J
   rw [WinCfg.stepLast]
   simp only [Code.inline]
-  refine WP.seq (WP.mono (decRbx_ok s (by omega_arith) (by omega_arith) hI.rbx) fun s₁ ⟨b₁, k₁⟩ => ?_)
-  obtain hS₁ := hI.st.rbxKeeps hL k₁
-  obtain lt₁ : ∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s₁.mem base x K.M.n < C.p := by
-    rw [k₁.2.1]; exact hI.lt
-  obtain rep₁ : InvJ C (tmv C K.M.n base s₁ K.R.x) (tmv C K.M.n base s₁ K.R.y)
-      (tmv C K.M.n base s₁ K.R.z) (mul (winE k K.J 1) P) := by
-    obtain e : ∀ x, tmv C K.M.n base s₁ x = tmv C K.M.n base s x := fun x => by
-      show toM _ _ _ = toM _ _ _; rw [k₁.2.1]
-    rw [e, e, e]; exact hI.rep
-  refine WP.seq (WP.mono (quadJ_ok hL hp hC hM3 hP hF hS₁ (i := 0) (by omega_arith) b₁ lt₁ rep₁)
-    fun s₂ ⟨S₂, x₂, l₂, r₂⟩ => ?_)
-  refine WP.seq (WP.mono (toProjR_ok hL hp hC hpn hone_lt hone hF S₂ l₂ r₂)
+  refine WP.seq (WP.mono (toProjR_ok hL hp hC hpn hone_lt hone hF hI.st hI.lt hI.rep)
     fun s₅ ⟨S₅, x₅, l₅, r₅⟩ => ?_)
-  obtain hx₅ : s₅.gpr .rbx = BitVec.ofNat 64 0 := by rw [x₅, x₂, b₁]
+  obtain hx₅ : s₅.gpr .rbx = BitVec.ofNat 64 0 := by rw [x₅, hI.rbx]
   obtain ⟨-, -, -, hz₅⟩ := S₅.ro_tmv hL hF
   obtain hbits₅ : ∀ t < 4 * K.J, s₅.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0 :=
     fun t ht => by
@@ -1011,18 +1056,23 @@ theorem windowJ_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : W
     · refine Or.inl ⟨by rw [winE_top hk, mul_zero_pt'], ?_⟩
       show toM _ _ _ = 0
       rw [vz]; exact toM_zero _ _
-  refine WP.seq (countLoop_ok (Inv := fun i t => WinInvJ K C base size k P s t (i + 1)) (n := K.J - 1)
-    (fun i t h1 h2 hi => WP.mono (winStepJ_ok hL hX hp hC hM3 hO hP hP0 hpn hone_lt hone hF hk8
-      (j := i + 1) (by omega_arith) (by omega_arith)
-      (Nat.lt_of_le_of_lt (Nat.add_le_add_right (Nat.mul_le_mul_left _
-        (winE_le_of_le hk8 (by omega_arith) (by omega_arith))) _) hb) hi)
-      fun u ⟨I, z⟩ => ⟨by rw [show i - 1 + 1 = i + 1 - 1 by omega_arith]; exact I,
-        by rw [z]; congr 1; simp only [decide_eq_decide]; omega_arith⟩)
-    (fun t hi => WP.mono (stepLast_ok hL hX hp hC hM3 hP hpn hone_lt hone hF hk8 hi)
+  refine WP.seq (countLoop_ok (Inv := fun i t => (i = 0 → WinEndJ K C base size k P s t) ∧
+      (1 ≤ i → WinInvJ K C base size k P s t i)) (n := K.J)
+    (fun i t h1 h2 hi => by
+      by_cases hi1 : i = 1
+      · subst hi1
+        exact WP.mono (winStepEnd_ok hL hp hC hM3 hP hF (hi.2 h1)) fun u ⟨I, z⟩ =>
+          ⟨⟨fun _ => I, fun h => absurd h (by decide)⟩, z⟩
+      · exact WP.mono (winStepJ_ok hL hX hp hC hM3 hO hP hP0 hpn hone_lt hone hF hk8
+          (j := i) (by omega_arith) h2
+          (Nat.lt_of_le_of_lt (Nat.add_le_add_right (Nat.mul_le_mul_left _
+            (winE_le_of_le hk8 (by omega_arith) (by omega_arith))) _) hb) (hi.2 h1))
+          fun u ⟨I, z⟩ => ⟨⟨fun h => absurd h (by omega_arith), fun _ => I⟩, z⟩)
+    (fun t hi => WP.mono (stepLast_ok hL hX hp hC hM3 hP hpn hone_lt hone hF hk8 (hi.1 rfl))
       fun u ⟨S, l, r⟩ => ⟨((B.keep.mono pc).trans Kn).trans (S.keep.mono pc),
         (U₀.trans S.unch).mono fun w hw => by
           simp only [List.mem_append] at hw ⊢; rcases hw with (hw | hw) | hw <;> simp [hw],
         S.mod, l, by rw [← winE_zero]; exact r⟩)
-    (by omega_arith) (by rw [Nat.sub_add_cancel (by omega_arith)]; exact I₅))
+    (by omega_arith) ⟨fun h => absurd h (by omega_arith), fun _ => I₅⟩)
 
 end VG.Proof.Weierstrass.X86_64
