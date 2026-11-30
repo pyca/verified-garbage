@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.Ecdsa.Rfc6979.PPC64LE.Fn
 public import VerifiedGarbage.Proof.HmacTable.PPC64LE.Vars
 public import VerifiedGarbage.Proof.Weierstrass.Law
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.P192.Verified
+public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.PPC64LE.BrainpoolP224r1
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.PPC64LE.BrainpoolP256r1
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.PPC64LE.BrainpoolP320r1
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.PPC64LE.BrainpoolP384r1
@@ -17,6 +18,7 @@ public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.PPC64LE.P256
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.PPC64LE.P384
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.PPC64LE.P521
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.PPC64LE.Secp256k1
+public import VerifiedGarbage.Spec.Ecdsa.BrainpoolP224r1
 public import VerifiedGarbage.Spec.Ecdsa.BrainpoolP256r1
 public import VerifiedGarbage.Spec.Ecdsa.BrainpoolP320r1
 public import VerifiedGarbage.Spec.Ecdsa.BrainpoolP384r1
@@ -28,6 +30,7 @@ public import VerifiedGarbage.Spec.Ecdsa.P384
 public import VerifiedGarbage.Spec.Ecdsa.P521
 public import VerifiedGarbage.Spec.Ecdsa.Secp256k1
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Ecdsa.PPC64LE.BrainpoolP224r1.CombLit
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.BrainpoolP256r1.CombLit
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.BrainpoolP320r1.CombLit
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.BrainpoolP384r1.CombLit
@@ -186,6 +189,21 @@ theorem secp256k1Sign_scrubbed (hL : Law Spec.Secp256k1.curve) (hv : OK vars ∧
     784 .all
     (signOut Spec.Ecdsa.Rfc6979.Curves.secp256k1 Proof.Ecdsa.PPC64LE.Secp256k1.sK vars)
     (by dsimp only [signCodeT, cfgT, secp256k1R, secp256k1Core, RfcCurve.Q]; lit_decide)
+
+/-- `vg_ecdsa_brainpoolp224r1_sign` as emitted (`Impl.Ecdsa.Rfc6979.PPC64LE.Fn.brainpoolp224r1`), with the
+HMAC implementations of `HmacTable.PPC64LE.vars`, meets its contract in constant
+time and returns without secret residue. -/
+theorem brainpoolp224r1Sign_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) (hv : OK vars ∧ "VG_BRAINPOOLP224R1_COMB" ∉ names vars ∧
+    "VG_BRAINPOOLP224R1_FRAME_CONSTS" ∉ names vars) :
+    VerifiedScrubbed PPC64LE.target (Impl.Ecdsa.Rfc6979.PPC64LE.Fn.brainpoolp224r1 (fnsOf vars))
+      (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1 Proof.Ecdsa.PPC64LE.BrainpoolP224r1.sK vars) 32 :=
+  verifiedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1SignApi) {
+      tables := [("hmac", tables vars)]
+      code := signCodeT (brainpoolp224r1R hL) Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1.tries vars
+      verified := brainpoolp224r1T_verified hL vars hv }
+    784 .all
+    (signOut Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1 Proof.Ecdsa.PPC64LE.BrainpoolP224r1.sK vars)
+    (by dsimp only [signCodeT, cfgT, brainpoolp224r1R, brainpoolp224r1Core, RfcCurve.Q]; lit_decide)
 
 /-- `vg_ecdsa_brainpoolp256r1_sign` as emitted (`Impl.Ecdsa.Rfc6979.PPC64LE.Fn.brainpoolp256r1`), with the
 HMAC implementations of `HmacTable.PPC64LE.vars`, meets its contract in constant

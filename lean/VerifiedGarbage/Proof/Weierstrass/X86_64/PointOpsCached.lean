@@ -102,6 +102,24 @@ theorem programB_relCT {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : N
       (FieldPair M base size m Sl (validAfter ops V) (runOps ops E)) :=
   fieldProgram_relCT hc fun _ hi => WP.mono (ForwardField.programB_ok hL hm _ hi hS hR) fun _ ht => ht.2
 
+/-- The doubling of the end of the additions (`CachedJac.dblEnd`), reading `V`
+or what it wrote. -/
+theorem dblEndReads_relCT {K : WinCfg} {p o : Pt} {dbl : RcbSlots → Pt → Pt → List FOp}
+    {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop}
+    (hL : Lay K.M size Sl) (hm : UnitMod m (2 ^ (64 * K.M.n)))
+    (hS : ∀ op ∈ dbl K.S p o, ∀ x ∈ op.out :: op.ins, Sl x) {V : List Nat} (hR : readsOk (dbl K.S p o) V = true)
+    {E : Nat → Fin m} (hc : ScratchCT (Impl.Weierstrass.X86_64.CachedJac.dblEnd K p o dbl).inline) :
+    RelCT isa (FieldPair K.M base size m Sl V E) (Impl.Weierstrass.X86_64.CachedJac.dblEnd K p o dbl).inline
+      (FieldPair K.M base size m Sl (validAfter (dbl K.S p o) V) (runOps (dbl K.S p o) E)) := by
+  rw [Impl.Weierstrass.X86_64.CachedJac.dblEnd] at hc ⊢
+  split at hc
+  · rename_i h
+    rw [ite_eq_left h]
+    exact fieldProgram_relCT hc fun _ hi => WP.mono (fprogB_ok hL hm _ hi hS hR) fun _ ht => ht.2
+  · rename_i h
+    rw [ite_eq_right h]
+    exact programB_relCT hL hm hS hR hc
+
 theorem validAfter_sub {ops : List FOp} {V : List Nat} {o : Pt}
     (ho : ∀ x ∈ jacCoords o, x ∈ ops.map FOp.out) :
     ∀ x ∈ jacCoords o ++ V, x ∈ validAfter ops V := by
@@ -158,7 +176,7 @@ theorem cachedAdd_relCT {dbl : RcbSlots → Pt → Pt → List FOp} (hL : Cached
     · intro _
       obtain ⟨N, hN, hE⟩ := hds
       obtain he : dbl K.S K.R K.D = ofN N K.S K.R K.R K.D := hE _ _ _
-      refine (programB_relCT hL.lay hm (fun op hop x hx => hL.sl x (by
+      exact (dblEndReads_relCT hL.lay hm (fun op hop x hx => hL.sl x (by
           rw [he] at hop
           rcases List.mem_append.mp (ofN_slots op hop x hx) with h | h
           · exact List.mem_append_left _ (List.mem_append_left _ h)

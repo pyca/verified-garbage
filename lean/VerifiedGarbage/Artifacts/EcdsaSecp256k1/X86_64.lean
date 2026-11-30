@@ -106,7 +106,7 @@ open VG.Proof.Secp256k1.X86_64 (hasLaw)
 
 public def artifacts : List (Artifact X86_64.target) := [
   Spec.Ecdsa.Secp256k1.verifyHashApi.artifact X86_64.target
-    { code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifySecp256k1 104
+    { code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifySecp256k1 112
       verified := Proof.Ecdsa.Verify.X86_64.Secp256k1.verifyHash_scrubbed hasLaw.law (Proof.Secp256k1.gtabOk9 hasLaw.law) hasLaw.inv
       spSafe := Proof.Ecdsa.Verify.X86_64.Secp256k1.verifyHash_spSafe }] ++
   Rfc6979.artifacts

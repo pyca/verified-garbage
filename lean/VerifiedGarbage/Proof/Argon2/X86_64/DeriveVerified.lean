@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
 public import VerifiedGarbage.Proof.Argon2.X86_64.DeriveRegions
 meta import VerifiedGarbage.Proof.Argon2.X86_64.DeriveRegions
 public import VerifiedGarbage.Proof.Argon2.X86_64.DeriveLit
@@ -149,14 +150,16 @@ theorem initial_spSafe (v : Proof.Blake2.X86_64.Backend) :
   simp only [Impl.Argon2.X86_64.Initial.code, Impl.Argon2.X86_64.Initial.start,
     Impl.Argon2.X86_64.Initial.absorb, Impl.Argon2.X86_64.Initial.finish,
     Impl.Argon2.X86_64.HPrime.init, Impl.Argon2.X86_64.HPrime.absorbFixed,
-    Impl.Argon2.X86_64.HPrime.update, Impl.Argon2.X86_64.HPrime.finalize, Code.all]
+    Impl.Argon2.X86_64.HPrime.update, Impl.Argon2.X86_64.HPrime.finalize,
+    Impl.Argon2.X86_64.Caller.call, Code.all]
   rw [init, update, finalize]
   lit_decide
 
 theorem memory_spSafe (v : Proof.Blake2.X86_64.Backend) (name : String) :
     (Impl.Argon2.X86_64.MemoryInit.code name (HPrime.hash v)).all property = true := by
   simp only [Impl.Argon2.X86_64.MemoryInit.code, Impl.Argon2.X86_64.MemoryInit.clear,
-    Impl.Argon2.X86_64.MemoryInit.lane, Impl.Argon2.X86_64.MemoryInit.block, Code.all]
+    Impl.Argon2.X86_64.MemoryInit.lane, Impl.Argon2.X86_64.MemoryInit.block,
+    Impl.Argon2.X86_64.Caller.call, Code.all]
   rw [HPrime.spSafe v]
   lit_decide
 
@@ -187,7 +190,8 @@ theorem fill_spSafe [CompressImpl] : Impl.Argon2.X86_64.FillIterations.loop.all 
     Impl.Argon2.X86_64.AddressCache.select, Impl.Argon2.X86_64.AddressCalls.code,
     Impl.Argon2.X86_64.AddressCalls.calls, Impl.Argon2.X86_64.AddressCalls.stage,
     Impl.Argon2.X86_64.FillKernel.code, Impl.Argon2.X86_64.FillCompress.code,
-    Impl.Argon2.X86_64.FillCompress.operation, Code.all]
+    Impl.Argon2.X86_64.FillCompress.operation,
+    Impl.Argon2.X86_64.Caller.call, Code.all]
   rw [compressor_spSafe]
   lit_decide
 
@@ -197,7 +201,8 @@ theorem code_spSafe [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : Str
   apply frame_spSafe (safe := by decide)
   simp only [Impl.Argon2.X86_64.Derive.body, Impl.Argon2.X86_64.InitialBody.code,
     Impl.Argon2.X86_64.InitFill.code, Impl.Argon2.X86_64.FillFinish.code,
-    Impl.Argon2.X86_64.Finish.code, Impl.Argon2.X86_64.FinalOutput.code, Code.all]
+    Impl.Argon2.X86_64.Finish.code, Impl.Argon2.X86_64.FinalOutput.code,
+    Impl.Argon2.X86_64.Caller.call, Code.all]
   rw [initial_spSafe v, memory_spSafe v name, HPrime.spSafe v, fill_spSafe]
   lit_decide
 
@@ -1357,14 +1362,16 @@ theorem initial_mxcsr (v : Proof.Blake2.X86_64.Backend) :
   simp only [Impl.Argon2.X86_64.Initial.code, Impl.Argon2.X86_64.Initial.start,
     Impl.Argon2.X86_64.Initial.absorb, Impl.Argon2.X86_64.Initial.finish,
     Impl.Argon2.X86_64.HPrime.init, Impl.Argon2.X86_64.HPrime.absorbFixed,
-    Impl.Argon2.X86_64.HPrime.update, Impl.Argon2.X86_64.HPrime.finalize, Code.allInstrs]
+    Impl.Argon2.X86_64.HPrime.update, Impl.Argon2.X86_64.HPrime.finalize,
+    Impl.Argon2.X86_64.Caller.call, Code.allInstrs]
   rw [init, update, finalize]
   lit_decide
 
 theorem memory_mxcsr (v : Proof.Blake2.X86_64.Backend) (name : String) :
     (Impl.Argon2.X86_64.MemoryInit.code name (HPrime.hash v)).allInstrs property = true := by
   simp only [Impl.Argon2.X86_64.MemoryInit.code, Impl.Argon2.X86_64.MemoryInit.clear,
-    Impl.Argon2.X86_64.MemoryInit.lane, Impl.Argon2.X86_64.MemoryInit.block, Code.allInstrs]
+    Impl.Argon2.X86_64.MemoryInit.lane, Impl.Argon2.X86_64.MemoryInit.block,
+    Impl.Argon2.X86_64.Caller.call, Code.allInstrs]
   rw [HPrime.code_mxcsr v]
   lit_decide
 
@@ -1376,7 +1383,8 @@ theorem frame_ctlC (body : Prog isa) (rs : List Reg) (h : ctlC body = true) :
 
 theorem finish_mxcsr (v : Proof.Blake2.X86_64.Backend) (name : String) :
     (Impl.Argon2.X86_64.Finish.code name (HPrime.hash v)).allInstrs property = true := by
-  simp only [Impl.Argon2.X86_64.Finish.code, Impl.Argon2.X86_64.FinalOutput.code, Code.allInstrs]
+  simp only [Impl.Argon2.X86_64.Finish.code, Impl.Argon2.X86_64.FinalOutput.code,
+    Impl.Argon2.X86_64.Caller.call, Code.allInstrs]
   rw [HPrime.code_mxcsr v]
   lit_decide
 
@@ -1393,7 +1401,8 @@ theorem fill_ctlC [CompressImpl] : ctlC Impl.Argon2.X86_64.FillIterations.loop =
     Impl.Argon2.X86_64.AddressCache.select, Impl.Argon2.X86_64.AddressCalls.code,
     Impl.Argon2.X86_64.AddressCalls.calls, Impl.Argon2.X86_64.AddressCalls.stage,
     Impl.Argon2.X86_64.FillKernel.code, Impl.Argon2.X86_64.FillCompress.code,
-    Impl.Argon2.X86_64.FillCompress.operation, ctlC]
+    Impl.Argon2.X86_64.FillCompress.operation,
+    Impl.Argon2.X86_64.Caller.call, ctlC]
   rw [compressor_ctl]
   lit_decide
 
@@ -1495,12 +1504,17 @@ def satState : State where
   rd := [⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0x40008, 96⟩]
   wr := [⟨0x10000, 8192⟩, ⟨0x20000, 16384⟩, ⟨0x30000, 4⟩]
 
-theorem contract_sat : ∃ s, (Spec.Argon2.deriveContract X86_64.abi 344).pre s := by
+/-- With 144 bytes more of the stack, for its callers' frame. -/
+theorem contract_sat144 : ∃ s, (Spec.Argon2.deriveContract X86_64.abi 488).pre s := by
   refine ⟨satState, ?_⟩
   sig_sat_check [Spec.Argon2.deriveContract, Spec.Argon2.deriveSig, X86_64.abi,
     X86_64.argRegs, X86_64.stackArg, X86_64.stackArgAddr, List.range, List.range.loop,
     satState, satMem, satArgs, Spec.Argon2.params, Spec.Argon2.valid,
     Spec.Argon2.Params.blocks, Spec.Argon2.Params.segmentLen]
+
+theorem contract_sat : ∃ s, (Spec.Argon2.deriveContract X86_64.abi 344).pre s :=
+  let ⟨s, h⟩ := contract_sat144
+  ⟨s, Sig.contract_pre_stack (by decide) (by decide) h⟩
 
 end VG.Proof.Argon2.X86_64.Derive
 end

@@ -27,7 +27,7 @@ working space on the stack (`ctrFramed`):
    bytes left, a byte at a time;
 4. the registers restored.
 
-The registration's frame zeroes `save`, the block included, on return.
+The registration's cleanup zeroes `save`, the block included, on return.
 
 Only the pointers, `rounds` and `len` can affect timing.
 -/
@@ -45,7 +45,7 @@ open VG.Impl.Modes.X86_64 (xorByte)
 internal function of its own, `vg_camellia_ctr_core`, rather than as
 `vg_camellia_ctr`, which also clears what it leaves
 (`Proof.Camellia.X86_64.Scrub.ctr_scrubbed`). -/
-def ctrFramed : Prog isa := Impl.StackScratch.X86_64.withStackScratchWiped 3280 .r9 409 Shared.ctr
+def ctrFramed : Prog isa := Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Shared.ctr
 
 /-- The arguments to their registers, `r13` and `r14` the data after the
 whole blocks and its length, `r15` `save`, and `r8` the number of whole

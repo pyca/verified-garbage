@@ -195,7 +195,7 @@ ldr r10, [r11, #296]
 ldr lr, [r11, #300]
 ldr r11, [r11, #304]
 bx lr",
-        vg_sha384_init_core = sym crate::ecdsa_brainpoolp256r1::vg_sha384_init_core::vg_sha384_init_core,
+        vg_sha384_init_core = sym crate::ecdsa_brainpoolp224r1::vg_sha384_init_core::vg_sha384_init_core,
         vg_sha512_compress = sym crate::sha512::vg_sha512_compress::vg_sha512_compress,
     )
 }

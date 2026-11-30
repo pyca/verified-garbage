@@ -20,15 +20,24 @@ multiplies by `H`. -/
 def headZ (n : Nat) (S : RcbSlots) (p q o : Pt) (dst : Nat) : List FOp :=
   .mul o.z p.z q.z :: head n S p q dst
 
+/-- `o = 2p` by `dbl`, the doubling of the end of the additions: field
+operation by field operation for four words without ADX, as in
+`PointOps.doubleBody`, whose code it can then share; else with register
+forwarding. -/
+def dblEnd (K : WinCfg) (p o : Pt) (dbl : RcbSlots → Pt → Pt → List FOp) : Prog isa :=
+  if K.M.n == 4 && !K.M.adx then fprogB K.M (dbl K.S p o) else ForwardField.programB K.M (dbl K.S p o)
+
 /-- The end of the Jacobian additions, from `U1`, `S1`, `H`, `r` in `t2`,
 `t4`, `t3`, `t5` and `Z` in `o.z` (`jacEndTail`): the double of `p` by `dbl`
 for `H = r = 0`, the point at infinity for `H = 0` but not `r`, else the
-sum. The code of `vg_<curve>_jac_add_tail`, which both additions call. -/
-def addEnd (K : WinCfg) (p q o : Pt) (dbl : RcbSlots → Pt → Pt → List FOp := dblJMul) : Prog isa :=
+sum. The code of `vg_<curve>_jac_add_tail`, which both additions call. The
+doubling is `dc` (`dblEnd`, or a call of it). -/
+def addEnd (K : WinCfg) (p q o : Pt) (dbl : RcbSlots → Pt → Pt → List FOp := dblJMul)
+    (dc : Prog isa := dblEnd K p o dbl) : Prog isa :=
   .seq (.block (Jacobian.zeroTest K.M.n K.S.t3)) <|
   .ite .e
     (.seq (.block (Jacobian.zeroTest K.M.n K.S.t5)) <|
-      .ite .e (ForwardField.programB K.M (dbl K.S p o)) (.block (Jacobian.infinity K o)))
+      .ite .e dc (.block (Jacobian.infinity K o)))
     (ForwardField.programB K.M (jacEndTail K.S p q o))
 
 /-- `o = p + q`, `q`'s `Z²` and `Z³` at `dst`, the double of `p` by `dbl` if

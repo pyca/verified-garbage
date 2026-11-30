@@ -159,6 +159,10 @@ structure Cfg where
   `[k]Q` (`mulFn`), which the signature, the public key, ECDH and
   verification call (`gen`, `qMul`), if any; else they run the ladder inline. -/
   mul : Option Impl.Weierstrass.Mul.Curve := none
+  /-- Whether `Z^(p-2)` and `k^(n-2)` are by batched divsteps
+  (`Impl/Weierstrass/X86/Inv.lean`, for a curve of four words, `n = 4`),
+  else by the powers. -/
+  divsteps : Bool := false
 
 namespace Cfg
 
@@ -265,11 +269,13 @@ def powN : PowCfg := ⟨c.MN', c.sl ACC, c.sl PT, c.sl KM, c.sl ONEN, bitsAt c.n
 def invP : InvCfg := InvCfg.ofMod c.MP' c.SP (c.sl ACC) (c.sl RZ) (invAt c.n) c.C.p
 def invN : InvCfg := InvCfg.ofMod c.MN' c.SN (c.sl ACC) (c.sl KM) (invAt c.n) c.C.n
 
-/-- Batched divsteps invert 256-bit field elements. -/
-def pPow : Prog isa := if c.n = 4 ∧ c.C.len = 32 then .call (c.SP.fn "inv") c.invP.inv else powField c.powP c.SP c.C.p
+/-- Batched divsteps invert field elements of four words, where the curve
+says so (`divsteps`). -/
+def pPow : Prog isa := if c.n = 4 ∧ c.divsteps = true then .call (c.SP.fn "inv") c.invP.inv else powField c.powP c.SP c.C.p
 
-/-- Batched divsteps invert 256-bit scalars. -/
-def nPow : Prog isa := if c.n = 4 ∧ c.C.len = 32 then .call (c.SN.fn "inv") c.invN.inv else powScalar c.powN c.SN c.C.n
+/-- Batched divsteps invert scalars of four words, where the curve says so
+(`divsteps`). -/
+def nPow : Prog isa := if c.n = 4 ∧ c.divsteps = true then .call (c.SN.fn "inv") c.invN.inv else powScalar c.powN c.SN c.C.n
 
 /-- The callee-saved registers, and where they are saved. -/
 def saved : List (Reg × Nat) := [(.ebx, 0), (.esi, 4), (.edi, 8), (.ebp, 12)]

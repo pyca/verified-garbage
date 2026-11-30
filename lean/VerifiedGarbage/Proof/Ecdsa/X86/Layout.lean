@@ -66,8 +66,8 @@ structure CfgOk (c : Cfg) : Prop where
   len_lo : 8 * c.n < c.C.len + 8
   len_hi : c.C.len ≤ 8 * c.n
   sh : c.sh < 32
-  inv_p : c.n = 4 ∧ c.C.len = 32 → Inv.InvSound c.C.p ∧ Inv.InvOk c.invP c.C.p
-  inv_n : c.n = 4 ∧ c.C.len = 32 → Inv.InvSound c.C.n ∧ Inv.InvOk c.invN c.C.n
+  inv_p : c.n = 4 ∧ c.divsteps = true → Inv.InvSound c.C.p ∧ Inv.InvOk c.invP c.C.p
+  inv_n : c.n = 4 ∧ c.divsteps = true → Inv.InvSound c.C.n ∧ Inv.InvOk c.invN c.C.n
   /-- The functions of the arithmetic modulo `p` and `n`. -/
   fp : c.SP.k = c.n ∧ c.SP.m = c.C.p ∧ Mont.FnOk c.SP
   fn : c.SN.k = c.n ∧ c.SN.m = c.C.n ∧ Mont.FnOk c.SN

@@ -26,10 +26,10 @@ has: its configuration is `brainpoolp224r1S`, `brainpoolp224r1` with the comb's 
 `materialize_code` finds a literal by its term. These pieces do not read the
 tables: the two terms are equal by unfolding the configurations. -/
 private noncomputable abbrev nPowS.lit := Weierstrass.X86_64.BrainpoolP224r1Literals.nPow.lit
-private theorem nPowS.lit_eq : Impl.Ecdsa.X86_64.brainpoolp224r1S.nPow = nPowS.lit :=
+private theorem nPowS.lit_eq : Impl.Ecdsa.X86_64.brainpoolp224r1SF.nPow = nPowS.lit :=
   Weierstrass.X86_64.BrainpoolP224r1Literals.nPow.lit_eq
 private noncomputable abbrev pPowS.lit := Weierstrass.X86_64.BrainpoolP224r1Literals.pPow.lit
-private theorem pPowS.lit_eq : Impl.Ecdsa.X86_64.brainpoolp224r1S.pPow = pPowS.lit :=
+private theorem pPowS.lit_eq : Impl.Ecdsa.X86_64.brainpoolp224r1SF.pPow = pPowS.lit :=
   Weierstrass.X86_64.BrainpoolP224r1Literals.pPow.lit_eq
 private noncomputable abbrev checkS.lit := Weierstrass.X86_64.BrainpoolP224r1Literals.check.lit
 private theorem checkS.lit_eq :

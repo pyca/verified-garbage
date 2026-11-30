@@ -25,7 +25,7 @@ private theorem build_ok {P : Point64.Ops} (hP : Point64.PointOk P) {s : State} 
     (hs : Scr s base) (hd : E s.mem base 11 = Spec.Ed448.d) {A : Spec.Ed448.Point} (hAz : A.Z = 1)
     (hA : pt (E s.mem base) 8 9 10 = A) (hp : pt (E s.mem base) 0 1 2 = Spec.Ed448.identity)
     (h0 : tablePoint s.mem base 0 = Spec.Ed448.identity) (n : Nat) (hn : n < 17) :
-    WP isa (build P n) s fun u => KeepW base s u ∧ E u.mem base 11 = Spec.Ed448.d ∧
+    WP isa (build P blockParts n) s fun u => KeepW base s u ∧ E u.mem base 11 = Spec.Ed448.d ∧
       pt (E u.mem base) 8 9 10 = A ∧ pt (E u.mem base) 0 1 2 = multiples A n ∧
       ∀ i ≤ n, tablePoint u.mem base i = multiples A i := by
   induction n with
@@ -35,7 +35,7 @@ private theorem build_ok {P : Point64.Ops} (hP : Point64.PointOk P) {s : State} 
     subst i
     exact h0
   | succ n ih =>
-    rw [build]
+    rw [build, blockParts, show flatParts (acceptParts ++ storeParts (n + 1)) = accept ++ store (n + 1) from rfl]
     refine WP.seq (WP.mono (ih (by omega_using [hn])) fun s1 ⟨k1, d1, a1, p1, t1⟩ => ?_)
     refine WP.seq (WP.mono (hP.add (k1.scr hs) d1) fun s2 ⟨k2, e2⟩ => ?_)
     rw [WP.block_append_iff]
@@ -69,7 +69,12 @@ theorem table_ok {P : Point64.Ops} (hP : Point64.PointOk P) {s : State} {base : 
     (hz : E s.mem base 10 = 1) (hp : pt (E s.mem base) 0 1 2 = Spec.Ed448.identity) :
     WP isa (table P) s fun u => KeepW base s u ∧ E u.mem base 11 = Spec.Ed448.d ∧
       ∀ i < 17, tablePoint u.mem base i = multiples (pt (E s.mem base) 6 7 10) i := by
-  rw [table]
+  rw [table, blockParts, show flatParts (.code (Impl.X448.X86_64.copyOut (Impl.X448.X86_64.slot 8) (Impl.X448.X86_64.slot 6) ++
+    Impl.X448.X86_64.copyOut (Impl.X448.X86_64.slot 9) (Impl.X448.X86_64.slot 7)) :: storeParts 0) =
+    Impl.X448.X86_64.copyOut (Impl.X448.X86_64.slot 8) (Impl.X448.X86_64.slot 6) ++
+    Impl.X448.X86_64.copyOut (Impl.X448.X86_64.slot 9) (Impl.X448.X86_64.slot 7) ++ store 0 by
+      simp only [flatParts, storeParts, store, Part.flat, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+        List.append_assoc, List.singleton_append]]
   apply WP.seq
   rw [List.append_assoc, WP.block_append_iff]
   refine WP.mono (copySlot_ok hs 8 6) fun s1 ⟨k1, e1⟩ => ?_

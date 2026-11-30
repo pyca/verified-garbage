@@ -289,7 +289,7 @@ open Impl.Weierstrass.Mont in
 decompression alone (`Impl.EcKey.Compressed.AArch64.rootMod`), which runs
 once a key: there a call costs little beside the product, while the curves'
 other code keeps their products inline. -/
-def rootFns : List Modulus := [brainpoolp320r1p, brainpoolp256r1p, secp256k1p, p224p]
+def rootFns : List Modulus := [brainpoolp320r1p, brainpoolp256r1p, secp256k1p, p224p, brainpoolp224r1p]
 
 /-- The function computing the root's products of `M`: `callOf`'s, else one
 of `rootFns`, on the same terms. -/

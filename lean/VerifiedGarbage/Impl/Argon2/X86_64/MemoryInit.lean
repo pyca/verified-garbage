@@ -20,6 +20,8 @@ namespace VG.Impl.Argon2.X86_64.MemoryInit
 open VG.X86_64
 open VG.Impl.Argon2.X86_64.HPrime (at_ Hash)
 
+variable [Caller]
+
 /-- The memory pointer and allocated block count in the enclosing frame. -/
 def memoryOffset : Nat := 232
 def blocksOffset : Nat := 240
@@ -54,7 +56,7 @@ def blockArgs (column : Nat) : List Instr :=
     .mov .rdx (.reg .r14), .mov32 .rcx (.imm 1024), .mov .r8 (.reg .rbx)]
 
 def block (name : String) (h : Hash) (column : Nat) : Prog isa :=
-  .seq (.block (blockArgs column)) (.call name (HPrime.code h))
+  .seq (.block (blockArgs column)) (Caller.call 1 name (@HPrime.code .direct h))
 
 /-- Initialize one lane, then advance to the next lane's first block. -/
 def lane (name : String) (h : Hash) : Prog isa :=

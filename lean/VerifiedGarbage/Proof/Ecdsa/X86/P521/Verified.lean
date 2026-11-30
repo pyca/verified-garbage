@@ -76,8 +76,8 @@ theorem p521_ok : CfgOk p521 where
   len_hi := by decide
   sh := by rw [p521_sh]; decide
 
-  inv_p h := False.elim ((by decide : ¬ (p521.n = 4 ∧ p521.C.len = 32)) h)
-  inv_n h := False.elim ((by decide : ¬ (p521.n = 4 ∧ p521.C.len = 32)) h)
+  inv_p h := False.elim ((by decide : ¬ (p521.n = 4 ∧ p521.divsteps = true)) h)
+  inv_n h := False.elim ((by decide : ¬ (p521.n = 4 ∧ p521.divsteps = true)) h)
   fp := ⟨rfl, rfl, Mont.p521p_ok⟩
   fn := ⟨rfl, rfl, Mont.p521n_ok⟩
 

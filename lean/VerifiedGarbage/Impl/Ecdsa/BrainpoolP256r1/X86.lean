@@ -16,5 +16,6 @@ def brainpoolp256r1 : Cfg where
   C := Spec.BrainpoolP256r1.curve
   SP := Impl.Weierstrass.Mont.brainpoolp256r1p
   SN := Impl.Weierstrass.Mont.brainpoolp256r1n
+  divsteps := true
 
 end VG.Impl.Ecdsa.X86

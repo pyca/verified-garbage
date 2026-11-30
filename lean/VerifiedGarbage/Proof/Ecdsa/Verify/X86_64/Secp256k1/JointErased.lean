@@ -40,16 +40,16 @@ def verifySecp256k1Erased : Prog isa := Code.erase verifySecp256k1
 
 materialize_shared verifySecp256k1Erased
 
-/-- `InlineOkN`, calls nested two deep (the additions call the end of the
+/-- `InlineOkN`, calls nested three deep (the additions call the end of the
 addition, `vg_secp256k1_jac_add_tail`). -/
-theorem verify_inlineOk : verifySecp256k1.InlineOkN 2 = true :=
-  Code.inlineOkN_of_erase (show verifySecp256k1Erased.InlineOkN 2 = true by lit_decide)
+theorem verify_inlineOk : verifySecp256k1.InlineOkN 3 = true :=
+  Code.inlineOkN_of_erase (show verifySecp256k1Erased.InlineOkN 3 = true by lit_decide)
 
 /-- The code the proofs run: `verifySecp256k1` with the additions' end inline
 (`publicJointF`), which is `verifySecp256k1` inlined at every depth. -/
 abbrev verifySecp256k1F : Prog isa :=
   Cfg.jointVerify Impl.Secp256k1.X86_64.secp256k1v Impl.Secp256k1.X86_64.publicJointF
-    (Impl.Secp256k1.X86_64.jointDouble Impl.Secp256k1.X86_64.publicJointF.K)
+    (Impl.Secp256k1.X86_64.jointDouble Impl.Secp256k1.X86_64.publicJointF.K true)
 
 theorem verify_inlineAll : verifySecp256k1.inlineAll = verifySecp256k1F.inline := by kernel_rfl
 

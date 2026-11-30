@@ -390,6 +390,28 @@ theorem Verified.recutScratch {old c : Prog isa} {d : Nat} (ho : old.InlineOkN (
     (Sig.post_withScratch hpost) hsat hl
 
 open VG.Impl.StackScratch.X86_64 in
+/-- `Verified.stackScratch` of code with the same inlined form as the
+verified code `old`, with calls at most `d + 1` deep. -/
+theorem Verified.stackScratchRecut {old c : Prog isa} {d bytes : Nat}
+    (ho : old.InlineOkN (d + 1) = true) (hc : c.InlineOkN (d + 1) = true) (he : c.inlineAll = old.inlineAll)
+    (h : Verified target old (Sig.scratchContract abi sig nm e n pre post wa stack)) (hn : stack ≤ 8 * (d + 1))
+    (hk : (sig.words abi.ptrBits).length < 6)
+    (hb : 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0 ∧ 8 + n * e.size ≤ bytes)
+    (hst : 8 * (d + 1) + bytes + 8 ≤ 2 ^ 64)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ 8 * (d + 1))
+    (hpost : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
+    (hsat : ∃ s, (sig.contract abi pre post wa (8 * (d + 1) + bytes)).pre s)
+    (hl : Sig.noLists sig.params = true := by decide)
+    (hl' : Sig.noLists (sig.withScratch nm e n).params = true := by decide) :
+    Verified target (withStackScratch bytes (argRegs.getD (sig.words abi.ptrBits).length .rax) c)
+      (sig.contract abi pre post wa (8 * (d + 1) + bytes)) :=
+  Verified.stackScratch (Verified.recutScratch ho hc he h hn (by omega_arith) hk hpost
+    (hsat.elim fun s hs => ⟨_, narrow_pre hk hb hst hs hl⟩) hl') hk hb hst hsp hd hpost hsat hl
+
+open VG.Impl.StackScratch.X86_64 in
 /-- `Verified.stackScratchWiped` of code with the same inlined form as the
 verified code: its stack is the frame and the return addresses of its calls,
 `d + 1` deep. -/

@@ -100,8 +100,8 @@ theorem brainpoolp512r1_ok : CfgOk brainpoolp512r1 where
   len_hi := by decide
   sh := by rw [brainpoolp512r1_sh]; decide
 
-  inv_p h := False.elim ((by decide : ¬ (brainpoolp512r1.n = 4 ∧ brainpoolp512r1.C.len = 32)) h)
-  inv_n h := False.elim ((by decide : ¬ (brainpoolp512r1.n = 4 ∧ brainpoolp512r1.C.len = 32)) h)
+  inv_p h := False.elim ((by decide : ¬ (brainpoolp512r1.n = 4 ∧ brainpoolp512r1.divsteps = true)) h)
+  inv_n h := False.elim ((by decide : ¬ (brainpoolp512r1.n = 4 ∧ brainpoolp512r1.divsteps = true)) h)
   fp := ⟨rfl, rfl, Mont.brainpoolp512r1p_ok⟩
   fn := ⟨rfl, rfl, Mont.brainpoolp512r1n_ok⟩
 

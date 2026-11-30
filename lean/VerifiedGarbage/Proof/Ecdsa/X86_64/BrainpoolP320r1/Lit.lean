@@ -24,22 +24,22 @@ namespace VG.Proof.Ecdsa.X86_64.BrainpoolP320r1
 open VG.Impl.Ecdsa.X86_64 VG.Proof.Weierstrass.X86_64
 
 /-! The signature's configuration is `brainpoolp320r1` with the comb's tables
-declared, and its inversions are `brainpoolp320r1`'s code, which has literals
-(`BrainpoolP320r1Literals`): they are those of `brainpoolp320r1S`'s too, by name
+declared, and its inversions are `brainpoolp320r1F`'s code, which has literals
+(`BrainpoolP320r1Literals`): they are those of `brainpoolp320r1SF`'s too, by name
 (`pPowS.lit_eq`, `nPowS.lit_eq`), so that the signature's literal reads them
 rather than have the kernel build the inversions again. -/
 
-theorem pPowS_eq : Cfg.pPow brainpoolp320r1S = Cfg.pPow brainpoolp320r1 := by kernel_rfl
+theorem pPowS_eq : Cfg.pPow brainpoolp320r1SF = Cfg.pPow brainpoolp320r1F := by kernel_rfl
 
-theorem nPowS_eq : Cfg.nPow brainpoolp320r1S = Cfg.nPow brainpoolp320r1 := by kernel_rfl
+theorem nPowS_eq : Cfg.nPow brainpoolp320r1SF = Cfg.nPow brainpoolp320r1F := by kernel_rfl
 
 noncomputable abbrev pPowS.lit : Prog VG.X86_64.isa := BrainpoolP320r1Literals.pPow.lit
 
 noncomputable abbrev nPowS.lit : Prog VG.X86_64.isa := BrainpoolP320r1Literals.nPow.lit
 
-theorem pPowS.lit_eq : Cfg.pPow brainpoolp320r1S = pPowS.lit := pPowS_eq.trans BrainpoolP320r1Literals.pPow.lit_eq
+theorem pPowS.lit_eq : Cfg.pPow brainpoolp320r1SF = pPowS.lit := pPowS_eq.trans BrainpoolP320r1Literals.pPow.lit_eq
 
-theorem nPowS.lit_eq : Cfg.nPow brainpoolp320r1S = nPowS.lit := nPowS_eq.trans BrainpoolP320r1Literals.nPow.lit_eq
+theorem nPowS.lit_eq : Cfg.nPow brainpoolp320r1SF = nPowS.lit := nPowS_eq.trans BrainpoolP320r1Literals.nPow.lit_eq
 
 materialize_code signBrainpoolP320r1
 

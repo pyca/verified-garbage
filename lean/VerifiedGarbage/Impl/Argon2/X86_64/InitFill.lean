@@ -10,7 +10,7 @@ public import VerifiedGarbage.Impl.Argon2.X86_64.FillFinish
 
 namespace VG.Impl.Argon2.X86_64.InitFill
 
-variable [Compressor]
+variable [Compressor] [Caller]
 
 open VG.X86_64
 

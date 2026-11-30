@@ -153,6 +153,14 @@ theorem fn_ok {l : List Instr} (hx : scalCode (.block l) = true) {s : State} {ba
   · intro x hx
     rw [m₅, k₄.2.1, k₃.mem x hx, m₂, m₁]
 
+/-- The code running the field program `ops`, in place. -/
+def fnWith (F : Impl.X448.X86_64.Field) (ops : List FOp) : Prog isa :=
+  .block (saves ++ keepIn ++ fieldCode F ops ++ keepOut ++ restores)
+
+theorem doubleFnWith_eq (F : Impl.X448.X86_64.Field) : doubleFnWith F = fnWith F doubleOps := by
+  simp only [doubleFnWith, fnWith, inPlace, Item.flat, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+    List.append_assoc]
+
 /-- A function running the field program `ops`: the registers but `clob` kept, the slots'
 values `evalOps ops` of theirs, and memory changed only at the program's results and the
 product's words. -/
