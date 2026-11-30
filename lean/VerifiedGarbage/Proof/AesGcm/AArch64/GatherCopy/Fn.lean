@@ -85,8 +85,6 @@ def callPre (s : State) : Prop :=
     ((s.gpr .x1).toNat = 10 ∨ (s.gpr .x1).toNat = 12 ∨ (s.gpr .x1).toNat = 14) ∧
     Spec.Gcm.PreparedRepr s.mem (s.gpr .x0) .narrow
 
-theorem stackArgs_two (s : State) : List.map (stackArg s) (List.range 2) = [stackArg s 0, stackArg s 1] := rfl
-
 theorem call_pre {s : State} (h : callPre s) : calleeContract.pre s := by
   obtain ⟨e₇, h⟩ := h
   have he : s.gpr .x6 = s.gpr .x7 := e₇.symm

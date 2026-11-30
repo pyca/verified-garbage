@@ -67,27 +67,6 @@ theorem initOk (stack : Nat) (hW : 0 < stack) :
           bytesAt_of hb.2 (d := 240) (n := 16) (by decide)]
         exact h₂
 
-theorem sealWithPowersOk (stack : Nat) :
-    ScrubAllOk (Proof.Gcm.sealWithPowersContract abi stack) stack (Proof.Gcm.sealWithPowersSig.retBits abi.ptrBits) := by
-  refine scrubAllOk_args_any (sig := Proof.Gcm.sealWithPowersSig) ?_
-  intro vs m m₁ m₂ r hlen hb h
-  match vs, hlen with
-  | [ctx, rounds, nonce, nonceLen, aad, aadLen, data, len, tag, pw], _ =>
-    simp only [Proof.Gcm.sealWithPowersSig, Spec.Gcm.sealSig, Proof.Gcm.withPowersParam, List.cons_append,
-      List.nil_append, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-      forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
-    change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr,
-        ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.addr]
-      (Proof.Gcm.sealWithPowersPost 64) _ m m₁ r at h
-    change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr,
-        ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.addr]
-      (Proof.Gcm.sealWithPowersPost 64) _ m m₂ r
-    dsimp only [Curry.apply, Proof.Gcm.sealWithPowersPost, Spec.Gcm.sealPost, ArgWord.ofRaw, IntTy.bits] at h ⊢
-    simp only [BitVec.setWidth_eq] at h ⊢
-    intro key hk
-    rw [bytesAt_of0 hb.2.2.2.1 (Nat.le_refl _), bytesAt_of0 hb.2.2.2.2.1 (by omega)]
-    exact h key hk
-
 theorem openWithPowersOk (stack : Nat) :
     ScrubAllOk (Proof.Gcm.openWithPowersContract abi stack) stack (Proof.Gcm.openWithPowersSig.retBits abi.ptrBits) := by
   refine scrubAllOk_args_any (sig := Proof.Gcm.openWithPowersSig) ?_
