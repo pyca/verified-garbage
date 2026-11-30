@@ -93,15 +93,15 @@ theorem init57_ok (s : State) (hr : InRegions (s.rd ++ s.wr) (s.gpr .rsi + BitVe
       t.gpr .rbx = BitVec.ofNat 64 56 ∧ Keeps (.rbx :: W) s t := by
   apply WP.of_runBlock
   simp only [init57, zeroHigh, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
-    runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, State.setReg32, ea_at, load8_ok hr,
+    runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, RegUpd.execAlu32_xor_self, State.setReg32, ea_at, load8_ok hr,
     Option.map_some, Option.some.injEq, exists_eq_left']
   refine ⟨?_, rfl, fun r hr => ?_, rfl, rfl, rfl⟩
-  · simp only [rem, rv, W, RegUpd.gpr_setReg, ite_true, ite_false, reduceCtorEq, bytesAt,
+  · simp only [rem, rv, W, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, ite_true, ite_false, reduceCtorEq, bytesAt,
       List.range_succ, List.range_zero, List.nil_append, List.map_cons, List.map_nil, decodeLE,
       BitVec.add_zero, toNat_byte]
     rfl
   · simp only [W, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [RegUpd.gpr_setReg, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2.1,
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2.1,
       hr.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2, ite_false]
 
 theorem decode_two (m : Mem) (p : Addr) :
@@ -118,7 +118,7 @@ theorem init114_ok (s : State)
         t.gpr .rbx = BitVec.ofNat 64 112 ∧ Keeps (.rax :: .rbx :: W) s t := by
   apply WP.of_runBlock
   simp only [init114, zeroHigh, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
-    runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, readSrc32, execShift, execAlu,
+    runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, readSrc32, RegUpd.execAlu32_xor_self, execShift, execAlu,
     State.setReg32, ea_at, State.load8, RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.mem_setReg, h0,
     h1, show 1 ≤ 56 ∧ 56 ≤ 63 by decide, and_self,
     ite_true, RegUpd.gpr_setReg, RegUpd.gpr_setFlags, RegUpd.gpr_arithFlags, ite_false,
@@ -132,7 +132,7 @@ theorem init114_ok (s : State)
     have b1 := (s.mem (s.gpr .rsi + BitVec.ofNat 64 113)).isLt
     rw [BitVec.toNat_add, toNat_byte, rotr56 _ (by rw [toNat_byte]; exact b1), toNat_byte]
     simp only [BitVec.toNat_setWidth, Nat.mul_zero, Nat.add_zero]
-    have z : (0 : BitVec 32).toNat = 0 := rfl
+    have z : (0#32).toNat = 0 := rfl
     omega
   · simp only [W, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, RegUpd.gpr_arithFlags, hr.1, hr.2.1,
@@ -168,7 +168,7 @@ theorem storesR_ok (b : Reg) {q : Addr} {R : Region} :
         (hc o (Nat.le_refl _) (by simp; omega_using []))).trans hf
 
 theorem finish_eq : finish = ([.mov .rax (.mem (sc OUT))] : List Instr) ++
-    (Proof.X448.X86_64.storesR .rax 0 W ++ (([.mov32 .rcx (.imm 0), .store8 (at_ .rax 56) .rcx] :
+    (Proof.X448.X86_64.storesR .rax 0 W ++ (([.alu32 .xor .rcx (.reg .rcx), .store8 (at_ .rax 56) .rcx] :
       List Instr) ++ Impl.X448.X86_64.restore)) := by
   simp only [finish, List.append_assoc]; rfl
 
@@ -185,13 +185,14 @@ theorem loadOut_ok {s : State} {base : Addr} (hs : Scr s base) :
 
 theorem zeroByte_ok (s : State) {q : Addr} (hq : s.gpr .rax = q)
     (hw : InRegions s.wr (q + BitVec.ofNat 64 56) 1) :
-    WP isa (.block ([.mov32 .rcx (.imm 0), .store8 (at_ .rax 56) .rcx] : List Instr)) s fun t =>
+    WP isa (.block ([.alu32 .xor .rcx (.reg .rcx), .store8 (at_ .rax 56) .rcx] : List Instr)) s fun t =>
       t.mem = s.mem.writeW (q + BitVec.ofNat 64 56) (0 : Byte) ∧
       (∀ r, r ≠ .rcx → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, State.setReg32, ea_at,
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, RegUpd.execAlu32_xor_self, RegUpd.gpr_arithFlags, RegUpd.wr_arithFlags,
+    RegUpd.mem_arithFlags, State.setReg32, ea_at,
     State.store8, RegUpd.gpr_setReg, RegUpd.wr_setReg, RegUpd.mem_setReg, hq, hw, ite_true,
-    ite_false, reduceCtorEq, Option.map_some, Option.some.injEq, exists_eq_left']
+    ite_false, reduceCtorEq, Option.some.injEq, exists_eq_left']
   refine ⟨rfl, fun r hr => ?_, rfl, trivial⟩
   simp only [hr, ite_false]
 

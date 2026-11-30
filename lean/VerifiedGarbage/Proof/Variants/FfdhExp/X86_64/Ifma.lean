@@ -34,10 +34,6 @@ theorem ifma_ctX (M : Mont) : ExpCTL (Proof.Ffdh.X86_64.Ifma.expL M) sX sXl :=
   Proof.Ffdh.X86_64.Ifma.expL_ct M (by decide) ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩ (by taint_decide)
     (by taint_decide)
 
-theorem ifma_ctE (M : Mont) : ExpCTL (Proof.Ffdh.X86_64.Ifma.expL M) sEp sEl :=
-  Proof.Ffdh.X86_64.Ifma.expL_ct M (by decide) ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩ (by taint_decide)
-    (by taint_decide)
-
 theorem ok_seq {a b : Prog isa} (ha : a.InlineOk = true) (hb : b.InlineOk = true) :
     (Code.seq a b).InlineOk = true := (k_seq a b).trans (by rw [ha, hb]; rfl)
 
@@ -80,9 +76,7 @@ theorem LOk.of_bits {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} {sp sl : Nat}
     ctlOk_of_noLoad (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkB h.2.1)),
     ctlOk_of_noLoad (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkB h.2.2))⟩
 
-/-- The tests of the three layouts' code, for the slots of both exponents:
-in one declaration, so that the kernel evaluates each layout's vector code,
-which is the same for both, once. -/
+/-- The tests of the three layouts' code, in one declaration. -/
 theorem loks :
     ((expU% PubIfma.pay2048 sX sXl).all Code.noCalls = true ∧
       (Code.block (VG.Impl.Ffdh.X86_64.Ifma.fits PubIfma.pay2048 sXl) : Prog isa).InlineOkB (bMx + bSp) = true ∧
@@ -92,30 +86,17 @@ theorem loks :
       (seqs (expU% PubIfma.pay3072 sX sXl)).InlineOkB (bMx + bSp) = true) ∧
     ((expU% PubIfma.pay4096 sX sXl).all Code.noCalls = true ∧
       (Code.block (VG.Impl.Ffdh.X86_64.Ifma.fits PubIfma.pay4096 sXl) : Prog isa).InlineOkB (bMx + bSp) = true ∧
-      (seqs (expU% PubIfma.pay4096 sX sXl)).InlineOkB (bMx + bSp) = true) ∧
-    ((expU% PubIfma.pay2048 sEp sEl).all Code.noCalls = true ∧
-      (Code.block (VG.Impl.Ffdh.X86_64.Ifma.fits PubIfma.pay2048 sEl) : Prog isa).InlineOkB (bMx + bSp) = true ∧
-      (seqs (expU% PubIfma.pay2048 sEp sEl)).InlineOkB (bMx + bSp) = true) ∧
-    ((expU% PubIfma.pay3072 sEp sEl).all Code.noCalls = true ∧
-      (Code.block (VG.Impl.Ffdh.X86_64.Ifma.fits PubIfma.pay3072 sEl) : Prog isa).InlineOkB (bMx + bSp) = true ∧
-      (seqs (expU% PubIfma.pay3072 sEp sEl)).InlineOkB (bMx + bSp) = true) ∧
-    ((expU% PubIfma.pay4096 sEp sEl).all Code.noCalls = true ∧
-      (Code.block (VG.Impl.Ffdh.X86_64.Ifma.fits PubIfma.pay4096 sEl) : Prog isa).InlineOkB (bMx + bSp) = true ∧
-      (seqs (expU% PubIfma.pay4096 sEp sEl)).InlineOkB (bMx + bSp) = true) := by
+      (seqs (expU% PubIfma.pay4096 sX sXl)).InlineOkB (bMx + bSp) = true) := by
   lit_decide
 
 theorem lok2048X : LOk PubIfma.pay2048 sX sXl := .of_bits loks.1
 theorem lok3072X : LOk PubIfma.pay3072 sX sXl := .of_bits loks.2.1
-theorem lok4096X : LOk PubIfma.pay4096 sX sXl := .of_bits loks.2.2.1
-theorem lok2048E : LOk PubIfma.pay2048 sEp sEl := .of_bits loks.2.2.2.1
-theorem lok3072E : LOk PubIfma.pay3072 sEp sEl := .of_bits loks.2.2.2.2.1
-theorem lok4096E : LOk PubIfma.pay4096 sEp sEl := .of_bits loks.2.2.2.2.2
+theorem lok4096X : LOk PubIfma.pay4096 sX sXl := .of_bits loks.2.2
 
 theorem lok {sp sl : Nat} (hs : ExpSlots sp sl) :
     LOk PubIfma.pay2048 sp sl ∧ LOk PubIfma.pay3072 sp sl ∧ LOk PubIfma.pay4096 sp sl := by
-  rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · exact ⟨lok2048X, lok3072X, lok4096X⟩
-  · exact ⟨lok2048E, lok3072E, lok4096E⟩
+  obtain ⟨rfl, rfl⟩ := hs
+  exact ⟨lok2048X, lok3072X, lok4096X⟩
 
 /-- Each layout's vector code calls only its multiplication, which can be
 inlined (`Code.InlineOk`). -/
@@ -282,17 +263,12 @@ private theorem ifma_stubX : (VG.Impl.Ffdh.X86_64.Ifma.codeC stubMM sX sXl).all
     (fun a => X86_64.Scrub.stubCalleeG a Impl.Scrub.X86_64.VecLevel.evex.level (fun _ => 8) 8) = true := by
   lit_decide
 
-private theorem ifma_stubE : (VG.Impl.Ffdh.X86_64.Ifma.codeC stubMM sEp sEl).all
-    (fun a => X86_64.Scrub.stubCalleeG a Impl.Scrub.X86_64.VecLevel.evex.level (fun _ => 8) 8) = true := by
-  lit_decide
-
 theorem ifma_side (mul : Nat → Nat → Nat → Prog isa) (k : Nat) (hk : Impl.Scrub.X86_64.VecLevel.evex.level ≤ k)
     (hm : ∀ o a b, X86_64.Scrub.calleeSide (mul o a b) k 8 = true) (sp sl : Nat) (hs : ExpSlots sp sl) :
     ∀ c ∈ VG.Impl.Ffdh.X86_64.Ifma.codeC mul sp sl, X86_64.Scrub.calleeSide c k 8 = true := by
   refine X86_64.Scrub.calleeSide_of_forall₂ (ifma_fill mul k hm sp sl) hk ?_
-  rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · exact ifma_stubX
-  · exact ifma_stubE
+  obtain ⟨rfl, rfl⟩ := hs
+  exact ifma_stubX
 
 def variant : ExpImpl where
   code := VG.Impl.Ffdh.X86_64.Ifma.codeC
@@ -304,7 +280,6 @@ def variant : ExpImpl where
   spSafe := ifma_spSafe
   ctl := ifma_ctl
   ctX := ifma_ctX
-  ctE := ifma_ctE
   level := .evex
   side := ifma_side
   suffix := "_ifma"

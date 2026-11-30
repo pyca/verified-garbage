@@ -41,13 +41,13 @@ variable {I : Lay → Mem → Mem → Prop}
 
 theorem zhead_ok {L : Lay} {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {t : State}
     (hc : Ctx L g mx m₀ t) :
-    WP isa (.block [.mov .rdi (.mem (stk fScr)), .mov32 .rax (.imm 0)]) t fun t2 =>
+    WP isa (.block [.mov .rdi (.mem (stk fScr)), .alu32 .xor .rax (.reg .rax)]) t fun t2 =>
       Ctx L g mx m₀ t2 ∧ t2.gpr .rdi = L.ST := by
-  show WP isa (.block (aSt.mov .rdi ++ [.mov32 .rax (.imm 0)])) t _
+  show WP isa (.block (aSt.mov .rdi ++ [.alu32 .xor .rax (.reg .rax)])) t _
   rw [WP.block_append_iff]
   refine WP.mono (Arg.mov_ok .rdi aSt (by decide) (by decide) t hc.frOk) fun t1 ⟨⟨h1, hm1, hx1⟩, k1⟩ => ?_
   refine WP.mono (WP.keep [.rax] (Q := fun s1 => s1.mem = t1.mem ∧ s1.mxcsr = t1.mxcsr)
-    (by xrun [RegUpd.mxcsr_setReg]) (by decide)) fun t2 ⟨⟨hm2, hx2⟩, k2⟩ => ?_
+    (by xrun [RegUpd.mxcsr_setReg, RegUpd.mxcsr_setFlags]) (by decide)) fun t2 ⟨⟨hm2, hx2⟩, k2⟩ => ?_
   have hc1 : Ctx L g mx m₀ t1 := hc.regs k1.2.1 k1.2.2 hm1 hx1 fun r hr => k1.gpr (by
     simp only [List.mem_singleton]; exact ne_cs hr (by decide))
   exact ⟨hc1.regs k2.2.1 k2.2.2 hm2 hx2 fun r hr => k2.gpr (by
@@ -55,7 +55,7 @@ theorem zhead_ok {L : Lay} {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem}
 
 theorem zeroSt_tr {Φ : Lay → Mem → State → Prop} : RelCT isa (Two I Φ) zeroSt fun _ _ => True := by
   have h1 := two_wp (I := I) (Φ := Φ) (Ψ := fun L _ t => t.gpr .rdi = L.ST)
-    (c := .block [.mov .rdi (.mem (stk fScr)), .mov32 .rax (.imm 0)])
+    (c := .block [.mov .rdi (.mem (stk fScr)), .alu32 .xor .rax (.reg .rax)])
     (block_rsp_tr (fun i hi => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
         rcases hi with rfl | rfl
@@ -77,7 +77,7 @@ theorem kabsArgs {L : Lay} (hL : L.Ok) {g mx m₀} {t t1 : State} (hc : Ctx L g 
     {src len pos : Arg} (hm : Moved (absArgs src len pos) t t1) {dp : Addr} {n q : Nat}
     (hdp : src.val t = dp) (hn : len.val t = BitVec.ofNat 64 n) (hq : pos.val t = BitVec.ofNat 64 q)
     (hql : q < 136) (hnl : n < 2 ^ 64) (dS : Region.Disjoint ⟨dp, n⟩ ⟨L.ST, 200⟩)
-    (dK : Region.Disjoint ⟨dp, n⟩ ⟨L.KS, 640⟩) (kD : Region.Disjoint ⟨L.B, 16⟩ ⟨dp, n⟩) :
+    (dK : Region.Disjoint ⟨dp, n⟩ ⟨L.KS, 640⟩) (kD : Region.Disjoint ⟨L.B, 24⟩ ⟨dp, n⟩) :
     AbsorbArgs t1 L.ST dp L.KS 136 q n := by
   have hc1 : Ctx L g mx m₀ t1 := hc.regs hm.2.2.1 hm.2.2.2 hm.1.2.1 hm.1.2.2 fun r hr => hm.2.gpr (argRegs_cs r hr)
   obtain ⟨e1, e2, e3, e4, e5, e6⟩ := argsIn6 hm.1.1
@@ -100,7 +100,7 @@ theorem kabs_tr {Φ : Lay → Mem → State → Prop} {src len pos : Arg}
       src.val t = dp L ∧ len.val t = BitVec.ofNat 64 (n L) ∧ pos.val t = BitVec.ofNat 64 (q L))
     (hs : ∀ L : Lay, L.Ok → q L < 136 ∧ n L < 2 ^ 64 ∧ (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨dp L, n L⟩ R) ∧
       Region.Disjoint ⟨dp L, n L⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨dp L, n L⟩ ⟨L.KS, 640⟩ ∧
-      Region.Disjoint ⟨L.B, 16⟩ ⟨dp L, n L⟩) :
+      Region.Disjoint ⟨L.B, 24⟩ ⟨dp L, n L⟩) :
     RelCT isa (Two I Φ) (kabs src len pos) fun _ _ => True := by
   have args : ∀ (L : Lay) g mx m₀ (t t1 : State), L.Ok → Ctx L g mx m₀ t → Φ L m₀ t →
       Moved (absArgs src len pos) t t1 → AbsorbArgs t1 L.ST (dp L) L.KS 136 (q L) (n L) :=
@@ -137,7 +137,7 @@ theorem kabs_two {Φ : Lay → Mem → State → Prop} {src len pos : Arg}
       src.val t = dp L ∧ len.val t = BitVec.ofNat 64 (n L) ∧ pos.val t = BitVec.ofNat 64 (q L))
     (hs : ∀ L : Lay, L.Ok → q L < 136 ∧ n L < 2 ^ 64 ∧ (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨dp L, n L⟩ R) ∧
       Region.Disjoint ⟨dp L, n L⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨dp L, n L⟩ ⟨L.KS, 640⟩ ∧
-      Region.Disjoint ⟨L.B, 16⟩ ⟨dp L, n L⟩) :
+      Region.Disjoint ⟨L.B, 24⟩ ⟨dp L, n L⟩) :
     RelCT isa (Two I Φ) (kabs src len pos) (Two I (Pos fun L => (q L + n L) % 136)) :=
   two_wp (kabs_tr hok dp n q hv hs) fun L g mx m₀ t hL hc hφ => by
     obtain ⟨h1, h2, h3⟩ := hv L g mx m₀ t hL hc hφ
@@ -210,15 +210,15 @@ theorem ksqz_tr {Φ : Lay → Mem → State → Prop} : RelCT isa (Two I Φ) ksq
 theorem hdrSide {L : Lay} (hL : L.Ok) : 0 < 136 ∧ 10 < 2 ^ 64 ∧
     (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨L.SP, 10⟩ R) ∧
     Region.Disjoint ⟨L.SP, 10⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨L.SP, 10⟩ ⟨L.KS, 640⟩ ∧
-    Region.Disjoint ⟨L.B, 16⟩ ⟨L.SP, 10⟩ :=
+    Region.Disjoint ⟨L.B, 24⟩ ⟨L.SP, 10⟩ :=
   ⟨by decide, by decide, ⟨L.FR, by simp, within_base _ (by decide)⟩,
-    by have := hL.stk_x (d := 16) (n := 10) (e := 0) (k := 200) (by decide) (by decide); simpa only [x0] using this,
-    hL.stk_x (d := 16) (n := 10) (by decide) (by decide), Offset.base_disjoint _ (by decide) (by decide)⟩
+    by have := hL.stk_x (d := 24) (n := 10) (e := 0) (k := 200) (by decide) (by decide); simpa only [x0] using this,
+    hL.stk_x (d := 24) (n := 10) (by decide) (by decide), Offset.base_disjoint _ (by decide) (by decide)⟩
 
 theorem ctxSide {L : Lay} (hL : L.Ok) {q : Nat} (hq : q < 136) : q < 136 ∧ L.ctxLen.toNat < 2 ^ 64 ∧
     (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨L.ctx, L.ctxLen.toNat⟩ R) ∧
     Region.Disjoint ⟨L.ctx, L.ctxLen.toNat⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨L.ctx, L.ctxLen.toNat⟩ ⟨L.KS, 640⟩ ∧
-    Region.Disjoint ⟨L.B, 16⟩ ⟨L.ctx, L.ctxLen.toNat⟩ :=
+    Region.Disjoint ⟨L.B, 24⟩ ⟨L.ctx, L.ctxLen.toNat⟩ :=
   ⟨hq, L.ctxLen.isLt, ⟨L.CTX, List.mem_append_left _ hL.inCtx, within_self _⟩,
     by have := hL.x_r hL.xCtx (e := 0) (k := 200) (by decide); simpa only [x0] using this.symm,
     (hL.x_r hL.xCtx (e := 256) (k := 640) (by decide)).symm, k_r hL hL.kCtx⟩
@@ -226,7 +226,7 @@ theorem ctxSide {L : Lay} (hL : L.Ok) {q : Nat} (hq : q < 136) : q < 136 ∧ L.c
 theorem sigSide {L : Lay} (hL : L.Ok) {q : Nat} (hq : q < 136) : q < 136 ∧ 57 < 2 ^ 64 ∧
     (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨L.sig, 57⟩ R) ∧
     Region.Disjoint ⟨L.sig, 57⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨L.sig, 57⟩ ⟨L.KS, 640⟩ ∧
-    Region.Disjoint ⟨L.B, 16⟩ ⟨L.sig, 57⟩ :=
+    Region.Disjoint ⟨L.B, 24⟩ ⟨L.sig, 57⟩ :=
   have xR := hL.xSig.sub_right r57_sub
   ⟨hq, by decide, ⟨L.SIG, List.mem_append_left _ hL.inSig, within_base _ (by decide)⟩,
     by have := hL.x_r xR (e := 0) (k := 200) (by decide); simpa only [x0] using this.symm,
@@ -235,7 +235,7 @@ theorem sigSide {L : Lay} (hL : L.Ok) {q : Nat} (hq : q < 136) : q < 136 ∧ 57 
 theorem pkSide {L : Lay} (hL : L.Ok) {q : Nat} (hq : q < 136) : q < 136 ∧ 57 < 2 ^ 64 ∧
     (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨L.pk, 57⟩ R) ∧
     Region.Disjoint ⟨L.pk, 57⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨L.pk, 57⟩ ⟨L.KS, 640⟩ ∧
-    Region.Disjoint ⟨L.B, 16⟩ ⟨L.pk, 57⟩ :=
+    Region.Disjoint ⟨L.B, 24⟩ ⟨L.pk, 57⟩ :=
   ⟨hq, by decide, ⟨L.PK, List.mem_append_left _ hL.inPk, within_self _⟩,
     by have := hL.x_r hL.xPk (e := 0) (k := 200) (by decide); simpa only [x0] using this.symm,
     (hL.x_r hL.xPk (e := 256) (k := 640) (by decide)).symm, k_r hL hL.kPk⟩
@@ -243,7 +243,7 @@ theorem pkSide {L : Lay} (hL : L.Ok) {q : Nat} (hq : q < 136) : q < 136 ∧ 57 <
 theorem msgSide {L : Lay} (hL : L.Ok) {q : Nat} (hq : q < 136) : q < 136 ∧ L.len.toNat < 2 ^ 64 ∧
     (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨L.msg, L.len.toNat⟩ R) ∧
     Region.Disjoint ⟨L.msg, L.len.toNat⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨L.msg, L.len.toNat⟩ ⟨L.KS, 640⟩ ∧
-    Region.Disjoint ⟨L.B, 16⟩ ⟨L.msg, L.len.toNat⟩ :=
+    Region.Disjoint ⟨L.B, 24⟩ ⟨L.msg, L.len.toNat⟩ :=
   ⟨hq, L.len.isLt, ⟨L.MSG, List.mem_append_left _ hL.inMsg, within_self _⟩,
     by have := hL.x_r hL.xMsg (e := 0) (k := 200) (by decide); simpa only [x0] using this.symm,
     (hL.x_r hL.xMsg (e := 256) (k := 640) (by decide)).symm, k_r hL hL.kMsg⟩

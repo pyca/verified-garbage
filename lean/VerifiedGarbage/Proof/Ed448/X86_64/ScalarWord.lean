@@ -64,7 +64,7 @@ theorem foldPrep_ok (s : State) (h6 : (s.gpr .r14).toNat < 2 ^ 62) :
       (t.gpr .r14).toNat = (s.gpr .r13).toNat % 2 ^ 62 ∧ t.gpr .rbp = 0 ∧
       Keeps [.rcx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s t := by
   apply WP.of_runBlock
-  simp only [foldPrep, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, readSrc32,
+  simp only [foldPrep, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, RegUpd.execAlu32_xor_self,
     execShift, execAlu, State.setReg32, RegUpd.gpr_setReg, RegUpd.gpr_setFlags,
     RegUpd.gpr_arithFlags, show 1 ≤ 62 ∧ 62 ≤ 63 by decide, and_self, ite_true, ite_false,
     reduceCtorEq, Option.map_some, Option.bind_some, Option.some.injEq, exists_eq_left']

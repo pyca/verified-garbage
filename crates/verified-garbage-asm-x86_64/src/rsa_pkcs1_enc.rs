@@ -37,36 +37,31 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_SHA256_SHANI_CRT_IFMA512_FEATURES: ve
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3784 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3992 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `bmi2`, `adx`, `avx512ifma`, `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma512(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJNj+//9Ii4QkMAEAAEiJBCRIi4QkOAEAAEiJRCQISIuEJEABAABIiUQkEEiLhCRIAQAASIlEJBhIi4QkUAEAAEiJRCQgSIuEJFgBAABIiUQkKEiLhCRgAQAASIlEJDBIi4QkaAEAAEiJRCQ4SIuEJHABAABIiUQkQEiLhCR4AQAASIlEJEhIi4QkgAEAAEiJRCRQSIuEJIgBAABIiUQkWEiLhCSQAQAASIlEJGBIi4QkmAEAAEiJRCRoSIuEJKABAABIiUQkcEiLhCSoAQAASIlEJHhIi4QksAEAAEiJhCSAAAAASIuEJLgBAABIiYQkiAAAAEiLhCTAAQAASImEJJAAAABIibwkqAAAAEiJtCS4AAAASImUJOgAAAA="
-call {vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani_crt_ifma512}
-.base64 "SImEJPAAAABMi5wkqAEAAEyJXCRwSItMJHBIgcEABAAAMcBFMcBMi5QkuAAAAEmDwgNJweoCScHiAw=="
-20:
-.base64 "SokEAUmDwAhNOdA="
-jne 20b
-.base64 "SIu0JKgAAABMi5QkuAAAAEUxwA=="
-21:
-.base64 "Qg+2BAZCiAQBSYPAAU050A=="
-jne 21b
-.base64 "SIuEJLgAAABJicJIi7wk6AAAAEgrB0iJhCQQAQAAugEAAAA="
-22:
-.base64 "SInWSAHOTIucJBABAABJg+MBRTHJTSnZRTHA"
-23:
-.base64 "Qg+2BAFCD7Y8Bkgxx0whz0gx+EKIBAFJg8ABTTnQ"
-jne 23b
-.base64 "SIuEJBABAABI0ehIiYQkEAEAAEgB0kk50g=="
-jae 22b
-.base64 "SIu8JKgAAABMi5QkuAAAAEUxwA=="
-24:
-.base64 "Qg+2BAFCiAQHSYPAAU050A=="
-jne 24b
-.base64 "SIuEJPAAAABIjaQkKAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iNZCT4TIkcJEiNpCRA8f//xf5/hCSgDgAAxf5/hCSADgAAxf5/hCRgDgAAxf5/hCRADgAAxf5/hCQgDgAAxf5/hCQADgAAxf5/hCTgDQAAxf5/hCTADQAAxf5/hCSgDQAAxf5/hCSADQAAxf5/hCRgDQAAxf5/hCRADQAAxf5/hCQgDQAAxf5/hCQADQAAxf5/hCTgDAAAxf5/hCTADAAAxf5/hCSgDAAAxf5/hCSADAAAxf5/hCRgDAAAxf5/hCRADAAAxf5/hCQgDAAAxf5/hCQADAAAxf5/hCTgCwAAxf5/hCTACwAAxf5/hCSgCwAAxf5/hCSACwAAxf5/hCRgCwAAxf5/hCRACwAAxf5/hCQgCwAAxf5/hCQACwAAxf5/hCTgCgAAxf5/hCTACgAAxf5/hCSgCgAAxf5/hCSACgAAxf5/hCRgCgAAxf5/hCRACgAAxf5/hCQgCgAAxf5/hCQACgAAxf5/hCTgCQAAxf5/hCTACQAAxf5/hCSgCQAAxf5/hCSACQAAxf5/hCRgCQAAxf5/hCRACQAAxf5/hCQgCQAAxf5/hCQACQAAxf5/hCTgCAAAxf5/hCTACAAAxf5/hCSgCAAAxf5/hCSACAAAxf5/hCRgCAAAxf5/hCRACAAAxf5/hCQgCAAAxf5/hCQACAAAxf5/hCTgBwAAxf5/hCTABwAAxf5/hCSgBwAAxf5/hCSABwAAxf5/hCRgBwAAxf5/hCRABwAAxf5/hCQgBwAAxf5/hCQABwAAxf5/hCTgBgAAxf5/hCTABgAAxf5/hCSgBgAAxf5/hCSABgAAxf5/hCRgBgAAxf5/hCRABgAAxf5/hCQgBgAAxf5/hCQABgAAxf5/hCTgBQAAxf5/hCTABQAAxf5/hCSgBQAAxf5/hCSABQAAxf5/hCRgBQAAxf5/hCRABQAAxf5/hCQgBQAAxf5/hCQABQAAxf5/hCTgBAAAxf5/hCTABAAAxf5/hCSgBAAAxf5/hCSABAAAxf5/hCRgBAAAxf5/hCRABAAAxf5/hCQgBAAAxf5/hCQABAAAxf5/hCTgAwAAxf5/hCTAAwAAxf5/hCSgAwAAxf5/hCSAAwAAxf5/hCRgAwAAxf5/hCRAAwAAxf5/hCQgAwAAxf5/hCQAAwAAxf5/hCTgAgAAxf5/hCTAAgAAxf5/hCSgAgAAxf5/hCSAAgAAxf5/hCRgAgAAxf5/hCRAAgAAxf5/hCQgAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIjaQkwA4AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SI2kJDj///9Ii4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+lea rax, [rip + {vg_rsa_private_checked_precomputed_ifma512}]
+.base64 "SImEJJgAAAA="
+lea rax, [rip + {vg_sha256_update_scratch_shani}]
+.base64 "SImEJKAAAAA="
+lea rax, [rip + {vg_sha256_finalize_scratch_shani}]
+.base64 "SImEJKgAAAA="
+lea rax, [rip + {vg_hmac_sha256_init_scratch_shani}]
+.base64 "SImEJLAAAAA="
+lea rax, [rip + {vg_hmac_sha256_finalize_scratch_shani}]
+.base64 "SImEJLgAAAA="
+call {vg_rsa_pkcs1_decrypt_precomputed_shared}
+.base64 "SI2kJMgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjaQkcPD//8X+f4QkcA8AAMX+f4QkUA8AAMX+f4QkMA8AAMX+f4QkEA8AAMX+f4Qk8A4AAMX+f4Qk0A4AAMX+f4QksA4AAMX+f4QkkA4AAMX+f4QkcA4AAMX+f4QkUA4AAMX+f4QkMA4AAMX+f4QkEA4AAMX+f4Qk8A0AAMX+f4Qk0A0AAMX+f4QksA0AAMX+f4QkkA0AAMX+f4QkcA0AAMX+f4QkUA0AAMX+f4QkMA0AAMX+f4QkEA0AAMX+f4Qk8AwAAMX+f4Qk0AwAAMX+f4QksAwAAMX+f4QkkAwAAMX+f4QkcAwAAMX+f4QkUAwAAMX+f4QkMAwAAMX+f4QkEAwAAMX+f4Qk8AsAAMX+f4Qk0AsAAMX+f4QksAsAAMX+f4QkkAsAAMX+f4QkcAsAAMX+f4QkUAsAAMX+f4QkMAsAAMX+f4QkEAsAAMX+f4Qk8AoAAMX+f4Qk0AoAAMX+f4QksAoAAMX+f4QkkAoAAMX+f4QkcAoAAMX+f4QkUAoAAMX+f4QkMAoAAMX+f4QkEAoAAMX+f4Qk8AkAAMX+f4Qk0AkAAMX+f4QksAkAAMX+f4QkkAkAAMX+f4QkcAkAAMX+f4QkUAkAAMX+f4QkMAkAAMX+f4QkEAkAAMX+f4Qk8AgAAMX+f4Qk0AgAAMX+f4QksAgAAMX+f4QkkAgAAMX+f4QkcAgAAMX+f4QkUAgAAMX+f4QkMAgAAMX+f4QkEAgAAMX+f4Qk8AcAAMX+f4Qk0AcAAMX+f4QksAcAAMX+f4QkkAcAAMX+f4QkcAcAAMX+f4QkUAcAAMX+f4QkMAcAAMX+f4QkEAcAAMX+f4Qk8AYAAMX+f4Qk0AYAAMX+f4QksAYAAMX+f4QkkAYAAMX+f4QkcAYAAMX+f4QkUAYAAMX+f4QkMAYAAMX+f4QkEAYAAMX+f4Qk8AUAAMX+f4Qk0AUAAMX+f4QksAUAAMX+f4QkkAUAAMX+f4QkcAUAAMX+f4QkUAUAAMX+f4QkMAUAAMX+f4QkEAUAAMX+f4Qk8AQAAMX+f4Qk0AQAAMX+f4QksAQAAMX+f4QkkAQAAMX+f4QkcAQAAMX+f4QkUAQAAMX+f4QkMAQAAMX+f4QkEAQAAMX+f4Qk8AMAAMX+f4Qk0AMAAMX+f4QksAMAAMX+f4QkkAMAAMX+f4QkcAMAAMX+f4QkUAMAAMX+f4QkMAMAAMX+f4QkEAMAAMX+f4Qk8AIAAMX+f4Qk0AIAAMX+f4QksAIAAMX+f4QkkAIAAMX+f4QkcAIAAMX+f4QkUAIAAMX+f4QkMAIAAMX+f4QkEAIAAMX+f4Qk8AEAAMX+f4Qk0AEAAMX+f4QksAEAAMX+f4QkkAEAAMX+f4QkcAEAAMX+f4QkUAEAAMX+f4QkMAEAAMX+f4QkEAEAAMX+f4Qk8AAAAMX+f4Qk0AAAAMX+f4QksAAAAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSI2kJJAPAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani_crt_ifma512 = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani_crt_ifma512::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani_crt_ifma512,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::vg_rsa_private_checked_precomputed_ifma512::vg_rsa_private_checked_precomputed_ifma512,
+        vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
+        vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
+        vg_hmac_sha256_init_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_shani::vg_hmac_sha256_init_scratch_shani,
+        vg_hmac_sha256_finalize_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_shani::vg_hmac_sha256_finalize_scratch_shani,
     )
 }
 
@@ -104,36 +99,31 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_SHA256_SHANI_CRT_IFMA_FEATURES: verif
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3784 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3992 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `bmi2`, `adx`, `avx512ifma`, `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJNj+//9Ii4QkMAEAAEiJBCRIi4QkOAEAAEiJRCQISIuEJEABAABIiUQkEEiLhCRIAQAASIlEJBhIi4QkUAEAAEiJRCQgSIuEJFgBAABIiUQkKEiLhCRgAQAASIlEJDBIi4QkaAEAAEiJRCQ4SIuEJHABAABIiUQkQEiLhCR4AQAASIlEJEhIi4QkgAEAAEiJRCRQSIuEJIgBAABIiUQkWEiLhCSQAQAASIlEJGBIi4QkmAEAAEiJRCRoSIuEJKABAABIiUQkcEiLhCSoAQAASIlEJHhIi4QksAEAAEiJhCSAAAAASIuEJLgBAABIiYQkiAAAAEiLhCTAAQAASImEJJAAAABIibwkqAAAAEiJtCS4AAAASImUJOgAAAA="
-call {vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani_crt_ifma}
-.base64 "SImEJPAAAABMi5wkqAEAAEyJXCRwSItMJHBIgcEABAAAMcBFMcBMi5QkuAAAAEmDwgNJweoCScHiAw=="
-20:
-.base64 "SokEAUmDwAhNOdA="
-jne 20b
-.base64 "SIu0JKgAAABMi5QkuAAAAEUxwA=="
-21:
-.base64 "Qg+2BAZCiAQBSYPAAU050A=="
-jne 21b
-.base64 "SIuEJLgAAABJicJIi7wk6AAAAEgrB0iJhCQQAQAAugEAAAA="
-22:
-.base64 "SInWSAHOTIucJBABAABJg+MBRTHJTSnZRTHA"
-23:
-.base64 "Qg+2BAFCD7Y8Bkgxx0whz0gx+EKIBAFJg8ABTTnQ"
-jne 23b
-.base64 "SIuEJBABAABI0ehIiYQkEAEAAEgB0kk50g=="
-jae 22b
-.base64 "SIu8JKgAAABMi5QkuAAAAEUxwA=="
-24:
-.base64 "Qg+2BAFCiAQHSYPAAU050A=="
-jne 24b
-.base64 "SIuEJPAAAABIjaQkKAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iNZCT4TIkcJEiNpCRA8f//xf5/hCSgDgAAxf5/hCSADgAAxf5/hCRgDgAAxf5/hCRADgAAxf5/hCQgDgAAxf5/hCQADgAAxf5/hCTgDQAAxf5/hCTADQAAxf5/hCSgDQAAxf5/hCSADQAAxf5/hCRgDQAAxf5/hCRADQAAxf5/hCQgDQAAxf5/hCQADQAAxf5/hCTgDAAAxf5/hCTADAAAxf5/hCSgDAAAxf5/hCSADAAAxf5/hCRgDAAAxf5/hCRADAAAxf5/hCQgDAAAxf5/hCQADAAAxf5/hCTgCwAAxf5/hCTACwAAxf5/hCSgCwAAxf5/hCSACwAAxf5/hCRgCwAAxf5/hCRACwAAxf5/hCQgCwAAxf5/hCQACwAAxf5/hCTgCgAAxf5/hCTACgAAxf5/hCSgCgAAxf5/hCSACgAAxf5/hCRgCgAAxf5/hCRACgAAxf5/hCQgCgAAxf5/hCQACgAAxf5/hCTgCQAAxf5/hCTACQAAxf5/hCSgCQAAxf5/hCSACQAAxf5/hCRgCQAAxf5/hCRACQAAxf5/hCQgCQAAxf5/hCQACQAAxf5/hCTgCAAAxf5/hCTACAAAxf5/hCSgCAAAxf5/hCSACAAAxf5/hCRgCAAAxf5/hCRACAAAxf5/hCQgCAAAxf5/hCQACAAAxf5/hCTgBwAAxf5/hCTABwAAxf5/hCSgBwAAxf5/hCSABwAAxf5/hCRgBwAAxf5/hCRABwAAxf5/hCQgBwAAxf5/hCQABwAAxf5/hCTgBgAAxf5/hCTABgAAxf5/hCSgBgAAxf5/hCSABgAAxf5/hCRgBgAAxf5/hCRABgAAxf5/hCQgBgAAxf5/hCQABgAAxf5/hCTgBQAAxf5/hCTABQAAxf5/hCSgBQAAxf5/hCSABQAAxf5/hCRgBQAAxf5/hCRABQAAxf5/hCQgBQAAxf5/hCQABQAAxf5/hCTgBAAAxf5/hCTABAAAxf5/hCSgBAAAxf5/hCSABAAAxf5/hCRgBAAAxf5/hCRABAAAxf5/hCQgBAAAxf5/hCQABAAAxf5/hCTgAwAAxf5/hCTAAwAAxf5/hCSgAwAAxf5/hCSAAwAAxf5/hCRgAwAAxf5/hCRAAwAAxf5/hCQgAwAAxf5/hCQAAwAAxf5/hCTgAgAAxf5/hCTAAgAAxf5/hCSgAgAAxf5/hCSAAgAAxf5/hCRgAgAAxf5/hCRAAgAAxf5/hCQgAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIjaQkwA4AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SI2kJDj///9Ii4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+lea rax, [rip + {vg_rsa_private_checked_precomputed_ifma}]
+.base64 "SImEJJgAAAA="
+lea rax, [rip + {vg_sha256_update_scratch_shani}]
+.base64 "SImEJKAAAAA="
+lea rax, [rip + {vg_sha256_finalize_scratch_shani}]
+.base64 "SImEJKgAAAA="
+lea rax, [rip + {vg_hmac_sha256_init_scratch_shani}]
+.base64 "SImEJLAAAAA="
+lea rax, [rip + {vg_hmac_sha256_finalize_scratch_shani}]
+.base64 "SImEJLgAAAA="
+call {vg_rsa_pkcs1_decrypt_precomputed_shared}
+.base64 "SI2kJMgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjaQkcPD//8X+f4QkcA8AAMX+f4QkUA8AAMX+f4QkMA8AAMX+f4QkEA8AAMX+f4Qk8A4AAMX+f4Qk0A4AAMX+f4QksA4AAMX+f4QkkA4AAMX+f4QkcA4AAMX+f4QkUA4AAMX+f4QkMA4AAMX+f4QkEA4AAMX+f4Qk8A0AAMX+f4Qk0A0AAMX+f4QksA0AAMX+f4QkkA0AAMX+f4QkcA0AAMX+f4QkUA0AAMX+f4QkMA0AAMX+f4QkEA0AAMX+f4Qk8AwAAMX+f4Qk0AwAAMX+f4QksAwAAMX+f4QkkAwAAMX+f4QkcAwAAMX+f4QkUAwAAMX+f4QkMAwAAMX+f4QkEAwAAMX+f4Qk8AsAAMX+f4Qk0AsAAMX+f4QksAsAAMX+f4QkkAsAAMX+f4QkcAsAAMX+f4QkUAsAAMX+f4QkMAsAAMX+f4QkEAsAAMX+f4Qk8AoAAMX+f4Qk0AoAAMX+f4QksAoAAMX+f4QkkAoAAMX+f4QkcAoAAMX+f4QkUAoAAMX+f4QkMAoAAMX+f4QkEAoAAMX+f4Qk8AkAAMX+f4Qk0AkAAMX+f4QksAkAAMX+f4QkkAkAAMX+f4QkcAkAAMX+f4QkUAkAAMX+f4QkMAkAAMX+f4QkEAkAAMX+f4Qk8AgAAMX+f4Qk0AgAAMX+f4QksAgAAMX+f4QkkAgAAMX+f4QkcAgAAMX+f4QkUAgAAMX+f4QkMAgAAMX+f4QkEAgAAMX+f4Qk8AcAAMX+f4Qk0AcAAMX+f4QksAcAAMX+f4QkkAcAAMX+f4QkcAcAAMX+f4QkUAcAAMX+f4QkMAcAAMX+f4QkEAcAAMX+f4Qk8AYAAMX+f4Qk0AYAAMX+f4QksAYAAMX+f4QkkAYAAMX+f4QkcAYAAMX+f4QkUAYAAMX+f4QkMAYAAMX+f4QkEAYAAMX+f4Qk8AUAAMX+f4Qk0AUAAMX+f4QksAUAAMX+f4QkkAUAAMX+f4QkcAUAAMX+f4QkUAUAAMX+f4QkMAUAAMX+f4QkEAUAAMX+f4Qk8AQAAMX+f4Qk0AQAAMX+f4QksAQAAMX+f4QkkAQAAMX+f4QkcAQAAMX+f4QkUAQAAMX+f4QkMAQAAMX+f4QkEAQAAMX+f4Qk8AMAAMX+f4Qk0AMAAMX+f4QksAMAAMX+f4QkkAMAAMX+f4QkcAMAAMX+f4QkUAMAAMX+f4QkMAMAAMX+f4QkEAMAAMX+f4Qk8AIAAMX+f4Qk0AIAAMX+f4QksAIAAMX+f4QkkAIAAMX+f4QkcAIAAMX+f4QkUAIAAMX+f4QkMAIAAMX+f4QkEAIAAMX+f4Qk8AEAAMX+f4Qk0AEAAMX+f4QksAEAAMX+f4QkkAEAAMX+f4QkcAEAAMX+f4QkUAEAAMX+f4QkMAEAAMX+f4QkEAEAAMX+f4Qk8AAAAMX+f4Qk0AAAAMX+f4QksAAAAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSI2kJJAPAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani_crt_ifma = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani_crt_ifma::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani_crt_ifma,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed_ifma = sym super::rsa::vg_rsa_private_checked_precomputed_ifma::vg_rsa_private_checked_precomputed_ifma,
+        vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
+        vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
+        vg_hmac_sha256_init_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_shani::vg_hmac_sha256_init_scratch_shani,
+        vg_hmac_sha256_finalize_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_shani::vg_hmac_sha256_finalize_scratch_shani,
     )
 }
 
@@ -171,36 +161,31 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_SHA256_SHANI_CRT_ADX_FEATURES: verifi
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3784 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3992 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi2`, `adx`, `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_adx(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJNj+//9Ii4QkMAEAAEiJBCRIi4QkOAEAAEiJRCQISIuEJEABAABIiUQkEEiLhCRIAQAASIlEJBhIi4QkUAEAAEiJRCQgSIuEJFgBAABIiUQkKEiLhCRgAQAASIlEJDBIi4QkaAEAAEiJRCQ4SIuEJHABAABIiUQkQEiLhCR4AQAASIlEJEhIi4QkgAEAAEiJRCRQSIuEJIgBAABIiUQkWEiLhCSQAQAASIlEJGBIi4QkmAEAAEiJRCRoSIuEJKABAABIiUQkcEiLhCSoAQAASIlEJHhIi4QksAEAAEiJhCSAAAAASIuEJLgBAABIiYQkiAAAAEiLhCTAAQAASImEJJAAAABIibwkqAAAAEiJtCS4AAAASImUJOgAAAA="
-call {vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani_crt_adx}
-.base64 "SImEJPAAAABMi5wkqAEAAEyJXCRwSItMJHBIgcEABAAAMcBFMcBMi5QkuAAAAEmDwgNJweoCScHiAw=="
-20:
-.base64 "SokEAUmDwAhNOdA="
-jne 20b
-.base64 "SIu0JKgAAABMi5QkuAAAAEUxwA=="
-21:
-.base64 "Qg+2BAZCiAQBSYPAAU050A=="
-jne 21b
-.base64 "SIuEJLgAAABJicJIi7wk6AAAAEgrB0iJhCQQAQAAugEAAAA="
-22:
-.base64 "SInWSAHOTIucJBABAABJg+MBRTHJTSnZRTHA"
-23:
-.base64 "Qg+2BAFCD7Y8Bkgxx0whz0gx+EKIBAFJg8ABTTnQ"
-jne 23b
-.base64 "SIuEJBABAABI0ehIiYQkEAEAAEgB0kk50g=="
-jae 22b
-.base64 "SIu8JKgAAABMi5QkuAAAAEUxwA=="
-24:
-.base64 "Qg+2BAFCiAQHSYPAAU050A=="
-jne 24b
-.base64 "SIuEJPAAAABIjaQkKAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iNZCT4TIkcJEiNpCRA8f//xf5/hCSgDgAAxf5/hCSADgAAxf5/hCRgDgAAxf5/hCRADgAAxf5/hCQgDgAAxf5/hCQADgAAxf5/hCTgDQAAxf5/hCTADQAAxf5/hCSgDQAAxf5/hCSADQAAxf5/hCRgDQAAxf5/hCRADQAAxf5/hCQgDQAAxf5/hCQADQAAxf5/hCTgDAAAxf5/hCTADAAAxf5/hCSgDAAAxf5/hCSADAAAxf5/hCRgDAAAxf5/hCRADAAAxf5/hCQgDAAAxf5/hCQADAAAxf5/hCTgCwAAxf5/hCTACwAAxf5/hCSgCwAAxf5/hCSACwAAxf5/hCRgCwAAxf5/hCRACwAAxf5/hCQgCwAAxf5/hCQACwAAxf5/hCTgCgAAxf5/hCTACgAAxf5/hCSgCgAAxf5/hCSACgAAxf5/hCRgCgAAxf5/hCRACgAAxf5/hCQgCgAAxf5/hCQACgAAxf5/hCTgCQAAxf5/hCTACQAAxf5/hCSgCQAAxf5/hCSACQAAxf5/hCRgCQAAxf5/hCRACQAAxf5/hCQgCQAAxf5/hCQACQAAxf5/hCTgCAAAxf5/hCTACAAAxf5/hCSgCAAAxf5/hCSACAAAxf5/hCRgCAAAxf5/hCRACAAAxf5/hCQgCAAAxf5/hCQACAAAxf5/hCTgBwAAxf5/hCTABwAAxf5/hCSgBwAAxf5/hCSABwAAxf5/hCRgBwAAxf5/hCRABwAAxf5/hCQgBwAAxf5/hCQABwAAxf5/hCTgBgAAxf5/hCTABgAAxf5/hCSgBgAAxf5/hCSABgAAxf5/hCRgBgAAxf5/hCRABgAAxf5/hCQgBgAAxf5/hCQABgAAxf5/hCTgBQAAxf5/hCTABQAAxf5/hCSgBQAAxf5/hCSABQAAxf5/hCRgBQAAxf5/hCRABQAAxf5/hCQgBQAAxf5/hCQABQAAxf5/hCTgBAAAxf5/hCTABAAAxf5/hCSgBAAAxf5/hCSABAAAxf5/hCRgBAAAxf5/hCRABAAAxf5/hCQgBAAAxf5/hCQABAAAxf5/hCTgAwAAxf5/hCTAAwAAxf5/hCSgAwAAxf5/hCSAAwAAxf5/hCRgAwAAxf5/hCRAAwAAxf5/hCQgAwAAxf5/hCQAAwAAxf5/hCTgAgAAxf5/hCTAAgAAxf5/hCSgAgAAxf5/hCSAAgAAxf5/hCRgAgAAxf5/hCRAAgAAxf5/hCQgAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIjaQkwA4AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SI2kJDj///9Ii4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+lea rax, [rip + {vg_rsa_private_checked_precomputed_adx}]
+.base64 "SImEJJgAAAA="
+lea rax, [rip + {vg_sha256_update_scratch_shani}]
+.base64 "SImEJKAAAAA="
+lea rax, [rip + {vg_sha256_finalize_scratch_shani}]
+.base64 "SImEJKgAAAA="
+lea rax, [rip + {vg_hmac_sha256_init_scratch_shani}]
+.base64 "SImEJLAAAAA="
+lea rax, [rip + {vg_hmac_sha256_finalize_scratch_shani}]
+.base64 "SImEJLgAAAA="
+call {vg_rsa_pkcs1_decrypt_precomputed_shared}
+.base64 "SI2kJMgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkcPD//8X+f4QkcA8AAMX+f4QkUA8AAMX+f4QkMA8AAMX+f4QkEA8AAMX+f4Qk8A4AAMX+f4Qk0A4AAMX+f4QksA4AAMX+f4QkkA4AAMX+f4QkcA4AAMX+f4QkUA4AAMX+f4QkMA4AAMX+f4QkEA4AAMX+f4Qk8A0AAMX+f4Qk0A0AAMX+f4QksA0AAMX+f4QkkA0AAMX+f4QkcA0AAMX+f4QkUA0AAMX+f4QkMA0AAMX+f4QkEA0AAMX+f4Qk8AwAAMX+f4Qk0AwAAMX+f4QksAwAAMX+f4QkkAwAAMX+f4QkcAwAAMX+f4QkUAwAAMX+f4QkMAwAAMX+f4QkEAwAAMX+f4Qk8AsAAMX+f4Qk0AsAAMX+f4QksAsAAMX+f4QkkAsAAMX+f4QkcAsAAMX+f4QkUAsAAMX+f4QkMAsAAMX+f4QkEAsAAMX+f4Qk8AoAAMX+f4Qk0AoAAMX+f4QksAoAAMX+f4QkkAoAAMX+f4QkcAoAAMX+f4QkUAoAAMX+f4QkMAoAAMX+f4QkEAoAAMX+f4Qk8AkAAMX+f4Qk0AkAAMX+f4QksAkAAMX+f4QkkAkAAMX+f4QkcAkAAMX+f4QkUAkAAMX+f4QkMAkAAMX+f4QkEAkAAMX+f4Qk8AgAAMX+f4Qk0AgAAMX+f4QksAgAAMX+f4QkkAgAAMX+f4QkcAgAAMX+f4QkUAgAAMX+f4QkMAgAAMX+f4QkEAgAAMX+f4Qk8AcAAMX+f4Qk0AcAAMX+f4QksAcAAMX+f4QkkAcAAMX+f4QkcAcAAMX+f4QkUAcAAMX+f4QkMAcAAMX+f4QkEAcAAMX+f4Qk8AYAAMX+f4Qk0AYAAMX+f4QksAYAAMX+f4QkkAYAAMX+f4QkcAYAAMX+f4QkUAYAAMX+f4QkMAYAAMX+f4QkEAYAAMX+f4Qk8AUAAMX+f4Qk0AUAAMX+f4QksAUAAMX+f4QkkAUAAMX+f4QkcAUAAMX+f4QkUAUAAMX+f4QkMAUAAMX+f4QkEAUAAMX+f4Qk8AQAAMX+f4Qk0AQAAMX+f4QksAQAAMX+f4QkkAQAAMX+f4QkcAQAAMX+f4QkUAQAAMX+f4QkMAQAAMX+f4QkEAQAAMX+f4Qk8AMAAMX+f4Qk0AMAAMX+f4QksAMAAMX+f4QkkAMAAMX+f4QkcAMAAMX+f4QkUAMAAMX+f4QkMAMAAMX+f4QkEAMAAMX+f4Qk8AIAAMX+f4Qk0AIAAMX+f4QksAIAAMX+f4QkkAIAAMX+f4QkcAIAAMX+f4QkUAIAAMX+f4QkMAIAAMX+f4QkEAIAAMX+f4Qk8AEAAMX+f4Qk0AEAAMX+f4QksAEAAMX+f4QkkAEAAMX+f4QkcAEAAMX+f4QkUAEAAMX+f4QkMAEAAMX+f4QkEAEAAMX+f4Qk8AAAAMX+f4Qk0AAAAMX+f4QksAAAAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSI2kJJAPAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani_crt_adx = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani_crt_adx::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani_crt_adx,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed_adx = sym super::rsa::vg_rsa_private_checked_precomputed_adx::vg_rsa_private_checked_precomputed_adx,
+        vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
+        vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
+        vg_hmac_sha256_init_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_shani::vg_hmac_sha256_init_scratch_shani,
+        vg_hmac_sha256_finalize_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_shani::vg_hmac_sha256_finalize_scratch_shani,
     )
 }
 
@@ -238,36 +223,31 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_SHA256_SHANI_FEATURES: verified_garba
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3784 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3992 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_sha256_shani(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJNj+//9Ii4QkMAEAAEiJBCRIi4QkOAEAAEiJRCQISIuEJEABAABIiUQkEEiLhCRIAQAASIlEJBhIi4QkUAEAAEiJRCQgSIuEJFgBAABIiUQkKEiLhCRgAQAASIlEJDBIi4QkaAEAAEiJRCQ4SIuEJHABAABIiUQkQEiLhCR4AQAASIlEJEhIi4QkgAEAAEiJRCRQSIuEJIgBAABIiUQkWEiLhCSQAQAASIlEJGBIi4QkmAEAAEiJRCRoSIuEJKABAABIiUQkcEiLhCSoAQAASIlEJHhIi4QksAEAAEiJhCSAAAAASIuEJLgBAABIiYQkiAAAAEiLhCTAAQAASImEJJAAAABIibwkqAAAAEiJtCS4AAAASImUJOgAAAA="
-call {vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani}
-.base64 "SImEJPAAAABMi5wkqAEAAEyJXCRwSItMJHBIgcEABAAAMcBFMcBMi5QkuAAAAEmDwgNJweoCScHiAw=="
-20:
-.base64 "SokEAUmDwAhNOdA="
-jne 20b
-.base64 "SIu0JKgAAABMi5QkuAAAAEUxwA=="
-21:
-.base64 "Qg+2BAZCiAQBSYPAAU050A=="
-jne 21b
-.base64 "SIuEJLgAAABJicJIi7wk6AAAAEgrB0iJhCQQAQAAugEAAAA="
-22:
-.base64 "SInWSAHOTIucJBABAABJg+MBRTHJTSnZRTHA"
-23:
-.base64 "Qg+2BAFCD7Y8Bkgxx0whz0gx+EKIBAFJg8ABTTnQ"
-jne 23b
-.base64 "SIuEJBABAABI0ehIiYQkEAEAAEgB0kk50g=="
-jae 22b
-.base64 "SIu8JKgAAABMi5QkuAAAAEUxwA=="
-24:
-.base64 "Qg+2BAFCiAQHSYPAAU050A=="
-jne 24b
-.base64 "SIuEJPAAAABIjaQkKAEAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iNZCT4TIkcJEiNpCRA8f//8w9/hCSwDgAA8w9/hCSgDgAA8w9/hCSQDgAA8w9/hCSADgAA8w9/hCRwDgAA8w9/hCRgDgAA8w9/hCRQDgAA8w9/hCRADgAA8w9/hCQwDgAA8w9/hCQgDgAA8w9/hCQQDgAA8w9/hCQADgAA8w9/hCTwDQAA8w9/hCTgDQAA8w9/hCTQDQAA8w9/hCTADQAA8w9/hCSwDQAA8w9/hCSgDQAA8w9/hCSQDQAA8w9/hCSADQAA8w9/hCRwDQAA8w9/hCRgDQAA8w9/hCRQDQAA8w9/hCRADQAA8w9/hCQwDQAA8w9/hCQgDQAA8w9/hCQQDQAA8w9/hCQADQAA8w9/hCTwDAAA8w9/hCTgDAAA8w9/hCTQDAAA8w9/hCTADAAA8w9/hCSwDAAA8w9/hCSgDAAA8w9/hCSQDAAA8w9/hCSADAAA8w9/hCRwDAAA8w9/hCRgDAAA8w9/hCRQDAAA8w9/hCRADAAA8w9/hCQwDAAA8w9/hCQgDAAA8w9/hCQQDAAA8w9/hCQADAAA8w9/hCTwCwAA8w9/hCTgCwAA8w9/hCTQCwAA8w9/hCTACwAA8w9/hCSwCwAA8w9/hCSgCwAA8w9/hCSQCwAA8w9/hCSACwAA8w9/hCRwCwAA8w9/hCRgCwAA8w9/hCRQCwAA8w9/hCRACwAA8w9/hCQwCwAA8w9/hCQgCwAA8w9/hCQQCwAA8w9/hCQACwAA8w9/hCTwCgAA8w9/hCTgCgAA8w9/hCTQCgAA8w9/hCTACgAA8w9/hCSwCgAA8w9/hCSgCgAA8w9/hCSQCgAA8w9/hCSACgAA8w9/hCRwCgAA8w9/hCRgCgAA8w9/hCRQCgAA8w9/hCRACgAA8w9/hCQwCgAA8w9/hCQgCgAA8w9/hCQQCgAA8w9/hCQACgAA8w9/hCTwCQAA8w9/hCTgCQAA8w9/hCTQCQAA8w9/hCTACQAA8w9/hCSwCQAA8w9/hCSgCQAA8w9/hCSQCQAA8w9/hCSACQAA8w9/hCRwCQAA8w9/hCRgCQAA8w9/hCRQCQAA8w9/hCRACQAA8w9/hCQwCQAA8w9/hCQgCQAA8w9/hCQQCQAA8w9/hCQACQAA8w9/hCTwCAAA8w9/hCTgCAAA8w9/hCTQCAAA8w9/hCTACAAA8w9/hCSwCAAA8w9/hCSgCAAA8w9/hCSQCAAA8w9/hCSACAAA8w9/hCRwCAAA8w9/hCRgCAAA8w9/hCRQCAAA8w9/hCRACAAA8w9/hCQwCAAA8w9/hCQgCAAA8w9/hCQQCAAA8w9/hCQACAAA8w9/hCTwBwAA8w9/hCTgBwAA8w9/hCTQBwAA8w9/hCTABwAA8w9/hCSwBwAA8w9/hCSgBwAA8w9/hCSQBwAA8w9/hCSABwAA8w9/hCRwBwAA8w9/hCRgBwAA8w9/hCRQBwAA8w9/hCRABwAA8w9/hCQwBwAA8w9/hCQgBwAA8w9/hCQQBwAA8w9/hCQABwAA8w9/hCTwBgAA8w9/hCTgBgAA8w9/hCTQBgAA8w9/hCTABgAA8w9/hCSwBgAA8w9/hCSgBgAA8w9/hCSQBgAA8w9/hCSABgAA8w9/hCRwBgAA8w9/hCRgBgAA8w9/hCRQBgAA8w9/hCRABgAA8w9/hCQwBgAA8w9/hCQgBgAA8w9/hCQQBgAA8w9/hCQABgAA8w9/hCTwBQAA8w9/hCTgBQAA8w9/hCTQBQAA8w9/hCTABQAA8w9/hCSwBQAA8w9/hCSgBQAA8w9/hCSQBQAA8w9/hCSABQAA8w9/hCRwBQAA8w9/hCRgBQAA8w9/hCRQBQAA8w9/hCRABQAA8w9/hCQwBQAA8w9/hCQgBQAA8w9/hCQQBQAA8w9/hCQABQAA8w9/hCTwBAAA8w9/hCTgBAAA8w9/hCTQBAAA8w9/hCTABAAA8w9/hCSwBAAA8w9/hCSgBAAA8w9/hCSQBAAA8w9/hCSABAAA8w9/hCRwBAAA8w9/hCRgBAAA8w9/hCRQBAAA8w9/hCRABAAA8w9/hCQwBAAA8w9/hCQgBAAA8w9/hCQQBAAA8w9/hCQABAAA8w9/hCTwAwAA8w9/hCTgAwAA8w9/hCTQAwAA8w9/hCTAAwAA8w9/hCSwAwAA8w9/hCSgAwAA8w9/hCSQAwAA8w9/hCSAAwAA8w9/hCRwAwAA8w9/hCRgAwAA8w9/hCRQAwAA8w9/hCRAAwAA8w9/hCQwAwAA8w9/hCQgAwAA8w9/hCQQAwAA8w9/hCQAAwAA8w9/hCTwAgAA8w9/hCTgAgAA8w9/hCTQAgAA8w9/hCTAAgAA8w9/hCSwAgAA8w9/hCSgAgAA8w9/hCSQAgAA8w9/hCSAAgAA8w9/hCRwAgAA8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIjaQkwA4AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SI2kJDj///9Ii4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+lea rax, [rip + {vg_rsa_private_checked_precomputed}]
+.base64 "SImEJJgAAAA="
+lea rax, [rip + {vg_sha256_update_scratch_shani}]
+.base64 "SImEJKAAAAA="
+lea rax, [rip + {vg_sha256_finalize_scratch_shani}]
+.base64 "SImEJKgAAAA="
+lea rax, [rip + {vg_hmac_sha256_init_scratch_shani}]
+.base64 "SImEJLAAAAA="
+lea rax, [rip + {vg_hmac_sha256_finalize_scratch_shani}]
+.base64 "SImEJLgAAAA="
+call {vg_rsa_pkcs1_decrypt_precomputed_shared}
+.base64 "SI2kJMgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjaQkcPD///MPf4QkgA8AAPMPf4QkcA8AAPMPf4QkYA8AAPMPf4QkUA8AAPMPf4QkQA8AAPMPf4QkMA8AAPMPf4QkIA8AAPMPf4QkEA8AAPMPf4QkAA8AAPMPf4Qk8A4AAPMPf4Qk4A4AAPMPf4Qk0A4AAPMPf4QkwA4AAPMPf4QksA4AAPMPf4QkoA4AAPMPf4QkkA4AAPMPf4QkgA4AAPMPf4QkcA4AAPMPf4QkYA4AAPMPf4QkUA4AAPMPf4QkQA4AAPMPf4QkMA4AAPMPf4QkIA4AAPMPf4QkEA4AAPMPf4QkAA4AAPMPf4Qk8A0AAPMPf4Qk4A0AAPMPf4Qk0A0AAPMPf4QkwA0AAPMPf4QksA0AAPMPf4QkoA0AAPMPf4QkkA0AAPMPf4QkgA0AAPMPf4QkcA0AAPMPf4QkYA0AAPMPf4QkUA0AAPMPf4QkQA0AAPMPf4QkMA0AAPMPf4QkIA0AAPMPf4QkEA0AAPMPf4QkAA0AAPMPf4Qk8AwAAPMPf4Qk4AwAAPMPf4Qk0AwAAPMPf4QkwAwAAPMPf4QksAwAAPMPf4QkoAwAAPMPf4QkkAwAAPMPf4QkgAwAAPMPf4QkcAwAAPMPf4QkYAwAAPMPf4QkUAwAAPMPf4QkQAwAAPMPf4QkMAwAAPMPf4QkIAwAAPMPf4QkEAwAAPMPf4QkAAwAAPMPf4Qk8AsAAPMPf4Qk4AsAAPMPf4Qk0AsAAPMPf4QkwAsAAPMPf4QksAsAAPMPf4QkoAsAAPMPf4QkkAsAAPMPf4QkgAsAAPMPf4QkcAsAAPMPf4QkYAsAAPMPf4QkUAsAAPMPf4QkQAsAAPMPf4QkMAsAAPMPf4QkIAsAAPMPf4QkEAsAAPMPf4QkAAsAAPMPf4Qk8AoAAPMPf4Qk4AoAAPMPf4Qk0AoAAPMPf4QkwAoAAPMPf4QksAoAAPMPf4QkoAoAAPMPf4QkkAoAAPMPf4QkgAoAAPMPf4QkcAoAAPMPf4QkYAoAAPMPf4QkUAoAAPMPf4QkQAoAAPMPf4QkMAoAAPMPf4QkIAoAAPMPf4QkEAoAAPMPf4QkAAoAAPMPf4Qk8AkAAPMPf4Qk4AkAAPMPf4Qk0AkAAPMPf4QkwAkAAPMPf4QksAkAAPMPf4QkoAkAAPMPf4QkkAkAAPMPf4QkgAkAAPMPf4QkcAkAAPMPf4QkYAkAAPMPf4QkUAkAAPMPf4QkQAkAAPMPf4QkMAkAAPMPf4QkIAkAAPMPf4QkEAkAAPMPf4QkAAkAAPMPf4Qk8AgAAPMPf4Qk4AgAAPMPf4Qk0AgAAPMPf4QkwAgAAPMPf4QksAgAAPMPf4QkoAgAAPMPf4QkkAgAAPMPf4QkgAgAAPMPf4QkcAgAAPMPf4QkYAgAAPMPf4QkUAgAAPMPf4QkQAgAAPMPf4QkMAgAAPMPf4QkIAgAAPMPf4QkEAgAAPMPf4QkAAgAAPMPf4Qk8AcAAPMPf4Qk4AcAAPMPf4Qk0AcAAPMPf4QkwAcAAPMPf4QksAcAAPMPf4QkoAcAAPMPf4QkkAcAAPMPf4QkgAcAAPMPf4QkcAcAAPMPf4QkYAcAAPMPf4QkUAcAAPMPf4QkQAcAAPMPf4QkMAcAAPMPf4QkIAcAAPMPf4QkEAcAAPMPf4QkAAcAAPMPf4Qk8AYAAPMPf4Qk4AYAAPMPf4Qk0AYAAPMPf4QkwAYAAPMPf4QksAYAAPMPf4QkoAYAAPMPf4QkkAYAAPMPf4QkgAYAAPMPf4QkcAYAAPMPf4QkYAYAAPMPf4QkUAYAAPMPf4QkQAYAAPMPf4QkMAYAAPMPf4QkIAYAAPMPf4QkEAYAAPMPf4QkAAYAAPMPf4Qk8AUAAPMPf4Qk4AUAAPMPf4Qk0AUAAPMPf4QkwAUAAPMPf4QksAUAAPMPf4QkoAUAAPMPf4QkkAUAAPMPf4QkgAUAAPMPf4QkcAUAAPMPf4QkYAUAAPMPf4QkUAUAAPMPf4QkQAUAAPMPf4QkMAUAAPMPf4QkIAUAAPMPf4QkEAUAAPMPf4QkAAUAAPMPf4Qk8AQAAPMPf4Qk4AQAAPMPf4Qk0AQAAPMPf4QkwAQAAPMPf4QksAQAAPMPf4QkoAQAAPMPf4QkkAQAAPMPf4QkgAQAAPMPf4QkcAQAAPMPf4QkYAQAAPMPf4QkUAQAAPMPf4QkQAQAAPMPf4QkMAQAAPMPf4QkIAQAAPMPf4QkEAQAAPMPf4QkAAQAAPMPf4Qk8AMAAPMPf4Qk4AMAAPMPf4Qk0AMAAPMPf4QkwAMAAPMPf4QksAMAAPMPf4QkoAMAAPMPf4QkkAMAAPMPf4QkgAMAAPMPf4QkcAMAAPMPf4QkYAMAAPMPf4QkUAMAAPMPf4QkQAMAAPMPf4QkMAMAAPMPf4QkIAMAAPMPf4QkEAMAAPMPf4QkAAMAAPMPf4Qk8AIAAPMPf4Qk4AIAAPMPf4Qk0AIAAPMPf4QkwAIAAPMPf4QksAIAAPMPf4QkoAIAAPMPf4QkkAIAAPMPf4QkgAIAAPMPf4QkcAIAAPMPf4QkYAIAAPMPf4QkUAIAAPMPf4QkQAIAAPMPf4QkMAIAAPMPf4QkIAIAAPMPf4QkEAIAAPMPf4QkAAIAAPMPf4Qk8AEAAPMPf4Qk4AEAAPMPf4Qk0AEAAPMPf4QkwAEAAPMPf4QksAEAAPMPf4QkoAEAAPMPf4QkkAEAAPMPf4QkgAEAAPMPf4QkcAEAAPMPf4QkYAEAAPMPf4QkUAEAAPMPf4QkQAEAAPMPf4QkMAEAAPMPf4QkIAEAAPMPf4QkEAEAAPMPf4QkAAEAAPMPf4Qk8AAAAPMPf4Qk4AAAAPMPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSI2kJJAPAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
+        vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
+        vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
+        vg_hmac_sha256_init_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_shani::vg_hmac_sha256_init_scratch_shani,
+        vg_hmac_sha256_finalize_scratch_shani = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_shani::vg_hmac_sha256_finalize_scratch_shani,
     )
 }
 
@@ -305,36 +285,31 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_SHA256_AVX2_CRT_IFMA512_FEATURES: ver
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3784 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3992 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `bmi2`, `adx`, `avx512ifma`, `avx2` and `bmi1` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma512(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJNj+//9Ii4QkMAEAAEiJBCRIi4QkOAEAAEiJRCQISIuEJEABAABIiUQkEEiLhCRIAQAASIlEJBhIi4QkUAEAAEiJRCQgSIuEJFgBAABIiUQkKEiLhCRgAQAASIlEJDBIi4QkaAEAAEiJRCQ4SIuEJHABAABIiUQkQEiLhCR4AQAASIlEJEhIi4QkgAEAAEiJRCRQSIuEJIgBAABIiUQkWEiLhCSQAQAASIlEJGBIi4QkmAEAAEiJRCRoSIuEJKABAABIiUQkcEiLhCSoAQAASIlEJHhIi4QksAEAAEiJhCSAAAAASIuEJLgBAABIiYQkiAAAAEiLhCTAAQAASImEJJAAAABIibwkqAAAAEiJtCS4AAAASImUJOgAAAA="
-call {vg_rsa_pkcs1_decrypt_precomputed_body_sha256_avx2_crt_ifma512}
-.base64 "SImEJPAAAABMi5wkqAEAAEyJXCRwSItMJHBIgcEABAAAMcBFMcBMi5QkuAAAAEmDwgNJweoCScHiAw=="
-20:
-.base64 "SokEAUmDwAhNOdA="
-jne 20b
-.base64 "SIu0JKgAAABMi5QkuAAAAEUxwA=="
-21:
-.base64 "Qg+2BAZCiAQBSYPAAU050A=="
-jne 21b
-.base64 "SIuEJLgAAABJicJIi7wk6AAAAEgrB0iJhCQQAQAAugEAAAA="
-22:
-.base64 "SInWSAHOTIucJBABAABJg+MBRTHJTSnZRTHA"
-23:
-.base64 "Qg+2BAFCD7Y8Bkgxx0whz0gx+EKIBAFJg8ABTTnQ"
-jne 23b
-.base64 "SIuEJBABAABI0ehIiYQkEAEAAEgB0kk50g=="
-jae 22b
-.base64 "SIu8JKgAAABMi5QkuAAAAEUxwA=="
-24:
-.base64 "Qg+2BAFCiAQHSYPAAU050A=="
-jne 24b
-.base64 "SIuEJPAAAABIjaQkKAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iNZCT4TIkcJEiNpCRA8f//xf5/hCSgDgAAxf5/hCSADgAAxf5/hCRgDgAAxf5/hCRADgAAxf5/hCQgDgAAxf5/hCQADgAAxf5/hCTgDQAAxf5/hCTADQAAxf5/hCSgDQAAxf5/hCSADQAAxf5/hCRgDQAAxf5/hCRADQAAxf5/hCQgDQAAxf5/hCQADQAAxf5/hCTgDAAAxf5/hCTADAAAxf5/hCSgDAAAxf5/hCSADAAAxf5/hCRgDAAAxf5/hCRADAAAxf5/hCQgDAAAxf5/hCQADAAAxf5/hCTgCwAAxf5/hCTACwAAxf5/hCSgCwAAxf5/hCSACwAAxf5/hCRgCwAAxf5/hCRACwAAxf5/hCQgCwAAxf5/hCQACwAAxf5/hCTgCgAAxf5/hCTACgAAxf5/hCSgCgAAxf5/hCSACgAAxf5/hCRgCgAAxf5/hCRACgAAxf5/hCQgCgAAxf5/hCQACgAAxf5/hCTgCQAAxf5/hCTACQAAxf5/hCSgCQAAxf5/hCSACQAAxf5/hCRgCQAAxf5/hCRACQAAxf5/hCQgCQAAxf5/hCQACQAAxf5/hCTgCAAAxf5/hCTACAAAxf5/hCSgCAAAxf5/hCSACAAAxf5/hCRgCAAAxf5/hCRACAAAxf5/hCQgCAAAxf5/hCQACAAAxf5/hCTgBwAAxf5/hCTABwAAxf5/hCSgBwAAxf5/hCSABwAAxf5/hCRgBwAAxf5/hCRABwAAxf5/hCQgBwAAxf5/hCQABwAAxf5/hCTgBgAAxf5/hCTABgAAxf5/hCSgBgAAxf5/hCSABgAAxf5/hCRgBgAAxf5/hCRABgAAxf5/hCQgBgAAxf5/hCQABgAAxf5/hCTgBQAAxf5/hCTABQAAxf5/hCSgBQAAxf5/hCSABQAAxf5/hCRgBQAAxf5/hCRABQAAxf5/hCQgBQAAxf5/hCQABQAAxf5/hCTgBAAAxf5/hCTABAAAxf5/hCSgBAAAxf5/hCSABAAAxf5/hCRgBAAAxf5/hCRABAAAxf5/hCQgBAAAxf5/hCQABAAAxf5/hCTgAwAAxf5/hCTAAwAAxf5/hCSgAwAAxf5/hCSAAwAAxf5/hCRgAwAAxf5/hCRAAwAAxf5/hCQgAwAAxf5/hCQAAwAAxf5/hCTgAgAAxf5/hCTAAgAAxf5/hCSgAgAAxf5/hCSAAgAAxf5/hCRgAgAAxf5/hCRAAgAAxf5/hCQgAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIjaQkwA4AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SI2kJDj///9Ii4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+lea rax, [rip + {vg_rsa_private_checked_precomputed_ifma512}]
+.base64 "SImEJJgAAAA="
+lea rax, [rip + {vg_sha256_update_scratch_avx2}]
+.base64 "SImEJKAAAAA="
+lea rax, [rip + {vg_sha256_finalize_scratch_avx2}]
+.base64 "SImEJKgAAAA="
+lea rax, [rip + {vg_hmac_sha256_init_scratch_avx2}]
+.base64 "SImEJLAAAAA="
+lea rax, [rip + {vg_hmac_sha256_finalize_scratch_avx2}]
+.base64 "SImEJLgAAAA="
+call {vg_rsa_pkcs1_decrypt_precomputed_shared}
+.base64 "SI2kJMgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjaQkcPD//8X+f4QkcA8AAMX+f4QkUA8AAMX+f4QkMA8AAMX+f4QkEA8AAMX+f4Qk8A4AAMX+f4Qk0A4AAMX+f4QksA4AAMX+f4QkkA4AAMX+f4QkcA4AAMX+f4QkUA4AAMX+f4QkMA4AAMX+f4QkEA4AAMX+f4Qk8A0AAMX+f4Qk0A0AAMX+f4QksA0AAMX+f4QkkA0AAMX+f4QkcA0AAMX+f4QkUA0AAMX+f4QkMA0AAMX+f4QkEA0AAMX+f4Qk8AwAAMX+f4Qk0AwAAMX+f4QksAwAAMX+f4QkkAwAAMX+f4QkcAwAAMX+f4QkUAwAAMX+f4QkMAwAAMX+f4QkEAwAAMX+f4Qk8AsAAMX+f4Qk0AsAAMX+f4QksAsAAMX+f4QkkAsAAMX+f4QkcAsAAMX+f4QkUAsAAMX+f4QkMAsAAMX+f4QkEAsAAMX+f4Qk8AoAAMX+f4Qk0AoAAMX+f4QksAoAAMX+f4QkkAoAAMX+f4QkcAoAAMX+f4QkUAoAAMX+f4QkMAoAAMX+f4QkEAoAAMX+f4Qk8AkAAMX+f4Qk0AkAAMX+f4QksAkAAMX+f4QkkAkAAMX+f4QkcAkAAMX+f4QkUAkAAMX+f4QkMAkAAMX+f4QkEAkAAMX+f4Qk8AgAAMX+f4Qk0AgAAMX+f4QksAgAAMX+f4QkkAgAAMX+f4QkcAgAAMX+f4QkUAgAAMX+f4QkMAgAAMX+f4QkEAgAAMX+f4Qk8AcAAMX+f4Qk0AcAAMX+f4QksAcAAMX+f4QkkAcAAMX+f4QkcAcAAMX+f4QkUAcAAMX+f4QkMAcAAMX+f4QkEAcAAMX+f4Qk8AYAAMX+f4Qk0AYAAMX+f4QksAYAAMX+f4QkkAYAAMX+f4QkcAYAAMX+f4QkUAYAAMX+f4QkMAYAAMX+f4QkEAYAAMX+f4Qk8AUAAMX+f4Qk0AUAAMX+f4QksAUAAMX+f4QkkAUAAMX+f4QkcAUAAMX+f4QkUAUAAMX+f4QkMAUAAMX+f4QkEAUAAMX+f4Qk8AQAAMX+f4Qk0AQAAMX+f4QksAQAAMX+f4QkkAQAAMX+f4QkcAQAAMX+f4QkUAQAAMX+f4QkMAQAAMX+f4QkEAQAAMX+f4Qk8AMAAMX+f4Qk0AMAAMX+f4QksAMAAMX+f4QkkAMAAMX+f4QkcAMAAMX+f4QkUAMAAMX+f4QkMAMAAMX+f4QkEAMAAMX+f4Qk8AIAAMX+f4Qk0AIAAMX+f4QksAIAAMX+f4QkkAIAAMX+f4QkcAIAAMX+f4QkUAIAAMX+f4QkMAIAAMX+f4QkEAIAAMX+f4Qk8AEAAMX+f4Qk0AEAAMX+f4QksAEAAMX+f4QkkAEAAMX+f4QkcAEAAMX+f4QkUAEAAMX+f4QkMAEAAMX+f4QkEAEAAMX+f4Qk8AAAAMX+f4Qk0AAAAMX+f4QksAAAAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSI2kJJAPAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_body_sha256_avx2_crt_ifma512 = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_avx2_crt_ifma512::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_avx2_crt_ifma512,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::vg_rsa_private_checked_precomputed_ifma512::vg_rsa_private_checked_precomputed_ifma512,
+        vg_sha256_update_scratch_avx2 = sym super::sha256::vg_sha256_update_scratch_avx2::vg_sha256_update_scratch_avx2,
+        vg_sha256_finalize_scratch_avx2 = sym super::sha256::vg_sha256_finalize_scratch_avx2::vg_sha256_finalize_scratch_avx2,
+        vg_hmac_sha256_init_scratch_avx2 = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_avx2::vg_hmac_sha256_init_scratch_avx2,
+        vg_hmac_sha256_finalize_scratch_avx2 = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_avx2::vg_hmac_sha256_finalize_scratch_avx2,
     )
 }
 
@@ -372,36 +347,31 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_SHA256_AVX2_CRT_IFMA_FEATURES: verifi
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3784 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3992 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `bmi2`, `adx`, `avx512ifma`, `avx2` and `bmi1` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJNj+//9Ii4QkMAEAAEiJBCRIi4QkOAEAAEiJRCQISIuEJEABAABIiUQkEEiLhCRIAQAASIlEJBhIi4QkUAEAAEiJRCQgSIuEJFgBAABIiUQkKEiLhCRgAQAASIlEJDBIi4QkaAEAAEiJRCQ4SIuEJHABAABIiUQkQEiLhCR4AQAASIlEJEhIi4QkgAEAAEiJRCRQSIuEJIgBAABIiUQkWEiLhCSQAQAASIlEJGBIi4QkmAEAAEiJRCRoSIuEJKABAABIiUQkcEiLhCSoAQAASIlEJHhIi4QksAEAAEiJhCSAAAAASIuEJLgBAABIiYQkiAAAAEiLhCTAAQAASImEJJAAAABIibwkqAAAAEiJtCS4AAAASImUJOgAAAA="
-call {vg_rsa_pkcs1_decrypt_precomputed_body_sha256_avx2_crt_ifma}
-.base64 "SImEJPAAAABMi5wkqAEAAEyJXCRwSItMJHBIgcEABAAAMcBFMcBMi5QkuAAAAEmDwgNJweoCScHiAw=="
-20:
-.base64 "SokEAUmDwAhNOdA="
-jne 20b
-.base64 "SIu0JKgAAABMi5QkuAAAAEUxwA=="
-21:
-.base64 "Qg+2BAZCiAQBSYPAAU050A=="
-jne 21b
-.base64 "SIuEJLgAAABJicJIi7wk6AAAAEgrB0iJhCQQAQAAugEAAAA="
-22:
-.base64 "SInWSAHOTIucJBABAABJg+MBRTHJTSnZRTHA"
-23:
-.base64 "Qg+2BAFCD7Y8Bkgxx0whz0gx+EKIBAFJg8ABTTnQ"
-jne 23b
-.base64 "SIuEJBABAABI0ehIiYQkEAEAAEgB0kk50g=="
-jae 22b
-.base64 "SIu8JKgAAABMi5QkuAAAAEUxwA=="
-24:
-.base64 "Qg+2BAFCiAQHSYPAAU050A=="
-jne 24b
-.base64 "SIuEJPAAAABIjaQkKAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iNZCT4TIkcJEiNpCRA8f//xf5/hCSgDgAAxf5/hCSADgAAxf5/hCRgDgAAxf5/hCRADgAAxf5/hCQgDgAAxf5/hCQADgAAxf5/hCTgDQAAxf5/hCTADQAAxf5/hCSgDQAAxf5/hCSADQAAxf5/hCRgDQAAxf5/hCRADQAAxf5/hCQgDQAAxf5/hCQADQAAxf5/hCTgDAAAxf5/hCTADAAAxf5/hCSgDAAAxf5/hCSADAAAxf5/hCRgDAAAxf5/hCRADAAAxf5/hCQgDAAAxf5/hCQADAAAxf5/hCTgCwAAxf5/hCTACwAAxf5/hCSgCwAAxf5/hCSACwAAxf5/hCRgCwAAxf5/hCRACwAAxf5/hCQgCwAAxf5/hCQACwAAxf5/hCTgCgAAxf5/hCTACgAAxf5/hCSgCgAAxf5/hCSACgAAxf5/hCRgCgAAxf5/hCRACgAAxf5/hCQgCgAAxf5/hCQACgAAxf5/hCTgCQAAxf5/hCTACQAAxf5/hCSgCQAAxf5/hCSACQAAxf5/hCRgCQAAxf5/hCRACQAAxf5/hCQgCQAAxf5/hCQACQAAxf5/hCTgCAAAxf5/hCTACAAAxf5/hCSgCAAAxf5/hCSACAAAxf5/hCRgCAAAxf5/hCRACAAAxf5/hCQgCAAAxf5/hCQACAAAxf5/hCTgBwAAxf5/hCTABwAAxf5/hCSgBwAAxf5/hCSABwAAxf5/hCRgBwAAxf5/hCRABwAAxf5/hCQgBwAAxf5/hCQABwAAxf5/hCTgBgAAxf5/hCTABgAAxf5/hCSgBgAAxf5/hCSABgAAxf5/hCRgBgAAxf5/hCRABgAAxf5/hCQgBgAAxf5/hCQABgAAxf5/hCTgBQAAxf5/hCTABQAAxf5/hCSgBQAAxf5/hCSABQAAxf5/hCRgBQAAxf5/hCRABQAAxf5/hCQgBQAAxf5/hCQABQAAxf5/hCTgBAAAxf5/hCTABAAAxf5/hCSgBAAAxf5/hCSABAAAxf5/hCRgBAAAxf5/hCRABAAAxf5/hCQgBAAAxf5/hCQABAAAxf5/hCTgAwAAxf5/hCTAAwAAxf5/hCSgAwAAxf5/hCSAAwAAxf5/hCRgAwAAxf5/hCRAAwAAxf5/hCQgAwAAxf5/hCQAAwAAxf5/hCTgAgAAxf5/hCTAAgAAxf5/hCSgAgAAxf5/hCSAAgAAxf5/hCRgAgAAxf5/hCRAAgAAxf5/hCQgAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIjaQkwA4AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SI2kJDj///9Ii4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+lea rax, [rip + {vg_rsa_private_checked_precomputed_ifma}]
+.base64 "SImEJJgAAAA="
+lea rax, [rip + {vg_sha256_update_scratch_avx2}]
+.base64 "SImEJKAAAAA="
+lea rax, [rip + {vg_sha256_finalize_scratch_avx2}]
+.base64 "SImEJKgAAAA="
+lea rax, [rip + {vg_hmac_sha256_init_scratch_avx2}]
+.base64 "SImEJLAAAAA="
+lea rax, [rip + {vg_hmac_sha256_finalize_scratch_avx2}]
+.base64 "SImEJLgAAAA="
+call {vg_rsa_pkcs1_decrypt_precomputed_shared}
+.base64 "SI2kJMgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjaQkcPD//8X+f4QkcA8AAMX+f4QkUA8AAMX+f4QkMA8AAMX+f4QkEA8AAMX+f4Qk8A4AAMX+f4Qk0A4AAMX+f4QksA4AAMX+f4QkkA4AAMX+f4QkcA4AAMX+f4QkUA4AAMX+f4QkMA4AAMX+f4QkEA4AAMX+f4Qk8A0AAMX+f4Qk0A0AAMX+f4QksA0AAMX+f4QkkA0AAMX+f4QkcA0AAMX+f4QkUA0AAMX+f4QkMA0AAMX+f4QkEA0AAMX+f4Qk8AwAAMX+f4Qk0AwAAMX+f4QksAwAAMX+f4QkkAwAAMX+f4QkcAwAAMX+f4QkUAwAAMX+f4QkMAwAAMX+f4QkEAwAAMX+f4Qk8AsAAMX+f4Qk0AsAAMX+f4QksAsAAMX+f4QkkAsAAMX+f4QkcAsAAMX+f4QkUAsAAMX+f4QkMAsAAMX+f4QkEAsAAMX+f4Qk8AoAAMX+f4Qk0AoAAMX+f4QksAoAAMX+f4QkkAoAAMX+f4QkcAoAAMX+f4QkUAoAAMX+f4QkMAoAAMX+f4QkEAoAAMX+f4Qk8AkAAMX+f4Qk0AkAAMX+f4QksAkAAMX+f4QkkAkAAMX+f4QkcAkAAMX+f4QkUAkAAMX+f4QkMAkAAMX+f4QkEAkAAMX+f4Qk8AgAAMX+f4Qk0AgAAMX+f4QksAgAAMX+f4QkkAgAAMX+f4QkcAgAAMX+f4QkUAgAAMX+f4QkMAgAAMX+f4QkEAgAAMX+f4Qk8AcAAMX+f4Qk0AcAAMX+f4QksAcAAMX+f4QkkAcAAMX+f4QkcAcAAMX+f4QkUAcAAMX+f4QkMAcAAMX+f4QkEAcAAMX+f4Qk8AYAAMX+f4Qk0AYAAMX+f4QksAYAAMX+f4QkkAYAAMX+f4QkcAYAAMX+f4QkUAYAAMX+f4QkMAYAAMX+f4QkEAYAAMX+f4Qk8AUAAMX+f4Qk0AUAAMX+f4QksAUAAMX+f4QkkAUAAMX+f4QkcAUAAMX+f4QkUAUAAMX+f4QkMAUAAMX+f4QkEAUAAMX+f4Qk8AQAAMX+f4Qk0AQAAMX+f4QksAQAAMX+f4QkkAQAAMX+f4QkcAQAAMX+f4QkUAQAAMX+f4QkMAQAAMX+f4QkEAQAAMX+f4Qk8AMAAMX+f4Qk0AMAAMX+f4QksAMAAMX+f4QkkAMAAMX+f4QkcAMAAMX+f4QkUAMAAMX+f4QkMAMAAMX+f4QkEAMAAMX+f4Qk8AIAAMX+f4Qk0AIAAMX+f4QksAIAAMX+f4QkkAIAAMX+f4QkcAIAAMX+f4QkUAIAAMX+f4QkMAIAAMX+f4QkEAIAAMX+f4Qk8AEAAMX+f4Qk0AEAAMX+f4QksAEAAMX+f4QkkAEAAMX+f4QkcAEAAMX+f4QkUAEAAMX+f4QkMAEAAMX+f4QkEAEAAMX+f4Qk8AAAAMX+f4Qk0AAAAMX+f4QksAAAAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSI2kJJAPAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_body_sha256_avx2_crt_ifma = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_avx2_crt_ifma::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_avx2_crt_ifma,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed_ifma = sym super::rsa::vg_rsa_private_checked_precomputed_ifma::vg_rsa_private_checked_precomputed_ifma,
+        vg_sha256_update_scratch_avx2 = sym super::sha256::vg_sha256_update_scratch_avx2::vg_sha256_update_scratch_avx2,
+        vg_sha256_finalize_scratch_avx2 = sym super::sha256::vg_sha256_finalize_scratch_avx2::vg_sha256_finalize_scratch_avx2,
+        vg_hmac_sha256_init_scratch_avx2 = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_avx2::vg_hmac_sha256_init_scratch_avx2,
+        vg_hmac_sha256_finalize_scratch_avx2 = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_avx2::vg_hmac_sha256_finalize_scratch_avx2,
     )
 }
 
@@ -439,36 +409,31 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_SHA256_AVX2_CRT_ADX_FEATURES: verifie
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3784 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3992 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi2`, `adx` and `bmi1` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_adx(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJNj+//9Ii4QkMAEAAEiJBCRIi4QkOAEAAEiJRCQISIuEJEABAABIiUQkEEiLhCRIAQAASIlEJBhIi4QkUAEAAEiJRCQgSIuEJFgBAABIiUQkKEiLhCRgAQAASIlEJDBIi4QkaAEAAEiJRCQ4SIuEJHABAABIiUQkQEiLhCR4AQAASIlEJEhIi4QkgAEAAEiJRCRQSIuEJIgBAABIiUQkWEiLhCSQAQAASIlEJGBIi4QkmAEAAEiJRCRoSIuEJKABAABIiUQkcEiLhCSoAQAASIlEJHhIi4QksAEAAEiJhCSAAAAASIuEJLgBAABIiYQkiAAAAEiLhCTAAQAASImEJJAAAABIibwkqAAAAEiJtCS4AAAASImUJOgAAAA="
-call {vg_rsa_pkcs1_decrypt_precomputed_body_sha256_avx2_crt_adx}
-.base64 "SImEJPAAAABMi5wkqAEAAEyJXCRwSItMJHBIgcEABAAAMcBFMcBMi5QkuAAAAEmDwgNJweoCScHiAw=="
-20:
-.base64 "SokEAUmDwAhNOdA="
-jne 20b
-.base64 "SIu0JKgAAABMi5QkuAAAAEUxwA=="
-21:
-.base64 "Qg+2BAZCiAQBSYPAAU050A=="
-jne 21b
-.base64 "SIuEJLgAAABJicJIi7wk6AAAAEgrB0iJhCQQAQAAugEAAAA="
-22:
-.base64 "SInWSAHOTIucJBABAABJg+MBRTHJTSnZRTHA"
-23:
-.base64 "Qg+2BAFCD7Y8Bkgxx0whz0gx+EKIBAFJg8ABTTnQ"
-jne 23b
-.base64 "SIuEJBABAABI0ehIiYQkEAEAAEgB0kk50g=="
-jae 22b
-.base64 "SIu8JKgAAABMi5QkuAAAAEUxwA=="
-24:
-.base64 "Qg+2BAFCiAQHSYPAAU050A=="
-jne 24b
-.base64 "SIuEJPAAAABIjaQkKAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iNZCT4TIkcJEiNpCRA8f//xf5/hCSgDgAAxf5/hCSADgAAxf5/hCRgDgAAxf5/hCRADgAAxf5/hCQgDgAAxf5/hCQADgAAxf5/hCTgDQAAxf5/hCTADQAAxf5/hCSgDQAAxf5/hCSADQAAxf5/hCRgDQAAxf5/hCRADQAAxf5/hCQgDQAAxf5/hCQADQAAxf5/hCTgDAAAxf5/hCTADAAAxf5/hCSgDAAAxf5/hCSADAAAxf5/hCRgDAAAxf5/hCRADAAAxf5/hCQgDAAAxf5/hCQADAAAxf5/hCTgCwAAxf5/hCTACwAAxf5/hCSgCwAAxf5/hCSACwAAxf5/hCRgCwAAxf5/hCRACwAAxf5/hCQgCwAAxf5/hCQACwAAxf5/hCTgCgAAxf5/hCTACgAAxf5/hCSgCgAAxf5/hCSACgAAxf5/hCRgCgAAxf5/hCRACgAAxf5/hCQgCgAAxf5/hCQACgAAxf5/hCTgCQAAxf5/hCTACQAAxf5/hCSgCQAAxf5/hCSACQAAxf5/hCRgCQAAxf5/hCRACQAAxf5/hCQgCQAAxf5/hCQACQAAxf5/hCTgCAAAxf5/hCTACAAAxf5/hCSgCAAAxf5/hCSACAAAxf5/hCRgCAAAxf5/hCRACAAAxf5/hCQgCAAAxf5/hCQACAAAxf5/hCTgBwAAxf5/hCTABwAAxf5/hCSgBwAAxf5/hCSABwAAxf5/hCRgBwAAxf5/hCRABwAAxf5/hCQgBwAAxf5/hCQABwAAxf5/hCTgBgAAxf5/hCTABgAAxf5/hCSgBgAAxf5/hCSABgAAxf5/hCRgBgAAxf5/hCRABgAAxf5/hCQgBgAAxf5/hCQABgAAxf5/hCTgBQAAxf5/hCTABQAAxf5/hCSgBQAAxf5/hCSABQAAxf5/hCRgBQAAxf5/hCRABQAAxf5/hCQgBQAAxf5/hCQABQAAxf5/hCTgBAAAxf5/hCTABAAAxf5/hCSgBAAAxf5/hCSABAAAxf5/hCRgBAAAxf5/hCRABAAAxf5/hCQgBAAAxf5/hCQABAAAxf5/hCTgAwAAxf5/hCTAAwAAxf5/hCSgAwAAxf5/hCSAAwAAxf5/hCRgAwAAxf5/hCRAAwAAxf5/hCQgAwAAxf5/hCQAAwAAxf5/hCTgAgAAxf5/hCTAAgAAxf5/hCSgAgAAxf5/hCSAAgAAxf5/hCRgAgAAxf5/hCRAAgAAxf5/hCQgAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIjaQkwA4AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SI2kJDj///9Ii4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+lea rax, [rip + {vg_rsa_private_checked_precomputed_adx}]
+.base64 "SImEJJgAAAA="
+lea rax, [rip + {vg_sha256_update_scratch_avx2}]
+.base64 "SImEJKAAAAA="
+lea rax, [rip + {vg_sha256_finalize_scratch_avx2}]
+.base64 "SImEJKgAAAA="
+lea rax, [rip + {vg_hmac_sha256_init_scratch_avx2}]
+.base64 "SImEJLAAAAA="
+lea rax, [rip + {vg_hmac_sha256_finalize_scratch_avx2}]
+.base64 "SImEJLgAAAA="
+call {vg_rsa_pkcs1_decrypt_precomputed_shared}
+.base64 "SI2kJMgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkcPD//8X+f4QkcA8AAMX+f4QkUA8AAMX+f4QkMA8AAMX+f4QkEA8AAMX+f4Qk8A4AAMX+f4Qk0A4AAMX+f4QksA4AAMX+f4QkkA4AAMX+f4QkcA4AAMX+f4QkUA4AAMX+f4QkMA4AAMX+f4QkEA4AAMX+f4Qk8A0AAMX+f4Qk0A0AAMX+f4QksA0AAMX+f4QkkA0AAMX+f4QkcA0AAMX+f4QkUA0AAMX+f4QkMA0AAMX+f4QkEA0AAMX+f4Qk8AwAAMX+f4Qk0AwAAMX+f4QksAwAAMX+f4QkkAwAAMX+f4QkcAwAAMX+f4QkUAwAAMX+f4QkMAwAAMX+f4QkEAwAAMX+f4Qk8AsAAMX+f4Qk0AsAAMX+f4QksAsAAMX+f4QkkAsAAMX+f4QkcAsAAMX+f4QkUAsAAMX+f4QkMAsAAMX+f4QkEAsAAMX+f4Qk8AoAAMX+f4Qk0AoAAMX+f4QksAoAAMX+f4QkkAoAAMX+f4QkcAoAAMX+f4QkUAoAAMX+f4QkMAoAAMX+f4QkEAoAAMX+f4Qk8AkAAMX+f4Qk0AkAAMX+f4QksAkAAMX+f4QkkAkAAMX+f4QkcAkAAMX+f4QkUAkAAMX+f4QkMAkAAMX+f4QkEAkAAMX+f4Qk8AgAAMX+f4Qk0AgAAMX+f4QksAgAAMX+f4QkkAgAAMX+f4QkcAgAAMX+f4QkUAgAAMX+f4QkMAgAAMX+f4QkEAgAAMX+f4Qk8AcAAMX+f4Qk0AcAAMX+f4QksAcAAMX+f4QkkAcAAMX+f4QkcAcAAMX+f4QkUAcAAMX+f4QkMAcAAMX+f4QkEAcAAMX+f4Qk8AYAAMX+f4Qk0AYAAMX+f4QksAYAAMX+f4QkkAYAAMX+f4QkcAYAAMX+f4QkUAYAAMX+f4QkMAYAAMX+f4QkEAYAAMX+f4Qk8AUAAMX+f4Qk0AUAAMX+f4QksAUAAMX+f4QkkAUAAMX+f4QkcAUAAMX+f4QkUAUAAMX+f4QkMAUAAMX+f4QkEAUAAMX+f4Qk8AQAAMX+f4Qk0AQAAMX+f4QksAQAAMX+f4QkkAQAAMX+f4QkcAQAAMX+f4QkUAQAAMX+f4QkMAQAAMX+f4QkEAQAAMX+f4Qk8AMAAMX+f4Qk0AMAAMX+f4QksAMAAMX+f4QkkAMAAMX+f4QkcAMAAMX+f4QkUAMAAMX+f4QkMAMAAMX+f4QkEAMAAMX+f4Qk8AIAAMX+f4Qk0AIAAMX+f4QksAIAAMX+f4QkkAIAAMX+f4QkcAIAAMX+f4QkUAIAAMX+f4QkMAIAAMX+f4QkEAIAAMX+f4Qk8AEAAMX+f4Qk0AEAAMX+f4QksAEAAMX+f4QkkAEAAMX+f4QkcAEAAMX+f4QkUAEAAMX+f4QkMAEAAMX+f4QkEAEAAMX+f4Qk8AAAAMX+f4Qk0AAAAMX+f4QksAAAAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSI2kJJAPAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_body_sha256_avx2_crt_adx = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_avx2_crt_adx::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_avx2_crt_adx,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed_adx = sym super::rsa::vg_rsa_private_checked_precomputed_adx::vg_rsa_private_checked_precomputed_adx,
+        vg_sha256_update_scratch_avx2 = sym super::sha256::vg_sha256_update_scratch_avx2::vg_sha256_update_scratch_avx2,
+        vg_sha256_finalize_scratch_avx2 = sym super::sha256::vg_sha256_finalize_scratch_avx2::vg_sha256_finalize_scratch_avx2,
+        vg_hmac_sha256_init_scratch_avx2 = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_avx2::vg_hmac_sha256_init_scratch_avx2,
+        vg_hmac_sha256_finalize_scratch_avx2 = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_avx2::vg_hmac_sha256_finalize_scratch_avx2,
     )
 }
 
@@ -506,36 +471,31 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_SHA256_AVX2_FEATURES: verified_garbag
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3784 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3992 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi1` and `bmi2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJNj+//9Ii4QkMAEAAEiJBCRIi4QkOAEAAEiJRCQISIuEJEABAABIiUQkEEiLhCRIAQAASIlEJBhIi4QkUAEAAEiJRCQgSIuEJFgBAABIiUQkKEiLhCRgAQAASIlEJDBIi4QkaAEAAEiJRCQ4SIuEJHABAABIiUQkQEiLhCR4AQAASIlEJEhIi4QkgAEAAEiJRCRQSIuEJIgBAABIiUQkWEiLhCSQAQAASIlEJGBIi4QkmAEAAEiJRCRoSIuEJKABAABIiUQkcEiLhCSoAQAASIlEJHhIi4QksAEAAEiJhCSAAAAASIuEJLgBAABIiYQkiAAAAEiLhCTAAQAASImEJJAAAABIibwkqAAAAEiJtCS4AAAASImUJOgAAAA="
-call {vg_rsa_pkcs1_decrypt_precomputed_body_sha256_avx2}
-.base64 "SImEJPAAAABMi5wkqAEAAEyJXCRwSItMJHBIgcEABAAAMcBFMcBMi5QkuAAAAEmDwgNJweoCScHiAw=="
-20:
-.base64 "SokEAUmDwAhNOdA="
-jne 20b
-.base64 "SIu0JKgAAABMi5QkuAAAAEUxwA=="
-21:
-.base64 "Qg+2BAZCiAQBSYPAAU050A=="
-jne 21b
-.base64 "SIuEJLgAAABJicJIi7wk6AAAAEgrB0iJhCQQAQAAugEAAAA="
-22:
-.base64 "SInWSAHOTIucJBABAABJg+MBRTHJTSnZRTHA"
-23:
-.base64 "Qg+2BAFCD7Y8Bkgxx0whz0gx+EKIBAFJg8ABTTnQ"
-jne 23b
-.base64 "SIuEJBABAABI0ehIiYQkEAEAAEgB0kk50g=="
-jae 22b
-.base64 "SIu8JKgAAABMi5QkuAAAAEUxwA=="
-24:
-.base64 "Qg+2BAFCiAQHSYPAAU050A=="
-jne 24b
-.base64 "SIuEJPAAAABIjaQkKAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iNZCT4TIkcJEiNpCRA8f//xf5/hCSgDgAAxf5/hCSADgAAxf5/hCRgDgAAxf5/hCRADgAAxf5/hCQgDgAAxf5/hCQADgAAxf5/hCTgDQAAxf5/hCTADQAAxf5/hCSgDQAAxf5/hCSADQAAxf5/hCRgDQAAxf5/hCRADQAAxf5/hCQgDQAAxf5/hCQADQAAxf5/hCTgDAAAxf5/hCTADAAAxf5/hCSgDAAAxf5/hCSADAAAxf5/hCRgDAAAxf5/hCRADAAAxf5/hCQgDAAAxf5/hCQADAAAxf5/hCTgCwAAxf5/hCTACwAAxf5/hCSgCwAAxf5/hCSACwAAxf5/hCRgCwAAxf5/hCRACwAAxf5/hCQgCwAAxf5/hCQACwAAxf5/hCTgCgAAxf5/hCTACgAAxf5/hCSgCgAAxf5/hCSACgAAxf5/hCRgCgAAxf5/hCRACgAAxf5/hCQgCgAAxf5/hCQACgAAxf5/hCTgCQAAxf5/hCTACQAAxf5/hCSgCQAAxf5/hCSACQAAxf5/hCRgCQAAxf5/hCRACQAAxf5/hCQgCQAAxf5/hCQACQAAxf5/hCTgCAAAxf5/hCTACAAAxf5/hCSgCAAAxf5/hCSACAAAxf5/hCRgCAAAxf5/hCRACAAAxf5/hCQgCAAAxf5/hCQACAAAxf5/hCTgBwAAxf5/hCTABwAAxf5/hCSgBwAAxf5/hCSABwAAxf5/hCRgBwAAxf5/hCRABwAAxf5/hCQgBwAAxf5/hCQABwAAxf5/hCTgBgAAxf5/hCTABgAAxf5/hCSgBgAAxf5/hCSABgAAxf5/hCRgBgAAxf5/hCRABgAAxf5/hCQgBgAAxf5/hCQABgAAxf5/hCTgBQAAxf5/hCTABQAAxf5/hCSgBQAAxf5/hCSABQAAxf5/hCRgBQAAxf5/hCRABQAAxf5/hCQgBQAAxf5/hCQABQAAxf5/hCTgBAAAxf5/hCTABAAAxf5/hCSgBAAAxf5/hCSABAAAxf5/hCRgBAAAxf5/hCRABAAAxf5/hCQgBAAAxf5/hCQABAAAxf5/hCTgAwAAxf5/hCTAAwAAxf5/hCSgAwAAxf5/hCSAAwAAxf5/hCRgAwAAxf5/hCRAAwAAxf5/hCQgAwAAxf5/hCQAAwAAxf5/hCTgAgAAxf5/hCTAAgAAxf5/hCSgAgAAxf5/hCSAAgAAxf5/hCRgAgAAxf5/hCRAAgAAxf5/hCQgAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIjaQkwA4AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SI2kJDj///9Ii4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+lea rax, [rip + {vg_rsa_private_checked_precomputed}]
+.base64 "SImEJJgAAAA="
+lea rax, [rip + {vg_sha256_update_scratch_avx2}]
+.base64 "SImEJKAAAAA="
+lea rax, [rip + {vg_sha256_finalize_scratch_avx2}]
+.base64 "SImEJKgAAAA="
+lea rax, [rip + {vg_hmac_sha256_init_scratch_avx2}]
+.base64 "SImEJLAAAAA="
+lea rax, [rip + {vg_hmac_sha256_finalize_scratch_avx2}]
+.base64 "SImEJLgAAAA="
+call {vg_rsa_pkcs1_decrypt_precomputed_shared}
+.base64 "SI2kJMgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkcPD//8X+f4QkcA8AAMX+f4QkUA8AAMX+f4QkMA8AAMX+f4QkEA8AAMX+f4Qk8A4AAMX+f4Qk0A4AAMX+f4QksA4AAMX+f4QkkA4AAMX+f4QkcA4AAMX+f4QkUA4AAMX+f4QkMA4AAMX+f4QkEA4AAMX+f4Qk8A0AAMX+f4Qk0A0AAMX+f4QksA0AAMX+f4QkkA0AAMX+f4QkcA0AAMX+f4QkUA0AAMX+f4QkMA0AAMX+f4QkEA0AAMX+f4Qk8AwAAMX+f4Qk0AwAAMX+f4QksAwAAMX+f4QkkAwAAMX+f4QkcAwAAMX+f4QkUAwAAMX+f4QkMAwAAMX+f4QkEAwAAMX+f4Qk8AsAAMX+f4Qk0AsAAMX+f4QksAsAAMX+f4QkkAsAAMX+f4QkcAsAAMX+f4QkUAsAAMX+f4QkMAsAAMX+f4QkEAsAAMX+f4Qk8AoAAMX+f4Qk0AoAAMX+f4QksAoAAMX+f4QkkAoAAMX+f4QkcAoAAMX+f4QkUAoAAMX+f4QkMAoAAMX+f4QkEAoAAMX+f4Qk8AkAAMX+f4Qk0AkAAMX+f4QksAkAAMX+f4QkkAkAAMX+f4QkcAkAAMX+f4QkUAkAAMX+f4QkMAkAAMX+f4QkEAkAAMX+f4Qk8AgAAMX+f4Qk0AgAAMX+f4QksAgAAMX+f4QkkAgAAMX+f4QkcAgAAMX+f4QkUAgAAMX+f4QkMAgAAMX+f4QkEAgAAMX+f4Qk8AcAAMX+f4Qk0AcAAMX+f4QksAcAAMX+f4QkkAcAAMX+f4QkcAcAAMX+f4QkUAcAAMX+f4QkMAcAAMX+f4QkEAcAAMX+f4Qk8AYAAMX+f4Qk0AYAAMX+f4QksAYAAMX+f4QkkAYAAMX+f4QkcAYAAMX+f4QkUAYAAMX+f4QkMAYAAMX+f4QkEAYAAMX+f4Qk8AUAAMX+f4Qk0AUAAMX+f4QksAUAAMX+f4QkkAUAAMX+f4QkcAUAAMX+f4QkUAUAAMX+f4QkMAUAAMX+f4QkEAUAAMX+f4Qk8AQAAMX+f4Qk0AQAAMX+f4QksAQAAMX+f4QkkAQAAMX+f4QkcAQAAMX+f4QkUAQAAMX+f4QkMAQAAMX+f4QkEAQAAMX+f4Qk8AMAAMX+f4Qk0AMAAMX+f4QksAMAAMX+f4QkkAMAAMX+f4QkcAMAAMX+f4QkUAMAAMX+f4QkMAMAAMX+f4QkEAMAAMX+f4Qk8AIAAMX+f4Qk0AIAAMX+f4QksAIAAMX+f4QkkAIAAMX+f4QkcAIAAMX+f4QkUAIAAMX+f4QkMAIAAMX+f4QkEAIAAMX+f4Qk8AEAAMX+f4Qk0AEAAMX+f4QksAEAAMX+f4QkkAEAAMX+f4QkcAEAAMX+f4QkUAEAAMX+f4QkMAEAAMX+f4QkEAEAAMX+f4Qk8AAAAMX+f4Qk0AAAAMX+f4QksAAAAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSI2kJJAPAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_body_sha256_avx2 = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_avx2::vg_rsa_pkcs1_decrypt_precomputed_body_sha256_avx2,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
+        vg_sha256_update_scratch_avx2 = sym super::sha256::vg_sha256_update_scratch_avx2::vg_sha256_update_scratch_avx2,
+        vg_sha256_finalize_scratch_avx2 = sym super::sha256::vg_sha256_finalize_scratch_avx2::vg_sha256_finalize_scratch_avx2,
+        vg_hmac_sha256_init_scratch_avx2 = sym super::hmac_sha256::vg_hmac_sha256_init_scratch_avx2::vg_hmac_sha256_init_scratch_avx2,
+        vg_hmac_sha256_finalize_scratch_avx2 = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch_avx2::vg_hmac_sha256_finalize_scratch_avx2,
     )
 }
 
@@ -573,36 +533,31 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_CRT_IFMA512_FEATURES: verified_garbag
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3784 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3992 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `bmi2`, `adx` and `avx512ifma` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_crt_ifma512(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJNj+//9Ii4QkMAEAAEiJBCRIi4QkOAEAAEiJRCQISIuEJEABAABIiUQkEEiLhCRIAQAASIlEJBhIi4QkUAEAAEiJRCQgSIuEJFgBAABIiUQkKEiLhCRgAQAASIlEJDBIi4QkaAEAAEiJRCQ4SIuEJHABAABIiUQkQEiLhCR4AQAASIlEJEhIi4QkgAEAAEiJRCRQSIuEJIgBAABIiUQkWEiLhCSQAQAASIlEJGBIi4QkmAEAAEiJRCRoSIuEJKABAABIiUQkcEiLhCSoAQAASIlEJHhIi4QksAEAAEiJhCSAAAAASIuEJLgBAABIiYQkiAAAAEiLhCTAAQAASImEJJAAAABIibwkqAAAAEiJtCS4AAAASImUJOgAAAA="
-call {vg_rsa_pkcs1_decrypt_precomputed_body_crt_ifma512}
-.base64 "SImEJPAAAABMi5wkqAEAAEyJXCRwSItMJHBIgcEABAAAMcBFMcBMi5QkuAAAAEmDwgNJweoCScHiAw=="
-20:
-.base64 "SokEAUmDwAhNOdA="
-jne 20b
-.base64 "SIu0JKgAAABMi5QkuAAAAEUxwA=="
-21:
-.base64 "Qg+2BAZCiAQBSYPAAU050A=="
-jne 21b
-.base64 "SIuEJLgAAABJicJIi7wk6AAAAEgrB0iJhCQQAQAAugEAAAA="
-22:
-.base64 "SInWSAHOTIucJBABAABJg+MBRTHJTSnZRTHA"
-23:
-.base64 "Qg+2BAFCD7Y8Bkgxx0whz0gx+EKIBAFJg8ABTTnQ"
-jne 23b
-.base64 "SIuEJBABAABI0ehIiYQkEAEAAEgB0kk50g=="
-jae 22b
-.base64 "SIu8JKgAAABMi5QkuAAAAEUxwA=="
-24:
-.base64 "Qg+2BAFCiAQHSYPAAU050A=="
-jne 24b
-.base64 "SIuEJPAAAABIjaQkKAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iNZCT4TIkcJEiNpCRA8f//xf5/hCSgDgAAxf5/hCSADgAAxf5/hCRgDgAAxf5/hCRADgAAxf5/hCQgDgAAxf5/hCQADgAAxf5/hCTgDQAAxf5/hCTADQAAxf5/hCSgDQAAxf5/hCSADQAAxf5/hCRgDQAAxf5/hCRADQAAxf5/hCQgDQAAxf5/hCQADQAAxf5/hCTgDAAAxf5/hCTADAAAxf5/hCSgDAAAxf5/hCSADAAAxf5/hCRgDAAAxf5/hCRADAAAxf5/hCQgDAAAxf5/hCQADAAAxf5/hCTgCwAAxf5/hCTACwAAxf5/hCSgCwAAxf5/hCSACwAAxf5/hCRgCwAAxf5/hCRACwAAxf5/hCQgCwAAxf5/hCQACwAAxf5/hCTgCgAAxf5/hCTACgAAxf5/hCSgCgAAxf5/hCSACgAAxf5/hCRgCgAAxf5/hCRACgAAxf5/hCQgCgAAxf5/hCQACgAAxf5/hCTgCQAAxf5/hCTACQAAxf5/hCSgCQAAxf5/hCSACQAAxf5/hCRgCQAAxf5/hCRACQAAxf5/hCQgCQAAxf5/hCQACQAAxf5/hCTgCAAAxf5/hCTACAAAxf5/hCSgCAAAxf5/hCSACAAAxf5/hCRgCAAAxf5/hCRACAAAxf5/hCQgCAAAxf5/hCQACAAAxf5/hCTgBwAAxf5/hCTABwAAxf5/hCSgBwAAxf5/hCSABwAAxf5/hCRgBwAAxf5/hCRABwAAxf5/hCQgBwAAxf5/hCQABwAAxf5/hCTgBgAAxf5/hCTABgAAxf5/hCSgBgAAxf5/hCSABgAAxf5/hCRgBgAAxf5/hCRABgAAxf5/hCQgBgAAxf5/hCQABgAAxf5/hCTgBQAAxf5/hCTABQAAxf5/hCSgBQAAxf5/hCSABQAAxf5/hCRgBQAAxf5/hCRABQAAxf5/hCQgBQAAxf5/hCQABQAAxf5/hCTgBAAAxf5/hCTABAAAxf5/hCSgBAAAxf5/hCSABAAAxf5/hCRgBAAAxf5/hCRABAAAxf5/hCQgBAAAxf5/hCQABAAAxf5/hCTgAwAAxf5/hCTAAwAAxf5/hCSgAwAAxf5/hCSAAwAAxf5/hCRgAwAAxf5/hCRAAwAAxf5/hCQgAwAAxf5/hCQAAwAAxf5/hCTgAgAAxf5/hCTAAgAAxf5/hCSgAgAAxf5/hCSAAgAAxf5/hCRgAgAAxf5/hCRAAgAAxf5/hCQgAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIjaQkwA4AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SI2kJDj///9Ii4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+lea rax, [rip + {vg_rsa_private_checked_precomputed_ifma512}]
+.base64 "SImEJJgAAAA="
+lea rax, [rip + {vg_sha256_update_scratch}]
+.base64 "SImEJKAAAAA="
+lea rax, [rip + {vg_sha256_finalize_scratch}]
+.base64 "SImEJKgAAAA="
+lea rax, [rip + {vg_hmac_sha256_init_scratch}]
+.base64 "SImEJLAAAAA="
+lea rax, [rip + {vg_hmac_sha256_finalize_scratch}]
+.base64 "SImEJLgAAAA="
+call {vg_rsa_pkcs1_decrypt_precomputed_shared}
+.base64 "SI2kJMgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjaQkcPD//8X+f4QkcA8AAMX+f4QkUA8AAMX+f4QkMA8AAMX+f4QkEA8AAMX+f4Qk8A4AAMX+f4Qk0A4AAMX+f4QksA4AAMX+f4QkkA4AAMX+f4QkcA4AAMX+f4QkUA4AAMX+f4QkMA4AAMX+f4QkEA4AAMX+f4Qk8A0AAMX+f4Qk0A0AAMX+f4QksA0AAMX+f4QkkA0AAMX+f4QkcA0AAMX+f4QkUA0AAMX+f4QkMA0AAMX+f4QkEA0AAMX+f4Qk8AwAAMX+f4Qk0AwAAMX+f4QksAwAAMX+f4QkkAwAAMX+f4QkcAwAAMX+f4QkUAwAAMX+f4QkMAwAAMX+f4QkEAwAAMX+f4Qk8AsAAMX+f4Qk0AsAAMX+f4QksAsAAMX+f4QkkAsAAMX+f4QkcAsAAMX+f4QkUAsAAMX+f4QkMAsAAMX+f4QkEAsAAMX+f4Qk8AoAAMX+f4Qk0AoAAMX+f4QksAoAAMX+f4QkkAoAAMX+f4QkcAoAAMX+f4QkUAoAAMX+f4QkMAoAAMX+f4QkEAoAAMX+f4Qk8AkAAMX+f4Qk0AkAAMX+f4QksAkAAMX+f4QkkAkAAMX+f4QkcAkAAMX+f4QkUAkAAMX+f4QkMAkAAMX+f4QkEAkAAMX+f4Qk8AgAAMX+f4Qk0AgAAMX+f4QksAgAAMX+f4QkkAgAAMX+f4QkcAgAAMX+f4QkUAgAAMX+f4QkMAgAAMX+f4QkEAgAAMX+f4Qk8AcAAMX+f4Qk0AcAAMX+f4QksAcAAMX+f4QkkAcAAMX+f4QkcAcAAMX+f4QkUAcAAMX+f4QkMAcAAMX+f4QkEAcAAMX+f4Qk8AYAAMX+f4Qk0AYAAMX+f4QksAYAAMX+f4QkkAYAAMX+f4QkcAYAAMX+f4QkUAYAAMX+f4QkMAYAAMX+f4QkEAYAAMX+f4Qk8AUAAMX+f4Qk0AUAAMX+f4QksAUAAMX+f4QkkAUAAMX+f4QkcAUAAMX+f4QkUAUAAMX+f4QkMAUAAMX+f4QkEAUAAMX+f4Qk8AQAAMX+f4Qk0AQAAMX+f4QksAQAAMX+f4QkkAQAAMX+f4QkcAQAAMX+f4QkUAQAAMX+f4QkMAQAAMX+f4QkEAQAAMX+f4Qk8AMAAMX+f4Qk0AMAAMX+f4QksAMAAMX+f4QkkAMAAMX+f4QkcAMAAMX+f4QkUAMAAMX+f4QkMAMAAMX+f4QkEAMAAMX+f4Qk8AIAAMX+f4Qk0AIAAMX+f4QksAIAAMX+f4QkkAIAAMX+f4QkcAIAAMX+f4QkUAIAAMX+f4QkMAIAAMX+f4QkEAIAAMX+f4Qk8AEAAMX+f4Qk0AEAAMX+f4QksAEAAMX+f4QkkAEAAMX+f4QkcAEAAMX+f4QkUAEAAMX+f4QkMAEAAMX+f4QkEAEAAMX+f4Qk8AAAAMX+f4Qk0AAAAMX+f4QksAAAAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSI2kJJAPAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_body_crt_ifma512 = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body_crt_ifma512::vg_rsa_pkcs1_decrypt_precomputed_body_crt_ifma512,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::vg_rsa_private_checked_precomputed_ifma512::vg_rsa_private_checked_precomputed_ifma512,
+        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
+        vg_hmac_sha256_init_scratch = sym super::hmac_sha256::vg_hmac_sha256_init_scratch::vg_hmac_sha256_init_scratch,
+        vg_hmac_sha256_finalize_scratch = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch::vg_hmac_sha256_finalize_scratch,
     )
 }
 
@@ -640,36 +595,31 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_CRT_IFMA_FEATURES: verified_garbage_c
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3784 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3992 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `bmi2`, `adx` and `avx512ifma` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_crt_ifma(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJNj+//9Ii4QkMAEAAEiJBCRIi4QkOAEAAEiJRCQISIuEJEABAABIiUQkEEiLhCRIAQAASIlEJBhIi4QkUAEAAEiJRCQgSIuEJFgBAABIiUQkKEiLhCRgAQAASIlEJDBIi4QkaAEAAEiJRCQ4SIuEJHABAABIiUQkQEiLhCR4AQAASIlEJEhIi4QkgAEAAEiJRCRQSIuEJIgBAABIiUQkWEiLhCSQAQAASIlEJGBIi4QkmAEAAEiJRCRoSIuEJKABAABIiUQkcEiLhCSoAQAASIlEJHhIi4QksAEAAEiJhCSAAAAASIuEJLgBAABIiYQkiAAAAEiLhCTAAQAASImEJJAAAABIibwkqAAAAEiJtCS4AAAASImUJOgAAAA="
-call {vg_rsa_pkcs1_decrypt_precomputed_body_crt_ifma}
-.base64 "SImEJPAAAABMi5wkqAEAAEyJXCRwSItMJHBIgcEABAAAMcBFMcBMi5QkuAAAAEmDwgNJweoCScHiAw=="
-20:
-.base64 "SokEAUmDwAhNOdA="
-jne 20b
-.base64 "SIu0JKgAAABMi5QkuAAAAEUxwA=="
-21:
-.base64 "Qg+2BAZCiAQBSYPAAU050A=="
-jne 21b
-.base64 "SIuEJLgAAABJicJIi7wk6AAAAEgrB0iJhCQQAQAAugEAAAA="
-22:
-.base64 "SInWSAHOTIucJBABAABJg+MBRTHJTSnZRTHA"
-23:
-.base64 "Qg+2BAFCD7Y8Bkgxx0whz0gx+EKIBAFJg8ABTTnQ"
-jne 23b
-.base64 "SIuEJBABAABI0ehIiYQkEAEAAEgB0kk50g=="
-jae 22b
-.base64 "SIu8JKgAAABMi5QkuAAAAEUxwA=="
-24:
-.base64 "Qg+2BAFCiAQHSYPAAU050A=="
-jne 24b
-.base64 "SIuEJPAAAABIjaQkKAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iNZCT4TIkcJEiNpCRA8f//xf5/hCSgDgAAxf5/hCSADgAAxf5/hCRgDgAAxf5/hCRADgAAxf5/hCQgDgAAxf5/hCQADgAAxf5/hCTgDQAAxf5/hCTADQAAxf5/hCSgDQAAxf5/hCSADQAAxf5/hCRgDQAAxf5/hCRADQAAxf5/hCQgDQAAxf5/hCQADQAAxf5/hCTgDAAAxf5/hCTADAAAxf5/hCSgDAAAxf5/hCSADAAAxf5/hCRgDAAAxf5/hCRADAAAxf5/hCQgDAAAxf5/hCQADAAAxf5/hCTgCwAAxf5/hCTACwAAxf5/hCSgCwAAxf5/hCSACwAAxf5/hCRgCwAAxf5/hCRACwAAxf5/hCQgCwAAxf5/hCQACwAAxf5/hCTgCgAAxf5/hCTACgAAxf5/hCSgCgAAxf5/hCSACgAAxf5/hCRgCgAAxf5/hCRACgAAxf5/hCQgCgAAxf5/hCQACgAAxf5/hCTgCQAAxf5/hCTACQAAxf5/hCSgCQAAxf5/hCSACQAAxf5/hCRgCQAAxf5/hCRACQAAxf5/hCQgCQAAxf5/hCQACQAAxf5/hCTgCAAAxf5/hCTACAAAxf5/hCSgCAAAxf5/hCSACAAAxf5/hCRgCAAAxf5/hCRACAAAxf5/hCQgCAAAxf5/hCQACAAAxf5/hCTgBwAAxf5/hCTABwAAxf5/hCSgBwAAxf5/hCSABwAAxf5/hCRgBwAAxf5/hCRABwAAxf5/hCQgBwAAxf5/hCQABwAAxf5/hCTgBgAAxf5/hCTABgAAxf5/hCSgBgAAxf5/hCSABgAAxf5/hCRgBgAAxf5/hCRABgAAxf5/hCQgBgAAxf5/hCQABgAAxf5/hCTgBQAAxf5/hCTABQAAxf5/hCSgBQAAxf5/hCSABQAAxf5/hCRgBQAAxf5/hCRABQAAxf5/hCQgBQAAxf5/hCQABQAAxf5/hCTgBAAAxf5/hCTABAAAxf5/hCSgBAAAxf5/hCSABAAAxf5/hCRgBAAAxf5/hCRABAAAxf5/hCQgBAAAxf5/hCQABAAAxf5/hCTgAwAAxf5/hCTAAwAAxf5/hCSgAwAAxf5/hCSAAwAAxf5/hCRgAwAAxf5/hCRAAwAAxf5/hCQgAwAAxf5/hCQAAwAAxf5/hCTgAgAAxf5/hCTAAgAAxf5/hCSgAgAAxf5/hCSAAgAAxf5/hCRgAgAAxf5/hCRAAgAAxf5/hCQgAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIjaQkwA4AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SI2kJDj///9Ii4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+lea rax, [rip + {vg_rsa_private_checked_precomputed_ifma}]
+.base64 "SImEJJgAAAA="
+lea rax, [rip + {vg_sha256_update_scratch}]
+.base64 "SImEJKAAAAA="
+lea rax, [rip + {vg_sha256_finalize_scratch}]
+.base64 "SImEJKgAAAA="
+lea rax, [rip + {vg_hmac_sha256_init_scratch}]
+.base64 "SImEJLAAAAA="
+lea rax, [rip + {vg_hmac_sha256_finalize_scratch}]
+.base64 "SImEJLgAAAA="
+call {vg_rsa_pkcs1_decrypt_precomputed_shared}
+.base64 "SI2kJMgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIjWQk+EyJHCRIjaQkcPD//8X+f4QkcA8AAMX+f4QkUA8AAMX+f4QkMA8AAMX+f4QkEA8AAMX+f4Qk8A4AAMX+f4Qk0A4AAMX+f4QksA4AAMX+f4QkkA4AAMX+f4QkcA4AAMX+f4QkUA4AAMX+f4QkMA4AAMX+f4QkEA4AAMX+f4Qk8A0AAMX+f4Qk0A0AAMX+f4QksA0AAMX+f4QkkA0AAMX+f4QkcA0AAMX+f4QkUA0AAMX+f4QkMA0AAMX+f4QkEA0AAMX+f4Qk8AwAAMX+f4Qk0AwAAMX+f4QksAwAAMX+f4QkkAwAAMX+f4QkcAwAAMX+f4QkUAwAAMX+f4QkMAwAAMX+f4QkEAwAAMX+f4Qk8AsAAMX+f4Qk0AsAAMX+f4QksAsAAMX+f4QkkAsAAMX+f4QkcAsAAMX+f4QkUAsAAMX+f4QkMAsAAMX+f4QkEAsAAMX+f4Qk8AoAAMX+f4Qk0AoAAMX+f4QksAoAAMX+f4QkkAoAAMX+f4QkcAoAAMX+f4QkUAoAAMX+f4QkMAoAAMX+f4QkEAoAAMX+f4Qk8AkAAMX+f4Qk0AkAAMX+f4QksAkAAMX+f4QkkAkAAMX+f4QkcAkAAMX+f4QkUAkAAMX+f4QkMAkAAMX+f4QkEAkAAMX+f4Qk8AgAAMX+f4Qk0AgAAMX+f4QksAgAAMX+f4QkkAgAAMX+f4QkcAgAAMX+f4QkUAgAAMX+f4QkMAgAAMX+f4QkEAgAAMX+f4Qk8AcAAMX+f4Qk0AcAAMX+f4QksAcAAMX+f4QkkAcAAMX+f4QkcAcAAMX+f4QkUAcAAMX+f4QkMAcAAMX+f4QkEAcAAMX+f4Qk8AYAAMX+f4Qk0AYAAMX+f4QksAYAAMX+f4QkkAYAAMX+f4QkcAYAAMX+f4QkUAYAAMX+f4QkMAYAAMX+f4QkEAYAAMX+f4Qk8AUAAMX+f4Qk0AUAAMX+f4QksAUAAMX+f4QkkAUAAMX+f4QkcAUAAMX+f4QkUAUAAMX+f4QkMAUAAMX+f4QkEAUAAMX+f4Qk8AQAAMX+f4Qk0AQAAMX+f4QksAQAAMX+f4QkkAQAAMX+f4QkcAQAAMX+f4QkUAQAAMX+f4QkMAQAAMX+f4QkEAQAAMX+f4Qk8AMAAMX+f4Qk0AMAAMX+f4QksAMAAMX+f4QkkAMAAMX+f4QkcAMAAMX+f4QkUAMAAMX+f4QkMAMAAMX+f4QkEAMAAMX+f4Qk8AIAAMX+f4Qk0AIAAMX+f4QksAIAAMX+f4QkkAIAAMX+f4QkcAIAAMX+f4QkUAIAAMX+f4QkMAIAAMX+f4QkEAIAAMX+f4Qk8AEAAMX+f4Qk0AEAAMX+f4QksAEAAMX+f4QkkAEAAMX+f4QkcAEAAMX+f4QkUAEAAMX+f4QkMAEAAMX+f4QkEAEAAMX+f4Qk8AAAAMX+f4Qk0AAAAMX+f4QksAAAAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSI2kJJAPAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_body_crt_ifma = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body_crt_ifma::vg_rsa_pkcs1_decrypt_precomputed_body_crt_ifma,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed_ifma = sym super::rsa::vg_rsa_private_checked_precomputed_ifma::vg_rsa_private_checked_precomputed_ifma,
+        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
+        vg_hmac_sha256_init_scratch = sym super::hmac_sha256::vg_hmac_sha256_init_scratch::vg_hmac_sha256_init_scratch,
+        vg_hmac_sha256_finalize_scratch = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch::vg_hmac_sha256_finalize_scratch,
     )
 }
 
@@ -707,36 +657,31 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_CRT_ADX_FEATURES: verified_garbage_cp
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3784 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3992 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_crt_adx(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJNj+//9Ii4QkMAEAAEiJBCRIi4QkOAEAAEiJRCQISIuEJEABAABIiUQkEEiLhCRIAQAASIlEJBhIi4QkUAEAAEiJRCQgSIuEJFgBAABIiUQkKEiLhCRgAQAASIlEJDBIi4QkaAEAAEiJRCQ4SIuEJHABAABIiUQkQEiLhCR4AQAASIlEJEhIi4QkgAEAAEiJRCRQSIuEJIgBAABIiUQkWEiLhCSQAQAASIlEJGBIi4QkmAEAAEiJRCRoSIuEJKABAABIiUQkcEiLhCSoAQAASIlEJHhIi4QksAEAAEiJhCSAAAAASIuEJLgBAABIiYQkiAAAAEiLhCTAAQAASImEJJAAAABIibwkqAAAAEiJtCS4AAAASImUJOgAAAA="
-call {vg_rsa_pkcs1_decrypt_precomputed_body_crt_adx}
-.base64 "SImEJPAAAABMi5wkqAEAAEyJXCRwSItMJHBIgcEABAAAMcBFMcBMi5QkuAAAAEmDwgNJweoCScHiAw=="
-20:
-.base64 "SokEAUmDwAhNOdA="
-jne 20b
-.base64 "SIu0JKgAAABMi5QkuAAAAEUxwA=="
-21:
-.base64 "Qg+2BAZCiAQBSYPAAU050A=="
-jne 21b
-.base64 "SIuEJLgAAABJicJIi7wk6AAAAEgrB0iJhCQQAQAAugEAAAA="
-22:
-.base64 "SInWSAHOTIucJBABAABJg+MBRTHJTSnZRTHA"
-23:
-.base64 "Qg+2BAFCD7Y8Bkgxx0whz0gx+EKIBAFJg8ABTTnQ"
-jne 23b
-.base64 "SIuEJBABAABI0ehIiYQkEAEAAEgB0kk50g=="
-jae 22b
-.base64 "SIu8JKgAAABMi5QkuAAAAEUxwA=="
-24:
-.base64 "Qg+2BAFCiAQHSYPAAU050A=="
-jne 24b
-.base64 "SIuEJPAAAABIjaQkKAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iNZCT4TIkcJEiNpCRA8f//xf5/hCSgDgAAxf5/hCSADgAAxf5/hCRgDgAAxf5/hCRADgAAxf5/hCQgDgAAxf5/hCQADgAAxf5/hCTgDQAAxf5/hCTADQAAxf5/hCSgDQAAxf5/hCSADQAAxf5/hCRgDQAAxf5/hCRADQAAxf5/hCQgDQAAxf5/hCQADQAAxf5/hCTgDAAAxf5/hCTADAAAxf5/hCSgDAAAxf5/hCSADAAAxf5/hCRgDAAAxf5/hCRADAAAxf5/hCQgDAAAxf5/hCQADAAAxf5/hCTgCwAAxf5/hCTACwAAxf5/hCSgCwAAxf5/hCSACwAAxf5/hCRgCwAAxf5/hCRACwAAxf5/hCQgCwAAxf5/hCQACwAAxf5/hCTgCgAAxf5/hCTACgAAxf5/hCSgCgAAxf5/hCSACgAAxf5/hCRgCgAAxf5/hCRACgAAxf5/hCQgCgAAxf5/hCQACgAAxf5/hCTgCQAAxf5/hCTACQAAxf5/hCSgCQAAxf5/hCSACQAAxf5/hCRgCQAAxf5/hCRACQAAxf5/hCQgCQAAxf5/hCQACQAAxf5/hCTgCAAAxf5/hCTACAAAxf5/hCSgCAAAxf5/hCSACAAAxf5/hCRgCAAAxf5/hCRACAAAxf5/hCQgCAAAxf5/hCQACAAAxf5/hCTgBwAAxf5/hCTABwAAxf5/hCSgBwAAxf5/hCSABwAAxf5/hCRgBwAAxf5/hCRABwAAxf5/hCQgBwAAxf5/hCQABwAAxf5/hCTgBgAAxf5/hCTABgAAxf5/hCSgBgAAxf5/hCSABgAAxf5/hCRgBgAAxf5/hCRABgAAxf5/hCQgBgAAxf5/hCQABgAAxf5/hCTgBQAAxf5/hCTABQAAxf5/hCSgBQAAxf5/hCSABQAAxf5/hCRgBQAAxf5/hCRABQAAxf5/hCQgBQAAxf5/hCQABQAAxf5/hCTgBAAAxf5/hCTABAAAxf5/hCSgBAAAxf5/hCSABAAAxf5/hCRgBAAAxf5/hCRABAAAxf5/hCQgBAAAxf5/hCQABAAAxf5/hCTgAwAAxf5/hCTAAwAAxf5/hCSgAwAAxf5/hCSAAwAAxf5/hCRgAwAAxf5/hCRAAwAAxf5/hCQgAwAAxf5/hCQAAwAAxf5/hCTgAgAAxf5/hCTAAgAAxf5/hCSgAgAAxf5/hCSAAgAAxf5/hCRgAgAAxf5/hCRAAgAAxf5/hCQgAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIjaQkwA4AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SI2kJDj///9Ii4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+lea rax, [rip + {vg_rsa_private_checked_precomputed_adx}]
+.base64 "SImEJJgAAAA="
+lea rax, [rip + {vg_sha256_update_scratch}]
+.base64 "SImEJKAAAAA="
+lea rax, [rip + {vg_sha256_finalize_scratch}]
+.base64 "SImEJKgAAAA="
+lea rax, [rip + {vg_hmac_sha256_init_scratch}]
+.base64 "SImEJLAAAAA="
+lea rax, [rip + {vg_hmac_sha256_finalize_scratch}]
+.base64 "SImEJLgAAAA="
+call {vg_rsa_pkcs1_decrypt_precomputed_shared}
+.base64 "SI2kJMgAAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIjWQk+EyJHCRIjaQkcPD//8X+f4QkcA8AAMX+f4QkUA8AAMX+f4QkMA8AAMX+f4QkEA8AAMX+f4Qk8A4AAMX+f4Qk0A4AAMX+f4QksA4AAMX+f4QkkA4AAMX+f4QkcA4AAMX+f4QkUA4AAMX+f4QkMA4AAMX+f4QkEA4AAMX+f4Qk8A0AAMX+f4Qk0A0AAMX+f4QksA0AAMX+f4QkkA0AAMX+f4QkcA0AAMX+f4QkUA0AAMX+f4QkMA0AAMX+f4QkEA0AAMX+f4Qk8AwAAMX+f4Qk0AwAAMX+f4QksAwAAMX+f4QkkAwAAMX+f4QkcAwAAMX+f4QkUAwAAMX+f4QkMAwAAMX+f4QkEAwAAMX+f4Qk8AsAAMX+f4Qk0AsAAMX+f4QksAsAAMX+f4QkkAsAAMX+f4QkcAsAAMX+f4QkUAsAAMX+f4QkMAsAAMX+f4QkEAsAAMX+f4Qk8AoAAMX+f4Qk0AoAAMX+f4QksAoAAMX+f4QkkAoAAMX+f4QkcAoAAMX+f4QkUAoAAMX+f4QkMAoAAMX+f4QkEAoAAMX+f4Qk8AkAAMX+f4Qk0AkAAMX+f4QksAkAAMX+f4QkkAkAAMX+f4QkcAkAAMX+f4QkUAkAAMX+f4QkMAkAAMX+f4QkEAkAAMX+f4Qk8AgAAMX+f4Qk0AgAAMX+f4QksAgAAMX+f4QkkAgAAMX+f4QkcAgAAMX+f4QkUAgAAMX+f4QkMAgAAMX+f4QkEAgAAMX+f4Qk8AcAAMX+f4Qk0AcAAMX+f4QksAcAAMX+f4QkkAcAAMX+f4QkcAcAAMX+f4QkUAcAAMX+f4QkMAcAAMX+f4QkEAcAAMX+f4Qk8AYAAMX+f4Qk0AYAAMX+f4QksAYAAMX+f4QkkAYAAMX+f4QkcAYAAMX+f4QkUAYAAMX+f4QkMAYAAMX+f4QkEAYAAMX+f4Qk8AUAAMX+f4Qk0AUAAMX+f4QksAUAAMX+f4QkkAUAAMX+f4QkcAUAAMX+f4QkUAUAAMX+f4QkMAUAAMX+f4QkEAUAAMX+f4Qk8AQAAMX+f4Qk0AQAAMX+f4QksAQAAMX+f4QkkAQAAMX+f4QkcAQAAMX+f4QkUAQAAMX+f4QkMAQAAMX+f4QkEAQAAMX+f4Qk8AMAAMX+f4Qk0AMAAMX+f4QksAMAAMX+f4QkkAMAAMX+f4QkcAMAAMX+f4QkUAMAAMX+f4QkMAMAAMX+f4QkEAMAAMX+f4Qk8AIAAMX+f4Qk0AIAAMX+f4QksAIAAMX+f4QkkAIAAMX+f4QkcAIAAMX+f4QkUAIAAMX+f4QkMAIAAMX+f4QkEAIAAMX+f4Qk8AEAAMX+f4Qk0AEAAMX+f4QksAEAAMX+f4QkkAEAAMX+f4QkcAEAAMX+f4QkUAEAAMX+f4QkMAEAAMX+f4QkEAEAAMX+f4Qk8AAAAMX+f4Qk0AAAAMX+f4QksAAAAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSI2kJJAPAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_body_crt_adx = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body_crt_adx::vg_rsa_pkcs1_decrypt_precomputed_body_crt_adx,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed_adx = sym super::rsa::vg_rsa_private_checked_precomputed_adx::vg_rsa_private_checked_precomputed_adx,
+        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
+        vg_hmac_sha256_init_scratch = sym super::hmac_sha256::vg_hmac_sha256_init_scratch::vg_hmac_sha256_init_scratch,
+        vg_hmac_sha256_finalize_scratch = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch::vg_hmac_sha256_finalize_scratch,
     )
 }
 
@@ -771,35 +716,30 @@ jne 24b
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3784 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 3992 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJNj+//9Ii4QkMAEAAEiJBCRIi4QkOAEAAEiJRCQISIuEJEABAABIiUQkEEiLhCRIAQAASIlEJBhIi4QkUAEAAEiJRCQgSIuEJFgBAABIiUQkKEiLhCRgAQAASIlEJDBIi4QkaAEAAEiJRCQ4SIuEJHABAABIiUQkQEiLhCR4AQAASIlEJEhIi4QkgAEAAEiJRCRQSIuEJIgBAABIiUQkWEiLhCSQAQAASIlEJGBIi4QkmAEAAEiJRCRoSIuEJKABAABIiUQkcEiLhCSoAQAASIlEJHhIi4QksAEAAEiJhCSAAAAASIuEJLgBAABIiYQkiAAAAEiLhCTAAQAASImEJJAAAABIibwkqAAAAEiJtCS4AAAASImUJOgAAAA="
-call {vg_rsa_pkcs1_decrypt_precomputed_body}
-.base64 "SImEJPAAAABMi5wkqAEAAEyJXCRwSItMJHBIgcEABAAAMcBFMcBMi5QkuAAAAEmDwgNJweoCScHiAw=="
-20:
-.base64 "SokEAUmDwAhNOdA="
-jne 20b
-.base64 "SIu0JKgAAABMi5QkuAAAAEUxwA=="
-21:
-.base64 "Qg+2BAZCiAQBSYPAAU050A=="
-jne 21b
-.base64 "SIuEJLgAAABJicJIi7wk6AAAAEgrB0iJhCQQAQAAugEAAAA="
-22:
-.base64 "SInWSAHOTIucJBABAABJg+MBRTHJTSnZRTHA"
-23:
-.base64 "Qg+2BAFCD7Y8Bkgxx0whz0gx+EKIBAFJg8ABTTnQ"
-jne 23b
-.base64 "SIuEJBABAABI0ehIiYQkEAEAAEgB0kk50g=="
-jae 22b
-.base64 "SIu8JKgAAABMi5QkuAAAAEUxwA=="
-24:
-.base64 "Qg+2BAFCiAQHSYPAAU050A=="
-jne 24b
-.base64 "SIuEJPAAAABIjaQkKAEAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iNZCT4TIkcJEiNpCRA8f//8w9/hCSwDgAA8w9/hCSgDgAA8w9/hCSQDgAA8w9/hCSADgAA8w9/hCRwDgAA8w9/hCRgDgAA8w9/hCRQDgAA8w9/hCRADgAA8w9/hCQwDgAA8w9/hCQgDgAA8w9/hCQQDgAA8w9/hCQADgAA8w9/hCTwDQAA8w9/hCTgDQAA8w9/hCTQDQAA8w9/hCTADQAA8w9/hCSwDQAA8w9/hCSgDQAA8w9/hCSQDQAA8w9/hCSADQAA8w9/hCRwDQAA8w9/hCRgDQAA8w9/hCRQDQAA8w9/hCRADQAA8w9/hCQwDQAA8w9/hCQgDQAA8w9/hCQQDQAA8w9/hCQADQAA8w9/hCTwDAAA8w9/hCTgDAAA8w9/hCTQDAAA8w9/hCTADAAA8w9/hCSwDAAA8w9/hCSgDAAA8w9/hCSQDAAA8w9/hCSADAAA8w9/hCRwDAAA8w9/hCRgDAAA8w9/hCRQDAAA8w9/hCRADAAA8w9/hCQwDAAA8w9/hCQgDAAA8w9/hCQQDAAA8w9/hCQADAAA8w9/hCTwCwAA8w9/hCTgCwAA8w9/hCTQCwAA8w9/hCTACwAA8w9/hCSwCwAA8w9/hCSgCwAA8w9/hCSQCwAA8w9/hCSACwAA8w9/hCRwCwAA8w9/hCRgCwAA8w9/hCRQCwAA8w9/hCRACwAA8w9/hCQwCwAA8w9/hCQgCwAA8w9/hCQQCwAA8w9/hCQACwAA8w9/hCTwCgAA8w9/hCTgCgAA8w9/hCTQCgAA8w9/hCTACgAA8w9/hCSwCgAA8w9/hCSgCgAA8w9/hCSQCgAA8w9/hCSACgAA8w9/hCRwCgAA8w9/hCRgCgAA8w9/hCRQCgAA8w9/hCRACgAA8w9/hCQwCgAA8w9/hCQgCgAA8w9/hCQQCgAA8w9/hCQACgAA8w9/hCTwCQAA8w9/hCTgCQAA8w9/hCTQCQAA8w9/hCTACQAA8w9/hCSwCQAA8w9/hCSgCQAA8w9/hCSQCQAA8w9/hCSACQAA8w9/hCRwCQAA8w9/hCRgCQAA8w9/hCRQCQAA8w9/hCRACQAA8w9/hCQwCQAA8w9/hCQgCQAA8w9/hCQQCQAA8w9/hCQACQAA8w9/hCTwCAAA8w9/hCTgCAAA8w9/hCTQCAAA8w9/hCTACAAA8w9/hCSwCAAA8w9/hCSgCAAA8w9/hCSQCAAA8w9/hCSACAAA8w9/hCRwCAAA8w9/hCRgCAAA8w9/hCRQCAAA8w9/hCRACAAA8w9/hCQwCAAA8w9/hCQgCAAA8w9/hCQQCAAA8w9/hCQACAAA8w9/hCTwBwAA8w9/hCTgBwAA8w9/hCTQBwAA8w9/hCTABwAA8w9/hCSwBwAA8w9/hCSgBwAA8w9/hCSQBwAA8w9/hCSABwAA8w9/hCRwBwAA8w9/hCRgBwAA8w9/hCRQBwAA8w9/hCRABwAA8w9/hCQwBwAA8w9/hCQgBwAA8w9/hCQQBwAA8w9/hCQABwAA8w9/hCTwBgAA8w9/hCTgBgAA8w9/hCTQBgAA8w9/hCTABgAA8w9/hCSwBgAA8w9/hCSgBgAA8w9/hCSQBgAA8w9/hCSABgAA8w9/hCRwBgAA8w9/hCRgBgAA8w9/hCRQBgAA8w9/hCRABgAA8w9/hCQwBgAA8w9/hCQgBgAA8w9/hCQQBgAA8w9/hCQABgAA8w9/hCTwBQAA8w9/hCTgBQAA8w9/hCTQBQAA8w9/hCTABQAA8w9/hCSwBQAA8w9/hCSgBQAA8w9/hCSQBQAA8w9/hCSABQAA8w9/hCRwBQAA8w9/hCRgBQAA8w9/hCRQBQAA8w9/hCRABQAA8w9/hCQwBQAA8w9/hCQgBQAA8w9/hCQQBQAA8w9/hCQABQAA8w9/hCTwBAAA8w9/hCTgBAAA8w9/hCTQBAAA8w9/hCTABAAA8w9/hCSwBAAA8w9/hCSgBAAA8w9/hCSQBAAA8w9/hCSABAAA8w9/hCRwBAAA8w9/hCRgBAAA8w9/hCRQBAAA8w9/hCRABAAA8w9/hCQwBAAA8w9/hCQgBAAA8w9/hCQQBAAA8w9/hCQABAAA8w9/hCTwAwAA8w9/hCTgAwAA8w9/hCTQAwAA8w9/hCTAAwAA8w9/hCSwAwAA8w9/hCSgAwAA8w9/hCSQAwAA8w9/hCSAAwAA8w9/hCRwAwAA8w9/hCRgAwAA8w9/hCRQAwAA8w9/hCRAAwAA8w9/hCQwAwAA8w9/hCQgAwAA8w9/hCQQAwAA8w9/hCQAAwAA8w9/hCTwAgAA8w9/hCTgAgAA8w9/hCTQAgAA8w9/hCTAAgAA8w9/hCSwAgAA8w9/hCSgAgAA8w9/hCSQAgAA8w9/hCSAAgAA8w9/hCRwAgAA8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIjaQkwA4AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SI2kJDj///9Ii4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+lea rax, [rip + {vg_rsa_private_checked_precomputed}]
+.base64 "SImEJJgAAAA="
+lea rax, [rip + {vg_sha256_update_scratch}]
+.base64 "SImEJKAAAAA="
+lea rax, [rip + {vg_sha256_finalize_scratch}]
+.base64 "SImEJKgAAAA="
+lea rax, [rip + {vg_hmac_sha256_init_scratch}]
+.base64 "SImEJLAAAAA="
+lea rax, [rip + {vg_hmac_sha256_finalize_scratch}]
+.base64 "SImEJLgAAAA="
+call {vg_rsa_pkcs1_decrypt_precomputed_shared}
+.base64 "SI2kJMgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjaQkcPD///MPf4QkgA8AAPMPf4QkcA8AAPMPf4QkYA8AAPMPf4QkUA8AAPMPf4QkQA8AAPMPf4QkMA8AAPMPf4QkIA8AAPMPf4QkEA8AAPMPf4QkAA8AAPMPf4Qk8A4AAPMPf4Qk4A4AAPMPf4Qk0A4AAPMPf4QkwA4AAPMPf4QksA4AAPMPf4QkoA4AAPMPf4QkkA4AAPMPf4QkgA4AAPMPf4QkcA4AAPMPf4QkYA4AAPMPf4QkUA4AAPMPf4QkQA4AAPMPf4QkMA4AAPMPf4QkIA4AAPMPf4QkEA4AAPMPf4QkAA4AAPMPf4Qk8A0AAPMPf4Qk4A0AAPMPf4Qk0A0AAPMPf4QkwA0AAPMPf4QksA0AAPMPf4QkoA0AAPMPf4QkkA0AAPMPf4QkgA0AAPMPf4QkcA0AAPMPf4QkYA0AAPMPf4QkUA0AAPMPf4QkQA0AAPMPf4QkMA0AAPMPf4QkIA0AAPMPf4QkEA0AAPMPf4QkAA0AAPMPf4Qk8AwAAPMPf4Qk4AwAAPMPf4Qk0AwAAPMPf4QkwAwAAPMPf4QksAwAAPMPf4QkoAwAAPMPf4QkkAwAAPMPf4QkgAwAAPMPf4QkcAwAAPMPf4QkYAwAAPMPf4QkUAwAAPMPf4QkQAwAAPMPf4QkMAwAAPMPf4QkIAwAAPMPf4QkEAwAAPMPf4QkAAwAAPMPf4Qk8AsAAPMPf4Qk4AsAAPMPf4Qk0AsAAPMPf4QkwAsAAPMPf4QksAsAAPMPf4QkoAsAAPMPf4QkkAsAAPMPf4QkgAsAAPMPf4QkcAsAAPMPf4QkYAsAAPMPf4QkUAsAAPMPf4QkQAsAAPMPf4QkMAsAAPMPf4QkIAsAAPMPf4QkEAsAAPMPf4QkAAsAAPMPf4Qk8AoAAPMPf4Qk4AoAAPMPf4Qk0AoAAPMPf4QkwAoAAPMPf4QksAoAAPMPf4QkoAoAAPMPf4QkkAoAAPMPf4QkgAoAAPMPf4QkcAoAAPMPf4QkYAoAAPMPf4QkUAoAAPMPf4QkQAoAAPMPf4QkMAoAAPMPf4QkIAoAAPMPf4QkEAoAAPMPf4QkAAoAAPMPf4Qk8AkAAPMPf4Qk4AkAAPMPf4Qk0AkAAPMPf4QkwAkAAPMPf4QksAkAAPMPf4QkoAkAAPMPf4QkkAkAAPMPf4QkgAkAAPMPf4QkcAkAAPMPf4QkYAkAAPMPf4QkUAkAAPMPf4QkQAkAAPMPf4QkMAkAAPMPf4QkIAkAAPMPf4QkEAkAAPMPf4QkAAkAAPMPf4Qk8AgAAPMPf4Qk4AgAAPMPf4Qk0AgAAPMPf4QkwAgAAPMPf4QksAgAAPMPf4QkoAgAAPMPf4QkkAgAAPMPf4QkgAgAAPMPf4QkcAgAAPMPf4QkYAgAAPMPf4QkUAgAAPMPf4QkQAgAAPMPf4QkMAgAAPMPf4QkIAgAAPMPf4QkEAgAAPMPf4QkAAgAAPMPf4Qk8AcAAPMPf4Qk4AcAAPMPf4Qk0AcAAPMPf4QkwAcAAPMPf4QksAcAAPMPf4QkoAcAAPMPf4QkkAcAAPMPf4QkgAcAAPMPf4QkcAcAAPMPf4QkYAcAAPMPf4QkUAcAAPMPf4QkQAcAAPMPf4QkMAcAAPMPf4QkIAcAAPMPf4QkEAcAAPMPf4QkAAcAAPMPf4Qk8AYAAPMPf4Qk4AYAAPMPf4Qk0AYAAPMPf4QkwAYAAPMPf4QksAYAAPMPf4QkoAYAAPMPf4QkkAYAAPMPf4QkgAYAAPMPf4QkcAYAAPMPf4QkYAYAAPMPf4QkUAYAAPMPf4QkQAYAAPMPf4QkMAYAAPMPf4QkIAYAAPMPf4QkEAYAAPMPf4QkAAYAAPMPf4Qk8AUAAPMPf4Qk4AUAAPMPf4Qk0AUAAPMPf4QkwAUAAPMPf4QksAUAAPMPf4QkoAUAAPMPf4QkkAUAAPMPf4QkgAUAAPMPf4QkcAUAAPMPf4QkYAUAAPMPf4QkUAUAAPMPf4QkQAUAAPMPf4QkMAUAAPMPf4QkIAUAAPMPf4QkEAUAAPMPf4QkAAUAAPMPf4Qk8AQAAPMPf4Qk4AQAAPMPf4Qk0AQAAPMPf4QkwAQAAPMPf4QksAQAAPMPf4QkoAQAAPMPf4QkkAQAAPMPf4QkgAQAAPMPf4QkcAQAAPMPf4QkYAQAAPMPf4QkUAQAAPMPf4QkQAQAAPMPf4QkMAQAAPMPf4QkIAQAAPMPf4QkEAQAAPMPf4QkAAQAAPMPf4Qk8AMAAPMPf4Qk4AMAAPMPf4Qk0AMAAPMPf4QkwAMAAPMPf4QksAMAAPMPf4QkoAMAAPMPf4QkkAMAAPMPf4QkgAMAAPMPf4QkcAMAAPMPf4QkYAMAAPMPf4QkUAMAAPMPf4QkQAMAAPMPf4QkMAMAAPMPf4QkIAMAAPMPf4QkEAMAAPMPf4QkAAMAAPMPf4Qk8AIAAPMPf4Qk4AIAAPMPf4Qk0AIAAPMPf4QkwAIAAPMPf4QksAIAAPMPf4QkoAIAAPMPf4QkkAIAAPMPf4QkgAIAAPMPf4QkcAIAAPMPf4QkYAIAAPMPf4QkUAIAAPMPf4QkQAIAAPMPf4QkMAIAAPMPf4QkIAIAAPMPf4QkEAIAAPMPf4QkAAIAAPMPf4Qk8AEAAPMPf4Qk4AEAAPMPf4Qk0AEAAPMPf4QkwAEAAPMPf4QksAEAAPMPf4QkoAEAAPMPf4QkkAEAAPMPf4QkgAEAAPMPf4QkcAEAAPMPf4QkYAEAAPMPf4QkUAEAAPMPf4QkQAEAAPMPf4QkMAEAAPMPf4QkIAEAAPMPf4QkEAEAAPMPf4QkAAEAAPMPf4Qk8AAAAPMPf4Qk4AAAAPMPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSI2kJJAPAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rsa_pkcs1_decrypt_precomputed_body = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body::vg_rsa_pkcs1_decrypt_precomputed_body,
+        vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
+        vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
+        vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
+        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
+        vg_hmac_sha256_init_scratch = sym super::hmac_sha256::vg_hmac_sha256_init_scratch::vg_hmac_sha256_init_scratch,
+        vg_hmac_sha256_finalize_scratch = sym super::hmac_sha256::vg_hmac_sha256_finalize_scratch::vg_hmac_sha256_finalize_scratch,
     )
 }
 

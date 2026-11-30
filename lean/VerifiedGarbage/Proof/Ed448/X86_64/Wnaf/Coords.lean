@@ -28,8 +28,8 @@ theorem baseCoords_ok {s : State} {base : Addr} (hs : Scr s base) {d : Nat}
       (E u.mem base 8, E u.mem base 9) = Impl.Ed448.SignedWindow.entry d ∧
       SelKeeps (E s.mem base) (E u.mem base) := by
   rw [WP.block_append_iff]
-  refine WP.mono (scanCoord_ok (base_pick 0) hs 8 hd hr) fun a ⟨ka, da, ea⟩ => ?_
-  refine WP.mono (scanCoord_ok (base_pick 1) (ka.scr hs) 9 hd (da.trans hr)) fun u ⟨ku, _, eu⟩ => ?_
+  refine WP.mono (scanCoord_ok (base_pick 0) hs 8 (Nat.le_refl _) hd hr) fun a ⟨ka, da, ea⟩ => ?_
+  refine WP.mono (scanCoord_ok (base_pick 1) (ka.scr hs) 9 (Nat.le_refl _) hd (da.trans hr)) fun u ⟨ku, _, eu⟩ => ?_
   refine ⟨ka.trans ku, ?_, ?_⟩
   · rw [eu, ea]; rfl
   · intro j _ _ h8 h9

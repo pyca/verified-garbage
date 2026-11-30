@@ -31,12 +31,12 @@ variable (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Pr
 
 /-- After q divides p-1, reinitialize the p workspace and check g^q = 1. -/
 def subgroup : List (Prog isa) := [.block [leave]] ++ pSetup ++ [r2] ++
-  pow mul ex sG sK sEp sEl ++ isOne aY ++ [.block [leave]]
+  pow mul ex sG sK sX sXl ++ isOne aY ++ [.block [leave]]
 
 /-- Reduce p-1 modulo the public q, using RSA's arbitrary-width Montgomery
 reduction. Its result is zero exactly when q divides p-1. -/
 def divides : List (Prog isa) :=
-  [.block [leave]] ++ scan sQ ++ pMinus1 ++ wsSetup sEl ++ [.block [enter]] ++ modSetup sEp sEl ++
+  [.block [leave]] ++ scan sQ sX sXl ++ pMinus1 ++ wsSetup sXl ++ [.block [enter]] ++ modSetup sX sXl ++
   Crt.redc mul aX ++ isZero Crt.aXc ++ [.block [.alu .test .rax (.reg .rax)],
     .ite .e (retInner 0) (seqs (subgroup mul ex r2))]
 

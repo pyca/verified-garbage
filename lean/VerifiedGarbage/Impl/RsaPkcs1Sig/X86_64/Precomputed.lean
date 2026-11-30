@@ -24,11 +24,11 @@ def afterPub : Prog isa :=
     (.seq Verify.afterPub (.block [.mov .rcx (.mem (sp 0)), .alu32 .and .rax (.reg .rcx)]))
 
 /-- The precomputed public operation, followed by the original padding check. -/
-def body (pubName : String) (pub : Prog isa) : Prog isa :=
-  .seq (.block pubArgs) (.seq (.call pubName pub) afterPub)
+def body (pubName : String) (pub : Prog isa) (sc : String → Prog isa → Prog isa := .call) : Prog isa :=
+  .seq (.block pubArgs) (.seq (sc pubName pub) afterPub)
 
-def code (pubName : String) (pub : Prog isa) : Prog isa :=
+def code (pubName : String) (pub : Prog isa) (sc : String → Prog isa → Prog isa := .call) : Prog isa :=
   .seq (.block lenCheck)
-    (.ite .ne ret0 (.frame (.alloc frameBytes) (body pubName pub) (.free frameBytes)))
+    (.ite .ne ret0 (.frame (.alloc frameBytes) (body pubName pub sc) (.free frameBytes)))
 
 end VG.Impl.RsaPkcs1Sig.X86_64.Precomputed

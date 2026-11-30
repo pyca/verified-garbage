@@ -335,7 +335,7 @@ theorem reduce_ok {s : State} {base : Addr} (hs : Scr s base) {o : Nat} (ho : o 
       Outside base o 56 s.mem s'.mem := by
   simp only [reduce, List.append_assoc]
   rw [WP.block_append_iff]
-  refine WP.mono (mov32_ok s .r15 0) fun s1 ⟨z1, k1⟩ => ?_
+  refine WP.mono (xor32_ok s .r15) fun s1 ⟨z1, k1⟩ => ?_
   obtain hs1 := hs.of_keeps k1 (by decide)
   rw [WP.block_append_iff]
   refine WP.mono (loads_ok hs1 ACC W W_nodup (by decide) (by decide)) fun s2 ⟨_, v2, k2⟩ => ?_
@@ -419,7 +419,7 @@ theorem reduce_ok {s : State} {base : Addr} (hs : Scr s base) {o : Nat} (ho : o 
     (by decide) rfl (.cons (stable_imm0 _ _) .nil) hc9) fun s10 ⟨c10, _, e10, k10⟩ => ?_
   obtain hs10 := hs9.of_keeps k10 (by decide)
   -- `r15` along the way, and the bounds that exclude overflow.
-  obtain r15_3 : s3.gpr .r15 = 0 := by rw [g k3 _ (by decide), g k2 _ (by decide), z1]; rfl
+  obtain r15_3 : s3.gpr .r15 = 0 := by rw [g k3 _ (by decide), g k2 _ (by decide), z1]
   rw [len64_1] at e4
   simp only [rv, wv, r15_3, toNat_zero64] at e4
   obtain hc1 := Bool.toNat_le c1
@@ -578,11 +578,11 @@ abbrev F (m : Mem) (base : Addr) (o : Nat) : Spec.X448.Fe := toFe (fe m base o)
 /-- A field element's slot: below the product's words. -/
 abbrev Slot (o : Nat) : Prop := o + 56 ≤ ACC
 
-/-- A field operation's effect but for its result: the registers but `clob`,
+/-- A field operation's effect but for its result: the registers but `C`,
 the regions and the memory outside the 56 bytes at `base + o` and the
 product's words are unchanged. -/
-structure Op (base : Addr) (o : Nat) (s s' : State) : Prop where
-  gpr : ∀ r, r ∉ clob → s'.gpr r = s.gpr r
+structure Op (base : Addr) (o : Nat) (s s' : State) (C : List Reg := clob) : Prop where
+  gpr : ∀ r, r ∉ C → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   mem : Outside2 base o 56 ACC 112 s.mem s'.mem
@@ -599,14 +599,14 @@ theorem mv_add (m : Mem) (base : Addr) :
 theorem zeroAcc_ok (s : State) :
     WP isa (.block zeroAcc) s fun s' => rv s' (acc 0) = 0 ∧ Keeps [.r15, .rcx, .rbp] s s' := by
   apply WP.of_runBlock
-  simp only [zeroAcc, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, Option.map_some,
-    State.setReg32, Option.some.injEq, exists_eq_left']
+  simp only [zeroAcc, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32,
+    execAlu32, State.setReg32, Option.bind_some, BitVec.xor_self, Option.some.injEq, exists_eq_left']
   refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
   · simp only [acc, accR_mod, Nat.zero_add, Nat.reduceMod, List.getD_cons_zero,
-      List.getD_cons_succ, rv, RegUpd.gpr_setReg, ite_true, ite_false, reduceCtorEq]
+      List.getD_cons_succ, rv, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, ite_true, ite_false, reduceCtorEq]
     rfl
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [RegUpd.gpr_setReg, hr.1, hr.2.1, hr.2.2, ite_false]
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2.1, hr.2.2, ite_false]
 
 /-- The product of an `a`-word and a `b`-word number has `a + b` words.
 (Exponents are kept symbolic: Lean does not evaluate powers above `2²⁵⁶`.) -/
@@ -865,19 +865,19 @@ theorem sub_ok {s : State} {base : Addr} (hs : Scr s base) {o a b : Nat} (ho : S
   rw [e7, key, Nat.add_mul_mod_self_left]
 
 theorem init_ok (s : State) (k : BitVec 32) :
-    WP isa (.block (([.mov32 .rcx (.imm k), .mov32 .rbp (.imm 0)] : List Instr) ++
-      W.map fun r => .mov32 r (.imm 0))) s fun s' =>
+    WP isa (.block (([.mov32 .rcx (.imm k), .alu32 .xor .rbp (.reg .rbp)] : List Instr) ++
+      W.map fun r => .alu32 .xor r (.reg r))) s fun s' =>
       rv s' W = 0 ∧ s'.gpr .rbp = 0 ∧ s'.gpr .rcx = k.setWidth 64 ∧ Keeps (.rcx :: .rbp :: W) s s' := by
   apply WP.of_runBlock
   simp only [W, List.map_cons, List.map_nil, List.cons_append, List.nil_append, runBlock_cons,
-    runStep_some, runBlock_nil, exec, readSrc32, Option.map_some, State.setReg32,
-    Option.some.injEq, exists_eq_left']
+    runStep_some, runBlock_nil, exec, execAlu32, readSrc32, Option.map_some, Option.bind_some, State.setReg32,
+    BitVec.xor_self, Option.some.injEq, exists_eq_left']
   refine ⟨?_, ?_, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
-  · simp only [rv, RegUpd.gpr_setReg, ite_true, ite_false, reduceCtorEq]; rfl
-  · simp only [RegUpd.gpr_setReg, ite_true, ite_false, reduceCtorEq]; rfl
-  · simp only [RegUpd.gpr_setReg, ite_true, ite_false, reduceCtorEq]
+  · simp only [rv, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, ite_true, ite_false, reduceCtorEq]; rfl
+  · simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, ite_true, ite_false, reduceCtorEq]; rfl
+  · simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, ite_true, ite_false, reduceCtorEq]
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [RegUpd.gpr_setReg, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1,
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1,
       hr.2.2.2.2.2.1, hr.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.2, ite_false]
 
 theorem ldStable_scs {X : List Reg} {s : State} {base : Addr} (hs : Scr s base) (hX : .rdi ∉ X) :

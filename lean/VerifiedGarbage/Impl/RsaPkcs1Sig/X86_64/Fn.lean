@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.X86_64.Sign
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.X86_64.Precomputed
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.X86_64.RecoverPrecomputed
@@ -20,20 +21,47 @@ namespace VG.Impl.RsaPkcs1Sig.X86_64.Fn
 
 open VG.X86_64
 open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
+open VG.Impl.ForwardCall.X86_64 (forwardS)
 
-/-- `Spec.RsaPkcs1Sig.signPrecomputedApi`'s function as emitted, over the
-checked private operation `priv` named `privName`. -/
+/-- A call of `c` through the slot at `[rsp + d]`, which holds its address. -/
+def slotCall (d : Nat) (n : String) (c : Prog isa) : Prog isa :=
+  .icall (.callm { base := .rsp, disp := (d : Int) }) n c (.block [])
+
+/-- `vg_rsa_pkcs1_sign_precomputed_shared`: `Sign.codeP`, calling the private
+operation through a slot above its 17 stack arguments. Its code is the same
+whatever that is, and so is that of the functions after it. -/
+def signShared (privName : String) (priv : Prog isa) : Prog isa :=
+  Sign.codeP privName priv (slotCall (Sign.frameBytes + 8 * 18))
+
+/-- `vg_rsa_pkcs1_verify_precomputed_shared`: `Precomputed.code`, calling the
+public operation through a slot above its 7 stack arguments. -/
+def verifyShared (pubName : String) (pub : Prog isa) : Prog isa :=
+  Precomputed.code pubName pub (slotCall (Verify.frameBytes + 8 * 8))
+
+/-- `vg_rsa_pkcs1_recover_precomputed_shared`: `RecoverPrecomputed.code`,
+calling the public operation through a slot above its 7 stack arguments. -/
+def recoverShared (pubName : String) (pub : Prog isa) : Prog isa :=
+  RecoverPrecomputed.code pubName pub (slotCall (Verify.frameBytes + 8 * 8))
+
+/-- `Spec.RsaPkcs1Sig.signPrecomputedApi`'s function as emitted, which calls
+`signShared` with the address of the checked private operation `priv` named
+`privName`: the cleanup zeroes the 4616 bytes of stack its frame (152), its
+call (8) and `signShared` (4456) use. -/
 def signPrecomputed (v : VecLevel) (privName : String) (priv : Prog isa) : Prog isa :=
-  scrubAll v 32 4456 (Sign.codeP privName priv)
+  scrubAll v 32 4616 (forwardS 152 17 [privName] "vg_rsa_pkcs1_sign_precomputed_shared" (signShared privName priv))
 
-/-- `Spec.RsaPkcs1Sig.verifyPrecomputedApi`'s function as emitted, over the
-public operation `pub` named `pubName`. -/
+/-- `Spec.RsaPkcs1Sig.verifyPrecomputedApi`'s function as emitted, which calls
+`verifyShared` with the address of the public operation `pub` named `pubName`:
+the cleanup zeroes the 2232 bytes of stack its frame (72), its call (8) and
+`verifyShared` (2152) use. -/
 def verifyPrecomputed (v : VecLevel) (pubName : String) (pub : Prog isa) : Prog isa :=
-  scrubAll v 32 2152 (Precomputed.code pubName pub)
+  scrubAll v 32 2232 (forwardS 72 7 [pubName] "vg_rsa_pkcs1_verify_precomputed_shared" (verifyShared pubName pub))
 
-/-- `Spec.RsaPkcs1Sig.recoverPrecomputedApi`'s function as emitted, over the
-public operation `pub` named `pubName`. -/
+/-- `Spec.RsaPkcs1Sig.recoverPrecomputedApi`'s function as emitted, which
+calls `recoverShared` with the address of the public operation `pub` named
+`pubName`: the cleanup zeroes the 2232 bytes of stack its frame (72), its call
+(8) and `recoverShared` (2152) use. -/
 def recoverPrecomputed (v : VecLevel) (pubName : String) (pub : Prog isa) : Prog isa :=
-  scrubAll v 32 2152 (RecoverPrecomputed.code pubName pub)
+  scrubAll v 32 2232 (forwardS 72 7 [pubName] "vg_rsa_pkcs1_recover_precomputed_shared" (recoverShared pubName pub))
 
 end VG.Impl.RsaPkcs1Sig.X86_64.Fn

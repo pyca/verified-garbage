@@ -166,7 +166,7 @@ def accR (k : Nat) : Nat → Reg := fun n => [Reg.r15, .rcx, .rbp].getD ((k + n)
 `ACC + 8k` and cleared. -/
 def column (x : Nat → Src) (y : Nat → Reg) (ts : List Term) (k : Nat) : List Instr :=
   ts.flatMap (fun t => term (x t.i) (y t.j) (accR k 0) (accR k 1) (accR k 2) t.dbl) ++
-    [.store (sc (ACC + 8 * k)) (accR k 0), .mov32 (accR k 0) (.imm 0)]
+    [.store (sc (ACC + 8 * k)) (accR k 0), .alu32 .xor (accR k 0) (.reg (accR k 0))]
 
 /-- The fourteen columns of a product. -/
 def columns (x : Nat → Src) (y : Nat → Reg) (cols : Nat → List Term) : List Instr :=
@@ -183,7 +183,8 @@ def sqrCol (k : Nat) : List Term :=
     if k % 2 = 0 ∧ k < 14 then [⟨k / 2, k / 2, false⟩] else []
 
 /-- The accumulator's registers cleared. -/
-def zeroAcc : List Instr := [.mov32 .r15 (.imm 0), .mov32 .rcx (.imm 0), .mov32 .rbp (.imm 0)]
+def zeroAcc : List Instr :=
+  [.alu32 .xor .r15 (.reg .r15), .alu32 .xor .rcx (.reg .rcx), .alu32 .xor .rbp (.reg .rbp)]
 
 /-- `t:c = t + c + ai · src` (a multiply-accumulate step; it never
 overflows). `mov32` loads the low half of a word. -/
@@ -208,7 +209,7 @@ low half of the next, but for word 3, whose halves (`h 13`'s high half and
 `h 7`'s low half) are not next to each other in memory, and so are put
 together in `rcx`. -/
 def reduce (o : Nat) : List Instr :=
-  [.mov32 .r15 (.imm 0)] ++ loads ACC W ++
+  [.alu32 .xor .r15 (.reg .r15)] ++ loads ACC W ++
   chain .add .adc W ((List.range 7).map fun i => .mem (sc (h (7 + i)))) ++
   [.alu .adc .r15 (.imm 0),
     .mov .rax (.mem (sc (h 10))), .mov32 .rdx (.reg .rax), .alu .sub .rax (.reg .rdx)] ++
@@ -231,8 +232,8 @@ def sqr (o a : Nat) : List Instr :=
 
 /-- `[o] = k · [a]`, for a constant `k < 2³¹`. -/
 def mulSmall (o a : Nat) (k : BitVec 32) : List Instr :=
-  [.mov32 .rcx (.imm k), .mov32 .rbp (.imm 0)] ++
-    (W.map fun r => .mov32 r (.imm 0)) ++
+  [.mov32 .rcx (.imm k), .alu32 .xor .rbp (.reg .rbp)] ++
+    (W.map fun r => .alu32 .xor r (.reg r)) ++
     mulSteps W ((List.range 7).map fun i => .mov .rax (.mem (sc (a + 8 * i)))) ++
     [.mov .r15 (.reg .rbp)] ++ fold2 ++ stores o W
 
@@ -278,21 +279,29 @@ def baseline : Field where
 
 /-! ## The ladder -/
 
+/-- The registers the ladder's multiplications and squarings may write besides
+those of `Field`, in the registers that keep them over an iteration's
+arithmetic. -/
+def keepIn : List Instr := [.xop (.movq .xmm6 .rbx), .xop (.movq .xmm7 .rsi)]
+
+def keepOut : List Instr := [.movqR .rbx .xmm6, .movqR .rsi .xmm7]
+
 /-- One iteration of the ladder, for the bit `t = rbx - 1`: `k_t` from
 `BITS`, `swap ^= k_t` into the mask `rcx = -swap`, the swaps, `swap = k_t`,
 and the formulas of RFC 7748 §5, ordered by their dependencies rather than
 as the RFC lists them, so that independent multiplications are next to each
-other and the processor overlaps them. -/
+other and the processor overlaps them. `F`'s multiplications and squarings may
+also write `rbx` and `rsi`. -/
 def step (F : Field) : List Instr :=
   [.alu .sub .rbx (.imm 1), .movzx8 .rax { base := .rdi, index := some .rbx, disp := BITS },
     .mov .rdx (.mem (sc SWAP)), .alu .xor .rdx (.reg .rax), .store (sc SWAP) .rax,
-    .mov32 .rcx (.imm 0), .alu .sub .rcx (.reg .rdx)] ++
+    .alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg .rdx)] ++ keepIn ++
   cswap X2 X3 ++ cswap Z2 Z3 ++
   add A X2 Z2 ++ sub B X2 Z2 ++ add C X3 Z3 ++ sub D X3 Z3 ++
   F.sqr AA A ++ F.sqr BB B ++ F.mul DA D A ++ F.mul CB C B ++
   sub E AA BB ++ sub Z3 DA CB ++ add X3 DA CB ++ F.a24 Z2 E ++
   F.sqr Z3 Z3 ++ F.sqr X3 X3 ++ add Z2 AA Z2 ++ F.mul Z3 X1 Z3 ++
-  F.mul X2 AA BB ++ F.mul Z2 E Z2 ++
+  F.mul X2 AA BB ++ F.mul Z2 E Z2 ++ keepOut ++
   [.alu .test .rbx (.reg .rbx)]
 
 /-- The 448 iterations, for `t` from 447 down to 0. -/
@@ -311,14 +320,14 @@ def bitAt (j : Nat) : MemOp :=
 `rbx`) of the scalar at `rsi`; then the clamped bits: `BITS[0..1] = 0` and
 `BITS[447] = 1` (RFC 7748 §5, `decodeScalar448`). -/
 def bits : Prog isa :=
-  .seq (.block [.mov32 .rbx (.imm 0)]) (.seq (.loop (.block (
+  .seq (.block [.alu32 .xor .rbx (.reg .rbx)]) (.seq (.loop (.block (
     [.movzx8 .rax { base := .rsi, index := some .rbx }] ++
     ((List.range 8).flatMap fun j =>
       [.mov .rdx (.reg .rax)] ++ (if j = 0 then [] else [.shift .shr .rdx j]) ++
       [.alu .and .rdx (.imm 1),
         .store8 (bitAt j) .rdx]) ++
     [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm 56)])) .ne)
-    (.block [.mov32 .rax (.imm 0), .store8 (sc BITS) .rax, .store8 (sc (BITS + 1)) .rax,
+    (.block [.alu32 .xor .rax (.reg .rax), .store8 (sc BITS) .rax, .store8 (sc (BITS + 1)) .rax,
       .mov32 .rax (.imm 1), .store8 (sc (BITS + 447)) .rax]))
 
 /-! ## Powers
@@ -442,7 +451,7 @@ def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (sc d))
 `x1 = x3 = u`, `x2 = 1`, `z2 = 0`, `z3 = 1`, `swap = 0`. -/
 def ladderInit : List Instr :=
   stores X1 W ++ stores X3 W ++
-    [.mov32 .rax (.imm 0), .mov32 .rdx (.imm 1)] ++
+    [.alu32 .xor .rax (.reg .rax), .mov32 .rdx (.imm 1)] ++
     stores X2 [.rdx, .rax, .rax, .rax, .rax, .rax, .rax] ++
     stores Z2 [.rax, .rax, .rax, .rax, .rax, .rax, .rax] ++
     stores Z3 [.rdx, .rax, .rax, .rax, .rax, .rax, .rax] ++ [.store (sc SWAP) .rax]
@@ -472,7 +481,7 @@ def finish (F : Field) : List Instr :=
 
 /-- The swap after the loop. -/
 def lastSwap : List Instr :=
-  [.mov .rdx (.mem (sc SWAP)), .mov32 .rcx (.imm 0), .alu .sub .rcx (.reg .rdx)] ++
+  [.mov .rdx (.mem (sc SWAP)), .alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg .rdx)] ++
   cswap X2 X3 ++ cswap Z2 Z3
 
 /-- X448 with the ladder `lad` (which leaves the ladder's final state in the
@@ -488,9 +497,5 @@ point, whose setup writes its u-coordinate, 5, instead of reading one
 def x448BaseOf (F : Field) (lad : Prog isa) (inv : Prog isa) : Prog isa :=
   .seq (.block setupBase) <| .seq bits <| .seq (.block [.mov .rsi (.reg .r15)]) <| .seq lad <|
     .seq (.block lastSwap) <| .seq inv (.block (finish F))
-
-def x448 : Prog isa := x448Of baseline (ladderCall baseline "vg_x448_ladder") (invertCall baseline "vg_gf448_r64_sqn_mul")
-
-def x448Base : Prog isa := x448BaseOf baseline (ladderCall baseline "vg_x448_ladder") (invertCall baseline "vg_gf448_r64_sqn_mul")
 
 end VG.Impl.X448.X86_64

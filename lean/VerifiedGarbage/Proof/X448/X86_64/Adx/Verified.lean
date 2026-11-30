@@ -5,11 +5,12 @@ import VerifiedGarbage.Proof.X448.X86_64.Adx.Sqr
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
+import VerifiedGarbage.Proof.Framework.X86_64.Outline
 import VerifiedGarbage.Proof.X448.X86_64.Verified
 import VerifiedGarbage.Proof.Framework.LitShare
 public import VerifiedGarbage.Proof.X448.X86_64.Main
 import VerifiedGarbage.Proof.X448.X86_64.Adx.Lit
-public import VerifiedGarbage.Impl.X448.X86_64.Adx
+public import VerifiedGarbage.Impl.X448.X86_64.Call
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.X448.X86_64.Lit
@@ -21,7 +22,7 @@ meta import VerifiedGarbage.Proof.X448.X86_64.Verified
 meta import VerifiedGarbage.Proof.Framework.LitShare
 meta import VerifiedGarbage.Proof.X448.X86_64.Main
 meta import VerifiedGarbage.Proof.X448.X86_64.Adx.Lit
-meta import VerifiedGarbage.Impl.X448.X86_64.Adx
+meta import VerifiedGarbage.Impl.X448.X86_64.Call
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.X448.X86_64.Lit
@@ -48,16 +49,13 @@ namespace VG.Proof.X448.X86_64
 open VG VG.X86_64
 
 theorem x448Adx_ok (s : State) (hs : Proof.X448.x448X86_64.pre s) :
-    ∃ t s', Exec isa Impl.X448.X86_64.x448Adx.inline s t s' ∧ abiPreserved s s' ∧
+    ∃ t s', Exec isa (Impl.X448.X86_64.x448Flat Impl.X448.X86_64.adx Impl.X448.X86_64.adxCall "_adx").inlineAll s t s' ∧ abiPreserved s s' ∧
       Proof.X448.x448X86_64.post s s' := by
-  have hc : WP isa Impl.X448.X86_64.x448Adx.inline s
-      (fun u => gprPreserved s u ∧ Proof.X448.x448X86_64.post s u) := by
-    change WP isa (Impl.X448.X86_64.x448Of Impl.X448.X86_64.adx (Impl.X448.X86_64.ladder Impl.X448.X86_64.adx)
-      (Impl.X448.X86_64.invertCall Impl.X448.X86_64.adx ("vg_gf448_r64_sqn_mul" ++ "_adx")).inline) s _
-    exact correct_of adx_ok (fun h => ladder_post adx_ok h)
-      (fun h => invertCall_post adx_ok _ (keep := []) (by simp) h) (Pre.of s hs)
-  obtain ⟨t, s', he, h⟩ := hc
-  exact ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; lit_decide) he h.1, h.2⟩
+  obtain ⟨t, s', he, h⟩ := correct_flat adx_ok (adxCall_ok adx_ok) adxCall_scal
+    (keepField_ok (adxCall_ok adx_ok) adxCall_scal fun hs _ _ ho ha => adx_ok.a24 hs ho ha) "_adx" (Pre.of s hs)
+  obtain ⟨t', he'⟩ := Runs.outline _ _ _ _ _ he
+  exact ⟨t, s', he, abiPreserved_of_exec (c := Impl.X448.X86_64.x448Adx.inlineAll)
+    (Code.allInstrs_inlineAll (by lit_decide)) he' h.1, h.2⟩
 
 /-- The code without its displacements: from a taint that knows no region
 bases, the analysis does not read them (`Proof/Framework/X86_64/TaintErase.lean`),
@@ -79,21 +77,19 @@ theorem x448Adx_ct : ConstantTime isa Proof.X448.x448X86_64.pre Proof.X448.x448X
   rcases hr with rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption
 
 theorem x448Adx_verified :
-    Verified X86_64.target Impl.X448.X86_64.x448Adx (Proof.X448.x448Contract X86_64.abi 8) :=
-  Verified.of_inline_ct (by lit_decide) x448Adx_ok x448Adx_ct x448_implies8
-    (fun _ h => Sig.clear_of_pre h) x448_patch
+    Verified X86_64.target Impl.X448.X86_64.x448Adx (Proof.X448.x448Contract X86_64.abi 16) :=
+  Verified.of_runs_ct (b := Impl.X448.X86_64.x448Flat Impl.X448.X86_64.adx Impl.X448.X86_64.adxCall "_adx")
+    (Runs.outline _ _) (d := 2) (by lit_decide) (by decide) x448Adx_ok x448Adx_ct x448_implies16
+    (fun _ h => Sig.clearN_of_pre (d := 1) h) x448_patch
 
 theorem x448BaseAdx_ok (s : State) (hs : Proof.X448.x448BaseX86_64.pre s) :
-    ∃ t s', Exec isa Impl.X448.X86_64.x448BaseAdx.inline s t s' ∧ abiPreserved s s' ∧
+    ∃ t s', Exec isa (Impl.X448.X86_64.x448BaseFlat Impl.X448.X86_64.adx Impl.X448.X86_64.adxCall "_adx").inlineAll s t s' ∧ abiPreserved s s' ∧
       Proof.X448.x448BaseX86_64.post s s' := by
-  have hc : WP isa Impl.X448.X86_64.x448BaseAdx.inline s
-      (fun u => gprPreserved s u ∧ Proof.X448.x448BaseX86_64.post s u) := by
-    change WP isa (Impl.X448.X86_64.x448BaseOf Impl.X448.X86_64.adx (Impl.X448.X86_64.ladder Impl.X448.X86_64.adx)
-      (Impl.X448.X86_64.invertCall Impl.X448.X86_64.adx ("vg_gf448_r64_sqn_mul" ++ "_adx")).inline) s _
-    exact correctBase_of adx_ok (fun h => ladder_post adx_ok h)
-      (fun h => invertCall_post adx_ok _ (keep := []) (by simp) h) (BasePre.of s hs)
-  obtain ⟨t, s', he, h⟩ := hc
-  exact ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; lit_decide) he h.1, h.2⟩
+  obtain ⟨t, s', he, h⟩ := correctBase_flat adx_ok (adxCall_ok adx_ok) adxCall_scal
+    (keepField_ok (adxCall_ok adx_ok) adxCall_scal fun hs _ _ ho ha => adx_ok.a24 hs ho ha) "_adx" (BasePre.of s hs)
+  obtain ⟨t', he'⟩ := Runs.outline _ _ _ _ _ he
+  exact ⟨t, s', he, abiPreserved_of_exec (c := Impl.X448.X86_64.x448BaseAdx.inlineAll)
+    (Code.allInstrs_inlineAll (by lit_decide)) he' h.1, h.2⟩
 
 /-- `x448AdxErased` for `vg_x448_base_adx`. -/
 def x448BaseAdxErased : Prog isa := Code.erase Impl.X448.X86_64.x448BaseAdx
@@ -110,8 +106,9 @@ theorem x448BaseAdx_ct : ConstantTime isa Proof.X448.x448BaseX86_64.pre Proof.X4
   rcases hr with rfl | rfl | rfl | rfl <;> with_reducible assumption
 
 theorem x448BaseAdx_verified :
-    Verified X86_64.target Impl.X448.X86_64.x448BaseAdx (Spec.X448.x448BaseContract X86_64.abi 8) :=
-  Verified.of_inline_ct (by lit_decide) x448BaseAdx_ok x448BaseAdx_ct x448Base_implies8
-    (fun _ h => Sig.clear_of_pre h) x448Base_patch
+    Verified X86_64.target Impl.X448.X86_64.x448BaseAdx (Spec.X448.x448BaseContract X86_64.abi 16) :=
+  Verified.of_runs_ct (b := Impl.X448.X86_64.x448BaseFlat Impl.X448.X86_64.adx Impl.X448.X86_64.adxCall "_adx")
+    (Runs.outline _ _) (d := 2) (by lit_decide) (by decide) x448BaseAdx_ok x448BaseAdx_ct x448Base_implies16
+    (fun _ h => Sig.clearN_of_pre (d := 1) h) x448Base_patch
 
 end VG.Proof.X448.X86_64

@@ -183,9 +183,9 @@ structure Cfg where
   else they run them inline. -/
   inverse : Option Impl.Weierstrass.Inverse.Curve := none
   /-- With `inverse`, for four, six or nine words: whether the inversions are calls of
-  the functions that every such curve of as many words shares, `vg_inv4_mod_p` and
-  `vg_inv4_mod_n` (`invSharedName`; `InvCfg.seed`), which read their modulus's constants
-  where the call stores them (`invConsts`), rather than of the curve's own. -/
+  the one function that every such curve of as many words shares, `vg_inv4`
+  (`invSharedName`; `InvCfg.seed`), which reads its modulus, input and constants
+  where the call stores them (`invArgs`, `invConsts`), rather than of the curve's own. -/
   invShared : Bool := false
   /-- The curve whose function `vg_<curve>_check_point`
   (`Proof/Weierstrass/CheckPointContract.lean`) checks the public point and selects
@@ -208,7 +208,7 @@ structure Cfg where
   which the curve's ECDH functions with the same layout share. -/
   ecdhTable : Bool := false
   /-- Whether the parts of joint verification (`Verify.X86_64.Cfg.jointVerifyWith`) that
-  call nothing and are the same for every way of computing the points are calls of
+  are the same for every way of computing the points are calls of
   functions, `vg_ecdsa_<curve>_verify_<part>` (with `fnSuffix`, `Verify.X86_64.Cfg.shareV`),
   which the curve's verification functions with the same configuration share. -/
   verifyShared : Bool := false
@@ -258,8 +258,10 @@ both configurations call one function (`pSuffix`). -/
 def MPI : Mod := { c.MP' with adx := c.adx && c.n != 9 }
 /-- `MP'`, but written out in the loops that run the most products (`hot`). -/
 def MH : Mod := { c.MP' with inl := c.hot }
+/-- The order: for four words, whose products are calls of a function
+(`opProgN`), without BMI2 and ADX, so that both configurations call it. -/
 def MN' : Mod :=
-  { n := c.n, mo := c.sl MN, tmp := c.sl TMP, minv := BitVec.ofNat 64 (minv c.C.n), adx := c.adx,
+  { n := c.n, mo := c.sl MN, tmp := c.sl TMP, minv := BitVec.ofNat 64 (minv c.C.n), adx := c.adx && c.n != 4,
     fnN := fnNOk c.n c.C.n }
 
 
@@ -344,11 +346,16 @@ def powN : PowCfg := ⟨c.MN', c.sl ACC, c.sl PT, c.sl KM, c.sl ONEN, bitsAt c.n
 def invP : InvCfg := .ofMod c.MPI (c.sl ACC) (c.sl RZ) (bitsAt c.n 3) c.C.p
 def invN : InvCfg := .ofMod c.MN' (c.sl ACC) (c.sl KM) (bitsAt c.n 3) c.C.n
 
-/-- The inversions that curves of as many words share (`invShared`): their constants, the
-seed and `-m⁻¹ mod 2⁶⁴`, in `PT`'s and `TMP`'s slots, which they do not
+/-- The inversion that curves of as many words share (`invShared`), for `p` and
+for `n`: the modulus in `DX`'s slot, the input in `DY`'s, and its constants,
+the seed and `-m⁻¹ mod 2⁶⁴`, in `PT`'s and `TMP`'s slots, which it does not
 otherwise use. -/
-def invPS : InvCfg := .ofModS c.MP' (c.sl ACC) (c.sl RZ) (bitsAt c.n 3) c.C.p (c.sl PT) (c.sl TMP)
-def invNS : InvCfg := .ofModS c.MN' (c.sl ACC) (c.sl KM) (bitsAt c.n 3) c.C.n (c.sl PT) (c.sl TMP)
+def invCfgS (M : Mod) (m : Nat) : InvCfg :=
+  .ofModS { M with mo := c.sl DX } (c.sl ACC) (c.sl DY) (bitsAt c.n 3) m (c.sl PT) (c.sl TMP)
+
+/-- A shared inversion's modulus and input, from `M`'s and slot `base`. -/
+def invArgs (M : Mod) (base : Nat) : List Instr :=
+  copy c.n (c.sl DX) M.mo ++ copy c.n (c.sl DY) (c.sl base)
 
 /-- The stores of a shared inversion's constants: `-m⁻¹ mod 2⁶⁴` of `M` in
 `TMP`'s slot and the `n` words of `seed` in `PT`'s, through `rax`. -/
@@ -383,6 +390,16 @@ def winCfg (px py bm : Nat) : WinCfg where
   tbl := c.winTbl
   J := c.winJ
   one := c.mont 1
+
+/-- The suffix of the functions' names: `_adx` with BMI2 and ADX. -/
+def fnSuffix : String := if c.adx then "_adx" else ""
+
+/-- The name of the function that `WinCfg.window`'s additions call (the curve named
+by `checkPoint`). -/
+def winAddFn : String :=
+  (match c.checkPoint with
+    | some C => s!"vg_{C.curve}_win_add"
+    | none => "vg_win_add") ++ c.fnSuffix
 
 /-- `k + offset J` and its bits, from the slot at `k`. -/
 def winPrep (k : Nat) : Prog isa :=
@@ -425,9 +442,6 @@ def invFnX (body : Prog isa) : Prog isa :=
 `xmm` registers for fewer than six words (`invFnX`). -/
 def invFn (body : Prog isa) : Prog isa := if c.n < 6 then invFnX body else c.invFnS body
 
-/-- The suffix of the functions' names: `_adx` with BMI2 and ADX. -/
-def fnSuffix : String := if c.adx then "_adx" else ""
-
 /-- The suffix of `vg_<curve>_inv_mod_n`'s name: `fnSuffix`, but none for nine
 words, whose products modulo `n` use neither BMI2 nor ADX (`Mont.X86_64.mul`),
 so that both configurations call the one function. -/
@@ -438,25 +452,27 @@ words, whose inversion multiplies without BMI2 and ADX (`MPI`), so that both
 configurations call the one function. -/
 def pSuffix : String := if c.n = 9 then "" else c.fnSuffix
 
-/-- The name of the inversion modulo `p` or `n` that curves of as many words share
-(`invShared`). -/
-def invSharedName (m : String) : String :=
-  (if c.n = 4 then "vg_inv4_mod_" else if c.n = 6 then "vg_inv6_mod_" else "vg_inv9_mod_") ++ m
+/-- The name of the inversion that curves of as many words share (`invShared`). -/
+def invSharedName : String :=
+  if c.n = 4 then "vg_inv4" else if c.n = 6 then "vg_inv6" else "vg_inv9"
+
+/-- `[ACC] = [base]^(m-2)` modulo `M`'s modulus `m`, by a call of the shared inversion. -/
+def invCallS (M : Mod) (m base : Nat) : Prog isa :=
+  .seq (.block (c.invArgs M base ++ c.invConsts M ((c.invCfgS M m).seedOf m)))
+    (.call c.invSharedName (invFnX (InvCfg.inv (c.invCfgS M m))))
 
 /-- `Z^(p-2)` and `k^(n-2)` into `ACC`: calls of `vg_<curve>_inv_mod_p` and
 `_n` (`invFn`), else inline (`pPowI`, `nPowI`). -/
 def pPow : Prog isa :=
   match c.inverse with
   | some C =>
-    if c.invShared then
-      .seq (.block (c.invConsts c.MP' (c.invPS.seedOf c.C.p))) (.call (c.invSharedName "p") (invFnX (InvCfg.inv c.invPS)))
+    if c.invShared then c.invCallS c.MP' c.C.p RZ
     else .call (s!"vg_{C.curve}_inv_mod_p" ++ c.pSuffix) (c.invFn c.pPowI)
   | none => c.pPowI
 def nPow : Prog isa :=
   match c.inverse with
   | some C =>
-    if c.invShared then
-      .seq (.block (c.invConsts c.MN' (c.invNS.seedOf c.C.n))) (.call (c.invSharedName "n") (invFnX (InvCfg.inv c.invNS)))
+    if c.invShared then c.invCallS c.MN' c.C.n KM
     else .call (s!"vg_{C.curve}_inv_mod_n" ++ c.nSuffix) (c.invFn c.nPowI)
   | none => c.nPowI
 
@@ -560,13 +576,13 @@ def middle : Prog isa :=
   if c.affineOn then
     progs [c.affineX,
       .block (Mont.X86_64.add c.MN' (c.sl RR) (c.sl X) (c.sl ZERO)),
-      opProg c.MN' (.mul (c.sl KM) (c.sl K) (c.sl R2N)),
+      opProgN c.MN' (.mul (c.sl KM) (c.sl K) (c.sl R2N)),
       .block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR))]
   else
   progs [c.mulPF (c.sl XM) (c.sl RX) (c.sl ACC),
     c.mulPF (c.sl X) (c.sl XM) (c.sl ONE),
     .block (Mont.X86_64.add c.MN' (c.sl RR) (c.sl X) (c.sl ZERO)),
-    opProg c.MN' (.mul (c.sl KM) (c.sl K) (c.sl R2N)),
+    opProgN c.MN' (.mul (c.sl KM) (c.sl K) (c.sl R2N)),
     .block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR))]
 
 /-- `r ‖ s` (or zeros) to `out`, the flag's low bit to `rax`, and the
@@ -579,13 +595,13 @@ def finish : List Instr :=
 
 /-- `s = k⁻¹ (e + r d) mod n`, with `k⁻¹ R` in `ACC`, and its check. -/
 def scalar : Prog isa :=
-  progs [opProg c.MN' (.mul (c.sl RM) (c.sl RR) (c.sl R2N)),
-    opProg c.MN' (.mul (c.sl DM) (c.sl D) (c.sl R2N)),
-    opProg c.MN' (.mul (c.sl EM) (c.sl E) (c.sl R2N)),
-    opProg c.MN' (.mul (c.sl TT) (c.sl RM) (c.sl DM)),
+  progs [opProgN c.MN' (.mul (c.sl RM) (c.sl RR) (c.sl R2N)),
+    opProgN c.MN' (.mul (c.sl DM) (c.sl D) (c.sl R2N)),
+    opProgN c.MN' (.mul (c.sl EM) (c.sl E) (c.sl R2N)),
+    opProgN c.MN' (.mul (c.sl TT) (c.sl RM) (c.sl DM)),
     .block (Mont.X86_64.add c.MN' (c.sl TT) (c.sl TT) (c.sl EM)),
-    opProg c.MN' (.mul (c.sl SM) (c.sl ACC) (c.sl TT)),
-    opProg c.MN' (.mul (c.sl SS) (c.sl SM) (c.sl ONE)),
+    opProgN c.MN' (.mul (c.sl SM) (c.sl ACC) (c.sl TT)),
+    opProgN c.MN' (.mul (c.sl SS) (c.sl SM) (c.sl ONE)),
     .block (c.checkNonzero (c.sl SS) ++ c.finish)]
 
 /-- `vg_<curve>_mul_base`'s body: the table of `k`'s bits, then `[k]G` into

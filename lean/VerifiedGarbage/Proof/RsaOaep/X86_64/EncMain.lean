@@ -65,59 +65,20 @@ theorem tabSlot_ok {G : Stream} {f : Fns} {j : Nat} {u : State} {F S p : Addr} (
     simp [upd]
 
 /-- The digest length of the table at `p`, whose address is in its slot, to
-`r11`. -/
-theorem lenLoad_ok {u : State} {F S p : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
+`sHl`. -/
+theorem lenSlot_ok {u : State} {F S p : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
     (R : Rep u.mem F S V W) (h35 : W 35 = p) (hrd : InRegions (u.rd ++ u.wr) (off p 48) 8) {D : Nat}
     (hD : u.mem.readW (off p 48) 64 = BitVec.ofNat 64 D) :
-    WP isa (.block lenLoad) u fun u' => Keep [.r11] u u' ∧ u'.gpr .r11 = BitVec.ofNat 64 D ∧ u'.mem = u.mem ∧
-      u'.syms = u.syms := by
-  refine WP.mono (WP.keep [.r11] (Q := fun u' => u'.gpr .r11 = BitVec.ofNat 64 D ∧ u'.mem = u.mem ∧
-      u'.syms = u.syms) ?_ rfl) fun u' ⟨⟨h11, hm, hs⟩, k⟩ => ⟨k, h11, hm, hs⟩
-  xrun [lenLoad, ea_sp, VG.Proof.RsaOaep.X86_64.ea_at, L.rsp, L.ld (d := sTab) (by decide),
-    R.slot (d := sTab) (k := 35) rfl (by decide) h35, hrd, hD, setReg_syms]
-
-theorem mem_lens {G : Spec.Mgf1.Hash} (h : G ∈ Proof.Pbkdf2.Md.X86_64.mdHashes) : G.len ∈ lens := by
-  simp only [Proof.Pbkdf2.Md.X86_64.mdHashes, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-
-theorem mem_lens_lt {d : Nat} (h : d ∈ lens) : d < 2 ^ 31 := by
-  simp only [lens, List.mem_cons, List.not_mem_nil, or_false] at h; omega_using [h]
-
-/-- The comparison of the digest length `d` in `r11` with `x`. -/
-theorem cmpLen_ok {u : State} {d x : Nat} (h11 : u.gpr .r11 = BitVec.ofNat 64 d) (hd : d < 2 ^ 31)
-    (hx : x < 2 ^ 31) :
-    WP isa (.block [.alu .cmp .r11 (im x)]) u fun u' => u'.zf = some (decide (d = x)) ∧ Keep [] u u' ∧
-      u'.mem = u.mem ∧ u'.syms = u.syms ∧ u'.mxcsr = u.mxcsr := by
-  refine WP.mono_syms (WP.keep [.r11] (Q := fun u' => u'.zf = some (decide (d = x)) ∧
-      u'.gpr .r11 = u.gpr .r11 ∧ u'.mem = u.mem ∧ u'.mxcsr = u.mxcsr) ?_ rfl)
-    fun u' ⟨⟨hz, h11', hm, hmx⟩, k⟩ hs => ⟨hz, ⟨fun r _ => by
-      by_cases hr : r = .r11
-      · subst hr; exact h11'
-      · exact k.gpr (by simpa using hr), k.2.1, k.2.2⟩, hm, hs, hmx⟩
-  xrun [im, h11, VG.Proof.MlKem.X86_64.sx_ofNat hx,
-    VG.Proof.Bignum.X86_64.ofNat_sub_beq (show d < 2 ^ 64 by omega_using [hd]) (show x < 2 ^ 64 by omega_using [hx]),
-    VG.X86_64.RegUpd.mxcsr_setFlags]
-
-/-- The code for the digest length `d` in `r11`, from a state that differs
-only in its flags. -/
-theorem byLen_ok {b : Nat → Prog isa} : ∀ {ds : List Nat} {d : Nat}, d ∈ ds → (∀ x ∈ ds, x < 2 ^ 31) →
-    d < 2 ^ 31 → ∀ {u : State} {Q : State → Prop}, u.gpr .r11 = BitVec.ofNat 64 d →
-    (∀ u', Keep [] u u' → u'.mem = u.mem → u'.syms = u.syms → u'.mxcsr = u.mxcsr → WP isa (b d) u' Q) →
-    WP isa (byLen b ds) u Q
-  | [], _, h, _, _, _, _, _, _ => absurd h List.not_mem_nil
-  | [x], d, h, _, _, u, _, _, hb => by
-    obtain rfl := List.mem_singleton.mp h
-    exact hb u ⟨fun _ _ => rfl, rfl, rfl⟩ rfl rfl rfl
-  | x :: y :: ds, d, h, hx, hd, u, Q, h11, hb => by
-    refine WP.seq (WP.mono (cmpLen_ok h11 hd (hx x (List.mem_cons_self ..))) fun u' ⟨hz, k0, hm, hs, hmx⟩ => ?_)
-    refine WP.ite (M := isa) _ (show isa.eval .e u' = _ from hz) (fun he => ?_) (fun he => ?_)
-    · rw [decide_eq_true_eq] at he; subst he
-      exact hb u' k0 hm hs hmx
-    · rw [decide_eq_false_iff_not] at he
-      have hm' : d ∈ y :: ds := (List.mem_cons.mp h).resolve_left he
-      exact byLen_ok hm' (fun z hz => hx z (List.mem_cons_of_mem _ hz)) hd ((k0.gpr (by simp)).trans h11)
-        fun u'' k' hm'' hs'' hmx'' => hb u'' ⟨fun _ hr => (k'.gpr hr).trans (k0.gpr hr), k'.2.1.trans k0.2.1,
-          k'.2.2.trans k0.2.2⟩ (hm''.trans hm) (hs''.trans hs) (hmx''.trans hmx)
+    WP isa (.block lenSlot) u fun u' => Keep [.r11] u u' ∧ Lay u' F S ∧
+      Rep u'.mem F S V (upd W 13 (BitVec.ofNat 64 D)) ∧ u'.syms = u.syms := by
+  have G' := L.geo
+  have R1 := R.wf G' (k := 13) (by decide) (BitVec.ofNat 64 D)
+  rw [show off F (8 * 13) = off F sHl from rfl] at R1
+  refine WP.mono (WP.keep [.r11] (Q := fun u' => u'.mem = u.mem.writeW (off F sHl) (BitVec.ofNat 64 D) ∧
+      u'.syms = u.syms) ?_ rfl) fun u' ⟨⟨hm, hs⟩, k⟩ => ⟨k, ?_, hm ▸ R1, hs⟩
+  · xrun [lenSlot, ea_sp, VG.Proof.RsaOaep.X86_64.ea_at, L.rsp, L.ld (d := sTab) (by decide),
+      R.slot (d := sTab) (k := 35) rfl (by decide) h35, hrd, hD, L.st (d := sHl) (by decide), setReg_syms]
+  · exact L.of_rep' R (hm ▸ R1) (by simp [upd]) (k.gpr (by decide)) k.2.2
 
 theorem hashLabelT_good {f : Fns} (hgi : FnsGood f.init) (hgu : FnsGood f.upd) (hgf : FnsGood f.fin) (o : Nat) :
     Good (hashLabelT f o) := by
@@ -315,8 +276,8 @@ theorem encEm_ok {f : Impl.Mgf1.X86_64.Table.Fns} (hgi : Table.FnsGood f.init) (
     (hTL : ∀ t, EnvE s t → t.syms = s.syms → Table.Tab Hl.stream f (fb s) (stackArg s 10) (frameBytes + 8 + 8 * 10) t)
     (L : Lay t (fb s) (stackArg s 6))
     {V : Nat → Byte} {W : Nat → BitVec 64} (R : Rep t.mem (fb s) (stackArg s 6) V W) (hW : ArgsW s W)
-    (hk : 2 * Hl.D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat) :
-    WP isa (encEm Hl.stream f) t fun t' => EnvE s t' ∧ Lay t' (fb s) (stackArg s 6) ∧
+    (h13 : W 13 = BitVec.ofNat 64 Hl.D) (hk : 2 * Hl.D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat) :
+    WP isa (encEm f) t fun t' => EnvE s t' ∧ Lay t' (fb s) (stackArg s 6) ∧
       ∃ V', Rep t'.mem (fb s) (stackArg s 6) V' (upd W 35 (stackArg s 10)) ∧
         EmAt V' (s.gpr .rcx).toNat Hl.D (Spec.Rsa.bytesAt s.mem (stackArg s 4) mH.G.len)
           (mH.G.hash (Spec.Rsa.bytesAt s.mem (stackArg s 0) (stackArg s 1).toNat))
@@ -338,7 +299,7 @@ theorem encEm_ok {f : Impl.Mgf1.X86_64.Table.Fns} (hgi : Table.FnsGood f.init) (
   refine WP.seq (WP.mono_syms (wp_good clearEm_good (clearEm_ok L R)) fun t1 ⟨⟨L1, k1, R1⟩, sp1, mx1, f1⟩ sy1 => ?_)
   obtain he1 : EnvE s t1 := he.step k1.2.1 k1.2.2 sp1 (keep_cs3 k1 (by decide)) mx1 f1
   -- The seed.
-  refine WP.seq (WP.mono_syms (wp_good (copySeed_good _) (copySeed_ok (H := Hl.stream) L1 R1 w31 hD (by omega_using [hDN, hN, hsD])
+  refine WP.seq (WP.mono_syms (wp_good (copySeed_good) (copySeed_ok (H := Hl.stream) L1 R1 w31 h13 hD (by omega_using [hDN, hN, hsD])
     (fun i hi => hp.rd_in he1.rd (by simp [rdL]) (Offset.contains_base (stackArg s 4) (d := i) (n := 1)
       (k := mH.G.len) (by omega_using [hlen, hsD, hi]) (by omega_using [hDN, hN, hsD, hi])))
     (fun i hi j hj => ne_of_disjoint hp.d_sd_scr (Offset.contains_base (stackArg s 4) (d := i) (n := 1)
@@ -372,7 +333,7 @@ theorem encEm_ok {f : Impl.Mgf1.X86_64.Table.Fns} (hgi : Table.FnsGood f.init) (
     FrE.bytes he2'.fr hp.d_stk_lb hp.d_out_lb hp.d_lb_scr.symm (by have := hp.wL; omega_using [])
   rw [hlab] at hV3'
   -- `lHash` after the seed.
-  refine WP.seq (WP.mono (wp_good (copyLh_good _) (copyLh_ok (H := Hl.stream) L3 R3 hD (by omega_using [hDN, hN, hsD])))
+  refine WP.seq (WP.mono (wp_good (copyLh_good) (copyLh_ok (H := Hl.stream) L3 R3 (by simp only [upd]; exact h13) hD (by omega_using [hDN, hN, hsD])))
     fun t4 ⟨⟨L4, k4, R4⟩, sp4, mx4, f4⟩ => ?_)
   obtain he4 : EnvE s t4 := he3.step k4.2.1 k4.2.2 sp4 (keep_cs3 k4 (by decide)) mx4 f4
   -- `0x01` and the message.
@@ -428,15 +389,15 @@ theorem encMask_ok {f : Impl.Mgf1.X86_64.Table.Fns} (hgi : Table.FnsGood f.init)
     (hTL : ∀ t, EnvE s t → t.syms = s.syms → Table.Tab Hl.stream f (fb s) (stackArg s 10) (frameBytes + 8 + 8 * 10) t)
     (L : Lay t (fb s) (stackArg s 6))
     {V : Nat → Byte} {W : Nat → BitVec 64} (R : Rep t.mem (fb s) (stackArg s 6) V W) (hW : ArgsW s W)
-    (hk : 2 * Hl.D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat) {rest : Prog isa} {Q : State → Prop}
+    (h13 : W 13 = BitVec.ofNat 64 Hl.D) (hk : 2 * Hl.D + 2 + (stackArg s 3).toNat ≤ (s.gpr .rcx).toNat) {rest : Prog isa} {Q : State → Prop}
     (hrest : ∀ t9 V9 W9, EnvE s t9 → Lay t9 (fb s) (stackArg s 6) → Rep t9.mem (fb s) (stackArg s 6) V9 W9 →
       (∀ k, 21 ≤ k → k ≤ 26 → W9 k = encW s k) →
       (List.range (s.gpr .rcx).toNat).map (fun i => V9 (oEm + i)) =
         emOf mG.G Hl.D (s.gpr .rcx).toNat (stackArg s 3).toNat (Spec.Rsa.bytesAt s.mem (stackArg s 4) mH.G.len)
           (mH.G.hash (Spec.Rsa.bytesAt s.mem (stackArg s 0) (stackArg s 1).toNat))
           (Spec.Rsa.bytesAt s.mem (stackArg s 2) (stackArg s 3).toNat) → WP isa rest t9 Q) :
-    WP isa (.seq (encEm Hl.stream f) (.seq (.block (dbArgs Hl.stream)) (.seq (mgfT f 11)
-      (.seq (.block (seedArgs Hl.stream)) (.seq (mgfT f 11) rest))))) t Q := by
+    WP isa (.seq (encEm f) (.seq (.block dbArgs) (.seq (mgfT f 11)
+      (.seq (.block seedArgs) (.seq (mgfT f 11) rest))))) t Q := by
   obtain ⟨w14, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31⟩ := hW.w
   obtain hk1 := hp.k1; have hk2 := hp.k2
   have hD := hH.hD0
@@ -446,15 +407,15 @@ theorem encMask_ok {f : Impl.Mgf1.X86_64.Table.Fns} (hgi : Table.FnsGood f.init)
   have cS : oSt = 3072 := rfl
   obtain w23' : W 23 = BitVec.ofNat 64 (s.gpr .rcx).toNat := by rw [w23, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   -- `EM` before masking.
-  refine WP.seq (WP.mono_syms (encEm_ok hH mH hgi hgu hgf hp he hsy hTL L R hW hk)
+  refine WP.seq (WP.mono_syms (encEm_ok hH mH hgi hgu hgf hp he hsy hTL L R hW h13 hk)
     fun t5 ⟨he5, L5, V5, R5, E⟩ sy5 => ?_)
   obtain hW5 : ArgsW s (upd W 35 (stackArg s 10)) := fun k hk => by
     simp only [upd]; rw [ifn (by omega_using [hk])]; exact hW k hk
   obtain w23'' : upd W 35 (stackArg s 10) 23 = BitVec.ofNat 64 (s.gpr .rcx).toNat := by
     simp only [upd]; exact w23'
   -- `DB` masked.
-  refine WP.seq (WP.mono_syms (wp_good (dbArgs_good _) (dbArgs_ok (H := Hl.stream) L5 R5 w23''
-      (by omega_using [hk, hk2, hsD]) (by omega_using [hk, hsD])))
+  refine WP.seq (WP.mono_syms (wp_good (dbArgs_good) (dbArgs_ok (H := Hl.stream) L5 R5 w23''
+      (by simp only [upd]; exact h13) (by omega_using [hk, hsD])))
     fun t6 ⟨⟨L6, k6, R6⟩, sp6, mx6, f6⟩ sy6 => ?_)
   obtain he6 : EnvE s t6 := he5.step k6.2.1 k6.2.2 sp6 (keep_cs3 k6 (by decide)) mx6 f6
   refine WP.seq (WP.mono_syms (wp_good (Table.mgfT_good hgi hgu hgf _) (Table.mgfXorT_ok hG.stream hgi hgu hgf
@@ -462,12 +423,13 @@ theorem encMask_ok {f : Impl.Mgf1.X86_64.Table.Fns} (hgi : Table.FnsGood f.init)
         L6 R6 ⟨by unfold oEm oSt; omega_using [hk, hk2, hsD], by unfold oEm oSt; omega_using [hk, hk2, hsD], by omega_using [], by omega_using [hk, hsD], by omega_using [hk2]⟩
     (mW_args _ _ _ _ _ _))) fun t7 ⟨⟨L7, rd7, wr7, cs7, V7, W7, R7, hW7, hV7⟩, sp7, mx7, f7⟩ sy7 => ?_)
   obtain he7 : EnvE s t7 := he6.step rd7 wr7 sp7 (fun r hr _ => cs7 r hr) mx7 f7
-  obtain W7e : ∀ k, (k < 15 ∨ (18 < k ∧ k < 35)) → k < nW → k ≠ 19 → k ≠ 20 → W7 k = upd W 35 (stackArg s 10) k := fun k h1 h2 h3 h4 =>
+  obtain W7e : ∀ k, (k < 15 ∨ (18 < k ∧ k ≠ 35 ∧ k ≠ 36)) → k < nW → k ≠ 19 → k ≠ 20 → W7 k = upd W 35 (stackArg s 10) k := fun k h1 h2 h3 h4 =>
     (hW7 k h2 h3 h4 (by omega_using [h1]) (by omega_using [h1])).trans (mW_other (by omega_using [h1]))
   -- The seed masked.
-  refine WP.seq (WP.mono_syms (wp_good (seedArgs_good _) (seedArgs_ok (H := Hl.stream) L7 R7
+  refine WP.seq (WP.mono_syms (wp_good (seedArgs_good) (seedArgs_ok (H := Hl.stream) L7 R7
     ((W7e 23 (by omega_using []) (by decide) (by omega_using []) (by omega_using [])).trans w23'')
-        (by omega_using [hk, hk2, hsD]) (by omega_using [hk, hsD])))
+    ((W7e 13 (by omega_using []) (by decide) (by omega_using []) (by omega_using [])).trans (by simp only [upd]; exact h13))
+    (by omega_using [hk, hsD])))
     fun t8 ⟨⟨L8, k8, R8⟩, sp8, mx8, f8⟩ sy8 => ?_)
   obtain he8 : EnvE s t8 := he7.step k8.2.1 k8.2.2 sp8 (keep_cs3 k8 (by decide)) mx8 f8
   refine WP.seq (WP.mono (wp_good (Table.mgfT_good hgi hgu hgf _) (Table.mgfXorT_ok hG.stream hgi hgu hgf

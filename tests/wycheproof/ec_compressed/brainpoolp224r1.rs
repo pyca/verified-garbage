@@ -1,6 +1,6 @@
 //! SEC 1 conversions over brainpoolP224r1: the public keys of `ecdsa_brainpoolP224r1_sha224_p1363_test.json`.
 
-#![cfg(target_arch = "aarch64")]
+#![cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 
 use verified_garbage::ec::BrainpoolP224r1;
 

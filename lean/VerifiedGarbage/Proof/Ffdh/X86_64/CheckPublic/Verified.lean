@@ -328,17 +328,17 @@ theorem cpQ_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {u : State} {B : Addr} 
   -- The first nonzero octet of q.
   refine wp_seqs_append (by simp [scan]) (by simp) (WP.mono (scan_ok hO (show sQ < 32 by decide) hQ
     (by rw [hql]; exact hK) hne (by omega_arith) hq) fun u₁ ⟨hEp, hEl, _, f₁, k₁⟩ => ?_)
-  obtain hr₁ : ∀ r ∈ [(8 * sEp, 8), (8 * sEl, 8)], 8 * 16 ≤ r.1 ∧ r.1 + r.2 ≤ 256 := by
+  obtain hr₁ : ∀ r ∈ [(8 * sX, 8), (8 * sXl, 8)], 8 * 16 ≤ r.1 ∧ r.1 + r.2 ≤ 256 := by
     simp only [List.mem_cons, List.not_mem_nil, or_false]
-    rintro r (rfl | rfl) <;> simp only [sEp, sEl, sFn] <;> omega_arith
+    rintro r (rfl | rfl) <;> simp only [sX, sXl, sFn] <;> omega_arith
   obtain hc₁ := hc.of_parent f₁ hr₁ k₁.2.2
   obtain hv₁ := hv.of_parent hc f₁ (fun r hr => (hr₁ r hr).2)
   obtain hO₁ : Outer u₁ B Z ((k + 7) / 8) := Outer.of_mem hc₁ ((k₁.gpr (by decide)).trans h0) hroom (by omega_arith)
     (by omega_arith)
-  obtain hs₁ : ∀ i < 32, i ≠ sEp → i ≠ sEl → word u₁.mem B (8 * i) = word u.mem B (8 * i) := fun i hi h1 h2 =>
+  obtain hs₁ : ∀ i < 32, i ≠ sX → i ≠ sXl → word u₁.mem B (8 * i) = word u.mem B (8 * i) := fun i hi h1 h2 =>
     f₁.word_eq (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl <;> simp only <;> unfold sEp sEl sFn at * <;> omega_arith) (by omega_arith)
+      rcases hr with rfl | rfl <;> simp only <;> unfold sX sXl sFn at * <;> omega_arith) (by omega_arith)
   obtain i₁ : InScr B Z u.mem u₁.mem := InScr.of_frm f₁ fun r hr => by
     have := (hr₁ r hr).2; have := hroom; unfold inner slot hdrBytes at this; omega_arith
   -- Into the inner workspace, and `R² mod p`.
@@ -357,7 +357,7 @@ theorem cpQ_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {u : State} {B : Addr} 
   rw [hql] at hlead
   obtain ⟨hb₃, hi₃⟩ := child_frm hc₂ (by have := hroom; unfold inner at this ⊢; omega_arith) f₃ (fun r hr => by
     have := r2Ranges_le ((k + 7) / 8) r hr; unfold tabBytes; omega_arith)
-  obtain hw₃ : ∀ i < 32, i ≠ sEp → i ≠ sEl → word u₃.mem B (8 * i) = word u.mem B (8 * i) := fun i hi h1 h2 => by
+  obtain hw₃ : ∀ i < 32, i ≠ sX → i ≠ sXl → word u₃.mem B (8 * i) = word u.mem B (8 * i) := fun i hi h1 h2 => by
     rw [hb₃ i hi, hm₂, hs₁ i hi h1 h2]
   obtain hs₃ : InScr B Z u.mem u₃.mem := (i₁.trans (by rw [hm₂]; exact InScr.refl _ _ _)).trans hi₃
   obtain K₃ : Keep (.rdi :: mmRegs) u u₃ :=
@@ -366,7 +366,7 @@ theorem cpQ_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {u : State} {B : Addr} 
     (len := k - lead (Spec.Rsa.bytesAt m₀ (dp + BitVec.ofNat 64 (2 * k)) k)) hq (by omega_arith)
   rw [← List.append_assoc]
   refine wp_seqs_append (by simp [pow, Crt.loadArr]) (by simp) (WP.mono (powOne_ok M E hm₃ (bp := sY) (bl := sK)
-    (ep := sEp) (el := sEl) (by decide) (by decide) (by decide) (by decide)
+    (ep := sX) (el := sXl) (by decide) (by decide) (by decide) (by decide)
     (by rw [hw₃ _ (by decide) (by decide) (by decide)]; exact hY)
     (by rw [hw₃ _ (by decide) (by decide) (by decide), bytesAt_length]; exact hK)
     (hy.congrK hs₃ K₃) (by rw [bytesAt_length]; omega_arith) (by rw [bytesAt_length])
@@ -387,7 +387,7 @@ theorem cpQ_ok (M : Mont) (E : CrtExpL M) (R : R2Impl M) {u : State} {B : Addr} 
     rw [e]
   · rw [hm]; exact hs₃.trans hi₄
   · intro i hi
-    rw [hm, hb₄ i (by omega_using [hi]), hw₃ i (by omega_using [hi]) (by unfold sEp sFn; omega_using [hi]) (by unfold sEl sFn; omega_using [hi])]
+    rw [hm, hb₄ i (by omega_using [hi]), hw₃ i (by omega_using [hi]) (by unfold sX sFn; omega_using [hi]) (by unfold sXl sFn; omega_using [hi])]
   · exact keep_trans (keep_trans K₃ (k₄.mono (by decide))) (k₅.mono (by decide))
 
 
@@ -1100,11 +1100,11 @@ theorem c4_scan (p : CpP) (t : State) (h : C4 p t) (he : isa.eval .e t = some fa
 def C5 (p : CpP) (t : State) : Prop :=
   ∃ mi, Fx p t ∧ SubMem t p.B p.Z (inner p.w) p.w p.w mi ∧ XVals t p.B (inner p.w) p.w mi p.P ∧
     word t.mem p.B (8 * sWs) = off p.B (inner p.w) ∧ Slots t.mem p.B p.hdQ ∧ p.mv = true ∧ t.gpr .rdi = p.B ∧
-    p.dl = 3 * p.k ∧ word t.mem p.B (8 * sEp) = off (p.dp + BitVec.ofNat 64 (2 * p.k)) (lead p.qb) ∧
-    word t.mem p.B (8 * sEl) = BitVec.ofNat 64 (p.k - lead p.qb)
+    p.dl = 3 * p.k ∧ word t.mem p.B (8 * sX) = off (p.dp + BitVec.ofNat 64 (2 * p.k)) (lead p.qb) ∧
+    word t.mem p.B (8 * sXl) = BitVec.ofNat 64 (p.k - lead p.qb)
 
 theorem c4_c5 (p : CpP) (t : State) (h : C4 p t) (he : isa.eval .e t = some false) :
-    WP isa (seqs (scan sQ)) t (C5 p) := by
+    WP isa (seqs (scan sQ sX sXl)) t (C5 p) := by
   have hq := c4_q h he
   have hS := c4_scan p t h he
   obtain ⟨mi, hx, hc, hv, hWs, hs, hm, h0, -⟩ := h
@@ -1115,9 +1115,9 @@ theorem c4_c5 (p : CpP) (t : State) (h : C4 p t) (he : isa.eval .e t = some fals
       Src t p.B p.Z (p.dp + BitVec.ofNat 64 (2 * p.k)) p.qb ∧ sQ < 32 := hS
   obtain ⟨hO, hp, hk, hne, hlt, hsrc, -⟩ := hS'
   refine WP.mono (scan_ok hO (show sQ < 32 by decide) hp hk hne hlt hsrc) fun u ⟨hEp, hEl, _, f, k⟩ => ?_
-  have hr : ∀ r ∈ [(8 * sEp, 8), (8 * sEl, 8)], 8 * 16 ≤ r.1 ∧ r.1 + r.2 ≤ 256 := by
+  have hr : ∀ r ∈ [(8 * sX, 8), (8 * sXl, 8)], 8 * 16 ≤ r.1 ∧ r.1 + r.2 ≤ 256 := by
     simp only [List.mem_cons, List.not_mem_nil, or_false]
-    rintro r (rfl | rfl) <;> simp only [sEp, sEl, sFn] <;> omega_arith
+    rintro r (rfl | rfl) <;> simp only [sX, sXl, sFn] <;> omega_arith
   have hroom := room_k c.k1 c.hZ
   have i : InScr p.B p.Z t.mem u.mem := InScr.of_frm f fun r hr' => by
     have := (hr r hr').2; unfold inner slot hdrBytes at hroom; omega_arith
@@ -1132,7 +1132,7 @@ theorem c4_c5 (p : CpP) (t : State) (h : C4 p t) (he : isa.eval .e t = some fals
     simp only [CpP.hdQ, CpP.hd, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
       or_false] at hq
     rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> rcases hr' with rfl | rfl <;>
-      simp only [sDom, sDomLen, sK, sY, sQ, sWs, sEp, sEl, sFn] <;> omega_arith
+      simp only [sDom, sDomLen, sK, sY, sQ, sWs, sX, sXl, sFn] <;> omega_arith
   refine ⟨mi, hx.keep i k, hc.of_parent f hr k.2.2, hv.of_parent hc f (fun r hr' => (hr r hr').2),
     by rw [hw (sWs, off p.B (inner p.w)) (by simp)]; exact hWs, fun q hq => by rw [hw q (List.mem_append_left _ hq)]; exact hs q hq,
     hm, (k.gpr (by decide)).trans h0, hq, hEp, by rw [hEl, hl]⟩
@@ -1142,8 +1142,8 @@ theorem c4_c5 (p : CpP) (t : State) (h : C4 p t) (he : isa.eval .e t = some fals
 /-- Back in the inner workspace. -/
 def C6 (p : CpP) (t : State) : Prop :=
   ∃ mi, In p mi t ∧ p.mv = true ∧ p.dl = 3 * p.k ∧
-    word t.mem p.B (8 * sEp) = off (p.dp + BitVec.ofNat 64 (2 * p.k)) (lead p.qb) ∧
-    word t.mem p.B (8 * sEl) = BitVec.ofNat 64 (p.k - lead p.qb)
+    word t.mem p.B (8 * sX) = off (p.dp + BitVec.ofNat 64 (2 * p.k)) (lead p.qb) ∧
+    word t.mem p.B (8 * sXl) = BitVec.ofNat 64 (p.k - lead p.qb)
 
 theorem c5_x0 {p : CpP} {t : State} (h : C5 p t) : t.gpr .rdi = p.B := h.choose_spec.2.2.2.2.2.2.1
 
@@ -1175,8 +1175,8 @@ theorem c6_r2 {p : CpP} {t : State} {mi : BitVec 64} (hI : In p mi t) (hm : p.mv
 /-- After `R² mod p`. -/
 def C7 (p : CpP) (t : State) : Prop :=
   ∃ mi, Fx p t ∧ ModCtx t p.B p.Z (inner p.w) p.w mi p.P ∧ Slots t.mem p.B p.hdQ ∧ p.dl = 3 * p.k ∧
-    word t.mem p.B (8 * sEp) = off (p.dp + BitVec.ofNat 64 (2 * p.k)) (lead p.qb) ∧
-    word t.mem p.B (8 * sEl) = BitVec.ofNat 64 (p.k - lead p.qb)
+    word t.mem p.B (8 * sX) = off (p.dp + BitVec.ofNat 64 (2 * p.k)) (lead p.qb) ∧
+    word t.mem p.B (8 * sXl) = BitVec.ofNat 64 (p.k - lead p.qb)
 
 theorem c6_c7 (M : Mont) (R : R2Impl M) (p : CpP) (t : State) (h : C6 p t) : WP isa (.seq (.block r2Head) R.code) t (C7 p) := by
   obtain ⟨mi, ⟨hx, hc, hv, -, hs⟩, hm, hq, hEp, hEl⟩ := h
@@ -1193,7 +1193,7 @@ abbrev CpP.pw (p : CpP) : PowPub :=
   ⟨⟨p.B, p.Z, inner p.w, p.w, p.w⟩, p.yp, p.yb.length, off (p.dp + BitVec.ofNat 64 (2 * p.k)) (lead p.qb),
     (p.qb.drop (lead p.qb)).length⟩
 
-theorem c7_ps0 (p : CpP) (t : State) (h : C7 p t) : PS0 sY sK sEp sEl p.pw t := by
+theorem c7_ps0 (p : CpP) (t : State) (h : C7 p t) : PS0 sY sK sX sXl p.pw t := by
   obtain ⟨mi, hx, hM, hs, hq, hEp, hEl⟩ := h
   have c := hx.ctx
   have hl := qb_length c hq
@@ -1213,7 +1213,7 @@ theorem c7_ps0 (p : CpP) (t : State) (h : C7 p t) : PS0 sY sK sEp sEl p.pw t := 
 def C8 (p : CpP) (t : State) : Prop := GoodW1 p.ws t
 
 theorem c7_c8 (M : Mont) (E : CrtExpL M) (p : CpP) (t : State) (h : C7 p t) :
-    WP isa (seqs (pow M.mm E.code sY sK sEp sEl)) t (C8 p) := by
+    WP isa (seqs (pow M.mm E.code sY sK sX sXl)) t (C8 p) := by
   have h0 := c7_ps0 p t h
   obtain ⟨mi, hx, hM, hs, hq, hEp, hEl⟩ := h
   have c := hx.ctx
@@ -1313,11 +1313,11 @@ private theorem main_eq (M : Mont) (E : CrtExpL M) (R : R2Impl M) :
 
 private theorem subgroup_eq (M : Mont) (E : CrtExpL M) (R : R2Impl M) :
     VG.Impl.Ffdh.X86_64.Domain.CheckPublic.subgroup M.mm E.code (.seq (.block r2Head) R.code) =
-      scan sQ ++ (.block [enter] :: (.seq (.block r2Head) R.code ::
-        (pow M.mm E.code sY sK sEp sEl ++ (isOne aY ++ ([.block [leave]] : List (Prog isa)))))) := by
+      scan sQ sX sXl ++ (.block [enter] :: (.seq (.block r2Head) R.code ::
+        (pow M.mm E.code sY sK sX sXl ++ (isOne aY ++ ([.block [leave]] : List (Prog isa)))))) := by
   simp only [VG.Impl.Ffdh.X86_64.Domain.CheckPublic.subgroup, List.append_assoc, List.cons_append, List.nil_append]
 
-theorem subgroup_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp sEl) :
+theorem subgroup_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sX sXl) :
     RelCT isa (Two fun p s => C4 p s ∧ isa.eval .e s = some false)
       (seqs (VG.Impl.Ffdh.X86_64.Domain.CheckPublic.subgroup M.mm E.code (.seq (.block r2Head) R.code)))
       fun _ _ => True := by
@@ -1341,7 +1341,7 @@ theorem subgroup_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp
       fun t ⟨_, hm, k⟩ => GoodW1.keep ⟨⟨mi, hg, hZ⟩, hw, hw'⟩ hm (k.gpr (by decide)) k.2.2
   exact two_map CpP.ws (fun _ _ h => h) (two_taint [.rdi] pins_goodW1 (by taint_decide))
 
-theorem main_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp sEl) :
+theorem main_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sX sXl) :
     RelCT isa (Two fun p s => CE p s ∧ isa.eval .ne s = some false)
       (VG.Impl.Ffdh.X86_64.Domain.CheckPublic.main M.mm E.code (.seq (.block r2Head) R.code))
       fun _ _ => True := by
@@ -1365,7 +1365,7 @@ theorem main_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp sEl
   exact two_ite (fun p s₁ s₂ h₁ h₂ => by rw [c4_eval h₁, c4_eval h₂])
     (two_taint [] (pins_nil _) (by taint_decide)) (subgroup_ct M E R hE)
 
-theorem cp_body_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp sEl) :
+theorem cp_body_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sX sXl) :
     RelCT isa (Two CR) (VG.Impl.Ffdh.X86_64.Domain.CheckPublic.body M.mm E.code (.seq (.block r2Head) R.code))
       fun _ _ => True := by
   unfold VG.Impl.Ffdh.X86_64.Domain.CheckPublic.body
@@ -1375,7 +1375,7 @@ theorem cp_body_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp 
   exact two_ite (fun p s₁ s₂ h₁ h₂ => by rw [ce_eval h₁, ce_eval h₂])
     (two_taint [] (pins_nil _) (by taint_decide)) (main_ct M E R hE)
 
-theorem cp_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp sEl) :
+theorem cp_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sX sXl) :
     RelCT isa (Two CR) (VG.Impl.Ffdh.X86_64.Domain.CheckPublic.code M.mm E.code (.seq (.block r2Head) R.code))
       fun _ _ => True := by
   unfold VG.Impl.Ffdh.X86_64.Domain.CheckPublic.code
@@ -1388,7 +1388,7 @@ def cpOf (s : State) : CpP :=
   ⟨s.gpr .r9, (scrLen s).toNat * 8, (s.gpr .rdx).toNat, (s.gpr .rsi).toNat, s.gpr .rdi, s.gpr .rcx, cpDom s,
     Spec.Rsa.bytesAt s.mem (s.gpr .rcx) (s.gpr .r8).toNat, s.gpr .rsp⟩
 
-theorem cp_constantTime (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp sEl) :
+theorem cp_constantTime (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sX sXl) :
     ConstantTime isa cpContract.pre cpContract.pub
       (VG.Impl.Ffdh.X86_64.Domain.CheckPublic.code M.mm E.code (.seq (.block r2Head) R.code)) := by
   refine RelCT.constantTime ((cp_ct M E R hE).mono (fun s₁ s₂ ⟨h₁, h₂, hp⟩ => ⟨cpOf s₁, ?_, ?_⟩) fun _ _ h => h)
@@ -1468,7 +1468,7 @@ namespace VG.Proof.Ffdh.X86_64.CheckPublic
 
 open VG VG.X86_64 VG.Proof.Bignum.X86_64 VG.Impl.Ffdh.X86_64.Domain
 
-theorem cp_verified (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp sEl)
+theorem cp_verified (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sX sXl)
     (hmx : ctlOk (VG.Impl.Ffdh.X86_64.Domain.CheckPublic.code M.mm E.code (.seq (.block r2Head) R.code)) = true) :
     Verified target (VG.Impl.Ffdh.X86_64.Domain.CheckPublic.code M.mm E.code (.seq (.block r2Head) R.code))
       (Spec.Ffdh.checkPublicContract abi) := by

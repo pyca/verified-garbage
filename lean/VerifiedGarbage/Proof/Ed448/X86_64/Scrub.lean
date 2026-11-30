@@ -147,16 +147,16 @@ theorem publicKey_codeSp (v : Impl.Ed448.X86_64.FieldVariant) :
 in constant time and returns without secret residue. -/
 theorem publicKey_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
     VerifiedScrubbed X86_64.target (Impl.Ed448.X86_64.Fn.publicKey v)
-      (Spec.Ed448.publicKeyApi.contract X86_64.abi 104) 0 := by
+      (Spec.Ed448.publicKeyApi.contract X86_64.abi 112) 0 := by
   cases v
   · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.publicKeyApi)
       { code := _
-        stack := 104
+        stack := 112
         verified := Proof.Ed448.X86_64.PublicKey.publicKey_verified (v := .scalar) Proof.Ed448.baseLadder_ok
         spSafe := publicKey_codeSp .scalar } .sse (publicKeyOut _)
   · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.publicKeyApi)
       { code := _
-        stack := 104
+        stack := 112
         verified := Proof.Ed448.X86_64.PublicKey.publicKey_verified (v := .adx) Proof.Ed448.baseLadder_ok
         spSafe := publicKey_codeSp .adx } .sse (publicKeyOut _)
 
@@ -172,17 +172,17 @@ theorem signCached_codeSp (v : Impl.Ed448.X86_64.FieldVariant) :
 in constant time and returns without secret residue. -/
 theorem signCached_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
     VerifiedScrubbed X86_64.target (Impl.Ed448.X86_64.SignCached.Fn.signCached v)
-      (Spec.Ed448.signCachedApi.contract X86_64.abi 464) 0 := by
+      (Spec.Ed448.signCachedApi.contract X86_64.abi 472) 0 := by
   cases v
   · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.signCachedApi)
       { code := _
-        stack := 464
-        verified := Proof.Ed448.X86_64.SignCached.signCached_verified (Proof.Ed448.X86_64.scalarBaseFor_ok .scalar Proof.Ed448.baseLadder_ok) (Proof.Ed448.X86_64.scalarBaseFor_ct .scalar)
+        stack := 472
+        verified := Proof.Ed448.X86_64.SignCached.signCached_verified (Proof.Ed448.X86_64.scalarBaseFor_ok .scalar Proof.Ed448.baseLadder_ok) (Proof.Ed448.X86_64.scalarBaseFor_ct .scalar Proof.Ed448.baseLadder_ok)
         spSafe := signCached_codeSp .scalar } .sse (signCachedOut _)
   · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.signCachedApi)
       { code := _
-        stack := 464
-        verified := Proof.Ed448.X86_64.SignCached.signCached_verified (Proof.Ed448.X86_64.scalarBaseFor_ok .adx Proof.Ed448.baseLadder_ok) (Proof.Ed448.X86_64.scalarBaseFor_ct .adx)
+        stack := 472
+        verified := Proof.Ed448.X86_64.SignCached.signCached_verified (Proof.Ed448.X86_64.scalarBaseFor_ok .adx Proof.Ed448.baseLadder_ok) (Proof.Ed448.X86_64.scalarBaseFor_ct .adx Proof.Ed448.baseLadder_ok)
         spSafe := signCached_codeSp .adx } .sse (signCachedOut _)
 
 theorem signCached_spSafe (v : Impl.Ed448.X86_64.FieldVariant) :
@@ -197,16 +197,16 @@ theorem verify_codeSp (v : Impl.Ed448.X86_64.FieldVariant) :
 in constant time and returns without secret residue. -/
 theorem verify_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
     VerifiedScrubbed X86_64.target (Impl.Ed448.X86_64.Verify.Fn.verify v)
-      (Spec.Ed448.verifyApi.contract X86_64.abi 272) 32 := by
+      (Spec.Ed448.verifyApi.contract X86_64.abi 280) 32 := by
   cases v
   · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.verifyApi)
       { code := _
-        stack := 272
+        stack := 280
         verified := Proof.Ed448.X86_64.Verify.verify_verified (Proof.Ed448.X86_64.verifyEquationFor_ok .scalar Proof.Ed448.recover_ok Proof.Ed448.verifyEq_ok) (Proof.Ed448.X86_64.verifyEquationFor_ct .scalar Proof.Ed448.recover_ok Proof.Ed448.verifyEq_ok)
         spSafe := verify_codeSp .scalar } .sse (verifyOut _)
   · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.verifyApi)
       { code := _
-        stack := 272
+        stack := 280
         verified := Proof.Ed448.X86_64.Verify.verify_verified (Proof.Ed448.X86_64.verifyEquationFor_ok .adx Proof.Ed448.recover_ok Proof.Ed448.verifyEq_ok) (Proof.Ed448.X86_64.verifyEquationFor_ct .adx Proof.Ed448.recover_ok Proof.Ed448.verifyEq_ok)
         spSafe := verify_codeSp .adx } .sse (verifyOut _)
 

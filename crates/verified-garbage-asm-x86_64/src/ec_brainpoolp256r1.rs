@@ -90,7 +90,3 @@ pub(crate) mod vg_brainpoolp256r1_mul_p;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp256r1_setup.rs"]
 pub(crate) mod vg_brainpoolp256r1_setup;
-
-#[rustfmt::skip]
-#[path = "internal/vg_divsteps14.rs"]
-pub(crate) mod vg_divsteps14;

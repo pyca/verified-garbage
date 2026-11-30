@@ -79,7 +79,7 @@ def foldPrep : List Instr :=
   [.mov .rcx (.reg .r13), .shift .shr .rcx 62, .mov .rbp (.reg .r14), .shift .ror .rbp 62,
     .alu .add .rcx (.reg .rbp), .movImm64 .rbp 0x3fffffffffffffff, .alu .and .r13 (.reg .rbp),
     .mov .r14 (.reg .r13), .mov .r13 (.reg .r12), .mov .r12 (.reg .r11), .mov .r11 (.reg .r10),
-    .mov .r10 (.reg .r9), .mov .r9 (.reg .r8), .mov .r8 (.reg .rax), .mov32 .rbp (.imm 0)]
+    .mov .r10 (.reg .r9), .mov .r9 (.reg .r8), .mov .r8 (.reg .rax), .alu32 .xor .rbp (.reg .rbp)]
 
 /-- `l + h c`: multiply-accumulate steps of `rcx = h` by the words of `c`
 into `r8–r11`, and their carry `rbp` added to `r12–r14`. -/
@@ -111,7 +111,7 @@ def scalarLoop : Prog isa := .loop (.block scalarWord) .ne
 /-! ## Reducing an input -/
 
 /-- `r9–r14 = 0`. -/
-def zeroHigh : List Instr := [.r9, .r10, .r11, .r12, .r13, .r14].map fun r => .mov32 r (.imm 0)
+def zeroHigh : List Instr := [.r9, .r10, .r11, .r12, .r13, .r14].map fun r => .alu32 .xor r (.reg r)
 
 /-- The top byte of the 57 bytes at `rsi` as the remainder, and the count of
 the bytes below it. -/
@@ -142,7 +142,7 @@ def saveAt (b : Reg) : List Instr := saved.map fun (r, d) => .store (at_ b d) r
 registers restored (as X448 restores them). -/
 def finish : List Instr :=
   [.mov .rax (.mem (sc OUT))] ++ (List.range 7).map (fun i => .store (at_ .rax (8 * i)) (w i)) ++
-    [.mov32 .rcx (.imm 0), .store8 (at_ .rax 56) .rcx] ++ Impl.X448.X86_64.restore
+    [.alu32 .xor .rcx (.reg .rcx), .store8 (at_ .rax 56) .rcx] ++ Impl.X448.X86_64.restore
 
 /-- `vg_ed448_scalar_reduce(out = rdi, wide = rsi, scratch = rdx)`. -/
 def scalarReduce : Prog isa :=
@@ -164,7 +164,7 @@ def product : List Instr :=
 remainder. -/
 def accInit : List Instr :=
   .mov .rsi (.reg .rdi) :: .alu .add .rsi (.imm (BitVec.ofNat 32 Impl.X448.X86_64.ACC)) ::
-    .mov32 .r8 (.imm 0) :: zeroHigh ++ [.mov32 .rbx (.imm 112)]
+    .alu32 .xor .r8 (.reg .r8) :: zeroHigh ++ [.mov32 .rbx (.imm 112)]
 
 /-- `vg_ed448_scalar_mul_add(out = rdi, r = rsi, k = rdx, s = rcx, scratch = r8)`:
 `k mod L` to `SK`, `s mod L` to `SS`, `r mod L` to `SR`; their product's

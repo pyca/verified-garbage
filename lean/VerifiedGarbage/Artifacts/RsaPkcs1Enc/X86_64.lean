@@ -26,9 +26,8 @@ def artifacts (h : Proof.Sha256.X86_64.Compress) (c : Proof.Rsa.X86_64.CrtImpl) 
     Spec.RsaPkcs1Enc.decryptPrecomputedApi.artifact X86_64.target {
       suffix := qualifiedName "" [("sha256", h.suffix), ("crt", c.suffix)]
       extra := c.extra
-      code := Impl.RsaPkcs1Enc.X86_64.Fn.decryptPrecomputed (Proof.RsaPkcs1Enc.X86_64.Scrub.decLevel h c)
-        (Proof.RsaPkcs1Enc.X86_64.Front.bodyName h c) (Impl.RsaPkcs1Enc.X86_64.Decrypt.codeP (HH h)
-          (VG.Proof.RsaPkcs1Enc.X86_64.Dec.privNameP c) (VG.Proof.RsaPkcs1Enc.X86_64.Dec.privCodeP c))
+      code := Impl.RsaPkcs1Enc.X86_64.Fn.decryptPrecomputed (Proof.RsaPkcs1Enc.X86_64.Scrub.decLevel h c) (HH h)
+        (VG.Proof.RsaPkcs1Enc.X86_64.Dec.privNameP c) (VG.Proof.RsaPkcs1Enc.X86_64.Dec.privCodeP c)
       verified := Proof.RsaPkcs1Enc.X86_64.Front.front_scrubbed h c
       spSafe := Proof.RsaPkcs1Enc.X86_64.Front.front_scrubbed_spSafe h c }]
 

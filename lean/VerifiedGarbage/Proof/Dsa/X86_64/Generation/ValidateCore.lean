@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.DomainCall
+public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Arith
 public import VerifiedGarbage.Proof.Dsa.X86_64.Parameters
 public import VerifiedGarbage.Impl.Dsa.X86_64.Generation.Validate
 public import VerifiedGarbage.Proof.RsaOaep.X86_64.Basic
@@ -50,11 +51,10 @@ end
 
 @[expose] public section
 namespace VG.Proof.Dsa.X86_64.Generation
-variable {checkName : String}
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 open VG.Proof.RsaOaep.X86_64 VG.Impl.RsaOaep.X86_64 VG.Impl.Dsa.Generation.Layout
 
-theorem validateCore_ok (M : Mont) (Sq : MontS) {s : State} {F S : Addr}
+theorem validateCore_ok (A : SearchArith) {s : State} {F S : Addr}
     {V : Nat → Byte} {W : Nat → BitVec 64} (p : ParametersInput)
     (L : Lay s F S) (R : Rep s.mem F S V W)
     (hbase : p.base = off (W 5) domainCheck)
@@ -63,22 +63,22 @@ theorem validateCore_ok (M : Mont) (Sq : MontS) {s : State} {F S : Addr}
     (src : Src s p.base Impl.Dsa.Layout.usedBytes (off (W 5) packed) p.params)
     (hF : (⟨F, frameBytes⟩ : Region).Disjoint ⟨p.base, Impl.Dsa.Layout.usedBytes⟩)
     (hS : (⟨S, oRsa⟩ : Region).Disjoint ⟨p.base, Impl.Dsa.Layout.usedBytes⟩)
-    (hstack : (below F 8).Disjoint ⟨p.base, Impl.Dsa.Layout.usedBytes⟩)
-    (hparams : (below F 8).Disjoint ⟨off (W 5) packed, p.params.length⟩) :
+    (hstack : (below F 16).Disjoint ⟨p.base, Impl.Dsa.Layout.usedBytes⟩)
+    (hparams : (below F 16).Disjoint ⟨off (W 5) packed, p.params.length⟩) :
     WP isa (.seq (.block (Impl.Dsa.X86_64.Generation.validateArgs p.pLen p.qLen))
-      (.call checkName (Impl.Dsa.X86_64.Generate.checkParameters Sq.mm M.mm))) s fun t =>
+      (.call "vg_dsa_generation_check_parameters" A.check)) s fun t =>
       t.gpr .rax = BitVec.ofNat 64 (if Spec.Dsa.checkParametersBytes p.pLen p.qLen p.params then 1 else 0) ∧
       Lay t F S ∧ Rep t.mem F S V W ∧
-      Frame [⟨p.base, Impl.Dsa.Layout.usedBytes⟩, below F 8] s.mem t.mem ∧ Keep coreRegs s t := by
+      Frame [⟨p.base, Impl.Dsa.Layout.usedBytes⟩, below F 16] s.mem t.mem ∧ Keep coreRegs s t := by
   refine WP.seq (WP.mono (validateArgs_ok L R hp hq) fun u ⟨hdi, h8, hdx, hcx, hm, ku⟩ => ?_)
   have pre : ParametersPre p u := ⟨hs.congr ku.2.2, h8.trans hbase.symm, hdx, hcx,
     hdi ▸ src.congrK (fun a _ => by rw [hm]) ku⟩
   have usp : u.gpr .rsp = F := (ku.gpr (by decide)).trans L.rsp
-  have call := domainCall_ok (name := checkName) M Sq pre
+  have call := domainCall_ok (name := "vg_dsa_generation_check_parameters") A pre
     (by simpa only [domainReturn, usp] using hstack)
     (by simpa only [domainReturn, usp, hdi] using hparams)
   refine WP.mono call fun t ⟨result, ft, kt⟩ => ?_
-  have frame : Frame [⟨p.base, Impl.Dsa.Layout.usedBytes⟩, below F 8] s.mem t.mem := by
+  have frame : Frame [⟨p.base, Impl.Dsa.Layout.usedBytes⟩, below F 16] s.mem t.mem := by
     intro a ha
     rw [ft a (by simpa only [domainReturn, usp] using ha), hm]
   have Rt := rep_of_disjoint_frame R frame

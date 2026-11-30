@@ -171,17 +171,21 @@ def pipeOk : Bool :=
   K.pipe && K.avx2 && decide (2 ≤ K.M.n) && decide (3 ≤ K.J) &&
     (maddJ K.S K.A K.E K.D).all fun op => scalCode (opProg K.M op)
 
+/-- The modulus of what the comb runs once, after its loop: a call where the loop writes the
+products out (`Mod.inl`). -/
+def cold : Mod := { K.M with inl := false }
+
 /-- `[k]G` into `A`, in projective coordinates, by the pipelined comb. -/
 def combJP : Prog isa :=
   .seq K.first <|
   .seq (.block (K.bdigit true ++ K.select)) <| .seq (.block K.bnegY) <|
   .seq (.loop K.stepJP .ne) <|
-  .seq (K.tailJ (fprogB K.M (maddJ K.S K.A K.E K.D)) (incCmp K.J)) <|
-  .seq (.block K.outFix) (fprogB K.M K.outOps)
+  .seq (K.tailJ (fprogB K.cold (maddJ K.S K.A K.E K.D)) (incCmp K.J)) <|
+  .seq (.block K.outFix) (fprogB K.cold K.outOps)
 
 /-- `[k]G` into `A`, in projective coordinates, a window at a time. -/
 def combJ0 : Prog isa :=
-  .seq K.first <| .seq (.loop K.stepJ .ne) <| .seq (.block K.outFix) (fprogB K.M K.outOps)
+  .seq K.first <| .seq (.loop K.stepJ .ne) <| .seq (.block K.outFix) (fprogB K.cold K.outOps)
 
 /-- `[k]G` into `A`, in projective coordinates: pipelined where it applies
 (`pipeOk`). -/

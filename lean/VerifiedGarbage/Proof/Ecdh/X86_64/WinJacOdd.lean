@@ -428,7 +428,7 @@ theorem mulQJO_with (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (h
           ((tbl_apart_winX (by decide) ht) w) ((tbl_apart_slW' (by decide) (by decide) ht) w)),
         tbl_unch U₁ h7 hn (j := 1) (by decide) ht (tbl_apart_slW' (by decide) (by decide) ht)]
       exact ht₁ h9 t ht)) fun s₈ ⟨K₈, U₈, lt₈, v₈⟩ => h s₈ ?_)
-  obtain r₈ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP] → sv c base s₈ i = sv c base s₇ i := fun hi h₁ =>
+  obtain r₈ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c base s₈ i = sv c base s₇ i := fun hi h₁ =>
     sv_unch U₈ h7 hn hi (apart_pwW hi h₁)
   obtain c₂ : ∀ r ∈ [Reg.rax, .r8], r ∈ powClob c.n := by
     intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

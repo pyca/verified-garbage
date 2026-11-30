@@ -36,12 +36,12 @@ import VerifiedGarbage.Proof.Ed448.X86_64.Window.SelectKey
 import VerifiedGarbage.Proof.Ed448.X86_64.Point64.Fn
 import VerifiedGarbage.Proof.Ed448.X86_64.Window.Memory
 import VerifiedGarbage.Proof.Ed448.X86_64.Window.Ops
-import VerifiedGarbage.Impl.Ed448.X86_64.WindowRegister
+import VerifiedGarbage.Impl.Ed448.X86_64.ScalarBase
 meta import VerifiedGarbage.Proof.Ed448.X86_64.Window.SelectKey
 meta import VerifiedGarbage.Proof.Ed448.X86_64.Point64.Fn
 meta import VerifiedGarbage.Proof.Ed448.X86_64.Window.Memory
 meta import VerifiedGarbage.Proof.Ed448.X86_64.Window.Ops
-meta import VerifiedGarbage.Impl.Ed448.X86_64.WindowRegister
+meta import VerifiedGarbage.Impl.Ed448.X86_64.ScalarBase
 
 /-! Verification lookups reveal only public scalar digits. -/
 

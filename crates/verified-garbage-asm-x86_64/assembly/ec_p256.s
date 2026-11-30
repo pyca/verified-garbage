@@ -12,6 +12,22 @@ vg_ec_p256_public_key:
 	call {vg_p256_bits_p}
 	call {vg_p256_bits_n}
 	call {vg_p256_mul_base}
+	mov rax, QWORD PTR [rdi+64]
+	mov QWORD PTR [rdi+608], rax
+	mov rax, QWORD PTR [rdi+72]
+	mov QWORD PTR [rdi+616], rax
+	mov rax, QWORD PTR [rdi+80]
+	mov QWORD PTR [rdi+624], rax
+	mov rax, QWORD PTR [rdi+88]
+	mov QWORD PTR [rdi+632], rax
+	mov rax, QWORD PTR [rdi+576]
+	mov QWORD PTR [rdi+640], rax
+	mov rax, QWORD PTR [rdi+584]
+	mov QWORD PTR [rdi+648], rax
+	mov rax, QWORD PTR [rdi+592]
+	mov QWORD PTR [rdi+656], rax
+	mov rax, QWORD PTR [rdi+600]
+	mov QWORD PTR [rdi+664], rax
 	mov eax, 1
 	mov QWORD PTR [rdi+128], rax
 	movabs rax, 3377699721838592
@@ -22,7 +38,7 @@ vg_ec_p256_public_key:
 	mov QWORD PTR [rdi+1040], rax
 	movabs rax, 3377699719217151
 	mov QWORD PTR [rdi+1048], rax
-	call {vg_inv4_mod_p}
+	call {vg_inv4}
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
@@ -965,6 +981,22 @@ vg_ec_p256_public_key_adx:
 	call {vg_p256_bits_p}
 	call {vg_p256_bits_n}
 	call {vg_p256_mul_base_adx}
+	mov rax, QWORD PTR [rdi+64]
+	mov QWORD PTR [rdi+608], rax
+	mov rax, QWORD PTR [rdi+72]
+	mov QWORD PTR [rdi+616], rax
+	mov rax, QWORD PTR [rdi+80]
+	mov QWORD PTR [rdi+624], rax
+	mov rax, QWORD PTR [rdi+88]
+	mov QWORD PTR [rdi+632], rax
+	mov rax, QWORD PTR [rdi+576]
+	mov QWORD PTR [rdi+640], rax
+	mov rax, QWORD PTR [rdi+584]
+	mov QWORD PTR [rdi+648], rax
+	mov rax, QWORD PTR [rdi+592]
+	mov QWORD PTR [rdi+656], rax
+	mov rax, QWORD PTR [rdi+600]
+	mov QWORD PTR [rdi+664], rax
 	mov eax, 1
 	mov QWORD PTR [rdi+128], rax
 	movabs rax, 3377699721838592
@@ -975,7 +1007,7 @@ vg_ec_p256_public_key_adx:
 	mov QWORD PTR [rdi+1040], rax
 	movabs rax, 3377699719217151
 	mov QWORD PTR [rdi+1048], rax
-	call {vg_inv4_mod_p}
+	call {vg_inv4}
 	mov rdx, QWORD PTR [rdi+512]
 	xor ebp, ebp
 	mulx r9, r8, QWORD PTR [rdi+992]

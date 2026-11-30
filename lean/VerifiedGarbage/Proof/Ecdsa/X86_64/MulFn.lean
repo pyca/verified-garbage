@@ -885,21 +885,6 @@ bit is set. Its proof is `ladderBody_ok`'s, its steps on the field values in
 the slots (`Inv`): the copies' by `copyPointFields_ok`, the additions' by
 `rcb_ok`, and the selection's (`selPtSelf_ok`). -/
 
-/-- Field operations call nothing where the products are not calls
-(`Mont.callOf M = none`): so a call of them, such as the complete addition's
-function (`vg_<curve>_add_complete`), runs as they do inlined. -/
-theorem fprogB_noCalls {M : Mod} (h : Mont.callOf M = none) (ops : List FOp) :
-    (fprogB M ops).noCalls = true := by
-  obtain hop : ∀ op, (opProg M op).noCalls = true := fun op => by
-    cases op <;> simp [opProg, opCall?, h, Code.noCalls]
-  unfold fprogB
-  induction ops with
-  | nil => rfl
-  | cons a l ih =>
-    cases l with
-    | nil => exact hop a
-    | cons b l => simp only [List.map_cons, progs, Code.noCalls, Bool.and_eq_true] at ih ⊢; exact ⟨hop a, ih⟩
-
 /-- `[o] = [b]` by the mask `rcx` if it is all ones, else unchanged. -/
 theorem selPtSelf_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (c : Bool)
     (hc : s.gpr .rcx = (if c then BitVec.allOnes 64 else 0)) {n : Nat} {o b : Pt}

@@ -135,6 +135,11 @@ def copyLoop : Prog isa :=
 
 def dBuild : Prog isa := .seq (.block dPtrs₁) (.seq zeroLoop (.seq (.block dPtrs₂) copyLoop))
 
+/-! Each piece that calls the private-key operation or a hash function, but
+SHA-256's `init`, makes the call by `sc`, which is given which it is: 0 the
+private-key operation, 1 SHA-256's `update`, 2 its `finalize`, 3 HMAC's
+`init` and 4 its `finalize`. -/
+
 variable (H : Impl.Pbkdf2.Md.X86_64.Hash)
 
 /-- `init(state)`. -/
@@ -146,9 +151,9 @@ def shaUpdArgs : List Instr :=
 def shaFinArgs : List Instr :=
   [.mov .rdi (.mem (sp oScr)), .mov .rsi (.mem (sp oK))] ++ scr .rdx sDH ++ scr .rcx sWork
 
-def hashD : Prog isa :=
-  .seq (.block shaInitArgs) (.seq (.call H.initN H.initC) (.seq (.block shaUpdArgs) (.seq (.call H.updN H.updC)
-    (.seq (.block shaFinArgs) (.call H.finN H.finC)))))
+def hashD (sc : Nat → String → Prog isa → Prog isa := fun _ => .call) : Prog isa :=
+  .seq (.block shaInitArgs) (.seq (.call H.initN H.initC) (.seq (.block shaUpdArgs) (.seq (sc 1 H.updN H.updC)
+    (.seq (.block shaFinArgs) (sc 2 H.finN H.finC)))))
 
 /-- HMAC's `init(inner, outer, key, 32, work)` for the key at `scratch + key`. -/
 def macInitArgs (key : Nat) : List Instr :=
@@ -164,9 +169,9 @@ def kdkFinArgs : List Instr :=
   [.mov .rdi (.mem (sp oScr))] ++ scr .rsi sOuter ++ [.mov .rdx (.mem (sp oK)), .alu .add .rdx (.imm 64)] ++
     scr .rcx sKDK ++ scr .r8 sWork
 
-def kdkMac : Prog isa :=
-  .seq (.block (macInitArgs sDH)) (.seq (.call H.hmacInitN H.hmacInit) (.seq (.block kdkUpdArgs)
-    (.seq (.call H.updN H.updC) (.seq (.block kdkFinArgs) (.call H.hmacFinN H.hmacFin)))))
+def kdkMac (sc : Nat → String → Prog isa → Prog isa := fun _ => .call) : Prog isa :=
+  .seq (.block (macInitArgs sDH)) (.seq (sc 3 H.hmacInitN H.hmacInit) (.seq (.block kdkUpdArgs)
+    (.seq (sc 1 H.updN H.updC) (.seq (.block kdkFinArgs) (sc 4 H.hmacFinN H.hmacFin)))))
 
 /-! ## 3. IRPRF -/
 
@@ -207,12 +212,13 @@ def incr (count : Src) : List Instr :=
 
 /-- Block `i` (in its slot) of IRPRF with the label `label`, the bit length's
 code `len`, to `scratch + dst + 32 i`, and the count `count`. -/
-def prfBody (label : List Nat) (len : List Instr) (dst : Nat) (count : Src) : Prog isa :=
+def prfBody (label : List Nat) (len : List Instr) (dst : Nat) (count : Src)
+    (sc : Nat → String → Prog isa → Prog isa := fun _ => .call) : Prog isa :=
   .seq (.block [.mov .rdi (.mem (sp oScr)), .mov .rax (.mem (sp oI)), .mov .r9 (.mem (sp oK))])
   (.seq (.block (msgBytes label len))
-  (.seq (.block (macInitArgs sKDK)) (.seq (.call H.hmacInitN H.hmacInit)
-  (.seq (.block (prfUpdArgs (label.length + 4))) (.seq (.call H.updN H.updC)
-  (.seq (.block (prfFinArgs (label.length + 4) dst)) (.seq (.call H.hmacFinN H.hmacFin)
+  (.seq (.block (macInitArgs sKDK)) (.seq (sc 3 H.hmacInitN H.hmacInit)
+  (.seq (.block (prfUpdArgs (label.length + 4))) (.seq (sc 1 H.updN H.updC)
+  (.seq (.block (prfFinArgs (label.length + 4) dst)) (.seq (sc 4 H.hmacFinN H.hmacFin)
     (.block (incr count)))))))))
 
 /-- "length" and "message", in ASCII. -/
@@ -224,12 +230,12 @@ def clInit : List Instr :=
   [.alu32 .xor .rax (.reg .rax), .store (sp oI) .rax, .mov .rax (.mem (sp oK)), .alu .add .rax (.imm 31), .shift .shr .rax 5,
     .store (sp oNB) .rax]
 
-def clLoop : Prog isa :=
-  .seq (.block clInit) (.loop (prfBody H lengthLabel clLen sCL (.imm 8)) .ne)
+def clLoop (sc : Nat → String → Prog isa → Prog isa := fun _ => .call) : Prog isa :=
+  .seq (.block clInit) (.loop (prfBody H lengthLabel clLen sCL (.imm 8) sc) .ne)
 
-def amLoop : Prog isa :=
+def amLoop (sc : Nat → String → Prog isa → Prog isa := fun _ => .call) : Prog isa :=
   .seq (.block [.alu32 .xor .rax (.reg .rax), .store (sp oI) .rax])
-    (.loop (prfBody H messageLabel amLen sAM (.mem (sp oNB))) .ne)
+    (.loop (prfBody H messageLabel amLen sAM (.mem (sp oNB)) sc) .ne)
 
 /-! ## 4. The alternative length -/
 
@@ -314,8 +320,8 @@ def selPart : Prog isa :=
 /-! ## The function -/
 
 /-- Everything after the private-key operation. -/
-def afterPriv : Prog isa :=
-  .seq dBuild (.seq (hashD H) (.seq (kdkMac H) (.seq (clLoop H) (.seq (amLoop H) (.seq maskPart (.seq alPart
+def afterPriv (sc : Nat → String → Prog isa → Prog isa := fun _ => .call) : Prog isa :=
+  .seq dBuild (.seq (hashD H sc) (.seq (kdkMac H sc) (.seq (clLoop H sc) (.seq (amLoop H sc) (.seq maskPart (.seq alPart
     (.seq scanPart selPart)))))))
 
 /-! ## With the key's precomputed values
@@ -339,12 +345,14 @@ def stash : List Instr := mvSlot .rax oOut oI ++ mvSlot .rax oML oNB ++ mvArg 17
 def restore : List Instr := mvSlot .r11 oI oOut ++ mvSlot .r11 oNB oML
 
 /-- The body of `codeP`'s frame. -/
-def bodyP (privN : String) (priv : Prog isa) : Prog isa :=
-  .seq (.block (setup ++ stash)) (.seq (.seq (.call privN priv) (.block restore)) (afterPriv H))
+def bodyP (privN : String) (priv : Prog isa)
+    (sc : Nat → String → Prog isa → Prog isa := fun _ => .call) : Prog isa :=
+  .seq (.block (setup ++ stash)) (.seq (.seq (sc 0 privN priv) (.block restore)) (afterPriv H sc))
 
 /-- `vg_rsa_pkcs1_decrypt_precomputed_body`, calling
 `vg_rsa_private_checked_precomputed` (`priv`) by its name. -/
-def codeP (privN : String) (priv : Prog isa) : Prog isa :=
-  .frame (.alloc frameBytes) (bodyP H privN priv) (.free frameBytes)
+def codeP (privN : String) (priv : Prog isa)
+    (sc : Nat → String → Prog isa → Prog isa := fun _ => .call) : Prog isa :=
+  .frame (.alloc frameBytes) (bodyP H privN priv sc) (.free frameBytes)
 
 end VG.Impl.RsaPkcs1Enc.X86_64.Decrypt

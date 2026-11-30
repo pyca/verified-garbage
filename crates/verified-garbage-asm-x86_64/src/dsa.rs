@@ -1409,6 +1409,10 @@ pub(crate) mod vg_dsa_doubling_r2;
 pub(crate) mod vg_dsa_generation_check_parameters;
 
 #[rustfmt::skip]
+#[path = "internal/vg_dsa_generator_power.rs"]
+pub(crate) mod vg_dsa_generator_power;
+
+#[rustfmt::skip]
 #[path = "internal/vg_dsa_load_1_16_17.rs"]
 pub(crate) mod vg_dsa_load_1_16_17;
 

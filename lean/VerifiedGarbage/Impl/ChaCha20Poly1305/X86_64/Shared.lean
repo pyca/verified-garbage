@@ -14,9 +14,9 @@ open VG.Impl.ChaCha20.X86_64 (at_)
 
 deriving instance DecidableEq for Poly1305.X86_64.Blocks
 
-/-- Allocate and wipe the ordinary working space. -/
+/-- Allocate the ordinary working space, which the cleanup of the functions that use it wipes. -/
 def framed (c : Prog isa) : Prog isa :=
-  StackScratch.X86_64.withStackArgScratchWipedX 1728 1 42 c
+  StackScratch.X86_64.withStackArgScratch 1728 1 c
 
 /-- `seal`'s framed body, without an entry-point fallback choice. -/
 def body (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) : Prog isa :=

@@ -62,7 +62,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mov QWORD PTR [rsp+112], rax
 	mov rax, QWORD PTR [rsp+368]
 	mov QWORD PTR [rsp+120], rax
-	call {vg_rsa_private_checked_precomputed}
+	call QWORD PTR [rsp+680]
 	mov r11, QWORD PTR [rsp+200]
 	mov QWORD PTR [rsp+112], r11
 	mov r11, QWORD PTR [rsp+208]
@@ -98,14 +98,14 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mov rcx, QWORD PTR [rsp+136]
 	mov r8, QWORD PTR [rsp+184]
 	add r8, 192
-	call {vg_sha256_update_scratch}
+	call QWORD PTR [rsp+688]
 	mov rdi, QWORD PTR [rsp+184]
 	mov rsi, QWORD PTR [rsp+136]
 	mov rdx, QWORD PTR [rsp+184]
 	add rdx, 1040
 	mov rcx, QWORD PTR [rsp+184]
 	add rcx, 192
-	call {vg_sha256_finalize_scratch}
+	call QWORD PTR [rsp+696]
 	mov rdi, QWORD PTR [rsp+184]
 	mov rsi, QWORD PTR [rsp+184]
 	add rsi, 96
@@ -114,14 +114,14 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mov ecx, 32
 	mov r8, QWORD PTR [rsp+184]
 	add r8, 192
-	call {vg_hmac_sha256_init_scratch}
+	call QWORD PTR [rsp+704]
 	mov rdi, QWORD PTR [rsp+184]
 	mov esi, 64
 	mov rdx, QWORD PTR [rsp+176]
 	mov rcx, QWORD PTR [rsp+136]
 	mov r8, QWORD PTR [rsp+184]
 	add r8, 192
-	call {vg_sha256_update_scratch}
+	call QWORD PTR [rsp+688]
 	mov rdi, QWORD PTR [rsp+184]
 	mov rsi, QWORD PTR [rsp+184]
 	add rsi, 96
@@ -131,7 +131,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	add rcx, 1104
 	mov r8, QWORD PTR [rsp+184]
 	add r8, 192
-	call {vg_hmac_sha256_finalize_scratch}
+	call QWORD PTR [rsp+712]
 	xor eax, eax
 	mov QWORD PTR [rsp+200], rax
 	mov rax, QWORD PTR [rsp+136]
@@ -169,7 +169,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mov ecx, 32
 	mov r8, QWORD PTR [rsp+184]
 	add r8, 192
-	call {vg_hmac_sha256_init_scratch}
+	call QWORD PTR [rsp+704]
 	mov rdi, QWORD PTR [rsp+184]
 	mov esi, 64
 	mov rdx, QWORD PTR [rsp+184]
@@ -177,7 +177,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mov ecx, 10
 	mov r8, QWORD PTR [rsp+184]
 	add r8, 192
-	call {vg_sha256_update_scratch}
+	call QWORD PTR [rsp+688]
 	mov rdi, QWORD PTR [rsp+184]
 	mov rsi, QWORD PTR [rsp+184]
 	add rsi, 96
@@ -192,7 +192,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	add rcx, 1136
 	mov r8, QWORD PTR [rsp+184]
 	add r8, 192
-	call {vg_hmac_sha256_finalize_scratch}
+	call QWORD PTR [rsp+712]
 	mov rax, QWORD PTR [rsp+200]
 	add rax, 1
 	mov QWORD PTR [rsp+200], rax
@@ -236,7 +236,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mov ecx, 32
 	mov r8, QWORD PTR [rsp+184]
 	add r8, 192
-	call {vg_hmac_sha256_init_scratch}
+	call QWORD PTR [rsp+704]
 	mov rdi, QWORD PTR [rsp+184]
 	mov esi, 64
 	mov rdx, QWORD PTR [rsp+184]
@@ -244,7 +244,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mov ecx, 11
 	mov r8, QWORD PTR [rsp+184]
 	add r8, 192
-	call {vg_sha256_update_scratch}
+	call QWORD PTR [rsp+688]
 	mov rdi, QWORD PTR [rsp+184]
 	mov rsi, QWORD PTR [rsp+184]
 	add rsi, 96
@@ -259,7 +259,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	add rcx, 1392
 	mov r8, QWORD PTR [rsp+184]
 	add r8, 192
-	call {vg_hmac_sha256_finalize_scratch}
+	call QWORD PTR [rsp+712]
 	mov rax, QWORD PTR [rsp+200]
 	add rax, 1
 	mov QWORD PTR [rsp+200], rax

@@ -341,10 +341,6 @@ variable {G : Stream} (hG : StreamOK G) (n : Nat)
 
 /-! ## The points of a round -/
 
-/-- A hash function's streaming functions of `hLen = d`, for the code that
-depends on `hLen` alone. -/
-def gD (d : Nat) : Stream := ⟨0, 0, d, 0, 0, "", .block [], "", .block [], "", .block []⟩
-
 theorem nopin {β : Type} {Φ : β → State → Prop} : Pins Φ [] := fun _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
 /-! ## MGF1 -/

@@ -78,12 +78,12 @@ theorem rowS0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
     ⟨by decide, by decide⟩ (cf₂.trans cf₁)) fun s₃ h₃ => ?_
   obtain ⟨c₃, cf₃, -, e₃, k₃⟩ := h₃
   have z₃ : s₃.gpr .rbp = 0 := by rw [k₃.1 _ (by decide), k₂.1 _ (by decide), z₁]
-  rw [show ([.adcx .r14 (.reg .rbp), .mov32 .r15 (.imm 0)] : List Instr) =
-    [.adcx .r14 (.reg .rbp)] ++ [.mov32 .r15 (.imm 0)] from rfl, WP.block_append_iff]
+  rw [show ([.adcx .r14 (.reg .rbp), .alu32 .xor .r15 (.reg .r15)] : List Instr) =
+    [.adcx .r14 (.reg .rbp)] ++ [.alu32 .xor .r15 (.reg .r15)] from rfl, WP.block_append_iff]
   refine WP.mono (carryC_ok s₃ cf₃ z₃) fun s₄ h₄ => ?_
   obtain ⟨c₄, -, -, e₄, k₄⟩ := h₄
-  refine WP.mono (mov32zero_ok s₄ .r15) fun s₅ h₅ => ?_
-  obtain ⟨z₅, -, k₅⟩ := h₅
+  refine WP.mono (xorzero_ok s₄ .r15) fun s₅ h₅ => ?_
+  obtain ⟨z₅, k₅⟩ := h₅
   refine ⟨?_, keeps_rowS0 k₁ k₂ k₃ k₄ k₅⟩
   have r8 : s₅.gpr .r8 = s₂.gpr .r8 := by rw [k₅.1 _ (by decide), k₄.1 _ (by decide), k₃.1 _ (by decide)]
   have rdx : s₂.gpr .rdx = s.gpr .rdx := by rw [k₂.1 _ (by decide), k₁.1 _ (by decide)]

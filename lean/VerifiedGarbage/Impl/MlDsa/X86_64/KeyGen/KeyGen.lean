@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.KeyGen.Prims
 public import VerifiedGarbage.Spec.MlDsa
 public import VerifiedGarbage.Impl.MlKem.X86_64.Frag
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Frag
+public import VerifiedGarbage.Impl.MlDsa.X86_64.MaskFn
 
 /-!
 # ML-DSA on x86-64: `vg_mldsa44_keygen`, `vg_mldsa65_keygen`, `vg_mldsa87_keygen`
@@ -119,12 +120,9 @@ def bitPackAt (c : Prog isa) (f : Ptr) (a b : Nat) (out : Ptr) (len : Nat) : Pro
     (.call "vg_mldsa_bit_pack" c)
 
 /-- `r15 ← r15 ∧ eax`, and the polynomial at `a` (or the `N` coefficients from `a`, `N` a multiple of
-4) ANDed with `-eax` (`eax` is 0 or 1), in each doubleword of `xmm0`, 16 bytes at a time. -/
+4) ANDed with `-eax` (`eax` is 0 or 1), by `vg_mldsa_mask`. -/
 def mask (a : Ptr) (N : Nat := 256) : Prog isa :=
-  .seq (.block (([.alu32 .and .r15 (.reg .rax), .alu32 .xor .r8 (.reg .r8), .alu32 .sub .r8 (.reg .rax),
-      .xop (.movq .xmm0 .r8), .xop (.pshufd .xmm0 .xmm0 0)] : List Instr) ++ lea .rdi a ++ imm .rcx (N / 4)))
-    (.loop (.block [.movdquLoad .xmm1 (at_ .rdi 0), .xop (.bin .pand .xmm1 .xmm0), .movdquStore (at_ .rdi 0) .xmm1,
-      .alu .add .rdi (.imm 16), .alu .sub .rcx (.imm 1)]) .ne)
+  .seq (.block (.alu32 .and .r15 (.reg .rax) :: (lea .rdi a ++ imm .rcx (N / 4)))) maskCall
 
 /-! ## The pieces -/
 

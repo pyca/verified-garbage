@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Ed448.X86_64.FieldVariant
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintMono
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
@@ -42,7 +44,6 @@ meta import VerifiedGarbage.Proof.Ed448.X86_64.Window.Table
 meta import VerifiedGarbage.Proof.Ed448.X86_64.Wnaf.Coords
 meta import VerifiedGarbage.Proof.Ed448.Wnaf.Recoding
 import Mathlib.FieldTheory.Finite.Basic
-import VerifiedGarbage.Proof.Ed448.X86_64.FieldVariant
 import VerifiedGarbage.Proof.Ed448.X86_64.Point64.Lit
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.X448.X86_64.Lit
@@ -243,15 +244,17 @@ theorem addBase_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) (S K n : N
     (Proof.Ed448.Wnaf.digit_bounds _) (fun _ h => h.bs n hn)
   · exact RelCT.taint (A := taint) (Taint.ofRegs [.rdi, .rbx]) (fun _ _ h => ctx_agree h) (by taint_decide)
   cases v <;> exact relCT_sum (Taint.ofRegs [.rdi, .rbx, .r15])
-    (fun _ _ h => picked_agree h) (by taint_decide_sum [dblSum, addSum, dblAdxSum, addAdxSum])
+    (fun _ _ h => picked_agree h) (by taint_decide_sum [dblRbxSum, addRbxSum, dblAdxRbxSum, addAdxRbxSum, dblSum, addSum,
+      dblAdxSum, addAdxSum])
 
 theorem addKey_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) (S K n : Nat) (hn : n < 461) :
-    RelCT isa (fun s u => Ctx base S K n s ∧ Ctx base S K n u) (addKey v.field v.bodies) (fun _ _ => True) := by
+    RelCT isa (fun s u => Ctx base S K n s ∧ Ctx base S K n u) (addKey v.mulField v.bodies) (fun _ _ => True) := by
   apply conditional_ct base S K n KDIG (digitAt K n) _ (by simp only [KDIG]; omega_using [hn])
     (Proof.Ed448.Wnaf.digit_bounds _) (fun _ h => h.bk n hn)
   · exact RelCT.taint (A := taint) (Taint.ofRegs [.rdi, .rbx]) (fun _ _ h => ctx_agree h) (by taint_decide)
   cases v <;> exact relCT_sum (Taint.ofRegs [.rdi, .rbx, .r15])
-    (fun _ _ h => picked_agree h) (by taint_decide_sum [dblSum, addSum, dblAdxSum, addAdxSum])
+    (fun _ _ h => picked_agree h) (by taint_decide_sum [dblRbxSum, addRbxSum, dblAdxRbxSum, addAdxRbxSum, dblSum, addSum,
+      dblAdxSum, addAdxSum])
 
 theorem dbl_ctx (v : Impl.Ed448.X86_64.FieldVariant) {base : Addr} {S K n : Nat} {s : State}
     (h : Ctx base S K n s) : WP isa v.bodies.dbl s (Ctx base S K n) := by
@@ -264,8 +267,8 @@ theorem base_ctx (v : Impl.Ed448.X86_64.FieldVariant) {base : Addr} {S K n : Nat
     h.rbx (h.bs n hn) h.d) fun u ⟨ku, du, _⟩ => h.keep ku du
 
 theorem key_ctx (v : Impl.Ed448.X86_64.FieldVariant) {base : Addr} {S K n : Nat} {s : State}
-    (h : Ctx base S K n s) (hn : n < 461) : WP isa (addKey v.field v.bodies) s (Ctx base S K n) := by
-  refine WP.mono (addKey_ok (FieldVariant.field_ok v) (FieldVariant.bodies_ok v) h.scr hn
+    (h : Ctx base S K n s) (hn : n < 461) : WP isa (addKey v.mulField v.bodies) s (Ctx base S K n) := by
+  refine WP.mono (addKey_ok (FieldVariant.mulField_ok v) (FieldVariant.bodies_ok v) h.scr hn
     (Proof.Ed448.Wnaf.digit_bounds _) h.rbx (h.bk n hn) h.d) fun u ⟨ku, du, _⟩ => h.keep ku du
 
 theorem dec_ctx {base : Addr} {S K n : Nat} {s : State} (h : Ctx base S K (n + 1) s) :
@@ -275,7 +278,7 @@ theorem dec_ctx {base : Addr} {S K n : Nat} {s : State} (h : Ctx base S K (n + 1
     bu, (by rw [Digits, mu]; exact h.bs), (by rw [Digits, mu]; exact h.bk), (by rw [mu]; exact h.d)⟩
 
 theorem step_ctx (v : Impl.Ed448.X86_64.FieldVariant) {base : Addr} {S K n : Nat} {s : State}
-    (h : Ctx base S K (n + 1) s) (hn : n < 461) : WP isa (step v.field v.bodies) s fun u =>
+    (h : Ctx base S K (n + 1) s) (hn : n < 461) : WP isa (step v.mulField v.bodies) s fun u =>
       Ctx base S K n u ∧ u.zf = some (decide (n = 0)) := by
   refine WP.seq (WP.mono (dec_ctx h) fun a ha => ?_)
   refine WP.seq (WP.mono (dbl_ctx v ha) fun b hb => ?_)
@@ -287,10 +290,11 @@ theorem step_ctx (v : Impl.Ed448.X86_64.FieldVariant) {base : Addr} {S K n : Nat
 
 theorem step_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) (S K n : Nat) (hn : n < 461) :
     RelCT isa (fun s u => Ctx base S K (n + 1) s ∧ Ctx base S K (n + 1) u)
-      (step v.field v.bodies) (fun _ _ => True) := by
+      (step v.mulField v.bodies) (fun _ _ => True) := by
   have dbl : RelCT isa (fun s u => Ctx base S K n s ∧ Ctx base S K n u) v.bodies.dbl (fun _ _ => True) := by
     cases v <;> exact relCT_sum (Taint.ofRegs [.rdi, .rbx])
-      (fun _ _ h => ctx_agree h) (by taint_decide_sum [dblSum, addSum, dblAdxSum, addAdxSum])
+      (fun _ _ h => ctx_agree h) (by taint_decide_sum [dblRbxSum, addRbxSum, dblAdxRbxSum, addAdxRbxSum, dblSum, addSum,
+      dblAdxSum, addAdxSum])
   have test : RelCT isa (fun s u => Ctx base S K n s ∧ Ctx base S K n u)
       (.block [.alu .test .rbx (.reg .rbx)]) (fun _ _ => True) :=
     RelCT.taint (A := taint) (Taint.ofRegs [.rdi, .rbx]) (fun _ _ h => ctx_agree h) (by taint_decide)
@@ -302,9 +306,9 @@ theorem step_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) (S K n : Nat)
 
 theorem loop_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) (S K : Nat) :
     RelCT isa (fun s u => Ctx base S K 461 s ∧ Ctx base S K 461 u)
-      (.loop (step v.field v.bodies) .ne) (fun _ _ => True) := by
+      (.loop (step v.mulField v.bodies) .ne) (fun _ _ => True) := by
   let I (n : Nat) (s u : State) := 1 ≤ n ∧ n ≤ 461 ∧ Ctx base S K n s ∧ Ctx base S K n u
-  have hstep : ∀ n, RelCT isa (I n) (step v.field v.bodies) fun s u =>
+  have hstep : ∀ n, RelCT isa (I n) (step v.mulField v.bodies) fun s u =>
       isa.eval .ne s = isa.eval .ne u ∧ (isa.eval .ne s = some false → True) ∧
       (isa.eval .ne s = some true → ∃ m < n, I m s u) := by
     intro n s u tr1 tr2 s' u' hn ex1 ex2
@@ -361,10 +365,11 @@ theorem jointHead_ok (v : Impl.Ed448.X86_64.FieldVariant) {base : Addr} {S K : N
 theorem joint_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) (S K : Nat)
     (hS : S < 2 ^ 456) (hK : K < 2 ^ 456) :
     RelCT isa (fun s u => JointTimingCtx base S K s ∧ JointTimingCtx base S K u)
-      (joint v.field v.bodies KBITS) (fun _ _ => True) := by
+      (joint v.mulField v.bodies KBITS) (fun _ _ => True) := by
   have head : RelCT isa (fun s u => JointTimingCtx base S K s ∧ JointTimingCtx base S K u)
       (jointHead v) (fun _ _ => True) := by
-    cases v <;> apply relCT_sum (Taint.ofRegs [.rdi]) _ (by taint_decide_sum [dblSum, addSum, dblAdxSum, addAdxSum])
+    cases v <;> apply relCT_sum (Taint.ofRegs [.rdi]) _ (by taint_decide_sum [dblRbxSum, addRbxSum, dblAdxRbxSum, addAdxRbxSum, dblSum, addSum,
+      dblAdxSum, addAdxSum])
     all_goals
       intro s u h
       apply Taint.agree_ofRegs
@@ -422,8 +427,8 @@ theorem verifyEquation_agree {s₁ s₂ : State} (h₁ : verifyEquationLocal.pre
 
 /-- The postcondition reads registers only. -/
 theorem verifyEquation_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (_ : verifyEquationLocal.pre s)
-    (_ : Clear (hole (s.gpr .rsp)) s) (hp : verifyEquationLocal.post s b) :
-    verifyEquationLocal.post s (b.patch (hole (s.gpr .rsp)) hv u) := hp
+    (_ : Clear (holeN (s.gpr .rsp) 2) s) (hp : verifyEquationLocal.post s b) :
+    verifyEquationLocal.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := hp
 
 /-! ## Public-input timing, with decoding summaries -/
 
@@ -436,31 +441,32 @@ def verifySumτ (rs : List Reg) : X86_64.Taint.T :=
 taint_summary verifyRootInlineSum : taintS (verifySumτ [])
     (rootCallFor .scalar).inline
 taint_summary verifyDecodeInlineSum : taintS (verifySumτ [.rsi])
-    (decode Impl.X448.X86_64.baseline 6 7 (rootCallFor .scalar).inline) using verifyRootInlineSum
+    (decode FieldVariant.scalar.mulField 6 7 (rootCallFor .scalar).inline) using verifyRootInlineSum
 taint_summary verifyRootAdxInlineSum : taintS (verifySumτ [])
     (rootCallFor .adx).inline
 taint_summary verifyDecodeAdxInlineSum : taintS (verifySumτ [.rsi])
-    (decode Impl.X448.X86_64.adx 6 7 (rootCallFor .adx).inline) using verifyRootAdxInlineSum
+    (decode FieldVariant.adx.mulField 6 7 (rootCallFor .adx).inline) using verifyRootAdxInlineSum
 
 theorem verifyPrefix_ct (v : Impl.Ed448.X86_64.FieldVariant) :
     ConstantTime isa verifyEquationLocal.pre verifyEquationLocal.pub
-      (verifyPrefix v.field (rootCallFor v).inline) := by
+      (verifyPrefix v.mulField (rootCallFor v).inline) := by
   cases v
   · obtain ⟨_, hc⟩ : ∃ h, (taintS.check verifyEquationτ
-        (verifyPrefix Impl.X448.X86_64.baseline (rootCallFor .scalar).inline) h).isSome = true := by
+        (verifyPrefix FieldVariant.scalar.mulField (rootCallFor .scalar).inline) h).isSome = true := by
       taint_decide_sum [verifyDecodeInlineSum]
     exact VG.Taint.constantTime (A := taintS) verifyEquationτ
       (fun _ _ h₁ h₂ hp => verifyEquation_agree h₁ h₂ hp) hc
   · obtain ⟨_, hc⟩ : ∃ h, (taintS.check verifyEquationτ
-        (verifyPrefix Impl.X448.X86_64.adx (rootCallFor .adx).inline) h).isSome = true := by
+        (verifyPrefix FieldVariant.adx.mulField (rootCallFor .adx).inline) h).isSome = true := by
       taint_decide_sum [verifyDecodeAdxInlineSum]
     exact VG.Taint.constantTime (A := taintS) verifyEquationτ
       (fun _ _ h₁ h₂ hp => verifyEquation_agree h₁ h₂ hp) hc
 
 theorem verifyFinish_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) :
     RelCT isa (fun s u => s.gpr .rdi = base ∧ u.gpr .rdi = base)
-      (vfinish v.field v.bodies) (fun _ _ => True) := by
-  cases v <;> apply relCT_sum (Taint.ofRegs [.rdi]) _ (by taint_decide_sum [dblSum, addSum, dblAdxSum, addAdxSum])
+      (vfinish v.mulField v.bodies) (fun _ _ => True) := by
+  cases v <;> apply relCT_sum (Taint.ofRegs [.rdi]) _ (by taint_decide_sum [dblRbxSum, addRbxSum, dblAdxRbxSum, addAdxRbxSum, dblSum, addSum,
+      dblAdxSum, addAdxSum])
   all_goals
     intro s u h
     apply Taint.agree_ofRegs
@@ -472,10 +478,10 @@ theorem verifyFinish_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) :
 theorem verifyRest_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) (S K : Nat)
     (hS : S < 2 ^ 456) (hK : K < 2 ^ 456) :
     RelCT isa (fun s u => Window.JointTimingCtx base S K s ∧ Window.JointTimingCtx base S K u)
-      (.seq (Wnaf.joint v.field v.bodies KBITS) (vfinish v.field v.bodies)) (fun _ _ => True) := by
+      (.seq (Wnaf.joint v.mulField v.bodies KBITS) (vfinish v.mulField v.bodies)) (fun _ _ => True) := by
   apply Window.seq_same (Wnaf.joint_ct v base S K hS hK) _ (verifyFinish_ct v base)
   intro s h
-  exact WP.mono (Wnaf.joint_ok (FieldVariant.field_ok v) (FieldVariant.bodies_ok v)
+  exact WP.mono (Wnaf.joint_ok (FieldVariant.mulField_ok v) (FieldVariant.bodies_ok v)
     h.scr (by decide) (by decide) h.bs h.bk hS hK h.d h.z h.p) fun u hu => hu.1.rdi
 
 theorem signatureScalar_below (s : State) : signatureScalar s < 2 ^ 456 := by
@@ -484,15 +490,16 @@ theorem signatureScalar_below (s : State) : signatureScalar s < 2 ^ 456 := by
 theorem challengeScalar_below (s : State) : challengeScalar s < 2 ^ 456 := by
   exact decodeLE_below (bytesAt57_len s.mem (s.gpr .rdx))
 
-theorem verifyEquationFor_ctI (v : Impl.Ed448.X86_64.FieldVariant) (hR : Proof.Ed448.RecoverOk) :
-    ConstantTime isa verifyEquationLocal.pre verifyEquationLocal.pub (verifyEquationFor v).inline := by
+theorem verifyEquationFlat_ct (v : Impl.Ed448.X86_64.FieldVariant) (hR : Proof.Ed448.RecoverOk) :
+    ConstantTime isa verifyEquationLocal.pre verifyEquationLocal.pub
+      (verifyEquationWith v.mulField v.bodies (rootCallFor v).inline) := by
   let P (s u : State) := verifyEquationLocal.pre s ∧ verifyEquationLocal.pre u ∧ verifyEquationLocal.pub s u
-  have head : RelCT isa P (verifyPrefix v.field (rootCallFor v).inline) (fun _ _ => True) :=
+  have head : RelCT isa P (verifyPrefix v.mulField (rootCallFor v).inline) (fun _ _ => True) :=
     fun s u t1 t2 s' u' h e1 e2 => ⟨verifyPrefix_ct v s u t1 t2 s' u' h.1 h.2.1 h.2.2 e1 e2, trivial⟩
   have hw := head.wpDep (F := fun (s u : State) =>
       Window.JointTimingCtx (s.gpr .rcx) (signatureScalar s) (challengeScalar s) u)
-    (fun s u h => ⟨verifyPrefix_ok (FieldVariant.field_ok v) hR (rootCallFor_ok v) h.1,
-      verifyPrefix_ok (FieldVariant.field_ok v) hR (rootCallFor_ok v) h.2.1⟩)
+    (fun s u h => ⟨verifyPrefix_ok (FieldVariant.mulField_ok v) hR (rootCallFor_ok v) h.1,
+      verifyPrefix_ok (FieldVariant.mulField_ok v) hR (rootCallFor_ok v) h.2.1⟩)
   have hh := hw.seq (Q := fun _ _ => True) (by
     intro s u t1 t2 s' u' h e1 e2
     obtain ⟨_, a, b, hab, ha, hb⟩ := h
@@ -503,7 +510,6 @@ theorem verifyEquationFor_ctI (v : Impl.Ed448.X86_64.FieldVariant) (hR : Proof.E
     exact verifyRest_ct v (a.gpr .rcx) (signatureScalar a) (challengeScalar a) hS hK
       s u t1 t2 s' u' ⟨ha, hb⟩ e1 e2)
   have result := hh.assoc.assoc.assoc.assoc
-  rw [verifyEquationFor_inline]
   exact result.constantTime
 
 end VG.Proof.Ed448.X86_64

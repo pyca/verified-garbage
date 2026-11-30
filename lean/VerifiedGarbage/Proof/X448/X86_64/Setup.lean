@@ -103,15 +103,16 @@ theorem movs_ok (s : State) :
   simp only [RegUpd.gpr_setReg, hr.1, hr.2, ite_false]
 
 theorem consts_ok (s : State) :
-    WP isa (.block ([.mov32 .rax (.imm 0), .mov32 .rdx (.imm 1)] : List Instr)) s fun s' =>
+    WP isa (.block ([.alu32 .xor .rax (.reg .rax), .mov32 .rdx (.imm 1)] : List Instr)) s fun s' =>
       s'.gpr .rax = 0 ∧ s'.gpr .rdx = 1 ∧ Keeps [.rax, .rdx] s s' := by
   apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, State.setReg32,
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, RegUpd.execAlu32_xor_self, RegUpd.gpr_arithFlags,
+    State.setReg32,
     RegUpd.gpr_setReg, ite_true, ite_false, reduceCtorEq, Option.map_some, Option.some.injEq,
     exists_eq_left']
   refine ⟨rfl, rfl, fun r hr => ?_, rfl, rfl, rfl⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-  simp only [RegUpd.gpr_setReg, hr.1, hr.2, ite_false]
+  simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2, ite_false]
 
 theorem storeSwap_ok {s : State} {base : Addr} (hs : Scr s base) :
     WP isa (.block ([.store (sc SWAP) .rax] : List Instr)) s fun s' =>
@@ -140,7 +141,7 @@ theorem stores_E {s : State} {base : Addr} (hs : Scr s base) (i : Index) (rs : L
   simp only [F, fe, e]
 
 theorem ladderInit_eq : ladderInit = stores X1 W ++ (stores X3 W ++
-    (([.mov32 .rax (.imm 0), .mov32 .rdx (.imm 1)] : List Instr) ++
+    (([.alu32 .xor .rax (.reg .rax), .mov32 .rdx (.imm 1)] : List Instr) ++
     (stores X2 ([.rdx, .rax, .rax, .rax, .rax, .rax, .rax] : List Reg) ++
     (stores Z2 ([.rax, .rax, .rax, .rax, .rax, .rax, .rax] : List Reg) ++
     (stores Z3 ([.rdx, .rax, .rax, .rax, .rax, .rax, .rax] : List Reg) ++

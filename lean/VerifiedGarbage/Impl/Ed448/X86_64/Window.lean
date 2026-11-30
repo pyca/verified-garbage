@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Ed448.X86_64.WindowRegister
+public import VerifiedGarbage.Impl.Ed448.X86_64.ScalarBase
 public import VerifiedGarbage.Impl.Ed448.SignedWindow
 
 /-! Signed five-bit double-scalar multiplication for Ed448 verification.
@@ -35,7 +35,7 @@ def table (P : Point64.Ops) : Prog isa :=
   .seq (.block (copyOut (slot 8) (slot 6) ++ copyOut (slot 9) (slot 7) ++ store 0)) (build P 16)
 
 def baseCoord (c : Nat) : List Instr :=
-  scanCoord (fun i => chooseConst (if c = 0 then (Impl.Ed448.SignedWindow.entry i).1
+  scanCoord 17 (fun i => chooseConst (if c = 0 then (Impl.Ed448.SignedWindow.entry i).1
     else (Impl.Ed448.SignedWindow.entry i).2)) (slot (8 + c))
 
 /-- Public verification digit scaled to its 192-byte table entry. -/
@@ -51,7 +51,7 @@ def directKeyCoord (c : Nat) : List Instr :=
 /-- The projective formula differs from affine addition only in `A = Z₁Z₂`.
 Form that product in the accumulator's Z slot, then reuse the affine formula's code.
 The accumulator is replaced by the addition result immediately afterwards. -/
-def add (F : Field) (P : Point64.Ops) : Prog isa :=
-  .seq (.block (F.mul (slot 2) (slot 2) (slot 10))) P.add
+def add (F : Field) (P : Point64.Ops) (em : List Item → Prog isa := inPlace F) : Prog isa :=
+  .seq (em [.ops [.mul 2 2 10]]) P.add
 
 end VG.Impl.Ed448.X86_64.Window

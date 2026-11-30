@@ -65,8 +65,7 @@ theorem public_stub : stubSideG (Impl.Ffdh.X86_64.Domain.CheckPublic.code stubMM
 theorem public_fill (v : RoundImpl) (e : ExpImpl) :
     FillG (level v e).level stubStack (Impl.Ffdh.X86_64.Domain.CheckPublic.code stubMM stubEx stubR2) (CheckPublic.publicCode v e) := by
   have hm := mm_side v e
-  have hx := ex_side v e (Or.inl ⟨rfl, rfl⟩)
-  have he := ex_side v e (Or.inr ⟨rfl, rfl⟩)
+  have hx := ex_side v e ⟨rfl, rfl⟩
   unfold CheckPublic.publicCode
   simp only [Impl.Ffdh.X86_64.Domain.CheckPublic.code, Impl.Ffdh.X86_64.Domain.CheckPublic.body, Impl.Ffdh.X86_64.Domain.CheckPublic.main, Impl.Ffdh.X86_64.Domain.CheckPublic.subgroup, Impl.Ffdh.X86_64.Domain.pow, List.append_assoc, List.cons_append, List.nil_append]
   fill_gen
@@ -91,8 +90,7 @@ theorem exchange_stub : stubSideG (Impl.Ffdh.X86_64.Domain.Exchange.code stubMM 
 theorem exchange_fill (v : RoundImpl) (e : ExpImpl) :
     FillG (level v e).level stubStack (Impl.Ffdh.X86_64.Domain.Exchange.code stubMM stubEx stubR2) (Exchange.exchangeCode v e) := by
   have hm := mm_side v e
-  have hx := ex_side v e (Or.inl ⟨rfl, rfl⟩)
-  have he := ex_side v e (Or.inr ⟨rfl, rfl⟩)
+  have hx := ex_side v e ⟨rfl, rfl⟩
   unfold Exchange.exchangeCode
   simp only [Impl.Ffdh.X86_64.Domain.Exchange.code, Impl.Ffdh.X86_64.Domain.Exchange.body, Impl.Ffdh.X86_64.Domain.Exchange.main, Impl.Ffdh.X86_64.Domain.pow, List.append_assoc, List.cons_append, List.nil_append]
   fill_gen
@@ -117,8 +115,7 @@ theorem private_stub : stubSideG (Impl.Ffdh.X86_64.Domain.CheckPrivate.code stub
 theorem private_fill (v : RoundImpl) (e : ExpImpl) :
     FillG (level v e).level stubStack (Impl.Ffdh.X86_64.Domain.CheckPrivate.code stubMM stubEx stubR2) (CheckPrivate.privateCode v e) := by
   have hm := mm_side v e
-  have hx := ex_side v e (Or.inl ⟨rfl, rfl⟩)
-  have he := ex_side v e (Or.inr ⟨rfl, rfl⟩)
+  have hx := ex_side v e ⟨rfl, rfl⟩
   unfold CheckPrivate.privateCode
   simp only [Impl.Ffdh.X86_64.Domain.CheckPrivate.code, Impl.Ffdh.X86_64.Domain.CheckPrivate.body, Impl.Ffdh.X86_64.Domain.CheckPrivate.main, Impl.Ffdh.X86_64.Domain.CheckPrivate.tail, Impl.Ffdh.X86_64.Domain.pow, List.append_assoc, List.cons_append, List.nil_append]
   fill_gen
@@ -143,8 +140,7 @@ theorem derive_stub : stubSideG (Impl.Ffdh.X86_64.Domain.DerivePublic.code stubM
 theorem derive_fill (v : RoundImpl) (e : ExpImpl) :
     FillG (level v e).level stubStack (Impl.Ffdh.X86_64.Domain.DerivePublic.code stubMM stubEx stubR2) (DerivePublic.deriveCode v e) := by
   have hm := mm_side v e
-  have hx := ex_side v e (Or.inl ⟨rfl, rfl⟩)
-  have he := ex_side v e (Or.inr ⟨rfl, rfl⟩)
+  have hx := ex_side v e ⟨rfl, rfl⟩
   unfold DerivePublic.deriveCode
   simp only [Impl.Ffdh.X86_64.Domain.DerivePublic.code, Impl.Ffdh.X86_64.Domain.DerivePublic.body, Impl.Ffdh.X86_64.Domain.DerivePublic.main, Impl.Ffdh.X86_64.Domain.DerivePublic.tail, Impl.Ffdh.X86_64.Domain.pow, List.append_assoc, List.cons_append, List.nil_append]
   fill_gen
@@ -169,8 +165,7 @@ theorem domain_stub : stubSideG (Impl.Ffdh.X86_64.VettedValidation.code (Impl.Ff
 theorem domain_fill (v : RoundImpl) (e : ExpImpl) :
     FillG (level v e).level stubStack (Impl.Ffdh.X86_64.VettedValidation.code (Impl.Ffdh.X86_64.Domain.CheckDomain.code stubMM stubEx stubR2)) (VettedValidation.emittedCode v e) := by
   have hm := mm_side v e
-  have hx := ex_side v e (Or.inl ⟨rfl, rfl⟩)
-  have he := ex_side v e (Or.inr ⟨rfl, rfl⟩)
+  have hx := ex_side v e ⟨rfl, rfl⟩
   unfold VettedValidation.emittedCode CheckDomain.domainCode
   simp only [Impl.Ffdh.X86_64.VettedValidation.code, Impl.Ffdh.X86_64.Domain.CheckDomain.code, Impl.Ffdh.X86_64.Domain.CheckDomain.body, Impl.Ffdh.X86_64.Domain.CheckDomain.main, Impl.Ffdh.X86_64.Domain.CheckDomain.subgroup, Impl.Ffdh.X86_64.Domain.CheckDomain.divides, Impl.Ffdh.X86_64.Domain.CheckDomain.withQ, Impl.Ffdh.X86_64.Domain.pow, List.append_assoc, List.cons_append, List.nil_append]
   fill_gen
