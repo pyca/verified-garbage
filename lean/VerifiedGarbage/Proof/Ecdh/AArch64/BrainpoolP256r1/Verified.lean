@@ -1,13 +1,14 @@
 module
 
-import VerifiedGarbage.Proof.Ecdh.AArch64.BrainpoolP256r1.Main
+import VerifiedGarbage.Proof.Ecdh.AArch64.Ladder
+import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP256r1.Ladder
 public import VerifiedGarbage.Proof.Ecdh.AArch64.Main
 import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP256r1.Config
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
 import VerifiedGarbage.Proof.Ecdh.AArch64.BrainpoolP256r1.Lit
 public import VerifiedGarbage.Impl.Ecdh.BrainpoolP256r1.AArch64
 import VerifiedGarbage.Proof.Weierstrass.AArch64.TComb
-meta import VerifiedGarbage.Proof.Ecdh.AArch64.BrainpoolP256r1.Main
+meta import VerifiedGarbage.Proof.Ecdh.AArch64.Ladder
 meta import VerifiedGarbage.Proof.Ecdh.AArch64.Main
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP256r1.Config
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
@@ -113,7 +114,7 @@ end
 # ECDH over brainpoolP256r1 on AArch64: `Verified`
 
 brainpoolp256r1 is a curve the proof supports (`brainpoolp256r1_ok`, and `Law` for its group law,
-which the registration file supplies: `Proof.BrainpoolP256r1.law`), so `exchange_ok`
+which the registration file supplies: `Proof.BrainpoolP256r1.law`), so `Ladder.exchange_ok`
 gives the contract's postcondition; `x19` and `x20` are restored, and no
 instruction writes the other callee-saved registers, `sp` or a SIMD register
 (`abiPreserved_of`). Constant time by taint tracking: the only branches are on
@@ -143,7 +144,7 @@ theorem post_of {s s' : State} (h : EPost brainpoolp256r1 s s') : ecdhAArch64.po
 
 theorem ecdh_a64 (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI : Weierstrass.AArch64.InvSounds) (s : State) (hs : ecdhAArch64.pre s) :
     ∃ t s', Exec isa VG.Impl.Ecdh.AArch64.BrainpoolP256r1.exchange s t s' ∧ abiPreserved s s' ∧ ecdhAArch64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := exchange_ok (brainpoolp256r1_ok hI) hL (pre_of hs)
+  obtain ⟨t, s', he, hsv, hpost⟩ := Ladder.exchange_ok (brainpoolp256r1_ok hI) kit hL "vg_brainpoolp256r1_mul" (pre_of hs)
   exact ⟨t, s', he, abiPreserved_ofK he (by lit_decide) hsv, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhAArch64.pre ecdhAArch64.pub VG.Impl.Ecdh.AArch64.BrainpoolP256r1.exchange :=
