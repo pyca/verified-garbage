@@ -4,7 +4,7 @@ public import VerifiedGarbage.Proof.X448.X86_64.Env
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.PlainSimp
-import VerifiedGarbage.Impl.Ed448.X86_64.WindowRegister
+import VerifiedGarbage.Impl.Ed448.X86_64.ScalarBase
 public import VerifiedGarbage.Impl.Ed448.SignedWindow
 public import VerifiedGarbage.Proof.X448.BaseTable
 import VerifiedGarbage.Proof.Framework.Omega
