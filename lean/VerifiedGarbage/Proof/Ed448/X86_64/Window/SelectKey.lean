@@ -6,7 +6,7 @@ import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Sig
-public import VerifiedGarbage.Impl.Ed448.X86_64.WindowRegister
+public import VerifiedGarbage.Impl.Ed448.X86_64.ScalarBase
 public import VerifiedGarbage.Proof.Ed448.X86_64.Window.Mask
 public import VerifiedGarbage.Proof.X448.X86_64.Env
 import VerifiedGarbage.Proof.Ed448.X86_64.Window.Register
@@ -82,12 +82,13 @@ private theorem entries_ok {pick : Nat → List Instr} {value : Mem → Addr →
 /-- The selected coordinate is stored once; the digit and all other slots survive. -/
 theorem scanCoord_ok {pick : Nat → List Instr} {value : Mem → Addr → Nat → Spec.X448.Fe}
     (hp : PickOk pick value) {s : State} {base : Addr} (hs : Scr s base)
-    (i : Index) {d : Nat} (hd : d < 17) (hr : s.gpr .r15 = BitVec.ofNat 64 d) :
-    WP isa (.block (scanCoord pick (slot i.val))) s fun u =>
+    (i : Index) {n d : Nat} (hn : n ≤ 17) (hd : d < n) (hr : s.gpr .r15 = BitVec.ofNat 64 d) :
+    WP isa (.block (scanCoord n pick (slot i.val))) s fun u =>
       Keep base s u ∧ u.gpr .r15 = s.gpr .r15 ∧
       E u.mem base = Fun.update (E s.mem base) i (value s.mem base d) := by
   rw [scanCoord, WP.block_append_iff]
-  refine WP.mono (entries_ok hp (List.range 17) (fun j hj => List.mem_range.mp hj) hs hd hr)
+  refine WP.mono (entries_ok hp (List.range n) (fun j hj => Nat.lt_of_lt_of_le (List.mem_range.mp hj) hn) hs
+    (Nat.lt_of_lt_of_le hd hn) hr)
     fun v ⟨ev, kv⟩ => ?_
   refine WP.mono (stores_E (hs.of_keeps kv (by decide)) i W rfl)
     fun u ⟨eu, ou, gu, ru, wu⟩ => ?_
