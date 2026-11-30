@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignFn
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.VerifyFn
 public import VerifiedGarbage.Proof.MlDsa.X86_64.PreparedKey.Sat
+import VerifiedGarbage.Proof.Framework.X86_64.ForwardRegs
 import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCall
 import VerifiedGarbage.Proof.Framework.X86_64.CallFrame
 import VerifiedGarbage.Proof.Framework.X86_64.Depth
@@ -461,7 +462,7 @@ def externalSat (p : Params) (m : Mem) : State where
   wr := [⟨0x10000, 8 * scratchWords p⟩]
 
 theorem sat {P : Impl.MlDsa.X86_64.Verify.Prims} (C : Verify.PrimsOk P) {p : Params}
-    (hp : p ∈ Verify.params) : ∃ s, (preparedVerifyContract p X86_64.abi 40).pre s := by
+    (hp : p ∈ Verify.params) : ∃ s, (preparedVerifyContract p X86_64.abi 200).pre s := by
   have hsz : p.pkLen < 0x10000 ∧ preparedPublicKeyBytes p < 0x7000 := by
     simp only [Verify.params, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl <;> decide
@@ -503,6 +504,7 @@ theorem verifyPreparedEntry_verified (v : ArithImpl) {p : Params} (hp : p ∈ pa
   have hK : Verify.KernelFn p (Impl.MlDsa.X86_64.Verify.verify (Verify.primsWith v.code) p) :=
     ⟨hV.ok, hV.ct, hV.nosp, hV.depth⟩
   Verified.of_correct (Verify.Prepared.entryP_correct hK) (Verify.Prepared.entryP_ct hK)
-    (Verify.Prepared.implies (Verify.Prepared.sat (Verify.prims_okWith v) hp))
+    (Verify.Prepared.implies ((Verify.Prepared.sat (Verify.prims_okWith v) hp).imp fun _ =>
+      Sig.contract_pre_stackR (sig := preparedVerifySig p) (by show 4 ≤ 6; decide) rfl (by decide)))
 
 end VG.Proof.MlDsa.X86_64.Message

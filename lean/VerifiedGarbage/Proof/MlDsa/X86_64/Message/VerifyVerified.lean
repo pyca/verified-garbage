@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Hash
 import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCT
 import VerifiedGarbage.Proof.MlDsa.X86_64.Message.HashCT
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCorrect
+import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
@@ -536,7 +537,7 @@ def verifySat (p : Params) : State where
   wr := [⟨0x10000, mScrLen p⟩]
 
 theorem verifyMessage_sat {p : Params} (hp : p ∈ params) :
-    ∃ s, (verifyMessageCachedContract p X86_64.abi 224).pre s := by
+    ∃ s, (verifyMessageCachedContract p X86_64.abi 320).pre s := by
   refine ⟨verifySat p, ?_⟩
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   have a0 : stackArg (verifySat p) 0 = 0x10000 := by
@@ -560,7 +561,7 @@ theorem verifyMessage_verified {p : Params} {n : String} {c : Prog isa} (hV : Ve
       ⟨t, s', he, ha, vPost_of hq⟩,
     fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => verifyMessage_ct (prep := false) hV hp s₁ s₂ t₁ t₂ s₁' s₂'
       (vPre_of h₁) (vPre_of h₂) (vPub_of hpub) e₁ e₂,
-    verifyMessage_sat hp⟩
+    (verifyMessage_sat hp).imp fun _ => Sig.contract_pre_stack (sig := verifyMessageCachedSig p) (by show 6 ≤ 8; decide) (by decide)⟩
 
 /-- `verify_message_prepared`, given a state satisfying its precondition (which holds a prepared key). -/
 theorem verifyMessagePrepared_verified {p : Params} {n : String} {c : Prog isa} (hV : VerifyFn p c)

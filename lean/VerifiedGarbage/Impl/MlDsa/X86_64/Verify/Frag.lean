@@ -87,9 +87,18 @@ def glue : List (Reg × Arg) → List Instr
   | [] => []
   | (d, a) :: as => a.instrs d ++ glue as
 
+/-- How the functions that differ between the variants are called: which of
+them (0–7: `vg_mldsa_ntt`, `_inv_ntt`, `_multiply_ntt`, `_multiply_add_ntt`,
+`_sub`, `_use_hint`, `_norm_lt`, `_rej_ntt_poly4`), its name and its code. -/
+abbrev Caller := Nat → String → Prog isa → Prog isa
+
+/-- Calls by name. -/
+abbrev direct : Caller := fun _ n c => .call n c
+
 /-- The moves of the arguments, then a call. -/
-def callAt (name : String) (c : Prog isa) (as : List (Reg × Arg)) : Prog isa :=
-  .seq (.block (glue as)) (.call name c)
+def callAt (name : String) (c : Prog isa) (as : List (Reg × Arg))
+    (call : String → Prog isa → Prog isa := direct 0) : Prog isa :=
+  .seq (.block (glue as)) (call name c)
 
 /-- The byte `v` to `p`. -/
 def setB (p : Ptr) (v : Nat) : List Instr :=
@@ -157,28 +166,28 @@ structure Prims where
 section
 variable (P : Prims)
 
-def nttAt (f : Ptr) : Prog isa := callAt ("vg_mldsa_ntt" ++ P.asfx) P.ntt [(.rdi, .ptr f), (.rsi, .ptr (sc oSS))]
+def nttAt (f : Ptr) (cl : Caller := direct) : Prog isa := callAt ("vg_mldsa_ntt" ++ P.asfx) P.ntt [(.rdi, .ptr f), (.rsi, .ptr (sc oSS))] (cl 0)
 
-def invNttAt (f : Ptr) : Prog isa :=
-  callAt ((if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.asfx) P.invNtt [(.rdi, .ptr f), (.rsi, .ptr (sc oSS))]
+def invNttAt (f : Ptr) (cl : Caller := direct) : Prog isa :=
+  callAt ((if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.asfx) P.invNtt [(.rdi, .ptr f), (.rsi, .ptr (sc oSS))] (cl 1)
 
-def mulAt (h f g : Ptr) : Prog isa :=
-  callAt ((if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx) P.mul [(.rdi, .ptr h), (.rsi, .ptr f), (.rdx, .ptr g)]
+def mulAt (h f g : Ptr) (cl : Caller := direct) : Prog isa :=
+  callAt ((if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx) P.mul [(.rdi, .ptr h), (.rsi, .ptr f), (.rdx, .ptr g)] (cl 2)
 
-def mulAddAt (h f g : Ptr) : Prog isa :=
-  callAt ((if P.montgomery then "vg_mldsa_montgomery_multiply_add_ntt" else "vg_mldsa_multiply_add_ntt") ++ P.asfx) P.mulAdd [(.rdi, .ptr h), (.rsi, .ptr f), (.rdx, .ptr g)]
+def mulAddAt (h f g : Ptr) (cl : Caller := direct) : Prog isa :=
+  callAt ((if P.montgomery then "vg_mldsa_montgomery_multiply_add_ntt" else "vg_mldsa_multiply_add_ntt") ++ P.asfx) P.mulAdd [(.rdi, .ptr h), (.rsi, .ptr f), (.rdx, .ptr g)] (cl 3)
 
-def subAt (f g : Ptr) : Prog isa := callAt ("vg_mldsa_sub" ++ P.asfx) P.sub [(.rdi, .ptr f), (.rsi, .ptr g)]
+def subAt (f g : Ptr) (cl : Caller := direct) : Prog isa := callAt ("vg_mldsa_sub" ++ P.asfx) P.sub [(.rdi, .ptr f), (.rsi, .ptr g)] (cl 4)
 
-def rej4At (a w : Ptr) : Prog isa :=
-  callAt ("vg_mldsa_rej_ntt_poly4" ++ P.sfx) P.rej4 [(.rdi, .ptr (sc oSB4)), (.rsi, .ptr a), (.rdx, .ptr w)]
+def rej4At (a w : Ptr) (cl : Caller := direct) : Prog isa :=
+  callAt ("vg_mldsa_rej_ntt_poly4" ++ P.sfx) P.rej4 [(.rdi, .ptr (sc oSB4)), (.rsi, .ptr a), (.rdx, .ptr w)] (cl 7)
 
 def ballAt (ct : Ptr) (len tau : Nat) (c : Ptr) : Prog isa :=
   callAt "vg_mldsa_sample_in_ball" P.ball
     [(.rdi, .ptr ct), (.rsi, .imm len), (.rdx, .imm tau), (.rcx, .ptr c), (.r8, .ptr (sc oSS))]
 
-def useHintAt (h r : Ptr) (g2 : Nat) (out : Ptr) : Prog isa :=
-  callAt ("vg_mldsa_use_hint" ++ P.asfx) P.useHint [(.rdi, .ptr h), (.rsi, .ptr r), (.rdx, .imm g2), (.rcx, .ptr out)]
+def useHintAt (h r : Ptr) (g2 : Nat) (out : Ptr) (cl : Caller := direct) : Prog isa :=
+  callAt ("vg_mldsa_use_hint" ++ P.asfx) P.useHint [(.rdi, .ptr h), (.rsi, .ptr r), (.rdx, .imm g2), (.rcx, .ptr out)] (cl 5)
 
 def sbpAt (f : Ptr) (b : Nat) (out : Ptr) (len : Nat) : Prog isa :=
   callAt "vg_mldsa_simple_bit_pack" P.simpleBitPack
@@ -195,8 +204,8 @@ def hintUnpackAt (y : Ptr) (len omega : Nat) (h : Ptr) (hlen : Nat) : Prog isa :
   callAt "vg_mldsa_hint_bit_unpack" P.hintUnpack
     [(.rdi, .ptr y), (.rsi, .imm len), (.rdx, .imm omega), (.rcx, .ptr h), (.r8, .imm hlen)]
 
-def normLtAt (f : Ptr) (bound : Nat) : Prog isa :=
-  callAt ("vg_mldsa_norm_lt" ++ P.asfx) P.normLt [(.rdi, .ptr f), (.rsi, .imm bound)]
+def normLtAt (f : Ptr) (bound : Nat) (cl : Caller := direct) : Prog isa :=
+  callAt ("vg_mldsa_norm_lt" ++ P.asfx) P.normLt [(.rdi, .ptr f), (.rsi, .imm bound)] (cl 6)
 
 end
 

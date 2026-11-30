@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Top
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Entry
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Verify.Verify
 public import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.X86_64.ForwardRegs
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Covers
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
@@ -81,7 +82,7 @@ def verifySat (p : Params) : State where
   rd := [⟨0x10000, p.pkLen⟩, ⟨0x20000, 64⟩, ⟨0x30000, p.sigLen⟩]
   wr := [⟨0x40000, scrLen p⟩]
 
-theorem verify_sat : ∀ p ∈ params, ∃ s, (verifyContract p X86_64.abi 40).pre s := by
+theorem verify_sat : ∀ p ∈ params, ∃ s, (verifyContract p X86_64.abi 200).pre s := by
   intro p hp
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl
@@ -104,7 +105,7 @@ theorem verify_implies0 {p : Params} (hp : p ∈ params) : (verifyK0 p).Implies 
     obtain ⟨e₁, e₃⟩ := List.append_inj' e (by simp only [Proof.MlKem.bytesAt_length])
     obtain ⟨e₁, e₂⟩ := List.append_inj' e₁ (by simp only [Proof.MlKem.bytesAt_length])
     exact ⟨hdi, hsi, hdx, hcx, hsp, e₁, e₂, e₃⟩
-  sat := verify_sat p hp
+  sat := (verify_sat p hp).imp fun _ => Sig.contract_pre_stackR (sig := verifySig p) (by show 4 ≤ 6; decide) rfl (by decide)
 
 
 section

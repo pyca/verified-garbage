@@ -98,26 +98,4 @@ theorem preparedSignMessageOut :
       rw [e]
       exact h
 
-theorem verifyOut : PostOut (verifyContract p X86_64.abi stack) ((verifySig p).retBits 64) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
-    | [_, _, _, _], _ => exact h
-
-theorem preparedVerifyOut : PostOut (preparedVerifyContract p X86_64.abi stack) ((preparedVerifySig p).retBits 64) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
-    | [_, _, _, _], _ => exact h
-
-theorem verifyMessageCachedOut :
-    PostOut (verifyMessageCachedContract p X86_64.abi stack) ((verifyMessageCachedSig p).retBits 64) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
-    | [_, _, _, _, _, _, _, _], _ => exact h
-
-theorem preparedVerifyMessageOut :
-    PostOut (preparedVerifyMessageContract p X86_64.abi stack) ((preparedVerifyMessageSig p).retBits 64) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
-    | [_, _, _, _, _, _, _, _], _ => exact h
-
 end VG.Proof.MlDsa.X86_64.Scrub

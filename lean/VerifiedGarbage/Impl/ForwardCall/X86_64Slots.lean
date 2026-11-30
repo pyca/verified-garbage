@@ -35,4 +35,10 @@ of `fns`. -/
 def forwardS (bytes m : Nat) (fns : List String) (name : String) (body : Prog isa) : Prog isa :=
   .frame (.alloc bytes) (.seq (.block (copies bytes m ++ storeAddrs m fns)) (.call name body)) (.free bytes)
 
+/-- A call of `name`, whose code is `body`, whose arguments are all in
+registers, with the addresses of `fns` in the words of a frame of `bytes`
+bytes from word `j` up. -/
+def forwardAt (bytes j : Nat) (fns : List String) (name : String) (body : Prog isa) : Prog isa :=
+  .frame (.alloc bytes) (.seq (.block (storeAddrs j fns)) (.call name body)) (.free bytes)
+
 end VG.Impl.ForwardCall.X86_64
