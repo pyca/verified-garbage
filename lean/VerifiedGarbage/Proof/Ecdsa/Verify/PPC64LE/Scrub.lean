@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.EcKey.PPC64LE.Scrub.Out
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Weierstrass.Law
 public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.VerifyHash
+public import VerifiedGarbage.Impl.Ecdsa.Verify.BrainpoolP224r1.PPC64LE
 public import VerifiedGarbage.Impl.Ecdsa.Verify.BrainpoolP256r1.PPC64LE
 public import VerifiedGarbage.Impl.Ecdsa.Verify.BrainpoolP320r1.PPC64LE
 public import VerifiedGarbage.Impl.Ecdsa.Verify.BrainpoolP384r1.PPC64LE
@@ -16,6 +17,7 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.P256.PPC64LE
 public import VerifiedGarbage.Impl.Ecdsa.Verify.P384.PPC64LE
 public import VerifiedGarbage.Impl.Ecdsa.Verify.P521.PPC64LE
 public import VerifiedGarbage.Impl.Ecdsa.Verify.Secp256k1.PPC64LE
+public import VerifiedGarbage.Proof.Ecdsa.Verify.PPC64LE.BrainpoolP224r1.Verified
 public import VerifiedGarbage.Proof.Ecdsa.Verify.PPC64LE.BrainpoolP256r1.Verified
 public import VerifiedGarbage.Proof.Ecdsa.Verify.PPC64LE.BrainpoolP320r1.Verified
 public import VerifiedGarbage.Proof.Ecdsa.Verify.PPC64LE.BrainpoolP384r1.Verified
@@ -26,6 +28,7 @@ public import VerifiedGarbage.Proof.Ecdsa.Verify.PPC64LE.P384.Verified
 public import VerifiedGarbage.Proof.Ecdsa.Verify.PPC64LE.P521.Verified
 public import VerifiedGarbage.Proof.Ecdsa.Verify.PPC64LE.Secp256k1.Verified
 public import VerifiedGarbage.Proof.Ecdsa.Verify.PPC64LE.Verified
+public import VerifiedGarbage.Spec.Ecdsa.BrainpoolP224r1
 public import VerifiedGarbage.Spec.Ecdsa.BrainpoolP256r1
 public import VerifiedGarbage.Spec.Ecdsa.BrainpoolP320r1
 public import VerifiedGarbage.Spec.Ecdsa.BrainpoolP384r1
@@ -36,6 +39,7 @@ public import VerifiedGarbage.Spec.Ecdsa.P256
 public import VerifiedGarbage.Spec.Ecdsa.P384
 public import VerifiedGarbage.Spec.Ecdsa.P521
 public import VerifiedGarbage.Spec.Ecdsa.Secp256k1
+public import VerifiedGarbage.Spec.Ecdsa.Verify.BrainpoolP224r1
 public import VerifiedGarbage.Spec.Ecdsa.Verify.BrainpoolP256r1
 public import VerifiedGarbage.Spec.Ecdsa.Verify.BrainpoolP320r1
 public import VerifiedGarbage.Spec.Ecdsa.Verify.BrainpoolP384r1
@@ -46,6 +50,7 @@ public import VerifiedGarbage.Spec.Ecdsa.Verify.P256
 public import VerifiedGarbage.Spec.Ecdsa.Verify.P384
 public import VerifiedGarbage.Spec.Ecdsa.Verify.P521
 public import VerifiedGarbage.Spec.Ecdsa.Verify.Secp256k1
+import VerifiedGarbage.Proof.Ecdsa.Verify.PPC64LE.BrainpoolP224r1.Lit
 import VerifiedGarbage.Proof.Ecdsa.Verify.PPC64LE.BrainpoolP256r1.Lit
 import VerifiedGarbage.Proof.Ecdsa.Verify.PPC64LE.BrainpoolP320r1.Lit
 import VerifiedGarbage.Proof.Ecdsa.Verify.PPC64LE.BrainpoolP384r1.Lit
@@ -166,6 +171,21 @@ theorem secp256k1Verify_scrubbed (hL : Law Spec.Secp256k1.curve) :
     112 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v18, .v19]⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.Secp256k1.vK Spec.Ecdsa.Secp256k1.inst)
+    (by dsimp only; lit_decide)
+
+/-- `Spec.Ecdsa.BrainpoolP224r1.verifyHashApi`'s function as emitted
+(`Impl.Ecdsa.Verify.PPC64LE.Fn.brainpoolp224r1Verify`) meets its contract in
+constant time and returns without secret residue. -/
+theorem brainpoolp224r1Verify_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) :
+    VerifiedScrubbed PPC64LE.target Impl.Ecdsa.Verify.PPC64LE.Fn.brainpoolp224r1Verify
+      (Spec.Ecdsa.BrainpoolP224r1.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.BrainpoolP224r1.vK) 112) 32 :=
+  verifiedScrubbedAll (api := Spec.Ecdsa.BrainpoolP224r1.verifyHashApi) {
+      code := Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false
+        Impl.Ecdsa.Verify.PPC64LE.verifyBrainpoolP224r1
+      verified := Proof.Ecdsa.Verify.PPC64LE.BrainpoolP224r1.verifyHash_verified hL }
+    112 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+      [.v0, .v1, .v2, .v3, .v18, .v19]⟩
+    (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.BrainpoolP224r1.vK Spec.Ecdsa.BrainpoolP224r1.inst)
     (by dsimp only; lit_decide)
 
 /-- `Spec.Ecdsa.BrainpoolP256r1.verifyHashApi`'s function as emitted

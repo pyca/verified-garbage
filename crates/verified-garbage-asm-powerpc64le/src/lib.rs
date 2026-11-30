@@ -185,6 +185,14 @@ pub mod dsa;
 
 #[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
 #[rustfmt::skip]
+pub mod ec_brainpoolp224r1;
+
+#[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
+#[rustfmt::skip]
+pub mod ec_brainpoolp224r1_compressed;
+
+#[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
+#[rustfmt::skip]
 pub mod ec_brainpoolp256r1;
 
 #[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
@@ -265,6 +273,10 @@ pub mod ec_secp256k1_compressed;
 
 #[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
 #[rustfmt::skip]
+pub mod ecdh_brainpoolp224r1;
+
+#[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
+#[rustfmt::skip]
 pub mod ecdh_brainpoolp256r1;
 
 #[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
@@ -302,6 +314,10 @@ pub mod ecdh_p521;
 #[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
 #[rustfmt::skip]
 pub mod ecdh_secp256k1;
+
+#[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
+#[rustfmt::skip]
+pub mod ecdsa_brainpoolp224r1;
 
 #[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
 #[rustfmt::skip]

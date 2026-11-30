@@ -217,12 +217,20 @@ theorem code_keep {base : Addr} {o t : Nat} {d : Int} {s u : State} (h : Keep ba
   rw [h.mem _ (Or.inr (by rw [ofs_off' base (by omega_using [hb])]; omega_using [ho]))]
   exact hm
 
+theorem selectBase_eq : selectBase =
+    .seq (.block (magnitude ++ Window.baseCoord 0 ++ Window.baseCoord 1)) (negateSelected SDIG) := by
+  simp only [selectBase, blockParts, flatParts, Window.baseParts, Part.flat, List.flatMap_cons, List.flatMap_nil,
+    List.append_nil, List.append_assoc]
+
+theorem acceptParts_eq : blockParts Window.acceptParts = .block Window.accept := by
+  simp only [blockParts, flatParts, Window.acceptParts, Part.flat, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+
 theorem selectBase_ok {s : State} {base : Addr} (hs : Scr s base) {t : Nat} {d : Int}
     (ht : t < 461) (hd : -15 ≤ d ∧ d ≤ 15) (hr : s.gpr .rbx = BitVec.ofNat 64 t)
     (hm : s.mem (off base (SDIG + t)) = CodeByte d) (hdigit : s.gpr .r15 = DigitWord d) :
     WP isa selectBase s fun u => Keep base s u ∧
       (E u.mem base 8, E u.mem base 9) = baseEntry d ∧ SelKeeps (E s.mem base) (E u.mem base) := by
-  rw [selectBase]
+  rw [selectBase_eq]
   apply WP.seq
   rw [List.append_assoc, WP.block_append_iff]
   refine WP.mono (magnitude_ok hd hdigit) fun a ⟨da, ka⟩ => ?_
@@ -291,7 +299,7 @@ private theorem baseBody_ok {P : Point64.Ops} (hP : Point64.PointOk P) {s : Stat
     (hs : Scr s base) {t : Nat} {d : Int} (ht : t < 461) (hd : -15 ≤ d ∧ d ≤ 15)
     (hr : s.gpr .rbx = BitVec.ofNat 64 t) (hm : s.mem (off base (SDIG + t)) = CodeByte d)
     (hi : s.gpr .r15 = DigitWord d) (hc : E s.mem base 11 = Spec.Ed448.d) :
-    WP isa (.seq selectBase (.seq P.add (.block Window.accept))) s fun u => Keep base s u ∧
+    WP isa (.seq selectBase (.seq P.add (blockParts Window.acceptParts))) s fun u => Keep base s u ∧
       E u.mem base 11 = Spec.Ed448.d ∧ pt (E u.mem base) 0 1 2 =
         Spec.Ed448.pointAdd (pt (E s.mem base) 0 1 2) (Proof.X448.basePt (baseEntry d)) := by
   refine WP.seq (WP.mono (selectBase_ok hs ht hd hr hm hi) fun a ⟨ka, pa, fa⟩ => ?_)
@@ -301,6 +309,7 @@ private theorem baseBody_ok {P : Point64.Ops} (hP : Point64.PointOk P) {s : Stat
       (fa 1 (by decide) (by decide) (by decide) (by decide))
       (fa 2 (by decide) (by decide) (by decide) (by decide))
   refine WP.seq (WP.mono (hP.add (ka.scr hs) ac) fun b ⟨kb, eb⟩ => ?_)
+  rw [acceptParts_eq]
   refine WP.mono (accept_ok (kb.scr (ka.scr hs))) fun u ⟨ku, pu, fu⟩ => ?_
   refine ⟨(ka.trans kb).trans ku, ?_, ?_⟩
   · rw [fu 11 (by decide), eb, Point64.addAffineOps_keep _ _ (Or.inr (Or.inl (by decide))), ac]
@@ -315,7 +324,7 @@ private theorem keyBody_ok {F : Impl.X448.X86_64.Field} (hf : FieldOk F)
     (hs : Scr s base) {t : Nat} {d : Int} (ht : t < 461) (hd : -15 ≤ d ∧ d ≤ 15)
     (hr : s.gpr .rbx = BitVec.ofNat 64 t) (hm : s.mem (off base (KDIG + t)) = CodeByte d)
     (hi : s.gpr .r15 = DigitWord d) (hc : E s.mem base 11 = Spec.Ed448.d) :
-    WP isa (.seq selectKey (.seq (Window.add F P) (.block Window.accept))) s fun u => Keep base s u ∧
+    WP isa (.seq selectKey (.seq (Window.add F P) (blockParts Window.acceptParts))) s fun u => Keep base s u ∧
       E u.mem base 11 = Spec.Ed448.d ∧ pt (E u.mem base) 0 1 2 =
         Spec.Ed448.pointAdd (pt (E s.mem base) 0 1 2)
           (SignedWindow.signedPoint (decide (d < 0)) (tablePoint s.mem base d.natAbs)) := by
@@ -327,6 +336,7 @@ private theorem keyBody_ok {F : Impl.X448.X86_64.Field} (hf : FieldOk F)
       (fa 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
       (fa 2 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
   refine WP.seq (WP.mono (add_ok hf hP (ka.scr hs) ac) fun b ⟨kb, eb⟩ => ?_)
+  rw [acceptParts_eq]
   refine WP.mono (accept_ok (kb.scr (ka.scr hs))) fun u ⟨ku, pu, fu⟩ => ?_
   refine ⟨(ka.trans kb).trans ku, ?_, ?_⟩
   · rw [fu 11 (by decide), eb, addEnv_d, ac]

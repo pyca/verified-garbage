@@ -2,6 +2,7 @@ module
 
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.X86_64.Outline
+import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
@@ -168,16 +169,16 @@ theorem post_of {s s' : State} (h : EPost brainpoolp224r1 s s') : ecdhX86_64.pos
 /-- `InlineOkN`, calls nested two deep (`vg_brainpoolp224r1_add_complete` calls `vg_brainpoolp224r1_mul_p`). -/
 theorem ecdh_inlineOk : exchangeBrainpoolP224r1.InlineOkN 2 = true := by lit_decide
 
-/-- Inlined at every depth, the code the proofs run, but for its products in
+/-- Inlined at every depth and its blocks joined, the code the proofs run, but for its products in
 functions (`Runs.outlineBut`). -/
-theorem ecdh_inlineAll : (Impl.Ecdh.X86_64.Cfg.exchange brainpoolp224r1).inlineAll =
-    (Impl.Ecdh.X86_64.Cfg.exchange brainpoolp224r1).inline := by kernel_rfl
+private theorem ecdh_inlineAll : (Impl.Ecdh.X86_64.Cfg.exchange brainpoolp224r1F).inlineAll.merge =
+    (Impl.Ecdh.X86_64.Cfg.exchange brainpoolp224r1).inline.merge := by kernel_rfl
 
 theorem ecdh_x86 (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa exchangeBrainpoolP224r1.inlineAll s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := exchange_ok (brainpoolp224r1_ok hI) hL (pre_of hs) brainpoolp224r1_mulBase.2
   change Exec isa (Impl.Ecdh.X86_64.Cfg.exchange brainpoolp224r1).inline s t s' at he
-  rw [← ecdh_inlineAll] at he
+  replace he := SameRuns.of_merge ecdh_inlineAll _ _ _ he
   obtain ⟨t, he⟩ := Runs.outlineBut _ brainpoolp224r1Fns _ _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll ecdh_inlineOk)).2.2

@@ -33,8 +33,8 @@ materialize_template mulNT := mulG brainpoolp256r1.MN'
 materialize_template addNT := addR brainpoolp256r1.MN'
 materialize_template subNT := subR brainpoolp256r1.MN'
 
-materialize_code pPow := Cfg.pPow brainpoolp256r1
-materialize_code nPow := Cfg.nPow brainpoolp256r1
+materialize_code pPow := Cfg.pPow brainpoolp256r1F
+materialize_code nPow := Cfg.nPow brainpoolp256r1F
 materialize_code gMulK := Cfg.gMulK brainpoolp256r1
 materialize_code validate := Impl.Ecdh.X86_64.Cfg.validate brainpoolp256r1
 materialize_code checkFn := Cfg.invFnX (Impl.Ecdh.X86_64.Cfg.checkBody brainpoolp256r1)

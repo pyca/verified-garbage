@@ -133,7 +133,11 @@ pub(crate) unsafe extern "sysv64" fn vg_ed25519_key_pair_shani_ifma(out: *mut [u
 call {vg_sha512_digest_shani_core}
 .base64 "SIt8JBBIi3QkCEiLFCQ="
 call {vg_ed25519_public_key_expanded_ifma}
-.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI2kJKj5///F/n+EJDgGAADF/n+EJBgGAADF/n+EJPgFAADF/n+EJNgFAADF/n+EJLgFAADF/n+EJJgFAADF/n+EJHgFAADF/n+EJFgFAADF/n+EJDgFAADF/n+EJBgFAADF/n+EJPgEAADF/n+EJNgEAADF/n+EJLgEAADF/n+EJJgEAADF/n+EJHgEAADF/n+EJFgEAADF/n+EJDgEAADF/n+EJBgEAADF/n+EJPgDAADF/n+EJNgDAADF/n+EJLgDAADF/n+EJJgDAADF/n+EJHgDAADF/n+EJFgDAADF/n+EJDgDAADF/n+EJBgDAADF/n+EJPgCAADF/n+EJNgCAADF/n+EJLgCAADF/n+EJJgCAADF/n+EJHgCAADF/n+EJFgCAADF/n+EJDgCAADF/n+EJBgCAADF/n+EJPgBAADF/n+EJNgBAADF/n+EJLgBAADF/n+EJJgBAADF/n+EJHgBAADF/n+EJFgBAADF/n+EJDgBAADF/n+EJBgBAADF/n+EJPgAAADF/n+EJNgAAADF/n+EJLgAAADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSI2kJFgGAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI2kJKj5//+5AAYAAA=="
+20:
+.base64 "xf5/RAw4xf5/RAwYxf5/RAz4xf5/RAzYg8GA"
+jne 20b
+.base64 "xf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiNpCRYBgAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_sha512_digest_shani_core = sym super::sha512::vg_sha512_digest_shani_core::vg_sha512_digest_shani_core,
         vg_ed25519_public_key_expanded_ifma = sym super::ed25519::vg_ed25519_public_key_expanded_ifma::vg_ed25519_public_key_expanded_ifma,
@@ -270,7 +274,11 @@ pub(crate) unsafe extern "sysv64" fn vg_ed25519_key_pair_shani_adx(out: *mut [u8
 call {vg_sha512_digest_shani_core}
 .base64 "SIt8JBBIi3QkCEiLFCQ="
 call {vg_ed25519_public_key_expanded_adx}
-.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI2kJKj5///F/n+EJDgGAADF/n+EJBgGAADF/n+EJPgFAADF/n+EJNgFAADF/n+EJLgFAADF/n+EJJgFAADF/n+EJHgFAADF/n+EJFgFAADF/n+EJDgFAADF/n+EJBgFAADF/n+EJPgEAADF/n+EJNgEAADF/n+EJLgEAADF/n+EJJgEAADF/n+EJHgEAADF/n+EJFgEAADF/n+EJDgEAADF/n+EJBgEAADF/n+EJPgDAADF/n+EJNgDAADF/n+EJLgDAADF/n+EJJgDAADF/n+EJHgDAADF/n+EJFgDAADF/n+EJDgDAADF/n+EJBgDAADF/n+EJPgCAADF/n+EJNgCAADF/n+EJLgCAADF/n+EJJgCAADF/n+EJHgCAADF/n+EJFgCAADF/n+EJDgCAADF/n+EJBgCAADF/n+EJPgBAADF/n+EJNgBAADF/n+EJLgBAADF/n+EJJgBAADF/n+EJHgBAADF/n+EJFgBAADF/n+EJDgBAADF/n+EJBgBAADF/n+EJPgAAADF/n+EJNgAAADF/n+EJLgAAADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSI2kJFgGAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI2kJKj5//+5AAYAAA=="
+20:
+.base64 "xf5/RAw4xf5/RAwYxf5/RAz4xf5/RAzYg8GA"
+jne 20b
+.base64 "xf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiNpCRYBgAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_sha512_digest_shani_core = sym super::sha512::vg_sha512_digest_shani_core::vg_sha512_digest_shani_core,
         vg_ed25519_public_key_expanded_adx = sym super::ed25519::vg_ed25519_public_key_expanded_adx::vg_ed25519_public_key_expanded_adx,
@@ -407,7 +415,11 @@ pub(crate) unsafe extern "sysv64" fn vg_ed25519_key_pair_shani(out: *mut [u8; 32
 call {vg_sha512_digest_shani_core}
 .base64 "SIt8JBBIi3QkCEiLFCQ="
 call {vg_ed25519_public_key_expanded}
-.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI2kJKj5///F/n+EJDgGAADF/n+EJBgGAADF/n+EJPgFAADF/n+EJNgFAADF/n+EJLgFAADF/n+EJJgFAADF/n+EJHgFAADF/n+EJFgFAADF/n+EJDgFAADF/n+EJBgFAADF/n+EJPgEAADF/n+EJNgEAADF/n+EJLgEAADF/n+EJJgEAADF/n+EJHgEAADF/n+EJFgEAADF/n+EJDgEAADF/n+EJBgEAADF/n+EJPgDAADF/n+EJNgDAADF/n+EJLgDAADF/n+EJJgDAADF/n+EJHgDAADF/n+EJFgDAADF/n+EJDgDAADF/n+EJBgDAADF/n+EJPgCAADF/n+EJNgCAADF/n+EJLgCAADF/n+EJJgCAADF/n+EJHgCAADF/n+EJFgCAADF/n+EJDgCAADF/n+EJBgCAADF/n+EJPgBAADF/n+EJNgBAADF/n+EJLgBAADF/n+EJJgBAADF/n+EJHgBAADF/n+EJFgBAADF/n+EJDgBAADF/n+EJBgBAADF/n+EJPgAAADF/n+EJNgAAADF/n+EJLgAAADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSI2kJFgGAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI2kJKj5//+5AAYAAA=="
+20:
+.base64 "xf5/RAw4xf5/RAwYxf5/RAz4xf5/RAzYg8GA"
+jne 20b
+.base64 "xf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiNpCRYBgAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_sha512_digest_shani_core = sym super::sha512::vg_sha512_digest_shani_core::vg_sha512_digest_shani_core,
         vg_ed25519_public_key_expanded = sym super::ed25519::vg_ed25519_public_key_expanded::vg_ed25519_public_key_expanded,
@@ -544,7 +556,11 @@ pub(crate) unsafe extern "sysv64" fn vg_ed25519_key_pair_avx2_ifma(out: *mut [u8
 call {vg_sha512_digest_avx2_core}
 .base64 "SIt8JBBIi3QkCEiLFCQ="
 call {vg_ed25519_public_key_expanded_ifma}
-.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI2kJKj5///F/n+EJDgGAADF/n+EJBgGAADF/n+EJPgFAADF/n+EJNgFAADF/n+EJLgFAADF/n+EJJgFAADF/n+EJHgFAADF/n+EJFgFAADF/n+EJDgFAADF/n+EJBgFAADF/n+EJPgEAADF/n+EJNgEAADF/n+EJLgEAADF/n+EJJgEAADF/n+EJHgEAADF/n+EJFgEAADF/n+EJDgEAADF/n+EJBgEAADF/n+EJPgDAADF/n+EJNgDAADF/n+EJLgDAADF/n+EJJgDAADF/n+EJHgDAADF/n+EJFgDAADF/n+EJDgDAADF/n+EJBgDAADF/n+EJPgCAADF/n+EJNgCAADF/n+EJLgCAADF/n+EJJgCAADF/n+EJHgCAADF/n+EJFgCAADF/n+EJDgCAADF/n+EJBgCAADF/n+EJPgBAADF/n+EJNgBAADF/n+EJLgBAADF/n+EJJgBAADF/n+EJHgBAADF/n+EJFgBAADF/n+EJDgBAADF/n+EJBgBAADF/n+EJPgAAADF/n+EJNgAAADF/n+EJLgAAADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSI2kJFgGAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI2kJKj5//+5AAYAAA=="
+20:
+.base64 "xf5/RAw4xf5/RAwYxf5/RAz4xf5/RAzYg8GA"
+jne 20b
+.base64 "xf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiNpCRYBgAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_sha512_digest_avx2_core = sym super::sha512::vg_sha512_digest_avx2_core::vg_sha512_digest_avx2_core,
         vg_ed25519_public_key_expanded_ifma = sym super::ed25519::vg_ed25519_public_key_expanded_ifma::vg_ed25519_public_key_expanded_ifma,
@@ -681,7 +697,11 @@ pub(crate) unsafe extern "sysv64" fn vg_ed25519_key_pair_avx2_adx(out: *mut [u8;
 call {vg_sha512_digest_avx2_core}
 .base64 "SIt8JBBIi3QkCEiLFCQ="
 call {vg_ed25519_public_key_expanded_adx}
-.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI2kJKj5///F/n+EJDgGAADF/n+EJBgGAADF/n+EJPgFAADF/n+EJNgFAADF/n+EJLgFAADF/n+EJJgFAADF/n+EJHgFAADF/n+EJFgFAADF/n+EJDgFAADF/n+EJBgFAADF/n+EJPgEAADF/n+EJNgEAADF/n+EJLgEAADF/n+EJJgEAADF/n+EJHgEAADF/n+EJFgEAADF/n+EJDgEAADF/n+EJBgEAADF/n+EJPgDAADF/n+EJNgDAADF/n+EJLgDAADF/n+EJJgDAADF/n+EJHgDAADF/n+EJFgDAADF/n+EJDgDAADF/n+EJBgDAADF/n+EJPgCAADF/n+EJNgCAADF/n+EJLgCAADF/n+EJJgCAADF/n+EJHgCAADF/n+EJFgCAADF/n+EJDgCAADF/n+EJBgCAADF/n+EJPgBAADF/n+EJNgBAADF/n+EJLgBAADF/n+EJJgBAADF/n+EJHgBAADF/n+EJFgBAADF/n+EJDgBAADF/n+EJBgBAADF/n+EJPgAAADF/n+EJNgAAADF/n+EJLgAAADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSI2kJFgGAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI2kJKj5//+5AAYAAA=="
+20:
+.base64 "xf5/RAw4xf5/RAwYxf5/RAz4xf5/RAzYg8GA"
+jne 20b
+.base64 "xf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiNpCRYBgAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_sha512_digest_avx2_core = sym super::sha512::vg_sha512_digest_avx2_core::vg_sha512_digest_avx2_core,
         vg_ed25519_public_key_expanded_adx = sym super::ed25519::vg_ed25519_public_key_expanded_adx::vg_ed25519_public_key_expanded_adx,
@@ -818,7 +838,11 @@ pub(crate) unsafe extern "sysv64" fn vg_ed25519_key_pair_avx2(out: *mut [u8; 32]
 call {vg_sha512_digest_avx2_core}
 .base64 "SIt8JBBIi3QkCEiLFCQ="
 call {vg_ed25519_public_key_expanded}
-.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI2kJKj5///F/n+EJDgGAADF/n+EJBgGAADF/n+EJPgFAADF/n+EJNgFAADF/n+EJLgFAADF/n+EJJgFAADF/n+EJHgFAADF/n+EJFgFAADF/n+EJDgFAADF/n+EJBgFAADF/n+EJPgEAADF/n+EJNgEAADF/n+EJLgEAADF/n+EJJgEAADF/n+EJHgEAADF/n+EJFgEAADF/n+EJDgEAADF/n+EJBgEAADF/n+EJPgDAADF/n+EJNgDAADF/n+EJLgDAADF/n+EJJgDAADF/n+EJHgDAADF/n+EJFgDAADF/n+EJDgDAADF/n+EJBgDAADF/n+EJPgCAADF/n+EJNgCAADF/n+EJLgCAADF/n+EJJgCAADF/n+EJHgCAADF/n+EJFgCAADF/n+EJDgCAADF/n+EJBgCAADF/n+EJPgBAADF/n+EJNgBAADF/n+EJLgBAADF/n+EJJgBAADF/n+EJHgBAADF/n+EJFgBAADF/n+EJDgBAADF/n+EJBgBAADF/n+EJPgAAADF/n+EJNgAAADF/n+EJLgAAADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSI2kJFgGAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI2kJKj5//+5AAYAAA=="
+20:
+.base64 "xf5/RAw4xf5/RAwYxf5/RAz4xf5/RAzYg8GA"
+jne 20b
+.base64 "xf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiNpCRYBgAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_sha512_digest_avx2_core = sym super::sha512::vg_sha512_digest_avx2_core::vg_sha512_digest_avx2_core,
         vg_ed25519_public_key_expanded = sym super::ed25519::vg_ed25519_public_key_expanded::vg_ed25519_public_key_expanded,
@@ -955,7 +979,11 @@ pub(crate) unsafe extern "sysv64" fn vg_ed25519_key_pair_ifma(out: *mut [u8; 32]
 call {vg_sha512_digest_core}
 .base64 "SIt8JBBIi3QkCEiLFCQ="
 call {vg_ed25519_public_key_expanded_ifma}
-.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI2kJKj5///F/n+EJDgGAADF/n+EJBgGAADF/n+EJPgFAADF/n+EJNgFAADF/n+EJLgFAADF/n+EJJgFAADF/n+EJHgFAADF/n+EJFgFAADF/n+EJDgFAADF/n+EJBgFAADF/n+EJPgEAADF/n+EJNgEAADF/n+EJLgEAADF/n+EJJgEAADF/n+EJHgEAADF/n+EJFgEAADF/n+EJDgEAADF/n+EJBgEAADF/n+EJPgDAADF/n+EJNgDAADF/n+EJLgDAADF/n+EJJgDAADF/n+EJHgDAADF/n+EJFgDAADF/n+EJDgDAADF/n+EJBgDAADF/n+EJPgCAADF/n+EJNgCAADF/n+EJLgCAADF/n+EJJgCAADF/n+EJHgCAADF/n+EJFgCAADF/n+EJDgCAADF/n+EJBgCAADF/n+EJPgBAADF/n+EJNgBAADF/n+EJLgBAADF/n+EJJgBAADF/n+EJHgBAADF/n+EJFgBAADF/n+EJDgBAADF/n+EJBgBAADF/n+EJPgAAADF/n+EJNgAAADF/n+EJLgAAADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSI2kJFgGAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI2kJKj5//+5AAYAAA=="
+20:
+.base64 "xf5/RAw4xf5/RAwYxf5/RAz4xf5/RAzYg8GA"
+jne 20b
+.base64 "xf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiNpCRYBgAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_sha512_digest_core = sym super::sha512::vg_sha512_digest_core::vg_sha512_digest_core,
         vg_ed25519_public_key_expanded_ifma = sym super::ed25519::vg_ed25519_public_key_expanded_ifma::vg_ed25519_public_key_expanded_ifma,
@@ -1092,7 +1120,11 @@ pub(crate) unsafe extern "sysv64" fn vg_ed25519_key_pair_adx(out: *mut [u8; 32],
 call {vg_sha512_digest_core}
 .base64 "SIt8JBBIi3QkCEiLFCQ="
 call {vg_ed25519_public_key_expanded_adx}
-.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI2kJKj5///F/n+EJDgGAADF/n+EJBgGAADF/n+EJPgFAADF/n+EJNgFAADF/n+EJLgFAADF/n+EJJgFAADF/n+EJHgFAADF/n+EJFgFAADF/n+EJDgFAADF/n+EJBgFAADF/n+EJPgEAADF/n+EJNgEAADF/n+EJLgEAADF/n+EJJgEAADF/n+EJHgEAADF/n+EJFgEAADF/n+EJDgEAADF/n+EJBgEAADF/n+EJPgDAADF/n+EJNgDAADF/n+EJLgDAADF/n+EJJgDAADF/n+EJHgDAADF/n+EJFgDAADF/n+EJDgDAADF/n+EJBgDAADF/n+EJPgCAADF/n+EJNgCAADF/n+EJLgCAADF/n+EJJgCAADF/n+EJHgCAADF/n+EJFgCAADF/n+EJDgCAADF/n+EJBgCAADF/n+EJPgBAADF/n+EJNgBAADF/n+EJLgBAADF/n+EJJgBAADF/n+EJHgBAADF/n+EJFgBAADF/n+EJDgBAADF/n+EJBgBAADF/n+EJPgAAADF/n+EJNgAAADF/n+EJLgAAADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSI2kJFgGAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "WFhYxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI2kJKj5//+5AAYAAA=="
+20:
+.base64 "xf5/RAw4xf5/RAwYxf5/RAz4xf5/RAzYg8GA"
+jne 20b
+.base64 "xf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiNpCRYBgAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_sha512_digest_core = sym super::sha512::vg_sha512_digest_core::vg_sha512_digest_core,
         vg_ed25519_public_key_expanded_adx = sym super::ed25519::vg_ed25519_public_key_expanded_adx::vg_ed25519_public_key_expanded_adx,
@@ -1217,7 +1249,11 @@ pub(crate) unsafe extern "sysv64" fn vg_ed25519_key_pair(out: *mut [u8; 32], exp
 call {vg_sha512_digest_core}
 .base64 "SIt8JBBIi3QkCEiLFCQ="
 call {vg_ed25519_public_key_expanded}
-.base64 "WFhYZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSI1kJPhMiRwkSI2kJKj5///zD3+EJEgGAADzD3+EJDgGAADzD3+EJCgGAADzD3+EJBgGAADzD3+EJAgGAADzD3+EJPgFAADzD3+EJOgFAADzD3+EJNgFAADzD3+EJMgFAADzD3+EJLgFAADzD3+EJKgFAADzD3+EJJgFAADzD3+EJIgFAADzD3+EJHgFAADzD3+EJGgFAADzD3+EJFgFAADzD3+EJEgFAADzD3+EJDgFAADzD3+EJCgFAADzD3+EJBgFAADzD3+EJAgFAADzD3+EJPgEAADzD3+EJOgEAADzD3+EJNgEAADzD3+EJMgEAADzD3+EJLgEAADzD3+EJKgEAADzD3+EJJgEAADzD3+EJIgEAADzD3+EJHgEAADzD3+EJGgEAADzD3+EJFgEAADzD3+EJEgEAADzD3+EJDgEAADzD3+EJCgEAADzD3+EJBgEAADzD3+EJAgEAADzD3+EJPgDAADzD3+EJOgDAADzD3+EJNgDAADzD3+EJMgDAADzD3+EJLgDAADzD3+EJKgDAADzD3+EJJgDAADzD3+EJIgDAADzD3+EJHgDAADzD3+EJGgDAADzD3+EJFgDAADzD3+EJEgDAADzD3+EJDgDAADzD3+EJCgDAADzD3+EJBgDAADzD3+EJAgDAADzD3+EJPgCAADzD3+EJOgCAADzD3+EJNgCAADzD3+EJMgCAADzD3+EJLgCAADzD3+EJKgCAADzD3+EJJgCAADzD3+EJIgCAADzD3+EJHgCAADzD3+EJGgCAADzD3+EJFgCAADzD3+EJEgCAADzD3+EJDgCAADzD3+EJCgCAADzD3+EJBgCAADzD3+EJAgCAADzD3+EJPgBAADzD3+EJOgBAADzD3+EJNgBAADzD3+EJMgBAADzD3+EJLgBAADzD3+EJKgBAADzD3+EJJgBAADzD3+EJIgBAADzD3+EJHgBAADzD3+EJGgBAADzD3+EJFgBAADzD3+EJEgBAADzD3+EJDgBAADzD3+EJCgBAADzD3+EJBgBAADzD3+EJAgBAADzD3+EJPgAAADzD3+EJOgAAADzD3+EJNgAAADzD3+EJMgAAADzD3+EJLgAAADzD3+EJKgAAADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSI2kJFgGAABIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "WFhYZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSI1kJPhMiRwkSI2kJKj5//+5QAYAAA=="
+20:
+.base64 "8w9/RAwI8w9/RAz48w9/RAzo8w9/RAzYg+lA"
+jne 20b
+.base64 "8w9/RCQITIkcJEiNpCRYBgAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_sha512_digest_core = sym super::sha512::vg_sha512_digest_core::vg_sha512_digest_core,
         vg_ed25519_public_key_expanded = sym super::ed25519::vg_ed25519_public_key_expanded::vg_ed25519_public_key_expanded,

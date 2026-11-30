@@ -20,14 +20,13 @@ inductive FieldVariant where
 
 namespace Point64
 
-def doubleAdxFn : Prog isa := (doubleFnWith Impl.X448.X86_64.adxCall).outline Impl.X448.X86_64.adxFns
-def addAdxFn : Prog isa := (addFnWith Impl.X448.X86_64.adxCall).outline Impl.X448.X86_64.adxFns
+def doubleAdxFn : Prog isa := doubleFnWith Impl.X448.X86_64.adxCall (inCalls Impl.X448.X86_64.adxParts)
+def addAdxFn : Prog isa := addFnWith Impl.X448.X86_64.adxCall (inCalls Impl.X448.X86_64.adxParts)
 
 end Point64
 
 namespace FieldVariant
 
-open VG.Impl.X448.X86_64 (keepIn keepOut ptr mulBody sqrBody mulXBody sqrXBody stores W)
 
 def field : FieldVariant → Impl.X448.X86_64.Field
   | .scalar => Impl.X448.X86_64.baseline
@@ -56,20 +55,13 @@ def callField : FieldVariant → Impl.X448.X86_64.Field
   | .scalar => Impl.X448.X86_64.baselineCall
   | .adx => Impl.X448.X86_64.adxCall
 
-/-- The multiplications, keeping `rbx` and `rsi`, in parts: the functions'
-code, and around it the operands' pointers and the result's stores. -/
-def partField : FieldVariant → PartField
-  | .scalar => {
-      mul := fun o a b => [.code (keepIn ++ (ptr .rsi a ++ ptr .rcx b)), .fn "vg_gf448_r64_mul" mulBody,
-        .code (stores o W ++ keepOut)]
-      sqr := fun o a => [.code (keepIn ++ ptr .rsi a), .fn "vg_gf448_r64_sqr" sqrBody, .code (stores o W ++ keepOut)]
-      a24 := Impl.X448.X86_64.baselineCall.a24 }
-  | .adx => {
-      mul := fun o a b => [.code (keepIn ++ (ptr .rsi a ++ ptr .rbx b)), .fn "vg_gf448_r64_mul_adx" mulXBody,
-        .code (stores o W ++ keepOut)]
-      sqr := fun o a => [.code (keepIn ++ ptr .rsi a), .fn "vg_gf448_r64_sqr_adx" sqrXBody,
-        .code (stores o W ++ keepOut)]
-      a24 := Impl.X448.X86_64.adxCall.a24 }
+/-- The field arithmetic's functions, called. -/
+def parts : FieldVariant → Impl.X448.X86_64.PartField
+  | .scalar => Impl.X448.X86_64.baselineParts
+  | .adx => Impl.X448.X86_64.adxParts
+
+/-- The multiplications, keeping `rbx` and `rsi`, in parts. -/
+def partField (v : FieldVariant) : Impl.X448.X86_64.PartField := v.parts.keep
 
 /-- The multiplications of `partField` in place. -/
 def mulField (v : FieldVariant) : Impl.X448.X86_64.Field := v.partField.flat

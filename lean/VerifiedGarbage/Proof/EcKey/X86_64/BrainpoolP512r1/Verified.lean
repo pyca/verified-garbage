@@ -2,6 +2,7 @@ module
 
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.X86_64.Outline
+import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
@@ -83,15 +84,16 @@ materialize_shared publicKeyBrainpoolP512r1Erased
 /-- `InlineOkN`, calls nested two deep (`vg_brainpoolp512r1_add_complete` calls `vg_brainpoolp512r1_mul_p`). -/
 theorem pk_inlineOk : publicKeyBrainpoolP512r1.InlineOkN 2 = true := by lit_decide
 
-/-- Inlined at every depth, the code the proofs run, but for its products in
+/-- Inlined at every depth and its blocks joined, the code the proofs run, but for its products in
 functions (`Runs.outline`). -/
-theorem pk_inlineAll : (Cfg.publicKey brainpoolp512r1).inlineAll = (Cfg.publicKey brainpoolp512r1).inline := by kernel_rfl
+private theorem pk_inlineAll : (Cfg.publicKey brainpoolp512r1F).inlineAll.merge =
+    (Cfg.publicKey brainpoolp512r1).inline.merge := by kernel_rfl
 
 theorem pk_x86 (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64.pre s) :
     ∃ t s', Exec isa publicKeyBrainpoolP512r1.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_ok (brainpoolp512r1_ok hI) hL brainpoolp512r1_tbls (pre_of hs) brainpoolp512r1_mulBase
   change Exec isa (Cfg.publicKey brainpoolp512r1).inline s t s' at he
-  rw [← pk_inlineAll] at he
+  replace he := SameRuns.of_merge pk_inlineAll _ _ _ he
   obtain ⟨t, he⟩ := Runs.outline brainpoolp512r1Fns _ _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk)).2.2

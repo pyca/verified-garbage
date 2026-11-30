@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Impl.X448.X86_64.Call
 public import VerifiedGarbage.Proof.X448.X86_64.Iter
 public import VerifiedGarbage.Impl.X86_64Scal
@@ -224,5 +225,52 @@ theorem adxCall_scal : FieldScal adxCall where
   mul o a b := by kernel_rfl
   sqr o a := by kernel_rfl
   ops := by decide +kernel
+
+/-! ## The functions, called -/
+
+theorem baselineParts_flat : baselineParts.flat = baselineCall := by
+  simp only [PartField.flat, baselineParts, baselineCall, flatParts, Part.flat, List.flatMap_cons, List.flatMap_nil,
+    List.append_nil, List.append_assoc]
+
+theorem adxParts_flat : adxParts.flat = adxCall := by
+  simp only [PartField.flat, adxParts, adxCall, flatParts, Part.flat, List.flatMap_cons, List.flatMap_nil,
+    List.append_nil, List.append_assoc]
+
+theorem keep_flat (G : PartField) : G.keep.flat = keepField G.flat := by
+  simp only [PartField.keep, PartField.flat, keepField, flatParts, Part.flat, List.flatMap_cons, List.flatMap_nil,
+    List.flatMap_append, List.append_nil, List.cons_append, List.append_assoc]
+
+theorem items_flat (G : PartField) (is : List FItem) :
+    flatParts (is.flatMap (FItem.parts G)) = flatItems G.flat is := by
+  induction is with
+  | nil => rfl
+  | cons i is ih =>
+    rw [List.flatMap_cons, flatParts, List.flatMap_append, ← flatParts, ← flatParts, ih, flatItems, flatItems,
+      List.flatMap_cons]
+    congr 1
+    cases i <;> simp only [FItem.parts, FItem.flat, PartField.flat, flatParts, Part.flat, List.flatMap_cons,
+      List.flatMap_nil, List.append_nil]
+
+/-- Pieces with their multiplications called run as in place. -/
+theorem callItems_same (G : PartField) (is : List FItem) :
+    SameRuns (blockItems G.flat is) (callItems G is).inlineAll := by
+  rw [blockItems, ← items_flat]
+  exact SameRuns.callParts _
+
+theorem x448With_same {F Fc : Field} {G : PartField} (h : G.flat = Fc) (suffix : String) :
+    SameRuns (x448Flat F Fc suffix).inlineAll (x448With F G suffix).inlineAll := by
+  subst h
+  have r := @SameRuns.refl
+  have e : SameRuns (blockItems (keepField G.flat) finishItems) (callItems G.keep finishItems).inlineAll := by
+    rw [← keep_flat]; exact callItems_same _ _
+  exact (r _).seq ((r _).seq ((r _).seq (((r _).seq (callItems_same G _).loop).seq ((r _).seq ((r _).seq e)))))
+
+theorem x448BaseWith_same {F Fc : Field} {G : PartField} (h : G.flat = Fc) (suffix : String) :
+    SameRuns (x448BaseFlat F Fc suffix).inlineAll (x448BaseWith F G suffix).inlineAll := by
+  subst h
+  have r := @SameRuns.refl
+  have e : SameRuns (blockItems (keepField G.flat) finishItems) (callItems G.keep finishItems).inlineAll := by
+    rw [← keep_flat]; exact callItems_same _ _
+  exact (r _).seq ((r _).seq ((r _).seq (((r _).seq (callItems_same G _).loop).seq ((r _).seq ((r _).seq e)))))
 
 end VG.Proof.X448.X86_64

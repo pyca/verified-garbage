@@ -36,8 +36,8 @@ materialize_template subNT := subR brainpoolp512r1.MN'
 materialize_template mulFPT := mulF brainpoolp512r1.MP'
 materialize_template mulFNT := mulF brainpoolp512r1.MN'
 
-materialize_code pPow := Cfg.pPow brainpoolp512r1
-materialize_code nPow := Cfg.nPow brainpoolp512r1
+materialize_code pPow := Cfg.pPow brainpoolp512r1F
+materialize_code nPow := Cfg.nPow brainpoolp512r1F
 materialize_code gMulK := Cfg.gMulK brainpoolp512r1
 materialize_code validate := Impl.Ecdh.X86_64.Cfg.validate brainpoolp512r1
 materialize_code checkFn := Cfg.invFnX (Impl.Ecdh.X86_64.Cfg.checkBody brainpoolp512r1)

@@ -28,7 +28,7 @@ constant, and it has no branch: only the pointer may affect timing.
 namespace VG.Impl.Ed448.X86_64
 
 open VG.X86_64
-open VG.Impl.X448.X86_64 (slot Field keepIn keepOut baselineCall baselineFns)
+open VG.Impl.X448.X86_64 (slot Field PartField keepIn keepOut baselineCall baselineParts)
 
 /-! ## Field programs on the slots -/
 
@@ -55,27 +55,15 @@ def Item.flat (F : Field) : Item → List Instr
 /-- The items' code in place. -/
 def inPlace (F : Field) (is : List Item) : Prog isa := .block (is.flatMap (Item.flat F))
 
-/-- Field multiplications in parts, of which one is a function's code. -/
-structure PartField where
-  mul : Nat → Nat → Nat → List Part
-  sqr : Nat → Nat → List Part
-  a24 : Nat → Nat → List Instr
-
-/-- The multiplications in place. -/
-def PartField.flat (G : PartField) : Field where
-  mul o a b := flatParts (G.mul o a b)
-  sqr o a := flatParts (G.sqr o a)
-  a24 := G.a24
-
 /-- The parts of a field operation. -/
-def PartField.op (G : PartField) : FOp → List Part
+def partOp (G : PartField) : FOp → List Part
   | .mul o a b => G.mul (slot o) (slot a) (slot b)
   | .sqr o a => G.sqr (slot o) (slot a)
   | op => [.code (fopCode G.flat op)]
 
 def Item.parts (G : PartField) : Item → List Part
   | .code l => [.code l]
-  | .ops l => l.flatMap G.op
+  | .ops l => l.flatMap (partOp G)
 
 /-- The items' code, their multiplications and squarings called. -/
 def inCalls (G : PartField) (is : List Item) : Prog isa := callParts (is.flatMap (Item.parts G))
@@ -112,18 +100,18 @@ def addCodeWith (F : Field) : List Instr :=
   fieldCode F (addAffineOps.take 3) ++ mulD ++
   fieldCode F (addAffineOps.drop 4)
 
-/-- A function running the field program `ops`, its products written out. -/
-def fnWith (F : Field) (ops : List FOp) : Prog isa :=
-  .block (saves ++ keepIn ++ fieldCode F ops ++ keepOut ++ restores)
-
-def doubleFnWith (F : Field) : Prog isa := fnWith F doubleOps
-def addFnWith (F : Field) : Prog isa := .block (saves ++ keepIn ++ addCodeWith F ++ keepOut ++ restores)
-
 /-- `vg_ed448_r64_point_double`: slots 0–2 doubled. -/
-def doubleFn : Prog isa := (doubleFnWith baselineCall).outline baselineFns
+def doubleFnWith (F : Field) (em : List Item → Prog isa := inPlace F) : Prog isa :=
+  em [.code (saves ++ keepIn), .ops doubleOps, .code (keepOut ++ restores)]
 
 /-- `vg_ed448_r64_point_add_affine`: slots 0–2 plus `(x : y : 1)` from slots 8–9, into 3–5. -/
-def addFn : Prog isa := (addFnWith baselineCall).outline baselineFns
+def addFnWith (F : Field) (em : List Item → Prog isa := inPlace F) : Prog isa :=
+  em [.code (saves ++ keepIn), .ops (addAffineOps.take 3), .code mulD, .ops (addAffineOps.drop 4),
+    .code (keepOut ++ restores)]
+
+def doubleFn : Prog isa := doubleFnWith baselineCall (inCalls baselineParts)
+
+def addFn : Prog isa := addFnWith baselineCall (inCalls baselineParts)
 
 def doubleCall : Prog isa := .call "vg_ed448_r64_point_double" doubleFn
 def addCall : Prog isa := .call "vg_ed448_r64_point_add_affine" addFn

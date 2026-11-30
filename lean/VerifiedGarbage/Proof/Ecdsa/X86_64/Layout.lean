@@ -119,6 +119,8 @@ structure BaseCfgOk (c : Cfg) : Prop where
   /-- With functions for the inversions (`Cfg.inverse`), up to nine words:
   divsteps modulo `p` and `n`. -/
   inverse : c.inverse.isSome = true → c.n ≤ 9 ∧ c.fastN = true
+  /-- The inversions in place: the proofs are about their code so. -/
+  invParts : c.invParts = none := by rfl
 
 /-- Additional hypothesis for the optimized variable-base formulas. The
 general ladder and signing without a comb do not require `a = -3`. -/

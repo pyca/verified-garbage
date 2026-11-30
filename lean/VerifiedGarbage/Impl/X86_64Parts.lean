@@ -26,6 +26,9 @@ def Part.flat : Part → List Instr
 /-- The parts' code in place. -/
 def flatParts (ps : List Part) : List Instr := ps.flatMap Part.flat
 
+/-- The parts' code in place, as a block. -/
+def blockParts (ps : List Part) : Prog isa := .block (flatParts ps)
+
 /-- The instructions `acc` and the parts, their functions called. -/
 def callPartsFrom (acc : List Instr) : List Part → Prog isa
   | [] => .block acc

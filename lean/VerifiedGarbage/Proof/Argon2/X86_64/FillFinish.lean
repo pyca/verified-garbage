@@ -79,7 +79,7 @@ theorem hPrime_nosp (v : Proof.Blake2.X86_64.Backend) : NoSp (code (HPrime.hash 
     simp only [code, setup, saved, first, chooseLength, init, initArgs, absorbFixed,
       fixedArgs, update, updateArgs, absorbInput, inputArgs, finishInput, finalize,
       finalizeArgs, finishOutput, extendDigest, emitPrefix, copy, copyByte, chain,
-      next, copyRemaining, restore, Code.allInstrs]
+      next, copyRemaining, restore, Impl.Argon2.X86_64.Caller.call, Code.allInstrs]
     rw [hi, hu, hf]
     decide +kernel
   rw [Code.allInstrs_eq, List.all_eq_true] at check
@@ -89,7 +89,7 @@ theorem hPrime_nosp (v : Proof.Blake2.X86_64.Backend) : NoSp (code (HPrime.hash 
 theorem hPrime_depth (v : Proof.Blake2.X86_64.Backend) : (code (HPrime.hash v)).depth = 2 := by
   simp only [code, first, chooseLength, init, absorbFixed, update, absorbInput,
     finishInput, finalize, finishOutput, extendDigest, emitPrefix, copy, chain,
-    next, copyRemaining, Code.depth, (HPrime.hash_ok v).initDepth,
+    next, copyRemaining, Impl.Argon2.X86_64.Caller.call, Code.depth, (HPrime.hash_ok v).initDepth,
     (HPrime.hash_ok v).updateDepth, (HPrime.hash_ok v).finalizeDepth]
   rfl
 

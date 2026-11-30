@@ -330,6 +330,14 @@ call {vg_ed448_verify_equation}
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed448_r64_base_select.rs"]
+pub(crate) mod vg_ed448_r64_base_select;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed448_r64_point_accept.rs"]
+pub(crate) mod vg_ed448_r64_point_accept;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ed448_r64_point_add_affine.rs"]
 pub(crate) mod vg_ed448_r64_point_add_affine;
 
@@ -344,6 +352,10 @@ pub(crate) mod vg_ed448_r64_point_double;
 #[rustfmt::skip]
 #[path = "internal/vg_ed448_r64_point_double_adx.rs"]
 pub(crate) mod vg_ed448_r64_point_double_adx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed448_r64_table_store.rs"]
+pub(crate) mod vg_ed448_r64_table_store;
 
 #[rustfmt::skip]
 #[path = "internal/vg_ed448_scalar_base.rs"]
