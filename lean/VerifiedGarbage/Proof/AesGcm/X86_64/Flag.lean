@@ -40,8 +40,6 @@ namespace VG.Proof.AesGcm.X86_64.Flag
 
 open VG VG.X86_64
 
-/-! ## `seal` -/
-
 /-! ## `open` -/
 
 def openSatF : State :=

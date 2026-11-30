@@ -111,20 +111,4 @@ include L hR hTW hsa h8
 
 end
 
-/-! ## The contracts -/
-
-/-! ## With the working space on the stack
-
-As the plain `seal`'s (`Verified.lean`): its arguments fill `a0`–`a7`, and
-`tag` and `bk` arrive on the stack, which the frame copies, followed by the
-working space's address (`Verified.stackScratchArgs`). -/
-
-/-! ## Without secret residue
-
-As the streaming functions' (`StreamBs.lean`): followed by the clearing of
-the caller-saved registers and of the doublewords of its stack that the
-residue analysis finds may differ between two runs. -/
-
-open VG.RISCV64.Scrub
-
 end VG.Proof.AesGcm.RISCV64

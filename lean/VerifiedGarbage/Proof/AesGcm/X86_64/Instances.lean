@@ -918,36 +918,6 @@ end
 
 end
 
-/-! ### `AesGcm.X86_64.Prepared.GatherSeal`, which only this module used -/
-
-section
-
-/-!
-# AES-GCM one-shot encryption out of place, from a list of slices, x86-64: `vg_aes_gcm_seal_prepared` called
-
-Untrusted: everything here is checked by Lean. `vg_aes_gcm_seal_gather_prepared`
-copies a short text to the output and encrypts it there by a call of
-`vg_aes_gcm_seal_prepared`, by its shared contract, as
-`Gather/SealCallee.lean` does for the other key contexts.
--/
-
-@[expose] public section
-
-set_option linter.unusedSimpArgs false
-
-namespace VG.Proof.AesGcm.X86_64.Gather
-
-open VG VG.X86_64
-open VG.Impl.AesGcm.X86_64 (Fn)
-open VG.Proof.Gcm.X86_64.Stitch (CtxMode)
-open VG.Proof.AesGcm (arg args ret rounds)
-
-end VG.Proof.AesGcm.X86_64.Gather
-
-end
-
-end
-
 /-! ### `AesGcm.X86_64.Prepared16.StreamCallee`, which only this module used -/
 
 section
@@ -1160,36 +1130,6 @@ def SplitFn.ofPrepared16 (f : Fn)
   CallFn.ofSpec f hv (fun _ h => splitSpecR16_pre h)
     (fun _ _ h h' => splitSpecR16_post (M := CtxMode.prepared16) h' h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
     (fun _ _ h => splitSpecR16_pub h) sp xd mx
-
-end VG.Proof.AesGcm.X86_64.Gather
-
-end
-
-end
-
-/-! ### `AesGcm.X86_64.Prepared16.GatherSeal`, which only this module used -/
-
-section
-
-/-!
-# AES-GCM one-shot encryption out of place, from a list of slices, x86-64: `vg_aes_gcm_seal_prepared` called
-
-Untrusted: everything here is checked by Lean. `vg_aes_gcm_seal_gather_prepared`
-copies a short text to the output and encrypts it there by a call of
-`vg_aes_gcm_seal_prepared`, by its shared contract, as
-`Gather/SealCallee.lean` does for the other key contexts.
--/
-
-@[expose] public section
-
-set_option linter.unusedSimpArgs false
-
-namespace VG.Proof.AesGcm.X86_64.Gather
-
-open VG VG.X86_64
-open VG.Impl.AesGcm.X86_64 (Fn)
-open VG.Proof.Gcm.X86_64.Stitch (CtxMode)
-open VG.Proof.AesGcm (arg args ret rounds)
 
 end VG.Proof.AesGcm.X86_64.Gather
 

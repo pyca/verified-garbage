@@ -70,9 +70,6 @@ open VG VG.X86_64
 
 section
 open VG.Impl.StackScratch.X86_64 (withStackArgScratch)
-
-/-! ## `vg_aes_gcm_seal_prepared_vaes_vpclmul` without secret residue -/
-
 open VG.X86_64.Scrub VG.Impl.Scrub.X86_64
 
 /-! ## `vg_aes_gcm_seal_prepared_aesni_pclmul` -/
@@ -1215,8 +1212,6 @@ theorem finFn_side (v : GcmVariant) : calleeSide (finFn v.impl).fn.code v.lv.lev
 
 theorem encFn_side (v : GcmVariant) : calleeSide (encFn v.impl).fn.code v.lv.level 2608 = true :=
   calleeSide_of_fill (ks := 0) (streamEncrypt_fill _ (callees_side v)) (Nat.zero_le _) (by lit_decide)
-
-/-! ## `vg_aes_gcm_seal` -/
 
 /-! ## The out-of-place whole-blocks functions -/
 
