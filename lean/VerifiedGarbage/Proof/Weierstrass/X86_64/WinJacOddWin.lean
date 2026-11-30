@@ -830,8 +830,8 @@ theorem JacWinLay.ipApart (hL : JacWinLay K size) : CachedJac.IPApart K.M.n K.S 
 theorem caddO_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {base : Addr}
     {V : List Nat} {E : Nat → Fe C} {s : State} (hI : Inv K.M base size C.p (· ∈ jwSlots K) V E s)
     (hV : ∀ x ∈ [K.R.x, K.R.y, K.R.z, K.E.x, K.E.y, K.E.z, K.z2, K.z2 + 8 * K.M.n], x ∈ V)
-    (h2 : E K.z2 = E K.E.z * E K.E.z) (h3 : E (K.z2 + 8 * K.M.n) = E K.z2 * E K.E.z) :
-    WP isa (ForwardField.programB K.M K.addOpsO).inline s fun t =>
+    (h2 : E K.z2 = E K.E.z * E K.E.z) (h3 : E (K.z2 + 8 * K.M.n) = E K.z2 * E K.E.z) (fn : Option String) :
+    WP isa (coldB fn K.M K.addOpsO).inline s fun t =>
       ProgKeep K.M base (rcbW K.S K.R) s t ∧ ∃ E' : Nat → Fe C,
         Inv K.M base size C.p (· ∈ jwSlots K) ([K.R.x, K.R.y, K.R.z] ++ V) E' t ∧
         (E' K.R.x, E' K.R.y, E' K.R.z) =
@@ -860,7 +860,7 @@ theorem caddO_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {
     refine hSl x ?_
     cases op' <;> simp only [FOp.rename, FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil,
       or_false] at hx <;> rcases hx with rfl | rfl | rfl <;> exact CachedJac.ipσ_mem ..
-  refine WP.mono (ForwardField.programB_ok hL.lay hp _ hI hs hr) fun t ⟨kt, it⟩ =>
+  refine WP.mono (coldB_ok hL.lay hp _ hI hs hr) fun t ⟨kt, it⟩ =>
     ⟨kt.mono ?_, _, it.sub fun x hx => ?_, CachedJac.ip_run hA E h2 h3⟩
   · intro x hx
     obtain ⟨op, hop, rfl⟩ := List.mem_map.mp hx
@@ -1022,7 +1022,7 @@ theorem jstepO_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) 
     ⟨E₄.fr.scr, E₄.fr.mod, fun x hx => (V₄ x hx).1, fun x hx => (V₄ x hx).2, fun _ _ => rfl⟩
   obtain h2 := E₄.ent.z2; have h3 := E₄.ent.z3
   rw [t2, tz] at h2; rw [t3, t2, tz] at h3
-  refine WP.seq (WP.mono (caddO_ok hL hp I₄ (fun x hx => hx) h2 h3) fun s₅ ⟨k₅, E₅, I₅, v₅⟩ => ?_)
+  refine WP.seq (WP.mono (caddO_ok hL hp I₄ (fun x hx => hx) h2 h3 none) fun s₅ ⟨k₅, E₅, I₅, v₅⟩ => ?_)
   obtain U₅ : Unch base (jwLoopW K) s₄.mem s₅.mem := k₅.loopW (rcbW_loopW (by
     intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl <;> exact other_loopW (by jw_mem)))
@@ -1117,7 +1117,7 @@ theorem jfinO_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (
     (hpn : C.p < 2 ^ (64 * K.M.n)) (hone_lt : K.one < C.p) (hone : toM C.p (2 ^ (64 * K.M.n)) K.one = 1)
     {P : Point C} {k : Nat} {base : Addr} {s s₃ : State}
     (hF : JacWinFixedO K C base s P k) (I₃ : JInvO K C base size P s k 0 s₃) :
-    WP isa (Code.seq (.block K.tc.outFix) (ForwardField.programB K.M K.tc.outOps).inline) s₃ fun s' =>
+    WP isa (Code.seq (.block K.tc.outFix) (coldB K.coldFn K.M K.tc.outOps).inline) s₃ fun s' =>
       KeepRegs (powClob K.M.n) s s' ∧
       Unch base (jwW K) s.mem s'.mem ∧ ModOkW K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s'.mem base x K.M.n < C.p) ∧
@@ -1170,7 +1170,7 @@ theorem jfinO_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (
       rcases hx with rfl | rfl | rfl <;> jw_mem
   obtain hR : readsOk K.tc.outOps [K.R.x, K.R.y, K.R.z] = true := by
     simp [readsOk, TCombCfg.outOps, FOp.ins, FOp.out, JacWinCfg.tc]
-  refine WP.mono (ForwardField.programB_ok hL.lay hp _ I₄ hS hR) fun s₅ ⟨P₅, I₅⟩ => ?_
+  refine WP.mono (coldB_ok hL.lay hp _ I₄ hS hR) fun s₅ ⟨P₅, I₅⟩ => ?_
   obtain hval : ∀ x ∈ [K.R.x, K.R.y, K.R.z], toM C.p (2 ^ (64 * K.M.n)) (wordsVal s₅.mem base x K.M.n) =
       runOps K.tc.outOps (tmv C K.M.n base s₄) x ∧ wordsVal s₅.mem base x K.M.n < C.p := fun x hx => by
     obtain hm : x ∈ validAfter K.tc.outOps [K.R.x, K.R.y, K.R.z] := (mem_validAfter _ _).mpr (Or.inl hx)

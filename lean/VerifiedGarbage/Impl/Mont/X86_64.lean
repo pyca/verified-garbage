@@ -1259,13 +1259,15 @@ def minvP256 : BitVec 64 := BitVec.ofNat 64 14758798090332847183
 def minvSecp256k1 : BitVec 64 := BitVec.ofNat 64 5408259542528602431
 
 /-- The moduli whose products are by `mulPtr`, at the addresses that code has
-them: the Brainpool curves' field primes and orders, and the other four-word
-curves' orders. -/
+them: the Brainpool curves' field primes and orders, the other four-word
+curves' orders, and the field primes of four words that are `-1` modulo `2^64`
+(P-256's) for code that runs once (`Weierstrass.X86_64.coldMod`). -/
 def ptrMods : List Mod :=
   [{ n := 4, mo := 64, tmp := 128, minv := BitVec.ofNat 64 14314504021056784825 },
     { n := 4, mo := 96, tmp := 128, minv := BitVec.ofNat 64 18158441944956800745 },
     { n := 4, mo := 64, tmp := 128, minv := BitVec.ofNat 64 16306726568708391169 },
     { n := 4, mo := 96, tmp := 128, minv := BitVec.ofNat 64 6900790575549331361 },
+    { n := 4, mo := 64, tmp := 128, minv := 1 },
     { n := 4, mo := 96, tmp := 128, minv := minvP192 },
     { n := 4, mo := 96, tmp := 128, minv := minvP224 },
     { n := 4, mo := 96, tmp := 128, minv := minvP256 },

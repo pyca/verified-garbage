@@ -22,6 +22,7 @@ def p256 : Cfg where
   invShared := true
   checkPoint := some Impl.Weierstrass.CheckPoint.p256
   mulBase := some Impl.Weierstrass.MulBase.p256
+  coldFn := some "vg_p256_mul_p"
 
 /-- P-256, multiplying with BMI2 and ADX: `[k]G` for the signature and the
 public key is a call of `vg_p256_mul_base_adx` (`Cfg.mulBase`), as without
