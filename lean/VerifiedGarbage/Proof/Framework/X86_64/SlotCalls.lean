@@ -504,15 +504,14 @@ theorem verifiedScrubbedSlotted {name x : String} {xs : List String} {c c' : Pro
     (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
       Curry.apply (sig.words abi.ptrBits) pre vs m →
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-      (∀ r ∈ Sig.lists abi.ptrBits m sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
     (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8) leak).pre s)
     (hleak : LeakLocalP pre leak)
-    (hout : PostOut (sig.contract abi pre post wa (stack + bytes + 8) leak) rb)
     (hrb : sig.retBits 64 = rb := by rfl) (hl : litSide (stack + bytes + 8) rb = true := by decide) :
     VerifiedScrubbed target (scrubAll v rb (stack + bytes + 8) (forwardS bytes (nStack sig) (x :: xs) name c'))
       (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8) leak) rb := by
+  subst hrb
   simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hside
   obtain ⟨⟨hd, hi⟩, hn⟩ := hside
   have hsp' : c'.all (fun i => !isa.writesSp i) = true := hc.all (fun _ => rfl) hsp
@@ -524,7 +523,8 @@ theorem verifiedScrubbedSlotted {name x : String} {xs : List String} {c c' : Pro
   obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) (forwardS_side (bytes := bytes) (m := nStack sig)
     (fns := x :: xs) (name := name) hi')
   refine verifiedScrubbedAllFns v (Verified.forwardSP hslot hk hb hst hsp' (by rw [hc.depth]; exact hd) hpre hpost
-    hpostOut hsat hleak) (PostOut.withFns hout) (forwardS_spSafe hsp') ?_ hlv (mxSame_of_noLoad hmx) ?_ hrb hl
+    (fun vs m m₁ m₂ r hl hp hb _ => hpostOut vs m m₁ m₂ r hl hp hb) hsat hleak)
+    (PostOut.withFns (postOut_of_local_pre ScrubAbi.plain hpostOut)) (forwardS_spSafe hsp') ?_ hlv (mxSame_of_noLoad hmx) ?_ rfl hl
   · simp only [forwardS, Code.x86_64Depth, hc.depth, Instr.frameBytes]
     omega
   · intro n hn'

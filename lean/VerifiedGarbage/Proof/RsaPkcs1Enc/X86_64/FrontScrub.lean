@@ -163,14 +163,6 @@ theorem postFP_out : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).l
   generalize Spec.RsaPkcs1Enc.decrypt _ _ _ _ _ _ _ _ _ = oc
   cases oc <;> simp only [Spec.RsaPkcs1Enc.writtenMsg, hby, hw] <;> exact id
 
-/-- The postcondition reads the memory on return only in `out` and
-`msg_len`. -/
-theorem front_postOut (stack : Nat) :
-    VG.X86_64.Scrub.PostOut (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi stack)
-      (Proof.RsaPkcs1Enc.decryptPrecomputedBodySig.retBits 64) := by
-  rw [fK_eq]
-  exact VG.X86_64.Scrub.postOut_of_local_pre (leak := some _) VG.X86_64.Scrub.ScrubAbi.plain postFP_out
-
 /-- Under `preP`, `postFP` reads the memory on entry only in the buffers. -/
 theorem postFP_in : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
     Curry.apply (sig.words abi.ptrBits) preP vs m₂ →
@@ -221,11 +213,10 @@ theorem front_scrubbed (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) :
     (front_spSafe (Dec.decP_spSafe h c)) (direct_side h c) hk
     (by simp only [List.length_cons, List.length_nil]; decide) (by decide) preP_local
     (fun vs m₁ m₂ m' r hl hp hb _ => postFP_in vs m₁ m₂ m' r hl hp hb)
-    (fun vs m m₁ m₂ r hl hp hb _ => postFP_out vs m m₁ m₂ r hl hp hb) satF'
+    postFP_out satF'
     (fun f hf vs m₁ m₂ hl hp hb _ => by
       obtain rfl := Option.some.inj hf
       exact (leakP_local hl hp fun b hb' a ha => (hb b hb' a ha).symm).symm)
-    (front_postOut _)
 
 theorem front_scrubbed_spSafe (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) :
     (Impl.RsaPkcs1Enc.X86_64.Fn.decryptPrecomputed (decLevel h c) (Dec.HH h) (Dec.privNameP c) (Dec.privCodeP c)).all
