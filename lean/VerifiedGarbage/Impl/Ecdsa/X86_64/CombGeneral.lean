@@ -39,7 +39,12 @@ def combCfgG (d : CombData) : TCombCfg :=
 /-- `R = [k]G`, from the table of `k`'s bits, by the comb of `combCfgG d`. -/
 def gMulG (d : CombData) : Prog isa :=
   .seq (.block (setConst c.n (c.sl EM) (c.mont c.C.b)))
-    ((c.combCfgG d).generalComb (c.mont (3 * c.C.b)) c.addCompleteFn)
+    ((c.combCfgG d).generalComb (c.mont (3 * c.C.b)) (some c.addCompleteFn))
+
+/-- `gMulG d`, its additions inline. -/
+def gMulGI (d : CombData) : Prog isa :=
+  .seq (.block (setConst c.n (c.sl EM) (c.mont c.C.b)))
+    ((c.combCfgG d).generalComb (c.mont (3 * c.C.b)) none)
 
 /-- The name of the comb's function, `vg_<curve>_comb_g`: `R = [k]G` from
 the table of `k`'s bits (`gMulG`), which the signature and the
@@ -51,6 +56,9 @@ def combGFn : String :=
 
 /-- `gMulG d`, as the call of its function (`combGFn`). -/
 def gMulGC (d : CombData) : Prog isa := .call c.combGFn (c.gMulG d)
+
+/-- `gMulGI d`, as the call of its function (`combGFn`). -/
+def gMulGIC (d : CombData) : Prog isa := .call c.combGFn (c.gMulGI d)
 
 /-- `vg_ecdsa_<curve>_sign` with `[k]G` by `gm`. -/
 def signGW (gm : Prog isa) : Prog isa :=

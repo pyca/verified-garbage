@@ -545,7 +545,7 @@ theorem addRE_inline (K : WinCfg) (fn : String) :
   rw [WinCfg.addRE]
   split
   · rename_i h
-    exact (Code.inline_of_noCalls (fprogB_noCalls (Option.isNone_iff_eq_none.mp h) _)).symm
+    exact (Code.inline_of_noCalls (fprogB_noCalls (Option.isNone_iff_eq_none.mp h.1) (Option.isNone_iff_eq_none.mp h.2) _)).symm
   · rfl
 
 /-- An entry of `window`'s table, as `buildStep_ok`. -/

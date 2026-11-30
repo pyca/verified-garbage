@@ -330,6 +330,14 @@ def batchEnd : List Instr := [.alu .sub .r14 (.imm 1)]
 /-- A batch. -/
 def batch : Prog isa := .block (P.words ++ P.fgUpdate ++ P.abUpdate ++ batchEnd)
 
+/-- The end of an inversion that is not shared, but for its product. -/
+def finishHead : List Instr :=
+  normC P.M (P.sA - 8) P.sNG ++ [.mov .rdx (.mem (sc P.sF))] ++ maskOf .rcx .rdx ++
+  ((List.range P.M.n).flatMap fun i =>
+    [.movImm64 .rax (BitVec.ofNat 64 (P.C >>> (64 * i))), .movImm64 .rdx (BitVec.ofNat 64 (P.Cn >>> (64 * i))),
+      .alu .xor .rdx (.reg .rax), .alu .and .rdx (.reg .rcx), .alu .xor .rax (.reg .rdx),
+      .store (sc (P.sC + 8 * i)) .rax])
+
 /-- The end: `a` into `[0, p)` (`g'` the masked operand); `f = ±1`; `[C] = C` if
 `f > 0`, else `Cn = p - C`, and `acc = a [C] / R`. A seeded inversion's `a`
 is already the result up to the sign of `f`: `acc = p - a`, then `a` selected
@@ -341,12 +349,7 @@ def finish : List Instr :=
     normC P.M (P.sA - 8) P.sNG ++ [.mov .rdx (.mem (sc (P.sF + 8 * P.M.n)))] ++ maskOf .rcx .rdx ++
     chainW .sub .sbb P.M.n P.acc P.M.mo P.sA ++ [.mov .rax (.reg .rcx)] ++ selectsW P.M.n P.sA P.acc
   | none =>
-  normC P.M (P.sA - 8) P.sNG ++ [.mov .rdx (.mem (sc P.sF))] ++ maskOf .rcx .rdx ++
-  ((List.range P.M.n).flatMap fun i =>
-    [.movImm64 .rax (BitVec.ofNat 64 (P.C >>> (64 * i))), .movImm64 .rdx (BitVec.ofNat 64 (P.Cn >>> (64 * i))),
-      .alu .xor .rdx (.reg .rax), .alu .and .rdx (.reg .rcx), .alu .xor .rax (.reg .rdx),
-      .store (sc (P.sC + 8 * i)) .rax]) ++
-  Mont.X86_64.mul P.M P.acc P.sA P.sC
+  P.finishHead ++ Mont.X86_64.mul P.M P.acc P.sA P.sC
 
 /-- The inversion modulo `m` (`n ≤ 9` words): `10` batches for up to 256
 bits, `15` for 384 and `23` for 576 (`590`, `885` and `1357` divsteps), and
@@ -395,9 +398,15 @@ def batchParts (curve : String) : List Part :=
     .fn s!"vg_{curve}_inv_ab" (linR .r11 .r12 P.sT P.sA P.sB P.sU P.L P.L),
     .code (mredS P.M P.sB P.sT P.seed.isSome ++ copy P.L P.sA P.sNF ++ batchEnd)]
 
-/-- `inv`, its batches in parts (`batchParts`). -/
+/-- `finish`, its product a call of `M`'s function, if any. -/
+def finishProg : Prog isa :=
+  match P.seed with
+  | some _ => .block P.finish
+  | none => callParts (.code P.finishHead :: mulParts P.M P.acc P.sA P.sC)
+
+/-- `inv`, its batches in parts (`batchParts`), its last product as `finishProg` has it. -/
 def invParts (curve : String) : Prog isa :=
-  .seq (.block P.init) (.seq (.loop (callParts (P.batchParts curve)) .ne) (.block P.finish))
+  .seq (.block P.init) (.seq (.loop (callParts (P.batchParts curve)) .ne) P.finishProg)
 
 end InvCfg
 

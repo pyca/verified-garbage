@@ -1,6 +1,5 @@
 module
 
-import VerifiedGarbage.Proof.Framework.X86_64.Outline
 import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Spec.Ecdsa.Verify.BrainpoolP256r1
 public import VerifiedGarbage.TCB.Registration
@@ -280,18 +279,16 @@ materialize_shared verifyBrainpoolP256r1Erased
 `vg_brainpoolp256r1_mul_p`). -/
 theorem verify_inlineOk : verifyBrainpoolP256r1.InlineOkN 2 = true := by lit_decide
 
-/-- The verification inlined at every depth, its blocks joined, is `verifyGW` with the comb
-inline, the code the proofs run, but for its products in functions
-(`Runs.outlineBut`). -/
-private theorem verify_inlineAll : (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW brainpoolp256r1SF brainpoolp256r1CombG).inlineAll.merge =
-    (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW brainpoolp256r1S (brainpoolp256r1S.gMulG brainpoolp256r1Comb)).inline.merge := by kernel_rfl
+/-- The verification inlined at every depth is `verifyGW` with the comb
+inline, the code the proofs run, but for its calls. -/
+private theorem verify_inlineAll : (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW brainpoolp256r1SF brainpoolp256r1CombG).joinCalls.inlineAll =
+    (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW brainpoolp256r1S (brainpoolp256r1S.gMulG brainpoolp256r1Comb)).inline := by kernel_rfl
 
 theorem verify_x86 (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : verifyX86_64.pre s) :
     ∃ t s', Exec isa verifyBrainpoolP256r1.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := verifyG_ok (brainpoolp256r1S_ok hI) hL (by decide) brainpoolp256r1S_comb
     (Proof.BrainpoolP256r1.combOk7 hL) rfl (pre_of hs) (by decide) (by decide)
-  replace he := SameRuns.of_merge verify_inlineAll _ _ _ he
-  obtain ⟨t, he⟩ := Runs.outlineBut _ brainpoolp256r1Fns _ _ _ _ he
+  replace he := SameRuns.of_joinCalls verify_inlineAll _ _ _ he
   have hok := verify_inlineOk
   have hsp := Code.clobbers_rsp_of_inlineOkN hok
   have hmx : verifyBrainpoolP256r1.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by

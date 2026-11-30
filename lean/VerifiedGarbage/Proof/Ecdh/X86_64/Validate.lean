@@ -218,13 +218,24 @@ theorem select_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
 
 /-! ## The whole validation -/
 
-theorem validate_wp (c : Cfg) {s : State} {Q : State → Prop} :
+theorem validate_eq {c : Cfg} (hc : BaseCfgOk c) : Impl.Ecdh.X86_64.Cfg.validate c =
+    blocks ([Impl.Mont.X86_64.mul c.MP' (c.sl QXM) (c.sl E) (c.sl R2P),
+      Impl.Mont.X86_64.mul c.MP' (c.sl QYM) (c.sl QY) (c.sl R2P)] ++
+      (Impl.Ecdh.X86_64.Cfg.curveOps c).map (opCode c.MP') ++
+      [Impl.Ecdh.X86_64.Cfg.checkZero c (c.sl W1) ++ Impl.Ecdh.X86_64.Cfg.select c]) := by
+  unfold Impl.Ecdh.X86_64.Cfg.validate
+  rw [show opProgI c.MP' = fun op => .block (opCode c.MP' op) from funext (opProgI_eq hc.mp_fn),
+    ← progs_map_block]
+  simp only [List.map_append, List.map_map, List.map_cons, List.map_nil, List.cons_append, List.nil_append, opCode,
+    Function.comp_def]
+
+theorem validate_wp {c : Cfg} (hc : BaseCfgOk c) {s : State} {Q : State → Prop} :
     WP isa (Impl.Ecdh.X86_64.Cfg.validate c) s Q ↔
       WP isa (.block ((Impl.Mont.X86_64.mul c.MP' (c.sl QXM) (c.sl E) (c.sl R2P) ++
         Impl.Mont.X86_64.mul c.MP' (c.sl QYM) (c.sl QY) (c.sl R2P)) ++
         ((fprog c.MP' (Impl.Ecdh.X86_64.Cfg.curveOps c) ++ Impl.Ecdh.X86_64.Cfg.checkZero c (c.sl W1)) ++
           Impl.Ecdh.X86_64.Cfg.select c))) s Q := by
-  rw [Impl.Ecdh.X86_64.Cfg.validate, blocks_wp]
+  rw [validate_eq hc, blocks_wp]
   simp only [List.flatten_append, List.flatten_cons, List.flatten_nil, List.append_nil, fprog,
     List.flatMap_def, List.append_assoc]
 
@@ -266,7 +277,7 @@ theorem validate_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s bas
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
-  rw [validate_wp, WP.block_append_iff]
+  rw [validate_wp hc, WP.block_append_iff]
   refine WP.mono (mont_ok hc hs (modP_of hc hmp) hr2) fun s₂ Mp => ?_
   obtain e₂ : ∀ {i}, i < 45 → i ∉ [QXM, QYM, TMP] → sv c base s₂ i = sv c base s i := fun hi hl =>
     sv_unch Mp.unch h7 hn hi (apart_slW hl)

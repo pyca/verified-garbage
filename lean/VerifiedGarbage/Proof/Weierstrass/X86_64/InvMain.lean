@@ -366,7 +366,7 @@ abbrev finTail (P : InvCfg) : List Instr :=
   VG.Impl.Mont.X86_64.mul P.M P.acc P.sA P.sC
 
 theorem finish_eq (P : InvCfg) (h : P.seed = none) : P.finish = normC P.M (P.sA - 8) P.sNG ++ finTail P := by
-  simp only [InvCfg.finish, h, finTail, List.append_assoc]
+  simp only [InvCfg.finish, InvCfg.finishHead, h, finTail, List.append_assoc]
 
 /-- `[C] = C` or `Cn` by the sign of `f` (`±1`), and `acc = a [C] / R`. -/
 theorem finTail_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) {s : State} (hs : Scr s base size)

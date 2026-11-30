@@ -187,9 +187,9 @@ structure Cfg where
   (`invSharedName`; `InvCfg.seed`), which reads its modulus, input and constants
   where the call stores them (`invArgs`, `invConsts`), rather than of the curve's own. -/
   invShared : Bool := false
-  /-- The curve whose functions the inversions modulo `p` and `n` call for what
-  they share (`InvCfg.invParts`), if any. -/
-  invParts : Option String := none
+  /-- The curve whose functions the products (`Mod.fn`) and the inversions modulo
+  `p` and `n`, for what they share (`InvCfg.invParts`), call, if any. -/
+  fns : Option String := none
   /-- The curve whose function `vg_<curve>_check_point`
   (`Proof/Weierstrass/CheckPointContract.lean`) checks the public point and selects
   the point ECDH and verification multiply (`Ecdh.X86_64.Cfg.check`); else
@@ -254,7 +254,7 @@ def sl (i : Nat) : Nat :=
 
 def MP' : Mod :=
   { n := c.n, mo := c.sl MP, tmp := c.sl TMP, minv := BitVec.ofNat 64 (minv c.C.p), red := Red.ofModulus c.n c.C.p,
-    adx := c.adx, sparse := sparseOk c.n c.C.p }
+    adx := c.adx, sparse := sparseOk c.n c.C.p, fn := c.fns.map (s!"vg_{·}_mul_p") }
 /-- `MP'` for the inversion by divsteps: for nine words (P-521) its last
 product is without BMI2 and ADX, the one place their code differs, so that
 both configurations call one function (`pSuffix`). -/
@@ -265,11 +265,11 @@ def MH : Mod := { c.MP' with inl := c.hot }
 (`opProgN`), without BMI2 and ADX, so that both configurations call it. -/
 def MN' : Mod :=
   { n := c.n, mo := c.sl MN, tmp := c.sl TMP, minv := BitVec.ofNat 64 (minv c.C.n), adx := c.adx && c.n != 4,
-    fnN := fnNOk c.n c.C.n }
+    fnN := fnNOk c.n c.C.n, fn := c.fns.map (s!"vg_{·}_mul_n") }
 
 
 /-- Field products after inversion, inline but for the functions of `mulPtr`. -/
-def mulPS (o a b : Nat) : Prog isa := .block (Mont.X86_64.mul c.MP' o a b)
+def mulPS (o a b : Nat) : Prog isa := opProgI c.MP' (.mul o a b)
 
 def pt (x y z : Nat) : Pt := ⟨c.sl x, c.sl y, c.sl z⟩
 
@@ -409,9 +409,9 @@ def winPrep (k : Nat) : Prog isa :=
   .seq (.block (WinCfg.addConst c.n k c.winK (WinCfg.offset c.winJ)))
     (bits c.winK c.winBits (8 * (c.n + 1)))
 
-/-- The inversion by divsteps of `P`, in parts with `invParts`. -/
+/-- The inversion by divsteps of `P`, in parts with `fns`. -/
 def invOf (P : InvCfg) : Prog isa :=
-  match c.invParts with
+  match c.fns with
   | some curve => InvCfg.invParts P curve
   | none => InvCfg.inv P
 
@@ -662,7 +662,7 @@ def addCompleteFn : String :=
   | none => "vg_add_complete"
 
 /-- The complete addition's code: `D = R + T`, `3 b R mod p` at `PT`. -/
-def addComplete : Prog isa := fprogB c.MP' (rcb { c.rcbSlots with b3 := c.sl PT } (c.pt RX RY RZ) (c.pt TX TY TZ) (c.pt DX DY DZ))
+def addComplete : Prog isa := fprogB (addMod c.MP') (rcb { c.rcbSlots with b3 := c.sl PT } (c.pt RX RY RZ) (c.pt TX TY TZ) (c.pt DX DY DZ))
 
 /-- The ladder of `mulAdd`: `mulLadder`, but `3 b R mod p` at `PT` (where
 `addComplete` reads it) and so `G`'s `y` at `EM`. -/

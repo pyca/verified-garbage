@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Mont
+public import VerifiedGarbage.Impl.X86_64Parts
 public import VerifiedGarbage.Impl.Weierstrass.Rcb0
 
 /-!
@@ -58,8 +59,29 @@ def opCall? (M : Mod) : FOp → Option (Prog isa)
     | none => none
   | _ => none
 
-/-- A field operation: a call (`opCall?`), else its code as a block. -/
-def opProg (M : Mod) (op : FOp) : Prog isa := (opCall? M op).getD (.block (opCode M op))
+/-- `mulPtr`, its product a call of the function `f`. -/
+def ptrCall (f : String) (M : Mod) (o a b : Nat) : Prog isa :=
+  .seq (.block (ptrArgs M.n o a b)) <| .seq (.call f (.block (ptrBody M))) <|
+  .block (if M.n = 8 then [] else stores ((List.range M.n).map (win M.n M.n)) o)
+
+/-- The parts of a product, its code a function's (`Mod.fn`) if `M` has one. -/
+def mulParts (M : Mod) (o a b : Nat) : List Part :=
+  match M.fn, ptrOf M with
+  | some f, some P => [.code (ptrArgs P.n o a b), .fn f (ptrBody P),
+      .code (if P.n = 8 then [] else stores ((List.range P.n).map (win P.n P.n)) o)]
+  | _, _ => [.code (Mont.X86_64.mul M o a b)]
+
+/-- A product by a call of `M`'s function (`Mod.fn`), if it has one. -/
+def fnCall? (M : Mod) : FOp → Option (Prog isa)
+  | .mul o a b => M.fn.bind fun f => (ptrOf M).map fun P => ptrCall f P o a b
+  | _ => none
+
+/-- A field operation: a call of `M`'s function (`fnCall?`), else its code as a block. -/
+def opProgI (M : Mod) (op : FOp) : Prog isa := (fnCall? M op).getD (.block (opCode M op))
+
+/-- A field operation: a call (`fnCall?`, `opCall?`), else its code as a block. -/
+def opProg (M : Mod) (op : FOp) : Prog isa :=
+  (fnCall? M op).getD ((opCall? M op).getD (.block (opCode M op)))
 
 /-- The function of the products of `M`, if it is one of the orders whose
 products are calls of a function of four words (`mulPtr`), and the modulus as
@@ -71,11 +93,6 @@ def ptrFnOf (M : Mod) : Option (String × Mod) :=
     else if P.minv = minvP256 then some ("vg_p256_mul_n", P)
     else if P.minv = minvSecp256k1 then some ("vg_secp256k1_mul_n", P)
     else none
-
-/-- `mulPtr`, its product a call of the function `f`. -/
-def ptrCall (f : String) (M : Mod) (o a b : Nat) : Prog isa :=
-  .seq (.block (ptrArgs M.n o a b)) <| .seq (.call f (.block (ptrBody M))) <|
-  .block (if M.n = 8 then [] else stores ((List.range M.n).map (win M.n M.n)) o)
 
 /-- An operation modulo a curve's order: a product by a call of `ptrFnOf`'s
 function, if any, else as `opProg`. -/
@@ -94,6 +111,10 @@ def progs : List (Prog isa) → Prog isa
 /-- `fprog`, an operation at a time, its products calls where they can be
 (`opProg`); without calls, a block per operation. -/
 def fprogB (M : Mod) (ops : List FOp) : Prog isa := progs (ops.map (opProg M))
+
+/-- `M` for the complete addition's function: for four words its products stay
+inline, which calls (`Mod.fn`) would slow. -/
+def addMod (M : Mod) : Mod := if M.n = 4 then { M with fn := none } else M
 
 /-- `fprogB` with the block `side i` after operation `i` (from `i`): code that
 the operations' wait on each other's results leaves time for. -/
