@@ -5409,32 +5409,4 @@ theorem encrypt_taint : ∃ h, (VG.Taint.check vectorTaint
     (Taint.ofRegs [.r3, .r4, .r5, .r6, .r7, .r8, .r9])
     Impl.AesGcm.PPC64LE.Blocks.encrypt h).isSome = true := ⟨_, by taint_decide⟩
 
-theorem encrypt_correct [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw]
-    (s : State) (hs : (Proof.Gcm.encryptBlocksContractOf PPC64LE.abi 88).pre s) :
-    ∃ tr t, Exec isa Impl.AesGcm.PPC64LE.Blocks.encrypt s tr t ∧ abiPreserved s t ∧
-      (Proof.Gcm.encryptBlocksContractOf PPC64LE.abi 88).post s t := by
-  obtain hp := shared_pre s hs
-  obtain ⟨tr,t,he,ht⟩ := wrapper_ok s (s.gpr .r8).toNat (s.gpr .r4).toNat hp.1
-    (by simp only [BitVec.ofNat_toNat,BitVec.setWidth_eq])
-    (by simp only [BitVec.ofNat_toNat,BitVec.setWidth_eq]) hp.2
-  refine ⟨tr,t,he,⟨ht.saved,Exec.sp he,ht.lr⟩,?_⟩
-  sig_eval [Proof.Gcm.encryptBlocksContractOf,Proof.Gcm.cryptBlocksSigOf,PPC64LE.abi,PPC64LE.argRegs]
-  exact ⟨ht.ciphertext,ht.counter,ht.y⟩
-
-
-theorem encrypt_ct : ConstantTime isa (Proof.Gcm.encryptBlocksContractOf PPC64LE.abi 88).pre
-    (Proof.Gcm.encryptBlocksContractOf PPC64LE.abi 88).pub Impl.AesGcm.PPC64LE.Blocks.encrypt := by
-  refine VG.Taint.constantTime_of_exists (A := vectorTaint) (Taint.ofRegs [.r3,.r4,.r5,.r6,.r7,.r8,.r9])
-    ?_ encrypt_taint
-  intro s t _ _ hp
-  sig_pub [Proof.Gcm.encryptBlocksContractOf,Proof.Gcm.cryptBlocksSigOf,PPC64LE.abi,PPC64LE.argRegs] at hp
-  obtain ⟨hsp,h3,h4,h5,h6,h7,h8,h9⟩ := hp
-  refine ⟨hsp,fun r hr => ?_⟩
-  simp only [VG.PPC64LE.Taint.mem_ofRegs,List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption
-
-
-
-
-
 end VG.Proof.AesGcm.PPC64LE.Blocks

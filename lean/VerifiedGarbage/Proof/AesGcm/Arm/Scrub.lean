@@ -159,17 +159,6 @@ theorem streamVerifyOut (stack : Nat) :
     match vs, hlen with
     | [ctx, rounds, st, al, tl, tag, tagLen], _ => exact h
 
-theorem sealOut (stack : Nat) :
-    PostOut (Spec.Gcm.sealContract Arm.abi stack) (Spec.Gcm.sealSig.retBits 32) :=
-  postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [ctx, rounds, nonce, nl, aad, al, data, len, tag], _ =>
-      simp only [Spec.Gcm.sealSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-        forall_eq, Elem.size, Nat.mul_one] at hb
-      intro key hk
-      exact (h key hk).trans (Prod.ext (bytesAt_of hb.2.2.2.1 (len_le len)).symm
-        (bytesAt_of hb.2.2.2.2 (Nat.le_refl _)).symm)
-
 theorem openOut (stack : Nat) :
     PostOut (Spec.Gcm.openContract Arm.abi stack) (Spec.Gcm.openSig.retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
@@ -309,10 +298,6 @@ theorem streamVerify_code :
     CodeOk (Impl.StackScratch.Arm.withStackScratch 2592 6 streamVerify) 2608 := by
   lit_decide
 
-theorem seal_code :
-    CodeOk (Impl.StackScratch.Arm.withStackScratch 2592 5 «seal») 2608 := by
-  lit_decide
-
 theorem open_code :
     CodeOk (Impl.StackScratch.Arm.withStackScratch 2592 6 «open») 2608 := by
   lit_decide
@@ -387,14 +372,6 @@ theorem streamVerify [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.
       verified := Proof.AesGcm.streamVerify_keyed (Verified.stack_le (by decide) streamVerify_framed
         Scrub.streamVerifySat : Verified Arm.target _ (Proof.AesGcm.streamVerifyRoundsContract Arm.abi 2608)) }
     (Scrub.streamVerifyOut _) (scrubSideF_of Scrub.streamVerify_code Scrub.frameOk_2608 _)
-
-/-- `vg_aes_gcm_seal`. -/
-theorem «seal» [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.«seal» (Spec.Gcm.sealContract abi 2608) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.sealApi)
-    { code := Impl.StackScratch.Arm.withStackScratch 2592 5 Impl.AesGcm.Arm.«seal»
-      verified := Proof.AesGcm.seal_keyed (Verified.stack_le (by decide) seal_framed
-        Scrub.sealSat : Verified Arm.target _ (Proof.AesGcm.sealRoundsContract Arm.abi 2608)) }
-    (Scrub.sealOut _) (scrubSideF_of Scrub.seal_code Scrub.frameOk_2608 _)
 
 /-- `vg_aes_gcm_open`. -/
 theorem «open» [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.«open» (Spec.Gcm.openContract abi 2608) 32 :=

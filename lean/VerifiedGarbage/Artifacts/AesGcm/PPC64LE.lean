@@ -41,9 +41,6 @@ public def artifacts : List (Artifact PPC64LE.target) := [
   Spec.Gcm.streamVerifyApi.artifact PPC64LE.target {
     code := Impl.AesGcm.PPC64LE.Fn.streamVerify
     verified := Proof.AesGcm.PPC64LE.Scrub.streamVerify_scrubbed },
-  Spec.Gcm.sealApi.artifact PPC64LE.target {
-    code := Impl.AesGcm.PPC64LE.Fn.seal
-    verified := Proof.AesGcm.PPC64LE.Scrub.seal_scrubbed },
   Spec.Gcm.openApi.artifact PPC64LE.target {
     code := Impl.AesGcm.PPC64LE.Fn.open
     verified := Proof.AesGcm.PPC64LE.Scrub.open_scrubbed },

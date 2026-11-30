@@ -18,9 +18,6 @@ public def artifacts : List (Artifact Arm.target) := [
   Spec.Gcm.initApi.artifact Arm.target {
     code := Impl.AesGcm.Arm.Fn.init
     verified := Proof.AesGcm.Arm.Fn.init },
-  Spec.Gcm.sealApi.artifact Arm.target {
-    code := Impl.AesGcm.Arm.Fn.«seal»
-    verified := Proof.AesGcm.Arm.Fn.«seal» },
   Spec.Gcm.sealContiguousApi.artifact Arm.target {
     code := Impl.AesGcm.Arm.Fn.sealContiguous
     verified := Proof.AesGcm.Arm.Contiguous.Caller.scrubbed },

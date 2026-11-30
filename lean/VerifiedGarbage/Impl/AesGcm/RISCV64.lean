@@ -562,14 +562,6 @@ def oneTagB (bs : Bool) (o : Nat) : Prog isa := oneTagBWith ghCall bs o
 argument, once `J₀` (which reads the nonce's length in `s7`) is done. -/
 def bkLoad (off : Nat) : List Instr := [.addSp .t2 0, .load .d .s7 .t2 off]
 
-/-- `vg_aes_gcm_seal_bitsliced`, with `tag = [sp]`, `bk = [sp + 8]` and
-`scratch = [sp + 16]`: `seal`, with `vg_aes_ctr32_bs` on the buffer at `bk`
-(`s7`, once `oneAad` is done). -/
-def sealBs : Prog isa :=
-  .seq (.block (oneEntry 16))
-    (.seq oneAad (.seq (.block (bkLoad 8)) (.seq (oneCryptB true false) (.seq (oneTagB true 0)
-      (.seq (.block tagOut) (.block restore))))))
-
 /-- The entry of `open`, with `tag_len = [sp + 8]` in `s8` and
 `scratch = [sp + 16]`. -/
 def openEntry : List Instr := oneEntry 16 ++ ([.load .d .s8 .t1 8] : List Instr)

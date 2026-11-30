@@ -297,22 +297,6 @@ theorem condE_ok {k : Nat} {s₀ s₁ : State} {Ctx W SP Np A D : Addr} {nl al n
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide)) K.rd K.wr (by rw [K.mem]; exact Frame.refl _ _)
 
-/-- `sel`: this path for the inputs it takes, `other` for the rest. -/
-theorem sel_ok (hF : ShortFacts) (v : GcmImpl) (B : BlkFn (CtxMode.preparedN np hpn)) {pre : Prog isa}
-    {qf : Nat → Nat → Nat} (hpre : PreOk (CtxMode.preparedN np hpn) pre qf)
-    {ks : Prog isa} (hks : KsOk ks) {fin : Prog isa} (hfin : FinOk (CtxMode.preparedN np hpn) fin) {other : Prog isa}
-    (ho : MidOk (CtxMode.preparedN np hpn) other) :
-    MidOk (CtxMode.preparedN np hpn) (Impl.AesGcm.X86_64.Fast.sel (v.withBlk B) pre ks fin other any) := by
-  intro s₀ s₁ Ctx W SP Np A D S T' nl al n sl C X kM E hNp hnl hal
-  unfold Impl.AesGcm.X86_64.Fast.sel
-  refine WP.seq (WP.mono (condE_ok C.toOneCtx E.toOneEntry hnl hal) fun s₂ ⟨hz, E₂, K⟩ => ?_)
-  have S₂ : SEntry s₀ Ctx W SP A D S n sl s₂ := ⟨E₂, by rw [K.mem]; exact E.src, by rw [K.mem]; exact E.slen⟩
-  refine WP.ite (decide ¬IsFast nl al n any) (eval_e hz) (fun _ => ho C X kM S₂ hNp hnl hal) fun h => ?_
-  obtain ⟨h12, h17, -⟩ : IsFast nl al n any := Decidable.not_not.mp (of_decide_eq_false h)
-  subst h12
-  exact splitRun_of_pre hpre (fbody_ok hF hks B hfin) C X kM S₂ hal
-    (aad_mid hF C.toOneCtx X S₂.toOneEntry hNp hnl hal (by omega_using [h17]))
-
 end VG.Proof.AesGcm.X86_64.Fast
 
 end
@@ -516,43 +500,5 @@ theorem aad_rel :
   exact RelCT.seq r₁ (RelCT.seq r₂ (RelCT.seq r₃ r₄))
 
 end
-
-/-- `sel` in two runs: the same path, and on it the same addresses and
-branches. -/
-theorem sel_rel (v : GcmImpl) (B : BlkFn (CtxMode.preparedN np hpn)) {pre : Prog isa} {qf : Nat → Nat → Nat}
-    (hpre : PreOk (CtxMode.preparedN np hpn) pre qf) (hrel : PreRel (CtxMode.preparedN np hpn) pre)
-    (hq : ∀ n sl, sl ≤ n → 16 * qf n sl ≤ n) (hF : ShortFacts)
-    {ks : Prog isa} (hks : KsOk ks) (hkr : KsRel ks) {fin : Prog isa} (hfr : FinRel (CtxMode.preparedN np hpn) fin)
-    {other : Prog isa} (ho : MidRel (CtxMode.preparedN np hpn) other) :
-    MidRel (CtxMode.preparedN np hpn) (Impl.AesGcm.X86_64.Fast.sel (v.withBlk B) pre ks fin other any) := by
-  intro s₀ s₀' Ctx W SP Np A D S T' nl al n sl R C C' X X' kM hNp hnl hal hR hNp' hnl' hal' hR'
-  have hlt := C.data.ok.lt
-  unfold Impl.AesGcm.X86_64.Fast.sel
-  have hw : ∀ {s₀ : State} (C : SplitCtx s₀ Ctx W SP Np A D S T' nl al n sl), (s₀.gpr .rcx).toNat = nl →
-      (s₀.gpr .r9).toNat = al → ∀ s, SEntry s₀ Ctx W SP A D S n sl s →
-      WP isa (Impl.AesGcm.X86_64.Fast.cond any) s fun u => u.zf = some (decide ¬IsFast nl al n any) ∧
-        SEntry s₀ Ctx W SP A D S n sl u :=
-    fun C hnl hal s h => WP.mono (condE_ok C.toOneCtx h.toOneEntry hnl hal) fun _ ⟨z, E, K⟩ =>
-      ⟨z, E, by rw [K.mem]; exact h.src, by rw [K.mem]; exact h.slen⟩
-  have c := rel_next (cond_rel (F₁ := SEntry s₀ Ctx W SP A D S n sl) (F₂ := SEntry s₀' Ctx W SP A D S n sl)
-      (fun _ h => condS_of h.toOneEntry hnl hal) (fun _ h => condS_of h.toOneEntry hnl' hal')
-      (by rw [← hnl]; exact BitVec.isLt _) (by rw [← hal]; exact BitVec.isLt _) (by omega_using [hlt]))
-    (hw C hnl hal) (hw C' hnl' hal')
-  refine RelCT.seq c (rel_ite_e (fun _ _ h => by rw [h.1.1, h.2.1])
-    ((ho C C' X X' kM hNp hnl hal hR hNp' hnl' hal' hR').mono
-      (fun _ _ h => ⟨h.1.1.2, h.1.2.2⟩) fun _ _ h => h) ?_)
-  by_cases hs : IsFast nl al n any
-  · obtain ⟨h12, h17, -⟩ := hs
-    subst h12
-    have L := C.lay
-    have a := (aad_rel L C.dE (M := (CtxMode.preparedN np hpn)) (R := R) (Np := Np) (A := A) (al := al) (by omega_using [h17])).mono
-      (P' := fun (s₁ s₂ : State) => SEntry s₀ Ctx W SP A D S n sl s₁ ∧ SEntry s₀' Ctx W SP A D S n sl s₂)
-      (fun _ _ g => ⟨g.1.toOneEntry.aadPre C.toOneCtx X hNp hnl hal hR,
-        g.2.toOneEntry.aadPre C'.toOneCtx X' hNp' hnl' hal' hR'⟩) fun _ _ _ => trivial
-    exact (splitRun_rel_of_pre hpre hrel hq (fbody_rel hks hkr B hfr) C C' X X' kM hNp hnl hal hR hNp' hnl' hal' hR' a
-      (fun s E => aad_mid hF C.toOneCtx X E.toOneEntry hNp hnl hal (by omega_using [h17]))
-      (fun s E => aad_mid hF C'.toOneCtx X' E.toOneEntry hNp' hnl' hal' (by omega_using [h17]))).mono
-      (fun _ _ h => ⟨h.1.1.2, h.1.2.2⟩) fun _ _ h => h
-  · exact RelCT.of_false fun _ _ h => by have := h.1.1.1.symm.trans h.2; simp [hs] at this
 
 end VG.Proof.AesGcm.X86_64.Fast

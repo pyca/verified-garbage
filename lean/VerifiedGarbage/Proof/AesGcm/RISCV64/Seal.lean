@@ -578,11 +578,6 @@ theorem args_in {s : State} {n : Nat} (h : Covers [args s n] (s.rd ++ s.wr)) (hn
   have := in_off h (d := 8 * i) (n := 8) (by omega_using [hi]) (by omega_using [hn])
   rwa [stackArgAddr_0, add_ofNat_assoc, Nat.zero_add] at this
 
-/-- The stack below `sp`, for the state at `W + 16`. -/
-theorem one_stk {s : State} {rs : List Region} (h : stkOk s rs) {c W : Addr} (hc : ⟨c, 256⟩ ∈ rs)
-    (hw : ⟨W, 2560⟩ ∈ rs) : StkOk c (W + BitVec.ofNat 64 16) W s.sp :=
-  ⟨h.buf hc, (h.buf hw).sub_left (Lay.wSub (by decide)), h.buf hw, h.1, h.2.1⟩
-
 /-- After the entry, the environment. -/
 theorem one_env {s₀ s₁ : State} {W T : Addr} (h1 : SO1 W T s₀ s₁)
     (hC : Covers [⟨s₀.gpr .a0, 256⟩] (s₀.rd ++ s₀.wr)) (hW : Covers [⟨W, 2560⟩] s₀.wr)

@@ -68,12 +68,6 @@ def prepare16Contract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   prepare16Sig.contract A (post := prepare16Post A.ptrBits) (writeArgs := true) (stack := stack)
 
 /-- The existing round-count and length requirements, plus 16 prepared powers. -/
-def sealPrepared16Pre (pb : Nat) : Curry (Proof.Gcm.sealPrecomputedSig.words pb) (Mem → Prop) :=
-  fun ctx rounds _nonce _nonceLen _aad _aadLen _data _len _tag m =>
-    (rounds.toNat = 10 ∨ rounds.toNat = 12 ∨ rounds.toNat = 14) ∧
-      PreparedPowers16Repr m ctx
-
-/-- The existing round-count and length requirements, plus 16 prepared powers. -/
 def openPrepared16Pre (pb : Nat) : Curry (Proof.Gcm.openPrecomputedSig.words pb) (Mem → Prop) :=
   fun ctx rounds _nonce _nonceLen _aad _aadLen _data _len _tag _tagLen m =>
     (rounds.toNat = 10 ∨ rounds.toNat = 12 ∨ rounds.toNat = 14) ∧
@@ -96,12 +90,6 @@ def openToPrepared16Pre (pb : Nat) : Curry (Proof.Gcm.openToPrecomputedSig.words
   fun ctx rounds _nonce _nonceLen _aad _aadLen _src len _dst dstLen _tag _tagLen m =>
     (rounds.toNat = 10 ∨ rounds.toNat = 12 ∨ rounds.toNat = 14) ∧
       dstLen.toNat = len.toNat ∧ PreparedPowers16Repr m ctx
-
-/-- The unchanged `sealContract` postcondition with 16 prepared powers. -/
-def sealPrepared16Contract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  Proof.Gcm.sealPrecomputedSig.contract A (pre := sealPrepared16Pre A.ptrBits)
-    (post := sealPost A.ptrBits)
-    (writeArgs := true) (stack := stack)
 
 /-- The unchanged `openContract` postcondition with 16 prepared powers. -/
 def openPrepared16Contract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
@@ -144,12 +132,6 @@ def preparePowersContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M 
   prepare16Sig.contract A (post := preparePowersPost A.ptrBits) (writeArgs := true) (stack := stack)
 
 /-- The existing round-count and length requirements, plus the 48 prepared powers. -/
-def sealPowersPre (pb : Nat) : Curry (Proof.Gcm.sealPrecomputedSig.words pb) (Mem → Prop) :=
-  fun ctx rounds _nonce _nonceLen _aad _aadLen _data _len _tag m =>
-    (rounds.toNat = 10 ∨ rounds.toNat = 12 ∨ rounds.toNat = 14) ∧
-      PreparedPowersRepr m ctx
-
-/-- The existing round-count and length requirements, plus the 48 prepared powers. -/
 def openPowersPre (pb : Nat) : Curry (Proof.Gcm.openPrecomputedSig.words pb) (Mem → Prop) :=
   fun ctx rounds _nonce _nonceLen _aad _aadLen _data _len _tag _tagLen m =>
     (rounds.toNat = 10 ∨ rounds.toNat = 12 ∨ rounds.toNat = 14) ∧
@@ -172,12 +154,6 @@ def openToPowersPre (pb : Nat) : Curry (Proof.Gcm.openToPrecomputedSig.words pb)
   fun ctx rounds _nonce _nonceLen _aad _aadLen _src len _dst dstLen _tag _tagLen m =>
     (rounds.toNat = 10 ∨ rounds.toNat = 12 ∨ rounds.toNat = 14) ∧
       dstLen.toNat = len.toNat ∧ PreparedPowersRepr m ctx
-
-/-- The unchanged contract with the 48 prepared powers. -/
-def sealPowersContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  Proof.Gcm.sealPrecomputedSig.contract A (pre := sealPowersPre A.ptrBits)
-    (post := sealPost A.ptrBits)
-    (writeArgs := true) (stack := stack)
 
 /-- The unchanged contract with the 48 prepared powers. -/
 def openPowersContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
