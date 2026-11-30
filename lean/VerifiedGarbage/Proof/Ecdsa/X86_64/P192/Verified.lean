@@ -155,9 +155,9 @@ theorem pre_of {s : State} (h : signX86_64.pre s) : Pre p192 s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h12, h13, by simp [TblsHeld, Cfg.combConsts, p192, Abi.constsHeld, Abi.constRegions]⟩
 
-/-- `[k]G` is a call of `vg_p192_mul`, which calls no other function. -/
+/-- `[k]G` runs `vg_p192_mul`'s code, its additions calls of `vg_p192_add_complete`. -/
 theorem p192_mulBase : MulBaseOk p192 :=
-  ⟨fun h => absurd h (by decide), fun _ => ⟨.inl rfl, fun _ => by lit_decide, fun h => absurd h (by decide)⟩⟩
+  ⟨fun h => absurd h (by decide), fun _ => ⟨.inl rfl, fun h => absurd h (by decide), fun _ => rfl⟩⟩
 
 theorem sign_x86 (hL : Law Spec.P192.curve)
     (hI : InvSounds) (s : State)

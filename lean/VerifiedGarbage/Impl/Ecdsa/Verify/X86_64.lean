@@ -107,6 +107,19 @@ def sum : Prog isa :=
     (.block (copy c.n (c.sl RX) (c.sl DX) ++ copy c.n (c.sl RY) (c.sl DY) ++
       copy c.n (c.sl RZ) (c.sl DZ)))
 
+/-- `R = R + U`, by a call of `vg_<curve>_add_complete` (`Cfg.addComplete`,
+`D = R + T`): `U` to `T` and `3 b R mod p` to `PT`, where it reads them, the
+call, and `D` to `R`. -/
+def sumC : Prog isa :=
+  .seq (.block (copy c.n (c.sl TX) (c.sl UX) ++ copy c.n (c.sl TY) (c.sl UY) ++
+      copy c.n (c.sl TZ) (c.sl UZ) ++ setConst c.n (c.sl PT) (c.mont (3 * c.C.b)))) <|
+  .seq (.call c.addCompleteFn c.addComplete)
+    (.block (copy c.n (c.sl RX) (c.sl DX) ++ copy c.n (c.sl RY) (c.sl DY) ++ copy c.n (c.sl RZ) (c.sl DZ)))
+
+/-- `R = U + R` after `vg_<curve>_mul`'s code: `sumC` for `mulAdd`, whose
+ladder calls the same function, else `sum`. -/
+def sumM : Prog isa := if c.mulAdd then sumC c else sum c
+
 /-- The flag's low bit to `rax`, and the callee-saved registers restored. -/
 def finish : List Instr :=
   ([.mov .rax (.mem (sc (c.sl FLAG))), .alu .and .rax (.imm 1)] : List Instr) ++
@@ -167,17 +180,17 @@ def mulV : Prog isa :=
   else .seq (bits (c.sl V) (bitsAt c.n 0) (8 * c.n)) (ladder (Impl.Ecdh.X86_64.Cfg.ladderQ c))
 
 /-- `[u]G + [v]Q`, into `R`, from `u` and `v`; for a curve with
-`vg_<curve>_mul`, by its calls, each from `K` and `R`'s first two slots, `r`
+`vg_<curve>_mul`, by its calls or its code (`mulRun`), each from `K` and `R`'s first two slots, `r`
 kept meanwhile in `D` (the hash's slot, which `uv` has read). -/
 def points : Prog isa :=
   match c.mul with
   | some C =>
     .seq (.block (copy c.n (c.sl D) (c.sl K) ++ copy c.n (c.sl K) (c.sl U) ++
       copy c.n (c.sl RX) (c.sl GX) ++ copy c.n (c.sl RY) (c.sl GY))) <|
-    .seq (.call s!"vg_{C.curve}_mul" c.mulFn) <| .seq (.block (save c)) <|
+    .seq (c.mulRun C) <| .seq (.block (save c)) <|
     .seq (.block (copy c.n (c.sl K) (c.sl V) ++ copy c.n (c.sl RX) (c.sl Impl.Ecdh.X86_64.PX) ++
       copy c.n (c.sl RY) (c.sl Impl.Ecdh.X86_64.PY))) <|
-    .seq (.call s!"vg_{C.curve}_mul" c.mulFn) <| .seq (sum c) (.block (copy c.n (c.sl K) (c.sl D)))
+    .seq (c.mulRun C) <| .seq (sumM c) (.block (copy c.n (c.sl K) (c.sl D)))
   | none =>
     .seq (bits (c.sl U) (bitsAt c.n 0) (8 * c.n)) <| .seq (c.gMul c.pubVerify) <| .seq (.block (save c)) <|
     .seq (mulV c) (sum c)

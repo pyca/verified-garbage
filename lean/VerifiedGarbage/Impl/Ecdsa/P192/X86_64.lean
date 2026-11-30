@@ -16,6 +16,7 @@ def p192 : Cfg where
   fastN := true
   windows := false
   mul := some Impl.Weierstrass.Mul.p192
+  mulAdd := true
   inverse := some Impl.Weierstrass.Inverse.p192
   invShared := true
   affine := true
