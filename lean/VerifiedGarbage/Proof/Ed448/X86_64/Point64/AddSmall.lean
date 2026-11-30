@@ -83,6 +83,11 @@ theorem addCodeWith_ok {F : Impl.X448.X86_64.Field} (hf : Proof.X448.X86_64.Fiel
       f₂ x (hx _ (by decide)) ha,
       f₁ x (fun op hop => hx op (List.mem_of_mem_take hop)) ha]
 
+theorem addFnWith_eq (F : Impl.X448.X86_64.Field) :
+    addFnWith F = .block (saves ++ Impl.X448.X86_64.keepIn ++ addCodeWith F ++ Impl.X448.X86_64.keepOut ++ restores) := by
+  simp only [addFnWith, addCodeWith, inPlace, Item.flat, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+    List.append_assoc]
+
 /-- The specialized addition between the same register saves and restores. -/
 theorem addFnWith_ok {F : Impl.X448.X86_64.Field} (hf : Proof.X448.X86_64.FieldOk F wclob)
     (hx : scalCode (.block (addCodeWith F)) = true) {s : State} {base : Addr} (hs : Scr s base)
@@ -91,6 +96,7 @@ theorem addFnWith_ok {F : Impl.X448.X86_64.Field} (hf : Proof.X448.X86_64.FieldO
       Keep base s t ∧ E t.mem base = evalOps addAffineOps (E s.mem base) ∧
       ∀ x, (∀ op ∈ addAffineOps, OutOf base x op) →
         (ofs base x < ACC ∨ ACC + 112 ≤ ofs base x) → t.mem x = s.mem x := by
+  rw [addFnWith_eq]
   exact fn_ok (Q := fun m => E m base = evalOps addAffineOps (E s.mem base) ∧
       ∀ x, (∀ op ∈ addAffineOps, OutOf base x op) → (ofs base x < ACC ∨ ACC + 112 ≤ ofs base x) → m x = s.mem x)
     hx hs fun {u} hu hm => by

@@ -212,7 +212,7 @@ theorem regArgs_dropR (s : State) : regArgs sig (dropSlot (entryR bytes j fns s)
     regArgs sig (entryR bytes j fns s) := rfl
 
 /-- The public data of a contract whose arguments are all in registers. -/
-theorem pubL_regs {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
+private theorem pubL_regs {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
     {wa : Bool} {stack : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))} {s₁ s₂ : State}
     (hk : (sig.words abi.ptrBits).length ≤ 6) (hl : Sig.noLists sig.params = true) :
     (sig.contract abi pre post wa stack leak).pub s₁ s₂ ↔

@@ -859,7 +859,7 @@ theorem spSafe (v : Proof.Blake2.X86_64.Backend) : (code (hash v)).all (fun i =>
     initArgs, absorbFixed, fixedArgs, Impl.Argon2.X86_64.HPrime.update, updateArgs,
     absorbInput, inputArgs, finishInput, Impl.Argon2.X86_64.HPrime.finalize, finalizeArgs,
     finishOutput, extendDigest, emitPrefix, copy, copyByte, chain, next, copyRemaining,
-    restore, Code.all]
+    restore, Impl.Argon2.X86_64.Caller.call, Code.all]
   rw [init, update, finalize]
   decide +kernel
 
