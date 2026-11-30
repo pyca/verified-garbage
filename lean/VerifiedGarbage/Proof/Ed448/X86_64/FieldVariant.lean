@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Impl.Ed448.X86_64.FieldVariant
 public import VerifiedGarbage.Proof.Ed448.X86_64.Point64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
-public import VerifiedGarbage.Proof.Framework.X86_64.Outline
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.X448.X86_64.Adx.Sqr
 import VerifiedGarbage.Proof.X448.X86_64.Adx.Lit
@@ -59,7 +58,6 @@ namespace VG.Proof.Ed448.X86_64.FieldVariant
 
 open VG VG.X86_64 VG.Impl.Ed448 VG.Impl.Ed448.X86_64
 open VG.Proof.Ed448 VG.Proof.Ed448.X86_64.Point64
-open VG.Impl.X448.X86_64 (baselineCall adxCall baselineFns adxFns)
 
 theorem field_ok (v : Impl.Ed448.X86_64.FieldVariant) : Proof.X448.X86_64.FieldOk v.field := by
   cases v
@@ -72,12 +70,14 @@ theorem callField_ok (v : Impl.Ed448.X86_64.FieldVariant) :
   · exact Proof.X448.X86_64.baselineCall_ok
   · exact Proof.X448.X86_64.adxCall_ok Proof.X448.X86_64.adx_ok
 
+theorem parts_flat (v : Impl.Ed448.X86_64.FieldVariant) : v.parts.flat = v.callField := by
+  cases v
+  · exact Proof.X448.X86_64.baselineParts_flat
+  · exact Proof.X448.X86_64.adxParts_flat
+
 theorem mulField_eq (v : Impl.Ed448.X86_64.FieldVariant) :
     v.mulField = Impl.X448.X86_64.keepField v.callField := by
-  cases v <;>
-    simp only [FieldVariant.mulField, FieldVariant.partField, FieldVariant.callField, PartField.flat, flatParts,
-      Part.flat, Impl.X448.X86_64.keepField, Impl.X448.X86_64.baselineCall, Impl.X448.X86_64.adxCall,
-      List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
+  rw [FieldVariant.mulField, FieldVariant.partField, Proof.X448.X86_64.keep_flat, parts_flat]
 
 theorem mulField_ok (v : Impl.Ed448.X86_64.FieldVariant) : Proof.X448.X86_64.FieldOk v.mulField := by
   rw [mulField_eq]
@@ -87,14 +87,14 @@ theorem mulField_ok (v : Impl.Ed448.X86_64.FieldVariant) : Proof.X448.X86_64.Fie
   · exact Proof.X448.X86_64.keepField_ok (Proof.X448.X86_64.adxCall_ok Proof.X448.X86_64.adx_ok)
       Proof.X448.X86_64.adxCall_scal Proof.X448.X86_64.adx_ok.a24
 
-theorem parts_flat (G : PartField) (is : List Item) :
+theorem items_flat (G : Impl.X448.X86_64.PartField) (is : List Item) :
     flatParts (is.flatMap (Item.parts G)) = is.flatMap (Item.flat G.flat) := by
-  have hop : ∀ op, flatParts (G.op op) = fopCode G.flat op := fun op => by
-    cases op <;> simp only [PartField.op, fopCode, PartField.flat, flatParts, Part.flat, List.flatMap_cons,
+  have hop : ∀ op, flatParts (partOp G op) = fopCode G.flat op := fun op => by
+    cases op <;> simp only [partOp, fopCode, Impl.X448.X86_64.PartField.flat, flatParts, Part.flat, List.flatMap_cons,
       List.flatMap_nil, List.append_nil]
   have happ : ∀ a b : List Part, flatParts (a ++ b) = flatParts a ++ flatParts b := fun a b =>
     List.flatMap_append
-  have hops : ∀ l : List FOp, flatParts (l.flatMap G.op) = fieldCode G.flat l := fun l => by
+  have hops : ∀ l : List FOp, flatParts (l.flatMap (partOp G)) = fieldCode G.flat l := fun l => by
     induction l with
     | nil => rfl
     | cons op l ih => rw [List.flatMap_cons, happ, hop, ih]; rfl
@@ -108,10 +108,13 @@ theorem parts_flat (G : PartField) (is : List Item) :
     | ops l => exact hops l
 
 /-- The items with their multiplications called run as with them in place. -/
-theorem inCalls_same (v : Impl.Ed448.X86_64.FieldVariant) (is : List Item) :
-    SameRuns (inPlace v.mulField is) (inCalls v.partField is).inlineAll := by
-  rw [inPlace, FieldVariant.mulField, ← parts_flat]
+theorem inCalls_flat (G : Impl.X448.X86_64.PartField) (is : List Item) :
+    SameRuns (inPlace G.flat is) (inCalls G is).inlineAll := by
+  rw [inPlace, ← items_flat]
   exact SameRuns.callParts _
+
+theorem inCalls_same (v : Impl.Ed448.X86_64.FieldVariant) (is : List Item) :
+    SameRuns (inPlace v.mulField is) (inCalls v.partField is).inlineAll := inCalls_flat _ is
 
 theorem double_scal (v : Impl.Ed448.X86_64.FieldVariant) :
     scalCode (.block (fieldCode v.callField doubleOps)) = true := by cases v <;> decide +kernel
@@ -119,32 +122,27 @@ theorem double_scal (v : Impl.Ed448.X86_64.FieldVariant) :
 theorem add_scal (v : Impl.Ed448.X86_64.FieldVariant) :
     scalCode (.block (Impl.Ed448.X86_64.Point64.addCodeWith v.callField)) = true := by cases v <;> decide +kernel
 
-theorem block_runs {c : Prog isa} (F : List OutFn) {l : List Instr} (h : c = .block l) :
-    Runs c (c.outline F).inlineAll := by
-  have := Runs.outline F c
-  rwa [show c.inlineAll = c by rw [h]; rfl] at this
+theorem doubleFn_eq (v : Impl.Ed448.X86_64.FieldVariant) :
+    v.doubleFn = Point64.doubleFnWith v.callField (inCalls v.parts) := by cases v <;> rfl
 
-theorem doubleFn_runs (v : Impl.Ed448.X86_64.FieldVariant) : Runs (Point64.doubleFnWith v.callField) v.bodies.dbl := by
-  cases v
-  all_goals
-    simp only [FieldVariant.bodies, FieldVariant.doubleFn, FieldVariant.callField, Point64.doubleFn, Point64.doubleAdxFn]
-    exact block_runs _ rfl
+theorem addFn_eq (v : Impl.Ed448.X86_64.FieldVariant) :
+    v.addFn = Point64.addFnWith v.callField (inCalls v.parts) := by cases v <;> rfl
 
-theorem addFn_runs (v : Impl.Ed448.X86_64.FieldVariant) : Runs (Point64.addFnWith v.callField) v.bodies.add := by
-  cases v
-  all_goals
-    simp only [FieldVariant.bodies, FieldVariant.addFn, FieldVariant.callField, Point64.addFn, Point64.addAdxFn]
-    exact block_runs _ rfl
+theorem doubleFn_same (v : Impl.Ed448.X86_64.FieldVariant) :
+    SameRuns (Point64.doubleFnWith v.callField) v.bodies.dbl := by
+  rw [FieldVariant.bodies, doubleFn_eq, ← parts_flat]
+  exact inCalls_flat _ _
 
-theorem WP.runs {a b : Prog isa} (h : Runs a b) {s : State} {Q : State → Prop} (w : WP isa a s Q) : WP isa b s Q :=
-  let ⟨_, s', he, hq⟩ := w
-  let ⟨t', he'⟩ := h s _ s' he
-  ⟨t', s', he', hq⟩
+theorem addFn_same (v : Impl.Ed448.X86_64.FieldVariant) :
+    SameRuns (Point64.addFnWith v.callField) v.bodies.add := by
+  rw [FieldVariant.bodies, addFn_eq, ← parts_flat]
+  exact inCalls_flat _ _
 
 theorem bodies_ok (v : Impl.Ed448.X86_64.FieldVariant) : Point64.PointOk v.bodies where
-  dbl hs := WP.runs (doubleFn_runs v) (WP.mono
-    (fnWith_ok (callField_ok v) doubleOps doubleOps_valid (double_scal v) hs) (fun _ ⟨k, e, _⟩ => ⟨k, e⟩))
-  add hs hd := WP.runs (addFn_runs v) (WP.mono
+  dbl hs := WP.same (doubleFn_same v) (by
+    rw [doubleFnWith_eq]
+    exact WP.mono (fnWith_ok (callField_ok v) doubleOps doubleOps_valid (double_scal v) hs) fun _ ⟨k, e, _⟩ => ⟨k, e⟩)
+  add hs hd := WP.same (addFn_same v) (WP.mono
     (addFnWith_ok (callField_ok v) (add_scal v) hs hd) (fun _ ⟨k, e, _⟩ => ⟨k, e⟩))
 
 end VG.Proof.Ed448.X86_64.FieldVariant

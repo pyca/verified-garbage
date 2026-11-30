@@ -137,7 +137,8 @@ theorem word_frame {base : Addr} {m m' : Mem} {R : Region} (hF : Frame [R] m m')
 variable {fld : Field} (hf : FieldOk fld)
 
 theorem finish_eq : finish fld = fld.mul X2 X2 T7 ++ (freeze X2 ++ (storesR .rsi 0 W ++ restore)) := by
-  simp only [finish, List.append_assoc, outStores_eq]
+  simp only [finish, finishItems, flatItems, FItem.flat, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+    List.append_assoc, outStores_eq]
 
 /-- What follows the setup in `x448Of` and `x448BaseOf`. -/
 def tailOf (F : Field) (lad inv : Prog isa) : Prog isa :=
