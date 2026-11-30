@@ -1,5 +1,5 @@
 module
-public import VerifiedGarbage.Impl.Ed448.X86_64.WindowRegister
+public import VerifiedGarbage.Impl.Ed448.X86_64.ScalarBase
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.X448.X86_64.Basic
 
