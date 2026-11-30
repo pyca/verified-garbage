@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Weierstrass.X86_64
+public import VerifiedGarbage.Impl.X86_64Parts
 
 /-!
 # Short Weierstrass curves on x86-64: inversion by divsteps
@@ -367,6 +368,36 @@ def ofModS (M : Mod) (acc base tbl m sd md : Nat) : InvCfg :=
 /-- `[acc] = [base]^(p - 2)`. -/
 def inv : Prog isa :=
   .seq (.block P.init) (.seq (.loop P.batch .ne) (.block P.finish))
+
+/-! ### In parts
+
+The parts of a batch that a curve's inversions modulo `p` and `n` both run
+are functions: the divsteps of a chunk, the same for every curve, and the
+updates but the Montgomery reductions. -/
+
+/-- The steps of `pstepsCode n` after the first 14. -/
+def pstepsRest (n : Nat) : List Instr :=
+  ((List.range n).drop 14).flatMap (fun j => pstepCode j (gReg j) (gReg (j + 1))) ++
+    (if n % 2 = 1 then [.mov .r13 (.reg .rax)] else [])
+
+/-- `pchunk`, its first 14 divsteps `vg_divsteps14`. -/
+def chunkParts (t n : Nat) (first last : Bool) : List Part :=
+  [.code (pset t), .fn "vg_divsteps14" (pstepsCode 14), .code (pstepsRest n ++ pext ++
+    (if last then [] else plow n t) ++ (if first then pfirst else pcomp (t + 16)))]
+
+/-- A batch's parts, the functions of `curve`'s inversions. -/
+def batchParts (curve : String) : List Part :=
+  [.code P.batchStart] ++ chunkParts P.sT 15 true false ++ chunkParts P.sT 15 false false ++
+  chunkParts P.sT 15 false false ++ chunkParts P.sT 14 false true ++
+  [.code [.alu .xor .rbx (.imm (-1))],
+    .fn s!"vg_{curve}_inv_fg" (P.fgUpdate ++ linR .r9 .r10 P.sT P.sA P.sB P.sU P.L P.L),
+    .code (mredS P.M P.sNF P.sT P.seed.isSome),
+    .fn s!"vg_{curve}_inv_ab" (linR .r11 .r12 P.sT P.sA P.sB P.sU P.L P.L),
+    .code (mredS P.M P.sB P.sT P.seed.isSome ++ copy P.L P.sA P.sNF ++ batchEnd)]
+
+/-- `inv`, its batches in parts (`batchParts`). -/
+def invParts (curve : String) : Prog isa :=
+  .seq (.block P.init) (.seq (.loop (callParts (P.batchParts curve)) .ne) (.block P.finish))
 
 end InvCfg
 

@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.BrainpoolP512r1.Comb7
 import VerifiedGarbage.Proof.BrainpoolP512r1.Point
 import VerifiedGarbage.Proof.BrainpoolP512r1.Prime
 import VerifiedGarbage.Proof.Framework.X86_64.Outline
+import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
@@ -224,10 +225,10 @@ theorem pre_of {s : State} (h : signX86_64.pre s) : Pre brainpoolp512r1S s := by
 `vg_brainpoolp512r1_mul_p`), checked once for every theorem that needs it. -/
 theorem sign_inlineOk : signBrainpoolP512r1.InlineOkN 2 = true := by lit_decide
 
-/-- The signature inlined at every depth is `signGW` with the comb inline,
+/-- The signature inlined at every depth, its blocks joined, is `signGW` with the comb inline,
 the code the proofs run. -/
-theorem sign_inlineAll : (brainpoolp512r1S.signGW brainpoolp512r1CombG).inlineAll =
-    (brainpoolp512r1S.signGW (brainpoolp512r1S.gMulG brainpoolp512r1Comb)).inline := by kernel_rfl
+private theorem sign_inlineAll : (brainpoolp512r1SF.signGW brainpoolp512r1CombG).inlineAll.merge =
+    (brainpoolp512r1S.signGW (brainpoolp512r1S.gMulG brainpoolp512r1Comb)).inline.merge := by kernel_rfl
 
 theorem sign_x86 (hL : Law Spec.BrainpoolP512r1.curve)
     (hI : InvSounds) (s : State)
@@ -235,7 +236,7 @@ theorem sign_x86 (hL : Law Spec.BrainpoolP512r1.curve)
     ∃ t s', Exec isa signBrainpoolP512r1.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := signG_ok (brainpoolp512r1S_ok hI) hL brainpoolp512r1S_comb
     (Proof.BrainpoolP512r1.combOk7 hL) rfl (pre_of hs) (by decide)
-  rw [← sign_inlineAll] at he
+  replace he := SameRuns.of_merge sign_inlineAll _ _ _ he
   obtain ⟨t, he⟩ := Runs.outline brainpoolp512r1Fns _ _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signBrainpoolP512r1.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true :=
