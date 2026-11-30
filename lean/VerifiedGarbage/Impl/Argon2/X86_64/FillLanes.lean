@@ -8,7 +8,7 @@ public import VerifiedGarbage.Impl.Argon2.X86_64.SegmentSetup
 
 namespace VG.Impl.Argon2.X86_64.FillLanes
 
-variable [Compressor]
+variable [Compressor] [Caller]
 
 open VG.X86_64
 open VG.Impl.Argon2.X86_64 (at_)
