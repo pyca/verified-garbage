@@ -1544,6 +1544,32 @@ theorem mulFnA_ok (hc : BaseCfgOk c) (h4 : c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c
       show toM _ _ _ = toM _ _ _; rw [m']
     rw [e, e, e]; exact R₂
 
+/-- What `mulRun` leaves, a call of `vg_<curve>_mul` or its code. -/
+theorem mulRun_ok (C : Impl.Weierstrass.Mul.Curve) (hc : BaseCfgOk c) (h4 : c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c.n = 5)
+    (hnc : c.mulAdd = false → c.mulFn.noCalls = true) (hnca : c.mulAdd = true → Mont.callOf c.MP' = none)
+    (hC : Law c.C) {base : Addr} {s : State} (hs : Scr s base size)
+    (hmp : sv c base s MP = c.C.p) (hz : sv c base s ZERO = 0)
+    (hone : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
+    (hap : sv c base s AP = c.mont c.C.a) (hb3 : sv c base s B3P = c.mont (3 * c.C.b))
+    (hqx : sv c base s RX < c.C.p) (hqy : sv c base s RY < c.C.p)
+    (hQ : onCurve c.C (ptQ c base s) = true) :
+    WP isa (c.mulRun C).inline s fun s' => KeepRegs (powClob c.n) s s' ∧ Unch base (mulWA c) s.mem s'.mem ∧
+      ModOkW c.MP' size c.C.p s'.mem base ∧
+      (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
+      Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
+        (tmv c.C c.n base s' (c.sl RZ)) (mul (sv c base s K) (ptQ c base s)) := by
+  unfold Cfg.mulRun
+  cases hma : c.mulAdd
+  · show WP isa c.mulFn s _
+    rw [← Code.inline_of_noCalls (hnc hma)]
+    refine WP.mono (mulFn_ok hc h4 hC hs hmp hz hone hap hb3 hqx hqy hQ) fun s' ⟨K', U', h'⟩ =>
+      ⟨K', U'.mono fun w hw => ?_, h'⟩
+    rcases List.mem_append.mp hw with hw | hw
+    · exact List.mem_append_left _ (List.map_subset _ (show [RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] ⊆
+        [RX, RY, RZ, ACC, PT, EM, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] by decide) hw)
+    · exact List.mem_append_right _ hw
+  · exact mulFnA_ok hc h4 hC (hnca hma) hs hmp hz hone hap hqx hqy hQ
+
 /-- What the copies of `G` and `vg_<curve>_mul` write is in what `gMulKC` may
 write. -/
 theorem mulW_sub :
