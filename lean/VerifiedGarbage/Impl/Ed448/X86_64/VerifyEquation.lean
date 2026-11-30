@@ -231,13 +231,14 @@ def vfinish (F : Field) (P : Point64.Ops) (em : List Item → Prog isa := inPlac
       Impl.X448.X86_64.restore))))]
 
 /-- `vg_ed448_verify_equation` with the field multiplications `F` (as `em` emits them), the
-point operations `P` and the square root's power `rt`. -/
-def verifyEquationWith (F : Field) (P : Point64.Ops) (rt : Prog isa) (em : List Item → Prog isa := inPlace F) : Prog isa :=
+point operations `P`, the square root's power `rt` and the tables' code as `cp` emits it. -/
+def verifyEquationWith (F : Field) (P : Point64.Ops) (rt : Prog isa) (em : List Item → Prog isa := inPlace F)
+    (cp : List Part → Prog isa := blockParts) : Prog isa :=
   .seq (.block ventry) <| .seq vbits <| .seq (.block vstart) <| .seq (vdecode F rt em) <|
-    .seq (.block (vnegA F)) <| .seq (Wnaf.joint F P KBITS em) (vfinish F P em)
+    .seq (.block (vnegA F)) <| .seq (Wnaf.joint F P KBITS em cp) (vfinish F P em)
 
 def verifyEquationFor (v : FieldVariant) : Prog isa :=
-  verifyEquationWith v.mulField v.calls (rootCallFor v) (inCalls v.partField)
+  verifyEquationWith v.mulField v.calls (rootCallFor v) (inCalls v.partField) callParts
 
 def verifyEquation : Prog isa := verifyEquationFor .scalar
 def verifyEquationAdx : Prog isa := verifyEquationFor .adx
