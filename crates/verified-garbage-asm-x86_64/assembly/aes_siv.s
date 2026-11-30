@@ -646,18 +646,20 @@ vg_aes_siv_encrypt_aesni:
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
 	lea rsp, [rsp-320]
-	movdqu XMMWORD PTR [rsp+304], xmm0
-	movdqu XMMWORD PTR [rsp+288], xmm0
-	movdqu XMMWORD PTR [rsp+272], xmm0
-	movdqu XMMWORD PTR [rsp+256], xmm0
-	movdqu XMMWORD PTR [rsp+240], xmm0
-	movdqu XMMWORD PTR [rsp+224], xmm0
-	movdqu XMMWORD PTR [rsp+208], xmm0
-	movdqu XMMWORD PTR [rsp+192], xmm0
-	movdqu XMMWORD PTR [rsp+176], xmm0
-	movdqu XMMWORD PTR [rsp+160], xmm0
-	movdqu XMMWORD PTR [rsp+144], xmm0
-	movdqu XMMWORD PTR [rsp+128], xmm0
+	mov rcx, rsp
+	add rcx, 256
+	movdqu XMMWORD PTR [rcx+48], xmm0
+	movdqu XMMWORD PTR [rcx+32], xmm0
+	movdqu XMMWORD PTR [rcx+16], xmm0
+	movdqu XMMWORD PTR [rcx], xmm0
+	movdqu XMMWORD PTR [rcx-16], xmm0
+	movdqu XMMWORD PTR [rcx-32], xmm0
+	movdqu XMMWORD PTR [rcx-48], xmm0
+	movdqu XMMWORD PTR [rcx-64], xmm0
+	movdqu XMMWORD PTR [rcx-80], xmm0
+	movdqu XMMWORD PTR [rcx-96], xmm0
+	movdqu XMMWORD PTR [rcx-112], xmm0
+	movdqu XMMWORD PTR [rcx-128], xmm0
 	movdqu XMMWORD PTR [rsp+112], xmm0
 	movdqu XMMWORD PTR [rsp+96], xmm0
 	movdqu XMMWORD PTR [rsp+80], xmm0
@@ -1117,18 +1119,20 @@ vg_aes_siv_decrypt_aesni:
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
 	lea rsp, [rsp-320]
-	movdqu XMMWORD PTR [rsp+304], xmm0
-	movdqu XMMWORD PTR [rsp+288], xmm0
-	movdqu XMMWORD PTR [rsp+272], xmm0
-	movdqu XMMWORD PTR [rsp+256], xmm0
-	movdqu XMMWORD PTR [rsp+240], xmm0
-	movdqu XMMWORD PTR [rsp+224], xmm0
-	movdqu XMMWORD PTR [rsp+208], xmm0
-	movdqu XMMWORD PTR [rsp+192], xmm0
-	movdqu XMMWORD PTR [rsp+176], xmm0
-	movdqu XMMWORD PTR [rsp+160], xmm0
-	movdqu XMMWORD PTR [rsp+144], xmm0
-	movdqu XMMWORD PTR [rsp+128], xmm0
+	mov rcx, rsp
+	add rcx, 256
+	movdqu XMMWORD PTR [rcx+48], xmm0
+	movdqu XMMWORD PTR [rcx+32], xmm0
+	movdqu XMMWORD PTR [rcx+16], xmm0
+	movdqu XMMWORD PTR [rcx], xmm0
+	movdqu XMMWORD PTR [rcx-16], xmm0
+	movdqu XMMWORD PTR [rcx-32], xmm0
+	movdqu XMMWORD PTR [rcx-48], xmm0
+	movdqu XMMWORD PTR [rcx-64], xmm0
+	movdqu XMMWORD PTR [rcx-80], xmm0
+	movdqu XMMWORD PTR [rcx-96], xmm0
+	movdqu XMMWORD PTR [rcx-112], xmm0
+	movdqu XMMWORD PTR [rcx-128], xmm0
 	movdqu XMMWORD PTR [rsp+112], xmm0
 	movdqu XMMWORD PTR [rsp+96], xmm0
 	movdqu XMMWORD PTR [rsp+80], xmm0

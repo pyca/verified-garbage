@@ -143,10 +143,12 @@ bottom, if `b` is not a multiple of 16), those whose offset is in `ks`. -/
 def chunkStores (w : Bool) (ks : List Nat) (off b : Nat) : List Instr :=
   stores16 w ks off (b % 16) (b / 16) ++ store8s ks off b
 
-/-- Zero 16 bytes (32, if `w`) at `rsp + rcx + d`. -/
-def zeroAt (w : Bool) (d : Int) : Instr :=
-  if w then .vmovdquStore .l256 { base := .rsp, index := some .rcx, disp := d } .xmm0
-  else .movdquStore { base := .rsp, index := some .rcx, disp := d } .xmm0
+/-- Zero 16 bytes (32, if `w`) at `m`. -/
+def zeroM (w : Bool) (m : MemOp) : Instr :=
+  if w then .vmovdquStore .l256 m .xmm0 else .movdquStore m .xmm0
+
+/-- `zeroM` at `rsp + rcx + d`. -/
+def zeroAt (w : Bool) (d : Int) : Instr := zeroM w { base := .rsp, index := some .rcx, disp := d }
 
 /-- The bytes a store of a loop zeroes. -/
 def loopW (w : Bool) : Nat := if w then 32 else 16
@@ -163,6 +165,20 @@ def loopBody (w : Bool) (base : Nat) : List Instr :=
 def zeroLoop (w : Bool) (base n : Nat) : Prog isa :=
   .seq (.block [.mov32 .rcx (.imm (BitVec.ofNat 32 (n * (4 * loopW w))))]) (.loop (.block (loopBody w base)) .ne)
 
+/-- Zero the granules `k - 1`, …, `0` of the 16 at `rcx - 128`, from the top
+down, with `movdqu`s or, if `w`, 32-byte stores. -/
+def ptrStores (w : Bool) : Nat → List Instr
+  | 0 => []
+  | 1 => [zeroM false { base := .rcx, disp := -128 }]
+  | k + 2 =>
+    if w then zeroM true { base := .rcx, disp := ((16 * k : Nat) : Int) - 128 } :: ptrStores w k
+    else zeroM false { base := .rcx, disp := ((16 * (k + 1) : Nat) : Int) - 128 } :: ptrStores w (k + 1)
+
+/-- Zero the `n ≤ 16` granules at `rsp + base`, with stores whose offsets from
+`rcx` take a byte, not four: `rcx` is set to the address 128 bytes above. -/
+def zeroPtr (w : Bool) (base n : Nat) : List Instr :=
+  .mov .rcx (.reg .rsp) :: .alu .add .rcx (.imm (BitVec.ofNat 32 (base + 128))) :: ptrStores w n
+
 /-- How many of the `k` granules at offset `o` from the bottom of the wiped
 stack, from the top down, are in `ks`, up to the first that is not. -/
 def runLen (ks : List Nat) (o : Nat) : Nat → Nat
@@ -176,8 +192,21 @@ def loopG (w : Bool) : Nat := if w then 8 else 4
 little more code as stores, and no branch. -/
 def loopMin : Nat := 64
 
+/-- The fewest granules in a row that `zeroPtr` zeroes: fewer do not pay for
+setting `rcx`. -/
+def ptrMin (w : Bool) : Nat := if w then 8 else 4
+
+/-- Of the `r` granules in a row down from the `k`th at `base`, the first at
+most 16 at offsets of at least 128. -/
+def ptrG (r base k : Nat) : Nat := min (min r 16) ((base + 16 * k - 128) / 16)
+
+/-- The granules of a chunk below which it is zeroed by stores alone. -/
+def runsMin : Nat := 12
+
 /-- `stores16`, but runs of at least `loopMin` granules are zeroed by
-`zeroLoop`, all but the last few. `f` bounds the pieces. -/
+`zeroLoop`, all but the last few, and shorter runs, where
+offsets from `rsp` take four bytes, by `zeroPtr`. `f` bounds the
+pieces. -/
 def zeroRuns (w : Bool) (ks : List Nat) (off base : Nat) : Nat → Nat → Prog isa
   | 0, k => .block (stores16 w ks off base k)
   | f + 1, k =>
@@ -186,14 +215,17 @@ def zeroRuns (w : Bool) (ks : List Nat) (off base : Nat) : Nat → Nat → Prog 
     else if loopMin ≤ r then
       let j := k - r / loopG w * loopG w
       .seq (zeroLoop w (base + 16 * j) (r / loopG w)) (zeroRuns w ks off base f j)
+    else if ptrMin w ≤ ptrG r base k then
+      let j := k - ptrG r base k
+      .seq (.block (zeroPtr w (base + 16 * j) (ptrG r base k))) (zeroRuns w ks off base f j)
     else
       let j := k - max 1 r
       .seq (.block (stores16 w ks off (base + 16 * j) (k - j))) (zeroRuns w ks off base f j)
 
-/-- `chunkStores`, with loops for the long runs of granules if `lp`, which
-leave `rcx` zero. -/
+/-- `chunkStores`, with loops for the long runs of granules and shorter
+offsets for others (`zeroRuns`) if `lp`, which write `rcx`. -/
 def chunk (lp w : Bool) (ks : List Nat) (off b : Nat) : Prog isa :=
-  if lp && loopMin ≤ b / 16 then
+  if lp && runsMin ≤ b / 16 then
     .seq (zeroRuns w ks off (b % 16) (b / 16) (b / 16)) (.block (store8s ks off b))
   else .block (chunkStores w ks off b)
 

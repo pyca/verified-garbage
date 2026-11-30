@@ -48,7 +48,7 @@ call {vg_rsa_pkcs1_sign_precomputed_shared}
 20:
 .base64 "xf5/RAxQxf5/RAwwxf5/RAwQxf5/RAzwg8GA"
 jne 20b
-.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIjaQk8P3//8X+f4Qk8AEAAMX+f4Qk0AEAAMX+f4QksAEAAMX+f4QkkAEAAMX+f4QkcAEAAMX+f4QkUAEAAMX+f4QkMAEAAMX+f4QkEAEAAMX+f4Qk8AAAAMX+f4Qk0AAAAMX+f4QksAAAAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSI2kJBACAABIjaQk8A8AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIjaQk8P3//0iJ4UiBwZABAADF/n9BYMX+f0FAxf5/QSDF/n8Bxf5/QeDF/n9BwMX+f0Ggxf5/QYBIieFIgcEAAQAAxf5/QfDF/n9B0MX+f0Gwxf5/QZDzD39BgMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSI2kJBACAABIjaQk8A8AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_rsa_pkcs1_sign_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_sign_precomputed_shared::vg_rsa_pkcs1_sign_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::vg_rsa_private_checked_precomputed_ifma512::vg_rsa_private_checked_precomputed_ifma512,
@@ -100,7 +100,7 @@ call {vg_rsa_pkcs1_sign_precomputed_shared}
 20:
 .base64 "xf5/RAxQxf5/RAwwxf5/RAwQxf5/RAzwg8GA"
 jne 20b
-.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIjaQk8P3//8X+f4Qk8AEAAMX+f4Qk0AEAAMX+f4QksAEAAMX+f4QkkAEAAMX+f4QkcAEAAMX+f4QkUAEAAMX+f4QkMAEAAMX+f4QkEAEAAMX+f4Qk8AAAAMX+f4Qk0AAAAMX+f4QksAAAAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSI2kJBACAABIjaQk8A8AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIjaQk8P3//0iJ4UiBwZABAADF/n9BYMX+f0FAxf5/QSDF/n8Bxf5/QeDF/n9BwMX+f0Ggxf5/QYBIieFIgcEAAQAAxf5/QfDF/n9B0MX+f0Gwxf5/QZDzD39BgMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSI2kJBACAABIjaQk8A8AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_rsa_pkcs1_sign_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_sign_precomputed_shared::vg_rsa_pkcs1_sign_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma = sym super::rsa::vg_rsa_private_checked_precomputed_ifma::vg_rsa_private_checked_precomputed_ifma,
@@ -152,7 +152,7 @@ call {vg_rsa_pkcs1_sign_precomputed_shared}
 20:
 .base64 "xf5/RAxQxf5/RAwwxf5/RAwQxf5/RAzwg8GA"
 jne 20b
-.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIjaQk8P3//8X+f4Qk8AEAAMX+f4Qk0AEAAMX+f4QksAEAAMX+f4QkkAEAAMX+f4QkcAEAAMX+f4QkUAEAAMX+f4QkMAEAAMX+f4QkEAEAAMX+f4Qk8AAAAMX+f4Qk0AAAAMX+f4QksAAAAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSI2kJBACAABIjaQk8A8AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIjaQk8P3//0iJ4UiBwZABAADF/n9BYMX+f0FAxf5/QSDF/n8Bxf5/QeDF/n9BwMX+f0Ggxf5/QYBIieFIgcEAAQAAxf5/QfDF/n9B0MX+f0Gwxf5/QZDzD39BgMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSI2kJBACAABIjaQk8A8AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_rsa_pkcs1_sign_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_sign_precomputed_shared::vg_rsa_pkcs1_sign_precomputed_shared,
         vg_rsa_private_checked_precomputed_adx = sym super::rsa::vg_rsa_private_checked_precomputed_adx::vg_rsa_private_checked_precomputed_adx,
@@ -200,7 +200,7 @@ call {vg_rsa_pkcs1_sign_precomputed_shared}
 20:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 20b
-.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIjaQk8P3///MPf4QkAAIAAPMPf4Qk8AEAAPMPf4Qk4AEAAPMPf4Qk0AEAAPMPf4QkwAEAAPMPf4QksAEAAPMPf4QkoAEAAPMPf4QkkAEAAPMPf4QkgAEAAPMPf4QkcAEAAPMPf4QkYAEAAPMPf4QkUAEAAPMPf4QkQAEAAPMPf4QkMAEAAPMPf4QkIAEAAPMPf4QkEAEAAPMPf4QkAAEAAPMPf4Qk8AAAAPMPf4Qk4AAAAPMPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSI2kJBACAABIjaQk8A8AAEiNZCQIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIjaQk8P3//0iJ4UiBwZABAADzD39BcPMPf0Fg8w9/QVDzD39BQPMPf0Ew8w9/QSDzD39BEPMPfwHzD39B8PMPf0Hg8w9/QdDzD39BwPMPf0Gw8w9/QaDzD39BkPMPf0GASInhSIHBAAEAAPMPfwHzD39B8PMPf0Hg8w9/QdDzD39BwPMPf0Gw8w9/QaDzD39BkPMPf0GA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIjaQkEAIAAEiNpCTwDwAASI1kJAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_rsa_pkcs1_sign_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_sign_precomputed_shared::vg_rsa_pkcs1_sign_precomputed_shared,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,

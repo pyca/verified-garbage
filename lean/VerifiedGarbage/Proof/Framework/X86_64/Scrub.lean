@@ -68,6 +68,14 @@ def loopTr (w : Bool) (p : Addr) (base : Nat) : Nat → List Leak
   | n + 1 => [4, 3, 2, 1].map (fun i => .addr (p + BitVec.ofNat 64 (base + n * (4 * loopW w) + (i - 1) * loopW w))) ++
       .branch (n != 0) :: loopTr w p base n
 
+/-- The trace of `zeroPtr w base k` from `rsp = p`. -/
+def ptrTr (w : Bool) (p : Addr) (base : Nat) : Nat → List Leak
+  | 0 => []
+  | 1 => [.addr (p + BitVec.ofNat 64 base)]
+  | k + 2 =>
+    if w then .addr (p + BitVec.ofNat 64 (base + 16 * k)) :: ptrTr w p base k
+    else .addr (p + BitVec.ofNat 64 (base + 16 * (k + 1))) :: ptrTr w p base (k + 1)
+
 /-- The trace of `zeroRuns w ks off base f k` from `rsp = p`. -/
 def zeroRunsTr (w : Bool) (ks : List Nat) (off : Nat) (p : Addr) (base : Nat) : Nat → Nat → List Leak
   | 0, k => storesTr w ks off p base k
@@ -77,13 +85,16 @@ def zeroRunsTr (w : Bool) (ks : List Nat) (off : Nat) (p : Addr) (base : Nat) : 
     else if loopMin ≤ r then
       let j := k - r / loopG w * loopG w
       loopTr w p (base + 16 * j) (r / loopG w) ++ zeroRunsTr w ks off p base f j
+    else if ptrMin w ≤ ptrG r base k then
+      let j := k - ptrG r base k
+      ptrTr w p (base + 16 * j) (ptrG r base k) ++ zeroRunsTr w ks off p base f j
     else
       let j := k - max 1 r
       storesTr w ks off p (base + 16 * j) (k - j) ++ zeroRunsTr w ks off p base f j
 
 /-- The trace of `chunk lp w ks off b` from `rsp = p`. -/
 def chunkTr (lp w : Bool) (ks : List Nat) (off : Nat) (p : Addr) (b : Nat) : List Leak :=
-  if lp && loopMin ≤ b / 16 then
+  if lp && runsMin ≤ b / 16 then
     zeroRunsTr w ks off p (b % 16) (b / 16) (b / 16) ++ (if b % 16 = 8 && ks.contains off then [.addr p] else [])
   else storesChunkTr w ks off p b
 
@@ -269,6 +280,9 @@ theorem Zs.trans {p : Addr} {a b c : Nat} {m m₁ m₂ : Mem} (h₁ : Zs p b c m
   · rw [h₂.2 x (fun h' => hx ⟨h'.1, by omega_using [h'.2, hbc]⟩)]
     exact h₁.2 x (fun h' => hx ⟨by omega_using [h'.1, hab], h'.2⟩)
 
+theorem Zs.cast {p : Addr} {a a' c c' : Nat} {m m' : Mem} (h : Zs p a c m m') (ha : a = a') (hc : c = c') :
+    Zs p a' c' m m' := by subst ha hc; exact h
+
 /-- `u'` is `u` but for memory `m'`, `rcx` and the flags. -/
 structure Dirt (u : State) (m' : Mem) (u' : State) : Prop where
   gpr : ∀ r, r ≠ .rcx → u'.gpr r = u.gpr r
@@ -297,35 +311,130 @@ theorem Wok.dirt {w : Bool} {ks : List Nat} {b : Nat} {u u' : State} {m : Mem} (
 
 theorem loopW_pos (w : Bool) : loopW w = 16 ∨ loopW w = 32 := by cases w <;> simp [loopW]
 
+/-- A store of zeroes, of the bytes at `rsp + o`. -/
+theorem zeroM_run {w : Bool} {ks : List Nat} {b : Nat} {u : State} (h : Wok w ks b u) (hne : ks ≠ []) (hb : b < 2 ^ 64)
+    (v : Bool) (hv : v = true → w = true) (m : MemOp) (o : Nat) (ho : o + loopW v ≤ b)
+    (hea : u.ea m = u.gpr .rsp + BitVec.ofNat 64 o) :
+    ∃ m', exec (zeroM v m) u = some { u with mem := m' } ∧
+      addrs (zeroM v m) u = [u.gpr .rsp + BitVec.ofNat 64 o] ∧ Zs (u.gpr .rsp) o (o + loopW v) u.mem m' := by
+  have hin : InRegions u.wr (u.gpr .rsp + BitVec.ofNat 64 o) (loopW v) := by
+    refine ⟨_, h.wr, ?_⟩
+    simp only [Region.Contains]
+    rw [show u.gpr .rsp + BitVec.ofNat 64 o - u.gpr .rsp = BitVec.ofNat 64 o by bv_omega]
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := loopW_pos v; omega_using [hb, ho, this])]; exact ho
+  have h64 : o + loopW v < 2 ^ 64 := by omega_using [hb, ho]
+  cases v
+  · refine ⟨u.mem.writeW (u.gpr .rsp + BitVec.ofNat 64 o) (u.xmm .xmm0), ?_, ?_, fun x hx => ?_, fun x hx => ?_⟩
+    · simp only [loopW, Bool.false_eq_true, ↓reduceIte] at hin
+      simp only [zeroM, Bool.false_eq_true, ↓reduceIte, reduceExec, hea, State.store128, hin]
+    · simp only [zeroM, Bool.false_eq_true, ↓reduceIte, addrs, hea]
+    · rw [h.x hne, writeW_zero128]; exact ite_t ((off_lt _ _ _ _ h64).mpr hx)
+    · rw [h.x hne, writeW_zero128]; exact ite_f fun h' => hx ((off_lt _ _ _ _ h64).mp h')
+  · have hymm : u.ymm .xmm0 = 0 := by
+      simp only [State.ymm, h.x hne, h.y (hv rfl) hne]; rfl
+    refine ⟨u.mem.writeW (u.gpr .rsp + BitVec.ofNat 64 o) (0 : BitVec 256), ?_, ?_, fun x hx => ?_, fun x hx => ?_⟩
+    · simp only [loopW, ↓reduceIte] at hin
+      simp only [zeroM, ↓reduceIte, reduceExec, hea, State.store256, hin, hymm]
+    · simp only [zeroM, ↓reduceIte, addrs, hea]
+    · rw [writeW_zero256]; exact ite_t ((off_lt _ _ _ _ h64).mpr hx)
+    · rw [writeW_zero256]; exact ite_f fun h' => hx ((off_lt _ _ _ _ h64).mp h')
+
 /-- One store of a loop, of the bytes at `rsp + o`. -/
 theorem zeroAt_run {w : Bool} {ks : List Nat} {b : Nat} {u : State} (h : Wok w ks b u) (hne : ks ≠ []) (hb : b < 2 ^ 64)
     (d : Int) (o : Nat) (ho : o + loopW w ≤ b)
     (he : u.gpr .rcx + BitVec.ofInt 64 d = BitVec.ofNat 64 o) :
     ∃ m', exec (zeroAt w d) u = some { u with mem := m' } ∧
-      addrs (zeroAt w d) u = [u.gpr .rsp + BitVec.ofNat 64 o] ∧ Zs (u.gpr .rsp) o (o + loopW w) u.mem m' := by
-  have hea : u.gpr .rsp + u.gpr .rcx * BitVec.ofNat 64 1 + BitVec.ofInt 64 d = u.gpr .rsp + BitVec.ofNat 64 o := by
-    rw [show u.gpr .rcx * BitVec.ofNat 64 1 = u.gpr .rcx from BitVec.mul_one _, BitVec.add_assoc, he]
-  have hin : InRegions u.wr (u.gpr .rsp + BitVec.ofNat 64 o) (loopW w) := by
-    refine ⟨_, h.wr, ?_⟩
-    simp only [Region.Contains]
-    rw [show u.gpr .rsp + BitVec.ofNat 64 o - u.gpr .rsp = BitVec.ofNat 64 o by bv_omega]
-    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := loopW_pos w; omega_using [hb, ho, this])]; exact ho
-  have h64 : o + loopW w < 2 ^ 64 := by omega_using [hb, ho]
-  cases w
-  · refine ⟨u.mem.writeW (u.gpr .rsp + BitVec.ofNat 64 o) (u.xmm .xmm0), ?_, ?_, fun x hx => ?_, fun x hx => ?_⟩
-    · simp only [loopW, Bool.false_eq_true, ↓reduceIte] at hin
-      simp only [zeroAt, Bool.false_eq_true, ↓reduceIte, reduceExec, State.ea, hea, State.store128, hin]
-    · simp only [zeroAt, Bool.false_eq_true, ↓reduceIte, addrs, State.ea, hea]
-    · rw [h.x hne, writeW_zero128]; exact ite_t ((off_lt _ _ _ _ h64).mpr hx)
-    · rw [h.x hne, writeW_zero128]; exact ite_f fun h' => hx ((off_lt _ _ _ _ h64).mp h')
-  · have hymm : u.ymm .xmm0 = 0 := by
-      simp only [State.ymm, h.x hne, h.y rfl hne]; rfl
-    refine ⟨u.mem.writeW (u.gpr .rsp + BitVec.ofNat 64 o) (0 : BitVec 256), ?_, ?_, fun x hx => ?_, fun x hx => ?_⟩
-    · simp only [loopW, ↓reduceIte] at hin
-      simp only [zeroAt, ↓reduceIte, reduceExec, State.ea, hea, State.store256, hin, hymm]
-    · simp only [zeroAt, ↓reduceIte, addrs, State.ea, hea]
-    · rw [writeW_zero256]; exact ite_t ((off_lt _ _ _ _ h64).mpr hx)
-    · rw [writeW_zero256]; exact ite_f fun h' => hx ((off_lt _ _ _ _ h64).mp h')
+      addrs (zeroAt w d) u = [u.gpr .rsp + BitVec.ofNat 64 o] ∧ Zs (u.gpr .rsp) o (o + loopW w) u.mem m' :=
+  zeroM_run h hne hb w id _ o ho (by
+    show u.gpr .rsp + u.gpr .rcx * BitVec.ofNat 64 1 + BitVec.ofInt 64 d = _
+    rw [show u.gpr .rcx * BitVec.ofNat 64 1 = u.gpr .rcx from BitVec.mul_one _, BitVec.add_assoc, he])
+
+/-- The effective address of a store of `zeroPtr`. -/
+theorem ptrEa {u : State} {base o : Nat} (hc : u.gpr .rcx = u.gpr .rsp + BitVec.ofNat 64 (base + 128)) :
+    u.ea { base := .rcx, disp := ((o : Nat) : Int) - 128 } = u.gpr .rsp + BitVec.ofNat 64 (base + o) := by
+  show u.gpr .rcx + BitVec.ofInt 64 ((o : Int) - 128) = _
+  rw [hc, BitVec.add_assoc, ← BitVec.ofInt_natCast, ← BitVec.ofInt_natCast, ← BitVec.ofInt_add]
+  congr 2
+  omega_using []
+
+theorem ptrStores_run {w : Bool} {ks : List Nat} {b base : Nat} (hne : ks ≠ []) (hb : b < 2 ^ 64) :
+    ∀ (n : Nat) (u : State), Wok w ks b u → base + 16 * n ≤ b →
+      u.gpr .rcx = u.gpr .rsp + BitVec.ofNat 64 (base + 128) →
+      ∃ m', execBlock isa (ptrStores w n) u = some ({ u with mem := m' }, ptrTr w (u.gpr .rsp) base n) ∧
+        Zs (u.gpr .rsp) base (base + 16 * n) u.mem m'
+  | 0, u, _, _, _ => ⟨u.mem, rfl, fun x hx => absurd hx.2 (by omega_using [hx.1]), fun _ _ => rfl⟩
+  | 1, u, h, hle, hc => by
+    obtain ⟨m', x, a, z⟩ := zeroM_run h hne hb false nofun { base := .rcx, disp := ((0 : Nat) : Int) - 128 } base
+      (by simp only [loopW]; exact hle) (by rw [ptrEa hc, Nat.add_zero])
+    refine ⟨m', ?_, z.cast rfl (by simp only [loopW]; rfl)⟩
+    have e : ptrStores w 1 = [zeroM false { base := .rcx, disp := ((0 : Nat) : Int) - 128 }] := rfl
+    rw [e]
+    simp only [execBlock, isa]
+    rw [x, a]
+    rfl
+  | k + 2, u, h, hle, hc => by
+    cases hw : w
+    · subst hw
+      obtain ⟨m₁, x, a, z⟩ := zeroM_run h hne hb false nofun { base := .rcx, disp := ((16 * (k + 1) : Nat) : Int) - 128 }
+        (base + 16 * (k + 1)) (by simp only [loopW]; show base + 16 * (k + 1) + 16 ≤ b; omega_using [hle]) (ptrEa hc)
+      obtain ⟨m₂, x₂, z₂⟩ := ptrStores_run (base := base) hne hb (k + 1) { u with mem := m₁ } (h.dirt (Dirt.refl u m₁))
+        (by omega_using [hle]) hc
+      refine ⟨m₂, ?_, ?_⟩
+      · simp only [ptrStores, ptrTr, Bool.false_eq_true, ↓reduceIte, execBlock, isa] at x₂ ⊢
+        rw [x]; dsimp only
+        rw [x₂, a]
+        rfl
+      · exact (z.cast rfl (show base + 16 * (k + 1) + 16 = base + 16 * (k + 2) by omega_using [])).trans
+          (by omega_using []) (by omega_using []) z₂
+    · subst hw
+      obtain ⟨m₁, x, a, z⟩ := zeroM_run h hne hb true id { base := .rcx, disp := ((16 * k : Nat) : Int) - 128 }
+        (base + 16 * k) (by simp only [loopW]; show base + 16 * k + 32 ≤ b; omega_using [hle]) (ptrEa hc)
+      obtain ⟨m₂, x₂, z₂⟩ := ptrStores_run (base := base) hne hb k { u with mem := m₁ } (h.dirt (Dirt.refl u m₁))
+        (by omega_using [hle]) hc
+      refine ⟨m₂, ?_, ?_⟩
+      · simp only [ptrStores, ptrTr, ↓reduceIte, execBlock, isa] at x₂ ⊢
+        rw [x]; dsimp only
+        rw [x₂, a]
+        rfl
+      · exact (z.cast rfl (show base + 16 * k + 32 = base + 16 * (k + 2) by omega_using [])).trans
+          (by omega_using []) (by omega_using []) z₂
+
+theorem zeroPtr_run {w : Bool} {ks : List Nat} {b base n : Nat} {u : State} (hne : ks ≠ []) (hb : b < 2 ^ 30)
+    (h : Wok w ks b u) (hle : base + 16 * n ≤ b) :
+    ∃ m' u', execBlock isa (zeroPtr w base n) u = some (u', ptrTr w (u.gpr .rsp) base n) ∧
+      Dirt u m' u' ∧ Zs (u.gpr .rsp) base (base + 16 * n) u.mem m' := by
+  have hi : (BitVec.ofNat 32 (base + 128)).signExtend 64 = BitVec.ofNat 64 (base + 128) := by
+    have hlt : base + 128 < 2 ^ 31 := by omega_using [hle, hb]
+    rw [BitVec.signExtend_eq_setWidth_of_msb_false (by
+      rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hlt])]
+      exact decide_eq_false (by omega_using [hlt]))]
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+    rw [Nat.mod_eq_of_lt (a := base + 128) (b := 2 ^ 32) (by omega_using [hlt])]
+  let u₁ := u.setReg .rcx (u.gpr .rsp)
+  have e₁ : u₁.gpr .rcx = u.gpr .rsp := by simp [u₁, State.setReg]
+  let u₂ := (arithFlags u₁ (u₁.gpr .rcx + BitVec.ofNat 64 (base + 128))
+    (2 ^ 64 ≤ (u₁.gpr .rcx).toNat + (BitVec.ofNat 64 (base + 128)).toNat)
+    (addOverflow (u₁.gpr .rcx) (BitVec.ofNat 64 (base + 128)) (u₁.gpr .rcx + BitVec.ofNat 64 (base + 128)))).setReg
+      .rcx (u₁.gpr .rcx + BitVec.ofNat 64 (base + 128))
+  have d : Dirt u u.mem u₂ := ⟨fun r hr => by simp [u₂, u₁, State.setReg, arithFlags, State.setFlags, hr], rfl⟩
+  have hs := d.gpr .rsp (by decide)
+  have hc : u₂.gpr .rcx = u₂.gpr .rsp + BitVec.ofNat 64 (base + 128) := by
+    rw [hs, ← e₁]; simp [u₂, State.setReg]
+  obtain ⟨m', x, z⟩ := ptrStores_run (base := base) hne (by omega_using [hb]) n u₂ (h.dirt d) hle hc
+  rw [hs] at x z
+  refine ⟨m', _, ?_, d.trans (Dirt.refl u₂ m'), z⟩
+  have e₂ : exec (.alu .add .rcx (.imm (BitVec.ofNat 32 (base + 128)))) u₁ = some u₂ := by
+    simp only [reduceExec, execAlu, readSrc, Option.bind_some, hi]; rfl
+  have e₃ : exec (.mov .rcx (.reg .rsp)) u = some u₁ := by
+    simp only [reduceExec, readSrc, Option.map_some]; rfl
+  simp only [zeroPtr, execBlock, isa]
+  rw [e₃]; dsimp only
+  rw [e₂]; dsimp only
+  have x' := x
+  simp only [isa] at x'
+  rw [x']
+  simp [addrs, srcAddrs]
 
 /-- The state after an addition to or subtraction from `ecx` whose result is
 `r`, `4 * loopW w` times `n`. -/
@@ -383,9 +492,6 @@ theorem loopDec_run (w : Bool) (n : Nat) (hn : (n + 1) * (4 * loopW w) < 2 ^ 31)
     rw [hx, hs, BitVec.ofNat_add, BitVec.add_assoc,
       show BitVec.ofNat 32 (4 * loopW true) + 0xFFFFFF80 = 0#32 by decide, BitVec.add_zero]
 
-theorem Zs.cast {p : Addr} {a a' c c' : Nat} {m m' : Mem} (h : Zs p a c m m') (ha : a = a') (hc : c = c') :
-    Zs p a' c' m m' := by subst ha hc; exact h
-
 theorem loopDisp (base o n W i j : Nat) (hi : i + j = 4) (ho : o = base + n * (4 * W) + j * W) :
     BitVec.ofNat 64 ((n + 1) * (4 * W)) + BitVec.ofInt 64 ((base : Int) - i * W) = BitVec.ofNat 64 o := by
   rw [← BitVec.ofInt_natCast, ← BitVec.ofInt_natCast, ← BitVec.ofInt_add]
@@ -400,7 +506,7 @@ theorem loopDisp (base o n W i j : Nat) (hi : i + j = 4) (ho : o = base + n * (4
   omega_using [h₁]
 
 theorem loopBody_run {w : Bool} {ks : List Nat} {b base n : Nat} {u : State} (h : Wok w ks b u) (hne : ks ≠ [])
-    (hb : b < 2 ^ 31) (hle : base + (n + 1) * (4 * loopW w) ≤ b)
+    (hb : b < 2 ^ 30) (hle : base + (n + 1) * (4 * loopW w) ≤ b)
     (hc : u.gpr .rcx = BitVec.ofNat 64 ((n + 1) * (4 * loopW w))) :
     ∃ m' u', execBlock isa (loopBody w base) u = some (u', [4, 3, 2, 1].map
         (fun i => .addr (u.gpr .rsp + BitVec.ofNat 64 (base + n * (4 * loopW w) + (i - 1) * loopW w)))) ∧
@@ -437,7 +543,7 @@ theorem loopBody_run {w : Bool} {ks : List Nat} {b base n : Nat} {u : State} (h 
     exact ((y₁.trans (by omega_using []) (by omega_using [e]) y₂).trans (by omega_using []) (by omega_using [e]) y₃).trans
       (by omega_using []) (by omega_using [e]) y₄
 
-theorem zeroLoop_iter {w : Bool} {ks : List Nat} {b base : Nat} (hne : ks ≠ []) (hb : b < 2 ^ 31) :
+theorem zeroLoop_iter {w : Bool} {ks : List Nat} {b base : Nat} (hne : ks ≠ []) (hb : b < 2 ^ 30) :
     ∀ (n : Nat) (u : State), Wok w ks b u → base + (n + 1) * (4 * loopW w) ≤ b →
       u.gpr .rcx = BitVec.ofNat 64 ((n + 1) * (4 * loopW w)) →
       ∃ m' u', Exec isa (.loop (.block (loopBody w base)) .ne) u (loopTr w (u.gpr .rsp) base (n + 1)) u' ∧
@@ -456,7 +562,7 @@ theorem zeroLoop_iter {w : Bool} {ks : List Nat} {b base : Nat} (hne : ks ≠ []
     refine ⟨m₂, u₂, ?_, d.trans d₂, z.trans (by omega_using []) (by omega_using [hle']) z₂⟩
     exact Exec.loopNext (.block x) ev x₂
 
-theorem zeroLoop_run {w : Bool} {ks : List Nat} {b base n : Nat} {u : State} (hne : ks ≠ []) (hb : b < 2 ^ 31)
+theorem zeroLoop_run {w : Bool} {ks : List Nat} {b base n : Nat} {u : State} (hne : ks ≠ []) (hb : b < 2 ^ 30)
     (h : Wok w ks b u) (hn : 0 < n) (hle : base + n * (4 * loopW w) ≤ b) :
     ∃ m' u', Exec isa (zeroLoop w base n) u (loopTr w (u.gpr .rsp) base n) u' ∧
       Dirt u m' u' ∧ Zs (u.gpr .rsp) base (base + n * (4 * loopW w)) u.mem m' := by
@@ -491,7 +597,7 @@ theorem runLen_mem (ks : List Nat) (o : Nat) : ∀ k j, k - runLen ks o k ≤ j 
       · exact runLen_mem ks o k j (by omega_using [h₁]) (by omega_using [h₂, e])
     · omega_using [h₁, h₂]
 
-theorem zeroRuns_run (w : Bool) (ks : List Nat) (off b base : Nat) (hb : b < 2 ^ 31) : ∀ (f k : Nat) (u : State),
+theorem zeroRuns_run (w : Bool) (ks : List Nat) (off b base : Nat) (hb : b < 2 ^ 30) : ∀ (f k : Nat) (u : State),
     Wok w ks b u → base + 16 * k ≤ b →
     ∃ m' u', Exec isa (zeroRuns w ks off base f k) u (zeroRunsTr w ks off (u.gpr .rsp) base f k) u' ∧ Dirt u m' u' ∧
       (∀ x, SCov ks off base k (x - u.gpr .rsp).toNat → m' x = 0) ∧
@@ -536,7 +642,34 @@ theorem zeroRuns_run (w : Bool) (ks : List Nat) (off b base : Nat) (hb : b < 2 ^
         refine z₁.2 x (fun h' => hx ⟨by omega_using [h'.1], h'.2, ?_⟩)
         have := hmem (((x - u.gpr .rsp).toNat - base) / 16) (by omega_using [hjk, hq, h'.1]) (by omega_using [h'.1, h'.2])
         exact this
-    · simp only [zeroRuns, zeroRunsTr, h0, hr, ↓reduceIte]
+    by_cases hg : ptrMin w ≤ ptrG (runLen ks (off + base) k) base k
+    · simp only [zeroRuns, zeroRunsTr, h0, hr, hg, ↓reduceIte]
+      have hmem := runLen_mem ks (off + base) k
+      have hgr : ptrG (runLen ks (off + base) k) base k ≤ runLen ks (off + base) k :=
+        Nat.le_trans (Nat.min_le_left _ _) (Nat.min_le_left _ _)
+      have hg1 : 4 ≤ ptrG (runLen ks (off + base) k) base k := Nat.le_trans (by cases w <;> decide) hg
+      generalize ptrG (runLen ks (off + base) k) base k = g at hgr hg1 ⊢
+      generalize runLen ks (off + base) k = r at hrl hmem hgr
+      have hne : ks ≠ [] := fun e => by
+        have := hmem (k - 1) (by omega_using [hgr, hg1]) (by omega_using [h0])
+        rw [e] at this; cases this
+      generalize hj : k - g = j
+      have hjk : j + g = k := by omega_using [hj, hgr, hrl]
+      obtain ⟨m₁, u₁, x₁, d₁, z₁⟩ := zeroPtr_run (base := base + 16 * j) (n := g) hne hb h (by omega_using [hjk, hk])
+      rw [show base + 16 * j + 16 * g = base + 16 * k by omega_using [hjk]] at z₁
+      have hs := d₁.gpr .rsp (by decide)
+      obtain ⟨m₂, u₂, x₂, d₂, hz, hu⟩ := zeroRuns_run w ks off b base hb f j u₁ (h.dirt d₁) (by omega_using [hjk, hk])
+      rw [hs] at x₂ hz hu
+      rw [d₁.mem] at hu
+      refine ⟨m₂, u₂, .seq (.block x₁) x₂, d₁.trans d₂, fun x hx => ?_, fun x hx => ?_⟩
+      · obtain ⟨a1, a2, a3⟩ := hx
+        by_cases hc : (x - u.gpr .rsp).toNat < base + 16 * j
+        · exact hz x ⟨a1, hc, a3⟩
+        · rw [hu x (fun h' => hc h'.2.1)]; exact z₁.1 x ⟨by omega_using [hc], a2⟩
+      · rw [hu x (fun h' => hx ⟨h'.1, by have := h'.2.1; omega_using [this, hjk], h'.2.2⟩)]
+        refine z₁.2 x (fun h' => hx ⟨by omega_using [h'.1], h'.2, ?_⟩)
+        exact hmem (((x - u.gpr .rsp).toNat - base) / 16) (by omega_using [hjk, hgr, h'.1]) (by omega_using [h'.1, h'.2])
+    · simp only [zeroRuns, zeroRunsTr, h0, hr, hg, ↓reduceIte]
       generalize hp : max 1 (runLen ks (off + base) k) = p
       have hp1 : 1 ≤ p ∧ p ≤ k := by rw [← hp]; omega_using [hrl, h0]
       generalize hj : k - p = j
@@ -632,7 +765,7 @@ theorem chunkStores_run (w : Bool) (ks : List Nat) (off b : Nat) (hb : b < 2 ^ 6
   rw [execBlock_append, he]
   simp only [Option.bind_some, he', Option.map_some]
 
-theorem chunk_run (lp w : Bool) (ks : List Nat) (off b : Nat) (hb : b < 2 ^ 31) (h8 : b % 8 = 0) (u : State)
+theorem chunk_run (lp w : Bool) (ks : List Nat) (off b : Nat) (hb : b < 2 ^ 30) (h8 : b % 8 = 0) (u : State)
     (hR : ⟨u.gpr .rsp, b⟩ ∈ u.wr) (hx : ks ≠ [] → u.xmm .xmm0 = 0) (hy : w = true → ks ≠ [] → u.ymmHi .xmm0 = 0)
     (hr : ks ≠ [] → u.gpr .r11 = 0) :
     ∃ m' u', Exec isa (chunk lp w ks off b) u (chunkTr lp w ks off (u.gpr .rsp) b) u' ∧
@@ -640,7 +773,7 @@ theorem chunk_run (lp w : Bool) (ks : List Nat) (off b : Nat) (hb : b < 2 ^ 31) 
       (∀ x, CCov ks off b (x - u.gpr .rsp).toNat → m' x = 0) ∧
       (∀ x, ¬ CCov ks off b (x - u.gpr .rsp).toNat → m' x = u.mem x) := by
   unfold chunk chunkTr
-  by_cases hl : (lp && loopMin ≤ b / 16) = true
+  by_cases hl : (lp && runsMin ≤ b / 16) = true
   · rw [ite_t hl, ite_t hl]
     simp only [Bool.and_eq_true] at hl
     obtain ⟨m₁, u₁, x₁, d₁, hz, hu⟩ := zeroRuns_run w ks off b (b % 16) hb (b / 16) (b / 16) u ⟨hR, hx, hy⟩ (by omega_using [])
@@ -2229,6 +2362,17 @@ theorem stores16_spSafe (w : Bool) (ks : List Nat) (off base : Nat) :
     · simp only [List.all_cons, stores16_spSafe w ks off base k, Bool.and_true]; rfl
     · simp only [List.all_append, stores16_spSafe w ks off base (k + 1), Bool.and_true]; split <;> rfl
 
+theorem ptrStores_spSafe (w : Bool) : ∀ n, (ptrStores w n).all (fun i => !isa.writesSp i) = true
+  | 0 => rfl
+  | 1 => rfl
+  | k + 2 => by
+    cases w
+    · exact Bool.and_eq_true_iff.mpr ⟨rfl, ptrStores_spSafe false (k + 1)⟩
+    · exact Bool.and_eq_true_iff.mpr ⟨rfl, ptrStores_spSafe true k⟩
+
+theorem zeroPtr_spSafe (w : Bool) (base n : Nat) : (zeroPtr w base n).all (fun i => !isa.writesSp i) = true :=
+  Bool.and_eq_true_iff.mpr ⟨rfl, Bool.and_eq_true_iff.mpr ⟨rfl, ptrStores_spSafe w n⟩⟩
+
 theorem zeroRuns_spSafe (w : Bool) (ks : List Nat) (off base : Nat) :
     ∀ f k, (zeroRuns w ks off base f k).all (fun i => !isa.writesSp i) = true
   | 0, k => stores16_spSafe w ks off base k
@@ -2239,6 +2383,8 @@ theorem zeroRuns_spSafe (w : Bool) (ks : List Nat) (off base : Nat) :
     · split
       · simp only [zeroLoop, loopBody, Code.all, zeroRuns_spSafe w ks off base f, Bool.and_true]
         cases w <;> rfl
+      split
+      · exact Bool.and_eq_true_iff.mpr ⟨zeroPtr_spSafe .., zeroRuns_spSafe w ks off base f _⟩
       · simp only [Code.all, stores16_spSafe, zeroRuns_spSafe w ks off base f, Bool.and_self]
 
 theorem store8s_spSafe (ks : List Nat) (off b : Nat) :
