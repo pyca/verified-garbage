@@ -6,6 +6,7 @@ public import VerifiedGarbage.Spec.RsaPkcs1Enc.Contract
 public import VerifiedGarbage.Proof.Framework.X86_64.ForwardCall
 public import VerifiedGarbage.Proof.Framework.Scratch
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Rsa.X86_64.PrivImpl
 public import VerifiedGarbage.Proof.RsaOaep.X86_64.Basic
@@ -1409,23 +1410,7 @@ theorem tail_ok {s t : State} (hp : DPre s) (hc : Called s t) :
 
 /-- The precondition, with less of the stack. -/
 theorem pre_stack {Q : sig.Post abi.ptrBits} {n n' : Nat} (hn : n ≤ n') {s : State} (h : (C Q n').pre s) :
-    (C Q n).pre s := by
-  unfold C at h ⊢
-  rw [pre_args hk] at h ⊢
-  obtain ⟨⟨hs, hwf⟩, hr, hw, hpw, hd, hb, ht⟩ := h
-  refine ⟨⟨?_, hwf⟩, hr, hw, hpw, ?_, hb, ht⟩
-  · right; rcases hs with hs | hs <;> omega_arith
-  · intro r hr a ha
-    simp only [List.mem_cons] at hr
-    rcases hr with rfl | hr
-    · exact hd _ (List.mem_cons_self ..) a ha
-    · rcases Nat.eq_zero_or_pos n with h0 | h0
-      · subst h0; simp [stackBelow] at hr
-      · rw [stackBelow_pos _ h0, List.mem_singleton] at hr
-        subst hr
-        have hn0 : 0 < n' := by omega_arith
-        refine (hd (below (s.gpr .rsp) n') (List.mem_cons_of_mem _ (by rw [stackBelow_pos _ hn0]; simp)) a ha).sub_left
-          (below_sub hn (by rcases hs with hs | hs <;> omega_arith))
+    (C Q n).pre s := Sig.contract_pre_stack hk hn h
 
 theorem dpre_of {Q : sig.Post abi.ptrBits} {s : State} (h : (C Q 3784).pre s) : DPre s :=
   (Dec.dPreP_of (pre_post (pre_stack (show 3480 ≤ 3784 by decide) h))).1

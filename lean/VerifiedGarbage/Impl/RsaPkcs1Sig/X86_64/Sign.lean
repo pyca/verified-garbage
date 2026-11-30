@@ -90,18 +90,20 @@ arguments 14 and 15, over the slots of `out` and `out_len`, which nothing
 reads after the call. -/
 def callArgsP : List Instr := callArgs ++ copyArg 12 ++ copyArg 13
 
-/-- After the encoding, with the arguments `args` of the call. -/
-def afterEncWith (args : List Instr) (privName : String) (priv : Prog isa) : Prog isa :=
-  .seq (.block test0) (.ite .e zeroSlots (.seq (.block args) (.seq (.call privName priv) wipe)))
+/-- After the encoding, with the arguments `args` of the call,
+which `sc` makes. -/
+def afterEncWith (args : List Instr) (privName : String) (priv : Prog isa)
+    (sc : String → Prog isa → Prog isa := .call) : Prog isa :=
+  .seq (.block test0) (.ite .e zeroSlots (.seq (.block args) (.seq (sc privName priv) wipe)))
 
 /-- The body of `codeP`'s frame. -/
-def bodyP (privName : String) (priv : Prog isa) : Prog isa :=
-  .seq (.block (slotStores ++ encArgs)) (.seq encode (afterEncWith callArgsP privName priv))
+def bodyP (privName : String) (priv : Prog isa) (sc : String → Prog isa → Prog isa := .call) : Prog isa :=
+  .seq (.block (slotStores ++ encArgs)) (.seq encode (afterEncWith callArgsP privName priv sc))
 
 /-- `vg_rsa_pkcs1_sign_precomputed`: `code`, calling
 `vg_rsa_private_checked_precomputed` (`priv`) by its name with the key's
 precomputed values `pre`. -/
-def codeP (privName : String) (priv : Prog isa) : Prog isa :=
-  .frame (.alloc frameBytes) (bodyP privName priv) (.free frameBytes)
+def codeP (privName : String) (priv : Prog isa) (sc : String → Prog isa → Prog isa := .call) : Prog isa :=
+  .frame (.alloc frameBytes) (bodyP privName priv sc) (.free frameBytes)
 
 end VG.Impl.RsaPkcs1Sig.X86_64.Sign
