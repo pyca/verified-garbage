@@ -98,7 +98,21 @@ theorem secp256k1n_ok : ModOk secp256k1n.k secp256k1n.m where
   m_lt := by decide +kernel
   inv := by decide +kernel
 
+theorem brainpoolp224r1p_ok : ModOk brainpoolp224r1p.k brainpoolp224r1p.m where
+  n1 := by decide
+  n9 := by decide
+  m0 := by decide +kernel
+  m_lt := by decide +kernel
+  inv := by decide +kernel
+
 theorem brainpoolp256r1p_ok : ModOk brainpoolp256r1p.k brainpoolp256r1p.m where
+  n1 := by decide
+  n9 := by decide
+  m0 := by decide +kernel
+  m_lt := by decide +kernel
+  inv := by decide +kernel
+
+theorem brainpoolp224r1n_ok : ModOk brainpoolp224r1n.k brainpoolp224r1n.m where
   n1 := by decide
   n9 := by decide
   m0 := by decide +kernel

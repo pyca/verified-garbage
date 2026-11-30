@@ -1,7 +1,7 @@
 //! The curve brainpoolP224r1, its multiplications and public keys, which
 //! ECDSA and ECDH share.
 
-#![cfg(target_arch = "x86_64")]
+#![cfg(any(target_arch = "x86_64", target_arch = "powerpc64"))]
 
 use crate::align::CacheAligned;
 use crate::arch::dispatch::ec_brainpoolp224r1::vg_ec_brainpoolp224r1_public_key_auto;

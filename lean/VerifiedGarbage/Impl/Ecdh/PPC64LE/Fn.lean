@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Ecdh.BrainpoolP224r1.PPC64LE
 public import VerifiedGarbage.Impl.Ecdh.BrainpoolP256r1.PPC64LE
 public import VerifiedGarbage.Impl.Ecdh.BrainpoolP320r1.PPC64LE
 public import VerifiedGarbage.Impl.Ecdh.BrainpoolP384r1.PPC64LE
@@ -58,6 +59,11 @@ def p521Exchange : Prog isa :=
 def secp256k1Exchange : Prog isa :=
   scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
     (Impl.Ecdh.PPC64LE.exchangeSecp256k1)
+
+/-- `Spec.Ecdh.BrainpoolP224r1.exchangeApi`'s function, as emitted. -/
+def brainpoolp224r1Exchange : Prog isa :=
+  scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+    (Impl.Ecdh.PPC64LE.exchangeBrainpoolP224r1)
 
 /-- `Spec.Ecdh.BrainpoolP256r1.exchangeApi`'s function, as emitted. -/
 def brainpoolp256r1Exchange : Prog isa :=

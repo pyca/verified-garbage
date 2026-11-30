@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.VerifyHash
+public import VerifiedGarbage.Impl.Ecdsa.Verify.BrainpoolP224r1.PPC64LE
 public import VerifiedGarbage.Impl.Ecdsa.Verify.BrainpoolP256r1.PPC64LE
 public import VerifiedGarbage.Impl.Ecdsa.Verify.BrainpoolP320r1.PPC64LE
 public import VerifiedGarbage.Impl.Ecdsa.Verify.BrainpoolP384r1.PPC64LE
@@ -12,6 +13,7 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.P384.PPC64LE
 public import VerifiedGarbage.Impl.Ecdsa.Verify.P521.PPC64LE
 public import VerifiedGarbage.Impl.Ecdsa.Verify.Secp256k1.PPC64LE
 public import VerifiedGarbage.Impl.Scrub.PPC64LE
+public import VerifiedGarbage.Spec.Ecdsa.BrainpoolP224r1
 public import VerifiedGarbage.Spec.Ecdsa.BrainpoolP256r1
 public import VerifiedGarbage.Spec.Ecdsa.BrainpoolP320r1
 public import VerifiedGarbage.Spec.Ecdsa.BrainpoolP384r1
@@ -71,6 +73,11 @@ def p521Verify : Prog isa :=
 def secp256k1Verify : Prog isa :=
   scrubAll 32 112 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v18, .v19]⟩
     (Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false Impl.Ecdsa.Verify.PPC64LE.verifySecp256k1)
+
+/-- `Spec.Ecdsa.BrainpoolP224r1.verifyHashApi`'s function, as emitted. -/
+def brainpoolp224r1Verify : Prog isa :=
+  scrubAll 32 112 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v18, .v19]⟩
+    (Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false Impl.Ecdsa.Verify.PPC64LE.verifyBrainpoolP224r1)
 
 /-- `Spec.Ecdsa.BrainpoolP256r1.verifyHashApi`'s function, as emitted. -/
 def brainpoolp256r1Verify : Prog isa :=
