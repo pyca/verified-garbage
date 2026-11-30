@@ -68,6 +68,7 @@ differential!(p384, P384, 48, SECP384R1);
 differential!(p521, P521, 66, SECP521R1);
 differential!(secp256k1, Secp256k1, 32, SECP256K1);
 #[cfg(any(
+    target_arch = "x86",
     target_arch = "x86_64",
     target_arch = "aarch64",
     target_arch = "powerpc64"

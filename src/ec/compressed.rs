@@ -96,6 +96,7 @@ codec!(
     vg_ec_secp256k1_decompress_public_key_auto
 );
 #[cfg(any(
+    target_arch = "x86",
     target_arch = "x86_64",
     target_arch = "aarch64",
     target_arch = "powerpc64"
@@ -147,6 +148,7 @@ codec!(
 #[cfg(test)]
 mod tests {
     #[cfg(any(
+        target_arch = "x86",
         target_arch = "x86_64",
         target_arch = "aarch64",
         target_arch = "powerpc64"
@@ -222,6 +224,7 @@ mod tests {
     cases!(p521, P521, 66);
     cases!(secp256k1, Secp256k1, 32);
     #[cfg(any(
+        target_arch = "x86",
         target_arch = "x86_64",
         target_arch = "aarch64",
         target_arch = "powerpc64"
