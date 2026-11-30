@@ -51,7 +51,7 @@ copied to `R` (which the table does not use) and `3 b R mod p` (`b3`) put in
 def buildStepA (b3 : Nat) (fn : String) : Prog isa :=
   .seq (.block [.alu .sub .rbx (.imm 1)]) <|
   .seq (.block (setConst K.M.n K.neg b3 ++ copyPt K.M.n K.R K.P)) <|
-  .seq (.call fn (fprogB K.M (rcb { K.S with b3 := K.neg } K.R K.E K.D))) <|
+  .seq (.call fn (fprogB (addMod K.M) (rcb { K.S with b3 := K.neg } K.R K.E K.D))) <|
   .seq (.block (copyPt K.M.n K.E K.D)) <| .seq (storeEntry K 6) (.block [.alu .test .rbx (.reg .rbx)])
 
 /-- The table, as `build`, by `buildStepA`. -/
@@ -84,7 +84,7 @@ def stepA (b3 : Nat) (fn : String) : Prog isa :=
   .seq (.block ((tc K).digit ++ select K)) <|
   .seq (.block (tc K).negY) <|
   .seq (.block (setConst K.M.n K.neg b3)) <|
-  .seq (.seq (.call fn (fprogB K.M (rcb { K.S with b3 := K.neg } K.R K.E K.D)))
+  .seq (.seq (.call fn (fprogB (addMod K.M) (rcb { K.S with b3 := K.neg } K.R K.E K.D)))
     (.block (copyPt K.M.n K.R K.D))) <|
   .block [.alu .test .rbx (.reg .rbx)]
 

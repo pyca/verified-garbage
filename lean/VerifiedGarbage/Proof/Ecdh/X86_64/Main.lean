@@ -94,7 +94,7 @@ theorem ecFinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s bas
   · have hra : Reg.rax ∉ Cfg.saved.map Prod.fst := by decide
     rw [r₄ _ hra, e₃, hrcx₂, mask_bit]
 
-theorem middle_eq (c : Cfg) {s : State} {Q : State → Prop} : WP isa (Impl.Ecdh.X86_64.Cfg.middle c).inline s Q ↔
+theorem middle_eq (hc : BaseCfgOk c) {s : State} {Q : State → Prop} : WP isa (Impl.Ecdh.X86_64.Cfg.middle c).inline s Q ↔
     WP isa (.seq ((opProg c.MP' (.mul (c.sl XM) (c.sl RX) (c.sl ACC))).inline)
     (.seq ((opProg c.MP' (.mul (c.sl X) (c.sl XM) (c.sl ONE))).inline)
     (.block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ Impl.Ecdh.X86_64.Cfg.finish c)))) s Q := by
@@ -106,7 +106,7 @@ theorem middle_eq (c : Cfg) {s : State} {Q : State → Prop} : WP isa (Impl.Ecdh
     have e : ∀ o a b, opProg c.MP' (.mul o a b) = c.mulPF o a b := fun o a b => by
       simp only [Cfg.mulPF, h9, ite_false]
     rw [e, e]
-    exact affineX_wp h
+    exact affineX_wp hc h
   · exact Iff.rfl
 
 /-- Whether the result is a shared secret: the peer's key (`V`), `d` in
@@ -133,7 +133,7 @@ theorem middle_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
   obtain hf : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
-  rw [middle_eq]
+  rw [middle_eq hc]
   obtain hM := modP_of hc F.mp
   have hone : sv c base s ONE = 1 := F.one
   -- `XM = X · ACC`.

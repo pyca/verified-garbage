@@ -892,6 +892,9 @@ theorem slSub_ok {M : Mod} {m : Nat} (hMn : M.n = c.n) (hMt : M.tmp = c.sl TMP) 
   rw [hMn] at this
   exact this
 
+theorem mulPS_eq (hc : BaseCfgOk c) (o a b : Nat) : c.mulPS o a b = .block (Impl.Mont.X86_64.mul c.MP' o a b) :=
+  opProgI_eq hc.mp_fn _
+
 theorem final_eq (c : Cfg) : (Impl.Ecdsa.Verify.X86_64.Cfg.final c).inline =
     .seq ((c.mulPS (c.sl XM) (c.sl RX) (c.sl ACC)).inline)
     (.seq ((c.mulPS (c.sl X) (c.sl XM) (c.sl ONE)).inline)
@@ -925,7 +928,7 @@ theorem tail_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → Bit
   obtain F₁ := F.unch h7 hn fixedOk_pwW U₁
   obtain e₁ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c base s₁ i = sv c base s i := fun hi hl =>
     sv_unch U₁ h7 hn hi (apart_pwW hi hl)
-  rw [final_eq, List.append_assoc]
+  rw [final_eq, mulPS_eq hc, mulPS_eq hc, List.append_assoc]
   -- `XM = X · ACC`.
   obtain hM₁ := modP_of hc F₁.mp
   refine WP.seq (WP.mono (slMul_ok (MP'_n c) (MP'_tmp c) (MP'_mo c) h7 hs₁ hM₁ (o := XM) (a := RX) (b := ACC) (by decide)

@@ -280,9 +280,9 @@ theorem generalStep_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
     (hF : TCombFixed K C base size s₀ k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     {j : Nat} {s : State} (hj : 1 ≤ j) (hjn : j ≤ K.J)
     (hI : TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s j)
-    (haS : tmv C K.M.n base s₀ K.S.a = Fin.ofNat C.p C.a) {fn : String} (hnc : Mont.callOf K.M = none)
+    (haS : tmv C K.M.n base s₀ K.S.a = Fin.ofNat C.p C.a) {fn : String} (hf : K.M.fn = none) (hnc : Mont.callOf K.M = none)
     (h10 : K.M.n ≤ 10) (publicLookup : Bool := false) :
-    WP isa (K.generalStep b3 fn publicLookup).inline s fun s' =>
+    WP isa (K.generalStep b3 (some fn) publicLookup).inline s fun s' =>
       TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s' (j - 1) ∧
         s'.zf = some (decide (j - 1 = 0)) := by
   have hn := hI.scr.nowrap
@@ -297,7 +297,7 @@ theorem generalStep_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
   refine WP.of_syms ?_
   unfold TCombCfg.generalStep
   simp only [Code.inline]
-  rw [← Code.inline_of_noCalls (VG.Proof.Weierstrass.X86_64.fprogB_noCalls hnc (rcb K.generalS K.A K.E K.D))]
+  rw [← Code.inline_of_noCalls (VG.Proof.Weierstrass.X86_64.fprogB_noCalls hf hnc (rcb K.generalS K.A K.E K.D))]
   rw [show (if publicLookup then Code.block K.selectPublic else K.selectL : Prog isa).inline =
     (if publicLookup then Code.block K.selectPublic else K.selectL) by cases publicLookup <;> rfl]
   refine WP.seq ?_
@@ -558,9 +558,9 @@ theorem generalComb_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
     (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
     (hM : ModOkW K.M size C.p s.mem base)
     (hF : TCombFixed K C base size s k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
-    (haS : tmv C K.M.n base s K.S.a = Fin.ofNat C.p C.a) {fn : String} (hnc : Mont.callOf K.M = none)
+    (haS : tmv C K.M.n base s K.S.a = Fin.ofNat C.p C.a) {fn : String} (hf : K.M.fn = none) (hnc : Mont.callOf K.M = none)
     (h10 : K.M.n ≤ 10) (publicLookup : Bool := false) :
-    WP isa (K.generalComb b3 fn publicLookup).inline s fun s' => KeepRegs (powClob K.M.n) s s' ∧
+    WP isa (K.generalComb b3 (some fn) publicLookup).inline s fun s' => KeepRegs (powClob K.M.n) s s' ∧
       Unch base (tcombW K) s.mem s'.mem ∧ ModOkW K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
       Rep C (tmv C K.M.n base s' K.A.x) (tmv C K.M.n base s' K.A.y) (tmv C K.M.n base s' K.A.z)
@@ -573,7 +573,7 @@ theorem generalComb_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
   refine WP.seq (WP.mono (tcomb_init_ok hL hV hpn hs hM hF) fun s₆ I₆ => ?_)
   exact countLoop_ok (Inv := fun j s' =>
       TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s s' j) (n := K.J)
-    (fun j s' h1 h2 hi => generalStep_ok hL hC b3 hb hbm hG hV hpn hF h1 h2 hi haS hnc h10 publicLookup)
+    (fun j s' h1 h2 hi => generalStep_ok hL hC b3 hb hbm hG hV hpn hF h1 h2 hi haS hf hnc h10 publicLookup)
     (fun s' hi => ⟨hi.keep, hi.unch, hi.mod, hi.lt, by rw [← combEW_zero hk]; exact hi.rep⟩)
     hJ.1 I₆
 
@@ -705,7 +705,7 @@ theorem gMulG_ok' (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} (hd : CombOk 
     show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₁.mem _ (c.sl AP) c.n) = _
     rw [hap₁]; exact toM_cmont hc _
   refine WP.mono (generalComb_ok (tcombLayG hc hd) hC (c.mont (3 * c.C.b)) (hmont _) (toM_cmont hc _)
-      hc.onG (tcombValsG hc hC hW) hc.p_lt hs₁ ((modP_of hc hmp₁).inl c.hot) hF haS hnc
+      hc.onG (tcombValsG hc hC hW) hc.p_lt hs₁ ((modP_of hc hmp₁).inl c.hot) hF haS hc.mh_fn hnc
       (show c.n ≤ 10 by omega_using [h7]))
     fun s' ⟨K', U', M', L', R'⟩ =>
       ⟨(k₁.mono fun r hr => by rw [List.mem_singleton.mp hr]; simp [powClob, clob]).trans K', ?_, M'.of_inl, L', R'⟩

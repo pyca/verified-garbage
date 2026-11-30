@@ -122,7 +122,7 @@ theorem stage₃ (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {s : State} (hS
   obtain hnR := unitMod_pow_two hc.n_odd (64 * c.n)
   have F := hS.fixed
   refine WP.seq ?_
-  rw [middle_eq]
+  rw [middle_eq hc]
   refine midOps_ok hc hS.scr (modP_of hc F.mp) (modN_of hc F.mn) hS.acc_lt F.one F.zero F.r2n
     fun s₇ Mp => ?_
   obtain F₇ := F.unch h7 hn (fixedOk_slW (l := [XM, X, RR, KM, TMP]) (by decide)) Mp.unch

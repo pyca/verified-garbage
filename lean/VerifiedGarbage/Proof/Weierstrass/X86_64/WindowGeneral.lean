@@ -210,11 +210,11 @@ theorem buildStepA_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL 
     (hF : WinFixedA K C base s₀ P k) {m : Nat} (h1 : 1 ≤ m)
     (h7 : m ≤ 7) {s : State} (hI : BuildInvE K C base size P s₀ m s) {b3 : Nat} (hb : b3 < C.p)
     (hbm : toM C.p (2 ^ (64 * K.M.n)) b3 = Fin.ofNat C.p (3 * C.b)) {fn : String}
-    (hnc : (fprogB K.M (rcb { K.S with b3 := K.neg } K.R K.E K.D)).noCalls = true) :
+    (hf : K.M.fn = none) (hnc : (fprogB K.M (rcb { K.S with b3 := K.neg } K.R K.E K.D)).noCalls = true) :
     WP isa (WinCfg.buildStepA K b3 fn).inline s fun s' =>
       BuildInvE K C base size P s₀ (m + 1) s' ∧ s'.zf = some (decide (8 - (m + 1) = 0)) := by
   have hn := hI.inv.scr.nowrap
-  rw [WinCfg.buildStepA]
+  rw [WinCfg.buildStepA, addMod_eq hf]
   simp only [Code.inline]
   rw [← Code.inline_of_noCalls hnc]
   refine WP.seq (WP.mono (decRbx_ok s (j := 8 - m) (by omega_using [h1, h7]) (by omega_using [h1, h7]) hI.rbx) fun s₁ ⟨x₁, k₁⟩ => ?_)
@@ -567,7 +567,7 @@ theorem buildA_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : Wi
     (hP : onCurve C P = true) {s : State} (hs : Scr s base size) (hM : ModOkW K.M size C.p s.mem base)
     (hF : WinFixedA K C base s P k) (hpn : C.p < 2 ^ (64 * K.M.n)) {b3 : Nat} (hb : b3 < C.p)
     (hbm : toM C.p (2 ^ (64 * K.M.n)) b3 = Fin.ofNat C.p (3 * C.b)) {fn : String}
-    (hnc : (fprogB K.M (rcb { K.S with b3 := K.neg } K.R K.E K.D)).noCalls = true) :
+    (hf : K.M.fn = none) (hnc : (fprogB K.M (rcb { K.S with b3 := K.neg } K.R K.E K.D)).noCalls = true) :
     WP isa (WinCfg.buildA K b3 fn).inline s (BuildInv K C base size P s 8) := by
   have hn := hs.nowrap
   obtain s1 := tblPt_slots K (m := 1) (Nat.le_refl _) (by omega_arith)
@@ -685,7 +685,7 @@ theorem buildA_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : Wi
       rw [m₃, c1, c2, c3, kP _ (by simp), kP _ (by simp), kP _ (by simp), mul_one_pt]
       exact hF.pt
   exact countLoop_ok (Inv := fun j t => BuildInvE K C base size P s (8 - j) t) (n := 7)
-    (fun j t h1 h2 hi => WP.mono (buildStepA_ok hL hp hC hP hpn hF (m := 8 - j) (by omega_arith) (by omega_arith) hi hb hbm hnc)
+    (fun j t h1 h2 hi => WP.mono (buildStepA_ok hL hp hC hP hpn hF (m := 8 - j) (by omega_arith) (by omega_arith) hi hb hbm hf hnc)
       fun u ⟨I, z⟩ => ⟨by rw [show 8 - (j - 1) = 8 - j + 1 by omega_arith]; exact I,
         by rw [z]; congr 1; simp only [decide_eq_decide]; omega_arith⟩)
     (fun t hi => hi.inv) (by decide) I₁
@@ -896,11 +896,11 @@ theorem winStepA_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : 
     (hk8 : 8 * geom K.J ≤ k) {j : Nat} {s : State} (hj : 1 ≤ j) (hjn : j ≤ K.J)
     (hI : WinInv K C base size k P s₀ s j) {b3 : Nat} (hb : b3 < C.p)
     (hbm : toM C.p (2 ^ (64 * K.M.n)) b3 = Fin.ofNat C.p (3 * C.b)) {fn : String}
-    (hnc : (fprogB K.M (rcb { K.S with b3 := K.neg } K.R K.E K.D)).noCalls = true) :
+    (hf : K.M.fn = none) (hnc : (fprogB K.M (rcb { K.S with b3 := K.neg } K.R K.E K.D)).noCalls = true) :
     WP isa (WinCfg.stepA K b3 fn).inline s fun s' =>
       WinInv K C base size k P s₀ s' (j - 1) ∧ s'.zf = some (decide (j - 1 = 0)) := by
   have hJ := hL.J
-  rw [WinCfg.stepA]
+  rw [WinCfg.stepA, addMod_eq hf]
   simp only [Code.inline]
   rw [← Code.inline_of_noCalls hnc]
   refine WP.seq (WP.mono (decRbx_ok s hj (by omega_using [hjn, hJ]) hI.rbx) fun s₁ ⟨b₁, k₁⟩ => ?_)
@@ -991,7 +991,7 @@ theorem windowA_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : W
     (hM : ModOkW K.M size C.p s.mem base) (hF : WinFixedA K C base s P k) (hk : k < 16 ^ K.J)
     (hk8 : 8 * geom K.J ≤ k) {b3 : Nat} (hb : b3 < C.p)
     (hbm : toM C.p (2 ^ (64 * K.M.n)) b3 = Fin.ofNat C.p (3 * C.b)) {fn : String}
-    (hnc : (fprogB K.M (rcb { K.S with b3 := K.neg } K.R K.E K.D)).noCalls = true) :
+    (hf : K.M.fn = none) (hnc : (fprogB K.M (rcb { K.S with b3 := K.neg } K.R K.E K.D)).noCalls = true) :
     WP isa (WinCfg.windowA K b3 fn).inline s fun s' => KeepRegs (powClob K.M.n) s s' ∧
       Unch base (winW K) s.mem s'.mem ∧ ModOkW K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s'.mem base x K.M.n < C.p) ∧
@@ -1001,7 +1001,7 @@ theorem windowA_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : W
   have hJ := hL.J
   rw [WinCfg.windowA]
   simp only [Code.inline]
-  refine WP.seq (WP.mono (buildA_ok hL hp hC hP hs hM hF hpn hb hbm hnc) fun s₁ B => ?_)
+  refine WP.seq (WP.mono (buildA_ok hL hp hC hP hs hM hF hpn hb hbm hf hnc) fun s₁ B => ?_)
   obtain S₁ : WinSt K C base size P s s₁ :=
     ⟨B.scr, B.keep, B.unch, B.mod, B.tbl⟩
   obtain ⟨rxy, rxz, ryz, -⟩ := hL.other_ne
@@ -1066,7 +1066,7 @@ theorem windowA_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : W
       rw [vx, vy, vz, toM_zero, hone, winE_top hk, mul_zero_pt']
       exact rep_infinity' hC
   exact countLoop_ok (Inv := fun j s' => WinInv K C base size k P s s' j) (n := K.J)
-    (fun j s' h1 h2 hi => winStepA_ok hL hX hp hC hP hpn hone_lt hone hF hk8 h1 h2 hi hb hbm hnc)
+    (fun j s' h1 h2 hi => winStepA_ok hL hX hp hC hP hpn hone_lt hone hF hk8 h1 h2 hi hb hbm hf hnc)
     (fun s' hi => ⟨hi.st.keep, hi.st.unch, hi.st.mod, hi.lt, by rw [← winE_zero]; exact hi.rep⟩)
     hJ.1 I₅
 

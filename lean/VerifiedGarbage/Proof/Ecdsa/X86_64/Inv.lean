@@ -171,7 +171,7 @@ theorem powW_pwW {P : PowCfg} (h : powW P = slW c [ACC, PT, TMP]) :
   rcases hw with hw | hw | hw <;> simp [hw]
 
 theorem invOf_eq (hc : BaseCfgOk c) (P : InvCfg) : c.invOf P = InvCfg.inv P := by
-  unfold Cfg.invOf; rw [hc.invParts]
+  unfold Cfg.invOf; rw [hc.fns]
 
 theorem pPowI_eq (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : c.pPowI = InvCfg.inv c.invP :=
   (ite_eq_left_of_eq_true _ _ (eq_true h9)).trans (invOf_eq hc _)

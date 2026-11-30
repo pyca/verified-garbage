@@ -49,18 +49,20 @@ def selectL : Prog isa :=
   .seq (.block (K.selSetup ++ K.selInitL)) <| .seq (.loop (.block K.selBodyL) .ne) <|
   .block ((List.range K.M.n).map (fun c => .movdquStore (sc (K.E.x + 16 * c)) (selAcc c)) ++ K.selOne)
 
-/-- Iteration `j = rbx - 1`: `step`, adding by a call `fn` of `rcb`, with
-`3 b R mod p` (`b3`) put in `neg` first. -/
-def generalStep (b3 : Nat) (fn : String) (publicLookup : Bool := false) : Prog isa :=
+/-- Iteration `j = rbx - 1`: `step`, adding by a call `fn` of `rcb` (inline if
+none), with `3 b R mod p` (`b3`) put in `neg` first. -/
+def generalStep (b3 : Nat) (fn : Option String) (publicLookup : Bool := false) : Prog isa :=
   .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.digit)) <|
   .seq (if publicLookup then .block K.selectPublic else K.selectL) <|
   .seq (.block K.negY) <|
   .seq (.block (setConst K.M.n K.neg b3)) <|
-  .seq (.call fn (fprogB K.M (rcb K.generalS K.A K.E K.D))) <|
+  .seq (match fn with
+    | some f => .call f (fprogB K.M (rcb K.generalS K.A K.E K.D))
+    | none => fprogB K.M (rcb K.generalS K.A K.E K.D)) <|
   .block (K.digit ++ eqMask 0 ++ selPt K.M.n K.A K.D K.A ++ [.alu .test .rbx (.reg .rbx)])
 
 /-- `[k]G` into `A`, by `generalStep`. -/
-def generalComb (b3 : Nat) (fn : String) (publicLookup : Bool := false) : Prog isa :=
+def generalComb (b3 : Nat) (fn : Option String) (publicLookup : Bool := false) : Prog isa :=
   .seq (.block K.init) (.loop (K.generalStep b3 fn publicLookup) .ne)
 
 end VG.Impl.Weierstrass.X86_64.TCombCfg

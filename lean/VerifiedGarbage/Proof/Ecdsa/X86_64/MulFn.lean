@@ -986,7 +986,10 @@ theorem ladderBodyA_ok (hc : BaseCfgOk c) {C : Curve} {base : Addr} {k : Nat}
       (by have := hL.lay.le x (ladR_slots _ x (mem_ladRo_ladR hx)); omega_using [hn, this])
   have hE : ∀ x ∈ ladRo c.mulLadderA, tmv C c.mulLadderA.M.n base s x = tmv C c.mulLadderA.M.n base s₀ x :=
     fun x hx => by rw [tmv, hro x hx]
-  have hadd : c.addComplete.noCalls = true := fprogB_noCalls hnc _
+  have hadd : c.addComplete.noCalls = true := by
+    unfold Cfg.addComplete; rw [addMod_eq hc.mp_fn]; exact fprogB_noCalls hc.mp_fn hnc _
+  have hma : c.addComplete = fprogB c.mulLadderA.M (rcb c.mulLadderA.S c.mulLadderA.R c.mulLadderA.T c.mulLadderA.D) := by
+    unfold Cfg.addComplete; rw [addMod_eq hc.mp_fn]; rfl
   have hSl : ∀ x ∈ [c.mulLadderA.R.x, c.mulLadderA.R.y, c.mulLadderA.R.z, c.mulLadderA.D.x,
       c.mulLadderA.D.y, c.mulLadderA.D.z, c.mulLadderA.T.x, c.mulLadderA.T.y, c.mulLadderA.T.z],
       x ∈ ladSlots c.mulLadderA := ladPts_slots _
@@ -1000,7 +1003,7 @@ theorem ladderBodyA_ok (hc : BaseCfgOk c) {C : Curve} {base : Addr} {k : Nat}
   have hrdt := hL.rdt
   rw [Cfg.ladderBodyA]
   simp only [Code.inline]
-  rw [← Code.inline_of_noCalls hadd]
+  rw [← Code.inline_of_noCalls hadd, hma]
   -- `sub rbx, 1` and `T = R`.
   refine WP.seq ?_
   rw [WP.block_append_iff]

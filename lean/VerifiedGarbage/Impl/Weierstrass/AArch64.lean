@@ -79,7 +79,7 @@ def ladderFieldLayout (M : Mod) (p : Nat) : Bool :=
   let N := ladderFieldMod p
   M.n == N.n && M.mo == 64 && M.tmp == N.tmp && M.minv == N.minv &&
   (match M.red with | .general => true | .friendly _ => false) &&
-  M.tight && !M.adx && !M.sparse && !M.inl && !M.fnN && M.fnMod.isNone
+  M.tight && !M.adx && !M.sparse && !M.inl && !M.fnN && M.fnMod.isNone && M.fn.isNone
 
 def ladderProfile? (M : Mod) : Option Nat := (List.range 4).find? (ladderFieldLayout M)
 

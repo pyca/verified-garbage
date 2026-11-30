@@ -15,8 +15,8 @@ open VG.Impl.Weierstrass.AArch64
 open VG.Impl.Mont VG.Impl.Weierstrass
 theorem layout_eq {M : Mod} {p : Nat} (h : ladderFieldLayout M p = true) : M = ladderFieldMod p := by
   cases M
-  rename_i n mo tmp minv red tight adx sparse inl fnN fnMod
-  cases red <;> cases fnMod <;> simp_all [ladderFieldLayout, ladderFieldMod, Bool.and_eq_true]
+  rename_i n mo tmp minv red tight adx sparse inl fnN fnMod fn
+  cases red <;> cases fnMod <;> cases fn <;> simp_all [ladderFieldLayout, ladderFieldMod, Bool.and_eq_true]
 
 theorem same_eq {op : FOp} {p i : Nat} (h : sameLadderField op p i = true) : op = ladderFieldOp p i := by
   cases op <;> simp_all [sameLadderField, ladderFieldOp, Bool.and_eq_true]

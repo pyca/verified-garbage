@@ -105,10 +105,10 @@ theorem checkBody_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s ba
   · rw [px]; simp only [PeerOk, eE, eY, eGX]
   · rw [py]; simp only [PeerOk, eE, eY, eGY]
 
-theorem checkBody_inline (c : Cfg) :
+theorem checkBody_inline {c : Cfg} (hc : BaseCfgOk c) :
     (Impl.Ecdh.X86_64.Cfg.checkBody c).inline = Impl.Ecdh.X86_64.Cfg.checkBody c := by
-  show Code.seq _ (Impl.Ecdh.X86_64.Cfg.validate c).inline = _
-  rw [Impl.Ecdh.X86_64.Cfg.validate, blocks_inline]; rfl
+  unfold Impl.Ecdh.X86_64.Cfg.checkBody
+  rw [Code.inline, validate_eq hc, blocks_inline]; rfl
 
 /-- The registers `check` may write: `checkBody`'s, and the callee-saved
 registers, which the function copies into `xmm` registers and back. -/
@@ -152,12 +152,11 @@ theorem check_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base s
   unfold Impl.Ecdh.X86_64.Cfg.check
   cases c.checkPoint with
   | none =>
-    rw [checkBody_inline]
+    rw [checkBody_inline hc]
     exact WP.mono (checkBody_ok hc hs hmp hap hr2 hbp hf) fun s' h =>
       { h with gpr := fun r hr => h.gpr r (hK r hr) }
   | some C =>
-    show WP isa (Code.seq _ (Code.seq (Impl.Ecdh.X86_64.Cfg.checkBody c).inline _)) s _
-    rw [checkBody_inline]
+    show WP isa (Code.inline (.call _ (Cfg.invFnX (Impl.Ecdh.X86_64.Cfg.checkBody c)))) s _
     exact checkFn_ok hc hs hmp hap hr2 hbp hf
 
 theorem rsi_not_checkClob (n : Nat) : Reg.rsi ∉ checkClob n := fun h => by
