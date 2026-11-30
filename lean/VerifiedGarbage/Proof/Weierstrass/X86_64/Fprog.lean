@@ -71,15 +71,21 @@ theorem ProgKeep.of_inl {M : Mod} {base : Addr} {W : List Nat} {s s' : State} {b
     (h : ProgKeep { M with inl := b } base W s s') : ProgKeep M base W s s' :=
   ⟨h.gpr, h.rd, h.wr, h.mem⟩
 
+/-- `ModOkW` does not depend on the reductions and the instructions of the
+products (`coldMod`). -/
+theorem _root_.VG.Proof.Mont.ModOkW.coldMod {M : Mod} {size m : Nat} {mem : Mem} {base : Addr} (f : String)
+    (hM : ModOkW M size m mem base) : ModOkW (coldMod f M) size m mem base := by
+  refine ⟨hM.n0, hM.mo, hM.tmp, hM.sep, hM.val, hM.inv, ?_⟩
+  have h := hM.red
+  simp only [Mod.ok, Bool.and_eq_true] at h ⊢
+  exact ⟨⟨⟨⟨rfl, h.1.1.1.2⟩, h.1.1.2⟩, rfl⟩, h.2⟩
+
 /-- `Inv` does not depend on the reductions and the instructions of the
 products (`coldMod`). -/
 theorem Inv.coldMod {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} {V : List Nat}
     {E : Nat → Fin m} {s : State} (f : String) (h : Inv M base size m Sl V E s) :
-    Inv (coldMod f M) base size m Sl V E s := by
-  refine ⟨h.scr, ⟨h.mod.n0, h.mod.mo, h.mod.tmp, h.mod.sep, h.mod.val, h.mod.inv, ?_⟩, h.sl, h.lt, h.val⟩
-  have h := h.mod.red
-  simp only [Mod.ok, Bool.and_eq_true] at h ⊢
-  exact ⟨⟨⟨⟨rfl, h.1.1.1.2⟩, h.1.1.2⟩, rfl⟩, h.2⟩
+    Inv (coldMod f M) base size m Sl V E s :=
+  ⟨h.scr, h.mod.coldMod f, h.sl, h.lt, h.val⟩
 
 theorem Inv.of_coldMod {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} {V : List Nat}
     {E : Nat → Fin m} {s s₀ : State} {f : String} (h : Inv (Impl.Weierstrass.X86_64.coldMod f M) base size m Sl V E s)
@@ -473,6 +479,19 @@ theorem fprogB_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat �
     rw [k₂.mem x (fun w hw => hx w (List.mem_cons_of_mem _ hw)) ht,
       k₁.mem x (hx _ (List.mem_cons_self ..)) ht]
 
+/-- A field program that runs once (`coldFB`). -/
+theorem coldFB_ok {fn : Option String} {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop}
+    (hL : Lay M size Sl) (hm : UnitMod m (2 ^ (64 * M.n))) (ops : List FOp) {V : List Nat} {E : Nat → Fin m} {s : State}
+    (hI : Inv M base size m Sl V E s) (hS : ∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x)
+    (hR : readsOk ops V = true) :
+    WP isa (coldFB fn M ops).inline s fun s' => ProgKeep M base (ops.map FOp.out) s s' ∧
+      Inv M base size m Sl (validAfter ops V) (runOps ops E) s' := by
+  cases fn with
+  | none => exact fprogB_ok hL hm ops hI hS hR
+  | some f =>
+    exact WP.mono (fprogB_ok (M := Impl.Weierstrass.X86_64.coldMod f M) ⟨hL.le, hL.apart, hL.mo, hL.tmp⟩ hm ops
+      (hI.coldMod f) hS hR) fun t ⟨k, I⟩ => ⟨⟨k.gpr, k.rd, k.wr, k.mem⟩, I.of_coldMod hI.mod⟩
+
 /-- `fprogB` of `op :: ops`: the operation, then the rest. -/
 theorem fprogB_cons_iff {M : Mod} {op : FOp} {ops : List FOp} {s : State} {Q : State → Prop} :
     WP isa (fprogB M (op :: ops)).inline s Q ↔
@@ -480,6 +499,11 @@ theorem fprogB_cons_iff {M : Mod} {op : FOp} {ops : List FOp} {s : State} {Q : S
   cases ops with
   | nil => exact ⟨fun h => WP.mono h fun _ h => WP.block_nil h, fun h => WP.mono h fun _ h => WP.block_nil_iff.mp h⟩
   | cons op' ops => exact WP.seq_iff
+
+theorem coldFB_cons_iff {fn : Option String} {M : Mod} {op : FOp} {ops : List FOp} {s : State} {Q : State → Prop} :
+    WP isa (coldFB fn M (op :: ops)).inline s Q ↔
+      WP isa (coldFB fn M [op]).inline s fun t => WP isa (coldFB fn M ops).inline t Q := by
+  cases fn <;> exact fprogB_cons_iff
 
 /-- `fprogB` of `a ++ b`: `a`, then `b`. -/
 theorem fprogB_append_iff {M : Mod} :
