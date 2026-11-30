@@ -404,6 +404,13 @@ def winAddFn : String :=
     | some C => s!"vg_{C.curve}_win_add"
     | none => "vg_win_add") ++ c.fnSuffix
 
+/-- The name of the function that `WinCfg.window`'s doublings call, as
+`winAddFn`: the joint verifier's (`PointOps.dblCall`). -/
+def winDblFn : String :=
+  (match c.checkPoint with
+    | some C => s!"vg_{C.curve}_jac_double_core"
+    | none => "vg_jac_double_core") ++ c.fnSuffix
+
 /-- `k + offset J` and its bits, from the slot at `k`. -/
 def winPrep (k : Nat) : Prog isa :=
   .seq (.block (WinCfg.addConst c.n k c.winK (WinCfg.offset c.winJ)))

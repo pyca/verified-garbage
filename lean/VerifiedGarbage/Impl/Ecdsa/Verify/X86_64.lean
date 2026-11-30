@@ -163,7 +163,7 @@ def mulV : Prog isa :=
   if c.n ≤ 9 ∧ c.windows = true then
     .seq (.block (setConst c.n (c.sl Impl.Ecdh.X86_64.BP) (c.mont c.C.b)))
       (.seq (c.winPrep (c.sl V)) (WinCfg.window (c.winCfg Impl.Ecdh.X86_64.PX Impl.Ecdh.X86_64.PY
-        Impl.Ecdh.X86_64.BP) c.winAddFn))
+        Impl.Ecdh.X86_64.BP) c.winAddFn c.winDblFn))
   else .seq (bits (c.sl V) (bitsAt c.n 0) (8 * c.n)) (ladder (Impl.Ecdh.X86_64.Cfg.ladderQ c))
 
 /-- `[u]G + [v]Q`, into `R`, from `u` and `v`; for a curve with
