@@ -258,8 +258,8 @@ call {vg_rfc6979_save}
 jne 21b
 .base64 "MclIiQwkSIlMJAhIiUwkEEiJTCQYSIlMJCBIiUwkKEiJTCQwSIlMJDhIiUwkQEiJTCRISIlMJFBIiUwkWEiJTCRgSIlMJGhIiUwkcEiJTCR4SImMJOgAAABIiYwk8AAAAEiJjCT4AAAASImMJAABAABIiYwkCAEAAEiJjCQQAQAASImMJBgBAABIiYwkIAEAAEiJjCQoAQAASImMJDABAABIiYwkOAEAAEiJjCRAAQAASImMJEgBAABIiYwkUAEAAEiJjCRYAQAASImMJGABAABIiYwkaAEAAEiJjCRwAQAASImMJHgBAABIiYwkgAEAAEiJjCSIAQAASImMJJABAABIiYwkmAEAAEiJjCSgAQAASImMJKgBAABIiYwksAEAAEiJjCS4AQAASImMJMABAABIiYwkyAEAAEiJjCTQAQAASImMJNgBAABIiYwk4AEAAEiJjCToAQAASImMJPABAABIiYwk+AEAAEiJjCQAAgAASImMJAgCAABIiYwkEAIAAEiJjCQYAgAASImMJCACAABIiYwkKAIAAEiJjCQwAgAASImMJDgCAABIiYwkQAIAAEiJjCRIAgAASImMJFACAABZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSI1kJPhMiRwkSI2kJIj9///zD3+EJGgCAADzD3+EJFgCAADzD3+EJEgCAADzD3+EJDgCAADzD3+EJCgCAADzD3+EJBgCAADzD3+EJAgCAADzD3+EJPgBAADzD3+EJOgBAADzD3+EJNgBAADzD3+EJMgBAADzD3+EJLgBAADzD3+EJKgBAADzD3+EJJgBAADzD3+EJIgBAADzD3+EJHgBAADzD3+EJGgBAADzD3+EJFgBAADzD3+EJEgBAADzD3+EJDgBAADzD3+EJCgBAADzD3+EJBgBAADzD3+EJAgBAADzD3+EJPgAAADzD3+EJOgAAADzD3+EJNgAAADzD3+EJMgAAADzD3+EJLgAAADzD3+EJKgAAADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSI2kJHgCAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_rfc6979_save = sym super::ecdsa_brainpoolp256r1::vg_rfc6979_save::vg_rfc6979_save,
-        vg_rfc6979_restore = sym super::ecdsa_brainpoolp256r1::vg_rfc6979_restore::vg_rfc6979_restore,
+        vg_rfc6979_save = sym super::ecdsa_brainpoolp224r1::vg_rfc6979_save::vg_rfc6979_save,
+        vg_rfc6979_restore = sym super::ecdsa_brainpoolp224r1::vg_rfc6979_restore::vg_rfc6979_restore,
         vg_ecdsa_brainpoolp256r1_sign_k = sym super::ecdsa_brainpoolp256r1::vg_ecdsa_brainpoolp256r1_sign_k::vg_ecdsa_brainpoolp256r1_sign_k,
     )
 }
@@ -279,19 +279,3 @@ pub(crate) mod vg_brainpoolp256r1_mul_n;
 #[rustfmt::skip]
 #[path = "internal/vg_ecdsa_brainpoolp256r1_sign_k.rs"]
 pub(crate) mod vg_ecdsa_brainpoolp256r1_sign_k;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rfc6979_restore.rs"]
-pub(crate) mod vg_rfc6979_restore;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rfc6979_save.rs"]
-pub(crate) mod vg_rfc6979_save;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha224_init_core.rs"]
-pub(crate) mod vg_sha224_init_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sha384_init_core.rs"]
-pub(crate) mod vg_sha384_init_core;
