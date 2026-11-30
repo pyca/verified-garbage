@@ -174,7 +174,7 @@ def maskK : List Instr :=
 up to nine words when enabled (`d` reduced below `2^nbits` first), else by the ladder,
 calling `vg_<curve>_mul` if the curve has it (`Cfg.mulRun`). -/
 def mulQ : Prog isa :=
-  if c.n ≤ 9 ∧ c.windows = true then .seq (.block (maskK c)) (.seq (c.winPrep (c.sl K)) (WinCfg.window (c.winCfg PX PY BP)))
+  if c.n ≤ 9 ∧ c.windows = true then .seq (.block (maskK c)) (.seq (c.winPrep (c.sl K)) (WinCfg.window (c.winCfg PX PY BP) c.winAddFn))
   else match c.mul with
     | some C => .seq (.block (copy c.n (c.sl RX) (c.sl PX) ++ copy c.n (c.sl RY) (c.sl PY)))
         (c.mulRun C)

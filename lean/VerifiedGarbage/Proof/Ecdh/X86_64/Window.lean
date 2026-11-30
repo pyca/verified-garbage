@@ -473,7 +473,7 @@ theorem winMul_ok (hc : BaseCfgOk c) (hA : AM3 c.C) (h9 : c.n ≤ 9) (hC : Law c
       (tmv c.C c.n base s (c.sl ONEP)) P) {ks : Nat} (hks : ks < 45)
     (hk8 : sv c base s ks < 2 ^ c.nbits) {rest : Prog isa} {R : State → Prop}
     (h : ∀ s', WinMulPost c base P (sv c base s ks) s s' → WP isa rest s' R) (hkT : ks ≠ TMP := by decide) :
-    WP isa (.seq (.seq (c.winPrep (c.sl ks)) (WinCfg.window (winQ c)).inline) rest) s R := by
+    WP isa (.seq (.seq (c.winPrep (c.sl ks)) (WinCfg.window (winQ c) c.winAddFn).inline) rest) s R := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
@@ -541,7 +541,7 @@ theorem winMul_ok (hc : BaseCfgOk c) (hA : AM3 c.C) (h9 : c.n ≤ 9) (hC : Law c
       exact b₂ t (by omega_arith)
   refine WP.mono (window_ok (winLayQ hc h9) (winXQ hc h9) hpR hC hA hP hc.p_lt (hmont 1)
     (show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 by rw [toM_cmont hc]; rfl) hs₂ (hM₂.inl c.hot) hF
-    (by rw [hJ]; exact hrec) (Nat.le_add_left _ _)) fun s₃ ⟨K₃, U₃, M₃, L₃, R₃⟩ => h s₃ ?_
+    (by rw [hJ]; exact hrec) (Nat.le_add_left _ _) c.winAddFn) fun s₃ ⟨K₃, U₃, M₃, L₃, R₃⟩ => h s₃ ?_
   rw [winW_eq] at U₃
   rw [hJ, Nat.add_sub_cancel] at R₃
   obtain c₁ : ∀ r ∈ [Reg.rax, .r8], r ∈ powClob c.n := by

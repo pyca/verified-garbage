@@ -362,6 +362,21 @@ theorem opMulP_ok {M : Mod} {base : Addr} {Z m : Nat} {s : State} (hs : Scr s ba
       · rw [hfn] at h; exact absurd h (by simp)
     · exact hin
 
+/-- Field operations call nothing where the products are not calls
+(`Mont.callOf M = none`): so a call of them, such as the complete addition's
+function (`vg_<curve>_add_complete`), runs as they do inlined. -/
+theorem fprogB_noCalls {M : Mod} (h : Mont.callOf M = none) (ops : List FOp) :
+    (fprogB M ops).noCalls = true := by
+  obtain hop : ∀ op, (opProg M op).noCalls = true := fun op => by
+    cases op <;> simp [opProg, opCall?, h, Code.noCalls]
+  unfold fprogB
+  induction ops with
+  | nil => rfl
+  | cons a l ih =>
+    cases l with
+    | nil => exact hop a
+    | cons b l => simp only [List.map_cons, progs, Code.noCalls, Bool.and_eq_true] at ih ⊢; exact ⟨hop a, ih⟩
+
 /-- A field program, its products calls where `opProg` makes them, inlined. -/
 theorem fprogB_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
     (hm : UnitMod m (2 ^ (64 * M.n))) :

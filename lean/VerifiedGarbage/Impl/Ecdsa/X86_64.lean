@@ -391,6 +391,16 @@ def winCfg (px py bm : Nat) : WinCfg where
   J := c.winJ
   one := c.mont 1
 
+/-- The suffix of the functions' names: `_adx` with BMI2 and ADX. -/
+def fnSuffix : String := if c.adx then "_adx" else ""
+
+/-- The name of the function that `WinCfg.window`'s additions call (the curve named
+by `checkPoint`). -/
+def winAddFn : String :=
+  (match c.checkPoint with
+    | some C => s!"vg_{C.curve}_win_add"
+    | none => "vg_win_add") ++ c.fnSuffix
+
 /-- `k + offset J` and its bits, from the slot at `k`. -/
 def winPrep (k : Nat) : Prog isa :=
   .seq (.block (WinCfg.addConst c.n k c.winK (WinCfg.offset c.winJ)))
@@ -431,9 +441,6 @@ def invFnX (body : Prog isa) : Prog isa :=
 `body`, keeping the callee-saved registers in `PT`'s slot (`invFnS`), or in
 `xmm` registers for fewer than six words (`invFnX`). -/
 def invFn (body : Prog isa) : Prog isa := if c.n < 6 then invFnX body else c.invFnS body
-
-/-- The suffix of the functions' names: `_adx` with BMI2 and ADX. -/
-def fnSuffix : String := if c.adx then "_adx" else ""
 
 /-- The suffix of `vg_<curve>_inv_mod_n`'s name: `fnSuffix`, but none for nine
 words, whose products modulo `n` use neither BMI2 nor ADX (`Mont.X86_64.mul`),
