@@ -67,7 +67,7 @@ theorem red_tr {Φ : Lay → Mem → State → Prop} :
       gpr_ce _ _ _ (by decide : Reg.rsi ≠ .rsp), gpr_ce _ _ _ (by decide : Reg.rdx ≠ .rsp), rsp_ce, g1, g2, g3, g4,
       sp_sub8, State.withRegions_rd, State.withRegions_wr]
     refine ⟨trivial, trivial, ?_, ret_k, ret_x hL, k_x' hL, hL.nScr⟩
-    have := hL.stk_x (d := 32) (n := 114) (e := 0) (k := 8192) (by omega_using []) (by omega_using [])
+    have := hL.stk_x (d := 40) (n := 114) (e := 0) (k := 8192) (by omega_using []) (by omega_using [])
     rw [H_eq]; simpa only [x0] using this
   · obtain ⟨x1, x2, x3, x4⟩ := regs L g₁ mx₁ m₁ a a1 c₁ f₁
     obtain ⟨y1, y2, y3, y4⟩ := regs L g₂ mx₂ m₂ b b1 c₂ f₂
@@ -104,7 +104,7 @@ theorem eq_tr (hv : EqOk v) (hct : EqCT v) :
       ((gpr_ce _ _ _ (by decide : Reg.rcx ≠ .rsp)).trans g4) (by rw [rsp_ce, g5, sp_sub8]) rfl rfl
   · obtain ⟨x1, x2, x3, x4, x5⟩ := regs L g₁ mx₁ m₁ a a1 c₁ f₁
     obtain ⟨y1, y2, y3, y4, y5⟩ := regs L g₂ mx₂ m₂ b b1 c₂ f₂
-    simp only [Contract.clear, Proof.Ed448.X86_64.verifyEquationLocal, gpr_ce _ _ _ (by decide : Reg.rdi ≠ .rsp),
+    simp only [Contract.clearN, Proof.Ed448.X86_64.verifyEquationLocal, gpr_ce _ _ _ (by decide : Reg.rdi ≠ .rsp),
       gpr_ce _ _ _ (by decide : Reg.rsi ≠ .rsp), gpr_ce _ _ _ (by decide : Reg.rdx ≠ .rsp),
       gpr_ce _ _ _ (by decide : Reg.rcx ≠ .rsp), rsp_ce, x1, x2, x3, x4, x5, y1, y2, y3, y4, y5, true_and]
     have vals : ∀ {g mx m} {t t1 : State}, Ctx L g mx m t → KeyReady L m t → Moved eqArgs t t1 →
@@ -172,14 +172,14 @@ structure VPub (s₁ s₂ : State) : Prop where
   r9 : s₁.gpr .r9 = s₂.gpr .r9
   a0 : stackArg s₁ 0 = stackArg s₂ 0
 
-theorem vPub_of {s₁ s₂ : State} (h : (Spec.Ed448.verifyContract X86_64.abi 272).pub s₁ s₂) : VPub s₁ s₂ := by
+theorem vPub_of {s₁ s₂ : State} (h : (Spec.Ed448.verifyContract X86_64.abi 280).pub s₁ s₂) : VPub s₁ s₂ := by
   sig_pub [Spec.Ed448.verifyContract, Spec.Ed448.verifySig, Spec.Ed448.scratchWords, X86_64.abi, X86_64.argRegs,
     List.range, List.range.loop] at h
   obtain ⟨a, -, c, d, e, f, g, h, i⟩ := h
   exact ⟨a, c, d, e, f, g, h, i⟩
 
 /-- Public input bytes determine the reduced challenge and signature scalar. -/
-theorem eqInputs_of {x y : State} (hp : (Spec.Ed448.verifyContract X86_64.abi 272).pub x y) :
+theorem eqInputs_of {x y : State} (hp : (Spec.Ed448.verifyContract X86_64.abi 280).pub x y) :
     EqInputs (vlay x) x.mem y.mem := by
   have h := vPub_of hp
   sig_pub [Spec.Ed448.verifyContract, Spec.Ed448.verifySig, Spec.Ed448.scratchWords, X86_64.abi, X86_64.argRegs,
@@ -212,8 +212,8 @@ theorem vlay_eq {s₁ s₂ : State} (h₁ : VPre s₁) (h₂ : VPre s₂) (h : V
 
 /-- The entry states of two runs: the precondition and the public data. -/
 abbrev VP2 (x y : State) : Prop :=
-  (Spec.Ed448.verifyContract X86_64.abi 272).pre x ∧ (Spec.Ed448.verifyContract X86_64.abi 272).pre y ∧
-    (Spec.Ed448.verifyContract X86_64.abi 272).pub x y
+  (Spec.Ed448.verifyContract X86_64.abi 280).pre x ∧ (Spec.Ed448.verifyContract X86_64.abi 280).pre y ∧
+    (Spec.Ed448.verifyContract X86_64.abi 280).pub x y
 
 /-- After `cmp rdx, 256`. -/
 abbrev ACmp (x x1 : State) : Prop :=
@@ -237,11 +237,11 @@ theorem hdr_spOnly : ∀ i ∈ hdr, SpOnly i := by
   · exact ⟨fun s₁ s₂ h => by simp [addrs, State.ea, stk, h], rfl⟩
 
 theorem verify_ct (hv : EqOk v) (hct : EqCT v) :
-    ConstantTime isa (Spec.Ed448.verifyContract X86_64.abi 272).pre (Spec.Ed448.verifyContract X86_64.abi 272).pub
+    ConstantTime isa (Spec.Ed448.verifyContract X86_64.abi 280).pre (Spec.Ed448.verifyContract X86_64.abi 280).pub
       (verifyFor v) := by
   refine RelCT.constantTime (Q := fun _ _ => True) ?_
-  have e0 : (fun s₁ s₂ => (Spec.Ed448.verifyContract X86_64.abi 272).pre s₁ ∧
-      (Spec.Ed448.verifyContract X86_64.abi 272).pre s₂ ∧ (Spec.Ed448.verifyContract X86_64.abi 272).pub s₁ s₂) =
+  have e0 : (fun s₁ s₂ => (Spec.Ed448.verifyContract X86_64.abi 280).pre s₁ ∧
+      (Spec.Ed448.verifyContract X86_64.abi 280).pre s₂ ∧ (Spec.Ed448.verifyContract X86_64.abi 280).pub s₁ s₂) =
       Ghost VP2 (fun x a => a = x) := by
     funext a b; apply propext
     exact ⟨fun h => ⟨a, b, h, rfl, rfl⟩, fun ⟨_, _, h, e₁, e₂⟩ => e₁ ▸ e₂ ▸ h⟩
@@ -257,7 +257,7 @@ theorem verify_ct (hv : EqOk v) (hct : EqCT v) :
     rw [f₁.2.2.2.2.2, f₂.2.2.2.2.2, (vPub_of hxy.2.2).rdx]) ?_ ?_)
   · -- `ctx_len < 256`.
     have hmov := ghost_step (P := VP2) (A := fun x a => ACmp x a ∧ (x.gpr .rdx).toNat < 256) (B := VMov)
-      (c := .block [.mov .r11 (.mem (stk 8)), .mov32 .rax (.imm 0)])
+      (c := .block [.mov .r11 (.mem (stk 8)), .alu32 .xor .rax (.reg .rax)])
       (block_rsp_tr (fun i hi => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
           rcases hi with rfl | rfl
@@ -265,8 +265,8 @@ theorem verify_ct (hv : EqOk v) (hct : EqCT v) :
           · exact spOnly_nomem (fun _ => rfl) rfl)
         fun a b ⟨x, y, hxy, f₁, f₂⟩ => by rw [f₁.1.1, f₂.1.1]; exact (vPub_of hxy.2.2).rsp)
       fun x y a b hxy f₁ f₂ => by
-        have mv : ∀ {x a : State}, (Spec.Ed448.verifyContract X86_64.abi 272).pre x → ACmp x a →
-            (x.gpr .rdx).toNat < 256 → WP isa (.block [.mov .r11 (.mem (stk 8)), .mov32 .rax (.imm 0)]) a
+        have mv : ∀ {x a : State}, (Spec.Ed448.verifyContract X86_64.abi 280).pre x → ACmp x a →
+            (x.gpr .rdx).toNat < 256 → WP isa (.block [.mov .r11 (.mem (stk 8)), .alu32 .xor .rax (.reg .rax)]) a
               (VMov x) := fun hx f h8 =>
           WP.mono (verifyMov_ok (vPre_of hx) f.1 f.2.1 f.2.2.1) fun x2 ⟨h, k⟩ =>
             ⟨h8, ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.trans f.2.2.2.2.1⟩,
@@ -289,7 +289,7 @@ theorem verify_ct (hv : EqOk v) (hct : EqCT v) :
           subst e₁ e₂
           rw [pushed_rsp, pushed_rsp, f₁.2.2.1 _ (by decide), f₂.2.2.1 _ (by decide), (vPub_of hxy.2.2).rsp])
       fun x y a b hxy fa fb => by
-        have en : ∀ {x a : State}, (Spec.Ed448.verifyContract X86_64.abi 272).pre x → A x a →
+        have en : ∀ {x a : State}, (Spec.Ed448.verifyContract X86_64.abi 280).pre x → A x a →
             WP isa (.block hdr) a (B x) := fun hx ⟨s₁, f, e⟩ => by
           subst e
           have h := vPre_of hx

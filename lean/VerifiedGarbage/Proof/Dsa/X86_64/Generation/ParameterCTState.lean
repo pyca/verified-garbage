@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Arith
 public import VerifiedGarbage.Proof.Bignum.X86_64.MontSq
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.SeedSearchPlanCT
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.ParameterInvariant
@@ -1569,17 +1570,18 @@ def DomainCalledBefore (p : DomainCallPublic × Addr) (s : State) : Prop :=
   (domainReturn s).Disjoint ⟨p.1.input.base, Impl.Dsa.Layout.usedBytes⟩ ∧
   (domainReturn s).Disjoint ⟨s.gpr .rdi, p.1.input.params.length⟩
 
-theorem domainCall_called_ct (M : Mont) (Sq : MontS) (name : String) :
-    RelCT isa (Two DomainCalledBefore)
-      (.call name (Generate.checkParameters Sq.mm M.mm)) (fun _ _ => True) := by
-  apply RelCT.callBody (domainCall_ct M Sq)
-  · rintro s t ⟨p, hs, ht⟩
-    refine ⟨p.1, ⟨parameters_callEntry hs.1.1 hs.2.2.2, ?_⟩,
-      ⟨parameters_callEntry ht.1.1 ht.2.2.2, ?_⟩⟩
-    · exact (State.callEntry_gpr s (by decide)).trans hs.1.2
-    · exact (State.callEntry_gpr t (by decide)).trans ht.1.2
-  · rintro s t ⟨p, hs, ht⟩
-    exact hs.2.1.trans ht.2.1.symm
+theorem domainCall_called_ct (A : SearchArith) {name : String} :
+    RelCT isa (Two DomainCalledBefore) (.call name A.check) (fun _ _ => True) := by
+  refine RelCT.call_inline_in A.checkOk (N := Two DomainCallBefore) ?_ (A.checkIn ▸ domainCall_ct A.M A.Sq)
+  rintro s t ⟨p, hs, ht⟩
+  have one {s : State} (h : DomainCalledBefore p s) :=
+    parameters_narrow h.1.1 h.2.2.1 h.2.2.2
+  refine ⟨hs.2.1.trans ht.2.1.symm, _, _, _, _, ⟨p.1, ⟨(one hs).1, ?_⟩, ⟨(one ht).1, ?_⟩⟩,
+    ⟨(one hs).2.1, (one hs).2.2.1, (one hs).2.2.2, ?_⟩, ⟨(one ht).2.1, (one ht).2.2.1, (one ht).2.2.2, ?_⟩⟩
+  · exact (State.callEntry_gpr s (by decide)).trans hs.1.2
+  · exact (State.callEntry_gpr t (by decide)).trans ht.1.2
+  · rw [A.checkIn]; exact WP.mono (parametersMain_ok A.M A.Sq (one hs).1) fun _ _ => trivial
+  · rw [A.checkIn]; exact WP.mono (parametersMain_ok A.M A.Sq (one ht).1) fun _ _ => trivial
 
 end VG.Proof.Dsa.X86_64.Generation
 
@@ -1596,8 +1598,6 @@ open VG.Proof.RsaOaep.X86_64 VG.Impl.RsaOaep.X86_64
 open VG.Impl.Dsa.Generation.Layout VG.Impl.Dsa.X86_64.Generation
 
 
-variable {checkName : String}
-
 structure ValidatePublic where
   input : ParametersInput
   B : Addr
@@ -1606,8 +1606,8 @@ structure ValidatePublic where
   base : input.base = off B domainCheck
   frame : (⟨F, frameBytes⟩ : Region).Disjoint ⟨input.base, Impl.Dsa.Layout.usedBytes⟩
   hash : (⟨S, oRsa⟩ : Region).Disjoint ⟨input.base, Impl.Dsa.Layout.usedBytes⟩
-  stack : (below F 8).Disjoint ⟨input.base, Impl.Dsa.Layout.usedBytes⟩
-  paramsStack : (below F 8).Disjoint ⟨off B packed, input.params.length⟩
+  stack : (below F 16).Disjoint ⟨input.base, Impl.Dsa.Layout.usedBytes⟩
+  paramsStack : (below F 16).Disjoint ⟨off B packed, input.params.length⟩
 
 def ValidatePublic.call (p : ValidatePublic) : DomainCallPublic := ⟨p.input, off p.B packed⟩
 
@@ -1637,29 +1637,29 @@ def ValidateResult (p : ValidatePublic) (s : State) : Prop :=
   s.gpr .rsp = p.F ∧ s.gpr .rax = BitVec.ofNat 64
     (if Spec.Dsa.checkParametersBytes p.input.pLen p.input.qLen p.input.params then 1 else 0)
 
-theorem validateCore_result (M : Mont) (Sq : MontS) {pLen qLen : Nat} {p : ValidatePublic} {s : State}
+theorem validateCore_result (A : SearchArith) {pLen qLen : Nat} {p : ValidatePublic} {s : State}
     (hp : pLen < 2 ^ 32) (hq : qLen < 2 ^ 32) (h : ValidateBefore pLen qLen p s) :
-    WP isa (.seq (.block (validateArgs pLen qLen)) (.call checkName (Impl.Dsa.X86_64.Generate.checkParameters Sq.mm M.mm)))
+    WP isa (.seq (.block (validateArgs pLen qLen)) (.call "vg_dsa_generation_check_parameters" A.check))
       s (ValidateResult p) := by
   obtain ⟨L, ⟨V, W, R, hb⟩, hs, src, heP, heQ⟩ := h
-  have step := validateCore_ok (checkName := checkName) M Sq p.input L R (by rw [hb]; exact p.base)
+  have step := validateCore_ok A p.input L R (by rw [hb]; exact p.base)
     (by rw [heP]; exact hp) (by rw [heQ]; exact hq) hs (hb ▸ src) p.frame p.hash p.stack (by simpa only [hb] using p.paramsStack)
   rw [heP, heQ] at step
   exact WP.mono step fun t ⟨hr, Lt, _, _, _⟩ =>
     ⟨Lt.rsp, by simpa only [heP, heQ] using hr⟩
 
-theorem validate_ct_of (M : Mont) (Sq : MontS) (pLen qLen : Nat)
+theorem validate_ct_of (A : SearchArith) (pLen qLen : Nat)
     (hp : pLen < 2 ^ 32) (hq : qLen < 2 ^ 32)
     {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.rsp]) (.block (validateArgs pLen qLen)) hc).isSome = true) :
-    RelCT isa (Two (ValidateBefore pLen qLen)) (validate (checkName := checkName) Sq.mm M.mm pLen qLen) (fun _ _ => True) := by
+    RelCT isa (Two (ValidateBefore pLen qLen)) (validate A.check pLen qLen) (fun _ _ => True) := by
   have core : RelCT isa (Two (ValidateBefore pLen qLen))
-      (.seq (.block (validateArgs pLen qLen)) (.call checkName (Impl.Dsa.X86_64.Generate.checkParameters Sq.mm M.mm)))
+      (.seq (.block (validateArgs pLen qLen)) (.call "vg_dsa_generation_check_parameters" A.check))
       (Two ValidateResult) := by
     refine two_post (RelCT.seq (two_piece [.rsp] ?_ ht
       (fun _ _ h => validateArgs_ready hp hq h))
-      (two_map (fun p : ValidatePublic => (p.call, p.F)) (fun _ _ h => h) (domainCall_called_ct M Sq checkName)))
-      (fun _ _ h => validateCore_result (checkName := checkName) M Sq hp hq h)
+      (two_map (fun p : ValidatePublic => (p.call, p.F)) (fun _ _ h => h) (domainCall_called_ct A)))
+      (fun _ _ h => validateCore_result A hp hq h)
     intro p s t hs ht r hr
     obtain rfl := List.mem_singleton.mp hr
     exact hs.1.rsp.trans ht.1.rsp.symm
@@ -1678,11 +1678,11 @@ theorem validate_ct_of (M : Mont) (Sq : MontS) (pLen qLen : Nat)
         obtain rfl := List.mem_singleton.mp hr
         exact hs.1.1.trans ht.1.1.symm) (by taint_decide)
 
-theorem validate_ct (M : Mont) (Sq : MontS) (pLen qLen : Nat)
+theorem validate_ct (A : SearchArith) (pLen qLen : Nat)
     (sizes : (pLen = 128 ∧ qLen = 20) ∨ (pLen = 256 ∧ qLen = 32) ∨ (pLen = 384 ∧ qLen = 32)) :
-    RelCT isa (Two (ValidateBefore pLen qLen)) (validate (checkName := checkName) Sq.mm M.mm pLen qLen) (fun _ _ => True) := by
+    RelCT isa (Two (ValidateBefore pLen qLen)) (validate A.check pLen qLen) (fun _ _ => True) := by
   rcases sizes with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  all_goals exact validate_ct_of (checkName := checkName) M Sq _ _ (by decide) (by decide) (by taint_decide)
+  all_goals exact validate_ct_of A _ _ (by decide) (by decide) (by taint_decide)
 
 end VG.Proof.Dsa.X86_64.Generation
 
@@ -2003,8 +2003,6 @@ namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 open VG.Impl.Dsa.Generation.Layout VG.Impl.RsaOaep.X86_64
 
-variable {checkName : String}
-
 structure ValidationContext where
   context : GenerationContext
   params : List Byte
@@ -2027,7 +2025,7 @@ def ValidationContext.plan (p : ValidationContext) : ValidatePublic where
   stack := (p.context.geo.stack_part p.context.geo.validationRoom).sub_left
     (below_sub (by decide) (by decide))
   paramsStack := by
-    change (below p.context.geo.F 8).Disjoint ⟨off p.context.geo.B packed, p.params.length⟩
+    change (below p.context.geo.F 16).Disjoint ⟨off p.context.geo.B packed, p.params.length⟩
     rw [p.length]
     have pn : p.context.geo.pLen ≤ 384 := by rcases p.context.geo.width with h | h | h <;> omega_using [h]
     have qn : p.context.geo.qLen ≤ 32 := by rcases p.context.geo.qWidth with h | h <;> omega_using [h]
@@ -2060,11 +2058,11 @@ theorem seedValidate_before {pLen qLen : Nat} {p : ValidationContext} {s : State
   exact ⟨hm.layout, ⟨V, W, R, (hm.slots 5 (by simp [generationSlots])).trans p.context.baseSlot⟩,
     hm.scratch.sub p.context.geo.validationRoom (by decide), source, hp, hq⟩
 
-theorem seedValidate_ct (M : Mont) (Sq : MontS) (pLen qLen : Nat)
+theorem seedValidate_ct (A : SearchArith) (pLen qLen : Nat)
     (sizes : (pLen = 128 ∧ qLen = 20) ∨ (pLen = 256 ∧ qLen = 32) ∨ (pLen = 384 ∧ qLen = 32)) :
     RelCT isa (Two (SeedValidateBefore pLen qLen))
-      (Impl.Dsa.X86_64.Generation.validate (checkName := checkName) Sq.mm M.mm pLen qLen) (fun _ _ => True) :=
-  two_map ValidationContext.plan (fun _ _ h => seedValidate_before h) (validate_ct (checkName := checkName) M Sq pLen qLen sizes)
+      (Impl.Dsa.X86_64.Generation.validate A.check pLen qLen) (fun _ _ => True) :=
+  two_map ValidationContext.plan (fun _ _ h => seedValidate_before h) (validate_ct A pLen qLen sizes)
 
 end VG.Proof.Dsa.X86_64.Generation
 end
@@ -2080,8 +2078,6 @@ section
 namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 open VG.Impl.Dsa.Generation.Layout
-
-variable {checkName : String}
 
 structure DomainFinishPublic where
   context : GenerationContext
@@ -2113,15 +2109,15 @@ theorem domainFinish_pack {pLen qLen : Nat} {p : DomainFinishPublic} {s : State}
     Spec.Dsa.encodeParams p.context.geo.pLen p.context.geo.qLen p.params
   simpa only [Spec.Dsa.encodeParams, hp, hq] using bytes
 
-theorem finishDomain_ct (M : Mont) (Sq : MontS) (pLen qLen : Nat)
+theorem finishDomain_ct (A : SearchArith) (pLen qLen : Nat)
     (sizes : (pLen = 128 ∧ qLen = 20) ∨ (pLen = 256 ∧ qLen = 32) ∨ (pLen = 384 ∧ qLen = 32)) :
     RelCT isa (Two (DomainFinishBefore pLen qLen))
-      (Impl.Dsa.X86_64.Generation.finishDomain (checkName := checkName) Sq.mm M.mm pLen qLen) (fun _ _ => True) := by
+      (Impl.Dsa.X86_64.Generation.finishDomain A.check pLen qLen) (fun _ _ => True) := by
   unfold Impl.Dsa.X86_64.Generation.finishDomain
   refine RelCT.seq (two_post
     ((two_map DomainFinishPublic.context (fun _ _ h => h.1) (pack_ct pLen qLen sizes)).mono
       (fun _ _ h => h) (fun _ _ _ => True.intro)) (fun _ _ h => domainFinish_pack h)) ?_
-  exact two_map DomainFinishPublic.validation (fun _ _ h => h) (seedValidate_ct (checkName := checkName) M Sq pLen qLen sizes)
+  exact two_map DomainFinishPublic.validation (fun _ _ h => h) (seedValidate_ct A pLen qLen sizes)
 
 end VG.Proof.Dsa.X86_64.Generation
 end
@@ -2152,17 +2148,17 @@ def SeedGeneratorAfter (pLen qLen : Nat) (p : SeedGeneratorPublic) (s : State) :
   (∃ W, GenerationMemory p.seed.context W s ∧ W 19 = p.status) ∧
   (p.status = 1 → DomainFinishBefore pLen qLen p.finish s)
 
-theorem seedGenerator_ct (M : Mont) (Sq : MontS) (N : FnNames) (n pLen qLen : Nat)
+theorem seedGenerator_ct (A : SearchArith) (N : FnNames) (n pLen qLen : Nat)
     (hl : pLen = 128 ∨ pLen = 256 ∨ pLen = 384) :
     RelCT isa (Two (SeedGeneratorBefore N n pLen qLen))
-      (Impl.Dsa.X86_64.Generation.generatorSearch Sq.mm M.mm pLen) (fun _ _ => True) :=
-  two_map SeedGeneratorPublic.plan (fun _ _ h => seedGenerator_start h) (nativeGenerator_ct M Sq pLen hl)
+      (Impl.Dsa.X86_64.Generation.generatorSearch A.power pLen) (fun _ _ => True) :=
+  two_map SeedGeneratorPublic.plan (fun _ _ h => seedGenerator_start h) (nativeGenerator_ct A pLen hl)
 
-theorem seedGenerator_after (M : Mont) (Sq : MontS) {N : FnNames} {n pLen qLen : Nat}
+theorem seedGenerator_after (A : SearchArith) {N : FnNames} {n pLen qLen : Nat}
     {p : SeedGeneratorPublic} {s : State} (h : SeedGeneratorBefore N n pLen qLen p s) :
-    WP isa (Impl.Dsa.X86_64.Generation.generatorSearch Sq.mm M.mm pLen) s (SeedGeneratorAfter pLen qLen p) := by
+    WP isa (Impl.Dsa.X86_64.Generation.generatorSearch A.power pLen) s (SeedGeneratorAfter pLen qLen p) := by
   obtain ⟨⟨⟨⟨W, hm, _⟩, _, _, _, hq, _⟩, hp, bq⟩, bp, be⟩ := h
-  have step := seedGenerator_ok M Sq hm p.value p.qValue p.domain bp be bq
+  have step := seedGenerator_ok A hm p.value p.qValue p.domain bp be bq
   rw [hp] at step
   refine WP.mono step fun t ⟨Wt, ht, _, _, bp', bq', outcome, _, _, _⟩ => ?_
   rcases outcome with ⟨hs, hr⟩ | ⟨gv, hs, hr, _, _, bg⟩
@@ -2415,8 +2411,6 @@ namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 open VG.Proof.RsaOaep.X86_64 VG.Proof.MillerRabin.X86_64 VG.Impl.Dsa.X86_64.Generation
 
-variable {checkName : String}
-
 theorem seedGeneratorBefore_congr {N : FnNames} {n pLen qLen : Nat} {p : SeedGeneratorPublic} {s t : State}
     (h : SeedGeneratorBefore N n pLen qLen p s) (hm : t.mem = s.mem) (hk : Keep [.rax] s t)
     (hy : t.syms = s.syms) : SeedGeneratorBefore N n pLen qLen p t :=
@@ -2456,8 +2450,6 @@ section
 namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 open VG.Proof.MillerRabin.X86_64 VG.Impl.Dsa.X86_64.Generation
-
-variable {checkName : String}
 
 def SeedAttemptBefore (N : FnNames) (n pLen qLen : Nat) (p : SeedPublic) (s : State) : Prop :=
   SeedBefore N n qLen p s ∧ p.context.geo.pLen = pLen

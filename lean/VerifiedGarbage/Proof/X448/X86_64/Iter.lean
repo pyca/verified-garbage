@@ -1,6 +1,10 @@
 module
 
 public import VerifiedGarbage.Proof.X448.X86_64.Env
+public import VerifiedGarbage.Impl.X86_64Scal
+import VerifiedGarbage.Proof.Framework.X86_64.VecKeep
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import VerifiedGarbage.Proof.Mont.X86_64.Ops
 public import VerifiedGarbage.Proof.X448.Ladder
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
@@ -20,12 +24,13 @@ mask in `rcx`, and `k_t` the new `swap` (a word at `SWAP`).
 namespace VG.Proof.X448.X86_64
 
 open VG VG.X86_64 VG.Impl.X448.X86_64 VG.Proof.X448
+open VG.Proof.Mont.X86_64 (xmm_setXmm' qword_lo' movqR_ok)
 
 /-- The start of `step`. -/
 def stepPre : List Instr :=
   [.alu .sub .rbx (.imm 1), .movzx8 .rax { base := .rdi, index := some .rbx, disp := BITS },
     .mov .rdx (.mem (sc SWAP)), .alu .xor .rdx (.reg .rax), .store (sc SWAP) .rax,
-    .mov32 .rcx (.imm 0), .alu .sub .rcx (.reg .rdx)]
+    .alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg .rdx)]
 
 theorem ea_bits {s : State} {base : Addr} (hr : s.gpr .rdi = base) {t : Nat}
     (hb : s.gpr .rbx = BitVec.ofNat 64 t) :
@@ -62,21 +67,19 @@ theorem stepPre_ok {s : State} {base : Addr} (hs : Scr s base) {t : Nat} (ht : t
     ite_false, reduceCtorEq, hs.rdi]) (by simp only [RegUpd.gpr_arithFlags, RegUpd.gpr_setReg,
     ite_true])]
   have hswap' : s.mem.readW (off base SWAP) 64 = BitVec.ofNat 64 sw0 := hswap
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, readSrc32, execAlu,
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, RegUpd.execAlu32_xor_self, execAlu,
     State.load64, State.store64, ea_sc, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags,
     RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.mem_setReg, RegUpd.rd_arithFlags,
     RegUpd.wr_arithFlags, RegUpd.mem_arithFlags, hs.rdi, hin, hbit, hr, hw, hswap', ite_true,
     ite_false, reduceCtorEq, Option.map_some, Option.bind_some, Option.some.injEq,
     exists_eq_left', State.setReg32]
-  have e0 : BitVec.setWidth 64 (0 : BitVec 32) = 0 := rfl
+  have e0 : BitVec.setWidth 64 0#32 = (0 : BitVec 64) := rfl
   have ek : BitVec.setWidth 64 (BitVec.ofNat 8 kt) = BitVec.ofNat 64 kt := by
     rcases (by omega_arith : kt = 0 ∨ kt = 1) with rfl | rfl <;> rfl
   refine ⟨trivial, by rw [e0]; exact mask_xor sw0 hsw kt hk, fun r hr => ?_, trivial, trivial,
     by rw [ek], rfl, rfl⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
   simp only [hr.1, hr.2.1, hr.2.2.1, hr.2.2.2, ite_false]
-
-variable {fld : Field} (hf : FieldOk fld)
 
 def opsList (fld : Field) : List Instr :=
   cswap (slot (1 : Index).val) (slot (3 : Index).val) ++
@@ -100,8 +103,12 @@ def opsList (fld : Field) : List Instr :=
   fld.mul (slot (1 : Index).val) (slot (9 : Index).val) (slot (10 : Index).val) ++
   fld.mul (slot (2 : Index).val) (slot (11 : Index).val) (slot (2 : Index).val)
 
-theorem step_eq : step fld = stepPre ++ (opsList fld ++ ([.alu .test .rbx (.reg .rbx)] : List Instr)) := by
-  delta step stepPre opsList
+variable {fld : Field} (hf : FieldOk fld wclob) (hv : scalCode (.block (opsList fld)) = true)
+
+omit hf hv in
+theorem step_eq : step fld = stepPre ++ (keepIn ++ (opsList fld ++
+    ([.movqR .rbx .xmm6, .movqR .rsi .xmm7, .alu .test .rbx (.reg .rbx)] : List Instr))) := by
+  delta step stepPre opsList keepOut
   simp only [List.append_assoc]
   rfl
 
@@ -112,32 +119,60 @@ def stepEnv (sw : Bool) (e : Env) : Env :=
     (opMul 9 5 5 (opSub 8 3 4 (opAdd 7 3 4 (opSub 6 1 2 (opAdd 5 1 2 (opSwap 2 4 sw
     (opSwap 1 3 sw e)))))))))))))))))))
 
+/-- What `keepIn` leaves: the words that `keepOut` gives back. -/
+theorem keepIn_ok (s : State) : WP isa (.block keepIn) s fun t => t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧
+    t.wr = s.wr ∧ qword (t.xmm .xmm6) 0 = s.gpr .rbx ∧ qword (t.xmm .xmm7) 0 = s.gpr .rsi := by
+  apply WP.of_runBlock
+  simp only [keepIn, runBlock_cons, runStep_some, runBlock_nil, reduceExec, XOp.exec, RegUpd.gpr_setXmm,
+    Option.some.injEq, exists_eq_left']
+  refine ⟨trivial, rfl, rfl, rfl, ?_, ?_⟩
+  · simp only [xmm_setXmm', reduceCtorEq, ite_true, ite_false, qword_lo']
+  · simp only [xmm_setXmm', ite_true, qword_lo']
+
+theorem keepOut_ok (s : State) : WP isa (.block keepOut) s fun t =>
+    t.gpr .rbx = qword (s.xmm .xmm6) 0 ∧ t.gpr .rsi = qword (s.xmm .xmm7) 0 ∧ Keeps [.rbx, .rsi] s t := by
+  rw [show keepOut = [.movqR .rbx .xmm6] ++ [.movqR .rsi .xmm7] from rfl, WP.block_append_iff]
+  refine WP.mono (movqR_ok s .rbx .xmm6) fun s₁ ⟨g₁, x₁, k₁⟩ => ?_
+  refine WP.mono (movqR_ok s₁ .rsi .xmm7) fun s₂ ⟨g₂, _, k₂⟩ => ?_
+  refine ⟨by rw [k₂.1 _ (by decide), g₁], by rw [g₂, x₁], fun r hr => ?_, k₂.2.1.trans k₁.2.1,
+    k₂.2.2.1.trans k₁.2.2.1, k₂.2.2.2.trans k₁.2.2.2⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  exact (k₂.1 r (by simpa using hr.2)).trans (k₁.1 r (by simpa using hr.1))
+
+theorem wclob_sub : clob ⊆ wclob := List.subset_append_left _ _
+
 include hf in
 /-- The field operations of an iteration, with the mask `rcx` of the swap
 bit `sw`. -/
 theorem ops_ok {s1 : State} {base : Addr} (hs1 : Scr s1 base) {sw : Bool}
     (hm : s1.gpr .rcx = mask sw) :
     WP isa (.block (opsList fld)) s1 fun s' =>
-      Keep base s1 s' ∧ E s'.mem base = stepEnv sw (E s1.mem base) := by
+      Keep base s1 s' wclob ∧ E s'.mem base = stepEnv sw (E s1.mem base) := by
   delta opsList
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono (cswapE hs1 1 3 (by decide) hm) fun s2 ⟨k2, c2, e2⟩ => ?_
+  replace k2 := k2.mono wclob_sub
   have hs2 := k2.scr hs1
   rw [WP.block_append_iff]
   refine WP.mono (cswapE hs2 2 4 (by decide) (c2.trans hm)) fun s3 ⟨k3, c3, e3⟩ => ?_
+  replace k3 := k3.mono wclob_sub
   have hs3 := k3.scr hs2
   rw [WP.block_append_iff]
   refine WP.mono (addE hs3 5 1 2) fun s4 ⟨k4, e4⟩ => ?_
+  replace k4 := k4.mono wclob_sub
   have hs4 := k4.scr hs3
   rw [WP.block_append_iff]
   refine WP.mono (subE hs4 6 1 2) fun s5 ⟨k5, e5⟩ => ?_
+  replace k5 := k5.mono wclob_sub
   have hs5 := k5.scr hs4
   rw [WP.block_append_iff]
   refine WP.mono (addE hs5 7 3 4) fun s6 ⟨k6, e6⟩ => ?_
+  replace k6 := k6.mono wclob_sub
   have hs6 := k6.scr hs5
   rw [WP.block_append_iff]
   refine WP.mono (subE hs6 8 3 4) fun s7 ⟨k7, e7⟩ => ?_
+  replace k7 := k7.mono wclob_sub
   have hs7 := k7.scr hs6
   rw [WP.block_append_iff]
   refine WP.mono (sqrE hf hs7 9 5) fun s8 ⟨k8, e8⟩ => ?_
@@ -153,12 +188,15 @@ theorem ops_ok {s1 : State} {base : Addr} (hs1 : Scr s1 base) {sw : Bool}
   have hs11 := k11.scr hs10
   rw [WP.block_append_iff]
   refine WP.mono (subE hs11 11 9 10) fun s12 ⟨k12, e12⟩ => ?_
+  replace k12 := k12.mono wclob_sub
   have hs12 := k12.scr hs11
   rw [WP.block_append_iff]
   refine WP.mono (subE hs12 4 12 13) fun s13 ⟨k13, e13⟩ => ?_
+  replace k13 := k13.mono wclob_sub
   have hs13 := k13.scr hs12
   rw [WP.block_append_iff]
   refine WP.mono (addE hs13 3 12 13) fun s14 ⟨k14, e14⟩ => ?_
+  replace k14 := k14.mono wclob_sub
   have hs14 := k14.scr hs13
   rw [WP.block_append_iff]
   refine WP.mono (a24E hf hs14 2 11) fun s15 ⟨k15, e15⟩ => ?_
@@ -171,6 +209,7 @@ theorem ops_ok {s1 : State} {base : Addr} (hs1 : Scr s1 base) {sw : Bool}
   have hs17 := k17.scr hs16
   rw [WP.block_append_iff]
   refine WP.mono (addE hs17 2 9 2) fun s18 ⟨k18, e18⟩ => ?_
+  replace k18 := k18.mono wclob_sub
   have hs18 := k18.scr hs17
   rw [WP.block_append_iff]
   refine WP.mono (mulE hf hs18 4 0 4) fun s19 ⟨k19, e19⟩ => ?_
@@ -223,7 +262,7 @@ theorem stepEnv_eval (e : Env) (st : Spec.X448.Ladder) (k : Nat) (u : Spec.X448.
     Fun.update_apply, cswap_fst, cswap_snd, h0, h1, h2, h3, h4]
   exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
-include hf in
+include hf hv in
 /-- One iteration of the ladder: from the state after the bits down to
 `n + 1` to the state after the bits down to `n`. -/
 theorem step_ok {s₀ s : State} {base : Addr} {k : Nat} {u : Spec.X448.Fe} {n : Nat} (hn : n < 448)
@@ -246,7 +285,24 @@ theorem step_ok {s₀ s : State} {base : Addr} {k : Nat} {u : Spec.X448.Fe} {n :
     simp only [E, F]
     rw [o8.fe (Or.inr (by simp only [SWAP]; omega_arith)) (by have := slot_lt i; simp only [ACC] at this; omega_arith)]
   rw [WP.block_append_iff]
-  refine WP.mono (ops_ok hf hs1 m1) fun s2 ⟨K, e2⟩ => ?_
+  refine WP.mono (keepIn_ok s1) fun s2 ⟨g2, mem2, rd2, wr2, x6, x7⟩ => ?_
+  have hs2 : Scr s2 base := ⟨by rw [g2]; exact hs1.rdi, by rw [wr2]; exact hs1.wr, hs.nowrap⟩
+  rw [WP.block_append_iff]
+  refine WP.mono (WP.vecKeep hv (ops_ok hf hs2 (sw := decide ((ladderAfter k u (n + 1)).swap ^^^ bit k n = 1))
+    (by rw [g2]; exact m1))) fun s3 ⟨⟨K0, e3⟩, x3, _⟩ => ?_
+  rw [show ([.movqR .rbx .xmm6, .movqR .rsi .xmm7, .alu .test .rbx (.reg .rbx)] : List Instr) =
+    keepOut ++ [.alu .test .rbx (.reg .rbx)] from rfl, WP.block_append_iff]
+  refine WP.mono (keepOut_ok s3) fun s4 ⟨b4, i4, k4⟩ => ?_
+  have K : Keep base s1 s4 := by
+    refine ⟨fun r hr => ?_, by rw [k4.2.2.1, K0.rd, rd2], by rw [k4.2.2.2, K0.wr, wr2], by
+      rw [k4.2.1, ← mem2]; exact K0.mem⟩
+    by_cases h1 : r = .rbx
+    · subst h1; rw [b4, x3, x6]
+    by_cases h2 : r = .rsi
+    · subst h2; rw [i4, x3, x7]
+    rw [k4.1 r (by simp [h1, h2]), K0.gpr r (by simp [wclob, hr, h1, h2]), g2]
+  have e2 : E s4.mem base = stepEnv (decide ((ladderAfter k u (n + 1)).swap ^^^ bit k n = 1)) (E s1.mem base) := by
+    rw [k4.2.1, e3, mem2]
   have hs2 := K.scr hs1
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some,
@@ -285,7 +341,7 @@ theorem step_ok {s₀ s : State} {base : Addr} {k : Nat} {u : Spec.X448.Fe} {n :
     rfl
   · rw [RegUpd.zf_arithFlags, K.gpr .rbx (by decide), b1, zf]
 
-include hf in
+include hf hv in
 /-- The ladder's loop, from the counter `n ≥ 1` down to 0. -/
 theorem loop_ok {s₀ : State} {base : Addr} {k : Nat} {u : Spec.X448.Fe}
     (hbits : ∀ t < 448, s₀.mem (off base (BITS + t)) = BitVec.ofNat 8 (bit k t)) :
@@ -297,14 +353,14 @@ theorem loop_ok {s₀ : State} {base : Addr} {k : Nat} {u : Spec.X448.Fe}
     (fun m (s : State) => 1 ≤ m ∧ m ≤ 448 ∧ LInv base k u s₀ s m) ?_ n s ⟨h1, h2, hi⟩
   intro m s ⟨h1, h2, hi⟩
   obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega_arith⟩
-  refine WP.mono (step_ok hf (by omega_arith) hbits hi) fun s' ⟨hi', hz⟩ => ?_
+  refine WP.mono (step_ok hf hv (by omega_arith) hbits hi) fun s' ⟨hi', hz⟩ => ?_
   simp only [eval, hz, Option.map_some]
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · exact .inl ⟨rfl, hi'⟩
   · refine .inr ⟨by simp only [decide_eq_false (by omega_arith : ¬m = 0), Bool.not_false], m, by omega_arith,
       by omega_arith, by omega_arith, hi'⟩
 
-include hf in
+include hf hv in
 /-- The ladder: the counter set to 448, then the loop. -/
 theorem ladder_ok {s₀ s : State} {base : Addr} {k : Nat} {u : Spec.X448.Fe}
     (hbits : ∀ t < 448, s₀.mem (off base (BITS + t)) = BitVec.ofNat 8 (bit k t))
@@ -318,7 +374,7 @@ theorem ladder_ok {s₀ s : State} {base : Addr} {k : Nat} {u : Spec.X448.Fe}
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, Option.map_some,
       State.setReg32, Option.some.injEq, exists_eq_left', RegUpd.gpr_setReg_self]
     exact ⟨rfl, fun r hr => by simp only [RegUpd.gpr_setReg, hr, ite_false], rfl, rfl, rfl⟩)
-    fun s' ⟨h1, h2, h3, h4, h5⟩ => loop_ok hf hbits 448 s' (by omega_arith) (by omega_arith) (hi s' h1 h2 h3 h4 h5))
+    fun s' ⟨h1, h2, h3, h4, h5⟩ => loop_ok hf hv hbits 448 s' (by omega_arith) (by omega_arith) (hi s' h1 h2 h3 h4 h5))
 
 /-- What a ladder leaves: the slots `x2, z2, x3, z3` (1–4) and the word
 `swap` hold the ladder's final state, and since its start (`s₀`) nothing else
@@ -351,11 +407,11 @@ structure LPre (base : Addr) (k : Nat) (u : Spec.X448.Fe) (s : State) : Prop whe
   z3 : E s.mem base 4 = 1
   swap : word s.mem base SWAP = 0
 
-include hf in
+include hf hv in
 /-- `ladder`, as a ladder: from `LPre` to `LPost`. -/
 theorem ladder_post {s : State} {base : Addr} {k : Nat} {u : Spec.X448.Fe} (h : LPre base k u s) :
     WP isa (ladder fld) s (LPost base k u s) :=
-  WP.mono (ladder_ok hf h.bits fun s' hb g m rd wr => ⟨⟨by rw [g _ (by decide)]; exact h.scr.rdi,
+  WP.mono (ladder_ok hf hv h.bits fun s' hb g m rd wr => ⟨⟨by rw [g _ (by decide)]; exact h.scr.rdi,
       by rw [wr]; exact h.scr.wr, h.scr.nowrap⟩, fun r _ hr => g r hr, hb, rd, wr,
       by rw [m]; exact Outside.refl _ _ _ _, by rw [m, h.x1], by rw [m, h.x2]; rfl, by rw [m, h.z2]; rfl,
       by rw [m, h.x3]; rfl, by rw [m, h.z3]; rfl, by rw [m, h.swap]; rfl⟩)

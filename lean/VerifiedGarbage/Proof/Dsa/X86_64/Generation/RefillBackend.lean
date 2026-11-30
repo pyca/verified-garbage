@@ -2,6 +2,8 @@ module
 
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 
+import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Arith
 public import VerifiedGarbage.Proof.Dsa.ParameterPublic
 public import VerifiedGarbage.Impl.Dsa.X86_64.ParameterSearch
 public import VerifiedGarbage.Proof.Dsa.X86_64.Generation.RefillContract
@@ -148,11 +150,6 @@ theorem roundCode_depth (v : RoundImpl) : generationDepth (Kernel.called v).run 
   have hd := v.depth
   change v.code.x86_64Depth ≤ 120 at hd
   omega_using [hd]
-
-theorem inlineMul_depth (v : RoundImpl) (o a b : Nat) : generationDepth (v.inlineMont.mm o a b) := by
-  unfold generationDepth
-  rw [v.inlineDepth]
-  exact Nat.zero_le _
 
 end VG.Proof.Dsa.X86_64.Generation
 
@@ -685,35 +682,19 @@ namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Impl.Dsa.X86_64 VG.Impl.Dsa.X86_64.Generation VG.Impl.Bignum.X86_64
 open VG.Impl.Rsa.X86_64
 
-theorem generatorPower_depth (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
-    (hs : generationDepth sq) (hm : ∀ o a b, generationDepth (mul o a b)) :
-    generationDepth (generatorPower sq mul) := by
-  unfold generationDepth at hs hm ⊢
-  unfold generatorPower Core.publicPow PublicPower.power PublicPower.powerCore
-    PublicPower.encodedPower PublicPower.expLoop PublicPower.byte PublicPower.window
-    PublicPower.squares PublicPower.squaresInit PublicPower.squaresNext
-    PublicPower.applyWindow Arithmetic.encodePower Arithmetic.constants
-    Crt.tabBuild Crt.tabBuildN Crt.toEnt Crt.copyArr R2Words.choice R2Words.fast R2Words.old VG.Impl.Bignum.X86_64.Public.R2Squares.run
-    VG.Impl.Bignum.X86_64.Public.R2Squares.init VG.Impl.Bignum.X86_64.Public.R2Squares.next
-  -- one pass: a `rw` for each node of the code read the whole goal again
-  simp only [generation_depth_seqs, Code.x86_64Depth, List.foldr_append, List.foldr_cons, List.foldr_nil,
-    Nat.max_le]
-  and_intros
-  all_goals first | exact hs | apply hm | exact (show 0 ≤ 128 by decide)
+theorem generatorPowerFresh_depth (power : Prog isa)
+    (hw : generationDepth (.call "vg_dsa_generator_power" power)) (len : Nat) :
+    generationDepth (generatorPowerFresh power len) :=
+  (show generationDepth (generatorModulus len) by exact (show 0 ≤ 128 by decide)).seq hw
 
-theorem generatorPowerFresh_depth (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
-    (hs : generationDepth sq) (hm : ∀ o a b, generationDepth (mul o a b)) (len : Nat) :
-    generationDepth (generatorPowerFresh sq mul len) :=
-  (show generationDepth (generatorModulus len) by exact (show 0 ≤ 128 by decide)).seq (generatorPower_depth sq mul hs hm)
-
-theorem generatorStep_depth (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
-    (hs : generationDepth sq) (hm : ∀ o a b, generationDepth (mul o a b)) (len : Nat) :
-    generationDepth (generatorStep sq mul len) := by
+theorem generatorStep_depth (power : Prog isa)
+    (hw : generationDepth (.call "vg_dsa_generator_power" power)) (len : Nat) :
+    generationDepth (generatorStep power len) := by
   have test : generationDepth (.block [.alu .test .rax (.reg .rax)]) := by exact (show 0 ≤ 128 by decide)
   have retry : generationDepth (.block (stackStatus 3)) := by exact (show 0 ≤ 128 by decide)
   have success : generationDepth (.block (stackStatus 1)) := by exact (show 0 ≤ 128 by decide)
   have run := (show generationDepth (.block generatorInput) by exact (show 0 ≤ 128 by decide)).seq
-    (generatorPowerFresh_depth sq mul hs hm len)
+    (generatorPowerFresh_depth power hw len)
   exact (show generationDepth (generatorRangeFromFrame len false) by exact (show 0 ≤ 128 by decide)).seq
     (test.seq (retry.ite (run.seq
       ((show generationDepth (generatorRangeFromFrame len true) by exact (show 0 ≤ 128 by decide)).seq
@@ -737,28 +718,9 @@ open VG VG.X86_64 VG.Impl.Dsa.X86_64 VG.Impl.Dsa.X86_64.Generation VG.Impl.Bignu
 open VG.Impl.Rsa.X86_64
 
 
-variable {checkName : String}
-
-theorem checkParameters_depth_bound (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
-    {n : Nat} (hs : sq.x86_64Depth ≤ n) (hm : ∀ o a b, (mul o a b).x86_64Depth ≤ n) :
-    (Generate.checkParameters sq mul).x86_64Depth ≤ n := by
-  unfold Generate.checkParameters Checks.signingKey Checks.publicPrefix Core.reduce
-    Arithmetic.reduce Arithmetic.reduceSetup Arithmetic.reduceByte Arithmetic.reduceStep
-    Core.publicPow PublicPower.power PublicPower.powerCore
-    PublicPower.encodedPower PublicPower.expLoop PublicPower.byte PublicPower.window
-    PublicPower.squares PublicPower.squaresInit PublicPower.squaresNext
-    PublicPower.applyWindow Arithmetic.encodePower Arithmetic.constants
-    Crt.tabBuild Crt.tabBuildN Crt.toEnt Crt.copyArr R2Words.choice R2Words.fast R2Words.old VG.Impl.Bignum.X86_64.Public.R2Squares.run
-    VG.Impl.Bignum.X86_64.Public.R2Squares.init VG.Impl.Bignum.X86_64.Public.R2Squares.next
-  -- one pass: a `rw` for each node of the code read the whole goal again
-  simp only [generation_depth_seqs, Code.x86_64Depth, List.foldr_append, List.foldr_cons, List.foldr_nil,
-    Nat.max_le]
-  and_intros
-  all_goals first | exact hs | apply hm | exact (Nat.zero_le n)
-
-theorem validate_depth (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
-    (hc : generationDepth (.call checkName (Generate.checkParameters sq mul))) (pLen qLen : Nat) :
-    generationDepth (validate (checkName := checkName) sq mul pLen qLen) := by
+theorem validate_depth (check : Prog isa)
+    (hc : generationDepth (.call "vg_dsa_generation_check_parameters" check)) (pLen qLen : Nat) :
+    generationDepth (validate check pLen qLen) := by
   exact ((generationDepth.block _).seq hc).seq
     ((generationDepth.block _).seq ((generationDepth.block _).ite (generationDepth.block _) .e))
 
@@ -901,33 +863,19 @@ namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Impl.Dsa.X86_64 VG.Impl.Dsa.X86_64.Generation VG.Impl.Bignum.X86_64
 open VG.Impl.Rsa.X86_64
 
-theorem generatorPower_safe (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
-    (hs : generationSafe sq) (hm : ∀ o a b, generationSafe (mul o a b)) :
-    generationSafe (generatorPower sq mul) := by
-  unfold generationSafe at hs hm ⊢
-  unfold generatorPower Core.publicPow PublicPower.power PublicPower.powerCore
-    PublicPower.encodedPower PublicPower.expLoop PublicPower.byte PublicPower.window
-    PublicPower.squares PublicPower.squaresInit PublicPower.squaresNext
-    PublicPower.applyWindow Arithmetic.encodePower Arithmetic.constants
-    Crt.tabBuild Crt.tabBuildN R2Words.choice R2Words.fast R2Words.old VG.Impl.Bignum.X86_64.Public.R2Squares.run
-    VG.Impl.Bignum.X86_64.Public.R2Squares.init VG.Impl.Bignum.X86_64.Public.R2Squares.next
-  -- one pass: a `rw` for each node of the code read the whole goal again
-  simp only [generationOk_seqs, generationOk, List.all_append, List.all_cons, hs, hm]
-  rfl
+theorem generatorPowerFresh_safe (power : Prog isa)
+    (hw : generationSafe power) (len : Nat) :
+    generationSafe (generatorPowerFresh power len) :=
+  (show generationSafe (generatorModulus len) from rfl).seq (hw.call _)
 
-theorem generatorPowerFresh_safe (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
-    (hs : generationSafe sq) (hm : ∀ o a b, generationSafe (mul o a b)) (len : Nat) :
-    generationSafe (generatorPowerFresh sq mul len) :=
-  (show generationSafe (generatorModulus len) from rfl).seq (generatorPower_safe sq mul hs hm)
-
-theorem generatorStep_safe (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
-    (hs : generationSafe sq) (hm : ∀ o a b, generationSafe (mul o a b)) (len : Nat) :
-    generationSafe (generatorStep sq mul len) := by
+theorem generatorStep_safe (power : Prog isa)
+    (hw : generationSafe power) (len : Nat) :
+    generationSafe (generatorStep power len) := by
   have test : generationSafe (.block [.alu .test .rax (.reg .rax)]) := rfl
   have retry : generationSafe (.block (stackStatus 3)) := rfl
   have success : generationSafe (.block (stackStatus 1)) := rfl
   have run := (show generationSafe (.block generatorInput) from rfl).seq
-    (generatorPowerFresh_safe sq mul hs hm len)
+    (generatorPowerFresh_safe power hw len)
   exact (show generationSafe (generatorRangeFromFrame len false) from rfl).seq
     (test.seq (retry.ite (run.seq
       ((show generationSafe (generatorRangeFromFrame len true) from rfl).seq
@@ -947,29 +895,11 @@ open VG VG.X86_64 VG.Impl.Dsa.X86_64 VG.Impl.Dsa.X86_64.Generation VG.Impl.Bignu
 open VG.Impl.Rsa.X86_64
 
 
-variable {checkName : String}
-
-theorem checkParameters_safe (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
-    (hs : generationSafe sq) (hm : ∀ o a b, generationSafe (mul o a b)) :
-    generationSafe (Generate.checkParameters sq mul) := by
-  unfold generationSafe at hs hm ⊢
-  unfold Generate.checkParameters Checks.signingKey Checks.publicPrefix Core.reduce
-    Arithmetic.reduce Arithmetic.reduceSetup Arithmetic.reduceByte Arithmetic.reduceStep
-    Core.publicPow PublicPower.power PublicPower.powerCore
-    PublicPower.encodedPower PublicPower.expLoop PublicPower.byte PublicPower.window
-    PublicPower.squares PublicPower.squaresInit PublicPower.squaresNext
-    PublicPower.applyWindow Arithmetic.encodePower Arithmetic.constants
-    Crt.tabBuild Crt.tabBuildN R2Words.choice R2Words.fast R2Words.old VG.Impl.Bignum.X86_64.Public.R2Squares.run
-    VG.Impl.Bignum.X86_64.Public.R2Squares.init VG.Impl.Bignum.X86_64.Public.R2Squares.next
-  -- one pass: a `rw` for each node of the code read the whole goal again
-  simp only [generationOk_seqs, generationOk, List.all_append, List.all_cons, hs, hm]
-  rfl
-
-theorem validate_safe (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
-    (hs : generationSafe sq) (hm : ∀ o a b, generationSafe (mul o a b)) (pLen qLen : Nat) :
-    generationSafe (validate (checkName := checkName) sq mul pLen qLen) := by
+theorem validate_safe (check : Prog isa)
+    (hc : generationSafe check) (pLen qLen : Nat) :
+    generationSafe (validate check pLen qLen) := by
   unfold validate
-  refine .seq (.seq ?_ ((checkParameters_safe sq mul hs hm).call checkName)) (.seq ?_ ?_)
+  refine .seq (.seq ?_ (hc.call _)) (.seq ?_ ?_)
   all_goals rfl
 
 end VG.Proof.Dsa.X86_64.Generation
@@ -1101,28 +1031,6 @@ end
 
 end
 
-/-! ### `Dsa.X86_64.Generation.SharedChecker`, which only this module used -/
-
-section
-
-/-! # The domain checker parameter generation calls
-
-Generation's own arithmetic (the generator search and this check) is a few
-public exponentiations, against the many Miller–Rabin rounds its
-probable-prime calls run: it multiplies with the baseline round's inlined
-Montgomery multiplication on every backend, so one checker serves them all. -/
-
-@[expose] public section
-namespace VG.Proof.Dsa.X86_64.Generation.SharedChecker
-
-def name : String := "vg_dsa_generation_check_parameters"
-
-end VG.Proof.Dsa.X86_64.Generation.SharedChecker
-
-end
-
-end
-
 /-! ### `Dsa.X86_64.Generation.BackendCorrect`, which only this module used -/
 
 section
@@ -1208,10 +1116,10 @@ theorem primeSearch_depth {H1 H256 : Stream} (h1 : HashDepth H1) (h256 : HashDep
   (callerDepth.of (generationDepth.block _)).seq
     (pSearch_depth (pAttempt_depth h1 h256 prime hp pLen qLen) _ _)
 
-theorem generatorSearch_depth (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
-    (hs : generationDepth sq) (hm : ∀ o a b, generationDepth (mul o a b)) (len : Nat) :
-    callerDepth (generatorSearch sq mul len) :=
-  tapeLoop_depth (callerDepth.of (generatorStep_depth sq mul hs hm len)) _ _
+theorem generatorSearch_depth (power : Prog isa)
+    (hw : generationDepth (.call "vg_dsa_generator_power" power)) (len : Nat) :
+    callerDepth (generatorSearch power len) :=
+  tapeLoop_depth (callerDepth.of (generatorStep_depth power hw len)) _ _
 
 theorem onSuccess_depth {body : Prog isa} (hb : callerDepth body) :
     callerDepth (onSuccess body) :=
@@ -1250,10 +1158,10 @@ theorem primeSearch_safe {H1 H256 : Stream} (h1 : HashSafety H1) (h256 : HashSaf
   (show generationSafe (.block controlBase) from rfl).seq
     (pSearch_safe (pAttempt_safe h1 h256 prime hp pLen qLen) _ _)
 
-theorem generatorSearch_safe (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
-    (hs : generationSafe sq) (hm : ∀ o a b, generationSafe (mul o a b)) (len : Nat) :
-    generationSafe (generatorSearch sq mul len) :=
-  tapeLoop_safe (generatorStep_safe sq mul hs hm len) _ _
+theorem generatorSearch_safe (power : Prog isa)
+    (hw : generationSafe power) (len : Nat) :
+    generationSafe (generatorSearch power len) :=
+  tapeLoop_safe (generatorStep_safe power hw len) _ _
 
 theorem onSuccess_safe {body : Prog isa} (hb : generationSafe body) :
     generationSafe (onSuccess body) :=
@@ -1291,8 +1199,6 @@ open VG.Proof.Dsa.X86_64.Generation VG.Proof.Pbkdf2.Md.X86_64 VG.Proof.MillerRab
 open VG.Impl.Pbkdf2.Md.X86_64 (Stream)
 open VG.Impl.Mgf1.X86_64 (sp)
 
-variable {checkName : String}
-
 /-! ## Depth -/
 
 theorem window_depth (pLen : Nat) : generationDepth (window pLen) := by
@@ -1305,41 +1211,41 @@ theorem finish_depth (pLen : Nat) : generationDepth (finish pLen) := by
   exact (show 0 ≤ 128 by decide)
 
 theorem refillAttempt_depth {H1 H256 : Stream} (h1 : HashDepth H1) (h256 : HashDepth H256)
-    (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (prime : Prog isa)
-    (hs : generationDepth sq) (hm : ∀ o a b, generationDepth (mul o a b)) (hp : callerDepth prime)
-    (hc : generationDepth (.call checkName (VG.Impl.Dsa.X86_64.Generate.checkParameters sq mul)))
+    (check power : Prog isa) (prime : Prog isa)
+    (hw : generationDepth (.call "vg_dsa_generator_power" power)) (hp : callerDepth prime)
+    (hc : generationDepth (.call "vg_dsa_generation_check_parameters" check))
     (pLen qLen : Nat) :
-    callerDepth (refillAttempt (checkName := checkName) H1 H256 sq mul prime pLen qLen) := by
-  have finish : callerDepth (finishDomain (checkName := checkName) sq mul pLen qLen) :=
+    callerDepth (refillAttempt H1 H256 check power prime pLen qLen) := by
+  have finish : callerDepth (finishDomain check pLen qLen) :=
     callerDepth.of ((show generationDepth (pack pLen qLen) by exact (show 0 ≤ 128 by decide)).seq
-      (validate_depth (checkName := checkName) sq mul hc pLen qLen))
+      (validate_depth check hc pLen qLen))
   exact ((callerDepth.of (generationDepth.block _)).seq (subgroup_depth h1 h256 prime hp qLen)).seq
     (onSuccess_depth ((primeSearch_depth h1 h256 prime hp pLen qLen).seq
       (onSuccess_depth ((callerDepth.of (window_depth pLen)).seq
-        ((generatorSearch_depth sq mul hs hm pLen).seq
+        ((generatorSearch_depth power hw pLen).seq
           ((callerDepth.of (generationDepth.block _)).seq
             ((callerDepth.of (windowShort_depth pLen)).seq (onSuccess_depth finish))))))))
 
 theorem controller_depth {H1 H256 : Stream} (h1 : HashDepth H1) (h256 : HashDepth H256)
-    (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (prime : Prog isa)
-    (hs : generationDepth sq) (hm : ∀ o a b, generationDepth (mul o a b)) (hp : callerDepth prime)
-    (hc : generationDepth (.call checkName (VG.Impl.Dsa.X86_64.Generate.checkParameters sq mul)))
+    (check power : Prog isa) (prime : Prog isa)
+    (hw : generationDepth (.call "vg_dsa_generator_power" power)) (hp : callerDepth prime)
+    (hc : generationDepth (.call "vg_dsa_generation_check_parameters" check))
     (pLen qLen : Nat) :
-    callerDepth (controller (checkName := checkName) H1 H256 sq mul prime pLen qLen) := by
-  have ha := refillAttempt_depth (checkName := checkName) h1 h256 sq mul prime hs hm hp hc pLen qLen
+    callerDepth (controller H1 H256 check power prime pLen qLen) := by
+  have ha := refillAttempt_depth h1 h256 check power prime hw hp hc pLen qLen
   have b : ∀ is : List Instr, callerDepth (.block is) := fun is => callerDepth.of (generationDepth.block is)
   exact (b _).seq (((b _).ite ((b _).seq ((b _).ite ((b _).seq (ha.seq ((b _).seq ((b _).ite (b _) _)))) _)) _).seq
     (b _))
 
 theorem code_depth {H1 H256 : Stream} (h1 : HashDepth H1) (h256 : HashDepth H256)
-    (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (prime : Prog isa)
-    (hs : generationDepth sq) (hm : ∀ o a b, generationDepth (mul o a b)) (hp : callerDepth prime)
-    (hc : generationDepth (.call checkName (VG.Impl.Dsa.X86_64.Generate.checkParameters sq mul)))
+    (check power : Prog isa) (prime : Prog isa)
+    (hw : generationDepth (.call "vg_dsa_generator_power" power)) (hp : callerDepth prime)
+    (hc : generationDepth (.call "vg_dsa_generation_check_parameters" check))
     (pLen qLen : Nat) :
-    (Refill.code (checkName := checkName) H1 H256 sq mul prime pLen qLen).x86_64Depth ≤ 568 := by
-  have body : callerDepth (Refill.body (checkName := checkName) H1 H256 sq mul prime pLen qLen) :=
+    (Refill.code H1 H256 check power prime pLen qLen).x86_64Depth ≤ 568 := by
+  have body : callerDepth (Refill.body H1 H256 check power prime pLen qLen) :=
     (callerDepth.of (generationDepth.block _)).seq
-      ((controller_depth (checkName := checkName) h1 h256 sq mul prime hs hm hp hc pLen qLen).seq
+      ((controller_depth h1 h256 check power prime hw hp hc pLen qLen).seq
         (callerDepth.of (finish_depth pLen)))
   unfold callerDepth at body
   simp only [Refill.code, Code.x86_64Depth, Instr.frameBytes, Nat.zero_max, Nat.max_zero, frameBytes]
@@ -1353,27 +1259,27 @@ theorem safe_frame {body : Prog isa} (h : generationSafe body) (bytes : Nat) :
   rw [h]; rfl
 
 theorem refillAttempt_safe {H1 H256 : Stream} (h1 : HashSafety H1) (h256 : HashSafety H256)
-    (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (prime : Prog isa)
-    (hs : generationSafe sq) (hm : ∀ o a b, generationSafe (mul o a b)) (hp : generationSafe prime)
+    (check power : Prog isa) (prime : Prog isa)
+    (hc : generationSafe check) (hw : generationSafe power) (hp : generationSafe prime)
     (pLen qLen : Nat) :
-    generationSafe (refillAttempt (checkName := checkName) H1 H256 sq mul prime pLen qLen) := by
-  have finish : generationSafe (finishDomain (checkName := checkName) sq mul pLen qLen) :=
-    (show generationSafe (pack pLen qLen) from rfl).seq (validate_safe (checkName := checkName) sq mul hs hm pLen qLen)
+    generationSafe (refillAttempt H1 H256 check power prime pLen qLen) := by
+  have finish : generationSafe (finishDomain check pLen qLen) :=
+    (show generationSafe (pack pLen qLen) from rfl).seq (validate_safe check hc pLen qLen)
   exact ((show generationSafe (.block (seedArguments qLen)) from rfl).seq
     (subgroup_safe h1 h256 prime hp qLen)).seq
     (onSuccess_safe ((primeSearch_safe h1 h256 prime hp pLen qLen).seq
       (onSuccess_safe ((show generationSafe (window pLen) from rfl).seq
-        ((generatorSearch_safe sq mul hs hm pLen).seq
+        ((generatorSearch_safe power hw pLen).seq
           ((show generationSafe (.block windowConsumed) from rfl).seq
             ((show generationSafe (windowShort pLen) from rfl).seq (onSuccess_safe finish))))))))
 
 theorem code_safe {H1 H256 : Stream} (h1 : HashSafety H1) (h256 : HashSafety H256)
-    (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (prime : Prog isa)
-    (hs : generationSafe sq) (hm : ∀ o a b, generationSafe (mul o a b)) (hp : generationSafe prime)
+    (check power : Prog isa) (prime : Prog isa)
+    (hc : generationSafe check) (hw : generationSafe power) (hp : generationSafe prime)
     (pLen qLen : Nat) :
-    generationSafe (Refill.code (checkName := checkName) H1 H256 sq mul prime pLen qLen) := by
-  have ha := refillAttempt_safe (checkName := checkName) h1 h256 sq mul prime hs hm hp pLen qLen
-  have it : generationSafe (iteration (refillAttempt (checkName := checkName) H1 H256 sq mul prime pLen qLen) qLen) :=
+    generationSafe (Refill.code H1 H256 check power prime pLen qLen) := by
+  have ha := refillAttempt_safe h1 h256 check power prime hc hw hp pLen qLen
+  have it : generationSafe (iteration (refillAttempt H1 H256 check power prime pLen qLen) qLen) :=
     (show generationSafe (.block [.mov .rax (.mem (sp 128)), .store (ctl 3) .rax, .mov .rcx (.mem (ctl 2)),
         .alu .test .rcx (.reg .rcx)]) from rfl).seq
       (((show generationSafe (.block (stackStatus 2)) from rfl).ite
@@ -1385,7 +1291,7 @@ theorem code_safe {H1 H256 : Stream} (h1 : HashSafety H1) (h256 : HashSafety H25
                 ((show generationSafe (.block rejected) from rfl).ite
                   (show generationSafe (.block []) from rfl) _)))) _)) _).seq
         (show generationSafe (.block tapeStatus) from rfl))
-  have body : generationSafe (Refill.body (checkName := checkName) H1 H256 sq mul prime pLen qLen) :=
+  have body : generationSafe (Refill.body H1 H256 check power prime pLen qLen) :=
     (show generationSafe (.block (entryHeader pLen qLen ++ entryDerived)) from rfl).seq
       ((it.loop _).seq (show generationSafe (finish pLen) from rfl))
   exact safe_frame ((show generationSafe (.block saveRegisters) from rfl).seq
@@ -1393,66 +1299,76 @@ theorem code_safe {H1 H256 : Stream} (h1 : HashSafety H1) (h256 : HashSafety H25
 
 /-! ## With the hash and Miller–Rabin backends -/
 
-/-- The multiplications generation's own arithmetic uses (`SharedChecker.arith`). -/
+/-- The multiplications generation's own arithmetic uses. -/
 abbrev arith : RoundImpl := VG.Proof.Variants.MillerRabin.X86_64.Base.variant
+
+/-- The domain check and the exponentiation that generation calls: a few
+public exponentiations, against the many Miller–Rabin rounds its
+probable-prime calls run, so they call the baseline multiplication on every
+backend, and one of each serves them all. -/
+def searchArith : SearchArith where
+  M := arith.mont
+  Sq := arith.mont.toS
+  check := VG.Impl.Dsa.X86_64.Generate.checkParameters
+    (arith.mm VG.Impl.Bignum.X86_64.Public.aY VG.Impl.Bignum.X86_64.Public.aY VG.Impl.Bignum.X86_64.Public.aY) arith.mm
+    (sh := .call)
+  checkOk := by lit_decide
+  checkIn := by kernel_rfl
+  power := generatorPower
+    (arith.mm VG.Impl.Bignum.X86_64.Public.aY VG.Impl.Bignum.X86_64.Public.aY VG.Impl.Bignum.X86_64.Public.aY) arith.mm
+    (sh := .call)
+  powerOk := by lit_decide
+  powerIn := by kernel_rfl
 
 /-- `Refill.code` for width `pBytes`, with the hashes `G1` and `G256` and
 Miller–Rabin `v`. -/
 abbrev backendCode (G1 G256 : Stream) (v : RoundImpl) (pBytes : Nat) : Prog isa :=
-  Refill.code (checkName := checkName) G1 G256 arith.inlineMont.toS.mm arith.inlineMont.mm
+  Refill.code G1 G256 searchArith.check searchArith.power
     (VG.Proof.Dsa.X86_64.ProbablePrime.primeTest v).run pBytes (Spec.Dsa.generationQLen pBytes)
 
 theorem backend_safe (v1 v256 : MdHash) (v : RoundImpl) (pBytes : Nat) :
-    generationSafe (backendCode (checkName := checkName) v1.H.stream v256.H.stream v pBytes) :=
-  code_safe (checkName := checkName) (hashCode_safe v1) (hashCode_safe v256) _ _ _
-    (generationSafe_of_allInstrs (arith.inlineSafe _ _ _))
-    (fun o a b => generationSafe_of_allInstrs (arith.inlineSafe o a b)) (viaSlot_safe (ProbablePrime.testCode_safe v))
+    generationSafe (backendCode v1.H.stream v256.H.stream v pBytes) :=
+  code_safe (hashCode_safe v1) (hashCode_safe v256) _ _ _
+    (by unfold generationSafe; lit_decide) (by unfold generationSafe; lit_decide) (viaSlot_safe (ProbablePrime.testCode_safe v))
     _ _
 
 theorem backend_depth (v1 v256 : MdHash) (v : RoundImpl) (pBytes : Nat) :
-    (backendCode (checkName := checkName) v1.H.stream v256.H.stream v pBytes).x86_64Depth ≤ 568 :=
-  code_depth (checkName := checkName) (hashCode_depth v1) (hashCode_depth v256) _ _ _
-    (inlineMul_depth arith _ _ _) (inlineMul_depth arith) (by
+    (backendCode v1.H.stream v256.H.stream v pBytes).x86_64Depth ≤ 568 :=
+  code_depth (hashCode_depth v1) (hashCode_depth v256) _ _ _
+    (by unfold generationDepth; lit_decide) (by
       have := (ProbablePrime.primeTest v).depth
       have : ProbablePrime.stack = 184 := rfl
       show (viaSlot primeSlot _ (ProbablePrime.primeTest v).code).x86_64Depth ≤ 192
       rw [viaSlot_depth]
-      omega_arith) (by
-      have h := checkParameters_depth_bound arith.inlineMont.toS.mm arith.inlineMont.mm
-        (n := 0) (by rw [VG.Proof.Bignum.X86_64.Mont.toS, arith.inlineDepth])
-        (fun o a b => by rw [arith.inlineDepth])
-      change (VG.Impl.Dsa.X86_64.Generate.checkParameters arith.inlineMont.toS.mm arith.inlineMont.mm).x86_64Depth + 8 ≤ 128
-      omega_using [h]) _ _
+      omega_arith) (by unfold generationDepth; lit_decide) _ _
 
 /-! ## Verified -/
 
 /-- The constant time of `Refill.code` for every backend, which the
 constant-time proof (`RefillCT*.lean`) proves. -/
 def RefillCTObligation : Prop :=
-  ∀ (checkName : String) (H : GenerationHashes) (M : VG.Proof.Bignum.X86_64.Mont)
-    (Sq : VG.Proof.Bignum.X86_64.MontS) (T : PrimeTest) (pBytes : Nat),
+  ∀ (H : GenerationHashes) (A : SearchArith) (T : PrimeTest) (pBytes : Nat),
     (pBytes = 128 ∨ pBytes = 256 ∨ pBytes = 384) →
     ConstantTime isa (Refill.contractF (fnNames H.sha1 H.sha256 T (Spec.Dsa.generationQLen pBytes)) pBytes abi 568).pre
       (Refill.contractF (fnNames H.sha1 H.sha256 T (Spec.Dsa.generationQLen pBytes)) pBytes abi 568).pub
-      (Refill.code (checkName := checkName) H.sha1 H.sha256 Sq.mm M.mm T.run pBytes
+      (Refill.code H.sha1 H.sha256 A.check A.power T.run pBytes
         (Spec.Dsa.generationQLen pBytes))
 
-theorem refill_verified (ct : RefillCTObligation) (H : GenerationHashes) (M : VG.Proof.Bignum.X86_64.Mont)
-    (Sq : VG.Proof.Bignum.X86_64.MontS) (T : PrimeTest) (pBytes : Nat)
+theorem refill_verified (ct : RefillCTObligation) (H : GenerationHashes) (A : SearchArith) (T : PrimeTest) (pBytes : Nat)
     (hp : pBytes = 128 ∨ pBytes = 256 ∨ pBytes = 384)
-    (safe : generationSafe (Refill.code (checkName := checkName) H.sha1 H.sha256 Sq.mm M.mm T.run pBytes
+    (safe : generationSafe (Refill.code H.sha1 H.sha256 A.check A.power T.run pBytes
       (Spec.Dsa.generationQLen pBytes)))
-    (depth : (Refill.code (checkName := checkName) H.sha1 H.sha256 Sq.mm M.mm T.run pBytes
+    (depth : (Refill.code H.sha1 H.sha256 A.check A.power T.run pBytes
       (Spec.Dsa.generationQLen pBytes)).x86_64Depth ≤ 568) :
-    Verified target (Refill.code (checkName := checkName) H.sha1 H.sha256 Sq.mm M.mm T.run pBytes
+    Verified target (Refill.code H.sha1 H.sha256 A.check A.power T.run pBytes
       (Spec.Dsa.generationQLen pBytes))
       (Refill.contractF (fnNames H.sha1 H.sha256 T (Spec.Dsa.generationQLen pBytes)) pBytes abi 568) :=
-  ⟨Refill.refill_correct (checkName := checkName) H M Sq T
+  ⟨Refill.refill_correct H A T
       (by
         intro _ _ _ hm hy hin seed hlen hseed h1 _ h16 hu
-        exact refillAttempt_ok H M Sq T hm hin seed hlen hseed h1 h16 hu hy)
+        exact refillAttempt_ok H A T hm hin seed hlen hseed h1 h16 hu hy)
       pBytes _ rfl safe.sp depth safe.mx,
-    ct checkName H M Sq T pBytes hp,
+    ct H A T pBytes hp,
     let ⟨s, h, a, b, c⟩ := RefillWidths.refill_satFns (S := 504) hp (by decide)
       (fnNames H.sha1 H.sha256 T (Spec.Dsa.generationQLen pBytes)).upd
       (fnNames H.sha1 H.sha256 T (Spec.Dsa.generationQLen pBytes)).fin
@@ -1462,11 +1378,10 @@ theorem refill_verified (ct : RefillCTObligation) (H : GenerationHashes) (M : VG
 theorem backend_verified (ct : RefillCTObligation) (v1 v256 : MdHash) (v : RoundImpl)
     (h1 : v1.mgf.G.rust = "sha1") (h256 : v256.mgf.G.rust = "sha256") (pBytes : Nat)
     (hp : pBytes = 128 ∨ pBytes = 256 ∨ pBytes = 384) :
-    Verified target (backendCode (checkName := checkName) v1.H.stream v256.H.stream v pBytes)
+    Verified target (backendCode v1.H.stream v256.H.stream v pBytes)
       (Refill.contractF (fnNames v1.H.stream v256.H.stream (VG.Proof.Dsa.X86_64.ProbablePrime.primeTest v)
         (Spec.Dsa.generationQLen pBytes)) pBytes abi 568) :=
-  refill_verified (checkName := checkName) ct (generationHashes v1 v256 h1 h256) arith.inlineMont
-    arith.inlineMont.toS (VG.Proof.Dsa.X86_64.ProbablePrime.primeTest v) pBytes hp
+  refill_verified ct (generationHashes v1 v256 h1 h256) searchArith (VG.Proof.Dsa.X86_64.ProbablePrime.primeTest v) pBytes hp
     (backend_safe v1 v256 v pBytes) (backend_depth v1 v256 v pBytes)
 
 /-! ## One hash for each width -/
@@ -1477,33 +1392,33 @@ private def sha1Witness : MdHash := VG.Proof.Pbkdf2.Md.X86_64.Sha1.variant .scal
 private def sha256Witness : MdHash := VG.Proof.Variants.MdHash.X86_64.Sha256.variant
 
 theorem sha1_verified (ct : RefillCTObligation) (h : MdHash) (v : RoundImpl) (hh : h.mgf.G.rust = "sha1") :
-    Verified target (backendCode (checkName := checkName) h.H.stream h.H.stream v 128)
+    Verified target (backendCode h.H.stream h.H.stream v 128)
       (Refill.contractF ⟨h.H.stream.updN, h.H.stream.finN, (VG.Proof.Dsa.X86_64.ProbablePrime.primeTest v).name⟩
         128 abi 568) :=
-  backend_verified (checkName := checkName) ct h sha256Witness v hh rfl 128 (.inl rfl)
+  backend_verified ct h sha256Witness v hh rfl 128 (.inl rfl)
 
 theorem sha256_verified (ct : RefillCTObligation) (h : MdHash) (v : RoundImpl) (hh : h.mgf.G.rust = "sha256")
     (pBytes : Nat) (hp : pBytes = 256 ∨ pBytes = 384) :
-    Verified target (backendCode (checkName := checkName) h.H.stream h.H.stream v pBytes)
+    Verified target (backendCode h.H.stream h.H.stream v pBytes)
       (Refill.contractF ⟨h.H.stream.updN, h.H.stream.finN, (VG.Proof.Dsa.X86_64.ProbablePrime.primeTest v).name⟩
         pBytes abi 568) := by
   rcases hp with rfl | rfl
-  · exact backend_verified (checkName := checkName) ct sha1Witness h v rfl hh 256 (.inr (.inl rfl))
-  · exact backend_verified (checkName := checkName) ct sha1Witness h v rfl hh 384 (.inr (.inr rfl))
+  · exact backend_verified ct sha1Witness h v rfl hh 256 (.inr (.inl rfl))
+  · exact backend_verified ct sha1Witness h v rfl hh 384 (.inr (.inr rfl))
 
 theorem single_safe (h : MdHash) (v : RoundImpl) (pBytes : Nat) :
-    (backendCode (checkName := checkName) h.H.stream h.H.stream v pBytes).all (fun i => !isa.writesSp i) = true :=
+    (backendCode h.H.stream h.H.stream v pBytes).all (fun i => !isa.writesSp i) = true :=
   (backend_safe h h v pBytes).sp
 
 theorem single_depth (h : MdHash) (v : RoundImpl) (pBytes : Nat) :
-    (backendCode (checkName := checkName) h.H.stream h.H.stream v pBytes).x86_64Depth ≤ 568 :=
+    (backendCode h.H.stream h.H.stream v pBytes).x86_64Depth ≤ 568 :=
   backend_depth h h v pBytes
 
 /-! ## The instances the registration binds -/
 
 /-- The function for width `p`, with the hash `h` and Miller–Rabin `v`. -/
 def body (h : MdHash) (v : RoundImpl) (p : Nat) : Prog isa :=
-  backendCode (checkName := SharedChecker.name) h.H.stream h.H.stream v p
+  backendCode h.H.stream h.H.stream v p
 
 /-- The name the function for width `p` is emitted as: every implementation
 of its hash and of its prime test shares it, since it calls them by the

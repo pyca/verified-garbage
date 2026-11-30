@@ -79,9 +79,10 @@ theorem jointVerify_p256_public_ct :
 
 theorem jointVerify_p256_adx_public_ct :
     ConstantTime isa (VPre p256vx) (JointPublic p256vx p256GTab)
-      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify p256vx publicJointAdx (jointDouble publicJointAdx.K)).inline := by
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p256vx
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints p256vx publicJointAdx (jointDouble publicJointAdx.K))).inline := by
   have hc := p256vx_ok hI
-  refine jointVerify_ct_of_points hc joint_adx_before_ct ?_ joint_adx_after_ct (hw := p256vx_shared)
+  refine jointVerify_ct_of_points hc joint_adx_before_ct ?_ joint_adx_after_ct
   intro s₀ t₀ ps pt pub
   exact jointPoints_relCT hc.toBaseCfgOk hL (hc.jdbl hL) (.ofGTab rfl hT (by decide) (by decide) rfl) rfl (by decide +kernel)
     joint_adx_add_layout joint_adx_init_layout joint_adx_prep_layout (joint_adx_doubler hc hL)
@@ -100,7 +101,8 @@ theorem jointVerify_adx_ct :
     ConstantTime isa
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P256.inst (X86_64.abi.withConsts p256v.combConsts)).pre
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P256.inst (X86_64.abi.withConsts p256v.combConsts)).pub
-      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify p256vx publicJointAdx (jointDouble publicJointAdx.K)).inline := by
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p256vx
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints p256vx publicJointAdx (jointDouble publicJointAdx.K))).inline := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' pre₁ pre₂ pub e₁ e₂
   exact jointVerify_p256_adx_public_ct hL hT hI hO _ _ _ _ _ _
     (show VPre p256vx s₁ from { preG_of (impliesG.pre _ pre₁) with })

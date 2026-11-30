@@ -306,9 +306,9 @@ theirs. -/
 theorem decP_spSafe (vs : List MdHash) (c : CrtImpl) :
     (decryptP (fnsOf vs) (privNameP c) (privCodeP c)).all (fun i => !isa.writesSp i) = true := by
   obtain ⟨hgi, hgu, hgf⟩ := Proof.HashTable.X86_64.fnsGood_of vs
-  simp only [decryptP, decBodyP, byLen, lens, decTail, decMain, mgfT, Impl.Mgf1.X86_64.seqs, Code.all,
+  simp only [decryptP, decBodyP, decTail, decMain, mgfT, Impl.Mgf1.X86_64.seqs, Code.all,
     decFail_good.all, (hashLabelT_good hgi hgu hgf oLh).all, (Table.mgfT_good hgi hgu hgf _).all,
-    (accLh_good _).all, (scan_good _).all, (clearBuf_good _).all, copyT_good.all, shift_good.all,
+    accLh_good.all, scan_good.all, clearBuf_good.all, copyT_good.all, shift_good.all,
     outLoop_good.all, privCodeP_spSafe c]
   rfl
 

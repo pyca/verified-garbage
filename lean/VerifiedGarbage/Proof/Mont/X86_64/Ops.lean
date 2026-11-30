@@ -246,7 +246,7 @@ structure PtrOk (P : Mod) : Prop where
 
 theorem ptrMods_ok : ∀ P ∈ ptrMods, PtrOk P := by
   simp only [ptrMods, List.forall_mem_cons]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ h => absurd h List.not_mem_nil⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ h => absurd h List.not_mem_nil⟩
   all_goals refine ⟨by decide, rfl, rfl, rfl, fun _ => rfl, fun h => ?_, fun h => ?_, fun h h' => ?_⟩
   all_goals first
     | exact absurd h (by decide)

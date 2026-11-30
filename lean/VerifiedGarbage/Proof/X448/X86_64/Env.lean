@@ -59,27 +59,32 @@ theorem E_outside {base : Addr} {o n : Nat} {m m' : Mem} (h : Outside base o n m
   show toFe (mv m' base (slot i.val) 7) = toFe (mv m base (slot i.val) 7)
   rw [h.mv (by omega_using [hi]) (by omega_using [this])]
 
-/-- What the field operations keep: the registers but `clob`, the regions,
+/-- What the field operations keep: the registers but `C`, the regions,
 and the memory outside `[64, 1648)`. -/
-structure Keep (base : Addr) (s s' : State) : Prop where
-  gpr : ∀ r, r ∉ clob → s'.gpr r = s.gpr r
+structure Keep (base : Addr) (s s' : State) (C : List Reg := clob) : Prop where
+  gpr : ∀ r, r ∉ C → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   mem : Outside base 64 1584 s.mem s'.mem
 
-theorem Keep.refl (base : Addr) (s : State) : Keep base s s :=
+theorem Keep.refl (base : Addr) (s : State) {C : List Reg} : Keep base s s C :=
   ⟨fun _ _ => rfl, rfl, rfl, Outside.refl _ _ _ _⟩
 
-theorem Keep.trans {base : Addr} {s₁ s₂ s₃ : State} (h₁ : Keep base s₁ s₂) (h₂ : Keep base s₂ s₃) :
-    Keep base s₁ s₃ :=
+theorem Keep.mono {base : Addr} {s s' : State} {C D : List Reg} (h : Keep base s s' C) (hCD : C ⊆ D) :
+    Keep base s s' D :=
+  ⟨fun r hr => h.gpr r fun hc => hr (hCD hc), h.rd, h.wr, h.mem⟩
+
+theorem Keep.trans {base : Addr} {s₁ s₂ s₃ : State} {C : List Reg} (h₁ : Keep base s₁ s₂ C) (h₂ : Keep base s₂ s₃ C) :
+    Keep base s₁ s₃ C :=
   ⟨fun r hr => (h₂.gpr r hr).trans (h₁.gpr r hr), h₂.rd.trans h₁.rd, h₂.wr.trans h₁.wr,
     h₁.mem.trans h₂.mem⟩
 
-theorem Keep.scr {base : Addr} {s s' : State} (h : Keep base s s') (hs : Scr s base) : Scr s' base :=
-  ⟨(h.gpr _ (by decide)).trans hs.rdi, h.wr ▸ hs.wr, hs.nowrap⟩
+theorem Keep.scr {base : Addr} {s s' : State} {C : List Reg} (h : Keep base s s' C) (hs : Scr s base)
+    (hC : .rdi ∉ C := by decide) : Scr s' base :=
+  ⟨(h.gpr _ hC).trans hs.rdi, h.wr ▸ hs.wr, hs.nowrap⟩
 
-theorem Op.keep {base : Addr} {o : Index} {s s' : State} (h : Op base (slot o.val) s s') :
-    Keep base s s' :=
+theorem Op.keep {base : Addr} {o : Index} {s s' : State} {C : List Reg} (h : Op base (slot o.val) s s' C) :
+    Keep base s s' C :=
   ⟨h.gpr, h.rd, h.wr, h.mem.outside (slot_ge o) (by have := slot_lt o; simp only [ACC] at *; omega_using [this])
     (by decide) (by decide)⟩
 
@@ -87,17 +92,17 @@ theorem Op.keep {base : Addr} {o : Index} {s s' : State} (h : Op base (slot o.va
 
 /-- What the rest of the proof needs of the field multiplications `fld`:
 each writes the field element at `o` and the product's words, and nothing
-else of the working space, and changes only the registers `clob` (`Op`). -/
-structure FieldOk (fld : Field) : Prop where
+else of the working space, and changes only the registers `C` (`Op`). -/
+structure FieldOk (fld : Field) (C : List Reg := clob) : Prop where
   mul : ∀ {s : State} {base : Addr}, Scr s base → ∀ {o a b : Nat}, Slot o → Slot a → Slot b →
     WP isa (.block (fld.mul o a b)) s fun s' =>
-      Op base o s s' ∧ F s'.mem base o = F s.mem base a * F s.mem base b
+      Op base o s s' C ∧ F s'.mem base o = F s.mem base a * F s.mem base b
   sqr : ∀ {s : State} {base : Addr}, Scr s base → ∀ {o a : Nat}, Slot o → Slot a →
     WP isa (.block (fld.sqr o a)) s fun s' =>
-      Op base o s s' ∧ F s'.mem base o = F s.mem base a * F s.mem base a
+      Op base o s s' C ∧ F s'.mem base o = F s.mem base a * F s.mem base a
   a24 : ∀ {s : State} {base : Addr}, Scr s base → ∀ {o a : Nat}, Slot o → Slot a →
     WP isa (.block (fld.a24 o a)) s fun s' =>
-      Op base o s s' ∧ F s'.mem base o = Spec.X448.a24 * F s.mem base a
+      Op base o s s' C ∧ F s'.mem base o = Spec.X448.a24 * F s.mem base a
 
 theorem baseline_ok : FieldOk baseline where
   mul hs _ _ _ ho ha hb := mul_ok hs ho ha hb
@@ -107,7 +112,10 @@ theorem baseline_ok : FieldOk baseline where
 
 /-! ## The field operations on the slots -/
 
-variable {fld : Field} (hf : FieldOk fld)
+/-- The registers that the ladder's field operations write (`keepIn`). -/
+def wclob : List Reg := clob ++ [.rbx, .rsi]
+
+variable {fld : Field} {C : List Reg} (hf : FieldOk fld C)
 
 def opMul (o a b : Index) (e : Env) : Env := Fun.update e o (e a * e b)
 def opAdd (o a b : Index) (e : Env) : Env := Fun.update e o (e a + e b)
@@ -119,14 +127,14 @@ def opSwap (x y : Index) (sw : Bool) (e : Env) : Env :=
 include hf in
 theorem mulE {s : State} {base : Addr} (hs : Scr s base) (o a b : Index) :
     WP isa (.block (fld.mul (slot o.val) (slot a.val) (slot b.val))) s fun s' =>
-      Keep base s s' ∧ E s'.mem base = opMul o a b (E s.mem base) :=
+      Keep base s s' C ∧ E s'.mem base = opMul o a b (E s.mem base) :=
   WP.mono (hf.mul hs (slot_lt o) (slot_lt a) (slot_lt b)) fun _ ⟨h, e⟩ =>
     ⟨h.keep, by rw [E_update h.mem, e]; rfl⟩
 
 include hf in
 theorem sqrE {s : State} {base : Addr} (hs : Scr s base) (o a : Index) :
     WP isa (.block (fld.sqr (slot o.val) (slot a.val))) s fun s' =>
-      Keep base s s' ∧ E s'.mem base = opMul o a a (E s.mem base) :=
+      Keep base s s' C ∧ E s'.mem base = opMul o a a (E s.mem base) :=
   WP.mono (hf.sqr hs (slot_lt o) (slot_lt a)) fun _ ⟨h, e⟩ =>
     ⟨h.keep, by rw [E_update h.mem, e]; rfl⟩
 
@@ -145,7 +153,7 @@ theorem subE {s : State} {base : Addr} (hs : Scr s base) (o a b : Index) :
 include hf in
 theorem a24E {s : State} {base : Addr} (hs : Scr s base) (o a : Index) :
     WP isa (.block (fld.a24 (slot o.val) (slot a.val))) s fun s' =>
-      Keep base s s' ∧ E s'.mem base = opA24 o a (E s.mem base) :=
+      Keep base s s' C ∧ E s'.mem base = opA24 o a (E s.mem base) :=
   WP.mono (hf.a24 hs (slot_lt o) (slot_lt a)) fun _ ⟨h, e⟩ =>
     ⟨h.keep, by rw [E_update h.mem, e]; rfl⟩
 

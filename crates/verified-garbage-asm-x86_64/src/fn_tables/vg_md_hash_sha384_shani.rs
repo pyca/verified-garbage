@@ -7,6 +7,6 @@ pub const VG_MD_HASH_SHA384_SHANI_FEATURES: verified_garbage_cpu::Features = ver
 
 /// The table of functions `VG_MD_HASH_SHA384_SHANI` of the interface `MdHash`: `vg_sha384_init_core`, `vg_sha512_update_scratch_shani`, `vg_sha512_finalize_scratch_shani`, `vg_sha512_compress_shani`, `vg_sha512_state_digest`, then the data 4, 48, 128, 16, 192, 1.
 pub static VG_MD_HASH_SHA384_SHANI: super::MdHash = super::MdHash {
-    fns: [crate::ecdsa_brainpoolp256r1::vg_sha384_init_core::vg_sha384_init_core as *const (), crate::sha512::vg_sha512_update_scratch_shani::vg_sha512_update_scratch_shani as *const (), crate::sha512::vg_sha512_finalize_scratch_shani::vg_sha512_finalize_scratch_shani as *const (), crate::sha512::vg_sha512_compress_shani::vg_sha512_compress_shani as *const (), crate::sha512::vg_sha512_state_digest::vg_sha512_state_digest as *const ()],
+    fns: [crate::ecdsa_brainpoolp224r1::vg_sha384_init_core::vg_sha384_init_core as *const (), crate::sha512::vg_sha512_update_scratch_shani::vg_sha512_update_scratch_shani as *const (), crate::sha512::vg_sha512_finalize_scratch_shani::vg_sha512_finalize_scratch_shani as *const (), crate::sha512::vg_sha512_compress_shani::vg_sha512_compress_shani as *const (), crate::sha512::vg_sha512_state_digest::vg_sha512_state_digest as *const ()],
     data: [4, 48, 128, 16, 192, 1],
 };

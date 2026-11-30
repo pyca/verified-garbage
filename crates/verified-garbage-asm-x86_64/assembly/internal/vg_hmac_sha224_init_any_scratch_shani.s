@@ -27,7 +27,7 @@ vg_hmac_sha224_init_any_scratch_shani:
 	call {vg_sha224_init_core}
 	mov rdi, r15
 	add rdi, 496
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15

@@ -24,7 +24,7 @@ open VG VG.X86_64 VG.Spec.Blake2
 open VG.Impl.Blake2.X86_64.Stream
 open VG.Impl.Blake2.X86_64 (at_ compress)
 open VG.Proof.MdStream.X86_64 (Upd ofInt_natCast toNat_ofNat_lt wp_mov wp_movm wp_store
-  wp_addi wp_subi wp_sub wp_add wp_cmp wp_test wp_movzx8 wp_store8 wp_mov32i wp_andi wp_shr test_ok
+  wp_addi wp_subi wp_sub wp_add wp_cmp wp_test wp_movzx8 wp_store8 wp_mov32i wp_zero32 wp_andi wp_shr test_ok
   sx1 ofNat_succ ofNat_pred ofNat_beq_zero sub_ofNat contains_offset contains_offset' sub_offset ea_at
   Saved saveMem saveMem_saved saveMem_frame)
 open VG.WriteBytes (writeBytes writeBytes_before writeBytes_frame)
@@ -266,7 +266,7 @@ theorem bufLen_ok (hP : Ok P) {s₀ : State} (hp : Pre w s₀) {s : State} (hC :
     simp only [eval, z₅, e, BitVec.and_self, ofNat_beq_zero hc]
   refine WP.ite (decide (cnt s₀ = 0)) hz (fun hb => ?_) (fun hb => ?_)
   · simp only [decide_eq_true_eq] at hb
-    refine wp_mov32i fun s₆ u₆ _ _ => WP.block_nil ?_
+    refine wp_zero32 fun s₆ u₆ => WP.block_nil ?_
     refine { hC₅.congr' (fun r h => u₆.other r h) u₆.mem u₆.rd u₆.wr with r13 := ?_, repr := ?_ }
     · rw [u₆.gpr, Blake2.bufLen, hb]; rfl
     · rw [u₆.mem, hm₅]; exact hrepr
@@ -327,7 +327,7 @@ theorem copy_ok (hP : Ok P) {s₀ : State} (hp : Pre w s₀) {c r k : Nat} (hk :
     (hrax : s.gpr .rax = BitVec.ofNat 64 k) (hf : Frame [stR s₀ w, scR s₀, stkR s₀] s₀.mem s.mem)
     (hs : Saved mdP s₀ .r8 s.mem)
     (hrepr : ∀ h0 d, R₀ P s₀ h0 d → ReprR P h0 s.mem (st s₀) (d ++ D s₀ c) r) :
-    WP isa (copyLoop (w := w)) s fun s' =>
+    WP isa (copy (w := w)) s fun s' =>
       (∀ x, x ≠ .r9 → x ≠ .rax → x ≠ .rbp → x ≠ .r13 → s'.gpr x = s.gpr x) ∧
       s'.gpr .rbp = dp s₀ + BitVec.ofNat 64 (c + k) ∧ s'.gpr .r13 = BitVec.ofNat 64 (r + k) ∧
       s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧ Frame [stR s₀ w, scR s₀, stkR s₀] s₀.mem s'.mem ∧
@@ -335,15 +335,15 @@ theorem copy_ok (hP : Ok P) {s₀ : State} (hp : Pre w s₀) {c r k : Nat} (hk :
       ∀ h0 d, R₀ P s₀ h0 d → ReprR P h0 s'.mem (st s₀) (d ++ D s₀ (c + k)) (r + k) := by
   obtain hl := ok_len hP
   obtain hL := len_lt s₀
-  obtain hsrc : ∀ i < k, InRegions (s.rd ++ s.wr) (dp s₀ + BitVec.ofNat 64 c + BitVec.ofNat 64 i) 1 :=
-    fun i hi => ⟨dR s₀, by simp [hrd, hp.rd], by
+  obtain hsrc : ∀ i n, i + n ≤ k → InRegions (s.rd ++ s.wr) (dp s₀ + BitVec.ofNat 64 c + BitVec.ofNat 64 i) n :=
+    fun i n hi => ⟨dR s₀, by simp [hrd, hp.rd], by
       rw [Offset.add_add]; exact contains_offset (by omega_arith) (by omega_arith)⟩
-  obtain hdst : ∀ i < k, InRegions s.wr (st s₀ + BitVec.ofNat 64 (bufOff w + r) + BitVec.ofNat 64 i) 1 :=
-    fun i hi => ⟨stR s₀ w, by simp [hwr, hp.wr], by
+  obtain hdst : ∀ i n, i + n ≤ k → InRegions s.wr (st s₀ + BitVec.ofNat 64 (bufOff w + r) + BitVec.ofNat 64 i) n :=
+    fun i n hi => ⟨stR s₀ w, by simp [hwr, hp.wr], by
       rw [Offset.add_add]; exact contains_offset (by omega_arith) (by omega_arith)⟩
   obtain hd : Region.Disjoint ⟨dp s₀ + BitVec.ofNat 64 c, k⟩ ⟨st s₀ + BitVec.ofNat 64 (bufOff w + r), k⟩ :=
     (hp.d_st.sub_left (sub_offset (by omega_arith) (by omega_arith))).sub_right (sub_offset (by omega_arith) (by omega_arith))
-  refine copyLoop_ok (w := w) hk (by omega_arith) hrbx hrbp hr13 hrax hsrc hdst hd fun s' h => ?_
+  refine copyAll_ok (w := w) (by omega_arith) hrbx hrbp hr13 hrax hsrc hdst hd fun s' h => ?_
   -- The bytes copied.
   obtain hx : bytesAt s.mem (dp s₀ + BitVec.ofNat 64 c) k = bytesAt s₀.mem (dp s₀ + BitVec.ofNat 64 c) k :=
     bytesAt_congr fun i hi => by
@@ -456,7 +456,7 @@ theorem compressBuf_ok (hP : Ok P) (hf : CalleeOk P callee.code) {s₀ : State} 
     (by simpa using callOk hP hp hI.toCommon (.inl ⟨rfl, rfl⟩)) fun s' hrd hwr hcs hfr hst => ?_)
   · simp only [List.cons_append, List.nil_append]
     refine wp_mov fun s₁ u₁ _ _ => wp_mov fun s₂ u₂ _ _ => wp_addi fun s₃ u₃ => wp_mov32i fun s₄ u₄ _ _ =>
-      wp_mov fun s₅ u₅ _ _ => wp_mov32i fun s₆ u₆ _ _ => wp_mov fun s₇ u₇ _ _ => WP.block_nil ?_
+      wp_mov fun s₅ u₅ _ _ => wp_zero32 fun s₆ u₆ => wp_mov fun s₇ u₇ _ _ => WP.block_nil ?_
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_, ?_, ?_, ?_⟩
     · rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
         u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]
@@ -475,7 +475,7 @@ theorem compressBuf_ok (hP : Ok P) (hf : CalleeOk P callee.code) {s₀ : State} 
     · rw [u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]
     · rw [u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
     · rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  refine wp_mov32i fun s₂ u₂ _ _ => WP.block_nil ?_
+  refine wp_zero32 fun s₂ u₂ => WP.block_nil ?_
   obtain hC := hI.toCommon.after_call hP hp hrd hwr hcs hfr
   obtain hC₂ := hC.congr' (fun r h => u₂.other r h) u₂.mem u₂.rd u₂.wr
   refine { hC₂ with r13 := ?_, repr := fun h0 d hd => ?_ }
@@ -672,7 +672,7 @@ theorem direct_ok (hP : Ok P) (hf : CalleeOk P callee.code) {s₀ : State} (hp :
     (callOk hP hp hC₄ hsrc) fun s' hrd hwr hcs hfr hst => ?_)
   · simp only [List.cons_append, List.nil_append]
     refine wp_mov fun s₁ u₁ _ _ => wp_mov fun s₂ u₂ _ _ => wp_mov fun s₃ u₃ _ _ => wp_mov fun s₅ u₅ _ _ =>
-      wp_addi fun s₆ u₆ => wp_mov32i fun s₇ u₇ _ _ => wp_mov fun s₈ u₈ _ _ => WP.block_nil ?_
+      wp_addi fun s₆ u₆ => wp_zero32 fun s₇ u₇ => wp_mov fun s₈ u₈ _ _ => WP.block_nil ?_
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_, ?_, ?_, ?_⟩
     · rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide),
         u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]
@@ -743,7 +743,7 @@ theorem tail_ok (hP : Ok P) {s₀ : State} (hp : Pre w s₀) {c : Nat} (hc₁ : 
     WP isa (tail (w := w)) s (Inv P s₀ (len s₀) (len s₀ - c)) := by
   obtain hL := len_lt s₀
   unfold tail
-  refine WP.seq (wp_mov fun s₁ u₁ _ _ => wp_add fun s₂ u₂ => wp_mov32i fun s₃ u₃ _ _ => WP.block_nil ?_)
+  refine WP.seq (wp_mov fun s₁ u₁ _ _ => wp_add fun s₂ u₂ => wp_zero32 fun s₃ u₃ => WP.block_nil ?_)
   obtain hg : ∀ x, x ≠ .rax → x ≠ .r14 → x ≠ .r12 → s₃.gpr x = s.gpr x := fun x h1 h2 h3 => by
     rw [u₃.other x h3, u₂.other x h2, u₁.other x h1]
   obtain hax : s₃.gpr .rax = BitVec.ofNat 64 (len s₀ - c) := by

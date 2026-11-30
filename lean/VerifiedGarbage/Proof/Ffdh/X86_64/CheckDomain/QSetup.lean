@@ -170,11 +170,11 @@ open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 
 structure Scanned (p : CdP) (s : State) : Prop where
   parent : Parent p s
-  ep : word s.mem p.B (8 * sEp) = p.eqp
-  el : word s.mem p.B (8 * sEl) = BitVec.ofNat 64 p.nq
+  ep : word s.mem p.B (8 * sX) = p.eqp
+  el : word s.mem p.B (8 * sXl) = BitVec.ofNat 64 p.nq
 
 theorem scan_order {p : CdP} {s : State} (h : Parent p s) (hq : p.dl = 3 * p.k) :
-    WP isa (seqs (scan sQ)) s (StepPost p s (Scanned p)) := by
+    WP isa (seqs (scan sQ sX sXl)) s (StepPost p s (Scanned p)) := by
   obtain hl := h.base.qlen hq
   have hk := h.base.k1
   have hk' := h.base.k2
@@ -183,11 +183,11 @@ theorem scan_order {p : CdP} {s : State} (h : Parent p s) (hq : p.dl = 3 * p.k) 
     (by rw [hl]; exact h.base.hdr (sK, BitVec.ofNat 64 p.k) (by simp [CdP.headers])) hn
     (by rw [hl]; omega_using [hk']) ((h.base.dom.drop (2 * p.k)).take p.k)) fun t ⟨hep, hel, _, hf, k⟩ => ?_
   have hZ := h.good.2
-  obtain hE := hdr_lt_slot p.w 8 (show sEl < 32 by decide)
+  obtain hE := hdr_lt_slot p.w 8 (show sXl < 32 by decide)
   obtain hi : InScr p.B p.Z s.mem t.mem := InScr.of_frm hf (by
     simp only [List.mem_cons, List.not_mem_nil, or_false]
-    rintro r (rfl | rfl) <;> simp only <;> unfold sEp sEl sFn at * <;> omega_using [hZ, hE])
-  obtain hh : ∀ i < 32, i ≠ sEp → i ≠ sEl → word t.mem p.B (8 * i) = word s.mem p.B (8 * i) :=
+    rintro r (rfl | rfl) <;> simp only <;> unfold sX sXl sFn at * <;> omega_using [hZ, hE])
+  obtain hh : ∀ i < 32, i ≠ sX → i ≠ sXl → word t.mem p.B (8 * i) = word s.mem p.B (8 * i) :=
     fun i hi h1 h2 => hf.word_eq (fun r he => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl <;> simp only <;> omega_arith) (by omega_using [hi])
@@ -198,13 +198,13 @@ theorem scan_order {p : CdP} {s : State} (h : Parent p s) (hq : p.dl = 3 * p.k) 
       exact hh _ (by dsimp only; decide) (by dsimp only; decide) (by dsimp only; decide))
   obtain ho : Outer t p.B p.Z p.w := h.outer.of_frm hf (by
     simp only [List.mem_cons, List.not_mem_nil, or_false]
-    rintro r (rfl | rfl) <;> simp only <;> unfold sEp sEl sFn at * <;> omega_using [hZ, hE]) k.2.2 (k.gpr (by decide))
+    rintro r (rfl | rfl) <;> simp only <;> unfold sX sXl sFn at * <;> omega_using [hZ, hE]) k.2.2 (k.gpr (by decide))
   refine ⟨⟨⟨hb, ho, ?_, ?_⟩, hep, ?_⟩, hi, ?_, k.mono (by decide)⟩
   · rw [hh _ (by decide) (by decide) (by decide)]; exact h.g
   · rw [hh _ (by decide) (by decide) (by decide)]; exact h.q
   · simpa only [hl] using hel
   · intro i hi
-    exact hh i (by omega_using [hi]) (by unfold sEp sFn; omega_using [hi]) (by unfold sEl sFn; omega_using [hi])
+    exact hh i (by omega_using [hi]) (by unfold sX sFn; omega_using [hi]) (by unfold sXl sFn; omega_using [hi])
 
 theorem scanned_minus {p : CdP} {s : State} (h : Scanned p s) (ho : p.P % 2 = 1) :
     WP isa (seqs VG.Impl.Ffdh.X86_64.Domain.CheckDomain.pMinus1) s
@@ -233,15 +233,15 @@ structure QWork (p : CdP) (mi : BitVec 64) (s : State) : Prop where
   base : Base p s
   ctx : SubCtx s p.B p.Z (inner p.w) p.w p.wq mi
   xv : XVals s p.B (inner p.w) p.wq mi p.Q
-  ep : word s.mem p.B (8 * sEp) = p.eqp
-  el : word s.mem p.B (8 * sEl) = BitVec.ofNat 64 p.nq
+  ep : word s.mem p.B (8 * sX) = p.eqp
+  el : word s.mem p.B (8 * sXl) = BitVec.ofNat 64 p.nq
   g : word s.mem p.B (8 * sG) = off p.dp p.k
   q : word s.mem p.B (8 * sQ) = off p.dp (2 * p.k)
   x : wv s.mem p.B (slot p.w aX) p.w = p.P - 1
 
 theorem setup_order {p : CdP} {s : State} (h : Scanned p s) (hq : p.dl = 3 * p.k)
     (ho : p.Q % 2 = 1) (hx : wv s.mem p.B (slot p.w aX) p.w = p.P - 1) :
-    WP isa (seqs (wsSetup sEl ++ ([.block [enter]] : List (Prog isa)) ++ modSetup sEp sEl)) s
+    WP isa (seqs (wsSetup sXl ++ ([.block [enter]] : List (Prog isa)) ++ modSetup sX sXl)) s
       (StepPost p s fun t => ∃ mi, QWork p mi t) := by
   have hb := h.parent.base
   have hO := h.parent.outer
@@ -261,9 +261,9 @@ theorem setup_order {p : CdP} {s : State} (h : Scanned p s) (hq : p.dl = 3 * p.k
   have hn := hO.scr.nowrap
   have hroom := hO.room
   obtain hX := slot_le (w := p.w) (show aX < 8 by decide)
-  refine wp_seqs_append (a := wsSetup sEl ++ ([.block [enter]] : List (Prog isa))) (b := modSetup sEp sEl)
+  refine wp_seqs_append (a := wsSetup sXl ++ ([.block [enter]] : List (Prog isa))) (b := modSetup sX sXl)
     (by simp [wsSetup]) (by simp [modSetup, VG.Impl.Rsa.X86_64.Crt.loadArr])
-    (WP.mono (wsSetup_ok (sl := sEl) (len := p.nq) hO (by decide) (by decide) h.el
+    (WP.mono (wsSetup_ok (sl := sXl) (len := p.nq) hO (by decide) (by decide) h.el
       (by unfold CdP.nq; omega_arith) (by unfold CdP.nq; omega_arith)) fun u ⟨hc, _, _, hf, k⟩ => ?_)
   change SubCtx u p.B p.Z (inner p.w) p.w p.wq _ at hc
   obtain hh : ∀ i < 32, i ≠ sWs → word u.mem p.B (8 * i) = word s.mem p.B (8 * i) :=
@@ -290,7 +290,7 @@ theorem setup_order {p : CdP} {s : State} (h : Scanned p s) (hq : p.dl = 3 * p.k
     · exact Or.inr (hdr_lt_slot p.w aX (show sWs < 32 by decide))
     · exact Or.inl (by omega_arith)
   obtain hsrc : Src u p.B p.Z p.eqp p.eqb := ((hbu.dom.drop (2 * p.k)).take p.k).drop p.ld
-  refine WP.mono (modSetup_ok hc h2 hwq hO.w28 (show sEp < 32 by decide) (show sEl < 32 by decide)
+  refine WP.mono (modSetup_ok hc h2 hwq hO.w28 (show sX < 32 by decide) (show sXl < 32 by decide)
     ((hh _ (by decide) (by decide)).trans h.ep)
     (by rw [hnl]; exact (hh _ (by decide) (by decide)).trans h.el) hsrc
     (by rw [hnl]; unfold CdP.nq; omega_arith)

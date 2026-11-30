@@ -15,7 +15,7 @@ def dimensions : List Instr :=
   [.mov .r12 (.reg .r13), .shift .shr .r12 10, .shift .shr .r13 12]
 
 def reset : List Instr :=
-  [.mov .rax (.imm 0), .store (at_ .rbp 0) .rax, .mov .rbx (.imm 0), .mov .r14 (.imm 0)]
+  [.alu32 .xor .rax (.reg .rax), .store (at_ .rbp 0) .rax, .alu32 .xor .rbx (.reg .rbx), .alu32 .xor .r14 (.reg .r14)]
 
 def code : Prog isa := .seq (.block dimensions) (.block reset)
 

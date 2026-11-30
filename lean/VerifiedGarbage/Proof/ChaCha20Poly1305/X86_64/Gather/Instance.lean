@@ -8,7 +8,7 @@ public import VerifiedGarbage.Proof.Gcm.OutOfPlaceContract
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Shared
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Stitch.Verified
-public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratchWipe
+public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
 public import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Aes.X86_64.CodeLit
 import VerifiedGarbage.Proof.Aes.X86_64.Lit
@@ -1429,7 +1429,7 @@ the one the proofs are written against (`splitX86_64`: `FPre`, `splitPost`,
 with its working space in a frame of its own of 1736 bytes (the copies of
 `dst`, `len` and `tag` and the address of `work`, and `work`'s 1696 bytes),
 against the shared contract with 1800 bytes of stack
-(`Verified.stackArgScratchWipedX`, `sealSplit_framed`).
+(`Verified.stackArgScratch`, `sealSplit_framed`).
 -/
 
 @[expose] public section
@@ -1573,13 +1573,13 @@ implementation `v` of `vg_chacha20_xor`, with its working space in a frame
 of its own. -/
 theorem sealSplit_framed (v : Proof.ChaCha20.X86_64.XorImpl) :
     Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackArgScratchWipedX 1736 3 42 (sealSplitFor v.callee v.poly))
+      (Impl.StackScratch.X86_64.withStackArgScratch 1736 3 (sealSplitFor v.callee v.poly))
       (Proof.ChaCha20Poly1305.sealSplitContract X86_64.abi 1800) :=
-  X86_64.Verified.stackArgScratchWipedX (sig := Proof.ChaCha20Poly1305.sealSplitSig) (nm := "work") (e := .u64)
+  X86_64.Verified.stackArgScratch (sig := Proof.ChaCha20Poly1305.sealSplitSig) (nm := "work") (e := .u64)
     (n := 212) (pre := Proof.ChaCha20Poly1305.sealSplitPre X86_64.abi.ptrBits)
     (post := Proof.ChaCha20Poly1305.sealSplitPost X86_64.abi.ptrBits) (wa := true) (stack := 64)
-    (bytes := 1736) (k := 42) (sealSplit_verified v) (by decide) (by decide) (by decide)
-    (sealSplitFor_spSafe v) (sealSplitFor_xdepth v) (by decide) (sealSplitPre_local _) (sealSplitPost_local _)
+    (bytes := 1736) (sealSplit_verified v) (by decide) (by decide) (by decide)
+    (sealSplitFor_spSafe v) (sealSplitFor_xdepth v) (sealSplitPre_local _) (sealSplitPost_local _)
     (sealSplitPost_out _) splitFrameSat_pre
 
 end VG.Proof.ChaCha20Poly1305.X86_64.Split
@@ -1675,15 +1675,15 @@ implementation `v` of `vg_chacha20_xor`, with its working space in a frame
 of its own. -/
 def sealSplitFn (v : XorImpl) : SealSplitFn where
   name := "vg_chacha20_poly1305_seal_split" ++ v.suffix
-  code := withStackArgScratchWipedX 1736 3 42
+  code := withStackArgScratch 1736 3
     (Impl.ChaCha20Poly1305.X86_64.SealSplit.sealSplitFor v.callee v.poly)
   verified := Split.sealSplit_framed v
   E _ _ := True
   exec s h := let ⟨t, s', e, a, p⟩ := (Split.sealSplit_framed v).1 s h; ⟨t, s', e, a, p, trivial⟩
-  sp := SpSafe.of_all (X86_64.withStackArgScratchWipedX_spSafe (Split.sealSplitFor_spSafe v))
+  sp := SpSafe.of_all (X86_64.withStackArgScratch_spSafe (Split.sealSplitFor_spSafe v))
   depth := by
     have := Split.sealSplitFor_xdepth v
-    simp only [withStackArgScratchWipedX, withStackArgScratch, Code.x86_64Depth, X86_64.Instr.frameBytes,
+    simp only [withStackArgScratch, Code.x86_64Depth, X86_64.Instr.frameBytes,
       Nat.zero_max, Nat.max_zero, Nat.max_le]
     omega_using [this]
 
@@ -1699,7 +1699,7 @@ theorem sealGather_spSafe (v : XorImpl) :
     (sealGather (width v) (sealSplitFn v).name (sealSplitFn v).code).all
       (fun i => !X86_64.isa.writesSp i) = true := by
   have hc : (sealSplitFn v).code.all (fun i => !X86_64.isa.writesSp i) = true :=
-    X86_64.withStackArgScratchWipedX_spSafe (Split.sealSplitFor_spSafe v)
+    X86_64.withStackArgScratch_spSafe (Split.sealSplitFor_spSafe v)
   simp only [sealGather, Code.all, hc, Bool.and_true]
   cases width v <;> decide +kernel
 

@@ -72,13 +72,13 @@ theorem bits_ok (n : Nat) (hn : n ≤ 32) (s : State) (h : Invariant n s) :
 
 theorem setup_ok (s : State) (hn : (s.gpr .rdi).toNat < 2 ^ 32)
     (hd : 0 < (s.gpr .rsi).toNat) (hd' : (s.gpr .rsi).toNat < 2 ^ 32) :
-    WP isa (.block [.mov32 .r8 (.imm 0), .mov32 .r9 (.imm 0),
-      .mov32 .rax (.imm 0), .alu .cmp .rax (.imm 0)]) s fun t =>
+    WP isa (.block [.alu32 .xor .r8 (.reg .r8), .alu32 .xor .r9 (.reg .r9),
+      .alu32 .xor .rax (.reg .rax), .alu .cmp .rax (.imm 0)]) s fun t =>
       Invariant 32 t ∧ Keeps changed s t := by
   apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, State.setReg32, readSrc, execAlu,
-    RegUpd.gpr_setReg, ite_true, ite_false, reduceCtorEq, Option.bind_some,
-    Option.map_some, Option.some.injEq, exists_eq_left']
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, State.setReg32, readSrc, execAlu, execAlu32,
+    BitVec.xor_self, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, ite_true, ite_false, reduceCtorEq, Option.bind_some,
+    Option.some.injEq, exists_eq_left']
   refine ⟨⟨hn, hd, hd', ?_, ?_⟩, ?_⟩
   · exact hd
   · change (s.gpr .rdi).toNat / 2 ^ 32 = 0 * (s.gpr .rsi).toNat + 0

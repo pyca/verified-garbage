@@ -27,7 +27,7 @@ vg_hmac_sha1_init_scratch_shani:
 	movdqu XMMWORD PTR [rbx+36], xmm0
 	movdqu XMMWORD PTR [rbx+52], xmm0
 	movdqu XMMWORD PTR [rbx+68], xmm0
-	mov r14d, 0
+	xor r14d, r14d
 	mov rcx, r13
 	shr rcx, 4
 	test rcx, rcx

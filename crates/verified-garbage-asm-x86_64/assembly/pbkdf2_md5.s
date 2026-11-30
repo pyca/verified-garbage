@@ -39,7 +39,7 @@ vg_pbkdf2_hmac_md5:
 	call {vg_md5_init_core}
 	mov rdi, r15
 	add rdi, 432
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15
@@ -61,7 +61,7 @@ vg_pbkdf2_hmac_md5:
 	add rsi, 272
 	mov r8, r15
 	call {vg_hmac_md5_init_scratch}
-	mov r14d, 0
+	xor r14d, r14d
 22:
 	movzx eax, BYTE PTR [r15+r14*1+192]
 	mov BYTE PTR [r15+r14*1+352], al
@@ -82,7 +82,7 @@ vg_pbkdf2_hmac_md5:
 	test r12, r12
 	je 23f
 24:
-	mov r14d, 0
+	xor r14d, r14d
 25:
 	movzx eax, BYTE PTR [r15+r14*1+352]
 	mov BYTE PTR [r15+r14*1+432], al
@@ -111,7 +111,7 @@ vg_pbkdf2_hmac_md5:
 	add rcx, 512
 	mov r8, r15
 	call {vg_hmac_md5_finalize_scratch}
-	mov r14d, 0
+	xor r14d, r14d
 26:
 	movzx eax, BYTE PTR [r15+r14*1+512]
 	mov BYTE PTR [r15+r14*1+528], al
@@ -134,7 +134,7 @@ vg_pbkdf2_hmac_md5:
 27:
 	mov rcx, r12
 28:
-	mov r14d, 0
+	xor r14d, r14d
 29:
 	movzx eax, BYTE PTR [r15+r14*1+528]
 	mov BYTE PTR [r13+r14*1], al

@@ -14,9 +14,6 @@ namespace VG.Impl.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Impl.Pbkdf2.Md.X86_64
 open VG.Impl.Mgf1.X86_64 (sp)
 
-variable {checkName : String}
-
-
 def savedRegisters : List (Nat × Reg) :=
   [(0, .rbx), (8, .rbp), (16, .r12), (24, .r13), (32, .r14), (40, .r15)]
 

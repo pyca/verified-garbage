@@ -2,6 +2,12 @@ module
 
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.CallSample
 import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
+public import VerifiedGarbage.Proof.MlKem.X86_64.Rel
+public import VerifiedGarbage.Proof.MlKem.X86_64.FragCall
+import VerifiedGarbage.Proof.Framework.X86_64.CallBody
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+meta import VerifiedGarbage.Proof.MlKem.X86_64.Rel
+meta import VerifiedGarbage.Impl.MlDsa.X86_64.MaskFn
 import VerifiedGarbage.Proof.MlDsa.Verify.Mem
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
@@ -34,6 +40,7 @@ namespace VG.Proof.MlDsa.X86_64.Verify
 
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Verify
 open VG.Impl.MlKem.X86_64 (at_)
+open VG.Impl.MlDsa.X86_64 (maskFn maskCall)
 open VG.Proof.MlKem.X86_64
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
@@ -172,43 +179,28 @@ theorem coeffAt_writeW16 (m : Mem) (p : Addr) {N i k : Nat} (hN : 4 * N < 2 ^ 63
   · rename_i h
     exact readW_writeW_off m p v (d := 4 * i) (e := 16 * k) (n := 4) (by omega_using [hN, hi]) (by omega_using [hN, hk]) (by omega_using [h])
 
-/-- The mask of the `N` coefficients from `a` by `eax`: each `∧ -eax`. -/
-theorem maskN_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {a : Ptr} {N : Nat} (hN0 : 0 < N)
-    (hN4 : N % 4 = 0) (hN : N < 2 ^ 29) (hi : inB (rbs ++ wbs) a (4 * N) = true) (hw : inB wbs a (4 * N) = true) :
-    WP isa (mask a N) s fun s' => PPostB s s' [(a, 4 * N)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
-      ∀ i < N, coeffAt s'.mem (pa s a) i = coeffAt s.mem (pa s a) i &&& (0 - (s.gpr .rax).setWidth 32) := by
-  have hS := L.ok
-  have hok : ∀ x ∈ ([(.rdi, .ptr a), (.rcx, .imm (N / 4))] : List (Reg × Arg)), x.2.Ok ∧ x.1 ∈ argRegs := by
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    exact ⟨⟨ptr_ok hS hi, by decide⟩, ⟨show N / 4 < 2 ^ 31 by omega_using [hN], by decide⟩⟩
-  have hrd := L.inR hi
-  have hwr := L.inW hw
-  unfold mask
-  refine WP.seq ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (glue_ok _ hok (by simp only [List.map_cons, List.map_nil]; decide) s)
-    fun s₀ ⟨⟨hv1, hm1⟩, k1⟩ => ?_
-  refine WP.mono (maskPre_ok s₀) fun s1 ⟨⟨hm₀, hd₀⟩, k₀⟩ => ?_
-  have e1 : s1.gpr .rdi = pa s a := by
-    rw [k₀.gpr (by decide), hv1 _ (List.mem_cons_self ..)]; simp only [Arg.val, pa]
-  have e2 : s1.gpr .rcx = BitVec.ofNat 64 (N / 4) := by
-    rw [k₀.gpr (by decide)]; exact hv1 _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
-  have hx1 : ∀ j < 4, dword (s1.xmm .xmm0) j = 0 - (s.gpr .rax).setWidth 32 := fun j hj => by
-    rw [hd₀ j hj, k1.gpr (by simp)]
-  have k01 : Keep [.rdx, .rdi, .rcx] s s1 := (k1.trans k₀).mono (by simp)
-  have hm01 : s1.mem = s.mem := hm₀.trans hm1
+/-- `vg_mldsa_mask`: each of the `N` coefficients `∧ -eax`. -/
+theorem maskFn_ok {s : State} {q : Addr} {N : Nat} (hN0 : 0 < N) (hN4 : N % 4 = 0) (hN : N < 2 ^ 29)
+    (hdi : s.gpr .rdi = q) (hcx : s.gpr .rcx = BitVec.ofNat 64 (N / 4))
+    (hrd : InRegions (s.rd ++ s.wr) q (4 * N)) (hwr : InRegions s.wr q (4 * N)) :
+    WP isa maskFn s fun s' => (Frame [⟨q, 4 * N⟩] s.mem s'.mem ∧
+      ∀ i < N, coeffAt s'.mem q i = coeffAt s.mem q i &&& (0 - (s.gpr .rax).setWidth 32)) ∧
+        Keep [.rdx, .rdi, .rcx] s s' := by
+  unfold maskFn
+  refine WP.seq (WP.mono (maskPre_ok s) fun s1 ⟨⟨hm1, hx1⟩, k₀⟩ => ?_)
+  have e1 : s1.gpr .rdi = q := (k₀.gpr (by decide)).trans hdi
+  have e2 : s1.gpr .rcx = BitVec.ofNat 64 (N / 4) := (k₀.gpr (by decide)).trans hcx
   refine WP.mono (wp_countdown (cnt := .rcx) (N := N / 4) (by omega_using [hN]) (by omega_using [hN0, hN4]) (fun k s' =>
-      s'.gpr .rdi = pa s a + BitVec.ofNat 64 (16 * k) ∧
+      s'.gpr .rdi = q + BitVec.ofNat 64 (16 * k) ∧
       (∀ j < 4, dword (s'.xmm .xmm0) j = 0 - (s.gpr .rax).setWidth 32) ∧
-      Frame [⟨pa s a, 4 * N⟩] s.mem s'.mem ∧
-      (∀ i < N, coeffAt s'.mem (pa s a) i =
-        if i < 4 * k then coeffAt s.mem (pa s a) i &&& (0 - (s.gpr .rax).setWidth 32) else coeffAt s.mem (pa s a) i) ∧
+      Frame [⟨q, 4 * N⟩] s.mem s'.mem ∧
+      (∀ i < N, coeffAt s'.mem q i =
+        if i < 4 * k then coeffAt s.mem q i &&& (0 - (s.gpr .rax).setWidth 32) else coeffAt s.mem q i) ∧
       Keep [.rdx, .rdi, .rcx] s s')
     (fun k hk s' ⟨hdi, hdx, hf, hc, kk⟩ _ => ?_) (fun _ h => h)
-    ⟨by rw [e1]; simp, hx1, by rw [hm01]; exact Frame.refl _ _, fun i _ => by rw [hm01, ifn (Nat.not_lt_zero _)],
-      k01⟩ e2)
-    fun s' ⟨_, _, hf, hc, kk⟩ => ⟨postB_of_keep kk (by decide) (by simpa using hf),
-      kk.gpr (by decide), fun i hi => by rw [hc i hi, ifp (by omega_using [hN4, hi])]⟩
+    ⟨by rw [e1]; simp, hx1, by rw [hm1]; exact Frame.refl _ _, fun i _ => by rw [hm1, ifn (Nat.not_lt_zero _)],
+      k₀.mono (by simp)⟩ e2)
+    fun s' ⟨_, _, hf, hc, kk⟩ => ⟨⟨hf, fun i hi => by rw [hc i hi, ifp (by omega_using [hN4, hi])]⟩, kk⟩
   refine WP.mono (maskBody_ok s' (by rw [kk.2.1, kk.2.2, hdi]; exact inRegions_sub hrd (by omega_using [hk]) (by omega_using [hN]))
       (by rw [kk.2.2, hdi]; exact inRegions_sub hwr (by omega_using [hk]) (by omega_using [hN])))
     fun s'' ⟨⟨hm, hdi', hcx, hx', hz⟩, k'⟩ => ⟨⟨?_, by rw [hx']; exact hdx, ?_, fun i hi => ?_,
@@ -229,6 +221,79 @@ theorem maskN_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {
       by_cases h' : i < 4 * k
       · rw [ifp h', ifp (by omega_using [h'])]
       · rw [ifn h', ifn (by omega_using [h, h'])]
+
+/-- A call of `vg_mldsa_mask`, on coefficients apart from the stack it uses. -/
+theorem maskCall_ok {s : State} {q : Addr} {N : Nat} (hN0 : 0 < N) (hN4 : N % 4 = 0) (hN : N < 2 ^ 29)
+    (hdi : s.gpr .rdi = q) (hcx : s.gpr .rcx = BitVec.ofNat 64 (N / 4))
+    (hrd : InRegions (s.rd ++ s.wr) q (4 * N)) (hwr : InRegions s.wr q (4 * N))
+    (hdj : (below (s.gpr .rsp) 32).Disjoint ⟨q, 4 * N⟩) :
+    WP isa maskCall s fun s' => (Frame ([⟨q, 4 * N⟩] ++ [below (s.gpr .rsp) 32]) s.mem s'.mem ∧
+      ∀ i < N, coeffAt s'.mem q i = coeffAt s.mem q i &&& (0 - (s.gpr .rax).setWidth 32)) ∧
+        Keep [.rdx, .rdi, .rcx] s s' := by
+  have hd8 : Region.Disjoint ⟨s.gpr .rsp - 8, 8⟩ ⟨q, 4 * N⟩ := by
+    simpa only [retR, State.callEntry_rsp] using ret_disj s hdj
+  have hc : ∀ i < N, coeffAt s.callEntry.mem q i = coeffAt s.mem q i := fun i hi => by
+    rw [State.callEntry_mem]
+    exact (Frame.writeW (Frame.refl [⟨s.gpr .rsp - 8, 8⟩] _) (List.mem_singleton_self _) _
+      (Region.contains_self _ _)).readW (r := ⟨q, 4 * N⟩)
+      (contains_offset' (by omega_using [hi]) (by omega_using [hN]))
+      (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd8.symm) (by decide)
+  unfold maskCall
+  refine WP.callBody (WP.mono (maskFn_ok hN0 hN4 hN ((s.callEntry_gpr (by decide)).trans hdi)
+    ((s.callEntry_gpr (by decide)).trans hcx) hrd hwr) fun u ⟨⟨hf, hu⟩, k⟩ => ?_)
+  have hax : s.callEntry.gpr .rax = s.gpr .rax := s.callEntry_gpr (by decide)
+  refine ⟨(k.gpr (by decide)).trans s.callEntry_rsp, ?_, ⟨?_, fun i hi => ?_⟩, ?_, k.2.1, k.2.2⟩
+  · rw [hf.readW (r := ⟨s.gpr .rsp - 8, 8⟩) (Region.contains_self _ _)
+      (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd8) (by decide), State.callEntry_mem,
+      Mem.readW_writeW_self64]
+  · rw [RegUpd.mem_setReg]
+    refine Frame.trans ?_ (hf.mono fun r hr => List.mem_append_left _ hr)
+    rw [State.callEntry_mem]
+    exact Frame.writeW (Frame.refl _ _) (List.mem_append_right _ (List.mem_singleton_self _)) _
+      (below_call _ (by decide) (by decide))
+  · rw [RegUpd.mem_setReg, hu i hi, hc i hi, hax]
+  · intro r hr
+    by_cases h : r = .rsp
+    · subst h; exact RegUpd.gpr_setReg_self _ _ _
+    · rw [RegUpd.gpr_setReg_of_ne _ _ h, k.1 r hr, s.callEntry_gpr h]
+
+/-- Two calls of `vg_mldsa_mask` leak the same, if they mask as many bytes at the same address. -/
+theorem maskCall_tr : RelCT isa (fun x y => x.gpr .rdi = y.gpr .rdi ∧ x.gpr .rcx = y.gpr .rcx ∧ x.gpr .rsp = y.gpr .rsp)
+    maskCall fun _ _ => True :=
+  RelCT.callBody (R := fun x y => ∀ r ∈ [Reg.rdi, .rcx], x.gpr r = y.gpr r)
+    (taintRel [.rdi, .rcx] (fun _ _ h => h) (by taint_decide))
+    (fun x y h r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · rw [x.callEntry_gpr (by decide), y.callEntry_gpr (by decide), h.1]
+      · rw [x.callEntry_gpr (by decide), y.callEntry_gpr (by decide), h.2.1])
+    fun _ _ h => h.2.2
+
+/-- The mask of the `N` coefficients from `a` by `eax`: each `∧ -eax`. -/
+theorem maskN_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {a : Ptr} {N : Nat} (hN0 : 0 < N)
+    (hN4 : N % 4 = 0) (hN : N < 2 ^ 29) (hi : inB (rbs ++ wbs) a (4 * N) = true) (hw : inB wbs a (4 * N) = true) :
+    WP isa (mask a N) s fun s' => PPostB s s' [(a, 4 * N)] ∧ s'.gpr .r15 = s.gpr .r15 ∧
+      ∀ i < N, coeffAt s'.mem (pa s a) i = coeffAt s.mem (pa s a) i &&& (0 - (s.gpr .rax).setWidth 32) := by
+  have hS := L.ok
+  have hok : ∀ x ∈ ([(.rdi, .ptr a), (.rcx, .imm (N / 4))] : List (Reg × Arg)), x.2.Ok ∧ x.1 ∈ argRegs := by
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+    exact ⟨⟨ptr_ok hS hi, by decide⟩, ⟨show N / 4 < 2 ^ 31 by omega_using [hN], by decide⟩⟩
+  unfold mask
+  refine WP.seq (WP.mono (glue_ok _ hok (by simp only [List.map_cons, List.map_nil]; decide) s)
+    fun s1 ⟨⟨hv1, hm1⟩, k1⟩ => ?_)
+  have e1 : s1.gpr .rdi = pa s a := by
+    rw [hv1 _ (List.mem_cons_self ..)]; simp only [Arg.val, pa]
+  have e2 : s1.gpr .rcx = BitVec.ofNat 64 (N / 4) :=
+    hv1 _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
+  have hsp : s1.gpr .rsp = s.gpr .rsp := k1.gpr (by simp)
+  refine WP.mono (maskCall_ok hN0 hN4 hN e1 e2 (by rw [k1.2.1, k1.2.2]; exact L.inR hi) (by rw [k1.2.2]; exact L.inW hw)
+    (by rw [hsp]; exact L.stkD hi)) fun s' ⟨⟨hf, hc⟩, k2⟩ => ?_
+  have kk : Keep [.rdx, .rdi, .rcx] s s' := (k1.trans k2).mono (by simp)
+  rw [hm1, hsp] at hf
+  refine ⟨⟨kk.2.1, kk.2.2, fun r hr => kk.gpr ?_, kk.gpr (by decide), by simpa using hf⟩, kk.gpr (by decide),
+    fun i hi => by rw [hc i hi, hm1, k1.gpr (by simp)]⟩
+  simp only [bases, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+  rcases hr with rfl | rfl | rfl | rfl <;> decide
 
 /-- The mask of the polynomial at `a` by `eax`: each coefficient `∧ -eax`. -/
 theorem mask_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) {a : Ptr}

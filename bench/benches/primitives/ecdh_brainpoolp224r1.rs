@@ -2,9 +2,13 @@
 
 use criterion::Criterion;
 
-pub const USES: &[&str] = &["ecdh_brainpoolp224r1", "ec_brainpoolp224r1"];
+pub const USES: &[&str] = &[
+    "ecdh_brainpoolp224r1",
+    "ec_brainpoolp224r1",
+    "ec_brainpoolp224r1_validate",
+];
 
-#[cfg(target_arch = "x86")]
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
 pub fn bench(c: &mut Criterion) {
     use std::hint::black_box;
 
@@ -55,7 +59,34 @@ pub fn bench(c: &mut Criterion) {
         })
     });
     g.finish();
+
+    #[cfg(target_arch = "x86_64")]
+    {
+        let mut g = c.benchmark_group("ec_validate_brainpoolp224r1");
+        g.bench(BenchmarkId::new(VG, 57), |b| {
+            b.iter(|| BrainpoolP224r1::validate_public_key(black_box(&peer)))
+        });
+        g.bench(BenchmarkId::new(OPENSSL, 57), |b| {
+            b.iter(|| {
+                let point = EcPoint::from_bytes(&group, black_box(&peer), &mut ctx).unwrap();
+                // OpenSSL validates coordinates and the curve equation while decoding.
+                !point.is_infinity(&group)
+            })
+        });
+        // aws-lc-rs has no standalone public-point validation API.
+        let mut one = [0; 28];
+        one[27] = 1;
+        let key = PrivateKey::<BrainpoolP224r1>::from_bytes(&one);
+        g.bench(BenchmarkId::new("scalar-multiply", 57), |b| {
+            b.iter(|| {
+                black_box(&key)
+                    .exchange(&PublicKey::from_bytes(black_box(&peer)))
+                    .is_ok()
+            })
+        });
+        g.finish();
+    }
 }
 
-#[cfg(not(target_arch = "x86"))]
+#[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
 pub fn bench(_: &mut Criterion) {}

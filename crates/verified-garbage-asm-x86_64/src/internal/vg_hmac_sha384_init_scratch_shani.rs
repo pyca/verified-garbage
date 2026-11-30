@@ -15,7 +15,7 @@ pub(crate) unsafe extern "sysv64" fn vg_hmac_sha384_init_scratch_shani() {
 call {vg_sha384_init_core}
 .base64 "TInn"
 call {vg_sha384_init_core}
-.base64 "SLg2NjY2NjY2NmZID27AZg9swPMPf0NA8w9/Q1DzD39DYPMPf0Nw8w9/g4AAAADzD3+DkAAAAPMPf4OgAAAA8w9/g7AAAABBvgAAAABMielIwekESIXJ"
+.base64 "SLg2NjY2NjY2NmZID27AZg9swPMPf0NA8w9/Q1DzD39DYPMPf0Nw8w9/g4AAAADzD3+DkAAAAPMPf4OgAAAA8w9/g7AAAABFMfZMielIwekESIXJ"
 je 20f
 21:
 .base64 "80IPb0w1AGYP78hNifJJg+Jw80IPf0wTQEmDxhBIg+kB"
@@ -33,7 +33,7 @@ call {vg_sha512_compress_shani}
 call {vg_sha512_compress_shani}
 .base64 "SIn7SYnPSYtfMEmLbzhNi2dATYtvSE2Ld1BNi39Yww=="
 .p2align 6"#,
-        vg_sha384_init_core = sym crate::ecdsa_brainpoolp256r1::vg_sha384_init_core::vg_sha384_init_core,
+        vg_sha384_init_core = sym crate::ecdsa_brainpoolp224r1::vg_sha384_init_core::vg_sha384_init_core,
         vg_sha512_compress_shani = sym crate::sha512::vg_sha512_compress_shani::vg_sha512_compress_shani,
     )
 }

@@ -165,7 +165,7 @@ theorem expA_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : 
   have hP₂' : PPostB s₁ s₂ [(aP e, 1024), (sc VG.Impl.MlKem.X86_64.oSS, 2048)] := hP₂.b
   obtain L₂ := S₁.lay.post hP₂'  (kgB_bases p)
   obtain hr01 := outcome_01 hout
-  refine WP.mono (mask_ok L₂ (a := aP e) (sc_ok _ (by simp only [oP]; omega_using [he, hkl])) (show Reg.rbx ≠ .r15 by decide) (show Reg.rbx ≠ .r8 by decide) (by layd) hr01)
+  refine WP.mono (mask_ok L₂ (a := aP e) (sc_ok _ (by simp only [oP]; omega_using [he, hkl])) (show Reg.rbx ≠ .r15 by decide) (by layd) hr01)
     fun s₃ ⟨hP₃, hx₃, h15, hco⟩ => ?_
   have hP₃' : PPostB s₂ s₃ [(aP e, 1024)] := hP₃
   obtain hP₁₃ := PPostB.app hP₂' hP₃' (sc1_bases _ _)
@@ -262,7 +262,8 @@ theorem expA_tr {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {e : N
   exact RelCT.seq (RelCT.two (fun _ _ h => h.1) (rejNttAt_tr (sc_ok _ (by decide)) (sc_ok _ (by simp only [oP]; omega_using [he, hkl]))
       (by layd) (by layd) (by layd) (by layd) (by layd) hP.rejNtt (show Reg.rbx ∈ kgRegs by decide) (show Reg.rbx ∈ kgRegs by decide))
       fun x y h => ⟨ok x h.1.sx, ok y h.1.sy⟩)
-    (mask_tr (j := e) (by omega_using [he, hkl]) fun x y h => h.regs .rbx (by decide))
+    (mask_tr (a := aP e) (sc_ok _ (by simp only [oP]; omega_using [he, hkl])) (show Reg.rbx ≠ .r15 by decide) (by decide)
+      fun x y h => ⟨h.pa (show Reg.rbx ∈ kgRegs by decide), h.rsp⟩)
 
 /-! ## An entry of `s₁ ‖ s₂` -/
 
@@ -309,7 +310,7 @@ theorem expS_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : 
   have hP₂' : PPostB s₁ s₂ [(sP p r, 1024), (sc VG.Impl.MlKem.X86_64.oSS, 2048)] := hP₂.b
   obtain L₂ := S₁.lay.post hP₂' (kgB_bases p)
   obtain hr01 := outcome_01 hout
-  refine WP.mono (mask_ok L₂ (a := sP p r) (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) (show Reg.rbx ≠ .r15 by decide) (show Reg.rbx ≠ .r8 by decide)
+  refine WP.mono (mask_ok L₂ (a := sP p r) (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) (show Reg.rbx ≠ .r15 by decide)
     (by layd) hr01) fun s₃ ⟨hP₃, hx₃, h15, hco⟩ => ?_
   have hP₃' : PPostB s₂ s₃ [(sP p r, 1024)] := hP₃
   obtain hP₁₃ := PPostB.app hP₂' hP₃' (sc1_bases _ _)
@@ -399,7 +400,8 @@ theorem expS_tr {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {r : N
       (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) (by layd) (by layd) (by layd) (by layd) (by layd) hP.rejBounded
       (show Reg.rbx ∈ kgRegs by decide) (show Reg.rbx ∈ kgRegs by decide))
       fun x y h => ⟨ok x h.1.sx, ok y h.1.sy⟩)
-    (mask_tr (j := p.k * p.ℓ + r) (by omega_using [hr, hkl, hl, hk]) fun x y h => h.regs .rbx (by decide))
+    (mask_tr (a := sP p r) (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) (show Reg.rbx ≠ .r15 by decide)
+      (by decide) fun x y h => ⟨h.pa (show Reg.rbx ∈ kgRegs by decide), h.rsp⟩)
 
 /-! ## The pieces -/
 

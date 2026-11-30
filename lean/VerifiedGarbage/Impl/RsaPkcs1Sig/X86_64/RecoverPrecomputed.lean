@@ -62,13 +62,13 @@ def afterPub : Prog isa :=
   .seq (.block ([.store (sp 0) .rax] ++ encArgs)) (.seq encode tail)
 
 /-- The body of the frame. -/
-def body (pubName : String) (pub : Prog isa) : Prog isa :=
-  .seq (.block pubArgs) (.seq (.call pubName pub) afterPub)
+def body (pubName : String) (pub : Prog isa) (sc : String → Prog isa → Prog isa := .call) : Prog isa :=
+  .seq (.block pubArgs) (.seq (sc pubName pub) afterPub)
 
 /-- `vg_rsa_pkcs1_recover_precomputed`, calling an implementation of
 `vg_rsa_public_precomputed_checked` (`pub`) by its name. -/
-def code (pubName : String) (pub : Prog isa) : Prog isa :=
+def code (pubName : String) (pub : Prog isa) (sc : String → Prog isa → Prog isa := .call) : Prog isa :=
   .seq (.block lenCheck)
-    (.ite .ne zeroOut (.frame (.alloc frameBytes) (body pubName pub) (.free frameBytes)))
+    (.ite .ne zeroOut (.frame (.alloc frameBytes) (body pubName pub sc) (.free frameBytes)))
 
 end VG.Impl.RsaPkcs1Sig.X86_64.RecoverPrecomputed

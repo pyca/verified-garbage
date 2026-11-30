@@ -30,7 +30,7 @@ def clearWord : List Instr :=
 
 def clearHeader : List Instr :=
   [.mov .r14 (.mem (at_ .rbp memoryOffset)), .mov .rax (.mem (at_ .rbp blocksOffset)),
-    .mov32 .rcx (.imm 0)]
+    .alu32 .xor .rcx (.reg .rcx)]
 
 def clearSetup : List Instr := clearHeader ++ List.replicate 7 (.alu .add .rax (.reg .rax))
 
@@ -40,7 +40,7 @@ def clear : Prog isa := .seq clearSetupCode (.loop (.block clearWord) .ne)
 
 /-- Reset the matrix pointer and lane number, retaining the lane stride in bytes. -/
 def lanesHeader : List Instr :=
-  [.mov .r14 (.mem (at_ .rbp memoryOffset)), .mov32 .r12 (.imm 0),
+  [.mov .r14 (.mem (at_ .rbp memoryOffset)), .alu32 .xor .r12 (.reg .r12),
     .mov .r15 (.mem (at_ .rbp Initial.lanesOffset))]
 
 def lanesSetup : List Instr := lanesHeader ++ List.replicate 10 (.alu .add .r13 (.reg .r13))

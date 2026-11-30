@@ -249,7 +249,7 @@ def keySatState : State where
     ⟨0x4400, 1⟩, ⟨0x6008, 96⟩]
   wr := [⟨0x8000, 8448⟩]
 
-theorem key_implies : keyContract.Implies (Spec.Rsa.checkKeyContract abi) where
+theorem key_implies : keyContract.Implies (Spec.Rsa.checkKeyContract abi 8) where
   pre := by
     intro s h
     sig_pre [Spec.Rsa.checkKeyContract, Spec.Rsa.checkKeySig, abi, argRegs, keyContract, stackArgs_twelve, List.append_eq, List.range, List.range.loop] at h
@@ -278,9 +278,10 @@ end
 /-!
 # `vg_rsa_check_key` on x86-64: verified against the shared contract
 
-Correct (`keyCode_correct`), constant time (`keyCode_constantTime`), and the
-contract on the registers and the stack implies the shared one
-(`key_implies`).
+Its inlined form is correct (`keyCode_correct`) and constant time
+(`keyCode_constantTime`), and the contract on the registers and the stack
+implies the shared one (`key_implies`), so `CheckKey.codeCall` is verified
+(`key_verified`).
 -/
 
 @[expose] public section
@@ -289,11 +290,14 @@ namespace VG.Proof.Rsa.X86_64.Key
 
 open VG VG.X86_64 VG.Impl.Rsa.X86_64.CheckKey
 
-/-- `vg_rsa_check_key`, given that its code never loads MXCSR (which the
-registration file evaluates). -/
-theorem key_verified (hmx : code.allInstrs (fun i => !loadsMxcsr i) = true) :
-    Verified target code (Spec.Rsa.checkKeyContract abi) :=
-  Verified.of_correct (keyCode_correct hmx) keyCode_constantTime key_implies
+theorem key_inline : codeCall.inlineAll = code := by kernel_rfl
+
+/-- `vg_rsa_check_key`, given the checks of its code that the registration file evaluates. -/
+theorem key_verified (hc : codeCall.InlineOkN 1 = true)
+    (hmx : code.allInstrs (fun i => !loadsMxcsr i) = true) :
+    Verified target codeCall (Spec.Rsa.checkKeyContract abi 8) :=
+  Verified.of_inlineAll hc (by decide) (key_inline ▸ keyCode_correct hmx) (key_inline ▸ keyCode_constantTime)
+    key_implies (fun _ h => Sig.clearN_of_pre (d := 0) h) (fun _ _ _ _ _ hp => hp) (fun _ _ _ _ h => Sig.rsp_of_pub h)
 
 end VG.Proof.Rsa.X86_64.Key
 
@@ -335,9 +339,9 @@ theorem crtValues_verified :
   cv_verified (by decide +kernel) (by decide +kernel)
 
 theorem checkKey_verified :
-    Verified target (Impl.Rsa.X86_64.CheckKey.code)
-      (Spec.Rsa.checkKeyContract abi) :=
-  Key.key_verified (by decide +kernel)
+    Verified target (Impl.Rsa.X86_64.CheckKey.codeCall)
+      (Spec.Rsa.checkKeyContract abi 8) :=
+  Key.key_verified (by decide +kernel) (by decide +kernel)
 
 /-- `vg_rsa_recover_primes_det`, with the batched inverse's instance. -/
 theorem recoverDet_verified :
@@ -432,14 +436,14 @@ theorem recoverPrimesDet_scrubbed :
 theorem recoverPrimesDet_spSafe : Fn.recoverPrimesDet.all (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe recoverPrimesDet_codeSp
 
-theorem checkKey_codeSp : CheckKey.code.all (fun i => !isa.writesSp i) = true := by sp_safe
+theorem checkKey_codeSp : CheckKey.codeCall.all (fun i => !isa.writesSp i) = true := by sp_safe
 
 theorem checkKey_scrubbed :
-    VerifiedScrubbed target Fn.checkKey (Spec.Rsa.checkKeyApi.contract X86_64.abi 0) 32 :=
+    VerifiedScrubbed target Fn.checkKey (Spec.Rsa.checkKeyApi.contract X86_64.abi 8) 32 :=
   verifiedScrubbedAll (api := Spec.Rsa.checkKeyApi)
-    { code := CheckKey.code, stack := 0
+    { code := CheckKey.codeCall, stack := 8
       verified := Proof.Rsa.X86_64.Instances.checkKey_verified, spSafe := checkKey_codeSp }
-    .sse (Proof.Rsa.X86_64.Scrub.checkKeyOut 0)
+    .sse (Proof.Rsa.X86_64.Scrub.checkKeyOut 8)
 
 theorem checkKey_spSafe : Fn.checkKey.all (fun i => !isa.writesSp i) = true := scrubKs_spSafe checkKey_codeSp
 

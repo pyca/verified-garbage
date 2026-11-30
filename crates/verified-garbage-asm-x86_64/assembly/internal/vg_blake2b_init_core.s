@@ -27,7 +27,7 @@ vg_blake2b_init_core:
 	mov QWORD PTR [rdi], rax
 	test rcx, rcx
 	je 20f
-	mov eax, 0
+	xor eax, eax
 	mov QWORD PTR [rdi+64], rax
 	mov QWORD PTR [rdi+72], rax
 	mov QWORD PTR [rdi+80], rax
@@ -44,7 +44,7 @@ vg_blake2b_init_core:
 	mov QWORD PTR [rdi+168], rax
 	mov QWORD PTR [rdi+176], rax
 	mov QWORD PTR [rdi+184], rax
-	mov r8d, 0
+	xor r8d, r8d
 21:
 	movzx eax, BYTE PTR [rdx+r8*1]
 	mov BYTE PTR [rdi+r8*1+64], al

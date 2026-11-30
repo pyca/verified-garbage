@@ -31,12 +31,12 @@ vg_ed448_scalar_reduce:
 	movzx eax, BYTE PTR [rsi+113]
 	ror rax, 56
 	add r8, rax
-	mov r9d, 0
-	mov r10d, 0
-	mov r11d, 0
-	mov r12d, 0
-	mov r13d, 0
-	mov r14d, 0
+	xor r9d, r9d
+	xor r10d, r10d
+	xor r11d, r11d
+	xor r12d, r12d
+	xor r13d, r13d
+	xor r14d, r14d
 	mov ebx, 112
 20:
 	sub rbx, 8
@@ -55,7 +55,7 @@ vg_ed448_scalar_reduce:
 	mov r10, r9
 	mov r9, r8
 	mov r8, rax
-	mov ebp, 0
+	xor ebp, ebp
 	movabs rax, -2556006723728458995
 	mul rcx
 	add rax, rbp
@@ -140,7 +140,7 @@ vg_ed448_scalar_reduce:
 	mov QWORD PTR [rax+32], r12
 	mov QWORD PTR [rax+40], r13
 	mov QWORD PTR [rax+48], r14
-	mov ecx, 0
+	xor ecx, ecx
 	mov BYTE PTR [rax+56], cl
 	mov rbx, QWORD PTR [rdi]
 	mov rbp, QWORD PTR [rdi+8]

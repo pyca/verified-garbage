@@ -18,7 +18,7 @@ jmp 21f
 20:
 .base64 "TIn/SIHH8AEAAA=="
 call {vg_sha224_init_core}
-.base64 "TIn/SIHH8AEAAL4AAAAASInaSInpTYn4"
+.base64 "TIn/SIHH8AEAADH2SInaSInpTYn4"
 call {vg_sha256_update_scratch_shani}
 .base64 "TIn/SIHH8AEAAEiJ7kyJ+kiBwogCAABMifk="
 call {vg_sha256_finalize_scratch_shani}
@@ -28,7 +28,7 @@ call {vg_sha256_finalize_scratch_shani}
 call {vg_hmac_sha224_init_scratch_shani}
 .base64 "SYufkAAAAEmLr5gAAABNi6egAAAATYuvqAAAAE2Lt7AAAABNi7+4AAAAww=="
 .p2align 6"#,
-        vg_sha224_init_core = sym crate::ecdsa_brainpoolp256r1::vg_sha224_init_core::vg_sha224_init_core,
+        vg_sha224_init_core = sym crate::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_update_scratch_shani = sym crate::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
         vg_sha256_finalize_scratch_shani = sym crate::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
         vg_hmac_sha224_init_scratch_shani = sym crate::hmac_sha224::vg_hmac_sha224_init_scratch_shani::vg_hmac_sha224_init_scratch_shani,

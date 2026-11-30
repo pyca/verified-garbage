@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.Scratch
 public import VerifiedGarbage.Impl.StackScratch.X86_64
-import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratchWipe
+import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Poly1305.X86_64.Avx2.Lit
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.CT
@@ -477,12 +477,12 @@ Correctness and constant time (both from `CT.lean`), and a state satisfying
 the precondition, for any implementation `v` of `vg_chacha20_xor`: of the
 code with its working space as its last argument
 (`sealScratchContract`), and then of the function,
-which allocate it in a frame on the stack and wipe it after the code
-(`Verified.stackArgScratchWipedX`): `work` is passed on the stack after `tag`,
+which allocate it in a frame on the stack
+(`Verified.stackArgScratch`): `work` is passed on the stack after `tag`,
 so the frame holds a copy of `tag` and the address of `work`, and the 1696
 bytes of `work`, with 8 bytes unused at the top that keep `work` 16-byte
-aligned, 1728 bytes in all. The wrapper zeroes the first 672 bytes of
-`work`; the code itself zeroes the keystream it keeps after them. The code's
+aligned, 1728 bytes in all. The functions' cleanup zeroes the frame; the code itself
+zeroes the keystream it keeps in `work`. The code's
 calls use 24 bytes below the frame. The states satisfying `open`'s
 preconditions, and the stack facts of the code's parts, are for `open`'s
 proofs (`Shared.lean`, `CallOpen.lean`).
@@ -615,12 +615,12 @@ theorem sealFrameSat_pre : ∃ s, (Spec.ChaCha20Poly1305.sealContract X86_64.abi
 
 theorem seal_framed (v : Proof.ChaCha20.X86_64.XorImpl) :
     Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackArgScratchWipedX 1728 1 42 («seal» v.callee v.poly))
+      (Impl.StackScratch.X86_64.withStackArgScratch 1728 1 («seal» v.callee v.poly))
       (Spec.ChaCha20Poly1305.sealContract X86_64.abi 1752) :=
-  X86_64.Verified.stackArgScratchWipedX (sig := Spec.ChaCha20Poly1305.sealSig) (nm := "work") (e := .u64)
+  X86_64.Verified.stackArgScratch (sig := Spec.ChaCha20Poly1305.sealSig) (nm := "work") (e := .u64)
     (n := 212) (post := Spec.ChaCha20Poly1305.sealPost X86_64.abi.ptrBits) (wa := true) (stack := 24)
-    (bytes := 1728) (k := 42) (seal_verified v) (by decide) (by decide) (by decide)
-    (seal_spSafe v) (seal_xdepth v) (by decide) (pre_local _ _) (sealPost_local _) (sealPost_out _)
+    (bytes := 1728) (seal_verified v) (by decide) (by decide) (by decide)
+    (seal_spSafe v) (seal_xdepth v) (pre_local _ _) (sealPost_local _) (sealPost_out _)
     sealFrameSat_pre
 
 /-- A state satisfying `open`'s precondition, without the working space. -/

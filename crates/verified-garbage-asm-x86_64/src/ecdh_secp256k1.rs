@@ -33,8 +33,8 @@ call {vg_secp256k1_peer}
 call {vg_secp256k1_check_point}
 .base64 "SIuHAAUAAEiJhwACAABIi4cIBQAASImHCAIAAEiLhxAFAABIiYcQAgAASIuHGAUAAEiJhxgCAABIi4egBQAASImHIAIAAEiLh6gFAABIiYcoAgAASIuHsAUAAEiJhzACAABIi4e4BQAASImHOAIAAA=="
 call {vg_secp256k1_mul}
-.base64 "SLgxNSXSHQk42EiJh4AAAABIuAAAAAAAAIRCSImHAAQAAEi4OgCIHgAABABIiYcIBAAAMcBIiYcQBAAAMcBIiYcYBAAA"
-call {vg_inv4_mod_p}
+.base64 "SItHQEiJh2ACAABIi0dISImHaAIAAEiLR1BIiYdwAgAASItHWEiJh3gCAABIi4dAAgAASImHgAIAAEiLh0gCAABIiYeIAgAASIuHUAIAAEiJh5ACAABIi4dYAgAASImHmAIAAEi4MTUl0h0JONhIiYeAAAAASLgAAAAAAACEQkiJhwAEAABIuDoAiB4AAAQASImHCAQAADHASImHEAQAADHASImHGAQAAA=="
+call {vg_inv4}
 call {vg_secp256k1_affine_x}
 .base64 "SIuXQAQAAEgrV2BIi5dIBAAASBtXaEiLl1AEAABIG1dwSIuXWAQAAEgbV3hIGcBIicVIi5dABAAASAuXSAQAAEgLl1AEAABIC5dYBAAAMclIKdFIGdJIIepIi4fABQAASCHQSImHwAUAAEiLl0ACAABIC5dIAgAASAuXUAIAAEgLl1gCAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAASIuPwAUAAEiLh6AEAABIIchID8hIiUYYSIuHqAQAAEghyEgPyEiJRhBIi4ewBAAASCHISA/ISIlGCEiLh7gEAABIIchID8hIiQZIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
@@ -44,7 +44,7 @@ call {vg_secp256k1_affine_x}
         vg_secp256k1_peer = sym super::ec_secp256k1_compressed::vg_secp256k1_peer::vg_secp256k1_peer,
         vg_secp256k1_check_point = sym super::ec_secp256k1_compressed::vg_secp256k1_check_point::vg_secp256k1_check_point,
         vg_secp256k1_mul = sym super::ec_secp256k1::vg_secp256k1_mul::vg_secp256k1_mul,
-        vg_inv4_mod_p = sym super::ec_p192::vg_inv4_mod_p::vg_inv4_mod_p,
+        vg_inv4 = sym super::ec_p192::vg_inv4::vg_inv4,
         vg_secp256k1_affine_x = sym super::ec_secp256k1::vg_secp256k1_affine_x::vg_secp256k1_affine_x,
     )
 }

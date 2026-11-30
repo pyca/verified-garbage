@@ -222,8 +222,8 @@ def uSparse (t0 : Reg) : List Instr := [.mov .rcx (.reg t0), .shift .shl .rcx 32
 /-- `rbp + 2⁶⁴ rdx + 2¹²⁸ t₀ = ⌊u c / 2⁶⁴⌋` for `u` in `rcx` (kept), whose low
 word the reduction does not need. -/
 def prodSparse (t0 : Reg) : List Instr :=
-  [.movImm64 .rax sparseC0, .mul .rcx, .mov .rbp (.reg .rdx), .mov32 .rax (.imm sparseC1), .mul .rcx,
-    .alu .add .rbp (.reg .rax), .alu .adc .rdx (.reg .rcx), .mov32 t0 (.imm 0), .alu .adc t0 (.imm 0)]
+  [.alu32 .xor t0 (.reg t0), .movImm64 .rax sparseC0, .mul .rcx, .mov .rbp (.reg .rdx), .mov32 .rax (.imm sparseC1),
+    .mul .rcx, .alu .add .rbp (.reg .rax), .alu .adc .rdx (.reg .rcx), .alu .adc t0 (.imm 0)]
 
 /-- `t₁ … t₇ += 2³²⁰ u - (rbp + 2⁶⁴ rdx + 2¹²⁸ t₀)`: the subtraction from
 `t₁ … t₅`, its borrow taken from `u`, which is added at `t₆`. -/
@@ -254,7 +254,7 @@ def uSparseX (t0 : Reg) : List Instr := [.movImm64 .rdx sparseK, .imul .rdx t0]
 `mulx`, through `t₀`: the two products' halves added in one carry chain. -/
 def prodSparseX (t0 : Reg) : List Instr :=
   [.movImm64 .rax sparseC0, .mulx .rax .rcx (.reg .rax), .mov32 .rcx (.imm sparseC1), .mulx .rcx t0 (.reg .rcx),
-    .alu .add .rax (.reg t0), .alu .adc .rcx (.reg .rdx), .mov32 .rbp (.imm 0), .alu .adc .rbp (.reg .rbp)]
+    .alu32 .xor .rbp (.reg .rbp), .alu .add .rax (.reg t0), .alu .adc .rcx (.reg .rdx), .alu .adc .rbp (.reg .rbp)]
 
 /-- `t₁ … t₇ += 2³²⁰ u - C` for `C = rax + 2⁶⁴ rcx + 2¹²⁸ rbp` and `u` in
 `rdx`: the subtraction from `t₁ … t₅`, its borrow taken from `u`, which is
@@ -267,7 +267,7 @@ def subSparseX (t1 t2 t3 t4 t5 t6 t7 : Reg) : List Instr :=
 `prodSparseX`). -/
 def redSparseX : List Reg → List Instr
   | [t0, t1, t2, t3, t4, t5, t6, t7] =>
-    uSparseX t0 ++ prodSparseX t0 ++ subSparseX t1 t2 t3 t4 t5 t6 t7 ++ ([.mov32 t0 (.imm 0)] : List Instr)
+    uSparseX t0 ++ prodSparseX t0 ++ subSparseX t1 t2 t3 t4 t5 t6 t7 ++ ([.alu32 .xor t0 (.reg t0)] : List Instr)
   | _ => []
 
 /-- A round of P-384's reduction on six words `d₀ … d₅` holding `T < 2³⁸⁴`,
@@ -650,7 +650,7 @@ def sqrS (M : Mod) (o a : Nat) : List Instr :=
 accumulator to clear or add to. -/
 def rowS0 (b : Nat) : List Instr :=
   [Impl.X25519.X86_64.clear, .mulx .r9 .r8 (.mem (sc b))] ++
-    accRow [.r9, .r10, .r11, .r12, .r13, .r14] (b + 8) ++ ([.adcx .r14 (.reg .rbp), .mov32 .r15 (.imm 0)] : List Instr)
+    accRow [.r9, .r10, .r11, .r12, .r13, .r14] (b + 8) ++ ([.adcx .r14 (.reg .rbp), .alu32 .xor .r15 (.reg .r15)] : List Instr)
 
 /-- Row 0 of P-384's multiplication with BMI2 and ADX: `r8 … r14 = a₀ [b]`
 by `rowS0`. -/
@@ -1252,11 +1252,22 @@ def ptrBody (M : Mod) : List Instr := if M.n = 8 then ptrBody8 M else if M.n = 4
 def mulPtr (M : Mod) (o a b : Nat) : List Instr :=
   ptrArgs M.n o a b ++ ptrBody M ++ if M.n = 8 then [] else stores ((List.range M.n).map (win M.n M.n)) o
 
+/-- `-n⁻¹ mod 2⁶⁴` for the orders `n` of P-192, P-224, P-256 and secp256k1. -/
+def minvP192 : BitVec 64 := BitVec.ofNat 64 9810654212896050991
+def minvP224 : BitVec 64 := BitVec.ofNat 64 15484011519437423339
+def minvP256 : BitVec 64 := BitVec.ofNat 64 14758798090332847183
+def minvSecp256k1 : BitVec 64 := BitVec.ofNat 64 5408259542528602431
+
 /-- The moduli whose products are by `mulPtr`, at the addresses that code has
-them: the Brainpool curves' field primes, then their orders. -/
+them: the Brainpool curves' field primes and orders, and the other four-word
+curves' orders. -/
 def ptrMods : List Mod :=
   [{ n := 4, mo := 64, tmp := 128, minv := BitVec.ofNat 64 14314504021056784825 },
     { n := 4, mo := 96, tmp := 128, minv := BitVec.ofNat 64 18158441944956800745 },
+    { n := 4, mo := 96, tmp := 128, minv := minvP192 },
+    { n := 4, mo := 96, tmp := 128, minv := minvP224 },
+    { n := 4, mo := 96, tmp := 128, minv := minvP256 },
+    { n := 4, mo := 96, tmp := 128, minv := minvSecp256k1 },
     { n := 5, mo := 64, tmp := 144, minv := BitVec.ofNat 64 4404128606415658601 },
     { n := 5, mo := 104, tmp := 144, minv := BitVec.ofNat 64 7873107118627373583 },
     { n := 6, mo := 64, tmp := 4048, minv := BitVec.ofNat 64 11128018014536910885 },

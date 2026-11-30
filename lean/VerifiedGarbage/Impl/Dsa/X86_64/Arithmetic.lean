@@ -28,15 +28,22 @@ open VG.Impl.Rsa.X86_64
 /-- Fill an array with zero, including its two padding words. -/
 def zero (a : Nat) : Prog isa := Crt.zeroArr a
 
+/-- A number below 32 in a function's name, which the kernel evaluates (it
+does not evaluate `Nat.repr`). -/
+def num (n : Nat) : String :=
+  ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15",
+    "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31"].getD n ""
+
 /-- Load a nonempty big-endian component, zeroing the padding and unused
 high limbs. All DSA components have positive public widths; empty digests
 are handled separately by reduce. The source is in the parent header. -/
 def load (a ptr len : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
-  sh s!"vg_dsa_load_{a}_{ptr}_{len}" (seqs (Crt.loadArr a ptr len))
+  sh ("vg_dsa_load_" ++ num a ++ "_" ++ num ptr ++ "_" ++ num len) (seqs (Crt.loadArr a ptr len))
 
 /-- Store an array as big-endian bytes. The output length is positive and
 fits in the array; the pointer and length are in the parent header. -/
-def store (a ptr len : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := sh s!"vg_dsa_store_{a}_{ptr}_{len}" (seqs [
+def store (a ptr len : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+  sh ("vg_dsa_store_" ++ num a ++ "_" ++ num ptr ++ "_" ++ num len) (seqs [
   .block [.mov .rax (.mem (hdr Crt.sLink)), .mov .rsi (.mem (Crt.ws .rax ptr)),
     .mov .rcx (.mem (Crt.ws .rax len)), .mov .rbx (.mem (hdr (sArr a))),
     .mov .r15 (.imm (-1))],
@@ -44,7 +51,7 @@ def store (a ptr len : Nat) (sh : String → Prog isa → Prog isa := fun _ c =>
 
 /-- Set an array to a small ordinary value, clearing the high limbs. -/
 def small (a : Nat) (v : BitVec 32) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
-  sh s!"vg_dsa_small_{a}_{v.toNat}" (.seq (.block [.mov .r12 (.mem (hdr sW)), .mov32 .rdx (.imm v),
+  sh ("vg_dsa_small_" ++ num a ++ "_" ++ num v.toNat) (.seq (.block [.mov .r12 (.mem (hdr sW)), .mov32 .rdx (.imm v),
     .alu32 .xor .rcx (.reg .rcx)]) (setWord a .rcx))
 
 /-- The number of doublings needed for R²: 128 times the limb width. -/

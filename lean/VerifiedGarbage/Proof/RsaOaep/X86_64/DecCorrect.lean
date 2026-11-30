@@ -318,9 +318,10 @@ open VG.Proof.HashTable.X86_64 (tables fnsOf Coh tabOK_of held_tableOf hashAt_ta
 /-- The private operation's result to its slot, zero-extended, and the
 check of `k`. -/
 theorem resK_ok {Hm : Stream} {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
-    (R : Rep u.mem F S V W) {k : Nat} (hk : W 23 = BitVec.ofNat 64 k) (hk1 : k < 2 ^ 32) (hD : Hm.D < 2 ^ 20) :
-    WP isa (.block (([.mov32 .rax (.reg .rax), .store (sp sR) .rax] : List Instr) ++ chkK Hm)) u fun u' =>
-      Keep [.rax] u u' ∧ Lay u' F S ∧ Rep u'.mem F S V (upd W 30 (((u.gpr .rax).setWidth 32).setWidth 64)) ∧
+    (R : Rep u.mem F S V W) {k : Nat} (hk : W 23 = BitVec.ofNat 64 k) (h13 : W 13 = BitVec.ofNat 64 Hm.D)
+    (hk1 : k < 2 ^ 32) (hD : Hm.D < 2 ^ 20) :
+    WP isa (.block (([.mov32 .rax (.reg .rax), .store (sp sR) .rax] : List Instr) ++ chkK)) u fun u' =>
+      Keep [.rax, .rcx] u u' ∧ Lay u' F S ∧ Rep u'.mem F S V (upd W 30 (((u.gpr .rax).setWidth 32).setWidth 64)) ∧
       u'.cf = some (decide (k < 2 * Hm.D + 2)) := by
   rw [WP.block_append_iff]
   refine WP.mono (WP.keep [.rax] (Q := fun x => x.mem = u.mem.writeW (off F sR)
@@ -329,7 +330,7 @@ theorem resK_ok {Hm : Stream} {u : State} {F S : Addr} (L : Lay u F S) {V : Nat 
   have R' : Rep x.mem F S V (upd W 30 (((u.gpr .rax).setWidth 32).setWidth 64)) := by
     rw [hmx]; exact R.wf L.geo (k := 30) (by decide) _
   have L' : Lay x F S := L.of_rep' R R' (by simp [upd]) (kx.gpr (by decide)) kx.2.2
-  refine WP.mono (chkK_ok L' R' (by simp only [upd]; exact hk) hk1 hD) fun u' ⟨k2, hm2, _, hcf⟩ =>
+  refine WP.mono (chkK_ok L' R' (by simp only [upd]; exact hk) (by simp only [upd]; exact h13) hk1 hD) fun u' ⟨k2, hm2, _, hcf⟩ =>
     ⟨(kx.trans k2).mono (by decide), L'.congr (k2.gpr (by decide)) k2.2.2 (by rw [hm2]), hm2 ▸ R', hcf⟩
 
 theorem decKs_iff {k : Nat} (h : k ∈ decKs) : k = 14 ∨ (21 ≤ k ∧ k ≤ 29) := by
@@ -372,11 +373,6 @@ theorem decEnd_ok {s s₂ : State} (hp : DPre s) (he : EnvD s s₂) {o : Spec.Rs
     · exact hp.dRM
     · exact hp.dRs
 
-/-- The tail for a digest length, which is all it uses of the streaming
-functions' shape. -/
-theorem decTail_D {G G' : Stream} (h : G.D = G'.D) (f : Fns) : decTail G f = decTail G' f := by
-  simp only [decTail, decMain, chkK, seedArgs, dbArgs, accLh, scan, tLen, clearBuf, decRet, h]
-
 variable {vs : List MdHash} (hc : Coh vs)
 
 /-- The tables that `decK`'s precondition says the entry state holds. -/
@@ -402,7 +398,7 @@ theorem decAfterTab_ok {s ta : State} (hp : DPre s) (htab : DTabs (tables vs) s)
       Spec.MdHashTable.hashAt 64 s.mem (stackArg s 18) = some G → EnvD s s₂ →
       Spec.RsaOaep.writtenDecrypt s₂.mem (s.gpr .rdi) (s.gpr .rdx) (s.gpr .r8).toNat ((s₂.gpr .rax).setWidth 32)
         (decOut H G (Spec.Rsa.bytesAt s.mem (stackArg s 11) (stackArg s 12).toNat) (privOutD s)) → Q s₂) :
-    WP isa (seqs [.block lenLoad, byLen (fun d => decTail (ofLen d) (fnsOf vs)) lens]) ta Q := by
+    WP isa (seqs [.block lenSlot, decTail (fnsOf vs)]) ta Q := by
   obtain ⟨⟨T₁, hT₁, hheld₁⟩, ⟨T, hT, hheld⟩, hd⟩ := htab
   obtain ⟨w₁, hw₁, rfl⟩ := List.mem_map.mp hT₁
   obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
@@ -421,36 +417,28 @@ theorem decAfterTab_ok {s ta : State} (hp : DPre s) (htab : DTabs (tables vs) s)
   have hDa : ta.mem.readW (off (stackArg s 17) 48) 64 = BitVec.ofNat 64 w₁.H.stream.D :=
     (TL.mem ta.mem (Frame.refl _ _)).2.1
   unfold seqs
-  refine WP.seq (WP.mono_syms (wp_good (block_good _ rfl) (lenLoad_ok La Ra (by simp [upd]) TL.rdD hDa))
-    fun tb ⟨⟨kb, h11b, hmb, syb⟩, spb, mxb, fb'⟩ _ => ?_)
-  have heb : EnvD s tb := hea.step kb.2.1 kb.2.2 spb (keep_cs3 kb (by decide)) mxb fb'
-  have hDl : w₁.H.stream.D ∈ lens := by rw [hsD, ← hlen]; exact mem_lens w₁.mgf.mem
-  refine byLen_ok hDl (by decide) (by have := mem_lens_lt hDl; omega_using [this]) h11b fun t1' kc hmc syc mxc => ?_
-  rw [decTail_D (G := ofLen w₁.H.stream.D) (G' := w₁.H.stream) rfl]
-  have he1' : EnvD s t1' := heb.step kc.2.1 kc.2.2 (kc.gpr (by simp)) (keep_cs3 kc rfl) mxc
-    (by rw [hmc]; exact Frame.refl _ _)
-  have hm1' : t1'.mem = ta.mem := hmc.trans hmb
-  have L1' : Lay t1' (fb s) (stackArg s 15) := La.congr ((kc.gpr (by simp)).trans (kb.gpr (by decide)))
-    (kc.2.2.trans kb.2.2) (by rw [hm1'])
-  have R1' := hm1' ▸ Ra
-  have hax' : t1'.gpr .rax = r := (kc.gpr (by simp)).trans ((kb.gpr (by decide)).trans hax)
+  refine WP.seq (WP.mono_syms (wp_good (block_good _ rfl) (lenSlot_ok La Ra (by simp [upd]) TL.rdD hDa))
+    fun t1' ⟨⟨kb, L1', R1', syb⟩, spb, mxb, fb'⟩ _ => ?_)
+  have he1' : EnvD s t1' := hea.step kb.2.1 kb.2.2 spb (keep_cs3 kb (by decide)) mxb fb'
+  have hax' : t1'.gpr .rax = r := (kb.gpr (by decide)).trans hax
   unfold decTail seqs
-  have hW1 : ArgsD s (upd W 35 (stackArg s 17)) := hA.of fun j hj => by
-    have := decKs_iff hj; simp only [upd]; rw [ifn (by omega_using [this])]
+  have hW1 : ArgsD s (upd (upd W 35 (stackArg s 17)) 13 (BitVec.ofNat 64 w₁.H.stream.D)) := hA.of fun j hj => by
+    have := decKs_iff hj; simp only [upd]; rw [ifn (by omega_using [this]), ifn (by omega_using [this])]
   obtain ⟨-, w21, -, w23, -, -, -, -, -, w29⟩ := hW1.w
-  have w23' : upd W 35 (stackArg s 17) 23 = BitVec.ofNat 64 (s.gpr .r8).toNat := by
+  have w23' : upd (upd W 35 (stackArg s 17)) 13 (BitVec.ofNat 64 w₁.H.stream.D) 23 = BitVec.ofNat 64 (s.gpr .r8).toNat := by
     rw [w23, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  refine WP.seq (WP.mono_syms (wp_good (block_good _ rfl) (resK_ok (Hm := w₁.H.stream) L1' R1' w23' (by omega_using [hk2])
+  refine WP.seq (WP.mono_syms (wp_good (block_good _ rfl) (resK_ok (Hm := w₁.H.stream) L1' R1' w23' (by simp [upd]) (by omega_using [hk2])
       (by omega_using [hDN, hN, hsD])))
     fun t2 ⟨⟨k2, L2, R2, hcf2⟩, sp2, mx2, f2⟩ sy2 => ?_)
   have he2 : EnvD s t2 := he1'.step k2.2.1 k2.2.2 sp2 (keep_cs3 k2 (by decide)) mx2 f2
   rw [hax'] at R2
-  generalize hW2 : upd (upd W 35 (stackArg s 17)) 30 ((r.setWidth 32).setWidth 64) = W2 at R2
+  generalize hW2 : upd (upd (upd W 35 (stackArg s 17)) 13 (BitVec.ofNat 64 w₁.H.stream.D)) 30 ((r.setWidth 32).setWidth 64) = W2 at R2
   have hA2 : ArgsD s W2 := hW1.of fun j hj => by
     rw [← hW2]; simp only [upd]
     rw [ifn (by simp only [decKs, List.mem_cons, List.not_mem_nil, or_false] at hj; omega_using [hj])]
   have h30 : W2 30 = (r.setWidth 32).setWidth 64 := by rw [← hW2]; simp [upd]
   have h35 : W2 35 = stackArg s 17 := by rw [← hW2]; simp [upd]
+  have h13 : W2 13 = BitVec.ofNat 64 w₁.H.D := by rw [← hW2]; simp [upd, hsD]
   -- The private operation's outcome, in our working space and slot 30.
   have hres : ResD (fun o => m (off (stackArg s 15) o)) W2 (s.gpr .r8).toNat (privOutD s) := by
     revert hw1
@@ -495,8 +483,8 @@ theorem decAfterTab_ok {s ta : State} (hp : DPre s) (htab : DTabs (tables vs) s)
       intro hr _
       refine ⟨by rw [hax3, faultW, show W2 30 = 2 from hr]; rfl, hz3, hm3⟩
   · rw [decide_eq_false_iff_not] at hb
-    exact WP.mono (decMain_ok w₁.ok w.ok w₁.mgf w.mgf hgi hgu hgf hp he2 (sy2.trans (syc.trans (syb.trans hsy)))
-      okL hmL hDmL ok hm hDm L2 R2 hA2 h35 (by omega_using [hsD, hb]) hres)
+    exact WP.mono (decMain_ok w₁.ok w.ok w₁.mgf w.mgf hgi hgu hgf hp he2 (sy2.trans (syb.trans hsy))
+      okL hmL hDmL ok hm hDm L2 R2 hA2 h35 h13 (by omega_using [hsD, hb]) hres)
       fun t3 ⟨he3, hw3⟩ => fin t3 _ _ hHa hGa he3 hw3
 
 /-- What `decEnd_ok` gives at the end, for the tables' hash functions. -/

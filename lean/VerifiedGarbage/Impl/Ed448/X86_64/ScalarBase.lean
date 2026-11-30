@@ -68,31 +68,54 @@ def bitsBody : List Instr :=
       [.alu .and .rdx (.imm 1), .store8 (bitAt j) .rdx]) ++
     [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm 57)]
 
-def bits : Prog isa := .seq (.block [.mov32 .rbx (.imm 0)]) (.loop (.block bitsBody) .ne)
+def bits : Prog isa := .seq (.block [.alu32 .xor .rbx (.reg .rbx)]) (.loop (.block bitsBody) .ne)
+
+/-! ## Scans of a table's coordinates, in registers -/
+
+namespace Window
+
+/-- Compares the digit `r15` with `i`. -/
+def compareDigit (i : Nat) : List Instr := [.alu .cmp .r15 (.imm (BitVec.ofNat 32 i))]
+
+/-- Replace the seven register words exactly when the last comparison matched. -/
+def chooseMem (a : Nat) : List Instr :=
+  (W.zip (List.range 7)).map fun (r, i) => .cmov .e r (.mem (sc (a + 8 * i)))
+
+/-- The seven register words replaced by `v`'s exactly when the last comparison matched. -/
+def chooseConst (v : Spec.X448.Fe) : List Instr :=
+  (W.zip (words7 v.val)).flatMap fun (r, x) => [.movImm64 .rax x, .cmov .e r (.reg .rax)]
+
+/-- Every comparison and operand access has a public, fixed position. -/
+def scanEntries (pick : Nat → List Instr) (xs : List Nat) : List Instr :=
+  xs.flatMap fun i => compareDigit i ++ pick i
+
+/-- Keep the selected coordinate in `W` for the entire scan of `n` entries, then store it once. -/
+def scanCoord (n : Nat) (pick : Nat → List Instr) (o : Nat) : List Instr :=
+  scanEntries pick (List.range n) ++ stores o W
+
+end Window
 
 /-! ## Four-column fixed-base comb -/
 
-/-- The mask of `i` matching bits `rbx + {0,114,228,342}` of the scalar.
+/-- The table index, the bits `rbx + {0,114,228,342}` of the scalar, in `r15`.
 All four addresses depend only on the public loop counter. -/
-def combMask (i : Nat) : List Instr :=
-  [.movzx8 .rax { base := .rdi, index := some .rbx, disp := ((BITS + 342 : Nat) : Int) },
+def combDigit : List Instr :=
+  [.movzx8 .r15 { base := .rdi, index := some .rbx, disp := ((BITS + 342 : Nat) : Int) },
    .movzx8 .rdx { base := .rdi, index := some .rbx, disp := ((BITS + 228 : Nat) : Int) },
-   .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rdx),
+   .alu .add .r15 (.reg .r15), .alu .add .r15 (.reg .rdx),
    .movzx8 .rdx { base := .rdi, index := some .rbx, disp := ((BITS + 114 : Nat) : Int) },
-   .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rdx),
+   .alu .add .r15 (.reg .r15), .alu .add .r15 (.reg .rdx),
    .movzx8 .rdx { base := .rdi, index := some .rbx, disp := BITS },
-   .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rdx),
-   .alu .xor .rax (.imm (BitVec.ofNat 32 i)), .alu .cmp .rax (.imm 1),
-   .mov32 .rcx (.imm 0), .alu .sbb .rcx (.reg .rcx)]
+   .alu .add .r15 (.reg .r15), .alu .add .r15 (.reg .rdx)]
 
-/-- Read one literal table entry and conditionally select it into slots 8–9.
-The entry is materialized regardless of the secret index. -/
-def combEntry (i : Nat) : List Instr :=
-  constSlot 3 (Comb.entry i).1 ++ constSlot 4 (Comb.entry i).2 ++ combMask i ++
-    cswap (slot 8) (slot 3) ++ cswap (slot 9) (slot 4)
+/-- A coordinate of the table's entry `r15` into slot `8 + c`, by scanning
+every entry, the identity among them. -/
+def combCoord (c : Nat) : List Instr :=
+  Window.scanCoord 16 (fun i => Window.chooseConst (if c = 0 then (Comb.entry i).1 else (Comb.entry i).2))
+    (slot (8 + c))
 
-/-- Select an affine comb point by scanning every entry, including the identity. -/
-def combSelect : List Instr := (List.range 16).flatMap combEntry
+/-- The affine comb point the scalar's bits select, in slots 8–9. -/
+def combSelect : List Instr := combDigit ++ (combCoord 0 ++ combCoord 1)
 
 /-- Replace the accumulator by the sum in slots 3–5. -/
 def combAccept : List Instr :=
@@ -134,22 +157,22 @@ def signBit : List Instr := [.mov .rsi (.reg .r8), .alu .and .rsi (.imm 1), .shi
 the top bit of its 57th; then the callee-saved registers restored. The
 output's address is read from `OUT` once, before any store to the output
 (after which the taint analysis no longer knows `OUT` to be public). -/
-def encode (F : Field) : List Instr :=
-  F.mul (slot 3) (slot 0) (slot 21) ++ (F.mul (slot 4) (slot 1) (slot 21) ++ (freeze (slot 3) ++
+def encodeItems : List Item :=
+  [.ops [.mul 3 0 21, .mul 4 1 21], .code (freeze (slot 3) ++
     (signBit ++ (freeze (slot 4) ++ ([.mov .rax (.mem (sc OUT))] ++
     ((List.range 7).map (fun i => .store (at_ .rax (8 * i)) (w i)) ++
-    ([.store8 (at_ .rax 56) .rsi] ++ Impl.X448.X86_64.restore)))))))
+    ([.store8 (at_ .rax 56) .rsi] ++ Impl.X448.X86_64.restore))))))]
 
-/-- `vg_ed448_scalar_base` with the field multiplications `F`, the point operations `P` and
-the inversion `inv` (`invertCall`). -/
-def scalarBaseWith (F : Field) (P : Point64.Ops) (inv : Prog isa) : Prog isa :=
+/-- `vg_ed448_scalar_base` with the field multiplications `F` (as `em` emits them), the point
+operations `P` and the inversion `inv` (`invertCall`). -/
+def scalarBaseWith (F : Field) (P : Point64.Ops) (inv : Prog isa) (em : List Item → Prog isa := inPlace F) : Prog isa :=
   .seq (.block entry) <| .seq bits <| .seq (.block stashOut) <| .seq (combLoop P) <|
-    .seq (.block restashOut) <| .seq inv (.block (encode F))
+    .seq (.block restashOut) <| .seq inv (em encodeItems)
 
 /-- The point operations call `vg_ed448_r64_point_double` and `vg_ed448_r64_point_add_affine`,
 and the inversion `vg_gf448_r64_sqn_mul`, keeping the output's address at `OUT`. -/
 def scalarBaseFor (v : FieldVariant) : Prog isa :=
-  scalarBaseWith v.field v.calls (invertCall v.field v.powName [OUT])
+  scalarBaseWith v.mulField v.calls (invertCall v.field v.powName [OUT]) (inCalls v.partField)
 
 def scalarBase : Prog isa := scalarBaseFor .scalar
 def scalarBaseAdx : Prog isa := scalarBaseFor .adx

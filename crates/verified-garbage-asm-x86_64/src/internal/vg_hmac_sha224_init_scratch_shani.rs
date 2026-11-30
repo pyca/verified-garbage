@@ -15,7 +15,7 @@ pub(crate) unsafe extern "sysv64" fn vg_hmac_sha224_init_scratch_shani() {
 call {vg_sha224_init_core}
 .base64 "TInn"
 call {vg_sha224_init_core}
-.base64 "SLg2NjY2NjY2NmZID27AZg9swPMPf0Mg8w9/QzDzD39DQPMPf0NQQb4AAAAATInpSMHpBEiFyQ=="
+.base64 "SLg2NjY2NjY2NmZID27AZg9swPMPf0Mg8w9/QzDzD39DQPMPf0NQRTH2TInpSMHpBEiFyQ=="
 je 20f
 21:
 .base64 "80IPb0w1AGYP78hNifJJg+Iw80IPf0wTIEmDxhBIg+kB"
@@ -33,7 +33,7 @@ call {vg_sha256_compress_shani}
 call {vg_sha256_compress_shani}
 .base64 "SIn7SYnPSYtfMEmLbzhNi2dATYtvSE2Ld1BNi39Yww=="
 .p2align 6"#,
-        vg_sha224_init_core = sym crate::ecdsa_brainpoolp256r1::vg_sha224_init_core::vg_sha224_init_core,
+        vg_sha224_init_core = sym crate::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_compress_shani = sym crate::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
     )
 }

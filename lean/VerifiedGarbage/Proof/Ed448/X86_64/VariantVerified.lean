@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.Ed448.X86_64.BaseVerified
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Ed448.X86_64.BaseLocal
 import VerifiedGarbage.Proof.Ed448.X86_64.VerifyMain
 import VerifiedGarbage.Proof.Ed448.X86_64.BaseMain
@@ -47,37 +48,31 @@ namespace VG.Proof.Ed448.X86_64
 open VG VG.X86_64 VG.Impl.Ed448.X86_64
 
 theorem scalarBaseFor_inlineOk (v : Impl.Ed448.X86_64.FieldVariant) :
-    (scalarBaseFor v).InlineOk = true := by
+    (scalarBaseFor v).InlineOkN 2 = true := by
   cases v
   · exact scalarBase_inlineOk
   · exact scalarBaseAdx_inlineOk
 
 theorem scalarBaseFor_okI (v : Impl.Ed448.X86_64.FieldVariant) (hL : Proof.Ed448.BaseLadderOk)
     (s : State) (hs : scalarBaseLocal.pre s) :
-    ∃ t s', Exec isa (scalarBaseFor v).inline s t s' ∧ abiPreserved s s' ∧ scalarBaseLocal.post s s' := by
+    ∃ t s', Exec isa (scalarBaseFor v).inlineAll s t s' ∧ abiPreserved s s' ∧ scalarBaseLocal.post s s' := by
   obtain ⟨t, s', he, h⟩ := scalarBaseFor_correct_inline v hL hs
-  exact ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; cases v <;> lit_decide) he h.1, h.2⟩
+  exact ⟨t, s', he, abiPreserved_of_exec (Code.allInstrs_inlineAll (by cases v <;> lit_decide)) he h.1, h.2⟩
 
 theorem scalarBaseFor_ok (v : Impl.Ed448.X86_64.FieldVariant) (hL : Proof.Ed448.BaseLadderOk) :
-    ∀ s, scalarBaseLocal.clear.pre s →
+    ∀ s, (scalarBaseLocal.clearN 2).pre s →
       ∃ t s', Exec isa (scalarBaseFor v) s t s' ∧ abiPreserved s s' ∧ scalarBaseLocal.post s s' :=
-  ok_of_inline (scalarBaseFor_inlineOk v) (scalarBaseFor_okI v hL) scalarBase_patch
+  ok_of_inlineAll (scalarBaseFor_inlineOk v) (by decide) (scalarBaseFor_okI v hL) scalarBase_patch
 
-theorem scalarBaseFor_ct0 (v : Impl.Ed448.X86_64.FieldVariant) :
-    ConstantTime isa scalarBaseLocal.pre scalarBaseLocal.pub (scalarBaseFor v) := by
-  cases v
-  · exact scalarBase_ct0
-  · change ConstantTime isa scalarBaseLocal.pre scalarBaseLocal.pub scalarBaseAdx
-    exact VG.Taint.constantTime (A := taint) scalarBaseτ
-      (fun _ _ h₁ h₂ hp => scalarBase_agree h₁ h₂ hp) (by taint_decide)
-
-theorem scalarBaseFor_ct (v : Impl.Ed448.X86_64.FieldVariant) :
-    ConstantTime isa scalarBaseLocal.clear.pre scalarBaseLocal.pub (scalarBaseFor v) :=
-  fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ =>
-    scalarBaseFor_ct0 v s₁ s₂ t₁ t₂ s₁' s₂' h₁.1 h₂.1 hp e₁ e₂
+theorem scalarBaseFor_ct (v : Impl.Ed448.X86_64.FieldVariant) (hL : Proof.Ed448.BaseLadderOk) :
+    ConstantTime isa (scalarBaseLocal.clearN 2).pre scalarBaseLocal.pub (scalarBaseFor v) :=
+  ct_of_inlineAll (scalarBaseFor_inlineOk v) (by decide)
+    (fun s hs => let ⟨t, u, he, _⟩ := scalarBaseFor_okI v hL s hs; ⟨t, u, he⟩)
+    (fun _ _ h => h.1) (ConstantTime.of_same (scalarBaseFor_same v)
+      (fun s hs => let ⟨t, u, he, _⟩ := scalarBaseFlat_correct v hL hs; ⟨t, u, he⟩) (scalarBaseFlat_ct v))
 
 theorem verifyEquationFor_inlineOk (v : Impl.Ed448.X86_64.FieldVariant) :
-    (verifyEquationFor v).InlineOk = true := by
+    (verifyEquationFor v).InlineOkN 2 = true := by
   cases v
   · exact verifyEquation_inlineOk
   · exact verifyEquationAdx_inlineOk
@@ -85,21 +80,22 @@ theorem verifyEquationFor_inlineOk (v : Impl.Ed448.X86_64.FieldVariant) :
 theorem verifyEquationFor_okI (v : Impl.Ed448.X86_64.FieldVariant)
     (hR : Proof.Ed448.RecoverOk) (hE : Proof.Ed448.VerifyEqOk) (s : State)
     (hs : verifyEquationLocal.pre s) :
-    ∃ t s', Exec isa (verifyEquationFor v).inline s t s' ∧ abiPreserved s s' ∧ verifyEquationLocal.post s s' := by
+    ∃ t s', Exec isa (verifyEquationFor v).inlineAll s t s' ∧ abiPreserved s s' ∧ verifyEquationLocal.post s s' := by
   obtain ⟨t, s', he, h⟩ := verifyEquationFor_correct_inline v hR hE hs
-  exact ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; cases v <;> lit_decide) he h.1, h.2⟩
+  exact ⟨t, s', he, abiPreserved_of_exec (Code.allInstrs_inlineAll (by cases v <;> lit_decide)) he h.1, h.2⟩
 
 theorem verifyEquationFor_ok (v : Impl.Ed448.X86_64.FieldVariant)
     (hR : Proof.Ed448.RecoverOk) (hE : Proof.Ed448.VerifyEqOk) :
-    ∀ s, verifyEquationLocal.clear.pre s →
+    ∀ s, (verifyEquationLocal.clearN 2).pre s →
       ∃ t s', Exec isa (verifyEquationFor v) s t s' ∧ abiPreserved s s' ∧ verifyEquationLocal.post s s' :=
-  ok_of_inline (verifyEquationFor_inlineOk v) (verifyEquationFor_okI v hR hE) verifyEquation_patch
+  ok_of_inlineAll (verifyEquationFor_inlineOk v) (by decide) (verifyEquationFor_okI v hR hE) verifyEquation_patch
 
 theorem verifyEquationFor_ct (v : Impl.Ed448.X86_64.FieldVariant)
     (hR : Proof.Ed448.RecoverOk) (hE : Proof.Ed448.VerifyEqOk) :
-    ConstantTime isa verifyEquationLocal.clear.pre verifyEquationLocal.pub (verifyEquationFor v) :=
-  ct_of_inline (verifyEquationFor_inlineOk v)
+    ConstantTime isa (verifyEquationLocal.clearN 2).pre verifyEquationLocal.pub (verifyEquationFor v) :=
+  ct_of_inlineAll (verifyEquationFor_inlineOk v) (by decide)
     (fun s hs => let ⟨t, u, he, _⟩ := verifyEquationFor_okI v hR hE s hs; ⟨t, u, he⟩)
-    (fun _ _ h => h.1) (verifyEquationFor_ctI v hR)
+    (fun _ _ h => h.1) (ConstantTime.of_same (verifyEquationFor_same v)
+      (fun s hs => let ⟨t, u, he, _⟩ := verifyEquationFlat_correct v hR hE hs; ⟨t, u, he⟩) (verifyEquationFlat_ct v hR))
 
 end VG.Proof.Ed448.X86_64

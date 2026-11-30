@@ -18,7 +18,7 @@ jmp 21f
 20:
 .base64 "TIn/SIHHMAQAAA=="
 call {vg_sha384_init_core}
-.base64 "TIn/SIHHMAQAAL4AAAAASInaSInpTYn4"
+.base64 "TIn/SIHHMAQAADH2SInaSInpTYn4"
 call {vg_sha512_update_scratch}
 .base64 "TIn/SIHHMAQAAEiJ7kyJ+kiBwlAFAABMifk="
 call {vg_sha512_finalize_scratch}
@@ -28,7 +28,7 @@ call {vg_sha512_finalize_scratch}
 call {vg_hmac_sha384_init_scratch}
 .base64 "SYufsAEAAEmLr7gBAABNi6fAAQAATYuvyAEAAE2Lt9ABAABNi7/YAQAAww=="
 .p2align 6"#,
-        vg_sha384_init_core = sym crate::ecdsa_brainpoolp256r1::vg_sha384_init_core::vg_sha384_init_core,
+        vg_sha384_init_core = sym crate::ecdsa_brainpoolp224r1::vg_sha384_init_core::vg_sha384_init_core,
         vg_sha512_update_scratch = sym crate::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
         vg_sha512_finalize_scratch = sym crate::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
         vg_hmac_sha384_init_scratch = sym crate::hmac_sha384::vg_hmac_sha384_init_scratch::vg_hmac_sha384_init_scratch,

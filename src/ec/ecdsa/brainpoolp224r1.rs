@@ -1,6 +1,6 @@
 //! ECDSA over brainpoolP224r1.
 
-#![cfg(target_arch = "x86")]
+#![cfg(any(target_arch = "x86", target_arch = "x86_64"))]
 
 use super::table::{HmacHash, sign_with};
 use super::{SignatureHash, sealed};

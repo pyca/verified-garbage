@@ -2230,8 +2230,7 @@ vg_p521_mul_base_adx:
 	xor rax, r8
 	sub rax, r8
 	mov r8, rax
-	mov ecx, 0
-	xor rcx, r8
+	mov rcx, r8
 	cmp rcx, 1
 	sbb rcx, rcx
 	mov rax, QWORD PTR [rdi+1288]

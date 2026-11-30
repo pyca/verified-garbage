@@ -104,7 +104,8 @@ def magnitudeH (H : Nat) : List Instr :=
 
 /-- `rcx` all ones if `r8 = v`, else zero (`v < 2^31`). -/
 def eqMask (v : Nat) : List Instr :=
-  [.mov32 .rcx (.imm (BitVec.ofNat 32 v)), .alu .xor .rcx (.reg .r8), .alu .cmp .rcx (.imm 1),
+  if v = 0 then [.mov .rcx (.reg .r8), .alu .cmp .rcx (.imm 1), .alu .sbb .rcx (.reg .rcx)]
+  else [.mov32 .rcx (.imm (BitVec.ofNat 32 v)), .alu .xor .rcx (.reg .r8), .alu .cmp .rcx (.imm 1),
     .alu .sbb .rcx (.reg .rcx)]
 
 /-- `[o] = [a]` for a point. -/

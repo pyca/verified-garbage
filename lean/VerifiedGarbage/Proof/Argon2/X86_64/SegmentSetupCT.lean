@@ -130,11 +130,11 @@ theorem index_trace (p : Params) (pass lane slice : Nat) :
   have two : RelCT isa (fun _ _ : State => True) (.block [.mov .r15 (.imm 2)]) (fun _ _ => True) :=
     RelCT.taint (A := taint) (Taint.ofRegs [])
       (fun _ _ _ => Taint.agree_ofRegs (by intro r hr; simp at hr)) (by taint_decide)
-  have zero : RelCT isa (fun _ _ : State => True) (.block [.mov .r15 (.imm 0)]) (fun _ _ => True) :=
+  have zero : RelCT isa (fun _ _ : State => True) (.block [.alu32 .xor .r15 (.reg .r15)]) (fun _ _ => True) :=
     RelCT.taint (A := taint) (Taint.ofRegs [])
       (fun _ _ _ => Taint.agree_ofRegs (by intro r hr; simp at hr)) (by taint_decide)
   have branches : RelCT isa (fun s t => RelatedReady p pass lane slice s t ∧ s.zf = t.zf)
-      (.ite .e (.block [.mov .r15 (.imm 2)]) (.block [.mov .r15 (.imm 0)])) (fun _ _ => True) :=
+      (.ite .e (.block [.mov .r15 (.imm 2)]) (.block [.alu32 .xor .r15 (.reg .r15)])) (fun _ _ => True) :=
     RelCT.ite (by intro s t h; simp only [eval, h.2])
       (two.mono (fun _ _ _ => trivial) (fun _ _ h => h))
       (zero.mono (fun _ _ _ => trivial) (fun _ _ h => h))

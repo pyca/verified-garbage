@@ -606,27 +606,26 @@ theorem faultBit_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} 
 space and the stack below it. -/
 theorem decRet_ok {Hm : Stream} {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
     (R : Rep u.mem F S V W) {pm : Addr} {k : Nat} (hpm : W 29 = pm) (hk : W 23 = BitVec.ofNat 64 k)
-    (hkD : 2 * Hm.D + 2 ≤ k) (hD64 : Hm.D ≤ 64) (hw : (⟨pm, 8⟩ : Region) ∈ u.wr)
+    (h13 : W 13 = BitVec.ofNat 64 Hm.D) (hkD : 2 * Hm.D + 2 ≤ k) (hw : (⟨pm, 8⟩ : Region) ∈ u.wr)
     (hnw : pm.toNat + 8 ≤ 2 ^ 64) (ha : Apart F S ⟨pm, 8⟩) :
-    WP isa (.block (decRet Hm)) u fun u' => Keep [.r11, .rax, .rdi] u u' ∧
+    WP isa (.block decRet) u fun u' => Keep [.r11, .rax, .rdi] u u' ∧
       u'.mem = u.mem.writeW pm ((BitVec.ofNat 64 (k - (2 * Hm.D + 2)) - W 32) &&& W 33) ∧
       u'.gpr .rax = faultW W ||| (W 33 &&& 1) := by
   obtain hst : InRegions u.wr pm 8 := by
     have := (Scr.of_mem hw hnw).st (d := 0) (by decide)
     rwa [show off pm 0 = pm from BitVec.add_zero _] at this
-  rw [show decRet Hm = [.mov .r11 (.mem (sp sOk)), .mov .rax (.mem (sp sK)), .alu .sub .rax (im (2 * Hm.D + 2)),
-      .alu .sub .rax (.mem (sp sIdx)), .alu .and .rax (.reg .r11), .mov .rdi (.mem (sp sMl)),
+  rw [show decRet = [.mov .r11 (.mem (sp sOk)), .mov .rax (.mem (sp sK)), .alu .sub .rax hl, .alu .sub .rax hl,
+      .alu .sub .rax (.imm 2), .alu .sub .rax (.mem (sp sIdx)), .alu .and .rax (.reg .r11), .mov .rdi (.mem (sp sMl)),
       .store (at_ .rdi) .rax] ++ (([.alu .and .r11 (.imm 1)] : List Instr) ++ faultBit ++
       ([.alu .or .rax (.reg .r11)] : List Instr)) from rfl, WP.block_append_iff]
   refine WP.mono (WP.keep [.r11, .rax, .rdi] (Q := fun v => v.gpr .r11 = W 33 ∧
       v.mem = u.mem.writeW pm ((BitVec.ofNat 64 (k - (2 * Hm.D + 2)) - W 32) &&& W 33)) ?_ rfl)
     fun v ⟨⟨h11, hm⟩, kv⟩ => ?_
-  · xrun [im, ea_sp, ea_at0, L.rsp, L.ld (d := sOk) (by decide), L.ld (d := sK) (by decide),
+  · xrun [hl, L.ld (d := sHl) (by decide), R.slot (d := sHl) (k := 13) rfl (by decide) h13, ofNat_sub2c2 hkD,
+      ea_sp, ea_at0, L.rsp, L.ld (d := sOk) (by decide), L.ld (d := sK) (by decide),
       L.ld (d := sIdx) (by decide), L.ld (d := sMl) (by decide), hst,
       R.slot (d := sOk) (k := 33) rfl (by decide) rfl, R.slot (d := sK) (k := 23) rfl (by decide) hk,
-      R.slot (d := sIdx) (k := 32) rfl (by decide) rfl, R.slot (d := sMl) (k := 29) rfl (by decide) hpm,
-      VG.Proof.MlKem.X86_64.sx_ofNat (show 2 * Hm.D + 2 < 2 ^ 31 by omega_using [hD64]),
-      VG.Offset.ofNat_sub_ofNat (show 2 * Hm.D + 2 ≤ k by omega_using [hkD])]
+      R.slot (d := sIdx) (k := 32) rfl (by decide) rfl, R.slot (d := sMl) (k := 29) rfl (by decide) hpm]
   obtain fv : Frame [⟨pm, 8⟩] u.mem v.mem := by
     rw [hm]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
   obtain Rv := Rep.apart R ha fv
@@ -709,11 +708,11 @@ open VG.Impl.Mgf1.X86_64.Table (Fns)
 
 /-! ## The pieces that keep `rsp`, MXCSR and the stack -/
 
-theorem accLh_good (H : Impl.Pbkdf2.Md.X86_64.Stream) : Good (accLh H) :=
+theorem accLh_good : Good accLh :=
   ⟨rfl, by simp [accLh, Code.depth, Impl.Mgf1.X86_64.byteLoop]⟩
-theorem scan_good (H : Impl.Pbkdf2.Md.X86_64.Stream) : Good (scan H) :=
+theorem scan_good : Good scan :=
   ⟨rfl, by simp [scan, Code.depth, Impl.Mgf1.X86_64.byteLoop]⟩
-theorem clearBuf_good (H : Impl.Pbkdf2.Md.X86_64.Stream) : Good (clearBuf H) := ⟨rfl, by simp [clearBuf, Code.depth]⟩
+theorem clearBuf_good : Good clearBuf := ⟨rfl, by simp [clearBuf, Code.depth]⟩
 theorem copyT_good : Good copyT := ⟨rfl, by simp [copyT, Code.depth, Impl.Mgf1.X86_64.byteLoop]⟩
 theorem shift_good : Good shift := ⟨rfl, by simp [shift, shiftPass, Code.depth, Impl.Mgf1.X86_64.byteLoop]⟩
 theorem outLoop_good : Good outLoop := ⟨rfl, by simp [outLoop, Code.depth, Impl.Mgf1.X86_64.byteLoop]⟩
@@ -764,9 +763,9 @@ theorem decMain_ok {s t : State} (hp : DPre s) (he : EnvD s t) (hsy : t.syms = s
     (ok : Table.TabOK Gm.stream f s.syms) (hm : Table.TabMem Gm.stream s.syms (stackArg s 18) s.mem)
     (hDm : s.mem.readW (off (stackArg s 18) 48) 64 = BitVec.ofNat 64 Gm.D) (L : Lay t (fb s) (stackArg s 15))
     {V : Nat → Byte} {W : Nat → BitVec 64} (R : Rep t.mem (fb s) (stackArg s 15) V W) (hW : ArgsD s W)
-    (h35 : W 35 = stackArg s 17)
+    (h35 : W 35 = stackArg s 17) (h13 : W 13 = BitVec.ofNat 64 Hl.D)
     (hk : 2 * Hl.D + 2 ≤ (s.gpr .r8).toNat) {o : Spec.Rsa.Outcome} (hres : ResD V W (s.gpr .r8).toNat o) :
-    WP isa (decMain Hl.stream f) t fun t' => EnvD s t' ∧
+    WP isa (decMain f) t fun t' => EnvD s t' ∧
       Spec.RsaOaep.writtenDecrypt t'.mem (s.gpr .rdi) (s.gpr .rdx) (s.gpr .r8).toNat ((t'.gpr .rax).setWidth 32)
         (decOut mH.G mG.G (Spec.Rsa.bytesAt s.mem (stackArg s 11) (stackArg s 12).toNat) o) := by
   obtain ⟨w14, w21, w22, w23, w24, w25, w26, w27, w28, w29⟩ := hW.w
@@ -794,7 +793,7 @@ theorem decMain_ok {s t : State} (hp : DPre s) (he : EnvD s t) (hsy : t.syms = s
     FrD.bytes he.fr hp.dKlb hp.dOlb hp.dMlb hp.dlbs.symm (by have := hp.wL; omega_using [])
   rw [hlab] at hV1'
   -- The seed unmasked.
-  refine WP.seq (WP.mono_syms (wp_good (seedArgs_good _) (seedArgs_ok (H := Hl.stream) L1 R1 w23' (by omega_using [hz])
+  refine WP.seq (WP.mono_syms (wp_good (seedArgs_good) (seedArgs_ok (H := Hl.stream) L1 R1 w23' h13
       (by omega_using [hk, hsD])))
     fun t2 ⟨⟨L2, k2, R2⟩, sp2, mx2, f2⟩ sy2 => ?_)
   obtain he2 : EnvD s t2 := he1.step k2.2.1 k2.2.2 sp2 (keep_cs3 k2 (by decide)) mx2 f2
@@ -803,11 +802,12 @@ theorem decMain_ok {s t : State} (hp : DPre s) (he : EnvD s t) (hsy : t.syms = s
         L2 R2 ⟨by unfold oEm oSt; omega_using [hk2, hz], by unfold oEm oSt; omega_using [hz], by omega_using [], by omega_using [hD, hsD], by omega_using [hz]⟩
     (mW_args _ _ _ _ _ _))) fun t3 ⟨⟨L3, rd3, wr3, cs3, V3, W3, R3, hW3, hV3⟩, sp3, mx3, f3⟩ sy3 => ?_)
   obtain he3 : EnvD s t3 := he2.step rd3 wr3 sp3 (fun r hr _ => cs3 r hr) mx3 f3
-  obtain W3e : ∀ k, (k < 15 ∨ (18 < k ∧ k < 35)) → k < nW → k ≠ 19 → k ≠ 20 → W3 k = W k := fun k h1 h2 h3 h4 =>
+  obtain W3e : ∀ k, (k < 15 ∨ (18 < k ∧ k ≠ 35 ∧ k ≠ 36)) → k < nW → k ≠ 19 → k ≠ 20 → W3 k = W k := fun k h1 h2 h3 h4 =>
     (hW3 k h2 h3 h4 (by omega_using [h1]) (by omega_using [h1])).trans (mW_other (by omega_using [h1]))
   -- `DB` unmasked.
-  refine WP.seq (WP.mono_syms (wp_good (dbArgs_good _) (dbArgs_ok (H := Hl.stream) L3 R3
-    ((W3e 23 (by omega_using []) (by decide) (by omega_using []) (by omega_using [])).trans w23') (by omega_using [hz])
+  refine WP.seq (WP.mono_syms (wp_good (dbArgs_good) (dbArgs_ok (H := Hl.stream) L3 R3
+    ((W3e 23 (by omega_using []) (by decide) (by omega_using []) (by omega_using [])).trans w23')
+    ((W3e 13 (by omega_using []) (by decide) (by omega_using []) (by omega_using [])).trans h13)
         (by omega_using [hk, hsD])))
     fun t4 ⟨⟨L4, k4, R4⟩, sp4, mx4, f4⟩ sy4 => ?_)
   obtain he4 : EnvD s t4 := he3.step k4.2.1 k4.2.2 sp4 (keep_cs3 k4 (by decide)) mx4 f4
@@ -817,17 +817,20 @@ theorem decMain_ok {s t : State} (hp : DPre s) (he : EnvD s t) (hsy : t.syms = s
         L4 R4 ⟨by unfold oEm oSt; omega_using [hz], by unfold oEm oSt; omega_using [hk2, hz], by omega_using [], by omega_using [hk, hsD], by omega_using [hk2]⟩
     (mW_args _ _ _ _ _ _))) fun t5 ⟨⟨L5, rd5, wr5, cs5, V5, W5, R5, hW5, hV5⟩, sp5, mx5, f5⟩ => ?_)
   obtain he5 : EnvD s t5 := he4.step rd5 wr5 sp5 (fun r hr _ => cs5 r hr) mx5 f5
-  obtain W5e : ∀ k, (k < 15 ∨ (18 < k ∧ k < 35)) → k < nW → k ≠ 19 → k ≠ 20 → W5 k = W k := fun k h1 h2 h3 h4 =>
+  obtain W5e : ∀ k, (k < 15 ∨ (18 < k ∧ k ≠ 35 ∧ k ≠ 36)) → k < nW → k ≠ 19 → k ≠ 20 → W5 k = W k := fun k h1 h2 h3 h4 =>
     (hW5 k h2 h3 h4 (by omega_using [h1]) (by omega_using [h1])).trans ((mW_other (by omega_using [h1])).trans (W3e k h1 h2 h3 h4))
   obtain w5k : W5 23 = BitVec.ofNat 64 (s.gpr .r8).toNat :=
     (W5e 23 (by omega_using []) (by decide) (by omega_using []) (by omega_using [])).trans w23'
+  obtain w5h : W5 13 = BitVec.ofNat 64 Hl.stream.D :=
+    (W5e 13 (by omega_using []) (by decide) (by omega_using []) (by omega_using [])).trans h13
   -- `lHash'` against `lHash`.
-  refine WP.seq (WP.mono (wp_good (accLh_good _) (accLh_ok (Hm := Hl.stream) L5 R5 hD (by omega_using [hz])))
+  refine WP.seq (WP.mono (wp_good (accLh_good) (accLh_ok (Hm := Hl.stream) L5 R5 w5h hD (by omega_using [hz])))
     fun t6 ⟨⟨L6, k6, R6⟩, sp6, mx6, f6⟩ => ?_)
   obtain he6 : EnvD s t6 := he5.step k6.2.1 k6.2.2 sp6 (keep_cs3 k6 (by decide)) mx6 f6
   -- The scan.
-  refine WP.seq (WP.mono (wp_good (scan_good _) (scan_ok (Hm := Hl.stream) L6 R6
-    (by simp only [upd]; rw [ifn (by decide)]; exact w5k) (by omega_using [hk, hsD]) hk2 (by omega_using [hz])))
+  refine WP.seq (WP.mono (wp_good (scan_good) (scan_ok (Hm := Hl.stream) L6 R6
+    (by simp only [upd]; rw [ifn (by decide)]; exact w5k)
+    (by simp only [upd]; rw [ifn (by decide)]; exact w5h) (by omega_using [hk, hsD]) hk2 (by omega_using [hz])))
     fun t7 ⟨⟨L7, k7, R7⟩, sp7, mx7, f7⟩ => ?_)
   obtain he7 : EnvD s t7 := he6.step k7.2.1 k7.2.2 sp7 (keep_cs3 k7 (by decide)) mx7 f7
   obtain w7k : ∀ j, j ≠ 31 → j ≠ 32 → (upd (upd (upd W5 31 (accL V5 Hl.stream.D Hl.stream.D)) 31
@@ -839,8 +842,9 @@ theorem decMain_ok {s t : State} (hp : DPre s) (he : EnvD s t) (hsy : t.syms = s
         ((s.gpr .r8).toNat - (2 * Hl.stream.D + 1))).2.1) j = W5 j := fun j h1 h2 => by
     simp only [upd, ifn h1, ifn h2]
   -- The buffer.
-  refine WP.seq (WP.mono (wp_good (clearBuf_good _) (clearBuf_ok (Hm := Hl.stream) L7 R7 (k := (s.gpr .r8).toNat)
-    (by rw [w7k 23 (by decide) (by decide)]; exact w5k) (by omega_using [hk, hsD]) (by omega_using [hz])))
+  refine WP.seq (WP.mono (wp_good (clearBuf_good) (clearBuf_ok (Hm := Hl.stream) L7 R7 (k := (s.gpr .r8).toNat)
+    (by rw [w7k 23 (by decide) (by decide)]; exact w5k)
+    (by rw [w7k 13 (by decide) (by decide)]; exact w5h) (by omega_using [hk, hsD]) (by omega_using [hz])))
     fun t8 ⟨⟨L8, k8, hsi8, h108, hcx8, R8⟩, sp8, mx8, f8⟩ => ?_)
   obtain he8 : EnvD s t8 := he7.step k8.2.1 k8.2.2 sp8 (keep_cs3 k8 (by decide)) mx8 f8
   refine WP.seq (WP.mono (wp_good copyT_good (copyT_ok (Hm := Hl.stream) L8 R8 hsi8 h108 hcx8
@@ -885,7 +889,9 @@ theorem decMain_ok {s t : State} (hp : DPre s) (he : EnvD s t) (hsy : t.syms = s
   obtain aM : Apart (fb s) (stackArg s 15) (mlR s) :=
     ⟨hp.dKM.sub_left (frame_subD s), hp.dMs.symm.sub_left sS, hp.dKM.sub_left (ret_subD s)⟩
   refine WP.mono (wp_good (block_good _ rfl) (decRet_ok (Hm := Hl.stream) L12 R12 (pm := s.gpr .rdx)
-    (k := (s.gpr .r8).toNat) x29 (by rw [x23, BitVec.ofNat_toNat, BitVec.setWidth_eq]) (by omega_using [hk, hsD]) (by omega_using [hz])
+    (k := (s.gpr .r8).toNat) x29 (by rw [x23, BitVec.ofNat_toNat, BitVec.setWidth_eq])
+    ((W11e 13 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans w5h)
+    (by omega_using [hk, hsD])
     (by rw [he12.wr]; simp [mlR]) hp.wM aM)) fun t13 ⟨⟨k13, hm13, hax13⟩, sp13, mx13, f13⟩ => ?_
   obtain he13 : EnvD s t13 := he12.step k13.2.1 k13.2.2 sp13 (keep_cs3 k13 (by decide)) mx13 f13
   refine ⟨he13, ?_⟩

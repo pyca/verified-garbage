@@ -27,14 +27,14 @@ theorem sub_zero_iff (x y : Addr) : x - y = 0 ↔ x = y := by
 theorem zero_ok (s : State) : WP isa (.block zero) s fun t =>
     t.gpr .r10 = 0 ∧ Divide.Keeps [.r10] s t := by
   apply WP.of_runBlock
-  simp only [zero, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
-    RegUpd.gpr_setReg, Option.map_some, Option.some.injEq, exists_eq_left',
-    ite_true, show BitVec.signExtend 64 (0 : BitVec 32) = (0 : Addr) from rfl]
+  simp only [zero, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, execAlu32, State.setReg32,
+    RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, Option.bind_some, BitVec.xor_self, Option.some.injEq, exists_eq_left',
+    ite_true, show BitVec.setWidth 64 0#32 = (0 : Addr) from rfl]
   refine ⟨trivial, ?_⟩
   constructor
   · intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    simp only [RegUpd.gpr_setReg, hr, ite_false]
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
   all_goals rfl
 
 theorem advance_ok (s : State) : WP isa (.block advance) s fun t =>

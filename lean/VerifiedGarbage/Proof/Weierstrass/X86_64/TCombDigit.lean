@@ -181,7 +181,19 @@ theorem eqMask_ok (s : State) {v a : Nat} (hv : v < 2 ^ 31) (ha : a < 2 ^ 31)
     (h8 : s.gpr .r8 = BitVec.ofNat 64 a) :
     WP isa (.block (eqMask v)) s fun t => t.gpr .rcx = bmask (decide (a = v)) ∧ Keeps [.rcx] s t ∧
       t.xmm = s.xmm := by
-  crun [eqMask, imm32_eq hv, h8, RegUpd.xmm_setReg, RegUpd.xmm_arithFlags]
+  by_cases hz : v = 0
+  · subst hz
+    crun [eqMask, h8, RegUpd.xmm_setReg, RegUpd.xmm_arithFlags]
+    refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
+    · have h1 : (BitVec.signExtend 64 (1 : BitVec 32)).toNat = 1 := by decide
+      have hx : decide ((BitVec.ofNat 64 a).toNat < 1) = decide (a = 0) := by
+        refine decide_eq_decide.mpr ?_
+        rw [BitVec.toNat_ofNat]; omega_arith
+      rw [BitVec.sub_self, h1, hx]
+      cases decide (a = 0) <;> decide
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
+  crun [eqMask, hz, imm32_eq hv, h8, RegUpd.xmm_setReg, RegUpd.xmm_arithFlags]
   refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
   · have h1 : (BitVec.signExtend 64 (1 : BitVec 32)).toNat = 1 := by decide
     have hx : decide ((BitVec.ofNat 64 v ^^^ BitVec.ofNat 64 a).toNat < 1) = decide (a = v) := by

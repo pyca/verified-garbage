@@ -15,7 +15,7 @@ namespace VG.Impl.Argon2.X86_64.ReferenceStart
 
 open VG.X86_64
 
-def zero : List Instr := [.mov .r10 (.imm 0)]
+def zero : List Instr := [.alu32 .xor .r10 (.reg .r10)]
 
 def advance : List Instr := [
   .mov .rax (.reg .r14), .alu .add .rax (.imm 1), .mul .r13,

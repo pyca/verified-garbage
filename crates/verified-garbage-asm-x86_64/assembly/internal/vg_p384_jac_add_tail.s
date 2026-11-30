@@ -216,6 +216,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -223,7 +224,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -235,6 +235,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r14
 	shl rcx, 32
 	add rcx, r14
+	xor r14d, r14d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -242,7 +243,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r14d, 0
 	adc r14, 0
 	sub r15, rbp
 	sbb r10, rdx
@@ -254,6 +254,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r15
 	shl rcx, 32
 	add rcx, r15
+	xor r15d, r15d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -261,7 +262,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r15d, 0
 	adc r15, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -273,6 +273,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -280,7 +281,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -292,6 +292,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -299,7 +300,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -311,6 +311,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -318,7 +319,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -417,6 +417,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r8
 	shl rcx, 32
 	add rcx, r8
+	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -424,7 +425,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r8d, 0
 	adc r8, 0
 	sub r9, rbp
 	sbb r10, rdx
@@ -484,6 +484,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r9
 	shl rcx, 32
 	add rcx, r9
+	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -491,7 +492,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r9d, 0
 	adc r9, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -551,6 +551,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -558,7 +559,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -618,6 +618,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -625,7 +626,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -685,6 +685,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -692,7 +693,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -752,6 +752,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -759,7 +760,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -852,6 +852,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r8
 	shl rcx, 32
 	add rcx, r8
+	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -859,7 +860,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r8d, 0
 	adc r8, 0
 	sub r9, rbp
 	sbb r10, rdx
@@ -919,6 +919,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r9
 	shl rcx, 32
 	add rcx, r9
+	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -926,7 +927,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r9d, 0
 	adc r9, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -986,6 +986,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -993,7 +994,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -1053,6 +1053,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -1060,7 +1061,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -1120,6 +1120,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -1127,7 +1128,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -1187,6 +1187,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -1194,7 +1195,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -1433,6 +1433,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -1440,7 +1441,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -1452,6 +1452,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r14
 	shl rcx, 32
 	add rcx, r14
+	xor r14d, r14d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -1459,7 +1460,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r14d, 0
 	adc r14, 0
 	sub r15, rbp
 	sbb r10, rdx
@@ -1471,6 +1471,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r15
 	shl rcx, 32
 	add rcx, r15
+	xor r15d, r15d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -1478,7 +1479,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r15d, 0
 	adc r15, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -1490,6 +1490,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -1497,7 +1498,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -1509,6 +1509,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -1516,7 +1517,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -1528,6 +1528,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -1535,7 +1536,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -1754,6 +1754,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r8
 	shl rcx, 32
 	add rcx, r8
+	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -1761,7 +1762,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r8d, 0
 	adc r8, 0
 	sub r9, rbp
 	sbb r10, rdx
@@ -1821,6 +1821,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r9
 	shl rcx, 32
 	add rcx, r9
+	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -1828,7 +1829,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r9d, 0
 	adc r9, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -1888,6 +1888,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -1895,7 +1896,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -1955,6 +1955,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -1962,7 +1963,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -2022,6 +2022,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -2029,7 +2030,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -2089,6 +2089,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -2096,7 +2097,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -2189,6 +2189,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r8
 	shl rcx, 32
 	add rcx, r8
+	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -2196,7 +2197,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r8d, 0
 	adc r8, 0
 	sub r9, rbp
 	sbb r10, rdx
@@ -2256,6 +2256,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r9
 	shl rcx, 32
 	add rcx, r9
+	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -2263,7 +2264,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r9d, 0
 	adc r9, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -2323,6 +2323,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -2330,7 +2331,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -2390,6 +2390,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -2397,7 +2398,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -2457,6 +2457,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -2464,7 +2465,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -2524,6 +2524,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -2531,7 +2532,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -2654,6 +2654,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r8
 	shl rcx, 32
 	add rcx, r8
+	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -2661,7 +2662,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r8d, 0
 	adc r8, 0
 	sub r9, rbp
 	sbb r10, rdx
@@ -2721,6 +2721,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r9
 	shl rcx, 32
 	add rcx, r9
+	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -2728,7 +2729,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r9d, 0
 	adc r9, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -2788,6 +2788,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -2795,7 +2796,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -2855,6 +2855,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -2862,7 +2863,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -2922,6 +2922,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -2929,7 +2930,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -2989,6 +2989,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -2996,7 +2997,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -3271,6 +3271,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -3278,7 +3279,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -3290,6 +3290,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r14
 	shl rcx, 32
 	add rcx, r14
+	xor r14d, r14d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -3297,7 +3298,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r14d, 0
 	adc r14, 0
 	sub r15, rbp
 	sbb r10, rdx
@@ -3309,6 +3309,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r15
 	shl rcx, 32
 	add rcx, r15
+	xor r15d, r15d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -3316,7 +3317,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r15d, 0
 	adc r15, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -3328,6 +3328,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -3335,7 +3336,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -3347,6 +3347,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -3354,7 +3355,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -3366,6 +3366,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -3373,7 +3374,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -3618,6 +3618,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -3625,7 +3626,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -3637,6 +3637,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r14
 	shl rcx, 32
 	add rcx, r14
+	xor r14d, r14d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -3644,7 +3645,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r14d, 0
 	adc r14, 0
 	sub r15, rbp
 	sbb r10, rdx
@@ -3656,6 +3656,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r15
 	shl rcx, 32
 	add rcx, r15
+	xor r15d, r15d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -3663,7 +3664,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r15d, 0
 	adc r15, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -3675,6 +3675,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -3682,7 +3683,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -3694,6 +3694,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -3701,7 +3702,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -3713,6 +3713,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -3720,7 +3721,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -3858,6 +3858,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r8
 	shl rcx, 32
 	add rcx, r8
+	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -3865,7 +3866,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r8d, 0
 	adc r8, 0
 	sub r9, rbp
 	sbb r10, rdx
@@ -3925,6 +3925,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r9
 	shl rcx, 32
 	add rcx, r9
+	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -3932,7 +3933,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r9d, 0
 	adc r9, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -3992,6 +3992,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -3999,7 +4000,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -4059,6 +4059,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4066,7 +4067,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -4126,6 +4126,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4133,7 +4134,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -4193,6 +4193,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4200,7 +4201,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -4362,6 +4362,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r8
 	shl rcx, 32
 	add rcx, r8
+	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4369,7 +4370,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r8d, 0
 	adc r8, 0
 	sub r9, rbp
 	sbb r10, rdx
@@ -4429,6 +4429,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r9
 	shl rcx, 32
 	add rcx, r9
+	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4436,7 +4437,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r9d, 0
 	adc r9, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -4496,6 +4496,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4503,7 +4504,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -4563,6 +4563,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4570,7 +4571,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -4630,6 +4630,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4637,7 +4638,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -4697,6 +4697,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4704,7 +4705,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -4914,6 +4914,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r8
 	shl rcx, 32
 	add rcx, r8
+	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4921,7 +4922,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r8d, 0
 	adc r8, 0
 	sub r9, rbp
 	sbb r10, rdx
@@ -4981,6 +4981,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r9
 	shl rcx, 32
 	add rcx, r9
+	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -4988,7 +4989,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r9d, 0
 	adc r9, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -5048,6 +5048,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5055,7 +5056,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -5115,6 +5115,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5122,7 +5123,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -5182,6 +5182,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5189,7 +5190,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -5249,6 +5249,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5256,7 +5257,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -5534,6 +5534,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5541,7 +5542,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -5553,6 +5553,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r14
 	shl rcx, 32
 	add rcx, r14
+	xor r14d, r14d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5560,7 +5561,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r14d, 0
 	adc r14, 0
 	sub r15, rbp
 	sbb r10, rdx
@@ -5572,6 +5572,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r15
 	shl rcx, 32
 	add rcx, r15
+	xor r15d, r15d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5579,7 +5580,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r15d, 0
 	adc r15, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -5591,6 +5591,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5598,7 +5599,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -5610,6 +5610,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5617,7 +5618,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -5629,6 +5629,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5636,7 +5637,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -5825,6 +5825,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r8
 	shl rcx, 32
 	add rcx, r8
+	xor r8d, r8d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5832,7 +5833,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r8d, 0
 	adc r8, 0
 	sub r9, rbp
 	sbb r10, rdx
@@ -5892,6 +5892,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r9
 	shl rcx, 32
 	add rcx, r9
+	xor r9d, r9d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5899,7 +5900,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r9d, 0
 	adc r9, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -5959,6 +5959,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -5966,7 +5967,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -6026,6 +6026,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6033,7 +6034,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -6093,6 +6093,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6100,7 +6101,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx
@@ -6160,6 +6160,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6167,7 +6168,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -6406,6 +6406,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r13
 	shl rcx, 32
 	add rcx, r13
+	xor r13d, r13d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6413,7 +6414,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r13d, 0
 	adc r13, 0
 	sub r14, rbp
 	sbb r15, rdx
@@ -6425,6 +6425,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r14
 	shl rcx, 32
 	add rcx, r14
+	xor r14d, r14d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6432,7 +6433,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r14d, 0
 	adc r14, 0
 	sub r15, rbp
 	sbb r10, rdx
@@ -6444,6 +6444,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r15
 	shl rcx, 32
 	add rcx, r15
+	xor r15d, r15d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6451,7 +6452,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r15d, 0
 	adc r15, 0
 	sub r10, rbp
 	sbb r11, rdx
@@ -6463,6 +6463,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r10
 	shl rcx, 32
 	add rcx, r10
+	xor r10d, r10d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6470,7 +6471,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r10d, 0
 	adc r10, 0
 	sub r11, rbp
 	sbb r12, rdx
@@ -6482,6 +6482,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r11
 	shl rcx, 32
 	add rcx, r11
+	xor r11d, r11d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6489,7 +6490,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r11d, 0
 	adc r11, 0
 	sub r12, rbp
 	sbb r13, rdx
@@ -6501,6 +6501,7 @@ vg_p384_jac_add_tail:
 	mov rcx, r12
 	shl rcx, 32
 	add rcx, r12
+	xor r12d, r12d
 	movabs rax, -4294967295
 	mul rcx
 	mov rbp, rdx
@@ -6508,7 +6509,6 @@ vg_p384_jac_add_tail:
 	mul rcx
 	add rbp, rax
 	adc rdx, rcx
-	mov r12d, 0
 	adc r12, 0
 	sub r13, rbp
 	sbb r14, rdx

@@ -18,7 +18,7 @@ jmp 21f
 20:
 .base64 "TIn/SIHH8AEAAA=="
 call {vg_sha256_init_core}
-.base64 "TIn/SIHH8AEAAL4AAAAASInaSInpTYn4"
+.base64 "TIn/SIHH8AEAADH2SInaSInpTYn4"
 call {vg_sha256_update_scratch_shani}
 .base64 "TIn/SIHH8AEAAEiJ7kyJ+kiBwpACAABMifk="
 call {vg_sha256_finalize_scratch_shani}
