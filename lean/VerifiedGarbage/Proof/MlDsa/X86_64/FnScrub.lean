@@ -158,7 +158,7 @@ theorem keyGen_scrubbed (v : ArithImpl) {p : Spec.MlDsa.Params} (n : String)
 theorem keyGen_spSafe (v : ArithImpl) {p : Spec.MlDsa.Params} (n : String)
     (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :
     (Impl.MlDsa.X86_64.Fn.keyGen n v.level v.code p).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((keyGen_slotted _ p).all (fun _ => rfl)
+  scrubKs_spSafe (forwardAt_spSafe ((keyGen_slotted _ p).all (fun _ => rfl)
     (Proof.MlDsa.X86_64.KeyGen.keyGen_spSafe v hp)))
 
 end
