@@ -20,7 +20,7 @@ namespace VG.Impl.P224.X86_64.PointOps
 open VG.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64 VG.Impl.Weierstrass.X86_64.PointOps
 
 /-- `vg_p224_jac_double`. -/
-def doubleFn : Prog isa := wrap (doubleBody publicJoint.K dblJMul)
+def doubleFn : Prog isa := wrap (doubleShared Impl.Weierstrass.PointOps.p224 publicJoint.K dblJMul)
 
 /-- `vg_p224_jac_add_cached`. -/
 def addCachedFn : Prog isa :=
@@ -31,6 +31,6 @@ def addAffineFn : Prog isa :=
   wrap (addAffineBody publicJoint.K dblJMul (tailCall Impl.Weierstrass.PointOps.p224 publicJoint.K dblJMul))
 
 /-- `vg_p224_jac_add_tail`, which both additions call. -/
-def tailFn : Prog isa := tailBody publicJoint.K dblJMul
+def tailFn : Prog isa := tailBody publicJoint.K dblJMul (dblCall Impl.Weierstrass.PointOps.p224 publicJoint.K dblJMul)
 
 end VG.Impl.P224.X86_64.PointOps
