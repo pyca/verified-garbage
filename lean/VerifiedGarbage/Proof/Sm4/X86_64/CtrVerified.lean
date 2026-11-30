@@ -6,16 +6,14 @@ import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Sm4.X86_64.ModeCore
 import VerifiedGarbage.Proof.Modes.X86_64.Ctr
 public import VerifiedGarbage.Proof.Sm4.Scratch
-import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
-public import VerifiedGarbage.Impl.StackScratch.X86_64
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
+public import VerifiedGarbage.Impl.StackScratch.X86_64
 import VerifiedGarbage.Proof.Sm4.X86_64.ModesLit
 meta import VerifiedGarbage.Proof.Sm4.X86_64.ModeCore
 meta import VerifiedGarbage.Proof.Modes.X86_64.Ctr
 meta import VerifiedGarbage.Proof.Sm4.Scratch
-meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
-meta import VerifiedGarbage.Impl.StackScratch.X86_64
 meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
+meta import VerifiedGarbage.Impl.StackScratch.X86_64
 meta import VerifiedGarbage.Proof.Sm4.X86_64.ModesLit
 import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -197,13 +195,13 @@ theorem ctr_verified :
 
 /-- CTR with its working space on the stack. -/
 theorem ctr_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3208 .r8 400 Shared.ctr)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Shared.ctr)
       (Spec.Sm4.ctrContract X86_64.abi 3216) :=
-  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Sm4.ctrSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchRecut (sig := Spec.Sm4.ctrSig) (nm := "scratch") (e := .u64)
     (n := 400) (post := Proof.Sm4.ctrPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
     (bytes := 3208) (old := ctr) (d := 0)
     (by lit_decide) (by lit_decide) Shared.ctr_inlineAll ctr_verified (by decide) (by decide) (by decide) (by decide)
-    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
+    (Code.all_of_spTest (by lit_decide)) (by lit_decide)
     (Proof.Sm4.ctrPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by lit_decide) (by rw [Curry.apply_const]; trivial))
 

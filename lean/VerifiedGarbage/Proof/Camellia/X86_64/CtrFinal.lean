@@ -25,7 +25,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.Framework.X86_64.CallFrame
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 meta import VerifiedGarbage.Impl.Camellia.X86_64.CtrFinal
 meta import VerifiedGarbage.Proof.Camellia.CtrFinal
 meta import VerifiedGarbage.Proof.Camellia.CtrScratch
@@ -48,7 +48,6 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 meta import VerifiedGarbage.Proof.Framework.X86_64.CallFrame
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.AddrArith
-meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
 
 /-!
 # Camellia-CTR of a message's last piece on x86-64
@@ -149,13 +148,13 @@ theorem ctrFinal_implies : ctrFinalX86_64.Implies ctrFinalScratchContract := by
 
 /-- `vg_camellia_ctr` meets its contract on the subkeys. -/
 theorem ctrFramed_sk : Verified X86_64.target ctrFramed (Proof.Camellia.ctrContractSk X86_64.abi 3288) :=
-  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Camellia.ctrSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.ctrSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.ctrPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.ctrPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
     (bytes := 3280) (old := Impl.Camellia.X86_64.ctr) (d := 0)
     (by lit_decide) (by lit_decide) Shared.ctr_inlineAll (by rw [← Proof.Camellia.ctrScratchContract_eq]; exact ctr_verified)
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
-    (by lit_decide) (by decide) (Proof.Camellia.ctrPostOut_local _) ctrFrameSat_pre
+    (by lit_decide) (Proof.Camellia.ctrPostOut_local _) ctrFrameSat_pre
 
 theorem ctrFramed_spSafe : SpSafe ctrFramed := SpSafe.of_all (Code.all_of_spTest (by lit_decide))
 
@@ -1050,10 +1049,10 @@ theorem ctrFinal_verified : Verified X86_64.target ctrFinal ctrFinalScratchContr
 /-! ## With `save` on the stack
 
 `vg_camellia_ctr_final` has five argument words, so `save` is passed in `r9`:
-it runs its code in a frame of 72 bytes (`withStackScratchWiped`), the
+it runs its code in a frame of 72 bytes (`withStackScratch`), the
 quadword standing for the return address and `save`'s 64 bytes (the
-registers, then the block that held the last output block), which it zeroes
-before returning. The code's calls use 3296 bytes below it, so 3368 in all. -/
+registers, then the block that held the last output block), which the
+cleanup zeroes. The code's calls use 3296 bytes below it, so 3368 in all. -/
 
 /-- A state satisfying the precondition, without `save`. -/
 def ctrFinalFrameSat : State := { ctrFinalSat with wr := [⟨0x2000, 16⟩, ⟨0x3000, 0⟩] }
@@ -1064,13 +1063,13 @@ theorem ctrFinalFrameSat_pre : ∃ s, (Proof.Camellia.ctrFinalContractSk X86_64.
     using ctrFinalFrameSat
 
 theorem ctrFinal_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 72 .r9 8 ctrFinal)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 72 .r9 ctrFinal)
       (Spec.Camellia.ctrFinalContract X86_64.abi 3368) :=
   Proof.Camellia.ctrFinal_of_sk <|
-  X86_64.Verified.stackScratchWiped (sig := Spec.Camellia.ctrFinalSig) (nm := "save") (e := .u64)
+  X86_64.Verified.stackScratch (sig := Spec.Camellia.ctrFinalSig) (nm := "save") (e := .u64)
     (n := 8) (pre := Spec.Camellia.ctrFinalPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.ctrFinalPostSk X86_64.abi.ptrBits) (wa := true) (stack := 3296)
     (bytes := 72) ctrFinal_verified (by decide) (by decide) (by decide) ctrFinal_spSafe ctrFinal_xdepth
-    (by decide) (Proof.Camellia.ctrFinalPostOut_local _) ctrFinalFrameSat_pre
+    (Proof.Camellia.ctrFinalPostOut_local _) ctrFinalFrameSat_pre
 
 end VG.Proof.Camellia.X86_64
