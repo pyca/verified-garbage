@@ -106,6 +106,10 @@ pub(crate) mod vg_p384_bits_n;
 pub(crate) mod vg_p384_bits_p;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_madd_tail.rs"]
+pub(crate) mod vg_p384_madd_tail;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_mul_base.rs"]
 pub(crate) mod vg_p384_mul_base;
 

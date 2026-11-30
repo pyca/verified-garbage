@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJacIter
+import VerifiedGarbage.Proof.Weierstrass.X86_64.FprogJ
 import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJacEntry
 public import VerifiedGarbage.Proof.Weierstrass.Window5
 import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJacBuild
@@ -1103,7 +1104,7 @@ variable {K : JacWinCfg} {size : Nat} {C : Curve}
 theorem madd_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {base : Addr}
     {V : List Nat} {E : Nat → Fe C} {s : State} (hI : Inv K.M base size C.p (· ∈ jwSlots K) V E s)
     (hV : ∀ x ∈ [K.R.x, K.R.y, K.R.z, K.E.x, K.E.y], x ∈ V) :
-    WP isa (.block (fprog K.M (maddJ K.S K.R K.E K.D))) s fun t =>
+    WP isa K.maddA.inline s fun t =>
       ProgKeep K.M base (rcbW K.S K.D) s t ∧ ∃ E' : Nat → Fe C,
         Inv K.M base size C.p (· ∈ jwSlots K) ([K.D.x, K.D.y, K.D.z] ++ V) E' t ∧
         (E' K.D.x, E' K.D.y, E' K.D.z) = maddJF (E K.R.x) (E K.R.y) (E K.R.z) (E K.E.x) (E K.E.y) := by
@@ -1122,8 +1123,20 @@ theorem madd_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {b
       (show readsOk maddJN [11, 12, 13, 14, 15] = true by decide)) fun x hx => hV x ?_
     simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
     rcases hx with h | h | h | h | h <;> rw [h] <;> simp [rcbσ, rcbW, rcbR]
-  rw [maddJ_eq] at hR ⊢
-  refine WP.mono (fprog_ok hL.lay hp _ hI (fun op hop x hx => hSl x (ofN_slots op hop x hx)) hR)
+  rw [maddJ_eq] at hR
+  have hW : (∀ op ∈ ofN maddJN K.S K.R K.E K.D, ∀ x ∈ op.out :: op.ins, x ∈ jwSlots K) →
+      readsOk (ofN maddJN K.S K.R K.E K.D) V = true →
+      WP isa K.maddA.inline s fun t =>
+        ProgKeep K.M base ((ofN maddJN K.S K.R K.E K.D).map FOp.out) s t ∧
+          Inv K.M base size C.p (· ∈ jwSlots K) (validAfter (ofN maddJN K.S K.R K.E K.D) V)
+            (runOps (ofN maddJN K.S K.R K.E K.D) E) t := fun h1 h2 => by
+    unfold JacWinCfg.maddA
+    split
+    · rw [maddC_iff, maddJ_eq]
+      exact WP.mono (fprogB_ok (hL.lay.inl true) hp _ (hI.inl true) h1 h2) fun _ h => ⟨h.1.of_inl, h.2.of_inl⟩
+    · rw [maddJ_eq]
+      exact fprog_ok hL.lay hp _ hI h1 h2
+  refine WP.mono (hW (fun op hop x hx => hSl x (ofN_slots op hop x hx)) hR)
     fun t ⟨hk, hI'⟩ => ⟨hk.mono fun w hw => ?_, _, hI'.sub fun x hx => ?_, ?_⟩
   · obtain ⟨op, hop, rfl⟩ := List.mem_map.mp hw
     exact ofN_out maddJN_ok op hop

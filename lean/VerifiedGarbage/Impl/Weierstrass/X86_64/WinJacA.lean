@@ -82,6 +82,11 @@ def selectA : List Instr :=
   else selPassAt K.T 16 K.st K.M.n (16 * ·)) ++
   setConst K.M.n K.E.z K.one
 
+/-- An iteration's mixed addition, its products written out. -/
+def maddA : Prog isa :=
+  if K.maddFn.isSome then maddC K.maddFn { K.M with inl := true } K.S K.R K.E K.D
+  else .block (fprog K.M (maddJ K.S K.R K.E K.D))
+
 /-- Iteration `j = rbx - 1` (with `rbx` counting down from `J - 1`):
 `R = 32 R + [d_j]P`, adding the affine entry by the mixed addition. -/
 def stepA (dbl : Pt → Prog isa) : Prog isa :=
@@ -89,7 +94,7 @@ def stepA (dbl : Pt → Prog isa) : Prog isa :=
   .seq (K.dbls dbl) <|
   .seq (.block (K.tc.digit ++ K.selectA)) <|
   .seq (.block K.tc.negY) <|
-  .seq (.block (fprog K.M (maddJ K.S K.R K.E K.D))) <|
+  .seq K.maddA <|
   .block (nzMask K.M.n K.R.z ++ selPt K.M.n K.D K.E K.D ++
     K.tc.digit ++ eqMask 0 ++ selPt K.M.n K.R K.D K.R ++ [.alu .test .rbx (.reg .rbx)])
 

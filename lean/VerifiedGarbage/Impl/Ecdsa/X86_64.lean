@@ -220,6 +220,10 @@ structure Cfg where
   function, `vg_<curve>_affine_x` (`affineX`, named after `inverse`'s curve),
   which they share: for a curve whose products are inline (`affineOn`). -/
   affine : Bool := false
+  /-- The name of the function that the mixed additions of the comb's loop and
+  of ECDH's windows with an affine table share, for what they do after
+  reading the entry (`maddC`), if any. -/
+  maddFn : Option String := none
 
 /-- The bits of `e < 2^k`: the least `j ≤ k` with `e < 2^j`. -/
 def bitLen (e : Nat) : Nat → Nat
@@ -310,6 +314,7 @@ def combCfg (d : CombData) : TCombCfg where
   one := c.mont 1
   avx2 := c.avx2
   pipe := d.pipe && c.avx2
+  maddFn := c.maddFn
 
 /-- The comb's tables, in memory (`Artifact.consts`). -/
 def combWords (d : CombData) : List (BitVec 64) := tcombWords c.n c.R c.C.p d.tbl

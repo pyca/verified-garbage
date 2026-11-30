@@ -75,6 +75,10 @@ structure JacWinCfg where
   (`JacWinCfg.buildO`, in `WinJacOdd.lean`) for the windows that share it,
   which they call (`buildOC`); `none` to build it inline. -/
   buildFn : Option String := none
+  /-- The name of a function for what the mixed additions (`stepA`, in
+  `WinJacA.lean`) do after reading the entry (`maddC`), shared with the
+  comb's; `none` to write them out. -/
+  maddFn : Option String := none
 
 namespace JacWinCfg
 

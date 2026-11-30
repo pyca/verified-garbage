@@ -1,7 +1,10 @@
 module
 
+public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombJ
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Fprog
 public import VerifiedGarbage.Proof.Weierstrass.JacMadd
+
+import VerifiedGarbage.Proof.Framework.Block
 
 /-!
 # The mixed Jacobian addition's code on x86-64
@@ -30,5 +33,19 @@ theorem maddJ_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat →
   rw [maddJ_eq]
   exact WP.mono (ofN_ok hL hm maddJN_ok hA hSl hI hV) fun s' ⟨k, I, v⟩ =>
     ⟨k, I, v.trans (maddJN_run _)⟩
+
+/-- The mixed addition with a call is the mixed addition. -/
+theorem maddC_iff {fn : Option String} {M : Mod} {S : RcbSlots} {p q o : Pt} {s : State} {Q : State → Prop} :
+    WP isa (maddC fn M S p q o).inline s Q ↔ WP isa (fprogB M (maddJ S p q o)).inline s Q := by
+  cases fn with
+  | none => exact Iff.rfl
+  | some f =>
+    rw [maddC]
+    split
+    · rename_i h
+      rw [Bool.and_eq_true, Option.isNone_iff_eq_none, Option.isNone_iff_eq_none] at h
+      obtain e := Code.inline_of_noCalls (fprogB_noCalls h.1 h.2 ((maddJ S p q o).drop 4))
+      rw [Code.inline, Code.inline, WP.seq_iff, ← e, ← fprogB_append_iff, List.take_append_drop]
+    · exact Iff.rfl
 
 end VG.Proof.Weierstrass.X86_64

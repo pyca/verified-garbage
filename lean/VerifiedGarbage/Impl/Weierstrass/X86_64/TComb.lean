@@ -75,6 +75,10 @@ structure TCombCfg where
   during window `j`'s addition (`TCombCfg.combJP`), where that code is
   eligible (`TCombCfg.pipeOk`). -/
   pipe : Bool := false
+  /-- The name of a function for what the comb's mixed additions do after
+  reading the entry (`maddC`), shared with other code; `none` to write them
+  out. -/
+  maddFn : Option String := none
 
 /-- The accumulators of the selection: `xmm0`, `xmm1`, …, sixteen bytes of the
 entry each. -/

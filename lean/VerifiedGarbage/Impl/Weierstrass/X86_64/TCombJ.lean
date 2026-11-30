@@ -36,6 +36,18 @@ def nzMask (n z : Nat) : List Instr :=
   .mov .rax (.mem (sc z)) :: (List.range (n - 1)).map (fun i => .alu .or .rax (.mem (sc (z + 8 * (i + 1))))) ++
   [.alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg .rax), .alu .sbb .rcx (.reg .rcx)]
 
+/-- `o = p + q` by the mixed addition (`maddJ`): written out, or, for
+products that are not calls, what follows its first four products, the ones
+before `q` is last read, as a call of the function `fn`, whose code is then
+the same for every `q`. -/
+def maddC (fn : Option String) (M : Mod) (S : RcbSlots) (p q o : Pt) : Prog isa :=
+  match fn with
+  | none => fprogB M (maddJ S p q o)
+  | some f =>
+    if M.fn.isNone && (Mont.callOf M).isNone then
+      .seq (fprogB M ((maddJ S p q o).take 4)) (.call f (fprogB M ((maddJ S p q o).drop 4)))
+    else fprogB M (maddJ S p q o)
+
 namespace TCombCfg
 
 variable (K : TCombCfg)
@@ -88,7 +100,7 @@ def incCmp (J : Nat) : List Instr := [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.
 def stepJ : Prog isa :=
   .seq (.block (K.bdigit true ++ K.select)) <|
   .seq (.block K.bnegY) <|
-  K.tailJ (fprogB K.M (maddJ K.S K.A K.E K.D)) (incCmp K.J)
+  K.tailJ (maddC K.maddFn K.M K.S K.A K.E K.D) (incCmp K.J)
 
 /-- `Y = R mod p` where `Z = 0`: `Y` cleared there (from `zero`), then `R`'s
 words or-ed in under the complemented mask, through `rax`, `rcx` and `rdx`. -/
