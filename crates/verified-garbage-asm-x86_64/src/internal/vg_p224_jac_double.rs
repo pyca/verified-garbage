@@ -15,6 +15,6 @@ pub(crate) unsafe extern "sysv64" fn vg_p224_jac_double() {
 call {vg_p224_jac_double_core}
 .base64 "SIuHYAIAAEiJhwACAABIi4doAgAASImHCAIAAEiLh3ACAABIiYcQAgAASIuHeAIAAEiJhxgCAABIi4eAAgAASImHIAIAAEiLh4gCAABIiYcoAgAASIuHkAIAAEiJhzACAABIi4eYAgAASImHOAIAAEiLh6ACAABIiYdAAgAASIuHqAIAAEiJh0gCAABIi4ewAgAASImHUAIAAEiLh7gCAABIiYdYAgAAZkwPfsVmTQ9+zGZND37VZk0Pft5mTQ9+58M="
 .p2align 6"#,
-        vg_p224_jac_double_core = sym crate::ecdsa_p224::vg_p224_jac_double_core::vg_p224_jac_double_core,
+        vg_p224_jac_double_core = sym crate::ecdh_p224::vg_p224_jac_double_core::vg_p224_jac_double_core,
     )
 }

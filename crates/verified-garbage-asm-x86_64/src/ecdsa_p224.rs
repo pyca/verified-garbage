@@ -236,9 +236,5 @@ pub(crate) mod vg_p224_jac_add_tail;
 pub(crate) mod vg_p224_jac_double;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p224_jac_double_core.rs"]
-pub(crate) mod vg_p224_jac_double_core;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p224_mul_n.rs"]
 pub(crate) mod vg_p224_mul_n;

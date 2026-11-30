@@ -171,23 +171,41 @@ def jacPair : Prog isa :=
   .seq (fprogB K.M (double K K.D K.E)) <|
   .block [.alu .sub .rbx (.imm 4096), .alu .cmp .rbx (.imm 4096)]
 
+/-- `D = 2R`, a call of the function `dfn`: the doubling that the joint
+verifier's functions share (`PointOps.dblCall`). -/
+def doubleRD (dfn : String) : Prog isa := .call dfn (fprogB K.M (double K K.R K.D))
+
+/-- `jacPair`, its doublings calls of `dfn` from `R` into `D`, with the points
+copied; `R` is free during the doublings. -/
+def jacPairC (dfn : String) : Prog isa :=
+  .seq (.block (copyPt K.M.n K.R K.E)) <| .seq (doubleRD K dfn) <|
+  .seq (.block (copyPt K.M.n K.R K.D)) <| .seq (doubleRD K dfn) <|
+  .seq (.block (copyPt K.M.n K.E K.D)) <|
+  .block [.alu .sub .rbx (.imm 4096), .alu .cmp .rbx (.imm 4096)]
+
+/-- `jacPair`, or for four words whose products are not calls themselves
+`jacPairC`, which shares the doublings' code. -/
+def jacPairF (dfn : String) : Prog isa :=
+  if K.M.n = 4 ∧ K.M.fn.isNone ∧ (Mont.callOf K.M).isNone then jacPairC K dfn else jacPair K
+
 /-- `R = 16 R` but where it is `O`: into Jacobian coordinates in `E`, two
-pairs of doublings between `E` and `D`, and back. The pair loop restores
+pairs of doublings between `E` and `D`, and back, the doublings calls of
+`dfn` where they can be (`jacPairF`). The pair loop restores
 `rbx` to the window index without an additional scratch slot. -/
-def jac : Prog isa :=
+def jac (dfn : String) : Prog isa :=
   .seq (fprogB K.M (toJ K.S K.R (zeroPt K) K.E)) <|
   .seq (.block [.alu .add .rbx (.imm 8192)]) <|
-  .seq (.loop (jacPair K) .ae) <|
+  .seq (.loop (jacPairF K dfn) .ae) <|
   fprogB K.M (fromJ K.S K.E (zeroPt K) K.R)
 
 /-- `R = 16 R`. -/
-def quad : Prog isa := .seq (jac K) (.block (ySel K))
+def quad (dfn : String) : Prog isa := .seq (jac K dfn) (.block (ySel K))
 
 /-- Iteration `j = rbx - 1` (with `rbx` counting down from `J`):
 `R = 16 R + [d_j]P`. -/
-def step (fn : String) : Prog isa :=
+def step (fn dfn : String) : Prog isa :=
   .seq (.block [.alu .sub .rbx (.imm 1)]) <|
-  .seq (quad K) <|
+  .seq (quad K dfn) <|
   .seq (.block ((tc K).digit ++ select K)) <|
   .seq (.block (tc K).negY) <|
   .seq (.seq (addRE K fn) (.block (copyPt K.M.n K.R K.D))) <|
@@ -199,8 +217,8 @@ def init : List Instr :=
     [.mov32 .rbx (.imm (BitVec.ofNat 32 K.J))]
 
 /-- `[k]P` into `R`, for the table of the bits of `k + offset J` at `K.bits`, its
-additions calls of `fn` (`addRE`). -/
-def window (fn : String) : Prog isa := .seq (buildF K fn) (.seq (.block (init K)) (.loop (step K fn) .ne))
+additions calls of `fn` (`addRE`), its doublings calls of `dfn` (`jacPairF`). -/
+def window (fn dfn : String) : Prog isa := .seq (buildF K fn) (.seq (.block (init K)) (.loop (step K fn dfn) .ne))
 
 end WinCfg
 

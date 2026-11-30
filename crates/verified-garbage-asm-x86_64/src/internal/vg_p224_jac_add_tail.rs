@@ -26,6 +26,6 @@ call {vg_p224_jac_double_core}
 21:
 .base64 "ww=="
 .p2align 6"#,
-        vg_p224_jac_double_core = sym crate::ecdsa_p224::vg_p224_jac_double_core::vg_p224_jac_double_core,
+        vg_p224_jac_double_core = sym crate::ecdh_p224::vg_p224_jac_double_core::vg_p224_jac_double_core,
     )
 }
