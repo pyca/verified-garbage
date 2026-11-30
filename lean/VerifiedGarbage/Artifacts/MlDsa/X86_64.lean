@@ -25,17 +25,17 @@ open VG.Proof.MlDsa.X86_64 (ArithImpl)
 def artifactsFor (v : ArithImpl) : List (Artifact X86_64.target) := [
   Spec.MlDsa.keyGen44Api.artifact X86_64.target {
     suffix := v.code.sfx
-    code := Impl.MlDsa.X86_64.Fn.keyGen v.level v.code Spec.MlDsa.mlDsa44
+    code := Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa44_keygen_shared" v.level v.code Spec.MlDsa.mlDsa44
     verified := Proof.MlDsa.X86_64.FnScrub.keyGen44_scrubbed v
     spSafe := Proof.MlDsa.X86_64.FnScrub.keyGen44_spSafe v },
   Spec.MlDsa.keyGen65Api.artifact X86_64.target {
     suffix := v.code.sfx
-    code := Impl.MlDsa.X86_64.Fn.keyGen v.level v.code Spec.MlDsa.mlDsa65
+    code := Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa65_keygen_shared" v.level v.code Spec.MlDsa.mlDsa65
     verified := Proof.MlDsa.X86_64.FnScrub.keyGen65_scrubbed v
     spSafe := Proof.MlDsa.X86_64.FnScrub.keyGen65_spSafe v },
   Spec.MlDsa.keyGen87Api.artifact X86_64.target {
     suffix := v.code.sfx
-    code := Impl.MlDsa.X86_64.Fn.keyGen v.level v.code Spec.MlDsa.mlDsa87
+    code := Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa87_keygen_shared" v.level v.code Spec.MlDsa.mlDsa87
     verified := Proof.MlDsa.X86_64.FnScrub.keyGen87_scrubbed v
     spSafe := Proof.MlDsa.X86_64.FnScrub.keyGen87_spSafe v }]
 

@@ -5,6 +5,7 @@ public import VerifiedGarbage.Spec.MlDsa
 public import VerifiedGarbage.Impl.MlKem.X86_64.Frag
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Frag
 public import VerifiedGarbage.Impl.MlDsa.X86_64.MaskFn
+public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
 
 /-!
 # ML-DSA on x86-64: `vg_mldsa44_keygen`, `vg_mldsa65_keygen`, `vg_mldsa87_keygen`
@@ -86,23 +87,31 @@ def oT0 (p : Params) : Nat := 128 + lenS p * (p.ℓ + p.k)
 /-- `r ← v`, a 32-bit immediate. -/
 def imm (r : Reg) (v : Nat) : List Instr := [.mov32 r (.imm (BitVec.ofNat 32 v))]
 
-def nttAt (sfx : String) (c : Prog isa) (f : Ptr) : Prog isa :=
-  .seq (.block (lea .rdi f ++ lea .rsi (sc oSS))) (.call ("vg_mldsa_ntt" ++ sfx) c)
+/-- How the functions that differ between the variants are called: which of
+them (0–3: `vg_mldsa_ntt`, `vg_mldsa_dot_inverse*`, `vg_mldsa_add`,
+`vg_mldsa_rej_ntt_poly4`), its name and its code. -/
+abbrev Caller := Nat → String → Prog isa → Prog isa
+
+/-- Calls by name. -/
+abbrev direct : Caller := fun _ n c => .call n c
+
+def nttAt (sfx : String) (c : Prog isa) (f : Ptr) (cl : Caller := direct) : Prog isa :=
+  .seq (.block (lea .rdi f ++ lea .rsi (sc oSS))) (cl 0 ("vg_mldsa_ntt" ++ sfx) c)
 
 /-- `h = NTT⁻¹(Σⱼ f[j] g[j])` over the `c` polynomials from `f` and from `g`,
 with the working space at `oSS`. -/
-def dotInvAt (sfx : String) (c : Prog isa) (count : Nat) (h f g : Ptr) : Prog isa :=
+def dotInvAt (sfx : String) (c : Prog isa) (count : Nat) (h f g : Ptr) (cl : Caller := direct) : Prog isa :=
   .seq (.block (lea .rdi h ++ lea .rsi f ++ lea .rdx g ++ lea .rcx (sc oSS)))
-    (.call (Sign.dotInvName count ++ sfx) c)
+    (cl 1 (Sign.dotInvName count ++ sfx) c)
 
-def addAt (sfx : String) (c : Prog isa) (f g : Ptr) : Prog isa :=
-  .seq (.block (lea .rdi f ++ lea .rsi g)) (.call ("vg_mldsa_add" ++ sfx) c)
+def addAt (sfx : String) (c : Prog isa) (f g : Ptr) (cl : Caller := direct) : Prog isa :=
+  .seq (.block (lea .rdi f ++ lea .rsi g)) (cl 2 ("vg_mldsa_add" ++ sfx) c)
 
 def rejNttAt (c : Prog isa) (seed a : Ptr) : Prog isa :=
   .seq (.block (lea .rdi seed ++ lea .rsi a ++ lea .rdx (sc oSS))) (.call "vg_mldsa_rej_ntt_poly" c)
 
-def rej4At (c : Prog isa) (sfx : String) (a w : Ptr) : Prog isa :=
-  .seq (.block (lea .rdi (sc oSA4) ++ lea .rsi a ++ lea .rdx w)) (.call ("vg_mldsa_rej_ntt_poly4" ++ sfx) c)
+def rej4At (c : Prog isa) (sfx : String) (a w : Ptr) (cl : Caller := direct) : Prog isa :=
+  .seq (.block (lea .rdi (sc oSA4) ++ lea .rsi a ++ lea .rdx w)) (cl 3 ("vg_mldsa_rej_ntt_poly4" ++ sfx) c)
 
 def rejBoundedAt (c : Prog isa) (seed : Ptr) (eta : Nat) (a : Ptr) : Prog isa :=
   .seq (.block (lea .rdi seed ++ imm .rsi eta ++ lea .rdx a ++ lea .rcx (sc oSS)))
@@ -147,13 +156,13 @@ def setSR (p : Params) (e k : Nat) : List Instr :=
   setB (sc (oSA4 + 34 * k + 32)) ((e + k) % p.ℓ) ++ setB (sc (oSA4 + 34 * k + 32 + 1)) ((e + k) / p.ℓ)
 
 /-- Entries `4g, …, 4g + 3` of `Â`. -/
-def expA4 (P : Prims) (p : Params) (g : Nat) : Prog isa :=
+def expA4 (P : Prims) (p : Params) (g : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (.block (setSR p (4 * g) 0)) (.seq (.block (setSR p (4 * g) 1)) (.seq (.block (setSR p (4 * g) 2))
-    (.seq (.block (setSR p (4 * g) 3)) (.seq (rej4At P.rej4 P.sfx (aP (4 * g)) (sc (oR4 p))) (mask (aP (4 * g)) 1024)))))
+    (.seq (.block (setSR p (4 * g) 3)) (.seq (rej4At P.rej4 P.sfx (aP (4 * g)) (sc (oR4 p)) cl) (mask (aP (4 * g)) 1024)))))
 
 /-- The entries of `Â`: four at a time, then the last `kℓ mod 4` one at a time. -/
-def expAll (P : Prims) (p : Params) : Prog isa :=
-  .seq (seqR (expA4 P p) 0 (p.k * p.ℓ / 4)) (seqR (expA P p) (4 * (p.k * p.ℓ / 4)) (p.k * p.ℓ % 4))
+def expAll (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
+  .seq (seqR (expA4 P p · cl) 0 (p.k * p.ℓ / 4)) (seqR (expA P p) (4 * (p.k * p.ℓ / 4)) (p.k * p.ℓ % 4))
 
 /-- Entry `r` of `s₁ ‖ s₂`: `RejBoundedPoly(ρ′ ‖ r ‖ 0)`. -/
 def expS (P : Prims) (p : Params) (r : Nat) : Prog isa :=
@@ -169,12 +178,12 @@ def packS (P : Prims) (p : Params) (r : Nat) : Prog isa :=
   bitPackAt P.bitPack (sP p r) p.η p.η (.r13, 128 + lenS p * r) (lenS p)
 
 /-- `ŝ₁[j] = NTT(s₁[j])`. -/
-def nttS (P : Prims) (p : Params) (j : Nat) : Prog isa := nttAt P.asfx P.ntt (sP p j)
+def nttS (P : Prims) (p : Params) (j : Nat) (cl : Caller := direct) : Prog isa := nttAt P.asfx P.ntt (sP p j) cl
 
 /-- Row `i`: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, and its `t₁` to `pk` and `t₀` to `sk`. -/
-def row (P : Prims) (p : Params) (i : Nat) : Prog isa :=
-  .seq (dotInvAt P.asfx (P.dotInv p.ℓ) p.ℓ (tP p) (aP (p.ℓ * i)) (sP p 0))
-    (.seq (addAt P.asfx P.add (tP p) (sP p (p.ℓ + i)))
+def row (P : Prims) (p : Params) (i : Nat) (cl : Caller := direct) : Prog isa :=
+  .seq (dotInvAt P.asfx (P.dotInv p.ℓ) p.ℓ (tP p) (aP (p.ℓ * i)) (sP p 0) cl)
+    (.seq (addAt P.asfx P.add (tP p) (sP p (p.ℓ + i)) cl)
     (.seq (power2RoundAt P.power2Round (tP p) (t1P p) (t0P p))
     (.seq (simpleBitPackAt P.simpleBitPack (t1P p) 1023 (.r12, 32 + 320 * i) 320)
       (bitPackAt P.bitPack (t0P p) 4095 4096 (.r13, oT0 p + 416 * i) 416))))
@@ -183,13 +192,33 @@ def row (P : Prims) (p : Params) (i : Nat) : Prog isa :=
 def trHash (p : Params) : Prog isa := hashAt [((.r12, 0), p.pkLen)] 136 0x1f (.r13, 64) 64
 
 /-- Everything after the samplers. -/
-def rest (P : Prims) (p : Params) : Prog isa :=
-  .seq copies (.seq (seqR (packS P p) 0 (p.ℓ + p.k)) (.seq (seqR (nttS P p) 0 p.ℓ)
-    (.seq (seqR (row P p) 0 p.k) (trHash p))))
+def rest (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
+  .seq copies (.seq (seqR (packS P p) 0 (p.ℓ + p.k)) (.seq (seqR (nttS P p · cl) 0 p.ℓ)
+    (.seq (seqR (row P p · cl) 0 p.k) (trHash p))))
 
-/-- `vg_mldsa*_keygen` for the parameter set `p`, calling the primitives `P`. -/
-def keyGen (P : Prims) (p : Params) : Prog isa :=
-  .seq (.block pro) (.seq (seeds p) (.seq (expAll P p)
-    (.seq (seqR (expS P p) 0 (p.ℓ + p.k)) (.seq (rest P p) (.block topEpi)))))
+/-- `vg_mldsa*_keygen` for the parameter set `p`, calling the primitives `P`,
+those that differ between the variants by `cl`. -/
+def keyGen (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
+  .seq (.block pro) (.seq (seeds p) (.seq (expAll P p cl)
+    (.seq (seqR (expS P p) 0 (p.ℓ + p.k)) (.seq (rest P p cl) (.block topEpi)))))
+
+/-! ## The code every variant shares -/
+
+/-- The functions that differ between the variants, in their slots' order. -/
+def slotNames (P : Prims) (p : Params) : List String :=
+  ["vg_mldsa_ntt" ++ P.asfx, Sign.dotInvName p.ℓ ++ P.asfx, "vg_mldsa_add" ++ P.asfx,
+    "vg_mldsa_rej_ntt_poly4" ++ P.sfx]
+
+/-- Calls through the slots, which are above the return address. -/
+abbrev slots : Caller := fun i n c =>
+  .icall (.callm { base := .rsp, disp := ((8 * (1 + i) : Nat) : Int) }) n c (.block [])
+
+/-- `keyGen`, calling those functions through slots. -/
+def shared (P : Prims) (p : Params) : Prog isa := keyGen P p slots
+
+/-- A variant's entry: the addresses of its functions in the slots, then the
+shared code, called as `n`. -/
+def entry (n : String) (P : Prims) (p : Params) : Prog isa :=
+  VG.Impl.ForwardCall.X86_64.forwardS 40 0 (slotNames P p) n (shared P p)
 
 end VG.Impl.MlDsa.X86_64.KeyGen

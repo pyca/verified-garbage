@@ -10,7 +10,7 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 /-!
 # ML-DSA on x86-64, without secret residue
 
-The postconditions of key generation, of `pk_tr` and of signing (of a
+The postconditions of `pk_tr` and of signing (of a
 message representative or of a message, with a key or a prepared key) read
 the memory on return only within their outputs, and those of verification
 not at all (`X86_64.Scrub.PostOut`): each function returns with its whole
@@ -36,16 +36,6 @@ theorem bytesAt_of {m₁ m₂ : Mem} {q : Addr} {N n : Nat} (hn : n ≤ N)
   omega_using [hn, hi]
 
 variable (p : Params) (stack : Nat)
-
-theorem keyGenOut : PostOut (keyGenContract p X86_64.abi stack) ((keyGenSig p).retBits 64) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [seed, pk, sk, sc], _ =>
-      simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-        forall_eq, Elem.size, Nat.mul_one] at hb
-      show Outcome _ r (Spec.Sha3.bytesAt m₂ pk p.pkLen, Spec.Sha3.bytesAt m₂ sk p.skLen)
-      rw [bytesAt_of (Nat.le_refl _) hb.2.1, bytesAt_of (Nat.le_refl _) hb.2.2.1]
-      exact h
 
 theorem pkTrOut : PostOut (pkTrContract p X86_64.abi stack) ((pkTrSig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
