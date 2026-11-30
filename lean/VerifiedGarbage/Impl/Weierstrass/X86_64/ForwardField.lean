@@ -46,11 +46,6 @@ end VG.Impl.Weierstrass.X86_64.ForwardField
 namespace VG.Impl.Weierstrass.X86_64
 open VG VG.X86_64 VG.Impl.Mont
 
-/-- `M` without BMI2 and ADX and without the reductions of a special modulus,
-its products calls of the function `f` (`Mod.fn`) if it is one of `ptrMods`. -/
-def coldMod (f : String) (M : Mod) : Mod :=
-  { M with red := .general, adx := false, sparse := false, fn := some f }
-
 /-- A field program that runs once: its products calls of the function `fn`,
 in general arithmetic (`coldMod`), if there is one, else written out. -/
 def coldB (fn : Option String) (M : Mod) (ops : List FOp) : Prog isa :=

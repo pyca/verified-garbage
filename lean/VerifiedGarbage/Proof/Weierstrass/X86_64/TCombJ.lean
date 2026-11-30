@@ -720,18 +720,42 @@ theorem tailJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Ad
       k₇.2.2.2, k₆.rd, k₆.wr, k₅.2.2.1, k₅.2.2.2, P₄.rd, P₄.wr, E₃.keep.rd, E₃.keep.wr]) U
       (fun w hw => tcombW_size hL hI.mod w (List.mem_append_left _ hw)) hF.out
 
-/-- Window `j`'s addition and selections by `stepJ`'s code, from `s₃`, where
+/-- The mixed addition in the arithmetic of what the comb runs once (`cold`). -/
+theorem coldMaddJ_ok {K : TCombCfg} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop}
+    (hL : Lay K.M size Sl) (hm : UnitMod m (2 ^ (64 * K.M.n))) {S : RcbSlots} {p q o : Pt}
+    (hA : RcbApart S p q o) (hSl : ∀ x ∈ rcbW S o ++ rcbR S p q, Sl x) {V : List Nat} {E : Nat → Fin m}
+    {s : State} (hI : Inv K.M base size m Sl V E s) (hV : ∀ x ∈ rcbR S p q, x ∈ V) :
+    WP isa (fprogB K.cold (maddJ S p q o)).inline s fun s' => ProgKeep K.M base (rcbW S o) s s' ∧
+      Inv K.M base size m Sl ([o.x, o.y, o.z] ++ V) (runOps (maddJ S p q o) E) s' ∧
+      (runOps (maddJ S p q o) E o.x, runOps (maddJ S p q o) E o.y, runOps (maddJ S p q o) E o.z) =
+        maddJF (E p.x) (E p.y) (E p.z) (E q.x) (E q.y) := by
+  unfold TCombCfg.cold
+  split
+  · exact WP.mono (maddJ_ok (hL.inl false) hm hA hSl (hI.inl false) hV) fun s' ⟨P, I, t⟩ => ⟨P.of_inl, I.of_inl, t⟩
+  · rename_i f _
+    exact WP.mono (maddJ_ok (M := coldMod f K.M) ⟨hL.le, hL.apart, hL.mo, hL.tmp⟩ hm hA hSl (hI.coldMod f) hV)
+      fun s' ⟨P, I, t⟩ => ⟨⟨P.gpr, P.rd, P.wr, P.mem⟩, I.of_coldMod hI.mod, t⟩
+
+/-- Window `j`'s addition (`madd`, what `maddJ` does) and selections, from `s₃`, where
 `E` holds Booth's entry `j` (`TEntryPostJ` from `s`), then `rbx = j + 1`
 and `ZF` for `j + 1 = J`. -/
-theorem stepJTail_ok (b : Bool) {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
+theorem stepJTail_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hM3 : AM3 C)
     (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl)
     (hb1 : 1 ≤ K.bits) {kmax : Nat} (hB : BoothOk C K.w K.J kmax) (hk : k < kmax) {s₀ : State}
     (hF : TCombFixed K C base size s₀ k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     {j : Nat} {s s₃ : State} (hj : 1 ≤ j) (hjn : j < K.J)
     (hI : TCombJInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s j)
-    (E₃ : TEntryPostJ K C base size k j s s₃) (hsy : s₃.syms = s.syms) :
-    WP isa (K.tailJ (fprogB { K.M with inl := b } (maddJ K.S K.A K.E K.D)) (TCombCfg.incCmp K.J)).inline s₃ fun s' =>
+    (E₃ : TEntryPostJ K C base size k j s s₃) (hsy : s₃.syms = s.syms) {madd : Prog isa}
+    (hmadd : ∀ [NeZero C.p] {V : List Nat} {E : Nat → Fin C.p},
+      (∀ x ∈ rcbW K.S K.D ++ rcbR K.S K.A K.E, x ∈ combSlots K.toComb) →
+      Inv K.M base size C.p (· ∈ combSlots K.toComb) V E s₃ → (∀ x ∈ rcbR K.S K.A K.E, x ∈ V) →
+      WP isa madd.inline s₃ fun s' => ProgKeep K.M base (rcbW K.S K.D) s₃ s' ∧
+        Inv K.M base size C.p (· ∈ combSlots K.toComb) ([K.D.x, K.D.y, K.D.z] ++ V)
+          (runOps (maddJ K.S K.A K.E K.D) E) s' ∧
+        (runOps (maddJ K.S K.A K.E K.D) E K.D.x, runOps (maddJ K.S K.A K.E K.D) E K.D.y,
+          runOps (maddJ K.S K.A K.E K.D) E K.D.z) = maddJF (E K.A.x) (E K.A.y) (E K.A.z) (E K.E.x) (E K.E.y)) :
+    WP isa (K.tailJ madd (TCombCfg.incCmp K.J)).inline s₃ fun s' =>
       TCombJInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s' (j + 1) ∧
         s'.zf = some (decide (j + 1 = K.J)) := by
   have hJ := hL.comb.J
@@ -743,8 +767,7 @@ theorem stepJTail_ok (b : Bool) {K : TCombCfg} {C : Curve} {base : Addr} {size k
     · simp only [rcbR, List.mem_cons, List.not_mem_nil, or_false] at hx
       rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> tcomb_mem
   refine tailJ_ok hL hC hM3 hG hV hb1 hB hk hF hj hjn hI E₃ hsy (X := fun _ => True)
-    (fun hI₃ hV₃ => WP.mono (maddJ_ok (hL.comb.lay.inl b) hV.unit hL.comb.add hSl (hI₃.inl b) hV₃) fun s' ⟨P, I, t⟩ =>
-      ⟨P.of_inl, I.of_inl, t, trivial⟩)
+    (fun hI₃ hV₃ => WP.mono (hmadd hSl hI₃ hV₃) fun s' ⟨P, I, t⟩ => ⟨P, I, t, trivial⟩)
     (fun _ _ _ _ _ _ _ => trivial) fun s₉ I₉ _ => ?_
   refine WP.mono_syms (incCmpRbx_ok s₉ (j := j) (J := K.J) (by omega_using [hjn]) (by omega_using [hJ]) I₉.rbx)
     fun s₁₀ ⟨b₁₀, z₁₀, k₁₀⟩ sy₁₀ => ⟨⟨I₉.scr.of_keeps k₁₀ (by decide), b₁₀,
@@ -777,7 +800,8 @@ theorem stepJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Ad
       (by have := hle K.zero (by tcomb_mem); omega_using [hn, this]), hF.zero]
   exact WP.mono_syms (tentryJ_ok hL hC hV hpn hI.scr hI.mod hjn hI.rbx hb1 (c := true) (Or.inl ⟨rfl, hj⟩)
     hI.bits hz hI.tsym hI.tbl) fun s₂ h₂ sy₂ => WP.seq (WP.mono_syms h₂ fun s₃ E₃ sy₃ =>
-      stepJTail_ok K.M.inl hL hC hM3 hG hV hb1 hB hk hF hj hjn hI E₃ (by rw [sy₃, sy₂]))
+      stepJTail_ok hL hC hM3 hG hV hb1 hB hk hF hj hjn hI E₃ (by rw [sy₃, sy₂])
+        fun hSl hI₃ hV₃ => maddJ_ok hL.comb.lay hV.unit hL.comb.add hSl hI₃ hV₃)
 
 /-- Window `0`: the table of bits cleared past the scalar, and `A` its entry. -/
 theorem firstJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
@@ -993,10 +1017,17 @@ theorem outJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Add
       rcases hx with rfl | rfl | rfl <;> tcomb_mem
   obtain hR : readsOk K.outOps [K.A.x, K.A.y, K.A.z] = true := by
     simp [readsOk, TCombCfg.outOps, FOp.ins, FOp.out]
-  refine (WP.mono (fprogB_ok (hL.comb.lay.inl false) hV.unit K.outOps (I₃.inl false) hS hR)
-    fun s₄ ⟨P₄', I₄'⟩ => ?_)
-  obtain P₄ := ProgKeep.of_inl P₄'
-  obtain I₄ := Inv.of_inl I₄'
+  have hout : WP isa (fprogB K.cold K.outOps).inline s₃ fun s' => ProgKeep K.M base (K.outOps.map FOp.out) s₃ s' ∧
+      Inv K.M base size C.p (· ∈ combSlots K.toComb) (validAfter K.outOps [K.A.x, K.A.y, K.A.z])
+        (runOps K.outOps (tmv C K.M.n base s₃)) s' := by
+    unfold TCombCfg.cold
+    split
+    · exact WP.mono (fprogB_ok (hL.comb.lay.inl false) hV.unit K.outOps (I₃.inl false) hS hR) fun _ h =>
+        ⟨h.1.of_inl, h.2.of_inl⟩
+    · rename_i f _
+      exact WP.mono (fprogB_ok (M := coldMod f K.M) ⟨hL.comb.lay.le, hL.comb.lay.apart, hL.comb.lay.mo, hL.comb.lay.tmp⟩
+        hV.unit K.outOps (I₃.coldMod f) hS hR) fun _ ⟨P, I⟩ => ⟨⟨P.gpr, P.rd, P.wr, P.mem⟩, I.of_coldMod hM₃⟩
+  refine (WP.mono hout fun s₄ ⟨P₄, I₄⟩ => ?_)
   obtain hval : ∀ x ∈ [K.A.x, K.A.y, K.A.z], toM C.p (2 ^ (64 * K.M.n)) (wordsVal s₄.mem base x K.M.n) =
       runOps K.outOps (tmv C K.M.n base s₃) x ∧ wordsVal s₄.mem base x K.M.n < C.p := fun x hx => by
     obtain hm : x ∈ validAfter K.outOps [K.A.x, K.A.y, K.A.z] := (mem_validAfter _ _).mpr (Or.inl hx)
@@ -1011,7 +1042,7 @@ theorem outJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Add
         or_false, TCombCfg.toComb]
       rcases hy with rfl | rfl | rfl <;> simp
     · rw [List.mem_singleton.mp h]
-      exact List.mem_append_left _ (by simp [combW])
+      exact List.mem_append_left _ (by simp [combW, TCombCfg.toComb])
   refine ⟨?_, U₃.trans U₄ |>.mono fun w hw => by rcases List.mem_append.mp hw with h | h <;> exact h,
     hM.unch (U₃.trans U₄ |>.mono fun w hw => by rcases List.mem_append.mp hw with h | h <;> exact h)
       hmoW hn, fun x hx => (hval x hx).2, ?_⟩

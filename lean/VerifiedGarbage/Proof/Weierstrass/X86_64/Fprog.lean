@@ -71,6 +71,21 @@ theorem ProgKeep.of_inl {M : Mod} {base : Addr} {W : List Nat} {s s' : State} {b
     (h : ProgKeep { M with inl := b } base W s s') : ProgKeep M base W s s' :=
   ⟨h.gpr, h.rd, h.wr, h.mem⟩
 
+/-- `Inv` does not depend on the reductions and the instructions of the
+products (`coldMod`). -/
+theorem Inv.coldMod {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} {V : List Nat}
+    {E : Nat → Fin m} {s : State} (f : String) (h : Inv M base size m Sl V E s) :
+    Inv (coldMod f M) base size m Sl V E s := by
+  refine ⟨h.scr, ⟨h.mod.n0, h.mod.mo, h.mod.tmp, h.mod.sep, h.mod.val, h.mod.inv, ?_⟩, h.sl, h.lt, h.val⟩
+  have h := h.mod.red
+  simp only [Mod.ok, Bool.and_eq_true] at h ⊢
+  exact ⟨⟨⟨⟨rfl, h.1.1.1.2⟩, h.1.1.2⟩, rfl⟩, h.2⟩
+
+theorem Inv.of_coldMod {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} {V : List Nat}
+    {E : Nat → Fin m} {s s₀ : State} {f : String} (h : Inv (Impl.Weierstrass.X86_64.coldMod f M) base size m Sl V E s)
+    (hM : ModOkW M size m s₀.mem base) : Inv M base size m Sl V E s :=
+  ⟨h.scr, ⟨hM.n0, hM.mo, hM.tmp, hM.sep, h.mod.val, hM.inv, hM.red⟩, h.sl, h.lt, h.val⟩
+
 theorem ProgKeep.refl (M : Mod) (base : Addr) (W : List Nat) (s : State) : ProgKeep M base W s s :=
   ⟨fun _ _ => rfl, rfl, rfl, fun _ _ _ => rfl⟩
 

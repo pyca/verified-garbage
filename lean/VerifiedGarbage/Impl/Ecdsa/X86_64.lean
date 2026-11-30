@@ -221,7 +221,7 @@ structure Cfg where
   which they share: for a curve whose products are inline (`affineOn`). -/
   affine : Bool := false
   /-- The function of the products modulo `p` of code that runs once after
-  ECDH's odd windows (`coldB`), if any: in general arithmetic, so that the code
+  ECDH's odd windows (`coldB`) and the comb's loop (`TCombCfg.cold`), if any: in general arithmetic, so that the code
   with BMI2 and ADX calls it too. -/
   coldFn : Option String := none
 
@@ -314,6 +314,7 @@ def combCfg (d : CombData) : TCombCfg where
   one := c.mont 1
   avx2 := c.avx2
   pipe := d.pipe && c.avx2
+  coldFn := c.coldFn
 
 /-- The comb's tables, in memory (`Artifact.consts`). -/
 def combWords (d : CombData) : List (BitVec 64) := tcombWords c.n c.R c.C.p d.tbl
