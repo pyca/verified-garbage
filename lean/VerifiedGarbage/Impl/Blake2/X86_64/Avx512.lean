@@ -68,7 +68,7 @@ def setup : List Instr :=
       Spec.Blake2.b.IV[3] ++
     Avx2.quad .xmm12 Spec.Blake2.b.IV[4] Spec.Blake2.b.IV[5] Spec.Blake2.b.IV[6]
       Spec.Blake2.b.IV[7] ++
-    ([.mov32 .rax (.imm 0), .alu .test .r8 (.reg .r8)] : List Instr)
+    ([.alu32 .xor .rax (.reg .rax), .alu .test .r8 (.reg .r8)] : List Instr)
 
 def compress : Prog isa :=
   .seq (.block setup) (.seq Avx2.flag

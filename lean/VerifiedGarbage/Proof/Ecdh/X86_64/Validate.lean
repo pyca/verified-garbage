@@ -434,7 +434,7 @@ theorem ladPow_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
       show s₅.mem (off base (bitsAt c.n 1 + t)) = _
       rw [tbl_unch U₅ h7 hn (j := 1) (by decide) ht (tbl_apart_slW (by decide) 1 t ht)]
       exact ht₁ h9 t ht)) fun s₆ ⟨K₆, U₆, lt₆, v₆⟩ => h s₆ ?_)
-  obtain r₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP] → sv c base s₆ i = sv c base s₅ i := fun hi h₁ =>
+  obtain r₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c base s₆ i = sv c base s₅ i := fun hi h₁ =>
     sv_unch U₆ h7 hn hi (apart_pwW hi h₁)
   refine ⟨hs₅.of_keepRegs K₆ (rdi_not_invClob _), fun r hr => by
     rw [K₆.gpr r hr, K₅.gpr r (fun h => hr (List.mem_cons_of_mem _ h))],

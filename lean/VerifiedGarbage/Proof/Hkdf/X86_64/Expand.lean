@@ -384,7 +384,7 @@ structure EI (w : MdHash) (s₀ : State) (k : Nat) (t : State) : Prop where
 
 theorem pro_eq : expandPro = Spill.saveCode .rsp savedL ++
     ([.mov .rbx (.reg .rdi), .mov .rbp (.reg .rcx), .mov .r12 (.reg .r8), .mov .r13 (.reg .r9),
-      .mov32 .r14 (.imm 1), .mov32 .r15 (.imm 0), .alu .test .r12 (.reg .r12)] : List Instr) := rfl
+      .mov32 .r14 (.imm 1), .alu32 .xor .r15 (.reg .r15), .alu .test .r12 (.reg .r12)] : List Instr) := rfl
 
 theorem and_self_beq (x : BitVec 64) : (x &&& x == 0) = (x == 0) := by rw [BitVec.and_self]
 
@@ -397,7 +397,7 @@ theorem pro_ok : WP isa (.block expandPro) s₀ (EI w s₀ 0) := by
   have hfr := eFr_eq
   refine Spill.save_then .rsp savedL (fun q hq => in_frw hp rfl (by have := saved_in q hq; omega_using [hfr, this])) ?_
   refine wp_mov fun t₁ u₁ => wp_mov fun t₂ u₂ => wp_mov fun t₃ u₃ => wp_mov fun t₄ u₄ =>
-    wp_mov32i fun t₅ u₅ => wp_mov32i fun t₆ u₆ => wp_test fun t₇ g₇ m₇ rd₇ wr₇ sy₇ zf₇ => WP.block_nil ?_
+    wp_mov32i fun t₅ u₅ => wp_zero32 fun t₆ u₆ => wp_test fun t₇ g₇ m₇ rd₇ wr₇ sy₇ zf₇ => WP.block_nil ?_
   have mm : t₇.mem = Spill.saveMem s₀.mem (s₀.gpr .rsp) s₀.gpr savedL := by
     rw [m₇, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
   have hd0 : done w s₀ 0 = 0 := by simp only [done, Nat.zero_mul, Nat.zero_min]
@@ -1323,7 +1323,7 @@ theorem outCopy_ok {k : Nat} {t : State} (h : BR w s₀ k t) (hax : t.gpr .rax =
   have dTO : Region.Disjoint ⟨out s₀ + BitVec.ofNat 64 (k * w.H.D), nb w s₀ k⟩ ⟨sA s₀ eT, nb w s₀ k⟩ :=
     out_apart hp hnR (.inl ⟨eT, _, rfl, by decide, by simp only [eT]; omega_using [hnD, hD, hfr]⟩)
   unfold outCopy byteLoop
-  refine WP.seq (wp_mov32i fun t₁ u₁ => WP.block_nil ?_)
+  refine WP.seq (wp_zero32 fun t₁ u₁ => WP.block_nil ?_)
   refine Proof.Bignum.X86_64.wp_upto (a := 0) (N := nb w s₀ k) hn0 (OC t (out s₀ + BitVec.ofNat 64 (k * w.H.D)) (sA s₀ eT)) ?_
     (fun _ h => h) ⟨by rw [u₁.gpr]; rfl, fun r hr _ => u₁.other r hr, by
       rw [u₁.mem, show bytesAt t.mem (sA s₀ eT) 0 = [] from rfl, writeBytes_nil], u₁.rd, u₁.wr, u₁.syms⟩

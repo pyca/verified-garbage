@@ -141,10 +141,12 @@ def scanBody : List Instr :=
     .alu .xor .rdx (.imm (BitVec.ofInt 32 (-1))), .alu .and .rbp (.reg .rdx), .alu .and .rbp (.imm 1),
     .alu .add .rsi (.reg .rbp), .alu .sub .rcx (.reg .rbp), .alu .test .rbp (.reg .rbp)]
 
-def scan (sp : Nat) : List (Prog isa) :=
+/-- The significant bytes of the number whose pointer is in slot `sp`: their
+pointer and length into slots `ep` and `el`. -/
+def scan (sp : Nat) (ep : Nat := sEp) (el : Nat := sEl) : List (Prog isa) :=
   [.block [.mov .rsi (.mem (hdr sp)), .mov .rcx (.mem (hdr sK))],
     .loop (.block scanBody) .ne,
-    .block [.store (hdr sEp) .rsi, .store (hdr sEl) .rcx, .movzx8 .rax (at0 .rsi)]]
+    .block [.store (hdr ep) .rsi, .store (hdr el) .rcx, .movzx8 .rax (at0 .rsi)]]
 
 /-- The public length and modulus pointer for RSA's existing R² routine. -/
 def r2Head : List Instr :=
@@ -161,7 +163,7 @@ variable (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Pr
 
 /-- With q, check membership in its subgroup. -/
 def subgroup : List (Prog isa) :=
-  scan sQ ++ [.block [enter], r2] ++ pow mul ex sY sK sEp sEl ++ isOne aY ++ [.block [leave]]
+  scan sQ sX sXl ++ [.block [enter], r2] ++ pow mul ex sY sK sX sXl ++ isOne aY ++ [.block [leave]]
 
 def main : Prog isa :=
   seqs ([.block head] ++ pSetup ++ loadArr aXm sY sK ++ rangeTest aXm ++

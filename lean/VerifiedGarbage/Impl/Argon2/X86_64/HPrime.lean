@@ -44,7 +44,7 @@ def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .rbx d))
 /-- Point the empty key into the workspace, retaining the digest length. -/
 def initArgs : List Instr :=
   [.mov .rdi (.reg .rbx), .mov .rdx (.reg .rbx), .alu .add .rdx (.imm 832),
-    .mov32 .rcx (.imm 0)]
+    .alu32 .xor .rcx (.reg .rcx)]
 
 /-- Initialize an unkeyed hash with the digest length in `rsi`. -/
 def init (h : Hash) : Prog isa :=
@@ -72,7 +72,7 @@ def finalize (h : Hash) : Prog isa :=
 
 /-- Absorb a fixed workspace buffer, starting a fresh byte count. -/
 def fixedArgs (offset size : Nat) : List Instr :=
-  [.mov32 .rsi (.imm 0), .mov .rdx (.reg .rbx),
+  [.alu32 .xor .rsi (.reg .rsi), .mov .rdx (.reg .rbx),
     .alu .add .rdx (.imm (BitVec.ofNat 32 offset)), .mov32 .rcx (.imm (BitVec.ofNat 32 size))]
 
 /-- Absorb a workspace buffer into an empty hash state. -/

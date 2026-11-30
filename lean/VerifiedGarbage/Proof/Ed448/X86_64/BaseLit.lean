@@ -3,12 +3,12 @@ module
 public import VerifiedGarbage.Proof.X448.X86_64.Lit
 public import VerifiedGarbage.Proof.Ed448.X86_64.Point64.Lit
 public import VerifiedGarbage.Impl.Ed448.X86_64.ScalarBase
-public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.X448.X86_64.Lit
 meta import VerifiedGarbage.Proof.Ed448.X86_64.Point64.Lit
 meta import VerifiedGarbage.Impl.Ed448.X86_64.ScalarBase
-meta import VerifiedGarbage.Proof.Framework.X86_64.CallInline
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
@@ -30,6 +30,6 @@ end VG
 
 namespace VG.Proof.Ed448.X86_64
 
-theorem scalarBase_inlineOk : Impl.Ed448.X86_64.scalarBase.InlineOk = true := by lit_decide
+theorem scalarBase_inlineOk : Impl.Ed448.X86_64.scalarBase.InlineOkN 2 = true := by lit_decide
 
 end VG.Proof.Ed448.X86_64

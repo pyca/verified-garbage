@@ -18,7 +18,7 @@ jmp 21f
 20:
 .base64 "TIn/SIHHIAQAAA=="
 call {vg_sha256_init_core}
-.base64 "TIn/SIHHIAQAAL4AAAAASInaSInpTYn4"
+.base64 "TIn/SIHHIAQAADH2SInaSInpTYn4"
 call {vg_sha256_update_scratch_avx2}
 .base64 "TIn/SIHHIAQAAEiJ7kyJ+kiBwsAEAABMifk="
 call {vg_sha256_finalize_scratch_avx2}
@@ -26,7 +26,7 @@ call {vg_sha256_finalize_scratch_avx2}
 21:
 .base64 "TIn/SIHHAAMAAEyJ/kiBxmADAABNifg="
 call {vg_hmac_sha256_init_scratch_avx2}
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 22:
 .base64 "Qw+2hDcAAwAAQ4iEN8ADAABJg8YBSYP+YA=="
 jne 22b
@@ -35,7 +35,7 @@ call {vg_sha256_update_scratch_avx2}
 .base64 "TIntTYuv8AIAAEyLZCQIuwEAAABNheQ="
 je 23f
 24:
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 25:
 .base64 "Qw+2hDfAAwAAQ4iENyAEAABJg8YBSYP+YA=="
 jne 25b
@@ -43,7 +43,7 @@ jne 25b
 call {vg_sha256_update_scratch_avx2}
 .base64 "TIn/SIHHIAQAAEyJ/kiBxmADAABIiepIg8JETIn5SIHBgAQAAE2J+A=="
 call {vg_hmac_sha256_finalize_scratch_avx2}
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 26:
 .base64 "Qw+2hDeABAAAQ4iEN6AEAABJg8YBSYP+IA=="
 jne 26b
@@ -55,7 +55,7 @@ jmp 28f
 27:
 .base64 "TInh"
 28:
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 29:
 .base64 "Qw+2hDegBAAAQ4hENQBJg8YBSTnO"
 jne 29b

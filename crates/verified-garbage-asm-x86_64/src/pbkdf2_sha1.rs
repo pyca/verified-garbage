@@ -31,7 +31,7 @@ jmp 21f
 20:
 .base64 "TIn/SIHHxAEAAA=="
 call {vg_sha1_init_core}
-.base64 "TIn/SIHHxAEAAL4AAAAASInaSInpTYn4"
+.base64 "TIn/SIHHxAEAADH2SInaSInpTYn4"
 call {vg_sha1_update_scratch_shani}
 .base64 "TIn/SIHHxAEAAEiJ7kyJ+kiBwkACAABMifk="
 call {vg_sha1_finalize_scratch_shani}
@@ -39,7 +39,7 @@ call {vg_sha1_finalize_scratch_shani}
 21:
 .base64 "TIn/SIHHyAAAAEyJ/kiBxhwBAABNifg="
 call {vg_hmac_sha1_init_scratch_shani}
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 22:
 .base64 "Qw+2hDfIAAAAQ4iEN3ABAABJg8YBSYP+VA=="
 jne 22b
@@ -48,7 +48,7 @@ call {vg_sha1_update_scratch_shani}
 .base64 "TIntTYuvuAAAAEyLZCQIuwEAAABNheQ="
 je 23f
 24:
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 25:
 .base64 "Qw+2hDdwAQAAQ4iEN8QBAABJg8YBSYP+VA=="
 jne 25b
@@ -56,7 +56,7 @@ jne 25b
 call {vg_sha1_update_scratch_shani}
 .base64 "TIn/SIHHxAEAAEyJ/kiBxhwBAABIiepIg8JETIn5SIHBGAIAAE2J+A=="
 call {vg_hmac_sha1_finalize_scratch_shani}
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 26:
 .base64 "Qw+2hDcYAgAAQ4iENywCAABJg8YBSYP+FA=="
 jne 26b
@@ -68,7 +68,7 @@ jmp 28f
 27:
 .base64 "TInh"
 28:
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 29:
 .base64 "Qw+2hDcsAgAAQ4hENQBJg8YBSTnO"
 jne 29b
@@ -114,7 +114,7 @@ jmp 21f
 20:
 .base64 "TIn/SIHHNAIAAA=="
 call {vg_sha1_init_core}
-.base64 "TIn/SIHHNAIAAL4AAAAASInaSInpTYn4"
+.base64 "TIn/SIHHNAIAADH2SInaSInpTYn4"
 call {vg_sha1_update_scratch_avx_bmi}
 .base64 "TIn/SIHHNAIAAEiJ7kyJ+kiBwrACAABMifk="
 call {vg_sha1_finalize_scratch_avx_bmi}
@@ -122,7 +122,7 @@ call {vg_sha1_finalize_scratch_avx_bmi}
 21:
 .base64 "TIn/SIHHOAEAAEyJ/kiBxowBAABNifg="
 call {vg_hmac_sha1_init_scratch_avx_bmi}
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 22:
 .base64 "Qw+2hDc4AQAAQ4iEN+ABAABJg8YBSYP+VA=="
 jne 22b
@@ -131,7 +131,7 @@ call {vg_sha1_update_scratch_avx_bmi}
 .base64 "TIntTYuvKAEAAEyLZCQIuwEAAABNheQ="
 je 23f
 24:
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 25:
 .base64 "Qw+2hDfgAQAAQ4iENzQCAABJg8YBSYP+VA=="
 jne 25b
@@ -139,7 +139,7 @@ jne 25b
 call {vg_sha1_update_scratch_avx_bmi}
 .base64 "TIn/SIHHNAIAAEyJ/kiBxowBAABIiepIg8JETIn5SIHBiAIAAE2J+A=="
 call {vg_hmac_sha1_finalize_scratch_avx_bmi}
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 26:
 .base64 "Qw+2hDeIAgAAQ4iEN5wCAABJg8YBSYP+FA=="
 jne 26b
@@ -151,7 +151,7 @@ jmp 28f
 27:
 .base64 "TInh"
 28:
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 29:
 .base64 "Qw+2hDecAgAAQ4hENQBJg8YBSTnO"
 jne 29b
@@ -193,7 +193,7 @@ jmp 21f
 20:
 .base64 "TIn/SIHHNAIAAA=="
 call {vg_sha1_init_core}
-.base64 "TIn/SIHHNAIAAL4AAAAASInaSInpTYn4"
+.base64 "TIn/SIHHNAIAADH2SInaSInpTYn4"
 call {vg_sha1_update_scratch}
 .base64 "TIn/SIHHNAIAAEiJ7kyJ+kiBwrACAABMifk="
 call {vg_sha1_finalize_scratch}
@@ -201,7 +201,7 @@ call {vg_sha1_finalize_scratch}
 21:
 .base64 "TIn/SIHHOAEAAEyJ/kiBxowBAABNifg="
 call {vg_hmac_sha1_init_scratch}
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 22:
 .base64 "Qw+2hDc4AQAAQ4iEN+ABAABJg8YBSYP+VA=="
 jne 22b
@@ -210,7 +210,7 @@ call {vg_sha1_update_scratch}
 .base64 "TIntTYuvKAEAAEyLZCQIuwEAAABNheQ="
 je 23f
 24:
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 25:
 .base64 "Qw+2hDfgAQAAQ4iENzQCAABJg8YBSYP+VA=="
 jne 25b
@@ -218,7 +218,7 @@ jne 25b
 call {vg_sha1_update_scratch}
 .base64 "TIn/SIHHNAIAAEyJ/kiBxowBAABIiepIg8JETIn5SIHBiAIAAE2J+A=="
 call {vg_hmac_sha1_finalize_scratch}
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 26:
 .base64 "Qw+2hDeIAgAAQ4iEN5wCAABJg8YBSYP+FA=="
 jne 26b
@@ -230,7 +230,7 @@ jmp 28f
 27:
 .base64 "TInh"
 28:
-.base64 "Qb4AAAAA"
+.base64 "RTH2"
 29:
 .base64 "Qw+2hDecAgAAQ4hENQBJg8YBSTnO"
 jne 29b

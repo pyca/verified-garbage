@@ -422,7 +422,7 @@ def QResidue (p : CdP) (s : State) : Prop := QData p s ∧ Residue p s
 
 def QDivided (p : CdP) (s : State) : Prop := QData p s ∧ s.zf = some (!decide ((p.P - 1) % p.Q = 0))
 
-theorem beforeQ_m1 (p : CdP) (s : State) (h : BeforeQ p s) : M1 sEp sEl p.qm s := by
+theorem beforeQ_m1 (p : CdP) (s : State) (h : BeforeQ p s) : M1 sX sXl p.qm s := by
   have hb := h.1.1.parent.base
   have hk := hb.k1
   have hk' := hb.k2
@@ -436,7 +436,7 @@ theorem beforeQ_m1 (p : CdP) (s : State) (h : BeforeQ p s) : M1 sEp sEl p.qm s :
     by rw [os2ip_drop_lead p.qb]; exact h.1.2.2.2.1⟩
 
 theorem beforeQ_data (p : CdP) (s : State) (h : BeforeQ p s) :
-    WP isa (seqs (wsSetup sEl ++ ([.block [enter]] : List (Prog isa)) ++ modSetup sEp sEl)) s (QData p) :=
+    WP isa (seqs (wsSetup sXl ++ ([.block [enter]] : List (Prog isa)) ++ modSetup sX sXl)) s (QData p) :=
   WP.mono (setup_order h.1.1 h.1.2.2.1 h.1.2.2.2.1 h.2) fun _ ⟨⟨mi, hw⟩, _⟩ =>
     ⟨mi, hw, h.1.2.1, h.1.2.2⟩
 
@@ -457,7 +457,7 @@ theorem qdata_residue (M : Mont) (p : CdP) (s : State) (h : QData p s) :
     exact ⟨⟨mi', hw', hm, hdl, hq⟩, mi', hw', hz⟩
 
 theorem prepare_q_ct : RelCT isa (Two BeforeQ)
-    (seqs (wsSetup sEl ++ ([.block [enter]] : List (Prog isa)) ++ modSetup sEp sEl)) (Two QData) :=
+    (seqs (wsSetup sXl ++ ([.block [enter]] : List (Prog isa)) ++ modSetup sX sXl)) (Two QData) :=
   two_post (two_map CdP.qm beforeQ_m1
     (wsMod_ct (by decide) (by decide) (by decide) (by decide) (by taint_decide) (by taint_decide) (by taint_decide))) beforeQ_data
 
@@ -533,7 +533,7 @@ abbrev CdP.pm (p : CdP) : MPub := ⟨p.B, p.Z, p.w, p.k, p.dp⟩
 abbrev CdP.pw (p : CdP) : PowPub := ⟨p.x, off p.dp p.k, p.k, p.eqp, p.nq⟩
 
 def PStart (p : CdP) (s : State) : Prop := Inner p s ∧ p.dl = 3 * p.k ∧
-  word s.mem p.B (8 * sEp) = p.eqp ∧ word s.mem p.B (8 * sEl) = BitVec.ofNat 64 p.nq
+  word s.mem p.B (8 * sX) = p.eqp ∧ word s.mem p.B (8 * sXl) = BitVec.ofNat 64 p.nq
 
 def Ready (p : CdP) (s : State) : Prop := ∃ mi, PReady p mi s ∧ p.dl = 3 * p.k
 
@@ -562,7 +562,7 @@ theorem start_ready (M : Mont) (R : R2Impl M) (p : CdP) (s : State) (h : PStart 
   obtain ⟨⟨mi, hw, hd, hm⟩, hdl, hep, hel⟩ := h
   exact WP.mono (subgroup_r2 M R hw hd hm hep hel) fun _ ⟨hr, _⟩ => ⟨mi, hr, hdl⟩
 
-theorem ready_ps0 (p : CdP) (s : State) (h : Ready p s) : PS0 sG sK sEp sEl p.pw s := by
+theorem ready_ps0 (p : CdP) (s : State) (h : Ready p s) : PS0 sG sK sX sXl p.pw s := by
   obtain ⟨mi, hr, hq⟩ := h
   have hb := hr.base
   have hk := hb.k1
@@ -571,7 +571,7 @@ theorem ready_ps0 (p : CdP) (s : State) (h : Ready p s) : PS0 sG sK sEp sEl p.pw
   have hne : p.qb ≠ [] := by intro he; simp [he] at hl; omega_using [hk, hl]
   have hld : p.ld < p.k := by have := lead_lt hne; change lead p.qb < p.k; omega_using [hl, this]
   have hnl : p.eqb.length = p.nq := by simp only [CdP.eqb, List.length_drop, hl]
-  have hp := ps0_of hr.ctx (bp := sG) (bl := sK) (ep := sEp) (el := sEl)
+  have hp := ps0_of hr.ctx (bp := sG) (bl := sK) (ep := sX) (el := sXl)
     (pb := off p.dp p.k) (pe := p.eqp) (bb := p.gb) (eb := p.eqb)
     (by decide) (by decide) (by decide) (by decide) hr.g
     (by rw [hb.glen]; exact hb.hdr (sK, BitVec.ofNat 64 p.k) (by simp [CdP.headers]))
@@ -582,7 +582,7 @@ theorem ready_ps0 (p : CdP) (s : State) (h : Ready p s) : PS0 sG sK sEp sEl p.pw
   simpa only [hb.glen, hnl] using hp
 
 theorem ready_powered (M : Mont) (E : CrtExpL M) (p : CdP) (s : State) (h : Ready p s) :
-    WP isa (seqs (pow M.mm E.code sG sK sEp sEl)) s (Powered p) := by
+    WP isa (seqs (pow M.mm E.code sG sK sX sXl)) s (Powered p) := by
   obtain ⟨mi, hr, hq⟩ := h
   exact WP.mono (subgroup_power M E hr hq) fun _ ⟨⟨hr', hy⟩, _⟩ => ⟨⟨mi, hr', hq⟩, hy⟩
 
@@ -610,7 +610,7 @@ open VG.Impl.Rsa.X86_64.Crt (leave)
 private theorem subgroup_eq (M : Mont) (E : CrtExpL M) (R : R2Impl M) :
     VG.Impl.Ffdh.X86_64.Domain.CheckDomain.subgroup M.mm E.code (.seq (.block r2Head) R.code) =
       .block [leave] :: (pSetup ++ (.seq (.block r2Head) R.code ::
-        (pow M.mm E.code sG sK sEp sEl ++ (isOne aY ++ ([.block [leave]] : List (Prog isa)))))) := by
+        (pow M.mm E.code sG sK sX sXl ++ (isOne aY ++ ([.block [leave]] : List (Prog isa)))))) := by
   simp only [VG.Impl.Ffdh.X86_64.Domain.CheckDomain.subgroup, List.append_assoc, List.cons_append, List.nil_append]
 
 private theorem finish_ct : RelCT isa (Two Powered) (seqs (isOne aY ++ ([.block [leave]] : List (Prog isa))))
@@ -633,7 +633,7 @@ private theorem reset_ct : RelCT isa (Two ScanReady) (seqs pSetup) (Two PStart) 
     (wsMod_ct (by decide) (by decide) (by decide) (by decide)
       (by taint_decide) (by taint_decide) (by taint_decide))) scanready_start
 
-theorem subgroup_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp sEl) :
+theorem subgroup_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sX sXl) :
     RelCT isa (Two QData)
       (seqs (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.subgroup M.mm E.code (.seq (.block r2Head) R.code)))
       fun _ _ => True := by
@@ -696,7 +696,7 @@ theorem divouter_scan (p : CdP) (s : State) (h : DivOuter p s) : ScanPre sQ p.qs
     (h.1.base.dom.drop (2 * p.k)).take p.k, by decide⟩
 
 theorem divouter_scanned (p : CdP) (s : State) (h : DivOuter p s) :
-    WP isa (seqs (scan sQ)) s (ScanReady p) :=
+    WP isa (seqs (scan sQ sX sXl)) s (ScanReady p) :=
   WP.mono (scan_order h.1 h.2.2.1) fun _ ⟨hs, _⟩ => ⟨hs, h.2⟩
 
 theorem scanready_minus (p : CdP) (s : State) (h : ScanReady p s) :
@@ -823,13 +823,13 @@ open VG.Impl.Rsa.X86_64.Crt (leave redc aXc)
 
 private theorem divides_eq (M : Mont) (E : CrtExpL M) (R : R2Impl M) :
     VG.Impl.Ffdh.X86_64.Domain.CheckDomain.divides M.mm E.code (.seq (.block r2Head) R.code) =
-      .block [leave] :: (scan sQ ++ (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.pMinus1 ++
-        ((wsSetup sEl ++ ([.block [enter]] : List (Prog isa)) ++ modSetup sEp sEl) ++
+      .block [leave] :: (scan sQ sX sXl ++ (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.pMinus1 ++
+        ((wsSetup sXl ++ ([.block [enter]] : List (Prog isa)) ++ modSetup sX sXl) ++
           (redc M.mm aX ++ ((isZero aXc ++ ([.block [.alu .test .rax (.reg .rax)]] : List (Prog isa))) ++
             ([.ite .e (retInner 0) (seqs (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.subgroup M.mm E.code (.seq (.block r2Head) R.code)))] : List (Prog isa))))))) := by
   simp only [VG.Impl.Ffdh.X86_64.Domain.CheckDomain.divides, List.append_assoc, List.cons_append, List.nil_append]
 
-theorem divides_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp sEl) :
+theorem divides_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sX sXl) :
     RelCT isa (Two DivStart)
       (seqs (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.divides M.mm E.code (.seq (.block r2Head) R.code)))
       fun _ _ => True := by
@@ -904,7 +904,7 @@ private theorem withQ_eq (M : Mont) (E : CrtExpL M) (R : R2Impl M) :
         ([.ite .e (retInner 0) (seqs (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.divides M.mm E.code (.seq (.block r2Head) R.code)))] : List (Prog isa))) := by
   simp only [VG.Impl.Ffdh.X86_64.Domain.CheckDomain.withQ, List.cons_append, List.nil_append]
 
-theorem optional_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sEp sEl) :
+theorem optional_ct (M : Mont) (E : CrtExpL M) (R : R2Impl M) (hE : ExpCTL E sX sXl) :
     RelCT isa (Two fun p s => Optional p s ∧ isa.eval .e s = some false)
       (seqs (VG.Impl.Ffdh.X86_64.Domain.CheckDomain.withQ M.mm E.code (.seq (.block r2Head) R.code)))
       fun _ _ => True := by

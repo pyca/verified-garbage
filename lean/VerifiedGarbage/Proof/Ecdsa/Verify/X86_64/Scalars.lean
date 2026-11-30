@@ -29,7 +29,7 @@ open VG.Impl.Ecdsa.Verify.X86_64 (SM' EM' RM' UM VM U V)
 variable {c : Cfg}
 
 /-- The slots `mid_ok` writes. -/
-abbrev midW : List Nat := [SM', TMP, ACC, PT, EM', RM', UM, VM, U, V]
+abbrev midW : List Nat := [SM', TMP, ACC, PT, EM', RM', UM, VM, U, V, DX, DY]
 
 /-- After `u` and `v`. -/
 structure Mid (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64) (s : State) : Prop where
@@ -181,7 +181,7 @@ theorem mid_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitV
       exact hF.t₂ t ht)) fun s₄ ⟨K₄, U₄, lt₄, v₄⟩ sy₄ => ?_)
   obtain hs₄ := hs₃.of_keepRegs K₄ (rdi_not_invClob _)
   obtain F₄ := F₃.unch h7 hn fixedOk_pwW U₄
-  obtain e₄ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP] → sv c base s₄ i = sv c base s₃ i := fun hi hl =>
+  obtain e₄ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c base s₄ i = sv c base s₃ i := fun hi hl =>
     sv_unch U₄ h7 hn hi (apart_pwW hi hl)
   obtain w₄ : toM c.C.n (2 ^ (64 * c.n)) (sv c base s₄ ACC) = Fin.ofNat c.C.n (sigS c s₀) ^ (c.C.n - 2) := by
     rw [← sm₃]; exact v₄

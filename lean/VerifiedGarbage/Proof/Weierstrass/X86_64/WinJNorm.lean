@@ -757,7 +757,7 @@ theorem rdi_not_invClob' (n : Nat) : Reg.rdi ∉ invClob n := by
   · exact not_powClob (by decide) (by decide) (rdi_not_clob n) h
 
 /-- What the inversion `inv` does: `E.x = R.z^(p-2)`, writing `IW`: `E.x`, the
-temporary area, and areas apart from the modulus and the window's slots. -/
+temporary area, `D.x`, `D.y`, and areas apart from the modulus and the window's slots. -/
 structure InvSpecW (K : WinCfg) (C : Curve) (base : Addr) (size : Nat) (inv : Prog isa)
     (IW : List (Nat × Nat)) : Prop where
   ok : ∀ t : State, Scr t base size → ModOkW K.M size C.p t.mem base →
@@ -767,27 +767,32 @@ structure InvSpecW (K : WinCfg) (C : Curve) (base : Addr) (size : Nat) (inv : Pr
       tmv C K.M.n base t' K.E.x = tmv C K.M.n base t K.R.z ^ (C.p - 2)
   w : ∀ w ∈ IW, w = (K.E.x, 8 * K.M.n) ∨ w = (K.M.tmp, 8 * K.M.n) ∨
     ((K.M.mo + 8 * K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ K.M.mo) ∧
-      ∀ x ∈ winSlots K, x + 8 * K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ x)
+      ∀ x ∈ winSlots K, x + 8 * K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ x) ∨
+    w = (K.D.x, 8 * K.M.n) ∨ w = (K.D.y, 8 * K.M.n)
   bits : ∀ w ∈ IW, K.bits + 4 * K.J ≤ w.1 ∨ w.1 + w.2 ≤ K.bits
 
 theorem InvSpecW.same {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} {inv : Prog isa}
     {IW : List (Nat × Nat)} (h : InvSpecW K C base size inv IW) (hL : WinLay K size) {m m' : Mem}
     (hU : Unch base IW m m') (hn : base.toNat + size ≤ 2 ^ 64) {x : Nat} (hx : x ∈ winSlots K)
-    (hne : x ≠ K.E.x) : wordsVal m' base x K.M.n = wordsVal m base x K.M.n :=
+    (hne : x ≠ K.D.x ∧ x ≠ K.E.x ∧ x ≠ K.D.y) : wordsVal m' base x K.M.n = wordsVal m base x K.M.n :=
   hU.wordsVal (fun w hw => by
-    rcases h.w w hw with rfl | rfl | ⟨-, h⟩
-    · exact hL.lay.apart x _ hx (winOther_mem (by win_mem)) hne
+    rcases h.w w hw with rfl | rfl | ⟨-, h⟩ | rfl | rfl
+    · exact hL.lay.apart x _ hx (winOther_mem (by win_mem)) hne.2.1
     · exact hL.lay.tmp x hx
-    · exact h x hx) (by have := hL.lay.le x hx; omega_arith)
+    · exact h x hx
+    · exact hL.lay.apart x _ hx (winOther_mem (by win_mem)) hne.1
+    · exact hL.lay.apart x _ hx (winOther_mem (by win_mem)) hne.2.2) (by have := hL.lay.le x hx; omega_arith)
 
 theorem InvSpecW.mo {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} {inv : Prog isa}
     {IW : List (Nat × Nat)} (h : InvSpecW K C base size inv IW) (hL : WinLay K size) {mem : Mem}
     (hM : ModOkW K.M size C.p mem base) : ∀ w ∈ IW, K.M.mo + 8 * K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ K.M.mo := by
   intro w hw
-  rcases h.w w hw with rfl | rfl | ⟨h, -⟩
+  rcases h.w w hw with rfl | rfl | ⟨h, -⟩ | rfl | rfl
   · have := hL.lay.mo K.E.x (winOther_mem (by win_mem)); dsimp only; omega_arith
   · have := hM.sep; dsimp only; omega_arith
   · exact h
+  · have := hL.lay.mo K.D.x (winOther_mem (by win_mem)); dsimp only; omega_arith
+  · have := hL.lay.mo K.D.y (winOther_mem (by win_mem)); dsimp only; omega_arith
 
 /-- The table into affine coordinates, for entries other than `O`. -/
 theorem normTbl_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLay K size)
@@ -812,13 +817,14 @@ theorem normTbl_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : Win
   obtain tsame : ∀ {m}, 1 ≤ m → m ≤ 8 → ∀ y ∈ [(K.tblPt m).x, (K.tblPt m).y, (K.tblPt m).z],
       wordsVal u₀.mem base y K.M.n = wordsVal s.mem base y K.M.n := fun h1 h8 y hy => by
     obtain ys := (tblPt_slots K h1 h8 y hy).1
-    rw [hI.same hL Uu hn ys (DE_tbl hL h1 h8 y hy).2.1.symm]
+    obtain ⟨n₁, n₂, n₃⟩ := DE_tbl hL h1 h8 y hy
+    rw [hI.same hL Uu hn ys ⟨n₁.symm, n₂.symm, n₃.symm⟩]
     exact I₇.same y ys (fun j h1' hj => (other_ne_tbl hL (prodSl_other h1' (by omega_arith)) h1 h8 hy).symm)
       (DE_tbl hL h1 h8 y hy).2.2.symm
   obtain B : BackStart K C base u₀ (fun j => tmv C K.M.n base s (K.tblPt j).x)
       (fun j => tmv C K.M.n base s (K.tblPt j).y) (tz K C base s) := by
     refine ⟨fun j h1 h7 => ?_, fun j h1 h8 => ?_, fun j h1 h8 => ?_, fun j h1 h8 => ?_, fun j h1 h8 => ?_⟩
-    · have e := hI.same hL Uu hn (prodSl_slots h1 (by omega_arith)) (prodSl_ne_DE hL h1 (by omega_arith)).2.1
+    · have e := hI.same hL Uu hn (prodSl_slots h1 (by omega_arith)) (prodSl_ne_DE hL h1 (by omega_arith))
       rw [e, tmv_congr e]
       exact ⟨I₇.lt j h1 (by omega_arith), I₇.val j h1 (by omega_arith)⟩
     · have e := tsame h1 h8 (K.tblPt j).x (by simp)

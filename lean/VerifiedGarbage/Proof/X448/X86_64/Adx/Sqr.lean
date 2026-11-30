@@ -76,7 +76,7 @@ theorem win_succ (i : Nat) : win (i + 1) 0 = win i 1 := rfl
 /-! ## The cross products -/
 
 theorem sqRow_eq (a i : Nat) (hi : i ≤ 5) : sqRow a i = loads (a + 8 * i) ([.rdx] : List Reg) ++
-    (([.mov32 (win (2 * i + 1) (6 - i)) (.imm 0), clear] : List Instr) ++
+    (([.alu32 .xor (win (2 * i + 1) (6 - i)) (.reg (win (2 * i + 1) (6 - i)))] : List Instr) ++
     (madds (win (2 * i + 1) 0 :: wins (2 * i + 1 + 1) (6 - i))
       (((List.range (6 - i)).map fun j => sc (a + 8 * (i + 1) + 8 * j)).map .mem) ++
     (([.adox (win (2 * i + 1) (6 - i)) (.reg .rbp)] : List Instr) ++
@@ -85,14 +85,14 @@ theorem sqRow_eq (a i : Nat) (hi : i ≤ 5) : sqRow a i = loads (a + 8 * i) ([.r
 
 /-- Row `i` of the cross products: the window `2i + 1, …, i + 6` plus
 `a_i · (a_{i+1}, …, a_6)`, whose two lowest words are stored. -/
-theorem sqRow_ok {t : State} {base : Addr} (hs : Scr t base) {a i : Nat} (ha : Slot a)
+theorem sqRow_ok {t : State} {base : Addr} (hs : Scr t base) (hp : t.gpr .rbp = 0) {a i : Nat} (ha : Slot a)
     (hi : i ≤ 5) :
     WP isa (.block (sqRow a i)) t fun t' =>
       (word t'.mem base (h (2 * i + 1))).toNat + 2 ^ 64 * ((word t'.mem base (h (2 * i + 2))).toNat +
         2 ^ 64 * rv t' (wins (2 * i + 3) (5 - i))) =
         rv t (wins (2 * i + 1) (6 - i)) +
           (word t.mem base (a + 8 * i)).toNat * mv t.mem base (a + 8 * (i + 1)) (6 - i) ∧
-      KeepsR clob t t' ∧ Outside base (h (2 * i + 1)) 16 t.mem t'.mem := by
+      KeepsR clob t t' ∧ Outside base (h (2 * i + 1)) 16 t.mem t'.mem ∧ t'.gpr .rbp = 0 := by
   have ha' : a + 56 ≤ 1536 := ha
   obtain ⟨_, _, hr⟩ := wins_facts (2 * i + 1)
   obtain hm8 : 6 - i + 1 ≤ 8 := by omega_arith
@@ -111,13 +111,13 @@ theorem sqRow_ok {t : State} {base : Addr} (hs : Scr t base) {a i : Nat} (ha : S
   obtain hs1 := hs.of_keeps k1 (by decide)
   obtain d1 : s1.gpr .rdx = word t.mem base (a + 8 * i) := by
     have := g1 0 (by decide) .r8; simpa using this
-  rw [WP.block_append_iff, show ([.mov32 (win (2 * i + 1) (6 - i)) (.imm 0), clear] : List Instr) =
-    [.mov32 (win (2 * i + 1) (6 - i)) (.imm 0)] ++ [clear] from rfl, WP.block_append_iff]
-  refine WP.mono (mov32_ok s1 _ 0) fun s2 ⟨z2, k2⟩ => ?_
-  refine WP.mono (clear_ok s2) fun s3 ⟨p3, c3, o3, k3⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (xorC_ok s1 _) fun s3 ⟨z3, c3, o3, k2⟩ => ?_
+  obtain p3 : s3.gpr .rbp = 0 := by
+    rw [k2.1 _ (by simpa using Ne.symm r7.2.2.2.2.1), k1.1 _ (by decide), hp]
   obtain hrdi7 : Reg.rdi ∉ [win (2 * i + 1) (6 - i)] := by simpa using Ne.symm r7.2.2.2.2.2
-  obtain hs3 := (hs1.of_keeps k2 hrdi7).of_keeps k3 (by decide)
-  obtain m3 : s3.mem = t.mem := k3.2.1.trans (k2.2.1.trans k1.2.1)
+  obtain hs3 := hs1.of_keeps k2 hrdi7
+  obtain m3 : s3.mem = t.mem := k2.2.1.trans k1.2.1
   rw [WP.block_append_iff]
   obtain hsrc := stable_range (X := clob) hs3 (by decide) (6 - i) (a + 8 * (i + 1)) (by omega_arith)
   refine WP.mono (madds_ok clob s3 (by decide) (by decide) _ _ _ _ s3 false false (Keeps.refl _ _)
@@ -127,6 +127,10 @@ theorem sqRow_ok {t : State} {base : Addr} (hs : Scr t base) {a i : Nat} (ha : S
     (by rw [wins_length, List.length_map, List.length_range]) hsrc c3 o3)
     fun s4 ⟨c4, o4, hc4, ho4, e4, k4⟩ => ?_
   rw [hL] at e4 k4
+  obtain p4 : s4.gpr .rbp = 0 := by
+    rw [k4.1 _ (by
+      simp only [List.mem_cons, not_or]
+      exact ⟨by decide, by decide, fun e => (hrL _ e).2.2.2.2.1 rfl⟩), p3]
   rw [WP.block_append_iff]
   refine WP.mono (adox_ok s4 ho4) fun s5 ⟨o5, _, _, e5, k5⟩ => ?_
   obtain hs5 := (hs3.of_keeps k4 (by
@@ -139,7 +143,7 @@ theorem sqRow_ok {t : State} {base : Addr} (hs : Scr t base) {a i : Nat} (ha : S
   obtain hs6 : Scr s6 base := ⟨(g6 _).trans hs5.rdi, wr6 ▸ hs5.wr, hs5.nowrap⟩
   refine WP.mono (stores_ok hs6 (h (2 * i + 2)) [win (2 * i + 1) 1]
     (by simp only [h, ACC, List.length_cons, List.length_nil]; omega_arith))
-    fun s7 ⟨m7, out7, g7, rd7, wr7⟩ => ⟨?_, ?_, ?_⟩
+    fun s7 ⟨m7, out7, g7, rd7, wr7⟩ => ⟨?_, ?_, ?_, ?_⟩
   · have w7a : (word s7.mem base (h (2 * i + 1))).toNat = (s5.gpr (win (2 * i + 1) 0)).toNat := by
       rw [out7.word (Or.inl (by simp only [h]; omega_arith)) (by simp only [h, ACC]; omega_arith)]
       simpa [mv, rv] using m6
@@ -156,22 +160,16 @@ theorem sqRow_ok {t : State} {base : Addr} (hs : Scr t base) {a i : Nat} (ha : S
       rv_congr fun r hr' => k5.1 r (by
         simp only [List.mem_cons, List.not_mem_nil, or_false]
         exact fun e => top_nm (e ▸ hr'))
-    obtain p4 : s4.gpr .rbp = 0 := by
-      rw [k4.1 _ (by
-        simp only [List.mem_cons, not_or]
-        exact ⟨by decide, by decide, fun e => (hrL _ e).2.2.2.2.1 rfl⟩), p3]
     rw [wins_snoc'] at e4
     simp only [rv_append, wins_length] at e4
     rw [p4] at e5
     obtain v3 : rv s3 (wins (2 * i + 1) (6 - i)) = rv t (wins (2 * i + 1) (6 - i)) :=
       rv_congr fun r hr' => by
         have := hrL r (by rw [wins_snoc']; exact List.mem_append_left _ hr')
-        rw [k3.1 r (by simp [this.2.2.2.2.1]), k2.1 r (by simp; exact fun e => top_nm (e ▸ hr')),
+        rw [k2.1 r (by simp; exact fun e => top_nm (e ▸ hr')),
           k1.1 r (by simp [this.2.2.2.1])]
-    obtain z3 : s3.gpr (win (2 * i + 1) (6 - i)) = 0 := by
-      rw [k3.1 _ (by simp [r7.2.2.2.2.1]), z2]; rfl
     obtain d3 : s3.gpr .rdx = s1.gpr .rdx := by
-      rw [k3.1 _ (by decide), k2.1 _ (by simp [r7.2.2.2.1.symm])]
+      rw [k2.1 _ (by simp [r7.2.2.2.1.symm])]
     obtain A3 : wv ((List.range (6 - i)).map fun j => word s3.mem base (a + 8 * (i + 1) + 8 * j)) =
         mv t.mem base (a + 8 * (i + 1)) (6 - i) := by rw [m3]; exact wv_range _ _ _ _
     obtain hb := row_bound (Q := 2 ^ (64 * (6 - i))) (B := 2 ^ 64)
@@ -190,16 +188,16 @@ theorem sqRow_ok {t : State} {base : Addr} (hs : Scr t base) {a i : Nat} (ha : S
         k4.1 r (by
           simp only [List.mem_cons, not_or]
           exact ⟨fun e => hr' (e ▸ by decide), fun e => hr' (e ▸ by decide), nw r hr'⟩),
-        k3.1 r (by simp; exact fun e => hr' (e ▸ by decide)),
         k2.1 r (by simp; exact fun e => nw r hr' (e ▸ by
           rw [wins_snoc']; exact List.mem_append_right _ List.mem_cons_self)),
         k1.1 r (by simp; exact fun e => hr' (e ▸ by decide))]
-    · rw [rd7, rd6, k5.2.2.1, k4.2.2.1, k3.2.2.1, k2.2.2.1, k1.2.2.1]
-    · rw [wr7, wr6, k5.2.2.2, k4.2.2.2, k3.2.2.2, k2.2.2.2, k1.2.2.2]
+    · rw [rd7, rd6, k5.2.2.1, k4.2.2.1, k2.2.2.1, k1.2.2.1]
+    · rw [wr7, wr6, k5.2.2.2, k4.2.2.2, k2.2.2.2, k1.2.2.2]
   · rw [← k5.2.1.trans (k4.2.1.trans m3)]
     exact (out6.mono (Nat.le_refl _) (by simp only [List.length_cons, List.length_nil]; omega_arith)).trans
       (out7.mono (by simp only [h]; omega_arith)
         (by simp only [h, List.length_cons, List.length_nil]; omega_arith))
+  · rw [g7, g6, k5.1 _ (by simpa using Ne.symm r7.2.2.2.2.1), p4]
 
 /-! ## A square by rows -/
 
@@ -243,7 +241,7 @@ theorem mv_two (m : Mem) (base : Addr) (d : Nat) :
 /-- The six rows of cross products: the words `1–12` of the cross products
 at `h 1`. -/
 theorem sqRows_ok {s : State} {base : Addr} (hs : Scr s base) {a : Nat} (ha : Slot a)
-    (hz : rv s (wins 1 6) = 0) :
+    (hz : rv s (wins 1 6) = 0) (hp : s.gpr .rbp = 0) :
     WP isa (.block ((List.range 6).flatMap (sqRow a))) s fun t =>
       KeepsR clob s t ∧ Outside base (h 1) 96 s.mem t.mem ∧
       mv t.mem base (h 1) 12 = crossR s.mem base a 7 := by
@@ -251,11 +249,11 @@ theorem sqRows_ok {s : State} {base : Addr} (hs : Scr s base) {a : Nat} (ha : Sl
   let inv := fun n (t : State) => KeepsR clob s t ∧ Outside base (h 1) (16 * n) s.mem t.mem ∧
     mv t.mem base (h 1) (2 * n) + 2 ^ (64 * (2 * n)) *
       (rv t (wins (2 * n + 1) (6 - n)) + crossR s.mem base (a + 8 * n) (7 - n)) =
-      crossR s.mem base a 7
+      crossR s.mem base a 7 ∧ t.gpr .rbp = 0
   obtain step : ∀ n t, n < 6 → inv n t → WP isa (.block (sqRow a n)) t (inv (n + 1)) := by
-    intro n t hn ⟨tk, tout, tv⟩
+    intro n t hn ⟨tk, tout, tv, tp⟩
     obtain ht : Scr t base := hs.of_keepsR tk (by decide)
-    refine WP.mono (sqRow_ok ht ha (by omega_arith)) fun t' ⟨e, k', out'⟩ => ⟨tk.trans k', ?_, ?_⟩
+    refine WP.mono (sqRow_ok ht tp ha (by omega_arith)) fun t' ⟨e, k', out', p'⟩ => ⟨tk.trans k', ?_, ?_, p'⟩
     · exact (tout.mono (Nat.le_refl _) (by omega_arith)).trans
         (out'.mono (by simp only [h]; omega_arith) (by simp only [h]; omega_arith))
     · have m1 : mv t'.mem base (h 1) (2 * n) = mv t.mem base (h 1) (2 * n) :=
@@ -284,8 +282,8 @@ theorem sqRows_ok {s : State} {base : Addr} (hs : Scr s base) {a : Nat} (ha : Sl
   refine WP.mono (wp_range_flatMap (M := isa) (N := 6) inv step 6 (by decide) s
     ⟨⟨fun _ _ => rfl, rfl, rfl⟩, Outside.refl _ _ _ _, by
       simp only [Nat.mul_zero, Nat.add_zero, Nat.sub_zero, Nat.pow_zero, Nat.one_mul, mv, hz,
-        Nat.zero_add]⟩)
-    fun t ⟨tk, tout, tv⟩ => ⟨tk, tout, ?_⟩
+        Nat.zero_add], hp⟩)
+    fun t ⟨tk, tout, tv, _⟩ => ⟨tk, tout, ?_⟩
   have : crossR s.mem base (a + 8 * 6) (7 - 6) = 0 := by simp [crossR, mv]
   generalize 2 ^ (64 * (2 * 6)) = Q at tv
   rw [this, show wins (2 * 6 + 1) (6 - 6) = [] from rfl, rv, Nat.zero_add, Nat.mul_zero,
@@ -513,13 +511,13 @@ theorem diagR_out {m m' : Mem} {base : Addr} {o n' : Nat} (hO : Outside base o n
     rw [diagR, diagR, hO.word (Or.inl (by omega_arith)) (by omega_arith),
       diagR_out hO ho n (d + 8) (by omega_arith)]
 
-theorem sqrX_eq (o a : Nat) : sqrX o a = ((wins 1 6).map fun r => .mov32 r (.imm 0)) ++
+theorem sqrX_eq (o a : Nat) : sqrX o a = ((wins 1 6 ++ [Reg.rbp]).map fun r => .alu32 .xor r (.reg r)) ++
     (([.store (sc (h 0)) (win 1 0)] : List Instr) ++ (([.store (sc (h 13)) (win 1 0)] : List Instr) ++
     ((List.range 6).flatMap (sqRow a) ++ (([clear] : List Instr) ++
     ((List.range 7).flatMap (dblRow a) ++ reduce o))))) := by
   simp only [sqrX, List.append_assoc]; rfl
 
-theorem wins16_clob : ∀ r ∈ wins 1 6, r ∈ clob := by decide
+theorem wins16_clob : ∀ r ∈ wins 1 6 ++ ([.rbp] : List Reg), r ∈ clob := by decide
 
 /-- `[o] = [a]²`, by rows of cross products. -/
 theorem sqrX_ok {s : State} {base : Addr} (hs : Scr s base) {o a : Nat} (ho : Slot o)
@@ -529,7 +527,7 @@ theorem sqrX_ok {s : State} {base : Addr} (hs : Scr s base) {o a : Nat} (ho : Sl
   have ha' : a + 56 ≤ 1536 := ha
   have ho' : o + 56 ≤ 1536 := ho
   rw [sqrX_eq, WP.block_append_iff]
-  refine WP.mono (zeros_ok (wins 1 6) s) fun s1 ⟨z1, k1⟩ => ?_
+  refine WP.mono (zeros_ok (wins 1 6 ++ [.rbp]) s) fun s1 ⟨z1, k1⟩ => ?_
   obtain hs1 := hs.of_keeps k1 (by decide)
   obtain z10 : s1.gpr (win 1 0) = 0 := z1 _ (by decide)
   rw [WP.block_append_iff]
@@ -541,9 +539,9 @@ theorem sqrX_ok {s : State} {base : Addr} (hs : Scr s base) {o a : Nat} (ho : Sl
     fun s3 ⟨w3, out3, g3, _, _, rd3, wr3⟩ => ?_
   obtain hs3 : Scr s3 base := ⟨(g3 _).trans hs2.rdi, wr3 ▸ hs2.wr, hs2.nowrap⟩
   obtain hz : rv s3 (wins 1 6) = 0 :=
-    rv_zero s3 _ fun r hr => by rw [g3, g2]; exact z1 r hr
+    rv_zero s3 _ fun r hr => by rw [g3, g2]; exact z1 r (List.mem_append_left _ hr)
   rw [WP.block_append_iff]
-  refine WP.mono (sqRows_ok hs3 ha hz) fun s4 ⟨k4, out4, v4⟩ => ?_
+  refine WP.mono (sqRows_ok hs3 ha hz (by rw [g3, g2]; exact z1 _ (by decide))) fun s4 ⟨k4, out4, v4⟩ => ?_
   obtain hs4 := hs3.of_keepsR k4 (by decide)
   rw [WP.block_append_iff]
   refine WP.mono (clear_ok s4) fun s5 ⟨_, c5, o5, k5⟩ => ?_

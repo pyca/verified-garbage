@@ -21,12 +21,15 @@ def generatorModulus (len : Nat) : Prog isa :=
     SignVerify.child pWorkspace ⟨.input .p, .pLen⟩]
 
 /-- Field g holds the current h input, x holds the saved (p−1)/q exponent. -/
-def generatorPower (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
+def generatorPower (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa)
+    (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   Core.publicPow sq mul pWorkspace ⟨.input .g, .pLen⟩ ⟨.input .x, .pLen⟩
-    ⟨.local VG.Impl.Dsa.Generation.Layout.g, .pLen⟩
+    ⟨.local VG.Impl.Dsa.Generation.Layout.g, .pLen⟩ sh
 
-/-- A valid h candidate does not depend on a previous parent workspace. -/
-def generatorPowerFresh (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (len : Nat) : Prog isa :=
-  .seq (generatorModulus len) (generatorPower sq mul)
+/-- A valid h candidate does not depend on a previous parent workspace. The
+exponentiation (`generatorPower`), whose code is the same for every width, is a
+function. -/
+def generatorPowerFresh (power : Prog isa) (len : Nat) : Prog isa :=
+  .seq (generatorModulus len) (.call "vg_dsa_generator_power" power)
 
 end VG.Impl.Dsa.X86_64.Generation

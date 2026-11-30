@@ -28,6 +28,22 @@ vg_ec_p192_public_key:
 	mov rax, QWORD PTR [rdi+376]
 	mov QWORD PTR [rdi+568], rax
 	call {vg_p192_mul}
+	mov rax, QWORD PTR [rdi+64]
+	mov QWORD PTR [rdi+608], rax
+	mov rax, QWORD PTR [rdi+72]
+	mov QWORD PTR [rdi+616], rax
+	mov rax, QWORD PTR [rdi+80]
+	mov QWORD PTR [rdi+624], rax
+	mov rax, QWORD PTR [rdi+88]
+	mov QWORD PTR [rdi+632], rax
+	mov rax, QWORD PTR [rdi+576]
+	mov QWORD PTR [rdi+640], rax
+	mov rax, QWORD PTR [rdi+584]
+	mov QWORD PTR [rdi+648], rax
+	mov rax, QWORD PTR [rdi+592]
+	mov QWORD PTR [rdi+656], rax
+	mov rax, QWORD PTR [rdi+600]
+	mov QWORD PTR [rdi+664], rax
 	mov eax, 1
 	mov QWORD PTR [rdi+128], rax
 	movabs rax, 2251799813685248
@@ -38,7 +54,7 @@ vg_ec_p192_public_key:
 	mov QWORD PTR [rdi+1040], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+1048], rax
-	call {vg_inv4_mod_p}
+	call {vg_inv4}
 	call {vg_p192_affine_x}
 	xor r8d, r8d
 	xor r9d, r9d

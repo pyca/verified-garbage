@@ -27,7 +27,7 @@ vg_hmac_sha512_256_init_any_scratch:
 	call {vg_sha512_256_init_core}
 	mov rdi, r15
 	add rdi, 1072
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15

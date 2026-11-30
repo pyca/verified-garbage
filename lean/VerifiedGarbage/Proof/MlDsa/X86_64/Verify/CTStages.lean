@@ -91,32 +91,21 @@ theorem copy_tr {dst src : Ptr} {n : Nat} (hok : ∀ a ∈ copyArgs dst src n, a
   · rw [hx.1.1 _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))),
       hy.1.1 _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))]; rfl
 
-theorem maskPre_wp {a : Ptr} (hok : (Arg.ptr a).Ok) {N : Nat} (hN : N < 2 ^ 31) (s : State) :
-    WP isa (.block (glue [(.rdi, .ptr a), (.rcx, .imm (N / 4))] ++ ([.alu32 .xor .rdx (.reg .rdx), .alu32 .sub .rdx (.reg .rax),
-      .xop (.movq .xmm0 .rdx), .xop (.pshufd .xmm0 .xmm0 0)] : List Instr))) s
-      fun s' => s'.gpr .rdi = (Arg.ptr a).val s ∧ s'.gpr .rcx = BitVec.ofNat 64 (N / 4) := by
+theorem maskGlue_wp {a : Ptr} (hok : (Arg.ptr a).Ok) {N : Nat} (hN : N < 2 ^ 31) (s : State) :
+    WP isa (.block (glue [(.rdi, .ptr a), (.rcx, .imm (N / 4))])) s
+      fun s' => s'.gpr .rdi = (Arg.ptr a).val s ∧ s'.gpr .rcx = BitVec.ofNat 64 (N / 4) ∧ s'.gpr .rsp = s.gpr .rsp := by
   have hok' : ∀ x ∈ ([(.rdi, .ptr a), (.rcx, .imm (N / 4))] : List (Reg × Arg)), x.2.Ok ∧ x.1 ∈ argRegs := by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     exact ⟨⟨hok, by decide⟩, ⟨show N / 4 < 2 ^ 31 by omega_using [hN], by decide⟩⟩
-  rw [WP.block_append_iff]
-  refine WP.mono (glue_ok' hok' (by simp only [List.map_cons, List.map_nil]; decide) s) fun s1 h1 => ?_
-  refine WP.mono (maskPre_ok s1) fun s2 ⟨_, k2⟩ => ⟨?_, ?_⟩
-  · rw [k2.gpr (by decide)]; exact h1.1.1 _ (List.mem_cons_self ..)
-  · rw [k2.gpr (by decide)]; exact h1.1.1 _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
+  exact WP.mono (glue_ok' hok' (by simp only [List.map_cons, List.map_nil]; decide) s) fun s1 h1 =>
+    ⟨h1.1.1 _ (List.mem_cons_self ..), h1.1.1 _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), h1.2.gpr (by decide)⟩
 
 theorem mask_tr {a : Ptr} (hok : (Arg.ptr a).Ok) (hb : a.1 ∈ bases) {N : Nat} (hN : N < 2 ^ 31)
     {P : State → State → Prop} (hP : ∀ x y, P x y → SameB x y) : RelCT isa P (mask a N) fun _ _ => True := by
   unfold mask
-  refine blockLoop_tr (fun i hi s => ?_) (fun x y _ => ⟨maskPre_wp hok hN x, maskPre_wp hok hN y⟩)
-    [.rdi, .rcx]
-    (fun x y x' y' hp hx hy r hr => ?_) (by taint_decide)
-  · rcases List.mem_append.mp hi with h | h
-    · exact glue_nomem _ i h s
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl | rfl | rfl | rfl <;> rfl
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · rw [hx.1, hy.1]; exact (hP x y hp).arg hb
-    · rw [hx.2, hy.2]
+  refine RelCT.seq (RelCT.postDep (block_nomem_tr (glue_nomem _)) (fun x y _ => ⟨maskGlue_wp hok hN x, maskGlue_wp hok hN y⟩)
+    fun x y x' y' hp hx hy => ⟨by rw [hx.1, hy.1]; exact (hP x y hp).arg hb, by rw [hx.2.1, hy.2.1],
+      by rw [hx.2.2, hy.2.2]; exact (hP x y hp).2⟩) maskCall_tr
 
 theorem cmpPre_wp {a b : Ptr} {n : Nat} (hok : ∀ x ∈ ([(.rsi, .ptr a), (.rdi, .ptr b), (.rcx, .imm n)] : List (Reg × Arg)),
       x.2.Ok ∧ x.1 ∈ argRegs) (s : State) :

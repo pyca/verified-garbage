@@ -5262,8 +5262,7 @@ vg_p256_mul_base:
 	and r8, 128
 	add rax, r8
 	mov r8, rax
-	mov ecx, 0
-	xor rcx, r8
+	mov rcx, r8
 	cmp rcx, 1
 	sbb rcx, rcx
 	mov rax, QWORD PTR [rdi+608]

@@ -37,7 +37,7 @@ namespace VG.Proof.X448.X86_64
 
 open VG.X86_64 VG.X86_64.Scrub
 
-theorem baseOut : PostOut (Spec.X448.x448BaseContract X86_64.abi 8) (Spec.X448.x448BaseSig.retBits 64) :=
+theorem baseOut : PostOut (Spec.X448.x448BaseContract X86_64.abi 16) (Spec.X448.x448BaseSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
     obtain ⟨o, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 2) hlen
     replace hlen := Nat.succ.inj hlen
@@ -87,16 +87,16 @@ theorem exchange_codeSp (v : Impl.Ed448.X86_64.FieldVariant) :
 in constant time and returns without secret residue. -/
 theorem exchange_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
     VerifiedScrubbed X86_64.target (Impl.X448.X86_64.Fn.x448 v)
-      (Spec.X448.exchangeApi.contract X86_64.abi 24) 32 := by
+      (Spec.X448.exchangeApi.contract X86_64.abi 32) 32 := by
   cases v
   · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.X448.exchangeApi)
       { code := _
-        stack := 24
+        stack := 32
         verified := Exchange.exchange_variant .scalar
         spSafe := exchange_codeSp .scalar } .sse (exchangeOut _)
   · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.X448.exchangeApi)
       { code := _
-        stack := 24
+        stack := 32
         verified := Exchange.exchange_variant .adx
         spSafe := exchange_codeSp .adx } .sse (exchangeOut _)
 
@@ -112,16 +112,16 @@ theorem base_codeSp (v : Impl.Ed448.X86_64.FieldVariant) :
 in constant time and returns without secret residue. -/
 theorem base_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
     VerifiedScrubbed X86_64.target (Impl.X448.X86_64.Fn.x448Base v)
-      (Spec.X448.x448BaseApi.contract X86_64.abi 8) 0 := by
+      (Spec.X448.x448BaseApi.contract X86_64.abi 16) 0 := by
   cases v
   · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.X448.x448BaseApi)
       { code := _
-        stack := 8
+        stack := 16
         verified := codeBase_verified .scalar
         spSafe := base_codeSp .scalar } .sse (baseOut)
   · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.X448.x448BaseApi)
       { code := _
-        stack := 8
+        stack := 16
         verified := codeBase_verified .adx
         spSafe := base_codeSp .adx } .sse (baseOut)
 

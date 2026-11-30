@@ -761,7 +761,7 @@ theorem stage₂G (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} (hd : CombOk 
       show s₅.mem (off (s₀.gpr .r8) (bitsAt c.n 1 + t)) = _
       rw [tbl_unch U₅ h7 hn (j := 1) (by decide) ht (tbl_apart_gWA (Or.inl rfl) ht)]
       exact hS.t₁ h9 t ht)) fun s₆ ⟨K₆, U₆, lt₆, v₆⟩ => h s₆ ?_)
-  obtain e₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP] → i ≠ TT →
+  obtain e₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → i ≠ TT →
       i ∉ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, EM] →
       sv c (s₀.gpr .r8) s₆ i = sv c (s₀.gpr .r8) s i := fun hi h₁ h₃ h₂ =>
     (sv_unch U₆ h7 hn hi (apart_pwW hi h₁)).trans
@@ -770,7 +770,7 @@ theorem stage₂G (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} (hd : CombOk 
         rcases h with rfl | rfl
         · exact h₁ (by decide)
         · exact h₃ rfl))
-  obtain r₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP] → sv c (s₀.gpr .r8) s₆ i = sv c (s₀.gpr .r8) s₅ i := fun hi h₁ =>
+  obtain r₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c (s₀.gpr .r8) s₆ i = sv c (s₀.gpr .r8) s₅ i := fun hi h₁ =>
     sv_unch U₆ h7 hn hi (apart_pwW hi h₁)
   refine ⟨⟨hs₅.of_keepRegs K₆ (rdi_not_invClob _), ?_, by rw [K₆.wr, K₅.wr, hS.wr],
     F₅.unch h7 hn fixedOk_pwW U₆⟩,

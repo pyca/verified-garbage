@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.Ed448.X86_64.BaseMain
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Ed448.Ref
 public import VerifiedGarbage.Proof.Ed448.X86_64.BaseLocal
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
@@ -72,8 +73,8 @@ theorem scalarBase_agree {s₁ s₂ : State} (h₁ : scalarBaseLocal.pre s₁)
 
 /-- The output is apart from the call's return address. -/
 theorem scalarBase_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : scalarBaseLocal.pre s)
-    (hcl : Clear (hole (s.gpr .rsp)) s) (hp : scalarBaseLocal.post s b) :
-    scalarBaseLocal.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
+    (hcl : Clear (holeN (s.gpr .rsp) 2) s) (hp : scalarBaseLocal.post s b) :
+    scalarBaseLocal.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
   obtain ⟨-, hw, -⟩ := hs
   have hb := Clear.wr_bytes hcl (p := s.gpr .rdi) (n := 57) (by rw [hw]; simp) (by decide)
   show Spec.Ed448.bytesAt (b.patch _ hv u).mem (s.gpr .rdi) 57 = _

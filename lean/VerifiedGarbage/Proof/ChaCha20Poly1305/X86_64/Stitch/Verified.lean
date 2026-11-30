@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Stitch.Lit
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.Scratch
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Verified
-import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratchWipe
+import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
 import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Stitch.Prefix
 import VerifiedGarbage.Proof.ChaCha20.X86_64.XorBufX
 import VerifiedGarbage.Proof.Framework.ContractPost
@@ -25,7 +25,7 @@ meta import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Stitch.Lit
 meta import VerifiedGarbage.Impl.StackScratch.X86_64
 meta import VerifiedGarbage.Proof.ChaCha20Poly1305.Scratch
 meta import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Verified
-meta import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratchWipe
+meta import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
 meta import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Stitch.Prefix
 meta import VerifiedGarbage.Proof.ChaCha20.X86_64.XorBufX
 meta import VerifiedGarbage.Proof.Framework.ContractPost
@@ -1976,12 +1976,12 @@ theorem sealS_xdepth (v : Proof.ChaCha20.X86_64.XorImpl) :
 
 theorem sealS_framed (v : Proof.ChaCha20.X86_64.XorImpl) (hv : v.poly = .avx2) :
     Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackArgScratchWipedX 1728 1 42 (sealStitched { v.callee with pass := 512 } v.poly))
+      (Impl.StackScratch.X86_64.withStackArgScratch 1728 1 (sealStitched { v.callee with pass := 512 } v.poly))
       (Spec.ChaCha20Poly1305.sealContract X86_64.abi 1752) :=
-  X86_64.Verified.stackArgScratchWipedX (sig := Spec.ChaCha20Poly1305.sealSig) (nm := "work") (e := .u64)
+  X86_64.Verified.stackArgScratch (sig := Spec.ChaCha20Poly1305.sealSig) (nm := "work") (e := .u64)
     (n := 212) (post := Spec.ChaCha20Poly1305.sealPost X86_64.abi.ptrBits) (wa := true) (stack := 24)
-    (bytes := 1728) (k := 42) (sealS_verified v hv) (by decide) (by decide) (by decide)
-    (sealS_spSafe v hv) (sealS_xdepth v) (by decide) (pre_local _ _) (sealPost_local _) (sealPost_out _)
+    (bytes := 1728) (sealS_verified v hv) (by decide) (by decide) (by decide)
+    (sealS_spSafe v hv) (sealS_xdepth v) (pre_local _ _) (sealPost_local _) (sealPost_out _)
     sealFrameSat_pre
 
 /-! ## Short data with the AVX2 code

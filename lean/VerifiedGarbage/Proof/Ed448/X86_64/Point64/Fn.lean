@@ -4,7 +4,9 @@ public import VerifiedGarbage.Proof.Framework.X86_64.KeepReg
 public import VerifiedGarbage.Impl.Ed448.X86_64.Point64
 public import VerifiedGarbage.Proof.Ed448.Formulas
 public import VerifiedGarbage.Proof.X448.X86_64.Env
+public import VerifiedGarbage.Proof.X448.X86_64.Call
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
+import VerifiedGarbage.Proof.Framework.X86_64.VecKeep
 import VerifiedGarbage.Proof.X448.X86_64.AddSub
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Mem
@@ -31,8 +33,9 @@ for a second point with `Z = 1` (`addAffineOps_eval`).
 namespace VG.Proof.Ed448.X86_64.Point64
 
 open VG VG.X86_64 VG.Impl.Ed448 VG.Impl.Ed448.X86_64 VG.Impl.Ed448.X86_64.Point64 VG.Proof.Ed448
-open VG.Proof.X448.X86_64 (Scr Index Env E Keep FieldOk clob ofs Outside Outside2 E_update slot_lt)
-open VG.Impl.X448.X86_64 (slot ACC)
+open VG.Proof.X448.X86_64 (Scr Index Env E Keep FieldOk clob wclob wclob_sub keepIn_ok keepOut_ok ofs Outside
+  Outside2 E_update slot_lt)
+open VG.Impl.X448.X86_64 (slot ACC keepIn keepOut)
 
 private theorem setXmm_gpr (s : State) (r : XReg) (v : BitVec 128) : (s.setXmm r v).gpr = s.gpr := rfl
 private theorem setXmm_mem (s : State) (r : XReg) (v : BitVec 128) : (s.setXmm r v).mem = s.mem := rfl
@@ -71,12 +74,13 @@ def OutOf (base : Addr) (x : Addr) (op : FOp) : Prop :=
 theorem slot_idx' {n : Nat} (h : n < 22) : slot (idx n).val = slot n := by
   simp only [idx, Nat.mod_eq_of_lt h]
 
-variable {fld : Impl.X448.X86_64.Field} (hf : FieldOk fld)
+variable {fld : Impl.X448.X86_64.Field} {C : List Reg} (hf : FieldOk fld C)
 
 include hf in
-theorem fop_frame {s : State} {base : Addr} (hs : Scr s base) (op : FOp) (hv : fopValid op) :
+theorem fop_frame {s : State} {base : Addr} (hs : Scr s base) (op : FOp) (hv : fopValid op)
+    (hC : clob ⊆ C := by exact fun _ h => h) :
     WP isa (.block (fopCode fld op)) s fun t =>
-      Keep base s t ∧ E t.mem base = evalOp op (E s.mem base) ∧
+      Keep base s t C ∧ E t.mem base = evalOp op (E s.mem base) ∧
         ∀ x, OutOf base x op → (ofs base x < ACC ∨ ACC + 112 ≤ ofs base x) → t.mem x = s.mem x := by
   cases op with
   | mul o a b =>
@@ -93,56 +97,75 @@ theorem fop_frame {s : State} {base : Addr} (hs : Scr s base) (op : FOp) (hv : f
     obtain ⟨h1, h2, h3⟩ := hv
     simp only [fopCode, OutOf, fopDest, ← slot_idx' h1, ← slot_idx' h2, ← slot_idx' h3]
     exact WP.mono (Proof.X448.X86_64.add_ok hs (slot_lt _) (slot_lt _) (slot_lt _)) fun _ ⟨h, e⟩ =>
-      ⟨h.keep, by rw [E_update h.mem, e]; rfl, fun x h₁ h₂ => h.mem x h₁ h₂⟩
+      ⟨h.keep.mono hC, by rw [E_update h.mem, e]; rfl, fun x h₁ h₂ => h.mem x h₁ h₂⟩
   | sub o a b =>
     obtain ⟨h1, h2, h3⟩ := hv
     simp only [fopCode, OutOf, fopDest, ← slot_idx' h1, ← slot_idx' h2, ← slot_idx' h3]
     exact WP.mono (Proof.X448.X86_64.sub_ok hs (slot_lt _) (slot_lt _) (slot_lt _)) fun _ ⟨h, e⟩ =>
-      ⟨h.keep, by rw [E_update h.mem, e]; rfl, fun x h₁ h₂ => h.mem x h₁ h₂⟩
+      ⟨h.keep.mono hC, by rw [E_update h.mem, e]; rfl, fun x h₁ h₂ => h.mem x h₁ h₂⟩
 
 include hf in
 /-- A field program changes the slots as `evalOps`, and only the bytes of the slots it writes and
 of the product's words. -/
 theorem fieldCode_frame (ops : List FOp) (hv : ∀ op ∈ ops, fopValid op) {s : State} {base : Addr}
-    (hs : Scr s base) :
+    (hs : Scr s base) (hC : clob ⊆ C := by exact fun _ h => h) (hd : .rdi ∉ C := by decide) :
     WP isa (.block (fieldCode fld ops)) s fun t =>
-      Keep base s t ∧ E t.mem base = evalOps ops (E s.mem base) ∧
+      Keep base s t C ∧ E t.mem base = evalOps ops (E s.mem base) ∧
         ∀ x, (∀ op ∈ ops, OutOf base x op) → (ofs base x < ACC ∨ ACC + 112 ≤ ofs base x) →
           t.mem x = s.mem x := by
   induction ops generalizing s with
   | nil => exact WP.block_nil ⟨Keep.refl _ _, rfl, fun _ _ _ => rfl⟩
   | cons op ops ih =>
     rw [fieldCode, List.flatMap_cons, WP.block_append_iff]
-    refine WP.mono (fop_frame hf hs op (hv op List.mem_cons_self)) fun t ⟨ht, et, ft⟩ => ?_
-    refine WP.mono (ih (fun o h => hv o (List.mem_cons_of_mem _ h)) (ht.scr hs))
+    refine WP.mono (fop_frame hf hs op (hv op List.mem_cons_self) hC) fun t ⟨ht, et, ft⟩ => ?_
+    refine WP.mono (ih (fun o h => hv o (List.mem_cons_of_mem _ h)) (ht.scr hs hd))
       fun u ⟨hu, eu, fu⟩ => ⟨ht.trans hu, by rw [eu, et, evalOps, evalOps, List.foldl_cons], fun x hx ha => by
         rw [fu x (fun o h => hx o (List.mem_cons_of_mem _ h)) ha, ft x (hx op List.mem_cons_self) ha]⟩
 
-/-- A function running the field program `ops`: the registers but `clob` kept, the slots'
-values `evalOps ops` of theirs, and memory changed only at the program's results and the
-product's words. -/
-theorem fnWith_ok {F : Impl.X448.X86_64.Field} (hf : FieldOk F) (ops : List FOp) (hv : ∀ op ∈ ops, fopValid op) {s : State} {base : Addr}
-    (hs : Scr s base) :
-    WP isa (fnWith F ops) s fun t =>
-      Keep base s t ∧ E t.mem base = evalOps ops (E s.mem base) ∧
-        ∀ x, (∀ op ∈ ops, OutOf base x op) → (ofs base x < ACC ∨ ACC + 112 ≤ ofs base x) →
-          t.mem x = s.mem x := by
-  simp only [fnWith, List.append_assoc]
+/-- A function: its code between the saves and restores. -/
+theorem fn_ok {l : List Instr} (hx : scalCode (.block l) = true) {s : State} {base : Addr} (hs : Scr s base)
+    {Q : Mem → Prop} (h : ∀ {u : State}, Scr u base → u.mem = s.mem → WP isa (.block l) u fun t =>
+      Keep base u t wclob ∧ Q t.mem) :
+    WP isa (.block (saves ++ keepIn ++ l ++ keepOut ++ restores)) s fun t => Keep base s t ∧ Q t.mem := by
+  simp only [List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono (saves_ok s) fun s₁ ⟨g₁, m₁, rd₁, wr₁⟩ => ?_
-  have hs₁ : Scr s₁ base := ⟨by rw [g₁]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hs.nowrap⟩
   rw [WP.block_append_iff]
-  refine WP.mono (fieldCode_frame hf ops hv hs₁) fun s₂ ⟨k₂, e₂, f₂⟩ => ?_
-  refine WP.mono (restores_ok s₂) fun s₃ ⟨g₃, m₃, rd₃, wr₃⟩ => ?_
-  refine ⟨⟨fun r hr => ?_, by rw [rd₃, k₂.rd, rd₁], by rw [wr₃, k₂.wr, wr₁], ?_⟩, by rw [m₃, e₂, m₁],
-    fun x hx ha => by rw [m₃, f₂ x hx ha, m₁]⟩
+  refine WP.mono (keepIn_ok s₁) fun s₂ ⟨g₂, m₂, rd₂, wr₂, x6, x7⟩ => ?_
+  have hs₂ : Scr s₂ base := ⟨by rw [g₂, g₁]; exact hs.rdi, by rw [wr₂, wr₁]; exact hs.wr, hs.nowrap⟩
+  rw [WP.block_append_iff]
+  refine WP.mono (WP.vecKeep hx (h hs₂ (m₂.trans m₁))) fun s₃ ⟨⟨k₃, q₃⟩, x₃, _⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (keepOut_ok s₃) fun s₄ ⟨b₄, i₄, k₄⟩ => ?_
+  refine WP.mono (restores_ok s₄) fun s₅ ⟨g₅, m₅, rd₅, wr₅⟩ => ?_
+  refine ⟨⟨fun r hr => ?_, by rw [rd₅, k₄.2.2.1, k₃.rd, rd₂, rd₁], by rw [wr₅, k₄.2.2.2, k₃.wr, wr₂, wr₁], ?_⟩,
+    by rw [m₅, k₄.2.1]; exact q₃⟩
   · have hk : r ∉ keptRegs := fun h => hr (by
       revert h; simp only [keptRegs, kept, clob, List.map_cons, List.map_nil, List.mem_cons,
         List.not_mem_nil, or_false]
       rintro (rfl | rfl | rfl | rfl | rfl) <;> simp)
-    rw [g₃ r hk, k₂.gpr r hr, g₁]
+    rw [g₅ r hk]
+    by_cases h1 : r = .rbx
+    · subst h1; rw [b₄, x₃, x6, g₁]
+    by_cases h2 : r = .rsi
+    · subst h2; rw [i₄, x₃, x7, g₁]
+    rw [k₄.1 r (by simp [h1, h2]), k₃.gpr r (by simp [wclob, hr, h1, h2]), g₂, g₁]
   · intro x hx
-    rw [m₃, k₂.mem x hx, m₁]
+    rw [m₅, k₄.2.1, k₃.mem x hx, m₂, m₁]
+
+/-- A function running the field program `ops`: the registers but `clob` kept, the slots'
+values `evalOps ops` of theirs, and memory changed only at the program's results and the
+product's words. -/
+theorem fnWith_ok {F : Impl.X448.X86_64.Field} (hf : FieldOk F wclob) (ops : List FOp)
+    (hv : ∀ op ∈ ops, fopValid op) (hx : scalCode (.block (fieldCode F ops)) = true) {s : State} {base : Addr}
+    (hs : Scr s base) :
+    WP isa (fnWith F ops) s fun t =>
+      Keep base s t ∧ E t.mem base = evalOps ops (E s.mem base) ∧
+        ∀ x, (∀ op ∈ ops, OutOf base x op) → (ofs base x < ACC ∨ ACC + 112 ≤ ofs base x) →
+          t.mem x = s.mem x :=
+  fn_ok (Q := fun m => E m base = evalOps ops (E s.mem base) ∧ ∀ x, (∀ op ∈ ops, OutOf base x op) →
+      (ofs base x < ACC ∨ ACC + 112 ≤ ofs base x) → m x = s.mem x) hx hs fun {u} hu hm => by
+    rw [← hm]; exact fieldCode_frame hf ops hv hu wclob_sub
 
 /-! ## The programs' values -/
 

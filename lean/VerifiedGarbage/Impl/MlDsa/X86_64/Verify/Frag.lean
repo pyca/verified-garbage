@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlKem.X86_64.Sample
+public import VerifiedGarbage.Impl.MlDsa.X86_64.MaskFn
 
 /-!
 # ML-DSA on x86-64: the pieces of `vg_mldsa*_verify`
@@ -205,15 +206,11 @@ end
 def and15 : List Instr := [.alu32 .and .r15 (.reg .rax)]
 
 /-- The polynomial at `a` (or the `N` coefficients from `a`, `N` a multiple of
-4) masked by the result `eax` (0 or 1) of the sampler that wrote it:
-unchanged if 1, and zero if 0, so that it is reduced either way, without a
-branch. The pointer and the count, `edx ← -eax` in each doubleword of `xmm0`, then each 16 bytes
-`∧ xmm0`. -/
+4) masked by the result `eax` (0 or 1) of the sampler that wrote it, by
+`vg_mldsa_mask`: unchanged if 1, and zero if 0, so that it is reduced either
+way, without a branch. -/
 def mask (a : Ptr) (N : Nat := 256) : Prog isa :=
-  .seq (.block (glue [(.rdi, .ptr a), (.rcx, .imm (N / 4))] ++ ([.alu32 .xor .rdx (.reg .rdx), .alu32 .sub .rdx (.reg .rax),
-      .xop (.movq .xmm0 .rdx), .xop (.pshufd .xmm0 .xmm0 0)] : List Instr)))
-    (.loop (.block [.movdquLoad .xmm1 (at_ .rdi 0), .xop (.bin .pand .xmm1 .xmm0), .movdquStore (at_ .rdi 0) .xmm1,
-      .alu .add .rdi (.imm 16), .alu .sub .rcx (.imm 1)]) .ne)
+  .seq (.block (glue [(.rdi, .ptr a), (.rcx, .imm (N / 4))])) maskCall
 
 /-- A sampler's call, its result ANDed into `r15`, and its output masked. -/
 def sampled (call : Prog isa) (a : Ptr) : Prog isa :=

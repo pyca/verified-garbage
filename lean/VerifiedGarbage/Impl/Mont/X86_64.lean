@@ -222,8 +222,8 @@ def uSparse (t0 : Reg) : List Instr := [.mov .rcx (.reg t0), .shift .shl .rcx 32
 /-- `rbp + 2⁶⁴ rdx + 2¹²⁸ t₀ = ⌊u c / 2⁶⁴⌋` for `u` in `rcx` (kept), whose low
 word the reduction does not need. -/
 def prodSparse (t0 : Reg) : List Instr :=
-  [.movImm64 .rax sparseC0, .mul .rcx, .mov .rbp (.reg .rdx), .mov32 .rax (.imm sparseC1), .mul .rcx,
-    .alu .add .rbp (.reg .rax), .alu .adc .rdx (.reg .rcx), .mov32 t0 (.imm 0), .alu .adc t0 (.imm 0)]
+  [.alu32 .xor t0 (.reg t0), .movImm64 .rax sparseC0, .mul .rcx, .mov .rbp (.reg .rdx), .mov32 .rax (.imm sparseC1),
+    .mul .rcx, .alu .add .rbp (.reg .rax), .alu .adc .rdx (.reg .rcx), .alu .adc t0 (.imm 0)]
 
 /-- `t₁ … t₇ += 2³²⁰ u - (rbp + 2⁶⁴ rdx + 2¹²⁸ t₀)`: the subtraction from
 `t₁ … t₅`, its borrow taken from `u`, which is added at `t₆`. -/
@@ -254,7 +254,7 @@ def uSparseX (t0 : Reg) : List Instr := [.movImm64 .rdx sparseK, .imul .rdx t0]
 `mulx`, through `t₀`: the two products' halves added in one carry chain. -/
 def prodSparseX (t0 : Reg) : List Instr :=
   [.movImm64 .rax sparseC0, .mulx .rax .rcx (.reg .rax), .mov32 .rcx (.imm sparseC1), .mulx .rcx t0 (.reg .rcx),
-    .alu .add .rax (.reg t0), .alu .adc .rcx (.reg .rdx), .mov32 .rbp (.imm 0), .alu .adc .rbp (.reg .rbp)]
+    .alu32 .xor .rbp (.reg .rbp), .alu .add .rax (.reg t0), .alu .adc .rcx (.reg .rdx), .alu .adc .rbp (.reg .rbp)]
 
 /-- `t₁ … t₇ += 2³²⁰ u - C` for `C = rax + 2⁶⁴ rcx + 2¹²⁸ rbp` and `u` in
 `rdx`: the subtraction from `t₁ … t₅`, its borrow taken from `u`, which is
@@ -267,7 +267,7 @@ def subSparseX (t1 t2 t3 t4 t5 t6 t7 : Reg) : List Instr :=
 `prodSparseX`). -/
 def redSparseX : List Reg → List Instr
   | [t0, t1, t2, t3, t4, t5, t6, t7] =>
-    uSparseX t0 ++ prodSparseX t0 ++ subSparseX t1 t2 t3 t4 t5 t6 t7 ++ ([.mov32 t0 (.imm 0)] : List Instr)
+    uSparseX t0 ++ prodSparseX t0 ++ subSparseX t1 t2 t3 t4 t5 t6 t7 ++ ([.alu32 .xor t0 (.reg t0)] : List Instr)
   | _ => []
 
 /-- A round of P-384's reduction on six words `d₀ … d₅` holding `T < 2³⁸⁴`,
@@ -650,7 +650,7 @@ def sqrS (M : Mod) (o a : Nat) : List Instr :=
 accumulator to clear or add to. -/
 def rowS0 (b : Nat) : List Instr :=
   [Impl.X25519.X86_64.clear, .mulx .r9 .r8 (.mem (sc b))] ++
-    accRow [.r9, .r10, .r11, .r12, .r13, .r14] (b + 8) ++ ([.adcx .r14 (.reg .rbp), .mov32 .r15 (.imm 0)] : List Instr)
+    accRow [.r9, .r10, .r11, .r12, .r13, .r14] (b + 8) ++ ([.adcx .r14 (.reg .rbp), .alu32 .xor .r15 (.reg .r15)] : List Instr)
 
 /-- Row 0 of P-384's multiplication with BMI2 and ADX: `r8 … r14 = a₀ [b]`
 by `rowS0`. -/

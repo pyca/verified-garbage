@@ -12,10 +12,10 @@ meta import VerifiedGarbage.Proof.Framework.TacticTemplate
 /-!
 # Ed448 public-key derivation on x86-64: where everything is
 
-The function's buffers (`out`, `seed`, `scratch`) and the 104 bytes of stack
+The function's buffers (`out`, `seed`, `scratch`) and the 112 bytes of stack
 below its return address, from `B` up (`Lay`): the frame (88 bytes, from `B +
-16`: the pruned scalar, then the pointers to `scratch`, `seed` and `out`) and
-the 16 bytes below it that the calls use. `Ctx` is what holds between the
+24`: the pruned scalar, then the pointers to `scratch`, `seed` and `out`) and
+the 24 bytes below it that the calls use. `Ctx` is what holds between the
 frame's push and pop: the permissions, `rsp`, the callee-saved registers, the
 pointers in the frame, and that memory changed only in `out`, `scratch` and
 the stack. `call_ok` runs a call of verified code in such a state.
@@ -27,7 +27,7 @@ namespace VG.Proof.Ed448.X86_64.PublicKey
 
 open VG VG.X86_64
 
-/-- The buffers and the lowest byte of the stack used (`rsp - 104` on entry). -/
+/-- The buffers and the lowest byte of the stack used (`rsp - 112` on entry). -/
 structure Lay where
   out : Addr
   seed : Addr
@@ -42,11 +42,11 @@ abbrev OUT : Region := ⟨L.out, 57⟩
 abbrev SEED : Region := ⟨L.seed, 57⟩
 abbrev SCR : Region := ⟨L.scr, 8192⟩
 /-- The stack used. -/
-abbrev STK : Region := ⟨L.B, 104⟩
+abbrev STK : Region := ⟨L.B, 112⟩
 /-- The frame. -/
-abbrev FR : Region := ⟨L.B + BitVec.ofNat 64 16, 88⟩
+abbrev FR : Region := ⟨L.B + BitVec.ofNat 64 24, 88⟩
 /-- The return address. -/
-abbrev RET : Region := ⟨L.B + BitVec.ofNat 64 104, 8⟩
+abbrev RET : Region := ⟨L.B + BitVec.ofNat 64 112, 8⟩
 
 /-- What the contract says of where the buffers and the stack are. -/
 structure Ok : Prop where
@@ -83,15 +83,15 @@ theorem within_off (p : Addr) {d n k : Nat} (h : d + n ≤ k) :
 theorem within_base (p : Addr) {n k : Nat} (h : n ≤ k) : Within ⟨p, n⟩ ⟨p, k⟩ :=
   ⟨0, (BitVec.add_zero p).symm, by simpa using h⟩
 
-theorem within_stk (B : Addr) {d n : Nat} (h₁ : 16 ≤ d) (h₂ : d + n ≤ 104) :
-    Within ⟨B + BitVec.ofNat 64 d, n⟩ ⟨B + BitVec.ofNat 64 16, 88⟩ :=
-  ⟨d - 16, by rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.add_sub_cancel' h₁], by simp only; omega_using [h₁, h₂]⟩
+theorem within_stk (B : Addr) {d n : Nat} (h₁ : 24 ≤ d) (h₂ : d + n ≤ 112) :
+    Within ⟨B + BitVec.ofNat 64 d, n⟩ ⟨B + BitVec.ofNat 64 24, 88⟩ :=
+  ⟨d - 24, by rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.add_sub_cancel' h₁], by simp only; omega_using [h₁, h₂]⟩
 
 namespace Lay.Ok
 
 variable {L : Lay}
 
-theorem stk_scr (h : L.Ok) {d n e k : Nat} (h₁ : d + n ≤ 104) (h₂ : e + k ≤ 8192) :
+theorem stk_scr (h : L.Ok) {d n e k : Nat} (h₁ : d + n ≤ 112) (h₂ : e + k ≤ 8192) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ ⟨L.scr + BitVec.ofNat 64 e, k⟩ :=
   (h.kc.sub_left (Offset.sub_base _ h₁)).sub_right (Offset.sub_base _ h₂)
 
@@ -99,30 +99,30 @@ theorem seed_scr (h : L.Ok) {e k : Nat} (h₂ : e + k ≤ 8192) :
     Region.Disjoint ⟨L.seed, 57⟩ ⟨L.scr + BitVec.ofNat 64 e, k⟩ :=
   h.sc.sub_right (Offset.sub_base _ h₂)
 
-theorem stk_SEED (h : L.Ok) {d n : Nat} (h₁ : d + n ≤ 104) :
+theorem stk_SEED (h : L.Ok) {d n : Nat} (h₁ : d + n ≤ 112) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ L.SEED := h.ks.sub_left (Offset.sub_base _ h₁)
 
-theorem stk_OUT (h : L.Ok) {d n : Nat} (h₁ : d + n ≤ 104) :
+theorem stk_OUT (h : L.Ok) {d n : Nat} (h₁ : d + n ≤ 112) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ L.OUT := h.ko.sub_left (Offset.sub_base _ h₁)
 
-theorem stk_SCR (h : L.Ok) {d n : Nat} (h₁ : d + n ≤ 104) :
+theorem stk_SCR (h : L.Ok) {d n : Nat} (h₁ : d + n ≤ 112) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ L.SCR := h.kc.sub_left (Offset.sub_base _ h₁)
 
 end Lay.Ok
 
-/-- `B + 16 - 8 = B + 8`. -/
-theorem sub8 (B : Addr) : B + BitVec.ofNat 64 16 - 8 = B + BitVec.ofNat 64 8 := by
+/-- `B + 24 - 8 = B + 16`. -/
+theorem sub8 (B : Addr) : B + BitVec.ofNat 64 24 - 8 = B + BitVec.ofNat 64 16 := by
   bv_omega
 
-theorem sub8' (B : Addr) : B + BitVec.ofNat 64 16 - BitVec.ofNat 64 8 = B + BitVec.ofNat 64 8 :=
+theorem sub8' (B : Addr) : B + BitVec.ofNat 64 24 - BitVec.ofNat 64 8 = B + BitVec.ofNat 64 16 :=
   sub8 B
 
-/-- The stack a call from `rsp = B + 16` uses, if it nests calls at most twice. -/
-theorem below_call_sub (B : Addr) {m : Nat} (hm : m ≤ 16) :
-    Region.Sub (below (B + BitVec.ofNat 64 16) m) ⟨B, 16⟩ := by
-  have : B + BitVec.ofNat 64 16 - BitVec.ofNat 64 m = B + BitVec.ofNat 64 (16 - m) := by
-    rw [Offset.sub_ofNat_eq (B + BitVec.ofNat 64 16) (a := m) (b := 16) hm, BitVec.add_sub_cancel]
-  show Region.Sub ⟨B + BitVec.ofNat 64 16 - BitVec.ofNat 64 m, m⟩ _
+/-- The stack a call from `rsp = B + 24` uses, if it nests calls at most twice. -/
+theorem below_call_sub (B : Addr) {m : Nat} (hm : m ≤ 24) :
+    Region.Sub (below (B + BitVec.ofNat 64 24) m) ⟨B, 24⟩ := by
+  have : B + BitVec.ofNat 64 24 - BitVec.ofNat 64 m = B + BitVec.ofNat 64 (24 - m) := by
+    rw [Offset.sub_ofNat_eq (B + BitVec.ofNat 64 24) (a := m) (b := 24) hm, BitVec.add_sub_cancel]
+  show Region.Sub ⟨B + BitVec.ofNat 64 24 - BitVec.ofNat 64 m, m⟩ _
   rw [this]
   exact Offset.sub_base _ (by omega_using [hm])
 
@@ -133,27 +133,27 @@ registers and MXCSR on entry, `m₀` the memory. -/
 structure Ctx (L : Lay) (g : Reg → BitVec 64) (mx : BitVec 32) (m₀ : Mem) (t : State) : Prop where
   rd : t.rd = [L.SEED]
   wr : t.wr = [L.FR, L.OUT, L.SCR]
-  rsp : t.gpr .rsp = L.B + BitVec.ofNat 64 16
+  rsp : t.gpr .rsp = L.B + BitVec.ofNat 64 24
   cs : ∀ r ∈ calleeSaved, r ≠ .rsp → t.gpr r = g r
   mx : t.mxcsr.extractLsb' 6 10 = mx.extractLsb' 6 10
-  pScr : t.mem.readW (L.B + BitVec.ofNat 64 80) 64 = L.scr
-  pSeed : t.mem.readW (L.B + BitVec.ofNat 64 88) 64 = L.seed
-  pOut : t.mem.readW (L.B + BitVec.ofNat 64 96) 64 = L.out
+  pScr : t.mem.readW (L.B + BitVec.ofNat 64 88) 64 = L.scr
+  pSeed : t.mem.readW (L.B + BitVec.ofNat 64 96) 64 = L.seed
+  pOut : t.mem.readW (L.B + BitVec.ofNat 64 104) 64 = L.out
   frame : Frame [L.OUT, L.SCR, L.STK] m₀ t.mem
 
 /-- A call of verified code (see `WP.call`), which nests calls at most once
 more and is given regions within `seed`, the frame, `out` and `scratch` to
 read and within `out` and `scratch` to write: afterwards `Ctx` holds again,
-memory changed only within what it writes and the 16 bytes below `rsp`, and
+memory changed only within what it writes and the 24 bytes below `rsp`, and
 the callee's postcondition holds. -/
 theorem call_ok {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem}
     {n : String} {c : Prog isa} {k : Contract isa}
     (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
-    (hsp : NoSp c) (hd : c.depth ≤ 1) {t : State} (hc : Ctx L g mx m₀ t)
+    (hsp : NoSp c) (hd : c.depth ≤ 2) {t : State} (hc : Ctx L g mx m₀ t)
     {rd wr : List Region} (hpre : k.pre (t.callEntry.withRegions rd wr))
     (hsub : ∀ r ∈ rd ++ wr, ∃ R ∈ [L.SEED, L.FR, L.OUT, L.SCR], Within r R)
     (hwsub : ∀ r ∈ wr, Within r L.OUT ∨ Within r L.SCR) {Q : State → Prop}
-    (hQ : ∀ s', Ctx L g mx m₀ s' → Frame (wr ++ [⟨L.B, 16⟩]) t.mem s'.mem →
+    (hQ : ∀ s', Ctx L g mx m₀ s' → Frame (wr ++ [⟨L.B, 24⟩]) t.mem s'.mem →
       (∀ r, (∀ i ∈ instrs c, Taint.clobbers i r = false) → s'.gpr r = t.gpr r) →
       (∃ s₂ : State, s₂.mem = s'.mem ∧ (∀ r, r ≠ .rsp → s₂.gpr r = s'.gpr r) ∧
         k.post (t.callEntry.withRegions rd wr) s₂) → Q s') :
@@ -171,7 +171,7 @@ theorem call_ok {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 32} {
     · exact ⟨_, by simp, h⟩
     · exact ⟨_, by simp, h⟩
   refine WP.call_mx hv hsp (by omega_using [hd]) hpre hcov hcovw fun s' hrd hwr hcs hf hg hpost hmx => ?_
-  have hf' : Frame (wr ++ [⟨L.B, 16⟩]) t.mem s'.mem := by
+  have hf' : Frame (wr ++ [⟨L.B, 24⟩]) t.mem s'.mem := by
     refine Frame.sub hf fun r hr => ?_
     rcases List.mem_append.mp hr with hr | hr
     · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
@@ -180,7 +180,7 @@ theorem call_ok {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 32} {
       rw [hc.rsp]
       exact below_call_sub _ (by omega)
   -- The regions the call may change are disjoint from the pointers in the frame.
-  have hdisj : ∀ d, 80 ≤ d → d + 8 ≤ 104 → ∀ r ∈ wr ++ [⟨L.B, 16⟩],
+  have hdisj : ∀ d, 88 ≤ d → d + 8 ≤ 112 → ∀ r ∈ wr ++ [⟨L.B, 24⟩],
       Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, 8⟩ r := by
     intro d h₁ h₂ r hr
     rcases List.mem_append.mp hr with hr | hr
@@ -189,12 +189,12 @@ theorem call_ok {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 32} {
       · exact (hL.kc.sub_left (Offset.sub_base _ (by omega_using [h₂]))).sub_right h.sub
     · simp only [List.mem_singleton] at hr; subst hr
       exact Offset.disjoint_base _ (by omega_using [h₁]) (by omega_using [h₂])
-  have keep : ∀ d, 80 ≤ d → d + 8 ≤ 104 →
+  have keep : ∀ d, 88 ≤ d → d + 8 ≤ 112 →
       s'.mem.readW (L.B + BitVec.ofNat 64 d) 64 = t.mem.readW (L.B + BitVec.ofNat 64 d) 64 :=
     fun d h₁ h₂ => hf'.readW (Region.contains_self _ _) (hdisj d h₁ h₂) (by decide)
   refine hQ s' ⟨hrd.trans hc.rd, hwr.trans hc.wr, ?_, fun r hr hr' => (hcs r hr).trans (hc.cs r hr hr'),
-    hmx.trans hc.mx, (keep 80 (by omega_using []) (by omega_using [])).trans hc.pScr,
-    (keep 88 (by omega_using []) (by omega_using [])).trans hc.pSeed, (keep 96 (by omega_using []) (by omega_using [])).trans hc.pOut,
+    hmx.trans hc.mx, (keep 88 (by omega_using []) (by omega_using [])).trans hc.pScr,
+    (keep 96 (by omega_using []) (by omega_using [])).trans hc.pSeed, (keep 104 (by omega_using []) (by omega_using [])).trans hc.pOut,
     hc.frame.trans (Frame.sub hf' fun r hr => ?_)⟩ hf' hg hpost
   · rw [hcs .rsp (by simp [calleeSaved]), hc.rsp]
   · rcases List.mem_append.mp hr with hr | hr
@@ -203,15 +203,15 @@ theorem call_ok {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 32} {
       · exact ⟨_, by simp, h.sub⟩
     · simp only [List.mem_singleton] at hr; subst hr
       refine ⟨L.STK, by simp, ?_⟩
-      have := Offset.sub_base L.B (d := 0) (n := 16) (k := 104) (by omega_using [])
+      have := Offset.sub_base L.B (d := 0) (n := 24) (k := 112) (by omega_using [])
       simpa using this
 
 /-! ## The contract -/
 
 /-- The x86-64 contract of `vg_ed448_public_key`: `Spec.Ed448.publicKeyContract`
-for 104 bytes of stack, spelled out (`out = rdi`, `seed = rsi`, `scratch = rdx`). -/
+for 112 bytes of stack, spelled out (`out = rdi`, `seed = rsi`, `scratch = rdx`). -/
 def pkLocal : Contract isa where
-  pre s := 104 ≤ (s.gpr .rsp).toNat ∧ s.rd = [⟨s.gpr .rsi, 57⟩] ∧
+  pre s := 112 ≤ (s.gpr .rsp).toNat ∧ s.rd = [⟨s.gpr .rsi, 57⟩] ∧
     s.wr = [⟨s.gpr .rdi, 57⟩, ⟨s.gpr .rdx, 8192⟩] ∧
     Region.Disjoint ⟨s.gpr .rdi, 57⟩ ⟨s.gpr .rsi, 57⟩ ∧
     Region.Disjoint ⟨s.gpr .rdi, 57⟩ ⟨s.gpr .rdx, 8192⟩ ∧
@@ -219,9 +219,9 @@ def pkLocal : Contract isa where
     Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rdi, 57⟩ ∧
     Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rsi, 57⟩ ∧
     Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rdx, 8192⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 104, 104⟩ ⟨s.gpr .rdi, 57⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 104, 104⟩ ⟨s.gpr .rsi, 57⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 104, 104⟩ ⟨s.gpr .rdx, 8192⟩ ∧
+    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 112, 112⟩ ⟨s.gpr .rdi, 57⟩ ∧
+    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 112, 112⟩ ⟨s.gpr .rsi, 57⟩ ∧
+    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 112, 112⟩ ⟨s.gpr .rdx, 8192⟩ ∧
     (s.gpr .rdi).toNat + 57 ≤ 2 ^ 64 ∧ (s.gpr .rsi).toNat + 57 ≤ 2 ^ 64 ∧
     (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64
   post s s' := Spec.Ed448.bytesAt s'.mem (s.gpr .rdi) 57 =
@@ -230,9 +230,9 @@ def pkLocal : Contract isa where
     s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx
 
 /-- The layout of a call from `s`. -/
-def lay (s : State) : Lay := ⟨s.gpr .rdi, s.gpr .rsi, s.gpr .rdx, s.gpr .rsp - BitVec.ofNat 64 104⟩
+def lay (s : State) : Lay := ⟨s.gpr .rdi, s.gpr .rsi, s.gpr .rdx, s.gpr .rsp - BitVec.ofNat 64 112⟩
 
-theorem lay_ret (s : State) : (lay s).B + BitVec.ofNat 64 104 = s.gpr .rsp := BitVec.sub_add_cancel _ _
+theorem lay_ret (s : State) : (lay s).B + BitVec.ofNat 64 112 = s.gpr .rsp := BitVec.sub_add_cancel _ _
 
 theorem lay_ok {s : State} (h : pkLocal.pre s) : (lay s).Ok := by
   obtain ⟨-, -, -, os, oc, sc, ro, rs, rc, ko, ks, kc, no, ns, nc⟩ := h
@@ -305,9 +305,9 @@ theorem regs (hc : Ctx L g mx m₀ t) (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) 
     by rw [hm]; exact hc.frame⟩
 
 /-- The return address of a call from the frame. -/
-theorem ret (hc : Ctx L g mx m₀ t) : below (t.gpr .rsp) 8 = ⟨L.B + BitVec.ofNat 64 8, 8⟩ := by
+theorem ret (hc : Ctx L g mx m₀ t) : below (t.gpr .rsp) 8 = ⟨L.B + BitVec.ofNat 64 16, 8⟩ := by
   rw [hc.rsp]
-  show (⟨L.B + BitVec.ofNat 64 16 - BitVec.ofNat 64 8, 8⟩ : Region) = _
+  show (⟨L.B + BitVec.ofNat 64 24 - BitVec.ofNat 64 8, 8⟩ : Region) = _
   rw [sub8']
 
 /-- The seed, as on entry. -/
@@ -321,11 +321,11 @@ theorem seed (hL : L.Ok) (hc : Ctx L g mx m₀ t) {i : Nat} (hi : i < 57) :
     · exact hL.sc
     · exact hL.ks.symm) (by show (57 : Nat) ≤ 2 ^ 64; decide) hi
 
-theorem inFr (hc : Ctx L g mx m₀ t) {d : Nat} (h₁ : 16 ≤ d) (h₂ : d + 8 ≤ 104) :
+theorem inFr (hc : Ctx L g mx m₀ t) {d : Nat} (h₁ : 24 ≤ d) (h₂ : d + 8 ≤ 112) :
     InRegions (t.rd ++ t.wr) (L.B + BitVec.ofNat 64 d) 8 :=
   ⟨L.FR, by rw [hc.rd, hc.wr]; simp, Offset.contains _ h₁ (by omega_using [h₂]) (by omega_using [])⟩
 
-theorem inFrW (hc : Ctx L g mx m₀ t) {d : Nat} (h₁ : 16 ≤ d) (h₂ : d + 8 ≤ 104) :
+theorem inFrW (hc : Ctx L g mx m₀ t) {d : Nat} (h₁ : 24 ≤ d) (h₂ : d + 8 ≤ 112) :
     InRegions t.wr (L.B + BitVec.ofNat 64 d) 8 :=
   ⟨L.FR, by rw [hc.wr]; simp, Offset.contains _ h₁ (by omega_using [h₂]) (by omega_using [])⟩
 
@@ -345,10 +345,10 @@ end Ctx
 abbrev pushRs : List Reg := [.rdi, .rsi, .rdx, .rax, .rax, .rax, .rax, .rax, .rax, .rax, .rax]
 
 theorem push_base (sp : Addr) :
-    sp - BitVec.ofNat 64 (8 * 11) = sp - BitVec.ofNat 64 104 + BitVec.ofNat 64 16 := by bv_omega
+    sp - BitVec.ofNat 64 (8 * 11) = sp - BitVec.ofNat 64 112 + BitVec.ofNat 64 24 := by bv_omega
 
 theorem push_slot (sp : Addr) (j : Nat) (hj : j < 3) :
-    sp - BitVec.ofNat 64 (8 * (j + 1)) = sp - BitVec.ofNat 64 104 + BitVec.ofNat 64 (96 - 8 * j) := by
+    sp - BitVec.ofNat 64 (8 * (j + 1)) = sp - BitVec.ofNat 64 112 + BitVec.ofNat 64 (104 - 8 * j) := by
   have : 8 * (j + 1) < 2 ^ 64 := by omega_using [hj]
   bv_omega
 
@@ -357,7 +357,7 @@ theorem push_ctx {s : State} (h : pkLocal.pre s) :
   have hn : 8 * pushRs.length ≤ (s.gpr .rsp).toNat := by show 8 * 11 ≤ _; have := h.1; omega_using [this]
   obtain ⟨hf, hw⟩ := pushRegs_mem s pushRs (by decide) hn
   have hw' : ∀ j (hj : j < 3), (pushed pushRs s).mem.readW
-      ((lay s).B + BitVec.ofNat 64 (96 - 8 * j)) 64 = s.gpr (pushRs[j]'(by show j < 11; omega_using [hj])) := fun j hj => by
+      ((lay s).B + BitVec.ofNat 64 (104 - 8 * j)) 64 = s.gpr (pushRs[j]'(by show j < 11; omega_using [hj])) := fun j hj => by
     rw [← hw j (by show j < 11; omega_using [hj])]; simp only [lay]; rw [push_slot _ j hj]; rfl
   refine ⟨by rw [pushed_rd, h.2.1]; rfl, ?_, ?_, fun r _ hr => pushed_gpr _ _ hr, by rw [pushed_mxcsr],
     hw' 2 (by omega_using []), hw' 1 (by omega_using []), hw' 0 (by omega_using []), ?_⟩

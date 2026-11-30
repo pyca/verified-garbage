@@ -118,8 +118,10 @@ def zeroMask : List Instr :=
 /-- `R.y` = Montgomery's one where the mask `rdx` is all ones, word `w`:
 through `rax` and `r8`. -/
 def ySelWord (w : Nat) : List Instr :=
-  [.mov .rax (.mem (sc (K.R.y + 8 * w))), .movImm64 .r8 (wordOf K.one w), .alu .xor .r8 (.reg .rax),
-    .alu .and .r8 (.reg .rdx), .alu .xor .rax (.reg .r8), .store (sc (K.R.y + 8 * w)) .rax]
+  [.mov .rax (.mem (sc (K.R.y + 8 * w)))] ++
+    (if wordOf K.one w = 0 then [.mov .r8 (.reg .rax)]
+      else [.movImm64 .r8 (wordOf K.one w), .alu .xor .r8 (.reg .rax)]) ++
+    [.alu .and .r8 (.reg .rdx), .alu .xor .rax (.reg .r8), .store (sc (K.R.y + 8 * w)) .rax]
 
 /-- `R = (0 : 1 : 0)` where `E.z` is zero: `R.x` and `R.z` are zero then already. -/
 def ySel : List Instr := zeroMask K ++ (List.range K.M.n).flatMap (ySelWord K)

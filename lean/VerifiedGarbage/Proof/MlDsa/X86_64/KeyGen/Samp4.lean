@@ -142,7 +142,7 @@ theorem call_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : 
     rcases hout with ⟨h1, _⟩ | ⟨h0, _⟩
     exacts [.inr h1, .inl h0]
   refine WP.mono (maskN_ok L₂ (a := aP (4 * g)) (N := 1024) (sc_ok _ (by simp only [oP]; omega_using [hg, hkl]))
-    (show Reg.rbx ≠ .r15 by decide) (show Reg.rbx ≠ .r8 by decide) (by decide) (by decide)
+    (show Reg.rbx ≠ .r15 by decide) (by decide) (by decide)
     (by decide) (by layd) hr01) fun s₃ ⟨hP₃, hx₃, h15, hco⟩ => ?_
   have hP₃' : PPostB s₂ s₃ [(aP (4 * g), 4 * 1024)] := hP₃
   have hP₁₃ := PPostB.app hP₂' hP₃' (sc1_bases _ _)
@@ -213,7 +213,8 @@ theorem call_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {g 
       (sc_ok _ (by simp only [oR4, oP]; omega_using [hkl, hl, hk])) (by layd) (by layd) (by layd) (by layd) (by layd) hP.rej4
       (show Reg.rbx ∈ kgRegs by decide) (show Reg.rbx ∈ kgRegs by decide))
       fun x y h => ⟨ok x h.1.sx, ok y h.1.sy⟩)
-    (mask4_tr (j := 4 * g) (by omega_using [hg, hkl]) fun x y h => h.regs .rbx (by decide))
+    (mask_tr (a := aP (4 * g)) (N := 1024) (sc_ok _ (by simp only [oP]; omega_using [hg, hkl]))
+      (show Reg.rbx ≠ .r15 by decide) (by decide) fun x y h => ⟨h.pa (show Reg.rbx ∈ kgRegs by decide), h.rsp⟩)
 
 /-! ## The pieces -/
 

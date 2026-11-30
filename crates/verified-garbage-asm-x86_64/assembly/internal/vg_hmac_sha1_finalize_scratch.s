@@ -44,7 +44,7 @@ vg_hmac_sha1_finalize_scratch:
 	add rbp, 20
 	mov eax, 128
 	mov DWORD PTR [rbp+20], eax
-	mov eax, 0
+	xor eax, eax
 	mov DWORD PTR [rbp+24], eax
 	mov DWORD PTR [rbp+28], eax
 	mov DWORD PTR [rbp+32], eax

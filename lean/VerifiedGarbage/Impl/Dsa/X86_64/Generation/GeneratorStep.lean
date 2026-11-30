@@ -25,14 +25,14 @@ def generatorRangeFromFrame (len : Nat) (result : Bool) : Prog isa :=
 def generatorInput : List Instr :=
   [.mov .rdi (.mem (sp 40)), .mov .rax (.mem (sp 168)), .store (Core.field .g) .rax]
 
-def generatorEvaluate (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (len : Nat) : Prog isa :=
-  .seq (.block generatorInput) (generatorPowerFresh sq mul len)
+def generatorEvaluate (power : Prog isa) (len : Nat) : Prog isa :=
+  .seq (.block generatorInput) (generatorPowerFresh power len)
 
-def generatorStep (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (len : Nat) : Prog isa :=
+def generatorStep (power : Prog isa) (len : Nat) : Prog isa :=
   .seq (generatorRangeFromFrame len false)
     (.seq (.block [.alu .test .rax (.reg .rax)])
       (.ite .e (.block (stackStatus 3))
-        (seqs [generatorEvaluate sq mul len, generatorRangeFromFrame len true,
+        (seqs [generatorEvaluate power len, generatorRangeFromFrame len true,
           .block [.alu .test .rax (.reg .rax)],
           .ite .e (.block (stackStatus 3)) (.block (stackStatus 1))])))
 

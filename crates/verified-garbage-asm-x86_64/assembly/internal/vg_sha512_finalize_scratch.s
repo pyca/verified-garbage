@@ -18,7 +18,7 @@ vg_sha512_finalize_scratch:
 	mov r13, rsi
 	and r13, 127
 	mov r9d, 128
-	mov r14d, 0
+	xor r14d, r14d
 	cmp r13, 112
 	jae 20f
 	jmp 21f
@@ -41,7 +41,7 @@ vg_sha512_finalize_scratch:
 25:
 	mov eax, 112
 26:
-	mov r9d, 0
+	xor r9d, r9d
 	sub rax, r13
 	cmp rax, 8
 	jb 27f
@@ -123,8 +123,8 @@ vg_sha512_finalize_scratch:
 	call {vg_sha512_compress}
 	mov rbx, rdi
 	mov r15, rcx
-	mov r13d, 0
-	mov r9d, 0
+	xor r13d, r13d
+	xor r9d, r9d
 	sub r14, 1
 	je 22b
 	mov rax, QWORD PTR [rbx]

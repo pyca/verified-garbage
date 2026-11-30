@@ -203,7 +203,7 @@ theorem column_ok {s : State} {base : Addr} (hs : Scr s base) (x : Nat → Src) 
   have hw := hs1.write (d := ACC + 8 * k) (n := 8) hk
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, ea_sc, hs1.rdi, State.store64, hw,
-    ite_true, readSrc32, Option.map_some, State.setReg32, Option.some.injEq,
+    ite_true, execAlu32, readSrc32, Option.bind_some, State.setReg32, BitVec.xor_self, Option.some.injEq,
     exists_eq_left']
   have hn := acc_nodup k
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hn
@@ -211,15 +211,15 @@ theorem column_ok {s : State} {base : Addr} (hs : Scr s base) (x : Nat → Src) 
   refine ⟨?_, fun r hr => ?_, k1.2.2.1, k1.2.2.2, ?_⟩
   · rw [acc_succ]
     simp only [rv, RegUpd.gpr_setReg_self, RegUpd.gpr_setReg_of_ne _ _ (Ne.symm h01),
-      RegUpd.gpr_setReg_of_ne _ _ (Ne.symm h02)]
-    rw [RegUpd.mem_setReg]
+      RegUpd.gpr_setReg_of_ne _ _ (Ne.symm h02), RegUpd.gpr_arithFlags]
+    rw [RegUpd.mem_setReg, RegUpd.mem_arithFlags]
     simp only [word_writeW_self]
     simp only [acc, rv] at e1 ⊢
-    have z : (BitVec.setWidth 64 (0 : BitVec 32)).toNat = 0 := rfl
+    have z : (BitVec.setWidth 64 0#32).toNat = 0 := rfl
     rw [z]
     omega_arith
   · have hr0 : r ≠ accR k 0 := fun e => hr (e ▸ accR_colX k 0 (by decide))
-    rw [RegUpd.gpr_setReg_of_ne _ _ hr0]
+    rw [RegUpd.gpr_setReg_of_ne _ _ hr0, RegUpd.gpr_arithFlags]
     exact k1.1 r (fun h => hr (hsub _ h))
   · rw [← k1.2.1]; exact writeW_outside _ _ _ (by omega_arith)
 

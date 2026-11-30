@@ -68,7 +68,7 @@ def bitsBody : List Instr :=
       [.alu .and .rdx (.imm 1), .store8 (bitAt j) .rdx]) ++
     [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm 57)]
 
-def bits : Prog isa := .seq (.block [.mov32 .rbx (.imm 0)]) (.loop (.block bitsBody) .ne)
+def bits : Prog isa := .seq (.block [.alu32 .xor .rbx (.reg .rbx)]) (.loop (.block bitsBody) .ne)
 
 /-! ## Four-column fixed-base comb -/
 

@@ -4,6 +4,7 @@ import VerifiedGarbage.Proof.Ed448.X86_64.VariantBounds
 import VerifiedGarbage.Proof.Ed448.X86_64.BaseLocal
 import VerifiedGarbage.Proof.Ed448.X86_64.Verify.Hash
 import VerifiedGarbage.Proof.Ed448.X86_64.ScalarVerified
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Ed448.X86_64.VerifyLocal
 public import VerifiedGarbage.Proof.Ed448.X86_64.ScalarMain
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
@@ -42,48 +43,48 @@ theorem reduce_nosp : NoSp Impl.Ed448.X86_64.scalarReduce := by
     rw [← Code.allInstrs_eq]; lit_decide
   intro i hi; simpa using List.all_eq_true.mp this i hi
 
-theorem reduce_depth : Impl.Ed448.X86_64.scalarReduce.depth ≤ 1 := by lit_decide
+theorem reduce_depth : Impl.Ed448.X86_64.scalarReduce.depth ≤ 2 := by lit_decide
 
 theorem equation_nosp : NoSp (Impl.Ed448.X86_64.verifyEquationFor v) :=
   Proof.Ed448.X86_64.verifyEquationFor_nosp v
 
-theorem equation_depth : (Impl.Ed448.X86_64.verifyEquationFor v).depth ≤ 1 :=
+theorem equation_depth : (Impl.Ed448.X86_64.verifyEquationFor v).depth ≤ 2 :=
   Proof.Ed448.X86_64.verifyEquationFor_depth v
 
 /-- `vg_ed448_verify_equation` meets the contract its proof is written against, and the ABI. -/
-abbrev EqOk (v : VG.Impl.Ed448.X86_64.FieldVariant) : Prop := ∀ s, Proof.Ed448.X86_64.verifyEquationLocal.clear.pre s →
+abbrev EqOk (v : VG.Impl.Ed448.X86_64.FieldVariant) : Prop := ∀ s, (Proof.Ed448.X86_64.verifyEquationLocal.clearN 2).pre s →
   ∃ t s', Exec isa (Impl.Ed448.X86_64.verifyEquationFor v) s t s' ∧ abiPreserved s s' ∧
     Proof.Ed448.X86_64.verifyEquationLocal.post s s'
 
 /-- `vg_ed448_verify_equation` is constant time for that contract. -/
-abbrev EqCT (v : VG.Impl.Ed448.X86_64.FieldVariant) : Prop := ConstantTime isa Proof.Ed448.X86_64.verifyEquationLocal.clear.pre
+abbrev EqCT (v : VG.Impl.Ed448.X86_64.FieldVariant) : Prop := ConstantTime isa (Proof.Ed448.X86_64.verifyEquationLocal.clearN 2).pre
   Proof.Ed448.X86_64.verifyEquationLocal.pub (Impl.Ed448.X86_64.verifyEquationFor v)
 
 section
 variable {L : Lay} {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem}
 
 /-- The return address of a call from the frame, apart from `scratch`. -/
-theorem ret_x (hL : L.Ok) : Region.Disjoint ⟨L.B + BitVec.ofNat 64 8, 8⟩ L.SCR := by
-  have := hL.stk_x (d := 8) (n := 8) (e := 0) (k := 8192) (by omega_using []) (by omega_using [])
+theorem ret_x (hL : L.Ok) : Region.Disjoint ⟨L.B + BitVec.ofNat 64 16, 8⟩ L.SCR := by
+  have := hL.stk_x (d := 16) (n := 8) (e := 0) (k := 8192) (by omega_using []) (by omega_using [])
   simpa only [x0] using this
 
 /-- `k`, apart from `scratch`. -/
 theorem k_x' (hL : L.Ok) : Region.Disjoint ⟨L.K, 57⟩ L.SCR := by
-  have := hL.stk_x (d := 152) (n := 57) (e := 0) (k := 8192) (by omega_using []) (by omega_using [])
+  have := hL.stk_x (d := 160) (n := 57) (e := 0) (k := 8192) (by omega_using []) (by omega_using [])
   rw [K_eq]; simpa only [x0] using this
 
-theorem ret_k : Region.Disjoint ⟨L.B + BitVec.ofNat 64 8, 8⟩ ⟨L.K, 57⟩ := by
+theorem ret_k : Region.Disjoint ⟨L.B + BitVec.ofNat 64 16, 8⟩ ⟨L.K, 57⟩ := by
   rw [K_eq]; exact Offset.disjoint _ (by omega_using []) (by omega_using []) (by omega_using [])
 
-theorem ret_h : Region.Disjoint ⟨L.B + BitVec.ofNat 64 8, 8⟩ ⟨L.H, 114⟩ := by
+theorem ret_h : Region.Disjoint ⟨L.B + BitVec.ofNat 64 16, 8⟩ ⟨L.H, 114⟩ := by
   rw [H_eq]; exact Offset.disjoint _ (by omega_using []) (by omega_using []) (by omega_using [])
 
 theorem ret_r (hL : L.Ok) {r : Region} (hr : L.STK.Disjoint r) :
-    Region.Disjoint ⟨L.B + BitVec.ofNat 64 8, 8⟩ r :=
+    Region.Disjoint ⟨L.B + BitVec.ofNat 64 16, 8⟩ r :=
   hL.stk_r hr (by omega_using [])
 
 theorem sp_ce {t : State} (hc : Ctx L g mx m₀ t) (rd wr : List Region) :
-    (t.callEntry.withRegions rd wr).gpr .rsp = L.B + BitVec.ofNat 64 8 := by
+    (t.callEntry.withRegions rd wr).gpr .rsp = L.B + BitVec.ofNat 64 16 := by
   rw [rsp_ce, hc.rsp, sp_sub8]
 
 /-! ## `k` -/
@@ -109,7 +110,7 @@ theorem reduce_ok (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) :
     simp only [Proof.Ed448.X86_64.scalarReduceLocal, g1, g2, g3, sp_ce hc1, State.withRegions_rd,
       State.withRegions_wr]
     refine ⟨trivial, trivial, ?_, ret_k, ret_x hL, k_x' hL, hL.nScr⟩
-    have := hL.stk_x (d := 32) (n := 114) (e := 0) (k := 8192) (by omega_using []) (by omega_using [])
+    have := hL.stk_x (d := 40) (n := 114) (e := 0) (k := 8192) (by omega_using []) (by omega_using [])
     rw [H_eq]; simpa only [x0] using this
   refine call_ok hL Proof.Ed448.X86_64.scalarReduce_ok reduce_nosp reduce_depth hc1 hpre
     (fun r hr => by
@@ -128,24 +129,24 @@ theorem reduce_ok (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) :
 
 /-! ## The equation -/
 
-/-- The callee's precondition, its buffers apart from the 8 bytes below its `rsp`, the
+/-- The callee's precondition, its buffers apart from the 16 bytes below its `rsp`, the
 frame's lowest. -/
 theorem eq_cpre (hL : L.Ok) {u : State} (g1 : u.gpr .rdi = L.pk) (g2 : u.gpr .rsi = L.sig)
-    (g3 : u.gpr .rdx = L.K) (g4 : u.gpr .rcx = L.scr) (g5 : u.gpr .rsp = L.B + BitVec.ofNat 64 8)
+    (g3 : u.gpr .rdx = L.K) (g4 : u.gpr .rcx = L.scr) (g5 : u.gpr .rsp = L.B + BitVec.ofNat 64 16)
     (hrd : u.rd = [L.PK, L.SIG, ⟨L.K, 57⟩]) (hwr : u.wr = [L.SCR]) :
-    Proof.Ed448.X86_64.verifyEquationLocal.clear.pre u := by
+    (Proof.Ed448.X86_64.verifyEquationLocal.clearN 2).pre u := by
   refine ⟨?_, ?_⟩
   · simp only [Proof.Ed448.X86_64.verifyEquationLocal, g1, g2, g3, g4, g5, hrd, hwr]
     exact ⟨trivial, trivial, hL.xPk.symm, hL.xSig.symm, k_x' hL, ret_x hL, hL.nScr⟩
-  · rw [g5, Proof.Ed448.X86_64.hole_add8]
+  · rw [g5, Proof.Ed448.X86_64.holeN_add16]
     intro r hr
     simp only [hrd, hwr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
-    · simpa using (hL.stk_r hL.kPk (d := 0) (n := 8) (by omega_using [])).symm
-    · simpa using (hL.stk_r hL.kSig (d := 0) (n := 8) (by omega_using [])).symm
-    · rw [show L.K = L.B + BitVec.ofNat 64 (16 + 136) from add_add _ _ _]
+    · simpa using (hL.stk_r hL.kPk (d := 0) (n := 16) (by omega_using [])).symm
+    · simpa using (hL.stk_r hL.kSig (d := 0) (n := 16) (by omega_using [])).symm
+    · rw [show L.K = L.B + BitVec.ofNat 64 (24 + 136) from add_add _ _ _]
       exact Offset.disjoint_base _ (by omega_using []) (by omega_using [])
-    · simpa using (hL.stk_r hL.kScr (d := 0) (n := 8) (by omega_using [])).symm
+    · simpa using (hL.stk_r hL.kScr (d := 0) (n := 16) (by omega_using [])).symm
 
 /-- The arguments of `vg_ed448_verify_equation`. -/
 abbrev eqArgs : List Arg := [.slot fPk, .slot fSig, .sp fK, .slot fScr]
@@ -179,7 +180,7 @@ theorem equation_ok (hv : EqOk v) (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ 
       simp only [List.mem_singleton] at hr; subst hr
       exact .inl (within_self _))
     fun s' hc' _ _ ⟨s₂, _, hg₂, hpost⟩ => ⟨hc', ?_⟩
-  simp only [Contract.clear, Proof.Ed448.X86_64.verifyEquationLocal, g1, g2, g3, State.withRegions_mem] at hpost
+  simp only [Contract.clearN, Proof.Ed448.X86_64.verifyEquationLocal, g1, g2, g3, State.withRegions_mem] at hpost
   rw [← hg₂ _ (by decide), hpost]
   have ep : Spec.Ed448.bytesAt t1.callEntry.mem L.pk 57 = bytesAt m₀ L.pk 57 := by
     change bytesAt t1.callEntry.mem L.pk 57 = _

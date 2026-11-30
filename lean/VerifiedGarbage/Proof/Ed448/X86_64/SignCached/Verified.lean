@@ -12,7 +12,7 @@ import VerifiedGarbage.Proof.Sha3.X86_64.Round
 /-!
 # Ed448 signing with a cached public key on x86-64: `Verified`
 
-`signCached` is verified against `signCachedContract X86_64.abi 464`:
+`signCached` is verified against `signCachedContract X86_64.abi 472`:
 correctness including the ABI (`signCached_wp`), constant time
 (`signCached_ct`), and a state satisfying the precondition, with a public key
 matching the private key, for any proof of `vg_ed448_scalar_base` (`BaseOk`,
@@ -80,7 +80,7 @@ def satState : State where
   rd := [⟨0x2000, 57⟩, ⟨0x3000, 57⟩, ⟨0x4000, 0⟩, ⟨0x5000, 0⟩, ⟨0x80008, 16⟩]
   wr := [⟨0x1000, 114⟩, ⟨0x10000, 8192⟩]
 
-theorem sat : ∃ s, (Spec.Ed448.signCachedContract X86_64.abi 464).pre s := by
+theorem sat : ∃ s, (Spec.Ed448.signCachedContract X86_64.abi 472).pre s := by
   refine ⟨satState, ?_⟩
   sig_apply_check
   · decide +kernel
@@ -96,7 +96,7 @@ theorem sat : ∃ s, (Spec.Ed448.signCachedContract X86_64.abi 464).pre s := by
 /-! ## `Verified` -/
 
 theorem signCached_verified (hb : BaseOk v) (hct : BaseCT v) :
-    Verified X86_64.target (signCachedFor v) (Spec.Ed448.signCachedContract X86_64.abi 464) :=
+    Verified X86_64.target (signCachedFor v) (Spec.Ed448.signCachedContract X86_64.abi 472) :=
   ⟨fun _ h => let ⟨t, s', he, ha, hq⟩ := signCached_wp hb h; ⟨t, s', he, ha, hq⟩, signCached_ct hb hct, sat⟩
 
 end VG.Proof.Ed448.X86_64.SignCached

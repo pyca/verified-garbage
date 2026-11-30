@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Spec.Ed448.Contract
-public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 
 /-!
 # Ed448 base-point multiplication on x86-64: the contract the proof is written against
@@ -31,9 +31,10 @@ def scalarBaseLocal : Contract isa where
   pub s t := s.gpr .rsp = t.gpr .rsp ∧ s.gpr .rdi = t.gpr .rdi ∧
     s.gpr .rsi = t.gpr .rsi ∧ s.gpr .rdx = t.gpr .rdx
 
-/-- The 8 bytes below `rsp = B + 8`, where a call from it stores its return address. -/
-theorem hole_add8 (B : Addr) : hole (B + BitVec.ofNat 64 8) = ⟨B, 8⟩ := by
-  simp only [hole]
-  rw [show (8 : Addr) = BitVec.ofNat 64 8 from rfl, BitVec.add_sub_cancel]
+/-- The 16 bytes below `rsp = B + 16`, where calls from it, and those they make, store their
+return addresses. -/
+theorem holeN_add16 (B : Addr) : holeN (B + BitVec.ofNat 64 16) 2 = ⟨B, 16⟩ := by
+  simp only [holeN]
+  rw [BitVec.add_sub_cancel]
 
 end VG.Proof.Ed448.X86_64

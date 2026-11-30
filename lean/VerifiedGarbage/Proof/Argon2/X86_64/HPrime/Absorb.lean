@@ -134,7 +134,7 @@ theorem fixedArgs_ok (s : State) (offset size : Nat) (ho : offset < 2 ^ 31) (hn 
       Nat.mod_eq_of_lt (by omega_using [hn] : size < 2 ^ 64)]
   apply WP.of_runBlock
   simp only [fixedArgs, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
-    readSrc32, execAlu, State.setReg32, RegUpd.gpr_setReg,
+    readSrc32, execAlu, execAlu32, BitVec.xor_self, State.setReg32, RegUpd.gpr_setReg,
     reduceCtorEq, ite_true, ite_false, Option.map_some, Option.bind_some,
     Option.some.injEq, exists_eq_left']
   refine ⟨?_, ?_, ?_, fun r h1 h2 h3 => ?_, rfl, rfl, rfl⟩

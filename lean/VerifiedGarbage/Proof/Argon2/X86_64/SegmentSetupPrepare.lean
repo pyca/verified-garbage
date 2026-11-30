@@ -2109,6 +2109,19 @@ theorem register_ok (s : State) (register : Reg) (value : BitVec 32) :
     simp only [RegUpd.gpr_setReg, hr, ite_false]
   all_goals rfl
 
+theorem register_zero (s : State) (register : Reg) :
+    WP isa (.block [.alu32 .xor register (.reg register)]) s fun t =>
+      t.gpr register = BitVec.signExtend 64 (0 : BitVec 32) ∧ Divide.Keeps [register] s t := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, execAlu32, BitVec.xor_self,
+    State.setReg32, RegUpd.gpr_setReg, ite_true, Option.bind_some, Option.some.injEq, exists_eq_left']
+  refine ⟨rfl, ?_⟩
+  constructor
+  · intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
+  all_goals rfl
+
 theorem index_ok (s : State) (pass slice : Nat)
     (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .rbp) 0) 8)
     (passWord : s.mem.readW (off (s.gpr .rbp) 0) 64 = BitVec.ofNat 64 pass)
@@ -2130,7 +2143,7 @@ theorem index_ok (s : State) (pass slice : Nat)
     refine ⟨?_, (keeps.mono (by decide)).trans (changed.mono (by decide))⟩
     unfold start; simp only [of_decide_eq_true mode]; exact value
   · intro mode
-    refine (register_ok a .r15 0).mono ?_
+    refine (register_zero a .r15).mono ?_
     rintro t ⟨value, changed⟩
     refine ⟨?_, (keeps.mono (by decide)).trans (changed.mono (by decide))⟩
     unfold start; simp only [of_decide_eq_false mode, ite_false]; exact value
@@ -2239,7 +2252,7 @@ structure Reset (s t : State) (p : Params) (pass lane slice : Nat) : Prop where
 theorem reset_ok (s : State) (p : Params) (pass lane slice : Nat) (h : Ready p pass lane slice s) :
     WP isa reset s (Reset s · p pass lane slice) := by
   unfold reset
-  refine WP.seq ((register_ok s .rax 0).mono ?_)
+  refine WP.seq ((register_zero s .rax).mono ?_)
   rintro a ⟨value, keeps⟩
   obtain next := h.of_state (by
     intro r hr

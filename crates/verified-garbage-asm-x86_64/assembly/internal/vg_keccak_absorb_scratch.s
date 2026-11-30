@@ -50,7 +50,7 @@ vg_keccak_absorb_scratch:
 	je 24f
 	jmp 25f
 24:
-	mov r12d, 0
+	xor r12d, r12d
 	mov rdi, rbx
 	mov rsi, r15
 	call {vg_keccak_f1600}

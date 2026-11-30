@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+public import VerifiedGarbage.Proof.Ed448.X86_64.FieldVariant
 public import VerifiedGarbage.Proof.Ed448.X86_64.FieldVariant
 import VerifiedGarbage.Proof.Ed448.X86_64.VerifyDecode
 import VerifiedGarbage.Proof.Ed448.X86_64.Wnaf.Joint
@@ -253,15 +255,15 @@ theorem bitsAt_ok {s : State} {base k : Addr} (hs : Scr s base) (hk : s.gpr .rsi
       Outside base o 456 s.mem s'.mem ∧
       ∀ t < 456, s'.mem (off base (o + t)) =
         BitVec.ofNat 8 (((s.mem (k + BitVec.ofNat 64 (t / 8))).toNat >>> (t % 8)) &&& 1) := by
-  refine WP.seq (WP.mono (show WP isa (.block [.mov32 .rbx (.imm 0)]) s (fun s' =>
+  refine WP.seq (WP.mono (show WP isa (.block [.alu32 .xor .rbx (.reg .rbx)]) s (fun s' =>
       BInvO o base k s s' 0) by
     apply WP.of_runBlock
-    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, Option.map_some,
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, RegUpd.execAlu32_xor_self,
       State.setReg32, Option.some.injEq, exists_eq_left']
     refine ⟨⟨hs.rdi, hs.wr, hs.nowrap⟩, hk, rfl, fun r hr => ?_, rfl, rfl, Outside.refl _ _ _ _,
       fun t ht => absurd ht (by omega_arith)⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [RegUpd.gpr_setReg, hr.2.2, ite_false]) fun s₁ h₁ => ?_)
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.2.2, ite_false]) fun s₁ h₁ => ?_)
   refine WP.mono (bitsLoopAt_ok ho hkr hkd 0 s₁ (by omega_arith) h₁) fun s₂ h₂ => ?_
   exact ⟨h₂.gpr, h₂.rd, h₂.wr, h₂.mem, fun t ht => h₂.bits t (by omega_arith)⟩
 
@@ -306,12 +308,13 @@ private theorem padding_ok {s : State} {base : Addr} (hs : Scr s base) {o : Nat}
   obtain hw : ∀ d, d + 1 ≤ 8192 → InRegions s.wr (off base d) 1 := fun _ h => hs.write h
   apply WP.of_runBlock
   simp only [bitPadding, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
-    runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, State.setReg32, State.store8,
+    runBlock_cons, runStep_some, runBlock_nil, exec, RegUpd.execAlu32_xor_self, RegUpd.gpr_arithFlags,
+    RegUpd.mem_arithFlags, RegUpd.wr_arithFlags, State.setReg32, State.store8,
     ea_sc, RegUpd.gpr_setReg, RegUpd.mem_setReg,
     RegUpd.wr_setReg,  hs.rdi,
     hw (o - 1) (by omega), hw (o + 456) (by omega_using [hb]), hw (o + 457) (by omega_using [hb]),
     hw (o + 458) (by omega_using [hb]), hw (o + 459) (by omega_using [hb]),
-    Option.map_some, Option.some.injEq, exists_eq_left',
+    Option.some.injEq, exists_eq_left',
     reduceCtorEq, ite_true, ite_false]
   exact ⟨fun r hr => by simp only [hr, ite_false], rfl, trivial, rfl⟩
 
@@ -445,7 +448,7 @@ theorem movR957_ok (s : State) :
 
 /-- `rax = 0`. -/
 theorem movRax0_ok (s : State) :
-    WP isa (.block ([.mov32 .rax (.imm 0)] : List Instr)) s fun t =>
+    WP isa (.block ([.alu32 .xor .rax (.reg .rax)] : List Instr)) s fun t =>
       t.gpr .rax = 0 ∧ (∀ r, r ≠ .rax → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   erun []
   exact fun r hr => by simp only [hr, ite_false]
@@ -523,7 +526,7 @@ theorem vbits_ok {s : State} {base sig ch : Addr} (hs : Scr s base) (hch : s.gpr
     rw [ot x (by simp only [BITS]; omega_arith), m2, o1 x (by simp only [KBITS]; omega_arith)]
 
 theorem vstart_eq : vstart = ([.store (sc PPK) .r8] : List Instr) ++ (([.store (sc PSIG) .r9] : List Instr) ++
-    (([.mov32 .rax (.imm 0)] : List Instr) ++ (([.store (sc BAD) .rax] : List Instr) ++ sCheck))) := rfl
+    (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ (([.store (sc BAD) .rax] : List Instr) ++ sCheck))) := rfl
 
 /-- The pointers to `A` and the signature saved, and `BAD` the check of `S < L`. -/
 theorem vstart_ok {s : State} {base pk sig : Addr} (hs : Scr s base) (hpk : s.gpr .r8 = pk)
@@ -1252,14 +1255,18 @@ theorem verifyEquation_correct (hR : RecoverOk) (_hE : VerifyEqOk) {rt : Prog is
           Bool.and_eq_true, decide_eq_true_iff, bytesAt_drop57, hS, cA0, cR0, hc0]
         exact ⟨fun h => ⟨h.1.1.1, h.2⟩, fun h => ⟨⟨⟨h.1, rfl⟩, rfl⟩, h.2⟩⟩
 
-theorem verifyEquationFor_inline (v : Impl.Ed448.X86_64.FieldVariant) :
-    (verifyEquationFor v).inline = verifyEquationWith v.field v.bodies
-      (rootCallFor v).inline := by cases v <;> rfl
+theorem verifyEquationWith_inlineAll (F : Impl.X448.X86_64.Field) (P : Impl.Ed448.X86_64.Point64.Ops) (root : Prog isa) :
+    (verifyEquationWith F P root).inlineAll =
+      verifyEquationWith F ⟨P.dbl.inlineAll, P.add.inlineAll⟩ root.inlineAll := rfl
+
+theorem verifyEquationFor_inlineAll (v : Impl.Ed448.X86_64.FieldVariant) :
+    (verifyEquationFor v).inlineAll = verifyEquationWith v.field v.bodies
+      (rootCallFor v).inline := verifyEquationWith_inlineAll v.field v.calls _
 
 theorem verifyEquationFor_correct_inline (v : Impl.Ed448.X86_64.FieldVariant)
     (hR : RecoverOk) (hE : VerifyEqOk) {s : State} (hp : verifyEquationLocal.pre s) :
-    WP isa (verifyEquationFor v).inline s fun t => gprPreserved s t ∧ verifyEquationLocal.post s t := by
-  rw [verifyEquationFor_inline]
+    WP isa (verifyEquationFor v).inlineAll s fun t => gprPreserved s t ∧ verifyEquationLocal.post s t := by
+  rw [verifyEquationFor_inlineAll]
   exact verifyEquation_correct (FieldVariant.field_ok v) (FieldVariant.bodies_ok v) hR hE
     (rootCallFor_ok v) hp
 

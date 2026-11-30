@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blake2s_compress() {
     core::arch::naked_asm!(
-        r#".base64 "SYmZKAEAAEmJqTABAABNiaE4AQAATYmpQAEAAE2JsUgBAABNiblQAQAARYnASYmxAAEAAEmJkQgBAABJiYkQAQAAuAAAAABJiYEYAQAATYXA"
+        r#".base64 "SYmZKAEAAEmJqTABAABNiaE4AQAATYmpQAEAAE2JsUgBAABNiblQAQAARYnASYmxAAEAAEmJkQgBAABJiYkQAQAAMcBJiYEYAQAATYXA"
 je 20f
 .base64 "SMfA/////w=="
 20:

@@ -60,6 +60,15 @@ theorem wp_mov32i {d : Reg} {v : BitVec 32} (k : ∀ s', Upd s s' d (v.setWidth 
     WP isa (.block (.mov32 d (.imm v) :: is)) s Q :=
   WP.cons rfl (k _ (Upd.setReg _ _ _))
 
+/-- `xor r32, r32`, which zeroes the register. -/
+theorem wp_zero32 {d : Reg} (k : ∀ s', Upd s s' d (BitVec.setWidth 64 (0 : BitVec 32)) →
+    WP isa (.block is) s' Q) : WP isa (.block (.alu32 .xor d (.reg d) :: is)) s Q := by
+  have h := Upd.flags s d ((s.gpr d).setWidth 32 ^^^ (s.gpr d).setWidth 32) false false
+    (((s.gpr d).setWidth 32 ^^^ (s.gpr d).setWidth 32).setWidth 64)
+  have e : ((s.gpr d).setWidth 32 ^^^ (s.gpr d).setWidth 32).setWidth 64 = BitVec.setWidth 64 (0 : BitVec 32) := by
+    rw [BitVec.xor_self]; rfl
+  exact WP.cons rfl (k _ ⟨h.gpr.trans e, h.other, h.mem, h.rd, h.wr, h.syms⟩)
+
 /-- `mov d, [m]`, a load of eight bytes the regions allow. -/
 theorem wp_movm {d : Reg} {m : MemOp} {a : Addr} (ha : s.ea m = a) (hin : InRegions (s.rd ++ s.wr) a 8)
     (k : ∀ s', Upd s s' d (s.mem.readW a 64) → WP isa (.block is) s' Q) :

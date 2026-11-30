@@ -103,15 +103,16 @@ theorem scanStep_ok {s₀ : State} {p : Addr} {bs : List Byte} (hl : bs.length <
 
 /-- Find the significant public bytes of q and save their pointer and length. -/
 theorem scan_raw_ok {s : State} {B : Addr} {Z : Nat} (hs : Scr s B Z)
-    (hdi : s.gpr .rdi = B) (hZ : 256 ≤ Z) {sp : Nat} (hsp : sp < 32)
+    (hdi : s.gpr .rdi = B) (hZ : 256 ≤ Z) {sp ep el : Nat} (hsp : sp < 32)
     {p : Addr} {bs : List Byte} (hp : word s.mem B (8 * sp) = p)
     (hk : word s.mem B (8 * sK) = BitVec.ofNat 64 bs.length)
-    (hne : bs ≠ []) (hl : bs.length < 2 ^ 32) (hsrc : Src s B Z p bs) :
-    WP isa (seqs (scan sp)) s fun t =>
-      word t.mem B (8 * sEp) = off p (lead bs) ∧
-      word t.mem B (8 * sEl) = BitVec.ofNat 64 (bs.length - lead bs) ∧
+    (hne : bs ≠ []) (hl : bs.length < 2 ^ 32) (hsrc : Src s B Z p bs)
+    (hep : ep < 32 := by decide) (hel : el < 32 := by decide) (hd : ep ≠ el := by decide) :
+    WP isa (seqs (scan sp ep el)) s fun t =>
+      word t.mem B (8 * ep) = off p (lead bs) ∧
+      word t.mem B (8 * el) = BitVec.ofNat 64 (bs.length - lead bs) ∧
       t.gpr .rax = (bs[lead bs]'(lead_lt hne)).setWidth 64 ∧
-      Frm B [(8 * sEp, 8), (8 * sEl, 8)] s.mem t.mem ∧
+      Frm B [(8 * ep, 8), (8 * el, 8)] s.mem t.mem ∧
       Keep [.rsi, .rcx, .rax, .rbp, .rdx] s t := by
   have hn := hs.nowrap
   have hL := lead_lt hne
@@ -139,18 +140,18 @@ theorem scan_raw_ok {s : State} {B : Addr} {Z : Nat} (hs : Scr s B Z)
   have hs₂ := hs.congr (k₂.2.2.trans k₁.2.2)
   have hld : InRegions (s₂.rd ++ s₂.wr) (off p (lead bs)) 1 := by
     rw [k₂.2.1, k₂.2.2, k₁.2.1, k₁.2.2]; exact hsrc.rd _ hL
-  have hEp : 8 * sEp + 8 ≤ Z := by unfold sEp sFn; omega_using [hZ]
-  have hEl : 8 * sEl + 8 ≤ Z := by unfold sEl sFn; omega_using [hZ]
-  let m := (s₂.mem.writeW (off B (8 * sEp)) (off p (lead bs))).writeW
-    (off B (8 * sEl)) (BitVec.ofNat 64 (bs.length - lead bs))
+  have hEp : 8 * ep + 8 ≤ Z := by omega_using [hZ, hep]
+  have hEl : 8 * el + 8 ≤ Z := by omega_using [hZ, hel]
+  let m := (s₂.mem.writeW (off B (8 * ep)) (off p (lead bs))).writeW
+    (off B (8 * el)) (BitVec.ofNat 64 (bs.length - lead bs))
   refine WP.mono (WP.keep [.rax] (Q := fun t => t.mem = m ∧ t.gpr .rax = (m (off p (lead bs))).setWidth 64)
     (by xrun [State.ea, hdr, at0, hdi₂, hdrOff, hsi₂, hcx₂,
       show off p (lead bs) + BitVec.ofInt 64 0 = off p (lead bs) from by simp,
-      hs₂.st (d := 8 * sEp) (by omega_using [hEp]), hs₂.st (d := 8 * sEl) (by omega_using [hEl]), hld, m]) rfl)
+      hs₂.st (d := 8 * ep) (by omega_using [hEp]), hs₂.st (d := 8 * el) (by omega_using [hEl]), hld, m]) rfl)
     fun t ⟨⟨hm, hax⟩, k⟩ => ?_
-  have o₁ := writeW_outside s₂.mem B (d := 8 * sEp) (off p (lead bs)) (by decide)
-  have o₂ := writeW_outside (s₂.mem.writeW (off B (8 * sEp)) (off p (lead bs))) B
-    (d := 8 * sEl) (BitVec.ofNat 64 (bs.length - lead bs)) (by decide)
+  have o₁ := writeW_outside s₂.mem B (d := 8 * ep) (off p (lead bs)) (by omega_using [hep])
+  have o₂ := writeW_outside (s₂.mem.writeW (off B (8 * ep)) (off p (lead bs))) B
+    (d := 8 * el) (BitVec.ofNat 64 (bs.length - lead bs)) (by omega_using [hel])
   have hout : Z ≤ ofs B (off p (lead bs)) := hsrc.out _ hL
   have hbyte : m (off p (lead bs)) = bs[lead bs] := by
     dsimp only [m]
@@ -158,25 +159,26 @@ theorem scan_raw_ok {s : State} {B : Addr} {Z : Nat} (hs : Scr s B Z)
     exact hsrc.val _ hL
   refine ⟨?_, ?_, by rw [hax, hbyte], ?_, ((k₁.trans k₂).trans k).mono (by decide)⟩
   · rw [hm]; dsimp only [m]
-    rw [o₂.word (by decide) (by decide)]; exact word_writeW_self _ _ _ _
+    rw [o₂.word (by omega_using [hep, hel, hd]) (by omega_using [hep, hel, hd])]; exact word_writeW_self _ _ _ _
   · rw [hm]; exact word_writeW_self _ _ _ _
   · intro x hx
     rw [hm]; dsimp only [m]
-    rw [o₂ x (hx (8 * sEl, 8) (by simp)), o₁ x (hx (8 * sEp, 8) (by simp)), hm₂, hm₁]
+    rw [o₂ x (hx (8 * el, 8) (by simp)), o₁ x (hx (8 * ep, 8) (by simp)), hm₂, hm₁]
 
 /-- Scan with the already initialized arithmetic workspace. -/
-theorem scan_ok {s : State} {B : Addr} {Z w : Nat} (h : Outer s B Z w) {sp : Nat} (hsp : sp < 32)
+theorem scan_ok {s : State} {B : Addr} {Z w : Nat} (h : Outer s B Z w) {sp ep el : Nat} (hsp : sp < 32)
     {p : Addr} {bs : List Byte} (hp : word s.mem B (8 * sp) = p)
     (hk : word s.mem B (8 * sK) = BitVec.ofNat 64 bs.length)
-    (hne : bs ≠ []) (hl : bs.length < 2 ^ 32) (hsrc : Src s B Z p bs) :
-    WP isa (seqs (scan sp)) s fun t =>
-      word t.mem B (8 * sEp) = off p (lead bs) ∧
-      word t.mem B (8 * sEl) = BitVec.ofNat 64 (bs.length - lead bs) ∧
+    (hne : bs ≠ []) (hl : bs.length < 2 ^ 32) (hsrc : Src s B Z p bs)
+    (hep : ep < 32 := by decide) (hel : el < 32 := by decide) (hd : ep ≠ el := by decide) :
+    WP isa (seqs (scan sp ep el)) s fun t =>
+      word t.mem B (8 * ep) = off p (lead bs) ∧
+      word t.mem B (8 * el) = BitVec.ofNat 64 (bs.length - lead bs) ∧
       t.gpr .rax = (bs[lead bs]'(lead_lt hne)).setWidth 64 ∧
-      Frm B [(8 * sEp, 8), (8 * sEl, 8)] s.mem t.mem ∧
+      Frm B [(8 * ep, 8), (8 * el, 8)] s.mem t.mem ∧
       Keep [.rsi, .rcx, .rax, .rbp, .rdx] s t :=
   scan_raw_ok (B := B) (Z := Z) (sp := sp) (p := p) (bs := bs) h.scr h.rdi
     (by have hr := h.room; have hh := hdr_lt_slot w 8 (show 31 < 32 by decide); omega_using [hr, hh])
-    hsp hp hk hne hl hsrc
+    hsp hp hk hne hl hsrc hep hel hd
 
 end VG.Proof.Ffdh.X86_64

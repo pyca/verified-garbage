@@ -36,7 +36,7 @@ tactic_template "erun" "[" ls:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(t
                        apply WP.of_runBlock
                        set_option linter.unusedSimpArgs false in
                        simp (config := { decide := true }) only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
-                         readSrc32, execAlu, execShift, State.setReg32, State.load64, State.load8, State.store64,
+                         readSrc32, ↓RegUpd.execAlu32_xor_self, execAlu, execShift, State.setReg32, State.load64, State.load8, State.store64,
                          State.store8, sc, VG.Proof.Ed448.X86_64.ea_at, RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg,
                          RegUpd.cf_setReg, RegUpd.zf_setReg, RegUpd.gpr_arithFlags, RegUpd.mem_arithFlags,
                          RegUpd.rd_arithFlags, RegUpd.wr_arithFlags, RegUpd.cf_arithFlags, RegUpd.zf_arithFlags,

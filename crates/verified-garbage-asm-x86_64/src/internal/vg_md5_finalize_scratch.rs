@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_md5_finalize_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "SIkZSIlpCEyJYRBMiWkYTIlxIEyJeShIiftJic9IidVJifRJifVJg+U/QbmAAAAAQb4AAAAASYP9OA=="
+        r#".base64 "SIkZSIlpCEyJYRBMiWkYTIlxIEyJeShIiftJic9IidVJifRJifVJg+U/QbmAAAAARTH2SYP9OA=="
 jae 20f
 jmp 21f
 20:
@@ -26,7 +26,7 @@ jmp 26f
 25:
 .base64 "uDgAAAA="
 26:
-.base64 "QbkAAAAATCnoSIP4CA=="
+.base64 "RTHJTCnoSIP4CA=="
 jb 27f
 28:
 .base64 "Qbo4AAAATTnVTQ9C1U6JTBMQSYPFCEiD6AhIg/gI"
@@ -62,7 +62,7 @@ jmp 216f
 24:
 .base64 "SIneSIPGEEiJ37oBAAAATIn5"
 call {vg_md5_compress}
-.base64 "SIn7SYnPQb0AAAAAQbkAAAAASYPuAQ=="
+.base64 "SIn7SYnPRTHtRTHJSYPuAQ=="
 je 22b
 .base64 "iwOJRQCLQwSJRQSLQwiJRQiLQwyJRQxJix9Ji28ITYtnEE2LbxhNi3cgTYt/KMM="
 .p2align 6"#,

@@ -1,11 +1,11 @@
 module
 
-public import VerifiedGarbage.Impl.X448.X86_64
+public import VerifiedGarbage.Impl.X448.X86_64.Call
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
-meta import VerifiedGarbage.Impl.X448.X86_64
+meta import VerifiedGarbage.Impl.X448.X86_64.Call
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Mem
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -33,9 +33,6 @@ materialize_template a24T := Field.a24 baseline
 materialize_template addT := add
 materialize_template subT := sub
 materialize_template cswapT := cswap
-
-/- The ladder, which `x448` and `x448Base` both contain, checked once. -/
-materialize_code ladderB := ladder baseline
 
 /- The step of the inversion, which every call of it contains. -/
 materialize_code sqnMulB := (sqnMulFn baseline : Prog X86_64.isa)

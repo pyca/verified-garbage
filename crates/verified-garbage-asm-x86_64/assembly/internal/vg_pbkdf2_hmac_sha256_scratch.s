@@ -33,7 +33,7 @@ vg_pbkdf2_hmac_sha256_scratch:
 	call {vg_sha256_init_core}
 	mov rdi, r15
 	add rdi, 608
-	mov esi, 0
+	xor esi, esi
 	mov rdx, rbx
 	mov rcx, rbp
 	mov r8, r15
@@ -55,7 +55,7 @@ vg_pbkdf2_hmac_sha256_scratch:
 	add rsi, 416
 	mov r8, r15
 	call {vg_hmac_sha256_init_scratch}
-	mov r14d, 0
+	xor r14d, r14d
 22:
 	movzx eax, BYTE PTR [r15+r14*1+320]
 	mov BYTE PTR [r15+r14*1+512], al
@@ -76,7 +76,7 @@ vg_pbkdf2_hmac_sha256_scratch:
 	test r12, r12
 	je 23f
 24:
-	mov r14d, 0
+	xor r14d, r14d
 25:
 	movzx eax, BYTE PTR [r15+r14*1+512]
 	mov BYTE PTR [r15+r14*1+608], al
@@ -105,7 +105,7 @@ vg_pbkdf2_hmac_sha256_scratch:
 	add rcx, 704
 	mov r8, r15
 	call {vg_hmac_sha256_finalize_scratch}
-	mov r14d, 0
+	xor r14d, r14d
 26:
 	movzx eax, BYTE PTR [r15+r14*1+704]
 	mov BYTE PTR [r15+r14*1+736], al
@@ -128,7 +128,7 @@ vg_pbkdf2_hmac_sha256_scratch:
 27:
 	mov rcx, r12
 28:
-	mov r14d, 0
+	xor r14d, r14d
 29:
 	movzx eax, BYTE PTR [r15+r14*1+736]
 	mov BYTE PTR [r13+r14*1], al

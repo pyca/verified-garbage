@@ -11277,14 +11277,12 @@ vg_ecdh_p224:
 	xor rax, r8
 	mov QWORD PTR [rdi+552], rax
 	mov rax, QWORD PTR [rdi+560]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+560], rax
 	mov rax, QWORD PTR [rdi+568]
-	mov r8, 0
-	xor r8, rax
+	mov r8, rax
 	and r8, rdx
 	xor rax, r8
 	mov QWORD PTR [rdi+568], rax
@@ -16051,6 +16049,22 @@ vg_ecdh_p224:
 	mov QWORD PTR [rdi+600], rax
 	test rbx, rbx
 	jne 215b
+	mov rax, QWORD PTR [rdi+64]
+	mov QWORD PTR [rdi+608], rax
+	mov rax, QWORD PTR [rdi+72]
+	mov QWORD PTR [rdi+616], rax
+	mov rax, QWORD PTR [rdi+80]
+	mov QWORD PTR [rdi+624], rax
+	mov rax, QWORD PTR [rdi+88]
+	mov QWORD PTR [rdi+632], rax
+	mov rax, QWORD PTR [rdi+576]
+	mov QWORD PTR [rdi+640], rax
+	mov rax, QWORD PTR [rdi+584]
+	mov QWORD PTR [rdi+648], rax
+	mov rax, QWORD PTR [rdi+592]
+	mov QWORD PTR [rdi+656], rax
+	mov rax, QWORD PTR [rdi+600]
+	mov QWORD PTR [rdi+664], rax
 	mov rax, -1
 	mov QWORD PTR [rdi+128], rax
 	mov eax, 1
@@ -16061,7 +16075,7 @@ vg_ecdh_p224:
 	mov QWORD PTR [rdi+1040], rax
 	mov eax, -524288
 	mov QWORD PTR [rdi+1048], rax
-	call {vg_inv4_mod_p}
+	call {vg_inv4}
 	call {vg_p224_affine_x}
 	mov rdx, QWORD PTR [rdi+1088]
 	sub rdx, QWORD PTR [rdi+96]

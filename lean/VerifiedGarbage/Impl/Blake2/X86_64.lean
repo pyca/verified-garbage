@@ -190,7 +190,7 @@ starts at 0), and test `last` (a 32-bit argument, whose upper half is
 unspecified). -/
 def setup : List Instr :=
   [.mov32 .r8 (.reg .r8), .store (at_ .r9 blOff) .rsi,
-    .store (at_ .r9 nOff) .rdx, .store (at_ .r9 tloOff) .rcx, .mov32 .rax (.imm 0),
+    .store (at_ .r9 nOff) .rdx, .store (at_ .r9 tloOff) .rcx, .alu32 .xor .rax (.reg .rax),
     .store (at_ .r9 thiOff) .rax, .alu .test .r8 (.reg .r8)]
 
 /-- The final block flag: all one bits if `last ≠ 0`. -/

@@ -82,7 +82,7 @@ open Impl.Blake2.X86_64.Stream in
 private theorem update_nosp (v : Proof.Blake2.X86_64.Backend) : NoSp v.update := by
   apply nosp_of_check
   simp only [Proof.Blake2.X86_64.Backend.update, Proof.Blake2.X86_64.Backend.hashCallee,
-    update, updateStart, save, saved, bufLen, head, fill, copyLoop, compressBuf,
+    update, updateStart, save, saved, bufLen, head, fill, copy, copyWords, copyLoop, compressBuf,
     compressWith, rest, direct, tail, restore, Code.allInstrs]
   rw [callee_check v]
   decide +kernel
@@ -105,7 +105,7 @@ theorem hash_ok (v : Proof.Blake2.X86_64.Backend) : HashOk (hash v) := by
     lit_decide
   · rfl
   · simp only [hash, Proof.Blake2.X86_64.Backend.update, Proof.Blake2.X86_64.Backend.hashCallee,
-      update, bufLen, head, fill, copyLoop, compressBuf, compressWith, rest, direct, tail,
+      update, bufLen, head, fill, copy, copyWords, copyLoop, compressBuf, compressWith, rest, direct, tail,
       Code.depth, v.callee.depth]
     rfl
   · simp only [hash, Proof.Blake2.X86_64.Backend.finalize, Proof.Blake2.X86_64.Backend.hashCallee,
@@ -133,7 +133,7 @@ structure InitArgs (s t : State) : Prop where
 theorem initArgs_ok (s : State) : WP isa (.block initArgs) s (InitArgs s) := by
   apply WP.of_runBlock
   simp only [initArgs, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
-    readSrc32, execAlu, RegUpd.gpr_setReg, reduceCtorEq, ite_true, ite_false,
+    readSrc32, execAlu, execAlu32, BitVec.xor_self, RegUpd.gpr_setReg, reduceCtorEq, ite_true, ite_false,
     Option.map_some, Option.bind_some, Option.some.injEq, exists_eq_left']
   refine ⟨rfl, rfl, rfl, fun r h1 h2 h3 => ?_, rfl, rfl, rfl⟩
   simp only [State.setReg32, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, h1, h2, h3, ite_false]

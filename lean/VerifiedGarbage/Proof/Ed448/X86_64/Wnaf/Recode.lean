@@ -82,7 +82,7 @@ open VG.Proof.X448.X86_64
 open VG.Impl.Ed448.Wnaf (residual)
 
 private theorem init_ok {s : State} {base : Addr} (hs : Scr s base) (dst k : Nat) :
-    WP isa (.block [.mov32 .rbx (.imm 0), .mov32 .rcx (.imm 16)]) s (RecInv base dst k s 0) := by
+    WP isa (.block [.alu32 .xor .rbx (.reg .rbx), .mov32 .rcx (.imm 16)]) s (RecInv base dst k s 0) := by
   xrun
   refine ⟨?_, rfl, ⟨16, by decide, rfl, ?_⟩, ?_, rfl, rfl, Outside.refl _ _ _ _, ?_⟩
   · exact ⟨hs.rdi, hs.wr, hs.nowrap⟩
@@ -90,7 +90,7 @@ private theorem init_ok {s : State} {base : Addr} (hs : Scr s base) (dst k : Nat
   · intro r hr
     have hb : r ≠ .rbx := fun h => hr (by simp [h])
     have hc : r ≠ .rcx := fun h => hr (by simp [h, clob])
-    simp only [RegUpd.gpr_setReg, hb, hc, ite_false]
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, hb, hc, ite_false]
   · intro i hi; omega
 
 private theorem body_ok {base : Addr} {src dst k n : Nat} {s₀ s : State}
@@ -123,12 +123,12 @@ private theorem loop_ok {base : Addr} {src dst k : Nat} {s₀ s : State}
     rw [he, decide_eq_false hn']; rfl
 
 private theorem zero_ok {s : State} :
-    WP isa (.block [.mov32 .rax (.imm 0), .mov32 .rdx (.imm 0)]) s fun u =>
+    WP isa (.block [.alu32 .xor .rax (.reg .rax), .alu32 .xor .rdx (.reg .rdx)]) s fun u =>
       u.gpr .rax = 0 ∧ u.gpr .rdx = 0 ∧ Keeps [.rax, .rdx] s u := by
   xrun
   exact ⟨fun r h => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at h
-    simp only [RegUpd.gpr_setReg, h.1, h.2, ite_false], rfl, rfl, rfl⟩
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, h.1, h.2, ite_false], rfl, rfl, rfl⟩
 
 private theorem tail_ok {base : Addr} {dst k : Nat} {s₀ : State} (hk : k < 2 ^ 456)
     (hb : dst + 461 ≤ 8192) : ∀ m n, 456 ≤ n → n + m ≤ 461 → ∀ s,
@@ -140,7 +140,7 @@ private theorem tail_ok {base : Addr} {dst k : Nat} {s₀ : State} (hk : k < 2 ^
     intro n hn hnm s h
     obtain ⟨c, hc, hr, he⟩ := h.carry
     have hq : k / 2 ^ n = 0 := Proof.Ed448.SignedWindow.bit_zero hk hn
-    have hp : WP isa (.block [.mov32 .rax (.imm 0), .mov32 .rdx (.imm 0)]) s fun u =>
+    have hp : WP isa (.block [.alu32 .xor .rax (.reg .rax), .alu32 .xor .rdx (.reg .rdx)]) s fun u =>
         u.gpr .rax = BitVec.ofNat 64 (k / 2 ^ n % 32) ∧
         u.gpr .rdx = BitVec.ofNat 64 (k / 2 ^ n % 2) ∧ Keeps [.rax, .rdx] s u := by
       rw [hq]; exact zero_ok

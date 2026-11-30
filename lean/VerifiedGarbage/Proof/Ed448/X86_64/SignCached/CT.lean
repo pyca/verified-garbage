@@ -91,7 +91,7 @@ theorem base_tr (hb : BaseOk v) (hct : BaseCT v) {Φ : Lay → Mem → State →
       (by rw [rsp_ce, g4, Verify.sp_sub8]) rfl rfl
   · obtain ⟨x1, x2, x3, x4⟩ := regs L g₁ mx₁ m₁ a a1 c₁ f₁
     obtain ⟨y1, y2, y3, y4⟩ := regs L g₂ mx₂ m₂ b b1 c₂ f₂
-    simp only [Contract.clear, Proof.Ed448.X86_64.scalarBaseLocal, gpr_ce _ _ _ (by decide : Reg.rdi ≠ .rsp),
+    simp only [Contract.clearN, Proof.Ed448.X86_64.scalarBaseLocal, gpr_ce _ _ _ (by decide : Reg.rdi ≠ .rsp),
       gpr_ce _ _ _ (by decide : Reg.rsi ≠ .rsp), gpr_ce _ _ _ (by decide : Reg.rdx ≠ .rsp), rsp_ce,
       x1, x2, x3, x4, y1, y2, y3, y4, and_self]
   · refine ⟨fun r hr => ?_, fun r hr => ?_⟩
@@ -216,7 +216,7 @@ structure SPub (s₁ s₂ : State) : Prop where
   a0 : stackArg s₁ 0 = stackArg s₂ 0
   a1 : stackArg s₁ 1 = stackArg s₂ 1
 
-theorem sPub_of {s₁ s₂ : State} (h : (Spec.Ed448.signCachedContract X86_64.abi 464).pub s₁ s₂) : SPub s₁ s₂ := by
+theorem sPub_of {s₁ s₂ : State} (h : (Spec.Ed448.signCachedContract X86_64.abi 472).pub s₁ s₂) : SPub s₁ s₂ := by
   sig_pub [Spec.Ed448.signCachedContract, Spec.Ed448.signCachedSig, Spec.Ed448.scratchWords, X86_64.abi,
     X86_64.argRegs, List.range, List.range.loop] at h
   obtain ⟨a, b, c, d, e, f, g, h, i⟩ := h
@@ -233,8 +233,8 @@ theorem slay_eq {s₁ s₂ : State} (h₁ : SPre s₁) (h₂ : SPre s₂) (h : S
 
 /-- The entry states of two runs: the precondition and the public data. -/
 abbrev SP2 (x y : State) : Prop :=
-  (Spec.Ed448.signCachedContract X86_64.abi 464).pre x ∧ (Spec.Ed448.signCachedContract X86_64.abi 464).pre y ∧
-    (Spec.Ed448.signCachedContract X86_64.abi 464).pub x y
+  (Spec.Ed448.signCachedContract X86_64.abi 472).pre x ∧ (Spec.Ed448.signCachedContract X86_64.abi 472).pre y ∧
+    (Spec.Ed448.signCachedContract X86_64.abi 472).pub x y
 
 /-- After the moves before the push. -/
 abbrev SMov (x x2 : State) : Prop :=
@@ -242,18 +242,18 @@ abbrev SMov (x x2 : State) : Prop :=
     Keep [.r10, .r11, .rax] x x2
 
 theorem signCached_ct (hb : BaseOk v) (hct : BaseCT v) :
-    ConstantTime isa (Spec.Ed448.signCachedContract X86_64.abi 464).pre
-      (Spec.Ed448.signCachedContract X86_64.abi 464).pub (signCachedFor v) := by
+    ConstantTime isa (Spec.Ed448.signCachedContract X86_64.abi 472).pre
+      (Spec.Ed448.signCachedContract X86_64.abi 472).pub (signCachedFor v) := by
   refine RelCT.constantTime (Q := fun _ _ => True) ?_
-  have e0 : (fun s₁ s₂ => (Spec.Ed448.signCachedContract X86_64.abi 464).pre s₁ ∧
-      (Spec.Ed448.signCachedContract X86_64.abi 464).pre s₂ ∧
-      (Spec.Ed448.signCachedContract X86_64.abi 464).pub s₁ s₂) = Ghost SP2 (fun x a => a = x) := by
+  have e0 : (fun s₁ s₂ => (Spec.Ed448.signCachedContract X86_64.abi 472).pre s₁ ∧
+      (Spec.Ed448.signCachedContract X86_64.abi 472).pre s₂ ∧
+      (Spec.Ed448.signCachedContract X86_64.abi 472).pub s₁ s₂) = Ghost SP2 (fun x a => a = x) := by
     funext a b; apply propext
     exact ⟨fun h => ⟨a, b, h, rfl, rfl⟩, fun ⟨_, _, h, e₁, e₂⟩ => e₁ ▸ e₂ ▸ h⟩
   rw [e0]
   unfold signCachedFor
   have hmov := ghost_step (P := SP2) (A := fun x a => a = x) (B := SMov)
-    (c := .block [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)), .mov32 .rax (.imm 0)])
+    (c := .block [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)), .alu32 .xor .rax (.reg .rax)])
     (block_rsp_tr (fun i hi => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
         rcases hi with rfl | rfl | rfl
@@ -276,7 +276,7 @@ theorem signCached_ct (hb : BaseOk v) (hct : BaseCT v) :
         subst e₁ e₂
         rw [pushed_rsp, pushed_rsp, f₁.2.gpr (by decide), f₂.2.gpr (by decide), (sPub_of hxy.2.2).rsp])
     fun x y a b hxy fa fb => by
-      have en : ∀ {x a : State}, (Spec.Ed448.signCachedContract X86_64.abi 464).pre x → A x a →
+      have en : ∀ {x a : State}, (Spec.Ed448.signCachedContract X86_64.abi 472).pre x → A x a →
           WP isa (.block hdr) a (B x) := fun hx ⟨s₁, f, e⟩ => by
         subst e
         have h := sPre_of hx
