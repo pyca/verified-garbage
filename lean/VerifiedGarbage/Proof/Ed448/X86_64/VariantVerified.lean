@@ -64,18 +64,12 @@ theorem scalarBaseFor_ok (v : Impl.Ed448.X86_64.FieldVariant) (hL : Proof.Ed448.
       ∃ t s', Exec isa (scalarBaseFor v) s t s' ∧ abiPreserved s s' ∧ scalarBaseLocal.post s s' :=
   ok_of_inlineAll (scalarBaseFor_inlineOk v) (by decide) (scalarBaseFor_okI v hL) scalarBase_patch
 
-theorem scalarBaseFor_ct0 (v : Impl.Ed448.X86_64.FieldVariant) :
-    ConstantTime isa scalarBaseLocal.pre scalarBaseLocal.pub (scalarBaseFor v) := by
-  cases v
-  · exact scalarBase_ct0
-  · change ConstantTime isa scalarBaseLocal.pre scalarBaseLocal.pub scalarBaseAdx
-    exact VG.Taint.constantTime (A := taint) scalarBaseτ
-      (fun _ _ h₁ h₂ hp => scalarBase_agree h₁ h₂ hp) (by taint_decide)
-
-theorem scalarBaseFor_ct (v : Impl.Ed448.X86_64.FieldVariant) :
+theorem scalarBaseFor_ct (v : Impl.Ed448.X86_64.FieldVariant) (hL : Proof.Ed448.BaseLadderOk) :
     ConstantTime isa (scalarBaseLocal.clearN 2).pre scalarBaseLocal.pub (scalarBaseFor v) :=
-  fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ =>
-    scalarBaseFor_ct0 v s₁ s₂ t₁ t₂ s₁' s₂' h₁.1 h₂.1 hp e₁ e₂
+  ct_of_inlineAll (scalarBaseFor_inlineOk v) (by decide)
+    (fun s hs => let ⟨t, u, he, _⟩ := scalarBaseFor_okI v hL s hs; ⟨t, u, he⟩)
+    (fun _ _ h => h.1) (ConstantTime.of_same (scalarBaseFor_same v)
+      (fun s hs => let ⟨t, u, he, _⟩ := scalarBaseFlat_correct v hL hs; ⟨t, u, he⟩) (scalarBaseFlat_ct v))
 
 theorem verifyEquationFor_inlineOk (v : Impl.Ed448.X86_64.FieldVariant) :
     (verifyEquationFor v).InlineOkN 2 = true := by
@@ -101,6 +95,7 @@ theorem verifyEquationFor_ct (v : Impl.Ed448.X86_64.FieldVariant)
     ConstantTime isa (verifyEquationLocal.clearN 2).pre verifyEquationLocal.pub (verifyEquationFor v) :=
   ct_of_inlineAll (verifyEquationFor_inlineOk v) (by decide)
     (fun s hs => let ⟨t, u, he, _⟩ := verifyEquationFor_okI v hR hE s hs; ⟨t, u, he⟩)
-    (fun _ _ h => h.1) (verifyEquationFor_ctI v hR)
+    (fun _ _ h => h.1) (ConstantTime.of_same (verifyEquationFor_same v)
+      (fun s hs => let ⟨t, u, he, _⟩ := verifyEquationFlat_correct v hR hE hs; ⟨t, u, he⟩) (verifyEquationFlat_ct v hR))
 
 end VG.Proof.Ed448.X86_64

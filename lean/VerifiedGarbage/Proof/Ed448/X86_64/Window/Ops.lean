@@ -52,7 +52,8 @@ theorem add_ok {F : Impl.X448.X86_64.Field} (hf : FieldOk F) {P : Point64.Ops}
     (hP : Point64.PointOk P) {s : State} {base : Addr}
     (hs : Scr s base) (hd : E s.mem base 11 = Spec.Ed448.d) :
     WP isa (Window.add F P) s fun u => Keep base s u ∧ E u.mem base = addEnv (E s.mem base) := by
-  rw [Window.add]
+  rw [Window.add, show inPlace F [.ops [.mul 2 2 10]] = .block (F.mul (Impl.X448.X86_64.slot 2) (Impl.X448.X86_64.slot 2) (Impl.X448.X86_64.slot 10)) by
+    simp only [inPlace, Item.flat, fieldCode, fopCode, List.flatMap_cons, List.flatMap_nil, List.append_nil]]
   refine WP.seq (WP.mono (Point64.fop_frame hf hs (.mul 2 2 10) (by decide))
     fun v ⟨kv, ev, _⟩ => ?_)
   have dv : E v.mem base 11 = Spec.Ed448.d := by rw [ev]; exact hd

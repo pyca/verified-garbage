@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.X448.X86_64.Call
+public import VerifiedGarbage.Impl.X86_64Parts
 public import VerifiedGarbage.Impl.Ed448.Formulas
 public import VerifiedGarbage.Spec.Ed448
 
@@ -40,6 +41,44 @@ def fopCode (F : Field) : FOp → List Instr
   | .sub o a b => Impl.X448.X86_64.sub (slot o) (slot a) (slot b)
 
 def fieldCode (F : Field) (ops : List FOp) : List Instr := ops.flatMap (fopCode F)
+
+/-- The code of straight-line pieces: instructions, or a field program. -/
+inductive Item where
+  | code (l : List Instr)
+  | ops (l : List FOp)
+
+/-- An item's instructions, with the field multiplications `F`. -/
+def Item.flat (F : Field) : Item → List Instr
+  | .code l => l
+  | .ops l => fieldCode F l
+
+/-- The items' code in place. -/
+def inPlace (F : Field) (is : List Item) : Prog isa := .block (is.flatMap (Item.flat F))
+
+/-- Field multiplications in parts, of which one is a function's code. -/
+structure PartField where
+  mul : Nat → Nat → Nat → List Part
+  sqr : Nat → Nat → List Part
+  a24 : Nat → Nat → List Instr
+
+/-- The multiplications in place. -/
+def PartField.flat (G : PartField) : Field where
+  mul o a b := flatParts (G.mul o a b)
+  sqr o a := flatParts (G.sqr o a)
+  a24 := G.a24
+
+/-- The parts of a field operation. -/
+def PartField.op (G : PartField) : FOp → List Part
+  | .mul o a b => G.mul (slot o) (slot a) (slot b)
+  | .sqr o a => G.sqr (slot o) (slot a)
+  | op => [.code (fopCode G.flat op)]
+
+def Item.parts (G : PartField) : Item → List Part
+  | .code l => [.code l]
+  | .ops l => l.flatMap G.op
+
+/-- The items' code, their multiplications and squarings called. -/
+def inCalls (G : PartField) (is : List Item) : Prog isa := callParts (is.flatMap (Item.parts G))
 
 /-- `T = R + (x : y : 1)` into slots 3–5, for `R` in slots 0–2, `x` and `y` in
 slots 8 and 9, and `d` in slot 11: `addOps` with `A = Z₁ Z₂ = Z₁`, so that slot 2

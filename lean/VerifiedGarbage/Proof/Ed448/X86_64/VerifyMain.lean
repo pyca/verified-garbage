@@ -703,6 +703,14 @@ theorem vR_ok {s : State} {base : Addr} (hs : Scr s base) :
       Fun.update_of_ne (ne 0 (by decide)), Fun.update_of_ne (ne 5 (by decide)),
       Fun.update_of_ne (ne 4 (by decide)), Fun.update_of_ne (ne 3 (by decide))]
 
+theorem vfinish_eq (F : Impl.X448.X86_64.Field) (P : Point64.Ops) : vfinish F P =
+    .seq (vdouble P) (.seq (.block vR) (.seq (vdouble P)
+      (.block (fieldCode F ([.mul 12 3 2, .mul 13 0 5] : List FOp) ++ (eqSlots 12 13 ++
+        (fieldCode F ([.mul 12 4 2, .mul 13 1 5] : List FOp) ++ (eqSlots 12 13 ++
+        (([.mov .rdx (.mem (Impl.X448.X86_64.sc BAD))] : List Instr) ++ (isZero ++ (([.mov .rax (.reg .rdx)] : List Instr) ++
+          Impl.X448.X86_64.restore)))))))))) := by
+  simp only [vfinish, inPlace, Item.flat, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+
 include hf hP in
 theorem vfinish_ok {s : State} {base : Addr} (hs : Scr s base) {g : Reg → BitVec 64}
     (hsv : Saved base g s.mem) :
@@ -713,7 +721,7 @@ theorem vfinish_ok {s : State} {base : Addr} (hs : Scr s base) {g : Reg → BitV
       (∀ rd ∈ Impl.X448.X86_64.saved, t.gpr rd.1 = g rd.1) ∧
       (∀ r, r ∉ .rbx :: clob → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       Outside2 base 64 1584 BAD 80 s.mem t.mem := by
-  rw [vfinish]
+  rw [vfinish_eq]
   refine WP.seq (WP.mono (vdouble_ok hP hs) fun sa ⟨ga, rda, wra, oa, qa, _⟩ => ?_)
   obtain hsa : Scr sa base := ⟨(ga _ (by decide)).trans hs.rdi, wra ▸ hs.wr, hs.nowrap⟩
   refine WP.seq (WP.mono (vR_ok hsa) fun sb ⟨kb, qb, rb, _⟩ => ?_)
@@ -1255,19 +1263,37 @@ theorem verifyEquation_correct (hR : RecoverOk) (_hE : VerifyEqOk) {rt : Prog is
           Bool.and_eq_true, decide_eq_true_iff, bytesAt_drop57, hS, cA0, cR0, hc0]
         exact ⟨fun h => ⟨h.1.1.1, h.2⟩, fun h => ⟨⟨⟨h.1, rfl⟩, rfl⟩, h.2⟩⟩
 
-theorem verifyEquationWith_inlineAll (F : Impl.X448.X86_64.Field) (P : Impl.Ed448.X86_64.Point64.Ops) (root : Prog isa) :
-    (verifyEquationWith F P root).inlineAll =
-      verifyEquationWith F ⟨P.dbl.inlineAll, P.add.inlineAll⟩ root.inlineAll := rfl
+theorem verifyEquationWith_same {F : Impl.X448.X86_64.Field} {em : List Item → Prog isa}
+    (he : ∀ is, SameRuns (inPlace F is) (em is).inlineAll) (P : Point64.Ops) (rt : Prog isa) :
+    SameRuns (verifyEquationWith F ⟨P.dbl.inlineAll, P.add.inlineAll⟩ rt.inlineAll)
+      (verifyEquationWith F P rt em).inlineAll := by
+  have r := @SameRuns.refl
+  have add : SameRuns (Window.add F ⟨P.dbl.inlineAll, P.add.inlineAll⟩) (Window.add F P em).inlineAll :=
+    (he _).seq (r _)
+  have key : SameRuns (Wnaf.addKey F ⟨P.dbl.inlineAll, P.add.inlineAll⟩) (Wnaf.addKey F P em).inlineAll :=
+    (r _).seq (((r _).seq (add.seq (r _))).ite (r _))
+  have joint : SameRuns (Wnaf.joint F ⟨P.dbl.inlineAll, P.add.inlineAll⟩ KBITS) (Wnaf.joint F P KBITS em).inlineAll :=
+    (r _).seq ((r _).seq ((r _).seq ((r _).seq ((r _).seq ((r _).seq ((r _).seq (key.seq (r _))))).loop)))
+  have dec : SameRuns (vdecode F rt.inlineAll) (vdecode F rt em).inlineAll :=
+    (r _).seq ((r _).seq (((he _).seq ((r _).seq (he _))).seq (r _))).loop
+  have fin : SameRuns (vfinish F ⟨P.dbl.inlineAll, P.add.inlineAll⟩) (vfinish F P em).inlineAll :=
+    (r _).seq ((r _).seq ((r _).seq (he _)))
+  exact (r _).seq ((r _).seq ((r _).seq (dec.seq ((r _).seq (joint.seq fin)))))
 
-theorem verifyEquationFor_inlineAll (v : Impl.Ed448.X86_64.FieldVariant) :
-    (verifyEquationFor v).inlineAll = verifyEquationWith v.field v.bodies
-      (rootCallFor v).inline := verifyEquationWith_inlineAll v.field v.calls _
+theorem verifyEquationFor_same (v : Impl.Ed448.X86_64.FieldVariant) :
+    SameRuns (verifyEquationWith v.mulField v.bodies (rootCallFor v).inline) (verifyEquationFor v).inlineAll :=
+  verifyEquationWith_same (FieldVariant.inCalls_same v) v.calls (rootCallFor v)
+
+theorem verifyEquationFlat_correct (v : Impl.Ed448.X86_64.FieldVariant)
+    (hR : RecoverOk) (hE : VerifyEqOk) {s : State} (hp : verifyEquationLocal.pre s) :
+    WP isa (verifyEquationWith v.mulField v.bodies (rootCallFor v).inline) s fun t =>
+      gprPreserved s t ∧ verifyEquationLocal.post s t :=
+  verifyEquation_correct (FieldVariant.mulField_ok v) (FieldVariant.bodies_ok v) hR hE
+    (rootCallFor_ok v) hp
 
 theorem verifyEquationFor_correct_inline (v : Impl.Ed448.X86_64.FieldVariant)
     (hR : RecoverOk) (hE : VerifyEqOk) {s : State} (hp : verifyEquationLocal.pre s) :
-    WP isa (verifyEquationFor v).inlineAll s fun t => gprPreserved s t ∧ verifyEquationLocal.post s t := by
-  rw [verifyEquationFor_inlineAll]
-  exact verifyEquation_correct (FieldVariant.field_ok v) (FieldVariant.bodies_ok v) hR hE
-    (rootCallFor_ok v) hp
+    WP isa (verifyEquationFor v).inlineAll s fun t => gprPreserved s t ∧ verifyEquationLocal.post s t :=
+  WP.same (verifyEquationFor_same v) (verifyEquationFlat_correct v hR hE hp)
 
 end VG.Proof.Ed448.X86_64

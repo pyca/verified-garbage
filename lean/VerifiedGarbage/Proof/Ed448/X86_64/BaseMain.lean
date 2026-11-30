@@ -518,18 +518,22 @@ theorem scalarBase_correct_of (_hL : BaseLadderOk) {inv : Prog isa}
     rw [encodePoint_rep r₆]
     exact (encodePoint_rep (pointMul_rep K basePoint_rep)).symm
 
-theorem scalarBaseWith_inlineAll (F : Impl.X448.X86_64.Field) (P : Impl.Ed448.X86_64.Point64.Ops) (inv : Prog isa) :
-    (scalarBaseWith F P inv).inlineAll = scalarBaseWith F ⟨P.dbl.inlineAll, P.add.inlineAll⟩ inv.inlineAll := rfl
+theorem scalarBaseFor_same (v : Impl.Ed448.X86_64.FieldVariant) :
+    SameRuns (scalarBaseWith v.mulField v.bodies (Impl.X448.X86_64.invertCall v.field v.powName [OUT]).inline)
+      (scalarBaseFor v).inlineAll :=
+  have r := @SameRuns.refl
+  (r _).seq ((r _).seq ((r _).seq ((r _).seq ((r _).seq ((r _).seq (FieldVariant.inCalls_same v _))))))
 
-theorem scalarBaseFor_inlineAll (v : Impl.Ed448.X86_64.FieldVariant) :
-    (scalarBaseFor v).inlineAll = scalarBaseWith v.field v.bodies
-      (Impl.X448.X86_64.invertCall v.field v.powName [OUT]).inline := scalarBaseWith_inlineAll v.field v.calls _
+theorem scalarBaseFlat_correct (v : Impl.Ed448.X86_64.FieldVariant)
+    (hL : BaseLadderOk) {s : State} (hp : scalarBaseLocal.pre s) :
+    WP isa (scalarBaseWith v.mulField v.bodies (Impl.X448.X86_64.invertCall v.field v.powName [OUT]).inline) s
+      fun t => gprPreserved s t ∧ scalarBaseLocal.post s t :=
+  scalarBase_correct_of (FieldVariant.mulField_ok v) (FieldVariant.bodies_ok v) hL
+    (fun hs => Proof.X448.X86_64.invertCall_post (FieldVariant.field_ok v) v.powName (keep := [OUT]) (by simp [OUT]) hs) hp
 
 theorem scalarBaseFor_correct_inline (v : Impl.Ed448.X86_64.FieldVariant)
     (hL : BaseLadderOk) {s : State} (hp : scalarBaseLocal.pre s) :
-    WP isa (scalarBaseFor v).inlineAll s fun t => gprPreserved s t ∧ scalarBaseLocal.post s t := by
-  rw [scalarBaseFor_inlineAll]
-  exact scalarBase_correct_of (FieldVariant.field_ok v) (FieldVariant.bodies_ok v) hL
-    (fun hs => Proof.X448.X86_64.invertCall_post (FieldVariant.field_ok v) v.powName (keep := [OUT]) (by simp [OUT]) hs) hp
+    WP isa (scalarBaseFor v).inlineAll s fun t => gprPreserved s t ∧ scalarBaseLocal.post s t :=
+  WP.same (scalarBaseFor_same v) (scalarBaseFlat_correct v hL hp)
 
 end VG.Proof.Ed448.X86_64

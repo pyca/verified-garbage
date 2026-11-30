@@ -1,6 +1,8 @@
 module
 
 import VerifiedGarbage.Proof.Ed448.X86_64.BaseMain
+public import VerifiedGarbage.Proof.Ed448.X86_64.FieldVariant
+meta import VerifiedGarbage.Proof.Ed448.X86_64.FieldVariant
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Ed448.Ref
 public import VerifiedGarbage.Proof.Ed448.X86_64.BaseLocal
@@ -82,8 +84,10 @@ theorem scalarBase_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : 
     from bytes_patch hb]
   exact hp
 
-theorem scalarBase_ct0 : ConstantTime isa scalarBaseLocal.pre scalarBaseLocal.pub scalarBase := by
-  refine VG.Taint.constantTime (A := taint) scalarBaseτ
+theorem scalarBaseFlat_ct (v : Impl.Ed448.X86_64.FieldVariant) :
+    ConstantTime isa scalarBaseLocal.pre scalarBaseLocal.pub (scalarBaseWith v.mulField v.bodies
+      (Impl.X448.X86_64.invertCall v.field v.powName [OUT]).inline) := by
+  cases v <;> exact VG.Taint.constantTime (A := taint) scalarBaseτ
     (fun _ _ h₁ h₂ hp => scalarBase_agree h₁ h₂ hp) (by taint_decide)
 
 end VG.Proof.Ed448.X86_64

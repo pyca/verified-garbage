@@ -157,22 +157,22 @@ def signBit : List Instr := [.mov .rsi (.reg .r8), .alu .and .rsi (.imm 1), .shi
 the top bit of its 57th; then the callee-saved registers restored. The
 output's address is read from `OUT` once, before any store to the output
 (after which the taint analysis no longer knows `OUT` to be public). -/
-def encode (F : Field) : List Instr :=
-  F.mul (slot 3) (slot 0) (slot 21) ++ (F.mul (slot 4) (slot 1) (slot 21) ++ (freeze (slot 3) ++
+def encodeItems : List Item :=
+  [.ops [.mul 3 0 21, .mul 4 1 21], .code (freeze (slot 3) ++
     (signBit ++ (freeze (slot 4) ++ ([.mov .rax (.mem (sc OUT))] ++
     ((List.range 7).map (fun i => .store (at_ .rax (8 * i)) (w i)) ++
-    ([.store8 (at_ .rax 56) .rsi] ++ Impl.X448.X86_64.restore)))))))
+    ([.store8 (at_ .rax 56) .rsi] ++ Impl.X448.X86_64.restore))))))]
 
-/-- `vg_ed448_scalar_base` with the field multiplications `F`, the point operations `P` and
-the inversion `inv` (`invertCall`). -/
-def scalarBaseWith (F : Field) (P : Point64.Ops) (inv : Prog isa) : Prog isa :=
+/-- `vg_ed448_scalar_base` with the field multiplications `F` (as `em` emits them), the point
+operations `P` and the inversion `inv` (`invertCall`). -/
+def scalarBaseWith (F : Field) (P : Point64.Ops) (inv : Prog isa) (em : List Item → Prog isa := inPlace F) : Prog isa :=
   .seq (.block entry) <| .seq bits <| .seq (.block stashOut) <| .seq (combLoop P) <|
-    .seq (.block restashOut) <| .seq inv (.block (encode F))
+    .seq (.block restashOut) <| .seq inv (em encodeItems)
 
 /-- The point operations call `vg_ed448_r64_point_double` and `vg_ed448_r64_point_add_affine`,
 and the inversion `vg_gf448_r64_sqn_mul`, keeping the output's address at `OUT`. -/
 def scalarBaseFor (v : FieldVariant) : Prog isa :=
-  scalarBaseWith v.field v.calls (invertCall v.field v.powName [OUT])
+  scalarBaseWith v.mulField v.calls (invertCall v.field v.powName [OUT]) (inCalls v.partField)
 
 def scalarBase : Prog isa := scalarBaseFor .scalar
 def scalarBaseAdx : Prog isa := scalarBaseFor .adx

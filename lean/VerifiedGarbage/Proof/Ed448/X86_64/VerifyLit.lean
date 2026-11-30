@@ -30,11 +30,11 @@ open VG VG.X86_64 VG.Impl.Ed448.X86_64
 
 materialize_code verifyRootLit := (rootCallFor .scalar : Prog isa)
 materialize_code verifyDecodeALit :=
-  (decode Impl.X448.X86_64.baseline 6 7 (rootCallFor .scalar) : Prog isa)
+  (decode FieldVariant.scalar.mulField 6 7 (rootCallFor .scalar) (inCalls FieldVariant.scalar.partField) : Prog isa)
 materialize_code verifyDecodeLit :=
-  (vdecode Impl.X448.X86_64.baseline (rootCallFor .scalar) : Prog isa)
+  (vdecode FieldVariant.scalar.mulField (rootCallFor .scalar) (inCalls FieldVariant.scalar.partField) : Prog isa)
 materialize_code verifyLoopLit := (vloop Point64.calls : Prog isa)
-materialize_code verifyFinishLit := (vfinish Impl.X448.X86_64.baseline Point64.calls : Prog isa)
+materialize_code verifyFinishLit := (vfinish FieldVariant.scalar.mulField FieldVariant.scalar.calls (inCalls FieldVariant.scalar.partField) : Prog isa)
 
 end VG.Proof.Ed448.X86_64
 

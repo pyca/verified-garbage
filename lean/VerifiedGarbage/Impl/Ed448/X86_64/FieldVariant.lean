@@ -27,6 +27,8 @@ end Point64
 
 namespace FieldVariant
 
+open VG.Impl.X448.X86_64 (keepIn keepOut ptr mulBody sqrBody mulXBody sqrXBody stores W)
+
 def field : FieldVariant → Impl.X448.X86_64.Field
   | .scalar => Impl.X448.X86_64.baseline
   | .adx => Impl.X448.X86_64.adx
@@ -53,6 +55,24 @@ def calls (v : FieldVariant) : Point64.Ops :=
 def callField : FieldVariant → Impl.X448.X86_64.Field
   | .scalar => Impl.X448.X86_64.baselineCall
   | .adx => Impl.X448.X86_64.adxCall
+
+/-- The multiplications, keeping `rbx` and `rsi`, in parts: the functions'
+code, and around it the operands' pointers and the result's stores. -/
+def partField : FieldVariant → PartField
+  | .scalar => {
+      mul := fun o a b => [.code (keepIn ++ (ptr .rsi a ++ ptr .rcx b)), .fn "vg_gf448_r64_mul" mulBody,
+        .code (stores o W ++ keepOut)]
+      sqr := fun o a => [.code (keepIn ++ ptr .rsi a), .fn "vg_gf448_r64_sqr" sqrBody, .code (stores o W ++ keepOut)]
+      a24 := Impl.X448.X86_64.baselineCall.a24 }
+  | .adx => {
+      mul := fun o a b => [.code (keepIn ++ (ptr .rsi a ++ ptr .rbx b)), .fn "vg_gf448_r64_mul_adx" mulXBody,
+        .code (stores o W ++ keepOut)]
+      sqr := fun o a => [.code (keepIn ++ ptr .rsi a), .fn "vg_gf448_r64_sqr_adx" sqrXBody,
+        .code (stores o W ++ keepOut)]
+      a24 := Impl.X448.X86_64.adxCall.a24 }
+
+/-- The multiplications of `partField` in place. -/
+def mulField (v : FieldVariant) : Impl.X448.X86_64.Field := v.partField.flat
 
 end FieldVariant
 end VG.Impl.Ed448.X86_64
