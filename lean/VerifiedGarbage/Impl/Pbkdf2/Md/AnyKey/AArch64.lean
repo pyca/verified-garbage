@@ -72,7 +72,7 @@ def initEntry (B : Nat) (short long : Prog isa) : Prog isa :=
 `vg_hmac_<hash>_init`, `vg_hmac_<hash>_finalize` and `vg_pbkdf2_hmac_<hash>`
 over hash function `H`: each is its `_scratch` form with its working space in
 a frame on the stack, sized to what `H`'s functions need, then its cleanup
-(`Impl.Scrub.AArch64.scrubOfC`), which clears the registers the code may
+(`Impl.Scrub.AArch64.scrubOfC`, `scrubH`), which clears the registers the code may
 write, the functions it calls included, and zeroes that stack, so
 that it returns without secret residue. -/
 
@@ -97,8 +97,14 @@ end Hash
 
 namespace Fn
 
-open VG.Impl.Scrub.AArch64 (scrubOfC)
+open VG.Impl.Scrub.AArch64 (scrubOf scrubOfC)
 open VG.Impl.StackScratch.AArch64 (withStackScratch)
+
+/-- The cleanup of HMAC's functions: the registers cleared in place for a hash
+whose state is under 32 bytes (MD5, SHA-1), which takes little time and clears
+fewer of them, and by a call for the others. -/
+def scrubH (H : Hash) (W : Nat) (c : Prog isa) : Prog isa :=
+  if H.P.N < 32 then scrubOf W 0 c else scrubOfC W 0 c
 
 /-- `vg_hmac_<hash>_init`: for a key of at most a block (the common case),
 `init_scratch` in a frame of the `initW` words it uses; for a longer key
@@ -106,12 +112,12 @@ open VG.Impl.StackScratch.AArch64 (withStackScratch)
 branch has its own cleanup, so that a short key zeroes only the small frame. -/
 def hmacInit (H : Hash) : Prog isa :=
   initEntry H.P.B
-    (scrubOfC (16 + 8 * H.initW) 0 (withStackScratch (8 * H.initW) .x4 H.hmacInit))
+    (scrubH H (16 + 8 * H.initW) (withStackScratch (8 * H.initW) .x4 H.hmacInit))
     (scrubOfC (16 + 8 * H.anyW) 0 (withStackScratch (8 * H.anyW) .x4 H.hmacInitAny))
 
 /-- `vg_hmac_<hash>_finalize`, in a frame of the `finW` words it uses. -/
 def hmacFin (H : Hash) : Prog isa :=
-  scrubOfC (16 + 8 * H.finW) 0 (withStackScratch (8 * H.finW) .x4 H.hmacFin)
+  scrubH H (16 + 8 * H.finW) (withStackScratch (8 * H.finW) .x4 H.hmacFin)
 
 /-- `vg_pbkdf2_hmac_<hash>`, with its working space in a frame of its own. -/
 def pbkdf2 (H : Hash) : Prog isa :=
