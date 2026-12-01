@@ -1838,474 +1838,32 @@ vg_ecdsa_brainpoolp384r1_verify:
 	movk x1, #0, lsl #32
 	movk x1, #0, lsl #48
 	str x1, [x0, #152]
-	movz x7, #0, lsl #0
-	ldr x4, [x0, #1696]
-	ldr x5, [x0, #1704]
-	ldr x16, [x0, #1712]
-	ldr x17, [x0, #1720]
-	movz x6, #51237, lsl #0
-	movk x6, #60062, lsl #16
-	movk x6, #43372, lsl #32
-	movk x6, #39534, lsl #48
-	movz x8, #0, lsl #0
-	movz x9, #0, lsl #0
-	movz x10, #0, lsl #0
-	movz x11, #0, lsl #0
-	movz x12, #0, lsl #0
-	movz x13, #0, lsl #0
-	movz x14, #0, lsl #0
-	movz x15, #0, lsl #0
-	ldr x1, [x0, #1552]
-	mul x2, x1, x4
-	adds x8, x8, x2
-	mul x2, x1, x5
-	adcs x9, x9, x2
-	mul x2, x1, x16
-	adcs x10, x10, x2
-	mul x2, x1, x17
-	adcs x11, x11, x2
-	ldr x3, [x0, #1728]
-	mul x2, x1, x3
-	adcs x12, x12, x2
-	ldr x3, [x0, #1736]
-	mul x2, x1, x3
-	adcs x13, x13, x2
-	ldr x3, [x0, #1736]
-	umulh x2, x1, x3
-	adcs x14, x14, x2
-	umulh x2, x1, x4
-	adds x9, x9, x2
-	umulh x2, x1, x5
-	adcs x10, x10, x2
-	umulh x2, x1, x16
-	adcs x11, x11, x2
-	umulh x2, x1, x17
-	adcs x12, x12, x2
-	ldr x3, [x0, #1728]
-	umulh x2, x1, x3
-	adcs x13, x13, x2
-	adcs x14, x14, x7
-	mul x1, x8, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
-	adds x8, x8, x2
-	ldr x3, [x0, #72]
-	mul x2, x1, x3
-	adcs x9, x9, x2
-	ldr x3, [x0, #80]
-	mul x2, x1, x3
-	adcs x10, x10, x2
-	ldr x3, [x0, #88]
-	mul x2, x1, x3
-	adcs x11, x11, x2
-	ldr x3, [x0, #96]
-	mul x2, x1, x3
-	adcs x12, x12, x2
-	ldr x3, [x0, #104]
-	mul x2, x1, x3
-	adcs x13, x13, x2
-	ldr x3, [x0, #104]
-	umulh x2, x1, x3
-	adcs x14, x14, x2
-	adcs x15, x15, x7
-	ldr x3, [x0, #64]
-	umulh x2, x1, x3
-	adds x9, x9, x2
-	ldr x3, [x0, #72]
-	umulh x2, x1, x3
-	adcs x10, x10, x2
-	ldr x3, [x0, #80]
-	umulh x2, x1, x3
-	adcs x11, x11, x2
-	ldr x3, [x0, #88]
-	umulh x2, x1, x3
-	adcs x12, x12, x2
-	ldr x3, [x0, #96]
-	umulh x2, x1, x3
-	adcs x13, x13, x2
-	adcs x14, x14, x7
-	adcs x15, x15, x7
-	ldr x1, [x0, #1560]
-	mul x2, x1, x4
-	adds x9, x9, x2
-	mul x2, x1, x5
-	adcs x10, x10, x2
-	mul x2, x1, x16
-	adcs x11, x11, x2
-	mul x2, x1, x17
-	adcs x12, x12, x2
-	ldr x3, [x0, #1728]
-	mul x2, x1, x3
-	adcs x13, x13, x2
-	ldr x3, [x0, #1736]
-	mul x2, x1, x3
-	adcs x14, x14, x2
-	ldr x3, [x0, #1736]
-	umulh x2, x1, x3
-	adcs x15, x15, x2
-	umulh x2, x1, x4
-	adds x10, x10, x2
-	umulh x2, x1, x5
-	adcs x11, x11, x2
-	umulh x2, x1, x16
-	adcs x12, x12, x2
-	umulh x2, x1, x17
-	adcs x13, x13, x2
-	ldr x3, [x0, #1728]
-	umulh x2, x1, x3
-	adcs x14, x14, x2
-	adcs x15, x15, x7
-	mul x1, x9, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
-	adds x9, x9, x2
-	ldr x3, [x0, #72]
-	mul x2, x1, x3
-	adcs x10, x10, x2
-	ldr x3, [x0, #80]
-	mul x2, x1, x3
-	adcs x11, x11, x2
-	ldr x3, [x0, #88]
-	mul x2, x1, x3
-	adcs x12, x12, x2
-	ldr x3, [x0, #96]
-	mul x2, x1, x3
-	adcs x13, x13, x2
-	ldr x3, [x0, #104]
-	mul x2, x1, x3
-	adcs x14, x14, x2
-	ldr x3, [x0, #104]
-	umulh x2, x1, x3
-	adcs x15, x15, x2
-	adcs x8, x8, x7
-	ldr x3, [x0, #64]
-	umulh x2, x1, x3
-	adds x10, x10, x2
-	ldr x3, [x0, #72]
-	umulh x2, x1, x3
-	adcs x11, x11, x2
-	ldr x3, [x0, #80]
-	umulh x2, x1, x3
-	adcs x12, x12, x2
-	ldr x3, [x0, #88]
-	umulh x2, x1, x3
-	adcs x13, x13, x2
-	ldr x3, [x0, #96]
-	umulh x2, x1, x3
-	adcs x14, x14, x2
-	adcs x15, x15, x7
-	adcs x8, x8, x7
-	ldr x1, [x0, #1568]
-	mul x2, x1, x4
-	adds x10, x10, x2
-	mul x2, x1, x5
-	adcs x11, x11, x2
-	mul x2, x1, x16
-	adcs x12, x12, x2
-	mul x2, x1, x17
-	adcs x13, x13, x2
-	ldr x3, [x0, #1728]
-	mul x2, x1, x3
-	adcs x14, x14, x2
-	ldr x3, [x0, #1736]
-	mul x2, x1, x3
-	adcs x15, x15, x2
-	ldr x3, [x0, #1736]
-	umulh x2, x1, x3
-	adcs x8, x8, x2
-	umulh x2, x1, x4
-	adds x11, x11, x2
-	umulh x2, x1, x5
-	adcs x12, x12, x2
-	umulh x2, x1, x16
-	adcs x13, x13, x2
-	umulh x2, x1, x17
-	adcs x14, x14, x2
-	ldr x3, [x0, #1728]
-	umulh x2, x1, x3
-	adcs x15, x15, x2
-	adcs x8, x8, x7
-	mul x1, x10, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
-	adds x10, x10, x2
-	ldr x3, [x0, #72]
-	mul x2, x1, x3
-	adcs x11, x11, x2
-	ldr x3, [x0, #80]
-	mul x2, x1, x3
-	adcs x12, x12, x2
-	ldr x3, [x0, #88]
-	mul x2, x1, x3
-	adcs x13, x13, x2
-	ldr x3, [x0, #96]
-	mul x2, x1, x3
-	adcs x14, x14, x2
-	ldr x3, [x0, #104]
-	mul x2, x1, x3
-	adcs x15, x15, x2
-	ldr x3, [x0, #104]
-	umulh x2, x1, x3
-	adcs x8, x8, x2
-	adcs x9, x9, x7
-	ldr x3, [x0, #64]
-	umulh x2, x1, x3
-	adds x11, x11, x2
-	ldr x3, [x0, #72]
-	umulh x2, x1, x3
-	adcs x12, x12, x2
-	ldr x3, [x0, #80]
-	umulh x2, x1, x3
-	adcs x13, x13, x2
-	ldr x3, [x0, #88]
-	umulh x2, x1, x3
-	adcs x14, x14, x2
-	ldr x3, [x0, #96]
-	umulh x2, x1, x3
-	adcs x15, x15, x2
-	adcs x8, x8, x7
-	adcs x9, x9, x7
-	ldr x1, [x0, #1576]
-	mul x2, x1, x4
-	adds x11, x11, x2
-	mul x2, x1, x5
-	adcs x12, x12, x2
-	mul x2, x1, x16
-	adcs x13, x13, x2
-	mul x2, x1, x17
-	adcs x14, x14, x2
-	ldr x3, [x0, #1728]
-	mul x2, x1, x3
-	adcs x15, x15, x2
-	ldr x3, [x0, #1736]
-	mul x2, x1, x3
-	adcs x8, x8, x2
-	ldr x3, [x0, #1736]
-	umulh x2, x1, x3
-	adcs x9, x9, x2
-	umulh x2, x1, x4
-	adds x12, x12, x2
-	umulh x2, x1, x5
-	adcs x13, x13, x2
-	umulh x2, x1, x16
-	adcs x14, x14, x2
-	umulh x2, x1, x17
-	adcs x15, x15, x2
-	ldr x3, [x0, #1728]
-	umulh x2, x1, x3
-	adcs x8, x8, x2
-	adcs x9, x9, x7
-	mul x1, x11, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
-	adds x11, x11, x2
-	ldr x3, [x0, #72]
-	mul x2, x1, x3
-	adcs x12, x12, x2
-	ldr x3, [x0, #80]
-	mul x2, x1, x3
-	adcs x13, x13, x2
-	ldr x3, [x0, #88]
-	mul x2, x1, x3
-	adcs x14, x14, x2
-	ldr x3, [x0, #96]
-	mul x2, x1, x3
-	adcs x15, x15, x2
-	ldr x3, [x0, #104]
-	mul x2, x1, x3
-	adcs x8, x8, x2
-	ldr x3, [x0, #104]
-	umulh x2, x1, x3
-	adcs x9, x9, x2
-	adcs x10, x10, x7
-	ldr x3, [x0, #64]
-	umulh x2, x1, x3
-	adds x12, x12, x2
-	ldr x3, [x0, #72]
-	umulh x2, x1, x3
-	adcs x13, x13, x2
-	ldr x3, [x0, #80]
-	umulh x2, x1, x3
-	adcs x14, x14, x2
-	ldr x3, [x0, #88]
-	umulh x2, x1, x3
-	adcs x15, x15, x2
-	ldr x3, [x0, #96]
-	umulh x2, x1, x3
-	adcs x8, x8, x2
-	adcs x9, x9, x7
-	adcs x10, x10, x7
-	ldr x1, [x0, #1584]
-	mul x2, x1, x4
-	adds x12, x12, x2
-	mul x2, x1, x5
-	adcs x13, x13, x2
-	mul x2, x1, x16
-	adcs x14, x14, x2
-	mul x2, x1, x17
-	adcs x15, x15, x2
-	ldr x3, [x0, #1728]
-	mul x2, x1, x3
-	adcs x8, x8, x2
-	ldr x3, [x0, #1736]
-	mul x2, x1, x3
-	adcs x9, x9, x2
-	ldr x3, [x0, #1736]
-	umulh x2, x1, x3
-	adcs x10, x10, x2
-	umulh x2, x1, x4
-	adds x13, x13, x2
-	umulh x2, x1, x5
-	adcs x14, x14, x2
-	umulh x2, x1, x16
-	adcs x15, x15, x2
-	umulh x2, x1, x17
-	adcs x8, x8, x2
-	ldr x3, [x0, #1728]
-	umulh x2, x1, x3
-	adcs x9, x9, x2
-	adcs x10, x10, x7
-	mul x1, x12, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
-	adds x12, x12, x2
-	ldr x3, [x0, #72]
-	mul x2, x1, x3
-	adcs x13, x13, x2
-	ldr x3, [x0, #80]
-	mul x2, x1, x3
-	adcs x14, x14, x2
-	ldr x3, [x0, #88]
-	mul x2, x1, x3
-	adcs x15, x15, x2
-	ldr x3, [x0, #96]
-	mul x2, x1, x3
-	adcs x8, x8, x2
-	ldr x3, [x0, #104]
-	mul x2, x1, x3
-	adcs x9, x9, x2
-	ldr x3, [x0, #104]
-	umulh x2, x1, x3
-	adcs x10, x10, x2
-	adcs x11, x11, x7
-	ldr x3, [x0, #64]
-	umulh x2, x1, x3
-	adds x13, x13, x2
-	ldr x3, [x0, #72]
-	umulh x2, x1, x3
-	adcs x14, x14, x2
-	ldr x3, [x0, #80]
-	umulh x2, x1, x3
-	adcs x15, x15, x2
-	ldr x3, [x0, #88]
-	umulh x2, x1, x3
-	adcs x8, x8, x2
-	ldr x3, [x0, #96]
-	umulh x2, x1, x3
-	adcs x9, x9, x2
-	adcs x10, x10, x7
-	adcs x11, x11, x7
-	ldr x1, [x0, #1592]
-	mul x2, x1, x4
-	adds x13, x13, x2
-	mul x2, x1, x5
-	adcs x14, x14, x2
-	mul x2, x1, x16
-	adcs x15, x15, x2
-	mul x2, x1, x17
-	adcs x8, x8, x2
-	ldr x3, [x0, #1728]
-	mul x2, x1, x3
-	adcs x9, x9, x2
-	ldr x3, [x0, #1736]
-	mul x2, x1, x3
-	adcs x10, x10, x2
-	ldr x3, [x0, #1736]
-	umulh x2, x1, x3
-	adcs x11, x11, x2
-	umulh x2, x1, x4
-	adds x14, x14, x2
-	umulh x2, x1, x5
-	adcs x15, x15, x2
-	umulh x2, x1, x16
-	adcs x8, x8, x2
-	umulh x2, x1, x17
-	adcs x9, x9, x2
-	ldr x3, [x0, #1728]
-	umulh x2, x1, x3
-	adcs x10, x10, x2
-	adcs x11, x11, x7
-	mul x1, x13, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
-	adds x13, x13, x2
-	ldr x3, [x0, #72]
-	mul x2, x1, x3
-	adcs x14, x14, x2
-	ldr x3, [x0, #80]
-	mul x2, x1, x3
-	adcs x15, x15, x2
-	ldr x3, [x0, #88]
-	mul x2, x1, x3
-	adcs x8, x8, x2
-	ldr x3, [x0, #96]
-	mul x2, x1, x3
-	adcs x9, x9, x2
-	ldr x3, [x0, #104]
-	mul x2, x1, x3
-	adcs x10, x10, x2
-	ldr x3, [x0, #104]
-	umulh x2, x1, x3
-	adcs x11, x11, x2
-	adcs x12, x12, x7
-	ldr x3, [x0, #64]
-	umulh x2, x1, x3
-	adds x14, x14, x2
-	ldr x3, [x0, #72]
-	umulh x2, x1, x3
-	adcs x15, x15, x2
-	ldr x3, [x0, #80]
-	umulh x2, x1, x3
-	adcs x8, x8, x2
-	ldr x3, [x0, #88]
-	umulh x2, x1, x3
-	adcs x9, x9, x2
-	ldr x3, [x0, #96]
-	umulh x2, x1, x3
-	adcs x10, x10, x2
-	adcs x11, x11, x7
-	adcs x12, x12, x7
-	ldr x2, [x0, #64]
-	subs x1, x14, x2
-	ldr x2, [x0, #72]
-	sbcs x3, x15, x2
-	ldr x2, [x0, #80]
-	sbcs x4, x8, x2
-	ldr x2, [x0, #88]
-	sbcs x5, x9, x2
-	ldr x2, [x0, #96]
-	sbcs x6, x10, x2
-	ldr x2, [x0, #104]
-	sbcs x16, x11, x2
-	sbcs x2, x12, x7
-	csel x14, x1, x14, hs
-	csel x15, x3, x15, hs
-	csel x8, x4, x8, hs
-	csel x9, x5, x9, hs
-	csel x10, x6, x10, hs
-	csel x11, x16, x11, hs
-	str x14, [x0, #1696]
-	str x15, [x0, #1704]
-	str x8, [x0, #1712]
-	str x9, [x0, #1720]
-	str x10, [x0, #1728]
-	str x11, [x0, #1736]
-	mov v29.d[0], x30
-	movz x1, #1744, lsl #0
-	movz x2, #1696, lsl #0
-	movz x3, #832, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
+	mov v31.d[1], x30
+	mov v31.d[0], x21
+	mov v30.d[0], x22
+	mov v30.d[1], x23
+	mov v27.d[0], x24
+	mov v27.d[1], x25
+	add x21, x0, #1696
+	add x22, x0, #1552
+	add x23, x0, #1696
+	bl {vg_brainpoolp384r1_prod}
+	umov x30, v31.d[1]
+	umov x21, v31.d[0]
+	umov x22, v30.d[0]
+	umov x23, v30.d[1]
+	umov x24, v27.d[0]
+	umov x25, v27.d[1]
+	mov v31.d[1], x30
+	mov v31.d[0], x21
+	mov v30.d[0], x22
+	mov v30.d[1], x23
+	mov v27.d[0], x24
+	mov v27.d[1], x25
+	add x21, x0, #1744
+	add x22, x0, #1696
+	add x23, x0, #832
+	bl {vg_brainpoolp384r1_prod}
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #736]
 	ldr x9, [x0, #744]
@@ -2395,12 +1953,10 @@ vg_ecdsa_brainpoolp384r1_verify:
 	str x11, [x0, #1720]
 	str x12, [x0, #1728]
 	str x13, [x0, #1736]
-	mov v29.d[0], x30
-	movz x1, #1744, lsl #0
-	movz x2, #1696, lsl #0
-	movz x3, #832, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
+	add x21, x0, #1744
+	add x22, x0, #1696
+	add x23, x0, #832
+	bl {vg_brainpoolp384r1_prod}
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #736]
 	ldr x9, [x0, #744]
@@ -2445,6 +2001,12 @@ vg_ecdsa_brainpoolp384r1_verify:
 	str x11, [x0, #1912]
 	str x12, [x0, #1920]
 	str x13, [x0, #1928]
+	umov x30, v31.d[1]
+	umov x21, v31.d[0]
+	umov x22, v30.d[0]
+	umov x23, v30.d[1]
+	umov x24, v27.d[0]
+	umov x25, v27.d[1]
 	movz x7, #0, lsl #0
 	ldr x1, [x0, #1984]
 	ldr x2, [x0, #1992]
@@ -2550,8 +2112,11 @@ vg_ecdsa_brainpoolp384r1_verify:
 	movz x17, #0, lsl #0
 	movi v16.2d, #0
 	movi v17.2d, #0
+	movi v27.2d, #0
 	movi v28.2d, #0
 	movi v29.2d, #0
+	movi v30.2d, #0
+	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0
 	sub sp, sp, #80

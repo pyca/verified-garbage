@@ -853,6 +853,8 @@ vg_ec_brainpoolp512r1_compress_public_key:
 	movi v25.2d, #0
 	movi v26.2d, #0
 	movi v28.2d, #0
+	movi v30.2d, #0
+	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0
 	ret
