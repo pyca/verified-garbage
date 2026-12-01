@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Cast5.AArch64
+public import VerifiedGarbage.Impl.CallLink.AArch64
 public import VerifiedGarbage.Impl.Modes.AArch64.CbcChained
 
 /-!
@@ -19,8 +20,9 @@ The core's one slot is the buffer's block. The key is the subkeys where the
 caller passed them, at `x0`, and the number of rounds in `x1`: neither the
 modes nor the block code write either, so `prepare` does nothing. `crypt`
 keeps the scratch buffer's address (`sb` = `x5`, which the block code
-overwrites) in `x16`, points `x2` at the buffer, and runs the block code,
-which reads the table of S-boxes from the static `VG_CAST5_S1234` and
+overwrites) in `x22` and the link in `x26`, points `x2` at the buffer, and
+calls the block code, `vg_cast5_encrypt_block`, which every one of these
+functions shares, and which reads the table of S-boxes from the static `VG_CAST5_S1234` and
 writes only `x2`–`x15` and `v0`–`v5`: it keeps `x23` and `x24`, which carry
 the data's address and the blocks left, and `x25`, where CBC encryption and the
 feedback modes keep the IV's address.
@@ -33,15 +35,16 @@ namespace VG.Impl.Cast5.AArch64
 open VG.AArch64
 open VG.Impl.Aes.AArch64 (sb movR)
 
-/-- `sb` to `x16`, `x2` to the buffer (at `sb`). -/
-def modeSetup : List Instr := [movR .x16 sb, movR .x2 sb]
+/-- `sb` to `x22`, `x2` to the buffer (at `sb`). -/
+def modeSetup : List Instr := [movR .x22 sb, movR .x2 sb]
 
-/-- `sb` back from `x16`. -/
-def modeFinish : List Instr := [movR sb .x16]
+/-- `sb` back from `x22`. -/
+def modeFinish : List Instr := [movR sb .x22]
 
 /-- The block code on the buffer. -/
 def cryptCode : Prog isa :=
-  .seq (.block modeSetup) (.seq encryptBlock (.block modeFinish))
+  .seq (.block modeSetup)
+    (.seq (CallLink.AArch64.viaReg .x26 "vg_cast5_encrypt_block" encryptBlock) (.block modeFinish))
 
 /-- CAST5's encrypting core of one block for the modes. -/
 def dirCore : Impl.Modes.AArch64.Core where

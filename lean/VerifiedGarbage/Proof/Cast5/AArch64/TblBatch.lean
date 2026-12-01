@@ -475,8 +475,8 @@ end VG.Proof.Cast5.AArch64.Tbl
 ## CAST5 on AArch64: one round on sixteen blocks
 
 `round_ok`: `round t up`, with `x5` at `Kmᵢ` in the subkeys, for a round `i`
-of Type `t`, leaves `R` in `A` and `L ^ f(R, Kmᵢ, Krᵢ)` in `B`, word by
-word, and moves `x5` to the next subkey (`up`) or the previous one.
+leaves `R` in `A` and `L ^ f(R, Kmᵢ, Krᵢ)` in `B`, word by
+word, and moves `x5` to the next round's subkeys, `x7` bytes on.
 -/
 
 namespace VG.Proof.Cast5.AArch64.Tbl
@@ -567,6 +567,14 @@ theorem RFrame.trans {gs : List Reg} {vs : List VReg} {a b c : State} (h₁ : RF
     (h₂ : RFrame gs vs b c) : RFrame gs vs a c :=
   ⟨fun r hr => (h₂.g r hr).trans (h₁.g r hr), fun r hr => (h₂.v r hr).trans (h₁.v r hr),
     h₂.mem.trans h₁.mem, h₂.rd.trans h₁.rd, h₂.wr.trans h₁.wr, h₂.sp.trans h₁.sp, h₂.syms.trans h₁.syms⟩
+
+theorem RFrame.refl (gs : List Reg) (vs : List VReg) (s : State) : RFrame gs vs s s :=
+  ⟨fun _ _ => rfl, fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+theorem RFrame.write {gs : List Reg} {vs : List VReg} {s u : State} (h : RFrame gs vs s u) {d : Reg}
+    (hd : d ∈ gs) (a : BitVec 64) : RFrame gs vs s (u.write .x d a) :=
+  h.trans ⟨fun r hr => gpr_write_of_ne _ _ _ fun e => hr (by rw [e]; exact hd), fun _ _ => rfl, rfl, rfl, rfl,
+    rfl, rfl⟩
 
 theorem RFrame.mono {gs gs' : List Reg} {vs vs' : List VReg} {a b : State} (h : RFrame gs vs a b)
     (hg : ∀ r ∈ gs, r ∈ gs') (hv : ∀ r ∈ vs, r ∈ vs') : RFrame gs' vs' a b :=
@@ -688,40 +696,61 @@ theorem combine_run (s : State) (t j : Nat) :
 theorem sbox_run {s : State} (h9 : s.gpr .x9 = s.syms planesSym) (hc : Consts s) {j : Nat} (hj : j < 4)
     (t : Nat) (x : Nat → Word) (hx : ∀ n < 16, vbyte (s.v (idxReg j)) n = Spec.Cast5.byte (x n) j)
     (hprev : 0 < j → ∀ n < 16, lane s.v fReg n = fAcc t (x n) (j - 1)) :
-    ∃ s', runBlock isa (lookup j j ++ words ++ combine t j) s = some s' ∧
+    ∃ s₁ s', runBlock isa (sboxWords j) s = some s₁ ∧ VOnly stepRegs s s₁ ∧
+      runBlock isa (combine t j) s₁ = some s' ∧
       (∀ n < 16, lane s'.v fReg n = fAcc t (x n) j) ∧ VOnly stepRegs s s' := by
   obtain ⟨s₁, r₁, v₁, o₁⟩ := lookup_run h9 hc (t := j) (by omega_using [hj]) hj
   obtain ⟨s₂, r₂, v₂, o₂⟩ := words_run s₁
   obtain ⟨s₃, r₃, v₃, o₃⟩ := combine_run s₂ t j
-  refine ⟨s₃, VG.AArch64.Tbl.runBlock_cat_some (VG.AArch64.Tbl.runBlock_cat_some r₁ r₂) r₃, ?_, ?_⟩
-  · intro n hn
-    obtain hk : n / 4 < 4 := by omega_using [hn]
-    obtain hl : n % 4 < 4 := by omega_using []
-    obtain w : vword (s₂.v (wordReg (n / 4))) (n % 4) = sbox j (Spec.Cast5.byte (x n) j) := by
-      refine word_ext fun b hb => ?_
-      rw [← vbyte_word _ hb, v₂ _ hk _ hl _ hb, show 4 * (n / 4) + n % 4 = n by omega_using [], v₁ _ hb _ hn, hx n hn]
-    obtain f₂ : s₂.v (fReg (n / 4)) = s.v (fReg (n / 4)) := by
-      rw [o₂.2 _ (fReg_notin _ hk).2, o₁.2 _ (fReg_notin _ hk).1]
-    simp only [lane]
-    rw [v₃ _ hk, vword_cop _ _ _ _ hl, w, f₂]
-    rcases j with _ | j'
-    · rfl
-    · have hp := hprev (Nat.succ_pos _) n hn
-      simp only [lane, Nat.add_sub_cancel] at hp
-      rw [ite_eq_right (Nat.succ_ne_zero _), hp]
-      rfl
-  · exact ((Proof.Blowfish.AArch64.VOnly.mono o₁ (by decide)).trans (Proof.Blowfish.AArch64.VOnly.mono o₂ (by decide))).trans
-      (Proof.Blowfish.AArch64.VOnly.mono o₃ (by decide))
+  have o₁₂ : VOnly stepRegs s s₂ :=
+    (Proof.Blowfish.AArch64.VOnly.mono o₁ (by decide)).trans (Proof.Blowfish.AArch64.VOnly.mono o₂ (by decide))
+  refine ⟨s₂, s₃, VG.AArch64.Tbl.runBlock_cat_some r₁ r₂, o₁₂, r₃, ?_,
+    o₁₂.trans (Proof.Blowfish.AArch64.VOnly.mono o₃ (by decide))⟩
+  intro n hn
+  obtain hk : n / 4 < 4 := by omega_using [hn]
+  obtain hl : n % 4 < 4 := by omega_using []
+  obtain w : vword (s₂.v (wordReg (n / 4))) (n % 4) = sbox j (Spec.Cast5.byte (x n) j) := by
+    refine word_ext fun b hb => ?_
+    rw [← vbyte_word _ hb, v₂ _ hk _ hl _ hb, show 4 * (n / 4) + n % 4 = n by omega_using [], v₁ _ hb _ hn, hx n hn]
+  obtain f₂ : s₂.v (fReg (n / 4)) = s.v (fReg (n / 4)) := by
+    rw [o₂.2 _ (fReg_notin _ hk).2, o₁.2 _ (fReg_notin _ hk).1]
+  simp only [lane]
+  rw [v₃ _ hk, vword_cop _ _ _ _ hl, w, f₂]
+  rcases j with _ | j'
+  · rfl
+  · have hp := hprev (Nat.succ_pos _) n hn
+    simp only [lane, Nat.add_sub_cancel] at hp
+    rw [ite_eq_right (Nat.succ_ne_zero _), hp]
+    rfl
 
-theorem f_eq (t : Nat) :
-    f t = (lookup 0 0 ++ words ++ combine t 0) ++ ((lookup 1 1 ++ words ++ combine t 1) ++
-      ((lookup 2 2 ++ words ++ combine t 2) ++ ((lookup 3 3 ++ words ++ combine t 3) ++ []))) := rfl
+/-- `x14` and `x13` select the Type `t`. -/
+structure TypeIs (s : State) (t : Nat) : Prop where
+  ok : t = 1 ∨ t = 2 ∨ t = 3
+  two : (s.gpr .x14 == 0) = decide (t ≠ 2)
+  three : (s.gpr .x13 == 0) = decide (t ≠ 3)
+
+theorem TypeIs.vOnly {s u : State} {t : Nat} (h : TypeIs s t) {vs : List VReg} (o : VOnly vs s u) : TypeIs u t :=
+  ⟨h.ok, by rw [o.gpr]; exact h.two, by rw [o.gpr]; exact h.three⟩
+
+/-- `byType` runs the code of the Type. -/
+theorem byType_wp {s : State} {t : Nat} (h : TypeIs s t) {c : Nat → List Instr} {Q : State → Prop} {s' : State}
+    (r : runBlock isa (c t) s = some s') (hq : Q s') : WP isa (byType c) s Q := by
+  have e14 := Proof.MlKem.AArch64.eval_nonzero s .x14
+  have e13 := Proof.MlKem.AArch64.eval_nonzero s .x13
+  rw [bne, h.two] at e14
+  rw [bne, h.three] at e13
+  unfold byType
+  rcases h.ok with rfl | rfl | rfl
+  · exact WP.ite false e14 (fun h => by cases h) fun _ =>
+      WP.ite false e13 (fun h => by cases h) fun _ => WP.of_runBlock ⟨s', r, hq⟩
+  · exact WP.ite true e14 (fun _ => WP.of_runBlock ⟨s', r, hq⟩) (fun h => by cases h)
+  · exact WP.ite false e14 (fun h => by cases h) fun _ =>
+      WP.ite true e13 (fun _ => WP.of_runBlock ⟨s', r, hq⟩) (fun h => by cases h)
 
 /-- `f`'s S-boxes and operations, of sixteen words whose byte planes are in `idxReg`. -/
-theorem f_run {s : State} (h9 : s.gpr .x9 = s.syms planesSym) (hc : Consts s) (t : Nat) (x : Nat → Word)
-    (hx : ∀ j < 4, ∀ n < 16, vbyte (s.v (idxReg j)) n = Spec.Cast5.byte (x n) j) :
-    ∃ s', runBlock isa (f t) s = some s' ∧ (∀ n < 16, lane s'.v fReg n = fAcc t (x n) 3) ∧
-      VOnly stepRegs s s' := by
+theorem f_ok {s : State} (h9 : s.gpr .x9 = s.syms planesSym) (hc : Consts s) {t : Nat} (ht : TypeIs s t)
+    (x : Nat → Word) (hx : ∀ j < 4, ∀ n < 16, vbyte (s.v (idxReg j)) n = Spec.Cast5.byte (x n) j) :
+    WP isa f s fun s' => (∀ n < 16, lane s'.v fReg n = fAcc t (x n) 3) ∧ VOnly stepRegs s s' := by
   obtain keep : ∀ {u : State}, VOnly stepRegs s u →
       u.gpr .x9 = u.syms planesSym ∧ Consts u ∧
         (∀ j < 4, ∀ n < 16, vbyte (u.v (idxReg j)) n = Spec.Cast5.byte (x n) j) := by
@@ -730,22 +759,18 @@ theorem f_run {s : State} (h9 : s.gpr .x9 = s.syms planesSym) (hc : Consts s) (t
     · rw [hu.2 _ const_notin_step.1]; exact hc.1 e he
     · rw [hu.2 _ const_notin_step.2]; exact hc.2 e he
     · rw [hu.2 _ (idx_notin_step j hj)]; exact hx j hj n hn
-  obtain ⟨s₀, r₀, v₀, o₀⟩ := sbox_run h9 hc (by decide : 0 < 4) t x (hx 0 (by decide)) (by intro h; omega)
-  obtain k₀ := keep o₀
-  obtain ⟨s₁, r₁, v₁, o₁⟩ := sbox_run k₀.1 k₀.2.1 (by decide : 1 < 4) t x (k₀.2.2 1 (by decide))
-    (fun _ n hn => v₀ n hn)
-  obtain p₁ := o₀.trans o₁
-  obtain k₁ := keep p₁
-  obtain ⟨s₂, r₂, v₂, o₂⟩ := sbox_run k₁.1 k₁.2.1 (by decide : 2 < 4) t x (k₁.2.2 2 (by decide))
-    (fun _ n hn => v₁ n hn)
-  obtain p₂ := p₁.trans o₂
-  obtain k₂ := keep p₂
-  obtain ⟨s₃, r₃, v₃, o₃⟩ := sbox_run k₂.1 k₂.2.1 (by decide : 3 < 4) t x (k₂.2.2 3 (by decide))
-    (fun _ n hn => v₂ n hn)
-  refine ⟨s₃, ?_, v₃, p₂.trans o₃⟩
-  rw [f_eq]
-  exact VG.AArch64.Tbl.runBlock_cat_some r₀ (VG.AArch64.Tbl.runBlock_cat_some r₁
-    (VG.AArch64.Tbl.runBlock_cat_some r₂ (VG.AArch64.Tbl.runBlock_cat_some r₃ runBlock_nil)))
+  obtain step : ∀ j < 3, ∀ u, VOnly stepRegs s u → (∀ n < 16, lane u.v fReg n = fAcc t (x n) j) →
+      WP isa (fStep (j + 1)) u fun v => (∀ n < 16, lane v.v fReg n = fAcc t (x n) (j + 1)) ∧ VOnly stepRegs s v := by
+    intro j hj u hu hl
+    obtain k := keep hu
+    obtain ⟨u₁, v, r₁, o₁, r₂, l, o⟩ := sbox_run k.1 k.2.1 (j := j + 1) (by omega_using [hj]) t x
+      (k.2.2 _ (by omega_using [hj])) (fun _ n hn => hl n hn)
+    exact WP.seq (WP.of_runBlock ⟨u₁, r₁, byType_wp (ht.vOnly (hu.trans o₁)) r₂ ⟨l, hu.trans o⟩⟩)
+  obtain ⟨u₁, s₀, r₁, -, r₂, v₀, o₀⟩ := sbox_run h9 hc (by decide : 0 < 4) t x (hx 0 (by decide)) (by intro h; omega)
+  unfold f
+  refine WP.seq (WP.of_runBlock ⟨s₀, VG.AArch64.Tbl.runBlock_cat_some r₁ r₂, ?_⟩)
+  refine WP.seq (WP.mono (step 0 (by decide) s₀ o₀ v₀) fun v ⟨l, o⟩ => ?_)
+  exact WP.seq (WP.mono (step 1 (by decide) v o l) fun v ⟨l, o⟩ => step 2 (by decide) v o l)
 
 /-! ## The rotation -/
 
@@ -1022,7 +1047,7 @@ def preRegs : List VReg := rotRegs ++ planesRegs ++ stepRegs
 def roundV : List VReg := .v27 :: preRegs ++ halfRegs
 
 /-- The general-purpose registers a round writes. -/
-def roundG : List Reg := [.x4, .x5, .x6, .x13, .x14, .x15]
+def roundG : List Reg := [.x4, .x5, .x6, .x8, .x13, .x14, .x15]
 
 theorem half_notin_pre : ∀ k < 4, aReg k ∉ preRegs ∧ bReg k ∉ preRegs ∧ aReg k ∉ [VReg.v0, mulReg] ∧
     bReg k ∉ [VReg.v0, mulReg] := by decide
@@ -1030,33 +1055,95 @@ theorem fReg_notin_planes : ∀ k < 4, fReg k ∉ planesRegs := by decide
 theorem consts_notin : c64 ∉ preRegs ∧ c128 ∉ preRegs ∧ c64 ∉ [VReg.v0, mulReg] ∧ c128 ∉ [VReg.v0, mulReg] := by
   decide
 theorem mul_notin_f : mulReg ∉ fRegs := by decide
-theorem round_eq (t : Nat) (up : Bool) :
-    round t up = subkeys ++ (((List.range 4).map fun k => (op t 0).instr (fReg k) .v0 (bReg k)) ++
-      ((List.range 4).flatMap rotl ++ (planes fReg ++ (f t ++ (feistel ++
-        [if up then .addImm .x .x5 .x5 4 else .subImm .x .x5 .x5 4]))))) := by
-  simp only [round, List.append_assoc]
+/-- The code of the rounds' Types from round `m` on, `l` of them left, where
+round `m` is the cipher's round `ri m`: two bits each, then a 1. -/
+def typeCode (ri : Nat → Nat) (m : Nat) : Nat → Nat
+  | 0 => 1
+  | l + 1 => (ri m + 2) % 3 + 4 * typeCode ri (m + 1) l
 
-/-- Round `i`, of Type `t`, on the sixteen blocks: `(L, R) := (R, L ^ f(R, Kmᵢ, Krᵢ))`, the
+theorem typeCode_pos (ri : Nat → Nat) (m l : Nat) : 1 ≤ typeCode ri m l := by
+  induction l generalizing m with
+  | zero => exact Nat.le_refl _
+  | succ l ih => have := ih (m + 1); simp only [typeCode]; omega
+
+theorem typeCode_lt (ri : Nat → Nat) (m l : Nat) : typeCode ri m l < 2 * 4 ^ l := by
+  induction l generalizing m with
+  | zero => simp [typeCode]
+  | succ l ih => have := ih (m + 1); simp only [typeCode, Nat.pow_succ]; omega
+
+/-- The Type of round `i`. -/
+def typeOf (i : Nat) : Nat := (i + 2) % 3 + 1
+
+theorem typeOf_ok (i : Nat) : (typeOf i = 1 ∨ typeOf i = 2 ∨ typeOf i = 3) ∧ i % 3 = typeOf i % 3 := by
+  unfold typeOf; omega
+
+/-- `typeBits` takes the next Type out. -/
+theorem typeBits_ok {s : State} {i c : Nat} (hc : c < 2 ^ 40) (h8 : s.gpr .x8 = BitVec.ofNat 64 ((i + 2) % 3 + 4 * c)) :
+    WP isa (.block typeBits) s fun u => TypeIs u (typeOf i) ∧ u.gpr .x8 = BitVec.ofNat 64 c ∧
+      RFrame [.x8, .x13, .x14] [] s u := by
+  unfold typeBits
+  crun [h8]
+  have hv : (i + 2) % 3 < 3 := Nat.mod_lt _ (by decide)
+  have e1 : BitVec.setWidth 64 (1 : BitVec 16) = 1#64 := rfl
+  obtain ⟨tc, htc⟩ : ∃ tc, (i + 2) % 3 = tc := ⟨_, rfl⟩
+  rw [htc] at hv
+  rw [htc]
+  have e2 : tc + 4 * c < 2 ^ 64 := by omega_using [hv, hc]
+  have sh : BitVec.ofNat 64 (tc + 4 * c) >>> 1 = BitVec.ofNat 64 ((tc + 4 * c) / 2) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+    omega_using [hv, hc]
+  have sh' : BitVec.ofNat 64 ((tc + 4 * c) / 2) >>> 1 = BitVec.ofNat 64 c := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+    omega_using [hv, hc]
+  have bit (v : Nat) (h : v < 2 ^ 64) : (BitVec.ofNat 64 v &&& 1#64 == 0) = decide (v % 2 = 0) := by
+    rw [Bool.eq_iff_iff, beq_iff_eq, decide_eq_true_iff, ← BitVec.toNat_inj, BitVec.toNat_and, BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt h]
+    show v &&& 1 = 0 ↔ _
+    rw [Nat.and_one_is_mod]
+  have tv : tc = 0 ∨ tc = 1 ∨ tc = 2 := by omega_using [hv]
+  refine ⟨⟨(typeOf_ok i).1, ?_, ?_⟩, by rw [sh, sh'],
+    (((((RFrame.refl _ _ s).write (by decide) _).write (by decide) _).write (by decide) _).write (by decide) _).write
+      (by decide) _⟩
+  · rw [gpr_write_of_ne _ _ _ (by decide), gpr_write_of_ne _ _ _ (by decide), gpr_write_of_ne _ _ _ (by decide),
+      gpr_write_self, BitVec.setWidth_eq, e1, bit _ e2, typeOf, htc]
+    rcases tv with rfl | rfl | rfl <;> rw [decide_eq_decide] <;> omega_using []
+  · rw [gpr_write_of_ne _ _ _ (by decide), gpr_write_self, BitVec.setWidth_eq, e1, sh, bit _ (by omega_using [e2]),
+      typeOf, htc]
+    rcases tv with rfl | rfl | rfl <;> rw [decide_eq_decide] <;> omega_using []
+
+/-- Round `i` on the sixteen blocks: `(L, R) := (R, L ^ f(R, Kmᵢ, Krᵢ))`, the
 subkeys read at `x5` and `x5 + 64`. -/
-theorem round_ok {s : State} {t i : Nat} (ht : t = 1 ∨ t = 2 ∨ t = 3) (hi : i % 3 = t % 3) (up : Bool)
+theorem round_ok {s : State} {i c : Nat} (hcc : c < 2 ^ 40)
+    (h8 : s.gpr .x8 = BitVec.ofNat 64 ((i + 2) % 3 + 4 * c))
     (h9 : s.gpr .x9 = s.syms planesSym) (hc : Consts s)
     (h0 : InRegions (s.rd ++ s.wr) (s.gpr .x5 + BitVec.ofNat 64 0) 4)
     (h64 : InRegions (s.rd ++ s.wr) (s.gpr .x5 + BitVec.ofNat 64 64) 4) :
-    WP isa (.block (round t up)) s fun s' =>
+    WP isa round s fun s' =>
       (∀ n < 16, lane s'.v aReg n = lane s.v bReg n) ∧
       (∀ n < 16, lane s'.v bReg n = lane s.v aReg n ^^^
         Spec.Cast5.f i (lane s.v bReg n) (s.mem.readW (s.gpr .x5 + BitVec.ofNat 64 0) 32)
           (s.mem.readW (s.gpr .x5 + BitVec.ofNat 64 64) 32)) ∧
-      s'.gpr .x5 = (if up then s.gpr .x5 + 4 else s.gpr .x5 - 4) ∧ RFrame roundG roundV s s' := by
+      s'.gpr .x5 = s.gpr .x5 + s.gpr .x7 ∧ s'.gpr .x8 = BitVec.ofNat 64 c ∧
+      s'.gpr .x13 = BitVec.ofNat 64 c - BitVec.ofNat 64 1 ∧ RFrame roundG roundV s s' := by
   let km := s.mem.readW (s.gpr .x5 + BitVec.ofNat 64 0) 32
   let kr := s.mem.readW (s.gpr .x5 + BitVec.ofNat 64 64) 32
   obtain hr : kr.toNat % 32 < 32 := Nat.mod_lt _ (by decide)
-  let I (n : Nat) : Word := (opEval (op t 0) km (lane s.v bReg n)).rotateLeft (kr.toNat % 32)
-  rw [round_eq, WP.block_append_iff]
+  let I (n : Nat) : Word := (opEval (op (typeOf i) 0) km (lane s.v bReg n)).rotateLeft (kr.toNat % 32)
+  unfold round
+  rw [WP.seq_iff, WP.block_append_iff]
   refine WP.mono (subkeys_ok h0 h64) ?_
-  rintro u ⟨hv0, hmul, fr⟩
+  rintro u' ⟨hv0', hmul', fr'⟩
+  refine WP.mono (typeBits_ok hcc (by rw [fr'.g _ (by decide)]; exact h8)) ?_
+  rintro u ⟨ht, u8, fru⟩
+  obtain hv0 : ∀ l < 4, vword (u.v .v0) l = km := fun l hl => by rw [fru.v _ (by simp)]; exact hv0' l hl
+  obtain hmul : ∀ l < 4, vword (u.v mulReg) l = (1 : Word).rotateLeft (kr.toNat % 32) :=
+    fun l hl => by rw [fru.v _ (by simp)]; exact hmul' l hl
+  obtain fr : RFrame (.x8 :: subRegs) [.v0, mulReg] s u :=
+    (fr'.mono (by decide) (fun _ h => h)).trans (fru.mono (by decide) (fun _ h => absurd h List.not_mem_nil))
   have hp := half_notin_pre
-  obtain ⟨s₁, r₁, v₁, o₁⟩ := mask_run u (op t 0)
+  obtain ⟨s₁, r₁, v₁, o₁⟩ := mask_run u (op (typeOf i) 0)
   obtain ⟨s₂, r₂, v₂, o₂⟩ := rotls_run s₁
   obtain ⟨s₃, r₃, v₃, o₃⟩ := planes_run s₂ fReg fReg_notin_planes
   obtain o₁₂ : VOnly preRegs u s₂ := (vmono o₁ (by decide)).trans (vmono o₂ (by decide))
@@ -1081,19 +1168,16 @@ theorem round_ok {s : State} {t i : Nat} (ht : t = 1 ∨ t = 2 ∨ t = 3) (hi : 
   obtain hc₃ : Consts s₃ :=
     ⟨fun e he => by rw [o₁₃.2 _ consts_notin.1, fr.v _ consts_notin.2.2.1]; exact hc.1 e he,
       fun e he => by rw [o₁₃.2 _ consts_notin.2.1, fr.v _ consts_notin.2.2.2]; exact hc.2 e he⟩
-  obtain ⟨s₄, r₄, v₄, o₄⟩ := f_run h9₃ hc₃ t I hx
+  refine WP.seq (byType_wp ht r₁ (WP.seq (WP.of_runBlock ⟨s₃, VG.AArch64.Tbl.runBlock_cat_some r₂ r₃, ?_⟩)))
+  refine WP.seq (WP.mono (f_ok h9₃ hc₃ (ht.vOnly o₁₃) I hx) fun s₄ ⟨v₄, o₄⟩ => ?_)
   obtain o₁₄ : VOnly preRegs u s₄ := o₁₃.trans (vmono o₄ (by decide))
   obtain ⟨s₅, r₅, va, vb, o₅⟩ := feistel_run s₄
   obtain o₁₅ : VOnly (preRegs ++ halfRegs) u s₅ := (vmono o₁₄ (by decide)).trans (vmono o₅ (by decide))
-  let s₆ := s₅.write .x .x5 (if up then s₅.read .x .x5 + BitVec.ofNat _ 4 else s₅.read .x .x5 - BitVec.ofNat _ 4)
-  obtain r₆ : runBlock isa [if up then .addImm .x .x5 .x5 4 else .subImm .x .x5 .x5 4] s₅ = some s₆ := by
-    cases up
-    · rw [runBlock_cons]; simp only [Bool.false_eq_true, ite_false]
-      rw [exec_subImm_x (by decide), runStep_some, runBlock_nil]; rfl
-    · rw [runBlock_cons]; simp only [ite_true]
-      rw [exec_addImm_x (by decide), runStep_some, runBlock_nil]; rfl
-  obtain cat := @VG.AArch64.Tbl.runBlock_cat_some
-  refine WP.of_runBlock ⟨s₆, cat r₁ (cat r₂ (cat r₃ (cat r₄ (cat r₅ r₆)))), ?_, ?_, ?_, ?_⟩
+  let s₆ := s₅.write .x .x5 (s₅.read .x .x5 + s₅.read .x .x7)
+  let s₇ := s₆.write .x .x13 (s₆.read .x .x8 - BitVec.ofNat _ 1)
+  obtain r₆ : runBlock isa [.add .x .x5 .x5 .x7, .subImm .x .x13 .x8 1] s₅ = some s₇ := by
+    rw [runBlock_cons, exec_add, runStep_some, runBlock_cons, exec_subImm_x (by decide), runStep_some, runBlock_nil]
+  refine WP.of_runBlock ⟨s₇, VG.AArch64.Tbl.runBlock_cat_some r₅ r₆, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro n hn
     obtain hk : n / 4 < 4 := by omega_using [hn]
     simp only [lane]
@@ -1105,19 +1189,31 @@ theorem round_ok {s : State} {t i : Nat} (ht : t = 1 ∨ t = 2 ∨ t = 3) (hi : 
     simp only [lane] at hf ⊢
     show vword (s₅.v _) _ = _
     rw [vb _ hk, Proof.Blowfish.AArch64.vword_xor, hf, o₁₄.2 _ (hp _ hk).1, fr.v _ (hp _ hk).2.2.1,
-      f_eq_fAcc ht hi]
+      f_eq_fAcc (typeOf_ok i).1 (typeOf_ok i).2]
     rfl
-  · show (s₅.write .x .x5 _).gpr .x5 = _
+  · show (s₆.write .x .x13 _).gpr .x5 = _
+    rw [gpr_write_of_ne _ _ _ (by decide)]
+    show (s₅.write .x .x5 _).gpr .x5 = _
     rw [gpr_write_self]
     simp only [State.read, BitVec.setWidth_eq]
-    rw [o₁₅.gpr, fr.g _ (by decide)]
-    cases up <;> rfl
+    rw [o₁₅.gpr, fr.g _ (by decide), fr.g _ (by decide)]
+  · show (s₆.write .x .x13 _).gpr .x8 = _
+    rw [gpr_write_of_ne _ _ _ (by decide)]
+    show (s₅.write .x .x5 _).gpr .x8 = _
+    rw [gpr_write_of_ne _ _ _ (by decide), o₁₅.gpr, u8]
+  · show (s₆.write .x .x13 _).gpr .x13 = _
+    rw [gpr_write_self]
+    simp only [State.read, BitVec.setWidth_eq]
+    show (s₅.write .x .x5 _).gpr .x8 - _ = _
+    rw [gpr_write_of_ne _ _ _ (by decide), o₁₅.gpr, u8]
   · refine ⟨fun r hr => ?_, fun r hr => ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp only [roundG, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      show (s₆.write .x .x13 _).gpr r = _
+      rw [gpr_write_of_ne _ _ _ hr.2.2.2.2.1]
       show (s₅.write .x .x5 _).gpr r = _
       rw [gpr_write_of_ne _ _ _ hr.2.1, o₁₅.gpr, fr.g _ (by
         simp only [subRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
-        exact ⟨hr.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2⟩)]
+        exact ⟨hr.2.2.2.1, hr.1, hr.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2.1, hr.2.2.2.2.2.2⟩)]
     · have h27 : r ≠ .v27 := fun h => hr (h ▸ List.mem_cons_self)
       obtain hrest : r ∉ preRegs ++ halfRegs := fun h => hr (List.mem_cons_of_mem _ h)
       show s₅.v r = _
@@ -1140,7 +1236,7 @@ end VG.Proof.Cast5.AArch64.Tbl
 /-!
 ## CAST5 on AArch64: the rounds on sixteen blocks
 
-`cipherEnc_ok`, `cipherDec_ok`: `cipher up`, with the subkeys at `x0` and
+`rounds_ok`, `cipher_fold`: `cipher`, with the subkeys at `x0` and
 their number, 12 or 16, in `x16`, leaves in `A` and `B` the halves of each of
 the sixteen blocks after its rounds (`encFold`, `decFold`).
 -/
@@ -1172,14 +1268,14 @@ def Halves (v : VReg → BitVec 128) (lr : Nat → Word × Word) : Prop :=
 
 theorem consts_notin_round : c64 ∉ roundV ∧ c128 ∉ roundV := by decide
 
-theorem round_step {s u : State} {k : Schedule} (P : CPre s k) (fr : RFrame cipherG roundV s u) {t i : Nat}
-    (ht : t = 1 ∨ t = 2 ∨ t = 3) (hti : i % 3 = t % 3) (hi : 1 ≤ i ∧ i ≤ 16)
-    (h5 : u.gpr .x5 = u.gpr .x0 + BitVec.ofNat 64 (4 * (i - 1))) (up : Bool) {lr : Nat → Word × Word}
+theorem round_step {s u : State} {k : Schedule} (P : CPre s k) (fr : RFrame cipherG roundV s u) {i c : Nat}
+    (hcc : c < 2 ^ 40) (h8 : u.gpr .x8 = BitVec.ofNat 64 ((i + 2) % 3 + 4 * c)) (hi : 1 ≤ i ∧ i ≤ 16)
+    (h5 : u.gpr .x5 = u.gpr .x0 + BitVec.ofNat 64 (4 * (i - 1))) {lr : Nat → Word × Word}
     (hl : Halves u.v lr) :
-    WP isa (.block (round t up)) u fun v =>
+    WP isa round u fun v =>
       Halves v.v (fun n => Spec.Cast5.round k i (lr n)) ∧ RFrame cipherG roundV s v ∧
-      v.gpr .x5 = (if up then u.gpr .x5 + 4 else u.gpr .x5 - 4) ∧ v.gpr .x7 = u.gpr .x7 ∧
-      v.gpr .x8 = u.gpr .x8 := by
+      v.gpr .x5 = u.gpr .x5 + u.gpr .x7 ∧ v.gpr .x7 = u.gpr .x7 ∧ v.gpr .x8 = BitVec.ofNat 64 c ∧
+      v.gpr .x13 = BitVec.ofNat 64 c - BitVec.ofNat 64 1 := by
   obtain x0 : u.gpr .x0 = s.gpr .x0 := fr.g _ (by decide)
   obtain h9 : u.gpr .x9 = u.syms planesSym := by rw [fr.g _ (by decide), fr.syms]; exact P.x9
   obtain hc : Consts u :=
@@ -1194,224 +1290,179 @@ theorem round_step {s u : State} {k : Schedule} (P : CPre s k) (fr : RFrame ciph
     rw [e0]; exact CallLay.inRegions_sub sched (by omega_using [hi]) (by decide)
   obtain h64 : InRegions (u.rd ++ u.wr) (u.gpr .x5 + BitVec.ofNat 64 64) 4 := by
     rw [e64]; exact CallLay.inRegions_sub sched (by omega_using [hi]) (by decide)
-  refine WP.mono (round_ok ht hti up h9 hc h0 h64) ?_
-  rintro v ⟨va, vb, v5, vf⟩
+  refine WP.mono (round_ok hcc h8 h9 hc h0 h64) ?_
+  rintro v ⟨va, vb, v5, v8, v13, vf⟩
   refine ⟨fun n hn => ?_, fr.trans (vf.mono (by decide) (fun _ h => h)), v5, vf.g _ (by decide),
-    vf.g _ (by decide)⟩
+    v8, v13⟩
   show _ = Spec.Cast5.round k i (lr n)
   rw [va n hn, vb n hn, e0, e64, x0, fr.mem, P.key _ (by omega_using [hi]), P.key _ (by omega_using [hi]),
     ← hl n hn]
   rfl
 
-theorem countDown_ok {s u : State} (fr : RFrame cipherG roundV s u) {lr : Nat → Word × Word}
-    (hl : Halves u.v lr) :
-    WP isa (.block [.subImm .x .x7 .x7 1]) u fun v => Halves v.v lr ∧ RFrame cipherG roundV s v ∧
-      v.gpr .x5 = u.gpr .x5 ∧ v.gpr .x7 = u.gpr .x7 - BitVec.ofNat 64 1 ∧ v.gpr .x8 = u.gpr .x8 := by
-  refine WP.of_runBlock ⟨u.write .x .x7 (u.read .x .x7 - BitVec.ofNat _ 1), by
-    rw [runBlock_cons, exec_subImm_x (by decide), runStep_some, runBlock_nil], hl, ?_,
-    gpr_write_of_ne _ _ _ (by decide), gpr_write_self _ _ _ _, gpr_write_of_ne _ _ _ (by decide)⟩
-  refine fr.trans ⟨fun r hr => gpr_write_of_ne _ _ _ fun e => hr (by rw [e]; decide), fun _ _ => rfl, rfl, rfl,
-    rfl, rfl, rfl⟩
+/-- The rounds of a direction: the `m`th is round `ri m`, whose subkeys are
+`d` on from the last's, and gives the halves `fold m`. -/
+structure Dir (k : Schedule) (n : Nat) (d : Addr) (ri : Nat → Nat) (fold : Nat → Word × Word → Word × Word) : Prop where
+  range : ∀ m < n, 1 ≤ ri m ∧ ri m ≤ 16
+  step : ∀ m, m + 1 < n → ∀ x : Addr,
+    x + BitVec.ofNat 64 (4 * (ri m - 1)) + d = x + BitVec.ofNat 64 (4 * (ri (m + 1) - 1))
+  zero : ∀ lr, fold 0 lr = lr
+  succ : ∀ m < n, ∀ lr, fold (m + 1) lr = Spec.Cast5.round k (ri m) (fold m lr)
 
-theorem groupEnc_eq : group true = round 1 true ++ (round 2 true ++ (round 3 true ++
-    ([.subImm .x .x7 .x7 1] : List Instr))) := by
-  simp only [group, ite_true, List.append_assoc]
+theorem rounds_ok {s u : State} {k : Schedule} {n : Nat} {d : Addr} {ri : Nat → Nat}
+    {fold : Nat → Word × Word → Word × Word} (P : CPre s k) (fr : RFrame cipherG roundV s u)
+    (D : Dir k n d ri fold) (hn : 0 < n ∧ n ≤ 16) {lr : Nat → Word × Word} (hl : Halves u.v lr)
+    (h5 : u.gpr .x5 = u.gpr .x0 + BitVec.ofNat 64 (4 * (ri 0 - 1))) (h7 : u.gpr .x7 = d)
+    (h8 : u.gpr .x8 = BitVec.ofNat 64 (typeCode ri 0 n)) :
+    WP isa (.loop round (.nonzero .x .x13)) u fun v =>
+      Halves v.v (fun j => fold n (lr j)) ∧ RFrame cipherG roundV s v := by
+  refine WP.loop (M := isa) (fun q v => ∃ m, q = n - m ∧ m < n ∧ Halves v.v (fun j => fold m (lr j)) ∧
+      RFrame cipherG roundV s v ∧ v.gpr .x5 = v.gpr .x0 + BitVec.ofNat 64 (4 * (ri m - 1)) ∧ v.gpr .x7 = d ∧
+      v.gpr .x8 = BitVec.ofNat 64 (typeCode ri m (n - m))) (fun q v hv => ?_) n u
+    ⟨0, rfl, hn.1, fun j hj => (hl j hj).trans (D.zero _).symm, fr, h5, h7, h8⟩
+  obtain ⟨m, rfl, hm, hv, fv, v5, v7, v8⟩ := hv
+  obtain ⟨l, hl'⟩ : ∃ l, n - m = l + 1 := ⟨n - m - 1, by omega_using [hm]⟩
+  rw [hl'] at v8
+  have hc : typeCode ri (m + 1) l < 2 ^ 40 := by
+    have h1 := typeCode_lt ri (m + 1) l
+    have h2 : 4 ^ l ≤ 4 ^ 16 := Nat.pow_le_pow_right (by decide) (by omega_using [hl', hn])
+    have h3 : (4 : Nat) ^ 16 * 2 < 2 ^ 40 := by decide
+    omega_using [h1, h2, h3]
+  refine WP.mono (round_step P fv hc v8 (D.range m hm) v5 hv) ?_
+  rintro w ⟨hw, fw, w5, w7, w8, w13⟩
+  have hw' : Halves w.v (fun j => fold (m + 1) (lr j)) := fun j hj =>
+    (hw j hj).trans (D.succ m hm _).symm
+  have hp := typeCode_pos ri (m + 1) l
+  have e13 := Proof.MlKem.AArch64.eval_nonzero w .x13
+  have hx0 : w.gpr .x0 = v.gpr .x0 := (fw.g .x0 (by decide)).trans (fv.g .x0 (by decide)).symm
+  rcases l with _ | l'
+  · refine .inl ⟨by rw [e13, w13, typeCode]; rfl, ?_, fw⟩
+    rw [show n = m + 1 by omega_using [hl']]; exact hw'
+  · have hm' : m + 1 < n := by omega_using [hl']
+    have hne : (BitVec.ofNat 64 (typeCode ri (m + 1) (l' + 1)) - BitVec.ofNat 64 1 != 0) = true := by
+      have h4 := typeCode_pos ri (m + 1 + 1) l'
+      have h5 : 4 ≤ typeCode ri (m + 1) (l' + 1) := by
+        simp only [typeCode]; omega_using [h4]
+      rw [Offset.ofNat_sub_ofNat (by omega_using [h5])]
+      rw [bne_iff_ne]
+      intro h
+      have := congrArg BitVec.toNat h
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hc])] at this
+      simp at this
+      omega_using [this, h5]
+    refine .inr ⟨by rw [e13, w13, hne], n - (m + 1), by omega_using [hm'], m + 1, rfl, hm', hw', fw, ?_,
+      w7.trans v7, ?_⟩
+    · rw [w5, v5, v7, D.step m hm', hx0]
+    · rw [w8, show n - (m + 1) = l' + 1 by omega_using [hl']]
 
-theorem groupDec_eq : group false = round 3 false ++ (round 2 false ++ (round 1 false ++
-    ([.subImm .x .x7 .x7 1] : List Instr))) := by
-  simp only [group, Bool.false_eq_true, ite_false, List.append_assoc]
+/-- The round of a direction. -/
+def roundAt (up : Bool) (n m : Nat) : Nat := if up then m + 1 else n - m
 
-/-- Rounds `3 g + 1`, `3 g + 2`, `3 g + 3` of encryption. -/
-theorem groupEnc_ok {s u : State} {k : Schedule} (P : CPre s k) (fr : RFrame cipherG roundV s u) {g : Nat}
-    (hg : 3 * g + 3 ≤ 16) {lr : Nat → Word × Word} (hl : Halves u.v (fun n => encFold k (3 * g) (lr n)))
-    (h5 : u.gpr .x5 = u.gpr .x0 + BitVec.ofNat 64 (12 * g)) :
-    WP isa (.block (group true)) u fun v =>
-      Halves v.v (fun n => encFold k (3 * (g + 1)) (lr n)) ∧ RFrame cipherG roundV s v ∧
-      v.gpr .x5 = v.gpr .x0 + BitVec.ofNat 64 (12 * (g + 1)) ∧
-      v.gpr .x7 = u.gpr .x7 - BitVec.ofNat 64 1 ∧ v.gpr .x8 = u.gpr .x8 := by
-  obtain hdi : ∀ {v : State}, RFrame cipherG roundV s v → v.gpr .x0 = u.gpr .x0 :=
-    fun hv => (hv.g .x0 (by decide)).trans (fr.g .x0 (by decide)).symm
-  rw [groupEnc_eq, WP.block_append_iff]
-  refine WP.mono (round_step P fr (t := 1) (i := 3 * g + 1) (by decide) (by omega_arith) (by omega_arith)
-    (by rw [h5]; congr 2; omega_arith) true hl) fun v₁ ⟨l₁, f₁, a₁, b₁, c₁⟩ => ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (round_step P f₁ (t := 2) (i := 3 * g + 2) (by decide) (by omega_arith) (by omega_arith)
-    (by rw [a₁, ite_eq_left rfl, h5, hdi f₁, four, add_ofNat_add]; congr 2; omega_arith) true l₁)
-    fun v₂ ⟨l₂, f₂, a₂, b₂, c₂⟩ => ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (round_step P f₂ (t := 3) (i := 3 * g + 3) (by decide) (by omega_arith) (by omega_arith)
-    (by rw [a₂, ite_eq_left rfl, a₁, ite_eq_left rfl, h5, hdi f₂, four, add_ofNat_add, add_ofNat_add]
-        congr 2; omega_arith) true l₂) fun v₃ ⟨l₃, f₃, a₃, b₃, c₃⟩ => ?_
-  refine WP.mono (countDown_ok f₃ l₃) fun v₄ ⟨l₄, f₄, a₄, b₄, c₄⟩ => ?_
-  refine ⟨fun n hn => ?_, f₄, ?_, by rw [b₄, b₃, b₂, b₁], by rw [c₄, c₃, c₂, c₁]⟩
-  · show _ = encFold k (3 * (g + 1)) (lr n)
-    rw [show 3 * (g + 1) = 3 * g + 2 + 1 by omega_arith, encFold_succ, encFold_succ, encFold_succ]
-    exact l₄ n hn
-  · rw [a₄, a₃, ite_eq_left rfl, a₂, ite_eq_left rfl, a₁, ite_eq_left rfl, h5, hdi f₄, four,
-      add_ofNat_add, add_ofNat_add, add_ofNat_add, show 12 * g + 4 + 4 + 4 = 12 * (g + 1) by omega_arith]
+/-- The halves after the first `m` rounds of a direction. -/
+def foldAt (k : Schedule) (n : Nat) (up : Bool) (m : Nat) (lr : Word × Word) : Word × Word :=
+  if up then encFold k m lr else decFold k n m lr
 
-/-- Rounds `n - m`, `n - m - 1`, `n - m - 2` of decryption with `n` rounds,
-after the first `m`. -/
-theorem groupDec_ok {s u : State} {k : Schedule} (P : CPre s k) (fr : RFrame cipherG roundV s u) {n m : Nat}
-    (hm : m + 3 ≤ n) (hn : n ≤ 16) (h3 : (n - m) % 3 = 0) {lr : Nat → Word × Word}
-    (hl : Halves u.v (fun j => decFold k n m (lr j)))
-    (h5 : u.gpr .x5 = u.gpr .x0 + BitVec.ofNat 64 (4 * (n - m - 1))) :
-    WP isa (.block (group false)) u fun v =>
-      Halves v.v (fun j => decFold k n (m + 3) (lr j)) ∧ RFrame cipherG roundV s v ∧
-      v.gpr .x5 = u.gpr .x5 - 12 ∧ v.gpr .x7 = u.gpr .x7 - BitVec.ofNat 64 1 ∧ v.gpr .x8 = u.gpr .x8 := by
-  obtain hdi : ∀ {v : State}, RFrame cipherG roundV s v → v.gpr .x0 = u.gpr .x0 :=
-    fun hv => (hv.g .x0 (by decide)).trans (fr.g .x0 (by decide)).symm
-  have sub4 (x : Addr) (a : Nat) (ha : 4 ≤ a) :
-      x + BitVec.ofNat 64 a - 4 = x + BitVec.ofNat 64 (a - 4) := by
-    rw [show (4 : Addr) = BitVec.ofNat 64 4 from rfl, Offset.add_ofNat_sub _ ha]
-  rw [groupDec_eq, WP.block_append_iff]
-  refine WP.mono (round_step P fr (t := 3) (i := n - m) (by decide) (by omega_arith) (by omega_arith)
-    h5 false hl) fun v₁ ⟨l₁, f₁, a₁, b₁, c₁⟩ => ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (round_step P f₁ (t := 2) (i := n - m - 1) (by decide) (by omega_arith) (by omega_arith)
-    (by rw [a₁, ite_eq_right Bool.false_ne_true, h5, hdi f₁, sub4 _ _ (by omega_arith)]; congr 2; omega_arith)
-    false l₁) fun v₂ ⟨l₂, f₂, a₂, b₂, c₂⟩ => ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (round_step P f₂ (t := 1) (i := n - m - 2) (by decide) (by omega_arith) (by omega_arith)
-    (by rw [a₂, ite_eq_right Bool.false_ne_true, a₁, ite_eq_right Bool.false_ne_true, h5, hdi f₂,
-      sub4 _ _ (by omega_arith), sub4 _ _ (by omega_arith)]; congr 2; omega_arith) false l₂)
-    fun v₃ ⟨l₃, f₃, a₃, b₃, c₃⟩ => ?_
-  refine WP.mono (countDown_ok f₃ l₃) fun v₄ ⟨l₄, f₄, a₄, b₄, c₄⟩ => ?_
-  refine ⟨fun j hj => ?_, f₄, ?_, by rw [b₄, b₃, b₂, b₁], by rw [c₄, c₃, c₂, c₁]⟩
-  · show _ = decFold k n (m + 3) (lr j)
-    rw [decFold_succ, decFold_succ, decFold_succ, show n - (m + 1) = n - m - 1 by omega_arith,
-      show n - (m + 2) = n - m - 2 by omega_arith]
-    exact l₄ j hj
-  · rw [a₄, a₃, a₂, a₁]
-    simp only [Bool.false_eq_true, ite_false]
-    rw [BitVec.sub_sub, BitVec.sub_sub]
-    rfl
+theorem dir_ok (k : Schedule) {n : Nat} (hn : n ≤ 16) (up : Bool) :
+    Dir k n (if up then 4 else -4) (roundAt up n) (foldAt k n up) := by
+  cases up
+  · refine ⟨fun m hm => ?_, fun m hm x => ?_, fun lr => decFold_zero k n lr, fun m _ lr => decFold_succ _ _ _ _⟩
+    · simp only [roundAt, Bool.false_eq_true, ite_false]; omega_using [hm, hn]
+    · simp only [roundAt, Bool.false_eq_true, ite_false]
+      rw [← BitVec.sub_eq_add_neg, four, Offset.add_ofNat_sub _ (by omega_using [hm])]
+      congr 2
+      omega_using [hm]
+  · refine ⟨fun m hm => ?_, fun m hm x => ?_, fun _ => rfl, fun m _ lr => encFold_succ _ _ _⟩
+    · simp only [roundAt, ite_true]; omega_using [hm, hn]
+    · simp only [roundAt, ite_true]
+      rw [four, add_ofNat_add]
+      congr 2
 
-/-! ## The rounds -/
+theorem types_eq (up : Bool) {n : Nat} (hn : n = 12 ∨ n = 16) : types up n = typeCode (roundAt up n) 0 n := by
+  rcases hn with rfl | rfl <;> cases up <;> decide
 
-theorem cipherEnc_eq : cipher true =
-    .seq (.block (([.addImm .x .x5 .x0 0] : List Instr) ++ groups))
-      (.seq (.loop (.block (group true)) (.nonzero .x .x7))
-        (.ite (.zero .x .x8) (.block (round 1 true)) (.block []))) := rfl
+theorem exec_movk_imm (s : State) {d : Reg} {imm : BitVec 16} {hw : Nat} (h : 16 * hw < 64) :
+    exec (.movk .x d imm hw) s = some (s.write .x d ((s.gpr d &&& ~~~((0xFFFF : BitVec 64) <<< (16 * hw))) |||
+      (imm.setWidth 64 <<< (16 * hw)))) := by
+  simp [exec, Size.bits, h, State.read]
 
-theorem cipherDec_eq : cipher false =
-    .seq (.block (([.lsl .x .x5 .x16 2, .add .x .x5 .x5 .x0, .subImm .x .x5 .x5 4] : List Instr) ++ groups))
-      (.seq (.ite (.zero .x .x8) (.block (round 1 false)) (.block []))
-        (.loop (.block (group false)) (.nonzero .x .x7))) := rfl
+theorem types_imm (up : Bool) {n : Nat} (hn : n = 12 ∨ n = 16) (s : State) :
+    WP isa (.block (imm3 .x8 (types up n))) s fun u =>
+      u.gpr .x8 = BitVec.ofNat 64 (types up n) ∧ RFrame [.x8] [] s u := by
+  unfold imm3
+  refine WP.of_runBlock ⟨_, by
+    rw [runBlock_cons, exec_movz_x', runStep_some, runBlock_cons, exec_movk_imm _ (by decide), runStep_some,
+      runBlock_cons, exec_movk_imm _ (by decide), runStep_some, runBlock_nil], ?_,
+    (((RFrame.refl _ _ s).write (by decide) _).write (by decide) _).write (by decide) _⟩
+  rw [gpr_write_self, gpr_write_self, gpr_write_self]
+  rcases hn with rfl | rfl <;> cases up <;> decide
 
-theorem RFrame.refl (gs : List Reg) (vs : List VReg) (s : State) : RFrame gs vs s s :=
-  ⟨fun _ _ => rfl, fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl⟩
-
-theorem RFrame.write {gs : List Reg} {vs : List VReg} {s u : State} (h : RFrame gs vs s u) {d : Reg}
-    (hd : d ∈ gs) (a : BitVec 64) : RFrame gs vs s (u.write .x d a) :=
-  h.trans ⟨fun r hr => gpr_write_of_ne _ _ _ fun e => hr (by rw [e]; exact hd), fun _ _ => rfl, rfl, rfl, rfl,
-    rfl, rfl⟩
-
-/-- Encryption's rounds, 12 or 16, on the sixteen blocks. -/
-theorem cipherEnc_ok {s : State} {k : Schedule} {n : Nat} (P : CPre s k) (hn : n = 12 ∨ n = 16)
-    (h16 : s.gpr .x16 = BitVec.ofNat 64 n) :
-    WP isa (cipher true) s fun v =>
-      Halves v.v (fun m => encFold k n (lane s.v aReg m, lane s.v bReg m)) ∧ RFrame cipherG roundV s v := by
-  obtain hG : 0 < n / 4 + 1 ∧ n / 4 + 1 < 2 ^ 64 := by rcases hn with rfl | rfl <;> decide
-  let lr (m : Nat) : Word × Word := (lane s.v aReg m, lane s.v bReg m)
-  obtain start : WP isa (.block (([.addImm .x .x5 .x0 0] : List Instr) ++ groups)) s fun u =>
-      Halves u.v lr ∧ RFrame cipherG roundV s u ∧ u.gpr .x5 = u.gpr .x0 ∧
-      u.gpr .x7 = BitVec.ofNat 64 (n / 4 + 1) ∧ u.gpr .x8 = BitVec.ofNat 64 n - BitVec.ofNat 64 16 := by
-    unfold groups
-    crun [h16]
-    exact ⟨fun m _ => rfl, ((((RFrame.refl _ _ s).write (by decide) _).write (by decide) _).write (by decide) _).write
-      (by decide) _, BitVec.add_zero _, groups_x7 hn⟩
-  rw [cipherEnc_eq]
-  refine WP.seq (WP.mono start fun u ⟨hu, fu, u5, u7, u8⟩ => ?_)
-  refine WP.seq (WP.mono (wp_countdown (cnt := .x7) (N := n / 4 + 1) hG.2 hG.1
-    (fun g v => Halves v.v (fun m => encFold k (3 * g) (lr m)) ∧ RFrame cipherG roundV s v ∧
-      v.gpr .x5 = v.gpr .x0 + BitVec.ofNat 64 (12 * g) ∧ v.gpr .x8 = BitVec.ofNat 64 n - BitVec.ofNat 64 16)
-    (fun g hg v ⟨hv, fv, h5, h8⟩ _ =>
-      WP.mono (groupEnc_ok P fv (by rcases hn with rfl | rfl <;> omega_arith) hv h5)
-        fun w ⟨hw, fw, w5, w7, w8⟩ => ⟨⟨hw, fw, w5, w8.trans h8⟩, w7⟩)
-    ⟨fun m hm => hu m hm, fu, by rw [u5, Nat.mul_zero, BitVec.add_zero], u8⟩ u7) fun v ⟨hv, fv, v5, v8⟩ => ?_)
-  refine WP.ite (decide (n = 16)) (by rw [eval_zero, v8, x8_zero hn]) (fun hd => ?_) (fun hd => ?_)
-  · have e : n = 16 := of_decide_eq_true hd
+theorem typesOf_ok (up : Bool) {s : State} {n : Nat} (hn : n = 12 ∨ n = 16) (h16 : s.gpr .x16 = BitVec.ofNat 64 n) :
+    WP isa (typesOf up) s fun u => u.gpr .x8 = BitVec.ofNat 64 (types up n) ∧ RFrame [.x8, .x13] [] s u := by
+  unfold typesOf
+  let s₁ := s.write .x .x13 (s.read .x .x16 - BitVec.ofNat _ 16)
+  have f₁ : RFrame [.x8, .x13] [] s s₁ := (RFrame.refl _ _ s).write (by decide) _
+  refine WP.seq (WP.of_runBlock ⟨s₁, by
+    rw [runBlock_cons, exec_subImm_x (by decide), runStep_some, runBlock_nil], ?_⟩)
+  have h13 : s₁.gpr .x13 = BitVec.ofNat 64 n - BitVec.ofNat 64 16 := by
+    rw [gpr_write_self]; simp only [State.read, BitVec.setWidth_eq]; rw [h16]
+  have run : ∀ n', n' = n → WP isa (.block (imm3 .x8 (types up n'))) s₁ fun u =>
+      u.gpr .x8 = BitVec.ofNat 64 (types up n) ∧ RFrame [.x8, .x13] [] s u := fun n' e => by
     subst e
-    refine WP.mono (round_step P fv (t := 1) (i := 16) (by decide) (by decide) (by decide) v5 true hv)
-      fun x ⟨hx, fx, _, _, _⟩ => ⟨fun m hm => ?_, fx⟩
-    show _ = encFold k (15 + 1) (lr m)
-    rw [encFold_succ]
-    exact hx m hm
-  · have e : n = 12 := by
-      rcases hn with h' | h'
-      · exact h'
-      · exact absurd h' (of_decide_eq_false hd)
-    subst e
-    exact WP.block_nil ⟨fun m hm => hv m hm, fv⟩
+    exact WP.mono (types_imm up hn s₁) fun u ⟨h8, f⟩ => ⟨h8, f₁.trans (f.mono (by decide) (fun _ h => h))⟩
+  refine WP.ite (decide (n = 16)) (by rw [eval_zero, h13, x8_zero hn]) (fun hd => ?_) (fun hd => ?_)
+  · exact run 16 (of_decide_eq_true hd).symm
+  · exact run 12 (by
+      have := of_decide_eq_false hd; rcases hn with rfl | rfl
+      · rfl
+      · exact absurd rfl this)
 
-/-- Decryption's rounds, 12 or 16, on the sixteen blocks. -/
-theorem cipherDec_ok {s : State} {k : Schedule} {n : Nat} (P : CPre s k) (hn : n = 12 ∨ n = 16)
-    (h16 : s.gpr .x16 = BitVec.ofNat 64 n) :
-    WP isa (cipher false) s fun v =>
-      Halves v.v (fun m => decFold k n n (lane s.v aReg m, lane s.v bReg m)) ∧ RFrame cipherG roundV s v := by
-  obtain hG : 0 < n / 4 + 1 ∧ n / 4 + 1 < 2 ^ 64 ∧ n % 3 + 3 * (n / 4 + 1) = n ∧ n % 3 ≤ 1 := by
-    rcases hn with rfl | rfl <;> decide
-  let lr (m : Nat) : Word × Word := (lane s.v aReg m, lane s.v bReg m)
-  obtain start : WP isa (.block (([.lsl .x .x5 .x16 2, .add .x .x5 .x5 .x0, .subImm .x .x5 .x5 4] :
-      List Instr) ++ groups)) s fun u =>
-      Halves u.v lr ∧ RFrame cipherG roundV s u ∧ u.gpr .x5 = u.gpr .x0 + BitVec.ofNat 64 (4 * (n - 1)) ∧
-      u.gpr .x7 = BitVec.ofNat 64 (n / 4 + 1) ∧ u.gpr .x8 = BitVec.ofNat 64 n - BitVec.ofNat 64 16 := by
-    unfold groups
+theorem start_ok (up : Bool) {s : State} {n : Nat} (hn : n = 12 ∨ n = 16) (h16 : s.gpr .x16 = BitVec.ofNat 64 n) :
+    WP isa (.block (start up)) s fun u =>
+      u.gpr .x5 = u.gpr .x0 + BitVec.ofNat 64 (4 * (roundAt up n 0 - 1)) ∧ u.gpr .x7 = (if up then 4 else -4) ∧
+      RFrame cipherG [] s u := by
+  cases up
+  · unfold start
     crun [h16]
-    exact ⟨fun m _ => rfl, ((((((RFrame.refl _ _ s).write (by decide) _).write (by decide) _).write (by decide) _).write
-      (by decide) _).write (by decide) _).write (by decide) _, dec_x12 hn _, groups_x7 hn⟩
-  rw [cipherDec_eq]
-  refine WP.seq (WP.mono start fun u ⟨hu, fu, u5, u7, u8⟩ => ?_)
-  obtain first : WP isa (.ite (.zero .x .x8) (.block (round 1 false)) (.block [])) u fun v =>
-      Halves v.v (fun m => decFold k n (n % 3) (lr m)) ∧ RFrame cipherG roundV s v ∧
-      v.gpr .x5 = v.gpr .x0 + BitVec.ofNat 64 (4 * (n - n % 3 - 1)) ∧
-      v.gpr .x7 = BitVec.ofNat 64 (n / 4 + 1) := by
-    refine WP.ite (decide (n = 16)) (by rw [eval_zero, u8, x8_zero hn]) (fun hd => ?_) (fun hd => ?_)
-    · have e : n = 16 := of_decide_eq_true hd
-      subst e
-      refine WP.mono (round_step P fu (t := 1) (i := 16) (by decide) (by decide) (by decide) u5 false hu)
-        fun x ⟨hx, fx, x5, x7, _⟩ => ⟨fun m hm => ?_, fx, ?_, x7.trans u7⟩
-      · show _ = decFold k 16 (0 + 1) (lr m)
-        rw [decFold_succ, decFold_zero]
-        exact hx m hm
-      · have hdi : x.gpr .x0 = u.gpr .x0 := (fx.g .x0 (by decide)).trans (fu.g .x0 (by decide)).symm
-        rw [x5, ite_eq_right Bool.false_ne_true, u5, hdi, four, Offset.add_ofNat_sub _ (by decide)]
-    · have e : n = 12 := by
-        rcases hn with h' | h'
-        · exact h'
-        · exact absurd h' (of_decide_eq_false hd)
-      subst e
-      exact WP.block_nil ⟨fun m hm => hu m hm, fu, u5, u7⟩
-  refine WP.seq (WP.mono first fun v ⟨hv, fv, v5, v7⟩ => ?_)
-  refine WP.mono (wp_countdown (cnt := .x7) (N := n / 4 + 1) hG.2.1 hG.1
-    (fun g w => Halves w.v (fun m => decFold k n (n % 3 + 3 * g) (lr m)) ∧ RFrame cipherG roundV s w ∧
-      (n % 3 + 3 * g < n → w.gpr .x5 = w.gpr .x0 + BitVec.ofNat 64 (4 * (n - (n % 3 + 3 * g) - 1))))
-    (fun g hg w ⟨hw, fw, w5⟩ _ => WP.mono (groupDec_ok P fw (m := n % 3 + 3 * g) (by omega_arith) (by
-        rcases hn with rfl | rfl <;> decide) (by omega_arith) hw (w5 (by omega_arith)))
-      fun x ⟨hx, fx, x5, x7, _⟩ => ⟨⟨fun m hm => ?_, fx, fun hlt => ?_⟩, x7⟩)
-    ⟨fun m hm => hv m hm, fv, fun _ => by rw [Nat.mul_zero, Nat.add_zero]; exact v5⟩ v7)
-    fun w ⟨hw, fw, _⟩ => ⟨fun m hm => ?_, fw⟩
-  · show _ = decFold k n (n % 3 + 3 * (g + 1)) (lr m)
-    rw [show n % 3 + 3 * (g + 1) = n % 3 + 3 * g + 3 by omega_arith]
-    exact hx m hm
-  · have hdi : x.gpr .x0 = w.gpr .x0 := (fx.g .x0 (by decide)).trans (fw.g .x0 (by decide)).symm
-    rw [x5, w5 (by omega_arith), hdi, show (12 : Addr) = BitVec.ofNat 64 12 from rfl,
-      Offset.add_ofNat_sub _ (by omega_arith)]
-    congr 2
-    omega_arith
-  · have := hw m hm
-    rw [hG.2.2.1] at this
-    exact this
+    exact ⟨dec_x12 hn _, rfl, (((((RFrame.refl _ _ s).write (by decide) _).write (by decide) _).write (by decide) _).write
+      (by decide) _).write (by decide) _⟩
+  · unfold start
+    crun [h16]
+    exact ⟨by simp [roundAt], rfl, ((RFrame.refl _ _ s).write (by decide) _).write (by decide) _⟩
+
+theorem dirSetup_ok (up : Bool) {s : State} {n : Nat} (hn : n = 12 ∨ n = 16) (h16 : s.gpr .x16 = BitVec.ofNat 64 n) :
+    WP isa (dirSetup up) s fun u =>
+      u.gpr .x5 = u.gpr .x0 + BitVec.ofNat 64 (4 * (roundAt up n 0 - 1)) ∧ u.gpr .x7 = (if up then 4 else -4) ∧
+      u.gpr .x8 = BitVec.ofNat 64 (types up n) ∧ RFrame cipherG [] s u := by
+  refine WP.seq (WP.mono (start_ok up hn h16) fun u ⟨h5, h7, f⟩ => ?_)
+  refine WP.mono (typesOf_ok up hn (by rw [f.g _ (by decide)]; exact h16)) fun w ⟨h8, g⟩ => ?_
+  exact ⟨by rw [g.g _ (by decide), g.g _ (by decide)]; exact h5, by rw [g.g _ (by decide)]; exact h7, h8,
+    f.trans (g.mono (by decide) (fun _ h => h))⟩
+
+/-- The rounds, 12 or 16, on the sixteen blocks. -/
+theorem cipher_fold (up : Bool) {s : State} {k : Schedule} {n : Nat} (P : CPre s k) (hn : n = 12 ∨ n = 16)
+    (h16 : s.gpr .x16 = BitVec.ofNat 64 n) (h7 : s.gpr .x7 = if up then 0 else 1) :
+    WP isa cipher s fun v =>
+      Halves v.v (fun m => foldAt k n up n (lane s.v aReg m, lane s.v bReg m)) ∧ RFrame cipherG roundV s v := by
+  have setup : WP isa (.ite (.zero .x .x7) (dirSetup true) (dirSetup false)) s fun u =>
+      u.gpr .x5 = u.gpr .x0 + BitVec.ofNat 64 (4 * (roundAt up n 0 - 1)) ∧ u.gpr .x7 = (if up then 4 else -4) ∧
+      u.gpr .x8 = BitVec.ofNat 64 (types up n) ∧ RFrame cipherG [] s u := by
+    cases up
+    · exact WP.ite false (by rw [eval_zero, h7]; rfl) (fun h => by cases h) fun _ => dirSetup_ok false hn h16
+    · exact WP.ite true (by rw [eval_zero, h7]; rfl) (fun _ => dirSetup_ok true hn h16) (fun h => by cases h)
+  refine WP.seq (WP.mono setup fun u ⟨h5, h7', h8, f⟩ => ?_)
+  have fu : RFrame cipherG roundV s u := f.mono (fun _ h => h) (fun _ h => absurd h List.not_mem_nil)
+  refine rounds_ok P fu (dir_ok k (by rcases hn with rfl | rfl <;> decide) up)
+    (by rcases hn with rfl | rfl <;> decide) (fun m _ => ?_) h5 h7' (by rw [h8, types_eq up hn])
+  have e : ∀ r, u.v r = s.v r := fun r => f.v r List.not_mem_nil
+  simp only [lane, e]
 
 end VG.Proof.Cast5.AArch64.Tbl
 
 /-!
 ## CAST5 on AArch64: a batch of sixteen blocks
 
-`batch_ok`: `batch up` replaces each of the sixteen blocks at `x4` with its
-encryption (`up`) or decryption, with the subkeys at `x0` and their number in
-`x16`. The loads and stores are Blowfish's (`loadBatch`, `storeBatch`,
+`batch_ok`: `batch` replaces each of the sixteen blocks at `x4` with its
+encryption (`up`: `x7` zero) or decryption, with the subkeys at `x0` and their
+number in `x16`. The loads and stores are Blowfish's (`loadBatch`, `storeBatch`,
 `Proof/Blowfish/AArch64/Batch.lean`), whose blocks have the same encoding.
 -/
 
@@ -1478,12 +1529,11 @@ theorem blockOut_eq (k : Schedule) (n : Nat) (up : Bool) (b : Block) :
   cases up <;> rfl
 
 theorem cipher_ok (up : Bool) {s : State} {k : Schedule} {n : Nat} (P : CPre s k) (hn : n = 12 ∨ n = 16)
-    (h16 : s.gpr .x16 = BitVec.ofNat 64 n) :
-    WP isa (cipher up) s fun v =>
+    (h16 : s.gpr .x16 = BitVec.ofNat 64 n) (h7 : s.gpr .x7 = if up then 0 else 1) :
+    WP isa cipher s fun v =>
       Halves v.v (fun m => foldOut k n up (lane s.v aReg m, lane s.v bReg m)) ∧ RFrame cipherG roundV s v := by
-  cases up
-  · exact cipherDec_ok P hn h16
-  · exact cipherEnc_ok P hn h16
+  have h := cipher_fold up P hn h16 h7
+  cases up <;> exact h
 
 /-- What the rounds read, in a state that keeps it. -/
 theorem CPre.frame {s u : State} {k : Schedule} (P : CPre s k) {gs : List Reg} {vs : List VReg}
@@ -1511,9 +1561,9 @@ theorem io_sub : ∀ r ∈ (VReg.v20 :: .v21 :: halfRegs), r ∈ roundV := by de
 theorem consts_notin_io : c64 ∉ (VReg.v20 :: .v21 :: halfRegs) ∧ c128 ∉ (VReg.v20 :: .v21 :: halfRegs) := by decide
 
 theorem batch_ok (up : Bool) {s : State} {k : Schedule} {n : Nat} (P : CPre s k) (hn : n = 12 ∨ n = 16)
-    (h16 : s.gpr .x16 = BitVec.ofNat 64 n)
+    (h16 : s.gpr .x16 = BitVec.ofNat 64 n) (h7 : s.gpr .x7 = if up then 0 else 1)
     (hW : ∀ j < 8, InRegions s.wr (s.gpr .x4 + BitVec.ofNat 64 (16 * j)) 16) :
-    WP isa (batch up) s (BatchPost k n up s) := by
+    WP isa batch s (BatchPost k n up s) := by
   obtain ⟨s₁, r₁, a₁, b₁, o₁⟩ := loadBatch_run (s := s) fun j hj => by
     obtain ⟨r, hr, hc'⟩ := hW j hj; exact ⟨r, List.mem_append_right _ hr, hc'⟩
   let s₂ := s₁.write .x .x17 (s₁.read .x .x4 + BitVec.ofNat _ 0)
@@ -1532,7 +1582,7 @@ theorem batch_ok (up : Bool) {s : State} {k : Schedule} {n : Nat} (P : CPre s k)
     rw [runBlock_cons, exec_addImm_x (by decide), runStep_some, runBlock_nil]), ?_⟩
   obtain P₂ : CPre s₂ k := P.frame fr₂' (by decide) (by decide) consts_notin_io
   apply WP.seq
-  refine WP.mono (cipher_ok up P₂ hn (by rw [fr₂.g _ (by decide)]; exact h16)) ?_
+  refine WP.mono (cipher_ok up P₂ hn (by rw [fr₂'.g _ (by decide)]; exact h16) (by rw [fr₂'.g _ (by decide)]; exact h7)) ?_
   rintro s₃ ⟨hl, fr₃⟩
   let s₄ := s₃.write .x .x4 (s₃.read .x .x17 + BitVec.ofNat _ 0)
   obtain x4₄ : s₄.gpr .x4 = s.gpr .x4 := by
