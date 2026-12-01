@@ -205,7 +205,7 @@ theorem keyRound_run {s : State} {i : Nat} (hi : i < 32) (hc : Constants s) (ht 
   let ra := wordReg (i % 4)
   have hlt : i % 4 < 4 := Nat.mod_lt _ (by decide)
   have ha10 : ra ≠ .x10 := (wordReg_ne _ hlt).1
-  have ha11 : ra ≠ .x11 := (wordReg_ne _ hlt).2
+  have ha11 : ra ≠ .x11 := (wordReg_ne _ hlt).2.1
   have ha1 : ra ≠ .x1 := (wordReg_ne_args _ hlt).2
   obtain ⟨a, ae, av, ag, am, ard, awr, asp, avec⟩ := keyInput_run (s := s) (i := i)
   have ac : Constants a := by simpa only [Constants, avec] using hc
@@ -258,7 +258,7 @@ theorem keyRound_run {s : State} {i : Nat} (hi : i < 32) (hc : Constants s) (ht 
     · subst w
       exact dra
     · have hreg : wordReg w ≠ ra := fun e => h (wordReg_inj w hw' _ hlt e)
-      rw [words, other _ hreg (wordReg_ne w hw').1 (wordReg_ne w hw').2]
+      rw [words, other _ hreg (wordReg_ne w hw').1 (wordReg_ne w hw').2.1]
       simp only [sround, h, ite_false, words]
   · intro r hr
     have hreg : r ≠ ra := fun he => hr (he ▸ wordReg_mem _ hlt)
