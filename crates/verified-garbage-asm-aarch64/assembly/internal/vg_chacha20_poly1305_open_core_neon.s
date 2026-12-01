@@ -508,7 +508,7 @@ vg_chacha20_poly1305_open_core_neon:
 	ldr w3, [x1, #0]
 	add w2, w3, w2
 	str w2, [x1, #0]
-	bl {vg_chachapoly_finish}
+	bl {vg_chacha20_finish}
 	ldr w4, [x0, #48]
 	add w4, w4, #8
 	str w4, [x0, #48]

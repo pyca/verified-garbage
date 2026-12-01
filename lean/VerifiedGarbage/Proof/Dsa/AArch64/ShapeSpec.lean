@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Bignum.AArch64.Called
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Spec.Dsa.SignVerify
 public import VerifiedGarbage.Proof.Dsa.AArch64.ShapeFrame
 public import VerifiedGarbage.Proof.Dsa.DomainShape
@@ -527,6 +529,9 @@ theorem shapeValid_spec (p q : List Byte) (pLast qLast : Byte) :
   · rintro ⟨⟨htp, htq, hs⟩, hp, hq⟩
     exact ⟨⟨hp, hq⟩, hs, htq, htp⟩
 
+theorem domainShape_inl : Checks.domainShape.inl.nrm = Checks.domainShapeBody.nrm := by kernel_rfl
+theorem domainShape_dirty : Dirty.okK lanes Checks.domainShape = true := by kernel_rfl
+
 theorem domainShape_ok {s : State} {B pp qp : Addr} {Z n : Nat} {p q : List Byte}
     {pLast qLast : Byte}
     (hs : Scr s B Z) (hdi : s.gpr .x0 = B) (hZ : pWorkspace ≤ Z)
@@ -562,7 +567,10 @@ theorem domainShape_ok {s : State} {B pp qp : Addr} {Z n : Nat} {p q : List Byte
       ((shape_field hfu .digestLen (by decide) (by decide)).trans hd) huw hua hum)
       fun t ⟨htw, htm, htz, hft, hkt⟩ => ?_
     exact ⟨htw, htm, htz, hfu.trans hft, (hku.trans hkt).mono (by decide)⟩
-  exact h
+  refine WP.mono (WP.of_inlK _ domainShape_inl domainShape_dirty h) fun t ⟨t', ⟨h1, h2, h3, h4, h5⟩, he, hx⟩ => ?_
+  rw [← he.mem] at h1 h2 h4
+  exact ⟨h1, h2, by rw [he.gpr .x3 (by decide) (by decide) (by decide)]; exact h3, h4,
+    keep_of_end he hx lanes_free (by decide) (by decide) h5⟩
 
 end VG.Proof.Dsa.AArch64
 end

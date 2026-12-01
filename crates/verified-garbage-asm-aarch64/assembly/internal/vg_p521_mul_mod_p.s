@@ -442,9 +442,6 @@ vg_p521_mul_mod_p:
 	movk x26, #65535, lsl #32
 	movk x26, #65535, lsl #48
 	movz x27, #511, lsl #0
-	movk x27, #0, lsl #16
-	movk x27, #0, lsl #32
-	movk x27, #0, lsl #48
 	subs x1, x22, x26
 	sbcs x3, x23, x26
 	sbcs x4, x8, x26

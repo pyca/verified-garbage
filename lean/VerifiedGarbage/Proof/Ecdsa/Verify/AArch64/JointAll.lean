@@ -308,7 +308,7 @@ theorem sum_points {base : Addr} {s : State} (hc : BaseCfgOk c) (hC : Law c.C)
     · exact hq.1 _ (by jd c)
     · exact hq.1 _ (by jd c)
     · exact hq.1 _ (by jd c)
-  obtain ⟨trace,t,he,ht,rd,wr,unch,_,bounds,result⟩ := sum_full_ok hc hs hm hi
+  obtain ⟨trace,t,he,ht,rd,wr,unch,_,bounds,result⟩ := sum_full_ok hc hs (fun h => ha.trans (by rw [h]; rfl)) hm hi
   refine ⟨trace,t,he,⟨ht.x0.trans hs.x0.symm,rd,wr,VG.AArch64.Exec.sp he,unch⟩,⟨?_,?_⟩,Exec.gpr Kit.sum_counter he⟩
   · intro o ho
     simp only [coordinates,resultPt,Cfg.pt,List.mem_cons,List.not_mem_nil,or_false] at ho

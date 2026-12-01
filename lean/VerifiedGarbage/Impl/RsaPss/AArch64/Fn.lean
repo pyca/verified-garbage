@@ -8,14 +8,14 @@ public import VerifiedGarbage.Impl.RsaOaep.AArch64.Fn
 
 Each function's code, calling the hash functions through its tables, then
 its cleanup: the registers the code may write cleared, and its stack zeroed
-(`scrubOf`). -/
+(`scrubOfC`). -/
 
 @[expose] public section
 
 namespace VG.Impl.RsaPss.AArch64.Fn
 
 open VG VG.AArch64
-open VG.Impl.Scrub.AArch64 (scrubOf)
+open VG.Impl.Scrub.AArch64 (scrubOfC)
 open VG.Impl.Rsa.AArch64.PrivChecked (Crt)
 open VG.Impl.Pbkdf2.Md.AArch64 (Hash)
 
@@ -41,11 +41,11 @@ def mdFns (hs : List Hash) : MdFns :=
 private-key operation: its frame of 336 bytes over the 3248 of
 `vg_rsa_private_checked_precomputed`. -/
 def signCP (hs : List Hash) (c : Crt) : Prog isa :=
-  scrubOf 3584 32 (AArch64.signCP (mdFns hs) (Impl.RsaOaep.AArch64.Fn.fnsOf hs) c.privPName c.privP)
+  scrubOfC 3584 32 (AArch64.signCP (mdFns hs) (Impl.RsaOaep.AArch64.Fn.fnsOf hs) c.privPName c.privP)
 
 /-- `vg_rsa_pss_verify_precomputed`, calling the public-key operation `pub`:
 its frame of 336 bytes over the 624 its callees use. -/
 def verifyC (hs : List Hash) (pubName : String) (pub : Prog isa) : Prog isa :=
-  scrubOf 960 32 (AArch64.verifyC (mdFns hs) (Impl.RsaOaep.AArch64.Fn.fnsOf hs) pubName pub)
+  scrubOfC 960 32 (AArch64.verifyC (mdFns hs) (Impl.RsaOaep.AArch64.Fn.fnsOf hs) pubName pub)
 
 end VG.Impl.RsaPss.AArch64.Fn
