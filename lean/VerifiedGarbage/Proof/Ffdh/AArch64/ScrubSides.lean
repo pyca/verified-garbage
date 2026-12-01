@@ -45,7 +45,7 @@ open VG VG.AArch64 VG.AArch64.Scrub
 theorem precompute_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.precompute
       (Spec.Ffdh.generationPrecomputeContract (abi.withConsts Impl.Ffdh.AArch64.Cached.Policy.tableConsts) 0) 32 :=
-  verifiedScrubbedOf0 (Proof.Ffdh.AArch64.Cached.precompute_verified Proof.Bignum.AArch64.Mont.productEight)
+  verifiedScrubbedOf0 (Proof.Ffdh.AArch64.Cached.precompute_verified Proof.Bignum.AArch64.Mont.calledProductEight)
     (generationPrecomputeOk _ _ _) (by lit_decide) (by lit_decide) (.inr (.inl rfl))
 
 /-- `vg_ffdh_generate_key_search_cached`. -/
