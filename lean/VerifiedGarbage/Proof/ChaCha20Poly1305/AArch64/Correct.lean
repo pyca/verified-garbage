@@ -335,7 +335,8 @@ theorem chunk_ok {sve : Bool} (s : State) (hp : CP s) : WP isa (chunk sve) s (Ch
   apply WP.seq
   refine (prepare_ok s hp).mono fun a h => ?_
   apply WP.seq
-  refine (rounds_ok h.vec h.table h.scalar 10).mono fun b ⟨hv,hc,hsp,ht⟩ => ?_
+  refine (rounds_ok h.vec h.table h.scalar
+    (h.saved.data.trans (h.keep _ VG.Proof.ChaCha20.AArch64.not_words_x1 (by decide) (by decide)).symm)).mono fun b ⟨hv,hc,hsp,ht⟩ => ?_
   obtain h' : Prepared s b 10 := ⟨hv,ht,hc.holds,by
       rw [source,hc.mem,hc.keep _ VG.Proof.ChaCha20.AArch64.not_words_x0]; exact h.cnt,
     ⟨by rw [hc.keep _ (VG.Proof.ChaCha20.AArch64.not_words_preserved (by decide))]; exact h.saved.len,
