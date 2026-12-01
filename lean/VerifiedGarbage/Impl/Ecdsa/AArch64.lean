@@ -430,11 +430,26 @@ the working space to `x0`. -/
 def setupHead : List Instr :=
   saved.map (fun (r, d) => .str .x r .x4 d) ++ ([.addImm .x .x20 .x0 0, .addImm .x .x0 .x4 0] : List Instr)
 
-/-- The rest of `setupWith`: the numbers read, the constants and the flag. -/
-def setupTail (hs : Option Nat) : List Instr :=
+/-- Words `v` at `[x0 + o]`, for the pairs `(o, v)`: each distinct word is made once, in `x1`, and
+stored wherever it goes. The number bounds how many words there are. -/
+def setWords : Nat → List (Nat × BitVec 64) → List Instr
+  | f + 1, (o, v) :: ws => const64 .x1 v ++ ((o :: (ws.filter (·.2 == v)).map (·.1)).map (st .x1) ++
+      setWords f (ws.filter (·.2 != v)))
+  | _, _ => []
+
+/-- The constants' words and where they go. -/
+def constWords : List (Nat × BitVec 64) :=
+  c.consts.flatMap fun (i, x) => (List.range c.n).map fun j => (c.sl i + 8 * j, BitVec.ofNat 64 (x >>> (64 * j)))
+
+/-- The constants, as `setupFn` stores them. -/
+def constCode : List Instr := setWords c.constWords.length c.constWords
+
+/-- The rest of `setupWith`: the numbers read, the constants, by `cs`, and the flag. -/
+def setupTail (hs : Option Nat) (cs : List Instr := c.consts.flatMap fun (i, x) => setConst c.n (c.sl i) x) :
+    List Instr :=
   loadBytes c.C.len c.n (c.sl K) .x3 ++ loadBytes c.C.len c.n (c.sl D) .x1 ++
   loadBytes c.C.len c.n (c.sl E) .x2 ++ c.shiftCode hs ++
-  c.consts.flatMap (fun (i, x) => setConst c.n (c.sl i) x) ++
+  cs ++
   setConst 1 (c.sl FLAG) (2 ^ 64 - 1)
 
 /-- The function of the curve's `setupTail`, for the curves whose field has a
@@ -449,7 +464,7 @@ saved `x30` is read back. -/
 def setupP (hs : Option Nat) : Prog isa :=
   match c.setupFn with
   | none => .block (c.setupWith hs)
-  | some f => .seq (.block setupHead) (.seq (.call f (.block (c.setupTail hs))) (.block [ld .x30 56]))
+  | some f => .seq (.block setupHead) (.seq (.call f (.block (c.setupTail hs c.constCode))) (.block [ld .x30 56]))
 
 /-- The mask `x2` of `[a] ≠ 0` (all ones if it is not zero), through `x1`,
 `x7` and `x16`. -/
