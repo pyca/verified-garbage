@@ -716,6 +716,7 @@ vg_aes_ecb_encrypt_neon:
 	movz x8, #0, lsl #0
 	movz x9, #0, lsl #0
 	movz x10, #0, lsl #0
+	movz x11, #0, lsl #0
 	movz x16, #0, lsl #0
 	movz x17, #0, lsl #0
 	movi v0.2d, #0
@@ -775,6 +776,7 @@ vg_aes_ecb_decrypt_neon:
 	movz x8, #0, lsl #0
 	movz x9, #0, lsl #0
 	movz x10, #0, lsl #0
+	movz x11, #0, lsl #0
 	movz x16, #0, lsl #0
 	movz x17, #0, lsl #0
 	movi v0.2d, #0

@@ -45,7 +45,7 @@ def loadPrev : Nat → Nat → Prog isa
 def decGroup : Prog isa :=
   .seq (.block [.ldrq (A 0) .x2 0, .subImm .x .x6 .x4 1])
     (.seq (.ite (.nonzero .x .x6) (loadPrev 6 0) (.block []))
-      (.seq encrypt8
+      (.seq encrypt8Call
         (.seq (xorFrom false 7 0) (.seq (.block [.strq .v31 .x2 0]) advance))))
 
 /-- One block: the block at `iv` enciphered by vector permutations
