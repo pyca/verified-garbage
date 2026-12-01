@@ -37,10 +37,24 @@ def init (sb ss a b k : Nat) : List Instr :=
  [mov .x19 .x2] ++ initCore sb a b k ++
  [.addImm .x .x20 .x19 400,.addImm .x .x21 .x19 904,.movz .x .x22 3 0]
 
+/-- A call of the leaf function `name` that keeps `x30` in the word after the
+permutation's working space (`x19 + 1664`), as the permutations' calls do. -/
+def linked (name : String) (c : Prog isa) : Prog isa :=
+ .seq (.block [.str .x .x30 .x19 1664]) (.seq (.call name c) (.block [.ldr .x .x30 .x19 1664]))
+
+/-- The squeeze's tail: both states' first 21 words, and the next blocks. -/
+def squeezeTail : List Instr :=
+ VG.Impl.Sha3.AArch64.Neon.X2.squeeze 21 .x19 .x20 .x21 ++ [.addImm .x .x20 .x20 168,.addImm .x .x21 .x21 168]
+
+/-- The call of `squeezeTail`, one function for all main squeezes. -/
+def squeezeTailCall : Prog isa := linked "vg_mlkem_squeeze_pair" (.block squeezeTail)
+
+/-- A main squeeze: the permutation and its tail. -/
+def plainStep (sha3 : Bool) : Prog isa :=
+ .seq (VG.Impl.Sha3.AArch64.Neon.X2.call sha3 .x19 .x19 1536) squeezeTailCall
+
 def squeeze (sha3 : Bool) : Prog isa :=
- .loop (.seq (VG.Impl.Sha3.AArch64.Neon.X2.call sha3 .x19 .x19 1536)
-  (.block (VG.Impl.Sha3.AArch64.Neon.X2.squeeze 21 .x19 .x20 .x21 ++
-   [.addImm .x .x20 .x20 168,.addImm .x .x21 .x21 168,.subImm .x .x22 .x22 1]))) (.nonzero .x .x22)
+ .loop (.seq (plainStep sha3) (.block [.subImm .x .x22 .x22 1])) (.nonzero .x .x22)
 def reject (buf out : Nat) (flag : Reg) (w16 : Bool := false) : Prog isa :=
  .seq (.block (ptrTo .x3 .x28 out ++ [.addImm .x .x2 .x19 buf,.movz .x .x4 256 0,
  .movz .x .x5 168 0,.movz .x .x9 3329 0,.movz .x .x10 15 0]))
