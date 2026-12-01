@@ -885,7 +885,7 @@ theorem openStitchedMain_ok (v : Proof.ChaCha20.AArch64.XorImpl) {s₀ : State} 
   refine WP.seq (WP.mono (counterOne_ok hp i₃) fun s₃' ⟨m₃', k₃', v₃'⟩ => ?_)
   obtain D₃' : bytesAt s₃'.mem (dp s₀) (L s₀) = D s₀ := by
     rw [bytesAt_frame k₃'.frame (by rdisj_all) hL', D₃]
-  refine WP.seq ((cryptStitched_ok false rfl hp (entry_zero false i₃ st₃ R₃ m₃' k₃')).mono
+  refine WP.seq ((cryptStitchedOpenCall_ok hp (entry_zero false i₃ st₃ R₃ m₃' k₃')).mono
     fun s₄ ⟨T, hc⟩ => ?_)
   have hle := hc.le
   obtain hpre : pre 0 false T = 512 * T := by simp [pre]
@@ -1041,7 +1041,7 @@ theorem openWideMain_ok (v : Proof.ChaCha20.AArch64.XorImpl) {s₀ : State} (hp 
       rw [m₇]
       exact Repr.frame k₆.frame (by rdisj_all) (Repr.frame k₅.frame (by rdisj_all) (r₄ _ _ R₃))
     · exact (v₇ r hr).trans ((v₆ r hr).trans ((v₅ r hr).trans (v₄ r hr)))
-  refine WP.seq ((cryptStitched_ok false rfl hp E).mono fun s₈ ⟨T, hc⟩ => ?_)
+  refine WP.seq ((cryptStitchedOpenCall_ok hp E).mono fun s₈ ⟨T, hc⟩ => ?_)
   have hle := hc.le
   have hpre : pre 256 false T = 256 + 512 * T := rfl
   refine WP.seq (WP.mono (WP.preservedV (macPad_ok hp (p := .x22) (n := .x23) ⟨.inr rfl, .inr rfl⟩
