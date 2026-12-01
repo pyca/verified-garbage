@@ -8,6 +8,8 @@ import VerifiedGarbage.Proof.Bignum.AArch64.Run
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.SeedAdd
+public import VerifiedGarbage.Proof.Bignum.AArch64.Called
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Bignum.Words
 public import VerifiedGarbage.Spec.Dsa
 public import VerifiedGarbage.Spec.Rsa.Contract
@@ -79,6 +81,12 @@ namespace VG.Proof.Dsa.AArch64.Generation
 open VG VG.AArch64 VG.Proof.Bignum VG.Proof.Bignum.AArch64 VG.Proof.MlKem.AArch64
 open VG.Proof.Dsa.Generation
 
+theorem seedAdd20_inl : (linked .v30 (.call s!"vg_dsa_seed_add_{20}" (Impl.Dsa.AArch64.Generation.seedAdd 20)) 1).inl.nrm = (Impl.Dsa.AArch64.Generation.seedAdd 20).nrm := by kernel_rfl
+theorem seedAdd20_ok : Dirty.okK lanes (linked .v30 (.call s!"vg_dsa_seed_add_{20}" (Impl.Dsa.AArch64.Generation.seedAdd 20)) 1) = true := by kernel_rfl
+
+theorem seedAdd32_inl : (linked .v30 (.call s!"vg_dsa_seed_add_{32}" (Impl.Dsa.AArch64.Generation.seedAdd 32)) 1).inl.nrm = (Impl.Dsa.AArch64.Generation.seedAdd 32).nrm := by kernel_rfl
+theorem seedAdd32_ok : Dirty.okK lanes (linked .v30 (.call s!"vg_dsa_seed_add_{32}" (Impl.Dsa.AArch64.Generation.seedAdd 32)) 1) = true := by kernel_rfl
+
 theorem seedAdd_ok (bs : List Byte) {s : State} {rp op : Addr} {carry : Nat}
     (hlen : bs.length < 4096) (hc : carry < 2 ^ 32)
     (hrp : s.gpr .x1 = rp) (hop : s.gpr .x2 = op)
@@ -137,6 +145,34 @@ theorem seedAdd_ok (bs : List Byte) {s : State} {rp op : Addr} {carry : Nat}
     · intro a ha
       rw [hf a (fun i hi => ha i (by omega_using [hi])), hmu, WriteBytes.writeW8_apply,
         ite_eq_right (ha bs.length (by omega_using []))]
+
+theorem seedAddCall_ok (bs : List Byte) {s : State} {rp op : Addr} {carry : Nat}
+    (hlen : bs.length < 4096) (hc : carry < 2 ^ 32)
+    (hrp : s.gpr .x1 = rp) (hop : s.gpr .x2 = op)
+    (hcarry : s.gpr .x0 = BitVec.ofNat 64 carry)
+    (hrd : ∀ i < bs.length, InRegions (s.rd ++ s.wr) (off rp i) 1)
+    (hwr : ∀ i < bs.length, InRegions s.wr (off op i) 1)
+    (hbytes : ∀ i < bs.length, s.mem (off rp i) = bs.getD i 0)
+    (hsep : ∀ i < bs.length, ∀ j < bs.length, off rp i ≠ off op j) :
+    WP isa (Impl.Dsa.AArch64.Generation.seedAddCall bs.length) s fun t =>
+      Spec.Rsa.bytesAt t.mem op bs.length =
+        Spec.Dsa.encodeBE bs.length (Spec.Dsa.decodeBE bs + carry) ∧
+      (∀ a, (∀ i < bs.length, a ≠ off op i) → t.mem a = s.mem a) ∧ Keep [.x16, .x17, .x0, .x3] s t := by
+  have h := seedAdd_ok bs hlen hc hrp hop hcarry hrd hwr hbytes hsep
+  have h' := WP.mono h fun _ ⟨h1, h2, h3⟩ => And.intro (And.intro h1 h2) h3
+  unfold Impl.Dsa.AArch64.Generation.seedAddCall
+  split
+  · rename_i hl
+    refine WP.mono (wp_call (P := fun m => Spec.Rsa.bytesAt m op bs.length =
+        Spec.Dsa.encodeBE bs.length (Spec.Dsa.decodeBE bs + carry) ∧
+      ∀ a, (∀ i < bs.length, a ≠ off op i) → m a = s.mem a) ?_ ?_ h') fun _ ⟨⟨h1, h2⟩, h3⟩ => ⟨h1, h2, h3⟩
+    · rcases hl with h | h <;> rw [h]
+      · exact seedAdd20_inl
+      · exact seedAdd32_inl
+    · rcases hl with h | h <;> rw [h]
+      · exact seedAdd20_ok
+      · exact seedAdd32_ok
+  · exact WP.mono h fun _ ⟨h1, h2, h3⟩ => ⟨h1, h2, h3.mono (by simp)⟩
 
 end VG.Proof.Dsa.AArch64.Generation
 

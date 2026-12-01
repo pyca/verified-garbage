@@ -76,7 +76,7 @@ theorem pSeedHash_ok {G : Impl.Pbkdf2.Md.AArch64.Hash} (hG : Calls.StreamOK G.st
     rw [hbl] at hi
     rw [hm]
     simp [bs, Spec.Rsa.bytesAt, off, List.getD_eq_getElem?_getD, hi]
-  have hseed := seedAdd_ok bs (hbl ▸ hlen) hc hu1 hu2 hu0 hread hwrite hbytes
+  have hseed := seedAddCall_ok bs (hbl ▸ hlen) hc hu1 hu2 hu0 hread hwrite hbytes
     (fun i hi k hk => hsep i (hbl ▸ hi) k (hbl ▸ hk))
   rw [hbl] at hseed
   refine WP.seq (WP.mono hseed fun v ⟨hv, hf, kv⟩ => ?_)
