@@ -6,7 +6,7 @@ public import VerifiedGarbage.Impl.Aes.AArch64.Neon.Ctr32
 import VerifiedGarbage.Proof.Aes.AArch64.OneBlock
 import VerifiedGarbage.Proof.Aes.AArch64.Neon.Lit
 import VerifiedGarbage.Proof.Gcm.Spec
-import VerifiedGarbage.Proof.Framework.AArch64.LinkKept
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Framework.Taint
@@ -639,7 +639,7 @@ theorem ctr32ToN_wp {s₀ : State} (hp : Proof.Aes.ctr32ToAArch64.pre s₀) :
 theorem ctr32N_correct (s : State) (hs : Proof.Aes.ctr32AArch64.pre s) :
     ∃ t s', Exec isa ctr32N s t s' ∧ abiPreserved s s' ∧ Proof.Aes.ctr32AArch64.post s s' := by
   obtain ⟨t, s', he, h₂, h₃⟩ :=
-    WP.gprsKept (ctr32N_wp hs) (by lit_decide) (by lit_decide)
+    CallLink.WP.preservedLink (ctr32N_wp hs) (by lit_decide) (by lit_decide)
   exact ⟨t, s', he, ⟨h₃, Exec.sp he, Exec.preservedV he (by lit_decide)⟩, h₂⟩
 
 theorem ctr32N_ct : ConstantTime isa Proof.Aes.ctr32AArch64.pre Proof.Aes.ctr32AArch64.pub ctr32N := by
@@ -653,7 +653,7 @@ theorem ctr32N_ct : ConstantTime isa Proof.Aes.ctr32AArch64.pre Proof.Aes.ctr32A
 theorem ctr32ToN_correct (s : State) (hs : Proof.Aes.ctr32ToAArch64.pre s) :
     ∃ t s', Exec isa ctr32ToN s t s' ∧ abiPreserved s s' ∧ Proof.Aes.ctr32ToAArch64.post s s' := by
   obtain ⟨t, s', he, h₂, h₃⟩ :=
-    WP.gprsKept (ctr32ToN_wp hs) (by lit_decide) (by lit_decide)
+    CallLink.WP.preservedLink (ctr32ToN_wp hs) (by lit_decide) (by lit_decide)
   exact ⟨t, s', he, ⟨h₃, Exec.sp he, Exec.preservedV he (by lit_decide)⟩, h₂⟩
 
 theorem ctr32ToN_ct :

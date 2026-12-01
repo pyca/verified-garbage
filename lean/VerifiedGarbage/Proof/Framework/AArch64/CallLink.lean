@@ -198,4 +198,14 @@ theorem WP.gprsLink {c : Prog isa} (hc : linkSafe c = true) {rs : List Reg}
   · refine Exec.gpr (fun i hi => ?_) e (.inr (hl r hr))
     simpa using List.all_eq_true.mp (List.all_eq_true.mp hg i hi) r hr
 
+/-- `WP.gprsLink` with every callee-saved register. -/
+theorem WP.preservedLink {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s Q)
+    (hg : c.allInstrs (fun i => (preserved.filter (· != .x30)).all fun r => !clobbers i r) = true)
+    (hc : linkSafe c = true) : WP isa c s fun s' => Q s' ∧ ∀ r ∈ preserved, s'.gpr r = s.gpr r := by
+  refine WP.mono (WP.gprsLink hc hg (fun r hr => ?_) h) fun s' ⟨q, g⟩ => ⟨q, fun r hr => g r ?_⟩
+  · revert r; decide
+  · by_cases h30 : r = .x30
+    · exact .inl h30
+    · exact .inr (List.mem_filter.mpr ⟨hr, by simpa using h30⟩)
+
 end VG.AArch64.CallLink

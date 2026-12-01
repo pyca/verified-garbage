@@ -4,7 +4,7 @@ public import VerifiedGarbage.Proof.AesCfb.Rounds
 public import VerifiedGarbage.Proof.AesCfb.AArch64.Decrypt.Verified
 public import VerifiedGarbage.Proof.AesCbc.AArch64.Neon.Verified
 public import VerifiedGarbage.Impl.AesCfb.AArch64.Neon
-public import VerifiedGarbage.Proof.Framework.AArch64.LinkKept
+public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.AesCfb.AArch64.Neon.Lit
 import VerifiedGarbage.Proof.Framework.Taint
@@ -558,7 +558,7 @@ theorem correct (s : State) (hp : (modeAArch64 (cfbMode false)).pre s) :
     ∃ tr t, Exec isa decrypt s tr t ∧ abiPreserved s t ∧
       (modeAArch64 (cfbMode false)).post s t := by
   obtain ⟨tr, t, he, hq, hg⟩ :=
-    WP.gprsKept (decrypt_wp (UPre.of hp)) (by lit_decide) (by lit_decide)
+    CallLink.WP.preservedLink (decrypt_wp (UPre.of hp)) (by lit_decide) (by lit_decide)
   exact ⟨tr, t, he, ⟨hg, Exec.sp he, Exec.preservedV he (by lit_decide)⟩, hq⟩
 
 theorem ct : ConstantTime isa (modeAArch64 (cfbMode false)).pre

@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Aes.AArch64.Neon.Sbox
 public import VerifiedGarbage.Impl.Aes.AArch64.Blocks
-public import VerifiedGarbage.Impl.KeepCall.AArch64
+public import VerifiedGarbage.Impl.CallLink.AArch64
 public import VerifiedGarbage.Impl.Tbl.AArch64
 
 /-!
@@ -208,8 +208,8 @@ def decrypt8 : Prog isa :=
 
 /-- `encrypt8` and `decrypt8` as functions, which every function that runs
 them calls: they write no `x11`. -/
-def encrypt8Call : Prog isa := KeepCall.AArch64.keepCall "vg_aes_neon_encrypt8" encrypt8
-def decrypt8Call : Prog isa := KeepCall.AArch64.keepCall "vg_aes_neon_decrypt8" decrypt8
+def encrypt8Call : Prog isa := CallLink.AArch64.viaReg .x11 "vg_aes_neon_encrypt8" encrypt8
+def decrypt8Call : Prog isa := CallLink.AArch64.viaReg .x11 "vg_aes_neon_decrypt8" decrypt8
 
 /-! ## Groups of blocks -/
 

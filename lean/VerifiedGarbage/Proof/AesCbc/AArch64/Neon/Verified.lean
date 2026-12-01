@@ -5,7 +5,7 @@ public import VerifiedGarbage.Proof.AesCbc.AArch64.Decrypt.Verified
 public import VerifiedGarbage.Proof.AesCbc.AArch64.Decrypt.Group
 public import VerifiedGarbage.Proof.Aes.AArch64.Neon.Ctr32
 public import VerifiedGarbage.Impl.AesCbc.AArch64.Neon
-public import VerifiedGarbage.Proof.Framework.AArch64.LinkKept
+public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.AesCbc.AArch64.Decrypt.Result
 import VerifiedGarbage.Proof.AesCbc.AArch64.Decrypt.Correct
@@ -555,7 +555,7 @@ theorem decrypt_wp {s₀ : State} (hp : UPre s₀) :
 theorem correct (s : State) (hp : (cbcAArch64 false).pre s) :
     ∃ tr t, Exec isa decrypt s tr t ∧ abiPreserved s t ∧ (cbcAArch64 false).post s t := by
   obtain ⟨tr, t, he, hq, hg⟩ :=
-    WP.gprsKept (decrypt_wp (UPre.of hp)) (by lit_decide) (by lit_decide)
+    CallLink.WP.preservedLink (decrypt_wp (UPre.of hp)) (by lit_decide) (by lit_decide)
   exact ⟨tr, t, he, ⟨hg, Exec.sp he, Exec.preservedV he (by lit_decide)⟩, hq⟩
 
 theorem ct : ConstantTime isa (cbcAArch64 false).pre (cbcAArch64 false).pub decrypt := by

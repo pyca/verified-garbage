@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Aes.AArch64.Neon.Crypt8
-import VerifiedGarbage.Proof.Framework.AArch64.LinkKept
+public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 public import VerifiedGarbage.Proof.Aes.AArch64.Aese.Blocks
 public import VerifiedGarbage.Proof.Aes.Vector
 public import VerifiedGarbage.Proof.Framework.AArch64.Tbl
@@ -794,31 +794,33 @@ def CryptOk (crypt8 : Prog isa) (f : Nat → List Byte → Spec.Aes.State → Sp
 
 /-- A transformation, from the code it calls. -/
 theorem cryptOk_call {n : String} {c : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
-    (hc : c.allInstrs (fun i => !clobbers i .x30 && !clobbers i .x11) = true) (hn : c.noCalls = true)
+    (hc : CallLink.Leaf [.x11] c)
     (h : ∀ {s₀ : State} {R : Nat} {w : List Byte} {S : Nat → Spec.Aes.State}, EncPre s₀ R w → InRel (QA s₀) S →
       WP isa c s₀ fun s => Ctx s₀ s ∧ InRel (QB s) (fun b => f R w (S b))) :
-    CryptOk (Impl.KeepCall.AArch64.keepCall n c) f := fun {s₀ R w S} hp hin => by
-  refine wp_keepCall (P := fun t s => Ctx t s ∧ InRel (QB s) (fun b => f R w (S b))) hc hn (fun t ht => ?_)
-    fun t u ht ⟨hk, hu⟩ => ⟨⟨hk.rd.trans ht.rd, hk.wr.trans ht.wr, hk.sp.trans ht.sp, fun r hr => ?_, ?_⟩, hu⟩
-  · obtain hb : t.gpr sb = s₀.gpr sb := ht.gpr _ (by decide) (by decide)
-    refine h ⟨by rw [hb, ht.wr]; exact hp.scr, hp.rounds, (ht.gpr _ (by decide) (by decide)).trans hp.x1,
-      by rw [ht.mem, hb]; exact hp.keys, hp.len⟩ (fun b hb i hi j hj => ?_)
-    rw [QA, ht.v]; exact hin b hb i hi j hj
+    CryptOk (Impl.CallLink.AArch64.viaReg .x11 n c) f := fun {s₀ R w S} hp hin => by
+  obtain ht : ∀ r, r ≠ .x11 → r ∉ linkRegs → (s₀.write .x .x11 (s₀.gpr .x30)).callEntry.gpr r = s₀.gpr r :=
+    fun r h11 hl => (State.callEntry_gpr _ hl).trans (RegUpd.gpr_write_of_ne s₀ .x _ h11)
+  refine CallLink.viaReg_wp (Q := fun s => Ctx (s₀.write .x .x11 (s₀.gpr .x30)).callEntry s ∧
+      InRel (QB s) (fun b => f R w (S b))) hc (by decide) ?_
+    fun u ⟨hk, hu⟩ => ⟨⟨hk.rd, hk.wr, hk.sp, fun r hr => ?_, ?_⟩, hu⟩
+  · obtain hb := ht sb (by decide) (by decide)
+    refine h ⟨by rw [hb]; exact hp.scr, hp.rounds, (ht _ (by decide) (by decide)).trans hp.x1,
+      by rw [hb]; exact hp.keys, hp.len⟩ (fun b hb i hi j hj => hin b hb i hi j hj)
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     by_cases h30 : r = .x30
     · subst h30; rw [RegUpd.gpr_write_self, BitVec.setWidth_eq]
     · rw [RegUpd.gpr_write_of_ne u .x _ h30, hk.keep r hr.1 hr.2.1 hr.2.2.1 hr.2.2.2.1]
-      refine ht.gpr r hr.2.2.2.2.1 ?_
+      refine ht r hr.2.2.2.2.1 ?_
       simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
       exact ⟨hr.2.2.2.2.2.1, hr.2.2.2.2.2.2, h30⟩
   · have e := hk.frame
-    rw [ht.gpr sb (by decide) (by decide), ht.mem] at e
+    rw [ht sb (by decide) (by decide)] at e
     exact e
 
 theorem encrypt8_cryptOk : CryptOk encrypt8Call Spec.Aes.cipher :=
-  cryptOk_call (by lit_decide) (by lit_decide) encrypt8_ok
+  cryptOk_call ⟨by lit_decide, by lit_decide⟩ encrypt8_ok
 theorem decrypt8_cryptOk : CryptOk decrypt8Call Spec.Aes.invCipher :=
-  cryptOk_call (by lit_decide) (by lit_decide) decrypt8_ok
+  cryptOk_call ⟨by lit_decide, by lit_decide⟩ decrypt8_ok
 
 /-- The words hold the states their bytes make. -/
 theorem inRel_st (Q : Nat → BitVec 128) : InRel Q (fun b => st (Q b)) := by
@@ -1052,7 +1054,7 @@ theorem encryptBlocks_correct (s : State) (hs : (Proof.Aes.blocksAArch64 Spec.Ae
     ∃ t s', Exec isa encryptBlocks s t s' ∧ abiPreserved s s' ∧
       (Proof.Aes.blocksAArch64 Spec.Aes.cipher).post s s' := by
   obtain ⟨t, s', he, h₂, h₃⟩ :=
-    WP.gprsKept (encryptBlocks_wp hs) (by lit_decide) (by lit_decide)
+    CallLink.WP.preservedLink (encryptBlocks_wp hs) (by lit_decide) (by lit_decide)
   exact ⟨t, s', he, ⟨h₃, Exec.sp he, Exec.preservedV he (by lit_decide)⟩, h₂⟩
 
 /-- `decryptBlocks`: one to four blocks one at a time (`OneBlock.few_wp`), any
@@ -1067,7 +1069,7 @@ theorem decryptBlocks_correct (s : State) (hs : (Proof.Aes.blocksAArch64 Spec.Ae
     ∃ t s', Exec isa decryptBlocks s t s' ∧ abiPreserved s s' ∧
       (Proof.Aes.blocksAArch64 Spec.Aes.invCipher).post s s' := by
   obtain ⟨t, s', he, h₂, h₃⟩ :=
-    WP.gprsKept (decryptBlocks_wp hs) (by lit_decide) (by lit_decide)
+    CallLink.WP.preservedLink (decryptBlocks_wp hs) (by lit_decide) (by lit_decide)
   exact ⟨t, s', he, ⟨h₃, Exec.sp he, Exec.preservedV he (by lit_decide)⟩, h₂⟩
 
 theorem encryptBlocks_ct : ConstantTime isa (Proof.Aes.blocksAArch64 Spec.Aes.cipher).pre
