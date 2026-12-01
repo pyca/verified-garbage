@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.AArch64.InterleavePairs
 
 /-!
 # Ed448's complete operations on AArch64: the Keccak state zeroed
@@ -89,7 +90,7 @@ theorem zeroStores_run {s : State} {scr : Addr} (h15 : s.gpr .x15 = scr)
       stateAt t.mem scr = Spec.Sha3.zero := by
   rw [zeroStores, show ∀ (i : Instr) is, i :: is = [i] ++ is from fun _ _ => rfl, WP.block_append_iff]
   refine WP.mono (movz14_ok s) fun w ⟨w14, wm, wrd, wwr, wsp, wv, wg⟩ => ?_
-  refine WP.mono (zstores_ok ((wg _ (by decide)).trans h15) w14 (by rw [wwr]; exact hw) 25 (by omega_using []))
+  refine WP.mono (Interleave.WP.of_expand (zstores_ok ((wg _ (by decide)).trans h15) w14 (by rw [wwr]; exact hw) 25 (by omega_using [])))
     fun x hx => ⟨hx.rd.trans wrd, hx.wr.trans wwr, hx.sp.trans wsp, hx.v.trans wv,
       fun r hr => by rw [hx.gpr]; exact wg r hr, by rw [← wm]; exact hx.frame, zero_state hx.words⟩
 
