@@ -121,7 +121,7 @@ theorem tagOut_ok {c : Cx} (L : Lay c) {s : State} (E : Env c s) (hx11 : s.gpr .
 theorem seal_wp' (v : Proof.CmacAes.AArch64.UpdateImpl) {c : Cx} {N : Addr} {s : State} (Ar : Args c N s)
     (hv : v.scratch ≤ c.N)
     (hTw : Covers [⟨c.T, c.tl⟩] s.wr) :
-    WP isa («seal» v.callee v.ctr.callee) s fun s' => GprAbi s s' ∧
+    WP isa («seal» (callUpdate v.callee) (callCtr v.ctr.callee)) s fun s' => GprAbi s s' ∧
       Spec.Ccm.encryptWith (Spec.Ccm.ctxCiph s.mem c.K c.R) c.tl (bytesAt s.mem N c.nl) (bytesAt s.mem c.D c.n)
         (bytesAt s.mem c.A c.al) = (bytesAt s'.mem c.D c.n, bytesAt s'.mem c.T c.tl) := by
   have L := Ar.lay
@@ -207,7 +207,7 @@ theorem scratch_le (v : Proof.CmacAes.AArch64.UpdateImpl) : v.scratch ≤ 2176 :
 
 /-- `vg_aes_ccm_seal`, with the working space `v` needs. -/
 theorem seal_wp (v : Proof.CmacAes.AArch64.UpdateImpl) {s : State} (h : (sealAArch64 v.scratch).pre s) :
-    WP isa («seal» v.callee v.ctr.callee) s fun s' => GprAbi s s' ∧ (sealAArch64 v.scratch).post s s' := by
+    WP isa («seal» (callUpdate v.callee) (callCtr v.ctr.callee)) s fun s' => GprAbi s s' ∧ (sealAArch64 v.scratch).post s s' := by
   have A := args_of_seal (scratch_le v) h
   refine WP.mono (seal_wp' v A.1 (Nat.le_refl _) A.2) fun s' ⟨ga, hp⟩ => ⟨ga, ?_⟩
   simp only [sealAArch64]

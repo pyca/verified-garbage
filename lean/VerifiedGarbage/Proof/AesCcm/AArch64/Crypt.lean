@@ -301,7 +301,7 @@ theorem chunk_inv {c : Cx} (L : Lay c) {nonce : List Byte} (hnl : nonce.length =
 theorem chunk_ok (v : Ctr32Impl) {c : Cx} (L : Lay c) (hv : v.scratch ≤ c.N) {nonce : List Byte} (hnl : nonce.length = c.nl)
     {s : State} (hc0 : bytesAt s.mem (c.W + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock nonce 0) {b : Nat}
     {t : State} (I : CtrInv c nonce s b t) (hb : b < c.n / 16) :
-    WP isa (ctrChunk v.callee) t fun t' => ∃ k, k = min (c.n / 16 - b) (2 ^ 32 - (1 + b) % 2 ^ 32) ∧ 1 ≤ k ∧
+    WP isa (ctrChunk (callCtr v.callee)) t fun t' => ∃ k, k = min (c.n / 16 - b) (2 ^ 32 - (1 + b) % 2 ^ 32) ∧ 1 ≤ k ∧
       b + k ≤ c.n / 16 ∧ CtrInv c nonce s (b + k) t' := by
   have hn64 : c.n < 2 ^ 64 := L.n_lt
   refine WP.assoc (WP.seq (WP.mono (kSel_ok (b := b) I.x24 I.x25 (by omega_arith))
@@ -377,7 +377,7 @@ theorem ctrHeadBlk_ok {c : Cx} (L : Lay c) {nonce : List Byte} {s : State} (E : 
 theorem ctrHead_ok (v : Ctr32Impl) {c : Cx} (L : Lay c) (hv : v.scratch ≤ c.N) {nonce : List Byte} (hnl : nonce.length = c.nl)
     {s : State} (E : Env c s) (hc0 : bytesAt s.mem (c.W + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock nonce 0) :
     WP isa (.seq (.block [mov .x23 .x27, .lsr .x .x24 .x28 4, imm .x25 1])
-      (.ite (.zero .x .x24) (.block []) (.loop (ctrChunk v.callee) (.nonzero .x .x24)))) s
+      (.ite (.zero .x .x24) (.block []) (.loop (ctrChunk (callCtr v.callee)) (.nonzero .x .x24)))) s
       (CtrInv c nonce s (c.n / 16)) := by
   have hn64 := L.n_lt
   refine WP.seq (WP.mono (ctrHeadBlk_ok L (nonce := nonce) E) fun s₁ I₀ => ?_)
@@ -476,7 +476,7 @@ theorem tail_ok (v : Ctr32Impl) {c : Cx} (L : Lay c) (hv : v.scratch ≤ c.N) {n
     (h23 : t₀.gpr .x23 = c.D + BitVec.ofNat 64 (16 * (c.n / 16)))
     (h25 : t₀.gpr .x25 = BitVec.ofNat 64 (1 + c.n / 16)) (h26 : t₀.gpr .x26 = BitVec.ofNat 64 (c.n % 16))
     (hrd₀ : t₀.rd = t.rd) (hwr₀ : t₀.wr = t.wr) (h0 : c.n % 16 ≠ 0) :
-    WP isa (ctrTail v.callee) t₀ fun t' => Env c t' ∧ t'.rd = s.rd ∧ t'.wr = s.wr ∧ Frame (ctrR c) s.mem t'.mem ∧
+    WP isa (ctrTail (callCtr v.callee)) t₀ fun t' => Env c t' ∧ t'.rd = s.rd ∧ t'.wr = s.wr ∧ Frame (ctrR c) s.mem t'.mem ∧
       bytesAt t'.mem c.D c.n = xorFrom (Spec.Ccm.ctxCiph s.mem c.K c.R) nonce 1 (bytesAt s.mem c.D c.n) := by
   have hn64 : c.n < 2 ^ 64 := L.n_lt
   obtain hq16 : c.n / 16 < 256 ^ (15 - c.nl) := Nat.lt_of_le_of_lt (Nat.div_le_self _ _) L.hn
@@ -586,7 +586,7 @@ theorem lastLen_ok {c : Cx} (L : Lay c) {t : State} (E : Env c t) :
 /-- Counter mode: the data XORed with CCM's keystream from `Ctr₁`. -/
 theorem ctr_ok (v : Ctr32Impl) {c : Cx} (L : Lay c) (hv : v.scratch ≤ c.N) {s : State} (E : Env c s) {nonce : List Byte}
     (hnl : nonce.length = c.nl) (hc0 : bytesAt s.mem (c.W + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock nonce 0) :
-    WP isa (ctr v.callee) s fun s' => Env c s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame (ctrR c) s.mem s'.mem ∧
+    WP isa (ctr (callCtr v.callee)) s fun s' => Env c s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame (ctrR c) s.mem s'.mem ∧
       bytesAt s'.mem c.D c.n = xorFrom (Spec.Ccm.ctxCiph s.mem c.K c.R) nonce 1 (bytesAt s.mem c.D c.n) := by
   have hn64 := L.n_lt
   refine WP.assoc (WP.seq (WP.mono (ctrHead_ok v L hv hnl E hc0) fun t I => ?_))

@@ -537,7 +537,7 @@ theorem b0_ok (v : Proof.CmacAes.AArch64.UpdateImpl) {c : Cx} (L : Lay c) (hv : 
     (S : Slots c s.mem) (h24 : s.gpr .x24 = BitVec.ofNat 64 c.al) {nonce : List Byte}
     (hnl : nonce.length = c.nl) (hc0 : bytesAt s.mem (c.W + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock nonce 0)
     {y : Nat} (hy : y = 0 ∨ y = 96) :
-    WP isa (b0 v.callee y) s fun s' => MacStep c y s
+    WP isa (b0 (callUpdate v.callee) y) s fun s' => MacStep c y s
       (Spec.Cmac.chain (Spec.Ccm.ctxCiph s.mem c.K c.R) (Spec.Cmac.zeros 16) [Spec.Ccm.b0 c.tl nonce c.al c.n]) s' ∧
       s'.gpr .x23 = s.gpr .x23 ∧ s'.gpr .x24 = s.gpr .x24 := by
   refine WP.seq (WP.mono (flags_ok L E S h24) fun s₁ ⟨x9₁, hg₁, hm₁, sp₁, rd₁, wr₁⟩ => ?_)
@@ -738,7 +738,7 @@ theorem absTail_ok (v : Proof.CmacAes.AArch64.UpdateImpl) {c : Cx} (L : Lay c) (
     {y : Nat} (hy : y = 0 ∨ y = 96) {P : Addr} {len : Nat} (hP : Buf c s P len) (h23 : s.gpr .x23 = P)
     (h24 : s.gpr .x24 = BitVec.ofNat 64 len) (h13 : s.gpr .x13 = BitVec.ofNat 64 (len % 16))
     (h0 : len % 16 ≠ 0) :
-    WP isa (absTail v.callee y) s (Absorbed c y P len s
+    WP isa (absTail (callUpdate v.callee) y) s (Absorbed c y P len s
       (Spec.Cmac.chain (Spec.Ccm.ctxCiph s.mem c.K c.R) (bytesAt s.mem (c.W + BitVec.ofNat 64 y) 16)
         (tailBlocks (bytesAt s.mem P len)))) := by
   have hxl := length_bytesAt s.mem P len
@@ -785,7 +785,7 @@ the MAC state at `W + y`. -/
 theorem absorbPad_ok (v : Proof.CmacAes.AArch64.UpdateImpl) {c : Cx} (L : Lay c) (hv : v.scratch ≤ c.N) {s : State} (E : Env c s)
     {y : Nat} (hy : y = 0 ∨ y = 96) {P : Addr} {len : Nat} (hP : Buf c s P len) (h23 : s.gpr .x23 = P)
     (h24 : s.gpr .x24 = BitVec.ofNat 64 len) :
-    WP isa (absorbPad v.callee y) s (Absorbed c y P len s
+    WP isa (absorbPad (callUpdate v.callee) y) s (Absorbed c y P len s
       (Spec.Cmac.chain (Spec.Ccm.ctxCiph s.mem c.K c.R) (bytesAt s.mem (c.W + BitVec.ofNat 64 y) 16)
         (Spec.Cmac.blocks 16 (Spec.Ccm.pad16 (bytesAt s.mem P len))))) := by
   have hl := hP.lt

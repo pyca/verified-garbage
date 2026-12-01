@@ -568,7 +568,7 @@ theorem length_chain {ciph : Spec.Ccm.Cipher} (hc : BlockCipher ciph) :
 /-- `vg_aes_ccm_open`, for its arguments. -/
 theorem open_wp' (v : Proof.CmacAes.AArch64.UpdateImpl) {c : Cx} {N : Addr} {s : State} (Ar : Args c N s)
     (hv : v.scratch ≤ c.N) :
-    WP isa («open» v.callee v.ctr.callee) s fun s' => GprAbi s s' ∧
+    WP isa («open» (callUpdate v.callee) (callCtr v.ctr.callee)) s fun s' => GprAbi s s' ∧
       openOut (Spec.Ccm.decryptWith (Spec.Ccm.ctxCiph s.mem c.K c.R) c.tl (bytesAt s.mem N c.nl)
           (bytesAt s.mem c.D c.n) (bytesAt s.mem c.A c.al) (bytesAt s.mem c.T c.tl)) (s'.gpr .x0)
         (bytesAt s'.mem c.D c.n) c.n := by
@@ -673,7 +673,7 @@ theorem open_wp' (v : Proof.CmacAes.AArch64.UpdateImpl) {c : Cx} {N : Addr} {s :
 
 /-- `vg_aes_ccm_open`. -/
 theorem open_wp (v : Proof.CmacAes.AArch64.UpdateImpl) {s : State} (h : (openAArch64 v.scratch).pre s) :
-    WP isa («open» v.callee v.ctr.callee) s fun s' => GprAbi s s' ∧ (openAArch64 v.scratch).post s s' := by
+    WP isa («open» (callUpdate v.callee) (callCtr v.ctr.callee)) s fun s' => GprAbi s s' ∧ (openAArch64 v.scratch).post s s' := by
   obtain Ar := args_of_open (scratch_le v) h
   refine WP.mono (open_wp' v Ar (Nat.le_refl _)) fun s' ⟨ga, hp⟩ => ⟨ga, ?_⟩
   exact hp

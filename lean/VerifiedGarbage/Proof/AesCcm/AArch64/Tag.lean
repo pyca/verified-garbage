@@ -79,7 +79,7 @@ theorem tagArgs_ok {c : Cx} (L : Lay c) {s : State} (E : Env c s) {nonce : List 
 theorem tag_ok (v : Ctr32Impl) {c : Cx} (L : Lay c) (hv : v.scratch ≤ c.N) {s : State} (E : Env c s) {nonce : List Byte}
     (hnl : nonce.length = c.nl) (hc0 : bytesAt s.mem (c.W + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock nonce 0)
     {y : Nat} (hy : y = 0 ∨ y = 96) :
-    WP isa (tag v.callee y) s fun s' => Env c s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+    WP isa (tag (callCtr v.callee) y) s fun s' => Env c s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       Frame [⟨c.W + BitVec.ofNat 64 64, 16⟩, ⟨c.W + BitVec.ofNat 64 y, 16⟩, ⟨c.W + BitVec.ofNat 64 384, c.N⟩]
         s.mem s'.mem ∧
       bytesAt s'.mem (c.W + BitVec.ofNat 64 y) 16 =

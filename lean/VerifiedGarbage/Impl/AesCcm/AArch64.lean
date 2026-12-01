@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.CmacAes.AArch64.Callee
 public import VerifiedGarbage.Impl.Aes.AArch64.Callee
 public import VerifiedGarbage.Impl.Scrub.AArch64.Union
 public import VerifiedGarbage.Impl.StackScratch.AArch64
+public import VerifiedGarbage.Impl.CmacAes.AArch64.ByAddr
 
 /-!
 # AES-CCM: AArch64 implementation
@@ -108,11 +109,14 @@ def scrO : Nat := 384
 /-- The 16 bytes at `W + d` zeroed. -/
 def zero16 (d : Nat) : List Instr := [imm .x9 0, .str .x .x9 .x19 d, .str .x .x9 .x19 (d + 8)]
 
-variable (u : Impl.CmacAes.AArch64.Update) (c : Impl.Aes.AArch64.Ctr32)
+def callUpdate (u : Impl.CmacAes.AArch64.Update) : Prog isa := .call u.name u.code
 
-def callUpdate : Prog isa := .call u.name u.code
+def callCtr (c : Impl.Aes.AArch64.Ctr32) : Prog isa := .call c.name c.code
 
-def callCtr : Prog isa := .call c.name c.code
+-- The call of `vg_cmac_aes_update`'s implementation, and that of
+-- `vg_aes_ctr32`'s: `callUpdate` and `callCtr`, or calls by their addresses
+-- (`Fn.sealDS`).
+variable (u c : Prog isa)
 
 /-! ## The CBC-MAC -/
 
@@ -123,7 +127,7 @@ def updArgs (y : Nat) : List Instr := [mov .x0 .x21, mov .x1 .x22, ptr .x2 .x19 
 
 /-- `B` chained into the MAC state at `W + y`. -/
 def updBlock (y : Nat) : Prog isa :=
-  .seq (.block (updArgs y ++ [ptr .x3 .x19 bO, imm .x4 1])) (callUpdate u)
+  .seq (.block (updArgs y ++ [ptr .x3 .x19 bO, imm .x4 1])) u
 
 /-- The last `x24 mod 16` (not 0) bytes of the `x24` bytes at `x23`, padded
 with zeros in `B`, chained into the MAC state at `W + y`. -/
@@ -136,7 +140,7 @@ def absTail (y : Nat) : Prog isa :=
 the MAC state at `W + y`. -/
 def absorbPad (y : Nat) : Prog isa :=
   .seq (.block (updArgs y ++ [mov .x3 .x23, .lsr .x .x4 .x24 4]))
-  (.seq (callUpdate u)
+  (.seq u
   (.seq (.block [imm .x9 15, .logic .and .x .x13 .x24 .x9])
     (.ite (.zero .x .x13) (.block []) (absTail u y))))
 
@@ -206,7 +210,7 @@ def ctrArgs : List Instr := [mov .x0 .x21, mov .x1 .x22, ptr .x2 .x19 c1O, ptr .
 /-- `Yᵣ ⊕ CIPH_K(Ctr₀)` at `W + y`, by `vg_aes_ctr32` on it with a copy of
 `Ctr₀` (which it increments). -/
 def tag (y : Nat) : Prog isa :=
-  .seq (.block ([imm .x9 0] ++ ctrAt ++ ctrArgs ++ [ptr .x3 .x19 y, imm .x4 1])) (callCtr c)
+  .seq (.block ([imm .x9 0] ++ ctrAt ++ ctrArgs ++ [ptr .x3 .x19 y, imm .x4 1])) c
 
 /-! ## Counter mode -/
 
@@ -221,7 +225,7 @@ def ctrChunk : Prog isa :=
       .lsr .x .x11 .x11 63])
   (.seq (.ite (.zero .x .x11) (.block [mov .x26 .x10]) (.block [mov .x26 .x24]))
   (.seq (.block ([mov .x9 .x25] ++ ctrAt ++ ctrArgs ++ [mov .x3 .x23, mov .x4 .x26]))
-  (.seq (callCtr c)
+  (.seq c
     (.block [.sub .x .x24 .x24 .x26, .add .x .x25 .x25 .x26, .lsl .x .x9 .x26 4, .add .x .x23 .x23 .x9]))))
 
 /-- The last `x26` (not 0) bytes of the data, at `x23`, XORed with
@@ -229,7 +233,7 @@ def ctrChunk : Prog isa :=
 block. -/
 def ctrTail : Prog isa :=
   .seq (.block ([mov .x9 .x25] ++ ctrAt ++ zero16 ksO ++ ctrArgs ++ [ptr .x3 .x19 ksO, imm .x4 1]))
-  (.seq (callCtr c)
+  (.seq c
     (.seq (.block [ptr .x11 .x19 ksO, mov .x12 .x23, mov .x13 .x26]) xorLoop))
 
 /-- The data XORed with the keystream from `Ctr₁` (§6.1 steps 5–8, §6.2
@@ -338,7 +342,7 @@ def sealOwn : Clear :=
 /-- `vg_aes_ccm_seal`, with the working space `u` needs in its frame. -/
 def «seal» (u : Impl.CmacAes.AArch64.Update) (c : Impl.Aes.AArch64.Ctr32) : Prog isa :=
   scrubAll (416 + u.scratch) 0 ((sealOwn.union u.clear).union c.clear)
-    (Impl.StackScratch.AArch64.withStackArgScratch (416 + u.scratch) 2 (AesCcm.AArch64.seal u c))
+    (Impl.StackScratch.AArch64.withStackArgScratch (416 + u.scratch) 2 (AesCcm.AArch64.seal (callUpdate u) (callCtr c)))
 
 /-- The registers `vg_aes_ccm_open`'s own instructions write. -/
 def openOwn : Clear :=
@@ -348,7 +352,29 @@ def openOwn : Clear :=
 needs in its frame. -/
 def «open» (u : Impl.CmacAes.AArch64.Update) (c : Impl.Aes.AArch64.Ctr32) : Prog isa :=
   scrubAll (416 + u.scratch) 32 ((openOwn.union u.clear).union c.clear)
-    (Impl.StackScratch.AArch64.withStackArgScratch (416 + u.scratch) 2 (AesCcm.AArch64.open u c))
+    (Impl.StackScratch.AArch64.withStackArgScratch (416 + u.scratch) 2 (AesCcm.AArch64.open (callUpdate u) (callCtr c)))
+
+/-! The implementations without the Cryptographic Extension's are the same code
+but for the implementation of `vg_aes_ctr32` they call, as their CMAC's
+chaining is: each is a function of its own (`…_core`), which calls that by the
+address in `d8`, where the entry (`Impl.Sha3.AArch64.entryDS`) puts it; its
+cleanup also clears the high half of that register, which it writes the low
+half of. -/
+
+open VG.Impl.Sha3.AArch64 (clearDL entryDS)
+open VG.Impl.CmacAes.AArch64 (fnsD callUpdateD ctrD)
+
+/-- `vg_aes_ccm_seal`, calling `c` by its address. -/
+def sealDS (c : Impl.Aes.AArch64.Ctr32) : Prog isa :=
+  scrubAll (2592 + 32) 0 (clearDL (fnsD c))
+    (entryDS (fnsD c) "vg_aes_ccm_seal_core" 2
+      (Impl.StackScratch.AArch64.withStackArgScratch 2592 2 (AesCcm.AArch64.seal (callUpdateD c) (ctrD c))))
+
+/-- `vg_aes_ccm_open`, calling `c` by its address. -/
+def openDS (c : Impl.Aes.AArch64.Ctr32) : Prog isa :=
+  scrubAll (2592 + 32) 32 (clearDL (fnsD c))
+    (entryDS (fnsD c) "vg_aes_ccm_open_core" 2
+      (Impl.StackScratch.AArch64.withStackArgScratch 2592 2 (AesCcm.AArch64.open (callUpdateD c) (ctrD c))))
 
 end Fn
 

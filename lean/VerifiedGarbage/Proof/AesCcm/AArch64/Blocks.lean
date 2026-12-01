@@ -286,7 +286,7 @@ theorem updArgs_ok {c : Cx} (L : Lay c) {s : State} (E : Env c s) {y : Nat} (hy 
 /-- `B` (at `W + 32`) chained into the MAC state at `W + y`. -/
 theorem updBlock_ok (v : Proof.CmacAes.AArch64.UpdateImpl) {c : Cx} (L : Lay c) (hv : v.scratch ≤ c.N) {s : State} (E : Env c s)
     {y : Nat} (hy : y = 0 ∨ y = 96) :
-    WP isa (updBlock v.callee y) s fun s' => Env c s' ∧ (∀ r ∈ pieceRegs, s'.gpr r = s.gpr r) ∧
+    WP isa (updBlock (callUpdate v.callee) y) s fun s' => Env c s' ∧ (∀ r ∈ pieceRegs, s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧
       Frame [⟨c.W + BitVec.ofNat 64 y, 16⟩, ⟨c.W + BitVec.ofNat 64 384, c.N⟩] s.mem s'.mem ∧
       bytesAt s'.mem (c.W + BitVec.ofNat 64 y) 16 =

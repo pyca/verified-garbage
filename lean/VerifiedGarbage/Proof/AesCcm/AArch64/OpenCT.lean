@@ -47,7 +47,7 @@ open VG.Proof.AesCcm (length_bytesAt)
 
 theorem open_ct (v : Proof.CmacAes.AArch64.UpdateImpl) :
     ConstantTime isa (openAArch64 v.scratch).pre (openAArch64 v.scratch).pub
-      (Impl.AesCcm.AArch64.open v.callee v.ctr.callee) := by
+      (Impl.AesCcm.AArch64.open (callUpdate v.callee) (callCtr v.ctr.callee)) := by
   refine ct_of fun σ₁ σ₂ h₁ h₂ hq => ?_
   obtain ⟨A₁, A₂⟩ := args_two (args_of_open (scratch_le v) h₁) (args_of_open (scratch_le v) h₂) hq.1
   have hv : v.scratch ≤ (cxOf v.scratch (scratch_le v) σ₁).N := Nat.le_refl _

@@ -494,5 +494,9 @@ pub(crate) mod vg_cmac_aes_update;
 pub(crate) mod vg_cmac_aes_update_aes;
 
 #[rustfmt::skip]
+#[path = "internal/vg_cmac_aes_update_core.rs"]
+pub(crate) mod vg_cmac_aes_update_core;
+
+#[rustfmt::skip]
 #[path = "internal/vg_cmac_aes_update_neon.rs"]
 pub(crate) mod vg_cmac_aes_update_neon;

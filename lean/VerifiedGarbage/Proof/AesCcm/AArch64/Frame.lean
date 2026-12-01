@@ -29,6 +29,10 @@ meta import VerifiedGarbage.Proof.AesCcm.BytesAt
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.AesCcm.AArch64.Scrub
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Sha3.AArch64.ViaD8At
+public import VerifiedGarbage.Proof.CmacAes.AArch64.ByAddr
+import VerifiedGarbage.Proof.Sha3.AArch64.EntryDS
+import VerifiedGarbage.Proof.Framework.AArch64.SideFillN
 
 /-! ### `AesCcm.AArch64.SealCT`, which only this module used -/
 
@@ -60,7 +64,7 @@ open VG.Proof.AesCcm (length_bytesAt)
 
 theorem seal_ct (v : Proof.CmacAes.AArch64.UpdateImpl) :
     ConstantTime isa (sealAArch64 v.scratch).pre (sealAArch64 v.scratch).pub
-      (Impl.AesCcm.AArch64.seal v.callee v.ctr.callee) := by
+      (Impl.AesCcm.AArch64.seal (callUpdate v.callee) (callCtr v.ctr.callee)) := by
   refine ct_of fun σ₁ σ₂ h₁ h₂ hq => ?_
   obtain ⟨A₁, A₂⟩ := args_two (args_of_seal (scratch_le v) h₁).1 (args_of_seal (scratch_le v) h₂).1 hq
   have hv : v.scratch ≤ (cxOf v.scratch (scratch_le v) σ₁).N := Nat.le_refl _
@@ -127,13 +131,13 @@ open VG VG.AArch64 VG.Impl.AesCcm.AArch64
 /-! ## v8–v15 -/
 
 theorem seal_keepsV (v : Proof.CmacAes.AArch64.UpdateImpl) :
-    («seal» v.callee v.ctr.callee).allInstrs keepsV = true := by
+    («seal» (callUpdate v.callee) (callCtr v.ctr.callee)).allInstrs keepsV = true := by
   simp only [«seal», mac, b0, flagsSeg, aadHead, header, absorbPad, absTail, updBlock, tag, ctr, ctrChunk,
     ctrTail, ctrs, tagOut, callUpdate, callCtr, Code.allInstrs, v.keepsV, v.ctr.keepsV]
   decide +kernel
 
 theorem open_keepsV (v : Proof.CmacAes.AArch64.UpdateImpl) :
-    («open» v.callee v.ctr.callee).allInstrs keepsV = true := by
+    («open» (callUpdate v.callee) (callCtr v.ctr.callee)).allInstrs keepsV = true := by
   simp only [«open», mac, b0, flagsSeg, aadHead, header, absorbPad, absTail, updBlock, tag, ctr, ctrChunk,
     ctrTail, ctrs, cmp, mask, callUpdate, callCtr, Code.allInstrs, v.keepsV, v.ctr.keepsV]
   decide +kernel
@@ -141,11 +145,11 @@ theorem open_keepsV (v : Proof.CmacAes.AArch64.UpdateImpl) :
 /-! ## Correctness and constant time -/
 
 theorem seal_correct (v : Proof.CmacAes.AArch64.UpdateImpl) (s : State) (hs : (sealAArch64 v.scratch).pre s) :
-    ∃ t s', Exec isa («seal» v.callee v.ctr.callee) s t s' ∧ abiPreserved s s' ∧ (sealAArch64 v.scratch).post s s' :=
+    ∃ t s', Exec isa («seal» (callUpdate v.callee) (callCtr v.ctr.callee)) s t s' ∧ abiPreserved s s' ∧ (sealAArch64 v.scratch).post s s' :=
   WP.withPreservedV (seal_wp v hs) (seal_keepsV v)
 
 theorem open_correct (v : Proof.CmacAes.AArch64.UpdateImpl) (s : State) (hs : (openAArch64 v.scratch).pre s) :
-    ∃ t s', Exec isa («open» v.callee v.ctr.callee) s t s' ∧ abiPreserved s s' ∧ (openAArch64 v.scratch).post s s' :=
+    ∃ t s', Exec isa («open» (callUpdate v.callee) (callCtr v.ctr.callee)) s t s' ∧ abiPreserved s s' ∧ (openAArch64 v.scratch).post s s' :=
   WP.withPreservedV (open_wp v hs) (open_keepsV v)
 
 /-- A state satisfying the precondition of `vg_aes_ccm_seal`: a 7-byte nonce,
@@ -209,7 +213,7 @@ def sealSatW (n : Nat) : State := { sealSat with wr := [⟨0x4000, 0⟩, ⟨0x50
 def openSatW (n : Nat) : State := { openSat with wr := [⟨0x4000, 0⟩, ⟨0, n⟩] }
 
 theorem seal_verified (v : Proof.CmacAes.AArch64.UpdateImpl) :
-    Verified AArch64.target («seal» v.callee v.ctr.callee) (sealScratchContractW AArch64.abi (48 + v.scratch / 8)) := by
+    Verified AArch64.target («seal» (callUpdate v.callee) (callCtr v.ctr.callee)) (sealScratchContractW AArch64.abi (48 + v.scratch / 8)) := by
   obtain hc := seal_correct v
   obtain ht := seal_ct v
   rcases v.scratch_ok with h | h <;> simp only [h, Nat.reduceAdd, Nat.reduceDiv] at hc ht ⊢
@@ -225,7 +229,7 @@ theorem seal_verified (v : Proof.CmacAes.AArch64.UpdateImpl) :
         [sealSatW, sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using sealSatW 2560)
 
 theorem open_verified (v : Proof.CmacAes.AArch64.UpdateImpl) :
-    Verified AArch64.target («open» v.callee v.ctr.callee) (openScratchContractW AArch64.abi (48 + v.scratch / 8)) := by
+    Verified AArch64.target («open» (callUpdate v.callee) (callCtr v.ctr.callee)) (openScratchContractW AArch64.abi (48 + v.scratch / 8)) := by
   obtain hc := open_correct v
   obtain ht := open_ct v
   rcases v.scratch_ok with h | h <;> simp only [h, Nat.reduceAdd, Nat.reduceDiv] at hc ht ⊢
@@ -289,7 +293,7 @@ theorem sealFrameSat_pre2592 : ∃ s, (Proof.AesCcm.sealRoundsContract AArch64.a
 its callees need (`UpdateImpl.scratch`). -/
 theorem seal_framed (v : Proof.CmacAes.AArch64.UpdateImpl) :
     Verified AArch64.target
-      (Impl.StackScratch.AArch64.withStackArgScratch (416 + v.scratch) 2 («seal» v.callee v.ctr.callee))
+      (Impl.StackScratch.AArch64.withStackArgScratch (416 + v.scratch) 2 («seal» (callUpdate v.callee) (callCtr v.ctr.callee)))
       (Proof.AesCcm.sealRoundsContract AArch64.abi (416 + v.scratch)) := by
   obtain hv := seal_verified v
   rcases v.scratch_ok with h | h <;> simp only [h, Nat.reduceAdd, Nat.reduceDiv] at hv ⊢
@@ -323,7 +327,7 @@ theorem openFrameSat_pre2592 : ∃ s, (Proof.AesCcm.openRoundsContract AArch64.a
 /-- `vg_aes_ccm_open` in a frame of `416 + n` bytes. -/
 theorem open_framed (v : Proof.CmacAes.AArch64.UpdateImpl) :
     Verified AArch64.target
-      (Impl.StackScratch.AArch64.withStackArgScratch (416 + v.scratch) 2 («open» v.callee v.ctr.callee))
+      (Impl.StackScratch.AArch64.withStackArgScratch (416 + v.scratch) 2 («open» (callUpdate v.callee) (callCtr v.ctr.callee)))
       (Proof.AesCcm.openRoundsContract AArch64.abi (416 + v.scratch)) := by
   obtain hv := open_verified v
   rcases v.scratch_ok with h | h <;> simp only [h, Nat.reduceAdd, Nat.reduceDiv] at hv ⊢
@@ -359,35 +363,41 @@ namespace VG.Proof.AesCcm.AArch64
 open VG VG.AArch64 VG.AArch64.Scrub VG.Impl.AesCcm.AArch64
 
 private theorem seal_all {p : Instr → Bool} (B : Nat) (u : Impl.CmacAes.AArch64.Update) (c : Impl.Aes.AArch64.Ctr32)
-    (h0 : sideAll p (Impl.StackScratch.AArch64.withStackArgScratch B 2 («seal» ⟨"", .block [], ⟨[], [], []⟩, 0⟩ ⟨"", .block [], ⟨[], [], []⟩, 0⟩)) = true)
+    (h0 : sideAll p (Impl.StackScratch.AArch64.withStackArgScratch B 2 («seal» (.call "" (.block [])) (.call "" (.block [])))) = true)
     (hu : sideAll p u.code = true) (hc : sideAll p c.code = true) :
-    sideAll p (Impl.StackScratch.AArch64.withStackArgScratch B 2 («seal» u c)) = true := by
+    sideAll p (Impl.StackScratch.AArch64.withStackArgScratch B 2 («seal» (callUpdate u) (callCtr c))) = true := by
   simp only [Impl.StackScratch.AArch64.withStackArgScratch, «seal», mac, b0, updBlock, callUpdate, absTail, absorbPad, aadHead, tag, callCtr, ctrChunk, ctrTail, ctr, sideAll,
     Bool.and_eq_true] at h0 ⊢
   simp only [h0, hu, hc, and_self]
 
 private theorem seal_own (B : Nat) :
-    calleeSide (Impl.StackScratch.AArch64.withStackArgScratch B 2 («seal» ⟨"", .block [], ⟨[], [], []⟩, 0⟩ ⟨"", .block [], ⟨[], [], []⟩, 0⟩))
+    calleeSide (Impl.StackScratch.AArch64.withStackArgScratch B 2 («seal» (.call "" (.block [])) (.call "" (.block []))))
       Impl.AesCcm.AArch64.Fn.sealOwn = true := by
   kernel_rfl
 
 private theorem seal_depth (u : Impl.CmacAes.AArch64.Update) (c : Impl.Aes.AArch64.Ctr32)
-    (hu : u.code.aarch64Depth = 0) (hc : c.code.aarch64Depth = 0) : («seal» u c).aarch64Depth = 0 := by
+    (hu : u.code.aarch64Depth = 0) (hc : c.code.aarch64Depth = 0) : («seal» (callUpdate u) (callCtr c)).aarch64Depth = 0 := by
   simp only [«seal», mac, b0, updBlock, callUpdate, absTail, absorbPad, aadHead, tag, callCtr, ctrChunk, ctrTail, ctr, Code.aarch64Depth, hu, hc]
   decide
 
+theorem seal_callee (v : Proof.CmacAes.AArch64.UpdateImpl) :
+    calleeSide (Impl.StackScratch.AArch64.withStackArgScratch (416 + v.scratch) 2 («seal» (callUpdate v.callee) (callCtr v.ctr.callee)))
+      ((Impl.AesCcm.AArch64.Fn.sealOwn.union v.callee.clear).union v.ctr.callee.clear) = true :=
+  seal_all _ v.callee v.ctr.callee (sideAll_union_left (sideAll_union_left (seal_own _)))
+    (sideAll_union_left (sideAll_union_right v.scrub)) (sideAll_union_right v.ctr.scrub)
+
+theorem seal_frame_depth (v : Proof.CmacAes.AArch64.UpdateImpl) :
+    16 * (Impl.StackScratch.AArch64.withStackArgScratch (416 + v.scratch) 2 («seal» (callUpdate v.callee) (callCtr v.ctr.callee))).aarch64Depth ≤ 416 + v.scratch := by
+  simp only [Impl.StackScratch.AArch64.withStackArgScratch, Code.aarch64Depth, Instr.frameUnits,
+    seal_depth _ _ (Proof.Aes.AArch64.depth_of_noFrames v.noFrames)
+      (Proof.Aes.AArch64.depth_of_noFrames v.ctr.noFrames)]
+  rcases v.scratch_ok with h | h <;> rw [h] <;> decide
+
 theorem seal_side (v : Proof.CmacAes.AArch64.UpdateImpl) :
-    scrubSide (Impl.StackScratch.AArch64.withStackArgScratch (416 + v.scratch) 2 («seal» v.callee v.ctr.callee)) (416 + v.scratch) 0
-      ((Impl.AesCcm.AArch64.Fn.sealOwn.union v.callee.clear).union v.ctr.callee.clear) [] = true := by
-  refine scrubSide_union ?_ ?_ (by decide)
-    (seal_all _ v.callee v.ctr.callee (sideAll_union_left (sideAll_union_left (seal_own _)))
-      (sideAll_union_left (sideAll_union_right v.scrub)) (sideAll_union_right v.ctr.scrub))
-    (linkRegs_union (by decide))
-  · rcases v.scratch_ok with h | h <;> rw [h] <;> decide
-  · simp only [Impl.StackScratch.AArch64.withStackArgScratch, Code.aarch64Depth, Instr.frameUnits,
-      seal_depth _ _ (Proof.Aes.AArch64.depth_of_noFrames v.noFrames)
-        (Proof.Aes.AArch64.depth_of_noFrames v.ctr.noFrames)]
-    rcases v.scratch_ok with h | h <;> rw [h] <;> decide
+    scrubSide (Impl.StackScratch.AArch64.withStackArgScratch (416 + v.scratch) 2 («seal» (callUpdate v.callee) (callCtr v.ctr.callee))) (416 + v.scratch) 0
+      ((Impl.AesCcm.AArch64.Fn.sealOwn.union v.callee.clear).union v.ctr.callee.clear) [] = true :=
+  scrubSide_union (by rcases v.scratch_ok with h | h <;> rw [h] <;> decide) (seal_frame_depth v) (by decide)
+    (seal_callee v) (linkRegs_union (by decide))
 
 /-- `vg_aes_ccm_seal` as emitted, cleanup included. -/
 theorem seal_scrubbed (v : Proof.CmacAes.AArch64.UpdateImpl) :
@@ -397,40 +407,46 @@ theorem seal_scrubbed (v : Proof.CmacAes.AArch64.UpdateImpl) :
   unfold Impl.AesCcm.AArch64.Fn.seal
   rw [v.scratch_eq]
   exact verifiedScrubbedAll (api := Spec.Ccm.sealApi)
-    { code := Impl.StackScratch.AArch64.withStackArgScratch (416 + v.scratch) 2 («seal» v.callee v.ctr.callee)
+    { code := Impl.StackScratch.AArch64.withStackArgScratch (416 + v.scratch) 2 («seal» (callUpdate v.callee) (callCtr v.ctr.callee))
       verified := Proof.AesCcm.seal_keyed (seal_framed v) } _
     (Scrub.sealOk _) (seal_side v)
 
 private theorem open_all {p : Instr → Bool} (B : Nat) (u : Impl.CmacAes.AArch64.Update) (c : Impl.Aes.AArch64.Ctr32)
-    (h0 : sideAll p (Impl.StackScratch.AArch64.withStackArgScratch B 2 («open» ⟨"", .block [], ⟨[], [], []⟩, 0⟩ ⟨"", .block [], ⟨[], [], []⟩, 0⟩)) = true)
+    (h0 : sideAll p (Impl.StackScratch.AArch64.withStackArgScratch B 2 («open» (.call "" (.block [])) (.call "" (.block [])))) = true)
     (hu : sideAll p u.code = true) (hc : sideAll p c.code = true) :
-    sideAll p (Impl.StackScratch.AArch64.withStackArgScratch B 2 («open» u c)) = true := by
+    sideAll p (Impl.StackScratch.AArch64.withStackArgScratch B 2 («open» (callUpdate u) (callCtr c))) = true := by
   simp only [Impl.StackScratch.AArch64.withStackArgScratch, «open», mac, b0, updBlock, callUpdate, absTail, absorbPad, aadHead, tag, callCtr, ctrChunk, ctrTail, ctr, sideAll,
     Bool.and_eq_true] at h0 ⊢
   simp only [h0, hu, hc, and_self]
 
 private theorem open_own (B : Nat) :
-    calleeSide (Impl.StackScratch.AArch64.withStackArgScratch B 2 («open» ⟨"", .block [], ⟨[], [], []⟩, 0⟩ ⟨"", .block [], ⟨[], [], []⟩, 0⟩))
+    calleeSide (Impl.StackScratch.AArch64.withStackArgScratch B 2 («open» (.call "" (.block [])) (.call "" (.block []))))
       Impl.AesCcm.AArch64.Fn.openOwn = true := by
   kernel_rfl
 
 private theorem open_depth (u : Impl.CmacAes.AArch64.Update) (c : Impl.Aes.AArch64.Ctr32)
-    (hu : u.code.aarch64Depth = 0) (hc : c.code.aarch64Depth = 0) : («open» u c).aarch64Depth = 0 := by
+    (hu : u.code.aarch64Depth = 0) (hc : c.code.aarch64Depth = 0) : («open» (callUpdate u) (callCtr c)).aarch64Depth = 0 := by
   simp only [«open», mac, b0, updBlock, callUpdate, absTail, absorbPad, aadHead, tag, callCtr, ctrChunk, ctrTail, ctr, Code.aarch64Depth, hu, hc]
   decide
 
+theorem open_callee (v : Proof.CmacAes.AArch64.UpdateImpl) :
+    calleeSide (Impl.StackScratch.AArch64.withStackArgScratch (416 + v.scratch) 2 («open» (callUpdate v.callee) (callCtr v.ctr.callee)))
+      ((Impl.AesCcm.AArch64.Fn.openOwn.union v.callee.clear).union v.ctr.callee.clear) = true :=
+  open_all _ v.callee v.ctr.callee (sideAll_union_left (sideAll_union_left (open_own _)))
+    (sideAll_union_left (sideAll_union_right v.scrub)) (sideAll_union_right v.ctr.scrub)
+
+theorem open_frame_depth (v : Proof.CmacAes.AArch64.UpdateImpl) :
+    16 * (Impl.StackScratch.AArch64.withStackArgScratch (416 + v.scratch) 2 («open» (callUpdate v.callee) (callCtr v.ctr.callee))).aarch64Depth ≤ 416 + v.scratch := by
+  simp only [Impl.StackScratch.AArch64.withStackArgScratch, Code.aarch64Depth, Instr.frameUnits,
+    open_depth _ _ (Proof.Aes.AArch64.depth_of_noFrames v.noFrames)
+      (Proof.Aes.AArch64.depth_of_noFrames v.ctr.noFrames)]
+  rcases v.scratch_ok with h | h <;> rw [h] <;> decide
+
 theorem open_side (v : Proof.CmacAes.AArch64.UpdateImpl) :
-    scrubSide (Impl.StackScratch.AArch64.withStackArgScratch (416 + v.scratch) 2 («open» v.callee v.ctr.callee)) (416 + v.scratch) 32
-      ((Impl.AesCcm.AArch64.Fn.openOwn.union v.callee.clear).union v.ctr.callee.clear) [] = true := by
-  refine scrubSide_union ?_ ?_ (by decide)
-    (open_all _ v.callee v.ctr.callee (sideAll_union_left (sideAll_union_left (open_own _)))
-      (sideAll_union_left (sideAll_union_right v.scrub)) (sideAll_union_right v.ctr.scrub))
-    (linkRegs_union (by decide))
-  · rcases v.scratch_ok with h | h <;> rw [h] <;> decide
-  · simp only [Impl.StackScratch.AArch64.withStackArgScratch, Code.aarch64Depth, Instr.frameUnits,
-      open_depth _ _ (Proof.Aes.AArch64.depth_of_noFrames v.noFrames)
-        (Proof.Aes.AArch64.depth_of_noFrames v.ctr.noFrames)]
-    rcases v.scratch_ok with h | h <;> rw [h] <;> decide
+    scrubSide (Impl.StackScratch.AArch64.withStackArgScratch (416 + v.scratch) 2 («open» (callUpdate v.callee) (callCtr v.ctr.callee))) (416 + v.scratch) 32
+      ((Impl.AesCcm.AArch64.Fn.openOwn.union v.callee.clear).union v.ctr.callee.clear) [] = true :=
+  scrubSide_union (by rcases v.scratch_ok with h | h <;> rw [h] <;> decide) (open_frame_depth v) (by decide)
+    (open_callee v) (linkRegs_union (by decide))
 
 /-- `vg_aes_ccm_open` as emitted, cleanup included. -/
 theorem open_scrubbed (v : Proof.CmacAes.AArch64.UpdateImpl) :
@@ -440,8 +456,121 @@ theorem open_scrubbed (v : Proof.CmacAes.AArch64.UpdateImpl) :
   unfold Impl.AesCcm.AArch64.Fn.open
   rw [v.scratch_eq]
   exact verifiedScrubbedAll (api := Spec.Ccm.openApi)
-    { code := Impl.StackScratch.AArch64.withStackArgScratch (416 + v.scratch) 2 («open» v.callee v.ctr.callee)
+    { code := Impl.StackScratch.AArch64.withStackArgScratch (416 + v.scratch) 2 («open» (callUpdate v.callee) (callCtr v.ctr.callee))
       verified := Proof.AesCcm.open_keyed (open_framed v) } _
     (Scrub.openOk _) (open_side v)
+
+/-! ### Counter mode called by its address
+
+The implementations without the Cryptographic Extension's share a function
+that calls their implementation of `vg_aes_ctr32` by the address in `d8`
+(`Fn.sealDS`, `Fn.openDS`): the code of the framed functions above, with each
+such call made one by an address (`Code.viaDAt`, whose proof this is). -/
+
+open VG.Impl.Sha3.AArch64 (Code.viaDAt frameDS)
+open VG.Impl.CmacAes.AArch64 (fnsD ctrD callUpdateD)
+open VG.Impl.Scrub.AArch64 (allGprs allVecs hiVecs)
+open VG.Proof.Sha3.AArch64 (verifiedScrubbed_viaDS)
+open VG.Proof.CmacAes.AArch64 (CtrByAddr)
+
+theorem viaDAt_update (v : CtrByAddr) :
+    Code.viaDAt (fnsD v.ctr.callee) (callUpdate v.upd.callee) = callUpdateD v.ctr.callee := v.update_viaD
+
+theorem viaDAt_ctr (v : CtrByAddr) :
+    Code.viaDAt (fnsD v.ctr.callee) (callCtr v.ctr.callee) = ctrD v.ctr.callee := v.ctr_viaD
+
+theorem seal_viaD (v : CtrByAddr) :
+    Code.viaDAt (fnsD v.ctr.callee) (Impl.StackScratch.AArch64.withStackArgScratch 2592 2 («seal» (callUpdate v.upd.callee) (callCtr v.ctr.callee))) =
+      Impl.StackScratch.AArch64.withStackArgScratch 2592 2 («seal» (callUpdateD v.ctr.callee) (ctrD v.ctr.callee)) := by
+  have hu := viaDAt_update v
+  have hc := viaDAt_ctr v
+  generalize callUpdate v.upd.callee = cu at hu ⊢
+  generalize callCtr v.ctr.callee = cc at hc ⊢
+  simp only [Impl.StackScratch.AArch64.withStackArgScratch, «seal», aadHead, header, absorbPad, absTail, updBlock, tag, ctr, ctrChunk, ctrTail, ctrs, tagOut, mac, b0, flagsSeg,
+    Impl.AesGcm.AArch64.copyLoop, Impl.AesGcm.AArch64.xorLoop, Impl.AesGcm.AArch64.minK, Code.viaDAt, hu, hc]
+
+theorem seal_low (v : CtrByAddr) : scrubSide (Impl.StackScratch.AArch64.withStackArgScratch 2592 2 («seal» (callUpdate v.upd.callee) (callCtr v.ctr.callee))) 2592 0 ⟨allGprs, allVecs, []⟩ [] = true := by
+  have hl : calleeSide (Impl.StackScratch.AArch64.withStackArgScratch 2592 2 («seal» (callUpdate v.upd.callee) (callCtr v.ctr.callee))) ⟨allGprs, allVecs, []⟩ = true := calleeSide_low (seal_callee v.upd) (by
+    show (Impl.StackScratch.AArch64.withStackArgScratch 2592 2 («seal» (callUpdate v.upd.callee) (callCtr v.upd.ctr.callee))).allInstrs keepsV = true
+    simp only [Impl.StackScratch.AArch64.withStackArgScratch, Code.allInstrs, seal_keepsV v.upd, Bool.and_true]
+    decide)
+  exact scrubSide_union (own := ⟨allGprs, allVecs, []⟩) (cl := ⟨[], [], []⟩) (by decide) (seal_frame_depth v.upd) (by decide)
+    (sideAll_union_left hl) (by decide)
+
+theorem sealDSSat : ∃ s, (Proof.AesCcm.sealRoundsContract AArch64.abi 2624).pre s := by
+  implies_sat [Proof.AesCcm.sealRoundsContract, Spec.Ccm.sealSig, Spec.Ccm.sealPre, Proof.AesCcm.sealRoundsPost,
+    AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range,
+    List.range.loop] [sealFrameSat, sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read]
+    using sealFrameSat
+
+/-- `vg_aes_ccm_seal`, calling counter mode by its address, as emitted, cleanup
+included. -/
+theorem sealDS_scrubbed (v : CtrByAddr) :
+    VerifiedScrubbed AArch64.target (Impl.AesCcm.AArch64.Fn.sealDS v.ctr.callee)
+      (Spec.Ccm.sealContract (AArch64.abi.withFns [v.ctr.callee.name]) 2624) 0 := by
+  have hk : nStack Spec.Ccm.sealSig = 2 := by decide
+  have hF : frameDS 2 [(v.ctr.callee.name, VReg.v8)].length = 32 := by
+    simp only [List.length_cons, List.length_nil]; decide
+  have e := verifiedScrubbed_viaDS (p₀ := (v.ctr.callee.name, .v8)) (L' := [])
+    (W := 2592) (core := "vg_aes_ccm_seal_core")
+    (F := Impl.StackScratch.AArch64.withStackArgScratch 2592 2 («seal» (callUpdate v.upd.callee) (callCtr v.ctr.callee))) (sig := Spec.Ccm.sealSig) (seal_framed v.upd) (seal_low v)
+    (Scrub.sealRoundsOk _) (by simp) (by simp [hiVecs]) (by decide) (by rw [hk, hF]; decide)
+    (by simp only [AArch64.Scrub.wfB, Impl.Sha3.AArch64.clearDL, List.map_cons, List.map_nil]; decide)
+    (by decide) (Proof.AesCcm.sealPre_local _) (Proof.AesCcm.sealPost_local _)
+    (fun vs m m₁ m₂ x hlen _ hp hb h => Proof.AesCcm.sealPostOut_local _ vs m m₁ m₂ x hlen hp hb h)
+    (seal_framed v.upd).2.2 (by rw [hk, hF]; exact sealDSSat)
+  rw [hk, hF] at e
+  have hv := seal_viaD v
+  rw [fnsD] at hv
+  rw [hv] at e
+  unfold Impl.AesCcm.AArch64.Fn.sealDS fnsD
+  exact ⟨Proof.AesCcm.seal_keyed e.verified, e.noResidue, fun ty _ h => by cases ty <;> cases h⟩
+
+theorem open_viaD (v : CtrByAddr) :
+    Code.viaDAt (fnsD v.ctr.callee) (Impl.StackScratch.AArch64.withStackArgScratch 2592 2 («open» (callUpdate v.upd.callee) (callCtr v.ctr.callee))) =
+      Impl.StackScratch.AArch64.withStackArgScratch 2592 2 («open» (callUpdateD v.ctr.callee) (ctrD v.ctr.callee)) := by
+  have hu := viaDAt_update v
+  have hc := viaDAt_ctr v
+  generalize callUpdate v.upd.callee = cu at hu ⊢
+  generalize callCtr v.ctr.callee = cc at hc ⊢
+  simp only [Impl.StackScratch.AArch64.withStackArgScratch, «open», aadHead, header, absorbPad, absTail, updBlock, tag, ctr, ctrChunk, ctrTail, ctrs, cmp, mask, mac, b0, flagsSeg,
+    Impl.AesGcm.AArch64.copyLoop, Impl.AesGcm.AArch64.xorLoop, Impl.AesGcm.AArch64.minK, Code.viaDAt, hu, hc]
+
+theorem open_low (v : CtrByAddr) : scrubSide (Impl.StackScratch.AArch64.withStackArgScratch 2592 2 («open» (callUpdate v.upd.callee) (callCtr v.ctr.callee))) 2592 32 ⟨allGprs, allVecs, []⟩ [] = true := by
+  have hl : calleeSide (Impl.StackScratch.AArch64.withStackArgScratch 2592 2 («open» (callUpdate v.upd.callee) (callCtr v.ctr.callee))) ⟨allGprs, allVecs, []⟩ = true := calleeSide_low (open_callee v.upd) (by
+    show (Impl.StackScratch.AArch64.withStackArgScratch 2592 2 («open» (callUpdate v.upd.callee) (callCtr v.upd.ctr.callee))).allInstrs keepsV = true
+    simp only [Impl.StackScratch.AArch64.withStackArgScratch, Code.allInstrs, open_keepsV v.upd, Bool.and_true]
+    decide)
+  exact scrubSide_union (own := ⟨allGprs, allVecs, []⟩) (cl := ⟨[], [], []⟩) (by decide) (open_frame_depth v.upd) (by decide)
+    (sideAll_union_left hl) (by decide)
+
+theorem openDSSat : ∃ s, (Proof.AesCcm.openRoundsContract AArch64.abi 2624).pre s := by
+  implies_sat [Proof.AesCcm.openRoundsContract, Spec.Ccm.openSig, Spec.Ccm.openPre, Proof.AesCcm.openRoundsPost, Spec.Ccm.openLeak,
+    AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range,
+    List.range.loop] [openFrameSat, openSat, sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read]
+    using openFrameSat
+
+/-- `vg_aes_ccm_open`, calling counter mode by its address, as emitted, cleanup
+included. -/
+theorem openDS_scrubbed (v : CtrByAddr) :
+    VerifiedScrubbed AArch64.target (Impl.AesCcm.AArch64.Fn.openDS v.ctr.callee)
+      (Spec.Ccm.openContract (AArch64.abi.withFns [v.ctr.callee.name]) 2624) 32 := by
+  have hk : nStack Spec.Ccm.openSig = 2 := by decide
+  have hF : frameDS 2 [(v.ctr.callee.name, VReg.v8)].length = 32 := by
+    simp only [List.length_cons, List.length_nil]; decide
+  have e := verifiedScrubbed_viaDS (p₀ := (v.ctr.callee.name, .v8)) (L' := [])
+    (W := 2592) (core := "vg_aes_ccm_open_core")
+    (F := Impl.StackScratch.AArch64.withStackArgScratch 2592 2 («open» (callUpdate v.upd.callee) (callCtr v.ctr.callee))) (sig := Spec.Ccm.openSig) (open_framed v.upd) (open_low v)
+    (Scrub.openRoundsOk _) (by simp) (by simp [hiVecs]) (by decide) (by rw [hk, hF]; decide)
+    (by simp only [AArch64.Scrub.wfB, Impl.Sha3.AArch64.clearDL, List.map_cons, List.map_nil]; decide)
+    (by decide) (Proof.AesCcm.openPre_local _) (Proof.AesCcm.openPost_local _)
+    (fun vs m m₁ m₂ x hlen _ hp hb h => Proof.AesCcm.openPostOut_local _ vs m m₁ m₂ x hlen hp hb h)
+    (open_framed v.upd).2.2 (by rw [hk, hF]; exact openDSSat) (hleak := Proof.AesCcm.openLeak_local _)
+  rw [hk, hF] at e
+  have hv := open_viaD v
+  rw [fnsD] at hv
+  rw [hv] at e
+  unfold Impl.AesCcm.AArch64.Fn.openDS fnsD
+  exact ⟨Proof.AesCcm.open_keyed e.verified, e.noResidue, fun ty _ h => by cases ty <;> cases h⟩
 
 end VG.Proof.AesCcm.AArch64

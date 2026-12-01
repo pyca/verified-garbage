@@ -130,7 +130,7 @@ theorem aadHeadPre_ok {c : Cx} {s : State} (E : Env c s) {A : Addr} {a : Nat} (h
 theorem aadHead_ok (v : Proof.CmacAes.AArch64.UpdateImpl) {c : Cx} (L : Lay c) (hv : v.scratch ≤ c.N) {s : State} (E : Env c s)
     {y : Nat} (hy : y = 0 ∨ y = 96) {A : Addr} {a : Nat} (hA : Buf c s A a) (ha0 : 0 < a)
     (h23 : s.gpr .x23 = A) (h24 : s.gpr .x24 = BitVec.ofNat 64 a) :
-    WP isa (aadHead v.callee y) s (Absorbed c y (A + BitVec.ofNat 64 (headLen a)) (a - headLen a) s
+    WP isa (aadHead (callUpdate v.callee) y) s (Absorbed c y (A + BitVec.ofNat 64 (headLen a)) (a - headLen a) s
       (Spec.Cmac.chain (Spec.Ccm.ctxCiph s.mem c.K c.R) (bytesAt s.mem (c.W + BitVec.ofNat 64 y) 16)
         [Spec.Ccm.pad16 (Spec.Ccm.encodeLen a ++ (bytesAt s.mem A a).take (headLen a))])) := by
   refine seq_assoc5 (WP.seq (WP.mono (aadHeadPre_ok E hA ha0 h23 h24)
@@ -153,7 +153,7 @@ theorem aadHead_ok (v : Proof.CmacAes.AArch64.UpdateImpl) {c : Cx} (L : Lay c) (
 /-- The associated data, formatted and chained, if there is any. -/
 theorem aadPart_ok (v : Proof.CmacAes.AArch64.UpdateImpl) {c : Cx} (L : Lay c) (hv : v.scratch ≤ c.N) {s : State} (E : Env c s)
     {y : Nat} (hy : y = 0 ∨ y = 96) (h23 : s.gpr .x23 = c.A) (h24 : s.gpr .x24 = BitVec.ofNat 64 c.al) :
-    WP isa (.ite (.zero .x .x24) (.block []) (.seq (aadHead v.callee y) (absorbPad v.callee y))) s
+    WP isa (.ite (.zero .x .x24) (.block []) (.seq (aadHead (callUpdate v.callee) y) (absorbPad (callUpdate v.callee) y))) s
       (MacStep c y s (Spec.Cmac.chain (Spec.Ccm.ctxCiph s.mem c.K c.R) (bytesAt s.mem (c.W + BitVec.ofNat 64 y) 16)
         (adataBlocks (bytesAt s.mem c.A c.al)))) := by
   have ha := L.al_lt
@@ -200,7 +200,7 @@ theorem dataArgs_ok {c : Cx} {s : State} (E : Env c s) :
 theorem mac_ok (v : Proof.CmacAes.AArch64.UpdateImpl) {c : Cx} (L : Lay c) (hv : v.scratch ≤ c.N) {s : State} (E : Env c s)
     (S : Slots c s.mem) {nonce : List Byte} (hnl : nonce.length = c.nl)
     (hc0 : bytesAt s.mem (c.W + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock nonce 0) {y : Nat} (hy : y = 0 ∨ y = 96) :
-    WP isa (mac v.callee y) s (MacStep c y s
+    WP isa (mac (callUpdate v.callee) y) s (MacStep c y s
       (Spec.Cmac.chain (Spec.Ccm.ctxCiph s.mem c.K c.R) (Spec.Cmac.zeros 16)
         (Spec.Ccm.format c.tl nonce (bytesAt s.mem c.A c.al) (bytesAt s.mem c.D c.n)))) := by
   have hy16 : y + 16 ≤ 384 + c.N := by omega_arith

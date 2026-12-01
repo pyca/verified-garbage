@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Spec.Ccm.Contract
+public import VerifiedGarbage.Proof.AesCcm.Scratch
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubAll
 
 /-!
@@ -62,5 +63,40 @@ theorem openOk (stack : Nat) :
       intro key hk
       rw [bytesAt_of hb.2.2.2.1 (by simp)]
       exact h key hk
+
+theorem sealRoundsOk (stack : Nat) :
+    ScrubAllOk (Proof.AesCcm.sealRoundsContract abi stack) stack (Spec.Ccm.sealSig.retBits abi.ptrBits) :=
+  scrubAllOk_args_any (sig := Spec.Ccm.sealSig) fun vs m m₁ m₂ r hlen hb h => by
+    match vs, hlen with
+    | [sch, rd, np, nl, ap, al, dp, dl, tp, tl], _ =>
+      simp only [Spec.Ccm.sealSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+      change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr,
+        ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64]
+        (Proof.AesCcm.sealRoundsPost 64) _ m m₁ r at h
+      change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr,
+        ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64]
+        (Proof.AesCcm.sealRoundsPost 64) _ m m₂ r
+      dsimp only [Curry.apply, Proof.AesCcm.sealRoundsPost, ArgWord.ofRaw, IntTy.bits] at h ⊢
+      intro hk
+      rw [h hk, bytesAt_of hb.2.2.2.1 (by simp), bytesAt_of hb.2.2.2.2 (by simp)]
+
+theorem openRoundsOk (stack : Nat) :
+    ScrubAllOk (Proof.AesCcm.openRoundsContract abi stack) stack (Spec.Ccm.openSig.retBits abi.ptrBits) :=
+  scrubAllOk_args_any (sig := Spec.Ccm.openSig) fun vs m m₁ m₂ r hlen hb h => by
+    match vs, hlen with
+    | [sch, rd, np, nl, ap, al, dp, dl, tp, tl], _ =>
+      simp only [Spec.Ccm.openSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+      change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr,
+        ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64]
+        (Proof.AesCcm.openRoundsPost 64) _ m m₁ r at h
+      change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr,
+        ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64]
+        (Proof.AesCcm.openRoundsPost 64) _ m m₂ r
+      dsimp only [Curry.apply, Proof.AesCcm.openRoundsPost, ArgWord.ofRaw, IntTy.bits] at h ⊢
+      intro hk
+      rw [bytesAt_of hb.2.2.2.1 (by simp)]
+      exact h hk
 
 end VG.Proof.AesCcm.AArch64.Scrub

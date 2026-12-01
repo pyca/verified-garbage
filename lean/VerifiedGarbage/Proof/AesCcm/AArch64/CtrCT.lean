@@ -67,7 +67,7 @@ variable (v : Proof.CmacAes.AArch64.UpdateImpl) {c : Cx} (L : Lay c) (hv : v.scr
 include L hv E₁ E₂ hy
 
 /-- `updBlock y`. -/
-theorem updBlock_rel : RelCT isa (Eq2 σ₁ σ₂) (updBlock v.callee y) TT := by
+theorem updBlock_rel : RelCT isa (Eq2 σ₁ σ₂) (updBlock (callUpdate v.callee) y) TT := by
   have t : ∃ h, (taint.check (Taint.ofRegs (envRegs ++ []))
       (.block (updArgs y ++ ([ptr .x3 .x19 bO, imm .x4 1] : List Instr))) h).isSome = true := by
     rcases hy with rfl | rfl <;> exact ⟨_, by taint_decide⟩
@@ -79,7 +79,7 @@ theorem absTail_rel {P : Addr} {len : Nat} (hP₁ : Buf c σ₁ P len) (hP₂ : 
     (h23₁ : σ₁.gpr .x23 = P) (h23₂ : σ₂.gpr .x23 = P) (h24₁ : σ₁.gpr .x24 = BitVec.ofNat 64 len)
     (h24₂ : σ₂.gpr .x24 = BitVec.ofNat 64 len) (h13₁ : σ₁.gpr .x13 = BitVec.ofNat 64 (len % 16))
     (h13₂ : σ₂.gpr .x13 = BitVec.ofNat 64 (len % 16)) (h0 : len % 16 ≠ 0) :
-    RelCT isa (Eq2 σ₁ σ₂) (absTail v.callee y) TT := by
+    RelCT isa (Eq2 σ₁ σ₂) (absTail (callUpdate v.callee) y) TT := by
   refine RelCT.assoc (rel_seq (rel_env [.x23, .x24, .x13] E₁ E₂ (by agree_tac [h23₁, h23₂, h24₁, h24₂, h13₁, h13₂])
       ⟨_, by taint_decide⟩)
     (absTailPre_ok E₁ hP₁ h23₁ h24₁ h13₁ h0) (absTailPre_ok E₂ hP₂ h23₂ h24₂ h13₂ h0) fun τ₁ τ₂ a₁ a₂ => ?_)
@@ -89,7 +89,7 @@ theorem absTail_rel {P : Addr} {len : Nat} (hP₁ : Buf c σ₁ P len) (hP₂ : 
 theorem absorbPad_rel {P : Addr} {len : Nat} (hP₁ : Buf c σ₁ P len) (hP₂ : Buf c σ₂ P len)
     (h23₁ : σ₁.gpr .x23 = P) (h23₂ : σ₂.gpr .x23 = P) (h24₁ : σ₁.gpr .x24 = BitVec.ofNat 64 len)
     (h24₂ : σ₂.gpr .x24 = BitVec.ofNat 64 len) :
-    RelCT isa (Eq2 σ₁ σ₂) (absorbPad v.callee y) TT := by
+    RelCT isa (Eq2 σ₁ σ₂) (absorbPad (callUpdate v.callee) y) TT := by
   have t : ∃ h, (taint.check (Taint.ofRegs (envRegs ++ [.x23, .x24]))
       (.block (updArgs y ++ ([mov .x3 .x23, .lsr .x .x4 .x24 4] : List Instr))) h).isSome = true := by
     rcases hy with rfl | rfl <;> exact ⟨_, by taint_decide⟩
@@ -124,7 +124,7 @@ theorem absorbPad_rel {P : Addr} {len : Nat} (hP₁ : Buf c σ₁ P len) (hP₂ 
 theorem aadHead_rel {A : Addr} {a : Nat} (hA₁ : Buf c σ₁ A a) (hA₂ : Buf c σ₂ A a) (ha0 : 0 < a)
     (h23₁ : σ₁.gpr .x23 = A) (h23₂ : σ₂.gpr .x23 = A) (h24₁ : σ₁.gpr .x24 = BitVec.ofNat 64 a)
     (h24₂ : σ₂.gpr .x24 = BitVec.ofNat 64 a) :
-    RelCT isa (Eq2 σ₁ σ₂) (aadHead v.callee y) TT :=
+    RelCT isa (Eq2 σ₁ σ₂) (aadHead (callUpdate v.callee) y) TT :=
   rel_assoc5 (rel_seq (rel_env [.x23, .x24] E₁ E₂ (by agree_tac [h23₁, h23₂, h24₁, h24₂]) ⟨_, by taint_decide⟩)
     (aadHeadPre_ok E₁ hA₁ ha0 h23₁ h24₁) (aadHeadPre_ok E₂ hA₂ ha0 h23₂ h24₂)
     fun _ _ a₁ a₂ => updBlock_rel v L hv a₁.1 a₂.1 hy)
@@ -132,7 +132,7 @@ theorem aadHead_rel {A : Addr} {a : Nat} (hA₁ : Buf c σ₁ A a) (hA₂ : Buf 
 /-- The associated data, if there is any. -/
 theorem aadPart_rel (h23₁ : σ₁.gpr .x23 = c.A) (h23₂ : σ₂.gpr .x23 = c.A)
     (h24₁ : σ₁.gpr .x24 = BitVec.ofNat 64 c.al) (h24₂ : σ₂.gpr .x24 = BitVec.ofNat 64 c.al) :
-    RelCT isa (Eq2 σ₁ σ₂) (.ite (.zero .x .x24) (.block []) (.seq (aadHead v.callee y) (absorbPad v.callee y)))
+    RelCT isa (Eq2 σ₁ σ₂) (.ite (.zero .x .x24) (.block []) (.seq (aadHead (callUpdate v.callee) y) (absorbPad (callUpdate v.callee) y)))
       TT := by
   have ha := L.al_lt
   refine rel_ite (eval_zero h24₁ ha) (eval_zero h24₂ ha) (fun _ => ?_) (fun hf => ?_)
@@ -152,7 +152,7 @@ theorem b0_rel (S₁ : Slots c σ₁.mem) (S₂ : Slots c σ₂.mem) (h24₁ : �
     (h24₂ : σ₂.gpr .x24 = BitVec.ofNat 64 c.al) {n₁ n₂ : List Byte} (hn₁ : n₁.length = c.nl)
     (hn₂ : n₂.length = c.nl) (hc₁ : bytesAt σ₁.mem (c.W + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock n₁ 0)
     (hc₂ : bytesAt σ₂.mem (c.W + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock n₂ 0) :
-    RelCT isa (Eq2 σ₁ σ₂) (b0 v.callee y) TT := by
+    RelCT isa (Eq2 σ₁ σ₂) (b0 (callUpdate v.callee) y) TT := by
   have t : ∃ h, (taint.check (Taint.ofRegs (envRegs ++ [])) (.block (b0Seg y)) h).isSome = true := by
     rcases hy with rfl | rfl <;> exact ⟨_, by taint_decide⟩
   refine rel_seq (rel_env [.x24] E₁ E₂ (by agree_tac [h24₁, h24₂]) ⟨_, by taint_decide⟩)
@@ -167,7 +167,7 @@ theorem b0_rel (S₁ : Slots c σ₁.mem) (S₂ : Slots c σ₂.mem) (h24₁ : �
 theorem mac_rel (S₁ : Slots c σ₁.mem) (S₂ : Slots c σ₂.mem) {n₁ n₂ : List Byte} (hn₁ : n₁.length = c.nl)
     (hn₂ : n₂.length = c.nl) (hc₁ : bytesAt σ₁.mem (c.W + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock n₁ 0)
     (hc₂ : bytesAt σ₂.mem (c.W + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock n₂ 0) :
-    RelCT isa (Eq2 σ₁ σ₂) (mac v.callee y) TT := by
+    RelCT isa (Eq2 σ₁ σ₂) (mac (callUpdate v.callee) y) TT := by
   refine rel_seq (rel_env [] E₁ E₂ (by simp) ⟨_, by taint_decide⟩) (aadLd_ok E₁ S₁) (aadLd_ok E₂ S₂)
     fun τ₁ τ₂ ⟨x23₁, x24₁, g₁, m₁, sp₁, rd₁, wr₁⟩ ⟨x23₂, x24₂, g₂, m₂, sp₂, rd₂, wr₂⟩ => ?_
   have F₁ : Env c τ₁ := E₁.others g₁ (by first | decide | omega) sp₁ rd₁ wr₁
@@ -308,7 +308,7 @@ include L hv E₁ E₂
 theorem tag_rel {n₁ n₂ : List Byte} (hn₁ : n₁.length = c.nl) (hn₂ : n₂.length = c.nl)
     (hc₁ : bytesAt σ₁.mem (c.W + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock n₁ 0)
     (hc₂ : bytesAt σ₂.mem (c.W + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock n₂ 0) {y : Nat} (hy : y = 0 ∨ y = 96) :
-    RelCT isa (Eq2 σ₁ σ₂) (tag v.callee y) TT := by
+    RelCT isa (Eq2 σ₁ σ₂) (tag (callCtr v.callee) y) TT := by
   have t : ∃ h, (taint.check (Taint.ofRegs (envRegs ++ []))
       (.block (([imm .x9 0] : List Instr) ++ ctrAt ++ ctrArgs ++ ([ptr .x3 .x19 y, imm .x4 1] : List Instr))) h).isSome =
       true := by
@@ -324,7 +324,7 @@ theorem ctrTail_rel {n₁ n₂ : List Byte} (hn₁ : n₁.length = c.nl) (hn₂ 
     (h23₂ : σ₂.gpr .x23 = c.D + BitVec.ofNat 64 (16 * (c.n / 16)))
     (h25₁ : σ₁.gpr .x25 = BitVec.ofNat 64 (1 + c.n / 16)) (h25₂ : σ₂.gpr .x25 = BitVec.ofNat 64 (1 + c.n / 16))
     (h26₁ : σ₁.gpr .x26 = BitVec.ofNat 64 (c.n % 16)) (h26₂ : σ₂.gpr .x26 = BitVec.ofNat 64 (c.n % 16)) :
-    RelCT isa (Eq2 σ₁ σ₂) (ctrTail v.callee) TT := by
+    RelCT isa (Eq2 σ₁ σ₂) (ctrTail (callCtr v.callee)) TT := by
   have hj : 1 + c.n / 16 < 256 ^ (15 - c.nl) := by
     have := L.hn
     have := Nat.le_self_pow (show 15 - c.nl ≠ 0 by have := L.h13; omega_arith) 256
@@ -354,7 +354,7 @@ theorem chunk_rel (v : Ctr32Impl) {c : Cx} (L : Lay c) (hv : v.scratch ≤ c.N) 
     (hc₁ : bytesAt s₁.mem (c.W + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock n₁ 0)
     (hc₂ : bytesAt s₂.mem (c.W + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock n₂ 0) {b : Nat} {σ₁ σ₂ : State}
     (I₁ : CtrInv c n₁ s₁ b σ₁) (I₂ : CtrInv c n₂ s₂ b σ₂) (hb : b < c.n / 16) :
-    RelCT isa (Eq2 σ₁ σ₂) (ctrChunk v.callee) TT := by
+    RelCT isa (Eq2 σ₁ σ₂) (ctrChunk (callCtr v.callee)) TT := by
   have hn64 : c.n < 2 ^ 64 := L.n_lt
   refine RelCT.assoc (rel_seq (rel_env [.x24, .x25] I₁.env I₂.env (by agree_tac [I₁.x24, I₂.x24, I₁.x25, I₂.x25])
       ⟨_, by taint_decide⟩)
@@ -402,7 +402,7 @@ theorem ctr_rel (v : Ctr32Impl) {c : Cx} (L : Lay c) (hv : v.scratch ≤ c.N) {�
     {n₁ n₂ : List Byte} (hn₁ : n₁.length = c.nl) (hn₂ : n₂.length = c.nl)
     (hc₁ : bytesAt σ₁.mem (c.W + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock n₁ 0)
     (hc₂ : bytesAt σ₂.mem (c.W + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock n₂ 0) :
-    RelCT isa (Eq2 σ₁ σ₂) (ctr v.callee) TT := by
+    RelCT isa (Eq2 σ₁ σ₂) (ctr (callCtr v.callee)) TT := by
   have hn64 := L.n_lt
   refine RelCT.assoc (rel_seq ?_ (ctrHead_ok v L hv hn₁ E₁ hc₁) (ctrHead_ok v L hv hn₂ E₂ hc₂) fun τ₁ τ₂ I₁ I₂ => ?_)
   · refine rel_seq (rel_env [] E₁ E₂ (by simp) ⟨_, by taint_decide⟩) (ctrHeadBlk_ok L (nonce := n₁) E₁)
