@@ -48,23 +48,9 @@ vg_hmac_md5_init:
 	ldr x30, [x23, #152]
 	ldr x23, [x23, #160]
 	add sp, sp, #176
-	movz x1, #0, lsl #0
-	movz x2, #0, lsl #0
-	movz x3, #0, lsl #0
-	movz x4, #0, lsl #0
-	movz x5, #0, lsl #0
-	movz x6, #0, lsl #0
-	movz x7, #0, lsl #0
-	movz x9, #0, lsl #0
-	movz x10, #0, lsl #0
-	movz x11, #0, lsl #0
-	movz x12, #0, lsl #0
-	movz x13, #0, lsl #0
-	movz x14, #0, lsl #0
-	movz x15, #0, lsl #0
-	movz x16, #0, lsl #0
-	movz x17, #0, lsl #0
-	tst x1, x1
+	add x9, x30, #0
+	bl {vg_clear_regs}
+	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #192
 	movi v31.2d, #0
@@ -140,23 +126,9 @@ vg_hmac_md5_init:
 	ldr x30, [x23, #424]
 	ldr x23, [x23, #432]
 	add sp, sp, #1024
-	movz x1, #0, lsl #0
-	movz x2, #0, lsl #0
-	movz x3, #0, lsl #0
-	movz x4, #0, lsl #0
-	movz x5, #0, lsl #0
-	movz x6, #0, lsl #0
-	movz x7, #0, lsl #0
-	movz x9, #0, lsl #0
-	movz x10, #0, lsl #0
-	movz x11, #0, lsl #0
-	movz x12, #0, lsl #0
-	movz x13, #0, lsl #0
-	movz x14, #0, lsl #0
-	movz x15, #0, lsl #0
-	movz x16, #0, lsl #0
-	movz x17, #0, lsl #0
-	tst x1, x1
+	add x9, x30, #0
+	bl {vg_clear_regs}
+	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #1040
 	movi v31.2d, #0
@@ -251,22 +223,9 @@ vg_hmac_md5_finalize:
 	ldr x30, [x23, #152]
 	ldr x23, [x23, #160]
 	add sp, sp, #192
-	movz x1, #0, lsl #0
-	movz x2, #0, lsl #0
-	movz x3, #0, lsl #0
-	movz x4, #0, lsl #0
-	movz x5, #0, lsl #0
-	movz x6, #0, lsl #0
-	movz x7, #0, lsl #0
-	movz x9, #0, lsl #0
-	movz x11, #0, lsl #0
-	movz x12, #0, lsl #0
-	movz x13, #0, lsl #0
-	movz x14, #0, lsl #0
-	movz x15, #0, lsl #0
-	movz x16, #0, lsl #0
-	movz x17, #0, lsl #0
-	tst x1, x1
+	add x9, x30, #0
+	bl {vg_clear_regs}
+	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #208
 	movi v31.2d, #0

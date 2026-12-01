@@ -23,7 +23,7 @@ key, so that `Hash.key` makes it: `x19` = `key`, `x20` = `key_len`, `x21` =
 `key_len`, which is public.
 
 The digest stays in `scratch`, whose frame the cleanup of the function that
-allocates it zeroes (`scrubOf`). `vg_hmac_<hash>_init` runs that only for a
+allocates it zeroes (`scrubOfC`). `vg_hmac_<hash>_init` runs that only for a
 key longer than a block (`initEntry`, which compares `key_len` on entry): a
 key of at most a block goes to `init` in a smaller frame of its own.
 -/
@@ -72,7 +72,7 @@ def initEntry (B : Nat) (short long : Prog isa) : Prog isa :=
 `vg_hmac_<hash>_init`, `vg_hmac_<hash>_finalize` and `vg_pbkdf2_hmac_<hash>`
 over hash function `H`: each is its `_scratch` form with its working space in
 a frame on the stack, sized to what `H`'s functions need, then its cleanup
-(`Impl.Scrub.AArch64.scrubOf`), which clears the registers the code may
+(`Impl.Scrub.AArch64.scrubOfC`), which clears the registers the code may
 write, the functions it calls included, and zeroes that stack, so
 that it returns without secret residue. -/
 
@@ -97,7 +97,7 @@ end Hash
 
 namespace Fn
 
-open VG.Impl.Scrub.AArch64 (scrubOf scrubOfC)
+open VG.Impl.Scrub.AArch64 (scrubOfC)
 open VG.Impl.StackScratch.AArch64 (withStackScratch)
 
 /-- `vg_hmac_<hash>_init`: for a key of at most a block (the common case),
@@ -106,12 +106,12 @@ open VG.Impl.StackScratch.AArch64 (withStackScratch)
 branch has its own cleanup, so that a short key zeroes only the small frame. -/
 def hmacInit (H : Hash) : Prog isa :=
   initEntry H.P.B
-    (scrubOf (16 + 8 * H.initW) 0 (withStackScratch (8 * H.initW) .x4 H.hmacInit))
-    (scrubOf (16 + 8 * H.anyW) 0 (withStackScratch (8 * H.anyW) .x4 H.hmacInitAny))
+    (scrubOfC (16 + 8 * H.initW) 0 (withStackScratch (8 * H.initW) .x4 H.hmacInit))
+    (scrubOfC (16 + 8 * H.anyW) 0 (withStackScratch (8 * H.anyW) .x4 H.hmacInitAny))
 
 /-- `vg_hmac_<hash>_finalize`, in a frame of the `finW` words it uses. -/
 def hmacFin (H : Hash) : Prog isa :=
-  scrubOf (16 + 8 * H.finW) 0 (withStackScratch (8 * H.finW) .x4 H.hmacFin)
+  scrubOfC (16 + 8 * H.finW) 0 (withStackScratch (8 * H.finW) .x4 H.hmacFin)
 
 /-- `vg_pbkdf2_hmac_<hash>`, with its working space in a frame of its own. -/
 def pbkdf2 (H : Hash) : Prog isa :=
