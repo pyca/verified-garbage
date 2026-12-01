@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Bignum.AArch64.Called
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.PrimeSetup
 public import VerifiedGarbage.Proof.Ffdh.AArch64.ParameterCandidate.MontPrep
 public import VerifiedGarbage.Proof.RsaKeyGen.AArch64.MrSq
@@ -187,15 +189,29 @@ structure ModulusReady (s : State) (B : Addr) (Z w N : Nat) : Prop where
 def modulusRanges (w : Nat) : List (Nat × Nat) :=
   mpRanges w ++ [(slot w aE, 8 * (w + 1))]
 
-theorem primeSetup_ok (M : Mont) {s : State} {B : Addr} {Z w N : Nat}
+theorem primeSetup_noV28 (M : Mont) :
+    (Impl.Dsa.AArch64.Generation.primeSetupBody M.mm).allInstrs (fun i => !vclobbers i .v28) = true := by
+  simp only [Impl.Dsa.AArch64.Generation.primeSetupBody, Impl.Dsa.AArch64.Generation.primeR2,
+    Impl.Dsa.AArch64.Generation.primeConstants, Impl.Dsa.AArch64.Arithmetic.constants, VG.Impl.Rsa.AArch64.r2Steps,
+    VG.Impl.Rsa.AArch64.r2StepsOld, VG.Impl.Rsa.AArch64.sqs, VG.Impl.Bignum.AArch64.R2Div.choice, ai_seqs',
+    List.all_append, List.all_cons, List.all_nil, ai_seq, ai_ite, ai_loop, M.noV28, Bool.true_and, Bool.and_true,
+    Bool.and_eq_true]
+  and_intros
+  all_goals kernel_rfl
+
+theorem ws_of_keep {s u : State} {B : Addr} {Z w : Nat} {rs : List Reg} (h : Ws s B Z w) (hk : Keep rs s u)
+    (h0 : Reg.x0 ∉ rs) (hm : u.mem = s.mem) : Ws u B Z w :=
+  ⟨h.scr.congr hk.wr, (hk.gpr .x0 h0).trans h.x0, hm ▸ h.hw, hm ▸ h.hS, hm ▸ h.harr, h.hZ, h.w1, h.w2⟩
+
+theorem primeSetupBody_ok (M : Mont) {s : State} {B : Addr} {Z w N : Nat}
     (h : Ws s B Z w) (hw48 : w ≤ 48) (hEZ : slot w aE + 8 * (w + 2) ≤ Z)
     (hn : wv s.mem B (slot w aN) w = N) (hodd : N % 2 = 1) (hN1 : 1 < N) :
-    WP isa (Impl.Dsa.AArch64.Generation.primeSetup M.mm) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.primeSetupBody M.mm) s fun t =>
       ModulusReady t B Z w N ∧ Frm B (modulusRanges w) s.mem t.mem ∧ Keep mmRegs s t := by
   have hnw := h.scr.nowrap
   have hZ := h.hZ
   have hz64 : Z ≤ 2 ^ 64 := by omega_using [hnw]
-  unfold Impl.Dsa.AArch64.Generation.primeSetup
+  unfold Impl.Dsa.AArch64.Generation.primeSetupBody
   refine WP.seq (WP.mono (primeR2_ok M h hw48 hn hodd hN1)
     fun u ⟨hu, hinv, hnu, hone, hr2, fu, ku⟩ => ?_)
   refine wp_seqs_append (by simp [Impl.Dsa.AArch64.Generation.primeConstants])
@@ -223,5 +239,20 @@ theorem primeSetup_ok (M : Mont) {s : State} {B : Addr} {Z w N : Nat}
   · exact ((fu.trans (fv.mono fun r hr => List.mem_cons_of_mem _ hr)).mono
       fun r hr => List.mem_append_left _ hr).trans
       (fe.mono fun r hr => List.mem_append_right _ hr)
+
+theorem primeSetup_ok (M : Mont) {s : State} {B : Addr} {Z w N : Nat}
+    (h : Ws s B Z w) (hw48 : w ≤ 48) (hEZ : slot w aE + 8 * (w + 2) ≤ Z)
+    (hn : wv s.mem B (slot w aN) w = N) (hodd : N % 2 = 1) (hN1 : 1 < N) :
+    WP isa (Impl.Dsa.AArch64.Generation.primeSetup M.mm) s fun t =>
+      ModulusReady t B Z w N ∧ Frm B (modulusRanges w) s.mem t.mem ∧ Keep mmRegs s t := by
+  refine WP.mono (wp_opaque (primeSetup_noV28 M) (rs := mmRegs) (by decide)
+    (P := fun t => ModulusReady t B Z w N ∧ Frm B (modulusRanges w) s.mem t.mem)
+    (fun t t' k m ⟨⟨a, b, c, d, e, f, g, i⟩, h2⟩ => ⟨⟨ws_of_keep a k (by decide) m, by rw [m]; exact b,
+      by rw [m]; exact c, by rw [m]; exact d, by rw [m]; exact e, by rw [m]; exact f, by rw [m]; exact g,
+      by rw [m]; exact i⟩, by rw [m]; exact h2⟩) fun u e => ?_)
+    fun t ⟨⟨h1, h2⟩, k⟩ => ⟨h1, h2, k.mono (by decide)⟩
+  have h' := primeSetupBody_ok M (ws_of_keep h e.1 (by decide) e.2) hw48 hEZ (by rw [e.2]; exact hn) hodd hN1
+  rw [e.2] at h'
+  exact WP.mono h' fun t ⟨h1, h2, h3⟩ => ⟨⟨h1, h2⟩, h3⟩
 
 end VG.Proof.Dsa.AArch64.Generation

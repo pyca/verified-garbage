@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Bignum.AArch64.Called
 public import VerifiedGarbage.Proof.Dsa.AArch64.ReadyCallCT
 meta import VerifiedGarbage.Proof.Dsa.AArch64.ReadyCallCT
 import VerifiedGarbage.Proof.Dsa.AArch64.PublicPower
@@ -362,9 +363,17 @@ theorem powerCall_load {p : PowerCallPublic × List Byte} {s : State} (h : Power
     helen, helen ▸ p.1.expPositive, helen ▸ p.1.expLimit, work_source hc hfw hk he⟩,
     (hfa.wv_of_not_mem (by decide) (by decide) hz).trans hr2⟩
 
+theorem PowerCallPre.entered {p : PowerCallPublic × List Byte} {s u : State} (e : Entered s u)
+    (h : PowerCallPre p s) : PowerCallPre p u := by
+  obtain ⟨hc, hm, bb, h1, h2, h3, h4, h5, h6, hb, he⟩ := h
+  exact ⟨subCtx_of_keep hc e.1 (by decide) e.2, modCtx_of_keep hm e.1 (by decide) e.2, bb, by rw [e.2]; exact h1,
+    by rw [e.2]; exact h2, by rw [e.2]; exact h3, by rw [e.2]; exact h4, h5, h6, src_of_keep hb e.1 e.2,
+    src_of_keep he e.1 e.2⟩
+
 theorem powerCall_ct (M : Mont) : RelCT isa (Two PowerCallPre)
     (VG.Impl.Dsa.AArch64.PublicPower.power M.mm arg argLen arg2 arg2Len) (fun _ _ => True) := by
-  unfold VG.Impl.Dsa.AArch64.PublicPower.power
+  refine two_opaque (fun _ _ _ e h => h.entered e) ?_
+  unfold VG.Impl.Dsa.AArch64.PublicPower.powerBody
   refine RelCT.seq (two_post (Ψ := PowerCallPrepared)
     (two_map (fun p : PowerCallPublic × List Byte => p.1.toPowerPublic.product) (fun p s h =>
       ⟨h.2.1, p.1.width48, p.1.greater, p.1.odd⟩) (constants_ct M)) (fun _ _ h => powerCall_prepare M h)) ?_

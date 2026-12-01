@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.AArch64Sh
 public import VerifiedGarbage.Impl.Dsa.AArch64.Core
 
 /-! # DSA public-width scans and acceptance masks -/
@@ -80,7 +81,10 @@ def shapeFinish : List Instr :=
 
 def shapeTail : List Instr := Checks.accumulate ++ oddCheck ++ shapeFinish
 
-def domainShape : Prog isa := .seq shapeSizes (.block shapeTail)
+def domainShapeBody : Prog isa := .seq shapeSizes (.block shapeTail)
+
+/-- `domainShapeBody`, called, the link register kept in the high half of `v30`. -/
+def domainShape : Prog isa := linked .v30 (.call "vg_dsa_domain_shape" domainShapeBody) 1
 
 def zeroByte : List Instr := [.ldrb .x3 .x1 0, .logic .orr .x .x8 .x8 .x3,
   .addImm .x .x1 .x1 1, .subImm .x .x9 .x9 1]
@@ -104,12 +108,16 @@ def lowerScan (aboveOne : Bool) : Prog isa := seqs [
   .block [next .x16, .subImm .x .x14 .x12 1],
   countLoop .x14 [ld .x3 .x16, .logic .orr .x .x15 .x15 .x3, next .x16]]
 
-def rangeMask (aboveOne : Bool) : Prog isa := seqs [
+def rangeMaskBody (aboveOne : Bool) : Prog isa := seqs [
   lowerScan aboveOne,
   .block [ldh .x16 (sArr aX), ldh .x17 (sArr aN), ldh .x14 sW, movi .x7 0, .subs .x .x3 .x7 .x7],
   cmpLoop,
   .block [movi .x3 0, .subImm .x .x4 .x3 1, .csel .x .x5 .x3 .x4],
   .block (zeroMask .x15 true ++ [.logic .and .x .x3 .x3 .x5])]
+
+/-- `rangeMaskBody`, called, the link register kept in the high half of `v30`. -/
+def rangeMask (aboveOne : Bool) : Prog isa :=
+  linked .v30 (.call (if aboveOne then "vg_dsa_range_mask_one" else "vg_dsa_range_mask") (rangeMaskBody aboveOne)) 1
 
 def range (ws : Nat) (a : Operand) (aboveOne : Bool := false) : Prog isa := seqs [
   .block (Core.operand arg argLen a ++ Core.enter ws), Arithmetic.load aX arg argLen,

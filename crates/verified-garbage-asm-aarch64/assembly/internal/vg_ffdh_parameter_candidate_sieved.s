@@ -1260,18 +1260,9 @@ vg_ffdh_parameter_candidate_sieved:
 	str x13, [x0, #208]
 	cbnz x13, 247b
 246:
-	mov v30.d[1], x30
-	ldr x8, [x0, #80]
-	ldr x9, [x0, #120]
-	ldr x10, [x0, #64]
-	ldr x11, [x0, #96]
-	ldr x5, [x0, #112]
-	ldr x6, [x0, #88]
-	ldr x12, [x0, #48]
-	ldr x15, [x0, #56]
-	movz x7, #0, lsl #0
-	bl {vg_mont_mul_words}
-	umov x30, v30.d[1]
+	mov v31.d[0], x30
+	bl {vg_rsa_mul_6_4_7}
+	umov x30, v31.d[0]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -1594,18 +1585,9 @@ vg_ffdh_parameter_candidate_sieved:
 	csel x15, x7, x8, hs
 	and x9, x9, x15
 	cbz x9, 264f
-	mov v30.d[1], x30
-	ldr x8, [x0, #80]
-	ldr x9, [x0, #96]
-	ldr x10, [x0, #64]
-	ldr x11, [x0, #72]
-	ldr x5, [x0, #104]
-	ldr x6, [x0, #88]
-	ldr x12, [x0, #48]
-	ldr x15, [x0, #56]
-	movz x7, #0, lsl #0
-	bl {vg_mont_mul_words}
-	umov x30, v30.d[1]
+	mov v31.d[0], x30
+	bl {vg_rsa_mul_5_1_4}
+	umov x30, v31.d[0]
 	ldr x2, [x0, #120]
 	ldr x3, [x0, #48]
 	lsl x3, x3, #3
@@ -1835,18 +1817,9 @@ vg_ffdh_parameter_candidate_sieved:
 	str x13, [x0, #208]
 	cbnz x13, 277b
 276:
-	mov v30.d[1], x30
-	ldr x8, [x0, #80]
-	ldr x9, [x0, #120]
-	ldr x10, [x0, #64]
-	ldr x11, [x0, #96]
-	ldr x5, [x0, #112]
-	ldr x6, [x0, #88]
-	ldr x12, [x0, #48]
-	ldr x15, [x0, #56]
-	movz x7, #0, lsl #0
-	bl {vg_mont_mul_words}
-	umov x30, v30.d[1]
+	mov v31.d[0], x30
+	bl {vg_rsa_mul_6_4_7}
+	umov x30, v31.d[0]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -2169,18 +2142,9 @@ vg_ffdh_parameter_candidate_sieved:
 	csel x15, x7, x8, hs
 	and x9, x9, x15
 	cbz x9, 294f
-	mov v30.d[1], x30
-	ldr x8, [x0, #80]
-	ldr x9, [x0, #96]
-	ldr x10, [x0, #64]
-	ldr x11, [x0, #72]
-	ldr x5, [x0, #104]
-	ldr x6, [x0, #88]
-	ldr x12, [x0, #48]
-	ldr x15, [x0, #56]
-	movz x7, #0, lsl #0
-	bl {vg_mont_mul_words}
-	umov x30, v30.d[1]
+	mov v31.d[0], x30
+	bl {vg_rsa_mul_5_1_4}
+	umov x30, v31.d[0]
 	ldr x2, [x0, #120]
 	ldr x3, [x0, #48]
 	lsl x3, x3, #3
@@ -2424,18 +2388,9 @@ vg_ffdh_parameter_candidate_sieved:
 	str x13, [x0, #208]
 	cbnz x13, 2110b
 2109:
-	mov v30.d[1], x30
-	ldr x8, [x0, #80]
-	ldr x9, [x0, #120]
-	ldr x10, [x0, #64]
-	ldr x11, [x0, #96]
-	ldr x5, [x0, #112]
-	ldr x6, [x0, #88]
-	ldr x12, [x0, #48]
-	ldr x15, [x0, #56]
-	movz x7, #0, lsl #0
-	bl {vg_mont_mul_words}
-	umov x30, v30.d[1]
+	mov v31.d[0], x30
+	bl {vg_rsa_mul_6_4_7}
+	umov x30, v31.d[0]
 	ldr x12, [x0, #48]
 	ldr x11, [x0, #224]
 	add x16, x11, #0
@@ -2758,18 +2713,9 @@ vg_ffdh_parameter_candidate_sieved:
 	csel x15, x7, x8, hs
 	and x9, x9, x15
 	cbz x9, 2127f
-	mov v30.d[1], x30
-	ldr x8, [x0, #80]
-	ldr x9, [x0, #96]
-	ldr x10, [x0, #64]
-	ldr x11, [x0, #72]
-	ldr x5, [x0, #104]
-	ldr x6, [x0, #88]
-	ldr x12, [x0, #48]
-	ldr x15, [x0, #56]
-	movz x7, #0, lsl #0
-	bl {vg_mont_mul_words}
-	umov x30, v30.d[1]
+	mov v31.d[0], x30
+	bl {vg_rsa_mul_5_1_4}
+	umov x30, v31.d[0]
 	ldr x2, [x0, #120]
 	ldr x3, [x0, #48]
 	lsl x3, x3, #3

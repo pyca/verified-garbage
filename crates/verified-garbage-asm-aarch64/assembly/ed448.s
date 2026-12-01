@@ -22,30 +22,18 @@ vg_ed448_public_key_sha3:
 	ldr x15, [sp, #272]
 	add x15, x15, #0
 	movz x14, #0, lsl #0
-	str x14, [x15, #0]
-	str x14, [x15, #8]
-	str x14, [x15, #16]
-	str x14, [x15, #24]
-	str x14, [x15, #32]
-	str x14, [x15, #40]
-	str x14, [x15, #48]
-	str x14, [x15, #56]
-	str x14, [x15, #64]
-	str x14, [x15, #72]
-	str x14, [x15, #80]
-	str x14, [x15, #88]
-	str x14, [x15, #96]
-	str x14, [x15, #104]
-	str x14, [x15, #112]
-	str x14, [x15, #120]
-	str x14, [x15, #128]
-	str x14, [x15, #136]
-	str x14, [x15, #144]
-	str x14, [x15, #152]
-	str x14, [x15, #160]
-	str x14, [x15, #168]
-	str x14, [x15, #176]
-	str x14, [x15, #184]
+	stp x14, x14, [x15, #0]
+	stp x14, x14, [x15, #16]
+	stp x14, x14, [x15, #32]
+	stp x14, x14, [x15, #48]
+	stp x14, x14, [x15, #64]
+	stp x14, x14, [x15, #80]
+	stp x14, x14, [x15, #96]
+	stp x14, x14, [x15, #112]
+	stp x14, x14, [x15, #128]
+	stp x14, x14, [x15, #144]
+	stp x14, x14, [x15, #160]
+	stp x14, x14, [x15, #176]
 	str x14, [x15, #192]
 	ldr x0, [sp, #272]
 	add x0, x0, #0
@@ -209,56 +197,9 @@ vg_ed448_public_key_sha3:
 	str x14, [x15, #248]
 	add sp, sp, #320
 	ldr x30, [sp], #16
-	movz x1, #0, lsl #0
-	movz x2, #0, lsl #0
-	movz x3, #0, lsl #0
-	movz x4, #0, lsl #0
-	movz x5, #0, lsl #0
-	movz x6, #0, lsl #0
-	movz x7, #0, lsl #0
-	movz x8, #0, lsl #0
-	movz x9, #0, lsl #0
-	movz x10, #0, lsl #0
-	movz x11, #0, lsl #0
-	movz x12, #0, lsl #0
-	movz x13, #0, lsl #0
-	movz x14, #0, lsl #0
-	movz x15, #0, lsl #0
-	movz x16, #0, lsl #0
-	movz x17, #0, lsl #0
-	movi v0.2d, #0
-	movi v1.2d, #0
-	movi v2.2d, #0
-	movi v3.2d, #0
-	movi v4.2d, #0
-	movi v5.2d, #0
-	movi v6.2d, #0
-	movi v7.2d, #0
-	movi v16.2d, #0
-	movi v17.2d, #0
-	movi v18.2d, #0
-	movi v19.2d, #0
-	movi v20.2d, #0
-	movi v21.2d, #0
-	movi v22.2d, #0
-	movi v23.2d, #0
-	movi v24.2d, #0
-	movi v25.2d, #0
-	movi v26.2d, #0
-	movi v27.2d, #0
-	movi v28.2d, #0
-	movi v29.2d, #0
-	movi v30.2d, #0
-	movi v31.2d, #0
-	tst x1, x1
-	mov v8.d[1], x1
-	mov v9.d[1], x1
-	mov v10.d[1], x1
-	mov v11.d[1], x1
-	mov v12.d[1], x1
-	mov v13.d[1], x1
-	mov v14.d[1], x1
-	mov v15.d[1], x1
+	add x9, x30, #0
+	bl {vg_clear_regs_hi}
+	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #352
 	movi v31.2d, #0
@@ -296,30 +237,18 @@ vg_ed448_public_key:
 	ldr x15, [sp, #272]
 	add x15, x15, #0
 	movz x14, #0, lsl #0
-	str x14, [x15, #0]
-	str x14, [x15, #8]
-	str x14, [x15, #16]
-	str x14, [x15, #24]
-	str x14, [x15, #32]
-	str x14, [x15, #40]
-	str x14, [x15, #48]
-	str x14, [x15, #56]
-	str x14, [x15, #64]
-	str x14, [x15, #72]
-	str x14, [x15, #80]
-	str x14, [x15, #88]
-	str x14, [x15, #96]
-	str x14, [x15, #104]
-	str x14, [x15, #112]
-	str x14, [x15, #120]
-	str x14, [x15, #128]
-	str x14, [x15, #136]
-	str x14, [x15, #144]
-	str x14, [x15, #152]
-	str x14, [x15, #160]
-	str x14, [x15, #168]
-	str x14, [x15, #176]
-	str x14, [x15, #184]
+	stp x14, x14, [x15, #0]
+	stp x14, x14, [x15, #16]
+	stp x14, x14, [x15, #32]
+	stp x14, x14, [x15, #48]
+	stp x14, x14, [x15, #64]
+	stp x14, x14, [x15, #80]
+	stp x14, x14, [x15, #96]
+	stp x14, x14, [x15, #112]
+	stp x14, x14, [x15, #128]
+	stp x14, x14, [x15, #144]
+	stp x14, x14, [x15, #160]
+	stp x14, x14, [x15, #176]
 	str x14, [x15, #192]
 	ldr x0, [sp, #272]
 	add x0, x0, #0
@@ -483,56 +412,9 @@ vg_ed448_public_key:
 	str x14, [x15, #248]
 	add sp, sp, #320
 	ldr x30, [sp], #16
-	movz x1, #0, lsl #0
-	movz x2, #0, lsl #0
-	movz x3, #0, lsl #0
-	movz x4, #0, lsl #0
-	movz x5, #0, lsl #0
-	movz x6, #0, lsl #0
-	movz x7, #0, lsl #0
-	movz x8, #0, lsl #0
-	movz x9, #0, lsl #0
-	movz x10, #0, lsl #0
-	movz x11, #0, lsl #0
-	movz x12, #0, lsl #0
-	movz x13, #0, lsl #0
-	movz x14, #0, lsl #0
-	movz x15, #0, lsl #0
-	movz x16, #0, lsl #0
-	movz x17, #0, lsl #0
-	movi v0.2d, #0
-	movi v1.2d, #0
-	movi v2.2d, #0
-	movi v3.2d, #0
-	movi v4.2d, #0
-	movi v5.2d, #0
-	movi v6.2d, #0
-	movi v7.2d, #0
-	movi v16.2d, #0
-	movi v17.2d, #0
-	movi v18.2d, #0
-	movi v19.2d, #0
-	movi v20.2d, #0
-	movi v21.2d, #0
-	movi v22.2d, #0
-	movi v23.2d, #0
-	movi v24.2d, #0
-	movi v25.2d, #0
-	movi v26.2d, #0
-	movi v27.2d, #0
-	movi v28.2d, #0
-	movi v29.2d, #0
-	movi v30.2d, #0
-	movi v31.2d, #0
-	tst x1, x1
-	mov v8.d[1], x1
-	mov v9.d[1], x1
-	mov v10.d[1], x1
-	mov v11.d[1], x1
-	mov v12.d[1], x1
-	mov v13.d[1], x1
-	mov v14.d[1], x1
-	mov v15.d[1], x1
+	add x9, x30, #0
+	bl {vg_clear_regs_hi}
+	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #352
 	movi v31.2d, #0
@@ -584,30 +466,18 @@ vg_ed448_sign_cached_sha3:
 	ldr x15, [sp, #208]
 	add x15, x15, #0
 	movz x14, #0, lsl #0
-	str x14, [x15, #0]
-	str x14, [x15, #8]
-	str x14, [x15, #16]
-	str x14, [x15, #24]
-	str x14, [x15, #32]
-	str x14, [x15, #40]
-	str x14, [x15, #48]
-	str x14, [x15, #56]
-	str x14, [x15, #64]
-	str x14, [x15, #72]
-	str x14, [x15, #80]
-	str x14, [x15, #88]
-	str x14, [x15, #96]
-	str x14, [x15, #104]
-	str x14, [x15, #112]
-	str x14, [x15, #120]
-	str x14, [x15, #128]
-	str x14, [x15, #136]
-	str x14, [x15, #144]
-	str x14, [x15, #152]
-	str x14, [x15, #160]
-	str x14, [x15, #168]
-	str x14, [x15, #176]
-	str x14, [x15, #184]
+	stp x14, x14, [x15, #0]
+	stp x14, x14, [x15, #16]
+	stp x14, x14, [x15, #32]
+	stp x14, x14, [x15, #48]
+	stp x14, x14, [x15, #64]
+	stp x14, x14, [x15, #80]
+	stp x14, x14, [x15, #96]
+	stp x14, x14, [x15, #112]
+	stp x14, x14, [x15, #128]
+	stp x14, x14, [x15, #144]
+	stp x14, x14, [x15, #160]
+	stp x14, x14, [x15, #176]
 	str x14, [x15, #192]
 	movz x2, #0, lsl #0
 	ldr x0, [sp, #208]
@@ -670,30 +540,18 @@ vg_ed448_sign_cached_sha3:
 	ldr x15, [sp, #208]
 	add x15, x15, #0
 	movz x14, #0, lsl #0
-	str x14, [x15, #0]
-	str x14, [x15, #8]
-	str x14, [x15, #16]
-	str x14, [x15, #24]
-	str x14, [x15, #32]
-	str x14, [x15, #40]
-	str x14, [x15, #48]
-	str x14, [x15, #56]
-	str x14, [x15, #64]
-	str x14, [x15, #72]
-	str x14, [x15, #80]
-	str x14, [x15, #88]
-	str x14, [x15, #96]
-	str x14, [x15, #104]
-	str x14, [x15, #112]
-	str x14, [x15, #120]
-	str x14, [x15, #128]
-	str x14, [x15, #136]
-	str x14, [x15, #144]
-	str x14, [x15, #152]
-	str x14, [x15, #160]
-	str x14, [x15, #168]
-	str x14, [x15, #176]
-	str x14, [x15, #184]
+	stp x14, x14, [x15, #0]
+	stp x14, x14, [x15, #16]
+	stp x14, x14, [x15, #32]
+	stp x14, x14, [x15, #48]
+	stp x14, x14, [x15, #64]
+	stp x14, x14, [x15, #80]
+	stp x14, x14, [x15, #96]
+	stp x14, x14, [x15, #112]
+	stp x14, x14, [x15, #128]
+	stp x14, x14, [x15, #144]
+	stp x14, x14, [x15, #160]
+	stp x14, x14, [x15, #176]
 	str x14, [x15, #192]
 	movz x2, #0, lsl #0
 	ldr x0, [sp, #208]
@@ -768,30 +626,18 @@ vg_ed448_sign_cached_sha3:
 	ldr x15, [sp, #208]
 	add x15, x15, #0
 	movz x14, #0, lsl #0
-	str x14, [x15, #0]
-	str x14, [x15, #8]
-	str x14, [x15, #16]
-	str x14, [x15, #24]
-	str x14, [x15, #32]
-	str x14, [x15, #40]
-	str x14, [x15, #48]
-	str x14, [x15, #56]
-	str x14, [x15, #64]
-	str x14, [x15, #72]
-	str x14, [x15, #80]
-	str x14, [x15, #88]
-	str x14, [x15, #96]
-	str x14, [x15, #104]
-	str x14, [x15, #112]
-	str x14, [x15, #120]
-	str x14, [x15, #128]
-	str x14, [x15, #136]
-	str x14, [x15, #144]
-	str x14, [x15, #152]
-	str x14, [x15, #160]
-	str x14, [x15, #168]
-	str x14, [x15, #176]
-	str x14, [x15, #184]
+	stp x14, x14, [x15, #0]
+	stp x14, x14, [x15, #16]
+	stp x14, x14, [x15, #32]
+	stp x14, x14, [x15, #48]
+	stp x14, x14, [x15, #64]
+	stp x14, x14, [x15, #80]
+	stp x14, x14, [x15, #96]
+	stp x14, x14, [x15, #112]
+	stp x14, x14, [x15, #128]
+	stp x14, x14, [x15, #144]
+	stp x14, x14, [x15, #160]
+	stp x14, x14, [x15, #176]
 	str x14, [x15, #192]
 	movz x2, #0, lsl #0
 	ldr x0, [sp, #208]
@@ -946,56 +792,9 @@ vg_ed448_sign_cached_sha3:
 	str x14, [x15, #192]
 	add sp, sp, #320
 	ldr x30, [sp], #16
-	movz x1, #0, lsl #0
-	movz x2, #0, lsl #0
-	movz x3, #0, lsl #0
-	movz x4, #0, lsl #0
-	movz x5, #0, lsl #0
-	movz x6, #0, lsl #0
-	movz x7, #0, lsl #0
-	movz x8, #0, lsl #0
-	movz x9, #0, lsl #0
-	movz x10, #0, lsl #0
-	movz x11, #0, lsl #0
-	movz x12, #0, lsl #0
-	movz x13, #0, lsl #0
-	movz x14, #0, lsl #0
-	movz x15, #0, lsl #0
-	movz x16, #0, lsl #0
-	movz x17, #0, lsl #0
-	movi v0.2d, #0
-	movi v1.2d, #0
-	movi v2.2d, #0
-	movi v3.2d, #0
-	movi v4.2d, #0
-	movi v5.2d, #0
-	movi v6.2d, #0
-	movi v7.2d, #0
-	movi v16.2d, #0
-	movi v17.2d, #0
-	movi v18.2d, #0
-	movi v19.2d, #0
-	movi v20.2d, #0
-	movi v21.2d, #0
-	movi v22.2d, #0
-	movi v23.2d, #0
-	movi v24.2d, #0
-	movi v25.2d, #0
-	movi v26.2d, #0
-	movi v27.2d, #0
-	movi v28.2d, #0
-	movi v29.2d, #0
-	movi v30.2d, #0
-	movi v31.2d, #0
-	tst x1, x1
-	mov v8.d[1], x1
-	mov v9.d[1], x1
-	mov v10.d[1], x1
-	mov v11.d[1], x1
-	mov v12.d[1], x1
-	mov v13.d[1], x1
-	mov v14.d[1], x1
-	mov v15.d[1], x1
+	add x9, x30, #0
+	bl {vg_clear_regs_hi}
+	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #352
 	movi v31.2d, #0
@@ -1047,30 +846,18 @@ vg_ed448_sign_cached:
 	ldr x15, [sp, #208]
 	add x15, x15, #0
 	movz x14, #0, lsl #0
-	str x14, [x15, #0]
-	str x14, [x15, #8]
-	str x14, [x15, #16]
-	str x14, [x15, #24]
-	str x14, [x15, #32]
-	str x14, [x15, #40]
-	str x14, [x15, #48]
-	str x14, [x15, #56]
-	str x14, [x15, #64]
-	str x14, [x15, #72]
-	str x14, [x15, #80]
-	str x14, [x15, #88]
-	str x14, [x15, #96]
-	str x14, [x15, #104]
-	str x14, [x15, #112]
-	str x14, [x15, #120]
-	str x14, [x15, #128]
-	str x14, [x15, #136]
-	str x14, [x15, #144]
-	str x14, [x15, #152]
-	str x14, [x15, #160]
-	str x14, [x15, #168]
-	str x14, [x15, #176]
-	str x14, [x15, #184]
+	stp x14, x14, [x15, #0]
+	stp x14, x14, [x15, #16]
+	stp x14, x14, [x15, #32]
+	stp x14, x14, [x15, #48]
+	stp x14, x14, [x15, #64]
+	stp x14, x14, [x15, #80]
+	stp x14, x14, [x15, #96]
+	stp x14, x14, [x15, #112]
+	stp x14, x14, [x15, #128]
+	stp x14, x14, [x15, #144]
+	stp x14, x14, [x15, #160]
+	stp x14, x14, [x15, #176]
 	str x14, [x15, #192]
 	movz x2, #0, lsl #0
 	ldr x0, [sp, #208]
@@ -1133,30 +920,18 @@ vg_ed448_sign_cached:
 	ldr x15, [sp, #208]
 	add x15, x15, #0
 	movz x14, #0, lsl #0
-	str x14, [x15, #0]
-	str x14, [x15, #8]
-	str x14, [x15, #16]
-	str x14, [x15, #24]
-	str x14, [x15, #32]
-	str x14, [x15, #40]
-	str x14, [x15, #48]
-	str x14, [x15, #56]
-	str x14, [x15, #64]
-	str x14, [x15, #72]
-	str x14, [x15, #80]
-	str x14, [x15, #88]
-	str x14, [x15, #96]
-	str x14, [x15, #104]
-	str x14, [x15, #112]
-	str x14, [x15, #120]
-	str x14, [x15, #128]
-	str x14, [x15, #136]
-	str x14, [x15, #144]
-	str x14, [x15, #152]
-	str x14, [x15, #160]
-	str x14, [x15, #168]
-	str x14, [x15, #176]
-	str x14, [x15, #184]
+	stp x14, x14, [x15, #0]
+	stp x14, x14, [x15, #16]
+	stp x14, x14, [x15, #32]
+	stp x14, x14, [x15, #48]
+	stp x14, x14, [x15, #64]
+	stp x14, x14, [x15, #80]
+	stp x14, x14, [x15, #96]
+	stp x14, x14, [x15, #112]
+	stp x14, x14, [x15, #128]
+	stp x14, x14, [x15, #144]
+	stp x14, x14, [x15, #160]
+	stp x14, x14, [x15, #176]
 	str x14, [x15, #192]
 	movz x2, #0, lsl #0
 	ldr x0, [sp, #208]
@@ -1231,30 +1006,18 @@ vg_ed448_sign_cached:
 	ldr x15, [sp, #208]
 	add x15, x15, #0
 	movz x14, #0, lsl #0
-	str x14, [x15, #0]
-	str x14, [x15, #8]
-	str x14, [x15, #16]
-	str x14, [x15, #24]
-	str x14, [x15, #32]
-	str x14, [x15, #40]
-	str x14, [x15, #48]
-	str x14, [x15, #56]
-	str x14, [x15, #64]
-	str x14, [x15, #72]
-	str x14, [x15, #80]
-	str x14, [x15, #88]
-	str x14, [x15, #96]
-	str x14, [x15, #104]
-	str x14, [x15, #112]
-	str x14, [x15, #120]
-	str x14, [x15, #128]
-	str x14, [x15, #136]
-	str x14, [x15, #144]
-	str x14, [x15, #152]
-	str x14, [x15, #160]
-	str x14, [x15, #168]
-	str x14, [x15, #176]
-	str x14, [x15, #184]
+	stp x14, x14, [x15, #0]
+	stp x14, x14, [x15, #16]
+	stp x14, x14, [x15, #32]
+	stp x14, x14, [x15, #48]
+	stp x14, x14, [x15, #64]
+	stp x14, x14, [x15, #80]
+	stp x14, x14, [x15, #96]
+	stp x14, x14, [x15, #112]
+	stp x14, x14, [x15, #128]
+	stp x14, x14, [x15, #144]
+	stp x14, x14, [x15, #160]
+	stp x14, x14, [x15, #176]
 	str x14, [x15, #192]
 	movz x2, #0, lsl #0
 	ldr x0, [sp, #208]
@@ -1409,56 +1172,9 @@ vg_ed448_sign_cached:
 	str x14, [x15, #192]
 	add sp, sp, #320
 	ldr x30, [sp], #16
-	movz x1, #0, lsl #0
-	movz x2, #0, lsl #0
-	movz x3, #0, lsl #0
-	movz x4, #0, lsl #0
-	movz x5, #0, lsl #0
-	movz x6, #0, lsl #0
-	movz x7, #0, lsl #0
-	movz x8, #0, lsl #0
-	movz x9, #0, lsl #0
-	movz x10, #0, lsl #0
-	movz x11, #0, lsl #0
-	movz x12, #0, lsl #0
-	movz x13, #0, lsl #0
-	movz x14, #0, lsl #0
-	movz x15, #0, lsl #0
-	movz x16, #0, lsl #0
-	movz x17, #0, lsl #0
-	movi v0.2d, #0
-	movi v1.2d, #0
-	movi v2.2d, #0
-	movi v3.2d, #0
-	movi v4.2d, #0
-	movi v5.2d, #0
-	movi v6.2d, #0
-	movi v7.2d, #0
-	movi v16.2d, #0
-	movi v17.2d, #0
-	movi v18.2d, #0
-	movi v19.2d, #0
-	movi v20.2d, #0
-	movi v21.2d, #0
-	movi v22.2d, #0
-	movi v23.2d, #0
-	movi v24.2d, #0
-	movi v25.2d, #0
-	movi v26.2d, #0
-	movi v27.2d, #0
-	movi v28.2d, #0
-	movi v29.2d, #0
-	movi v30.2d, #0
-	movi v31.2d, #0
-	tst x1, x1
-	mov v8.d[1], x1
-	mov v9.d[1], x1
-	mov v10.d[1], x1
-	mov v11.d[1], x1
-	mov v12.d[1], x1
-	mov v13.d[1], x1
-	mov v14.d[1], x1
-	mov v15.d[1], x1
+	add x9, x30, #0
+	bl {vg_clear_regs_hi}
+	add x30, x9, #0
 	movz x0, #0, lsl #0
 	sub sp, sp, #352
 	movi v31.2d, #0
@@ -1513,30 +1229,18 @@ vg_ed448_verify_sha3:
 	ldr x15, [sp, #248]
 	add x15, x15, #0
 	movz x14, #0, lsl #0
-	str x14, [x15, #0]
-	str x14, [x15, #8]
-	str x14, [x15, #16]
-	str x14, [x15, #24]
-	str x14, [x15, #32]
-	str x14, [x15, #40]
-	str x14, [x15, #48]
-	str x14, [x15, #56]
-	str x14, [x15, #64]
-	str x14, [x15, #72]
-	str x14, [x15, #80]
-	str x14, [x15, #88]
-	str x14, [x15, #96]
-	str x14, [x15, #104]
-	str x14, [x15, #112]
-	str x14, [x15, #120]
-	str x14, [x15, #128]
-	str x14, [x15, #136]
-	str x14, [x15, #144]
-	str x14, [x15, #152]
-	str x14, [x15, #160]
-	str x14, [x15, #168]
-	str x14, [x15, #176]
-	str x14, [x15, #184]
+	stp x14, x14, [x15, #0]
+	stp x14, x14, [x15, #16]
+	stp x14, x14, [x15, #32]
+	stp x14, x14, [x15, #48]
+	stp x14, x14, [x15, #64]
+	stp x14, x14, [x15, #80]
+	stp x14, x14, [x15, #96]
+	stp x14, x14, [x15, #112]
+	stp x14, x14, [x15, #128]
+	stp x14, x14, [x15, #144]
+	stp x14, x14, [x15, #160]
+	stp x14, x14, [x15, #176]
 	str x14, [x15, #192]
 	movz x2, #0, lsl #0
 	ldr x0, [sp, #248]
@@ -1622,56 +1326,9 @@ vg_ed448_verify_sha3:
 	add sp, sp, #320
 	ldr x30, [sp], #16
 21:
-	movz x1, #0, lsl #0
-	movz x2, #0, lsl #0
-	movz x3, #0, lsl #0
-	movz x4, #0, lsl #0
-	movz x5, #0, lsl #0
-	movz x6, #0, lsl #0
-	movz x7, #0, lsl #0
-	movz x8, #0, lsl #0
-	movz x9, #0, lsl #0
-	movz x10, #0, lsl #0
-	movz x11, #0, lsl #0
-	movz x12, #0, lsl #0
-	movz x13, #0, lsl #0
-	movz x14, #0, lsl #0
-	movz x15, #0, lsl #0
-	movz x16, #0, lsl #0
-	movz x17, #0, lsl #0
-	movi v0.2d, #0
-	movi v1.2d, #0
-	movi v2.2d, #0
-	movi v3.2d, #0
-	movi v4.2d, #0
-	movi v5.2d, #0
-	movi v6.2d, #0
-	movi v7.2d, #0
-	movi v16.2d, #0
-	movi v17.2d, #0
-	movi v18.2d, #0
-	movi v19.2d, #0
-	movi v20.2d, #0
-	movi v21.2d, #0
-	movi v22.2d, #0
-	movi v23.2d, #0
-	movi v24.2d, #0
-	movi v25.2d, #0
-	movi v26.2d, #0
-	movi v27.2d, #0
-	movi v28.2d, #0
-	movi v29.2d, #0
-	movi v30.2d, #0
-	movi v31.2d, #0
-	tst x1, x1
-	mov v8.d[1], x1
-	mov v9.d[1], x1
-	mov v10.d[1], x1
-	mov v11.d[1], x1
-	mov v12.d[1], x1
-	mov v13.d[1], x1
-	mov v14.d[1], x1
-	mov v15.d[1], x1
+	add x9, x30, #0
+	bl {vg_clear_regs_hi}
+	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #352
 	movi v31.2d, #0
@@ -1726,30 +1383,18 @@ vg_ed448_verify:
 	ldr x15, [sp, #248]
 	add x15, x15, #0
 	movz x14, #0, lsl #0
-	str x14, [x15, #0]
-	str x14, [x15, #8]
-	str x14, [x15, #16]
-	str x14, [x15, #24]
-	str x14, [x15, #32]
-	str x14, [x15, #40]
-	str x14, [x15, #48]
-	str x14, [x15, #56]
-	str x14, [x15, #64]
-	str x14, [x15, #72]
-	str x14, [x15, #80]
-	str x14, [x15, #88]
-	str x14, [x15, #96]
-	str x14, [x15, #104]
-	str x14, [x15, #112]
-	str x14, [x15, #120]
-	str x14, [x15, #128]
-	str x14, [x15, #136]
-	str x14, [x15, #144]
-	str x14, [x15, #152]
-	str x14, [x15, #160]
-	str x14, [x15, #168]
-	str x14, [x15, #176]
-	str x14, [x15, #184]
+	stp x14, x14, [x15, #0]
+	stp x14, x14, [x15, #16]
+	stp x14, x14, [x15, #32]
+	stp x14, x14, [x15, #48]
+	stp x14, x14, [x15, #64]
+	stp x14, x14, [x15, #80]
+	stp x14, x14, [x15, #96]
+	stp x14, x14, [x15, #112]
+	stp x14, x14, [x15, #128]
+	stp x14, x14, [x15, #144]
+	stp x14, x14, [x15, #160]
+	stp x14, x14, [x15, #176]
 	str x14, [x15, #192]
 	movz x2, #0, lsl #0
 	ldr x0, [sp, #248]
@@ -1835,56 +1480,9 @@ vg_ed448_verify:
 	add sp, sp, #320
 	ldr x30, [sp], #16
 21:
-	movz x1, #0, lsl #0
-	movz x2, #0, lsl #0
-	movz x3, #0, lsl #0
-	movz x4, #0, lsl #0
-	movz x5, #0, lsl #0
-	movz x6, #0, lsl #0
-	movz x7, #0, lsl #0
-	movz x8, #0, lsl #0
-	movz x9, #0, lsl #0
-	movz x10, #0, lsl #0
-	movz x11, #0, lsl #0
-	movz x12, #0, lsl #0
-	movz x13, #0, lsl #0
-	movz x14, #0, lsl #0
-	movz x15, #0, lsl #0
-	movz x16, #0, lsl #0
-	movz x17, #0, lsl #0
-	movi v0.2d, #0
-	movi v1.2d, #0
-	movi v2.2d, #0
-	movi v3.2d, #0
-	movi v4.2d, #0
-	movi v5.2d, #0
-	movi v6.2d, #0
-	movi v7.2d, #0
-	movi v16.2d, #0
-	movi v17.2d, #0
-	movi v18.2d, #0
-	movi v19.2d, #0
-	movi v20.2d, #0
-	movi v21.2d, #0
-	movi v22.2d, #0
-	movi v23.2d, #0
-	movi v24.2d, #0
-	movi v25.2d, #0
-	movi v26.2d, #0
-	movi v27.2d, #0
-	movi v28.2d, #0
-	movi v29.2d, #0
-	movi v30.2d, #0
-	movi v31.2d, #0
-	tst x1, x1
-	mov v8.d[1], x1
-	mov v9.d[1], x1
-	mov v10.d[1], x1
-	mov v11.d[1], x1
-	mov v12.d[1], x1
-	mov v13.d[1], x1
-	mov v14.d[1], x1
-	mov v15.d[1], x1
+	add x9, x30, #0
+	bl {vg_clear_regs_hi}
+	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #352
 	movi v31.2d, #0

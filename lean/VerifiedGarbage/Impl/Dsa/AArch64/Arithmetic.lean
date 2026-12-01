@@ -52,14 +52,22 @@ def encodePower (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
 def powerCore (mul : Nat → Nat → Nat → Prog isa) (exp expLen : Nat) : Prog isa :=
   .seq (encodePower mul) (encodedPower mul exp expLen)
 
-def power (mul : Nat → Nat → Nat → Prog isa) (base baseLen exp expLen : Nat) : Prog isa :=
+def powerBody (mul : Nat → Nat → Nat → Prog isa) (base baseLen exp expLen : Nat) : Prog isa :=
   .seq (constants mul) (.seq (load aX base baseLen) (powerCore mul exp expLen))
+
+/-- `powerBody`, called, the link register kept in `v28`. -/
+def power (mul : Nat → Nat → Nat → Prog isa) (base baseLen exp expLen : Nat) : Prog isa :=
+  linked .v28 (.call "vg_dsa_power" (powerBody mul base baseLen exp expLen))
 
 def productCore (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
   mul aX aX aR2, mul aXm aXm aR2, mul aY aXm aX, mul aY aY aOne]
 
-def product (mul : Nat → Nat → Nat → Prog isa) (a aLen b bLen : Nat) : Prog isa := seqs [
+def productBody (mul : Nat → Nat → Nat → Prog isa) (a aLen b bLen : Nat) : Prog isa := seqs [
   constants mul, load aX a aLen, load aXm b bLen, productCore mul]
+
+/-- `productBody`, called, the link register kept in `v28`. -/
+def product (mul : Nat → Nat → Nat → Prog isa) (a aLen b bLen : Nat) : Prog isa :=
+  linked .v28 (.call "vg_dsa_product" (productBody mul a aLen b bLen))
 
 /-- Array Xm holds 256R, X the next input byte, and Y the ordinary residue. -/
 def reduceStep (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
@@ -82,9 +90,13 @@ def reduceInit (ptr len : Nat) : List Instr :=
   [ldh .x5 Crt.sLink, Crt.ldw .x1 .x5 ptr, Crt.ldw .x3 .x5 len,
     sth .x1 Crt.sSrc, sth .x3 Crt.sRem]
 
-def reduce (mul : Nat → Nat → Nat → Prog isa) (ptr len : Nat) : Prog isa :=
+def reduceBody (mul : Nat → Nat → Nat → Prog isa) (ptr len : Nat) : Prog isa :=
   .seq (reduceSetup mul) (seqs [
     .block (reduceInit ptr len),
     .ite (.zero .x .x3) (.block []) (.loop (reduceByte mul) (.nonzero .x .x3))])
+
+/-- `reduceBody`, called, the link register kept in `v28`. -/
+def reduce (mul : Nat → Nat → Nat → Prog isa) (ptr len : Nat) : Prog isa :=
+  linked .v28 (.call "vg_dsa_reduce" (reduceBody mul ptr len))
 
 end VG.Impl.Dsa.AArch64.Arithmetic

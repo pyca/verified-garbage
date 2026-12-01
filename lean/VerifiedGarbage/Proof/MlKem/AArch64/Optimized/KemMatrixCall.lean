@@ -26,7 +26,7 @@ theorem pair_iff {w16 : Bool} (L : KemLay) (kg : Bool) (a : Nat) (s : State) (Q 
     WP isa (.seq (beginCode sha3 (if kg then KG.SB else KEM.SB) (if kg then KG.SS else KEM.SS)
       a (a+1) L.k ((if kg then KG.AH else KEM.AH)+1024*a)
       ((if kg then KG.AH else KEM.AH)+1024*(a+1)) w16) (finishCode sha3 w16)) s Q := by
-  simp only [Impl.MlKem.AArch64.Paired.pair,beginCode,initialCode,finishCode,seqs]
+  simp only [Impl.MlKem.AArch64.Paired.pair,beginCode,finishCode,seqs]
   simp only [WP.seq_iff (M := isa)]
 
 theorem pairCode_ok {w16 : Bool} {s : State} {p seed outA outB table : Addr} {sb ss a b k oa ob : Nat}

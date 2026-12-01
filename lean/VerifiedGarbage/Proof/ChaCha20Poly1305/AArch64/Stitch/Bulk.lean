@@ -875,10 +875,10 @@ theorem finishCall_ok (r : Reg) {s₀ u s : State} (hp : CP s₀) (hsr : SrcOK r
     exact ⟨_, g, Exec.call (call_callEntry s) he (by simp only [isa, VG.AArch64.ret, lr, ↓reduceIte]), hq⟩
   · exact run s (fun _ _ => rfl) rfl rfl rfl rfl rfl
 
-theorem chunkWith_ok {call : Bool} {st₀ st₁ bk₀ bk₁ : Instr} {r : Reg} {l₀ k₀ l₁ k₁ : Nat} {R a : Nat} {B₀ B₁ : Addr}
+theorem chunkWith_ok {c₀ c₁ : Bool} {st₀ st₁ bk₀ bk₁ : Instr} {r : Reg} {l₀ k₀ l₁ k₁ : Nat} {R a : Nat} {B₀ B₁ : Addr}
     (s : State) (hp : ChunkPreW st₀ st₁ bk₀ bk₁ r B₀ B₁ (16 * (l₀ + 5 * k₀)) (16 * (l₁ + 5 * k₁)) s)
     (ha : Acc R a s) :
-    WP isa (chunkWith sve call st₀ st₁ l₀ k₀ l₁ k₁ bk₀ bk₁ r) s fun g =>
+    WP isa (chunkWith sve c₀ c₁ st₀ st₁ l₀ k₀ l₁ k₁ bk₀ bk₁ r) s fun g =>
       ChunkedFrom r (rebase s g) g ∧ Acc R (absorbAll R a (bytesAt s.mem B₀ (16 * (l₀ + 5 * k₀)) ++
         bytesAt s.mem B₁ (16 * (l₁ + 5 * k₁)))) g := by
   have hcp := hp.cp
@@ -1432,6 +1432,14 @@ theorem rebase_self {s₀ u : State} (h : ∀ r ∈ accRegs, u.gpr r = s₀.gpr 
   funext r
   by_cases hr : r ∈ accRegs <;> simp only [hr, ite_true, ite_false, h r]
 
+theorem rebase_link (s₀ u : State) (x : BitVec 64) :
+    rebase (VG.Proof.ChaCha20.AArch64.Mixed8.link s₀ x) u = rebase s₀ u := by
+  refine congrArg (fun g => { s₀ with gpr := g }) (funext fun r => ?_)
+  by_cases hr : r ∈ accRegs
+  · simp only [hr, ite_true]
+  · simp only [hr, ite_false]
+    exact VG.Proof.ChaCha20.AArch64.Mixed8.link_gpr _ _ (by rintro rfl; exact hr (by decide))
+
 /-- What the bulk leaves: `T` chunks done, and the bytes absorbed. -/
 structure Bulked (enc : Bool) (R a : Nat) (s₀ : State) (T : Nat) (u : State) : Prop where
   pos : 1 ≤ T
@@ -1496,36 +1504,34 @@ theorem bulk_ok (enc : Bool) {s₀ : State} (hp : BPre s₀) (hin : enc = true �
     simp only [ite_true]
     apply WP.seq
     obtain ⟨hcp, hsrc⟩ := tcp_of_inv hp.toTPre h₁ (by omega_arith)
-    have hbody : WP isa (VG.Impl.ChaCha20.AArch64.Mixed8.bodyFrom sve) s₁ fun v => ∃ g,
-        ChunkedFrom .x27 s₁ g ∧ TInv s₀ (0 + 1) v ∧
-        v.gpr .x5 = BitVec.ofNat 64 (if L s₀ - 512 * (0 + 1) < 512 then 1 else 0) ∧
-        Frame [stR s₀] g.mem v.mem :=
-      WP.seq ((VG.Proof.ChaCha20.AArch64.Mixed8.chunkFrom_ok .x27 s₁ hcp hsrc).mono fun g hg =>
-        (tnext_ok hp.toTPre (t := 0) (by omega_arith) h₁ hg).mono fun v ⟨hv, h5, hf⟩ => ⟨g, hg, hv, h5, hf⟩)
-    refine hbody.mono fun v ⟨g, hg, hv, h5, hf⟩ => ?_
-    have accv : ∀ r ∈ accRegs, v.gpr r = s₀.gpr r := fun r hr =>
-      hv.cs r (acc_preserved r hr).1 (acc_preserved r hr).2.1 (acc_preserved r hr).2.2.2
-        (by intro he; rw [he] at hr; exact absurd hr (by decide)) (acc_preserved r hr).2.2.1
-    have hfv : Frame (enterR s₀ ++ [sr s₁, scalarBuf s₁, dr s₁] ++ [stR s₀]) s₀.mem v.mem :=
-      ((f₁.mono (by simp)).trans (hg.frame.mono (by simp))).trans (hf.mono (by simp))
+    refine (VG.Proof.ChaCha20.AArch64.Mixed8.tbody_ok hp.toTPre (t := 0) (by omega_arith) h₁).mono
+      fun v ⟨hv, h5, hf⟩ => ?_
+    -- The chunk's calls replace `x30`, one of the stitched chunks' temporaries.
+    have accv : ∀ r ∈ [Reg.x21, .x22, .x23], v.gpr r = s₀.gpr r := fun r hr => by
+      have h := (show ∀ r ∈ [Reg.x21, .x22, .x23], r ∈ accRegs ∧ r ≠ .x27 ∧ r ≠ .x30 by decide) r hr
+      exact (hv.cs r (acc_preserved r h.1).1 (acc_preserved r h.1).2.1 (acc_preserved r h.1).2.2.2 h.2.1
+        (acc_preserved r h.1).2.2.1).trans (VG.Proof.ChaCha20.AArch64.Mixed8.link_gpr _ _ h.2.2)
+    have hfv : Frame (enterR s₀ ++ ([stR s₀, sr s₁, scalarBuf s₁, dr s₁] : List Region)) s₀.mem v.mem :=
+      (f₁.mono (by simp)).trans (hf.mono (by simp))
     have hx0v : v.gpr .x0 = s₀.gpr .x0 := hv.x0
     have rwv := rword_eq hfv hx0v (by
       intro r hr
       rcases List.mem_append.mp hr with hr | hr
-      · rcases List.mem_append.mp hr with hr | hr
-        · exact key_enter hp r hr
-        · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-          rcases hr with rfl | rfl | rfl
-          · simpa only [sr, h₁.x0] using hp.st_b.symm.sub_left hp.key_sub
-          · simp only [keyR, scalarBuf, h₁.x3, hp.bp]
-            exact Offset.disjoint (st s₀) (d := 224) (n := 16) (e := 64) (k := 128) (by decide)
-              (by decide) (by decide)
-          · simp only [dr, h₁.x1]
-            exact (hp.t_b.symm.sub_left hp.key_sub).sub_right (twin_sub (by omega_arith))
-      · rw [List.mem_singleton.mp hr]; exact (hp.st_b.symm.sub_left hp.key_sub))
+      · exact key_enter hp r hr
+      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl | rfl
+        · exact hp.st_b.symm.sub_left hp.key_sub
+        · simpa only [sr, h₁.x0] using hp.st_b.symm.sub_left hp.key_sub
+        · simp only [keyR, scalarBuf, h₁.x3, hp.bp]
+          exact Offset.disjoint (st s₀) (d := 224) (n := 16) (e := 64) (k := 128) (by decide)
+            (by decide) (by decide)
+        · simp only [dr, h₁.x1]
+          exact (hp.t_b.symm.sub_left hp.key_sub).sub_right (twin_sub (by omega_arith)))
     have hav : Acc R (absorbAll R a (bytesAt v.mem (dp s₀) (512 * (1 - 1)))) v := by
-      rw [nil _ _ rfl]; exact ha.frame (acc_regs_keep accv) rwv
-    have hbv : TInv (rebase s₀ v) 1 v := by rw [rebase_self accv]; exact hv
+      rw [nil _ _ rfl]; exact ha.frame accv rwv
+    have hbv : TInv (rebase s₀ v) 1 v := by
+      have h := tinv_rebase hv v
+      rwa [rebase_self (s₀ := v) (u := v) fun _ _ => rfl, rebase_link] at h
     apply WP.ite (decide (L s₀ - 512 * (0 + 1) < 512))
       (VG.Proof.ChaCha20.AArch64.Mixed8.nonzero_short h5)
     · intro hs

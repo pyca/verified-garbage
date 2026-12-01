@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Bignum.AArch64.Called
+import VerifiedGarbage.Proof.Dsa.AArch64.RangeMask
 public import VerifiedGarbage.Impl.Dsa.AArch64.Checks
 public import VerifiedGarbage.Proof.Bignum.AArch64.MontCore
 import VerifiedGarbage.Proof.Bignum.AArch64.CrtCTDefs
@@ -64,7 +66,8 @@ def RangePre (L : Ws) (s : State) : Prop := GoodW L s ∧ 2 ≤ L.w ∧ L.w < 2 
 
 theorem rangeMask_ct (aboveOne : Bool) :
     RelCT isa (Two RangePre) (Checks.rangeMask aboveOne) (fun _ _ => True) := by
-  unfold Checks.rangeMask seqs
+  refine RelCT.of_inlK lanes (rangeMask_inl aboveOne) (rangeMask_dirty aboveOne) ?_
+  unfold Checks.rangeMaskBody seqs
   refine RelCT.seq (two_post (Ψ := GoodW)
     (two_map (fun L : Ws => L) (fun _ _ h => h.1) (lowerScan_ct aboveOne)) ?_) ?_
   · intro L s ⟨⟨minv, hg, hz⟩, hw, hw'⟩

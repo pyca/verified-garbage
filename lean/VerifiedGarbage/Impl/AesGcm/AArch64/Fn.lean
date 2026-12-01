@@ -98,11 +98,6 @@ def openCode (v : Calls) : Prog isa :=
 def openToCode (v : Calls) : Prog isa :=
   if v.pmull then Fast.openTo v.callees else openG v.callees true 4
 
-/-- `vg_aes_gcm_seal_with_powers`'s code, calling `w`, an implementation of
-`vg_ghash_with_powers`: with the interleaved loops if `v.stitch`. -/
-def sealPwCode (v : Calls) (w : AesGcm.AArch64.Fn) : Prog isa :=
-  if v.stitch then Stitch.sealWithPw v.callees w else Fast.sealWithPw v.callees w
-
 /-- `vg_aes_gcm_open_with_powers`'s code, as `sealPwCode`. -/
 def openPwCode (v : Calls) (w : AesGcm.AArch64.Fn) : Prog isa :=
   if v.stitch then Stitch.openWithPw v.callees w else Fast.openWithPw v.callees w
@@ -143,10 +138,6 @@ def «seal» (v : Calls) : Prog isa :=
 def init (v : Calls) : Prog isa :=
   scrubAll v.initWn 0 own (withStackScratch v.initWn .x3 (AesGcm.AArch64.init v.callees))
 
-/-- `vg_aes_gcm_seal_with_powers`, calling `w`. -/
-def sealWithPowers (v : Calls) (w : AesGcm.AArch64.Fn) : Prog isa :=
-  scrubAll (v.pwWn + 32) 0 own (withStackArgScratch (v.pwWn + 32) 2 (sealPwCode v w))
-
 /-- `vg_aes_gcm_open_with_powers`, calling `w`. -/
 def openWithPowers (v : Calls) (w : AesGcm.AArch64.Fn) : Prog isa :=
   scrubAll (v.pwWn + 32) 32 own (withStackArgScratch (v.pwWn + 32) 3 (openPwCode v w))
@@ -154,11 +145,6 @@ def openWithPowers (v : Calls) (w : AesGcm.AArch64.Fn) : Prog isa :=
 /-- `vg_aes_gcm_open_to_with_powers`, calling `w`. -/
 def openToWithPowers (v : Calls) (w : AesGcm.AArch64.Fn) : Prog isa :=
   scrubAll (v.pwWn + 48) 32 own (withStackArgScratch (v.pwWn + 48) 5 (openToPwCode v w))
-
-/-- `vg_aes_gcm_seal_with_powers` of implementations without code that reads
-the powers: `seal`'s code, in the frame of 2576 bytes its contract states. -/
-def sealWithPowersBase (v : Calls) : Prog isa :=
-  scrubAll 2576 0 own (withStackArgScratch 2576 1 (sealCode v))
 
 /-- `vg_aes_gcm_open_with_powers` of those implementations, as
 `sealWithPowersBase`. -/
@@ -193,9 +179,6 @@ def ghR (v : Calls) : String × VReg := (v.gh.name, .v8)
 
 /-- The implementation of `vg_aes_ctr32` and the register of its address. -/
 def ctrR (v : Calls) : String × VReg := (v.ctr.name, .v9)
-
-/-- The out-of-place form of `vg_aes_ctr32` and the register of its address. -/
-def toR (v : Calls) : String × VReg := (v.ctrTo.name, .v10)
 
 /-- The function named `core`, whose code is `F`, with `k` stack words, made
 to call the functions `L` names by the registers it pairs them with, called
@@ -239,25 +222,6 @@ def streamFinishDS (v : Calls) : Prog isa :=
 def streamVerifyDS (v : Calls) : Prog isa :=
   viaDS [ghR v, ctrR v] v.wn "vg_aes_gcm_stream_verify_core" 32 0
     (withStackScratch v.wn .x7 (AesGcm.AArch64.streamVerify v.callees))
-
-/-- `vg_aes_gcm_seal_with_powers` of implementations without code that reads
-the powers, by `d8` and `d9`: its one stack argument copied by the entry,
-then by `withStackArgScratch`. -/
-def sealWithPowersBaseDS (v : Calls) : Prog isa :=
-  viaDS [ghR v, ctrR v] 2576 "vg_aes_gcm_seal_with_powers_core" 0 1
-    (withStackArgScratch 2576 1 (sealCode v))
-
-/-- `vg_aes_gcm_open_with_powers` of those implementations, by `d8` and `d9`,
-as `sealWithPowersBaseDS`. -/
-def openWithPowersBaseDS (v : Calls) : Prog isa :=
-  viaDS [ghR v, ctrR v] 2592 "vg_aes_gcm_open_with_powers_core" 32 2
-    (withStackArgScratch 2592 2 (openCode v))
-
-/-- `vg_aes_gcm_open_to_with_powers` of those implementations, by `d8`, `d9`
-and `d10`, as `sealWithPowersBaseDS`. -/
-def openToWithPowersBaseDS (v : Calls) : Prog isa :=
-  viaDS [ghR v, ctrR v, toR v] 2608 "vg_aes_gcm_open_to_with_powers_core" 32 4
-    (withStackArgScratch 2608 4 (openToCode v))
 
 end Fn
 

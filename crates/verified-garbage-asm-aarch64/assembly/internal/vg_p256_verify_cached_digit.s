@@ -176,7 +176,6 @@ vg_p256_verify_cached_digit:
 	adc x5, x30, x30
 	movz x9, #1, lsl #0
 	orr x16, x9, x9
-	movk x16, #0, lsl #16
 	adds x4, x3, x4
 	movk x16, #65535, lsl #32
 	extr x21, x4, x6, #32
@@ -932,7 +931,6 @@ vg_p256_verify_cached_digit:
 	movz x17, #1, lsl #0
 	adds x10, x7, x17
 	orr x23, x17, x17
-	movk x23, #0, lsl #16
 	movk x23, #65535, lsl #32
 	ldr x24, [x0, #72]
 	sbcs x25, x6, x24
@@ -1811,34 +1809,14 @@ vg_p256_verify_cached_digit:
 	subs x16, x1, x5
 	sbc x2, x7, x7
 	cbnz x2, 210f
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #608]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #616]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #624]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #632]
 	movz x1, #1, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #640]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #65535, lsl #32
+	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #648]
 	movz x1, #65535, lsl #0
@@ -1848,28 +1826,11 @@ vg_p256_verify_cached_digit:
 	str x1, [x0, #656]
 	movz x1, #65534, lsl #0
 	movk x1, #65535, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #664]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	str x1, [x0, #672]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #680]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #688]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	str x1, [x0, #696]
 	b 211f
 210:
@@ -2083,7 +2044,6 @@ vg_p256_verify_cached_digit:
 	orr x16, x10, x10
 	orr x17, x11, x11
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	movz x12, #0, lsl #0
@@ -2272,7 +2232,6 @@ vg_p256_verify_cached_digit:
 	orr x16, x10, x10
 	orr x17, x11, x11
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	movz x12, #0, lsl #0
@@ -2478,7 +2437,6 @@ vg_p256_verify_cached_digit:
 	ldr x16, [x0, #592]
 	ldr x17, [x0, #600]
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	movz x12, #0, lsl #0
@@ -2796,7 +2754,6 @@ vg_p256_verify_cached_digit:
 	orr x16, x10, x10
 	orr x17, x11, x11
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	movz x12, #0, lsl #0

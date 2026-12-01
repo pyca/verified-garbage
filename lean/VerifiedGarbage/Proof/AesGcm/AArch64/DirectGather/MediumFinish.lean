@@ -204,9 +204,6 @@ structure MediumFinishPreFor (o s : State) (W : Addr) (lead : Nat) (d : ShortOut
     (bytesAt s.mem d.dst d.len.toNat) ++ zeros (padLen d.len.toNat)
   zero : blockAt s.mem (W+736#64) = 0
 
-abbrev MediumFinishPre (o s : State) (W : Addr) (lead : Nat) :=
-  MediumFinishPreFor o s W lead (.gather o) 768
-
 private theorem zeroBlocks {m : Mem} {p : Addr} {lead k : Nat} {tail : List Byte}
     (data : bytesAt m p 240 = zeros (16*lead) ++ tail)
     (fitsLead : k ≤ lead) (fit : 16*k ≤ 240) :
@@ -396,12 +393,6 @@ private theorem mediumPrefix_ok {cached : Bool} {d : ShortOutput} {tagOff : Nat}
     simpa only [List.mem_singleton,forall_eq] using (Offset.disjoint W (d := tagOff) (n := 8) (e := 720) (k := 16)
       (.inr (by rcases off with rfl|rfl <;> decide)) (by rcases off with rfl|rfl <;> decide) (by decide))) (by decide),p.tagAddr]
 
-theorem mediumFinish_ok (hash : Hash16Ok) (o s : State) (W : Addr) (lead : Nat) (p : MediumFinishPre o s W lead) :
-    WP isa (.block Medium.finish) s fun t =>
-      gatherPost o t ∧ (∀ r ∈ preserved, t.gpr r = o.gpr r) ∧ t.sp = W ∧
-      t.rd = s.rd ∧ t.wr = s.wr ∧ Frame [⟨W,752⟩, tgR o] s.mem t.mem :=
-  mediumFinishWith_ok (cached := false) (.inr rfl) hash o s W lead p (by intro e; cases e) (by intro e; cases e)
-
 theorem mediumFinishWith_rel {cached : Bool} {d e : ShortOutput} {tagOff : Nat} (off : tagOff=760 ∨ tagOff=768) (hash : MediumCoreOk cached) {a b s t : State} {W : Addr} {i j : Nat}
     (p : MediumFinishPreFor a s W i d tagOff) (q : MediumFinishPreFor b t W j e tagOff) (k : K a = K b) (tag : d.tag = e.tag)
     (pc : cached = true → ShortPowers s W (K a) Medium.work) (qc : cached = true → ShortPowers t W (K b) Medium.work)
@@ -435,11 +426,5 @@ theorem mediumFinishWith_rel {cached : Bool} {d e : ShortOutput} {tagOff : Nat} 
   refine rel_seq pre (mediumPrefix_ok off hash p pc shapeA) (mediumPrefix_ok off hash q qc shapeB) ?_
   intro u v ⟨u10,u19,us⟩ ⟨v10,v19,vs⟩
   exact rel_taint [.x10,.x19] (us.trans vs.symm) (by agree_tac [u10,v10,u19,v19,tag]) (by rcases off with rfl|rfl <;> exact ⟨_,by taint_decide⟩)
-
-theorem mediumFinish_rel (hash : Hash16Ok) {a b s t : State} {W : Addr} {i j : Nat}
-    (p : MediumFinishPre a s W i) (q : MediumFinishPre b t W j) (k : K a = K b) (tag : Tg a = Tg b) :
-    RelCT isa (Eq2 s t) (.block Medium.finish) TT :=
-  mediumFinishWith_rel (cached := false) (.inr rfl) hash p q k tag (by intro e; cases e) (by intro e; cases e) (by intro e; cases e)
-    (by intro e; cases e) (by intro e; cases e) (by intro e; cases e) (by intro e; cases e)
 
 end VG.Proof.AesGcm.AArch64.DirectGather

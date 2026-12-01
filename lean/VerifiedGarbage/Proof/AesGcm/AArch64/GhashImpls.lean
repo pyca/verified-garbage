@@ -1614,14 +1614,6 @@ theorem side_of_holes {c : Calls} (hc : CallsOk c) {w : Prog isa} (hw : FnOk w) 
     (Nat.le_trans (Nat.mul_le_mul_left 16 hdx) (Nat.le_of_ble_eq_true hd)) hrb (sideAll_union_left hs)
     (by decide)
 
-/-- The stack `x` uses, as `side_of_holes`. -/
-theorem depth_of_holes {c : Calls} (hc : CallsOk c) {w : Prog isa} (hw : FnOk w) {x : Prog isa} {W : Nat}
-    (e : Prog isa) (hx : x = Code.fillN (fills c w) e := by kernel_rfl)
-    (he : calleeSide e own = true := by kernel_rfl)
-    (hd : (16 * Code.aarch64DepthN [0, 0, 0, 0, 0] e).ble W = true := by kernel_rfl) :
-    16 * x.aarch64Depth ≤ W :=
-  Nat.le_trans (Nat.mul_le_mul_left 16 (side_depth_of_holes hc hw hx he).2) (Nat.le_of_ble_eq_true hd)
-
 theorem wn_pos {c : Calls} (h : CallsOk c) : 0 < c.wn := by
   rcases wn_cases h with h | h <;> rw [h] <;> decide
 
@@ -1672,10 +1664,6 @@ theorem init_side {c : Calls} (hc : CallsOk c) :
   · exact side_of_holes hc fnOk_nil (withStackScratch 1024 .x3 (Impl.AesGcm.AArch64.init holes))
   · exact side_of_holes hc fnOk_nil (withStackScratch 2560 .x3 (Impl.AesGcm.AArch64.init holes))
 
-theorem sealCode_cases (c : Calls) :
-    Impl.AesGcm.AArch64.Fn.sealCode c = Impl.AesGcm.AArch64.Fast.«seal» c.callees ∨ Impl.AesGcm.AArch64.Fn.sealCode c = Impl.AesGcm.AArch64.«seal» c.callees := by
-  unfold Impl.AesGcm.AArch64.Fn.sealCode; split <;> simp
-
 theorem openCode_cases (c : Calls) :
     Impl.AesGcm.AArch64.Fn.openCode c = Impl.AesGcm.AArch64.Fast.«open» c.callees ∨ Impl.AesGcm.AArch64.Fn.openCode c = Impl.AesGcm.AArch64.«open» c.callees := by
   unfold Impl.AesGcm.AArch64.Fn.openCode; split <;> simp
@@ -1684,20 +1672,6 @@ theorem openToCode_cases (c : Calls) :
     Impl.AesGcm.AArch64.Fn.openToCode c = Impl.AesGcm.AArch64.Fast.openTo c.callees ∨
       Impl.AesGcm.AArch64.Fn.openToCode c = Impl.AesGcm.AArch64.openG c.callees true 4 := by
   unfold Impl.AesGcm.AArch64.Fn.openToCode; split <;> simp
-
-theorem seal_side {c : Calls} (hc : CallsOk c) :
-    scrubSide (withStackArgScratch (c.wn + 16) 1 (Impl.AesGcm.AArch64.Fn.sealCode c)) (c.wn + 16) 0 own [] = true := by
-  rcases wn_cases hc with h | h <;> rcases sealCode_cases c with hp | hp <;> rw [h, hp]
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (768 + 16) 1 (Impl.AesGcm.AArch64.Fast.«seal» holes))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (768 + 16) 1 (Impl.AesGcm.AArch64.«seal» holes))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (2560 + 16) 1 (Impl.AesGcm.AArch64.Fast.«seal» holes))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (2560 + 16) 1 (Impl.AesGcm.AArch64.«seal» holes))
-
-theorem sealWithPowersBase_side {c : Calls} (hc : CallsOk c) :
-    scrubSide (withStackArgScratch 2576 1 (Impl.AesGcm.AArch64.Fn.sealCode c)) 2576 0 own [] = true := by
-  rcases sealCode_cases c with hp | hp <;> rw [hp]
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch 2576 1 (Impl.AesGcm.AArch64.Fast.«seal» holes))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch 2576 1 (Impl.AesGcm.AArch64.«seal» holes))
 
 theorem openWithPowersBase_side {c : Calls} (hc : CallsOk c) :
     scrubSide (withStackArgScratch 2592 2 (Impl.AesGcm.AArch64.Fn.openCode c)) 2592 32 own [] = true := by
@@ -1735,21 +1709,6 @@ private theorem withPowersSides :
     calleeSide (withStackArgScratch (768 + 48) 5 (Impl.AesGcm.AArch64.Fast.openToWithPw holes holeW)) own = true ∧
     calleeSide (withStackArgScratch (2560 + 48) 5 (Impl.AesGcm.AArch64.Fast.openToWithPw holes holeW)) own = true := by
   lit_decide
-
-theorem sealWithPowers_side {c : Calls} (hc : CallsOk c) (w : GhashWithImpl) :
-    scrubSide (withStackArgScratch (c.pwWn + 32) 2 (Impl.AesGcm.AArch64.Fn.sealPwCode c w.fn)) (c.pwWn + 32) 0 own [] =
-      true := by
-  have hw : FnOk (.call w.fn.name w.fn.code) := ⟨w.fnOk.side, w.fnOk.depth⟩
-  rcases pw_cases hc with ⟨hs, h | h⟩ | ⟨hs, h | h⟩ <;>
-    simp only [Impl.AesGcm.AArch64.Fn.sealPwCode, hs, h, ↓reduceIte, Bool.false_eq_true]
-  · exact side_of_holes hc hw (withStackArgScratch (1024 + 32) 2 (Impl.AesGcm.AArch64.Stitch.sealWithPw holes holeW))
-      (he := withPowersSides.1)
-  · exact side_of_holes hc hw (withStackArgScratch (2560 + 32) 2 (Impl.AesGcm.AArch64.Stitch.sealWithPw holes holeW))
-      (he := withPowersSides.2.1)
-  · exact side_of_holes hc hw (withStackArgScratch (768 + 32) 2 (Impl.AesGcm.AArch64.Fast.sealWithPw holes holeW))
-      (he := withPowersSides.2.2.1)
-  · exact side_of_holes hc hw (withStackArgScratch (2560 + 32) 2 (Impl.AesGcm.AArch64.Fast.sealWithPw holes holeW))
-      (he := withPowersSides.2.2.2.1)
 
 theorem openWithPowers_side {c : Calls} (hc : CallsOk c) (w : GhashWithImpl) :
     scrubSide (withStackArgScratch (c.pwWn + 32) 3 (Impl.AesGcm.AArch64.Fn.openPwCode c w.fn)) (c.pwWn + 32) 32 own [] =
@@ -2022,36 +1981,6 @@ theorem wrapGeneral {c : Calls} (h : CallsOk c) (raw : Verified target (framed c
   intro a b _ n hn
   have bad := of_decide_eq_true (List.all_eq_true.mp side.1.1.1.1.2 n hn)
   exact False.elim (List.not_mem_nil bad)
-
-theorem mediumVerified_of {c : Calls} (callees : CallsOk c)
-    (correct : ∀ s, BoundedLay s → NL s = 12 → AL s ≤ 16 → L s ≤ 224 →
-      WP isa (Medium.body c.callees) (allocated Medium.work s) fun t => gatherPost s t ∧
-        (∀ r ∈ preserved, t.gpr r = s.gpr r) ∧ t.sp = s.sp - BitVec.ofNat 64 Medium.work)
-    (timing : ∀ {a b}, BoundedLay a → BoundedLay b →
-      recordWithin 224 a → recordWithin 224 b → gatherPub a b →
-      RelCT isa (Eq2 (allocated Medium.work a) (allocated Medium.work b)) (Medium.body c.callees) TT) :
-    VerifiedScrubbed target (Medium.leaf c.callees) (boundedRecordContract 224) 0 := by
-  apply BoundedLay.forGather
-  apply boundedLeaf_verified _ (by decide) _ correct timing
-  exact side_of_holes callees fnOk_nil (.frame (.alloc Medium.work) (Medium.body holes) (.free Medium.work))
-
-theorem registerGather {c : Calls} (h : CallsOk c)
-    (medium : c.ctr.scratch = 0 → VerifiedScrubbed target (Medium.leaf c.callees) (boundedRecordContract 224) 0)
-    (raw : Verified target (framed c) (gatherAArch64 .plain)) :
-    VerifiedScrubbed target (sealGather c) (Spec.Gcm.sealGatherContract abi 2592) 0 := by
-  have long := wrapGeneral h raw
-  have result : VerifiedScrubbed target (sealGather c) (gatherAArch64 .plain) 0 := by
-    unfold sealGather
-    split
-    next fast =>
-      simp only [Bool.and_eq_true,beq_iff_eq] at fast
-      have hzero := fast.2
-      exact chooseShort_scrubbed (shortLeaf_verified Proof.Gcm.AArch64.Pmull.hashEight_at)
-        (chooseRecord_scrubbed (.inr rfl) (medium hzero) long)
-    next => exact long
-  refine ⟨Proof.AesGcm.sealGather_keyed (result.verified.of_implies gather_implies),?_, fun ty _ h => by cases ty <;> cases h⟩
-  intro a b τ υ a' b' pa pb pub
-  exact result.noResidue a b τ υ a' b' ⟨gatherPre_of_spec pa,trivial⟩ ⟨gatherPre_of_spec pb,trivial⟩ (gatherPub_of pub)
 
 theorem generalGather_shared (v : GcmImpl) : Verified target (framed v.calls) sharedGatherContract := by
   have sz := generalSize v.callsOk

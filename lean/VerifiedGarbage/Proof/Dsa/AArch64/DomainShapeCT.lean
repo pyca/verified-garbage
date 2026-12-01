@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Dsa.AArch64.ShapeSpec
 public import VerifiedGarbage.Proof.Dsa.AArch64.ShapeCTState
 public import VerifiedGarbage.Proof.Dsa.AArch64.ShapeTail
 import VerifiedGarbage.Proof.Dsa.AArch64.CTBlocks
@@ -1849,8 +1850,9 @@ theorem workspaceChild_ct (isP : Bool) : RelCT isa (Two WorkspaceStage)
 
 theorem workspaces_ct : RelCT isa (Two (fun (p : WorkspacePublic) s => ShapeContext p.toShapePublic s))
     SignVerify.workspaces (fun _ _ => True) := by
-  exact (RelCT.seq workspaceParent_ct (RelCT.seq (workspaceChild_ct true) (workspaceChild_ct false))).mono
-    (fun _ _ h => h) (fun _ _ _ => True.intro)
+  exact RelCT.of_inlK lanes workspaces_inl workspaces_dirty
+    ((RelCT.seq workspaceParent_ct (RelCT.seq (workspaceChild_ct true) (workspaceChild_ct false))).mono
+      (fun _ _ h => h) (fun _ _ _ => True.intro))
 
 end VG.Proof.Dsa.AArch64
 
@@ -2182,11 +2184,6 @@ open VG VG.AArch64 VG.Impl.Bignum VG.Impl.Bignum.AArch64
 open VG.Impl.Dsa.Layout VG.Impl.Dsa.AArch64
 open VG.Proof.Bignum VG.Proof.Bignum.AArch64 VG.Proof.MlKem.AArch64
 
-theorem domainShape_split {s t : State} {trace : List Leak}
-    (h : Exec isa Checks.domainShape s trace t) :
-    Exec isa (.seq shapeSizes (.block shapeTail)) s trace t := by
-  exact h
-
 theorem domainShape_ct : RelCT isa (Two ShapeContext) Checks.domainShape (fun _ _ => True) := by
   have hs : RelCT isa (Two ShapeContext) shapeSizes (Two ShapeTailPre) := by
     refine two_post shapeSizes_ct ?_
@@ -2195,7 +2192,6 @@ theorem domainShape_ct : RelCT isa (Two ShapeContext) Checks.domainShape (fun _ 
       h.pSource h.qSource p.pPositive p.pBound p.qPositive p.qBound)
       fun t ⟨ha, hm, _, hf, hk⟩ => ⟨h.frame hf hk (by decide), _, _, ha, hm⟩
   have ht := RelCT.seq hs shapeTail_ct
-  intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
-  exact ht _ _ _ _ _ _ hp (domainShape_split e₁) (domainShape_split e₂)
+  exact RelCT.of_inlK lanes domainShape_inl domainShape_dirty (ht.mono (fun _ _ h => h) fun _ _ _ => trivial)
 
 end VG.Proof.Dsa.AArch64
