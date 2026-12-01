@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 public import VerifiedGarbage.Proof.Blowfish.AArch64.FbVerified
 import VerifiedGarbage.Proof.Modes.AArch64.CbcDecChained
 import VerifiedGarbage.Proof.Modes.AArch64.CbcEncChained
@@ -107,8 +108,7 @@ theorem cbcDecryptChained_vSafe : VSafeBut (dirCore false).crypt cbcDecryptChain
 theorem cbcDecryptChained_verified :
     Verified AArch64.target cbcDecryptChained (Proof.Blowfish.cbcDecChainedScratchContract AArch64.abi 28) :=
   Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) (cbcDecryptChained_wp hs) (by lit_decide)
-        (by lit_decide)
+      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) (cbcDecryptChained_wp hs)
       exact ⟨t, s', he, ⟨Proof.Modes.AArch64.preserved_of h₁ h₃, Exec.sp he,
         vKeep_of_vSafeBut cbcDecryptChained_vSafe (crypt_vKeep false) _ _ _ he⟩, h₂⟩)
     (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
@@ -169,8 +169,7 @@ theorem cbcEncryptChained_vSafe : VSafeBut (dirCore true).crypt cbcEncryptChaine
 theorem cbcEncryptChained_verified :
     Verified AArch64.target cbcEncryptChained (Proof.Blowfish.cbcEncChainedScratchContract AArch64.abi 28) :=
   Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) (cbcEncryptChained_wp hs) (by lit_decide)
-        (by lit_decide)
+      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) (cbcEncryptChained_wp hs)
       exact ⟨t, s', he, ⟨Proof.Modes.AArch64.preserved_of h₁ h₃, Exec.sp he,
         vKeep_of_vSafeBut cbcEncryptChained_vSafe (crypt_vKeep true) _ _ _ he⟩, h₂⟩)
     (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree

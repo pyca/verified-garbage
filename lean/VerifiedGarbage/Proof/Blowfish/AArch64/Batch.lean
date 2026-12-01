@@ -6,6 +6,8 @@ import VerifiedGarbage.Proof.Blowfish.Schedule
 import VerifiedGarbage.Proof.Blowfish.AArch64.Lanes
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
+import VerifiedGarbage.Proof.Blowfish.AArch64.Lit
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -107,9 +109,9 @@ namespace VG.Proof.Blowfish.AArch64
 open VG VG.AArch64 VG.AArch64.RegUpd VG.Impl.Blowfish.AArch64
 open VG.AArch64.Tbl (VOnly)
 
-/-- The schedule's planes are readable from `sch`, 16 bytes at a time. -/
+/-- Two S-boxes' planes are readable from `sch`, 16 bytes at a time. -/
 def Readable (s : State) (sch : Reg) : Prop :=
-  ∀ off, off < 4096 → InRegions (s.rd ++ s.wr) (s.gpr sch + BitVec.ofNat 64 off) 16
+  ∀ off, off < 2048 → InRegions (s.rd ++ s.wr) (s.gpr sch + BitVec.ofNat 64 off) 16
 
 theorem repeat_succ_v28 : ∀ k < 4, Nat.repeat VReg.succ k (tReg 0) = tReg k := by decide
 
@@ -119,7 +121,7 @@ theorem loadQuarter_eq (sch : Reg) (j b q : Nat) :
        .ldrq .v30 sch (planeOff j b + 64 * q + 16 * 2), .ldrq .v31 sch (planeOff j b + 64 * q + 16 * 3)] :=
   rfl
 
-theorem quarter_run {s : State} {sch : Reg} (hR : Readable s sch) {j b q : Nat} (hj : j < 4)
+theorem quarter_run {s : State} {sch : Reg} (hR : Readable s sch) {j b q : Nat} (hj : j < 2)
     (hb : b < 4) (hq : q < 4) {d m : VReg} (hd : ∀ r < 4, d ≠ tReg r) (hm : ∀ r < 4, m ≠ tReg r) :
     ∃ s', runBlock isa (loadQuarter sch j b q ++ ([.vop (.tblN (q != 0) 4 d (tReg 0) m)] : List Instr)) s = some s' ∧
       (∀ e < 16, vbyte (s'.v d) e =
@@ -128,7 +130,7 @@ theorem quarter_run {s : State} {sch : Reg} (hR : Readable s sch) {j b q : Nat} 
         else if q != 0 then vbyte (s.v d) e else 0) ∧
       VOnly [.v28, .v29, .v30, .v31, d] s s' := by
   let base := planeOff j b + 64 * q
-  obtain hbase : base + 64 ≤ 4096 := by simp only [base, planeOff]; omega_arith
+  obtain hbase : base + 64 ≤ 2048 := by simp only [base, planeOff]; omega_arith
   let ld (r : Nat) := s.mem.read (s.gpr sch + BitVec.ofNat 64 (base + 16 * r)) 16
   let s₁ := s.setV .v28 (ld 0)
   let s₂ := s₁.setV .v29 (ld 1)
@@ -225,14 +227,14 @@ theorem lookupPlane_eq (sch : Reg) (j b : Nat) :
 
 /-- Byte plane `b` of S-box `j`, at the indices in `idxReg j` (and them
 XORed with 64, 128 and 192 in `qReg`). -/
-theorem lookupPlane_run {s : State} {sch : Reg} (hR : Readable s sch) {j b : Nat} (hj : j < 4)
+theorem lookupPlane_run {s : State} {sch : Reg} (hR : Readable s sch) {j b : Nat} (hj : j < 2)
     (hb : b < 4) (hq : ∀ q < 4, 0 < q → ∀ e < 16,
       vbyte (s.v (qReg q)) e = vbyte (s.v (idxReg j)) e ^^^ BitVec.ofNat 8 (64 * q)) :
     ∃ s', runBlock isa (lookupPlane sch j b) s = some s' ∧
       (∀ e < 16, vbyte (s'.v (outReg b)) e =
         s.mem (s.gpr sch + BitVec.ofNat 64 (planeOff j b + (vbyte (s.v (idxReg j)) e).toNat))) ∧
       VOnly [.v28, .v29, .v30, .v31, outReg b] s s' := by
-  obtain ne := regs_ne j hj b hb
+  obtain ne := regs_ne j (by omega_using [hj]) b hb
   obtain hd : ∀ r < 4, outReg b ≠ tReg r := fun r hr => (ne 0 (by decide) r hr).1
   obtain hR' : ∀ {t : State}, VOnly [.v28, .v29, .v30, .v31, outReg b] s t → Readable t sch := by
     intro t ht off hoff
@@ -329,12 +331,12 @@ theorem idx_ne_q123 : ∀ j < 4, idxReg j ≠ .v24 ∧ idxReg j ≠ .v25 ∧ idx
 theorem plane_sub : ∀ b < 4, ∀ r ∈ [VReg.v28, .v29, .v30, .v31, outReg b], r ∈ lookupRegs := by decide
 
 theorem lookup_run {s : State} {sch : Reg} (hR : Readable s sch) (hc : Consts s) {j : Nat}
-    (hj : j < 4) :
+    (hj : j < 2) :
     ∃ s', runBlock isa (lookup sch j) s = some s' ∧
       (∀ b < 4, ∀ e < 16, vbyte (s'.v (outReg b)) e =
         s.mem (s.gpr sch + BitVec.ofNat 64 (planeOff j b + (vbyte (s.v (idxReg j)) e).toNat))) ∧
       VOnly lookupRegs s s' := by
-  obtain hidx := idx_ne_q123 j hj
+  obtain hidx := idx_ne_q123 j (by omega_using [hj])
   let s₁ := s.setV (qReg 1) (s.v (idxReg j) ^^^ s.v c64)
   let s₂ := s₁.setV (qReg 2) (s₁.v (idxReg j) ^^^ s₁.v c128)
   let s₃ := s₂.setV (qReg 3) (s₂.v (qReg 1) ^^^ s₂.v c128)
@@ -383,8 +385,8 @@ theorem lookup_run {s : State} {sch : Reg} (hR : Readable s sch) (hc : Consts s)
       (∀ q < 4, 0 < q → ∀ e < 16,
         vbyte (t'.v (qReg q)) e = vbyte (t'.v (idxReg j)) e ^^^ BitVec.ofNat 8 (64 * q)) := by
     intro t t' b hb o h q hq0 hq1 e he
-    rw [o.2 _ (q_notin q hq0 hq1 b hb), o.2 _ (idx_notin j hj b hb)]; exact h q hq0 hq1 e he
-  obtain ni := idx_notin j hj
+    rw [o.2 _ (q_notin q hq0 hq1 b hb), o.2 _ (idx_notin j (by omega_using [hj]) b hb)]; exact h q hq0 hq1 e he
+  obtain ni := idx_notin j (by omega_using [hj])
   obtain ⟨t₀, r₀, v₀, o₀⟩ := step 0 (by decide) o₃ hq
   obtain p₀ := o₃.trans (VOnly.mono o₀ (ob 0 (by decide)))
   obtain ⟨t₁, r₁, v₁, o₁⟩ := step 1 (by decide) p₀ (hqk 0 (by decide) o₀ hq)
@@ -673,11 +675,10 @@ end
 
 
 /-!
-# F on sixteen words
+# The S-boxes of F on sixteen words
 
-`f_run`: from the byte planes of sixteen words `x n` in `idxReg` (`planes`),
-`f sch` leaves `F(x n)` in word `n % 4` of `fReg (n / 4)`, under the
-schedule at `sch`.
+`sbox_run`: from the byte plane of sixteen words `x n` in `idxReg`
+(`planes`), one S-box's step of `F(x n)` in word `n % 4` of `fReg (n / 4)`.
 -/
 
 @[expose] public section
@@ -689,26 +690,22 @@ open VG.AArch64.Tbl (VOnly)
 
 /-- What `combine j` does to a register of F and a register of words. -/
 def cop (j : Nat) (x y : BitVec 128) : BitVec 128 :=
-  if j = 0 then y else if j = 2 then x ^^^ y else VArr.s4.map2 (fun _ a b => a + b) x y
+  if j = 0 then x ^^^ y else VArr.s4.map2 (fun _ a b => a + b) x y
 
 theorem vword_cop (j : Nat) (x y : BitVec 128) {l : Nat} (hl : l < 4) :
     vword (cop j x y) l =
-      if j = 0 then vword y l else if j = 2 then vword x l ^^^ vword y l else vword x l + vword y l := by
+      if j = 0 then vword x l ^^^ vword y l else vword x l + vword y l := by
   simp only [cop]
   split
-  · rfl
-  · split
-    · exact vword_xor x y l
-    · exact vword_map2 _ x y hl
+  · exact vword_xor x y l
+  · exact vword_map2 _ x y hl
 
 theorem exec_combine (s : State) (j : Nat) {k : Nat} (hk : k < 4) :
     exec ((combine j).getD k (.vop (.movi0 .v0))) s =
       some (s.setV (fReg k) (cop j (s.v (fReg k)) (s.v (wordReg k)))) := by
   simp only [combine, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hk,
     Option.map_some, Option.getD_some, cop]
-  split
-  · rfl
-  · split <;> rfl
+  split <;> rfl
 
 def fRegs : List VReg := [.v12, .v13, .v14, .v15]
 
@@ -765,13 +762,28 @@ def stepRegs : List VReg := lookupRegs ++ wordsRegs ++ fRegs
 
 theorem fReg_notin : ∀ k < 4, fReg k ∉ lookupRegs ∧ fReg k ∉ wordsRegs := by decide
 
-theorem sbox_run {s : State} {sch : Reg} (hR : Readable s sch) (hc : Consts s) {j : Nat} (hj : j < 4)
-    (x : Nat → Word) (hx : ∀ n < 16, vbyte (s.v (idxReg j)) n = quarter (x n) j)
-    (hprev : 0 < j → ∀ n < 16, lane s.v fReg n = fAcc (scheduleAt s.mem (s.gpr sch)) (x n) (j - 1)) :
-    ∃ s', runBlock isa (lookup sch j ++ words ++ combine j) s = some s' ∧
-      (∀ n < 16, lane s'.v fReg n = fAcc (scheduleAt s.mem (s.gpr sch)) (x n) j) ∧
+/-- F's accumulation before S-box `J`: zero, or the S-boxes' before. -/
+def fBefore (K : Schedule) (x : Word) : Nat → Word
+  | 0 => 0
+  | J + 1 => fAcc K x J
+
+theorem fBefore_step (K : Schedule) (x : Word) {t j : Nat} (ht : t < 2) (hj : j < 2) :
+    (if j = 0 then fBefore K x (2 * t + j) ^^^ sq K x (2 * t + j)
+      else fBefore K x (2 * t + j) + sq K x (2 * t + j)) = fAcc K x (2 * t + j) := by
+  rcases (by omega_using [ht] : t = 0 ∨ t = 1) with rfl | rfl <;>
+    rcases (by omega_using [hj] : j = 0 ∨ j = 1) with rfl | rfl
+  · exact BitVec.zero_xor
+  all_goals rfl
+
+/-- S-box `2 t + j`, the one at `j` from `cur`. -/
+theorem sbox_run {s : State} {cur : Reg} {B : Addr} {t : Nat} (ht : t < 2)
+    (hcur : s.gpr cur = B + BitVec.ofNat 64 (2048 * t)) (hR : Readable s cur) (hc : Consts s) {j : Nat}
+    (hj : j < 2) (x : Nat → Word) (hx : ∀ n < 16, vbyte (s.v (idxReg j)) n = quarter (x n) (2 * t + j))
+    (hprev : ∀ n < 16, lane s.v fReg n = fBefore (scheduleAt s.mem B) (x n) (2 * t + j)) :
+    ∃ s', runBlock isa (lookup cur j ++ words ++ combine j) s = some s' ∧
+      (∀ n < 16, lane s'.v fReg n = fBefore (scheduleAt s.mem B) (x n) (2 * t + j + 1)) ∧
       VOnly stepRegs s s' := by
-  let K := scheduleAt s.mem (s.gpr sch)
+  let K := scheduleAt s.mem B
   obtain ⟨s₁, r₁, v₁, o₁⟩ := lookup_run hR hc hj
   obtain ⟨s₂, r₂, v₂, o₂⟩ := words_run s₁
   obtain ⟨s₃, r₃, v₃, o₃⟩ := combine_run s₂ j
@@ -779,59 +791,22 @@ theorem sbox_run {s : State} {sch : Reg} (hR : Readable s sch) (hc : Consts s) {
   · intro n hn
     obtain hk : n / 4 < 4 := by omega_using [hn]
     obtain hl : n % 4 < 4 := by omega_using []
-    -- the words of S-box `j`
-    obtain w : vword (s₂.v (wordReg (n / 4))) (n % 4) = sq K (x n) j := by
+    -- the words of the S-box
+    obtain w : vword (s₂.v (wordReg (n / 4))) (n % 4) = sq K (x n) (2 * t + j) := by
       refine word_ext fun b hb => ?_
       rw [← vbyte_word _ hb, v₂ _ hk _ hl _ hb, show 4 * (n / 4) + n % 4 = n by omega_using [], v₁ _ hb _ hn, hx n hn,
-        sq, sEntry_byte _ _ hj hb]
-      rfl
+        sq, sEntry_byte _ _ (by omega_using [ht, hj]) hb, hcur, Offset.add_add]
+      exact congrArg s.mem (congrArg _ (congrArg _ (by simp only [planeOff]; omega_using [])))
     obtain f₂ : s₂.v (fReg (n / 4)) = s.v (fReg (n / 4)) := by
       rw [o₂.2 _ (fReg_notin _ hk).2, o₁.2 _ (fReg_notin _ hk).1]
-    simp only [lane]
-    rw [v₃ _ hk, vword_cop _ _ _ hl, w, f₂]
-    exact fAcc_step K (x n) hj _ fun h => hprev h n hn
+    have hp := hprev n hn
+    simp only [lane] at hp ⊢
+    rw [v₃ _ hk, vword_cop _ _ _ hl, w, f₂, hp]
+    exact fBefore_step K (x n) ht hj
   · exact ((VOnly.mono o₁ (by decide)).trans (VOnly.mono o₂ (by decide))).trans (VOnly.mono o₃ (by decide))
 
 theorem idx_notin_step : ∀ j < 4, idxReg j ∉ stepRegs := by decide
 theorem const_notin_step : c64 ∉ stepRegs ∧ c128 ∉ stepRegs := by decide
-
-theorem f_eq (sch : Reg) :
-    f sch = (lookup sch 0 ++ words ++ combine 0) ++ ((lookup sch 1 ++ words ++ combine 1) ++
-      ((lookup sch 2 ++ words ++ combine 2) ++ ((lookup sch 3 ++ words ++ combine 3) ++ []))) := rfl
-
-/-- F of sixteen words whose byte planes are in `idxReg`. -/
-theorem f_run {s : State} {sch : Reg} (hR : Readable s sch) (hc : Consts s) (x : Nat → Word)
-    (hx : ∀ j < 4, ∀ n < 16, vbyte (s.v (idxReg j)) n = quarter (x n) j) :
-    ∃ s', runBlock isa (f sch) s = some s' ∧
-      (∀ n < 16, lane s'.v fReg n = Spec.Blowfish.f (scheduleAt s.mem (s.gpr sch)) (x n)) ∧
-      VOnly stepRegs s s' := by
-  obtain keep : ∀ {t : State}, VOnly stepRegs s t →
-      Readable t sch ∧ Consts t ∧ (∀ j < 4, ∀ n < 16, vbyte (t.v (idxReg j)) n = quarter (x n) j) ∧
-        t.mem = s.mem ∧ t.gpr = s.gpr := by
-    intro t ht
-    refine ⟨fun off hoff => ?_, ⟨fun e he => ?_, fun e he => ?_⟩, fun j hj n hn => ?_, ht.mem, ht.gpr⟩
-    · rw [ht.rd, ht.wr, ht.gpr]; exact hR off hoff
-    · rw [ht.2 _ const_notin_step.1]; exact hc.1 e he
-    · rw [ht.2 _ const_notin_step.2]; exact hc.2 e he
-    · rw [ht.2 _ (idx_notin_step j hj)]; exact hx j hj n hn
-  obtain ⟨s₀, r₀, v₀, o₀⟩ := sbox_run hR hc (by decide : 0 < 4) x (hx 0 (by decide)) (by intro h; omega)
-  obtain k₀ := keep o₀
-  obtain ⟨s₁, r₁, v₁, o₁⟩ := sbox_run k₀.1 k₀.2.1 (by decide : 1 < 4) x (k₀.2.2.1 1 (by decide))
-    (fun _ n hn => by rw [v₀ n hn, k₀.2.2.2.1, k₀.2.2.2.2])
-  obtain p₁ := o₀.trans o₁
-  obtain k₁ := keep p₁
-  obtain ⟨s₂, r₂, v₂, o₂⟩ := sbox_run k₁.1 k₁.2.1 (by decide : 2 < 4) x (k₁.2.2.1 2 (by decide))
-    (fun _ n hn => by rw [v₁ n hn, k₀.2.2.2.1, k₀.2.2.2.2, k₁.2.2.2.1, k₁.2.2.2.2])
-  obtain p₂ := p₁.trans o₂
-  obtain k₂ := keep p₂
-  obtain ⟨s₃, r₃, v₃, o₃⟩ := sbox_run k₂.1 k₂.2.1 (by decide : 3 < 4) x (k₂.2.2.1 3 (by decide))
-    (fun _ n hn => by rw [v₂ n hn, k₁.2.2.2.1, k₁.2.2.2.2, k₂.2.2.2.1, k₂.2.2.2.2])
-  obtain p₃ := p₂.trans o₃
-  refine ⟨s₃, ?_, fun n hn => ?_, p₃⟩
-  · rw [f_eq]
-    exact VG.AArch64.Tbl.runBlock_cat_some r₀ (VG.AArch64.Tbl.runBlock_cat_some r₁
-      (VG.AArch64.Tbl.runBlock_cat_some r₂ (VG.AArch64.Tbl.runBlock_cat_some r₃ runBlock_nil)))
-  · rw [v₃ n hn, k₂.2.2.2.1, k₂.2.2.2.2, fAcc_three]
 
 end VG.Proof.Blowfish.AArch64
 
@@ -843,9 +818,9 @@ end
 /-!
 # One round on sixteen blocks
 
-`round_run`: `round sch up L R`, with `x5` at Pᵢ₊₁ in the schedule at `sch`,
-leaves `L ^ Pᵢ₊₁` in `L` and `R ^ F(L ^ Pᵢ₊₁)` in `R`, word by word, and
-moves `x5` to the next entry (`up`) or the previous one.
+`round_wp`: `round`, with `x5` at Pᵢ₊₁ in the schedule at `sch`, leaves
+`B ^ F(A ^ Pᵢ₊₁)` in `A` and `A ^ Pᵢ₊₁` in `B`, word by word, and moves `x5`
+to the next entry (`up`) or the previous one.
 -/
 
 @[expose] public section
@@ -888,25 +863,11 @@ theorem Only.sp {gs : List Reg} {vs : List VReg} {a b : State} (h : Only gs vs a
 def SchedIn (s : State) (sch : Reg) : Prop :=
   ∀ off n, off + n ≤ 4168 → InRegions (s.rd ++ s.wr) (s.gpr sch + BitVec.ofNat 64 off) n
 
-theorem SchedIn.readable {s : State} {sch : Reg} (h : SchedIn s sch) : Readable s sch :=
-  fun off hoff => h off 16 (by omega_using [hoff])
-
 /-- The registers of the halves. -/
 def halfRegs : List VReg := [.v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11]
 
 /-- What a round writes: `v0` and the registers of `planes` and `f`, and the halves. -/
 def roundRegs : List VReg := .v0 :: planesRegs ++ stepRegs ++ halfRegs
-
-/-- Halves `L` and `R`: `A` and `B` (`v4`–`v11`), in either role. -/
-structure Halves (L R : Nat → VReg) : Prop where
-  inL : ∀ k < 4, L k ∈ halfRegs
-  inR : ∀ k < 4, R k ∈ halfRegs
-  injL : ∀ k < 4, ∀ k' < 4, k ≠ k' → L k ≠ L k'
-  injR : ∀ k < 4, ∀ k' < 4, k ≠ k' → R k ≠ R k'
-  ne : ∀ k < 4, ∀ k' < 4, L k ≠ R k'
-
-theorem halves_ab : Halves aReg bReg := ⟨by decide, by decide, by decide, by decide, by decide⟩
-theorem halves_ba : Halves bReg aReg := ⟨by decide, by decide, by decide, by decide, by decide⟩
 
 theorem half_notin : ∀ r ∈ halfRegs, r ∉ planesRegs ∧ r ∉ stepRegs ∧ r ≠ .v0 := by decide
 
@@ -952,28 +913,18 @@ theorem xorHalf_run (s : State) {H S : Nat → VReg} (hinj : ∀ k < 4, ∀ k' <
   · exact Only.ofV ((((VOnly.setV s (by simp) _).trans (VOnly.setV _ (by simp) _)).trans
       (VOnly.setV _ (by simp) _)).trans (VOnly.setV _ (by simp) _))
 
-theorem round_eq (sch : Reg) (up : Bool) (L R : Nat → VReg) :
-    round sch up L R = loadP ++ xorHalf L (fun _ => .v0) ++ planes L ++ f sch ++ xorHalf R fReg ++
-      [if up then .addImm .x .x5 .x5 4 else .subImm .x .x5 .x5 4] := rfl
-
 theorem quarter_lane (x : BitVec 128) {n j : Nat} (hj : j < 4) :
     vbyte x (4 * (n % 4) + (3 - j)) = quarter (vword x (n % 4)) j := by
   rw [vbyte_word _ (by omega)]; rfl
 
-theorem fReg_ne_half : ∀ k < 4, ∀ r ∈ halfRegs, fReg k ≠ r := by decide
-
-theorem round_run {s : State} {sch : Reg} (hS : SchedIn s sch) (hc : Consts s) (up : Bool)
-    {L R : Nat → VReg} (H : Halves L R) {i : Nat} (hi : i < 18)
-    (hx5 : s.gpr .x5 = s.gpr sch + BitVec.ofNat 64 (4 * i)) (hsch : sch ≠ .x5 ∧ sch ≠ .x6) :
-    ∃ s', runBlock isa (round sch up L R) s = some s' ∧
-      (∀ n < 16, lane s'.v L n = lane s.v L n ^^^ pEntry (scheduleAt s.mem (s.gpr sch)) i) ∧
-      (∀ n < 16, lane s'.v R n = lane s.v R n ^^^
-        Spec.Blowfish.f (scheduleAt s.mem (s.gpr sch)) (lane s.v L n ^^^ pEntry (scheduleAt s.mem (s.gpr sch)) i)) ∧
-      s'.gpr .x5 = (if up then s.gpr .x5 + 4 else s.gpr .x5 - 4) ∧
-      Only [.x5, .x6] roundRegs s s' := by
-  let K := scheduleAt s.mem (s.gpr sch)
-  let p := pEntry K i
-  -- the P-array entry
+/-- The P-array entry at `x5` into `H`, word by word. -/
+theorem xorP_run {s : State} {sch : Reg} (hS : SchedIn s sch) {i : Nat} (hi : i < 18)
+    (hx5 : s.gpr .x5 = s.gpr sch + BitVec.ofNat 64 (4 * i)) {H : Nat → VReg}
+    (hinj : ∀ k < 4, ∀ k' < 4, k ≠ k' → H k ≠ H k') (hH : ∀ k < 4, H k ≠ .v0) :
+    ∃ s', runBlock isa (loadP ++ xorHalf H (fun _ => .v0)) s = some s' ∧
+      (∀ n < 16, lane s'.v H n = lane s.v H n ^^^ pEntry (scheduleAt s.mem (s.gpr sch)) i) ∧
+      Only [.x6] [.v0, H 0, H 1, H 2, H 3] s s' := by
+  let p := pEntry (scheduleAt s.mem (s.gpr sch)) i
   obtain hp : InRegions (s.rd ++ s.wr) (s.gpr .x5 + BitVec.ofNat 64 pOff) 4 := by
     rw [hx5, Offset.add_add]; exact hS _ _ (by simp only [pOff]; omega_using [hi])
   obtain hread : s.mem.readW (s.gpr .x5 + BitVec.ofNat 64 pOff) 32 = p := by
@@ -983,236 +934,6 @@ theorem round_run {s : State} {sch : Reg} (hS : SchedIn s sch) (hc : Consts s) (
   let s₂ := s₁.setV .v0 (let w := (s₁.gpr .x6).setWidth 32; ofVWords w w w w)
   obtain r₂ : runBlock isa loadP s = some s₂ := by
     rw [loadP, runBlock_cons, exec_ldr_w (by simp only [pOff]; decide) hp, runStep_some, runBlock_cons,
-      exec_dup4, runStep_some, runBlock_nil]
-  obtain v0₂ : ∀ l < 4, vword (s₂.v .v0) l = p := by
-    intro l hl
-    simp only [s₂, v_setV_self]
-    rw [vword_ofVWords _ _ _ _ hl]
-    have : (s₁.gpr .x6).setWidth 32 = p := by
-      simp only [s₁, gpr_write_self, ← hread]; exact BitVec.setWidth_setWidth_of_le _ (by omega_using []) |>.trans (by simp)
-    rcases (by omega_using [hl] : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3) with rfl | rfl | rfl | rfl <;> exact this
-  obtain o₂ : Only [.x6] [.v0] s s₂ := by
-    refine ⟨rfl, fun r hr => ?_, fun r hr => ?_⟩
-    · simp only [List.mem_singleton] at hr
-      simp only [s₂, s₁, gpr_setV, gpr_write_of_ne _ _ _ hr]
-    · simp only [List.mem_singleton] at hr
-      exact v_setV_of_ne _ _ hr
-  obtain hL := fun k hk => half_notin _ (H.inL k hk)
-  obtain hR := fun k hk => half_notin _ (H.inR k hk)
-  -- L ^= P
-  obtain ⟨s₃, r₃, v₃, o₃⟩ := xorHalf_run s₂ H.injL (S := fun _ => .v0) fun k _ k' hk' => (hL k' hk').2.2.symm
-  obtain L₃ : ∀ n < 16, lane s₃.v L n = lane s.v L n ^^^ p := by
-    intro n hn
-    simp only [lane]
-    rw [v₃ _ (by omega_using [hn]), vword_xor, v0₂ _ (by omega_using []), o₂.v _ (by simp; exact (hL _ (by omega_using [hn])).2.2)]
-  -- the planes
-  obtain ⟨s₄, r₄, v₄, o₄⟩ := planes_run s₃ L fun k hk => (hL k hk).1
-  -- F
-  obtain o₂₄ : Only [.x6] roundRegs s s₄ := (o₂.mono (by simp) (by simp [roundRegs])).trans
-    ((o₃.mono (by simp) fun r hr => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with h | h | h | h <;> subst h <;>
-          exact List.mem_append_right _ (H.inL _ (by decide))).trans
-      ((Only.ofV o₄).mono (by simp) (fun r hr => by simp [roundRegs, hr])))
-  obtain hS₄ : Readable s₄ sch := fun off hoff => by
-    rw [o₂₄.rd, o₂₄.wr, o₂₄.g _ (by simp; exact hsch.2)]; exact hS.readable off hoff
-  obtain hc₄ : Consts s₄ := by
-    obtain n64 : c64 ∉ roundRegs := by decide
-    obtain n128 : c128 ∉ roundRegs := by decide
-    exact ⟨fun e he => by rw [o₂₄.v _ n64]; exact hc.1 e he, fun e he => by rw [o₂₄.v _ n128]; exact hc.2 e he⟩
-  obtain ⟨s₅, r₅, v₅, o₅⟩ := f_run hS₄ hc₄ (lane s₃.v L) fun j hj n hn => by
-    rw [v₄ j hj n hn, quarter_lane _ hj]; rfl
-  obtain K₅ : scheduleAt s₄.mem (s₄.gpr sch) = K := by
-    rw [o₂₄.mem, o₂₄.g _ (by simp; exact hsch.2)]
-  -- R ^= F
-  obtain ⟨s₆, r₆, v₆, o₆⟩ := xorHalf_run s₅ H.injR (S := fReg) fun k hk k' hk' =>
-    fReg_ne_half k hk _ (H.inR k' hk')
-  let s₇ := s₆.write .x .x5 (if up then s₆.read .x .x5 + BitVec.ofNat _ 4 else s₆.read .x .x5 - BitVec.ofNat _ 4)
-  obtain r₇ : runBlock isa [if up then .addImm .x .x5 .x5 4 else .subImm .x .x5 .x5 4] s₆ = some s₇ := by
-    cases up
-    · rw [runBlock_cons]; simp only [Bool.false_eq_true, ite_false]
-      rw [exec_subImm_x (by decide), runStep_some, runBlock_nil]; rfl
-    · rw [runBlock_cons]; simp only [ite_true]
-      rw [exec_addImm_x (by decide), runStep_some, runBlock_nil]; rfl
-  obtain o₂₆ : Only [.x6] roundRegs s s₆ := o₂₄.trans (((Only.ofV o₅).mono (by simp) (fun r hr => by simp [roundRegs, hr])).trans
-    (o₆.mono (by simp) fun r hr => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with h | h | h | h <;> subst h <;>
-          exact List.mem_append_right _ (H.inR _ (by decide))))
-  obtain o₇ : Only [.x5, .x6] roundRegs s s₇ := by
-    refine (o₂₆.mono (by simp) (fun _ h => h)).trans ⟨rfl, fun r hr => ?_, fun _ _ => rfl⟩
-    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [s₇, gpr_write_of_ne _ _ _ hr.1]
-  refine ⟨s₇, ?_, ?_, ?_, ?_, o₇⟩
-  · rw [round_eq]
-    exact VG.AArch64.Tbl.runBlock_cat_some (VG.AArch64.Tbl.runBlock_cat_some
-      (VG.AArch64.Tbl.runBlock_cat_some (VG.AArch64.Tbl.runBlock_cat_some
-        (VG.AArch64.Tbl.runBlock_cat_some r₂ r₃) r₄) r₅) r₆) r₇
-  · intro n hn
-    obtain hk : n / 4 < 4 := by omega_using [hn]
-    obtain nr : ∀ k < 4, L k ∉ [R 0, R 1, R 2, R 3] := fun k hk => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
-      exact ⟨H.ne k hk 0 (by decide), H.ne k hk 1 (by decide), H.ne k hk 2 (by decide), H.ne k hk 3 (by decide)⟩
-    simp only [lane] at L₃ ⊢
-    rw [show s₇.v = s₆.v from rfl, o₆.v _ (nr _ hk), o₅.2 _ (hL _ hk).2.1, o₄.2 _ (hL _ hk).1, L₃ n hn]
-  · intro n hn
-    obtain hk : n / 4 < 4 := by omega_using [hn]
-    obtain nl : R (n / 4) ∉ [L 0, L 1, L 2, L 3] := by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
-      exact ⟨(H.ne 0 (by decide) _ hk).symm, (H.ne 1 (by decide) _ hk).symm,
-        (H.ne 2 (by decide) _ hk).symm, (H.ne 3 (by decide) _ hk).symm⟩
-    obtain hRv : s₅.v (R (n / 4)) = s.v (R (n / 4)) := by
-      rw [o₅.2 _ (hR _ hk).2.1, o₄.2 _ (hR _ hk).1, o₃.v _ nl,
-        o₂.v _ (by simp; exact (hR _ hk).2.2)]
-    obtain L₃n := L₃ n hn
-    simp only [lane] at v₅ L₃n ⊢
-    rw [show s₇.v = s₆.v from rfl, v₆ _ hk, vword_xor, v₅ n hn, K₅, L₃n, hRv]
-  · simp only [s₇, gpr_write_self, State.read, BitVec.setWidth_eq]
-    rw [o₂₆.g _ (by simp)]
-    cases up <;> rfl
-
-end VG.Proof.Blowfish.AArch64
-
-end
-
-end
-
-/-! ### `Blowfish.AArch64.Cipher`, which only this module used -/
-
-section
-
-/-!
-# The sixteen rounds on sixteen blocks
-
-`cipher_run`: `cipher sch up`, with xL of sixteen blocks in `A` and xR in
-`B`, leaves `feistel` of each (encryption if `up`, decryption otherwise):
-its xL in `B` and its xR in `A`.
--/
-
-@[expose] public section
-
-namespace VG.Proof.Blowfish.AArch64
-
-open VG VG.AArch64 VG.AArch64.RegUpd VG.Impl.Blowfish.AArch64 VG.Spec.Blowfish VG.Proof.Blowfish
-open VG.AArch64.Tbl (VOnly)
-
-/-- The P-array entry of round `m`. -/
-def order (up : Bool) (m : Nat) : Nat := if up then m else 17 - m
-
-theorem order_true : order true = id := rfl
-theorem eval_nonzero (s : State) (r : Reg) {m : Nat} (h : s.gpr r = BitVec.ofNat 64 m)
-    (hm : m < 2 ^ 64) : isa.eval (.nonzero .x r) s = some (m != 0) := by
-  show some (s.read .x r != 0) = _
-  simp only [State.read, BitVec.setWidth_eq, h]
-  congr 1
-  by_cases h0 : m = 0
-  · subst h0; rfl
-  · have : BitVec.ofNat 64 m ≠ 0 := by
-      intro e
-      have := congrArg BitVec.toNat e
-      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hm] at this
-      simp at this; omega_using [h0, this]
-    simp only [bne, beq_eq_false_iff_ne.mpr this, beq_eq_false_iff_ne.mpr h0]
-
-/-- The P pointer after round `m`. -/
-theorem x5_next (p : Addr) (up : Bool) {m : Nat} (hm : m < 17) :
-    (if up then p + BitVec.ofNat 64 (4 * order up m) + 4 else p + BitVec.ofNat 64 (4 * order up m) - 4) =
-      p + BitVec.ofNat 64 (4 * order up (m + 1)) := by
-  cases up
-  · simp only [order, Bool.false_eq_true, ite_false]
-    rw [show 4 * (17 - m) = 4 * (17 - (m + 1)) + 4 by omega_using [hm], ← Offset.add_add]
-    exact BitVec.add_sub_cancel _ _
-  · simp only [order, ite_true]
-    rw [show 4 * (m + 1) = 4 * m + 4 by omega_using [], ← Offset.add_add]; rfl
-
-theorem order_lt (up : Bool) {m : Nat} (hm : m < 18) : order up m < 18 := by
-  cases up <;> simp only [order, Bool.false_eq_true, ite_false, ite_true] <;> omega_arith
-
-structure CipherInv (s₀ : State) (sch : Reg) (up : Bool) (t : Nat) (u : State) : Prop where
-  le : t ≤ 8
-  a : ∀ n < 16, lane u.v aReg n =
-    (iter (scheduleAt s₀.mem (s₀.gpr sch)) (order up) (2 * t) (lane s₀.v aReg n, lane s₀.v bReg n)).1
-  b : ∀ n < 16, lane u.v bReg n =
-    (iter (scheduleAt s₀.mem (s₀.gpr sch)) (order up) (2 * t) (lane s₀.v aReg n, lane s₀.v bReg n)).2
-  x5 : u.gpr .x5 = s₀.gpr sch + BitVec.ofNat 64 (4 * order up (2 * t))
-  x7 : u.gpr .x7 = BitVec.ofNat 64 (8 - t)
-  only : Only [.x5, .x6, .x7] roundRegs s₀ u
-
-theorem c_notin : c64 ∉ roundRegs ∧ c128 ∉ roundRegs := by decide
-
-theorem pair_run {s₀ : State} {sch : Reg} (hS : SchedIn s₀ sch) (hc : Consts s₀)
-    (hsch : sch ≠ .x5 ∧ sch ≠ .x6 ∧ sch ≠ .x7) (up : Bool) {t : Nat} (ht : t < 8) {u : State}
-    (I : CipherInv s₀ sch up t u) :
-    ∃ u', runBlock isa (roundPair sch up) u = some u' ∧ CipherInv s₀ sch up (t + 1) u' := by
-  let K := scheduleAt s₀.mem (s₀.gpr sch)
-  obtain hsc : u.gpr sch = s₀.gpr sch := I.only.g _ (by simp; exact ⟨hsch.1, hsch.2.1, hsch.2.2⟩)
-  obtain hSu : ∀ {v : State}, Only [.x5, .x6, .x7] roundRegs s₀ v → SchedIn v sch ∧ Consts v ∧
-      scheduleAt v.mem (v.gpr sch) = K := by
-    intro v hv
-    obtain hg : v.gpr sch = s₀.gpr sch := hv.g _ (by simp; exact ⟨hsch.1, hsch.2.1, hsch.2.2⟩)
-    refine ⟨fun off n h => ?_, ⟨fun e he => ?_, fun e he => ?_⟩, by rw [hv.mem, hg]⟩
-    · rw [hv.rd, hv.wr, hg]; exact hS off n h
-    · rw [hv.v _ c_notin.1]; exact hc.1 e he
-    · rw [hv.v _ c_notin.2]; exact hc.2 e he
-  obtain ⟨hSu₀, hcu₀, Ku₀⟩ := hSu I.only
-  obtain ⟨u₁, r₁, a₁, b₁, x5₁, o₁⟩ := round_run hSu₀ hcu₀ up halves_ab (order_lt up (by omega_using [ht] : 2 * t < 18))
-    (by rw [I.x5, hsc]) ⟨hsch.1, hsch.2.1⟩
-  obtain p₁ : Only [.x5, .x6, .x7] roundRegs s₀ u₁ := I.only.trans (o₁.mono (by simp) (fun _ h => h))
-  obtain ⟨hSu₁, hcu₁, Ku₁⟩ := hSu p₁
-  obtain x5₁' : u₁.gpr .x5 = u₁.gpr sch + BitVec.ofNat 64 (4 * order up (2 * t + 1)) := by
-    rw [x5₁, I.x5, x5_next _ _ (by omega_using [ht]), p₁.g _ (by simp; exact ⟨hsch.1, hsch.2.1, hsch.2.2⟩)]
-  obtain ⟨u₂, r₂, a₂, b₂, x5₂, o₂⟩ := round_run hSu₁ hcu₁ up halves_ba (order_lt up (by omega_using [ht] : 2 * t + 1 < 18))
-    x5₁' ⟨hsch.1, hsch.2.1⟩
-  obtain p₂ : Only [.x5, .x6, .x7] roundRegs s₀ u₂ := p₁.trans (o₂.mono (by simp) (fun _ h => h))
-  let u₃ := u₂.write .x .x7 (u₂.read .x .x7 - BitVec.ofNat _ 1)
-  obtain r₃ : runBlock isa [.subImm .x .x7 .x7 1] u₂ = some u₃ := by
-    rw [runBlock_cons, exec_subImm_x (by decide), runStep_some, runBlock_nil]
-  obtain hx7₂ : u₂.gpr .x7 = u.gpr .x7 := by
-    rw [o₂.g _ (by simp), o₁.g _ (by simp)]
-  refine ⟨u₃, VG.AArch64.Tbl.runBlock_cat_some (VG.AArch64.Tbl.runBlock_cat_some r₁ r₂) r₃, ?_⟩
-  obtain st : ∀ n < 16, iter K (order up) (2 * (t + 1)) (lane s₀.v aReg n, lane s₀.v bReg n) =
-      (lane u₂.v aReg n, lane u₂.v bReg n) := by
-    intro n hn
-    rw [show 2 * (t + 1) = (2 * t + 1) + 1 by omega_using [], iter_succ, iter_succ]
-    simp only [roundStep]
-    rw [← I.a n hn, ← I.b n hn]
-    refine Prod.ext ?_ ?_
-    · show _ = lane u₂.v aReg n
-      rw [b₂ n hn, a₁ n hn, b₁ n hn, Ku₁, Ku₀]
-      dsimp only
-      rw [BitVec.xor_comm (Spec.Blowfish.f K _) (lane u.v bReg n)]
-      exact BitVec.xor_comm _ _
-    · show _ = lane u₂.v bReg n
-      rw [a₂ n hn, b₁ n hn, Ku₁, Ku₀]
-      dsimp only
-      rw [BitVec.xor_comm (Spec.Blowfish.f K _) (lane u.v bReg n)]
-  refine ⟨by omega_using [ht], fun n hn => by rw [st n hn]; rfl, fun n hn => by rw [st n hn]; rfl, ?_, ?_, ?_⟩
-  · simp only [u₃, gpr_write_of_ne _ _ _ (by decide : Reg.x5 ≠ .x7)]
-    rw [x5₂, x5₁, I.x5, x5_next _ _ (by omega_using [ht]), x5_next _ _ (by omega_using [ht]),
-      show 2 * t + 1 + 1 = 2 * (t + 1) by omega_using []]
-  · simp only [u₃, gpr_write_self, State.read, BitVec.setWidth_eq]
-    rw [hx7₂, I.x7, show 8 - t = (8 - (t + 1)) + 1 by omega_using [ht], ← BitVec.ofNat_add_ofNat]
-    exact BitVec.add_sub_cancel _ _
-  · exact p₂.trans ⟨rfl, fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-      simp only [u₃, gpr_write_of_ne _ _ _ hr.2.2], fun _ _ => rfl⟩
-
-/-- `x6 := Pᵢ₊₁` and `v0 := Pᵢ₊₁` in every word, then `H ^= v0`. -/
-theorem xorP_run {s : State} {sch : Reg} (hS : SchedIn s sch) {i : Nat} (hi : i < 18) {H : Nat → VReg}
-    (hinj : ∀ k < 4, ∀ k' < 4, k ≠ k' → H k ≠ H k') (hH : ∀ k < 4, H k ≠ .v0) :
-    ∃ s', runBlock isa (([.ldr .w .x6 sch (pOff + 4 * i), .vop (.dup .s4 .v0 .x6)] : List Instr) ++ xorHalf H (fun _ => .v0)) s =
-        some s' ∧
-      (∀ n < 16, lane s'.v H n = lane s.v H n ^^^ pEntry (scheduleAt s.mem (s.gpr sch)) i) ∧
-      Only [.x6] [.v0, H 0, H 1, H 2, H 3] s s' := by
-  let p := pEntry (scheduleAt s.mem (s.gpr sch)) i
-  obtain hp : InRegions (s.rd ++ s.wr) (s.gpr sch + BitVec.ofNat 64 (pOff + 4 * i)) 4 :=
-    hS _ _ (by simp only [pOff]; omega_using [hi])
-  obtain hread : s.mem.readW (s.gpr sch + BitVec.ofNat 64 (pOff + 4 * i)) 32 = p :=
-    (pEntry_read _ _ hi).symm
-  let s₁ := s.write .w .x6 (s.mem.readW (s.gpr sch + BitVec.ofNat 64 (pOff + 4 * i)) 32)
-  let s₂ := s₁.setV .v0 (let w := (s₁.gpr .x6).setWidth 32; ofVWords w w w w)
-  obtain r₂ : runBlock isa [.ldr .w .x6 sch (pOff + 4 * i), .vop (.dup .s4 .v0 .x6)] s = some s₂ := by
-    rw [runBlock_cons, exec_ldr_w (by simp only [pOff]; omega_using [hi]) hp, runStep_some, runBlock_cons,
       exec_dup4, runStep_some, runBlock_nil]
   obtain v0₂ : ∀ l < 4, vword (s₂.v .v0) l = p := by
     intro l hl
@@ -1233,76 +954,487 @@ theorem xorP_run {s : State} {sch : Reg} (hS : SchedIn s sch) {i : Nat} (hi : i 
     · simp only [List.mem_cons, not_or] at hr
       exact v_setV_of_ne _ _ hr.1
 
-theorem finish_eq (sch : Reg) (up : Bool) :
-    finish sch up = (([.ldr .w .x6 sch (pOff + 4 * order up 16), .vop (.dup .s4 .v0 .x6)] : List Instr) ++
-      xorHalf aReg (fun _ => .v0)) ++
-      (([.ldr .w .x6 sch (pOff + 4 * order up 17), .vop (.dup .s4 .v0 .x6)] : List Instr) ++ xorHalf bReg (fun _ => .v0)) := by
-  cases up <;> rfl
+/-- The schedule's register and the S-boxes' pointer are apart from the
+other registers of a round. -/
+structure Regs (sch cur : Reg) : Prop where
+  sch : sch ∉ [Reg.x5, .x6, .x7, cur]
+  cur : cur ∉ [Reg.x5, .x6, .x7, .x17]
 
-theorem cipher_run {s : State} {sch : Reg} (hS : SchedIn s sch) (hc : Consts s)
-    (hsch : sch ≠ .x5 ∧ sch ≠ .x6 ∧ sch ≠ .x7) (up : Bool) :
-    WP isa (cipher sch up) s fun s' =>
+/-- The general-purpose registers the rounds write. -/
+abbrev roundGprs (cur : Reg) : List Reg := [.x5, .x6, .x7, cur]
+
+theorem Regs.x17 {sch cur : Reg} (h : Regs sch cur) : Reg.x17 ∉ roundGprs cur := by
+  have := h.cur
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at this ⊢
+  exact ⟨by decide, by decide, by decide, Ne.symm this.2.2.2⟩
+
+/-- `step` moves `x5` to the next entry (`up`) or the previous one, as long as
+`x17` is what it is in `s`. -/
+def StepOk (step : Instr) (up : Bool) (s : State) : Prop :=
+  ∀ u : State, u.gpr .x17 = s.gpr .x17 →
+    exec step u = some (u.write .x .x5 (if up then u.gpr .x5 + 4 else u.gpr .x5 - 4))
+
+theorem StepOk.keep {step : Instr} {up : Bool} {s u : State} (h : StepOk step up s)
+    (hu : u.gpr .x17 = s.gpr .x17) : StepOk step up u := fun v hv => h v (hv.trans hu)
+
+theorem stepOk_add (s : State) : StepOk (.addImm .x .x5 .x5 4) true s := fun u _ => by
+  rw [exec_addImm_x (by decide)]; rfl
+
+/-- F's start: zeros. -/
+def zeroF : List Instr := (List.range 4).map fun k => .vop (.movi0 (fReg k))
+
+theorem exec_movi0 (s : State) (d : VReg) : exec (.vop (.movi0 d)) s = some (s.setV d 0) := rfl
+
+theorem zeroF_run (s : State) :
+    ∃ s', runBlock isa zeroF s = some s' ∧ (∀ k < 4, s'.v (fReg k) = 0) ∧ VOnly fRegs s s' := by
+  let s₁ := s.setV .v12 0
+  let s₂ := s₁.setV .v13 0
+  let s₃ := s₂.setV .v14 0
+  let s₄ := s₃.setV .v15 0
+  refine ⟨s₄, ?_, fun k hk => ?_, (((VOnly.setV s (by simp [fRegs]) _).trans (VOnly.setV _ (by simp [fRegs]) _)).trans
+      (VOnly.setV _ (by simp [fRegs]) _)).trans (VOnly.setV _ (by simp [fRegs]) _)⟩
+  · show runBlock isa [.vop (.movi0 .v12), .vop (.movi0 .v13), .vop (.movi0 .v14), .vop (.movi0 .v15)] s = _
+    rw [runBlock_cons, exec_movi0, runStep_some, runBlock_cons, exec_movi0, runStep_some, runBlock_cons,
+      exec_movi0, runStep_some, runBlock_cons, exec_movi0, runStep_some, runBlock_nil]
+  · rcases (by omega_using [hk] : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;>
+      simp only [s₄, s₃, s₂, s₁, fReg, List.getD_cons_zero, List.getD_cons_succ, v_setV, reduceCtorEq,
+        ite_true, ite_false]
+
+/-- The registers the loop over the S-boxes writes. -/
+def fPairRegs : List VReg := stepRegs ++ [.v16, .v17]
+
+/-- `2 t` S-boxes are done. -/
+structure FInv (cur : Reg) (B : Addr) (x : Nat → Word) (s₀ : State) (t : Nat) (s : State) : Prop where
+  le : t ≤ 2
+  ptr : s.gpr cur = B + BitVec.ofNat 64 (2048 * t)
+  x6 : s.gpr .x6 = BitVec.ofNat 64 (2 - t)
+  idx : ∀ j, 2 * t + j < 4 → ∀ n < 16, vbyte (s.v (idxReg j)) n = quarter (x n) (2 * t + j)
+  f : ∀ n < 16, lane s.v fReg n = fBefore (scheduleAt s₀.mem B) (x n) (2 * t)
+  only : Only [.x6, cur] fPairRegs s₀ s
+
+theorem const_notin_pair : c64 ∉ fPairRegs ∧ c128 ∉ fPairRegs := by decide
+
+theorem fPair_run {sch cur : Reg} (hr : Regs sch cur) {B : Addr} {x : Nat → Word} {s₀ : State}
+    (hS : ∀ off, off < 4096 → InRegions (s₀.rd ++ s₀.wr) (B + BitVec.ofNat 64 off) 16)
+    (hc : Consts s₀) {t : Nat} (ht : t < 2) {s : State} (I : FInv cur B x s₀ t s) :
+    ∃ s', runBlock isa (fPair cur) s = some s' ∧ FInv cur B x s₀ (t + 1) s' := by
+  have hcur := hr.cur
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hcur
+  have hR : Readable s cur := fun off hoff => by
+    rw [I.ptr, I.only.rd, I.only.wr, Offset.add_add]; exact hS _ (by omega_using [ht, hoff])
+  have hc₀ : Consts s := ⟨fun e he => by rw [I.only.v _ const_notin_pair.1]; exact hc.1 e he,
+    fun e he => by rw [I.only.v _ const_notin_pair.2]; exact hc.2 e he⟩
+  have hm : scheduleAt s.mem B = scheduleAt s₀.mem B := by rw [I.only.mem]
+  obtain ⟨s₁, r₁, v₁, o₁⟩ := sbox_run ht I.ptr hR hc₀ (by decide : 0 < 2) x (I.idx 0 (by omega_using [ht]))
+    (by rw [hm]; exact I.f)
+  obtain ⟨s₂, r₂, v₂, o₂⟩ := sbox_run ht (B := B) (cur := cur) (by rw [o₁.gpr]; exact I.ptr)
+    (fun off hoff => by rw [o₁.rd, o₁.wr, o₁.gpr]; exact hR off hoff)
+    ⟨fun e he => by rw [o₁.2 _ const_notin_step.1]; exact hc₀.1 e he,
+      fun e he => by rw [o₁.2 _ const_notin_step.2]; exact hc₀.2 e he⟩ (by decide : 1 < 2) x
+    (fun n hn => by rw [o₁.2 _ (idx_notin_step 1 (by decide))]; exact I.idx 1 (by omega_using [ht]) n hn)
+    (by rw [o₁.mem]; exact v₁)
+  have o₂' := o₁.trans o₂
+  let a := s₂.setV .v16 (s₂.v .v18)
+  let b := a.setV .v17 (a.v .v19)
+  let c := b.write .x cur (b.read .x cur + BitVec.ofNat _ 2048)
+  let d := c.write .x .x6 (c.read .x .x6 - BitVec.ofNat _ 1)
+  refine ⟨d, VG.AArch64.Tbl.runBlock_cat_some (VG.AArch64.Tbl.runBlock_cat_some r₁ r₂) (?_ : _ = some d),
+    ⟨by omega_using [ht], ?_, ?_, fun j hj n hn => ?_, fun n hn => ?_, ?_⟩⟩
+  · show runBlock isa [.vop (.mov .v16 .v18), .vop (.mov .v17 .v19), .addImm .x cur cur 2048,
+      .subImm .x .x6 .x6 1] s₂ = _
+    rw [runBlock_cons, exec_vmov, runStep_some, runBlock_cons, exec_vmov, runStep_some, runBlock_cons,
+      exec_addImm_x (by decide), runStep_some, runBlock_cons, exec_subImm_x (by decide), runStep_some,
+      runBlock_nil]
+  · simp only [d, c, b, a, gpr_write_of_ne _ _ _ hcur.2.1, gpr_write_self, gpr_setV, State.read,
+      BitVec.setWidth_eq]
+    rw [o₂'.gpr, I.ptr, Offset.add_ofNat_add_ofNat]
+    exact congrArg _ (congrArg _ (by omega_using []))
+  · simp only [d, c, b, a, gpr_write_self, gpr_write_of_ne _ _ _ (Ne.symm hcur.2.1), gpr_setV, State.read,
+      BitVec.setWidth_eq]
+    rw [o₂'.gpr, I.x6, show 2 - t = (2 - (t + 1)) + 1 by omega_using [ht], ← BitVec.ofNat_add_ofNat]
+    exact BitVec.add_sub_cancel _ _
+  · have i18 : s₂.v .v18 = s.v .v18 := o₂'.2 _ (idx_notin_step 2 (by decide))
+    have i19 : s₂.v .v19 = s.v .v19 := o₂'.2 _ (idx_notin_step 3 (by decide))
+    rcases (by omega_using [hj] : j = 0 ∨ j = 1) with rfl | rfl
+    · rw [show d.v (idxReg 0) = s₂.v .v18 by
+        simp only [d, c, b, a, v_write, v_setV, idxReg, List.getD_cons_zero, reduceCtorEq, ite_true, ite_false], i18]
+      exact I.idx 2 (by omega_using [hj]) n hn
+    · rw [show d.v (idxReg 1) = s₂.v .v19 by
+        simp only [d, c, b, a, v_write, v_setV, idxReg, List.getD_cons_succ, List.getD_cons_zero, reduceCtorEq,
+          ite_true, ite_false], i19]
+      exact I.idx 3 (by omega_using [hj]) n hn
+  · have hf : ∀ k < 4, d.v (fReg k) = s₂.v (fReg k) := fun k hk => by
+      rcases (by omega_using [hk] : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;>
+        simp only [d, c, b, a, v_write, v_setV, fReg, List.getD_cons_succ, List.getD_cons_zero, reduceCtorEq,
+          ite_false]
+    have e := v₂ n hn
+    rw [o₁.mem, hm] at e
+    simp only [lane] at e ⊢
+    rw [hf _ (by omega_using [hn])]; exact e
+  · refine I.only.trans (((Only.ofV o₂').mono (by simp) (by simp +contextual [fPairRegs])).trans
+      ⟨rfl, fun r hr' => ?_, fun r hr' => ?_⟩)
+    · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr'
+      simp only [d, c, b, a, gpr_write_of_ne _ _ _ hr'.1, gpr_write_of_ne _ _ _ hr'.2, gpr_setV]
+    · simp only [fPairRegs, List.mem_append, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr'
+      simp only [d, c, b, a, v_write, v_setV, hr'.2.1, hr'.2.2, ite_false]
+
+theorem eval_nonzero (s : State) (r : Reg) {m : Nat} (h : s.gpr r = BitVec.ofNat 64 m)
+    (hm : m < 2 ^ 64) : isa.eval (.nonzero .x r) s = some (m != 0) := by
+  show some (s.read .x r != 0) = _
+  simp only [State.read, BitVec.setWidth_eq, h]
+  congr 1
+  by_cases h0 : m = 0
+  · subst h0; rfl
+  · have : BitVec.ofNat 64 m ≠ 0 := by
+      intro e
+      have := congrArg BitVec.toNat e
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hm] at this
+      simp at this; omega_using [h0, this]
+    simp only [bne, beq_eq_false_iff_ne.mpr this, beq_eq_false_iff_ne.mpr h0]
+
+theorem fLoop_wp {sch cur : Reg} (hr : Regs sch cur) {B : Addr} {x : Nat → Word} {s₀ : State}
+    (hS : ∀ off, off < 4096 → InRegions (s₀.rd ++ s₀.wr) (B + BitVec.ofNat 64 off) 16)
+    (hc : Consts s₀) (I : FInv cur B x s₀ 0 s₀) :
+    WP isa (.loop (.block (fPair cur)) (.nonzero .x .x6)) s₀ (FInv cur B x s₀ 2) := by
+  refine WP.loop (M := isa) (fun m u => ∃ t, t < 2 ∧ m = 2 - t ∧ FInv cur B x s₀ t u) ?_ 2 s₀
+    ⟨0, by decide, rfl, I⟩
+  intro m u ⟨t, ht, hm, I⟩
+  obtain ⟨u', r, I'⟩ := fPair_run hr hS hc ht I
+  refine WP.of_runBlock ⟨u', r, ?_⟩
+  have flag := eval_nonzero u' .x6 I'.x6 (by omega_using [])
+  by_cases h : t + 1 = 2
+  · left
+    refine ⟨by rw [flag]; simp; omega_using [h], ?_⟩
+    rw [← h]; exact I'
+  · right
+    exact ⟨by rw [flag]; simp; omega_using [ht, h], 2 - (t + 1), by omega_using [ht, hm], t + 1,
+      by omega_using [ht, h], rfl, I'⟩
+
+/-- `B ^ F` to `A`, and `A` to `B`, in words `4 k`…`4 k + 3`. -/
+def swapF (k : Nat) : List Instr :=
+  [veor (fReg k) (bReg k) (fReg k), .vop (.mov (bReg k) (aReg k)), .vop (.mov (aReg k) (fReg k))]
+
+theorem half_ne : ∀ k < 4, fReg k ≠ bReg k ∧ fReg k ≠ aReg k ∧ bReg k ≠ aReg k := by decide
+
+theorem swapF_run {k : Nat} (hk : k < 4) (s : State) :
+    ∃ s', runBlock isa (swapF k) s = some s' ∧ s'.v (aReg k) = s.v (bReg k) ^^^ s.v (fReg k) ∧
+      s'.v (bReg k) = s.v (aReg k) ∧ VOnly [fReg k, bReg k, aReg k] s s' := by
+  obtain ⟨h1, h2, h3⟩ := half_ne k hk
+  let a := s.setV (fReg k) (s.v (bReg k) ^^^ s.v (fReg k))
+  let b := a.setV (bReg k) (a.v (aReg k))
+  let c := b.setV (aReg k) (b.v (fReg k))
+  refine ⟨c, ?_, ?_, ?_, ((VOnly.setV s (by simp) _).trans (VOnly.setV _ (by simp) _)).trans
+    (VOnly.setV _ (by simp) _)⟩
+  · show runBlock isa [veor (fReg k) (bReg k) (fReg k), .vop (.mov (bReg k) (aReg k)),
+      .vop (.mov (aReg k) (fReg k))] s = _
+    rw [runBlock_cons, show exec (veor (fReg k) (bReg k) (fReg k)) s = some a from rfl, runStep_some,
+      runBlock_cons, exec_vmov, runStep_some, runBlock_cons, exec_vmov, runStep_some, runBlock_nil]
+  · simp only [c, b, a, v_setV, ite_true, h1, ite_false]
+  · simp only [c, b, a, v_setV, ite_true, h3, h2.symm, ite_false]
+
+theorem roundTail_eq : roundTail = (swapF 0 ++ (swapF 1 ++ (swapF 2 ++ (swapF 3 ++ [])))) ++
+    ([.subImm .x .x7 .x7 1] : List Instr) := rfl
+
+theorem swap_notin_a : ∀ k < 4, ∀ k' < 4, k ≠ k' → aReg k ∉ [fReg k', bReg k', aReg k'] := by decide
+theorem swap_notin_b : ∀ k < 4, ∀ k' < 4, k ≠ k' → bReg k ∉ [fReg k', bReg k', aReg k'] := by decide
+theorem swap_notin_f : ∀ k < 4, ∀ k' < 4, k ≠ k' → fReg k ∉ [fReg k', bReg k', aReg k'] := by decide
+theorem swap_notin (k : Nat) (hk : k < 4) (k' : Nat) (hk' : k' < 4) (h : k ≠ k') :
+    aReg k ∉ [fReg k', bReg k', aReg k'] ∧ bReg k ∉ [fReg k', bReg k', aReg k'] ∧
+      fReg k ∉ [fReg k', bReg k', aReg k'] :=
+  ⟨swap_notin_a k hk k' hk' h, swap_notin_b k hk k' hk' h, swap_notin_f k hk k' hk' h⟩
+theorem swap_sub : ∀ k < 4, ∀ r ∈ [fReg k, bReg k, aReg k], r ∈ fRegs ++ halfRegs := by decide
+
+theorem roundTail_run (s : State) :
+    ∃ s', runBlock isa roundTail s = some s' ∧
+      (∀ k < 4, s'.v (aReg k) = s.v (bReg k) ^^^ s.v (fReg k)) ∧ (∀ k < 4, s'.v (bReg k) = s.v (aReg k)) ∧
+      s'.gpr .x7 = s.gpr .x7 - BitVec.ofNat 64 1 ∧ Only [.x7] (fRegs ++ halfRegs) s s' := by
+  obtain ⟨s₀, r₀, a₀, b₀, o₀⟩ := swapF_run (by decide : 0 < 4) s
+  obtain ⟨s₁, r₁, a₁, b₁, o₁⟩ := swapF_run (by decide : 1 < 4) s₀
+  obtain ⟨s₂, r₂, a₂, b₂, o₂⟩ := swapF_run (by decide : 2 < 4) s₁
+  obtain ⟨s₃, r₃, a₃, b₃, o₃⟩ := swapF_run (by decide : 3 < 4) s₂
+  let s₄ := s₃.write .x .x7 (s₃.read .x .x7 - BitVec.ofNat _ 1)
+  have p₀ := VOnly.mono o₀ (swap_sub 0 (by decide))
+  have p₁ := p₀.trans (VOnly.mono o₁ (swap_sub 1 (by decide)))
+  have p₂ := p₁.trans (VOnly.mono o₂ (swap_sub 2 (by decide)))
+  have p₃ := p₂.trans (VOnly.mono o₃ (swap_sub 3 (by decide)))
+  have n01 := swap_notin 0 (by decide) 1 (by decide) (by decide)
+  have n02 := swap_notin 0 (by decide) 2 (by decide) (by decide)
+  have n03 := swap_notin 0 (by decide) 3 (by decide) (by decide)
+  have n10 := swap_notin 1 (by decide) 0 (by decide) (by decide)
+  have n12 := swap_notin 1 (by decide) 2 (by decide) (by decide)
+  have n13 := swap_notin 1 (by decide) 3 (by decide) (by decide)
+  have n20 := swap_notin 2 (by decide) 0 (by decide) (by decide)
+  have n21 := swap_notin 2 (by decide) 1 (by decide) (by decide)
+  have n23 := swap_notin 2 (by decide) 3 (by decide) (by decide)
+  have n30 := swap_notin 3 (by decide) 0 (by decide) (by decide)
+  have n31 := swap_notin 3 (by decide) 1 (by decide) (by decide)
+  have n32 := swap_notin 3 (by decide) 2 (by decide) (by decide)
+  refine ⟨s₄, ?_, fun k hk => ?_, fun k hk => ?_, ?_, ?_⟩
+  · rw [roundTail_eq]
+    refine VG.AArch64.Tbl.runBlock_cat_some (VG.AArch64.Tbl.runBlock_cat_some r₀
+      (VG.AArch64.Tbl.runBlock_cat_some r₁ (VG.AArch64.Tbl.runBlock_cat_some r₂
+        (VG.AArch64.Tbl.runBlock_cat_some r₃ runBlock_nil)))) ?_
+    rw [runBlock_cons, exec_subImm_x (by decide), runStep_some, runBlock_nil]
+  · show s₃.v _ = _
+    rcases (by omega_using [hk] : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
+    · rw [o₃.2 _ n03.1, o₂.2 _ n02.1, o₁.2 _ n01.1, a₀]
+    · rw [o₃.2 _ n13.1, o₂.2 _ n12.1, a₁, o₀.2 _ n10.2.1, o₀.2 _ n10.2.2]
+    · rw [o₃.2 _ n23.1, a₂, o₁.2 _ n21.2.1, o₁.2 _ n21.2.2, o₀.2 _ n20.2.1, o₀.2 _ n20.2.2]
+    · rw [a₃, o₂.2 _ n32.2.1, o₂.2 _ n32.2.2, o₁.2 _ n31.2.1, o₁.2 _ n31.2.2, o₀.2 _ n30.2.1, o₀.2 _ n30.2.2]
+  · show s₃.v _ = _
+    rcases (by omega_using [hk] : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
+    · rw [o₃.2 _ n03.2.1, o₂.2 _ n02.2.1, o₁.2 _ n01.2.1, b₀]
+    · rw [o₃.2 _ n13.2.1, o₂.2 _ n12.2.1, b₁, o₀.2 _ n10.1]
+    · rw [o₃.2 _ n23.2.1, b₂, o₁.2 _ n21.1, o₀.2 _ n20.1]
+    · rw [b₃, o₂.2 _ n32.1, o₁.2 _ n31.1, o₀.2 _ n30.1]
+  · simp only [s₄, gpr_write_self, State.read, BitVec.setWidth_eq]
+    rw [p₃.gpr]
+  · refine ((Only.ofV p₃).mono (by simp) (fun _ h => h)).trans ⟨rfl, fun r hr => ?_, fun _ _ => rfl⟩
+    simp only [List.mem_singleton] at hr
+    simp only [s₄, gpr_write_of_ne _ _ _ hr]
+
+theorem roundHead_eq (sch cur : Reg) (step : Instr) : roundHead sch cur step =
+    (loadP ++ xorHalf aReg (fun _ => .v0)) ++ planes aReg ++ zeroF ++
+      ([.addImm .x cur sch 0, .movz .x .x6 2 0, step] : List Instr) := by
+  simp only [roundHead, xorHalf, zeroF, List.append_assoc]
+
+theorem a_inj : ∀ k < 4, ∀ k' < 4, k ≠ k' → aReg k ≠ aReg k' := by decide
+theorem b_inj : ∀ k < 4, ∀ k' < 4, k ≠ k' → bReg k ≠ bReg k' := by decide
+theorem a_ne : ∀ k < 4, aReg k ≠ .v0 := by decide
+theorem b_ne : ∀ k < 4, bReg k ≠ .v0 := by decide
+theorem a_notin : ∀ k < 4, aReg k ∉ planesRegs ∧ aReg k ∉ fRegs ∧ aReg k ∉ fPairRegs := by decide
+theorem b_notin : ∀ k < 4, bReg k ∉ [VReg.v0, aReg 0, aReg 1, aReg 2, aReg 3] ∧ bReg k ∉ planesRegs ∧
+    bReg k ∉ fRegs ∧ bReg k ∉ fPairRegs := by decide
+theorem idx_notin_f : ∀ j < 4, idxReg j ∉ fRegs := by decide
+theorem c_notin : c64 ∉ roundRegs ∧ c128 ∉ roundRegs := by decide
+
+theorem round_wp {s : State} {sch cur : Reg} (hr : Regs sch cur) {step : Instr} {up : Bool}
+    (hstep : StepOk step up s) (hS : SchedIn s sch) (hc : Consts s) {i : Nat} (hi : i < 18)
+    (hx5 : s.gpr .x5 = s.gpr sch + BitVec.ofNat 64 (4 * i)) :
+    WP isa (round sch cur step) s fun s' =>
+      (∀ n < 16, (lane s'.v aReg n, lane s'.v bReg n) =
+        (Spec.Blowfish.f (scheduleAt s.mem (s.gpr sch)) (lane s.v aReg n ^^^ pEntry (scheduleAt s.mem (s.gpr sch)) i) ^^^
+          lane s.v bReg n, lane s.v aReg n ^^^ pEntry (scheduleAt s.mem (s.gpr sch)) i)) ∧
+      s'.gpr .x5 = (if up then s.gpr .x5 + 4 else s.gpr .x5 - 4) ∧
+      s'.gpr .x7 = s.gpr .x7 - BitVec.ofNat 64 1 ∧ Only (roundGprs cur) roundRegs s s' := by
+  let B := s.gpr sch
+  let K := scheduleAt s.mem B
+  let p := pEntry K i
+  have hcur := hr.cur
+  have hsch := hr.sch
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hcur hsch
+  obtain ⟨s₁, r₁, v₁, o₁⟩ := xorP_run hS hi hx5 a_inj a_ne
+  obtain ⟨s₂, r₂, v₂, o₂⟩ := planes_run s₁ aReg fun k hk => (a_notin k hk).1
+  obtain ⟨s₃, r₃, v₃, o₃⟩ := zeroF_run s₂
+  have o₁₃ : Only [.x6] roundRegs s s₃ := (o₁.mono (by simp) (by decide)).trans
+    (((Only.ofV o₂).mono (by simp) (by decide)).trans ((Only.ofV o₃).mono (by simp) (by decide)))
+  let s₄ := s₃.write .x cur (s₃.read .x sch + BitVec.ofNat _ 0)
+  let s₅ := s₄.write .x .x6 ((2 : BitVec 16).setWidth 64 <<< (16 * 0))
+  let s₆ := s₅.write .x .x5 (if up then s₅.gpr .x5 + 4 else s₅.gpr .x5 - 4)
+  have o₄₅ : Only [.x6, cur] roundRegs s₃ s₅ := ⟨rfl, fun r hr' => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr'
+    simp only [s₅, s₄, gpr_write_of_ne _ _ _ hr'.1, gpr_write_of_ne _ _ _ hr'.2], fun _ _ => rfl⟩
+  have o₅ : Only [.x6, cur] roundRegs s s₅ := (o₁₃.mono (by simp) (fun _ h => h)).trans o₄₅
+  have r₆ : runBlock isa [.addImm .x cur sch 0, .movz .x .x6 2 0, step] s₃ = some s₆ := by
+    rw [runBlock_cons, exec_addImm_x (by decide), runStep_some, runBlock_cons,
+      show exec (.movz .x .x6 2 0) s₄ = some s₅ from rfl, runStep_some, runBlock_cons,
+      hstep s₅ (o₅.g _ (by simp; exact fun h => hcur.2.2.2 h.symm)), runStep_some, runBlock_nil]
+  have x5₅ : s₅.gpr .x5 = s.gpr .x5 := o₅.g _ (by simp; exact fun h => hcur.1 h.symm)
+  have o₆ : Only (roundGprs cur) roundRegs s s₆ :=
+    (o₅.mono (by simp) (fun _ h => h)).trans ⟨rfl, fun r hr' => by
+      simp only [roundGprs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr'
+      simp only [s₆, gpr_write_of_ne _ _ _ hr'.1], fun _ _ => rfl⟩
+  have x5₆ : s₆.gpr .x5 = (if up then s.gpr .x5 + 4 else s.gpr .x5 - 4) := by
+    simp only [s₆, gpr_write_self, BitVec.setWidth_eq, x5₅]
+  have x7₆ : s₆.gpr .x7 = s.gpr .x7 := by
+    simp only [s₆, gpr_write_of_ne _ _ _ (by decide : Reg.x7 ≠ .x5)]
+    exact o₅.g _ (by simp; exact fun h => hcur.2.2.1 h.symm)
+  refine WP.seq (WP.of_runBlock ⟨s₆, by
+    rw [roundHead_eq]
+    exact VG.AArch64.Tbl.runBlock_cat_some (VG.AArch64.Tbl.runBlock_cat_some
+      (VG.AArch64.Tbl.runBlock_cat_some r₁ r₂) r₃) r₆, ?_⟩)
+  have hc₆ : Consts s₆ := ⟨fun e he => by rw [o₆.v _ c_notin.1]; exact hc.1 e he,
+    fun e he => by rw [o₆.v _ c_notin.2]; exact hc.2 e he⟩
+  -- the S-boxes
+  let x : Nat → Word := fun n => lane s.v aReg n ^^^ p
+  have hx : ∀ n < 16, lane s₁.v aReg n = x n := v₁
+  have v₆ : s₆.v = s₃.v := rfl
+  have FI : FInv cur B x s₆ 0 s₆ := by
+    refine ⟨by decide, ?_, ?_, fun j hj n hn => ?_, fun n hn => ?_, ⟨rfl, fun _ _ => rfl, fun _ _ => rfl⟩⟩
+    · simp only [s₆, s₅, s₄, gpr_write_of_ne _ _ _ hcur.1, gpr_write_of_ne _ _ _ hcur.2.1, gpr_write_self,
+        State.read, BitVec.setWidth_eq]
+      rw [o₁₃.g _ (by simp; exact hsch.2.1)]
+    · simp only [s₆, s₅, gpr_write_of_ne _ _ _ (by decide : Reg.x6 ≠ .x5), gpr_write_self]; rfl
+    · have hj' : j < 4 := by omega_using [hj]
+      rw [v₆, o₃.2 _ (idx_notin_f j hj'), v₂ j hj' n hn, quarter_lane _ hj', show 2 * 0 + j = j by omega_using []]
+      exact congrArg (quarter · j) (hx n hn)
+    · simp only [lane, v₆]
+      rw [v₃ _ (by omega_using [hn])]
+      rcases (by omega_using [] : n % 4 = 0 ∨ n % 4 = 1 ∨ n % 4 = 2 ∨ n % 4 = 3) with h | h | h | h <;> rw [h] <;> rfl
+  refine WP.seq (WP.mono (fLoop_wp hr (fun off hoff => by rw [o₆.rd, o₆.wr]; exact hS off 16 (by omega_using [hoff])) hc₆ FI)
+    fun s₇ J => ?_)
+  obtain ⟨s₈, r₈, a₈, b₈, x7₈, o₈⟩ := roundTail_run s₇
+  have o₇ := J.only
+  refine WP.of_runBlock ⟨s₈, r₈, fun n hn => ?_, ?_, ?_, ?_⟩
+  · have hk : n / 4 < 4 := by omega_using [hn]
+    have hA : s₇.v (aReg (n / 4)) = s₁.v (aReg (n / 4)) := by
+      rw [o₇.v _ (a_notin _ hk).2.2, v₆, o₃.2 _ (a_notin _ hk).2.1, o₂.2 _ (a_notin _ hk).1]
+    have hB : s₇.v (bReg (n / 4)) = s.v (bReg (n / 4)) := by
+      rw [o₇.v _ (b_notin _ hk).2.2.2, v₆, o₃.2 _ (b_notin _ hk).2.2.1, o₂.2 _ (b_notin _ hk).2.1,
+        o₁.v _ (b_notin _ hk).1]
+    have hF := J.f n hn
+    rw [o₆.mem, show 2 * 2 = 3 + 1 from rfl] at hF
+    simp only [lane] at hF hx ⊢
+    refine Prod.ext ?_ ?_
+    · show vword (s₈.v _) _ = _
+      rw [a₈ _ hk, vword_xor, hB, hF, BitVec.xor_comm]
+      exact congrArg (· ^^^ _) (fAcc_three K (x n))
+    · show vword (s₈.v _) _ = _
+      rw [b₈ _ hk, hA]; exact hx n hn
+  · rw [o₈.g _ (by decide), o₇.g _ (by simp; exact fun h => hcur.1 h.symm), x5₆]
+  · rw [x7₈, o₇.g _ (by simp; exact fun h => hcur.2.2.1 h.symm), x7₆]
+  · exact o₆.trans ((o₇.mono (by simp) (by decide)).trans (o₈.mono (by simp) (by decide)))
+
+end VG.Proof.Blowfish.AArch64
+
+end
+
+end
+
+/-! ### `Blowfish.AArch64.Cipher`, which only this module used -/
+
+section
+
+/-!
+# The sixteen rounds on sixteen blocks
+
+`cipher_wp`: `cipher`, with xL of sixteen blocks in `A` and xR in
+`B`, leaves `feistel` of each (encryption if `up`, decryption otherwise):
+its xL in `B` and its xR in `A`.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Blowfish.AArch64
+
+open VG VG.AArch64 VG.AArch64.RegUpd VG.Impl.Blowfish.AArch64 VG.Spec.Blowfish VG.Proof.Blowfish
+open VG.AArch64.Tbl (VOnly)
+
+/-- The P-array entry of round `m`. -/
+def order (up : Bool) (m : Nat) : Nat := if up then m else 17 - m
+
+theorem order_true : order true = id := rfl
+/-- The P pointer after round `m`. -/
+theorem x5_next (p : Addr) (up : Bool) {m : Nat} (hm : m < 17) :
+    (if up then p + BitVec.ofNat 64 (4 * order up m) + 4 else p + BitVec.ofNat 64 (4 * order up m) - 4) =
+      p + BitVec.ofNat 64 (4 * order up (m + 1)) := by
+  cases up
+  · simp only [order, Bool.false_eq_true, ite_false]
+    rw [show 4 * (17 - m) = 4 * (17 - (m + 1)) + 4 by omega_using [hm], ← Offset.add_add]
+    exact BitVec.add_sub_cancel _ _
+  · simp only [order, ite_true]
+    rw [show 4 * (m + 1) = 4 * m + 4 by omega_using [], ← Offset.add_add]; rfl
+
+theorem order_lt (up : Bool) {m : Nat} (hm : m < 18) : order up m < 18 := by
+  cases up <;> simp only [order, Bool.false_eq_true, ite_false, ite_true] <;> omega_arith
+
+structure CipherInv (s₀ : State) (sch cur : Reg) (up : Bool) (t : Nat) (u : State) : Prop where
+  le : t ≤ 16
+  ab : ∀ n < 16, (lane u.v aReg n, lane u.v bReg n) =
+    iter (scheduleAt s₀.mem (s₀.gpr sch)) (order up) t (lane s₀.v aReg n, lane s₀.v bReg n)
+  x5 : u.gpr .x5 = s₀.gpr sch + BitVec.ofNat 64 (4 * order up t)
+  x7 : u.gpr .x7 = BitVec.ofNat 64 (16 - t)
+  only : Only (roundGprs cur) roundRegs s₀ u
+
+theorem step_wp {s₀ : State} {sch cur : Reg} (hr : Regs sch cur) {step : Instr} {up : Bool}
+    (hstep : StepOk step up s₀) (hS : SchedIn s₀ sch) (hc : Consts s₀) {t : Nat} (ht : t < 16) {u : State}
+    (I : CipherInv s₀ sch cur up t u) :
+    WP isa (round sch cur step) u (CipherInv s₀ sch cur up (t + 1)) := by
+  have hsc : u.gpr sch = s₀.gpr sch := I.only.g _ hr.sch
+  refine WP.mono (round_wp hr (hstep.keep (I.only.g _ hr.x17))
+    (fun off n h => by rw [I.only.rd, I.only.wr, hsc]; exact hS off n h)
+    ⟨fun e he => by rw [I.only.v _ c_notin.1]; exact hc.1 e he,
+      fun e he => by rw [I.only.v _ c_notin.2]; exact hc.2 e he⟩
+    (order_lt up (by omega_using [ht] : t < 18)) (by rw [I.x5, hsc])) fun u₁ ⟨ab₁, x5₁, x7₁, o₁⟩ =>
+      ⟨by omega_using [ht], fun n hn => ?_, ?_, ?_, I.only.trans o₁⟩
+  · rw [ab₁ n hn, iter_succ, ← I.ab n hn, I.only.mem, hsc]; rfl
+  · rw [x5₁, I.x5, x5_next _ _ (by omega_using [ht])]
+  · rw [x7₁, I.x7, show 16 - t = (16 - (t + 1)) + 1 by omega_using [ht], ← BitVec.ofNat_add_ofNat]
+    exact BitVec.add_sub_cancel _ _
+
+theorem finish_eq (step : Instr) : finish step = (loadP ++ xorHalf aReg (fun _ => .v0)) ++ [step] ++
+    (loadP ++ xorHalf bReg (fun _ => .v0)) := by
+  simp only [finish, xorHalf, List.append_assoc]
+
+theorem cipher_wp {s : State} {sch cur : Reg} (hr : Regs sch cur) {step : Instr} {up : Bool}
+    (hstep : StepOk step up s) (hS : SchedIn s sch) (hc : Consts s)
+    (hx5 : s.gpr .x5 = s.gpr sch + BitVec.ofNat 64 (4 * order up 0)) :
+    WP isa (cipher sch cur step) s fun s' =>
       (∀ n < 16, lane s'.v bReg n =
           (feistel (scheduleAt s.mem (s.gpr sch)) (order up) (lane s.v aReg n) (lane s.v bReg n)).1 ∧
         lane s'.v aReg n =
           (feistel (scheduleAt s.mem (s.gpr sch)) (order up) (lane s.v aReg n) (lane s.v bReg n)).2) ∧
-      Only [.x5, .x6, .x7] roundRegs s s' := by
+      Only (roundGprs cur) roundRegs s s' := by
   let K := scheduleAt s.mem (s.gpr sch)
-  obtain hsch' : ∀ r ∈ [Reg.x5, .x6, .x7], sch ≠ r := by simp; exact hsch
-  -- the setup
-  let s₁ := s.write .x .x5 (s.read .x sch + BitVec.ofNat _ (if up then 0 else 68))
-  let s₂ := s₁.write .x .x7 ((8 : BitVec 16).setWidth 64 <<< (16 * 0))
-  obtain r₂ : runBlock isa [.addImm .x .x5 sch (if up then 0 else 68), .movz .x .x7 8 0] s = some s₂ := by
-    rw [runBlock_cons, exec_addImm_x (by cases up <;> decide), runStep_some, runBlock_cons]
-    rfl
-  obtain I₀ : CipherInv s sch up 0 s₂ := by
-    refine ⟨by omega_using [], fun n _ => rfl, fun n _ => rfl, ?_, rfl, ⟨rfl, fun r hr => ?_, fun _ _ => rfl⟩⟩
-    · simp only [s₂, s₁, gpr_write_of_ne _ _ _ (by decide : Reg.x5 ≠ .x7), gpr_write_self, State.read,
-        BitVec.setWidth_eq]
-      cases up <;> rfl
-    · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-      simp only [s₂, s₁, gpr_write_of_ne _ _ _ hr.2.2, gpr_write_of_ne _ _ _ hr.1]
+  have hsch := hr.sch
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hsch
+  let s₁ := s.write .x .x7 ((16 : BitVec 16).setWidth 64 <<< (16 * 0))
+  have I₀ : CipherInv s sch cur up 0 s₁ := by
+    refine ⟨by omega_using [], fun n _ => rfl, ?_, rfl, ⟨rfl, fun r hr' => ?_, fun _ _ => rfl⟩⟩
+    · simp only [s₁, gpr_write_of_ne _ _ _ (by decide : Reg.x5 ≠ .x7)]; exact hx5
+    · simp only [roundGprs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr'
+      simp only [s₁, gpr_write_of_ne _ _ _ hr'.2.2.1]
+  refine WP.seq (WP.of_runBlock ⟨s₁, rfl, ?_⟩)
   apply WP.seq
-  refine WP.of_runBlock ⟨s₂, r₂, ?_⟩
-  apply WP.seq
-  -- the loop
-  let Inv (m : Nat) (u : State) : Prop := ∃ t, t < 8 ∧ m = 8 - t ∧ CipherInv s sch up t u
-  refine WP.mono (WP.loop (M := isa) (Q := CipherInv s sch up 8) Inv ?_ 8 s₂ (show Inv 8 s₂ from ⟨0, by omega_using [], rfl, I₀⟩)) ?_
+  refine WP.mono (WP.loop (M := isa) (Q := CipherInv s sch cur up 16)
+    (fun m u => ∃ t, t < 16 ∧ m = 16 - t ∧ CipherInv s sch cur up t u) ?_ 16 s₁ ⟨0, by omega_using [], rfl, I₀⟩) ?_
   · intro m u ⟨t, ht, hm, I⟩
-    obtain ⟨u', r, I'⟩ := pair_run hS hc hsch up ht I
-    refine WP.of_runBlock ⟨u', r, ?_⟩
-    obtain flag := eval_nonzero u' .x7 I'.x7 (by omega_using [])
-    by_cases h : t + 1 = 8
+    refine WP.mono (step_wp hr hstep hS hc ht I) fun u' I' => ?_
+    have flag := eval_nonzero u' .x7 I'.x7 (by omega_using [])
+    by_cases h : t + 1 = 16
     · left
       refine ⟨by rw [flag]; simp; omega_using [h], ?_⟩
       rw [← h]; exact I'
     · right
-      refine ⟨by rw [flag]; simp; omega_using [ht, h], 8 - (t + 1), by omega_using [ht, hm], t + 1, by omega_using [ht, h], rfl, I'⟩
+      exact ⟨by rw [flag]; simp; omega_using [ht, h], 16 - (t + 1), by omega_using [ht, hm], t + 1,
+        by omega_using [ht, h], rfl, I'⟩
   · intro u I
-    obtain hg : u.gpr sch = s.gpr sch := I.only.g _ (by simp; exact hsch)
-    obtain hSu : SchedIn u sch := fun off n h => by rw [I.only.rd, I.only.wr, hg]; exact hS off n h
-    obtain ⟨u₁, r₁, a₁, o₁⟩ := xorP_run hSu (order_lt up (by decide : 16 < 18)) (H := aReg)
-      (by decide) (by decide)
-    obtain hSu₁ : SchedIn u₁ sch := fun off n h => by
-      rw [o₁.rd, o₁.wr, o₁.g _ (by simp; exact hsch.2.1)]; exact hSu off n h
-    obtain ⟨u₂, r₂', b₂, o₂⟩ := xorP_run hSu₁ (order_lt up (by decide : 17 < 18)) (H := bReg)
-      (by decide) (by decide)
-    refine WP.of_runBlock ⟨u₂, by rw [finish_eq]; exact VG.AArch64.Tbl.runBlock_cat_some r₁ r₂', ?_⟩
-    obtain K₁ : scheduleAt u₁.mem (u₁.gpr sch) = K := by
-      rw [o₁.mem, o₁.g _ (by simp; exact hsch.2.1), I.only.mem, hg]
-    obtain K₀ : scheduleAt u.mem (u.gpr sch) = K := by rw [I.only.mem, hg]
+    have hg : u.gpr sch = s.gpr sch := I.only.g _ hr.sch
+    have hSu : SchedIn u sch := fun off n h => by rw [I.only.rd, I.only.wr, hg]; exact hS off n h
+    obtain ⟨u₁, r₁, a₁, o₁⟩ := xorP_run hSu (order_lt up (by decide : 16 < 18)) (by rw [I.x5, hg]) a_inj a_ne
+    let u₂ := u₁.write .x .x5 (if up then u₁.gpr .x5 + 4 else u₁.gpr .x5 - 4)
+    have e₂ : runBlock isa [step] u₁ = some u₂ := by
+      rw [runBlock_cons, hstep u₁ (by rw [o₁.g _ (by decide), I.only.g _ hr.x17]), runStep_some, runBlock_nil]
+    have g₂ : ∀ r, r ≠ .x5 → r ≠ .x6 → u₂.gpr r = u.gpr r := fun r h5 h6 => by
+      simp only [u₂, gpr_write_of_ne _ _ _ h5]; exact o₁.g r (by simpa using h6)
+    have o₂ : Only [.x5, .x6] [.v0, aReg 0, aReg 1, aReg 2, aReg 3] u u₂ :=
+      (o₁.mono (by simp) (fun _ h => h)).trans ⟨rfl, fun r hr' => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr'
+        simp only [u₂, gpr_write_of_ne _ _ _ hr'.1], fun _ _ => rfl⟩
+    have hg₂ : u₂.gpr sch = s.gpr sch := (g₂ _ hsch.1 hsch.2.1).trans hg
+    have hS₂ : SchedIn u₂ sch := fun off n h => by rw [o₂.rd, o₂.wr, hg₂, ← hg]; exact hSu off n h
+    have x5₂ : u₂.gpr .x5 = u₂.gpr sch + BitVec.ofNat 64 (4 * order up 17) := by
+      rw [hg₂, ← x5_next _ _ (by decide : 16 < 17)]
+      simp only [u₂, gpr_write_self, BitVec.setWidth_eq]
+      rw [o₁.g _ (by decide), I.x5]
+    obtain ⟨u₃, r₃, b₃, o₃⟩ := xorP_run hS₂ (order_lt up (by decide : 17 < 18)) x5₂ b_inj b_ne
+    refine WP.of_runBlock ⟨u₃, by
+      rw [finish_eq]
+      exact VG.AArch64.Tbl.runBlock_cat_some (VG.AArch64.Tbl.runBlock_cat_some r₁ e₂) r₃, ?_⟩
+    have K₂ : scheduleAt u₂.mem (u₂.gpr sch) = K := by rw [o₂.mem, hg₂, I.only.mem]
+    have K₀ : scheduleAt u.mem (u.gpr sch) = K := by rw [I.only.mem, hg]
     refine ⟨fun n hn => ⟨?_, ?_⟩, ?_⟩
     · have nb : ∀ k < 4, bReg k ∉ [VReg.v0, aReg 0, aReg 1, aReg 2, aReg 3] := by decide
-      obtain hb₁ : lane u₁.v bReg n = lane u.v bReg n := by
-        simp only [lane]; rw [o₁.v _ (nb _ (by omega_using [hn]))]
-      rw [b₂ n hn, K₁, feistel_eq, hb₁, I.b n hn]
+      have hb₂ : lane u₂.v bReg n = lane u.v bReg n := by
+        simp only [lane]; rw [o₂.v _ (nb _ (by omega_using [hn]))]
+      rw [b₃ n hn, K₂, feistel_eq, hb₂, ← I.ab n hn]
     · have na : ∀ k < 4, aReg k ∉ [VReg.v0, bReg 0, bReg 1, bReg 2, bReg 3] := by decide
       simp only [lane] at a₁ ⊢
-      rw [o₂.v _ (na _ (by omega_using [hn])), a₁ n hn, K₀, feistel_eq]
-      have := I.a n hn
+      rw [o₃.v _ (na _ (by omega_using [hn])), show u₂.v = u₁.v from rfl, a₁ n hn, K₀, feistel_eq]
+      have := I.ab n hn
       simp only [lane] at this
-      rw [this]
-    · exact I.only.trans ((o₁.mono (by simp) (by decide)).trans (o₂.mono (by simp) (by decide)))
+      rw [← this]
+    · exact I.only.trans ((o₂.mono (by simp) (by decide)).trans (o₃.mono (by simp) (by decide)))
 
 end VG.Proof.Blowfish.AArch64
 
@@ -1646,50 +1778,153 @@ theorem blockOut_eq (K : Schedule) (up : Bool) (b : Block) :
       (feistel K (order up) (decodeWord b 0) (decodeWord b 4)).2 := by
   cases up <;> rfl
 
+/-- What a batch writes: the registers of the rounds, the linkage registers
+but the link, and the register that keeps the link. -/
+abbrev batchGprs : List Reg := [.x5, .x6, .x7, .x16, .x17]
+abbrev batchRegs : List VReg := .v27 :: roundRegs
+
 structure BatchPost (up : Bool) (s s' : State) : Prop where
   out : ∀ n < 16, blockAt s'.mem (s.gpr .x4 + BitVec.ofNat 64 (8 * n)) =
     blockOut (scheduleAt s.mem (s.gpr .x0)) up (blockAt s.mem (s.gpr .x4 + BitVec.ofNat 64 (8 * n)))
-  gpr : ∀ r, r ≠ .x5 → r ≠ .x6 → r ≠ .x7 → s'.gpr r = s.gpr r
+  gpr : ∀ r, r ∉ batchGprs → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
   frame : Frame [⟨s.gpr .x4, 128⟩] s.mem s'.mem
-  v : ∀ r, r ∉ roundRegs → s'.v r = s.v r
+  v : ∀ r, r ∉ batchRegs → s'.v r = s.v r
 
 theorem io_sub : ∀ r ∈ (VReg.v20 :: .v21 :: halfRegs), r ∈ roundRegs := by decide
+
+/-- The step from an entry of the P-array to the next. -/
+def stepOf (up : Bool) : BitVec 64 := if up then 4 else 0 - 4
+
+theorem regs16 : Regs .x0 .x16 := ⟨by decide, by decide⟩
+
+theorem stepOk_x17 (up : Bool) {s : State} (h : s.gpr .x17 = stepOf up) :
+    StepOk (.add .x .x5 .x5 .x17) up s := fun u hu => by
+  rw [show exec (.add .x .x5 .x5 .x17) u = some (u.write .x .x5 (u.read .x .x5 + u.read .x .x17)) from rfl]
+  simp only [State.read, BitVec.setWidth_eq, hu, h]
+  cases up
+  · simp only [stepOf, Bool.false_eq_true, ite_false]
+    rw [BitVec.sub_eq_add_neg (x := u.gpr .x5)]; rfl
+  · rfl
+
+theorem batchBody_wp (up : Bool) {s : State} (hS : SchedIn s .x0) (hc : Consts s)
+    (hx5 : s.gpr .x5 = s.gpr .x0 + BitVec.ofNat 64 (4 * order up 0)) (hx7 : s.gpr .x7 = stepOf up)
+    (hW : ∀ k < 8, InRegions s.wr (s.gpr .x4 + BitVec.ofNat 64 (16 * k)) 16) :
+    WP isa batchBody s (BatchPost up s) := by
+  let K := scheduleAt s.mem (s.gpr .x0)
+  obtain ⟨s₀, r₀, a₁, b₁, o₀⟩ := loadBatch_run (s := s) fun k hk => by
+    obtain ⟨r, hr, hc'⟩ := hW k hk; exact ⟨r, List.mem_append_right _ hr, hc'⟩
+  let s₁ := s₀.write .x .x17 (s₀.read .x .x7 + BitVec.ofNat _ 0)
+  have o₁ : Only [.x17] (.v20 :: .v21 :: halfRegs) s s₁ := ((Only.ofV o₀).mono (by simp) (fun _ h => h)).trans
+    ⟨rfl, fun r hr => by
+      simp only [List.mem_singleton] at hr
+      simp only [s₁, gpr_write_of_ne _ _ _ hr], fun _ _ => rfl⟩
+  have x17₁ : s₁.gpr .x17 = stepOf up := by
+    simp only [s₁, gpr_write_self, State.read, BitVec.setWidth_eq]
+    rw [o₀.gpr, hx7]; exact BitVec.add_zero _
+  rw [batchBody]
+  apply WP.seq
+  refine WP.of_runBlock ⟨s₁, VG.AArch64.Tbl.runBlock_cat_some r₀ (by
+    rw [runBlock_cons, exec_addImm_x (by decide), runStep_some, runBlock_nil]), ?_⟩
+  have x0₁ : s₁.gpr .x0 = s.gpr .x0 := o₁.g _ (by decide)
+  have hS₁ : SchedIn s₁ .x0 := fun off n h => by rw [o₁.rd, o₁.wr, x0₁]; exact hS off n h
+  have hc₁ : Consts s₁ :=
+    ⟨fun e he => by rw [o₁.v _ (by decide)]; exact hc.1 e he, fun e he => by rw [o₁.v _ (by decide)]; exact hc.2 e he⟩
+  apply WP.seq
+  refine WP.mono (cipher_wp regs16 (stepOk_x17 up x17₁) hS₁ hc₁ (by rw [o₁.g _ (by decide), x0₁, hx5])) ?_
+  intro s₂ ⟨hl, o₂⟩
+  have hW₂ : ∀ k < 8, InRegions s₂.wr (s₂.gpr .x4 + BitVec.ofNat 64 (16 * k)) 16 := fun k hk => by
+    rw [o₂.wr, o₂.g _ (by decide), o₁.wr, o₁.g _ (by decide)]; exact hW k hk
+  obtain ⟨s₃, r₃, m₃, f₃, o₃⟩ := storeBatch_run hW₂
+  refine WP.of_runBlock ⟨s₃, r₃, ?_⟩
+  have g₂ : s₂.gpr .x4 = s.gpr .x4 := by rw [o₂.g _ (by decide), o₁.g _ (by decide)]
+  have K₁ : scheduleAt s₁.mem (s₁.gpr .x0) = K := by rw [o₁.mem, x0₁]
+  refine ⟨fun n hn => ?_, fun r hr => ?_, ?_, ?_, ?_, ?_, fun r hr => ?_⟩
+  · refine blockAt_eq _ _ _ fun i hi => ?_
+    rw [← g₂, Offset.add_add, m₃ _ (by omega_arith), outByte, show (8 * n + i) / 8 = n by omega_arith,
+      show (8 * n + i) % 8 = i by omega_arith, (hl n hn).1, (hl n hn).2, K₁, show s₁.v = s₀.v from rfl,
+      a₁ n hn, b₁ n hn, ← blockOut_eq, g₂]
+  · rw [o₃.gpr, o₂.g _ fun h => hr ((show ∀ r ∈ roundGprs .x16, r ∈ batchGprs by decide) r h),
+      o₁.g _ fun h => hr ((show ∀ r ∈ [Reg.x17], r ∈ batchGprs by decide) r h)]
+  · rw [o₃.rd, o₂.rd, o₁.rd]
+  · rw [o₃.wr, o₂.wr, o₁.wr]
+  · rw [o₃.sp, o₂.sp, o₁.sp]
+  · rw [g₂] at f₃; rw [← o₁.mem, ← o₂.mem]; exact f₃
+  · have hr' : r ∉ roundRegs := fun h => hr (List.mem_cons_of_mem _ h)
+    have n20 : r ∉ [VReg.v20, .v21] := fun h => hr' (io_sub _ (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢; rcases h with h | h <;> simp [h]))
+    rw [o₃.v _ n20, o₂.v _ hr', o₁.v _ (fun h => hr' (io_sub _ h))]
+
+theorem batchSetup_run (up : Bool) (s : State) :
+    ∃ s', runBlock isa (if up then [.addImm .x .x5 .x0 0, .movz .x .x7 4 0]
+        else [.addImm .x .x5 .x0 68, .movz .x .x7 0 0, .subImm .x .x7 .x7 4]) s = some s' ∧
+      s'.gpr .x5 = s.gpr .x0 + BitVec.ofNat 64 (4 * order up 0) ∧ s'.gpr .x7 = stepOf up ∧
+      Only [.x5, .x7] [] s s' := by
+  cases up
+  · let a := s.write .x .x5 (s.read .x .x0 + BitVec.ofNat _ 68)
+    let b := a.write .x .x7 ((0 : BitVec 16).setWidth 64 <<< (16 * 0))
+    let c := b.write .x .x7 (b.read .x .x7 - BitVec.ofNat _ 4)
+    refine ⟨c, ?_, ?_, rfl, ⟨rfl, fun r hr => ?_, fun _ _ => rfl⟩⟩
+    · simp only [Bool.false_eq_true, ite_false]
+      rw [runBlock_cons, exec_addImm_x (by decide), runStep_some, runBlock_cons,
+        show exec (.movz .x .x7 0 0) a = some b from rfl, runStep_some, runBlock_cons,
+        exec_subImm_x (by decide), runStep_some, runBlock_nil]
+    · simp only [c, b, a, gpr_write_of_ne _ _ _ (by decide : Reg.x5 ≠ .x7), gpr_write_self, State.read,
+        BitVec.setWidth_eq]
+      rfl
+    · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      simp only [c, b, a, gpr_write_of_ne _ _ _ hr.1, gpr_write_of_ne _ _ _ hr.2]
+  · let a := s.write .x .x5 (s.read .x .x0 + BitVec.ofNat _ 0)
+    let b := a.write .x .x7 ((4 : BitVec 16).setWidth 64 <<< (16 * 0))
+    refine ⟨b, ?_, ?_, rfl, ⟨rfl, fun r hr => ?_, fun _ _ => rfl⟩⟩
+    · simp only [ite_true]
+      rw [runBlock_cons, exec_addImm_x (by decide), runStep_some, runBlock_cons,
+        show exec (.movz .x .x7 4 0) a = some b from rfl, runStep_some, runBlock_nil]
+    · simp only [b, a, gpr_write_of_ne _ _ _ (by decide : Reg.x5 ≠ .x7), gpr_write_self, State.read,
+        BitVec.setWidth_eq]
+      rfl
+    · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      simp only [b, a, gpr_write_of_ne _ _ _ hr.1, gpr_write_of_ne _ _ _ hr.2]
 
 theorem batch_ok (up : Bool) {s : State} (hS : SchedIn s .x0) (hc : Consts s)
     (hW : ∀ k < 8, InRegions s.wr (s.gpr .x4 + BitVec.ofNat 64 (16 * k)) 16) :
     WP isa (batch up) s (BatchPost up s) := by
-  let K := scheduleAt s.mem (s.gpr .x0)
-  obtain ⟨s₁, r₁, a₁, b₁, o₁⟩ := loadBatch_run (s := s) fun k hk => by
-    obtain ⟨r, hr, hc'⟩ := hW k hk; exact ⟨r, List.mem_append_right _ hr, hc'⟩
-  rw [batch]
-  apply WP.seq
-  refine WP.of_runBlock ⟨s₁, r₁, ?_⟩
-  obtain hS₁ : SchedIn s₁ .x0 := fun off n h => by rw [o₁.rd, o₁.wr, o₁.gpr]; exact hS off n h
-  obtain hc₁ : Consts s₁ :=
-    ⟨fun e he => by rw [o₁.2 _ (by decide)]; exact hc.1 e he, fun e he => by rw [o₁.2 _ (by decide)]; exact hc.2 e he⟩
-  apply WP.seq
-  refine WP.mono (cipher_run hS₁ hc₁ (by decide) up) ?_
-  intro s₂ ⟨hl, o₂⟩
-  obtain hW₂ : ∀ k < 8, InRegions s₂.wr (s₂.gpr .x4 + BitVec.ofNat 64 (16 * k)) 16 := fun k hk => by
-    rw [o₂.wr, o₂.g _ (by simp), o₁.wr, o₁.gpr]; exact hW k hk
-  obtain ⟨s₃, r₃, m₃, f₃, o₃⟩ := storeBatch_run hW₂
-  refine WP.of_runBlock ⟨s₃, r₃, ?_⟩
-  obtain g₂ : s₂.gpr .x4 = s.gpr .x4 := by rw [o₂.g _ (by simp), o₁.gpr]
-  obtain K₁ : scheduleAt s₁.mem (s₁.gpr .x0) = K := by rw [o₁.mem, o₁.gpr]
-  refine ⟨fun n hn => ?_, fun r h5 h6 h7 => ?_, ?_, ?_, ?_, ?_, fun r hr => ?_⟩
-  · refine blockAt_eq _ _ _ fun i hi => ?_
-    rw [← g₂, Offset.add_add, m₃ _ (by omega_arith), outByte, show (8 * n + i) / 8 = n by omega_arith,
-      show (8 * n + i) % 8 = i by omega_arith, (hl n hn).1, (hl n hn).2, K₁, a₁ n hn, b₁ n hn, ← blockOut_eq, g₂]
-  · rw [o₃.gpr, o₂.g _ (by simp; exact ⟨h5, h6, h7⟩), o₁.gpr]
-  · rw [o₃.rd, o₂.rd, o₁.rd]
-  · rw [o₃.wr, o₂.wr, o₁.wr]
-  · rw [o₃.sp, o₂.sp, o₁.1]
-  · rw [g₂] at f₃; rw [← o₁.mem, ← o₂.mem]; exact f₃
-  · have n20 : r ∉ [VReg.v20, .v21] := fun h => hr (io_sub _ (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢; rcases h with h | h <;> simp [h]))
-    rw [o₃.v _ n20, o₂.v _ hr, o₁.2 _ (fun h => hr (io_sub _ h))]
+  obtain ⟨s₁, r₁, x5₁, x7₁, o₁⟩ := batchSetup_run up s
+  refine WP.seq (WP.of_runBlock ⟨s₁, r₁, ?_⟩)
+  have x0₁ : s₁.gpr .x0 = s.gpr .x0 := o₁.g _ (by decide)
+  have x4₁ : s₁.gpr .x4 = s.gpr .x4 := o₁.g _ (by decide)
+  have mem₁ := o₁.mem
+  let s₂ := (s₁.setV .v27 (ofVDwords (s₁.gpr .x30) (s₁.gpr .x30))).callEntry
+  have g₂ : ∀ r, r ∉ linkRegs → s₂.gpr r = s₁.gpr r := fun r h => State.callEntry_gpr _ h
+  have v₂ : ∀ r, r ≠ .v27 → s₂.v r = s.v r := fun r h =>
+    (v_setV_of_ne _ _ h).trans (o₁.v _ List.not_mem_nil)
+  have x0₂ : s₂.gpr .x0 = s.gpr .x0 := (g₂ _ (by decide)).trans x0₁
+  have x4₂ : s₂.gpr .x4 = s.gpr .x4 := (g₂ _ (by decide)).trans x4₁
+  have rd₂ : s₂.rd = s.rd := o₁.rd
+  have wr₂ : s₂.wr = s.wr := o₁.wr
+  have mem₂ : s₂.mem = s.mem := mem₁
+  refine CallLink.viaVec_wp ⟨by lit_decide, by lit_decide⟩ (by lit_decide)
+    (batchBody_wp up (s := s₂) ?_ ?_ ?_ ?_ ?_) fun u P => ⟨fun n hn => ?_, fun r hr => ?_, P.rd.trans rd₂,
+      P.wr.trans wr₂, P.sp.trans o₁.sp, ?_, fun r hr => ?_⟩
+  · intro off n h; rw [rd₂, wr₂, x0₂]; exact hS off n h
+  · exact ⟨fun e he => by rw [v₂ _ (by decide)]; exact hc.1 e he, fun e he => by rw [v₂ _ (by decide)]; exact hc.2 e he⟩
+  · rw [g₂ _ (by decide), x5₁, x0₂]
+  · rw [g₂ _ (by decide), x7₁]
+  · intro k hk; rw [wr₂, x4₂]; exact hW k hk
+  · have := P.out n hn
+    rw [x4₂, x0₂, mem₂] at this
+    exact this
+  · by_cases h30 : r = .x30
+    · subst h30
+      rw [gpr_write_self, BitVec.setWidth_eq, o₁.g _ (by decide)]
+    · rw [gpr_write_of_ne _ _ _ h30, P.gpr r hr,
+        g₂ r fun h => (show ∀ r ∈ linkRegs, r ≠ .x30 → r ∈ batchGprs by decide) r h h30 |> hr,
+        o₁.g r fun h => hr ((show ∀ r ∈ [Reg.x5, .x7], r ∈ batchGprs by decide) r h)]
+  · have := P.frame
+    rw [x4₂, mem₂] at this
+    exact this
+  · rw [v_write, P.v r hr, v₂ r fun h => hr (h ▸ List.mem_cons_self)]
 
 end VG.Proof.Blowfish.AArch64
