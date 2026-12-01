@@ -506,7 +506,7 @@ theorem mul_ok {P : ChainCfg} {m : Nat} [NeZero m] (B : Backend P m) (hst : step
       wordsVal t.mem base o P.M.n < m ∧
       toM m (2 ^ (64 * P.M.n)) (wordsVal t.mem base o P.M.n) =
         toM m (2 ^ (64 * P.M.n)) (wordsVal s.mem base a P.M.n) * toM m (2 ^ (64 * P.M.n)) (wordsVal s.mem base b P.M.n) := by
-  unfold prod opProgRaw
+  unfold prod opProg
   cases hc : Mont.callOf P.M with
   | none =>
     simp only [opCode]

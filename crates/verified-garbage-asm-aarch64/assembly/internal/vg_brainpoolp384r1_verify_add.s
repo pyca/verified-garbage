@@ -5,24 +5,24 @@
 // gives.
 
 vg_brainpoolp384r1_verify_add:
-	mov v29.d[0], x30
-	movz x1, #1168, lsl #0
-	movz x2, #2032, lsl #0
-	movz x3, #736, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1216, lsl #0
-	movz x2, #2080, lsl #0
-	movz x3, #784, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1264, lsl #0
-	movz x2, #1840, lsl #0
-	movz x3, #832, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
+	mov v31.d[1], x30
+	mov v31.d[0], x21
+	mov v30.d[0], x22
+	mov v30.d[1], x23
+	mov v27.d[0], x24
+	mov v27.d[1], x25
+	add x21, x0, #1168
+	add x22, x0, #2032
+	add x23, x0, #736
+	bl {vg_brainpoolp384r1_prod}
+	add x21, x0, #1216
+	add x22, x0, #2080
+	add x23, x0, #784
+	bl {vg_brainpoolp384r1_prod}
+	add x21, x0, #1264
+	add x22, x0, #1840
+	add x23, x0, #832
+	bl {vg_brainpoolp384r1_prod}
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #2032]
 	ldr x9, [x0, #2040]
@@ -113,12 +113,10 @@ vg_brainpoolp384r1_verify_add:
 	str x11, [x0, #1384]
 	str x12, [x0, #1392]
 	str x13, [x0, #1400]
-	mov v29.d[0], x30
-	movz x1, #1312, lsl #0
-	movz x2, #1312, lsl #0
-	movz x3, #1360, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
+	add x21, x0, #1312
+	add x22, x0, #1312
+	add x23, x0, #1360
+	bl {vg_brainpoolp384r1_prod}
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #1168]
 	ldr x9, [x0, #1176]
@@ -298,12 +296,10 @@ vg_brainpoolp384r1_verify_add:
 	str x11, [x0, #1432]
 	str x12, [x0, #1440]
 	str x13, [x0, #1448]
-	mov v29.d[0], x30
-	movz x1, #1360, lsl #0
-	movz x2, #1360, lsl #0
-	movz x3, #1408, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
+	add x21, x0, #1360
+	add x22, x0, #1360
+	add x23, x0, #1408
+	bl {vg_brainpoolp384r1_prod}
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #1168]
 	ldr x9, [x0, #1176]
@@ -483,12 +479,10 @@ vg_brainpoolp384r1_verify_add:
 	str x11, [x0, #904]
 	str x12, [x0, #912]
 	str x13, [x0, #920]
-	mov v29.d[0], x30
-	movz x1, #1408, lsl #0
-	movz x2, #1408, lsl #0
-	movz x3, #880, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
+	add x21, x0, #1408
+	add x22, x0, #1408
+	add x23, x0, #880
+	bl {vg_brainpoolp384r1_prod}
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #1216]
 	ldr x9, [x0, #1224]
@@ -578,18 +572,14 @@ vg_brainpoolp384r1_verify_add:
 	str x11, [x0, #1432]
 	str x12, [x0, #1440]
 	str x13, [x0, #1448]
-	mov v29.d[0], x30
-	movz x1, #976, lsl #0
-	movz x2, #352, lsl #0
-	movz x3, #1360, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #880, lsl #0
-	movz x2, #640, lsl #0
-	movz x3, #1264, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
+	add x21, x0, #976
+	add x22, x0, #352
+	add x23, x0, #1360
+	bl {vg_brainpoolp384r1_prod}
+	add x21, x0, #880
+	add x22, x0, #640
+	add x23, x0, #1264
+	bl {vg_brainpoolp384r1_prod}
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #880]
 	ldr x9, [x0, #888]
@@ -724,12 +714,10 @@ vg_brainpoolp384r1_verify_add:
 	str x11, [x0, #1000]
 	str x12, [x0, #1008]
 	str x13, [x0, #1016]
-	mov v29.d[0], x30
-	movz x1, #928, lsl #0
-	movz x2, #880, lsl #0
-	movz x3, #976, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
+	add x21, x0, #928
+	add x22, x0, #880
+	add x23, x0, #976
+	bl {vg_brainpoolp384r1_prod}
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #1168]
 	ldr x9, [x0, #1176]
@@ -820,18 +808,14 @@ vg_brainpoolp384r1_verify_add:
 	str x11, [x0, #1240]
 	str x12, [x0, #1248]
 	str x13, [x0, #1256]
-	mov v29.d[0], x30
-	movz x1, #1264, lsl #0
-	movz x2, #352, lsl #0
-	movz x3, #1264, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #1360, lsl #0
-	movz x2, #640, lsl #0
-	movz x3, #1360, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
+	add x21, x0, #1264
+	add x22, x0, #352
+	add x23, x0, #1264
+	bl {vg_brainpoolp384r1_prod}
+	add x21, x0, #1360
+	add x22, x0, #640
+	add x23, x0, #1360
+	bl {vg_brainpoolp384r1_prod}
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #1216]
 	ldr x9, [x0, #1224]
@@ -921,12 +905,10 @@ vg_brainpoolp384r1_verify_add:
 	str x11, [x0, #1288]
 	str x12, [x0, #1296]
 	str x13, [x0, #1304]
-	mov v29.d[0], x30
-	movz x1, #1264, lsl #0
-	movz x2, #352, lsl #0
-	movz x3, #1264, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
+	add x21, x0, #1264
+	add x22, x0, #352
+	add x23, x0, #1264
+	bl {vg_brainpoolp384r1_prod}
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #1360]
 	ldr x9, [x0, #1368]
@@ -972,12 +954,10 @@ vg_brainpoolp384r1_verify_add:
 	str x11, [x0, #1384]
 	str x12, [x0, #1392]
 	str x13, [x0, #1400]
-	mov v29.d[0], x30
-	movz x1, #1168, lsl #0
-	movz x2, #1216, lsl #0
-	movz x3, #1360, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
+	add x21, x0, #1168
+	add x22, x0, #1216
+	add x23, x0, #1360
+	bl {vg_brainpoolp384r1_prod}
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #928]
 	ldr x9, [x0, #936]
@@ -1023,18 +1003,14 @@ vg_brainpoolp384r1_verify_add:
 	str x11, [x0, #952]
 	str x12, [x0, #960]
 	str x13, [x0, #968]
-	mov v29.d[0], x30
-	movz x1, #1168, lsl #0
-	movz x2, #1408, lsl #0
-	movz x3, #1360, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #880, lsl #0
-	movz x2, #1312, lsl #0
-	movz x3, #880, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
+	add x21, x0, #1168
+	add x22, x0, #1408
+	add x23, x0, #1360
+	bl {vg_brainpoolp384r1_prod}
+	add x21, x0, #880
+	add x22, x0, #1312
+	add x23, x0, #880
+	bl {vg_brainpoolp384r1_prod}
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #880]
 	ldr x9, [x0, #888]
@@ -1079,18 +1055,14 @@ vg_brainpoolp384r1_verify_add:
 	str x11, [x0, #904]
 	str x12, [x0, #912]
 	str x13, [x0, #920]
-	mov v29.d[0], x30
-	movz x1, #1168, lsl #0
-	movz x2, #1312, lsl #0
-	movz x3, #1216, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #976, lsl #0
-	movz x2, #1408, lsl #0
-	movz x3, #976, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
+	add x21, x0, #1168
+	add x22, x0, #1312
+	add x23, x0, #1216
+	bl {vg_brainpoolp384r1_prod}
+	add x21, x0, #976
+	add x22, x0, #1408
+	add x23, x0, #976
+	bl {vg_brainpoolp384r1_prod}
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #976]
 	ldr x9, [x0, #984]
@@ -1136,6 +1108,12 @@ vg_brainpoolp384r1_verify_add:
 	str x11, [x0, #1000]
 	str x12, [x0, #1008]
 	str x13, [x0, #1016]
+	umov x30, v31.d[1]
+	umov x21, v31.d[0]
+	umov x22, v30.d[0]
+	umov x23, v30.d[1]
+	umov x24, v27.d[0]
+	umov x25, v27.d[1]
 	ldr x1, [x0, #880]
 	str x1, [x0, #736]
 	ldr x1, [x0, #888]
