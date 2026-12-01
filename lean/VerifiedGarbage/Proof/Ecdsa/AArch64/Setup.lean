@@ -500,19 +500,31 @@ private theorem setupPost_of {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} {s s
   · show wordsVal u.mem _ _ _ = _; rw [um]; exact P.consts ix hix
   · rw [um]; exact P.flag
 
-/-- The setup in one block. -/
-theorem setupWith_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
+/-- The setup in one block, its constants by `cs`. -/
+theorem setupBlock_ok {c : Cfg} (hc : BaseCfgOk c) {cs : List Instr} (hcs : ConstsCode c cs) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
     (hp : SetupPre c s) :
-    WP isa (.block (c.setupWith hs)) s (SetupPost c hs s (s.gpr .x4)) := by
+    WP isa (.block (Cfg.setupHead ++ c.setupTail hs cs)) s (SetupPost c hs s (s.gpr .x4)) := by
   have hsz : size = 8192 := rfl
-  rw [setup_eq c hs, WP.block_append_iff]
+  rw [WP.block_append_iff]
   refine WP.mono (setupHead_ok hp) fun s₂ ⟨hs₂, x20, k₂, O₂, S₂⟩ => ?_
-  refine WP.mono (setupTail_ok hc (setConsts_code hc) hhs hp hs₂ (fun r hr => k₂.gpr r (by
+  refine WP.mono (setupTail_ok hc hcs hhs hp hs₂ (fun r hr => k₂.gpr r (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl <;> decide)) (by rw [k₂.rd, k₂.wr])
     (O₂.mono (Nat.le_refl _) (by omega_arith))) fun s' P =>
     setupPost_of hc x20 k₂ O₂ S₂ ⟨fun _ _ => rfl, rfl, rfl, rfl⟩ rfl P rfl rfl rfl rfl (fun _ _ => rfl) (by
       rw [P.keep.gpr _ (by decide), k₂.gpr _ (by decide)])
+
+theorem setupWith_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
+    (hp : SetupPre c s) :
+    WP isa (.block (c.setupWith hs)) s (SetupPost c hs s (s.gpr .x4)) := by
+  rw [setup_eq c hs]
+  exact setupBlock_ok hc (setConsts_code hc) hhs hp
+
+/-- The setup in place (`Cfg.setupHere`). -/
+theorem setupHere_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
+    (hp : SetupPre c s) :
+    WP isa (.block (c.setupHere hs)) s (SetupPost c hs s (s.gpr .x4)) :=
+  setupBlock_ok hc (constCode_code hc) hhs hp
 
 theorem setup_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
     (hp : SetupPre c s) :

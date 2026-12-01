@@ -459,6 +459,9 @@ def setupFn : Option String :=
   | none => none
   | some _ => c.inverse.map fun C => s!"vg_{C.curve}_setup"
 
+/-- `setupWith`, its constants as `setupFn` stores them, without a call. -/
+def setupHere (hs : Option Nat) : List Instr := setupHead ++ c.setupTail hs c.constCode
+
 /-- `setupWith`: its constants by a call of `setupFn`, if any, after which the
 saved `x30` is read back. -/
 def setupP (hs : Option Nat) : Prog isa :=
