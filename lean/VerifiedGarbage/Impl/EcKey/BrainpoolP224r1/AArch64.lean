@@ -30,8 +30,8 @@ open VG.Impl.Scrub.AArch64 (scrubAll withClears)
 result. -/
 def publicKeyBrainpoolP224r1 : Prog VG.AArch64.isa :=
   scrubAll 0 32
-    ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x16, .x17],
-     [.v29, .v30, .v31],
+    ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
+     [.v27, .v29, .v30, .v31],
      []⟩
     EcKey.AArch64.publicKeyBrainpoolP224r1
 
@@ -39,7 +39,7 @@ def publicKeyBrainpoolP224r1 : Prog VG.AArch64.isa :=
 result. -/
 def compressBrainpoolP224r1 : Prog VG.AArch64.isa :=
   scrubAll 0 32
-    ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x16, .x17],
+    ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
      [.v28],
      []⟩
     (Compressed.AArch64.compress Ecdsa.AArch64.brainpoolp224r1)

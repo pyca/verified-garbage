@@ -5,6 +5,9 @@
 // gives.
 
 vg_brainpoolp320r1_prod:
+	ldr x15, [x0, #64]
+	ldr x24, [x0, #72]
+	ldr x25, [x0, #80]
 	movz x7, #0, lsl #0
 	ldr x4, [x23, #0]
 	ldr x5, [x23, #8]
@@ -46,14 +49,11 @@ vg_brainpoolp320r1_prod:
 	adcs x12, x12, x2
 	adcs x13, x13, x7
 	mul x1, x8, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
+	mul x2, x1, x15
 	adds x8, x8, x2
-	ldr x3, [x0, #72]
-	mul x2, x1, x3
+	mul x2, x1, x24
 	adcs x9, x9, x2
-	ldr x3, [x0, #80]
-	mul x2, x1, x3
+	mul x2, x1, x25
 	adcs x10, x10, x2
 	ldr x3, [x0, #88]
 	mul x2, x1, x3
@@ -65,14 +65,11 @@ vg_brainpoolp320r1_prod:
 	umulh x2, x1, x3
 	adcs x13, x13, x2
 	adcs x14, x14, x7
-	ldr x3, [x0, #64]
-	umulh x2, x1, x3
+	umulh x2, x1, x15
 	adds x9, x9, x2
-	ldr x3, [x0, #72]
-	umulh x2, x1, x3
+	umulh x2, x1, x24
 	adcs x10, x10, x2
-	ldr x3, [x0, #80]
-	umulh x2, x1, x3
+	umulh x2, x1, x25
 	adcs x11, x11, x2
 	ldr x3, [x0, #88]
 	umulh x2, x1, x3
@@ -104,14 +101,11 @@ vg_brainpoolp320r1_prod:
 	adcs x13, x13, x2
 	adcs x14, x14, x7
 	mul x1, x9, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
+	mul x2, x1, x15
 	adds x9, x9, x2
-	ldr x3, [x0, #72]
-	mul x2, x1, x3
+	mul x2, x1, x24
 	adcs x10, x10, x2
-	ldr x3, [x0, #80]
-	mul x2, x1, x3
+	mul x2, x1, x25
 	adcs x11, x11, x2
 	ldr x3, [x0, #88]
 	mul x2, x1, x3
@@ -123,14 +117,11 @@ vg_brainpoolp320r1_prod:
 	umulh x2, x1, x3
 	adcs x14, x14, x2
 	adcs x8, x8, x7
-	ldr x3, [x0, #64]
-	umulh x2, x1, x3
+	umulh x2, x1, x15
 	adds x10, x10, x2
-	ldr x3, [x0, #72]
-	umulh x2, x1, x3
+	umulh x2, x1, x24
 	adcs x11, x11, x2
-	ldr x3, [x0, #80]
-	umulh x2, x1, x3
+	umulh x2, x1, x25
 	adcs x12, x12, x2
 	ldr x3, [x0, #88]
 	umulh x2, x1, x3
@@ -162,14 +153,11 @@ vg_brainpoolp320r1_prod:
 	adcs x14, x14, x2
 	adcs x8, x8, x7
 	mul x1, x10, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
+	mul x2, x1, x15
 	adds x10, x10, x2
-	ldr x3, [x0, #72]
-	mul x2, x1, x3
+	mul x2, x1, x24
 	adcs x11, x11, x2
-	ldr x3, [x0, #80]
-	mul x2, x1, x3
+	mul x2, x1, x25
 	adcs x12, x12, x2
 	ldr x3, [x0, #88]
 	mul x2, x1, x3
@@ -181,14 +169,11 @@ vg_brainpoolp320r1_prod:
 	umulh x2, x1, x3
 	adcs x8, x8, x2
 	adcs x9, x9, x7
-	ldr x3, [x0, #64]
-	umulh x2, x1, x3
+	umulh x2, x1, x15
 	adds x11, x11, x2
-	ldr x3, [x0, #72]
-	umulh x2, x1, x3
+	umulh x2, x1, x24
 	adcs x12, x12, x2
-	ldr x3, [x0, #80]
-	umulh x2, x1, x3
+	umulh x2, x1, x25
 	adcs x13, x13, x2
 	ldr x3, [x0, #88]
 	umulh x2, x1, x3
@@ -220,14 +205,11 @@ vg_brainpoolp320r1_prod:
 	adcs x8, x8, x2
 	adcs x9, x9, x7
 	mul x1, x11, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
+	mul x2, x1, x15
 	adds x11, x11, x2
-	ldr x3, [x0, #72]
-	mul x2, x1, x3
+	mul x2, x1, x24
 	adcs x12, x12, x2
-	ldr x3, [x0, #80]
-	mul x2, x1, x3
+	mul x2, x1, x25
 	adcs x13, x13, x2
 	ldr x3, [x0, #88]
 	mul x2, x1, x3
@@ -239,14 +221,11 @@ vg_brainpoolp320r1_prod:
 	umulh x2, x1, x3
 	adcs x9, x9, x2
 	adcs x10, x10, x7
-	ldr x3, [x0, #64]
-	umulh x2, x1, x3
+	umulh x2, x1, x15
 	adds x12, x12, x2
-	ldr x3, [x0, #72]
-	umulh x2, x1, x3
+	umulh x2, x1, x24
 	adcs x13, x13, x2
-	ldr x3, [x0, #80]
-	umulh x2, x1, x3
+	umulh x2, x1, x25
 	adcs x14, x14, x2
 	ldr x3, [x0, #88]
 	umulh x2, x1, x3
@@ -278,14 +257,11 @@ vg_brainpoolp320r1_prod:
 	adcs x9, x9, x2
 	adcs x10, x10, x7
 	mul x1, x12, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
+	mul x2, x1, x15
 	adds x12, x12, x2
-	ldr x3, [x0, #72]
-	mul x2, x1, x3
+	mul x2, x1, x24
 	adcs x13, x13, x2
-	ldr x3, [x0, #80]
-	mul x2, x1, x3
+	mul x2, x1, x25
 	adcs x14, x14, x2
 	ldr x3, [x0, #88]
 	mul x2, x1, x3
@@ -297,14 +273,11 @@ vg_brainpoolp320r1_prod:
 	umulh x2, x1, x3
 	adcs x10, x10, x2
 	adcs x11, x11, x7
-	ldr x3, [x0, #64]
-	umulh x2, x1, x3
+	umulh x2, x1, x15
 	adds x13, x13, x2
-	ldr x3, [x0, #72]
-	umulh x2, x1, x3
+	umulh x2, x1, x24
 	adcs x14, x14, x2
-	ldr x3, [x0, #80]
-	umulh x2, x1, x3
+	umulh x2, x1, x25
 	adcs x8, x8, x2
 	ldr x3, [x0, #88]
 	umulh x2, x1, x3

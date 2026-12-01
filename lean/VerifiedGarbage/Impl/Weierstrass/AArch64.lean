@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Mont.AArch64.P256Square
+public import VerifiedGarbage.Impl.Mont.AArch64.RegMod
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.Mont
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.P521
 public import VerifiedGarbage.Impl.Weierstrass.Rcb0
@@ -75,9 +76,14 @@ def prodO (n : Nat) : Reg := if n ≤ 6 then .x21 else .x23
 def prodA (n : Nat) : Reg := if n ≤ 6 then .x22 else .x25
 def prodB (n : Nat) : Reg := if n ≤ 6 then .x23 else .x24
 
+/-- The registers of the modulus's first words, as many as the product of `n`
+words leaves. -/
+def prodM (n : Nat) : List Reg :=
+  if n = 4 then [.x14, .x15, .x24, .x25] else if n = 5 then [.x15, .x24, .x25] else if n = 6 then [.x24, .x25] else []
+
 /-- `vg_<curve>_prod`: `[o] = [a] [b] R⁻¹ mod p`, through the pointers. -/
 def prodBody (P : Nat × Nat × String) : Prog isa :=
-  .block (mulR (prodMod P.1 P.2.1 0) (prodA P.1) (prodB P.1) (prodO P.1) 0 0 0)
+  .block (mulRegs (prodMod P.1 P.2.1 0) (prodA P.1) (prodB P.1) (prodO P.1) (prodM P.1) 0 0 0)
 
 /-- A call of the product. -/
 def prodCall (P : Nat × Nat × String) (o a b : Nat) : Prog isa :=
@@ -97,7 +103,8 @@ def prodSlots (ops : List FOp) : Bool := ops.all fun
 /-- The registers a shared program's calls change that its other operations
 do not, and the lanes it keeps them in. -/
 def prodKept (n : Nat) : List (Reg × VReg × Nat) :=
-  [(.x30, .v31, 1), (prodO n, .v31, 0), (prodA n, .v30, 0), (prodB n, .v30, 1)]
+  [(.x30, .v31, 1), (prodO n, .v31, 0), (prodA n, .v30, 0), (prodB n, .v30, 1)] ++
+    if n ≤ 6 then [(.x24, .v27, 0), (.x25, .v27, 1)] else []
 
 /-- A straight-line sequence of field operations. -/
 def fprog (M : Mod) (ops : List FOp) : List Instr := ops.flatMap (opCode M)

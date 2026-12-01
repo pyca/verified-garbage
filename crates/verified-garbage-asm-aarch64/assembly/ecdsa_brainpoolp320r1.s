@@ -6233,6 +6233,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	movz x17, #0, lsl #0
 	movi v16.2d, #0
 	movi v17.2d, #0
+	movi v27.2d, #0
 	movi v28.2d, #0
 	movi v29.2d, #0
 	movi v30.2d, #0

@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.Weierstrass.AArch64.ProdLit
+import VerifiedGarbage.Proof.Mont.AArch64.RegMod
 import VerifiedGarbage.Proof.Framework.AArch64.LaneSave
 import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
 import VerifiedGarbage.Proof.Framework.AArch64.Call
@@ -468,19 +469,34 @@ private structure ProdRegs (n : Nat) : Prop where
   oa : prodO n ≠ prodA n
   ob : prodO n ≠ prodB n
   ab : prodA n ≠ prodB n
+  ms : MsOk n (prodM n)
+  msn : (prodM n).length ≤ n
+  msd : (prodM n).Nodup
+  mso : prodO n ∉ prodM n
+  msa : prodA n ∉ prodM n
+  msb : prodB n ∉ prodM n
+  msk : ∀ r ∈ prodM n, r ∈ clob n ∨ r ∈ (prodKept n).map Prod.fst
   x0 : Reg.x0 ∉ (prodKept n).map Prod.fst
+  x30m : Reg.x30 ∉ prodM n
   x30 : Reg.x30 ∉ clob n
   link : ∀ r ∈ [prodO n, prodA n, prodB n, .x0], r ∉ linkRegs
   lane : ∀ k ∈ prodKept n, k.2.2 < 2
   lanes : ((prodKept n).map fun k => (k.2.1, k.2.2)).Nodup
   regs : ((prodKept n).map Prod.fst).Nodup
 
+private theorem msPtr_of {n : Nat} (h : ∀ r ∈ prodM n, r ∉ [Reg.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x16, .x17] ∧ r ∉ acc n) :
+    ∀ r ∈ prodM n, PtrOk n r := fun r hr => ⟨(h r hr).1, (h r hr).2⟩
+
 private theorem prodRegs : ∀ P ∈ prodFields, ProdRegs P.1 := by
   intro P hP
   simp only [prodFields, List.mem_cons, List.not_mem_nil, or_false] at hP
   rcases hP with rfl | rfl | rfl | rfl | rfl <;>
-    exact ⟨by decide, ⟨by decide, by decide⟩, ⟨by decide, by decide⟩, by decide, by decide, by decide,
-      by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+    exact { pa := ⟨by decide, by decide⟩, pb := ⟨by decide, by decide⟩, ms := ⟨msPtr_of (by decide), by decide⟩
+            n10 := by decide, po := by decide, oa := by decide, ob := by decide
+            ab := by decide, msn := by decide, msd := by decide, mso := by decide
+            msa := by decide, msb := by decide, msk := by decide, x0 := by decide
+            x30m := by decide, x30 := by decide, link := by decide, lane := by decide
+            lanes := by decide, regs := by decide }
 
 private theorem prodBody_novec {P : Nat × Nat × String} (hP : P ∈ prodFields) :
     ∀ i ∈ instrs (prodBody P), vdstOf i = none := by
@@ -513,13 +529,14 @@ private structure SharedKeep (M : Mod) (base : Addr) (W : List Nat) (s s' : Stat
     (ofs base x < M.tmp ∨ M.tmp + 8 * M.n ≤ ofs base x) → s'.mem x = s.mem x
   v30 : s'.v .v30 = s.v .v30
   v31 : s'.v .v31 = s.v .v31
+  v27 : s'.v .v27 = s.v .v27
 
 private theorem SharedKeep.trans {M : Mod} {base : Addr} {w : Nat} {W : List Nat} {s s' s'' : State}
     (h : SharedKeep M base [w] s s') (k : SharedKeep M base W s' s'') : SharedKeep M base (w :: W) s s'' :=
   ⟨fun r hr hk => (k.gpr r hr hk).trans (h.gpr r hr hk), k.rd.trans h.rd, k.wr.trans h.wr, k.sp.trans h.sp,
     fun x hx ht => (k.mem x (fun w hw => hx w (List.mem_cons_of_mem _ hw)) ht).trans
       (h.mem x (fun w hw => hx w (List.mem_singleton.mp hw ▸ List.mem_cons_self ..)) ht),
-    k.v30.trans h.v30, k.v31.trans h.v31⟩
+    k.v30.trans h.v30, k.v31.trans h.v31, k.v27.trans h.v27⟩
 
 private theorem prodPtrs_ok {n : Nat} (R : ProdRegs n) {o a b : Nat} (ho : o < 4096) (ha : a < 4096) (hb : b < 4096)
     (s : State) :
@@ -593,15 +610,15 @@ private theorem prodCall_ok {P : Nat × Nat × String} (hP : P ∈ prodFields) {
       omega_using [hnw, lo]
   have ev : ∀ x, wordsVal q.callEntry.mem (off base x) 0 P.1 = wordsVal s.mem base x P.1 := fun x => by
     rw [Mont.wordsVal_off, Nat.add_zero, hmem]
-  obtain ⟨tr, t, et, kt, lt, eq⟩ := mulR_okW hs (M := prodMod P.1 P.2.1 tmp) (by rw [hmem]; exact hI.mod.toW) R.n10
-    hAl.mod hpa hpb hpo R.pa R.pb R.po (o := 0) (a := 0) (b := 0) (by show 0 + 8 * P.1 ≤ 8 * P.1; omega_using [])
+  obtain ⟨tr, t, et, kt, lt, eq⟩ := mulRegs_ok hs (M := prodMod P.1 P.2.1 tmp) (by rw [hmem]; exact hI.mod.toW) R.n10
+    hAl.mod hpa hpb hpo R.pa R.pb R.po rfl R.ms R.msn R.msd R.msa R.msb R.mso (o := 0) (a := 0) (b := 0) (by show 0 + 8 * P.1 ≤ 8 * P.1; omega_using [])
     (by show 0 + 8 * P.1 ≤ 8 * P.1; omega_using []) (by show 0 + 8 * P.1 ≤ 8 * P.1; omega_using []) rfl rfl rfl
     (by show wordsVal q.callEntry.mem (off base b) 0 P.1 < m; rw [ev]; exact hI.lt b hR.2)
   have et : Exec isa (prodBody P) q.callEntry tr t := et
   have vec : ∀ r, t.v r = s.v r := fun r => by
     rw [Exec.vec (fun i hi => by rw [prodBody_novec hP i hi]; simp) et, State.callEntry_v, qv]
   have ret : isa.ret q.callEntry t = some t := by
-    simp only [isa, VG.AArch64.ret, kt.gpr _ R.x30, ite_true]
+    simp only [isa, VG.AArch64.ret, kt.gpr _ R.x30 R.x30m, ite_true]
   have out : Outside base o (8 * P.1) s.mem t.mem := by
     have h : Outside (off base o) 0 (8 * P.1) q.callEntry.mem t.mem := kt.mem
     rw [hmem] at h
@@ -617,13 +634,14 @@ private theorem prodCall_ok {P : Nat × Nat × String} (hP : P ∈ prodFields) {
   have wr : t.wr = s.wr := kt.wr.trans kq.wr
   have sp : t.sp = s.sp := kt.sp.trans kq.sp
   have x0 : t.gpr .x0 = s.gpr .x0 := by
-    rw [kt.gpr _ (x0_not_clob' _), link .x0 (by simp), kq.gpr _ hx0]
-  refine ⟨_, t, Exec.call (call_callEntry q) et ret, ⟨fun r hr hk => ?_, rd, wr, sp, fun x hx _ => ?_, vec _, vec _⟩, ?_⟩
+    rw [kt.gpr _ (x0_not_clob' _) R.ms.x0, link .x0 (by simp), kq.gpr _ hx0]
+  refine ⟨_, t, Exec.call (call_callEntry q) et ret, ⟨fun r hr hk => ?_, rd, wr, sp, fun x hx _ => ?_, vec _, vec _, vec _⟩, ?_⟩
   · change r ∉ clob P.1 at hr
     change r ∉ (prodKept P.1).map Prod.fst at hk
     have hk' : r ≠ .x30 ∧ r ≠ prodO P.1 ∧ r ≠ prodA P.1 ∧ r ≠ prodB P.1 := by
-      simpa [prodKept] using hk
-    rw [kt.gpr r hr, State.callEntry_gpr q (by
+      simp only [prodKept, List.map_append, List.mem_append, not_or] at hk
+      simpa using hk.1
+    rw [kt.gpr r hr (fun h => (R.msk r h).elim hr hk), State.callEntry_gpr q (by
       simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
       exact ⟨fun h => hr (h ▸ (by simp [clob])), fun h => hr (h ▸ (by simp [clob])), hk'.1⟩),
       kq.gpr r (by simp [hk'.2.1, hk'.2.2.1, hk'.2.2.2])]
@@ -654,7 +672,7 @@ private theorem opShared_ok {P : Nat × Nat × String} (hP : P ∈ prodFields) {
     obtain ⟨tr, t, et, kt, it⟩ := fop_ok hL hAl hm hI hS hR
     have vec : ∀ r, t.v r = s.v r := fun r => Exec.vec (c := .block _) (fun i hi => by rw [nv i hi]; simp) et
     exact ⟨tr, t, et, ⟨fun r hr _ => kt.gpr r hr, kt.rd, kt.wr, kt.sp,
-      fun x hx ht => kt.mem x (hx _ (List.mem_singleton_self _)) ht, vec _, vec _⟩, it⟩
+      fun x hx ht => kt.mem x (hx _ (List.mem_singleton_self _)) ht, vec _, vec _, vec _⟩, it⟩
   cases op with
   | mul o a b =>
     simp only [prodSlots, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq] at hlt
@@ -671,7 +689,7 @@ private theorem progsShared_ok {P : Nat × Nat × String} (hP : P ∈ prodFields
       WP isa (progs (ops.map (opShared P (prodMod P.1 P.2.1 tmp)))) s fun t =>
         SharedKeep (prodMod P.1 P.2.1 tmp) base (ops.map FOp.out) s t ∧
         Inv (prodMod P.1 P.2.1 tmp) base size m Sl (validAfter ops V) (runOps ops E) t
-  | [], _, _, s, hI, _, _, _ => WP.block_nil ⟨⟨fun _ _ _ => rfl, rfl, rfl, rfl, fun _ _ _ => rfl, rfl, rfl⟩, hI⟩
+  | [], _, _, s, hI, _, _, _ => WP.block_nil ⟨⟨fun _ _ _ => rfl, rfl, rfl, rfl, fun _ _ _ => rfl, rfl, rfl, rfl⟩, hI⟩
   | [op], V, E, s, hI, hlt, hS, hR => by
     simp only [readsOk, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hR
     exact opShared_ok hP hL hAl hm hI hlt (hS op (List.mem_cons_self ..)) hR.1
@@ -709,12 +727,16 @@ private theorem fprogShared_ok {P : Nat × Nat × String} (hP : P ∈ prodFields
   by_cases hk : r ∈ (prodKept P.1).map Prod.fst
   · obtain ⟨k, hkk, rfl⟩ := List.mem_map.mp hk
     have hv : t.v k.2.1 = a.v k.2.1 := by
-      simp only [prodKept, List.mem_cons, List.not_mem_nil, or_false] at hkk
-      rcases hkk with rfl | rfl | rfl | rfl
+      simp only [prodKept, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hkk
+      rcases hkk with (rfl | rfl | rfl | rfl) | hkk
       · exact kt.v31
       · exact kt.v31
       · exact kt.v30
       · exact kt.v30
+      · split at hkk
+        · simp only [List.mem_cons, List.not_mem_nil, or_false] at hkk
+          rcases hkk with rfl | rfl <;> exact kt.v27
+        · exact absurd hkk List.not_mem_nil
     rw [zl k hkk, laneOf, hv]
     exact alane k hkk
   · rw [zg r hk, kt.gpr r hr hk, ag]

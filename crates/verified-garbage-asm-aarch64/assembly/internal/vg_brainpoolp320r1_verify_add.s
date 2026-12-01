@@ -9,6 +9,8 @@ vg_brainpoolp320r1_verify_add:
 	mov v31.d[0], x21
 	mov v30.d[0], x22
 	mov v30.d[1], x23
+	mov v27.d[0], x24
+	mov v27.d[1], x25
 	add x21, x0, #984
 	add x22, x0, #1704
 	add x23, x0, #624
@@ -949,6 +951,8 @@ vg_brainpoolp320r1_verify_add:
 	umov x21, v31.d[0]
 	umov x22, v30.d[0]
 	umov x23, v30.d[1]
+	umov x24, v27.d[0]
+	umov x25, v27.d[1]
 	ldr x1, [x0, #744]
 	str x1, [x0, #624]
 	ldr x1, [x0, #752]

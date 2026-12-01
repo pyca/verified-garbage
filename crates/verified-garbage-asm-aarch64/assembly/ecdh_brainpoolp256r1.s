@@ -1016,8 +1016,11 @@ vg_ecdh_brainpoolp256r1:
 	movz x11, #0, lsl #0
 	movz x12, #0, lsl #0
 	movz x13, #0, lsl #0
+	movz x14, #0, lsl #0
+	movz x15, #0, lsl #0
 	movz x16, #0, lsl #0
 	movz x17, #0, lsl #0
+	movi v27.2d, #0
 	movi v28.2d, #0
 	movi v29.2d, #0
 	movi v30.2d, #0
