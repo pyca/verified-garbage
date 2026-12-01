@@ -36,12 +36,27 @@ inductive Dir | encrypt | decrypt
 
 /-! ## The subkeys -/
 
-/-- Bitslice the subkey at `[x0 + d]` into the entry at `kp`, and step
-`kp` to the next entry. -/
-def keyOne (d : Nat) : List Instr :=
-  ([.ldr .x (q 0) .x0 d] : List Instr) ++ ((List.range 7).map fun i => movR (q (i + 1)) (q 0)) ++
-  toBs ++ (List.range 8).map (fun j => .str .x (q j) kp (8 * j)) ++
+/-- The planes of the subkey in `q 0`, the same for every block, to `q 0 … q 7`:
+its bytes interleaved to their places in a plane (as `zip1` and `zip2` move
+them), and plane `j` the bits `j` of those bytes, each copied to the eight
+bits of its byte. -/
+def keyPlanes : List Instr :=
+  imm .x15 0x00000000FFFF0000 ++ swapIn (q 0) t0 .x15 16 ++
+  imm .x15 0x0000FF000000FF00 ++ swapIn (q 0) t0 .x15 8 ++
+  imm .x15 0x0101010101010101 ++ [movR (q 7) (q 0)] ++
+  (List.range 8).flatMap fun j =>
+    [.logicRor .and .x (q j) .x15 (q 7) j, .logicRor .eor .x (q j) (q j) (q j) 63,
+     .logicRor .eor .x (q j) (q j) (q j) 62, .logicRor .eor .x (q j) (q j) (q j) 60]
+
+/-- Bitslice the subkey at `x0` into the entry at `kp`, and step `kp` to the
+next entry. -/
+def keyOne : List Instr :=
+  ([.ldr .x (q 0) .x0 0] : List Instr) ++ keyPlanes ++
+  (List.range 8).map (fun j => .str .x (q j) kp (8 * j)) ++
   ([.addImm .x kp kp 64] : List Instr)
+
+/-- A call of `keyOne`, the one copy of it, which loses `x30`. -/
+def keyCall : Prog isa := .call "vg_camellia_prepare_key" (.block keyOne)
 
 /-- `kp := ` the table. -/
 def tableSetup : List Instr := [movR kp sb, .addImm .x kp kp (8 * keySlot)]
@@ -59,15 +74,16 @@ def groupConsts : Dir → Nat → List Instr
 /-- Encryption's table: the `t1` subkeys from `x0`, in order. -/
 def encKeys : Prog isa :=
   .seq (.block tableSetup)
-    (.loop (.block (keyOne 0 ++ ([.addImm .x .x0 .x0 8, .subImm .x t1 t1 1] : List Instr))) (.nonzero .x t1))
+    (.loop (.seq keyCall (.block [.addImm .x .x0 .x0 8, .subImm .x t1 t1 1])) (.nonzero .x t1))
 
 /-- Decryption's table, for `g` groups, `x0` at word `8 g` and `t1 = 8 g - 2`:
 `kw3, kw4` (words `8 g`, `8 g + 1`), words `8 g - 1` down to 2, then
 `kw1, kw2`. -/
 def decKeys : Prog isa :=
-  .seq (.block (tableSetup ++ keyOne 0 ++ keyOne 8 ++ ([.subImm .x .x0 .x0 8] : List Instr)))
-    (.seq (.loop (.block (keyOne 0 ++ ([.subImm .x .x0 .x0 8, .subImm .x t1 t1 1] : List Instr))) (.nonzero .x t1))
-      (.block (([.subImm .x .x0 .x0 8] : List Instr) ++ keyOne 0 ++ keyOne 8)))
+  .seq (.block tableSetup) (.seq keyCall (.seq (.block [.addImm .x .x0 .x0 8]) (.seq keyCall
+    (.seq (.block [.subImm .x .x0 .x0 16])
+      (.seq (.loop (.seq keyCall (.block [.subImm .x .x0 .x0 8, .subImm .x t1 t1 1])) (.nonzero .x t1))
+        (.seq (.block [.subImm .x .x0 .x0 8]) (.seq keyCall (.seq (.block [.addImm .x .x0 .x0 8]) keyCall))))))))
 
 /-- The table for 18 rounds (`t0 = 0`) or 24, and `x4` at its
 postwhitening entry: the branches set only `groupConsts`, and one copy of
@@ -91,33 +107,38 @@ def whiten : List Instr :=
   ((List.range 8).flatMap fun j =>
     [ldS t0 (d2Slot + j), .ldr .x u7 kp (8 * (8 + j)), eorR t0 t0 u7, stS (d2Slot + j) t0])
 
+/-- Calls of the one copy of `toBs` and of `fromBs`, which lose `x30`. -/
+def toBsCall : Prog isa := .call "vg_camellia_to_bs" (.block toBs)
+def fromBsCall : Prog isa := .call "vg_camellia_from_bs" (.block fromBs)
+
 /-- Bitslice both halves, `D2` to its slots and `D1` into the state, and
 whiten them with the first two entries; `kp` is left at the first round's. -/
-def head : List Instr :=
-  tableSetup ++ loadWords 1 ++ toBs ++ storeHalf d2Slot ++ loadWords 0 ++ toBs ++ whiten ++
-  ([.addImm .x kp kp 128] : List Instr)
+def head : Prog isa :=
+  .seq (.block (tableSetup ++ loadWords 1)) (.seq toBsCall (.seq (.block (storeHalf d2Slot ++ loadWords 0))
+    (.seq toBsCall (.block (whiten ++ ([.addImm .x kp kp 128] : List Instr))))))
 
 /-- Two rounds: `D2 ^= F(D1, k)`, `D1 ^= F(D2, k')`, with the state holding
 `D1` before and after; `t0` is zero when `kp` reaches `x0`. -/
-def pairBody : List Instr :=
-  round 0 d2Slot ++ round 8 d1Slot ++ ([.addImm .x kp kp 128, .sub .x t0 kp .x0] : List Instr)
+def pairBody : Prog isa :=
+  .seq (round 0 d2Slot) (.seq (round 8 d1Slot) (.block [.addImm .x kp kp 128, .sub .x t0 kp .x0]))
 
 /-- Six rounds, then FL and FLINV unless they were the last; `t0` is zero
 when `kp` is at the postwhitening's entry. -/
 def groupBody : Prog isa :=
   .seq (.block [.addImm .x .x0 kp 384])
-    (.seq (.loop (.block pairBody) (.nonzero .x t0))
+    (.seq (.loop pairBody (.nonzero .x t0))
       (.seq (.block [.sub .x t0 kp .x4])
         (.seq (.ite (.nonzero .x t0) (.block flLayer) (.block []))
           (.block [.sub .x t0 kp .x4]))))
 
 /-- The postwhitening, and the halves back to the blocks, swapped: `D2`
 to the left halves, `D1` to the right. -/
-def tail : List Instr :=
-  keyXor 8 ++ fromBs ++ storeWords 1 ++ loadHalf d2Slot ++ keyXor 0 ++ fromBs ++ storeWords 0
+def tail : Prog isa :=
+  .seq (.block (keyXor 8)) (.seq fromBsCall (.seq (.block (storeWords 1 ++ loadHalf d2Slot ++ keyXor 0))
+    (.seq fromBsCall (.block (storeWords 0)))))
 
 /-- The eight blocks in the tail buffer, in place. -/
-def crypt8 : Prog isa := .seq (.block head) (.seq (.loop groupBody (.nonzero .x t0)) (.block tail))
+def crypt8 : Prog isa := .seq head (.seq (.loop groupBody (.nonzero .x t0)) tail)
 
 /-! ## Copying blocks -/
 
