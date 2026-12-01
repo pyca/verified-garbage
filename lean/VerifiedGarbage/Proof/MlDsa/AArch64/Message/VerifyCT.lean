@@ -635,7 +635,8 @@ theorem leave_taint : (taint.check (AArch64.Taint.ofRegs [.x28]) (.block leave) 
 
 theorem enterS_taint (p : Params) :
     (taint.check (AArch64.Taint.ofRegs [.x7]) (.block (enter .x7 p signSaves)) (.block [])).isSome = true := by
-  rfl
+  unfold enter Impl.MlKem.AArch64.movImm Impl.MlKem.AArch64.movkNz
+  (repeat' split) <;> rfl
 
 end
 

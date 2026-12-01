@@ -260,7 +260,7 @@ theorem footer_ok {s : State} {a : Ptr} (ha : a.1∈VG.Proof.MlDsa.AArch64.keptR
     split
     · rfl
     · unfold Impl.MlDsa.AArch64.Call.movV
-      split <;> rfl)
+      (repeat' split) <;> rfl)
   unfold footer
   have h1 : a.1≠.x1 := by intro h; rw [h] at ha; revert ha; decide
   refine VG.Proof.MlDsa.AArch64.lea_ok h1.symm a.2 fun b hb hp => ?_

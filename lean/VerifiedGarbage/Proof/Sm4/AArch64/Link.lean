@@ -5,7 +5,6 @@ public import VerifiedGarbage.Proof.Framework.TacticTemplate
 public meta import VerifiedGarbage.Proof.Framework.TacticTemplate
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Modes.AArch64.ViaV
-public import VerifiedGarbage.Proof.Sm4.AArch64.CryptSum
 public import VerifiedGarbage.Proof.Sm4.AArch64.Lit
 public import VerifiedGarbage.Proof.Sm4.SboxTable
 import VerifiedGarbage.Proof.Framework.AArch64.CallLink

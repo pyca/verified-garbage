@@ -51,8 +51,13 @@ bl {vg_brainpoolp256r1_check_point}
 bl {vg_brainpoolp256r1_mul}
 .inst 0x4e083fbe,0xd29e6de1,0xf2b81801,0xf2c9ae41,0xf2e0ba41,0xf9009001,0xd297eb21,0xf2b98a21
 .inst 0xf2c94921,0xf2e15861,0xf9009401,0xd29d3b21,0xf2aafe41,0xf2d31261,0xf2ec9941,0xf9009801
-.inst 0xd29927c1,0xf2a8d461,0xf2deaec1,0xf2e2c681,0xf9009c01,0x4e081fdd
-bl {vg_brainpoolp256r1_inv_mod_p}
+.inst 0xd29927c1,0xf2a8d461,0xf2deaec1,0xf2e2c681,0xf9009c01,0xf9402001,0xf9050401,0xf9402401
+.inst 0xf9050801,0xf9402801,0xf9050c01,0xf9402c01,0xf9051001,0xf9412001,0xf9051401,0xf9412401
+.inst 0xf9051801,0xf9412801,0xf9051c01,0xf9412c01,0xf9052001,0xd29c76e1,0xf2a203a1,0xf2c76f61
+.inst 0xf2f8c7c1,0xf9052401,0xd28dd881,0xf2a91e21,0xf2d84b41,0xf2f4ee01,0xf9052801,0xd29283e1
+.inst 0xf2b95081,0xf2c13421,0xf2e346a1,0xf9052c01,0xd28d7921,0xf2a0e701,0xf2cfbd81,0xf2ebfba1
+.inst 0xf9053001,0xd2913721,0xf2b9dfa1,0xf2cab201,0xf2f8d4e1,0xf9053401,0x4e081fdd
+bl {vg_inv4}
 .inst 0x4e083fbe,0x4e181fdf,0x4e081ebf,0x4e081ede,0x4e181efe,0x4e081f1b,0x4e181f3b,0x91120015
 .inst 0x91080016,0x910f8017
 bl {vg_brainpoolp256r1_prod}
@@ -76,7 +81,7 @@ bl {vg_brainpoolp256r1_prod}
         vg_brainpoolp256r1_setup = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_setup::vg_brainpoolp256r1_setup,
         vg_brainpoolp256r1_check_point = sym super::ec_brainpoolp256r1_compressed::vg_brainpoolp256r1_check_point::vg_brainpoolp256r1_check_point,
         vg_brainpoolp256r1_mul = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_mul::vg_brainpoolp256r1_mul,
-        vg_brainpoolp256r1_inv_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_inv_mod_p::vg_brainpoolp256r1_inv_mod_p,
+        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_brainpoolp256r1_prod = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_prod::vg_brainpoolp256r1_prod,
     )
 }

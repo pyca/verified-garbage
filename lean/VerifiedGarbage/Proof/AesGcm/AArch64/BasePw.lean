@@ -175,14 +175,6 @@ theorem openBasePwSat_pre : ∃ s, (Proof.Gcm.openWithPowersContract AArch64.abi
 
 /-! ## The functions -/
 
-/-- `vg_aes_gcm_seal_with_powers` of the implementations `v`: their `seal`. -/
-theorem sealBasePw_verified (v : GcmImpl) (hMK : Proof.Gcm.AArch64.Pmull.MulKey) :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackArgScratch 2576 1 (sealCode v))
-      (Proof.Gcm.sealWithPowersContract AArch64.abi 2576) :=
-  Verified.dropTrailingRo (sig := Spec.Gcm.sealSig) (nm := "pw") (e := .u64) (n := 16)
-    (Proof.AesGcm.seal_keyed (sealCode_framed v hMK)) (by decide) sealWithPowersPre_imp
-    sealWithPowersPost_of (fun _ _ _ _ _ _ _ _ _ => trivial) sealBasePwSat_pre
-
 /-- `vg_aes_gcm_open_with_powers` of the implementations `v`: their `open`. -/
 theorem openBasePw_verified (v : GcmImpl) (hMK : Proof.Gcm.AArch64.Pmull.MulKey) :
     Verified AArch64.target (Impl.StackScratch.AArch64.withStackArgScratch 2592 2 (openCode v))

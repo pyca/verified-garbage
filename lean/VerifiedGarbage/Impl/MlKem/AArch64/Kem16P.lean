@@ -83,7 +83,7 @@ def prfOut (bt N : Nat) : List Instr :=
 
 /-- A main squeeze computing `PRF₂(r, N)` in the third state. -/
 def slotPrf (sha3 : Bool) (sd bt N : Nat) : Prog isa :=
-  .seq (.block (prfBlock sd N)) (.seq (Hybrid.x3call sha3) (.block (Hybrid.squeezeTail ++ prfOut bt N)))
+  .seq (.block (prfBlock sd N)) (.seq (Hybrid.x3call sha3) (.seq Paired.squeezeTailCall (.block (prfOut bt N))))
 
 /-- Main squeeze `k` of a pair whose first `m` squeezes compute `PRF₂(r, N₀)`, …. -/
 def stepP (sha3 : Bool) (sd bt N₀ m k : Nat) : Prog isa :=
@@ -96,7 +96,7 @@ def pairP (sha3 : Bool) (sb ss off sd bt : Nat) (L : KemLay) (a N₀ m : Nat) : 
     .seq (stepP sha3 sd bt N₀ m 0) (.seq (stepP sha3 sd bt N₀ m 1) (stepP sha3 sd bt N₀ m 2)),
     .block Rej8.rejConsts,
     Paired.rejectBoth (off+1024*a) (off+1024*(a+1)) true,
-    .ite (.zero .x .x6) (Paired.extraPair sha3 true) (.block []),
+    .ite (.zero .x .x6) (Paired.extraPairCall sha3 true) (.block []),
     .block ((Paired.saved.zipIdx.reverse.map fun (r,i) => .ldr .x r .x19 (1800+8*i)))]
 
 /-- Share a PRF pair across the hash variants and the encapsulation and

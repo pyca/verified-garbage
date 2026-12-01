@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 public import VerifiedGarbage.Proof.Blowfish.AArch64.EcbMain
 public import VerifiedGarbage.Proof.Blowfish.AArch64.ConstantTime
 public import VerifiedGarbage.Proof.Blowfish.Scratch
@@ -61,9 +62,11 @@ theorem publicRegs_four (s₁ s₂ : State) :
 theorem ecb_ok (up : Bool) (s : State) (hs : (ecbC up).pre s) :
     ∃ t s', Exec isa (ecb up) s t s' ∧ abiPreserved s s' ∧ (ecbC up).post s s' := by
   obtain ⟨hrd, hwr, keyData, keyBuf, dataBuf, fit⟩ := hs
-  obtain ⟨t, s', he, ⟨hb, hv⟩, hg⟩ := WP.gprs (c := ecb up) (ecb_correct up ⟨hrd, hwr, keyData, keyBuf,
-    dataBuf, fit⟩) (rs := preserved) (by cases up <;> lit_decide) (by cases up <;> rfl)
-  refine ⟨t, s', he, ⟨hg, VG.AArch64.Exec.sp he, fun r hr => by rw [hv r hr]⟩,
+  obtain ⟨t, s', he, ⟨hb, hv⟩, hg⟩ := CallLink.WP.gprsLink (c := ecb up) (rs := preserved.filter (· ≠ .x30))
+    (by cases up <;> lit_decide) (by cases up <;> lit_decide) (by decide)
+    (ecb_correct up ⟨hrd, hwr, keyData, keyBuf, dataBuf, fit⟩)
+  refine ⟨t, s', he, ⟨fun r hr => hg r ((Decidable.em (r = .x30)).imp_right fun h =>
+    List.mem_filter.mpr ⟨hr, by simpa using h⟩), VG.AArch64.Exec.sp he, fun r hr => by rw [hv r hr]⟩,
     ecb_blocks _ _ _ _ _ _ hb⟩
 
 theorem encrypt_verified : Verified target encrypt (Proof.Blowfish.ecbEncryptScratchContract abi 0) := by

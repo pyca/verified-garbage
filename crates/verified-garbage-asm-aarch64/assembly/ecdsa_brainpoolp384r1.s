@@ -443,8 +443,67 @@ vg_ecdsa_brainpoolp384r1_verify:
 	movz x3, #544, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_n}
 	umov x30, v29.d[0]
+	ldr x1, [x0, #112]
+	str x1, [x0, #3816]
+	ldr x1, [x0, #120]
+	str x1, [x0, #3824]
+	ldr x1, [x0, #128]
+	str x1, [x0, #3832]
+	ldr x1, [x0, #136]
+	str x1, [x0, #3840]
+	ldr x1, [x0, #144]
+	str x1, [x0, #3848]
+	ldr x1, [x0, #152]
+	str x1, [x0, #3856]
+	ldr x1, [x0, #1840]
+	str x1, [x0, #3864]
+	ldr x1, [x0, #1848]
+	str x1, [x0, #3872]
+	ldr x1, [x0, #1856]
+	str x1, [x0, #3880]
+	ldr x1, [x0, #1864]
+	str x1, [x0, #3888]
+	ldr x1, [x0, #1872]
+	str x1, [x0, #3896]
+	ldr x1, [x0, #1880]
+	str x1, [x0, #3904]
+	movz x1, #15548, lsl #0
+	movk x1, #1812, lsl #16
+	movk x1, #52619, lsl #32
+	movk x1, #17915, lsl #48
+	str x1, [x0, #3912]
+	movz x1, #27909, lsl #0
+	movk x1, #36993, lsl #16
+	movk x1, #34363, lsl #32
+	movk x1, #1856, lsl #48
+	str x1, [x0, #3920]
+	movz x1, #271, lsl #0
+	movk x1, #32264, lsl #16
+	movk x1, #665, lsl #32
+	movk x1, #19908, lsl #48
+	str x1, [x0, #3928]
+	movz x1, #52452, lsl #0
+	movk x1, #39863, lsl #16
+	movk x1, #14003, lsl #32
+	movk x1, #42884, lsl #48
+	str x1, [x0, #3936]
+	movz x1, #14629, lsl #0
+	movk x1, #37464, lsl #16
+	movk x1, #23889, lsl #32
+	movk x1, #17818, lsl #48
+	str x1, [x0, #3944]
+	movz x1, #6957, lsl #0
+	movk x1, #65374, lsl #16
+	movk x1, #3314, lsl #32
+	movk x1, #33775, lsl #48
+	str x1, [x0, #3952]
+	movz x1, #48019, lsl #0
+	movk x1, #23733, lsl #16
+	movk x1, #56618, lsl #32
+	movk x1, #23806, lsl #48
+	str x1, [x0, #3960]
 	mov v29.d[0], x30
-	bl {vg_brainpoolp384r1_inv_mod_n}
+	bl {vg_inv6}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #1984, lsl #0
@@ -576,1159 +635,151 @@ vg_ecdsa_brainpoolp384r1_verify:
 	movk x1, #20078, lsl #32
 	movk x1, #17152, lsl #48
 	str x1, [x0, #680]
-	movz x19, #1, lsl #0
+	movz x19, #15, lsl #0
 27:
-	sub x2, x19, #15
+	sub x19, x19, #1
+	movz x5, #3, lsl #0
+	and x2, x19, x5
+	eor x2, x2, x5
 	cbz x2, 28f
-	sub x2, x19, #14
+	movz x2, #14, lsl #0
+	sub x2, x2, x19
 	cbz x2, 210f
-	sub x2, x19, #13
-	cbz x2, 212f
-	sub x2, x19, #12
-	cbz x2, 214f
-	sub x2, x19, #11
-	cbz x2, 216f
-	sub x2, x19, #10
-	cbz x2, 218f
-	sub x2, x19, #9
-	cbz x2, 220f
-	sub x2, x19, #8
-	cbz x2, 222f
-	sub x2, x19, #7
-	cbz x2, 224f
-	sub x2, x19, #6
-	cbz x2, 226f
-	sub x2, x19, #5
-	cbz x2, 228f
-	sub x2, x19, #4
-	cbz x2, 230f
-	sub x2, x19, #3
-	cbz x2, 232f
-	sub x2, x19, #2
-	cbz x2, 234f
-	sub x2, x19, #1
-	cbz x2, 236f
-	b 237f
-236:
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #736]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #744]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #752]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #760]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #768]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #776]
-	movz x1, #5037, lsl #0
-	movk x1, #52984, lsl #16
-	movk x1, #65516, lsl #32
-	movk x1, #30904, lsl #48
-	str x1, [x0, #784]
-	movz x1, #58766, lsl #0
-	movk x1, #28642, lsl #16
-	movk x1, #22742, lsl #32
-	movk x1, #21292, lsl #48
-	str x1, [x0, #792]
-	movz x1, #61148, lsl #0
-	movk x1, #32840, lsl #16
-	movk x1, #9702, lsl #32
-	movk x1, #60750, lsl #48
-	str x1, [x0, #800]
-	movz x1, #43339, lsl #0
-	movk x1, #4779, lsl #16
-	movk x1, #36598, lsl #32
-	movk x1, #60112, lsl #48
-	str x1, [x0, #808]
-	movz x1, #48672, lsl #0
-	movk x1, #44825, lsl #16
-	movk x1, #36993, lsl #32
-	movk x1, #61602, lsl #48
-	str x1, [x0, #816]
-	movz x1, #37591, lsl #0
-	movk x1, #23751, lsl #16
-	movk x1, #57725, lsl #32
-	movk x1, #29510, lsl #48
-	str x1, [x0, #824]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #832]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #840]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #848]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #856]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #864]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #872]
-	ldr x1, [x0, #448]
-	str x1, [x0, #2032]
-	ldr x1, [x0, #456]
-	str x1, [x0, #2040]
-	ldr x1, [x0, #464]
-	str x1, [x0, #2048]
-	ldr x1, [x0, #472]
-	str x1, [x0, #2056]
-	ldr x1, [x0, #480]
-	str x1, [x0, #2064]
-	ldr x1, [x0, #488]
-	str x1, [x0, #2072]
-	ldr x1, [x0, #496]
-	str x1, [x0, #2080]
-	ldr x1, [x0, #504]
-	str x1, [x0, #2088]
-	ldr x1, [x0, #512]
-	str x1, [x0, #2096]
-	ldr x1, [x0, #520]
-	str x1, [x0, #2104]
-	ldr x1, [x0, #528]
-	str x1, [x0, #2112]
-	ldr x1, [x0, #536]
-	str x1, [x0, #2120]
-	ldr x1, [x0, #304]
-	str x1, [x0, #1840]
-	ldr x1, [x0, #312]
-	str x1, [x0, #1848]
-	ldr x1, [x0, #320]
-	str x1, [x0, #1856]
-	ldr x1, [x0, #328]
-	str x1, [x0, #1864]
-	ldr x1, [x0, #336]
-	str x1, [x0, #1872]
-	ldr x1, [x0, #344]
-	str x1, [x0, #1880]
-237:
-	b 235f
-234:
-	ldr x1, [x0, #5280]
-	str x1, [x0, #736]
-	ldr x1, [x0, #5288]
-	str x1, [x0, #744]
-	ldr x1, [x0, #5296]
-	str x1, [x0, #752]
-	ldr x1, [x0, #5304]
-	str x1, [x0, #760]
-	ldr x1, [x0, #5312]
-	str x1, [x0, #768]
-	ldr x1, [x0, #5320]
-	str x1, [x0, #776]
-	ldr x1, [x0, #5328]
-	str x1, [x0, #784]
-	ldr x1, [x0, #5336]
-	str x1, [x0, #792]
-	ldr x1, [x0, #5344]
-	str x1, [x0, #800]
-	ldr x1, [x0, #5352]
-	str x1, [x0, #808]
-	ldr x1, [x0, #5360]
-	str x1, [x0, #816]
-	ldr x1, [x0, #5368]
-	str x1, [x0, #824]
-	ldr x1, [x0, #5376]
-	str x1, [x0, #832]
-	ldr x1, [x0, #5384]
-	str x1, [x0, #840]
-	ldr x1, [x0, #5392]
-	str x1, [x0, #848]
-	ldr x1, [x0, #5400]
-	str x1, [x0, #856]
-	ldr x1, [x0, #5408]
-	str x1, [x0, #864]
-	ldr x1, [x0, #5416]
-	str x1, [x0, #872]
-	ldr x1, [x0, #448]
-	str x1, [x0, #2032]
-	ldr x1, [x0, #456]
-	str x1, [x0, #2040]
-	ldr x1, [x0, #464]
-	str x1, [x0, #2048]
-	ldr x1, [x0, #472]
-	str x1, [x0, #2056]
-	ldr x1, [x0, #480]
-	str x1, [x0, #2064]
-	ldr x1, [x0, #488]
-	str x1, [x0, #2072]
-	ldr x1, [x0, #496]
-	str x1, [x0, #2080]
-	ldr x1, [x0, #504]
-	str x1, [x0, #2088]
-	ldr x1, [x0, #512]
-	str x1, [x0, #2096]
-	ldr x1, [x0, #520]
-	str x1, [x0, #2104]
-	ldr x1, [x0, #528]
-	str x1, [x0, #2112]
-	ldr x1, [x0, #536]
-	str x1, [x0, #2120]
-	ldr x1, [x0, #304]
-	str x1, [x0, #1840]
-	ldr x1, [x0, #312]
-	str x1, [x0, #1848]
-	ldr x1, [x0, #320]
-	str x1, [x0, #1856]
-	ldr x1, [x0, #328]
-	str x1, [x0, #1864]
-	ldr x1, [x0, #336]
-	str x1, [x0, #1872]
-	ldr x1, [x0, #344]
-	str x1, [x0, #1880]
-235:
-	b 233f
-232:
-	ldr x1, [x0, #5424]
-	str x1, [x0, #736]
-	ldr x1, [x0, #5432]
-	str x1, [x0, #744]
-	ldr x1, [x0, #5440]
-	str x1, [x0, #752]
-	ldr x1, [x0, #5448]
-	str x1, [x0, #760]
-	ldr x1, [x0, #5456]
-	str x1, [x0, #768]
-	ldr x1, [x0, #5464]
-	str x1, [x0, #776]
-	ldr x1, [x0, #5472]
-	str x1, [x0, #784]
-	ldr x1, [x0, #5480]
-	str x1, [x0, #792]
-	ldr x1, [x0, #5488]
-	str x1, [x0, #800]
-	ldr x1, [x0, #5496]
-	str x1, [x0, #808]
-	ldr x1, [x0, #5504]
-	str x1, [x0, #816]
-	ldr x1, [x0, #5512]
-	str x1, [x0, #824]
-	ldr x1, [x0, #5520]
-	str x1, [x0, #832]
-	ldr x1, [x0, #5528]
-	str x1, [x0, #840]
-	ldr x1, [x0, #5536]
-	str x1, [x0, #848]
-	ldr x1, [x0, #5544]
-	str x1, [x0, #856]
-	ldr x1, [x0, #5552]
-	str x1, [x0, #864]
-	ldr x1, [x0, #5560]
-	str x1, [x0, #872]
-	ldr x1, [x0, #448]
-	str x1, [x0, #2032]
-	ldr x1, [x0, #456]
-	str x1, [x0, #2040]
-	ldr x1, [x0, #464]
-	str x1, [x0, #2048]
-	ldr x1, [x0, #472]
-	str x1, [x0, #2056]
-	ldr x1, [x0, #480]
-	str x1, [x0, #2064]
-	ldr x1, [x0, #488]
-	str x1, [x0, #2072]
-	ldr x1, [x0, #496]
-	str x1, [x0, #2080]
-	ldr x1, [x0, #504]
-	str x1, [x0, #2088]
-	ldr x1, [x0, #512]
-	str x1, [x0, #2096]
-	ldr x1, [x0, #520]
-	str x1, [x0, #2104]
-	ldr x1, [x0, #528]
-	str x1, [x0, #2112]
-	ldr x1, [x0, #536]
-	str x1, [x0, #2120]
-	ldr x1, [x0, #304]
-	str x1, [x0, #1840]
-	ldr x1, [x0, #312]
-	str x1, [x0, #1848]
-	ldr x1, [x0, #320]
-	str x1, [x0, #1856]
-	ldr x1, [x0, #328]
-	str x1, [x0, #1864]
-	ldr x1, [x0, #336]
-	str x1, [x0, #1872]
-	ldr x1, [x0, #344]
-	str x1, [x0, #1880]
-233:
-	b 231f
-230:
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #736]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #744]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #752]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #760]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #768]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #776]
-	movz x1, #5037, lsl #0
-	movk x1, #52984, lsl #16
-	movk x1, #65516, lsl #32
-	movk x1, #30904, lsl #48
-	str x1, [x0, #784]
-	movz x1, #58766, lsl #0
-	movk x1, #28642, lsl #16
-	movk x1, #22742, lsl #32
-	movk x1, #21292, lsl #48
-	str x1, [x0, #792]
-	movz x1, #61148, lsl #0
-	movk x1, #32840, lsl #16
-	movk x1, #9702, lsl #32
-	movk x1, #60750, lsl #48
-	str x1, [x0, #800]
-	movz x1, #43339, lsl #0
-	movk x1, #4779, lsl #16
-	movk x1, #36598, lsl #32
-	movk x1, #60112, lsl #48
-	str x1, [x0, #808]
-	movz x1, #48672, lsl #0
-	movk x1, #44825, lsl #16
-	movk x1, #36993, lsl #32
-	movk x1, #61602, lsl #48
-	str x1, [x0, #816]
-	movz x1, #37591, lsl #0
-	movk x1, #23751, lsl #16
-	movk x1, #57725, lsl #32
-	movk x1, #29510, lsl #48
-	str x1, [x0, #824]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #832]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #840]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #848]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #856]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #864]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
-	str x1, [x0, #872]
-	ldr x1, [x0, #1888]
-	str x1, [x0, #2032]
-	ldr x1, [x0, #1896]
-	str x1, [x0, #2040]
-	ldr x1, [x0, #1904]
-	str x1, [x0, #2048]
-	ldr x1, [x0, #1912]
-	str x1, [x0, #2056]
-	ldr x1, [x0, #1920]
-	str x1, [x0, #2064]
-	ldr x1, [x0, #1928]
-	str x1, [x0, #2072]
-	ldr x1, [x0, #2128]
-	str x1, [x0, #2080]
-	ldr x1, [x0, #2136]
-	str x1, [x0, #2088]
-	ldr x1, [x0, #2144]
-	str x1, [x0, #2096]
-	ldr x1, [x0, #2152]
-	str x1, [x0, #2104]
-	ldr x1, [x0, #2160]
-	str x1, [x0, #2112]
-	ldr x1, [x0, #2168]
-	str x1, [x0, #2120]
-	ldr x1, [x0, #304]
-	str x1, [x0, #1840]
-	ldr x1, [x0, #312]
-	str x1, [x0, #1848]
-	ldr x1, [x0, #320]
-	str x1, [x0, #1856]
-	ldr x1, [x0, #328]
-	str x1, [x0, #1864]
-	ldr x1, [x0, #336]
-	str x1, [x0, #1872]
-	ldr x1, [x0, #344]
-	str x1, [x0, #1880]
-231:
-	b 229f
-228:
-	ldr x1, [x0, #5712]
-	str x1, [x0, #736]
-	ldr x1, [x0, #5720]
-	str x1, [x0, #744]
-	ldr x1, [x0, #5728]
-	str x1, [x0, #752]
-	ldr x1, [x0, #5736]
-	str x1, [x0, #760]
-	ldr x1, [x0, #5744]
-	str x1, [x0, #768]
-	ldr x1, [x0, #5752]
-	str x1, [x0, #776]
-	ldr x1, [x0, #5760]
-	str x1, [x0, #784]
-	ldr x1, [x0, #5768]
-	str x1, [x0, #792]
-	ldr x1, [x0, #5776]
-	str x1, [x0, #800]
-	ldr x1, [x0, #5784]
-	str x1, [x0, #808]
-	ldr x1, [x0, #5792]
-	str x1, [x0, #816]
-	ldr x1, [x0, #5800]
-	str x1, [x0, #824]
-	ldr x1, [x0, #5808]
-	str x1, [x0, #832]
-	ldr x1, [x0, #5816]
-	str x1, [x0, #840]
-	ldr x1, [x0, #5824]
-	str x1, [x0, #848]
-	ldr x1, [x0, #5832]
-	str x1, [x0, #856]
-	ldr x1, [x0, #5840]
-	str x1, [x0, #864]
-	ldr x1, [x0, #5848]
-	str x1, [x0, #872]
-	ldr x1, [x0, #448]
-	str x1, [x0, #2032]
-	ldr x1, [x0, #456]
-	str x1, [x0, #2040]
-	ldr x1, [x0, #464]
-	str x1, [x0, #2048]
-	ldr x1, [x0, #472]
-	str x1, [x0, #2056]
-	ldr x1, [x0, #480]
-	str x1, [x0, #2064]
-	ldr x1, [x0, #488]
-	str x1, [x0, #2072]
-	ldr x1, [x0, #496]
-	str x1, [x0, #2080]
-	ldr x1, [x0, #504]
-	str x1, [x0, #2088]
-	ldr x1, [x0, #512]
-	str x1, [x0, #2096]
-	ldr x1, [x0, #520]
-	str x1, [x0, #2104]
-	ldr x1, [x0, #528]
-	str x1, [x0, #2112]
-	ldr x1, [x0, #536]
-	str x1, [x0, #2120]
-	ldr x1, [x0, #304]
-	str x1, [x0, #1840]
-	ldr x1, [x0, #312]
-	str x1, [x0, #1848]
-	ldr x1, [x0, #320]
-	str x1, [x0, #1856]
-	ldr x1, [x0, #328]
-	str x1, [x0, #1864]
-	ldr x1, [x0, #336]
-	str x1, [x0, #1872]
-	ldr x1, [x0, #344]
-	str x1, [x0, #1880]
-229:
-	b 227f
-226:
-	ldr x1, [x0, #5856]
-	str x1, [x0, #736]
-	ldr x1, [x0, #5864]
-	str x1, [x0, #744]
-	ldr x1, [x0, #5872]
-	str x1, [x0, #752]
-	ldr x1, [x0, #5880]
-	str x1, [x0, #760]
-	ldr x1, [x0, #5888]
-	str x1, [x0, #768]
-	ldr x1, [x0, #5896]
-	str x1, [x0, #776]
-	ldr x1, [x0, #5904]
-	str x1, [x0, #784]
-	ldr x1, [x0, #5912]
-	str x1, [x0, #792]
-	ldr x1, [x0, #5920]
-	str x1, [x0, #800]
-	ldr x1, [x0, #5928]
-	str x1, [x0, #808]
-	ldr x1, [x0, #5936]
-	str x1, [x0, #816]
-	ldr x1, [x0, #5944]
-	str x1, [x0, #824]
-	ldr x1, [x0, #5952]
-	str x1, [x0, #832]
-	ldr x1, [x0, #5960]
-	str x1, [x0, #840]
-	ldr x1, [x0, #5968]
-	str x1, [x0, #848]
-	ldr x1, [x0, #5976]
-	str x1, [x0, #856]
-	ldr x1, [x0, #5984]
-	str x1, [x0, #864]
-	ldr x1, [x0, #5992]
-	str x1, [x0, #872]
-	ldr x1, [x0, #448]
-	str x1, [x0, #2032]
-	ldr x1, [x0, #456]
-	str x1, [x0, #2040]
-	ldr x1, [x0, #464]
-	str x1, [x0, #2048]
-	ldr x1, [x0, #472]
-	str x1, [x0, #2056]
-	ldr x1, [x0, #480]
-	str x1, [x0, #2064]
-	ldr x1, [x0, #488]
-	str x1, [x0, #2072]
-	ldr x1, [x0, #496]
-	str x1, [x0, #2080]
-	ldr x1, [x0, #504]
-	str x1, [x0, #2088]
-	ldr x1, [x0, #512]
-	str x1, [x0, #2096]
-	ldr x1, [x0, #520]
-	str x1, [x0, #2104]
-	ldr x1, [x0, #528]
-	str x1, [x0, #2112]
-	ldr x1, [x0, #536]
-	str x1, [x0, #2120]
-	ldr x1, [x0, #304]
-	str x1, [x0, #1840]
-	ldr x1, [x0, #312]
-	str x1, [x0, #1848]
-	ldr x1, [x0, #320]
-	str x1, [x0, #1856]
-	ldr x1, [x0, #328]
-	str x1, [x0, #1864]
-	ldr x1, [x0, #336]
-	str x1, [x0, #1872]
-	ldr x1, [x0, #344]
-	str x1, [x0, #1880]
-227:
-	b 225f
-224:
-	ldr x1, [x0, #6000]
-	str x1, [x0, #736]
-	ldr x1, [x0, #6008]
-	str x1, [x0, #744]
-	ldr x1, [x0, #6016]
-	str x1, [x0, #752]
-	ldr x1, [x0, #6024]
-	str x1, [x0, #760]
-	ldr x1, [x0, #6032]
-	str x1, [x0, #768]
-	ldr x1, [x0, #6040]
-	str x1, [x0, #776]
-	ldr x1, [x0, #6048]
-	str x1, [x0, #784]
-	ldr x1, [x0, #6056]
-	str x1, [x0, #792]
-	ldr x1, [x0, #6064]
-	str x1, [x0, #800]
-	ldr x1, [x0, #6072]
-	str x1, [x0, #808]
-	ldr x1, [x0, #6080]
-	str x1, [x0, #816]
-	ldr x1, [x0, #6088]
-	str x1, [x0, #824]
-	ldr x1, [x0, #6096]
-	str x1, [x0, #832]
-	ldr x1, [x0, #6104]
-	str x1, [x0, #840]
-	ldr x1, [x0, #6112]
-	str x1, [x0, #848]
-	ldr x1, [x0, #6120]
-	str x1, [x0, #856]
-	ldr x1, [x0, #6128]
-	str x1, [x0, #864]
-	ldr x1, [x0, #6136]
-	str x1, [x0, #872]
-	ldr x1, [x0, #448]
-	str x1, [x0, #2032]
-	ldr x1, [x0, #456]
-	str x1, [x0, #2040]
-	ldr x1, [x0, #464]
-	str x1, [x0, #2048]
-	ldr x1, [x0, #472]
-	str x1, [x0, #2056]
-	ldr x1, [x0, #480]
-	str x1, [x0, #2064]
-	ldr x1, [x0, #488]
-	str x1, [x0, #2072]
-	ldr x1, [x0, #496]
-	str x1, [x0, #2080]
-	ldr x1, [x0, #504]
-	str x1, [x0, #2088]
-	ldr x1, [x0, #512]
-	str x1, [x0, #2096]
-	ldr x1, [x0, #520]
-	str x1, [x0, #2104]
-	ldr x1, [x0, #528]
-	str x1, [x0, #2112]
-	ldr x1, [x0, #536]
-	str x1, [x0, #2120]
-	ldr x1, [x0, #304]
-	str x1, [x0, #1840]
-	ldr x1, [x0, #312]
-	str x1, [x0, #1848]
-	ldr x1, [x0, #320]
-	str x1, [x0, #1856]
-	ldr x1, [x0, #328]
-	str x1, [x0, #1864]
-	ldr x1, [x0, #336]
-	str x1, [x0, #1872]
-	ldr x1, [x0, #344]
-	str x1, [x0, #1880]
-225:
-	b 223f
-222:
-	ldr x1, [x0, #5712]
-	str x1, [x0, #736]
-	ldr x1, [x0, #5720]
-	str x1, [x0, #744]
-	ldr x1, [x0, #5728]
-	str x1, [x0, #752]
-	ldr x1, [x0, #5736]
-	str x1, [x0, #760]
-	ldr x1, [x0, #5744]
-	str x1, [x0, #768]
-	ldr x1, [x0, #5752]
-	str x1, [x0, #776]
-	ldr x1, [x0, #5760]
-	str x1, [x0, #784]
-	ldr x1, [x0, #5768]
-	str x1, [x0, #792]
-	ldr x1, [x0, #5776]
-	str x1, [x0, #800]
-	ldr x1, [x0, #5784]
-	str x1, [x0, #808]
-	ldr x1, [x0, #5792]
-	str x1, [x0, #816]
-	ldr x1, [x0, #5800]
-	str x1, [x0, #824]
-	ldr x1, [x0, #5808]
-	str x1, [x0, #832]
-	ldr x1, [x0, #5816]
-	str x1, [x0, #840]
-	ldr x1, [x0, #5824]
-	str x1, [x0, #848]
-	ldr x1, [x0, #5832]
-	str x1, [x0, #856]
-	ldr x1, [x0, #5840]
-	str x1, [x0, #864]
-	ldr x1, [x0, #5848]
-	str x1, [x0, #872]
-	ldr x1, [x0, #1888]
-	str x1, [x0, #2032]
-	ldr x1, [x0, #1896]
-	str x1, [x0, #2040]
-	ldr x1, [x0, #1904]
-	str x1, [x0, #2048]
-	ldr x1, [x0, #1912]
-	str x1, [x0, #2056]
-	ldr x1, [x0, #1920]
-	str x1, [x0, #2064]
-	ldr x1, [x0, #1928]
-	str x1, [x0, #2072]
-	ldr x1, [x0, #2128]
-	str x1, [x0, #2080]
-	ldr x1, [x0, #2136]
-	str x1, [x0, #2088]
-	ldr x1, [x0, #2144]
-	str x1, [x0, #2096]
-	ldr x1, [x0, #2152]
-	str x1, [x0, #2104]
-	ldr x1, [x0, #2160]
-	str x1, [x0, #2112]
-	ldr x1, [x0, #2168]
-	str x1, [x0, #2120]
-	ldr x1, [x0, #304]
-	str x1, [x0, #1840]
-	ldr x1, [x0, #312]
-	str x1, [x0, #1848]
-	ldr x1, [x0, #320]
-	str x1, [x0, #1856]
-	ldr x1, [x0, #328]
-	str x1, [x0, #1864]
-	ldr x1, [x0, #336]
-	str x1, [x0, #1872]
-	ldr x1, [x0, #344]
-	str x1, [x0, #1880]
-223:
-	b 221f
-220:
-	ldr x1, [x0, #6288]
-	str x1, [x0, #736]
-	ldr x1, [x0, #6296]
-	str x1, [x0, #744]
-	ldr x1, [x0, #6304]
-	str x1, [x0, #752]
-	ldr x1, [x0, #6312]
-	str x1, [x0, #760]
-	ldr x1, [x0, #6320]
-	str x1, [x0, #768]
-	ldr x1, [x0, #6328]
-	str x1, [x0, #776]
-	ldr x1, [x0, #6336]
-	str x1, [x0, #784]
-	ldr x1, [x0, #6344]
-	str x1, [x0, #792]
-	ldr x1, [x0, #6352]
-	str x1, [x0, #800]
-	ldr x1, [x0, #6360]
-	str x1, [x0, #808]
-	ldr x1, [x0, #6368]
-	str x1, [x0, #816]
-	ldr x1, [x0, #6376]
-	str x1, [x0, #824]
-	ldr x1, [x0, #6384]
-	str x1, [x0, #832]
-	ldr x1, [x0, #6392]
-	str x1, [x0, #840]
-	ldr x1, [x0, #6400]
-	str x1, [x0, #848]
-	ldr x1, [x0, #6408]
-	str x1, [x0, #856]
-	ldr x1, [x0, #6416]
-	str x1, [x0, #864]
-	ldr x1, [x0, #6424]
-	str x1, [x0, #872]
-	ldr x1, [x0, #448]
-	str x1, [x0, #2032]
-	ldr x1, [x0, #456]
-	str x1, [x0, #2040]
-	ldr x1, [x0, #464]
-	str x1, [x0, #2048]
-	ldr x1, [x0, #472]
-	str x1, [x0, #2056]
-	ldr x1, [x0, #480]
-	str x1, [x0, #2064]
-	ldr x1, [x0, #488]
-	str x1, [x0, #2072]
-	ldr x1, [x0, #496]
-	str x1, [x0, #2080]
-	ldr x1, [x0, #504]
-	str x1, [x0, #2088]
-	ldr x1, [x0, #512]
-	str x1, [x0, #2096]
-	ldr x1, [x0, #520]
-	str x1, [x0, #2104]
-	ldr x1, [x0, #528]
-	str x1, [x0, #2112]
-	ldr x1, [x0, #536]
-	str x1, [x0, #2120]
-	ldr x1, [x0, #304]
-	str x1, [x0, #1840]
-	ldr x1, [x0, #312]
-	str x1, [x0, #1848]
-	ldr x1, [x0, #320]
-	str x1, [x0, #1856]
-	ldr x1, [x0, #328]
-	str x1, [x0, #1864]
-	ldr x1, [x0, #336]
-	str x1, [x0, #1872]
-	ldr x1, [x0, #344]
-	str x1, [x0, #1880]
-221:
-	b 219f
-218:
-	ldr x1, [x0, #6432]
-	str x1, [x0, #736]
-	ldr x1, [x0, #6440]
-	str x1, [x0, #744]
-	ldr x1, [x0, #6448]
-	str x1, [x0, #752]
-	ldr x1, [x0, #6456]
-	str x1, [x0, #760]
-	ldr x1, [x0, #6464]
-	str x1, [x0, #768]
-	ldr x1, [x0, #6472]
-	str x1, [x0, #776]
-	ldr x1, [x0, #6480]
-	str x1, [x0, #784]
-	ldr x1, [x0, #6488]
-	str x1, [x0, #792]
-	ldr x1, [x0, #6496]
-	str x1, [x0, #800]
-	ldr x1, [x0, #6504]
-	str x1, [x0, #808]
-	ldr x1, [x0, #6512]
-	str x1, [x0, #816]
-	ldr x1, [x0, #6520]
-	str x1, [x0, #824]
-	ldr x1, [x0, #6528]
-	str x1, [x0, #832]
-	ldr x1, [x0, #6536]
-	str x1, [x0, #840]
-	ldr x1, [x0, #6544]
-	str x1, [x0, #848]
-	ldr x1, [x0, #6552]
-	str x1, [x0, #856]
-	ldr x1, [x0, #6560]
-	str x1, [x0, #864]
-	ldr x1, [x0, #6568]
-	str x1, [x0, #872]
-	ldr x1, [x0, #448]
-	str x1, [x0, #2032]
-	ldr x1, [x0, #456]
-	str x1, [x0, #2040]
-	ldr x1, [x0, #464]
-	str x1, [x0, #2048]
-	ldr x1, [x0, #472]
-	str x1, [x0, #2056]
-	ldr x1, [x0, #480]
-	str x1, [x0, #2064]
-	ldr x1, [x0, #488]
-	str x1, [x0, #2072]
-	ldr x1, [x0, #496]
-	str x1, [x0, #2080]
-	ldr x1, [x0, #504]
-	str x1, [x0, #2088]
-	ldr x1, [x0, #512]
-	str x1, [x0, #2096]
-	ldr x1, [x0, #520]
-	str x1, [x0, #2104]
-	ldr x1, [x0, #528]
-	str x1, [x0, #2112]
-	ldr x1, [x0, #536]
-	str x1, [x0, #2120]
-	ldr x1, [x0, #304]
-	str x1, [x0, #1840]
-	ldr x1, [x0, #312]
-	str x1, [x0, #1848]
-	ldr x1, [x0, #320]
-	str x1, [x0, #1856]
-	ldr x1, [x0, #328]
-	str x1, [x0, #1864]
-	ldr x1, [x0, #336]
-	str x1, [x0, #1872]
-	ldr x1, [x0, #344]
-	str x1, [x0, #1880]
-219:
-	b 217f
-216:
-	ldr x1, [x0, #6576]
-	str x1, [x0, #736]
-	ldr x1, [x0, #6584]
-	str x1, [x0, #744]
-	ldr x1, [x0, #6592]
-	str x1, [x0, #752]
-	ldr x1, [x0, #6600]
-	str x1, [x0, #760]
-	ldr x1, [x0, #6608]
-	str x1, [x0, #768]
-	ldr x1, [x0, #6616]
-	str x1, [x0, #776]
-	ldr x1, [x0, #6624]
-	str x1, [x0, #784]
-	ldr x1, [x0, #6632]
-	str x1, [x0, #792]
-	ldr x1, [x0, #6640]
-	str x1, [x0, #800]
-	ldr x1, [x0, #6648]
-	str x1, [x0, #808]
-	ldr x1, [x0, #6656]
-	str x1, [x0, #816]
-	ldr x1, [x0, #6664]
-	str x1, [x0, #824]
-	ldr x1, [x0, #6672]
-	str x1, [x0, #832]
-	ldr x1, [x0, #6680]
-	str x1, [x0, #840]
-	ldr x1, [x0, #6688]
-	str x1, [x0, #848]
-	ldr x1, [x0, #6696]
-	str x1, [x0, #856]
-	ldr x1, [x0, #6704]
-	str x1, [x0, #864]
-	ldr x1, [x0, #6712]
-	str x1, [x0, #872]
-	ldr x1, [x0, #448]
-	str x1, [x0, #2032]
-	ldr x1, [x0, #456]
-	str x1, [x0, #2040]
-	ldr x1, [x0, #464]
-	str x1, [x0, #2048]
-	ldr x1, [x0, #472]
-	str x1, [x0, #2056]
-	ldr x1, [x0, #480]
-	str x1, [x0, #2064]
-	ldr x1, [x0, #488]
-	str x1, [x0, #2072]
-	ldr x1, [x0, #496]
-	str x1, [x0, #2080]
-	ldr x1, [x0, #504]
-	str x1, [x0, #2088]
-	ldr x1, [x0, #512]
-	str x1, [x0, #2096]
-	ldr x1, [x0, #520]
-	str x1, [x0, #2104]
-	ldr x1, [x0, #528]
-	str x1, [x0, #2112]
-	ldr x1, [x0, #536]
-	str x1, [x0, #2120]
-	ldr x1, [x0, #304]
-	str x1, [x0, #1840]
-	ldr x1, [x0, #312]
-	str x1, [x0, #1848]
-	ldr x1, [x0, #320]
-	str x1, [x0, #1856]
-	ldr x1, [x0, #328]
-	str x1, [x0, #1864]
-	ldr x1, [x0, #336]
-	str x1, [x0, #1872]
-	ldr x1, [x0, #344]
-	str x1, [x0, #1880]
-217:
-	b 215f
-214:
-	ldr x1, [x0, #6288]
-	str x1, [x0, #736]
-	ldr x1, [x0, #6296]
-	str x1, [x0, #744]
-	ldr x1, [x0, #6304]
-	str x1, [x0, #752]
-	ldr x1, [x0, #6312]
-	str x1, [x0, #760]
-	ldr x1, [x0, #6320]
-	str x1, [x0, #768]
-	ldr x1, [x0, #6328]
-	str x1, [x0, #776]
-	ldr x1, [x0, #6336]
-	str x1, [x0, #784]
-	ldr x1, [x0, #6344]
-	str x1, [x0, #792]
-	ldr x1, [x0, #6352]
-	str x1, [x0, #800]
-	ldr x1, [x0, #6360]
-	str x1, [x0, #808]
-	ldr x1, [x0, #6368]
-	str x1, [x0, #816]
-	ldr x1, [x0, #6376]
-	str x1, [x0, #824]
-	ldr x1, [x0, #6384]
-	str x1, [x0, #832]
-	ldr x1, [x0, #6392]
-	str x1, [x0, #840]
-	ldr x1, [x0, #6400]
-	str x1, [x0, #848]
-	ldr x1, [x0, #6408]
-	str x1, [x0, #856]
-	ldr x1, [x0, #6416]
-	str x1, [x0, #864]
-	ldr x1, [x0, #6424]
-	str x1, [x0, #872]
-	ldr x1, [x0, #1888]
-	str x1, [x0, #2032]
-	ldr x1, [x0, #1896]
-	str x1, [x0, #2040]
-	ldr x1, [x0, #1904]
-	str x1, [x0, #2048]
-	ldr x1, [x0, #1912]
-	str x1, [x0, #2056]
-	ldr x1, [x0, #1920]
-	str x1, [x0, #2064]
-	ldr x1, [x0, #1928]
-	str x1, [x0, #2072]
-	ldr x1, [x0, #2128]
-	str x1, [x0, #2080]
-	ldr x1, [x0, #2136]
-	str x1, [x0, #2088]
-	ldr x1, [x0, #2144]
-	str x1, [x0, #2096]
-	ldr x1, [x0, #2152]
-	str x1, [x0, #2104]
-	ldr x1, [x0, #2160]
-	str x1, [x0, #2112]
-	ldr x1, [x0, #2168]
-	str x1, [x0, #2120]
-	ldr x1, [x0, #304]
-	str x1, [x0, #1840]
-	ldr x1, [x0, #312]
-	str x1, [x0, #1848]
-	ldr x1, [x0, #320]
-	str x1, [x0, #1856]
-	ldr x1, [x0, #328]
-	str x1, [x0, #1864]
-	ldr x1, [x0, #336]
-	str x1, [x0, #1872]
-	ldr x1, [x0, #344]
-	str x1, [x0, #1880]
-215:
-	b 213f
-212:
-	ldr x1, [x0, #6864]
-	str x1, [x0, #736]
-	ldr x1, [x0, #6872]
-	str x1, [x0, #744]
-	ldr x1, [x0, #6880]
-	str x1, [x0, #752]
-	ldr x1, [x0, #6888]
-	str x1, [x0, #760]
-	ldr x1, [x0, #6896]
-	str x1, [x0, #768]
-	ldr x1, [x0, #6904]
-	str x1, [x0, #776]
-	ldr x1, [x0, #6912]
-	str x1, [x0, #784]
-	ldr x1, [x0, #6920]
-	str x1, [x0, #792]
-	ldr x1, [x0, #6928]
-	str x1, [x0, #800]
-	ldr x1, [x0, #6936]
-	str x1, [x0, #808]
-	ldr x1, [x0, #6944]
-	str x1, [x0, #816]
-	ldr x1, [x0, #6952]
-	str x1, [x0, #824]
-	ldr x1, [x0, #6960]
-	str x1, [x0, #832]
-	ldr x1, [x0, #6968]
-	str x1, [x0, #840]
-	ldr x1, [x0, #6976]
-	str x1, [x0, #848]
-	ldr x1, [x0, #6984]
-	str x1, [x0, #856]
-	ldr x1, [x0, #6992]
-	str x1, [x0, #864]
-	ldr x1, [x0, #7000]
-	str x1, [x0, #872]
-	ldr x1, [x0, #448]
-	str x1, [x0, #2032]
-	ldr x1, [x0, #456]
-	str x1, [x0, #2040]
-	ldr x1, [x0, #464]
-	str x1, [x0, #2048]
-	ldr x1, [x0, #472]
-	str x1, [x0, #2056]
-	ldr x1, [x0, #480]
-	str x1, [x0, #2064]
-	ldr x1, [x0, #488]
-	str x1, [x0, #2072]
-	ldr x1, [x0, #496]
-	str x1, [x0, #2080]
-	ldr x1, [x0, #504]
-	str x1, [x0, #2088]
-	ldr x1, [x0, #512]
-	str x1, [x0, #2096]
-	ldr x1, [x0, #520]
-	str x1, [x0, #2104]
-	ldr x1, [x0, #528]
-	str x1, [x0, #2112]
-	ldr x1, [x0, #536]
-	str x1, [x0, #2120]
-	ldr x1, [x0, #304]
-	str x1, [x0, #1840]
-	ldr x1, [x0, #312]
-	str x1, [x0, #1848]
-	ldr x1, [x0, #320]
-	str x1, [x0, #1856]
-	ldr x1, [x0, #328]
-	str x1, [x0, #1864]
-	ldr x1, [x0, #336]
-	str x1, [x0, #1872]
-	ldr x1, [x0, #344]
-	str x1, [x0, #1880]
-213:
+	sub x2, x2, #1
+	movz x17, #144, lsl #0
+	mul x2, x2, x17
+	movz x16, #5280, lsl #0
+	add x16, x0, x16
+	add x16, x16, x2
+	ldr x4, [x16, #0]
+	str x4, [x0, #736]
+	ldr x4, [x16, #8]
+	str x4, [x0, #744]
+	ldr x4, [x16, #16]
+	str x4, [x0, #752]
+	ldr x4, [x16, #24]
+	str x4, [x0, #760]
+	ldr x4, [x16, #32]
+	str x4, [x0, #768]
+	ldr x4, [x16, #40]
+	str x4, [x0, #776]
+	ldr x4, [x16, #48]
+	str x4, [x0, #784]
+	ldr x4, [x16, #56]
+	str x4, [x0, #792]
+	ldr x4, [x16, #64]
+	str x4, [x0, #800]
+	ldr x4, [x16, #72]
+	str x4, [x0, #808]
+	ldr x4, [x16, #80]
+	str x4, [x0, #816]
+	ldr x4, [x16, #88]
+	str x4, [x0, #824]
+	ldr x4, [x16, #96]
+	str x4, [x0, #832]
+	ldr x4, [x16, #104]
+	str x4, [x0, #840]
+	ldr x4, [x16, #112]
+	str x4, [x0, #848]
+	ldr x4, [x16, #120]
+	str x4, [x0, #856]
+	ldr x4, [x16, #128]
+	str x4, [x0, #864]
+	ldr x4, [x16, #136]
+	str x4, [x0, #872]
 	b 211f
 210:
-	ldr x1, [x0, #7008]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #736]
-	ldr x1, [x0, #7016]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #744]
-	ldr x1, [x0, #7024]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #752]
-	ldr x1, [x0, #7032]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #760]
-	ldr x1, [x0, #7040]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #768]
-	ldr x1, [x0, #7048]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #776]
-	ldr x1, [x0, #7056]
+	movz x1, #5037, lsl #0
+	movk x1, #52984, lsl #16
+	movk x1, #65516, lsl #32
+	movk x1, #30904, lsl #48
 	str x1, [x0, #784]
-	ldr x1, [x0, #7064]
+	movz x1, #58766, lsl #0
+	movk x1, #28642, lsl #16
+	movk x1, #22742, lsl #32
+	movk x1, #21292, lsl #48
 	str x1, [x0, #792]
-	ldr x1, [x0, #7072]
+	movz x1, #61148, lsl #0
+	movk x1, #32840, lsl #16
+	movk x1, #9702, lsl #32
+	movk x1, #60750, lsl #48
 	str x1, [x0, #800]
-	ldr x1, [x0, #7080]
+	movz x1, #43339, lsl #0
+	movk x1, #4779, lsl #16
+	movk x1, #36598, lsl #32
+	movk x1, #60112, lsl #48
 	str x1, [x0, #808]
-	ldr x1, [x0, #7088]
+	movz x1, #48672, lsl #0
+	movk x1, #44825, lsl #16
+	movk x1, #36993, lsl #32
+	movk x1, #61602, lsl #48
 	str x1, [x0, #816]
-	ldr x1, [x0, #7096]
+	movz x1, #37591, lsl #0
+	movk x1, #23751, lsl #16
+	movk x1, #57725, lsl #32
+	movk x1, #29510, lsl #48
 	str x1, [x0, #824]
-	ldr x1, [x0, #7104]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #832]
-	ldr x1, [x0, #7112]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #840]
-	ldr x1, [x0, #7120]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #848]
-	ldr x1, [x0, #7128]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #856]
-	ldr x1, [x0, #7136]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #864]
-	ldr x1, [x0, #7144]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #872]
+211:
 	ldr x1, [x0, #448]
 	str x1, [x0, #2032]
 	ldr x1, [x0, #456]
@@ -1765,68 +816,169 @@ vg_ecdsa_brainpoolp384r1_verify:
 	str x1, [x0, #1872]
 	ldr x1, [x0, #344]
 	str x1, [x0, #1880]
-211:
 	b 29f
 28:
-	ldr x1, [x0, #7152]
+	movz x2, #11, lsl #0
+	sub x2, x2, x19
+	cbz x2, 212f
+	sub x2, x2, #1
+	movz x17, #144, lsl #0
+	mul x2, x2, x17
+	movz x16, #5280, lsl #0
+	add x16, x0, x16
+	add x16, x16, x2
+	ldr x4, [x16, #0]
+	str x4, [x0, #736]
+	ldr x4, [x16, #8]
+	str x4, [x0, #744]
+	ldr x4, [x16, #16]
+	str x4, [x0, #752]
+	ldr x4, [x16, #24]
+	str x4, [x0, #760]
+	ldr x4, [x16, #32]
+	str x4, [x0, #768]
+	ldr x4, [x16, #40]
+	str x4, [x0, #776]
+	ldr x4, [x16, #48]
+	str x4, [x0, #784]
+	ldr x4, [x16, #56]
+	str x4, [x0, #792]
+	ldr x4, [x16, #64]
+	str x4, [x0, #800]
+	ldr x4, [x16, #72]
+	str x4, [x0, #808]
+	ldr x4, [x16, #80]
+	str x4, [x0, #816]
+	ldr x4, [x16, #88]
+	str x4, [x0, #824]
+	ldr x4, [x16, #96]
+	str x4, [x0, #832]
+	ldr x4, [x16, #104]
+	str x4, [x0, #840]
+	ldr x4, [x16, #112]
+	str x4, [x0, #848]
+	ldr x4, [x16, #120]
+	str x4, [x0, #856]
+	ldr x4, [x16, #128]
+	str x4, [x0, #864]
+	ldr x4, [x16, #136]
+	str x4, [x0, #872]
+	b 213f
+212:
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #736]
-	ldr x1, [x0, #7160]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #744]
-	ldr x1, [x0, #7168]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #752]
-	ldr x1, [x0, #7176]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #760]
-	ldr x1, [x0, #7184]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #768]
-	ldr x1, [x0, #7192]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #776]
-	ldr x1, [x0, #7200]
+	movz x1, #5037, lsl #0
+	movk x1, #52984, lsl #16
+	movk x1, #65516, lsl #32
+	movk x1, #30904, lsl #48
 	str x1, [x0, #784]
-	ldr x1, [x0, #7208]
+	movz x1, #58766, lsl #0
+	movk x1, #28642, lsl #16
+	movk x1, #22742, lsl #32
+	movk x1, #21292, lsl #48
 	str x1, [x0, #792]
-	ldr x1, [x0, #7216]
+	movz x1, #61148, lsl #0
+	movk x1, #32840, lsl #16
+	movk x1, #9702, lsl #32
+	movk x1, #60750, lsl #48
 	str x1, [x0, #800]
-	ldr x1, [x0, #7224]
+	movz x1, #43339, lsl #0
+	movk x1, #4779, lsl #16
+	movk x1, #36598, lsl #32
+	movk x1, #60112, lsl #48
 	str x1, [x0, #808]
-	ldr x1, [x0, #7232]
+	movz x1, #48672, lsl #0
+	movk x1, #44825, lsl #16
+	movk x1, #36993, lsl #32
+	movk x1, #61602, lsl #48
 	str x1, [x0, #816]
-	ldr x1, [x0, #7240]
+	movz x1, #37591, lsl #0
+	movk x1, #23751, lsl #16
+	movk x1, #57725, lsl #32
+	movk x1, #29510, lsl #48
 	str x1, [x0, #824]
-	ldr x1, [x0, #7248]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #832]
-	ldr x1, [x0, #7256]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #840]
-	ldr x1, [x0, #7264]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #848]
-	ldr x1, [x0, #7272]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #856]
-	ldr x1, [x0, #7280]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #864]
-	ldr x1, [x0, #7288]
+	movz x1, #0, lsl #0
+	movk x1, #0, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
 	str x1, [x0, #872]
-	ldr x1, [x0, #448]
+213:
+	ldr x1, [x0, #1888]
 	str x1, [x0, #2032]
-	ldr x1, [x0, #456]
+	ldr x1, [x0, #1896]
 	str x1, [x0, #2040]
-	ldr x1, [x0, #464]
+	ldr x1, [x0, #1904]
 	str x1, [x0, #2048]
-	ldr x1, [x0, #472]
+	ldr x1, [x0, #1912]
 	str x1, [x0, #2056]
-	ldr x1, [x0, #480]
+	ldr x1, [x0, #1920]
 	str x1, [x0, #2064]
-	ldr x1, [x0, #488]
+	ldr x1, [x0, #1928]
 	str x1, [x0, #2072]
-	ldr x1, [x0, #496]
+	ldr x1, [x0, #2128]
 	str x1, [x0, #2080]
-	ldr x1, [x0, #504]
+	ldr x1, [x0, #2136]
 	str x1, [x0, #2088]
-	ldr x1, [x0, #512]
+	ldr x1, [x0, #2144]
 	str x1, [x0, #2096]
-	ldr x1, [x0, #520]
+	ldr x1, [x0, #2152]
 	str x1, [x0, #2104]
-	ldr x1, [x0, #528]
+	ldr x1, [x0, #2160]
 	str x1, [x0, #2112]
-	ldr x1, [x0, #536]
+	ldr x1, [x0, #2168]
 	str x1, [x0, #2120]
 	ldr x1, [x0, #304]
 	str x1, [x0, #1840]
@@ -1842,624 +994,51 @@ vg_ecdsa_brainpoolp384r1_verify:
 	str x1, [x0, #1880]
 29:
 	bl {vg_brainpoolp384r1_verify_add}
-	sub x2, x19, #15
-	cbz x2, 238f
-	sub x2, x19, #14
-	cbz x2, 240f
-	sub x2, x19, #13
-	cbz x2, 242f
-	sub x2, x19, #12
-	cbz x2, 244f
-	sub x2, x19, #11
-	cbz x2, 246f
-	sub x2, x19, #10
-	cbz x2, 248f
-	sub x2, x19, #9
-	cbz x2, 250f
-	sub x2, x19, #8
-	cbz x2, 252f
-	sub x2, x19, #7
-	cbz x2, 254f
-	sub x2, x19, #6
-	cbz x2, 256f
-	sub x2, x19, #5
-	cbz x2, 258f
-	sub x2, x19, #4
-	cbz x2, 260f
-	sub x2, x19, #3
-	cbz x2, 262f
-	sub x2, x19, #2
-	cbz x2, 264f
-	sub x2, x19, #1
-	cbz x2, 266f
-	b 267f
-266:
-	ldr x1, [x0, #736]
-	str x1, [x0, #5280]
-	ldr x1, [x0, #744]
-	str x1, [x0, #5288]
-	ldr x1, [x0, #752]
-	str x1, [x0, #5296]
-	ldr x1, [x0, #760]
-	str x1, [x0, #5304]
-	ldr x1, [x0, #768]
-	str x1, [x0, #5312]
-	ldr x1, [x0, #776]
-	str x1, [x0, #5320]
-	ldr x1, [x0, #784]
-	str x1, [x0, #5328]
-	ldr x1, [x0, #792]
-	str x1, [x0, #5336]
-	ldr x1, [x0, #800]
-	str x1, [x0, #5344]
-	ldr x1, [x0, #808]
-	str x1, [x0, #5352]
-	ldr x1, [x0, #816]
-	str x1, [x0, #5360]
-	ldr x1, [x0, #824]
-	str x1, [x0, #5368]
-	ldr x1, [x0, #832]
-	str x1, [x0, #5376]
-	ldr x1, [x0, #840]
-	str x1, [x0, #5384]
-	ldr x1, [x0, #848]
-	str x1, [x0, #5392]
-	ldr x1, [x0, #856]
-	str x1, [x0, #5400]
-	ldr x1, [x0, #864]
-	str x1, [x0, #5408]
-	ldr x1, [x0, #872]
-	str x1, [x0, #5416]
-267:
-	b 265f
-264:
-	ldr x1, [x0, #736]
-	str x1, [x0, #5424]
-	ldr x1, [x0, #744]
-	str x1, [x0, #5432]
-	ldr x1, [x0, #752]
-	str x1, [x0, #5440]
-	ldr x1, [x0, #760]
-	str x1, [x0, #5448]
-	ldr x1, [x0, #768]
-	str x1, [x0, #5456]
-	ldr x1, [x0, #776]
-	str x1, [x0, #5464]
-	ldr x1, [x0, #784]
-	str x1, [x0, #5472]
-	ldr x1, [x0, #792]
-	str x1, [x0, #5480]
-	ldr x1, [x0, #800]
-	str x1, [x0, #5488]
-	ldr x1, [x0, #808]
-	str x1, [x0, #5496]
-	ldr x1, [x0, #816]
-	str x1, [x0, #5504]
-	ldr x1, [x0, #824]
-	str x1, [x0, #5512]
-	ldr x1, [x0, #832]
-	str x1, [x0, #5520]
-	ldr x1, [x0, #840]
-	str x1, [x0, #5528]
-	ldr x1, [x0, #848]
-	str x1, [x0, #5536]
-	ldr x1, [x0, #856]
-	str x1, [x0, #5544]
-	ldr x1, [x0, #864]
-	str x1, [x0, #5552]
-	ldr x1, [x0, #872]
-	str x1, [x0, #5560]
-265:
-	b 263f
-262:
-	ldr x1, [x0, #736]
-	str x1, [x0, #5568]
-	ldr x1, [x0, #744]
-	str x1, [x0, #5576]
-	ldr x1, [x0, #752]
-	str x1, [x0, #5584]
-	ldr x1, [x0, #760]
-	str x1, [x0, #5592]
-	ldr x1, [x0, #768]
-	str x1, [x0, #5600]
-	ldr x1, [x0, #776]
-	str x1, [x0, #5608]
-	ldr x1, [x0, #784]
-	str x1, [x0, #5616]
-	ldr x1, [x0, #792]
-	str x1, [x0, #5624]
-	ldr x1, [x0, #800]
-	str x1, [x0, #5632]
-	ldr x1, [x0, #808]
-	str x1, [x0, #5640]
-	ldr x1, [x0, #816]
-	str x1, [x0, #5648]
-	ldr x1, [x0, #824]
-	str x1, [x0, #5656]
-	ldr x1, [x0, #832]
-	str x1, [x0, #5664]
-	ldr x1, [x0, #840]
-	str x1, [x0, #5672]
-	ldr x1, [x0, #848]
-	str x1, [x0, #5680]
-	ldr x1, [x0, #856]
-	str x1, [x0, #5688]
-	ldr x1, [x0, #864]
-	str x1, [x0, #5696]
-	ldr x1, [x0, #872]
-	str x1, [x0, #5704]
-263:
-	b 261f
-260:
-	ldr x1, [x0, #736]
-	str x1, [x0, #5712]
-	ldr x1, [x0, #744]
-	str x1, [x0, #5720]
-	ldr x1, [x0, #752]
-	str x1, [x0, #5728]
-	ldr x1, [x0, #760]
-	str x1, [x0, #5736]
-	ldr x1, [x0, #768]
-	str x1, [x0, #5744]
-	ldr x1, [x0, #776]
-	str x1, [x0, #5752]
-	ldr x1, [x0, #784]
-	str x1, [x0, #5760]
-	ldr x1, [x0, #792]
-	str x1, [x0, #5768]
-	ldr x1, [x0, #800]
-	str x1, [x0, #5776]
-	ldr x1, [x0, #808]
-	str x1, [x0, #5784]
-	ldr x1, [x0, #816]
-	str x1, [x0, #5792]
-	ldr x1, [x0, #824]
-	str x1, [x0, #5800]
-	ldr x1, [x0, #832]
-	str x1, [x0, #5808]
-	ldr x1, [x0, #840]
-	str x1, [x0, #5816]
-	ldr x1, [x0, #848]
-	str x1, [x0, #5824]
-	ldr x1, [x0, #856]
-	str x1, [x0, #5832]
-	ldr x1, [x0, #864]
-	str x1, [x0, #5840]
-	ldr x1, [x0, #872]
-	str x1, [x0, #5848]
-261:
-	b 259f
-258:
-	ldr x1, [x0, #736]
-	str x1, [x0, #5856]
-	ldr x1, [x0, #744]
-	str x1, [x0, #5864]
-	ldr x1, [x0, #752]
-	str x1, [x0, #5872]
-	ldr x1, [x0, #760]
-	str x1, [x0, #5880]
-	ldr x1, [x0, #768]
-	str x1, [x0, #5888]
-	ldr x1, [x0, #776]
-	str x1, [x0, #5896]
-	ldr x1, [x0, #784]
-	str x1, [x0, #5904]
-	ldr x1, [x0, #792]
-	str x1, [x0, #5912]
-	ldr x1, [x0, #800]
-	str x1, [x0, #5920]
-	ldr x1, [x0, #808]
-	str x1, [x0, #5928]
-	ldr x1, [x0, #816]
-	str x1, [x0, #5936]
-	ldr x1, [x0, #824]
-	str x1, [x0, #5944]
-	ldr x1, [x0, #832]
-	str x1, [x0, #5952]
-	ldr x1, [x0, #840]
-	str x1, [x0, #5960]
-	ldr x1, [x0, #848]
-	str x1, [x0, #5968]
-	ldr x1, [x0, #856]
-	str x1, [x0, #5976]
-	ldr x1, [x0, #864]
-	str x1, [x0, #5984]
-	ldr x1, [x0, #872]
-	str x1, [x0, #5992]
-259:
-	b 257f
-256:
-	ldr x1, [x0, #736]
-	str x1, [x0, #6000]
-	ldr x1, [x0, #744]
-	str x1, [x0, #6008]
-	ldr x1, [x0, #752]
-	str x1, [x0, #6016]
-	ldr x1, [x0, #760]
-	str x1, [x0, #6024]
-	ldr x1, [x0, #768]
-	str x1, [x0, #6032]
-	ldr x1, [x0, #776]
-	str x1, [x0, #6040]
-	ldr x1, [x0, #784]
-	str x1, [x0, #6048]
-	ldr x1, [x0, #792]
-	str x1, [x0, #6056]
-	ldr x1, [x0, #800]
-	str x1, [x0, #6064]
-	ldr x1, [x0, #808]
-	str x1, [x0, #6072]
-	ldr x1, [x0, #816]
-	str x1, [x0, #6080]
-	ldr x1, [x0, #824]
-	str x1, [x0, #6088]
-	ldr x1, [x0, #832]
-	str x1, [x0, #6096]
-	ldr x1, [x0, #840]
-	str x1, [x0, #6104]
-	ldr x1, [x0, #848]
-	str x1, [x0, #6112]
-	ldr x1, [x0, #856]
-	str x1, [x0, #6120]
-	ldr x1, [x0, #864]
-	str x1, [x0, #6128]
-	ldr x1, [x0, #872]
-	str x1, [x0, #6136]
-257:
-	b 255f
-254:
-	ldr x1, [x0, #736]
-	str x1, [x0, #6144]
-	ldr x1, [x0, #744]
-	str x1, [x0, #6152]
-	ldr x1, [x0, #752]
-	str x1, [x0, #6160]
-	ldr x1, [x0, #760]
-	str x1, [x0, #6168]
-	ldr x1, [x0, #768]
-	str x1, [x0, #6176]
-	ldr x1, [x0, #776]
-	str x1, [x0, #6184]
-	ldr x1, [x0, #784]
-	str x1, [x0, #6192]
-	ldr x1, [x0, #792]
-	str x1, [x0, #6200]
-	ldr x1, [x0, #800]
-	str x1, [x0, #6208]
-	ldr x1, [x0, #808]
-	str x1, [x0, #6216]
-	ldr x1, [x0, #816]
-	str x1, [x0, #6224]
-	ldr x1, [x0, #824]
-	str x1, [x0, #6232]
-	ldr x1, [x0, #832]
-	str x1, [x0, #6240]
-	ldr x1, [x0, #840]
-	str x1, [x0, #6248]
-	ldr x1, [x0, #848]
-	str x1, [x0, #6256]
-	ldr x1, [x0, #856]
-	str x1, [x0, #6264]
-	ldr x1, [x0, #864]
-	str x1, [x0, #6272]
-	ldr x1, [x0, #872]
-	str x1, [x0, #6280]
-255:
-	b 253f
-252:
-	ldr x1, [x0, #736]
-	str x1, [x0, #6288]
-	ldr x1, [x0, #744]
-	str x1, [x0, #6296]
-	ldr x1, [x0, #752]
-	str x1, [x0, #6304]
-	ldr x1, [x0, #760]
-	str x1, [x0, #6312]
-	ldr x1, [x0, #768]
-	str x1, [x0, #6320]
-	ldr x1, [x0, #776]
-	str x1, [x0, #6328]
-	ldr x1, [x0, #784]
-	str x1, [x0, #6336]
-	ldr x1, [x0, #792]
-	str x1, [x0, #6344]
-	ldr x1, [x0, #800]
-	str x1, [x0, #6352]
-	ldr x1, [x0, #808]
-	str x1, [x0, #6360]
-	ldr x1, [x0, #816]
-	str x1, [x0, #6368]
-	ldr x1, [x0, #824]
-	str x1, [x0, #6376]
-	ldr x1, [x0, #832]
-	str x1, [x0, #6384]
-	ldr x1, [x0, #840]
-	str x1, [x0, #6392]
-	ldr x1, [x0, #848]
-	str x1, [x0, #6400]
-	ldr x1, [x0, #856]
-	str x1, [x0, #6408]
-	ldr x1, [x0, #864]
-	str x1, [x0, #6416]
-	ldr x1, [x0, #872]
-	str x1, [x0, #6424]
-253:
-	b 251f
-250:
-	ldr x1, [x0, #736]
-	str x1, [x0, #6432]
-	ldr x1, [x0, #744]
-	str x1, [x0, #6440]
-	ldr x1, [x0, #752]
-	str x1, [x0, #6448]
-	ldr x1, [x0, #760]
-	str x1, [x0, #6456]
-	ldr x1, [x0, #768]
-	str x1, [x0, #6464]
-	ldr x1, [x0, #776]
-	str x1, [x0, #6472]
-	ldr x1, [x0, #784]
-	str x1, [x0, #6480]
-	ldr x1, [x0, #792]
-	str x1, [x0, #6488]
-	ldr x1, [x0, #800]
-	str x1, [x0, #6496]
-	ldr x1, [x0, #808]
-	str x1, [x0, #6504]
-	ldr x1, [x0, #816]
-	str x1, [x0, #6512]
-	ldr x1, [x0, #824]
-	str x1, [x0, #6520]
-	ldr x1, [x0, #832]
-	str x1, [x0, #6528]
-	ldr x1, [x0, #840]
-	str x1, [x0, #6536]
-	ldr x1, [x0, #848]
-	str x1, [x0, #6544]
-	ldr x1, [x0, #856]
-	str x1, [x0, #6552]
-	ldr x1, [x0, #864]
-	str x1, [x0, #6560]
-	ldr x1, [x0, #872]
-	str x1, [x0, #6568]
-251:
-	b 249f
-248:
-	ldr x1, [x0, #736]
-	str x1, [x0, #6576]
-	ldr x1, [x0, #744]
-	str x1, [x0, #6584]
-	ldr x1, [x0, #752]
-	str x1, [x0, #6592]
-	ldr x1, [x0, #760]
-	str x1, [x0, #6600]
-	ldr x1, [x0, #768]
-	str x1, [x0, #6608]
-	ldr x1, [x0, #776]
-	str x1, [x0, #6616]
-	ldr x1, [x0, #784]
-	str x1, [x0, #6624]
-	ldr x1, [x0, #792]
-	str x1, [x0, #6632]
-	ldr x1, [x0, #800]
-	str x1, [x0, #6640]
-	ldr x1, [x0, #808]
-	str x1, [x0, #6648]
-	ldr x1, [x0, #816]
-	str x1, [x0, #6656]
-	ldr x1, [x0, #824]
-	str x1, [x0, #6664]
-	ldr x1, [x0, #832]
-	str x1, [x0, #6672]
-	ldr x1, [x0, #840]
-	str x1, [x0, #6680]
-	ldr x1, [x0, #848]
-	str x1, [x0, #6688]
-	ldr x1, [x0, #856]
-	str x1, [x0, #6696]
-	ldr x1, [x0, #864]
-	str x1, [x0, #6704]
-	ldr x1, [x0, #872]
-	str x1, [x0, #6712]
-249:
-	b 247f
-246:
-	ldr x1, [x0, #736]
-	str x1, [x0, #6720]
-	ldr x1, [x0, #744]
-	str x1, [x0, #6728]
-	ldr x1, [x0, #752]
-	str x1, [x0, #6736]
-	ldr x1, [x0, #760]
-	str x1, [x0, #6744]
-	ldr x1, [x0, #768]
-	str x1, [x0, #6752]
-	ldr x1, [x0, #776]
-	str x1, [x0, #6760]
-	ldr x1, [x0, #784]
-	str x1, [x0, #6768]
-	ldr x1, [x0, #792]
-	str x1, [x0, #6776]
-	ldr x1, [x0, #800]
-	str x1, [x0, #6784]
-	ldr x1, [x0, #808]
-	str x1, [x0, #6792]
-	ldr x1, [x0, #816]
-	str x1, [x0, #6800]
-	ldr x1, [x0, #824]
-	str x1, [x0, #6808]
-	ldr x1, [x0, #832]
-	str x1, [x0, #6816]
-	ldr x1, [x0, #840]
-	str x1, [x0, #6824]
-	ldr x1, [x0, #848]
-	str x1, [x0, #6832]
-	ldr x1, [x0, #856]
-	str x1, [x0, #6840]
-	ldr x1, [x0, #864]
-	str x1, [x0, #6848]
-	ldr x1, [x0, #872]
-	str x1, [x0, #6856]
-247:
-	b 245f
-244:
-	ldr x1, [x0, #736]
-	str x1, [x0, #6864]
-	ldr x1, [x0, #744]
-	str x1, [x0, #6872]
-	ldr x1, [x0, #752]
-	str x1, [x0, #6880]
-	ldr x1, [x0, #760]
-	str x1, [x0, #6888]
-	ldr x1, [x0, #768]
-	str x1, [x0, #6896]
-	ldr x1, [x0, #776]
-	str x1, [x0, #6904]
-	ldr x1, [x0, #784]
-	str x1, [x0, #6912]
-	ldr x1, [x0, #792]
-	str x1, [x0, #6920]
-	ldr x1, [x0, #800]
-	str x1, [x0, #6928]
-	ldr x1, [x0, #808]
-	str x1, [x0, #6936]
-	ldr x1, [x0, #816]
-	str x1, [x0, #6944]
-	ldr x1, [x0, #824]
-	str x1, [x0, #6952]
-	ldr x1, [x0, #832]
-	str x1, [x0, #6960]
-	ldr x1, [x0, #840]
-	str x1, [x0, #6968]
-	ldr x1, [x0, #848]
-	str x1, [x0, #6976]
-	ldr x1, [x0, #856]
-	str x1, [x0, #6984]
-	ldr x1, [x0, #864]
-	str x1, [x0, #6992]
-	ldr x1, [x0, #872]
-	str x1, [x0, #7000]
-245:
-	b 243f
-242:
-	ldr x1, [x0, #736]
-	str x1, [x0, #7008]
-	ldr x1, [x0, #744]
-	str x1, [x0, #7016]
-	ldr x1, [x0, #752]
-	str x1, [x0, #7024]
-	ldr x1, [x0, #760]
-	str x1, [x0, #7032]
-	ldr x1, [x0, #768]
-	str x1, [x0, #7040]
-	ldr x1, [x0, #776]
-	str x1, [x0, #7048]
-	ldr x1, [x0, #784]
-	str x1, [x0, #7056]
-	ldr x1, [x0, #792]
-	str x1, [x0, #7064]
-	ldr x1, [x0, #800]
-	str x1, [x0, #7072]
-	ldr x1, [x0, #808]
-	str x1, [x0, #7080]
-	ldr x1, [x0, #816]
-	str x1, [x0, #7088]
-	ldr x1, [x0, #824]
-	str x1, [x0, #7096]
-	ldr x1, [x0, #832]
-	str x1, [x0, #7104]
-	ldr x1, [x0, #840]
-	str x1, [x0, #7112]
-	ldr x1, [x0, #848]
-	str x1, [x0, #7120]
-	ldr x1, [x0, #856]
-	str x1, [x0, #7128]
-	ldr x1, [x0, #864]
-	str x1, [x0, #7136]
-	ldr x1, [x0, #872]
-	str x1, [x0, #7144]
-243:
-	b 241f
-240:
-	ldr x1, [x0, #736]
-	str x1, [x0, #7152]
-	ldr x1, [x0, #744]
-	str x1, [x0, #7160]
-	ldr x1, [x0, #752]
-	str x1, [x0, #7168]
-	ldr x1, [x0, #760]
-	str x1, [x0, #7176]
-	ldr x1, [x0, #768]
-	str x1, [x0, #7184]
-	ldr x1, [x0, #776]
-	str x1, [x0, #7192]
-	ldr x1, [x0, #784]
-	str x1, [x0, #7200]
-	ldr x1, [x0, #792]
-	str x1, [x0, #7208]
-	ldr x1, [x0, #800]
-	str x1, [x0, #7216]
-	ldr x1, [x0, #808]
-	str x1, [x0, #7224]
-	ldr x1, [x0, #816]
-	str x1, [x0, #7232]
-	ldr x1, [x0, #824]
-	str x1, [x0, #7240]
-	ldr x1, [x0, #832]
-	str x1, [x0, #7248]
-	ldr x1, [x0, #840]
-	str x1, [x0, #7256]
-	ldr x1, [x0, #848]
-	str x1, [x0, #7264]
-	ldr x1, [x0, #856]
-	str x1, [x0, #7272]
-	ldr x1, [x0, #864]
-	str x1, [x0, #7280]
-	ldr x1, [x0, #872]
-	str x1, [x0, #7288]
-241:
-	b 239f
-238:
-	ldr x1, [x0, #736]
-	str x1, [x0, #7296]
-	ldr x1, [x0, #744]
-	str x1, [x0, #7304]
-	ldr x1, [x0, #752]
-	str x1, [x0, #7312]
-	ldr x1, [x0, #760]
-	str x1, [x0, #7320]
-	ldr x1, [x0, #768]
-	str x1, [x0, #7328]
-	ldr x1, [x0, #776]
-	str x1, [x0, #7336]
-	ldr x1, [x0, #784]
-	str x1, [x0, #7344]
-	ldr x1, [x0, #792]
-	str x1, [x0, #7352]
-	ldr x1, [x0, #800]
-	str x1, [x0, #7360]
-	ldr x1, [x0, #808]
-	str x1, [x0, #7368]
-	ldr x1, [x0, #816]
-	str x1, [x0, #7376]
-	ldr x1, [x0, #824]
-	str x1, [x0, #7384]
-	ldr x1, [x0, #832]
-	str x1, [x0, #7392]
-	ldr x1, [x0, #840]
-	str x1, [x0, #7400]
-	ldr x1, [x0, #848]
-	str x1, [x0, #7408]
-	ldr x1, [x0, #856]
-	str x1, [x0, #7416]
-	ldr x1, [x0, #864]
-	str x1, [x0, #7424]
-	ldr x1, [x0, #872]
-	str x1, [x0, #7432]
-239:
-	add x19, x19, #1
-	sub x6, x19, #16
-	cbnz x6, 27b
+	movz x2, #15, lsl #0
+	sub x2, x2, x19
+	sub x2, x2, #1
+	movz x17, #144, lsl #0
+	mul x2, x2, x17
+	movz x16, #5280, lsl #0
+	add x16, x0, x16
+	add x16, x16, x2
+	ldr x4, [x0, #736]
+	str x4, [x16, #0]
+	ldr x4, [x0, #744]
+	str x4, [x16, #8]
+	ldr x4, [x0, #752]
+	str x4, [x16, #16]
+	ldr x4, [x0, #760]
+	str x4, [x16, #24]
+	ldr x4, [x0, #768]
+	str x4, [x16, #32]
+	ldr x4, [x0, #776]
+	str x4, [x16, #40]
+	ldr x4, [x0, #784]
+	str x4, [x16, #48]
+	ldr x4, [x0, #792]
+	str x4, [x16, #56]
+	ldr x4, [x0, #800]
+	str x4, [x16, #64]
+	ldr x4, [x0, #808]
+	str x4, [x16, #72]
+	ldr x4, [x0, #816]
+	str x4, [x16, #80]
+	ldr x4, [x0, #824]
+	str x4, [x16, #88]
+	ldr x4, [x0, #832]
+	str x4, [x16, #96]
+	ldr x4, [x0, #840]
+	str x4, [x16, #104]
+	ldr x4, [x0, #848]
+	str x4, [x16, #112]
+	ldr x4, [x0, #856]
+	str x4, [x16, #120]
+	ldr x4, [x0, #864]
+	str x4, [x16, #128]
+	ldr x4, [x0, #872]
+	str x4, [x16, #136]
+	cbnz x19, 27b
 	movz x1, #0, lsl #0
 	movk x1, #0, lsl #16
 	movk x1, #0, lsl #32
@@ -2551,7 +1130,7 @@ vg_ecdsa_brainpoolp384r1_verify:
 	movk x1, #0, lsl #48
 	str x1, [x0, #872]
 	movz x19, #192, lsl #0
-268:
+214:
 	sub x19, x19, #1
 	ldr x1, [x0, #736]
 	str x1, [x0, #2032]
@@ -2646,7 +1225,7 @@ vg_ecdsa_brainpoolp384r1_verify:
 	add x2, x2, x4
 	lsl x2, x2, #2
 	add x2, x2, x6
-	cbz x2, 269f
+	cbz x2, 215f
 	sub x2, x2, #1
 	movz x17, #144, lsl #0
 	mul x2, x2, x17
@@ -2690,8 +1269,8 @@ vg_ecdsa_brainpoolp384r1_verify:
 	ldr x4, [x16, #136]
 	str x4, [x0, #1880]
 	bl {vg_brainpoolp384r1_verify_add}
-269:
-	cbnz x19, 268b
+215:
+	cbnz x19, 214b
 	movz x1, #19422, lsl #0
 	movk x1, #16566, lsl #16
 	movk x1, #61439, lsl #32

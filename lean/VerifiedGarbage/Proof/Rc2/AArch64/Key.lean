@@ -121,7 +121,7 @@ theorem CoreFrame.trans {s₀ s₁ s₂ : State} (h₁ : CoreFrame s₀ s₁) (h
   rw [h₁.reg .x21 (by decide)] at frame₂
   exact h₁.mem.trans frame₂
 
-theorem expandCopyFill_ok (s : State) (t : Nat) (ht : 1 ≤ t) (ht' : t ≤ 128)
+theorem expandCopyFill_ok (s : State) (table : PiTable s) (t : Nat) (ht : 1 ≤ t) (ht' : t ≤ 128)
     (len : s.gpr .x20 = BitVec.ofNat 64 t) (zero : s.gpr .x23 = 0)
     (readable : ∀ i < t, InRegions (s.rd ++ s.wr) (s.gpr .x19 + BitVec.ofNat 64 i) 1)
     (writable : ∀ i < 128, InRegions s.wr (s.gpr .x21 + BitVec.ofNat 64 i) 1)
@@ -130,21 +130,21 @@ theorem expandCopyFill_ok (s : State) (t : Nat) (ht : 1 ≤ t) (ht' : t ≤ 128)
       BytesPrefix s'.mem (s.gpr .x21) (fill (Spec.Rc2.bytesAt s.mem (s.gpr .x19) t) (128 - t)) 128) := by
   rw [expandCopyFill]
   apply WP.seq
-  apply WP.mono (copyLoop_ok s t ht ht' len zero readable writable sep)
-  intro s₁ h₁
+  apply WP.mono (keepTable (by decide) (copyLoop_ok s t ht ht' len zero readable writable sep) table)
+  intro s₁ ⟨table₁, h₁⟩
   have length : (Spec.Rc2.bytesAt s.mem (s.gpr .x19) t).length = t := by
     simp [Spec.Rc2.bytesAt]
   have ptr₁ := h₁.2.1.reg .x21 (by decide)
   have writes : ∀ i < 128, InRegions s₁.wr (s₁.gpr .x21 + BitVec.ofNat 64 i) 1 := by
     rw [h₁.2.1.wr, ptr₁]; exact writable
-  apply WP.mono (maybeFill_ok s₁ (Spec.Rc2.bytesAt s.mem (s.gpr .x19) t)
+  apply WP.mono (maybeFill_ok s₁ table₁ (Spec.Rc2.bytesAt s.mem (s.gpr .x19) t)
     (by rw [length]; exact ht) (by rw [length]; exact ht')
     (by rw [length]; exact (h₁.2.1.reg .x20 (by decide)).trans len)
     (by rw [length]; exact h₁.1) writes (by rw [ptr₁, length]; exact h₁.2.2))
   intro s₂ h₂
   exact ⟨h₁.2.1.trans h₂.2.1, by rw [length, ptr₁] at h₂; exact h₂.2.2⟩
 
-theorem reduceDescend_ok (s : State) (l : KeyBytes) (bits : Nat) (hb : 1 ≤ bits) (hb' : bits ≤ 1024)
+theorem reduceDescend_ok (s : State) (table : PiTable s) (l : KeyBytes) (bits : Nat) (hb : 1 ≤ bits) (hb' : bits ≤ 1024)
     (len : s.gpr .x24 = BitVec.ofNat 64 ((bits + 7) / 8))
     (index : s.gpr .x23 = BitVec.ofNat 64 (128 - (bits + 7) / 8))
     (mask : (s.gpr .x2).setWidth 8 = BitVec.ofNat 8 (255 % 2 ^ (8 + bits - 8 * ((bits + 7) / 8))))
@@ -161,8 +161,8 @@ theorem reduceDescend_ok (s : State) (l : KeyBytes) (bits : Nat) (hb : 1 ≤ bit
     obtain ⟨r, hr, hc⟩ := writes
     exact ⟨r, List.mem_append_right _ hr, hc⟩
   apply WP.seq
-  apply WP.mono (reduceKey_ok s reads writes)
-  intro s₁ h₁
+  apply WP.mono (keepTable (by decide) (reduceKey_ok s table reads writes) table)
+  intro s₁ ⟨table₁, h₁⟩
   have keep₁ := h₁.2
   rw [index, initialPrefix _ (by omega_using [hb]), mask] at keep₁
   have frame₁ := (KeyFrame.refl s).step _ (by omega_using [hb]) _ keep₁
@@ -172,13 +172,13 @@ theorem reduceDescend_ok (s : State) (l : KeyBytes) (bits : Nat) (hb : 1 ≤ bit
     exact initialPrefix.write (by decide) (by omega_using [hb]) _
   have write₁ : ∀ i < 128, InRegions s₁.wr (s₁.gpr .x21 + BitVec.ofNat 64 i) 1 := by
     rw [keep₁.wr, ptr₁]; exact writable
-  apply WP.mono (maybeDescend_ok s₁ (reduce l bits) ((bits + 7) / 8) bound.1 bound.2
+  apply WP.mono (maybeDescend_ok s₁ table₁ (reduce l bits) ((bits + 7) / 8) bound.1 bound.2
     ((keep₁.reg .x24 (by decide)).trans len) (h₁.1.trans index) write₁
     (by rw [ptr₁]; exact prefix₁))
   intro s₂ h₂
   exact ⟨frame₁.trans h₂.1, by rw [ptr₁] at h₂; exact h₂.2⟩
 
-theorem expandReduce_ok (s : State) (l : KeyBytes) (bits : Nat) (hb : 1 ≤ bits) (hb' : bits ≤ 1024)
+theorem expandReduce_ok (s : State) (table : PiTable s) (l : KeyBytes) (bits : Nat) (hb : 1 ≤ bits) (hb' : bits ≤ 1024)
     (input : s.gpr .x22 = BitVec.ofNat 64 bits)
     (writable : ∀ i < 128, InRegions s.wr (s.gpr .x21 + BitVec.ofNat 64 i) 1)
     (initialPrefix : BytesPrefix s.mem (s.gpr .x21) l 128) :
@@ -189,13 +189,14 @@ theorem expandReduce_ok (s : State) (l : KeyBytes) (bits : Nat) (hb : 1 ≤ bits
   obtain ⟨s₁, run₁, len₁, index₁, keep₁⟩ := setReduction_ok s bits hb hb' input
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
   apply WP.seq
-  apply WP.mono (maskCode_ok s₁ bits hb hb' ((keep₁.reg .x22 (by decide)).trans input))
-  intro s₂ h₂
+  apply WP.mono (keepTable (by decide) (maskCode_ok s₁ bits hb hb' ((keep₁.reg .x22 (by decide)).trans input))
+    (keepTable_run (by decide) run₁ table))
+  intro s₂ ⟨table₂, h₂⟩
   have frame := (CoreFrame.of_keep keep₁ (by decide)).trans (CoreFrame.of_keep h₂.2 (by decide))
   have ptr₂ := frame.reg .x21 (by decide)
   have writes : ∀ i < 128, InRegions s₂.wr (s₂.gpr .x21 + BitVec.ofNat 64 i) 1 := by
     rw [frame.wr, ptr₂]; exact writable
-  apply WP.mono (reduceDescend_ok s₂ l bits hb hb'
+  apply WP.mono (reduceDescend_ok s₂ table₂ l bits hb hb'
     ((h₂.2.reg .x24 (by decide)).trans len₁) ((h₂.2.reg .x23 (by decide)).trans index₁) h₂.1 writes
     (by rw [ptr₂, h₂.2.mem, keep₁.mem]; exact initialPrefix))
   intro s₃ h₃
@@ -289,11 +290,20 @@ theorem key_body_correct (s : State) (hs : keyContract.pre s) :
     exact ⟨⟨s.gpr .x4, 512⟩, by simp, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩
   rw [expandKey]
   apply WP.seq
-  rw [WP.block_append_iff, keySave_eq]
+  rw [List.append_assoc, WP.block_append_iff, keySave_eq]
   apply WP.mono (Spill.save_wp (by decide) (Spill.forall_slots writes))
   intro s₁ h₁
-  obtain ⟨s₂, run₂, key₂, len₂, ptr₂, bits₂, zero₂, keep₂⟩ := pinKey_ok s₁
-  refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
+  obtain ⟨s', run', key', len', ptr', bits', zero', keep'⟩ := pinKey_ok s₁
+  rw [WP.block_append_iff]
+  refine WP.of_runBlock ⟨s', run', ?_⟩
+  refine WP.mono (loadPi_ok s') fun s₂ ⟨table₂, keepL⟩ => ?_
+  have key₂ := (keepL.reg .x19 (by decide)).trans key'
+  have len₂ := (keepL.reg .x20 (by decide)).trans len'
+  have ptr₂ := (keepL.reg .x21 (by decide)).trans ptr'
+  have bits₂ := (keepL.reg .x22 (by decide)).trans bits'
+  have zero₂ := (keepL.reg .x23 (by decide)).trans zero'
+  have keep₂ : Keep (saved ++ [.x6, .x7]) s₁ s₂ :=
+    (keep'.weaken fun _ => List.mem_append_left _).trans (keepL.weaken (by simp))
   have scratchFrame : Frame [⟨s.gpr .x4, 512⟩] s.mem s₂.mem := by
     rw [keep₂.mem, h₁.mem]
     exact Spill.saveMem_frame_base (by decide) (by decide) _ _ _
@@ -303,7 +313,7 @@ theorem key_body_correct (s : State) (hs : keyContract.pre s) :
   have r8₂ : s₂.gpr .x4 = s.gpr .x4 := (keep₂.reg .x4 (by decide)).trans (congrFun h₁.gpr .x4)
   have other₂ : ∀ r ∈ coreRegs, r ≠ .x21 → s₂.gpr r = s.gpr r := by
     intro r hr hn
-    have sep : ∀ r ∈ coreRegs, r ≠ .x21 → r ∉ saved := by decide
+    have sep : ∀ r ∈ coreRegs, r ≠ .x21 → r ∉ saved ++ [.x6, .x7] := by decide
     exact (keep₂.reg r (sep r hr hn)).trans (congrFun h₁.gpr r)
   have source₂ : Spec.Rc2.bytesAt s₂.mem (s₂.gpr .x19) (s.gpr .x1).toNat =
       Spec.Rc2.bytesAt s.mem (s.gpr .x0) (s.gpr .x1).toNat := by
@@ -320,13 +330,13 @@ theorem key_body_correct (s : State) (hs : keyContract.pre s) :
     rw [wr₂, ptr₂, hwr]
     exact ⟨⟨s.gpr .x3, 128⟩, by simp, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩
   apply WP.seq
-  apply WP.mono (expandCopyFill_ok s₂ (s.gpr .x1).toNat ht ht'
-    (by simpa using len₂) zero₂ read₂ write₂ (by rw [key₂, ptr₂]; exact keyOut))
-  intro s₃ h₃
+  apply WP.mono (keepTable (by lit_decide) (expandCopyFill_ok s₂ table₂ (s.gpr .x1).toNat ht ht'
+    (by simpa using len₂) zero₂ read₂ write₂ (by rw [key₂, ptr₂]; exact keyOut)) table₂)
+  intro s₃ ⟨table₃, h₃⟩
   apply WP.seq
   have write₃ : ∀ i < 128, InRegions s₃.wr (s₃.gpr .x21 + BitVec.ofNat 64 i) 1 := by
     rw [h₃.1.wr, h₃.1.reg .x21 (by decide)]; exact write₂
-  apply WP.mono (expandReduce_ok s₃ _ (s.gpr .x2).toNat hb hb'
+  apply WP.mono (expandReduce_ok s₃ table₃ _ (s.gpr .x2).toNat hb hb'
     (by simpa using (h₃.1.reg .x22 (by decide)).trans bits₂) write₃
     (by rw [h₃.1.reg .x21 (by decide)]; exact h₃.2))
   intro s₄ h₄

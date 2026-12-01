@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.CallLink.AArch64
 public import VerifiedGarbage.Impl.Seed.AArch64.Ecb
 
 /-!
@@ -25,7 +26,7 @@ but the data: only the count decides the branches.
 
 namespace VG.Impl.Seed.AArch64
 
-open VG.AArch64 VG.Impl.Aes.AArch64
+open VG.AArch64 VG.Impl.Aes.AArch64 VG.Impl
 
 /-- The second sixteen inputs of `G`. -/
 def uSlot : Nat := aSlot
@@ -69,8 +70,9 @@ def keyMove : List Instr :=
 64 bytes, and the halves left in `x3` down; then, unless none is left, the
 second sixteen inputs to `g16`'s words. -/
 def keyHalf : Prog isa :=
-  .seq (.block (g16 ++ keyStore 0 ++ [.addImm .x .x1 .x1 64, .subImm .x .x3 .x3 1]))
-    (.ite (.nonzero .x .x3) (.block keyMove) (.block []))
+  .seq (CallLink.AArch64.viaReg .x2 "vg_seed_g16" (.block g16))
+    (.seq (.block (keyStore 0 ++ [.addImm .x .x1 .x1 64, .subImm .x .x3 .x3 1]))
+      (.ite (.nonzero .x .x3) (.block keyMove) (.block [])))
 
 def expandKey : Prog isa :=
   .seq (.block ([movR sb .x2] ++ saveRegs ++ keyLoad ++ (List.range 16).flatMap keyRound ++ [.movz .x .x3 2 0]))

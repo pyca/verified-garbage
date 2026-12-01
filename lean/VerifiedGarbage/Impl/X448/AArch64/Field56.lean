@@ -184,12 +184,20 @@ def invert : Prog isa :=
   .seq (ops [.copy DA Z2]) <| .seq powCallKeep <| .seq (sqn T7 2)
     (Ed448.AArch64.Point56.mulCallK T7 T7 Z2)
 
+/-- `vg_gf448_r56_reduce_x2`: `X2`'s eight limbs fully reduced into `X2`, as sixteen 28-bit limbs,
+with the working space in `x3` and the mask in `x12`. -/
+def reduceFn : Prog isa := .block (Curve448.AArch64.toLegacy X2 ++ AArch64.freeze)
+
+/-- A call of `vg_gf448_r56_reduce_x2`, keeping the return address in a lane of `v26`. -/
+def reduceCall : Prog isa :=
+  .seq (.block [.vop (.ins .d2 .v26 0 .x30)]) <|
+    .seq (.call "vg_gf448_r56_reduce_x2" reduceFn) (.block [.umov .x .x30 .v26 0])
+
 /-- `x = X2 · z⁻¹` (a call of `vg_gf448_r56_mul`), written to the output, and the callee-saved
 registers restored. -/
 def finish : Prog isa :=
-  .seq (Ed448.AArch64.Point56.mulCallK X2 X2 T7) <|
-    .block (Curve448.AArch64.toLegacy X2 ++ (AArch64.freeze ++
-      ((List.range 8).flatMap AArch64.packPair ++ ([ld .x19 0, ld .x20 8] ++ (restore ++ vrestore)))))
+  .seq (Ed448.AArch64.Point56.mulCallK X2 X2 T7) <| .seq reduceCall <|
+    .block ((List.range 8).flatMap AArch64.packPair ++ ([ld .x19 0, ld .x20 8] ++ (restore ++ vrestore)))
 
 def x448 : Prog isa :=
   .seq (.block setup) <| .seq AArch64.bits <| .seq (.block [.addImm .x .x1 .x20 0]) <|

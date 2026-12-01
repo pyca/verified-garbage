@@ -107,7 +107,7 @@ theorem hashRestPre_ok (C : HCtx T K W D n R ciph₁ l₁ A a₁ s₁) {t : Stat
   have hs := C.short
   generalize hm : a₁.length / 16 = m at H
   obtain ⟨t₁, run₁, B₁⟩ := xor16_ok (s := t) (b := .x20) (a := 240) (d := ohO) (by decide) (by decide) E.x19 E.x20
-    (by decide) (by decide) (by decide) (E.perm.kR (by decide)) (E.perm.kR (by decide)) (E.perm.wW (by have := ocbOffs; omega))
+    (by decide) (by decide) (E.perm.kR (by decide)) (E.perm.kR (by decide)) (E.perm.wW (by have := ocbOffs; omega))
     (E.perm.wW (by have := ocbOffs; omega))
   have E₁ := E.others B₁.gpr B₁.sp B₁.rd B₁.wr
   have hB := C.buf.slice (a := 16 * m) (k := a₁.length % 16) (by omega_arith)
@@ -121,7 +121,7 @@ theorem hashRestPre_ok (C : HCtx T K W D n R ciph₁ l₁ A a₁ s₁) {t : Stat
     fun t₂ ⟨_, _, g₂, sp₂, rd₂, wr₂⟩ => ?_
   have E₂ := E₁.others g₂ sp₂ rd₂ wr₂
   obtain ⟨t₃, run₃, B₃⟩ := xor16_ok (s := t₂) (b := .x19) (a := ohO) (d := bufO) (by decide) (by decide) E₂.x19
-    E₂.x19 (by decide) (by decide) (by decide) (E₂.perm.wR (by have := ocbOffs; omega)) (E₂.perm.wR (by have := ocbOffs; omega))
+    E₂.x19 (by decide) (by decide) (E₂.perm.wR (by have := ocbOffs; omega)) (E₂.perm.wR (by have := ocbOffs; omega))
     (E₂.perm.wW (by have := ocbOffs; omega)) (E₂.perm.wW (by have := ocbOffs; omega))
   exact WP.of_runBlock ⟨t₃, run₃, E₂.others B₃.gpr B₃.sp B₃.rd B₃.wr⟩
 

@@ -1,5 +1,6 @@
 module
-public import VerifiedGarbage.TCB.AArch64.Isa
+
+public import VerifiedGarbage.Impl.AArch64Sh
 
 
 /-! # Wrapped addition of a public offset to a DSA seed
@@ -20,5 +21,10 @@ def seedAddByte (i : Nat) : List Instr :=
 def seedAdd : Nat → Prog isa
   | 0 => .block []
   | n + 1 => .seq (.block (seedAddByte n)) (seedAdd n)
+
+/-- `seedAdd` for the seeds' lengths, called, the link register kept in the
+high half of `v30`. -/
+def seedAddCall (len : Nat) : Prog isa :=
+  if len = 20 ∨ len = 32 then linked .v30 (.call s!"vg_dsa_seed_add_{len}" (seedAdd len)) 1 else seedAdd len
 
 end VG.Impl.Dsa.AArch64.Generation

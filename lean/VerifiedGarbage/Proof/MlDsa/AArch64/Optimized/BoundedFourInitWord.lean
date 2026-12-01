@@ -1,6 +1,7 @@
 module
 public import VerifiedGarbage.Proof.MlKem.AArch64.Vec
 
+public import VerifiedGarbage.Impl.Tbl.AArch64
 import VerifiedGarbage.Proof.Framework.AArch64.Tbl
 import VerifiedGarbage.Proof.Framework.AArch64.Simd64
 import VerifiedGarbage.Proof.Framework.Contract
@@ -36,7 +37,7 @@ theorem InitKeep.ofOnly {rs : List Reg} {s t : State} (h : Only rs s t) (hv : t.
     InitKeep rs [] s t := ⟨h.keep,h.mem,fun _ _=>congrFun hv _⟩
 
 def pairSetup (d : VReg) (lo hi : BitVec 64) : List Instr :=
- Impl.MlKem.AArch64.movImm .x6 lo ++ Impl.MlKem.AArch64.movImm .x7 hi ++
+ Impl.Tbl.AArch64.const64 .x6 lo ++ Impl.Tbl.AArch64.const64 .x7 hi ++
  [.vop (.dup .d2 d .x6),.vop (.ins .d2 d 1 .x7)]
 
 theorem pairSetup_ok (s : State) (d : VReg) (lo hi : BitVec 64) (hd : d∉preservedV) :

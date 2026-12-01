@@ -29,10 +29,6 @@ open VG.Spec.Gcm
 
 /-! ## Their contracts with the number of rounds -/
 
-def sealRoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  sealPreparedSig.contract A (pre := sealPreparedPre A.ptrBits) (post := AesGcm.sealRoundsPost A.ptrBits)
-    (writeArgs := true) (stack := stack) (leak := some (sealPreparedLeak A.ptrBits))
-
 def openRoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   openPreparedSig.contract A (pre := openPreparedPre A.ptrBits) (post := AesGcm.openRoundsPost A.ptrBits)
     (writeArgs := true) (stack := stack) (leak := some (openPreparedLeak A.ptrBits))
@@ -84,19 +80,12 @@ theorem flagBit_of_flagLeak {t : Nat} (ht : t = 16 ∨ t = 48) {m₁ m₂ : Mem}
 theorem flagBit_of_le {t : Nat} {m : Mem} {p : Addr} (h : t ≤ powerCount m p) : flagBit t m p = 1 := by
   simp only [flagBit, h, ↓reduceIte]
 
-def sealLeakB (t pb : Nat) : Curry (sealPreparedSig.words pb) (Mem → List Nat) :=
-  fun ctx _rounds _nonce _nonceLen _aad _aadLen _data _len _tag m => [flagBit t m ctx]
-
 def openLeakB (t pb : Nat) : Curry (openPreparedSig.words pb) (Mem → List Nat) :=
   fun ctx rounds nonce nonceLen aad aadLen data len tag tagLen m =>
     flagBit t m ctx :: openLeak pb ctx rounds nonce nonceLen aad aadLen data len tag tagLen m
 
 def streamCryptLeakB (t pb : Nat) : Curry (streamCryptPreparedSig.words pb) (Mem → List Nat) :=
   fun ctx _rounds _state _aadLen _textLen _data _len m => [flagBit t m ctx]
-
-def sealRoundsContractB (t : Nat) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  sealPreparedSig.contract A (pre := sealPreparedPre A.ptrBits) (post := AesGcm.sealRoundsPost A.ptrBits)
-    (writeArgs := true) (stack := stack) (leak := some (sealLeakB t A.ptrBits))
 
 def openRoundsContractB (t : Nat) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   openPreparedSig.contract A (pre := openPreparedPre A.ptrBits) (post := AesGcm.openRoundsPost A.ptrBits)
@@ -113,10 +102,6 @@ def streamDecryptRoundsContractB (t : Nat) {M : ISA} (A : Abi M) (stack : Nat :=
     (writeArgs := true) (stack := stack) (leak := some (streamCryptLeakB t A.ptrBits))
 
 /-! ## With the key -/
-
-theorem seal_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (sealRoundsContract A stack)) : Verified T c (sealPreparedContract A stack) :=
-  h.post_mono (AesGcm.sealPost_imp _)
 
 theorem open_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
     (h : Verified T c (openRoundsContract A stack)) : Verified T c (openPreparedContract A stack) :=

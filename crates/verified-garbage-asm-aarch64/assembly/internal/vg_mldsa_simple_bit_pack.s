@@ -191,8 +191,6 @@ vg_mldsa_simple_bit_pack:
 	mov v19.d[1], x10
 	movz x9, #255, lsl #0
 	movk x9, #255, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v20.4s, w9
 	movz x15, #16, lsl #0
 215:

@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Cast5.Rounds
 public import VerifiedGarbage.Proof.Cast5.AArch64.FbVerified
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Modes.AArch64.CbcDecChained
 import VerifiedGarbage.Proof.Modes.AArch64.CbcEncChained
 import VerifiedGarbage.Proof.Cast5.AArch64.ModesLit
@@ -139,8 +140,7 @@ theorem cbc_implies {postX : State → State → Prop} {post : Spec.Cast5.cbcCha
 theorem cbcEncryptChained_verified :
     Verified AArch64.target cbcEncryptChained (cbcK (Proof.Cast5.cbcEncChainedPost AArch64.abi.ptrBits)) :=
   Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) (cbcEncryptChained_wp hs) (by lit_decide)
-        (by lit_decide)
+      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) (cbcEncryptChained_wp hs)
       exact ⟨t, s', he, abi_of he h₁ h₃ (by lit_decide), h₂⟩)
     cbcEncryptChained_ct (cbc_implies fun s s' h => by
       sig_post [Proof.Cast5.modeScratchContract, Sig.scratchContract, Sig.withScratch, Spec.Cast5.cbcChainedSig,

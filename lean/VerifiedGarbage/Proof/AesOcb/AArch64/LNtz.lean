@@ -86,16 +86,13 @@ theorem blockAtMem_words (m : Mem) (p : Addr) :
     Spec.Ocb.ofBytes (le8 (m.readW p 64) ++ le8 (m.readW (p + BitVec.ofNat 64 8) 64)) = blockAtMem m p := by
   rw [le8_readW, le8_readW, ← Proof.Cmac.bytesAt_split]; rfl
 
-theorem addr8 (p : Addr) (d : Nat) : p + BitVec.ofNat 64 d + BitVec.ofNat 64 8 = p + BitVec.ofNat 64 (d + 8) :=
-  Offset.add_add p d 8
-
 theorem imm0 : BitVec.setWidth 64 (BitVec.ofNat 16 0) <<< (16 * 0) = (0 : BitVec 64) := by decide
 
 /-- `zero16 d`: `W + d ← 0`. -/
-theorem zero16_ok {W : Addr} {s : State} {d : Nat} (hd : d % 8 = 0 ∧ d + 8 < 32768) (h19 : s.gpr .x19 = W)
+theorem zero16_ok {W : Addr} {s : State} {d : Nat} (hd : d % 8 = 0 ∧ d ≤ 504) (h19 : s.gpr .x19 = W)
     (w₀ : InRegions s.wr (W + BitVec.ofNat 64 d) 8) (w₁ : InRegions s.wr (W + BitVec.ofNat 64 (d + 8)) 8) :
     ∃ s', runBlock isa (zero16 d) s = some s' ∧ BlkStep W d 0 [.x9] s s' := by
-  refine ⟨_, by orun [zero16, h19, w₀, w₁, hd.1, Nat.add_mod_right, show d < 32768 by omega_arith, hd.2], ?_⟩
+  refine ⟨_, by orun [zero16, addr8, h19, w₀, w₁, hd.1, hd.2], ?_⟩
   refine ⟨?_, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
   · simp only [imm0]; rw [← addr8 W d]; exact Proof.Cmac.frame_store2 _ _ _
   · simp only [imm0]; rw [← addr8 W d, blockAtMem_store2]; decide
@@ -103,15 +100,14 @@ theorem zero16_ok {W : Addr} {s : State} {d : Nat} (hd : d % 8 = 0 ∧ d + 8 < 3
     simp only [gpr_write, hr, ite_false]
 
 /-- `copy16 a d`: `W + d ← W + a`. -/
-theorem copy16_ok {W : Addr} {s : State} {a d : Nat} (ha : a % 8 = 0 ∧ a + 8 < 32768)
-    (hd : d % 8 = 0 ∧ d + 8 < 32768) (h19 : s.gpr .x19 = W)
+theorem copy16_ok {W : Addr} {s : State} {a d : Nat} (ha : a % 8 = 0 ∧ a ≤ 504)
+    (hd : d % 8 = 0 ∧ d ≤ 504) (h19 : s.gpr .x19 = W)
     (r₀ : InRegions (s.rd ++ s.wr) (W + BitVec.ofNat 64 a) 8)
     (r₁ : InRegions (s.rd ++ s.wr) (W + BitVec.ofNat 64 (a + 8)) 8)
     (w₀ : InRegions s.wr (W + BitVec.ofNat 64 d) 8) (w₁ : InRegions s.wr (W + BitVec.ofNat 64 (d + 8)) 8) :
     ∃ s', runBlock isa (copy16 a d) s = some s' ∧
       BlkStep W d (blockAtMem s.mem (W + BitVec.ofNat 64 a)) [.x9, .x10] s s' := by
-  refine ⟨_, by orun [copy16, h19, r₀, r₁, w₀, w₁, ha.1, hd.1, Nat.add_mod_right, show a < 32768 by omega_arith,
-    show d < 32768 by omega_arith, ha.2, hd.2], ?_⟩
+  refine ⟨_, by orun [copy16, addr8, h19, r₀, r₁, w₀, w₁, ha.1, hd.1, ha.2, hd.2], ?_⟩
   refine ⟨?_, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
   · rw [← addr8 W d]; exact Proof.Cmac.frame_store2 _ _ _
   · rw [← addr8 W d, blockAtMem_store2, ← addr8 W a, blockAtMem_words]
@@ -119,9 +115,9 @@ theorem copy16_ok {W : Addr} {s : State} {a d : Nat} (ha : a % 8 = 0 ∧ a + 8 <
     simp only [gpr_write, hr.1, hr.2, ite_false]
 
 /-- `xor16 b a d`: `W + d ← W + d ⊕ (B + a)`, `B` in `b`. -/
-theorem xor16_ok {W B : Addr} {s : State} {b : Reg} {a d : Nat} (ha : a % 8 = 0 ∧ a + 8 < 32768)
-    (hd : d % 8 = 0 ∧ d + 8 < 32768) (h19 : s.gpr .x19 = W) (hb : s.gpr b = B)
-    (hb9 : b ≠ .x9) (hb10 : b ≠ .x10) (hb11 : b ≠ .x11)
+theorem xor16_ok {W B : Addr} {s : State} {b : Reg} {a d : Nat} (ha : a % 8 = 0 ∧ a ≤ 504)
+    (hd : d % 8 = 0 ∧ d ≤ 504) (h19 : s.gpr .x19 = W) (hb : s.gpr b = B)
+    (hb9 : b ≠ .x9) (hb10 : b ≠ .x10)
     (r₀ : InRegions (s.rd ++ s.wr) (B + BitVec.ofNat 64 a) 8)
     (r₁ : InRegions (s.rd ++ s.wr) (B + BitVec.ofNat 64 (a + 8)) 8)
     (w₀ : InRegions s.wr (W + BitVec.ofNat 64 d) 8) (w₁ : InRegions s.wr (W + BitVec.ofNat 64 (d + 8)) 8) :
@@ -130,8 +126,7 @@ theorem xor16_ok {W B : Addr} {s : State} {b : Reg} {a d : Nat} (ha : a % 8 = 0 
         [.x9, .x10, .x11, .x12] s s' := by
   have v₀ : InRegions (s.rd ++ s.wr) (W + BitVec.ofNat 64 d) 8 := in_left w₀
   have v₁ : InRegions (s.rd ++ s.wr) (W + BitVec.ofNat 64 (d + 8)) 8 := in_left w₁
-  refine ⟨_, by orun [xor16, h19, hb, hb9, hb10, hb11, r₀, r₁, v₀, v₁, w₀, w₁, ha.1, hd.1, Nat.add_mod_right,
-    show a < 32768 by omega_arith, show d < 32768 by omega_arith, ha.2, hd.2], ?_⟩
+  refine ⟨_, by orun [xor16, addr8, h19, hb, hb9, hb10, r₀, r₁, v₀, v₁, w₀, w₁, ha.1, hd.1, ha.2, hd.2], ?_⟩
   refine ⟨?_, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
   · rw [← addr8 W d]; exact Proof.Cmac.frame_store2 _ _ _
   · rw [← addr8 W d, blockAtMem_store2, ← addr8 B a, blockAtMem_xor_words]
@@ -153,20 +148,44 @@ theorem dbl_mem (m : Mem) (p : Addr) :
   rw [e0] at this
   exact this
 
+/-- `extr`: a word shifted left, the next word's high bits shifted in. -/
+theorem extr_shl (x y : BitVec 64) {a : Nat} (ha' : a < 64) :
+    (x ++ y).extractLsb' (64 - a) 64 = x <<< a ||| y >>> (64 - a) := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_append, BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft,
+    BitVec.getLsbD_ushiftRight, hi, decide_true, Bool.true_and]
+  by_cases h : i < a
+  · simp [h, show 64 - a + i < 64 by omega_using [h, ha']]
+  · rw [BitVec.getLsbD_of_ge y (64 - a + i) (by omega_using [h, ha'])]
+    simp [h, show ¬ 64 - a + i < 64 by omega_using [h, ha'], show 64 - a + i - 64 = i - a by omega_using [h, ha']]
+
+/-- The top bit's multiple of `0x87`. -/
+theorem mul_87 (x : BitVec 64) : (x >>> 63) * 0x87 = ((0 : BitVec 64) - (x >>> 63)) &&& 0x87 := by
+  rcases show (x >>> 63) = 0 ∨ (x >>> 63) = 1 by
+    have h : (x >>> 63).toNat < 2 := by
+      rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+      exact Nat.div_lt_of_lt_mul (by have := x.isLt; omega_using [this])
+    rcases (by omega_using [h] : (x >>> 63).toNat = 0 ∨ (x >>> 63).toNat = 1) with h | h
+    · exact .inl (BitVec.eq_of_toNat_eq h)
+    · exact .inr (BitVec.eq_of_toNat_eq h) with h | h <;> rw [h] <;> decide
+
 /-- `dbl b a d`: `W + d ← double(B + a)`, `B` in `b`. -/
-theorem dbl_ok {W B : Addr} {s : State} {b : Reg} {a d : Nat} (ha : a % 8 = 0 ∧ a + 8 < 32768)
-    (hd : d % 8 = 0 ∧ d + 8 < 32768) (h19 : s.gpr .x19 = W) (hb : s.gpr b = B) (hb9 : b ≠ .x9)
+theorem dbl_ok {W B : Addr} {s : State} {b : Reg} {a d : Nat} (ha : a % 8 = 0 ∧ a ≤ 504)
+    (hd : d % 8 = 0 ∧ d ≤ 504) (h19 : s.gpr .x19 = W) (hb : s.gpr b = B)
     (r₀ : InRegions (s.rd ++ s.wr) (B + BitVec.ofNat 64 a) 8)
     (r₁ : InRegions (s.rd ++ s.wr) (B + BitVec.ofNat 64 (a + 8)) 8)
     (w₀ : InRegions s.wr (W + BitVec.ofNat 64 d) 8) (w₁ : InRegions s.wr (W + BitVec.ofNat 64 (d + 8)) 8) :
     ∃ s', runBlock isa (dbl b a d) s = some s' ∧
       BlkStep W d (double (blockAtMem s.mem (B + BitVec.ofNat 64 a))) [.x9, .x10, .x11, .x12, .x13] s s' := by
-  refine ⟨_, by orun [dbl, h19, hb, hb9, r₀, r₁, w₀, w₁, ha.1, hd.1, Nat.add_mod_right,
-    show a < 32768 by omega_arith, show d < 32768 by omega_arith, ha.2, hd.2], ?_⟩
+  refine ⟨_, by orun [dbl, addr8, h19, hb, r₀, r₁, w₀, w₁, ha.1, hd.1, ha.2, hd.2], ?_⟩
   refine ⟨?_, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
   · rw [← addr8 W d]; exact Proof.Cmac.frame_store2 _ _ _
   · rw [← addr8 W d, blockAtMem_store2, ← addr8 B a]
-    exact dbl_mem _ _
+    have h := dbl_mem s.mem (B + BitVec.ofNat 64 a)
+    obtain e := fun x y => extr_shl x y (a := 1) (by decide)
+    simp only [Proof.CmacAes.AArch64.dblHi, Proof.CmacAes.AArch64.dblLo, ← mul_87, ← e] at h
+    exact h
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [gpr_write, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2, ite_false]
 
@@ -362,7 +381,7 @@ structure NoncePost (W : Addr) (t : Nat) (nonce : List Byte) (s s' : State) : Pr
 theorem nonceHead_ok {W N : Addr} {s : State} (h19 : s.gpr .x19 = W) (hw : Covers [⟨W, 512⟩] s.wr) {nl : Nat}
     (hN : s.mem.readW (W + BitVec.ofNat 64 nO) 64 = N)
     (hnl : s.mem.readW (W + BitVec.ofNat 64 nlO) 64 = BitVec.ofNat 64 nl) :
-    ∃ s₁, runBlock isa (zero16 tmpO ++ [ld .x12 .x19 nO, ld .x13 .x19 nlO]) s = some s₁ ∧
+    ∃ s₁, runBlock isa (zero16 tmpO ++ [ld2 .x12 .x13 .x19 nO]) s = some s₁ ∧
       s₁.gpr .x12 = N ∧ s₁.gpr .x13 = BitVec.ofNat 64 nl ∧
       (∀ r, r ≠ .x9 → r ≠ .x12 → r ≠ .x13 → s₁.gpr r = s.gpr r) ∧
       Frame [⟨W + BitVec.ofNat 64 tmpO, 16⟩] s.mem s₁.mem ∧ blockAtMem s₁.mem (W + BitVec.ofNat 64 tmpO) = 0 ∧
@@ -380,8 +399,8 @@ theorem nonceHead_ok {W N : Addr} {s : State} (h19 : s.gpr .x19 = W) (hw : Cover
   obtain hN₁ := (kept (d := nO) (by decide) (by decide)).trans hN
   obtain hnl₁ := (kept (d := nlO) (by decide) (by decide)).trans hnl
   simp only [nO, nlO] at r₁ r₂ hN₁ hnl₁
-  obtain ⟨s₂, run₂, h₂⟩ : ∃ s₂, runBlock isa [ld .x12 .x19 nO, ld .x13 .x19 nlO] s₁ = some s₂ ∧ s₂ = _ :=
-    ⟨_, by orun [h19₁, r₁, r₂], rfl⟩
+  obtain ⟨s₂, run₂, h₂⟩ : ∃ s₂, runBlock isa [ld2 .x12 .x13 .x19 nO] s₁ = some s₂ ∧ s₂ = _ :=
+    ⟨_, by orun [addr8, h19₁, r₁, r₂], rfl⟩
   subst h₂
   refine ⟨_, by rw [runBlock_append, run₁, Option.bind_some, run₂], ?_, ?_, fun r h1 h2 h3 => ?_,
     ?_, ?_, ?_, ?_, ?_⟩
@@ -620,35 +639,31 @@ open VG.Spec.Ocb (Block blockAtMem)
 open VG.Proof.Ocb (shlIf sel_mask shl3 toNat_ofNat_of_lt)
 open VG.Proof.AesGcm.AArch64 (in_left in_off)
 
-/-- Bit `k` of `bottom` (less than 64), as 0 or 1. -/
-theorem bit_v {v : Nat} (hv : v < 64) (k : Nat) :
-    (BitVec.ofNat 64 v >>> k) &&& 1#64 = if v.testBit k then 1 else 0 := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_and, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hv]),
-    show (1#64).toNat = 1 from rfl, Nat.and_one_is_mod, Nat.testBit_eq_decide_div_mod_eq, Nat.shiftRight_eq_div_pow]
-  obtain h2 : v / 2 ^ k % 2 < 2 := Nat.mod_lt _ (by decide)
-  by_cases h : v / 2 ^ k % 2 = 1
-  · simp [h]
-  · simp [h]; omega_using [h]
-
-theorem sel_mask0 (x x' : BitVec 64) (b : Bool) :
-    x ^^^ ((x' ^^^ x) &&& (0#64 - (if b = true then 1 else 0))) = if b then x' else x := sel_mask x x' b
+/-- What `tst` sees of bit `k` of `bottom`. -/
+theorem testBit_zf {v k : Nat} (hk : k < 16) (hv : v < 64) :
+    decide (BitVec.ofNat 64 v &&& BitVec.ofNat 64 (2 ^ k) = 0) = !v.testBit k := by
+  have h : ∀ k < 16, ∀ v < 64, decide (BitVec.ofNat 64 v &&& BitVec.ofNat 64 (2 ^ k) = 0) = !v.testBit k := by
+    decide +kernel
+  exact h k hk v hv
 
 /-- One stage: the three words shifted left by `a` if bit `k` of `bottom` is set. -/
-theorem stage_ok (s : State) {k a v : Nat} (hk6 : k < 64) (ha : 0 < a) (ha' : a < 64) (hv : v < 64)
+theorem stage_ok (s : State) {k a v : Nat} (hk6 : k < 16) (ha : 0 < a) (ha' : a < 64) (hv : v < 64)
     (h12 : s.gpr .x12 = BitVec.ofNat 64 v) :
     ∃ s', runBlock isa (stage k a) s = some s' ∧
       s'.gpr .x9 ++ s'.gpr .x10 ++ s'.gpr .x11 = shlIf (v.testBit k) a (s.gpr .x9 ++ s.gpr .x10 ++ s.gpr .x11) ∧
       (∀ r, r ∉ [.x9, .x10, .x11, .x13, .x14, .x15] → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.sp = s.sp ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain c1 : 64 - a < 64 := by omega_using [ha]
-  refine ⟨_, by orun [stage, h12, hk6, ha', c1, List.flatMap_cons, List.flatMap_nil], ?_, fun r hr => ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [gpr_write, ite_true, ite_false, reduceCtorEq, h12, bit_v hv, BitVec.setWidth_eq]
-    rw [sel_mask0, sel_mask0, sel_mask0]
+  have hz := testBit_zf hk6 hv
+  refine ⟨_, by orun [stage, h12, ha', c1, imm_lit _ (show 2 ^ k < 2 ^ 16 from Nat.pow_lt_pow_right (by decide) hk6),
+    CondCode.holds, zf_write], ?_, fun r hr => ?_, ?_, ?_, ?_, ?_⟩
+  · simp only [gpr_write, ite_true, ite_false, reduceCtorEq, BitVec.setWidth_eq]
+    rw [extr_shl _ _ ha', extr_shl _ _ ha', hz]
     unfold shlIf
-    split
-    · exact shl3 _ _ _ ha ha'
-    · rfl
+    cases v.testBit k
+    · simp only [Bool.not_false, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+    · simp only [Bool.not_false, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+      exact shl3 _ _ _ ha ha'
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp [gpr_write, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2]
   all_goals rfl
@@ -682,7 +697,7 @@ theorem offset0_ok {T : Nat} {K W : Addr} (L : Lay T K W) {s : State} (h19 : s.g
     fun h => in_left (in_off hw h (by decide))
   simp only [botO] at hbot
   obtain ⟨s₁, run₁, w₁, x12₁, g₁, m₁, sp₁, rd₁, wr₁⟩ : ∃ s₁, runBlock isa
-      [ld .x9 .x19 tmpO, .rev .x9 .x9, ld .x10 .x19 (tmpO + 8), .rev .x10 .x10,
+      [ld2 .x9 .x10 .x19 tmpO, .rev .x9 .x9, .rev .x10 .x10,
        .lsl .x .x11 .x9 8, .lsr .x .x13 .x10 56, .logic .orr .x .x11 .x11 .x13,
        .logic .eor .x .x11 .x11 .x9, ld .x12 .x19 botO] s = some s₁ ∧
       s₁.gpr .x9 ++ s₁.gpr .x10 ++ s₁.gpr .x11 = stretch (blockAtMem s.mem (W + BitVec.ofNat 64 tmpO)) ∧
@@ -692,7 +707,7 @@ theorem offset0_ok {T : Nat} {K W : Addr} (L : Lay T K W) {s : State} (h19 : s.g
     obtain r₀ := rr (d := 112) (by decide)
     obtain r₁ := rr (d := 120) (by decide)
     obtain r₂ := rr (d := 288) (by decide)
-    refine ⟨_, by orun [h19, r₀, r₁, r₂], ?_, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨_, by orun [h19, addr8, r₀, r₁, r₂], ?_, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_⟩
     · simp only [gpr_write, ite_true, ite_false, reduceCtorEq, BitVec.setWidth_eq]
       obtain hb : blockAtMem s.mem (W + BitVec.ofNat 64 tmpO) =
           rev64 (s.mem.readW (W + BitVec.ofNat 64 112) 64) ++ rev64 (s.mem.readW (W + BitVec.ofNat 64 120) 64) := by
@@ -737,8 +752,8 @@ theorem offset0_ok {T : Nat} {K W : Addr} (L : Lay T K W) {s : State} (h19 : s.g
   obtain h19₇ : s₇.gpr .x19 = W := by rw [g₁₇ _ (by decide), h19]
   obtain ww : ∀ {d : Nat}, d + 8 ≤ 512 → InRegions s₇.wr (W + BitVec.ofNat 64 d) 8 :=
     fun h => by rw [hwr₇]; exact in_off hw h (by decide)
-  obtain ⟨s₈, run₈, m₈, g₈, sp₈, rd₈, wr₈⟩ : ∃ s₈, runBlock isa [.rev .x9 .x9, .rev .x10 .x10, st .x19 ofsO .x9,
-      st .x19 (ofsO + 8) .x10, st .x19 o0O .x9, st .x19 (o0O + 8) .x10] s₇ = some s₈ ∧
+  obtain ⟨s₈, run₈, m₈, g₈, sp₈, rd₈, wr₈⟩ : ∃ s₈, runBlock isa [.rev .x9 .x9, .rev .x10 .x10,
+      st2 .x19 ofsO .x9 .x10, st2 .x19 o0O .x9 .x10] s₇ = some s₈ ∧
       s₈.mem = (((s₇.mem.writeW (W + BitVec.ofNat 64 16) (rev64 (s₇.gpr .x9))).writeW (W + BitVec.ofNat 64 24)
         (rev64 (s₇.gpr .x10))).writeW (W + BitVec.ofNat 64 304) (rev64 (s₇.gpr .x9))).writeW
         (W + BitVec.ofNat 64 312) (rev64 (s₇.gpr .x10)) ∧
@@ -747,7 +762,7 @@ theorem offset0_ok {T : Nat} {K W : Addr} (L : Lay T K W) {s : State} (h19 : s.g
     obtain w₂₄ := ww (d := 24) (by decide)
     obtain w₃₀₄ := ww (d := 304) (by decide)
     obtain w₃₁₂ := ww (d := 312) (by decide)
-    refine ⟨_, by orun [h19₇, w₁₆, w₂₄, w₃₀₄, w₃₁₂], ?_, fun r h1 h2 => ?_, ?_, ?_, ?_⟩
+    refine ⟨_, by orun [h19₇, addr8, w₁₆, w₂₄, w₃₀₄, w₃₁₂], ?_, fun r h1 h2 => ?_, ?_, ?_, ?_⟩
     · simp only [gpr_write, ite_true, ite_false, reduceCtorEq, BitVec.setWidth_eq]
     · simp [gpr_write, h1, h2]
     all_goals rfl
@@ -987,7 +1002,7 @@ theorem lNtzLoop_ok {W : Addr} {s : State} (h19 : s.gpr .x19 = W)
   have hv : i / 2 ^ j < 2 ^ 64 := Nat.lt_of_le_of_lt (Nat.div_le_self _ _) hi'
   have h19t : t.gpr .x19 = W := by rw [g _ (by decide), h19]
   obtain ⟨t₁, runt₁, D₁⟩ := dbl_ok (s := t) (b := .x19) (a := lO) (d := lO) (by decide) (by decide) h19t h19t
-    (by decide) (by rw [rd, wr]; exact Proof.AesGcm.AArch64.in_left (wW (by decide)))
+    (by rw [rd, wr]; exact Proof.AesGcm.AArch64.in_left (wW (by decide)))
     (by rw [rd, wr]; exact Proof.AesGcm.AArch64.in_left (wW (by decide)))
     (by rw [wr]; exact wW (by decide)) (by rw [wr]; exact wW (by decide))
   have e : i / 2 ^ (j + 1) = i / 2 ^ j / 2 := by rw [Nat.pow_succ, Nat.div_div_eq_div_mul]

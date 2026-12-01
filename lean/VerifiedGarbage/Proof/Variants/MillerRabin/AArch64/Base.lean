@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Proof.MillerRabin.AArch64.Backend
 public import VerifiedGarbage.Proof.Bignum.AArch64.Mont
 public import VerifiedGarbage.Proof.Bignum.AArch64.MulFixedCallMont
-import Mathlib.Tactic.SplitIfs
+import VerifiedGarbage.Proof.Framework.KernelRfl
 
 /-!
 # The baseline shared round: the variant's code and proofs
@@ -19,75 +19,63 @@ namespace VG.Proof.Variants.MillerRabin.AArch64.Base
 
 open VG.Proof.MillerRabin.AArch64 VG.Proof.Bignum.AArch64
 
+/-- What holds of the products with their pieces called, for any arrays: the
+instructions that name the arrays are few, so the kernel evaluates it once
+for each of their shapes. -/
+theorem squareEightCall_cases {P : VG.Prog VG.AArch64.isa → Prop}
+    (h6 : P (VG.Impl.Bignum.AArch64.SquareEightCall.mm 6 6 6)) (h4 : P (VG.Impl.Bignum.AArch64.SquareEightCall.mm 4 4 4))
+    (hb : ∀ o a b, P (VG.Impl.Bignum.AArch64.ProductCalls.blockedMm o a b)) (o a b : Nat) :
+    P (VG.Impl.Bignum.AArch64.SquareEightCall.mm o a b) := by
+  by_cases h : o = a ∧ a = b ∧ (o = 4 ∨ o = 6)
+  · obtain ⟨rfl, rfl, rfl | rfl⟩ := h
+    · exact h4
+    · exact h6
+  · have e : VG.Impl.Bignum.AArch64.SquareEightCall.mm o a b = VG.Impl.Bignum.AArch64.ProductCalls.blockedMm o a b := by
+      unfold VG.Impl.Bignum.AArch64.SquareEightCall.mm VG.Impl.Bignum.AArch64.SquareCall.mm
+      rw [ite_eq_right (fun h' => h ⟨h'.1, h'.2.1, .inr h'.2.2⟩), ite_eq_right h]
+    rw [e]
+    exact hb o a b
+
+open VG VG.AArch64 VG.Impl.Bignum.AArch64 VG.Impl.Bignum.AArch64.ProductCalls in
+/-- What holds of the products of any arrays, from their three shapes. -/
+theorem blockedMm_cases {P : Prog isa → Prop}
+    (h1 : ∀ o a, P (linked .v30 (.seq (.block guard) (.ite (.nonzero .x .x3) (.ite (.zero .x .x4) (blockedSquare o a)
+      (.seq (.block Square.guard) (.ite (.nonzero .x .x3) (square o a) (basic o a a))))
+      (.seq (.block Square.guard) (.ite (.nonzero .x .x3) (square o a) (basic o a a))))) 1))
+    (h2 : ∀ o a, P (linked .v30 (.seq (.block Square.guard) (.ite (.nonzero .x .x3) (square o a) (basic o a a))) 1))
+    (h3 : ∀ o a b, P (linked .v30 (basic o a b) 1)) (o a b : Nat) : P (blockedMm o a b) := by
+  unfold blockedMm blocked wordsMm
+  by_cases h : a = b
+  · subst h
+    by_cases h' : o = VG.Impl.Bignum.Public.aN
+    · simp only [h', ne_eq, not_true_eq_false, and_false, ↓reduceIte]
+      exact h2 _ _
+    · simp only [h', ne_eq, not_false_eq_true, and_self, ↓reduceIte]
+      exact h1 _ _
+  · simp only [h, false_and, ↓reduceIte]
+    exact h3 _ _ _
+
 /-- The shared squares and the baseline products have no frames. -/
 theorem squareEightCall_noFrames (o a b : Nat) :
-    (VG.Impl.Bignum.AArch64.SquareEightCall.mm o a b).noFrames = true := by
-  simp only [VG.Impl.Bignum.AArch64.SquareEightCall.mm, VG.Impl.Bignum.AArch64.SquareCall.mm,
-    VG.Impl.Bignum.AArch64.SquareCall.call, VG.Impl.Bignum.AArch64.BlockedRedc.mm,
-    VG.Impl.Bignum.AArch64.Square.montMul]
-  split_ifs with h1 <;> first
-    | rfl
-    | (obtain ⟨rfl, rfl, rfl⟩ := h1; decide +kernel)
+    (VG.Impl.Bignum.AArch64.SquareEightCall.mm o a b).noFrames = true :=
+  squareEightCall_cases (P := fun c => c.noFrames = true) (by decide +kernel) (by decide +kernel)
+    (blockedMm_cases (P := fun c => c.noFrames = true) (by intro o a; kernel_rfl) (by intro o a; kernel_rfl)
+      (by intro o a b; kernel_rfl)) o a b
 
-/-- The Montgomery multiplication never touches PSTATE.DIT, for any arrays: its
-long pieces do not depend on them (each decided once), and the instructions
-that name the arrays are few. -/
+/-- The Montgomery multiplication never touches PSTATE.DIT. -/
 theorem squareEightCall_noDit (o a b : Nat) :
-    (VG.Impl.Bignum.AArch64.SquareEightCall.mm o a b).all (fun i => !i.touchesDit) = true := by
-  have h1 : (VG.Impl.Bignum.AArch64.Square.cross).all (fun i => !i.touchesDit) = true := by lit_decide
-  have h2 : (VG.Impl.Bignum.AArch64.Square.diagonal).all (fun i => !i.touchesDit) = true := by lit_decide
-  have h3 : (VG.Impl.Bignum.AArch64.Square.redc).all (fun i => !i.touchesDit) = true := by lit_decide
-  have h4 : (VG.Impl.Bignum.AArch64.BlockedRedc.redc).all (fun i => !i.touchesDit) = true := by lit_decide
-  have h5 : (VG.Impl.Bignum.AArch64.subMod).all (fun i => !i.touchesDit) = true := by lit_decide
-  have h6 : (VG.Impl.Bignum.AArch64.selectAcc).all (fun i => !i.touchesDit) = true := by lit_decide
-  have h7 : (VG.Impl.Bignum.AArch64.zeroAcc).all (fun i => !i.touchesDit) = true := by lit_decide
-  have h8 : (VG.Impl.Bignum.AArch64.rounds).all (fun i => !i.touchesDit) = true := by lit_decide
-  have h9 : (VG.Impl.Bignum.AArch64.SquareEightDispatch.mm 6 6 6).all (fun i => !i.touchesDit) = true := by
-    lit_decide
-  simp only [VG.Impl.Bignum.AArch64.SquareEightCall.mm, VG.Impl.Bignum.AArch64.SquareCall.mm,
-    VG.Impl.Bignum.AArch64.BlockedRedc.mm, VG.Impl.Bignum.AArch64.Square.montMul]
-  split_ifs with hx hy hz hw <;>
-  simp only [VG.Impl.Bignum.AArch64.SquareCall.call, VG.Impl.Bignum.AArch64.BlockedRedc.square,
-    VG.Impl.Bignum.AArch64.Square.square, VG.Impl.Bignum.AArch64.Square.rawSquare,
-    VG.Impl.Bignum.AArch64.Public.basicMm, VG.Impl.Bignum.AArch64.montMul, Code.all,
-    h1, h2, h3, h4, h5, h6, h7, h8, Bool.and_true] <;>
-  first
-    | (obtain ⟨rfl, rfl, rfl⟩ := hx; rw [h9]; rfl)
-    | rfl
+    (VG.Impl.Bignum.AArch64.SquareEightCall.mm o a b).all (fun i => !i.touchesDit) = true :=
+  squareEightCall_cases (P := fun c => c.all (fun i => !i.touchesDit) = true) (by lit_decide) (by lit_decide)
+    (blockedMm_cases (P := fun c => c.all (fun i => !i.touchesDit) = true) (by intro o a; kernel_rfl)
+      (by intro o a; kernel_rfl) (by intro o a b; kernel_rfl)) o a b
 
-/-- Nor does it write PSTATE.DIT or call anything indirectly, for any arrays
-(`squareEightCall_noDit`). -/
+/-- Nor does it write PSTATE.DIT or call anything indirectly. -/
 theorem squareEightCall_side (o a b : Nat) :
-    AArch64.Scrub.sideAll (fun i => !i.writesDit) (VG.Impl.Bignum.AArch64.SquareEightCall.mm o a b) = true := by
-  have h1 : AArch64.Scrub.sideAll (fun i => !i.writesDit) (VG.Impl.Bignum.AArch64.Square.cross) = true := by
-    lit_decide
-  have h2 : AArch64.Scrub.sideAll (fun i => !i.writesDit) (VG.Impl.Bignum.AArch64.Square.diagonal) = true := by
-    lit_decide
-  have h3 : AArch64.Scrub.sideAll (fun i => !i.writesDit) (VG.Impl.Bignum.AArch64.Square.redc) = true := by
-    lit_decide
-  have h4 : AArch64.Scrub.sideAll (fun i => !i.writesDit) (VG.Impl.Bignum.AArch64.BlockedRedc.redc) = true := by
-    lit_decide
-  have h5 : AArch64.Scrub.sideAll (fun i => !i.writesDit) (VG.Impl.Bignum.AArch64.subMod) = true := by
-    lit_decide
-  have h6 : AArch64.Scrub.sideAll (fun i => !i.writesDit) (VG.Impl.Bignum.AArch64.selectAcc) = true := by
-    lit_decide
-  have h7 : AArch64.Scrub.sideAll (fun i => !i.writesDit) (VG.Impl.Bignum.AArch64.zeroAcc) = true := by
-    lit_decide
-  have h8 : AArch64.Scrub.sideAll (fun i => !i.writesDit) (VG.Impl.Bignum.AArch64.rounds) = true := by
-    lit_decide
-  have h9 : AArch64.Scrub.sideAll (fun i => !i.writesDit)
-      (VG.Impl.Bignum.AArch64.SquareEightDispatch.mm 6 6 6) = true := by
-    lit_decide
-  simp only [VG.Impl.Bignum.AArch64.SquareEightCall.mm, VG.Impl.Bignum.AArch64.SquareCall.mm,
-    VG.Impl.Bignum.AArch64.BlockedRedc.mm, VG.Impl.Bignum.AArch64.Square.montMul]
-  split_ifs with hx hy hz hw <;>
-  simp only [VG.Impl.Bignum.AArch64.SquareCall.call, VG.Impl.Bignum.AArch64.BlockedRedc.square,
-    VG.Impl.Bignum.AArch64.Square.square, VG.Impl.Bignum.AArch64.Square.rawSquare,
-    VG.Impl.Bignum.AArch64.Public.basicMm, VG.Impl.Bignum.AArch64.montMul, AArch64.Scrub.sideAll,
-    h1, h2, h3, h4, h5, h6, h7, h8, Bool.and_true] <;>
-  first
-    | (obtain ⟨rfl, rfl, rfl⟩ := hx; rw [h9]; rfl)
-    | rfl
+    AArch64.Scrub.sideAll (fun i => !i.writesDit) (VG.Impl.Bignum.AArch64.SquareEightCall.mm o a b) = true :=
+  squareEightCall_cases (P := fun c => AArch64.Scrub.sideAll (fun i => !i.writesDit) c = true) (by lit_decide)
+    (by lit_decide)
+    (blockedMm_cases (P := fun c => AArch64.Scrub.sideAll (fun i => !i.writesDit) c = true) (by intro o a; kernel_rfl)
+      (by intro o a; kernel_rfl) (by intro o a b; kernel_rfl)) o a b
 
 def variant : RoundImpl where
   mont := Mont.base

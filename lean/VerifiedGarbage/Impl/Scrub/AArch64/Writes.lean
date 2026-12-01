@@ -113,4 +113,7 @@ cleanup, which clears the registers `c` may write (`Clear.of`) and zeroes
 that stack: a function as emitted, of code that states no registers. -/
 def scrubOf (W rb : Nat) (c : Prog isa) : Prog isa := scrubAll W rb (Clear.of c) c
 
+/-- `scrubOf`, with the registers cleared by a call (`scrubAllC`). -/
+def scrubOfC (W rb : Nat) (c : Prog isa) : Prog isa := scrubAllC W rb (Clear.of c) c
+
 end VG.Impl.Scrub.AArch64

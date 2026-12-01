@@ -111,7 +111,7 @@ theorem r2c_ct (M : Mont) : RelCT isa (Two (Up R2Pre)) (seqs (r2Steps M.mm)) fun
   · rintro _ _ ⟨_, ⟨h, he⟩, -⟩
     rw [up_eval h] at he
     exact absurd he (by decide)
-  · exact two_map id (fun _ _ ⟨⟨_, _, ⟨hr, _⟩, hi⟩, _⟩ => hr.fpre (top63 hr hi).1) r2dFast_ct
+  · exact two_map id (fun _ _ ⟨⟨_, _, ⟨hr, _⟩, hi⟩, _⟩ => hr.fpre (top63 hr hi).1) (RelCT.of_inlK lanes fastCall_inl fastCall_ok r2dFast_ct)
 
 end VG.Proof.RsaKeyGen.AArch64
 

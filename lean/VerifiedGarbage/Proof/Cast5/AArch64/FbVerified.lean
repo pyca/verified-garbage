@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Cast5.Rounds
 import VerifiedGarbage.Proof.Cast5.AArch64.ModesLit
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 public import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.ConstMem
@@ -187,14 +188,16 @@ theorem dirCipher_bytes (up : Bool) (k : Spec.Cast5.Schedule) (n : Nat) (m : Mem
 
 /-- What `modeSetup` does. -/
 theorem setup_run (s : State) :
-    ∃ u, runBlock isa modeSetup s = some u ∧ u.gpr .x16 = s.gpr sb ∧ u.gpr .x2 = s.gpr sb ∧
-      (∀ x, x ≠ .x16 → x ≠ .x2 → u.gpr x = s.gpr x) ∧ u.mem = s.mem ∧ u.rd = s.rd ∧ u.wr = s.wr := by
-  obtain ⟨s₁, e₁, r₁, o₁, m₁, rd₁, wr₁⟩ := movR_ok s .x16 sb
+    ∃ u, runBlock isa modeSetup s = some u ∧ u.gpr .x22 = s.gpr sb ∧ u.gpr .x2 = s.gpr sb ∧
+      (∀ x, x ≠ .x22 → x ≠ .x2 → u.gpr x = s.gpr x) ∧ u.mem = s.mem ∧ u.rd = s.rd ∧ u.wr = s.wr := by
+  obtain ⟨s₁, e₁, r₁, o₁, m₁, rd₁, wr₁⟩ := movR_ok s .x22 sb
   obtain ⟨s₂, e₂, r₂, o₂, m₂, rd₂, wr₂⟩ := movR_ok s₁ .x2 sb
   refine ⟨s₂, ?_, by rw [o₂ _ (by decide), r₁], by rw [r₂, o₁ _ (by decide)],
     fun x h1 h2 => by rw [o₂ x h2, o₁ x h1], by rw [m₂, m₁], by rw [rd₂, rd₁], by rw [wr₂, wr₁]⟩
-  show runBlock isa ([movR .x16 sb] ++ ([movR .x2 sb] : List Instr)) s = some s₂
+  show runBlock isa ([movR .x22 sb] ++ ([movR .x2 sb] : List Instr)) s = some s₂
   rw [runBlock_app, e₁, Option.bind_some, e₂]
+
+private theorem encryptBlock_leaf : CallLink.Leaf [.x26] encryptBlock := ⟨by lit_decide, by lit_decide⟩
 
 theorem crypt_wp {s : State} {B : Addr} {kn : Spec.Cast5.Schedule × Nat} (hB : s.gpr sb = B)
     (hs : ScrIn s B dirCore.total) (hr : Ready s kn) :
@@ -214,31 +217,44 @@ theorem crypt_wp {s : State} {B : Addr} {kn : Spec.Cast5.Schedule × Nat} (hB : 
   have dKB : Region.Disjoint ⟨p, 128⟩ ⟨B, 8⟩ := (hS.sep _ hw).sub_right sBuf
   have dTB : Region.Disjoint ⟨s.syms s1234Sym, 4096⟩ ⟨B, 8⟩ := (hT.sep _ hw).sub_right sBuf
   -- The setup.
-  obtain ⟨u, eu, u16, u2, ug, um, urd, uwr⟩ := setup_run s
+  obtain ⟨u, eu, u22, u2, ug, um, urd, uwr⟩ := setup_run s
   have usy : u.syms = s.syms := runBlock_syms eu
-  have hpre : BPre u k n := by
-    refine ⟨⟨?_, fun j hj => ?_, ?_, ?_⟩, hn, by rw [ug _ (by decide) (by decide), h1], ?_⟩
-    · rw [ug _ (by decide) (by decide), hp, urd, uwr]
+  let c := (u.write .x .x26 (u.gpr .x30)).callEntry
+  have cg : ∀ x, x ≠ .x26 → x ∉ linkRegs → c.gpr x = u.gpr x := fun x h hl => by
+    rw [State.callEntry_gpr _ hl, RegUpd.gpr_write_of_ne _ _ _ h]
+  have cmem : c.mem = s.mem := um
+  have crd : c.rd = s.rd := urd
+  have cwr : c.wr = s.wr := uwr
+  have csy : c.syms = s.syms := usy
+  have c0 : c.gpr .x0 = p := by rw [cg _ (by decide) (by decide), ug _ (by decide) (by decide), hp]
+  have c2 : c.gpr .x2 = B := by rw [cg _ (by decide) (by decide), u2, hB]
+  have hpre : BPre c k n := by
+    refine ⟨⟨?_, fun j hj => ?_, ?_, ?_⟩, hn, by rw [cg _ (by decide) (by decide), ug _ (by decide) (by decide), h1], ?_⟩
+    · rw [c0, crd, cwr]
       exact ⟨_, List.mem_append_left _ hS.rd, Region.contains_self _ _⟩
-    · rw [ug _ (by decide) (by decide), hp, um, ← scheduleAt_getD _ _ hj, hK]
-    · unfold Readable; rw [urd, uwr, usy]
+    · rw [c0, cmem, ← scheduleAt_getD _ _ hj, hK]
+    · unfold Readable; rw [crd, cwr, csy]
       exact ⟨_, List.mem_append_left _ hT.rd, Region.contains_self _ _⟩
-    · rw [um, usy]; exact hT.held
-    · rw [u2, hB, uwr]
+    · rw [cmem, csy]; exact hT.held
+    · rw [c2, cwr]
       exact ⟨_, hw, by simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega_using []⟩
   show WP isa (cryptCode) s _
   refine WP.seq (WP.of_runBlock ⟨u, eu, ?_⟩)
-  refine WP.seq (WP.mono (encryptBlock_ok hpre) fun v ⟨vout, vf, _, _, vrd, vwr, vsy, vg⟩ => ?_)
-  rw [u2, hB] at vf vout
-  obtain ⟨s', es, r', o', m', rd', wr'⟩ := movR_ok v sb .x16
+  refine WP.seq (CallLink.viaReg_wp encryptBlock_leaf (by decide) (encryptBlock_ok hpre)
+    fun w ⟨vout, vf, _, _, vrd, vwr, vsy, vg⟩ => ?_)
+  rw [c2] at vf vout
+  let v := w.write .x .x30 (u.gpr .x30)
+  obtain ⟨s', es, r', o', m', rd', wr'⟩ := movR_ok v sb .x22
   refine WP.of_runBlock ⟨s', es, ?_⟩
-  have sy' : s'.syms = s.syms := by rw [runBlock_syms es, vsy, usy]
-  have hk : ∀ x, x ∉ blockRegs → x ≠ .x2 → x ≠ .x3 → x ≠ .x16 → x ≠ sb → s'.gpr x = s.gpr x :=
-    fun x h0 h2 h3 h16 hsb => by rw [o' x hsb, vg x h0 h2 h3, ug x h16 h2]
-  have fr : Frame [⟨B, 8⟩] s.mem s'.mem := by rw [m', ← um]; exact vf
-  have rdE : s'.rd = s.rd := by rw [rd', vrd, urd]
-  have wrE : s'.wr = s.wr := by rw [wr', vwr, uwr]
-  refine ⟨by rw [r', vg _ (by decide) (by decide) (by decide), u16, hB],
+  have sy' : s'.syms = s.syms := by rw [runBlock_syms es, show v.syms = w.syms from rfl, vsy, csy]
+  have hk : ∀ x, x ∉ blockRegs → x ≠ .x2 → x ≠ .x3 → x ≠ .x22 → x ≠ sb ∧ x ≠ .x26 ∧ x ∉ linkRegs →
+      s'.gpr x = s.gpr x := fun x h0 h2 h3 h22 ⟨hsb, h26, hl⟩ => by
+    rw [o' x hsb, RegUpd.gpr_write_of_ne _ _ _ (fun h => hl (by rw [h]; decide)), vg x h0 h2 h3, cg x h26 hl, ug x h22 h2]
+  have fr : Frame [⟨B, 8⟩] s.mem s'.mem := by rw [m', ← cmem]; exact vf
+  have rdE : s'.rd = s.rd := by rw [rd', show v.rd = w.rd from rfl, vrd, crd]
+  have wrE : s'.wr = s.wr := by rw [wr', show v.wr = w.wr from rfl, vwr, cwr]
+  refine ⟨by rw [r', RegUpd.gpr_write_of_ne _ _ _ (by decide), vg _ (by decide) (by decide) (by decide),
+      cg _ (by decide) (by decide), u22, hB],
     hk _ (by decide) (by decide) (by decide) (by decide) (by decide),
     hk _ (by decide) (by decide) (by decide) (by decide) (by decide),
     ⟨⟨p, by rw [hk _ (by decide) (by decide) (by decide) (by decide) (by decide), hp], ?_, hS.congr rdE wrE⟩,
@@ -251,7 +267,7 @@ theorem crypt_wp {s : State} {B : Addr} {kn : Spec.Cast5.Schedule × Nat} (hB : 
   · have hj0 : j = 0 := by simp only [dirCore, Impl.Modes.AArch64.Core.G] at hj; omega_using [hj]
     subst hj0
     have ea : blkAddr dirCore B 0 = B := by simp [dirCore]
-    rw [dirCore_bw, ea, Nat.mul_one, dirCipher_bytes, bytesAt_eq, m', vout, um]
+    rw [dirCore_bw, ea, Nat.mul_one, dirCipher_bytes, bytesAt_eq, m', show v.mem = w.mem from rfl, vout, cmem]
     rfl
 
 /-- CAST5's encrypting core meets what the modes need. -/
@@ -273,9 +289,10 @@ def dirCoreSpec : BlockSpec dirCore where
 
 /-- The core keeps `x25`, where the feedback modes keep the IV's address. -/
 theorem crypt_keeps : KeepsReg .x25 dirCore.prepare ∧ KeepsReg .x25 dirCore.crypt := by
-  refine ⟨keepsReg_of_regSafe (by decide), keepsReg_of_regSafe ?_⟩
-  show regSafe .x25 (cryptCode) = true
-  lit_decide
+  refine ⟨keepsReg_of_regSafe (by decide), fun _ _ _ h => ?_⟩
+  have hc : cryptCode.allInstrs (fun i => !clobbers i .x25) = true := by lit_decide
+  rw [Code.allInstrs_eq] at hc
+  exact Exec.gpr (fun i hi => by simpa using List.all_eq_true.mp hc i hi) h (.inr (by decide))
 
 end VG.Proof.Cast5.AArch64.Mode
 
@@ -555,7 +572,7 @@ theorem fb_implies {postX : State → State → Prop} {post : Spec.Cast5.ofbSig.
 
 theorem ofb_verified : Verified AArch64.target ofb (fbK (Proof.Cast5.ofbPost AArch64.abi.ptrBits)) :=
   Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) (ofb_wp hs) (by lit_decide) (by lit_decide)
+      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) (ofb_wp hs)
       exact ⟨t, s', he, abi_of he h₁ h₃ (by lit_decide), h₂⟩)
     ofb_ct (fb_implies fun s s' h => by
       sig_post [Proof.Cast5.modeScratchContract, Sig.scratchContract, Sig.withScratch, Spec.Cast5.ofbSig,
@@ -567,8 +584,7 @@ theorem cfbEncrypt_verified :
       (Proof.Cast5.modeScratchContract (AArch64.abi.withConsts ecbConsts) Spec.Cast5.cfbSig 13
         (Spec.Cast5.cfbPre AArch64.abi.ptrBits) (Proof.Cast5.cfbEncPost AArch64.abi.ptrBits)) :=
   Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) (cfbEncrypt_wp hs) (by lit_decide)
-        (by lit_decide)
+      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) (cfbEncrypt_wp hs)
       exact ⟨t, s', he, abi_of he h₁ h₃ (by lit_decide), h₂⟩)
     cfbEncrypt_ct (fb_implies (post := Proof.Cast5.cfbEncPost AArch64.abi.ptrBits) fun s s' h => by
       sig_post [Proof.Cast5.modeScratchContract, Sig.scratchContract, Sig.withScratch, Spec.Cast5.ofbSig,

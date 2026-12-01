@@ -6,7 +6,7 @@ public import VerifiedGarbage.Spec.Seed
 /-!
 # SEED ECB on AArch64
 
-`vg_seed_ecb_{en,de}crypt(schedule = x0, data = x1, n = x2, scratch = x3)`.
+`vg_seed_blocks(schedule = x0, data = x1, n = x2, scratch = x3, start = x4)`.
 
 As on x86-64 (`Impl/Seed/X86_64/Ecb.lean`): sixteen blocks at a time (fewer
 in the last batch), each round's three `G`s computed for all of them at once
@@ -14,7 +14,9 @@ by `g16`. The scratch buffer (moved to `x5`, the base `g16` uses) holds
 `g16`'s slots, the blocks' state as four arrays of sixteen 32-bit words, one
 per word of the block (`L0`, `L1`, `R0`, `R1`: `arrSlot 0 … arrSlot 3`), the
 intermediate arrays `a`, `c` and `d` of the round function, and the
-callee-saved registers `x19`–`x28`, which `g16` uses.
+callee-saved registers `x19`–`x28`, which `g16` uses. `g16` is a function
+(`vg_seed_g16`) which the rounds call, so the return address is kept in
+`v0`: nothing else writes a vector register.
 
 * A batch copies its blocks' words, byte-reversed (`rev`) to the big-endian
   words of RFC 4269, into the arrays; lanes past the batch hold whatever
@@ -25,12 +27,13 @@ callee-saved registers `x19`–`x28`, which `g16` uses.
   halves are exchanged (`swapHalves`). After sixteen rounds, the halves are
   exchanged once too often, so the copy out takes `R` first.
 * Encryption steps through the round keys from the first, decryption from
-  the last (`keyStart`); the key pointer is moved back after the sixteen
-  rounds.
-* The key pointer (`x0`), the data pointer (`x1`), the blocks left (`x2`)
-  and the rounds left (`x4`) stay in registers that `g16` does not write.
+  the last: the caller gives the first round's key, as an offset into the
+  schedule (`x4`, `keyStart`), from which the step follows (`x3`,
+  `keySetup`). The key pointer is moved back after the sixteen rounds.
+* The key pointer (`x0`) and its step (`x3`), the data pointer (`x1`), the
+  blocks left (`x2`) and the rounds left (`x4`) stay in registers that `g16` does not write.
   Every address and branch depends only on them, the scratch base and the
-  copy loops' cursors and counter (`x3`, `x4`, `x15`).
+  copy loops' cursors and counter (`x16`, `x4`, `x15`).
 -/
 
 @[expose] public section
@@ -97,26 +100,22 @@ def keyStart : Direction → Nat
   | .encrypt => 0
   | .decrypt => 120
 
-/-- Moves the key pointer to the next round's key. -/
-def keyNext : Direction → Instr
-  | .encrypt => .addImm .x .x0 .x0 8
-  | .decrypt => .subImm .x .x0 .x0 8
+/-- A call of the one copy of `g16`, which loses `x30`. -/
+def g16Call : Prog isa := .call "vg_seed_g16" (.block g16)
+
+/-- One round, with its key at `x0`; advances `x0` by `x3` and counts down `x4`. -/
+def round : Prog isa :=
+  .seq (.block (([.ldr .w .x16 .x0 0, .ldr .w .x17 .x0 4] : List Instr) ++ lanes16 step1))
+    (.seq g16Call (.seq (.block (lanes16 step2)) (.seq g16Call (.seq (.block (lanes16 step3)) (.seq g16Call
+      (.block (lanes16 step4 ++ swapHalves ++ [.add .x .x0 .x0 .x3, .subImm .x .x4 .x4 1])))))))
 
 /-- Moves the key pointer back by sixteen rounds' keys. -/
-def keyBack : Direction → Instr
-  | .encrypt => .subImm .x .x0 .x0 128
-  | .decrypt => .addImm .x .x0 .x0 128
-
-/-- One round, with its key at `x0`; advances `x0` and counts down `x4`. -/
-def round (d : Direction) : List Instr :=
-  ([.ldr .w .x16 .x0 0, .ldr .w .x17 .x0 4] : List Instr) ++
-  lanes16 step1 ++ g16 ++ lanes16 step2 ++ g16 ++ lanes16 step3 ++ g16 ++ lanes16 step4 ++
-  swapHalves ++ [keyNext d, .subImm .x .x4 .x4 1]
+def keyBack : List Instr := [.lsl .x .x14 .x3 4, .sub .x .x0 .x0 .x14]
 
 /-- Sixteen rounds, then the key pointer back to the first round's key. -/
-def rounds (d : Direction) : Prog isa :=
+def rounds : Prog isa :=
   .seq (.block [.movz .x .x4 16 0])
-    (.seq (.loop (.block (round d)) (.nonzero .x .x4)) (.block [keyBack d]))
+    (.seq (.loop round (.nonzero .x .x4)) (.block keyBack))
 
 /-! ## Batches -/
 
@@ -125,20 +124,20 @@ def batchSize : Prog isa :=
   .seq (.block [lsrI .x15 .x2 4])
     (.ite (.nonzero .x .x15) (.block [.movz .x .x15 16 0]) (.block [movR .x15 .x2]))
 
-/-- Copy one block (at `x3`) into the arrays' lane at `x4`, its words
+/-- Copy one block (at `x16`) into the arrays' lane at `x4`, its words
 byte-reversed; move on to the next. -/
 def copyInBody : List Instr :=
   ((List.range 4).flatMap fun w =>
-    [.ldr .w .x14 .x3 (4 * w), .rev32 .x14 .x14, .str .w .x14 .x4 (8 * arrSlot w)]) ++
-  ([.addImm .x .x3 .x3 16, .addImm .x .x4 .x4 4, .subImm .x .x15 .x15 1] : List Instr)
+    [.ldr .w .x14 .x16 (4 * w), .rev32 .x14 .x14, .str .w .x14 .x4 (8 * arrSlot w)]) ++
+  ([.addImm .x .x16 .x16 16, .addImm .x .x4 .x4 4, .subImm .x .x15 .x15 1] : List Instr)
 
 /-- Copy a lane out to one block, `R` first (see the rounds). -/
 def copyOutBody : List Instr :=
   ((List.range 4).flatMap fun w =>
-    [.ldr .w .x14 .x4 (8 * arrSlot ((w + 2) % 4)), .rev32 .x14 .x14, .str .w .x14 .x3 (4 * w)]) ++
-  ([.addImm .x .x3 .x3 16, .addImm .x .x4 .x4 4, .subImm .x .x15 .x15 1] : List Instr)
+    [.ldr .w .x14 .x4 (8 * arrSlot ((w + 2) % 4)), .rev32 .x14 .x14, .str .w .x14 .x16 (4 * w)]) ++
+  ([.addImm .x .x16 .x16 16, .addImm .x .x4 .x4 4, .subImm .x .x15 .x15 1] : List Instr)
 
-def copyStart : List Instr := [movR .x3 .x1, movR .x4 sb]
+def copyStart : List Instr := [movR .x16 .x1, movR .x4 sb]
 
 def copyIn : Prog isa :=
   .seq batchSize (.seq (.block copyStart) (.loop (.block copyInBody) (.nonzero .x .x15)))
@@ -147,23 +146,30 @@ def copyIn : Prog isa :=
 def copyOut : Prog isa :=
   .seq batchSize (.seq (.block copyStart)
     (.seq (.loop (.block copyOutBody) (.nonzero .x .x15))
-      (.seq batchSize (.block [movR .x1 .x3, .sub .x .x2 .x2 .x15]))))
+      (.seq batchSize (.block [movR .x1 .x16, .sub .x .x2 .x2 .x15]))))
 
-def batch (d : Direction) : Prog isa := .seq copyIn (.seq (rounds d) copyOut)
+def batch : Prog isa := .seq copyIn (.seq rounds copyOut)
 
 /-! ## The function -/
 
 def saveRegs : List Instr := savedRegs.map fun (r, k) => stS k r
 def restore : List Instr := savedRegs.map fun (r, k) => ldS r k
 
-def setup (d : Direction) : List Instr :=
-  [movR sb .x3] ++ saveRegs ++ ([.addImm .x .x0 .x0 (keyStart d)] : List Instr)
+/-- The first round's key to `x0`, the step from a round's key to the next's
+(8, or -8 where the first is the last of the schedule) to `x3`. -/
+def keySetup : List Instr :=
+  [.add .x .x0 .x0 .x4, lsrI .x14 .x4 6, .lsl .x .x14 .x14 4, .movz .x .x3 8 0, .sub .x .x3 .x3 .x14]
 
-def ecb (d : Direction) : Prog isa :=
-  .seq (.block (setup d)) (.seq (.ite (.zero .x .x2) (.block []) (.loop (batch d) (.nonzero .x .x2)))
+def setup : List Instr := [movR sb .x3] ++ saveRegs ++ keySetup
+
+/-- ECB in either direction, with the first round's key at `x0 + x4`
+(`keyStart`), but for the return address. -/
+def ecbBody : Prog isa :=
+  .seq (.block setup) (.seq (.ite (.zero .x .x2) (.block []) (.loop batch (.nonzero .x .x2)))
     (.block restore))
 
-def encrypt : Prog isa := ecb .encrypt
-def decrypt : Prog isa := ecb .decrypt
+/-- `ecbBody`, the return address kept in `v0`. -/
+def ecb : Prog isa :=
+  .seq (.block [.vop (.dup .d2 .v0 .x30)]) (.seq ecbBody (.block [.umov .x .x30 .v0 0]))
 
 end VG.Impl.Seed.AArch64

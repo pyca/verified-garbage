@@ -28,6 +28,7 @@ import VerifiedGarbage.Proof.Cmac.Mem
 import VerifiedGarbage.Proof.Cmac.Spec
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -199,18 +200,20 @@ theorem crypt_wp {s : State} {B : Addr} {k : Spec.Idea.Schedule} (hB : s.gpr sb 
       obtain ⟨r, h1, h2⟩ := inS (t := 8 * schedSlot) (n := 104) (by decide) (by decide)
       exact ⟨r, List.mem_append_right _ h1, h2⟩,
     by rw [x0₄, mem₄]; exact hr⟩
-  obtain ⟨s₅, e₅, b₅, f₅, g₅, rd₅, wr₅, -⟩ := cryptBlock_run k s₄ x1₄
+  refine WP.seq (WP.of_runBlock ⟨s₄, ?_, ?_⟩)
+  · show runBlock isa ([.addImm .x .x2 sb 0] ++ ([.addImm .x .x0 sb (8 * schedSlot)] ++
+      ([.addImm .x .x1 sb 0] ++ ([setMask] : List Instr)))) s = some s₄
+    rw [runBlock_app, e₁, Option.bind_some, runBlock_app, e₂, Option.bind_some,
+      runBlock_app, e₃, Option.bind_some, e₄]
+  refine WP.seq (WP.mono (cryptCall_wp k s₄ x1₄
     (fun i hi => by
       obtain ⟨r, h1, h2⟩ := inS (t := i) (n := 1) (by omega_arith) (by decide)
       exact ⟨r, List.mem_append_right _ h1, by simpa using h2⟩)
-    (fun i hi => by simpa using inS (t := i) (n := 1) (by omega_arith) (by decide)) hk mk₄
+    (fun i hi => by simpa using inS (t := i) (n := 1) (by omega_arith) (by decide)) hk mk₄)
+    fun s₅ ⟨b₅, f₅, g₅, rd₅, wr₅, _⟩ => ?_)
   obtain ⟨s₆, e₆, r₆, o₆, m₆, rd₆, wr₆⟩ := addImm_ok s₅ sb .x2 (v := 0) (by decide)
-  refine WP.of_runBlock ⟨s₆, ?_, ?_⟩
-  · show runBlock isa (([.addImm .x .x2 sb 0] ++ ([.addImm .x .x0 sb (8 * schedSlot)] ++
-      ([.addImm .x .x1 sb 0] ++ ([setMask] : List Instr)))) ++ cryptBlock ++ [.addImm .x sb .x2 0]) s = some s₆
-    rw [runBlock_app, runBlock_app, runBlock_app, e₁, Option.bind_some, runBlock_app, e₂, Option.bind_some,
-      runBlock_app, e₃, Option.bind_some, e₄, Option.bind_some, e₅, Option.bind_some, e₆]
-  have kp : ∀ x, x ∉ roundWrites → x ≠ .x2 → x ≠ .x0 → x ≠ .x1 → x ≠ .x15 → x ≠ sb → s₆.gpr x = s.gpr x :=
+  refine WP.of_runBlock ⟨s₆, e₆, ?_⟩
+  have kp : ∀ x, x ∉ callWrites → x ≠ .x2 → x ≠ .x0 → x ≠ .x1 → x ≠ .x15 → x ≠ sb → s₆.gpr x = s.gpr x :=
     fun x h0 h1 h2 h3 h4 h5 => by rw [o₆ _ h5, g₅ _ h0, g₄ _ h1 h2 h3 h4]
   have fB : Frame [⟨B, 8⟩] s.mem s₆.mem := by rw [m₆, ← mem₄]; exact f₅
   refine ⟨by rw [r₆, g₅ _ (by decide), x2₄]; simp,
@@ -320,7 +323,10 @@ def cfbDecAArch64 : Contract isa where
 /-- The core keeps `x25`, where the modes keep the IV's address. -/
 theorem keeps_x25 :
     Modes.AArch64.KeepsReg .x25 modeCore.prepare ∧ Modes.AArch64.KeepsReg .x25 modeCore.crypt :=
-  ⟨Modes.AArch64.keepsReg_of_regSafe (by lit_decide), Modes.AArch64.keepsReg_of_regSafe (by lit_decide)⟩
+  ⟨Modes.AArch64.keepsReg_of_regSafe (by lit_decide), fun s t s' h => by
+    obtain hc : modeCore.crypt.allInstrs (fun i => !clobbers i .x25) = true := by lit_decide
+    rw [Code.allInstrs_eq] at hc
+    exact Exec.gpr (fun i hi => by simpa using List.all_eq_true.mp hc i hi) h (.inr (by decide))⟩
 
 /-- What the modes' OFB and CFB give, for a mode `mo`: the data and the
 IV as `fbOut` and `fbIn`, keeping the callee-saved registers. -/
@@ -414,7 +420,7 @@ def fbFrameSat : State where
 theorem ofb_verified :
     Verified AArch64.target ofb (Proof.Idea.fbScratchContract AArch64.abi 26 Proof.Idea.ofbPost) :=
   Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) (ofb_wp hs) (by lit_decide) (by lit_decide)
+      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) (ofb_wp hs)
       exact ⟨t, s', he, abi_of he h₁ h₃ (by lit_decide), h₂⟩)
     (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
       (by taint_decide)) (by
@@ -424,8 +430,7 @@ theorem ofb_verified :
 theorem cfbEncrypt_verified :
     Verified AArch64.target cfbEncrypt (Proof.Idea.fbScratchContract AArch64.abi 26 Proof.Idea.cfbEncPost) :=
   Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) (cfbEncrypt_wp hs) (by lit_decide)
-        (by lit_decide)
+      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) (cfbEncrypt_wp hs)
       exact ⟨t, s', he, abi_of he h₁ h₃ (by lit_decide), h₂⟩)
     (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
       (by taint_decide)) (by
@@ -435,8 +440,7 @@ theorem cfbEncrypt_verified :
 theorem cfbDecrypt_verified :
     Verified AArch64.target cfbDecrypt (Proof.Idea.fbScratchContract AArch64.abi 26 Proof.Idea.cfbDecPost) :=
   Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) (cfbDecrypt_wp hs) (by lit_decide)
-        (by lit_decide)
+      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) (cfbDecrypt_wp hs)
       exact ⟨t, s', he, abi_of he h₁ h₃ (by lit_decide), h₂⟩)
     (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
       (by taint_decide)) (by

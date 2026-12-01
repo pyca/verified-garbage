@@ -59,17 +59,16 @@ materialize_shared baseline := code
     Spec.EcKey.Instance.decompressPublicKeySig, hlen, Spec.EcKey.scratchWords,
     abi, argRegs, decompressSatState] [decompressSatState] using (decompressSatState 66)
 
- theorem chain_ok : Proof.Weierstrass.AArch64.ChainOk
-    (Impl.EcKey.Compressed.AArch64.rootChain p521 ((p521.C.p + 1) / 4)) ((p521.C.p + 1) / 4) := by
-  apply Proof.Weierstrass.AArch64.ChainOk.of_check
-  decide +kernel
+ theorem root_ok : RootOk p521 ((p521.C.p + 1) / 4) := by decide +kernel
+
+theorem stepCall : StepCall p521 := stepCall_none (by decide +kernel)
 
  theorem verified (hL : Proof.Weierstrass.Law Spec.P521.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :
     Verified target code (Spec.EcKey.P521.inst.decompressPublicKeyContract abi 0) := by
   have hc := (p521_ok hI).toBaseCfgOk
-  exact Verified.of_correct (decompress_correct p521 hc _
-    (candidateThree_correct hc (rootCall_of hc (by decide)) (by decide +kernel) chain_ok)
+  exact Verified.of_correct (decompress_correct p521 hc stepCall _
+    (candidateThree_correct hc stepCall (by decide +kernel) root_ok)
     (by lit_decide)) ct
     (decompress_implies Spec.EcKey.P521.inst _
       (Proof.Weierstrass.rootFacts_three_mod_four hL (by decide +kernel)) sat)

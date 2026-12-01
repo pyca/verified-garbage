@@ -34,7 +34,7 @@ theorem candidate_side (v : RoundImpl) :
     mrWitness, mrResult, loadC, closeCheck, trial, gcdCheck, gcdE, loadE, modLoop, finNone, finUsed, finPrime,
     subA, trialEntry, Impl.Rsa.AArch64.Keys.loadA, Impl.RsaKeyGen.AArch64.Candidate.halfPass,
     Impl.RsaKeyGen.AArch64.Candidate.expSetup, Impl.Rsa.AArch64.r2Steps, Impl.Rsa.AArch64.r2StepsOld,
-    Impl.Rsa.AArch64.sqs, Impl.Bignum.AArch64.R2Div.choice,
+    Impl.Rsa.AArch64.sqs, Impl.Bignum.AArch64.R2Div.choice, Impl.Bignum.AArch64.R2Div.fastCall, VG.AArch64.linked,
     Impl.RsaKeyGen.AArch64.Candidate.lowWord, Impl.RsaKeyGen.AArch64.Candidate.halfCond,
     Impl.MillerRabin.AArch64.Caller.call, List.cons_append, List.nil_append, ite_true,
     Impl.Bignum.AArch64.seqs, sideAll, Bool.and_eq_true, v.mmSide, v.side, true_and]

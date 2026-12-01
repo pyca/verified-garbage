@@ -10,6 +10,8 @@ import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.AddrArith
 
 /-! # RC2 mixing and mashing in AArch64 registers -/
 
@@ -38,6 +40,14 @@ theorem rotation_bounds (i : Nat) : 1 ≤ Spec.Rc2.rotation i ∧ Spec.Rc2.rotat
 
 theorem wordReg_ne9 (i : Nat) : wordReg i ≠ .x9 := by
   have h : ∀ j < 4, wordReg j ≠ .x9 := by decide
+  simpa only [wordReg, Nat.mod_mod] using h (i % 4) (Nat.mod_lt _ (by decide))
+
+theorem wordReg_ne10 (i : Nat) : wordReg i ≠ .x10 := by
+  have h : ∀ j < 4, wordReg j ≠ .x10 := by decide
+  simpa only [wordReg, Nat.mod_mod] using h (i % 4) (Nat.mod_lt _ (by decide))
+
+theorem wordReg_ne11 (i : Nat) : wordReg i ≠ .x11 := by
+  have h : ∀ j < 4, wordReg j ≠ .x11 := by decide
   simpa only [wordReg, Nat.mod_mod] using h (i % 4) (Nat.mod_lt _ (by decide))
 
 /-- A zero-extended word rotated left by two shifts and a mask. -/
@@ -101,18 +111,23 @@ theorem rotateRight_zero64 (x : BitVec 64) : x.rotateRight 0 = x := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   simp [hi]
 
-theorem mixInputs_ok (s : State) (i j : Nat) (hj : j < 64)
+theorem mixInputs_ok (s : State) (i r j : Nat) (hj : 4 * r + j < 64)
+    (ptr : s.gpr .x10 = s.gpr .x0 + BitVec.ofNat 64 (8 * r))
     (readable : InRegions (s.rd ++ s.wr) (s.gpr .x0) 128) :
     ∃ s', runBlock isa (mixInputs j i) s = some s' ∧
       s'.gpr .x6 = s.gpr (wordReg (i + 3)) &&& s.gpr (wordReg (i + 2)) ∧
       s'.gpr .x7 = s.gpr (wordReg (i + 1)) &&& ~~~(s.gpr (wordReg (i + 3))) ∧
-      s'.gpr .x4 = ((Spec.Rc2.scheduleAt s.mem (s.gpr .x0)).getD j 0).setWidth 64 ∧
+      s'.gpr .x4 = ((Spec.Rc2.scheduleAt s.mem (s.gpr .x0)).getD (4 * r + j) 0).setWidth 64 ∧
       Keep [.x4, .x5, .x6, .x7] s s' := by
   have h₁ := wordReg_separate (i + 1)
   have h₂ := wordReg_separate (i + 2)
   have h₃ := wordReg_separate (i + 3)
-  have lo := CallLay.inRegions_sub readable (off := 2 * j) (l := 1) (by omega_using [hj]) (by decide)
-  have hi := CallLay.inRegions_sub readable (off := 2 * j + 1) (l := 1) (by omega_using [hj]) (by decide)
+  have lo := CallLay.inRegions_sub readable (off := 2 * (4 * r + j)) (l := 1) (by omega_using [hj]) (by decide)
+  have hi := CallLay.inRegions_sub readable (off := 2 * (4 * r + j) + 1) (l := 1) (by omega_using [hj]) (by decide)
+  have a₀ : s.gpr .x10 + BitVec.ofNat 64 (2 * j) = s.gpr .x0 + BitVec.ofNat 64 (2 * (4 * r + j)) := by
+    rw [ptr, Offset.add_add, show 8 * r + 2 * j = 2 * (4 * r + j) by omega_using []]
+  have a₁ : s.gpr .x10 + BitVec.ofNat 64 (2 * j + 1) = s.gpr .x0 + BitVec.ofNat 64 (2 * (4 * r + j) + 1) := by
+    rw [ptr, Offset.add_add, show 8 * r + (2 * j + 1) = 2 * (4 * r + j) + 1 by omega_using []]
   have loOff : 2 * j < 4096 := by omega_using [hj]
   have hiOff : 2 * j + 1 < 4096 := by omega_using [hj]
   refine ⟨_, by
@@ -122,15 +137,15 @@ theorem mixInputs_ok (s : State) (i j : Nat) (hj : j < 64)
       Option.bind_some, Option.map_some,
        gpr_write, BitVec.setWidth_eq,
       mem_write, rd_write,
-      wr_write, loOff, hiOff, lo, hi, ite_true, ite_false,
+      wr_write, loOff, hiOff, a₀, a₁, lo, hi, ite_true, ite_false,
       h₁.2.2.2.2.2.2.2.1, h₃.2.2.2.2.2.2.2.1]
     rfl, ?_⟩
   refine ⟨?_, ?_, ?_, ?_⟩
   · simp only [gpr_write, BitVec.setWidth_eq, reduceCtorEq, ite_true, ite_false]
   · simp only [gpr_write, BitVec.setWidth_eq, reduceCtorEq, ite_true, ite_false, rotateRight_zero64]
   · simp only [gpr_write, BitVec.setWidth_eq, reduceCtorEq, ite_true, ite_false]
-    change (((0#0 ++ s.mem (s.gpr .x0 + BitVec.ofNat 64 (2 * j))).setWidth 32).setWidth 64 |||
-      (((0#0 ++ s.mem (s.gpr .x0 + BitVec.ofNat 64 (2 * j + 1))).setWidth 32).setWidth 64).rotateRight 56) = _
+    change (((0#0 ++ s.mem (s.gpr .x0 + BitVec.ofNat 64 (2 * (4 * r + j)))).setWidth 32).setWidth 64 |||
+      (((0#0 ++ s.mem (s.gpr .x0 + BitVec.ofNat 64 (2 * (4 * r + j) + 1))).setWidth 32).setWidth 64).rotateRight 56) = _
     simp only [BitVec.zero_width_append, BitVec.cast_eq, BitVec.setWidth_setWidth (by decide : ¬(32 < 8 ∧ 32 < 64))]
     rw [joinBytes, scheduleAt_getD _ _ _ hj]
   · constructor
@@ -233,13 +248,14 @@ theorem subInputs_ok (s : State) (r : Reg) (h6 : r ≠ .x6) (h7 : r ≠ .x7)
     · rfl
 
 theorem mix_ok (s : State) (v : Spec.Rc2.State) (hv : Words s v)
-    (i j : Nat) (hi : i < 4) (hj : j < 64)
+    (i r j : Nat) (hi : i < 4) (hj : 4 * r + j < 64)
+    (ptr : s.gpr .x10 = s.gpr .x0 + BitVec.ofNat 64 (8 * r))
     (readable : InRegions (s.rd ++ s.wr) (s.gpr .x0) 128) :
     WP isa (.block (mix j i)) s (fun s' =>
-      Words s' (Spec.Rc2.mix (Spec.Rc2.scheduleAt s.mem (s.gpr .x0)) j i v) ∧
+      Words s' (Spec.Rc2.mix (Spec.Rc2.scheduleAt s.mem (s.gpr .x0)) (4 * r + j) i v) ∧
       Keep (wordReg i :: temps) s s') := by
   rw [mix, List.append_assoc, WP.block_append_iff]
-  obtain ⟨s₁, run₁, and₁, bic₁, key₁, keep₁⟩ := mixInputs_ok s i j hj readable
+  obtain ⟨s₁, run₁, and₁, bic₁, key₁, keep₁⟩ := mixInputs_ok s i r j hj ptr readable
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
   rw [WP.block_append_iff]
   have sep := wordReg_separate i
@@ -247,7 +263,7 @@ theorem mix_ok (s : State) (v : Spec.Rc2.State) (hv : Words s v)
   obtain ⟨s₂, run₂, out₂, keep₂⟩ := addInputs_ok s₁ (wordReg i)
     sep.2.2.2.2.2.2.2.1 sep.2.2.2.2.2.2.2.2 (wordReg_ne9 i) hm₁
   refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
-  let x := v.getD i 0 + (Spec.Rc2.scheduleAt s.mem (s.gpr .x0)).getD j 0 +
+  let x := v.getD i 0 + (Spec.Rc2.scheduleAt s.mem (s.gpr .x0)).getD (4 * r + j) 0 +
     (v.getD ((i + 3) % 4) 0 &&& v.getD ((i + 2) % 4) 0) +
     (~~~(v.getD ((i + 3) % 4) 0) &&& v.getD ((i + 1) % 4) 0)
   have wordmod (j : Nat) : wordReg j = wordReg (j % 4) := by simp [wordReg]
@@ -315,10 +331,11 @@ theorem keep_word {i : Nat} {s s' : State} (h : Keep [wordReg i] s s') :
   subst r; exact List.mem_cons_self)
 
 theorem reverseMix_ok (s : State) (v : Spec.Rc2.State) (hv : Words s v)
-    (i j : Nat) (hi : i < 4) (hj : j < 64)
+    (i r j : Nat) (hi : i < 4) (hj : 4 * r + j < 64)
+    (ptr : s.gpr .x10 = s.gpr .x0 + BitVec.ofNat 64 (8 * r))
     (readable : InRegions (s.rd ++ s.wr) (s.gpr .x0) 128) :
     WP isa (.block (reverseMix j i)) s (fun s' =>
-      Words s' (Spec.Rc2.reverseMix (Spec.Rc2.scheduleAt s.mem (s.gpr .x0)) j i v) ∧
+      Words s' (Spec.Rc2.reverseMix (Spec.Rc2.scheduleAt s.mem (s.gpr .x0)) (4 * r + j) i v) ∧
       Keep (wordReg i :: temps) s s') := by
   rw [reverseMix, List.append_assoc, WP.block_append_iff]
   have sep := wordReg_separate i
@@ -331,11 +348,13 @@ theorem reverseMix_ok (s : State) (v : Spec.Rc2.State) (hv : Words s v)
   have ptr₁ : s₁.gpr .x0 = s.gpr .x0 := keep₁.reg _ (by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
     exact ⟨Ne.symm sep.2.2.2.1, by decide⟩)
+  have ptr₁' : s₁.gpr .x10 = s₁.gpr .x0 + BitVec.ofNat 64 (8 * r) := by
+    rw [ptr₁, keep₁.reg .x10 (by simp [Ne.symm (wordReg_ne10 i)]), ptr]
   have read₁ : InRegions (s₁.rd ++ s₁.wr) (s₁.gpr .x0) 128 := by
     rw [keep₁.rd, keep₁.wr, ptr₁]; exact readable
   have hm₁ : s₁.gpr .x9 = 65535 :=
     (keep₁.reg .x9 (by simp [Ne.symm (wordReg_ne9 i)])).trans hv.2
-  obtain ⟨s₂, run₂, and₂, bic₂, key₂, keep₂⟩ := mixInputs_ok s₁ i j hj read₁
+  obtain ⟨s₂, run₂, and₂, bic₂, key₂, keep₂⟩ := mixInputs_ok s₁ i r j hj ptr₁' read₁
   refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
   have hm₂ : s₂.gpr .x9 = 65535 := (keep₂.reg .x9 (by decide)).trans hm₁
   obtain ⟨s₃, run₃, out₃, keep₃⟩ := subInputs_ok s₂ (wordReg i)
@@ -354,7 +373,7 @@ theorem reverseMix_ok (s : State) (v : Spec.Rc2.State) (hv : Words s v)
       sep.2.2.2.2.2.2.2.1, sep.2.2.2.2.2.2.2.2⟩)
   have value₃ : s₃.gpr (wordReg i) =
       ((v.getD i 0).rotateRight (Spec.Rc2.rotation i) -
-        (Spec.Rc2.scheduleAt s.mem (s.gpr .x0)).getD j 0 -
+        (Spec.Rc2.scheduleAt s.mem (s.gpr .x0)).getD (4 * r + j) 0 -
         (v.getD ((i + 3) % 4) 0 &&& v.getD ((i + 2) % 4) 0) -
         (~~~(v.getD ((i + 3) % 4) 0) &&& v.getD ((i + 1) % 4) 0)).setWidth 64 := by
     rw [out₃, keptWord, out₁, key₂, and₂, bic₂, keep₁.mem, ptr₁,

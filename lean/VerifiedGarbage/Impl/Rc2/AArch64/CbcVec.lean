@@ -10,13 +10,14 @@ four: word `i` of the four blocks of set `h` is in the four 32-bit lanes of
 `wreg h i` (`v24`–`v27`, `v28`–`v31`), each lane's low 16 bits the word
 (the high 16 bits are not kept clean: only the rotation needs a clean word,
 and it masks it first, with `0xffff` in every lane of `m16`). The schedule
-is in `v16`–`v23` throughout: a key word is broadcast from it (`keyBcast`),
-and it is the table of the mashing's `tbl` lookups (`select false`), whose
-indices are the bytes `2 j` and `2 j + 1` of each lane (`514 j + 256`).
+is in `v16`–`v23` throughout, the table of the mashing's `tbl` lookups (`select false`), whose
+indices are the bytes `2 j` and `2 j + 1` of each lane (`514 j + 256`). The
+mixing's key words are broadcast two at a time from the schedule in memory
+(`keyPair`), at a pointer that each round moves.
 
 Each group loads the eight blocks and gathers their words into the lanes
-with `tbl` (`loadGroup`), runs the sixteen reverse rounds on both sets, the
-reverse mashing after the fifth and the eleventh, scatters the words back
+with `tbl` (`loadGroup`), runs the sixteen reverse rounds on both sets, in a
+loop, the reverse mashing after the fifth and the eleventh (`roundBits`), scatters the words back
 into blocks with `tbl`, XORs each with the ciphertext block before it (the
 chaining value in `x11`, then the group's own blocks, read again before any
 is overwritten), and stores them in place (`storeGroup`).
@@ -44,11 +45,10 @@ def m16 : VReg := .v6
 /-- A key word, in every lane. -/
 def kb : VReg := .v7
 
-/-- Key word `k` into every lane of `kb` (in the low 16 bits): the 32-bit
-lane of the schedule holding it, its halves exchanged if `k` is odd. -/
-def keyBcast (k : Nat) : List Instr :=
-  ([.vop (.dupE .s4 kb (treg (k / 8)) (k % 8 / 2))] : List Instr) ++
-    (if k % 2 = 1 then [.vop (.rev .rev32h kb kb)] else [])
+/-- Key words `2 q` and `2 q + 1` at `x12` into every lane of `kb`, the
+latter low. -/
+def keyPair (q : Nat) : List Instr :=
+  [.ldr .w .x9 .x12 (4 * q), .vop (.dup .s4 kb .x9), .vop (.rev .rev32h kb kb)]
 
 /-- The reverse mix of word `i` of set `h`, with the key word in `kb`. -/
 def rmix (h i : Nat) : List Instr :=
@@ -61,25 +61,36 @@ def rmix (h i : Nat) : List Instr :=
    .vop (.sub .s4 (tmp h 0) (tmp h 0) (tmp h 1)),
    .vop (.sub .s4 (wreg h i) (tmp h 0) (tmp h 2))]
 
-/-- Reverse mixing round `j`, on both sets. -/
-def rmixRound (j : Nat) : List Instr :=
-  [3, 2, 1, 0].flatMap fun i => keyBcast (4 * j + i) ++ rmix 0 i ++ rmix 1 i
+/-- The reverse mixing round of the key words at `x12`, on both sets. -/
+def rmixRound : List Instr :=
+  [1, 0].flatMap fun q => keyPair q ++ rmix 0 (2 * q + 1) ++ rmix 1 (2 * q + 1) ++
+    ([.vop (.rev .rev32h kb kb)] : List Instr) ++ rmix 0 (2 * q) ++ rmix 1 (2 * q)
 
 /-- The reverse mash of word `i` of set `h`: the schedule word at the low six
 bits of the word before it, by `tbl`, subtracted. -/
 def rmash (h i : Nat) : List Instr :=
-  [imm .x9 63, .vop (.dup .s4 .v1 .x9), .vop (.logic .and .v0 (wreg h (i + 3)) .v1),
-   imm .x9 514, .vop (.dup .s4 .v4 .x9), .vop (.mul .v0 .v0 .v4),
-   imm .x9 256, .vop (.dup .s4 .v1 .x9), .vop (.add .s4 .v0 .v0 .v1)] ++
+  [.vop (.shift .shl .s4 .v0 (wreg h (i + 3)) 26), .vop (.shift .ushr .s4 .v0 .v0 25),
+   .vop (.shift .sli .s4 .v0 .v0 8), imm .x9 256, .vop (.dup .s4 .v1 .x9), .vop (.add .s4 .v0 .v0 .v1)] ++
   quarters false ++ select false ++ ([.vop (.sub .s4 (wreg h i) (wreg h i) .v0)] : List Instr)
 
 /-- The reverse mashing round, on both sets. -/
 def rmashRound : List Instr := [3, 2, 1, 0].flatMap fun i => rmash 0 i ++ rmash 1 i
 
+/-- A reverse round. The low bit of `x7` is whether a mashing round follows;
+two bits move out, and none is left after the last round. -/
+def round : Prog isa :=
+  .seq (.block (rmixRound ++ ([.subImm .x .x12 .x12 8, .lsl .x .x9 .x7 63, .lsr .x .x7 .x7 2] : List Instr)))
+    (.ite (.nonzero .x .x9) (.block rmashRound) (.block []))
+
+/-- Two bits a round: the low one for a mashing round after the fifth and the
+eleventh, the high one for the last round. -/
+def roundBits : Nat := 0x80100100
+
 /-- The sixteen reverse rounds. -/
-def rounds : List Instr :=
-  (List.range 16).flatMap fun j =>
-    rmixRound (15 - j) ++ (if j = 4 ∨ j = 10 then rmashRound else [])
+def rounds : Prog isa :=
+  .seq (.block [.addImm .x .x12 .x0 120, imm .x7 (roundBits % 65536),
+      .movk .x .x7 (BitVec.ofNat 16 (roundBits / 65536)) 1])
+    (.loop round (.nonzero .x .x7))
 
 /-- The index gathering word `i` of four blocks (32 bytes, in two registers)
 into the 32-bit lanes (the high two bytes of each out of range: 0). -/
@@ -113,8 +124,9 @@ def storeGroup : List Instr :=
    .strq .v0 .x1 0, .strq .v1 .x1 16, .strq .v2 .x1 32, .strq .v3 .x1 48] : List Instr)
 
 /-- One group of eight blocks, and on to the next. -/
-def group : List Instr :=
-  loadGroup ++ rounds ++ storeGroup ++ ([.addImm .x .x1 .x1 64, .subImm .x .x10 .x10 1] : List Instr)
+def group : Prog isa :=
+  .seq (.block loadGroup) (.seq rounds
+    (.block (storeGroup ++ ([.addImm .x .x1 .x1 64, .subImm .x .x10 .x10 1] : List Instr))))
 
 /-- The schedule into `v16`–`v23`, `0xffff` into `m16`, and the chaining
 value into `x11`. -/
@@ -127,7 +139,7 @@ the chaining value at `x23` updated; then `x24` the blocks left. -/
 def phase : Prog isa :=
   .seq (.block [.lsr .x .x10 .x24 3])
     (.seq (.ite (.zero .x .x10) (.block [])
-      (.seq (.block setup) (.seq (.loop (.block group) (.nonzero .x .x10))
+      (.seq (.block setup) (.seq (.loop group (.nonzero .x .x10))
         (.block [.str .x .x11 .x23 0]))))
       (.block (mask .x24 3)))
 

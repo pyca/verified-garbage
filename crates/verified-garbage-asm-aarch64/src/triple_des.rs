@@ -141,8 +141,8 @@ b 25f
 cbnz x13, 26b
 .inst 0x91000064
 25:
-.inst 0x910003ce
-bl {vg_triple_des_batch_encrypt}
+.inst 0x91000005,0xd2800107,0x910003ce
+bl {vg_triple_des_batch}
 .inst 0x910001de,0xd347fc4a
 cbz x10, 27f
 .inst 0x91100021,0xd1020042
@@ -186,7 +186,7 @@ cbnz x2, 211b
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41d,0x6f00e41e
 .inst 0x6f00e41f,0xd65f03c0
 .p2align 6",
-        vg_triple_des_batch_encrypt = sym super::triple_des::vg_triple_des_batch_encrypt::vg_triple_des_batch_encrypt,
+        vg_triple_des_batch = sym super::triple_des::vg_triple_des_batch::vg_triple_des_batch,
         vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
         vg_triple_des_crypt = sym super::triple_des::vg_triple_des_crypt::vg_triple_des_crypt,
     )
@@ -222,8 +222,8 @@ b 25f
 cbnz x13, 26b
 .inst 0x91000064
 25:
-.inst 0x910003ce
-bl {vg_triple_des_batch_decrypt}
+.inst 0x9105e005,0xd2800007,0xd10020e7,0x910003ce
+bl {vg_triple_des_batch}
 .inst 0x910001de,0xd347fc4a
 cbz x10, 27f
 .inst 0x91100021,0xd1020042
@@ -267,19 +267,15 @@ cbnz x2, 211b
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41d,0x6f00e41e
 .inst 0x6f00e41f,0xd65f03c0
 .p2align 6",
-        vg_triple_des_batch_decrypt = sym super::triple_des::vg_triple_des_batch_decrypt::vg_triple_des_batch_decrypt,
+        vg_triple_des_batch = sym super::triple_des::vg_triple_des_batch::vg_triple_des_batch,
         vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
         vg_triple_des_crypt = sym super::triple_des::vg_triple_des_crypt::vg_triple_des_crypt,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_triple_des_batch_decrypt.rs"]
-pub(crate) mod vg_triple_des_batch_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_batch_encrypt.rs"]
-pub(crate) mod vg_triple_des_batch_encrypt;
+#[path = "internal/vg_triple_des_batch.rs"]
+pub(crate) mod vg_triple_des_batch;
 
 #[rustfmt::skip]
 #[path = "internal/vg_triple_des_crypt.rs"]

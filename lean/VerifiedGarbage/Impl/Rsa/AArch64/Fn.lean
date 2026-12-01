@@ -30,7 +30,7 @@ open VG.Impl.Scrub.AArch64 (scrubAll)
 def publicPrecompute : Prog isa :=
   scrubAll 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
-     [.v31],
+     [.v29, .v30, .v31],
      []⟩
     (Precompute.code Impl.Bignum.AArch64.SquareEightCall.mm)
 
@@ -38,7 +38,7 @@ def publicPrecompute : Prog isa :=
 def privatePrecompute : Prog isa :=
   scrubAll 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
-     [.v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v31],
+     [.v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v29, .v30, .v31],
      []⟩
     (PrivPre.code Impl.Bignum.AArch64.SquareEightCall.mm)
 

@@ -74,14 +74,17 @@ def varEnv (regs : List VReg) : Env Nat :=
   { reg := fun r => (regs.idxOf? r).map fun i => 2 ^ (64 + i),
     slot := fun k => if k < 64 then some (2 ^ k) else none }
 
+/-- Word `j` from the pointer `b`. -/
+def wordsB (b : Reg) (s : State) (j : Nat) : BitVec 128 := s.mem.readW (vAddr (s.gpr b) j) 128
+
 /-- The values of the variables, in doubleword lane `q`. -/
-def varVals (s : State) (regs : List VReg) (q v : Nat) : BitVec 64 :=
-  if v < 64 then laneW s q v else vdword (s.v (regs.getD (v - 64) .v0)) q
+def varVals (b : Reg) (s : State) (regs : List VReg) (q v : Nat) : BitVec 64 :=
+  if v < 64 then vdword (wordsB b s v) q else vdword (s.v (regs.getD (v - 64) .v0)) q
 
 def varN (regs : List VReg) : Nat := 64 + regs.length
 
-theorem varEnv_rel {s : State} (regs : List VReg) :
-    Rel (fun q => VarRel (varVals s regs q) (varN regs)) stateCfg (varEnv regs) s where
+theorem varEnv_rel {b : Reg} {n : Nat} (hn : n ≤ 64) {s : State} (regs : List VReg) :
+    Rel (fun q => VarRel (varVals b s regs q) (varN regs)) ⟨b, n⟩ (varEnv regs) s where
   reg r a h q hq := by
     simp only [varEnv, Option.map_eq_some_iff] at h
     obtain ⟨i, hi, rfl⟩ := h
@@ -91,23 +94,23 @@ theorem varEnv_rel {s : State} (regs : List VReg) :
     simp only [varVals, show ¬ 64 + i < 64 by omega_using [], ite_false, Nat.add_sub_cancel_left]
     simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, heq]
   slot k a hk h q hq := by
-    have hk' : k < 64 := hk
+    have hk' : k < 64 := Nat.lt_of_lt_of_le hk hn
     simp only [varEnv, hk', ite_true, Option.some.injEq] at h
     subst h
     simp only [VarRel, varN]
     rw [xorSet_two_pow _ (by omega_using [hk'])]
-    simp only [varVals, hk', ite_true, laneW, words, stateCfg]
+    simp only [varVals, hk', ite_true, wordsB]
   gc _ _ h := by cases h
 
-/-- Run a block that the variable domain accepts on the state words. -/
-theorem varsRun {is : List Instr} (regs : List VReg) {post : Env Nat → Bool}
-    (hchk : check (vars 64) stateCfg is (varEnv regs) post = true) {s : State} (h : Room s) :
+/-- Run a block that the variable domain accepts on the words from `b`. -/
+theorem varsRun {is : List Instr} (b : Reg) {n : Nat} (hn : n ≤ 64) (regs : List VReg) {post : Env Nat → Bool}
+    (hchk : check (vars 64) ⟨b, n⟩ is (varEnv regs) post = true) {s : State} (h : Ok ⟨b, n⟩ s) :
     ∃ e' s', post e' = true ∧ runBlock isa is s = some s' ∧
-      Post (fun q => VarRel (varVals s regs q) (varN regs)) stateCfg e' s s'
+      Post (fun q => VarRel (varVals b s regs q) (varN regs)) ⟨b, n⟩ e' s s'
         (fun r => (is.all fun i => vdstOf i != some r) = false)
         (fun r => (is.all fun i => !clobbers i r) = false) := by
   obtain ⟨e', he, hpost⟩ := of_check _ _ hchk
-  obtain ⟨s', hs', p⟩ := run (fun q _ => vars_sound _ _) h (varEnv_rel regs) he
+  obtain ⟨s', hs', p⟩ := run (fun q _ => vars_sound _ _) h (varEnv_rel hn regs) he
   exact ⟨e', s', hpost, hs', p⟩
 
 theorem xorSet_two_pow_xor {V : Nat → BitVec 64} {a b N : Nat} (ha : a < N) (hb : b < N) :

@@ -277,8 +277,8 @@ end
 /-!
 # Reverse mixing rounds on eight blocks
 
-The schedule is in `v16`–`v23` (`SchedV`); `keyBcast_ok` broadcasts a key
-word from it, `rmix_ok` is a reverse mix on a set (`VWords`), and
+The schedule is in `v16`–`v23` (`SchedV`) and in memory (`SchedM`);
+`keyPair_ok` broadcasts a pair of key words from memory, `rmix_ok` is a reverse mix on a set (`VWords`), and
 `rmixRound_ok` a reverse mixing round on both sets.
 -/
 
@@ -305,67 +305,77 @@ theorem lw_bytes (x : BitVec 128) (b : Nat) :
   · simp [h8, show t < 32 by omega_arith, show t - 8 < 8 by omega_arith, show t - 8 < 16 by omega_arith,
       show 8 * (4 * b + 1) + (t - 8) = 32 * b + t by omega_arith]
 
-theorem exec_dupE (s : State) (d n : VReg) {i : Nat} (hi : i < 4) :
-    exec (.vop (.dupE .s4 d n i)) s =
-      some (s.setV d (VArr.s4.map2 (fun w _ _ => (s.v n).extractLsb' (w * i) w) 0 0)) := by
-  simp [exec, VOp.eval, VArr.esize, show i < 4 from hi]
-
 theorem exec_rev (s : State) (op : VRevOp) (d n : VReg) :
     exec (.vop (.rev op d n)) s = some (s.setV d (op.eval (s.v n))) := rfl
 
 theorem vbyte_read (m : Mem) (a : Addr) {e : Nat} (he : e < 16) :
     vbyte (m.read a 16) e = m (a + BitVec.ofNat 64 e) := Mem.extractLsb'_read m a he
 
-/-- Key word `k` broadcast. -/
-theorem keyBcast_ok {s : State} {m : Mem} {p : Addr} (hs : SchedV s m p) {k : Nat} (hk : k < 64) :
-    ∃ s', runBlock isa (keyBcast k) s = some s' ∧
-      (∀ b < 4, lw (s'.v kb) b = (Spec.Rc2.scheduleAt m p).getD k 0) ∧
+/-- The schedule of `m` at `p`, in the memory of `s` at `x0`. -/
+structure SchedM (s : State) (m : Mem) (p : Addr) : Prop where
+  x0 : s.gpr .x0 = p
+  mem : ∀ o < 128, s.mem (p + BitVec.ofNat 64 o) = m (p + BitVec.ofNat 64 o)
+  rd : InRegions (s.rd ++ s.wr) p 128
+
+/-- Key words `4 j + 2 q` and `4 j + 2 q + 1` in every lane of `kb`, the latter
+low; exchanged, the former. -/
+theorem keyPair_ok {s : State} {m : Mem} {p : Addr} (hs : SchedM s m p) {j q : Nat} (hj : j < 16) (hq : q < 2)
+    (hx : s.gpr .x12 = p + BitVec.ofNat 64 (8 * j)) :
+    ∃ s', runBlock isa (keyPair q) s = some s' ∧
+      (∀ b < 4, lw (s'.v kb) b = (Spec.Rc2.scheduleAt m p).getD (4 * j + (2 * q + 1)) 0) ∧
+      (∀ b < 4, lw (VRevOp.rev32h.eval (s'.v kb)) b = (Spec.Rc2.scheduleAt m p).getD (4 * j + 2 * q) 0) ∧
       (∀ r, r ≠ kb → s'.v r = s.v r) ∧
-      s'.gpr = s.gpr ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
-  let S := s.v (treg (k / 8))
-  let D : BitVec 128 := VArr.s4.map2 (fun w _ _ => S.extractLsb' (w * (k % 8 / 2)) w) 0 0
-  let s₁ := s.setV kb D
-  have hS : S = m.read (p + BitVec.ofNat 64 (16 * (k / 8))) 16 := hs _ (by omega_arith)
+      (∀ r, r ≠ .x9 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
+  let k := 4 * j + 2 * q
+  have ha : s.gpr .x12 + BitVec.ofNat 64 (4 * q) = p + BitVec.ofNat 64 (2 * k) := by
+    rw [hx, Offset.add_add, show 8 * j + 4 * q = 2 * k by simp only [k]; omega_arith]
+  let W := s.mem.readW (p + BitVec.ofNat 64 (2 * k)) 32
+  let s₁ := s.write .w .x9 W
+  let D : BitVec 128 := ofVWords W W W W
+  let s₂ := s₁.setV kb D
+  let X := VRevOp.rev32h.eval D
+  let s₃ := s₂.setV kb X
+  have run : runBlock isa (keyPair q) s = some s₃ := by
+    rw [keyPair, runBlock_cons, VG.AArch64.exec_ldr_w ⟨by omega_arith, by omega_arith⟩ (by
+        rw [ha]; exact CallLay.inRegions_sub hs.rd (by simp only [k]; omega_arith) (by decide)), runStep_some, ha,
+      runBlock_cons, exec_dups, runStep_some, runBlock_cons, exec_rev, runStep_some, runBlock_nil]
+    have e : (s₁.gpr .x9).setWidth 32 = W := by
+      simp only [s₁, gpr_write_self]
+      apply BitVec.eq_of_getLsbD_eq; intro i hi; simp [hi]
+    show some ((s₁.setV kb _).setV kb _) = some s₃
+    rw [e, v_setV_self]
+  have kb₃ : s₃.v kb = X := v_setV_self _ _ _
   -- Byte `e` of lane `b` of the broadcast.
-  have dB : ∀ b < 4, ∀ e < 4, vbyte D (4 * b + e) = m (p + BitVec.ofNat 64 (2 * (k / 2 * 2) + e)) := by
+  have dB : ∀ b < 4, ∀ e < 4, vbyte D (4 * b + e) = m (p + BitVec.ofNat 64 (2 * k + e)) := by
     intro b hb e he
-    have hv : vword D b = vword S (k % 8 / 2) := by
-      simp only [D, vword_map2 _ _ _ hb]; rfl
+    have hv : vword D b = W := by
+      simp only [D]
+      rw [vword_ofVWords _ _ _ _ hb]
+      rcases (by omega_arith : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3) with rfl | rfl | rfl | rfl <;> rfl
     have : vbyte D (4 * b + e) = (vword D b).extractLsb' (8 * e) 8 := by
       apply BitVec.eq_of_getLsbD_eq; intro t ht
       simp [vbyte, vword, ht, show 8 * e + t < 32 by omega_arith, show 8 * (4 * b + e) + t = 32 * b + (8 * e + t) by omega_arith]
-    rw [this, hv]
-    have : (vword S (k % 8 / 2)).extractLsb' (8 * e) 8 = vbyte S (4 * (k % 8 / 2) + e) := by
-      apply BitVec.eq_of_getLsbD_eq; intro t ht
-      simp [vbyte, vword, ht, show 8 * e + t < 32 by omega_arith,
-        show 8 * (4 * (k % 8 / 2) + e) + t = 32 * (k % 8 / 2) + (8 * e + t) by omega_arith]
-    rw [this, hS, vbyte_read _ _ (by omega_arith), Offset.add_add,
-      show 16 * (k / 8) + (4 * (k % 8 / 2) + e) = 2 * (k / 2 * 2) + e by omega_arith]
-  have key : ∀ b < 4, lw (s₁.v kb) b = (m (p + BitVec.ofNat 64 (2 * (k / 2 * 2)))).setWidth 16 |||
-      (m (p + BitVec.ofNat 64 (2 * (k / 2 * 2) + 1))).setWidth 16 <<< 8 := by
-    intro b hb
-    rw [show s₁.v kb = D from v_setV_self _ _ _, lw_bytes _ b,
-      show 4 * b = 4 * b + 0 by omega_arith, dB b hb 0 (by decide), dB b hb 1 (by decide)]
-    rfl
-  by_cases hp : k % 2 = 1
-  · let s₂ := s₁.setV kb (VRevOp.rev32h.eval (s₁.v kb))
-    refine ⟨s₂, ?_, fun b hb => ?_, fun r hr => ?_, rfl, rfl, rfl, rfl, rfl⟩
-    · rw [keyBcast, ite_eq_left hp, List.singleton_append, runBlock_cons, exec_dupE _ _ _ (by omega_arith),
-        runStep_some, runBlock_cons, exec_rev, runStep_some, runBlock_nil]
-    · rw [show s₂.v kb = VRevOp.rev32h.eval (s₁.v kb) from v_setV_self _ _ _, lw_bytes _ b,
-        VG.Proof.Rc2.AArch64.scheduleAt_getD _ _ _ hk]
-      simp only [VRevOp.eval, vbyte_ofVBytes _ (show 4 * b < 16 by omega_arith),
-        vbyte_ofVBytes _ (show 4 * b + 1 < 16 by omega_arith),
-        show 4 * (4 * b / 4) + (4 * b % 4 + 2) % 4 = 4 * b + 2 by omega_arith,
-        show 4 * ((4 * b + 1) / 4) + ((4 * b + 1) % 4 + 2) % 4 = 4 * b + 3 by omega_arith]
-      rw [show s₁.v kb = D from v_setV_self _ _ _, dB b hb 2 (by decide), dB b hb 3 (by decide),
-        show 2 * (k / 2 * 2) + 2 = 2 * k by omega_arith, show 2 * (k / 2 * 2) + 3 = 2 * k + 1 by omega_arith]
-    · simp only [s₂, s₁, v_setV_of_ne _ _ hr]
-  · refine ⟨s₁, ?_, fun b hb => ?_, fun r hr => ?_, rfl, rfl, rfl, rfl, rfl⟩
-    · rw [keyBcast, ite_eq_right hp, List.append_nil, runBlock_cons, exec_dupE _ _ _ (by omega_arith),
-        runStep_some, runBlock_nil]
-    · rw [key b hb, VG.Proof.Rc2.AArch64.scheduleAt_getD _ _ _ hk, show k / 2 * 2 = k by omega_arith]
-    · simp only [s₁, v_setV_of_ne _ _ hr]
+    rw [this, hv, ← hs.mem _ (by simp only [k]; omega_arith), ← Offset.add_add]
+    exact Mem.extractLsb'_read s.mem _ he
+  have swap (Y : BitVec 128) {b e : Nat} (hb : b < 4) (he : e < 4) :
+      vbyte (VRevOp.rev32h.eval Y) (4 * b + e) = vbyte Y (4 * b + (e + 2) % 4) := by
+    simp only [VRevOp.eval, vbyte_ofVBytes _ (show 4 * b + e < 16 by omega_arith),
+      show 4 * ((4 * b + e) / 4) + ((4 * b + e) % 4 + 2) % 4 = 4 * b + (e + 2) % 4 by omega_arith]
+  have lwB (Y : BitVec 128) (b : Nat) : lw Y b =
+      (vbyte Y (4 * b + 0)).setWidth 16 ||| (vbyte Y (4 * b + 1)).setWidth 16 <<< 8 := lw_bytes Y b
+  refine ⟨s₃, run, fun b hb => ?_, fun b hb => ?_, fun r hr => ?_, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
+  · rw [kb₃, lwB, swap D hb (by decide : 0 < 4), swap D hb (by decide : 1 < 4), dB b hb _ (by decide),
+      dB b hb _ (by decide), VG.Proof.Rc2.AArch64.scheduleAt_getD _ _ _ (by omega_arith),
+      show 2 * k + (0 + 2) % 4 = 2 * (4 * j + (2 * q + 1)) by simp only [k] <;> omega_arith,
+      show 2 * k + (1 + 2) % 4 = 2 * (4 * j + (2 * q + 1)) + 1 by simp only [k] <;> omega_arith]
+  · rw [kb₃, lwB, swap X hb (by decide : 0 < 4), swap X hb (by decide : 1 < 4),
+      swap D hb (by decide : (0 + 2) % 4 < 4), swap D hb (by decide : (1 + 2) % 4 < 4), dB b hb _ (by decide),
+      dB b hb _ (by decide), VG.Proof.Rc2.AArch64.scheduleAt_getD _ _ _ (by omega_arith),
+      show 2 * k + ((0 + 2) % 4 + 2) % 4 = 2 * (4 * j + 2 * q) by simp only [k] <;> omega_arith,
+      show 2 * k + ((1 + 2) % 4 + 2) % 4 = 2 * (4 * j + 2 * q) + 1 by simp only [k] <;> omega_arith]
+  · rw [show s₃.v r = s₂.v r from v_setV_of_ne _ _ hr, show s₂.v r = s₁.v r from v_setV_of_ne _ _ hr]; rfl
+  · show (s.write .w .x9 W).gpr r = _
+    exact gpr_write_of_ne _ _ _ hr
 
 /-! ## A reverse mix on a set -/
 
@@ -453,24 +463,27 @@ theorem VWords.keep {s s' : State} {h : Nat} {vs : Nat → Spec.Rc2.State} (hv :
 
 theorem treg_ne_kb : ∀ r < 8, treg r ≠ kb ∧ treg r ≠ m16 := by decide
 
-/-- Key word `4 j + i` broadcast, and word `i` of both sets reverse mixed. -/
-theorem mixStep_ok {s : State} {m : Mem} {p : Addr} (hs : SchedV s m p) (hm : s.v m16 = mask16)
-    {vs : Nat → Spec.Rc2.State} (hv : Sets s vs) {j i : Nat} (hi : i < 4) (hj : j < 16) :
-    ∃ s', runBlock isa (keyBcast (4 * j + i) ++ rmix 0 i ++ rmix 1 i) s = some s' ∧
+theorem SchedM.keep {s s' : State} {m : Mem} {p : Addr} (hs : SchedM s m p) (hk : Keep [.x9, .x6, .x7, .x12] s s') :
+    SchedM s' m p :=
+  ⟨(hk.reg .x0 (by decide)).trans hs.x0, fun o ho => by rw [hk.mem]; exact hs.mem o ho,
+    by rw [hk.rd, hk.wr]; exact hs.rd⟩
+
+/-- Word `i` of both sets reverse mixed, with the key word `K` in `kb`. -/
+theorem mixStep_ok {s : State} {m : Mem} {p : Addr} (hm : s.v m16 = mask16)
+    {vs : Nat → Spec.Rc2.State} (hv : Sets s vs) {j i : Nat} (hi : i < 4)
+    (k₁ : ∀ b < 4, lw (s.v kb) b = (Spec.Rc2.scheduleAt m p).getD (4 * j + i) 0) :
+    ∃ s', runBlock isa (rmix 0 i ++ rmix 1 i) s = some s' ∧
       Sets s' (fun b => Spec.Rc2.reverseMix (Spec.Rc2.scheduleAt m p) (4 * j + i) i (vs b)) ∧
-      VKeep s s' := by
-  obtain ⟨s₁, r₁, k₁, o₁, g₁, me₁, rd₁, wr₁, sp₁⟩ := keyBcast_ok hs (k := 4 * j + i) (by omega_arith)
-  have v₁ : Sets s₁ vs := fun h hh =>
-    (hv h hh).keep fun i' hi' => o₁ _ (regs_fixed h i' hh hi').1.symm
-  have m₁ : s₁.v m16 = mask16 := (o₁ m16 (by decide)).trans hm
+      VKeep s s' ∧ s'.v kb = s.v kb ∧ s'.gpr = s.gpr := by
   obtain ⟨s₂, r₂, w₂, o₂, g₂, me₂, rd₂, wr₂, sp₂⟩ :=
-    rmix_ok (h := 0) (by decide) hi (v₁ 0 (by decide)) k₁ m₁ (Spec.Rc2.scheduleAt m p) rfl
+    rmix_ok (h := 0) (by decide) hi (hv 0 (by decide)) k₁ hm (Spec.Rc2.scheduleAt m p) rfl
   have f₀ := regs_fixed 0 i (by decide) hi
+  have kb₂ : s₂.v kb = s.v kb := o₂ kb f₀.1 f₀.2.2.2.2.2.1 f₀.2.2.2.2.2.2.1 f₀.2.2.2.2.2.2.2.1
   have k₂ : ∀ b < 4, lw (s₂.v kb) b = (Spec.Rc2.scheduleAt m p).getD (4 * j + i) 0 := by
-    intro b hb; rw [o₂ kb f₀.1 f₀.2.2.2.2.2.1 f₀.2.2.2.2.2.2.1 f₀.2.2.2.2.2.2.2.1]; exact k₁ b hb
+    intro b hb; rw [kb₂]; exact k₁ b hb
   have m₂ : s₂.v m16 = mask16 := by
-    rw [o₂ m16 f₀.2.1 f₀.2.2.1 f₀.2.2.2.1 f₀.2.2.2.2.1]; exact m₁
-  have v₂ : VWords s₂ 1 (fun b => vs (4 * 1 + b)) := (v₁ 1 (by decide)).keep fun i' hi' => by
+    rw [o₂ m16 f₀.2.1 f₀.2.2.1 f₀.2.2.2.1 f₀.2.2.2.2.1]; exact hm
+  have v₂ : VWords s₂ 1 (fun b => vs (4 * 1 + b)) := (hv 1 (by decide)).keep fun i' hi' => by
     obtain ⟨a, b, c, d⟩ := regs_cross 0 i i' (by decide) hi hi'
     exact o₂ _ a b c d
   obtain ⟨s₃, r₃, w₃, o₃, g₃, me₃, rd₃, wr₃, sp₃⟩ :=
@@ -480,43 +493,65 @@ theorem mixStep_ok {s : State} {m : Mem} {p : Addr} (hs : SchedV s m p) (hm : s.
       (vs (4 * 0 + b))) := w₂.keep fun i' hi' => by
     obtain ⟨a, b, c, d⟩ := regs_cross 1 i i' (by decide) hi hi'
     exact o₃ _ a b c d
-  refine ⟨s₃, runBlock_cat_some (runBlock_cat_some r₁ r₂) r₃, fun h hh => ?_, ⟨?_, ?_, ?_, ?_⟩⟩
+  refine ⟨s₃, runBlock_cat_some r₂ r₃, fun h hh => ?_, ⟨?_, ?_, ?_, ?_⟩, ?_, by rw [g₃, g₂]⟩
   · match h, hh with
     | 0, _ => exact w₃'
     | 1, _ => exact w₃
-  · exact ⟨fun r _ => by rw [g₃, g₂, g₁], by rw [me₃, me₂, me₁], by rw [rd₃, rd₂, rd₁],
-      by rw [wr₃, wr₂, wr₁]⟩
-  · rw [sp₃, sp₂, sp₁]
+  · exact ⟨fun r _ => by rw [g₃, g₂], by rw [me₃, me₂], by rw [rd₃, rd₂], by rw [wr₃, wr₂]⟩
+  · rw [sp₃, sp₂]
   · intro r hr
     have f₀ := f₀.2.2.2.2.2.2.2.2 r hr
     have f₁ := f₁.2.2.2.2.2.2.2.2 r hr
-    rw [o₃ _ f₁.1 f₁.2.1 f₁.2.2.1 f₁.2.2.2, o₂ _ f₀.1 f₀.2.1 f₀.2.2.1 f₀.2.2.2,
-      o₁ _ (treg_ne_kb r hr).1]
+    rw [o₃ _ f₁.1 f₁.2.1 f₁.2.2.1 f₁.2.2.2, o₂ _ f₀.1 f₀.2.1 f₀.2.2.1 f₀.2.2.2]
   · rw [o₃ m16 f₁.2.1 f₁.2.2.1 f₁.2.2.2.1 f₁.2.2.2.2.1, o₂ m16 f₀.2.1 f₀.2.2.1 f₀.2.2.2.1
-      f₀.2.2.2.2.1, o₁ m16 (by decide)]
+      f₀.2.2.2.2.1]
+  · rw [o₃ kb f₁.1 f₁.2.2.2.2.2.1 f₁.2.2.2.2.2.2.1 f₁.2.2.2.2.2.2.2.1, kb₂]
 
-theorem mixSteps_ok {m : Mem} {p : Addr} {j : Nat} (hj : j < 16) (is : List Nat)
-    (his : ∀ i ∈ is, i < 4) {s : State} (hs : SchedV s m p) (hm : s.v m16 = mask16)
+/-- A write of `kb` (and `x9`) leaves the rest as it was. -/
+theorem kbOnly {s t : State} (hv : ∀ r, r ≠ kb → t.v r = s.v r) (hg : ∀ r, r ≠ .x9 → t.gpr r = s.gpr r)
+    (hm : t.mem = s.mem) (hr : t.rd = s.rd) (hw : t.wr = s.wr) (hsp : t.sp = s.sp) : VKeep s t :=
+  ⟨⟨fun r h => hg r fun e => h (by rw [e]; exact List.mem_cons_self), hm, hr, hw⟩, hsp,
+    fun r h => hv _ (treg_ne_kb r h).1, hv _ (by decide)⟩
+
+/-- Key words `4 j + 2 q + 1` and `4 j + 2 q`, and those words of both sets reverse mixed. -/
+theorem mixPair_ok {m : Mem} {p : Addr} {j q : Nat} (hj : j < 16) (hq : q < 2) {s : State}
+    (hs : SchedM s m p) (hx : s.gpr .x12 = p + BitVec.ofNat 64 (8 * j)) (hm : s.v m16 = mask16)
     {vs : Nat → Spec.Rc2.State} (hv : Sets s vs) :
-    ∃ s', runBlock isa (is.flatMap fun i => keyBcast (4 * j + i) ++ rmix 0 i ++ rmix 1 i) s =
-        some s' ∧
-      Sets s' (fun b => is.foldl (fun r i =>
-        Spec.Rc2.reverseMix (Spec.Rc2.scheduleAt m p) (4 * j + i) i r) (vs b)) ∧
-      VKeep s s' := by
-  induction is generalizing s vs with
-  | nil => exact ⟨s, rfl, hv, ⟨⟨fun _ _ => rfl, rfl, rfl, rfl⟩, rfl, fun _ _ => rfl, rfl⟩⟩
-  | cons i is ih =>
-    obtain ⟨s₁, r₁, v₁, k₁⟩ := mixStep_ok hs hm hv (his i (by simp)) hj
-    obtain ⟨s₂, r₂, v₂, k₂⟩ := ih (fun i hi => his i (by simp [hi])) (hs.keep k₁)
-      (k₁.mask.trans hm) v₁
-    exact ⟨s₂, by rw [List.flatMap_cons]; exact runBlock_cat_some r₁ r₂, v₂, k₁.trans k₂⟩
+    ∃ s', runBlock isa (keyPair q ++ rmix 0 (2 * q + 1) ++ rmix 1 (2 * q + 1) ++
+        ([.vop (.rev .rev32h kb kb)] : List Instr) ++ rmix 0 (2 * q) ++ rmix 1 (2 * q)) s = some s' ∧
+      Sets s' (fun b => Spec.Rc2.reverseMix (Spec.Rc2.scheduleAt m p) (4 * j + 2 * q) (2 * q)
+        (Spec.Rc2.reverseMix (Spec.Rc2.scheduleAt m p) (4 * j + (2 * q + 1)) (2 * q + 1) (vs b))) ∧
+      VKeep s s' ∧ s'.gpr .x12 = s.gpr .x12 := by
+  obtain ⟨s₁, r₁, hi₁, lo₁, o₁, g₁, me₁, rd₁, wr₁, sp₁⟩ := keyPair_ok hs hj hq hx
+  have K₁ := kbOnly o₁ g₁ me₁ rd₁ wr₁ sp₁
+  have v₁ : Sets s₁ vs := fun h hh =>
+    (hv h hh).keep fun i' hi' => o₁ _ (regs_fixed h i' hh hi').1.symm
+  obtain ⟨s₂, r₂, v₂, K₂, kb₂, g₂⟩ := mixStep_ok (K₁.mask.trans hm) v₁ (i := 2 * q + 1) (by omega_arith) hi₁
+  let s₃ := s₂.setV kb (VRevOp.rev32h.eval (s₂.v kb))
+  have o₃ : ∀ r, r ≠ kb → s₃.v r = s₂.v r := fun r hr => v_setV_of_ne _ _ hr
+  have K₃ : VKeep s₂ s₃ := kbOnly o₃ (fun _ _ => rfl) rfl rfl rfl rfl
+  have v₃ : Sets s₃ (fun b => Spec.Rc2.reverseMix (Spec.Rc2.scheduleAt m p) (4 * j + (2 * q + 1)) (2 * q + 1) (vs b)) := fun h hh => (v₂ h hh).keep fun i' hi' => o₃ _ (regs_fixed h i' hh hi').1.symm
+  have k₃ : ∀ b < 4, lw (s₃.v kb) b = (Spec.Rc2.scheduleAt m p).getD (4 * j + 2 * q) 0 := fun b hb => by
+    rw [show s₃.v kb = _ from v_setV_self _ _ _, kb₂]; exact lo₁ b hb
+  obtain ⟨s₄, r₄, v₄, K₄, -, g₄⟩ := mixStep_ok (K₃.mask.trans (K₂.mask.trans (K₁.mask.trans hm))) v₃ (i := 2 * q)
+    (by omega_arith) k₃
+  refine ⟨s₄, ?_, v₄, ((K₁.trans K₂).trans K₃).trans K₄, ?_⟩
+  · rw [List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc]
+    refine runBlock_cat_some r₁ ?_
+    rw [← List.append_assoc]
+    refine runBlock_cat_some r₂ ?_
+    exact runBlock_cat_some (by rw [runBlock_cons, exec_rev, runStep_some, runBlock_nil]) r₄
+  · rw [g₄]; show s₂.gpr .x12 = _; rw [g₂]; exact g₁ _ (by decide)
 
-theorem rmixRound_ok {m : Mem} {p : Addr} {j : Nat} (hj : j < 16) {s : State}
-    (hs : SchedV s m p) (hm : s.v m16 = mask16) {vs : Nat → Spec.Rc2.State} (hv : Sets s vs) :
-    ∃ s', runBlock isa (rmixRound j) s = some s' ∧
+theorem rmixRound_ok {m : Mem} {p : Addr} {j : Nat} (hj : j < 16) {s : State} (hs : SchedM s m p)
+    (hx : s.gpr .x12 = p + BitVec.ofNat 64 (8 * j)) (hm : s.v m16 = mask16) {vs : Nat → Spec.Rc2.State} (hv : Sets s vs) :
+    ∃ s', runBlock isa rmixRound s = some s' ∧
       Sets s' (fun b => Spec.Rc2.reverseMixRound (Spec.Rc2.scheduleAt m p) j (vs b)) ∧
-      VKeep s s' :=
-  mixSteps_ok hj [3, 2, 1, 0] (by decide) hs hm hv
+      VKeep s s' ∧ s'.gpr .x12 = s.gpr .x12 := by
+  obtain ⟨s₁, r₁, v₁, K₁, x₁⟩ := mixPair_ok (q := 1) hj (by decide) hs hx hm hv
+  obtain ⟨s₂, r₂, v₂, K₂, x₂⟩ := mixPair_ok (q := 0) hj (by decide)
+    (hs.keep (K₁.keep.weaken (by decide))) (x₁.trans hx) (K₁.mask.trans hm) v₁
+  exact ⟨s₂, runBlock_cat_some r₁ (runBlock_cat_some r₂ runBlock_nil), v₂, K₁.trans K₂, x₂.trans x₁⟩
 
 end VG.Proof.Rc2.AArch64.Vec
 
@@ -555,23 +590,23 @@ theorem vbyte_lane (x : BitVec 128) {b c : Nat} (hc : c < 4) :
   simp [vbyte, vword, ht, show 8 * c + t < 32 by omega_arith,
     show 8 * (4 * b + c) + t = 32 * b + (8 * c + t) by omega_arith]
 
+theorem index_bits : ∀ j < 64, (VShiftOp.sli.eval 8 32 (BitVec.ofNat 32 (2 * j)) (BitVec.ofNat 32 (2 * j))) +
+    (BitVec.ofNat 64 256).setWidth 32 = BitVec.ofNat 32 (256 + 514 * j) := by decide
+
 /-- A lane's index: `514 j + 256`, `j` the low six bits of its word. -/
 theorem index_lane (x : BitVec 32) :
-    (x &&& (BitVec.ofNat 64 63).setWidth 32) * (BitVec.ofNat 64 514).setWidth 32 +
-        (BitVec.ofNat 64 256).setWidth 32 =
+    (VShiftOp.sli.eval 8 32 (x <<< 26 >>> 25) (x <<< 26 >>> 25)) + (BitVec.ofNat 64 256).setWidth 32 =
       BitVec.ofNat 32 (256 + 514 * (x.setWidth 16 &&& 63).toNat) := by
-  have a : ∀ n : Nat, n &&& 63 = n % 64 := fun n => Nat.and_two_pow_sub_one_eq_mod n 6
-  rw [show (BitVec.ofNat 64 63).setWidth 32 = (63 : BitVec 32) from rfl,
-    show (BitVec.ofNat 64 514).setWidth 32 = (514 : BitVec 32) from rfl,
-    show (BitVec.ofNat 64 256).setWidth 32 = (256 : BitVec 32) from rfl]
-  apply BitVec.eq_of_toNat_eq
-  simp only [BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_and, BitVec.toNat_setWidth,
-    BitVec.toNat_ofNat, show (63 : BitVec 32).toNat = 63 from rfl,
-    show (63 : BitVec 16).toNat = 63 from rfl, show (514 : BitVec 32).toNat = 514 from rfl,
-    show (256 : BitVec 32).toNat = 256 from rfl, a, Nat.mod_mod_of_dvd _ (by decide : 64 ∣ 2 ^ 16)]
-  have : x.toNat % 64 < 64 := Nat.mod_lt _ (by decide)
-  generalize x.toNat % 64 = y at *
-  omega_arith
+  have hj : (x.setWidth 16 &&& 63).toNat = x.toNat % 64 := by
+    rw [BitVec.toNat_and, show (63 : BitVec 16).toNat = 2 ^ 6 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
+      BitVec.toNat_setWidth]
+    omega_using []
+  have e : x <<< 26 >>> 25 = BitVec.ofNat 32 (2 * (x.toNat % 64)) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
+    omega_using []
+  rw [e, hj]
+  exact index_bits _ (Nat.mod_lt _ (by decide))
 
 theorem index_lt (x : BitVec 16) : (x &&& 63).toNat < 64 := by
   rw [BitVec.toNat_and, show (63 : BitVec 16).toNat = 2 ^ 6 - 1 from rfl,
@@ -605,38 +640,29 @@ theorem rmash_ok {s : State} {m : Mem} {p : Addr} (hs : SchedV s m p) {h i : Nat
       Keep [.x9, .x6] s s' ∧ s'.sp = s.sp := by
   have wn := wreg_ne h (i + 3) hh
   let W := s.v (wreg h (i + 3))
-  let s₁ := s.write .x .x9 (BitVec.ofNat 64 63)
-  let s₂ := s₁.setV .v1 (ofVWords ((s₁.gpr .x9).setWidth 32) ((s₁.gpr .x9).setWidth 32)
-    ((s₁.gpr .x9).setWidth 32) ((s₁.gpr .x9).setWidth 32))
-  let s₃ := s₂.setV .v0 (s₂.v (wreg h (i + 3)) &&& s₂.v .v1)
-  let s₄ := s₃.write .x .x9 (BitVec.ofNat 64 514)
-  let s₅ := s₄.setV .v4 (ofVWords ((s₄.gpr .x9).setWidth 32) ((s₄.gpr .x9).setWidth 32)
-    ((s₄.gpr .x9).setWidth 32) ((s₄.gpr .x9).setWidth 32))
-  let s₆ := s₅.setV .v0 (VArr.s4.map2 (fun _ x y => x * y) (s₅.v .v0) (s₅.v .v4))
-  let s₇ := s₆.write .x .x9 (BitVec.ofNat 64 256)
+  let s₁ := s.setV .v0 (VArr.s4.map2 (fun w x y => VShiftOp.shl.eval 26 w x y) (s.v .v0) (s.v (wreg h (i + 3))))
+  let s₂ := s₁.setV .v0 (VArr.s4.map2 (fun w x y => VShiftOp.ushr.eval 25 w x y) (s₁.v .v0) (s₁.v .v0))
+  let s₃ := s₂.setV .v0 (VArr.s4.map2 (fun w x y => VShiftOp.sli.eval 8 w x y) (s₂.v .v0) (s₂.v .v0))
+  let s₇ := s₃.write .x .x9 (BitVec.ofNat 64 256)
   let s₈ := s₇.setV .v1 (ofVWords ((s₇.gpr .x9).setWidth 32) ((s₇.gpr .x9).setWidth 32)
     ((s₇.gpr .x9).setWidth 32) ((s₇.gpr .x9).setWidth 32))
   let s₉ := s₈.setV .v0 (VArr.s4.map2 (fun _ x y => x + y) (s₈.v .v0) (s₈.v .v1))
-  have run₉ : runBlock isa ([imm .x9 63, .vop (.dup .s4 .v1 .x9),
-      .vop (.logic .and .v0 (wreg h (i + 3)) .v1), imm .x9 514, .vop (.dup .s4 .v4 .x9),
-      .vop (.mul .v0 .v0 .v4), imm .x9 256, .vop (.dup .s4 .v1 .x9),
+  have run₉ : runBlock isa ([.vop (.shift .shl .s4 .v0 (wreg h (i + 3)) 26), .vop (.shift .ushr .s4 .v0 .v0 25),
+      .vop (.shift .sli .s4 .v0 .v0 8), imm .x9 256, .vop (.dup .s4 .v1 .x9),
       .vop (.add .s4 .v0 .v0 .v1)] : List Instr) s = some s₉ := by
-    rw [runBlock_cons, exec_imm _ _ _ (by decide), runStep_some, runBlock_cons, exec_dups,
-      runStep_some, runBlock_cons, exec_and, runStep_some, runBlock_cons,
-      exec_imm _ _ _ (by decide), runStep_some, runBlock_cons, exec_dups, runStep_some,
-      runBlock_cons, exec_mul4, runStep_some, runBlock_cons, exec_imm _ _ _ (by decide),
-      runStep_some, runBlock_cons, exec_dups, runStep_some, runBlock_cons, exec_add4,
+    rw [runBlock_cons, exec_shift _ _ _ _ _ _ rfl, runStep_some, runBlock_cons, exec_shift _ _ _ _ _ _ rfl,
+      runStep_some, runBlock_cons, exec_shift _ _ _ _ _ _ rfl, runStep_some, runBlock_cons,
+      exec_imm _ _ _ (by decide), runStep_some, runBlock_cons, exec_dups, runStep_some, runBlock_cons, exec_add4,
       runStep_some, runBlock_nil]
   -- The index of each lane.
   let J (b : Nat) : Nat := (lw W b &&& 63).toNat
   have l₉ : ∀ b < 4, vword (s₉.v .v0) b = BitVec.ofNat 32 (256 + 514 * J b) := by
     intro b hb
-    have : vword (s₉.v .v0) b = (vword W b &&& (BitVec.ofNat 64 63).setWidth 32) *
-        (BitVec.ofNat 64 514).setWidth 32 + (BitVec.ofNat 64 256).setWidth 32 := by
-      simp only [s₉, s₈, s₇, s₆, s₅, s₄, s₃, s₂, s₁, v_setV_self, v_write,
-        v_setV_of_ne _ _ (by decide : VReg.v0 ≠ .v1), v_setV_of_ne _ _ (by decide : VReg.v0 ≠ .v4),
-        v_setV_of_ne _ _ wn.2.1, gpr_write_self, BitVec.setWidth_eq,
-        vword_map2 _ _ _ hb, vword_and, vword_dup4 _ hb]
+    have : vword (s₉.v .v0) b = (VShiftOp.sli.eval 8 32 (vword W b <<< 26 >>> 25) (vword W b <<< 26 >>> 25)) +
+        (BitVec.ofNat 64 256).setWidth 32 := by
+      simp only [s₉, s₈, s₇, s₃, s₂, s₁, v_setV_self, v_write,
+        v_setV_of_ne _ _ (by decide : VReg.v0 ≠ .v1), gpr_write_self, BitVec.setWidth_eq,
+        vword_map2 _ _ _ hb, vword_dup4 _ hb]
       rfl
     rw [this, index_lane]
   let I : Nat → BitVec 8 := fun e => vbyte (s₉.v .v0) e
@@ -661,16 +687,14 @@ theorem rmash_ok {s : State} {m : Mem} {p : Addr} (hs : SchedV s m p) {h i : Nat
       f.v r = s.v r := by
     intro r a0 a1 a2 a3 a4 a5
     rw [fv.2 r (by simp [a0, a1, a2, a3]), dv r a1 a2 a3 a4 a5]
-    simp only [s₉, s₈, s₇, s₆, s₅, s₄, s₃, s₂, s₁, v_setV_of_ne _ _ a0, v_setV_of_ne _ _ a1,
-      v_setV_of_ne _ _ a4, v_write]
+    simp only [s₉, s₈, s₇, s₃, s₂, s₁, v_setV_of_ne _ _ a0, v_setV_of_ne _ _ a1, v_write]
   have tab : ∀ k < 128, tbyte d.v k = m (p + BitVec.ofNat 64 k) := by
     intro k hk
     have : ∀ a < 16, d.v (treg a) = s.v (treg a) := by
       intro a ha
       obtain ⟨a0, a1, a2, a3, a4, a5, -, -⟩ := treg_ne8 a ha
       rw [dv _ a1 a2 a3 a4 a5]
-      simp only [s₉, s₈, s₇, s₆, s₅, s₄, s₃, s₂, s₁, v_setV_of_ne _ _ a0, v_setV_of_ne _ _ a1,
-        v_setV_of_ne _ _ a4, v_write]
+      simp only [s₉, s₈, s₇, s₃, s₂, s₁, v_setV_of_ne _ _ a0, v_setV_of_ne _ _ a1, v_write]
     rw [tbyte_congr' this _ (by omega_arith)]
     exact tbyte_loaded m p hs k hk
   have run : runBlock isa (rmash h i) s = some s' :=
@@ -708,7 +732,7 @@ theorem rmash_ok {s : State} {m : Mem} {p : Addr} (hs : SchedV s m p) {h i : Nat
   · have k₉ : Keep [.x9, .x6] s s₉ :=
       ⟨fun r hr => by
         have h9 : ¬r = .x9 := fun e => hr (by simp [e])
-        simp only [s₉, s₈, s₇, s₆, s₅, s₄, s₃, s₂, s₁, gpr_setV, gpr_write_of_ne _ _ _ h9],
+        simp only [s₉, s₈, s₇, s₃, s₂, s₁, gpr_setV, gpr_write_of_ne _ _ _ h9],
         rfl, rfl, rfl⟩
     exact k₉.trans ((dk.weaken (by simp)).trans
       ⟨fun r _ => by simp only [s', gpr_setV, fv.gpr], by simp only [s', mem_setV, fv.mem],
@@ -802,30 +826,87 @@ def revRound (k : Spec.Rc2.Schedule) (r : Spec.Rc2.State) (j : Nat) : Spec.Rc2.S
   if j = 4 ∨ j = 10 then Spec.Rc2.reverseMashRound k (Spec.Rc2.reverseMixRound k (15 - j) r)
   else Spec.Rc2.reverseMixRound k (15 - j) r
 
-theorem roundsList_ok {m : Mem} {p : Addr} (js : List Nat) {s : State} (hs : SchedV s m p)
+theorem exec_lslx (s : State) (d n : Reg) {sh : Nat} (h : sh < 64) :
+    exec (.lsl .x d n sh) s = some (s.write .x d (s.gpr n <<< sh)) := by
+  simp [exec, State.read, Size.bits, h]
+
+theorem exec_lsrx (s : State) (d n : Reg) {sh : Nat} (h : sh < 64) :
+    exec (.lsr .x d n sh) s = some (s.write .x d (s.gpr n >>> sh)) := by
+  simp [exec, State.read, Size.bits, h]
+
+theorem exec_subImmx (s : State) (d n : Reg) {imm : Nat} (h : imm < 4096) :
+    exec (.subImm .x d n imm) s = some (s.write .x d (s.gpr n - BitVec.ofNat 64 imm)) := by
+  simp [exec, State.read, h]
+
+/-- The bits of the rounds from `j` on. -/
+def roundBitsFrom (j : Nat) : BitVec 64 := BitVec.ofNat 64 (roundBits / 4 ^ j)
+
+theorem roundBits_low : ∀ j < 16, (roundBitsFrom j <<< 63 != 0) = decide (j = 4 ∨ j = 10) := by decide
+theorem roundBits_next : ∀ j < 16, roundBitsFrom j >>> 2 = roundBitsFrom (j + 1) := by decide
+theorem roundBits_end : ∀ j < 16, (roundBitsFrom (j + 1) != 0) = decide (j + 1 < 16) := by decide
+
+/-- What the rounds keep. -/
+structure RKeep (s s' : State) : Prop where
+  keep : Keep [.x9, .x6, .x7, .x12] s s'
+  sp : s'.sp = s.sp
+  sched : ∀ r < 8, s'.v (treg r) = s.v (treg r)
+  mask : s'.v m16 = s.v m16
+
+theorem RKeep.trans {s s' s'' : State} (h : RKeep s s') (h' : RKeep s' s'') : RKeep s s'' :=
+  ⟨h.keep.trans h'.keep, h'.sp.trans h.sp, fun r hr => (h'.sched r hr).trans (h.sched r hr),
+    h'.mask.trans h.mask⟩
+
+theorem VKeep.r {s s' : State} (h : VKeep s s') : RKeep s s' := ⟨h.keep.weaken (by decide), h.sp, h.sched, h.mask⟩
+
+/-- Writes of `x7`, `x9` and `x12` alone. -/
+theorem RKeep.write {s s' : State} (h : RKeep s s') {d : Reg} (hd : d ∈ [Reg.x9, .x6, .x7, .x12]) (x : BitVec 64) :
+    RKeep s (s'.write .x d x) :=
+  h.trans ⟨⟨fun r hr => gpr_write_of_ne _ _ _ fun e => hr (by rw [e]; exact hd), rfl, rfl, rfl⟩, rfl, fun _ _ => rfl, rfl⟩
+
+theorem round_ok {m : Mem} {p : Addr} {j : Nat} (hj : j < 16) {s : State} (hv' : SchedV s m p) (hs : SchedM s m p)
+    (hx : s.gpr .x12 = p + BitVec.ofNat 64 (8 * (15 - j))) (hb : s.gpr .x7 = roundBitsFrom j)
     (hm : s.v m16 = mask16) {vs : Nat → Spec.Rc2.State} (hv : Sets s vs) :
-    ∃ s', runBlock isa (js.flatMap fun j =>
-        rmixRound (15 - j) ++ (if j = 4 ∨ j = 10 then rmashRound else [])) s = some s' ∧
-      Sets s' (fun b => js.foldl (revRound (Spec.Rc2.scheduleAt m p)) (vs b)) ∧
-      VKeep s s' := by
-  induction js generalizing s vs with
-  | nil => exact ⟨s, rfl, hv, ⟨⟨fun _ _ => rfl, rfl, rfl, rfl⟩, rfl, fun _ _ => rfl, rfl⟩⟩
-  | cons j js ih =>
-    obtain ⟨s₁, r₁, v₁, k₁⟩ := rmixRound_ok (j := 15 - j) (by omega_using []) hs hm hv
-    have step : ∃ s', runBlock isa
-        (rmixRound (15 - j) ++ (if j = 4 ∨ j = 10 then rmashRound else [])) s = some s' ∧
-        Sets s' (fun b => revRound (Spec.Rc2.scheduleAt m p) (vs b) j) ∧ VKeep s s' := by
-      by_cases hc : j = 4 ∨ j = 10
-      · obtain ⟨s₂, r₂, v₂, k₂⟩ := rmashRound_ok (hs.keep k₁) v₁
-        refine ⟨s₂, ?_, fun h hh i hi b hb => ?_, k₁.trans k₂⟩
-        · simp only [hc, ↓reduceIte]; exact runBlock_cat_some r₁ r₂
-        · simp only [revRound, hc, ↓reduceIte]; exact v₂ h hh i hi b hb
-      · refine ⟨s₁, ?_, fun h hh i hi b hb => ?_, k₁⟩
-        · simp only [hc, ↓reduceIte, List.append_nil]; exact r₁
-        · simp only [revRound, hc, ↓reduceIte]; exact v₁ h hh i hi b hb
-    obtain ⟨s₂, r₂, v₂, k₂⟩ := step
-    obtain ⟨s₃, r₃, v₃, k₃⟩ := ih (hs.keep k₂) (k₂.mask.trans hm) v₂
-    exact ⟨s₃, by rw [List.flatMap_cons]; exact runBlock_cat_some r₂ r₃, v₃, k₂.trans k₃⟩
+    WP isa Vec.round s fun s' => Sets s' (fun b => revRound (Spec.Rc2.scheduleAt m p) (vs b) j) ∧ RKeep s s' ∧
+      (j + 1 < 16 → s'.gpr .x12 = p + BitVec.ofNat 64 (8 * (15 - (j + 1)))) ∧
+      s'.gpr .x7 = roundBitsFrom (j + 1) := by
+  obtain ⟨s₁, r₁, v₁, K₁, x₁⟩ := rmixRound_ok (j := 15 - j) (by omega_using []) hs hx hm hv
+  let s₂ := s₁.write .x .x12 (s₁.gpr .x12 - BitVec.ofNat 64 8)
+  let s₃ := s₂.write .x .x9 (s₂.gpr .x7 <<< 63)
+  let s₄ := s₃.write .x .x7 (s₃.gpr .x7 >>> 2)
+  have b₁ : s₁.gpr .x7 = roundBitsFrom j := (K₁.keep.reg _ (by decide)).trans hb
+  have K₄ : RKeep s s₄ := ((K₁.r.write (by decide) _).write (by decide) _).write (by decide) _
+  have x7 : s₄.gpr .x7 = roundBitsFrom (j + 1) := by
+    show (s₃.write .x .x7 _).gpr .x7 = _
+    rw [gpr_write_self, BitVec.setWidth_eq, gpr_write_of_ne _ _ _ (by decide), gpr_write_of_ne _ _ _ (by decide), b₁,
+      roundBits_next j hj]
+  have x9 : s₄.gpr .x9 = roundBitsFrom j <<< 63 := by
+    show (s₃.write .x .x7 _).gpr .x9 = _
+    rw [gpr_write_of_ne _ _ _ (by decide), gpr_write_self, BitVec.setWidth_eq, gpr_write_of_ne _ _ _ (by decide), b₁]
+  have x12 : j + 1 < 16 → s₄.gpr .x12 = p + BitVec.ofNat 64 (8 * (15 - (j + 1))) := fun hlt => by
+    show (s₃.write .x .x7 _).gpr .x12 = _
+    rw [gpr_write_of_ne _ _ _ (by decide), gpr_write_of_ne _ _ _ (by decide), gpr_write_self, BitVec.setWidth_eq, x₁, hx,
+      Offset.add_ofNat_sub _ (by omega_using [hlt])]
+    congr 2
+    omega_using [hlt]
+  have v₄ : Sets s₄ (fun b => Spec.Rc2.reverseMixRound (Spec.Rc2.scheduleAt m p) (15 - j) (vs b)) := v₁
+  have hV₄ : SchedV s₄ m p := fun r hr => (K₄.sched r hr).trans (hv' r hr)
+  unfold Vec.round
+  refine WP.seq (WP.of_runBlock ⟨s₄, runBlock_cat_some r₁ (by
+    rw [runBlock_cons, exec_subImmx _ _ _ (by decide), runStep_some, runBlock_cons, exec_lslx _ _ _ (by decide),
+      runStep_some, runBlock_cons, exec_lsrx _ _ _ (by decide), runStep_some, runBlock_nil]), ?_⟩)
+  have he : isa.eval (.nonzero .x .x9) s₄ = some (decide (j = 4 ∨ j = 10)) := by
+    show some (s₄.gpr .x9 != 0) = _
+    rw [x9, roundBits_low j hj]
+  refine WP.ite _ he (fun h => ?_) (fun h => ?_)
+  · have hc := of_decide_eq_true h
+    obtain ⟨s₅, r₅, v₅, K₅⟩ := rmashRound_ok hV₄ v₄
+    refine WP.of_runBlock ⟨s₅, r₅, fun h hh i hi b hb => ?_, K₄.trans K₅.r, fun hlt => ?_, ?_⟩
+    · simp only [revRound, hc, ↓reduceIte]; exact v₅ h hh i hi b hb
+    · rw [K₅.keep.reg _ (by decide)]; exact x12 hlt
+    · rw [K₅.keep.reg _ (by decide)]; exact x7
+  · have hc := of_decide_eq_false h
+    refine WP.block_nil ⟨fun h hh i hi b hb => ?_, K₄, x12, x7⟩
+    simp only [revRound, hc, ↓reduceIte]; exact v₄ h hh i hi b hb
 
 theorem revRounds_eq (k : Spec.Rc2.Schedule) (b : Spec.Rc2.Block) :
     Spec.Rc2.decryptBlock k b =
@@ -833,12 +914,40 @@ theorem revRounds_eq (k : Spec.Rc2.Schedule) (b : Spec.Rc2.Block) :
   simp only [Spec.Rc2.decryptBlock]
   rfl
 
-theorem rounds_ok {m : Mem} {p : Addr} {s : State} (hs : SchedV s m p)
+theorem rounds_ok {m : Mem} {p : Addr} {s : State} (hs : SchedV s m p) (hM : SchedM s m p)
     (hm : s.v m16 = mask16) {vs : Nat → Spec.Rc2.State} (hv : Sets s vs) :
-    ∃ s', runBlock isa rounds s = some s' ∧
-      Sets s' (fun b => (List.range 16).foldl (revRound (Spec.Rc2.scheduleAt m p)) (vs b)) ∧
-      VKeep s s' :=
-  roundsList_ok _ hs hm hv
+    WP isa rounds s fun s' =>
+      Sets s' (fun b => (List.range 16).foldl (revRound (Spec.Rc2.scheduleAt m p)) (vs b)) ∧ RKeep s s' := by
+  let s₁ := s.write .x .x12 (s.gpr .x0 + BitVec.ofNat 64 120)
+  let s₂ := s₁.write .x .x7 (BitVec.ofNat 64 (roundBits % 65536))
+  let s₃ := s₂.write .x .x7 (roundBitsFrom 0)
+  have refl : RKeep s s := ⟨⟨fun _ _ => rfl, rfl, rfl, rfl⟩, rfl, fun _ _ => rfl, rfl⟩
+  have K₃ : RKeep s s₃ := ((refl.write (by decide) _).write (by decide) _).write (by decide) _
+  unfold rounds
+  refine WP.seq (WP.of_runBlock ⟨s₃, by
+    simp only [↓reduceIte, Nat.reduceLT, Nat.reduceMul, imm, runBlock_cons, runStep_some, runBlock_nil, exec, State.read, Size.bits,
+      gpr_write, BitVec.setWidth_eq]
+    rfl, ?_⟩)
+  have x12 : s₃.gpr .x12 = p + BitVec.ofNat 64 (8 * (15 - 0)) := by
+    show (s₂.write .x .x7 _).gpr .x12 = _
+    rw [gpr_write_of_ne _ _ _ (by decide), gpr_write_of_ne _ _ _ (by decide), gpr_write_self, BitVec.setWidth_eq, hM.x0]
+  refine WP.loop (M := isa) (fun n u => ∃ j, n = 16 - j ∧ j < 16 ∧
+    Sets u (fun b => (List.range j).foldl (revRound (Spec.Rc2.scheduleAt m p)) (vs b)) ∧ RKeep s u ∧
+    u.gpr .x12 = p + BitVec.ofNat 64 (8 * (15 - j)) ∧ u.gpr .x7 = roundBitsFrom j)
+    (fun n u hu => ?_) 16 s₃ ⟨0, rfl, by decide, hv, K₃, x12, by
+      show (s₂.write .x .x7 _).gpr .x7 = _; rw [gpr_write_self, BitVec.setWidth_eq]⟩
+  obtain ⟨j, rfl, hj, hw, hk, hx, hb⟩ := hu
+  refine WP.mono (round_ok hj (fun r hr => (hk.sched r hr).trans (hs r hr)) (hM.keep hk.keep) hx hb (hk.mask.trans hm) hw) ?_
+  rintro w ⟨w₁, k₁, p₁, b₁⟩
+  have w₂ : Sets w (fun b => (List.range (j + 1)).foldl (revRound (Spec.Rc2.scheduleAt m p)) (vs b)) := by
+    simp only [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]; exact w₁
+  have he : isa.eval (.nonzero .x .x7) w = some (decide (j + 1 < 16)) := by
+    show some (w.gpr .x7 != 0) = _
+    rw [b₁, roundBits_end j hj]
+  by_cases h : j + 1 < 16
+  · exact .inr ⟨by rw [he, decide_eq_true h], 16 - (j + 1), by omega_using [h], j + 1, rfl, h, w₂, hk.trans k₁, p₁ h, b₁⟩
+  · refine .inl ⟨by rw [he, decide_eq_false h], ?_, hk.trans k₁⟩
+    rw [show 16 = j + 1 by omega_using [h, hj]]; exact w₂
 
 end VG.Proof.Rc2.AArch64.Vec
 
@@ -1435,10 +1544,6 @@ structure GroupPost (m : Mem) (p : Addr) (t t' : State) : Prop where
   wr : t'.wr = t.wr
   sp : t'.sp = t.sp
 
-theorem exec_subImmx (s : State) (d n : Reg) {imm : Nat} (h : imm < 4096) :
-    exec (.subImm .x d n imm) s = some (s.write .x d (s.gpr n - BitVec.ofNat 64 imm)) := by
-  simp [exec, State.read, h]
-
 /-- The output byte, as a block. -/
 theorem out_block {m m' : Mem} {q : Addr} {X : BitVec 64} {R : Nat → Spec.Rc2.State}
     (h : ∀ o < 64, m' (q + BitVec.ofNat 64 o) = encByte (R (o / 8)) (o % 8) ^^^ prevByte X m q o)
@@ -1456,14 +1561,13 @@ theorem out_block {m m' : Mem} {q : Addr} {X : BitVec 64} {R : Nat → Spec.Rc2.
   · simp only [show ¬ 8 * b + j < 8 by omega_using [h0], h0, ite_false, Spec.Rc2.blockAt, Vector.getElem_ofFn,
       Offset.add_add, show 8 * (b - 1) + j = 8 * b + j - 8 by omega_using [h0]]
 
-theorem group_ok {m : Mem} {p : Addr} (t : State) (hs : SchedV t m p) (hm : t.v m16 = mask16)
+theorem group_ok {m : Mem} {p : Addr} (t : State) (hs : SchedV t m p) (hM : SchedM t m p) (hm : t.v m16 = mask16)
     (hrd : InRegions (t.rd ++ t.wr) (t.gpr .x1) 64) (hwr : InRegions t.wr (t.gpr .x1) 64) :
-    WP isa (.block group) t (GroupPost m p t) := by
+    WP isa group t (GroupPost m p t) := by
   rw [group, storeGroup_eq]
   simp only [List.append_assoc]
-  rw [WP.block_append_iff]
-  refine WP.mono (loadGroup_ok t fun c hc => CallLay.inRegions_sub hrd (by omega_using [hc]) (by decide))
-    fun a ⟨aS, av, ag, am, ard, awr, asp⟩ => ?_
+  refine WP.seq (WP.mono (loadGroup_ok t fun c hc => CallLay.inRegions_sub hrd (by omega_using [hc]) (by decide))
+    fun a ⟨aS, av, ag, am, ard, awr, asp⟩ => ?_)
   have aw : ∀ w, w ≠ .v0 → w ≠ .v1 → w ≠ .v2 → w ≠ .v3 → w ≠ .v4 → w ≠ .v5 →
       (∀ i < 4, ∀ h < 2, w ≠ wreg h i) → a.v w = t.v w := fun w a0 a1 a2 a3 a4 _ hw =>
     av w a0 a1 a2 a3 a4 hw
@@ -1477,14 +1581,14 @@ theorem group_ok {m : Mem} {p : Addr} (t : State) (hs : SchedV t m p) (hm : t.v 
     exact hm
   let R : Nat → Spec.Rc2.State := fun b => (List.range 16).foldl (revRound (Spec.Rc2.scheduleAt m p))
     (Spec.Rc2.decodeBlock (Spec.Rc2.blockAt t.mem (t.gpr .x1 + BitVec.ofNat 64 (8 * b))))
-  obtain ⟨b, runb, bS, bk⟩ := rounds_ok hsA hmA aS
-  rw [WP.block_append_iff]
-  refine WP.of_runBlock ⟨b, runb, ?_⟩
+  have hMA : SchedM a m p := ⟨(ag .x0 (by decide) (by decide)).trans hM.x0, fun o ho => by rw [am]; exact hM.mem o ho,
+    by rw [ard, awr]; exact hM.rd⟩
+  refine WP.seq (WP.mono (rounds_ok hsA hMA hmA aS) fun b ⟨bS, bk⟩ => ?_)
   rw [WP.block_append_iff]
   refine WP.mono (scatter_ok b (R := R) bS) fun c ⟨cS, cv, cg, cm, crd, cwr, csp⟩ => ?_
-  have cx : ∀ g, g ≠ .x6 → g ≠ .x7 → g ≠ .x9 → c.gpr g = t.gpr g := fun g h6 h7 h9 => by
-    rw [cg g h6 h7, bk.keep.reg g (by simp [h6, h9]), ag g h6 h7]
-  have q₁ : c.gpr .x1 = t.gpr .x1 := cx _ (by decide) (by decide) (by decide)
+  have cx : ∀ g, g ≠ .x6 → g ≠ .x7 → g ≠ .x9 → g ≠ .x12 → c.gpr g = t.gpr g := fun g h6 h7 h9 h12 => by
+    rw [cg g h6 h7, bk.keep.reg g (by simp [h6, h7, h9, h12]), ag g h6 h7]
+  have q₁ : c.gpr .x1 = t.gpr .x1 := cx _ (by decide) (by decide) (by decide) (by decide)
   have mc : c.mem = t.mem := by rw [cm, bk.keep.mem, am]
   have rdc : c.rd = t.rd := by rw [crd, bk.keep.rd, ard]
   have wrc : c.wr = t.wr := by rw [cwr, bk.keep.wr, awr]
@@ -1499,7 +1603,7 @@ theorem group_ok {m : Mem} {p : Addr} (t : State) (hs : SchedV t m p) (hm : t.v 
       exec_subImmx _ _ _ (by decide), runStep_some, runBlock_nil], ?_⟩
   have fg : ∀ g, g ≠ .x1 → g ≠ .x10 → f.gpr g = d.gpr g := fun g h1 h10 => by
     simp only [f, e, gpr_write_of_ne _ _ _ h10, gpr_write_of_ne _ _ _ h1]
-  have x11 : c.gpr .x11 = t.gpr .x11 := cx _ (by decide) (by decide) (by decide)
+  have x11 : c.gpr .x11 = t.gpr .x11 := cx _ (by decide) (by decide) (by decide) (by decide)
   refine ⟨fun b hb => ?_, ?_, ?_, ?_, ?_, fun g h1 h6 h7 h9 h10 h11 h12 => ?_, fun r hr => ?_, ?_,
     by simp only [f, e, rd_write]; rw [drd, rdc], by simp only [f, e, wr_write]; rw [dwr, wrc],
     by simp only [f, e, sp_write]; rw [dsp, csp, bk.sp, asp]⟩
@@ -1513,8 +1617,8 @@ theorem group_ok {m : Mem} {p : Addr} (t : State) (hs : SchedV t m p) (hm : t.v 
       BitVec.setWidth_eq]
     rw [dg _ (by decide) (by decide) (by decide), q₁]
   · simp only [f, gpr_write_self, BitVec.setWidth_eq, e, gpr_write_of_ne _ _ _ (by decide : ¬Reg.x10 = .x1)]
-    rw [dg _ (by decide) (by decide) (by decide), cx _ (by decide) (by decide) (by decide)]
-  · rw [fg g h1 h10, dg g h9 h11 h12, cx g h6 h7 h9]
+    rw [dg _ (by decide) (by decide) (by decide), cx _ (by decide) (by decide) (by decide) (by decide)]
+  · rw [fg g h1 h10, dg g h9 h11 h12, cx g h6 h7 h9 h12]
   · simp only [f, e, v_write]
     obtain ⟨a0, a1, a2, a3, a4, a5, -, -⟩ := treg_ne8 r (by omega_using [hr])
     rw [dv _ a0 a1 a2 a3 a4 a5, cv _ a0 a1 a2 a3 a4, bk.sched r hr]
@@ -1586,16 +1690,17 @@ theorem ofNat_ne_zero {a : Nat} (h : 0 < a) (h' : a < 2 ^ 64) : BitVec.ofNat 64 
   omega_using [h, this]
 
 theorem loopV_ok (m : Mem) (p : Addr) (j : Nat) :
-    ∀ t : State, 1 ≤ j → 64 * j < 2 ^ 64 → SchedV t m p → t.v m16 = mask16 →
+    ∀ t : State, 1 ≤ j → 64 * j < 2 ^ 64 → SchedV t m p → SchedM t m p → Region.Disjoint ⟨p, 128⟩ ⟨t.gpr .x1, 64 * j⟩ →
+      t.v m16 = mask16 →
       t.gpr .x10 = BitVec.ofNat 64 j →
       InRegions (t.rd ++ t.wr) (t.gpr .x1) (64 * j) → InRegions t.wr (t.gpr .x1) (64 * j) →
-      WP isa (.loop (.block group) (.nonzero .x .x10)) t (LoopVPost m p t j) := by
+      WP isa (.loop group (.nonzero .x .x10)) t (LoopVPost m p t j) := by
   induction j with
   | zero => intro t h; omega
   | succ j ih =>
-    intro t _ bound hs hm count hrd hwr
+    intro t _ bound hs hM dis hm count hrd hwr
     have z : t.gpr .x1 + BitVec.ofNat 64 0 = t.gpr .x1 := BitVec.add_zero _
-    obtain ⟨t₀, s₁, exec₁, h₁⟩ := group_ok (m := m) (p := p) t hs hm
+    obtain ⟨t₀, s₁, exec₁, h₁⟩ := group_ok (m := m) (p := p) t hs hM hm
       (by have := CallLay.inRegions_sub hrd (by omega_using [] : 0 + 64 ≤ 64 * (j + 1)) (by omega_using [bound])
           rwa [z] at this)
       (by have := CallLay.inRegions_sub hwr (by omega_using [] : 0 + 64 ≤ 64 * (j + 1)) (by omega_using [bound])
@@ -1608,7 +1713,13 @@ theorem loopV_ok (m : Mem) (p : Addr) (j : Nat) :
       refine ⟨_, s₁, Exec.loopExit exec₁ (by simp [eval, State.read, c₁]), ?_⟩
       refine ⟨by rw [h₁.ptr], c₁, fun g a b c d e f i => h₁.reg g a b c d e f i, h₁.rd, h₁.wr,
         h₁.sp, h₁.frame, g8.1, g8.2⟩
-    · obtain ⟨t₂, s₂, exec₂, h₂⟩ := ih s₁ (by omega_using [hz]) (by omega_using [bound]) h₁.sched h₁.mask c₁
+    · obtain ⟨t₂, s₂, exec₂, h₂⟩ := ih s₁ (by omega_using [hz]) (by omega_using [bound]) h₁.sched
+        ⟨(h₁.reg .x0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans hM.x0,
+          fun o ho => (h₁.frame.bytes (R := ⟨p, 128⟩) (fun r hr => by
+            simp only [List.mem_singleton] at hr; subst hr
+            exact dis.sub_right (Region.sub_prefix (by omega_using []))) (by show (128 : Nat) ≤ 2 ^ 64; decide) ho).trans (hM.mem o ho),
+          by rw [h₁.rd, h₁.wr]; exact hM.rd⟩
+        (by rw [h₁.ptr]; exact dis.sub_right (Offset.sub_base _ (by omega_using []))) h₁.mask c₁
         (by rw [h₁.rd, h₁.wr, h₁.ptr]; exact CallLay.inRegions_sub hrd (by omega_using []) (by omega_using [bound]))
         (by rw [h₁.wr, h₁.ptr]; exact CallLay.inRegions_sub hwr (by omega_using []) (by omega_using [bound]))
       refine ⟨_, s₂, Exec.loopNext exec₁ (by

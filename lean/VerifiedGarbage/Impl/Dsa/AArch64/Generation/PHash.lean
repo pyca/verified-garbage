@@ -18,7 +18,7 @@ def hashCopyArgs (len count j : Nat) : List Instr :=
    .ldrSp .x2 32, .addImm .x .x2 .x2 ((count - j) * len), movi .x9 len]
 
 def pSeedHash (H : Hash) (len j : Nat) : Prog isa :=
-  .seq (.block (seedInputArgs j)) (.seq (seedAdd len) (hashLabel H oDig))
+  .seq (.block (seedInputArgs j)) (.seq (seedAddCall len) (hashLabel H oDig))
 
 def pHashOne (H : Hash) (len count j : Nat) : Prog isa :=
   .seq (pSeedHash H len j) (.seq (.block (hashCopyArgs len count j)) Random.copyRest)

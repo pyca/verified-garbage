@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Bignum.AArch64.Called
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.CandidateArithmetic
 public import VerifiedGarbage.Proof.Rsa.AArch64.KeyWs
 public import VerifiedGarbage.Spec.Dsa
@@ -246,5 +248,39 @@ theorem candidateBuild_ok {s : State} {B xp qp pp ep : Addr} {Z w : Nat} {xb qb 
     dsimp only [ofs]
     omega_using [hrz, hz]
   exact fs.trans (ft.mono (by simp))
+
+theorem candidateBuildCall_inl : Impl.Dsa.AArch64.Generation.candidateBuildCall.inl.nrm =
+    Impl.Dsa.AArch64.Generation.candidateBuild.nrm := by kernel_rfl
+theorem candidateBuildCall_dirty : Dirty.okK lanes Impl.Dsa.AArch64.Generation.candidateBuildCall = true := by
+  kernel_rfl
+
+/-- `candidateBuild_ok`, called. -/
+theorem candidateBuildCall_ok {s : State} {B xp qp pp ep : Addr} {Z w : Nat} {xb qb : List Byte}
+    (h : Ws s B Z w)
+    (hxp : word s.mem B 128 = xp) (hxl : word s.mem B 136 = BitVec.ofNat 64 xb.length)
+    (hqp : word s.mem B 144 = qp) (hql : word s.mem B 152 = BitVec.ofNat 64 qb.length)
+    (hp : word s.mem B 160 = pp) (he : word s.mem B 168 = ep)
+    (hm : word s.mem B (8 * Public.sMask) = mask true)
+    (sx : Src s B Z xp xb) (sq : Src s B Z qp qb) (hwidth : xb.length = 8 * w)
+    (hqposlen : 1 ≤ qb.length) (hqf : qb.length ≤ 8 * w)
+    (hqpos : 0 < Spec.Rsa.os2ip qb) (hqfit : 2 * Spec.Rsa.os2ip qb < 2 ^ (64 * w))
+    (hwide : Impl.Dsa.AArch64.Generation.reduceWords ≤ w) (hnarrow : qb.length ≤ 32)
+    (hpw : ∀ i < 8 * w, InRegions s.wr (off pp i) 1)
+    (hew : ∀ i < 8 * w, InRegions s.wr (off ep i) 1)
+    (hpo : ∀ i < 8 * w, Z ≤ ofs B (off pp i))
+    (heo : ∀ i < 8 * w, Z ≤ ofs B (off ep i))
+    (hpe : ∀ i < 8 * w, ∀ j < 8 * w, off pp i ≠ off ep j) :
+    WP isa Impl.Dsa.AArch64.Generation.candidateBuildCall s fun t =>
+      let p := Spec.Rsa.os2ip xb + 1 - Spec.Rsa.os2ip xb % (2 * Spec.Rsa.os2ip qb)
+      Spec.Rsa.bytesAt t.mem pp (8 * w) = Spec.Dsa.encodeBE (8 * w) p ∧
+      Spec.Rsa.bytesAt t.mem ep (8 * w) = Spec.Dsa.encodeBE (8 * w) ((p - 1) / Spec.Rsa.os2ip qb) ∧
+      Ws t B Z w ∧ word t.mem B 160 = pp ∧
+      Frame [⟨B, Z⟩, ⟨pp, 8 * w⟩, ⟨ep, 8 * w⟩] s.mem t.mem ∧ Keep mmRegs s t := by
+  refine WP.mono (WP.of_inlK _ candidateBuildCall_inl candidateBuildCall_dirty (candidateBuild_ok h hxp hxl hqp hql
+    hp he hm sx sq hwidth hqposlen hqf hqpos hqfit hwide hnarrow hpw hew hpo heo hpe))
+    fun t ⟨t', ⟨h1, h2, ⟨w1, w2, w3, w4, w5, w6, w7, w8⟩, h4, h5, h6⟩, hd, hx⟩ => ?_
+  rw [← hd.mem] at h1 h2 w3 w4 w5 h4 h5
+  exact ⟨h1, h2, ⟨w1.congr hd.wr, (hd.gpr .x0 (by decide) (by decide) (by decide)).trans w2, w3, w4, w5, w6, w7, w8⟩,
+    h4, h5, keep_of_end hd hx lanes_free (by decide) (by decide) h6⟩
 
 end VG.Proof.Dsa.AArch64.Generation

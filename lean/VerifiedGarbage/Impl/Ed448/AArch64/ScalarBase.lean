@@ -56,9 +56,9 @@ def bits : Prog isa :=
 def sign : Prog isa :=
   .seq (.block (.addImm .x .x1 .x20 0 :: Impl.X448.AArch64.Fast.codeOf [.copy (slot 3) X2])) <|
   .seq (Point56.mulCallK X2 (slot 0) Impl.X448.AArch64.T7) <|
-  .block (Curve448.AArch64.toLegacy X2 ++ (Impl.X448.AArch64.freeze ++
-    ([ld .x4 X2, .lsl .x .x4 .x4 63, .lsr .x .x4 .x4 56, .strb .x4 .x1 56] ++
-    Impl.X448.AArch64.Fast.codeOf [.copy X2 (slot 3)])))
+  .seq Impl.X448.AArch64.Fast.reduceCall <|
+  .block ([ld .x4 X2, .lsl .x .x4 .x4 63, .lsr .x .x4 .x4 56, .strb .x4 .x1 56] ++
+    Impl.X448.AArch64.Fast.codeOf [.copy X2 (slot 3)])
 
 /-- `Z` (slot 2) inverted into `T7`, the sign of `x`, and `y = Y/Z` written as
 X448 writes its result, the registers restored. -/

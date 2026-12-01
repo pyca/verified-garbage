@@ -10,6 +10,7 @@ public import VerifiedGarbage.TCB.AArch64.Target
 meta import VerifiedGarbage.Proof.Framework.TacticTemplate
 import VerifiedGarbage.Proof.AesGcm.AArch64.Env
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Inline
@@ -185,12 +186,17 @@ theorem imm_lit (k : Nat) (h : k < 2 ^ 16) : BitVec.setWidth 64 (BitVec.ofNat 16
   simp only [Nat.mul_zero, BitVec.shiftLeft_zero, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
   omega_using [h]
 
+theorem addr8 (p : Addr) (d : Nat) : p + BitVec.ofNat 64 d + BitVec.ofNat 64 8 = p + BitVec.ofNat 64 (d + 8) :=
+  Offset.add_add p d 8
+
+theorem add8 (p : Addr) : p + 8 = p + BitVec.ofNat 64 8 := rfl
+
 /-- Runs a block of the instructions the AES-OCB code uses. -/
 tactic_template "orun" "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| plain_simp_names (
                    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, VG.AArch64.addr,
                      State.load, State.store, Size.bytes, Size.bits, State.read, gpr_write, mem_write, rd_write, wr_write,
                      sp_write, ite_true, ite_false, Option.bind_some, Option.map_some, BitVec.setWidth_eq, and_self,
-                     Impl.AesGcm.AArch64.mov, Impl.AesGcm.AArch64.ptr, Impl.AesGcm.AArch64.imm, ld, st,
+                     Impl.AesGcm.AArch64.mov, Impl.AesGcm.AArch64.ptr, Impl.AesGcm.AArch64.imm, ld, st, ld2, st2, add8, ne_eq, not_false_eq_true,
                      tagO, ofsO, ckO, sumO, ldO, l0O, lO, tmpO, t2O, ohO, savO, tlO, aadO, alenO, nO, nlO, botO, o0O, bufO, scrO,
                      List.cons_append, List.nil_append, List.append_assoc, reduceCtorEq, ↓reduceIte, Nat.reduceLT,
                      Nat.reduceLeDiff, Nat.reduceSub, Nat.reduceEqDiff, Nat.reduceAdd, Nat.reduceMul, Nat.reduceMod,

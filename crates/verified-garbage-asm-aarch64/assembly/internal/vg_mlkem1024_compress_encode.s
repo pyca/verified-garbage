@@ -9,18 +9,11 @@ vg_mlkem1024_compress_encode:
 	cbz x9, 20f
 	movz x9, #60398, lsl #0
 	movk x9, #4, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v16.4s, w9
 	movz x9, #65280, lsl #0
 	movk x9, #3, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v17.4s, w9
 	movz x9, #2047, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v18.4s, w9
 	movz x9, #256, lsl #0
 	movk x9, #770, lsl #16
@@ -53,9 +46,6 @@ vg_mlkem1024_compress_encode:
 	movk x9, #65535, lsl #48
 	mov v22.d[1], x9
 	movz x11, #8, lsl #0
-	movk x11, #0, lsl #16
-	movk x11, #0, lsl #32
-	movk x11, #0, lsl #48
 22:
 	ldr q0, [x0, #0]
 	ldr q1, [x0, #16]
@@ -157,19 +147,11 @@ vg_mlkem1024_compress_encode:
 	b 21f
 20:
 	movz x9, #5040, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v16.4s, w9
 	movz x9, #65280, lsl #0
 	movk x9, #3, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v17.4s, w9
 	movz x9, #31, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v18.4s, w9
 	movz x9, #256, lsl #0
 	movk x9, #770, lsl #16
@@ -192,9 +174,6 @@ vg_mlkem1024_compress_encode:
 	movk x9, #65535, lsl #48
 	mov v21.d[1], x9
 	movz x11, #8, lsl #0
-	movk x11, #0, lsl #16
-	movk x11, #0, lsl #32
-	movk x11, #0, lsl #48
 23:
 	ldr q0, [x0, #0]
 	ldr q1, [x0, #16]
