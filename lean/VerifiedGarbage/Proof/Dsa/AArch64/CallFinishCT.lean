@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Bignum.AArch64.Called
 public import VerifiedGarbage.Spec.Dsa
 import VerifiedGarbage.Proof.Dsa.AArch64.Add
 public import VerifiedGarbage.Impl.Dsa.AArch64.Core
@@ -291,7 +292,8 @@ theorem productCall_load {p : ProductCallPublic} {s : State}
 theorem productCall_ct (M : Mont) :
     RelCT isa (Two (fun p : ProductCallPublic => PowerCallPre p.toPowerCallPublic))
       (Arithmetic.product M.mm arg argLen arg2 arg2Len) (fun _ _ => True) := by
-  unfold Arithmetic.product seqs
+  refine two_opaque (fun _ _ _ e h => h.entered e) ?_
+  unfold Arithmetic.productBody seqs
   refine RelCT.seq (two_post (Ψ := fun p : ProductCallPublic => PowerCallPrepared p.toPowerCallPublic)
     (two_map (fun p : ProductCallPublic => p.toPowerPublic.product)
       (fun p _ h => ⟨h.2.1, p.width48, p.greater, p.odd⟩) (constants_ct M))
@@ -608,9 +610,16 @@ theorem reduceCall_init {p : ReducePublic} {s : State} (h : ReduceCallPrepared p
   · simpa only [BitVec.add_zero] using ht
   · simpa only [hlen] using hz
 
+theorem ReduceCallPre.entered {p : ReducePublic} {s u : State} (e : Entered s u) (h : ReduceCallPre p s) :
+    ReduceCallPre p u := by
+  obtain ⟨⟨⟨hc, hm⟩, hw⟩, bs, hlen, hp, hl, hs⟩ := h
+  exact ⟨⟨⟨subCtx_of_keep hc e.1 (by decide) e.2, modCtx_of_keep hm e.1 (by decide) e.2⟩, hw⟩, bs, hlen,
+    by rw [e.2]; exact hp, by rw [e.2]; exact hl, src_of_keep hs e.1 e.2⟩
+
 theorem reduceCall_ct (M : Mont) : RelCT isa (Two ReduceCallPre)
     (Arithmetic.reduce M.mm arg argLen) (fun _ _ => True) := by
-  unfold Arithmetic.reduce seqs
+  refine two_opaque (fun _ _ _ e h => h.entered e) ?_
+  unfold Arithmetic.reduceBody seqs
   refine RelCT.seq (two_post (Ψ := ReduceCallPrepared)
     (two_map (fun p : ReducePublic => p) (fun _ _ h => h.1) (reduceSetup_ct M))
     (fun _ _ h => reduceCall_setup M h)) ?_

@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Bignum.AArch64.Called
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Dsa.AArch64.Frame
 public import VerifiedGarbage.Spec.Dsa
 import VerifiedGarbage.Proof.Dsa.AArch64.Prepare
@@ -205,7 +207,7 @@ open VG.Impl.Dsa.AArch64
 
 /-- Load both ordinary operands, prepare Montgomery constants and produce
 their reduced product. Neither input must already be reduced. -/
-theorem product_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m : Nat}
+theorem productBody_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m : Nat}
     {minv : BitVec 64} (hc : SubCtx s B Z o w wx minv)
     (hw2 : 2 ≤ wx) (hw48 : wx ≤ 48) (hwx : wx ≤ w) (hw30 : w < 2 ^ 30)
     (hm : 1 < m) (hodd : m % 2 = 1)
@@ -219,12 +221,12 @@ theorem product_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m : Nat}
     (hb : word s.mem B (8 * bp) = pb)
     (hblen : word s.mem B (8 * bl) = BitVec.ofNat 64 bb.length)
     (hbs : Src s B Z pb bb) (hb1 : 1 ≤ bb.length) (hbw : (bb.length + 7) / 8 ≤ wx) :
-    WP isa (Arithmetic.product M.mm ap al bp bl) s fun t =>
+    WP isa (Arithmetic.productBody M.mm ap al bp bl) s fun t =>
       SubCtx t B Z o w wx minv ∧
       wv t.mem (off B o) (slot wx aY) wx = Spec.Dsa.decodeBE ba * Spec.Dsa.decodeBE bb % m ∧
       ModCtx t (off B o) (slot wx 8) wx minv m ∧
       Frm (off B o) (workRanges wx) s.mem t.mem ∧ Keep mmRegs s t := by
-  unfold Arithmetic.product seqs
+  unfold Arithmetic.productBody seqs
   refine WP.seq (WP.mono (prepare_ok M hc hw2 hw48 hm hodd hn hinv)
     fun u ⟨hcu, hmu, huone, hur2, hfu, hku⟩ => ?_)
   refine WP.seq (WP.mono (load_mod_ok hcu hmu hw2 hwx hw30 (by decide) (by decide) hap hal
@@ -248,6 +250,44 @@ theorem product_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m : Nat}
       ⟨arrays_context hcz hft (by decide) hkt, hresult, hmt,
         (hfs.trans hfz).trans (arrays_work hft (by decide)),
         ((hks.trans hkz).trans hkt).mono (by decide)⟩
+
+theorem product_noV28 (M : Mont) (ap al bp bl : Nat) : (Arithmetic.productBody M.mm ap al bp bl).allInstrs (fun i => vdstOf i != some .v28) = true := by
+  simp only [Arithmetic.productBody, Arithmetic.productCore, Arithmetic.constants, VG.Impl.Rsa.AArch64.r2Steps, VG.Impl.Rsa.AArch64.r2StepsOld, VG.Impl.Rsa.AArch64.sqs,
+    VG.Impl.Bignum.AArch64.R2Div.choice, ai_seqs', List.all_cons, List.all_nil, ai_seq, ai_ite, ai_loop, M.noV28,
+    Bool.true_and, Bool.and_true, Bool.and_eq_true]
+  and_intros
+  all_goals kernel_rfl
+
+theorem product_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m : Nat}
+    {minv : BitVec 64} (hc : SubCtx s B Z o w wx minv)
+    (hw2 : 2 ≤ wx) (hw48 : wx ≤ 48) (hwx : wx ≤ w) (hw30 : w < 2 ^ 30)
+    (hm : 1 < m) (hodd : m % 2 = 1)
+    (hn : wv s.mem (off B o) (slot wx aN) wx = m)
+    (hinv : ((word s.mem (off B o) (slot wx aN)).toNat * minv.toNat + 1) % 2 ^ 64 = 0)
+    {ap al bp bl : Nat} (hap : ap < 32) (hal : al < 32) (hbp : bp < 32) (hbl : bl < 32)
+    {pa pb : Addr} {ba bb : List Byte}
+    (ha : word s.mem B (8 * ap) = pa)
+    (halen : word s.mem B (8 * al) = BitVec.ofNat 64 ba.length)
+    (has : Src s B Z pa ba) (ha1 : 1 ≤ ba.length) (haw : (ba.length + 7) / 8 ≤ wx)
+    (hb : word s.mem B (8 * bp) = pb)
+    (hblen : word s.mem B (8 * bl) = BitVec.ofNat 64 bb.length)
+    (hbs : Src s B Z pb bb) (hb1 : 1 ≤ bb.length) (hbw : (bb.length + 7) / 8 ≤ wx) :
+    WP isa (Arithmetic.product M.mm ap al bp bl) s fun t =>
+      SubCtx t B Z o w wx minv ∧
+      wv t.mem (off B o) (slot wx aY) wx = Spec.Dsa.decodeBE ba * Spec.Dsa.decodeBE bb % m ∧
+      ModCtx t (off B o) (slot wx 8) wx minv m ∧
+      Frm (off B o) (workRanges wx) s.mem t.mem ∧ Keep mmRegs s t := by
+  refine WP.mono (wp_opaque (product_noV28 M ap al bp bl) (rs := mmRegs) (by decide)
+    (P := fun t => SubCtx t B Z o w wx minv ∧
+      wv t.mem (off B o) (slot wx aY) wx = Spec.Dsa.decodeBE ba * Spec.Dsa.decodeBE bb % m ∧
+      ModCtx t (off B o) (slot wx 8) wx minv m ∧
+      Frm (off B o) (workRanges wx) s.mem t.mem)
+    (fun t t' k m ⟨h1, h2, h3, h4⟩ => ⟨subCtx_of_keep h1 k (by decide) m, by rw [m]; exact h2, modCtx_of_keep h3 k (by decide) m, by rw [m]; exact h4⟩) fun u e => ?_)
+    fun t ⟨⟨h1, h2, h3, h4⟩, k⟩ => ⟨h1, h2, h3, h4, k.mono (by decide)⟩
+  have h := productBody_ok M (subCtx_of_keep hc e.1 (by decide) e.2) hw2 hw48 hwx hw30 hm hodd (by rw [e.2]; exact hn) (by rw [e.2]; exact hinv) hap hal hbp hbl (by rw [e.2]; exact ha) (by rw [e.2]; exact halen) (src_of_keep has e.1 e.2) ha1 haw (by rw [e.2]; exact hb) (by rw [e.2]; exact hblen) (src_of_keep hbs e.1 e.2) hb1 hbw
+  rw [e.2] at h
+  exact WP.mono h fun t ⟨h1, h2, h3, h4, h5⟩ => ⟨⟨h1, h2, h3, h4⟩, h5⟩
+
 
 end VG.Proof.Dsa.AArch64
 
@@ -339,7 +379,7 @@ open VG.Impl.Dsa.AArch64
 /-- Reduce an arbitrary big-endian byte string, including the empty string,
 modulo an odd integer greater than 255. No primality or divisibility relation
 between the source and destination moduli is required. -/
-theorem reduce_ok (M : Mont) {s : State} {B p : Addr} {Z o w wx m : Nat}
+theorem reduceBody_ok (M : Mont) {s : State} {B p : Addr} {Z o w wx m : Nat}
     {minv : BitVec 64} {bytes : List Byte} {sp sl : Nat}
     (hc : SubCtx s B Z o w wx minv) (hw : 2 ≤ wx) (hw48 : wx ≤ 48)
     (hm : 255 < m) (hodd : m % 2 = 1)
@@ -349,11 +389,11 @@ theorem reduce_ok (M : Mont) {s : State} {B p : Addr} {Z o w wx m : Nat}
     (hp : word s.mem B (8 * sp) = p)
     (hl : word s.mem B (8 * sl) = BitVec.ofNat 64 bytes.length)
     (hs : Src s B Z p bytes) (hlen : bytes.length < 2 ^ 64) :
-    WP isa (Arithmetic.reduce M.mm sp sl) s fun t =>
+    WP isa (Arithmetic.reduceBody M.mm sp sl) s fun t =>
       SubCtx t B Z o w wx minv ∧ ModCtx t (off B o) (slot wx 8) wx minv m ∧
       wv t.mem (off B o) (slot wx aY) wx = Spec.Dsa.decodeBE bytes % m ∧
       Frm (off B o) (workRanges wx) s.mem t.mem ∧ Keep mmRegs s t := by
-  unfold Arithmetic.reduce seqs
+  unfold Arithmetic.reduceBody seqs
   refine WP.seq (WP.mono (reduceSetup_ok M hc hw hw48 (by omega_using [hm]) hodd hn hinv)
     fun u ⟨hcu, hmu, hur, huy, hux, hfu, hku⟩ => ?_)
   refine WP.seq (WP.mono (reduceInit_ok hcu hmu hsp hsl
@@ -390,6 +430,38 @@ theorem reduce_ok (M : Mont) {s : State} {B p : Addr} {Z o w wx m : Nat}
         fun t ⟨hct, hmt, htval, hft, hkt⟩ => ?_
       rw [VG.Proof.Dsa.reduceBytes_eq] at htval
       exact ⟨hct, hmt, htval, hf.trans hft, (hk.trans hkt).mono (by decide)⟩
+
+theorem reduce_noV28 (M : Mont) (sp sl : Nat) : (Arithmetic.reduceBody M.mm sp sl).allInstrs (fun i => vdstOf i != some .v28) = true := by
+  simp only [Arithmetic.reduceBody, Arithmetic.reduceSetup, Arithmetic.reduceByte, Arithmetic.reduceStep, Arithmetic.constants, VG.Impl.Rsa.AArch64.r2Steps, VG.Impl.Rsa.AArch64.r2StepsOld, VG.Impl.Rsa.AArch64.sqs,
+    VG.Impl.Bignum.AArch64.R2Div.choice, ai_seqs', List.all_cons, List.all_nil, ai_seq, ai_ite, ai_loop, M.noV28,
+    Bool.true_and, Bool.and_true, Bool.and_eq_true]
+  and_intros
+  all_goals kernel_rfl
+
+theorem reduce_ok (M : Mont) {s : State} {B p : Addr} {Z o w wx m : Nat}
+    {minv : BitVec 64} {bytes : List Byte} {sp sl : Nat}
+    (hc : SubCtx s B Z o w wx minv) (hw : 2 ≤ wx) (hw48 : wx ≤ 48)
+    (hm : 255 < m) (hodd : m % 2 = 1)
+    (hn : wv s.mem (off B o) (slot wx aN) wx = m)
+    (hinv : ((word s.mem (off B o) (slot wx aN)).toNat * minv.toNat + 1) % 2 ^ 64 = 0)
+    (hsp : sp < 32) (hsl : sl < 32)
+    (hp : word s.mem B (8 * sp) = p)
+    (hl : word s.mem B (8 * sl) = BitVec.ofNat 64 bytes.length)
+    (hs : Src s B Z p bytes) (hlen : bytes.length < 2 ^ 64) :
+    WP isa (Arithmetic.reduce M.mm sp sl) s fun t =>
+      SubCtx t B Z o w wx minv ∧ ModCtx t (off B o) (slot wx 8) wx minv m ∧
+      wv t.mem (off B o) (slot wx aY) wx = Spec.Dsa.decodeBE bytes % m ∧
+      Frm (off B o) (workRanges wx) s.mem t.mem ∧ Keep mmRegs s t := by
+  refine WP.mono (wp_opaque (reduce_noV28 M sp sl) (rs := mmRegs) (by decide)
+    (P := fun t => SubCtx t B Z o w wx minv ∧ ModCtx t (off B o) (slot wx 8) wx minv m ∧
+      wv t.mem (off B o) (slot wx aY) wx = Spec.Dsa.decodeBE bytes % m ∧
+      Frm (off B o) (workRanges wx) s.mem t.mem)
+    (fun t t' k m ⟨h1, h2, h3, h4⟩ => ⟨subCtx_of_keep h1 k (by decide) m, modCtx_of_keep h2 k (by decide) m, by rw [m]; exact h3, by rw [m]; exact h4⟩) fun u e => ?_)
+    fun t ⟨⟨h1, h2, h3, h4⟩, k⟩ => ⟨h1, h2, h3, h4, k.mono (by decide)⟩
+  have h := reduceBody_ok M (subCtx_of_keep hc e.1 (by decide) e.2) hw hw48 hm hodd (by rw [e.2]; exact hn) (by rw [e.2]; exact hinv) hsp hsl (by rw [e.2]; exact hp) (by rw [e.2]; exact hl) (src_of_keep hs e.1 e.2) hlen
+  rw [e.2] at h
+  exact WP.mono h fun t ⟨h1, h2, h3, h4, h5⟩ => ⟨⟨h1, h2, h3, h4⟩, h5⟩
+
 
 end VG.Proof.Dsa.AArch64
 
@@ -490,7 +562,7 @@ theorem powerCore_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m x : Nat}
 
 /-- Complete exponentiation, including constants setup and loading the base.
 Both byte buffers remain valid when they occupy the inactive scratch suffix. -/
-theorem power_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m : Nat}
+theorem powerBody_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m : Nat}
     {minv : BitVec 64} (hc : SubCtx s B Z o w wx minv)
     (hw2 : 2 ≤ wx) (hw48 : wx ≤ 48) (hwx : wx ≤ w) (hw30 : w < 2 ^ 30)
     (hm : 1 < m) (hodd : m % 2 = 1)
@@ -504,13 +576,13 @@ theorem power_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m : Nat}
     (he : word s.mem B (8 * sp) = exp)
     (helen : word s.mem B (8 * sl) = BitVec.ofNat 64 eb.length)
     (hes : Src s B Z exp eb) (he1 : 1 ≤ eb.length) (he2 : eb.length ≤ 1024) :
-    WP isa (Arithmetic.power M.mm bp bl sp sl) s fun t =>
+    WP isa (Arithmetic.powerBody M.mm bp bl sp sl) s fun t =>
       SubCtx t B Z o w wx minv ∧
       wv t.mem (off B o) (slot wx aY) wx =
         Spec.Dsa.powMod (Spec.Dsa.decodeBE bb) (Spec.Dsa.decodeBE eb) m ∧
       ModCtx t (off B o) (slot wx 8) wx minv m ∧
       Frm (off B o) (workRanges wx) s.mem t.mem ∧ Keep mmRegs s t := by
-  unfold Arithmetic.power
+  unfold Arithmetic.powerBody
   refine WP.seq (WP.mono (prepare_ok M hc hw2 hw48 hm hodd hn hinv)
     fun u ⟨hcu, hmu, huone, hur2, hfu, hku⟩ => ?_)
   refine WP.seq (WP.mono (load_ok hcu hw2 hwx hw30 (by decide) hbp hbl
@@ -533,6 +605,47 @@ theorem power_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m : Nat}
     hsp hsl ((work_parent hc hf hsp).trans he) ((work_parent hc hf hsl).trans helen)
     he1 he2 (work_source hc hf hk hes)) fun t ⟨hct, hresult, hmt, hft, hkt⟩ =>
       ⟨hct, hresult, hmt, hf.trans hft, (hk.trans hkt).mono (by decide)⟩
+
+theorem power_noV28 (M : Mont) (bp bl sp sl : Nat) : (Arithmetic.powerBody M.mm bp bl sp sl).allInstrs (fun i => vdstOf i != some .v28) = true := by
+  simp only [Arithmetic.powerBody, Arithmetic.powerCore, Arithmetic.encodePower, Arithmetic.encodedPower, VG.Impl.Rsa.AArch64.Crt.expLoop,
+    VG.Impl.Rsa.AArch64.Crt.tabBuild, VG.Impl.Rsa.AArch64.Crt.expWin, Arithmetic.constants, VG.Impl.Rsa.AArch64.r2Steps, VG.Impl.Rsa.AArch64.r2StepsOld, VG.Impl.Rsa.AArch64.sqs,
+    VG.Impl.Bignum.AArch64.R2Div.choice, ai_seqs', List.all_append, List.all_cons, List.all_nil, ai_seq, ai_ite, ai_loop, M.noV28,
+    Bool.true_and, Bool.and_true, Bool.and_eq_true]
+  and_intros
+  all_goals kernel_rfl
+
+theorem power_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m : Nat}
+    {minv : BitVec 64} (hc : SubCtx s B Z o w wx minv)
+    (hw2 : 2 ≤ wx) (hw48 : wx ≤ 48) (hwx : wx ≤ w) (hw30 : w < 2 ^ 30)
+    (hm : 1 < m) (hodd : m % 2 = 1)
+    (hn : wv s.mem (off B o) (slot wx aN) wx = m)
+    (hinv : ((word s.mem (off B o) (slot wx aN)).toNat * minv.toNat + 1) % 2 ^ 64 = 0)
+    {bp bl sp sl : Nat} (hbp : bp < 32) (hbl : bl < 32) (hsp : sp < 32) (hsl : sl < 32)
+    {base exp : Addr} {bb eb : List Byte}
+    (hb : word s.mem B (8 * bp) = base)
+    (hblen : word s.mem B (8 * bl) = BitVec.ofNat 64 bb.length)
+    (hbs : Src s B Z base bb) (hb1 : 1 ≤ bb.length) (hbw : (bb.length + 7) / 8 ≤ wx)
+    (he : word s.mem B (8 * sp) = exp)
+    (helen : word s.mem B (8 * sl) = BitVec.ofNat 64 eb.length)
+    (hes : Src s B Z exp eb) (he1 : 1 ≤ eb.length) (he2 : eb.length ≤ 1024) :
+    WP isa (Arithmetic.power M.mm bp bl sp sl) s fun t =>
+      SubCtx t B Z o w wx minv ∧
+      wv t.mem (off B o) (slot wx aY) wx =
+        Spec.Dsa.powMod (Spec.Dsa.decodeBE bb) (Spec.Dsa.decodeBE eb) m ∧
+      ModCtx t (off B o) (slot wx 8) wx minv m ∧
+      Frm (off B o) (workRanges wx) s.mem t.mem ∧ Keep mmRegs s t := by
+  refine WP.mono (wp_opaque (power_noV28 M bp bl sp sl) (rs := mmRegs) (by decide)
+    (P := fun t => SubCtx t B Z o w wx minv ∧
+      wv t.mem (off B o) (slot wx aY) wx =
+        Spec.Dsa.powMod (Spec.Dsa.decodeBE bb) (Spec.Dsa.decodeBE eb) m ∧
+      ModCtx t (off B o) (slot wx 8) wx minv m ∧
+      Frm (off B o) (workRanges wx) s.mem t.mem)
+    (fun t t' k m ⟨h1, h2, h3, h4⟩ => ⟨subCtx_of_keep h1 k (by decide) m, by rw [m]; exact h2, modCtx_of_keep h3 k (by decide) m, by rw [m]; exact h4⟩) fun u e => ?_)
+    fun t ⟨⟨h1, h2, h3, h4⟩, k⟩ => ⟨h1, h2, h3, h4, k.mono (by decide)⟩
+  have h := powerBody_ok M (subCtx_of_keep hc e.1 (by decide) e.2) hw2 hw48 hwx hw30 hm hodd (by rw [e.2]; exact hn) (by rw [e.2]; exact hinv) hbp hbl hsp hsl (by rw [e.2]; exact hb) (by rw [e.2]; exact hblen) (src_of_keep hbs e.1 e.2) hb1 hbw (by rw [e.2]; exact he) (by rw [e.2]; exact helen) (src_of_keep hes e.1 e.2) he1 he2
+  rw [e.2] at h
+  exact WP.mono h fun t ⟨h1, h2, h3, h4, h5⟩ => ⟨⟨h1, h2, h3, h4⟩, h5⟩
+
 
 end VG.Proof.Dsa.AArch64
 

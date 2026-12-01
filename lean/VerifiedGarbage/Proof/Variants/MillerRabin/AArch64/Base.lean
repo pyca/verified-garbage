@@ -77,15 +77,63 @@ theorem squareEightCall_side (o a b : Nat) :
     (blockedMm_cases (P := fun c => AArch64.Scrub.sideAll (fun i => !i.writesDit) c = true) (by intro o a; kernel_rfl)
       (by intro o a; kernel_rfl) (by intro o a b; kernel_rfl)) o a b
 
+theorem product_noFrames (o a b : Nat) :
+    (VG.Impl.Bignum.AArch64.ProductDispatch.mm o a b).noFrames = true := by
+  unfold VG.Impl.Bignum.AArch64.ProductDispatch.mm VG.Impl.Bignum.AArch64.ProductDispatch.guarded
+  have h := squareEightCall_noFrames o a b
+  split
+  · exact Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, h⟩, h⟩⟩
+  · exact h
+
+theorem calledProduct_noFrames (o a b : Nat) :
+    (VG.Impl.Bignum.AArch64.MulFixedCall.mm o a b).noFrames = true := by
+  unfold VG.Impl.Bignum.AArch64.MulFixedCall.mm VG.Impl.Bignum.AArch64.SquareCall.call
+  have h := product_noFrames o a b
+  split
+  · exact Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, Bool.and_eq_true_iff.mpr ⟨h, by kernel_rfl⟩⟩
+  · exact h
+
+theorem product_noDit (o a b : Nat) :
+    (VG.Impl.Bignum.AArch64.ProductDispatch.mm o a b).all (fun i => !i.touchesDit) = true := by
+  unfold VG.Impl.Bignum.AArch64.ProductDispatch.mm VG.Impl.Bignum.AArch64.ProductDispatch.guarded
+  have h := squareEightCall_noDit o a b
+  split
+  · exact Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, h⟩, h⟩⟩
+  · exact h
+
+theorem calledProduct_noDit (o a b : Nat) :
+    (VG.Impl.Bignum.AArch64.MulFixedCall.mm o a b).all (fun i => !i.touchesDit) = true := by
+  unfold VG.Impl.Bignum.AArch64.MulFixedCall.mm VG.Impl.Bignum.AArch64.SquareCall.call
+  have h := product_noDit o a b
+  split
+  · exact Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, Bool.and_eq_true_iff.mpr ⟨h, by kernel_rfl⟩⟩
+  · exact h
+
+theorem product_side (o a b : Nat) :
+    AArch64.Scrub.sideAll (fun i => !i.writesDit) (VG.Impl.Bignum.AArch64.ProductDispatch.mm o a b) = true := by
+  unfold VG.Impl.Bignum.AArch64.ProductDispatch.mm VG.Impl.Bignum.AArch64.ProductDispatch.guarded
+  have h := squareEightCall_side o a b
+  split
+  · exact Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, h⟩, h⟩⟩
+  · exact h
+
+theorem calledProduct_side (o a b : Nat) :
+    AArch64.Scrub.sideAll (fun i => !i.writesDit) (VG.Impl.Bignum.AArch64.MulFixedCall.mm o a b) = true := by
+  unfold VG.Impl.Bignum.AArch64.MulFixedCall.mm VG.Impl.Bignum.AArch64.SquareCall.call
+  have h := product_side o a b
+  split
+  · exact Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, Bool.and_eq_true_iff.mpr ⟨h, by kernel_rfl⟩⟩
+  · exact h
+
 def variant : RoundImpl where
-  mont := Mont.base
+  mont := Mont.calledProductEight
   roundMont := Mont.calledProductEight
   noFrames := by decide +kernel
-  mmNoFrames := squareEightCall_noFrames
+  mmNoFrames := calledProduct_noFrames
   noDit := by lit_decide
-  mmNoDit := squareEightCall_noDit
+  mmNoDit := calledProduct_noDit
   side := by lit_decide
-  mmSide := squareEightCall_side
+  mmSide := calledProduct_side
   suffix := ""
   features := []
 
