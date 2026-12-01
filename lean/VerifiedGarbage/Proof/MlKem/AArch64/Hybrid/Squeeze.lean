@@ -240,7 +240,7 @@ theorem absorbStep_ok (S : Impl.MlKem.AArch64.Hybrid.HSrc) {s : State} {p e st :
         Frame [stR st, callR (p + 1536)] s.mem t.mem ∧
           keccakF (stateAt t.mem st) = hstate E (b + 1) (dB S)) ((ku.get .x19).trans h19)
       (by rw [ku.wr]; exact hc _ _ ⟨_, List.mem_singleton_self _, slotC⟩) (by decide) (by decide)
-      (fun u v _ mv h => by rw [mv]; exact h) fun t kt mt => ?_)
+      (fun u v _ mv h => by rw [mv]; exact h) fun t kt mt _ => ?_)
       fun t ⟨kt, ft⟩ => ⟨(ku.keep.trans kt).mono (by simp), ft⟩
     obtain fs : Frame [callR (p + 1536)] s.mem t.mem := by
       rw [mt, ku.mem]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ slotC

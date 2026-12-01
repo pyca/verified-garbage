@@ -647,6 +647,10 @@ pub(crate) mod vg_mlkem_extra_pair_w16;
 pub(crate) mod vg_mlkem_extra_pair_w16_sha3;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem_reject_both_w16.rs"]
+pub(crate) mod vg_mlkem_reject_both_w16;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem_squeeze_pair.rs"]
 pub(crate) mod vg_mlkem_squeeze_pair;
 
