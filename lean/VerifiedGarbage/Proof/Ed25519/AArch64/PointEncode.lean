@@ -210,7 +210,7 @@ theorem pointAffine_ok [Divstep.Sound] {s : State} {base : Addr} (hs : Scr s bas
       env t.mem base 1 = env s.mem base 1 * Spec.X25519.pow (env s.mem base 2) (Spec.X25519.P - 2) := by
   rw [pointAffine]
   refine WP.seq (WP.mono (Divstep.invert_ok hs) fun t ⟨hv, hk, h1, hO⟩ => ?_)
-  have invClob : ∀ r ∈ (.x19 :: VG.Proof.Mont.AArch64.clob 4 ++ ([.x2, .x20] : List Reg)),
+  have invClob : ∀ r ∈ (.x19 :: VG.Proof.Mont.AArch64.clob 4 ++ ([.x2, .x20, .x21] : List Reg)),
       r = .x1 ∨ r = .x19 ∨ r ∈ clob := by decide
   have hkg : ∀ r, r ∉ clob → r ≠ .x19 → t.gpr r = s.gpr r := fun r hr hb => by
     by_cases hx : r = .x1

@@ -1,11 +1,12 @@
 module
 
 public import VerifiedGarbage.Impl.Ed25519.AArch64.Field
+public import VerifiedGarbage.Impl.CallLink.AArch64
 
 /-!
 # Ed25519 and X25519 on AArch64: inversion by divsteps
 
-`[slot 15] = [slot 2]^(p - 2)` (`invert`), `p = 2^255 - 19`: the inverse (zero
+`[slot 15] = [slot 2]^(p - 2)` (`invert`, a call of `invertFn`), `p = 2^255 - 19`: the inverse (zero
 for zero) by ten batches of 59 packed divsteps, as the generic inversion of the
 Weierstrass curves (`Impl/Weierstrass/AArch64/Inv.lean`), with a batch's update
 in registers and the reduction that this modulus has. Nothing depends on the
@@ -259,8 +260,12 @@ def finish : List Instr :=
   ldp4 oA .x2 .x3 .x8 .x9 ++ ldp4 oA .x11 .x12 .x13 .x14 ++ ([ld .x10 (oF + 24)] : List Instr) ++
     ([.movz .x .x16 0 0] : List Instr) ++ twoP ++ negRow ++ bySign ++ stores (offset 15) .x2 .x3 .x8 .x9
 
-/-- `[slot 15] = [slot 2]^(p - 2)`. -/
-def invert : Prog isa :=
+/-- `vg_gf25519_r64_invert`: `[slot 15] = [slot 2]^(p - 2)`, for the working space in `x0`. -/
+def invertFn : Prog isa :=
   .seq (.block start) (.seq (.loop (.block batch) (.nonzero .x .x19)) (.block finish))
+
+/-- `[slot 15] = [slot 2]^(p - 2)`: a call of `vg_gf25519_r64_invert`, with the return address kept
+in `x21`, which the function does not write. -/
+def invert : Prog isa := CallLink.AArch64.viaReg .x21 "vg_gf25519_r64_invert" invertFn
 
 end VG.Impl.Ed25519.AArch64.Divstep
