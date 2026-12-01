@@ -39,8 +39,8 @@ def schedSlot : Nat := 1
 /-- IDEA's core for the modes. -/
 def modeCore : Impl.Modes.AArch64.Core where
   prepare := .block ((List.range 13).flatMap (copyW .x6 sb .x0 (8 * schedSlot) 0))
-  crypt := .block (([rr .x2 sb, .addImm .x .x0 sb (8 * schedSlot), rr .x1 sb, setMask] : List Instr) ++
-    cryptBlock ++ ([rr sb .x2] : List Instr))
+  crypt := .seq (.block [rr .x2 sb, .addImm .x .x0 sb (8 * schedSlot), rr .x1 sb, setMask])
+    (.seq cryptCall (.block [rr sb .x2]))
   slots := schedSlot + 13
   total := schedSlot + 25
   buf := 0
