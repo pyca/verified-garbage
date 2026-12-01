@@ -16,7 +16,7 @@ open VG VG.AArch64 VG.Impl.Weierstrass
 
 def generalSum (K : TCombCfg) (b3 : Nat) : Prog isa :=
   .seq (.block (setConst K.M.n K.neg b3))
-    (.seq (fprogB K.M (rcb { K.S with b3 := K.neg } K.A K.E K.D))
+    (.seq (fprogB K.M (rcb { K.S with b3 := K.neg } K.A K.E K.D) true)
       (.block (copyPt K.M.n K.A K.D)))
 
 def generalStep (K : TCombCfg) (b3 : Nat) : Prog isa :=
