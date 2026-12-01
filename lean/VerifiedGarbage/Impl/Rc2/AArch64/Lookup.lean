@@ -42,9 +42,9 @@ def piLookup : List Instr :=
     select true ++
     ([.umov .w .x8 .v0 0] : List Instr) ++ mask .x8 8
 
-/-- Load schedule word `i` at `x0` into `x4`, using byte accesses. -/
+/-- Load the word `i` words from `x10` into `x4`, using byte accesses. -/
 def loadKey (i : Nat) : List Instr :=
-  [.ldrb .x4 .x0 (2 * i), .ldrb .x5 .x0 (2 * i + 1),
+  [.ldrb .x4 .x10 (2 * i), .ldrb .x5 .x10 (2 * i + 1),
    .ror .x .x5 .x5 56, .logic .orr .x .x4 .x4 .x5]
 
 /-- The schedule at `x0` into `v16`–`v23`. -/
