@@ -41,10 +41,12 @@ def prepareKeys : Prog isa :=
       (.seq (.ite (.zero .x .x2) (keys .encrypt) (keys .decrypt))
         (.seq (.block [movR .x30 .x3]) (.block restoreRegs))))
 
-/-- `vg_camellia_crypt_prepared`: the eight blocks of the tail buffer. -/
+/-- `vg_camellia_crypt_prepared`: the eight blocks of the tail buffer. The
+return address is kept in `x2` meanwhile. -/
 def cryptPrepared : Prog isa :=
   .seq (.block ([movR sb .x1] ++ saveRegs ++ ([.subImm .x t0 .x0 18] : List Instr)))
-    (.seq (.ite (.zero .x t0) (.block (endAddr 3)) (.block (endAddr 4))) (.seq crypt8 (.block restoreRegs)))
+    (.seq (.ite (.zero .x t0) (.block (endAddr 3)) (.block (endAddr 4)))
+      (.seq (.block [movR .x2 .x30]) (.seq crypt8 (.seq (.block [movR .x30 .x2]) (.block restoreRegs)))))
 
 /-! ## The layout -/
 

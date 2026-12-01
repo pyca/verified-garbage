@@ -385,7 +385,7 @@ rounds in the order of `d`. -/
 theorem cryptBody_wp {s₀ : State} (hwr : (⟨s₀.gpr .x1, 8 * slots⟩ : Region) ∈ s₀.wr)
     (fitB : (s₀.gpr .x1).toNat + 8 * slots ≤ 2 ^ 64) (hR : (s₀.gpr .x0).toNat = 18 ∨ (s₀.gpr .x0).toNat = 24)
     {w : List (BitVec 64)} {d : Dir} (hr : ReadyAt d (s₀.gpr .x0).toNat s₀.mem (s₀.gpr .x1) w) :
-    WP isa cryptPrepared s₀ fun s' => (∀ i < 10, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+    WP isa cryptPrepared s₀ fun s' => ((∀ i < 10, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ s'.gpr .x30 = s₀.gpr .x30) ∧
       ReadyAt d (s₀.gpr .x0).toNat s'.mem (s₀.gpr .x1) w ∧
       Frame [⟨s₀.gpr .x1, 8 * keySlot⟩, ⟨s₀.gpr .x1 + BitVec.ofNat 64 (8 * savedSlot), 208⟩] s₀.mem s'.mem ∧
       s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧
@@ -419,14 +419,23 @@ theorem cryptBody_wp {s₀ : State} (hwr : (⟨s₀.gpr .x1, 8 * slots⟩ : Regi
   -- The postwhitening's entry.
   refine WP.seq (WP.mono (Q := fun (s₄ : State) => s₄.gpr .x4 = b + BitVec.ofNat 64 (8 * keySlot + 512 * g) ∧
       (∀ r, r ≠ .x4 → s₄.gpr r = s₃.gpr r) ∧ s₄.mem = s₃.mem ∧ s₄.rd = s₃.rd ∧ s₄.wr = s₃.wr)
-    (WP.ite (decide (g = 3)) hz₃ (fun h => ?_) (fun h => ?_)) fun s₄ ⟨x4₄, o₄, m₄, rd₄, wr₄⟩ => ?_)
+    (WP.ite (decide (g = 3)) hz₃ (fun h => ?_) (fun h => ?_)) fun u₄ ⟨y₄, p₄, n₄, rr₄, ww₄⟩ => ?_)
   · have hg3 : g = 3 := of_decide_eq_true h
     obtain ⟨s', e', x4', o', m', rd', wr'⟩ := endAddr_ok s₃ (g := 3) (.inl rfl)
     exact WP.of_runBlock ⟨s', e', by rw [x4', b₃, hg3], o', m', rd', wr'⟩
   · have hg4 : g = 4 := by have := of_decide_eq_false h; omega_arith
     obtain ⟨s', e', x4', o', m', rd', wr'⟩ := endAddr_ok s₃ (g := 4) (.inr rfl)
     exact WP.of_runBlock ⟨s', e', by rw [x4', b₃, hg4], o', m', rd', wr'⟩
-  have b₄ : s₄.gpr sb = b := by rw [o₄ _ (by decide), b₃]
+  -- The return address to `x2`.
+  obtain ⟨s₄, e₄, v₄, o₄, mm₄, rr₄', ww₄'⟩ := movR_ok u₄ .x2 .x30
+  refine WP.seq (WP.of_runBlock ⟨s₄, e₄, ?_⟩)
+  have l₄ : s₄.gpr .x2 = s₀.gpr .x30 := by
+    rw [v₄, p₄ _ (by decide), o₃ _ (by decide), g₂, o₁ _ (by decide)]
+  have x4₄ : s₄.gpr .x4 = b + BitVec.ofNat 64 (8 * keySlot + 512 * g) := (o₄ _ (by decide)).trans y₄
+  have m₄ : s₄.mem = s₃.mem := mm₄.trans n₄
+  have rd₄ := rr₄'.trans rr₄
+  have wr₄ := ww₄'.trans ww₄
+  have b₄ : s₄.gpr sb = b := by rw [o₄ _ (by decide), p₄ _ (by decide), b₃]
   have hcore : CorePre s₄ g (keyEntry w g d) :=
     { scr := by rw [b₄, wr₄, wr₃, wr₂, wr₁]; exact hwr
       fit := by rw [b₄]; exact fitB
@@ -454,7 +463,16 @@ theorem cryptBody_wp {s₀ : State} (hwr : (⟨s₀.gpr .x1, 8 * slots⟩ : Regi
         (by rw [savedSlot_eq]; omega_arith)
     · exact VG.Offset.disjoint b (.inl (by rw [savedSlot_eq, tailSlot_eq]; omega_arith)) (by rw [savedSlot_eq]; omega_arith)
         (by rw [tailSlot_eq]; omega_arith)
-  obtain ⟨s₆, e₆, rg₆, -, m₆, rd₆, wr₆⟩ := restore_ok (by rw [c₅.wr, wr₄, wr₃, wr₂, wr₁]; exact hwr) base₅ sv₅
+  -- The return address back.
+  obtain ⟨u₅, e₅, v₅, p₅, mm₅, rr₅, ww₅⟩ := movR_ok s₅ .x30 .x2
+  refine WP.seq (WP.of_runBlock ⟨u₅, e₅, ?_⟩)
+  obtain ⟨s₆, e₆, rg₆, o₆, m₆', rd₆', wr₆'⟩ := restore_ok (s := u₅)
+    (by rw [ww₅, c₅.wr, wr₄, wr₃, wr₂, wr₁]; exact hwr) ((p₅ _ (by decide)).trans base₅) (by rw [mm₅]; exact sv₅)
+  have l₆ : s₆.gpr .x30 = s₀.gpr .x30 := by
+    rw [o₆ _ (by decide), v₅, c₅.keep _ (by decide) (by decide) (by decide), l₄]
+  have m₆ := m₆'.trans mm₅
+  have rd₆ := rd₆'.trans rr₅
+  have wr₆ := wr₆'.trans ww₅
   have hk5 : ∀ k, keySlot ≤ k → k < savedSlot →
       s₅.mem.readW (wordAddr b k) 64 = s₀.mem.readW (wordAddr b k) 64 := fun k h1 h2 => by
     rw [← slot₃ k h2, ← m₄]
@@ -464,18 +482,18 @@ theorem cryptBody_wp {s₀ : State} (hwr : (⟨s₀.gpr .x1, 8 * slots⟩ : Regi
     · exact VG.Offset.disjoint_base b (by omega_arith) (by rw [savedSlot_eq] at h2; omega_arith)
     · exact VG.Offset.disjoint b (.inl (by rw [savedSlot_eq, tailSlot_eq] at *; omega_arith))
         (by rw [savedSlot_eq] at h2; omega_arith) (by rw [tailSlot_eq]; omega_arith)
-  refine WP.of_runBlock ⟨s₆, e₆, fun i hi => by rw [rg₆ i hi, o₁ _ (sreg_ne i hi)], ?_, ?_,
+  refine WP.of_runBlock ⟨s₆, e₆, ⟨fun i hi => by rw [rg₆ i hi, o₁ _ (sreg_ne i hi)], l₆⟩, ?_, ?_,
     by rw [rd₆, c₅.rd, rd₄, rd₃, rd₂, rd₁], by rw [wr₆, c₅.wr, wr₄, wr₃, wr₂, wr₁], fun j hj => ?_⟩
   · refine ⟨fun kv hkv => by rw [m₆]; exact c₅.masks.at base₅ kv hkv, fun i hi => (hr.2 i hi).congr fun j hj => ?_⟩
     have hg4 : (s₀.gpr .x0).toNat / 6 ≤ 4 := by omega_arith
     rw [entryW_eq, entryW_eq, m₆, hk5 _ (by omega_arith) (by rw [keySlot_eq, savedSlot_eq]; omega_arith)]
   · rw [m₆]
-    have l₄ : Frame [⟨b, 8 * keySlot⟩, ⟨b + BitVec.ofNat 64 (8 * savedSlot), 208⟩] s₀.mem s₄.mem := by
+    have lf₄ : Frame [⟨b, 8 * keySlot⟩, ⟨b + BitVec.ofNat 64 (8 * savedSlot), 208⟩] s₀.mem s₄.mem := by
       rw [m₄, m₃, ← m₁]
       exact f₂.sub fun r hr => ⟨⟨b + BitVec.ofNat 64 (8 * savedSlot), 208⟩, by simp, by
         simp only [List.mem_singleton] at hr; subst hr
         exact VG.Offset.sub b (d := 8 * savedSlot) (n := 80) (e := 8 * savedSlot) (k := 208) (by omega_arith) (by omega_arith)⟩
-    exact l₄.trans (f₅.sub fun r hr => by
+    exact lf₄.trans (f₅.sub fun r hr => by
       simp only [ctxRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact ⟨_, List.mem_cons_self, fun _ h => h⟩
@@ -666,10 +684,10 @@ theorem crypt_correct (s : State) (hs : cryptAArch64.pre s) :
   have hwN : (⟨(narrow s (s.gpr .x1)).gpr .x1, 8 * slots⟩ : Region) ∈ (narrow s (s.gpr .x1)).wr := by simp
   have fitN : ((narrow s (s.gpr .x1)).gpr .x1).toNat + 8 * slots ≤ 2 ^ 64 := by
     show (s.gpr .x1).toNat + 8 * slots ≤ 2 ^ 64; omega_using [fitW, hsz]
-  obtain ⟨t, s', he, ⟨h₁, hRd, hF, -, -, -⟩, h₃⟩ := WP.gprs (rs := [.x30])
-    (cryptBody_wp hwN fitN hR (readyAt_of_words (words_of_holds hH))) (by lit_decide) (by lit_decide)
+  obtain ⟨t, s', he, ⟨h₁, h₃⟩, hRd, hF, -, -, -⟩ :=
+    cryptBody_wp hwN fitN hR (readyAt_of_words (words_of_holds hH))
   have he' := exec_widen hwr hl he
-  refine ⟨t, s'.withRegions s.rd s.wr, he', helperAbi_of he' (Exec.preservedV he' (by lit_decide)) h₁ (h₃ _ (by simp)),
+  refine ⟨t, s'.withRegions s.rd s.wr, he', helperAbi_of he' (Exec.preservedV he' (by lit_decide)) h₁ h₃,
     fun w d hk => ?_, fun i hi hout => ?_⟩
   · obtain ⟨t₂, s₂, he₂, -, -, -, -, -, hB₂⟩ := cryptBody_wp hwN fitN hR (readyAt_of_words (words_of_holds hk))
     obtain ⟨-, rfl⟩ := Exec.det he he₂

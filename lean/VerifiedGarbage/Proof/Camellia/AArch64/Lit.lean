@@ -72,6 +72,7 @@ private theorem sbox1Code.lit_eq :
 materialize_code expandKeyCode := Impl.Camellia.AArch64.expandKey
 materialize_code ecbEncrypt := Impl.Camellia.AArch64.ecb .encrypt
 materialize_code ecbDecrypt := Impl.Camellia.AArch64.ecb .decrypt
+materialize_value fBodyCode := Impl.Camellia.AArch64.fBody
 materialize_value keyOneCode := Impl.Camellia.AArch64.keyOne
 materialize_code prepareKeysCode := Impl.Camellia.AArch64.prepareKeys
 materialize_code cryptPreparedCode := Impl.Camellia.AArch64.cryptPrepared

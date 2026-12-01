@@ -95,33 +95,38 @@ def whiten : List Instr :=
   ((List.range 8).flatMap fun j =>
     [ldS t0 (d2Slot + j), .ldr .x u7 kp (8 * (8 + j)), eorR t0 t0 u7, stS (d2Slot + j) t0])
 
+/-- Calls of the one copy of `toBs` and of `fromBs`, which lose `x30`. -/
+def toBsCall : Prog isa := .call "vg_camellia_to_bs" (.block toBs)
+def fromBsCall : Prog isa := .call "vg_camellia_from_bs" (.block fromBs)
+
 /-- Bitslice both halves, `D2` to its slots and `D1` into the state, and
 whiten them with the first two entries; `kp` is left at the first round's. -/
-def head : List Instr :=
-  tableSetup ++ loadWords 1 ++ toBs ++ storeHalf d2Slot ++ loadWords 0 ++ toBs ++ whiten ++
-  ([.addImm .x kp kp 128] : List Instr)
+def head : Prog isa :=
+  .seq (.block (tableSetup ++ loadWords 1)) (.seq toBsCall (.seq (.block (storeHalf d2Slot ++ loadWords 0))
+    (.seq toBsCall (.block (whiten ++ ([.addImm .x kp kp 128] : List Instr))))))
 
 /-- Two rounds: `D2 ^= F(D1, k)`, `D1 ^= F(D2, k')`, with the state holding
 `D1` before and after; `t0` is zero when `kp` reaches `x0`. -/
-def pairBody : List Instr :=
-  round 0 d2Slot ++ round 8 d1Slot ++ ([.addImm .x kp kp 128, .sub .x t0 kp .x0] : List Instr)
+def pairBody : Prog isa :=
+  .seq (round 0 d2Slot) (.seq (round 8 d1Slot) (.block [.addImm .x kp kp 128, .sub .x t0 kp .x0]))
 
 /-- Six rounds, then FL and FLINV unless they were the last; `t0` is zero
 when `kp` is at the postwhitening's entry. -/
 def groupBody : Prog isa :=
   .seq (.block [.addImm .x .x0 kp 384])
-    (.seq (.loop (.block pairBody) (.nonzero .x t0))
+    (.seq (.loop pairBody (.nonzero .x t0))
       (.seq (.block [.sub .x t0 kp .x4])
         (.seq (.ite (.nonzero .x t0) (.block flLayer) (.block []))
           (.block [.sub .x t0 kp .x4]))))
 
 /-- The postwhitening, and the halves back to the blocks, swapped: `D2`
 to the left halves, `D1` to the right. -/
-def tail : List Instr :=
-  keyXor 8 ++ fromBs ++ storeWords 1 ++ loadHalf d2Slot ++ keyXor 0 ++ fromBs ++ storeWords 0
+def tail : Prog isa :=
+  .seq (.block (keyXor 8)) (.seq fromBsCall (.seq (.block (storeWords 1 ++ loadHalf d2Slot ++ keyXor 0))
+    (.seq fromBsCall (.block (storeWords 0)))))
 
 /-- The eight blocks in the tail buffer, in place. -/
-def crypt8 : Prog isa := .seq (.block head) (.seq (.loop groupBody (.nonzero .x t0)) (.block tail))
+def crypt8 : Prog isa := .seq head (.seq (.loop groupBody (.nonzero .x t0)) tail)
 
 /-! ## Copying blocks -/
 
