@@ -285,6 +285,18 @@ def callOf (M : Mod) : Option (String × Nat) :=
   else none
 
 open Impl.Weierstrass.Mont in
+/-- The four-word curves' moduli, whose products that run once are calls of a function
+that takes its operands through registers (`mulRegsCall`), since it costs little more
+than the product. -/
+def regsFns : List Modulus :=
+  [p192p, p192n, p224p, p224n, p256p, p256n, secp256k1p, secp256k1n, brainpoolp224r1p, brainpoolp224r1n,
+    brainpoolp256r1p, brainpoolp256r1n]
+
+/-- The name of the function for products modulo `m` of `n` words, if any. -/
+def regsName (n m : Nat) : Option String :=
+  if n = 4 then (regsFns.find? fun S => S.m == m).map (·.fn "mul4") else none
+
+open Impl.Weierstrass.Mont in
 /-- The moduli whose products are functions for the square root of public-key
 decompression alone (`Impl.EcKey.Compressed.AArch64.rootMod`), which runs
 once a key: there a call costs little beside the product, while the curves'
