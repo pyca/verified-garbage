@@ -157,9 +157,9 @@ theorem cbcDecryptChained_verified :
   Verified.of_correct (fun s hs => by
       obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs' cbcDecryptChained_keeps_x30 (cbcDecryptChained_wp hs)
       exact ⟨t, s', he, modeAbi_of he h₁ h₃ (by lit_decide), h₂⟩)
-    (VG.Taint.constantTime_of_exists (A := VectorTaint.taint)
+    (VG.Taint.constantTime (A := VectorTaint.taint)
         (VectorTaint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
-      (by taint_decide_sum [cryptSum])) (by
+      (by taint_decide)) (by
     sig_implies [Proof.Sm4.cbcDecChainedScratchContract, Proof.Sm4.cbcChainedScratchSig, Spec.Sm4.cbcChainedSig,
       Proof.Sm4.cbcDecChainedPost, cbcDecAArch64, fbPre, fbPub, AArch64.abi, AArch64.argRegs, slots, tableEnd,
       tableSlot] [fbSat] using fbSat)
@@ -202,9 +202,9 @@ theorem cbcEncryptChained_verified :
   Verified.of_correct (fun s hs => by
       obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs' cbcEncryptChained_keeps_x30 (cbcEncryptChained_wp hs)
       exact ⟨t, s', he, modeAbi_of he h₁ h₃ (by lit_decide), h₂⟩)
-    (VG.Taint.constantTime_of_exists (A := VectorTaint.taint)
+    (VG.Taint.constantTime (A := VectorTaint.taint)
         (VectorTaint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
-      (by taint_decide_sum [cryptSum])) (by
+      (by taint_decide)) (by
     sig_implies [Proof.Sm4.cbcEncChainedScratchContract, Proof.Sm4.cbcChainedScratchSig, Spec.Sm4.cbcChainedSig,
       Proof.Sm4.cbcEncChainedPost, cbcEncAArch64, fbPre, fbPub, AArch64.abi, AArch64.argRegs, slots, tableEnd,
       tableSlot] [fbSat] using fbSat)

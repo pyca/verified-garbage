@@ -194,516 +194,78 @@ vg_aes_cfb128_decrypt_neon_core:
 210:
 28:
 26:
-	mov v24.16b, v0.16b
-	sli v0.16b, v4.16b, #4
-	sri v4.16b, v24.16b, #4
-	mov v24.16b, v1.16b
-	sli v1.16b, v5.16b, #4
-	sri v5.16b, v24.16b, #4
-	mov v24.16b, v2.16b
-	sli v2.16b, v6.16b, #4
-	sri v6.16b, v24.16b, #4
-	mov v24.16b, v3.16b
-	sli v3.16b, v7.16b, #4
-	sri v7.16b, v24.16b, #4
-	movz w6, #204, lsl #0
-	dup v26.16b, w6
-	ushr v24.16b, v0.16b, #2
-	shl v25.16b, v2.16b, #2
-	bit v0.16b, v25.16b, v26.16b
-	bif v2.16b, v24.16b, v26.16b
-	ushr v24.16b, v1.16b, #2
-	shl v25.16b, v3.16b, #2
-	bit v1.16b, v25.16b, v26.16b
-	bif v3.16b, v24.16b, v26.16b
-	ushr v24.16b, v4.16b, #2
-	shl v25.16b, v6.16b, #2
-	bit v4.16b, v25.16b, v26.16b
-	bif v6.16b, v24.16b, v26.16b
-	ushr v24.16b, v5.16b, #2
-	shl v25.16b, v7.16b, #2
-	bit v5.16b, v25.16b, v26.16b
-	bif v7.16b, v24.16b, v26.16b
-	movz w6, #170, lsl #0
-	dup v26.16b, w6
-	ushr v24.16b, v0.16b, #1
-	shl v25.16b, v1.16b, #1
-	bit v0.16b, v25.16b, v26.16b
-	bif v1.16b, v24.16b, v26.16b
-	ushr v24.16b, v2.16b, #1
-	shl v25.16b, v3.16b, #1
-	bit v2.16b, v25.16b, v26.16b
-	bif v3.16b, v24.16b, v26.16b
-	ushr v24.16b, v4.16b, #1
-	shl v25.16b, v5.16b, #1
-	bit v4.16b, v25.16b, v26.16b
-	bif v5.16b, v24.16b, v26.16b
-	ushr v24.16b, v6.16b, #1
-	shl v25.16b, v7.16b, #1
-	bit v6.16b, v25.16b, v26.16b
-	bif v7.16b, v24.16b, v26.16b
-	add x8, x5, #128
-	sub x9, x1, #1
-	ldr q24, [x8, #0]
-	eor v0.16b, v0.16b, v24.16b
-	ldr q24, [x8, #16]
-	eor v1.16b, v1.16b, v24.16b
-	ldr q24, [x8, #32]
-	eor v2.16b, v2.16b, v24.16b
-	ldr q24, [x8, #48]
-	eor v3.16b, v3.16b, v24.16b
-	ldr q24, [x8, #64]
-	eor v4.16b, v4.16b, v24.16b
-	ldr q24, [x8, #80]
-	eor v5.16b, v5.16b, v24.16b
-	ldr q24, [x8, #96]
-	eor v6.16b, v6.16b, v24.16b
-	ldr q24, [x8, #112]
-	eor v7.16b, v7.16b, v24.16b
-219:
-	add x8, x8, #128
-	eor v27.16b, v5.16b, v2.16b
-	eor v26.16b, v27.16b, v1.16b
-	eor v28.16b, v26.16b, v6.16b
-	eor v31.16b, v28.16b, v3.16b
-	eor v30.16b, v31.16b, v7.16b
-	eor v31.16b, v26.16b, v0.16b
-	eor v3.16b, v30.16b, v27.16b
-	eor v24.16b, v3.16b, v31.16b
-	eor v25.16b, v24.16b, v4.16b
-	eor v5.16b, v24.16b, v5.16b
-	eor v2.16b, v5.16b, v7.16b
-	eor v29.16b, v3.16b, v4.16b
-	eor v0.16b, v30.16b, v4.16b
-	and v4.16b, v2.16b, v28.16b
-	eor v23.16b, v25.16b, v2.16b
-	eor v19.16b, v31.16b, v7.16b
-	eor v30.16b, v25.16b, v30.16b
-	eor v1.16b, v29.16b, v1.16b
-	eor v22.16b, v24.16b, v28.16b
-	and v17.16b, v29.16b, v30.16b
-	and v21.16b, v23.16b, v22.16b
-	eor v4.16b, v17.16b, v4.16b
-	eor v16.16b, v17.16b, v21.16b
-	and v20.16b, v19.16b, v1.16b
-	eor v18.16b, v16.16b, v20.16b
-	and v21.16b, v25.16b, v24.16b
-	eor v17.16b, v18.16b, v21.16b
-	eor v27.16b, v17.16b, v27.16b
-	and v18.16b, v7.16b, v26.16b
-	eor v21.16b, v21.16b, v18.16b
-	eor v21.16b, v21.16b, v4.16b
-	eor v17.16b, v2.16b, v6.16b
-	eor v17.16b, v21.16b, v17.16b
-	eor v20.16b, v29.16b, v5.16b
-	eor v21.16b, v22.16b, v1.16b
-	and v18.16b, v20.16b, v21.16b
-	eor v18.16b, v16.16b, v18.16b
-	and v16.16b, v31.16b, v0.16b
-	eor v18.16b, v18.16b, v16.16b
-	eor v3.16b, v18.16b, v3.16b
-	eor v4.16b, v4.16b, v16.16b
-	and v16.16b, v5.16b, v6.16b
-	eor v4.16b, v4.16b, v16.16b
-	eor v16.16b, v5.16b, v26.16b
-	eor v4.16b, v4.16b, v16.16b
-	eor v16.16b, v17.16b, v4.16b
-	and v17.16b, v17.16b, v27.16b
-	eor v18.16b, v27.16b, v3.16b
-	str q6, [x5, #0]
-	eor v6.16b, v4.16b, v17.16b
-	and v6.16b, v6.16b, v18.16b
-	eor v17.16b, v3.16b, v17.16b
-	eor v6.16b, v3.16b, v6.16b
-	eor v27.16b, v27.16b, v6.16b
-	eor v18.16b, v17.16b, v6.16b
-	and v3.16b, v3.16b, v18.16b
-	eor v27.16b, v3.16b, v27.16b
-	eor v3.16b, v17.16b, v3.16b
-	and v18.16b, v16.16b, v17.16b
-	eor v4.16b, v4.16b, v18.16b
-	and v3.16b, v4.16b, v3.16b
-	eor v3.16b, v3.16b, v16.16b
-	and v1.16b, v4.16b, v1.16b
-	and v16.16b, v3.16b, v22.16b
-	eor v1.16b, v16.16b, v1.16b
-	eor v18.16b, v4.16b, v3.16b
-	and v17.16b, v18.16b, v20.16b
-	and v22.16b, v18.16b, v21.16b
-	eor v18.16b, v22.16b, v16.16b
-	and v22.16b, v4.16b, v19.16b
-	eor v4.16b, v4.16b, v6.16b
-	and v20.16b, v3.16b, v23.16b
-	eor v3.16b, v3.16b, v27.16b
-	and v2.16b, v27.16b, v2.16b
-	and v28.16b, v27.16b, v28.16b
-	and v24.16b, v3.16b, v24.16b
-	and v0.16b, v4.16b, v0.16b
-	eor v27.16b, v6.16b, v27.16b
-	and v31.16b, v4.16b, v31.16b
-	eor v4.16b, v4.16b, v3.16b
-	eor v31.16b, v31.16b, v17.16b
-	and v26.16b, v6.16b, v26.16b
-	eor v28.16b, v28.16b, v26.16b
-	eor v1.16b, v1.16b, v28.16b
-	and v25.16b, v3.16b, v25.16b
-	and v30.16b, v4.16b, v30.16b
-	and v6.16b, v6.16b, v7.16b
-	and v4.16b, v4.16b, v29.16b
-	eor v7.16b, v4.16b, v20.16b
-	eor v4.16b, v6.16b, v17.16b
-	eor v3.16b, v31.16b, v7.16b
-	eor v25.16b, v7.16b, v25.16b
-	and v7.16b, v27.16b, v5.16b
-	eor v17.16b, v25.16b, v22.16b
-	eor v16.16b, v3.16b, v1.16b
-	eor v21.16b, v1.16b, v17.16b
-	eor v5.16b, v16.16b, v22.16b
-	eor v31.16b, v18.16b, v30.16b
-	eor v4.16b, v4.16b, v25.16b
-	ldr q25, [x5, #0]
-	and v27.16b, v27.16b, v25.16b
-	eor v30.16b, v17.16b, v30.16b
-	eor v25.16b, v30.16b, v28.16b
-	eor v2.16b, v5.16b, v2.16b
-	eor v5.16b, v18.16b, v0.16b
-	eor v31.16b, v31.16b, v26.16b
-	eor v18.16b, v4.16b, v7.16b
-	eor v23.16b, v25.16b, v24.16b
-	eor v25.16b, v30.16b, v18.16b
-	eor v3.16b, v2.16b, v20.16b
-	eor v27.16b, v31.16b, v27.16b
-	eor v20.16b, v3.16b, v6.16b
-	eor v22.16b, v25.16b, v5.16b
-	eor v19.16b, v27.16b, v24.16b
-	ldr q24, [x5, #80]
-	ldr q25, [x5, #64]
-	tbl v0.16b, {v16.16b}, v24.16b
-	tbl v16.16b, {v16.16b}, v25.16b
-	eor v16.16b, v16.16b, v0.16b
-	rev32 v26.8h, v16.8h
-	eor v0.16b, v0.16b, v26.16b
-	tbl v1.16b, {v17.16b}, v24.16b
-	tbl v17.16b, {v17.16b}, v25.16b
-	eor v17.16b, v17.16b, v1.16b
-	rev32 v26.8h, v17.8h
-	eor v1.16b, v1.16b, v26.16b
-	tbl v2.16b, {v18.16b}, v24.16b
-	tbl v18.16b, {v18.16b}, v25.16b
-	eor v18.16b, v18.16b, v2.16b
-	rev32 v26.8h, v18.8h
-	eor v2.16b, v2.16b, v26.16b
-	tbl v3.16b, {v19.16b}, v24.16b
-	tbl v19.16b, {v19.16b}, v25.16b
-	eor v19.16b, v19.16b, v3.16b
-	rev32 v26.8h, v19.8h
-	eor v3.16b, v3.16b, v26.16b
-	tbl v4.16b, {v20.16b}, v24.16b
-	tbl v20.16b, {v20.16b}, v25.16b
-	eor v20.16b, v20.16b, v4.16b
-	rev32 v26.8h, v20.8h
-	eor v4.16b, v4.16b, v26.16b
-	tbl v5.16b, {v21.16b}, v24.16b
-	tbl v21.16b, {v21.16b}, v25.16b
-	eor v21.16b, v21.16b, v5.16b
-	rev32 v26.8h, v21.8h
-	eor v5.16b, v5.16b, v26.16b
-	tbl v6.16b, {v22.16b}, v24.16b
-	tbl v22.16b, {v22.16b}, v25.16b
-	eor v22.16b, v22.16b, v6.16b
-	rev32 v26.8h, v22.8h
-	eor v6.16b, v6.16b, v26.16b
-	tbl v7.16b, {v23.16b}, v24.16b
-	tbl v23.16b, {v23.16b}, v25.16b
-	eor v23.16b, v23.16b, v7.16b
-	rev32 v26.8h, v23.8h
-	eor v7.16b, v7.16b, v26.16b
-	eor v0.16b, v0.16b, v23.16b
-	eor v1.16b, v1.16b, v16.16b
-	eor v1.16b, v1.16b, v23.16b
-	eor v2.16b, v2.16b, v17.16b
-	eor v3.16b, v3.16b, v18.16b
-	eor v3.16b, v3.16b, v23.16b
-	eor v4.16b, v4.16b, v19.16b
-	eor v4.16b, v4.16b, v23.16b
-	eor v5.16b, v5.16b, v20.16b
-	eor v6.16b, v6.16b, v21.16b
-	eor v7.16b, v7.16b, v22.16b
-	ldr q24, [x8, #0]
-	eor v0.16b, v0.16b, v24.16b
-	ldr q24, [x8, #16]
-	eor v1.16b, v1.16b, v24.16b
-	ldr q24, [x8, #32]
-	eor v2.16b, v2.16b, v24.16b
-	ldr q24, [x8, #48]
-	eor v3.16b, v3.16b, v24.16b
-	ldr q24, [x8, #64]
-	eor v4.16b, v4.16b, v24.16b
-	ldr q24, [x8, #80]
-	eor v5.16b, v5.16b, v24.16b
-	ldr q24, [x8, #96]
-	eor v6.16b, v6.16b, v24.16b
-	ldr q24, [x8, #112]
-	eor v7.16b, v7.16b, v24.16b
-	sub x9, x9, #1
-	cbnz x9, 219b
-	add x8, x8, #128
-	eor v27.16b, v5.16b, v2.16b
-	eor v26.16b, v27.16b, v1.16b
-	eor v28.16b, v26.16b, v6.16b
-	eor v31.16b, v28.16b, v3.16b
-	eor v30.16b, v31.16b, v7.16b
-	eor v31.16b, v26.16b, v0.16b
-	eor v3.16b, v30.16b, v27.16b
-	eor v24.16b, v3.16b, v31.16b
-	eor v25.16b, v24.16b, v4.16b
-	eor v5.16b, v24.16b, v5.16b
-	eor v2.16b, v5.16b, v7.16b
-	eor v29.16b, v3.16b, v4.16b
-	eor v0.16b, v30.16b, v4.16b
-	and v4.16b, v2.16b, v28.16b
-	eor v23.16b, v25.16b, v2.16b
-	eor v19.16b, v31.16b, v7.16b
-	eor v30.16b, v25.16b, v30.16b
-	eor v1.16b, v29.16b, v1.16b
-	eor v22.16b, v24.16b, v28.16b
-	and v17.16b, v29.16b, v30.16b
-	and v21.16b, v23.16b, v22.16b
-	eor v4.16b, v17.16b, v4.16b
-	eor v16.16b, v17.16b, v21.16b
-	and v20.16b, v19.16b, v1.16b
-	eor v18.16b, v16.16b, v20.16b
-	and v21.16b, v25.16b, v24.16b
-	eor v17.16b, v18.16b, v21.16b
-	eor v27.16b, v17.16b, v27.16b
-	and v18.16b, v7.16b, v26.16b
-	eor v21.16b, v21.16b, v18.16b
-	eor v21.16b, v21.16b, v4.16b
-	eor v17.16b, v2.16b, v6.16b
-	eor v17.16b, v21.16b, v17.16b
-	eor v20.16b, v29.16b, v5.16b
-	eor v21.16b, v22.16b, v1.16b
-	and v18.16b, v20.16b, v21.16b
-	eor v18.16b, v16.16b, v18.16b
-	and v16.16b, v31.16b, v0.16b
-	eor v18.16b, v18.16b, v16.16b
-	eor v3.16b, v18.16b, v3.16b
-	eor v4.16b, v4.16b, v16.16b
-	and v16.16b, v5.16b, v6.16b
-	eor v4.16b, v4.16b, v16.16b
-	eor v16.16b, v5.16b, v26.16b
-	eor v4.16b, v4.16b, v16.16b
-	eor v16.16b, v17.16b, v4.16b
-	and v17.16b, v17.16b, v27.16b
-	eor v18.16b, v27.16b, v3.16b
-	str q6, [x5, #0]
-	eor v6.16b, v4.16b, v17.16b
-	and v6.16b, v6.16b, v18.16b
-	eor v17.16b, v3.16b, v17.16b
-	eor v6.16b, v3.16b, v6.16b
-	eor v27.16b, v27.16b, v6.16b
-	eor v18.16b, v17.16b, v6.16b
-	and v3.16b, v3.16b, v18.16b
-	eor v27.16b, v3.16b, v27.16b
-	eor v3.16b, v17.16b, v3.16b
-	and v18.16b, v16.16b, v17.16b
-	eor v4.16b, v4.16b, v18.16b
-	and v3.16b, v4.16b, v3.16b
-	eor v3.16b, v3.16b, v16.16b
-	and v1.16b, v4.16b, v1.16b
-	and v16.16b, v3.16b, v22.16b
-	eor v1.16b, v16.16b, v1.16b
-	eor v18.16b, v4.16b, v3.16b
-	and v17.16b, v18.16b, v20.16b
-	and v22.16b, v18.16b, v21.16b
-	eor v18.16b, v22.16b, v16.16b
-	and v22.16b, v4.16b, v19.16b
-	eor v4.16b, v4.16b, v6.16b
-	and v20.16b, v3.16b, v23.16b
-	eor v3.16b, v3.16b, v27.16b
-	and v2.16b, v27.16b, v2.16b
-	and v28.16b, v27.16b, v28.16b
-	and v24.16b, v3.16b, v24.16b
-	and v0.16b, v4.16b, v0.16b
-	eor v27.16b, v6.16b, v27.16b
-	and v31.16b, v4.16b, v31.16b
-	eor v4.16b, v4.16b, v3.16b
-	eor v31.16b, v31.16b, v17.16b
-	and v26.16b, v6.16b, v26.16b
-	eor v28.16b, v28.16b, v26.16b
-	eor v1.16b, v1.16b, v28.16b
-	and v25.16b, v3.16b, v25.16b
-	and v30.16b, v4.16b, v30.16b
-	and v6.16b, v6.16b, v7.16b
-	and v4.16b, v4.16b, v29.16b
-	eor v7.16b, v4.16b, v20.16b
-	eor v4.16b, v6.16b, v17.16b
-	eor v3.16b, v31.16b, v7.16b
-	eor v25.16b, v7.16b, v25.16b
-	and v7.16b, v27.16b, v5.16b
-	eor v17.16b, v25.16b, v22.16b
-	eor v16.16b, v3.16b, v1.16b
-	eor v21.16b, v1.16b, v17.16b
-	eor v5.16b, v16.16b, v22.16b
-	eor v31.16b, v18.16b, v30.16b
-	eor v4.16b, v4.16b, v25.16b
-	ldr q25, [x5, #0]
-	and v27.16b, v27.16b, v25.16b
-	eor v30.16b, v17.16b, v30.16b
-	eor v25.16b, v30.16b, v28.16b
-	eor v2.16b, v5.16b, v2.16b
-	eor v5.16b, v18.16b, v0.16b
-	eor v31.16b, v31.16b, v26.16b
-	eor v18.16b, v4.16b, v7.16b
-	eor v23.16b, v25.16b, v24.16b
-	eor v25.16b, v30.16b, v18.16b
-	eor v3.16b, v2.16b, v20.16b
-	eor v27.16b, v31.16b, v27.16b
-	eor v20.16b, v3.16b, v6.16b
-	eor v22.16b, v25.16b, v5.16b
-	eor v19.16b, v27.16b, v24.16b
-	ldr q24, [x5, #64]
-	tbl v16.16b, {v16.16b}, v24.16b
-	tbl v17.16b, {v17.16b}, v24.16b
-	tbl v18.16b, {v18.16b}, v24.16b
-	tbl v19.16b, {v19.16b}, v24.16b
-	tbl v20.16b, {v20.16b}, v24.16b
-	tbl v21.16b, {v21.16b}, v24.16b
-	tbl v22.16b, {v22.16b}, v24.16b
-	tbl v23.16b, {v23.16b}, v24.16b
-	ldr q24, [x8, #0]
-	eor v16.16b, v16.16b, v24.16b
-	ldr q24, [x8, #16]
-	eor v17.16b, v17.16b, v24.16b
-	ldr q24, [x8, #32]
-	eor v18.16b, v18.16b, v24.16b
-	ldr q24, [x8, #48]
-	eor v19.16b, v19.16b, v24.16b
-	ldr q24, [x8, #64]
-	eor v20.16b, v20.16b, v24.16b
-	ldr q24, [x8, #80]
-	eor v21.16b, v21.16b, v24.16b
-	ldr q24, [x8, #96]
-	eor v22.16b, v22.16b, v24.16b
-	ldr q24, [x8, #112]
-	eor v23.16b, v23.16b, v24.16b
-	mov v24.16b, v16.16b
-	sli v16.16b, v20.16b, #4
-	sri v20.16b, v24.16b, #4
-	mov v24.16b, v17.16b
-	sli v17.16b, v21.16b, #4
-	sri v21.16b, v24.16b, #4
-	mov v24.16b, v18.16b
-	sli v18.16b, v22.16b, #4
-	sri v22.16b, v24.16b, #4
-	mov v24.16b, v19.16b
-	sli v19.16b, v23.16b, #4
-	sri v23.16b, v24.16b, #4
-	movz w6, #204, lsl #0
-	dup v26.16b, w6
-	ushr v24.16b, v16.16b, #2
-	shl v25.16b, v18.16b, #2
-	bit v16.16b, v25.16b, v26.16b
-	bif v18.16b, v24.16b, v26.16b
-	ushr v24.16b, v17.16b, #2
-	shl v25.16b, v19.16b, #2
-	bit v17.16b, v25.16b, v26.16b
-	bif v19.16b, v24.16b, v26.16b
-	ushr v24.16b, v20.16b, #2
-	shl v25.16b, v22.16b, #2
-	bit v20.16b, v25.16b, v26.16b
-	bif v22.16b, v24.16b, v26.16b
-	ushr v24.16b, v21.16b, #2
-	shl v25.16b, v23.16b, #2
-	bit v21.16b, v25.16b, v26.16b
-	bif v23.16b, v24.16b, v26.16b
-	movz w6, #170, lsl #0
-	dup v26.16b, w6
-	ushr v24.16b, v16.16b, #1
-	shl v25.16b, v17.16b, #1
-	bit v16.16b, v25.16b, v26.16b
-	bif v17.16b, v24.16b, v26.16b
-	ushr v24.16b, v18.16b, #1
-	shl v25.16b, v19.16b, #1
-	bit v18.16b, v25.16b, v26.16b
-	bif v19.16b, v24.16b, v26.16b
-	ushr v24.16b, v20.16b, #1
-	shl v25.16b, v21.16b, #1
-	bit v20.16b, v25.16b, v26.16b
-	bif v21.16b, v24.16b, v26.16b
-	ushr v24.16b, v22.16b, #1
-	shl v25.16b, v23.16b, #1
-	bit v22.16b, v25.16b, v26.16b
-	bif v23.16b, v24.16b, v26.16b
+	add x11, x30, #0
+	bl {vg_aes_neon_encrypt8}
+	add x30, x11, #0
 	ldr q31, [x3, #0]
 	eor v16.16b, v16.16b, v31.16b
 	str q16, [x3, #0]
 	sub x6, x4, #1
-	cbnz x6, 220f
-	b 221f
-220:
+	cbnz x6, 219f
+	b 220f
+219:
 	ldr q31, [x3, #16]
 	eor v17.16b, v17.16b, v31.16b
 	str q17, [x3, #16]
 	sub x6, x4, #2
-	cbnz x6, 222f
-	b 223f
-222:
+	cbnz x6, 221f
+	b 222f
+221:
 	ldr q31, [x3, #32]
 	eor v18.16b, v18.16b, v31.16b
 	str q18, [x3, #32]
 	sub x6, x4, #3
-	cbnz x6, 224f
-	b 225f
-224:
+	cbnz x6, 223f
+	b 224f
+223:
 	ldr q31, [x3, #48]
 	eor v19.16b, v19.16b, v31.16b
 	str q19, [x3, #48]
 	sub x6, x4, #4
-	cbnz x6, 226f
-	b 227f
-226:
+	cbnz x6, 225f
+	b 226f
+225:
 	ldr q31, [x3, #64]
 	eor v20.16b, v20.16b, v31.16b
 	str q20, [x3, #64]
 	sub x6, x4, #5
-	cbnz x6, 228f
-	b 229f
-228:
+	cbnz x6, 227f
+	b 228f
+227:
 	ldr q31, [x3, #80]
 	eor v21.16b, v21.16b, v31.16b
 	str q21, [x3, #80]
 	sub x6, x4, #6
-	cbnz x6, 230f
-	b 231f
-230:
+	cbnz x6, 229f
+	b 230f
+229:
 	ldr q31, [x3, #96]
 	eor v22.16b, v22.16b, v31.16b
 	str q22, [x3, #96]
 	sub x6, x4, #7
-	cbnz x6, 232f
-	b 233f
-232:
+	cbnz x6, 231f
+	b 232f
+231:
 	ldr q31, [x3, #112]
 	eor v23.16b, v23.16b, v31.16b
 	str q23, [x3, #112]
-233:
-231:
-229:
-227:
-225:
-223:
-221:
+232:
+230:
+228:
+226:
+224:
+222:
+220:
 	str q31, [x2, #0]
 	sub x6, x4, #1
 	lsr x6, x6, #3
-	cbnz x6, 234f
+	cbnz x6, 233f
 	movz x4, #0, lsl #0
-	b 235f
-234:
+	b 234f
+233:
 	add x3, x3, #128
 	sub x4, x4, #8
-235:
+234:
 	cbnz x4, 24b
 22:
 	b 21f
@@ -740,7 +302,7 @@ vg_aes_cfb128_decrypt_neon_core:
 	eor v5.16b, v5.16b, v6.16b
 	eor v0.16b, v0.16b, v5.16b
 	sub x1, x1, #1
-236:
+235:
 	add x0, x0, #16
 	ldr q5, [x0, #0]
 	and v6.16b, v5.16b, v16.16b
@@ -775,7 +337,7 @@ vg_aes_cfb128_decrypt_neon_core:
 	eor v0.16b, v0.16b, v1.16b
 	eor v0.16b, v0.16b, v3.16b
 	sub x1, x1, #1
-	cbnz x1, 236b
+	cbnz x1, 235b
 	ldr q5, [x0, #16]
 	and v1.16b, v0.16b, v16.16b
 	ushr v0.16b, v0.16b, #4

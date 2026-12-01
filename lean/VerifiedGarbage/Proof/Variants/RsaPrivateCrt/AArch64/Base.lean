@@ -57,7 +57,7 @@ public import VerifiedGarbage.Proof.Bignum.AArch64.PdLoad
 public import VerifiedGarbage.Proof.Bignum.AArch64.ProductEightCT
 public import VerifiedGarbage.Proof.Bignum.AArch64.ProductEightCorrect
 public import VerifiedGarbage.Proof.Bignum.AArch64.ProductEightCtRows
-public import VerifiedGarbage.Proof.Bignum.AArch64.ProductEightMont
+public import VerifiedGarbage.Proof.Bignum.AArch64.MulFixedCallMont
 public import VerifiedGarbage.Proof.Bignum.AArch64.ProductEightMath
 public import VerifiedGarbage.Proof.Bignum.AArch64.ProductEightRaw
 public import VerifiedGarbage.Proof.Bignum.AArch64.PubOut
@@ -131,8 +131,8 @@ theorem checks :
       WindowFive.codeGiven.noFrames = true ∧ WindowFive.codeGiven.all (fun i => !i.touchesDit) = true) ∧
     ((Impl.Rsa.AArch64.Precompute.code Mont.base.mm).noFrames = true ∧
       (Impl.Rsa.AArch64.Precompute.code Mont.base.mm).all (fun i => !i.touchesDit) = true) ∧
-    (Impl.Rsa.AArch64.Folded.checked Mont.productEight.mm).noFrames = true ∧
-      (Impl.Rsa.AArch64.Folded.checked Mont.productEight.mm).all (fun i => !i.touchesDit) = true := by
+    (Impl.Rsa.AArch64.Folded.checked Mont.calledProductEight.mm).noFrames = true ∧
+      (Impl.Rsa.AArch64.Folded.checked Mont.calledProductEight.mm).all (fun i => !i.touchesDit) = true := by
   decide +kernel
 
 def variant : Proof.Rsa.AArch64.CrtImpl where
@@ -153,8 +153,8 @@ def variant : Proof.Rsa.AArch64.CrtImpl where
   pcNoFrames := checks.2.1.1
   pcNoDit := checks.2.1.2
   pdName := "vg_rsa_public_precomputed_checked"
-  pd := Impl.Rsa.AArch64.Folded.checked Mont.productEight.mm
-  pdVerified := Proof.Rsa.AArch64.FoldedPublic.checked_verified Mont.productEight
+  pd := Impl.Rsa.AArch64.Folded.checked Mont.calledProductEight.mm
+  pdVerified := Proof.Rsa.AArch64.FoldedPublic.checked_verified Mont.calledProductEight
   pdNoFrames := checks.2.2.1
   pdNoDit := checks.2.2.2
   pdSide := by kernel_rfl

@@ -9,6 +9,8 @@ public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Proof.MlDsa.Contract
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.AArch64.Tbl
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Sha3.AArch64.Sums
 
@@ -102,7 +104,21 @@ theorem movV_ok (d : Reg) (v : Nat) {is : List Instr} {s : State} {Q : State →
   unfold movV
   split
   · exact wp_movz fun s' h e => k s' h (by rw [e, imm16_ofNat ‹_›])
-  · exact wp_movImm k
+  split
+  · rename_i h
+    refine Proof.MlKem.AArch64.WP.cons rfl (Proof.MlKem.AArch64.WP.cons rfl (k _ ⟨fun r hr => ?_, rfl, rfl, rfl, rfl, fun _ _ => rfl⟩ ?_))
+    · simp only [List.mem_singleton] at hr
+      simp [State.write, hr]
+    · simp only [State.write, State.read, Size.bits, ite_true]
+      refine (congrArg (BitVec.setWidth 64) ?_).trans (?_ : (BitVec.ofNat 32 v).setWidth 64 = _)
+      · rw [BitVec.setWidth_setWidth_of_le _ (by decide), BitVec.setWidth_eq]
+        exact movz_movk' _
+      · apply BitVec.eq_of_toNat_eq
+        simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+        omega
+  · rw [WP.block_append_iff]
+    refine WP.mono (VG.AArch64.Tbl.const64_ok s d _) fun t ⟨e, g, h⟩ =>
+      k t ⟨fun r hr => g r (by simpa using hr), ?_, ?_, ?_, ?_, fun _ _ => ?_⟩ e <;> rw [h]
 
 theorem lea_ok {d b : Reg} (hd : d ≠ b) (off : Nat) {is : List Instr} {s : State} {Q : State → Prop}
     (k : ∀ s', Only [d] s s' → s'.gpr d = s.gpr b + BitVec.ofNat 64 off → WP isa (.block is) s' Q) :

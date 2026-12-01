@@ -168,14 +168,10 @@ vg_mlkem1024_encaps_core_x2_sha3:
 	movk x9, #2826, lsl #48
 	mov v16.d[1], x9
 	movz x9, #4095, lsl #0
-	movk x9, #0, lsl #16
 	movk x9, #4095, lsl #32
-	movk x9, #0, lsl #48
 	dup v17.2d, x9
 	movz x9, #4095, lsl #0
-	movk x9, #0, lsl #16
 	movk x9, #4095, lsl #32
-	movk x9, #0, lsl #48
 	mov v17.d[1], x9
 	movz x9, #257, lsl #0
 	movk x9, #258, lsl #16
@@ -488,14 +484,10 @@ vg_mlkem1024_encaps_core_x2_sha3:
 	movk x9, #2826, lsl #48
 	mov v16.d[1], x9
 	movz x9, #4095, lsl #0
-	movk x9, #0, lsl #16
 	movk x9, #4095, lsl #32
-	movk x9, #0, lsl #48
 	dup v17.2d, x9
 	movz x9, #4095, lsl #0
-	movk x9, #0, lsl #16
 	movk x9, #4095, lsl #32
-	movk x9, #0, lsl #48
 	mov v17.d[1], x9
 	movz x9, #257, lsl #0
 	movk x9, #258, lsl #16
@@ -808,14 +800,10 @@ vg_mlkem1024_encaps_core_x2_sha3:
 	movk x9, #2826, lsl #48
 	mov v16.d[1], x9
 	movz x9, #4095, lsl #0
-	movk x9, #0, lsl #16
 	movk x9, #4095, lsl #32
-	movk x9, #0, lsl #48
 	dup v17.2d, x9
 	movz x9, #4095, lsl #0
-	movk x9, #0, lsl #16
 	movk x9, #4095, lsl #32
-	movk x9, #0, lsl #48
 	mov v17.d[1], x9
 	movz x9, #257, lsl #0
 	movk x9, #258, lsl #16
@@ -1168,14 +1156,10 @@ vg_mlkem1024_encaps_core_x2_sha3:
 	movk x9, #2826, lsl #48
 	mov v16.d[1], x9
 	movz x9, #4095, lsl #0
-	movk x9, #0, lsl #16
 	movk x9, #4095, lsl #32
-	movk x9, #0, lsl #48
 	dup v17.2d, x9
 	movz x9, #4095, lsl #0
-	movk x9, #0, lsl #16
 	movk x9, #4095, lsl #32
-	movk x9, #0, lsl #48
 	mov v17.d[1], x9
 	movz x9, #257, lsl #0
 	movk x9, #258, lsl #16
@@ -1577,14 +1561,10 @@ vg_mlkem1024_encaps_core_x2_sha3:
 	movk x9, #2826, lsl #48
 	mov v16.d[1], x9
 	movz x9, #4095, lsl #0
-	movk x9, #0, lsl #16
 	movk x9, #4095, lsl #32
-	movk x9, #0, lsl #48
 	dup v17.2d, x9
 	movz x9, #4095, lsl #0
-	movk x9, #0, lsl #16
 	movk x9, #4095, lsl #32
-	movk x9, #0, lsl #48
 	mov v17.d[1], x9
 	movz x9, #257, lsl #0
 	movk x9, #258, lsl #16
@@ -1850,8 +1830,6 @@ vg_mlkem1024_encaps_core_x2_sha3:
 	movz x9, #3329, lsl #0
 	movz x10, #55259, lsl #0
 	movk x10, #9, lsl #16
-	movk x10, #0, lsl #32
-	movk x10, #0, lsl #48
 	dup v16.4s, w9
 	dup v17.4s, w10
 	adrp x3, {VG_MLKEM_GAMMA}
@@ -2037,8 +2015,6 @@ vg_mlkem1024_encaps_core_x2_sha3:
 	movz x9, #3329, lsl #0
 	movz x10, #55259, lsl #0
 	movk x10, #9, lsl #16
-	movk x10, #0, lsl #32
-	movk x10, #0, lsl #48
 	dup v16.4s, w9
 	dup v17.4s, w10
 	adrp x3, {VG_MLKEM_GAMMA}
@@ -2224,8 +2200,6 @@ vg_mlkem1024_encaps_core_x2_sha3:
 	movz x9, #3329, lsl #0
 	movz x10, #55259, lsl #0
 	movk x10, #9, lsl #16
-	movk x10, #0, lsl #32
-	movk x10, #0, lsl #48
 	dup v16.4s, w9
 	dup v17.4s, w10
 	adrp x3, {VG_MLKEM_GAMMA}
@@ -2411,8 +2385,6 @@ vg_mlkem1024_encaps_core_x2_sha3:
 	movz x9, #3329, lsl #0
 	movz x10, #55259, lsl #0
 	movk x10, #9, lsl #16
-	movk x10, #0, lsl #32
-	movk x10, #0, lsl #48
 	dup v16.4s, w9
 	dup v17.4s, w10
 	adrp x3, {VG_MLKEM_GAMMA}
@@ -2750,8 +2722,6 @@ vg_mlkem1024_encaps_core_x2_sha3:
 	movz x9, #3329, lsl #0
 	movz x10, #55259, lsl #0
 	movk x10, #9, lsl #16
-	movk x10, #0, lsl #32
-	movk x10, #0, lsl #48
 	dup v16.4s, w9
 	dup v17.4s, w10
 	adrp x3, {VG_MLKEM_GAMMA}

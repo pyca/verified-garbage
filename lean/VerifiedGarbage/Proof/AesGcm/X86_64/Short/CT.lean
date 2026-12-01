@@ -1491,18 +1491,6 @@ theorem sealM_rel (hF : ShortFacts) (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode
   sealMW_rel hF v B (powOk_powers hF) (powers_ct hF) (sealLongOk_sealLong hF v B) (sealLongRel_sealLong hF v B)
     hp hp' hq
 
-theorem sealMW_ct (hF : ShortFacts) (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M)
-    {pw gh lng : Prog isa} (hpw : PowOk M pw gh) (hpc : PowCT pw gh) (hlng : SealLongOk M lng)
-    (hlr : SealLongRel M lng) :
-    ConstantTime isa (Proof.AesGcm.sealX86_64M M).pre Proof.AesGcm.sealX86_64.pub
-      (Impl.AesGcm.X86_64.Short.«seal» (v.withBlk B) pw gh lng) :=
-  ct_of_rel fun _ _ hp hp' hq => sealMW_rel hF v B hpw hpc hlng hlr hp hp' hq
-
-theorem sealM_ct (hF : ShortFacts) (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) :
-    ConstantTime isa (Proof.AesGcm.sealX86_64M M).pre Proof.AesGcm.sealX86_64.pub
-      (Impl.AesGcm.X86_64.Short.«seal» (v.withBlk B)) :=
-  sealMW_ct hF v B (powOk_powers hF) (powers_ct hF) (sealLongOk_sealLong hF v B) (sealLongRel_sealLong hF v B)
-
 /-- What `open` needs of the code `lng` it runs when the short path does not
 apply, in two runs: what `openOk_rel` gives. -/
 def LongRel (M : Gcm.X86_64.Stitch.CtxMode) (lng : Prog isa) : Prop :=

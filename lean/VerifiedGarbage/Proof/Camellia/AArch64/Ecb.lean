@@ -75,7 +75,7 @@ theorem KeysPost.of_consts {s₀ s₁ s : State} {b sched : Addr} {g : Nat} {per
     (h : KeysPost s₁ b sched g perm s) (hm : s₁.mem = s₀.mem) (hrd : s₁.rd = s₀.rd) (hwr : s₁.wr = s₀.wr)
     (ho : ∀ r, r ≠ .x4 → r ≠ t1 → r ≠ .x0 → s₁.gpr r = s₀.gpr r) : KeysPost s₀ b sched g perm s :=
   ⟨h.pre, fun i hi => hm ▸ h.ent i hi, h.masks, hm ▸ h.frame,
-    fun r h1 h2 h3 h4 => by rw [h.regs r h1 h2 h3 h4, ho r h4 (fun h => h1 (by subst h; decide)) h3],
+    fun r h1 h2 h3 h5 h4 => by rw [h.regs r h1 h2 h3 h5 h4, ho r h4 (fun h => h1 (by subst h; decide)) h3],
     h.rd.trans hrd, h.wr.trans hwr⟩
 
 theorem keys_wp (dir : Dir) {s₀ : State} {b sched : Addr} {g : Nat} (hg : g = 3 ∨ g = 4)

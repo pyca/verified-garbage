@@ -12,7 +12,7 @@ public import VerifiedGarbage.Impl.Rsa.AArch64.WindowCall
 public import VerifiedGarbage.Impl.Rsa.AArch64.WindowShared
 public import VerifiedGarbage.Impl.Rsa.AArch64.WindowFive
 public import VerifiedGarbage.Impl.Rsa.AArch64.WindowSelectVector
-public import VerifiedGarbage.Impl.Bignum.AArch64.ProductDispatch
+public import VerifiedGarbage.Impl.Bignum.AArch64.MulFixedCall
 public import VerifiedGarbage.Impl.Bignum.AArch64.SquareEightCall
 public import VerifiedGarbage.Impl.MillerRabin.AArch64.Caller
 public import VerifiedGarbage.Impl.MillerRabin.AArch64.Round
@@ -46,13 +46,13 @@ def window : Prog isa :=
 
 /-- `vg_ffdh_generate_key_precompute`. -/
 def precompute : Prog isa :=
-  scrubOf 0 32 (Cached.Precompute.code Impl.Bignum.AArch64.ProductDispatch.mm)
+  scrubOf 0 32 (Cached.Precompute.code Impl.Bignum.AArch64.MulFixedCall.mm)
 
 /-- `vg_ffdh_generate_key_search_cached`, calling
 `vg_ffdh_generate_key_cached`. -/
 def cachedKeySearch : Prog isa :=
   scrubOf 64 32 (Cached.Search.code
-    (.call "vg_ffdh_generate_key_cached" (Cached.Generate.code Impl.Bignum.AArch64.ProductDispatch.mm)))
+    (.call "vg_ffdh_generate_key_cached" (Cached.Generate.code Impl.Bignum.AArch64.MulFixedCall.mm)))
 
 /-- `vg_ffdh_check_public`. -/
 def checkPublic : Prog isa :=

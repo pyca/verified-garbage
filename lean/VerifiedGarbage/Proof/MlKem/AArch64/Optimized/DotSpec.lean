@@ -1321,7 +1321,12 @@ theorem enc_step {s₀ : State} {p o : Addr} {P : Poly} (hd : EncData s₀ p o P
 theorem enc_init {s : State} {p o : Addr} (P : Poly) (h0 : s.gpr .x0 = p) (h1 : s.gpr .x1 = o) :
     WP isa (.block (maskVec .v16 [0,1,2,4,5,6,8,9,10,12,13,14] ++
       ([.vop (.movi0 .v17), .movz .x .x11 32 0] : List Instr))) s (EncInv s p o P 0) := by
-  dsimp [maskVec, VG.Impl.MlKem.AArch64.movImm]
+  rw [
+    (show maskVec .v16 [0,1,2,4,5,6,8,9,10,12,13,14] =
+      [.movz .x .x9 0x100 0, .movk .x .x9 0x402 1, .movk .x .x9 0x605 2, .movk .x .x9 0x908 3, .vop (.dup
+      .d2 .v16 .x9), .movz .x .x9 0xc0a 0, .movk .x .x9 0xe0d 1, .movk .x .x9 0xffff 2, .movk .x .x9
+      0xffff 3, .vop (.ins .d2 .v16 1 .x9)] from by decide +kernel)]
+  simp only [List.cons_append, List.nil_append]
   rrun [RegUpd.sp_write, RegUpd.sp_setV]
   refine ⟨fun r hr => ?_, rfl, rfl, rfl, ?_, ?_, rfl, ?_, rfl, ?_, ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr

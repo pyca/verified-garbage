@@ -2049,8 +2049,6 @@ vg_mldsa44_sign_message_sha3:
 	cbnz x9, 20f
 	movz x9, #12288, lsl #0
 	movk x9, #1, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	add x9, x7, x9
 	str x28, [x9, #904]
 	str x30, [x9, #912]
@@ -2167,8 +2165,6 @@ vg_mldsa44_sign_message_prepared_sha3:
 	cbnz x9, 20f
 	movz x9, #12288, lsl #0
 	movk x9, #1, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	add x9, x7, x9
 	str x28, [x9, #904]
 	str x30, [x9, #912]
@@ -2285,8 +2281,6 @@ vg_mldsa44_sign_message:
 	cbnz x9, 20f
 	movz x9, #12288, lsl #0
 	movk x9, #1, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	add x9, x7, x9
 	str x28, [x9, #904]
 	str x30, [x9, #912]
@@ -2403,8 +2397,6 @@ vg_mldsa44_sign_message_prepared:
 	cbnz x9, 20f
 	movz x9, #12288, lsl #0
 	movk x9, #1, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	add x9, x7, x9
 	str x28, [x9, #904]
 	str x30, [x9, #912]
@@ -2605,8 +2597,6 @@ vg_mldsa44_verify_message_cached_sha3:
 	cbnz x9, 20f
 	movz x9, #12288, lsl #0
 	movk x9, #1, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	add x9, x6, x9
 	str x28, [x9, #904]
 	str x30, [x9, #912]
@@ -2721,8 +2711,6 @@ vg_mldsa44_verify_message_prepared_sha3:
 	cbnz x9, 20f
 	movz x9, #12288, lsl #0
 	movk x9, #1, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	add x9, x6, x9
 	str x28, [x9, #904]
 	str x30, [x9, #912]
@@ -2837,8 +2825,6 @@ vg_mldsa44_verify_message_cached:
 	cbnz x9, 20f
 	movz x9, #12288, lsl #0
 	movk x9, #1, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	add x9, x6, x9
 	str x28, [x9, #904]
 	str x30, [x9, #912]
@@ -2953,8 +2939,6 @@ vg_mldsa44_verify_message_prepared:
 	cbnz x9, 20f
 	movz x9, #12288, lsl #0
 	movk x9, #1, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	add x9, x6, x9
 	str x28, [x9, #904]
 	str x30, [x9, #912]

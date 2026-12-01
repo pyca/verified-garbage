@@ -7,9 +7,6 @@
 vg_mldsa_unpack_t1:
 	add x4, x1, #0
 	movz x15, #1023, lsl #0
-	movk x15, #0, lsl #16
-	movk x15, #0, lsl #32
-	movk x15, #0, lsl #48
 	movz x11, #64, lsl #0
 20:
 	movz x9, #0, lsl #0

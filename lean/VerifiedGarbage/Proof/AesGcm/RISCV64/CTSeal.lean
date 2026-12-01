@@ -912,14 +912,6 @@ theorem oneEntryAt_eq (off tagO : Nat) :
 theorem oneEntry_eq (off : Nat) : oneEntry off = ([.addSp .t1 0, .load .d .t1 .t1 off] : List Instr) ++ oneRest :=
   oneEntryAt_eq off 0
 
-/-- The head of `seal_bitsliced`'s entry, which loads `W` from `sp + 16`. -/
-theorem oneHead16_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [])
-    (.block [.addSp .t1 0, .load .d .t1 .t1 16]) h).isSome = true := ⟨_, by taint_decide⟩
-
-/-- `bkLoad 8` reads the stack at a public address. -/
-theorem bkLoad_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs []) (.block (bkLoad 8)) h).isSome = true :=
-  ⟨_, by taint_decide⟩
-
 /-- `bkLoad` at either offset of `open`'s (`bkOff`) reads the stack at a public address. -/
 theorem bkLoadOff_taint (o : Bool) : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [])
     (.block (bkLoad (bkOff o))) h).isSome = true := by
@@ -944,14 +936,6 @@ variable {c W sp : Addr} {R : Nat} {Np : Addr} {n : Nat} {Ad A D Ln T : BitVec 6
 and the data, which it may write too. -/
 def OneT (c W sp : Addr) (R : Nat) (Np : Addr) (n : Nat) (Ad A D Ln T : BitVec 64) (s : State) : Prop :=
   OneI c W sp R Np n Ad A D Ln s ∧ s.gpr .s9 = T ∧ Covers [⟨T, 16⟩] s.wr ∧ OD false c W D D Ln s
-
-theorem OneT.frame {s s' : State} (h : OneT c W sp R Np n Ad A D Ln T s) {V : Reg → BitVec 64}
-    (hV : ∀ r ∈ frozen, V r = s.gpr r) (he : Env V sp s') (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
-    (hsp : s'.sp = s.sp) {rs : List Region} (hf : Frame rs s.mem s'.mem)
-    (hs : ∀ {d : Nat}, 232 ≤ d ∧ d + 8 ≤ 248 → ∀ r ∈ rs, (⟨W + BitVec.ofNat 64 d, 8⟩ : Region).Disjoint r) :
-    OneT c W sp R Np n Ad A D Ln T s' :=
-  ⟨h.1.frame hV he hrd hwr hsp hf hs, (he.fr _ (by decide)).trans ((hV _ (by decide)).trans h.2.1),
-    by rw [hwr]; exact h.2.2.1, h.2.2.2.of_eq hrd hwr hsp⟩
 
 /-- Between `oneAad` and `oneTag`: the additional data `a` absorbed and padded. -/
 def OneAbs (c W : Addr) (A : BitVec 64) (s : State) : Prop :=

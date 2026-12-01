@@ -26,7 +26,6 @@ import VerifiedGarbage.Proof.Sm4.AArch64.Lit
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.Sm4.AArch64.CryptSum
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 meta import VerifiedGarbage.Proof.Framework.RegSet
@@ -43,7 +42,6 @@ meta import VerifiedGarbage.Proof.Sm4.AArch64.Lit
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.Sm4.AArch64.CryptSum
 meta import VerifiedGarbage.Proof.Sm4.AArch64.LayersLit
 public import VerifiedGarbage.Proof.Sm4.Contract
 
@@ -197,10 +195,10 @@ theorem ecbShortTaint_agree (d : Spec.Sm4.Direction) (s₁ s₂ : State) (_ : (e
 theorem ecbFew_ct (d : Spec.Sm4.Direction) :
     ConstantTime isa (ecbShortAArch64 d).pre (ecbShortAArch64 d).pub (ecbFew d) := by
   cases d
-  · exact VG.Taint.constantTime_of_exists (A := VectorTaint.taint) (VectorTaint.ofRegs [.x0, .x1, .x2, .x3])
-      (ecbShortTaint_agree .encrypt) (by taint_decide_sum [cryptSum])
-  · exact VG.Taint.constantTime_of_exists (A := VectorTaint.taint) (VectorTaint.ofRegs [.x0, .x1, .x2, .x3])
-      (ecbShortTaint_agree .decrypt) (by taint_decide_sum [cryptSum])
+  · exact VG.Taint.constantTime (A := VectorTaint.taint) (VectorTaint.ofRegs [.x0, .x1, .x2, .x3])
+      (ecbShortTaint_agree .encrypt) (by taint_decide)
+  · exact VG.Taint.constantTime (A := VectorTaint.taint) (VectorTaint.ofRegs [.x0, .x1, .x2, .x3])
+      (ecbShortTaint_agree .decrypt) (by taint_decide)
 
 /-- A state satisfying `ecbShortAArch64`'s precondition. -/
 def ecbShortSat : State where

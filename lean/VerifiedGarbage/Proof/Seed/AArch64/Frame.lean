@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Seed.AArch64.Verified
 public import VerifiedGarbage.Proof.Seed.Scratch
 public import VerifiedGarbage.Impl.Seed.AArch64.ExpandKey
 public import VerifiedGarbage.Proof.Seed.AArch64.Round
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.Offset
@@ -539,9 +540,9 @@ theorem keyHalves_wp (key : Spec.Seed.Block) {s : State} {S : Addr} (hin : (⟨S
   obtain schedWork : (⟨S, 128⟩ : Region).Disjoint (workR s) :=
     hsep.sub_right (Region.sub_prefix (by unfold scratchSlots; omega_arith))
   -- `G` of the sixteen
-  obtain ⟨t2, e2, g2, keep2, room2, rd2, wr2, -, regs2, f2⟩ := g16_lanes hi.room
-  obtain x5_2 : t2.gpr .x5 = s.gpr .x5 := (regs2 _ (by decide)).trans hi.x5
-  obtain x1_2 : t2.gpr .x1 = S + BitVec.ofNat 64 (64 * c) := (regs2 _ (by decide)).trans hi.x1
+  refine WP.seq (WP.mono (g16Via_lanes hi.room) fun t2 ⟨g2, keep2, room2, rd2, wr2, regs2, f2⟩ => ?_)
+  obtain x5_2 : t2.gpr .x5 = s.gpr .x5 := (regs2 _ (by simp)).trans hi.x5
+  obtain x1_2 : t2.gpr .x1 = S + BitVec.ofNat 64 (64 * c) := (regs2 _ (by simp)).trans hi.x1
   obtain out2 : (outR t2 0).Disjoint (scratchR t2) := by
     rw [scrS t2 x5_2]; simp only [outR, x1_2, Nat.mul_zero]; rw [BitVec.add_zero]
     exact hsep.sub_left (Offset.sub_base _ (by omega_arith))
@@ -553,7 +554,7 @@ theorem keyHalves_wp (key : Spec.Seed.Block) {s : State} {S : Addr} (hin : (⟨S
   obtain ⟨t4, e4, x1_4', x3_4', g4, m4, rd4, wr4⟩ := halfTail_ok t3
   obtain x5_4 : t4.gpr .x5 = s.gpr .x5 := by rw [g4 _ (by decide) (by decide), g3 _ (by decide), x5_2]
   obtain x3_4 : t4.gpr .x3 = BitVec.ofNat 64 (2 - (c + 1)) := by
-    rw [x3_4', g3 _ (by decide), regs2 _ (by decide), hi.x3, Offset.ofNat_sub_ofNat (by omega_arith)]
+    rw [x3_4', g3 _ (by decide), regs2 _ (by simp), hi.x3, Offset.ofNat_sub_ofNat (by omega_arith)]
     congr 1
   obtain x1_4 : t4.gpr .x1 = S + BitVec.ofNat 64 (64 * (c + 1)) := by
     rw [x1_4', g3 _ (by decide), x1_2, Offset.add_add, show 64 * c + 64 = 64 * (c + 1) by omega_arith]
@@ -593,7 +594,7 @@ theorem keyHalves_wp (key : Spec.Seed.Block) {s : State} {S : Addr} (hin : (⟨S
       simp only [outR, x1_2, Nat.mul_zero]; rw [BitVec.add_zero]
       exact Offset.sub_base _ (by omega_arith)
   obtain room4 : Room t4 := room_congr hi.room (x5_4.trans hi.x5.symm) (by rw [wr4, wr3, wr2, hi.wr])
-  refine WP.seq (WP.of_runBlock ⟨t4, runBlock_trans (runBlock_trans e2 e3) e4, ?_⟩)
+  refine WP.seq (WP.of_runBlock ⟨t4, runBlock_trans e3 e4, ?_⟩)
   refine WP.ite (decide (c = 0)) ev4 (fun hb => ?_) (fun hb => ?_)
   · -- the second sixteen inputs
     obtain hc0 : c = 0 := by simpa using hb
@@ -885,8 +886,8 @@ theorem expandKey_wp (s : State) (hs : keyContract.pre s) :
 
 theorem expandKey_correct (s : State) (hs : keyContract.pre s) :
     ∃ t s', Exec isa Impl.Seed.AArch64.expandKey s t s' ∧ abiPreserved s s' ∧ keyContract.post s s' := by
-  obtain ⟨t, s', he, ⟨hsv, hp⟩, h30⟩ := WP.gprs (c := Impl.Seed.AArch64.expandKey) (expandKey_wp s hs)
-    (rs := [.x30]) (by lit_decide) (by lit_decide)
+  obtain ⟨t, s', he, ⟨hsv, hp⟩, h30⟩ := CallLink.WP.keepLink (c := Impl.Seed.AArch64.expandKey) (by lit_decide)
+    (expandKey_wp s hs)
   exact ⟨t, s', he, abi_of he hsv (h30 _ (by simp)) (by lit_decide), hp⟩
 
 theorem publicRegs_three (s₁ s₂ : State) : PublicRegs [.x0, .x1, .x2] s₁ s₂ ↔

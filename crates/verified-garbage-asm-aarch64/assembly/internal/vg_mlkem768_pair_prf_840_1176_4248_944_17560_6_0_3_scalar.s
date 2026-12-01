@@ -354,14 +354,10 @@ vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3_scalar:
 	movk x9, #2826, lsl #48
 	mov v16.d[1], x9
 	movz x9, #4095, lsl #0
-	movk x9, #0, lsl #16
 	movk x9, #4095, lsl #32
-	movk x9, #0, lsl #48
 	dup v17.2d, x9
 	movz x9, #4095, lsl #0
-	movk x9, #0, lsl #16
 	movk x9, #4095, lsl #32
-	movk x9, #0, lsl #48
 	mov v17.d[1], x9
 	movz x9, #257, lsl #0
 	movk x9, #258, lsl #16
