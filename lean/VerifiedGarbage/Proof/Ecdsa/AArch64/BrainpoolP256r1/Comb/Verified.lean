@@ -89,7 +89,7 @@ theorem correct (hC : Law Spec.BrainpoolP256r1.curve) (hI : InvSounds) :
     (by
       show toM combCfg.C.p (2 ^ (64 * combCfg.n)) (combCfg.mont (3 * combCfg.C.b)) = _
       rw [toM_cmont hc]; rfl) hc.onG
-    (tcombVals hc hC (Proof.BrainpoolP256r1.combOk7 hC)) hc.p_lt hs hm hf)
+    (tcombVals hc hC (Proof.BrainpoolP256r1.combOk7 hC)) hc.p_lt hs hm hf (show combCfg.n ≤ 8 by decide) (combCfg_exy _))
     fun s' ⟨K,U,M,L,R⟩ => ⟨K,U.mono fun w hw => List.mem_append_left _ hw,M,L,R⟩
 
 end VG.Proof.Ecdsa.AArch64.BrainpoolP256r1.Comb

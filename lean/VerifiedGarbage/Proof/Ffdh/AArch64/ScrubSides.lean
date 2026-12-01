@@ -45,7 +45,7 @@ open VG VG.AArch64 VG.AArch64.Scrub
 theorem precompute_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.precompute
       (Spec.Ffdh.generationPrecomputeContract (abi.withConsts Impl.Ffdh.AArch64.Cached.Policy.tableConsts) 0) 32 :=
-  verifiedScrubbedOf0 (Proof.Ffdh.AArch64.Cached.precompute_verified Proof.Bignum.AArch64.Mont.productEight)
+  verifiedScrubbedOf0 (Proof.Ffdh.AArch64.Cached.precompute_verified Proof.Bignum.AArch64.Mont.calledProductEight)
     (generationPrecomputeOk _ _ _) (by lit_decide) (by lit_decide) (.inr (.inl rfl))
 
 /-- `vg_ffdh_generate_key_search_cached`. -/
@@ -134,7 +134,7 @@ theorem parameterCandidate_side (v : RoundImpl) :
     qResult, Impl.Rsa.AArch64.Keys.loadA, Impl.RsaKeyGen.AArch64.Candidate.trialEntry,
     Impl.RsaKeyGen.AArch64.Candidate.halfPass, Impl.RsaKeyGen.AArch64.Candidate.subA,
     Impl.RsaKeyGen.AArch64.Candidate.expSetup, Impl.Rsa.AArch64.r2Steps, Impl.Rsa.AArch64.r2StepsOld,
-    Impl.Rsa.AArch64.sqs, Impl.Bignum.AArch64.R2Div.choice,
+    Impl.Rsa.AArch64.sqs, Impl.Bignum.AArch64.R2Div.choice, Impl.Bignum.AArch64.R2Div.fastCall, VG.AArch64.linked,
     Impl.RsaKeyGen.AArch64.Candidate.lowWord, Impl.RsaKeyGen.AArch64.Candidate.halfCond,
     Impl.MillerRabin.AArch64.Caller.call,
     List.cons_append, List.nil_append, List.append_nil, ite_true, ite_false, Bool.false_eq_true,

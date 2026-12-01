@@ -59,8 +59,10 @@ vg_seed_cfb128_encrypt:
 	str x6, [x5, #984]
 	cbz x24, 20f
 21:
+	add x21, x5, #1232
+	movz x20, #8, lsl #0
 	add x19, x30, #0
-	bl {vg_seed_serial_encrypt}
+	bl {vg_seed_serial_crypt}
 	add x30, x19, #0
 	ldr x6, [x23, #0]
 	ldr x7, [x5, #976]
@@ -310,7 +312,8 @@ vg_seed_cfb128_decrypt:
 	add x1, x5, #976
 	movz x2, #16, lsl #0
 	add x3, x5, #0
-	bl {vg_seed_encrypt_blocks}
+	movz x4, #0, lsl #0
+	bl {vg_seed_blocks}
 	umov x5, v27.d[0]
 	umov x30, v28.d[0]
 	umov x23, v29.d[0]
@@ -407,8 +410,10 @@ vg_seed_cfb128_decrypt:
 	str x6, [x5, #984]
 	cbz x24, 212f
 213:
+	add x21, x5, #1232
+	movz x20, #8, lsl #0
 	add x19, x30, #0
-	bl {vg_seed_serial_encrypt}
+	bl {vg_seed_serial_crypt}
 	add x30, x19, #0
 	ldr x6, [x23, #0]
 	ldr x7, [x5, #976]
@@ -618,8 +623,10 @@ vg_seed_cfb128_encrypt_final:
 	str x6, [x5, #984]
 	cbz x24, 20f
 21:
+	add x21, x5, #1232
+	movz x20, #8, lsl #0
 	add x19, x30, #0
-	bl {vg_seed_serial_encrypt}
+	bl {vg_seed_serial_crypt}
 	add x30, x19, #0
 	lsr x8, x24, #4
 	cbz x8, 22f
@@ -834,8 +841,10 @@ vg_seed_cfb128_decrypt_final:
 	str x6, [x5, #984]
 	cbz x24, 20f
 21:
+	add x21, x5, #1232
+	movz x20, #8, lsl #0
 	add x19, x30, #0
-	bl {vg_seed_serial_encrypt}
+	bl {vg_seed_serial_crypt}
 	add x30, x19, #0
 	lsr x8, x24, #4
 	cbz x8, 22f

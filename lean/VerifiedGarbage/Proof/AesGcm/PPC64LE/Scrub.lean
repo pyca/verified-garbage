@@ -325,17 +325,6 @@ theorem streamVerifyOut (stack : Nat) :
     match vs, hlen with
     | [ctx, rounds, st, al, tl, tag, tagLen], _ => exact h
 
-theorem sealOut (stack : Nat) :
-    PostOut (Spec.Gcm.sealContract PPC64LE.abi stack) (Spec.Gcm.sealSig.retBits 64) :=
-  postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [ctx, rounds, nonce, nl, aad, al, data, len, tag], _ =>
-      simp only [Spec.Gcm.sealSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-        forall_eq, Elem.size, Nat.mul_one] at hb
-      intro key hk
-      exact (h key hk).trans (Prod.ext (bytesAt_of hb.2.2.2.1 (len_le len)).symm
-        (bytesAt_of hb.2.2.2.2 (Nat.le_refl _)).symm)
-
 theorem openOut (stack : Nat) :
     PostOut (Spec.Gcm.openContract PPC64LE.abi stack) (Spec.Gcm.openSig.retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
@@ -483,19 +472,6 @@ theorem streamVerify_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
       verified := Proof.AesGcm.streamVerify_keyed streamVerify_framed }
     320 clearAll
     (streamVerifyOut _)
-    (by dsimp only; lit_decide)
-
-omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
-/-- `vg_aes_gcm_seal` as emitted (`Impl.AesGcm.PPC64LE.Fn.seal`) meets its
-contract in constant time and returns without secret residue. -/
-theorem seal_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] [Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] :
-    VerifiedScrubbed PPC64LE.target Impl.AesGcm.PPC64LE.Fn.seal
-      (Spec.Gcm.sealContract PPC64LE.abi 1264) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.sealApi) {
-      code := Impl.StackScratch.PPC64LE.withStackScratchArgs 1264 1 Impl.AesGcm.PPC64LE.SealFused.seal
-      verified := Proof.AesGcm.seal_keyed seal_framed }
-    1264 clearAll
-    (sealOut _)
     (by dsimp only; lit_decide)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in

@@ -237,6 +237,7 @@ vg_aes_ofb_neon:
 	movz x8, #0, lsl #0
 	movz x9, #0, lsl #0
 	movz x10, #0, lsl #0
+	movz x11, #0, lsl #0
 	movz x16, #0, lsl #0
 	movz x17, #0, lsl #0
 	movi v0.2d, #0
@@ -333,6 +334,7 @@ vg_aes_ofb_final_neon:
 	movz x8, #0, lsl #0
 	movz x9, #0, lsl #0
 	movz x10, #0, lsl #0
+	movz x11, #0, lsl #0
 	movz x16, #0, lsl #0
 	movz x17, #0, lsl #0
 	movi v0.2d, #0

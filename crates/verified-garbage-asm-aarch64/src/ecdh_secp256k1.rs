@@ -90,8 +90,13 @@ bl {vg_secp256k1_check_point}
 bl {vg_secp256k1_mul}
 .inst 0x4e083fbe,0xd28356e1,0xf2a00001,0xf2c000e1,0xf2e00001,0xf9009001,0xd2800001,0xf2a00001
 .inst 0xf2c00001,0xf2e00001,0xf9009401,0xd2800001,0xf2a00001,0xf2c00001,0xf2e00001,0xf9009801
-.inst 0xd2800001,0xf2a00001,0xf2c00001,0xf2e00001,0xf9009c01,0x4e081fdd
-bl {vg_secp256k1_inv_mod_p}
+.inst 0xd2800001,0xf2a00001,0xf2c00001,0xf2e00001,0xf9009c01,0xf9402001,0xf9050401,0xf9402401
+.inst 0xf9050801,0xf9402801,0xf9050c01,0xf9402c01,0xf9051001,0xf9412001,0xf9051401,0xf9412401
+.inst 0xf9051801,0xf9412801,0xf9051c01,0xf9412c01,0xf9052001,0xd2800001,0xf2a00001,0xf2c00001
+.inst 0xf2e85081,0xf9052401,0xd2800741,0xf2a3d101,0xf2c00001,0xf2e00081,0xf9052801,0xd2800001
+.inst 0xf2a00001,0xf2c00001,0xf2e00001,0xf9052c01,0xd2800001,0xf2a00001,0xf2c00001,0xf2e00001
+.inst 0xf9053001,0xd286a621,0xf2ba44a1,0xf2c123a1,0xf2fb0701,0xf9053401,0x4e081fdd
+bl {vg_inv4}
 .inst 0x4e083fbe,0x4e081fdd,0x9108000e,0x910f800f
 bl {vg_secp256k1_mul4_mod_p}
 .inst 0x4e083fbe,0xf902400c,0xf902440d,0xf9024808,0xf9024c09,0x4e081fdd,0x9112000e,0x9103000f
@@ -111,7 +116,7 @@ bl {vg_secp256k1_mul4_mod_p}
 .p2align 6",
         vg_secp256k1_check_point = sym super::ec_secp256k1_compressed::vg_secp256k1_check_point::vg_secp256k1_check_point,
         vg_secp256k1_mul = sym super::ec_secp256k1::vg_secp256k1_mul::vg_secp256k1_mul,
-        vg_secp256k1_inv_mod_p = sym super::ec_secp256k1::vg_secp256k1_inv_mod_p::vg_secp256k1_inv_mod_p,
+        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_secp256k1_mul4_mod_p = sym super::ec_secp256k1::vg_secp256k1_mul4_mod_p::vg_secp256k1_mul4_mod_p,
     )
 }

@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Rc2.AArch64.Lookup
 public import VerifiedGarbage.Proof.Framework.AArch64.Tbl
 import VerifiedGarbage.Proof.Framework.CallLay
+public import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
 import VerifiedGarbage.Proof.Framework.AArch64.SimdMem
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
@@ -185,24 +186,48 @@ theorem low_byte (v : BitVec 128) :
   · simp [h, show i < 32 by omega_using [h]]
   · simp [h]
 
-theorem piLookup_eq : piLookup = loadTable (fun k => Spec.Rc2.piTable.getD k 0) ++
+/-- PITABLE is in the table registers. -/
+def PiTable (s : State) : Prop := ∀ k < 256, tbyte s.v k = Spec.Rc2.piTable.getD k 0
+
+theorem loadPi_ok (s : State) :
+    WP isa (.block loadPi) s fun s' => PiTable s' ∧ Keep [.x6, .x7] s s' :=
+  WP.mono (loadTable_ok s _) fun _ ⟨arow, _, ag, am, ard, awr, _⟩ =>
+    ⟨arow, fun r hr => ag r (fun e => hr (by simp [e])) (fun e => hr (by simp [e])), am, ard, awr⟩
+
+/-- The code writes no table register. -/
+def keepsTable (c : Prog isa) : Bool :=
+  (instrs c).all fun i => (List.range 16).all fun r => vdstOf i != some (treg r)
+
+/-- Code that writes no table register keeps PITABLE. -/
+theorem keepTable {c : Prog isa} (hc : keepsTable c = true) {s : State} {P : State → Prop}
+    (h : WP isa c s P) (hs : PiTable s) : WP isa c s fun s' => PiTable s' ∧ P s' := by
+  obtain ⟨t, s', he, hp⟩ := h
+  refine ⟨t, s', he, fun k hk => ?_, hp⟩
+  have hr : s'.v (treg (k / 16)) = s.v (treg (k / 16)) := Exec.vec (fun i hi => by
+    have h := List.all_eq_true.mp (List.all_eq_true.mp hc i hi) (k / 16)
+      (List.mem_range.mpr (by omega_using [hk]))
+    simpa using h) he
+  rw [← hs k hk, tbyte, tbyte, hr]
+
+theorem keepTable_run {is : List Instr} (hc : keepsTable (.block is) = true) {s s' : State}
+    (h : runBlock isa is s = some s') (hs : PiTable s) : PiTable s' := by
+  obtain ⟨_, _, _, ht, rfl⟩ := keepTable (P := (· = s')) hc (WP.of_runBlock ⟨s', h, rfl⟩) hs
+  exact ht
+
+theorem piLookup_eq : piLookup =
     (([.vop (.dup .b16 .v0 .x8)] : List Instr) ++ (quarters true ++ (select true ++
       (([.umov .w .x8 .v0 0] : List Instr) ++ mask .x8 8)))) := by
   simp only [piLookup, List.append_assoc]
 
-theorem piLookup_ok (s : State) :
+theorem piLookup_ok (s : State) (table : PiTable s) :
     WP isa (.block piLookup) s (fun s' =>
       s'.gpr .x8 = (Spec.Rc2.pi ((s.gpr .x8).setWidth 8)).setWidth 64 ∧
       Keep [.x8, .x3, .x6, .x7] s s') := by
-  rw [piLookup_eq, WP.block_append_iff]
-  refine WP.mono (loadTable_ok s _) fun a ⟨arow, _, ag, am, ard, awr, _⟩ => ?_
-  have ak : Keep [.x6, .x7] s a := ⟨fun r hr => ag r (fun e => hr (by simp [e]))
-    (fun e => hr (by simp [e])), am, ard, awr⟩
   let X := (s.gpr .x8).setWidth 8
-  let b := a.setV .v0 (bc ((a.gpr .x8).setWidth 8))
+  let b := s.setV .v0 (bc ((s.gpr .x8).setWidth 8))
   have b0 : b.v .v0 = bc X := by
-    simp only [b, v_setV_self, X, ak.reg .x8 (by decide)]
-  rw [WP.block_append_iff]
+    simp only [b, v_setV_self, X]
+  rw [piLookup_eq, WP.block_append_iff]
   refine WP.of_runBlock ⟨b, by rw [runBlock_cons, exec_dupb, runStep_some, runBlock_nil], ?_⟩
   rw [WP.block_append_iff]
   obtain ⟨c, runc, c1, c23, cv, ck⟩ := quarters_run true b
@@ -217,18 +242,18 @@ theorem piLookup_ok (s : State) :
     (fun e he => by rw [(c23 rfl e he).2, b0, vbyte_bc _ he])
   refine WP.of_runBlock ⟨d, rund, ?_⟩
   have tab : tbyte c.v X.toNat = Spec.Rc2.pi X := by
-    have hcb : ∀ w, w ≠ .v0 → w ≠ .v1 → w ≠ .v2 → w ≠ .v3 → w ≠ .v4 → w ≠ .v5 → c.v w = a.v w := by
+    have hcb : ∀ w, w ≠ .v0 → w ≠ .v1 → w ≠ .v2 → w ≠ .v3 → w ≠ .v4 → w ≠ .v5 → c.v w = s.v w := by
       intro w h0 h1 h2 h3 h4 h5
       rw [cv w h1 h2 h3 h4 h5]
       exact v_setV_of_ne _ _ h0
-    rw [tbyte_congr hcb _ X.isLt, arow _ X.isLt]; rfl
+    rw [tbyte_congr hcb _ X.isLt, table _ X.isLt]; rfl
   refine WP.mono (umov_mask_ok d 8 (by decide) (by decide)) fun t ⟨t8, tk, _⟩ => ⟨?_, ?_⟩
   · rw [t8, low_byte, d0 0 (by decide), tab]
   · have kd : Keep [.x8, .x3, .x6, .x7] c t :=
       (⟨fun _ _ => by rw [dv.gpr], dv.mem, dv.rd, dv.wr⟩ : Keep [] c d).weaken (by simp) |>.trans
         (tk.weaken (by simp))
-    have kb : Keep [.x8, .x3, .x6, .x7] a b := ⟨fun _ _ => rfl, rfl, rfl, rfl⟩
-    exact (((ak.weaken (by simp)).trans kb).trans (ck.weaken (by simp))).trans kd
+    have kb : Keep [.x8, .x3, .x6, .x7] s b := ⟨fun _ _ => rfl, rfl, rfl, rfl⟩
+    exact (kb.trans (ck.weaken (by simp))).trans kd
 
 /-! ## Schedule words -/
 

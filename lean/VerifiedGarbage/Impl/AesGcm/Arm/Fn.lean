@@ -42,9 +42,6 @@ def streamFinish : Prog isa := scrubAll 0 2608 (Impl.StackScratch.Arm.withStackS
 /-- `vg_aes_gcm_stream_verify`. -/
 def streamVerify : Prog isa := scrubAll 32 2608 (Impl.StackScratch.Arm.withStackScratch 2592 6 Impl.AesGcm.Arm.streamVerify)
 
-/-- `vg_aes_gcm_seal`. -/
-def «seal» : Prog isa := scrubAll 0 2608 (Impl.StackScratch.Arm.withStackScratch 2592 5 Impl.AesGcm.Arm.«seal»)
-
 /-- `vg_aes_gcm_open`. -/
 def «open» : Prog isa := scrubAll 32 2608 (Impl.StackScratch.Arm.withStackScratch 2592 6 Impl.AesGcm.Arm.«open»)
 

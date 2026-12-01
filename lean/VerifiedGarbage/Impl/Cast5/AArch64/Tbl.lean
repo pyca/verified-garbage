@@ -30,6 +30,8 @@ per byte lane, and no S-box lookup reads memory at a secret address:
   0, 64, 128 and 192, exactly one of which is in range of its quarter; `zip`
   turns the four byte planes found back into words, which are combined into
   `f` (`v12`–`v15`) by the round's type; then `(L, R) := (R, L ^ f)`.
+  One round's code serves every round of both directions: branches on the
+  round's type, which is public, select the operations (`byType`).
 
 Timing depends only on the pointers, `rounds`, `n` and loop counters: every
 secret is in a register, and `tbl`, `tbx` and `umull` take a time
@@ -112,9 +114,20 @@ def combine (t j : Nat) : List Instr :=
   (List.range 4).map fun k =>
     if j = 0 then .vop (.mov (fReg k) (wordReg k)) else (op t j).instr (fReg k) (fReg k) (wordReg k)
 
+/-- `c t` for the round's Type `t`, which `x14` (nonzero for 2) and `x13`
+(nonzero for 3) select: it depends on the round's number alone. -/
+def byType (c : Nat → List Instr) : Prog isa :=
+  .ite (.nonzero .x .x14) (.block (c 2)) (.ite (.nonzero .x .x13) (.block (c 3)) (.block (c 1)))
+
+/-- The words of S-box `j`, at its planes in `idxReg`. -/
+def sboxWords (j : Nat) : List Instr := lookup j j ++ words
+
+/-- S-box `j` after the first, taken into `f`. -/
+def fStep (j : Nat) : Prog isa := .seq (.block (sboxWords j)) (byType (combine · j))
+
 /-- `f` of the words whose planes are in `idxReg`, into `fReg`. -/
-def f (t : Nat) : List Instr :=
-  (List.range 4).flatMap fun j => lookup j j ++ words ++ combine t j
+def f : Prog isa :=
+  .seq (.block (sboxWords 0 ++ combine 1 0)) (.seq (fStep 1) (.seq (fStep 2) (fStep 3)))
 
 /-- The power of two in every lane of the rotation. -/
 def mulReg : VReg := .v27
@@ -138,66 +151,78 @@ def feistel : List Instr :=
   (List.range 4).map (fun k => .vop (.mov (aReg k) (bReg k))) ++
   (List.range 4).map (fun k => .vop (.mov (bReg k) (fReg k)))
 
-/-- A round of Type `t` (1, 2 or 3) with the subkeys `Kmᵢ` at `x5` and `Krᵢ`
-at `x5 + 64`; then `x5` to the next round's: up for encryption, down for
-decryption. The batch's pointer, `x4`, which the rotation's power of two
-overwrites, is kept in `x17`. -/
-def round (t : Nat) (up : Bool) : List Instr :=
-  subkeys ++ (List.range 4).map (fun k => (op t 0).instr (fReg k) .v0 (bReg k)) ++
-  (List.range 4).flatMap rotl ++ planes fReg ++ f t ++ feistel ++
-  [if up then .addImm .x .x5 .x5 4 else .subImm .x .x5 .x5 4]
+/-- The next round's Type, from the low two bits of `x8` (0, 1 or 2 for
+Type 1, 2 or 3), which move out: `x14` is nonzero for Type 2, `x13` for
+Type 3. -/
+def typeBits : List Instr :=
+  [.movz .x .x13 1 0, .logic .and .x .x14 .x8 .x13, .lsr .x .x8 .x8 1, .logic .and .x .x13 .x8 .x13,
+   .lsr .x .x8 .x8 1]
 
-/-- Three rounds, of Types 1, 2 and 3 (encryption) or 3, 2 and 1
-(decryption), then the count of groups left (`x7`) down. -/
-def group (up : Bool) : List Instr :=
-  round (if up then 1 else 3) up ++ round 2 up ++ round (if up then 3 else 1) up ++
-    ([.subImm .x .x7 .x7 1] : List Instr)
+/-- The round's start: `I = Kmᵢ ± R` or `Kmᵢ ^ R`. -/
+def mask (t : Nat) : List Instr := (List.range 4).map fun k => (op t 0).instr (fReg k) .v0 (bReg k)
 
-/-- `x7` := `rounds / 4 + 1`: 4 groups for 12 rounds, 5 for 16; `x8` :=
-`rounds - 16`, zero if there are 16; the number of rounds is in `x16`. -/
-def groups : List Instr :=
-  [.lsr .x .x7 .x16 2, .addImm .x .x7 .x7 1, .subImm .x .x8 .x16 16]
+/-- A round, of the Type of `typeBits`, with the subkeys `Kmᵢ` at `x5` and
+`Krᵢ` at `x5 + 64`; then `x5` to the next round's, `x7` bytes on, and `x13`
+zero if none is left (`x8` is 1). The batch's pointer, `x4`, which the
+rotation's power of two overwrites, is kept in `x17`. -/
+def round : Prog isa :=
+  .seq (.block (subkeys ++ typeBits)) (.seq (byType mask)
+    (.seq (.block ((List.range 4).flatMap rotl ++ planes fReg))
+      (.seq f (.block (feistel ++ ([.add .x .x5 .x5 .x7, .subImm .x .x13 .x8 1] : List Instr))))))
+
+/-- The Types of the rounds, two bits each from the first on, with a 1 above
+the last: in order for encryption, from the last back for decryption. -/
+def types (up : Bool) (n : Nat) : Nat :=
+  match up, n with
+  | true, 12 => 0x1924924
+  | true, _ => 0x124924924
+  | false, 12 => 0x1186186
+  | false, _ => 0x118618618
+
+def imm3 (d : Reg) (v : Nat) : List Instr :=
+  [.movz .x d (BitVec.ofNat 16 v) 0, .movk .x d (BitVec.ofNat 16 (v / 2 ^ 16)) 1,
+   .movk .x d (BitVec.ofNat 16 (v / 2 ^ 32)) 2]
+
+/-- The rounds' Types, for 12 rounds or 16 (`x16`). -/
+def typesOf (up : Bool) : Prog isa :=
+  .seq (.block [.subImm .x .x13 .x16 16])
+    (.ite (.zero .x .x13) (.block (imm3 .x8 (types up 16))) (.block (imm3 .x8 (types up 12))))
+
+/-- The first round's subkeys in `x5` and the step to the next's in `x7`:
+for encryption `Km₁` and up, for decryption `Kmₙ`, `x0 + 4 (n - 1)`, and
+down. -/
+def start : Bool → List Instr
+  | true => [.addImm .x .x5 .x0 0, .movz .x .x7 4 0]
+  | false => [.lsl .x .x5 .x16 2, .add .x .x5 .x5 .x0, .subImm .x .x5 .x5 4, .movz .x .x7 0 0,
+      .subImm .x .x7 .x7 4]
+
+/-- The setup for the rounds in the direction `up`. -/
+def dirSetup (up : Bool) : Prog isa := .seq (.block (start up)) (typesOf up)
 
 /-- The rounds on `L` in `A` and `R` in `B`, in place: the subkeys at `x0`,
-their number in `x16`, the table's address in `x9`. Encryption (`up`): rounds
-1–15 in groups of three, then round 16 if there are 16. Decryption: round 16
-if there are 16, then the rest in groups of three, down from the last;
-`x5` starts at `Kmₙ`, `x0 + 4 (rounds - 1)`. -/
-def cipher (up : Bool) : Prog isa :=
-  if up then
-    .seq (.block (([.addImm .x .x5 .x0 0] : List Instr) ++ groups))
-      (.seq (.loop (.block (group true)) (.nonzero .x .x7))
-        (.ite (.zero .x .x8) (.block (round 1 true)) (.block [])))
-  else
-    .seq (.block (([.lsl .x .x5 .x16 2, .add .x .x5 .x5 .x0, .subImm .x .x5 .x5 4] : List Instr) ++
-        groups))
-      (.seq (.ite (.zero .x .x8) (.block (round 1 false)) (.block []))
-        (.loop (.block (group false)) (.nonzero .x .x7)))
+their number in `x16`, the table's address in `x9`; encryption if `x7` is
+zero, decryption otherwise. -/
+def cipher : Prog isa :=
+  .seq (.ite (.zero .x .x7) (dirSetup true) (dirSetup false)) (.loop round (.nonzero .x .x13))
 
 /-! ## Batches -/
 
 /-- Sixteen blocks at `x4`, in place, under the subkeys at `x0`: the batch's
 pointer is kept in `x17` across the rounds, which use `w4`. The output is
 `(Rₙ, Lₙ)`: `storeBatch` writes `B` first. -/
-def batch (up : Bool) : Prog isa :=
+def batch : Prog isa :=
   .seq (.block (loadBatch .x4 ++ ([.addImm .x .x17 .x4 0] : List Instr)))
-    (.seq (cipher up) (.block (([.addImm .x .x4 .x17 0] : List Instr) ++ storeBatch .x4)))
+    (.seq cipher (.block (([.addImm .x .x4 .x17 0] : List Instr) ++ storeBatch .x4)))
 
 /-- The round count crosses calls in `x14`, since the ABI may overwrite
-`x16` and `x17` on entry. Each helper initializes its own table pointer. -/
-def batchFnEnc : Prog isa := .seq (.block [.addImm .x .x16 .x14 0, .adrSym .x9 planesSym]) (batch true)
-def batchFnDec : Prog isa := .seq (.block [.addImm .x .x16 .x14 0, .adrSym .x9 planesSym]) (batch false)
+`x16` and `x17` on entry. The function initializes its own table pointer. -/
+def batchFn : Prog isa := .seq (.block [.addImm .x .x16 .x14 0, .adrSym .x9 planesSym]) batch
 
-def batchFn : Bool → Prog isa
-  | true => batchFnEnc
-  | false => batchFnDec
-
-/-- Both ECB paths and the batched modes share these ciphers. `x10` is
+/-- Both ECB paths and the batched modes share this cipher. `x10` is
 free across the arithmetic and keeps the caller's link. -/
 def batchCall (up : Bool) : Prog isa :=
-  .seq (.block [.addImm .x .x10 .x30 0, .addImm .x .x14 .x16 0])
-    (.seq (.call (if up then "vg_cast5_batch_encrypt" else "vg_cast5_batch_decrypt") (batchFn up))
-      (.block [.addImm .x .x30 .x10 0]))
+  .seq (.block [.addImm .x .x10 .x30 0, .addImm .x .x14 .x16 0, .movz .x .x7 (if up then 0 else 1) 0])
+    (.seq (.call "vg_cast5_batch" batchFn) (.block [.addImm .x .x30 .x10 0]))
 
 /-! ## ECB
 

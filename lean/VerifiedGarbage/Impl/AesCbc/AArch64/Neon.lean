@@ -47,7 +47,7 @@ def chainFrom : Nat → Nat → Prog isa
 /-- One group of (up to) eight blocks. -/
 def decGroup : Prog isa :=
   .seq (loadFrom 7 0)
-    (.seq decrypt8
+    (.seq decrypt8Call
       (.seq (.block [.ldrq .v31 .x2 0])
         (.seq (chainFrom 7 0) (.seq (.block [.strq .v31 .x2 0]) advance))))
 

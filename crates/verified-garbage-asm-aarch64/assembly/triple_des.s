@@ -684,8 +684,10 @@ vg_triple_des_ecb_encrypt:
 	cbnz x13, 26b
 	add x4, x3, #0
 25:
+	add x5, x0, #0
+	movz x7, #8, lsl #0
 	add x14, x30, #0
-	bl {vg_triple_des_batch_encrypt}
+	bl {vg_triple_des_batch}
 	add x30, x14, #0
 	lsr x10, x2, #7
 	cbz x10, 27f
@@ -864,8 +866,11 @@ vg_triple_des_ecb_decrypt:
 	cbnz x13, 26b
 	add x4, x3, #0
 25:
+	add x5, x0, #376
+	movz x7, #0, lsl #0
+	sub x7, x7, #8
 	add x14, x30, #0
-	bl {vg_triple_des_batch_decrypt}
+	bl {vg_triple_des_batch}
 	add x30, x14, #0
 	lsr x10, x2, #7
 	cbz x10, 27f

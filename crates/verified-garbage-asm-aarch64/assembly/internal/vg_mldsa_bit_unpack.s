@@ -7,8 +7,6 @@
 vg_mldsa_bit_unpack:
 	movz x13, #57345, lsl #0
 	movk x13, #127, lsl #16
-	movk x13, #0, lsl #32
-	movk x13, #0, lsl #48
 	sub x9, x1, #96
 	cbz x9, 20f
 	sub x9, x1, #128
@@ -19,12 +17,8 @@ vg_mldsa_bit_unpack:
 	cbz x9, 26f
 	movz x12, #0, lsl #0
 	movk x12, #8, lsl #16
-	movk x12, #0, lsl #32
-	movk x12, #0, lsl #48
 	movz x15, #65535, lsl #0
 	movk x15, #15, lsl #16
-	movk x15, #0, lsl #32
-	movk x15, #0, lsl #48
 	movz x11, #128, lsl #0
 28:
 	movz x9, #0, lsl #0
@@ -62,12 +56,8 @@ vg_mldsa_bit_unpack:
 26:
 	movz x12, #0, lsl #0
 	movk x12, #2, lsl #16
-	movk x12, #0, lsl #32
-	movk x12, #0, lsl #48
 	movz x15, #65535, lsl #0
 	movk x15, #3, lsl #16
-	movk x15, #0, lsl #32
-	movk x15, #0, lsl #48
 	movz x11, #64, lsl #0
 29:
 	movz x9, #0, lsl #0
@@ -129,13 +119,7 @@ vg_mldsa_bit_unpack:
 	b 25f
 24:
 	movz x12, #4096, lsl #0
-	movk x12, #0, lsl #16
-	movk x12, #0, lsl #32
-	movk x12, #0, lsl #48
 	movz x15, #8191, lsl #0
-	movk x15, #0, lsl #16
-	movk x15, #0, lsl #32
-	movk x15, #0, lsl #48
 	movz x11, #32, lsl #0
 210:
 	movz x9, #0, lsl #0
@@ -233,13 +217,7 @@ vg_mldsa_bit_unpack:
 	b 23f
 22:
 	movz x12, #4, lsl #0
-	movk x12, #0, lsl #16
-	movk x12, #0, lsl #32
-	movk x12, #0, lsl #48
 	movz x15, #15, lsl #0
-	movk x15, #0, lsl #16
-	movk x15, #0, lsl #32
-	movk x15, #0, lsl #48
 	movz x11, #128, lsl #0
 211:
 	movz x9, #0, lsl #0
@@ -265,13 +243,7 @@ vg_mldsa_bit_unpack:
 	b 21f
 20:
 	movz x12, #2, lsl #0
-	movk x12, #0, lsl #16
-	movk x12, #0, lsl #32
-	movk x12, #0, lsl #48
 	movz x15, #7, lsl #0
-	movk x15, #0, lsl #16
-	movk x15, #0, lsl #32
-	movk x15, #0, lsl #48
 	movz x11, #32, lsl #0
 212:
 	movz x9, #0, lsl #0

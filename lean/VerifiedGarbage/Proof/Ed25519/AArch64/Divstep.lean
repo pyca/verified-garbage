@@ -31,14 +31,14 @@ class Sound : Prop where
   invert_ok : ∀ {large : Bool} {s : State} {base : Addr}, Scr s base large →
     WP isa VG.Impl.Ed25519.AArch64.Divstep.invert s fun t =>
       env t.mem base 15 = VG.Proof.X25519.invert (env s.mem base 2) ∧
-      KeepRegs (.x19 :: VG.Proof.Mont.AArch64.clob 4 ++ ([.x2, .x20] : List Reg)) s t ∧
+      KeepRegs (.x19 :: VG.Proof.Mont.AArch64.clob 4 ++ ([.x2, .x20, .x21] : List Reg)) s t ∧
       t.gpr .x1 = s.gpr .x1 ∧ Outside base 192 512 s.mem t.mem
 
 /-- `[slot 15] = [slot 2]^(p - 2)`. -/
 theorem invert_ok [Sound] {s : State} {base : Addr} (hs : Scr s base large) :
     WP isa VG.Impl.Ed25519.AArch64.Divstep.invert s fun t =>
       env t.mem base 15 = VG.Proof.X25519.invert (env s.mem base 2) ∧
-      KeepRegs (.x19 :: VG.Proof.Mont.AArch64.clob 4 ++ ([.x2, .x20] : List Reg)) s t ∧
+      KeepRegs (.x19 :: VG.Proof.Mont.AArch64.clob 4 ++ ([.x2, .x20, .x21] : List Reg)) s t ∧
       t.gpr .x1 = s.gpr .x1 ∧ Outside base 192 512 s.mem t.mem :=
   Sound.invert_ok hs
 

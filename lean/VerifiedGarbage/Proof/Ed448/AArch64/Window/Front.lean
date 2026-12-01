@@ -151,14 +151,10 @@ theorem decode_ok (hR : RecoverOk) {s : State} {base : Addr} (hs : Scr s base) (
     (by decide) (Ne.symm hxo12) fun s7 k7 bd7 sm7 e7 => WP.block_nil ?_)
   obtain hs7 := k7.scr hs6
   -- The sign bit, the check of `x = 0`, the mask, and the swap.
-  simp only [List.append_assoc]
-  rw [WP.block_append_iff]
-  refine WP.mono (signLoad_ok hs7) fun s8 ⟨x8, m8, k8⟩ => ?_
-  obtain hs8 : Scr s8 base := hs7.of_keeps k8 (by decide)
   obtain hsb : (s.mem (p + BitVec.ofNat 64 56)).toNat / 128 < 2 := by
     have := (s.mem (p + BitVec.ofNat 64 56)).isLt; omega_arith
-  obtain sgn : s8.gpr .x17 = BitVec.ofNat 64 ((s.mem (p + BitVec.ofNat 64 56)).toNat / 128) := by
-    rw [x8, ← sg1,
+  obtain sgn : word s7.mem base SIGN = BitVec.ofNat 64 ((s.mem (p + BitVec.ofNat 64 56)).toNat / 128) := by
+    rw [← sg1,
       k7.mem.word (Or.inl (by simp only [SIGN]; omega_arith)) (Or.inl (by simp only [SIGN, ACC]; omega_arith)) (by decide),
       o6.word (Or.inl (by simp only [SIGN, slot]; omega_arith)) (by decide),
       k5.mem.word (Or.inl (by simp only [SIGN, X2, slot]; omega_arith)) (Or.inl (by simp only [SIGN, CAN]; omega_arith))
@@ -166,12 +162,9 @@ theorem decode_ok (hR : RecoverOk) {s : State} {base : Addr} (hs : Scr s base) (
       k4.mem.word (Or.inl (by simp only [SIGN]; omega_arith)) (Or.inl (by simp only [SIGN, ACC]; omega_arith)) (by decide),
       k3.mem.word (Or.inl (by simp only [SIGN]; omega_arith)) (Or.inl (by simp only [SIGN, ACC]; omega_arith)) (by decide),
       k2.mem.word (Or.inl (by simp only [SIGN]; omega_arith)) (Or.inl (by simp only [SIGN, ACC]; omega_arith)) (by decide)]
-  obtain bd8 : BEnv s8.mem base := m8 ▸ bd7
-  rw [WP.block_append_iff]
-  refine WP.mono (zeroSignF_ok hs8 bd8 xo hxo1 hsb sgn) fun s9 ⟨⟨c3, hc3, b9⟩, lo9, k9, bd9⟩ => ?_
-  obtain hs9 := k9.scr hs8
-  obtain sgn9 : s9.gpr .x17 = BitVec.ofNat 64 ((s.mem (p + BitVec.ofNat 64 56)).toNat / 128) := by
-    rw [k9.regs.1 _ (by decide)]; exact sgn
+  rw [WP.seq_iff]
+  refine WP.mono (zeroSignF_ok hs7 bd7 xo hxo1 hsb sgn) fun s9 ⟨⟨c3, hc3, b9⟩, lo9, sgn9, k9, bd9⟩ => ?_
+  obtain hs9 := k9.scr hs7
   rw [WP.block_append_iff]
   refine WP.mono (negMask_ok hs9 hsb sgn9) fun s10 ⟨m10', mm10, k10⟩ => ?_
   obtain hs10 : Scr s10 base := hs9.of_keeps k10 (by decide)
@@ -204,13 +197,13 @@ theorem decode_ok (hR : RecoverOk) {s : State} {base : Addr} (hs : Scr s base) (
   generalize hx : tt * rootPow (tt * ((u * v) * (u * v))) = x at *
   -- From `s4` to `s9`, the slots but 12, 13 and `X2` keep their values.
   obtain E79 : ∀ i : Fin 22, i ≠ 1 → i ≠ 12 → i ≠ 13 → E s9.mem base i = E s4.mem base i := fun i h1 h12 h13 => by
-    rw [k9.mem.E h1, m8, sm7.env (by simp [h12]), E56 i h13, k5.mem.E h1]
-  obtain x8 : E s8.mem base xo = x := by
-    rw [m8, sm7.env (by simp [hxo12]), E56 xo hxo13, k5.mem.E hxo1, x4]
+    rw [k9.mem.E h1, sm7.env (by simp [h12]), E56 i h13, k5.mem.E h1]
+  obtain x8 : E s7.mem base xo = x := by
+    rw [sm7.env (by simp [hxo12]), E56 xo hxo13, k5.mem.E hxo1, x4]
   rw [x8] at hc3 lo9
   obtain n12 : E s9.mem base 12 = 0 - x := by
     obtain h0 : E s6.mem base 13 = 0 := VG.Proof.X448.AArch64.Base.F_of_words w6
-    rw [k9.mem.E (by decide), m8, e7, Fun.update_self, h0, E56 xo hxo13, k5.mem.E hxo1, x4]
+    rw [k9.mem.E (by decide), e7, Fun.update_self, h0, E56 xo hxo13, k5.mem.E hxo1, x4]
   obtain hD := Proof.Ed448.decodePoint_impl hR (Spec.Ed448.bytesAt s.mem p 57) (bytesAt57_len _ _)
     (Spec.Ed448.decodeLE (Spec.Ed448.bytesAt s.mem p 56)) ((s.mem (p + BitVec.ofNat 64 56)).toNat)
     (by rw [bytesAt57_take]) (by rw [bytesAt57_getD]) Y u v tt x hY hu hv ht hx
@@ -252,7 +245,7 @@ theorem decode_ok (hR : RecoverOk) {s : State} {base : Addr} (hs : Scr s base) (
       exact ⟨fun _ => rfl, fun _ => ⟨⟨hall.1, hall.2.1⟩, hall.2.2⟩⟩
     · rw [ite_eq_right hall]
       exact ⟨fun h => absurd ⟨h.1.1, h.1.2, h.2⟩ hall, fun h => absurd h (by simp)⟩
-  · rw [kt.regs.1 _ (by decide), k11.1 _ (by decide), k10.1 _ (by decide), b9, k8.1 _ (by decide),
+  · rw [kt.regs.1 _ (by decide), k11.1 _ (by decide), k10.1 _ (by decide), b9,
       k7.regs.1 _ (by decide), k6.1 _ (by decide), b5, k4.regs.1 _ (by decide), k3.regs.1 _ (by decide),
       k2.regs.1 _ (by decide), b1]
     simp only [BitVec.or_assoc]
@@ -268,15 +261,14 @@ theorem decode_ok (hR : RecoverOk) {s : State} {base : Addr} (hs : Scr s base) (
   · rw [kk i hi h1 h3 h4 h5 hix, e1' i hiy h10]
   · rw [kk 10 (by decide) (by decide) (by decide) (by decide) (by decide)
       (by rcases hxy with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> decide), one1]
-  · exact ((((((((((k1.mono (by decide)).trans (k2.regs.mono (by decide))).trans (k3.regs.mono (by decide))).trans
+  · exact (((((((((k1.mono (by decide)).trans (k2.regs.mono (by decide))).trans (k3.regs.mono (by decide))).trans
       (k4.regs.mono (by decide))).trans (k5.regs.mono (by decide))).trans (k6.mono (by decide))).trans
-      (k7.regs.mono (by decide))).trans (k8.mono (by decide))).trans (k9.regs.mono (by decide))).trans
+      (k7.regs.mono (by decide))).trans (k9.regs.mono (by decide))).trans
       ((k10.mono (by decide)).trans (k11.mono (by decide)))).trans (kt.regs.mono (by decide))
   · have d6 : DFrame base s5.mem s6.mem := DFrame.of_outside o6 (by simp only [slot]; omega_arith)
-    obtain d8 : DFrame base s7.mem s8.mem := by rw [m8]; exact fun _ _ _ _ => rfl
     obtain d11 : DFrame base s9.mem s11.mem := by rw [mm11, mm10]; exact fun _ _ _ _ => rfl
-    exact ((((((((d1.trans (fkeep_dframe k2)).trans (DFrame.of_outside2 (Nat.le_refl _) k3.mem)).trans (fkeep_dframe k4)).trans
-      (cframe_dframe k5.mem)).trans d6).trans (fkeep_dframe k7)).trans d8).trans
+    exact (((((((d1.trans (fkeep_dframe k2)).trans (DFrame.of_outside2 (Nat.le_refl _) k3.mem)).trans (fkeep_dframe k4)).trans
+      (cframe_dframe k5.mem)).trans d6).trans (fkeep_dframe k7)).trans
       ((cframe_dframe k9.mem).trans d11)).trans (fkeep_dframe kt)
 
 end VG.Proof.Ed448.AArch64

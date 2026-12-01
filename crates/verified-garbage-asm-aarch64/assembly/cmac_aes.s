@@ -743,6 +743,7 @@ vg_cmac_aes_finish_neon:
 	movz x8, #0, lsl #0
 	movz x9, #0, lsl #0
 	movz x10, #0, lsl #0
+	movz x11, #0, lsl #0
 	movz x12, #0, lsl #0
 	movz x16, #0, lsl #0
 	movz x17, #0, lsl #0

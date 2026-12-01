@@ -19,16 +19,6 @@ namespace VG.Proof.AesGcm
 open VG.Spec.Gcm
 
 
-/-- `sealPrepared16RoundsContract`, whatever `work` is. -/
-def sealPrepared16ScratchContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  sealPreparedScratchSig.contract A
-    (pre := fun ctx rounds nonce nonceLen aad aadLen data len tag _work =>
-      Proof.Gcm.sealPrepared16Pre A.ptrBits ctx rounds nonce nonceLen aad aadLen data len tag)
-    (post := fun ctx rounds nonce nonceLen aad aadLen data len tag _work =>
-      sealRoundsPost A.ptrBits ctx rounds nonce nonceLen aad aadLen data len tag)
-    (writeArgs := true) (stack := stack)
-
-
 /-- `openPrepared16RoundsContract`, whatever `work` is. -/
 def openPrepared16ScratchContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   openPreparedScratchSig.contract A
@@ -96,27 +86,6 @@ theorem preparedPowers16Repr_of_zeroMem {m : Mem} {p : Addr} (h : ∀ i < 128 * 
   preparedPowers16Repr_congr (m₁ := fun _ => 0) h (preparedPowers16Repr_zeroMem p)
 
 variable (pb : Nat)
-
-theorem sealPrepared16Pre_local : ∀ vs m₁ m₂, vs.length = (Proof.Gcm.sealPrecomputedSig.words pb).length →
-    (∀ b ∈ Sig.bufs Proof.Gcm.sealPrecomputedSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-    Curry.apply (Proof.Gcm.sealPrecomputedSig.words pb) (Proof.Gcm.sealPrepared16Pre pb) vs m₁ →
-      Curry.apply (Proof.Gcm.sealPrecomputedSig.words pb) (Proof.Gcm.sealPrepared16Pre pb) vs m₂ := by
-  intro vs m₁ m₂ hlen hb h
-  obtain ⟨ctx, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 8) hlen
-  replace hlen := Nat.succ.inj hlen
-  iterate 8
-    obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-  obtain rfl := List.eq_nil_of_length_eq_zero hlen
-  simp only [Proof.Gcm.sealPrecomputedSig, Proof.Gcm.sealPrecomputedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-    forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
-  have hc := agree_of hb.1
-  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
-    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr] (Proof.Gcm.sealPrepared16Pre pb) _ m₁ at h
-  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
-    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr] (Proof.Gcm.sealPrepared16Pre pb) _ m₂
-  dsimp only [Curry.apply, Proof.Gcm.sealPrepared16Pre, ArgWord.ofRaw] at h ⊢
-  exact ⟨h.1, preparedPowers16Repr_congr hc h.2⟩
 
 theorem openPrepared16Pre_local : ∀ vs m₁ m₂, vs.length = (Proof.Gcm.openPrecomputedSig.words pb).length →
     (∀ b ∈ Sig.bufs Proof.Gcm.openPrecomputedSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →

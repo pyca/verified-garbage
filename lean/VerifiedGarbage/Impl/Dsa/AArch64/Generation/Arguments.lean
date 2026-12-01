@@ -35,7 +35,7 @@ def candidateArguments (pLen qLen : Nat) : List HeaderArgument :=
    ⟨21, .frame 5 VG.Impl.Dsa.Generation.Layout.exponent⟩, ⟨22, .ones⟩]
 
 def candidateFromFrame (pLen qLen : Nat) : Prog isa :=
-  .seq (.block (headerArguments (candidateArguments pLen qLen))) candidateBuild
+  .seq (.block (headerArguments (candidateArguments pLen qLen))) candidateBuildCall
 
 /-- AArch64's actual width is slot 17 and draw width is slot 18. -/
 def primeArguments (candidate len draw checks : Nat) : List HeaderArgument :=

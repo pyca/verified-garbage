@@ -24,10 +24,8 @@ open VG.AArch64
 -- (`Lit`) read.
 materialize_table sboxCompiled 8
 
--- Pairs of rounds and the exchange of the halves, once.
-materialize_value roundPairEncrypt := roundPair .encrypt
-materialize_value roundPairDecrypt := roundPair .decrypt
-materialize_value swapHalves
+-- A round, once.
+materialize_value round
 
 def sbox0 : Prog isa := .block (sboxCode 0)
 def sbox1 : Prog isa := .block (sboxCode 1)

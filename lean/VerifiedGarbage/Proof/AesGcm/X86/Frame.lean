@@ -346,20 +346,6 @@ theorem seal_framed :
 /-! `seal` and `open` in a frame of 768 bytes of working space, for an implementation of CTR
 that needs no more (`WSize`). -/
 
-theorem sealFrameSat_preS : ∃ s, (Proof.AesGcm.sealRoundsContract X86.abi 844).pre s := by
-  implies_sat [Proof.AesGcm.sealRoundsContract, Spec.Gcm.sealSig, Spec.Gcm.sealPre, Proof.AesGcm.sealRoundsPost,
-    X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
-    [sealFrameSat, sealSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using sealFrameSat
-
-theorem seal_framedS [WSize 768 vg.ctr.scr] :
-    Verified X86.target (Impl.StackScratch.X86.withStackScratch 812 9 («seal» vg.callees))
-      (Proof.AesGcm.sealRoundsContract X86.abi 844) :=
-  X86.Verified.stackScratch (sig := Spec.Gcm.sealSig) (nm := "work") (e := .u64)
-    (n := 96) (pre := Spec.Gcm.sealPre X86.abi.ptrBits)
-    (post := Proof.AesGcm.sealRoundsPost X86.abi.ptrBits) (wa := true) (stack := 32)
-    (bytes := 812) (seal_verifiedS (vg := vg)) (by decide) (seal_noEsp vg)
-    (seal_stackUse vg) (sealPre_local _) (sealPost_local _) (fun vs m m₁ m₂ r hl _ => sealPostOut_local _ vs m m₁ m₂ r hl) sealFrameSat_preS
-
 /-- A state satisfying `vg_aes_gcm_open`'s precondition, without the working
 space: its ten argument slots at `0x8004`. -/
 def openFrameSat : State :=

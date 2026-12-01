@@ -166,6 +166,24 @@ theorem verifiedScrubbedOfFillI {c e b : Prog isa} {n : String} {k : Contract is
     noResidue_scrubAll (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hdc (Code.all_of_allInstrs ha)
       (fun s₁ s₂ hp m hm => by rw [hn m hm]; exact hsy s₁ s₂ hp) hrb, fun ty _ h => by cases ty <;> cases h⟩
 
+/-- `verifiedScrubbedOfFillI` with the registers cleared by a call (`scrubOfC`). -/
+theorem verifiedScrubbedOfFillIC {c e b : Prog isa} {n : String} {k : Contract isa} {W rb : Nat}
+    (hv : Verified target c k) (hok : ScrubAllOk k W rb) (hc : c = Code.fillCallsI n b e)
+    (hb : sideAll (fun i => !i.writesDit) b = true) (hbd : b.aarch64Depth = 0)
+    (he : sideAllI (fun i => !i.writesDit) e = true) (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0)
+    (hd : 16 * e.aarch64Depth ≤ W) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64)
+    (hsy : ∀ s₁ s₂, k.pub s₁ s₂ → s₁.syms n = s₂.syms n) :
+    VerifiedScrubbed target (scrubOfC W rb c) k rb := by
+  obtain ⟨ha, hn⟩ := fillCallsI_ok (n := n) hb he
+  have hdc : 16 * c.aarch64Depth ≤ W := by
+    have := Code.aarch64Depth_fillCallsI_le n b e
+    rw [hc]
+    omega_using [hbd, hd, this]
+  subst hc
+  exact ⟨Verified.scrubAllC (Clear.of_wf _) hv hW hrb hok,
+    noResidue_scrubAllC (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hdc (Code.all_of_allInstrs ha)
+      (fun s₁ s₂ hp m hm => by rw [hn m hm]; exact hsy s₁ s₂ hp) hrb, fun ty _ h => by cases ty <;> cases h⟩
+
 end AArch64.Scrub
 
 end VG

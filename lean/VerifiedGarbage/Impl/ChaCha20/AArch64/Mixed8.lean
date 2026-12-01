@@ -48,11 +48,18 @@ def prepare : Prog isa := .seq (.block Mixed5.saveArgs)
   (.seq (.block Rows6.setup)
     (.seq (.block (Mixed5.counter 6)) (.block VG.Impl.ChaCha20.AArch64.load)))
 
+/-- `prepare` but for the integer block's load. -/
+def prepareVec : Prog isa := .seq (.block Mixed5.saveArgs)
+  (.seq (.block Rows6.setup) (.block (Mixed5.counter 6)))
+
 def spill (offset : Nat) : Prog isa :=
   .seq (.block [.addImm .x .x1 .x20 offset]) (.block VG.Impl.ChaCha20.AArch64.finish)
 
 def second : Prog isa := .seq (spill 0)
   (.seq (.block (Mixed5.counter 1)) (.block VG.Impl.ChaCha20.AArch64.load))
+
+/-- `second` but for the integer block's load. -/
+def secondVec : Prog isa := .seq (spill 0) (.block (Mixed5.counter 1))
 
 /-- Row `k` of the integer blocks' keystream (spilled at `x3`) XORed with the
 source (at `r`) into the destination (at `x1`). -/

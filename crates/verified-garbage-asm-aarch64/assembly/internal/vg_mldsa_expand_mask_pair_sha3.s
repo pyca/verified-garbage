@@ -453,84 +453,48 @@ vg_mldsa_expand_mask_pair_sha3:
 	movk x9, #65327, lsl #48
 	mov v19.d[1], x9
 	movz x9, #16, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v23.4s, w9
 	movz x9, #1, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v23.s[1], w9
 	movz x9, #16, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v23.s[2], w9
 	movz x9, #1, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v23.s[3], w9
 	movz x9, #65535, lsl #0
 	movk x9, #15, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v22.4s, w9
 	movz x9, #65535, lsl #0
 	movk x9, #15, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v22.s[1], w9
 	movz x9, #65535, lsl #0
 	movk x9, #15, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v22.s[2], w9
 	movz x9, #65535, lsl #0
 	movk x9, #15, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v22.s[3], w9
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v20.4s, w9
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v20.s[1], w9
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v20.s[2], w9
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v20.s[3], w9
 	movz x9, #0, lsl #0
 	movk x9, #8, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v21.4s, w9
 	movz x9, #0, lsl #0
 	movk x9, #8, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v21.s[1], w9
 	movz x9, #0, lsl #0
 	movk x9, #8, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v21.s[2], w9
 	movz x9, #0, lsl #0
 	movk x9, #8, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v21.s[3], w9
 	movz x11, #16, lsl #0
 	add x0, x19, #840
@@ -672,84 +636,48 @@ vg_mldsa_expand_mask_pair_sha3:
 	movk x9, #65327, lsl #48
 	mov v19.d[1], x9
 	movz x9, #64, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v23.4s, w9
 	movz x9, #16, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v23.s[1], w9
 	movz x9, #4, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v23.s[2], w9
 	movz x9, #1, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v23.s[3], w9
 	movz x9, #65535, lsl #0
 	movk x9, #3, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v22.4s, w9
 	movz x9, #65535, lsl #0
 	movk x9, #3, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v22.s[1], w9
 	movz x9, #65535, lsl #0
 	movk x9, #3, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v22.s[2], w9
 	movz x9, #65535, lsl #0
 	movk x9, #3, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v22.s[3], w9
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v20.4s, w9
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v20.s[1], w9
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v20.s[2], w9
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v20.s[3], w9
 	movz x9, #0, lsl #0
 	movk x9, #2, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v21.4s, w9
 	movz x9, #0, lsl #0
 	movk x9, #2, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v21.s[1], w9
 	movz x9, #0, lsl #0
 	movk x9, #2, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v21.s[2], w9
 	movz x9, #0, lsl #0
 	movk x9, #2, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	mov v21.s[3], w9
 	movz x11, #16, lsl #0
 	add x0, x19, #840

@@ -19,6 +19,7 @@ import VerifiedGarbage.Proof.Modes.AArch64.Words
 import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Seed.AArch64.Serial
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 
 /-! ### `Seed.AArch64.ModeCore`, which this module and modules that import it used -/
 
@@ -126,12 +127,12 @@ theorem prepare_wp (d : Direction) {s : State} {B : Addr} {rs : List Region} {k 
     simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, List.mem_singleton_self _, sched_sub B⟩
 
 /-- The call keeps the vector registers `v28`, `v27`, `v29`, `v30` and `v31`. -/
-theorem blockCall_vsafe (d : Direction) : vSafe .v28 (blockCall d) = true ∧ vSafe .v27 (blockCall d) = true ∧
-    vSafe .v29 (blockCall d) = true ∧ vSafe .v30 (blockCall d) = true ∧ vSafe .v31 (blockCall d) = true := by
-  -- One evaluation per direction, not one per register.
-  obtain h : (vSafe .v28 (blockCall d) && vSafe .v27 (blockCall d) && vSafe .v29 (blockCall d) &&
-      vSafe .v30 (blockCall d) && vSafe .v31 (blockCall d)) = true := by
-    cases d <;> lit_decide
+theorem blockCall_vsafe : vSafe .v28 blockCall = true ∧ vSafe .v27 blockCall = true ∧
+    vSafe .v29 blockCall = true ∧ vSafe .v30 blockCall = true ∧ vSafe .v31 blockCall = true := by
+  -- One evaluation, not one per register.
+  obtain h : (vSafe .v28 blockCall && vSafe .v27 blockCall && vSafe .v29 blockCall &&
+      vSafe .v30 blockCall && vSafe .v31 blockCall) = true := by
+    lit_decide
   simp only [Bool.and_eq_true] at h
   exact ⟨h.1.1.1.1, h.1.1.1.2, h.1.1.2, h.1.2, h.2⟩
 
@@ -141,16 +142,6 @@ theorem runBlock_v {is : List Instr} {s s' : State} {v : VReg} (hv : ∀ i ∈ i
   obtain w : WP isa (.block is) s fun x => x = s' := WP.of_runBlock ⟨s', e, rfl⟩
   obtain ⟨t, u, he, rfl⟩ := w
   exact Exec.vec (c := .block is) hv he
-
-theorem blockCall_eq (d : Direction) : blockCall d =
-    .call (match d with | .encrypt => "vg_seed_encrypt_blocks" | .decrypt => "vg_seed_decrypt_blocks")
-      (ecb d) := by cases d <;> rfl
-
-theorem ecb_correct (d : Direction) (s : State) (hs : (contract d).pre s) :
-    ∃ t s', Exec isa (ecb d) s t s' ∧ abiPreserved s s' ∧ (contract d).post s s' := by
-  cases d
-  · exact encrypt_correct (Nat.le_refl _) s hs
-  · exact decrypt_correct (Nat.le_refl _) s hs
 
 /-- Block `j` of blocks transformed by ECB. -/
 theorem blockAt_of_ecb {K : Spec.Seed.Schedule} {d : Direction} {m m' : Mem} {D : Addr} {n : Nat}
@@ -187,33 +178,34 @@ theorem crypt_wp (d : Direction) {s : State} {B : Addr} {k : Spec.Seed.Schedule}
   obtain ⟨s₃, e₃, r₃, o₃, m₃, rd₃, wr₃⟩ := addImm_ok s₁ .x0 sb (v := 8 * schedSlot) (by decide)
   obtain ⟨s₄, e₄, r₄, o₄, m₄, rd₄, wr₄⟩ := addImm_ok s₃ .x1 sb (v := 8 * bufSlot) (by decide)
   obtain ⟨s₅, e₅, r₅, o₅, m₅, rd₅, wr₅⟩ := movz_ok s₄ .x2 (v := 16) (by decide)
-  obtain ⟨s₆, e₆, r₆, o₆, m₆, rd₆, wr₆⟩ := addImm_ok s₅ .x3 sb (v := 0) (by decide)
+  obtain ⟨s₅', e₅', r₅', o₅', m₅', rd₅'', wr₅''⟩ := addImm_ok s₅ .x3 sb (v := 0) (by decide)
+  obtain ⟨s₆, e₆, r₆, o₆, m₆, rd₆, wr₆⟩ := movz_ok s₅' .x4 (v := keyStart d) (by cases d <;> decide)
   obtain e₃₆ : runBlock isa ([.addImm .x .x0 sb (8 * schedSlot)] ++ ([.addImm .x .x1 sb (8 * bufSlot)] ++
-      ([.movz .x .x2 (BitVec.ofNat 16 16) 0] ++ [.addImm .x .x3 sb 0]))) s₁ = some s₆ := by
+      ([.movz .x .x2 (BitVec.ofNat 16 16) 0] ++ ([.addImm .x .x3 sb 0] ++ [startArg d])))) s₁ = some s₆ := by
     rw [runBlock_app, e₃, Option.bind_some, runBlock_app, e₄, Option.bind_some, runBlock_app, e₅,
-      Option.bind_some, e₆]
+      Option.bind_some, runBlock_app, e₅', Option.bind_some, startArg, e₆]
   obtain v₆ : ∀ v ∈ [VReg.v27, .v28, .v29, .v30], s₆.v v = s₁.v v := fun v hv => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hv
-    rcases hv with rfl | rfl | rfl | rfl <;> exact runBlock_v (by decide) e₃₆
-  obtain g₆ : ∀ x, x ≠ .x0 → x ≠ .x1 → x ≠ .x2 → x ≠ .x3 → s₆.gpr x = s.gpr x :=
-    fun x h2 h3 h4 h5 => by rw [o₆ x h5, o₅ x h4, o₄ x h3, o₃ x h2]; rfl
-  obtain sb₆ : s₆.gpr sb = B := by rw [g₆ _ (by decide) (by decide) (by decide) (by decide), hB]
+    rcases hv with rfl | rfl | rfl | rfl <;> exact runBlock_v (by cases d <;> decide) e₃₆
+  obtain g₆ : ∀ x, x ≠ .x0 → x ≠ .x1 → x ≠ .x2 → x ≠ .x3 → x ≠ .x4 → s₆.gpr x = s.gpr x :=
+    fun x h2 h3 h4 h5 h6 => by rw [o₆ x h6, o₅' x h5, o₅ x h4, o₄ x h3, o₃ x h2]; rfl
+  obtain sb₆ : s₆.gpr sb = B := by rw [g₆ _ (by decide) (by decide) (by decide) (by decide) (by decide), hB]
   obtain x0₆ : s₆.gpr .x0 = schedAddr B := by
-    rw [o₆ _ (by decide), o₅ _ (by decide), o₄ _ (by decide), r₃]; show s.gpr sb + _ = _; rw [hB]
+    rw [o₆ _ (by decide), o₅' _ (by decide), o₅ _ (by decide), o₄ _ (by decide), r₃]; show s.gpr sb + _ = _; rw [hB]
   obtain x1₆ : s₆.gpr .x1 = bufAt B := by
-    rw [o₆ _ (by decide), o₅ _ (by decide), r₄, o₃ _ (by decide)]; show s.gpr sb + _ = _; rw [hB]
-  obtain x2₆ : s₆.gpr .x2 = BitVec.ofNat 64 16 := by rw [o₆ _ (by decide), r₅]
+    rw [o₆ _ (by decide), o₅' _ (by decide), o₅ _ (by decide), r₄, o₃ _ (by decide)]; show s.gpr sb + _ = _; rw [hB]
+  obtain x2₆ : s₆.gpr .x2 = BitVec.ofNat 64 16 := by rw [o₆ _ (by decide), o₅' _ (by decide), r₅]
   obtain x3₆ : s₆.gpr .x3 = B := by
-    rw [r₆, o₅ _ (by decide), o₄ _ (by decide), o₃ _ (by decide)]
+    rw [o₆ _ (by decide), r₅', o₅ _ (by decide), o₄ _ (by decide), o₃ _ (by decide)]
     show s.gpr sb + _ = _; rw [hB]; exact BitVec.add_zero _
-  obtain mem₆ : s₆.mem = s.mem := by rw [m₆, m₅, m₄, m₃]; rfl
-  obtain rd₆' : s₆.rd = s.rd := by rw [rd₆, rd₅, rd₄, rd₃]; rfl
-  obtain wr₆' : s₆.wr = s.wr := by rw [wr₆, wr₅, wr₄, wr₃]; rfl
-  show WP isa (.seq (.block cryptHead) (.seq (blockCall d) (.block cryptTail))) s _
+  obtain mem₆ : s₆.mem = s.mem := by rw [m₆, m₅', m₅, m₄, m₃]; rfl
+  obtain rd₆' : s₆.rd = s.rd := by rw [rd₆, rd₅'', rd₅, rd₄, rd₃]; rfl
+  obtain wr₆' : s₆.wr = s.wr := by rw [wr₆, wr₅'', wr₅, wr₄, wr₃]; rfl
+  show WP isa (.seq (.block (cryptHead d)) (.seq blockCall (.block cryptTail))) s _
   refine WP.seq (WP.of_runBlock ⟨s₆, by
-    rw [show cryptHead = [.vop (.dup .d2 .v28 .x30), .vop (.dup .d2 .v27 sb), .vop (.dup .d2 .v29 .x23),
+    rw [show cryptHead d = [.vop (.dup .d2 .v28 .x30), .vop (.dup .d2 .v27 sb), .vop (.dup .d2 .v29 .x23),
       .vop (.dup .d2 .v30 .x24)] ++ ([.addImm .x .x0 sb (8 * schedSlot)] ++ ([.addImm .x .x1 sb (8 * bufSlot)] ++
-      ([.movz .x .x2 (BitVec.ofNat 16 16) 0] ++ [.addImm .x .x3 sb 0]))) from rfl,
+      ([.movz .x .x2 (BitVec.ofNat 16 16) 0] ++ ([.addImm .x .x3 sb 0] ++ [startArg d])))) from rfl,
       runBlock_app, e₁, Option.bind_some, e₃₆], ?_⟩)
   -- The call.
   obtain sub : ∀ off len, off + len ≤ 1456 → ∃ r' ∈ s₆.wr, ∃ o,
@@ -222,20 +214,19 @@ theorem crypt_wp (d : Direction) {s : State} {B : Addr} {k : Spec.Seed.Schedule}
   obtain sub0 : ∃ r' ∈ s₆.wr, ∃ o, B = r'.base + BitVec.ofNat 64 o ∧ o + 976 ≤ r'.len := by
     obtain ⟨r', h1, o, h2, h3⟩ := sub 0 976 (by decide)
     exact ⟨r', h1, o, by rw [← h2]; exact (BitVec.add_zero B).symm, h3⟩
-  obtain w : WP isa (blockCall d) s₆ fun s' => s'.rd = s₆.rd ∧ s'.wr = s₆.wr ∧
+  obtain w : WP isa blockCall s₆ fun s' => s'.rd = s₆.rd ∧ s'.wr = s₆.wr ∧
       Frame [⟨bufAt B, 256⟩, ⟨B, 976⟩] s₆.mem s'.mem ∧ (∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s₆.gpr r) ∧
       Spec.Seed.blocksAt s'.mem (bufAt B) 16 =
         Spec.Seed.ecb (Spec.Seed.scheduleAt s₆.mem (schedAddr B)) d (Spec.Seed.blocksAt s₆.mem (bufAt B) 16) := by
-    rw [blockCall_eq]
-    refine WP.call (k := contract d) (ecb_correct d)
+    refine WP.call (k := contract d) (ecb_correct d (Nat.le_refl _))
       (rd := [⟨schedAddr B, 128⟩]) (wr := [⟨bufAt B, 256⟩, ⟨B, 976⟩]) ?_
       (Covers.right (Covers.of_sub fun r hr => ?_)) (Covers.of_sub fun r hr => ?_)
-      (fun s' hrd hwr _ hf hsv _ hpost => ?_) (by cases d <;> rfl)
+      (fun s' hrd hwr _ hf hsv _ hpost => ?_) rfl
     · simp only [contract, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr,
         State.callEntry_gpr _ (by decide : Reg.x0 ∉ linkRegs), State.callEntry_gpr _ (by decide : Reg.x1 ∉ linkRegs),
         State.callEntry_gpr _ (by decide : Reg.x2 ∉ linkRegs), State.callEntry_gpr _ (by decide : Reg.x3 ∉ linkRegs),
-        x0₆, x1₆, x2₆, x3₆, toNat16]
-      refine ⟨trivial, trivial, sched_buf B,
+        State.callEntry_gpr _ (by decide : Reg.x4 ∉ linkRegs), x0₆, x1₆, x2₆, x3₆, r₆, toNat16]
+      refine ⟨trivial, trivial, trivial, sched_buf B,
         Offset.disjoint_base B (by simp only [schedSlot, bufSlot, scratchSlots]; omega_using [])
           (by simp only [schedSlot, bufSlot, scratchSlots]; omega_using []),
         Offset.disjoint_base B (by simp only [bufSlot, scratchSlots]; omega_using [])
@@ -261,10 +252,10 @@ theorem crypt_wp (d : Direction) {s : State} {B : Addr} {k : Spec.Seed.Schedule}
   obtain v₇ : ∀ v ∈ [VReg.v27, .v28, .v29, .v30], s₇.v v = s₆.v v := fun v hv => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hv
     rcases hv with rfl | rfl | rfl | rfl
-    · exact keepsV_of_vSafe (blockCall_vsafe d).2.1 _ _ _ e₇
-    · exact keepsV_of_vSafe (blockCall_vsafe d).1 _ _ _ e₇
-    · exact keepsV_of_vSafe (blockCall_vsafe d).2.2.1 _ _ _ e₇
-    · exact keepsV_of_vSafe (blockCall_vsafe d).2.2.2.1 _ _ _ e₇
+    · exact keepsV_of_vSafe (blockCall_vsafe).2.1 _ _ _ e₇
+    · exact keepsV_of_vSafe (blockCall_vsafe).1 _ _ _ e₇
+    · exact keepsV_of_vSafe (blockCall_vsafe).2.2.1 _ _ _ e₇
+    · exact keepsV_of_vSafe (blockCall_vsafe).2.2.2.1 _ _ _ e₇
   obtain vv : ∀ v ∈ [VReg.v27, .v28, .v29, .v30], s₇.v v = s₁.v v := fun v hv => by
     rw [v₇ v hv, v₆ v hv]
   refine WP.seq ⟨t₇, s₇, e₇, ?_⟩
@@ -345,10 +336,10 @@ theorem serialCipher_eq (d : Direction) (k : Spec.Seed.Schedule) (b : Spec.Seed.
   cases d <;> rfl
 
 /-- The one-block core enciphers or deciphers the buffer's block under the
-schedule's copy (`Serial.crypt_wp`). -/
-theorem serialArithmetic_wp (d : Direction) {s : State} {B : Addr} {k : Spec.Seed.Schedule} (hB : s.gpr sb = B)
+schedule's copy (`Serial.crypt_wp`), by a call. -/
+theorem serialCrypt_wp (d : Direction) {s : State} {B : Addr} {k : Spec.Seed.Schedule} (hB : s.gpr sb = B)
     (hs : ScrIn s B (serialDirCore d).total) (hr : ReadyAt s.mem B k) :
-    WP isa (.block (Serial.crypt d (8 * bufSlot) (8 * schedSlot))) s fun s' => s'.gpr sb = B ∧
+    WP isa (serialDirCore d).crypt s fun s' => s'.gpr sb = B ∧
       s'.gpr (serialDirCore d).dataReg = s.gpr (serialDirCore d).dataReg ∧
       s'.gpr (serialDirCore d).leftReg = s.gpr (serialDirCore d).leftReg ∧ ReadyAt s'.mem B k ∧
       Frame [coreRegion (serialDirCore d) B] s.mem s'.mem ∧
@@ -357,19 +348,38 @@ theorem serialArithmetic_wp (d : Direction) {s : State} {B : Addr} {k : Spec.See
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   have hB5 : s.gpr .x5 = B := hB
   have hwr : (⟨B, 1456⟩ : Region) ∈ s.wr := hs.wr
-  obtain hrk : ∀ i < 32, InRegions (s.rd ++ s.wr) (s.gpr .x5 + BitVec.ofNat 64 (1232 + 4 * i)) 4 := fun i hi =>
-    ⟨_, List.mem_append_right _ hwr, by
-      rw [hB5]; exact Offset.contains_base B (by omega_using [hi]) (by omega_using [hi])⟩
-  obtain hwb : ∀ i < 4, InRegions s.wr (s.gpr .x5 + BitVec.ofNat 64 (976 + 4 * i)) 4 := fun i hi =>
-    ⟨_, hwr, by rw [hB5]; exact Offset.contains_base B (by omega_using [hi]) (by omega_using [hi])⟩
-  refine WP.mono (Serial.crypt_wp d (s := s) (bufOff := 976) (keyOff := 1232) (by decide) (by decide) hrk hwb)
+  obtain ⟨a, ea, a20, a21, ag, am, ard, awr, asp⟩ := Serial.keyArgs_run d (keyOff := 1232) (by decide) s
+  refine WP.seq (WP.of_runBlock ⟨a, ea, ?_⟩)
+  let c := (a.write .x .x19 (a.gpr .x30)).callEntry
+  have cg : ∀ r, r ≠ .x19 → r ∉ linkRegs → c.gpr r = a.gpr r := fun r h hl =>
+    (State.callEntry_gpr _ hl).trans (RegUpd.gpr_write_of_ne _ _ _ h)
+  have c5 : c.gpr .x5 = B := by rw [cg _ (by decide) (by decide), ag _ (by decide) (by decide), hB5]
+  have crd : c.rd = s.rd := ard
+  have cwr : c.wr = s.wr := awr
+  have cm : c.mem = s.mem := am
+  obtain hrk : ∀ i < 32, InRegions (c.rd ++ c.wr) (c.gpr .x5 + BitVec.ofNat 64 (1232 + 4 * i)) 4 := fun i hi =>
+    ⟨_, List.mem_append_right _ (by rw [cwr]; exact hwr), by
+      rw [c5]; exact Offset.contains_base B (by omega_using [hi]) (by omega_using [hi])⟩
+  obtain hwb : ∀ i < 4, InRegions c.wr (c.gpr .x5 + BitVec.ofNat 64 (976 + 4 * i)) 4 := fun i hi =>
+    ⟨_, by rw [cwr]; exact hwr, by rw [c5]; exact Offset.contains_base B (by omega_using [hi]) (by omega_using [hi])⟩
+  refine CallLink.viaReg_wp ⟨by lit_decide, by lit_decide⟩ (by decide)
+    (Serial.crypt_wp d (s := c) (bufOff := 976) (keyOff := 1232)
+      (by rw [cg _ (by decide) (by decide), a20])
+      (by rw [cg _ (by decide) (by decide), a21, c5, hB5]) (by decide) hrk hwb)
     fun t ⟨tg, tf, tb, trd, twr, _⟩ => ?_
-  rw [hB5] at tf tb
+  rw [c5, cm] at tf tb
+  have keep : ∀ r, r ∉ Serial.cryptRegs → r ∉ linkRegs → r ≠ .x19 → r ≠ .x20 → r ≠ .x21 →
+      (t.write .x .x30 (a.gpr .x30)).gpr r = s.gpr r := fun r h1 h2 h3 h4 h5 => by
+    rw [RegUpd.gpr_write_of_ne _ _ _ (show r ≠ .x30 from fun h => h2 (h ▸ by decide)), tg r h1, cg r h3 h2, ag r h4 h5]
   obtain ready : ReadyAt t.mem B k := readyAt_frame (d := .encrypt) hr tf (fun r hr' => by
     simp only [List.mem_singleton] at hr'; subst r
     rw [blk_eq]
     exact .inr (Region.sub_prefix (by decide)))
-  refine ⟨(tg _ (by decide)).trans hB5, tg _ (by cases d <;> decide), tg _ (by cases d <;> decide), ready, ?_, ?_, trd, twr⟩
+  refine ⟨(keep _ (by decide) (by decide) (by decide) (by decide) (by decide)).trans hB5,
+    keep _ (by cases d <;> decide) (by cases d <;> decide) (by cases d <;> decide) (by cases d <;> decide)
+      (by cases d <;> decide),
+    keep _ (by cases d <;> decide) (by cases d <;> decide) (by cases d <;> decide) (by cases d <;> decide)
+      (by cases d <;> decide), ready, ?_, ?_, trd.trans crd, twr.trans cwr⟩
   · exact tf.sub (fun r hr' => by
       simp only [List.mem_singleton] at hr'; subst r
       exact ⟨_, List.mem_cons_self, Offset.sub_base B (by decide : 976 + 16 ≤ 1360)⟩)
@@ -383,54 +393,6 @@ theorem serialArithmetic_wp (d : Direction) {s : State} {B : Addr} {k : Spec.See
     rw [tb, dirCipher_bytes]
     have hk : Spec.Seed.scheduleAt s.mem (B + BitVec.ofNat 64 1232) = k := hr
     rw [hk, serialCipher_eq]
-
-/-- The serial caller meets the same block interface as the inline arithmetic. -/
-theorem serialCrypt_wp (d : Direction) {s : State} {B : Addr} {k : Spec.Seed.Schedule} (hB : s.gpr sb = B)
-    (hs : ScrIn s B (serialDirCore d).total) (hr : ReadyAt s.mem B k) :
-    WP isa (serialDirCore d).crypt s fun s' => s'.gpr sb = B ∧
-      s'.gpr (serialDirCore d).dataReg = s.gpr (serialDirCore d).dataReg ∧
-      s'.gpr (serialDirCore d).leftReg = s.gpr (serialDirCore d).leftReg ∧ ReadyAt s'.mem B k ∧
-      Frame [coreRegion (serialDirCore d) B] s.mem s'.mem ∧
-      (∀ j < (serialDirCore d).G, Spec.Aes.bytesAt s'.mem (blkAddr (serialDirCore d) B j) (8 * (serialDirCore d).bw) =
-        dirCipher d k (Spec.Aes.bytesAt s.mem (blkAddr (serialDirCore d) B j) (8 * (serialDirCore d).bw))) ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr := by
-  cases d with
-  | decrypt => exact serialArithmetic_wp .decrypt hB hs hr
-  | encrypt =>
-    obtain ⟨a, ea, a19, ag, am, ard, awr⟩ := Modes.AArch64.movR_ok s .x19 .x30
-    change WP isa (.seq (.block [movR .x19 .x30])
-      (.seq (.call "vg_seed_serial_encrypt" serialCryptRaw) (.block [movR .x30 .x19]))) s _
-    refine WP.seq (WP.of_runBlock ⟨a, ea, ?_⟩)
-    let b := a.callEntry
-    have bB : b.gpr sb = B :=
-      (State.callEntry_gpr a (by decide)).trans ((ag sb (by decide)).trans hB)
-    have bs : ScrIn b B (serialDirCore .encrypt).total :=
-      ⟨by rw [show b.wr = a.wr from rfl, awr]; exact hs.wr, hs.fit⟩
-    have br : ReadyAt b.mem B k := by rw [show b.mem = a.mem from rfl, am]; exact hr
-    obtain ⟨tr, u, eu, pu, gu⟩ := WP.gprs (serialArithmetic_wp .encrypt bB bs br)
-      (rs := [.x19, .x30]) (by lit_decide) rfl
-    have ret : isa.ret b u = some u := by
-      simp only [isa, VG.AArch64.ret, gu .x30 (by decide), ↓reduceIte]
-    have call : WP isa (.call "vg_seed_serial_encrypt" serialCryptRaw) a
-        (fun t => t = u) := ⟨_, u, Exec.call (call_callEntry a) eu ret, rfl⟩
-    refine WP.seq (WP.mono call fun t ht => ?_)
-    subst t
-    obtain ⟨v, ev, v30, vg, vm, vrd, vwr⟩ := Modes.AArch64.movR_ok u .x30 .x19
-    refine WP.of_runBlock ⟨v, ev, ?_⟩
-    obtain ⟨ub, ud, ul, ur, uf, out, urd, uwr⟩ := pu
-    refine ⟨(vg sb (by decide)).trans ub, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · rw [vg _ (by decide), ud, State.callEntry_gpr a (by decide), ag _ (by decide)]
-    · rw [vg _ (by decide), ul, State.callEntry_gpr a (by decide), ag _ (by decide)]
-    · rw [vm]; exact ur
-    · rw [vm]
-      simpa only [b, State.callEntry_mem, am] using uf
-    · intro j hj
-      rw [vm]
-      have h := out j hj
-      rw [show b.mem = a.mem from rfl, am] at h
-      exact h
-    · rw [vrd, urd, show b.rd = a.rd from rfl, ard]
-    · rw [vwr, uwr, show b.wr = a.wr from rfl, awr]
 
 /-- SEED's one-block core for the direction `d` meets what the modes need. -/
 def serialDirCoreSpec (d : Direction) : BlockSpec (serialDirCore d) where
@@ -466,8 +428,8 @@ end
 
 The core's `crypt` calls the ECB code, which overwrites the return address
 (`x30`): `crypt` keeps it in `v28`, which no instruction of the callee
-writes, and moves it back (`crypt_keeps_x30`). The one-block encryption core keeps its link in `x19` around its shared
-call; the decryption core remains inline (`serialCrypt_keeps_x30`). `keeps_x30`
+writes, and moves it back (`crypt_keeps_x30`). The one-block core keeps its link in `x19` around its shared
+call (`serialCrypt_keeps_x30`). `keeps_x30`
 proves that a mode's code keeps `x30`, `crypt` being the only code with a
 call.
 -/
@@ -490,16 +452,16 @@ theorem block_det {is : List Instr} {s s₁ s' : State} {t : List Leak} (h : Exe
   exact (Exec.det h he).2
 
 theorem crypt_keeps_x30_aux (d : Direction) {s s₁ s₂ s' : State} {t₁ t₂ t₃ : List Leak}
-    (hA : Exec isa (.block cryptHead) s t₁ s₁) (hC : Exec isa (blockCall d) s₁ t₂ s₂)
+    (hA : Exec isa (.block (cryptHead d)) s t₁ s₁) (hC : Exec isa blockCall s₁ t₂ s₂)
     (hB : Exec isa (.block cryptTail) s₂ t₃ s') : s'.gpr .x30 = s.gpr .x30 := by
   -- `v28` after the head.
   have v28₁ : s₁.v .v28 = ofVDwords (s.gpr .x30) (s.gpr .x30) := by
-    have w : WP isa (.block ([.vop (.dup .d2 .v28 .x30)] ++ cryptHead.tail)) s fun x => x = s₁ := ⟨t₁, s₁, hA, rfl⟩
+    have w : WP isa (.block ([.vop (.dup .d2 .v28 .x30)] ++ (cryptHead d).tail)) s fun x => x = s₁ := ⟨t₁, s₁, hA, rfl⟩
     obtain ⟨_, u, hu, w⟩ := WP.block_append_iff.mp w
     obtain ⟨t', u', hu', hq⟩ := w
     rw [block_det hu (dup_ok s .v28 .x30)] at hu'
-    rw [← hq, Exec.vec (c := .block cryptHead.tail) (by decide) hu', RegUpd.v_setV_self]
-  have v28₂ : s₂.v .v28 = s₁.v .v28 := keepsV_of_vSafe (blockCall_vsafe d).1 _ _ _ hC
+    rw [← hq, Exec.vec (c := .block (cryptHead d).tail) (by cases d <;> decide) hu', RegUpd.v_setV_self]
+  have v28₂ : s₂.v .v28 = s₁.v .v28 := keepsV_of_vSafe (blockCall_vsafe).1 _ _ _ hC
   have hs' := block_det hB (by
     rw [show cryptTail = [.umov .x sb .v27 0] ++ ([.umov .x .x30 .v28 0] ++ ([.umov .x .x23 .v29 0] ++
       [.umov .x .x24 .v30 0])) from rfl, runBlock_app, umov_ok, Option.bind_some, runBlock_app, umov_ok,
@@ -517,29 +479,11 @@ theorem crypt_keeps_x30 (d : Direction) : KeepsReg .x30 (dirCore d).crypt := by
     cases hR with
     | seq hC hB => exact crypt_keeps_x30_aux d hA hC hB
 
-theorem movR_value {s t : State} {tr : List Leak} {d n : Reg}
-    (h : Exec isa (.block [movR d n]) s tr t) : t.gpr d = s.gpr n := by
-  obtain ⟨u, eu, hu, -⟩ := Modes.AArch64.movR_ok s d n
-  rw [block_det h eu, hu]
-
 /-- The serial caller keeps its link in `x19`, which the arithmetic does
 not write. The surrounding mode restores its caller's `x19` from its frame. -/
-theorem serialCrypt_keeps_x30 (d : Direction) : KeepsReg .x30 (serialDirCore d).crypt := by
-  cases d with
-  | decrypt => exact Modes.AArch64.keepsReg_of_regSafe (by lit_decide)
-  | encrypt =>
-    intro s tr t h
-    change Exec isa (.seq (.block [movR .x19 .x30])
-      (.seq (.call "vg_seed_serial_encrypt" serialCryptRaw) (.block [movR .x30 .x19]))) s tr t at h
-    cases h with
-    | seq hA hR =>
-      cases hR with
-      | seq hC hB =>
-        have hc : serialCryptRaw.allInstrs (fun i => !clobbers i .x19) = true := by lit_decide
-        rw [Code.allInstrs_eq] at hc
-        have g := Exec.gpr (fun i hi => by simpa using List.all_eq_true.mp hc i hi) hC
-          (.inr (by decide : Reg.x19 ∉ linkRegs))
-        exact (movR_value hB).trans (g.trans (movR_value hA))
+theorem serialCrypt_keeps_x30 (d : Direction) : KeepsReg .x30 (serialDirCore d).crypt :=
+  KeepsReg.seq (Modes.AArch64.keepsReg_of_regSafe (by cases d <;> decide))
+    (CallLink.viaReg_keeps_link (by lit_decide) (by decide))
 
 /-- `WP.gprs` for `x30`, from `KeepsReg` rather than the absence of calls. -/
 theorem WP.gprs' {c : Prog isa} {s : State} {Q : State → Prop} (hk : KeepsReg .x30 c) (h : WP isa c s Q) :

@@ -20,7 +20,7 @@ difference of the code reads its template rather than being built again. -/
 @[expose] public section
 
 namespace VG.Proof.Weierstrass.AArch64.P224Literals
-open VG VG.Impl.Ecdsa.AArch64 VG.Impl.Mont.AArch64
+open VG VG.Impl.Ecdsa.AArch64 VG.Impl.Weierstrass.AArch64 VG.Impl.Mont.AArch64
 
 materialize_template mulPT := mul p224.MP'
 materialize_template addPT := add p224.MP'
@@ -29,11 +29,8 @@ materialize_template mulNT := mul p224.MN'
 materialize_template addNT := add p224.MN'
 materialize_template subNT := sub p224.MN'
 
-materialize_template mulPIT := mul { p224.MP' with tmp := p224.invTmp }
-materialize_template mulNIT := mul { p224.MN' with tmp := p224.invTmp }
-
-materialize_code invFnP := Cfg.invFn p224 (Cfg.pPowI p224)
-materialize_code invFnN := Cfg.invFn p224 (Cfg.nPowI p224)
+materialize_code invFnP := Cfg.invFn p224 (InvCfg.inv (p224.invS p224.MP' p224.C.p))
+materialize_code invFnN := Cfg.invFn p224 (InvCfg.inv (p224.invS p224.MN' p224.C.n))
 materialize_code pPow := Cfg.pPow p224
 materialize_code nPow := Cfg.nPow p224
 materialize_code checkBody := Impl.Ecdh.AArch64.Cfg.checkBody p224

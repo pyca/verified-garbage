@@ -155,7 +155,19 @@ structure Prepared (s₀ s : State) (n : Nat := 0) : Prop where
   sp : s.sp = s₀.sp
   frame : Frame [sr s₀] s₀.mem s.mem
 
- theorem prepare_ok (s : State) (hp : CP s) : WP isa prepare s (Prepared s) := by
+/-- `Prepared` before the integer block's load. -/
+structure PreparedVec (s₀ s : State) : Prop where
+  vec : VG.Proof.ChaCha20.AArch64.Rows6.Holds (VG.Proof.ChaCha20.AArch64.Rows6.pack (ctr (source s₀))) s
+  table : s.v .v30 = VG.Impl.ChaCha20.AArch64.Neon4.rol8Table
+  cnt : source s = ctr (source s₀) 6
+  saved : SavedArgs (s₀.gpr .x2) (s₀.gpr .x1) s
+  keep : ∀ r, ¬ VG.Proof.ChaCha20.AArch64.Words r → r ≠ .x19 → r ≠ .x26 → s.gpr r = s₀.gpr r
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+  sp : s.sp = s₀.sp
+  frame : Frame [sr s₀] s₀.mem s.mem
+
+theorem prepareVec_ok (s : State) (hp : CP s) : WP isa prepareVec s (PreparedVec s) := by
   apply WP.seq
   refine (saveArgs_ok s).mono fun a ⟨hsaved,hg,hm₀,hr,hw,hv,hsp⟩ => ?_
   obtain ha : source a = source s := by
@@ -173,7 +185,6 @@ structure Prepared (s₀ s : State) (n : Nat := 0) : Prop where
     rw [hab.rd,hab.wr,h0,hr,hw]; exact hp.read 12
   obtain hco : InRegions b.wr (b.gpr .x0 + BitVec.ofNat 64 48) 4 := by
     rw [hab.wr,hw,h0]; exact hp.counter
-  apply WP.seq
   refine (counter_ok b (n := 6) (by decide) false hc hco).mono fun c
     ⟨hcm,hcg,hcr,hcw,hcv,hcsp⟩ => ?_
   obtain hcnt : source c = ctr (source s) 6 := by
@@ -191,47 +202,62 @@ structure Prepared (s₀ s : State) (n : Nat := 0) : Prop where
   obtain hcs : SavedArgs (s.gpr .x2) (s.gpr .x1) c := by
     exact ⟨by rw [hcg _ (by decide),hab.gpr _ (by decide)]; exact hsaved.len,
       by rw [hcg _ (by decide),hab.gpr _ (by decide)]; exact hsaved.data⟩
-  obtain hpc : VG.Proof.ChaCha20.AArch64.Pre c := by
-    refine ⟨?_,?_,?_⟩
-    · intro k hk
-      change InRegions (c.rd ++ c.wr) (c.gpr .x0 + BitVec.ofNat 64 (4 * k)) 4
-      rw [hcr,hcw,hab.rd,hab.wr,hr,hw,hcg _ (by decide),h0]
-      exact hp.read ⟨k,hk⟩
-    · intro k hk
-      change InRegions c.wr (c.gpr .x1 + BitVec.ofNat 64 (4 * k)) 4
-      rw [hcw,hab.wr,hw,hcg _ (by decide),hab.gpr _ (by decide),hg _ (by decide) (by decide)]
-      exact hp.data _ _ (by omega_using [hk])
-    · change (⟨c.gpr .x1,256⟩ : Region).Disjoint ⟨c.gpr .x0,64⟩
-      rw [hcg _ (by decide),hcg _ (by decide),hab.gpr _ (by decide),hg _ (by decide) (by decide),h0]
-      exact hp.st_d.symm.sub_left (Region.sub_prefix (by decide : 256 ≤ 512))
-  obtain hload : ∀ i ∈ VG.Impl.ChaCha20.AArch64.load, vdstOf i = none := by
-    intro i hi
-    simp only [VG.Impl.ChaCha20.AArch64.load,List.mem_flatMap] at hi
-    obtain ⟨k,_,hi⟩ := hi
-    simp only [List.mem_singleton] at hi
-    subst i
-    rfl
-  refine (keeps_vectors hload (scalarLoad_ok c hpc)).mono fun d ⟨⟨hd,hm,hdrr,hdwr,hdk⟩,hdv,hdsp,_,_⟩ => ?_
-  refine ⟨?_,?_,?_,?_,?_,?_,hdrr.trans (hcr.trans (hab.rd.trans hr)),
-    hdwr.trans (hcw.trans (hab.wr.trans hw)),hdsp.trans (hcsp.trans (hab.sp.trans hsp)),?_⟩
+  refine ⟨?_,?_,hcnt,hcs,?_,hcr.trans (hab.rd.trans hr),
+    hcw.trans (hab.wr.trans hw),hcsp.trans (hab.sp.trans hsp),?_⟩
   · intro k j hj
-    rw [hdv,hcv]
+    rw [hcv]
     have hbb : VG.Proof.ChaCha20.AArch64.Rows6.Holds
         (VG.Proof.ChaCha20.AArch64.Rows6.pack (fun j => ctr (source a) j)) b := hb
     rw [ha] at hbb
     exact hbb k j hj
-  · rw [hdv,hcv,hbt]
-  · simpa only [VG.Proof.ChaCha20.AArch64.V,hcnt,Nat.repeat] using hd
-  · rw [source,hm,hdk _ VG.Proof.ChaCha20.AArch64.not_words_x0]
-    exact hcnt
-  · exact ⟨by rw [hdk _ (VG.Proof.ChaCha20.AArch64.not_words_preserved (by decide))]; exact hcs.len,
-      by rw [hdk _ (VG.Proof.ChaCha20.AArch64.not_words_preserved (by decide))]; exact hcs.data⟩
+  · rw [hcv,hbt]
   · intro r hnr h21 h22
-    rw [hdk r hnr,hcg r (by intro he; subst r; exact hnr ⟨2,by decide,by rfl⟩),
+    rw [hcg r (by intro he; subst r; exact hnr ⟨2,by decide,by rfl⟩),
       hab.gpr r (by intro he; subst r; exact hnr ⟨2,by decide,by rfl⟩),hg r h21 h22]
-  · rw [hm]
-    rw [hab.mem,hm₀] at hfc
+  · rw [hab.mem,hm₀] at hfc
     exact hfc
+
+theorem load_vdst : ∀ i ∈ VG.Impl.ChaCha20.AArch64.load, vdstOf i = none := by
+  intro i hi
+  simp only [VG.Impl.ChaCha20.AArch64.load,List.mem_flatMap] at hi
+  obtain ⟨k,_,hi⟩ := hi
+  simp only [List.mem_singleton] at hi
+  subst i
+  rfl
+
+theorem prepare_ok (s : State) (hp : CP s) : WP isa prepare s (Prepared s) := by
+  refine WP.seq ((WP.seq_iff.mp (prepareVec_ok s hp)).mono fun _ h =>
+    WP.seq ((WP.seq_iff.mp h).mono fun _ h => WP.seq (h.mono fun c hc => ?_)))
+  obtain h0 : c.gpr .x0 = s.gpr .x0 := hc.keep _ VG.Proof.ChaCha20.AArch64.not_words_x0 (by decide) (by decide)
+  obtain h1 : c.gpr .x1 = s.gpr .x1 := hc.keep _ VG.Proof.ChaCha20.AArch64.not_words_x1 (by decide) (by decide)
+  obtain hpc : VG.Proof.ChaCha20.AArch64.Pre c := by
+    refine ⟨?_,?_,?_⟩
+    · intro k hk
+      change InRegions (c.rd ++ c.wr) (c.gpr .x0 + BitVec.ofNat 64 (4 * k)) 4
+      rw [hc.rd,hc.wr,h0]
+      exact hp.read ⟨k,hk⟩
+    · intro k hk
+      change InRegions c.wr (c.gpr .x1 + BitVec.ofNat 64 (4 * k)) 4
+      rw [hc.wr,h1]
+      exact hp.data _ _ (by omega_using [hk])
+    · change (⟨c.gpr .x1,256⟩ : Region).Disjoint ⟨c.gpr .x0,64⟩
+      rw [h1,h0]
+      exact hp.st_d.symm.sub_left (Region.sub_prefix (by decide : 256 ≤ 512))
+  refine (keeps_vectors load_vdst (scalarLoad_ok c hpc)).mono fun d ⟨⟨hd,hm,hdrr,hdwr,hdk⟩,hdv,hdsp,_,_⟩ => ?_
+  refine ⟨?_,?_,?_,?_,?_,?_,hdrr.trans hc.rd,hdwr.trans hc.wr,hdsp.trans hc.sp,?_⟩
+  · intro k j hj
+    rw [hdv]
+    exact hc.vec k j hj
+  · rw [hdv,hc.table]
+  · simpa only [VG.Proof.ChaCha20.AArch64.V,hc.cnt,Nat.repeat] using hd
+  · rw [source,hm,hdk _ VG.Proof.ChaCha20.AArch64.not_words_x0]
+    exact hc.cnt
+  · exact ⟨by rw [hdk _ (VG.Proof.ChaCha20.AArch64.not_words_preserved (by decide))]; exact hc.saved.len,
+      by rw [hdk _ (VG.Proof.ChaCha20.AArch64.not_words_preserved (by decide))]; exact hc.saved.data⟩
+  · intro r hnr h21 h22
+    rw [hdk r hnr,hc.keep r hnr h21 h22]
+  · rw [hm]
+    exact hc.frame
 
 end VG.Proof.ChaCha20.AArch64.Mixed8
 
@@ -357,16 +383,31 @@ structure Second (s₀ s : State) (n : Nat := 0) : Prop where
   sp : s.sp = s₀.sp
   frame : Frame [sr s₀,lowBuf s₀] s₀.mem s.mem
 
-theorem reload_ok {s₀ s : State} (hp : CP s₀) (h : Spilled s₀ s) :
-    WP isa (.seq (.block (VG.Impl.ChaCha20.AArch64.Mixed5.counter 1))
-      (.block VG.Impl.ChaCha20.AArch64.load)) s (Second s₀) := by
+/-- `Second` before the integer block's load. -/
+structure SecondVec (s₀ s : State) : Prop where
+  vec : VG.Proof.ChaCha20.AArch64.Rows6.Holds (VG.Proof.ChaCha20.AArch64.Rows6.pack
+    (fun j => Nat.repeat innerBlock 5 (ctr (source s₀) j))) s
+  table : s.v .v30 = VG.Impl.ChaCha20.AArch64.Neon4.rol8Table
+  cnt : source s = ctr (source s₀) 7
+  saved : SavedArgs (s₀.gpr .x2) (s₀.gpr .x1) s
+  first : ∀ k (hk : k < 16), s.mem.readW (s₀.gpr .x3 + BitVec.ofNat 64 (4 * k)) 32 =
+    (block (ctr (source s₀) 6))[k]
+  keep : ∀ r, ¬ VG.Proof.ChaCha20.AArch64.Words r → r ≠ .x1 → r ≠ .x19 → r ≠ .x26 →
+    s.gpr r = s₀.gpr r
+  x1 : s.gpr .x1 = s₀.gpr .x3
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+  sp : s.sp = s₀.sp
+  frame : Frame [sr s₀,lowBuf s₀] s₀.mem s.mem
+
+theorem advance_ok {s₀ s : State} (hp : CP s₀) (h : Spilled s₀ s) :
+    WP isa (.block (VG.Impl.ChaCha20.AArch64.Mixed5.counter 1)) s (SecondVec s₀) := by
   obtain hx0 : s.gpr .x0 = s₀.gpr .x0 :=
     h.keep _ VG.Proof.ChaCha20.AArch64.not_words_x0 (by decide) (by decide) (by decide)
   obtain hc : InRegions (s.rd ++ s.wr) (s.gpr .x0 + BitVec.ofNat 64 48) 4 := by
     rw [h.rd,h.wr,hx0]; exact hp.read 12
   obtain ho : InRegions s.wr (s.gpr .x0 + BitVec.ofNat 64 48) 4 := by
     rw [h.wr,hx0]; exact hp.counter
-  apply WP.seq
   refine (counter_ok s (n := 1) (by decide) false hc ho).mono fun a
     ⟨hm,hg,hr,hw,hv,hsp⟩ => ?_
   obtain hcnt : source a = ctr (source s₀) 7 := by
@@ -388,39 +429,54 @@ theorem reload_ok {s₀ s : State} (hp : CP s₀) (h : Spilled s₀ s) :
       (by intro r hr'; have he := List.mem_singleton.mp hr'; subst r
           exact hp.st_b.symm.sub_left (Region.sub_prefix (by decide : 64 ≤ 320))) (by decide)]
     exact h.words k hk
+  refine ⟨?_,?_,hcnt,?_,hfirst,?_,?_,hr.trans h.rd,hw.trans h.wr,hsp.trans h.sp,
+    h.frame.trans (hf.mono (by simp))⟩
+  · simpa only [VG.Proof.ChaCha20.AArch64.Rows6.Holds,hv] using h.vec
+  · rw [hv]; exact h.table
+  · exact ⟨by rw [hg _ (by decide)]; exact h.saved.len,by rw [hg _ (by decide)]; exact h.saved.data⟩
+  · intro r hnr h1 h19 h26
+    rw [hg r (by intro he; subst r; exact hnr ⟨2,by decide,rfl⟩)]
+    exact h.keep r hnr h1 h19 h26
+  · rw [hg _ (by decide)]; exact h.x1
+
+theorem secondVec_ok {s₀ s : State} (hp : CP s₀) (h : Prepared s₀ s 5) :
+    WP isa secondVec s (SecondVec s₀) := by
+  apply WP.seq
+  exact (spill_ok hp h).mono fun _ h => advance_ok hp h
+
+theorem reload_ok {s₀ s : State} (hp : CP s₀) (h : Spilled s₀ s) :
+    WP isa (.seq (.block (VG.Impl.ChaCha20.AArch64.Mixed5.counter 1))
+      (.block VG.Impl.ChaCha20.AArch64.load)) s (Second s₀) := by
+  apply WP.seq
+  refine (advance_ok hp h).mono fun a ha => ?_
+  obtain hx0 : a.gpr .x0 = s₀.gpr .x0 :=
+    ha.keep _ VG.Proof.ChaCha20.AArch64.not_words_x0 (by decide) (by decide) (by decide)
   obtain hpₐ : VG.Proof.ChaCha20.AArch64.Pre a := by
     refine ⟨?_,?_,?_⟩
     · intro k hk
       change InRegions (a.rd ++ a.wr) (a.gpr .x0 + BitVec.ofNat 64 (4 * k)) 4
-      rw [hr,hw,h.rd,h.wr,hg _ (by decide),hx0]; exact hp.read ⟨k,hk⟩
+      rw [ha.rd,ha.wr,hx0]; exact hp.read ⟨k,hk⟩
     · intro k hk
       change InRegions a.wr (a.gpr .x1 + BitVec.ofNat 64 (4 * k)) 4
-      rw [hw,h.wr,hg _ (by decide),h.x1]; exact hp.buffer _ _ (by omega_using [hk])
+      rw [ha.wr,ha.x1]; exact hp.buffer _ _ (by omega_using [hk])
     · change (⟨a.gpr .x1,256⟩ : Region).Disjoint ⟨a.gpr .x0,64⟩
-      rw [hg _ (by decide),h.x1,hg _ (by decide),hx0]
+      rw [ha.x1,hx0]
       exact hp.st_b.symm.sub_left (Region.sub_prefix (by decide : 256 ≤ 320))
-  obtain hload : ∀ i ∈ VG.Impl.ChaCha20.AArch64.load, vdstOf i = none := by
-    intro i hi
-    simp only [VG.Impl.ChaCha20.AArch64.load,List.mem_flatMap] at hi
-    obtain ⟨k,_,hi⟩ := hi
-    simp only [List.mem_singleton] at hi
-    subst i; rfl
-  refine (keeps_vectors hload (scalarLoad_ok a hpₐ)).mono fun b
+  refine (keeps_vectors load_vdst (scalarLoad_ok a hpₐ)).mono fun b
     ⟨⟨hb,hbm,hbr,hbw,hbk⟩,hbv,hbsp,_,_⟩ => ?_
-  refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,hbr.trans (hr.trans h.rd),
-    hbw.trans (hw.trans h.wr),hbsp.trans (hsp.trans h.sp),?_⟩
-  · simpa only [VG.Proof.ChaCha20.AArch64.Rows6.Holds,hbv,hv,Nat.add_zero] using h.vec
-  · rw [hbv,hv]; exact h.table
-  · simpa only [VG.Proof.ChaCha20.AArch64.V,hcnt,Nat.repeat,Nat.mul_zero] using hb
-  · rw [source,hbm,hbk _ VG.Proof.ChaCha20.AArch64.not_words_x0]; exact hcnt
-  · exact ⟨by rw [hbk _ (VG.Proof.ChaCha20.AArch64.not_words_preserved (by decide)),hg _ (by decide)]; exact h.saved.len,
-      by rw [hbk _ (VG.Proof.ChaCha20.AArch64.not_words_preserved (by decide)),hg _ (by decide)]; exact h.saved.data⟩
-  · rw [hbm]; exact hfirst
+  refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,hbr.trans ha.rd,hbw.trans ha.wr,hbsp.trans ha.sp,?_⟩
+  · simpa only [VG.Proof.ChaCha20.AArch64.Rows6.Holds,hbv,Nat.add_zero] using ha.vec
+  · rw [hbv]; exact ha.table
+  · simpa only [VG.Proof.ChaCha20.AArch64.V,ha.cnt,Nat.repeat,Nat.mul_zero] using hb
+  · rw [source,hbm,hbk _ VG.Proof.ChaCha20.AArch64.not_words_x0]; exact ha.cnt
+  · exact ⟨by rw [hbk _ (VG.Proof.ChaCha20.AArch64.not_words_preserved (by decide))]; exact ha.saved.len,
+      by rw [hbk _ (VG.Proof.ChaCha20.AArch64.not_words_preserved (by decide))]; exact ha.saved.data⟩
+  · rw [hbm]; exact ha.first
   · intro r hnr h1 h19 h26
-    rw [hbk r hnr,hg r (by intro he; subst r; exact hnr ⟨2,by decide,rfl⟩)]
-    exact h.keep r hnr h1 h19 h26
-  · rw [hbk _ VG.Proof.ChaCha20.AArch64.not_words_x1,hg _ (by decide)]; exact h.x1
-  · rw [hbm]; exact h.frame.trans (hf.mono (by simp))
+    rw [hbk r hnr]
+    exact ha.keep r hnr h1 h19 h26
+  · rw [hbk _ VG.Proof.ChaCha20.AArch64.not_words_x1]; exact ha.x1
+  · rw [hbm]; exact ha.frame
 
 theorem second_ok {s₀ s : State} (hp : CP s₀) (h : Prepared s₀ s 5) :
     WP isa second s (Second s₀) := by

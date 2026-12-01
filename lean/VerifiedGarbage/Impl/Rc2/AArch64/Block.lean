@@ -60,12 +60,33 @@ def reverseMix (j i : Nat) : List Instr :=
 def mash (direction : Spec.Rc2.Direction) (i : Nat) : List Instr :=
   [rr .x8 (wordReg (i + 3))] ++ keyLookup ++ adjust (direction == .decrypt) (wordReg i)
 
-def round (direction : Spec.Rc2.Direction) (j : Nat) : List Instr :=
-  match direction with
-  | .encrypt => (List.range 4).flatMap (fun i => mix (4 * j + i) i) ++
-      (if j = 4 ∨ j = 10 then (List.range 4).flatMap (mash .encrypt) else [])
-  | .decrypt => [3, 2, 1, 0].flatMap (fun i => reverseMix (4 * (15 - j) + i) i) ++
-      (if j = 4 ∨ j = 10 then [3, 2, 1, 0].flatMap (mash .decrypt) else [])
+/-- The order of the words in a round. -/
+def order : Spec.Rc2.Direction → List Nat
+  | .encrypt => [0, 1, 2, 3]
+  | .decrypt => [3, 2, 1, 0]
+
+/-- A mixing round, with the round's four key words at `x10`; then `x10` to
+the next round's, and `x4` the low bit of `x11` (whether a mashing round
+follows), which moves out. -/
+def mixRound (d : Spec.Rc2.Direction) : List Instr :=
+  (match d with
+    | .encrypt => (order d).flatMap (fun i => mix i i) ++ ([.addImm .x .x10 .x10 8] : List Instr)
+    | .decrypt => (order d).flatMap (fun i => reverseMix i i) ++ ([.subImm .x .x10 .x10 8] : List Instr)) ++
+  [imm .x4 1, .logic .and .x .x4 .x11 .x4, .lsr .x .x11 .x11 1]
+
+/-- A round; then `x4` zero if it was the last (`x11` is 1). -/
+def round (d : Spec.Rc2.Direction) : Prog isa :=
+  .seq (.block (mixRound d))
+    (.seq (.ite (.nonzero .x .x4) (.block ((order d).flatMap (mash d))) (.block []))
+      (.block [.subImm .x .x4 .x11 1]))
+
+/-- The rounds a mashing round follows, the fifth and the eleventh, a bit
+each, and a 1 above the last round's. -/
+def mashBits : Nat := 0x10410
+
+def roundSetup : Spec.Rc2.Direction → List Instr
+  | .encrypt => [rr .x10 .x0, imm .x11 (mashBits % 65536), .movk .x .x11 1 1]
+  | .decrypt => [.addImm .x .x10 .x0 120, imm .x11 (mashBits % 65536), .movk .x .x11 1 1]
 
 def packWord (i : Nat) : List Instr :=
   [.ror .x .x3 (wordReg i) (64 - 16 * i), .logic .orr .x .x8 .x8 .x3]
@@ -73,10 +94,11 @@ def packWord (i : Nat) : List Instr :=
 def blockStore : List Instr :=
   [rr .x8 (wordReg 0)] ++ [1, 2, 3].flatMap packWord ++ ([.str .x .x8 .x1 0] : List Instr)
 
-def blockCode (direction : Spec.Rc2.Direction) : List Instr :=
-  blockSave ++ blockLoad ++ (List.range 16).flatMap (round direction) ++ blockStore ++ blockRestore
+def blockCode (d : Spec.Rc2.Direction) : Prog isa :=
+  .seq (.block (blockSave ++ blockLoad ++ roundSetup d))
+    (.seq (.loop (round d) (.nonzero .x .x4)) (.block (blockStore ++ blockRestore)))
 
-def encryptBlock : Prog isa := .block (blockCode .encrypt)
-def decryptBlock : Prog isa := .block (blockCode .decrypt)
+def encryptBlock : Prog isa := blockCode .encrypt
+def decryptBlock : Prog isa := blockCode .decrypt
 
 end VG.Impl.Rc2.AArch64

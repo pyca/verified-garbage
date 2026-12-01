@@ -146,9 +146,9 @@ theorem cfbEncryptFinal_verified :
   Verified.of_correct (k := cfbEncFinalAArch64) (fun s hs => by
       obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs' cfbEncryptFinal_keeps_x30 (cfbEncryptFinal_wp hs)
       exact ⟨t, s', he, modeAbi_of he h₁ h₃ (by lit_decide), h₂⟩)
-    (VG.Taint.constantTime_of_exists (A := VectorTaint.taint)
+    (VG.Taint.constantTime (A := VectorTaint.taint)
         (VectorTaint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
-      (by taint_decide_sum [cryptSum])) (by
+      (by taint_decide)) (by
     sig_implies [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
       Proof.Modes.encFinalPost, cfbEncFinalAArch64, fbPre, fbPub, AArch64.abi, AArch64.argRegs, slots,
       tableEnd, tableSlot] [finalSat]
@@ -160,9 +160,9 @@ theorem cfbDecryptFinal_verified :
   Verified.of_correct (k := cfbDecFinalAArch64) (fun s hs => by
       obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs' cfbDecryptFinal_keeps_x30 (cfbDecryptFinal_wp hs)
       exact ⟨t, s', he, modeAbi_of he h₁ h₃ (by lit_decide), h₂⟩)
-    (VG.Taint.constantTime_of_exists (A := VectorTaint.taint)
+    (VG.Taint.constantTime (A := VectorTaint.taint)
         (VectorTaint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
-      (by taint_decide_sum [cryptSum])) (by
+      (by taint_decide)) (by
     sig_implies [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
       Proof.Modes.decFinalPost, cfbDecFinalAArch64, fbPre, fbPub, AArch64.abi, AArch64.argRegs, slots,
       tableEnd, tableSlot] [finalSat]
@@ -217,9 +217,9 @@ theorem ofbFinal_verified :
   Verified.of_correct (k := ofbFinalAArch64) (fun s hs => by
       obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs' ofbFinal_keeps_x30 (ofbFinal_wp hs)
       exact ⟨t, s', he, modeAbi_of he h₁ h₃ (by lit_decide), h₂⟩)
-    (VG.Taint.constantTime_of_exists (A := VectorTaint.taint)
+    (VG.Taint.constantTime (A := VectorTaint.taint)
         (VectorTaint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
-      (by taint_decide_sum [cryptSum])) (by
+      (by taint_decide)) (by
     sig_implies [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
       Proof.Modes.ofbFinalPost, ofbFinalAArch64, fbPre, fbPub, AArch64.abi, AArch64.argRegs, slots,
       tableEnd, tableSlot] [finalSat]
