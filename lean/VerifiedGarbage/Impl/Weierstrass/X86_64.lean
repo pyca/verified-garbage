@@ -117,6 +117,14 @@ its products calls of the function `f` (`Mod.fn`) if it is one of `ptrMods`. -/
 def coldMod (f : String) (M : Mod) : Mod :=
   { M with red := .general, adx := false, sparse := false, fn := some f }
 
+/-- A field program that runs once, operation by operation (`fprogB`): its
+products calls of the function `fn`, in general arithmetic (`coldMod`), if
+there is one. -/
+def coldFB (fn : Option String) (M : Mod) (ops : List FOp) : Prog isa :=
+  match fn with
+  | none => fprogB M ops
+  | some f => fprogB (coldMod f M) ops
+
 /-- `M` for the complete addition's function: for four words its products stay
 inline, which calls (`Mod.fn`) would slow. -/
 def addMod (M : Mod) : Mod := if M.n = 4 then { M with fn := none } else M

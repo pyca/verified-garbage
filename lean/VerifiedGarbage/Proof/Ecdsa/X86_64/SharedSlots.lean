@@ -104,6 +104,20 @@ theorem slMulP_ok (h7 : c.n < 10) {base : Addr} {s : State}
   opMulP_ok hs hM rfl (sl_le c h7 ho) (sl_le c h7 ha) (sl_le c h7 hb) hB
     (slMul_ok (MP'_n c) (MP'_tmp c) (MP'_mo c) h7 hs hM ho ha hb hS hB)
 
+/-- A product modulo `p` of code that runs once (`coldFB`), on numbered slots. -/
+theorem slMulC_ok {fn : Option String} (h7 : c.n < 10) {base : Addr} {s : State}
+    (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base) {o a b : Nat} (ho : o < 45)
+    (ha : a < 45) (hb : b < 45) (hS : SlotsOk o a b MP) (hB : sv c base s b < c.C.p) :
+    WP isa (coldFB fn c.MP' [.mul (c.sl o) (c.sl a) (c.sl b)]).inline s fun s' => OpKeep c.MP' base (c.sl o) s s' ∧
+      sv c base s' o < c.C.p ∧ sv c base s' o * 2 ^ (64 * c.n) % c.C.p = sv c base s a * sv c base s b % c.C.p := by
+  cases fn with
+  | none => exact slMulP_ok h7 hs hM ho ha hb hS hB
+  | some f =>
+    have hM' := hM.coldMod f
+    exact WP.mono (opMulP_ok (M := coldMod f c.MP') hs hM' rfl (sl_le c h7 ho) (sl_le c h7 ha) (sl_le c h7 hb) hB
+      (slMul_ok (M := coldMod f c.MP') (MP'_n c) (MP'_tmp c) (MP'_mo c) h7 hs hM' ho ha hb hS hB))
+      fun t ⟨k, l, e⟩ => ⟨⟨k.gpr, k.rd, k.wr, k.mem⟩, l, e⟩
+
 /-- A product modulo `p` of the finish (`Cfg.mulPF`): inline for P-521, else
 `opProg`'s, inlined. -/
 theorem slMulPF_ok (h7 : c.n < 10) {base : Addr} {s : State}
