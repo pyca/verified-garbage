@@ -159,8 +159,6 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     obtain ⟨s₁, h₁, h₂⟩ := h
     have e : s₁.wr = s.wr := by
       simp only [State.store] at h₁; split at h₁ <;> cases h₁; rfl
-    have ev : s₁.v = s.v := by
-      simp only [State.store] at h₁; split at h₁ <;> cases h₁; rfl
     simp only [exec, hh, and_self, ite_true, Option.bind_eq_some_iff]
     exact ⟨s₁.withRegions rd wr, store_widen hw h₁, store_widen (e ▸ hw) h₂⟩
   | vop op =>
