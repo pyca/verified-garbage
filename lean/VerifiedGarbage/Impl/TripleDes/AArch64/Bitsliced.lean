@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.TripleDes.BitsliceLayout
+public import VerifiedGarbage.Impl.CallLink.AArch64
 public import VerifiedGarbage.TCB.AArch64.Isa
 meta import VerifiedGarbage.Impl.TripleDes.BitsliceLayout
 import VerifiedGarbage.Impl.TripleDes.AArch64.BitsliceAlloc
@@ -24,16 +25,23 @@ words (Biham's bitslicing; the S-box circuits are Rusakov's,
   `n mod 128` blocks are copied into the scratch buffer, whose other bytes
   are whatever they were (their results are not stored), and back. One loop
   (`step`) runs the batch's code for both, so it appears once.
-* A round loads its key into `x9` and broadcasts it to `v30`. S-box `j`'s
+* A round loads its key into `x9` and broadcasts it to `v30`. The code of a
+  round is the same for both halves: they are next to each other (`lWord q`,
+  then `rWord q`), and the round reads the one at `x16` and XORs into the
+  one at `x17`, and the pointers trade places. S-box `j`'s
   input `i` is key bit `inBit j i` as a mask, `0 - ((key << (63 - b)) >> 63)`
   in each doubleword (`v31` is zero), XORed with the state word of `E`.
   Each S-box's circuit then runs in registers and its four outputs are
-  XORed into the state words of `L` that P sends them to. Rounds alternate
-  between reading the words of `R` (`.ba`) and of `L` (`.ab`), so no word
-  moves; a pass of sixteen rounds, eight times both, ends by exchanging the
-  halves, as DES's swap and the next pass's IP do.
-* The three passes are unrolled, each with its schedule component and key
-  direction; `x5` is the key pointer and `x7` counts pairs of rounds.
+  XORed into the state words of `L` that P sends them to. The exchange of
+  the halves at a pass's end is of the pointers too, and one loop exchanges
+  the words themselves after the three passes.
+* One loop runs the three passes: `x5` is the key pointer and `x10` the step
+  to the next key, so encryption and decryption are the same code (the
+  batch's arguments, `batchArgs`); at a pass's end the step is negated, and
+  the pointer goes to the next pass's first key, which is as far from the
+  schedule's end as this pass's last is from its start. `x7` counts the
+  rounds left. One loop runs the transposition before the passes and the one
+  after.
 * Every address and branch depends only on the pointers, `n` and the loop
   counters. Only caller-saved registers are used.
 -/
@@ -54,6 +62,11 @@ def stw (j : Nat) (r : VReg) : Instr := .strq r base (16 * j)
 
 def veor (d n m : VReg) : Instr := .vop (.logic .eor d n m)
 def vand (d n m : VReg) : Instr := .vop (.logic .and d n m)
+
+/-- The words a round reads and those it writes: the words of the halves,
+which are next to each other (`lWord q`, then `rWord q`). -/
+def readBase : Reg := .x16
+def writeBase : Reg := .x17
 
 /-! ## S-boxes -/
 
@@ -275,52 +288,63 @@ def outRegsTable : List (List VReg) := (List.range 8).map fun j => (sboxCompiled
 def outReg (j i : Nat) : VReg := (outRegsTable.getD j []).getD i .v0
 
 /-- S-box `j`'s input `i`: key bit `inBit j i` as a mask, ⊕ the word of `E`. -/
-def inputStep (ρ : Role) (j i : Nat) : List Instr :=
+def inputStep (j i : Nat) : List Instr :=
   [.vop (.shift .shl .d2 (inReg i) keyReg (63 - inBit j i)),
    .vop (.shift .ushr .d2 (inReg i) (inReg i) 63),
    .vop (.sub .d2 (inReg i) zeroReg (inReg i)),
-   ldw tmpReg (readWord ρ (eBit (inBit j i))),
+   .ldrq tmpReg readBase (16 * lWord (eBit (inBit j i))),
    veor (inReg i) (inReg i) tmpReg]
 
-def inputCode (ρ : Role) (j : Nat) : List Instr := (List.range 6).flatMap (inputStep ρ j)
+def inputCode (j : Nat) : List Instr := (List.range 6).flatMap (inputStep j)
 
 /-- XOR S-box `j`'s outputs into their words. -/
-def outputCode (ρ : Role) (j : Nat) : List Instr :=
+def outputCode (j : Nat) : List Instr :=
   (List.range 4).flatMap fun i =>
-    [ldw tmpReg (writeWord ρ (outBit j i)), veor tmpReg tmpReg (outReg j i),
-     stw (writeWord ρ (outBit j i)) tmpReg]
+    [.ldrq tmpReg writeBase (16 * lWord (outBit j i)), veor tmpReg tmpReg (outReg j i),
+     .strq tmpReg writeBase (16 * lWord (outBit j i))]
 
-def sboxStep (ρ : Role) (j : Nat) : List Instr := inputCode ρ j ++ sboxCode j ++ outputCode ρ j
+def sboxStep (j : Nat) : List Instr := inputCode j ++ sboxCode j ++ outputCode j
 
 /-! ## Rounds and passes -/
 
 /-- Load the round key, broadcast it, and step the key pointer `x5`. -/
-def keyLoad (d : Direction) : List Instr :=
-  [.ldr .x .x9 .x5 0, .vop (.dup .d2 keyReg .x9),
-   if d = .encrypt then .addImm .x .x5 .x5 8 else .subImm .x .x5 .x5 8]
+def keyLoad : List Instr :=
+  [.ldr .x .x9 .x5 0, .vop (.dup .d2 keyReg .x9), .add .x .x5 .x5 .x10]
 
-def round (d : Direction) (ρ : Role) : List Instr :=
-  keyLoad d ++ (List.range 8).flatMap (sboxStep ρ)
+/-- The halves trade places. -/
+def swapBases : List Instr :=
+  [.addImm .x .x9 readBase 0, .addImm .x readBase writeBase 0, .addImm .x writeBase .x9 0]
 
-/-- Two rounds, and the count of pairs left. -/
-def roundPair (d : Direction) : List Instr :=
-  round d .ba ++ round d .ab ++ ([.subImm .x .x7 .x7 1] : List Instr)
+/-- A round. `x7` counts the rounds left in all the passes; `x9` is zero when a
+pass is done. -/
+def round : List Instr :=
+  keyLoad ++ (List.range 8).flatMap sboxStep ++ swapBases ++
+    ([.subImm .x .x7 .x7 1, .lsl .x .x9 .x7 60] : List Instr)
+
+/-- After a pass: the halves exchanged, and the key pointer at the next pass's
+first key, the other way. -/
+def passEnd : List Instr :=
+  swapBases ++ ([.add .x .x9 .x0 .x0, .addImm .x .x9 .x9 376, .sub .x .x5 .x9 .x5,
+    .movz .x .x9 0 0, .sub .x .x10 .x9 .x10] : List Instr)
+
+/-- A pass. -/
+def pass : Prog isa := .seq (.loop (.block round) (.nonzero .x .x9)) (.block passEnd)
+
+/-- Exchange the halves of a pair of bits. -/
+def swapPair : List Instr :=
+  [.ldrq .v0 readBase 0, .ldrq .v1 readBase 16, .strq .v1 readBase 0, .strq .v0 readBase 16,
+   .addImm .x readBase readBase 32, .subImm .x .x9 .x9 1]
 
 /-- Exchange the halves. -/
-def swapHalves : List Instr :=
-  (List.range 32).flatMap fun q =>
-    [ldw .v0 (lWord q), ldw .v1 (rWord q), stw (lWord q) .v1, stw (rWord q) .v0]
+def swapHalves : Prog isa :=
+  .seq (.block [.addImm .x readBase .x4 0, .movz .x .x9 32 0]) (.loop (.block swapPair) (.nonzero .x .x9))
 
-/-- A DES pass with schedule component `c`, in direction `d`. -/
-def pass (c : Nat) (d : Direction) : Prog isa :=
-  .seq (.block [.addImm .x .x5 .x0 (128 * c + if d = .encrypt then 0 else 120),
-      .movz .x .x7 8 0])
-    (.seq (.loop (.block (roundPair d)) (.nonzero .x .x7)) (.block swapHalves))
-
-/-- The three passes of the operation. -/
-def passes : Direction → Prog isa
-  | .encrypt => .seq (pass 0 .encrypt) (.seq (pass 1 .decrypt) (pass 2 .encrypt))
-  | .decrypt => .seq (pass 2 .decrypt) (.seq (pass 1 .encrypt) (pass 0 .decrypt))
+/-- The three passes of the operation, from the first key at `x5` and the step
+to the next in `x7`; `x7` is zero after. -/
+def passes : Prog isa :=
+  .seq (.block [.vop (.movi0 zeroReg), .addImm .x .x10 .x7 0, .addImm .x writeBase .x4 0,
+      .addImm .x readBase .x4 16, .movz .x .x7 48 0])
+    (.seq (.loop pass (.nonzero .x .x7)) swapHalves)
 
 /-! ## Transposition -/
 
@@ -376,9 +400,12 @@ def transpose : Prog isa :=
 
 /-! ## Batches -/
 
-/-- Three passes on the 128 blocks at `x4`. -/
-def batch (d : Direction) : Prog isa :=
-  .seq transpose (.seq (.block [.vop (.movi0 zeroReg)]) (.seq (passes d) transpose))
+/-- Three passes on the 128 blocks at `x4`, between two transpositions, which
+are the same code: `x7` is zero once the passes are done. -/
+def batch : Prog isa :=
+  .loop (.seq transpose
+    (.ite (.zero .x .x7) (.block [.movz .x .x9 0 0]) (.seq passes (.block [.movz .x .x9 1 0]))))
+    (.nonzero .x .x9)
 
 /-- `x10 := n / 128`, whether a whole batch is left. -/
 def wholeLeft : Instr := .lsr .x .x10 .x2 7
@@ -402,15 +429,15 @@ def tailOut : Prog isa :=
 /-- The next 128 blocks. -/
 def wideOut : List Instr := [.addImm .x .x1 .x1 1024, .subImm .x .x2 .x2 128]
 
-/-- The internal function of the batch of the direction `d`. -/
-def batchName : Direction → String
-  | .encrypt => "vg_triple_des_batch_encrypt"
-  | .decrypt => "vg_triple_des_batch_decrypt"
+/-- The first round key of the direction `d`, and the step to the next. -/
+def batchArgs : Direction → List Instr
+  | .encrypt => [.addImm .x .x5 .x0 0, .movz .x .x7 8 0]
+  | .decrypt => [.addImm .x .x5 .x0 376, .movz .x .x7 0 0, .subImm .x .x7 .x7 8]
 
 /-- A call of the batch, the return address kept in `x14`, which the batch
 does not write, across it. -/
 def batchCall (d : Direction) : Prog isa :=
-  .seq (.block [.addImm .x .x14 .x30 0]) (.seq (.call (batchName d) (batch d)) (.block [.addImm .x .x30 .x14 0]))
+  .seq (.block (batchArgs d)) (CallLink.AArch64.viaReg .x14 "vg_triple_des_batch" batch)
 
 /-- One batch: on the next 128 blocks in place if that many are left, else on
 the blocks left, through the scratch buffer. -/
