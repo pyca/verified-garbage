@@ -19,8 +19,8 @@ The core's slots are the buffer's sixteen blocks, on which the batch runs in
 place. The key is the schedule where the caller passed it, at `x0`, which
 neither the modes nor the batch write; `prepare` does nothing. `crypt`
 keeps the scratch buffer's address (`sb` = `x5`, the batch's P-array
-pointer) in `x16`, points `x4` at the buffer, sets the batch's constants and
-runs it. The batch writes `x5`–`x7` and most vector registers, `v8`–`v15`
+pointer) in `x27`, points `x4` at the buffer, sets the batch's constants and
+runs it. The batch writes `x5`–`x7`, `x16`, `x17` and most vector registers, `v8`–`v15`
 among them, whose low halves the calling convention preserves: `crypt` keeps them in `x8`–`x15`, which the batch does not write,
 and puts them back (`dup`), so that every run of `crypt` keeps them. It
 keeps `x23` and `x24`, which carry the data's address and the blocks left,
@@ -43,12 +43,12 @@ def modeKeep (k : Nat) : Reg := [.x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15].g
 /-- The low halves of `v8`–`v15` to `x8`–`x15`. -/
 def modeSave : List Instr := (List.range 8).map fun k => .umov .x (modeKeep k) (modeV k) 0
 
-/-- `v8`–`v15` back from `x8`–`x15`, and `sb` back from `x16`. -/
+/-- `v8`–`v15` back from `x8`–`x15`, and `sb` back from `x27`. -/
 def modeRestore : List Instr :=
-  (List.range 8).map (fun k => .vop (.dup .d2 (modeV k) (modeKeep k))) ++ ([movR sb .x16] : List Instr)
+  (List.range 8).map (fun k => .vop (.dup .d2 (modeV k) (modeKeep k))) ++ ([movR sb .x27] : List Instr)
 
-/-- `sb` to `x16`, `x4` to the buffer (at `sb`), the batch's constants. -/
-def modeSetup : List Instr := ([movR .x16 sb, movR .x4 sb] : List Instr) ++ constants
+/-- `sb` to `x27`, `x4` to the buffer (at `sb`), the batch's constants. -/
+def modeSetup : List Instr := ([movR .x27 sb, movR .x4 sb] : List Instr) ++ constants
 
 /-- The batch of each direction, named for their literals. -/
 def batchEnc : Prog isa := batch true
