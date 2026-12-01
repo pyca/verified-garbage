@@ -344,23 +344,6 @@ def openToPreparedLeak (pb : Nat) (L : Layout := .wide) : Curry ((openToPrepared
   fun ctx rounds nonce nonceLen aad aadLen src len dst dstLen tag tagLen m =>
     flagLeak m ctx L :: openToLeak pb ctx rounds nonce nonceLen aad aadLen src len dst dstLen tag tagLen m
 
-/-- The unchanged `sealContract` postcondition on a prepared key context. -/
-def sealPreparedContract {M : ISA} (A : Abi M) (stack : Nat := 0) (L : Layout := .wide) :
-    Contract M :=
-  (sealPreparedSig L).contract A (pre := sealPreparedPre A.ptrBits L)
-    (post := sealPost A.ptrBits)
-    (writeArgs := true) (stack := stack) (leak := some (sealPreparedLeak A.ptrBits L))
-
-/-- `vg_aes_gcm_seal_prepared` on every target. -/
-def sealPreparedApi (L : Layout := .wide) : Api where
-  module := "gcm"
-  name := "vg_aes_gcm_seal_prepared"
-  sig := sealPreparedSig L
-  writeArgs := true
-  contracts := some fun A stack => sealPreparedContract A stack L
-  summary := preparedSummary "vg_aes_gcm_seal" "sealPreparedContract" L
-  safety := sealApi.safety ++ [preparedSafety]
-
 /-- The unchanged `openContract` postcondition on a prepared key context. -/
 def openPreparedContract {M : ISA} (A : Abi M) (stack : Nat := 0) (L : Layout := .wide) :
     Contract M :=
