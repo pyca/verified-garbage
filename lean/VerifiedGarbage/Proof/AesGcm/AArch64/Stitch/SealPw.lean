@@ -39,10 +39,6 @@ open VG.Proof.Gcm.AArch64.Stitch (Gh8Ok)
 abbrev pwRest : List Instr :=
   (List.range 8).flatMap (fun k => Impl.Gcm.AArch64.Pmull.loadPw (k + 1)) ++ Impl.AesGcm.AArch64.Stitch.tbl
 
-theorem pwRestEnc_rel {u₁ u₂ : State} (hsp : u₁.sp = u₂.sp) (hr : ∀ r ∈ Reg.x5 :: stRegs, u₁.gpr r = u₂.gpr r) :
-    RelCT isa (Eq2 u₁ u₂) (.seq (.block pwRest) Impl.Gcm.AArch64.Stitch.sealInPlace) TT :=
-  rel_taint (.x5 :: stRegs) hsp hr ⟨_, by taint_decide⟩
-
 theorem pwRestDec_rel {u₁ u₂ : State} (hsp : u₁.sp = u₂.sp) (hr : ∀ r ∈ Reg.x5 :: stRegs, u₁.gpr r = u₂.gpr r) :
     RelCT isa (Eq2 u₁ u₂) (.seq (.block pwRest) Impl.Gcm.AArch64.Stitch.dec) TT :=
   rel_taint (.x5 :: stRegs) hsp hr ⟨_, by taint_decide⟩
@@ -98,80 +94,11 @@ theorem pwTbl_rel {k : Nat} (hk : k = 8 ∨ k = 16 ∨ k = 32) {l : Prog isa}
     RelCT isa (Eq2 v₁ v₂) (.seq (.block (Impl.AesGcm.AArch64.Stitch.pwTbl k)) l) TT :=
   pwTbl_relR stRegs hk hl hsp hr hP₁ hsl₁ hP₂ hsl₂
 
-/-- The table from `pw`, then the rest of `sealShort`, from the registers it reads. -/
-theorem pwRestShort_rel {u₁ u₂ : State} (hsp : u₁.sp = u₂.sp) (hr : ∀ r ∈ Reg.x5 :: shRegs, u₁.gpr r = u₂.gpr r) :
-    RelCT isa (Eq2 u₁ u₂) (.seq (.block pwRest) shortRestZ) TT :=
-  rel_taint (.x5 :: shRegs) hsp hr ⟨_, by taint_decide⟩
-
 /-! ## `vg_aes_gcm_seal_with_powers` -/
-
-/-- `pwTbl 8` writes the table, from the powers in `pw`. -/
-theorem pwTbl_for {Wn : Nat} {s : State} (hs : sealPwN Wn s) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) : TbForP Wn (Impl.AesGcm.AArch64.Stitch.pwTbl 8) 2 s :=
-  fun u he hrd hwr hf => by
-    obtain ⟨hP, hsl, k⟩ := gwCall_of hs (Y := stackArg s 2 + BitVec.ofNat 64 512)
-      (S := stackArg s 2 + BitVec.ofNat 64 512) (Lay.wSub (by omega)) (Lay.wSub (by omega)) hrd hwr he.sp hf
-    obtain ⟨ol, -, -, -⟩ := sealLay hs.1
-    have hH : Spec.Gcm.blockAt u.mem (s.gpr .x0 + BitVec.ofNat 64 240) = Spec.Gcm.ctxH s.mem (s.gpr .x0) :=
-      blockAt_frame hf fun r hr => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl
-        · exact ol.ctx.sub_left (Lay.ctxSub (d := 240) (n := 16) (by decide))
-        · exact ol.cd.sub_left (Lay.ctxSub (d := 240) (n := 16) (by decide))
-    rw [← hH]
-    exact Stitch.pwTbl_ok (by decide) he hP hsl k.reads k.repr
 
 section
 variable (v : GcmImpl) (g : GhashWithImpl) (hMK : Proof.Gcm.AArch64.Pmull.MulKey) (gh : Gh8Ok)
 include hMK gh
-
-theorem sealPwS_correctN {Wn : Nat} (s : State) (hs : sealPwN Wn s) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) (hWs : 1024 ≤ Wn := by first | with_reducible assumption | decide | omega) (hv : v.ctr.scratch ≤ Wn - 512 := by first | with_reducible assumption | exact v.ctr.scratch_le) :
-    ∃ t s', Exec isa (Impl.AesGcm.AArch64.Stitch.sealWithPw v.callees g.fn) s t s' ∧ abiPreserved s s' ∧
-      (sealAArch64 Wn).post s s' :=
-  WP.withPreservedV (sealWithSh_wp (w := 2) v _ hMK gh (.inr rfl) hs.1
-      (fun _ _ _ _ _ hc sY sS hrd hwr hsp hf =>
-        have q := gwCall_of hs sY sS hrd hwr hsp hf
-        pwSel_call v g (k := 8) (by decide) q.1 q.2.1 hc q.2.2) (pwTbl_for hs))
-    (stitchSealWithS_keepsV v (.inr rfl) (pwTbl_keepsV (.inl rfl)) (pwSel_keepsV v g (.inl rfl)))
-
-theorem sealPwS_ctN {Wn : Nat} (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) (hWs : 1024 ≤ Wn := by first | with_reducible assumption | decide | omega) (hv : v.ctr.scratch ≤ Wn - 512 := by first | with_reducible assumption | exact v.ctr.scratch_le) :
-    ConstantTime isa (sealPwN Wn) (onePub 3) (Impl.AesGcm.AArch64.Stitch.sealWithPw v.callees g.fn) :=
-  sealWithSh_ct (w := 2) v _ hMK gh (.inr rfl) (extra := fun s => [pwR s]) (fun _ h => h.1)
-    (fun p hc sY sS hrd hwr hsp hf =>
-      have q := gwCall_of p sY sS hrd hwr hsp hf
-      pwSel_call v g (k := 8) (by decide) q.1 q.2.1 hc q.2.2)
-    (fun {σ₁ σ₂ s₁ s₂ _ _ _ _} p₁ p₂ hq c₁ c₂ sY sS sp₁ sp₂ r₁ w₁ f₁ r₂ w₂ f₂ => by
-      obtain ⟨q0, -, -, -, -, -, q6, q7, qsp, qa⟩ := hq
-      have e2 : stackArg σ₁ 2 = stackArg σ₂ 2 := qa 2 (by decide)
-      have e1 : stackArg σ₁ 1 = stackArg σ₂ 1 := qa 1 (by decide)
-      obtain ⟨hP₁, hs₁, k₁⟩ := gwCall_of p₁ sY sS r₁ w₁ sp₁ f₁
-      obtain ⟨hP₂, hs₂, k₂⟩ := gwCall_of p₂ (by rw [← e2]; exact sY) (by rw [← e2]; exact sS) r₂ w₂
-        (sp₂.trans qsp) (by rw [← e2, ← q6, ← q7]; exact f₂)
-      rw [← e1] at hP₂ k₂
-      rw [← q0] at k₂
-      exact pwSel_rel v g (.inl rfl) hP₁ hs₁ hP₂ hs₂ c₁ k₁ c₂ k₂ (sp₁.trans sp₂.symm))
-    (fun p => pwTbl_for p)
-    (fun {σ₁ σ₂} p₁ p₂ hq v₁ v₂ sp₁ sp₂ hr r₁ w₁ f₁ r₂ w₂ f₂ => by
-      obtain ⟨-, -, -, -, -, -, q6, q7, qsp, qa⟩ := hq
-      have e2 : stackArg σ₁ 2 = stackArg σ₂ 2 := qa 2 (by decide)
-      have e1 : stackArg σ₁ 1 = stackArg σ₂ 1 := qa 1 (by decide)
-      obtain ⟨hP₁, hs₁, -⟩ := gwCall_of p₁ (Y := stackArg σ₁ 2 + BitVec.ofNat 64 512)
-        (S := stackArg σ₁ 2 + BitVec.ofNat 64 512) (Lay.wSub (by omega)) (Lay.wSub (by omega)) r₁ w₁ sp₁ f₁
-      obtain ⟨hP₂, hs₂, -⟩ := gwCall_of p₂ (Y := stackArg σ₂ 2 + BitVec.ofNat 64 512)
-        (S := stackArg σ₂ 2 + BitVec.ofNat 64 512) (Lay.wSub (by omega)) (Lay.wSub (by omega)) r₂ w₂
-        (sp₂.trans qsp) (by rw [← e2, ← q6, ← q7]; exact f₂)
-      rw [← e1] at hP₂
-      exact pwTbl_rel (.inl rfl) (fun hsp hr => pwRestEnc_rel hsp hr) (sp₁.trans sp₂.symm) hr hP₁ hs₁ hP₂ hs₂)
-    fun {σ₁ σ₂} p₁ p₂ hq v₁ v₂ sp₁ sp₂ hr r₁ w₁ f₁ r₂ w₂ f₂ => by
-      obtain ⟨-, -, -, -, -, -, q6, q7, qsp, qa⟩ := hq
-      have e2 : stackArg σ₁ 2 = stackArg σ₂ 2 := qa 2 (by decide)
-      have e1 : stackArg σ₁ 1 = stackArg σ₂ 1 := qa 1 (by decide)
-      obtain ⟨hP₁, hs₁, -⟩ := gwCall_of p₁ (Y := stackArg σ₁ 2 + BitVec.ofNat 64 512)
-        (S := stackArg σ₁ 2 + BitVec.ofNat 64 512) (Lay.wSub (by omega)) (Lay.wSub (by omega)) r₁ w₁ sp₁ f₁
-      obtain ⟨hP₂, hs₂, -⟩ := gwCall_of p₂ (Y := stackArg σ₂ 2 + BitVec.ofNat 64 512)
-        (S := stackArg σ₂ 2 + BitVec.ofNat 64 512) (Lay.wSub (by omega)) (Lay.wSub (by omega)) r₂ w₂
-        (sp₂.trans qsp) (by rw [← e2, ← q6, ← q7]; exact f₂)
-      rw [← e1] at hP₂
-      exact pwTbl_relR shRegs (.inl rfl) (fun hsp hr => pwRestShort_rel hsp hr) (sp₁.trans sp₂.symm) hr hP₁ hs₁ hP₂ hs₂
 
 end
 
@@ -181,20 +108,6 @@ section
 variable (v : GcmImpl) (g : GhashWithImpl) (hMK : Proof.Gcm.AArch64.Pmull.MulKey)
   (gh : Gh8Ok)
 include hMK gh
-
-theorem sealPwS_correct {Wn : Nat} (s : State) (hs : (sealPwAArch64 Wn).pre s) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) (hWs : 1024 ≤ Wn := by first | with_reducible assumption | decide | omega) (hv : v.ctr.scratch ≤ Wn - 512 := by first | with_reducible assumption | exact v.ctr.scratch_le) :
-    ∃ t s', Exec isa (Impl.AesGcm.AArch64.Stitch.sealWithPw v.callees g.fn) s t s' ∧ abiPreserved s s' ∧
-      (sealPwAArch64 Wn).post s s' := by
-  obtain ⟨t, s₁, he, ha, hp⟩ := sealPwS_correctN v g hMK gh _ (narrowP_pre hs)
-  exact ⟨t, _, narrowP_exec hs he, ha, hp⟩
-
-theorem sealPwS_ct {Wn : Nat} (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) (hWs : 1024 ≤ Wn := by first | with_reducible assumption | decide | omega) (hv : v.ctr.scratch ≤ Wn - 512 := by first | with_reducible assumption | exact v.ctr.scratch_le) :
-    ConstantTime isa (sealPwAArch64 Wn).pre (sealPwAArch64 Wn).pub (Impl.AesGcm.AArch64.Stitch.sealWithPw v.callees g.fn) := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hq e₁ e₂
-  obtain ⟨u₁, r₁, f₁, -⟩ := sealPwS_correctN v g hMK gh _ (narrowP_pre h₁)
-  obtain ⟨u₂, r₂, f₂, -⟩ := sealPwS_correctN v g hMK gh _ (narrowP_pre h₂)
-  rw [(Exec.det e₁ (narrowP_exec h₁ f₁)).1, (Exec.det e₂ (narrowP_exec h₂ f₂)).1]
-  exact sealPwS_ctN v g hMK gh hWn hWs hv _ _ _ _ _ _ (narrowP_pre h₁) (narrowP_pre h₂) hq f₁ f₂
 
 end
 
