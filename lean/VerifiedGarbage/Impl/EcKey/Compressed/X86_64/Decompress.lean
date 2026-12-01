@@ -110,7 +110,7 @@ def parityMask (c : Cfg) : List Instr :=
     .alu .and .rdx (.imm 1), .alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg .rdx)]
 
 def selectRoot (c : Cfg) : Prog isa :=
-  progs [coldFB c.coldFn c.MP' [.mul (c.sl QY) (c.sl ACC) (c.sl ONE)],
+  progs [coldFB c.decFn c.MP' [.mul (c.sl QY) (c.sl ACC) (c.sl ONE)],
     .block (opCode c.MP' (.sub (c.sl W0) (c.sl ZERO) (c.sl QY)) ++
       parityMask c ++ sel c.n (c.sl QY) (c.sl QY) (c.sl W0))]
 
@@ -126,7 +126,7 @@ def checkRootChecks (c : Cfg) : List Instr :=
 /-- Check the chosen root's square and parity, including the odd-zero
 case, before any output is accepted. -/
 def checkRoot (c : Cfg) : Prog isa :=
-  .seq (coldFB c.coldFn c.MP' (checkRootOps c)) (.block (checkRootChecks c))
+  .seq (coldFB c.decFn c.MP' (checkRootOps c)) (.block (checkRootChecks c))
 
 def decompressFinish (c : Cfg) : List Instr :=
   [.mov .rcx (.mem (sc (c.sl FLAG))), .mov32 .rax (.imm 4),
@@ -142,7 +142,7 @@ def recoverCoordinate (c : Cfg) : Prog isa :=
 
 def decompress (c : Cfg) : Prog isa :=
   progs [.block args, c.setupC none, .block (decompressPeer c),
-    coldFB c.coldFn c.MP' (rhsOps c), recoverCoordinate c,
+    coldFB c.decFn c.MP' (rhsOps c), recoverCoordinate c,
     .block (decompressFinish c)]
 
 end VG.Impl.EcKey.Compressed.X86_64

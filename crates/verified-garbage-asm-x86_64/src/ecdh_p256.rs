@@ -64,7 +64,7 @@ call {vg_inv4}
         vg_p256_peer = sym super::ec_p256_compressed::vg_p256_peer::vg_p256_peer,
         vg_p256_check_point_adx = sym super::ec_p256_compressed::vg_p256_check_point_adx::vg_p256_check_point_adx,
         vg_p256_ecdh_table_adx = sym super::ecdh_p256::vg_p256_ecdh_table_adx::vg_p256_ecdh_table_adx,
-        vg_p256_mul_p = sym super::ec_p256::vg_p256_mul_p::vg_p256_mul_p,
+        vg_p256_mul_p = sym super::ec_p192_compressed::vg_p256_mul_p::vg_p256_mul_p,
         vg_inv4 = sym super::ec_p192::vg_inv4::vg_inv4,
     )
 }
@@ -163,7 +163,7 @@ call {vg_inv4}
         vg_p256_peer = sym super::ec_p256_compressed::vg_p256_peer::vg_p256_peer,
         vg_p256_check_point = sym super::ec_p256_compressed::vg_p256_check_point::vg_p256_check_point,
         vg_p256_double_half = sym super::ecdh_p256::vg_p256_double_half::vg_p256_double_half,
-        vg_p256_mul_p = sym super::ec_p256::vg_p256_mul_p::vg_p256_mul_p,
+        vg_p256_mul_p = sym super::ec_p192_compressed::vg_p256_mul_p::vg_p256_mul_p,
         vg_inv4 = sym super::ec_p192::vg_inv4::vg_inv4,
     )
 }
@@ -264,7 +264,7 @@ call {vg_inv4}
         vg_p256_check_point_adx = sym super::ec_p256_compressed::vg_p256_check_point_adx::vg_p256_check_point_adx,
         vg_p256_ecdh_table_adx = sym super::ecdh_p256::vg_p256_ecdh_table_adx::vg_p256_ecdh_table_adx,
         vg_p256_double_half_adx = sym super::ecdh_p256::vg_p256_double_half_adx::vg_p256_double_half_adx,
-        vg_p256_mul_p = sym super::ec_p256::vg_p256_mul_p::vg_p256_mul_p,
+        vg_p256_mul_p = sym super::ec_p192_compressed::vg_p256_mul_p::vg_p256_mul_p,
         vg_inv4 = sym super::ec_p192::vg_inv4::vg_inv4,
     )
 }

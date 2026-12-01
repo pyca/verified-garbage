@@ -221,9 +221,12 @@ structure Cfg where
   which they share: for a curve whose products are inline (`affineOn`). -/
   affine : Bool := false
   /-- The function of the products modulo `p` of code that runs once after
-  ECDH's odd windows (`coldB`), in decompression (`coldFB`) and the comb's loop (`TCombCfg.cold`), if any: in general arithmetic, so that the code
+  ECDH's odd windows (`coldB`) and the comb's loop (`TCombCfg.cold`), if any: in general arithmetic, so that the code
   with BMI2 and ADX calls it too. -/
   coldFn : Option String := none
+  /-- The function of the products modulo `p` that decompression runs once
+  (`coldFB`), if any, in general arithmetic as `coldFn`. -/
+  decFn : Option String := none
 
 /-- The bits of `e < 2^k`: the least `j ≤ k` with `e < 2^j`. -/
 def bitLen (e : Nat) : Nat → Nat

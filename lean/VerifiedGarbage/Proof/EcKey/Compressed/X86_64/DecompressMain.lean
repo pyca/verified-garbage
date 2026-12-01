@@ -774,7 +774,7 @@ theorem checkPoly_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hy : sv c base s QY < c.C.p) (hr : sv c base s W2 < c.C.p)
     (hr2 : sv c base s R2P = c.R * c.R % c.C.p) :
-    WP isa (Impl.Weierstrass.X86_64.coldFB c.coldFn c.MP'
+    WP isa (Impl.Weierstrass.X86_64.coldFB c.decFn c.MP'
       (Impl.EcKey.Compressed.X86_64.checkRootOps c)).inline s (CheckPolyPost c base s) := by
   have h7 := hc.n10
   obtain hL : Lay c.MP' size (· ∈ checkSlots.map c.sl) := lay_map hc rfl rfl rfl (by decide)
@@ -847,7 +847,7 @@ theorem checkRoot_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
   obtain hY := sl_le c h7 (i := QY) (by decide)
   obtain hD := sl_le c h7 (i := D) (by decide)
   change WP isa (.seq
-    (Impl.Weierstrass.X86_64.coldFB c.coldFn c.MP' (Impl.EcKey.Compressed.X86_64.checkRootOps c)).inline
+    (Impl.Weierstrass.X86_64.coldFB c.decFn c.MP' (Impl.EcKey.Compressed.X86_64.checkRootOps c)).inline
     (.block (Impl.EcKey.Compressed.X86_64.checkRootChecks c))) s _
   refine WP.seq (WP.mono (checkPoly_ok hc hs hM hy hr hr2) fun s₁ I => ?_)
   obtain flag₁ : word s₁.mem base (c.sl FLAG) = mask P := by
@@ -1024,7 +1024,7 @@ theorem rhs_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hr2 : sv c base s R2P = c.R * c.R % c.C.p)
     (hap : sv c base s AP = c.mont c.C.a) (hbp : sv c base s BP = c.mont c.C.b) :
-    WP isa (Impl.Weierstrass.X86_64.coldFB c.coldFn c.MP' (rhsOps c)).inline s (RhsPost c base s) := by
+    WP isa (Impl.Weierstrass.X86_64.coldFB c.decFn c.MP' (rhsOps c)).inline s (RhsPost c base s) := by
   have h7 := hc.n10
   have hn := hs.nowrap
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
@@ -1153,7 +1153,7 @@ theorem decompressFront_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Dec
     WP isa (.seq (.block Impl.EcKey.Compressed.X86_64.args)
       (.seq (.block (c.setupWith none))
       (.seq (.block (Impl.EcKey.Compressed.X86_64.decompressPeer c))
-      (.seq (Impl.Weierstrass.X86_64.coldFB c.coldFn c.MP'
+      (.seq (Impl.Weierstrass.X86_64.coldFB c.decFn c.MP'
         (Impl.EcKey.Compressed.X86_64.rhsOps c)).inline rest)))) s₀ Q := by
   apply decompressStart_ok hc hp
   intro g s S
@@ -1232,7 +1232,7 @@ theorem selectRoot_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
   obtain hW := sl_le c h7 (i := W0) (by decide)
   obtain hD := sl_le c h7 (i := D) (by decide)
   obtain hMP := sl_le c h7 (i := MP) (by decide)
-  change WP isa (.seq (Impl.Weierstrass.X86_64.coldFB c.coldFn c.MP' [.mul (c.sl QY) (c.sl ACC) (c.sl ONE)]).inline
+  change WP isa (.seq (Impl.Weierstrass.X86_64.coldFB c.decFn c.MP' [.mul (c.sl QY) (c.sl ACC) (c.sl ONE)]).inline
     (.block (opCode c.MP' (.sub (c.sl W0) (c.sl ZERO) (c.sl QY)) ++
       Impl.EcKey.Compressed.X86_64.parityMask c ++ sel c.n (c.sl QY) (c.sl QY) (c.sl W0)))) s _
   refine WP.seq (WP.mono (slMulC_ok h7 hs hM (o := QY) (a := ACC) (b := ONE)
