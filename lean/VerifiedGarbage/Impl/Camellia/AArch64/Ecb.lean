@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Camellia.AArch64.Layers
+public import VerifiedGarbage.Impl.CallLink.AArch64
 
 /-!
 # Camellia, bitsliced, on AArch64: the subkeys and eight blocks
@@ -29,19 +30,22 @@ scratch buffer, so the public values stay in `x0`–`x4` throughout.
 
 namespace VG.Impl.Camellia.AArch64
 
-open VG.AArch64 VG.Impl.Aes.AArch64
+open VG.AArch64 VG.Impl.Aes.AArch64 VG.Impl
 
 inductive Dir | encrypt | decrypt
   deriving DecidableEq, Repr
 
 /-! ## The subkeys -/
 
-/-- Bitslice the subkey at `[x0 + d]` into the entry at `kp`, and step
-`kp` to the next entry. -/
-def keyOne (d : Nat) : List Instr :=
-  ([.ldr .x (q 0) .x0 d] : List Instr) ++ ((List.range 7).map fun i => movR (q (i + 1)) (q 0)) ++
+/-- Bitslice the subkey at `x0` into the entry at `kp`, and step `kp` to the
+next entry. -/
+def keyOne : List Instr :=
+  ([.ldr .x (q 0) .x0 0] : List Instr) ++ ((List.range 7).map fun i => movR (q (i + 1)) (q 0)) ++
   toBs ++ (List.range 8).map (fun j => .str .x (q j) kp (8 * j)) ++
   ([.addImm .x kp kp 64] : List Instr)
+
+/-- A call of `keyOne`, the one copy of it, with the link kept in `x3`. -/
+def keyCall : Prog isa := CallLink.AArch64.viaReg .x3 "vg_camellia_prepare_key" (.block keyOne)
 
 /-- `kp := ` the table. -/
 def tableSetup : List Instr := [movR kp sb, .addImm .x kp kp (8 * keySlot)]
@@ -59,15 +63,16 @@ def groupConsts : Dir → Nat → List Instr
 /-- Encryption's table: the `t1` subkeys from `x0`, in order. -/
 def encKeys : Prog isa :=
   .seq (.block tableSetup)
-    (.loop (.block (keyOne 0 ++ ([.addImm .x .x0 .x0 8, .subImm .x t1 t1 1] : List Instr))) (.nonzero .x t1))
+    (.loop (.seq keyCall (.block [.addImm .x .x0 .x0 8, .subImm .x t1 t1 1])) (.nonzero .x t1))
 
 /-- Decryption's table, for `g` groups, `x0` at word `8 g` and `t1 = 8 g - 2`:
 `kw3, kw4` (words `8 g`, `8 g + 1`), words `8 g - 1` down to 2, then
 `kw1, kw2`. -/
 def decKeys : Prog isa :=
-  .seq (.block (tableSetup ++ keyOne 0 ++ keyOne 8 ++ ([.subImm .x .x0 .x0 8] : List Instr)))
-    (.seq (.loop (.block (keyOne 0 ++ ([.subImm .x .x0 .x0 8, .subImm .x t1 t1 1] : List Instr))) (.nonzero .x t1))
-      (.block (([.subImm .x .x0 .x0 8] : List Instr) ++ keyOne 0 ++ keyOne 8)))
+  .seq (.block tableSetup) (.seq keyCall (.seq (.block [.addImm .x .x0 .x0 8]) (.seq keyCall
+    (.seq (.block [.subImm .x .x0 .x0 16])
+      (.seq (.loop (.seq keyCall (.block [.subImm .x .x0 .x0 8, .subImm .x t1 t1 1])) (.nonzero .x t1))
+        (.seq (.block [.subImm .x .x0 .x0 8]) (.seq keyCall (.seq (.block [.addImm .x .x0 .x0 8]) keyCall))))))))
 
 /-- The table for 18 rounds (`t0 = 0`) or 24, and `x4` at its
 postwhitening entry: the branches set only `groupConsts`, and one copy of

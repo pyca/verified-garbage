@@ -334,5 +334,9 @@ pub(crate) mod vg_camellia_encrypt_prepared;
 pub(crate) mod vg_camellia_prepare_encrypt_keys;
 
 #[rustfmt::skip]
+#[path = "internal/vg_camellia_prepare_key.rs"]
+pub(crate) mod vg_camellia_prepare_key;
+
+#[rustfmt::skip]
 #[path = "internal/vg_camellia_prepare_keys.rs"]
 pub(crate) mod vg_camellia_prepare_keys;

@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Camellia.Prepared
 public import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
 import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Modes.AArch64.Steps
@@ -584,7 +585,7 @@ theorem prep_correct (s : State) (hs : prepAArch64.pre s) :
   have hl : 8 * slots ≤ (s.gpr .x4).toNat * 8 := by omega_using [hsz]
   have w := prepareBody_wp (s₀ := narrow s (s.gpr .x3)) hrd rfl
     (dSS.sub_right (Region.sub_prefix hl)) fitK (by show (s.gpr .x3).toNat + 8 * slots ≤ 2 ^ 64; omega_using [fitW, hsz]) hR
-  obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) w (by lit_decide) (by lit_decide)
+  obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) w
   have f := (Exec.regions he (by lit_decide)).2.2.2
   have he' := exec_widen hwr hl he
   refine ⟨t, s'.withRegions s.rd s.wr, he',
