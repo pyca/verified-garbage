@@ -124,7 +124,7 @@ theorem wp_opaque {n : String} {b : Prog isa} (hv : b.allInstrs (fun i => !vclob
   refine WP.mono (unlink_ok v) fun t ⟨hm', hl', kt⟩ => ⟨hP v t kt hm' hp, ?_⟩
   have hv' : ∀ i ∈ instrs b, vclobbers i .v28 = false := by
     rw [Code.allInstrs_eq, List.all_eq_true] at hv
-    exact fun i hi => bne_iff_ne.mp (hv i hi)
+    exact fun i hi => by simpa using hv i hi
   have v28 : v.v .v28 = u.v .v28 := (Exec.vec hv' he).trans rfl
   refine ⟨fun r hr => ?_, kt.rd.trans (kv.rd.trans hu.1.rd), kt.wr.trans (kv.wr.trans hu.1.wr),
     kt.sp.trans (kv.sp.trans hu.1.sp), fun r hr => (kt.vcs r hr).trans ((kv.vcs r hr).trans (hu.1.vcs r hr))⟩
