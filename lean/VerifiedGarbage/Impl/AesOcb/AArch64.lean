@@ -33,7 +33,7 @@ emitted once for each. As the x86-64 implementation (`X86_64.lean`):
 * `Offset_0` takes the bits `bottom … bottom + 127` of `Stretch` (§4.2),
   where `bottom` is the last 6 bits of the nonce, which is secret: the
   192-bit `Stretch`, in three registers, is shifted left by 1, 2, 4, 8, 16
-  and 32 bits, each shift kept or not by a mask from a bit of `bottom`.
+  and 32 bits, each shift kept or not (`csel`) by a bit of `bottom`.
 * `seal` computes the tag at `W` (`front`) and copies its first `tag_len`
   bytes to `tag`, whose address it reads from the stack (`tagOut`).
 * `open` copies the received tag from `tag` to `W` (`recv`), compares the
@@ -86,6 +86,10 @@ structure Callees where
 def ld (r b : Reg) (d : Nat) : Instr := .ldr .x r b d
 def st (b : Reg) (d : Nat) (r : Reg) : Instr := .str .x r b d
 
+/-- Two words, loaded or stored by one instruction. -/
+def ld2 (r q b : Reg) (d : Nat) : Instr := .ldp r q b d
+def st2 (b : Reg) (d : Nat) (r q : Reg) : Instr := .stp r q b d
+
 /-! ## The working space -/
 
 def tagO : Nat := 0
@@ -116,34 +120,38 @@ def saved : List (Reg × Nat) :=
    (.x25, savO + 48), (.x26, savO + 56), (.x27, savO + 64), (.x28, savO + 72), (.x30, savO + 80),
    (.x19, savO)]
 
-def save (b : Reg) : List Instr := saved.map fun (r, d) => st b d r
-def restore : List Instr := saved.map fun (r, d) => ld r .x19 d
+/-- `saved`, two registers at a time, but for `x19`. -/
+def savedPairs : List (Reg × Reg × Nat) :=
+  [(.x20, .x21, savO + 8), (.x22, .x23, savO + 24), (.x24, .x25, savO + 40), (.x26, .x27, savO + 56),
+   (.x28, .x30, savO + 72)]
+
+def save (b : Reg) : List Instr := (savedPairs.map fun (r, q, d) => st2 b d r q) ++ [st b savO .x19]
+def restore : List Instr := (savedPairs.map fun (r, q, d) => ld2 r q .x19 d) ++ [ld .x19 .x19 savO]
 
 /-! ## Blocks of `W` -/
 
 /-- `W + d ← 0` (16 bytes). -/
-def zero16 (d : Nat) : List Instr := [imm .x9 0, st .x19 d .x9, st .x19 (d + 8) .x9]
+def zero16 (d : Nat) : List Instr := [imm .x9 0, st2 .x19 d .x9 .x9]
 
 /-- `W + d ← W + s`. -/
 def copy16 (s d : Nat) : List Instr :=
-  [ld .x9 .x19 s, ld .x10 .x19 (s + 8), st .x19 d .x9, st .x19 (d + 8) .x10]
+  [ld2 .x9 .x10 .x19 s, st2 .x19 d .x9 .x10]
 
 /-- `W + d ← W + d ⊕ (b + s)`. -/
 def xor16 (b : Reg) (s d : Nat) : List Instr :=
-  [ld .x9 .x19 d, ld .x10 .x19 (d + 8), ld .x11 b s, ld .x12 b (s + 8),
-   .logic .eor .x .x9 .x9 .x11, .logic .eor .x .x10 .x10 .x12, st .x19 d .x9, st .x19 (d + 8) .x10]
+  [ld2 .x9 .x10 .x19 d, ld2 .x11 .x12 b s,
+   .logic .eor .x .x9 .x9 .x11, .logic .eor .x .x10 .x10 .x12, st2 .x19 d .x9 .x10]
 
 /-- `W + d ← double(b + s)` (§2): the block is big-endian, so each half is
 byte-reversed into `x9` (high) and `x10` (low), shifted left by one bit, the
-carry out of the high half reducing the low one by `{87}` through a mask,
-and byte-reversed back. -/
+carry out of the high half, times `0x87`, reducing the low one, and
+byte-reversed back. -/
 def dbl (b : Reg) (s d : Nat) : List Instr :=
-  [ld .x9 b s, .rev .x9 .x9, ld .x10 b (s + 8), .rev .x10 .x10,
-   .lsr .x .x11 .x9 63, imm .x12 0, .sub .x .x12 .x12 .x11, imm .x13 0x87,
-   .logic .and .x .x12 .x12 .x13,
-   .lsr .x .x11 .x10 63, .lsl .x .x9 .x9 1, .logic .orr .x .x9 .x9 .x11,
+  [ld2 .x9 .x10 b s, .rev .x9 .x9, .rev .x10 .x10,
+   imm .x13 0x87, .lsr .x .x11 .x9 63, .mul .x .x12 .x11 .x13,
+   .extr .x .x9 .x9 .x10 63,
    .lsl .x .x10 .x10 1, .logic .eor .x .x10 .x10 .x12,
-   .rev .x9 .x9, st .x19 d .x9, .rev .x10 .x10, st .x19 (d + 8) .x10]
+   .rev .x9 .x9, .rev .x10 .x10, st2 .x19 d .x9 .x10]
 
 /-- `x12 := x14 ∧ 1`. -/
 def low1 : List Instr := [imm .x12 1, .logic .and .x .x12 .x14 .x12]
@@ -184,7 +192,7 @@ nonce's bytes copied to the end of the block, and `TAGLEN`'s bits in the
 top of the first byte. Then `bottom` (its last 6 bits) to `W + botO`, and
 those bits cleared. -/
 def nonceBlock : Prog isa :=
-  .seq (.block (zero16 tmpO ++ [ld .x12 .x19 nO, ld .x13 .x19 nlO]))
+  .seq (.block (zero16 tmpO ++ [ld2 .x12 .x13 .x19 nO]))
     (.seq (.block [ptr .x11 .x19 (tmpO + 16), .sub .x .x11 .x11 .x13, .subImm .x .x14 .x11 1, imm .x9 1,
       .strb .x9 .x14 0])
     (.seq copyLoop
@@ -197,28 +205,20 @@ def nonceBlock : Prog isa :=
 low): shifted left by `a` bits if bit `k` of `bottom` (in `x12`) is set.
 `x13`–`x15` are temporaries. -/
 def stage (k a : Nat) : List Instr :=
-  -- The mask: all ones if bit `k` is set.
-  ([.lsr .x .x13 .x12 k, imm .x14 1, .logic .and .x .x13 .x13 .x14, imm .x14 0,
-   .sub .x .x13 .x14 .x13] : List Instr) ++
-  -- Each word, from the high one: `x ← x ⊕ ((x' ⊕ x) ∧ mask)`, where
-  -- `x' = (x ⋘ a) ∨ (next ⋙ (64 − a))`.
-  ([(Reg.x9, Reg.x10), (.x10, .x11)].flatMap fun (x, y) =>
-    [.lsl .x .x14 x a, .lsr .x .x15 y (64 - a), .logic .orr .x .x14 .x14 .x15,
-     .logic .eor .x .x14 .x14 x, .logic .and .x .x14 .x14 .x13, .logic .eor .x x x .x14]) ++
-  ([.lsl .x .x14 .x11 a, .logic .eor .x .x14 .x14 .x11, .logic .and .x .x14 .x14 .x13,
-   .logic .eor .x .x11 .x11 .x14] : List Instr)
+  [imm .x13 (2 ^ k), .extr .x .x14 .x9 .x10 (64 - a), .extr .x .x15 .x10 .x11 (64 - a),
+   .tst .x .x12 .x13, .lsl .x .x13 .x11 a,
+   .cselc .x .x9 .x14 .x9 .ne, .cselc .x .x10 .x15 .x10 .ne, .cselc .x .x11 .x13 .x11 .ne]
 
 /-- `Offset_0` from `Ktop` at `W + tmpO` and `bottom` at `W + botO`, to
 `W + ofsO` and `W + o0O`: `Stretch = Ktop ‖ (Ktop[1..64] ⊕ Ktop[9..72])`
 in `x9`, `x10`, `x11`, shifted left by `bottom`, of which the high 128
 bits. -/
 def offset0 : List Instr :=
-  [ld .x9 .x19 tmpO, .rev .x9 .x9, ld .x10 .x19 (tmpO + 8), .rev .x10 .x10,
+  [ld2 .x9 .x10 .x19 tmpO, .rev .x9 .x9, .rev .x10 .x10,
    .lsl .x .x11 .x9 8, .lsr .x .x13 .x10 56, .logic .orr .x .x11 .x11 .x13,
    .logic .eor .x .x11 .x11 .x9, ld .x12 .x19 botO] ++
   stage 0 1 ++ stage 1 2 ++ stage 2 4 ++ stage 3 8 ++ stage 4 16 ++ stage 5 32 ++
-  ([.rev .x9 .x9, .rev .x10 .x10, st .x19 ofsO .x9, st .x19 (ofsO + 8) .x10, st .x19 o0O .x9,
-   st .x19 (o0O + 8) .x10] : List Instr)
+  ([.rev .x9 .x9, .rev .x10 .x10, st2 .x19 ofsO .x9 .x10, st2 .x19 o0O .x9 .x10] : List Instr)
 
 variable (c : Callees)
 
@@ -234,8 +234,8 @@ def nonce : Prog isa :=
 def hashFill : Prog isa :=
   .seq lNtz
     (.block (xor16 .x19 lO ohO ++
-      [ld .x9 .x23 0, ld .x10 .x23 8, ld .x11 .x19 ohO, ld .x12 .x19 (ohO + 8),
-       .logic .eor .x .x9 .x9 .x11, .logic .eor .x .x10 .x10 .x12, st .x27 0 .x9, st .x27 8 .x10,
+      [ld2 .x9 .x10 .x23 0, ld2 .x11 .x12 .x19 ohO,
+       .logic .eor .x .x9 .x9 .x11, .logic .eor .x .x10 .x10 .x12, st2 .x27 0 .x9 .x10,
        ptr .x27 .x27 16, ptr .x23 .x23 16, ptr .x25 .x25 1, .subImm .x .x15 .x15 1]))
 
 /-- `x27 ← W + bufO`, `x15 ← x24`. -/
@@ -268,7 +268,7 @@ def hashRest : Prog isa :=
 /-- `HASH(K, A)` to `W + sumO`, with `aad` and `aad_len` in `W + aadO` and
 `W + alenO`. -/
 def hash : Prog isa :=
-  .seq (.block (zero16 sumO ++ zero16 ohO ++ [ld .x23 .x19 aadO, ld .x26 .x19 alenO]))
+  .seq (.block (zero16 sumO ++ zero16 ohO ++ [ld2 .x23 .x26 .x19 aadO]))
     (.seq (.block [.lsr .x .x26 .x26 4, imm .x25 1])
       (.seq (.ite (.zero .x .x26) (.block []) (.loop (hashChunk c) (.nonzero .x .x26)))
         (.seq (.block [ld .x24 .x19 alenO, imm .x10 15, .logic .and .x .x24 .x24 .x10])
@@ -284,8 +284,8 @@ def addCk : List Instr := xor16 .x23 0 ckO
 
 /-- `(x23) ⊕= W + ofsO`. -/
 def xorOfs : List Instr :=
-  [ld .x9 .x23 0, ld .x10 .x23 8, ld .x11 .x19 ofsO, ld .x12 .x19 (ofsO + 8),
-   .logic .eor .x .x9 .x9 .x11, .logic .eor .x .x10 .x10 .x12, st .x23 0 .x9, st .x23 8 .x10]
+  [ld2 .x9 .x10 .x23 0, ld2 .x11 .x12 .x19 ofsO,
+   .logic .eor .x .x9 .x9 .x11, .logic .eor .x .x10 .x10 .x12, st2 .x23 0 .x9 .x10]
 
 /-- On to the next block (`x24` is zero when none are left). -/
 def nextBlock : List Instr := [ptr .x23 .x23 16, ptr .x25 .x25 1, .subImm .x .x24 .x24 1]
@@ -304,7 +304,7 @@ def passCacheInit : Prog isa :=
 /-- Transfer a cached increment through scalar registers so the following
 scalar loads can forward from stores of the same width. -/
 def cachedIncrement (v : VReg) : List Instr :=
-  [.umov .x .x9 v 0, .umov .x .x10 v 1, st .x19 lO .x9, st .x19 (lO + 8) .x10]
+  [.umov .x .x9 v 0, .umov .x .x10 v 1, st2 .x19 lO .x9 .x10]
 
 /-- The eighth index is divisible by eight: start from cached L2 and skip
 its two already computed doublings. -/
@@ -343,12 +343,12 @@ def residentBatch (mode : CkMode) : Prog isa :=
 
 def passFast (mode : CkMode) (body : List Instr) : Prog isa :=
   .seq (.block [.lsr .x .x9 .x24 3])
-    (.ite (.zero .x .x9) (passScalar body)
+    (.seq (.ite (.zero .x .x9) (.block [])
       (.seq passCacheInit
         (.seq (.block [.ldrq .v3 .x19 ofsO, .ldrq .v5 .x19 ckO])
           (.seq (.loop (.seq (residentBatch mode) (.block [.lsr .x .x9 .x24 3])) (.nonzero .x .x9))
-            (.seq (.block [.strq .v3 .x19 ofsO, .strq .v5 .x19 ckO])
-              (.ite (.zero .x .x24) (.block []) (passScalar body)))))))
+            (.block [.strq .v3 .x19 ofsO, .strq .v5 .x19 ckO])))))
+      (.ite (.zero .x .x24) (.block []) (passScalar body)))
 
 /-- The whole blocks: `pre` (the first pass), `f` on all of them, `post` (the
 third pass, the offsets recomputed from `Offset_0`); `x26` their number. -/
@@ -392,8 +392,8 @@ and its length in `x21` and `x28`, the other arguments but `tag` kept in
 `W`, `L_$` and `L_0`, the checksum zeroed. -/
 def entry : List Instr :=
   ([.ldrSp .x9 16] : List Instr) ++ save .x9 ++
-  [mov .x19 .x9, mov .x20 .x0, mov .x21 .x6, mov .x22 .x1, mov .x28 .x7, st .x19 nO .x2,
-   st .x19 nlO .x3, st .x19 aadO .x4, st .x19 alenO .x5, .ldrSp .x10 8, st .x19 tlO .x10] ++
+  [mov .x19 .x9, mov .x20 .x0, mov .x21 .x6, mov .x22 .x1, mov .x28 .x7, st2 .x19 nO .x2 .x3,
+   st2 .x19 aadO .x4 .x5, .ldrSp .x10 8, st .x19 tlO .x10] ++
   lsetup ++ zero16 ckO
 
 /-- The data: whole blocks, then the rest. -/
@@ -470,7 +470,7 @@ def init : Prog isa :=
   .seq (.block (save .x3 ++ [mov .x19 .x3, mov .x20 .x2, .lsr .x .x22 .x1 2, ptr .x22 .x22 6,
       ptr .x3 .x19 scrO]))
     (.seq (.call c.key.name c.key.code)
-      (.seq (.block [imm .x9 0, st .x20 240 .x9, st .x20 248 .x9, ptr .x2 .x20 240, imm .x3 1,
+      (.seq (.block [imm .x9 0, st2 .x20 240 .x9 .x9, ptr .x2 .x20 240, imm .x3 1,
           mov .x0 .x20, mov .x1 .x22, ptr .x4 .x19 scrO])
         (.seq (.call c.enc.name c.enc.code) (.block restore))))
 
