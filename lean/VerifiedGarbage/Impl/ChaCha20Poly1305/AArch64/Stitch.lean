@@ -14,7 +14,7 @@ BoringSSL's `chacha20_poly1305_armv8.pl` does with its own kernel: each
 chunk of 512 bytes absorbs 32 blocks of Poly1305 while its rounds run. The
 two computations are independent, so out-of-order cores overlap them.
 
-A chunk is the kernel's (`Mixed8.chunkFrom`, from the source at `x27` to the
+A chunk is the kernel's (`Mixed8.chunk`, from the source at `x27` to the
 destination at `x1`) with each of its two counted phases of five double
 rounds replaced by `phase`: `x20` (the kernel's working space, which the
 phase does not use) points at the 256 bytes the phase absorbs, a block is
@@ -67,10 +67,9 @@ def phaseWith (sve call : Bool) (start : Instr) (restore : Reg) (lead k : Nat) (
       (.block [back, .addImm .x .x20 .x0 64, .addImm .x .x1 restore 0]))
 
 /-- The keystream XORed with the source at `r` (`Mixed8.finishFrom`): from
-`x27`, as every chunk but `chunkPad` does, by a function, which does not
-depend on `sve`. -/
+`x27`, as every chunk but `chunkPad` does, by the function `Mixed8.finish`. -/
 def finishCall (r : Reg) : Prog isa :=
-  if r = .x27 then .call "vg_chachapoly_finish" (Mixed8.finishFrom .x27) else Mixed8.finishFrom r
+  if r = .x27 then Mixed8.finish else Mixed8.finishFrom r
 
 /-- Where the 256 bytes a phase absorbs start: when decrypting, the chunk's
 source (`x27`) and its second half; when encrypting, the previous chunk's

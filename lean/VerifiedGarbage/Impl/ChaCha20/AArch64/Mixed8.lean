@@ -6,11 +6,11 @@ public import VerifiedGarbage.Impl.ChaCha20.AArch64.Mixed5
 /-! Six row-vector blocks share execution with two integer blocks.
 Each phase performs one vector double round and two integer double rounds.
 Five phases finish one integer block and half of the vector rounds. With
-SVE2 (`sve`), each vector XOR and rotation is one XAR. A chunk XORs the
-keystream with the source at `r` (`chunkFrom`) into the destination at `x1`:
-`vg_chacha20_xor` (`xor`) keeps its source in `x27` and its destination in
-`x1` meanwhile (`enterFrom`), and ChaCha20-Poly1305's stitched chunks
-(`Stitch.lean`) run in place (`chunk`, `r = x1`). -/
+SVE2 (`sve`), each vector XOR and rotation is one XAR. A chunk is two
+functions (`chunk`), which `vg_chacha20_xor` (`xor`) and ChaCha20-Poly1305
+share: its keystream (`keystream`), and the keystream XORed with the source
+at `x27` into the destination at `x1` (`finish`, which the stitched chunks of
+`Stitch.lean` call too). -/
 
 @[expose] public section
 
@@ -76,8 +76,17 @@ def vectorFinishFrom (r : Reg) : Prog isa := .seq (.block Mixed5.restoreArgs)
 def finishFrom (r : Reg) : Prog isa :=
   .seq (vectorFinishFrom r) (.block ((List.finRange 8).flatMap (xorScalarRowFrom r)))
 
-def chunkFrom (sve : Bool) (r : Reg) : Prog isa := .seq prepare (.seq (phase sve .x26)
-  (.seq second (.seq (phase sve .x20) (.seq (spill 64) (finishFrom r)))))
+/-- The keystream of eight blocks: six in the vector registers, and two in the
+working space. -/
+def keystream (sve : Bool) : Prog isa := .seq prepare (.seq (phase sve .x26)
+  (.seq second (.seq (phase sve .x20) (spill 64))))
+
+/-- `finishFrom` the source at `x27`, as a function. -/
+def finish : Prog isa := .call "vg_chacha20_finish" (finishFrom .x27)
+
+/-- A chunk from the source at `x27` to the destination at `x1`. -/
+def chunk (sve : Bool) : Prog isa :=
+  .seq (.call ("vg_chacha20_keystream8" ++ if sve then "_sve2" else "") (keystream sve)) finish
 
 def check : List Instr :=
   [.lsr .x .x5 .x2 6,.subImm .x .x5 .x5 8,.lsr .x .x5 .x5 63]
@@ -107,13 +116,22 @@ def next : List Instr := Mixed5.counter 8 ++
 
 /-- A chunk from the source at `x27` to the destination at `x1`, both advanced. -/
 def bodyFrom (sve : Bool) : Prog isa :=
-  .seq (chunkFrom sve .x27) (.block (next ++ ([.addImm .x .x27 .x27 512] : List Instr)))
+  .seq (chunk sve) (.block (next ++ ([.addImm .x .x27 .x27 512] : List Instr)))
+
+/-- Where our return address is saved in the working space (`x3`). -/
+def savedLink : List (Reg × Nat) := [(.x30, 288)]
+
+/-- `enterFrom`, with our return address, which the chunks' calls replace, saved too. -/
+def enterXor : List Instr := enterFrom ++ savedLink.map fun (r, d) => .str .x r .x3 d
+
+/-- `leaveFrom`, with our return address restored too. -/
+def leaveXor : List Instr := savedLink.map (fun (r, d) => .ldr .x r .x3 d) ++ leaveFrom
 
 /-- The stream, from the source at `x1` to the destination at `x4`; its
 vector rounds use SVE2 if `sve`. -/
 def xor (sve : Bool) : Prog isa := .seq (.block check)
   (.seq (.ite (.nonzero .x .x5) (.block [])
-    (.seq (.block enterFrom) (.seq (.loop (bodyFrom sve) (.zero .x .x5)) (.block leaveFrom))))
+    (.seq (.block enterXor) (.seq (.loop (bodyFrom sve) (.zero .x .x5)) (.block leaveXor))))
     (VG.Impl.ChaCha20.AArch64.Small.xor sve))
 
 end VG.Impl.ChaCha20.AArch64.Mixed8
