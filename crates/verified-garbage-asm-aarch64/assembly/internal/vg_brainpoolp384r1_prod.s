@@ -1,15 +1,17 @@
-// The functions of `src/internal/vg_brainpoolp384r1_ladder_field_0.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_brainpoolp384r1_prod.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_brainpoolp384r1_ladder_field_0:
+vg_brainpoolp384r1_prod:
+	ldr x24, [x0, #64]
+	ldr x25, [x0, #72]
 	movz x7, #0, lsl #0
-	ldr x4, [x0, #1360]
-	ldr x5, [x0, #1368]
-	ldr x16, [x0, #1376]
-	ldr x17, [x0, #1384]
+	ldr x4, [x23, #0]
+	ldr x5, [x23, #8]
+	ldr x16, [x23, #16]
+	ldr x17, [x23, #24]
 	movz x6, #51237, lsl #0
 	movk x6, #60062, lsl #16
 	movk x6, #43372, lsl #32
@@ -22,7 +24,7 @@ vg_brainpoolp384r1_ladder_field_0:
 	movz x13, #0, lsl #0
 	movz x14, #0, lsl #0
 	movz x15, #0, lsl #0
-	ldr x1, [x0, #1312]
+	ldr x1, [x22, #0]
 	mul x2, x1, x4
 	adds x8, x8, x2
 	mul x2, x1, x5
@@ -31,13 +33,13 @@ vg_brainpoolp384r1_ladder_field_0:
 	adcs x10, x10, x2
 	mul x2, x1, x17
 	adcs x11, x11, x2
-	ldr x3, [x0, #1392]
+	ldr x3, [x23, #32]
 	mul x2, x1, x3
 	adcs x12, x12, x2
-	ldr x3, [x0, #1400]
+	ldr x3, [x23, #40]
 	mul x2, x1, x3
 	adcs x13, x13, x2
-	ldr x3, [x0, #1400]
+	ldr x3, [x23, #40]
 	umulh x2, x1, x3
 	adcs x14, x14, x2
 	umulh x2, x1, x4
@@ -48,16 +50,14 @@ vg_brainpoolp384r1_ladder_field_0:
 	adcs x11, x11, x2
 	umulh x2, x1, x17
 	adcs x12, x12, x2
-	ldr x3, [x0, #1392]
+	ldr x3, [x23, #32]
 	umulh x2, x1, x3
 	adcs x13, x13, x2
 	adcs x14, x14, x7
 	mul x1, x8, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
+	mul x2, x1, x24
 	adds x8, x8, x2
-	ldr x3, [x0, #72]
-	mul x2, x1, x3
+	mul x2, x1, x25
 	adcs x9, x9, x2
 	ldr x3, [x0, #80]
 	mul x2, x1, x3
@@ -75,11 +75,9 @@ vg_brainpoolp384r1_ladder_field_0:
 	umulh x2, x1, x3
 	adcs x14, x14, x2
 	adcs x15, x15, x7
-	ldr x3, [x0, #64]
-	umulh x2, x1, x3
+	umulh x2, x1, x24
 	adds x9, x9, x2
-	ldr x3, [x0, #72]
-	umulh x2, x1, x3
+	umulh x2, x1, x25
 	adcs x10, x10, x2
 	ldr x3, [x0, #80]
 	umulh x2, x1, x3
@@ -92,7 +90,7 @@ vg_brainpoolp384r1_ladder_field_0:
 	adcs x13, x13, x2
 	adcs x14, x14, x7
 	adcs x15, x15, x7
-	ldr x1, [x0, #1320]
+	ldr x1, [x22, #8]
 	mul x2, x1, x4
 	adds x9, x9, x2
 	mul x2, x1, x5
@@ -101,13 +99,13 @@ vg_brainpoolp384r1_ladder_field_0:
 	adcs x11, x11, x2
 	mul x2, x1, x17
 	adcs x12, x12, x2
-	ldr x3, [x0, #1392]
+	ldr x3, [x23, #32]
 	mul x2, x1, x3
 	adcs x13, x13, x2
-	ldr x3, [x0, #1400]
+	ldr x3, [x23, #40]
 	mul x2, x1, x3
 	adcs x14, x14, x2
-	ldr x3, [x0, #1400]
+	ldr x3, [x23, #40]
 	umulh x2, x1, x3
 	adcs x15, x15, x2
 	umulh x2, x1, x4
@@ -118,16 +116,14 @@ vg_brainpoolp384r1_ladder_field_0:
 	adcs x12, x12, x2
 	umulh x2, x1, x17
 	adcs x13, x13, x2
-	ldr x3, [x0, #1392]
+	ldr x3, [x23, #32]
 	umulh x2, x1, x3
 	adcs x14, x14, x2
 	adcs x15, x15, x7
 	mul x1, x9, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
+	mul x2, x1, x24
 	adds x9, x9, x2
-	ldr x3, [x0, #72]
-	mul x2, x1, x3
+	mul x2, x1, x25
 	adcs x10, x10, x2
 	ldr x3, [x0, #80]
 	mul x2, x1, x3
@@ -145,11 +141,9 @@ vg_brainpoolp384r1_ladder_field_0:
 	umulh x2, x1, x3
 	adcs x15, x15, x2
 	adcs x8, x8, x7
-	ldr x3, [x0, #64]
-	umulh x2, x1, x3
+	umulh x2, x1, x24
 	adds x10, x10, x2
-	ldr x3, [x0, #72]
-	umulh x2, x1, x3
+	umulh x2, x1, x25
 	adcs x11, x11, x2
 	ldr x3, [x0, #80]
 	umulh x2, x1, x3
@@ -162,7 +156,7 @@ vg_brainpoolp384r1_ladder_field_0:
 	adcs x14, x14, x2
 	adcs x15, x15, x7
 	adcs x8, x8, x7
-	ldr x1, [x0, #1328]
+	ldr x1, [x22, #16]
 	mul x2, x1, x4
 	adds x10, x10, x2
 	mul x2, x1, x5
@@ -171,13 +165,13 @@ vg_brainpoolp384r1_ladder_field_0:
 	adcs x12, x12, x2
 	mul x2, x1, x17
 	adcs x13, x13, x2
-	ldr x3, [x0, #1392]
+	ldr x3, [x23, #32]
 	mul x2, x1, x3
 	adcs x14, x14, x2
-	ldr x3, [x0, #1400]
+	ldr x3, [x23, #40]
 	mul x2, x1, x3
 	adcs x15, x15, x2
-	ldr x3, [x0, #1400]
+	ldr x3, [x23, #40]
 	umulh x2, x1, x3
 	adcs x8, x8, x2
 	umulh x2, x1, x4
@@ -188,16 +182,14 @@ vg_brainpoolp384r1_ladder_field_0:
 	adcs x13, x13, x2
 	umulh x2, x1, x17
 	adcs x14, x14, x2
-	ldr x3, [x0, #1392]
+	ldr x3, [x23, #32]
 	umulh x2, x1, x3
 	adcs x15, x15, x2
 	adcs x8, x8, x7
 	mul x1, x10, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
+	mul x2, x1, x24
 	adds x10, x10, x2
-	ldr x3, [x0, #72]
-	mul x2, x1, x3
+	mul x2, x1, x25
 	adcs x11, x11, x2
 	ldr x3, [x0, #80]
 	mul x2, x1, x3
@@ -215,11 +207,9 @@ vg_brainpoolp384r1_ladder_field_0:
 	umulh x2, x1, x3
 	adcs x8, x8, x2
 	adcs x9, x9, x7
-	ldr x3, [x0, #64]
-	umulh x2, x1, x3
+	umulh x2, x1, x24
 	adds x11, x11, x2
-	ldr x3, [x0, #72]
-	umulh x2, x1, x3
+	umulh x2, x1, x25
 	adcs x12, x12, x2
 	ldr x3, [x0, #80]
 	umulh x2, x1, x3
@@ -232,7 +222,7 @@ vg_brainpoolp384r1_ladder_field_0:
 	adcs x15, x15, x2
 	adcs x8, x8, x7
 	adcs x9, x9, x7
-	ldr x1, [x0, #1336]
+	ldr x1, [x22, #24]
 	mul x2, x1, x4
 	adds x11, x11, x2
 	mul x2, x1, x5
@@ -241,13 +231,13 @@ vg_brainpoolp384r1_ladder_field_0:
 	adcs x13, x13, x2
 	mul x2, x1, x17
 	adcs x14, x14, x2
-	ldr x3, [x0, #1392]
+	ldr x3, [x23, #32]
 	mul x2, x1, x3
 	adcs x15, x15, x2
-	ldr x3, [x0, #1400]
+	ldr x3, [x23, #40]
 	mul x2, x1, x3
 	adcs x8, x8, x2
-	ldr x3, [x0, #1400]
+	ldr x3, [x23, #40]
 	umulh x2, x1, x3
 	adcs x9, x9, x2
 	umulh x2, x1, x4
@@ -258,16 +248,14 @@ vg_brainpoolp384r1_ladder_field_0:
 	adcs x14, x14, x2
 	umulh x2, x1, x17
 	adcs x15, x15, x2
-	ldr x3, [x0, #1392]
+	ldr x3, [x23, #32]
 	umulh x2, x1, x3
 	adcs x8, x8, x2
 	adcs x9, x9, x7
 	mul x1, x11, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
+	mul x2, x1, x24
 	adds x11, x11, x2
-	ldr x3, [x0, #72]
-	mul x2, x1, x3
+	mul x2, x1, x25
 	adcs x12, x12, x2
 	ldr x3, [x0, #80]
 	mul x2, x1, x3
@@ -285,11 +273,9 @@ vg_brainpoolp384r1_ladder_field_0:
 	umulh x2, x1, x3
 	adcs x9, x9, x2
 	adcs x10, x10, x7
-	ldr x3, [x0, #64]
-	umulh x2, x1, x3
+	umulh x2, x1, x24
 	adds x12, x12, x2
-	ldr x3, [x0, #72]
-	umulh x2, x1, x3
+	umulh x2, x1, x25
 	adcs x13, x13, x2
 	ldr x3, [x0, #80]
 	umulh x2, x1, x3
@@ -302,7 +288,7 @@ vg_brainpoolp384r1_ladder_field_0:
 	adcs x8, x8, x2
 	adcs x9, x9, x7
 	adcs x10, x10, x7
-	ldr x1, [x0, #1344]
+	ldr x1, [x22, #32]
 	mul x2, x1, x4
 	adds x12, x12, x2
 	mul x2, x1, x5
@@ -311,13 +297,13 @@ vg_brainpoolp384r1_ladder_field_0:
 	adcs x14, x14, x2
 	mul x2, x1, x17
 	adcs x15, x15, x2
-	ldr x3, [x0, #1392]
+	ldr x3, [x23, #32]
 	mul x2, x1, x3
 	adcs x8, x8, x2
-	ldr x3, [x0, #1400]
+	ldr x3, [x23, #40]
 	mul x2, x1, x3
 	adcs x9, x9, x2
-	ldr x3, [x0, #1400]
+	ldr x3, [x23, #40]
 	umulh x2, x1, x3
 	adcs x10, x10, x2
 	umulh x2, x1, x4
@@ -328,16 +314,14 @@ vg_brainpoolp384r1_ladder_field_0:
 	adcs x15, x15, x2
 	umulh x2, x1, x17
 	adcs x8, x8, x2
-	ldr x3, [x0, #1392]
+	ldr x3, [x23, #32]
 	umulh x2, x1, x3
 	adcs x9, x9, x2
 	adcs x10, x10, x7
 	mul x1, x12, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
+	mul x2, x1, x24
 	adds x12, x12, x2
-	ldr x3, [x0, #72]
-	mul x2, x1, x3
+	mul x2, x1, x25
 	adcs x13, x13, x2
 	ldr x3, [x0, #80]
 	mul x2, x1, x3
@@ -355,11 +339,9 @@ vg_brainpoolp384r1_ladder_field_0:
 	umulh x2, x1, x3
 	adcs x10, x10, x2
 	adcs x11, x11, x7
-	ldr x3, [x0, #64]
-	umulh x2, x1, x3
+	umulh x2, x1, x24
 	adds x13, x13, x2
-	ldr x3, [x0, #72]
-	umulh x2, x1, x3
+	umulh x2, x1, x25
 	adcs x14, x14, x2
 	ldr x3, [x0, #80]
 	umulh x2, x1, x3
@@ -372,7 +354,7 @@ vg_brainpoolp384r1_ladder_field_0:
 	adcs x9, x9, x2
 	adcs x10, x10, x7
 	adcs x11, x11, x7
-	ldr x1, [x0, #1352]
+	ldr x1, [x22, #40]
 	mul x2, x1, x4
 	adds x13, x13, x2
 	mul x2, x1, x5
@@ -381,13 +363,13 @@ vg_brainpoolp384r1_ladder_field_0:
 	adcs x15, x15, x2
 	mul x2, x1, x17
 	adcs x8, x8, x2
-	ldr x3, [x0, #1392]
+	ldr x3, [x23, #32]
 	mul x2, x1, x3
 	adcs x9, x9, x2
-	ldr x3, [x0, #1400]
+	ldr x3, [x23, #40]
 	mul x2, x1, x3
 	adcs x10, x10, x2
-	ldr x3, [x0, #1400]
+	ldr x3, [x23, #40]
 	umulh x2, x1, x3
 	adcs x11, x11, x2
 	umulh x2, x1, x4
@@ -398,16 +380,14 @@ vg_brainpoolp384r1_ladder_field_0:
 	adcs x8, x8, x2
 	umulh x2, x1, x17
 	adcs x9, x9, x2
-	ldr x3, [x0, #1392]
+	ldr x3, [x23, #32]
 	umulh x2, x1, x3
 	adcs x10, x10, x2
 	adcs x11, x11, x7
 	mul x1, x13, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
+	mul x2, x1, x24
 	adds x13, x13, x2
-	ldr x3, [x0, #72]
-	mul x2, x1, x3
+	mul x2, x1, x25
 	adcs x14, x14, x2
 	ldr x3, [x0, #80]
 	mul x2, x1, x3
@@ -425,11 +405,9 @@ vg_brainpoolp384r1_ladder_field_0:
 	umulh x2, x1, x3
 	adcs x11, x11, x2
 	adcs x12, x12, x7
-	ldr x3, [x0, #64]
-	umulh x2, x1, x3
+	umulh x2, x1, x24
 	adds x14, x14, x2
-	ldr x3, [x0, #72]
-	umulh x2, x1, x3
+	umulh x2, x1, x25
 	adcs x15, x15, x2
 	ldr x3, [x0, #80]
 	umulh x2, x1, x3
@@ -461,11 +439,11 @@ vg_brainpoolp384r1_ladder_field_0:
 	csel x9, x5, x9, hs
 	csel x10, x6, x10, hs
 	csel x11, x16, x11, hs
-	str x14, [x0, #1312]
-	str x15, [x0, #1320]
-	str x8, [x0, #1328]
-	str x9, [x0, #1336]
-	str x10, [x0, #1344]
-	str x11, [x0, #1352]
+	str x14, [x21, #0]
+	str x15, [x21, #8]
+	str x8, [x21, #16]
+	str x9, [x21, #24]
+	str x10, [x21, #32]
+	str x11, [x21, #40]
 	ret
 	.p2align 6
