@@ -312,7 +312,8 @@ vg_seed_cfb128_decrypt:
 	add x1, x5, #976
 	movz x2, #16, lsl #0
 	add x3, x5, #0
-	bl {vg_seed_encrypt_blocks}
+	movz x4, #0, lsl #0
+	bl {vg_seed_blocks}
 	umov x5, v27.d[0]
 	umov x30, v28.d[0]
 	umov x23, v29.d[0]
