@@ -14,6 +14,8 @@ public meta import VerifiedGarbage.Impl.Scrub.AArch64
 import VerifiedGarbage.Proof.Framework.AArch64.Clears
 meta import VerifiedGarbage.Proof.Framework.AArch64.Clears
 import VerifiedGarbage.Proof.Framework.AArch64.ResidueTaint
+import VerifiedGarbage.Proof.Framework.AArch64.ResidueCalls
+meta import VerifiedGarbage.Proof.Framework.AArch64.ResidueCalls
 meta import VerifiedGarbage.Proof.Framework.AArch64.ResidueTaint
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
@@ -28,7 +30,8 @@ meta import VerifiedGarbage.Proof.Idea.AArch64.Lit
 The functions leave words of the key schedule and the data in registers: each is run with them cleared
 before it returns (`Impl.Scrub.AArch64.withClears`), which keeps it verified
 (`Clears.Verified.withClears`), and which the residue analysis then proves leaves
-nothing secret (`RTaint.noResidue_of_check`).
+nothing secret (`RTaint.noResidue_of_check`, and `RTaintCalls.noResidue_of_verified` for those
+that call).
 -/
 
 @[expose] public section
@@ -52,8 +55,8 @@ abbrev invertKeyCleared : Prog isa := Impl.Idea.AArch64.Fn.invertKey
 theorem invertKeyCleared_verified : Verified AArch64.target invertKeyCleared (Spec.Idea.invertKeyContract AArch64.abi) :=
   Clears.Verified.withClears (Proof.Idea.AArch64.invertKey_verified) (by decide)
 
-theorem invertKeyCleared_noResidue (k : Contract isa) : NoResidue invertKeyCleared k 0 :=
-  RTaint.noResidue_of_check ⟨_, by taint_decide⟩ k
+theorem invertKeyCleared_noResidue : NoResidue invertKeyCleared (Spec.Idea.invertKeyContract AArch64.abi) 0 :=
+  RTaintCalls.noResidue_of_verified invertKeyCleared_verified ⟨_, by taint_decide_ct⟩
 
 /-- `ecb`, then what it leaves cleared. -/
 abbrev ecbCleared : Prog isa := Impl.Idea.AArch64.Fn.ecb
@@ -61,8 +64,8 @@ abbrev ecbCleared : Prog isa := Impl.Idea.AArch64.Fn.ecb
 theorem ecbCleared_verified : Verified AArch64.target ecbCleared (Spec.Idea.ecbContract AArch64.abi 0) :=
   Clears.Verified.withClears (Proof.Idea.AArch64.ecb_verified) (by decide)
 
-theorem ecbCleared_noResidue (k : Contract isa) : NoResidue ecbCleared k 0 :=
-  RTaint.noResidue_of_check ⟨_, by taint_decide⟩ k
+theorem ecbCleared_noResidue : NoResidue ecbCleared (Spec.Idea.ecbContract AArch64.abi 0) 0 :=
+  RTaintCalls.noResidue_of_verified ecbCleared_verified ⟨_, by taint_decide_ct⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -78,7 +81,7 @@ theorem _root_.VG.Proof.Idea.AArch64.Residue.invertKeyCleared_scrubbed :
     VerifiedScrubbed AArch64.target Impl.Idea.AArch64.Fn.invertKey
       (Spec.Idea.invertKeyContract AArch64.abi) 0 :=
   ⟨Proof.Idea.AArch64.Residue.invertKeyCleared_verified,
-    Proof.Idea.AArch64.Residue.invertKeyCleared_noResidue _, fun ty _ h => by cases ty <;> cases h⟩
+    Proof.Idea.AArch64.Residue.invertKeyCleared_noResidue, fun ty _ h => by cases ty <;> cases h⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/
@@ -86,6 +89,6 @@ theorem _root_.VG.Proof.Idea.AArch64.Residue.ecbCleared_scrubbed :
     VerifiedScrubbed AArch64.target Impl.Idea.AArch64.Fn.ecb
       (Spec.Idea.ecbContract AArch64.abi) 0 :=
   ⟨Proof.Idea.AArch64.Residue.ecbCleared_verified,
-    Proof.Idea.AArch64.Residue.ecbCleared_noResidue _, fun ty _ h => by cases ty <;> cases h⟩
+    Proof.Idea.AArch64.Residue.ecbCleared_noResidue, fun ty _ h => by cases ty <;> cases h⟩
 
 end VG.Proof.Idea.AArch64.Residue

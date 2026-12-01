@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.TCB.AArch64.Isa
 public import VerifiedGarbage.Impl.Idea.Key
+public import VerifiedGarbage.Impl.CallLink.AArch64
 
 /-!
 # IDEA on AArch64
@@ -36,7 +37,7 @@ a loop with a public count. Four subkeys are assembled in `x9` and stored.
 ## `vg_idea_ecb` (`schedule = x0`, `data = x1`, `n = x2`)
 
 Each block is loaded into `x3`–`x6` (one 16-bit word each, a byte at a
-time), run through the eight rounds (unrolled) and the output
+time), run through the eight rounds and the output
 transformation, and stored a byte at a time; `x2` counts the blocks left.
 A round's subkeys are loaded two at a time by 32-bit loads.
 
@@ -101,14 +102,22 @@ def loadKey (r : Reg) (k : Nat) : List Instr :=
 def invStep : List Instr :=
   mulCode .x6 .x6 .x6 ++ mulCode .x6 .x6 .x5 ++ ([.subImm .x .x7 .x7 1] : List Instr)
 
+/-- `x3 := x5⁻¹` (of its low 16 bits; zero-extended). -/
+def inverse : Prog isa :=
+  .seq (.block [.addImm .x .x6 .x5 0, .movz .x .x7 15 0])
+    (.seq (.loop (.block invStep) (.nonzero .x .x7)) (.block [.addImm .x .x3 .x6 0]))
+
+/-- A call of `inverse`, which the eighteen inverses share. `x14` keeps the
+link. -/
+def inverseCall : Prog isa := CallLink.AArch64.viaReg .x14 "vg_idea_inverse" inverse
+
 /-- Decryption subkey `n` into `x3`, zero-extended. -/
 def invWord (n : Nat) : Prog isa :=
   match invOp n with
   | (.copy, k) => .block (loadKey .x3 k ++ ([.logic .and .x .x3 .x3 .x15] : List Instr))
   | (.neg, k) => .block (loadKey .x4 k ++
       ([.movz .x .x3 0 0, .sub .x .x3 .x3 .x4, .logic .and .x .x3 .x3 .x15] : List Instr))
-  | (.inv, k) => .seq (.block (loadKey .x5 k ++ ([.addImm .x .x6 .x5 0, .movz .x .x7 15 0] : List Instr)))
-      (.seq (.loop (.block invStep) (.nonzero .x .x7)) (.block [.addImm .x .x3 .x6 0]))
+  | (.inv, k) => .seq (.block (loadKey .x5 k)) inverseCall
 
 /-- Decryption subkey `n` into its place in `x9`. -/
 def invPlace (n : Nat) : List Instr :=
@@ -128,10 +137,9 @@ def invertKey : Prog isa :=
 /-- `r := (r + k) & 0xffff`. -/
 def addKey (r k : Reg) : List Instr := [.add .x r r k, .logic .and .x r r .x15]
 
-/-- Round `j` (0–7), its subkeys at `x0 + 12 j`, on `x3`–`x6`. -/
-def round (j : Nat) : List Instr :=
-  let o := 12 * j
-  ([.ldr .w .x8 .x0 o, .ldr .w .x9 .x0 (o + 4), .ldr .w .x13 .x0 (o + 8)] : List Instr) ++
+/-- A round, its subkeys at `x0`, on `x3`–`x6`. -/
+def round : List Instr :=
+  ([.ldr .w .x8 .x0 0, .ldr .w .x9 .x0 4, .ldr .w .x13 .x0 8] : List Instr) ++
   mulCode .x3 .x3 .x8 ++
   ([.lsr .x .x14 .x9 16] : List Instr) ++ mulCode .x6 .x6 .x14 ++
   ([.lsr .x .x14 .x8 16] : List Instr) ++ addKey .x4 .x14 ++
@@ -152,10 +160,10 @@ def loadWord (r : Reg) (k : Nat) : List Instr :=
 def load : List Instr :=
   loadWord .x3 0 ++ loadWord .x4 1 ++ loadWord .x5 2 ++ loadWord .x6 3
 
-/-- The output transformation (subkeys 48–51 in the quadword at 96), with
+/-- The output transformation (subkeys 48–51 in the quadword at `x0`), with
 the middle words exchanged back: `x5` gets `X₃ ⊞ Z₅₀`, `x4` `X₂ ⊞ Z₅₁`. -/
 def output : List Instr :=
-  ([.ldr .x .x8 .x0 96] : List Instr) ++ mulCode .x3 .x3 .x8 ++
+  ([.ldr .x .x8 .x0 0] : List Instr) ++ mulCode .x3 .x3 .x8 ++
   ([.lsr .x .x14 .x8 48] : List Instr) ++ mulCode .x6 .x6 .x14 ++
   ([.lsr .x .x14 .x8 16] : List Instr) ++ addKey .x5 .x14 ++
   ([.lsr .x .x14 .x8 32] : List Instr) ++ addKey .x4 .x14
@@ -168,12 +176,22 @@ def storeWord (r : Reg) (k : Nat) : List Instr :=
 def store : List Instr :=
   storeWord .x3 0 ++ storeWord .x5 1 ++ storeWord .x4 2 ++ storeWord .x6 3
 
-def cryptBlock : List Instr :=
-  load ++ (List.range 8).flatMap round ++ output ++ store
+/-- A round, and on to the next one's subkeys; `x16` counts the rounds left. -/
+def roundNext : List Instr := round ++ [.addImm .x .x0 .x0 12, .subImm .x .x16 .x16 1]
+
+/-- The block at `x1`, in place, under the schedule at `x0`, which is kept. -/
+def cryptBlock : Prog isa :=
+  .seq (.block (load ++ [.movz .x .x16 8 0]))
+    (.seq (.loop (.block roundNext) (.nonzero .x .x16))
+      (.block (output ++ store ++ [.subImm .x .x0 .x0 96])))
+
+/-- A call of `cryptBlock`, which every function shares. `v0`, which nothing
+else uses, keeps the link. -/
+def cryptCall : Prog isa := CallLink.AArch64.viaVec .v0 "vg_idea_crypt" cryptBlock
 
 def ecb : Prog isa :=
   .ite (.zero .x .x2) (.block [])
     (.seq (.block [setMask])
-      (.loop (.block (cryptBlock ++ ([.addImm .x .x1 .x1 8, .subImm .x .x2 .x2 1] : List Instr))) (.nonzero .x .x2)))
+      (.loop (.seq cryptCall (.block [.addImm .x .x1 .x1 8, .subImm .x .x2 .x2 1])) (.nonzero .x .x2)))
 
 end VG.Impl.Idea.AArch64

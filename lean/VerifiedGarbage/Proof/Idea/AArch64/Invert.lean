@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.Idea.KeyBits
 import VerifiedGarbage.Proof.Idea.Memory
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.Offset
 import Batteries.Data.List.Lemmas
 import VerifiedGarbage.Proof.Framework.Contract
@@ -35,13 +36,13 @@ namespace VG.Proof.Idea.AArch64
 open VG VG.AArch64 VG.Impl.Idea.AArch64 VG.Impl.Idea
 
 /-- The registers computing a decryption subkey writes. -/
-abbrev invWrites : List Reg := [.x3, .x4, .x5, .x6, .x7, .x11, .x12]
+abbrev invWrites : List Reg := [.x3, .x4, .x5, .x6, .x7, .x11, .x12, .x14, .x16, .x17]
 
 theorem loadKey_run (z : Spec.Idea.Schedule) (r : Reg) {k : Nat} (hk : k < 52) (t : State)
     (hz : KeyOk z t) :
     ∃ t', runBlock isa (loadKey r k) t = some t' ∧ (t'.gpr r).setWidth 16 = z.getD k 0 ∧
       Keep [r] t t' := by
-  obtain ⟨hin, h0, h1⟩ := hz.pair (k := k / 2) (by omega_using [hk])
+  obtain ⟨hin, h0, h1⟩ := hz.at.pair (d := 4 * (k / 2)) (k := k / 2) (by omega_using [hk]) (by omega_using [])
   unfold loadKey
   split
   · rename_i h
@@ -127,6 +128,47 @@ theorem and_mask_run (r : Reg) (s : State) (hm : MaskOk s) :
     Option.some.injEq, exists_eq_left', true_and]
   keep_tac
 
+theorem inverse_wp (a : Spec.Idea.Word) (t₁ : State) (hv : (t₁.gpr .x5).setWidth 16 = a) (m₁ : MaskOk t₁) :
+    WP isa inverse t₁ fun t' => t'.gpr .x3 = (Spec.Idea.inv a).setWidth 64 ∧
+      Keep [.x3, .x6, .x7, .x11, .x12] t₁ t' := by
+  obtain ⟨t₂, h₂, x5₂, x6₂, x7₂, e₂⟩ : ∃ t₂, runBlock isa [.addImm .x .x6 .x5 0, .movz .x .x7 15 0] t₁ =
+      some t₂ ∧ t₂.gpr .x5 = t₁.gpr .x5 ∧ t₂.gpr .x6 = t₁.gpr .x5 ∧ t₂.gpr .x7 = 15 ∧
+      Keep [.x6, .x7] t₁ t₂ := by
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.read, isa, Size.bits,
+      Nat.mul_zero, Nat.reduceLT, ↓reduceIte, BitVec.setWidth_eq, RegUpd.gpr_write, reduceCtorEq,
+      Option.some.injEq, exists_eq_left']
+    exact ⟨trivial, BitVec.add_zero _, rfl, by keep_tac⟩
+  refine WP.seq (WP.of_runBlock ⟨t₂, h₂, ?_⟩)
+  apply WP.seq
+  refine WP.mono (invLoop_ok a t₂ ((e₂.reg .x15 (by decide)).trans m₁) 15 t₂ ⟨by decide, by decide, x7₂,
+    by rw [x5₂, hv], by rw [x6₂, hv]; rfl, ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl⟩⟩) fun t₃ ⟨x6₃, e₃⟩ => ?_
+  obtain ⟨t₄, h₄, x3₄, e₄⟩ : ∃ t₄, runBlock isa [.addImm .x .x3 .x6 0] t₃ = some t₄ ∧
+      t₄.gpr .x3 = t₃.gpr .x6 ∧ Keep [.x3] t₃ t₄ := by
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.read, isa, Size.bits,
+      Nat.reduceLT, ↓reduceIte, BitVec.setWidth_eq, RegUpd.gpr_write, Option.some.injEq,
+      exists_eq_left']
+    exact ⟨by simp, by keep_tac⟩
+  refine WP.of_runBlock ⟨t₄, h₄, by rw [x3₄, x6₃], ?_⟩
+  exact (e₂.mono (by decide)).trans ((e₃.mono (by decide)).trans (e₄.mono (by decide)))
+
+theorem inverseCall_wp (a : Spec.Idea.Word) (t : State) (hv : (t.gpr .x5).setWidth 16 = a) (hm : MaskOk t) :
+    WP isa inverseCall t fun t' => t'.gpr .x3 = (Spec.Idea.inv a).setWidth 64 ∧
+      Keep [.x3, .x6, .x7, .x11, .x12, .x14, .x16, .x17] t t' := by
+  refine CallLink.viaReg_wp ⟨by lit_decide, by lit_decide⟩ (by decide) (inverse_wp a _ ?_ ?_)
+    fun u ⟨hu, e⟩ => ⟨?_, fun q hq => ?_, e.mem, e.rd, e.wr, e.sp⟩
+  · rw [State.callEntry_gpr _ (by decide), RegUpd.gpr_write_of_ne _ _ _ (by decide)]; exact hv
+  · rw [MaskOk, State.callEntry_gpr _ (by decide), RegUpd.gpr_write_of_ne _ _ _ (by decide)]; exact hm
+  · rw [RegUpd.gpr_write_of_ne _ _ _ (by decide)]; exact hu
+  · by_cases h30 : q = .x30
+    · subst h30; rw [RegUpd.gpr_write_self, BitVec.setWidth_eq]
+    · have h14 : q ≠ .x14 := by rintro rfl; exact hq (by decide)
+      have h16 : q ≠ .x16 := by rintro rfl; exact hq (by decide)
+      have h17 : q ≠ .x17 := by rintro rfl; exact hq (by decide)
+      rw [RegUpd.gpr_write_of_ne _ _ _ h30,
+        e.reg q fun h => hq ((show ∀ q ∈ [Reg.x3, .x6, .x7, .x11, .x12], q ∈
+          [Reg.x3, .x6, .x7, .x11, .x12, .x14, .x16, .x17] by decide) q h),
+        State.callEntry_gpr _ (by simp [linkRegs, h16, h17, h30]), RegUpd.gpr_write_of_ne _ _ _ h14]
+
 theorem invWord_ok (z : Spec.Idea.Schedule) {n : Nat} (hn : n < 52) (t : State) (hz : KeyOk z t)
     (hm : MaskOk t) :
     WP isa (invWord n) t (fun t' =>
@@ -157,30 +199,10 @@ theorem invWord_ok (z : Spec.Idea.Schedule) {n : Nat} (hn : n < 52) (t : State) 
     · rw [v₂, neg_mask, v₁]; rfl
     · exact (e₁.mono (by decide)).trans (e₂.mono (by decide))
   | inv =>
-    apply WP.seq
     obtain ⟨t₁, h₁, v₁, e₁⟩ := loadKey_run z .x5 hk t hz
-    obtain ⟨t₂, h₂, x5₂, x6₂, x7₂, e₂⟩ : ∃ t₂, runBlock isa [.addImm .x .x6 .x5 0, .movz .x .x7 15 0] t₁ =
-        some t₂ ∧ t₂.gpr .x5 = t₁.gpr .x5 ∧ t₂.gpr .x6 = t₁.gpr .x5 ∧ t₂.gpr .x7 = 15 ∧
-        Keep [.x6, .x7] t₁ t₂ := by
-      simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.read, isa, Size.bits,
-        Nat.mul_zero, Nat.reduceLT, ↓reduceIte, BitVec.setWidth_eq, RegUpd.gpr_write, reduceCtorEq,
-        Option.some.injEq, exists_eq_left']
-      exact ⟨trivial, BitVec.add_zero _, rfl, by keep_tac⟩
-    have m₂ : MaskOk t₂ := (e₂.reg .x15 (by decide)).trans ((e₁.reg .x15 (by decide)).trans hm)
-    refine WP.of_runBlock ⟨t₂, run_append h₁ h₂, ?_⟩
-    apply WP.seq
-    refine WP.mono (invLoop_ok (z.getD k 0) t₂ m₂ 15 t₂ ⟨by decide, by decide, x7₂, by rw [x5₂, v₁],
-      by rw [x6₂, v₁]; rfl, ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl⟩⟩) fun t₃ ⟨x6₃, e₃⟩ => ?_
-    obtain ⟨t₄, h₄, x3₄, e₄⟩ : ∃ t₄, runBlock isa [.addImm .x .x3 .x6 0] t₃ = some t₄ ∧
-        t₄.gpr .x3 = t₃.gpr .x6 ∧ Keep [.x3] t₃ t₄ := by
-      simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.read, isa, Size.bits,
-        Nat.reduceLT, ↓reduceIte, BitVec.setWidth_eq, RegUpd.gpr_write, Option.some.injEq,
-        exists_eq_left']
-      exact ⟨by simp, by keep_tac⟩
-    refine WP.of_runBlock ⟨t₄, h₄, ?_, ?_⟩
-    · rw [x3₄, x6₃]; rfl
-    · exact (e₁.mono (by decide)).trans ((e₂.mono (by decide)).trans ((e₃.mono (by decide)).trans
-        (e₄.mono (by decide))))
+    refine WP.seq (WP.of_runBlock ⟨t₁, h₁, ?_⟩)
+    refine WP.mono (inverseCall_wp (z.getD k 0) t₁ v₁ ((e₁.reg .x15 (by decide)).trans hm)) fun t₂ ⟨x3₂, e₂⟩ => ?_
+    exact ⟨x3₂, (e₁.mono (by decide)).trans (e₂.mono (by decide))⟩
 
 /-- Decryption subkey `n` of `z`. -/
 abbrev dk (z : Spec.Idea.Schedule) (n : Nat) : Spec.Idea.Word := (Spec.Idea.invertKey z).getD n 0
@@ -227,7 +249,7 @@ theorem invPlace_run (z : Spec.Idea.Schedule) (q i : Nat) (hi : i < 4) (t : Stat
         simp
 
 /-- The registers computing a quadword of decryption subkeys writes. -/
-abbrev quadWrites : List Reg := [.x3, .x4, .x5, .x6, .x7, .x9, .x11, .x12]
+abbrev quadWrites : List Reg := [.x3, .x4, .x5, .x6, .x7, .x9, .x11, .x12, .x14, .x16, .x17]
 
 theorem quadWord_ok (z : Spec.Idea.Schedule) (q i : Nat) (hq : q < 13) (hi : i < 4) (t : State)
     (hz : KeyOk z t) (hm : MaskOk t) (hacc : i = 0 ∨ Acc z q i t) {rest : Prog isa}

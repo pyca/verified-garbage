@@ -434,42 +434,9 @@ vg_idea_expand_key:
 vg_idea_invert_key:
 	movz x15, #65535, lsl #0
 	ldr w5, [x0, #96]
-	add x6, x5, #0
-	movz x7, #15, lsl #0
-20:
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x6, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x5, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x7, x7, #1
-	cbnz x7, 20b
-	add x3, x6, #0
+	add x14, x30, #0
+	bl {vg_idea_inverse}
+	add x30, x14, #0
 	add x9, x3, #0
 	ldr w4, [x0, #96]
 	lsr x4, x4, #16
@@ -486,42 +453,9 @@ vg_idea_invert_key:
 	orr x9, x9, x3
 	ldr w5, [x0, #100]
 	lsr x5, x5, #16
-	add x6, x5, #0
-	movz x7, #15, lsl #0
-21:
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x6, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x5, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x7, x7, #1
-	cbnz x7, 21b
-	add x3, x6, #0
+	add x14, x30, #0
+	bl {vg_idea_inverse}
+	add x30, x14, #0
 	lsl x3, x3, #48
 	orr x9, x9, x3
 	str x9, [x1, #0]
@@ -534,42 +468,9 @@ vg_idea_invert_key:
 	lsl x3, x3, #16
 	orr x9, x9, x3
 	ldr w5, [x0, #84]
-	add x6, x5, #0
-	movz x7, #15, lsl #0
-22:
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x6, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x5, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x7, x7, #1
-	cbnz x7, 22b
-	add x3, x6, #0
+	add x14, x30, #0
+	bl {vg_idea_inverse}
+	add x30, x14, #0
 	lsl x3, x3, #32
 	orr x9, x9, x3
 	ldr w4, [x0, #88]
@@ -587,42 +488,9 @@ vg_idea_invert_key:
 	add x9, x3, #0
 	ldr w5, [x0, #88]
 	lsr x5, x5, #16
-	add x6, x5, #0
-	movz x7, #15, lsl #0
-23:
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x6, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x5, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x7, x7, #1
-	cbnz x7, 23b
-	add x3, x6, #0
+	add x14, x30, #0
+	bl {vg_idea_inverse}
+	add x30, x14, #0
 	lsl x3, x3, #16
 	orr x9, x9, x3
 	ldr w3, [x0, #80]
@@ -636,42 +504,9 @@ vg_idea_invert_key:
 	orr x9, x9, x3
 	str x9, [x1, #16]
 	ldr w5, [x0, #72]
-	add x6, x5, #0
-	movz x7, #15, lsl #0
-24:
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x6, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x5, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x7, x7, #1
-	cbnz x7, 24b
-	add x3, x6, #0
+	add x14, x30, #0
+	bl {vg_idea_inverse}
+	add x30, x14, #0
 	add x9, x3, #0
 	ldr w4, [x0, #76]
 	movz x3, #0, lsl #0
@@ -688,42 +523,9 @@ vg_idea_invert_key:
 	orr x9, x9, x3
 	ldr w5, [x0, #76]
 	lsr x5, x5, #16
-	add x6, x5, #0
-	movz x7, #15, lsl #0
-25:
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x6, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x5, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x7, x7, #1
-	cbnz x7, 25b
-	add x3, x6, #0
+	add x14, x30, #0
+	bl {vg_idea_inverse}
+	add x30, x14, #0
 	lsl x3, x3, #48
 	orr x9, x9, x3
 	str x9, [x1, #24]
@@ -736,42 +538,9 @@ vg_idea_invert_key:
 	lsl x3, x3, #16
 	orr x9, x9, x3
 	ldr w5, [x0, #60]
-	add x6, x5, #0
-	movz x7, #15, lsl #0
-26:
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x6, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x5, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x7, x7, #1
-	cbnz x7, 26b
-	add x3, x6, #0
+	add x14, x30, #0
+	bl {vg_idea_inverse}
+	add x30, x14, #0
 	lsl x3, x3, #32
 	orr x9, x9, x3
 	ldr w4, [x0, #64]
@@ -789,42 +558,9 @@ vg_idea_invert_key:
 	add x9, x3, #0
 	ldr w5, [x0, #64]
 	lsr x5, x5, #16
-	add x6, x5, #0
-	movz x7, #15, lsl #0
-27:
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x6, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x5, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x7, x7, #1
-	cbnz x7, 27b
-	add x3, x6, #0
+	add x14, x30, #0
+	bl {vg_idea_inverse}
+	add x30, x14, #0
 	lsl x3, x3, #16
 	orr x9, x9, x3
 	ldr w3, [x0, #56]
@@ -838,42 +574,9 @@ vg_idea_invert_key:
 	orr x9, x9, x3
 	str x9, [x1, #40]
 	ldr w5, [x0, #48]
-	add x6, x5, #0
-	movz x7, #15, lsl #0
-28:
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x6, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x5, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x7, x7, #1
-	cbnz x7, 28b
-	add x3, x6, #0
+	add x14, x30, #0
+	bl {vg_idea_inverse}
+	add x30, x14, #0
 	add x9, x3, #0
 	ldr w4, [x0, #52]
 	movz x3, #0, lsl #0
@@ -890,42 +593,9 @@ vg_idea_invert_key:
 	orr x9, x9, x3
 	ldr w5, [x0, #52]
 	lsr x5, x5, #16
-	add x6, x5, #0
-	movz x7, #15, lsl #0
-29:
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x6, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x5, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x7, x7, #1
-	cbnz x7, 29b
-	add x3, x6, #0
+	add x14, x30, #0
+	bl {vg_idea_inverse}
+	add x30, x14, #0
 	lsl x3, x3, #48
 	orr x9, x9, x3
 	str x9, [x1, #48]
@@ -938,42 +608,9 @@ vg_idea_invert_key:
 	lsl x3, x3, #16
 	orr x9, x9, x3
 	ldr w5, [x0, #36]
-	add x6, x5, #0
-	movz x7, #15, lsl #0
-210:
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x6, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x5, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x7, x7, #1
-	cbnz x7, 210b
-	add x3, x6, #0
+	add x14, x30, #0
+	bl {vg_idea_inverse}
+	add x30, x14, #0
 	lsl x3, x3, #32
 	orr x9, x9, x3
 	ldr w4, [x0, #40]
@@ -991,42 +628,9 @@ vg_idea_invert_key:
 	add x9, x3, #0
 	ldr w5, [x0, #40]
 	lsr x5, x5, #16
-	add x6, x5, #0
-	movz x7, #15, lsl #0
-211:
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x6, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x5, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x7, x7, #1
-	cbnz x7, 211b
-	add x3, x6, #0
+	add x14, x30, #0
+	bl {vg_idea_inverse}
+	add x30, x14, #0
 	lsl x3, x3, #16
 	orr x9, x9, x3
 	ldr w3, [x0, #32]
@@ -1040,42 +644,9 @@ vg_idea_invert_key:
 	orr x9, x9, x3
 	str x9, [x1, #64]
 	ldr w5, [x0, #24]
-	add x6, x5, #0
-	movz x7, #15, lsl #0
-212:
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x6, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x5, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x7, x7, #1
-	cbnz x7, 212b
-	add x3, x6, #0
+	add x14, x30, #0
+	bl {vg_idea_inverse}
+	add x30, x14, #0
 	add x9, x3, #0
 	ldr w4, [x0, #28]
 	movz x3, #0, lsl #0
@@ -1092,42 +663,9 @@ vg_idea_invert_key:
 	orr x9, x9, x3
 	ldr w5, [x0, #28]
 	lsr x5, x5, #16
-	add x6, x5, #0
-	movz x7, #15, lsl #0
-213:
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x6, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x5, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x7, x7, #1
-	cbnz x7, 213b
-	add x3, x6, #0
+	add x14, x30, #0
+	bl {vg_idea_inverse}
+	add x30, x14, #0
 	lsl x3, x3, #48
 	orr x9, x9, x3
 	str x9, [x1, #72]
@@ -1140,42 +678,9 @@ vg_idea_invert_key:
 	lsl x3, x3, #16
 	orr x9, x9, x3
 	ldr w5, [x0, #12]
-	add x6, x5, #0
-	movz x7, #15, lsl #0
-214:
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x6, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x5, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x7, x7, #1
-	cbnz x7, 214b
-	add x3, x6, #0
+	add x14, x30, #0
+	bl {vg_idea_inverse}
+	add x30, x14, #0
 	lsl x3, x3, #32
 	orr x9, x9, x3
 	ldr w4, [x0, #16]
@@ -1193,42 +698,9 @@ vg_idea_invert_key:
 	add x9, x3, #0
 	ldr w5, [x0, #16]
 	lsr x5, x5, #16
-	add x6, x5, #0
-	movz x7, #15, lsl #0
-215:
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x6, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x5, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x7, x7, #1
-	cbnz x7, 215b
-	add x3, x6, #0
+	add x14, x30, #0
+	bl {vg_idea_inverse}
+	add x30, x14, #0
 	lsl x3, x3, #16
 	orr x9, x9, x3
 	ldr w3, [x0, #8]
@@ -1242,42 +714,9 @@ vg_idea_invert_key:
 	orr x9, x9, x3
 	str x9, [x1, #88]
 	ldr w5, [x0, #0]
-	add x6, x5, #0
-	movz x7, #15, lsl #0
-216:
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x6, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x5, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x7, x7, #1
-	cbnz x7, 216b
-	add x3, x6, #0
+	add x14, x30, #0
+	bl {vg_idea_inverse}
+	add x30, x14, #0
 	add x9, x3, #0
 	ldr w4, [x0, #0]
 	lsr x4, x4, #16
@@ -1294,42 +733,9 @@ vg_idea_invert_key:
 	orr x9, x9, x3
 	ldr w5, [x0, #4]
 	lsr x5, x5, #16
-	add x6, x5, #0
-	movz x7, #15, lsl #0
-217:
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x6, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x5, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	sub x7, x7, #1
-	cbnz x7, 217b
-	add x3, x6, #0
+	add x14, x30, #0
+	bl {vg_idea_inverse}
+	add x30, x14, #0
 	lsl x3, x3, #48
 	orr x9, x9, x3
 	str x9, [x1, #96]
@@ -1347,728 +753,9 @@ vg_idea_ecb:
 	cbz x2, 20f
 	movz x15, #65535, lsl #0
 21:
-	ldrb w3, [x1, #0]
-	lsl x3, x3, #8
-	ldrb w7, [x1, #1]
-	orr x3, x3, x7
-	ldrb w4, [x1, #2]
-	lsl x4, x4, #8
-	ldrb w7, [x1, #3]
-	orr x4, x4, x7
-	ldrb w5, [x1, #4]
-	lsl x5, x5, #8
-	ldrb w7, [x1, #5]
-	orr x5, x5, x7
-	ldrb w6, [x1, #6]
-	lsl x6, x6, #8
-	ldrb w7, [x1, #7]
-	orr x6, x6, x7
-	ldr w8, [x0, #0]
-	ldr w9, [x0, #4]
-	ldr w13, [x0, #8]
-	sub x11, x3, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x8, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x3, x12, x15
-	lsr x14, x9, #16
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x14, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	lsr x14, x8, #16
-	add x4, x4, x14
-	and x4, x4, x15
-	add x5, x5, x9
-	and x5, x5, x15
-	eor x7, x3, x5
-	sub x11, x7, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x13, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x7, x12, x15
-	eor x14, x4, x6
-	add x14, x14, x7
-	lsr x10, x13, #16
-	sub x11, x14, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x10, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x14, x12, x15
-	add x7, x7, x14
-	and x7, x7, x15
-	eor x3, x3, x14
-	eor x5, x5, x14
-	eor x4, x4, x7
-	eor x6, x6, x7
-	add x14, x4, #0
-	add x4, x5, #0
-	add x5, x14, #0
-	ldr w8, [x0, #12]
-	ldr w9, [x0, #16]
-	ldr w13, [x0, #20]
-	sub x11, x3, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x8, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x3, x12, x15
-	lsr x14, x9, #16
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x14, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	lsr x14, x8, #16
-	add x4, x4, x14
-	and x4, x4, x15
-	add x5, x5, x9
-	and x5, x5, x15
-	eor x7, x3, x5
-	sub x11, x7, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x13, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x7, x12, x15
-	eor x14, x4, x6
-	add x14, x14, x7
-	lsr x10, x13, #16
-	sub x11, x14, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x10, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x14, x12, x15
-	add x7, x7, x14
-	and x7, x7, x15
-	eor x3, x3, x14
-	eor x5, x5, x14
-	eor x4, x4, x7
-	eor x6, x6, x7
-	add x14, x4, #0
-	add x4, x5, #0
-	add x5, x14, #0
-	ldr w8, [x0, #24]
-	ldr w9, [x0, #28]
-	ldr w13, [x0, #32]
-	sub x11, x3, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x8, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x3, x12, x15
-	lsr x14, x9, #16
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x14, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	lsr x14, x8, #16
-	add x4, x4, x14
-	and x4, x4, x15
-	add x5, x5, x9
-	and x5, x5, x15
-	eor x7, x3, x5
-	sub x11, x7, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x13, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x7, x12, x15
-	eor x14, x4, x6
-	add x14, x14, x7
-	lsr x10, x13, #16
-	sub x11, x14, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x10, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x14, x12, x15
-	add x7, x7, x14
-	and x7, x7, x15
-	eor x3, x3, x14
-	eor x5, x5, x14
-	eor x4, x4, x7
-	eor x6, x6, x7
-	add x14, x4, #0
-	add x4, x5, #0
-	add x5, x14, #0
-	ldr w8, [x0, #36]
-	ldr w9, [x0, #40]
-	ldr w13, [x0, #44]
-	sub x11, x3, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x8, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x3, x12, x15
-	lsr x14, x9, #16
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x14, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	lsr x14, x8, #16
-	add x4, x4, x14
-	and x4, x4, x15
-	add x5, x5, x9
-	and x5, x5, x15
-	eor x7, x3, x5
-	sub x11, x7, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x13, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x7, x12, x15
-	eor x14, x4, x6
-	add x14, x14, x7
-	lsr x10, x13, #16
-	sub x11, x14, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x10, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x14, x12, x15
-	add x7, x7, x14
-	and x7, x7, x15
-	eor x3, x3, x14
-	eor x5, x5, x14
-	eor x4, x4, x7
-	eor x6, x6, x7
-	add x14, x4, #0
-	add x4, x5, #0
-	add x5, x14, #0
-	ldr w8, [x0, #48]
-	ldr w9, [x0, #52]
-	ldr w13, [x0, #56]
-	sub x11, x3, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x8, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x3, x12, x15
-	lsr x14, x9, #16
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x14, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	lsr x14, x8, #16
-	add x4, x4, x14
-	and x4, x4, x15
-	add x5, x5, x9
-	and x5, x5, x15
-	eor x7, x3, x5
-	sub x11, x7, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x13, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x7, x12, x15
-	eor x14, x4, x6
-	add x14, x14, x7
-	lsr x10, x13, #16
-	sub x11, x14, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x10, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x14, x12, x15
-	add x7, x7, x14
-	and x7, x7, x15
-	eor x3, x3, x14
-	eor x5, x5, x14
-	eor x4, x4, x7
-	eor x6, x6, x7
-	add x14, x4, #0
-	add x4, x5, #0
-	add x5, x14, #0
-	ldr w8, [x0, #60]
-	ldr w9, [x0, #64]
-	ldr w13, [x0, #68]
-	sub x11, x3, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x8, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x3, x12, x15
-	lsr x14, x9, #16
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x14, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	lsr x14, x8, #16
-	add x4, x4, x14
-	and x4, x4, x15
-	add x5, x5, x9
-	and x5, x5, x15
-	eor x7, x3, x5
-	sub x11, x7, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x13, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x7, x12, x15
-	eor x14, x4, x6
-	add x14, x14, x7
-	lsr x10, x13, #16
-	sub x11, x14, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x10, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x14, x12, x15
-	add x7, x7, x14
-	and x7, x7, x15
-	eor x3, x3, x14
-	eor x5, x5, x14
-	eor x4, x4, x7
-	eor x6, x6, x7
-	add x14, x4, #0
-	add x4, x5, #0
-	add x5, x14, #0
-	ldr w8, [x0, #72]
-	ldr w9, [x0, #76]
-	ldr w13, [x0, #80]
-	sub x11, x3, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x8, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x3, x12, x15
-	lsr x14, x9, #16
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x14, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	lsr x14, x8, #16
-	add x4, x4, x14
-	and x4, x4, x15
-	add x5, x5, x9
-	and x5, x5, x15
-	eor x7, x3, x5
-	sub x11, x7, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x13, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x7, x12, x15
-	eor x14, x4, x6
-	add x14, x14, x7
-	lsr x10, x13, #16
-	sub x11, x14, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x10, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x14, x12, x15
-	add x7, x7, x14
-	and x7, x7, x15
-	eor x3, x3, x14
-	eor x5, x5, x14
-	eor x4, x4, x7
-	eor x6, x6, x7
-	add x14, x4, #0
-	add x4, x5, #0
-	add x5, x14, #0
-	ldr w8, [x0, #84]
-	ldr w9, [x0, #88]
-	ldr w13, [x0, #92]
-	sub x11, x3, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x8, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x3, x12, x15
-	lsr x14, x9, #16
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x14, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	lsr x14, x8, #16
-	add x4, x4, x14
-	and x4, x4, x15
-	add x5, x5, x9
-	and x5, x5, x15
-	eor x7, x3, x5
-	sub x11, x7, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x13, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x7, x12, x15
-	eor x14, x4, x6
-	add x14, x14, x7
-	lsr x10, x13, #16
-	sub x11, x14, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x10, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x14, x12, x15
-	add x7, x7, x14
-	and x7, x7, x15
-	eor x3, x3, x14
-	eor x5, x5, x14
-	eor x4, x4, x7
-	eor x6, x6, x7
-	add x14, x4, #0
-	add x4, x5, #0
-	add x5, x14, #0
-	ldr x8, [x0, #96]
-	sub x11, x3, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x8, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x3, x12, x15
-	lsr x14, x8, #48
-	sub x11, x6, #1
-	and x11, x11, x15
-	add x11, x11, #1
-	sub x12, x14, #1
-	and x12, x12, x15
-	add x12, x12, #1
-	mul x11, x11, x12
-	and x12, x11, x15
-	lsr x11, x11, #16
-	sub x12, x12, x11
-	lsr x11, x12, #63
-	add x12, x12, x11
-	lsl x11, x11, #16
-	add x12, x12, x11
-	and x6, x12, x15
-	lsr x14, x8, #16
-	add x5, x5, x14
-	and x5, x5, x15
-	lsr x14, x8, #32
-	add x4, x4, x14
-	and x4, x4, x15
-	strb w3, [x1, #1]
-	lsr x14, x3, #8
-	strb w14, [x1, #0]
-	strb w5, [x1, #3]
-	lsr x14, x5, #8
-	strb w14, [x1, #2]
-	strb w4, [x1, #5]
-	lsr x14, x4, #8
-	strb w14, [x1, #4]
-	strb w6, [x1, #7]
-	lsr x14, x6, #8
-	strb w14, [x1, #6]
+	dup v0.2d, x30
+	bl {vg_idea_crypt}
+	umov x30, v0.d[0]
 	add x1, x1, #8
 	sub x2, x2, #1
 	cbnz x2, 21b
