@@ -394,9 +394,31 @@ def setupWith (hs : Option Nat) : List Instr :=
   c.consts.flatMap (fun (i, x) => setConst c.n (c.sl i) x) ++
   setConst 1 (c.sl FLAG) (2 ^ 64 - 1)
 
-/-- The setup of the functions built on the signature's, which shifts
-nothing. -/
-def setup : List Instr := c.setupWith none
+/-- What `setupWith` starts with: the registers saved, `out` to `x20` and
+the working space to `x0`. -/
+def setupHead : List Instr :=
+  saved.map (fun (r, d) => .str .x r .x4 d) ++ ([.addImm .x .x20 .x0 0, .addImm .x .x0 .x4 0] : List Instr)
+
+/-- The rest of `setupWith`: the numbers read, the constants and the flag. -/
+def setupTail (hs : Option Nat) : List Instr :=
+  loadBytes c.C.len c.n (c.sl K) .x3 ++ loadBytes c.C.len c.n (c.sl D) .x1 ++
+  loadBytes c.C.len c.n (c.sl E) .x2 ++ c.shiftCode hs ++
+  c.consts.flatMap (fun (i, x) => setConst c.n (c.sl i) x) ++
+  setConst 1 (c.sl FLAG) (2 ^ 64 - 1)
+
+/-- The function of the curve's `setupTail`, for the curves whose field has a
+shared product. -/
+def setupFn : Option String :=
+  match prodField? c.MP' with
+  | none => none
+  | some _ => c.inverse.map fun C => s!"vg_{C.curve}_setup"
+
+/-- `setupWith`: its constants by a call of `setupFn`, if any, after which the
+saved `x30` is read back. -/
+def setupP (hs : Option Nat) : Prog isa :=
+  match c.setupFn with
+  | none => .block (c.setupWith hs)
+  | some f => .seq (.block setupHead) (.seq (.call f (.block (c.setupTail hs))) (.block [ld .x30 56]))
 
 /-- The mask `x2` of `[a] ≠ 0` (all ones if it is not zero), through `x1`,
 `x7` and `x16`. -/
@@ -481,7 +503,7 @@ def scalar : Prog isa :=
 
 /-- `vg_ecdsa_<curve>_sign`. -/
 def signWith (comb : Prog isa) : Prog isa :=
-  .seq (.block (c.setupWith (some E))) <|
+  .seq (c.setupP (some E)) <|
   .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
   .seq comb <|
   .seq c.pPow <|

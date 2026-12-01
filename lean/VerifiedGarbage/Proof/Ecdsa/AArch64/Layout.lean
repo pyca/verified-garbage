@@ -217,11 +217,11 @@ theorem shAt_K (c : Cfg) {hs : Option Nat} (h : ShiftOk hs) : shAt c hs K = 0 :=
 working space at `base = x4`: `x0 = base`, `out` in `x20`, `x19`–`x25` in
 `[0, 64)`, `k`, `d` and the hash in their slots (the slot `hs` shifted,
 `shAt`), the constants in theirs, and the flag all ones; only `x0`, `x1`,
-`x2`, `x5`, `x17` and `x20` and the working space changed. -/
+`x2`, `x5`, `x16`, `x17` and `x20` and the working space changed. -/
 structure SetupPost (c : Cfg) (hs : Option Nat) (s₀ : State) (base : Addr) (s : State) : Prop where
   scr : Scr s base size
   x20 : s.gpr .x20 = s₀.gpr .x0
-  keep : KeepRegs [.x0, .x1, .x2, .x5, .x17, .x20] s₀ s
+  keep : KeepRegs [.x0, .x1, .x2, .x5, .x16, .x17, .x20] s₀ s
   unch : Unch base [(0, size)] s₀.mem s.mem
   saved : Spill.Saved base s₀.gpr Cfg.saved s.mem
   k : sv c base s K = ofBytes (Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .x3) c.C.len) >>> shAt c hs K

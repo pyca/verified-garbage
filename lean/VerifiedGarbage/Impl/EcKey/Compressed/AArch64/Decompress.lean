@@ -131,7 +131,7 @@ def recoverCoordinate (c : Cfg) : Prog isa :=
   .seq (rootCandidate c) (.seq (selectRoot c) (checkRoot c))
 
 def decompress (c : Cfg) : Prog isa :=
-  progs [.block args, .block (c.setupWith none), .block (decompressPeer c),
+  progs [.block args, c.setupP none, .block (decompressPeer c),
     rhs c, recoverCoordinate c, .block (decompressFinish c)]
 
 end VG.Impl.EcKey.Compressed.AArch64

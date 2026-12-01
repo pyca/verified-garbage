@@ -35,7 +35,7 @@ def compressFinish (c : Cfg) : List Instr :=
 /-- Validate the input point before emitting its SEC 1 compressed encoding. -/
 def compress (c : Cfg) : Prog isa :=
   .seq (.block args) <|
-  .seq (.block (c.setupWith none)) <|
+  .seq (c.setupP none) <|
   .seq (.block (Ecdh.AArch64.Cfg.peer c)) <|
   .seq (Ecdh.AArch64.Cfg.validate c) (.block (compressFinish c))
 

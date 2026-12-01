@@ -334,7 +334,7 @@ theorem stage₄ (hc : BaseCfgOk c) (hC : Law c.C) {s₀ : State} (hp : SignOutp
     refine ⟨by rw [ret, hd]; rfl, ?_⟩
     rw [bytes, hd]; rfl
 
-theorem sign_eq (c : Cfg) : c.sign = .seq (.block (c.setupWith (some E))) (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n))
+theorem sign_eq (c : Cfg) : c.sign = .seq (c.setupP (some E)) (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n))
     (.seq c.combP (.seq c.pPow (.seq c.middle (.seq c.nPow c.scalar))))) :=
   rfl
 

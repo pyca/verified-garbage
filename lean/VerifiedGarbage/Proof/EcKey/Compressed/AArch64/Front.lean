@@ -103,7 +103,7 @@ theorem front_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Pre c s₀)
     {rest : Prog isa} {Q : State → Prop}
     (h : ∀ g s, Front c s₀ g s → WP isa rest s Q) :
     WP isa (.seq (.block Impl.EcKey.Compressed.AArch64.args)
-      (.seq (.block (c.setupWith none))
+      (.seq (c.setupP none)
       (.seq (.block (Impl.Ecdh.AArch64.Cfg.peer c))
       (.seq (Impl.Ecdh.AArch64.Cfg.validate c) rest)))) s₀ Q := by
   have h0 := hc.n0

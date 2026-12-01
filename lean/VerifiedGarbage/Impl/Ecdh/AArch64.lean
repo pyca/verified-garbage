@@ -75,7 +75,7 @@ def args : List Instr :=
 
 /-- The signature's setup (shifting the slot `hs`) and table of bits. -/
 def prefixWith (hs : Option Nat) : Prog isa :=
-  .seq (.block (c.setupWith hs)) <|
+  .seq (c.setupP hs) <|
   .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) (.block [])
 
 /-- The signature's setup, shifting nothing, and table of bits. -/
