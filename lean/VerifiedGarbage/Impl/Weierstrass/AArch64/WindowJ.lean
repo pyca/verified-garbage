@@ -140,11 +140,40 @@ negative digit. -/
 def entry (sl : Option (List Instr) := none) : List Instr :=
   selOf K sl ++ negY K.M K.neg K.zero K.E.y K.bits
 
+/-- A call of `name`, whose code is `body`, the link kept in lane 0 of `v`, which `body` does
+not write. -/
+def callKept (v : VReg) (name : String) (body : Prog isa) : Prog isa :=
+  .seq (.block [.vop (.ins .d2 v 0 .x30)]) (.seq (.call name body) (.block [.umov .x .x30 v 0]))
+
+/-- The body of `entryOf`. -/
+def entryBody (sl : Option (List Instr)) : Prog isa := .block (entry K sl)
+
+/-- `entry`, inline or a call of the function `en`. -/
+def entryOf (en : Option String) (sl : Option (List Instr)) : Prog isa :=
+  match en with
+  | some name => callKept .v29 name (entryBody K sl)
+  | none => entryBody K sl
+
+/-- The complete addition `D = R + E`. -/
+def addBody : Prog isa := fprogB K.M (rcb3 K.S K.R K.E K.D)
+
+/-- `addBody` (whose calls keep their link in `v29`), inline or a call of the function `name`. -/
+def addRE (ca : Option String) : Prog isa :=
+  match ca with
+  | some name => callKept .v31 name (addBody K)
+  | none => addBody K
+
+/-- The functions that a window calls for what its code has twice: the complete addition and the
+selection of a digit's entry. -/
+structure Calls where
+  add : Option String := none
+  entry : Option String := none
+
 /-- Iteration `j = x19 - 1 ≥ 1`: `R = 16 R + [d_j]P` in Jacobian coordinates;
 then `x4 = x19 - 1`, zero after the iteration of digit 1. -/
 def stepJ (dd : Option (Prog isa) := none) (ma : Option (Prog isa) := none)
-    (sl : Option (List Instr) := none) : Prog isa :=
-  .seq (.block [decCounter]) <| .seq (quadJ K dd) <| .seq (.block (entry K sl)) <|
+    (sl : Option (List Instr) := none) (en : Option String := none) : Prog isa :=
+  .seq (.block [decCounter]) <| .seq (quadJ K dd) <| .seq (entryOf K en sl) <|
   .seq (sumJ K ma) (.block [.subImm .x .x4 .x19 1])
 
 /-- `R` from Jacobian into projective coordinates `(XZ : Y : Z³)` (through
@@ -156,19 +185,19 @@ def toProjR : Prog isa :=
 /-- The last iteration, `j = 0` (with `x19 = 1`): `R = 16 R` in Jacobian
 coordinates, `R` into projective coordinates, and its sum with the entry
 (affine, so projective too) by the complete formulas. -/
-def stepLast (pa : Option AddFn := none) (dd : Option (Prog isa) := none)
-    (sl : Option (List Instr) := none) : Prog isa :=
-  .seq (.block [decCounter]) <| .seq (quadJ K dd) <| .seq (toProjR K) <| .seq (.block (entry K sl)) <|
-  .seq (addP K.M K.S K.R K.E K.D pa) (.block (copyPt K.M.n K.R K.D))
+def stepLast (dd : Option (Prog isa) := none)
+    (sl : Option (List Instr) := none) (f : Calls := {}) : Prog isa :=
+  .seq (.block [decCounter]) <| .seq (quadJ K dd) <| .seq (toProjR K) <| .seq (entryOf K f.entry sl) <|
+  .seq (addRE K f.add) (.block (copyPt K.M.n K.R K.D))
 
 /-- `[k]P` into `R`, in projective coordinates, for the table of the bits of
 `k + offset J` at `K.bits` (`J ≥ 2`), with `inv` leaving `R.z^(p-2)` in
 `E.x`. The doublings are `dd`'s blocks if given, the mixed additions `ma`'s,
-the entries' selections `sl`'s. -/
-def windowJ (inv : Prog isa) (pa : Option AddFn := none) (dd : Option (Prog isa) := none)
-    (ma : Option (Prog isa) := none) (sl : Option (List Instr) := none) : Prog isa :=
-  .seq (build K pa) <| .seq (normTbl K inv) <| .seq (.block (init K)) <|
-  .seq (.loop (stepJ K dd ma sl) (.nonzero .x .x4)) (stepLast K pa dd sl)
+the entries' selections `sl`'s, and what `f` names is called. -/
+def windowJ (inv : Prog isa) (dd : Option (Prog isa) := none)
+    (ma : Option (Prog isa) := none) (sl : Option (List Instr) := none) (f : Calls := {}) : Prog isa :=
+  .seq (build K none (f.add.map fun _ => addRE K f.add)) <| .seq (normTbl K inv) <| .seq (.block (init K)) <|
+  .seq (.loop (stepJ K dd ma sl f.entry) (.nonzero .x .x4)) (stepLast K dd sl f)
 
 end WinCfg
 

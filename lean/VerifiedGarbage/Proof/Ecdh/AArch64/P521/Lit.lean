@@ -24,6 +24,8 @@ every instruction): the literal of the code (`materialize_code`,
 namespace VG
 
 materialize_code windowDouble := Impl.Ecdh.AArch64.P521Window.doubleBodyFor Impl.Ecdsa.AArch64.p521
+materialize_code p521WindowAdd := Impl.Weierstrass.AArch64.WinCfg.addBody Impl.Ecdh.AArch64.P521Window.cfg
+materialize_code p521WindowEntry := Impl.Weierstrass.AArch64.WinCfg.entryBody Impl.Ecdh.AArch64.P521Window.cfg none
 materialize_code Impl.Ecdh.AArch64.exchangeP521
 
 end VG

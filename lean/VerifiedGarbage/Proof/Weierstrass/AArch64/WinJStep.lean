@@ -1,6 +1,10 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.CopyKeep
+import VerifiedGarbage.Proof.Framework.AArch64.LaneSave
+import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowSum
+import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.AddCall
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombJDigit
 import VerifiedGarbage.Proof.Weierstrass.AArch64.FprogJ
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowEntry
@@ -989,6 +993,113 @@ field programs do. -/
 def DblsOk (K : WinCfg) (C : Curve) (base : Addr) (size : Nat) (dd : Option (Prog isa)) : Prop :=
   ∀ d, dd = some d → DblSpec K C base size d K.R K.R (dblVR K)
 
+/-! ## Calls -/
+
+/-- A call with the link kept (`callKept`): what `body` does, for a `body` that changes neither
+`v` nor `x30`. `K` is what the caller sees kept. -/
+theorem callKept_ok {v : VReg} {name : String} {body : Prog isa} (hv : ∀ i ∈ instrs body, vclobbers i v = false)
+    {RC : List Reg} (h16 : Reg.x16 ∈ RC) (h17 : Reg.x17 ∈ RC) (h30 : Reg.x30 ∉ RC) {s : State}
+    {Q : State → State → Prop}
+    (hb : ∀ a : State, (∀ r, r ∉ linkRegs → a.gpr r = s.gpr r) → a.mem = s.mem → a.rd = s.rd → a.wr = s.wr →
+      a.sp = s.sp → WP isa body a fun t => KeepRegs RC a t ∧ Q a t)
+    {R : State → Prop}
+    (hR : ∀ a t z, a.mem = s.mem → KeepRegs RC s z → Q a t → z.mem = t.mem → (∀ r, r ≠ .x30 → z.gpr r = t.gpr r) →
+      (∀ r, r ∉ linkRegs → a.gpr r = s.gpr r) → R z) :
+    WP isa (WinCfg.callKept v name body) s R := by
+  unfold WinCfg.callKept
+  refine WP.seq (WP.mono (insOf_ok [(.x30, v, 0)] s (by simp) (by simp)) fun a ⟨ag, am, ard, awr, asp, alane, _⟩ => ?_)
+  have ac : ∀ r, r ∉ linkRegs → a.callEntry.gpr r = s.gpr r := fun r hr => by
+    rw [State.callEntry_gpr a hr, ag]
+  obtain ⟨tr, t, et, kt, q⟩ := hb a.callEntry ac am ard awr asp
+  have keep18 := Exec.vec hv et
+  have ret : isa.ret a.callEntry t = some t := by
+    simp only [isa, VG.AArch64.ret, kt.gpr _ h30, ite_true]
+  refine WP.seq (show WP isa (.call name body) a _ from ⟨_, t, Exec.call (call_callEntry a) et ret, ?_⟩)
+  refine WP.mono (umovOf_ok [(.x30, v, 0)] t (by simp) (by simp)) fun z ⟨zm, zrd, zwr, zsp, zl, zg⟩ => ?_
+  refine hR a.callEntry t z am ⟨fun r hr => ?_, zrd.trans (kt.rd.trans ard), zwr.trans (kt.wr.trans awr),
+    zsp.trans (kt.sp.trans asp)⟩ q zm (fun r hr => zg r (by simpa using hr)) ac
+  by_cases heq : r = .x30
+  · subst r
+    rw [zl (.x30, v, 0) (by simp)]
+    change laneOf t v 0 = _
+    rw [laneOf, keep18]
+    exact alane (.x30, v, 0) (by simp)
+  · rw [zg r (by simpa using heq), kt.gpr r hr, ac r fun h => ?_]
+    simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with h | h | h
+    · exact hr (h ▸ h16)
+    · exact hr (h ▸ h17)
+    · exact heq h
+
+/-- What a window's calls need: callees that do not write the register the link is in. -/
+structure CallsOk (K : WinCfg) (sl : Option (List Instr)) (f : WinCfg.Calls) : Prop where
+  add : f.add ≠ none → (WinCfg.addBody K).allInstrs (fun i => !vclobbers i .v31) = true
+  entry : f.entry ≠ none → (WinCfg.entryBody K sl).allInstrs (fun i => !vclobbers i .v29) = true
+
+theorem CallsOk.none {K : WinCfg} {sl : Option (List Instr)} : CallsOk K sl {} :=
+  ⟨fun h => absurd rfl h, fun h => absurd rfl h⟩
+
+theorem x30_not_clob (n : Nat) : Reg.x30 ∉ clob n := fun h => absurd (mem_clobAll h) (by decide)
+
+theorem x30_not_combClob (n : Nat) : Reg.x30 ∉ combClob n := fun h => by
+  simp only [combClob, List.cons_append, List.mem_cons, List.mem_append, reduceCtorEq, false_or] at h
+  rcases h with (h | h) | h
+  · unfold winSaved at h; revert h; split <;> simp
+  · revert h; decide
+  · exact x30_not_clob n h
+
+/-- The complete addition, inline or called, adds. -/
+theorem addRE_at {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLay K size)
+    (hA : WinA K) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {ca : Option String}
+    (hf : ca ≠ none → (WinCfg.addBody K).allInstrs (fun i => !vclobbers i .v31) = true)
+    (s : State) :
+    AddAt K.M base size C.p (· ∈ winSlots K) K.S K.R K.E K.D (WinCfg.addRE K ca) s := by
+  intro V E hI hV
+  have hin : ∀ t : State, Inv K.M base size C.p (· ∈ winSlots K) V E t → WP isa (fprogB K.M (rcb3 K.S K.R K.E K.D)) t _ :=
+    fun t ht => rcb3_ok (share := false) hL.lay hA.al hp (hL.rcbApart_D (Or.inr rfl))
+      (fun x hx => List.mem_append_left _ (rcbRE_lo K x hx)) (hA.low (rcbRE_lo K)) ht hV
+  cases ca with
+  | none => exact hin s hI
+  | some name =>
+    have hv := hf (by simp)
+    rw [Code.allInstrs_eq] at hv
+    refine callKept_ok (RC := clob K.M.n) (fun i hi => by simpa only [Bool.not_eq_true'] using List.all_eq_true.mp hv i hi)
+      (by simp [clob]) (by simp [clob]) (x30_not_clob _)
+      (fun a ag am ard awr asp => WP.mono (hin a (hI.of_mem ⟨(ag _ (by decide)).trans hI.scr.x0, awr ▸ hI.scr.wr,
+        hI.scr.nowrap, hI.scr.enc⟩ am)) fun t h => ⟨⟨h.1.gpr, h.1.rd, h.1.wr, h.1.sp⟩, h⟩)
+      fun a t z am kz ⟨k, I, v⟩ zm zg ag => ?_
+    exact ⟨⟨kz.gpr, kz.rd, kz.wr, kz.sp, fun x hx ht => by rw [zm, k.mem x hx ht, am]⟩,
+      I.of_mem (hI.scr.of_keepRegs kz (x0_not_clob' _)) zm, v⟩
+
+/-- The selected entry, inline or called. -/
+theorem entryOf_ok {K : WinCfg} {C : Curve} {base : Addr} {size k i : Nat} (hL : WinLay K size)
+    (hA : WinA K) {Rp : Fe C → Fe C → Fe C → Point C → Prop} (hRp0 : Rp 0 1 0 .infinity)
+    (hRpNeg : ∀ {X Y Z : Fe C} {Q : Point C}, Rp X Y Z Q → Rp X (-Y) Z (negPt Q))
+    {P : Point C} (hpn : C.p < 2 ^ (64 * K.M.n)) (hone_lt : K.one < C.p)
+    (hone : toM C.p (2 ^ (64 * K.M.n)) K.one = 1) {s : State} (hs : Scr s base size)
+    (hM : ModOkA K.M size C.p s.mem base) (hi : i < K.J) (hx : s.gpr .x19 = BitVec.ofNat 64 i)
+    (hbits : ∀ t < 4 * K.J, s.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0)
+    (hz : wordsVal s.mem base K.zero K.M.n = 0) (hT : TblOkR K C base Rp P 8 s)
+    {sl : Option (List Instr)} (hS : SelOk K size (WinCfg.selOf K sl)) {en : Option String}
+    (hf : en ≠ none → (WinCfg.entryBody K sl).allInstrs (fun i => !vclobbers i .v29) = true) :
+    WP isa (WinCfg.entryOf K en sl) s (EntryPostR K C base size Rp P k i s) := by
+  cases en with
+  | none => exact winEntryR_ok hL hA hRp0 hRpNeg hpn hone_lt hone hs hM hi hx hbits hz hT hS
+  | some name =>
+    have hv := hf (by simp)
+    rw [Code.allInstrs_eq] at hv
+    refine callKept_ok (RC := combClob K.M.n) (fun i hi => by simpa only [Bool.not_eq_true'] using List.all_eq_true.mp hv i hi)
+      (combClob_mem (by simp)) (combClob_mem (by simp)) (x30_not_combClob _)
+      (fun a ag am ard awr asp => WP.mono (winEntryR_ok (k := k) (P := P) hL hA hRp0 hRpNeg hpn hone_lt hone
+        ⟨(ag _ (by decide)).trans hs.x0, awr ▸ hs.wr, hs.nowrap, hs.enc⟩ (am ▸ hM) hi ((ag _ (by decide)).trans hx)
+        (am ▸ hbits) (am ▸ hz) (by unfold TblOkR tmv at hT ⊢; rw [am]; exact hT) hS) fun t h => ⟨h.keep, h⟩)
+      fun a t z am kz h zm zg ag => ?_
+    refine ⟨⟨(zg _ (by decide)).trans h.scr.x0, kz.wr ▸ hs.wr, hs.nowrap, hs.enc⟩, ?_, kz, ?_, ?_, ?_⟩
+    · rw [zg _ (by decide), h.x19, ag _ (by decide)]
+    · rw [zm, ← am]; exact h.unch
+    · rw [zm]; exact h.lt
+    · have := h.rep; unfold tmv at this ⊢; rw [zm]; exact this
+
 /-- What a window's mixed addition must do, `R` and `E` holding their values:
 change only the registers `combClob` and the loop's slots, and leave `D`
 holding `R + E` by the mixed addition. -/
@@ -1509,8 +1620,9 @@ theorem winStepJ_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : 
     (hk8 : 8 * geom K.J ≤ k) {j : Nat} (hj : 2 ≤ j) (hjn : j ≤ K.J)
     (hb : 16 * winE k K.J j + 8 < C.n) {s : State} (hI : WinInvJ K C base size k P s₀ s j)
     {dd : Option (Prog isa)} (hD : DblsOk K C base size dd) {ma : Option (Prog isa)}
-    (hM : MaddOk K C base size ma) {sl : Option (List Instr)} (hS : SelOk K size (WinCfg.selOf K sl)) :
-    WP isa (WinCfg.stepJ K dd ma sl) s fun s' =>
+    (hM : MaddOk K C base size ma) {sl : Option (List Instr)} (hS : SelOk K size (WinCfg.selOf K sl))
+    {f : WinCfg.Calls} (hf : CallsOk K sl f) :
+    WP isa (WinCfg.stepJ K dd ma sl f.entry) s fun s' =>
       WinInvJ K C base size k P s₀ s' (j - 1) ∧
         s'.gpr .x4 = BitVec.ofNat 64 (j - 1) - BitVec.ofNat 64 1 := by
   have hJ := hL.J
@@ -1536,8 +1648,8 @@ theorem winStepJ_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : 
       have := hL.bits
       rw [S₅.unch.byte (fun w hw => by have := hL.bits_w w hw; omega_using [ht, this]) (by have := S₅.scr.nowrap; omega_arith)]
       exact hF.bits t ht
-  refine WP.seq (WP.mono (winEntryR_ok hL hA (RepA.infinity hC) RepA.negY (P := P) hpn hone_lt hone
-    S₅.scr S₅.mod (i := j - 1) (by omega_using [hjn, hJ]) hx₅ hbits₅ hz₅ S₅.tbl hS) fun s₇ E₇ => ?_)
+  refine WP.seq (WP.mono (entryOf_ok hL hA (RepA.infinity hC) RepA.negY (P := P) hpn hone_lt hone
+    S₅.scr S₅.mod (i := j - 1) (by omega_using [hjn, hJ]) hx₅ hbits₅ hz₅ S₅.tbl hS hf.entry) fun s₇ E₇ => ?_)
   have hn := S₅.scr.nowrap
   obtain S₇ := S₅.next hL E₇.scr E₇.keep (E₇.unch.mono (entryW_loopW K))
   obtain eR : ∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s₇.mem base x K.M.n = wordsVal s₅.mem base x K.M.n :=

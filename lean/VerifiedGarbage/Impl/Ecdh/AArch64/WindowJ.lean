@@ -27,15 +27,15 @@ def invJ : Prog isa := .seq c.pPow (.block (copy c.n (c.sl TX) (c.sl ACC)))
 
 /-- `d + offset J` and its bits, then `[d]P` into `R` by `windowJ`, its
 doublings `dd`'s blocks if given, its mixed additions `ma`'s, its entries'
-selections `sl`'s. -/
+selections `sl`'s, what `f` names called. -/
 def mulJ4 (dd : Option (Prog isa) := none) (ma : Option (Prog isa) := none)
-    (sl : Option (List Instr) := none) : Prog isa :=
-  .seq (c.winPrep (c.sl K)) (WinCfg.windowJ (c.winCfg PX PY) (invJ c) c.padd dd ma sl)
+    (sl : Option (List Instr) := none) (f : WinCfg.Calls := {}) : Prog isa :=
+  .seq (c.winPrep (c.sl K)) (WinCfg.windowJ (c.winCfg PX PY) (invJ c) dd ma sl f)
 
 /-- `vg_ecdh_<curve>` by windows with a Jacobian accumulator and an affine
 table, for a curve of prime order. -/
 def exchangeJ4 (dd : Option (Prog isa) := none) (ma : Option (Prog isa) := none)
-    (sl : Option (List Instr) := none) : Prog isa :=
-  exchangeWith c (mulJ4 c dd ma sl)
+    (sl : Option (List Instr) := none) (f : WinCfg.Calls := {}) : Prog isa :=
+  exchangeWith c (mulJ4 c dd ma sl f)
 
 end VG.Impl.Ecdh.AArch64.Cfg
