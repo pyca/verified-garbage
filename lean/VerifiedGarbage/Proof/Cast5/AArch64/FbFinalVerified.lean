@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Cast5.AArch64.FbVerified
 public import VerifiedGarbage.Proof.Cast5.CfbFinal
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Cast5.Rounds
 public import VerifiedGarbage.Proof.Cast5.ModeScratch
 public import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
@@ -174,8 +175,7 @@ theorem final_implies {postX : State → State → Prop} {post : Spec.Cast5.cfbF
 theorem cfbEncryptFinal_verified :
     Verified AArch64.target cfbEncryptFinal (finalK (Proof.Cast5.cfbEncFinalPost AArch64.abi.ptrBits)) :=
   Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) (cfbEncryptFinal_wp hs) (by lit_decide)
-        (by lit_decide)
+      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) (cfbEncryptFinal_wp hs)
       exact ⟨t, s', he, abi_of he h₁ h₃ (by lit_decide), h₂⟩)
     cfbEncryptFinal_ct (final_implies (post := Proof.Cast5.cfbEncFinalPost AArch64.abi.ptrBits) fun s s' h => by
       sig_post [Proof.Cast5.modeScratchContract, Sig.scratchContract, Sig.withScratch, Spec.Cast5.cfbFinalSig,
@@ -185,8 +185,7 @@ theorem cfbEncryptFinal_verified :
 theorem cfbDecryptFinal_verified :
     Verified AArch64.target cfbDecryptFinal (finalK (Proof.Cast5.cfbDecFinalPost AArch64.abi.ptrBits)) :=
   Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) (cfbDecryptFinal_wp hs) (by lit_decide)
-        (by lit_decide)
+      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) (cfbDecryptFinal_wp hs)
       exact ⟨t, s', he, abi_of he h₁ h₃ (by lit_decide), h₂⟩)
     cfbDecryptFinal_ct (final_implies (post := Proof.Cast5.cfbDecFinalPost AArch64.abi.ptrBits) fun s s' h => by
       sig_post [Proof.Cast5.modeScratchContract, Sig.scratchContract, Sig.withScratch, Spec.Cast5.cfbFinalSig,
@@ -263,8 +262,7 @@ theorem ofbFinal_ct : ConstantTime isa ofbFinalX.pre ofbFinalX.pub ofbFinal :=
 theorem ofbFinal_verified :
     Verified AArch64.target ofbFinal (finalK (Proof.Cast5.ofbFinalPost AArch64.abi.ptrBits)) :=
   Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) (ofbFinal_wp hs) (by lit_decide)
-        (by lit_decide)
+      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) (ofbFinal_wp hs)
       exact ⟨t, s', he, abi_of he h₁ h₃ (by lit_decide), h₂⟩)
     ofbFinal_ct (final_implies (post := Proof.Cast5.ofbFinalPost AArch64.abi.ptrBits) fun s s' h => by
       sig_post [Proof.Cast5.modeScratchContract, Sig.scratchContract, Sig.withScratch, Spec.Cast5.ofbFinalSig,

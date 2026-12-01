@@ -30,8 +30,10 @@ def fixedDigit : Prog isa := .seq (.block (Naf.digitRead KG)) <|
   (.seq fixedEntry <| .seq (jacMixedAdd K K.R K.E K.D) (.block (copyPt 9 K.R K.D))) (.block [])
 def digitsBody : Prog isa := .seq (PubNaf.digit K) fixedDigit
 def digits : Prog isa := callDigits "vg_ecdsa_p521_verify_digits" digitsBody
-/-- `D = 2R`, inline. -/
-def double : Prog isa := VG.Impl.Weierstrass.AArch64.P521.double K.M K.S K.R K.D
+/-- The body of `D = 2R`, which ECDH's window calls too. -/
+def doubleBody : Prog isa := P521.double K.M K.S K.R K.D
+/-- `D = 2R`, calling the function the window of ECDH calls. -/
+def double : Prog isa := P521.callDouble "vg_p521_window_double_rd" doubleBody
 def step : Prog isa := .seq (.block [decCounter]) <|
  .seq (double) digits
 def window : Prog isa :=

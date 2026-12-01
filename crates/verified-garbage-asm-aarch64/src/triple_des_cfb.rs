@@ -86,8 +86,8 @@ cbz x17, 27f
 .inst 0xf94001e8,0xf90001c8,0x910021ce,0x910021ef,0xd1000631
 cbnz x17, 28b
 27:
-.inst 0xf94001e8,0xf90228a8,0x910000af,0x910000a4,0x910003ce
-bl {vg_triple_des_batch_encrypt}
+.inst 0xf94001e8,0xf90228a8,0x910000af,0x910000a4,0x91000005,0xd2800107,0x910003ce
+bl {vg_triple_des_batch}
 .inst 0x910001de,0x910001e5,0xd347ff0d
 cbnz x13, 29f
 .inst 0x91000310
@@ -135,7 +135,7 @@ cbnz x3, 213b
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41d,0x6f00e41e,0x6f00e41f
 .inst 0xd65f03c0
 .p2align 6",
-        vg_triple_des_batch_encrypt = sym super::triple_des::vg_triple_des_batch_encrypt::vg_triple_des_batch_encrypt,
+        vg_triple_des_batch = sym super::triple_des::vg_triple_des_batch::vg_triple_des_batch,
         vg_triple_des_prep = sym super::triple_des::vg_triple_des_prep::vg_triple_des_prep,
         vg_triple_des_crypt = sym super::triple_des::vg_triple_des_crypt::vg_triple_des_crypt,
     )

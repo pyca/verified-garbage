@@ -3,28 +3,23 @@ module
 public import VerifiedGarbage.Impl.Camellia.AArch64.Layers
 
 /-!
-# Camellia ECB, bitsliced, on AArch64
+# Camellia, bitsliced, on AArch64: the subkeys and eight blocks
 
-`ecb dir(schedule = x0, rounds = x1, data = x2, n = x3, scratch = x4)`:
-`vg_camellia_ecb_encrypt` and `vg_camellia_ecb_decrypt` with their working
-space in the scratch buffer (`Layers.lean` has its layout), which the
-artifact allocates on the stack. As on x86-64:
+What `vg_camellia_prepare_keys` and `vg_camellia_crypt_prepared`
+(`Prepared.lean`) run, which ECB (`Ctr.lean`), CTR, CBC decryption and CFB
+decryption call:
 
-* The scratch buffer moves to `x5`, the callee-saved registers are saved,
-  the masks set.
 * The subkeys are bitsliced into the table at slot 96, in the order the
-  rounds use them: the stored order for encryption; for decryption the
-  order RFC 3713 §2.3.3 swaps them into, `kw3, kw4`, then the subkeys
+  rounds use them (`keys`): the stored order for encryption; for decryption
+  the order RFC 3713 §2.3.3 swaps them into, `kw3, kw4`, then the subkeys
   between `kw2` and `kw3` from the last back to the first, then `kw1,
   kw2`. Decryption then runs the same rounds as encryption.
-* Each group of up to eight blocks, copied to the tail buffer and back:
-  both halves bitsliced, the prewhitening, groups of six rounds with FL and
-  FLINV between them, the postwhitening, and the halves stored back
-  swapped.
+* The eight blocks in the tail buffer (`crypt8`): both halves bitsliced,
+  the prewhitening, groups of six rounds with FL and FLINV between them,
+  the postwhitening, and the halves stored back swapped.
 
 `x0` (the schedule, then the end of six rounds), `x1` (the table, then the
-round key's entry), `x2` (the data), `x3` (the blocks left), `x4` (the
-postwhitening's entry), `x5`, the copies' pointers and counts, and the loop
+round key's entry), `x4` (the postwhitening's entry), `x5` and the loop
 tests (`t0`, `t1`) hold public values; no address and no branch depends on
 anything else. The rounds use only the state, the temporaries and the
 scratch buffer, so the public values stay in `x0`–`x4` throughout.
@@ -124,37 +119,11 @@ def tail : List Instr :=
 /-- The eight blocks in the tail buffer, in place. -/
 def crypt8 : Prog isa := .seq (.block head) (.seq (.loop groupBody (.nonzero .x t0)) (.block tail))
 
-/-! ## The groups -/
+/-! ## Copying blocks -/
 
 /-- Copy `x17` blocks from `x14` to `x15` (through `t0`). -/
 def copyBlocks : Prog isa :=
   .loop (.block [.ldr .x t0 .x14 0, .str .x t0 .x15 0, .ldr .x t0 .x14 8, .str .x t0 .x15 8,
       .addImm .x .x14 .x14 16, .addImm .x .x15 .x15 16, .subImm .x .x17 .x17 1]) (.nonzero .x .x17)
-
-/-- `x16 := min(x3, 8)`, the blocks of this group. -/
-def groupCount : Prog isa :=
-  .seq (.block [lsrI t0 .x3 3])
-    (.ite (.nonzero .x t0) (.block [.movz .x .x16 8 0]) (.block [movR .x16 .x3]))
-
-/-- The tail buffer's address, in `r`. -/
-def tailAddr (r : Reg) : List Instr := [movR r sb, .addImm .x r r (8 * tailSlot)]
-
-/-- The group's blocks to the tail buffer. -/
-def copyIn : Prog isa :=
-  .seq groupCount (.seq (.block ([movR .x14 .x2] ++ tailAddr .x15 ++ [movR .x17 .x16])) copyBlocks)
-
-/-- The tail buffer back to the group's blocks. -/
-def copyOut : Prog isa :=
-  .seq groupCount (.seq (.block (tailAddr .x14 ++ [movR .x15 .x2, movR .x17 .x16])) copyBlocks)
-
-/-- Eight blocks, or the last one to seven, and on to the next. -/
-def group : Prog isa :=
-  .seq copyIn (.seq crypt8 (.seq copyOut (.block [.sub .x .x3 .x3 .x16, .addImm .x .x2 .x2 128])))
-
-/-- The whole function: the table for 18 or 24 rounds, then the groups. -/
-def ecb (dir : Dir) : Prog isa :=
-  .seq (.block ([movR sb .x4] ++ saveRegs ++ setSlots layerMasks ++ ([.subImm .x t0 .x1 18] : List Instr)))
-    (.seq (keys dir)
-      (.seq (.ite (.zero .x .x3) (.block []) (.loop group (.nonzero .x .x3))) (.block restoreRegs)))
 
 end VG.Impl.Camellia.AArch64

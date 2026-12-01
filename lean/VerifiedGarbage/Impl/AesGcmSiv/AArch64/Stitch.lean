@@ -27,7 +27,8 @@ FEAT_SHA3 (`e3`) and two `eor`s without it (`xor3`).
   the loops. The rounds read the encryption key's schedule from `x15`, set to
   `W + 240`.
 * `seal` hashes the batches (`ghLoop`), then encrypts them (`ctrLoop`) once
-  the tag is known; `open` decrypts batch `i + 1` while it hashes batch `i`,
+  the tag is known; `open` decrypts the first by `seal`'s `ctrLoop` (one
+  function, `ctrCall`), then batch `i + 1` while it hashes batch `i`,
   decrypted the iteration before (`openLoop`, AES-GCM's `encLoop`): POLYVAL is
   of the plaintext.
 
@@ -147,14 +148,18 @@ def ghLoop : Prog isa := .loop (.block (ghPart e3 ++ adv)) (.nonzero .x .x11)
 /-- Counter mode of the `x11 ≥ 1` batches at `x9`. -/
 def ctrLoop (nr : Nat) : Prog isa := .loop (.block (aesPart e3 nr 0 ++ stores 0 ++ adv)) (.nonzero .x .x11)
 
-/-- `open`'s loop over the `x11 ≥ 1` batches at `x9`: the first decrypted,
-then each next one decrypted while the one before is hashed, then the last
-hashed. -/
+/-- `ctrLoop` for the number of rounds, as the function that `seal` encrypts
+its batches with and `open` decrypts its first with. -/
+def ctrCall : Prog isa :=
+  .call ("vg_aes_gcm_siv_ctr_batches" ++ if e3 then "_sha3" else "") (byRounds (ctrLoop e3))
+
+/-- `open`'s loop: the `x11 ≥ 1` batches after that at `x9`, each decrypted
+while the one before is hashed. -/
 def openLoop (nr : Nat) : Prog isa :=
-  .seq (.block (aesPart e3 nr 0 ++ stores 0 ++ ([.subImm .x .x11 .x11 1] : List Instr)))
-    (.seq (.ite (.zero .x .x11) (.block [])
-        (.loop (.block (parts e3 nr 128 ++ stores 128 ++ adv)) (.nonzero .x .x11)))
-      (.block (ghPart e3 ++ ([.addImm .x .x9 .x9 128] : List Instr))))
+  .loop (.block (parts e3 nr 128 ++ stores 128 ++ adv)) (.nonzero .x .x11)
+
+/-- `tblBuild`, as the function that `seal` and `open` share. -/
+def tblCall : Prog isa := .call "vg_aes_gcm_siv_table" (.block tblBuild)
 
 /-- The batches at `x25`: `x9` the pointer, `x11` their number. -/
 def batches : List Instr := [mov .x9 .x25, .lsr .x .x11 .x26 7]
@@ -180,11 +185,25 @@ def rest : List Instr := [.lsr .x .x9 .x26 7, .lsl .x .x9 .x9 7, .add .x .x27 .x
 def ifBatch (b : Prog isa) : Prog isa :=
   .seq (.block [.lsr .x .x9 .x26 7]) (.ite (.zero .x .x9) (.block []) b)
 
+/-- The first batch, and no more: `x9` the pointer, `x11` their number. -/
+def firstBatch : List Instr := [mov .x9 .x25, imm .x11 1]
+
+/-- The batches at `x25`, decrypted and hashed: the first decrypted, then
+each next one decrypted while the one before is hashed (`openLoop`), then the
+last hashed. -/
+def openBatches : Prog isa :=
+  .seq tblCall
+  (.seq (.block (ctrSetup ++ firstBatch))
+  (.seq (ctrCall e3)
+  (.seq (.block (batches ++ ghSetup ++ ([.subImm .x .x11 .x11 1] : List Instr)))
+  (.seq (.ite (.zero .x .x11) (.block []) (byRounds (openLoop e3)))
+    (.block (ghPart e3 ++ ([.addImm .x .x9 .x9 128] : List Instr) ++ ctrFinish ++ ghFinish))))))
+
 variable (c : Callees)
 
 /-- POLYVAL of the data: its batches by `ghLoop`, the rest by `absorb`. -/
 def polyData : Prog isa :=
-  .seq (ifBatch (.seq (.block (tblBuild ++ batches ++ ghSetup)) (.seq (ghLoop e3) (.block ghFinish))))
+  .seq (ifBatch (.seq tblCall (.seq (.block (batches ++ ghSetup)) (.seq (ghLoop e3) (.block ghFinish)))))
   (.seq (.block rest) (absorb c))
 
 /-- POLYVAL of the additional data, the data and the lengths, and the tag
@@ -206,15 +225,14 @@ def cryptRest : Prog isa :=
 `crypt`'s blocks. -/
 def crypt : Prog isa :=
   .seq (.block cryptHead)
-  (.seq (ifBatch (.seq (.block (ctrSetup ++ batches)) (.seq (byRounds (ctrLoop e3)) (.block ctrFinish))))
+  (.seq (ifBatch (.seq (.block (ctrSetup ++ batches)) (.seq (ctrCall e3) (.block ctrFinish))))
     (cryptRest c))
 
 /-- The data decrypted in place and its POLYVAL: the batches by `openLoop`,
 the rest decrypted by `crypt`'s blocks and absorbed. -/
 def openData : Prog isa :=
   .seq (.block cryptHead)
-  (.seq (ifBatch (.seq (.block (tblBuild ++ ctrSetup ++ batches ++ ghSetup))
-      (.seq (byRounds (openLoop e3)) (.block (ctrFinish ++ ghFinish)))))
+  (.seq (ifBatch (openBatches e3))
   (.seq (cryptRest c) (.seq (.block rest) (absorb c))))
 
 /-- `vg_aes_gcm_siv_seal`. -/

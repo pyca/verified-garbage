@@ -20,6 +20,7 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
 meta import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.AesOcb.AArch64.Body
 public import VerifiedGarbage.Proof.Framework.AArch64.Spill
+public import VerifiedGarbage.Proof.Framework.AArch64.InterleavePairs
 public import VerifiedGarbage.Spec.Ocb
 public import VerifiedGarbage.Proof.AesOcb.AArch64.LNtz
 import VerifiedGarbage.Proof.Ocb.State
@@ -68,9 +69,15 @@ theorem saved_fits : Spill.Fits saved := by decide
 
 theorem saved_in : ∀ p ∈ saved, 160 ≤ p.2 ∧ p.2 + 8 ≤ 160 + 88 := by decide
 
-theorem save_eq (b : Reg) : save b = Spill.saveCode b saved := rfl
+theorem save_eq (b : Reg) : (save b).flatMap Interleave.expand = Spill.saveCode b saved := rfl
 
-theorem restore_eq : restore = Spill.restoreCode .x19 saved := rfl
+theorem restore_eq : restore.flatMap Interleave.expand = Spill.restoreCode .x19 saved := rfl
+
+/-- A block's run, from that of its code with its pairs split. -/
+theorem wp_expand {is js : List Instr} (h : is.flatMap Interleave.expand = js) {s : State} {Q : State → Prop}
+    (hw : WP isa (.block js) s Q) : WP isa (.block is) s Q := by
+  obtain ⟨s', run, q⟩ := Interleave.runBlock_of_WP hw
+  exact WP.of_runBlock ⟨s', by rw [← Interleave.runBlock_expand, h]; exact run, q⟩
 
 /-- The parts of `W` that `entry` writes. -/
 abbrev entryR (W : Addr) : Region := ⟨W + BitVec.ofNat 64 32, 256⟩
@@ -134,8 +141,8 @@ theorem entry_ok {T : Nat} {K W : Addr} (L : Lay T K W) {s : State} (P : Perm T 
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.of_runBlock ⟨_, run₀, ?_⟩
-  rw [save_eq, WP.block_append_iff]
-  refine WP.mono (Spill.save_wp saved_fits.1 hin) fun s₁ St => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (wp_expand (save_eq .x9) (Spill.save_wp saved_fits.1 hin)) fun s₁ St => ?_
   rw [x9₀] at St
   have g₁ : s₁.gpr = g₀ := by rw [St.gpr, hg₀]
   have m₁ : s₁.mem = M₁ := by rw [St.mem, hM₁, hg₀]; rfl
@@ -155,12 +162,12 @@ theorem entry_ok {T : Nat} {K W : Addr} (L : Lay T K W) {s : State} (P : Perm T 
     ⟨_, rfl⟩
   obtain ⟨s₂, run₂, x19₂, x20₂, x21₂, x22₂, x28₂, g₂, m₂, sp₂, rd₂, wr₂⟩ : ∃ s₂, runBlock isa
       [Impl.AesGcm.AArch64.mov .x19 .x9, Impl.AesGcm.AArch64.mov .x20 .x0, Impl.AesGcm.AArch64.mov .x21 .x6,
-        Impl.AesGcm.AArch64.mov .x22 .x1, Impl.AesGcm.AArch64.mov .x28 .x7, st .x19 nO .x2, st .x19 nlO .x3,
-        st .x19 aadO .x4, st .x19 alenO .x5] s₁ = some s₂ ∧
+        Impl.AesGcm.AArch64.mov .x22 .x1, Impl.AesGcm.AArch64.mov .x28 .x7, st2 .x19 nO .x2 .x3,
+        st2 .x19 aadO .x4 .x5] s₁ = some s₂ ∧
       s₂.gpr .x19 = W ∧ s₂.gpr .x20 = K ∧ s₂.gpr .x21 = D ∧ s₂.gpr .x22 = BitVec.ofNat 64 R ∧
       s₂.gpr .x28 = BitVec.ofNat 64 n ∧ (∀ r, r ∉ [.x19, .x20, .x21, .x22, .x28] → s₂.gpr r = s₁.gpr r) ∧
       s₂.mem = M₂ ∧ s₂.sp = s.sp ∧ s₂.rd = s.rd ∧ s₂.wr = s.wr := by
-    refine ⟨_, by orun [x9₁, w₁, w₂, w₃, w₄], ?_, ?_, ?_, ?_, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_⟩ <;>
+    refine ⟨_, by orun [addr8, x9₁, w₁, w₂, w₃, w₄], ?_, ?_, ?_, ?_, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_⟩ <;>
       try simp only [mem_write, sp_write, rd_write, wr_write]
     · simp [gpr_write, x9₁]
     · simp [gpr_write, gx .x0 (by decide), h0]
@@ -194,11 +201,11 @@ theorem entry_ok {T : Nat} {K W : Addr} (L : Lay T K W) {s : State} (P : Perm T 
   rw [tl₂] at run₃
   simp only [Nat.reduceMul] at run₃
   rw [show ([Impl.AesGcm.AArch64.mov .x19 .x9, Impl.AesGcm.AArch64.mov .x20 .x0, Impl.AesGcm.AArch64.mov .x21 .x6,
-        Impl.AesGcm.AArch64.mov .x22 .x1, Impl.AesGcm.AArch64.mov .x28 .x7, st .x19 nO .x2, st .x19 nlO .x3,
-        st .x19 aadO .x4, st .x19 alenO .x5, .ldrSp .x10 8, st .x19 tlO .x10] : List Instr) ++ (lsetup ++ zero16 ckO) =
+        Impl.AesGcm.AArch64.mov .x22 .x1, Impl.AesGcm.AArch64.mov .x28 .x7, st2 .x19 nO .x2 .x3,
+        st2 .x19 aadO .x4 .x5, .ldrSp .x10 8, st .x19 tlO .x10] : List Instr) ++ (lsetup ++ zero16 ckO) =
       [Impl.AesGcm.AArch64.mov .x19 .x9, Impl.AesGcm.AArch64.mov .x20 .x0, Impl.AesGcm.AArch64.mov .x21 .x6,
-        Impl.AesGcm.AArch64.mov .x22 .x1, Impl.AesGcm.AArch64.mov .x28 .x7, st .x19 nO .x2, st .x19 nlO .x3,
-        st .x19 aadO .x4, st .x19 alenO .x5] ++ ([.ldrSp .x10 8] ++ ([st .x19 tlO .x10] ++ (lsetup ++ zero16 ckO)))
+        Impl.AesGcm.AArch64.mov .x22 .x1, Impl.AesGcm.AArch64.mov .x28 .x7, st2 .x19 nO .x2 .x3,
+        st2 .x19 aadO .x4 .x5] ++ ([.ldrSp .x10 8] ++ ([st .x19 tlO .x10] ++ (lsetup ++ zero16 ckO)))
       from rfl, WP.block_append_iff]
   refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
   rw [WP.block_append_iff]
@@ -219,10 +226,10 @@ theorem entry_ok {T : Nat} {K W : Addr} (L : Lay T K W) {s : State} (P : Perm T 
     P.of_eq rd₄ wr₄⟩
   -- `L_$`, `L_0` and the checksum
   obtain ⟨s₅, run₅, B₅⟩ := dbl_ok (s := s₄) (b := .x20) (a := 240) (d := ldO) (by decide) (by decide) E₄.x19 E₄.x20
-    (by decide) (E₄.perm.kR (by decide)) (E₄.perm.kR (by decide)) (E₄.perm.wW (by have := ocbOffs; omega)) (E₄.perm.wW (by have := ocbOffs; omega))
+    (E₄.perm.kR (by decide)) (E₄.perm.kR (by decide)) (E₄.perm.wW (by have := ocbOffs; omega)) (E₄.perm.wW (by have := ocbOffs; omega))
   have E₅ := E₄.others B₅.gpr B₅.sp B₅.rd B₅.wr
   obtain ⟨s₆, run₆, B₆⟩ := dbl_ok (s := s₅) (b := .x19) (a := ldO) (d := l0O) (by decide) (by decide) E₅.x19 E₅.x19
-    (by decide) (E₅.perm.wR (by have := ocbOffs; omega)) (E₅.perm.wR (by have := ocbOffs; omega)) (E₅.perm.wW (by have := ocbOffs; omega)) (E₅.perm.wW (by have := ocbOffs; omega))
+    (E₅.perm.wR (by have := ocbOffs; omega)) (E₅.perm.wR (by have := ocbOffs; omega)) (E₅.perm.wW (by have := ocbOffs; omega)) (E₅.perm.wW (by have := ocbOffs; omega))
   have E₆ := E₅.others B₆.gpr B₆.sp B₆.rd B₆.wr
   obtain ⟨s₇, run₇, B₇⟩ := zero16_ok (s := s₆) (d := ckO) (by decide) E₆.x19 (E₆.perm.wW (by have := ocbOffs; omega))
     (E₆.perm.wW (by have := ocbOffs; omega))
@@ -595,7 +602,7 @@ theorem restore_wp' {T : Nat} {K W D : Addr} {R n : Nat} {SP : Addr} {t : State}
     {g : Reg → BitVec 64} (hsv : Spill.Saved W g saved t.mem) :
     WP isa (.block restore) t (Spill.Restored g saved t) := by
   obtain hT := E.perm.hT
-  rw [restore_eq]
+  refine wp_expand restore_eq ?_
   exact Spill.restore_wp E.x19 saved_fits.1 (by decide) (fun p hp => E.perm.wR (by have := saved_in p hp; omega_arith))
     hsv
 
@@ -890,8 +897,7 @@ theorem init1_ok {T : Nat} {s : State} {K Ctx W : Addr} {L : Nat} (Ar : IArgs T 
   have pC := Ar.pC
   have hin : ∀ p ∈ saved, InRegions s.wr (s.gpr .x3 + BitVec.ofNat 64 p.2) 8 := fun p hp => by
     rw [h3]; exact in_off pW (by have := saved_in p hp; omega_using [this, hT]) (by have := ocbOffs; omega)
-  rw [save_eq]
-  refine WP.block_append_iff.mpr (WP.mono (Spill.save_wp saved_fits.1 hin) fun s₁ St => ?_)
+  refine WP.block_append_iff.mpr (WP.mono (wp_expand (save_eq .x3) (Spill.save_wp saved_fits.1 hin)) fun s₁ St => ?_)
   rw [h3] at St
   obtain ⟨s₂, run₂, x19₂, x20₂, x22₂, x3₂, x0₂, x1₂, x2₂, sp₂, m₂, rd₂, wr₂⟩ : ∃ s₂, runBlock isa
       [Impl.AesGcm.AArch64.mov .x19 .x3, Impl.AesGcm.AArch64.mov .x20 .x2, .lsr .x .x22 .x1 2,
@@ -927,7 +933,7 @@ theorem init1_ok {T : Nat} {s : State} {K Ctx W : Addr} {L : Nat} (Ar : IArgs T 
 theorem init2_ok {T : Nat} {s : State} {K Ctx W : Addr} {L : Nat} (Ar : IArgs T s K Ctx W L) {R : Nat}
     (hR : R = 10 ∨ R = 12 ∨ R = 14) {t : State} (h19 : t.gpr .x19 = W) (h20 : t.gpr .x20 = Ctx)
     (h22 : t.gpr .x22 = BitVec.ofNat 64 R) (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) :
-    WP isa (.block [Impl.AesGcm.AArch64.imm .x9 0, st .x20 240 .x9, st .x20 248 .x9,
+    WP isa (.block [Impl.AesGcm.AArch64.imm .x9 0, st2 .x20 240 .x9 .x9,
         Impl.AesGcm.AArch64.ptr .x2 .x20 240, Impl.AesGcm.AArch64.imm .x3 1, Impl.AesGcm.AArch64.mov .x0 .x20,
         Impl.AesGcm.AArch64.mov .x1 .x22, Impl.AesGcm.AArch64.ptr .x4 .x19 scrO]) t fun t₄ =>
       BCall t₄ Ctx (Ctx + BitVec.ofNat 64 240) (W + BitVec.ofNat 64 512) R 1 (T - 512) ∧
@@ -941,7 +947,7 @@ theorem init2_ok {T : Nat} {s : State} {K Ctx W : Addr} {L : Nat} (Ar : IArgs T 
   have w₂ := in_off pC (show 248 + 8 ≤ 256 by decide) (by decide)
   rw [← hwr] at w₁ w₂
   obtain ⟨s₄, run₄, m₄, x0₄, x1₄, x2₄, x3₄, x4₄, g₄, sp₄, rd₄, wr₄⟩ : ∃ s₄, runBlock isa
-      [Impl.AesGcm.AArch64.imm .x9 0, st .x20 240 .x9, st .x20 248 .x9, Impl.AesGcm.AArch64.ptr .x2 .x20 240,
+      [Impl.AesGcm.AArch64.imm .x9 0, st2 .x20 240 .x9 .x9, Impl.AesGcm.AArch64.ptr .x2 .x20 240,
         Impl.AesGcm.AArch64.imm .x3 1, Impl.AesGcm.AArch64.mov .x0 .x20, Impl.AesGcm.AArch64.mov .x1 .x22,
         Impl.AesGcm.AArch64.ptr .x4 .x19 scrO] t = some s₄ ∧
       s₄.mem = (t.mem.writeW (Ctx + BitVec.ofNat 64 240) (0 : BitVec 64)).writeW
@@ -949,7 +955,7 @@ theorem init2_ok {T : Nat} {s : State} {K Ctx W : Addr} {L : Nat} (Ar : IArgs T 
       s₄.gpr .x0 = Ctx ∧ s₄.gpr .x1 = BitVec.ofNat 64 R ∧ s₄.gpr .x2 = Ctx + BitVec.ofNat 64 240 ∧
       s₄.gpr .x3 = BitVec.ofNat 64 1 ∧ s₄.gpr .x4 = W + BitVec.ofNat 64 512 ∧
       (∀ r ∈ preserved, s₄.gpr r = t.gpr r) ∧ s₄.sp = t.sp ∧ s₄.rd = t.rd ∧ s₄.wr = t.wr := by
-    refine ⟨_, by orun [h19, h20, w₁, w₂], ?_, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_, ?_, ?_, ?_⟩
+    refine ⟨_, by orun [addr8, h19, h20, w₁, w₂], ?_, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_, ?_, ?_, ?_⟩
     · simp only [mem_write, addr8]; rfl
     · simp [gpr_write, h20]
     · simp [gpr_write, h22]
@@ -1025,11 +1031,10 @@ theorem init_wp' {T : Nat} (v : BlocksImpl) {s : State} {K Ctx W : Addr} {L : Na
       · exact dSv' (by decide) (by have := ocbOffs; omega))
   have c19 : s₅.gpr .x19 = W := by rw [P₅.saved .x19 (by decide) (by decide), g₄ _ (by decide), g19]
   have sp₅ : s₅.sp = s.sp := by rw [P₅.sp, sp₄, g.sp, sp₂]
-  rw [restore_eq]
-  refine WP.mono (Spill.restore_wp c19 saved_fits.1 (by decide) (fun p hp => by
+  refine WP.mono (wp_expand restore_eq (Spill.restore_wp c19 saved_fits.1 (by decide) (fun p hp => by
     rw [P₅.rd, P₅.wr, rd₄', wr₄']; exact covers_left pW _ _ ⟨_, List.mem_singleton_self _,
       Offset.contains_base W (by have := saved_in p hp; omega_using [this, hT]) (by have := saved_in p hp; have := Ar.ws; omega_arith)⟩)
-      sv₅) fun s₆ Rs => ⟨restore_abi Rs sp₅, ?_⟩
+      sv₅)) fun s₆ Rs => ⟨restore_abi Rs sp₅, ?_⟩
   -- The key context.
   have k₃ : bytesAt s₃.mem Ctx (16 * (R + 1)) = Spec.Aes.expandKey (bytesAt s.mem K L) := by
     rw [← hRd, g.out, Proof.Cmac.bytesAt_frame f₂ (fun r hr => by

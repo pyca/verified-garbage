@@ -374,34 +374,47 @@ theorem opProg_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat �
   | add o a b => exact fop_ok hL hAl hm hI hS hR
   | sub o a b => exact fop_ok hL hAl hm hI hS hR
 
-/-- A field program, a call for each product modulo a modulus whose products
-are calls. -/
-private theorem progs_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
-    (hAl : Aligned M Sl) (hm : UnitMod m (2 ^ (64 * M.n))) :
+/-- A sequence of codes of field operations, each right on its own. -/
+theorem progs_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} {code : FOp → Prog isa}
+    {Ok : FOp → Prop} (hc : ∀ (op : FOp) {V : List Nat} {E : Nat → Fin m} {s : State}, Ok op →
+      Inv M base size m Sl V E s → (∀ x ∈ op.out :: op.ins, Sl x) → (∀ x ∈ op.ins, x ∈ V) →
+      WP isa (code op) s fun s' =>
+        OpKeep M base op.out s s' ∧ Inv M base size m Sl (op.out :: V) (op.run E) s') :
     ∀ (ops : List FOp) {V : List Nat} {E : Nat → Fin m} {s : State},
       Inv M base size m Sl V E s → (∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x) →
-      (∀ op ∈ ops, Low M (op.out :: op.ins)) → readsOk ops V = true →
-      WP isa (progs (ops.map (opProg M))) s fun s' => ProgKeep M base (ops.map FOp.out) s s' ∧
+      (∀ op ∈ ops, Ok op) → readsOk ops V = true →
+      WP isa (progs (ops.map code)) s fun s' => ProgKeep M base (ops.map FOp.out) s s' ∧
         Inv M base size m Sl (validAfter ops V) (runOps ops E) s'
   | [], _, _, s, hI, _, _, _ => WP.block_nil ⟨ProgKeep.refl _ _ _ s, hI⟩
   | [op], V, E, s, hI, hS, hLo, hR => by
     simp only [readsOk, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hR
-    refine WP.mono (opProg_ok hL hAl hm hI (hS op (List.mem_cons_self ..)) (hLo op (List.mem_cons_self ..))
+    refine WP.mono (hc op (hLo op (List.mem_cons_self ..)) hI (hS op (List.mem_cons_self ..))
       hR.1) fun s₁ ⟨k₁, I₁⟩ =>
       ⟨⟨k₁.gpr, k₁.rd, k₁.wr, k₁.sp, fun x hx ht => k₁.mem x (hx _ (List.mem_cons_self ..)) ht⟩, I₁⟩
   | op :: op' :: ops, V, E, s, hI, hS, hLo, hR => by
     rw [readsOk, Bool.and_eq_true, List.all_eq_true] at hR
     simp only [decide_eq_true_eq] at hR
-    show WP isa (.seq (opProg M op) (progs ((op' :: ops).map (opProg M)))) s _
-    refine WP.seq (WP.mono (opProg_ok hL hAl hm hI (hS op (List.mem_cons_self ..)) (hLo op (List.mem_cons_self ..))
+    show WP isa (.seq (code op) (progs ((op' :: ops).map code))) s _
+    refine WP.seq (WP.mono (hc op (hLo op (List.mem_cons_self ..)) hI (hS op (List.mem_cons_self ..))
       hR.1) fun s₁ ⟨k₁, I₁⟩ => ?_)
-    refine WP.mono (progs_ok (ops := op' :: ops) hL hAl hm I₁ (fun op'' h => hS op'' (List.mem_cons_of_mem _ h))
+    refine WP.mono (progs_ok hc (op' :: ops) I₁ (fun op'' h => hS op'' (List.mem_cons_of_mem _ h))
       (fun op'' h => hLo op'' (List.mem_cons_of_mem _ h)) hR.2)
       fun s₂ ⟨k₂, I₂⟩ => ⟨⟨fun r hr => (k₂.gpr r hr).trans (k₁.gpr r hr), k₂.rd.trans k₁.rd,
         k₂.wr.trans k₁.wr, k₂.sp.trans k₁.sp, fun x hx ht => ?_⟩, I₂⟩
     rw [List.map_cons] at hx
     rw [k₂.mem x (fun w hw => hx w (List.mem_cons_of_mem _ hw)) ht,
       k₁.mem x (hx _ (List.mem_cons_self ..)) ht]
+
+/-- A field program, a call for each product modulo a modulus whose products
+are calls. -/
+private theorem opProgs_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
+    (hAl : Aligned M Sl) (hm : UnitMod m (2 ^ (64 * M.n))) (ops : List FOp) {V : List Nat} {E : Nat → Fin m}
+    {s : State} (hI : Inv M base size m Sl V E s) (hS : ∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x)
+    (hLo : ∀ op ∈ ops, Low M (op.out :: op.ins)) (hR : readsOk ops V = true) :
+    WP isa (progs (ops.map (opProg M))) s fun s' => ProgKeep M base (ops.map FOp.out) s s' ∧
+      Inv M base size m Sl (validAfter ops V) (runOps ops E) s' :=
+  progs_ok (Ok := fun op => Low M (op.out :: op.ins))
+    (fun _ {_ _ _} hLow hI hS hR => opProg_ok hL hAl hm hI hS hLow hR) ops hI hS hLo hR
 
 private theorem Inv.of_same_mem {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
     {Sl : Nat → Prop} {V : List Nat} {E : Nat → Fin m} {s t : State}
@@ -769,7 +782,7 @@ theorem fprogB_ok {M : Mod} {share : Bool} {base : Addr} {size m : Nat} [NeZero 
     WP isa (fprogB M ops share) s fun s' => ProgKeep M base (ops.map FOp.out) s s' ∧
       Inv M base size m Sl (validAfter ops V) (runOps ops E) s' := by
   cases share with
-  | false => exact progs_ok hL hAl hm ops hI hS hLo hR
+  | false => exact opProgs_ok hL hAl hm ops hI hS hLo hR
   | true =>
     unfold fprogB
     dsimp only
@@ -779,8 +792,8 @@ theorem fprogB_ok {M : Mod} {share : Bool} {base : Addr} {size m : Nat} [NeZero 
       split
       · rename_i hlt
         exact fprogShared_ok hP hL hAl hm hI hlt hS hR
-      · exact progs_ok hL hAl hm ops hI hS hLo hR
-    · exact progs_ok hL hAl hm ops hI hS hLo hR
+      · exact opProgs_ok hL hAl hm ops hI hS hLo hR
+    · exact opProgs_ok hL hAl hm ops hI hS hLo hR
 
 private theorem blocks_eq_wp : ∀ (ls : List (List Instr)) {s : State} {Q : State → Prop},
     WP isa (.block ls.flatten) s Q → WP isa (blocks ls) s Q

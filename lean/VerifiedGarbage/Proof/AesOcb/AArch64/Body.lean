@@ -138,7 +138,7 @@ theorem padCk_ok {T : Nat} {K W : Addr} (L : Lay T K W) {s : State} (h19 : s.gpr
   obtain ww : ∀ {d : Nat}, d + 8 ≤ 512 → InRegions t₁.wr (W + BitVec.ofNat 64 d) 8 :=
     fun h => by rw [wr₁]; exact Proof.AesGcm.AArch64.in_off hw h (by decide)
   obtain ⟨t₂, run₂, B₂⟩ := xor16_ok (s := t₁) (b := .x19) (a := t2O) (d := ckO) (by decide) (by decide) h19₁ h19₁
-    (by decide) (by decide) (by decide) (by rw [rd₁]; exact Proof.AesGcm.AArch64.in_left (ww (by decide)))
+    (by decide) (by decide) (by rw [rd₁]; exact Proof.AesGcm.AArch64.in_left (ww (by decide)))
     (by rw [rd₁]; exact Proof.AesGcm.AArch64.in_left (ww (by decide))) (ww (by decide)) (ww (by decide))
   refine WP.of_runBlock ⟨t₂, run₂, (fr₁.mono (by simp)).trans (B₂.frame.mono (by simp)), ?_,
     fun q hq => ?_, by rw [B₂.sp, sp₁], by rw [B₂.rd, rd₁], by rw [B₂.wr, wr₁]⟩
@@ -168,7 +168,7 @@ theorem restHead_ok (v : BlocksImpl) {T : Nat} {K W D : Addr} {R n : Nat} {SP : 
       (RestHead T K W D R n SP t) := by
   obtain hT := L.hT
   obtain ⟨t₁, run₁, B₁⟩ := xor16_ok (s := t) (b := .x20) (a := 240) (d := ofsO) (by decide) (by decide) E.x19 E.x20
-    (by decide) (by decide) (by decide) (E.perm.kR (by decide)) (E.perm.kR (by decide)) (E.perm.wW (by have := ocbOffs; omega))
+    (by decide) (by decide) (E.perm.kR (by decide)) (E.perm.kR (by decide)) (E.perm.wW (by have := ocbOffs; omega))
     (E.perm.wW (by have := ocbOffs; omega))
   obtain E₁ := E.others B₁.gpr B₁.sp B₁.rd B₁.wr
   obtain ⟨t₂, run₂, B₂⟩ := copy16_ok (s := t₁) (a := ofsO) (d := tmpO) (by decide) (by decide) E₁.x19
@@ -348,16 +348,16 @@ theorem tag_ok (v : BlocksImpl) {T : Nat} {K W D : Addr} {R n : Nat} {SP : Addr}
     WP isa (tag (callees v) d) t (TagPost T K W D R n SP d t) := by
   obtain hT := L.hT
   have hd' : d = 0 ∨ d = 128 := hd
-  obtain hd8 : d % 8 = 0 ∧ d + 8 < 32768 := by omega_arith
+  obtain hd8 : d % 8 = 0 ∧ d ≤ 504 := by omega_arith
   obtain ⟨t₁, run₁, B₁⟩ := copy16_ok (s := t) (a := ckO) (d := tmpO) (by decide) (by decide) E.x19
     (E.perm.wR (by have := ocbOffs; omega)) (E.perm.wR (by have := ocbOffs; omega)) (E.perm.wW (by have := ocbOffs; omega)) (E.perm.wW (by have := ocbOffs; omega))
   obtain E₁ := E.others B₁.gpr B₁.sp B₁.rd B₁.wr
   obtain ⟨t₂, run₂, B₂⟩ := xor16_ok (s := t₁) (b := .x19) (a := ofsO) (d := tmpO) (by decide) (by decide) E₁.x19
-    E₁.x19 (by decide) (by decide) (by decide) (E₁.perm.wR (by have := ocbOffs; omega)) (E₁.perm.wR (by have := ocbOffs; omega))
+    E₁.x19 (by decide) (by decide) (E₁.perm.wR (by have := ocbOffs; omega)) (E₁.perm.wR (by have := ocbOffs; omega))
     (E₁.perm.wW (by have := ocbOffs; omega)) (E₁.perm.wW (by have := ocbOffs; omega))
   obtain E₂ := E₁.others B₂.gpr B₂.sp B₂.rd B₂.wr
   obtain ⟨t₃, run₃, B₃⟩ := xor16_ok (s := t₂) (b := .x19) (a := ldO) (d := tmpO) (by decide) (by decide) E₂.x19
-    E₂.x19 (by decide) (by decide) (by decide) (E₂.perm.wR (by have := ocbOffs; omega)) (E₂.perm.wR (by have := ocbOffs; omega))
+    E₂.x19 (by decide) (by decide) (E₂.perm.wR (by have := ocbOffs; omega)) (E₂.perm.wR (by have := ocbOffs; omega))
     (E₂.perm.wW (by have := ocbOffs; omega)) (E₂.perm.wW (by have := ocbOffs; omega))
   obtain E₃ := E₂.others B₃.gpr B₃.sp B₃.rd B₃.wr
   obtain tW : ∀ {a : Nat}, (a + 16 ≤ 112 ∨ 128 ≤ a) → a + 16 ≤ T →
@@ -390,7 +390,7 @@ theorem tag_ok (v : BlocksImpl) {T : Nat} {K W D : Addr} {R n : Nat} {SP : Addr}
     (E₄.perm.wR (by have := ocbOffs; omega)) (E₄.perm.wR (by have := ocbOffs; omega)) (E₄.perm.wW (by omega_arith)) (E₄.perm.wW (by omega_arith))
   obtain E₅ := E₄.others B₅.gpr B₅.sp B₅.rd B₅.wr
   obtain ⟨t₆, run₆, B₆⟩ := xor16_ok (s := t₅) (b := .x19) (a := sumO) (d := d) (by decide) hd8 E₅.x19 E₅.x19
-    (by decide) (by decide) (by decide) (E₅.perm.wR (by have := ocbOffs; omega)) (E₅.perm.wR (by have := ocbOffs; omega)) (E₅.perm.wW (by omega_arith))
+    (by decide) (by decide) (E₅.perm.wR (by have := ocbOffs; omega)) (E₅.perm.wR (by have := ocbOffs; omega)) (E₅.perm.wW (by omega_arith))
     (E₅.perm.wW (by omega_arith))
   refine WP.of_runBlock ⟨t₆, by rw [runBlock_append, run₅, Option.bind_some, run₆], ?_⟩
   obtain dD : ∀ {a : Nat}, (a + 16 ≤ d ∨ d + 16 ≤ a) → a + 16 ≤ T →
@@ -474,7 +474,7 @@ def BodyOk (W : Addr) (body : List Instr) (fB : Block → Block → Block) (fC :
 
 theorem xorOfs_ok {W : Addr} : BodyOk W xorOfs (fun b o => b ^^^ o) (fun c _ _ => c) := by
   intro t B h23 h19 rB₀ rB₈ wB₀ wB₈ rO₀ rO₈ _ _ hBW
-  refine ⟨_, by orun [xorOfs, h23, h19, rB₀, rB₈, wB₀, wB₈, rO₀, rO₈], ?_, ?_, ?_, fun r hr => ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨_, by orun [xorOfs, addr8, h23, h19, rB₀, rB₈, wB₀, wB₈, rO₀, rO₈], ?_, ?_, ?_, fun r hr => ?_, ?_, ?_, ?_⟩ <;>
     try simp only [mem_write, sp_write, rd_write, wr_write]
   · rw [blockAtMem_store2, show W + 24#64 = W + BitVec.ofNat 64 16 + BitVec.ofNat 64 8 from (addr8 W 16).symm,
       blockAtMem_xor_words]; rfl
@@ -493,7 +493,7 @@ theorem addCk_ok {W B : Addr} {t : State} (h23 : t.gpr .x23 = B) (h19 : t.gpr .x
     ∃ t', runBlock isa addCk t = some t' ∧
       BlkStep W ckO (blockAtMem t.mem (W + BitVec.ofNat 64 ckO) ^^^ blockAtMem t.mem B) bodyRegs t t' := by
   obtain ⟨t', run, Bk⟩ := xor16_ok (s := t) (b := .x23) (a := 0) (d := ckO) (by decide) (by decide) h19 h23
-    (by decide) (by decide) (by decide) (by rw [BitVec.add_zero]; exact rB₀) rB₈ wC₀ wC₈
+    (by decide) (by decide) (by rw [BitVec.add_zero]; exact rB₀) rB₈ wC₀ wC₈
   rw [BitVec.add_zero] at Bk
   exact ⟨t', run, Bk⟩
 
@@ -577,7 +577,7 @@ theorem pass_step_with {T : Nat} {K W D : Addr} {R n : Nat} {SP : Addr} (L : Lay
   refine WP.seq (WP.seq (WP.mono ho fun t₁ P₁ => ?_))
   obtain h19₁ : t₁.gpr .x19 = W := by rw [P₁.gpr _ (by decide), E.x19]
   obtain ⟨t₂, run₂, B₂⟩ := xor16_ok (s := t₁) (b := .x19) (a := lO) (d := ofsO) (by decide) (by decide) h19₁ h19₁
-    (by decide) (by decide) (by decide) (by rw [P₁.rd, P₁.wr]; exact E.perm.wR (by have := ocbOffs; omega))
+    (by decide) (by decide) (by rw [P₁.rd, P₁.wr]; exact E.perm.wR (by have := ocbOffs; omega))
     (by rw [P₁.rd, P₁.wr]; exact E.perm.wR (by have := ocbOffs; omega))
     (by rw [P₁.wr]; exact E.perm.wW (by have := ocbOffs; omega)) (by rw [P₁.wr]; exact E.perm.wW (by have := ocbOffs; omega))
   refine WP.of_runBlock ⟨t₂, run₂, ?_⟩
@@ -784,7 +784,7 @@ theorem cachedIncrement_ok {T : Nat} {K W D : Addr} {R n : Nat} {SP : Addr} {s :
   obtain hT := E.perm.hT
   obtain w₀ : InRegions s.wr (W + 96#64) 8 := E.perm.wW (d := lO) (n := 8) (by have := ocbOffs; omega)
   obtain w₁ : InRegions s.wr (W + 104#64) 8 := E.perm.wW (d := lO+8) (n := 8) (by have := ocbOffs; omega)
-  refine WP.of_runBlock ⟨_, by orun [cachedIncrement, E.x19, w₀, w₁, v_write], ?_⟩
+  refine WP.of_runBlock ⟨_, by orun [addr8, cachedIncrement, E.x19, w₀, w₁, v_write], ?_⟩
   refine ⟨?_, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
   · change Frame [⟨W + BitVec.ofNat 64 lO, 16⟩] s.mem
       ((s.mem.writeW (W + BitVec.ofNat 64 lO) ((s.v v).extractLsb' 0 64)).writeW
@@ -844,7 +844,7 @@ theorem loadV_run {W : Addr} {s : State} (v : VReg) {a : Nat}
 
 /-- Double a scratch block and retain its result in a caller-saved vector. -/
 theorem cacheDouble_ok {W : Addr} {s : State} (v : VReg) {a : Nat}
-    (ha : a % 8 = 0 ∧ a + 8 < 32768) (h19 : s.gpr .x19 = W)
+    (ha : a % 8 = 0 ∧ a ≤ 504) (h19 : s.gpr .x19 = W)
     (hw : Covers [⟨W, 512⟩] s.wr) (haW : a + 16 ≤ 512) :
     ∃ t, runBlock isa (dbl .x19 a lO ++ ([.ldrq v .x19 lO] : List Instr)) s = some t ∧
       BlkStep W lO (Spec.Ocb.double (blockAtMem s.mem (W + BitVec.ofNat 64 a))) ntzRegs s t ∧
@@ -852,7 +852,7 @@ theorem cacheDouble_ok {W : Addr} {s : State} (v : VReg) {a : Nat}
       (∀ r, r ≠ v → t.v r = s.v r) := by
   obtain wW : ∀ {d n : Nat}, d + n ≤ 512 → InRegions s.wr (W + BitVec.ofNat 64 d) n := fun h =>
     Proof.AesGcm.AArch64.in_off hw h (by decide)
-  obtain ⟨u, run, B⟩ := dbl_ok (b := .x19) (a := a) (d := lO) ha (by decide) h19 h19 (by decide)
+  obtain ⟨u, run, B⟩ := dbl_ok (b := .x19) (a := a) (d := lO) ha (by decide) h19 h19
     (Proof.AesGcm.AArch64.in_left (wW (by omega_using [haW])))
     (Proof.AesGcm.AArch64.in_left (wW (by omega_using [haW]))) (wW (by decide)) (wW (by decide))
   obtain load := loadV_run (s := u) v (a := lO) (by decide) (by rw [B.gpr _ (by decide), h19])
@@ -863,7 +863,7 @@ theorem cacheDouble_ok {W : Addr} {s : State} (v : VReg) {a : Nat}
       rcases h with rfl | rfl | rfl | rfl | rfl <;> simp [ntzRegs])), B.sp, B.rd, B.wr⟩
   · rw [v_setV_self, vBlock_read, B.val]
   · rw [v_setV_of_ne _ _ hr]
-    exact block_keepsVec run (by simp [dbl, vdstOf, ld, st, Impl.AesGcm.AArch64.imm])
+    exact block_keepsVec run (by simp [dbl, vdstOf, ld2, st2, Impl.AesGcm.AArch64.imm])
 
 /-- Cache initialization touches only the already permitted increment slot. -/
 theorem passCacheInit_ok {T : Nat} {K W D : Addr} {R n : Nat} {SP : Addr} {m i : Nat} {O0 l : Block}
@@ -1278,8 +1278,17 @@ include hm in
     WP isa (passFast mode body) t fun u => PassInv T K W D R n SP m O0 l X (fun b o => b ^^^ o) ckF t₀ u m := by
   unfold passFast
   refine WP.seq (WP.mono (passCount_ok P hD hm) fun t₁ ⟨P₁, h9, _⟩ => ?_)
-  refine WP.ite _ (eval_zero h9 (by omega_arith)) (fun hz => ?_) (fun hn => ?_)
-  · exact passScalar_ok L hB hckF hD hm0 hm P₁
+  obtain last : ∀ {z : State}, PassInv T K W D R n SP m O0 l X (fun b o => b ^^^ o) ckF t₀ z (8 * (m / 8)) →
+      WP isa (.ite (.zero .x .x24) (.block []) (passScalar body)) z fun u =>
+        PassInv T K W D R n SP m O0 l X (fun b o => b ^^^ o) ckF t₀ u m := fun {z} Pz => by
+    refine WP.ite _ (eval_zero Pz.x24 (by omega_arith)) (fun hz => ?_) (fun hn => ?_)
+    · have hz : m-8 * (m/8) = 0 := of_decide_eq_true hz
+      exact WP.block_nil (by simpa only [show 8 * (m/8) = m by omega_arith] using Pz)
+    · have hn : m-8 * (m/8) ≠ 0 := of_decide_eq_false hn
+      exact passScalar_ok L hB hckF hD (by omega_arith) hm Pz
+  refine WP.seq (WP.mono (WP.ite _ (eval_zero h9 (by omega_arith)) (fun hz => ?_) (fun hn => ?_)) fun z Pz => last Pz)
+  · have hz : m / 8 = 0 := of_decide_eq_true hz
+    exact WP.block_nil (by rw [hz]; exact P₁)
   · have hn : m / 8 ≠ 0 := of_decide_eq_false hn
     refine WP.seq (WP.mono (passCacheInit_ok P₁ hD) fun t₂ ⟨P₂, C₂⟩ => ?_)
     refine WP.seq (WP.mono (residentLoad_ok P₂ C₂) fun t₃ ⟨P₃, C₃⟩ => ?_)
@@ -1300,12 +1309,7 @@ include hm in
         refine ⟨ev.trans (by simp [he]), m/8-(k + 1), by omega_arith, k + 1, rfl, by omega_arith, P'', ?_⟩
         simpa only [LCache, hv] using C'
     refine WP.seq (WP.mono loop fun u P' => ?_)
-    refine WP.seq (WP.mono (residentStore_ok hD P') fun z Pz => ?_)
-    refine WP.ite _ (eval_zero Pz.x24 (by omega_arith)) (fun hz => ?_) (fun hn => ?_)
-    · have hz : m-8 * (m/8) = 0 := of_decide_eq_true hz
-      exact WP.block_nil (by simpa only [show 8 * (m/8) = m by omega_arith] using Pz)
-    · have hn : m-8 * (m/8) ≠ 0 := of_decide_eq_false hn
-      exact passScalar_ok L hB hckF hD (by omega_arith) hm Pz
+    exact residentStore_ok hD P'
 
 end
 

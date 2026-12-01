@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Seed.AArch64.Ecb
 public import VerifiedGarbage.Impl.Seed.AArch64.Serial
+public import VerifiedGarbage.Impl.CallLink.AArch64
 public import VerifiedGarbage.Impl.Modes.AArch64.CbcChained
 public import VerifiedGarbage.Impl.Modes.AArch64.CfbDec
 public import VerifiedGarbage.Impl.Modes.AArch64.Ecb
@@ -97,26 +98,22 @@ def dirCore (d : Direction) : Impl.Modes.AArch64.Core where
 /-- The registers of the arguments. -/
 def modeRegs : Impl.Modes.AArch64.CtrRegs := ⟨.x1, .x2, .x3, .x4⟩
 
-/-- The buffer's first block enciphered under the schedule's copy
+/-- The buffer's first block, with its keys where `x20` and `x21` say
 (`Serial.crypt`). -/
-def serialCryptRaw : Prog isa := .block (Serial.crypt .encrypt (8 * bufSlot) (8 * schedSlot))
+def serialBody : Prog isa := Serial.crypt (8 * bufSlot)
 
-/-- Share the serial cipher across the modes. Their frames save `x19`,
-which the serial arithmetic itself does not write. -/
-def serialCrypt : Prog isa :=
-  .seq (.block [movR .x19 .x30])
-    (.seq (.call "vg_seed_serial_encrypt" serialCryptRaw) (.block [movR .x30 .x19]))
-
-/-- The buffer's first block deciphered under the schedule's copy. -/
-def serialDecrypt : Prog isa := .block (Serial.crypt .decrypt (8 * bufSlot) (8 * schedSlot))
+/-- The buffer's first block under the schedule's copy, in the direction `d`,
+by a call that the modes share. Their frames save `x19` (which keeps the
+link), `x20` and `x21`, which `serialBody` does not write. -/
+def serialCrypt (d : Direction) : Prog isa :=
+  .seq (.block (Serial.keyArgs (8 * schedSlot) d))
+    (CallLink.AArch64.viaReg .x19 "vg_seed_serial_crypt" serialBody)
 
 /-- SEED's one-block core in the direction `d`: the buffer's first block,
 by table lookups in vector registers. -/
 def serialDirCore (d : Direction) : Impl.Modes.AArch64.Core where
   prepare := (dirCore .encrypt).prepare
-  crypt := match d with
-    | .encrypt => serialCrypt
-    | .decrypt => serialDecrypt
+  crypt := serialCrypt d
   slots := schedSlot + 16
   total := schedSlot + 28
   buf := bufSlot

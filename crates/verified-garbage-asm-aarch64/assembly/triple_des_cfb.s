@@ -180,8 +180,10 @@ vg_triple_des_cfb64_decrypt:
 	str x8, [x5, #1104]
 	add x15, x5, #0
 	add x4, x5, #0
+	add x5, x0, #0
+	movz x7, #8, lsl #0
 	add x14, x30, #0
-	bl {vg_triple_des_batch_encrypt}
+	bl {vg_triple_des_batch}
 	add x30, x14, #0
 	add x5, x15, #0
 	lsr x13, x24, #7

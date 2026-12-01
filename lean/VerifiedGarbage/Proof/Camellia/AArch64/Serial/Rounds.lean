@@ -75,12 +75,12 @@ open VG.Proof.Camellia.Serial
 
 theorem mixKey_run {s : State} {a : Reg} {k : Nat}
     (ha8 : a ≠ .x8) (hk : k < 34)
-    (hr : InRegions (s.rd ++ s.wr) (s.gpr .x5 + BitVec.ofNat 64 (256+8*k)) 8) :
+    (hr : InRegions (s.rd ++ s.wr) (s.gpr .x2 + BitVec.ofNat 64 (256+8*k)) 8) :
     ∃ t, runBlock isa (mixKey a k) s = some t ∧
-      t.gpr .x10 = s.gpr a ^^^ rev64 (s.mem.readW (s.gpr .x5 + BitVec.ofNat 64 (256+8*k)) 64) ∧
+      t.gpr .x10 = s.gpr a ^^^ rev64 (s.mem.readW (s.gpr .x2 + BitVec.ofNat 64 (256+8*k)) 64) ∧
       (∀ r, r ≠ .x8 → r ≠ .x10 → t.gpr r = s.gpr r) ∧
       t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧ t.v = s.v := by
-  let u := s.write .x .x8 (s.mem.readW (s.gpr .x5 + BitVec.ofNat 64 (256+8*k)) 64)
+  let u := s.write .x .x8 (s.mem.readW (s.gpr .x2 + BitVec.ofNat 64 (256+8*k)) 64)
   let v := u.write .x .x8 (rev64 (u.gpr .x8))
   let t := v.write .x .x10 (v.read .x a ^^^ v.read .x .x8)
   refine ⟨t,?_,?_,?_,rfl,rfl,rfl,rfl,rfl⟩
@@ -96,10 +96,10 @@ theorem mixKey_run {s : State} {a : Reg} {k : Nat}
 theorem f_run {s : State} {a b : Reg} {k : Nat}
     (ha : a = .x6 ∨ a = .x7) (hb : b = .x6 ∨ b = .x7)
     (hk : k < 34) (hc : Constants s) (hm : Masks s) (ht : Table s)
-    (hr : InRegions (s.rd ++ s.wr) (s.gpr .x5 + BitVec.ofNat 64 (256+8*k)) 8) :
+    (hr : InRegions (s.rd ++ s.wr) (s.gpr .x2 + BitVec.ofNat 64 (256+8*k)) 8) :
     ∃ t, runBlock isa (f a b k) s = some t ∧
       t.gpr b = s.gpr b ^^^ Spec.Camellia.f (s.gpr a)
-        (rev64 (s.mem.readW (s.gpr .x5 + BitVec.ofNat 64 (256+8*k)) 64)) ∧
+        (rev64 (s.mem.readW (s.gpr .x2 + BitVec.ofNat 64 (256+8*k)) 64)) ∧
       Constants t ∧ Masks t ∧ Table t ∧
       (∀ r, r ≠ b → r ∉ [.x8,.x10,.x11,.x12,.x16,.x17] → t.gpr r = s.gpr r) ∧
       t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp := by
@@ -118,7 +118,7 @@ theorem f_run {s : State} {a b : Reg} {k : Nat}
   have wb : w.read .x b = s.gpr b := by
     simp only [State.read,Size.bits,BitVec.setWidth_eq,wg _ hbl,vg _ hbl,ug _ hb8 hb10]
   have val : w.read .x .x10 = Spec.Camellia.f (s.gpr a)
-      (rev64 (s.mem.readW (s.gpr .x5 + BitVec.ofNat 64 (256+8*k)) 64)) := by
+      (rev64 (s.mem.readW (s.gpr .x2 + BitVec.ofNat 64 (256+8*k)) 64)) := by
     simp only [State.read,Size.bits,BitVec.setWidth_eq,wv,vv,uv]
     exact (f_eq _ _).symm
   have other : ∀ r, r ≠ b → r ∉ [.x8,.x10,.x11,.x12,.x16,.x17] → t.gpr r = s.gpr r := by
@@ -209,15 +209,15 @@ theorem flHigh_run (s : State) :
 
 theorem flInput_run {s : State} {r : Reg} {k : Nat}
     (hr : r = .x6 ∨ r = .x7) (hk : k < 34)
-    (hread : InRegions (s.rd ++ s.wr) (s.gpr .x5 + BitVec.ofNat 64 (256+8*k)) 8) :
+    (hread : InRegions (s.rd ++ s.wr) (s.gpr .x2 + BitVec.ofNat 64 (256+8*k)) 8) :
     ∃ t, runBlock isa (flInput r k) s = some t ∧
-      t.gpr .x8 = rev64 (s.mem.readW (s.gpr .x5 + BitVec.ofNat 64 (256+8*k)) 64) ∧
+      t.gpr .x8 = rev64 (s.mem.readW (s.gpr .x2 + BitVec.ofNat 64 (256+8*k)) 64) ∧
       (t.gpr .x10).setWidth 32 = (s.gpr r >>> 32).setWidth 32 ∧
       (t.gpr .x12).setWidth 32 = (s.gpr r).setWidth 32 ∧
       (t.gpr .x16).setWidth 32 = (t.gpr .x8 >>> 32).setWidth 32 ∧
       (∀ q, q ∉ [.x8,.x10,.x12,.x16] → t.gpr q = s.gpr q) ∧
       t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧ t.v = s.v := by
-  let a := s.write .x .x8 (s.mem.readW (s.gpr .x5 + BitVec.ofNat 64 (256+8*k)) 64)
+  let a := s.write .x .x8 (s.mem.readW (s.gpr .x2 + BitVec.ofNat 64 (256+8*k)) 64)
   let b := a.write .x .x8 (rev64 (a.read .x .x8))
   let c := b.write .x .x10 (b.read .x r >>> 32)
   let d := c.write .w .x12 (c.read .w r + (0 : BitVec 32))
@@ -263,10 +263,10 @@ theorem joinHalves_run {s : State} {r : Reg} (hr : r ≠ .x12)
 
 theorem fl_run {s : State} {r : Reg} {k : Nat} (inv : Bool)
     (hr : r = .x6 ∨ r = .x7) (hk : k < 34)
-    (hread : InRegions (s.rd ++ s.wr) (s.gpr .x5 + BitVec.ofNat 64 (256+8*k)) 8) :
+    (hread : InRegions (s.rd ++ s.wr) (s.gpr .x2 + BitVec.ofNat 64 (256+8*k)) 8) :
     ∃ t, runBlock isa (fl r k inv) s = some t ∧
       t.gpr r = (if inv then Spec.Camellia.flinv else Spec.Camellia.fl) (s.gpr r)
-        (rev64 (s.mem.readW (s.gpr .x5 + BitVec.ofNat 64 (256+8*k)) 64)) ∧
+        (rev64 (s.mem.readW (s.gpr .x2 + BitVec.ofNat 64 (256+8*k)) 64)) ∧
       (∀ q, q ≠ r → q ∉ [.x8,.x10,.x11,.x12,.x16] → t.gpr q = s.gpr q) ∧
       t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧ t.v = s.v := by
   obtain ⟨u,ue,u8,u10,u12,u16,ug,um,urd,uwr,usp,uvec⟩ := flInput_run hr hk hread
@@ -281,11 +281,11 @@ theorem fl_run {s : State} {r : Reg} {k : Nat} (inv : Bool)
     obtain ⟨t,te,tr,tg,tm,trd,twr,tsp,tvec⟩ := joinHalves_run hr12 wzero wlow
     have vl' : (v.gpr .x12).setWidth 32 = (s.gpr r).setWidth 32 ^^^
         ((s.gpr r >>> 32).setWidth 32 &&&
-          (rev64 (s.mem.readW (s.gpr .x5 + BitVec.ofNat 64 (256+8*k)) 64) >>> 32).setWidth 32).rotateLeft 1 := by
+          (rev64 (s.mem.readW (s.gpr .x2 + BitVec.ofNat 64 (256+8*k)) 64) >>> 32).setWidth 32).rotateLeft 1 := by
       rw [vl,u12,u10,u16,u8]
     have wh' : (w.gpr .x10).setWidth 32 = (s.gpr r >>> 32).setWidth 32 ^^^
         ((v.gpr .x12).setWidth 32 |||
-          (rev64 (s.mem.readW (s.gpr .x5 + BitVec.ofNat 64 (256+8*k)) 64)).setWidth 32) := by
+          (rev64 (s.mem.readW (s.gpr .x2 + BitVec.ofNat 64 (256+8*k)) 64)).setWidth 32) := by
       rw [wh,vg .x10 (by decide) (by decide),vg .x8 (by decide) (by decide),u10,u8]
     refine ⟨t,?_,?_,?_,tm.trans (wm.trans (vm.trans um)),
       trd.trans (wrd.trans (vrd.trans urd)),twr.trans (wwr.trans (vwr.trans uwr)),
@@ -310,11 +310,11 @@ theorem fl_run {s : State} {r : Reg} {k : Nat} (inv : Bool)
     obtain ⟨t,te,tr,tg,tm,trd,twr,tsp,tvec⟩ := joinHalves_run hr12 whigh wzero
     have vh' : (v.gpr .x10).setWidth 32 = (s.gpr r >>> 32).setWidth 32 ^^^
         ((s.gpr r).setWidth 32 |||
-          (rev64 (s.mem.readW (s.gpr .x5 + BitVec.ofNat 64 (256+8*k)) 64)).setWidth 32) := by
+          (rev64 (s.mem.readW (s.gpr .x2 + BitVec.ofNat 64 (256+8*k)) 64)).setWidth 32) := by
       rw [vh,u10,u12,u8]
     have wl' : (w.gpr .x12).setWidth 32 = (s.gpr r).setWidth 32 ^^^
         ((v.gpr .x10).setWidth 32 &&&
-          (rev64 (s.mem.readW (s.gpr .x5 + BitVec.ofNat 64 (256+8*k)) 64) >>> 32).setWidth 32).rotateLeft 1 := by
+          (rev64 (s.mem.readW (s.gpr .x2 + BitVec.ofNat 64 (256+8*k)) 64) >>> 32).setWidth 32).rotateLeft 1 := by
       rw [wl,vg .x12 (by decide) (by decide),vg .x16 (by decide) (by decide),u12,u16,u8]
     refine ⟨t,?_,?_,?_,tm.trans (wm.trans (vm.trans um)),
       trd.trans (wrd.trans (vrd.trans urd)),twr.trans (wwr.trans (vwr.trans uwr)),
@@ -350,11 +350,11 @@ def written : List Reg := [.x6,.x7,.x8,.x10,.x11,.x12,.x16,.x17]
 def halves (s : State) : BitVec 64 × BitVec 64 := (s.gpr .x6,s.gpr .x7)
 
 def keyWord (s : State) (j : Nat) : BitVec 64 :=
-  rev64 (s.mem.readW (s.gpr .x5 + BitVec.ofNat 64 (256+8*j)) 64)
+  rev64 (s.mem.readW (s.gpr .x2 + BitVec.ofNat 64 (256+8*j)) 64)
 
 theorem pair_run (s : State) (k : Nat) (hk : k+1 < 34)
     (hc : Constants s) (hm : Masks s) (ht : Table s)
-    (hr : ∀ j < 34, InRegions (s.rd ++ s.wr) (s.gpr .x5 + BitVec.ofNat 64 (256+8*j)) 8) :
+    (hr : ∀ j < 34, InRegions (s.rd ++ s.wr) (s.gpr .x2 + BitVec.ofNat 64 (256+8*j)) 8) :
     ∃ t, runBlock isa (roundPair k) s = some t ∧
       halves t = VG.Proof.Camellia.pair (keyWord s k) (keyWord s (k+1)) (halves s) ∧
       Constants t ∧ Masks t ∧ Table t ∧
@@ -362,8 +362,8 @@ theorem pair_run (s : State) (k : Nat) (hk : k+1 < 34)
       t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp := by
   obtain ⟨u,ue,uv,uc,um,ut,ug,umem,urd,uwr,usp⟩ :=
     f_run (a := .x6) (b := .x7) (Or.inl rfl) (Or.inr rfl) (by omega_using [hk]) hc hm ht (hr k (by omega_using [hk]))
-  have ur : InRegions (u.rd ++ u.wr) (u.gpr .x5 + BitVec.ofNat 64 (256+8*(k+1))) 8 := by
-    rw [urd,uwr,ug .x5 (by decide) (by decide)]
+  have ur : InRegions (u.rd ++ u.wr) (u.gpr .x2 + BitVec.ofNat 64 (256+8*(k+1))) 8 := by
+    rw [urd,uwr,ug .x2 (by decide) (by decide)]
     exact hr (k+1) hk
   obtain ⟨v,ve,vv,vc,vm,vt,vg,vmem,vrd,vwr,vsp⟩ :=
     f_run (a := .x7) (b := .x6) (Or.inr rfl) (Or.inl rfl) hk uc um ut ur
@@ -371,7 +371,7 @@ theorem pair_run (s : State) (k : Nat) (hk : k+1 < 34)
   · rw [roundPair,VG.Interleave.runBlock_append,ue,Option.bind_some,ve]
   · simp only [halves,VG.Proof.Camellia.pair,keyWord]
     rw [vv,vg .x7 (by decide) (by decide),uv,ug .x6 (by decide) (by decide),
-      umem,ug .x5 (by decide) (by decide)]
+      umem,ug .x2 (by decide) (by decide)]
   · intro r hr
     have h6 : r ≠ .x6 := fun h => hr (h ▸ (by decide : Reg.x6 ∈ written))
     have h7 : r ≠ .x7 := fun h => hr (h ▸ (by decide : Reg.x7 ∈ written))
@@ -391,7 +391,7 @@ theorem pairs_succ (K : Nat → BitVec 64) (k n : Nat) (d : BitVec 64 × BitVec 
 
 theorem pairs_run (s : State) (k n : Nat) (hk : k+2*n ≤ 34)
     (hc : Constants s) (hm : Masks s) (ht : Table s)
-    (hr : ∀ j < 34, InRegions (s.rd ++ s.wr) (s.gpr .x5 + BitVec.ofNat 64 (256+8*j)) 8) :
+    (hr : ∀ j < 34, InRegions (s.rd ++ s.wr) (s.gpr .x2 + BitVec.ofNat 64 (256+8*j)) 8) :
     ∃ t, runBlock isa ((List.range n).flatMap fun j => roundPair (k+2*j)) s = some t ∧
       halves t = pairs (keyWord s) k n (halves s) ∧
       Constants t ∧ Masks t ∧ Table t ∧
@@ -401,9 +401,9 @@ theorem pairs_run (s : State) (k n : Nat) (hk : k+2*n ≤ 34)
   | zero => exact ⟨s,rfl,rfl,hc,hm,ht,fun _ _ => rfl,rfl,rfl,rfl,rfl⟩
   | succ n ih =>
     obtain ⟨u,ue,uv,uc,um,ut,ug,umem,urd,uwr,usp⟩ := ih (by omega_using [hk])
-    have ur : ∀ j < 34, InRegions (u.rd ++ u.wr) (u.gpr .x5 + BitVec.ofNat 64 (256+8*j)) 8 := by
+    have ur : ∀ j < 34, InRegions (u.rd ++ u.wr) (u.gpr .x2 + BitVec.ofNat 64 (256+8*j)) 8 := by
       intro j hj
-      rw [urd,uwr,ug .x5 (by decide)]
+      rw [urd,uwr,ug .x2 (by decide)]
       exact hr j hj
     obtain ⟨v,ve,vv,vc,vm,vt,vg,vmem,vrd,vwr,vsp⟩ := pair_run u (k+2*n) (by omega_using [hk]) uc um ut ur
     refine ⟨v,?_,?_,vc,vm,vt,fun r h => (vg r h).trans (ug r h),
@@ -411,11 +411,11 @@ theorem pairs_run (s : State) (k n : Nat) (hk : k+2*n ≤ 34)
     · rw [List.range_succ,List.flatMap_append,List.flatMap_cons,List.flatMap_nil,List.append_nil,
         VG.Interleave.runBlock_append,ue,Option.bind_some,ve]
     · rw [vv,pairs_succ,uv]
-      simp only [keyWord,umem,ug .x5 (by decide),Nat.add_assoc]
+      simp only [keyWord,umem,ug .x2 (by decide),Nat.add_assoc]
 
 theorem six_run (s : State) (k : Nat) (hk : k+6 ≤ 34)
     (hc : Constants s) (hm : Masks s) (ht : Table s)
-    (hr : ∀ j < 34, InRegions (s.rd ++ s.wr) (s.gpr .x5 + BitVec.ofNat 64 (256+8*j)) 8) :
+    (hr : ∀ j < 34, InRegions (s.rd ++ s.wr) (s.gpr .x2 + BitVec.ofNat 64 (256+8*j)) 8) :
     ∃ t, runBlock isa (six k) s = some t ∧
       halves t = pairs (keyWord s) k 3 (halves s) ∧
       Constants t ∧ Masks t ∧ Table t ∧
@@ -425,7 +425,7 @@ theorem six_run (s : State) (k : Nat) (hk : k+6 ≤ 34)
 
 theorem flPair_run (s : State) (k : Nat) (hk : k+1 < 34)
     (hc : Constants s) (hm : Masks s) (ht : Table s)
-    (hr : ∀ j < 34, InRegions (s.rd ++ s.wr) (s.gpr .x5 + BitVec.ofNat 64 (256+8*j)) 8) :
+    (hr : ∀ j < 34, InRegions (s.rd ++ s.wr) (s.gpr .x2 + BitVec.ofNat 64 (256+8*j)) 8) :
     ∃ t, runBlock isa (flPair k) s = some t ∧
       halves t = (Spec.Camellia.fl (s.gpr .x6) (keyWord s k),
         Spec.Camellia.flinv (s.gpr .x7) (keyWord s (k+1))) ∧
@@ -434,8 +434,8 @@ theorem flPair_run (s : State) (k : Nat) (hk : k+1 < 34)
       t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp := by
   obtain ⟨u,ue,uv,ug,umem,urd,uwr,usp,uvec⟩ :=
     fl_run false (r := .x6) (Or.inl rfl) (by omega_using [hk]) (hr k (by omega_using [hk]))
-  have ur : InRegions (u.rd ++ u.wr) (u.gpr .x5 + BitVec.ofNat 64 (256+8*(k+1))) 8 := by
-    rw [urd,uwr,ug .x5 (by decide) (by decide)]
+  have ur : InRegions (u.rd ++ u.wr) (u.gpr .x2 + BitVec.ofNat 64 (256+8*(k+1))) 8 := by
+    rw [urd,uwr,ug .x2 (by decide) (by decide)]
     exact hr (k+1) hk
   obtain ⟨v,ve,vv,vg,vmem,vrd,vwr,vsp,vvec⟩ :=
     fl_run true (r := .x7) (Or.inr rfl) hk ur
@@ -453,32 +453,10 @@ theorem flPair_run (s : State) (k : Nat) (hk : k+1 < 34)
   · rw [flPair,VG.Interleave.runBlock_append,ue,Option.bind_some,ve]
   · simp only [halves]
     rw [vg .x6 (by decide) (by decide),uv,vv,ug .x7 (by decide) (by decide),
-      umem,ug .x5 (by decide) (by decide)]
+      umem,ug .x2 (by decide) (by decide)]
     rfl
   · simpa only [Constants,tv] using hc
   · exact hm.of_regs fun r hr => other r (by revert r; decide)
   · simpa only [Table,tv] using ht
-
-def partialRounds (E : Nat → BitVec 64) (d : BitVec 64 × BitVec 64) : BitVec 64 × BitVec 64 :=
-  let d := pairs E 2 3 d
-  let d := (Spec.Camellia.fl d.1 (E 8),Spec.Camellia.flinv d.2 (E 9))
-  let d := pairs E 10 3 d
-  let d := (Spec.Camellia.fl d.1 (E 16),Spec.Camellia.flinv d.2 (E 17))
-  pairs E 18 3 d
-
-def lastRounds (E : Nat → BitVec 64) (d : BitVec 64 × BitVec 64) : BitVec 64 × BitVec 64 :=
-  pairs E 26 3 (Spec.Camellia.fl d.1 (E 24),Spec.Camellia.flinv d.2 (E 25))
-
-theorem partialRounds_eq (E : Nat → BitVec 64) (d : BitVec 64 × BitVec 64) :
-    partialRounds E d = VG.Proof.Camellia.groups 3 E d := by
-  simp only [partialRounds,pairs,VG.Proof.Camellia.groups,VG.Proof.Camellia.group,
-    List.range_succ,List.range_zero,List.foldl_append,List.foldl_cons,List.foldl_nil,
-    List.nil_append,Nat.reduceAdd,Nat.reduceMul,Nat.reduceLT,ite_true,ite_false]
-
-theorem lastRounds_eq (E : Nat → BitVec 64) (d : BitVec 64 × BitVec 64) :
-    lastRounds E (partialRounds E d) = VG.Proof.Camellia.groups 4 E d := by
-  simp only [lastRounds,partialRounds,pairs,VG.Proof.Camellia.groups,VG.Proof.Camellia.group,
-    List.range_succ,List.range_zero,List.foldl_append,List.foldl_cons,List.foldl_nil,
-    List.nil_append,Nat.reduceAdd,Nat.reduceMul,Nat.reduceLT,ite_true,ite_false]
 
 end VG.Proof.Camellia.AArch64.Serial

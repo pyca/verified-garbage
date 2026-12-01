@@ -11,8 +11,8 @@ public import VerifiedGarbage.TCB.AArch64.Residue
 public meta import VerifiedGarbage.TCB.AArch64.Residue
 import VerifiedGarbage.Proof.Framework.AArch64.Clears
 meta import VerifiedGarbage.Proof.Framework.AArch64.Clears
-import VerifiedGarbage.Proof.Framework.AArch64.ResidueCT
-meta import VerifiedGarbage.Proof.Framework.AArch64.ResidueCT
+public import VerifiedGarbage.Proof.Framework.AArch64.ResidueCT
+public meta import VerifiedGarbage.Proof.Framework.AArch64.ResidueCT
 import VerifiedGarbage.Proof.X25519.AArch64.Lit
 meta import VerifiedGarbage.Proof.X25519.AArch64.Lit
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
@@ -28,7 +28,7 @@ meta import VerifiedGarbage.Proof.X25519.AArch64.Base.Lit
 `x25519BaseCleared` is `x25519Base`, then what it leaves secret cleared: the
 registers that held the field elements and the comb's lookups, and the flags,
 from `x1`. The residue analysis for two runs that leak the same
-(`RTaintCT.noResidue_of_verified`) proves it leaves nothing secret, the
+(`noResidue_of_verified`) proves it leaves nothing secret, the
 registers the calling convention preserves, which it restores, aside.
 -/
 
@@ -37,6 +37,72 @@ registers the calling convention preserves, which it restores, aside.
 namespace VG.Proof.X25519.AArch64.Base
 
 open VG VG.AArch64
+
+/-! ## The residue analysis through the call of the inversion -/
+
+/-- `τ` after a call: the return address, `x16`, `x17` and the flags are public. -/
+def callT (τ : RTaintL.T) : RTaintL.T :=
+  ((((((τ.1.1.1.insert .x30).insert .x16).insert .x17), τ.1.1.2), true, τ.1.2.2), τ.2)
+
+theorem agree_call {τ : RTaintL.T} {s₁ s₂ t₁ t₂ : State} (h : RTaintL.Agree τ s₁ s₂)
+    (e₁ : call s₁ = some t₁) (e₂ : call s₂ = some t₂) : RTaintL.Agree (callT τ) t₁ t₂ := by
+  obtain ⟨⟨⟨⟨hsp, hgr⟩, hvr⟩, -, hx0, hrd, hwr, hd, hu, hm⟩, hq⟩ := h
+  simp only [call, Option.some.injEq] at e₁ e₂
+  subst e₁ e₂
+  refine ⟨⟨⟨⟨hsp, fun q hq' => ?_⟩, hvr⟩, fun _ => ?_, ?_, hrd, hwr, hd, by simp only [hu], hm⟩, hq⟩
+  · simp only
+    by_cases h30 : q = .x30
+    · simp only [h30, ↓reduceIte, hu]
+    by_cases h16 : q = .x16
+    · simp only [h16, reduceCtorEq, ↓reduceIte, hu]
+    by_cases h17 : q = .x17
+    · simp only [h17, reduceCtorEq, ↓reduceIte, hu]
+    simp only [h30, h16, h17, ↓reduceIte]
+    rcases RegSet.mem_insert.mp hq' with rfl | hq'
+    · exact absurd rfl h17
+    rcases RegSet.mem_insert.mp hq' with rfl | hq'
+    · exact absurd rfl h16
+    rcases RegSet.mem_insert.mp hq' with rfl | hq'
+    · exact absurd rfl h30
+    exact hgr q hq'
+  · simp only [RTaint.Flags, hu, and_self]
+  · show (_ : BitVec 64) >>> τ.1.2.2 = (_ : BitVec 64) >>> τ.1.2.2
+    simpa using hx0
+
+/-- `rtaintCT` through calls and returns. -/
+def rtaintCalls : VG.TaintCT isa :=
+  { rtaintCT with
+    call := fun τ => some (callT τ)
+    call_sound := fun ha hs e₁ e₂ _ => by
+      obtain rfl := Option.some.inj hs
+      exact agree_call ha e₁ e₂
+    ret := fun τ => some τ
+    ret_sound := fun ha hs e₁ e₂ _ => by
+      obtain rfl := Option.some.inj hs
+      simp only [isa, ret] at e₁ e₂
+      split at e₁ <;> [skip; cases e₁]
+      split at e₂ <;> [skip; cases e₂]
+      obtain rfl := Option.some.inj e₁
+      obtain rfl := Option.some.inj e₂
+      exact ha }
+
+/-- `RTaintCT.noResidue_of_verified`, with `rtaintCalls`. -/
+theorem noResidue_of_verified {c : Prog isa} {k : Contract isa} {r : Nat} (hv : Verified target c k)
+    (h : ∃ hc, (rtaintCalls.check RTaintL.init c hc).any (RTaintCT.donePres r) = true) : NoResidue c k r := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂
+  obtain ⟨hc, h⟩ := h
+  cases hτ : rtaintCalls.check RTaintL.init c hc with
+  | none => rw [hτ] at h; cases h
+  | some τ' =>
+    rw [hτ] at h
+    obtain ⟨_, u₁, f₁, hp₁, -⟩ := hv.1 s₁ h₁
+    obtain ⟨_, u₂, f₂, hp₂, -⟩ := hv.1 s₂ h₂
+    obtain ⟨-, rfl⟩ := Exec.det e₁ f₁
+    obtain ⟨-, rfl⟩ := Exec.det e₂ f₂
+    exact RTaintCT.outside_of_donePres
+      (TaintCT.agree_of_check (A := rtaintCalls) hv.2.1 hτ h₁ h₂ hp (RTaintL.agree_init ho hu) e₁ e₂) h ho hp₁ hp₂
+
+/-! ## The function -/
 
 abbrev x25519BaseCleared : Prog isa := Impl.X25519.AArch64.Fn.x25519Base
 
@@ -68,7 +134,7 @@ theorem x25519BaseCleared_written [VG.Proof.Ed25519.AArch64.Divstep.Sound] (s : 
 theorem x25519BaseCleared_noResidue [VG.Proof.Ed25519.AArch64.Divstep.Sound] :
     NoResidue x25519BaseCleared
       (Spec.X25519.x25519BaseContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts)) 0 :=
-  RTaintCT.noResidue_of_verified x25519BaseCleared_verified ⟨_, by taint_decide_ct⟩
+  noResidue_of_verified x25519BaseCleared_verified ⟨_, by taint_decide_ct⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
 without secret residue. -/

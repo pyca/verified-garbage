@@ -28,8 +28,8 @@ pub(crate) unsafe extern "C" fn vg_seed_ofb(schedule: *const [u8; 128], iv: *mut
 .inst 0xf9400326,0xf901e8a6,0xf9400726,0xf901eca6
 cbz x24, 20f
 21:
-.inst 0x910003d3
-bl {vg_seed_serial_encrypt}
+.inst 0x911340b5,0xd2800114,0x910003d3
+bl {vg_seed_serial_crypt}
 .inst 0x9100027e,0xf94002e6,0xf941e8a7,0xca0700c6,0xf90002e6,0xf94006e6,0xf941eca7,0xca0700c6
 .inst 0xf90006e6,0x910042f7,0xd1000718
 cbnz x24, 21b
@@ -51,7 +51,7 @@ cbnz x24, 21b
 .inst 0xd2800003,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
 .inst 0xd280000d,0x6f00e400,0x6f00e401,0x6f00e403,0xd2800000,0xd65f03c0
 .p2align 6",
-        vg_seed_serial_encrypt = sym super::seed::vg_seed_serial_encrypt::vg_seed_serial_encrypt,
+        vg_seed_serial_crypt = sym super::seed::vg_seed_serial_crypt::vg_seed_serial_crypt,
     )
 }
 
@@ -80,8 +80,8 @@ pub(crate) unsafe extern "C" fn vg_seed_ofb_final(schedule: *const [u8; 128], iv
 .inst 0xf9400326,0xf901e8a6,0xf9400726,0xf901eca6
 cbz x24, 20f
 21:
-.inst 0x910003d3
-bl {vg_seed_serial_encrypt}
+.inst 0x911340b5,0xd2800114,0x910003d3
+bl {vg_seed_serial_crypt}
 .inst 0x9100027e,0xd344ff08
 cbz x8, 22f
 .inst 0xf94002e6,0xf941e8a7,0xca0700c6,0xf90002e6,0xf94006e6,0xf941eca7,0xca0700c6,0xf90006e6
@@ -112,6 +112,6 @@ cbnz x24, 21b
 .inst 0xd2800003,0xd2800006,0xd2800007,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
 .inst 0x6f00e400,0x6f00e401,0x6f00e403,0xd2800000,0xd65f03c0
 .p2align 6",
-        vg_seed_serial_encrypt = sym super::seed::vg_seed_serial_encrypt::vg_seed_serial_encrypt,
+        vg_seed_serial_crypt = sym super::seed::vg_seed_serial_crypt::vg_seed_serial_crypt,
     )
 }

@@ -173,6 +173,51 @@ theorem regEq {a b c e : Addr} (h₁ : a + c = e) (h₂ : b + c = e) : a = b := 
   have h := congrArg (· - c) (h₁.trans h₂.symm)
   simpa only [BitVec.add_sub_cancel] using h
 
+/-- The call of the squeeze's tail leaks only its public pointers. -/
+theorem squeezeTailCall_relCT {σ₁ σ₂ : State} (sp : σ₁.sp = σ₂.sp)
+    (h19 : σ₁.gpr .x19 = σ₂.gpr .x19) (h20 : σ₁.gpr .x20 = σ₂.gpr .x20) (h21 : σ₁.gpr .x21 = σ₂.gpr .x21) :
+    RelCT isa (Eq2 σ₁ σ₂) Impl.MlKem.AArch64.Paired.squeezeTailCall TT :=
+  rel_taint [.x19, .x20, .x21] sp (by
+    intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · exact h19
+    · exact h20
+    · exact h21) ⟨_, by taint_decide⟩
+
+/-- The call that XORs a whole block at `x1` into the third state. -/
+def absorbCall : Prog isa :=
+  Impl.MlKem.AArch64.Paired.linked "vg_mlkem_absorb_136" (.block (Impl.MlKem.AArch64.Hybrid.absorbWords .x1 0 17))
+
+/-- The XOR of a block leaks only its public pointers, if a partial block's does. -/
+theorem absorbStep_relCT (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {σ₁ σ₂ : State} {blk : Nat}
+    (sp : σ₁.sp = σ₂.sp) (h19 : σ₁.gpr .x19 = σ₂.gpr .x19) (hr : σ₁.gpr S.r = σ₂.gpr S.r)
+    (h28 : σ₁.gpr .x28 = σ₂.gpr .x28)
+    (habs : ∃ h, (taint.check (Taint.ofRegs [S.r, .x28])
+      (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock S blk)) h).isSome = true) :
+    RelCT isa (Eq2 σ₁ σ₂) (Impl.MlKem.AArch64.Hybrid.absorbStep S blk) TT := by
+  unfold Impl.MlKem.AArch64.Hybrid.absorbStep
+  split
+  · change RelCT isa _ (.seq _ absorbCall) _
+    have hn : Reg.x1 ≠ S.r := by rcases hS.reg with e | e | e <;> rw [e] <;> decide
+    have hlim := hS.lim
+    refine rel_seq (F₁ := fun t => Only [.x1] σ₁ t ∧ t.gpr .x1 = σ₁.gpr S.r + BitVec.ofNat 64 (S.base + 136 * blk))
+      (F₂ := fun t => Only [.x1] σ₂ t ∧ t.gpr .x1 = σ₂.gpr S.r + BitVec.ofNat 64 (S.base + 136 * blk))
+      (rel_taint [] sp (fun r h => absurd h List.not_mem_nil) ⟨.block [], by
+        unfold Impl.MlKem.AArch64.ptrTo; split <;> rfl⟩)
+      (wp_ptrTo' hn (by omega) fun t k e => ⟨k, e⟩) (wp_ptrTo' hn (by omega) fun t k e => ⟨k, e⟩)
+      fun u₁ u₂ ⟨k₁, e₁⟩ ⟨k₂, e₂⟩ => ?_
+    exact rel_taint [.x1, .x19, .x28] (by rw [k₁.sp, k₂.sp, sp]) (by
+      intro r h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with rfl | rfl | rfl
+      · rw [e₁, e₂, hr]
+      · rw [k₁.get .x19, k₂.get .x19, h19]
+      · rw [k₁.get .x28, k₂.get .x28, h28]) ⟨_, by taint_decide⟩
+  · exact rel_taint [S.r, .x28] sp (by
+      intro r h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with rfl | rfl
+      · exact hr
+      · exact h28) habs
+
 /-- **A main squeeze** leaks only its public pointers, if the XOR of its block does. -/
 theorem step3_relCT (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {σ₁ σ₂ : State} {p a b e st : Addr}
     {A₁ B₁ A₂ B₂ : Spec.Sha3.State} {E₁ E₂ : List Byte} {blk : Nat}
@@ -189,20 +234,20 @@ theorem step3_relCT (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {σ₁ �
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock S blk)) h).isSome = true) :
     RelCT isa (Eq2 σ₁ σ₂) (Impl.MlKem.AArch64.Hybrid.step3 sha3 S blk) TT := by
   unfold Impl.MlKem.AArch64.Hybrid.step3
-  refine rel_seq (rel_taint [S.r, .x28] sp (by
-      intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact regEq h25₁ h25₂
-      · rw [h28₁, h28₂]) habs)
-    (absorbBlock_ok S hS h25₁ h28₁ hb hE₁ hst₁ hl₁.ek (covers_mono hl₁.cov (by simp)) hl₁.dSE)
-    (absorbBlock_ok S hS h25₂ h28₂ hb hE₂ hst₂ hl₂.ek (covers_mono hl₂.cov (by simp)) hl₂.dSE)
+  refine rel_seq (absorbStep_relCT S hS sp (h19₁.trans h19₂.symm) (regEq h25₁ h25₂) (h28₁.trans h28₂.symm) habs)
+    (absorbStep_ok S hS h19₁ h25₁ h28₁ hb hE₁ hst₁ hl₁.ek (covers_mono hl₁.cov (by simp))
+      (covers_mono hl₁.cov (by simp)) hl₁.dSE hl₁.dSC hl₁.dCE)
+    (absorbStep_ok S hS h19₂ h25₂ h28₂ hb hE₂ hst₂ hl₂.ek (covers_mono hl₂.cov (by simp))
+      (covers_mono hl₂.cov (by simp)) hl₂.dSE hl₂.dSC hl₂.dCE)
     fun u₁ u₂ ⟨ku₁, fu₁, _⟩ ⟨ku₂, fu₂, _⟩ => ?_
   have pu₁ : PairAt u₁.mem p A₁ B₁ :=
     VG.Proof.Sha3.AArch64.Hybrid.X3.pairAt_frame pair₁ fu₁ (fun r hr => by
-      rw [List.mem_singleton.mp hr]; exact hl₁.dPS)
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl; exact hl₁.dPS; exact hl₁.dPC)
   have pu₂ : PairAt u₂.mem p A₂ B₂ :=
     VG.Proof.Sha3.AArch64.Hybrid.X3.pairAt_frame pair₂ fu₂ (fun r hr => by
-      rw [List.mem_singleton.mp hr]; exact hl₂.dPS)
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl; exact hl₂.dPS; exact hl₂.dPC)
   have c₁ := hl₁.callLay.frame ku₁.wr ku₁.sp
   have c₂ := hl₂.callLay.frame ku₂.wr ku₂.sp
   have u19₁ : u₁.gpr .x19 = p := by rw [ku₁.get .x19, h19₁]
@@ -251,7 +296,7 @@ theorem plainStep_relCT {σ₁ σ₂ : State} (sp : σ₁.sp = σ₂.sp)
     · exact h20
     · exact h21
   -- Unfolded to the call, whose code has a literal (`X2Lit`) that the checks then read.
-  unfold Impl.MlKem.AArch64.Hybrid.plainStep VG.Impl.Sha3.AArch64.Neon.X2.call
+  unfold Impl.MlKem.AArch64.Hybrid.plainStep Impl.MlKem.AArch64.Paired.plainStep VG.Impl.Sha3.AArch64.Neon.X2.call
   cases sha3
   · exact rel_vtaint [.x19, .x20, .x21] sp hr ⟨_, by taint_decide⟩
   · exact rel_taint [.x19, .x20, .x21] sp hr ⟨_, by taint_decide⟩

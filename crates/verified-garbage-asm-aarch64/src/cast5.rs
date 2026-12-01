@@ -139,8 +139,8 @@ pub(crate) unsafe extern "C" fn vg_cast5_ecb_encrypt(schedule: *const [u8; 128],
 .inst 0xd344fc48
 cbz x8, 20f
 21:
-.inst 0x91000024,0x910003ca,0x9100020e
-bl {vg_cast5_batch_encrypt}
+.inst 0x91000024,0x910003ca,0x9100020e,0xd2800007
+bl {vg_cast5_batch}
 .inst 0x9100015e,0x91020021,0xd1004042,0xd344fc48
 cbnz x8, 21b
 20:
@@ -149,8 +149,8 @@ cbz x2, 22f
 23:
 .inst 0xf940016a,0xf900018a,0x9100216b,0x9100218c,0xd10005ad
 cbnz x13, 23b
-.inst 0x91000064,0x910003ca,0x9100020e
-bl {vg_cast5_batch_encrypt}
+.inst 0x91000064,0x910003ca,0x9100020e,0xd2800007
+bl {vg_cast5_batch}
 .inst 0x9100015e,0x9100006b,0x9100002c,0x9100004d
 24:
 .inst 0xf940016a,0xf900018a,0x9100216b,0x9100218c,0xd10005ad
@@ -163,7 +163,7 @@ cbnz x13, 24b
 .inst 0x4e181cc8,0x4e181cc9,0x4e181cca,0x4e181ccb,0x4e181ccc,0x4e181ccd,0x4e181cce,0x4e181ccf
 .inst 0xd65f03c0
 .p2align 6",
-        vg_cast5_batch_encrypt = sym super::cast5::vg_cast5_batch_encrypt::vg_cast5_batch_encrypt,
+        vg_cast5_batch = sym super::cast5::vg_cast5_batch::vg_cast5_batch,
     )
 }
 
@@ -190,8 +190,8 @@ pub(crate) unsafe extern "C" fn vg_cast5_ecb_decrypt(schedule: *const [u8; 128],
 .inst 0xd344fc48
 cbz x8, 20f
 21:
-.inst 0x91000024,0x910003ca,0x9100020e
-bl {vg_cast5_batch_decrypt}
+.inst 0x91000024,0x910003ca,0x9100020e,0xd2800027
+bl {vg_cast5_batch}
 .inst 0x9100015e,0x91020021,0xd1004042,0xd344fc48
 cbnz x8, 21b
 20:
@@ -200,8 +200,8 @@ cbz x2, 22f
 23:
 .inst 0xf940016a,0xf900018a,0x9100216b,0x9100218c,0xd10005ad
 cbnz x13, 23b
-.inst 0x91000064,0x910003ca,0x9100020e
-bl {vg_cast5_batch_decrypt}
+.inst 0x91000064,0x910003ca,0x9100020e,0xd2800027
+bl {vg_cast5_batch}
 .inst 0x9100015e,0x9100006b,0x9100002c,0x9100004d
 24:
 .inst 0xf940016a,0xf900018a,0x9100216b,0x9100218c,0xd10005ad
@@ -214,17 +214,17 @@ cbnz x13, 24b
 .inst 0x4e181cc8,0x4e181cc9,0x4e181cca,0x4e181ccb,0x4e181ccc,0x4e181ccd,0x4e181cce,0x4e181ccf
 .inst 0xd65f03c0
 .p2align 6",
-        vg_cast5_batch_decrypt = sym super::cast5::vg_cast5_batch_decrypt::vg_cast5_batch_decrypt,
+        vg_cast5_batch = sym super::cast5::vg_cast5_batch::vg_cast5_batch,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_cast5_batch_decrypt.rs"]
-pub(crate) mod vg_cast5_batch_decrypt;
+#[path = "internal/vg_cast5_batch.rs"]
+pub(crate) mod vg_cast5_batch;
 
 #[rustfmt::skip]
-#[path = "internal/vg_cast5_batch_encrypt.rs"]
-pub(crate) mod vg_cast5_batch_encrypt;
+#[path = "internal/vg_cast5_encrypt_block.rs"]
+pub(crate) mod vg_cast5_encrypt_block;
 
 #[rustfmt::skip]
 #[path = "internal/vg_cast5_key_sboxes.rs"]

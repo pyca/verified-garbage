@@ -655,10 +655,7 @@ vg_ec_brainpoolp384r1_compress_public_key:
 	movz x15, #0, lsl #0
 	movz x16, #0, lsl #0
 	movz x17, #0, lsl #0
-	movi v27.2d, #0
 	movi v28.2d, #0
-	movi v30.2d, #0
-	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0
 	ret
@@ -1255,40 +1252,30 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	ldr x1, [x0, #2176]
 	and x1, x1, x2
 	str x1, [x0, #2176]
-	mov v31.d[1], x30
-	mov v31.d[0], x21
-	mov v30.d[0], x22
-	mov v30.d[1], x23
-	mov v27.d[0], x24
-	mov v27.d[1], x25
-	add x21, x0, #1696
-	add x22, x0, #1648
-	add x23, x0, #1936
-	bl {vg_brainpoolp384r1_prod}
-	umov x30, v31.d[1]
-	umov x21, v31.d[0]
-	umov x22, v30.d[0]
-	umov x23, v30.d[1]
-	umov x24, v27.d[0]
-	umov x25, v27.d[1]
-	mov v31.d[1], x30
-	mov v31.d[0], x21
-	mov v30.d[0], x22
-	mov v30.d[1], x23
-	mov v27.d[0], x24
-	mov v27.d[1], x25
-	add x21, x0, #2032
-	add x22, x0, #1696
-	add x23, x0, #1696
-	bl {vg_brainpoolp384r1_prod}
-	add x21, x0, #2080
-	add x22, x0, #2032
-	add x23, x0, #1696
-	bl {vg_brainpoolp384r1_prod}
-	add x21, x0, #2032
-	add x22, x0, #352
-	add x23, x0, #1696
-	bl {vg_brainpoolp384r1_prod}
+	mov v29.d[0], x30
+	movz x1, #1696, lsl #0
+	movz x2, #1648, lsl #0
+	movz x3, #1936, lsl #0
+	bl {vg_brainpoolp384r1_mul_mod_p}
+	umov x30, v29.d[0]
+	mov v29.d[0], x30
+	movz x1, #2032, lsl #0
+	movz x2, #1696, lsl #0
+	movz x3, #1696, lsl #0
+	bl {vg_brainpoolp384r1_mul_mod_p}
+	umov x30, v29.d[0]
+	mov v29.d[0], x30
+	movz x1, #2080, lsl #0
+	movz x2, #2032, lsl #0
+	movz x3, #1696, lsl #0
+	bl {vg_brainpoolp384r1_mul_mod_p}
+	umov x30, v29.d[0]
+	mov v29.d[0], x30
+	movz x1, #2032, lsl #0
+	movz x2, #352, lsl #0
+	movz x3, #1696, lsl #0
+	bl {vg_brainpoolp384r1_mul_mod_p}
+	umov x30, v29.d[0]
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #2080]
 	ldr x9, [x0, #2088]
@@ -1379,72 +1366,190 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	str x11, [x0, #2104]
 	str x12, [x0, #2112]
 	str x13, [x0, #2120]
-	umov x30, v31.d[1]
-	umov x21, v31.d[0]
-	umov x22, v30.d[0]
-	umov x23, v30.d[1]
-	umov x24, v27.d[0]
-	umov x25, v27.d[1]
 	ldr x1, [x0, #2080]
-	str x1, [x0, #736]
+	str x1, [x0, #1456]
 	ldr x1, [x0, #2088]
-	str x1, [x0, #744]
+	str x1, [x0, #1464]
 	ldr x1, [x0, #2096]
-	str x1, [x0, #752]
+	str x1, [x0, #1472]
 	ldr x1, [x0, #2104]
-	str x1, [x0, #760]
+	str x1, [x0, #1480]
 	ldr x1, [x0, #2112]
-	str x1, [x0, #768]
+	str x1, [x0, #1488]
 	ldr x1, [x0, #2120]
+	str x1, [x0, #1496]
+	ldr x1, [x0, #1456]
+	str x1, [x0, #736]
+	ldr x1, [x0, #1464]
+	str x1, [x0, #744]
+	ldr x1, [x0, #1472]
+	str x1, [x0, #752]
+	ldr x1, [x0, #1480]
+	str x1, [x0, #760]
+	ldr x1, [x0, #1488]
+	str x1, [x0, #768]
+	ldr x1, [x0, #1496]
 	str x1, [x0, #776]
+	movz x19, #1, lsl #0
+20:
+	sub x19, x19, #1
 	mov v29.d[0], x30
-	movz x1, #1120, lsl #0
-	movz x2, #2080, lsl #0
-	movz x3, #2080, lsl #0
+	movz x1, #1456, lsl #0
+	movz x2, #1456, lsl #0
+	movz x3, #1456, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
+	cbnz x19, 20b
+	ldr x1, [x0, #1456]
+	str x1, [x0, #1120]
+	ldr x1, [x0, #1464]
+	str x1, [x0, #1128]
+	ldr x1, [x0, #1472]
+	str x1, [x0, #1136]
+	ldr x1, [x0, #1480]
+	str x1, [x0, #1144]
+	ldr x1, [x0, #1488]
+	str x1, [x0, #1152]
+	ldr x1, [x0, #1496]
+	str x1, [x0, #1160]
+	ldr x1, [x0, #2080]
+	str x1, [x0, #1456]
+	ldr x1, [x0, #2088]
+	str x1, [x0, #1464]
+	ldr x1, [x0, #2096]
+	str x1, [x0, #1472]
+	ldr x1, [x0, #2104]
+	str x1, [x0, #1480]
+	ldr x1, [x0, #2112]
+	str x1, [x0, #1488]
+	ldr x1, [x0, #2120]
+	str x1, [x0, #1496]
 	mov v29.d[0], x30
-	movz x1, #784, lsl #0
-	movz x2, #736, lsl #0
+	movz x1, #1456, lsl #0
+	movz x2, #1456, lsl #0
 	movz x3, #1120, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
+	ldr x1, [x0, #1456]
+	str x1, [x0, #784]
+	ldr x1, [x0, #1464]
+	str x1, [x0, #792]
+	ldr x1, [x0, #1472]
+	str x1, [x0, #800]
+	ldr x1, [x0, #1480]
+	str x1, [x0, #808]
+	ldr x1, [x0, #1488]
+	str x1, [x0, #816]
+	ldr x1, [x0, #1496]
+	str x1, [x0, #824]
 	mov v29.d[0], x30
-	movz x1, #832, lsl #0
-	movz x2, #784, lsl #0
+	movz x1, #1456, lsl #0
+	movz x2, #1456, lsl #0
 	movz x3, #1120, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
+	ldr x1, [x0, #1456]
+	str x1, [x0, #832]
+	ldr x1, [x0, #1464]
+	str x1, [x0, #840]
+	ldr x1, [x0, #1472]
+	str x1, [x0, #848]
+	ldr x1, [x0, #1480]
+	str x1, [x0, #856]
+	ldr x1, [x0, #1488]
+	str x1, [x0, #864]
+	ldr x1, [x0, #1496]
+	str x1, [x0, #872]
 	mov v29.d[0], x30
-	movz x1, #880, lsl #0
-	movz x2, #832, lsl #0
+	movz x1, #1456, lsl #0
+	movz x2, #1456, lsl #0
 	movz x3, #1120, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
+	ldr x1, [x0, #1456]
+	str x1, [x0, #880]
+	ldr x1, [x0, #1464]
+	str x1, [x0, #888]
+	ldr x1, [x0, #1472]
+	str x1, [x0, #896]
+	ldr x1, [x0, #1480]
+	str x1, [x0, #904]
+	ldr x1, [x0, #1488]
+	str x1, [x0, #912]
+	ldr x1, [x0, #1496]
+	str x1, [x0, #920]
 	mov v29.d[0], x30
-	movz x1, #928, lsl #0
-	movz x2, #880, lsl #0
+	movz x1, #1456, lsl #0
+	movz x2, #1456, lsl #0
 	movz x3, #1120, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
+	ldr x1, [x0, #1456]
+	str x1, [x0, #928]
+	ldr x1, [x0, #1464]
+	str x1, [x0, #936]
+	ldr x1, [x0, #1472]
+	str x1, [x0, #944]
+	ldr x1, [x0, #1480]
+	str x1, [x0, #952]
+	ldr x1, [x0, #1488]
+	str x1, [x0, #960]
+	ldr x1, [x0, #1496]
+	str x1, [x0, #968]
 	mov v29.d[0], x30
-	movz x1, #976, lsl #0
-	movz x2, #928, lsl #0
+	movz x1, #1456, lsl #0
+	movz x2, #1456, lsl #0
 	movz x3, #1120, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
+	ldr x1, [x0, #1456]
+	str x1, [x0, #976]
+	ldr x1, [x0, #1464]
+	str x1, [x0, #984]
+	ldr x1, [x0, #1472]
+	str x1, [x0, #992]
+	ldr x1, [x0, #1480]
+	str x1, [x0, #1000]
+	ldr x1, [x0, #1488]
+	str x1, [x0, #1008]
+	ldr x1, [x0, #1496]
+	str x1, [x0, #1016]
 	mov v29.d[0], x30
-	movz x1, #1024, lsl #0
-	movz x2, #976, lsl #0
+	movz x1, #1456, lsl #0
+	movz x2, #1456, lsl #0
 	movz x3, #1120, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
+	ldr x1, [x0, #1456]
+	str x1, [x0, #1024]
+	ldr x1, [x0, #1464]
+	str x1, [x0, #1032]
+	ldr x1, [x0, #1472]
+	str x1, [x0, #1040]
+	ldr x1, [x0, #1480]
+	str x1, [x0, #1048]
+	ldr x1, [x0, #1488]
+	str x1, [x0, #1056]
+	ldr x1, [x0, #1496]
+	str x1, [x0, #1064]
 	mov v29.d[0], x30
-	movz x1, #1072, lsl #0
-	movz x2, #1024, lsl #0
+	movz x1, #1456, lsl #0
+	movz x2, #1456, lsl #0
 	movz x3, #1120, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
+	ldr x1, [x0, #1456]
+	str x1, [x0, #1072]
+	ldr x1, [x0, #1464]
+	str x1, [x0, #1080]
+	ldr x1, [x0, #1472]
+	str x1, [x0, #1088]
+	ldr x1, [x0, #1480]
+	str x1, [x0, #1096]
+	ldr x1, [x0, #1488]
+	str x1, [x0, #1104]
+	ldr x1, [x0, #1496]
+	str x1, [x0, #1112]
 	ldr x1, [x0, #736]
 	str x1, [x0, #1456]
 	ldr x1, [x0, #744]
@@ -1458,22 +1563,6 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	ldr x1, [x0, #776]
 	str x1, [x0, #1496]
 	movz x19, #5, lsl #0
-20:
-	sub x19, x19, #1
-	mov v29.d[0], x30
-	movz x1, #1456, lsl #0
-	movz x2, #1456, lsl #0
-	movz x3, #1456, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
-	cbnz x19, 20b
-	mov v29.d[0], x30
-	movz x1, #1456, lsl #0
-	movz x2, #1456, lsl #0
-	movz x3, #784, lsl #0
-	bl {vg_brainpoolp384r1_mul_mod_p}
-	umov x30, v29.d[0]
-	movz x19, #6, lsl #0
 21:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1486,10 +1575,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #976, lsl #0
+	movz x3, #784, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #4, lsl #0
+	movz x19, #6, lsl #0
 22:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1502,10 +1591,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #928, lsl #0
+	movz x3, #976, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #7, lsl #0
+	movz x19, #4, lsl #0
 23:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1518,10 +1607,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #1072, lsl #0
+	movz x3, #928, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #2, lsl #0
+	movz x19, #7, lsl #0
 24:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1534,10 +1623,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #736, lsl #0
+	movz x3, #1072, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #8, lsl #0
+	movz x19, #2, lsl #0
 25:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1550,10 +1639,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #832, lsl #0
+	movz x3, #736, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #2, lsl #0
+	movz x19, #8, lsl #0
 26:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1566,10 +1655,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #736, lsl #0
+	movz x3, #832, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #5, lsl #0
+	movz x19, #2, lsl #0
 27:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1582,7 +1671,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #784, lsl #0
+	movz x3, #736, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
 	movz x19, #5, lsl #0
@@ -1598,10 +1687,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #880, lsl #0
+	movz x3, #784, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #8, lsl #0
+	movz x19, #5, lsl #0
 29:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1614,10 +1703,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #1024, lsl #0
+	movz x3, #880, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #3, lsl #0
+	movz x19, #8, lsl #0
 210:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1630,10 +1719,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #832, lsl #0
+	movz x3, #1024, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #5, lsl #0
+	movz x19, #3, lsl #0
 211:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1649,7 +1738,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	movz x3, #832, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #11, lsl #0
+	movz x19, #5, lsl #0
 212:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1662,10 +1751,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #1072, lsl #0
+	movz x3, #832, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #5, lsl #0
+	movz x19, #11, lsl #0
 213:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1678,10 +1767,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #976, lsl #0
+	movz x3, #1072, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #3, lsl #0
+	movz x19, #5, lsl #0
 214:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1694,10 +1783,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #832, lsl #0
+	movz x3, #976, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #5, lsl #0
+	movz x19, #3, lsl #0
 215:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1710,10 +1799,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #1024, lsl #0
+	movz x3, #832, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #3, lsl #0
+	movz x19, #5, lsl #0
 216:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1726,10 +1815,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #880, lsl #0
+	movz x3, #1024, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #5, lsl #0
+	movz x19, #3, lsl #0
 217:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1742,10 +1831,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #1072, lsl #0
+	movz x3, #880, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #2, lsl #0
+	movz x19, #5, lsl #0
 218:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1758,10 +1847,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #784, lsl #0
+	movz x3, #1072, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #5, lsl #0
+	movz x19, #2, lsl #0
 219:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1774,10 +1863,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #832, lsl #0
+	movz x3, #784, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #7, lsl #0
+	movz x19, #5, lsl #0
 220:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1790,10 +1879,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #880, lsl #0
+	movz x3, #832, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #4, lsl #0
+	movz x19, #7, lsl #0
 221:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1806,10 +1895,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #784, lsl #0
+	movz x3, #880, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #3, lsl #0
+	movz x19, #4, lsl #0
 222:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1822,10 +1911,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #736, lsl #0
+	movz x3, #784, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #8, lsl #0
+	movz x19, #3, lsl #0
 223:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1838,10 +1927,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #880, lsl #0
+	movz x3, #736, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #5, lsl #0
+	movz x19, #8, lsl #0
 224:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1854,10 +1943,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #1072, lsl #0
+	movz x3, #880, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #1, lsl #0
+	movz x19, #5, lsl #0
 225:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1870,10 +1959,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #736, lsl #0
+	movz x3, #1072, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #6, lsl #0
+	movz x19, #1, lsl #0
 226:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1886,10 +1975,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #832, lsl #0
+	movz x3, #736, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #5, lsl #0
+	movz x19, #6, lsl #0
 227:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1902,7 +1991,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #928, lsl #0
+	movz x3, #832, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
 	movz x19, #5, lsl #0
@@ -1918,10 +2007,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #1072, lsl #0
+	movz x3, #928, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #4, lsl #0
+	movz x19, #5, lsl #0
 229:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1934,7 +2023,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #880, lsl #0
+	movz x3, #1072, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
 	movz x19, #4, lsl #0
@@ -1950,10 +2039,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #736, lsl #0
+	movz x3, #880, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #8, lsl #0
+	movz x19, #4, lsl #0
 231:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1966,10 +2055,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #928, lsl #0
+	movz x3, #736, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #3, lsl #0
+	movz x19, #8, lsl #0
 232:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1982,10 +2071,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #880, lsl #0
+	movz x3, #928, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #5, lsl #0
+	movz x19, #3, lsl #0
 233:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -1998,10 +2087,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #1024, lsl #0
+	movz x3, #880, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #4, lsl #0
+	movz x19, #5, lsl #0
 234:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2014,10 +2103,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #832, lsl #0
+	movz x3, #1024, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #2, lsl #0
+	movz x19, #4, lsl #0
 235:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2030,10 +2119,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #736, lsl #0
+	movz x3, #832, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #6, lsl #0
+	movz x19, #2, lsl #0
 236:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2046,10 +2135,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #832, lsl #0
+	movz x3, #736, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #5, lsl #0
+	movz x19, #6, lsl #0
 237:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2062,7 +2151,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #1024, lsl #0
+	movz x3, #832, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
 	movz x19, #5, lsl #0
@@ -2081,7 +2170,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	movz x3, #1024, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #9, lsl #0
+	movz x19, #5, lsl #0
 239:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2094,10 +2183,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #928, lsl #0
+	movz x3, #1024, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #5, lsl #0
+	movz x19, #9, lsl #0
 240:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2110,10 +2199,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #976, lsl #0
+	movz x3, #928, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #6, lsl #0
+	movz x19, #5, lsl #0
 241:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2126,10 +2215,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #880, lsl #0
+	movz x3, #976, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #5, lsl #0
+	movz x19, #6, lsl #0
 242:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2142,10 +2231,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #1024, lsl #0
+	movz x3, #880, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #6, lsl #0
+	movz x19, #5, lsl #0
 243:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2158,7 +2247,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #784, lsl #0
+	movz x3, #1024, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
 	movz x19, #6, lsl #0
@@ -2174,10 +2263,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #976, lsl #0
+	movz x3, #784, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #4, lsl #0
+	movz x19, #6, lsl #0
 245:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2190,7 +2279,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #1072, lsl #0
+	movz x3, #976, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
 	movz x19, #4, lsl #0
@@ -2206,7 +2295,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #1024, lsl #0
+	movz x3, #1072, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
 	movz x19, #4, lsl #0
@@ -2222,10 +2311,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #976, lsl #0
+	movz x3, #1024, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #1, lsl #0
+	movz x19, #4, lsl #0
 248:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2238,10 +2327,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #736, lsl #0
+	movz x3, #976, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #4, lsl #0
+	movz x19, #1, lsl #0
 249:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2257,7 +2346,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	movz x3, #736, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #7, lsl #0
+	movz x19, #4, lsl #0
 250:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2270,10 +2359,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #928, lsl #0
+	movz x3, #736, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #6, lsl #0
+	movz x19, #7, lsl #0
 251:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2286,10 +2375,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #880, lsl #0
+	movz x3, #928, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #5, lsl #0
+	movz x19, #6, lsl #0
 252:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2302,10 +2391,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #976, lsl #0
+	movz x3, #880, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #6, lsl #0
+	movz x19, #5, lsl #0
 253:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2318,10 +2407,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #1024, lsl #0
+	movz x3, #976, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #5, lsl #0
+	movz x19, #6, lsl #0
 254:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2334,7 +2423,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #880, lsl #0
+	movz x3, #1024, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
 	movz x19, #5, lsl #0
@@ -2350,10 +2439,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #928, lsl #0
+	movz x3, #880, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #2, lsl #0
+	movz x19, #5, lsl #0
 256:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2366,10 +2455,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #784, lsl #0
+	movz x3, #928, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #5, lsl #0
+	movz x19, #2, lsl #0
 257:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2382,10 +2471,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #832, lsl #0
+	movz x3, #784, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #4, lsl #0
+	movz x19, #5, lsl #0
 258:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2398,10 +2487,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #784, lsl #0
+	movz x3, #832, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #3, lsl #0
+	movz x19, #4, lsl #0
 259:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2414,10 +2503,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #736, lsl #0
+	movz x3, #784, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #10, lsl #0
+	movz x19, #3, lsl #0
 260:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2430,10 +2519,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #880, lsl #0
+	movz x3, #736, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #2, lsl #0
+	movz x19, #10, lsl #0
 261:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2446,10 +2535,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #736, lsl #0
+	movz x3, #880, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #7, lsl #0
+	movz x19, #2, lsl #0
 262:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2462,10 +2551,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #1024, lsl #0
+	movz x3, #736, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #5, lsl #0
+	movz x19, #7, lsl #0
 263:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2478,7 +2567,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #880, lsl #0
+	movz x3, #1024, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
 	movz x19, #5, lsl #0
@@ -2494,10 +2583,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #784, lsl #0
+	movz x3, #880, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #7, lsl #0
+	movz x19, #5, lsl #0
 265:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2510,10 +2599,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #880, lsl #0
+	movz x3, #784, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #2, lsl #0
+	movz x19, #7, lsl #0
 266:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2526,10 +2615,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #736, lsl #0
+	movz x3, #880, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #6, lsl #0
+	movz x19, #2, lsl #0
 267:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2542,10 +2631,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #880, lsl #0
+	movz x3, #736, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #15, lsl #0
+	movz x19, #6, lsl #0
 268:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2558,10 +2647,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #928, lsl #0
+	movz x3, #880, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #4, lsl #0
+	movz x19, #15, lsl #0
 269:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2577,7 +2666,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	movz x3, #928, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #1, lsl #0
+	movz x19, #4, lsl #0
 270:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2590,10 +2679,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #736, lsl #0
+	movz x3, #928, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #4, lsl #0
+	movz x19, #1, lsl #0
 271:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2609,7 +2698,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	movz x3, #736, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #9, lsl #0
+	movz x19, #4, lsl #0
 272:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2622,10 +2711,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #1072, lsl #0
+	movz x3, #736, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #4, lsl #0
+	movz x19, #9, lsl #0
 273:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2638,10 +2727,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #1024, lsl #0
+	movz x3, #1072, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #1, lsl #0
+	movz x19, #4, lsl #0
 274:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2654,10 +2743,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #736, lsl #0
+	movz x3, #1024, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #6, lsl #0
+	movz x19, #1, lsl #0
 275:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2670,10 +2759,10 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
-	movz x3, #832, lsl #0
+	movz x3, #736, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	movz x19, #2, lsl #0
+	movz x19, #6, lsl #0
 276:
 	sub x19, x19, #1
 	mov v29.d[0], x30
@@ -2686,25 +2775,31 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	mov v29.d[0], x30
 	movz x1, #1456, lsl #0
 	movz x2, #1456, lsl #0
+	movz x3, #832, lsl #0
+	bl {vg_brainpoolp384r1_mul_mod_p}
+	umov x30, v29.d[0]
+	movz x19, #2, lsl #0
+277:
+	sub x19, x19, #1
+	mov v29.d[0], x30
+	movz x1, #1456, lsl #0
+	movz x2, #1456, lsl #0
+	movz x3, #1456, lsl #0
+	bl {vg_brainpoolp384r1_mul_mod_p}
+	umov x30, v29.d[0]
+	cbnz x19, 277b
+	mov v29.d[0], x30
+	movz x1, #1456, lsl #0
+	movz x2, #1456, lsl #0
 	movz x3, #736, lsl #0
 	bl {vg_brainpoolp384r1_mul_mod_p}
 	umov x30, v29.d[0]
-	mov v31.d[1], x30
-	mov v31.d[0], x21
-	mov v30.d[0], x22
-	mov v30.d[1], x23
-	mov v27.d[0], x24
-	mov v27.d[1], x25
-	add x21, x0, #1792
-	add x22, x0, #1456
-	add x23, x0, #256
-	bl {vg_brainpoolp384r1_prod}
-	umov x30, v31.d[1]
-	umov x21, v31.d[0]
-	umov x22, v30.d[0]
-	umov x23, v30.d[1]
-	umov x24, v27.d[0]
-	umov x25, v27.d[1]
+	mov v29.d[0], x30
+	movz x1, #1792, lsl #0
+	movz x2, #1456, lsl #0
+	movz x3, #256, lsl #0
+	bl {vg_brainpoolp384r1_mul_mod_p}
+	umov x30, v29.d[0]
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #208]
 	ldr x9, [x0, #216]
@@ -2792,20 +2887,18 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	and x2, x2, x3
 	eor x1, x1, x2
 	str x1, [x0, #1832]
-	mov v31.d[1], x30
-	mov v31.d[0], x21
-	mov v30.d[0], x22
-	mov v30.d[1], x23
-	mov v27.d[0], x24
-	mov v27.d[1], x25
-	add x21, x0, #1744
-	add x22, x0, #1792
-	add x23, x0, #1936
-	bl {vg_brainpoolp384r1_prod}
-	add x21, x0, #2032
-	add x22, x0, #1744
-	add x23, x0, #1744
-	bl {vg_brainpoolp384r1_prod}
+	mov v29.d[0], x30
+	movz x1, #1744, lsl #0
+	movz x2, #1792, lsl #0
+	movz x3, #1936, lsl #0
+	bl {vg_brainpoolp384r1_mul_mod_p}
+	umov x30, v29.d[0]
+	mov v29.d[0], x30
+	movz x1, #2032, lsl #0
+	movz x2, #1744, lsl #0
+	movz x3, #1744, lsl #0
+	bl {vg_brainpoolp384r1_mul_mod_p}
+	umov x30, v29.d[0]
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #2032]
 	ldr x9, [x0, #2040]
@@ -2850,12 +2943,6 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	str x11, [x0, #1912]
 	str x12, [x0, #1920]
 	str x13, [x0, #1928]
-	umov x30, v31.d[1]
-	umov x21, v31.d[0]
-	umov x22, v30.d[0]
-	umov x23, v30.d[1]
-	umov x24, v27.d[0]
-	umov x25, v27.d[1]
 	movz x7, #0, lsl #0
 	ldr x1, [x0, #1888]
 	ldr x2, [x0, #1896]
@@ -2969,10 +3056,7 @@ vg_ec_brainpoolp384r1_decompress_public_key:
 	movz x17, #0, lsl #0
 	movi v16.2d, #0
 	movi v17.2d, #0
-	movi v27.2d, #0
 	movi v29.2d, #0
-	movi v30.2d, #0
-	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0
 	ret

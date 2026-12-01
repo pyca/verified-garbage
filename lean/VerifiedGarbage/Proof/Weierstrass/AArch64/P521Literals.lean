@@ -20,7 +20,7 @@ difference of the code reads its template rather than being built again. -/
 @[expose] public section
 
 namespace VG.Proof.Weierstrass.AArch64.P521Literals
-open VG VG.Impl.Ecdsa.AArch64 VG.Impl.Mont.AArch64
+open VG VG.Impl.Ecdsa.AArch64 VG.Impl.Weierstrass.AArch64 VG.Impl.Mont.AArch64
 
 materialize_template mulPT := mul p521.MP'
 materialize_template addPT := P521.add
@@ -29,11 +29,8 @@ materialize_template mulNT := mul p521.MN'
 materialize_template addNT := add p521.MN'
 materialize_template subNT := sub p521.MN'
 
-materialize_template mulPIT := mul { p521.MP' with tmp := p521.invTmp }
-materialize_template mulNIT := mul { p521.MN' with tmp := p521.invTmp }
-
-materialize_code invFnP := Cfg.invFn p521 (Cfg.pPowI p521)
-materialize_code invFnN := Cfg.invFn p521 (Cfg.nPowI p521)
+materialize_code invFnP := Cfg.invFn p521 (InvCfg.inv (p521.invS p521.MP' p521.C.p))
+materialize_code invFnN := Cfg.invFn p521 (InvCfg.inv (p521.invS p521.MN' p521.C.n))
 materialize_code pPow := Cfg.pPow p521
 materialize_code nPow := Cfg.nPow p521
 materialize_code checkBody := Impl.Ecdh.AArch64.Cfg.checkBody p521

@@ -4,6 +4,9 @@ public import VerifiedGarbage.Proof.TripleDes.AArch64.Bitsliced.Sbox
 public import VerifiedGarbage.Proof.TripleDes.Bitslice.Pass
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.TripleDes.Bitslice.Round
+public import VerifiedGarbage.Proof.TripleDes.Bitslice.OutIdx
+import VerifiedGarbage.Proof.TripleDes.Bitslice.LayoutLit
+import VerifiedGarbage.Proof.Framework.PowLit
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Impl.TripleDes.AArch64.Bitsliced
 import VerifiedGarbage.Proof.Framework.Offset
@@ -15,8 +18,8 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 `sboxStep_ok`: the code of S-box `j` (its inputs, each the key bit of the
 broadcast round key in `v30` as a mask, XORed with the word of `E`; its
 circuit; XORing its outputs into their words) does to the state words what
-`step` does with the round key's low 48 bits. `swapHalves_ok`: the
-exchange of the halves does what `swapW` does.
+`step` does with the round key's low 48 bits. `swapMem_ok`: the
+exchange of two words, one of each half.
 -/
 
 @[expose] public section
@@ -25,7 +28,7 @@ namespace VG.Proof.TripleDes.AArch64.BitslicedNeon
 
 open VG VG.AArch64 VG.AArch64.StraightV VG.AArch64.RegUpd VG.Bitslice
 open VG.Impl.TripleDes.AArch64.BitsliceNeon VG.Impl.TripleDes.Bitslice
-open VG.Proof.TripleDes.Bitslice (step sboxIn sboxOut outIdx partner swapW)
+open VG.Proof.TripleDes.Bitslice (step sboxIn sboxOut outIdx outIdxW rdOff wrOff readWord_off eBit_lt outIdx_off)
 
 theorem word_in {s : State} (h : Room s) {w : Nat} (hw : w < 64) :
     InRegions (s.rd ++ s.wr) (vAddr (s.gpr .x4) w) 16 := by
@@ -69,6 +72,24 @@ theorem KeyRegs.congr {K : BitVec 64} {s s' : State} (h : KeyRegs K s)
     (hk : s'.v keyReg = s.v keyReg) (hz : s'.v zeroReg = s.v zeroReg) : KeyRegs K s' :=
   ⟨hk.trans h.key, hz.trans h.zero⟩
 
+/-- A round's pointers: at the half it reads, and at the one it XORs into. -/
+structure Ptrs (ρ : Role) (s : State) : Prop where
+  rd : s.gpr readBase = s.gpr .x4 + BitVec.ofNat 64 (16 * rdOff ρ)
+  wr : s.gpr writeBase = s.gpr .x4 + BitVec.ofNat 64 (16 * wrOff ρ)
+
+theorem Ptrs.congr {ρ : Role} {s s' : State} (h : Ptrs ρ s) (hr : s'.gpr readBase = s.gpr readBase)
+    (hw : s'.gpr writeBase = s.gpr writeBase) (h4 : s'.gpr .x4 = s.gpr .x4) : Ptrs ρ s' :=
+  ⟨by rw [hr, h4]; exact h.rd, by rw [hw, h4]; exact h.wr⟩
+
+theorem vAddr_off (b : Addr) (e k : Nat) : vAddr (b + BitVec.ofNat 64 (16 * e)) k = vAddr b (k + e) := by
+  simp only [vAddr, BitVec.add_assoc, ← BitVec.ofNat_add]
+  congr 2
+  omega_arith
+
+theorem Ptrs.read {ρ : Role} {s : State} (h : Ptrs ρ s) {q : Nat} (hq : q < 32) :
+    vAddr (s.gpr readBase) (lWord q) = vAddr (s.gpr .x4) (readWord ρ q) := by
+  rw [h.rd, vAddr_off, readWord_off ρ q hq]
+
 /-! ## Inputs -/
 
 theorem inReg_ne : ∀ i < 6, inReg i ≠ keyReg ∧ inReg i ≠ zeroReg ∧ inReg i ≠ tmpReg := by decide
@@ -77,10 +98,11 @@ theorem inReg_inj' : ∀ a < 6, ∀ b < 6, inReg a = inReg b → a = b := by dec
 
 /-- One input: key bit `b` as a mask, XORed with state word `w`. -/
 theorem inputStep_run {K : BitVec 64} {s : State} (h : Room s) (hk : KeyRegs K s) {x : VReg}
-    (hx : x ≠ keyReg ∧ x ≠ zeroReg ∧ x ≠ tmpReg) {w b : Nat} (hw : w < 64) (hb : b < 64) :
+    (hx : x ≠ keyReg ∧ x ≠ zeroReg ∧ x ≠ tmpReg) {v w b : Nat} (hv : v < 64) (hw : w < 64)
+    (hea : vAddr (s.gpr readBase) v = vAddr (s.gpr .x4) w) (hb : b < 64) :
     ∃ s', runBlock isa [.vop (.shift .shl .d2 x keyReg (63 - b)),
         .vop (.shift .ushr .d2 x x 63), .vop (.sub .d2 x zeroReg x),
-        .ldrq tmpReg .x4 (16 * w), .vop (.logic .eor x x tmpReg)] s = some s' ∧
+        .ldrq tmpReg readBase (16 * v), .vop (.logic .eor x x tmpReg)] s = some s' ∧
       s'.v x = words s w ^^^ maskX (K.getLsbD b) ∧
       (∀ y, y ≠ x → y ≠ tmpReg → s'.v y = s.v y) ∧
       s'.gpr = s.gpr ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.c = s.c := by
@@ -99,8 +121,9 @@ theorem inputStep_run {K : BitVec 64} {s : State} (h : Room s) (hk : KeyRegs K s
   have e₃ : exec (.vop (.sub .d2 x zeroReg x)) s₂ = some s₃ := rfl
   have hin : InRegions (s₃.rd ++ s₃.wr) (vAddr (s₃.gpr .x4) w) 16 := word_in h hw
   let s₄ := s₃.setV tmpReg (s₃.mem.readW (vAddr (s₃.gpr .x4) w) 128)
-  have e₄ : exec (.ldrq tmpReg .x4 (16 * w)) s₃ = some s₄ := by
-    simp only [exec, addr_slot (show 16 * w < 65536 by omega_arith), Option.bind_some, State.load, hin,
+  have hea₃ : vAddr (s₃.gpr readBase) v = vAddr (s₃.gpr .x4) w := hea
+  have e₄ : exec (.ldrq tmpReg readBase (16 * v)) s₃ = some s₄ := by
+    simp only [exec, addr_slot (show 16 * v < 65536 by omega_arith), Option.bind_some, State.load, hea₃, hin,
       ite_true, Option.map_some, read16_readW]
     rfl
   let s₅ := s₄.setV x (s₄.v x ^^^ s₄.v tmpReg)
@@ -139,12 +162,12 @@ theorem inputStep_run {K : BitVec 64} {s : State} (h : Room s) (hk : KeyRegs K s
     rfl
   · simp only [s₅, s₄, s₃, s₂, s₁, v_setV_of_ne _ _ h1, v_setV_of_ne _ _ h2]
 
-def inputsN (ρ : Role) (j n : Nat) : List Instr := (List.range n).flatMap (inputStep ρ j)
+def inputsN (j n : Nat) : List Instr := (List.range n).flatMap (inputStep j)
 
-theorem inputCode_eq (ρ : Role) (j : Nat) : inputCode ρ j = inputsN ρ j 6 := rfl
+theorem inputCode_eq (j : Nat) : inputCode j = inputsN j 6 := rfl
 
-theorem inputsN_succ (ρ : Role) (j n : Nat) :
-    inputsN ρ j (n + 1) = inputsN ρ j n ++ inputStep ρ j n := by
+theorem inputsN_succ (j n : Nat) :
+    inputsN j (n + 1) = inputsN j n ++ inputStep j n := by
   simp only [inputsN, List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil,
     List.append_nil]
 
@@ -154,8 +177,8 @@ theorem readWord_lt : ∀ ρ : Role, ∀ j < 8, ∀ i < 6, readWord ρ (eBit (in
 theorem inBit_lt' : ∀ j < 8, ∀ i < 6, inBit j i < 64 := by decide
 
 theorem inputsN_ok (ρ : Role) {j : Nat} (hj : j < 8) {n : Nat} (hn : n ≤ 6) {K : BitVec 64}
-    {s : State} (h : Room s) (hk : KeyRegs K s) :
-    ∃ s', runBlock isa (inputsN ρ j n) s = some s' ∧
+    {s : State} (h : Room s) (hp : Ptrs ρ s) (hk : KeyRegs K s) :
+    ∃ s', runBlock isa (inputsN j n) s = some s' ∧
       (∀ m < n, s'.v (inReg m) = words s (readWord ρ (eBit (inBit j m))) ^^^
         maskX (K.getLsbD (inBit j m))) ∧
       KeyRegs K s' ∧ s'.gpr = s.gpr ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
@@ -167,8 +190,9 @@ theorem inputsN_ok (ρ : Role) {j : Nat} (hj : j < 8) {n : Nat} (hn : n ≤ 6) {
     have h₁ : Room s₁ := room_congr h (by rw [g₁]) wr₁
     obtain ⟨hxk, hxz, hxt⟩ := inReg_ne n (by omega_arith)
     obtain ⟨s₂, run₂, q₂, y₂, g₂, m₂, rd₂, wr₂, sp₂, c₂⟩ :=
-      inputStep_run h₁ k₁ ⟨hxk, hxz, hxt⟩ (w := readWord ρ (eBit (inBit j n)))
-        (readWord_lt ρ j hj _ (by omega_arith)) (inBit_lt' j hj n (by omega_arith))
+      inputStep_run h₁ k₁ ⟨hxk, hxz, hxt⟩ (v := lWord (eBit (inBit j n))) (w := readWord ρ (eBit (inBit j n)))
+        (readWord_lt .ab j hj _ (by omega_arith)) (readWord_lt ρ j hj _ (by omega_arith))
+        (by rw [g₁]; exact hp.read (eBit_lt j hj n (by omega_arith))) (inBit_lt' j hj n (by omega_arith))
     refine ⟨s₂, ?_, fun m hm => ?_, k₁.congr (y₂ _ (Ne.symm hxk) (by decide))
         (y₂ _ (Ne.symm hxz) (by decide)), g₂.trans g₁, m₂.trans m₁, rd₂.trans rd₁, wr₂.trans wr₁,
       sp₂.trans sp₁, c₂.trans c₁⟩
@@ -183,84 +207,121 @@ theorem inputsN_ok (ρ : Role) {j : Nat} (hj : j < 8) {n : Nat} (hn : n ≤ 6) {
 
 /-! ## Outputs -/
 
-def outPost (ρ : Role) (j : Nat) (e : Env Nat) : Bool :=
-  (List.range 64).all fun k => e.slot k ==
-    some (match outIdx ρ j k with
+/-- The 63 words from the pointer at the half a round XORs into. -/
+def wrCfg : Cfg := ⟨writeBase, 63⟩
+
+def outPost (j : Nat) (e : Env Nat) : Bool :=
+  (List.range 63).all fun k => e.slot k ==
+    some (match outIdxW j k with
       | some i => 2 ^ k ^^^ 2 ^ (64 + i)
       | none => 2 ^ k)
 
 /-- The output registers of S-box `j`. -/
 def outRegs (j : Nat) : List VReg := (List.range 4).map (outReg j)
 
-theorem output_check : ∀ ρ : Role, ∀ j < 8,
-    check (vars 64) stateCfg (outputCode ρ j) (varEnv (outRegs j)) (outPost ρ j) = true := by
-  intro ρ; cases ρ <;> lit_decide
+theorem output_check : ∀ j < 8,
+    check (vars 64) wrCfg (outputCode j) (varEnv (outRegs j)) (outPost j) = true := by
+  lit_decide
+
+theorem outIdxW_lt (j x i : Nat) (h : outIdxW j x = some i) : i < 4 := by
+  have := List.mem_of_find?_eq_some h
+  simpa using this
 
 theorem outIdx_lt (ρ : Role) (j x i : Nat) (h : outIdx ρ j x = some i) : i < 4 := by
   have := List.mem_of_find?_eq_some h
   simpa using this
 
-theorem outputCode_regs : ∀ ρ : Role, ∀ j < 8,
-    ((outputCode ρ j).all fun i => (dsts i).isEmpty && vdstOf i != some keyReg &&
+theorem outputCode_regs : ∀ j < 8,
+    ((outputCode j).all fun i => (dsts i).isEmpty && vdstOf i != some keyReg &&
       vdstOf i != some zeroReg) = true := by
-  intro ρ; cases ρ <;> lit_decide
+  lit_decide
 
 theorem outRegs_getD (j : Nat) {i : Nat} (hi : i < 4) : (outRegs j).getD i .v0 = outReg j i := by
   simp [outRegs, List.getD_eq_getElem?_getD, hi]
 
-theorem outputs_ok (ρ : Role) {j : Nat} (hj : j < 8) {s : State} (h : Room s) :
-    ∃ s', runBlock isa (outputCode ρ j) s = some s' ∧
+theorem outputs_ok (ρ : Role) {j : Nat} (hj : j < 8) {s : State} (h : Room s) (hp : Ptrs ρ s) :
+    ∃ s', runBlock isa (outputCode j) s = some s' ∧
       (∀ k < 64, words s' k = match outIdx ρ j k with
         | some i => words s k ^^^ s.v (outReg j i)
         | none => words s k) ∧
       s'.gpr = s.gpr ∧ s'.v keyReg = s.v keyReg ∧ s'.v zeroReg = s.v zeroReg ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.c = s.c ∧
       Frame [stateR s] s.mem s'.mem := by
-  obtain ⟨e', s', hpost, hrun, p⟩ := varsRun (outRegs j) (output_check ρ j hj) h
+  have hw1 : wrOff ρ ≤ 1 := by cases ρ <;> decide
+  have hok : Ok wrCfg s := ⟨fun k hk => by
+      have := h.slotIn (k + wrOff ρ) (by simp only [wrCfg] at hk; simp only [stateCfg]; omega_arith)
+      simp only [wrCfg, stateCfg] at this ⊢
+      rw [hp.wr, vAddr_off]; exact this, by decide⟩
+  obtain ⟨e', s', hpost, hrun, p⟩ := varsRun writeBase (by decide : 63 ≤ 64) (outRegs j) (output_check j hj) hok
   simp only [outPost, List.all_eq_true, List.mem_range, beq_iff_eq] at hpost
-  have regs := List.all_eq_true.mp (outputCode_regs ρ j hj)
+  have regs := List.all_eq_true.mp (outputCode_regs j hj)
   have noV : ∀ r, (r = keyReg ∨ r = zeroReg) →
-      ¬ ((outputCode ρ j).all fun op => vdstOf op != some r) = false := by
+      ¬ ((outputCode j).all fun op => vdstOf op != some r) = false := by
     intro r hr
     simp only [Bool.not_eq_false, List.all_eq_true, bne_iff_ne, ne_eq]
     intro op hop h'
     have := regs op hop
     rcases hr with rfl | rfl <;> simp [h'] at this
-  refine ⟨s', hrun, fun k hk => ?_, funext fun r => p.gpr r (by
+  have hg : s'.gpr = s.gpr := funext fun r => p.gpr r (by
       simp only [Bool.not_eq_false, List.all_eq_true]
       intro op hop
       have := regs op hop
       simp only [Bool.and_eq_true] at this
-      simpa using clobbers_eq_false_of_isEmpty (r := r) this.1.1),
+      simpa using clobbers_eq_false_of_isEmpty (r := r) this.1.1)
+  have hsub : (slotRegion wrCfg s).Sub (stateR s) := by
+    simp only [slotRegion, wrCfg, stateR, hp.wr]
+    exact Offset.sub_base _ (by omega_arith)
+  have eW : ∀ t : State, t.gpr writeBase = t.gpr .x4 + BitVec.ofNat 64 (16 * wrOff ρ) → ∀ k, wrOff ρ ≤ k →
+      words t k = wordsB writeBase t (k - wrOff ρ) := fun t ht k hk => by
+    simp only [words, wordsB]
+    rw [ht, vAddr_off, Nat.sub_add_cancel hk]
+  refine ⟨s', hrun, fun k hk => ?_, hg,
     p.other _ (noV _ (Or.inl rfl)), p.other _ (noV _ (Or.inr rfl)), p.rd, p.wr, p.sp, p.carry,
-    p.frame⟩
-  apply eq_of_vdword; intro q hq
-  have hs := p.rel.slot k _ hk (hpost k hk) q hq
-  simp only [VarRel] at hs
-  have e : vdword (words s' k) q = vdword (s'.mem.readW (vAddr (s'.gpr stateCfg.base) k) 128) q := by
-    simp only [words, stateCfg]
-  rw [e, hs]
-  split
-  · rename_i i hi
-    have hi4 := outIdx_lt ρ j k i hi
-    rw [xorSet_two_pow_xor (by simp [varN, outRegs]; omega_arith) (by simp [varN, outRegs]; omega_arith)]
-    simp only [varVals, hk, ite_true, show ¬ 64 + i < 64 by omega_arith, ite_false,
-      Nat.add_sub_cancel_left, vdword_xor, laneW, outRegs_getD j hi4]
-  · rw [xorSet_two_pow _ (by simp [varN]; omega_arith)]
-    simp only [varVals, hk, ite_true, laneW]
+    p.frame.sub fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      exact ⟨stateR s, List.mem_singleton_self _, hsub⟩⟩
+  rw [outIdx_off ρ j hj k hk]
+  by_cases hin : wrOff ρ ≤ k ∧ k < 63 + wrOff ρ
+  · rw [ite_eq_left_of_eq_true _ _ (eq_true hin)]
+    have hk' : k - wrOff ρ < 63 := by omega_arith
+    have hk64 : k - wrOff ρ < 64 := by omega_arith
+    rw [eW s' (by rw [hg]; exact hp.wr) k hin.1, eW s hp.wr k hin.1]
+    apply eq_of_vdword; intro q hq
+    have hs := p.rel.slot (k - wrOff ρ) _ hk' (hpost (k - wrOff ρ) hk') q hq
+    simp only [VarRel] at hs
+    have e : vdword (wordsB writeBase s' (k - wrOff ρ)) q =
+        vdword (s'.mem.readW (vAddr (s'.gpr (⟨writeBase, 63⟩ : Cfg).base) (k - wrOff ρ)) 128) q := rfl
+    rw [e, hs]
+    split
+    · rename_i i hi
+      have hi4 := outIdxW_lt j _ i hi
+      rw [xorSet_two_pow_xor (by simp [varN, outRegs]; omega_arith) (by simp [varN, outRegs]; omega_arith)]
+      simp only [varVals, hk64, ite_true, show ¬ 64 + i < 64 by omega_arith, ite_false,
+        Nat.add_sub_cancel_left, vdword_xor, outRegs_getD j hi4]
+    · rw [xorSet_two_pow _ (by simp [varN]; omega_arith)]
+      simp only [varVals, hk64, ite_true]
+  · rw [ite_eq_right_of_eq_false _ _ (eq_false hin)]
+    show s'.mem.readW (vAddr (s'.gpr .x4) k) 128 = s.mem.readW (vAddr (s.gpr .x4) k) 128
+    rw [show s'.gpr .x4 = s.gpr .x4 by rw [hg]]
+    refine p.frame.readW (r := ⟨vAddr (s.gpr .x4) k, 16⟩) (Region.contains_self _ _) ?_ (by decide)
+    intro r hr
+    simp only [List.mem_singleton] at hr; subst hr
+    simp only [slotRegion, hp.wr]
+    exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
 
 /-! ## One S-box -/
 
 theorem sboxStep_ok (ρ : Role) {j : Nat} (hj : j < 8) {K : BitVec 64} {s : State} (h : Room s)
-    (hk : KeyRegs K s) :
-    ∃ s', runBlock isa (sboxStep ρ j) s = some s' ∧
+    (hp : Ptrs ρ s) (hk : KeyRegs K s) :
+    ∃ s', runBlock isa (sboxStep j) s = some s' ∧
       (∀ x < 64, words s' x = step ρ (K.setWidth 48) j (words s) x) ∧
       KeyRegs K s' ∧ s'.gpr = s.gpr ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.c = s.c ∧
       Frame [stateR s] s.mem s'.mem := by
-  obtain ⟨s₁, run₁, in₁, k₁, g₁, m₁, rd₁, wr₁, sp₁, c₁⟩ := inputsN_ok ρ hj (Nat.le_refl 6) h hk
+  obtain ⟨s₁, run₁, in₁, k₁, g₁, m₁, rd₁, wr₁, sp₁, c₁⟩ := inputsN_ok ρ hj (Nat.le_refl 6) h hp hk
   obtain ⟨s₂, run₂, out₂, g₂, c₂, sp₂, rd₂, wr₂, kk₂, kz₂, m₂⟩ := sbox_ok j hj s₁
   have h₂ : Room s₂ := room_congr h (by rw [g₂, g₁]) (wr₂.trans wr₁)
   obtain ⟨s₃, run₃, w₃, g₃, kk₃, kz₃, rd₃, wr₃, sp₃, c₃, f₃⟩ := outputs_ok ρ hj h₂
+    (hp.congr (by rw [g₂, g₁]) (by rw [g₂, g₁]) (by rw [g₂, g₁]))
   have w₂ : ∀ x, words s₂ x = words s x := fun x => by simp only [words, m₂, m₁, g₂, g₁]
   have hin : ∀ i < 6, s₁.v (inReg i) =
       words s (readWord ρ (eBit (inBit j i))) ^^^ maskX ((K.setWidth 48).getLsbD (inBit j i)) := by
@@ -294,52 +355,38 @@ theorem sboxStep_ok (ρ : Role) {j : Nat} (hj : j < 8) {K : BitVec 64} {s : Stat
 
 /-! ## The exchange of the halves -/
 
-/-- The word that goes into word `k`. -/
-def swapSlot (k : Nat) : Nat := match partner k with | some y => y | none => k
+/-- The loads and stores of `swapPair`. -/
+def swapMem : List Instr :=
+  [.ldrq .v0 readBase 0, .ldrq .v1 readBase 16, .strq .v1 readBase 0, .strq .v0 readBase 16]
 
-def swapPost (e : Env Nat) : Bool :=
-  (List.range 64).all fun k => e.slot k == some (2 ^ swapSlot k)
+def swapPost (e : Env Nat) : Bool := e.slot 0 == some (2 ^ 1) && e.slot 1 == some (2 ^ 0)
 
-theorem swap_check : check (vars 64) stateCfg swapHalves (varEnv [.v0, .v1]) swapPost = true := by
-  lit_decide
+theorem swap_check : check (vars 64) ⟨readBase, 2⟩ swapMem (varEnv []) swapPost = true := by lit_decide
 
-theorem swapSlot_lt : ∀ k < 64, swapSlot k < 64 := by lit_decide
+theorem swap_regs : (swapMem.all fun i => (dsts i).isEmpty) = true := by decide
 
-theorem swap_regs : (swapHalves.all fun i => (dsts i).isEmpty && vdstOf i != some keyReg &&
-    vdstOf i != some zeroReg) = true := by
-  lit_decide
-
-theorem swapHalves_ok {s : State} (h : Room s) :
-    ∃ s', runBlock isa swapHalves s = some s' ∧ (∀ x < 64, words s' x = swapW (words s) x) ∧
-      s'.gpr = s.gpr ∧ s'.v keyReg = s.v keyReg ∧ s'.v zeroReg = s.v zeroReg ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.c = s.c ∧
-      Frame [stateR s] s.mem s'.mem := by
-  obtain ⟨e', s', hpost, hrun, p⟩ := varsRun [.v0, .v1] swap_check h
-  simp only [swapPost, List.all_eq_true, List.mem_range, beq_iff_eq] at hpost
+/-- The two words at `readBase` exchanged. -/
+theorem swapMem_ok {s : State} (h : Ok ⟨readBase, 2⟩ s) :
+    ∃ s', runBlock isa swapMem s = some s' ∧
+      wordsB readBase s' 0 = wordsB readBase s 1 ∧ wordsB readBase s' 1 = wordsB readBase s 0 ∧
+      s'.gpr = s.gpr ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
+      Frame [⟨s.gpr readBase, 32⟩] s.mem s'.mem := by
+  obtain ⟨e', s', hpost, hrun, p⟩ := varsRun readBase (by decide : 2 ≤ 64) [] swap_check h
+  simp only [swapPost, Bool.and_eq_true, beq_iff_eq] at hpost
   have regs := List.all_eq_true.mp swap_regs
-  have noV : ∀ r, (r = keyReg ∨ r = zeroReg) →
-      ¬ (swapHalves.all fun op => vdstOf op != some r) = false := by
-    intro r hr
-    simp only [Bool.not_eq_false, List.all_eq_true, bne_iff_ne, ne_eq]
-    intro op hop h'
-    have := regs op hop
-    rcases hr with rfl | rfl <;> simp [h'] at this
-  refine ⟨s', hrun, fun x hx => ?_, funext fun r => p.gpr r (by
+  refine ⟨s', hrun, ?_, ?_, funext fun r => p.gpr r (by
       simp only [Bool.not_eq_false, List.all_eq_true]
       intro op hop
-      have := regs op hop
-      simp only [Bool.and_eq_true] at this
-      simpa using clobbers_eq_false_of_isEmpty (r := r) this.1.1),
-    p.other _ (noV _ (Or.inl rfl)), p.other _ (noV _ (Or.inr rfl)), p.rd, p.wr, p.sp, p.carry,
-    p.frame⟩
-  apply eq_of_vdword; intro q hq
-  have hs := p.rel.slot x _ hx (hpost x hx) q hq
-  simp only [VarRel] at hs
-  have e : vdword (words s' x) q = vdword (s'.mem.readW (vAddr (s'.gpr stateCfg.base) x) 128) q := by
-    simp only [words, stateCfg]
-  rw [e, hs, xorSet_two_pow _ (by simp [varN]; have := swapSlot_lt x hx; omega_arith)]
-  simp only [varVals, swapSlot_lt x hx, ite_true, laneW]
-  unfold swapW swapSlot
-  cases partner x <;> rfl
+      simpa using clobbers_eq_false_of_isEmpty (r := r) (regs op hop)), p.rd, p.wr, p.sp, p.frame⟩
+  all_goals
+    apply eq_of_vdword; intro q hq
+  · have hs := p.rel.slot 0 _ (by decide) hpost.1 q hq
+    simp only [VarRel] at hs
+    rw [xorSet_two_pow _ (by decide)] at hs
+    exact hs
+  · have hs := p.rel.slot 1 _ (by decide) hpost.2 q hq
+    simp only [VarRel] at hs
+    rw [xorSet_two_pow _ (by decide)] at hs
+    exact hs
 
 end VG.Proof.TripleDes.AArch64.BitslicedNeon

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Stitch.Tbl
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.CallLay
@@ -942,7 +943,7 @@ theorem ghLoop_ok (e3 : Bool) {σ : Ctx} (hp : KPre σ) (gh : Gh8Ok) {y : Block}
 /-! ## Counter mode of the batches -/
 
 /-- The registers the counter-mode loops write. -/
-abbrev kRegs : List Reg := [.x9, .x10, .x11, .x12, .x13, .x14]
+abbrev kRegs : List Reg := [.x9, .x10, .x11, .x12, .x13, .x14, .x16, .x17, .x30]
 
 /-- After `c` batches XORed, from `s₀`, with `x9` at batch `p`. -/
 structure CInv (σ : Ctx) (s₀ : State) (c p : Nat) (s : State) : Prop where
@@ -957,14 +958,15 @@ structure CInv (σ : Ctx) (s₀ : State) (c p : Nat) (s : State) : Prop where
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
-theorem CInv.of_x1314 {σ : Ctx} {s₀ : State} {c p : Nat} {s s' : State} (hI : CInv σ s₀ c p s)
-    (hg : ∀ r, r ≠ .x13 → r ≠ .x14 → s'.gpr r = s.gpr r) (hm : s'.mem = s.mem)
+theorem CInv.of_regs {σ : Ctx} {s₀ : State} {c p : Nat} {s s' : State} (hI : CInv σ s₀ c p s)
+    (hg : ∀ r, r ∉ [Reg.x13, .x14, .x16, .x17, .x30] → s'.gpr r = s.gpr r) (hm : s'.mem = s.mem)
     (hsp : s'.sp = s.sp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : CInv σ s₀ c p s' where
   le := hI.le
-  x9 := by rw [hg _ (by decide) (by decide), hI.x9]
-  x10 := by simp only [State.read]; rw [hg _ (by decide) (by decide)]; exact hI.x10
-  x11 := by rw [hg _ (by decide) (by decide), hI.x11]
-  gpr r hr := by rw [hg r (fun h => hr (by simp [h])) (fun h => hr (by simp [h])), hI.gpr r hr]
+  x9 := by rw [hg _ (by decide), hI.x9]
+  x10 := by simp only [State.read]; rw [hg _ (by decide)]; exact hI.x10
+  x11 := by rw [hg _ (by decide), hI.x11]
+  gpr r hr := by
+    rw [hg r (fun h => hr ((by decide : ∀ q ∈ [Reg.x13, .x14, .x16, .x17, .x30], q ∈ kRegs) r h)), hI.gpr r hr]
   data := by rw [hm]; exact hI.data
   frame := by rw [hm]; exact hI.frame
   sp := by rw [hsp, hI.sp]
@@ -1021,6 +1023,20 @@ theorem ctrLoop_ok (e3 : Bool) {σ : Ctx} (hp : KPreC σ) {s₀ : State}
       exact .inl ⟨by simp [hl], by rw [← e]; exact hI'⟩
     · exact .inr ⟨by simp [hl], σ.nb - (c + 1), by omega_arith, c + 1, rfl, by omega_arith, hI'⟩
   exact WP.loop (M := isa) I hstep _ _ ⟨0, rfl, by omega_arith, hI⟩
+
+/-- `ctrLoop`, called. -/
+theorem ctrCall_ok (e3 : Bool) {σ : Ctx} (hp : KPreC σ) {s₀ : State}
+    (hx19 : s₀.gpr .x19 = σ.W) (hx15 : s₀.gpr .x15 = σ.K) (hx22 : s₀.gpr .x22 = BitVec.ofNat 64 σ.nr)
+    (hrdwr : s₀.rd ++ s₀.wr = σ.rd ++ σ.wr) (hwr : s₀.wr = σ.wr) (hI : CInv σ s₀ 0 0 s₀) :
+    WP isa (ctrCall e3) s₀ (CInv σ s₀ σ.nb σ.nb) := by
+  refine (CallLink.WP.callLeaf (rs := []) ⟨by cases e3 <;> decide +kernel, by cases e3 <;> decide +kernel⟩ ?_).mono
+    fun _ h => h.1
+  refine byRounds_ok (P := CInv σ s₀ 0 0) hp.rounds ((State.callEntry_gpr _ (by decide)).trans hx22)
+    (fun s' hg _ hm hsp hrd hwr => hI.of_regs (fun r hr => ?_) hm hsp hrd hwr)
+    (fun s hs => ctrLoop_ok e3 hp hx19 hx15 hrdwr hwr hs)
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  rw [hg r hr.1 hr.2.1]
+  exact State.callEntry_gpr _ (by simp [linkRegs, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2])
 
 /-! ## `open`'s loop -/
 
@@ -1099,92 +1115,57 @@ theorem openBody_ok (e3 : Bool) {h : Nat} (hh : h + 1 < σ.nb) {s : State} (hI :
   · rw [v', v₁, hy]
   · rw [v', v₁, ou.v C (by decide), frt.v C (by decide), hI.cr]
 
-theorem openLoop_ok (e3 : Bool) {s : State} (hI : CInv σ s₀ 0 0 s)
-    (hy : s.v Y = ext8 y y) (hc : s.v C = ofVDwords Impl.Gcm.AArch64.Pmull.poly Impl.Gcm.AArch64.Pmull.poly) :
-    WP isa (openLoop e3 σ.nr) s (OInv σ y s₀ σ.nb σ.nb) := by
+theorem openLoop_ok (e3 : Bool) {s : State} (h2 : 1 < σ.nb) (hI : OInv σ y s₀ 1 0 s) :
+    WP isa (openLoop e3 σ.nr) s (OInv σ y s₀ σ.nb (σ.nb - 1)) := by
+  have hn := hp.n16
+  unfold openLoop
+  let I : Nat → State → Prop := fun m s => ∃ h, m = σ.nb - (h + 1) ∧ h + 1 < σ.nb ∧ OInv σ y s₀ (h + 1) h s
+  have hstep : ∀ m s, I m s → WP isa (.block (parts e3 σ.nr 128 ++ stores 128 ++ adv)) s (fun s' =>
+      (AArch64.eval (.nonzero .x .x11) s' = some false ∧ OInv σ y s₀ σ.nb (σ.nb - 1) s') ∨
+      (AArch64.eval (.nonzero .x .x11) s' = some true ∧ ∃ m' < m, I m' s')) := by
+    rintro m s ⟨h, rfl, hh, hI'⟩
+    refine WP.mono (openBody_ok hp gh hx19 hx15 hrdwr hwr e3 hh hI') fun s' hI' => ?_
+    rw [eval_nonzero hI'.ci.x11 (by omega_arith)]
+    by_cases hl : σ.nb - (h + 2) = 0
+    · have e : h + 2 = σ.nb := by omega_arith
+      exact .inl ⟨by simp [hl], by rw [← e, show h + 2 - 1 = h + 1 by omega_arith]; exact hI'⟩
+    · exact .inr ⟨by simp [hl], σ.nb - (h + 2), by omega_arith, h + 1, rfl, by omega_arith, hI'⟩
+  exact WP.loop (M := isa) I hstep _ _ ⟨0, rfl, by omega_arith, hI⟩
+
+omit hx15 hwr in
+/-- The last batch hashed. -/
+theorem openLast_ok (e3 : Bool) {s : State} (hI : OInv σ y s₀ σ.nb (σ.nb - 1) s) :
+    WP isa (.block (ghPart e3 ++ ([.addImm .x .x9 .x9 128] : List Instr))) s (OInv σ y s₀ σ.nb σ.nb) := by
   have hn := hp.n16
   have h1 := hp.nb1
-  unfold openLoop
-  refine WP.seq ?_
-  -- The first batch.
-  rw [WP.block_append_iff, WP.block_append_iff]
-  have hx9₀ : ∀ j, s.gpr .x9 + BitVec.ofNat 64 (0 + 16 * j) = σ.D + BitVec.ofNat 64 (16 * (8 * 0 + j)) :=
-    fun j => by rw [hI.x9, Offset.add_add_eq _ (show 128 * 0 + (0 + 16 * j) = 16 * (8 * 0 + j) by omega_arith)]
-  refine WP.mono (aesStep e3 hp.toKPreC (c := 0) h1 (by decide) (by decide) hx9₀ hI.x10 (by rw [hI.gpr _ (by decide), hx19])
-    (by rw [hI.gpr _ (by decide), hx15]) (by rw [hI.rd, hI.wr, hrdwr]) hI.frame hI.data)
-    fun t ⟨hv, x10t, frt⟩ => ?_
-  have gt : ∀ r, r ≠ .x10 → r ≠ .x12 → t.gpr r = s.gpr r := fun r h1 h2 => frt.gpr r (by simp [h1, h2])
-  refine WP.mono (stores_ok hp.toKPreC (c := 0) (by omega_arith) (by decide) (by decide) t
-    (by rw [gt _ (by decide) (by decide), hI.x9]; exact BitVec.add_zero _) (by rw [frt.mem]; exact hI.data)
-    (by rw [frt.wr, hI.wr, hwr]) hv) fun u ⟨d₁, f₁, g₁, v₁, sp₁, rd₁, wr₁⟩ => ?_
+  rw [WP.block_append_iff]
+  have hct : ∀ j < 8, s.mem.readW (σ.D + BitVec.ofNat 64 (16 * (8 * (σ.nb - 1) + j))) 128 =
+      σ.blockC (8 * (σ.nb - 1) + j) :=
+    fun j hj => readW_of_dataInv hn hI.ci.data (by omega_arith) (by omega_arith)
+  refine WP.mono (ghStep e3 hp gh (y := y) (hb := σ.blockC) (h := σ.nb - 1) hI.y hI.cr hI.ci.x9 (by omega_arith)
+    (by rw [hI.ci.gpr _ (by decide), hx19]) (by rw [hI.ci.rd, hI.ci.wr, hrdwr]) hI.ci.frame hct)
+    fun u ⟨hy, ou⟩ => ?_
   rw [WP.block_cons_iff]
-  refine ⟨_, exec_subImm_x (imm := 1) (by decide), WP.block_nil ?_⟩
-  have hI₁ : OInv σ y s₀ 1 0 (u.write .x .x11 (u.read .x .x11 - BitVec.ofNat 64 1)) := {
+  refine ⟨_, exec_addImm_x (imm := 128) (by decide), WP.block_nil ?_⟩
+  have e : σ.nb - 1 + 1 = σ.nb := by omega_arith
+  exact {
     ci := {
-      le := h1
-      x9 := by rw [gpr_write_of_ne _ _ _ (by decide), g₁, gt _ (by decide) (by decide), hI.x9]
+      le := Nat.le_refl _
+      x9 := by
+        simp only [gpr_write_self, State.read, BitVec.setWidth_eq, ou.gpr, hI.ci.x9]
+        rw [Offset.add_add_eq _ (show 128 * (σ.nb - 1) + 128 = 128 * σ.nb by omega_arith)]
       x10 := by
-        simp only [State.read] at x10t ⊢
-        rw [gpr_write_of_ne _ _ _ (by decide), g₁]; exact x10t
-      x11 := by
-        simp only [gpr_write_self, State.read, BitVec.setWidth_eq]
-        rw [g₁, gt .x11 (by decide) (by decide), hI.x11, Nat.sub_zero, Offset.ofNat_sub_ofNat (by omega_arith)]
+        simp only [State.read, gpr_write_of_ne _ _ _ (show Reg.x10 ≠ Reg.x9 by decide), ou.gpr]; exact hI.ci.x10
+      x11 := by rw [gpr_write_of_ne _ _ _ (by decide), ou.gpr, hI.ci.x11]
       gpr := fun r hr => by
-        simp only [kRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-        rw [gpr_write_of_ne _ _ _ hr.2.2.1, g₁, gt r hr.2.1 hr.2.2.2.1, hI.gpr r (by simp [kRegs, hr.1, hr.2.1,
-          hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2])]
-      data := by rw [mem_write]; exact d₁
-      frame := by rw [mem_write]; exact hI.frame.trans (frt.mem ▸ f₁)
-      sp := by rw [sp_write, sp₁, frt.sp, hI.sp]
-      rd := by rw [rd_write, rd₁, frt.rd, hI.rd]
-      wr := by rw [wr_write, wr₁, frt.wr, hI.wr] }
-    y := by rw [v_write, v₁, frt.v _ (by decide), hy]; rfl
-    cr := by rw [v_write, v₁, frt.v _ (by decide), hc] }
-  -- The loop, then the last batch hashed.
-  refine WP.seq (WP.mono (Q := OInv σ y s₀ σ.nb (σ.nb - 1)) ?_ fun s₂ hI₂ => ?_)
-  · refine WP.ite (decide (σ.nb - 1 = 0)) (eval_zero hI₁.ci.x11 (by omega_arith)) (fun h => ?_) (fun h => ?_)
-    · have : σ.nb = 1 := by simp at h; omega_arith
-      exact WP.block_nil (by rw [this]; exact hI₁)
-    · let I : Nat → State → Prop := fun m s => ∃ h, m = σ.nb - (h + 1) ∧ h + 1 < σ.nb ∧ OInv σ y s₀ (h + 1) h s
-      have hstep : ∀ m s, I m s → WP isa (.block (parts e3 σ.nr 128 ++ stores 128 ++ adv)) s (fun s' =>
-          (AArch64.eval (.nonzero .x .x11) s' = some false ∧ OInv σ y s₀ σ.nb (σ.nb - 1) s') ∨
-          (AArch64.eval (.nonzero .x .x11) s' = some true ∧ ∃ m' < m, I m' s')) := by
-        rintro m s ⟨h, rfl, hh, hI⟩
-        refine WP.mono (openBody_ok hp gh hx19 hx15 hrdwr hwr e3 hh hI) fun s' hI' => ?_
-        rw [eval_nonzero hI'.ci.x11 (by omega_arith)]
-        by_cases hl : σ.nb - (h + 2) = 0
-        · have e : h + 2 = σ.nb := by omega_arith
-          exact .inl ⟨by simp [hl], by rw [← e, show h + 2 - 1 = h + 1 by omega_arith]; exact hI'⟩
-        · exact .inr ⟨by simp [hl], σ.nb - (h + 2), by omega_arith, h + 1, rfl, by omega_arith, hI'⟩
-      exact WP.loop (M := isa) I hstep _ _ ⟨0, rfl, by simp at h; omega_arith, hI₁⟩
-  · rw [WP.block_append_iff]
-    have hct : ∀ j < 8, s₂.mem.readW (σ.D + BitVec.ofNat 64 (16 * (8 * (σ.nb - 1) + j))) 128 =
-        σ.blockC (8 * (σ.nb - 1) + j) :=
-      fun j hj => readW_of_dataInv hn hI₂.ci.data (by omega_arith) (by omega_arith)
-    refine WP.mono (ghStep e3 hp gh (y := y) (hb := σ.blockC) (h := σ.nb - 1) hI₂.y hI₂.cr hI₂.ci.x9 (by omega_arith)
-      (by rw [hI₂.ci.gpr _ (by decide), hx19]) (by rw [hI₂.ci.rd, hI₂.ci.wr, hrdwr]) hI₂.ci.frame hct)
-      fun u ⟨hy, ou⟩ => ?_
-    rw [WP.block_cons_iff]
-    refine ⟨_, exec_addImm_x (imm := 128) (by decide), WP.block_nil ?_⟩
-    have e : σ.nb - 1 + 1 = σ.nb := by omega_arith
-    exact {
-      ci := {
-        le := Nat.le_refl _
-        x9 := by
-          simp only [gpr_write_self, State.read, BitVec.setWidth_eq, ou.gpr, hI₂.ci.x9]
-          rw [Offset.add_add_eq _ (show 128 * (σ.nb - 1) + 128 = 128 * σ.nb by omega_arith)]
-        x10 := by
-          simp only [State.read, gpr_write_of_ne _ _ _ (show Reg.x10 ≠ Reg.x9 by decide), ou.gpr]; exact hI₂.ci.x10
-        x11 := by rw [gpr_write_of_ne _ _ _ (by decide), ou.gpr, hI₂.ci.x11]
-        gpr := fun r hr => by
-          rw [gpr_write_of_ne _ _ _ (fun h => hr (by simp [h, kRegs])), ou.gpr, hI₂.ci.gpr r hr]
-        data := by rw [mem_write, ou.mem]; exact hI₂.ci.data
-        frame := by rw [mem_write, ou.mem]; exact hI₂.ci.frame
-        sp := by rw [sp_write, ou.sp, hI₂.ci.sp]
-        rd := by rw [rd_write, ou.rd, hI₂.ci.rd]
-        wr := by rw [wr_write, ou.wr, hI₂.ci.wr] }
-      y := by rw [v_write, hy, e]
-      cr := by rw [v_write, ou.v C (by decide), hI₂.cr] }
+        rw [gpr_write_of_ne _ _ _ (fun h => hr (by simp [h, kRegs])), ou.gpr, hI.ci.gpr r hr]
+      data := by rw [mem_write, ou.mem]; exact hI.ci.data
+      frame := by rw [mem_write, ou.mem]; exact hI.ci.frame
+      sp := by rw [sp_write, ou.sp, hI.ci.sp]
+      rd := by rw [rd_write, ou.rd, hI.ci.rd]
+      wr := by rw [wr_write, ou.wr, hI.ci.wr] }
+    y := by rw [v_write, hy, e]
+    cr := by rw [v_write, ou.v C (by decide), hI.cr] }
 
 end
 
@@ -1438,6 +1419,23 @@ theorem tblBuild_ok (hP : PrepPow) {s : State}
   · rw [h₃.rd, o₂.rd, rd₁]
   · rw [h₃.wr, o₂.wr, wr₁]
 
+/-- `tblBuild`, called. -/
+theorem tblCall_ok (hP : PrepPow) {s : State}
+    (hin : InRegions (s.rd ++ s.wr) (s.gpr .x19 + BitVec.ofNat 64 Impl.AesGcmSiv.AArch64.hO) 16)
+    (hw : InRegions s.wr (s.gpr .x19 + BitVec.ofNat 64 tblO) 192) :
+    WP isa Impl.AesGcmSiv.AArch64.Stitch.tblCall s fun s' =>
+      TblOk s'.mem (s.gpr .x19) (blockAt s.mem (s.gpr .x19 + BitVec.ofNat 64 Impl.AesGcmSiv.AArch64.hO)) ∧
+      Frame [tblR (s.gpr .x19)] s.mem s'.mem ∧
+      (∀ r, r ∉ [Reg.x5, .x6, .x7, .x16, .x17, .x30] → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp ∧ s'.rd = s.rd ∧
+      s'.wr = s.wr := by
+  refine (CallLink.WP.callLeaf (rs := []) ⟨rfl, by decide +kernel⟩ (tblBuild_ok hP (s := s.callEntry) ?_ ?_)).mono
+    fun s' ⟨⟨t, f, g, sp, rd, wr⟩, _⟩ => ⟨t, f, fun r hr => ?_, sp, rd, wr⟩
+  · exact hin
+  · exact hw
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    rw [g r hr.1 hr.2.1 hr.2.2.1]
+    exact State.callEntry_gpr _ (by simp [linkRegs, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2])
+
 end VG.Proof.AesGcmSiv.AArch64.Stitch
 
 end
@@ -1582,17 +1580,15 @@ theorem elemsAt_eq {m m' : Mem} {D : Addr} {k : Nat}
 /-- The batches of the data hashed by `ghLoop`, from the table of keys. -/
 theorem polyBatch_ok (hP : PrepPow) (gh : Gh8Ok) (e3 : Bool) {p : Prm} (L : Lay p) {t : State} (E : Env p t)
     (hnb : 1 ≤ p.n / 128) :
-    WP isa (.seq (.block (tblBuild ++ batches ++ ghSetup)) (.seq (ghLoop e3) (.block ghFinish))) t
+    WP isa (.seq tblCall (.seq (.block (batches ++ ghSetup)) (.seq (ghLoop e3) (.block ghFinish)))) t
       (Absorbed p (absR p.W) (elemsAt t.mem p.D (8 * (p.n / 128))) t) := by
   obtain hWn := L.hWn
   have hn := L.n_lt
   have hww := L.ww
-  rw [List.append_assoc, WP.seq_iff, WP.block_append_iff]
-  refine WP.mono (tblBuild_ok hP (by rw [E.x19]; exact E.perm.wR (by decide)) (by rw [E.x19]; exact E.perm.wW (by decide)))
-    fun s₁ ⟨tok₁, f₁, g₁, sp₁, rd₁, wr₁⟩ => ?_
-  have E₁ : Env p s₁ := E.keep (fun r hr => g₁ r (by simp at hr; rcases hr with h|h|h|h|h|h|h|h <;> subst h <;> decide)
-    (by simp at hr; rcases hr with h|h|h|h|h|h|h|h <;> subst h <;> decide)
-    (by simp at hr; rcases hr with h|h|h|h|h|h|h|h <;> subst h <;> decide)) sp₁ rd₁ wr₁
+  refine WP.seq (WP.mono (tblCall_ok hP (by rw [E.x19]; exact E.perm.wR (by decide)) (by rw [E.x19]; exact E.perm.wW (by decide)))
+    fun s₁ ⟨tok₁, f₁, g₁, sp₁, rd₁, wr₁⟩ => ?_)
+  have E₁ : Env p s₁ := E.keep (fun r hr => g₁ r (by simp at hr; rcases hr with h|h|h|h|h|h|h|h <;> subst h <;> decide)) sp₁ rd₁ wr₁
+  refine WP.seq ?_
   refine WP.mono (ghPre_ok L E₁) fun s₂ ⟨x9₂, x11₂, c₂, y₂, o₂, m₂, sp₂, rd₂, wr₂⟩ => ?_
   rw [E.x19] at tok₁ f₁
   -- The context of the loop.
@@ -1717,7 +1713,7 @@ theorem rest_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) :
 
 /-- The batches, if the data has one. -/
 theorem polyBatches_ok (hP : PrepPow) (gh : Gh8Ok) (e3 : Bool) {p : Prm} (L : Lay p) {t : State} (E : Env p t) :
-    WP isa (ifBatch (.seq (.block (tblBuild ++ batches ++ ghSetup)) (.seq (ghLoop e3) (.block ghFinish)))) t
+    WP isa (ifBatch (.seq tblCall (.seq (.block (batches ++ ghSetup)) (.seq (ghLoop e3) (.block ghFinish))))) t
       (Absorbed p (absR p.W) (elemsAt t.mem p.D (8 * (p.n / 128))) t) := by
   obtain hWn := L.hWn
   have hn := L.n_lt

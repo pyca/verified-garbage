@@ -198,7 +198,7 @@ theorem modeSave_eq : modeSave = [.umov .x .x8 .v8 0, .umov .x .x9 .v9 0, .umov 
 theorem modeRestore_eq : modeRestore = ([.vop (.dup .d2 .v8 .x8), .vop (.dup .d2 .v9 .x9),
     .vop (.dup .d2 .v10 .x10), .vop (.dup .d2 .v11 .x11), .vop (.dup .d2 .v12 .x12),
     .vop (.dup .d2 .v13 .x13), .vop (.dup .d2 .v14 .x14), .vop (.dup .d2 .v15 .x15)] : List Instr) ++
-    ([movR sb .x16] : List Instr) := rfl
+    ([movR sb .x27] : List Instr) := rfl
 
 theorem exec_umov_x (s : State) (d : Reg) (n : VReg) :
     exec (.umov .x d n 0) s = some (s.write .x d ((s.v n).extractLsb' 0 64)) := rfl
@@ -241,7 +241,7 @@ theorem modeSave_run (s : State) :
 theorem modeRestore_run (s : State) :
     ∃ s', runBlock isa modeRestore s = some s' ∧
       (∀ k < 8, (s'.v (modeV k)).extractLsb' 0 64 = s.gpr (modeKeep k)) ∧
-      s'.gpr sb = s.gpr .x16 ∧ (∀ r, r ≠ sb → s'.gpr r = s.gpr r) ∧
+      s'.gpr sb = s.gpr .x27 ∧ (∀ r, r ≠ sb → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   let t₁ := s.setV .v8 (ofVDwords (s.gpr .x8) (s.gpr .x8))
   let t₂ := t₁.setV .v9 (ofVDwords (t₁.gpr .x9) (t₁.gpr .x9))
@@ -262,11 +262,11 @@ theorem modeRestore_run (s : State) :
   have mem₈ : t₈.mem = s.mem := by simp only [t₈, t₇, t₆, t₅, t₄, t₃, t₂, t₁, mem_setV]
   have rd₈ : t₈.rd = s.rd := by simp only [t₈, t₇, t₆, t₅, t₄, t₃, t₂, t₁, rd_setV]
   have wr₈ : t₈.wr = s.wr := by simp only [t₈, t₇, t₆, t₅, t₄, t₃, t₂, t₁, wr_setV]
-  let t₉ := t₈.write .x sb (t₈.gpr .x16 + BitVec.ofNat 64 0)
-  have e₉ : runBlock isa [movR sb .x16] t₈ = some t₉ := by
+  let t₉ := t₈.write .x sb (t₈.gpr .x27 + BitVec.ofNat 64 0)
+  have e₉ : runBlock isa [movR sb .x27] t₈ = some t₉ := by
     simp only [movR, runBlock_cons, runStep_some, runBlock_nil, exec_addImm_x (show 0 < 4096 by decide),
       Modes.AArch64.read_x, t₉]
-  obtain ⟨r₉, o₉, m₉, rd₉, wr₉⟩ := Modes.AArch64.write_ok t₈ sb (t₈.gpr .x16 + BitVec.ofNat 64 0)
+  obtain ⟨r₉, o₉, m₉, rd₉, wr₉⟩ := Modes.AArch64.write_ok t₈ sb (t₈.gpr .x27 + BitVec.ofNat 64 0)
   refine ⟨t₉, by rw [modeRestore_eq, runBlock_app, e₈, Option.bind_some, e₉], fun k hk => ?_,
     by rw [r₉, BitVec.add_zero, g₈], fun r hr => by rw [o₉ r hr, g₈], by rw [m₉, mem₈], by rw [rd₉, rd₈],
     by rw [wr₉, wr₈]⟩
@@ -275,16 +275,16 @@ theorem modeRestore_run (s : State) :
       v_write, v_setV, gpr_setV, extract_dup, reduceCtorEq, ↓reduceIte]
 
 theorem modeSetup_run (s : State) :
-    ∃ s', runBlock isa modeSetup s = some s' ∧ s'.gpr .x16 = s.gpr sb ∧ s'.gpr .x4 = s.gpr sb ∧
-      (∀ r, r ≠ .x16 → r ≠ .x4 → r ≠ .x6 → s'.gpr r = s.gpr r) ∧ Consts s' ∧
+    ∃ s', runBlock isa modeSetup s = some s' ∧ s'.gpr .x27 = s.gpr sb ∧ s'.gpr .x4 = s.gpr sb ∧
+      (∀ r, r ≠ .x27 → r ≠ .x4 → r ≠ .x6 → s'.gpr r = s.gpr r) ∧ Consts s' ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  obtain ⟨s₁, e₁, r₁, o₁, m₁, rd₁, wr₁⟩ := movR_ok s .x16 sb
+  obtain ⟨s₁, e₁, r₁, o₁, m₁, rd₁, wr₁⟩ := movR_ok s .x27 sb
   obtain ⟨s₂, e₂, r₂, o₂, m₂, rd₂, wr₂⟩ := movR_ok s₁ .x4 sb
   obtain ⟨s₃, e₃, c₃, o₃, m₃, rd₃, wr₃, -⟩ := constants_run s₂
   refine ⟨s₃, ?_, by rw [o₃ _ (by decide), o₂ _ (by decide), r₁],
     by rw [o₃ _ (by decide), r₂, o₁ _ (by decide)], fun r h1 h2 h3 => by rw [o₃ r h3, o₂ r h2, o₁ r h1], c₃,
     by rw [m₃, m₂, m₁], by rw [rd₃, rd₂, rd₁], by rw [wr₃, wr₂, wr₁]⟩
-  show runBlock isa ([movR .x16 sb] ++ ([movR .x4 sb] ++ constants)) s = some s₃
+  show runBlock isa ([movR .x27 sb] ++ ([movR .x4 sb] ++ constants)) s = some s₃
   rw [runBlock_app, e₁, Option.bind_some, runBlock_app, e₂, Option.bind_some, e₃]
 
 theorem batchOf_eq (up : Bool) : batchOf up = batch up := by cases up <;> rfl
@@ -309,8 +309,8 @@ theorem crypt_wp {up : Bool} {s : State} {B : Addr} {k : Schedule} (hB : s.gpr s
   have rd₁ : s₁.rd = s.rd := by rw [eq₁]
   have wr₁ : s₁.wr = s.wr := by rw [eq₁]
   -- The setup.
-  obtain ⟨s₂, e₂, x16₂, x4₂, g₂, c₂, mem₂, rd₂, wr₂⟩ := modeSetup_run s₁
-  have g₂' : ∀ r, r ∉ keepList → r ≠ .x16 → r ≠ .x4 → r ≠ .x6 → s₂.gpr r = s.gpr r :=
+  obtain ⟨s₂, e₂, x27₂, x4₂, g₂, c₂, mem₂, rd₂, wr₂⟩ := modeSetup_run s₁
+  have g₂' : ∀ r, r ∉ keepList → r ≠ .x27 → r ≠ .x4 → r ≠ .x6 → s₂.gpr r = s.gpr r :=
     fun r h0 h1 h2 h3 => by rw [g₂ r h1 h2 h3, g₁ r h0]
   have sb₁ : s₁.gpr sb = B := by rw [g₁ _ (by decide), hB]
   have x0₂ : s₂.gpr .x0 = p := by
@@ -330,18 +330,19 @@ theorem crypt_wp {up : Bool} {s : State} {B : Addr} {k : Schedule} (hB : s.gpr s
   -- `v8`–`v15` and `sb` back.
   obtain ⟨s₄, e₄, -, sb₄, g₄, mem₄, rd₄, wr₄⟩ := modeRestore_run s₃
   refine WP.of_runBlock ⟨s₄, e₄, ?_⟩
-  have g₃ : ∀ r, r ∉ keepList → r ≠ .x16 → r ≠ .x4 → r ≠ .x6 → r ≠ .x5 → r ≠ .x7 → s₄.gpr r = s.gpr r :=
-    fun r h0 h1 h2 h3 h5 h7 => by rw [g₄ r h5, P.gpr r h5 h3 h7, g₂' r h0 h1 h2 h3]
+  have g₃ : ∀ r, r ∉ keepList → r ≠ .x27 → r ≠ .x4 → r ≠ .x6 → r ∉ batchGprs → s₄.gpr r = s.gpr r :=
+    fun r h0 h1 h2 h3 h5 => by
+      rw [g₄ r fun h => h5 (h ▸ List.mem_cons_self), P.gpr r h5, g₂' r h0 h1 h2 h3]
   have rdE : s₄.rd = s.rd := by rw [rd₄, P.rd, rd₂]
   have wrE : s₄.wr = s.wr := by rw [wr₄, P.wr, wr₂]
   have sch : ∀ r ∈ [(⟨s₂.gpr .x4, 128⟩ : Region)], Region.Disjoint ⟨p, 4168⟩ r := fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     rw [x4B]; exact (hS.sep _ hw).sub_right (Region.sub_prefix (by decide))
   have fr : Frame [⟨B, 128⟩] s.mem s₄.mem := by rw [mem₄, ← mem₂, ← x4B]; exact P.frame
-  refine ⟨by rw [sb₄, P.gpr _ (by decide) (by decide) (by decide), x16₂, sb₁],
-    g₃ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-    g₃ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-    ⟨p, by rw [g₃ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hp], ?_,
+  refine ⟨by rw [sb₄, P.gpr _ (by decide), x27₂, sb₁],
+    g₃ _ (by decide) (by decide) (by decide) (by decide) (by decide),
+    g₃ _ (by decide) (by decide) (by decide) (by decide) (by decide),
+    ⟨p, by rw [g₃ _ (by decide) (by decide) (by decide) (by decide) (by decide), hp], ?_,
       hS.congr rdE wrE⟩, by rw [core_eq]; exact fr, fun j hj => ?_, rdE, wrE⟩
   · rw [mem₄, scheduleAt_eq_of_frame _ P.frame sch, mem₂]; exact hK
   · have hj16 : j < 16 := by simp only [dirCore, Impl.Modes.AArch64.Core.G] at hj; exact hj
@@ -370,13 +371,17 @@ def dirCoreSpec (up : Bool) : BlockSpec (dirCore up) where
 /-! ## What every run of `crypt` keeps -/
 
 /-- The batch writes neither `x8`–`x15` nor `x25`. -/
-theorem batch_regSafe (up : Bool) :
-    (∀ k < 8, regSafe (modeKeep k) (batchOf up) = true) ∧ regSafe .x25 (batchOf up) = true := by
-  cases up
-  · exact ⟨by show ∀ k < 8, regSafe (modeKeep k) batchDec = true; lit_decide,
-      by show regSafe .x25 batchDec = true; lit_decide⟩
-  · exact ⟨by show ∀ k < 8, regSafe (modeKeep k) batchEnc = true; lit_decide,
-      by show regSafe .x25 batchEnc = true; lit_decide⟩
+theorem batch_safe (up : Bool) : ∀ r ∈ Reg.x25 :: keepList, KeepsReg r (batchOf up) := by
+  obtain h : (batchOf up).allInstrs (fun i => (Reg.x25 :: keepList).all fun r => !clobbers i r) = true := by
+    cases up
+    · show batchDec.allInstrs _ = true; lit_decide
+    · show batchEnc.allInstrs _ = true; lit_decide
+  rw [Code.allInstrs_eq] at h
+  intro r hr s t s' he
+  refine Exec.gpr (fun i hi => ?_) he (.inr ((show ∀ r ∈ Reg.x25 :: keepList, r ∉ linkRegs by decide) r hr))
+  simpa using List.all_eq_true.mp (List.all_eq_true.mp h i hi) r hr
+
+theorem keep_mem : ∀ k < 8, modeKeep k ∈ Reg.x25 :: keepList := by decide
 
 theorem setup_regSafe : ∀ k < 8, regSafe (modeKeep k) (.block modeSetup) = true := by decide
 
@@ -397,7 +402,7 @@ theorem crypt_vKeep (up : Bool) : ∀ s t s', Exec isa (dirCore up).crypt s t s'
         subst q₁ q₄
         have hk : ∀ k < 8, (s'.v (modeV k)).extractLsb' 0 64 = (s.v (modeV k)).extractLsb' 0 64 :=
           fun k hk => by
-            rw [h₄ k hk, keepsReg_of_regSafe ((batch_regSafe up).1 k hk) _ _ _ e₅,
+            rw [h₄ k hk, batch_safe up _ (keep_mem k hk) _ _ _ e₅,
               keepsReg_of_regSafe (setup_regSafe k hk) _ _ _ e₃, h₁ k hk]
         intro r hr
         simp only [preservedV, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -407,9 +412,9 @@ theorem crypt_vKeep (up : Bool) : ∀ s t s', Exec isa (dirCore up).crypt s t s'
 
 /-- The core keeps `x25`, where the feedback modes keep the IV's address. -/
 theorem crypt_keeps : KeepsReg .x25 (dirCore true).prepare ∧ KeepsReg .x25 (dirCore true).crypt := by
-  refine ⟨keepsReg_of_regSafe (by decide), keepsReg_of_regSafe ?_⟩
-  show regSafe .x25 (modeCrypt true) = true
-  simp only [modeCrypt, regSafe, (batch_regSafe true).2]
-  decide
+  refine ⟨keepsReg_of_regSafe (by decide), ?_⟩
+  show KeepsReg .x25 (modeCrypt true)
+  exact KeepsReg.seq (keepsReg_of_regSafe (by decide)) (KeepsReg.seq (keepsReg_of_regSafe (by decide))
+    (KeepsReg.seq (batch_safe true _ List.mem_cons_self) (keepsReg_of_regSafe (by decide))))
 
 end VG.Proof.Blowfish.AArch64

@@ -278,6 +278,8 @@ structure SlotLay (p a b st R Bf : Addr) (s : State) : Prop where
   dSC : (stR st).Disjoint (callR (p + 1536))
   dSA : (stR st).Disjoint (rateR21 a)
   dSB : (stR st).Disjoint (rateR21 b)
+  dCA : (callR (p + 1536)).Disjoint (rateR21 a)
+  dCB : (callR (p + 1536)).Disjoint (rateR21 b)
   fP : (frame s.sp).Disjoint (pairR p)
   fS : (frame s.sp).Disjoint (stR st)
   fC : (frame s.sp).Disjoint (callR (p + 1536))
@@ -318,15 +320,15 @@ theorem slotPrf_ok (sd bt : Nat) {N : Nat} (hN : N < 256)
     (by rw [ku.sp]; exact hl.fC) (by rw [ku.wr]; exact hl.cov)) fun v ⟨kv, fv, pv, sv⟩ => ?_)
   rw [ku.sp] at fv
   have kuv := ku.trans kv
-  rw [WP.block_append_iff]
-  refine WP.mono (Hybrid.tail_ok (by rw [kuv.get .x19, h19]) (by rw [kuv.get .x20, h20])
+  refine WP.seq (WP.mono (Paired.squeezeTailCall_ok (by rw [kuv.get .x19, h19]) (by rw [kuv.get .x20, h20])
     (by rw [kuv.get .x21, h21]) pv
     (fun i hi => by rw [kuv.rd, kuv.wr]; exact hl.hin i hi)
     (fun i hi => by rw [kuv.wr]; exact hl.hwa i hi) (fun i hi => by rw [kuv.wr]; exact hl.hwb i hi)
-    hl.dAB hl.dPA hl.dPB) fun w ⟨kw, fw, aw, bw, w20, w21⟩ => ?_
-  have svt : ∀ r ∈ [rateR21 a, rateR21 b], (stR st).Disjoint r := by
+    hl.dAB hl.dPA hl.dPB hl.dPC hl.dCA hl.dCB (by rw [kuv.wr]; exact Hybrid.covers_mono hl.cov (by simp)))
+    fun w ⟨kw, fw, aw, bw, w20, w21⟩ => ?_)
+  have svt : ∀ r ∈ [rateR21 a, rateR21 b, callR (p + 1536)], (stR st).Disjoint r := by
     intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl; exact hl.dSA; exact hl.dSB
+    rcases hr with rfl | rfl | rfl; exact hl.dSA; exact hl.dSB; exact hl.dSC
   have sw : stateAt w.mem st = keccakF (Noise.seedState s.mem R N) := by
     rw [VG.Proof.Sha3.AArch64.Hybrid.X3.stateAt_frame fw svt, sv]
   have kuw := kuv.trans kw
@@ -344,7 +346,7 @@ theorem slotPrf_ok (sd bt : Nat) {N : Nat} (hN : N < 256)
   · exact VG.Proof.Sha3.AArch64.Hybrid.X3.pairAt_frame
       (VG.Proof.Sha3.AArch64.Hybrid.X3.pairAt_frame pv fw (fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl; exact hl.dPA; exact hl.dPB)) ft fpt
+        rcases hr with rfl | rfl | rfl; exact hl.dPA; exact hl.dPB; exact hl.dPC)) ft fpt
 
 end VG.Proof.MlKem.AArch64.Kem16P
 
@@ -444,7 +446,10 @@ theorem SqLayP.slotLay {p st R B₀ : Addr} {s : State} (h : SqLayP p st R B₀ 
     Offset.base_disjoint p (by omega_arith) (by omega_arith), Offset.base_disjoint p (by omega_arith) (by omega_arith),
     (h.dSP.sub_right subP).symm, Offset.base_disjoint p (e := 1536) (n := 136) (by decide) (by decide),
     h.dSP.sub_right (sub (o := 1536) (n := 136) (by decide)), h.dSP.sub_right (sub (by omega_arith)),
-    h.dSP.sub_right (sub (by omega_arith)), h.fP.sub_right subP, h.fS,
+    h.dSP.sub_right (sub (by omega_arith)),
+    Offset.disjoint p (d := 1536) (n := 136) (by omega_arith) (by omega_arith) (by omega_arith),
+    Offset.disjoint p (d := 1536) (n := 136) (by omega_arith) (by omega_arith) (by omega_arith),
+    h.fP.sub_right subP, h.fS,
     h.fP.sub_right (sub (o := 1536) (n := 136) (by decide)), h.rin, h.dSR,
     (Covers.of_sub fun r hr => by
       rw [List.mem_singleton.mp hr]
@@ -526,26 +531,10 @@ theorem plainP_ok {s : State} {p st R B₀ : Addr} {A B : Spec.Sha3.State} {k : 
       Rate21 t.mem (blockAt (p + 400) k) (keccakF A) ∧ Rate21 t.mem (blockAt (p + 904) k) (keccakF B) ∧
       t.gpr .x20 = blockAt (p + 400) k + 168 ∧ t.gpr .x21 = blockAt (p + 904) k + 168 := by
   have sl := hl.slotLay hk
-  have hc := Paired.squeezeBlock_ok (sha3 := sha3) (rp := .x19) (ra := .x20) (rb := .x21) h19 h20 h21 (by rw [h19]; rfl)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) pair sl.hin sl.hwa sl.hwb sl.dAB sl.dPA sl.dPB sl.dPC
-    (Hybrid.covers_mono sl.cov (by simp))
-  unfold Impl.MlKem.AArch64.Hybrid.plainStep Impl.MlKem.AArch64.Hybrid.squeezeTail
-  apply WP.seq
-  refine WP.mono (WP.seq_iff.mp hc) fun u hu => ?_
-  rw [WP.block_append_iff]
-  refine WP.mono hu fun v ⟨kv, pv, av, bv, fv, vv⟩ => ?_
-  refine wp_addImm (by decide) fun v1 h1 e1 => wp_addImm (by decide) fun t h2 e2 => wp_nil ?_
-  have hv : Keep Paired.blockRegs s v := ⟨kv.gpr, kv.rd, kv.wr, kv.sp, vv⟩
-  have ot : Only [.x20, .x21] v t := (h1.trans h2).mono (by simp)
-  have hm : t.mem = v.mem := ot.mem
-  refine ⟨(hv.trans ot.keep).mono (by simp [stepRegs, Hybrid.clobbered, Paired.blockRegs, VG.Proof.Sha3.AArch64.Neon.X2.volatile]), ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [hm]; exact fv.mono (by simp [step3Writes])
-  · rw [hm]; exact pv
-  · rw [hm]; exact av
-  · rw [hm]; exact bv
-  · rw [h2.get .x20 (by decide), e1, kv.gpr .x20 (by decide), h20]; rfl
-  · rw [e2, h1.get .x21 (by decide), kv.gpr .x21 (by decide), h21]; rfl
+  refine WP.mono (Paired.plainStep_ok (sha3 := sha3) h19 h20 h21 pair sl.hin sl.hwa sl.hwb sl.dAB sl.dPA sl.dPB sl.dPC
+    sl.dCA sl.dCB (Hybrid.covers_mono sl.cov (by simp))) fun t ⟨kt, pt, at', bt, ft, t20, t21⟩ => ?_
+  exact ⟨kt.mono (by simp [stepRegs, Hybrid.clobbered, Paired.blockRegs, VG.Proof.Sha3.AArch64.Neon.X2.volatile]),
+    ft.mono (by simp [step3Writes]), pt, at', bt, t20, t21⟩
 
 /-- One of the three main squeezes. -/
 theorem pstep_ok (sd bt : Nat) {initial s : State} {p st R B₀ : Addr}

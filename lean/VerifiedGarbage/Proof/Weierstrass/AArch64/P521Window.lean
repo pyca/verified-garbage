@@ -1,5 +1,9 @@
 module
 
+import VerifiedGarbage.Proof.Framework.AArch64.LaneSave
+import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
+import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Weierstrass.AArch64.AddCall
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.P521Point
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.WinJStep
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowQuad
@@ -73,5 +77,47 @@ theorem doubles_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat}
     intro x hx
     simp only [rcbR,dblVR,List.mem_cons,List.not_mem_nil,or_false,List.mem_append] at hx ⊢
     rcases hx with h | h | h | h | h | h | h | h <;> simp only [h,true_or,or_true]
+
+/-- A doubling called with its link saved meets the doubling's specification. -/
+theorem callDouble_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat}
+    {body : Prog isa} {p o : Pt} {V : List Nat} (name : String) (hn : K.M.n = 9)
+    (hb : DblSpec K C base size body p o V)
+    (hv : ∀ i ∈ instrs body, vdstOf i ≠ some .v31) :
+    DblSpec K C base size (VG.Impl.Weierstrass.AArch64.P521.callDouble name body) p o V := by
+  intro E s hi
+  have h0 : Reg.x0 ∉ clob K.M.n ++ winSaved K.M.n := by rw [hn]; decide
+  have h30 : Reg.x30 ∉ clob K.M.n ++ winSaved K.M.n := by rw [hn]; decide
+  have links : ∀ r, r ≠ .x30 → r ∉ clob K.M.n ++ winSaved K.M.n → r ∉ linkRegs := by
+    intro r hr hcl
+    have : r ≠ .x16 ∧ r ≠ .x17 := by
+      rw [hn] at hcl
+      revert hcl; cases r <;> decide
+    simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
+    exact ⟨this.1, this.2, hr⟩
+  unfold VG.Impl.Weierstrass.AArch64.P521.callDouble
+  refine WP.seq (WP.mono (insOf_ok [(.x30, .v31, 1)] s (by simp) (by decide)) fun a ⟨ag, am, ard, awr, asp, alane, _⟩ => ?_)
+  have kas : KeepRegs [] s a := ⟨fun r _ => congrFun ag r, ard, awr, asp⟩
+  have ia := hi.of_mem (hi.scr.of_keepRegs kas (by decide)) am
+  have kc : KeepRegs linkRegs a a.callEntry := ⟨fun r hr => State.callEntry_gpr a hr, rfl, rfl, rfl⟩
+  have ic := ia.of_mem (ia.scr.of_keepRegs kc (by decide)) rfl
+  obtain ⟨tr, t, et, kt, ut, E', it, out⟩ := hb E a.callEntry ic
+  have keep31 := Exec.vec hv et
+  have ret : isa.ret a.callEntry t = some t := by
+    simp only [isa, VG.AArch64.ret, kt.gpr _ h30, ite_true]
+  refine WP.seq (show WP isa (.call name body) a _ from ⟨_, t, Exec.call (call_callEntry a) et ret, ?_⟩)
+  refine WP.mono (umovOf_ok [(.x30, .v31, 1)] t (by simp) (by decide)) fun z ⟨zm, zrd, zwr, zsp, zl, zg⟩ => ?_
+  have kz : KeepRegs (clob K.M.n ++ winSaved K.M.n) s z := by
+    refine ⟨fun r hr => ?_, zrd.trans (kt.rd.trans ard), zwr.trans (kt.wr.trans awr), zsp.trans (kt.sp.trans asp)⟩
+    by_cases heq : r = .x30
+    · subst r
+      rw [zl (.x30, .v31, 1) (by simp)]
+      change laneOf t .v31 1 = _
+      rw [laneOf, keep31]
+      exact alane (.x30, .v31, 1) (by simp)
+    · rw [zg r (by simpa using heq), kt.gpr r hr, State.callEntry_gpr a (links r heq hr), ag]
+  refine ⟨kz, ?_, E', it.of_mem ?_ zm, out⟩
+  · rw [zm]
+    simpa only [State.callEntry_mem, am] using ut
+  · exact it.scr.of_keepRegs (rs := [.x30]) ⟨fun r hr => zg r (by simpa using hr), zrd, zwr, zsp⟩ (by decide)
 
 end VG.Proof.Weierstrass.AArch64.P521

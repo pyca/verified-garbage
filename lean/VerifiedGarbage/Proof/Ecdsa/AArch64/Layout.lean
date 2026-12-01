@@ -93,23 +93,24 @@ structure BaseCfgOk (c : Cfg) : Prop where
     VG.Proof.Weierstrass.AArch64.Mont.ModOk c.n m'
   /-- The powers' working slots and temporary area (`invTbl`, `invTmp`):
   `CT`'s and `TMP`'s, or, for inversions as functions (`inverse`), past
-  `CT`, with room for the registers they keep (`invSaveLen`) after the
+  `CT`, with room for the registers they keep and their arguments (`invRoom`) after the
   slots, in the working space, and the temporary area either `TMP`'s, below
   `CT`, or past the registers or between the numbered slots and the working
   slots, in the working space and not the products' (`moAt`). -/
   inv_at : c.inverse = none ∨ (c.sl CT ≤ c.invTbl ∧ c.invTbl % 8 = 0 ∧
-    c.invTbl + 9 * (8 * c.n) + c.invSaveLen ≤ size ∧
+    c.invTbl + 9 * (8 * c.n) + c.invRoom ≤ size ∧
     ((c.invTmp = slot c.n TMP ∧ c.invTmp + 8 * c.n ≤ c.sl CT) ∨
-      ((c.invTbl + 9 * (8 * c.n) + c.invSaveLen ≤ c.invTmp ∨
+      ((c.invTbl + 9 * (8 * c.n) + c.invRoom ≤ c.invTmp ∨
           (c.sl nslots ≤ c.invTmp ∧ c.invTmp + 8 * c.n ≤ c.invTbl)) ∧
         c.invTmp + 8 * c.n ≤ size ∧ c.invTmp % 8 = 0 ∧ c.invTmp ≠ Mont.moAt c.n)))
-  /-- The functions keep the callee-saved registers but those they save
-  (`invKept`) and `x30`, and their code writes no vector register and opens
+  /-- The inversion's function keeps the callee-saved registers but those it saves
+  (`invKept`) and `x30`, and its code writes no vector register and opens
   no frame. -/
   inv_fn : c.inverse ≠ none → (∀ r ∈ preserved, r ∉ clob c.n ∨ r ∈ c.invKept) ∧
-    (c.invFn c.pPowI).allInstrs (fun i => (vdstOf i).isNone) = true ∧
-    (c.invFn c.nPowI).allInstrs (fun i => (vdstOf i).isNone) = true ∧
-    (c.invFn c.pPowI).noFrames = true ∧ (c.invFn c.nPowI).noFrames = true
+    (c.invFn (InvCfg.inv (c.invS c.MP' c.C.p))).allInstrs (fun i => (vdstOf i).isNone) = true ∧
+    (c.invFn (InvCfg.inv (c.invS c.MN' c.C.n))).allInstrs (fun i => (vdstOf i).isNone) = true ∧
+    (c.invFn (InvCfg.inv (c.invS c.MP' c.C.p))).noFrames = true ∧
+    (c.invFn (InvCfg.inv (c.invS c.MN' c.C.n))).noFrames = true
   padd : c.pointOps ≠ none → PaddOk c
   /-- The check of the peer's point as a function (`Impl.Ecdh.AArch64.Cfg.checkFn`), for a
   curve of `Proof/Weierstrass/CheckPointContract.lean`: it writes neither `v28`, where its caller keeps

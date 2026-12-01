@@ -1,9 +1,8 @@
 module
 
 public import VerifiedGarbage.Proof.Ed448.AArch64.VerifyChecks
-import VerifiedGarbage.Proof.Curve448.AArch64.Legacy
+public import VerifiedGarbage.Proof.X448.AArch64.Fast.Finish
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
-import VerifiedGarbage.Proof.X448.AArch64.Freeze
 import VerifiedGarbage.Proof.Curve448.AArch64.Stage
 import VerifiedGarbage.Proof.X448.AArch64.Copy
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
@@ -23,45 +22,38 @@ the register-resident arithmetic).
 namespace VG.Proof.Ed448.AArch64
 
 open VG VG.AArch64 VG.Impl.Ed448.AArch64
-open VG.Proof.X448.AArch64 (Scr Keeps off word limbs Outside ofs workRegs FieldMem)
+open VG.Proof.X448.AArch64 (Scr Keeps off word limbs Outside ofs FieldMem)
 open VG.Proof.X448.AArch64.Weak (E BoundedEnv)
+open VG.Proof.X448.AArch64.Fast (reduceRegs)
 open VG.Impl.X448.AArch64 (ld st slot X2 ACC)
 
-/-- `reduceX2`: `X2`'s eight limbs, those of slot `a` of `m` (below `2^118`), fully reduced into
-`X2`, as sixteen 28-bit limbs. -/
+/-- A call of `vg_gf448_r56_reduce_x2`: `X2`'s eight limbs, those of slot `a` of `m` (below `2^118`),
+fully reduced into `X2`, as sixteen 28-bit limbs. -/
 theorem reduceX2_ok {s : State} {base : Addr} (hs : Scr s base) {m : Mem} (a : Fin 22)
     (hv : ∀ j < 8, limbs s.mem base X2 j = limbs m base (slot a.val) j)
     (hca : ∀ j < 8, limbs m base (slot a.val) j < 2 ^ 118) :
-    WP isa (.block reduceX2) s fun t =>
+    WP isa Impl.X448.AArch64.Fast.reduceCall s fun t =>
       VG.Proof.X448.AArch64.Bounded t.mem base X2 ∧ VG.Proof.X448.AArch64.fe t.mem base X2 = (E m base a).val ∧
-      FieldMem base X2 s.mem t.mem ∧ Keeps workRegs s t := by
-  rw [reduceX2, WP.block_append_iff]
-  refine WP.mono (VG.Proof.Curve448.AArch64.toLegacy_ok' hs (o := X2) (by decide) (by decide)
-    (fun i hi => by rw [hv i hi]; exact hca i hi)) fun v ⟨vk, vb, vf⟩ => ?_
-  have hsv := hs.of_keeps vk.1 (by decide)
-  refine WP.mono (VG.Proof.X448.AArch64.freeze_ok hsv vb) fun t ⟨tb, tv, tm, tk⟩ => ?_
-  refine ⟨tb, ?_, vk.2.trans tm, (vk.1.mono (fun r hr => List.mem_cons_of_mem _ hr)).trans tk⟩
-  have hF : VG.Proof.X448.toFe (VG.Proof.X448.AArch64.fe v.mem base X2) = E m base a := by
-    have : VG.Proof.X448.AArch64.F v.mem base X2 = VG.Proof.Curve448.AArch64.F s.mem base X2 := vf
-    rw [show VG.Proof.X448.toFe (VG.Proof.X448.AArch64.fe v.mem base X2) = VG.Proof.X448.AArch64.F v.mem base X2
-      from rfl, this]
-    exact congrArg VG.Proof.X448.toFe (VG.Proof.X448.Wide.valN_congr hv)
-  rw [tv, ← hF, VG.Proof.X448.toFe_val]
+      FieldMem base X2 s.mem t.mem ∧ Keeps reduceRegs s t := by
+  refine WP.mono (VG.Proof.X448.AArch64.Fast.reduceCall_ok hs (fun i hi => by rw [hv i hi]; exact hca i hi))
+    fun t ⟨tb, tv, tm, tk⟩ => ⟨tb, ?_, tm, tk⟩
+  rw [tv]
+  exact congrArg Fin.val (congrArg VG.Proof.X448.toFe (VG.Proof.X448.Wide.valN_congr hv))
 
 /-- `canon a`: slot `a` (limbs below `2^118`) fully reduced into `X2`, as sixteen 28-bit limbs. -/
 theorem canonF_ok {s : State} {base : Addr} (hs : Scr s base) (a : Fin 22) (ha : a ≠ 1)
     (hca : ∀ j < 8, limbs s.mem base (slot a.val) j < 2 ^ 118) :
-    WP isa (.block (canon a.val)) s fun t =>
+    WP isa (canon a.val) s fun t =>
       VG.Proof.X448.AArch64.Bounded t.mem base X2 ∧ VG.Proof.X448.AArch64.fe t.mem base X2 = (E s.mem base a).val ∧
-      FieldMem base X2 s.mem t.mem ∧ Keeps workRegs s t := by
+      FieldMem base X2 s.mem t.mem ∧ Keeps reduceRegs s t := by
   have hal := a.isLt
   have hne : a.val ≠ 1 := fun e => ha (Fin.ext e)
-  rw [canon, WP.block_append_iff]
+  rw [canon, WP.seq_iff]
   refine WP.mono (VG.Proof.Curve448.AArch64.copy_ok hs (o := X2) (a := slot a.val) (by decide)
     (by simp only [slot]; omega_arith) (by decide) (by simp only [slot]; omega_arith)
     (Or.inr (by simp only [X2, slot]; omega_arith))) fun u ⟨ul, uo, uk⟩ => ?_
   refine WP.mono (reduceX2_ok (hs.of_keeps uk (by decide)) a ul hca) fun t ⟨tb, tv, tm, tk⟩ =>
-    ⟨tb, tv, (FieldMem.output uo).trans tm, (uk.mono (fun r hr => List.mem_cons_of_mem _ hr)).trans tk⟩
+    ⟨tb, tv, (FieldMem.output uo).trans tm, (uk.mono (fun r hr => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr))).trans tk⟩
 
 /-! ## The passes of `eqSlots` -/
 
@@ -77,8 +69,8 @@ theorem copy16_x8 (o a : Nat) : ∀ i ∈ VG.Impl.X448.AArch64.copy o a, clobber
     or_false] at hi
   obtain ⟨_, _, rfl | rfl⟩ := hi <;> rfl
 
-theorem reduceX2_x8 : ∀ i ∈ reduceX2, clobbers i .x8 = false := by
-  have h := instrs_keeps (c := (.block reduceX2 : Prog isa)) (rs := [.x8]) (by decide +kernel)
+theorem reduceX2_x8 : ∀ i ∈ instrs Impl.X448.AArch64.Fast.reduceCall, clobbers i .x8 = false := by
+  have h := instrs_keeps (c := Impl.X448.AArch64.Fast.reduceCall) (rs := [.x8]) (by decide +kernel)
   intro i hi
   have := List.all_eq_true.mp h i hi
   simpa using this
@@ -87,7 +79,7 @@ theorem reduceX2_x8 : ∀ i ∈ reduceX2, clobbers i .x8 = false := by
 theorem passRest_x8 (a b : Nat) :
     ∀ i ∈ instrs (.seq (.ite (.nonzero .x .x8) (.block (VG.Impl.Curve448.AArch64.copy X2 (slot a)))
       (.block (VG.Impl.X448.AArch64.copy CAN X2 ++ VG.Impl.Curve448.AArch64.copy X2 (slot b))))
-      (.block reduceX2) : Prog isa), clobbers i .x8 = false := by
+      Impl.X448.AArch64.Fast.reduceCall : Prog isa), clobbers i .x8 = false := by
   intro i hi
   simp only [instrs, List.mem_append] at hi
   rcases hi with (h | h | h) | h
@@ -131,7 +123,7 @@ theorem eqLoop_ok {s : State} {base : Addr} (hs : Scr s base) (a b : Fin 22)
     (hca : ∀ j < 8, limbs s.mem base (slot a.val) j < 2 ^ 118) (hcb : ∀ j < 8, limbs s.mem base (slot b.val) j < 2 ^ 118)
     (ha : a ≠ 1) (hb1 : b ≠ 1) (h8 : s.gpr .x8 = BitVec.ofNat 64 2) :
     WP isa (.loop (eqPass a.val b.val) (.nonzero .x .x8)) s fun t =>
-      Keeps workRegs s t ∧ CFrame base s.mem t.mem ∧
+      Keeps reduceRegs s t ∧ CFrame base s.mem t.mem ∧
       VG.Proof.X448.AArch64.Bounded t.mem base X2 ∧ VG.Proof.X448.AArch64.fe t.mem base X2 = (E s.mem base b).val ∧
       VG.Proof.X448.AArch64.Bounded t.mem base CAN ∧
       VG.Proof.X448.AArch64.fe t.mem base CAN = (E s.mem base a).val := by
@@ -140,7 +132,7 @@ theorem eqLoop_ok {s : State} {base : Addr} (hs : Scr s base) (a b : Fin 22)
   have hbl := b.isLt
   have hbe : b.val ≠ 1 := fun e => hb1 (Fin.ext e)
   refine WP.loop (M := isa) (fun n (t : State) => (n = 1 ∨ n = 2) ∧ t.gpr .x8 = BitVec.ofNat 64 n ∧
-      Keeps workRegs s t ∧ CFrame base s.mem t.mem ∧
+      Keeps reduceRegs s t ∧ CFrame base s.mem t.mem ∧
       (n = 1 → VG.Proof.X448.AArch64.Bounded t.mem base X2 ∧
         VG.Proof.X448.AArch64.fe t.mem base X2 = (E s.mem base a).val)) ?_ 2 s
     ⟨.inr rfl, h8, Keeps.refl _ _, CFrame.refl _ _, fun h => absurd h (by decide)⟩
@@ -149,12 +141,12 @@ theorem eqLoop_ok {s : State} {base : Addr} (hs : Scr s base) (a b : Fin 22)
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega_arith⟩
   refine WP.seq (WP.mono (dec8_ok t (n := k) (by omega_arith) ct) fun u ⟨cu, ku, mu⟩ => ?_)
   have hu : Scr u base := ht.of_keeps ku (by decide)
-  have kU : Keeps workRegs s u := kt.trans (ku.mono (by decide))
+  have kU : Keeps reduceRegs s u := kt.trans (ku.mono (by decide))
   have fU : CFrame base s.mem u.mem := by rw [mu]; exact ft
   rcases (by omega_arith : k = 0 ∨ k = 1) with rfl | rfl
   · -- The second pass: slot `a`'s result into `CAN`, slot `b` reduced, and done.
     obtain ⟨bt, et⟩ := e1 rfl
-    refine WP.mono (WP.gpr (r := .x8) (Q := fun w => Keeps workRegs s w ∧ CFrame base s.mem w.mem ∧
+    refine WP.mono (WP.gpr (r := .x8) (Q := fun w => Keeps reduceRegs s w ∧ CFrame base s.mem w.mem ∧
         VG.Proof.X448.AArch64.Bounded w.mem base X2 ∧ VG.Proof.X448.AArch64.fe w.mem base X2 = (E s.mem base b).val ∧
         VG.Proof.X448.AArch64.Bounded w.mem base CAN ∧
         VG.Proof.X448.AArch64.fe w.mem base CAN = (E s.mem base a).val) ?_ (passRest_x8 a.val b.val))
@@ -174,14 +166,14 @@ theorem eqLoop_ok {s : State} {base : Addr} (hs : Scr s base) (a b : Fin 22)
     refine WP.mono (reduceX2_ok (hv.of_keeps kv' (by decide)) b hl hcb) fun w ⟨wb, wf, wm, wk⟩ => ?_
     have cw : ∀ j < 16, limbs w.mem base CAN j = limbs u.mem base X2 j := fun j hj => by
       rw [fieldMem_can wm hj, ov'.limbs (by decide) (by decide) hj, lv j hj]
-    refine ⟨((kU.trans (kv.mono (fun r hr => List.mem_cons_of_mem _ hr))).trans
-        (kv'.mono (fun r hr => List.mem_cons_of_mem _ hr))).trans wk,
+    refine ⟨((kU.trans (kv.mono (fun r hr => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr)))).trans
+        (kv'.mono (fun r hr => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr)))).trans wk,
       (fV.trans (CFrame.of_field (FieldMem.output ov'))).trans (CFrame.of_field wm), wb, wf,
       fun j hj => by rw [cw j hj, mu]; exact bt j hj, ?_⟩
     rw [← et, ← mu]
     exact VG.Proof.X448.valN_congr fun j hj => cw j hj
   · -- The first pass: slot `a` reduced, and on to the second.
-    refine WP.mono (WP.gpr (r := .x8) (Q := fun w => Keeps workRegs s w ∧ CFrame base s.mem w.mem ∧
+    refine WP.mono (WP.gpr (r := .x8) (Q := fun w => Keeps reduceRegs s w ∧ CFrame base s.mem w.mem ∧
         VG.Proof.X448.AArch64.Bounded w.mem base X2 ∧ VG.Proof.X448.AArch64.fe w.mem base X2 = (E s.mem base a).val)
         ?_ (passRest_x8 a.val b.val))
       fun w ⟨⟨kw, fw, bw, ew⟩, w8⟩ => .inr ⟨by simp only [eval, State.read, BitVec.setWidth_eq, w8, cu]; decide,
@@ -194,7 +186,7 @@ theorem eqLoop_ok {s : State} {base : Addr} (hs : Scr s base) (a b : Fin 22)
     have hl : ∀ j < 8, limbs v.mem base X2 j = limbs s.mem base (slot a.val) j := fun j hj => by
       rw [lv j hj, fU.limbs ha (by omega_arith)]
     refine WP.mono (reduceX2_ok (hu.of_keeps kv (by decide)) a hl hca) fun w ⟨wb, wf, wm, wk⟩ =>
-      ⟨(kU.trans (kv.mono (fun r hr => List.mem_cons_of_mem _ hr))).trans wk,
+      ⟨(kU.trans (kv.mono (fun r hr => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr)))).trans wk,
         (fU.trans (CFrame.of_field (FieldMem.output ov))).trans (CFrame.of_field wm), wb, wf⟩
 
 /-- `eqSlots a b`: `x20 |= c`, with `c = 0` exactly when slots `a` and `b` hold the same element. -/
