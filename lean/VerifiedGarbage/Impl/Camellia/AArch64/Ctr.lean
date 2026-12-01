@@ -2,11 +2,12 @@ module
 
 public import VerifiedGarbage.Impl.Camellia.AArch64.Prepared
 public import VerifiedGarbage.Impl.Modes.AArch64.Ctr
+public import VerifiedGarbage.Impl.Modes.AArch64.Ecb
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 public import VerifiedGarbage.Impl.StackScratch.AArch64
 
 /-!
-# Camellia-CTR, bitsliced, on AArch64
+# Camellia-CTR and ECB, bitsliced, on AArch64
 
 `ctr(schedule = x0, rounds = x1, ctr = x2, data = x3, n = x4, scratch = x5)`:
 `vg_camellia_ctr`, the modes' generic CTR (`Impl/Modes/AArch64/Ctr.lean`)
@@ -45,6 +46,11 @@ def dirCore (d : Dir) : Impl.Modes.AArch64.Core where
   keyRegs := [.x0, .x1]
   dataReg := .x23
   leftReg := .x24
+
+/-- `ecb dir(schedule = x0, rounds = x1, data = x2, n = x3, scratch = x4)`:
+`vg_camellia_ecb_encrypt` and `vg_camellia_ecb_decrypt` with their working
+space in the scratch buffer. -/
+def ecb (d : Dir) : Prog isa := (dirCore d).ecb .x2 .x3 .x4
 
 /-- Camellia's core for encryption. -/
 abbrev modeCore : Impl.Modes.AArch64.Core := dirCore .encrypt
