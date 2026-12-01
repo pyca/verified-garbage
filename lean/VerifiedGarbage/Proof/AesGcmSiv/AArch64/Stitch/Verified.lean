@@ -260,7 +260,7 @@ theorem ctrFinish_ok {p : Prm} (L : Lay p) {H : Spec.Gcm.Block} {m₀ : Mem} {rd
 
 theorem ctrBatch_ok (e3 : Bool) {p : Prm} (L : Lay p) {t : State} (E : Env p t) {icb : List Byte}
     (C : CtrSt p.W icb 0 t.mem) (hnb : 1 ≤ p.n / 128) :
-    WP isa (.seq (.block (ctrSetup ++ batches)) (.seq (byRounds (ctrLoop e3)) (.block ctrFinish))) t
+    WP isa (.seq (.block (ctrSetup ++ batches)) (.seq (ctrCall e3) (.block ctrFinish))) t
       (BatchPost p (Spec.GcmSiv.ctxCiph t.mem (p.W + BitVec.ofNat 64 240) p.R) icb (bytesAt t.mem p.D p.n) t) := by
   obtain hWn := L.hWn
   have hn := L.n_lt
@@ -306,9 +306,7 @@ theorem ctrBatch_ok (e3 : Bool) {p : Prm} (L : Lay p) {t : State} (E : Env p t) 
     rd := rfl
     wr := rfl }
   refine WP.seq (WP.of_runBlock ⟨t₁, run₁, WP.seq ?_⟩)
-  refine WP.mono (byRounds_ok (P := CInv σ t₁ 0 0) L.rounds3 E₁.x22
-    (fun s' hg _ hm hsp hrd hwr => hI.of_x1314 hg hm hsp hrd hwr)
-    (fun s hs => ctrLoop_ok e3 hp (by rw [E₁.x19]) x15₁ (by rw [rd₁, wr₁]) wr₁ hs)) fun t₂ I => ?_
+  refine WP.mono (ctrCall_ok e3 hp (by rw [E₁.x19]) x15₁ E₁.x22 (by rw [rd₁, wr₁]) wr₁ hI) fun t₂ I => ?_
   obtain E₂ : Env p t₂ := E₁.keep (fun r hr => I.gpr r (by
     simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)) (by rw [I.sp]) I.rd I.wr
@@ -319,7 +317,7 @@ theorem ctrBatch_ok (e3 : Bool) {p : Prm} (L : Lay p) {t : State} (E : Env p t) 
 /-- The batches, if the data has one. -/
 theorem ctrBatches_ok (e3 : Bool) {p : Prm} (L : Lay p) {t : State} (E : Env p t) {icb : List Byte}
     (C : CtrSt p.W icb 0 t.mem) :
-    WP isa (ifBatch (.seq (.block (ctrSetup ++ batches)) (.seq (byRounds (ctrLoop e3)) (.block ctrFinish)))) t
+    WP isa (ifBatch (.seq (.block (ctrSetup ++ batches)) (.seq (ctrCall e3) (.block ctrFinish)))) t
       (BatchPost p (Spec.GcmSiv.ctxCiph t.mem (p.W + BitVec.ofNat 64 240) p.R) icb (bytesAt t.mem p.D p.n) t) := by
   obtain hWn := L.hWn
   have hn := L.n_lt
@@ -526,26 +524,30 @@ structure OBatchPost (p : Prm) (ciph : Spec.GcmSiv.Cipher) (icb x : List Byte) (
 
 theorem openBatch_ok (hP : PrepPow) (gh : Gh8Ok) (e3 : Bool) {p : Prm} (L : Lay p) {t : State} (E : Env p t)
     {icb : List Byte} (C : CtrSt p.W icb 0 t.mem) (hnb : 1 ≤ p.n / 128) :
-    WP isa (.seq (.block (tblBuild ++ ctrSetup ++ batches ++ ghSetup))
-      (.seq (byRounds (openLoop e3)) (.block (ctrFinish ++ ghFinish)))) t
+    WP isa (openBatches e3) t
       (OBatchPost p (Spec.GcmSiv.ctxCiph t.mem (p.W + BitVec.ofNat 64 240) p.R) icb (bytesAt t.mem p.D p.n) t) := by
   obtain hWn := L.hWn
   have hn := L.n_lt
   have hww := L.ww
-  rw [List.append_assoc, List.append_assoc, WP.seq_iff, WP.block_append_iff]
-  refine WP.mono (tblBuild_ok hP (by rw [E.x19]; exact E.perm.wR (by decide)) (by rw [E.x19]; exact E.perm.wW (by decide)))
-    fun s₁ ⟨tok₁, f₁, g₁, sp₁, rd₁, wr₁⟩ => ?_
-  obtain E₁ : Env p s₁ := E.keep (fun r hr => g₁ r (by simp at hr; rcases hr with h|h|h|h|h|h|h|h <;> subst h <;> decide)
-    (by simp at hr; rcases hr with h|h|h|h|h|h|h|h <;> subst h <;> decide)
-    (by simp at hr; rcases hr with h|h|h|h|h|h|h|h <;> subst h <;> decide)) sp₁ rd₁ wr₁
+  unfold openBatches
+  refine WP.seq (WP.mono (tblCall_ok hP (by rw [E.x19]; exact E.perm.wR (by decide)) (by rw [E.x19]; exact E.perm.wW (by decide)))
+    fun s₁ ⟨tok₁, f₁, g₁, sp₁, rd₁, wr₁⟩ => ?_)
+  obtain E₁ : Env p s₁ := E.keep (fun r hr => g₁ r (by
+    simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)) sp₁ rd₁ wr₁
   rw [E.x19] at tok₁ f₁
-  rw [WP.block_append_iff]
   obtain ⟨s₂, run₂, x10₂, x15₂, o₂, m₂, sp₂, rd₂, wr₂⟩ := ctrSet_ok E₁
-  refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
   obtain E₂ : Env p s₂ := E₁.keep (fun r hr => o₂ r (by
     simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)) sp₂ rd₂ wr₂
-  refine WP.mono (ghPre_ok L E₂) fun s₃ ⟨x9₃, x11₃, c₃, y₃, o₃, m₃, sp₃, rd₃, wr₃⟩ => ?_
+  refine WP.seq (WP.block_append_iff.mpr (WP.of_runBlock ⟨s₂, run₂, ?_⟩))
+  obtain ⟨s₃, run₃, x9₃, x11₃, o₃, m₃, sp₃, rd₃, wr₃⟩ : ∃ s₃ : State, runBlock isa firstBatch s₂ = some s₃ ∧
+      s₃.gpr .x9 = p.D + BitVec.ofNat 64 (128 * 0) ∧ s₃.gpr .x11 = BitVec.ofNat 64 (1 - 0) ∧
+      Others [.x9, .x11] s₂ s₃ ∧ s₃.mem = s₂.mem ∧ s₃.sp = s₂.sp ∧ s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr := by
+    refine ⟨_, by simp only [firstBatch]; grun [], ?_, ?_, by others_tac, (by rfl), (by rfl), (by rfl), (by rfl)⟩
+    · simp [gpr_write, E₂.x25]
+    · simp [gpr_write]
+  refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
   obtain E₃ : Env p s₃ := E₂.keep (fun r hr => o₃ r (by
     simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)) sp₃ rd₃ wr₃
@@ -599,7 +601,27 @@ theorem openBatch_ok (hP : PrepPow) (gh : Gh8Ok) (e3 : Bool) {p : Prm} (L : Lay 
       show (p.W + BitVec.ofNat 64 240).toNat + 16 * (p.R + 1) ≤ 2 ^ 64
       rw [L.toNat_W (by omega)]; rcases L.rounds with h | h <;> rw [h] <;> omega_arith
     tbl := by show TblOk s₃.mem p.W _; rw [m₁₃]; exact tok₁ }
-  obtain hI : CInv σ s₃ 0 0 s₃ := {
+  let σ₁ : Ctx := { σ with nb := 1 }
+  have hle : σ₁.nb ≤ σ.nb := hnb
+  obtain sD : σ₁.dR.Sub σ.dR := Region.sub_prefix (by omega_arith)
+  obtain hp₁ : KPreC σ₁ := {
+    rounds := hp.rounds
+    nb1 := Nat.le_refl 1
+    n16 := by show 128 * 1 < 2 ^ 64; decide
+    k_in := hp.k_in
+    c_in := hp.c_in
+    d_in := by
+      obtain ⟨r, hr, hc⟩ := hp.d_in
+      refine ⟨r, hr, ?_⟩
+      simp only [Region.Contains] at hc
+      show (p.D - r.base).toNat + 128 * 1 ≤ r.len
+      change (p.D - r.base).toNat + 128 * (p.n / 128) ≤ r.len at hc
+      omega_arith
+    d_k := hp.d_k.sub_left sD
+    d_c := hp.d_c.sub_left sD
+    wrap_c := hp.wrap_c
+    wrap_k := hp.wrap_k }
+  obtain hI : CInv σ₁ s₃ 0 0 s₃ := {
     le := Nat.zero_le _
     x9 := x9₃
     x10 := by
@@ -616,16 +638,76 @@ theorem openBatch_ok (hP : PrepPow) (gh : Gh8Ok) (e3 : Bool) {p : Prm} (L : Lay 
     wr := rfl }
   have x19₃ : s₃.gpr .x19 = p.W := E₃.x19
   obtain x15₃ : s₃.gpr .x15 = p.W + BitVec.ofNat 64 240 := by rw [o₃ _ (by decide), x15₂]
-  refine WP.seq (WP.mono (byRounds_ok (P := fun s' => CInv σ s₃ 0 0 s' ∧ s'.v = s₃.v) L.rounds3 E₃.x22
-    (fun s' hg hv hm hsp hrd hwr => ⟨hI.of_x1314 hg hm hsp hrd hwr, hv⟩)
-    (fun s ⟨hs, hv⟩ => openLoop_ok hp gh (y := blockAt t.mem (p.W + BitVec.ofNat 64 80)) x19₃ x15₃
-      (by rw [rd₃, wr₃, rd₂, wr₂, rd₁, wr₁]) (by rw [wr₃, wr₂, wr₁]) e3 hs (by rw [hv, y₃, hY]) (by rw [hv]; exact c₃)))
-    fun s₄ O => ?_)
+  have hrw : s₃.rd ++ s₃.wr = t.rd ++ t.wr := by rw [rd₃, wr₃, rd₂, wr₂, rd₁, wr₁]
+  have hw₃ : s₃.wr = t.wr := by rw [wr₃, wr₂, wr₁]
+  refine WP.seq (WP.mono (ctrCall_ok e3 hp₁ x19₃ x15₃ E₃.x22 hrw hw₃ hI) fun u I₁ => ?_)
+  obtain Eu : Env p u := E₃.keep (fun r hr => I₁.gpr r (by
+    simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)) I₁.sp I₁.rd I₁.wr
+  obtain hYu : blockAt u.mem (p.W + BitVec.ofNat 64 80) = blockAt t.mem (p.W + BitVec.ofNat 64 80) := by
+    rw [Proof.AesGcm.AArch64.blockAt_frame I₁.frame (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      exact ((L.d_w' (by decide)).sub_left (Region.sub_prefix (by
+        show 128 * 1 ≤ p.n; omega_arith))).symm)]
+    exact (congrArg (blockAt · _) m₃).trans hY
+  refine WP.seq (WP.block_append_iff.mpr (WP.mono (ghPre_ok L Eu)
+    fun w ⟨x9w, x11w, cw, yw, ow, mw, spw, rdw, wrw⟩ => ?_))
+  rw [WP.block_cons_iff]
+  refine ⟨_, exec_subImm_x (imm := 1) (by decide), WP.block_nil ?_⟩
+  obtain O₁ : OInv σ (blockAt t.mem (p.W + BitVec.ofNat 64 80)) s₃ 1 0
+      (w.write .x .x11 (w.read .x .x11 - BitVec.ofNat 64 1)) := {
+    ci := {
+      le := hnb
+      x9 := by rw [gpr_write_of_ne _ _ _ (by decide)]; exact x9w
+      x10 := by
+        have h := I₁.x10
+        simp only [State.read] at h ⊢
+        rw [gpr_write_of_ne _ _ _ (by decide), ow _ (by decide)]; exact h
+      x11 := by
+        simp only [gpr_write_self, State.read, BitVec.setWidth_eq]
+        rw [x11w, Nat.sub_zero, Offset.ofNat_sub_ofNat (by omega_arith)]
+      gpr := fun r hr => by
+        rw [gpr_write_of_ne _ _ _ (fun h => hr (by simp [h, kRegs])), ow r (fun h => hr
+          ((by decide : ∀ q ∈ [Reg.x9, .x11, .x12], q ∈ kRegs) r h)), I₁.gpr r hr]
+      data := fun i hi => by
+        rw [mem_write, mw]
+        by_cases hi1 : i < 16 * (8 * 1)
+        · exact I₁.data i hi1
+        · rw [I₁.frame _ (fun r hr => by
+            simp only [List.mem_singleton] at hr; subst hr
+            intro hc
+            change (p.D + BitVec.ofNat 64 i - p.D).toNat + 1 ≤ 128 * 1 at hc
+            change i < 16 * (8 * (p.n / 128)) at hi
+            rw [Offset.add_sub_cancel_left, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_arith)] at hc
+            omega_arith), ite_eq_right (by omega_arith)]
+          exact (BitVec.xor_zero).symm
+      frame := by
+        rw [mem_write, mw]
+        exact I₁.frame.sub fun r hr => by
+          simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, List.mem_singleton_self _, sD⟩
+      sp := by rw [sp_write, spw, I₁.sp]
+      rd := by rw [rd_write, rdw, I₁.rd]
+      wr := by rw [wr_write, wrw, I₁.wr] }
+    y := by rw [v_write, yw, hYu]; rfl
+    cr := by rw [v_write]; exact cw }
+  refine WP.seq (WP.mono (Q := OInv σ (blockAt t.mem (p.W + BitVec.ofNat 64 80)) s₃ σ.nb (σ.nb - 1)) ?_ fun z Oz => ?_)
+  · refine WP.ite (decide (σ.nb - 1 = 0)) (eval_zero O₁.ci.x11 (by show p.n / 128 - 1 < 2 ^ 64; omega_arith)) (fun h => ?_) (fun h => ?_)
+    · have h' : p.n / 128 - 1 = 0 := of_decide_eq_true h
+      have e : σ.nb = 1 := (show p.n / 128 = 1 by omega_arith)
+      exact WP.block_nil (by rw [e]; exact O₁)
+    · have h' : ¬ p.n / 128 - 1 = 0 := of_decide_eq_false h
+      have h2 : 1 < σ.nb := (show 1 < p.n / 128 by omega_arith)
+      exact byRounds_ok (P := OInv σ (blockAt t.mem (p.W + BitVec.ofNat 64 80)) s₃ 1 0) L.rounds3
+        ((O₁.ci.gpr _ (by decide)).trans E₃.x22)
+        (fun s' hg hv hm hsp hrd hwr => ⟨O₁.ci.of_regs (fun r hr => by
+          simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+          exact hg r hr.1 hr.2.1) hm hsp hrd hwr, by rw [hv]; exact O₁.y, by rw [hv]; exact O₁.cr⟩)
+        (fun s hs => openLoop_ok hp gh x19₃ x15₃ hrw hw₃ e3 h2 hs)
+  refine WP.block_append_iff.mpr (WP.block_append_iff.mpr (WP.mono (openLast_ok hp gh x19₃ hrw e3 Oz) fun s₄ O => ?_))
   -- The counter's word and `Y` stored back.
   obtain E₄ : Env p s₄ := E₃.keep (fun r hr => O.ci.gpr r (by
     simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)) O.ci.sp O.ci.rd O.ci.wr
-  rw [WP.block_append_iff]
   refine WP.mono (ctrFinish_ok L C₃ O.ci E₄) fun s₅ ⟨E₅, rd₅, wr₅, v₅, C₅, d₅, f₅, fw₅⟩ => ?_
   refine WP.mono (ghFinish_ok (p := p) (s := s₅) E₅.x19 (by rw [wr₅, O.ci.wr, wr₃, wr₂, wr₁]; exact E.perm.wW (by decide)))
     fun s₆ ⟨b₆, f₆, g₆, sp₆, rd₆, wr₆⟩ => ?_
@@ -666,8 +748,7 @@ theorem openBatch_ok (hP : PrepPow) (gh : Gh8Ok) (e3 : Bool) {p : Prm} (L : Lay 
 /-- The batches, if the data has one. -/
 theorem openBatches_ok (hP : PrepPow) (gh : Gh8Ok) (e3 : Bool) {p : Prm} (L : Lay p) {t : State} (E : Env p t)
     {icb : List Byte} (C : CtrSt p.W icb 0 t.mem) :
-    WP isa (ifBatch (.seq (.block (tblBuild ++ ctrSetup ++ batches ++ ghSetup))
-      (.seq (byRounds (openLoop e3)) (.block (ctrFinish ++ ghFinish))))) t
+    WP isa (ifBatch (openBatches e3)) t
       (OBatchPost p (Spec.GcmSiv.ctxCiph t.mem (p.W + BitVec.ofNat 64 240) p.R) icb (bytesAt t.mem p.D p.n) t) := by
   obtain hWn := L.hWn
   have hn := L.n_lt
@@ -1483,7 +1564,7 @@ theorem seal_keepsV (e3 : Bool) (v : GcmImpl) : (Stitch.«seal» e3 v.callees).a
   simp only [Stitch.«seal», keys, derive, expand, Stitch.polyval, Stitch.polyData, Stitch.ifBatch, absorb, absTail,
     absTailPre, chunk, chunkPre, chunkLen, revLoop, lens, tag, tagOut, Stitch.crypt, Stitch.cryptRest, cryptBlock,
     cryptTail, callCtr, callKey, callGh, Impl.AesGcm.AArch64.copyLoop, Impl.AesGcm.AArch64.xorLoop,
-    Stitch.ghLoop, Stitch.ctrLoop, Impl.Gcm.AArch64.Stitch.byRounds, GcmImpl.callees, Code.allInstrs,
+    Stitch.ghLoop, Stitch.tblCall, Stitch.ctrCall, Stitch.ctrLoop, Impl.Gcm.AArch64.Stitch.byRounds, GcmImpl.callees, Code.allInstrs,
     v.ctr.keepsV, v.key.keepsV, v.gh.keepsV]
   all_goals decide +kernel
 
@@ -1491,7 +1572,7 @@ theorem open_keepsV (e3 : Bool) (v : GcmImpl) : (Stitch.«open» e3 v.callees).a
   cases e3 <;>
   simp only [Stitch.«open», keys, derive, expand, Stitch.openData, Stitch.ifBatch, absorb, absTail, absTailPre, chunk,
     chunkPre, chunkLen, revLoop, lens, tag, recv, Stitch.cryptRest, cryptBlock, cryptTail, mask, callCtr, callKey,
-    callGh, Impl.AesGcm.AArch64.copyLoop, Impl.AesGcm.AArch64.xorLoop, Stitch.openLoop,
+    callGh, Impl.AesGcm.AArch64.copyLoop, Impl.AesGcm.AArch64.xorLoop, Stitch.openBatches, Stitch.tblCall, Stitch.ctrCall, Stitch.ctrLoop, Stitch.openLoop,
     Impl.Gcm.AArch64.Stitch.byRounds, GcmImpl.callees, Code.allInstrs, v.ctr.keepsV, v.key.keepsV, v.gh.keepsV]
   all_goals decide +kernel
 
