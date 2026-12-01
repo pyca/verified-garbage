@@ -91,8 +91,14 @@ def chunk (sve : Bool) : Prog isa :=
 def check : List Instr :=
   [.lsr .x .x5 .x2 6,.subImm .x .x5 .x5 8,.lsr .x .x5 .x5 63]
 
-def enter : List Instr := Mixed5.enter ++ ([.strq .v8 .x3 128,.strq .v9 .x3 144] : List Instr)
-def leave : List Instr := ([.ldrq .v8 .x3 128,.ldrq .v9 .x3 144] : List Instr) ++ Mixed5.leave
+/-- Our caller's registers that a function of one chunk uses, with our return
+address, and where they are saved in the working space (`x3`). -/
+def saved : List (Reg × Nat) := [(.x20, 256), (.x19, 264), (.x26, 272), (.x30, 280)]
+
+def enter : List Instr := saved.map (fun (r, d) => .str .x r .x3 d) ++
+  ([.addImm .x .x20 .x3 0, .strq .v8 .x3 128, .strq .v9 .x3 144] : List Instr)
+def leave : List Instr := ([.ldrq .v8 .x3 128,.ldrq .v9 .x3 144] : List Instr) ++
+  saved.map (fun (r, d) => .ldr .x r .x3 d)
 
 /-- Our caller's registers the stream's chunks use, and where they are saved
 in the working space (`x3`). -/

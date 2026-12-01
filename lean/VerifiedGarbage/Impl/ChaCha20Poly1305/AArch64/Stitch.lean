@@ -83,17 +83,17 @@ encrypting, in place, the chunk's data (`x26`). -/
 def back (enc : Bool) (half : Nat) : Instr :=
   if enc then .addImm .x .x27 .x26 0 else .subImm .x .x27 .x20 (256 * (half + 1))
 
-/-- The kernel's chunk, its two phases (functions if `call`) absorbing `l₀ + 5 k₀` blocks from where
+/-- The kernel's chunk, its two phases (functions if `c₀` and `c₁`) absorbing `l₀ + 5 k₀` blocks from where
 `st₀` points `x20` and `l₁ + 5 k₁` from where `st₁` does, each ending with
 `bk₀` or `bk₁`, and its data XORed from `r` (`finishCall`). -/
-def chunkWith (sve call : Bool) (st₀ st₁ : Instr) (l₀ k₀ l₁ k₁ : Nat) (bk₀ bk₁ : Instr) (r : Reg) : Prog isa :=
-  .seq Mixed8.prepareVec (.seq (phaseWith sve call st₀ .x26 l₀ k₀ bk₀)
-    (.seq Mixed8.secondVec (.seq (phaseWith sve call st₁ .x20 l₁ k₁ bk₁) (.seq (Mixed8.spill 64) (finishCall r)))))
+def chunkWith (sve c₀ c₁ : Bool) (st₀ st₁ : Instr) (l₀ k₀ l₁ k₁ : Nat) (bk₀ bk₁ : Instr) (r : Reg) : Prog isa :=
+  .seq Mixed8.prepareVec (.seq (phaseWith sve c₀ st₀ .x26 l₀ k₀ bk₀)
+    (.seq Mixed8.secondVec (.seq (phaseWith sve c₁ st₁ .x20 l₁ k₁ bk₁) (.seq (Mixed8.spill 64) (finishCall r)))))
 
 /-- One chunk of 512 bytes from the source at `x27` to the destination at `x1`,
 with 32 blocks of Poly1305. -/
 def chunk (sve enc : Bool) : Prog isa :=
-  chunkWith sve true (start enc 0) (start enc 1) 1 3 1 3 (back enc 0) (back enc 1) .x27
+  chunkWith sve true true (start enc 0) (start enc 1) 1 3 1 3 (back enc 0) (back enc 1) .x27
 
 /-- A chunk, then the counter and the pointers advanced (as `Mixed8.bodyFrom`). -/
 def body (sve enc : Bool) : Prog isa :=
@@ -124,19 +124,18 @@ phase points `x20` at its part, sixteen blocks in the first and twelve in the
 second (two, and then two after each double round), and to where it sets `x27`
 back. -/
 
-/-- A chunk of the kernel absorbing 448 bytes from `x27`, with no call:
-`bulkPad` is a function that keeps its link where they keep theirs. -/
+/-- A chunk of the kernel absorbing 448 bytes from `x27`; its first phase is the chunks'. -/
 def chunkPad (sve : Bool) : Prog isa :=
-  chunkWith sve false (.addImm .x .x20 .x27 0) (.addImm .x .x20 .x27 256) 1 3 2 2
+  chunkWith sve true false (.addImm .x .x20 .x27 0) (.addImm .x .x20 .x27 256) 1 3 2 2
     (.subImm .x .x27 .x20 256) (.subImm .x .x27 .x20 448) .x1
 
-/-- `chunkPad`, with the registers it uses saved and restored. -/
+/-- `chunkPad`, with the registers it uses, and its link, saved and restored. -/
 def bulkPad (sve : Bool) : Prog isa :=
   .seq (.block Mixed8.enter) (.seq (chunkPad sve) (.block Mixed8.leave))
 
 /-- A call of `bulkPad`, which every stream's `open` shares. -/
 def bulkPadCall (sve : Bool) : Prog isa :=
-  linkCall .v14 ("vg_chachapoly_pad" ++ if sve then "_sve2" else "") (bulkPad sve)
+  .call ("vg_chachapoly_pad" ++ if sve then "_sve2" else "") (bulkPad sve)
 
 /-- The chunks that encrypt and those that decrypt, with and without SVE2, as
 constants (whose literals the proofs evaluate). -/

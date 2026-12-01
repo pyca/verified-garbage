@@ -650,7 +650,7 @@ structure PadPre (s : State) : Prop where
   win : ∀ r ∈ [sr s, br s], (⟨s.gpr .x27, 448⟩ : Region).Disjoint r
 
 /-- The registers `Mixed8.enter` saves, and where in the working space. -/
-abbrev gpSlots : List (Reg × Nat) := [(.x20, 256), (.x19, 264), (.x26, 272)]
+abbrev gpSlots : List (Reg × Nat) := [(.x20, 256), (.x19, 264), (.x26, 272), (.x30, 280)]
 
 theorem enter_eq : VG.Impl.ChaCha20.AArch64.Mixed8.enter =
     Spill.saveCode .x3 gpSlots ++ (([.addImm .x .x20 .x3 0] : List Instr) ++
@@ -678,7 +678,7 @@ theorem enter_ok (s : State)
   rw [enter_eq]
   refine Spill.save_ok (by decide) (fun p hp => ?_) ?_
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl <;> exact hb _ 8 (by decide)
+    rcases hp with rfl | rfl | rfl | rfl <;> exact hb _ 8 (by decide)
   let s₁ : State := { s with mem := Spill.saveMem s.mem (s.gpr .x3) s.gpr gpSlots }
   let a : State := s₁.write .x .x20 (s₁.gpr .x3 + BitVec.ofNat 64 0)
   apply WP.block_cons_iff.mpr
@@ -693,12 +693,12 @@ theorem enter_ok (s : State)
   obtain f₁ : Frame [⟨s.gpr .x3 + BitVec.ofNat 64 256, 32⟩] s.mem a.mem :=
     Spill.saveMem_frame (lo := 256) (n := 32) (fun p hp => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl <;> decide) (by decide) _ _ _
+      rcases hp with rfl | rfl | rfl | rfl <;> decide) (by decide) _ _ _
   obtain hsv : Spill.Saved (s.gpr .x3) s.gpr gpSlots u.mem :=
     (Spill.saveMem_saved (by decide) s.mem (s.gpr .x3) s.gpr).frame hf (fun p hp r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl <;>
+      rcases hp with rfl | rfl | rfl | rfl <;>
         exact Offset.disjoint _ (by decide) (by decide) (by decide))
   refine ⟨?_, fun r hr => ?_, by rw [hv]; rfl, by rw [hr]; rfl, by rw [hw]; rfl, by rw [hsp]; rfl,
     ?_, hsv, h8, h9⟩
@@ -732,7 +732,7 @@ theorem x3_off {s : State} (h : s.gpr .x3 = s.gpr .x0 + 64#64) (d : Nat) :
   rw [h, BitVec.add_assoc, ← BitVec.ofNat_add]
 
 theorem bulkPad_ok {R a : Nat} (s : State) (hp : PadPre s) (ha : Acc R a s) :
-    WP isa (bulkPad sve) s (Padded R a s) := by
+    WP isa (bulkPad sve) s fun u => Padded R a s u ∧ u.gpr .x30 = s.gpr .x30 := by
   obtain hx3 := x3_off hp.x3
   -- Regions, as offsets of the state.
   obtain hbr : br s = ⟨s.gpr .x0 + BitVec.ofNat 64 64, 320⟩ := by
@@ -851,12 +851,12 @@ theorem bulkPad_ok {R a : Nat} (s : State) (hp : PadPre s) (ha : Acc R a s) :
     he.saved.frame gfr fun p hp' r hr => by
       obtain hs : (⟨s.gpr .x3 + BitVec.ofNat 64 p.2, 8⟩ : Region).Sub (br s) := by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hp'
-        rcases hp' with rfl | rfl | rfl <;> exact Offset.sub_base _ (by decide)
+        rcases hp' with rfl | rfl | rfl | rfl <;> exact Offset.sub_base _ (by decide)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
       · exact hp.st_b.symm.sub_left hs
       · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp'
-        rcases hp' with rfl | rfl | rfl <;> exact Offset.disjoint_base _ (by decide) (by decide)
+        rcases hp' with rfl | rfl | rfl | rfl <;> exact Offset.disjoint_base _ (by decide) (by decide)
       · exact hp.d_b.symm.sub_left hs
   have hvr (d : Nat) (hd : d = 128 ∨ d = 144) :
       g.mem.read (s.gpr .x3 + BitVec.ofNat 64 d) 16 = e.mem.read (s.gpr .x3 + BitVec.ofNat 64 d) 16 := by
@@ -883,9 +883,10 @@ theorem bulkPad_ok {R a : Nat} (s : State) (hp : PadPre s) (ha : Acc R a s) :
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp'
     have := hin
     rw [g3, ← wrd, ← wwr] at this
-    rcases hp' with rfl | rfl | rfl <;> exact this _ 8 (by decide)
-  have u_of (r : Reg) (h20 : r ≠ .x20) (h19 : r ≠ .x19) (h26 : r ≠ .x26) : u.gpr r = g.gpr r := by
-    rw [hu.other r (by simp [h20, h19, h26]), wg]
+    rcases hp' with rfl | rfl | rfl | rfl <;> exact this _ 8 (by decide)
+  have u_of (r : Reg) (h20 : r ≠ .x20) (h19 : r ≠ .x19) (h26 : r ≠ .x26)
+      (h30 : r ≠ .x30) : u.gpr r = g.gpr r := by
+    rw [hu.other r (by simp [h20, h19, h26, h30]), wg]
   obtain um : u.mem = g.mem := by rw [hu.mem, wm]
   obtain hdis_enter : ∀ (R : Region), R.Disjoint (br s) → ∀ r ∈ enterR s, R.Disjoint r :=
     fun R hR r hr => hR.sub_right (henter r hr)
@@ -895,20 +896,20 @@ theorem bulkPad_ok {R a : Nat} (s : State) (hp : PadPre s) (ha : Acc R a s) :
   obtain hsrcg : source (rebase e g) = source s := by
     simp only [source, rebase_mem, rebase_of (show Reg.x0 ∉ accRegs by decide)]
     exact hsrc
-  refine ⟨by rw [u_of _ (by decide) (by decide) (by decide), g0],
-    by rw [u_of _ (by decide) (by decide) (by decide), g1],
-    by rw [u_of _ (by decide) (by decide) (by decide), g2],
-    by rw [u_of _ (by decide) (by decide) (by decide), g3], fun r hr hna => ?_,
+  refine ⟨⟨by rw [u_of _ (by decide) (by decide) (by decide) (by decide), g0],
+    by rw [u_of _ (by decide) (by decide) (by decide) (by decide), g1],
+    by rw [u_of _ (by decide) (by decide) (by decide) (by decide), g2],
+    by rw [u_of _ (by decide) (by decide) (by decide) (by decide), g3], fun r hr hna => ?_,
     by rw [hu.v, w8], by rw [hu.v, w9], by rw [hu.rd, wrd, grd], by rw [hu.wr, wwr, gwr],
-    by rw [hu.sp, wsp, hg.sp, rebase_sp, he.sp], ?_, fun k hk => ?_, ?_, ?_⟩
+    by rw [hu.sp, wsp, hg.sp, rebase_sp, he.sp], ?_, fun k hk => ?_, ?_, ?_⟩, hu.gpr (.x30, 280) (by simp)⟩
   · by_cases h20 : r = .x20
     · subst h20; exact hu.gpr (.x20, 256) (by simp)
     by_cases h19 : r = .x19
     · subst h19; exact hu.gpr (.x19, 264) (by simp)
     by_cases h26 : r = .x26
     · subst h26; exact hu.gpr (.x26, 272) (by simp)
-    rw [u_of r h20 h19 h26, hg.cs r hr h19 h26, rebase_of hna, he.gpr r h20]
-  · simp only [source, um, u_of _ (show Reg.x0 ≠ .x20 by decide) (by decide) (by decide), g0]
+    rw [u_of r h20 h19 h26 (by rintro rfl; exact hna (by decide)), hg.cs r hr h19 h26, rebase_of hna, he.gpr r h20]
+  · simp only [source, um, u_of _ (show Reg.x0 ≠ .x20 by decide) (by decide) (by decide) (by decide), g0]
     have hcn := hg.cnt
     simp only [source, rebase_mem, rebase_of (show Reg.x0 ∉ accRegs by decide), g0, e0] at hcn
     rw [hcn]
@@ -933,8 +934,8 @@ theorem bulkPad_ok {R a : Nat} (s : State) (hp : PadPre s) (ha : Acc R a s) :
       hwe 256 192 (by decide), ← Poly1305.bytesAt_add] at hga
     refine hga.frame (fun r hr => ?_) (fun d _ => ?_)
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl <;> exact u_of _ (by decide) (by decide) (by decide)
-    · simp only [Poly.rword, um, u_of _ (show Reg.x0 ≠ .x20 by decide) (by decide) (by decide)]
+      rcases hr with rfl | rfl | rfl <;> exact u_of _ (by decide) (by decide) (by decide) (by decide)
+    · simp only [Poly.rword, um, u_of _ (show Reg.x0 ≠ .x20 by decide) (by decide) (by decide) (by decide)]
 
 end VG.Proof.ChaCha20Poly1305.AArch64.Stitch
 
@@ -1146,66 +1147,58 @@ theorem bulkPad_otherV (sve : Bool) :
   · show Stitch.bulkPadSve.allInstrs _ = true; lit_decide
 
 /-- `PadPre` holds where a call's code starts. -/
-theorem padPre_linked {v : VReg} {w t : State} (h : Stitch.PadPre w) (ht : Linked v w t) : Stitch.PadPre t := by
-  obtain ⟨x0, x1, x3, x27⟩ : t.gpr .x0 = w.gpr .x0 ∧ t.gpr .x1 = w.gpr .x1 ∧ t.gpr .x3 = w.gpr .x3 ∧
-      t.gpr .x27 = w.gpr .x27 :=
-    ⟨ht.gpr _ (by decide), ht.gpr _ (by decide), ht.gpr _ (by decide), ht.gpr _ (by decide)⟩
+theorem padPre_callEntry {w : State} (h : Stitch.PadPre w) : Stitch.PadPre w.callEntry := by
+  have g (r : Reg) (hr : r ∉ linkRegs) : w.callEntry.gpr r = w.gpr r := State.callEntry_gpr w hr
+  obtain ⟨x0, x1, x3, x27⟩ : w.callEntry.gpr .x0 = w.gpr .x0 ∧ w.callEntry.gpr .x1 = w.gpr .x1 ∧
+      w.callEntry.gpr .x3 = w.gpr .x3 ∧ w.callEntry.gpr .x27 = w.gpr .x27 :=
+    ⟨g _ (by decide), g _ (by decide), g _ (by decide), g _ (by decide)⟩
   obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉, h₁₀, h₁₁⟩ := h
   simp only [VG.Proof.ChaCha20.AArch64.Mixed8.sr, VG.Proof.ChaCha20.AArch64.Mixed8.br,
     VG.Proof.ChaCha20.AArch64.Mixed8.dr] at h₆ h₇ h₈ h₁₁
   constructor <;> simp only [VG.Proof.ChaCha20.AArch64.Mixed8.sr, VG.Proof.ChaCha20.AArch64.Mixed8.br,
-    VG.Proof.ChaCha20.AArch64.Mixed8.dr, x0, x1, x3, x27, ht.rd, ht.wr] <;> with_reducible assumption
+    VG.Proof.ChaCha20.AArch64.Mixed8.dr, x0, x1, x3, x27, State.callEntry_rd, State.callEntry_wr] <;> with_reducible assumption
 
-/-- `Padded` from a state before a call, whatever `x30` is. -/
-theorem padded_link {v : VReg} (h8 : v ≠ .v8) (h9 : v ≠ .v9) {R a : Nat} {w t u : State}
-    (ht : Linked v w t) (h : Stitch.Padded R a t u)
-    (x : BitVec 64) : Stitch.Padded R a w (u.write .x .x30 x) := by
-  have g (r : Reg) (hr : r ≠ .x30) : (u.write .x .x30 x).gpr r = u.gpr r := RegUpd.gpr_write_of_ne _ _ _ hr
-  obtain ⟨x0, x1, x3, x27⟩ : t.gpr .x0 = w.gpr .x0 ∧ t.gpr .x1 = w.gpr .x1 ∧ t.gpr .x3 = w.gpr .x3 ∧
-      t.gpr .x27 = w.gpr .x27 :=
-    ⟨ht.gpr _ (by decide), ht.gpr _ (by decide), ht.gpr _ (by decide), ht.gpr _ (by decide)⟩
-  have hs : VG.Proof.ChaCha20.AArch64.Mixed8.source t = VG.Proof.ChaCha20.AArch64.Mixed8.source w := by
-    simp only [VG.Proof.ChaCha20.AArch64.Mixed8.source, x0, ht.mem]
+/-- `Padded` from a state before a call. -/
+theorem padded_link {R a : Nat} {w u : State} (h : Stitch.Padded R a w.callEntry u) :
+    Stitch.Padded R a w u := by
+  have g (r : Reg) (hr : r ∉ linkRegs) : w.callEntry.gpr r = w.gpr r := State.callEntry_gpr w hr
+  obtain ⟨x0, x1, x3, x27⟩ : w.callEntry.gpr .x0 = w.gpr .x0 ∧ w.callEntry.gpr .x1 = w.gpr .x1 ∧
+      w.callEntry.gpr .x3 = w.gpr .x3 ∧ w.callEntry.gpr .x27 = w.gpr .x27 :=
+    ⟨g _ (by decide), g _ (by decide), g _ (by decide), g _ (by decide)⟩
+  have hs : VG.Proof.ChaCha20.AArch64.Mixed8.source w.callEntry = VG.Proof.ChaCha20.AArch64.Mixed8.source w := by
+    simp only [VG.Proof.ChaCha20.AArch64.Mixed8.source, x0, State.callEntry_mem]
   exact {
-    x0 := ((g _ (by decide)).trans h.x0).trans x0
-    x1 := ((g _ (by decide)).trans h.x1).trans x1
-    x2 := ((g _ (by decide)).trans h.x2).trans (ht.gpr _ (by decide))
-    x3 := ((g _ (by decide)).trans h.x3).trans x3
-    cs := fun r hr hn => ((g r (by rintro rfl; exact hn (by decide))).trans (h.cs r hr hn)).trans
-      (ht.gpr r (preserved_not_link r hr (by rintro rfl; exact hn (by decide))))
-    v8 := h.v8.trans (ht.vec _ h8.symm)
-    v9 := h.v9.trans (ht.vec _ h9.symm)
-    rd := h.rd.trans ht.rd
-    wr := h.wr.trans ht.wr
-    sp := h.sp.trans ht.sp
-    cnt := by
-      have e := h.cnt
-      rw [hs] at e
-      simp only [VG.Proof.ChaCha20.AArch64.Mixed8.source, g .x0 (by decide)] at e ⊢
-      exact e
-    data := by have e := h.data; rw [hs] at e; simp only [x1, ht.mem] at e; exact e
+    x0 := h.x0.trans x0
+    x1 := h.x1.trans x1
+    x2 := h.x2.trans (g _ (by decide))
+    x3 := h.x3.trans x3
+    cs := fun r hr hn => (h.cs r hr hn).trans
+      (g r (preserved_not_link r hr (by rintro rfl; exact hn (by decide))))
+    v8 := h.v8
+    v9 := h.v9
+    rd := h.rd
+    wr := h.wr
+    sp := h.sp
+    cnt := by rw [h.cnt, hs]
+    data := by have e := h.data; rw [hs] at e; simp only [x1, State.callEntry_mem] at e; exact e
     frame := by
       have e := h.frame
       simp only [VG.Proof.ChaCha20.AArch64.Mixed8.sr, VG.Proof.ChaCha20.AArch64.Mixed8.br,
-        VG.Proof.ChaCha20.AArch64.Mixed8.dr, x0, x1, x3, ht.mem] at e ⊢
+        VG.Proof.ChaCha20.AArch64.Mixed8.dr, x0, x1, x3, State.callEntry_mem] at e ⊢
       exact e
     acc := by
       have e := h.acc
-      simp only [x27, ht.mem] at e
-      exact Stitch.Acc.of e (fun r hr => g r (by revert r; decide)) rfl }
+      simp only [x27, State.callEntry_mem] at e
+      exact e }
 
 /-- `bulkPad_ok` of the call, with the vector registers it keeps. -/
 theorem bulkPadCall_ok {sve : Bool} {R a : Nat} {w : State} (hp : Stitch.PadPre w) (ha : Stitch.Acc R a w) :
     WP isa (Stitch.bulkPadCall sve) w fun u => Stitch.Padded R a w u ∧
-      ∀ r ∈ preservedV, r ≠ .v8 → r ≠ .v9 → (u.v r).extractLsb' 0 64 = (w.v r).extractLsb' 0 64 :=
-  wp_linkCall (P := fun t u => Stitch.Padded R a t u ∧ ∀ r ∈ preservedV, r ≠ .v8 → r ≠ .v9 →
-      (u.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64)
-    (by cases sve
-        · show Stitch.bulkPadNeon.allInstrs _ = true; lit_decide
-        · show Stitch.bulkPadSve.allInstrs _ = true; lit_decide)
-    (fun t ht => WP.otherV (Stitch.bulkPad_ok (sve := sve) t (padPre_linked hp ht)
-      (ha.of (fun r hr => ht.gpr r (by revert r; decide)) ht.mem)) (bulkPad_otherV sve))
-    fun t u x ht ⟨hu, hv⟩ => ⟨padded_link (by decide) (by decide) ht hu x, fun r hr h8 h9 => (hv r hr h8 h9).trans (ht.low r)⟩
+      ∀ r ∈ preservedV, r ≠ .v8 → r ≠ .v9 → (u.v r).extractLsb' 0 64 = (w.v r).extractLsb' 0 64 := by
+  obtain ⟨t, u, run, ⟨⟨hu, lr⟩, hv⟩⟩ := WP.otherV (Stitch.bulkPad_ok (sve := sve) w.callEntry (padPre_callEntry hp)
+    (ha.of (fun r hr => State.callEntry_gpr w (by revert r; decide)) rfl)) (bulkPad_otherV sve)
+  exact ⟨_, u, Exec.call (call_callEntry w) run (by simp only [isa, VG.AArch64.ret, lr, ↓reduceIte]),
+    padded_link hu, hv⟩
 
 /-- `bulkPad`'s precondition, after `args` and `polyIn`. -/
 theorem padPre_of {s₀ s : State} (hp : APre false s₀) (h449 : 449 ≤ L s₀) (h511 : L s₀ ≤ 511)
