@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Call
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Fixed
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowBase
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.Points
+import VerifiedGarbage.Proof.Weierstrass.Rcb0
 import VerifiedGarbage.Proof.Ecdh.AArch64.Peer
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Lays
 import VerifiedGarbage.Proof.Ecdsa.AArch64.SlotOps
@@ -44,7 +45,18 @@ abbrev sumSl : List Nat := sumR ++ [T0, T1, T2, T3, T4, T5, DX, DY, DZ]
 addition by a call of `padd`) includes. -/
 abbrev sumW : List Nat := [T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, RX, RY, RZ]
 
+/-- The addition's formula on numbered slots is Algorithm 1. -/
+theorem formula_eq (c : VG.Impl.Ecdsa.AArch64.Cfg) : ∃ N, NumOk N ∧
+    GeneralSum.formula c = ofN N (slots c) (c.pt UX UY UZ) (c.pt RX RY RZ) (c.pt DX DY DZ) ∧
+    ∀ e : Nat → Fe c.C, (c.C.a = 0 → e 9 = 0) → (runOps N e 6, runOps N e 7, runOps N e 8) =
+      rcbAdd (e 9) (e 10) (e 11) (e 12) (e 13) (e 14) (e 15) (e 16) := by
+  unfold GeneralSum.formula
+  split
+  · next h => exact ⟨rcb0N, rcb0N_ok, rcb0_eq .., fun e h0 => by rw [rcb0N_run, rcbAdd0_eq, h0 h]⟩
+  · exact ⟨rcbN, rcbN_ok, rcb_eq_rename .., fun e _ => rcbN_run e⟩
+
 theorem inlineSum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
+    (ha0 : c.C.a = 0 → tmv c.C c.n base s (c.sl AP) = 0)
     (hM : ModOkA c.MP' size c.C.p s.mem base) (hlt : ∀ i ∈ sumR, sv c base s i < c.C.p) :
     WP isa (inlineSum c) s fun s' =>
       s'.gpr .x30 = s.gpr .x30 ∧
@@ -81,19 +93,21 @@ theorem inlineSum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
       have key : ∀ i ∈ [T0, T1, T2, T3, T4, T5, DX, DY, DZ] ++ sumR, i < 45 ∧ i ≠ TMP := by decide
       exact sl_own c hc.n10 (key i hi).1 (key i hi).2
-  refine WP.seq (WP.mono (rcb_ok hL hAl hpR hA (fun x hx => ?_) hLow hI (fun x hx => hx))
-    fun s₁ ⟨k₁, I₁, t₁, _⟩ => ?_)
+  obtain ⟨N, hN, eN, runN⟩ := formula_eq c
+  rw [eN]
+  refine WP.seq (WP.mono (ofN_progs_ok (fun ops {_ _ _} hI hS hLo hR => fprogL_ok hL hAl hpR ops hI hS hLo hR)
+    hN hA (fun x hx => ?_) hLow hI (fun x hx => hx)) fun s₁ ⟨k₁, I₁, t₁⟩ => ?_)
   · rw [show rcbW (slots c) (c.pt DX DY DZ) ++ rcbR (slots c) (c.pt UX UY UZ) (c.pt RX RY RZ) =
       ([T0, T1, T2, T3, T4, T5, DX, DY, DZ] ++ sumR).map c.sl from rfl] at hx
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
     have sub : ∀ i ∈ [T0, T1, T2, T3, T4, T5, DX, DY, DZ] ++ sumR, i ∈ sumSl := by decide
     exact List.mem_map_of_mem (sub i hi)
   have hs₁ := k₁.scr hs
-  have hD : ∀ i ∈ [DX, DY, DZ], c.sl i ∈ rcbW (slots c) (c.pt DX DY DZ) ++
+  have hD : ∀ i ∈ [DX, DY, DZ], c.sl i ∈ [(c.pt DX DY DZ).x, (c.pt DX DY DZ).y, (c.pt DX DY DZ).z] ++
       sumR.map c.sl := by
     intro i hi
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl <;> simp [rcbW, Cfg.pt]
+    rcases hi with rfl | rfl | rfl <;> simp [Cfg.pt]
   rw [WP.block_append_iff]
   refine WP.mono (copySl_ok hc hs₁ (o := RX) (a := DX) (by decide) (by decide) (by decide))
     fun s₂ ⟨e₂, k₂, O₂⟩ => ?_
@@ -142,9 +156,10 @@ theorem inlineSum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr
     have vz := I₁.val _ (hD DZ (by simp))
     show (toM _ _ (sv c base s₄ RX), toM _ _ (sv c base s₄ RY), toM _ _ (sv c base s₄ RZ)) = _
     rw [x₄, y₄, z₄]
-    exact (congr (congrArg Prod.mk vx) (congr (congrArg Prod.mk vy) vz)).trans t₁
+    exact (congr (congrArg Prod.mk vx) (congr (congrArg Prod.mk vy) vz)).trans (t₁.trans (runN _ ha0))
 
 theorem sum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
+    (ha0 : c.C.a = 0 → tmv c.C c.n base s (c.sl AP) = 0)
     (hM : ModOkA c.MP' size c.C.p s.mem base) (hlt : ∀ i ∈ sumR, sv c base s i < c.C.p) :
     WP isa (sum c) s fun s' =>
       Scr s' base size ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c sumW) s.mem s'.mem ∧
@@ -157,8 +172,8 @@ theorem sum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s bas
   split
   · have he : Scr s.callEntry base size :=
       ⟨(State.callEntry_gpr s (by decide)).trans hs.x0, hs.wr, hs.nowrap, hs.enc⟩
-    obtain ⟨tr, t, exec, link, post⟩ := inlineSum_full_ok hc he hM hlt
+    obtain ⟨tr, t, exec, link, post⟩ := inlineSum_full_ok hc he ha0 hM hlt
     exact ⟨_, t, Exec.call (call_callEntry s) exec (by simp only [isa, ret, link, ite_true]), post⟩
-  · exact WP.mono (inlineSum_full_ok hc hs hM hlt) fun _ h => h.2
+  · exact WP.mono (inlineSum_full_ok hc hs ha0 hM hlt) fun _ h => h.2
 
 end VG.Proof.Ecdsa.Verify.AArch64.JointKit

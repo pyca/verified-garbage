@@ -10,7 +10,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Lit
 
 public import VerifiedGarbage.Proof.Weierstrass.Env
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.MontFnG
-import VerifiedGarbage.Proof.Weierstrass.AArch64.MontCall
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.MontCall
 import VerifiedGarbage.Proof.Weierstrass.AArch64.P521Call
 import VerifiedGarbage.Proof.Mont.AArch64.P521
 import VerifiedGarbage.Proof.Framework.Block
@@ -505,6 +505,114 @@ theorem fprogB_ok {M : Mod} {share : Bool} {base : Addr} {size m : Nat} [NeZero 
     rw [k₂.mem x (fun w hw => hx w (List.mem_cons_of_mem _ hw)) ht,
       k₁.mem x (hx _ (List.mem_cons_self ..)) ht]
 
+/-- The sums and differences of four words write no vector register. -/
+theorem opCode_novec {M : Mod} (h4 : M.n = 4) : ∀ op : FOp, (∀ o a b, op ≠ .mul o a b) →
+    ∀ i ∈ opCode M op, vdstOf i = none
+  | .mul o a b, h => absurd rfl (h o a b)
+  | .add o a b, _ => by
+    have hs : P521.supported M = false := by simp [P521.supported, h4]
+    simp [opCode, hs, VG.Impl.Mont.AArch64.add, zero7, VG.Impl.Mont.AArch64.loads, chain, low, acc, top, csubR, stores, ld, st, diffsR, selectsR, dRegs, h4, vdstOf]
+  | .sub o a b, _ => by
+    have hs : P521.supported M = false := by simp [P521.supported, h4]
+    simp [opCode, hs, VG.Impl.Mont.AArch64.sub, zero7, VG.Impl.Mont.AArch64.loads, chain, low, acc, addMasked, stores, ld, st, h4, vdstOf]
+
+/-- One field operation between the save of the link and its restoring. -/
+theorem opProgL_ok {f : String} {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop}
+    (hL : Lay M size Sl) (hAl : Aligned M Sl) (hm : UnitMod m (2 ^ (64 * M.n))) {V : List Nat} {E : Nat → Fin m}
+    {s : State} (hI : Inv M base size m Sl V E s) {op : FOp} (hS : ∀ x ∈ op.out :: op.ins, Sl x)
+    (hf : regsFit M [op] = true) (hR : ∀ x ∈ op.ins, x ∈ V) :
+    WP isa (opProgL f M op) s fun s' =>
+      Mont.LinkKeep M base [op.out] s s' ∧ Inv M base size m Sl (op.out :: V) (op.run E) s' := by
+  simp only [regsFit, Bool.and_eq_true, beq_iff_eq] at hf
+  obtain ⟨h4, hf⟩ := hf
+  have other (hop : ∀ o a b, op ≠ .mul o a b) : WP isa (.block (opCode M op)) s fun s' =>
+      Mont.LinkKeep M base [op.out] s s' ∧ Inv M base size m Sl (op.out :: V) (op.run E) s' :=
+    WP.mono (Mont.WP.block_novec (opCode_novec h4 op hop) (fop_ok hL hAl hm hI hS hR)) fun s' ⟨⟨k, I⟩, v⟩ =>
+      ⟨⟨fun r hr _ => k.gpr r hr, k.rd, k.wr, k.sp, v, fun x hx ht => k.mem x (hx _ (List.mem_singleton_self _)) ht⟩, I⟩
+  cases op with
+  | mul o a b =>
+    simp only [List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq] at hf
+    simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false,
+      forall_eq_or_imp, forall_eq] at hS hR
+    refine WP.mono (Mont.mulRegsBare_ok hI.scr hI.mod hAl.mod h4 (hL.le o hS.1) (hL.le a hS.2.1) (hL.le b hS.2.2)
+      hf.1 hf.2 (hAl.sl o hS.1) (hI.lt b hR.2))
+      fun s' ⟨hk, hlt, heq⟩ => ⟨hk, ?_⟩
+    let s₀ : State := {s with gpr := fun r => if r = .x30 then s'.gpr .x30 else s.gpr r}
+    have hI₀ : Inv M base size m Sl V E s₀ := hI.of_same_mem
+      ⟨hI.scr.x0, hI.scr.wr, hI.scr.nowrap, hI.scr.enc⟩ rfl
+    have hok : OpKeep M base o s₀ s' :=
+      ⟨fun r hr => by
+        show _ = if r = .x30 then s'.gpr .x30 else s.gpr r
+        split
+        · next h => rw [h]
+        · next h => exact hk.gpr r hr h, hk.rd, hk.wr, hk.sp, fun x hx ht => hk.mem x (by simpa using hx) ht⟩
+    refine hI₀.update hL hS.1 hok hlt ?_
+    rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
+  | add o a b => exact other (by simp)
+  | sub o a b => exact other (by simp)
+
+/-- The operations between the save of the link and its restoring. -/
+theorem progsL_ok {f : String} {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop}
+    (hL : Lay M size Sl) (hAl : Aligned M Sl) (hm : UnitMod m (2 ^ (64 * M.n))) :
+    ∀ (ops : List FOp) {V : List Nat} {E : Nat → Fin m} {s : State},
+      Inv M base size m Sl V E s → (∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x) →
+      (∀ op ∈ ops, regsFit M [op] = true) → readsOk ops V = true →
+      WP isa (progs (ops.map (opProgL f M))) s fun s' => Mont.LinkKeep M base (ops.map FOp.out) s s' ∧
+        Inv M base size m Sl (validAfter ops V) (runOps ops E) s'
+  | [], _, _, s, hI, _, _, _ => WP.block_nil ⟨⟨fun _ _ _ => rfl, rfl, rfl, rfl, rfl, fun _ _ _ => rfl⟩, hI⟩
+  | [op], V, E, s, hI, hS, hf, hR => by
+    simp only [readsOk, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hR
+    exact opProgL_ok hL hAl hm hI (hS op (List.mem_cons_self ..)) (hf op (List.mem_cons_self ..)) hR.1
+  | op :: op' :: ops, V, E, s, hI, hS, hf, hR => by
+    rw [readsOk, Bool.and_eq_true, List.all_eq_true] at hR
+    simp only [decide_eq_true_eq] at hR
+    show WP isa (.seq (opProgL f M op) (progs ((op' :: ops).map (opProgL f M)))) s _
+    refine WP.seq (WP.mono (opProgL_ok hL hAl hm hI (hS op (List.mem_cons_self ..)) (hf op (List.mem_cons_self ..))
+      hR.1) fun s₁ ⟨k₁, I₁⟩ => ?_)
+    refine WP.mono (progsL_ok hL hAl hm (op' :: ops) I₁ (fun op'' h => hS op'' (List.mem_cons_of_mem _ h))
+      (fun op'' h => hf op'' (List.mem_cons_of_mem _ h)) hR.2)
+      fun s₂ ⟨k₂, I₂⟩ => ⟨⟨fun r hr h => (k₂.gpr r hr h).trans (k₁.gpr r hr h), k₂.rd.trans k₁.rd,
+        k₂.wr.trans k₁.wr, k₂.sp.trans k₁.sp, k₂.v.trans k₁.v, fun x hx ht => ?_⟩, I₂⟩
+    rw [List.map_cons] at hx
+    rw [k₂.mem x (fun w hw => hx w (List.mem_cons_of_mem _ hw)) ht,
+      k₁.mem x (fun w hw => hx w (by rw [List.mem_singleton.mp hw]; exact List.mem_cons_self ..)) ht]
+
+/-- A field program whose products are calls, the link kept around them. -/
+theorem fprogL_ok {f : Option String} {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop}
+    (hL : Lay M size Sl)
+    (hAl : Aligned M Sl) (hm : UnitMod m (2 ^ (64 * M.n))) (ops : List FOp) {V : List Nat} {E : Nat → Fin m}
+    {s : State} (hI : Inv M base size m Sl V E s) (hS : ∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x)
+    (hLo : ∀ op ∈ ops, Low M (op.out :: op.ins)) (hR : readsOk ops V = true) :
+    WP isa (fprogL f M ops) s fun s' => ProgKeep M base (ops.map FOp.out) s s' ∧
+      Inv M base size m Sl (validAfter ops V) (runOps ops E) s' := by
+  unfold fprogL
+  split
+  · split
+    · next h =>
+      have hf : ∀ op ∈ ops, regsFit M [op] = true := fun op hop => by
+        simp only [regsFit, Bool.and_eq_true, List.all_eq_true] at h ⊢
+        exact ⟨h.1, fun o ho => h.2 o (by rw [List.mem_singleton.mp ho]; exact hop)⟩
+      refine WP.seq (WP.mono (insOf_ok [(.x30, .v29, 0)] s (by simp) (by decide))
+        fun a ⟨ag, am, ard, awr, asp, al, _⟩ => ?_)
+      have ka : KeepRegs [] s a := ⟨fun r _ => congrFun ag r, ard, awr, asp⟩
+      have Ia := hI.of_same_mem (hI.scr.of_keepRegs ka (by decide)) am
+      refine WP.seq (WP.mono (progsL_ok hL hAl hm ops Ia hS hf hR) fun t ⟨kt, It⟩ => ?_)
+      refine WP.mono (umovOf_ok [(.x30, .v29, 0)] t (by simp) (by decide)) fun z ⟨zm, zrd, zwr, zsp, zl, zg⟩ => ?_
+      have h30 : z.gpr .x30 = s.gpr .x30 := by
+        rw [zl (.x30, .v29, 0) (by simp)]
+        show laneOf t .v29 0 = _
+        rw [laneOf, kt.v]
+        exact al (.x30, .v29, 0) (by simp)
+      refine ⟨⟨fun r hr => ?_, zrd.trans (kt.rd.trans ard), zwr.trans (kt.wr.trans awr), zsp.trans (kt.sp.trans asp),
+        fun x hx ht => by rw [zm, kt.mem x hx ht, am]⟩, ?_⟩
+      · by_cases h : r = .x30
+        · rw [h, h30]
+        · rw [zg r (by simpa using h), kt.gpr r hr h, ag]
+      · exact It.of_same_mem (It.scr.of_keepRegs (rs := [.x30])
+          ⟨fun r hr => zg r (by simpa using hr), zrd, zwr, zsp⟩ (by decide)) zm
+    · exact fprogB_ok hL hAl hm ops hI hS hLo hR
+  · exact fprogB_ok hL hAl hm ops hI hS hLo hR
+
 /-! ## The complete addition -/
 
 /-- `o = p + q` by `rcb`, on slots of `Sl` that are apart (`RcbApart`; `p` may
@@ -535,20 +643,24 @@ theorem rcb_ok {M : Mod} {share : Bool} {base : Addr} {size m : Nat} [NeZero m] 
     · exact Or.inr (rcb_out_mem hx)
     · exact Or.inl hx
 
-/-- A formula on numbered slots, renamed to `p`, `q` and `o`: it writes only
-`rcbW S o`, and its result is what the numbered formula computes. -/
-theorem ofN_ok {M : Mod} {share : Bool} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
-    (hAl : Aligned M Sl) (hm : UnitMod m (2 ^ (64 * M.n))) {N : List FOp} (hN : NumOk N) {S : RcbSlots}
+/-- A formula on numbered slots, renamed to `p`, `q` and `o`, run by the code `code` of a
+field program: it writes only `rcbW S o`, and its result is what the numbered formula computes. -/
+theorem ofN_progs_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} {code : List FOp → Prog isa}
+    (hc : ∀ (ops : List FOp) {V : List Nat} {E : Nat → Fin m} {s : State}, Inv M base size m Sl V E s →
+      (∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x) → (∀ op ∈ ops, Low M (op.out :: op.ins)) → readsOk ops V = true →
+      WP isa (code ops) s fun s' => ProgKeep M base (ops.map FOp.out) s s' ∧
+        Inv M base size m Sl (validAfter ops V) (runOps ops E) s')
+    {N : List FOp} (hN : NumOk N) {S : RcbSlots}
     {p q o : Pt} (hA : RcbApart S p q o) (hSl : ∀ x ∈ rcbW S o ++ rcbR S p q, Sl x)
     (hLow : Low M (rcbW S o ++ rcbR S p q)) {V : List Nat}
     {E : Nat → Fin m} {s : State} (hI : Inv M base size m Sl V E s) (hV : ∀ x ∈ rcbR S p q, x ∈ V) :
-    WP isa (fprogB M (ofN N S p q o) share) s fun s' => ProgKeep M base (rcbW S o) s s' ∧
+    WP isa (code (ofN N S p q o)) s fun s' => ProgKeep M base (rcbW S o) s s' ∧
       Inv M base size m Sl ([o.x, o.y, o.z] ++ V) (runOps (ofN N S p q o) E) s' ∧
       (runOps (ofN N S p q o) E o.x, runOps (ofN N S p q o) E o.y, runOps (ofN N S p q o) E o.z) =
         (runOps N (fun y => E (rcbσ S p q o y)) 6, runOps N (fun y => E (rcbσ S p q o y)) 7,
           runOps N (fun y => E (rcbσ S p q o y)) 8) := by
   have hR : readsOk (ofN N S p q o) V = true := readsOk_mono (ofN_readsOk hN S p q o) hV
-  refine WP.mono (fprogB_ok hL hAl hm _ hI (fun op hop x hx => hSl x (ofN_slots op hop x hx))
+  refine WP.mono (hc _ hI (fun op hop x hx => hSl x (ofN_slots op hop x hx))
     (fun op hop => hLow.mono (ofN_slots op hop)) hR)
     fun s' ⟨hk, hI'⟩ => ⟨hk.mono fun w hw => ?_, hI'.sub fun x hx => ?_, ?_⟩
   · obtain ⟨op, hop, rfl⟩ := List.mem_map.mp hw
@@ -559,6 +671,19 @@ theorem ofN_ok {M : Mod} {share : Bool} {base : Addr} {size m : Nat} [NeZero m] 
     · exact Or.inl hx
   · exact congr (congrArg Prod.mk (ofN_run hN hA E 6))
       (congr (congrArg Prod.mk (ofN_run hN hA E 7)) (ofN_run hN hA E 8))
+
+/-- `ofN_progs_ok`, of `fprogB`. -/
+theorem ofN_ok {M : Mod} {share : Bool} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
+    (hAl : Aligned M Sl) (hm : UnitMod m (2 ^ (64 * M.n))) {N : List FOp} (hN : NumOk N) {S : RcbSlots}
+    {p q o : Pt} (hA : RcbApart S p q o) (hSl : ∀ x ∈ rcbW S o ++ rcbR S p q, Sl x)
+    (hLow : Low M (rcbW S o ++ rcbR S p q)) {V : List Nat}
+    {E : Nat → Fin m} {s : State} (hI : Inv M base size m Sl V E s) (hV : ∀ x ∈ rcbR S p q, x ∈ V) :
+    WP isa (fprogB M (ofN N S p q o) share) s fun s' => ProgKeep M base (rcbW S o) s s' ∧
+      Inv M base size m Sl ([o.x, o.y, o.z] ++ V) (runOps (ofN N S p q o) E) s' ∧
+      (runOps (ofN N S p q o) E o.x, runOps (ofN N S p q o) E o.y, runOps (ofN N S p q o) E o.z) =
+        (runOps N (fun y => E (rcbσ S p q o y)) 6, runOps N (fun y => E (rcbσ S p q o y)) 7,
+          runOps N (fun y => E (rcbσ S p q o y)) 8) :=
+  ofN_progs_ok (fun ops {_ _ _} hI hS hLo hR => fprogB_ok hL hAl hm ops hI hS hLo hR) hN hA hSl hLow hI hV
 
 /-- `o = p + q` by Algorithm 4 (`a = -3`, with `b` in `S.b3`). -/
 theorem rcb3_ok {M : Mod} {share : Bool} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
