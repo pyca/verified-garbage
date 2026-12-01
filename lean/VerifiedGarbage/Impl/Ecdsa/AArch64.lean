@@ -454,7 +454,7 @@ def mulNP (o a b : Nat) : Prog isa :=
   | some (f, m) => mulCall f c.n m o a b
   | none => match Mont.regsName c.n c.C.n with
     | some f => mulRegsCall f c.MN' o a b
-    | none => .block (Mont.AArch64.mul c.MN' o a b)
+    | none => mulOnce c.MN' o a b
 
 /-- `[o] = [a] [b] R⁻¹ mod p`: a call of `vg_<curve>_mul_mod_p` for a curve
 whose products modulo `p` are a function (`Mont.callOf`), else inline. -/
