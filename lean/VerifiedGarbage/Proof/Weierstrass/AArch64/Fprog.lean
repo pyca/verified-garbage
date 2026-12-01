@@ -849,12 +849,12 @@ theorem progsL_ok {f : String} {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
       k₁.mem x (fun w hw => hx w (by rw [List.mem_singleton.mp hw]; exact List.mem_cons_self ..)) ht]
 
 /-- A field program whose products are calls. -/
-theorem fprogL_ok {f : Option String} {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop}
+theorem fprogL_ok {f : Option String} {v : VReg} {l : Nat} (hl : l < 2) {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop}
     (hL : Lay M size Sl)
     (hAl : Aligned M Sl) (hm : UnitMod m (2 ^ (64 * M.n))) (ops : List FOp) {V : List Nat} {E : Nat → Fin m}
     {s : State} (hI : Inv M base size m Sl V E s) (hS : ∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x)
     (hLo : ∀ op ∈ ops, Low M (op.out :: op.ins)) (hR : readsOk ops V = true) :
-    WP isa (fprogL f M ops) s fun s' => ProgKeep M base (ops.map FOp.out) s s' ∧
+    WP isa (fprogL f M ops v l) s fun s' => ProgKeep M base (ops.map FOp.out) s s' ∧
       Inv M base size m Sl (validAfter ops V) (runOps ops E) s' := by
   unfold fprogL
   split
@@ -865,17 +865,17 @@ theorem fprogL_ok {f : Option String} {M : Mod} {base : Addr} {size m : Nat} [Ne
       have hf : ∀ op ∈ ops, regsFit M [op] = true := fun op hop => by
         simp only [regsFit, Bool.and_eq_true, List.all_eq_true] at h ⊢
         exact ⟨h.1, fun o ho => h.2 o (by rw [List.mem_singleton.mp ho]; exact hop)⟩
-      refine WP.seq (WP.mono (insOf_ok [(.x30, .v29, 0)] s (by simp) (by decide))
+      refine WP.seq (WP.mono (insOf_ok [(.x30, v, l)] s (by simpa using hl) (by simp))
         fun a ⟨ag, am, ard, awr, asp, al, _⟩ => ?_)
       have ka : KeepRegs [] s a := ⟨fun r _ => congrFun ag r, ard, awr, asp⟩
       have Ia := hI.of_same_mem (hI.scr.of_keepRegs ka (by decide)) am
       refine WP.seq (WP.mono (progsL_ok hL hAl hm ops Ia hS hf hR) fun t ⟨kt, It⟩ => ?_)
-      refine WP.mono (umovOf_ok [(.x30, .v29, 0)] t (by simp) (by decide)) fun z ⟨zm, zrd, zwr, zsp, zl, zg⟩ => ?_
+      refine WP.mono (umovOf_ok [(.x30, v, l)] t (by simpa using hl) (by simp)) fun z ⟨zm, zrd, zwr, zsp, zl, zg⟩ => ?_
       have h30 : z.gpr .x30 = s.gpr .x30 := by
-        rw [zl (.x30, .v29, 0) (by simp)]
-        show laneOf t .v29 0 = _
+        rw [zl (.x30, v, l) (by simp)]
+        show laneOf t v l = _
         rw [laneOf, kt.v]
-        exact al (.x30, .v29, 0) (by simp)
+        exact al (.x30, v, l) (by simp)
       refine ⟨⟨fun r hr => ?_, zrd.trans (kt.rd.trans ard), zwr.trans (kt.wr.trans awr), zsp.trans (kt.sp.trans asp),
         fun x hx ht => by rw [zm, kt.mem x hx ht, am]⟩, ?_⟩
       · by_cases h : r = .x30
@@ -884,6 +884,19 @@ theorem fprogL_ok {f : Option String} {M : Mod} {base : Addr} {size m : Nat} [Ne
       · exact It.of_same_mem (It.scr.of_keepRegs (rs := [.x30])
           ⟨fun r hr => zg r (by simpa using hr), zrd, zwr, zsp⟩ (by decide)) zm
     · exact fprogB_ok hL hAl hm ops hI hS hLo hR
+  · exact fprogB_ok hL hAl hm ops hI hS hLo hR
+
+/-- A formula of the ladder. -/
+theorem ladProg_ok {f : Option String} {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop}
+    (hL : Lay M size Sl)
+    (hAl : Aligned M Sl) (hm : UnitMod m (2 ^ (64 * M.n))) (ops : List FOp) {V : List Nat} {E : Nat → Fin m}
+    {s : State} (hI : Inv M base size m Sl V E s) (hS : ∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x)
+    (hLo : ∀ op ∈ ops, Low M (op.out :: op.ins)) (hR : readsOk ops V = true) :
+    WP isa (ladProg f M ops) s fun s' => ProgKeep M base (ops.map FOp.out) s s' ∧
+      Inv M base size m Sl (validAfter ops V) (runOps ops E) s' := by
+  unfold ladProg
+  split
+  · exact fprogL_ok (by decide) hL hAl hm ops hI hS hLo hR
   · exact fprogB_ok hL hAl hm ops hI hS hLo hR
 
 /-! ## The complete addition -/

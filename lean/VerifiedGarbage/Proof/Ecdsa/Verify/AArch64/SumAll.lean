@@ -100,7 +100,7 @@ theorem inlineSum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr
       | none => fprogB c.MP' ops true)
     (fun ops {_ _ _} hI hS hLo hR => by
       split
-      · exact fprogL_ok hL hAl hpR ops hI hS hLo hR
+      · exact fprogL_ok (by decide) hL hAl hpR ops hI hS hLo hR
       · exact fprogB_ok hL hAl hpR ops hI hS hLo hR)
     hN hA (fun x hx => ?_) hLow hI (fun x hx => hx)) fun s₁ ⟨k₁, I₁, t₁⟩ => ?_)
   · rw [show rcbW (slots c) (c.pt DX DY DZ) ++ rcbR (slots c) (c.pt UX UY UZ) (c.pt RX RY RZ) =
