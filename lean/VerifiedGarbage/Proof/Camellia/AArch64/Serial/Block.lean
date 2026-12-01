@@ -35,54 +35,69 @@ theorem loadBE_run {s : State} {r : Reg} {off : Nat}
 
 theorem xorKey_run {s : State} {r : Reg} {k : Nat}
     (hr : r ≠ .x10) (hk : k < 34)
-    (hread : InRegions (s.rd ++ s.wr) (s.gpr .x5+BitVec.ofNat 64 (256+8*k)) 8) :
+    (hread : InRegions (s.rd ++ s.wr) (s.gpr .x2+BitVec.ofNat 64 (256+8*k)) 8) :
     ∃ t, runBlock isa (xorKey r k) s = some t ∧
       t.gpr r = s.gpr r ^^^ keyWord s k ∧
       (∀ q, q ≠ r → q ≠ .x10 → t.gpr q = s.gpr q) ∧
       t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧ t.v = s.v := by
-  obtain ⟨a,ae,av,ag,am,ard,awr,asp,avec⟩ := loadBE_run (r := .x10) ⟨by omega_using [],by omega_using [hk]⟩ hread
-  let t := a.write .x r (a.read .x r ^^^ a.read .x .x10)
-  refine ⟨t,?_,?_,?_,am,ard,awr,asp,avec⟩
-  · rw [xorKey,VG.Interleave.runBlock_append,ae,Option.bind_some]
+  let a := s.write .x .x10 (s.mem.readW (s.gpr .x2+BitVec.ofNat 64 (256+8*k)) 64)
+  let b := a.write .x .x10 (rev64 (a.read .x .x10))
+  let t := b.write .x r (b.read .x r ^^^ b.read .x .x10)
+  refine ⟨t,?_,?_,?_,rfl,rfl,rfl,rfl,rfl⟩
+  · rw [xorKey,runBlock_cons,exec_ldr_x ⟨by omega_using [],by omega_using [hk]⟩ hread,runStep_some,
+      runBlock_cons,exec_rev,runStep_some]
     rfl
-  · simp only [t,gpr_write_self,State.read,Size.bits,BitVec.setWidth_eq,ag _ hr,av,keyWord]
+  · simp only [t,b,a,gpr_write_self,State.read,Size.bits,BitVec.setWidth_eq,gpr_write_of_ne _ _ _ hr,keyWord]
   · intro q hqr hq10
-    rw [gpr_write_of_ne _ _ _ hqr,ag _ hq10]
+    simp only [t,b,a,gpr_write_of_ne _ _ _ hqr,gpr_write_of_ne _ _ _ hq10]
 
 theorem loadBlock_run (s : State)
     (hr : ∀ off ∈ [256,264,768,776],
       InRegions (s.rd ++ s.wr) (s.gpr .x5+BitVec.ofNat 64 off) 8) :
     ∃ t, runBlock isa loadBlock s = some t ∧
-      halves t = (rev64 (s.mem.readW (s.gpr .x5+BitVec.ofNat 64 768) 64) ^^^ keyWord s 0,
-        rev64 (s.mem.readW (s.gpr .x5+BitVec.ofNat 64 776) 64) ^^^ keyWord s 1) ∧
-      (∀ r, r ∉ [.x6,.x7,.x10] → t.gpr r = s.gpr r) ∧
+      halves t = (rev64 (s.mem.readW (s.gpr .x5+BitVec.ofNat 64 768) 64) ^^^ keyWord t 0,
+        rev64 (s.mem.readW (s.gpr .x5+BitVec.ofNat 64 776) 64) ^^^ keyWord t 1) ∧
+      t.gpr .x2 = s.gpr .x5 ∧
+      (∀ r, r ∉ [.x2,.x6,.x7,.x10] → t.gpr r = s.gpr r) ∧
       t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧ t.v = s.v := by
+  let z := s.write .x .x2 (s.gpr .x5)
+  have ze : runBlock isa [.addImm .x .x2 .x5 0] s = some z := by
+    rw [runBlock_cons,exec_addImm_x (by decide),runStep_some,runBlock_nil]
+    simp only [z,State.read,Size.bits,BitVec.setWidth_eq,show ∀ x : BitVec 64, x+BitVec.ofNat 64 0 = x from
+      fun x => BitVec.add_zero x]
+  have zg : ∀ q, q ≠ .x2 → z.gpr q = s.gpr q := fun q hq => gpr_write_of_ne _ _ _ hq
+  have z2 : z.gpr .x2 = s.gpr .x5 := by simp only [z,gpr_write_self,BitVec.setWidth_eq]
   obtain ⟨a,ae,av,ag,am,ard,awr,asp,avec⟩ :=
-    loadBE_run (r := .x6) ⟨by decide,by decide⟩ (hr 768 (by decide))
+    loadBE_run (s := z) (r := .x6) (off := 768) ⟨by decide,by decide⟩ (by rw [zg _ (by decide)]; exact hr 768 (by decide))
   have ar : InRegions (a.rd ++ a.wr) (a.gpr .x5+BitVec.ofNat 64 776) 8 := by
-    rw [ard,awr,ag _ (by decide)]
+    rw [ard,awr,ag _ (by decide),zg _ (by decide)]
     exact hr 776 (by decide)
   obtain ⟨b,be,bv,bg,bm,brd,bwr,bsp,bvec⟩ := loadBE_run (r := .x7) ⟨by decide,by decide⟩ ar
-  have br : InRegions (b.rd ++ b.wr) (b.gpr .x5+BitVec.ofNat 64 (256+8*0)) 8 := by
-    rw [brd,bwr,ard,awr,bg _ (by decide),ag _ (by decide)]
+  have b2 : b.gpr .x2 = s.gpr .x5 := by rw [bg _ (by decide),ag _ (by decide),z2]
+  have br : InRegions (b.rd ++ b.wr) (b.gpr .x2+BitVec.ofNat 64 (256+8*0)) 8 := by
+    rw [brd,bwr,ard,awr,b2]
     exact hr 256 (by decide)
   obtain ⟨c,ce,cv,cg,cm,crd,cwr,csp,cvec⟩ := xorKey_run (r := .x6) (by decide) (by decide) br
-  have cr : InRegions (c.rd ++ c.wr) (c.gpr .x5+BitVec.ofNat 64 (256+8*1)) 8 := by
-    rw [crd,cwr,brd,bwr,ard,awr,cg _ (by decide) (by decide),bg _ (by decide),ag _ (by decide)]
+  have c2 : c.gpr .x2 = b.gpr .x2 := cg _ (by decide) (by decide)
+  have cr : InRegions (c.rd ++ c.wr) (c.gpr .x2+BitVec.ofNat 64 (256+8*1)) 8 := by
+    rw [crd,cwr,brd,bwr,ard,awr,c2,b2]
     exact hr 264 (by decide)
   obtain ⟨d,de,dv,dg,dm,drd,dwr,dsp,dvec⟩ := xorKey_run (r := .x7) (by decide) (by decide) cr
-  refine ⟨d,?_,?_,?_,dm.trans (cm.trans (bm.trans am)),
+  have d2 : d.gpr .x2 = c.gpr .x2 := dg _ (by decide) (by decide)
+  have kb : keyWord b = keyWord d := by funext j; simp only [keyWord,d2,c2,dm,cm]
+  have kc : keyWord c = keyWord d := by funext j; simp only [keyWord,d2,dm]
+  refine ⟨d,?_,?_,d2.trans (c2.trans b2),?_,dm.trans (cm.trans (bm.trans am)),
     drd.trans (crd.trans (brd.trans ard)),dwr.trans (cwr.trans (bwr.trans awr)),
     dsp.trans (csp.trans (bsp.trans asp)),dvec.trans (cvec.trans (bvec.trans avec))⟩
-  · rw [loadBlock,VG.Interleave.runBlock_append,VG.Interleave.runBlock_append,
-      VG.Interleave.runBlock_append,ae,Option.bind_some,be,Option.bind_some,ce,Option.bind_some,de]
+  · rw [loadBlock,VG.Interleave.runBlock_append,VG.Interleave.runBlock_append,VG.Interleave.runBlock_append,
+      VG.Interleave.runBlock_append,ze,Option.bind_some,ae,Option.bind_some,be,Option.bind_some,ce,Option.bind_some,de]
   · simp only [halves]
     rw [dg .x6 (by decide) (by decide),dv,cv,bg .x6 (by decide),av,
-      cg .x7 (by decide) (by decide),bv]
-    simp only [keyWord,cm,bm,am,cg .x5 (by decide) (by decide),bg .x5 (by decide),ag .x5 (by decide)]
+      cg .x7 (by decide) (by decide),bv,kb,kc,ag .x5 (by decide),zg .x5 (by decide),am]
+    rfl
   · intro r hn
     simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at hn
-    rw [dg _ hn.2.1 hn.2.2,cg _ hn.1 hn.2.2,bg _ hn.2.1,ag _ hn.1]
+    rw [dg _ hn.2.2.1 hn.2.2.2,cg _ hn.2.1 hn.2.2.2,bg _ hn.2.2.1,ag _ hn.2.1,zg _ hn.1]
 
 /-- The two big-endian words in the block buffer are exactly the decoded block. -/
 theorem decoded_halves (m : Mem) (p : Addr) :
@@ -181,22 +196,22 @@ theorem stored_bytes {m : Mem} {p : Addr} {hi lo : BitVec 64}
     rw [byteRev64_getLsbD _ (by omega_using [hn, hj]),VG.Proof.Camellia.getLsbD_byteOf _ (by omega_using [hn]) hj]
     congr 1 <;> omega_using [hj]
 
-theorem whitening_run (s : State) (k : Nat) (hk : k+1 < 34)
-    (hr : ∀ j < 34, InRegions (s.rd ++ s.wr) (s.gpr .x5+BitVec.ofNat 64 (256+8*j)) 8)
+theorem whitening_run {s : State}
+    (hr : ∀ j < 34, InRegions (s.rd ++ s.wr) (s.gpr .x2+BitVec.ofNat 64 (256+8*j)) 8)
     (hw0 : InRegions s.wr (s.gpr .x5+BitVec.ofNat 64 768) 8)
     (hw1 : InRegions s.wr (s.gpr .x5+BitVec.ofNat 64 776) 8) :
-    ∃ t, runBlock isa (whitening k) s = some t ∧
+    ∃ t, runBlock isa whitening s = some t ∧
       Spec.Aes.bytesAt t.mem (s.gpr .x5+BitVec.ofNat 64 768) 16 =
-        (Spec.Camellia.encodeBlock ((s.gpr .x7 ^^^ keyWord s k) ++
-          (s.gpr .x6 ^^^ keyWord s (k+1)))).toList ∧
+        (Spec.Camellia.encodeBlock ((s.gpr .x7 ^^^ keyWord s 8) ++
+          (s.gpr .x6 ^^^ keyWord s 9))).toList ∧
       (∀ r, r ∉ written → t.gpr r = s.gpr r) ∧
       Frame [⟨s.gpr .x5+BitVec.ofNat 64 768,16⟩] s.mem t.mem ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp := by
-  obtain ⟨a,ae,av,ag,am,ard,awr,asp,_⟩ := xorKey_run (r := .x7) (by decide) (by omega_using [hk]) (hr k (by omega_using [hk]))
-  have ar : InRegions (a.rd ++ a.wr) (a.gpr .x5+BitVec.ofNat 64 (256+8*(k+1))) 8 := by
+  obtain ⟨a,ae,av,ag,am,ard,awr,asp,_⟩ := xorKey_run (r := .x7) (by decide) (by decide) (hr 8 (by decide))
+  have ar : InRegions (a.rd ++ a.wr) (a.gpr .x2+BitVec.ofNat 64 (256+8*9)) 8 := by
     rw [ard,awr,ag _ (by decide) (by decide)]
-    exact hr (k+1) hk
-  obtain ⟨b,be,bv,bg,bm,brd,bwr,bsp,_⟩ := xorKey_run (r := .x6) (by decide) hk ar
+    exact hr 9 (by decide)
+  obtain ⟨b,be,bv,bg,bm,brd,bwr,bsp,_⟩ := xorKey_run (r := .x6) (by decide) (by decide) ar
   have bbase : b.gpr .x5 = s.gpr .x5 := (bg _ (by decide) (by decide)).trans (ag _ (by decide) (by decide))
   obtain ⟨t,te,t0,t1,tg,tf,trd,twr,tsp,_⟩ := storeBlock_run b
     (by rw [bwr,awr,bbase]; exact hw0) (by rw [bwr,awr,bbase]; exact hw1)
@@ -206,7 +221,7 @@ theorem whitening_run (s : State) (k : Nat) (hk : k+1 < 34)
   · rw [whitening,VG.Interleave.runBlock_append,VG.Interleave.runBlock_append,
       ae,Option.bind_some,be,Option.bind_some,te]
   · rw [bbase,bg .x7 (by decide) (by decide),av,bv,ag .x6 (by decide) (by decide)] at out
-    simpa only [keyWord,am,ag .x5 (by decide) (by decide)] using out
+    simpa only [keyWord,am,ag .x2 (by decide) (by decide)] using out
   · intro r hn
     simp only [written,List.mem_cons,List.not_mem_nil,or_false,not_or] at hn
     rw [tg _ hn.1 hn.2.1,bg _ hn.1 hn.2.2.2.1,ag _ hn.2.1 hn.2.2.2.1]
