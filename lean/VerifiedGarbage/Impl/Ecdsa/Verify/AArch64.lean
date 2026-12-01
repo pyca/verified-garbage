@@ -168,14 +168,14 @@ def projectiveChecks : List Instr :=
 /-- Convert `r` to Montgomery form, sharing the four- and eight-word products. -/
 def projectiveConvert : Prog isa :=
   if c.n = 4 ∨ c.n = 8 then c.mulPPC (c.sl XM) (c.sl K) (c.sl XM)
-  else .block (mul c.MP' (c.sl XM) (c.sl K) (c.sl XM))
+  else mulOnce c.MP' (c.sl XM) (c.sl K) (c.sl XM)
 
 /-- ECDSA's final check using projective coordinates. The caller establishes
 `n < p ≤ 2n`, so `r` and `r+n` exhaust the possible affine coordinates. -/
 def projectiveFinal : Prog isa :=
   .seq (.seq (.block (projectivePrepare c))
     (.seq (projectiveConvert c)
-      (fprogB c.MP' (projectiveOps c.sl)))) (.block (projectiveChecks c))
+      (fprogB c.MP' (projectiveOps c.sl) true))) (.block (projectiveChecks c))
 
 /-- A curve with `n < p ≤ 2n` (every curve this verifier serves) compares
 projective coordinates directly, with no inversion; any other would convert

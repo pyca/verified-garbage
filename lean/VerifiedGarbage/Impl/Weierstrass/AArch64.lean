@@ -187,6 +187,19 @@ def fprogB (M : Mod) (ops : List FOp) (share : Bool := false) : Prog isa :=
     | some P => if prodSlots ops then fprogShared P M ops else progs (ops.map (opProg M))
     | none => progs (ops.map (opProg M))
 
+/-- A field program of code that runs once: by calls of the field's shared
+product if the modulus has one, else inline. -/
+def fprogOnce (M : Mod) (ops : List FOp) : Prog isa :=
+  match prodField? M with
+  | some P => if prodSlots ops then fprogShared P M ops else blocks (ops.map (opCode M))
+  | none => blocks (ops.map (opCode M))
+
+/-- `[o] = [a] [b] R⁻¹ mod m` in code that runs once (`fprogOnce`). -/
+def mulOnce (M : Mod) (o a b : Nat) : Prog isa :=
+  match prodField? M with
+  | some P => if prodSlots [.mul o a b] then fprogShared P M [.mul o a b] else .block (Mont.AArch64.mul M o a b)
+  | none => .block (Mont.AArch64.mul M o a b)
+
 /-- A field operation, its product a call of `f`, which does not keep the link (`mulRegsBare`). -/
 def opProgL (f : String) (M : Mod) : FOp → Prog isa
   | .mul o a b => mulRegsBare f M o a b
@@ -200,15 +213,15 @@ def regsFit (M : Mod) (ops : List FOp) : Bool :=
 
 /-- `fprogB`, or, where the function `f` for products of four words is given, with calls for its
 products: of the field's shared product (`prodField?`), if it has one, else of `f`, around which the
-link is kept in `v29` once. -/
-def fprogL (f : Option String) (M : Mod) (ops : List FOp) : Prog isa :=
+link is kept in lane `l` of `v` once. -/
+def fprogL (f : Option String) (M : Mod) (ops : List FOp) (v : VReg := .v29) (l : Nat := 0) : Prog isa :=
   match f with
   | some f => match prodField? M with
     | some _ => fprogB M ops true
     | none =>
       if regsFit M ops then
-        .seq (.block [.vop (.ins .d2 .v29 0 .x30)])
-          (.seq (progs (ops.map (opProgL f M))) (.block [.umov .x .x30 .v29 0]))
+        .seq (.block [.vop (.ins .d2 v l .x30)])
+          (.seq (progs (ops.map (opProgL f M))) (.block [.umov .x .x30 v l]))
       else fprogB M ops
   | none => fprogB M ops
 
@@ -236,18 +249,25 @@ def bitMask (d : Nat) : List Instr :=
 /-- `x19 -= 1`. -/
 def decCounter : Instr := .subImm .x .x19 .x19 1
 
+/-- A formula of the ladder: its products calls of `f`, if it is given, the link above the lane
+that the ladder's callers keep theirs in. -/
+def ladProg (f : Option String) (M : Mod) (ops : List FOp) : Prog isa :=
+  match f with
+  | some f => fprogL (some f) M ops .v31 1
+  | none => fprogB M ops true
+
 /-- One iteration of the ladder, for the bit `t = x19 - 1`: `D = R + R`,
 `T = D + G` (for `a0`, by the formulas for `a = 0` and an affine `G`,
 `ladDblOps`), then `R = T` if bit `t` is set, else `D`. -/
-def ladderBody (L : LadderCfg) (a0 : Bool := false) : Prog isa :=
-  .seq (.block [decCounter]) <| .seq (fprogB L.M (ladDblOps L a0) true) <|
-    .seq (fprogB L.M (ladAddOps L a0) true) <|
+def ladderBody (L : LadderCfg) (a0 : Bool := false) (f : Option String := none) : Prog isa :=
+  .seq (.block [decCounter]) <| .seq (ladProg f L.M (ladDblOps L a0)) <|
+    .seq (ladProg f L.M (ladAddOps L a0)) <|
     .block (bitMask L.bits ++ selPt L.M.n L.R L.D L.T)
 
 /-- The ladder over the bits `nbits - 1` down to 0, from `R` as set up by the
 caller (the point at infinity). -/
-def ladder (L : LadderCfg) (a0 : Bool := false) : Prog isa :=
-  .seq (.block [.movz .x .x19 (BitVec.ofNat 16 L.nbits) 0]) (.loop (ladderBody L a0) (.nonzero .x .x19))
+def ladder (L : LadderCfg) (a0 : Bool := false) (f : Option String := none) : Prog isa :=
+  .seq (.block [.movz .x .x19 (BitVec.ofNat 16 L.nbits) 0]) (.loop (ladderBody L a0 f) (.nonzero .x .x19))
 
 /-- `x2` all ones iff `x1 = 0` (below 1), with `x7 = 0`, through `x5` and `x16`. -/
 def isZeroMask : List Instr := [.movz .x .x5 1 0, .subs .x .x16 .x1 .x5, .sbc .x .x2 .x7 .x7]

@@ -370,12 +370,13 @@ def mulLadder : LadderCfg where
 /-- `vg_<curve>_mul`'s body: the table of `k`'s bits, `Q` (in `R`'s first two
 slots) copied to `ACC` and `PT`, `R` the point at infinity (from zero and
 one), then `R = [k]Q` by the ladder, with the formulas for `a = 0` if the
-curve's `a` is zero (`Q` is affine). -/
+curve's `a` is zero (`Q` is affine) and else with calls for
+its products of four words. -/
 def mulBody : Prog isa :=
   .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
   .seq (.block (copy c.n (c.sl ACC) (c.sl RX) ++ copy c.n (c.sl PT) (c.sl RY) ++
     copy c.n (c.sl RX) (c.sl ZERO) ++ copy c.n (c.sl RY) (c.sl ONEP) ++ copy c.n (c.sl RZ) (c.sl ZERO)))
-    (ladder c.mulLadder (c.C.a == 0))
+    (ladder c.mulLadder (c.C.a == 0) (if c.C.a = 0 then none else Mont.regsName c.n c.C.p))
 
 /-- Where `vg_<curve>_mul` keeps `x19`, which the ladder counts with, and
 `invRegs`: the words past the table of bits, in its own working space. -/
@@ -471,11 +472,17 @@ def mulPP (o a b : Nat) : Prog isa :=
   | some (f, m) => mulCall f c.n m o a b
   | none => .block (Mont.AArch64.mul c.MP' o a b)
 
-/-- `mulPP` where it runs once: a call for four words too. -/
-def mulPPC (o a b : Nat) : Prog isa :=
-  match Mont.regsName c.n c.C.p with
-  | some f => mulRegsCall f c.MP' o a b
+/-- `mulPP` where it runs once: a call of the field's shared product, if it has one. -/
+def mulPPO (o a b : Nat) : Prog isa :=
+  match prodField? c.MP' with
+  | some _ => mulOnce c.MP' o a b
   | none => c.mulPP o a b
+
+/-- `mulPPO`, with a call for four words too. -/
+def mulPPC (o a b : Nat) : Prog isa :=
+  match prodField? c.MP', Mont.regsName c.n c.C.p with
+  | none, some f => mulRegsCall f c.MP' o a b
+  | _, _ => c.mulPPO o a b
 
 /-- `x = X Z⁻¹`, `r = x mod n`, `k R mod n`, and the checks of `d`, `k`, `r`. -/
 def middle : Prog isa :=
