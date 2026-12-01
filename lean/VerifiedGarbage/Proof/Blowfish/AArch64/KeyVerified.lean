@@ -848,7 +848,7 @@ structure EncInv (key : List Byte) (S : Addr) (s₀ : State) (j : Nat) (u : Stat
 
 theorem enc_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {j : Nat} (hj : j < 521)
     {u : State} (I : EncInv key S s₀ j u) :
-    WP isa (.seq (cipher .x2 true) replace) u (EncInv key S s₀ (j + 1)) := by
+    WP isa (.seq (.seq (.block [.addImm .x .x5 .x2 0]) (cipher .x2 .x13 (.addImm .x .x5 .x5 4))) replace) u (EncInv key S s₀ (j + 1)) := by
   obtain hrd : u.rd = s₀.rd := by rw [I.eq]
   obtain hwr : u.wr = s₀.wr := by rw [I.eq]
   obtain x2 : u.gpr .x2 = S := (I.gpr _ (by decide)).trans E.x2
@@ -858,19 +858,30 @@ theorem enc_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀)
     exact ⟨r, List.mem_append_right _ hr, hc⟩
   obtain hc : Consts u := ⟨fun e he => by rw [I.v _ c_notin.1]; exact E.consts.1 e he,
     fun e he => by rw [I.v _ c_notin.2]; exact E.consts.2 e he⟩
+  let u₀ := u.write .x .x5 (u.read .x .x2 + BitVec.ofNat _ 0)
+  obtain o₀ : Only [.x5] [] u u₀ := ⟨rfl, fun r hr => by
+    simp only [List.mem_singleton] at hr
+    simp only [u₀, gpr_write_of_ne _ .x _ hr], fun _ _ => rfl⟩
+  obtain x2₀ : u₀.gpr .x2 = u.gpr .x2 := o₀.g _ (by decide)
+  obtain x5₀ : u₀.gpr .x5 = u₀.gpr .x2 + BitVec.ofNat 64 (4 * order true 0) := by
+    rw [x2₀]; simp only [u₀, gpr_write_self, State.read, BitVec.setWidth_eq]; rfl
   apply WP.seq
-  refine WP.mono (cipher_run hS hc (by decide) true) fun u₁ ⟨hl, o₁⟩ => ?_
+  refine WP.seq (WP.of_runBlock ⟨u₀, by
+    rw [runBlock_cons, exec_addImm_x (by decide), runStep_some, runBlock_nil], ?_⟩)
+  refine WP.mono (cipher_wp ⟨by decide, by decide⟩ (stepOk_add u₀)
+    (fun off n h => by rw [o₀.rd, o₀.wr, x2₀]; exact hS off n h) hc x5₀) fun u₁ ⟨hl, o₁'⟩ => ?_
+  obtain o₁ : Only (roundGprs .x13) roundRegs u u₁ := (o₀.mono (by decide) (by simp)).trans o₁'
   obtain ⟨hlb, hla⟩ := hl 0 (by decide)
   let K := (ksIter key j).1
   let out := encryptWords K (ksIter key j).2.1 (ksIter key j).2.2
   obtain o8 : vword (u₁.v .v8) 0 = out.1 := by
-    have : vword (u₁.v .v8) 0 = (feistel (scheduleAt u.mem (u.gpr .x2)) (order true)
+    have : vword (u₁.v .v8) 0 = (feistel (scheduleAt u₀.mem (u₀.gpr .x2)) (order true)
       (vword (u.v .v4) 0) (vword (u.v .v8) 0)).1 := hlb
-    rw [this, x2, I.sched, order_true, I.xl, I.xr]; rfl
+    rw [this, x2₀, o₀.mem, x2, I.sched, order_true, I.xl, I.xr]; rfl
   obtain o4 : vword (u₁.v .v4) 0 = out.2 := by
-    have : vword (u₁.v .v4) 0 = (feistel (scheduleAt u.mem (u.gpr .x2)) (order true)
+    have : vword (u₁.v .v4) 0 = (feistel (scheduleAt u₀.mem (u₀.gpr .x2)) (order true)
       (vword (u.v .v4) 0) (vword (u.v .v8) 0)).2 := hla
-    rw [this, x2, I.sched, order_true, I.xl, I.xr]; rfl
+    rw [this, x2₀, o₀.mem, x2, I.sched, order_true, I.xl, I.xr]; rfl
   rw [replace_eq]
   apply WP.seq
   let u₁' := u₁.write .w .x6 (vword (u₁.v (bReg 0)) 0)
@@ -879,18 +890,18 @@ theorem enc_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀)
   obtain g₂ : ∀ r, r ∉ encGprs → u₂.gpr r = u.gpr r := fun r hr => by
     simp only [encGprs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [u₂, u₁', gpr_write_of_ne _ .w _ hr.2.2.2.1, gpr_write_of_ne _ .w _ hr.2.1]
-    exact o₁.g r (by simp [hr.1, hr.2.1, hr.2.2.1])
-  obtain g₂' : ∀ r, r ≠ .x5 → r ≠ .x6 → r ≠ .x7 → r ≠ .x8 → u₂.gpr r = u.gpr r := fun r h5 h6 h7 h8 => by
+    exact o₁.g r (by simp [hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.2.2.2.2.1])
+  obtain g₂' : ∀ r, r ≠ .x5 → r ≠ .x6 → r ≠ .x7 → r ≠ .x8 → r ≠ .x13 → u₂.gpr r = u.gpr r := fun r h5 h6 h7 h8 h13 => by
     simp only [u₂, u₁', gpr_write_of_ne _ .w _ h8, gpr_write_of_ne _ .w _ h6]
-    exact o₁.g r (by simp [h5, h6, h7])
+    exact o₁.g r (by simp [h5, h6, h7, h13])
   obtain wr₂ : u₂.wr = s₀.wr := by rw [show u₂.wr = u₁.wr from rfl, o₁.wr, hwr]
   have mem₂ : u₂.mem = u.mem := o₁.mem
   obtain SI : StoreIn S j u₂ := by
     refine ⟨hj, fun off n h => by rw [wr₂]; exact E.wrS off n h, ?_, ?_, ?_, ?_⟩
-    · rw [g₂' _ (by decide) (by decide) (by decide) (by decide)]; exact I.x9
-    · rw [g₂' _ (by decide) (by decide) (by decide) (by decide)]; exact I.x12
-    · rw [g₂' _ (by decide) (by decide) (by decide) (by decide)]; exact I.x14
-    · rw [g₂' _ (by decide) (by decide) (by decide) (by decide)]; exact I.x10
+    · rw [g₂' _ (by decide) (by decide) (by decide) (by decide) (by decide)]; exact I.x9
+    · rw [g₂' _ (by decide) (by decide) (by decide) (by decide) (by decide)]; exact I.x12
+    · rw [g₂' _ (by decide) (by decide) (by decide) (by decide) (by decide)]; exact I.x14
+    · rw [g₂' _ (by decide) (by decide) (by decide) (by decide) (by decide)]; exact I.x10
   obtain st : WP isa storeOut u₂ (StoreOut S j u₂) :=
     if h : j < 9 then storeP_run SI h else storeS_run SI (by omega_arith)
   apply WP.seq
@@ -921,7 +932,7 @@ theorem enc_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀)
     rw [v₃, o4, ksIter_succ]; rfl
   · simp only [u₄, gpr_write_self, State.read, BitVec.setWidth_eq]
     show u₃.gpr .x15 - _ = _
-    rw [O.gpr _ (by decide), g₂' _ (by decide) (by decide) (by decide) (by decide), I.x15,
+    rw [O.gpr _ (by decide), g₂' _ (by decide) (by decide) (by decide) (by decide) (by decide), I.x15,
       ofNat_sub_one (by omega_arith) (by omega_arith)]
     congr 1
   · rw [g₄ _ (by decide)]; exact O.x9
@@ -939,8 +950,6 @@ theorem enc_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀)
     rw [v₄ r h0 h4 h8, o₁.v r hr, I.v r hr]
   · rw [show u₄ = { u₃ with gpr := u₄.gpr, v := u₄.v } from rfl, O.eq,
       show u₂ = { u₁ with gpr := u₂.gpr } from rfl, o₁.eq, I.eq]
-
-theorem exec_movi0 (s : State) (d : VReg) : exec (.vop (.movi0 d)) s = some (s.setV d 0) := rfl
 
 theorem exec_movz_x0 (s : State) (d : Reg) (imm : BitVec 16) :
     exec (.movz .x d imm 0) s = some (s.write .x d (imm.setWidth 64 <<< (16 * 0))) := rfl

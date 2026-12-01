@@ -163,14 +163,17 @@ theorem hmacInit_keepsV : H.hmacInit.allInstrs keepsV = true := by
   have hc := hH.comp.keepsV
   have h1 : H.ipadFill.all keepsV = true := by
     rw [List.all_eq_true]; intro i hi
-    simp only [Hash.ipadFill, List.mem_append, List.mem_cons, List.mem_map, List.mem_range,
+    simp only [Hash.ipadFill, Hash.rep16, Hash.ipadStores, List.mem_append, List.mem_cons,
       List.not_mem_nil, or_false] at hi
-    rcases hi with ((rfl | rfl) | ⟨k, -, rfl⟩) | rfl <;> rfl
+    rcases hi with ((rfl | rfl | rfl | rfl) | hi) | rfl <;> try rfl
+    split at hi <;> (obtain ⟨k, -, rfl⟩ := List.mem_map.mp hi; rfl)
   have h2 : H.opadFill.all keepsV = true := by
     rw [List.all_eq_true]; intro i hi
-    simp only [Hash.opadFill, Hash.opadW, List.mem_append, List.mem_cons, List.mem_flatMap, List.mem_range,
+    simp only [Hash.opadFill, Hash.rep16, Hash.opadWords, List.mem_append, List.mem_cons,
       List.not_mem_nil, or_false] at hi
-    rcases hi with ((rfl | rfl) | ⟨k, -, rfl | rfl | rfl⟩) | rfl <;> rfl
+    rcases hi with ((rfl | rfl | rfl | rfl) | hi) | rfl <;> try rfl
+    split at hi <;> simp only [Hash.opadW, Hash.opadX, List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false] at hi <;>
+      (obtain ⟨k, -, rfl | rfl | rfl⟩ := hi <;> rfl)
   rw [Code.allInstrs_eq] at hi hc ⊢
   simp only [Hash.hmacInit, Hash.initKeys, Hash.keyLoop, Impl.Pbkdf2.Md.AArch64.Stream.callInit,
     Impl.MdStream.AArch64.compressAt, Impl.MdStream.AArch64.compressWith, Hash.stream, instrs,

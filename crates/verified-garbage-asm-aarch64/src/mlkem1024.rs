@@ -667,5 +667,13 @@ pub(crate) mod vg_mlkem_compress_encode;
 pub(crate) mod vg_mlkem_decode_decompress;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem_extra_pair_w16.rs"]
+pub(crate) mod vg_mlkem_extra_pair_w16;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_extra_pair_w16_sha3.rs"]
+pub(crate) mod vg_mlkem_extra_pair_w16_sha3;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem_sub.rs"]
 pub(crate) mod vg_mlkem_sub;

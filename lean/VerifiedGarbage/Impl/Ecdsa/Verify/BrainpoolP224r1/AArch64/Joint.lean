@@ -9,7 +9,7 @@ public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 /-!
 # Joint radix-four brainpoolP224r1 verification on AArch64
 
-The shared joint verification with its table by a choice of copies
+The shared joint verification with its table built through pointers
 (`Impl/Ecdsa/Verify/AArch64/JointTable.lean`) at brainpoolP224r1's configuration:
 one chain of 256 doublings of four-word points and at most 128 additions of
 the table's entries, through `vg_brainpoolp224r1_verify_add`.
@@ -29,8 +29,6 @@ abbrev digit : List Instr := JointTable.digit cfg
 abbrev digitTail : Prog isa := JointTable.digitTail cfg
 abbrev stepFront : Prog isa := JointTable.stepFront cfg
 abbrev step : Prog isa := JointTable.step cfg
-abbrev prepChoice : Prog isa := JointTable.prepChoice cfg
-abbrev storeChoice : Prog isa := JointTable.storeChoice cfg
 abbrev setup : Prog isa := JointTable.setup cfg
 abbrev points : Prog isa := JointTable.points cfg
 

@@ -326,16 +326,25 @@ theorem signLoad_ok {s : State} {base : Addr} (hs : Scr s base) :
 /-- `zeroSign xo`, for `x` below `2^118`: `x20 |= c`, `c = 0` exactly when `x ≠ 0` or the sign bit is 0,
 and the parity of `x` in `X2`'s first limb. -/
 theorem zeroSignF_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.mem base) (xo : Fin 22)
-    (hxo : xo ≠ 1) {sb : Nat} (hsb : sb < 2) (h17 : s.gpr .x17 = BitVec.ofNat 64 sb) :
-    WP isa (.block (zeroSign xo.val)) s fun t =>
+    (hxo : xo ≠ 1) {sb : Nat} (hsb : sb < 2) (hw : word s.mem base SIGN = BitVec.ofNat 64 sb) :
+    WP isa (zeroSign xo.val) s fun t =>
       (∃ c : BitVec 64, (c = 0 ↔ ¬ (E s.mem base xo = 0 ∧ sb = 1)) ∧ t.gpr .x20 = s.gpr .x20 ||| c) ∧
       VG.Proof.X448.AArch64.limbs t.mem base X2 0 % 2 = (E s.mem base xo).val % 2 ∧
-      CKeep base s t ∧ BEnv t.mem base := by
-  rw [zeroSign]
+      t.gpr .x17 = BitVec.ofNat 64 sb ∧ CKeep base s t ∧ BEnv t.mem base := by
+  rw [zeroSign, WP.seq_iff]
+  refine WP.mono (canonF_ok hs xo hxo (lt118 hb xo)) fun u' ⟨bu', fu', mu', ku'⟩ => ?_
+  have hsu' := hs.of_keeps ku' (by decide)
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
-  refine WP.mono (canonF_ok hs xo hxo (lt118 hb xo)) fun u ⟨bu, fu, mu, ku⟩ => ?_
-  have hsu := hs.of_keeps ku (by decide)
+  refine WP.mono (signLoad_ok hsu') fun u ⟨u17, um, uk⟩ => ?_
+  have hsu := hsu'.of_keeps uk (by decide)
+  have ku : Keeps VG.Proof.X448.AArch64.Fast.reduceRegs s u := ku'.trans (uk.mono (by decide))
+  have bu : VG.Proof.X448.AArch64.Bounded u.mem base X2 := by rw [um]; exact bu'
+  have fu : VG.Proof.X448.AArch64.fe u.mem base X2 = (E s.mem base xo).val := by rw [um]; exact fu'
+  have mu : VG.Proof.X448.AArch64.FieldMem base X2 s.mem u.mem := by rw [um]; exact mu'
+  have h17 : u.gpr .x17 = BitVec.ofNat 64 sb := by
+    rw [u17, (CFrame.of_field mu').word (Or.inl (by decide)) (Or.inl (by decide)) (Or.inl (by decide)) (by decide)]
+    exact hw
   rw [← List.append_assoc, WP.block_append_iff]
   refine WP.mono (orWords_ok hsu) fun v ⟨v5, vm, vk⟩ => ?_
   rw [WP.block_append_iff]
@@ -345,7 +354,7 @@ theorem zeroSignF_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.me
   refine WP.mono (orBad_ok x) fun t ⟨t20, tm, tk⟩ => ?_
   have tmem : t.mem = u.mem := by rw [tm, xm, wm, vm]
   have x17 : w.gpr .x17 = BitVec.ofNat 64 sb := by
-    rw [wk.1 _ (by decide), vk.1 _ (by decide), ku.1 _ (by decide)]; exact h17
+    rw [wk.1 _ (by decide), vk.1 _ (by decide)]; exact h17
   have hz : v.gpr .x5 = 0 ↔ E s.mem base xo = 0 := by
     rw [v5]
     constructor
@@ -359,7 +368,7 @@ theorem zeroSignF_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.me
       have h0 : VG.Proof.X448.AArch64.fe u.mem base X2 = 0 := by rw [fu, h, Fin.val_zero]
       apply BitVec.eq_of_toNat_eq
       exact valN_zero_iff.mp h0 j hj
-  refine ⟨⟨x.gpr .x5, ?_, ?_⟩, ?_, ?_, ?_⟩
+  refine ⟨⟨x.gpr .x5, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · rw [x5, w5, x17]
     have := zeroSign_val (decide (v.gpr .x5 = 0)) hsb
     simp only [decide_eq_true_eq] at this
@@ -367,7 +376,8 @@ theorem zeroSignF_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BEnv s.me
   · rw [t20, xk.1 _ (by decide), wk.1 _ (by decide), vk.1 _ (by decide), ku.1 _ (by decide)]
   · rw [tmem, ← fu]
     exact (valN_mod_two _).symm
-  · refine CKeep.of_keeps (rs := [.x4, .x5, .x6, .x7, .x20] ++ workRegs)
+  · rw [tk.1 _ (by decide), xk.1 _ (by decide)]; exact x17
+  · refine CKeep.of_keeps (rs := [.x4, .x5, .x6, .x7, .x20] ++ VG.Proof.X448.AArch64.Fast.reduceRegs)
       ((ku.mono (by decide)).trans ((((vk.mono (by decide)).trans (wk.mono (by decide))).trans
         (xk.mono (by decide))).trans (tk.mono (by decide)))) (by decide) ?_
     rw [tmem]; exact CFrame.of_field mu

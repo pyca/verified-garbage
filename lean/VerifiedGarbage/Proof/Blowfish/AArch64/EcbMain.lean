@@ -263,7 +263,7 @@ theorem lsr4 (m : Nat) (hm : 8 * m < 2 ^ 64) :
 
 /-- The registers the batches change. -/
 def WideRegs (r : Reg) : Prop :=
-  r ≠ .x1 ∧ r ≠ .x2 ∧ r ≠ .x4 ∧ r ≠ .x5 ∧ r ≠ .x6 ∧ r ≠ .x7 ∧ r ≠ .x8
+  r ≠ .x1 ∧ r ≠ .x2 ∧ r ≠ .x4 ∧ r ≠ .x5 ∧ r ≠ .x6 ∧ r ≠ .x7 ∧ r ≠ .x8 ∧ r ≠ .x16 ∧ r ≠ .x17
 
 /-- `m` blocks left, a multiple of sixteen fewer than `n`, and at least sixteen. -/
 structure WideInv (up : Bool) (s₀ : State) (n m : Nat) (s : State) : Prop where
@@ -276,7 +276,7 @@ structure WideInv (up : Bool) (s₀ : State) (n m : Nat) (s : State) : Prop wher
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
-  v : ∀ r, r ∉ roundRegs → s.v r = s₀.v r
+  v : ∀ r, r ∉ batchRegs → s.v r = s₀.v r
   done : ∀ b < n - m, blockAt s.mem (wAt (s₀.gpr .x1) b) =
     blockOut (scheduleAt s₀.mem (s₀.gpr .x0)) up (blockAt s₀.mem (wAt (s₀.gpr .x1) b))
   frame : Frame [⟨s₀.gpr .x1, 8 * (n - m)⟩] s₀.mem s.mem
@@ -288,7 +288,7 @@ structure WidePost (up : Bool) (s₀ : State) (n : Nat) (s : State) : Prop where
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
-  v : ∀ r, r ∉ roundRegs → s.v r = s₀.v r
+  v : ∀ r, r ∉ batchRegs → s.v r = s₀.v r
   done : ∀ b < n - n % 16, blockAt s.mem (wAt (s₀.gpr .x1) b) =
     blockOut (scheduleAt s₀.mem (s₀.gpr .x0)) up (blockAt s₀.mem (wAt (s₀.gpr .x1) b))
   frame : Frame [⟨s₀.gpr .x1, 8 * (n - n % 16)⟩] s₀.mem s.mem
@@ -328,8 +328,8 @@ theorem loop_ok (up : Bool) {s₀ : State} (E : Env s₀) {n : Nat}
   apply WP.seq
   apply WP.mono (batch_ok up hS₁ hc₁ hW₁)
   intro s₂ q
-  obtain g₂ : ∀ r, r ≠ .x5 → r ≠ .x6 → r ≠ .x7 → r ≠ .x4 → s₂.gpr r = s.gpr r :=
-    fun r a b c e => (q.gpr r a b c).trans (g₁ r e)
+  obtain g₂ : ∀ r, r ∉ batchGprs → r ≠ .x4 → s₂.gpr r = s.gpr r :=
+    fun r a e => (q.gpr r a).trans (g₁ r e)
   let s₃ := s₂.write .x .x1 (s₂.read .x .x1 + BitVec.ofNat _ 128)
   let s₄ := s₃.write .x .x2 (s₃.read .x .x2 - BitVec.ofNat _ 16)
   let s₅ := s₄.write .x .x8 (s₄.read .x .x2 >>> 4)
@@ -340,13 +340,13 @@ theorem loop_ok (up : Bool) {s₀ : State} (E : Env s₀) {n : Nat}
   obtain x2₅ : s₅.gpr .x2 = BitVec.ofNat 64 (m - 16) := by
     simp only [s₅, s₄, s₃, State.write, State.read, BitVec.setWidth_eq, reduceCtorEq, ite_false,
       ite_true]
-    rw [g₂ _ (by decide) (by decide) (by decide) (by decide), h.x2,
+    rw [g₂ _ (by decide) (by decide), h.x2,
       show (BitVec.ofNat 64 16) = BitVec.ofNat 64 16 from rfl,
       BitVec.ofNat_sub_ofNat_of_le _ _ (by decide) hge]
   obtain x1₅ : s₅.gpr .x1 = wAt D (n - (m - 16)) := by
     simp only [s₅, s₄, s₃, State.write, State.read, BitVec.setWidth_eq, reduceCtorEq, ite_false,
       ite_true]
-    rw [g₂ _ (by decide) (by decide) (by decide) (by decide), h.x1, wAt, BitVec.add_assoc,
+    rw [g₂ _ (by decide) (by decide), h.x1, wAt, BitVec.add_assoc,
       BitVec.ofNat_add_ofNat]
     exact congrArg (fun i => D + BitVec.ofNat 64 i) (by omega_arith)
   obtain x8₅ : s₅.gpr .x8 = BitVec.ofNat 64 ((m - 16) / 16) := by
@@ -354,9 +354,10 @@ theorem loop_ok (up : Bool) {s₀ : State} (E : Env s₀) {n : Nat}
     have : s₄.gpr .x2 = s₅.gpr .x2 := by simp [s₅, State.write]
     rw [this, x2₅, lsr4 _ (by omega_arith)]
   obtain g₅ : ∀ r, WideRegs r → s₅.gpr r = s₀.gpr r := by
-    intro r ⟨a₁, a₂, a₃, a₄, a₅, a₆, a₇⟩
+    intro r ⟨a₁, a₂, a₃, a₄, a₅, a₆, a₇, a₈, a₉⟩
     simp only [s₅, s₄, s₃, State.write, BitVec.setWidth_eq, a₇, a₂, a₁, ite_false]
-    rw [g₂ r a₄ a₅ a₆ a₃, g r ⟨a₁, a₂, a₃, a₄, a₅, a₆, a₇⟩]
+    rw [g₂ r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨a₄, a₅, a₆, a₈, a₉⟩) a₃,
+      g r ⟨a₁, a₂, a₃, a₄, a₅, a₆, a₇, a₈, a₉⟩]
   have mem₅ : s₅.mem = s₂.mem := rfl
   obtain frame' : Frame [⟨D, 8 * (n - (m - 16))⟩] s₀.mem s₅.mem := by
     obtain f₁ : Frame [⟨D, 8 * (n - (m - 16))⟩] s₀.mem s.mem := h.frame.sub fun r hr => by
@@ -398,7 +399,7 @@ theorem loop_ok (up : Bool) {s₀ : State} (E : Env s₀) {n : Nat}
   obtain wr₅ : s₅.wr = s₀.wr := q.wr.trans h.wr
   obtain rd₅ : s₅.rd = s₀.rd := q.rd.trans h.rd
   obtain sp₅ : s₅.sp = s₀.sp := q.sp.trans h.sp
-  obtain v₅ : ∀ r, r ∉ roundRegs → s₅.v r = s₀.v r := fun r hr => (q.v r hr).trans (h.v r hr)
+  obtain v₅ : ∀ r, r ∉ batchRegs → s₅.v r = s₀.v r := fun r hr => (q.v r hr).trans (h.v r hr)
   obtain flag := eval_nonzero s₅ .x8 x8₅ (by omega_arith)
   by_cases hend : m - 16 < 16
   · left
@@ -427,7 +428,7 @@ theorem wide_ok (up : Bool) {s : State} (E : Env s) :
     obtain hz' : n < 16 := by simp at hz; omega_arith
     apply WP.block_nil
     obtain e : n % 16 = n := Nat.mod_eq_of_lt hz'
-    refine ⟨?_, ?_, fun r hr => g₁ r hr.2.2.2.2.2.2, rfl, rfl, rfl, fun _ _ => rfl, fun b hb => by omega_arith, ?_⟩
+    refine ⟨?_, ?_, fun r hr => g₁ r hr.2.2.2.2.2.2.1, rfl, rfl, rfl, fun _ _ => rfl, fun b hb => by omega_arith, ?_⟩
     · rw [g₁ _ (by decide), e]; simp [n]
     · rw [g₁ _ (by decide), e, Nat.sub_self]; simp [wAt]
     · rw [e, Nat.sub_self]; exact Frame.refl _ _
@@ -446,7 +447,7 @@ theorem wide_ok (up : Bool) {s : State} (E : Env s) :
     apply WP.mono (loop_ok up E₁ hn₁ n s₁ I)
     intro s₂ p
     obtain h0 := g₁ .x0 (by decide); have h1 := g₁ .x1 (by decide)
-    refine ⟨p.x2, by rw [p.x1, h1], fun r hr => (p.gpr r hr).trans (g₁ r hr.2.2.2.2.2.2), p.rd, p.wr,
+    refine ⟨p.x2, by rw [p.x1, h1], fun r hr => (p.gpr r hr).trans (g₁ r hr.2.2.2.2.2.2.1), p.rd, p.wr,
       p.sp, p.v, fun b hb => ?_, by rw [← h1]; exact p.frame⟩
     rw [← h1, p.done b hb, h0, h1]; rfl
 
@@ -491,7 +492,7 @@ structure TailEnv (s : State) (k : Nat) : Prop where
 
 /-- The registers the blocks left change. -/
 def TailRegs (r : Reg) : Prop :=
-  r ≠ .x4 ∧ r ≠ .x5 ∧ r ≠ .x6 ∧ r ≠ .x7 ∧ r ≠ .x10 ∧ r ≠ .x11 ∧ r ≠ .x12 ∧ r ≠ .x13
+  r ≠ .x4 ∧ r ≠ .x5 ∧ r ≠ .x6 ∧ r ≠ .x7 ∧ r ≠ .x10 ∧ r ≠ .x11 ∧ r ≠ .x12 ∧ r ≠ .x13 ∧ r ≠ .x16 ∧ r ≠ .x17
 
 structure TailPost (up : Bool) (k : Nat) (s s' : State) : Prop where
   out : ∀ b < k, blockAt s'.mem (wAt (s.gpr .x1) b) =
@@ -500,7 +501,7 @@ structure TailPost (up : Bool) (k : Nat) (s s' : State) : Prop where
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
-  v : ∀ r, r ∉ roundRegs → s'.v r = s.v r
+  v : ∀ r, r ∉ batchRegs → s'.v r = s.v r
   frame : Frame [⟨s.gpr .x1, 8 * k⟩, ⟨s.gpr .x3, 128⟩] s.mem s'.mem
 
 theorem wAt_zero (p : Addr) : wAt p 0 = p := by simp [wAt]
@@ -575,8 +576,9 @@ theorem tail_ok (up : Bool) {k : Nat} {s : State} (E : TailEnv s k) :
     apply WP.mono (batch_ok up hS₃ hc₃ hW₃)
     intro s₄ q₄
     obtain g₄ : ∀ r, TailRegs r → s₄.gpr r = s.gpr r := by
-      intro r ⟨a, b, c, e, f', i, j, l⟩
-      rw [q₄.gpr r b c e, g₃ r a f' i j l]
+      intro r ⟨a, b, c, e, f', i, j, l, m, n⟩
+      rw [q₄.gpr r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨b, c, e, m, n⟩),
+        g₃ r a f' i j l]
     apply WP.seq
     -- x11 := x3, x12 := x1, x13 := x2
     let s₅ := ((s₄.write .x .x11 (s₄.read .x .x3 + BitVec.ofNat _ 0)).write .x .x12
@@ -588,7 +590,7 @@ theorem tail_ok (up : Bool) {k : Nat} {s : State} (E : TailEnv s k) :
         runStep_some, runBlock_nil]; rfl
     obtain g₅ : ∀ r, TailRegs r → s₅'.gpr r = s.gpr r := by
       intro r hr
-      have ⟨_, _, _, _, _, i, j, l⟩ := hr
+      have ⟨_, _, _, _, _, i, j, l, _, _⟩ := hr
       simp only [s₅', s₅, State.write, i, j, l, ite_false]; exact g₄ r hr
     obtain wr₅ : s₅'.wr = s.wr := q₄.wr.trans wr₃
     obtain rd₅ : s₅'.rd = s.rd := q₄.rd.trans c₂.rd
@@ -621,7 +623,7 @@ theorem tail_ok (up : Bool) {k : Nat} {s : State} (E : TailEnv s k) :
         simp only [List.mem_singleton] at hr; subst hr
         exact E.keyBuf.sub_right (Region.sub_prefix (by omega_using [hk]))
     refine ⟨fun b hb => ?_, fun r hr => (c₆.regs r ⟨hr.2.2.2.2.1, hr.2.2.2.2.2.1, hr.2.2.2.2.2.2.1,
-        hr.2.2.2.2.2.2.2⟩).trans (g₅ r hr), c₆.rd.trans rd₅, c₆.wr.trans wr₅,
+        hr.2.2.2.2.2.2.2.1⟩).trans (g₅ r hr), c₆.rd.trans rd₅, c₆.wr.trans wr₅,
       c₆.sp.trans (q₄.sp.trans c₂.sp), fun r hr => ?_, ?_⟩
     · -- the block in the data, from the scratch buffer after the batch
       obtain e₆ : blockAt s₆.mem (wAt D b) = blockAt s₄.mem (wAt B b) := by

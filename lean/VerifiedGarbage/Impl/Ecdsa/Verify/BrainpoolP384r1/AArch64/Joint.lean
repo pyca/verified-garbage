@@ -81,33 +81,44 @@ def prepare : Prog isa :=
   .seq (bits (cfg.sl V) bitsV 48)
     (.block (setConst 6 (cfg.sl EXPP) (cfg.mont (3 * cfg.C.b))))
 
-/-- Select one of fifteen short copy paths using the public table counter. -/
-def choose (f : Nat → Prog isa) : Nat → Prog isa
-  | 0 => .block []
-  | m+1 => .seq (.block [.subImm .x .x2 .x19 (m+1)])
-      (.ite (.zero .x .x2) (f (m+1)) (choose f m))
+/-- `x2 = k - x19`: the number of a table entry, from the build's counter. -/
+def indexFrom (k : Nat) : List Instr := [.movz .x .x2 (BitVec.ofNat 16 k) 0,.sub .x .x2 .x2 .x19]
 
-def tablePrep (d : Nat) : Prog isa :=
-  let previous := if d % 4 = 0 then d-4 else d-1
-  let source := if previous = 0 then infinity else copyPt 6 resultPt (tablePt previous)
-  let (x,y) := if d % 4 = 0 then (PX,PY) else (GX,GY)
-  .block (source ++ affineEntry x y)
+/-- Copy `n` words of a coordinate to the entry the pointer `x16` selects. -/
+def copyTo : Nat → Nat → Nat → List Instr
+  | 0, _, _ => []
+  | n+1, dst, src => [ld .x4 src,.str .x .x4 .x16 dst] ++ copyTo n (dst+8) (src+8)
 
-def tableStore (d : Nat) : Prog isa := .block (copyPt 6 (tablePt d) resultPt)
+/-- The entry numbered `k - x19` into the result, or the point at infinity
+for number zero. -/
+def previousEntry (k : Nat) : Prog isa :=
+  .seq (.block (indexFrom k)) (.ite (.zero .x .x2) (.block infinity)
+    (.block (fetchHead ++ copyFrom 6 resultPt.x 0 ++ copyFrom 6 resultPt.y 48 ++ copyFrom 6 resultPt.z 96)))
 
-def prepChoice : Prog isa := choose tablePrep 15
-def storeChoice : Prog isa := choose tableStore 15
+/-- `x2 = (x19 & 3) ^ 3`: zero exactly when the entry `15 - x19` starts a row. -/
+def rowTest : List Instr :=
+  [.movz .x .x5 3 0,.logic .and .x .x2 .x19 .x5,.logic .eor .x .x2 .x2 .x5]
 
-/-- One shared complete addition serves every table entry. -/
-def tableLoopStep : Prog isa :=
-  .seq prepChoice <| .seq addPoints <| .seq storeChoice
-    (.block [.addImm .x .x19 .x19 1,.subImm .x .x6 .x19 16])
+/-- The result into the entry numbered `15 - x19`. -/
+def storeEntry : List Instr :=
+  indexFrom 15 ++ fetchHead ++ copyTo 6 0 resultPt.x ++ copyTo 6 48 resultPt.y ++ copyTo 6 96 resultPt.z
 
-def buildTable : Prog isa :=
-  .seq (.block [.movz .x .x19 1 0]) (.loop tableLoopStep (.nonzero .x .x6))
+/-- Entry `d = 15 - x19`, with `x19` counting down from fifteen: the previous
+entry plus `G`, or the previous row's first entry plus `Q` (the point at
+infinity for the first entry of the first two rows), through pointers the
+counter selects, so that one complete addition serves all fifteen entries. -/
+def buildStep : Prog isa :=
+  .seq (.block (decCounter :: rowTest)) <|
+  .seq (.ite (.zero .x .x2)
+    (.seq (previousEntry 11) (.block (affineEntry PX PY)))
+    (.seq (previousEntry 14) (.block (affineEntry GX GY)))) <|
+  .seq addPoints (.block storeEntry)
+
+/-- The table's fifteen entries, in order. -/
+def build : Prog isa := .seq (.block [.movz .x .x19 15 0]) (.loop buildStep (.nonzero .x .x19))
 
 def setup : Prog isa :=
-  .seq prepare <| .seq buildTable (.block (infinity ++ [.movz .x .x19 192 0]))
+  .seq prepare <| .seq build (.block (infinity ++ [.movz .x .x19 192 0]))
 
 def points : Prog isa := .seq setup (.loop step (.nonzero .x .x19))
 

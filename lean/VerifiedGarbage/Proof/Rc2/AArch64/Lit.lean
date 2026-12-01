@@ -21,24 +21,17 @@ namespace VG.Impl.Rc2.AArch64
 
 open VG.AArch64 VG.Impl.Tbl.AArch64
 
-/-- `piLookup`, reading PITABLE from its packed table (`Rc2.piTable_getD`). -/
-def piLookupLit : List Instr :=
-  loadTable (fun k => BitVec.ofNat 8 (VG.Rc2.piNat k)) ++ [.vop (.dup .b16 .v0 .x8)] ++
-    quarters true ++ select true ++ [.umov .w .x8 .v0 0] ++ mask .x8 8
+/-- `loadPi`, reading PITABLE from its packed table (`Rc2.piTable_getD`). -/
+def loadPiLit : List Instr := loadTable (fun k => BitVec.ofNat 8 (VG.Rc2.piNat k))
 
-materialize_value piLookupLit
+materialize_value loadPiLit
 
-/-- `piLookup`'s literal: the one of `piLookupLit`, which the literals of the
-code that contains `piLookup` read (three times in the key expansion),
-rather than look PITABLE up in the specification's vector again. -/
-noncomputable abbrev piLookup.lit : List Instr := piLookupLit.lit
+/-- `loadPi`'s literal: the one of `loadPiLit`, rather than look PITABLE up in
+the specification's vector. -/
+noncomputable abbrev loadPi.lit : List Instr := loadPiLit.lit
 
-theorem piLookup.lit_eq : piLookup = piLookup.lit :=
-  Eq.trans (b := piLookupLit)
-    (congrArg (fun t : Nat → BitVec 8 => loadTable t ++ ([.vop (.dup .b16 .v0 .x8)] : List Instr) ++
-        quarters true ++ select true ++ ([.umov .w .x8 .v0 0] : List Instr) ++ mask .x8 8)
-      (funext VG.Rc2.piTable_getD))
-    piLookupLit.lit_eq
+theorem loadPi.lit_eq : loadPi = loadPi.lit :=
+  Eq.trans (b := loadPiLit) (congrArg loadTable (funext VG.Rc2.piTable_getD)) loadPiLit.lit_eq
 
 end VG.Impl.Rc2.AArch64
 

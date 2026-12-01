@@ -564,7 +564,8 @@ vg_cast5_ecb_encrypt:
 	add x4, x1, #0
 	add x10, x30, #0
 	add x14, x16, #0
-	bl {vg_cast5_batch_encrypt}
+	movz x7, #0, lsl #0
+	bl {vg_cast5_batch}
 	add x30, x10, #0
 	add x1, x1, #128
 	sub x2, x2, #16
@@ -585,7 +586,8 @@ vg_cast5_ecb_encrypt:
 	add x4, x3, #0
 	add x10, x30, #0
 	add x14, x16, #0
-	bl {vg_cast5_batch_encrypt}
+	movz x7, #0, lsl #0
+	bl {vg_cast5_batch}
 	add x30, x10, #0
 	add x11, x3, #0
 	add x12, x1, #0
@@ -664,7 +666,8 @@ vg_cast5_ecb_decrypt:
 	add x4, x1, #0
 	add x10, x30, #0
 	add x14, x16, #0
-	bl {vg_cast5_batch_decrypt}
+	movz x7, #1, lsl #0
+	bl {vg_cast5_batch}
 	add x30, x10, #0
 	add x1, x1, #128
 	sub x2, x2, #16
@@ -685,7 +688,8 @@ vg_cast5_ecb_decrypt:
 	add x4, x3, #0
 	add x10, x30, #0
 	add x14, x16, #0
-	bl {vg_cast5_batch_decrypt}
+	movz x7, #1, lsl #0
+	bl {vg_cast5_batch}
 	add x30, x10, #0
 	add x11, x3, #0
 	add x12, x1, #0

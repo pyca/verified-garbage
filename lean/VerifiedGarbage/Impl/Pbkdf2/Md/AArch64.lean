@@ -16,9 +16,10 @@ functions, as these functions call them, are a `Stream` (`Hash.stream`).
 
 * HMAC's `init(inner = x0, outer = x1, key = x2, key_len = x3, scratch = x4)`
   sets each state's hash value with the streaming `init`, writes
-  `K₀ ⊕ ipad` into the inner state's buffer (`ipad` a 32-bit word at a time,
+  `K₀ ⊕ ipad` into the inner state's buffer (`ipad` a word at a time,
   then the key's bytes XORed in) and `K₀ ⊕ opad` into the outer one's (from
-  the inner one, a word at a time, XORed with `ipad ⊕ opad`), and compresses
+  the inner one, a word at a time, XORed with `ipad ⊕ opad`), by a function of
+  its own (`initKeys`), and compresses
   each buffer into its state's hash value: each state then represents its
   block, as after `update` with it.
 * Its `finalize(inner = x0, outer = x1, count = x2, out = x3, scratch = x4)`
@@ -193,11 +194,18 @@ ours. -/
 def initPrologue : List Instr :=
   H.stream.save ++ [mov .x19 .x0, mov .x20 .x4, mov .x21 .x1, mov .x22 .x2, mov .x23 .x4, mov .x24 .x3]
 
+/-- `w` in each of the four 16-bit parts of `d`. -/
+def rep16 (d : Reg) (w : BitVec 16) : List Instr :=
+  [.movz .x d w 0, .movk .x d w 1, .movk .x d w 2, .movk .x d w 3]
+
+/-- `x14` over the inner buffer: 64-bit words where its offset allows them, 32-bit ones otherwise. -/
+def ipadStores : List Instr :=
+  if H.P.N % 8 = 0 then (List.range (H.P.B / 8)).map (fun k => .str .x .x14 .x19 (H.P.N + 8 * k))
+  else (List.range (H.P.B / 4)).map (fun k => .str .w .x14 .x19 (H.P.N + 4 * k))
+
 /-- `ipad` into every byte of the inner buffer, a word at a time (`x14` =
-`ipad` in every byte of its low word); then the byte index for the key. -/
-def ipadFill : List Instr :=
-  ([.movz .w .x14 0x3636 0, .movk .w .x14 0x3636 1] : List Instr) ++
-    (List.range (H.P.B / 4)).map (fun k => .str .w .x14 .x19 (H.P.N + 4 * k)) ++ ([.movz .x .x10 0 0] : List Instr)
+`ipad` in every byte); then the byte index for the key. -/
+def ipadFill : List Instr := rep16 .x14 0x3636 ++ H.ipadStores ++ ([.movz .x .x10 0 0] : List Instr)
 
 /-- The key bytes, XORed with `ipad`, over the first `key_len` bytes of the
 inner buffer. -/
@@ -211,15 +219,26 @@ XORed with `ipad ⊕ opad` (`x15`). -/
 def opadW (k : Nat) : List Instr :=
   [.ldr .w .x9 .x19 (H.P.N + 4 * k), .logic .eor .x .x9 .x9 .x15, .str .w .x9 .x21 (H.P.N + 4 * k)]
 
+/-- 64-bit word `k` of the outer buffer. -/
+def opadX (k : Nat) : List Instr :=
+  [.ldr .x .x9 .x19 (H.P.N + 8 * k), .logic .eor .x .x9 .x9 .x15, .str .x .x9 .x21 (H.P.N + 8 * k)]
+
+/-- The words of the outer buffer, 64 bits each where the buffers' offset allows it. -/
+def opadWords : List Instr :=
+  if H.P.N % 8 = 0 then (List.range (H.P.B / 8)).flatMap H.opadX else (List.range (H.P.B / 4)).flatMap H.opadW
+
 /-- The outer buffer, and the inner block's address for the compression
 function. -/
 def opadFill : List Instr :=
-  ([.movz .w .x15 0x6a6a 0, .movk .w .x15 0x6a6a 1] : List Instr) ++ (List.range (H.P.B / 4)).flatMap H.opadW ++
-    ([.addImm .x .x1 .x19 H.P.N] : List Instr)
+  rep16 .x15 0x6a6a ++ H.opadWords ++ ([.addImm .x .x1 .x19 H.P.N] : List Instr)
 
 /-- Both padded keys into the buffers: the part of `init` between its calls. -/
 def initKeys : Prog isa :=
   .seq (.block H.ipadFill) (.seq (.ite (.zero .x .x24) (.block []) H.keyLoop) (.block H.opadFill))
+
+/-- The name of `initKeys`, a function of its own: its code depends only on the sizes of the hash
+value and of the block, so every `init` with the same ones calls the same. -/
+def keysN : String := s!"vg_hmac_keys_{H.P.N}_{H.P.B}"
 
 /-- The outer state's hash value and block, for the compression function. -/
 def initOuter : List Instr := [mov .x19 .x21, .addImm .x .x1 .x21 H.P.N]
@@ -228,7 +247,7 @@ def hmacInit : Prog isa :=
   .seq (.block H.initPrologue)
   (.seq (H.stream.callInit .x19)
   (.seq (H.stream.callInit .x21)
-  (.seq H.initKeys
+  (.seq (.call H.keysN H.initKeys)
   (.seq (compressAt H.compN H.compC)
   (.seq (.block H.initOuter)
   (.seq (compressAt H.compN H.compC)

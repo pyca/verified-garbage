@@ -29,26 +29,17 @@ namespace VG.Impl.Sm4.AArch64.Fn
 open VG.AArch64
 open VG.Impl.Scrub.AArch64
 
-/-- `vg_sm4_ecb`'s code: `ecbAny` with its working space on the stack. -/
-def ecbAnyFramed : Prog isa := Impl.StackScratch.AArch64.withStackScratchWiped 3168 .x4 396 Impl.Sm4.AArch64.ecbAny
-
-/-- `vg_sm4_ecb_decrypt`, before its granules [0, 1, 2, 3, 4, 203] are zeroed. -/
-def ecbDecryptBase : Prog isa :=
-  withClears [.x6, .x7, .x8, .x10, .x11, .x12, .x13]
-    [.v0, .v1, .v2, .v3, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v27, .v28, .v29, .v30] none
-    (Impl.Sm4.AArch64.ecbFew .decrypt ecbAnyFramed)
-
 /-- `vg_sm4_ecb_decrypt`. -/
-def ecbDecrypt : Prog isa := scrubSel 3264 [0, 1, 2, 3, 4, 203] ecbDecryptBase
-
-/-- `vg_sm4_ecb_encrypt`, before its granules [0, 1, 2, 3, 4, 203] are zeroed. -/
-def ecbEncryptBase : Prog isa :=
-  withClears [.x6, .x7, .x8, .x10, .x11, .x12, .x13]
-    [.v0, .v1, .v2, .v3, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v27, .v28, .v29, .v30] none
-    (Impl.Sm4.AArch64.ecbFew .encrypt ecbAnyFramed)
+def ecbDecrypt : Prog isa :=
+  withClears [.x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13]
+    [.v0, .v1, .v2, .v3, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v27, .v28, .v29, .v30, .v31] none
+    (Impl.StackScratch.AArch64.withStackScratchWiped 3264 .x3 408 (Impl.Sm4.AArch64.ecbFew .decrypt))
 
 /-- `vg_sm4_ecb_encrypt`. -/
-def ecbEncrypt : Prog isa := scrubSel 3264 [0, 1, 2, 3, 4, 203] ecbEncryptBase
+def ecbEncrypt : Prog isa :=
+  withClears [.x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13]
+    [.v0, .v1, .v2, .v3, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v27, .v28, .v29, .v30, .v31] none
+    (Impl.StackScratch.AArch64.withStackScratchWiped 3264 .x3 408 (Impl.Sm4.AArch64.ecbFew .encrypt))
 
 /-- `vg_sm4_cbc_decrypt_chained`. -/
 def cbcDecryptChained : Prog isa :=

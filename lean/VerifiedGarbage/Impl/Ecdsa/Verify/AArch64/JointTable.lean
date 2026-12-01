@@ -4,7 +4,7 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64
 public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.Sum
 
 /-!
-# Joint radix-four ECDSA verification on AArch64, with the table by a choice of copies
+# Joint radix-four ECDSA verification on AArch64, with the table built through pointers
 
 The verification scalars are public. A table of the fifteen nonzero digit pairs
 `[i]G + [j]Q`, `0 ≤ i,j < 4`, permits one shared chain of `64 n` doublings and
@@ -13,8 +13,8 @@ complete general RCB formulas handle equal and opposite points and infinity.
 Neither secret-scalar multiplication nor signing uses this public lookup.
 
 These are the programs `Proof/Ecdsa/Verify/AArch64/JointAll.lean` proves for
-every configuration with its table built by a choice among fifteen copies
-(`JointKit.buildTable`), stated here for a curve's configuration `c`, so that
+every configuration with its table built through pointers its counter selects
+(`JointKit.build`), stated here for a curve's configuration `c`, so that
 a curve's verification is `verify c` (brainpoolP224r1's). The two bit tables
 occupy bytes 2944 to `2944 + 128 n`; the fifteen projective triples
 `5280` to `5280 + 360 n`. All arithmetic uses the existing low slots, so a
@@ -92,35 +92,46 @@ def prepare : Prog isa :=
   .seq (bits (c.sl V) (bitsV c) (8 * c.n))
     (.block (setConst c.n (c.sl EXPP) (c.mont (3 * c.C.b))))
 
-/-- Select one of fifteen short copy paths using the public table counter. -/
-def choose (f : Nat → Prog isa) : Nat → Prog isa
-  | 0 => .block []
-  | m+1 => .seq (.block [.subImm .x .x2 .x19 (m+1)])
-      (.ite (.zero .x .x2) (f (m+1)) (choose f m))
+/-- `x2 = k - x19`: the number of a table entry, from the build's counter. -/
+def indexFrom (k : Nat) : List Instr := [.movz .x .x2 (BitVec.ofNat 16 k) 0,.sub .x .x2 .x2 .x19]
 
-def tablePrep (d : Nat) : Prog isa :=
-  let previous := if d % 4 = 0 then d-4 else d-1
-  let source := if previous = 0 then infinity c else copyPt c.n (resultPt c) (tablePt c previous)
-  let (x,y) := if d % 4 = 0 then (PX,PY) else (GX,GY)
-  .block (source ++ affineEntry c x y)
+/-- Copy `n` words of a coordinate to the entry the pointer `x16` selects. -/
+def copyTo : Nat → Nat → Nat → List Instr
+  | 0, _, _ => []
+  | n+1, dst, src => [ld .x4 src,.str .x .x4 .x16 dst] ++ copyTo n (dst+8) (src+8)
 
-def tableStore (d : Nat) : Prog isa := .block (copyPt c.n (tablePt c d) (resultPt c))
+/-- The entry numbered `k - x19` into the result, or the point at infinity
+for number zero. -/
+def previousEntry (k : Nat) : Prog isa :=
+  .seq (.block (indexFrom k)) (.ite (.zero .x .x2) (.block (infinity c))
+    (.block (fetchHead c ++ copyFrom c.n (resultPt c).x 0 ++ copyFrom c.n (resultPt c).y (8 * c.n) ++ copyFrom c.n (resultPt c).z (16 * c.n))))
 
-def prepChoice : Prog isa := choose (tablePrep c) 15
-def storeChoice : Prog isa := choose (tableStore c) 15
+/-- `x2 = (x19 & 3) ^ 3`: zero exactly when the entry `15 - x19` starts a row. -/
+def rowTest : List Instr :=
+  [.movz .x .x5 3 0,.logic .and .x .x2 .x19 .x5,.logic .eor .x .x2 .x2 .x5]
 
-/-- One shared complete addition serves every table entry. -/
-def tableLoopStep : Prog isa :=
-  .seq (prepChoice c) <| .seq (addPoints c) <| .seq (storeChoice c)
-    (.block [.addImm .x .x19 .x19 1,.subImm .x .x6 .x19 16])
+/-- The result into the entry numbered `15 - x19`. -/
+def storeEntry : List Instr :=
+  indexFrom 15 ++ fetchHead c ++ copyTo c.n 0 (resultPt c).x ++ copyTo c.n (8 * c.n) (resultPt c).y ++ copyTo c.n (16 * c.n) (resultPt c).z
 
-def buildTable : Prog isa :=
-  .seq (.block [.movz .x .x19 1 0]) (.loop (tableLoopStep c) (.nonzero .x .x6))
+/-- Entry `d = 15 - x19`, with `x19` counting down from fifteen: the previous
+entry plus `G`, or the previous row's first entry plus `Q` (the point at
+infinity for the first entry of the first two rows), through pointers the
+counter selects, so that one complete addition serves all fifteen entries. -/
+def buildStep : Prog isa :=
+  .seq (.block (decCounter :: rowTest)) <|
+  .seq (.ite (.zero .x .x2)
+    (.seq (previousEntry c 11) (.block (affineEntry c PX PY)))
+    (.seq (previousEntry c 14) (.block (affineEntry c GX GY)))) <|
+  .seq (addPoints c) (.block (storeEntry c))
+
+/-- The table's fifteen entries, in order. -/
+def build : Prog isa := .seq (.block [.movz .x .x19 15 0]) (.loop (buildStep c) (.nonzero .x .x19))
 
 /-- The bit tables, the table of digit pairs, `R = O`, and the counter:
 `32 n` rounds. -/
 def setup : Prog isa :=
-  .seq (prepare c) <| .seq (buildTable c)
+  .seq (prepare c) <| .seq (build c)
     (.block (infinity c ++ [.movz .x .x19 (BitVec.ofNat 16 (32 * c.n)) 0]))
 
 def points : Prog isa := .seq (setup c) (.loop (step c) (.nonzero .x .x19))

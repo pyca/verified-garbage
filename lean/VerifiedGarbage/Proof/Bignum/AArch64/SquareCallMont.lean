@@ -5,22 +5,22 @@ public import VerifiedGarbage.Proof.Bignum.AArch64.MontCore
 import VerifiedGarbage.Proof.Bignum.AArch64.SquareCallCT
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Bignum.AArch64.SquareCall
-import VerifiedGarbage.Proof.Bignum.AArch64.BlockedRedcMont
+import VerifiedGarbage.Proof.Bignum.AArch64.ProductCalls
 
 @[expose] public section
 
 namespace VG.Proof.Bignum.AArch64.SquareCall
 open VG VG.AArch64 VG.Impl.Bignum VG.Impl.Bignum.AArch64
 
-theorem r2_noVec : (BlockedRedc.mm 4 4 4).allInstrs (fun i => (vdstOf i).isNone) = true := by
+theorem r2_noVec : (ProductCalls.blockedMm 4 4 4).allInstrs (fun i => vdstOf i != some .v31) = true := by
   decide +kernel
 
-theorem y_noVec : (BlockedRedc.mm 6 6 6).allInstrs (fun i => (vdstOf i).isNone) = true := by
+theorem y_noVec : (ProductCalls.blockedMm 6 6 6).allInstrs (fun i => vdstOf i != some .v31) = true := by
   decide +kernel
 
 theorem no_v31 {o : Nat} (ho : o = 4 ∨ o = 6) :
-    ∀ i ∈ instrs (BlockedRedc.mm o o o), vdstOf i ≠ some .v31 := by
-  have h : (BlockedRedc.mm o o o).allInstrs (fun i => (vdstOf i).isNone) = true := by
+    ∀ i ∈ instrs (ProductCalls.blockedMm o o o), vdstOf i ≠ some .v31 := by
+  have h : (ProductCalls.blockedMm o o o).allInstrs (fun i => vdstOf i != some .v31) = true := by
     rcases ho with rfl | rfl
     · exact r2_noVec
     · exact y_noVec
@@ -45,18 +45,18 @@ def Mont.calledSquare : Mont where
     by_cases h : o = a ∧ a = b ∧ (o = 4 ∨ o = 6)
     · rw [ite_eq_left h]
       obtain ⟨rfl, rfl, hs⟩ := h
-      exact SquareCall.call_ok Mont.blocked (SquareCall.no_v31 hs)
+      exact SquareCall.call_ok Mont.blockedC (SquareCall.no_v31 hs)
         hg hz hw hw' ho ha hb d1 d2 d3 d4 d5 d6 hi hv
     · rw [ite_eq_right h]
-      exact Mont.blocked.ok hg hz hw hw' ho ha hb d1 d2 d3 d4 d5 d6 hi hv
+      exact Mont.blockedC.ok hg hz hw hw' ho ha hb d1 d2 d3 d4 d5 d6 hi hv
   ct := by
     intro o a b huse
     unfold VG.Impl.Bignum.AArch64.SquareCall.mm
     by_cases h : o = a ∧ a = b ∧ (o = 4 ∨ o = 6)
     · rw [ite_eq_left h]
       obtain ⟨rfl, rfl, _⟩ := h
-      exact SquareCall.wrapper_ct (Mont.blocked.ct huse)
+      exact SquareCall.wrapper_ct (Mont.blockedC.ct huse)
     · rw [ite_eq_right h]
-      exact Mont.blocked.ct huse
+      exact Mont.blockedC.ct huse
 
 end VG.Proof.Bignum.AArch64
