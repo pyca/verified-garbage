@@ -920,8 +920,67 @@ vg_ecdsa_p384_verify:
 	movz x3, #544, lsl #0
 	bl {vg_p384_mul_mod_n}
 	umov x30, v29.d[0]
+	ldr x1, [x0, #112]
+	str x1, [x0, #3816]
+	ldr x1, [x0, #120]
+	str x1, [x0, #3824]
+	ldr x1, [x0, #128]
+	str x1, [x0, #3832]
+	ldr x1, [x0, #136]
+	str x1, [x0, #3840]
+	ldr x1, [x0, #144]
+	str x1, [x0, #3848]
+	ldr x1, [x0, #152]
+	str x1, [x0, #3856]
+	ldr x1, [x0, #1840]
+	str x1, [x0, #3864]
+	ldr x1, [x0, #1848]
+	str x1, [x0, #3872]
+	ldr x1, [x0, #1856]
+	str x1, [x0, #3880]
+	ldr x1, [x0, #1864]
+	str x1, [x0, #3888]
+	ldr x1, [x0, #1872]
+	str x1, [x0, #3896]
+	ldr x1, [x0, #1880]
+	str x1, [x0, #3904]
+	movz x1, #65113, lsl #0
+	movk x1, #19157, lsl #16
+	movk x1, #40527, lsl #32
+	movk x1, #34970, lsl #48
+	str x1, [x0, #3912]
+	movz x1, #34653, lsl #0
+	movk x1, #12705, lsl #16
+	movk x1, #4138, lsl #32
+	movk x1, #29337, lsl #48
+	str x1, [x0, #3920]
+	movz x1, #57580, lsl #0
+	movk x1, #64147, lsl #16
+	movk x1, #41133, lsl #32
+	movk x1, #37663, lsl #48
+	str x1, [x0, #3928]
+	movz x1, #7780, lsl #0
+	movk x1, #1274, lsl #16
+	movk x1, #14067, lsl #32
+	movk x1, #6192, lsl #48
+	str x1, [x0, #3936]
+	movz x1, #11768, lsl #0
+	movk x1, #22758, lsl #16
+	movk x1, #47701, lsl #32
+	movk x1, #27208, lsl #48
+	str x1, [x0, #3944]
+	movz x1, #44704, lsl #0
+	movk x1, #13124, lsl #16
+	movk x1, #53569, lsl #32
+	movk x1, #33499, lsl #48
+	str x1, [x0, #3952]
+	movz x1, #56389, lsl #0
+	movk x1, #59535, lsl #16
+	movk x1, #24713, lsl #32
+	movk x1, #28372, lsl #48
+	str x1, [x0, #3960]
 	mov v29.d[0], x30
-	bl {vg_p384_inv_mod_n}
+	bl {vg_inv6}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #1984, lsl #0
