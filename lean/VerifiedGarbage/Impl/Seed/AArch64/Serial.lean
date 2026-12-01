@@ -6,11 +6,12 @@ public import VerifiedGarbage.Spec.Seed
 /-!
 # SEED on one block by table lookups, on AArch64
 
-`crypt d bufOff keyOff`: the block at `x5 + bufOff` enciphered or deciphered
-in place under the schedule at `x5 + keyOff`, for the modes whose blocks
-each need the one before, and for calls of a few blocks (the batch of
-`Ecb.lean` does sixteen blocks in the time of about seven of these).
-Decryption is encryption with the round keys from the last (`keyIdx`).
+`crypt bufOff`: the block at `x5 + bufOff` enciphered or deciphered in place,
+for the modes whose blocks each need the one before, and for calls of a few
+blocks (the batch of `Ecb.lean` does sixteen blocks in the time of about seven
+of these). The first round's key is at `x21`, and `x20` is the step from a
+round's key to the next's: decryption is encryption with the round keys from
+the last (`keyIdx`), and so the same code.
 
 `S0` is in the table registers `v16`–`v31`, loaded by immediates
 (`Impl.Tbl.AArch64.loadTable`), and the four bytes of `G`'s argument select
@@ -29,8 +30,8 @@ the mask in `x16`).
 
 The block's words are in `x0`–`x3`, big-endian; a round XORs `F` of one
 half into the other, and the halves change roles from round to round, so
-that nothing is moved. Only `x0`–`x4`, `x6`–`x17`, `v0`–`v7` and `v16`–`v31`
-are written, and no memory but the block.
+that nothing is moved; a loop runs two rounds at a time. Only `x0`–`x4`,
+`x6`–`x17`, `v0`–`v7` and `v16`–`v31` are written, and no memory but the block.
 -/
 
 @[expose] public section
@@ -83,10 +84,9 @@ def mix : List Instr :=
 /-- `x10 := G(x10)`. -/
 def g : List Instr := indices ++ select true ++ affine ++ [.umov .w .x10 .v0 0] ++ mix
 
-/-- `(l0, l1) := (l0, l1) ⊕ F(K, (r0, r1))`, with the round key at
-`x5 + koff`. -/
-def f (l0 l1 r0 r1 : Reg) (koff : Nat) : List Instr :=
-  [.ldr .w .x8 .x5 koff, .logic .eor .w .x8 .x8 r0, .ldr .w .x10 .x5 (koff + 4),
+/-- `(l0, l1) := (l0, l1) ⊕ F(K, (r0, r1))`, with the round key at `x6`. -/
+def f (l0 l1 r0 r1 : Reg) : List Instr :=
+  [.ldr .w .x8 .x6 0, .logic .eor .w .x8 .x8 r0, .ldr .w .x10 .x6 4,
    .logic .eor .w .x10 .x10 r1, .logic .eor .w .x10 .x10 .x8] ++ g ++
   [.addImm .x .x9 .x10 0, .add .w .x10 .x10 .x8] ++ g ++
   [.addImm .x .x8 .x10 0, .add .w .x10 .x10 .x9] ++ g ++
@@ -98,10 +98,11 @@ def keyIdx : Spec.Seed.Direction → Nat → Nat
   | .encrypt, i => i
   | .decrypt, i => 15 - i
 
-/-- Rounds `2 j + 1` and `2 j + 2`: the first on `x0` and `x1`, the second
-on `x2` and `x3`. -/
-def round2 (d : Spec.Seed.Direction) (keyOff j : Nat) : List Instr :=
-  f .x0 .x1 .x2 .x3 (keyOff + 8 * keyIdx d (2 * j)) ++ f .x2 .x3 .x0 .x1 (keyOff + 8 * keyIdx d (2 * j + 1))
+/-- Two rounds: the first on `x0` and `x1`, the second on `x2` and `x3`; `x7`
+counts the pairs left. -/
+def round2 : List Instr :=
+  f .x0 .x1 .x2 .x3 ++ ([.add .x .x6 .x6 .x20] : List Instr) ++ f .x2 .x3 .x0 .x1 ++
+    ([.add .x .x6 .x6 .x20, .subImm .x .x7 .x7 1] : List Instr)
 
 /-- The register of word `i`. -/
 def wordReg (i : Nat) : Reg := (#[.x0, .x1, .x2, .x3] : Array Reg)[i]!
@@ -116,8 +117,14 @@ def storeBlock (bufOff : Nat) : List Instr :=
     [.rev32 (wordReg ((i + 2) % 4)) (wordReg ((i + 2) % 4)), .str .w (wordReg ((i + 2) % 4)) .x5 (bufOff + 4 * i)]
 
 /-- The block at `x5 + bufOff` enciphered or deciphered in place, with the
-schedule at `x5 + keyOff`. -/
-def crypt (d : Spec.Seed.Direction) (bufOff keyOff : Nat) : List Instr :=
-  setup ++ loadBlock bufOff ++ (List.range 8).flatMap (round2 d keyOff) ++ storeBlock bufOff
+first round's key at `x21` and the step to the next in `x20`. -/
+def crypt (bufOff : Nat) : Prog isa :=
+  .seq (.block (setup ++ loadBlock bufOff ++ ([.addImm .x .x6 .x21 0, .movz .x .x7 8 0] : List Instr)))
+    (.seq (.loop (.block round2) (.nonzero .x .x7)) (.block (storeBlock bufOff)))
+
+/-- `x21` and `x20` for the direction, with the schedule at `x5 + keyOff`. -/
+def keyArgs (keyOff : Nat) : Spec.Seed.Direction → List Instr
+  | .encrypt => [.addImm .x .x21 .x5 keyOff, .movz .x .x20 8 0]
+  | .decrypt => [.addImm .x .x21 .x5 (keyOff + 120), .movz .x .x20 0 0, .subImm .x .x20 .x20 8]
 
 end VG.Impl.Seed.AArch64.Serial
