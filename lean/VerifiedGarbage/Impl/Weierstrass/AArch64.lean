@@ -49,26 +49,32 @@ computes: a call is then three additions, a `bl` and a `ret` beside the
 product. The program keeps the link and the pointers' registers in lanes,
 once for all of its calls. -/
 
-/-- The fields whose programs share a product: their words, `-p⁻¹ mod 2⁶⁴`
+/-- A modulus whose programs share a product: its words, `-m⁻¹ mod 2⁶⁴`, where it is
 and the product's name. -/
-def prodFields : List (Nat × Nat × String) :=
-  [(4, 16306726568708391169, "vg_brainpoolp224r1_prod"), (4, 14314504021056784825, "vg_brainpoolp256r1_prod"),
-   (5, 4404128606415658601, "vg_brainpoolp320r1_prod"), (6, 11128018014536910885, "vg_brainpoolp384r1_prod"),
-   (8, 9483228555485245381, "vg_brainpoolp512r1_prod")]
+structure ProdField where
+  n : Nat
+  minv : Nat
+  mo : Nat
+  name : String
 
-/-- The modulus of the product of a field of `n` words (no product reads the
-temporary area). -/
-def prodMod (n minv tmp : Nat) : Mod :=
-  { n := n, mo := 64, tmp := tmp, minv := BitVec.ofNat 64 minv, tight := true }
+/-- The moduli whose programs share a product. -/
+def prodFields : List ProdField :=
+  [⟨4, 16306726568708391169, 64, "vg_brainpoolp224r1_prod"⟩, ⟨4, 14314504021056784825, 64, "vg_brainpoolp256r1_prod"⟩,
+   ⟨5, 4404128606415658601, 64, "vg_brainpoolp320r1_prod"⟩, ⟨6, 11128018014536910885, 64, "vg_brainpoolp384r1_prod"⟩,
+   ⟨8, 9483228555485245381, 64, "vg_brainpoolp512r1_prod"⟩, ⟨5, 7873107118627373583, 104, "vg_brainpoolp320r1_prod_n"⟩]
+
+/-- The modulus of the product (no product reads the temporary area). -/
+def prodMod (P : ProdField) (tmp : Nat) : Mod :=
+  { n := P.n, mo := P.mo, tmp := tmp, minv := BitVec.ofNat 64 P.minv, tight := true }
 
 /-- Whether the modulus is the field's; every field affecting the product is fixed. -/
-def prodLayout (M : Mod) (P : Nat × Nat × String) : Bool :=
-  M.n == P.1 && M.mo == 64 && M.minv == BitVec.ofNat 64 P.2.1 &&
+def prodLayout (M : Mod) (P : ProdField) : Bool :=
+  M.n == P.n && M.mo == P.mo && M.minv == BitVec.ofNat 64 P.minv &&
   (match M.red with | .general => true | .friendly _ => false) &&
   M.tight && !M.adx && !M.sparse && !M.inl && !M.fnN && M.fnMod.isNone && M.fn.isNone
 
 /-- The field whose product a modulus' programs share, if any. -/
-def prodField? (M : Mod) : Option (Nat × Nat × String) := prodFields.find? (prodLayout M)
+def prodField? (M : Mod) : Option (ProdField) := prodFields.find? (prodLayout M)
 
 /-- The pointers to a product's result and factors: registers the product of
 `n` words does not write (but `x24`, once it has read the second factor). -/
@@ -82,16 +88,16 @@ def prodM (n : Nat) : List Reg :=
   if n = 4 then [.x14, .x15, .x24, .x25] else if n = 5 then [.x15, .x24, .x25] else if n = 6 then [.x24, .x25] else []
 
 /-- `vg_<curve>_prod`: `[o] = [a] [b] R⁻¹ mod p`, through the pointers. -/
-def prodBody (P : Nat × Nat × String) : Prog isa :=
-  .block (mulKeep (prodMod P.1 P.2.1 0) (prodA P.1) (prodB P.1) (prodO P.1) (prodM P.1) 0 0 0)
+def prodBody (P : ProdField) : Prog isa :=
+  .block (mulKeep (prodMod P 0) (prodA P.n) (prodB P.n) (prodO P.n) (prodM P.n) 0 0 0)
 
 /-- A call of the product. -/
-def prodCall (P : Nat × Nat × String) (o a b : Nat) : Prog isa :=
-  .seq (.block [.addImm .x (prodO P.1) .x0 o, .addImm .x (prodA P.1) .x0 a, .addImm .x (prodB P.1) .x0 b])
-    (.call P.2.2 (prodBody P))
+def prodCall (P : ProdField) (o a b : Nat) : Prog isa :=
+  .seq (.block [.addImm .x (prodO P.n) .x0 o, .addImm .x (prodA P.n) .x0 a, .addImm .x (prodB P.n) .x0 b])
+    (.call P.name (prodBody P))
 
 /-- A field operation, a call for a product. -/
-def opShared (P : Nat × Nat × String) (M : Mod) : FOp → Prog isa
+def opShared (P : ProdField) (M : Mod) : FOp → Prog isa
   | .mul o a b => prodCall P o a b
   | op => .block (opCode M op)
 
@@ -173,10 +179,10 @@ def blocks : List (List Instr) → Prog isa
   | b :: bs => .seq (.block b) (blocks bs)
 
 /-- A field program whose products are calls of the field's shared product. -/
-def fprogShared (P : Nat × Nat × String) (M : Mod) (ops : List FOp) : Prog isa :=
-  .seq (.block ((prodKept P.1).map fun k => .vop (.ins .d2 k.2.1 k.2.2 k.1))) <|
+def fprogShared (P : ProdField) (M : Mod) (ops : List FOp) : Prog isa :=
+  .seq (.block ((prodKept P.n).map fun k => .vop (.ins .d2 k.2.1 k.2.2 k.1))) <|
   .seq (progs (ops.map (opShared P M)))
-    (.block ((prodKept P.1).map fun k => .umov .x k.1 k.2.1 k.2.2))
+    (.block ((prodKept P.n).map fun k => .umov .x k.1 k.2.1 k.2.2))
 
 /-- `fprog`, a block per operation, or a call for a product: of the field's
 shared product, if the modulus has one, with `share`. -/

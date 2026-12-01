@@ -127,7 +127,7 @@ theorem slMulN_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
         rw [sl_eq4 c (by omega_arith), h4]; omega_arith
       exact VG.Proof.Weierstrass.AArch64.Mont.mulRegsCall_ok (M := c.MN') hs hM (MN'_A c) h4 (sl_le c h7 ho)
         (sl_le c h7 ha) (sl_le c h7 hb) (l4 a ha) (l4 b hb) (sl_mod8 c o) hB
-    · exact slMul_ok (MN'_n c) h7 hs hM (MN'_A c) ho ha hb hB
+    · exact slMulOnce_ok (MN'_n c) h7 hs hM (MN'_A c) ho ha hb hB
 
 /-- `[o] = [a] [b] R⁻¹ mod p`, on slots, by a call or inline (`Cfg.mulPP`). -/
 theorem slMulP_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
