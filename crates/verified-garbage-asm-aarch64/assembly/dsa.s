@@ -383,6 +383,8 @@ vg_dsa_sign_random_prevalidated:
 	movi v24.2d, #0
 	movi v25.2d, #0
 	movi v26.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
 	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0
@@ -2713,6 +2715,8 @@ vg_dsa_validate_private_key:
 	movi v24.2d, #0
 	movi v25.2d, #0
 	movi v26.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
 	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0
@@ -5194,6 +5198,8 @@ vg_dsa_validate_public_key:
 	movi v24.2d, #0
 	movi v25.2d, #0
 	movi v26.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
 	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0
@@ -9602,6 +9608,8 @@ vg_dsa_verify_prevalidated:
 	movi v24.2d, #0
 	movi v25.2d, #0
 	movi v26.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
 	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0
@@ -9916,6 +9924,8 @@ vg_dsa_generate_key:
 	movi v24.2d, #0
 	movi v25.2d, #0
 	movi v26.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
 	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0
@@ -12225,6 +12235,8 @@ vg_dsa_derive_key:
 	movi v24.2d, #0
 	movi v25.2d, #0
 	movi v26.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
 	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0
@@ -25426,6 +25438,8 @@ vg_dsa_parameter_search:
 	movi v24.2d, #0
 	movi v25.2d, #0
 	movi v26.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
 	movi v31.2d, #0
 	tst x1, x1
 	mov v8.d[1], x1
