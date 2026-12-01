@@ -113,9 +113,10 @@ def progs : List (Prog isa) → Prog isa
 def fprogB (M : Mod) (ops : List FOp) : Prog isa := progs (ops.map (opProg M))
 
 /-- `M` without BMI2 and ADX and without the reductions of a special modulus,
-its products calls of the function `f` (`Mod.fn`) if it is one of `ptrMods`. -/
+its products calls of the function `f` (`Mod.fn`) if it is one of `ptrMods`
+(`inl` chooses those of code that runs once). -/
 def coldMod (f : String) (M : Mod) : Mod :=
-  { M with red := .general, adx := false, sparse := false, fn := some f }
+  { M with red := .general, adx := false, sparse := false, inl := true, fn := some f }
 
 /-- A field program that runs once, operation by operation (`fprogB`): its
 products calls of the function `fn`, in general arithmetic (`coldMod`), if

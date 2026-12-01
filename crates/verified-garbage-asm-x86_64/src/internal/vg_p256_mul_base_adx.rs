@@ -89,7 +89,7 @@ call {vg_p256_mul_p}
 call {vg_p256_mul_p}
 .base64 "TImnQAIAAEyJr0gCAABMiYdQAgAATImPWAIAAEiLn+ADAABIi6/oAwAATIun8AMAAEyLr/gDAABMi7dgBQAATIu/aAUAAMM="
 .p2align 6"#,
-        vg_p256_mul_p = sym crate::ec_p256::vg_p256_mul_p::vg_p256_mul_p,
+        vg_p256_mul_p = sym crate::ec_p192_compressed::vg_p256_mul_p::vg_p256_mul_p,
         VG_P256_COMB = sym crate::consts::VG_P256_COMB,
     )
 }

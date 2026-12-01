@@ -22,6 +22,7 @@ def p224 : Cfg where
   inverse := some Impl.Weierstrass.Inverse.p224
   invShared := true
   affine := true
+  decFn := some "vg_p224_mul_p"
   checkPoint := some Impl.Weierstrass.CheckPoint.p224
 
 /-- `vg_ecdsa_p224_sign`. -/
