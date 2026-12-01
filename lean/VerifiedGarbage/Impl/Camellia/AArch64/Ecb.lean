@@ -36,11 +36,23 @@ inductive Dir | encrypt | decrypt
 
 /-! ## The subkeys -/
 
+/-- The planes of the subkey in `q 0`, the same for every block, to `q 0 … q 7`:
+its bytes interleaved to their places in a plane (as `zip1` and `zip2` move
+them), and plane `j` the bits `j` of those bytes, each copied to the eight
+bits of its byte. -/
+def keyPlanes : List Instr :=
+  imm .x15 0x00000000FFFF0000 ++ swapIn (q 0) t0 .x15 16 ++
+  imm .x15 0x0000FF000000FF00 ++ swapIn (q 0) t0 .x15 8 ++
+  imm .x15 0x0101010101010101 ++ [movR (q 7) (q 0)] ++
+  (List.range 8).flatMap fun j =>
+    [.logicRor .and .x (q j) .x15 (q 7) j, .logicRor .eor .x (q j) (q j) (q j) 63,
+     .logicRor .eor .x (q j) (q j) (q j) 62, .logicRor .eor .x (q j) (q j) (q j) 60]
+
 /-- Bitslice the subkey at `x0` into the entry at `kp`, and step `kp` to the
 next entry. -/
 def keyOne : List Instr :=
-  ([.ldr .x (q 0) .x0 0] : List Instr) ++ ((List.range 7).map fun i => movR (q (i + 1)) (q 0)) ++
-  toBs ++ (List.range 8).map (fun j => .str .x (q j) kp (8 * j)) ++
+  ([.ldr .x (q 0) .x0 0] : List Instr) ++ keyPlanes ++
+  (List.range 8).map (fun j => .str .x (q j) kp (8 * j)) ++
   ([.addImm .x kp kp 64] : List Instr)
 
 /-- A call of `keyOne`, the one copy of it, which loses `x30`. -/

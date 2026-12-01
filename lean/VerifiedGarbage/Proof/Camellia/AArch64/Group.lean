@@ -42,7 +42,7 @@ open VG.Proof.Camellia (pos)
 def keyCfg : Cfg := { base := sb, slots := keySlot, ext := .x0, exts := 1 }
 
 def keyLoad : List Instr :=
-  [.ldr .x (q 0) .x0 0] ++ ((List.range 7).map fun i => movR (q (i + 1)) (q 0)) ++ toBs
+  [.ldr .x (q 0) .x0 0] ++ keyPlanes
 
 def keyStore : List Instr := (List.range 8).map fun j => .str .x (q j) kp (8 * j)
 
