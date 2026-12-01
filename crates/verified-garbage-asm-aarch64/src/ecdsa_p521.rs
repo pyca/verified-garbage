@@ -253,8 +253,18 @@ bl {vg_p521_check_point}
 .inst 0xda0700e2,0x8a040042,0xf9465001,0x8a020021,0xf9065001,0x4e081fdd,0xd2815501,0xd2811602
 .inst 0xd2806203
 bl {vg_p521_mul_mod_n}
-.inst 0x4e083fbe,0x4e081fdd
-bl {vg_p521_inv_mod_n}
+.inst 0x4e083fbe,0xf9404401,0xf907dc01,0xf9404801,0xf907e001,0xf9404c01,0xf907e401,0xf9405001
+.inst 0xf907e801,0xf9405401,0xf907ec01,0xf9405801,0xf907f001,0xf9405c01,0xf907f401,0xf9406001
+.inst 0xf907f801,0xf9406401,0xf907fc01,0xf9455401,0xf90a0801,0xf9455801,0xf90a0c01,0xf9455c01
+.inst 0xf90a1001,0xf9456001,0xf90a1401,0xf9456401,0xf90a1801,0xf9456801,0xf90a1c01,0xf9456c01
+.inst 0xf90a2001,0xf9457001,0xf90a2401,0xf9457401,0xf90a2801,0xd29308a1,0xf2b22bc1,0xf2da5341
+.inst 0xf2e742c1,0xf90a5801,0xd29c04e1,0xf2a52781,0xf2cea6a1,0xf2f749c1,0xf90a5c01,0xd29fb9a1
+.inst 0xf2a40041,0xf2c24541,0xf2fd3001,0xf90a6001,0xd287ba21,0xf2a76701,0xf2cedf41,0xf2fd8a81
+.inst 0xf90a6401,0xd2829021,0xf2a34941,0xf2c05cc1,0xf2e59b81,0xf90a6801,0xd2854501,0xf2a0ebc1
+.inst 0xf2c13d01,0xf2e7dc81,0xf90a6c01,0xd28e49c1,0xf2a3d821,0xf2dd6e21,0xf2ee3ec1,0xf90a7001
+.inst 0xd2977561,0xf2b142a1,0xf2cff3c1,0xf2e7bcc1,0xf90a7401,0xd2802561,0xf2a00001,0xf2c00001
+.inst 0xf2e00001,0xf90a7801,0xd292b8e1,0xf2af3521,0xf2cb99a1,0xf2e3a5e1,0xf9043401,0x4e081fdd
+bl {vg_inv9}
 .inst 0x4e083fbe,0x4e081fdd,0xd2817001,0xd2812802,0xd2806203
 bl {vg_p521_mul_mod_n}
 .inst 0x4e083fbe,0x4e081fdd,0xd2816701,0xd2811f02,0xd2806203
@@ -1144,7 +1154,7 @@ bl {vg_p521_prod_mod_p}
 .p2align 6",
         vg_p521_check_point = sym super::ec_p521_compressed::vg_p521_check_point::vg_p521_check_point,
         vg_p521_mul_mod_n = sym super::ecdsa_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
-        vg_p521_inv_mod_n = sym super::ecdsa_p521::vg_p521_inv_mod_n::vg_p521_inv_mod_n,
+        vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
         vg_p521_sqr_mod_p = sym super::ec_p521_compressed::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
         vg_p521_prod_mod_p = sym super::ec_p521::vg_p521_prod_mod_p::vg_p521_prod_mod_p,
         vg_ecdsa_p521_verify_digits = sym super::ecdsa_p521::vg_ecdsa_p521_verify_digits::vg_ecdsa_p521_verify_digits,
@@ -1335,10 +1345,6 @@ pub(crate) mod vg_ecdsa_p521_sign_k;
 #[rustfmt::skip]
 #[path = "internal/vg_ecdsa_p521_verify_digits.rs"]
 pub(crate) mod vg_ecdsa_p521_verify_digits;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_inv_mod_n.rs"]
-pub(crate) mod vg_p521_inv_mod_n;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_mod_n.rs"]

@@ -32,8 +32,7 @@ materialize_template subNT := sub p192.MN'
 materialize_template mulPIT := mul { p192.MP' with tmp := p192.invTmp }
 materialize_template mulNIT := mul { p192.MN' with tmp := p192.invTmp }
 
-materialize_code invFnP := Cfg.invFn p192 (Cfg.pPowI p192)
-materialize_code invFnN := Cfg.invFn p192 (Cfg.nPowI p192)
+materialize_code invFnS := Cfg.invFnS p192
 materialize_code pPow := Cfg.pPow p192
 materialize_code nPow := Cfg.nPow p192
 materialize_code mulFn := Cfg.mulFn p192

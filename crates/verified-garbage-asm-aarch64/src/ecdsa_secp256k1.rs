@@ -143,8 +143,13 @@ bl {vg_secp256k1_check_point}
 .inst 0x9bc37c22,0xba0201ad,0xf9403803,0x9bc37c22,0xba020108,0xba070129,0xba07014a,0xf9403002
 .inst 0xeb020181,0xf9403402,0xfa0201a3,0xf9403802,0xfa020104,0xf9403c02,0xfa020125,0xfa070142
 .inst 0x9a8c202c,0x9a8d206d,0x9a882088,0x9a8920a9,0xf902700c,0xf902740d,0xf9027808,0xf9027c09
-.inst 0x4e081fdd
-bl {vg_secp256k1_inv_mod_n}
+.inst 0xf9403001,0xf9004001,0xf9403401,0xf9004401,0xf9403801,0xf9004801,0xf9403c01,0xf9004c01
+.inst 0xf9427001,0xf9049001,0xf9427401,0xf9049401,0xf9427801,0xf9049801,0xf9427c01,0xf9049c01
+.inst 0xd2930cc1,0xf2a7fbc1,0xf2d83b61,0xf2fa9a21,0xf904b801,0xd28590a1,0xf2b19a01,0xf2ce4c21
+.inst 0xf2e17c81,0xf904bc01,0xd292b801,0xf2b0c8e1,0xf2de0d21,0xf2e3e381,0xf904c001,0xd28de681
+.inst 0xf2baf221,0xf2d34be1,0xf2ede2e1,0xf904c401,0xd29627e1,0xf2aab101,0xf2dfecc1,0xf2e961a1
+.inst 0xf901f001,0x4e081fdd
+bl {vg_inv4}
 .inst 0x4e083fbe,0xd2800007,0xf940c004,0xf940c405,0xf940c810,0xf940cc11,0xd29627e6,0xf2aab106
 .inst 0xf2dfecc6,0xf2e961a6,0xd280000c,0xd280000d,0xf9422001,0x9b047c28,0x9b057c29,0x9b107c2a
 .inst 0x9b117c2b,0x9bc47c22,0xab020129,0x9bc57c22,0xba02014a,0x9bd07c22,0xba02016b,0x9bd17c22
@@ -516,7 +521,7 @@ cbnz x19, 214b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x910143ff,0xd65f03c0
 .p2align 6",
         vg_secp256k1_check_point = sym super::ec_secp256k1_compressed::vg_secp256k1_check_point::vg_secp256k1_check_point,
-        vg_secp256k1_inv_mod_n = sym super::ecdsa_secp256k1::vg_secp256k1_inv_mod_n::vg_secp256k1_inv_mod_n,
+        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_secp256k1_verify_add = sym super::ecdsa_secp256k1::vg_secp256k1_verify_add::vg_secp256k1_verify_add,
     )
 }
@@ -669,10 +674,6 @@ cbnz x10, 211b
 #[rustfmt::skip]
 #[path = "internal/vg_ecdsa_secp256k1_sign_k.rs"]
 pub(crate) mod vg_ecdsa_secp256k1_sign_k;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_inv_mod_n.rs"]
-pub(crate) mod vg_secp256k1_inv_mod_n;
 
 #[rustfmt::skip]
 #[path = "internal/vg_secp256k1_verify_add.rs"]

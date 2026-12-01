@@ -103,13 +103,11 @@ structure BaseCfgOk (c : Cfg) : Prop where
       ((c.invTbl + 9 * (8 * c.n) + c.invSaveLen ≤ c.invTmp ∨
           (c.sl nslots ≤ c.invTmp ∧ c.invTmp + 8 * c.n ≤ c.invTbl)) ∧
         c.invTmp + 8 * c.n ≤ size ∧ c.invTmp % 8 = 0 ∧ c.invTmp ≠ Mont.moAt c.n)))
-  /-- The functions keep the callee-saved registers but those they save
-  (`invKept`) and `x30`, and their code writes no vector register and opens
-  no frame. -/
-  inv_fn : c.inverse ≠ none → (∀ r ∈ preserved, r ∉ clob c.n ∨ r ∈ c.invKept) ∧
-    (c.invFn c.pPowI).allInstrs (fun i => (vdstOf i).isNone) = true ∧
-    (c.invFn c.nPowI).allInstrs (fun i => (vdstOf i).isNone) = true ∧
-    (c.invFn c.pPowI).noFrames = true ∧ (c.invFn c.nPowI).noFrames = true
+  /-- The shared inversion computes both inverses, keeps the callee-saved
+  registers but those it saves (`invKept`) and `x30`, and its code writes no
+  vector register and opens no frame. -/
+  inv_fn : c.inverse ≠ none → c.fastN = true ∧ (∀ r ∈ preserved, r ∉ clob c.n ∨ r ∈ c.invKept) ∧
+    c.invFnS.allInstrs (fun i => (vdstOf i).isNone) = true ∧ c.invFnS.noFrames = true
   padd : c.pointOps ≠ none → PaddOk c
   /-- The check of the peer's point as a function (`Impl.Ecdh.AArch64.Cfg.checkFn`), for a
   curve of `Proof/Weierstrass/CheckPointContract.lean`: it writes neither `v28`, where its caller keeps

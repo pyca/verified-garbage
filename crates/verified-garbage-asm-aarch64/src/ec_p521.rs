@@ -122,8 +122,18 @@ pub(crate) unsafe extern "C" fn vg_ec_p521_public_key(out: *mut [u8; 133], d: *c
 .inst 0x3933ba22,0xd347fc22,0x8a050042,0x3933be22
 cbnz x19, 20b
 bl {vg_p521_comb}
-.inst 0x4e081fdd
-bl {vg_p521_inv_mod_p}
+.inst 0xf9402001,0xf907dc01,0xf9402401,0xf907e001,0xf9402801,0xf907e401,0xf9402c01,0xf907e801
+.inst 0xf9403001,0xf907ec01,0xf9403401,0xf907f001,0xf9403801,0xf907f401,0xf9403c01,0xf907f801
+.inst 0xf9404001,0xf907fc01,0xf9426001,0xf90a0801,0xf9426401,0xf90a0c01,0xf9426801,0xf90a1001
+.inst 0xf9426c01,0xf90a1401,0xf9427001,0xf90a1801,0xf9427401,0xf90a1c01,0xf9427801,0xf90a2001
+.inst 0xf9427c01,0xf90a2401,0xf9428001,0xf90a2801,0xd2800001,0xf2a00001,0xf2c00001,0xf2e00001
+.inst 0xf90a5801,0xd2800001,0xf2a00001,0xf2c00001,0xf2e00001,0xf90a5c01,0xd2800001,0xf2a00001
+.inst 0xf2c00001,0xf2e00001,0xf90a6001,0xd2800001,0xf2a00001,0xf2c00041,0xf2e00001,0xf90a6401
+.inst 0xd2800001,0xf2a00001,0xf2c00001,0xf2e00001,0xf90a6801,0xd2800001,0xf2a00001,0xf2c00001
+.inst 0xf2e00001,0xf90a6c01,0xd2800001,0xf2a00001,0xf2c00001,0xf2e00001,0xf90a7001,0xd2800001
+.inst 0xf2a00001,0xf2c00001,0xf2e00001,0xf90a7401,0xd2800001,0xf2a00001,0xf2c00001,0xf2e00001
+.inst 0xf90a7801,0xd2800021,0xf2a00001,0xf2c00001,0xf2e00001,0xf9043401,0x4e081fdd
+bl {vg_inv9}
 .inst 0x4e083fbe,0x4e081fdd,0xd2813a01,0xd2808602,0xd2810d03
 bl {vg_p521_mul_mod_p}
 .inst 0x4e083fbe,0x4e081fdd,0xd2814301,0xd2813a02,0xd2802c03
@@ -162,18 +172,18 @@ bl {vg_p521_mul_mod_p}
 .inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
         vg_p521_comb = sym super::ec_p521::vg_p521_comb::vg_p521_comb,
-        vg_p521_inv_mod_p = sym super::ec_p521::vg_p521_inv_mod_p::vg_p521_inv_mod_p,
+        vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_comb.rs"]
-pub(crate) mod vg_p521_comb;
+#[path = "internal/vg_inv9.rs"]
+pub(crate) mod vg_inv9;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_inv_mod_p.rs"]
-pub(crate) mod vg_p521_inv_mod_p;
+#[path = "internal/vg_p521_comb.rs"]
+pub(crate) mod vg_p521_comb;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_mod_p.rs"]

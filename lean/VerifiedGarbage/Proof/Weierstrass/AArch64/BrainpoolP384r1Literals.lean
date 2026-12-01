@@ -32,8 +32,7 @@ materialize_template subNT := sub brainpoolp384r1.MN'
 materialize_template mulPIT := mul { brainpoolp384r1.MP' with tmp := brainpoolp384r1.invTmp }
 materialize_template mulNIT := mul { brainpoolp384r1.MN' with tmp := brainpoolp384r1.invTmp }
 
-materialize_code invFnP := Cfg.invFn brainpoolp384r1 (Cfg.pPowI brainpoolp384r1)
-materialize_code invFnN := Cfg.invFn brainpoolp384r1 (Cfg.nPowI brainpoolp384r1)
+materialize_code invFnS := Cfg.invFnS brainpoolp384r1
 materialize_code pPow := Cfg.pPow brainpoolp384r1
 materialize_code nPow := Cfg.nPow brainpoolp384r1
 materialize_code mulFn := Cfg.mulFn brainpoolp384r1

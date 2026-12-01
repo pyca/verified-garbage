@@ -1162,8 +1162,85 @@ vg_ecdsa_brainpoolp512r1_verify:
 	movz x3, #704, lsl #0
 	bl {vg_brainpoolp512r1_mul_mod_n}
 	umov x30, v29.d[0]
+	ldr x1, [x0, #128]
+	str x1, [x0, #192]
+	ldr x1, [x0, #136]
+	str x1, [x0, #200]
+	ldr x1, [x0, #144]
+	str x1, [x0, #208]
+	ldr x1, [x0, #152]
+	str x1, [x0, #216]
+	ldr x1, [x0, #160]
+	str x1, [x0, #224]
+	ldr x1, [x0, #168]
+	str x1, [x0, #232]
+	ldr x1, [x0, #176]
+	str x1, [x0, #240]
+	ldr x1, [x0, #184]
+	str x1, [x0, #248]
+	ldr x1, [x0, #2432]
+	str x1, [x0, #4576]
+	ldr x1, [x0, #2440]
+	str x1, [x0, #4584]
+	ldr x1, [x0, #2448]
+	str x1, [x0, #4592]
+	ldr x1, [x0, #2456]
+	str x1, [x0, #4600]
+	ldr x1, [x0, #2464]
+	str x1, [x0, #4608]
+	ldr x1, [x0, #2472]
+	str x1, [x0, #4616]
+	ldr x1, [x0, #2480]
+	str x1, [x0, #4624]
+	ldr x1, [x0, #2488]
+	str x1, [x0, #4632]
+	movz x1, #39502, lsl #0
+	movk x1, #38640, lsl #16
+	movk x1, #40526, lsl #32
+	movk x1, #23740, lsl #48
+	str x1, [x0, #4720]
+	movz x1, #52931, lsl #0
+	movk x1, #7996, lsl #16
+	movk x1, #8714, lsl #32
+	movk x1, #3364, lsl #48
+	str x1, [x0, #4728]
+	movz x1, #12114, lsl #0
+	movk x1, #10486, lsl #16
+	movk x1, #12095, lsl #32
+	movk x1, #42375, lsl #48
+	str x1, [x0, #4736]
+	movz x1, #1253, lsl #0
+	movk x1, #9681, lsl #16
+	movk x1, #13511, lsl #32
+	movk x1, #23926, lsl #48
+	str x1, [x0, #4744]
+	movz x1, #41913, lsl #0
+	movk x1, #64685, lsl #16
+	movk x1, #42548, lsl #32
+	movk x1, #48743, lsl #48
+	str x1, [x0, #4752]
+	movz x1, #59756, lsl #0
+	movk x1, #21466, lsl #16
+	movk x1, #4422, lsl #32
+	movk x1, #28381, lsl #48
+	str x1, [x0, #4760]
+	movz x1, #17315, lsl #0
+	movk x1, #26547, lsl #16
+	movk x1, #56197, lsl #32
+	movk x1, #10835, lsl #48
+	str x1, [x0, #4768]
+	movz x1, #8511, lsl #0
+	movk x1, #44620, lsl #16
+	movk x1, #22788, lsl #32
+	movk x1, #16603, lsl #48
+	str x1, [x0, #4776]
+	movz x1, #28711, lsl #0
+	movk x1, #3867, lsl #16
+	movk x1, #21535, lsl #32
+	movk x1, #44361, lsl #48
+	str x1, [x0, #1920]
 	mov v29.d[0], x30
-	bl {vg_brainpoolp512r1_inv_mod_n}
+	bl {vg_inv8}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #2624, lsl #0

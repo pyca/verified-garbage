@@ -5525,8 +5525,49 @@ vg_ecdsa_brainpoolp224r1_sign_k:
 	ldr x1, [x0, #696]
 	str x1, [x0, #600]
 	cbnz x19, 21b
+	ldr x1, [x0, #64]
+	str x1, [x0, #128]
+	ldr x1, [x0, #72]
+	str x1, [x0, #136]
+	ldr x1, [x0, #80]
+	str x1, [x0, #144]
+	ldr x1, [x0, #88]
+	str x1, [x0, #152]
+	ldr x1, [x0, #576]
+	str x1, [x0, #2336]
+	ldr x1, [x0, #584]
+	str x1, [x0, #2344]
+	ldr x1, [x0, #592]
+	str x1, [x0, #2352]
+	ldr x1, [x0, #600]
+	str x1, [x0, #2360]
+	movz x1, #30645, lsl #0
+	movk x1, #35076, lsl #16
+	movk x1, #17277, lsl #32
+	movk x1, #38185, lsl #48
+	str x1, [x0, #2416]
+	movz x1, #31851, lsl #0
+	movk x1, #49936, lsl #16
+	movk x1, #34918, lsl #32
+	movk x1, #2798, lsl #48
+	str x1, [x0, #2424]
+	movz x1, #51761, lsl #0
+	movk x1, #21898, lsl #16
+	movk x1, #32228, lsl #32
+	movk x1, #11578, lsl #48
+	str x1, [x0, #2432]
+	movz x1, #35312, lsl #0
+	movk x1, #22677, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
+	str x1, [x0, #2440]
+	movz x1, #49409, lsl #0
+	movk x1, #57673, lsl #16
+	movk x1, #8554, lsl #32
+	movk x1, #57933, lsl #48
+	str x1, [x0, #992]
 	mov v29.d[0], x30
-	bl {vg_brainpoolp224r1_inv_mod_p}
+	bl {vg_inv4}
 	umov x30, v29.d[0]
 	movz x7, #0, lsl #0
 	ldr x4, [x0, #992]
@@ -6251,8 +6292,49 @@ vg_ecdsa_brainpoolp224r1_sign_k:
 	ldr x1, [x0, #1472]
 	and x1, x1, x2
 	str x1, [x0, #1472]
+	ldr x1, [x0, #96]
+	str x1, [x0, #128]
+	ldr x1, [x0, #104]
+	str x1, [x0, #136]
+	ldr x1, [x0, #112]
+	str x1, [x0, #144]
+	ldr x1, [x0, #120]
+	str x1, [x0, #152]
+	ldr x1, [x0, #1248]
+	str x1, [x0, #2336]
+	ldr x1, [x0, #1256]
+	str x1, [x0, #2344]
+	ldr x1, [x0, #1264]
+	str x1, [x0, #2352]
+	ldr x1, [x0, #1272]
+	str x1, [x0, #2360]
+	movz x1, #23871, lsl #0
+	movk x1, #2127, lsl #16
+	movk x1, #47980, lsl #32
+	movk x1, #37972, lsl #48
+	str x1, [x0, #2416]
+	movz x1, #48247, lsl #0
+	movk x1, #7310, lsl #16
+	movk x1, #7028, lsl #32
+	movk x1, #38577, lsl #48
+	str x1, [x0, #2424]
+	movz x1, #10789, lsl #0
+	movk x1, #16538, lsl #16
+	movk x1, #48335, lsl #32
+	movk x1, #59839, lsl #48
+	str x1, [x0, #2432]
+	movz x1, #44324, lsl #0
+	movk x1, #35295, lsl #16
+	movk x1, #0, lsl #32
+	movk x1, #0, lsl #48
+	str x1, [x0, #2440]
+	movz x1, #14241, lsl #0
+	movk x1, #27899, lsl #16
+	movk x1, #34935, lsl #32
+	movk x1, #24516, lsl #48
+	str x1, [x0, #992]
 	mov v29.d[0], x30
-	bl {vg_brainpoolp224r1_inv_mod_n}
+	bl {vg_inv4}
 	umov x30, v29.d[0]
 	movz x7, #0, lsl #0
 	ldr x4, [x0, #384]

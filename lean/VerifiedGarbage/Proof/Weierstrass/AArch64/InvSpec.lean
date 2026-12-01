@@ -445,15 +445,39 @@ structure InvOk (P : InvCfg) (m : Nat) : Prop where
   Cn : P.Cn = m - P.C
   bound : (P.M.n ≤ 4 ∧ 590 ≤ 59 * P.B) ∨ (P.M.n ≤ 6 ∧ 885 ≤ 59 * P.B) ∨ (P.M.n ≤ 9 ∧ 1328 ≤ 59 * P.B)
 
-/-- The inversion modulo `m` leaves `[acc] = [base]^(m - 2)` (in Montgomery form). -/
-def InvSound (m : Nat) [NeZero m] : Prop :=
-  ∀ {P : InvCfg} {base : Addr} {size : Nat}, InvLay P size → 2 < m → UnitMod m (2 ^ (64 * P.M.n)) →
+/-- What a shared inversion's caller has stored: `-m⁻¹ mod 2^64` at `md`,
+apart from the working slots, the input in `g`'s slot and the seed in `b`'s. -/
+structure SeedOk (P : InvCfg) (size m : Nat) (mem : Mem) (base : Addr) (X d : Nat) : Prop where
+  md : P.md = some d
+  le : d + 8 ≤ size
+  mod8 : d % 8 = 0
+  tbl : d + 8 ≤ P.tbl ∨ P.tbl + 9 * (8 * P.M.n) ≤ d
+  minv : word mem base d = P.M.minv
+  g : wordsVal mem base P.sG P.M.n = X
+  seed : wordsVal mem base P.sBS P.M.n = P.seedOf m
+
+/-- What the shared inversion writes: the result and the slots. -/
+def invWS (P : InvCfg) : List (Nat × Nat) := [(P.acc, 8 * P.M.n), (P.tbl, 9 * (8 * P.M.n))]
+
+/-- The inversion modulo `m` leaves `[acc] = [base]^(m - 2)` (in Montgomery
+form), as does the shared one for the input its caller stored. -/
+structure InvSound (m : Nat) [NeZero m] : Prop where
+  inv : ∀ {P : InvCfg} {base : Addr} {size : Nat}, P.md = none → InvLay P size → 2 < m →
+    UnitMod m (2 ^ (64 * P.M.n)) →
     ∀ {s : State}, Scr s base size → ModOkA P.M size m s.mem base → wordsVal s.mem base P.base P.M.n < m →
       InvOk P m → WP isa (InvCfg.inv P) s fun s' =>
         KeepRegs (powClob P.M.n) s s' ∧ Unch base (invW P) s.mem s'.mem ∧
         wordsVal s'.mem base P.acc P.M.n < m ∧
         toM m (2 ^ (64 * P.M.n)) (wordsVal s'.mem base P.acc P.M.n) =
           toM m (2 ^ (64 * P.M.n)) (wordsVal s.mem base P.base P.M.n) ^ (m - 2)
+  shared : ∀ {P : InvCfg} {base : Addr} {size X d : Nat}, InvLay P size → 2 < m →
+    UnitMod m (2 ^ (64 * P.M.n)) →
+    ∀ {s : State}, Scr s base size → ModOkA P.M size m s.mem base → SeedOk P size m s.mem base X d → X < m →
+      InvOk P m → WP isa (InvCfg.invS P) s fun s' =>
+        KeepRegs (powClob P.M.n) s s' ∧ Unch base (invWS P) s.mem s'.mem ∧
+        wordsVal s'.mem base P.acc P.M.n < m ∧
+        toM m (2 ^ (64 * P.M.n)) (wordsVal s'.mem base P.acc P.M.n) =
+          toM m (2 ^ (64 * P.M.n)) X ^ (m - 2)
 
 theorem ofMod_C (M : Mod) (acc base tbl m : Nat) :
     (InvCfg.ofMod M acc base tbl m).C =

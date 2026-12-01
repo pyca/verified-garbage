@@ -239,7 +239,7 @@ theorem p384_ok (hI : Weierstrass.AArch64.InvSounds) : CfgOk p384 where
     obtain rfl : _ = _ := Option.some.inj (e.symm.trans (congrArg (Option.map Prod.snd) h))
     exact ⟨rfl, Mont.p384n_ok⟩
   inv_at := .inr (by decide +kernel)
-  inv_fn := fun _ => ⟨by decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+  inv_fn := fun _ => ⟨rfl, by decide, by lit_decide, by lit_decide⟩
   padd := fun h => absurd rfl h
   check_fn := fun _ => ⟨by lit_decide, by lit_decide, by lit_decide⟩
 

@@ -109,7 +109,7 @@ theorem brainpoolp384r1_ok (hI : Weierstrass.AArch64.InvSounds) : BaseCfgOk brai
     cases h
     exact ⟨rfl, Mont.brainpoolp384r1n_ok⟩
   inv_at := .inr (by decide +kernel)
-  inv_fn := fun _ => ⟨by decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+  inv_fn := fun _ => ⟨rfl, by decide, by lit_decide, by lit_decide⟩
   padd := fun h => absurd rfl h
   check_fn := fun _ => ⟨by lit_decide, by lit_decide, by lit_decide⟩
 

@@ -144,8 +144,13 @@ bl {vg_p224_check_point}
 .inst 0xab02018c,0xf9403403,0x9bc37c22,0xba0201ad,0xf9403803,0x9bc37c22,0xba020108,0xba070129
 .inst 0xba07014a,0xf9403002,0xeb020181,0xf9403402,0xfa0201a3,0xf9403802,0xfa020104,0xf9403c02
 .inst 0xfa020125,0xfa070142,0x9a8c202c,0x9a8d206d,0x9a882088,0x9a8920a9,0xf902700c,0xf902740d
-.inst 0xf9027808,0xf9027c09,0x4e081fdd
-bl {vg_p224_inv_mod_n}
+.inst 0xf9027808,0xf9027c09,0xf9403001,0xf9004001,0xf9403401,0xf9004401,0xf9403801,0xf9004801
+.inst 0xf9403c01,0xf9004c01,0xf9427001,0xf9049001,0xf9427401,0xf9049401,0xf9427801,0xf9049801
+.inst 0xf9427c01,0xf9049c01,0xd29bd1e1,0xf2a10801,0xf2cf3421,0xf2fc3901,0xf904b801,0xd29c0761
+.inst 0xf2ad8441,0xf2ca04a1,0xf2f52721,0xf904bc01,0xd2946ec1,0xf2b0c3a1,0xf2d5e4c1,0xf2e42b41
+.inst 0xf904c001,0xd28cb8a1,0xf2afbe61,0xf2c00001,0xf2e00001,0xf904c401,0xd2985d61,0xf2ad43e1
+.inst 0xf2c84e01,0xf2fadc41,0xf901f001,0x4e081fdd
+bl {vg_inv4}
 .inst 0x4e083fbe,0xd2800007,0xf940c004,0xf940c405,0xf940c810,0xf940cc11,0xd2985d66,0xf2ad43e6
 .inst 0xf2c84e06,0xf2fadc46,0xd280000c,0xd280000d,0xf9422001,0x9b047c28,0x9b057c29,0x9b107c2a
 .inst 0x9b117c2b,0x9bc47c22,0xab020129,0x9bc57c22,0xba02014a,0x9bd07c22,0xba02016b,0x9bd17c22
@@ -970,7 +975,7 @@ bl {vg_p224_proj_add}
 .inst 0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x910143ff,0xd65f03c0
 .p2align 6",
         vg_p224_check_point = sym super::ec_p224_compressed::vg_p224_check_point::vg_p224_check_point,
-        vg_p224_inv_mod_n = sym super::ecdsa_p224::vg_p224_inv_mod_n::vg_p224_inv_mod_n,
+        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_p224_window = sym super::ecdh_p224::vg_p224_window::vg_p224_window,
         vg_p224_proj_add = sym super::ec_p224::vg_p224_proj_add::vg_p224_proj_add,
         VG_P224_COMB = sym super::consts::VG_P224_COMB,
@@ -1125,7 +1130,3 @@ cbnz x10, 211b
 #[rustfmt::skip]
 #[path = "internal/vg_ecdsa_p224_sign_k.rs"]
 pub(crate) mod vg_ecdsa_p224_sign_k;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p224_inv_mod_n.rs"]
-pub(crate) mod vg_p224_inv_mod_n;

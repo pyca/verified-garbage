@@ -139,10 +139,9 @@ structure Cfg where
   tsym : String
   /-- Whether `k⁻¹ mod n` is by divsteps (the proofs need `n` prime), else by a chain. -/
   fastN : Bool
-  /-- The curve whose functions `vg_<curve>_inv_mod_p` and
-  `vg_<curve>_inv_mod_n` (`Proof/Weierstrass/InverseContract.lean`) compute `Z^(p-2)`
-  and `k^(n-2)` (`invFn`), which every function calls (`pPow`, `nPow`);
-  else they run them inline. -/
+  /-- A curve whose inversions `Z^(p-2)` and `k^(n-2)` (`pPow`, `nPow`) are
+  calls of the function that every such curve of as many words shares
+  (`invFnS`), with the working space it has for them; else they are inline. -/
   inverse : Option Impl.Weierstrass.Inverse.Curve := none
   /-- The curve whose function `vg_<curve>_proj_add`
   (`Proof/Weierstrass/PointOpsContract.lean`) the complete additions call (`padd`);
@@ -285,8 +284,8 @@ def powN : Weierstrass.ChainCfg :=
 def pPowI : Prog isa := InvCfg.inv c.invP
 def nPowI : Prog isa := if c.fastN then InvCfg.inv c.invN else ChainCfg.pow c.powN
 
-/-- Where `vg_<curve>_inv_mod_p` and `_n` keep `x19` and `invRegs`, which
-the powers change: past the powers' working slots, in the functions' working
+/-- Where an inversion's function keeps `x19` and `invRegs`, which
+it changes: past the powers' working slots, in the functions' working
 area. -/
 def invSave : Nat := c.invTbl + 9 * (8 * c.n)
 
@@ -300,25 +299,52 @@ def invKept : List Reg := .x19 :: c.invRegs
 /-- The bytes where the functions keep the registers. -/
 def invSaveLen : Nat := 8 * c.invKept.length
 
-/-- `vg_<curve>_inv_mod_p` or `_n`: the power `body` between saving `x19`
+/-- An inversion's function: the power `body` between saving `x19`
 and `invRegs` and restoring them. -/
 def invFn (body : Prog isa) : Prog isa :=
   .seq (.block (stAll c.invKept c.invSave)) (.seq body (.block (ldAll c.invKept c.invSave)))
+
+/-- The shared inversion (`InvCfg.invS`) of `[base]` modulo `M`'s modulus `m`:
+the modulus in the temporary area, which it does not otherwise use, and
+`-m⁻¹ mod 2⁶⁴` in `ACC`'s slot, which only its end writes. -/
+def invCfgS (M : Mod) (base m : Nat) : InvCfg :=
+  { InvCfg.ofMod { M with mo := c.invTmp, tmp := M.mo } (c.sl ACC) (c.sl base) c.invTbl m with
+    md := some (c.sl ACC) }
+
+/-- The code of a shared inversion, the same for every modulus of as many words. -/
+def invFnS : Prog isa :=
+  c.invFn (InvCfg.invS (c.invCfgS c.MP' RZ c.C.p))
+
+/-- The name of the inversion that curves of as many words share. -/
+def invName : String :=
+  if c.n = 4 then "vg_inv4" else if c.n = 5 then "vg_inv5" else if c.n = 6 then "vg_inv6"
+  else if c.n = 8 then "vg_inv8" else "vg_inv9"
+
+/-- What a shared inversion reads, stored: the modulus, the input, the seed
+and `-m⁻¹ mod 2⁶⁴`. -/
+def invArgs (M : Mod) (base m : Nat) : List Instr :=
+  copy c.n c.invTmp M.mo ++ copy c.n (c.invCfgS M base m).sG (c.sl base) ++
+    setConst c.n (c.invCfgS M base m).sBS ((c.invCfgS M base m).seedOf m) ++
+    const64 .x1 M.minv ++ [st .x1 (c.sl ACC)]
 
 /-- A call of the function `name`, whose code is `fn`: `x30`, which the call
 changes, kept in `v29`, which the function does not write. -/
 def invCall (name : String) (fn : Prog isa) : Prog isa :=
   .seq (.block [.vop (.ins .d2 .v29 0 .x30)]) (.seq (.call name fn) (.block [.umov .x .x30 .v29 0]))
 
-/-- `Z^(p-2)` and `k^(n-2)` into `ACC`: calls of `vg_<curve>_inv_mod_p` and
-`_n` (`invFn`), else inline (`pPowI`, `nPowI`). -/
+/-- `[ACC] = [base]^(m-2)` modulo `M`'s modulus `m`, by a call of the shared inversion. -/
+def invCallS (M : Mod) (base m : Nat) : Prog isa :=
+  .seq (.block (c.invArgs M base m)) (invCall c.invName c.invFnS)
+
+/-- `Z^(p-2)` and `k^(n-2)` into `ACC`: calls of the shared inversion, else
+inline (`pPowI`, `nPowI`). -/
 def pPow : Prog isa :=
   match c.inverse with
-  | some C => invCall s!"vg_{C.curve}_inv_mod_p" (c.invFn c.pPowI)
+  | some _ => c.invCallS c.MP' RZ c.C.p
   | none => c.pPowI
 def nPow : Prog isa :=
   match c.inverse with
-  | some C => invCall s!"vg_{C.curve}_inv_mod_n" (c.invFn c.nPowI)
+  | some _ => c.invCallS c.MN' KM c.C.n
   | none => c.nPowI
 
 /-- The ladder of `vg_<curve>_mul` (`Proof/Weierstrass/MulContract.lean`): its point

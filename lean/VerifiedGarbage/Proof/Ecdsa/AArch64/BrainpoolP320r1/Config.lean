@@ -59,7 +59,7 @@ theorem brainpoolp320r1_ok (hI : Weierstrass.AArch64.InvSounds) : BaseCfgOk brai
   call_p := fun _ _ h => nomatch (show Mont.callOf brainpoolp320r1.MP' = none by decide +kernel).symm.trans h
   call_n := fun _ _ h => nomatch (show Mont.callOf brainpoolp320r1.MN' = none by decide +kernel).symm.trans h
   inv_at := .inr (by decide +kernel)
-  inv_fn := fun _ => ⟨by decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+  inv_fn := fun _ => ⟨rfl, by decide, by lit_decide, by lit_decide⟩
   padd := fun h => absurd rfl h
   check_fn := fun _ => ⟨by lit_decide, by lit_decide, by lit_decide⟩
 

@@ -216,9 +216,15 @@ def chainStep (sub : Bool) (m : Option Reg) (d mo n i : Nat) : List Instr :=
 def chain (sub : Bool) (m : Option Reg) (d mo n : Nat) : List Instr :=
   (List.range (n + 1)).flatMap (chainStep sub m d mo n)
 
+/-- `x17 = -m⁻¹ mod 2⁶⁴`: from `md` if given, where a caller stored it. -/
+def minvCode (M : Mod) (md : Option Nat) : List Instr :=
+  match md with
+  | none => const64 .x17 M.minv
+  | some d => [ld .x17 d]
+
 /-- `k = t₀ m mod 2^64` into `x16`, and `[t]` sign-extended to `n + 2` words. -/
-def mredHead (M : Mod) (t : Nat) : List Instr :=
-  [ld .x2 t] ++ const64 .x17 M.minv ++ [.mul .x .x16 .x2 .x17, ld .x3 (t + 8 * M.n)] ++ sgnMask ++
+def mredHead (M : Mod) (t : Nat) (md : Option Nat := none) : List Instr :=
+  [ld .x2 t] ++ minvCode M md ++ [.mul .x .x16 .x2 .x17, ld .x3 (t + 8 * M.n)] ++ sgnMask ++
   [st .x9 (t + 8 * (M.n + 1))]
 
 /-- `[t + 8]` (`n + 1` words, signed, in `(-p, 2p)`) brought into `[0, p)`:
@@ -237,13 +243,15 @@ def mredC (M : Mod) (dst t : Nat) : List Instr :=
 /-- `[dst] = mredRaw [t]` (`n + 1` words, signed; `[t]` of `n + 1` words,
 signed, with room for one more): `[t] += k p` for `k = t₀ m mod 2^64`, then
 its words `1 … n + 1`. -/
-def mredS (M : Mod) (dst t : Nat) : List Instr :=
-  mredHead M t ++ mulAdd .x16 t M.mo M.n (M.n + 2) ++ copyW dst (t + 8) (M.n + 1)
+def mredS (M : Mod) (dst t : Nat) (md : Option Nat := none) : List Instr :=
+  mredHead M t md ++ mulAdd .x16 t M.mo M.n (M.n + 2) ++ copyW dst (t + 8) (M.n + 1)
 
 /-! ## The configuration -/
 
 /-- Inversion's configuration: the field, the result and input slots, the
-table area of `9 n` words, the number of batches, and the final constant. -/
+table area of `9 n` words, the number of batches, and the final constant; for
+an inversion that several moduli share (`invS`), where the caller has stored
+`-m⁻¹ mod 2⁶⁴`. -/
 structure InvCfg where
   M : Mod
   acc : Nat
@@ -252,6 +260,7 @@ structure InvCfg where
   B : Nat
   C : Nat
   Cn : Nat
+  md : Option Nat := none
 
 namespace InvCfg
 
@@ -354,9 +363,9 @@ def initS : List Instr :=
 `a` staged in `f'`. -/
 def abUpdateS : List Instr :=
   maskOf .x16 .x4 ++ maskOf .x17 .x5 ++ lin .x4 .x5 .x16 .x17 P.sTS P.sA P.sBS P.L P.L ++
-    mredS P.M P.sNFS P.sTS ++
+    mredS P.M P.sNFS P.sTS P.md ++
   maskOf .x16 .x6 ++ maskOf .x17 .x7 ++ lin .x6 .x7 .x16 .x17 P.sTS P.sA P.sBS P.L P.L ++
-    mredS P.M P.sBS P.sTS ++
+    mredS P.M P.sBS P.sTS P.md ++
   copyW P.sA P.sNFS P.L
 
 /-- A batch, `a`, `b` signed. -/
@@ -370,6 +379,39 @@ def finishS : List Instr := .movz .x .x12 0 0 :: normC P.M (P.sA - 8) ++ P.finis
 /-- `[acc] = [base]^(p - 2)`. -/
 def inv : Prog isa :=
   .seq (.block P.initS) (.seq (.loop P.batchS (.nonzero .x .x19)) (.block P.finishS))
+
+/-! ## An inversion that several moduli share
+
+`invS` names no constant of its modulus: the caller has stored `-m⁻¹ mod 2⁶⁴`
+at `md`, the modulus at `M.mo`, the input in `g`'s slot and, in `b`'s, the seed
+`2^(5 B) R² mod m`, the factor `b` starts at so that `a` ends as the result up
+to the sign of `f`, without `finish`'s product. -/
+
+/-- The seed of a shared inversion modulo `m` (`finish`'s `C / R`). -/
+def seedOf (m : Nat) : Nat := 2 ^ (5 * P.B) * (2 ^ (64 * P.M.n)) ^ 2 % m
+
+/-- The shared start: `x12 = 0`, `x1 = d = 1`, `x19 = B`; `f = p`, `a = 0`, and the
+top words of `g` and `b`, whose low words the caller stored. -/
+def initC : List Instr :=
+  [.movz .x .x12 0 0, .movz .x .x1 1 0, .movz .x .x19 (BitVec.ofNat 16 P.B) 0] ++
+  copyW P.sF P.M.mo P.M.n ++ [st .x12 (P.sF + 8 * P.M.n), st .x12 (P.sG + 8 * P.M.n)] ++
+  zerosW P.sA P.L ++ [st .x12 (P.sBS + 8 * P.M.n)]
+
+/-- Word `i` of the shared end: `acc = p - a` if the mask `x9` is all ones, else `a`. -/
+def negStep (i : Nat) : List Instr :=
+  [ld .x2 (P.sA + 8 * i), ld .x3 (P.M.mo + 8 * i),
+    if i = 0 then .subs .x .x3 .x3 .x2 else .sbcs .x .x3 .x3 .x2,
+    .logic .eor .x .x3 .x3 .x2, .logic .and .x .x3 .x3 .x9, .logic .eor .x .x2 .x2 .x3,
+    st .x2 (P.acc + 8 * i)]
+
+/-- The shared end: `a` into `[0, p)`, then `acc = p - a` if `f < 0`, else `a`. -/
+def finishC : List Instr :=
+  .movz .x .x12 0 0 :: normC P.M (P.sA - 8) ++ ([ld .x3 (P.sF + 8 * P.M.n)] ++ sgnMask) ++
+    (List.range P.M.n).flatMap P.negStep
+
+/-- `[acc] = x^(p - 2)`, for the `x` in `g`'s slot. -/
+def invS : Prog isa :=
+  .seq (.block P.initC) (.seq (.loop P.batchS (.nonzero .x .x19)) (.block P.finishC))
 
 end InvCfg
 

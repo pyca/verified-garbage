@@ -89,8 +89,15 @@ pub(crate) unsafe extern "C" fn vg_ec_p384_public_key(out: *mut [u8; 97], d: *co
 .inst 0x3922da22,0xd347fc22,0x8a050042,0x3922de22
 cbnz x19, 20b
 bl {vg_p384_comb}
-.inst 0x4e081fdd
-bl {vg_p384_inv_mod_p}
+.inst 0xf9402001,0xf907e801,0xf9402401,0xf907ec01,0xf9402801,0xf907f001,0xf9402c01,0xf907f401
+.inst 0xf9403001,0xf907f801,0xf9403401,0xf907fc01,0xf941a001,0xf906c001,0xf941a401,0xf906c401
+.inst 0xf941a801,0xf906c801,0xf941ac01,0xf906cc01,0xf941b001,0xf906d001,0xf941b401,0xf906d401
+.inst 0xd2800001,0xf2a00001,0xf2c00001,0xf2e00001,0xf906f801,0xd2810001,0xf2a00001,0xf2de0001
+.inst 0xf2ffffe1,0xf906fc01,0xd280ffe1,0xf2a00001,0xf2c20001,0xf2e00001,0xf9070001,0xd2800001
+.inst 0xf2a00001,0xf2de0001,0xf2ffffe1,0xf9070401,0xd280ffe1,0xf2a00001,0xf2c20001,0xf2e00001
+.inst 0xf9070801,0xd2810001,0xf2a00001,0xf2c00001,0xf2e00001,0xf9070c01,0xd2800021,0xf2a00001
+.inst 0xf2c00021,0xf2e00001,0xf902d801,0x4e081fdd
+bl {vg_inv6}
 .inst 0x4e083fbe,0x4e081fdd,0xd280d401,0xd2805c02,0xd280b603
 bl {vg_p384_mul_mod_p}
 .inst 0x4e083fbe,0x4e081fdd,0xd280da01,0xd280d402,0xd2802003
@@ -122,7 +129,7 @@ bl {vg_p384_mul_mod_p}
 .inst 0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
         vg_p384_comb = sym super::ec_p384::vg_p384_comb::vg_p384_comb,
-        vg_p384_inv_mod_p = sym super::ec_p384::vg_p384_inv_mod_p::vg_p384_inv_mod_p,
+        vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
     )
 }
@@ -130,10 +137,6 @@ bl {vg_p384_mul_mod_p}
 #[rustfmt::skip]
 #[path = "internal/vg_p384_comb.rs"]
 pub(crate) mod vg_p384_comb;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_inv_mod_p.rs"]
-pub(crate) mod vg_p384_inv_mod_p;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_mul_mod_p.rs"]

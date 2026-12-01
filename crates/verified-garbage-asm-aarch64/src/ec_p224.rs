@@ -71,8 +71,13 @@ pub(crate) unsafe extern "C" fn vg_ec_p224_public_key(out: *mut [u8; 57], d: *co
 .inst 0x39179a22,0xd347fc22,0x8a050042,0x39179e22
 cbnz x19, 20b
 bl {vg_p224_comb}
-.inst 0x4e081fdd
-bl {vg_p224_inv_mod_p}
+.inst 0xf9402001,0xf9004001,0xf9402401,0xf9004401,0xf9402801,0xf9004801,0xf9402c01,0xf9004c01
+.inst 0xf9412001,0xf9049001,0xf9412401,0xf9049401,0xf9412801,0xf9049801,0xf9412c01,0xf9049c01
+.inst 0xd2800021,0xf2a00001,0xf2c00001,0xf2e00001,0xf904b801,0xd2800001,0xf2bfff81,0xf2dfffc1
+.inst 0xf2e00061,0xf904bc01,0xd2800001,0xf2a00001,0xf2c00001,0xf2e00081,0xf904c001,0xd2800001
+.inst 0xf2bfff01,0xf2c00001,0xf2e00001,0xf904c401,0xd29fffe1,0xf2bfffe1,0xf2dfffe1,0xf2ffffe1
+.inst 0xf901f001,0x4e081fdd
+bl {vg_inv4}
 .inst 0x4e083fbe,0xd2800007,0xf941f004,0xf941f405,0xf941f810,0xf941fc11,0xd29fffe6,0xf2bfffe6
 .inst 0xf2dfffe6,0xf2ffffe6,0xd280000c,0xd280000d,0xf9410001,0x9b047c28,0x9b057c29,0x9b107c2a
 .inst 0x9b117c2b,0x9bc47c22,0xab020129,0x9bc57c22,0xba02014a,0x9bd07c22,0xba02016b,0x9bd17c22
@@ -197,17 +202,13 @@ bl {vg_p224_inv_mod_p}
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
         vg_p224_comb = sym super::ec_p224::vg_p224_comb::vg_p224_comb,
-        vg_p224_inv_mod_p = sym super::ec_p224::vg_p224_inv_mod_p::vg_p224_inv_mod_p,
+        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
     )
 }
 
 #[rustfmt::skip]
 #[path = "internal/vg_p224_comb.rs"]
 pub(crate) mod vg_p224_comb;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p224_inv_mod_p.rs"]
-pub(crate) mod vg_p224_inv_mod_p;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p224_proj_add.rs"]

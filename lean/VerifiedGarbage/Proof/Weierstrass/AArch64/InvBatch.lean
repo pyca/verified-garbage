@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvBatchStart
-import VerifiedGarbage.Proof.Weierstrass.AArch64.InvRed
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvRed
 public import VerifiedGarbage.Proof.Divstep.TcS
 import VerifiedGarbage.Proof.Weierstrass.AArch64.InvPacked
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvSpec
@@ -516,8 +516,8 @@ theorem mredS_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
     (hdt : dst + 8 * (M.n + 1) ≤ t ∨ t + 8 * (M.n + 2) ≤ dst)
     {T : Int} (hT : |T| ≤ 2 ^ 63 * p)
     (hW : (wordsVal s.mem base t (M.n + 1) : Int) % ((2 ^ (64 * (M.n + 1)) : Nat) : Int) =
-      T % ((2 ^ (64 * (M.n + 1)) : Nat) : Int)) :
-    WP isa (.block (mredS M dst t)) s fun u =>
+      T % ((2 ^ (64 * (M.n + 1)) : Nat) : Int)) {md : Option Nat} (hmd : MdOk md M size s.mem base) :
+    WP isa (.block (mredS M dst t md)) s fun u =>
       (wordsVal u.mem base dst (M.n + 1) : Int) % ((2 ^ (64 * (M.n + 1)) : Nat) : Int) =
         Divstep.mredRaw p M.minv.toNat T % ((2 ^ (64 * (M.n + 1)) : Nat) : Int) ∧
       KeepRegs [.x2, .x3, .x8, .x9, .x10, .x16, .x17] s u ∧
@@ -528,7 +528,7 @@ theorem mredS_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
   simp only [mredS, List.append_assoc]
   -- `x16 = k`, `[t]` sign-extended.
   rw [WP.block_append_iff]
-  refine WP.mono (mredHead_ok hs h12 ht ht8) fun s₁ ⟨x₁, e₁, k₁, O₁⟩ => ?_
+  refine WP.mono (mredHead_ok hs h12 ht ht8 hmd) fun s₁ ⟨x₁, e₁, k₁, O₁⟩ => ?_
   obtain hs₁ := hs.of_keepRegs k₁ (by decide)
   obtain z₁ : s₁.gpr .x12 = 0 := by rw [k₁.gpr _ (by decide), h12]
   obtain P₁ : wordsVal s₁.mem base M.mo M.n = p := by rw [O₁.wordsVal (by omega_arith) (by omega_arith), hP]
@@ -608,9 +608,10 @@ theorem abHalfS_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
       a % ((2 ^ (64 * (M.n + 1)) : Nat) : Int))
     (hb : (wordsVal s.mem base y (M.n + 1) : Int) % ((2 ^ (64 * (M.n + 1)) : Nat) : Int) =
       b % ((2 ^ (64 * (M.n + 1)) : Nat) : Int))
-    (ha0 : |a| ≤ 2 * p) (hb0 : |b| ≤ 2 * p) :
+    (ha0 : |a| ≤ 2 * p) (hb0 : |b| ≤ 2 * p) {md : Option Nat} (hmd : MdOk md M size s.mem base)
+    (hmT : ∀ d, md = some d → d + 8 ≤ T ∨ T + 8 * (M.n + 2) ≤ d) :
     WP isa (.block ((maskOf .x16 w ++ maskOf .x17 w' ++ lin w w' .x16 .x17 T x y (M.n + 1) (M.n + 1)) ++
-        mredS M dst T)) s
+        mredS M dst T md)) s
       fun t =>
         (wordsVal t.mem base dst (M.n + 1) : Int) % ((2 ^ (64 * (M.n + 1)) : Nat) : Int) =
           Divstep.mredRaw p M.minv.toNat (u * a + v * b) % ((2 ^ (64 * (M.n + 1)) : Nat) : Int) ∧
@@ -632,19 +633,32 @@ theorem abHalfS_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     · rw [h, Nat.zero_mul] at this; exact absurd this (by decide)
     · exact_mod_cast h
   obtain hT' : |u * a + v * b| ≤ 2 ^ 63 * (p : Int) := Divstep.comb_le2 (N := 59) (by decide) hp0 huv ha0 hb0
-  refine WP.mono (mredS_ok hs₁ hM₁ hmo8 (by rw [k₁.gpr _ (by decide), h12]) hT hT8 hd hd8 hTm hdT hT' e₁)
+  refine WP.mono (mredS_ok hs₁ hM₁ hmo8 (by rw [k₁.gpr _ (by decide), h12]) hT hT8 hd hd8 hTm hdT hT' e₁
+    (hmd.of_word fun d e => O₁.word (by have := hmT d e; omega_arith) (by have := (hmd d e).1; omega_arith)))
     fun t ⟨e, k, m₁, Ot, Od⟩ => ⟨e, k₁.trans k, ?_⟩
   exact ((O₁.mono (n' := 8 * (M.n + 2)) (Nat.le_refl _) (by omega_using [])).unch.trans (Ot.unch.trans Od.unch)).mono
     fun w hw => by
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
       rcases hw with h | h | h <;> simp [h]
 
+/-- The caller's stored word (`md`) is apart from the working slots. -/
+def MdSep (P : InvCfg) : Prop := ∀ d, P.md = some d → d + 8 ≤ P.tbl ∨ P.tbl + 9 * (8 * P.M.n) ≤ d
+
+/-- It survives writes of the working slots. -/
+theorem MdOk.unch {P : InvCfg} {size : Nat} {mem mem' : Mem} {base : Addr} (hmd : MdOk P.md P.M size mem base)
+    (hmt : MdSep P) (n4 : 4 ≤ P.M.n) (hn : base.toNat + size ≤ 2 ^ 64)
+    (U : Unch base (batchWS P) mem mem') : MdOk P.md P.M size mem' base :=
+  hmd.of_word fun d e => U.word (fun w hw => by
+    have := hmt d e
+    rw [batchWS, List.mem_singleton] at hw
+    subst hw; dsimp only; omega_arith) (by have := (hmd d e).1; omega_arith)
+
 /-- The update of `a`, `b`, signed. -/
 abbrev abCodeS (P : InvCfg) : List Instr :=
   ((maskOf .x16 .x4 ++ maskOf .x17 .x5 ++ lin .x4 .x5 .x16 .x17 P.sTS P.sA P.sBS (P.M.n + 1) (P.M.n + 1)) ++
-    mredS P.M P.sNFS P.sTS) ++
+    mredS P.M P.sNFS P.sTS P.md) ++
   (((maskOf .x16 .x6 ++ maskOf .x17 .x7 ++ lin .x6 .x7 .x16 .x17 P.sTS P.sA P.sBS (P.M.n + 1) (P.M.n + 1)) ++
-    mredS P.M P.sBS P.sTS) ++ copyW P.sA P.sNFS (P.M.n + 1))
+    mredS P.M P.sBS P.sTS P.md) ++ copyW P.sA P.sNFS (P.M.n + 1))
 
 theorem updateS_eq (P : InvCfg) :
     (.movz .x .x12 0 0 :: P.fgUpdateAt P.sNFS P.sNGS P.sTS) ++ P.abUpdateS =
@@ -660,7 +674,7 @@ theorem abUpdS_ok {P : InvCfg} {base : Addr} {size p : Nat} (hL : InvLay P size)
     (huv : |u| + |v| ≤ 2 ^ 59) (hqr : |q| + |r| ≤ 2 ^ 59)
     (hA : (wordsVal s.mem base P.sA P.L : Int) % ((2 ^ (64 * P.L) : Nat) : Int) = a % ((2 ^ (64 * P.L) : Nat) : Int))
     (hB : (wordsVal s.mem base P.sBS P.L : Int) % ((2 ^ (64 * P.L) : Nat) : Int) = b % ((2 ^ (64 * P.L) : Nat) : Int))
-    (ha : |a| ≤ 2 * p) (hb : |b| ≤ 2 * p) :
+    (ha : |a| ≤ 2 * p) (hb : |b| ≤ 2 * p) (hmd : MdOk P.md P.M size s.mem base) (hsp : MdSep P) :
     WP isa (.block (abCodeS P)) s fun t =>
       (wordsVal t.mem base P.sA P.L : Int) % ((2 ^ (64 * P.L) : Nat) : Int) =
         Divstep.mredRaw p P.M.minv.toNat (u * a + v * b) % ((2 ^ (64 * P.L) : Nat) : Int) ∧
@@ -677,7 +691,8 @@ theorem abUpdS_ok {P : InvCfg} {base : Addr} {size p : Nat} (hL : InvLay P size)
   refine WP.mono (abHalfS_ok hs hM hL.mo8 h12 (w := .x4) (w' := .x5) (by decide) (by decide) h4 h5 huv
     (T := P.sTS) (x := P.sA) (y := P.sBS) (dst := P.sNFS) (by omega_arith) (by omega_arith) (by omega_arith)
     (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
-    (by omega_arith) (by omega_arith) (by omega_arith) hA hB ha hb)
+    (by omega_arith) (by omega_arith) (by omega_arith) hA hB ha hb hmd
+    (fun d e => by have := hsp d e; omega_arith))
     fun s₁ ⟨e₁, k₁, U₁⟩ => ?_
   obtain hs₁ := hs.of_keepRegs k₁ (by decide)
   obtain rA : wordsVal s₁.mem base P.sA (P.M.n + 1) = wordsVal s.mem base P.sA (P.M.n + 1) :=
@@ -693,7 +708,12 @@ theorem abUpdS_ok {P : InvCfg} {base : Addr} {size p : Nat} (hL : InvLay P size)
     (T := P.sTS) (x := P.sA) (y := P.sBS) (dst := P.sBS) (by omega_arith) (by omega_arith) (by omega_arith)
     (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
     (by omega_arith) (by omega_arith) (by omega_arith)
-    (by rw [rA]; exact hA) (by rw [rB]; exact hB) ha hb) fun s₂ ⟨e₂, k₂, U₂⟩ => ?_
+    (by rw [rA]; exact hA) (by rw [rB]; exact hB) ha hb
+    (hmd.of_word fun d e => U₁.word (fun w hw => by
+      have := hsp d e
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl <;> dsimp only <;> omega_arith) (by have := (hmd d e).1; omega_arith))
+    (fun d e => by have := hsp d e; omega_arith)) fun s₂ ⟨e₂, k₂, U₂⟩ => ?_
   obtain hs₂ := hs₁.of_keepRegs k₂ (by decide)
   obtain rNF : wordsVal s₂.mem base P.sNFS (P.M.n + 1) = wordsVal s₁.mem base P.sNFS (P.M.n + 1) :=
     Unch.wv2 U₂ (by dsimp only; omega_arith) (by dsimp only; omega_arith) (by omega_arith)
@@ -712,7 +732,7 @@ theorem batchS_ok {P : InvCfg} {base : Addr} {size p : Nat} (hL : InvLay P size)
     (hM : ModOkA P.M size p s.mem base) {I : Divstep.IState} (hI : IInvS P base I s)
     (hd : |I.d| ≤ 2 ^ 30) (hf1 : I.f % 2 = 1) (hf : |I.f| ≤ p) (hg : |I.g| ≤ p)
     (ha : |I.a| ≤ 2 * p) (hb : |I.b| ≤ 2 * p) {j : Nat} (hj : 1 ≤ j) (hj' : j < 2 ^ 64)
-    (h19 : s.gpr .x19 = BitVec.ofNat 64 j) :
+    (h19 : s.gpr .x19 = BitVec.ofNat 64 j) (hmd : MdOk P.md P.M size s.mem base) (hmt : MdSep P) :
     WP isa P.batchS s fun t =>
       IInvS P base (Divstep.batchS 59 p P.M.minv.toNat I) t ∧ t.gpr .x19 = BitVec.ofNat 64 (j - 1) ∧
       KeepRegs [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x16, .x17, .x19] s t ∧
@@ -758,7 +778,13 @@ theorem batchS_ok {P : InvCfg} {base : Addr} {size p : Nat} (hL : InvLay P size)
     (by rw [g₄ _ (by decide), k₃.gpr _ (by decide)]; exact hU) (by rw [g₄ _ (by decide), k₃.gpr _ (by decide)]; exact hV)
     (by rw [g₄ _ (by decide), k₃.gpr _ (by decide)]; exact hQ) (by rw [g₄ _ (by decide), k₃.gpr _ (by decide)]; exact hR)
     buv bqr (by rw [rd₄ (by omega_arith) (by omega_arith) (by omega_arith), m₃]; exact hI.a)
-    (by rw [rd₄ (by omega_arith) (by omega_arith) (by omega_arith), m₃]; exact hI.b) ha hb)
+    (by rw [rd₄ (by omega_arith) (by omega_arith) (by omega_arith), m₃]; exact hI.b) ha hb
+    (hmd.of_word fun d e => by
+      rw [U₄.word (fun w hw => by
+        have := hmt d e
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+        rcases hw with rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_arith)
+        (by have := (hmd d e).1; omega_arith), m₃]) hmt)
     fun t ⟨eA₅, eB₅, k₅, U₅⟩ => ?_
   obtain rd₅ : ∀ {d k : Nat}, d + 8 * k ≤ P.sA → d + 8 * k ≤ size →
       wordsVal t.mem base d k = wordsVal s₄.mem base d k := fun h1 h3 =>

@@ -32,8 +32,7 @@ materialize_template subNT := sub secp256k1.MN'
 materialize_template mulPIT := mul { secp256k1.MP' with tmp := secp256k1.invTmp }
 materialize_template mulNIT := mul { secp256k1.MN' with tmp := secp256k1.invTmp }
 
-materialize_code invFnP := Cfg.invFn secp256k1 (Cfg.pPowI secp256k1)
-materialize_code invFnN := Cfg.invFn secp256k1 (Cfg.nPowI secp256k1)
+materialize_code invFnS := Cfg.invFnS secp256k1
 materialize_code pPow := Cfg.pPow secp256k1
 materialize_code nPow := Cfg.nPow secp256k1
 materialize_code mulFn := Cfg.mulFn secp256k1

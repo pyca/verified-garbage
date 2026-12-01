@@ -149,8 +149,15 @@ bl {vg_p384_check_point}
 .inst 0xaa020021,0xeb0100f0,0xda0700e2,0x8a040042,0xf9444001,0x8a020021,0xf9044001,0x4e081fdd
 .inst 0xd280e601,0xd280bc02,0xd2804403
 bl {vg_p384_mul_mod_n}
-.inst 0x4e083fbe,0x4e081fdd
-bl {vg_p384_inv_mod_n}
+.inst 0x4e083fbe,0xf9403801,0xf907e801,0xf9403c01,0xf907ec01,0xf9404001,0xf907f001,0xf9404401
+.inst 0xf907f401,0xf9404801,0xf907f801,0xf9404c01,0xf907fc01,0xf9439801,0xf906c001,0xf9439c01
+.inst 0xf906c401,0xf943a001,0xf906c801,0xf943a401,0xf906cc01,0xf943a801,0xf906d001,0xf943ac01
+.inst 0xf906d401,0xd29fcb21,0xf2a95aa1,0xf2d3c9e1,0xf2f11341,0xf906f801,0xd290eba1,0xf2a63421
+.inst 0xf2c20541,0xf2ee5321,0xf906fc01,0xd29c1d81,0xf2bf5261,0xf2d415a1,0xf2f263e1,0xf9070001
+.inst 0xd283cc81,0xf2a09f41,0xf2c6de61,0xf2e30601,0xf9070401,0xd285bf01,0xf2ab1cc1,0xf2d74aa1
+.inst 0xf2ed4901,0xf9070801,0xd295d401,0xf2a66881,0xf2da2821,0xf2f05b61,0xf9070c01,0xd29b88a1
+.inst 0xf2bd11e1,0xf2cc1121,0xf2edda81,0xf902d801,0x4e081fdd
+bl {vg_inv6}
 .inst 0x4e083fbe,0x4e081fdd,0xd280f801,0xd280c802,0xd2804403
 bl {vg_p384_mul_mod_n}
 .inst 0x4e083fbe,0x4e081fdd,0xd280f201,0xd280c202,0xd2804403
@@ -573,7 +580,7 @@ bl {vg_p384_mul_mod_p}
 .p2align 6",
         vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
         vg_p384_mul_mod_n = sym super::ecdsa_p384::vg_p384_mul_mod_n::vg_p384_mul_mod_n,
-        vg_p384_inv_mod_n = sym super::ecdsa_p384::vg_p384_inv_mod_n::vg_p384_inv_mod_n,
+        vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_p384_sqr_mod_p = sym super::ec_p384_compressed::vg_p384_sqr_mod_p::vg_p384_sqr_mod_p,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_ecdsa_p384_verify_digits = sym super::ecdsa_p384::vg_ecdsa_p384_verify_digits::vg_ecdsa_p384_verify_digits,
@@ -739,10 +746,6 @@ pub(crate) mod vg_ecdsa_p384_sign_k;
 #[rustfmt::skip]
 #[path = "internal/vg_ecdsa_p384_verify_digits.rs"]
 pub(crate) mod vg_ecdsa_p384_verify_digits;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_inv_mod_n.rs"]
-pub(crate) mod vg_p384_inv_mod_n;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_mul_mod_n.rs"]
