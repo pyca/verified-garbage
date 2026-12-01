@@ -101,7 +101,7 @@ def squeezeM (sha3 : Bool) (S : HSrc) (j m : Nat) : Prog isa :=
 /-- `Paired.pair` with `squeezeM` for the three main squeezes, its seed at `sb`,
 its working space at `ss` and its entries at `off`. -/
 def pairM (sha3 : Bool) (sb ss off : Nat) (L : KemLay) (S : HSrc) (a j m : Nat) (w16 : Bool := false) : Prog isa :=
-  seqs [.block (Paired.init sb ss a (a+1) L.k), squeezeM sha3 S j m,
+  seqs [Paired.initCall sb ss a (a+1) L.k, squeezeM sha3 S j m,
     Paired.rejectBoth (off+1024*a) (off+1024*(a+1)) w16,
     .ite (.zero .x .x6) (Paired.extraPairCall sha3 w16) (.block []),
     .block ((Paired.saved.zipIdx.reverse.map fun (r,i) => .ldr .x r .x19 (1800+8*i)))]

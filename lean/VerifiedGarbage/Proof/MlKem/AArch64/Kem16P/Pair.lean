@@ -38,7 +38,7 @@ open VG.Spec.MlKem
 open VG.Proof.MlKem
 
 def beginPCode (sha3 : Bool) (L : KemLay) (sd bt sb ss a b N₀ m oa ob : Nat) (w16 : Bool := false) : Prog isa :=
-  .seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a b L.k))
+  .seq (Impl.MlKem.AArch64.Paired.initCall sb ss a b L.k)
     (.seq (.seq (Impl.MlKem.AArch64.Kem16P.stepP sha3 sd bt N₀ m 0)
       (.seq (Impl.MlKem.AArch64.Kem16P.stepP sha3 sd bt N₀ m 1) (Impl.MlKem.AArch64.Kem16P.stepP sha3 sd bt N₀ m 2)))
       (Impl.MlKem.AArch64.Paired.rejectBoth oa ob w16))
@@ -93,15 +93,15 @@ structure BeginPPostW (w16 : Bool) (A B : Spec.Sha3.State) (p a b c st R B₀ : 
 theorem beginP_ok {w16 : Bool} (L : KemLay) (sd bt : Nat) {s : State}
     {p seed outA outB table st R B₀ : Addr} {sb ss a b N₀ m oa ob : Nat}
     (hN : N₀ + 2 < 256) (hbo : Impl.MlKem.AArch64.Kem16P.bufOff bt (N₀ + 2) < 65536)
-    (hss : ss < 65536) (hsb : sb + 32 ≤ 32768) (h8b : sb % 8 = 0) (hoa : oa < 65536) (hob : ob < 65536)
+    (hss : ss < 65536) (hsb : sb + 32 ≤ 32768) (hoa : oa < 65536) (hob : ob < 65536)
     (h : Paired.BeginInput sb ss oa ob p seed outA outB table s) (hh : PrfInput p outA outB table st R B₀ s)
-    (hR : st + BitVec.ofNat 64 sd = R) (hsd : sd % 8 = 0) (hsd' : sd + 32 ≤ 32768)
+    (hR : st + BitVec.ofNat 64 sd = R) (hsd' : sd + 32 ≤ 32768)
     (hB : st + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff bt N₀) = B₀) :
     WP isa (beginPCode sha3 L sd bt sb ss a b N₀ m oa ob w16) s
       (BeginPPostW w16 (seedState s.mem seed a L.k) (seedState s.mem seed b L.k) p outA outB table st R B₀ N₀ m s) := by
   have ctx := h.context
-  obtain combined := WP.mono_syms (startP_ok (sha3 := sha3) (a := a) (b := b) (m := m) L sd bt hN hbo hss hsb h8b h.ptr h.seedPtr
-    h.readable h.separate hh.lay hh.h28 hR hsd hsd' hB)
+  obtain combined := WP.mono_syms (startP_ok (sha3 := sha3) (a := a) (b := b) (m := m) L sd bt hN hbo hss hsb h.ptr h.seedPtr
+    h.readable h.separate hh.lay hh.h28 hR hsd' hB)
     (R := fun u => WP isa (Impl.MlKem.AArch64.Paired.rejectBoth oa ob w16) u
       (BeginPPostW w16 (seedState s.mem seed a L.k) (seedState s.mem seed b L.k) p outA outB table st R B₀ N₀ m s))
     (fun u ⟨ku, fu, svu, u19, pu, buA, buB, pfu⟩ sy => by
@@ -136,14 +136,14 @@ structure PairPPostW (w16 : Bool) (A B : Spec.Sha3.State) (p a b st R B₀ : Add
 theorem pairPCode_ok {w16 : Bool} (L : KemLay) (sd bt : Nat) {s : State}
     {p seed outA outB table st R B₀ : Addr} {sb ss a N₀ m oa ob : Nat}
     (hN : N₀ + 2 < 256) (hbo : Impl.MlKem.AArch64.Kem16P.bufOff bt (N₀ + 2) < 65536)
-    (hss : ss < 65536) (hsb : sb + 32 ≤ 32768) (h8b : sb % 8 = 0) (hoa : oa < 65536) (hob : ob < 65536)
+    (hss : ss < 65536) (hsb : sb + 32 ≤ 32768) (hoa : oa < 65536) (hob : ob < 65536)
     (h : Paired.BeginInput sb ss oa ob p seed outA outB table s) (hh : PrfInput p outA outB table st R B₀ s)
-    (hR : st + BitVec.ofNat 64 sd = R) (hsd : sd % 8 = 0) (hsd' : sd + 32 ≤ 32768)
+    (hR : st + BitVec.ofNat 64 sd = R) (hsd' : sd + 32 ≤ 32768)
     (hB : st + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff bt N₀) = B₀)
     (h24 : s.gpr .x24 = 0 ∨ s.gpr .x24 = 1) :
     WP isa (.seq (beginPCode sha3 L sd bt sb ss a (a+1) N₀ m oa ob w16) (finishCode sha3 w16)) s
       (PairPPostW w16 (seedState s.mem seed a L.k) (seedState s.mem seed (a+1) L.k) p outA outB st R B₀ N₀ m s) := by
-  refine WP.seq (WP.mono_syms (beginP_ok (sha3 := sha3) L sd bt hN hbo hss hsb h8b hoa hob h hh hR hsd hsd' hB) fun u hu sy => ?_)
+  refine WP.seq (WP.mono_syms (beginP_ok (sha3 := sha3) L sd bt hN hbo hss hsb hoa hob h hh hR hsd' hB) fun u hu sy => ?_)
   let initial : State := { s with mem := u.mem }
   obtain hk : Keep pairWorkingRegs initial u :=
     let k := hu.keep.mono (rs' := pairWorkingRegs) (by decide)

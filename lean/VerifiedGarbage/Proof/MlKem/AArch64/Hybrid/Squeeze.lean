@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.MlKem.AArch64.Lay
 public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.InitCall
 public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Squeeze
+public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Start
 import VerifiedGarbage.Proof.MlKem.AArch64.Noise.Cover
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.MlKem.AArch64.Hybrid.Absorb
@@ -603,14 +604,14 @@ def startRegs3 : List Reg := Paired.initRegs ++ stepRegs
 /-- **A hashing pair's initialization and main squeezes** (as `Paired.start_ok`). -/
 theorem startM_ok (L : Impl.MlKem.AArch64.KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) {s : State}
     {p seed e st : Addr} {E : List Byte} {sb ss a b j m : Nat} (hS : SrcOk S)
-    (hss : ss < 65536) (hsb : sb + 32 ≤ 32768) (h8b : sb % 8 = 0)
+    (hss : ss < 65536) (hsb : sb + 32 ≤ 32768)
     (hp : s.gpr .x28 + BitVec.ofNat 64 ss = p) (ha : s.gpr .x28 + BitVec.ofNat 64 sb = seed)
     (hin : ∀ j < 4, InRegions (s.rd ++ s.wr) (seed + BitVec.ofNat 64 (8 * j)) 8)
     (hsep : (Region.mk seed 32).Disjoint ⟨p, 2048⟩)
     (hl : SqLay S p e st s) (h25 : s.gpr S.r + BitVec.ofNat 64 S.base = e) (h28 : s.gpr .x28 = st)
     (hb : ∀ k < m, k < 3 → 136 * (j + k) < S.len)
     (hash : stateAt s.mem st = hstate E j (dB S)) (hE : bytesAt s.mem e S.len = E) :
-    WP isa (.seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a b L.k)) (Impl.MlKem.AArch64.Hybrid.squeezeM sha3 S j m)) s
+    WP isa (.seq (Impl.MlKem.AArch64.Paired.initCall sb ss a b L.k) (Impl.MlKem.AArch64.Hybrid.squeezeM sha3 S j m)) s
       fun t =>
       Keep startRegs3 s t ∧ Frame (startWrites p st s.sp) s.mem t.mem ∧ Noise.Saved p s t.mem ∧
       t.gpr .x19 = p ∧
@@ -622,16 +623,8 @@ theorem startM_ok (L : Impl.MlKem.AArch64.KemLay) (S : Impl.MlKem.AArch64.Hybrid
   have iw {o l : Nat} (h : o + l ≤ 2048) := Noise.inScratch hc h (by decide)
   have sub : ∀ {o n : Nat}, o + n ≤ 2048 → Region.Sub ⟨p + BitVec.ofNat 64 o, n⟩ ⟨p, 2048⟩ :=
     fun h => Offset.sub_base p h
-  refine WP.seq (WP.mono (Paired.init_ok hss hsb h8b hp ha hin
-    (fun j hj => iw (by omega_arith)) (fun j hj => iw (by omega_arith))
-    (hsep.sub_right (Offset.sub_base p (by decide)))
-    (hsep.sub_right (Region.sub_prefix (by decide : 400 ≤ 2048)))
-    (Offset.disjoint_base p (by decide) (by decide))) fun u ⟨ku, fu, sv, h19, h20, h21, h22, pair⟩ => ?_)
-  have fi : Frame [⟨p, 2048⟩] s.mem u.mem := fu.sub (by
-    intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · exact ⟨⟨p, 2048⟩, by simp, Offset.sub_base p (by decide)⟩
-    · exact ⟨⟨p, 2048⟩, by simp, Region.sub_prefix (by decide : 400 ≤ 2048)⟩)
+  refine WP.seq (WP.mono (Paired.initCall_ok hss hsb hp ha hin hc hsep)
+    fun u ⟨ku, fi, sv, h19, h20, h21, h22, pair⟩ => ?_)
   have hsu : stateAt u.mem st = hstate E j (dB S) := by
     rw [VG.Proof.Sha3.AArch64.Hybrid.X3.stateAt_frame fi (fun r hr => by
       rw [List.mem_singleton.mp hr]; exact hl.dSP), hash]
@@ -640,7 +633,7 @@ theorem startM_ok (L : Impl.MlKem.AArch64.KemLay) (S : Impl.MlKem.AArch64.Hybrid
       rw [List.mem_singleton.mp hr]; exact hl.dEP) (by have := hS.lim; omega_arith), hE]
   refine WP.mono (squeezeM_ok (sha3 := sha3) S hS hb (hl.frame ku.rd ku.wr ku.sp) h19 h20 h21
     (by rw [hS.keep ku (by decide) (by decide)]; exact h25) (by rw [ku.get .x28]; exact h28) pair hsu heu) fun t ht => ?_
-  refine ⟨ku.trans ht.keep, ?_, ?_, ht.ptr, ht.pair, ht.oa, ht.ob, ht.hash, ht.ek⟩
+  refine ⟨(ku.trans ht.keep).mono (by decide), ?_, ?_, ht.ptr, ht.pair, ht.oa, ht.ob, ht.hash, ht.ek⟩
   · have ft := ht.frame
     rw [ku.sp] at ft
     refine (fi.mono (by simp [startWrites])).trans (ft.sub fun r hr => ?_)

@@ -42,6 +42,27 @@ permutation's working space (`x19 + 1664`), as the permutations' calls do. -/
 def linked (name : String) (c : Prog isa) : Prog isa :=
  .seq (.block [.str .x .x30 .x19 1664]) (.seq (.call name c) (.block [.ldr .x .x30 .x19 1664]))
 
+/-- The states of two seeded streams in the pair at `x19`, whose seed is at
+`x8` and whose indices are in `x9` and `x10`. -/
+def pairStates : List Instr :=
+ [.vop (.movi0 .v0)] ++
+ ((List.range 25).map fun i => .strq .v0 .x19 (16*i)) ++
+ ((List.range 4).flatMap fun i => [.ldr .x .x6 .x8 (0+8*i), .vop (.dup .d2 .v0 .x6), .strq .v0 .x19 (16*i)]) ++
+ [.movk .x .x9 31 1,.movk .x .x10 31 1,
+  .vop (.dup .d2 .v0 .x9),.vop (.ins .d2 .v0 1 .x10),.strq .v0 .x19 64,
+  .movz .x .x6 0x8000 3,.vop (.dup .d2 .v0 .x6),.strq .v0 .x19 320]
+
+/-- `pairStates`, and the streams' pointers. -/
+def pairInit : List Instr :=
+ pairStates ++ [.addImm .x .x20 .x19 400,.addImm .x .x21 .x19 904,.movz .x .x22 3 0]
+
+/-- `init` by a call of `pairInit`, one function for all pairs. -/
+def initCall (sb ss a b k : Nat) : Prog isa :=
+ .seq (.block (ptrTo .x2 .x28 ss ++ ((saved.zipIdx.map fun (r,i) => .str .x r .x2 (1800+8*i)) ++
+   (mov .x19 .x2 :: (ptrTo .x8 .x28 sb ++ [.movz .x .x9 (BitVec.ofNat 16 ((a%k)+256*(a/k))) 0,
+     .movz .x .x10 (BitVec.ofNat 16 ((b%k)+256*(b/k))) 0])))))
+ (linked "vg_mlkem_pair_init" (.block pairInit))
+
 /-- The squeeze's tail: both states' first 21 words, and the next blocks. -/
 def squeezeTail : List Instr :=
  VG.Impl.Sha3.AArch64.Neon.X2.squeeze 21 .x19 .x20 .x21 ++ [.addImm .x .x20 .x20 168,.addImm .x .x21 .x21 168]

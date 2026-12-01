@@ -200,6 +200,18 @@ theorem init_ct (sb ss a b k : Nat) : ConstantTime isa (fun _ => True)
   split <;> exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x28])
     (fun _ _ _ _ h => h) (hc := .block []) rfl
 
+theorem initCall_ct (sb ss a b k : Nat) : ConstantTime isa (fun _ => True)
+    (VG.AArch64.Taint.Agree (Taint.ofRegs [.x28])) (Impl.MlKem.AArch64.Paired.initCall sb ss a b k) := by
+  by_cases hs : ss<4096 <;> by_cases hb : sb<4096
+  · exact ct_eraseOff_eq [.x28] (d := Code.eraseOff (Impl.MlKem.AArch64.Paired.initCall 0 0 0 0 1))
+      (by simp only [Impl.MlKem.AArch64.Paired.initCall,ptrTo,ite_eq_left hs,ite_eq_left hb]; rfl) (by taint_decide)
+  · exact ct_eraseOff_eq [.x28] (d := Code.eraseOff (Impl.MlKem.AArch64.Paired.initCall 4096 0 0 0 1))
+      (by simp only [Impl.MlKem.AArch64.Paired.initCall,ptrTo,ite_eq_left hs,ite_eq_right hb]; rfl) (by taint_decide)
+  · exact ct_eraseOff_eq [.x28] (d := Code.eraseOff (Impl.MlKem.AArch64.Paired.initCall 0 4096 0 0 1))
+      (by simp only [Impl.MlKem.AArch64.Paired.initCall,ptrTo,ite_eq_right hs,ite_eq_left hb]; rfl) (by taint_decide)
+  · exact ct_eraseOff_eq [.x28] (d := Code.eraseOff (Impl.MlKem.AArch64.Paired.initCall 4096 4096 0 0 1))
+      (by simp only [Impl.MlKem.AArch64.Paired.initCall,ptrTo,ite_eq_right hs,ite_eq_right hb]; rfl) (by taint_decide)
+
 theorem nextBlock_ct : ConstantTime isa (fun _ => True)
     (VG.AArch64.Taint.Agree (Taint.ofRegs [.x19])) (nextBlock sha3) := by
   cases sha3
