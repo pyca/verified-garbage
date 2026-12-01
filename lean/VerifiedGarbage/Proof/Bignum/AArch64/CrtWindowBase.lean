@@ -116,6 +116,9 @@ meta import VerifiedGarbage.Proof.Bignum.AArch64.SquareMath
 meta import VerifiedGarbage.Impl.Bignum.AArch64.WindowSparse
 meta import VerifiedGarbage.Proof.Bignum.AArch64.ProductEightRows
 meta import VerifiedGarbage.Proof.Bignum.AArch64.BlockedRedcCtLoop
+public import VerifiedGarbage.Proof.Bignum.AArch64.ProductCalls
+public import VerifiedGarbage.Proof.Framework.AArch64.CallInline
+import VerifiedGarbage.Proof.Framework.KernelRfl
 
 /-! ### `Bignum.AArch64.WindowSparseCtContext`, which only this module used -/
 
@@ -911,6 +914,20 @@ def Post (s : State) (P : Addr) (w : Nat) (mi : BitVec 64) (X Xc v : Nat) (t : S
   word t.mem P (8*Crt.sNib) = 0 ∧ word t.mem P (8*Crt.sBit) = 0 ∧
   Frm P (rawWindowRanges w) s.mem t.mem ∧ Keep mmRegs s t
 
+theorem fastC_inl : VG.Impl.Rsa.AArch64.WindowShared.fastC.inl.nrm = VG.Impl.Rsa.AArch64.WindowShared.fast.nrm := by
+  kernel_rfl
+
+theorem fastC_ok : Dirty.okK lanes VG.Impl.Rsa.AArch64.WindowShared.fastC = true := by kernel_rfl
+
+/-- `fastC`, as `fast`. -/
+theorem fastC_post {s : State} {P : Addr} {w v : Nat} {mi : BitVec 64} {X Xc : Nat}
+    (h : WP isa VG.Impl.Rsa.AArch64.WindowShared.fast s (Post s P w mi X Xc v)) :
+    WP isa VG.Impl.Rsa.AArch64.WindowShared.fastC s (Post s P w mi X Xc v) :=
+  WP.mono (WP.of_inlK _ fastC_inl fastC_ok h) fun t ⟨t', ⟨ct, yt, vt, nt, bt, ft, kt⟩, he, hx⟩ =>
+    ⟨ct.of_win (by rw [he.mem]; exact Frm.refl _ _ _) he.wr (he.gpr .x0 (by decide) (by decide) (by decide)),
+      he.mem ▸ yt, he.mem ▸ vt, he.mem ▸ nt, he.mem ▸ bt, he.mem ▸ ft,
+      keep_of_end he hx lanes_free (by decide) (by decide) kt⟩
+
 theorem guarded_ok {s : State} {P : Addr} {w v : Nat} {mi : BitVec 64} {X Xc : Nat}
     (hc : TableCtx s P w mi X Xc) (ht : CrtWindowFive.CTab s.mem P w X False 0)
     (hw : 2 ≤ w) (hw' : w < 2^30) (hy : wv s.mem P (slot w aY) w < X)
@@ -933,7 +950,7 @@ theorem guarded_ok {s : State} {P : Addr} {w v : Nat} {mi : BitVec 64} {X Xc : N
       (fun _ => ?_) (by simp)
     by_cases hd : w % 8 = 0
     · exact WP.ite true (by rw [eval_zero,h4,hd]; rfl)
-        (fun _ => lift (fast_ok cu (hm ▸ ht) hfast hw' hd hv (hm ▸ hnib))) (by simp)
+        (fun _ => lift (fastC_post (fast_ok cu (hm ▸ ht) hfast hw' hd hv (hm ▸ hnib)))) (by simp)
     · exact WP.ite false (by rw [eval_zero,h4,eq_zero_iff,BitVec.toNat_ofNat,
         Nat.mod_eq_of_lt (show w%8 < 2^64 by omega_using []),decide_eq_false hd]) (by simp) (fun _ => slow)
   · exact WP.ite false (by rw [eval_nonzero,h3,show w/16 = 0 by omega_using [hfast]]; rfl) (by simp) (fun _ => slow)
@@ -986,7 +1003,8 @@ theorem code_ct : RelCT isa (Two RawWindowPre) code (fun _ _ => True) := by
   · refine two_ite ?_ ?_ ?_
     · intro p s t hs ht
       rw [eval_zero,eval_zero,hs.1.rem,ht.1.rem]
-    · exact two_map id (fun _ _ h => guard_fast h.1.1 h.1.2 h.2) fast_ct
+    · exact two_map id (fun _ _ h => guard_fast h.1.1 h.1.2 h.2)
+        (RelCT.of_inlK _ fastC_inl fastC_ok fast_ct)
     · exact two_map id (fun _ _ h => h.1.1.raw)
         (WindowFive.windowBody_raw_ct Mont.productEight WindowVector.selector)
   · exact two_map id (fun _ _ h => h.1.raw)

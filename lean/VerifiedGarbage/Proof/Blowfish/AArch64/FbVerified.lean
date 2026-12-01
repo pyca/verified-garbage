@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 public import VerifiedGarbage.Proof.Blowfish.AArch64.ModeCore
 import VerifiedGarbage.Proof.Modes.AArch64.Fb
 public import VerifiedGarbage.Proof.Blowfish.FbScratch
@@ -205,7 +206,7 @@ def fbFrameSat : State where
 theorem ofb_verified :
     Verified AArch64.target ofb (Proof.Blowfish.fbScratchContract AArch64.abi 28 Proof.Blowfish.ofbPost) :=
   Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) (ofb_wp hs) (by lit_decide) (by lit_decide)
+      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) (ofb_wp hs)
       exact ⟨t, s', he, abi_of he h₁ h₃, h₂⟩)
     (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
       (by taint_decide)) (by
@@ -215,8 +216,7 @@ theorem ofb_verified :
 theorem cfbEncrypt_verified :
     Verified AArch64.target cfbEncrypt (Proof.Blowfish.fbScratchContract AArch64.abi 28 Proof.Blowfish.cfbEncPost) :=
   Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) (cfbEncrypt_wp hs) (by lit_decide)
-        (by lit_decide)
+      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) (cfbEncrypt_wp hs)
       exact ⟨t, s', he, abi_of he h₁ h₃, h₂⟩)
     (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
       (by taint_decide)) (by
@@ -226,8 +226,7 @@ theorem cfbEncrypt_verified :
 theorem cfbDecrypt_verified :
     Verified AArch64.target cfbDecrypt (Proof.Blowfish.fbScratchContract AArch64.abi 28 Proof.Blowfish.cfbDecPost) :=
   Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) (cfbDecrypt_wp hs) (by lit_decide)
-        (by lit_decide)
+      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) (cfbDecrypt_wp hs)
       exact ⟨t, s', he, abi_of he h₁ h₃, h₂⟩)
     (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
       (by taint_decide)) (by

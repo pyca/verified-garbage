@@ -60,7 +60,7 @@ end VG.Impl.MlDsa.AArch64.PreparedKey
 /-! ## The functions, as emitted
 
 `vg_mldsa*_prepare_public_key` and `vg_mldsa*_prepare_secret_key` are their
-code above, then their cleanup (`Impl.Scrub.AArch64.scrubAll`): the
+code above, then their cleanup (`Impl.Scrub.AArch64.scrubAllC`): the
 registers they write that the calling convention does not preserve are
 cleared and the 80 bytes of stack they use are zeroed, so that they return
 without secret residue. -/
@@ -81,10 +81,10 @@ def prepareSecretClear : Impl.Scrub.AArch64.Clear :=
 
 /-- `vg_mldsa*_prepare_public_key` for the parameter set `p`. -/
 def preparePublic (p : Params) : Prog AArch64.isa :=
-  Impl.Scrub.AArch64.scrubAll 80 0 preparePublicClear (PreparedKey.preparePublic p)
+  Impl.Scrub.AArch64.scrubAllC 80 0 preparePublicClear (PreparedKey.preparePublic p)
 
 /-- `vg_mldsa*_prepare_secret_key` for the parameter set `p`. -/
 def prepareSecret (p : Params) : Prog AArch64.isa :=
-  Impl.Scrub.AArch64.scrubAll 80 0 prepareSecretClear (PreparedKey.prepareSecret p)
+  Impl.Scrub.AArch64.scrubAllC 80 0 prepareSecretClear (PreparedKey.prepareSecret p)
 
 end VG.Impl.MlDsa.AArch64.Fn

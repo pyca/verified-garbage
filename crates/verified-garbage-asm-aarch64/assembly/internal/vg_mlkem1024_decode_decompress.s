@@ -8,24 +8,13 @@ vg_mlkem1024_decode_decompress:
 	sub x9, x1, #160
 	cbz x9, 20f
 	movz x9, #3329, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v16.4s, w9
 	movz x9, #1024, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v17.4s, w9
 	movz x9, #65535, lsl #0
 	movk x9, #63, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v18.4s, w9
 	movz x9, #2047, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v19.4s, w9
 	movz x9, #256, lsl #0
 	movk x9, #770, lsl #16
@@ -68,9 +57,6 @@ vg_mlkem1024_decode_decompress:
 	movk x9, #65535, lsl #48
 	mov v23.d[1], x9
 	movz x11, #8, lsl #0
-	movk x11, #0, lsl #16
-	movk x11, #0, lsl #32
-	movk x11, #0, lsl #48
 22:
 	ldr q4, [x0, #0]
 	ldr q5, [x0, #16]
@@ -169,24 +155,13 @@ vg_mlkem1024_decode_decompress:
 	b 21f
 20:
 	movz x9, #3329, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v16.4s, w9
 	movz x9, #16, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v17.4s, w9
 	movz x9, #65535, lsl #0
 	movk x9, #15, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v18.4s, w9
 	movz x9, #1023, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v19.4s, w9
 	movz x9, #256, lsl #0
 	movk x9, #770, lsl #16
@@ -209,14 +184,8 @@ vg_mlkem1024_decode_decompress:
 	movk x9, #65535, lsl #48
 	mov v21.d[1], x9
 	movz x9, #31, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v22.4s, w9
 	movz x11, #8, lsl #0
-	movk x11, #0, lsl #16
-	movk x11, #0, lsl #32
-	movk x11, #0, lsl #48
 23:
 	ldr q4, [x0, #0]
 	ldr w9, [x0, #16]

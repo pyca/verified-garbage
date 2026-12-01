@@ -284,7 +284,7 @@ theorem main_eq : main = seqs ((([.block (VG.Impl.Rsa.AArch64.Keys.head ++ setNa
     ([deMinus, twos, gcd, aProd, divA, divB, square, minus4n, sqrt] ++ (factorsA ++
       (storeA nP VG.Impl.Rsa.AArch64.Recover.sP Public.sK Public.sMask ++
         (storeA nQ VG.Impl.Rsa.AArch64.Recover.sQ Public.sK Public.sMask ++ ([.block retMask] : List (Prog isa))))))) := by
-  simp only [main, factors, factorsA, List.append_assoc, List.cons_append, List.nil_append]
+  simp only [main, mainW, factors, factorsA, List.append_assoc, List.cons_append, List.nil_append]; rfl
 
 theorem pow_v (k : Nat) : 2 ^ (8 * k + 64) ≤ 2 ^ (64 * vk k) :=
   Nat.pow_le_pow_right (by decide) (by simp only [vk]; omega_using [])

@@ -246,7 +246,7 @@ structure PtrOk (P : Mod) : Prop where
 
 theorem ptrMods_ok : ∀ P ∈ ptrMods, PtrOk P := by
   simp only [ptrMods, List.forall_mem_cons]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ h => absurd h List.not_mem_nil⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ h => absurd h List.not_mem_nil⟩
   all_goals refine ⟨by decide, rfl, rfl, rfl, fun _ => rfl, fun h => ?_, fun h => ?_, fun h h' => ?_⟩
   all_goals first
     | exact absurd h (by decide)
@@ -262,7 +262,7 @@ theorem ptrOf_some {M P : Mod} (h : ptrOf M = some P) :
   · rename_i hc
     have hp := List.find?_some h
     simp only [Bool.and_eq_true, beq_iff_eq] at hp
-    exact ⟨ptrMods_ok P (List.mem_of_find?_eq_some h), hc.1, hp.1.1.1, hp.1.1.2, hp.1.2, hp.2⟩
+    exact ⟨ptrMods_ok P (List.mem_of_find?_eq_some h), hc.1, hp.1.1.1.1, hp.1.1.1.2, hp.1.1.2, hp.1.2⟩
   · cases h
 
 theorem xmm_setXmm' (s : State) (r r' : XReg) (v : BitVec 128) :

@@ -31,8 +31,6 @@ public import VerifiedGarbage.Proof.Sm4.AArch64.Sm4e.Key
 public meta import VerifiedGarbage.Proof.Sm4.AArch64.Sm4e.Key
 public import VerifiedGarbage.Proof.Sm4.AArch64.Sm4e.Modes
 public meta import VerifiedGarbage.Proof.Sm4.AArch64.Sm4e.Modes
-public import VerifiedGarbage.Proof.Sm4.AArch64.Verified
-public meta import VerifiedGarbage.Proof.Sm4.AArch64.Verified
 public import VerifiedGarbage.Proof.Variants.Sm4Ctr.AArch64
 public meta import VerifiedGarbage.Proof.Variants.Sm4Ctr.AArch64
 public import VerifiedGarbage.TCB.AArch64.Residue

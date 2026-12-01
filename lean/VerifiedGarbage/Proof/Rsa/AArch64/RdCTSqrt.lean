@@ -688,7 +688,7 @@ theorem sqrt_ct : CTW (GC Wk XT) (GC vk XT) sqrt := by
       [.block (ws ++ base nY .x16 ++ [ldh .x15 sZ, movi .x4 0, .subImm .x .x4 .x4 1, .logic .eor .x .x15 .x15 .x4,
          mov .x14 .x12]),
        countLoop .x14 [ld .x3 .x16, .logic .and .x .x3 .x3 .x15, st .x3 .x16, next .x16]])))) := by
-    simp only [sqrt, List.append_assoc, List.cons_append, List.nil_append]
+    simp only [sqrt, List.append_assoc, List.cons_append, List.nil_append]; rfl
   rw [e]
   refine CTW.app (by simp) (by simp) ?_ (CTW.app (by simp) (by simp [shiftBy]) back1_ct
     (CTW.app (by simp [shiftBy]) (by simp) ((shiftBy_ct (sl := sC) (bnd := bC) (E := XZ) true false stable_XZ

@@ -1206,7 +1206,7 @@ theorem jlastO_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) 
     ⟨R₂.fr.scr, R₂.fr.mod, fun x hx => (V₂ x hx).1, fun x hx => (V₂ x hx).2, fun _ _ => rfl⟩
   obtain h2 := T₂.z2; have h3 := T₂.z3
   rw [t2, tz] at h2; rw [t3, t2, tz] at h3
-  refine WP.mono (caddO_ok hL hp I₂ (fun x hx => hx) h2 h3) fun s₅ ⟨k₅, E₅, I₅, v₅⟩ => ?_
+  refine WP.mono (caddO_ok hL hp I₂ (fun x hx => hx) h2 h3 K.coldFn) fun s₅ ⟨k₅, E₅, I₅, v₅⟩ => ?_
   obtain ⟨⟨Q', hQ', hQe', R₅⟩, -⟩ := addO_post hL hC hM3 hO hP hP0 hn2 hn64 hnb (k := k) (i := 0) (by omega_arith)
     (hC.onCurve_mul hQ 32) (fun hk => by rw [hQe hk, Window5.mul_mul hC hP]) R₂.fr R₂.tbl R₂.rep T₂ k₅ I₅ v₅
   exact ⟨⟨Q', hQ', hQe', R₅⟩, by rw [k₅.gpr _ (rbx_not_clob _), b₂]⟩

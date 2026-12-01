@@ -305,3 +305,23 @@ theorem programB_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat 
   · exact plain_ok hL hm ops hI hS hR
 
 end VG.Proof.Weierstrass.X86_64.ForwardField
+
+namespace VG.Proof.Weierstrass.X86_64
+
+open VG VG.X86_64 VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64 VG.Proof.Mont.X86_64 VG.Proof.Mont
+
+/-- `coldB`'s code, called or written out, runs the field program. -/
+theorem coldB_ok {fn : Option String} {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop}
+    (hL : Lay M size Sl) (hm : UnitMod m (2 ^ (64 * M.n)))
+    (ops : List FOp) {V : List Nat} {E : Nat → Fin m} {s : State}
+    (hI : Inv M base size m Sl V E s) (hS : ∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x)
+    (hR : readsOk ops V = true) :
+    WP isa (coldB fn M ops).inline s fun t => ProgKeep M base (ops.map FOp.out) s t ∧
+      Inv M base size m Sl (validAfter ops V) (runOps ops E) t := by
+  cases fn with
+  | none => exact ForwardField.programB_ok hL hm ops hI hS hR
+  | some f =>
+    exact WP.mono (fprogB_ok (M := coldMod f M) ⟨hL.le, hL.apart, hL.mo, hL.tmp⟩ hm ops (hI.coldMod f) hS hR)
+      fun t ⟨k, I⟩ => ⟨⟨k.gpr, k.rd, k.wr, k.mem⟩, I.of_coldMod hI.mod⟩
+
+end VG.Proof.Weierstrass.X86_64

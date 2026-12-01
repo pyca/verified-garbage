@@ -73,6 +73,11 @@ theorem combAddOk (hc : BaseCfgOk c) :
     exact lay_map_em hc rfl rfl rfl (l := [AP, BM, ZERO, RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3,
       T4, T5, DX, DY, DZ]) (by decide))
 
+/-- The comb's entry is one area of `2 n` words. -/
+theorem combCfg_exy (c : Cfg) : c.combCfg.E.y = c.combCfg.E.x + 8 * c.combCfg.M.n := by
+  show 64 + 8 * c.n * 21 = 64 + 8 * c.n * 20 + 8 * c.n
+  rw [Nat.mul_succ]; omega_arith
+
 theorem tcombLay (hc : BaseCfgOk c) : TCombLay c.combCfg size := by
   have hn := hc.n0
   have h7 := hc.n10

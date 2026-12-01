@@ -5,7 +5,8 @@ public import VerifiedGarbage.Proof.AesCbc.AArch64.Decrypt.Verified
 public import VerifiedGarbage.Proof.AesCbc.AArch64.Decrypt.Group
 public import VerifiedGarbage.Proof.Aes.AArch64.Neon.Ctr32
 public import VerifiedGarbage.Impl.AesCbc.AArch64.Neon
-public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
+import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.AesCbc.AArch64.Decrypt.Result
 import VerifiedGarbage.Proof.AesCbc.AArch64.Decrypt.Correct
 import VerifiedGarbage.Proof.AesCbc.AArch64.Neon.Lit
@@ -241,10 +242,10 @@ theorem nGroup_ok {s₀ : State} (hp : UPre s₀) {g : Nat} {s : State}
       by rw [hm₁, hb₁]; exact hi.keys, by simp [wK, Spec.Aes.bytesAt]⟩
   refine WP.seq (WP.mono (decrypt8_cryptOk hpe (inRel_st (QA s₁))) fun s₂ h₂ => ?_)
   obtain ⟨hc₂, hin₂⟩ := h₂
-  obtain keep₂ : ∀ r, r ≠ .x6 → r ≠ .x7 → r ≠ kp → r ≠ cnt → s₂.gpr r = s.gpr r :=
-    fun r h6 h7 hk hc => (hc₂.keep r h6 h7 hk hc).trans (hg₁ r h6)
+  obtain keep₂ : ∀ r, r ∉ [Reg.x6, .x7, kp, cnt, .x11, .x16, .x17] → s₂.gpr r = s.gpr r :=
+    fun r hr => (hc₂.keep r hr).trans (hg₁ r (by rintro rfl; exact hr (by decide)))
   obtain x2₂ : s₂.gpr .x2 = Iv s₀ :=
-    (keep₂ .x2 (by decide) (by decide) (by decide) (by decide)).trans hi.x2
+    (keep₂ .x2 (by decide)).trans hi.x2
   obtain rd₂ : s₂.rd = s₀.rd := by rw [hc₂.rd, hrd₁, hi.rd]
   obtain wr₂ : s₂.wr = s₀.wr := by rw [hc₂.wr, hwr₁, hi.wr]
   obtain fr₂ : Frame [⟨S s₀, 64⟩] s.mem s₂.mem := by
@@ -280,8 +281,8 @@ theorem nGroup_ok {s₀ : State} (hp : UPre s₀) {g : Nat} {s : State}
     exact chain₂
   -- The blocks.
   refine WP.seq (chainFrom_wp 7 0 rfl (s := s₃) (s₀ := s₀) (g := g)
-    ((keep₂ .x3 (by decide) (by decide) (by decide) (by decide)).trans hi.x3)
-    ((keep₂ .x4 (by decide) (by decide) (by decide) (by decide)).trans hi.x4)
+    ((keep₂ .x3 (by decide)).trans hi.x3)
+    ((keep₂ .x4 (by decide)).trans hi.x4)
     (by omega_using [hg]) n16 (by show _ ∈ s₂.wr; rw [wr₂]; exact hdat) data₂ v31₃
     (fun i h0 hi8 hin t ht => by
       show vbyte ((s₂.setV _ _).v (B i)) t = _
@@ -314,32 +315,30 @@ theorem nGroup_ok {s₀ : State} (hp : UPre s₀) {g : Nat} {s : State}
   -- On to the next group.
   refine advance_wp (s := s₅) (c := N s₀ - 8 * g)
     (show s₄.gpr .x4 = _ from (g₄ .x4 (by decide)).trans
-      ((keep₂ .x4 (by decide) (by decide) (by decide) (by decide)).trans hi.x4))
+      ((keep₂ .x4 (by decide)).trans hi.x4))
     (by omega_using [hg]) (by omega_using [n16])
     fun s₆ hmore hlast g₆ _ m₆ rd₆ wr₆ _ => ?_
   by_cases h8 : 8 < N s₀ - 8 * g
   · obtain ⟨x3₆, x4₆⟩ := hmore h8
-    obtain keep₆ : ∀ r, r ≠ .x6 → r ≠ .x7 → r ≠ kp → r ≠ cnt → r ≠ .x3 → r ≠ .x4 →
-        s₆.gpr r = s.gpr r := fun r h6 h7 hk hc h3 h4 =>
-      (g₆ r h6 h3 h4).trans ((g₄ r h6).trans (keep₂ r h6 h7 hk hc))
+    obtain keep₆ : ∀ r, r ∉ [Reg.x6, .x7, kp, cnt, .x11, .x16, .x17] → r ≠ .x3 → r ≠ .x4 →
+        s₆.gpr r = s.gpr r := fun r hr h3 h4 =>
+      have h6 : r ≠ .x6 := by rintro rfl; exact hr (by decide)
+      (g₆ r h6 h3 h4).trans ((g₄ r h6).trans (keep₂ r hr))
     refine .inr ⟨(eval_nz x4₆ (by omega_using [n16])).trans (by
         simp [show N s₀ - 8 * g - 8 ≠ 0 by omega_using [h8]]),
       { hg := by omega_using [h8]
-        x1 := (keep₆ .x1 (by decide) (by decide) (by decide) (by decide) (by decide)
-          (by decide)).trans hi.x1
-        x2 := (keep₆ .x2 (by decide) (by decide) (by decide) (by decide) (by decide)
-          (by decide)).trans hi.x2
+        x1 := (keep₆ .x1 (by decide) (by decide) (by decide)).trans hi.x1
+        x2 := (keep₆ .x2 (by decide) (by decide) (by decide)).trans hi.x2
         x3 := by
           show s₆.gpr .x3 = _
           rw [x3₆]
           show s₄.gpr .x3 + _ = _
           rw [g₄ .x3 (by decide)]
           show s₂.gpr .x3 + _ = _
-          rw [keep₂ .x3 (by decide) (by decide) (by decide) (by decide), hi.x3, BitVec.add_assoc,
+          rw [keep₂ .x3 (by decide), hi.x3, BitVec.add_assoc,
             ← BitVec.ofNat_add, show 16 * (8 * g) + 128 = 16 * (8 * (g + 1)) by omega_using []]
         x4 := by rw [x4₆, show N s₀ - 8 * g - 8 = N s₀ - 8 * (g + 1) by omega_using []]
-        x5 := (keep₆ sb (by decide) (by decide) (by decide) (by decide) (by decide)
-          (by decide)).trans hi.x5
+        x5 := (keep₆ sb (by decide) (by decide) (by decide)).trans hi.x5
         chain := by
           rw [m₆]
           have := chain₅
@@ -556,7 +555,7 @@ theorem decrypt_wp {s₀ : State} (hp : UPre s₀) :
 theorem correct (s : State) (hp : (cbcAArch64 false).pre s) :
     ∃ tr t, Exec isa decrypt s tr t ∧ abiPreserved s t ∧ (cbcAArch64 false).post s t := by
   obtain ⟨tr, t, he, hq, hg⟩ :=
-    WP.gprs (rs := preserved) (decrypt_wp (UPre.of hp)) (by lit_decide) (by lit_decide)
+    CallLink.WP.preservedLink (decrypt_wp (UPre.of hp)) (by lit_decide) (by lit_decide)
   exact ⟨tr, t, he, ⟨hg, Exec.sp he, Exec.preservedV he (by lit_decide)⟩, hq⟩
 
 theorem ct : ConstantTime isa (cbcAArch64 false).pre (cbcAArch64 false).pub decrypt := by

@@ -17,7 +17,9 @@ meta import VerifiedGarbage.Proof.Framework.Lit
 namespace VG
 
 materialize_code Impl.Idea.AArch64.expandKey
+materialize_code Impl.Idea.AArch64.inverse
 materialize_code Impl.Idea.AArch64.invertKey
+materialize_code Impl.Idea.AArch64.cryptBlock
 materialize_code Impl.Idea.AArch64.ecb
 
 end VG

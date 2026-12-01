@@ -64,13 +64,13 @@ def cfbEncryptFinal : Prog isa :=
 def ecbDecrypt : Prog isa :=
   withClears [.x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13]
     [] none
-    (Impl.StackScratch.AArch64.withStackScratchWiped 3248 .x4 406 (Impl.Camellia.AArch64.ecb .decrypt))
+    (Impl.StackScratch.AArch64.withStackScratchWiped 3344 .x4 418 (Impl.Camellia.AArch64.ecb .decrypt))
 
 /-- `vg_camellia_ecb_encrypt`. -/
 def ecbEncrypt : Prog isa :=
   withClears [.x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13]
     [] none
-    (Impl.StackScratch.AArch64.withStackScratchWiped 3248 .x4 406 (Impl.Camellia.AArch64.ecb .encrypt))
+    (Impl.StackScratch.AArch64.withStackScratchWiped 3344 .x4 418 (Impl.Camellia.AArch64.ecb .encrypt))
 
 /-- `vg_camellia_expand_key`. -/
 def expandKey : Prog isa :=

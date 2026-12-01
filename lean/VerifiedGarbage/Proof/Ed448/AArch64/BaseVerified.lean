@@ -176,18 +176,15 @@ theorem encode_ok {s : State} {base p : Addr} (hs : Scr s base) (hb : BEnv s.mem
     fun s4 ⟨k4, b4, m4, _, e4⟩ => ?_
   replace e4 : EV s4.mem base = Fun.update (EV s3.mem base) 1 (EV s3.mem base 0 * EV s3.mem base 21) := e4
   obtain hs4 : Scr s4 base := k4.scr (k3.scr hs2)
-  rw [WP.block_append_iff]
-  refine WP.mono (VG.Proof.Curve448.AArch64.toLegacy_ok' hs4 (o := X2) (by decide) (by decide)
-    (fun i hi => Nat.lt_trans (m4 i hi) (by decide))) fun s5 ⟨c5, l5, v5⟩ => ?_
-  obtain hs5 := hs4.of_keeps c5.1 (by decide)
-  rw [WP.block_append_iff]
-  refine WP.mono (freeze_ok hs5 l5) fun s6 ⟨l6, v6, m6, k6⟩ => ?_
-  obtain hs6 := hs5.of_keeps k6 (by decide)
+  rw [WP.seq_iff]
+  refine WP.mono (VG.Proof.X448.AArch64.Fast.reduceCall_ok hs4 (fun i hi => Nat.lt_trans (m4 i hi) (by decide)))
+    fun s6 ⟨l6, v6, m6, k6⟩ => ?_
+  obtain hs6 := hs4.of_keeps k6 (by decide)
   obtain x6 : s6.gpr .x1 = p := by
-    rw [k6.1 _ (by decide), c5.1.1 _ (by decide), k4.regs.1 _ (by decide), k3.regs.1 _ (by decide), x2,
+    rw [k6.1 _ (by decide), k4.regs.1 _ (by decide), k3.regs.1 _ (by decide), x2,
       k1.regs.1 _ (by decide), hp]
   obtain w6 : s6.wr = s.wr := by
-    rw [k6.2.2, c5.1.2.2, k4.regs.2.2, k3.regs.2.2, k2.2.2, k1.regs.2.2]
+    rw [k6.2.2, k4.regs.2.2, k3.regs.2.2, k2.2.2, k1.regs.2.2]
   -- The sign byte.
   rw [WP.block_append_iff]
   refine WP.mono (signByte_ok hs6 x6 (by rw [w6]; exact hw 56 (by decide))) fun s7 ⟨m7, k7⟩ => ?_
@@ -198,7 +195,7 @@ theorem encode_ok {s : State} {base p : Addr} (hs : Scr s base) (hb : BEnv s.mem
     obtain hlt := (p + BitVec.ofNat 64 56 - base).isLt
     simp only [ofs] at far56 hx
     omega
-  obtain f46 : FieldMem base X2 s4.mem s6.mem := c5.2.trans m6
+  have f46 : FieldMem base X2 s4.mem s6.mem := m6
   obtain e6 : EV s6.mem base = Fun.update (EV s4.mem base) 1
       (VG.Proof.X448.AArch64.Weak.F s6.mem base X2) := E_update f46
   obtain e76 : ∀ i : Index, EV s7.mem base i = EV s6.mem base i := fun i =>
@@ -233,7 +230,7 @@ theorem encode_ok {s : State} {base p : Addr} (hs : Scr s base) (hb : BEnv s.mem
     (fun j hj => Nat.le_trans (by decide) (hfar j hj)) sv8 svx8 svV8)
     fun t ⟨t19, t20, tx, tv, kt, ft, vt⟩ => ⟨t19, t20, tx, tv, ?_, ?_, ?_⟩
   · rw [kt.1 _ (by decide), k8.regs.1 _ (by decide), k7.1 _ (by decide), k6.1 _ (by decide),
-      c5.1.1 _ (by decide), k4.regs.1 _ (by decide), k3.regs.1 _ (by decide), k2.1 _ (by decide),
+      k4.regs.1 _ (by decide), k3.regs.1 _ (by decide), k2.1 _ (by decide),
       k1.regs.1 _ (by decide)]
   · -- Only the working space and the output change.
     obtain f67 : Frame [⟨base, 8192⟩, ⟨p, 57⟩] s6.mem s7.mem := by
@@ -255,18 +252,14 @@ theorem encode_ok {s : State} {base p : Addr} (hs : Scr s base) (hb : BEnv s.mem
     obtain v21 : EV s8.mem base 21 = Proof.X448.invert (EV s.mem base 2) := by
       simp only [e8, e76, e6, e4, e3, m2, e1, VG.Proof.X448.AArch64.opCopy, Fun.update_apply, invEnv_eval, Fin.reduceEq,
         ↓reduceIte]
-    obtain vx : VG.Proof.X448.AArch64.F s5.mem base X2 = EV s.mem base 0 * Proof.X448.invert (EV s.mem base 2) := by
-      rw [v5]
+    obtain vx : VG.Proof.Curve448.AArch64.F s4.mem base X2 = EV s.mem base 0 * Proof.X448.invert (EV s.mem base 2) := by
       change EV s4.mem base 1 = _
       simp only [e4, e3, m2, e1, VG.Proof.X448.AArch64.opCopy, Fun.update_apply, invEnv_0, invEnv_eval, Fin.reduceEq,
         ↓reduceIte]
     -- The sign: the low bit of `x`, fully reduced.
     obtain sgn : (word s6.mem base X2).toNat % 2 =
         (EV s.mem base 0 * Proof.X448.invert (EV s.mem base 2)).val % 2 := by
-      rw [← vx]
-      have hv : (VG.Proof.X448.AArch64.F s5.mem base X2).val =
-          VG.Proof.X448.AArch64.fe s5.mem base X2 % Spec.X448.P := rfl
-      rw [hv, ← v6, show VG.Proof.X448.AArch64.fe s6.mem base X2 =
+      rw [← vx, ← v6, show VG.Proof.X448.AArch64.fe s6.mem base X2 =
         VG.Proof.X448.valN (limbs s6.mem base X2) 16 from rfl, VG.Proof.Ed448.AArch64.valN_mod_two]
       rfl
     obtain byte : t.mem (p + BitVec.ofNat 64 56) = BitVec.ofNat 8 (128 * ((EV s.mem base 0 *

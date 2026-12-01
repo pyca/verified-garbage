@@ -1259,13 +1259,17 @@ def minvP256 : BitVec 64 := BitVec.ofNat 64 14758798090332847183
 def minvSecp256k1 : BitVec 64 := BitVec.ofNat 64 5408259542528602431
 
 /-- The moduli whose products are by `mulPtr`, at the addresses that code has
-them: the Brainpool curves' field primes and orders, and the other four-word
-curves' orders. -/
+them: the Brainpool curves' field primes and orders, the other four-word
+curves' orders, and the field primes of P-256 and P-192, of P-224 and of secp256k1
+for code that runs once (`Weierstrass.X86_64.coldMod`). -/
 def ptrMods : List Mod :=
   [{ n := 4, mo := 64, tmp := 128, minv := BitVec.ofNat 64 14314504021056784825 },
     { n := 4, mo := 96, tmp := 128, minv := BitVec.ofNat 64 18158441944956800745 },
     { n := 4, mo := 64, tmp := 128, minv := BitVec.ofNat 64 16306726568708391169 },
     { n := 4, mo := 96, tmp := 128, minv := BitVec.ofNat 64 6900790575549331361 },
+    { n := 4, mo := 64, tmp := 128, minv := 1, inl := true },
+    { n := 4, mo := 64, tmp := 128, minv := BitVec.ofNat 64 18446744073709551615, inl := true },
+    { n := 4, mo := 64, tmp := 128, minv := BitVec.ofNat 64 15580212934572586289, inl := true },
     { n := 4, mo := 96, tmp := 128, minv := minvP192 },
     { n := 4, mo := 96, tmp := 128, minv := minvP224 },
     { n := 4, mo := 96, tmp := 128, minv := minvP256 },
@@ -1277,10 +1281,11 @@ def ptrMods : List Mod :=
     { n := 8, mo := 64, tmp := 192, minv := BitVec.ofNat 64 9483228555485245381 },
     { n := 8, mo := 128, tmp := 192, minv := BitVec.ofNat 64 12486603934235586599 }]
 
-/-- The modulus of `ptrMods` that `M` is, if any. -/
+/-- The modulus of `ptrMods` that `M` is, if any (for those of code that runs
+once, only with `inl`, which `coldMod` sets). -/
 def ptrOf (M : Mod) : Option Mod :=
   if M.red = .general ∧ M.adx = false ∧ M.sparse = false then
-    ptrMods.find? fun P => P.n == M.n && P.mo == M.mo && P.tmp == M.tmp && P.minv == M.minv
+    ptrMods.find? fun P => P.n == M.n && P.mo == M.mo && P.tmp == M.tmp && P.minv == M.minv && (!P.inl || M.inl)
   else none
 
 /-! ## The operations -/

@@ -36,6 +36,9 @@ open VG.Proof.Ecdsa.AArch64.BrainpoolP320r1
 
 abbrev code : Prog isa := Impl.EcKey.Compressed.AArch64.decompress brainpoolp320r1
 
+materialize_code stepLoop := Impl.EcKey.Compressed.AArch64.Chain.stepLoop brainpoolp320r1.MP' (brainpoolp320r1.sl ACC)
+materialize_code stepFn := Impl.EcKey.Compressed.AArch64.Chain.stepFn brainpoolp320r1.MP' (brainpoolp320r1.sl ACC)
+
 materialize_shared baseline := code
 
  theorem ct : ConstantTime isa (decompressContract Spec.BrainpoolP320r1.curve Impl.EcKey.Compressed.rootThreeModFour).pre
@@ -57,35 +60,17 @@ materialize_shared baseline := code
     Spec.EcKey.Instance.decompressPublicKeySig, Spec.BrainpoolP320r1.curve, Spec.EcKey.scratchWords,
     abi, argRegs, decompressSatState] [decompressSatState] using (decompressSatState Spec.BrainpoolP320r1.curve.len)
 
- theorem chain_ok : Proof.Weierstrass.AArch64.ChainOk
-    (Impl.EcKey.Compressed.AArch64.rootChain brainpoolp320r1 ((brainpoolp320r1.C.p + 1) / 4)) ((brainpoolp320r1.C.p + 1) / 4) := by
-  apply Proof.Weierstrass.AArch64.ChainOk.of_check
-  decide +kernel
+ theorem root_ok : RootOk brainpoolp320r1 ((brainpoolp320r1.C.p + 1) / 4) := by decide +kernel
 
-/-- brainpoolP320r1's `p` takes the general form of the multiplication
-function, which the root's power calls (`rootMod`). -/
-theorem brainpoolp320r1p_ok : Proof.Weierstrass.AArch64.Mont.ModOk 5 Spec.BrainpoolP320r1.p := .inr {
-  hn := by decide
-  m_lt := by decide +kernel
-  inv := by decide +kernel
-  red := by decide +kernel
-  g := by decide +kernel
-  novec := by decide +kernel }
-
-theorem rootCall : RootCall brainpoolp320r1 := by
-  intro f m h
-  have e : (Impl.Weierstrass.AArch64.Mont.rootCallOf (Impl.EcKey.Compressed.AArch64.rootMod brainpoolp320r1)).map
-      Prod.snd = some Spec.BrainpoolP320r1.p := by decide +kernel
-  rw [h] at e
-  obtain rfl := Option.some.inj e
-  exact ⟨rfl, brainpoolp320r1p_ok⟩
+theorem stepCall : StepCall brainpoolp320r1 := fun _ _ =>
+  ⟨by decide, by decide, by lit_decide, by lit_decide, by lit_decide⟩
 
  theorem verified (hL : Proof.Weierstrass.Law Spec.BrainpoolP320r1.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :
     Verified target code (Spec.EcKey.BrainpoolP320r1.inst.decompressPublicKeyContract abi 0) := by
   have hc := (brainpoolp320r1_ok hI)
-  exact Verified.of_correct (decompress_correct brainpoolp320r1 hc _
-    (candidateThree_correct hc rootCall (by decide +kernel) chain_ok)
+  exact Verified.of_correct (decompress_correct brainpoolp320r1 hc stepCall _
+    (candidateThree_correct hc stepCall (by decide +kernel) root_ok)
     (by lit_decide)) ct
     (decompress_implies Spec.EcKey.BrainpoolP320r1.inst _
       (Proof.Weierstrass.rootFacts_three_mod_four hL (by decide +kernel)) sat)

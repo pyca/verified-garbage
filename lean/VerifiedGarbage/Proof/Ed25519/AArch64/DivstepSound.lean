@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.Ed25519.AArch64.Mem
 public import VerifiedGarbage.Proof.Ed25519.AArch64.RowAcc
 public import VerifiedGarbage.Proof.Ed25519.AArch64.Step
 public import VerifiedGarbage.Proof.Mont.AArch64.Words
+public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum.DivMod
@@ -1920,11 +1921,11 @@ private theorem result {x A F R : Nat} (hx : x < P) (hA : A < abMax) (hF : F < 2
       _ = x * R * (x : ZMod P) ^ (P - 2) := by ring
       _ = (x : ZMod P) ^ (P - 2) := by rw [hxR, one_mul]
 
-theorem invert_sound {s : State} {base : Addr} (hs : Scr s base large) :
-    WP isa VG.Impl.Ed25519.AArch64.Divstep.invert s fun t =>
+theorem invertFn_sound {s : State} {base : Addr} (hs : Scr s base large) :
+    WP isa invertFn s fun t =>
       env t.mem base 15 = VG.Proof.X25519.invert (env s.mem base 2) ∧
       Outside base 192 512 s.mem t.mem ∧ KeepRegs invRegs s t := by
-  unfold invert
+  unfold invertFn
   refine WP.seq (WP.mono (start_ok hs) fun a ⟨fa, aa, ba, ga, ia, ca, oa, ka⟩ => ?_)
   have hsa := Scr.of_keepRegs' hs ka (by decide)
   obtain ⟨x, hxe⟩ : ∃ x, x = fe s.mem base 128 % P := ⟨_, rfl⟩
@@ -1960,6 +1961,25 @@ theorem invert_sound {s : State} {base : Addr} (hs : Scr s base large) :
     rw [X25519.invert_eq, ← Ed25519.toZ_inj, Ed25519.toZ_pow]
     show Ed25519.toZ (toFe (fe u.mem base 544)) = Ed25519.toZ (toFe (fe s.mem base 128)) ^ (P - 2)
     rw [toZ_toFe, toZ_toFe, hr, hxe, ZMod.natCast_mod]
+
+theorem invertFn_leaf : CallLink.Leaf [.x21] invertFn := ⟨by decide +kernel, by decide +kernel⟩
+
+theorem invert_sound {s : State} {base : Addr} (hs : Scr s base large) :
+    WP isa VG.Impl.Ed25519.AArch64.Divstep.invert s fun t =>
+      env t.mem base 15 = VG.Proof.X25519.invert (env s.mem base 2) ∧
+      Outside base 192 512 s.mem t.mem ∧ KeepRegs (.x21 :: invRegs) s t := by
+  have he : Scr (s.write .x .x21 (s.gpr .x30)).callEntry base large :=
+    ⟨by rw [State.callEntry_gpr _ (by decide), RegUpd.gpr_write_of_ne _ _ _ (by decide)]; exact hs.x0, hs.wr, hs.nowrap⟩
+  refine CallLink.viaReg_wp invertFn_leaf (by decide) (invertFn_sound he) fun u ⟨v, o, k⟩ => ⟨v, o, fun r hr => ?_,
+    k.rd, k.wr, k.sp⟩
+  by_cases h : r = .x30
+  · subst h
+    rw [RegUpd.gpr_write_self, BitVec.setWidth_eq]
+  · rw [RegUpd.gpr_write_of_ne _ _ _ h, k.gpr r (fun h' => hr (List.mem_cons_of_mem _ h')), State.callEntry_gpr,
+      RegUpd.gpr_write_of_ne _ _ _ (fun h' => hr (by rw [h']; exact List.mem_cons_self))]
+    intro hl
+    simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at hl
+    rcases hl with rfl | rfl | rfl <;> first | exact h rfl | exact hr (by decide)
 
 instance sound : Sound where
   invert_ok hs := WP.mono (invert_sound hs) fun t ⟨v, o, k⟩ =>

@@ -41,6 +41,7 @@ import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed8.Xor
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.AArch64.Stitch.Bulk
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Backends
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Xor
+import VerifiedGarbage.Proof.Framework.AArch64.LaneRestore
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.AArch64.SimdMem
 import VerifiedGarbage.Proof.Framework.Bswap
@@ -503,17 +504,38 @@ theorem Entry.ofAt {o : Nat} {s₀ s : State} {key msg : List Byte} {w : State}
 
 /-! ## Helpers -/
 
-/-- The vector registers other than `v8` and `v9` are kept. -/
+/-- The low halves of the callee-saved vector registers other than `v8` and
+`v9` are not written: a call's link is kept in a high half (`Stitch.linkCall`). -/
+def keepsOtherLow (i : Instr) : Bool :=
+  match i with
+  | .vop (.ins .d2 _ 1 _) => true
+  | i => VG.Proof.ChaCha20.AArch64.Rows6.keepsOtherV i
+
+private theorem keepsOtherLow_lane {i : Instr} (h : keepsOtherLow i = true) {r : VReg} (hr : r ∈ preservedV)
+    (h8 : r ≠ .v8) (h9 : r ≠ .v9) : keepsLane r 0 i = true := by
+  unfold keepsOtherLow at h
+  split at h
+  · simp [keepsLane]
+  · have hn := VG.Proof.ChaCha20.AArch64.Rows6.keepsOtherV_ne h hr h8 h9
+    unfold keepsLane
+    split
+    · simp only [vdstOf, VOp.dst, ne_eq, Option.some.injEq] at hn
+      simp only [bne_iff_ne, ne_eq, Bool.or_eq_true, hn, not_false_eq_true, true_or]
+    · cases hd : vdstOf _ with
+      | none => rfl
+      | some d => simp only [Option.all_some, bne_iff_ne, ne_eq]; rintro rfl; exact hn hd
+
+/-- The low halves of the vector registers other than `v8` and `v9` are kept. -/
 theorem WP.otherV {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s Q)
-    (hc : c.allInstrs VG.Proof.ChaCha20.AArch64.Rows6.keepsOtherV = true) :
-    WP isa c s fun u => Q u ∧ ∀ r ∈ preservedV, r ≠ .v8 → r ≠ .v9 → u.v r = s.v r := by
+    (hc : c.allInstrs keepsOtherLow = true) :
+    WP isa c s fun u => Q u ∧ ∀ r ∈ preservedV, r ≠ .v8 → r ≠ .v9 →
+      (u.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64 := by
   obtain ⟨t, u, he, hq⟩ := h
-  exact ⟨t, u, he, hq, fun r hr h8 h9 => Exec.vec (fun i hi =>
-    VG.Proof.ChaCha20.AArch64.Rows6.keepsOtherV_ne (List.all_eq_true.mp
-      ((Code.allInstrs_eq _ c) ▸ hc) i hi) hr h8 h9) he⟩
+  exact ⟨t, u, he, hq, fun r hr h8 h9 => Exec.lane (l := 0) (by decide) (fun i hi =>
+    keepsOtherLow_lane (List.all_eq_true.mp ((Code.allInstrs_eq _ c) ▸ hc) i hi) hr h8 h9) he⟩
 
 theorem bulk_otherV (sve enc : Bool) :
-    (Stitch.bulk sve enc).allInstrs VG.Proof.ChaCha20.AArch64.Rows6.keepsOtherV = true := by
+    (Stitch.bulk sve enc).allInstrs keepsOtherLow = true := by
   cases sve <;> cases enc
   · show Stitch.bulkOpen.allInstrs _ = true; lit_decide
   · show Stitch.bulkSeal.allInstrs _ = true; lit_decide
@@ -1032,11 +1054,11 @@ theorem long_crypted (enc : Bool) {s₀ : State} (hp : APre enc s₀) {o : Nat} 
         State.withRegions_gpr, x1t, mt]
     · simp only [ite_true, State.withRegions_mem, VG.Proof.ChaCha20.AArch64.Xor.dp,
         State.withRegions_gpr, x1t]
-  · have e4 : s₄.v r = t₃.v r := by
+  · have e4 : (s₄.v r).extractLsb' 0 64 = (t₃.v r).extractLsb' 0 64 := by
       by_cases h8 : r = .v8
-      · subst h8; simpa using hi.v8
+      · subst h8; rw [show s₄.v .v8 = t₃.v .v8 by simpa using hi.v8]
       by_cases h9 : r = .v9
-      · subst h9; simpa using hi.v9
+      · subst h9; rw [show s₄.v .v9 = t₃.v .v9 by simpa using hi.v9]
       exact ov₄ r hr h8 h9
     rw [vv₅, e4, vt, v₃, ← (E.vec r hr)]; exact v₂ r hr
 

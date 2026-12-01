@@ -307,7 +307,12 @@ theorem dec_step {s₀ : State} (hd : DecData s₀) {k : Nat} (hk : k < 32) {s :
 theorem dec_init (s : State) : WP isa (.block (maskVec .v16 [0,1,2,255,3,4,5,255,6,7,8,255,9,10,11,255] ++
     ([.movz .x .x9 4095 0, .vop (.dup .s4 .v17 .x9), .movz .x .x9 3329 0,
       .vop (.dup .s4 .v18 .x9), .movz .x .x11 32 0] : List Instr))) s (DecInv s 0) := by
-  dsimp [maskVec, VG.Impl.MlKem.AArch64.movImm]
+  rw [
+    (show maskVec .v16 [0,1,2,255,3,4,5,255,6,7,8,255,9,10,11,255] =
+      [.movz .x .x9 0x100 0, .movk .x .x9 0xff02 1, .movk .x .x9 0x403 2, .movk .x .x9 0xff05 3, .vop
+      (.dup .d2 .v16 .x9), .movz .x .x9 0x706 0, .movk .x .x9 0xff08 1, .movk .x .x9 0xa09 2, .movk .x .x9
+      0xff0b 3, .vop (.ins .d2 .v16 1 .x9)] from by decide +kernel)]
+  simp only [List.cons_append, List.nil_append]
   rrun [RegUpd.sp_write, RegUpd.sp_setV]
   refine ⟨fun r hr => ?_, rfl, rfl, rfl, ?_, ?_, rfl, ?_, rfl, rfl, ?_, ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr

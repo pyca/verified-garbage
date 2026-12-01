@@ -85,7 +85,7 @@ theorem setup_ok {base : Addr} {s₀ s : State} {g : Reg → BitVec 64} {P : Poi
     (hrep : Rep C (val base s qSource.x) (val base s qSource.y) (val base s qSource.z) P) :
     WP isa setup s fun t => Changes base work s t ∧
       Running base (G C) P (sv cfg base s U) (sv cfg base s V) 128 t :=
-  JointKit.setupCompact_ok (c := cfg) rounds hc hC hP hM hrep
+  JointKit.setup_ok (c := cfg) rounds hc hC hP hM hrep
 
 theorem points_ok {base : Addr} {s₀ s : State} {g : Reg → BitVec 64} {P : Point C}
     (hc : BaseCfgOk cfg) (hC : Law C) (hP : onCurve C P=true) (hM : Mid cfg s₀ base g s)
@@ -93,7 +93,7 @@ theorem points_ok {base : Addr} {s₀ s : State} {g : Reg → BitVec 64} {P : Po
     WP isa points s fun t => FinalState cfg s₀ base g t ∧
       Rep C (val base t resultPt.x) (val base t resultPt.y) (val base t resultPt.z)
         (add (mul (sv cfg base s U) (G C)) (mul (sv cfg base s V) P)) :=
-  JointKit.pointsCompact_ok (c := cfg) rounds hc hC hP hM hrep
+  JointKit.points_ok (c := cfg) rounds hc hC hP hM hrep
 
 end VG.Proof.Ecdsa.Verify.AArch64.BrainpoolP256r1.Joint
 

@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Blowfish.AArch64.Modes
 import VerifiedGarbage.Proof.Framework.Lit
-import VerifiedGarbage.Proof.Blowfish.AArch64.Lit
+public import VerifiedGarbage.Proof.Blowfish.AArch64.Lit
 import VerifiedGarbage.Proof.Framework.Taint
 meta import VerifiedGarbage.Impl.Blowfish.AArch64.Modes
 meta import VerifiedGarbage.Proof.Framework.Lit

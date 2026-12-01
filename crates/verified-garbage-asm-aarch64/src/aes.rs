@@ -280,3 +280,11 @@ pub(crate) mod vg_aes_gcm_stream_init_core;
 #[rustfmt::skip]
 #[path = "internal/vg_aes_gcm_stream_verify_core.rs"]
 pub(crate) mod vg_aes_gcm_stream_verify_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_neon_decrypt8.rs"]
+pub(crate) mod vg_aes_neon_decrypt8;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_neon_encrypt8.rs"]
+pub(crate) mod vg_aes_neon_encrypt8;

@@ -6,6 +6,8 @@ public import VerifiedGarbage.Spec.Idea.Contract
 import VerifiedGarbage.Proof.Idea.Memory
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
+public import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Contract
@@ -30,9 +32,9 @@ section
 /-!
 # IDEA on AArch64: a round
 
-`round_run`: round `j` of the code maps the state words in `x3`–`x6`
-(`Holds`) to `Spec.Idea.round` of them under subkeys `6j … 6j + 5`, loaded
-two at a time from the schedule at `x0` (`KeyOk`).
+`round_run`: the code's round, at round `j`'s subkeys, maps the state words in
+`x3`–`x6` (`Holds`) to `Spec.Idea.round` of them under subkeys `6j … 6j + 5`,
+loaded two at a time from the schedule (`KeyAt`).
 -/
 
 @[expose] public section
@@ -74,12 +76,42 @@ theorem KeyOk.pair {z : Spec.Idea.Schedule} {s : State} (h : KeyOk z s) {k : Nat
     rw [Nat.mul_one, h.sched] at e
     exact e
 
-/-- Subkeys `48 + j`, the words of the quadword at `x0 + 96`. -/
-theorem KeyOk.last {z : Spec.Idea.Schedule} {s : State} (h : KeyOk z s) :
-    InRegions (s.rd ++ s.wr) (s.gpr .x0 + BitVec.ofNat 64 96) 8 ∧
-      ∀ j < 4, ((s.mem.readW (s.gpr .x0 + BitVec.ofNat 64 96) 64) >>> (16 * j)).setWidth 16 =
-        z.getD (48 + j) 0 :=
-  ⟨CallLay.inRegions_sub h.read (by decide) (by decide), fun j hj => by
+/-- The schedule `z` is at `B`, readable, and `x0` is `o` bytes into it. -/
+structure KeyAt (z : Spec.Idea.Schedule) (B : Addr) (o : Nat) (s : State) : Prop where
+  x0 : s.gpr .x0 = B + BitVec.ofNat 64 o
+  read : InRegions (s.rd ++ s.wr) B 104
+  sched : Spec.Idea.scheduleAt s.mem B = z
+
+theorem KeyOk.at {z : Spec.Idea.Schedule} {s : State} (h : KeyOk z s) : KeyAt z (s.gpr .x0) 0 s :=
+  ⟨(BitVec.add_zero _).symm, h.read, h.sched⟩
+
+theorem KeyAt.keep {z : Spec.Idea.Schedule} {B : Addr} {o : Nat} {rs : List Reg} {s s' : State}
+    (h : KeyAt z B o s) (hk : Keep rs s s') (hx0 : .x0 ∉ rs) : KeyAt z B o s' :=
+  ⟨(hk.reg .x0 hx0).trans h.x0, by rw [hk.rd, hk.wr]; exact h.read, by rw [hk.mem]; exact h.sched⟩
+
+/-- Subkeys `2k` and `2k + 1`, `4k` bytes into the schedule. -/
+theorem KeyAt.pair {z : Spec.Idea.Schedule} {B : Addr} {o : Nat} {s : State} (h : KeyAt z B o s)
+    {d k : Nat} (hk : k < 26) (hd : o + d = 4 * k) :
+    InRegions (s.rd ++ s.wr) (s.gpr .x0 + BitVec.ofNat 64 d) 4 ∧
+      ((s.mem.readW (s.gpr .x0 + BitVec.ofNat 64 d) 32).setWidth 64).setWidth 16 =
+        z.getD (2 * k) 0 ∧
+      (((s.mem.readW (s.gpr .x0 + BitVec.ofNat 64 d) 32).setWidth 64) >>> 16).setWidth 16 =
+        z.getD (2 * k + 1) 0 := by
+  rw [h.x0, Offset.add_ofNat_add_ofNat, hd]
+  refine ⟨CallLay.inRegions_sub h.read (by omega_using [hk]) (by decide), ?_, ?_⟩
+  · have e := subkey_read32 s.mem B hk (h := 0) (by decide)
+    rw [Nat.mul_zero, BitVec.ushiftRight_zero, Nat.add_zero, h.sched] at e
+    exact e
+  · have e := subkey_read32 s.mem B hk (h := 1) (by decide)
+    rw [Nat.mul_one, h.sched] at e
+    exact e
+
+/-- Subkeys `48 + j`, the words of the last quadword. -/
+theorem KeyAt.last {z : Spec.Idea.Schedule} {B : Addr} {s : State} (h : KeyAt z B 96 s) :
+    InRegions (s.rd ++ s.wr) (s.gpr .x0) 8 ∧
+      ∀ j < 4, ((s.mem.readW (s.gpr .x0) 64) >>> (16 * j)).setWidth 16 = z.getD (48 + j) 0 := by
+  rw [h.x0]
+  exact ⟨CallLay.inRegions_sub h.read (by decide) (by decide), fun j hj => by
     rw [subkey_read96 _ _ hj, h.sched]⟩
 
 tactic_template "keep_tac" : tactic => `(tactic| (
@@ -87,9 +119,9 @@ tactic_template "keep_tac" : tactic => `(tactic| (
                    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
                    simp only [RegUpd.gpr_write, hq, ite_false]))
 
-theorem loads_run (s : State) (j : Nat) (hj : j < 8) (z : Spec.Idea.Schedule) (hk : KeyOk z s) :
-    ∃ s', runBlock isa [.ldr .w .x8 .x0 (12 * j), .ldr .w .x9 .x0 (12 * j + 4),
-        .ldr .w .x13 .x0 (12 * j + 8)] s = some s' ∧
+theorem loads_run (s : State) (j : Nat) (hj : j < 8) (z : Spec.Idea.Schedule) {B : Addr}
+    (hk : KeyAt z B (12 * j) s) :
+    ∃ s', runBlock isa [.ldr .w .x8 .x0 0, .ldr .w .x9 .x0 4, .ldr .w .x13 .x0 8] s = some s' ∧
       (s'.gpr .x8).setWidth 16 = z.getD (6 * j) 0 ∧
       ((s'.gpr .x8) >>> 16).setWidth 16 = z.getD (6 * j + 1) 0 ∧
       (s'.gpr .x9).setWidth 16 = z.getD (6 * j + 2) 0 ∧
@@ -97,19 +129,17 @@ theorem loads_run (s : State) (j : Nat) (hj : j < 8) (z : Spec.Idea.Schedule) (h
       (s'.gpr .x13).setWidth 16 = z.getD (6 * j + 4) 0 ∧
       ((s'.gpr .x13) >>> 16).setWidth 16 = z.getD (6 * j + 5) 0 ∧
       Keep [.x8, .x9, .x13] s s' := by
-  obtain p₀ := hk.pair (k := 3 * j) (by omega_using [hj])
-  obtain p₁ := hk.pair (k := 3 * j + 1) (by omega_using [hj])
-  obtain p₂ := hk.pair (k := 3 * j + 2) (by omega_using [hj])
-  rw [show 4 * (3 * j) = 12 * j by omega_using [], show 2 * (3 * j) + 1 = 6 * j + 1 by omega_using [],
+  obtain p₀ := hk.pair (d := 0) (k := 3 * j) (by omega_using [hj]) (by omega_using [])
+  obtain p₁ := hk.pair (d := 4) (k := 3 * j + 1) (by omega_using [hj]) (by omega_using [])
+  obtain p₂ := hk.pair (d := 8) (k := 3 * j + 2) (by omega_using [hj]) (by omega_using [])
+  rw [show 2 * (3 * j) + 1 = 6 * j + 1 by omega_using [],
     show 2 * (3 * j) = 6 * j by omega_using []] at p₀
-  rw [show 4 * (3 * j + 1) = 12 * j + 4 by omega_using [], show 2 * (3 * j + 1) + 1 = 6 * j + 3 by omega_using [],
+  rw [show 2 * (3 * j + 1) + 1 = 6 * j + 3 by omega_using [],
     show 2 * (3 * j + 1) = 6 * j + 2 by omega_using []] at p₁
-  rw [show 4 * (3 * j + 2) = 12 * j + 8 by omega_using [], show 2 * (3 * j + 2) + 1 = 6 * j + 5 by omega_using [],
+  rw [show 2 * (3 * j + 2) + 1 = 6 * j + 5 by omega_using [],
     show 2 * (3 * j + 2) = 6 * j + 4 by omega_using []] at p₂
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, addr, State.load, isa, Size.bytes,
-    show (12 * j) % 4 = 0 by omega_using [], show 12 * j < 4096 * 4 by omega_using [hj],
-    show (12 * j + 4) % 4 = 0 by omega_using [], show 12 * j + 4 < 4096 * 4 by omega_using [hj],
-    show (12 * j + 8) % 4 = 0 by omega_using [], show 12 * j + 8 < 4096 * 4 by omega_using [hj], and_self, ↓reduceIte,
+    Nat.reduceMod, Nat.reduceMul, Nat.reduceLT, and_self, ↓reduceIte,
     Option.bind_some, RegUpd.gpr_write, RegUpd.mem_write, RegUpd.rd_write, RegUpd.wr_write,
     reduceCtorEq, p₀.1, p₁.1, p₂.1, Option.map_some, Option.some.injEq, exists_eq_left']
   refine ⟨p₀.2.1, p₀.2.2, p₁.2.1, p₁.2.2, p₂.2.1, p₂.2.2, ?_⟩
@@ -171,8 +201,8 @@ theorem Keep.weaken {rs : List Reg} {s s' : State} (h : Keep rs s s')
     simpa using this
 
 theorem round_run (j : Nat) (hj : j < 8) (z : Spec.Idea.Schedule) (x : Spec.Idea.State)
-    (s : State) (hx : Holds x s) (hk : KeyOk z s) (hm : MaskOk s) :
-    ∃ s', runBlock isa (round j) s = some s' ∧
+    (s : State) {B : Addr} (hx : Holds x s) (hk : KeyAt z B (12 * j) s) (hm : MaskOk s) :
+    ∃ s', runBlock isa round s = some s' ∧
       Holds (Spec.Idea.round (z.getD (6 * j) 0) (z.getD (6 * j + 1) 0) (z.getD (6 * j + 2) 0)
         (z.getD (6 * j + 3) 0) (z.getD (6 * j + 4) 0) (z.getD (6 * j + 5) 0) x) s' ∧
       Keep roundWrites s s' := by
@@ -330,20 +360,67 @@ theorem load_run (s : State) {a : Addr} (ha : s.gpr .x1 = a) (hb : BlockRead s a
 
 /-! ## The rounds -/
 
-theorem rounds_run (z : Spec.Idea.Schedule) (x : Spec.Idea.State) :
-    ∀ n ≤ 8, ∀ s : State, Holds x s → KeyOk z s → MaskOk s →
-      ∃ s', runBlock isa ((List.range n).flatMap round) s = some s' ∧
-        Holds (roundsSpec z n x) s' ∧ Keep roundWrites s s'
-  | 0, _, s, hx, _, _ => ⟨s, by simp [runBlock_nil], hx, ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl⟩⟩
-  | n + 1, hn, s, hx, hk, hm => by
-    obtain ⟨s₁, h₁, x₁, e₁⟩ := rounds_run z x n (by omega_using [hn]) s hx hk hm
-    obtain ⟨s₂, h₂, x₂, e₂⟩ := round_run n (by omega_using [hn]) z _ s₁ x₁ (hk.keep e₁ (by decide))
-      ((e₁.reg .x15 (by decide)).trans hm)
-    refine ⟨s₂, ?_, ?_, e₁.trans e₂⟩
-    · rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
-      exact run_append h₁ h₂
-    · simp only [roundsSpec, List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
-      exact x₂
+/-- What the rounds write. -/
+abbrev loopRegs : List Reg := [.x0, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x16]
+
+theorem next_run (s : State) :
+    ∃ s', runBlock isa [.addImm .x .x0 .x0 12, .subImm .x .x16 .x16 1] s = some s' ∧
+      s'.gpr .x0 = s.gpr .x0 + BitVec.ofNat 64 12 ∧ s'.gpr .x16 = s.gpr .x16 - 1 ∧
+      Keep [.x0, .x16] s s' := by
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.read, isa, Size.bits,
+    Nat.reduceLT, ↓reduceIte, BitVec.setWidth_eq, RegUpd.gpr_write, reduceCtorEq, ofNat_one,
+    Option.some.injEq, exists_eq_left', true_and]
+  keep_tac
+
+/-- `r` rounds remain. -/
+structure RInv (z : Spec.Idea.Schedule) (B : Addr) (x : Spec.Idea.State) (o : State) (r : Nat)
+    (t : State) : Prop where
+  pos : 1 ≤ r
+  le : r ≤ 8
+  x16 : t.gpr .x16 = BitVec.ofNat 64 r
+  key : KeyAt z B (12 * (8 - r)) t
+  holds : Holds (roundsSpec z (8 - r) x) t
+  keep : Keep loopRegs o t
+
+theorem rounds_wp (z : Spec.Idea.Schedule) {B : Addr} (x : Spec.Idea.State) (s : State) (hx : Holds x s)
+    (hk : KeyAt z B 0 s) (hc : s.gpr .x16 = BitVec.ofNat 64 8) (hm : MaskOk s) :
+    WP isa (.loop (.block roundNext) (.nonzero .x .x16)) s fun t =>
+      KeyAt z B 96 t ∧ Holds (roundsSpec z 8 x) t ∧ Keep loopRegs s t := by
+  refine WP.loop (M := isa) (RInv z B x s) (fun r t hi => ?_) 8 s
+    ⟨by decide, by decide, hc, hk, hx, ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl⟩⟩
+  obtain ⟨pos, le, x16, key, holds, keep⟩ := hi
+  obtain ⟨t₁, h₁, x₁, e₁⟩ := round_run (8 - r) (by omega_using [pos, le]) z _ t holds key
+    ((keep.reg .x15 (by decide)).trans hm)
+  obtain ⟨t₂, h₂, x0₂, x16₂, e₂⟩ := next_run t₁
+  refine WP.of_runBlock ⟨t₂, run_append h₁ h₂, ?_⟩
+  obtain k₁ := key.keep e₁ (by decide)
+  obtain k₂ : KeyAt z B (12 * (8 - r + 1)) t₂ := ⟨by
+      rw [x0₂, k₁.x0, Offset.add_ofNat_add_ofNat]; rfl,
+    by rw [e₂.rd, e₂.wr]; exact k₁.read, by rw [e₂.mem]; exact k₁.sched⟩
+  obtain holds₂ : Holds (roundsSpec z (8 - r + 1) x) t₂ := by
+    obtain ⟨a3, a4, a5, a6⟩ := x₁
+    have : Holds (roundsSpec z (8 - r + 1) x) t₁ := by
+      simp only [roundsSpec, List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+      exact ⟨a3, a4, a5, a6⟩
+    obtain ⟨a3, a4, a5, a6⟩ := this
+    exact ⟨(e₂.reg _ (by decide)).trans a3, (e₂.reg _ (by decide)).trans a4,
+      (e₂.reg _ (by decide)).trans a5, (e₂.reg _ (by decide)).trans a6⟩
+  obtain keep₂ : Keep loopRegs s t₂ := keep.trans ((e₁.mono (by decide)).trans (e₂.mono (by decide)))
+  obtain hcnt : t₂.gpr .x16 = BitVec.ofNat 64 (r - 1) := by
+    rw [x16₂, e₁.reg .x16 (by decide), x16]
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_sub, BitVec.toNat_ofNat, toNat_one]
+    omega_using [pos, le]
+  obtain hev : isa.eval (.nonzero .x .x16) t₂ = some (decide (r - 1 ≠ 0)) := by
+    simp only [eval, State.read, Size.bits, BitVec.setWidth_eq, hcnt, bne, beq_zero, BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt (show r - 1 < 2 ^ 64 by omega_using [le]), decide_not]
+  by_cases hl : r = 1
+  · subst hl
+    exact .inl ⟨hev, k₂, holds₂, keep₂⟩
+  · refine .inr ⟨by rw [hev]; simp only [ne_eq, Option.some.injEq, decide_eq_true_eq]; omega_using [pos, hl],
+      r - 1, by omega_using [pos], by omega_using [pos, hl], by omega_using [le], hcnt, ?_, ?_, keep₂⟩
+    · rw [show 8 - (r - 1) = 8 - r + 1 by omega_using [pos, le]]; exact k₂
+    · rw [show 8 - (r - 1) = 8 - r + 1 by omega_using [pos, le]]; exact holds₂
 
 /-! ## The output transformation -/
 
@@ -354,21 +431,21 @@ structure OutHolds (y : Spec.Idea.State) (s : State) : Prop where
   x4 : s.gpr .x4 = (y.getD 2 0).setWidth 64
   x6 : s.gpr .x6 = (y.getD 3 0).setWidth 64
 
-theorem ldr96_run (s : State) (h : InRegions (s.rd ++ s.wr) (s.gpr .x0 + BitVec.ofNat 64 96) 8) :
-    ∃ s', runBlock isa [.ldr .x .x8 .x0 96] s = some s' ∧
-      s'.gpr .x8 = s.mem.readW (s.gpr .x0 + BitVec.ofNat 64 96) 64 ∧ Keep [.x8] s s' := by
+theorem ldrLast_run (s : State) (h : InRegions (s.rd ++ s.wr) (s.gpr .x0) 8) :
+    ∃ s', runBlock isa [.ldr .x .x8 .x0 0] s = some s' ∧
+      s'.gpr .x8 = s.mem.readW (s.gpr .x0) 64 ∧ Keep [.x8] s s' := by
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, addr, State.load, isa, Size.bytes,
     Size.bits, Nat.reduceMod, Nat.reduceMul, Nat.reduceLT, and_self, ↓reduceIte, Option.bind_some,
-    h, Option.map_some, RegUpd.gpr_write, BitVec.setWidth_eq, Option.some.injEq, exists_eq_left']
+    BitVec.add_zero, h, Option.map_some, RegUpd.gpr_write, BitVec.setWidth_eq, Option.some.injEq, exists_eq_left']
   exact ⟨rfl, by keep_tac⟩
 
-theorem output_run (z : Spec.Idea.Schedule) (x : Spec.Idea.State) (s : State) (hx : Holds x s)
-    (hk : KeyOk z s) (hm : MaskOk s) :
+theorem output_run (z : Spec.Idea.Schedule) (x : Spec.Idea.State) (s : State) {B : Addr}
+    (hx : Holds x s) (hk : KeyAt z B 96 s) (hm : MaskOk s) :
     ∃ s', runBlock isa output s = some s' ∧
       OutHolds (Spec.Idea.output (z.getD 48 0) (z.getD 49 0) (z.getD 50 0) (z.getD 51 0) x) s' ∧
       Keep roundWrites s s' := by
   obtain ⟨hl, hv⟩ := hk.last
-  obtain ⟨s₁, h₁, v₁, e₁⟩ := ldr96_run s hl
+  obtain ⟨s₁, h₁, v₁, e₁⟩ := ldrLast_run s hl
   obtain m₁ : MaskOk s₁ := (e₁.reg .x15 (by decide)).trans hm
   obtain l0 := hv 0 (by decide)
   obtain l1 := hv 1 (by decide)
@@ -503,27 +580,86 @@ theorem store_run (y : Spec.Idea.State) (s : State) {a : Addr} (ha : s.gpr .x1 =
 
 /-! ## A block -/
 
-theorem cryptBlock_run (z : Spec.Idea.Schedule) (s : State) {a : Addr} (ha : s.gpr .x1 = a)
+/-- What `cryptBlock` writes, but memory: `x0` is restored. -/
+abbrev blockWrites : List Reg := [.x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x16]
+
+theorem movCount_run (s : State) :
+    ∃ s', runBlock isa [.movz .x .x16 8 0] s = some s' ∧ s'.gpr .x16 = BitVec.ofNat 64 8 ∧
+      Keep [.x16] s s' := by
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, isa, Size.bits,
+    Nat.mul_zero, Nat.reduceLT, ↓reduceIte, Option.some.injEq, exists_eq_left']
+  exact ⟨rfl, by keep_tac⟩
+
+theorem back_run (s : State) :
+    ∃ s', runBlock isa [.subImm .x .x0 .x0 96] s = some s' ∧ s'.gpr .x0 = s.gpr .x0 - BitVec.ofNat 64 96 ∧
+      Keep [.x0] s s' := by
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.read, isa, Size.bits,
+    Nat.reduceLT, ↓reduceIte, BitVec.setWidth_eq, RegUpd.gpr_write, Option.some.injEq,
+    exists_eq_left', true_and]
+  keep_tac
+
+/-- What a block's code leaves: the block transformed, the registers but
+`rs` kept. -/
+structure BlockPost (z : Spec.Idea.Schedule) (a : Addr) (rs : List Reg) (s s' : State) : Prop where
+  block : Spec.Idea.blockAt s'.mem a = Spec.Idea.cryptBlock z (Spec.Idea.blockAt s.mem a)
+  frame : Frame [⟨a, 8⟩] s.mem s'.mem
+  reg : ∀ q, q ∉ rs → s'.gpr q = s.gpr q
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+  sp : s'.sp = s.sp
+
+theorem cryptBlock_wp (z : Spec.Idea.Schedule) (s : State) {a : Addr} (ha : s.gpr .x1 = a)
     (hb : BlockRead s a) (hw : BlockWrite s a) (hk : KeyOk z s) (hm : MaskOk s) :
-    ∃ s', runBlock isa cryptBlock s = some s' ∧
-      Spec.Idea.blockAt s'.mem a = Spec.Idea.cryptBlock z (Spec.Idea.blockAt s.mem a) ∧
-      Frame [⟨a, 8⟩] s.mem s'.mem ∧ (∀ q, q ∉ roundWrites → s'.gpr q = s.gpr q) ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
+    WP isa cryptBlock s (BlockPost z a blockWrites s) := by
   obtain ⟨s₁, h₁, x₁, e₁⟩ := load_run s ha hb
-  obtain k₁ := hk.keep e₁ (by decide)
-  obtain m₁ : MaskOk s₁ := (e₁.reg .x15 (by decide)).trans hm
-  obtain ⟨s₂, h₂, x₂, e₂⟩ := rounds_run z _ 8 (by decide) s₁ x₁ k₁ m₁
-  obtain ⟨s₃, h₃, x₃, e₃⟩ := output_run z _ s₂ x₂ (k₁.keep e₂ (by decide))
-    ((e₂.reg .x15 (by decide)).trans m₁)
-  obtain e₁₃ := ((e₁.weaken (by decide)).trans e₂).trans e₃
-  obtain ⟨s₄, h₄, b₄, f₄, g₄, rd₄, wr₄, sp₄⟩ := store_run _ s₃ ((e₁₃.reg .x1 (by decide)).trans ha)
-    (fun i hi => e₁₃.wr ▸ hw i hi) x₃
-  refine ⟨s₄, ?_, ?_, ?_, fun q hq => ?_, rd₄.trans e₁₃.rd, wr₄.trans e₁₃.wr, sp₄.trans e₁₃.sp⟩
-  · simp only [cryptBlock]
-    exact run_append (run_append (run_append h₁ h₂) h₃) h₄
-  · rw [b₄, Spec.Idea.cryptBlock, crypt_eq]
-  · rw [← e₁₃.mem]; exact f₄
-  · rw [g₄ q (by intro h; subst h; exact hq (by decide)), e₁₃.reg q hq]
+  obtain ⟨s₂, h₂, c₂, e₂⟩ := movCount_run s₁
+  obtain e₁₂ : Keep loopRegs s s₂ := (e₁.mono (by decide)).trans (e₂.mono (by decide))
+  refine WP.seq (WP.of_runBlock ⟨s₂, run_append h₁ h₂, ?_⟩)
+  obtain x₂ : Holds (Spec.Idea.decodeBlock (Spec.Idea.blockAt s.mem a)) s₂ :=
+    ⟨(e₂.reg _ (by decide)).trans x₁.x3, (e₂.reg _ (by decide)).trans x₁.x4,
+      (e₂.reg _ (by decide)).trans x₁.x5, (e₂.reg _ (by decide)).trans x₁.x6⟩
+  obtain k₂ := (hk.at.keep e₁ (by decide)).keep e₂ (by decide)
+  refine WP.seq (WP.mono (rounds_wp z _ s₂ x₂ k₂ c₂ ((e₁₂.reg .x15 (by decide)).trans hm)) fun s₃ h => ?_)
+  obtain ⟨k₃, x₃, e₃⟩ := h
+  obtain e₁₃ := e₁₂.trans e₃
+  obtain ⟨s₄, h₄, x₄, e₄⟩ := output_run z _ s₃ x₃ k₃ ((e₁₃.reg .x15 (by decide)).trans hm)
+  obtain e₁₄ : Keep loopRegs s s₄ := e₁₃.trans (e₄.mono (by decide))
+  obtain ⟨s₅, h₅, b₅, f₅, g₅, rd₅, wr₅, sp₅⟩ := store_run _ s₄ ((e₁₄.reg .x1 (by decide)).trans ha)
+    (fun i hi => e₁₄.wr ▸ hw i hi) x₄
+  obtain ⟨s₆, h₆, x0₆, e₆⟩ := back_run s₅
+  refine WP.of_runBlock ⟨s₆, run_append (run_append h₄ h₅) h₆, ?_, ?_, fun q hq => ?_,
+    e₆.rd.trans (rd₅.trans e₁₄.rd), e₆.wr.trans (wr₅.trans e₁₄.wr), e₆.sp.trans (sp₅.trans e₁₄.sp)⟩
+  · rw [e₆.mem, b₅, Spec.Idea.cryptBlock, crypt_eq]
+  · rw [e₆.mem, ← e₁₄.mem]; exact f₅
+  · by_cases h0 : q = .x0
+    · subst h0
+      rw [x0₆, g₅ _ (by decide), e₄.reg _ (by decide), k₃.x0, BitVec.add_sub_cancel]
+    · rw [e₆.reg q (by simpa using h0), g₅ q (by intro h; subst h; exact hq (by decide)),
+        e₁₄.reg q (by intro h; rcases List.mem_cons.mp h with h | h; exacts [h0 h, hq h])]
+
+/-- What `cryptCall` writes, but memory. -/
+abbrev callWrites : List Reg :=
+  [.x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x16, .x17]
+
+theorem cryptCall_wp (z : Spec.Idea.Schedule) (s : State) {a : Addr} (ha : s.gpr .x1 = a)
+    (hb : BlockRead s a) (hw : BlockWrite s a) (hk : KeyOk z s) (hm : MaskOk s) :
+    WP isa cryptCall s (BlockPost z a callWrites s) := by
+  refine CallLink.viaVec_wp ⟨by lit_decide, by lit_decide⟩ (by lit_decide)
+    (cryptBlock_wp z _ ?_ ?_ ?_ ?_ ?_) fun u h => ⟨h.block, h.frame, fun q hq => ?_, h.rd, h.wr, h.sp⟩
+  · rw [State.callEntry_gpr _ (by decide)]; exact ha
+  · exact hb
+  · exact hw
+  · exact ⟨by rw [State.callEntry_gpr _ (by decide)]; exact hk.read,
+      by rw [State.callEntry_gpr _ (by decide)]; exact hk.sched⟩
+  · rw [MaskOk, State.callEntry_gpr _ (by decide)]; exact hm
+  · by_cases h30 : q = .x30
+    · subst h30; rw [RegUpd.gpr_write_self, BitVec.setWidth_eq]
+    · have h16 : q ≠ .x16 := fun h => hq (h ▸ by decide)
+      have h17 : q ≠ .x17 := fun h => hq (h ▸ by decide)
+      rw [RegUpd.gpr_write_of_ne _ _ _ h30,
+        h.reg q fun h => hq ((show ∀ q ∈ blockWrites, q ∈ callWrites by decide) q h),
+        State.callEntry_gpr _ (by simp [linkRegs, h16, h17, h30])]
+      rfl
 
 end VG.Proof.Idea.AArch64
 
@@ -559,7 +695,7 @@ theorem advance_run (s : State) :
 
 /-- The registers the loop writes. -/
 abbrev loopWrites : List Reg := [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12,
-  .x13, .x14]
+  .x13, .x14, .x16, .x17]
 
 /-- The facts about the state `o` before the loop that the loop relies on:
 the schedule `z` at `x0`, readable, and `n` blocks at `a`, writable, apart
@@ -596,7 +732,7 @@ structure LoopPost (z : Spec.Idea.Schedule) (a : Addr) (n : Nat) (m₀ : Mem) (o
 
 theorem step_ok {z : Spec.Idea.Schedule} {a : Addr} {n : Nat} {m₀ : Mem} {o : State}
     (hc : LoopCtx z a n o) (r : Nat) (t : State) (hi : LoopInv z a n m₀ o r t) :
-    WP isa (.block (cryptBlock ++ ([.addImm .x .x1 .x1 8, .subImm .x .x2 .x2 1] : List Instr))) t
+    WP isa (.seq cryptCall (.block [.addImm .x .x1 .x1 8, .subImm .x .x2 .x2 1])) t
       (fun t' => (isa.eval (.nonzero .x .x2) t' = some false ∧ LoopPost z a n m₀ o t') ∨
         (isa.eval (.nonzero .x .x2) t' = some true ∧ ∃ r' < r, LoopInv z a n m₀ o r' t')) := by
   have hrd : t.rd = o.rd := hi.keep.rd
@@ -614,15 +750,15 @@ theorem step_ok {z : Spec.Idea.Schedule} {a : Addr} {n : Nat} {m₀ : Mem} {o : 
     rw [hx0, ← hc.z]
     exact scheduleAt_congr (frame_bytes hi.frame (by simpa using hc.sep) (by decide))
   have hm : MaskOk t := (hi.keep.reg .x15 (by decide)).trans hc.mask
-  obtain ⟨t₁, h₁, b₁, f₁, g₁, rd₁, wr₁, sp₁⟩ := cryptBlock_run z t hi.x1 hread hwrite hk hm
+  refine WP.seq (WP.mono (cryptCall_wp z t hi.x1 hread hwrite hk hm) fun t₁ ⟨b₁, f₁, g₁, rd₁, wr₁, sp₁⟩ => ?_)
   obtain ⟨t₂, h₂, x1₂, x2₂, e₂⟩ := advance_run t₁
-  refine WP.of_runBlock ⟨t₂, run_append h₁ h₂, ?_⟩
+  refine WP.of_runBlock ⟨t₂, h₂, ?_⟩
   -- What holds after the iteration, whether it is the last or not.
   have keep₂ : Keep loopWrites o { t₂ with mem := o.mem } := by
     refine ⟨fun q hq => ?_, rfl, ?_, ?_, ?_⟩
     · show t₂.gpr q = o.gpr q
       have s₁ : ∀ q, q ∈ [Reg.x1, .x2] → q ∈ loopWrites := by decide
-      have s₂ : ∀ q, q ∈ roundWrites → q ∈ loopWrites := by decide
+      have s₂ : ∀ q, q ∈ callWrites → q ∈ loopWrites := by decide
       rw [e₂.reg q (fun h => hq (s₁ q h)), g₁ q (fun h => hq (s₂ q h))]
       exact hi.keep.reg q hq
     · show t₂.rd = o.rd; rw [e₂.rd, rd₁, hrd]
@@ -682,8 +818,7 @@ theorem loop_ok {z : Spec.Idea.Schedule} {a : Addr} {n : Nat} {m₀ : Mem} {o : 
     (hc : LoopCtx z a n o) (hn : 1 ≤ n) (ho : o.gpr .x1 = a) (hx2 : o.gpr .x2 = BitVec.ofNat 64 n)
     (htodo : ∀ j < n, Spec.Idea.blockAt o.mem (a + BitVec.ofNat 64 (8 * j)) =
       Spec.Idea.blockAt m₀ (a + BitVec.ofNat 64 (8 * j))) :
-    WP isa (.loop (.block (cryptBlock ++ ([.addImm .x .x1 .x1 8, .subImm .x .x2 .x2 1] : List Instr)))
-      (.nonzero .x .x2)) o (LoopPost z a n m₀ o) := by
+    WP isa (.loop (.seq cryptCall (.block [.addImm .x .x1 .x1 8, .subImm .x .x2 .x2 1])) (.nonzero .x .x2)) o (LoopPost z a n m₀ o) := by
   refine WP.loop (M := isa) (LoopInv z a n m₀ o) (fun r t hi => step_ok hc r t hi) n o
     ⟨hn, Nat.le_refl _, ?_, hx2, ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl⟩, Frame.refl _ _,
       fun j hj => by omega, fun j _ hj => htodo j hj⟩

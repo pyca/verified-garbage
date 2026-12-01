@@ -21,7 +21,7 @@ open VG VG.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X
 open VG.Proof.Weierstrass.X86_64
 
 /-- ECDH's window method in Jacobian coordinates: the table, its
-normalization, the loop and its last iteration. -/
+normalization, the loop and the last addition. -/
 def winBuildJ : Prog isa := WinCfg.build winK
 def winNormJ : Prog isa := WinCfg.normTbl winK (Impl.Ecdh.X86_64.Cfg.invWinProg p521)
 def winLoopJ : Prog isa := .loop (WinCfg.stepJ winK) .ne
@@ -45,7 +45,7 @@ taint_summary_map winLoopJSum : taintS τL winLoopJ via taintS_eraseInv
   (by simp only [winLoopJ, WinCfg.stepJ, winK_quad, WinCfg.quadG, WinCfg.jacPairOn, WinCfg.sumJ, winK_madd, Code.mapBlocks,
     winK_ok.fprogB]; rfl : Code.mapBlocks Instr.erase winLoopJ = _)
 taint_summary_map winLastJSum : taintS τL winLastJ via taintS_eraseInv
-  (by simp only [winLastJ, WinCfg.stepLast, winK_quad, WinCfg.quadG, WinCfg.jacPairOn, WinCfg.toProjR, Code.mapBlocks,
+  (by simp only [winLastJ, WinCfg.stepLast, WinCfg.toProjR, Code.mapBlocks,
     winK_ok.fprogB]; rfl : Code.mapBlocks Instr.erase winLastJ = _)
 
 end VG.Proof.P521.X86_64

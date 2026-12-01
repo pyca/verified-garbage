@@ -113,7 +113,7 @@ theorem LFrame.limbs {base : Addr} {m m' : Mem} (h : LFrame base m m') {i : Inde
 /-! ## The comparisons -/
 
 /-- The registers the comparisons change. -/
-abbrev cmpRegs : List Reg := .x19 :: .x20 :: workRegs
+abbrev cmpRegs : List Reg := .x19 :: .x20 :: .x17 :: workRegs
 
 theorem decX19_ok (s : State) {n : Nat} (hn : n < 2) (hc : s.gpr .x19 = BitVec.ofNat 64 (n + 1)) :
     WP isa (.block [.subImm .x .x19 .x19 1]) s fun t =>

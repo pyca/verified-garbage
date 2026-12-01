@@ -19,6 +19,7 @@ def secp256k1 : Cfg where
   inverse := some Impl.Weierstrass.Inverse.secp256k1
   invShared := true
   affine := true
+  decFn := some "vg_secp256k1_mul_p"
   checkPoint := some Impl.Weierstrass.CheckPoint.secp256k1
 
 def signSecp256k1 : Prog isa := secp256k1.sign

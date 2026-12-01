@@ -24,7 +24,7 @@ it passes.
   sign bit 0, and `x` swapped with `-x` by a mask (kept in `x17` while `-x`
   is computed) if its low bit is not the sign bit. A comparison or a low bit
   uses `x`, or the elements compared, fully reduced into `X2` (slot 1) as
-  sixteen 28-bit limbs (`canon`, with X448's `toLegacy` and `freeze`).
+  sixteen 28-bit limbs (`canon`, a call of `vg_gf448_r56_reduce_x2`).
 * The bits of a scalar, one per byte (`bitsAt`), and the entry (`ventry`).
 -/
 
@@ -47,11 +47,9 @@ def orBad : List Instr := [.logic .orr .x .x20 .x20 .x5]
 /-- `x5 = 1` if `x5 = 0`, else `0`: the no-borrow flag of `0 - x5`. -/
 def isZero : List Instr := [.movz .x .x6 0 0, .subs .x .x7 .x6 .x5, .adc .x .x5 .x6 .x6]
 
-/-- The element copied into `X2` fully reduced there, as sixteen 28-bit limbs. -/
-def reduceX2 : List Instr := Curve448.AArch64.toLegacy X2 ++ Impl.X448.AArch64.freeze
-
 /-- Slot `a` fully reduced into `X2`, as sixteen 28-bit limbs. -/
-def canon (a : Nat) : List Instr := Curve448.AArch64.copy X2 (slot a) ++ reduceX2
+def canon (a : Nat) : Prog isa :=
+  .seq (.block (Curve448.AArch64.copy X2 (slot a))) X448.AArch64.Fast.reduceCall
 
 /-- `x5` = the OR of the sixteen words of `X2` XORed with those of `CAN`. -/
 def diffCan : List Instr :=
@@ -64,10 +62,10 @@ def eqPass (a b : Nat) : Prog isa :=
   .seq (.block [.subImm .x .x8 .x8 1]) <|
   .seq (.ite (.nonzero .x .x8) (.block (Curve448.AArch64.copy X2 (slot a)))
     (.block (Impl.X448.AArch64.copy CAN X2 ++ Curve448.AArch64.copy X2 (slot b)))) <|
-  .block reduceX2
+  X448.AArch64.Fast.reduceCall
 
 /-- `x20 |= 0` exactly when slots `a` and `b` hold the same field element: each fully reduced
-by two passes of one copy of `reduceX2` (`eqPass`), the first's result kept in `CAN`. -/
+by two passes (`eqPass`), the first's result kept in `CAN`. -/
 def eqSlots (a b : Nat) : Prog isa :=
   .seq (.block [.movz .x .x8 2 0]) <| .seq (.loop (eqPass a b) (.nonzero .x .x8)) <|
   .block (diffCan ++ orBad)
@@ -112,10 +110,13 @@ def decodeY (rp : Reg) (yo : Nat) : List Instr :=
   carryK rp 0 (2 ^ 224 + 1) ++ orBad ++
   [.ldrb .x5 rp 56, .lsr .x .x17 .x5 7, .movz .x .x6 0x7f 0, .logic .and .x .x5 .x5 .x6] ++ orBad
 
-/-- `x` fully reduced into `X2`; `x20 |= 0` exactly when `x ≠ 0` or the sign
-bit is 0. -/
-def zeroSign (xo : Nat) : List Instr :=
-  canon xo ++ [.movz .x .x5 0 0] ++
+/-- Where decoding keeps the sign bit across the field operations, which use `x17`. -/
+def SIGN : Nat := 16
+
+/-- `x` fully reduced into `X2` (a call, after which the sign bit is read back into `x17`);
+`x20 |= 0` exactly when `x ≠ 0` or the sign bit is 0. -/
+def zeroSign (xo : Nat) : Prog isa :=
+  .seq (canon xo) <| .block <| [ld .x17 SIGN] ++ [.movz .x .x5 0 0] ++
   (List.range 16).flatMap (fun i => [ld .x4 (X2 + 8 * i), .logic .orr .x .x5 .x5 .x4]) ++ isZero ++
   [.logic .and .x .x5 .x5 .x17] ++ orBad
 
@@ -129,9 +130,6 @@ def negMask : List Instr :=
 def negSwap (xo : Nat) : List Instr :=
   [.addImm .x .x6 .x17 0] ++ Curve448.AArch64.cswap (slot xo) (slot 12)
 
-/-- Where decoding keeps the sign bit across the field operations, which use `x17`. -/
-def SIGN : Nat := 16
-
 /-- Decode the 57 bytes at `rp` into slots `xo` and `yo`, with the register-resident
 arithmetic: 1 is written into slot 10 (the differences need their operands below the products'
 bound), the sign bit is kept at `SIGN`, and `-x` is `0 - x`, from zero written into slot 13 (`u`,
@@ -142,7 +140,7 @@ def decode (rp : Reg) (xo yo : Nat) : Prog isa :=
   .seq (X448.AArch64.Fast.opsK (decodeXOps xo)) <|
   .seq (eqSlots 12 13) <| .seq (.block (Impl.X448.AArch64.Base.constSlot (slot 13) 0)) <|
   .seq (X448.AArch64.Fast.ops [.sub (slot 12) (slot 13) (slot xo)]) <|
-  .block ([ld .x17 SIGN] ++ zeroSign xo ++ negMask ++ negSwap xo)
+  .seq (zeroSign xo) (.block (negMask ++ negSwap xo))
 
 /-! ## A scalar's bits -/
 

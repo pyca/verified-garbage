@@ -157,7 +157,7 @@ theorem candidateFromFrame_ok {s : State} {B F : Addr} {Z w pLen qLen : Nat}
     exact h.h256
   have sxu := sx.congrK (InScr.of_frm frame bound) hk
   have squ := sq.congrK (InScr.of_frm frame bound) hk
-  refine WP.mono (candidateBuild_ok hu hxp (by rw [hx]; exact hxl) hqp (by rw [hq]; exact hqlen)
+  refine WP.mono (candidateBuildCall_ok hu hxp (by rw [hx]; exact hxl) hqp (by rw [hq]; exact hqlen)
     hpp hep hm sxu squ (hx.trans hpLen) (by omega) (by omega) hqpos hqfit hwide (hq ▸ hnarrow)
     (fun i hi => by rw [hk.wr]; exact hpw i (hpLen ▸ hi))
     (fun i hi => by rw [hk.wr]; exact hew i (hpLen ▸ hi))

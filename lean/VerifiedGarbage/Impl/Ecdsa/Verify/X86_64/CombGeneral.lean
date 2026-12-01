@@ -48,15 +48,6 @@ def mulVA : Prog isa :=
     (WinCfg.windowA (c.winCfg Impl.Ecdh.X86_64.PX Impl.Ecdh.X86_64.PY B3P)
       (c.mont (3 * c.C.b)) c.addCompleteFn)
 
-/-- `R = R + U`, by a call of `vg_<curve>_add_complete` (`Cfg.addComplete`,
-`D = R + T`): `U` to `T` and `3 b R mod p` to `PT`, where it reads them, the
-call, and `D` to `R`. -/
-def sumC : Prog isa :=
-  .seq (.block (copy c.n (c.sl TX) (c.sl UX) ++ copy c.n (c.sl TY) (c.sl UY) ++
-      copy c.n (c.sl TZ) (c.sl UZ) ++ setConst c.n (c.sl PT) (c.mont (3 * c.C.b)))) <|
-  .seq (.call c.addCompleteFn c.addComplete)
-    (.block (copy c.n (c.sl RX) (c.sl DX) ++ copy c.n (c.sl RY) (c.sl DY) ++ copy c.n (c.sl RZ) (c.sl DZ)))
-
 /-- `[u]G + [v]Q`, into `R`, from `u` and `v`, `[u]G` by `gm`, `[v]Q` by
 `mulVA` and their sum by `sumC`. -/
 def pointsGW (gm : Prog isa) : Prog isa :=

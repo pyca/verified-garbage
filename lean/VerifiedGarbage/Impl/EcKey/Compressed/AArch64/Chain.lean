@@ -1,66 +1,157 @@
 module
 
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.Chain
+public import VerifiedGarbage.Spec.P192
+public import VerifiedGarbage.Spec.P224
+public import VerifiedGarbage.Spec.P256
+public import VerifiedGarbage.Spec.P384
+public import VerifiedGarbage.Spec.P521
+public import VerifiedGarbage.Spec.Secp256k1
+public import VerifiedGarbage.Spec.BrainpoolP224r1
+public import VerifiedGarbage.Spec.BrainpoolP256r1
+public import VerifiedGarbage.Spec.BrainpoolP320r1
 
-/-! # Fixed-exponent chains using the existing field multiplication calls -/
+/-!
+# Powers by lists of squarings and multiplications
+
+`run` computes `[acc] = [base]^e` by the operations of `e` (`rootOps`):
+squarings and products of `acc`, whose other operand is the base or one of
+the nine slots of the table, which keep powers met on the way. An exponent of
+long runs of ones, as most primes' `(p + 1) / 4` has, has a chain of its own;
+another is read by sliding windows (`windowOps`).
+
+For four or five words, the squarings and the product of an operation are a call of
+`vg_<curve>_sqr_mul_mod_p` (`stepFn`): the number of products in `x1`, all but
+the last of which are squarings, and the offset of the last one's operand in
+`x2`, so that one product, through a pointer to its second operand, computes
+them all. Larger fields have functions for their products.
+-/
 
 @[expose] public section
 namespace VG.Impl.EcKey.Compressed.AArch64.Chain
-open VG VG.AArch64 VG.Impl.Mont.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
+open VG VG.AArch64 VG.Impl.Mont VG.Impl.Mont.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 
- def mul (P : ChainCfg) (o a b : Nat) : Prog isa :=
-  match Mont.rootCallOf P.M with
-  | some (f, m) => mulCall f P.M.n m o a b
-  | none => .block (Mont.AArch64.mul P.M o a b)
+/-- An operation: `acc` from or to a slot, squared `k` times, or squared `k`
+times and multiplied by a slot. Slot `9` is the base. -/
+inductive Op
+  | load (i : Nat)
+  | save (i : Nat)
+  | sq (k : Nat)
+  | mul (k i : Nat)
 
- def oddPowers (P : ChainCfg) : Nat → Prog isa
-  | 0 => .block []
-  | k + 1 => .seq (oddPowers P k) (mul P (P.slot (k + 1)) (P.slot k) (P.slot 8))
+/-- Slot `i`: the base, or one of the table's. -/
+def at' (P : ChainCfg) (i : Nat) : Nat := if i = 9 then P.base else P.slot i
 
- def table (P : ChainCfg) : Prog isa :=
-  .seq (.block (copy P.M.n (P.slot 0) P.base))
-    (.seq (mul P (P.slot 8) P.base P.base) (oddPowers P 7))
+/-! ## Four and five words -/
 
- def squares (P : ChainCfg) (k : Nat) : Prog isa :=
+/-- The primes whose roots' powers call a function, and its names. -/
+def stepFns : List (String × Nat × Nat) :=
+  [("vg_p192_sqr_mul_mod_p", 4, Spec.P192.p), ("vg_p224_sqr_mul_mod_p", 4, Spec.P224.p),
+    ("vg_p256_sqr_mul_mod_p", 4, Spec.P256.p), ("vg_secp256k1_sqr_mul_mod_p", 4, Spec.Secp256k1.p),
+    ("vg_brainpoolp224r1_sqr_mul_mod_p", 4, Spec.BrainpoolP224r1.p),
+    ("vg_brainpoolp256r1_sqr_mul_mod_p", 4, Spec.BrainpoolP256r1.p),
+    ("vg_brainpoolp320r1_sqr_mul_mod_p", 5, Spec.BrainpoolP320r1.p)]
+
+/-- The function of the modulus `M`, if any. -/
+def stepName (M : Mod) : Option String :=
+  (stepFns.find? fun (_, n, m) =>
+    n == M.n && BitVec.ofNat 64 (Mont.minv m) == M.minv && Red.ofModulus n m == M.red).map (·.1)
+
+/-- The second operand of the product with `x19` to go: `acc`, or the last one's,
+which is `x21` after it (the sign of `x19 - 2` is a factor). -/
+def stepPick (acc : Nat) : List Instr :=
+  [.subImm .x .x1 .x19 2, .lsr .x .x1 .x1 63, .mul .x .x1 .x1 .x21, .addImm .x .x22 .x0 acc, .add .x .x22 .x22 .x1]
+
+/-- `acc = acc^(2^(x19 - 1)) [acc + x21]`. -/
+def stepLoop (M : Mod) (acc : Nat) : Prog isa :=
+  .loop (.block (stepPick acc ++ (mulR M .x0 .x22 .x0 acc acc 0 ++ [decCounter]))) (.nonzero .x .x19)
+
+/-- The registers the function keeps. -/
+def stepKept : List Reg := [.x19, .x21, .x22]
+
+/-- `vg_<curve>_sqr_mul_mod_p(ws, k + 1, b)`: `acc = acc^(2^k) [b]`. -/
+def stepFn (M : Mod) (acc : Nat) : Prog isa :=
+  .seq (.block ((stepKept.zipIdx.map fun (r, i) => .vop (.ins .d2 (Mont.slot i).1 (Mont.slot i).2 r)) ++
+    [.addImm .x .x19 .x1 0, .subImm .x .x21 .x2 acc])) <|
+  .seq (stepLoop M acc)
+    (.block (stepKept.zipIdx.map fun (r, i) => .umov .x r (Mont.slot i).1 (Mont.slot i).2))
+
+/-- `acc = acc^(2^k) [b]` by a call of it. -/
+def stepCall (f : String) (M : Mod) (acc k b : Nat) : Prog isa :=
+  .seq (.block [.vop (.ins .d2 .v29 0 .x30), .movz .x .x1 (BitVec.ofNat 16 (k + 1)) 0,
+      .movz .x .x2 (BitVec.ofNat 16 b) 0]) <|
+    .seq (.call f (stepFn M acc)) (.block [.umov .x .x30 .v29 0])
+
+/-! ## Larger fields -/
+
+/-- `[o] = [a] [b] R⁻¹`, by calls of the field's functions. -/
+def prod (P : ChainCfg) (o a b : Nat) : Prog isa := opProgRaw P.M (.mul o a b)
+
+def squares (P : ChainCfg) (k : Nat) : Prog isa :=
   .seq (.block [.movz .x .x19 (BitVec.ofNat 16 k) 0])
-    (.loop (.seq (.block [decCounter]) (mul P P.acc P.acc P.acc)) (.nonzero .x .x19))
+    (.loop (.seq (.block [decCounter]) (prod P P.acc P.acc P.acc)) (.nonzero .x .x19))
 
- def step (P : ChainCfg) : Nat × Nat → Prog isa
-  | (k, d) => .seq (if k = 0 then .block [] else squares P k)
-    (if d = 0 then .block [] else mul P P.acc P.acc (P.slot ((d - 1) / 2)))
+/-! ## Operations -/
 
- def linearSteps (P : ChainCfg) : List (Nat × Nat) → Prog isa
+/-- `acc = acc^(2^k)`, for `1 ≤ k`. -/
+def sqN (P : ChainCfg) (k : Nat) : Prog isa :=
+  match stepName P.M with
+  | some f => stepCall f P.M P.acc (k - 1) P.acc
+  | none => squares P k
+
+/-- `acc = acc^(2^k) [b]`. -/
+def sqMul (P : ChainCfg) (k b : Nat) : Prog isa :=
+  match stepName P.M with
+  | some f => stepCall f P.M P.acc k b
+  | none => .seq (if k = 0 then .block [] else squares P k) (prod P P.acc P.acc b)
+
+def runOp (P : ChainCfg) : Op → Prog isa
+  | .load i => .block (copy P.M.n P.acc (at' P i))
+  | .save i => .block (copy P.M.n (P.slot i) P.acc)
+  | .sq k => sqN P k
+  | .mul k i => sqMul P k (at' P i)
+
+def run (P : ChainCfg) : List Op → Prog isa
   | [] => .block []
-  | st :: rest => .seq (step P st) (linearSteps P rest)
+  | op :: rest => .seq (runOp P op) (run P rest)
 
-/-- Consecutive full windows equal to 15 at the start of the chain. -/
-def fullWindows : List (Nat × Nat) → Nat
-  | [] => 0
-  | st :: rest => if st = (4, 15) then fullWindows rest + 1 else 0
+/-! ## The operations of an exponent -/
 
-/-- A few squarings in straight-line code, leaving the window counter alone. -/
-def straightSquares (P : ChainCfg) : Nat → Prog isa
-  | 0 => .block []
-  | k + 1 => .seq (straightSquares P k) (mul P P.acc P.acc P.acc)
+/-- `x^(2^n - 1)` from `x^(2^(n/2) - 1)` in slot `0`, as often as doubling `1` gives `n`. -/
+def ones : Nat → List Op
+  | 0 => [.load 9]
+  | k + 1 => ones k ++ [.save 0, .mul (2 ^ k) 0]
 
-/-- One full window, with its four squarings unrolled. -/
-def fullWindow (P : ChainCfg) : Prog isa :=
-  .seq (straightSquares P 4) (mul P P.acc P.acc (P.slot 7))
+/-- The exponents with chains of their own. -/
+def specialOps : List (Nat × List Op) :=
+  [((Spec.P256.p + 1) / 4, ones 5 ++ [.mul 32 9, .mul 96 9, .sq 94]),
+    ((Spec.P192.p + 1) / 4, ones 7 ++ [.sq 62]),
+    (2 ^ 127, [.load 9, .sq 127]), (2 ^ 128 - 1, ones 7),
+    ((Spec.Secp256k1.p + 1) / 4, [.load 9, .mul 1 9, .save 0, .mul 1 9, .save 1, .mul 3 1, .mul 3 1, .mul 2 0,
+      .save 2, .mul 11 2, .save 3, .mul 22 3, .save 4, .mul 44 4, .save 5, .mul 88 5, .mul 44 4, .mul 3 1,
+      .mul 23 3, .mul 6 0, .sq 2]),
+    ((Spec.P384.p + 1) / 4, [.load 9, .mul 1 9, .save 0, .mul 1 9, .save 1, .mul 3 1, .save 2, .mul 6 2,
+      .mul 3 1, .save 2, .mul 15 2, .save 3, .mul 2 0, .save 4, .load 3, .mul 30 3, .save 5, .mul 60 5, .save 5,
+      .mul 120 5, .mul 15 2, .mul 33 4, .mul 64 9, .sq 30]),
+    ((Spec.P521.p + 1) / 4, [.load 9, .sq 519])]
 
-/-- Repeated full windows share one loop body and the existing x19 counter. -/
-def repeatWindows (P : ChainCfg) (n : Nat) : Prog isa :=
-  .seq (.block [.movz .x .x19 (BitVec.ofNat 16 n) 0])
-    (.loop (.seq (fullWindow P) (.block [decCounter])) (.nonzero .x .x19))
+/-- A window's operation. -/
+def windowOp : Nat × Nat → Op
+  | (k, d) => if d = 0 then .sq k else .mul k ((d - 1) / 2)
 
-/-- Long initial runs with inline products share one window body. The
-threshold leaves short runs inline; calls already keep larger fields compact. -/
-def steps (P : ChainCfg) (sts : List (Nat × Nat)) : Prog isa :=
-  let n := fullWindows sts
-  if Mont.rootCallOf P.M = none ∧ 16 ≤ n ∧ n < 2 ^ 16 then
-    .seq (repeatWindows P n) (linearSteps P (sts.drop n))
-  else linearSteps P sts
+/-- The odd powers up to `x¹⁵` in slots `0 … 7`, by `x²` in slot `8`, then the windows. -/
+def windowOps (P : ChainCfg) : List Op :=
+  [.load 9, .save 0, .sq 1, .save 8, .load 9] ++
+    (List.range 7).flatMap (fun i => [.mul 0 8, .save (i + 1)]) ++
+    [.load ((P.first - 1) / 2)] ++ P.steps.map windowOp
 
- def pow (P : ChainCfg) : Prog isa :=
-  .seq (table P) (.seq (.block (copy P.M.n P.acc (P.slot ((P.first - 1) / 2)))) (steps P P.steps))
+/-- The operations of `e`. -/
+def rootOps (P : ChainCfg) (e : Nat) : List Op :=
+  match specialOps.find? (·.1 == e) with
+  | some (_, ops) => ops
+  | none => windowOps P
+
+/-- `[acc] = [base]^e`. -/
+def pow (P : ChainCfg) (e : Nat) : Prog isa := run P (rootOps P e)
 
 end VG.Impl.EcKey.Compressed.AArch64.Chain

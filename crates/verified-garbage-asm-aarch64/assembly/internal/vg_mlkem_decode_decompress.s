@@ -10,24 +10,13 @@ vg_mlkem_decode_decompress:
 	sub x9, x1, #128
 	cbz x9, 22f
 	movz x9, #3329, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v16.4s, w9
 	movz x9, #512, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v17.4s, w9
 	movz x9, #65535, lsl #0
 	movk x9, #15, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v18.4s, w9
 	movz x9, #1023, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v19.4s, w9
 	movz x9, #256, lsl #0
 	movk x9, #770, lsl #16
@@ -50,9 +39,6 @@ vg_mlkem_decode_decompress:
 	movk x9, #65535, lsl #48
 	mov v21.d[1], x9
 	movz x11, #16, lsl #0
-	movk x11, #0, lsl #16
-	movk x11, #0, lsl #32
-	movk x11, #0, lsl #48
 24:
 	ldr q4, [x0, #0]
 	ldr w9, [x0, #16]
@@ -96,25 +82,13 @@ vg_mlkem_decode_decompress:
 	b 23f
 22:
 	movz x9, #3329, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v16.4s, w9
 	movz x9, #8, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v17.4s, w9
 	movz x9, #15, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v18.16b, w9
 	movi v19.2d, #0
 	movz x11, #8, lsl #0
-	movk x11, #0, lsl #16
-	movk x11, #0, lsl #32
-	movk x11, #0, lsl #48
 25:
 	ldr q0, [x0, #0]
 	and v1.16b, v0.16b, v18.16b
@@ -173,45 +147,25 @@ vg_mlkem_decode_decompress:
 	b 21f
 20:
 	movz x9, #3329, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v16.4s, w9
 	movz x9, #1, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v17.4s, w9
 	movz x9, #1, lsl #0
-	movk x9, #0, lsl #16
 	movk x9, #2, lsl #32
-	movk x9, #0, lsl #48
 	dup v18.2d, x9
 	movz x9, #4, lsl #0
-	movk x9, #0, lsl #16
 	movk x9, #8, lsl #32
-	movk x9, #0, lsl #48
 	mov v18.d[1], x9
 	movz x9, #16, lsl #0
-	movk x9, #0, lsl #16
 	movk x9, #32, lsl #32
-	movk x9, #0, lsl #48
 	dup v19.2d, x9
 	movz x9, #64, lsl #0
-	movk x9, #0, lsl #16
 	movk x9, #128, lsl #32
-	movk x9, #0, lsl #48
 	mov v19.d[1], x9
 	movz x9, #1665, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v20.4s, w9
 	movi v21.2d, #0
 	movz x11, #2, lsl #0
-	movk x11, #0, lsl #16
-	movk x11, #0, lsl #32
-	movk x11, #0, lsl #48
 26:
 	ldr q22, [x0, #0]
 	dup v0.16b, v22.b[0]

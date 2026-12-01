@@ -18,8 +18,6 @@ vg_mldsa_bit_pack:
 	add x2, x3, #0
 	movz x13, #57345, lsl #0
 	movk x13, #127, lsl #16
-	movk x13, #0, lsl #32
-	movk x13, #0, lsl #48
 	sub x9, x4, #96
 	cbz x9, 210f
 	sub x9, x4, #128
@@ -30,8 +28,6 @@ vg_mldsa_bit_pack:
 	cbz x9, 216f
 	movz x12, #0, lsl #0
 	movk x12, #8, lsl #16
-	movk x12, #0, lsl #32
-	movk x12, #0, lsl #48
 	movz x11, #128, lsl #0
 218:
 	movz x9, #0, lsl #0
@@ -64,8 +60,6 @@ vg_mldsa_bit_pack:
 216:
 	movz x12, #0, lsl #0
 	movk x12, #2, lsl #16
-	movk x12, #0, lsl #32
-	movk x12, #0, lsl #48
 	movz x11, #64, lsl #0
 219:
 	movz x9, #0, lsl #0
@@ -118,9 +112,6 @@ vg_mldsa_bit_pack:
 	b 215f
 214:
 	movz x12, #4096, lsl #0
-	movk x12, #0, lsl #16
-	movk x12, #0, lsl #32
-	movk x12, #0, lsl #48
 	movz x11, #32, lsl #0
 220:
 	movz x9, #0, lsl #0
@@ -205,9 +196,6 @@ vg_mldsa_bit_pack:
 	b 213f
 212:
 	movz x12, #4, lsl #0
-	movk x12, #0, lsl #16
-	movk x12, #0, lsl #32
-	movk x12, #0, lsl #48
 	movz x11, #128, lsl #0
 221:
 	movz x9, #0, lsl #0
@@ -232,9 +220,6 @@ vg_mldsa_bit_pack:
 	b 211f
 210:
 	movz x12, #2, lsl #0
-	movk x12, #0, lsl #16
-	movk x12, #0, lsl #32
-	movk x12, #0, lsl #48
 	movz x11, #32, lsl #0
 222:
 	movz x9, #0, lsl #0
@@ -301,13 +286,9 @@ vg_mldsa_bit_pack:
 	add x2, x3, #0
 	movz x9, #0, lsl #0
 	movk x9, #8, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v16.4s, w9
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v17.4s, w9
 	movz x15, #64, lsl #0
 223:
@@ -343,13 +324,9 @@ vg_mldsa_bit_pack:
 	add x2, x3, #0
 	movz x9, #0, lsl #0
 	movk x9, #2, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v16.4s, w9
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v17.4s, w9
 	movz x15, #64, lsl #0
 224:
@@ -381,14 +358,9 @@ vg_mldsa_bit_pack:
 24:
 	add x2, x3, #0
 	movz x9, #4096, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v16.4s, w9
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v17.4s, w9
 	movz x15, #32, lsl #0
 225:
@@ -439,14 +411,9 @@ vg_mldsa_bit_pack:
 22:
 	add x2, x3, #0
 	movz x9, #4, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v16.4s, w9
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v17.4s, w9
 	movz x9, #1024, lsl #0
 	movk x9, #3080, lsl #16
@@ -470,8 +437,6 @@ vg_mldsa_bit_pack:
 	mov v19.d[1], x10
 	movz x9, #255, lsl #0
 	movk x9, #255, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v20.4s, w9
 	movz x15, #16, lsl #0
 226:
@@ -513,14 +478,9 @@ vg_mldsa_bit_pack:
 20:
 	add x2, x3, #0
 	movz x9, #2, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v16.4s, w9
 	movz x9, #57345, lsl #0
 	movk x9, #127, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	dup v17.4s, w9
 	movz x15, #32, lsl #0
 227:

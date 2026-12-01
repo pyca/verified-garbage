@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 public import VerifiedGarbage.Proof.TripleDes.AArch64.ConstantTime
 public import VerifiedGarbage.Proof.TripleDes.AArch64.Bitsliced.Sbox
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -290,13 +291,11 @@ end
 /-!
 # The batch, called
 
-The batch is the internal function `batchName d` (`batchContract`): from the
-schedule's 384 bytes at `x0`, readable, and the 1024 bytes of state words at
-`x4`, writable, it enciphers each of the 128 blocks there (`batch_correct`,
-from `batch_ok`), and writes no register the calling convention preserves,
-no low half of a vector register it preserves, and no register but `x5`,
-`x7`, `x9` and `x10` (`batch_clobbers`). `batchCall_ok`: its call, with the
-return address kept in `x14` across it, which then changes too.
+The batch is the internal function `vg_triple_des_batch`. `batchCall_ok`: its
+call, in the direction `d`, from the schedule's 384 bytes at `x0`, readable,
+and the 1024 bytes of state words at `x4`, writable, enciphers each of the
+128 blocks there (`batch_ok`), and changes only the registers the batch
+writes, the linkage registers and `x14`, which keeps the return address.
 -/
 
 @[expose] public section
@@ -307,38 +306,7 @@ open VG VG.AArch64 VG.AArch64.RegUpd VG.Impl.TripleDes.AArch64.BitsliceNeon
 open VG.Spec.TripleDes
 open VG.Proof.TripleDes.Bitslice (blockOut wAt)
 
-/-- The batch's contract as an internal function. -/
-def batchContract (d : Direction) : Contract isa where
-  pre s := s.rd = [⟨s.gpr .x0, 384⟩] ∧ s.wr = [stateR s] ∧ (⟨s.gpr .x0, 384⟩ : Region).Disjoint (stateR s)
-  post s s' := (∀ b < 128, blockAt s'.mem (wAt (s.gpr .x4) b) =
-    blockOut (scheduleAt s.mem (s.gpr .x0)) d (blockAt s.mem (wAt (s.gpr .x4) b))) ∧
-    ∀ r, r ≠ .x5 → r ≠ .x7 → r ≠ .x9 → r ≠ .x10 → s'.gpr r = s.gpr r
-  pub := PublicRegs [.x0, .x4]
-
-private theorem batch_checks (d : Direction) :
-    (batch d).allInstrs keepsV = true ∧ (batch d).noFrames = true := by
-  cases d
-  · exact ⟨by lit_decide, by lit_decide⟩
-  · exact ⟨by lit_decide, by lit_decide⟩
-
-theorem batch_correct (d : Direction) (s : State) (hs : (batchContract d).pre s) :
-    ∃ t s', Exec isa (batch d) s t s' ∧ abiPreserved s s' ∧ (batchContract d).post s s' := by
-  obtain ⟨hrd, hwr, hsep⟩ := hs
-  obtain room : Room s := StraightV.Ok.of_off (r := stateR s) (off := 0)
-    (by rw [hwr]; exact List.mem_singleton_self _)
-    (by show s.gpr .x4 = s.gpr .x4 + BitVec.ofNat 64 0; exact (BitVec.add_zero _).symm)
-    (by show 0 + 16 * 64 ≤ 1024; decide) (by show 1024 < 2 ^ 64; decide)
-  obtain sched : Sched s := ⟨fun i hi => by
-      rw [hrd]
-      exact ⟨_, List.mem_append_left _ (List.mem_singleton_self _),
-        Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩, hsep⟩
-  obtain ⟨t, s', he, P⟩ := batch_ok d room sched
-  obtain hp : ∀ r ∈ preserved, r ≠ .x5 ∧ r ≠ .x7 ∧ r ≠ .x9 ∧ r ≠ .x10 := by decide
-  exact ⟨t, s', he, ⟨fun r hr => P.gpr r (hp r hr).1 (hp r hr).2.1 (hp r hr).2.2.1 (hp r hr).2.2.2,
-    P.sp, Exec.preservedV he (batch_checks d).1⟩, P.out, P.gpr⟩
-
-/-- What the call of the batch leaves: `BatchPost`, but `x14`, `x16` and
-`x17` too may change. -/
+/-- What the call of the batch leaves. -/
 structure BatchCallPost (d : Direction) (s s' : State) : Prop where
   out : ∀ b < 128, blockAt s'.mem (wAt (s.gpr .x4) b) =
     blockOut (scheduleAt s.mem (s.gpr .x0)) d (blockAt s.mem (wAt (s.gpr .x4) b))
@@ -349,51 +317,77 @@ structure BatchCallPost (d : Direction) (s s' : State) : Prop where
   sp : s'.sp = s.sp
   frame : Frame [stateR s] s.mem s'.mem
 
+private theorem batchArgs_run (d : Direction) (s : State) :
+    ∃ s', runBlock isa (batchArgs d) s = some s' ∧
+      s'.gpr .x5 = keyA (s.gpr .x0) (compAt d 0) (dirAt d 0) 0 ∧ s'.gpr .x7 = stepOf d ∧
+      (∀ r, r ≠ .x5 → r ≠ .x7 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      s'.sp = s.sp := by
+  cases d
+  · let a := s.write .x .x5 (s.read .x .x0 + BitVec.ofNat _ 0)
+    let b := a.write .x .x7 ((8 : BitVec 16).setWidth 64 <<< (16 * 0))
+    refine ⟨b, ?_, ?_, rfl, fun r h5 h7 => ?_, rfl, rfl, rfl, rfl⟩
+    · rw [batchArgs, runBlock_cons, exec_addImm_x (by decide), runStep_some, runBlock_cons,
+        show exec (.movz .x .x7 8 0) a = some b from rfl, runStep_some, runBlock_nil]
+    · simp only [b, a, gpr_write_of_ne _ _ _ (by decide : Reg.x5 ≠ .x7), gpr_write_self, State.read,
+        BitVec.setWidth_eq]
+      rfl
+    · simp only [b, a, gpr_write_of_ne _ _ _ h5, gpr_write_of_ne _ _ _ h7]
+  · let a := s.write .x .x5 (s.read .x .x0 + BitVec.ofNat _ 376)
+    let b := a.write .x .x7 ((0 : BitVec 16).setWidth 64 <<< (16 * 0))
+    let c := b.write .x .x7 (b.read .x .x7 - BitVec.ofNat _ 8)
+    refine ⟨c, ?_, ?_, rfl, fun r h5 h7 => ?_, rfl, rfl, rfl, rfl⟩
+    · rw [batchArgs, runBlock_cons, exec_addImm_x (by decide), runStep_some, runBlock_cons,
+        show exec (.movz .x .x7 0 0) a = some b from rfl, runStep_some, runBlock_cons,
+        exec_subImm_x (by decide), runStep_some, runBlock_nil]
+    · simp only [c, b, a, gpr_write_of_ne _ _ _ (by decide : Reg.x5 ≠ .x7), gpr_write_self, State.read,
+        BitVec.setWidth_eq]
+      rfl
+    · simp only [c, b, a, gpr_write_of_ne _ _ _ h5, gpr_write_of_ne _ _ _ h7]
+
 /-- `batchCall d`: the batch called, the return address kept in `x14`. -/
 theorem batchCall_ok (d : Direction) {s : State} (hW : Covers [stateR s] s.wr)
     (hR : Covers [⟨s.gpr .x0, 384⟩] (s.rd ++ s.wr)) (hsep : (⟨s.gpr .x0, 384⟩ : Region).Disjoint (stateR s)) :
     WP isa (batchCall d) s (BatchCallPost d s) := by
-  let s₁ := s.write .x .x14 (s.read .x .x30 + BitVec.ofNat _ 0)
-  obtain g₁ : ∀ r, r ≠ .x14 → s₁.gpr r = s.gpr r := fun r hr => gpr_write_of_ne _ _ _ hr
-  obtain x14₁ : s₁.gpr .x14 = s.gpr .x30 := by
-    simp only [s₁, gpr_write_self, State.read, BitVec.setWidth_eq]; exact BitVec.add_zero _
-  refine WP.seq (WP.of_runBlock ⟨s₁, by rw [runBlock_cons, exec_addImm_x (by decide), runStep_some,
-    runBlock_nil], ?_⟩)
-  obtain x0₁ : s₁.gpr .x0 = s.gpr .x0 := g₁ _ (by decide)
-  obtain st₁ : stateR s₁ = stateR s := by simp only [stateR, g₁ .x4 (by decide)]
-  refine WP.seq (WP.call (s := s₁) (k := batchContract d) (batch_correct d) (rd := [⟨s.gpr .x0, 384⟩])
-    (wr := [stateR s]) ?_ (Covers.append_left hR (Covers.right hW)) hW
-    (fun s₂ hrd hwr hsp hf _ _ hpost => ?_) (batch_checks d).2)
-  · show (⟨s₁.callEntry.gpr .x0, 384⟩ : Region) :: [] = [⟨s.gpr .x0, 384⟩] ∧
-      [stateR s] = [stateR s₁.callEntry] ∧ _
-    rw [State.callEntry_gpr _ (by decide : Reg.x0 ∉ linkRegs), x0₁,
-      show stateR s₁.callEntry = stateR s by
-        simp only [stateR, State.callEntry_gpr _ (by decide : Reg.x4 ∉ linkRegs), g₁ .x4 (by decide)]]
-    exact ⟨rfl, rfl, hsep⟩
-  · obtain ⟨post, pg⟩ := hpost
-    simp only [State.withRegions_gpr, State.withRegions_mem, State.callEntry_mem,
-      State.callEntry_gpr _ (by decide : Reg.x0 ∉ linkRegs),
-      State.callEntry_gpr _ (by decide : Reg.x4 ∉ linkRegs), x0₁, g₁ .x4 (by decide)] at post pg
-    obtain gk : ∀ r, r ≠ .x5 → r ≠ .x7 → r ≠ .x9 → r ≠ .x10 → r ≠ .x16 → r ≠ .x17 → r ≠ .x30 →
-        s₂.gpr r = s₁.gpr r := fun r a b c e f g k => by
-      rw [pg r a b c e, State.callEntry_gpr _ (by
-        simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨f, g, k⟩)]
-    let s₃ := s₂.write .x .x30 (s₂.read .x .x14 + BitVec.ofNat _ 0)
-    refine WP.of_runBlock ⟨s₃, by rw [runBlock_cons, exec_addImm_x (by decide), runStep_some,
-      runBlock_nil], ?_⟩
-    obtain x14₂ : s₂.gpr .x14 = s.gpr .x30 := (gk _ (by decide) (by decide) (by decide) (by decide)
-      (by decide) (by decide) (by decide)).trans x14₁
-    refine ⟨fun b hb => ?_, fun r a b c e f g k => ?_, hrd, hwr, hsp, ?_⟩
-    · show blockAt s₂.mem _ = _
-      rw [post b hb]
-      simp only [s₁, State.write]
-    · by_cases h30 : r = .x30
-      · subst h30
-        simp only [s₃, gpr_write_self, State.read, BitVec.setWidth_eq]
-        exact (BitVec.add_zero _).trans x14₂
-      · rw [show s₃.gpr r = s₂.gpr r from gpr_write_of_ne _ _ _ h30, gk r a b c e g k h30, g₁ r f]
-    · show Frame [stateR s] s.mem s₂.mem
-      exact hf
+  obtain ⟨s₁, run₁, x5₁, x7₁, g₁, mem₁, rd₁, wr₁, sp₁⟩ := batchArgs_run d s
+  refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
+  let s₂ := (s₁.write .x .x14 (s₁.gpr .x30)).callEntry
+  obtain g₂ : ∀ r, r ≠ .x14 → r ∉ linkRegs → s₂.gpr r = s₁.gpr r := fun r h hl =>
+    (State.callEntry_gpr _ hl).trans (gpr_write_of_ne _ _ _ h)
+  have x0₂ : s₂.gpr .x0 = s.gpr .x0 :=
+    (g₂ _ (by decide) (by decide)).trans (g₁ _ (by decide) (by decide))
+  have x4₂ : s₂.gpr .x4 = s.gpr .x4 :=
+    (g₂ _ (by decide) (by decide)).trans (g₁ _ (by decide) (by decide))
+  have st₂ : stateR s₂ = stateR s := by simp only [stateR, x4₂]
+  have mem₂ : s₂.mem = s.mem := mem₁
+  have rd₂ : s₂.rd = s.rd := rd₁
+  have wr₂ : s₂.wr = s.wr := wr₁
+  have room : Room s₂ := ⟨fun k hk => by
+      have hk' : k < 64 := hk
+      rw [wr₂]
+      refine hW _ _ ⟨_, List.mem_singleton_self _, ?_⟩
+      show Region.Contains (stateR s) (StraightV.vAddr (s₂.gpr .x4) k) 16
+      rw [x4₂]
+      exact Offset.contains_base _ (by omega_using [hk']) (by omega_using [hk']), by decide⟩
+  have sched : Sched s₂ := ⟨fun i hi => by
+      rw [x0₂, rd₂, wr₂]
+      exact hR _ _ ⟨_, List.mem_singleton_self _, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩,
+    by rw [x0₂, st₂]; exact hsep⟩
+  refine CallLink.viaReg_wp ⟨by lit_decide, by lit_decide⟩ (by decide)
+    (batch_ok d (s := s₂) room sched (by rw [g₂ _ (by decide) (by decide), x5₁, x0₂])
+      (by rw [g₂ _ (by decide) (by decide), x7₁])) fun u P =>
+    ⟨fun b hb => ?_, fun r a b c e f g k => ?_, P.rd.trans rd₂, P.wr.trans wr₂, P.sp.trans sp₁, ?_⟩
+  · have := P.out b hb
+    rw [x4₂, x0₂, mem₂] at this
+    exact this
+  · by_cases h30 : r = .x30
+    · subst h30; rw [gpr_write_self, BitVec.setWidth_eq, g₁ _ (by decide) (by decide)]
+    · rw [gpr_write_of_ne _ _ _ h30, P.gpr r (by
+          simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨a, b, c, e, g, k⟩),
+        g₂ r f (by simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨g, k, h30⟩),
+        g₁ r a b]
+  · have := P.frame
+    rw [st₂, mem₂] at this
+    exact this
 
 end VG.Proof.TripleDes.AArch64.BitslicedNeon
 
@@ -853,41 +847,12 @@ theorem ecb_contract (d : Direction) (s : State) (hs : (contract d).pre s) :
   exact WP.mono (ecb_correct d ⟨hrd, hwr, keyData, keyBuf, dataBuf, fit⟩) fun s' h =>
     ecb_blocks _ _ _ _ _ _ h
 
-private theorem batch_keeps_x14 (d : Direction) : ∀ i ∈ instrs (batch d), clobbers i .x14 = false := by
-  have h : (batch d).allInstrs (fun i => !clobbers i .x14) = true := by
-    cases d
-    · lit_decide
-    · lit_decide
-  intro i hi
-  have := List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ h) i hi
-  revert this; cases clobbers i .x14 <;> simp
-
-/-- The state after a block, as a function. -/
-private theorem block_det {is : List Instr} {s s₁ s' : State} {t : List Leak} (h : Exec isa (.block is) s t s')
-    (e : runBlock isa is s = some s₁) : s' = s₁ := by
-  have w : WP isa (.block is) s fun x => x = s₁ := WP.of_runBlock ⟨s₁, e, rfl⟩
-  obtain ⟨t', s'', he, rfl⟩ := w
-  exact (Exec.det h he).2
-
-private theorem batchCall_keeps_aux (d : Direction) {s s₁ s₂ s' : State} {t₁ t₂ t₃ : List Leak}
-    (hA : Exec isa (.block [.addImm .x .x14 .x30 0]) s t₁ s₁)
-    (hC : Exec isa (.call (batchName d) (batch d)) s₁ t₂ s₂)
-    (hB : Exec isa (.block [.addImm .x .x30 .x14 0]) s₂ t₃ s') : s'.gpr .x30 = s.gpr .x30 := by
-  obtain ⟨a₁, e₁, r₁, -⟩ := Modes.AArch64.addImm_ok s .x14 .x30 (v := 0) (by decide)
-  obtain ⟨b₁, f₁, q₁, -⟩ := Modes.AArch64.addImm_ok s₂ .x30 .x14 (v := 0) (by decide)
-  rw [block_det hB f₁, q₁,
-    Exec.gpr (c := .call (batchName d) (batch d)) (fun i hi => batch_keeps_x14 d i hi) hC (.inr (by decide)),
-    block_det hA e₁, r₁, BitVec.add_zero, BitVec.add_zero]
-
 /-- The call of the batch keeps the return address, through `x14`
 (`Modes.AArch64.KeepsReg .x30 (batchCall d)`). -/
 theorem batchCall_keeps_x30 (d : Direction) :
-    ∀ s t s', Exec isa (batchCall d) s t s' → s'.gpr .x30 = s.gpr .x30 := by
-  intro s t s' h
-  cases h with
-  | seq hA hR =>
-    cases hR with
-    | seq hC hB => exact batchCall_keeps_aux d hA hC hB
+    ∀ s t s', Exec isa (batchCall d) s t s' → s'.gpr .x30 = s.gpr .x30 :=
+  Modes.AArch64.KeepsReg.seq (Modes.AArch64.keepsReg_of_regSafe (by cases d <;> decide))
+    (CallLink.viaReg_keeps_link (by lit_decide) (by decide))
 
 /-- The bitsliced ECB keeps the return address. -/
 theorem ecb_keeps_x30 (d : Direction) {s s' : State} {t : List Leak} (h : Exec isa (ecb d) s t s') :
