@@ -32,11 +32,10 @@ def build : Prog isa :=
     ([.movz .x .x19 2 0] : List Instr) ++ storeEntry)) <|
   .loop (buildStep) (.nonzero .x .x4)
 
-def double : Prog isa := EcdhDouble.program
 def add : Prog isa :=
   .seq (VerifyAllocated.program .cachedHead) (VerifyAllocated.program .jacTail)
 def dblStep : Prog isa :=
-  .seq (double) (.block [.subImm .x .x19 .x19 2048,.lsr .x .x4 .x19 11])
+  .seq EcdhDouble.call (.block [.subImm .x .x19 .x19 2048,.lsr .x .x4 .x19 11])
 /-- Four of the window's five doublings. -/
 def dbls : Prog isa :=
   .seq (.block [.movz .x .x4 8192 0,.add .x .x19 .x19 .x4])

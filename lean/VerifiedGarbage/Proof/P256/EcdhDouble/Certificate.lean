@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.AllocatedCall
 public import VerifiedGarbage.Impl.P256.EcdhDouble
 public import VerifiedGarbage.Proof.P256.VerifyAllocated.Case
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.Kernel
@@ -102,5 +103,31 @@ theorem ct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs
   rw [optimized_lit]
   exact VG.Taint.constantTime (A:=taint) (hc:=.block (List.replicate 5 (Taint.ofRegs [.x0])))
     (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by decide +kernel)
+
+theorem link : ∀ i ∈ instrs Impl.P256.EcdhDouble.program, vdstOf i ≠ some .v29 := by
+  have h : rightCode.lit.all (fun i => vdstOf i != some .v29)=true := by decide +kernel
+  intro i hi
+  have hi : i ∈ optimized := hi
+  rw [optimized_lit] at hi
+  simpa only [bne_iff_ne] using List.all_eq_true.mp h i hi
+
+/-- The doubling's function does what its body does. -/
+theorem call_wp {base : Addr} {W : List (Nat × Nat)} {P Q : State → Prop}
+    (hp : VG.Proof.Ecdsa.Verify.AArch64.AllocatedCall.Stable P)
+    (hq : VG.Proof.Ecdsa.Verify.AArch64.AllocatedCall.Stable Q)
+    (hb : ∀ s, P s → WP isa Impl.P256.EcdhDouble.program s fun t => AllocatedFrame allocatedRegs base W s t ∧ Q t)
+    {s : State} (hs : P s) :
+    WP isa Impl.P256.EcdhDouble.call s fun t => AllocatedFrame allocatedRegs base W s t ∧ Q t :=
+  VG.Proof.Ecdsa.Verify.AArch64.AllocatedCall.call_wp (v := .v29) hp hq link hb hs
+
+theorem call_ct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0]))
+    Impl.P256.EcdhDouble.call := fun _ _ _ _ _ _ _ _ h e₁ e₂ =>
+  (VG.Proof.Ecdsa.Verify.AArch64.AllocatedCall.call_relCT (P := AArch64.Taint.Agree (Taint.ofRegs [.x0]))
+    (Q := fun _ _ => True)
+    (fun k₁ k₂ _ _ ⟨hsp, hr⟩ => ⟨by rw [k₁.sp, k₂.sp, hsp], fun r hr' => by
+      have hx : r = .x0 := by simpa [Taint.mem_ofRegs] using hr'
+      rw [k₁.gpr _ (by rw [hx]; decide), k₂.gpr _ (by rw [hx]; decide), hr r hr']⟩)
+    (fun _ _ _ _ _ => trivial)
+    (fun _ _ _ _ _ _ h e₁ e₂ => ⟨ct _ _ _ _ _ _ trivial trivial h e₁ e₂, trivial⟩) _ _ _ _ _ _ h e₁ e₂).1
 
 end VG.Proof.P256.EcdhDouble.Certificate

@@ -1263,7 +1263,7 @@ theorem allocatedOps_timing (raw : RawCorrect) {base T : Addr} {P Q : Point C} {
     intro A j E
     dsimp only [P256Allocated.ops]
     have h := fieldWP_relCT (base:=base) (V:=jointLive cfg) (V':=jointLive cfg) (E:=E)
-      Proof.P256.EcdhDouble.Certificate.ct fun _ hi =>
+      Proof.P256.EcdhDouble.Certificate.call_ct fun _ hi =>
         WP.mono (double_field_ok hi) fun _ ⟨hk,it⟩ => ⟨it,hk.regs.sp⟩
     exact h.mono (fun _ _ h => h.1) (fun _ _ h => ⟨_,h⟩)
   peer := by

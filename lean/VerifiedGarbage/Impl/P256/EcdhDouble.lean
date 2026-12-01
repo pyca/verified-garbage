@@ -76,4 +76,7 @@ def code : List Instr := EcdhAllocatedCode.double
 
 def program : Prog isa := .block code
 
+/-- The doubling as the function ECDH's and verification's loops call. -/
+def call : Prog isa := .call "vg_p256_double" (pointFn program .v29)
+
 end VG.Impl.P256.EcdhDouble

@@ -201,17 +201,19 @@ theorem mixedTail_ok (raw : RawCorrect) {base : Addr} {V : List Nat} {E : Nat �
 /-- The fused doubling (ECDH's), on the joint loop's live slots. -/
 theorem double_field_ok {base : Addr} {E : Nat → Fe C} {s : State}
     (hi : Inv K.M base 8192 C.p Sl (jointLive cfg) E s) :
-    WP isa VG.Impl.P256.EcdhDouble.program s fun t =>
+    WP isa VG.Impl.P256.EcdhDouble.call s fun t =>
       Frame base Proof.P256.VerifyAllocated.work s t ∧ Inv K.M base 8192 C.p Sl (jointLive cfg)
         (runOps (operations .doubleRR) E) t := by
-  exact Proof.P256.EcdhDouble.program_ok rfl JointLayout.layout.lay JointLayout.layout.aligned
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) hi
+  exact Proof.P256.EcdhDouble.Certificate.call_wp (fun hk _ h => h.of_keeps hk allocatedRegs_x0)
+    (fun hk _ h => h.of_keeps hk allocatedRegs_x0)
+    (fun _ h => Proof.P256.EcdhDouble.program_ok rfl JointLayout.layout.lay JointLayout.layout.aligned
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) h) hi
 
 theorem double_ok (hC : Law C) (ha : AM3 C)
     {base : Addr} {E : Nat → Fe C} {s : State}
     (hi : Inv K.M base 8192 C.p Sl (jointLive cfg) E s) {P : Point C}
     (hP : onCurve C P=true) (hj : InvJ C (E K.R.x) (E K.R.y) (E K.R.z) P) :
-    WP isa VG.Impl.P256.EcdhDouble.program s fun t =>
+    WP isa VG.Impl.P256.EcdhDouble.call s fun t =>
       Frame base work s t ∧ Inv K.M base 8192 C.p Sl (jointLive cfg)
         (runOps (operations .doubleRR) E) t ∧
       InvJ C (runOps (operations .doubleRR) E K.R.x) (runOps (operations .doubleRR) E K.R.y)

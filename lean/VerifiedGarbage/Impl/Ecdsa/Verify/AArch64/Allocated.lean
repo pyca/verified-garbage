@@ -50,7 +50,7 @@ def ops : Joint.Ops where
   table := VerifyTable.build
   cache := .block []
   digitQ := cachedDigit
-  double := EcdhDouble.program
+  double := EcdhDouble.call
   mixedAdd := mixedAdd
 
 def extra : List (Reg × Nat) := [(.x26,7800),(.x27,7808),(.x28,7816),(.x30,7824)]

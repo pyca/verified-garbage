@@ -862,7 +862,7 @@ theorem hotField_all_ok {k : Kind} (cert : VerifyAllocated.Case k) (hk : k≠.do
  theorem double_ok (hC : Law C) (ha : AM3 C) {base : Addr} {E : Nat → Fe C} {s : State}
     (hi : Inv M base 8192 C.p Sl live E s) {P : Point C}
     (hp : onCurve C P=true) (hj : InvJ C (E K.R.x) (E K.R.y) (E K.R.z) P) :
-    WP isa Impl.P256.EcdhJac.double s fun t =>
+    WP isa Impl.P256.EcdhDouble.program s fun t =>
       AllocatedFrame allocatedRegs base work s t ∧ Inv M base 8192 C.p Sl live (runOps (operations .doubleRR) E) t ∧
       InvJ C (runOps (operations .doubleRR) E K.R.x) (runOps (operations .doubleRR) E K.R.y)
         (runOps (operations .doubleRR) E K.R.z) (add P P) := by
@@ -945,10 +945,17 @@ open Spec.Weierstrass
 
 theorem double_state (hC : Law C) (ha : AM3 C) {base : Addr} {P Q : Point C} {k : Nat}
     (hQ : onCurve C Q=true) {s : State} (hs : RState base P Q k s) :
-    WP isa Impl.P256.EcdhJac.double s fun t =>
+    WP isa Impl.P256.EcdhDouble.program s fun t =>
       AllocatedFrame allocatedRegs base work s t ∧ RState base P (add Q Q) k t := by
   exact WP.mono (double_ok hC ha hs.field hQ hs.point) fun t ⟨kt,hi,hp⟩ =>
     ⟨kt,hs.next (kt.widenRegs allocated_regs) hi hp⟩
+
+theorem doubleCall_state (hC : Law C) (ha : AM3 C) {base : Addr} {P Q : Point C} {k : Nat}
+    (hQ : onCurve C Q=true) {s : State} (hs : RState base P Q k s) :
+    WP isa Impl.P256.EcdhDouble.call s fun t =>
+      AllocatedFrame allocatedRegs base work s t ∧ RState base P (add Q Q) k t :=
+  EcdhDouble.Certificate.call_wp (P := RState base P Q k) (fun hk _ h => h.of_keeps hk allocatedRegs_x0)
+    (fun hk _ h => h.of_keeps hk allocatedRegs_x0) (fun _ h => double_state hC ha hQ h) hs
 
 theorem doubles_ok (hC : Law C) (ha : AM3 C) {base : Addr} {P Q : Point C} {k j : Nat}
     (hQ : onCurve C Q=true) (hj : j<52) {s : State} (hs : RState base P Q k s)
@@ -967,7 +974,7 @@ theorem doubles_ok (hC : Law C) (ha : AM3 C) {base : Addr} {P Q : Point C} {k j 
     obtain ⟨fb,cb,b19⟩ := hi
     unfold Impl.P256.EcdhJac.dblStep
     apply WP.seq
-    refine WP.mono (double_state hC ha (hC.onCurve_mul hQ _) cb) fun d ⟨fd,cd⟩ => ?_
+    refine WP.mono (doubleCall_state hC ha (hC.onCurve_mul hQ _) cb) fun d ⟨fd,cd⟩ => ?_
     obtain d19 := (fd.regs.gpr .x19 allocatedRegs_x19).trans b19
     refine WP.mono (doubleCounter_ok d hq (by omega_using [hq5]) hj d19) fun t ⟨t19,t4,kt⟩ => ?_
     obtain ft : Frame base work d t := (AllocatedFrame.of_keeps kt).widenRegs (by decide)
