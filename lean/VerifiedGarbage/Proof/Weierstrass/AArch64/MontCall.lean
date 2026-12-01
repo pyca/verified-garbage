@@ -359,32 +359,30 @@ theorem clob4_link : ∀ r ∈ linkRegs, r ≠ .x30 → r ∈ clob 4 := by decid
 
 theorem lows4 : ∀ r ∈ (List.range 4).map (win 4 4), r ≠ .x30 := by decide
 
-/-- `[o] = [a] [b] R⁻¹ mod m` by a call of the product through registers. -/
-theorem mulRegsCall_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
-    (hM : ModOkA M size m s.mem base) (hA : ModA M) (h4 : M.n = 4) {f : String} {o a b : Nat}
-    (ho : o + 8 * M.n ≤ size) (ha : a + 8 * M.n ≤ size) (hb : b + 8 * M.n ≤ size) (ha4 : a < 4096) (hb4 : b < 4096)
-    (ho8 : o % 8 = 0) (ha8 : a % 8 = 0) (hb8 : b % 8 = 0) (hB : wordsVal s.mem base b M.n < m) :
-    WP isa (mulRegsCall f M o a b) s fun s' => OpKeep M base o s s' ∧ wordsVal s'.mem base o M.n < m ∧
-      wordsVal s'.mem base o M.n * 2 ^ (64 * M.n) % m =
+/-- The call of the product through registers, which leaves it in registers. -/
+theorem regsFn_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
+    (hM : ModOkA M size m s.mem base) (hA : ModA M) (h4 : M.n = 4) {f : String} {a b : Nat}
+    (ha : a + 8 * M.n ≤ size) (hb : b + 8 * M.n ≤ size)
+    (g14 : s.gpr .x14 = off base a) (g15 : s.gpr .x15 = off base b) (hB : wordsVal s.mem base b M.n < m) :
+    WP isa (.call f (mulRegsFn M)) s fun s' => (∀ r, r ∉ clob M.n → r ≠ .x30 → s'.gpr r = s.gpr r) ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.mem = s.mem ∧ s'.v = s.v ∧
+      regsVal s' ((List.range M.n).map (win M.n M.n)) < m ∧
+      regsVal s' ((List.range M.n).map (win M.n M.n)) * 2 ^ (64 * M.n) % m =
         wordsVal s.mem base a M.n * wordsVal s.mem base b M.n % m := by
   have hnw := hs.nowrap
   have hn10 : M.n < 10 := by omega_arith
-  rw [mulRegsCall]
-  refine WP.seq (WP.mono (regsArgs_ok s ha4 hb4) fun s₁ ⟨g14, g15, K₁, L₁⟩ => ?_)
-  have hs₁ := hs.of_keeps K₁ (by decide)
-  rw [hs.x0] at g14 g15
-  have hcov : Covers [⟨base, size⟩] s₁.wr := Covers.one ⟨_, hs₁.wr, by
+  have hcov : Covers [⟨base, size⟩] s.wr := Covers.one ⟨_, hs.wr, by
     have := hs.contains (d := 0) (n := size) (by omega_arith) (by omega_arith)
     simpa [off] using this⟩
   have hnv : ∀ r : VReg, ∀ i ∈ instrs (mulRegsFn M), vdstOf i ≠ some r := fun r i hi e => by
     rw [mulRegs_novec M _ _ _ _ i hi] at e; cases e
-  refine WP.seq (WP.callV (k := regsK M m size base a b s.mem) (fun t ⟨ht, e14, e15, em⟩ => ?_)
+  refine WP.callV (k := regsK M m size base a b s.mem) (fun t ⟨ht, e14, e15, em⟩ => ?_)
     (rd := []) (wr := [⟨base, size⟩]) ⟨⟨by
-        rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), hs₁.x0], by simp,
+        rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), hs.x0], by simp,
         hs.nowrap, hs.enc⟩, by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g14],
         by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g15],
-        by rw [State.withRegions_mem, State.callEntry_mem, K₁.mem]⟩
-      (Covers.right hcov) hcov ?_ rfl)
+        by rw [State.withRegions_mem, State.callEntry_mem]⟩
+      (Covers.right hcov) hcov ?_ rfl
   · have hMt : ModOkW M size m t.mem base := by rw [em]; exact hM.toW
     have hp : ∀ {d : Nat}, d + 8 * M.n ≤ size → ∀ e, e + 8 ≤ 8 * M.n → InRegions (t.rd ++ t.wr) (off base d + BitVec.ofNat 64 e) 8 :=
       fun {d} hd e he => by
@@ -401,25 +399,42 @@ theorem mulRegsCall_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base s
       rw [Code.allInstrs_eq]; exact List.all_eq_true.mpr fun i hi => by
         unfold keepsV; rw [mulRegs_novec M _ _ _ _ i hi])⟩, K, funext fun r => Exec.vec (hnv r) he, lt, v⟩
   intro s₂ r₂ w₂ p₂ _ _ _ _ ⟨K, V, lt, v⟩
-  have V' : s₂.v = s₁.v := V
   have eV : regsVal (s₂.withRegions [] [⟨base, size⟩]) ((List.range M.n).map (win M.n M.n)) =
       regsVal s₂ ((List.range M.n).map (win M.n M.n)) := regsVal_congr fun _ _ => by rw [State.withRegions_gpr]
   rw [eV] at lt v
-  have m₂ : s₂.mem = s.mem := by
-    have := K.mem
+  refine ⟨fun r hr h30 => ?_, r₂, w₂, p₂, ?_, V, lt, v⟩
+  · rw [h4] at hr
+    have e := K.gpr r (by rw [h4]; exact hr)
+    rw [State.withRegions_gpr, State.withRegions_gpr] at e
+    rw [e, State.callEntry_gpr _ (fun h => hr (clob4_link r h h30))]
+  · have := K.mem
     simp only [State.withRegions_mem, State.callEntry_mem] at this
-    rw [this, K₁.mem]
+    exact this
+
+/-- `[o] = [a] [b] R⁻¹ mod m` by a call of the product through registers. -/
+theorem mulRegsCall_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
+    (hM : ModOkA M size m s.mem base) (hA : ModA M) (h4 : M.n = 4) {f : String} {o a b : Nat}
+    (ho : o + 8 * M.n ≤ size) (ha : a + 8 * M.n ≤ size) (hb : b + 8 * M.n ≤ size) (ha4 : a < 4096) (hb4 : b < 4096)
+    (ho8 : o % 8 = 0) (hB : wordsVal s.mem base b M.n < m) :
+    WP isa (mulRegsCall f M o a b) s fun s' => OpKeep M base o s s' ∧ wordsVal s'.mem base o M.n < m ∧
+      wordsVal s'.mem base o M.n * 2 ^ (64 * M.n) % m =
+        wordsVal s.mem base a M.n * wordsVal s.mem base b M.n % m := by
+  rw [mulRegsCall]
+  refine WP.seq (WP.mono (regsArgs_ok s ha4 hb4) fun s₁ ⟨g14, g15, K₁, L₁⟩ => ?_)
+  have hs₁ := hs.of_keeps K₁ (by decide)
+  rw [hs.x0] at g14 g15
+  refine WP.seq (WP.mono (regsFn_ok (m := m) hs₁ (by rw [K₁.mem]; exact hM) hA h4 ha hb g14 g15 (by rw [K₁.mem]; exact hB))
+    fun s₂ ⟨g₂, r₂, w₂, p₂, m₂, V', lt, v⟩ => ?_)
+  rw [K₁.mem] at m₂ v
   rw [← List.singleton_append, WP.block_append_iff]
   refine WP.mono (lr_ok s₂) fun s₃ ⟨l₃, k₃⟩ => ?_
   have gpr₃ : ∀ r, r ∉ clob M.n → s₃.gpr r = s.gpr r := fun r hr => by
-    rw [h4] at hr
     by_cases h30 : r = .x30
     · subst h30; rw [l₃, V', L₁]
-    · have e := K.gpr r (by rw [h4]; exact hr)
-      rw [State.withRegions_gpr, State.withRegions_gpr] at e
-      rw [k₃.gpr _ (by simpa using h30), e, State.callEntry_gpr _ (fun h => hr (clob4_link r h h30)), K₁.gpr _ (by
-          intro h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-          rcases h with rfl | rfl <;> exact absurd hr (by decide))]
+    · rw [k₃.gpr _ (by simpa using h30), g₂ r hr h30, K₁.gpr _ (by
+        rw [h4] at hr
+        intro h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+        rcases h with rfl | rfl <;> exact absurd hr (by decide))]
   have hs₃ : Scr s₃ base size := ⟨by rw [gpr₃ _ (x0_not_clob _), hs.x0], by rw [k₃.wr, w₂, K₁.wr]; exact hs.wr,
     hs.nowrap, hs.enc⟩
   have lens : ((List.range M.n).map (win M.n M.n)).length = M.n := by simp
@@ -431,6 +446,69 @@ theorem mulRegsCall_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base s
   rw [rv] at e₄
   exact ⟨⟨fun r hr => by rw [k₄.gpr r (by simp), gpr₃ r hr], by rw [k₄.rd, k₃.rd, r₂, K₁.rd],
     by rw [k₄.wr, k₃.wr, w₂, K₁.wr], by rw [k₄.sp, k₃.sp, p₂, K₁.sp], fun x hx _ => by rw [O₄ x hx, k₃.mem, m₂]⟩,
+    by rw [e₄]; exact lt, by rw [e₄]; exact v⟩
+
+theorem storesR_novec (rn : Reg) : ∀ (ts : List Reg) (o : Nat), ∀ i ∈ storesR rn ts o, vdstOf i = none
+  | [], _, _, h => absurd h (by simp [storesR])
+  | t :: ts, o, i, h => by
+    rw [storesR] at h
+    rcases List.mem_cons.mp h with rfl | h
+    · rfl
+    · exact storesR_novec rn ts (o + 8) i h
+
+/-- The operands' addresses. -/
+theorem regsPtrs_ok (s : State) {a b : Nat} (ha : a < 4096) (hb : b < 4096) :
+    WP isa (.block [.addImm .x .x14 .x0 a, .addImm .x .x15 .x0 b]) s fun s₁ =>
+      s₁.gpr .x14 = off (s.gpr .x0) a ∧ s₁.gpr .x15 = off (s.gpr .x0) b ∧ Keeps [.x14, .x15] s s₁ ∧ s₁.v = s.v := by
+  apply WP.of_runBlock
+  simp only [exec, ha, hb, ↓reduceIte, runStep_some, runBlock_cons, runBlock_nil, State.read, Option.some.injEq,
+    exists_eq_left', RegUpd.gpr_write, reduceCtorEq, BitVec.setWidth_eq, Size.bits]
+  refine ⟨?_, ?_, ⟨fun r hr => ?_, rfl, rfl, rfl, rfl⟩, rfl⟩
+  · first | trivial | rfl
+  · first | trivial | rfl
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_write, hr.1, hr.2, ↓reduceIte]
+
+/-- What an operation keeps of a state but `x30`, which a call writes. -/
+structure LinkKeep (M : Mod) (base : Addr) (W : List Nat) (s s' : State) : Prop where
+  gpr : ∀ r, r ∉ clob M.n → r ≠ .x30 → s'.gpr r = s.gpr r
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+  sp : s'.sp = s.sp
+  v : s'.v = s.v
+  mem : ∀ x, (∀ w ∈ W, ofs base x < w ∨ w + 8 * M.n ≤ ofs base x) →
+    (ofs base x < M.tmp ∨ M.tmp + 8 * M.n ≤ ofs base x) → s'.mem x = s.mem x
+
+/-- `[o] = [a] [b] R⁻¹ mod m` by a call of the product through registers, which does not keep
+the link. -/
+theorem mulRegsBare_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
+    (hM : ModOkA M size m s.mem base) (hA : ModA M) (h4 : M.n = 4) {f : String} {o a b : Nat}
+    (ho : o + 8 * M.n ≤ size) (ha : a + 8 * M.n ≤ size) (hb : b + 8 * M.n ≤ size) (ha4 : a < 4096) (hb4 : b < 4096)
+    (ho8 : o % 8 = 0) (hB : wordsVal s.mem base b M.n < m) :
+    WP isa (mulRegsBare f M o a b) s fun s' => LinkKeep M base [o] s s' ∧ wordsVal s'.mem base o M.n < m ∧
+      wordsVal s'.mem base o M.n * 2 ^ (64 * M.n) % m =
+        wordsVal s.mem base a M.n * wordsVal s.mem base b M.n % m := by
+  rw [mulRegsBare]
+  refine WP.seq (WP.mono (regsPtrs_ok s ha4 hb4) fun s₁ ⟨g14, g15, K₁, V₁⟩ => ?_)
+  have hs₁ := hs.of_keeps K₁ (by decide)
+  rw [hs.x0] at g14 g15
+  refine WP.seq (WP.mono (regsFn_ok (m := m) hs₁ (by rw [K₁.mem]; exact hM) hA h4 ha hb g14 g15 (by rw [K₁.mem]; exact hB))
+    fun s₂ ⟨g₂, r₂, w₂, p₂, m₂, V₂, lt, v⟩ => ?_)
+  rw [K₁.mem] at m₂ v
+  have gpr₂ : ∀ r, r ∉ clob M.n → r ≠ .x30 → s₂.gpr r = s.gpr r := fun r hr h30 => by
+    rw [g₂ r hr h30, K₁.gpr _ (by
+        rw [h4] at hr
+        intro h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+        rcases h with rfl | rfl <;> exact absurd hr (by decide))]
+  have hs₂ : Scr s₂ base size := ⟨by rw [gpr₂ _ (x0_not_clob _) (by decide), hs.x0], by rw [w₂, K₁.wr]; exact hs.wr,
+    hs.nowrap, hs.enc⟩
+  have lens : ((List.range M.n).map (win M.n M.n)).length = M.n := by simp
+  refine WP.mono (WP.block_novec (storesR_novec _ _ _) (storesR_ok _ hs₂.ptrW (o := o) (by rw [lens]; exact ho) ho8 (by rw [h4]; decide)))
+    fun s₄ ⟨⟨e₄, k₄, O₄⟩, V₄⟩ => ?_
+  rw [lens] at e₄ O₄
+  exact ⟨⟨fun r hr h30 => by rw [k₄.gpr r (by simp), gpr₂ r hr h30], by rw [k₄.rd, r₂, K₁.rd],
+    by rw [k₄.wr, w₂, K₁.wr], by rw [k₄.sp, p₂, K₁.sp], by rw [V₄, V₂, V₁],
+    fun x hx _ => by rw [O₄ x (hx o (List.mem_singleton_self _)), m₂]⟩,
     by rw [e₄]; exact lt, by rw [e₄]; exact v⟩
 
 /-- `[o] = [a]^2 2^-384 mod p` by a call of `vg_p384_sqr_mod_p`, as the inline
