@@ -1513,6 +1513,10 @@ pub(crate) mod vg_mldsa_dot_inverse4;
 pub(crate) mod vg_mldsa_expand_mask_pair_sha3;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_expand_mask_poly.rs"]
+pub(crate) mod vg_mldsa_expand_mask_poly;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_fused_pair_h.rs"]
 pub(crate) mod vg_mldsa_fused_pair_h;
 
