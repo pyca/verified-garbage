@@ -487,3 +487,19 @@ pub(crate) mod vg_brainpoolp224r1_verify_add;
 #[rustfmt::skip]
 #[path = "internal/vg_ecdsa_brainpoolp224r1_sign_k.rs"]
 pub(crate) mod vg_ecdsa_brainpoolp224r1_sign_k;
+
+#[rustfmt::skip]
+#[path = "internal/vg_hmac_keys_16_64.rs"]
+pub(crate) mod vg_hmac_keys_16_64;
+
+#[rustfmt::skip]
+#[path = "internal/vg_hmac_keys_20_64.rs"]
+pub(crate) mod vg_hmac_keys_20_64;
+
+#[rustfmt::skip]
+#[path = "internal/vg_hmac_keys_32_64.rs"]
+pub(crate) mod vg_hmac_keys_32_64;
+
+#[rustfmt::skip]
+#[path = "internal/vg_hmac_keys_64_128.rs"]
+pub(crate) mod vg_hmac_keys_64_128;
