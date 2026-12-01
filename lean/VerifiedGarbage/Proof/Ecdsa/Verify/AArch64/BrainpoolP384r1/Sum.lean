@@ -27,6 +27,7 @@ addition by a call of `padd`) includes. -/
 abbrev sumW : List Nat := JointKit.sumW
 
 theorem sum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
+    (ha0 : c.C.a = 0 → tmv c.C c.n base s (c.sl AP) = 0)
     (hM : ModOkA c.MP' size c.C.p s.mem base) (hlt : ∀ i ∈ sumR, sv c base s i < c.C.p) :
     WP isa (sum c) s fun s' =>
       Scr s' base size ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c sumW) s.mem s'.mem ∧
@@ -35,6 +36,6 @@ theorem sum_full_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s bas
         rcbAdd (tmv c.C c.n base s (c.sl AP)) (tmv c.C c.n base s (c.sl EXPP))
           (tmv c.C c.n base s (c.sl UX)) (tmv c.C c.n base s (c.sl UY)) (tmv c.C c.n base s (c.sl UZ))
           (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY)) (tmv c.C c.n base s (c.sl RZ)) :=
-  JointKit.sum_full_ok hc hs hM hlt
+  JointKit.sum_full_ok hc hs ha0 hM hlt
 
 end VG.Proof.Ecdsa.Verify.AArch64.BrainpoolP384r1
