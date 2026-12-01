@@ -2139,11 +2139,6 @@ local macro "seal_verified_at" N:num : tactic => `(tactic| exact
 theorem seal_verified : Verified X86.target («seal» vg.callees) (Proof.AesGcm.sealScratchContract X86.abi 32) := by
   seal_verified_at 2560
 
-/-- `seal` over an implementation of CTR that leaves it with a working space of 768 bytes. -/
-theorem seal_verifiedS [WSize 768 vg.ctr.scr] :
-    Verified X86.target («seal» vg.callees) (Proof.AesGcm.sealScratchContract X86.abi 32 96) := by
-  seal_verified_at 768
-
 /-- A state satisfying `vg_aes_gcm_open`'s precondition: as `sealSat`, with
 a received tag of no bytes at `0x5000`. -/
 def openSat (N : Nat := 2560) : State where
@@ -2301,11 +2296,6 @@ theorem streamFinish_spSafe : (streamFinish vg.callees).all (fun i => !X86.isa.w
   decide +kernel
 
 theorem streamVerify_spSafe : (streamVerify vg.callees).all (fun i => !X86.isa.writesSp i) = true := by
-  simp only [absorb, absorbHead, absorbWhole, crypt, cryptTail, cryptWhole, ctrCall, finTag, firstFlush, flush, ghCall, ghash1, init, j0, j0hash, keyCall, lens, oneAad, oneCrypt, oneTag, streamAad, streamDecrypt, streamEncrypt, streamFinish, streamInit, streamVerify, tag, textAbsorb, tagOut, «open», openBody, «seal», Code.all, GcmImpl.callees, vg.ctr.spSafe, vg.ctr.expandSpSafe, vg.gh.spSafe,
-    Bool.true_and, Bool.and_true]
-  decide +kernel
-
-theorem seal_spSafe : («seal» vg.callees).all (fun i => !X86.isa.writesSp i) = true := by
   simp only [absorb, absorbHead, absorbWhole, crypt, cryptTail, cryptWhole, ctrCall, finTag, firstFlush, flush, ghCall, ghash1, init, j0, j0hash, keyCall, lens, oneAad, oneCrypt, oneTag, streamAad, streamDecrypt, streamEncrypt, streamFinish, streamInit, streamVerify, tag, textAbsorb, tagOut, «open», openBody, «seal», Code.all, GcmImpl.callees, vg.ctr.spSafe, vg.ctr.expandSpSafe, vg.gh.spSafe,
     Bool.true_and, Bool.and_true]
   decide +kernel

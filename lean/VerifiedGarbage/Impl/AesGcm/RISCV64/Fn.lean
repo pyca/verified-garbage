@@ -62,11 +62,6 @@ def streamVerifyBs : Prog isa :=
   scrubSel 32 [(2048, [(0, 256)]), (2048, [(0, 256)]), (128, [(0, 16)])]
     (withStackScratchArgs 2576 0 Impl.AesGcm.RISCV64.streamVerifyBs)
 
-/-- `vg_aes_gcm_seal_bitsliced`, then its cleanup. -/
-def sealBs : Prog isa :=
-  scrubSel 0 [(2048, [(0, 256)]), (2048, [(0, 256)]), (144, [(0, 18)])]
-    (withStackScratchArgs 2592 2 Impl.AesGcm.RISCV64.sealBs)
-
 /-- `vg_aes_gcm_open_bitsliced`, then its cleanup. -/
 def openBs : Prog isa :=
   scrubSel 32 [(2048, [(0, 256)]), (2048, [(0, 256)]), (144, [(0, 18)])]

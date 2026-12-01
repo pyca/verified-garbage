@@ -57,15 +57,6 @@ variable (v : GcmImpl) (hMK : MulKey) (hP : PrepPow) (gh : Gh8Ok)
 include hMK hP gh
 
 omit hP in
-theorem sealPwCode_framed (g : GhashWithImpl) :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackArgScratch 2592 2 (sealPwCode v g))
-      (Proof.AesGcm.sealWithPowersRoundsContract AArch64.abi 2592) := by
-  unfold sealPwCode
-  split
-  · exact Fast.sealPwS_framed v g hMK gh
-  · exact Fast.sealPw_framed v g hMK
-
-omit hP in
 theorem openPwCode_framed (g : GhashWithImpl) :
     Verified AArch64.target (Impl.StackScratch.AArch64.withStackArgScratch 2592 3 (openPwCode v g))
       (Proof.AesGcm.openWithPowersRoundsContract AArch64.abi 2592) := by
@@ -83,22 +74,6 @@ theorem openToPwCode_framed (g : GhashWithImpl) :
   · exact Fast.openToPwS_framed v g hMK gh
   · exact Fast.openToPw_framed v g hMK
 
-
-omit hP in
-theorem sealPwCode_framedW (g : GhashWithImpl) :
-    Verified AArch64.target (Impl.StackScratch.AArch64.withStackArgScratch (gcmPwWn v + 32) 2 (sealPwCode v g))
-      (Proof.AesGcm.sealWithPowersRoundsContract AArch64.abi (gcmPwWn v + 32)) := by
-  by_cases hs : v.stitch = true
-  · have ec : sealPwCode v g = Impl.AesGcm.AArch64.Stitch.sealWithPw v.callees g.fn := by simp [sealPwCode, hs]
-    rw [ec]
-    by_cases h0 : v.ctr.scratch = 0
-    · rw [show gcmPwWn v = 1024 by simp [gcmPwWn, hs, h0]]
-      exact Fast.sealPwS_framedW v g hMK gh (.inl rfl) (by omega)
-    · rw [show gcmPwWn v = 2560 by simp [gcmPwWn, gcmWn, hs, h0]]
-      exact Fast.sealPwS_framedW v g hMK gh (.inr rfl) (by rcases v.ctr.scratch_ok with h | h <;> omega)
-  · have ec : sealPwCode v g = Impl.AesGcm.AArch64.Fast.sealWithPw v.callees g.fn := by simp [sealPwCode, hs]
-    rw [ec, show gcmPwWn v = gcmWn v by simp [gcmPwWn, hs]]
-    exact Fast.sealPw_framedW v g hMK (by rcases gcmWn_cases v with h | h <;> simp [h]) (gcmWn_hv v)
 
 omit hP in
 theorem openPwCode_framedW (g : GhashWithImpl) :

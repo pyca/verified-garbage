@@ -49,9 +49,6 @@ public def artifacts : List (Artifact RISCV64.target) := [
   Spec.Gcm.streamVerifyBitslicedApi.artifact RISCV64.target {
     code := Impl.AesGcm.RISCV64.Fn.streamVerifyBs
     verified := Proof.AesGcm.RISCV64.streamVerifyBs_scrubbed },
-  Spec.Gcm.sealBitslicedApi.artifact RISCV64.target {
-    code := Impl.AesGcm.RISCV64.Fn.sealBs
-    verified := Proof.AesGcm.RISCV64.sealBs_scrubbed },
   Spec.Gcm.openBitslicedApi.artifact RISCV64.target {
     code := Impl.AesGcm.RISCV64.Fn.openBs
     verified := Proof.AesGcm.RISCV64.openBs_scrubbed },
