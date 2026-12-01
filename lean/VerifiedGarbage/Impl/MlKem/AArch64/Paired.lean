@@ -103,15 +103,18 @@ def zeroExtra (slot : Nat) (w16 : Bool := false) : Prog isa :=
  .seq (.block [.ldr .x .x3 .x19 slot,.ldr .x .x4 .x19 (slot+8)])
  (.ite (.zero .x .x4) (.block [])
   (.loop (.block [.movz .x .x13 0 0,.str .w .x13 .x3 0,.addImm .x .x3 .x3 (if w16 then 2 else 4),.subImm .x .x4 .x4 1]) (.nonzero .x .x4)))
-/-- The fourth block, and the fifth while either stream lacks candidates
-(`x6 = 0`), as a loop: `x30` (saved by `init`, restored at the end of the
-pair) is the number of blocks left after this one. -/
+/-- The fourth block, and the fifth when a stream still lacks candidates
+(`x6 = 0`) after it. -/
 def retry (sha3 : Bool) (w16 : Bool := false) : Prog isa :=
- .seq (.block [.movz .x .x30 1 0])
- (.loop (.seq (extraStep sha3 w16) (.block [.sub .x .x7 .x6 .x30,.lsr .x .x7 .x7 63,.movz .x .x30 0 0]))
-  (.nonzero .x .x7))
+ .seq (extraStep sha3 w16) (.ite (.zero .x .x6) (extraStep sha3 w16) (.block []))
 def extraPair (sha3 : Bool) (w16 : Bool := false) : Prog isa :=
  seqs [retry sha3 w16,.block [.logic .and .x .x24 .x24 .x6],zeroExtra 1680 w16,zeroExtra 1696 w16]
+
+/-- The call of `extraPair`, which few pairs need: one function for all of
+them. `init` has saved `x30`, which the call changes, and the pair's end
+restores it. -/
+def extraPairCall (sha3 : Bool) (w16 : Bool := false) : Prog isa :=
+ .call ("vg_mlkem_extra_pair" ++ (if w16 then "_w16" else "") ++ if sha3 then "_sha3" else "") (extraPair sha3 w16)
 
 def pair (sha3 : Bool) (L : KemLay) (keygen : Bool) (a : Nat) (w16 : Bool := false) : Prog isa :=
  let sb := if keygen then KG.SB else KEM.SB
@@ -119,7 +122,7 @@ def pair (sha3 : Bool) (L : KemLay) (keygen : Bool) (a : Nat) (w16 : Bool := fal
  let off := if keygen then KG.AH else KEM.AH
  seqs [.block (init sb ss a (a+1) L.k), squeeze sha3, .block rejConsts,
   rejectBoth (off+1024*a) (off+1024*(a+1)) w16,
-  .ite (.zero .x .x6) (extraPair sha3 w16) (.block []),
+  .ite (.zero .x .x6) (extraPairCall sha3 w16) (.block []),
   .block ((saved.zipIdx.reverse.map fun (r,i) => .ldr .x r .x19 (1800+8*i)))]
 def lastSample (sha3 : Bool) (L : KemLay) (keygen : Bool) (w16 : Bool := false) : Prog isa :=
  let sb := if keygen then KG.SB else KEM.SB
