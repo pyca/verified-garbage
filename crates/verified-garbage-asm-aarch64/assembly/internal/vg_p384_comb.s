@@ -40,9 +40,6 @@ vg_p384_comb:
 	eor x2, x2, x3
 	sub x2, x2, x3
 	movz x9, #128, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	and x3, x3, x9
 	add x2, x2, x3
 	movz x7, #0, lsl #0
@@ -1110,36 +1107,21 @@ vg_p384_comb:
 	movi v16.2d, #0
 	cmeq v16.2d, v16.2d, v19.2d
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	mov v20.d[0], x6
 	movz x6, #65535, lsl #0
 	movk x6, #65535, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
 	mov v20.d[1], x6
 	bit v0.16b, v20.16b, v16.16b
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
 	mov v20.d[0], x6
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	mov v20.d[1], x6
 	bit v1.16b, v20.16b, v16.16b
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	mov v20.d[0], x6
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	mov v20.d[1], x6
 	bit v2.16b, v20.16b, v16.16b
 	str q0, [x0, #1072]
@@ -1147,39 +1129,24 @@ vg_p384_comb:
 	str q2, [x0, #1104]
 	subs x4, x2, x5
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #1120]
 	movz x6, #65535, lsl #0
 	movk x6, #65535, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #1128]
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #1136]
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #1144]
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #1152]
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #1160]
 	movz x7, #0, lsl #0
@@ -1338,9 +1305,6 @@ vg_p384_comb:
 	eor x2, x2, x3
 	sub x2, x2, x3
 	movz x9, #128, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	and x3, x3, x9
 	add x2, x2, x3
 	movz x7, #0, lsl #0
@@ -2408,36 +2372,21 @@ vg_p384_comb:
 	movi v16.2d, #0
 	cmeq v16.2d, v16.2d, v19.2d
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	mov v20.d[0], x6
 	movz x6, #65535, lsl #0
 	movk x6, #65535, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
 	mov v20.d[1], x6
 	bit v0.16b, v20.16b, v16.16b
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
 	mov v20.d[0], x6
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	mov v20.d[1], x6
 	bit v1.16b, v20.16b, v16.16b
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	mov v20.d[0], x6
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	mov v20.d[1], x6
 	bit v2.16b, v20.16b, v16.16b
 	str q0, [x0, #1072]
@@ -2445,39 +2394,24 @@ vg_p384_comb:
 	str q2, [x0, #1104]
 	subs x4, x2, x5
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #1120]
 	movz x6, #65535, lsl #0
 	movk x6, #65535, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #1128]
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #1136]
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #1144]
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #1152]
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #1160]
 	movz x7, #0, lsl #0
@@ -2601,9 +2535,6 @@ vg_p384_comb:
 	eor x2, x2, x3
 	sub x2, x2, x3
 	movz x9, #128, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	and x3, x3, x9
 	add x2, x2, x3
 	sub x19, x19, #1
@@ -6788,9 +6719,6 @@ vg_p384_comb:
 	eor x2, x2, x3
 	sub x2, x2, x3
 	movz x9, #128, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	and x3, x3, x9
 	add x2, x2, x3
 	movz x7, #0, lsl #0
@@ -6940,9 +6868,6 @@ vg_p384_comb:
 	eor x2, x2, x3
 	sub x2, x2, x3
 	movz x9, #128, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	and x3, x3, x9
 	add x2, x2, x3
 	movz x7, #0, lsl #0
@@ -6950,36 +6875,21 @@ vg_p384_comb:
 	movi v16.2d, #0
 	cmeq v16.2d, v16.2d, v19.2d
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	mov v20.d[0], x6
 	movz x6, #65535, lsl #0
 	movk x6, #65535, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
 	mov v20.d[1], x6
 	bit v0.16b, v20.16b, v16.16b
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
 	mov v20.d[0], x6
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	mov v20.d[1], x6
 	bit v1.16b, v20.16b, v16.16b
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	mov v20.d[0], x6
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	mov v20.d[1], x6
 	bit v2.16b, v20.16b, v16.16b
 	str q3, [x0, #1024]
@@ -6990,39 +6900,24 @@ vg_p384_comb:
 	str q2, [x0, #1104]
 	subs x4, x2, x5
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #1120]
 	movz x6, #65535, lsl #0
 	movk x6, #65535, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #1128]
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #1136]
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #1144]
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #1152]
-	movz x6, #0, lsl #0
-	movk x6, #0, lsl #16
-	movk x6, #0, lsl #32
-	movk x6, #0, lsl #48
+	movz x6, #0, lsl #48
 	csel x6, x6, x7, hs
 	str x6, [x0, #1160]
 	movz x7, #0, lsl #0
@@ -10233,9 +10128,6 @@ vg_p384_comb:
 	eor x2, x2, x3
 	sub x2, x2, x3
 	movz x9, #128, lsl #0
-	movk x9, #0, lsl #16
-	movk x9, #0, lsl #32
-	movk x9, #0, lsl #48
 	and x3, x3, x9
 	add x2, x2, x3
 	movz x7, #0, lsl #0
@@ -10405,7 +10297,6 @@ vg_p384_comb:
 	sub x4, x7, #1
 	eor x3, x3, x4
 	movz x1, #1, lsl #0
-	movk x1, #0, lsl #16
 	movk x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	and x1, x1, x3
@@ -10414,40 +10305,26 @@ vg_p384_comb:
 	str x1, [x0, #784]
 	movz x1, #65535, lsl #0
 	movk x1, #65535, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	and x1, x1, x3
 	ldr x2, [x0, #792]
 	orr x1, x1, x2
 	str x1, [x0, #792]
 	movz x1, #1, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
 	and x1, x1, x3
 	ldr x2, [x0, #800]
 	orr x1, x1, x2
 	str x1, [x0, #800]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	and x1, x1, x3
 	ldr x2, [x0, #808]
 	orr x1, x1, x2
 	str x1, [x0, #808]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	and x1, x1, x3
 	ldr x2, [x0, #816]
 	orr x1, x1, x2
 	str x1, [x0, #816]
-	movz x1, #0, lsl #0
-	movk x1, #0, lsl #16
-	movk x1, #0, lsl #32
-	movk x1, #0, lsl #48
+	movz x1, #0, lsl #48
 	and x1, x1, x3
 	ldr x2, [x0, #824]
 	orr x1, x1, x2

@@ -45,7 +45,6 @@ vg_p256_check_point:
 	ldr x16, [x0, #1328]
 	ldr x17, [x0, #1336]
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	movz x12, #0, lsl #0
@@ -180,7 +179,6 @@ vg_p256_check_point:
 	ldr x16, [x0, #1328]
 	ldr x17, [x0, #1336]
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	movz x12, #0, lsl #0
@@ -503,7 +501,6 @@ vg_p256_check_point:
 	ldr x16, [x0, #1168]
 	ldr x17, [x0, #1176]
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	movz x12, #0, lsl #0
@@ -638,7 +635,6 @@ vg_p256_check_point:
 	ldr x16, [x0, #1168]
 	ldr x17, [x0, #1176]
 	movz x6, #1, lsl #0
-	movk x6, #0, lsl #16
 	movk x6, #65535, lsl #32
 	movk x6, #65535, lsl #48
 	movz x12, #0, lsl #0

@@ -286,6 +286,6 @@ def storeBytes (len n : Nat) (dst : Reg) (d a : Nat) : List Instr :=
 
 /-- `[x0 + o] = x`, `n` words, through `x1`. -/
 def setConst (n : Nat) (o x : Nat) : List Instr :=
-  (List.range n).flatMap fun j => const64 .x1 (BitVec.ofNat 64 (x >>> (64 * j))) ++ [st .x1 (o + 8 * j)]
+  (List.range n).flatMap (constStep o x)
 
 end VG.Impl.Weierstrass.AArch64
