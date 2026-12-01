@@ -156,7 +156,7 @@ theorem decryptP_scrubbed (c : Proof.Rsa.AArch64.CrtImpl) :
     (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
   have hv := decP_ok variants variants_ok c
   rw [fnsOf_hashes] at hv
-  exact verifiedScrubbedOfT (W := 3536) hv (decryptOk _ _) (by decide)
+  exact verifiedScrubbedOfTC (W := 3536) hv (decryptOk _ _) (by decide)
     (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hdit (fun _ _ h => contract_pub h) ht (.inr (.inl rfl))
 
 /-- `vg_rsa_oaep_encrypt_precomputed` as emitted, cleanup included. -/
@@ -171,7 +171,7 @@ theorem encrypt_scrubbed (c : Proof.Rsa.AArch64.PublicImpl) :
     (fun _ h => mem_tableFns h) c.side (Nat.le_of_eq c.depth) (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
   have hv := enc_ok variants variants_ok c
   rw [fnsOf_hashes] at hv
-  exact verifiedScrubbedOfT (W := 304) hv (encryptOk _ _) (by decide)
+  exact verifiedScrubbedOfTC (W := 304) hv (encryptOk _ _) (by decide)
     (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hdit (fun _ _ h => contract_pub h) ht (.inr (.inl rfl))
 
 end VG.Proof.RsaOaep.AArch64.Scrub

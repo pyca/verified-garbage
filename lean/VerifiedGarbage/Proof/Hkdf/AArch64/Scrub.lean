@@ -19,7 +19,7 @@ import VerifiedGarbage.Proof.HashTable.First
 Each function, generic over the HMAC implementations its table holds, which
 it calls indirectly, followed by its cleanup (`Impl.Hkdf.AArch64.Fn`),
 returns with every register it may leave secret cleared and the stack its
-contract gives it zeroed (`verifiedScrubbedOfTA`): its postcondition reads
+contract gives it zeroed (`verifiedScrubbedOfTAC`): its postcondition reads
 the memory on return only within the buffers it writes (`keyLocal`):
 `key`'s, through the streaming states' `Repr`, which depends on their bytes
 alone (`Proof.Hkdf.streamingOf_local`). What the cleanup needs of the code,
@@ -81,7 +81,7 @@ theorem key_scrubbed {vs : List MdHash} (hO : Proof.Hkdf.AArch64.OK vs) (hS : Pr
     VerifiedScrubbed target (Impl.Hkdf.AArch64.Fn.key (fnsOf vs)) (Proof.Hkdf.AArch64.specKey vs) 0 := by
   obtain ⟨hdit, ht, hd⟩ := (key_tfill hv).ok (fun _ h => mem_tableFns h)
     (d := (kFr + 32) / 16) (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
-  exact verifiedScrubbedOfTA (Proof.Hkdf.AArch64.key_spec hO hS) (keyOk vs) (by decide)
+  exact verifiedScrubbedOfTAC (Proof.Hkdf.AArch64.key_spec hO hS) (keyOk vs) (by decide)
     (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hdit
     (fun _ _ h => contract_pub h) ht (.inl rfl)
 
@@ -125,7 +125,7 @@ theorem extract_scrubbed {vs : List MdHash} (hO : Proof.Hkdf.AArch64.OK vs) (hS 
     VerifiedScrubbed target (Impl.Hkdf.AArch64.Fn.extract (fnsOf vs)) (Proof.Hkdf.AArch64.specExtract vs) 0 := by
   obtain ⟨hdit, ht, hd⟩ := (extract_tfill hv).ok (fun _ h => mem_tableFns h)
     (d := (xFr + 32) / 16) (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
-  exact verifiedScrubbedOfTA (Proof.Hkdf.AArch64.extract_spec hO hS) (extractOk vs) (by decide)
+  exact verifiedScrubbedOfTAC (Proof.Hkdf.AArch64.extract_spec hO hS) (extractOk vs) (by decide)
     (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hdit
     (fun _ _ h => contract_pub h) ht (.inl rfl)
 
@@ -166,7 +166,7 @@ theorem expand_scrubbed {vs : List MdHash} (hO : Proof.Hkdf.AArch64.OK vs) (hS :
     VerifiedScrubbed target (Impl.Hkdf.AArch64.Fn.expand (fnsOf vs)) (Proof.Hkdf.AArch64.specExpand vs) 0 := by
   obtain ⟨hdit, ht, hd⟩ := (expand_tfill hv).ok (fun _ h => mem_tableFns h)
     (d := (eFr + 32) / 16) (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
-  exact verifiedScrubbedOfTA (Proof.Hkdf.AArch64.expand_spec hO hS) (expandOk vs) (by decide)
+  exact verifiedScrubbedOfTAC (Proof.Hkdf.AArch64.expand_spec hO hS) (expandOk vs) (by decide)
     (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hdit
     (fun _ _ h => contract_pub h) ht (.inl rfl)
 

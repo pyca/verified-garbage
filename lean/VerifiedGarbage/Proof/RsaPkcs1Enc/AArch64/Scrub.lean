@@ -51,7 +51,7 @@ theorem encryptRandom_asked (v : Proof.Rsa.AArch64.PublicImpl) :
       (Impl.RsaPkcs1Enc.AArch64.Precomputed.code "" (.block [])))
     (by kernel_rfl) v.side (Nat.le_of_eq v.depth) (by kernel_rfl) (Nat.le_refl _) (by kernel_rfl)
     (Nat.le_of_ble_eq_true (by kernel_rfl))
-  exact verifiedScrubbedOf (W := 2208) (Rnd.code_verified (pdOf v) Enc.Pc.sat Rnd.sat)
+  exact verifiedScrubbedOfC (W := 2208) (Rnd.code_verified (pdOf v) Enc.Pc.sat Rnd.sat)
     (Proof.Rsa.AArch64.Scrub.pkcs1EncryptRandomOk _) (by decide)
     (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hs (.inr (.inl rfl))
 

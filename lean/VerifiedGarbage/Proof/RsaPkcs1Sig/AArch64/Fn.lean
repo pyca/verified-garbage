@@ -33,7 +33,7 @@ theorem signPrecomputed_scrubbed (v : CrtImpl) :
     (a := .call v.privPName v.privP) (b := .block []) (da := 203) (db := 0) (d := 275)
     (e := Impl.RsaPkcs1Sig.AArch64.Sign.codeP "" (.block [])) (by kernel_rfl) (privP_side v) (privP_depth v)
     (by kernel_rfl) (Nat.le_refl _) (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
-  exact verifiedScrubbedOfL (W := 4400) (Sgn.signPrecomputed_verified (privPOf v)) (Proof.Rsa.AArch64.Scrub.pkcs1SignOk _)
+  exact verifiedScrubbedOfLC (W := 4400) (Sgn.signPrecomputed_verified (privPOf v)) (Proof.Rsa.AArch64.Scrub.pkcs1SignOk _)
     (by decide) (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hs (.inr (.inl rfl))
 
 /-- `vg_rsa_pkcs1_verify_precomputed` as emitted, cleanup included. -/
@@ -44,7 +44,7 @@ theorem verifyPrecomputed_scrubbed (v : PublicImpl) :
     (a := .call v.name v.code) (b := .block []) (da := 0) (db := 0) (d := 134)
     (e := Impl.RsaPkcs1Sig.AArch64.Precomputed.code "" (.block [])) (by kernel_rfl) v.side (Nat.le_of_eq v.depth)
     (by kernel_rfl) (Nat.le_refl _) (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
-  exact verifiedScrubbedOf (W := 2144) (Pc.code_verified (pdOf v)) (Proof.Rsa.AArch64.Scrub.pkcs1VerifyOk _)
+  exact verifiedScrubbedOfC (W := 2144) (Pc.code_verified (pdOf v)) (Proof.Rsa.AArch64.Scrub.pkcs1VerifyOk _)
     (by decide) (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hs (.inr (.inl rfl))
 
 /-- `vg_rsa_pkcs1_recover_precomputed` as emitted, cleanup included. -/
@@ -55,7 +55,7 @@ theorem recoverPrecomputed_scrubbed (v : PublicImpl) :
     (a := .call v.name v.code) (b := .block []) (da := 0) (db := 0) (d := 134)
     (e := Impl.RsaPkcs1Sig.AArch64.RecoverPrecomputed.code "" (.block [])) (by kernel_rfl) v.side
     (Nat.le_of_eq v.depth) (by kernel_rfl) (Nat.le_refl _) (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
-  exact verifiedScrubbedOf (W := 2144) (RecPc.code_verified (pdOf v)) (Proof.Rsa.AArch64.Scrub.pkcs1RecoverOk _)
+  exact verifiedScrubbedOfC (W := 2144) (RecPc.code_verified (pdOf v)) (Proof.Rsa.AArch64.Scrub.pkcs1RecoverOk _)
     (by decide) (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hs (.inr (.inl rfl))
 
 end VG.Proof.RsaPkcs1Sig.AArch64

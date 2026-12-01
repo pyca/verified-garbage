@@ -97,7 +97,7 @@ end Hash
 
 namespace Fn
 
-open VG.Impl.Scrub.AArch64 (scrubOf)
+open VG.Impl.Scrub.AArch64 (scrubOf scrubOfC)
 open VG.Impl.StackScratch.AArch64 (withStackScratch)
 
 /-- `vg_hmac_<hash>_init`: for a key of at most a block (the common case),
@@ -115,7 +115,7 @@ def hmacFin (H : Hash) : Prog isa :=
 
 /-- `vg_pbkdf2_hmac_<hash>`, with its working space in a frame of its own. -/
 def pbkdf2 (H : Hash) : Prog isa :=
-  scrubOf (16 + 8 * H.anyW) 0 (withStackScratch (8 * H.anyW) .x7 H.pbkdf2)
+  scrubOfC (16 + 8 * H.anyW) 0 (withStackScratch (8 * H.anyW) .x7 H.pbkdf2)
 
 end Fn
 

@@ -101,13 +101,13 @@ end VG.Impl.RsaPkcs1Enc.AArch64.Front
 namespace VG.Impl.RsaPkcs1Enc.AArch64.Fn
 
 open VG.AArch64
-open VG.Impl.Scrub.AArch64 (scrubOf)
+open VG.Impl.Scrub.AArch64 (scrubOfC)
 
 /-- `Spec.RsaPkcs1Enc.decryptPrecomputedApi`'s function as emitted,
 calling `vg_rsa_pkcs1_decrypt_precomputed_body`'s code `callee` by `name`, then
 its cleanup: the registers the code may write cleared, and the 3776 bytes of
 stack its frames (288) and the callee (3488) use zeroed. -/
 def decryptPrecomputed (name : String) (callee : Prog isa) : Prog isa :=
-  scrubOf 3776 32 (Front.code name callee)
+  scrubOfC 3776 32 (Front.code name callee)
 
 end VG.Impl.RsaPkcs1Enc.AArch64.Fn

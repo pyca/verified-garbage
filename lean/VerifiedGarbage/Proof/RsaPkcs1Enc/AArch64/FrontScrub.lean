@@ -96,7 +96,7 @@ theorem front_scrubbed (h : Proof.Sha256.AArch64.Compress) (c : Proof.Rsa.AArch6
     (Nat.le_of_ble_eq_true (by kernel_rfl))
   have hdd : 16 * (decCode h c).aarch64Depth ≤ 3488 := by
     rw [front_depth] at hd; omega_arith
-  exact verifiedScrubbedOf (W := 3776) (front_verified (dec_verified h c) hdd satF) (frontOk _) (by decide)
+  exact verifiedScrubbedOfC (W := 3776) (front_verified (dec_verified h c) hdd satF) (frontOk _) (by decide)
     (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hs (.inr (.inl rfl))
 
 end VG.Proof.RsaPkcs1Enc.AArch64.Front
