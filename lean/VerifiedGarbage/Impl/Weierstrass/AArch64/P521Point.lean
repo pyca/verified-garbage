@@ -62,4 +62,9 @@ def double (M : Mod) (S : RcbSlots) (p o : Pt) : Prog isa := program M (doubleSt
 /-- `o = p + q`, for an affine `q`. -/
 def madd (M : Mod) (S : RcbSlots) (p q o : Pt) : Prog isa := program M (maddSteps S p q o)
 
+/-- Preserve the caller's link in an unused vector lane while calling a straight-line doubling. -/
+def callDouble (name : String) (body : Prog isa) : Prog isa :=
+  .seq (.block [.vop (.ins .d2 .v31 1 .x30)])
+    (.seq (.call name body) (.block [.umov .x .x30 .v31 1]))
+
 end VG.Impl.Weierstrass.AArch64.P521
