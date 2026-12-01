@@ -677,7 +677,7 @@ theorem raw_ok {C : Curve} (hC : C.p = p384) {base : Addr} {size : Nat} (hL : Wi
 theorem callDouble_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat}
     {body : Prog isa} {p o : Pt} {V : List Nat} (name : String) (hn : K.M.n = 6)
     (hb : DblSpec K C base size body p o V)
-    (hv : ∀ i ∈ instrs body, vdstOf i ≠ some .v31) :
+    (hv : ∀ i ∈ instrs body, vclobbers i .v31 = false) :
     DblSpec K C base size (VG.Impl.P384.EcdhDouble.callDouble name body) p o V := by
   intro E s hi
   have h0 : Reg.x0 ∉ clob K.M.n ++ winSaved K.M.n := by rw [hn]; decide
@@ -722,8 +722,8 @@ theorem dblsOk {C : Curve} (hC : C.p = p384) (hL : WinLay K 8192) (hA : WinA K)
     DblsOk K C base 8192 (some (callRD, callDR)) := by
   intro d hd
   cases hd
-  have vec : ∀ {body : Prog isa}, body.allInstrs (fun i => vdstOf i != some .v31) = true →
-      ∀ i ∈ instrs body, vdstOf i ≠ some .v31 := fun {body} h i hi => by
+  have vec : ∀ {body : Prog isa}, body.allInstrs (fun i => !vclobbers i .v31) = true →
+      ∀ i ∈ instrs body, vclobbers i .v31 = false := fun {body} h i hi => by
     have h' := List.all_eq_true.mp (by rw [← Code.allInstrs_eq]; exact h) i hi
     simpa using h'
   exact ⟨callDouble_ok _ rfl (raw_ok hC hL hA hm rawSlots_RD (by simp [dblVR]))

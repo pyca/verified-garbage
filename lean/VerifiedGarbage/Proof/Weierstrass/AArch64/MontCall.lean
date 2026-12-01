@@ -375,8 +375,8 @@ theorem regsFn_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
   have hcov : Covers [⟨base, size⟩] s.wr := Covers.one ⟨_, hs.wr, by
     have := hs.contains (d := 0) (n := size) (by omega_arith) (by omega_arith)
     simpa [off] using this⟩
-  have hnv : ∀ r : VReg, ∀ i ∈ instrs (mulRegsFn M), vdstOf i ≠ some r := fun r i hi e => by
-    rw [mulRegs_novec M _ _ _ _ i hi] at e; cases e
+  have hnv : ∀ r : VReg, ∀ i ∈ instrs (mulRegsFn M), vclobbers i r = false := fun r i hi =>
+    vclobbers_of_none (mulRegs_novec M _ _ _ _ i hi) r
   refine WP.callV (k := regsK M m size base a b s.mem) (fun t ⟨ht, e14, e15, em⟩ => ?_)
     (rd := []) (wr := [⟨base, size⟩]) ⟨⟨by
         rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), hs.x0], by simp,
@@ -398,7 +398,7 @@ theorem regsFn_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
     rw [wordsVal_off, wordsVal_off, Nat.add_zero, Nat.add_zero, em] at v
     exact ⟨tr, t', he, ⟨fun r hr => K.gpr r (by rw [h4]; exact preserved_not_clob4 r hr), K.sp, Exec.preservedV he (by
       rw [Code.allInstrs_eq]; exact List.all_eq_true.mpr fun i hi => by
-        unfold keepsV; rw [mulRegs_novec M _ _ _ _ i hi])⟩, K, funext fun r => Exec.vec (hnv r) he, lt, v⟩
+        exact keepsV_of_none (mulRegs_novec M _ _ _ _ i hi))⟩, K, funext fun r => Exec.vec (hnv r) he, lt, v⟩
   intro s₂ r₂ w₂ p₂ _ _ _ _ ⟨K, V, lt, v⟩
   have eV : regsVal (s₂.withRegions [] [⟨base, size⟩]) ((List.range M.n).map (win M.n M.n)) =
       regsVal s₂ ((List.range M.n).map (win M.n M.n)) := regsVal_congr fun _ _ => by rw [State.withRegions_gpr]

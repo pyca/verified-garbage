@@ -59,7 +59,7 @@ noncomputable def _root_.VG.Impl.Ecdsa.AArch64.LrSave.ok (n : Nat) (comb : Prog 
   | .none => comb.noCalls && comb.allInstrs (fun i => !clobbers i .x30)
   | .gpr r => (tcombClob n).contains r && !linkRegs.contains r && r != .x0 &&
       comb.allInstrs (fun i => !clobbers i r)
-  | .vec v => comb.allInstrs (fun i => vdstOf i != some v)
+  | .vec v => comb.allInstrs (fun i => !vclobbers i v)
 
 theorem linkRegs_tcombClob (n : Nat) : ∀ r ∈ linkRegs, r ∈ tcombClob n := by
   intro r hr
@@ -197,7 +197,7 @@ theorem combCorrect_call {c : Cfg} {comb : Prog isa} (hcomb : CombCorrect c comb
       (fun q hq => RegUpd.gpr_write_of_ne _ _ _ (fun e : q = .x30 => hq (by rw [e]; simp [tcombClob])))
       rfl rfl rfl rfl h⟩
   | vec v =>
-    obtain hk : comb.allInstrs (fun i => vdstOf i != some v) = true := hk
+    obtain hk : comb.allInstrs (fun i => !vclobbers i v) = true := hk
     refine WP.seq (WP.mono (save_vec_ok _ v) fun s₁ e₁ => ?_)
     subst e₁
     obtain hs₁ : Scr (s.callEntry.setV v (setLane (s.callEntry.v v) 64 0 (s.callEntry.gpr .x30))) base size :=
@@ -206,7 +206,7 @@ theorem combCorrect_call {c : Cfg} {comb : Prog isa} (hcomb : CombCorrect c comb
     obtain h₂ : (s₂.v v).extractLsb' 0 64 = s.callEntry.gpr .x30 := by
       rw [Exec.vec (fun i hi => by
         have := List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ hk) i hi
-        exact fun e => by rw [e] at this; simp at this) he, RegUpd.v_setV_self]
+        simpa using this) he, RegUpd.v_setV_self]
       have := Mont.extract_setLane (s.callEntry.v v) (s.callEntry.gpr .x30) (i := 0) (j := 0)
         (by decide) (by decide)
       simpa using this

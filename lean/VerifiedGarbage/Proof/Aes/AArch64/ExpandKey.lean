@@ -61,9 +61,11 @@ theorem _root_.VG.WP.keepsT {c : Prog isa} {s : State} {Q : State → Prop} (h :
     (hc : c.allInstrs tabKept = true) :
     WP isa c s fun s' => Q s' ∧ ∀ r, r ∉ [VReg.v0, .v1, .v2, .v3] → s'.v r = s.v r := by
   obtain ⟨t, s', he, hq⟩ := h
-  refine ⟨t, s', he, hq, fun r hr => Exec.vec (fun i hi e => ?_) he⟩
+  refine ⟨t, s', he, hq, fun r hr => Exec.vec (fun i hi => ?_) he⟩
   have := List.all_eq_true.mp ((Code.allInstrs_eq tabKept c) ▸ hc) i hi
   unfold tabKept at this
+  rw [vclobbers, beq_eq_false_iff_ne]
+  intro e
   rw [e] at this
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
   cases r <;> simp_all

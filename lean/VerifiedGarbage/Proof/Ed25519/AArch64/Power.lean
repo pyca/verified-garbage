@@ -217,9 +217,9 @@ theorem powKept_nodup : (powKept.map Prod.fst).Nodup := by decide
 /-- `power250` writes no vector register. -/
 theorem power250_noV : power250.allInstrs (fun i => vdstOf i == none) = true := by decide +kernel
 
-theorem power250_vdst (r : VReg) : ∀ i ∈ instrs power250, vdstOf i ≠ some r := fun i hi => by
+theorem power250_vdst (r : VReg) : ∀ i ∈ instrs power250, vclobbers i r = false := fun i hi => by
   have h := List.all_eq_true.mp (by rw [← Code.allInstrs_eq]; exact power250_noV) i hi
-  rw [beq_iff_eq.mp h]; exact fun h' => nomatch h'
+  exact vclobbers_of_none (beq_iff_eq.mp h) r
 
 /-- `powFn`: the slots as after `power250`, which writes only `[512, 640)` of the working
 space, and every register outside `clob`, or kept in a lane, restored. -/
@@ -250,9 +250,9 @@ theorem powFn_ok {s : State} {base : Addr} (hs : Scr s base false) :
 
 theorem powFn_keepsV : powFn.allInstrs keepsV = true := by decide +kernel
 
-theorem powFn_v31 : ∀ i ∈ instrs powFn, vdstOf i ≠ some .v31 := fun i hi => by
+theorem powFn_v31 : ∀ i ∈ instrs powFn, vclobbers i .v31 = false := fun i hi => by
   have h := List.all_eq_true.mp (by rw [← Code.allInstrs_eq]; exact (by decide +kernel :
-    powFn.allInstrs (fun i => vdstOf i != some .v31) = true)) i hi
+    powFn.allInstrs (fun i => !vclobbers i .v31) = true)) i hi
   simpa using h
 
 /-- The callee-saved registers `powFn` restores. -/

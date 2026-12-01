@@ -63,7 +63,7 @@ theorem saved_lane (s : State) : laneOf (saved s) .v31 0 = s.gpr .x30 := by
 on x26–x28 or x30, which the outer verifier saves and restores. -/
 theorem call_wp {name : String} {body : Prog isa} {base : Addr} {W : List (Nat × Nat)}
     {P Q : State → Prop} (hp : Stable P) (hq : Stable Q)
-    (hv : ∀ i ∈ instrs body, vdstOf i ≠ some .v31)
+    (hv : ∀ i ∈ instrs body, vclobbers i .v31 = false)
     (hb : ∀ s, P s → WP isa body s fun t => AllocatedFrame allocatedRegs base W s t ∧ Q t)
     {s : State} (hs : P s) :
     WP isa (.call name (pointFn body)) s fun t => AllocatedFrame allocatedRegs base W s t ∧ Q t := by

@@ -45,17 +45,15 @@ theorem keeps_of_side {c : Prog isa} {W rb : Nat} {cl : Clear} {ts : List (Strin
   simp only [scrubSide, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
   obtain ⟨⟨⟨⟨-, hrb⟩, hwf⟩, hi⟩, hl⟩ := h
   have hall : ∀ i ∈ instrs c, (!i.writesDit) = true ∧ (∀ q ∈ keptG cl, clobbers i q = false) ∧
-      ∀ w ∈ keptV cl, vdstOf i ≠ some w := by
+      ∀ w ∈ keptV cl, vclobbers i w = false := by
     intro i hi'
     have h1 := List.all_eq_true.mp ((Code.allInstrs_eq _ c).symm.trans hi) i hi'
     simp only [sideI_eq, Bool.and_eq_true] at h1
-    refine ⟨h1.1.1, fun q hq => ?_, fun w hw he => ?_⟩
+    refine ⟨h1.1.1, fun q hq => ?_, fun w hw => ?_⟩
     · have h2 := (keeps_ofList (keptG cl) i).symm.trans h1.1.2
       simpa using List.all_eq_true.mp h2 q hq
-    · have h3 := h1.2
-      simp only [vkeeps, he, Bool.not_eq_true'] at h3
-      have : w ∈ RegSet.ofList (keptV cl) := RegSet.mem_ofList.mpr hw
-      exact absurd this (by show ¬((RegSet.ofList (keptV cl)).mem w = true); rw [h3]; exact Bool.false_ne_true)
+    · have h3 := (vkeeps_ofList (keptV cl) i).symm.trans h1.2
+      simpa using List.all_eq_true.mp h3 w hw
   have hG : ∀ q ∈ allGprs, q ∉ cl.gprs → q ∈ keptG cl := fun q hq hn =>
     List.mem_filter.mpr ⟨hq, by simpa using hn⟩
   refine ⟨wf_of_wfB hwf, ⟨fun q hq hn s t u e => ?_, fun w hw s t u e => ?_⟩, ?_, or_assoc.mp hrb⟩

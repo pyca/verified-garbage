@@ -199,7 +199,7 @@ structure StepOk (M : Mod) (acc : Nat) : Prop where
   n : M.n = 4 ∨ M.n = 5
   imm : acc < 4096
   loop : (stepLoop M acc).allInstrs (fun i => (vdstOf i).isNone) = true
-  fn : (stepFn M acc).allInstrs (fun i => vdstOf i != some .v29 && keepsV i) = true
+  fn : (stepFn M acc).allInstrs (fun i => !vclobbers i .v29 && keepsV i) = true
   nf : (stepFn M acc).noFrames = true
 
 /-- `x^(2^k)`, by squarings. -/
@@ -368,9 +368,8 @@ theorem stepFn_ok {M : Mod} {acc b k : Nat} (hO : StepOk M acc) {base : Addr} {s
   refine WP.seq ?_
   obtain ⟨tr, s₃, he, K₃, O₃, lt₃, v₃⟩ := stepLoop_ok hO hm hs₂ (by rw [mem₂]; exact hM) hA hacc hacc8 hb hmo hsep hk
     (by rw [x19, K₁.gpr, h1]) (by rw [x21, K₁.gpr, h2]) (fun h => by rw [mem₂]; exact hlt h) (by rw [mem₂]; exact hltb)
-  have hv : s₃.v = s₂.v := funext fun r => Exec.vec (fun i hi e => by
-    have := List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ hO.loop) i hi
-    rw [e] at this; cases this) he
+  have hv : s₃.v = s₂.v := funext fun r => Exec.vec (fun i hi =>
+    vclobbers_of_isNone (List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ hO.loop) i hi) r) he
   refine ⟨tr, s₃, he, ?_⟩
   refine WP.mono (Mont.restores_ok stepKept 0 (s := s₃) (by decide) (by decide)) fun t ⟨K₄, _, R₄⟩ => ?_
   rw [mem₂] at O₃ v₃
@@ -457,9 +456,10 @@ theorem stepCall_ok {f : String} {M : Mod} {acc b k : Nat} (hO : StepOk M acc) {
         rw [Code.allInstrs_eq]; exact List.all_eq_true.mpr fun i hi => by
           have := hfn i hi
           simp only [Bool.and_eq_true] at this
-          exact this.2)⟩, K, O, Exec.vec (fun i hi e => by
+          exact this.2)⟩, K, O, Exec.vec (fun i hi => by
           have := hfn i hi
-          simp [e] at this) he, lt, by rw [v, hmem]⟩)
+          simp only [Bool.and_eq_true, Bool.not_eq_true'] at this
+          exact this.1) he, lt, by rw [v, hmem]⟩)
     (rd := []) (wr := [⟨base, size⟩]) ⟨⟨by
         rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), hs₁.x0], by simp, hs.nowrap, hs.enc⟩,
         by rw [State.withRegions_mem, State.callEntry_mem, k₁.mem],

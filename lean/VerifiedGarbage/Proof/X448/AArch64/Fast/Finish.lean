@@ -69,9 +69,9 @@ theorem reduceK_verified (base : Addr) :
   exact ⟨tr, t', he, ⟨fun r hr => hp.2.2.2.1 r (by revert hr; revert r; decide), Exec.sp he, hv⟩, hp⟩
 
 theorem reduceFn_noV26 : ∀ i ∈ instrs (.call "vg_gf448_r56_reduce_x2" Impl.X448.AArch64.Fast.reduceFn : Prog isa),
-    vdstOf i ≠ some .v26 := fun i hi => by
+    vclobbers i .v26 = false := fun i hi => by
   have h : (.call "vg_gf448_r56_reduce_x2" Impl.X448.AArch64.Fast.reduceFn : Prog isa).allInstrs
-      (fun i => vdstOf i != some .v26) = true := by decide +kernel
+      (fun i => !vclobbers i .v26) = true := by decide +kernel
   rw [Code.allInstrs_eq] at h
   simpa using List.all_eq_true.mp h i hi
 

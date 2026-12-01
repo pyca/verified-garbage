@@ -117,9 +117,9 @@ structure BaseCfgOk (c : Cfg) : Prop where
   `x30`, nor the low halves of the callee-saved vector registers, its body writes none of the
   lanes it keeps registers in, and it has no frames. -/
   check_fn : Impl.Ecdh.AArch64.Cfg.checkCurve c ≠ none →
-    (Impl.Ecdh.AArch64.Cfg.checkFn c).allInstrs (fun i => vdstOf i != some .v28 && keepsV i) = true ∧
+    (Impl.Ecdh.AArch64.Cfg.checkFn c).allInstrs (fun i => !vclobbers i .v28 && keepsV i) = true ∧
     (Impl.Ecdh.AArch64.Cfg.checkBody c).allInstrs
-      (fun i => vdstOf i != some .v24 && vdstOf i != some .v25 && vdstOf i != some .v26) = true ∧
+      (fun i => !vclobbers i .v24 && !vclobbers i .v25 && !vclobbers i .v26) = true ∧
     (Impl.Ecdh.AArch64.Cfg.checkFn c).noFrames = true
 
 /-- The optimized comb and window formulas additionally require `a = -3`. -/

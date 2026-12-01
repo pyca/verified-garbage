@@ -191,13 +191,7 @@ theorem keepsV_of_gatherSide {c : Prog isa} {bytes : Nat}
   intro i hi
   have hi := List.all_eq_true.mp ((Code.allInstrs_eq _ _).symm.trans side.1.2) i hi
   simp only [sideI_eq,Bool.and_eq_true] at hi
-  have vk := hi.2
-  unfold keepsV
-  cases v : vdstOf i with
-  | none => rfl
-  | some w =>
-    simp only [vkeeps,v] at vk
-    cases w <;> first | rfl | contradiction
+  exact keepsV_of_vkeeps hi.2 (by decide)
 
 end VG.Proof.AesGcm.AArch64.DirectGather
 

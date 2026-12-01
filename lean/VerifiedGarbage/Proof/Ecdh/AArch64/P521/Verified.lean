@@ -169,8 +169,8 @@ theorem recode_small {k : Nat} (hk : k < 2^521) : k+8*geom 131 < 16^131 := by
 
 theorem core_ok (c : Cfg) (hc : CfgOk c) (h9 : c.n=9)
     (hsp : VG.Impl.Weierstrass.AArch64.P521.supported (config c).M = true)
-    (hV : (doubleBodiesFor c).1.allInstrs (fun i => vdstOf i != some .v31) = true ∧
-      (doubleBodiesFor c).2.allInstrs (fun i => vdstOf i != some .v31) = true)
+    (hV : (doubleBodiesFor c).1.allInstrs (fun i => !vclobbers i .v31) = true ∧
+      (doubleBodiesFor c).2.allInstrs (fun i => !vclobbers i .v31) = true)
     (hbd : 16*((2^521+135)/256)+8 < c.C.n) (hpadd : c.padd=none)
     (hL : WinLay (config c) size) (hA : WinA (config c))
     (hInv : ∀ base, InvSpecW (config c) c.C base size (Impl.Ecdh.AArch64.Cfg.invJ c)
@@ -261,11 +261,11 @@ theorem core_ok (c : Cfg) (hc : CfgOk c) (h9 : c.n=9)
       intro d hd
       cases Option.some.inj hd
       obtain ⟨hrd, hdr⟩ := VG.Proof.Weierstrass.AArch64.P521.doubles_ok hsp hL hA hpR _ rfl
-      have vec : ∀ (body : Prog isa), body.allInstrs (fun i => vdstOf i != some .v31) = true →
-          ∀ i ∈ instrs body, vdstOf i ≠ some .v31 := by
+      have vec : ∀ (body : Prog isa), body.allInstrs (fun i => !vclobbers i .v31) = true →
+          ∀ i ∈ instrs body, vclobbers i .v31 = false := by
         intro body hb i hi
         rw [Code.allInstrs_eq] at hb
-        simpa only [bne_iff_ne] using List.all_eq_true.mp hb i hi
+        simpa only [Bool.not_eq_true'] using List.all_eq_true.mp hb i hi
       exact ⟨VG.Proof.Weierstrass.AArch64.P521.callDouble_ok _ h9 hrd (vec _ hV.1), VG.Proof.Weierstrass.AArch64.P521.callDouble_ok _ h9 hdr (vec _ hV.2)⟩) (madd_ok hsp hL hA hpR) (selOk_default (Nat.lt_trans (hmont 1) hc.p_lt)))
     fun s₃ ⟨K₃, U₃, M₃, L₃, R₃⟩ => ?_)
   change Unch base (winW (winQ c) ++ invJW c) s₂.mem s₃.mem at U₃

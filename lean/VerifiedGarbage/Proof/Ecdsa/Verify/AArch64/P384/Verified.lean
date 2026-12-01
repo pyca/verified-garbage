@@ -668,9 +668,9 @@ theorem digits_ok {C : Curve} {base : Addr} {P G A : Point C} {s₀ s : State} {
    (add (add A (FastNaf.point C P 5 v j)) (FastNaf.point C G 9 u j)) := by
  unfold P384Joint.digits
  refine callDigits_wp _ (by decide) (by intro r; cases r <;> decide) ?_ ?_ sym h
- · have hv : P384Joint.digitsBody.allInstrs (fun i => vdstOf i != some .v31) = true := by lit_decide
+ · have hv : P384Joint.digitsBody.allInstrs (fun i => !vclobbers i .v31) = true := by lit_decide
    rw [Code.allInstrs_eq] at hv
-   exact fun i hi => by simpa only [bne_iff_ne] using List.all_eq_true.mp hv i hi
+   exact fun i hi => by simpa only [Bool.not_eq_true'] using List.all_eq_true.mp hv i hi
  · intro g a sy ha
    exact digitsBody_ok hL hp hC hM3 hone hP hA
      ⟨hF.ro_lt, hF.zero, hF.pt, hF.digits⟩ (fun g' => fixed g') hj sy ha

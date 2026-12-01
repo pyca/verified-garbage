@@ -251,7 +251,7 @@ theorem productBody_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m : Nat}
         (hfs.trans hfz).trans (arrays_work hft (by decide)),
         ((hks.trans hkz).trans hkt).mono (by decide)⟩
 
-theorem product_noV28 (M : Mont) (ap al bp bl : Nat) : (Arithmetic.productBody M.mm ap al bp bl).allInstrs (fun i => vdstOf i != some .v28) = true := by
+theorem product_noV28 (M : Mont) (ap al bp bl : Nat) : (Arithmetic.productBody M.mm ap al bp bl).allInstrs (fun i => !vclobbers i .v28) = true := by
   simp only [Arithmetic.productBody, Arithmetic.productCore, Arithmetic.constants, VG.Impl.Rsa.AArch64.r2Steps, VG.Impl.Rsa.AArch64.r2StepsOld, VG.Impl.Rsa.AArch64.sqs,
     VG.Impl.Bignum.AArch64.R2Div.choice, ai_seqs', List.all_cons, List.all_nil, ai_seq, ai_ite, ai_loop, M.noV28,
     Bool.true_and, Bool.and_true, Bool.and_eq_true]
@@ -431,7 +431,7 @@ theorem reduceBody_ok (M : Mont) {s : State} {B p : Addr} {Z o w wx m : Nat}
       rw [VG.Proof.Dsa.reduceBytes_eq] at htval
       exact ⟨hct, hmt, htval, hf.trans hft, (hk.trans hkt).mono (by decide)⟩
 
-theorem reduce_noV28 (M : Mont) (sp sl : Nat) : (Arithmetic.reduceBody M.mm sp sl).allInstrs (fun i => vdstOf i != some .v28) = true := by
+theorem reduce_noV28 (M : Mont) (sp sl : Nat) : (Arithmetic.reduceBody M.mm sp sl).allInstrs (fun i => !vclobbers i .v28) = true := by
   simp only [Arithmetic.reduceBody, Arithmetic.reduceSetup, Arithmetic.reduceByte, Arithmetic.reduceStep, Arithmetic.constants, VG.Impl.Rsa.AArch64.r2Steps, VG.Impl.Rsa.AArch64.r2StepsOld, VG.Impl.Rsa.AArch64.sqs,
     VG.Impl.Bignum.AArch64.R2Div.choice, ai_seqs', List.all_cons, List.all_nil, ai_seq, ai_ite, ai_loop, M.noV28,
     Bool.true_and, Bool.and_true, Bool.and_eq_true]
@@ -606,7 +606,7 @@ theorem powerBody_ok (M : Mont) {s : State} {B : Addr} {Z o w wx m : Nat}
     he1 he2 (work_source hc hf hk hes)) fun t ⟨hct, hresult, hmt, hft, hkt⟩ =>
       ⟨hct, hresult, hmt, hf.trans hft, (hk.trans hkt).mono (by decide)⟩
 
-theorem power_noV28 (M : Mont) (bp bl sp sl : Nat) : (Arithmetic.powerBody M.mm bp bl sp sl).allInstrs (fun i => vdstOf i != some .v28) = true := by
+theorem power_noV28 (M : Mont) (bp bl sp sl : Nat) : (Arithmetic.powerBody M.mm bp bl sp sl).allInstrs (fun i => !vclobbers i .v28) = true := by
   simp only [Arithmetic.powerBody, Arithmetic.powerCore, Arithmetic.encodePower, Arithmetic.encodedPower, VG.Impl.Rsa.AArch64.Crt.expLoop,
     VG.Impl.Rsa.AArch64.Crt.tabBuild, VG.Impl.Rsa.AArch64.Crt.expWin, Arithmetic.constants, VG.Impl.Rsa.AArch64.r2Steps, VG.Impl.Rsa.AArch64.r2StepsOld, VG.Impl.Rsa.AArch64.sqs,
     VG.Impl.Bignum.AArch64.R2Div.choice, ai_seqs', List.all_append, List.all_cons, List.all_nil, ai_seq, ai_ite, ai_loop, M.noV28,

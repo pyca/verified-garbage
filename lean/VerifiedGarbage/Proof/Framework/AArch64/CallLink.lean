@@ -78,7 +78,7 @@ theorem viaReg_wp {r : Reg} {name : String} {c : Prog isa} (hl : Leaf [r] c) (hr
   exact hQ u q
 
 theorem viaVec_wp {v : VReg} {name : String} {c : Prog isa} (hl : Leaf [] c)
-    (hv : c.allInstrs (fun i => vdstOf i != some v) = true)
+    (hv : c.allInstrs (fun i => !vclobbers i v) = true)
     {s : State} {Q P : State → Prop}
     (h : WP isa c (s.setV v (ofVDwords (s.gpr .x30) (s.gpr .x30))).callEntry Q)
     (hQ : ∀ u, Q u → P (u.write .x .x30 (s.gpr .x30))) : WP isa (viaVec v name c) s P := by
@@ -115,7 +115,7 @@ theorem viaReg_keeps_link {r : Reg} {name : String} {c : Prog isa}
         of_run (run_mov _ _ _) hA, gpr_write_self, BitVec.setWidth_eq]
 
 theorem viaVec_keeps_link {v : VReg} {name : String} {c : Prog isa}
-    (hc : c.allInstrs (fun i => vdstOf i != some v) = true)
+    (hc : c.allInstrs (fun i => !vclobbers i v) = true)
     (s : State) (t : List Leak) (s' : State) (h : Exec isa (viaVec v name c) s t s') :
     s'.gpr .x30 = s.gpr .x30 := by
   cases h with
@@ -132,7 +132,7 @@ noncomputable def linkCall : Prog isa → Bool
   | .seq (.block [.addImm .x r .x30 0]) (.seq (.call _ b) (.block [.addImm .x .x30 q 0])) =>
     r == q && !linkRegs.contains r && b.allInstrs (fun i => !clobbers i r)
   | .seq (.block [.vop (.dup .d2 v .x30)]) (.seq (.call _ b) (.block [.umov .x .x30 w 0])) =>
-    v == w && b.allInstrs (fun i => vdstOf i != some v)
+    v == w && b.allInstrs (fun i => !vclobbers i v)
   | _ => false
 
 /-- The code keeps `x30`: no instruction writes it, but around calls that

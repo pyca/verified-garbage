@@ -519,11 +519,13 @@ private theorem keepsOtherLow_lane {i : Instr} (h : keepsOtherLow i = true) {r :
   · have hn := VG.Proof.ChaCha20.AArch64.Rows6.keepsOtherV_ne h hr h8 h9
     unfold keepsLane
     split
-    · simp only [vdstOf, VOp.dst, ne_eq, Option.some.injEq] at hn
+    · simp only [vclobbers, vdstOf, VOp.dst, beq_eq_false_iff_ne, ne_eq, Option.some.injEq] at hn
       simp only [bne_iff_ne, ne_eq, Bool.or_eq_true, hn, not_false_eq_true, true_or]
     · cases hd : vdstOf _ with
       | none => rfl
-      | some d => simp only [Option.all_some, bne_iff_ne, ne_eq]; rintro rfl; exact hn hd
+      | some d =>
+        simp only [Option.all_some, bne_iff_ne, ne_eq]; rintro rfl
+        exact vdstOf_ne_of_vclobbers hn hd
 
 /-- The low halves of the vector registers other than `v8` and `v9` are kept. -/
 theorem WP.otherV {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s Q)

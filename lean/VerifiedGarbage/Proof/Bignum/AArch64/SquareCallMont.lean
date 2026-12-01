@@ -13,23 +13,20 @@ import VerifiedGarbage.Proof.Bignum.AArch64.ProductCalls
 namespace VG.Proof.Bignum.AArch64.SquareCall
 open VG VG.AArch64 VG.Impl.Bignum VG.Impl.Bignum.AArch64
 
-theorem r2_noVec : (ProductCalls.blockedMm 4 4 4).allInstrs (fun i => vdstOf i != some .v31) = true := by
+theorem r2_noVec : (ProductCalls.blockedMm 4 4 4).allInstrs (fun i => !vclobbers i .v31) = true := by
   decide +kernel
 
-theorem y_noVec : (ProductCalls.blockedMm 6 6 6).allInstrs (fun i => vdstOf i != some .v31) = true := by
+theorem y_noVec : (ProductCalls.blockedMm 6 6 6).allInstrs (fun i => !vclobbers i .v31) = true := by
   decide +kernel
 
 theorem no_v31 {o : Nat} (ho : o = 4 ∨ o = 6) :
-    ∀ i ∈ instrs (ProductCalls.blockedMm o o o), vdstOf i ≠ some .v31 := by
-  have h : (ProductCalls.blockedMm o o o).allInstrs (fun i => vdstOf i != some .v31) = true := by
+    ∀ i ∈ instrs (ProductCalls.blockedMm o o o), vclobbers i .v31 = false := by
+  have h : (ProductCalls.blockedMm o o o).allInstrs (fun i => !vclobbers i .v31) = true := by
     rcases ho with rfl | rfl
     · exact r2_noVec
     · exact y_noVec
   rw [Code.allInstrs_eq, List.all_eq_true] at h
-  intro i hi he
-  have hn := h i hi
-  rw [he] at hn
-  contradiction
+  exact fun i hi => by simpa using h i hi
 
 end VG.Proof.Bignum.AArch64.SquareCall
 

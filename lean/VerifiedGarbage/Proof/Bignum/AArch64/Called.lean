@@ -110,7 +110,7 @@ theorem keep_callEntry (u : State) : Keep [.x16, .x17, .x30] u u.callEntry :=
   ⟨fun r hr => State.callEntry_gpr u (by simpa [linkRegs, or_comm, or_assoc, or_left_comm] using hr), rfl, rfl, rfl,
     fun _ _ => rfl⟩
 
-theorem wp_opaque {n : String} {b : Prog isa} (hv : b.allInstrs (fun i => vdstOf i != some .v28) = true)
+theorem wp_opaque {n : String} {b : Prog isa} (hv : b.allInstrs (fun i => !vclobbers i .v28) = true)
     {rs : List Reg} (h30 : Reg.x30 ∉ rs) {P : State → Prop} {s : State}
     (hP : ∀ t t', Keep [.x30] t t' → t'.mem = t.mem → P t → P t')
     (h : ∀ u, Entered s u → WP isa b u fun t => P t ∧ Keep rs u t) :
@@ -122,9 +122,9 @@ theorem wp_opaque {n : String} {b : Prog isa} (hv : b.allInstrs (fun i => vdstOf
     simp only [isa, ret, kv.gpr .x30 h30, ite_true]
   refine WP.seq (show WP isa (.call n b) u _ from ⟨_, _, Exec.call (name := n) (call_callEntry u) he hret, ?_⟩)
   refine WP.mono (unlink_ok v) fun t ⟨hm', hl', kt⟩ => ⟨hP v t kt hm' hp, ?_⟩
-  have hv' : ∀ i ∈ instrs b, vdstOf i ≠ some .v28 := by
+  have hv' : ∀ i ∈ instrs b, vclobbers i .v28 = false := by
     rw [Code.allInstrs_eq, List.all_eq_true] at hv
-    exact fun i hi => bne_iff_ne.mp (hv i hi)
+    exact fun i hi => by simpa using hv i hi
   have v28 : v.v .v28 = u.v .v28 := (Exec.vec hv' he).trans rfl
   refine ⟨fun r hr => ?_, kt.rd.trans (kv.rd.trans hu.1.rd), kt.wr.trans (kv.wr.trans hu.1.wr),
     kt.sp.trans (kv.sp.trans hu.1.sp), fun r hr => (kt.vcs r hr).trans ((kv.vcs r hr).trans (hu.1.vcs r hr))⟩

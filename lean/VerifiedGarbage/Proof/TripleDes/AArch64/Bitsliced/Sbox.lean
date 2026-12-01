@@ -107,7 +107,7 @@ theorem varsRun {is : List Instr} (b : Reg) {n : Nat} (hn : n ≤ 64) (regs : Li
     (hchk : check (vars 64) ⟨b, n⟩ is (varEnv regs) post = true) {s : State} (h : Ok ⟨b, n⟩ s) :
     ∃ e' s', post e' = true ∧ runBlock isa is s = some s' ∧
       Post (fun q => VarRel (varVals b s regs q) (varN regs)) ⟨b, n⟩ e' s s'
-        (fun r => (is.all fun i => vdstOf i != some r) = false)
+        (fun r => (is.all fun i => !vclobbers i r) = false)
         (fun r => (is.all fun i => !clobbers i r) = false) := by
   obtain ⟨e', he, hpost⟩ := of_check _ _ hchk
   obtain ⟨s', hs', p⟩ := run (fun q _ => vars_sound _ _) h (varEnv_rel hn regs) he
@@ -179,7 +179,7 @@ theorem sboxLiteral_eq : ∀ j < 8, sboxLiteral j = .block (sboxCode j)
   | n + 8, h => by omega
 
 theorem sbox_preserves : ∀ j < 8,
-    (instrs (sboxLiteral j)).all (fun op => vdstOf op != some keyReg && vdstOf op != some zeroReg &&
+    (instrs (sboxLiteral j)).all (fun op => !vclobbers op keyReg && !vclobbers op zeroReg &&
       (dsts op).isEmpty) = true := by
   decide +kernel
 
@@ -210,7 +210,7 @@ theorem sbox_ok (j : Nat) (hj : j < 8) (s : State) :
     exact beq_iff_eq.mp h
   have key : ∀ p < 64, ∃ s', runBlock isa (sboxCode j) s = some s' ∧
       Post (fun q => TableRel p (inputAt s (64 * q + p)).toNat) sboxCfg e' s s'
-        (fun r => ((sboxCode j).all fun op => vdstOf op != some r) = false)
+        (fun r => ((sboxCode j).all fun op => !vclobbers op r) = false)
         (fun r => ((sboxCode j).all fun op => !clobbers op r) = false) := by
     intro p hp
     refine run (fun q _ => table_sound hp (inputAt s (64 * q + p)).isLt) (sboxOk s)
@@ -229,12 +229,13 @@ theorem sbox_ok (j : Nat) (hj : j < 8) (s : State) :
   rw [codeEq] at pres
   have pres' := List.all_eq_true.mp pres
   have noV : ∀ r, (r = keyReg ∨ r = zeroReg) →
-      ¬ ((sboxCode j).all fun op => vdstOf op != some r) = false := by
+      ¬ ((sboxCode j).all fun op => !vclobbers op r) = false := by
     intro r hr
-    simp only [Bool.not_eq_false, List.all_eq_true, bne_iff_ne, ne_eq]
-    intro op hop h
+    simp only [Bool.not_eq_false, List.all_eq_true, Bool.not_eq_true']
+    intro op hop
     have := pres' op hop
-    rcases hr with rfl | rfl <;> simp [h] at this
+    simp only [Bool.and_eq_true, Bool.not_eq_true'] at this
+    rcases hr with rfl | rfl <;> simp only [this]
   have frame0 : s'.mem = s.mem := by
     funext a
     exact p₀.frame a (by simp [slotRegion, sboxCfg, Region.Contains])

@@ -39,7 +39,7 @@ theorem block_det {is : List Instr} {s s₁ s' : State} {t : List Leak} (h : Exe
   exact (Exec.det h he).2
 
 theorem call_keeps_x30 {args : List Instr} {name : String} {c : Prog isa}
-    (hargs : ∀ i ∈ keepHead.tail ++ args, vdstOf i ≠ some .v28) (hc : vSafe .v28 c = true)
+    (hargs : ∀ i ∈ keepHead.tail ++ args, vclobbers i .v28 = false) (hc : vSafe .v28 c = true)
     {s s₁ s₂ s' : State} {t₁ t₂ t₃ : List Leak}
     (hA : Exec isa (.block (keepHead ++ args)) s t₁ s₁) (hC : Exec isa (.call name c) s₁ t₂ s₂)
     (hB : Exec isa (.block keepTail) s₂ t₃ s') : s'.gpr .x30 = s.gpr .x30 := by

@@ -232,8 +232,8 @@ theorem outIdx_lt (ρ : Role) (j x i : Nat) (h : outIdx ρ j x = some i) : i < 4
   simpa using this
 
 theorem outputCode_regs : ∀ j < 8,
-    ((outputCode j).all fun i => (dsts i).isEmpty && vdstOf i != some keyReg &&
-      vdstOf i != some zeroReg) = true := by
+    ((outputCode j).all fun i => (dsts i).isEmpty && !vclobbers i keyReg &&
+      !vclobbers i zeroReg) = true := by
   lit_decide
 
 theorem outRegs_getD (j : Nat) {i : Nat} (hi : i < 4) : (outRegs j).getD i .v0 = outReg j i := by
@@ -256,12 +256,13 @@ theorem outputs_ok (ρ : Role) {j : Nat} (hj : j < 8) {s : State} (h : Room s) (
   simp only [outPost, List.all_eq_true, List.mem_range, beq_iff_eq] at hpost
   have regs := List.all_eq_true.mp (outputCode_regs j hj)
   have noV : ∀ r, (r = keyReg ∨ r = zeroReg) →
-      ¬ ((outputCode j).all fun op => vdstOf op != some r) = false := by
+      ¬ ((outputCode j).all fun op => !vclobbers op r) = false := by
     intro r hr
-    simp only [Bool.not_eq_false, List.all_eq_true, bne_iff_ne, ne_eq]
-    intro op hop h'
+    simp only [Bool.not_eq_false, List.all_eq_true, Bool.not_eq_true']
+    intro op hop
     have := regs op hop
-    rcases hr with rfl | rfl <;> simp [h'] at this
+    simp only [Bool.and_eq_true, Bool.not_eq_true'] at this
+    rcases hr with rfl | rfl <;> simp only [this]
   have hg : s'.gpr = s.gpr := funext fun r => p.gpr r (by
       simp only [Bool.not_eq_false, List.all_eq_true]
       intro op hop

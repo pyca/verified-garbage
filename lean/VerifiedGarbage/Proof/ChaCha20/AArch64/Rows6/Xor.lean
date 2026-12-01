@@ -34,9 +34,10 @@ def keepsOtherV (i : Instr) : Bool :=
   | _ => true
 
 theorem keepsOtherV_ne {i : Instr} (hi : keepsOtherV i = true) {r : VReg}
-    (hr : r ∈ preservedV) (h8 : r ≠ .v8) (h9 : r ≠ .v9) : vdstOf i ≠ some r := by
-  intro he
+    (hr : r ∈ preservedV) (h8 : r ≠ .v8) (h9 : r ≠ .v9) : vclobbers i r = false := by
   unfold keepsOtherV at hi
+  rw [vclobbers, beq_eq_false_iff_ne]
+  intro he
   rw [he] at hi
   cases r <;> simp_all [preservedV]
 

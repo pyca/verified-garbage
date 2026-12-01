@@ -1685,7 +1685,7 @@ theorem cryptKeys_ok (rv : Bool) (s : State) :
 
 theorem cryptBody_leaf : CallLink.Leaf [] cryptBody := ⟨by lit_decide, by lit_decide⟩
 
-theorem cryptBody_v : cryptBody.allInstrs (fun i => vdstOf i != some .v7) = true := by lit_decide
+theorem cryptBody_v : cryptBody.allInstrs (fun i => !vclobbers i .v7) = true := by lit_decide
 
 /-- The called block, in either direction. -/
 theorem crypt_ok (rv : Bool) {s₀ : State} (hp : BlockPre s₀) {s : State} (h : TInv s₀ s) :

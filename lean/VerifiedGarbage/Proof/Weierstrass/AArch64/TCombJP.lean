@@ -41,10 +41,8 @@ open Spec.Weierstrass
 theorem WP.novec {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s Q)
     (hc : (instrs c).all (fun i => (vdstOf i).isNone) = true) : WP isa c s fun s' => Q s' ∧ s'.v = s.v := by
   obtain ⟨t, s', he, hq⟩ := h
-  refine ⟨t, s', he, hq, funext fun r => Exec.vec (fun i hi e => ?_) he⟩
-  have := List.all_eq_true.mp hc i hi
-  rw [e] at this
-  cases this
+  refine ⟨t, s', he, hq, funext fun r => Exec.vec (fun i hi => ?_) he⟩
+  exact vclobbers_of_isNone (List.all_eq_true.mp hc i hi) r
 
 /-- What the pipelined comb's code must satisfy, checked by evaluation for a
 curve: the addition `mc` is scalar code storing within the working space,

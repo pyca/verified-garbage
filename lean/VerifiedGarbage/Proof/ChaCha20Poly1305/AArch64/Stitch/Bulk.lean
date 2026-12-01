@@ -44,7 +44,7 @@ structure Linked (v : VReg) (w t : State) : Prop where
 /-- `Stitch.linkCall`, from the run of the code it calls, which does not write
 `v`, and whose postcondition is then used of a state whose `x30` is another. -/
 theorem wp_linkCall {v : VReg} {n : String} {c : Prog isa} {w : State} {P : State → State → Prop}
-    {Q : State → Prop} (hn : c.allInstrs (fun i => vdstOf i != some v) = true)
+    {Q : State → Prop} (hn : c.allInstrs (fun i => !vclobbers i v) = true)
     (h : ∀ t, Linked v w t → WP isa c t (P t))
     (hQ : ∀ t u x, Linked v w t → P t u → Q (u.write .x .x30 x)) : WP isa (Stitch.linkCall v n c) w Q := by
   suffices h : WP isa (.seq (.block [.vop (.ins .d2 v 1 .x30)]) (.seq c (.block [.umov .x .x30 v 1]))) w.callEntry
@@ -407,12 +407,12 @@ theorem PI.link {blocks v R a W lead k} {x : VReg} {s t u : State} {i : Nat} (ht
 
 /-- The rounds write no `v14`. -/
 theorem rounds_vdst (sve : Bool) (lead k : Nat) :
-    (rounds sve lead k).allInstrs (fun i => vdstOf i != some .v14) = true := by
-  have h₀ : ∀ n, (absorbN n).all (fun i => vdstOf i != some .v14) = true := fun n =>
-    List.all_eq_true.mpr fun i hi => by rw [absorbN_vdst n i hi]; rfl
-  have h₁ : (VG.Impl.ChaCha20.AArch64.Mixed8.parallelRound sve).allInstrs (fun i => vdstOf i != some .v14) = true := by
+    (rounds sve lead k).allInstrs (fun i => !vclobbers i .v14) = true := by
+  have h₀ : ∀ n, (absorbN n).all (fun i => !vclobbers i .v14) = true := fun n =>
+    List.all_eq_true.mpr fun i hi => by rw [vclobbers_of_none (absorbN_vdst n i hi)]; rfl
+  have h₁ : (VG.Impl.ChaCha20.AArch64.Mixed8.parallelRound sve).allInstrs (fun i => !vclobbers i .v14) = true := by
     cases sve <;> lit_decide
-  have h₂ : VG.Impl.ChaCha20.AArch64.load.all (fun i => vdstOf i != some .v14) = true := by decide +kernel
+  have h₂ : VG.Impl.ChaCha20.AArch64.load.all (fun i => !vclobbers i .v14) = true := by decide +kernel
   rw [Code.allInstrs_eq] at h₁ ⊢
   simp only [rounds, instrs, List.all_append, h₀, h₁, h₂, List.all_cons, List.all_nil, Bool.true_and, Bool.and_true]
   decide
