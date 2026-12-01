@@ -27,7 +27,8 @@ result (`Impl.Scrub.AArch64.scrubAll`; it uses no stack), so that it returns
 without secret residue. -/
 def exchangeBrainpoolP256r1 : Prog VG.AArch64.isa :=
   VG.Impl.Scrub.AArch64.scrubAll 0 32
-    ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x16, .x17],
+    ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15,
+      .x16, .x17],
      [.v28, .v29, .v31],
      []⟩
     VG.Impl.Ecdh.AArch64.BrainpoolP256r1.exchange
