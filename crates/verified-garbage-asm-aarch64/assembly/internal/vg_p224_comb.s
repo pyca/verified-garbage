@@ -5,7 +5,7 @@
 // gives.
 
 vg_p224_comb:
-	add x14, x30, #0
+	mov v29.d[1], x30
 	ldr x1, [x0, #288]
 	str x1, [x0, #1344]
 	ldr x1, [x0, #296]
@@ -916,6 +916,6 @@ vg_p224_comb:
 	ldr x1, [x0, #696]
 	str x1, [x0, #600]
 	cbnz x19, 20b
-	add x30, x14, #0
+	umov x30, v29.d[1]
 	ret
 	.p2align 6

@@ -165,7 +165,7 @@ structure SumPost (K : CombCfg) (C : Curve) (base : Addr) (size : Nat) (s s' : S
 theorem combSum_ok {K : CombCfg} {C : Curve} {base : Addr} {size : Nat} (hL : CombLay K size)
     (hA : CombA K) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {s : State} (hs : Scr s base size)
     (hM : ModOkA K.M size C.p s.mem base)
-    (hlt : ∀ x ∈ rcbR K.S K.A K.E, wordsVal s.mem base x K.M.n < C.p) {pa : Option (String × Nat)}
+    (hlt : ∀ x ∈ rcbR K.S K.A K.E, wordsVal s.mem base x K.M.n < C.p) {pa : Option AddFn}
     (hpa : AddOk K.M size (· ∈ combSlots K) K.S K.A K.E K.D pa) (hr : AddReady base K.M s.mem K.S pa) :
     WP isa (.seq (addP K.M K.S K.A K.E K.D pa) (.block (copyPt K.M.n K.A K.D))) s
       (SumPost K C base size s) := by

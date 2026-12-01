@@ -632,7 +632,7 @@ theorem tstep_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr} 
     (hF : TCombFixed K C base size s₀ k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     {j : Nat} {s : State} (hj : 1 ≤ j) (hjn : j ≤ K.J)
     (hI : TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s j)
-    {pa : Option (String × Nat)} (hpa : AddOk K.M size (· ∈ combSlots K.toComb) K.S K.A K.E K.D pa)
+    {pa : Option AddFn} (hpa : AddOk K.M size (· ∈ combSlots K.toComb) K.S K.A K.E K.D pa)
     (hr : AddReady base K.M s₀.mem K.S pa) (hfar : AddFar K.M K.S (tcombW K) pa) :
     WP isa (K.step publicLookup pa) s fun s' =>
       TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s' (j - 1) ∧
@@ -932,7 +932,7 @@ theorem tcomb_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr} 
     (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
     (hM : ModOkA K.M size C.p s.mem base)
     (hF : TCombFixed K C base size s k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
-    {pa : Option (String × Nat)} (hpa : AddOk K.M size (· ∈ combSlots K.toComb) K.S K.A K.E K.D pa)
+    {pa : Option AddFn} (hpa : AddOk K.M size (· ∈ combSlots K.toComb) K.S K.A K.E K.D pa)
     (hr : AddReady base K.M s.mem K.S pa) (hfar : AddFar K.M K.S (tcombW K) pa) :
     WP isa (K.comb publicLookup pa) s fun s' => KeepRegs (tcombClob K.M.n) s s' ∧ Unch base (tcombW K) s.mem s'.mem ∧
       ModOkA K.M size C.p s'.mem base ∧

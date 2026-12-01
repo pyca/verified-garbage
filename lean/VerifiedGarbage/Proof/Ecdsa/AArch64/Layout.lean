@@ -41,11 +41,12 @@ abbrev size : Nat := 8192
 
 /-- What the calls of the complete addition's function need of the curve
 (`Cfg.pointOps`): at most four words, a callee keeping the callee-saved
-registers, writing no vector register and with no frames. -/
+registers, writing neither `v29` nor a callee-saved vector register, and with no frames. -/
 structure PaddOk (c : Cfg) : Prop where
   n4 : c.n ≤ 4
   pres : ∀ r ∈ preserved, r ∉ clob c.n
-  vec : (instrs c.projAddFn).all (fun i => (vdstOf i).isNone) = true
+  vec : (instrs c.projAddFn).all (fun i => vdstOf i != some .v29) = true
+  presV : c.projAddFn.allInstrs keepsV = true
   nf : c.projAddFn.noFrames = true
 
 /-- What the proof of the code needs of a curve: its field and order are odd

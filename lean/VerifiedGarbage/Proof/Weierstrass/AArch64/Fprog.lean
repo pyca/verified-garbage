@@ -712,4 +712,19 @@ theorem rcb3_ok {M : Mod} {share : Bool} {base : Addr} {size m : Nat} [NeZero m]
   exact WP.mono (ofN_ok hL hAl hm rcb3N_ok hA hSl hLow hI hV) fun s' ⟨k, I, v⟩ =>
     ⟨k, I, v.trans (rcb3N_run _)⟩
 
+/-- `rcb3_ok`, its products calls where the function is given. -/
+theorem rcb3L_ok {f : Option String} {v : VReg} {l : Nat} (hl : l < 2) {M : Mod} {base : Addr} {size m : Nat}
+    [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
+    (hAl : Aligned M Sl) (hm : UnitMod m (2 ^ (64 * M.n))) {S : RcbSlots} {p q o : Pt}
+    (hA : RcbApart S p q o) (hSl : ∀ x ∈ rcbW S o ++ rcbR S p q, Sl x) (hLow : Low M (rcbW S o ++ rcbR S p q))
+    {V : List Nat} {E : Nat → Fin m}
+    {s : State} (hI : Inv M base size m Sl V E s) (hV : ∀ x ∈ rcbR S p q, x ∈ V) :
+    WP isa (fprogL f M (rcb3 S p q o) v l) s fun s' => ProgKeep M base (rcbW S o) s s' ∧
+      Inv M base size m Sl ([o.x, o.y, o.z] ++ V) (runOps (rcb3 S p q o) E) s' ∧
+      (runOps (rcb3 S p q o) E o.x, runOps (rcb3 S p q o) E o.y, runOps (rcb3 S p q o) E o.z) =
+        VG.Proof.Weierstrass.rcbAdd3 (E S.b3) (E p.x) (E p.y) (E p.z) (E q.x) (E q.y) (E q.z) := by
+  rw [rcb3_eq]
+  exact WP.mono (ofN_progs_ok (fun ops {_ _ _} hI hS hLo hR => fprogL_ok hl hL hAl hm ops hI hS hLo hR)
+    rcb3N_ok hA hSl hLow hI hV) fun s' ⟨k, I, v⟩ => ⟨k, I, v.trans (rcb3N_run _)⟩
+
 end VG.Proof.Weierstrass.AArch64

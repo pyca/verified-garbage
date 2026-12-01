@@ -193,12 +193,12 @@ def rcbSlots : RcbSlots := ⟨c.sl AP, c.sl BM, c.sl T0, c.sl T1, c.sl T2, c.sl 
 copy `b` there once, before the comb (`combP`): `EM` is free until the
 signature computes `e mod n` there, after the comb. ECDH's constant `b`
 (`BP`) is already there. -/
-def padd : Option (String × Nat) := c.pointOps.map fun C => (s!"vg_{C.curve}_proj_add", c.sl EM)
+def padd : Option AddFn := c.pointOps.map fun C => { name := s!"vg_{C.curve}_proj_add", bAt := c.sl EM, mul := Mont.regsName c.n c.C.p }
 
 /-- `vg_<curve>_proj_add`: `D = R + T` by Algorithm 4, `b` at `EM`'s slot. -/
 def projAddFn : Prog isa :=
-  fprogB c.MP' (rcb3 { c.rcbSlots with a := c.sl EM, b3 := c.sl EM } (c.pt RX RY RZ) (c.pt TX TY TZ)
-    (c.pt DX DY DZ))
+  AddFn.code { name := "", bAt := c.sl EM, mul := Mont.regsName c.n c.C.p } c.MP' c.rcbSlots (c.pt RX RY RZ)
+    (c.pt TX TY TZ) (c.pt DX DY DZ)
 
 /-- The comb's digits: `combJ n` of 7 bits cover the scalar's `64 n`. -/
 def combW : Nat := 7
@@ -226,14 +226,14 @@ def combCfg : TCombCfg where
 def preparePadd : Prog isa :=
   match c.padd with
   | none => .block []
-  | some (_, bAt) => .block (copy c.n bAt (c.sl BM))
+  | some f => .block (copy c.n f.bAt (c.sl BM))
 
 /-- The signature's and the public key's comb: for calls of the complete
 additions' function, `b` copied to where it reads it first. -/
 def combP : Prog isa :=
   match c.padd with
   | none => TCombCfg.comb c.combCfg false none
-  | some (name, bAt) => .seq (.block (copy c.n bAt (c.sl BM))) (TCombCfg.comb c.combCfg false (some (name, bAt)))
+  | some f => .seq (.block (copy c.n f.bAt (c.sl BM))) (TCombCfg.comb c.combCfg false (some f))
 
 /-- The comb's tables, in memory (`Artifact.consts`). -/
 def combWords : List (BitVec 64) := tcombWords c.n c.R c.C.p c.tbl
