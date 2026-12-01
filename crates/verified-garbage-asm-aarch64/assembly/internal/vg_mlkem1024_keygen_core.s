@@ -119,7 +119,8 @@ vg_mlkem1024_keygen_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -138,7 +139,8 @@ vg_mlkem1024_keygen_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -157,7 +159,8 @@ vg_mlkem1024_keygen_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -211,7 +214,8 @@ vg_mlkem1024_keygen_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -230,7 +234,8 @@ vg_mlkem1024_keygen_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -249,7 +254,8 @@ vg_mlkem1024_keygen_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -388,7 +394,8 @@ vg_mlkem1024_keygen_core:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #1664]
 	ldr x6, [x19, #0]
 	ldr x7, [x19, #8]
@@ -863,7 +870,8 @@ vg_mlkem1024_keygen_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -876,7 +884,8 @@ vg_mlkem1024_keygen_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -885,7 +894,8 @@ vg_mlkem1024_keygen_core:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -929,7 +939,8 @@ vg_mlkem1024_keygen_core:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -938,7 +949,8 @@ vg_mlkem1024_keygen_core:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -947,7 +959,8 @@ vg_mlkem1024_keygen_core:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -1219,7 +1232,8 @@ vg_mlkem1024_keygen_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -1232,7 +1246,8 @@ vg_mlkem1024_keygen_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -1245,7 +1260,8 @@ vg_mlkem1024_keygen_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -1289,7 +1305,8 @@ vg_mlkem1024_keygen_core:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -1298,7 +1315,8 @@ vg_mlkem1024_keygen_core:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -1307,7 +1325,8 @@ vg_mlkem1024_keygen_core:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -1579,7 +1598,8 @@ vg_mlkem1024_keygen_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -1592,7 +1612,8 @@ vg_mlkem1024_keygen_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -1605,7 +1626,8 @@ vg_mlkem1024_keygen_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x28, #0
-	bl {vg_keccak_f1600_x3}
+	ldr x16, [sp, #8]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -1649,7 +1671,8 @@ vg_mlkem1024_keygen_core:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -1658,7 +1681,8 @@ vg_mlkem1024_keygen_core:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}
@@ -1667,7 +1691,8 @@ vg_mlkem1024_keygen_core:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	bl {vg_keccak_f1600_x2}
+	ldr x16, [sp, #0]
+	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
 	bl {vg_mlkem_squeeze_pair}

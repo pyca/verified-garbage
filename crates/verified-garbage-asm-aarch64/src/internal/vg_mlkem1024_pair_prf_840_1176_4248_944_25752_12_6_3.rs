@@ -16,25 +16,22 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12
 bl {vg_mlkem_pair_init}
 .inst 0xf943427e,0x910ec381,0xd283e0c2,0xf903427e
 bl {vg_mlkem_prf_block}
-.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381
-bl {vg_keccak_f1600_x3_sha3}
-.inst 0xf943427e,0xf903427e
+.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381,0xf94007f0,0xd63f0200,0xf943427e
+.inst 0xf903427e
 bl {vg_mlkem_squeeze_pair}
 .inst 0xf943427e,0xd28d1102,0x8b020382,0xf903427e
 bl {vg_mlkem_prf_out}
 .inst 0xf943427e,0x910ec381,0xd283e0e2,0xf903427e
 bl {vg_mlkem_prf_block}
-.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381
-bl {vg_keccak_f1600_x3_sha3}
-.inst 0xf943427e,0xf903427e
+.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381,0xf94007f0,0xd63f0200,0xf943427e
+.inst 0xf903427e
 bl {vg_mlkem_squeeze_pair}
 .inst 0xf943427e,0xd28d2602,0x8b020382,0xf903427e
 bl {vg_mlkem_prf_out}
 .inst 0xf943427e,0x910ec381,0xd283e102,0xf903427e
 bl {vg_mlkem_prf_block}
-.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381
-bl {vg_keccak_f1600_x3_sha3}
-.inst 0xf943427e,0xf903427e
+.inst 0xf943427e,0x91180262,0xf900405e,0x91000260,0x91000381,0xf94007f0,0xd63f0200,0xf943427e
+.inst 0xf903427e
 bl {vg_mlkem_squeeze_pair}
 .inst 0xf943427e,0xd28d3b02,0x8b020382,0xf903427e
 bl {vg_mlkem_prf_out}
@@ -45,16 +42,15 @@ bl {vg_mlkem_reject_both_w16}
 cbz x6, 20f
 b 21f
 20:
-bl {vg_mlkem_extra_pair_w16_sha3}
+bl {vg_mlkem_extra_pair_w16}
 21:
 .inst 0xf9439a7e,0xf9439677,0xf9439276,0xf9438e75,0xf9438a74,0xf9438673,0xd65f03c0
 .p2align 6",
         vg_mlkem_pair_init = sym crate::mlkem1024::vg_mlkem_pair_init::vg_mlkem_pair_init,
         vg_mlkem_prf_block = sym crate::mlkem1024::vg_mlkem_prf_block::vg_mlkem_prf_block,
-        vg_keccak_f1600_x3_sha3 = sym crate::mlkem1024::vg_keccak_f1600_x3_sha3::vg_keccak_f1600_x3_sha3,
         vg_mlkem_squeeze_pair = sym crate::mlkem1024::vg_mlkem_squeeze_pair::vg_mlkem_squeeze_pair,
         vg_mlkem_prf_out = sym crate::mlkem1024::vg_mlkem_prf_out::vg_mlkem_prf_out,
         vg_mlkem_reject_both_w16 = sym crate::mlkem1024::vg_mlkem_reject_both_w16::vg_mlkem_reject_both_w16,
-        vg_mlkem_extra_pair_w16_sha3 = sym crate::mlkem1024::vg_mlkem_extra_pair_w16_sha3::vg_mlkem_extra_pair_w16_sha3,
+        vg_mlkem_extra_pair_w16 = sym crate::mlkem1024::vg_mlkem_extra_pair_w16::vg_mlkem_extra_pair_w16,
     )
 }
