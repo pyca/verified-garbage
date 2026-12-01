@@ -80,26 +80,24 @@ theorem prfBlock_eraseOff (sd N : Nat) :
     Code.eraseOff (.block (Impl.MlKem.AArch64.Kem16P.prfBlock sd N)) = prfBlockE := by
   simp only [Code.eraseOff, Impl.MlKem.AArch64.Kem16P.prfBlock, prfBlockE, prfWords_eraseOff]
 
-/-- The squeeze's tail and `prfOut`, without their immediates and offsets. -/
+/-- `prfOut`, without its immediates and offsets. -/
 def outE : Prog isa :=
-  .block ((Impl.MlKem.AArch64.Hybrid.squeezeTail ++
-    ([.movz .x .x2 0 0, .add .x .x2 .x28 .x2] : List Instr) ++
+  .block (((([.movz .x .x2 0 0, .add .x .x2 .x28 .x2] : List Instr)) ++
     (List.range 16).flatMap fun _ => ([.ldr .x .x9 .x28 0, .str .x .x9 .x2 0] : List Instr)).map Instr.eraseOff)
 
 theorem out_eraseOff (bt N : Nat)
     (h : 4096 ≤ Impl.MlKem.AArch64.Kem16P.bufOff bt N) :
-    Code.eraseOff (.block (Impl.MlKem.AArch64.Hybrid.squeezeTail ++ Impl.MlKem.AArch64.Kem16P.prfOut bt N)) =
-      outE := by
+    Code.eraseOff (.block (Impl.MlKem.AArch64.Kem16P.prfOut bt N)) = outE := by
   simp only [Code.eraseOff, outE, Impl.MlKem.AArch64.Kem16P.prfOut, Impl.MlKem.AArch64.ptrTo,
     ite_eq_right (show ¬ Impl.MlKem.AArch64.Kem16P.bufOff bt N < 4096 by omega_using [h]), List.map_append,
-    List.map_flatMap, List.append_assoc]
+    List.map_flatMap]
   rfl
 
 theorem prfBlockE_taint : ∃ h, (taint.check (Taint.ofRegs [.x28]) prfBlockE h).isSome = true :=
   ⟨_, by taint_decide⟩
 
 theorem outE_taint :
-    ∃ h, (taint.check (Taint.ofRegs [.x19, .x20, .x21, .x28]) outE h).isSome = true :=
+    ∃ h, (taint.check (Taint.ofRegs [.x28]) outE h).isSome = true :=
   ⟨_, by taint_decide⟩
 
 theorem SlotLay.callLay {p a b st R Bf : Addr} {s : State} (h : SlotLay p a b st R Bf s) :
@@ -144,16 +142,27 @@ theorem slotPrf_relCT (sd bt : Nat) {N : Nat} (hN : N < 256)
       c₁.f1 c₁.f2 c₁.cov)
     (Hybrid.x3call_ok (sha3 := sha3) (S := stateAt u₂.mem st) u19₂ c₂.hq u28₂ pu₂ rfl c₂.d01 c₂.d02 c₂.d12 c₂.sp c₂.f0
       c₂.f1 c₂.f2 c₂.cov)
-    fun v₁ v₂ ⟨kv₁, _⟩ ⟨kv₂, _⟩ => ?_
+    fun v₁ v₂ ⟨kv₁, _, pv₁, _⟩ ⟨kv₂, _, pv₂, _⟩ => ?_
   have k₁ := ku₁.trans kv₁
   have k₂ := ku₂.trans kv₂
-  refine rel_taint [.x19, .x20, .x21, .x28] (by rw [k₁.sp, k₂.sp, sp]) (by
-      intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl
-      · rw [k₁.get .x19 (by simp [Hybrid.clobbered]), k₂.get .x19 (by simp [Hybrid.clobbered]), h19₁, h19₂]
-      · rw [k₁.get .x20 (by simp [Hybrid.clobbered]), k₂.get .x20 (by simp [Hybrid.clobbered]), h20₁, h20₂]
-      · rw [k₁.get .x21 (by simp [Hybrid.clobbered]), k₂.get .x21 (by simp [Hybrid.clobbered]), h21₁, h21₂]
-      · rw [k₁.get .x28 (by simp [Hybrid.clobbered]), k₂.get .x28 (by simp [Hybrid.clobbered]), h28₁, h28₂])
+  refine rel_seq (Hybrid.squeezeTailCall_relCT (by rw [k₁.sp, k₂.sp, sp])
+      (by rw [k₁.get .x19 (by simp [Hybrid.clobbered]), k₂.get .x19 (by simp [Hybrid.clobbered]), h19₁, h19₂])
+      (by rw [k₁.get .x20 (by simp [Hybrid.clobbered]), k₂.get .x20 (by simp [Hybrid.clobbered]), h20₁, h20₂])
+      (by rw [k₁.get .x21 (by simp [Hybrid.clobbered]), k₂.get .x21 (by simp [Hybrid.clobbered]), h21₁, h21₂]))
+    (Paired.squeezeTailCall_ok (by rw [k₁.get .x19, h19₁]) (by rw [k₁.get .x20, h20₁])
+      (by rw [k₁.get .x21, h21₁]) pv₁ (fun i hi => by rw [k₁.rd, k₁.wr]; exact hl₁.hin i hi)
+      (fun i hi => by rw [k₁.wr]; exact hl₁.hwa i hi) (fun i hi => by rw [k₁.wr]; exact hl₁.hwb i hi)
+      hl₁.dAB hl₁.dPA hl₁.dPB hl₁.dPC hl₁.dCA hl₁.dCB
+      (by rw [k₁.wr]; exact Hybrid.covers_mono hl₁.cov (by simp)))
+    (Paired.squeezeTailCall_ok (by rw [k₂.get .x19, h19₂]) (by rw [k₂.get .x20, h20₂])
+      (by rw [k₂.get .x21, h21₂]) pv₂ (fun i hi => by rw [k₂.rd, k₂.wr]; exact hl₂.hin i hi)
+      (fun i hi => by rw [k₂.wr]; exact hl₂.hwa i hi) (fun i hi => by rw [k₂.wr]; exact hl₂.hwb i hi)
+      hl₂.dAB hl₂.dPA hl₂.dPB hl₂.dPC hl₂.dCA hl₂.dCB
+      (by rw [k₂.wr]; exact Hybrid.covers_mono hl₂.cov (by simp)))
+    fun w₁ w₂ ⟨kw₁, _⟩ ⟨kw₂, _⟩ => ?_
+  exact rel_taint [.x28] (by rw [kw₁.sp, kw₂.sp, k₁.sp, k₂.sp, sp]) (by
+      intro r hr; rw [List.mem_singleton.mp hr, kw₁.get .x28, kw₂.get .x28,
+        k₁.get .x28 (by simp [Hybrid.clobbered]), k₂.get .x28 (by simp [Hybrid.clobbered]), h28₁, h28₂])
     (by obtain ⟨hc, h⟩ := outE_taint
         exact ⟨hc, VG.AArch64.Taint.isSome_check_of_eraseOff (out_eraseOff bt N h4) h⟩)
 

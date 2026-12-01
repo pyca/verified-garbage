@@ -655,7 +655,12 @@ vg_ec_p384_compress_public_key:
 	movz x15, #0, lsl #0
 	movz x16, #0, lsl #0
 	movz x17, #0, lsl #0
+	movi v16.2d, #0
+	movi v17.2d, #0
+	movi v18.2d, #0
+	movi v19.2d, #0
 	movi v28.2d, #0
+	movi v29.2d, #0
 	tst x1, x1
 	add w0, w0, #0
 	ret

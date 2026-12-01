@@ -75,17 +75,20 @@ def x3call (sha3 : Bool) : Prog isa :=
     (.seq (.call (Impl.Sha3.AArch64.Hybrid.X3.name sha3) (Impl.Sha3.AArch64.Hybrid.X3.code sha3))
       (.block [.ldr .x .x30 .x19 1664]))
 
-/-- The squeeze's tail: both states' first 21 words, and the next blocks. -/
-def squeezeTail : List Instr :=
-  Impl.Sha3.AArch64.Neon.X2.squeeze 21 .x19 .x20 .x21 ++ [.addImm .x .x20 .x20 168, .addImm .x .x21 .x21 168]
+/-- Block `b` of `pad(M)` into the third state: a whole block by a function
+shared by every pair, which reads it at `x1`. -/
+def absorbStep (S : HSrc) (b : Nat) : Prog isa :=
+  if 136 * b + 136 ≤ S.len then
+    .seq (.block (ptrTo .x1 S.r (S.base + 136 * b)))
+      (Paired.linked "vg_mlkem_absorb_136" (.block (absorbWords .x1 0 17)))
+  else .block (absorbBlock S b)
 
 /-- One main squeeze absorbing block `b`. -/
 def step3 (sha3 : Bool) (S : HSrc) (b : Nat) : Prog isa :=
-  .seq (.block (absorbBlock S b)) (.seq (x3call sha3) (.block squeezeTail))
+  .seq (absorbStep S b) (.seq (x3call sha3) Paired.squeezeTailCall)
 
 /-- A main squeeze absorbing no block: `vg_keccak_f1600_x2` alone. -/
-def plainStep (sha3 : Bool) : Prog isa :=
-  .seq (VG.Impl.Sha3.AArch64.Neon.X2.call sha3 .x19 .x19 1536) (.block squeezeTail)
+abbrev plainStep (sha3 : Bool) : Prog isa := Paired.plainStep sha3
 
 /-- Main squeeze `k` of a pair absorbing blocks `j`, …, `j + m - 1`. -/
 def stepM (sha3 : Bool) (S : HSrc) (j m k : Nat) : Prog isa :=

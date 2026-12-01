@@ -78,6 +78,6 @@ theorem rd_verified [GcdLaw VG.Impl.Rsa.AArch64.RecoverDet.gcdB] :
 /-- `vg_rsa_recover_primes_det` as emitted, its pieces called. -/
 theorem rd_call_verified [GcdLaw VG.Impl.Rsa.AArch64.RecoverDet.gcdB] :
     Verified target VG.Impl.Rsa.AArch64.RecoverDet.codeCall (Spec.Rsa.recoverPrimesDetContract abi) :=
-  Verified.of_inl [.v27] rd_verified (by kernel_rfl) (by lit_decide) Dirty.postOk_sig
+  Verified.of_inl [(.v27, 0)] rd_verified (by kernel_rfl) (by lit_decide) Dirty.postOk_sig
 
 end VG.Proof.Rsa.AArch64.Rd

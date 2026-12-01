@@ -655,6 +655,10 @@ pub(crate) mod vg_mlkem16_inv_ntt;
 pub(crate) mod vg_mlkem16_ntt;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem_absorb_136.rs"]
+pub(crate) mod vg_mlkem_absorb_136;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem_add.rs"]
 pub(crate) mod vg_mlkem_add;
 
@@ -673,6 +677,10 @@ pub(crate) mod vg_mlkem_extra_pair_w16;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem_extra_pair_w16_sha3.rs"]
 pub(crate) mod vg_mlkem_extra_pair_w16_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_squeeze_pair.rs"]
+pub(crate) mod vg_mlkem_squeeze_pair;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem_sub.rs"]

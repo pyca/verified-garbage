@@ -5,12 +5,11 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 
 /-!
-# Camellia ECB on AArch64: the whole function
+# The table of Camellia's subkeys on AArch64
 
-`ecb_wp`: with the working space as an argument (`ecbAArch64`), `ecb dir`
-saves the callee-saved registers, sets the masks, builds the table of
-subkeys for 18 or 24 rounds in the order `dir` uses them, transforms the
-blocks a group at a time (`dataGroup_wp`) and restores the registers.
+`keys_wp`: `keys dir` builds the table of subkeys for 18 or 24 rounds in the
+order `dir` uses them. `prologue_ok`: the prologue that saves the
+callee-saved registers and sets the masks.
 -/
 
 @[expose] public section
@@ -24,24 +23,6 @@ open VG.Impl.Aes.AArch64 (q sb t0 t1 kp movR ldS stS)
 def specDir : Dir → Spec.Camellia.Direction
   | .encrypt => .encrypt
   | .decrypt => .decrypt
-
-/-- ECB on AArch64 with its working space at `x4`. -/
-def ecbAArch64 (dir : Dir) : Contract isa where
-  pre s :=
-    let sched : Region := ⟨s.gpr .x0, 272⟩
-    let data : Region := ⟨s.gpr .x2, 16 * (s.gpr .x3).toNat⟩
-    let scratch : Region := ⟨s.gpr .x4, 8 * slots⟩
-    s.rd = [sched] ∧ s.wr = [data, scratch] ∧ sched.Disjoint data ∧ sched.Disjoint scratch ∧
-      data.Disjoint scratch ∧
-      (s.gpr .x0).toNat + 272 ≤ 2 ^ 64 ∧ (s.gpr .x2).toNat + 16 * (s.gpr .x3).toNat ≤ 2 ^ 64 ∧
-      (s.gpr .x4).toNat + 8 * slots ≤ 2 ^ 64 ∧ ((s.gpr .x1).toNat = 18 ∨ (s.gpr .x1).toNat = 24)
-  post s s' :=
-    Spec.Camellia.blocksAt s'.mem (s.gpr .x2) (s.gpr .x3).toNat =
-      Spec.Camellia.ecb (Spec.Camellia.subkeysAt s.mem (s.gpr .x0) (s.gpr .x1).toNat) (specDir dir)
-        (Spec.Camellia.blocksAt s.mem (s.gpr .x2) (s.gpr .x3).toNat)
-  pub s₁ s₂ :=
-    s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧ s₁.gpr .x2 = s₂.gpr .x2 ∧
-      s₁.gpr .x3 = s₂.gpr .x3 ∧ s₁.gpr .x4 = s₂.gpr .x4 ∧ s₁.sp = s₂.sp
 
 /-- The order of the subkeys in the table, for each direction. -/
 def permOf (dir : Dir) : Nat → Nat → Nat := Proof.Camellia.dirPerm (specDir dir)
@@ -127,18 +108,6 @@ theorem keys_wp (dir : Dir) {s₀ : State} {b sched : Addr} {g : Nat} (hg : g = 
   · exact WP.mono (decKeys_wp hg hk₁ (by rw [x0₁, hx0]; simp only [x0Of]; congr 2; omega_arith) t₁ hm₁)
       fun s ⟨h, h4⟩ => ⟨h.of_consts m₁ rd₁ wr₁ o₁, h4.trans x4⟩
 
-theorem dataLoop_wp {s₀ : State} {b D : Addr} {n g : Nat} {E : Nat → BitVec 64} (hp : GPre s₀ b D n g)
-    {s : State} (hi : GInv s₀ b D n g E 0 s) :
-    WP isa (.loop Impl.Camellia.AArch64.group (.nonzero .x .x3)) s (GDone s₀ b D n g E) := by
-  refine WP.loop (M := isa) (fun m s => ∃ k, m = n - 8 * k ∧ GInv s₀ b D n g E k s) (fun m s hs => ?_) n s
-    ⟨0, by omega_arith, hi⟩
-  obtain ⟨k, rfl, hk⟩ := hs
-  refine WP.mono (dataGroup_wp hp hk) fun s' h => ?_
-  rcases h with ⟨z, d⟩ | ⟨z, d⟩
-  · exact .inl ⟨(eval_nonzero s' .x3).trans (by rw [z]; rfl), d⟩
-  · exact .inr ⟨(eval_nonzero s' .x3).trans (by rw [beq_false_of_ne z]; rfl), n - 8 * (k + 1),
-      by have := d.lt; have := hk.lt; omega_arith, k + 1, rfl, d⟩
-
 theorem sreg_ne (i : Nat) (hi : i < 10) : sreg i ≠ sb := by
   revert i; decide
 
@@ -171,107 +140,5 @@ theorem prologue_ok {s₀ : State} {a : Reg} {b : Addr} (hb : s₀.gpr a = b) (h
   · rw [m₄, ← m₁]
     refine (f₂.mono fun r hr => ?_).trans (f₃.mono fun r hr => ?_) <;>
       (simp only [List.mem_singleton] at hr; subst hr; simp)
-
-/-! ## The specification -/
-
-/-! ## The whole function -/
-
-theorem ecb_wp (dir : Dir) {s₀ : State} (hp : (ecbAArch64 dir).pre s₀) :
-    WP isa (ecb dir) s₀ fun s' => (∀ i < 10, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
-      (ecbAArch64 dir).post s₀ s' := by
-  obtain ⟨hrd, hwr, dSD, dSS, dDS, fitK, fitD, fitB, hR⟩ := hp
-  let b := s₀.gpr .x4
-  let D := s₀.gpr .x2
-  let n := (s₀.gpr .x3).toNat
-  let sched := s₀.gpr .x0
-  let R := (s₀.gpr .x1).toNat
-  have hg : R / 6 = 3 ∨ R / 6 = 4 := by omega_arith
-  have hg4 : R / 6 ≤ 4 := by omega_arith
-  have hwS : (⟨b, 8 * slots⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp [b]
-  have hwD : (⟨D, 16 * n⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp [D, n]
-  have hrK : (⟨sched, 272⟩ : Region) ∈ s₀.rd := by rw [hrd]; simp [sched]
-  unfold ecb
-  -- The prologue.
-  obtain ⟨s₁, e₁, b₁, g₁, sv₁, m₁, t₁, f₁, rd₁, wr₁⟩ := prologue_ok (b := b) rfl hwS
-  refine WP.seq (WP.of_runBlock ⟨s₁, e₁, ?_⟩)
-  have hk₁ : KeyPre s₁ b sched :=
-    ⟨b₁, by rw [wr₁]; exact hwS, fitB, List.mem_append_left _ (by rw [rd₁]; exact hrK), fitK, dSS⟩
-  have x0₁ : s₁.gpr .x0 = sched := g₁ _ (by decide) (by decide)
-  have hz₁ : (s₁.gpr t0 == 0) = decide (R = 18) := by
-    rw [t₁, show s₀.gpr .x1 = BitVec.ofNat 64 R by simp only [R, BitVec.ofNat_toNat, BitVec.setWidth_eq],
-      VG.Offset.ofNat_sub_ofNat_beq (by omega_arith) (by decide)]
-  -- The table.
-  obtain ⟨g, hgR⟩ : ∃ g, R / 6 = g := ⟨_, rfl⟩
-  rw [hgR] at hg hg4
-  refine WP.seq (WP.mono (keys_wp dir hg ((eval_zero s₁ t0).trans (by
-    rw [hz₁]; exact congrArg some (decide_eq_decide.mpr ⟨fun h => by omega_arith, fun h => by omega_arith⟩)))
-    hk₁ x0₁ m₁) fun s₂ ⟨k₂, x4₂⟩ => ?_)
-  -- The scratch buffer and the data before the groups.
-  let E : Nat → BitVec 64 := fun i => (schedWords s₀.mem sched R).getD (permOf dir g i) 0
-  have hfitB := fitB
-  rw [slots_eq] at hfitB
-  have f₀₂ : Frame [⟨b, 8 * slots⟩] s₀.mem s₂.mem := by
-    refine (f₁.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩).trans
-      (k₂.frame.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩)
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact Region.sub_prefix (by simp only [slots_eq, keySlot_eq]; omega_arith)
-      · exact VG.Offset.sub_base b (by simp only [slots_eq, savedSlot_eq]; omega_arith)
-    · simp only [List.mem_singleton] at hr; subst hr
-      exact Region.sub_prefix (by simp only [slots_eq, endSlot_eq]; omega_arith)
-  have base₂ : s₂.gpr sb = b := k₂.pre.base
-  have hE : ∀ i < 8 * g + 2,
-      Spec.Camellia.wordAt s₁.mem (sched + BitVec.ofNat 64 (8 * permOf dir g i)) = E i := fun i hi => by
-    have hp : permOf dir g i < 8 * g + 2 := dirPerm_lt (specDir dir) hi
-    rw [show E i = _ from schedWords_getD s₀.mem sched (R := R) (by simp only [Spec.Camellia.scheduleLength]; omega_arith)]
-    refine wordAt_frame f₁ fun r hr => ?_
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · exact (dSS.sub_left (VG.Offset.sub_base sched (by omega_arith))).sub_right (Region.sub_prefix (by
-        rw [slots_eq, keySlot_eq]; omega_arith))
-    · exact (dSS.sub_left (VG.Offset.sub_base sched (by omega_arith))).sub_right (VG.Offset.sub_base b (by
-        rw [slots_eq, savedSlot_eq]; omega_arith))
-  have sc₂ : ScrOk s₀ b g E s₂.mem := by
-    refine ⟨k₂.masks.at base₂, fun i hi => hE i hi ▸ k₂.ent i hi, fun i hi => ?_⟩
-    rw [← sv₁ i hi]
-    refine k₂.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
-    simp only [List.mem_singleton] at hr; subst hr
-    exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + i)) (by rw [endSlot_eq, savedSlot_eq]; omega_arith)
-      (by rw [savedSlot_eq]; omega_arith)
-  have data₂ : ∀ i < 16 * n, s₂.mem (D + BitVec.ofNat 64 i) = s₀.mem (D + BitVec.ofNat 64 i) := fun i hi =>
-    f₀₂.bytes (R := ⟨D, 16 * n⟩) (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact dDS)
-      (by simp only; omega_arith) hi
-  have fr₂ : Frame [⟨b, 8 * slots⟩, ⟨D, 16 * n⟩] s₀.mem s₂.mem :=
-    f₀₂.sub fun r hr => ⟨r, by simp at hr; simp [hr], fun _ h => h⟩
-  have x3₂ : s₂.gpr .x3 = s₀.gpr .x3 := by
-    rw [k₂.regs _ (by decide) (by decide) (by decide) (by decide), g₁ _ (by decide) (by decide)]
-  have x2₂ : s₂.gpr .x2 = D := by
-    rw [k₂.regs _ (by decide) (by decide) (by decide) (by decide), g₁ _ (by decide) (by decide)]
-  have rd₂ : s₂.rd = s₀.rd := by rw [k₂.rd, rd₁]
-  have wr₂ : s₂.wr = s₀.wr := by rw [k₂.wr, wr₁]
-  -- Any blocks?
-  have hz₃ : (s₂.gpr .x3 == 0) = decide (n = 0) := by
-    rw [x3₂, show s₀.gpr .x3 = BitVec.ofNat 64 n by simp only [n, BitVec.ofNat_toNat, BitVec.setWidth_eq],
-      ofNat_beq_zero (by omega_arith)]
-  refine WP.seq (WP.mono (M := isa) (Q := GDone s₀ b D n g E)
-    (WP.ite (decide (n = 0)) ((eval_zero s₂ .x3).trans (by rw [hz₃])) (fun h0 => ?_) (fun h0 => ?_))
-    fun s₄ d₄ => ?_)
-  · have hn0 : n = 0 := by simpa using h0
-    exact WP.block_nil ⟨base₂, sc₂, fun i hi => by omega_arith, fr₂, rd₂, wr₂⟩
-  · have hn0 : n ≠ 0 := by simpa using h0
-    refine dataLoop_wp ⟨hwS, hwD, dDS, fitB, fitD, hg⟩ ⟨base₂, by rw [x2₂]; simp,
-      by rw [x3₂, Nat.mul_zero, Nat.sub_zero]; simp [n], by omega_arith, x4₂, sc₂, fun i hi => ?_, fr₂, rd₂, wr₂⟩
-    rw [data₂ i hi, ite_eq_right (by omega_arith)]
-  -- The epilogue.
-  obtain ⟨s₅, e₅, rg₅, -, m₅, -, -⟩ := restore_ok (by rw [d₄.wr]; exact hwS) d₄.base d₄.scr.saved
-  refine WP.of_runBlock ⟨s₅, e₅, rg₅, ?_⟩
-  have hd₅ : DInv s₀.mem s₅.mem D n n (outF s₀.mem D g E) := fun i hi => by
-    rw [m₅]; exact d₄.data i hi
-  show Spec.Camellia.blocksAt s₅.mem D n = _
-  rw [blocksAt_of_dinv hd₅, ecb_eq]
-  simp only [Spec.Camellia.blocksAt, List.map_map]
-  refine List.map_congr_left fun j _ => ?_
-  subst hgR
-  exact outF_spec (specDir dir) s₀.mem sched D hR j
 
 end VG.Proof.Camellia.AArch64

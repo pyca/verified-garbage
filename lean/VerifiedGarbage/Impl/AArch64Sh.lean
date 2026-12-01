@@ -8,7 +8,7 @@ public import VerifiedGarbage.TCB.Code
 A generator takes a `Sh`, which says what it does with the pieces of itself
 that occur many times: `Sh.inl` leaves them in place (the code its proofs are
 about), and `Sh.call` calls them (the code as emitted). Code that calls keeps
-the link register in a vector register that nothing else of it uses
+the link register in a half of a vector register that nothing else of it uses
 (`linked`). -/
 
 @[expose] public section
@@ -65,8 +65,8 @@ abbrev Sh.call : Sh where
   fn := .call
   blk p ps := callParts [] (p :: ps)
 
-/-- `c`, which calls, the link register kept in the low half of `v` meanwhile. -/
-def linked (v : VReg) (c : Prog isa) : Prog isa :=
-  .seq (.block [.vop (.ins .d2 v 0 .x30)]) (.seq c (.block [.umov .x .x30 v 0]))
+/-- `c`, which calls (or writes the link register), the link register kept in the half `l` of `v` meanwhile. -/
+def linked (v : VReg) (c : Prog isa) (l : Nat := 0) : Prog isa :=
+  .seq (.block [.vop (.ins .d2 v l .x30)]) (.seq c (.block [.umov .x .x30 v l]))
 
 end VG.AArch64

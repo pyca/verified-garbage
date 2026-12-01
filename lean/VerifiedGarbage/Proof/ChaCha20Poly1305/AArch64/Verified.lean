@@ -1140,7 +1140,7 @@ theorem out_ok {s₀ : State} (hp : APre e s₀) {s : State} (hx0 : s.gpr .x0 = 
       g₂ r (fun h => hr (by subst h; simp)) (fun h => hr (by subst h; simp))]
 
 theorem bulkPad_otherV (sve : Bool) :
-    (Stitch.bulkPad sve).allInstrs VG.Proof.ChaCha20.AArch64.Rows6.keepsOtherV = true := by
+    (Stitch.bulkPad sve).allInstrs keepsOtherLow = true := by
   cases sve
   · show Stitch.bulkPadNeon.allInstrs _ = true; lit_decide
   · show Stitch.bulkPadSve.allInstrs _ = true; lit_decide
@@ -1198,14 +1198,14 @@ theorem padded_link {v : VReg} (h8 : v ≠ .v8) (h9 : v ≠ .v9) {R a : Nat} {w 
 theorem bulkPadCall_ok {sve : Bool} {R a : Nat} {w : State} (hp : Stitch.PadPre w) (ha : Stitch.Acc R a w) :
     WP isa (Stitch.bulkPadCall sve) w fun u => Stitch.Padded R a w u ∧
       ∀ r ∈ preservedV, r ≠ .v8 → r ≠ .v9 → (u.v r).extractLsb' 0 64 = (w.v r).extractLsb' 0 64 :=
-  wp_linkCall (P := fun t u => Stitch.Padded R a t u ∧ ∀ r ∈ preservedV, r ≠ .v8 → r ≠ .v9 → u.v r = t.v r)
+  wp_linkCall (P := fun t u => Stitch.Padded R a t u ∧ ∀ r ∈ preservedV, r ≠ .v8 → r ≠ .v9 →
+      (u.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64)
     (by cases sve
         · show Stitch.bulkPadNeon.allInstrs _ = true; lit_decide
         · show Stitch.bulkPadSve.allInstrs _ = true; lit_decide)
     (fun t ht => WP.otherV (Stitch.bulkPad_ok (sve := sve) t (padPre_linked hp ht)
       (ha.of (fun r hr => ht.gpr r (by revert r; decide)) ht.mem)) (bulkPad_otherV sve))
-    fun t u x ht ⟨hu, hv⟩ => ⟨padded_link (by decide) (by decide) ht hu x, fun r hr h8 h9 => by
-      rw [← ht.low r, ← hv r hr h8 h9]; rfl⟩
+    fun t u x ht ⟨hu, hv⟩ => ⟨padded_link (by decide) (by decide) ht hu x, fun r hr h8 h9 => (hv r hr h8 h9).trans (ht.low r)⟩
 
 /-- `bulkPad`'s precondition, after `args` and `polyIn`. -/
 theorem padPre_of {s₀ s : State} (hp : APre false s₀) (h449 : 449 ≤ L s₀) (h511 : L s₀ ≤ 511)
@@ -1687,17 +1687,15 @@ theorem sealMainCode_ok (v : Proof.ChaCha20.AArch64.XorImpl) {s₀ : State} (hp 
   · split
     · refine WP.seq (WP.mono (OpenKey.routeKey_ok v.callee.sve true s₁) fun s₂ ⟨ag₂, x9₂, x10₂⟩ => ?_)
       obtain hp₂ := Short.APre.agree ag₂ hp₁
-      refine WP.ite (decide (Short.inRoute v.callee.sve true (L s₁))) (Short.route_eval x9₂)
-        (fun h => ?_) (fun _ => ?_)
-      rotate_left
-      · have hL₂ : L s₂ = L s₁ := by rw [L, L, ag₂.gpr .x5 (by decide) (by decide)]
-        refine WP.iteCold_iff.mpr (WP.ite (decide (keyLo v.callee.sve true ≤ L s₁ ∧ L s₁ ≤ 704))
-          (OpenKey.key_eval x10₂) (fun hk => ?_) (fun _ => ?_))
-        · have hk' := of_decide_eq_true hk
-          obtain h513 : 513 ≤ keyLo v.callee.sve true := by cases v.callee.sve <;> decide
-          exact WP.mono (SealKey.sealMain_ok v hp₂ (by omega_using [hL₂, hk', h513]) (by omega_using [hL₂, hk']))
-            fun _ h => Short.MainS.agree ag (Short.MainS.agree ag₂ h)
-        · exact WP.mono (sealStitchedMain_ok v hp₂) fun _ h => Short.MainS.agree ag (Short.MainS.agree ag₂ h)
+      have hL₂ : L s₂ = L s₁ := by rw [L, L, ag₂.gpr .x5 (by decide) (by decide)]
+      refine WP.iteCold_iff.mpr (WP.ite (decide (keyLo v.callee.sve true ≤ L s₁ ∧ L s₁ ≤ 704))
+        (OpenKey.key_eval x10₂) (fun hk => ?_) (fun _ => ?_))
+      · have hk' := of_decide_eq_true hk
+        obtain h513 : 513 ≤ keyLo v.callee.sve true := by cases v.callee.sve <;> decide
+        exact WP.mono (SealKey.sealMain_ok v hp₂ (by omega_using [hL₂, hk', h513]) (by omega_using [hL₂, hk']))
+          fun _ h => Short.MainS.agree ag (Short.MainS.agree ag₂ h)
+      refine WP.seq (WP.mono (Q := SealTo s₂) (WP.ite (decide (Short.inRoute v.callee.sve true (L s₁)))
+        (Short.route_eval x9₂) (fun h => ?_) (fun _ => sealStitchedHead_ok hp₂)) fun w h => ?_)
       · have hr := of_decide_eq_true h
         obtain hL : 512 ≤ L s₂ := by
           obtain hlo : 256 ≤ wideLo v.callee.sve true := by cases v.callee.sve <;> decide
@@ -1708,7 +1706,8 @@ theorem sealMainCode_ok (v : Proof.ChaCha20.AArch64.XorImpl) {s₀ : State} (hp 
           obtain e2 := ag₂.gpr .x5 (by decide) (by decide)
           simp only [L, e1, e2] at hr hn' ⊢
           omega_using [hlo, hs, hn', hr]
-        exact WP.mono (sealWideMain_ok v hp₂ hL) fun _ h => Short.MainS.agree ag (Short.MainS.agree ag₂ h)
+        exact sealWideHead_ok v hp₂ hL
+      · exact WP.mono (sealLong_ok v hp₂ h) fun _ h => Short.MainS.agree ag (Short.MainS.agree ag₂ h)
     · exact WP.mono (sealMain_ok v hp₁) fun _ h => Short.MainS.agree ag h
 
 theorem openMainCode_ok (v : Proof.ChaCha20.AArch64.XorImpl) {s₀ : State} (hp : APre false s₀) :
@@ -1728,17 +1727,15 @@ theorem openMainCode_ok (v : Proof.ChaCha20.AArch64.XorImpl) {s₀ : State} (hp 
   · split
     · refine WP.seq (WP.mono (OpenKey.routeKey_ok v.callee.sve false s₁) fun s₂ ⟨ag₂, x9₂, x10₂⟩ => ?_)
       obtain hp₂ := Short.APre.agree ag₂ hp₁
-      refine WP.ite (decide (Short.inRoute v.callee.sve false (L s₁))) (Short.route_eval x9₂)
-        (fun h => ?_) (fun _ => ?_)
-      rotate_left
-      · have hL₂ : L s₂ = L s₁ := by rw [L, L, ag₂.gpr .x5 (by decide) (by decide)]
-        refine WP.iteCold_iff.mpr (WP.ite (decide (keyLo v.callee.sve false ≤ L s₁ ∧ L s₁ ≤ 704)) (OpenKey.key_eval x10₂)
-          (fun hk => ?_) (fun _ => ?_))
-        · have hk' := of_decide_eq_true hk
-          obtain h513 : 513 ≤ keyLo v.callee.sve false := by cases v.callee.sve <;> decide
-          exact WP.mono (OpenKey.openMain_ok v hp₂ (by omega_using [hL₂, hk', h513]) (by omega_using [hL₂, hk']))
-            fun _ h => Short.MainO.agree ag (Short.MainO.agree ag₂ h)
-        · exact WP.mono (openStitchedMain_ok v hp₂) fun _ h => Short.MainO.agree ag (Short.MainO.agree ag₂ h)
+      have hL₂ : L s₂ = L s₁ := by rw [L, L, ag₂.gpr .x5 (by decide) (by decide)]
+      refine WP.iteCold_iff.mpr (WP.ite (decide (keyLo v.callee.sve false ≤ L s₁ ∧ L s₁ ≤ 704)) (OpenKey.key_eval x10₂)
+        (fun hk => ?_) (fun _ => ?_))
+      · have hk' := of_decide_eq_true hk
+        obtain h513 : 513 ≤ keyLo v.callee.sve false := by cases v.callee.sve <;> decide
+        exact WP.mono (OpenKey.openMain_ok v hp₂ (by omega_using [hL₂, hk', h513]) (by omega_using [hL₂, hk']))
+          fun _ h => Short.MainO.agree ag (Short.MainO.agree ag₂ h)
+      refine WP.seq (WP.mono (Q := OpenTo s₂) (WP.ite (decide (Short.inRoute v.callee.sve false (L s₁)))
+        (Short.route_eval x9₂) (fun h => ?_) (fun _ => openStitchedHead_ok hp₂)) fun w h => ?_)
       · have hr := of_decide_eq_true h
         obtain hL : 512 ≤ L s₂ := by
           obtain hlo : 256 ≤ wideLo v.callee.sve false := by cases v.callee.sve <;> decide
@@ -1749,7 +1746,8 @@ theorem openMainCode_ok (v : Proof.ChaCha20.AArch64.XorImpl) {s₀ : State} (hp 
           obtain e2 := ag₂.gpr .x5 (by decide) (by decide)
           simp only [L, e1, e2] at hr hn' ⊢
           omega_using [hlo, hs, hn', hr]
-        exact WP.mono (openWideMain_ok v hp₂ hL) fun _ h => Short.MainO.agree ag (Short.MainO.agree ag₂ h)
+        exact openWideHead_ok v hp₂ hL
+      · exact WP.mono (openLong_ok v hp₂ h) fun _ h => Short.MainO.agree ag (Short.MainO.agree ag₂ h)
     · exact WP.mono (openMain_ok v hp₁) fun _ h => Short.MainO.agree ag h
 
 theorem seal_ok (v : Proof.ChaCha20.AArch64.XorImpl) (s : State) (hs : sealAArch64.pre s) :

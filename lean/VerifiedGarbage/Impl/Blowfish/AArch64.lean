@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.TCB.AArch64.Isa
 public import VerifiedGarbage.Impl.Blowfish.Table
+public import VerifiedGarbage.Impl.CallLink.AArch64
 
 /-!
 # Blowfish on AArch64: sixteen blocks at a time, S-boxes by `tbl`
@@ -14,7 +15,8 @@ reads memory at a secret address. The code works on sixteen blocks at once
   four per register (`A`, `v4`–`v7`, and `B`, `v8`–`v11`), in block order.
 * The schedule holds the S-boxes in byte planes (`Spec.Blowfish.scheduleAt`):
   byte `b` of S_{j+1}[x] at `1024 j + 256 b + x` (`planeOff`).
-* F of sixteen words (`f`): `uzp` splits them into four planes of sixteen
+* A round and the two S-boxes of F at a time (`fPair`) are loops.
+* F of sixteen words: `uzp` splits them into four planes of sixteen
   bytes (`a`, `b`, `c`, `d`, in `v16`–`v19`); each plane indexes its S-box:
   for each of the S-box's four byte planes, one `tbl` and three `tbx` of
   four registers (`v28`–`v31`, loaded with a quarter of the plane), on the
@@ -108,46 +110,53 @@ def words : List Instr :=
 /-- Where `words` leaves words `4 k`…`4 k + 3`. -/
 def wordReg (k : Nat) : VReg := [outReg 1, outReg 3, .v0, .v1].getD k .v0
 
-/-- F's accumulation of S-box `j`: S₁, then + S₂, XOR S₃, + S₄. -/
+/-- F's accumulation of S-box `j`, from zeros: XOR S₁, + S₂, XOR S₃, + S₄. -/
 def combine (j : Nat) : List Instr :=
   (List.range 4).map fun k =>
-    if j = 0 then .vop (.mov (fReg k) (wordReg k))
-    else if j = 2 then veor (fReg k) (fReg k) (wordReg k)
+    if j = 0 then veor (fReg k) (fReg k) (wordReg k)
     else .vop (.add .s4 (fReg k) (fReg k) (wordReg k))
 
-/-- F of the words whose planes are in `idxReg`, into `fReg`. -/
-def f (sch : Reg) : List Instr :=
-  (List.range 4).flatMap fun j => lookup sch j ++ words ++ combine j
+/-- Two S-boxes, those at `cur` and 1024 bytes on, at the first two index
+planes; then `cur` and the planes move on to the other two. `x6` counts
+the pairs left. -/
+def fPair (cur : Reg) : List Instr :=
+  (lookup cur 0 ++ words ++ combine 0) ++ (lookup cur 1 ++ words ++ combine 1) ++
+  ([.vop (.mov (idxReg 0) (idxReg 2)), .vop (.mov (idxReg 1) (idxReg 3)),
+    .addImm .x cur cur 2048, .subImm .x .x6 .x6 1] : List Instr)
 
 /-! ## Rounds -/
 
 /-- The P-array entry at `x5` (in the P-array at `sch`), broadcast in `v0`. -/
 def loadP : List Instr := [.ldr .w .x6 .x5 pOff, .vop (.dup .s4 .v0 .x6)]
 
-/-- `L ^= P` (the entry at `x5`), then `R ^= F(L)`; `x5` moves to the next
-entry (`up`) or the previous one. -/
-def round (sch : Reg) (up : Bool) (L R : Nat → VReg) : List Instr :=
-  loadP ++ (List.range 4).map (fun k => veor (L k) (L k) .v0) ++
-  planes L ++ f sch ++ (List.range 4).map (fun k => veor (R k) (R k) (fReg k)) ++
-  [if up then .addImm .x .x5 .x5 4 else .subImm .x .x5 .x5 4]
+/-- `L ^= P` (the entry at `x5`), L's planes, and F's start. -/
+def roundHead (sch cur : Reg) (step : Instr) : List Instr :=
+  loadP ++ (List.range 4).map (fun k => veor (aReg k) (aReg k) .v0) ++
+  planes aReg ++ (List.range 4).map (fun k => .vop (.movi0 (fReg k))) ++
+  [.addImm .x cur sch 0, .movz .x .x6 2 0, step]
 
-/-- Two rounds, the halves trading places twice; `x7` counts the pairs. -/
-def roundPair (sch : Reg) (up : Bool) : List Instr :=
-  round sch up aReg bReg ++ round sch up bReg aReg ++ ([.subImm .x .x7 .x7 1] : List Instr)
+/-- `R ^= F(L)`, and the halves trade places; `x7` counts the rounds. -/
+def roundTail : List Instr :=
+  (List.range 4).flatMap (fun k => [veor (fReg k) (bReg k) (fReg k), .vop (.mov (bReg k) (aReg k)),
+    .vop (.mov (aReg k) (fReg k))]) ++ ([.subImm .x .x7 .x7 1] : List Instr)
 
-/-- The last swap undone: xR (in `A`) ^= P₁₇ and xL (in `B`) ^= P₁₈ when
-encrypting, P₂ and P₁ when decrypting. -/
-def finish (sch : Reg) (up : Bool) : List Instr :=
-  ([.ldr .w .x6 sch (pOff + 4 * (if up then 16 else 1)), .vop (.dup .s4 .v0 .x6)] : List Instr) ++
-  (List.range 4).map (fun k => veor (aReg k) (aReg k) .v0) ++
-  ([.ldr .w .x6 sch (pOff + 4 * (if up then 17 else 0)), .vop (.dup .s4 .v0 .x6)] : List Instr) ++
-  (List.range 4).map (fun k => veor (bReg k) (bReg k) .v0)
+/-- A round. -/
+def round (sch cur : Reg) (step : Instr) : Prog isa :=
+  .seq (.block (roundHead sch cur step))
+    (.seq (.loop (.block (fPair cur)) (.nonzero .x .x6)) (.block roundTail))
+
+/-- The last swap undone: xR (in `A`) ^= the next entry and xL (in `B`) ^= the
+one after. -/
+def finish (step : Instr) : List Instr :=
+  loadP ++ (List.range 4).map (fun k => veor (aReg k) (aReg k) .v0) ++ [step] ++
+  loadP ++ (List.range 4).map (fun k => veor (bReg k) (bReg k) .v0)
 
 /-- The sixteen rounds on xL in `A` and xR in `B`, leaving xL in `B` and xR
-in `A`; the schedule at `sch`, the P-array in encryption order if `up`. -/
-def cipher (sch : Reg) (up : Bool) : Prog isa :=
-  .seq (.block [.addImm .x .x5 sch (if up then 0 else 68), .movz .x .x7 8 0])
-    (.seq (.loop (.block (roundPair sch up)) (.nonzero .x .x7)) (.block (finish sch up)))
+in `A`; the schedule at `sch`, the P-array's entries from the one at `x5` on,
+as `step` moves it. -/
+def cipher (sch cur : Reg) (step : Instr) : Prog isa :=
+  .seq (.block [.movz .x .x7 16 0])
+    (.seq (.loop (round sch cur step) (.nonzero .x .x7)) (.block (finish step)))
 
 /-! ## Batches -/
 
@@ -169,9 +178,19 @@ def storePair (p : Reg) (k : Nat) : List Instr :=
 
 def storeBatch (p : Reg) : List Instr := (List.range 4).flatMap (storePair p)
 
-/-- Sixteen blocks at `x4`, in place, under the schedule at `x0`. -/
+/-- Sixteen blocks at `x4`, in place, under the schedule at `x0`, its P-array's
+entries from the one at `x5` on, `x7` bytes apart. -/
+def batchBody : Prog isa :=
+  .seq (.block (loadBatch .x4 ++ ([.addImm .x .x17 .x7 0] : List Instr)))
+    (.seq (cipher .x0 .x16 (.add .x .x5 .x5 .x17)) (.block (storeBatch .x4)))
+
+/-- Sixteen blocks at `x4`, in place, by a call that every function shares;
+`v27`, which nothing else uses, keeps the link. The P-array is in encryption
+order if `up`. -/
 def batch (up : Bool) : Prog isa :=
-  .seq (.block (loadBatch .x4)) (.seq (cipher .x0 up) (.block (storeBatch .x4)))
+  .seq (.block (if up then [.addImm .x .x5 .x0 0, .movz .x .x7 4 0]
+      else [.addImm .x .x5 .x0 68, .movz .x .x7 0 0, .subImm .x .x7 .x7 4]))
+    (CallLink.AArch64.viaVec .v27 "vg_blowfish_batch" batchBody)
 
 /-! ## ECB
 
@@ -289,7 +308,7 @@ def encryptions : Prog isa :=
   .seq (.block ((List.range 4).flatMap (fun k => [.vop (.movi0 (aReg k)), .vop (.movi0 (bReg k))]) ++
       ([.movz .x .x9 9 0, .addImm .x .x12 .x2 2048, .addImm .x .x12 .x12 2048,
        .addImm .x .x14 .x2 0, .movz .x .x10 256 0, .movz .x .x15 521 0] : List Instr)))
-    (.loop (.seq (cipher .x2 true) replace) (.nonzero .x .x15))
+    (.loop (.seq (.seq (.block [.addImm .x .x5 .x2 0]) (cipher .x2 .x13 (.addImm .x .x5 .x5 4))) replace) (.nonzero .x .x15))
 
 /-- The low halves of `v8`–`v14` (which the calling convention preserves) into
 the general-purpose registers the encryptions leave alone, and `v15` into

@@ -77,7 +77,7 @@ theorem hashFill_ok {T : Nat} {K W : Addr} (L : Lay T K W) {t : State} (h19 : t.
   obtain ww : ∀ {d : Nat}, d + 8 ≤ 512 → InRegions t₁.wr (W + BitVec.ofNat 64 d) 8 :=
     fun h => by rw [P₁.wr]; exact in_off hw h (by decide)
   obtain ⟨t₂, run₂, B₂⟩ := xor16_ok (s := t₁) (b := .x19) (a := lO) (d := ohO) (by decide) (by decide) h19₁ h19₁
-    (by decide) (by decide) (by decide) (in_left (ww (by decide))) (in_left (ww (by decide)))
+    (by decide) (by decide) (in_left (ww (by decide))) (in_left (ww (by decide)))
     (ww (by decide)) (ww (by decide))
   obtain oh₂ : blockAtMem t₂.mem (W + BitVec.ofNat 64 ohO) = offAt 0 l (j + i + 1) := by
     rw [B₂.val, P₁.val, blockAtMem_frame P₁.frame (fun r hr => by
@@ -111,7 +111,7 @@ theorem hashFill_ok {T : Nat} {K W : Addr} (L : Lay T K W) {t : State} (h19 : t.
   obtain wS₀ : InRegions t₂.wr (W + BitVec.ofNat 64 (384 + 16 * i)) 8 := by rw [wr₂]; exact in_off hw (by omega_using [hi, hc]) (by decide)
   obtain wS₈ : InRegions t₂.wr (W + BitVec.ofNat 64 (384 + 16 * i) + BitVec.ofNat 64 8) 8 := by
     rw [wr₂, Offset.add_add]; exact in_off hw (by omega_using [hi, hc]) (by decide)
-  refine WP.of_runBlock ⟨_, by rw [runBlock_append, run₂, Option.bind_some]; orun [h23₂, h27₂, h19₂, h25₂, h15₂,
+  refine WP.of_runBlock ⟨_, by rw [runBlock_append, run₂, Option.bind_some]; orun [addr8 W 144, h23₂, h27₂, h19₂, h25₂, h15₂,
     rA₀, rA₈, rO₀, rO₈, wS₀, wS₈], ?_⟩
   obtain fs : ∀ (M : Mem) (v₀ v₁ : BitVec 64), Frame [⟨W + BitVec.ofNat 64 (384 + 16 * i), 16⟩] M
       ((M.writeW (W + BitVec.ofNat 64 (384 + 16 * i)) v₀).writeW (W + BitVec.ofNat 64 (384 + 16 * i) + 8#64) v₁) :=
@@ -376,7 +376,7 @@ theorem sumStep_ok {W : Addr} {t : State} (h19 : t.gpr .x19 = W) (hw : Covers [�
   obtain e0 : W + BitVec.ofNat 64 (384 + 16 * k) + BitVec.ofNat 64 0 = W + BitVec.ofNat 64 (384 + 16 * k) :=
     BitVec.add_zero _
   obtain ⟨t₁, run₁, B₁⟩ := xor16_ok (s := t) (b := .x27) (a := 0) (d := sumO) (by decide) (by decide) h19 h27
-    (by decide) (by decide) (by decide) (by rw [e0]; exact in_left (in_off hw (by omega_arith) (by decide)))
+    (by decide) (by decide) (by rw [e0]; exact in_left (in_off hw (by omega_arith) (by decide)))
     (by rw [Offset.add_add]; exact in_left (in_off hw (by omega_arith) (by decide)))
     (in_off hw (by decide) (by decide)) (in_off hw (by decide) (by decide))
   rw [e0] at B₁
@@ -648,7 +648,7 @@ theorem hashRest_ok (v : BlocksImpl) {T : Nat} {K W D : Addr} {n R : Nat} {SP : 
   obtain hrest : a.length - 16 * m = a.length % 16 := by omega_using [hm]
   -- `Offset_m ⊕ L_*`
   obtain ⟨t₁, run₁, B₁⟩ := xor16_ok (s := t) (b := .x20) (a := 240) (d := ohO) (by decide) (by decide) E.x19 E.x20
-    (by decide) (by decide) (by decide) (E.perm.kR (by decide)) (E.perm.kR (by decide)) (E.perm.wW (by have := ocbOffs; omega))
+    (by decide) (by decide) (E.perm.kR (by decide)) (E.perm.kR (by decide)) (E.perm.wW (by have := ocbOffs; omega))
     (E.perm.wW (by have := ocbOffs; omega))
   obtain E₁ := E.others B₁.gpr B₁.sp B₁.rd B₁.wr
   obtain oh₁ : blockAtMem t₁.mem (W + BitVec.ofNat 64 ohO) = offAt 0 l m ^^^ l := by
@@ -679,7 +679,7 @@ theorem hashRest_ok (v : BlocksImpl) {T : Nat} {K W D : Addr} {n R : Nat} {SP : 
       simp only [List.mem_singleton] at hr; subst hr; exact L.w_w (.inl (by decide)) (by have := ocbOffs; omega) (by have := ocbOffs; omega), oh₁]
   -- XORed with the offset
   obtain ⟨t₃, run₃, B₃⟩ := xor16_ok (s := t₂) (b := .x19) (a := ohO) (d := bufO) (by decide) (by decide) E₂.x19
-    E₂.x19 (by decide) (by decide) (by decide) (E₂.perm.wR (by have := ocbOffs; omega)) (E₂.perm.wR (by have := ocbOffs; omega))
+    E₂.x19 (by decide) (by decide) (E₂.perm.wR (by have := ocbOffs; omega)) (E₂.perm.wR (by have := ocbOffs; omega))
     (E₂.perm.wW (by have := ocbOffs; omega)) (E₂.perm.wW (by have := ocbOffs; omega))
   obtain E₃ := E₂.others B₃.gpr B₃.sp B₃.rd B₃.wr
   obtain buf₃ : blockAtMem t₃.mem (W + BitVec.ofNat 64 bufO) = pad (a.drop (16 * m)) ^^^ (offAt 0 l m ^^^ l) := by
@@ -714,7 +714,7 @@ theorem hashRest_ok (v : BlocksImpl) {T : Nat} {K W D : Addr} {n R : Nat} {SP : 
         simp only [List.mem_singleton] at hr; subst hr; exact L.w_w (.inl (by decide)) (by have := ocbOffs; omega) (by have := ocbOffs; omega)), H.sum]
   -- added to the sum
   obtain ⟨t₅, run₅, B₅⟩ := xor16_ok (s := t₄) (b := .x19) (a := bufO) (d := sumO) (by decide) (by decide) E₄.x19
-    E₄.x19 (by decide) (by decide) (by decide) (E₄.perm.wR (by have := ocbOffs; omega)) (E₄.perm.wR (by have := ocbOffs; omega))
+    E₄.x19 (by decide) (by decide) (E₄.perm.wR (by have := ocbOffs; omega)) (E₄.perm.wR (by have := ocbOffs; omega))
     (E₄.perm.wW (by have := ocbOffs; omega)) (E₄.perm.wW (by have := ocbOffs; omega))
   refine WP.of_runBlock ⟨t₅, run₅, E₄.others B₅.gpr B₅.sp B₅.rd B₅.wr, fr₄.trans (B₅.frame.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, List.mem_cons_self .., fun _ h => h⟩), ?_,
@@ -729,7 +729,7 @@ theorem hashHead1_ok {T : Nat} {K W : Addr} (L : Lay T K W) {s₀ : State} (h19 
     (hw : Covers [⟨W, 512⟩] s₀.wr) {A : Addr} {al : Nat}
     (haad : s₀.mem.readW (W + BitVec.ofNat 64 aadO) 64 = A)
     (halen : s₀.mem.readW (W + BitVec.ofNat 64 alenO) 64 = BitVec.ofNat 64 al) :
-    ∃ s, runBlock isa (zero16 sumO ++ zero16 ohO ++ [ld .x23 .x19 aadO, ld .x26 .x19 alenO]) s₀ = some s ∧
+    ∃ s, runBlock isa (zero16 sumO ++ zero16 ohO ++ [ld2 .x23 .x26 .x19 aadO]) s₀ = some s ∧
       s.gpr .x23 = A ∧ s.gpr .x26 = BitVec.ofNat 64 al ∧ (∀ r, r ∉ [.x9, .x23, .x26] → s.gpr r = s₀.gpr r) ∧
       Frame [⟨W + BitVec.ofNat 64 sumO, 16⟩, ⟨W + BitVec.ofNat 64 ohO, 16⟩] s₀.mem s.mem ∧
       blockAtMem s.mem (W + BitVec.ofNat 64 sumO) = 0 ∧ blockAtMem s.mem (W + BitVec.ofNat 64 ohO) = 0 ∧
@@ -756,7 +756,7 @@ theorem hashHead1_ok {T : Nat} {K W : Addr} (L : Lay T K W) {s₀ : State} (h19 
   obtain r₂ : InRegions (s₂.rd ++ s₂.wr) (W + BitVec.ofNat 64 alenO) 8 := by
     rw [B₂.rd, B₂.wr, B₁.rd, B₁.wr]; exact in_left (in_off hw (by decide) (by decide))
   simp only [aadO, alenO] at haad₂ halen₂ r₁ r₂
-  refine ⟨_, by rw [runBlock_append, runBlock_append, run₁, Option.bind_some, run₂, Option.bind_some]; orun [h19₂,
+  refine ⟨_, by rw [runBlock_append, runBlock_append, run₁, Option.bind_some, run₂, Option.bind_some]; orun [addr8, h19₂,
     r₁, r₂], ?_, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp [gpr_write, haad₂]
   · simp [gpr_write, halen₂]
@@ -778,7 +778,7 @@ theorem hashHead_ok {T : Nat} {K W D : Addr} {n R : Nat} {SP : Addr} {ciph : Cip
     (haad : s₀.mem.readW (W + BitVec.ofNat 64 aadO) 64 = A)
     (halen : s₀.mem.readW (W + BitVec.ofNat 64 alenO) 64 = BitVec.ofNat 64 a.length)
     (hl0 : blockAtMem s₀.mem (W + BitVec.ofNat 64 l0O) = lAt l 0) :
-    WP isa (.seq (.block (zero16 sumO ++ zero16 ohO ++ [ld .x23 .x19 aadO, ld .x26 .x19 alenO]))
+    WP isa (.seq (.block (zero16 sumO ++ zero16 ohO ++ [ld2 .x23 .x26 .x19 aadO]))
       (.block [.lsr .x .x26 .x26 4, Impl.AesGcm.AArch64.imm .x25 1])) s₀ fun s =>
       HInv T K W D R n SP ciph l A a s₀ s 0 := by
   obtain hT := C.lay.hT

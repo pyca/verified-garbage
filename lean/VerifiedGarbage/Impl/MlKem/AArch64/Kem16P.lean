@@ -83,7 +83,7 @@ def prfOut (bt N : Nat) : List Instr :=
 
 /-- A main squeeze computing `PRF₂(r, N)` in the third state. -/
 def slotPrf (sha3 : Bool) (sd bt N : Nat) : Prog isa :=
-  .seq (.block (prfBlock sd N)) (.seq (Hybrid.x3call sha3) (.block (Hybrid.squeezeTail ++ prfOut bt N)))
+  .seq (.block (prfBlock sd N)) (.seq (Hybrid.x3call sha3) (.seq Paired.squeezeTailCall (.block (prfOut bt N))))
 
 /-- Main squeeze `k` of a pair whose first `m` squeezes compute `PRF₂(r, N₀)`, …. -/
 def stepP (sha3 : Bool) (sd bt N₀ m k : Nat) : Prog isa :=

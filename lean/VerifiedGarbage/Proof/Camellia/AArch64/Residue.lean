@@ -59,8 +59,8 @@ theorem expandKeyCode_verified : Verified AArch64.target expandKeyCode (Spec.Cam
 (`taint_decide_ct_all`), which analyses the code they share once. -/
 theorem residue :
     (rtaintG 160).Ends (RTaintB.init, some (0, 0, [])) Impl.Camellia.AArch64.Fn.expandKey (doneG 160 0 []) ∧
-    (rtaintG 3248).Ends (RTaintB.init, some (0, 0, [])) Impl.Camellia.AArch64.Fn.ecbEncrypt (doneG 3248 0 []) ∧
-    (rtaintG 3248).Ends (RTaintB.init, some (0, 0, [])) Impl.Camellia.AArch64.Fn.ecbDecrypt (doneG 3248 0 []) ∧
+    (rtaintG 3344).Ends (RTaintB.init, some (0, 0, [])) Impl.Camellia.AArch64.Fn.ecbEncrypt (doneG 3344 0 []) ∧
+    (rtaintG 3344).Ends (RTaintB.init, some (0, 0, [])) Impl.Camellia.AArch64.Fn.ecbDecrypt (doneG 3344 0 []) ∧
     (rtaintG 3344).Ends (RTaintB.init, some (0, 0, [])) Impl.Camellia.AArch64.Fn.cbcEncryptChained (doneG 3344 0 []) ∧
     (rtaintG 3344).Ends (RTaintB.init, some (0, 0, [])) Impl.Camellia.AArch64.Fn.cbcDecryptChained (doneG 3344 0 []) ∧
     (rtaintG 3344).Ends (RTaintB.init, some (0, 0, [])) Impl.Camellia.AArch64.Fn.cfbEncrypt (doneG 3344 0 []) ∧
@@ -78,20 +78,20 @@ theorem expandKeyCode_noResidue : NoResidue expandKeyCode (Spec.Camellia.expandK
 /-- `vg_camellia_ecb_encrypt`. -/
 abbrev ecbEncryptCode : Prog isa := Impl.Camellia.AArch64.Fn.ecbEncrypt
 
-theorem ecbEncryptCode_verified : Verified AArch64.target ecbEncryptCode (Spec.Camellia.ecbContract AArch64.abi (specDir .encrypt) 3248) :=
+theorem ecbEncryptCode_verified : Verified AArch64.target ecbEncryptCode (Spec.Camellia.ecbContract AArch64.abi (specDir .encrypt) 3344) :=
   Clears.Verified.withClears (ecb_framed .encrypt) (by decide)
 
-theorem ecbEncryptCode_noResidue : NoResidue ecbEncryptCode (Spec.Camellia.ecbContract AArch64.abi (specDir .encrypt) 3248) 0 :=
+theorem ecbEncryptCode_noResidue : NoResidue ecbEncryptCode (Spec.Camellia.ecbContract AArch64.abi (specDir .encrypt) 3344) 0 :=
   noResidue_of_doneG ecbEncryptCode_verified ⟨by decide, by decide, by decide⟩
     (sp_of_pre (sig := Spec.Camellia.ecbSig) (by decide) (by decide) (Nat.le_refl _)) residue.2.1
 
 /-- `vg_camellia_ecb_decrypt`. -/
 abbrev ecbDecryptCode : Prog isa := Impl.Camellia.AArch64.Fn.ecbDecrypt
 
-theorem ecbDecryptCode_verified : Verified AArch64.target ecbDecryptCode (Spec.Camellia.ecbContract AArch64.abi (specDir .decrypt) 3248) :=
+theorem ecbDecryptCode_verified : Verified AArch64.target ecbDecryptCode (Spec.Camellia.ecbContract AArch64.abi (specDir .decrypt) 3344) :=
   Clears.Verified.withClears (ecb_framed .decrypt) (by decide)
 
-theorem ecbDecryptCode_noResidue : NoResidue ecbDecryptCode (Spec.Camellia.ecbContract AArch64.abi (specDir .decrypt) 3248) 0 :=
+theorem ecbDecryptCode_noResidue : NoResidue ecbDecryptCode (Spec.Camellia.ecbContract AArch64.abi (specDir .decrypt) 3344) 0 :=
   noResidue_of_doneG ecbDecryptCode_verified ⟨by decide, by decide, by decide⟩
     (sp_of_pre (sig := Spec.Camellia.ecbSig) (by decide) (by decide) (Nat.le_refl _)) residue.2.2.1
 
@@ -187,7 +187,7 @@ theorem _root_.VG.Proof.Camellia.AArch64.Residue.expandKeyCode_scrubbed :
 without secret residue. -/
 theorem _root_.VG.Proof.Camellia.AArch64.Residue.ecbEncryptCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.Camellia.AArch64.Fn.ecbEncrypt
-      (Spec.Camellia.ecbContract AArch64.abi (Proof.Camellia.AArch64.specDir Impl.Camellia.AArch64.Dir.encrypt)   3248) 0 :=
+      (Spec.Camellia.ecbContract AArch64.abi (Proof.Camellia.AArch64.specDir Impl.Camellia.AArch64.Dir.encrypt)  3344) 0 :=
   ⟨Proof.Camellia.AArch64.Residue.ecbEncryptCode_verified,
     Proof.Camellia.AArch64.Residue.ecbEncryptCode_noResidue, fun ty _ h => by cases ty <;> cases h⟩
 
@@ -195,7 +195,7 @@ theorem _root_.VG.Proof.Camellia.AArch64.Residue.ecbEncryptCode_scrubbed :
 without secret residue. -/
 theorem _root_.VG.Proof.Camellia.AArch64.Residue.ecbDecryptCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.Camellia.AArch64.Fn.ecbDecrypt
-      (Spec.Camellia.ecbContract AArch64.abi (Proof.Camellia.AArch64.specDir Impl.Camellia.AArch64.Dir.decrypt)   3248) 0 :=
+      (Spec.Camellia.ecbContract AArch64.abi (Proof.Camellia.AArch64.specDir Impl.Camellia.AArch64.Dir.decrypt)  3344) 0 :=
   ⟨Proof.Camellia.AArch64.Residue.ecbDecryptCode_verified,
     Proof.Camellia.AArch64.Residue.ecbDecryptCode_noResidue, fun ty _ h => by cases ty <;> cases h⟩
 

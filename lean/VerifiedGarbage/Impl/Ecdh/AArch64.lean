@@ -129,12 +129,23 @@ def select : List Instr :=
   [ld .x3 (c.sl FLAG)] ++
   sel c.n (c.sl PX) (c.sl GX) (c.sl QXM) ++ sel c.n (c.sl PY) (c.sl GY) (c.sl QYM)
 
+/-- P-384's and P-521's products, which the check of a point calls: their squares are faster than
+the products. The others are inline, since the check runs few of them. -/
+def checkCalls : Bool := sparseOk c.n c.C.p || P521.isField c.n c.C.p
+
+/-- A product of the check of a point. -/
+def checkMul (o a b : Nat) : Prog isa :=
+  if checkCalls c then c.mulPP o a b else .block (Mont.AArch64.mul c.MP' o a b)
+
+/-- An operation of the check of a point. -/
+def checkOp (op : FOp) : Prog isa :=
+  if checkCalls c then opProg c.MP' op else .block (opCode c.MP' op)
+
 /-- `x` and `y` into Montgomery's form, the check that the point is on the
 curve, and the point the window method multiplies. -/
 def onCurve : Prog isa :=
-  blocks ([Mont.AArch64.mul c.MP' (c.sl QXM) (c.sl E) (c.sl R2P),
-    Mont.AArch64.mul c.MP' (c.sl QYM) (c.sl QY) (c.sl R2P)] ++
-    (curveOps c).map (opCode c.MP') ++ [checkZero c (c.sl W1) ++ select c])
+  .seq (checkMul c (c.sl QXM) (c.sl E) (c.sl R2P)) <| .seq (checkMul c (c.sl QYM) (c.sl QY) (c.sl R2P)) <|
+  .seq (progs ((curveOps c).map (checkOp c))) (.block (checkZero c (c.sl W1) ++ select c))
 
 /-- The checks of `x < p` and `y < p`, then `onCurve`: what
 `vg_<curve>_check_point` runs (`Proof/Weierstrass/CheckPointContract.lean`). -/
