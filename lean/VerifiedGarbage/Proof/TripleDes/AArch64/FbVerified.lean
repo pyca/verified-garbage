@@ -1372,9 +1372,10 @@ def cfb8DecAArch64 : Contract isa where
 /-- The core keeps `x28`, where the modes keep the IV's address. -/
 theorem keeps_x28 :
     Modes.AArch64.KeepsReg .x28 tableCore.prepare ∧ Modes.AArch64.KeepsReg .x28 tableCore.crypt :=
-  ⟨Modes.AArch64.keepsReg_of_regSafe (by decide), Modes.AArch64.keepsReg_of_regSafe (by
-    show Modes.AArch64.regSafe .x28 tableCrypt = true
-    lit_decide)⟩
+  ⟨Modes.AArch64.keepsReg_of_regSafe (by decide), fun s t s' h => by
+    obtain hc : tableCrypt.allInstrs (fun i => !clobbers i .x28) = true := by lit_decide
+    rw [Code.allInstrs_eq] at hc
+    exact Exec.gpr (fun i hi => by simpa using List.all_eq_true.mp hc i hi) h (.inr (by decide))⟩
 
 /-- What the modes' OFB and CFB give, for a mode `mo`: the data and the
 IV as `fbOut` and `fbIn`, keeping the callee-saved registers. -/
@@ -1549,8 +1550,7 @@ def cfb8FrameSat : State := { fbFrameSat with wr := [⟨0x2000, 8⟩, ⟨0x3000,
 theorem ofb_verified :
     Verified AArch64.target ofb (Proof.TripleDes.fbScratchContract AArch64.abi 70 Proof.TripleDes.ofbPost) :=
   Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) (ofb_wp hs) (by lit_decide)
-        (by lit_decide)
+      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) (ofb_wp hs)
       exact ⟨t, s', he, abi_of he h₁ h₃ (by lit_decide), h₂⟩)
     (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
       (by taint_decide)) (by
@@ -1560,8 +1560,7 @@ theorem ofb_verified :
 theorem cfbEncrypt_verified :
     Verified AArch64.target cfbEncrypt (Proof.TripleDes.fbScratchContract AArch64.abi 70 Proof.TripleDes.cfbEncPost) :=
   Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) (cfbEncrypt_wp hs) (by lit_decide)
-        (by lit_decide)
+      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) (cfbEncrypt_wp hs)
       exact ⟨t, s', he, abi_of he h₁ h₃ (by lit_decide), h₂⟩)
     (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
       (by taint_decide)) (by
@@ -1572,8 +1571,7 @@ theorem cfb8Encrypt_verified :
     Verified AArch64.target cfb8Encrypt
       (Proof.TripleDes.cfb8ScratchContract AArch64.abi 70 Proof.TripleDes.cfb8EncPost) :=
   Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) (cfb8Encrypt_wp hs) (by lit_decide)
-        (by lit_decide)
+      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) (cfb8Encrypt_wp hs)
       exact ⟨t, s', he, abi_of he h₁ h₃ (by lit_decide), h₂⟩)
     (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
       (by taint_decide)) (by
@@ -1585,8 +1583,7 @@ theorem cfb8Decrypt_verified :
     Verified AArch64.target cfb8Decrypt
       (Proof.TripleDes.cfb8ScratchContract AArch64.abi 70 Proof.TripleDes.cfb8DecPost) :=
   Verified.of_correct (fun s hs => by
-      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := WP.gprs (rs := [.x30]) (cfb8Decrypt_wp hs) (by lit_decide)
-        (by lit_decide)
+      obtain ⟨t, s', he, ⟨h₁, h₂⟩, h₃⟩ := CallLink.WP.keepLink (by lit_decide) (cfb8Decrypt_wp hs)
       exact ⟨t, s', he, abi_of he h₁ h₃ (by lit_decide), h₂⟩)
     (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x1, .x2, .x3, .x4]) fbTaint_agree
       (by taint_decide)) (by

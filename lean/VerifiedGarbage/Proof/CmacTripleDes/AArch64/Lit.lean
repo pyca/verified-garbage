@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.CmacTripleDes.AArch64
 import VerifiedGarbage.Proof.CmacTripleDes.AArch64.KeysLit
-import VerifiedGarbage.Proof.CmacTripleDes.AArch64.RoundLit
+public import VerifiedGarbage.Proof.CmacTripleDes.AArch64.RoundLit
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Taint
 meta import VerifiedGarbage.Impl.CmacTripleDes.AArch64

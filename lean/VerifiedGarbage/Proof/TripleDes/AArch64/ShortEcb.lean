@@ -382,10 +382,10 @@ theorem gprs_of_notLink {c : Prog isa} {s : State} {Q : State → Prop} (h : WP 
   have := List.all_eq_true.mp (List.all_eq_true.mp hc i hi) r hr
   simpa using this
 
-/-- Either path keeps the return address: the table block's, which calls
-nothing and does not write it, and the bitsliced ECB's. -/
+/-- Either path keeps the return address: the table block's, around its
+calls, and the bitsliced ECB's. -/
 theorem few_ecb_keeps_x30 (d : Direction)
-    (hs : (ecb d).allInstrs (fun i => !clobbers i .x30) = true) (hn : (ecb d).noCalls = true)
+    (hs : CallLink.linkSafe (ecb d) = true)
     {s s' : State} {t : List Leak} (he : Exec isa (few .x2 (ecb d) (BitsliceNeon.ecb d)) s t s') :
     s'.gpr .x30 = s.gpr .x30 := by
   unfold few at he
@@ -395,10 +395,7 @@ theorem few_ecb_keeps_x30 (d : Direction)
         clobbers i .x30 = false := by decide
     rw [← Exec.gpr k hA (.inl rfl)]
     cases hR with
-    | iteT _ h =>
-      refine Exec.gpr (fun i hi => ?_) h (.inl hn)
-      have := List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ hs) i hi
-      revert this; cases clobbers i .x30 <;> simp
+    | iteT _ h => exact CallLink.linkSafe_keeps hs h
     | iteF _ h => exact VG.Proof.TripleDes.AArch64.BitslicedNeon.ecb_keeps_x30 d h
 
 /-- Either path is ECB and keeps the registers the table block saves. -/
@@ -425,7 +422,7 @@ theorem few_ecb_wp (d : Direction) {s₀ : State} (hp : (contract d).pre s₀)
 theorem few_ecb_correct (d : Direction) {c : Prog isa} (hc : c = few .x2 (ecb d) (BitsliceNeon.ecb d))
     (hk : (BitsliceNeon.ecb d).allInstrs (fun i =>
       VG.Proof.CmacTripleDes.AArch64.savedRegs.all fun r => !clobbers i r) = true)
-    (hs : (ecb d).allInstrs (fun i => !clobbers i .x30) = true) (hn : (ecb d).noCalls = true)
+    (hs : CallLink.linkSafe (ecb d) = true)
     (ho : c.allInstrs (fun i => (preserved.filter
       (fun r => r ∉ VG.Proof.CmacTripleDes.AArch64.savedRegs ∧ r ≠ .x30)).all (fun r => !clobbers i r)) = true)
     (hv : c.allInstrs keepsV = true)
@@ -435,7 +432,7 @@ theorem few_ecb_correct (d : Direction) {c : Prog isa} (hc : c = few .x2 (ecb d)
   obtain ⟨t, s', he, ⟨post, sv⟩, other⟩ := gprs_of_notLink (few_ecb_wp d hp hk) ho (by decide)
   refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, Exec.preservedV he hv⟩, post⟩
   by_cases h30 : r = .x30
-  · subst h30; exact few_ecb_keeps_x30 d hs hn he
+  · subst h30; exact few_ecb_keeps_x30 d hs he
   by_cases hsv : r ∈ VG.Proof.CmacTripleDes.AArch64.savedRegs
   · exact sv r hsv
   · exact other r (List.mem_filter.mpr ⟨hr, by simpa using And.intro hsv h30⟩)
@@ -444,7 +441,7 @@ theorem few_ecb_correct (d : Direction) {c : Prog isa} (hc : c = few .x2 (ecb d)
 def EcbChecks (d : Direction) (c : Prog isa) : Prop :=
   ((BitsliceNeon.ecb d).allInstrs (fun i =>
       VG.Proof.CmacTripleDes.AArch64.savedRegs.all fun r => !clobbers i r) = true ∧
-    (ecb d).allInstrs (fun i => !clobbers i .x30) = true ∧ (ecb d).noCalls = true) ∧
+    CallLink.linkSafe (ecb d) = true) ∧
   c.allInstrs (fun i => (preserved.filter
     (fun r => r ∉ VG.Proof.CmacTripleDes.AArch64.savedRegs ∧ r ≠ .x30)).all (fun r => !clobbers i r)) = true ∧
   c.allInstrs keepsV = true
@@ -454,17 +451,17 @@ instruction writes is evaluated once, for the checks of the registers the table 
 of the others, and for both directions, whose code is mostly the same instructions. -/
 theorem ecb_checks : EcbChecks .encrypt ecbEncrypt ∧ EcbChecks .decrypt ecbDecrypt := by
   unfold EcbChecks
-  refine ⟨⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ?_, ?_⟩
+  refine ⟨⟨⟨?_, ?_⟩, ?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩
   taint_decide_all
 
 theorem ecbEncrypt_correct (s : State) (hp : (contract .encrypt).pre s) :
     ∃ t s', Exec isa ecbEncrypt s t s' ∧ abiPreserved s s' ∧ (contract .encrypt).post s s' :=
-  few_ecb_correct .encrypt rfl ecb_checks.1.1.1 ecb_checks.1.1.2.1 ecb_checks.1.1.2.2 ecb_checks.1.2.1
+  few_ecb_correct .encrypt rfl ecb_checks.1.1.1 ecb_checks.1.1.2 ecb_checks.1.2.1
     ecb_checks.1.2.2 s hp
 
 theorem ecbDecrypt_correct (s : State) (hp : (contract .decrypt).pre s) :
     ∃ t s', Exec isa ecbDecrypt s t s' ∧ abiPreserved s s' ∧ (contract .decrypt).post s s' :=
-  few_ecb_correct .decrypt rfl ecb_checks.2.1.1 ecb_checks.2.1.2.1 ecb_checks.2.1.2.2 ecb_checks.2.2.1
+  few_ecb_correct .decrypt rfl ecb_checks.2.1.1 ecb_checks.2.1.2 ecb_checks.2.2.1
     ecb_checks.2.2.2 s hp
 
 theorem ecbEncrypt_constantTime (pre : State → Prop) :

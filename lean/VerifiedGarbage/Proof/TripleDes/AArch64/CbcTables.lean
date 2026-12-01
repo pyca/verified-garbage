@@ -382,14 +382,16 @@ theorem correct (s : State) (hp : contract.pre s) :
     ⟨post, fun r (hr : r ∈ VG.Proof.CmacTripleDes.AArch64.savedRegs) => by
       obtain ⟨i,hi,rfl⟩ := mem_savedRegs hr
       exact sv i hi⟩
-  obtain ⟨t,s',he,⟨post,sv⟩,other⟩ := WP.gprs w
+  obtain ⟨t,s',he,⟨post,sv⟩,other⟩ := CallLink.WP.gprsLink (by lit_decide)
     (by lit_decide : encrypt.allInstrs (fun i =>
-      (preserved.filter (· ∉ VG.Proof.CmacTripleDes.AArch64.savedRegs)).all (fun r => !clobbers i r)) = true)
-    (by lit_decide)
+      (preserved.filter (fun r => r ∉ VG.Proof.CmacTripleDes.AArch64.savedRegs ∧ r ≠ .x30)).all
+        (fun r => !clobbers i r)) = true) (by decide) w
   refine ⟨t,s',he,⟨fun r hr => ?_, Exec.sp he, Exec.preservedV he (by lit_decide)⟩,post⟩
   by_cases hs : r ∈ VG.Proof.CmacTripleDes.AArch64.savedRegs
   · exact sv r hs
-  · exact other r (List.mem_filter.mpr ⟨hr,by simpa using hs⟩)
+  by_cases h30 : r = .x30
+  · exact other r (.inl h30)
+  · exact other r (.inr (List.mem_filter.mpr ⟨hr,by simpa using And.intro hs h30⟩))
 
 theorem constantTime : ConstantTime isa contract.pre contract.pub encrypt := by
   refine VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0,.x1,.x2,.x3,.x4]) ?_ (by taint_decide)

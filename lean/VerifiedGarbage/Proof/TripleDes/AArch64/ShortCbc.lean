@@ -468,19 +468,18 @@ theorem cbcDecryptChained_wp {s₀ : State} (hp : cbcDecAArch64.pre s₀) :
       m₁, g₁ .x0 (by decide), g₁ .x1 (by decide), g₁ .x2 (by decide), g₁ .x3 (by decide)] using h.2
   constructor
   · obtain ⟨hrd, hwr, dKV, dKD, dKS, dVD, dVS, dDS, -, -, fitD, -⟩ := hp₁
-    refine WP.mono (WP.gprs (cbc_wp ⟨hrd, hwr, dKV, dKD, dKS, dVD, dVS, dDS, fitD⟩) (rs := [.x28])
-      (by lit_decide) (by lit_decide)) fun s' ⟨⟨post, sv⟩, o⟩ => transfer ⟨fun i hi => ?_, post⟩
+    refine WP.mono (CallLink.WP.gprsLink (by lit_decide) (rs := [.x28]) (by lit_decide) (by decide)
+      (cbc_wp ⟨hrd, hwr, dKV, dKD, dKS, dVD, dVS, dDS, fitD⟩)) fun s' ⟨⟨post, sv⟩, o⟩ => transfer ⟨fun i hi => ?_, post⟩
     rcases saved_cases i hi with ⟨h9, e⟩ | e
     · rw [e]; exact sv i h9
     · rw [e]; exact o _ (by simp)
   · exact WP.mono (VG.Proof.TripleDes.AArch64.cbcDecryptChained_wp hp₁) fun _ h => transfer h
 
-/-- Either path keeps the return address: the table block's, which calls
-nothing and does not write it, and the batch's, which keeps it across its
-calls. -/
+/-- Either path keeps the return address: the table block's and the
+batch's, which keep it across their calls. -/
 theorem cbcDecryptChained_keeps_x30 : Modes.AArch64.KeepsReg .x30 VG.Impl.TripleDes.AArch64.Short.cbcDecryptChained := by
   refine Modes.AArch64.KeepsReg.seq (Modes.AArch64.keepsReg_of_regSafe (by decide))
-    (Modes.AArch64.KeepsReg.ite (Modes.AArch64.keepsReg_of_regSafe (by lit_decide)) ?_)
+    (Modes.AArch64.KeepsReg.ite (fun _ _ _ h => CallLink.linkSafe_keeps (by lit_decide) h) ?_)
   show Modes.AArch64.KeepsReg .x30 VG.Impl.TripleDes.AArch64.cbcDecryptChained
   keeps_x30
 
