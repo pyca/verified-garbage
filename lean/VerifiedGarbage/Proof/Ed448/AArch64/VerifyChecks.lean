@@ -14,7 +14,7 @@ import VerifiedGarbage.Proof.Framework.Taint
 
 Each check ORs into `x20` a word that is 0 exactly when it passes
 (`orBad`). A comparison of two slots (`eqSlots`) reduces each fully into `X2`
-(`canon`: X448's `toLegacy` and `freeze`, sixteen 28-bit limbs), keeping the
+(`canon`: sixteen 28-bit limbs), keeping the
 first in `CAN`, and ORs the XORs of the limbs (`diffCan`): fully reduced
 elements are equal exactly when their limbs are. Checks write only `X2`,
 `CAN` and the products' coefficients (`CFrame`).
@@ -67,16 +67,16 @@ theorem CFrame.E {base : Addr} {m m' : Mem} (h : CFrame base m m') {i : Fin 22} 
     E m' base i = E m base i :=
   congrArg VG.Proof.X448.toFe (VG.Proof.X448.Wide.valN_congr fun j hj => h.limbs hi (by omega_using [hj]))
 
-/-- What a check keeps: the registers but `x20` and `workRegs`, and the memory but `CFrame`'s. -/
+/-- What a check keeps: the registers but `x20`, `x17` and `workRegs`, and the memory but `CFrame`'s. -/
 structure CKeep (base : Addr) (s t : State) : Prop where
-  regs : Keeps (.x20 :: workRegs) s t
+  regs : Keeps (.x20 :: .x17 :: workRegs) s t
   mem : CFrame base s.mem t.mem
 
 theorem CKeep.scr {base : Addr} {s t : State} (h : CKeep base s t) (hs : Scr s base) : Scr t base :=
   hs.of_keeps h.regs (by decide)
 
 theorem CKeep.of_keeps {base : Addr} {s t : State} {rs : List Reg} (hk : Keeps rs s t)
-    (hr : ∀ r ∈ rs, r ∈ Reg.x20 :: workRegs) (hm : CFrame base s.mem t.mem) : CKeep base s t :=
+    (hr : ∀ r ∈ rs, r ∈ Reg.x20 :: .x17 :: workRegs) (hm : CFrame base s.mem t.mem) : CKeep base s t :=
   ⟨hk.mono hr, hm⟩
 
 /-! ## Small blocks -/
