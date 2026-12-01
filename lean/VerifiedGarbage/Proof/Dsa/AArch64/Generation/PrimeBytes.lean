@@ -1,5 +1,8 @@
 module
 
+import VerifiedGarbage.Proof.Dsa.AArch64.Generation.PrimeSetup
+public import VerifiedGarbage.Proof.Bignum.AArch64.Called
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.PrimeBytes
 import VerifiedGarbage.Proof.Dsa.AArch64.Generation.CandidateArithmetic
 public import VerifiedGarbage.Proof.Rsa.Ranges
@@ -480,15 +483,18 @@ theorem early_cond {c T k : Nat} (hk : k < earlyWords c T) (hT : T ≤ 256) :
       have := (lt_earlyWords.mp h').2; rw [hb] at this; exact absurd this (by decide))]
     rfl
 
+theorem trialEarly_noV28 : (seqs Impl.Dsa.AArch64.Generation.trialEarlyBody).allInstrs
+    (fun i => vdstOf i != some .v28) = true := by kernel_rfl
+
 /-- `trialEarly`: as `trial_ok`, `x1` is not zero iff one of the first `4 N`
 entries of the table divides `c`. -/
-theorem trialEarly_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) (hT : slot w aTab + 2048 ≤ Z) :
-    WP isa (seqs Impl.Dsa.AArch64.Generation.trialEarly) s fun t =>
+theorem trialEarlyBody_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) (hT : slot w aTab + 2048 ≤ Z) :
+    WP isa (seqs Impl.Dsa.AArch64.Generation.trialEarlyBody) s fun t =>
       (t.gpr .x1 != 0) = trialAny (if 17 ≤ w then 256 else 128) (wv s.mem B (slot w aN) w) ∧
       Ws t B Z w ∧ Frm B [(slot w aTab, 2048)] s.mem t.mem ∧ Keep mmRegs s t := by
   have hn := h.scr.nowrap
   have hTa : slot w aN + 8 * w ≤ slot w aTab := by unfold slot aN aTab; omega
-  unfold Impl.Dsa.AArch64.Generation.trialEarly
+  unfold Impl.Dsa.AArch64.Generation.trialEarlyBody
   simp only [seqs]
   refine WP.seq ?_
   unfold VG.Impl.RsaKeyGen.AArch64.Candidate.trialHead
@@ -527,6 +533,21 @@ theorem trialEarly_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) (hT : 
       fun _ => by rw [h10₄, Nat.sub_zero]⟩) fun t ⟨hI, _, hf, _⟩ => ?_
   refine ⟨by rw [hf, trial_mask_ne, anyPre_earlyWords]; rfl, hI.ws, by rw [hI.mem]; exact hf₄,
     (k14.trans hI.keep).mono (by decide)⟩
+
+/-- `trialEarlyBody_ok`, called. -/
+theorem trialEarly_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) (hT : slot w aTab + 2048 ≤ Z) :
+    WP isa (seqs Impl.Dsa.AArch64.Generation.trialEarly) s fun t =>
+      (t.gpr .x1 != 0) = trialAny (if 17 ≤ w then 256 else 128) (wv s.mem B (slot w aN) w) ∧
+      Ws t B Z w ∧ Frm B [(slot w aTab, 2048)] s.mem t.mem ∧ Keep mmRegs s t := by
+  refine WP.mono (wp_opaque trialEarly_noV28 (rs := mmRegs) (by decide)
+    (P := fun t => (t.gpr .x1 != 0) = trialAny (if 17 ≤ w then 256 else 128) (wv s.mem B (slot w aN) w) ∧
+      Ws t B Z w ∧ Frm B [(slot w aTab, 2048)] s.mem t.mem)
+    (fun t t' k m ⟨a, b, c⟩ => ⟨by rw [k.gpr .x1 (by decide)]; exact a, ws_of_keep b k (by decide) m,
+      by rw [m]; exact c⟩) fun u e => ?_)
+    fun t ⟨⟨h1, h2, h3⟩, k⟩ => ⟨h1, h2, h3, k.mono (by decide)⟩
+  have h' := trialEarlyBody_ok (ws_of_keep h e.1 (by decide) e.2) hT
+  rw [e.2] at h'
+  exact WP.mono h' fun t ⟨h1, h2, h3, h4⟩ => ⟨⟨h1, h2, h3⟩, h4⟩
 
 def primeTrialRanges (w : Nat) : List (Nat × Nat) := [(slot w aTab, 2048)]
 

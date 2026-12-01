@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Bignum.AArch64.Called
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Dsa.AArch64.Operands
 import VerifiedGarbage.Proof.Dsa.Layout
 import VerifiedGarbage.Proof.Dsa.AArch64.Run
@@ -89,6 +91,9 @@ def coreRegs : List Reg := .x0 :: mmRegs
 
 /-- Encode the arithmetic result, restore the parent workspace pointer,
 and preserve every word in the active prefix. -/
+theorem finish_inl : (seqs Core.finish).inl.nrm = (seqs Core.finishBody).nrm := by kernel_rfl
+theorem finish_dirty : Dirty.okK lanes (seqs Core.finish) = true := by kernel_rfl
+
 theorem finish_ok {s : State} {B : Addr} {Z o w wx k : Nat} {minv parentMinv : BitVec 64}
     {out : Addr} (hc : SubCtx s B Z o w wx minv)
     (hpm : word s.mem B (8 * sMinv) = parentMinv)
@@ -102,7 +107,13 @@ theorem finish_ok {s : State} {B : Addr} {Z o w wx k : Nat} {minv parentMinv : B
       Spec.Rsa.bytesAt t.mem out k = Spec.Dsa.encodeBE k (wv s.mem (off B o) (slot wx aY) wx) ∧
       (∀ d, d + 8 ≤ Z → word t.mem B d = word s.mem B d) ∧
       (∀ x, (∀ j < k, x ≠ out + BitVec.ofNat 64 j) → t.mem x = s.mem x) ∧ Keep coreRegs s t := by
-  unfold Core.finish seqs
+  refine WP.mono (WP.of_inlK _ finish_inl finish_dirty (Q := fun t => Good t B Z w parentMinv ∧
+      Spec.Rsa.bytesAt t.mem out k = Spec.Dsa.encodeBE k (wv s.mem (off B o) (slot wx aY) wx) ∧
+      (∀ d, d + 8 ≤ Z → word t.mem B d = word s.mem B d) ∧
+      (∀ x, (∀ j < k, x ≠ out + BitVec.ofNat 64 j) → t.mem x = s.mem x) ∧ Keep coreRegs s t) ?_)
+    fun t ⟨t', ⟨h1, h2, h3, h4, h5⟩, he, hx⟩ => ⟨h1.of_end he, he.mem ▸ h2, he.mem ▸ h3, he.mem ▸ h4,
+      keep_of_end he hx lanes_free (by decide) (by decide) h5⟩
+  unfold Core.finishBody seqs
   refine WP.seq (WP.mono (storeSuffix_ok hc (by decide) (by decide) (by decide)
     hp hl hk1 hk' hkw hout hprefix) fun u ⟨hcu, huout, hwrd, _, hfu, hku⟩ => ?_)
   have hpmu : word u.mem B (8 * sMinv) = parentMinv :=

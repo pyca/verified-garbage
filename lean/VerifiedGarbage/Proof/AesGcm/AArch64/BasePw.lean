@@ -40,27 +40,6 @@ open VG.AArch64
 
 /-! ## The contracts with the buffer, from those without -/
 
-/-- `sealWithPowersPre` gives `sealPre`, of the arguments but the buffer. -/
-theorem sealWithPowersPre_imp : ∀ (vs : List (BitVec 64)) (x : BitVec 64) (m : Mem),
-    vs.length = (Spec.Gcm.sealSig.words abi.ptrBits).length →
-    Curry.apply _ (Proof.Gcm.sealWithPowersPre abi.ptrBits) (vs ++ [x]) m →
-      Curry.apply _ (Spec.Gcm.sealPre abi.ptrBits) vs m := by
-  intro vs x m hl h
-  rcases vs with _ | ⟨a1, _ | ⟨a2, _ | ⟨a3, _ | ⟨a4, _ | ⟨a5, _ | ⟨a6, _ | ⟨a7, _ | ⟨a8,
-    _ | ⟨a9, _ | ⟨a10, vs⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;> simp [Spec.Gcm.sealSig, Sig.words, Param.words] at hl
-  exact h.1
-
-/-- `sealPost` gives `sealWithPowersPost`, which ignores the buffer. -/
-theorem sealWithPowersPost_of : ∀ (vs : List (BitVec 64)) (x : BitVec 64) (m m' : Mem) r,
-    vs.length = (Spec.Gcm.sealSig.words abi.ptrBits).length →
-    Curry.apply _ (Spec.Gcm.sealPost abi.ptrBits) vs m m' r →
-      Curry.apply ((Spec.Gcm.sealSig.withRo "pw" .u64 16).words abi.ptrBits)
-        (Proof.Gcm.sealWithPowersPost abi.ptrBits) (vs ++ [x]) m m' r := by
-  intro vs x m m' r hl h
-  rcases vs with _ | ⟨a1, _ | ⟨a2, _ | ⟨a3, _ | ⟨a4, _ | ⟨a5, _ | ⟨a6, _ | ⟨a7, _ | ⟨a8,
-    _ | ⟨a9, _ | ⟨a10, vs⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;> simp [Spec.Gcm.sealSig, Sig.words, Param.words] at hl
-  exact h
-
 /-- `openWithPowersPre` gives `openPre`, of the arguments but the buffer. -/
 theorem openWithPowersPre_imp : ∀ (vs : List (BitVec 64)) (x : BitVec 64) (m : Mem),
     vs.length = (Spec.Gcm.openSig.words abi.ptrBits).length →
@@ -143,20 +122,6 @@ theorem openToWithPowersLeak_agree : ∀ (vs₁ : List (BitVec 64)) (x₁ : BitV
   exact h
 
 /-! ## Satisfiable -/
-
-theorem sealBasePwSat_pre : ∃ s, (Proof.Gcm.sealWithPowersContract AArch64.abi 2576).pre s := by
-  refine ⟨Fast.sealFrameSatPw, ?_⟩
-  sig_pre [Proof.Gcm.sealWithPowersContract, Proof.Gcm.sealWithPowersSig, Spec.Gcm.sealSig,
-    Proof.Gcm.withPowersParam, Proof.Gcm.sealWithPowersPre, Spec.Gcm.sealPre,
-    Proof.Gcm.sealWithPowersPost, Spec.Gcm.sealPost, AArch64.abi, AArch64.argRegs, AArch64.stackArg,
-    AArch64.stackArgAddr, List.getD, List.range, List.range.loop, List.cons_append, List.nil_append,
-    Fast.sealFrameSatPw, Fast.sealSatPw, sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read]
-  sig_and_intros
-  all_goals first
-    | rfl
-    | decide
-    | exact Region.disjoint_of_sep (by decide)
-    | exact Proof.AesGcm.powers8Repr_of_zeroMem (by decide) Fast.sealSatPw_zero
 
 theorem openBasePwSat_pre : ∃ s, (Proof.Gcm.openWithPowersContract AArch64.abi 2592).pre s := by
   refine ⟨Fast.openFrameSatPw, ?_⟩
