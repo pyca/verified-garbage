@@ -1488,16 +1488,28 @@ theorem finOk (I : Spec.Hmac.Instance) (w : Nat) :
   exact AArch64.Scrub.scrubAllOk_regs (sig := Spec.Hmac.finalizeSig I.S) (W := 16 + 8 * w) (Nat.le_of_ble_eq_true rfl)
     (by omega) (Nat.le_refl _) (Proof.Hmac.finalizePostOut_local I.S _)
 
+/-- `scrubH`'s code meets its contract, in constant time, and returns without
+secret residue: `verifiedScrubbedOf` or `verifiedScrubbedOfC`. -/
+theorem verifiedScrubbedH {H : Impl.Pbkdf2.Md.AArch64.Hash} {c : Prog AArch64.isa} {k : Contract AArch64.isa} {W : Nat}
+    (hv : Verified AArch64.target c k) (hok : AArch64.Scrub.ScrubAllOk k W 0)
+    (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0) (hd : 16 * c.aarch64Depth ≤ W)
+    (hs : AArch64.Scrub.sideAll (fun i => !i.writesDit) c = true) :
+    VerifiedScrubbed AArch64.target (Impl.Pbkdf2.Md.AArch64.Fn.scrubH H W c) k 0 := by
+  unfold Impl.Pbkdf2.Md.AArch64.Fn.scrubH
+  split
+  · exact AArch64.Scrub.verifiedScrubbedOf hv hok hW hd hs (Or.inl rfl)
+  · exact AArch64.Scrub.verifiedScrubbedOfC hv hok hW hd hs (Or.inl rfl)
+
 /-- `vg_hmac_<hash>_finalize` with `v`, as emitted. -/
 theorem hmacFin_scrubbed (v : MdHash) :
     VerifiedScrubbed AArch64.target (Impl.Pbkdf2.Md.AArch64.Fn.hmacFin v.H)
       (v.I.finalizeContract AArch64.abi (16 + 8 * v.finW)) 0 := by
-  unfold Impl.Pbkdf2.Md.AArch64.Fn.hmacFin Impl.Scrub.AArch64.scrubOf
+  unfold Impl.Pbkdf2.Md.AArch64.Fn.hmacFin
   rw [← v.finW_eq]
   have hw := v.hfw
   have hlt := v.hlt.2.2
   have hd := hmacFin_fdepth v.ok.stream.finDepth v.ok.comp.noFrames
-  refine AArch64.Scrub.verifiedScrubbedOf v.hmacFinR (finOk v.I v.finW) ?_ ?_ ?_ (Or.inl rfl)
+  refine verifiedScrubbedH v.hmacFinR (finOk v.I v.finW) ?_ ?_ ?_
   · omega
   · rw [AArch64.Scrub.depth_withStackScratch]; omega
   · exact AArch64.Scrub.sideAll_withStackScratch rfl rfl rfl
@@ -1532,7 +1544,7 @@ theorem hmacInit_scrubbed (v : MdHash) :
     VerifiedScrubbed AArch64.target (Impl.Pbkdf2.Md.AArch64.Fn.hmacInit v.H)
       (v.I.initAnyKeyContract AArch64.abi (16 + anyFrame v.I)) 0 := by
   have e : 8 * v.H.anyW = anyFrame v.I := by rw [v.anyW_any]; rfl
-  unfold Impl.Pbkdf2.Md.AArch64.Fn.hmacInit Impl.Scrub.AArch64.scrubOf
+  unfold Impl.Pbkdf2.Md.AArch64.Fn.hmacInit Impl.Scrub.AArch64.scrubOfC
   rw [e, ← v.initW_eq, v.blockSize_eq]
   have hw := v.hiw
   have ha := v.ha
@@ -1542,12 +1554,12 @@ theorem hmacInit_scrubbed (v : MdHash) :
   have hdI := hmacInit_fdepth v.ok.stream.initDepth v.ok.comp.noFrames
   have hdA := hmacInitAny_fdepth v.ok.stream.initDepth v.ok.stream.updDepth v.ok.stream.finDepth
     v.ok.comp.noFrames
-  have short := AArch64.Scrub.verifiedScrubbedOf v.hmacShortR
+  have short := verifiedScrubbedH (H := v.H) v.hmacShortR
     (initShortOk v.I v.initW v.reprLocal v.stateBytes_lt) (by omega)
     (by rw [AArch64.Scrub.depth_withStackScratch]; omega)
     (AArch64.Scrub.sideAll_withStackScratch rfl rfl rfl
-      (hmacInit_side v.coreSide.init v.side.init v.side.comp)) (Or.inl rfl)
-  have long := AArch64.Scrub.verifiedScrubbedOf v.hmacAnyF
+      (hmacInit_side v.coreSide.init v.side.init v.side.comp))
+  have long := AArch64.Scrub.verifiedScrubbedOfC v.hmacAnyF
     (initLongOk v.I v.reprLocal v.stateBytes_lt) (by unfold anyFrame; omega)
     (depth_frame_le hdA)
     (AArch64.Scrub.sideAll_withStackScratch rfl rfl rfl
