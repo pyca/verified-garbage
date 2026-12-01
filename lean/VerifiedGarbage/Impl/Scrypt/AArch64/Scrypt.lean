@@ -113,11 +113,11 @@ namespace Fn
 
 /-- `vg_scrypt` as emitted, over SHA-256's compression function `code`: the
 code, which calls PBKDF2-HMAC-SHA256 made with it, then its cleanup
-(`Impl.Scrub.AArch64.scrubOf`), which clears the registers the code may
+(`Impl.Scrub.AArch64.scrubOfC`), which clears the registers the code may
 write, the functions it calls included, and zeroes the stack it used, so that
 it returns without secret residue. -/
 def scrypt (name suffix : String) (code : Prog isa) : Prog isa :=
-  Impl.Scrub.AArch64.scrubOf 96 0
+  Impl.Scrub.AArch64.scrubOfC 96 0
     (VG.Impl.Scrypt.AArch64.scrypt ("vg_pbkdf2_hmac_sha256_scratch" ++ suffix) (sha256 name suffix code).pbkdf2)
 
 end Fn

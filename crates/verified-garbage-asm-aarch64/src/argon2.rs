@@ -341,10 +341,9 @@ cbnz x14, 230b
 .inst 0xf9407660,0xd2808001,0xf9408262,0xf9408663,0xf9407e64
 bl {vg_argon2_hprime}
 .inst 0x910443ff,0xf84107fe,0xf84107f8,0xf84107f7,0xf84107f6,0xf84107f5,0xf84107f4,0xf84107f3
-.inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
-.inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
-.inst 0xd2800011,0x6f00e400,0x6f00e401,0x6f00e410,0xea01003f,0xd2800000,0xd10643ff,0x6f00e41f
-.inst 0x910003e9,0xd28000ca
+.inst 0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0xd2800000,0xd10643ff,0x6f00e41f,0x910003e9,0xd28000ca
 232:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 232b
@@ -355,6 +354,7 @@ cbnz x10, 232b
         vg_blake2b_finalize_scratch = sym super::blake2b::vg_blake2b_finalize_scratch::vg_blake2b_finalize_scratch,
         vg_argon2_hprime = sym super::argon2::vg_argon2_hprime::vg_argon2_hprime,
         vg_argon2_compress = sym super::argon2::vg_argon2_compress::vg_argon2_compress,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -365,3 +365,7 @@ pub(crate) mod vg_argon2_compress;
 #[rustfmt::skip]
 #[path = "internal/vg_argon2_hprime.rs"]
 pub(crate) mod vg_argon2_hprime;
+
+#[rustfmt::skip]
+#[path = "internal/vg_clear_regs.rs"]
+pub(crate) mod vg_clear_regs;

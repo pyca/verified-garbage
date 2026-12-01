@@ -1417,7 +1417,7 @@ theorem keyPair_side {p : Instr → Bool} (dn pn : String) {dg pk : Prog isa}
 constant time and returns without secret residue. -/
 theorem keyPair_scrubbed :
     VerifiedScrubbed AArch64.target (Impl.Ed25519.AArch64.KeyPair.Fn.keyPair v.suffix v.code) spec 0 :=
-  Scrub.verifiedScrubbedOf (verified v) Proof.Ed25519.AArch64.Scrub.keyPairOk (by decide)
+  Scrub.verifiedScrubbedOfC (verified v) Proof.Ed25519.AArch64.Scrub.keyPairOk (by decide)
     (by
       have h1 := dg_depth v
       have h2 := pk_depth

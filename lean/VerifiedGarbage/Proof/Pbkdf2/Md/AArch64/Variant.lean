@@ -1466,12 +1466,12 @@ theorem pbkdf2_scrubbed (v : MdHash) :
     VerifiedScrubbed AArch64.target (Impl.Pbkdf2.Md.AArch64.Fn.pbkdf2 v.H)
       (v.I.pbkdf2Contract AArch64.abi (16 + pbkdf2Frame v.I)) 0 := by
   have e : 8 * v.H.anyW = pbkdf2Frame v.I := by rw [v.anyW_pbkdf2]; rfl
-  unfold Impl.Pbkdf2.Md.AArch64.Fn.pbkdf2 Impl.Scrub.AArch64.scrubOf
+  unfold Impl.Pbkdf2.Md.AArch64.Fn.pbkdf2 Impl.Scrub.AArch64.scrubOfC
   rw [e]
   have hp := v.hp
   have hlt := v.hlt.1
   have hd := pbkdf2_fdepth v.ok.stream.initDepth v.ok.stream.updDepth v.ok.stream.finDepth v.ok.comp.noFrames
-  refine AArch64.Scrub.verifiedScrubbedOf v.pbkdf2F (pbkdf2Ok v.I) ?_ ?_ ?_ (Or.inl rfl)
+  refine AArch64.Scrub.verifiedScrubbedOfC v.pbkdf2F (pbkdf2Ok v.I) ?_ ?_ ?_ (Or.inl rfl)
   · unfold pbkdf2Frame; omega
   · rw [AArch64.Scrub.depth_withStackScratch]; omega
   · exact AArch64.Scrub.sideAll_withStackScratch rfl rfl rfl
