@@ -381,8 +381,7 @@ theorem prfPair_relCT_inline {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) 
     rw [Paired.seedState_eq _ _ (by lom) (by lom), Paired.seedState_eq _ _ (by lom) (by lom)]
     unfold Paired.seedBytes
     rw [h₁.b.rho, ba SB, h₂.b.rho]
-  have ct := pairPCode_relCT (sha3 := sha3) (w16 := true) P RB (TP P) (a := 2 * i) (m := m) (by omega_arith) hbo h4 (by decide) (by decide)
-    (by decide) hoa hob ps hs pu hu rfl (by decide) (by decide) rfl (by rw [h₁.b.kb.sp, h₂.b.kb.sp, sm.sp]) (seeds _) (seeds _)
+  have ct := pairPCode_relCT (sha3 := sha3) (w16 := true) P RB (TP P) (a := 2 * i) (m := m) (by omega_arith) hbo h4 (by decide) (by decide) hoa hob ps hs pu hu rfl (by decide) rfl (by rw [h₁.b.kb.sp, h₂.b.kb.sp, sm.sp]) (seeds _) (seeds _)
   have ht := exec_post (paired_stepP (sha3 := sha3) hp hk he hN hm h₁ t₁) et
   have hv := exec_post (paired_stepP (sha3 := sha3) hq hk' he hN hm h₂ t₂) eu
   exact ⟨(ct _ _ _ _ _ _ ⟨rfl, rfl⟩ (pairP_exec (sha3 := sha3) et) (pairP_exec (sha3 := sha3) eu)).1, ⟨_, ht.1⟩, ⟨_, hv.1⟩, ht.2, hv.2,
